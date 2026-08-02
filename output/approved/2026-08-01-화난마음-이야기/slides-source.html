@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Little Tale 카드뉴스 렌더러</title>
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #d9d5cf; font-family: var(--font-kr); }
+
+  #stage { display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 40px; }
+  .slide {
+    width: var(--canvas); height: var(--canvas);
+    position: relative; overflow: hidden;
+    border-radius: 8px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+    padding: var(--safe);
+    /* 한글은 어절 단위로만 줄바꿈 */
+    word-break: keep-all; overflow-wrap: break-word; line-break: strict;
+  }
+  /* ?only=N 단일 슬라이드 모드 */
+  body.only { background: #fff; }
+  body.only #stage { padding: 0; gap: 0; }
+  body.only .slide { border-radius: 0; box-shadow: none; }
+
+  /* ── 배경 ───────────────────────────────────────── */
+  .bg-cream { background: var(--bg-cream); }
+  .bg-lilac { background: var(--bg-lilac); }
+  .bg-mint  { background: var(--bg-mint); }
+  .bg-peach { background: var(--bg-peach); }
+  .bg-sky   { background: var(--bg-sky); }
+  /* 노트 질감 — 줄노트 + 빨간 여백선. "광고"가 아니라 "적어준 메모"로 보이게 */
+  .bg-note {
+    background-color: #FDFBF3;
+    background-image:
+      repeating-linear-gradient(to bottom, transparent 0 71px, rgba(120,150,190,.22) 71px 73px);
+  }
+  /* 여백선은 콘텐츠 왼쪽 바깥에 — 글자가 선을 가로지르면 지저분하다 */
+  .bg-note::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 56px; width: 2px;
+    background: rgba(226,120,110,.45);
+  }
+
+  /* ── 브랜드마크: 모든 장에서 같은 알약 모양 (DESIGN-STANDARD §4) ── */
+  .brandmark {
+    position: absolute; top: 52px; left: 88px; z-index: 5;
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--font-display); font-size: 28px; line-height: 1;
+    padding: 14px 26px; border-radius: 999px;
+    background: rgba(255,252,246,.92); color: var(--accent);
+    box-shadow: 0 4px 16px rgba(58,42,34,.10);
+  }
+  .brandmark span { font-family: var(--font-kr); font-size: 22px; font-weight: 500; color: var(--ink-500); }
+  /* 사진 위에서는 반투명 검정 알약 + 흰 글자 */
+  .slide.on-photo .brandmark { background: rgba(30,22,18,.55); color: #fff; backdrop-filter: blur(8px); }
+  .slide.on-photo .brandmark span { color: rgba(255,255,255,.85); }
+
+  .pageno { position: absolute; bottom: 48px; right: 56px; z-index: 5;
+            font-size: 26px; color: var(--ink-500); font-weight: 600; }
+  .slide.on-photo .pageno { color: rgba(255,255,255,.75); }
+
+  .spacer { flex: 1; }
+
+  /* ── 인라인 강조 ────────────────────────────────── */
+  /* ==형광펜== : 노란 마커. 장당 1~2곳만 (DESIGN-STANDARD §2) */
+  mark.hl { background: linear-gradient(transparent 52%, #FFE68A 52% 94%, transparent 94%);
+            color: inherit; padding: 0 4px; }
+  /* [[코랄]] : 핵심 강조 */
+  b.em { color: var(--accent); font-weight: 700; }
+  /* **파랑** : 개념어 */
+  b.cn { color: #4A7BC8; font-weight: 700; }
+
+  /* ── 1) hook : 사진 꽉 참 + 글자 오버레이 ────────── */
+  .slide.hook { padding: 0; }
+  .slide.hook .photo { position: absolute; inset: 0; }
+  .slide.hook .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
+  /* 하단 스크림 — 글자가 사진 위에서 읽히게 */
+  .slide.hook .scrim { position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(20,14,10,.26) 0%, rgba(20,14,10,0) 26%,
+                rgba(20,14,10,.52) 46%, rgba(20,14,10,.93) 100%); }
+  .slide.hook .over { position: absolute; left: 72px; right: 72px; bottom: 112px; z-index: 4; }
+  .slide.hook .kicker { display: inline-block; font-size: 30px; font-weight: 700; color: #fff;
+                        background: var(--accent); padding: 10px 22px; border-radius: 12px;
+                        margin-bottom: 22px; }
+  .slide.hook .headline { font-size: 70px; font-weight: 800; color: #fff;
+                          line-height: 1.26; letter-spacing: -1.5px;
+                          text-shadow: 0 3px 20px rgba(0,0,0,.6); }
+  /* 사진 위 형광은 "덮는" 방식이 아니라 통 블록 — 글자가 노란 판 위에 얹혀야 읽힌다 */
+  .slide.hook .punch { display: inline; font-size: 62px; font-weight: 800; color: #2A1E14;
+                       line-height: 1.5; letter-spacing: -1px;
+                       background: #FFD84D; box-shadow: 14px 0 0 #FFD84D, -14px 0 0 #FFD84D;
+                       box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .slide.hook .punchwrap { margin-top: 22px; }
+  .slide.hook .sub { font-size: 34px; color: rgba(255,255,255,.92); margin-top: 24px;
+                     text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+
+  /* ── 2) note : 노트 배경 + 흰 카드 얹힘 ──────────── */
+  .slide.note { justify-content: center; padding: var(--safe) 76px calc(var(--safe) + 24px); }
+  .card { background: #fff; border-radius: 28px; padding: 56px 56px 60px;
+          box-shadow: 0 18px 44px rgba(58,42,34,.13); position: relative; }
+  .card .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
+  .card .title  { font-size: 58px; font-weight: 800; color: var(--ink-900);
+                  line-height: 1.26; letter-spacing: -1px; }
+  .card .text   { font-size: 40px; color: var(--ink-700); margin-top: 26px; line-height: 1.55; }
+  /* 구석 캐릭터가 있으면 마지막 줄이 가려지지 않게 자리를 비운다 */
+  .card:has(.corner-art) .text { padding-right: 200px; }
+  /* 구석 캐릭터 악센트 (주인공 아님).
+   * 흰 배경 캐릭터 컷(char-*.png)만 쓴다 — 장면 이미지를 넣으면 썸네일처럼 잘려 보인다. */
+  /* 생성 이미지는 16:9라 캐릭터가 가운데 작게 들어온다 →
+   * 정사각으로 크롭해 인물만 확대한다(그대로 쓰면 콩알만 하게 보인다). */
+  .corner-art { position: absolute; right: 18px; bottom: 6px; width: 250px; aspect-ratio: 1/1;
+                overflow: hidden; z-index: 3; mix-blend-mode: multiply; }
+  .corner-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%;
+                    transform: scale(1.45); display: block; }
+
+  /* ── 3) quote : 큰 대사 + 번호 배지 ──────────────── */
+  .slide.quote { justify-content: center; }
+  .slide.quote .badge { display: inline-flex; align-items: center; justify-content: center;
+                        width: 78px; height: 78px; border-radius: 50%;
+                        background: var(--accent); color: #fff;
+                        font-family: var(--font-display); font-size: 42px; margin-bottom: 34px;
+                        box-shadow: 0 8px 20px rgba(236,112,81,.28); }
+  /* 대사는 종이 위 인용 카드로 — 노트 배경에 얹혀야 허전하지 않다 */
+  .slide.quote .saidcard { background: #fff; border-radius: 26px; padding: 52px 52px 56px;
+                           box-shadow: 0 16px 40px rgba(58,42,34,.13);
+                           border-left: 10px solid var(--accent-warm); }
+  .slide.quote .said { font-size: 66px; font-weight: 800; color: var(--ink-900);
+                       line-height: 1.36; letter-spacing: -1px; }
+  .slide.quote .after { font-size: 38px; color: var(--ink-700); margin-top: 34px; line-height: 1.55; }
+
+  /* ── 4) list : 번호 원 + 항목 박스 ───────────────── */
+  .slide.list { justify-content: center; }
+  .slide.list .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.list .title { font-size: 54px; font-weight: 800; color: var(--ink-900);
+                       line-height: 1.26; letter-spacing: -1px; margin-bottom: 40px; }
+  .listbox { background: #fff; border-radius: 26px; padding: 44px 44px 46px;
+             box-shadow: 0 16px 40px rgba(58,42,34,.12); }
+  .listbox .row { display: flex; gap: 24px; align-items: flex-start; }
+  .listbox .row + .row { margin-top: 32px; }
+  .listbox .num { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%;
+                  display: flex; align-items: center; justify-content: center;
+                  font-family: var(--font-display); font-size: 32px; color: #fff; }
+  .listbox .row:nth-child(1) .num { background: #7FBF8E; }
+  .listbox .row:nth-child(2) .num { background: #F0A64E; }
+  .listbox .row:nth-child(3) .num { background: #C79BE0; }
+  .listbox .row:nth-child(4) .num { background: #6FAEDC; }
+  .listbox .txt { font-size: 38px; color: var(--ink-700); line-height: 1.45; padding-top: 6px; }
+
+  /* ── 6) stat : 큰 숫자/한 마디 (전환점) ──────────── */
+  .slide.stat { justify-content: center; align-items: center; text-align: center;
+                padding-top: 150px; }
+  .slide.stat .big { font-family: var(--font-display); font-size: 176px; line-height: 1.05;
+                     color: var(--accent); letter-spacing: -4px; }
+  .slide.stat .big small { font-size: 66px; letter-spacing: -1px; }
+  .slide.stat .label { font-size: 54px; font-weight: 800; color: var(--ink-900);
+                       margin-top: 26px; line-height: 1.3; letter-spacing: -1px; }
+  .slide.stat .caption { font-size: 38px; color: var(--ink-700); margin-top: 26px; line-height: 1.5; }
+
+  /* ── 7) compare : ❌ 이렇게 말고 ⭕ 이렇게 ────────── */
+  .slide.compare { justify-content: center; }
+  .slide.compare .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.compare .title { font-size: 52px; font-weight: 800; color: var(--ink-900);
+                          line-height: 1.26; letter-spacing: -1px; margin-bottom: 38px; }
+  .cmp { border-radius: 26px; padding: 38px 40px; box-shadow: 0 14px 34px rgba(58,42,34,.11); }
+  .cmp + .cmp { margin-top: 26px; }
+  .cmp .tag { display: inline-flex; align-items: center; gap: 10px;
+              font-size: 28px; font-weight: 800; margin-bottom: 18px; }
+  .cmp .say { font-size: 44px; font-weight: 700; color: var(--ink-900); line-height: 1.42; }
+  .cmp.bad  { background: #FDECEA; }
+  .cmp.bad .tag  { color: #D2564A; }
+  .cmp.good { background: #E9F6EC; }
+  .cmp.good .tag { color: #3E8F57; }
+  .cmp .mark { width: 40px; height: 40px; border-radius: 50%; display: inline-flex;
+               align-items: center; justify-content: center; color: #fff; font-size: 24px; }
+  .cmp.bad .mark  { background: #D2564A; }
+  .cmp.good .mark { background: #3E8F57; }
+
+  /* ── 8) script : 말풍선 대화 ─────────────────────── */
+  .slide.script { justify-content: center; }
+  .slide.script .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.script .title { font-size: 52px; font-weight: 800; color: var(--ink-900);
+                         line-height: 1.26; letter-spacing: -1px; margin-bottom: 40px; }
+  .bub { max-width: 78%; padding: 30px 34px; font-size: 40px; line-height: 1.45;
+         box-shadow: 0 10px 26px rgba(58,42,34,.10); }
+  .bub + .bub { margin-top: 26px; }
+  .bub .who { display: block; font-size: 25px; font-weight: 700; margin-bottom: 12px; opacity: .75; }
+  /* 부모 = 코랄, 오른쪽 / 아이 = 흰색, 왼쪽 */
+  .bub.parent { margin-left: auto; background: var(--accent); color: #fff;
+                border-radius: 30px 30px 8px 30px; }
+  .bub.kid    { background: #fff; color: var(--ink-900);
+                border-radius: 30px 30px 30px 8px; }
+  .bub.kid .who { color: var(--accent); opacity: 1; }
+  /* 코랄 말풍선 위에서는 노란 형광이 안 읽힌다 → 반투명 흰 강조로 대체 */
+  .bub.parent mark.hl { background: rgba(255,255,255,.26); color: #fff;
+                        border-radius: 8px; padding: 2px 8px; }
+  .bub.parent b.em, .bub.parent b.cn { color: #fff; text-decoration: underline;
+                                       text-underline-offset: 6px; }
+
+  /* ── 9) big : 전면 한 문장 (숨 고르는 장) ────────── */
+  .slide.big { justify-content: center; align-items: center; text-align: center; }
+  .slide.big .line { font-size: 76px; font-weight: 800; color: var(--ink-900);
+                     line-height: 1.36; letter-spacing: -1.5px; }
+  .slide.big .sub { font-size: 38px; color: var(--ink-700); margin-top: 34px; line-height: 1.5; }
+
+  /* ── 5) cta : 일러스트 + 팔로우 버튼 ─────────────── */
+  /* 상단 패딩은 브랜드마크(52~104px) 아래에서 시작하도록 — 겹치면 지저분하다 */
+  .slide.cta { justify-content: center; padding-top: 136px; padding-bottom: calc(var(--safe) + 40px); }
+  .slide.cta .art { width: 100%; aspect-ratio: 16/7; border-radius: var(--radius);
+                    overflow: hidden; margin-bottom: 40px; }
+  .slide.cta .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
+  .slide.cta .title { font-size: 60px; font-weight: 800; color: var(--ink-900);
+                      line-height: 1.26; letter-spacing: -1px; }
+  .slide.cta .follow { display: inline-block; margin-top: 30px; padding: 22px 48px;
+                       background: var(--accent); color: #fff;
+                       font-family: var(--font-display); font-size: 38px; border-radius: 999px;
+                       box-shadow: 0 10px 26px rgba(236,112,81,.32); }
+  .slide.cta .soft { font-size: 38px; color: var(--ink-700); margin-top: 28px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<script>
+/* ── cardnews-designer가 이 SLIDES 배열만 교체한다 ──────────────────────────
+ * 타입 5종 (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
+ *   hook : {img, kicker?, headline, sub?}          사진 꽉 참 + 글자 오버레이
+ *   note : {bg?, kicker?, title, text?, art?}      노트 배경 + 흰 카드
+ *   quote: {bg?, badge?, said, after?}             큰 대사 + 번호 배지
+ *   list : {bg?, kicker?, title, items[]}          번호 원 + 항목 박스
+ *   cta  : {img?, title, follow, soft}             일러스트 + 팔로우 버튼
+ * 인라인 강조: ==형광펜== (장당 1~2곳) · [[코랄]] · **파랑**
+ * 절대룰: 해요체 · 마지막 1장만 cta · 제품은 cta.soft에서만 */
+const SLIDES = [
+  { type: "hook", img: "/assets/anger-01-hook.png",
+    kicker: "4~8세 부모님께",
+    headline: "화가 나서 드러누운 아이,\n혼내기 전에",
+    punch: "딱 한 마디만 바꿔보세요",
+    sub: "저도 매번 목소리부터 커졌어요." },
+
+  { type: "quote", bg: "note", badge: "1",
+    said: "“그만 좀 해!\n왜 자꾸 그러는 거야?”",
+    after: "말해놓고 더 속상한 건 저였어요." },
+
+  { type: "note", bg: "note", kicker: "그런데",
+    title: "아이는 떼쓰는 게\n아니었어요",
+    text: "==이 기분을 뭐라 부르는지 몰라서== 터뜨리는 거예요.\n이름 없는 감정은 아이에게 **괴물**이거든요.",
+    art: "/assets/anger-03-monster.png" },
+
+  { type: "stat", bg: "cream",
+    big: "이름{{부터}}",
+    label: "붙여주면\n아이가 다룰 수 있어요",
+    caption: "“지금 화가 났구나.” 한 마디에\n아이 뇌는 [[진정 모드]]로 바뀌어요." },
+
+  { type: "compare", bg: "note", kicker: "말 한마디 차이",
+    title: "혼내는 대신\n이름을 불러주세요",
+    bad: "“뚝! 그만 울어.”",
+    good: "“속상했구나.\n그 마음 어떻게 생겼어?”" },
+
+  { type: "script", bg: "cream", kicker: "여기서 한 걸음 더",
+    title: "감정을 이야기로\n만들어보세요",
+    lines: [
+      { who: "parent", name: "엄마·아빠", text: "그 화난 마음이 괴물이라면 어떻게 생겼을까?" },
+      { who: "kid", name: "아이", text: "빨갛고… 뿔 두 개 달렸어!" },
+      { who: "parent", name: "엄마·아빠", text: "그럼 그 괴물 이름은 뭐야?" },
+    ] },
+
+  { type: "list", bg: "note", kicker: "이게 왜 통하냐면",
+    title: "이야기가 되는 순간\n감정은 다룰 수 있게 돼요",
+    items: [
+      "괴물에 이름이 생기면 [[내 밖의 것]]이 돼요",
+      "무서운 감정이 ==웃긴 캐릭터==로 바뀌어요",
+      "다음엔 아이가 먼저 “걔 또 왔어” 라고 말해요",
+    ] },
+
+  { type: "cta", img: "/assets/anger-08-cta.png",
+    title: "동화를 읽는 아이에서,\n==동화를 만드는 아이로.==",
+    follow: "팔로우하고 더 보기",
+    soft: "저장해두고 오늘 화날 때 해보세요.\n우리 아이가 주인공인 동화는 [[프로필 링크]]에서." },
+];
+
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+/* 인라인 마크업 → HTML. 순서 주의: 이스케이프 먼저. */
+function fmt(s) {
+  return esc(s)
+    .replace(/\n/g, "<br>")
+    .replace(/==(.+?)==/g, '<mark class="hl">$1</mark>')
+    .replace(/\{\{(.+?)\}\}/g, '<small>$1</small>')   /* {{작게}} — stat의 단위(번째·개) 등 */
+    .replace(/\[\[(.+?)\]\]/g, '<b class="em">$1</b>')
+    .replace(/\*\*(.+?)\*\*/g, '<b class="cn">$1</b>');
+}
+
+const BRAND = `<div class="brandmark">Little Tale <span>· 동화를 만드는 아이</span></div>`;
+
+function slideHTML(s, i, total) {
+  const bg = s.bg || (s.type === "hook" ? "" : "cream");
+  const onPhoto = s.type === "hook";
+  let inner = "", cls = `slide ${s.type}` + (bg ? ` bg-${bg}` : "") + (onPhoto ? " on-photo" : "");
+
+  if (s.type === "hook") {
+    inner = `
+      <div class="photo"><img src="${esc(s.img)}" alt=""></div>
+      <div class="scrim"></div>
+      ${BRAND}
+      <div class="over">
+        ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+        <div class="headline">${fmt(s.headline)}</div>
+        ${s.punch ? `<div class="punchwrap"><span class="punch">${fmt(s.punch)}</span></div>` : ""}
+        ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
+      </div>`;
+  } else if (s.type === "quote") {
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      ${s.badge ? `<div><div class="badge">${esc(s.badge)}</div></div>` : ""}
+      <div class="saidcard"><div class="said">${fmt(s.said)}</div></div>
+      ${s.after ? `<div class="after">${fmt(s.after)}</div>` : ""}
+      <div class="spacer"></div>`;
+  } else if (s.type === "list") {
+    const rows = (s.items || []).map(t => `<div class="row"><div class="num"></div><div class="txt">${fmt(t)}</div></div>`).join("");
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+      <div class="title">${fmt(s.title)}</div>
+      <div class="listbox">${rows}</div>
+      <div class="spacer"></div>`;
+  } else if (s.type === "stat") {
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      <div class="big">${fmt(s.big)}</div>
+      ${s.label ? `<div class="label">${fmt(s.label)}</div>` : ""}
+      ${s.caption ? `<div class="caption">${fmt(s.caption)}</div>` : ""}
+      <div class="spacer"></div>`;
+  } else if (s.type === "compare") {
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+      ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
+      <div class="cmp bad"><div class="tag"><span class="mark">✕</span>${esc(s.badTag || "이렇게 말고")}</div>
+        <div class="say">${fmt(s.bad)}</div></div>
+      <div class="cmp good"><div class="tag"><span class="mark">○</span>${esc(s.goodTag || "이렇게")}</div>
+        <div class="say">${fmt(s.good)}</div></div>
+      <div class="spacer"></div>`;
+  } else if (s.type === "script") {
+    const bubs = (s.lines || []).map(l =>
+      `<div class="bub ${l.who === "kid" ? "kid" : "parent"}">
+         ${l.name ? `<span class="who">${esc(l.name)}</span>` : ""}${fmt(l.text)}</div>`).join("");
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+      ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
+      ${bubs}
+      <div class="spacer"></div>`;
+  } else if (s.type === "big") {
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      <div class="line">${fmt(s.line)}</div>
+      ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
+      <div class="spacer"></div>`;
+  } else if (s.type === "cta") {
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      ${s.img ? `<div class="art"><img src="${esc(s.img)}" alt=""></div>` : ""}
+      <div class="title">${fmt(s.title)}</div>
+      <div><span class="follow">${esc(s.follow)}</span></div>
+      <div class="soft">${fmt(s.soft)}</div>
+      <div class="spacer"></div>`;
+  } else { /* note */
+    inner = `${BRAND}
+      <div class="card">
+        ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+        <div class="title">${fmt(s.title)}</div>
+        ${s.text ? `<div class="text">${fmt(s.text)}</div>` : ""}
+        ${s.art ? `<div class="corner-art"><img src="${esc(s.art)}" alt=""></div>` : ""}
+      </div>`;
+  }
+  inner += `<div class="pageno">${i + 1} / ${total}</div>`;
+  return { cls, inner };
+}
+
+function render() {
+  const stage = document.getElementById("stage");
+  stage.innerHTML = "";
+  const onlyParam = new URLSearchParams(location.search).get("only");
+  const only = onlyParam === null ? null : parseInt(onlyParam, 10);
+  if (only !== null) document.body.classList.add("only");
+  SLIDES.forEach((s, i) => {
+    if (only !== null && i !== only) return;
+    const { cls, inner } = slideHTML(s, i, SLIDES.length);
+    const el = document.createElement("div");
+    el.className = cls;
+    el.id = `slide-${i}`;
+    el.innerHTML = inner;
+    stage.appendChild(el);
+  });
+  /* list 타입 번호 원 채우기 */
+  document.querySelectorAll(".listbox").forEach(box => {
+    box.querySelectorAll(".row .num").forEach((n, idx) => { n.textContent = String(idx + 1); });
+  });
+}
+render();
+</script>
+</body>
+</html>

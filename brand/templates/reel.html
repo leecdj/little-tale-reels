@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Little Tale 릴스 — 동화책 페이지</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; font-family: var(--font-kr); }
+  #stage { display: flex; flex-direction: column; align-items: center; }
+
+  /* ── 릴스 = 한 권의 짧은 동화책 ─────────────────────────────
+   * 카드뉴스(정보 카드)와도, 일반 릴스(대문짝 자막)와도 다르다.
+   * 제품이 동화책 앱이므로 "형식 자체가 제품 경험"이 된다. */
+  .page {
+    width: 1080px; height: 1920px; position: relative; overflow: hidden;
+    /* 페이지 내용은 세로 중앙에 — 아래가 텅 비면 책이 아니라 잘린 화면으로 보인다 */
+    display: flex; flex-direction: column; justify-content: center;
+    word-break: keep-all; overflow-wrap: break-word; line-break: strict;
+    background: var(--bg-cream);
+  }
+  /* 종이 질감 — 아주 미세한 결. 과하면 지저분해진다 */
+  .page::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(150,120,90,.020) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(90deg, rgba(150,120,90,.014) 0 3px, transparent 3px 7px);
+  }
+  /* 책 접힘(왼쪽 안쪽) 그림자 — 펼친 책 느낌 */
+  .page::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 90px; z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(120,90,60,.16), rgba(120,90,60,0));
+  }
+
+  /* ── 삽화 (상단 2/3) ── */
+  /* 삽화는 4:5 — 정사각으로 자르면 인물이 날아간다.
+   * 세로 일러스트는 인물이 아래쪽에 있으므로 크롭 기준을 아래로(62%) 잡는다.
+   * (자막이 이미지 위가 아니라 아래에 있으므로 상단 여백을 남길 이유가 없다) */
+  .art { position: relative; z-index: 3; margin: 0 76px;
+         border-radius: 28px; overflow: hidden; aspect-ratio: 4/5;
+         box-shadow: 0 16px 40px rgba(90,70,50,.16); }
+  .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 62%; display: block; }
+  .art video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* ── 본문 (하단) — 동화책 본문처럼 앉힌다. 대문짝 금지 ── */
+  .body { position: relative; z-index: 3; margin: 60px 88px 0; }
+  .line { font-size: 58px; font-weight: 700; line-height: 1.52; letter-spacing: -0.5px;
+          color: var(--ink-900); }
+  .page.long  .line { font-size: 50px; }
+  .page.xlong .line { font-size: 44px; }
+
+  mark.hl { background: linear-gradient(transparent 52%, #FFE68A 52% 94%, transparent 94%);
+            padding: 0 6px; }
+  b.em { color: var(--accent); }
+
+  /* ── 표지 (1컷) — 제목이 크다 ── */
+  .page.cover .art { aspect-ratio: 3/4; }
+  .page.cover .body { margin-top: 64px; }
+  .page.cover .line { font-size: 76px; font-weight: 800; line-height: 1.34; }
+  .page.cover.long .line { font-size: 64px; }
+  .page.cover.xlong .line { font-size: 54px; }
+  /* 🔴 표지에도 브랜드마크를 넣지 않는다 — 첫 3초 브랜딩은 리텐션을 깎는다 */
+
+  /* ── 뒷표지 (마지막) — CTA ── */
+  .page.back { justify-content: center; align-items: center; text-align: center; }
+  .page.back .art { margin: 0 100px 56px; aspect-ratio: 1/1; }
+  .page.back .line { font-size: 64px; font-weight: 800; line-height: 1.36; }
+  .page.back .promise { font-size: 42px; color: var(--ink-700); margin-top: 30px; line-height: 1.5; }
+  .page.back .follow { display: inline-block; margin-top: 36px; padding: 24px 54px;
+                       background: var(--accent); color: #fff;
+                       font-family: var(--font-display); font-size: 44px; border-radius: 999px; }
+  .page.back .brand { font-family: var(--font-display); font-size: 34px; color: var(--accent);
+                      margin-top: 34px; }
+  .page.back .sign { font-size: 26px; color: var(--ink-500); margin-top: 12px; }
+
+  /* ── 페이지 번호 — "책"임을 계속 상기시킨다 ── */
+  .pageno { position: absolute; bottom: 74px; right: 90px; z-index: 4;
+            font-size: 30px; color: var(--ink-500); font-family: var(--font-display); }
+  .page.cover .pageno, .page.back .pageno { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* ── reel.json (동화책 스키마) ─────────────────────────────────
+ * cuts[]: { phase: "cover"|"page"|"back", text, visual:{img|imgPrompt}, promise?, follow?, sign? }
+ * 강조: ==형광== · [[코랄]]   (나레이션 없음 — 자막만) */
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const fmt = s => esc(s).replace(/\/\//g,"\n").replace(/\n/g,"<br>")
+  .replace(/==(.+?)==/g,'<mark class="hl">$1</mark>')
+  .replace(/\[\[(.+?)\]\]/g,'<b class="em">$1</b>');
+
+function render(data) {
+  const cuts = (data && data.cuts) ? data.cuts : (Array.isArray(data) ? data : []);
+  const stage = document.getElementById("stage");
+  stage.innerHTML = "";
+  const qs = new URLSearchParams(location.search);
+  const only = qs.get("only") === null ? null : parseInt(qs.get("only"), 10);
+  const from = parseInt(qs.get("from") || "0", 10);
+  const take = qs.get("take") ? parseInt(qs.get("take"), 10) : null;
+
+  let pageNo = 0;
+  cuts.forEach((c, i) => {
+    const phase = c.phase || (i === 0 ? "cover" : (i === cuts.length - 1 ? "back" : "page"));
+    if (phase === "page") pageNo++;
+    if (only !== null && i !== only) return;
+    if (take !== null && (i < from || i >= from + take)) return;
+
+    const plain = String(c.text || "").replace(/[=\[\]\/]/g, "");
+    const len = plain.replace(/\s/g, "").length;
+    const cls = len > 34 ? "xlong" : (len > 20 ? "long" : "");
+    const img = (c.visual && c.visual.img) || c.img;
+
+    const el = document.createElement("div");
+    el.className = `page ${phase} ${cls}`;
+    el.id = `page-${i}`;
+    let inner = img ? `<div class="art"><img src="${esc(img)}" alt=""></div>` : "";
+    if (phase === "back") {
+      inner += `<div class="body">
+        <div class="line">${fmt(c.text || "")}</div>
+        ${c.promise ? `<div class="promise">${fmt(c.promise)}</div>` : ""}
+        <div><span class="follow">${esc(c.follow || "팔로우")}</span></div>
+        <div class="brand">Little Tale</div>
+        ${c.sign ? `<div class="sign">${esc(c.sign)}</div>` : ""}
+      </div>`;
+    } else {
+      inner += `<div class="body"><div class="line">${fmt(c.text || "")}</div></div>`;
+      if (phase === "page") inner += `<div class="pageno">${pageNo}</div>`;
+    }
+    el.innerHTML = inner;
+    stage.appendChild(el);
+  });
+}
+fetch("./_reel.json").then(r => r.json()).then(render).catch(e => {
+  document.getElementById("stage").textContent = "reel.json 로드 실패: " + e;
+});
+</script>
+</body>
+</html>

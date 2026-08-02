@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "topic": "아이 그림에 뭐라고 말해줄까",
+    "format": "storybook",
+    "pillar": "P1 상상·창작"
+  },
+  "cuts": [
+    {
+      "phase": "cover",
+      "visual": {
+        "img": "/assets/vertical/draw-0.png"
+      },
+      "text": "\"엄마, 이거 봐!\"//그때 뭐라고 하세요?"
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-0.png"
+      },
+      "text": "아이가 그림을 내밀면//저는 늘 이렇게 말했어요."
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-0.png"
+      },
+      "text": "\"우와, 잘 그렸네!\""
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-3.png"
+      },
+      "text": "그런데 아이는//금방 시들해졌어요."
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-3.png"
+      },
+      "text": "\"잘 그렸다\"는//==대화가 끝나는 말==이거든요."
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-3.png"
+      },
+      "text": "평가가 끝나면//아이도 할 말이 없어져요."
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-6.png"
+      },
+      "text": "그래서 한 마디만 바꿔봤어요."
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-6.png"
+      },
+      "text": "\"여기 이건 뭐야?//어떻게 생각했어?\""
+    },
+    {
+      "phase": "page",
+      "visual": {
+        "img": "/assets/vertical/draw-9.png"
+      },
+      "text": "아이가 [[이야기]]를 시작했어요."
+    },
+    {
+      "phase": "back",
+      "visual": {
+        "img": "/assets/vertical/draw-9.png"
+      },
+      "text": "오늘은 칭찬 말고//질문 하나만 해보세요.",
+      "promise": "매일 밤 한 장, 아이 마음 읽는 법을 올려요.",
+      "follow": "팔로우",
+      "sign": "동화를 읽는 아이에서, 동화를 만드는 아이로."
+    }
+  ]
+}

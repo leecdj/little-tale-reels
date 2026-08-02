@@ -1,0 +1,34 @@
+[
+  { "type": "hook", "img": "/assets/vertical/v-hook.png",
+    "text": "아이가 지어낸 말도 안 되는 이야기,//==고쳐주지 마세요==" },
+
+  { "type": "punch", "bg": "sky",
+    "text": "\"엄마, 물속에 사는 용이 있어!\"" },
+
+  { "type": "punch", "bg": "coral",
+    "text": "\"용은 물속에 못 살아.\"" },
+
+  { "type": "line", "img": "/assets/vertical/v-quiet.png",
+    "text": "그 순간, 아이가 입을 닫았어요." },
+
+  { "type": "punch", "bg": "peach",
+    "text": "고쳐주는 순간//아이는 [[작가]]에서 [[학생]]이 돼요" },
+
+  { "type": "line", "bg": "cream",
+    "text": "말이 되는지는 어른의 기준이거든요." },
+
+  { "type": "line", "bg": "mint",
+    "text": "아이는 지금 ==세상을 짓는 중==이에요." },
+
+  { "type": "punch", "bg": "coral",
+    "text": "\"물속에 사는 용이야?//그다음엔 어떻게 됐어?\"" },
+
+  { "type": "line", "bg": "lilac",
+    "text": "아이가 이야기를 이어가기 시작했어요." },
+
+  { "type": "cta", "img": "/assets/vertical/v-cta.png",
+    "text": "오늘 밤엔 고쳐주지 말고,//끝까지 들어보세요.",
+    "promise": "[[매일 밤 한 장]], 리틀테일.",
+    "follow": "팔로우",
+    "sign": "동화를 읽는 아이에서, 동화를 만드는 아이로." }
+]

@@ -1,0 +1,49 @@
+/* Little Tale 마케팅 — 디자인 토큰 (진실의 원천)
+ * ⚠️ 제품(../wonder-words-ai/src/index.css · tailwind.config.ts)의 디자인 시스템을 상속.
+ * 색·폰트를 임의로 바꾸지 말고 제품과 동기화한다 (브랜드 일관성). */
+
+/* 제품과 동일한 Google Fonts — 로고=Jua, 본문 한글=Gowun Dodum, 라틴=Quicksand */
+@import url("https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Gowun+Dodum&family=Jua&display=swap");
+
+:root {
+  /* ── 제품 원본 HSL (src/index.css) ───────────────────────── */
+  --primary:    12 80% 62%;    /* 코랄 = 브랜드 포인트 (로고 #EC7051) */
+  --peach-raw:  18 85% 72%;
+  --mint-raw:  155 35% 68%;
+  --sky-raw:   205 65% 78%;
+  --lilac-raw: 265 45% 78%;
+
+  /* ── 슬라이드 배경 (제품 hue를 밝게 틴트해 텍스트 대비 확보) ── */
+  --bg-cream:  hsl(40 30% 97%);              /* 제품 background */
+  --bg-lilac:  hsl(265 45% 93%);
+  --bg-mint:   hsl(155 40% 92%);
+  --bg-peach:  hsl(18 85% 94%);
+  --bg-sky:    hsl(205 65% 93%);
+
+  /* ── 잉크 (제품 foreground/muted 계열) ── */
+  --ink-900: hsl(28 16% 20%);   /* 제목 = 제품 foreground */
+  --ink-700: hsl(28 14% 34%);   /* 본문 */
+  --ink-500: hsl(30 12% 50%);   /* 캡션 */
+  --ink-on-accent: #FFFFFF;
+
+  /* ── 액센트 / CTA (브랜드 코랄) ── */
+  --accent:      hsl(12 80% 62%);   /* primary 코랄 — CTA 버튼·강조 */
+  --accent-deep: hsl(12 72% 52%);
+  --accent-warm: hsl(18 85% 72%);   /* peach 보조 */
+
+  /* ── 타이포 (1080px 캔버스 기준) ── */
+  --font-display: "Jua", "Quicksand", ui-sans-serif, system-ui, sans-serif;      /* 헤드라인 */
+  --font-kr:      "Gowun Dodum", "Quicksand", ui-sans-serif, system-ui, sans-serif; /* 본문 */
+  --fs-hook:    92px;   /* 후킹 제목 */
+  --fs-title:   68px;   /* 전개 제목 */
+  --fs-body:    44px;   /* 본문 */
+  --fs-caption: 30px;   /* 캡션/브랜드 */
+  --lh-tight: 1.22;     /* Jua는 둥글어 약간 여유 */
+  --lh-body:  1.5;      /* Gowun Dodum 본문 */
+
+  /* ── 레이아웃 ── */
+  --canvas: 1080px;
+  --safe:   88px;
+  --radius: 40px;
+  --shadow: 0 24px 60px rgba(58, 42, 34, 0.12);
+}

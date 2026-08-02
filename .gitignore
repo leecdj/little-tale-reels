@@ -1,0 +1,15 @@
+# 시크릿 — 절대 커밋 금지
+.env
+.env.local
+
+# 작업 중간물
+_workspace/
+node_modules/
+.DS_Store
+logs/
+
+# 산출물 — 원본(slides.json / reel.json)에서 재생성된다.
+# 생성 원본인 output/**/*.json 은 무시하지 않는다.
+output/**/*.png
+*.mp4
+*.mp3
