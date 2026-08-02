@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>Little Tale 릴스 스토리보드</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#EDE8E1;font-family:var(--font-kr);padding:44px 40px;width:1560px}
+.head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-spacing:-1px}
+.pill{background:var(--accent);color:#fff;border-radius:999px;padding:6px 16px;font-size:16px}
+.pill.q{background:#7C8DA8}
+.meta{font-size:17px;color:var(--ink-500);margin-bottom:26px}
+.note{background:#fff;border-left:4px solid var(--accent);border-radius:0 10px 10px 0;
+  padding:12px 18px;font-size:15px;color:var(--ink-700);margin-bottom:30px;max-width:1100px}
+
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+.cut{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(90,70,50,.10)}
+.cut .bar{display:flex;align-items:center;gap:8px;padding:11px 14px;font-size:15px;
+  border-bottom:1px solid #EFE9E1}
+.cut .no{font-family:var(--font-display);font-size:19px;color:var(--ink-900)}
+.cut .kind{border-radius:999px;padding:3px 11px;font-size:13px;color:#fff}
+.kind.s{background:#D9603F}.kind.e{background:#5E7F9B}.kind.c{background:#3B3330}
+.cut .sec{margin-left:auto;font-size:14px;color:var(--ink-500);font-variant-numeric:tabular-nums}
+
+/* ── 9:16 프레임 미리보기 ─────────────────────────── */
+.frame{position:relative;aspect-ratio:9/16;overflow:hidden;background:#000}
+
+/* 상황 컷 — 에셋 카드가 화면을 채우고 하단에 캡션/대사 */
+.frame.s img{width:100%;height:100%;object-fit:cover;display:block}
+.frame.s::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44%;
+  background:linear-gradient(to top,rgba(28,22,18,.70),rgba(28,22,18,.30) 48%,transparent)}
+.cap{position:absolute;left:8%;right:8%;bottom:9%;z-index:3;text-align:center;color:#fff;
+  font-size:20px;line-height:1.4;text-shadow:0 2px 8px rgba(0,0,0,.6);word-break:keep-all}
+.cap.bad{color:#D8D0CA}
+/* 아이 대사 = 말풍선. 화자가 아이임을 형태로 구분한다 */
+.bubble{position:absolute;left:7%;right:7%;top:7%;z-index:3;background:#fff;border-radius:18px;
+  padding:12px 14px;font-family:var(--font-display);font-size:21px;line-height:1.35;
+  color:var(--ink-900);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.22);word-break:keep-all}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
+  border:12px solid transparent;border-top-color:#fff;border-bottom:0}
+
+/* 해설 컷 — 교실 톤 + 칠판 + 선생님 스티커 */
+.frame.e{background:linear-gradient(170deg,#EFE6D8,#F8F2E7);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:5%;padding:9% 7%}
+.chalk{width:100%;background:#2E4438;border:9px solid #A9784B;border-radius:10px;
+  padding:9% 7%;box-shadow:0 8px 20px rgba(60,45,30,.26)}
+.chalk .line{font-family:var(--font-display);color:#F4F0E4;font-size:23px;line-height:1.45;
+  text-align:center;word-break:keep-all}
+.chalk .line em{font-style:normal;color:#FFE68A;border-bottom:3px solid #FFE68A;padding-bottom:1px}
+.chalk .sub{margin-top:9px;font-size:15px;color:#B9C9BC;text-align:center;line-height:1.4}
+/* 선생님은 칠판 **아래**에 둔다 — 칠판 위에 겹치면 판서가 가려진다(2026-08-02 실측) */
+.tbox{display:flex;flex-direction:column;align-items:center;gap:6px}
+.teacher{width:96px;aspect-ratio:1/1;border-radius:50%;overflow:hidden;
+  border:5px solid #fff;box-shadow:0 5px 14px rgba(60,45,30,.28)}
+.teacher img{width:100%;height:100%;object-fit:cover;display:block}
+.tlabel{font-size:14px;color:var(--ink-700)}
+
+/* CTA */
+.frame.c{background:linear-gradient(170deg,#FCEDE4,#FDF7F1);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:9% 8%;text-align:center}
+.frame.c .art{width:52%;aspect-ratio:1/1;border-radius:22px;overflow:hidden;border:6px solid #fff;
+  box-shadow:0 8px 18px rgba(110,86,64,.20)}
+.frame.c .art img{width:100%;height:100%;object-fit:cover;display:block}
+.frame.c .say{font-family:var(--font-display);font-size:23px;margin-top:14px;color:var(--ink-900);
+  line-height:1.35;word-break:keep-all}
+.frame.c .fl{margin-top:12px;background:var(--accent);color:#fff;border-radius:999px;
+  padding:8px 20px;font-family:var(--font-display);font-size:17px}
+.frame.c .bd{margin-top:10px;font-family:var(--font-display);font-size:15px;color:var(--accent)}
+
+.spec{padding:13px 15px;font-size:14px;color:var(--ink-700);line-height:1.65}
+.spec b{color:var(--ink-900)}
+.spec .row{margin-bottom:5px}
+.spec .k{display:inline-block;min-width:44px;color:var(--ink-500)}
+.spec .asset{font-family:ui-monospace,monospace;font-size:12px;color:#8A7F78;
+  word-break:break-all;margin-top:7px;padding-top:7px;border-top:1px dashed #E7DFD7}
+</style></head>
+<body><div id="stage"></div>
+<script>
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>");
+
+fetch("./_sb.json").then(r=>r.json()).then(d=>{
+  const m=d.meta, cuts=d.cuts, cta=d.cta;
+  const total=cuts.reduce((a,c)=>a+c.sec,0)+(cta?cta.sec:0);
+  const vids=cuts.filter(c=>c.kind==="situation").length;
+
+  let h=`<div class="head"><h1>${esc(m.title)}</h1>
+    <span class="pill">${esc(m.pillar)}</span>
+    <span class="pill q">${esc(m.theme)}</span></div>
+    <p class="meta">총 <b>${total}초</b> · 컷 ${cuts.length}+CTA ·
+      🎬 영상 생성 <b>${vids}컷</b> (나머지는 HTML 렌더 — 생성 비용 0)</p>
+    <p class="note">${esc(m.note)}</p><div class="board">`;
+
+  cuts.forEach(c=>{
+    const isS=c.kind==="situation";
+    h+=`<div class="cut"><div class="bar">
+        <span class="no">${c.n}</span>
+        <span class="kind ${isS?"s":"e"}">${isS?"🎬 상황":"📋 해설"}</span>
+        <span class="sec">${c.sec}초</span></div>`;
+    if(isS){
+      h+=`<div class="frame s"><img src="../assets/cards/${esc(c.card)}" alt="">
+        ${c.voice?`<div class="bubble">“${fmt(c.voice)}”</div>`:""}
+        ${c.caption?`<div class="cap${/❌/.test(c.caption)?" bad":""}">${fmt(c.caption)}</div>`:""}
+      </div>
+      <div class="spec">
+        <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>
+        ${c.voice?`<div class="row"><span class="k">대사</span><b>“${esc(c.voice)}”</b> — 아이 목소리</div>`:""}
+        <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
+        <div class="asset">${esc(c.card)}</div>
+      </div>`;
+    }else{
+      h+=`<div class="frame e">
+          <div class="chalk">
+            <div class="line">${fmt(c.board)}</div>
+            ${c.sub?`<div class="sub">${fmt(c.sub)}</div>`:""}
+          </div>
+          <div class="tbox">
+            <div class="teacher"><img src="../assets/cards/${esc(m.teacher)}" alt=""></div>
+            <span class="tlabel">${esc(m.teacherLabel)}</span>
+          </div>
+        </div>
+      <div class="spec">
+        <div class="row"><span class="k">판서</span><b>${fmt(c.board)}</b></div>
+        ${c.sub?`<div class="row"><span class="k">보조</span>${fmt(c.sub)}</div>`:""}
+        <div class="row"><span class="k">제작</span>HTML 렌더 + 글씨 나타나는 모션</div>
+        <div class="asset">${esc(m.teacher)}</div>
+      </div>`;
+    }
+    h+=`</div>`;
+  });
+
+  if(cta){
+    h+=`<div class="cut"><div class="bar"><span class="no">C</span>
+      <span class="kind c">⬛ CTA</span><span class="sec">${cta.sec}초</span></div>
+      <div class="frame c">
+        <div class="art"><img src="../assets/cards/${esc(cta.card)}" alt=""></div>
+        <div class="say">“${fmt(cta.text)}”</div>
+        <div class="fl">${esc(cta.follow)}</div>
+        <div class="bd">Little Tale</div>
+      </div>
+      <div class="spec">
+        <div class="row"><span class="k">제작</span>정적 카드 — 생성 비용 0</div>
+        <div class="asset">${esc(cta.card)}</div>
+      </div></div>`;
+  }
+  document.getElementById("stage").innerHTML=h+"</div>";
+}).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
+</script></body></html>

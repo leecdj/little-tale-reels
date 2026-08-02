@@ -12,11 +12,13 @@
 | U2 | **인스타 신규 계정** 생성 + 프로페셔널 전환 | 20분 | 모든 게시의 출발점 |
 | U3 | **페이스북 페이지** 생성 + 인스타 연결 | 10분 | 게시 API 필수 요건 |
 | U4 | **Meta 앱 생성 + 검수 신청** | 30분 | **검수 2~4주 소요 — 가장 먼저 신청해야 함** |
-| U4-1 | **Typecast API 키** 알려주기 | 2분 | 릴스 나레이션을 **제품과 같은 "엄마" 목소리**로. 지금은 임시 음성 사용 중 |
+| U4-1 | ~~**Typecast API 키**~~ — **보류** | — | 릴스에 나레이션을 안 넣기로 확정(2026-08-02). 필요해지면 되살린다 |
+| **U13** | 🔴 **마케팅 전용 Gemini API 키 발급** → `.env`에 `GEMINI_API_KEY=` 로 넣기 | 5분 | **지금 마케팅이 제품 키를 쓰고 있다** (`gen-illustration.sh:15`). 영상·이미지 생성이 제품의 Gemini 크레딧을 태우면 **결제한 고객의 책이 죽는다** (`wonder-words-ai/docs/BACKLOG.md:33` — 크레딧 소진 시 영구 429 사고 기록) |
 
-> **U4-1 어디서 찾나**: Supabase 대시보드 → 프로젝트 → Edge Functions → Secrets → `TYPECAST_API_KEY`
-> (제품이 이미 쓰고 있는 키다. 없으면 typecast.ai 에서 발급)
-> 이 키를 넣으면 `personas.ts`의 엄마 보이스(`tc_68ddea1e...`, happy, tempo 0.9)를 그대로 쓴다.
+> **U13 방법**: [Google Cloud 콘솔](https://console.cloud.google.com/) → **새 프로젝트**(예: `little-tale-marketing`) →
+> "Generative Language API" 사용 설정 → 사용자 인증 정보 → API 키 →
+> `little-tale-marketing/.env` 에 `GEMINI_API_KEY=붙여넣기`
+> **제품과 프로젝트를 분리하는 게 핵심**이다. 같은 프로젝트에 키만 새로 만들면 크레딧을 공유해서 의미가 없다.
 
 ## ⏳ 검수 대기 중에 (급하지 않음)
 
