@@ -35,6 +35,9 @@ PY
 
 cp brand/templates/storyboard.html brand/_sbview.html
 cp "$SRC" brand/_sb.json
+# 생성한 장면 이미지는 output/ 아래에 있는데 서버 루트는 brand/ 다 → 렌더 동안만 복사한다
+rm -rf brand/_sbscenes
+[ -d "$DIR/scenes" ] && cp -R "$DIR/scenes" brand/_sbscenes || mkdir -p brand/_sbscenes
 pgrep -f "http.server $PORT" >/dev/null || ( cd brand && python3 -m http.server $PORT >/tmp/lt-srv.log 2>&1 & )
 for t in 1 2 3 4 5; do curl -s -o /dev/null "http://localhost:$PORT/tokens.css" && break; sleep 1; done
 
@@ -46,7 +49,7 @@ perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-g
   --virtual-time-budget=10000 --screenshot="$DIR/storyboard.png" \
   "http://localhost:$PORT/_sbview.html" >/dev/null 2>&1 || true
 
-rm -f brand/_sbview.html brand/_sb.json; rm -rf /tmp/lt-sb
+rm -f brand/_sbview.html brand/_sb.json; rm -rf brand/_sbscenes /tmp/lt-sb
 [ -f "$DIR/storyboard.png" ] || { echo "❌ 렌더 실패"; exit 1; }
 echo "✅ $DIR/storyboard.png ($(du -h "$DIR/storyboard.png" | cut -f1))"
 echo "   승인 후에만 영상 생성으로 넘어갑니다."

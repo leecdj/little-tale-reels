@@ -4,46 +4,62 @@
     "pillar": "P2 정서·공감",
     "theme": "가족",
     "teacher": "growth.helper.1.webp",
+    "teacherImg": "teacher-cut.png",
     "teacherLabel": "이야기 선생님",
-    "note": "박사 캐릭터는 제품 에셋(growth.helper.1). 실존 인물을 닮게 만들지 않고 자막에서 실제 자격을 주장하지 않는다."
+    "note": "선생님은 제품 에셋 growth.helper.1을 참조로 새로 생성(분필 든 포즈·배경 누끼). 상황 컷도 카드를 캐릭터 참조로만 쓰고 장면은 새로 생성한다. 실존 인물을 닮게 만들지 않고 자막에서 실제 자격을 주장하지 않는다."
   },
   "cuts": [
     {
-      "n": 1, "kind": "situation", "sec": 5,
+      "n": 1,
+      "kind": "situation",
+      "sec": 5,
       "card": "family.ep0.bye0.a.webp",
       "scene": "어린이집 문 앞. 밀리가 가방끈을 쥐고 뒤를 돌아본다.",
       "voice": "엄마는 내가 없을 때 뭐 해?",
       "caption": "",
-      "motion": "밀리가 천천히 뒤돌아본다. 카메라 고정."
+      "motion": "밀리가 천천히 뒤돌아본다. 카메라 고정.",
+      "img": "cut1.png"
     },
     {
-      "n": 2, "kind": "explain", "sec": 6,
+      "n": 2,
+      "kind": "explain",
+      "sec": 6,
       "board": "아이 머릿속에선//엄마가 ==사라지는== 거예요",
       "sub": "다시 만난다는 걸 아직 몰라요"
     },
     {
-      "n": 3, "kind": "situation", "sec": 6,
+      "n": 3,
+      "kind": "situation",
+      "sec": 6,
       "card": "family.ep1.obstacle.b.webp",
       "scene": "문이 천천히 닫힌다. 밀리의 표정이 굳는다.",
       "voice": "",
       "caption": "❌ \"엄마도 바빠. 금방 올게.\"",
-      "motion": "문이 닫히며 화면 톤이 식는다."
+      "motion": "문이 닫히며 화면 톤이 식는다.",
+      "img": "cut3.png"
     },
     {
-      "n": 4, "kind": "explain", "sec": 7,
+      "n": 4,
+      "kind": "explain",
+      "sec": 7,
       "board": "==엄마는 네 생각하면서 일해.==//여기 손에 넣어줄게.",
       "sub": "✅ 시간을 약속하지 말고 연결을 주세요"
     },
     {
-      "n": 5, "kind": "situation", "sec": 6,
+      "n": 5,
+      "kind": "situation",
+      "sec": 6,
       "card": "family.helper.0.webp",
       "scene": "어른의 손이 밀리 손바닥에 하트를 그려준다. 밀리 표정이 풀린다.",
       "voice": "",
       "caption": "손바닥에 하트 하나",
-      "motion": "손가락이 하트를 그리고, 하트가 반짝인다. 얼굴은 나오지 않는다."
+      "motion": "손가락이 하트를 그리고, 하트가 반짝인다. 얼굴은 나오지 않는다.",
+      "img": "cut5.png"
     },
     {
-      "n": 6, "kind": "explain", "sec": 5,
+      "n": 6,
+      "kind": "explain",
+      "sec": 5,
       "board": "아이가 원하는 건 시간이 아니라//==연결의 증거==예요",
       "sub": ""
     }

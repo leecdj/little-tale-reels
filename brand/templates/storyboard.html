@@ -41,20 +41,23 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
   border:12px solid transparent;border-top-color:#fff;border-bottom:0}
 
 /* 해설 컷 — 교실 톤 + 칠판 + 선생님 스티커 */
-.frame.e{background:linear-gradient(170deg,#EFE6D8,#F8F2E7);display:flex;
-  flex-direction:column;align-items:center;justify-content:center;gap:5%;padding:9% 7%}
-.chalk{width:100%;background:#2E4438;border:9px solid #A9784B;border-radius:10px;
-  padding:9% 7%;box-shadow:0 8px 20px rgba(60,45,30,.26)}
+/* 해설 컷 — 선생님이 실제로 칠판 앞에 서서 분필로 쓰는 장면.
+   선생님은 배경을 뺀 누끼(teacher-cut.png)라 교실 배경 위에 그대로 올린다. */
+.frame.e{background:linear-gradient(175deg,#E8DCC6 0%,#EFE6D5 46%,#DCCDB2 46%,#D3C2A4 100%);
+  position:relative;overflow:hidden}
+.chalk{position:absolute;left:6%;right:6%;top:7%;height:52%;
+  background:#2E4438;border:10px solid #A9784B;border-radius:8px;
+  box-shadow:0 10px 22px rgba(60,45,30,.30), inset 0 0 40px rgba(0,0,0,.22);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6% 6%}
 .chalk .line{font-family:var(--font-display);color:#F4F0E4;font-size:23px;line-height:1.45;
-  text-align:center;word-break:keep-all}
-.chalk .line em{font-style:normal;color:#FFE68A;border-bottom:3px solid #FFE68A;padding-bottom:1px}
-.chalk .sub{margin-top:9px;font-size:15px;color:#B9C9BC;text-align:center;line-height:1.4}
-/* 선생님은 칠판 **아래**에 둔다 — 칠판 위에 겹치면 판서가 가려진다(2026-08-02 실측) */
-.tbox{display:flex;flex-direction:column;align-items:center;gap:6px}
-.teacher{width:96px;aspect-ratio:1/1;border-radius:50%;overflow:hidden;
-  border:5px solid #fff;box-shadow:0 5px 14px rgba(60,45,30,.28)}
-.teacher img{width:100%;height:100%;object-fit:cover;display:block}
-.tlabel{font-size:14px;color:var(--ink-700)}
+  text-align:center;word-break:keep-all;text-shadow:0 1px 0 rgba(255,255,255,.14)}
+.chalk .line em{font-style:normal;color:#FFE68A;border-bottom:3px solid #FFE68A;padding-bottom:2px}
+.chalk .sub{margin-top:10px;font-size:15px;color:#B9C9BC;text-align:center;line-height:1.4}
+/* 선생님은 오른쪽 아래에 크게. 분필 든 손이 화면 왼쪽(칠판 쪽)을 향한다. */
+.teacher{position:absolute;right:-4%;bottom:0;width:66%;z-index:3}
+.teacher img{width:100%;display:block}
+.tlabel{position:absolute;left:7%;bottom:6%;z-index:4;font-size:14px;color:#6B5B45;
+  background:rgba(255,255,255,.82);border-radius:999px;padding:4px 12px}
 
 /* CTA */
 .frame.c{background:linear-gradient(170deg,#FCEDE4,#FDF7F1);display:flex;flex-direction:column;
@@ -99,7 +102,9 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         <span class="kind ${isS?"s":"e"}">${isS?"🎬 상황":"📋 해설"}</span>
         <span class="sec">${c.sec}초</span></div>`;
     if(isS){
-      h+=`<div class="frame s"><img src="../assets/cards/${esc(c.card)}" alt="">
+      // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
+      const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;
+      h+=`<div class="frame s"><img src="${src}" alt="">
         ${c.voice?`<div class="bubble">“${fmt(c.voice)}”</div>`:""}
         ${c.caption?`<div class="cap${/❌/.test(c.caption)?" bad":""}">${fmt(c.caption)}</div>`:""}
       </div>
@@ -107,7 +112,8 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>
         ${c.voice?`<div class="row"><span class="k">대사</span><b>“${esc(c.voice)}”</b> — 아이 목소리</div>`:""}
         <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
-        <div class="asset">${esc(c.card)}</div>
+        <div class="asset">${c.img?esc(c.img)+" (생성됨)":esc(c.card)+" ⚠️ 참조 카드 — 장면 미생성"}
+          <br>참조 캐릭터: ${esc(c.card)}</div>
       </div>`;
     }else{
       h+=`<div class="frame e">
@@ -115,16 +121,14 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
             <div class="line">${fmt(c.board)}</div>
             ${c.sub?`<div class="sub">${fmt(c.sub)}</div>`:""}
           </div>
-          <div class="tbox">
-            <div class="teacher"><img src="../assets/cards/${esc(m.teacher)}" alt=""></div>
-            <span class="tlabel">${esc(m.teacherLabel)}</span>
-          </div>
+          <div class="teacher"><img src="./_sbscenes/${esc(m.teacherImg)}" alt=""></div>
+          <span class="tlabel">${esc(m.teacherLabel)}</span>
         </div>
       <div class="spec">
         <div class="row"><span class="k">판서</span><b>${fmt(c.board)}</b></div>
         ${c.sub?`<div class="row"><span class="k">보조</span>${fmt(c.sub)}</div>`:""}
-        <div class="row"><span class="k">제작</span>HTML 렌더 + 글씨 나타나는 모션</div>
-        <div class="asset">${esc(m.teacher)}</div>
+        <div class="row"><span class="k">제작</span>HTML 렌더 — 분필 글씨가 왼→오른쪽으로 나타남</div>
+        <div class="asset">${esc(m.teacherImg)} (누끼)</div>
       </div>`;
     }
     h+=`</div>`;
