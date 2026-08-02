@@ -57,8 +57,9 @@ Finder에서 열기: `open ~/dev/little-tale-marketing`
 | [scripts/daily-run.sh](scripts/daily-run.sh) | 매일 자동 (생성·게시·트렌드·승인폴링) |
 | [scripts/collect-youtube.sh](scripts/collect-youtube.sh) | 유튜브 트렌드 수집 |
 | [scripts/gen-illustration.sh](scripts/gen-illustration.sh) | 일러스트 생성 (Gemini) |
-| [scripts/gen-narration.sh](scripts/gen-narration.sh) | 나레이션 생성 (엄마 목소리 TTS) |
-| [scripts/make-reel.sh](scripts/make-reel.sh) | 카드뉴스 → 릴스 영상 (나레이션·모션) |
+| [scripts/collect-research.sh](scripts/collect-research.sh) | 기술·방법론 리서치 수집 |
+| [scripts/make-story-reel.sh](scripts/make-story-reel.sh) | 스토리 릴스 (아이의 질문 → 애니메이션) · **작업 중** |
+| [scripts/_archive/](scripts/_archive/README.md) | 보관 — 옛 릴스 파이프라인(동화책 페이지 넘김) |
 | [scripts/publish-instagram.sh](scripts/publish-instagram.sh) | 인스타 게시 (공식 API) |
 | [scripts/telegram-notify.sh](scripts/telegram-notify.sh) · [poll](scripts/telegram-poll.sh) | 폰 승인 |
 | [scripts/setup-cron.sh](scripts/setup-cron.sh) | 스케줄 등록/해제 |

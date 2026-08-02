@@ -1439,7 +1439,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ## Task 9: 문서 정합성 마무리
 
 **Files:**
-- Modify: `docs/REEL.md` · `docs/REEL-SCRIPT.md` · `docs/REEL-PSYCHOLOGY.md` · `CLAUDE.md`
+- Modify: `docs/REEL.md` · `docs/REEL-SCRIPT.md` · `docs/REEL-PSYCHOLOGY.md` · `docs/VIDEO.md` · `CLAUDE.md`
 
 **Interfaces:**
 - Consumes: Task 8의 실측 결과
@@ -1478,6 +1478,19 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 > 아래 심리 장치는 그대로 유효하다. 다만 **★패턴 인터럽트는 컷3(❌ 흔한 대답)이 담당**한다 —
 > 부모의 흔한 대답을 먼저 보여줘 뜨끔하게 만든 뒤 컷4의 ✅가 대비로 살아난다.
 ```
+
+- [ ] **Step 3-2: VIDEO.md 갱신**
+
+`docs/VIDEO.md`는 옛 파이프라인의 구현 함정 문서다. 아래를 고친다:
+- 14행 `brand/templates/reel.html` → `scripts/_archive/reel.html`(보관) 표기
+- 21행 `./scripts/make-reel.sh …` → `./scripts/make-story-reel.sh {폴더}`
+- 29·47행 나레이션·`GEMINI_VOICE` 관련 서술 삭제 (**나레이션 없음**)
+- 맨 위에 추가:
+  ```markdown
+  > ⚠️ 2026-08-02: 나레이션·zoompan·xfade 기반 서술은 `scripts/_archive/`로 옮겨진 옛 파이프라인 것이다.
+  > 현행 릴스는 하드컷 concat이다 — `docs/specs/2026-08-02-reel-redesign-design.md`.
+  > **아래 Chrome/ffmpeg 함정 기록은 여전히 유효하다.**
+  ```
 
 - [ ] **Step 4: CLAUDE.md 변경 이력 추가**
 
