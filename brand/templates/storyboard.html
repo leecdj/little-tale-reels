@@ -59,17 +59,31 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 .tlabel{position:absolute;left:7%;bottom:6%;z-index:4;font-size:14px;color:#6B5B45;
   background:rgba(255,255,255,.82);border-radius:999px;padding:4px 12px}
 
-/* CTA */
-.frame.c{background:linear-gradient(170deg,#FCEDE4,#FDF7F1);display:flex;flex-direction:column;
-  align-items:center;justify-content:center;padding:9% 8%;text-align:center}
-.frame.c .art{width:52%;aspect-ratio:1/1;border-radius:22px;overflow:hidden;border:6px solid #fff;
-  box-shadow:0 8px 18px rgba(110,86,64,.20)}
-.frame.c .art img{width:100%;height:100%;object-fit:cover;display:block}
-.frame.c .say{font-family:var(--font-display);font-size:23px;margin-top:14px;color:var(--ink-900);
-  line-height:1.35;word-break:keep-all}
-.frame.c .fl{margin-top:12px;background:var(--accent);color:#fff;border-radius:999px;
-  padding:8px 20px;font-family:var(--font-display);font-size:17px}
-.frame.c .bd{margin-top:10px;font-family:var(--font-display);font-size:15px;color:var(--accent)}
+/* CTA — 안 E(선생님 호명 + 다음 편 예고).
+   해설 컷과 같은 교실 톤이라 선생님이 끊기지 않고 그대로 이어진다. */
+.frame.c{background:linear-gradient(175deg,#E8DCC6 0%,#EFE6D5 54%,#DCCDB2 54%,#D3C2A4 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:0 8% 9%;text-align:center;position:relative}
+/* 회차 트래커 — 시리즈가 "이어진다"는 감각이 팔로우 이유가 된다(C안 요소) */
+.frame.c .track{position:absolute;top:6%;left:8%;right:8%;z-index:4}
+.frame.c .track .lb{font-size:14px;color:#6B5B45;display:flex;justify-content:space-between;
+  align-items:baseline;margin-bottom:6px}
+.frame.c .track .lb b{font-family:var(--font-display);font-size:20px;color:#4A3B28}
+/* ⚠️ 클래스명이 `.bar`면 카드 헤더용 `.cut .bar`(display:flex; padding:11px 14px)가 상속돼
+   높이 9px를 패딩이 먹어치워 채움이 0px가 된다(2026-08-02 실측). 이름을 분리한다. */
+.frame.c .track .pbar{display:block;padding:0;height:9px;border-radius:99px;
+  background:rgba(74,59,40,.20);overflow:hidden}
+.frame.c .track .pbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.frame.c .tch{width:62%;margin-bottom:-2%}
+.frame.c .tch img{width:100%;display:block}
+.frame.c .say{font-family:var(--font-display);font-size:24px;color:#4A3B28;line-height:1.36;
+  word-break:keep-all}
+.frame.c .say em{font-style:normal;padding:0 6px;
+  background:linear-gradient(transparent 56%,#FFE68A 56% 97%,transparent 97%)}
+.frame.c .hint{margin-top:11px;font-size:16px;color:#6B5B45;line-height:1.5;word-break:keep-all}
+.frame.c .fl{margin-top:15px;background:var(--accent);color:#fff;border-radius:999px;
+  padding:10px 26px;font-family:var(--font-display);font-size:19px}
+.frame.c .bd{margin-top:12px;font-family:var(--font-display);font-size:15px;color:#8A6A3E}
 
 .spec{padding:13px 15px;font-size:14px;color:var(--ink-700);line-height:1.65}
 .spec b{color:var(--ink-900)}
@@ -138,14 +152,22 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     h+=`<div class="cut"><div class="bar"><span class="no">C</span>
       <span class="kind c">⬛ CTA</span><span class="sec">${cta.sec}초</span></div>
       <div class="frame c">
-        <div class="art"><img src="../assets/cards/${esc(cta.card)}" alt=""></div>
+        ${cta.total?`<div class="track">
+          <div class="lb"><span>${esc(cta.series||"시리즈")}</span>
+            <span><b>${esc(cta.index)}</b> / ${esc(cta.total)}</span></div>
+          <div class="pbar"><i style="width:${Math.max(3,Math.round(cta.index/cta.total*100))}%"></i></div>
+        </div>`:""}
+        <div class="tch"><img src="./_sbscenes/${esc(m.teacherImg)}" alt=""></div>
         <div class="say">“${fmt(cta.text)}”</div>
+        ${cta.hint?`<div class="hint">${fmt(cta.hint)}</div>`:""}
         <div class="fl">${esc(cta.follow)}</div>
         <div class="bd">Little Tale</div>
       </div>
       <div class="spec">
-        <div class="row"><span class="k">제작</span>정적 카드 — 생성 비용 0</div>
-        <div class="asset">${esc(cta.card)}</div>
+        <div class="row"><span class="k">회차</span>${esc(cta.series)} ${esc(cta.index)}/${esc(cta.total)} — 시리즈가 이어진다는 감각</div>
+        <div class="row"><span class="k">다음</span><b>${esc(cta.next||"")}</b> — 열린 고리</div>
+        <div class="row"><span class="k">제작</span>정적 프레임 — 생성 비용 0. 해설 컷과 같은 교실 톤</div>
+        <div class="asset">${esc(m.teacherImg)} (누끼)</div>
       </div></div>`;
   }
   document.getElementById("stage").innerHTML=h+"</div>";

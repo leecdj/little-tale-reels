@@ -45,7 +45,7 @@ rm -rf /tmp/lt-sb
 # Chrome은 스크린샷 후 종료하지 않는다 → alarm + `|| true` (142가 set -e를 죽인다)
 perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
   --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --force-device-scale-factor=1 --window-size=1560,1700 --user-data-dir=/tmp/lt-sb \
+  --force-device-scale-factor=1 --window-size=1560,1860 --user-data-dir=/tmp/lt-sb \
   --virtual-time-budget=10000 --screenshot="$DIR/storyboard.png" \
   "http://localhost:$PORT/_sbview.html" >/dev/null 2>&1 || true
 

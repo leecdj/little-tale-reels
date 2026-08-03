@@ -66,8 +66,13 @@
   ],
   "cta": {
     "sec": 5,
-    "text": "엄마는 네 생각하면서 일해.",
-    "follow": "매일 밤, 아이의 질문 하나",
-    "card": "growth.celebrate.1.webp"
+    "style": "teacher-next",
+    "index": 7,
+    "total": 20,
+    "series": "시즌 1 · 아이의 질문",
+    "next": "떼쓰는 아이",
+    "text": "다음 시간엔//==떼쓰는 아이에 대한==//이야기예요.",
+    "hint": "매일 밤 하나씩, 선생님이 기다려요",
+    "follow": "선생님 팔로우"
   }
 }
