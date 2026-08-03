@@ -67,12 +67,13 @@
   "cta": {
     "sec": 5,
     "style": "teacher-next",
-    "index": 7,
+    "index": 1,
     "total": 20,
     "series": "시즌 1 · 아이의 질문",
     "next": "떼쓰는 아이",
     "text": "다음 시간엔//==떼쓰는 아이에 대한==//이야기예요.",
     "hint": "매일 밤 하나씩, 선생님이 기다려요",
-    "follow": "선생님 팔로우"
+    "follow": "선생님 팔로우",
+    "_source": "docs/CALENDAR.md 의 다음 릴스 회차에서 자동으로 채운다 (하드코딩 금지)"
   }
 }

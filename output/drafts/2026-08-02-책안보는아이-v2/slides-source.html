@@ -127,13 +127,12 @@
   /* 구석 캐릭터가 있으면 마지막 줄이 가려지지 않게 자리를 비운다 */
   .card:has(.corner-art) .text { padding-right: 200px; }
   /* 구석 캐릭터 악센트 (주인공 아님).
-   * 흰 배경 캐릭터 컷(char-*.png)만 쓴다 — 장면 이미지를 넣으면 썸네일처럼 잘려 보인다. */
-  /* 생성 이미지는 16:9라 캐릭터가 가운데 작게 들어온다 →
-   * 정사각으로 크롭해 인물만 확대한다(그대로 쓰면 콩알만 하게 보인다). */
-  .corner-art { position: absolute; right: 18px; bottom: 6px; width: 250px; aspect-ratio: 1/1;
-                overflow: hidden; z-index: 3; mix-blend-mode: multiply; }
-  .corner-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%;
-                    transform: scale(1.45); display: block; }
+   * 🔴 **캐릭터 누끼만 쓴다** — `brand/assets/character/*-cut.png`.
+   *    장면 이미지를 넣으면 썸네일처럼 잘려 보인다(2026-08-03 실측: 인물이 콩알만 하게 나옴). */
+  .corner-art { position: absolute; right: 10px; bottom: 0; width: 270px; aspect-ratio: 3/4;
+                overflow: hidden; z-index: 3; }
+  .corner-art img { width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
+                    display: block; }
 
   /* ── 3) quote : 큰 대사 + 번호 배지 ──────────────── */
   .slide.quote { justify-content: center; }
@@ -339,7 +338,7 @@ const SLIDES = [
     "kicker": "그런데",
     "title": "책이 아니라\n'읽어주기'가 싫은 거예요",
     "text": "아이한테 책은 ==듣는 것==이 아니라 [[가지고 노는 것]]이거든요.\n앉아서 끝까지 듣는 건 이 나이엔 아직 어려워요.",
-    "art": "/assets/book2-04-twist.png"
+    "art": "/assets/character/milli-cut.png"
   },
   {
     "type": "quote",
