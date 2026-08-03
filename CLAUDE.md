@@ -37,7 +37,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 
 **자동화 경계 (헷갈리지 말 것):**
 - ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`)
-  · 카피 · 일러스트 생성(`scripts/gen-illustration.sh`) · 카드뉴스 렌더
+  · 카피 · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
 - ❌ 사람 필요: **인스타·틱톡 캡처 투입**(크롤링·링크열람 모두 차단) · 최종 승인 · 게시
 - 사용자에게 **분석을 시키지 않는다.** 캡처만 받고 분석·기록은 AI가 전부 한다.
   URL만 오면 `docs/QUEUE.md`에 쌓고 캡처 요청은 **묶어서 1회**.
@@ -67,3 +67,4 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | 2026-08-02 | **릴스 스크립트 스펙 + 전용 에이전트/스킬** — REEL-SCRIPT.md(초 단위 포맷·화풍·피드조화) · reel-writer/reel-designer 에이전트 · make-reel 스킬 · 글자 크기 3단 고정 | docs/REEL-SCRIPT, agents/reel-*, skills/make-reel, brand/templates/reel.html | 릴스를 즉흥 제작해 품질이 안 잡혔음. "폰트가 다 다르다"의 원인은 컷별 글자 크기 제각각 |
 | 2026-08-02 | **릴스 1호 제작(스펙 적용)** — Veo 하이브리드(핵심 3컷) + 투명 오버레이 자막 합성 · gen-veo.sh 신설 · 신규 스키마 대응 | scripts/gen-veo·_compose_reel·make-reel·gen-narration, brand/templates/reel.html | Veo 영상 위에도 같은 디자인 시스템 자막을 얹어야 브랜드가 유지됨 |
 | 2026-08-02 | **릴스 형식 전면 전환** — 동화책 페이지 넘김(표지→본문→뒷표지) · **나레이션 제거, 자막만** · 전환=slideleft · 컷 길이=글자수 기반 | brand/templates/reel.html, scripts/make-reel·_compose_reel, docs/REEL | 일러스트로 실사 릴스를 흉내내니 엉성했음. 제품이 동화책이므로 형식 자체를 동화책으로 = 차별화 + TTS 어색함 회피 |
+| 2026-08-02 | **화풍 전환 + 고정 캐스팅** — 크레용 파스텔 → 제품 마스코트와 같은 플랫 카툰. 밀리·엄마·아빠 참조 시트를 만들어 카드뉴스·릴스가 **같은 배우**를 쓴다. `gen-scene.sh`(참조 이미지 지원) 신설, `gen-illustration.sh` 보관 | brand/assets/character, scripts/gen-scene.sh, agents/cardnews-designer, docs/DESIGN-STANDARD §6 | 카드뉴스와 릴스가 화풍이 갈리면 한 계정으로 안 읽힌다. 배우가 고정되면 그 자체가 팔로우 이유가 된다 |

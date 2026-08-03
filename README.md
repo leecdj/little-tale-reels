@@ -56,7 +56,7 @@ Finder에서 열기: `open ~/dev/little-tale-marketing`
 |---|---|
 | [scripts/daily-run.sh](scripts/daily-run.sh) | 매일 자동 (생성·게시·트렌드·승인폴링) |
 | [scripts/collect-youtube.sh](scripts/collect-youtube.sh) | 유튜브 트렌드 수집 |
-| [scripts/gen-illustration.sh](scripts/gen-illustration.sh) | 일러스트 생성 (Gemini) |
+| [scripts/gen-scene.sh](scripts/gen-scene.sh) | 장면 이미지 생성 (Gemini · 캐릭터 참조 고정) |
 | [scripts/collect-research.sh](scripts/collect-research.sh) | 기술·방법론 리서치 수집 |
 | [scripts/make-story-reel.sh](scripts/make-story-reel.sh) | 스토리 릴스 (아이의 질문 → 애니메이션) · **작업 중** |
 | [scripts/_archive/](scripts/_archive/README.md) | 보관 — 옛 릴스 파이프라인(동화책 페이지 넘김) |

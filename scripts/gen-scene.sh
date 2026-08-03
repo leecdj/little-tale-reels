@@ -31,8 +31,14 @@ Gentle cel shading only — no realistic lighting, no gradients on skin, no 3D r
 Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.'
 
 if [ "$BGMODE" = "cutout" ]; then
-  BG='BACKGROUND: a completely FLAT SOLID MAGENTA (#FF00FF) field. Nothing else.
-No scenery, no floor, no shadow cast on the background, no border, no vignette.
+  # ⚠️ 참조 이미지에 배경이 있으면 모델이 그걸 따라간다(엄마·아빠 실측 2026-08-02).
+  #    그래서 지시를 강하게, 그리고 프롬프트 **맨 끝**에 둔다.
+  BG='=== BACKGROUND — THIS OVERRIDES THE REFERENCE IMAGE ===
+The entire background MUST be one completely FLAT SOLID MAGENTA (#FF00FF) field.
+NO sky. NO clouds. NO grass. NO hill. NO ground. NO horizon. NO floor.
+NO shadow on the background. NO gradient. NO border. NO vignette. NO scenery of any kind.
+Even though the reference image has a landscape background, IGNORE it completely —
+copy ONLY the character from the reference, and place that character on pure magenta.
 The character must be fully inside the frame with a small margin on every side.'
 else
   BG='BACKGROUND: simple and uncluttered, only what the scene needs. Soft pastel tones.
@@ -46,32 +52,48 @@ else
   COMP='COMPOSITION: balanced, subject clearly readable.'
 fi
 
+# 배경 지시는 맨 끝 — 최신 지시가 참조 이미지의 배경을 이긴다
 PROMPT="$SCENE
 
 $STYLE
-$BG
-$COMP"
+$COMP
+
+$BG"
 
 mkdir -p "$(dirname "$OUT")"
 TMP="$(mktemp)"
 
-if [ -n "$REF" ] && [ -f "$REF" ]; then
-  # 참조 이미지로 캐릭터 외형을 고정한다. 장면·포즈는 프롬프트가 정한다.
-  case "$REF" in *.webp) MIME=image/webp ;; *.jpg|*.jpeg) MIME=image/jpeg ;; *) MIME=image/png ;; esac
-  B64REF="$(base64 -i "$REF" | tr -d '\n')"
-  jq -n --arg p "$PROMPT
+# ⚠️ jq --arg 로 base64를 넘기면 참조가 PNG일 때 "Argument list too long"이 난다(실측).
+#    파이썬으로 파일을 직접 읽어 JSON을 만든다. 참조는 512px로 줄인다 — 화풍 참조엔 충분하다.
+REFNOTE="Use the attached reference image ONLY for the character's appearance — face, hair colour and shape,
+clothing, outline weight and overall art style. Do NOT copy its pose, background or composition."
 
-Use the attached reference image ONLY for the character's appearance — face, hair colour and shape,
-clothing, outline weight and overall art style. Do NOT copy its pose, background or composition." \
-    --arg m "$MIME" --arg d "$B64REF" --arg r "$RATIO" \
-    '{contents:[{parts:[{inline_data:{mime_type:$m,data:$d}},{text:$p}]}],
-      generationConfig:{imageConfig:{aspectRatio:$r}}}' > "$TMP"
+if [ -n "$REF" ] && [ -f "$REF" ]; then
   echo "▶ 생성(참조: $(basename "$REF")) · $RATIO · $BGMODE"
 else
-  jq -n --arg p "$PROMPT" --arg r "$RATIO" \
-    '{contents:[{parts:[{text:$p}]}], generationConfig:{imageConfig:{aspectRatio:$r}}}' > "$TMP"
+  REF=""
   echo "▶ 생성(참조 없음) · $RATIO · $BGMODE"
 fi
+
+PROMPT="$PROMPT" REF="$REF" REFNOTE="$REFNOTE" RATIO="$RATIO" TMP="$TMP" python3 - <<'PY'
+import base64, io, json, os
+from PIL import Image
+
+prompt, ref, note = os.environ["PROMPT"], os.environ["REF"], os.environ["REFNOTE"]
+parts = []
+if ref:
+    im = Image.open(ref).convert("RGB")          # 알파는 참조에 불필요
+    im.thumbnail((512, 512))
+    buf = io.BytesIO(); im.save(buf, "JPEG", quality=88)
+    parts.append({"inline_data": {"mime_type": "image/jpeg",
+                                  "data": base64.b64encode(buf.getvalue()).decode()}})
+    prompt = prompt + "\n\n" + note
+parts.append({"text": prompt})
+
+json.dump({"contents": [{"parts": parts}],
+           "generationConfig": {"imageConfig": {"aspectRatio": os.environ["RATIO"]}}},
+          open(os.environ["TMP"], "w"))
+PY
 
 RESP="$(curl -s -X POST \
   "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}" \
@@ -89,9 +111,40 @@ printf '%s' "$B64" | base64 --decode > "$OUT"
 # cutout이면 마젠타를 투명으로 뺀다. 눈·분필에 마젠타가 없어서 안전한 키 색이다.
 if [ "$BGMODE" = "cutout" ]; then
   CUT="${OUT%.png}-cut.png"
-  # ⚠️ despill 금지 — 초록을 빼면 살구색이 분홍으로, 카키가 장미색으로 틀어진다(2026-08-02 실측).
-  #    마젠타는 캐릭터 색과 안 겹쳐서 colorkey 하나로 충분하다. similarity는 0.20이 안전선.
-  ffmpeg -y -i "$OUT" -vf "colorkey=0xFF00FF:0.20:0.06" -pix_fmt rgba "$CUT" >/dev/null 2>&1
+  # 배경색을 #FF00FF로 **고정 가정하지 않는다** — 모델이 자주색 등 근사값을 낼 때가 있다(아빠 실측).
+  # 모서리 4곳을 샘플링해 실제 배경색을 알아내고 그걸 뺀다.
+  # ⚠️ ffmpeg despill 금지 — 초록을 빼면 살구색이 분홍, 카키가 장미색으로 틀어진다(실측).
+  python3 - "$OUT" "$CUT" <<'PY'
+import sys
+from PIL import Image
+
+src, dst = sys.argv[1], sys.argv[2]
+im = Image.open(src).convert("RGBA")
+w, h = im.size
+px = im.load()
+
+# 모서리 4곳 — 가장 많이 겹치는 색을 배경으로 본다
+corners = [px[6, 6], px[w - 7, 6], px[6, h - 7], px[w - 7, h - 7]]
+from collections import Counter
+key = Counter([c[:3] for c in corners]).most_common(1)[0][0]
+
+HARD, SOFT = 60, 110          # 이 거리 안이면 완전 투명, 사이면 부분 투명
+kr, kg, kb = key
+out = Image.new("RGBA", (w, h))
+op = out.load()
+for y in range(h):
+    for x in range(w):
+        r, g, b, a = px[x, y]
+        d = ((r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2) ** 0.5
+        if d <= HARD:
+            op[x, y] = (r, g, b, 0)
+        elif d <= SOFT:
+            op[x, y] = (r, g, b, int(a * (d - HARD) / (SOFT - HARD)))
+        else:
+            op[x, y] = (r, g, b, a)
+out.save(dst)
+print(f"     배경색 감지 #{kr:02X}{kg:02X}{kb:02X}")
+PY
   echo "  ✓ $OUT  →  누끼 $CUT"
 else
   echo "  ✓ $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes)"
