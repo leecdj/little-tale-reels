@@ -42,27 +42,25 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 - 사용자에게 **분석을 시키지 않는다.** 캡처만 받고 분석·기록은 AI가 전부 한다.
   URL만 오면 `docs/QUEUE.md`에 쌓고 캡처 요청은 **묶어서 1회**.
 
-**변경 이력:**
+## 지식 배선 (여기가 아니라 저기가 진실)
+
+| 무엇 | 어디 | 언제 읽나 |
+|------|------|----------|
+| 문서·지식을 다루는 원칙 (P0~P8) | `docs/PRINCIPLES.md` | 구조를 바꾸려 할 때 |
+| **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
+| **재론 금지 · 제작 함정 · 안 먹힌 패턴** | `docs/LESSONS.md` | **새 아이디어를 제안하기 전에** |
+| 감사 6종 | `/audit:hook-retention` · `brand-consistency` · `copy` · `feed-cohesion` · `growth-funnel` · `backlog` | 품질이 흔들릴 때. 규격 = `.claude/audit/DOCTRINE.md` |
+| 사용법·자주 쓰는 말 | `docs/WORKFLOW.md` | "어떻게 하지" 물을 때 |
+
+> **감사는 파일을 고치지 않는다.** 리포트 + `docs/audits/patches/` 제안만 낸다 (PRINCIPLES **P8** — 대외 노출물은 되돌리기 비용이 다르다).
+
+**변경 이력 — 2026-08-04 동결:**
+전체 23건은 `docs/history/CHANGELOG-2026-08.md`. **여기에 새 줄을 추가하지 않는다** —
+앞으로 결정은 `docs/decisions/`에 ADR로, 실패·함정은 `docs/LESSONS.md`에 쓴다(P3·P5).
+아래는 최근 5건만 참고용 — **여기 적힌 결정을 근거로 판단하지 마라.** 살아있는 결정은 전부 `docs/decisions/`로 승격됐다.
+
 | 날짜 | 변경 내용 | 대상 | 사유 |
 |------|----------|------|------|
-| 2026-08-01 | 초기 구성 (에이전트 4 · 스킬 3) | 전체 | MVP: 인스타 카드뉴스 파이프라인 |
-| 2026-08-01 | 문장 규칙 4개 추가(줄바꿈·길이상한·자연스러움·감정반전 훅) + 템플릿 `word-break: keep-all` | BRAND.md §4-1, agents/cardnews-writer, brand/templates | 렌더 검수에서 어절 중간 끊김·3줄 제목·어색한 카피 발견 |
-| 2026-08-01 | **6장 구조 확정 + 이미지 슬롯 도입**(핵심 3장에만 일러스트) + `scripts/gen-illustration.sh`(제품 크레용 파스텔 화풍) + 정보형 훅 규칙 | BRAND.md §4·§4-0·B-1, agents/writer·designer, brand/templates, scripts | 4장·텍스트온리는 정보량·임팩트 부족. 제품 화풍 상속으로 브랜드 일치 |
-| 2026-08-01 | 이미지 **비율 규격**(`aspect-ratio`, 고정높이 금지) + 후킹 **풀블리드**·로고 알약배경 + 후킹 이미지 "감정 대비" 규칙 | BRAND.md §4-0, agents/cardnews-designer, brand/templates | 고정 360px 크롭으로 인물이 잘려 "찌부"됨. 후킹 장 임팩트 부족 |
-| 2026-08-01 | **TOPICS.md(토픽 지도 6기둥) + BENCHMARKS.md(계정 티어 A/B/C, 국내+미국)** 신설, 에이전트 배선. inbox 투입 절차 문서화 | docs/TOPICS·BENCHMARKS, data/inbox/README, agents/strategist·scout | 매번 백지 기획 방지. 국내 벤치마크에 초등+ 채널이 섞여 타겟 이탈 위험 |
-| 2026-08-01 | **YouTube 자동수집 스크립트** 구현 + 자동화 경계 명문화 + URL 큐(QUEUE.md) 도입 | scripts/collect-youtube.sh, CLAUDE.md, skills/collect-trends, docs/QUEUE | "뭐가 자동인지" 불명확했음. 인스타는 링크열람도 차단 → 캡처만 사람, 분석은 AI |
-| 2026-08-01 | **템플릿 전면 재설계** — 슬라이드 타입 5종(hook/quote/note/list/cta) · 노트질감 · 형광펜 마크업 · 통일 브랜드마크 + **DESIGN-STANDARD.md(이쁨의 기준 9개 체크)** 신설 | brand/templates, docs/DESIGN-STANDARD·SWIPE-FILE, agents/writer·designer | @benchmark_l 레퍼런스 분석: 6장이 다 같은 레이아웃 = 재미없음. 리듬·형광·레이어가 재미의 핵심 |
-| 2026-08-01 | YouTube API 키 배선 + `.gitignore` | .env, .gitignore | 실수집 검증 완료(73개 영상) |
-| 2026-08-01 | **타입 9종으로 확장**(+stat·compare·script·big) · **8장 기본**(6→8) · `{{작게}}` 마크업 · 코랄 배경 형광 분기 | brand/templates, DESIGN-STANDARD, agents/writer | 5종·6장으론 리듬·정보량 부족. compare(❌/⭕)·script(말풍선)는 육아 카드뉴스 저장률 최고 포맷 |
-| 2026-08-01 | **파이프라인 실전 1건 완주** — 유튜브 73개 실수집→분석→주제선정→8장 제작→승인 | data/trends, output/approved/2026-08-01-화난마음-이야기 | 전 구간 작동 검증. 사람 개입 = 승인만 |
-| 2026-08-01 | **RECIPES.md(흐름 레시피 6종) + WORKFLOW.md** 신설 · 타입 11종(+cover·checklist) · "최근 3건과 다른 레시피" 규칙 | docs/RECIPES·WORKFLOW, brand/templates, skills/make-cardnews, agents/writer | 시퀀스 고정 시 모든 카드뉴스가 똑같이 생김. 브랜드는 고정·흐름은 변경으로 분리 |
-| 2026-08-01 | **CTA 재설계 v2** — 계정 정체성 "매일 밤 한 장, 리틀테일"(정기성 약속)을 CTA 주인공으로. 브랜드 슬로건은 서명으로 강등. "나중에 꺼내보세요"류 금지 | docs/FUNNEL·ACCOUNTS, brand/templates, agents/writer | 기존 CTA는 우리 슬로건만 앞세워 팔로우 이유가 없었음. 팔로우를 만드는 건 정기성 약속 |
-| 2026-08-02 | **매일 자동 운영 구축** — cron(생성 09:00·게시 21:00·트렌드 월요일) + 인스타 공식 API 게시 스크립트 + 캡션 자동 생성 + 무인 실행 권한 허용목록 | scripts/daily-run·publish-instagram·setup-cron, .claude/settings.json, docs/AUTOMATION | 사람은 승인만. 전체 권한 우회 대신 허용목록 — 유튜브 등 외부 텍스트를 읽으므로 인젝션 방어 |
-| 2026-08-02 | cover 타입 **art 필수**로 강제 + 1장 시각요소 규칙 · SETUP-ROADMAP.md 신설 | brand/templates, DESIGN-STANDARD §6, agents/writer, docs/SETUP-ROADMAP | 자동생성 1호가 cover에 일러스트 없이 나가 첫 장이 허전했음(설계 결함) |
-| 2026-08-02 | **폰 승인(텔레그램 봇)** — 초안 8장+캡션 푸시, [승인]/[보류] 버튼, 5분 폴러 | scripts/telegram-notify·poll, daily-run, setup-cron, docs/PHONE-APPROVAL | 맥 앞에 없어도 승인 가능. 본인 채팅만 처리해 타인 조작 차단 |
-| 2026-08-02 | **영상(릴스) 파이프라인** — 같은 slides.json에서 9:16 렌더 → 23초 mp4. + BLUEPRINT.md(복제 가이드) · USER-TASKS.md | scripts/make-reel.sh, brand/templates(v916·strip), docs/VIDEO·BLUEPRINT·USER-TASKS | 카드뉴스와 첫 화면 조화를 구조적으로 보장. 렌더 함정 4개 실측 기록 |
-| 2026-08-02 | **릴스에 나레이션 + 켄번스 모션** — 제품 "엄마" 보이스 상속, 슬라이드 시간=음성 길이 기반. zoompan 폭증 버그 해결 | scripts/gen-narration·make-reel, docs/VIDEO, USER-TASKS(U4-1) | 카드뉴스 슬라이드쇼는 영상만의 가치가 없음. 목소리+모션이 차별점 |
-| 2026-08-02 | **릴스 전용 포맷 분리** — reel.html/reel.json(10컷, 대사 중심) · 자막 단계 등장 · 세로 9:16 일러스트 · Gemini Aoede 음성 · 자막 외곽선 | brand/templates/reel.html, scripts/make-reel·gen-narration·gen-illustration·_compose_reel.py, docs/VIDEO | 카드뉴스 슬라이드쇼는 릴스로서 재미가 없었음. 합성 인자 NUL 누락·zoompan 과대스케일 버그도 해결 |
 | 2026-08-02 | **릴스 스펙 신설** — REEL.md(구조·레시피 5종) + REEL-PSYCHOLOGY.md(열린고리·자기참조·22초 인터럽트) · 쇼츠 수집 스크립트 · 훅 컷 브랜드마크 제거 | docs/REEL·REEL-PSYCHOLOGY, scripts/collect-shorts.sh, brand/templates/reel.html, data/trends | 릴스를 스펙 없이 만들어 품질이 안 잡혔음. 쇼츠 95편 실측 + 리텐션 리서치로 근거 확보 |
 | 2026-08-02 | **릴스 스크립트 스펙 + 전용 에이전트/스킬** — REEL-SCRIPT.md(초 단위 포맷·화풍·피드조화) · reel-writer/reel-designer 에이전트 · make-reel 스킬 · 글자 크기 3단 고정 | docs/REEL-SCRIPT, agents/reel-*, skills/make-reel, brand/templates/reel.html | 릴스를 즉흥 제작해 품질이 안 잡혔음. "폰트가 다 다르다"의 원인은 컷별 글자 크기 제각각 |
 | 2026-08-02 | **릴스 1호 제작(스펙 적용)** — Veo 하이브리드(핵심 3컷) + 투명 오버레이 자막 합성 · gen-veo.sh 신설 · 신규 스키마 대응 | scripts/gen-veo·_compose_reel·make-reel·gen-narration, brand/templates/reel.html | Veo 영상 위에도 같은 디자인 시스템 자막을 얹어야 브랜드가 유지됨 |

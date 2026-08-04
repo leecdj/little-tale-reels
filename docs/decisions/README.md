@@ -1,0 +1,54 @@
+# 결정 기록 (Decision Records)
+
+> **성격:** 이 하네스의 되돌리기 어려운 결정들의 **불변 기록**. 결정은 여기서만 권위를 가진다
+> ([PRINCIPLES](../PRINCIPLES.md) **P2·P5**).
+> **작성법:** [`_template.md`](_template.md) 복사 → 다음 번호 부여. **한번 쓰면 수정하지 않는다.**
+> 결정이 바뀌면 *새 ADR*이 옛 것을 `superseded-by`로 대체한다.
+
+## 규칙
+
+- ADR은 **진짜 되돌리기 어려운 결정만** 기록한다. **대부분의 작업은 ADR이 0개다** —
+  카피 수정·색 조정·주제 선정·버그 수정처럼 되돌리기 쉬운 것은 ADR이 아니다.
+- **판정 기준 한 줄:** *"6개월 뒤에 누군가 이걸 다시 하자고 제안할 것 같은가?"* → 예면 ADR.
+- 번호는 **순차**(0001, 0002, …). 날짜가 아니라 번호로 — 대체 참조를 깔끔하게 유지하려고.
+- 살아있는 결정(accepted, 대체 안 됨)은 아래 "살아있는 결정"에, 대체된 것은 "대체된 결정"으로 내린다.
+- ADR의 `## Alternatives`에 적힌 기각 항목은 자동으로 **재론 금지** 대상이 된다 →
+  요약은 [`../LESSONS.md`](../LESSONS.md) 반증·기각 원장.
+
+### 원본과 다른 점 (우리식 변형)
+
+원본(`wonder-words-ai/docs/decisions/README.md`)은 **"going-forward만 — 과거 결정을 소급해
+ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번만 허용**했다(2026-08-04):
+
+- 이유: 결정 24건이 `CLAUDE.md` 변경이력 표 한 칸씩에 압축돼 있었고, 커널을 가볍게 하려면
+  (**P3**) 표를 동결해야 하는데, 살아있는 결정을 표와 함께 이력으로 내려버리면 권위가 사라진다.
+- 범위: **재론 위험이 큰 8건만**(0001~0008). 나머지는 [`../history/CHANGELOG-2026-08.md`](../history/CHANGELOG-2026-08.md)에 이력으로 남는다.
+- **이후로는 going-forward만.** 0009부터는 소급 없이 결정 시점에 쓴다.
+
+---
+
+## 살아있는 결정 (accepted · 주제별)
+
+### brand
+- [ADR-0001](0001-honorific-haeyo-only.md) — 모든 산출물 **해요체 하나**, 합니다체 금지. 한 문단 두 어투 금지
+
+### cardnews
+- [ADR-0002](0002-cardnews-8-slides-type-rhythm.md) — **8장 기본**(7~9) + 타입 11종 리듬. 연속 두 장 같은 타입 금지 · 최소 5타입 · 1장 시각요소 필수
+
+### funnel
+- [ADR-0003](0003-cta-v2-regularity-promise.md) — CTA 주인공은 **정기성 약속**("매일 밤 한 장, 리틀테일"), 슬로건은 서명으로 강등 · CTA 최대 2개 · "나중에 꺼내보세요"류 금지
+
+### reel
+- [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
+- [ADR-0005](0005-reel-format-storybook-page-turn.md) — 형식은 **동화책 페이지 넘김**(표지→본문→뒷표지, `slideleft`). 실사 문법 흉내 폐기
+- [ADR-0006](0006-reel-no-narration-subtitles-only.md) — **나레이션 없음**, 자막+BGM만. 컷 길이=글자수 기반 · ⚠️ `REEL.md §6`은 낡음(이 ADR이 권위)
+
+### art
+- [ADR-0007](0007-art-style-flat-cartoon-fixed-casting.md) — 화풍 **플랫 카툰**(제품 상속) + **고정 캐스팅**(밀리·엄마·아빠 참조 시트). 크레용 파스텔 폐기
+
+### cost
+- [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
+
+## 대체된 결정 (superseded)
+
+_(아직 없음)_
