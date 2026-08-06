@@ -80,7 +80,9 @@ def main():
     med = []
     for b in sorted(bins):
         vs = sorted(bins[b])
-        med.append((b + 2.5, vs[len(vs) // 2], len(vs)))
+        # 짝수 n엔 중앙 두 값이 있다 — lt-query.sh의 (cnt+1)/2(=하위쪽)와 같은 값을
+        # 골라야 차트와 표가 서로 검증 가능하다.
+        med.append((b + 2.5, vs[(len(vs) - 1) // 2], len(vs)))
 
     p = []
     p.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
