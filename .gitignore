@@ -18,3 +18,7 @@ output/**/*.png
 data/index.db
 out/*.svg
 out/*.png
+
+# 외부 원자료 — 재수집 가능하고 타인이 쓴 텍스트다
+data/comments/
+data/naver/
