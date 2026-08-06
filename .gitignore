@@ -13,3 +13,8 @@ logs/
 output/**/*.png
 *.mp4
 *.mp3
+
+# 데이터 인덱스 — 원자료 JSON에서 재생성된다 (lt-index.py ingest)
+data/index.db
+out/*.svg
+out/*.png
