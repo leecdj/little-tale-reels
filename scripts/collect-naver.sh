@@ -56,7 +56,9 @@ TODAY="$(date +%Y-%m-%d)"
 mkdir -p "$OUT_DIR"
 
 for kw in "${KEYWORDS[@]}"; do
-  out="$OUT_DIR/$TODAY-$TYPE-$kw.json"
+  # 파일명은 슬러그화(공백→하이픈, collect-youtube.sh와 동일 규칙). API 쿼리는 원본 키워드 그대로 쓴다.
+  SLUG="$(echo "$kw" | tr ' ' '-')"
+  out="$OUT_DIR/$TODAY-$TYPE-$SLUG.json"
   resp="$(curl -sS --max-time 30 -G "$EP" \
     -H "X-Naver-Client-Id: $CID" -H "X-Naver-Client-Secret: $CSEC" \
     --data-urlencode "query=$kw" \

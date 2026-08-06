@@ -22,6 +22,14 @@ while [[ $# -gt 0 ]]; do
     *) echo "알 수 없는 옵션: $1" >&2; exit 1;;
   esac
 done
+# --pillar 는 SQL 문자열에 그대로 꽂힌다(에스케이프 없음) — 값을 P1~P6로만 허용해
+# 세미콜론을 통한 SQL 인젝션을 막는다(무인 에이전트가 이 스크립트를 호출할 수 있다).
+if [[ -n "$PILLAR" ]]; then
+  case "$PILLAR" in
+    P1|P2|P3|P4|P5|P6) ;;
+    *) echo "--pillar 는 P1~P6 중 하나여야 합니다 (받음: $PILLAR)" >&2; exit 1;;
+  esac
+fi
 [[ -f "$DB" ]] || { echo "DB 없음: $DB — 먼저 lt-index.py ingest 를 실행" >&2; exit 1; }
 
 SQL() { sqlite3 -header -column "$DB" "$1"; }

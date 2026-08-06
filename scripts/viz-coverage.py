@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """viz-coverage.py — 주제 커버리지 맵 SVG (P1 시각화).
 
-해결하는 것 (SYSTEM-MAP ②-2): 기둥 6 × 서브토픽 32 중 어디가 비었는지
+해결하는 것 (SYSTEM-MAP ②-2): 기둥 6 × 서브토픽 31 중 어디가 비었는지
 표를 눈으로 세지 않고 한 장으로 보게 한다. content-strategist가 다음 주제를
 고를 때 이 그림을 근거로 쓴다.
 
@@ -10,7 +10,7 @@
   --log    log.jsonl   기계가 읽는 제작 로그 — 1편 = 1줄 JSON
                        {"date","type","pillar","subtopic","recipe",
                         "casting","palette","title"}
-                       (lint-slides.py --append-log 가 통과한 편을 자동 추가)
+                       (check-slides.py --append-log 가 통과한 편을 자동 추가)
 
 ⚠️ 어댑터 지점: 실제 TOPICS.md 표 구조가 다르면 parse_topics() 만 고친다.
 의존성: python3 표준 라이브러리만. PNG: bash viz-render.sh out/coverage.svg
