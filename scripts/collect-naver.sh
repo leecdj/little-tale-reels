@@ -20,8 +20,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CID="${NAVER_CLIENT_ID:-}"; CSEC="${NAVER_CLIENT_SECRET:-}"
 if [ -f "$ROOT/.env" ]; then
-  [ -z "$CID" ]  && CID="$(grep -E '^NAVER_CLIENT_ID=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
-  [ -z "$CSEC" ] && CSEC="$(grep -E '^NAVER_CLIENT_SECRET=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
+  # grep 이 못 찾으면 종료코드 1 → set -e + pipefail 아래에서 스크립트가 조용히 죽는다.
+  # || true 로 받아야 아래 안내 메시지까지 도달한다 (2026-08-06 실측: 출력 0줄·종료코드 1).
+  [ -n "$CID" ]  || CID="$(grep -E '^NAVER_CLIENT_ID=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
+  [ -n "$CSEC" ] || CSEC="$(grep -E '^NAVER_CLIENT_SECRET=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
 fi
 TYPE="blog"; SORT="sim"; DISPLAY=50; OUT_DIR="data/naver"; DRY=0
 KEYWORDS=()

@@ -26,7 +26,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API_KEY="${YOUTUBE_API_KEY:-}"
 if [ -z "$API_KEY" ] && [ -f "$ROOT/.env" ]; then
-  API_KEY="$(grep -E '^YOUTUBE_API_KEY=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
+  # grep 이 못 찾으면 종료코드 1 → set -e + pipefail 아래에서 스크립트가 조용히 죽는다.
+  # || true 로 받아야 아래 안내 메시지까지 도달한다 (2026-08-06 실측: 출력 0줄·종료코드 1).
+  API_KEY="$(grep -E '^YOUTUBE_API_KEY=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
 fi
 # ──────────────────────────────────────────────────────────────────
 
