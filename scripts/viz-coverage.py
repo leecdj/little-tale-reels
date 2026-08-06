@@ -9,7 +9,7 @@
   --topics TOPICS.md   기둥·서브토픽 지도 (## 헤딩 = 기둥, 표 첫 칼럼 = 서브토픽)
   --log    log.jsonl   기계가 읽는 제작 로그 — 1편 = 1줄 JSON
                        {"date","type","pillar","subtopic","recipe",
-                        "slide1_style","casting","palette","title"}
+                        "casting","palette","title"}
                        (lint-slides.py --append-log 가 통과한 편을 자동 추가)
 
 ⚠️ 어댑터 지점: 실제 TOPICS.md 표 구조가 다르면 parse_topics() 만 고친다.
