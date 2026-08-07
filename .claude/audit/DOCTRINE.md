@@ -84,7 +84,7 @@ git switch -c audit/<domain>-YYYY-MM-DD
 | 산출물(카드뉴스) | `` `output/approved/2026-08-01-화난마음-이야기/03.png` (3번 슬라이드) `` + 무엇이 보이는지 1줄 |
 | 산출물(릴스) | `` `output/drafts/<slug>/reel.mp4 @ 0:08–0:12` `` + 그 구간에 무엇이 있는지 |
 | 카피 | `` `<slug>/slides.json:24` → "아이의 감정에 대하여" `` |
-| 코드·템플릿 | `` `brand/templates/reel.html:112-118` `` + 필요 시 3줄 이내 인용 |
+| 코드·템플릿 | `` `brand/templates/storyboard.html:112-118` `` + 필요 시 3줄 이내 인용 |
 | 문서 규칙 | `` `docs/DESIGN-STANDARD.md §1` — "연속한 두 장이 같은 타입이면 안 된다" `` |
 | 실측 데이터 | `` `data/shorts/2026-08-02.json` — 95편 중 중앙값 32초 `` |
 | 실행 검증 | `` 검증: ./scripts/make-cardnews.sh → 8장 렌더, 4번에서 형광 3곳 `` |

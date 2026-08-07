@@ -74,7 +74,7 @@
 
 | 항목 | 상태 | 근거 |
 |---|---|---|
-| 🔴 마케팅이 **제품 Gemini 키를 공유** | **미해결** — 제품 크레딧 고갈 시 결제 고객의 책이 영구 429 | `USER-TASKS.md` U13 · `COST.md` |
+| ~~마케팅이 제품 Gemini 키를 공유~~ | ✅ **해결 (2026-08-06)** — 마케팅 전용 키 + `gen-scene.sh:20-26`이 제품 폴백을 `exit 1`로 차단 | `USER-TASKS.md` U13 |
 | Meta 앱 검수 (인스타 자동 게시) | 미신청/대기 — 검수 2~4주 | `USER-TASKS.md` U3·U4 |
 | 텔레그램 봇 토큰 | 미발급 | `USER-TASKS.md` U1 |
 | `REEL.md §6 음성 규격`이 낡음 | 나레이션 폐기 결정과 모순 (PRINCIPLES **P2** 위반) | [ADR-0006](../../docs/decisions/0006-reel-no-narration-subtitles-only.md) |
