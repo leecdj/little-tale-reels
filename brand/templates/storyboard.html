@@ -2,6 +2,9 @@
 <html lang="ko"><head><meta charset="utf-8">
 <title>Little Tale 릴스 스토리보드</title>
 <link rel="stylesheet" href="../tokens.css">
+<!-- 🔴 프레임 3종의 스타일은 여기 없다 — brand/reel-frame.css 하나가 원본이고
+     영상용 reel-frame.html 이 같은 파일을 쓴다. 승인한 것과 나가는 것이 같아야 한다. -->
+<link rel="stylesheet" href="../reel-frame.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#EDE8E1;font-family:var(--font-kr);padding:44px 40px;width:1560px}
@@ -21,69 +24,12 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 .cut .no{font-family:var(--font-display);font-size:19px;color:var(--ink-900)}
 .cut .kind{border-radius:999px;padding:3px 11px;font-size:13px;color:#fff}
 .kind.s{background:#D9603F}.kind.e{background:#5E7F9B}.kind.c{background:#3B3330}
+.kind.v{background:#7C8DA8}
 .cut .sec{margin-left:auto;font-size:14px;color:var(--ink-500);font-variant-numeric:tabular-nums}
 
-/* ── 9:16 프레임 미리보기 ─────────────────────────── */
-.frame{position:relative;aspect-ratio:9/16;overflow:hidden;background:#000}
-
-/* 상황 컷 — 에셋 카드가 화면을 채우고 하단에 캡션/대사 */
-.frame.s img{width:100%;height:100%;object-fit:cover;display:block}
-.frame.s::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44%;
-  background:linear-gradient(to top,rgba(28,22,18,.70),rgba(28,22,18,.30) 48%,transparent)}
-.cap{position:absolute;left:8%;right:8%;bottom:9%;z-index:3;text-align:center;color:#fff;
-  font-size:20px;line-height:1.4;text-shadow:0 2px 8px rgba(0,0,0,.6);word-break:keep-all}
-.cap.bad{color:#D8D0CA}
-/* 아이 대사 = 말풍선. 화자가 아이임을 형태로 구분한다 */
-.bubble{position:absolute;left:7%;right:7%;top:7%;z-index:3;background:#fff;border-radius:18px;
-  padding:12px 14px;font-family:var(--font-display);font-size:21px;line-height:1.35;
-  color:var(--ink-900);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.22);word-break:keep-all}
-.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
-  border:12px solid transparent;border-top-color:#fff;border-bottom:0}
-
-/* 해설 컷 — 교실 톤 + 칠판 + 선생님 스티커 */
-/* 해설 컷 — 선생님이 실제로 칠판 앞에 서서 분필로 쓰는 장면.
-   선생님은 배경을 뺀 누끼(teacher-cut.png)라 교실 배경 위에 그대로 올린다. */
-.frame.e{background:linear-gradient(175deg,#E8DCC6 0%,#EFE6D5 46%,#DCCDB2 46%,#D3C2A4 100%);
-  position:relative;overflow:hidden}
-.chalk{position:absolute;left:6%;right:6%;top:7%;height:52%;
-  background:#2E4438;border:10px solid #A9784B;border-radius:8px;
-  box-shadow:0 10px 22px rgba(60,45,30,.30), inset 0 0 40px rgba(0,0,0,.22);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6% 6%}
-.chalk .line{font-family:var(--font-display);color:#F4F0E4;font-size:23px;line-height:1.45;
-  text-align:center;word-break:keep-all;text-shadow:0 1px 0 rgba(255,255,255,.14)}
-.chalk .line em{font-style:normal;color:#FFE68A;border-bottom:3px solid #FFE68A;padding-bottom:2px}
-.chalk .sub{margin-top:10px;font-size:15px;color:#B9C9BC;text-align:center;line-height:1.4}
-/* 선생님은 오른쪽 아래에 크게. 분필 든 손이 화면 왼쪽(칠판 쪽)을 향한다. */
-.teacher{position:absolute;right:-4%;bottom:0;width:66%;z-index:3}
-.teacher img{width:100%;display:block}
-.tlabel{position:absolute;left:7%;bottom:6%;z-index:4;font-size:14px;color:#6B5B45;
-  background:rgba(255,255,255,.82);border-radius:999px;padding:4px 12px}
-
-/* CTA — 안 E(선생님 호명 + 다음 편 예고).
-   해설 컷과 같은 교실 톤이라 선생님이 끊기지 않고 그대로 이어진다. */
-.frame.c{background:linear-gradient(175deg,#E8DCC6 0%,#EFE6D5 54%,#DCCDB2 54%,#D3C2A4 100%);
-  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-  padding:0 8% 9%;text-align:center;position:relative}
-/* 회차 트래커 — 시리즈가 "이어진다"는 감각이 팔로우 이유가 된다(C안 요소) */
-.frame.c .track{position:absolute;top:6%;left:8%;right:8%;z-index:4}
-.frame.c .track .lb{font-size:14px;color:#6B5B45;display:flex;justify-content:space-between;
-  align-items:baseline;margin-bottom:6px}
-.frame.c .track .lb b{font-family:var(--font-display);font-size:20px;color:#4A3B28}
-/* ⚠️ 클래스명이 `.bar`면 카드 헤더용 `.cut .bar`(display:flex; padding:11px 14px)가 상속돼
-   높이 9px를 패딩이 먹어치워 채움이 0px가 된다(2026-08-02 실측). 이름을 분리한다. */
-.frame.c .track .pbar{display:block;padding:0;height:9px;border-radius:99px;
-  background:rgba(74,59,40,.20);overflow:hidden}
-.frame.c .track .pbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.frame.c .tch{width:62%;margin-bottom:-2%}
-.frame.c .tch img{width:100%;display:block}
-.frame.c .say{font-family:var(--font-display);font-size:24px;color:#4A3B28;line-height:1.36;
-  word-break:keep-all}
-.frame.c .say em{font-style:normal;padding:0 6px;
-  background:linear-gradient(transparent 56%,#FFE68A 56% 97%,transparent 97%)}
-.frame.c .hint{margin-top:11px;font-size:16px;color:#6B5B45;line-height:1.5;word-break:keep-all}
-.frame.c .fl{margin-top:15px;background:var(--accent);color:#fff;border-radius:999px;
-  padding:10px 26px;font-family:var(--font-display);font-size:19px}
-.frame.c .bd{margin-top:12px;font-family:var(--font-display);font-size:15px;color:#8A6A3E}
+/* 프레임 3종 스타일은 ../reel-frame.css 가 원본이다. 여기서는 미리보기 전용 보정만 한다. */
+/* 미리보기에서는 상황 프레임이 투명이면 안 보이므로 장면 이미지를 배경처럼 깐다 */
+.frame.s{background:#000}
 
 .spec{padding:13px 15px;font-size:14px;color:var(--ink-700);line-height:1.65}
 .spec b{color:var(--ink-900)}
@@ -95,7 +41,15 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 <body><div id="stage"></div>
 <script>
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>");
+/* [[강조]]는 카드뉴스 템플릿과 같은 문장을 그대로 쓰기 위한 것 —
+ * 제품 예고 한 줄이 두 템플릿에서 토씨까지 같아야 한다(ADR-0009). 표시는 각자 방식대로. */
+const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>")
+                   .replace(/\[\[(.+?)\]\]/g,"<em>$1</em>");
+
+/* 선생님은 고정 캐스팅이다(ADR-0010 §4) — 편 폴더가 아니라 브랜드 에셋에서 온다.
+ * 라벨도 여기서 고정한다. 편마다 호칭이 바뀌면 같은 인물로 안 읽힌다. */
+const TEACHER = "../assets/character/teacher-cut.png";
+const TEACHER_LABEL = "이야기 선생님";
 
 fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const m=d.meta, cuts=d.cuts, cta=d.cta;
@@ -135,39 +89,47 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
             <div class="line">${fmt(c.board)}</div>
             ${c.sub?`<div class="sub">${fmt(c.sub)}</div>`:""}
           </div>
-          <div class="teacher"><img src="./_sbscenes/${esc(m.teacherImg)}" alt=""></div>
-          <span class="tlabel">${esc(m.teacherLabel)}</span>
+          <div class="teacher"><img src="${TEACHER}" alt=""></div>
+          <span class="tlabel">${TEACHER_LABEL}</span>
+          ${c.midCta?`<div class="midcta">${esc(c.midCta)}</div>`:""}
         </div>
       <div class="spec">
         <div class="row"><span class="k">판서</span><b>${fmt(c.board)}</b></div>
         ${c.sub?`<div class="row"><span class="k">보조</span>${fmt(c.sub)}</div>`:""}
+        ${c.midCta?`<div class="row"><span class="k">중간</span><b>${esc(c.midCta)}</b> — 22초 CTA (ADR-0010 §6)</div>`:""}
         <div class="row"><span class="k">제작</span>HTML 렌더 — 분필 글씨가 왼→오른쪽으로 나타남</div>
-        <div class="asset">${esc(m.teacherImg)} (누끼)</div>
+        <div class="asset">${TEACHER} (누끼)</div>
       </div>`;
     }
     h+=`</div>`;
   });
 
+  /* CTA = ADR-0009 네 덩어리 (title 호명 · promise 정기성 · follow 행동 · soft 제품 예고)
+   * + 릴스 전용 시즌 진행 바. 문구 변형은 docs/REEL-CTA-VARIANTS.md의 R1~R4가 정한다. */
   if(cta){
     h+=`<div class="cut"><div class="bar"><span class="no">C</span>
-      <span class="kind c">⬛ CTA</span><span class="sec">${cta.sec}초</span></div>
+      <span class="kind c">⬛ CTA</span>
+      ${cta.variant?`<span class="kind v">${esc(cta.variant)}</span>`:""}
+      <span class="sec">${cta.sec}초</span></div>
       <div class="frame c">
+        <div class="art"><img src="./_sbscenes/${esc(cta.img)}" alt=""></div>
+        ${cta.title?`<div class="title">${fmt(cta.title)}</div>`:""}
+        <div class="promise">${fmt(cta.promise)}</div>
+        <div class="fl">${esc(cta.follow)}</div>
+        ${cta.soft?`<div class="soft">${fmt(cta.soft)}</div>`:""}
         ${cta.total?`<div class="track">
           <div class="lb"><span>${esc(cta.series||"시리즈")}</span>
             <span><b>${esc(cta.index)}</b> / ${esc(cta.total)}</span></div>
           <div class="pbar"><i style="width:${Math.max(3,Math.round(cta.index/cta.total*100))}%"></i></div>
         </div>`:""}
-        <div class="tch"><img src="./_sbscenes/${esc(m.teacherImg)}" alt=""></div>
-        <div class="say">“${fmt(cta.text)}”</div>
-        ${cta.hint?`<div class="hint">${fmt(cta.hint)}</div>`:""}
-        <div class="fl">${esc(cta.follow)}</div>
-        <div class="bd">Little Tale</div>
       </div>
       <div class="spec">
-        <div class="row"><span class="k">회차</span>${esc(cta.series)} ${esc(cta.index)}/${esc(cta.total)} — 시리즈가 이어진다는 감각</div>
-        <div class="row"><span class="k">다음</span><b>${esc(cta.next||"")}</b> — 열린 고리</div>
-        <div class="row"><span class="k">제작</span>정적 프레임 — 생성 비용 0. 해설 컷과 같은 교실 톤</div>
-        <div class="asset">${esc(m.teacherImg)} (누끼)</div>
+        <div class="row"><span class="k">변형</span><b>${esc(cta.variant||"—")}</b> — REEL-CTA-VARIANTS 순환</div>
+        <div class="row"><span class="k">호명</span>${esc(cta.title||"")} <i>(주어는 아이)</i></div>
+        <div class="row"><span class="k">약속</span><b>${esc(cta.promise||"")}</b> — 주인공</div>
+        <div class="row"><span class="k">회차</span>${esc(cta.series)} ${esc(cta.index)}/${esc(cta.total)} — 날짜를 약속하지 않고 "계속 온다"를 증명</div>
+        <div class="row"><span class="k">제작</span>정적 프레임 — 클립 없음. 그림 1장만 생성($X)</div>
+        <div class="asset">${esc(cta.img)} — 훅의 고리를 감정으로 닫는 장면</div>
       </div></div>`;
   }
   document.getElementById("stage").innerHTML=h+"</div>";

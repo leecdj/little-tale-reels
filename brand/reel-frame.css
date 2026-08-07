@@ -1,0 +1,111 @@
+/* ══════════════════════════════════════════════════════════════
+   REEL FRAME — 릴스 프레임 3종의 **유일한** 스타일 원본
+   ══════════════════════════════════════════════════════════════
+   쓰는 곳 둘:
+     · brand/templates/storyboard.html  — 승인용 미리보기 (프레임 ~355px)
+     · brand/templates/reel-frame.html  — 영상용 실물 렌더 (프레임 1080px)
+
+   🔴 **치수를 px로 쓰지 않는다. 전부 `cqw`(컨테이너 폭의 1%)다.**
+   미리보기용 CSS와 영상용 CSS를 따로 두면 둘이 어긋나고, 승인한 것과 나가는 것이
+   달라진다. 컨테이너 쿼리 단위를 쓰면 **배율 설정 없이** 두 크기가 자동으로 같아진다.
+   환산: 1080px 폭에서 1cqw = 10.8px. (예: 62px 글씨 → 5.74cqw)
+
+   프레임 3종:
+     .frame.s  상황 — 클립 위에 얹는 **투명 오버레이** (말풍선·하단 캡션)
+     .frame.e  해설 — 교실+칠판+선생님, **불투명**
+     .frame.c  CTA  — 크림+장면그림+4덩어리, **불투명**
+   ══════════════════════════════════════════════════════════════ */
+
+.frame{position:relative;aspect-ratio:9/16;overflow:hidden;
+  container-type:inline-size;   /* ← cqw 의 기준. 이게 없으면 전부 0이 된다 */
+  font-family:var(--font-kr)}
+
+/* ── 상황 프레임 (투명 오버레이) ────────────────────────────
+   영상 위에 얹히므로 배경이 없다. 미리보기에서는 <img>가 배경을 대신한다. */
+.frame.s{background:transparent}
+.frame.s > img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* 하단 스크림 — 어떤 장면 위에서도 글자가 읽히게. 판을 깔면 카드뉴스처럼 보이므로 그라데이션. */
+.frame.s::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;
+  background:linear-gradient(to top,rgba(28,22,18,.74),rgba(28,22,18,.34) 46%,transparent)}
+
+/* 🔴 인스타 릴스 UI 안전영역: 화면 **하단 약 18%**를 캡션·계정명이 덮고,
+   오른쪽 가장자리 ~14%를 버튼 열이 덮는다. 자막을 bottom 9% 에 두면 가려진다.
+   그래서 하단 캡션은 **bottom 23%** 에 앉힌다. */
+.cap{position:absolute;left:8%;right:8%;bottom:23%;z-index:3;text-align:center;color:#fff;
+  font-size:5.4cqw;line-height:1.4;word-break:keep-all;
+  text-shadow:0 .3cqw 1.2cqw rgba(0,0,0,.75), 0 0 .5cqw rgba(0,0,0,.5)}
+/* ❌ 대사는 채도를 낮춘다 — "이건 안 되는 말"이 색으로도 읽혀야 한다 */
+.cap.bad{color:#DCD4CE}
+
+/* 아이 대사 = 말풍선. 화자가 아이임을 **형태**로 구분한다(라벨을 붙이면 지저분해진다). */
+.bubble{position:absolute;left:7%;right:7%;top:9%;z-index:3;background:#fff;
+  border-radius:6.7cqw;padding:4.4cqw 5.2cqw;
+  font-family:var(--font-display);font-size:5.8cqw;line-height:1.35;
+  color:var(--ink-900);text-align:center;word-break:keep-all;
+  box-shadow:0 1.5cqw 5cqw rgba(0,0,0,.28)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-3.9cqw;transform:translateX(-50%);
+  border:4.4cqw solid transparent;border-top-color:#fff;border-bottom:0}
+
+/* ── 해설 프레임 (불투명) ──────────────────────────────────
+   선생님이 칠판 앞에 서서 분필로 쓰는 장면. 선생님은 누끼(RGBA)라 배경 위에 그대로 올린다. */
+.frame.e{background:linear-gradient(175deg,#E8DCC6 0%,#EFE6D5 46%,#DCCDB2 46%,#D3C2A4 100%)}
+.chalk{position:absolute;left:6%;right:6%;top:8%;height:50%;
+  background:#2E4438;border:3.4cqw solid #A9784B;border-radius:2.6cqw;
+  box-shadow:0 3cqw 7cqw rgba(60,45,30,.30), inset 0 0 12cqw rgba(0,0,0,.22);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6%}
+.chalk .line{font-family:var(--font-display);color:#F4F0E4;font-size:6.6cqw;line-height:1.42;
+  text-align:center;word-break:keep-all;text-shadow:0 .3cqw 0 rgba(255,255,255,.14)}
+.chalk .line em{font-style:normal;color:#FFE68A;border-bottom:.85cqw solid #FFE68A;
+  padding-bottom:.5cqw}
+.chalk .sub{margin-top:3.2cqw;font-size:4.3cqw;color:#B9C9BC;text-align:center;line-height:1.4}
+
+/* 선생님은 오른쪽 아래에 크게. 분필 든 손이 화면 왼쪽(칠판 쪽)을 향한다. */
+.teacher{position:absolute;right:-4%;bottom:0;width:66%;z-index:3}
+.teacher img{width:100%;display:block}
+.tlabel{position:absolute;left:7%;bottom:23%;z-index:4;font-size:3.9cqw;color:#6B5B45;
+  background:rgba(255,255,255,.86);border-radius:99px;padding:1.1cqw 3.4cqw}
+
+/* 중간 CTA — 22초 지점에 스치듯(ADR-0010 §6). 버튼도 링크도 아니다.
+   ⚠️ 인스타 UI가 하단 18%를 덮으므로 여기도 bottom 19% 위에 앉힌다. */
+.midcta{position:absolute;left:0;right:0;bottom:19%;z-index:5;text-align:center;
+  padding:1.9cqw 0 2.2cqw;font-size:3.9cqw;color:#F4EFE9;background:rgba(28,22,18,.58)}
+
+/* ── CTA 프레임 (불투명) ───────────────────────────────────
+   CTA는 해설 프레임이 아니다 — **이야기 밖에서 행동을 부르는 자리**다.
+   교실 톤·선생님을 버리고 **카드뉴스 마지막 장과 같은 문법**을 쓴다:
+   크림 배경 · 상단 장면 그림 · 코랄 강조 · 구분선 + 제품 줄.
+   피드에서 캐러셀 8장과 릴스 엔드카드가 한 계정으로 읽혀야 한다. (2026-08-07) */
+.frame.c{background:var(--bg-cream);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:6% 8% 5%;text-align:center}
+/* 🔴 그림이 주인공 자리를 연다. 누끼 스티커로는 감정도 맥락도 안 실린다 —
+   카드뉴스 CTA가 훨씬 세게 읽힌 원인이 정확히 이것이었다(2026-08-07 나란히 대조).
+   flex-shrink를 막는다: 안 막으면 글이 많을 때 그림이 눌리고 얼굴이 잘린다. */
+.frame.c .art{width:100%;aspect-ratio:4/3;border-radius:4.2cqw;overflow:hidden;flex:0 0 auto}
+.frame.c .art img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
+/* 호명은 작게 깐다. 주인공은 아래의 정기성 약속이다(카드뉴스와 같은 크기 역전) */
+.frame.c .title{margin-top:3.9cqw;font-size:3.9cqw;color:var(--ink-500);line-height:1.35;
+  word-break:keep-all}
+.frame.c .promise{margin-top:2.7cqw;font-family:var(--font-display);font-size:6.6cqw;
+  color:var(--ink-900);line-height:1.26;letter-spacing:-.15cqw;word-break:keep-all}
+/* 카드뉴스와 같은 **코랄**. 노란 형광은 어두운 글자 위에서 약하다 */
+.frame.c .promise em{font-style:normal;color:var(--accent);background:none;padding:0}
+.frame.c .fl{margin-top:4.5cqw;background:var(--accent);color:#fff;border-radius:99px;
+  padding:2.7cqw 7.2cqw;font-family:var(--font-display);font-size:5.1cqw;
+  box-shadow:0 1.5cqw 4.2cqw rgba(236,112,81,.30)}
+/* 제품 줄 = 서명. 얇은 선으로 끊지 않으면 CTA 전체가 한 덩어리로 뭉쳐 조잡해진다 */
+.frame.c .soft{margin-top:3.9cqw;padding-top:3.3cqw;
+  border-top:.28cqw solid rgba(120,95,70,.18);
+  font-size:3.6cqw;color:var(--ink-500);line-height:1.5;word-break:keep-all}
+.frame.c .soft em{font-style:normal;color:var(--accent)}
+/* 시즌 바는 맨 아래 작게 — 첫 시선이 "1/20"(우리 사정)에 가면 안 된다.
+   ADR-0009는 시즌 바를 넣으라고 했지 맨 위에 두라고 하지 않았다.
+   ⚠️ 클래스명이 `.bar`면 스토리보드 카드 헤더용 `.cut .bar`가 상속돼 채움이 0px가 된다 → `.pbar`. */
+.frame.c .track{margin-top:4.2cqw;width:100%}
+.frame.c .track .lb{font-size:3.3cqw;color:var(--ink-500);display:flex;
+  justify-content:space-between;align-items:baseline;margin-bottom:1.2cqw}
+.frame.c .track .lb b{font-family:var(--font-display);font-size:3.9cqw;color:var(--ink-700)}
+.frame.c .track .pbar{display:block;padding:0;height:1.5cqw;border-radius:99px;
+  background:rgba(120,95,70,.16);overflow:hidden}
+.frame.c .track .pbar i{display:block;height:100%;background:var(--accent);border-radius:99px}

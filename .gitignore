@@ -27,3 +27,6 @@ data/naver/
 # 런타임 상태·캐시 — 실행할 때마다 바뀐다
 __pycache__/
 .telegram-offset
+
+# 렌더 중간물 — slides.json / storyboard.json 에서 재생성된다
+brand/_r/
