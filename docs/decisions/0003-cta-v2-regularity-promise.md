@@ -1,13 +1,16 @@
 ---
 adr: 0003
-status: accepted
+status: superseded
 date: 2026-08-01
 topic: funnel
 supersedes:
-superseded-by:
+superseded-by: 0009
 ---
 
 # ADR-0003: CTA의 주인공은 브랜드 슬로건이 아니라 "정기성 약속"이다
+
+> ⚠️ **구성 항목과 제품 줄은 [ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md)가 갈음했다.**
+> 정기성 약속이 주인공이라는 원칙 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 그대로 유효하다.
 
 ## Context
 

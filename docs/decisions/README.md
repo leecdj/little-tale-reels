@@ -36,19 +36,25 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0002](0002-cardnews-8-slides-type-rhythm.md) — **8장 기본**(7~9) + 타입 11종 리듬. 연속 두 장 같은 타입 금지 · 최소 5타입 · 1장 시각요소 필수
 
 ### funnel
-- [ADR-0003](0003-cta-v2-regularity-promise.md) — CTA 주인공은 **정기성 약속**("매일 밤 한 장, 리틀테일"), 슬로건은 서명으로 강등 · CTA 최대 2개 · "나중에 꺼내보세요"류 금지
+- [ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) — CTA는 **세 덩어리 + 제품 한 줄**(호명·정기성·행동·런칭 예고). 예고(`hint`)·슬로건(`sign`) 삭제 · "매일 밤 한 장"은 한 번만 · 릴스도 같은 문법
+- ~~[ADR-0003](0003-cta-v2-regularity-promise.md)~~ — 0009가 갈음(구성·제품 줄). 정기성이 주인공 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 유효
 
 ### reel
 - [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
-- [ADR-0005](0005-reel-format-storybook-page-turn.md) — 형식은 **동화책 페이지 넘김**(표지→본문→뒷표지, `slideleft`). 실사 문법 흉내 폐기
-- [ADR-0006](0006-reel-no-narration-subtitles-only.md) — **나레이션 없음**, 자막+BGM만. 컷 길이=글자수 기반 · ⚠️ `REEL.md §6`은 낡음(이 ADR이 권위)
+- [ADR-0006](0006-reel-no-narration-subtitles-only.md) — **나레이션 없음**, 자막+BGM만. 컷 길이=글자수 기반
+- [ADR-0010](0010-reel-format-hybrid-storyboard.md) — 형식은 **상황↔해설 교차 7프레임 + CTA**(40초). 영상 생성은 상황 3컷만 · ❌/✅ 대사쌍 필수 · 중간 CTA 필수 · **이야기 선생님**이 고정 캐스팅 4번째
+- ~~[ADR-0005](0005-reel-format-storybook-page-turn.md)~~ — 0010이 갈음. 세로 9:16·자막 하단·실사 문법 금지는 유효, 페이지 넘김·동화책 은유는 폐기
 
 ### art
 - [ADR-0007](0007-art-style-flat-cartoon-fixed-casting.md) — 화풍 **플랫 카툰**(제품 상속) + **고정 캐스팅**(밀리·엄마·아빠 참조 시트). 크레용 파스텔 폐기
+  · 2026-08-07 [ADR-0010](0010-reel-format-hybrid-storyboard.md)이 **이야기 선생님**을 네 번째 배역으로 추가
 
 ### cost
 - [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
 
 ## 대체된 결정 (superseded)
 
-_(아직 없음)_
+| ADR | 무엇이었나 | 갈음한 것 |
+|---|---|---|
+| [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
+| [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |

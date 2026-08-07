@@ -1,7 +1,9 @@
 # REEL-PSYCHOLOGY — 짧아도 깊게, 감정으로 붙잡는 구조 (2026-08-02)
 
-> ⚠️ **형식 확정 후 갱신**: 릴스는 **동화책 페이지 넘김 · 자막만(나레이션 없음)**으로 간다.
+> ⚠️ **형식 갱신 (2026-08-07)**: 릴스는 **상황↔해설 교차 7프레임 · 자막만(나레이션 없음)**으로 간다
+> ([ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) · [ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md)).
 > 아래 심리 장치는 그대로 유효하되, "말"이 아니라 **자막과 그림**으로 구현한다.
+> 구간 초수는 7프레임 배분(`REEL.md §1`)으로 읽는다 — 아래 본문의 컷 번호는 옛 10컷 기준이다.
 
 > 리서치 + 우리 실측 데이터로 만든 릴스 몰입 설계. `REEL.md`가 "무엇을", 이 문서가 "왜 그렇게".
 > 출처: [TrueFuture](https://www.truefuturemedia.com/articles/science-of-short-form-video-hooks) ·

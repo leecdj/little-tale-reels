@@ -11,8 +11,7 @@
 | # | 할 일 | 시간 |
 |---|------|------|
 | **A** | **다음 세션을 `dev/little-tale-marketing`에서 열기** — 그래야 스킬·에이전트가 붙는다 | 5초 |
-| **B** | **마케팅 전용 Gemini 키** 발급 → `.env`에 넣기 (U13 참고) | 5분 |
-| **C** | **완성된 카드뉴스를 인스타에 직접 올리기** — API 심사 전까지는 수동 | 5분/편 |
+| **B** | **완성된 카드뉴스를 인스타에 직접 올리기** — API 심사 전까지는 수동 | 5분/편 |
 
 > **A 방법**: Claude Code 앱에서 새 세션의 작업 폴더를 `dev/little-tale-marketing`로 지정.
 > 앱에서 안 보이면 터미널에서 `cd ~/dev/little-tale-marketing && claude`
@@ -27,13 +26,28 @@
 | ~~U2~~ | ~~인스타 신규 계정~~ | — | ✅ **2026-08-03 완료** |
 | U3 | **페이스북 페이지** 생성 + 인스타 연결 | 10분 | 게시 API 필수 요건 |
 | U4 | **Meta 앱 생성 + 검수 신청** | 30분 | **검수 2~4주 소요 — 가장 먼저 신청해야 함** |
-| U4-1 | ~~**Typecast API 키**~~ — **보류** | — | 릴스에 나레이션을 안 넣기로 확정(2026-08-02). 필요해지면 되살린다 |
-| **U13** | 🔴 **마케팅 전용 Gemini API 키 발급** → `.env`에 `GEMINI_API_KEY=` 로 넣기 | 5분 | **지금 마케팅이 제품 키를 쓰고 있다** (`gen-illustration.sh:15`). 영상·이미지 생성이 제품의 Gemini 크레딧을 태우면 **결제한 고객의 책이 죽는다** (`wonder-words-ai/docs/BACKLOG.md:33` — 크레딧 소진 시 영구 429 사고 기록) |
+| **U4-1** | 🔴 **마케팅 전용 Typecast API 키** — **되살림 (2026-08-08)** | 릴스 음성 | 아래 참조 |
+| ~~U13~~ | ~~**마케팅 전용 Gemini API 키 발급**~~ | — | ✅ **2026-08-06 완료** |
 
-> **U13 방법**: [Google Cloud 콘솔](https://console.cloud.google.com/) → **새 프로젝트**(예: `little-tale-marketing`) →
-> "Generative Language API" 사용 설정 → 사용자 인증 정보 → API 키 →
-> `little-tale-marketing/.env` 에 `GEMINI_API_KEY=붙여넣기`
-> **제품과 프로젝트를 분리하는 게 핵심**이다. 같은 프로젝트에 키만 새로 만들면 크레딧을 공유해서 의미가 없다.
+> **U13이 해결된 방식** (되돌리지 말 것): 키 발급에 더해 **폴백을 코드로 막았다.**
+> `scripts/gen-scene.sh:20-26`은 제품 `.env`로 폴백하지 않고, 마케팅 키가 없으면 `exit 1`로 죽는다.
+> 규율이 아니라 구조로 막은 것이라 사람이 기억할 필요가 없다(PRINCIPLES **P0**).
+> 근거로 인용되던 `gen-illustration.sh`는 `scripts/_archive/`로 은퇴했다(`LESSONS.md` K12).
+
+## 네이버 검색 API 키 발급 (1회, 무료, 약 3분)
+
+1. https://developers.naver.com/apps/#/register 접속 → 네이버 로그인
+2. 애플리케이션 이름: `little-tale-marketing` · **사용 API: 검색** 선택
+3. 환경 추가: `WEB 설정` → 서비스 URL `http://localhost`
+4. 등록 후 나오는 **Client ID / Client Secret** 을 프로젝트 루트 `.env` 에 두 줄 추가:
+
+   ```
+   NAVER_CLIENT_ID=발급받은_ID
+   NAVER_CLIENT_SECRET=발급받은_시크릿
+   ```
+
+- 무료 한도: 일 25,000회. 우리 사용량은 주 20~40회 수준이라 여유롭다
+- ⚠️ **본문 크롤링이 아니다.** 공식 검색 API로 제목+요약 스니펫까지만 받는다 (ToS 안전 경로)
 
 ## ⏳ 검수 대기 중에 (급하지 않음)
 

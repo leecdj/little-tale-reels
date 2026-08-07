@@ -35,6 +35,7 @@ cd ~/dev/little-tale-marketing && ./scripts/setup-cron.sh install
 
 | # | 준비물 | 소요 | 비고 |
 |---|--------|------|------|
+| 0 | ~~인스타 계정 개설~~ | — | ✅ **완료** — `@littletale_official` (2026-08-03) |
 | 1 | 인스타 계정을 **프로페셔널(비즈니스/크리에이터)**로 전환 | 5분 | 앱에서 설정 → 계정 유형 |
 | 2 | **페이스북 페이지** 생성 + 인스타와 연결 | 10분 | API 요건 |
 | 3 | **Meta 개발자 앱** 생성 | 15분 | developers.facebook.com |

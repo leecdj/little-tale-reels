@@ -1,10 +1,10 @@
 ---
 adr: 0005
-status: accepted
+status: superseded
 date: 2026-08-02
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0010
 ---
 
 # ADR-0005: 릴스의 형식은 "동화책 페이지 넘김"이다

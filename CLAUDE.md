@@ -36,9 +36,11 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 **에이전트/스킬:** `.claude/agents/`, `.claude/skills/`가 진실 (여기 목록 복제 안 함).
 
 **자동화 경계 (헷갈리지 말 것):**
-- ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`)
-  · 카피 · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
-- ❌ 사람 필요: **인스타·틱톡 캡처 투입**(크롤링·링크열람 모두 차단) · 최종 승인 · 게시
+- ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · **Reddit·X·Google 니치 리서치**(트랙 C)
+  · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
+  · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
+- ❌ 사람 필요: **인스타·틱톡 캡처 투입** · 최종 승인 · 게시
+  → 차단은 **인스타·틱톡에만** 걸린다(ToS. LESSONS K10). 다른 사이트 열람까지 금지가 아니다.
 - 사용자에게 **분석을 시키지 않는다.** 캡처만 받고 분석·기록은 AI가 전부 한다.
   URL만 오면 `docs/QUEUE.md`에 쌓고 캡처 요청은 **묶어서 1회**.
 
