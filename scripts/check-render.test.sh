@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# check-render.py 동작 검증 (이 저장소엔 테스트 프레임워크가 없다 — 실행 기반 검증)
+#
+# 픽스처 PNG를 그 자리에서 만든다. 브랜드 팔레트 실측값을 그대로 쓴다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+
+mk() { # mk <이름> [옵션...] — 정상 3장짜리 초안을 만든다
+  local d="$TMP/$1"; mkdir -p "$d"
+  cat > "$d/slides.json" <<'JSON'
+[{"type":"note","bg":"cream"},{"type":"stat","bg":"sky"},{"type":"list","bg":"note"}]
+JSON
+  python3 - "$d" <<'PY'
+import sys
+import numpy as np
+from PIL import Image
+d = sys.argv[1]
+# 브랜드 팔레트 실측값(2026-08-06). 캔버스는 4:5 전환(2026-08-07) 반영 — 1080x1350.
+for i, c in enumerate([(250, 248, 245), (226, 239, 249), (253, 251, 243)]):
+    a = np.tile(np.array(c, dtype="uint8"), (1350, 1080, 1))
+    # 안전영역(34px)·배경 판정에 안 걸리는 중앙 자리에 작은 노이즈 패치 — "글자가 있는 정상
+    # 슬라이드"를 흉내낸다. R2-2(고유색 다양성)가 진짜 빈 렌더(고유색 1개)와 구분하게 한다.
+    rng = np.random.RandomState(i)
+    a[600:660, 400:460] = rng.randint(0, 255, (60, 60, 3), dtype="uint8")
+    Image.fromarray(a).save(f"{d}/slide-{i}.png")
+PY
+  echo "$d"
+}
+
+run() { python3 scripts/check-render.py "$1" 2>&1; }
+code() { python3 scripts/check-render.py "$1" >/dev/null 2>&1; echo $?; }
+
+echo "▶ check-render.py"
+
+OK="$(mk ok)"
+t "정상 초안은 통과"       "$(run "$OK")"  "렌더 검수 통과"
+t "정상 초안 exit 0"       "$(code "$OK")" "^0$"
+
+# R2 — 2026-08-06 실제 사고: 로컬 서버가 죽어 Chrome 에러 페이지가 PNG로 저장됐다
+D="$(mk white)"; python3 -c "
+from PIL import Image; Image.new('RGB',(1080,1080),(255,255,255)).save('$D/slide-1.png')"
+t "순백 = 렌더 실패를 잡는다" "$(run "$D")" "R2 렌더 실패"
+
+# R2-2 — 2026-08-07 최종 리뷰 F10: 순백이 아닌 빈 렌더(템플릿 body 배경 #d9d5cf만 찍힘)는
+# 위 R2(순백 판정)를 그냥 통과했다. 색이 아니라 고유색 다양성으로 판정한다.
+D="$(mk emptynonwhite)"; python3 -c "
+from PIL import Image; Image.new('RGB',(1080,1350),(217,213,207)).save('$D/slide-1.png')"
+t "순백이 아닌 빈 렌더(단색)도 잡는다"  "$(run "$D")" "R2 빈 렌더"
+# 정상 픽스처가 R2 빈 렌더에 안 걸리는 건 맨 위 "정상 초안은 통과"(렌더 검수 통과) 테스트가
+# 이미 덮는다 — 고유색이 부족했으면 그 테스트가 "❌ 렌더 검수 실패"로 나왔을 것이다.
+
+D="$(mk size)"; python3 -c "
+from PIL import Image; Image.new('RGB',(800,600),(226,239,249)).save('$D/slide-1.png')"
+t "치수 이탈을 잡는다"      "$(run "$D")"  "R1 치수"
+
+D="$(mk count)"; rm -f "$D/slide-2.png"
+t "장수 불일치를 잡는다"    "$(run "$D")"  "R3 장수"
+
+D="$(mk noimg)"; python3 -c "
+import json;p='$D/slides.json';d=json.load(open(p))
+d[0]['img']='/assets/없는파일.png';json.dump(d,open(p,'w'))"
+t "없는 이미지 참조를 잡는다" "$(run "$D")" "R4 이미지 없음"
+
+# R5 — DESIGN-STANDARD §1-2. 체크리스트엔 있었지만 기계로 잰 적이 없다
+D="$(mk dupbg)"; python3 -c "
+from PIL import Image; Image.new('RGB',(1080,1080),(250,248,245)).save('$D/slide-1.png')"
+t "인접 배경 중복을 잡는다"  "$(run "$D")"  "R5 배경 중복"
+
+t "실패는 exit 1"          "$(code "$D")"  "^1$"
+t "없는 폴더는 exit 2"     "$(code "$TMP/없음")" "^2$"
+
+# 사진형 훅은 최빈색 점유율이 낮아 배경 비교에서 빠져야 한다 (오탐 방지)
+# 좌우 34px 테두리는 안전영역이라 크림으로 남긴다 — 실제 사진형 훅도 안전여백은 지킨다.
+# (테두리까지 노이즈로 채우면 R6이 "진짜 잉크"로 잡는다 — 이 테스트의 취지인 R5 제외와는 별개 사안)
+D="$(mk photo)"; python3 -c "
+import numpy as np
+from PIL import Image
+np.random.seed(0)
+a = np.random.randint(0,255,(1350,1080,3),dtype='uint8')
+a[:, :34] = (250,248,245)
+a[:, -34:] = (250,248,245)
+Image.fromarray(a).save('$D/slide-0.png')"
+t "사진형 훅은 배경 비교 제외" "$(run "$D")" "렌더 검수 통과"
+
+# ── 4:5 전환 + 안전영역 (2026-08-07) ──
+echo "▶ 4:5 규격"
+
+# R1: 1080x1350 이 정상, 1080x1080 은 실패
+# (fixture는 slides.json 필요 — 없으면 check()가 R1까지 가지 않고 조기 종료해 단언이 무의미해진다)
+D="$(mktemp -d "$TMP/r1XXX")"
+echo '[{},{},{}]' > "$D/slides.json"
+python3 -c "
+from PIL import Image
+for i in range(3): Image.new('RGB',(1080,1350),(250,248,245)).save('$D/slide-%d.png'%i)"
+t "1080x1350 은 치수 실패를 내지 않는다" "$(python3 scripts/check-render.py "$D" 2>&1 | grep -c 'R1 치수')" "^0$"
+
+D2="$(mktemp -d "$TMP/r1bXXX")"
+echo '[{},{},{}]' > "$D2/slides.json"
+python3 -c "
+from PIL import Image
+for i in range(3): Image.new('RGB',(1080,1080),(250,248,245)).save('$D2/slide-%d.png'%i)"
+t "옛 1080x1080 은 치수 실패" "$(python3 scripts/check-render.py "$D2" 2>&1)" "R1 치수"
+
+# R6: 좌우 34px 안전영역에 잉크가 닿으면 실패
+D3="$(mktemp -d "$TMP/r6XXX")"
+echo '[{},{},{}]' > "$D3/slides.json"
+python3 -c "
+from PIL import Image, ImageDraw
+for i in range(3):
+    im=Image.new('RGB',(1080,1350),(250,248,245))
+    if i==1:
+        ImageDraw.Draw(im).rectangle([0,600,20,700], fill=(20,20,20))   # 좌측 20px 지점에 검은 막대
+    im.save('$D3/slide-%d.png'%i)"
+t "안전영역 침범을 잡는다" "$(python3 scripts/check-render.py "$D3" 2>&1)" "R6 안전영역"
+# 이 픽스처는 3장 모두 배경색이 같아 R5(배경 중복)도 "2장"을 언급한다.
+# R6 자체가 슬라이드 번호를 정확히 짚는지 보려면 R6 메시지 안에서 "2장"을 찾아야 한다.
+# 이 픽스처는 배경 점유율 99.8%(솔리드) — R6의 "엄격(fails)" 경로를 덮는다.
+t "침범한 장 번호를 알려준다" "$(python3 scripts/check-render.py "$D3" 2>&1)" "R6 안전영역: 2장"
+
+# R6 — 배경 점유율이 낮은 풀블리드 장은 실패 대신 경고로 낮춘다 (2026-08-07, 리뷰 반영).
+# hook 같은 풀블리드 일러스트는 최빈색 점유율이 한 자릿수라 bg_of 기준 자체가 무의미해진다
+# (실측: 실제 hook 렌더 점유율 3.66% → 가장자리 100%가 "잉크"로 잡힘). 이 경로는 실패시키면
+# 안 되고(정상 풀블리드까지 매일 게이트를 막는다) 경고로 사람에게 넘겨야 한다.
+D4="$(mktemp -d "$TMP/r6warnXXX")"
+echo '[{}]' > "$D4/slides.json"
+python3 -c "
+import numpy as np
+from PIL import Image
+np.random.seed(1)
+Image.fromarray(np.random.randint(0,255,(1350,1080,3),dtype='uint8')).save('$D4/slide-0.png')"
+OUT="$(python3 scripts/check-render.py "$D4" 2>&1)"
+t "저점유율 배경은 안전영역 실패 대신 경고" "$OUT" "R6 안전영역\(경고\)"
+t "저점유율 경고는 fails 카운트에 안 들어간다 (렌더 검수 통과)" "$OUT" "렌더 검수 통과"
+t "저점유율 경고 exit 0" "$(python3 scripts/check-render.py "$D4" >/dev/null 2>&1; echo $?)" "^0$"
+
+# R6 — 캔버스 전체 최빈색 기준이 뒤집히는 실제 사고 재현 (2026-08-07 최종 리뷰 F2).
+# 일러스트 안 평면색이 캔버스의 20%를 넘으면(여기선 44%) 그 색이 캔버스 전체 최빈색이 되고,
+# 옛 로직(bg_of 의 캔버스 전체 최빈색과 비교)은 균일한 크림 테두리 전체를 "잉크"로 오판해
+# 정상 편을 fail-closed 시켰다(리뷰어가 스크래치 픽스처로 exit=1 재현). 띠 자체의 최빈색을
+# 기준으로 쓰면 이 오판이 사라져야 한다 — 테두리가 여전히 완전 균일하니 정상 통과.
+D5="$(mktemp -d "$TMP/r6flatXXX")"
+echo '[{}]' > "$D5/slides.json"
+python3 -c "
+import numpy as np
+from PIL import Image
+np.random.seed(2)
+a = np.random.randint(0,255,(1350,1080,3),dtype='uint8')
+a[100:900, 200:1000] = (40, 60, 90)   # 800*800=640000 / 1458000 ≈ 43.9% — 20% 훨씬 넘음
+cream = (250,248,245)
+a[:, :34] = cream; a[:, -34:] = cream   # 안전영역 띠 자체는 완전 균일 — 잘리는 게 없다
+Image.fromarray(a).save('$D5/slide-0.png')"
+OUT5="$(python3 scripts/check-render.py "$D5" 2>&1)"
+t "평면색 20%+ 일러스트도 균일한 테두리는 실패시키지 않는다" "$OUT5" "렌더 검수 통과"
+t "평면색 20%+ 일러스트에서 R6 경고조차 안 낸다(테두리가 균일하므로)" "$(echo "$OUT5" | grep -c 'R6')" "^0$"
+t "평면색 20%+ 일러스트 exit 0" "$(python3 scripts/check-render.py "$D5" >/dev/null 2>&1; echo $?)" "^0$"
+
+[ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
