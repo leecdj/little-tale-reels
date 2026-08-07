@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TAG="# little-tale-marketing"
 
 read -r -d '' JOBS <<EOF || true
-0 8 * * 1 cd $ROOT && ./scripts/daily-run.sh trends $TAG
+0 7 * * 1 cd $ROOT && ./scripts/daily-run.sh weekly $TAG
 0 9 * * * cd $ROOT && ./scripts/daily-run.sh create $TAG
 */5 * * * * cd $ROOT && ./scripts/daily-run.sh approve-poll $TAG
 0 21 * * * cd $ROOT && ./scripts/daily-run.sh publish $TAG
@@ -18,7 +18,7 @@ case "${1:-status}" in
 install)
   ( crontab -l 2>/dev/null | grep -v "$TAG" || true; echo "$JOBS" ) | crontab -
   echo "✅ 등록 완료:"
-  echo "   월 08:00  유튜브 트렌드 갱신"
+  echo "   월 07:00  주간 배치 — 유튜브 트렌드 갱신 + 카드뉴스 5편"
   echo "   매일 09:00  카드뉴스 생성 → 폰(텔레그램)으로 전송"
   echo "   5분마다    텔레그램 승인 버튼 처리"
   echo "   매일 21:00  승인본 인스타 게시"

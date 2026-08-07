@@ -24,24 +24,45 @@ FILES=()
 while IFS= read -r f; do FILES+=("$f"); done < <(ls "$DIR"/slide-*.png 2>/dev/null | sort -V | head -10)
 [ "${#FILES[@]}" -gt 0 ] || { echo "❌ slide-*.png 없음"; exit 1; }
 
-# sendMediaGroup: media JSON + 파일 첨부
-MEDIA="["; i=0; ATTACH=()
-for f in "${FILES[@]}"; do
-  [ $i -gt 0 ] && MEDIA="$MEDIA,"
-  MEDIA="$MEDIA{\"type\":\"photo\",\"media\":\"attach://p$i\"}"
-  ATTACH+=(-F "p$i=@$f")
-  i=$((i+1))
-done
-MEDIA="$MEDIA]"
+# sendMediaGroup을 두 번 보낸다 — 목적이 다르다.
+#   ① photo  : 텔레그램이 재압축한다. 폰에서 8장을 훑어보고 판단하는 용도.
+#   ② document: 무압축 원본. 폰에 저장해서 그대로 인스타에 올리는 용도.
+# 카드뉴스는 글자가 많아 압축 손상이 눈에 띈다. 미리보기용과 업로드용을 나눈 이유다.
+send_group () {   # $1 = photo | document
+  local kind="$1" media="[" i=0
+  local attach=()
+  for f in "${FILES[@]}"; do
+    [ $i -gt 0 ] && media="$media,"
+    media="$media{\"type\":\"$kind\",\"media\":\"attach://f$i\"}"
+    attach+=(-F "f$i=@$f")
+    i=$((i+1))
+  done
+  media="$media]"
+  curl -s -X POST "$API/sendMediaGroup" \
+    -F "chat_id=$CHAT" -F "media=$media" "${attach[@]}" >/dev/null
+}
 
-curl -s -X POST "$API/sendMediaGroup" -F "chat_id=$CHAT" -F "media=$MEDIA" "${ATTACH[@]}" >/dev/null
+send_group photo
+send_group document
 
-# 캡션 + 승인 버튼
-CAPTION="$(head -c 700 "$DIR/caption.txt" 2>/dev/null || echo '(캡션 없음)')"
+# 텍스트는 **두 개**를 따로 보낸다 — 폰에서 각각 길게 눌러 통째로 복사해야 한다.
+#   ① caption.txt : 인스타 캡션 (그대로 붙여넣는다)
+#   ② music.txt   : 캐러셀 음원 추천 (2026-08-07 신설 — 소리도 브랜드다, ACCOUNTS.md)
+# parse_mode 없이 평문으로 보낸다(_ * ` 같은 문자가 서식으로 먹히면 글자가 사라진다).
+send_text () {  # send_text <파일> <없을 때 문구>
+  local body
+  body="$(cat "$1" 2>/dev/null || true)"
+  [ -n "$body" ] || body="$2"
+  curl -s -X POST "$API/sendMessage" \
+    -d "chat_id=$CHAT" --data-urlencode "text=$body" >/dev/null
+}
+send_text "$DIR/caption.txt" '(캡션 없음)'
+send_text "$DIR/music.txt"   '(음원 추천 없음 — make-cardnews Phase 4-7)'
+
+# 승인 버튼
 TEXT="📮 *새 카드뉴스 초안*
 \`$SLUG\` · ${#FILES[@]}장
-
-$CAPTION"
+↑ 위 파일 8장이 무압축 원본, 그 위 캡션은 길게 눌러 복사하세요."
 
 KEYBOARD="{\"inline_keyboard\":[[
   {\"text\":\"✅ 승인\",\"callback_data\":\"approve:$SLUG\"},
@@ -54,4 +75,4 @@ curl -s -X POST "$API/sendMessage" \
   -d "parse_mode=Markdown" \
   --data-urlencode "reply_markup=$KEYBOARD" >/dev/null
 
-echo "✅ 텔레그램 전송 완료: $SLUG"
+echo "✅ 텔레그램 전송 완료: $SLUG (미리보기 + 원본 + 캡션 + 버튼)"

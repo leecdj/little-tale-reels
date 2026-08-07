@@ -7,7 +7,7 @@
 #   · 기본 비율 9:16
 #
 # 사용법:
-#   ./scripts/gen-scene.sh <출력.png> "<장면(영문)>" [참조이미지] [비율] [배경모드]
+#   ./scripts/gen-scene.sh <출력.png> "<장면(영문)>" [참조1[,참조2]] [비율] [배경모드]
 #   배경모드: scene(기본) | cutout(마젠타 배경 — 누끼용)
 set -euo pipefail
 
@@ -17,9 +17,13 @@ REF="${3:-}"
 RATIO="${4:-9:16}"
 BGMODE="${5:-scene}"
 
-ENV_FILE="${GEMINI_ENV_FILE:-~/dev/wonder-words-ai/.env}"
+# 🔴 제품(.../wonder-words-ai/.env) 키로 폴백하지 않는다 — USER-TASKS U13.
+#    마케팅이 제품 크레딧을 태우면 결제한 고객의 동화 생성이 막힌다(영구 429 사고 이력).
+#    키가 없으면 조용히 빌려 쓰지 말고 여기서 멈춘다.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="${GEMINI_ENV_FILE:-$ROOT/.env}"
 KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')}"
-[ -z "$KEY" ] && { echo "❌ GEMINI_API_KEY 없음 (docs/USER-TASKS.md U13)"; exit 1; }
+[ -z "$KEY" ] && { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ENV_FILE (docs/USER-TASKS.md U13)"; exit 1; }
 MODEL="${GEMINI_IMAGE_MODEL:-gemini-3.1-flash-image}"
 
 # 밀리·선생님이 속한 제품 화풍. 크레용 질감이 아니라 굵은 아웃라인 플랫 카툰이다.
@@ -28,7 +32,13 @@ Flat 2D cartoon illustration for a young children'"'"'s app.
 Thick, even-weight dark brown outlines. Clean vector-like rounded shapes, no sketchy texture.
 Soft pastel palette, rosy round cheeks, large simple expressive eyes, tiny simple mouth.
 Gentle cel shading only — no realistic lighting, no gradients on skin, no 3D rendering.
-Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.'
+Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.
+
+ANATOMY (strict — verify before finishing):
+Every person has EXACTLY two arms, two hands, and two legs. Never draw a third arm or a spare sleeve.
+When two people sit or lean close together, keep their bodies clearly separated by visible outlines —
+do NOT merge their limbs, sleeves or clothing into one shape.
+The two people MUST wear clearly contrasting clothing colours so their silhouettes never blend.'
 
 if [ "$BGMODE" = "cutout" ]; then
   # ⚠️ 참조 이미지에 배경이 있으면 모델이 그걸 따라간다(엄마·아빠 실측 2026-08-02).
@@ -49,7 +59,12 @@ if [ "$RATIO" = "9:16" ]; then
   COMP='COMPOSITION: tall vertical 9:16. Subject centered and large, occupying the middle band of the frame.
 Leave the bottom fifth calm for subtitles.'
 else
-  COMP='COMPOSITION: balanced, subject clearly readable.'
+  # 카드뉴스 CTA는 16:9 원본을 16:6 띠로 잘라 쓴다 — 세로 1/3이 날아간다.
+  # 인물과 소품이 위아래로 퍼지면 책·손처럼 장면을 설명하는 것이 잘린다(2026-08-04 실측).
+  COMP='COMPOSITION: balanced, subject clearly readable.
+EVERY FACE MUST BE FULLY VISIBLE inside the frame, with clear empty margin above every head —
+no head, face or hand may touch or be cut by any edge. When two people are in the scene,
+BOTH faces must be complete and unobstructed. Keep the whole group within the middle of the frame.'
 fi
 
 # 배경 지시는 맨 끝 — 최신 지시가 참조 이미지의 배경을 이긴다
@@ -66,12 +81,23 @@ TMP="$(mktemp)"
 # ⚠️ jq --arg 로 base64를 넘기면 참조가 PNG일 때 "Argument list too long"이 난다(실측).
 #    파이썬으로 파일을 직접 읽어 JSON을 만든다. 참조는 512px로 줄인다 — 화풍 참조엔 충분하다.
 REFNOTE="Use the attached reference image ONLY for the character's appearance — face, hair colour and shape,
-clothing, outline weight and overall art style. Do NOT copy its pose, background or composition."
+clothing, outline weight and overall art style. Do NOT copy its pose, background or composition.
+The reference is a cut-out sticker with a white border around it. That white border is NOT part of the
+character — never draw a white outline, halo, sticker edge or die-cut rim around anyone in the scene.
+People must sit directly in the room, with nothing separating them from the background."
 
-if [ -n "$REF" ] && [ -f "$REF" ]; then
-  echo "▶ 생성(참조: $(basename "$REF")) · $RATIO · $BGMODE"
+# 참조는 쉼표로 여러 개 줄 수 있다 — 장면에 부모와 아이가 같이 나오면 둘 다 고정해야 한다.
+# 하나만 주면 나머지 인물은 모델이 지어내고, 그 순간 캐스팅이 깨진다(2026-08-04 실측).
+if [ -n "$REF" ]; then
+  NAMES=""
+  OLDIFS="$IFS"; IFS=','
+  for r in $REF; do
+    [ -f "$r" ] || { echo "❌ 참조 이미지 없음: $r"; exit 1; }
+    NAMES="$NAMES $(basename "$r")"
+  done
+  IFS="$OLDIFS"
+  echo "▶ 생성(참조:$NAMES) · $RATIO · $BGMODE"
 else
-  REF=""
   echo "▶ 생성(참조 없음) · $RATIO · $BGMODE"
 fi
 
@@ -81,12 +107,18 @@ from PIL import Image
 
 prompt, ref, note = os.environ["PROMPT"], os.environ["REF"], os.environ["REFNOTE"]
 parts = []
-if ref:
-    im = Image.open(ref).convert("RGB")          # 알파는 참조에 불필요
+refs = [r for r in ref.split(",") if r]
+for r in refs:
+    im = Image.open(r).convert("RGB")            # 알파는 참조에 불필요
     im.thumbnail((512, 512))
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=88)
     parts.append({"inline_data": {"mime_type": "image/jpeg",
                                   "data": base64.b64encode(buf.getvalue()).decode()}})
+if refs:
+    if len(refs) > 1:
+        note += ("\nThere are %d reference images, one per character. Match EACH person in the scene "
+                 "to their own reference — do not blend two references into one person, and do not give "
+                 "one character another's hair, clothing or colours." % len(refs))
     prompt = prompt + "\n\n" + note
 parts.append({"text": prompt})
 
@@ -107,6 +139,20 @@ if [ -z "$B64" ] || [ "$B64" = "null" ]; then
   echo "❌ 생성 실패. 응답 일부:"; printf '%s' "$RESP" | head -c 600; echo; exit 1
 fi
 printf '%s' "$B64" | base64 --decode > "$OUT"
+
+# 🔴 Gemini는 **JPEG 바이트**를 준다. 그대로 `.png` 이름으로 저장하면 확장자와 내용이 어긋난다.
+# 브라우저·ffmpeg는 내용을 스니핑해 읽으므로 렌더는 멀쩡해 보이고, **업로드받는 쪽만 조용히 실패**한다
+# (2026-08-07: Higgsfield Kling의 start_image가 이 파일들로 3연속 failed. 원인 찾는 데 실험 3개 소요).
+# 그래서 저장 직후 진짜 PNG로 정규화한다. 이미 PNG면 건드리지 않는다.
+if [ "$(head -c 8 "$OUT" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ]; then
+  python3 - "$OUT" <<'PY'
+import sys
+from PIL import Image
+p = sys.argv[1]
+Image.open(p).convert("RGB").save(p, format="PNG")
+PY
+  echo "  · JPEG → PNG 정규화"
+fi
 
 # cutout이면 마젠타를 투명으로 뺀다. 눈·분필에 마젠타가 없어서 안전한 키 색이다.
 if [ "$BGMODE" = "cutout" ]; then
@@ -149,3 +195,8 @@ PY
 else
   echo "  ✓ $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes)"
 fi
+
+# 프롬프트를 그림 옆에 남긴다 — 없으면 "이 그림 어떻게 뽑았지"를 재현할 수 없다.
+# (2026-08-04: CTA 그림을 다시 뽑으려는데 프롬프트가 어디에도 없어서 처음부터 다시 썼다.)
+printf '%s\n\n--- 참조: %s · 비율: %s · 배경: %s\n' \
+  "$SCENE" "${REF:-없음}" "$RATIO" "$BGMODE" > "${OUT%.png}.prompt.txt"
