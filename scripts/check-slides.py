@@ -38,6 +38,16 @@ PROSE_KEYS = {
 TITLE_KEYS = {"headline", "title", "punch", "line", "big"}
 BODY_KEYS = {"text", "sub", "label", "caption", "said", "after", "promise", "soft", "foot", "mind", "proof"}
 
+# 무거운 폼 — 화면 전체를 자기 구조로 채우는 타입. 편당 1회 (규칙 4-2).
+HEAVY_TYPES = ("script", "comic", "quote", "compare")
+
+# 개념어 상한 (규칙 13). 2~7장 본문에서 [[ ]] 로 감싼 서로 다른 낱말의 수.
+# 1장·마지막 장은 세지 않는다 — 훅과 CTA 는 개념 전개가 아니라 호명이라 별개다.
+CONCEPT_MAX = 2
+
+# 캡션 본문(구분선 앞) 상한. 질문 하나만 쓴다 — 인스타는 첫 줄만 보이고 나머지는 접힌다.
+CAPTION_MAX = 80
+
 CAPTION_SANCTUARY = [
     ("구분선", "\n—\n"),
     ("정기성 약속", "매일 밤 한 장, 리틀테일."),
@@ -78,6 +88,13 @@ def load_log(path):
 def check_history(meta, log):
     """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다."""
     fails = []
+    # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
+    #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
+    #   가 전부 실패한다. daily-run.sh:107 은 drafts/ 의 모든 폴더를 매일 검사하므로,
+    #   초안이 하루 안에 승인되지 않으면 다음날부터 폰 전송이 끊긴다 — fail-closed 사고다.
+    key = (meta.get("date"), meta.get("subtopic"), meta.get("title"))
+    log = [e for e in log
+           if (e.get("date"), e.get("subtopic"), e.get("title")) != key]
     recent = log[-HIST_N:]
     prev = log[-1] if log else None
 
@@ -111,6 +128,38 @@ def check_history(meta, log):
                      f"편당 2개를 직전 편과 다르게 고를 것")
 
     return fails
+
+
+# 규칙 17 — 부정문의 주어. 「…는 게 아니에요」는 **무엇이 아닌지**를 지목하는 문형이라
+#   그 자리에 주어가 없으면 읽는 사람이 앞 문장 주어를 그대로 끌고 온다.
+#   실측(2026-08-08 copy-referee 5편): 훅 punch 에서 세 번 터졌고 전부 이 꼴이었다.
+#     ❌ 「답을 원하는 게 아니에요」   → headline 이 2인칭이라 **부모** 얘기로 읽힌다
+#     ❌ 「지겨워서 고르는 게 아니에요」 → 누가 지겨운지 없어 뜻이 갈린다
+#     ⭕ 「아이는 답을 원한 게 아니에요」·「이 말이 전부가 아니에요」
+#   ⚠️ 「거예요」·「~가 아니에요」(게 없음)는 넣지 않는다 — 정상 문장까지 걸린다.
+NEG_NO_SUBJ = re.compile(r"(?:는|은|ㄴ)\s*(?:게|것이|거)\s*아니")
+HAS_SUBJ = re.compile(r"(?:아이|아기|애|얘|엄마|아빠|저|제|우리)|[가-힣]+(?:이|가|은|는|한텐|에겐)\s")
+
+
+def load_banned(path="data/banned-phrases.tsv"):
+    """은유 금지 표현을 읽는다. (표현, 왜, 대안) 목록.
+
+    brand/voice.md §1-5 톤 기준선 B 를 기계로 지키는 층이다. 반려될 때마다 이 파일이
+    자란다. 파일이 없거나 깨져도 검수 전체가 죽으면 안 된다 — 조용히 건너뛴다.
+    """
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                parts = line.split("\t")
+                if len(parts) >= 3 and parts[0].strip():
+                    out.append((parts[0].strip(), parts[1].strip(), parts[2].strip()))
+    except OSError:
+        pass
+    return out
 
 
 def hapnida(text):
@@ -175,6 +224,15 @@ def check(folder, log_path="data/log.jsonl"):
     if len(set(types)) < 5:
         fails.append(f"4 타입: {len(set(types))}종뿐 (최소 5종)")
 
+    # 4-2. 무거운 폼은 편당 1회 (2026-08-07 신설)
+    #   연속 중복만 막으면 2장과 6장이 둘 다 script 여도 통과한다 — 실제로 통과했고,
+    #   사용자가 "2,6 두개가 겹친다"고 지적했다. 아래 넷은 화면 전체를 자기 구조로 채워서
+    #   떨어져 있어도 "또 봤다"가 된다. note·list·stat·big 은 구조가 가벼워 2회까지 둔다.
+    for t in HEAVY_TYPES:
+        at = [f"{i+1}장" for i, x in enumerate(types) if x == t]
+        if len(at) > 1:
+            fails.append(f"4 타입: 무거운 폼 «{t}» 이 {len(at)}회 ({', '.join(at)}) — 편당 1회")
+
     # 5. 이력 규칙 — meta.json 이 있어야 판정된다. 없으면 지어내지 말고 사람에게 넘긴다.
     mf = os.path.join(folder, "meta.json")
     if os.path.exists(mf):
@@ -184,10 +242,26 @@ def check(folder, log_path="data/log.jsonl"):
         manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
                       " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")
 
-    # 6. 훅 정보량 (문장 규칙 2-1) — 기계 판정이 거칠어 경고로만
-    head = (slides[0].get("headline") or slides[0].get("said") or "").replace("\n", " ")
-    if not re.search(r"(아이|아빠|엄마|우리|아기)", head):
-        warns.append(f"6 훅(경고): 주어가 안 보임 — «{head}»")
+    # 6. 훅 4슬롯 계약 (`.claude/agents/cardnews-writer.md` "훅 4슬롯 계약", 2026-08-07 확정)
+    #   🔴 전 버전은 headline 에 아이·엄마 같은 **주어 낱말**이 있는지만 봤다. 그런데 계약은
+    #   headline 을 **2인칭(당신)**으로 쓰라고 정했으므로 "가슴이 철렁하셨죠"가 매번 경고로
+    #   걸렸다 — 규칙이 계약과 싸우면 경고를 아무도 안 읽게 된다. 계약대로 다시 짠다.
+    #   기계 판정이 거칠어 전부 **경고**다(무인 배치를 막지 않는다).
+    h0 = slides[0]
+    head = (h0.get("headline") or h0.get("said") or "").replace("\n", " ")
+    # (a) 장면이 그려지는가 — 아이 대사(따옴표)나 등장인물 낱말 중 하나는 있어야 한다
+    if not (re.search(r"[“\"'‘][^”\"'’]+[”\"'’]", head)
+            or re.search(r"(아이|아빠|엄마|우리|아기)", head)):
+        warns.append(f"6 훅(경고): 장면이 안 그려짐 — 아이 대사도 등장인물도 없다 «{head}»")
+    # (b) 부모를 2인칭으로 부르는가 — 계약상 headline 2줄째는 부모의 몸 반응을 지목한다
+    if not re.search(r"(셨|시죠|세요|시나요|십니까)", head):
+        warns.append(f"6 훅(경고): 부모를 2인칭으로 안 부름 — «{head}»"
+                     " (계약: “…를 듣고” / “…하셨죠”)")
+    # (c) punch 가 답을 주면 넘길 이유가 사라진다 — 계약상 punch 는 전제만 깬다
+    punch = (h0.get("punch") or "").replace("\n", " ")
+    if re.search(r"(세요|십시오)", punch):
+        warns.append(f"6 훅(경고): punch 가 답을 준다 — «{punch}»"
+                     " (punch 는 전제만 깨고, 방법은 본문에서)")
 
     # 7. 길이 상한 (문장 규칙 2)
     for n, k, v, has_img in fields:
@@ -215,27 +289,128 @@ def check(folder, log_path="data/log.jsonl"):
         if "—" in v or "–" in v:
             fails.append(f"10 em dash: {n}장 {k} — «{v}»")
 
+    # 14. 훅 슬롯 중복 — punch 와 sub 가 같은 말을 하면 안 된다 (2026-08-07 신설)
+    #   사고: punch «무슨 일이 있었는지는 안 말해요» + sub «저도 무슨 일이 있었는지는 안
+    #   물어봤더라고요» — 네 슬롯 중 둘이 같은 말이라 훅이 실제로는 세 슬롯이었다.
+    #   훅 4슬롯 계약은 .claude/agents/cardnews-writer.md 를 보라.
+    if slides:
+        h = slides[0]
+        def toks(s):
+            # 마크업을 걷어내고 두 글자 이상 어절만 센다 — "안"·"그" 같은 한 글자는
+            # 우연히 겹쳐도 중복이 아니다.
+            s = re.sub(r"\[\[|\]\]|==|\*\*|\{\{|\}\}", "", s or "")
+            return {w for w in re.split(r"\s+", s) if len(w.strip(".,?!“”\"'")) >= 2}
+        dup = toks(h.get("punch")) & toks(h.get("sub"))
+        if len(dup) >= 2:
+            fails.append(
+                f"14 훅 슬롯: punch 와 sub 가 «{'», «'.join(sorted(dup))}» 를 같이 씁니다. "
+                "punch 는 전제 깨기, sub 는 1인칭 고백이라 같은 낱말을 쓰면 슬롯 하나가 죽는다")
+
+    # 17. 부정문에 주어가 없다 (2026-08-08 신설)
+    #   copy-referee 셋이 독립적으로 같은 결함을 짚었다. 계약 문서에 "punch 에 주어를
+    #   빠뜨리지 않는다"고 써두고도 세 편에서 반복했다 — 문서만으론 안 지켜진다.
+    #   🔴 **1장(훅)에만 건다.** 본문에서는 그 장 `title` 이 주어를 세워주므로
+    #   「속이려는 게 아니에요」 같은 문장이 자연스럽다 — 전 장에 걸었더니 정상 카피가 걸렸다.
+    #   훅은 다르다: 계약상 `headline` 이 **2인칭(부모)**이라, 주어 없는 다음 줄은
+    #   반드시 부모 얘기로 읽힌다. 그래서 훅에서만 확정적으로 뒤집힌다.
+    #   본문의 주어 누락은 기계로 못 가른다 — `copy-referee` 검사 항목 2가 맡는다.
+    for n, k, v, _ in fields:
+        if n != 1 or k not in ("punch", "sub", "headline"):
+            continue
+        for ln in v.split("\n"):
+            m = NEG_NO_SUBJ.search(ln)
+            if m and not HAS_SUBJ.search(ln[:m.start()] + " "):
+                fails.append(
+                    f"17 주어: 1장 {k} — «{ln}» 에 **무엇이** 아닌지가 없다. "
+                    "훅은 headline 이 2인칭이라 주어 없는 줄이 부모 얘기로 읽힌다")
+
+    # 16. 은유 금지 표현 (2026-08-07 신설 — brand/voice.md §1-5 톤 기준선 B)
+    #   규칙 13은 [[ ]] 로 감싼 개념어만 센다. 마크업 없는 은유("이야기의 마지막 줄")는
+    #   그냥 통과했다. 반려된 표현을 목록에 쌓아 기계로 막는다.
+    #   목록에 없는 **새** 은유는 copy-referee 에이전트가 잡는다 — 이 규칙만으론 안 된다.
+    banned = load_banned()
+    for n, k, v, _ in fields:
+        for phrase, why, alt in banned:
+            if phrase in v:
+                fails.append(f"16 은유: {n}장 {k} — «{phrase}» ({why}). 대안: {alt}")
+
+    # 15. 훅 제목이 렌더에서 3줄로 밀리지 않는가 (2026-08-07 신설)
+    #   `headline` 은 92px 이라 한 줄에 한글 9자쯤밖에 안 들어간다. 소스에 \n 이 하나여도
+    #   줄이 길면 브라우저가 3줄로 접는다 — 줄 수만 세는 규칙은 이걸 못 잡았고,
+    #   실제로 4편 중 3편이 3줄로 나왔다(2026-08-07). 폭을 재서 막는다.
+    #   폭 = 1080 - 좌우 104px 여백. 글자폭은 실측 근사치다(정확한 조판이 아니라 하한선).
+    HOOK_W = 872
+    for n, k, v, _ in fields:
+        if n != 1 or k not in ("headline", "punch"):
+            continue
+        per = 90 if k == "headline" else 60          # 92px / 62px 한글 한 글자
+        for ln in v.split("\n"):
+            w = sum(per if "\uac00" <= c <= "\ud7a3" else (23 if c == " " else per // 2)
+                    for c in ln)
+            if w > HOOK_W:
+                fails.append(
+                    f"15 훅 폭: 1장 {k} «{ln}» 이 한 줄에 안 들어간다(추정 {w}px > {HOOK_W}px)"
+                    " — 렌더에서 3줄로 밀린다. 한글 9자 안쪽으로 줄일 것")
+
+    # 13. 개념어 사슬 — 한 개념을 여러 낱말로 돌려쓰지 않는다 (2026-08-07 신설)
+    #   사고: 「마지막 줄 / 결론 / 앞부분 / 장면」 넷이 전부 같은 뜻이었다. 매 장 새 낱말을
+    #   배워야 해서 아무도 못 알아들었다. humanizer §11 Elegant Variation 그대로인데,
+    #   humanizer 는 필드 단위로만 봐서 편 전체를 관통하는 낱말을 못 본다.
+    #   1장(훅)·마지막 장(CTA)은 개념 전개가 아니라 호명이라 세지 않는다.
+    concepts = {}
+    for n, k, v, _ in fields:
+        if n == 1 or n == len(slides):
+            continue
+        for w in re.findall(r"\[\[(.+?)\]\]", v):
+            concepts.setdefault(w.strip(), []).append(f"{n}장")
+    if len(concepts) > CONCEPT_MAX:
+        detail = " · ".join(f"«{w}»({at[0]})" for w, at in concepts.items())
+        fails.append(
+            f"13 개념어: 본문에 서로 다른 개념어 {len(concepts)}개 (상한 {CONCEPT_MAX}) — {detail}. "
+            "같은 뜻이면 한 낱말로 통일하고, 다른 뜻이면 한 편에 담지 말고 다음 편으로 뺀다")
+
     # 11~12. 캡션
     cf = os.path.join(folder, "caption.txt")
     if not os.path.exists(cf):
         fails.append("11 캡션: caption.txt 가 없습니다 (자동 게시가 실패한다)")
     else:
         cap = open(cf, encoding="utf-8").read()
-        body = cap.split("#")[0].strip()
+        # 본문 = 구분선 앞. 예전엔 `#`(해시태그) 앞으로 잘랐지만 해시태그를 안 쓰기로
+        # 하면서 기준이 사라졌다. 구분선은 성역이라 항상 있다.
+        body = cap.split("\n—\n")[0].strip()
         # 연령·해요체는 캡션에도 똑같이 건다 — 슬라이드만 보면 캡션으로 새어 나간다
         for m in re.finditer(r"(\d)\s*[~\-–]\s*(\d)\s*세", body):
             if (m.group(1), m.group(2)) != ("4", "8"):
                 fails.append(f"8 연령: 캡션 — «{m.group(0)}» (정본 4~8세)")
         for h in hapnida(body):
             fails.append(f"1 해요체: 캡션 — 합니다체 «{h}»")
-        if len(body) > 400:
-            fails.append(f"11 캡션: 본문 {len(body)}자 (상한 400자)")
+        for phrase, why, alt in load_banned():
+            if phrase in body:
+                fails.append(f"16 은유: 캡션 — «{phrase}» ({why}). 대안: {alt}")
+
+        # 11. 캡션 본문 = 질문 하나 (2026-08-07 사용자 확정)
+        #   인스타는 두 줄쯤에서 "더보기"로 접힌다. 접히기 전에 보이는 건 첫 줄뿐이니
+        #   거기에 질문을 놓고 끝낸다. 이야기는 이미 8장이 했다.
+        #   (2026-08-04: 1,185자 캡션 사고 → 400자로 줄임 → 2026-08-07: 질문 하나로 확정)
+        if len(body) > CAPTION_MAX:
+            fails.append(f"11 캡션: 본문 {len(body)}자 (상한 {CAPTION_MAX}자 — 질문 하나만 쓴다)")
+        if not body.endswith("?"):
+            fails.append(f"11 캡션: 본문이 물음표로 안 끝난다 — «{body[-30:]}»")
+        # 🔴 인용된 아이 대사 안의 물음표는 세지 않는다 (2026-08-07 오탐 수정).
+        #   «아이가 “왜?”라고 물으면 뭐라고 답하세요?» 는 읽는 사람에게 던지는 질문이 하나다.
+        #   우리 목소리는 아이 말을 자주 인용하므로 안 고치면 계속 걸린다.
+        outside = re.sub(r"[“\"'‘][^”\"'’]*[”\"'’]", "", body)
+        if outside.count("?") > 1:
+            fails.append(f"11 캡션: 인용 밖 물음표가 {outside.count('?')}개 — 질문은 하나다")
+
         for name, needle in CAPTION_SANCTUARY:
             if needle not in cap:
                 fails.append(f"12 캡션 성역: {name} 블록이 없습니다")
+
+        # 12. 해시태그는 쓰지 않는다 (2026-08-07 사용자 확정 — 그 전 규칙은 12~15개 권장이었다)
         tags = cap.count("#")
-        if not 12 <= tags <= 15:
-            warns.append(f"12 해시태그(경고): {tags}개 (권장 12~15)")
+        if tags:
+            fails.append(f"12 해시태그: {tags}개 — 캡션에 해시태그를 쓰지 않는다")
 
     return fails, warns, manual
 
