@@ -6,9 +6,17 @@
 # → quote/script 슬라이드의 원천, trend-scout의 "실제 표현" 재료.
 #
 # 사용:
+#   bash collect-comments.sh --from-db --top 20            # 권장 — 아래 이유 참고
 #   bash collect-comments.sh --from-json 'data/shorts/*.json' --top 20
 #   bash collect-comments.sh --video VIDEO_ID [VIDEO_ID...]
-#   bash collect-comments.sh --from-json 'data/shorts/*.json' --top 5 --dry-run
+#   bash collect-comments.sh --from-db --top 5 --dry-run
+#
+# 🔴 --from-json 은 **조회수** 상위로 뽑는다. 그게 함정이었다 (2026-08-07 실측):
+#   조회수 상위 20편이 전부 연예인 육아 예능·감동 클립이라 댓글 N건 중
+#   육아 고민 언어가 든 건 48건(2.4%)뿐이었다. 반면 조선미 교수 강의(댓글 N)
+#   같은 진짜 육아 영상은 한 편도 안 뽑혔다. **조회수 ≠ 관련성.**
+#   --from-db 는 index.db 에서 (1) 기둥이 매핑된 영상만 (2) **댓글 수** 상위로
+#   (3) 이미 수집한 영상을 빼고 고른다. 부모가 말을 많이 남긴 영상이 곧 원천이다.
 #
 # 산출: data/comments/{오늘}-{videoId}.json
 #   {"snap_date","video_id","comments":[{comment_id,author,text,likes,published,replies}]}
@@ -32,11 +40,13 @@ if [ -z "$API_KEY" ] && [ -f "$ROOT/.env" ]; then
 fi
 # ──────────────────────────────────────────────────────────────────
 
-OUT_DIR="data/comments"; TOP=20; MAX=100; DRY=0
+OUT_DIR="data/comments"; TOP=20; MAX=100; DRY=0; FROM_DB=""
 FROM_JSON=(); VIDEOS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from-json) FROM_JSON+=("$2"); shift 2;;
+    --from-db) FROM_DB="data/index.db"
+               if [[ $# -gt 1 && "$2" != --* ]]; then FROM_DB="$2"; shift; fi; shift;;
     --video) shift; while [[ $# -gt 0 && "$1" != --* ]]; do VIDEOS+=("$1"); shift; done;;
     --top) TOP="$2"; shift 2;;
     --max) MAX="$2"; shift 2;;
@@ -45,8 +55,28 @@ while [[ $# -gt 0 ]]; do
     *) echo "알 수 없는 옵션: $1" >&2; exit 1;;
   esac
 done
+# $TOP 은 아래에서 SQL 에 문자열로 끼워진다. 숫자만 허용한다 (lt-query.sh --pillar 와 같은 이유).
+[[ "$TOP" =~ ^[0-9]+$ ]] || { echo "--top 은 숫자여야 합니다 (받음: $TOP)" >&2; exit 1; }
 
 TODAY="$(date +%Y-%m-%d)"
+
+# 인덱스에서 대상 선별: 기둥 매핑된 영상 중 **댓글 수** 상위, 기수집분 제외.
+# 조회수가 아니라 댓글 수인 이유는 헤더 주석 참고.
+if [[ -n "$FROM_DB" ]]; then
+  [[ -f "$FROM_DB" ]] || { echo "DB 없음: $FROM_DB — 먼저 lt-index.py ingest 를 실행" >&2; exit 1; }
+  while IFS= read -r vid; do
+    [[ -n "$vid" ]] && VIDEOS+=("$vid")
+  done < <(sqlite3 "$FROM_DB" "
+    WITH latest AS (
+      SELECT video_id, comments,
+             ROW_NUMBER() OVER (PARTITION BY video_id ORDER BY snap_date DESC) rn
+      FROM snapshots)
+    SELECT v.video_id
+    FROM latest l JOIN videos v USING(video_id)
+    WHERE l.rn=1 AND v.pillar IS NOT NULL AND l.comments > 0
+      AND v.video_id NOT IN (SELECT video_id FROM comments)
+    ORDER BY l.comments DESC LIMIT $TOP;")
+fi
 
 # 수집 JSON에서 조회수 상위 영상 id 추출 (url에서 id 파싱, 중복 제거)
 if [[ ${#FROM_JSON[@]} -gt 0 ]]; then

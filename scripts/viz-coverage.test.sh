@@ -46,6 +46,12 @@ t "공백 2개"                                           "$OUT" "공백 2"
 t "SVG 파일이 생겼다"                                  "$(test -s "$TMP/cov.svg" && echo yes)" "yes"
 t "같은 칸 2편은 진한 색(c2)으로 칠해진다"             "$(grep -c '#2a78d6' "$TMP/cov.svg")" "^[1-9]"
 
+# --list-gaps: 같은 판정을 에이전트가 읽는 텍스트로 낸다 (그림은 사람용)
+GAPS="$(python3 scripts/viz-coverage.py --topics "$TMP/TOPICS.md" --log "$TMP/log.jsonl" --list-gaps 2>/dev/null)"
+t "--list-gaps 가 빈 칸을 낸다"          "$GAPS" "질문의 힘"
+t "--list-gaps 에 제작된 칸은 안 나온다" "$(echo "$GAPS" | grep -c '이야기 만들기')" "^0$"
+t "--list-gaps 는 SVG를 만들지 않는다"   "$(test -f "$TMP/gapsonly.svg" && echo yes || echo no)" "^no$"
+
 # 로그에만 있고 지도에 없는 항목은 경고로 드러나야 한다 (조용히 사라지면 안 된다)
 echo '{"date":"2026-08-03","pillar":"P9","subtopic":"없는것","title":"z"}' >> "$TMP/log.jsonl"
 OUT2="$(python3 scripts/viz-coverage.py --topics "$TMP/TOPICS.md" --log "$TMP/log.jsonl" --out "$TMP/cov2.svg" 2>&1)"

@@ -76,12 +76,25 @@ def main():
     ap.add_argument("--topics", required=True)
     ap.add_argument("--log", default=None)
     ap.add_argument("--out", default="out/coverage.svg")
+    ap.add_argument("--list-gaps", action="store_true",
+                    help="아직 0편인 서브토픽만 텍스트로 출력하고 끝낸다 "
+                         "(content-strategist 의 주제 선정 근거)")
     args = ap.parse_args()
 
     pillars = parse_topics(args.topics)
     if not pillars:
         raise SystemExit("TOPICS 파싱 결과 0개 — parse_topics()를 실제 표 구조에 맞출 것")
     counts = load_counts(args.log)
+
+    # 그림은 사람이 보는 것이고, 이 목록은 에이전트가 읽는 것이다. 같은 판정을 두 형태로 낸다.
+    if args.list_gaps:
+        gaps = [(pid, s) for pid, _, subs in pillars for s in subs
+                if counts.get((pid, s), 0) == 0]
+        for pid, s in gaps:
+            print(f"{pid}\t{s}")
+        print(f"# 공백 {len(gaps)}칸 / 전체 "
+              f"{sum(len(subs) for _, _, subs in pillars)}칸", file=sys.stderr)
+        return
 
     # 로그에 있지만 지도에 없는 항목은 조용히 사라지면 안 된다
     known = {(pid, s) for pid, _, subs in pillars for s in subs}
