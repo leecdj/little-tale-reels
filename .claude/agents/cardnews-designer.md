@@ -1,6 +1,6 @@
 ---
 name: cardnews-designer
-description: Little Tale 카드뉴스 디자이너. 슬라이드 카피(slides.json)를 brand 템플릿+토큰으로 예쁜 1080x1080 PNG로 렌더한다. 브랜드 일관성·가독성·안전여백을 코드로 강제하고 실제 PNG 파일을 증거로 낸다. make-cardnews Phase 4에서 호출.
+description: Little Tale 카드뉴스 디자이너. 슬라이드 카피(slides.json)를 brand 템플릿+토큰으로 예쁜 1080x1350(4:5) PNG로 렌더한다. 브랜드 일관성·가독성·안전여백을 코드로 강제하고 실제 PNG 파일을 증거로 낸다. make-cardnews Phase 4에서 호출.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: opus
 ---
@@ -61,3 +61,24 @@ Chrome CLI 등) 자유 — 결과 PNG만 정확하면 된다.
 
 ## 재호출 지침
 "디자인만 다시/무드 바꿔"면 이전 SLIDES를 읽어 `bg`·토큰만 조정해 재렌더. 카피는 건드리지 않는다.
+
+### 🔴 캔버스는 1080×1350 (4:5)
+
+정사각형으로 만들면 인스타 프로필 그리드(3:4)에서 **좌우 각 135px가 잘린다**(2026-08-07 실측).
+렌더는 `--window-size=1080,1350`. 브랜드마크·제목 끝·CTA 버튼은 **좌우 34px 안전영역 안**에 둔다.
+`check-render.py`의 R1·R6이 이걸 기계로 막는다.
+
+### 🔴 질감은 편마다 2개
+
+5종 중 2개를 고르고 렌더 URL에 `?tx=` 로 넘긴다 — 예: `?only=2&tx=rip,tape`
+
+| 값 | 무엇 |
+|---|---|
+| `rip` | 찢긴 종이로 상하 재질 분할 (note) |
+| `grid` | 모눈종이 배경 |
+| `tape` | 마스킹 테이프 조각 (quote·compare) |
+| `hl` | 형광펜 하이라이트 강조 |
+| `arrow` | 손그림 화살표 |
+
+**직전 편과 같은 조합을 쓰지 않는다.** `check-slides.py` A6가 막는다.
+고른 조합을 `meta.json`의 `texture` 배열에 적는다.
