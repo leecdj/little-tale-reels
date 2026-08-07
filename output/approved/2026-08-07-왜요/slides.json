@@ -1,0 +1,87 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/why-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“왜?”를 백 번 듣고\n말문이 막히셨죠",
+  "punch": "아이는 답을 원한 게 아니에요",
+  "sub": "저는 결국 “그냥 그런 거야”라고 했어요.",
+  "imgPrompt": "Flat cartoon illustration, a walk home at sunset along a quiet street, a child looking up and pointing at the sky with one hand, mouth open asking, her mother beside her holding her other hand and looking down with a puzzled tired smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there"
+ },
+ {
+  "type": "compare",
+  "bg": "peach",
+  "kicker": "말 한마디 차이",
+  "title": "답부터 주지 말고\n아이한테 [[되물어보세요]]",
+  "badTag": "답하면",
+  "goodTag": "되물으면",
+  "bad": "“달은 원래\n따라오는 거야.”",
+  "good": "“너는 왜 따라온다고 생각해?\n==그 얘기 듣고 싶다.==”"
+ },
+ {
+  "type": "note",
+  "bg": "cream",
+  "kicker": "그런데",
+  "title": "답을 주면\n질문이 거기서 끝나요",
+  "text": "==아이는 다음 질문을 못 만들거든요.==",
+  "proof": "답을 들으면 아이는 거기서 멈춰요.\n되물으면 아이가 자기 답을 꺼내요.\n거기서 아이가 또 물어봐요.",
+  "art": "/assets/character/mom-cut.png"
+ },
+ {
+  "type": "stat",
+  "bg": "mint",
+  "big": "하루 백 번\n전부 답할 필요 없어요",
+  "label": "열 번만 되물어도 아이가 더 말해요",
+  "caption": "나머지는 “엄마도 몰라”라고 해도 괜찮아요."
+ },
+ {
+  "type": "script",
+  "bg": "cream",
+  "kicker": "오늘 저녁 이렇게",
+  "title": "되물으면 아이가 이야기를 꺼내요",
+  "img": "/assets/why-05-script.png",
+  "lines": [
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "엄마, 달은 왜 따라와?"
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "==너는 왜 따라온다고 생각해?=="
+   }
+  ],
+  "imgPrompt": "Flat cartoon illustration, a night walk on a quiet path, a child and her mother seen from behind holding hands, both looking up at a big round moon above the rooftops, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition"
+ },
+ {
+  "type": "note",
+  "bg": "peach",
+  "kicker": "그러면",
+  "title": "아이가 자기 답을 만들어요",
+  "text": "틀려도 괜찮아요.\n==그게 아이 이야기의 시작이에요.==",
+  "proof": "아이는 “달이 나를 좋아해서”라고 답할 거예요.\n그건 오답이 아니에요.\n거기서부터 아이가 더 말해요."
+ },
+ {
+  "type": "checklist",
+  "bg": "mint",
+  "kicker": "이번 주에 하나만",
+  "title": "되묻기가 어렵다면\n이 세 마디부터",
+  "items": [
+   "“너는 어떻게 생각해?”",
+   "“왜 그렇게 생각했어?”",
+   "==“그 얘기 좀 더 해줘.”=="
+  ],
+  "foot": "하나만 해도 충분해요."
+ },
+ {
+  "type": "cta",
+  "img": "/assets/why-08-cta.png",
+  "title": "내일도 아이는 “왜?”라고 묻겠죠",
+  "promise": "같은 고민을 하는 부모님들과\n[[매일 밤 한 장]]씩 나눠요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V3",
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night, a mother sitting on the floor listening with wide interested eyes while her daughter stands telling a story with both arms raised wide, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition"
+ }
+]

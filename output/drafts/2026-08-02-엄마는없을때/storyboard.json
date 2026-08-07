@@ -3,52 +3,72 @@
     "title": "엄마는 내가 없을 때 뭐 해?",
     "pillar": "P2 정서·공감",
     "theme": "가족",
-    "teacher": "growth.helper.1.webp",
-    "teacherImg": "teacher-cut.png",
-    "teacherLabel": "이야기 선생님",
-    "note": "선생님은 제품 에셋 growth.helper.1을 참조로 새로 생성(분필 든 포즈·배경 누끼). 상황 컷도 카드를 캐릭터 참조로만 쓰고 장면은 새로 생성한다. 실존 인물을 닮게 만들지 않고 자막에서 실제 자격을 주장하지 않는다."
+    "casting": "엄마",
+    "note": "선생님은 고정 캐스팅(brand/assets/character/teacher-cut.png)이라 편마다 새로 만들지 않는다. 상황 컷은 카드를 캐릭터 참조로만 쓰고 장면은 gen-scene.sh로 새로 생성한다. 실존 인물을 닮게 만들지 않고 자막에서 실제 자격을 주장하지 않는다."
   },
   "cuts": [
     {
       "n": 1,
       "kind": "situation",
       "sec": 5,
+      "emotion": "이별",
       "card": "family.ep0.bye0.a.webp",
       "scene": "어린이집 문 앞. 밀리가 가방끈을 쥐고 뒤를 돌아본다.",
       "voice": "엄마는 내가 없을 때 뭐 해?",
       "caption": "",
       "motion": "밀리가 천천히 뒤돌아본다. 카메라 고정.",
-      "img": "cut1.png"
+      "img": "cut1.png",
+      "vo": {
+        "speaker": "child",
+        "text": "엄마는 내가 없을 때 뭐 해?"
+      }
     },
     {
       "n": 2,
       "kind": "explain",
-      "sec": 6,
-      "board": "아이 머릿속에선//엄마가 ==사라지는== 거예요",
-      "sub": "다시 만난다는 걸 아직 몰라요"
+      "sec": 7,
+      "board": "이건 ==궁금해서== 묻는 게//아니에요",
+      "sub": "엄마가 어디 있는지 모르겠다는 말이에요",
+      "vo": {
+        "speaker": "teacher",
+        "text": "이건 궁금해서 묻는 게 아니에요. 엄마가 어디 있는지 모르겠다는 말이에요.",
+        "emotion": "normal"
+      }
     },
     {
       "n": 3,
       "kind": "situation",
-      "sec": 6,
+      "sec": 5,
+      "emotion": "좌절",
       "card": "family.ep1.obstacle.b.webp",
       "scene": "문이 천천히 닫힌다. 밀리의 표정이 굳는다.",
       "voice": "",
-      "caption": "❌ \"엄마도 바빠. 금방 올게.\"",
-      "motion": "문이 닫히며 화면 톤이 식는다.",
-      "img": "cut3.png"
+      "caption": "❌ \"금방 올게. 조금만 기다려.\"",
+      "motion": "문이 닫힌다. 밀리는 고개를 끄덕이지만 가방끈을 더 꽉 쥔다 — 말은 들었는데 안 풀린 상태. 자막 없이 이것만으로 '왜 ❌인지'가 보여야 한다.",
+      "img": "cut3.png",
+      "vo": {
+        "speaker": "mom",
+        "text": "금방 올게. 조금만 기다려.",
+        "emotion": "normal"
+      }
     },
     {
       "n": 4,
       "kind": "explain",
       "sec": 7,
-      "board": "==엄마는 네 생각하면서 일해.==//여기 손에 넣어줄게.",
-      "sub": "✅ 시간을 약속하지 말고 연결을 주세요"
+      "board": "==엄마 손, 여기 두고 갈게.==",
+      "sub": "✅ 아이한테 '금방'은 몇 분일까요?",
+      "vo": {
+        "speaker": "teacher",
+        "text": "엄마 손, 여기 두고 갈게. 아이한테 '금방'은 몇 분일까요?",
+        "emotion": "normal"
+      }
     },
     {
       "n": 5,
       "kind": "situation",
-      "sec": 6,
+      "sec": 5,
+      "emotion": "관계",
       "card": "family.helper.0.webp",
       "scene": "어른의 손이 밀리 손바닥에 하트를 그려준다. 밀리 표정이 풀린다.",
       "voice": "",
@@ -60,20 +80,25 @@
       "n": 6,
       "kind": "explain",
       "sec": 5,
-      "board": "아이가 원하는 건 시간이 아니라//==연결의 증거==예요",
-      "sub": ""
+      "board": "아이는 시계를 못 봐요.//==손바닥은 볼 수 있어요.==",
+      "sub": "",
+      "vo": {
+        "speaker": "teacher",
+        "text": "아이는 시계를 못 봐요. 손바닥은 볼 수 있어요.",
+        "emotion": "normal"
+      }
     }
   ],
   "cta": {
     "sec": 5,
-    "style": "teacher-next",
+    "variant": "R1",
+    "img": "cta.png",
+    "series": "시즌 1 · 아이의 질문",
     "index": 1,
     "total": 20,
-    "series": "시즌 1 · 아이의 질문",
-    "next": "떼쓰는 아이",
-    "text": "다음 시간엔//==떼쓰는 아이에 대한==//이야기예요.",
-    "hint": "매일 밤 하나씩, 선생님이 기다려요",
-    "follow": "선생님 팔로우",
-    "_source": "docs/CALENDAR.md 의 다음 릴스 회차에서 자동으로 채운다 (하드코딩 금지)"
+    "title": "이런 질문은 늘 갑자기 와요",
+    "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
   }
 }
