@@ -22,3 +22,8 @@ out/*.png
 # 외부 원자료 — 재수집 가능하고 타인이 쓴 텍스트다
 data/comments/
 data/naver/
+.superpowers/
+
+# 런타임 상태·캐시 — 실행할 때마다 바뀐다
+__pycache__/
+.telegram-offset
