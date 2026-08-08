@@ -30,3 +30,6 @@ __pycache__/
 
 # 렌더 중간물 — slides.json / storyboard.json 에서 재생성된다
 brand/_r/
+
+# 훅이 만드는 덮어쓰기 스냅샷 (snapshot-before-write.sh)
+_versions/
