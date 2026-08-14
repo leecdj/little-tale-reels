@@ -29,7 +29,7 @@
 | K12 | **`gen-illustration.sh`** (독립 일러스트 생성) | 2026-08-02 | 캐릭터 참조를 못 받아 편마다 배우 얼굴이 달라졌다. `gen-scene.sh`로 통합 · `scripts/_archive/`로 은퇴 | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) |
 | K13 | **동화책 페이지 넘김 릴스**(표지→본문→뒷표지, `slideleft`) | 2026-08-07 | 실제로 만들었고 10페이지가 일러스트 4장을 돌려썼다. 정지 이미지 + zoompan 1.06배 = **움직임의 정보량 0** → "카드뉴스에서 스와이프 통제권만 뺏은 물건" | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) (0005를 갈음) |
 | K14 | **릴스 6컷 전부를 Kling 클립으로** | 2026-08-07 | 편당 원가 2배 + 화풍 붕괴 위험이 6컷으로 늘고, **문구를 고칠 때마다 클립을 다시 산다.** 해설을 HTML로 빼면 수정 비용이 0 | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) §3 |
-| K15 | **릴스 34~42초 길이 고정** | 2026-08-15 | 알고리즘은 길이가 아니라 리텐션을 본다. 우리는 완주율을 측정한 적조차 없었다 | [ADR-0011](decisions/0011-brand-tone-high-arousal.md) · `EXTERNAL-FACTS` |
+| K15 | **릴스 34~42초 길이 고정** | 2026-08-15 | 알고리즘은 길이가 아니라 리텐션을 본다. 우리는 완주율을 측정한 적조차 없었다 | [EXTERNAL-FACTS](EXTERNAL-FACTS.md) 기각됨 |
 | K16 | **해시태그 계층 믹스 10개** | 2026-08-15 | 해시태그는 도달 레버가 아니고 상한도 3~5개다 | [ADR-0014](decisions/0014-hashtags-first-comment.md) |
 
 ---
