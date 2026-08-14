@@ -50,7 +50,7 @@
 | `CLAUDE.md` | 절대룰 4 개정 + 지식 배선 표에 EXTERNAL-FACTS 추가 | 수정 |
 | `scripts/log-post.sh` | 게시 기록 — 수동 게시도 남는다 | 신규 |
 | `scripts/make-reach.py` | 도달 패키지 생성 — `reach.json` | 신규 |
-| `scripts/check-slides.py` | 규칙 12 개정 + 규칙 17·18 신설 | 수정 |
+| `scripts/check-slides.py` | 규칙 12 개정 + 규칙 18·19 신설 | 수정 |
 | `scripts/log-post.test.sh` · `make-reach.test.sh` | 위 둘의 실행 기반 검증 | 신규 |
 
 ---
@@ -453,7 +453,7 @@ git commit -m "feat: 게시 기록 배선 — 수동 게시도 남는다"
 
 **Interfaces:**
 - Consumes: ADR-0014(T2)
-- Produces: 규칙 12가 **캡션 해시태그 0개**를 계속 강제한다. 해시태그 개수 검사는 T6의 규칙 17로 옮겨간다
+- Produces: 규칙 12가 **캡션 해시태그 0개**를 계속 강제한다. 해시태그 개수 검사는 T6의 규칙 18로 옮겨간다
 
 - [ ] **Step 1: 실패하는 테스트를 쓴다**
 
@@ -486,7 +486,7 @@ Expected: 두 줄 다 ✓ (기존 동작이 이미 이렇다 — 회귀 방지�
         # 12. 캡션에는 해시태그를 쓰지 않는다 — 첫 댓글로 간다 (ADR-0014, 2026-08-15)
         #   2026-08-07엔 "해시태그를 아예 안 쓴다"였다. 게시 3편의 도달이 0으로 나온 뒤
         #   해시태그를 첫 댓글에 3~5개 달기로 바꿨다. **캡션 미학은 그대로 지킨다** —
-        #   개수 검사는 규칙 17(reach.json)이 한다.
+        #   개수 검사는 규칙 18(reach.json)이 한다.
         tags = cap.count("#")
         if tags:
             fails.append(f"12 해시태그: 캡션에 {tags}개 — 해시태그는 첫 댓글(reach.json)로 간다")
@@ -511,7 +511,7 @@ git commit -m "refactor: 규칙 12를 ADR-0014에 맞춰 개정 — 캡션은 �
 **Files:**
 - Create: `scripts/make-reach.py`
 - Create: `scripts/make-reach.test.sh`
-- Modify: `scripts/check-slides.py` (규칙 17·18 신설)
+- Modify: `scripts/check-slides.py` (규칙 18·19 신설)
 - Modify: `.claude/settings.json`
 
 **Interfaces:**
@@ -655,7 +655,7 @@ if __name__ == "__main__":
 Run: `./scripts/make-reach.test.sh`
 Expected: `전부 통과`
 
-- [ ] **Step 5: `check-slides.py`에 규칙 17·18을 넣는다**
+- [ ] **Step 5: `check-slides.py`에 규칙 18·19을 넣는다**
 
 `scripts/check-slides.py`의 규칙 12 블록 **바로 뒤**, `return fails, warns, manual` **앞**에 추가:
 
@@ -686,12 +686,12 @@ Expected: `전부 통과`
 
 `json`은 `check-slides.py:18`에 이미 import 돼 있다 — 추가하지 않는다.
 
-- [ ] **Step 6: 규칙 17·18 테스트를 넣는다**
+- [ ] **Step 6: 규칙 18·19 테스트를 넣는다**
 
 `scripts/check-slides.test.sh`에 추가:
 
 ```bash
-echo "── 규칙 17~18 (도달 패키지)"
+echo "── 규칙 18~19 (도달 패키지)"
 d="$(mk reachN)"
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "reach.json 없으면 실패" "$out" "N 도달"
@@ -757,7 +757,7 @@ git commit -m "feat: 도달 패키지 — 캡션 키워드·대체 텍스트·�
 - Modify: `output/*/caption.txt` (키워드가 없는 편만)
 
 **Interfaces:**
-- Consumes: `scripts/make-reach.py`(T6) · `scripts/check-slides.py` 규칙 17·18(T6)
+- Consumes: `scripts/make-reach.py`(T6) · `scripts/check-slides.py` 규칙 18·19(T6)
 - Produces: 12편 전부 `check-slides.py` 통과. T9의 게시 대상이 된다
 
 - [ ] **Step 1: 편마다 캡션 질문에 검색어를 심는다**
@@ -889,7 +889,7 @@ git commit -m "data: 도달 실측 — 도달 패키지 적용 후 첫 지표"
 이 계획이 끝났다고 말하려면 아래가 전부 참이어야 한다.
 
 - [ ] `./scripts/check-slides.test.sh` · `make-reach.test.sh` · `log-post.test.sh` 전부 통과
-- [ ] 재고 12편 전부 `check-slides.py` 통과 (규칙 17·18 포함)
+- [ ] 재고 12편 전부 `check-slides.py` 통과 (규칙 18·19 포함)
 - [ ] `output/posted.log`에 게시 이력이 실제로 쌓여 있다
 - [ ] 구간 1·2 리뷰어 검수 통과
 - [ ] **T9 게이트 판정이 나왔다** — 통과든 실패든 근거 숫자와 함께
