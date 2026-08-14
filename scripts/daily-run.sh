@@ -58,7 +58,7 @@ CTA 문구는 docs/CTA-VARIANTS.md 의 순번(V1→V2→V3→V4)을 이어서 �
 Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목이 남으면 렌더하지 마라.
 주제는 'python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --list-gaps' 를 먼저 돌려 나온 공백 칸 중에서, data/trends 최신 신호와 가장 맞닿는 것으로 정해라.
 다섯 편은 서로 다른 서브토픽이어야 한다 (check-slides.py A5 가 최근 3편과 겹치면 막는다).
-caption.txt 도 함께 저장해.
+caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 — 없으면 규칙 18이 무조건 막는다(Phase 4-6).
 사람 확인 없이 끝까지 진행하고 마지막에 폴더 경로만 한 줄로 출력해." \
       --permission-mode acceptEdits >>"$LOG" 2>&1 || true
     # 새로 생긴 폴더만 잡고, 3종 파일이 다 있어야 완료로 친다
@@ -96,7 +96,7 @@ create)
 docs/RECIPES.md 규칙대로 최근 3건과 다른 레시피를 고르고, 주제는 'python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --list-gaps' 로 나온 공백 칸 중 data/trends 최신 신호와 가장 맞닿는 것으로 정해.
 Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목이 남으면 렌더하지 마라.
 만든 뒤 ./scripts/check-slides.py <폴더> 를 돌려 통과할 때까지 고쳐라 — 실패하면 폰으로 안 간다.
-캡션도 caption.txt 로 함께 저장해. 사람 확인 없이 끝까지 진행하고, 마지막에 만든 폴더 경로만 한 줄로 출력해." \
+캡션도 caption.txt 로 함께 저장해. reach.json 도 make-reach.py 로 만들어(없으면 규칙 18 실패, Phase 4-6). 사람 확인 없이 끝까지 진행하고, 마지막에 만든 폴더 경로만 한 줄로 출력해." \
     --permission-mode acceptEdits >>"$LOG" 2>&1 \
     && { say "생성 완료"; notify "Little Tale 마케팅" "새 카드뉴스 초안이 나왔어요 · 승인해주세요"; } \
     || { say "생성 실패 — 로그 확인: $LOG"; notify "Little Tale 마케팅" "카드뉴스 생성 실패"; exit 1; }

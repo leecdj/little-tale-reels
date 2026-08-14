@@ -59,6 +59,26 @@ send_text () {  # send_text <파일> <없을 때 문구>
 send_text "$DIR/caption.txt" '(캡션 없음)'
 send_text "$DIR/music.txt"   '(음원 추천 없음 — make-cardnews Phase 4-7)'
 
+# reach.json(도달 패키지, make-cardnews Phase 4-6) 의 첫 댓글·대체 텍스트도 보낸다 —
+# 게시는 사람이 폰에서 하므로, 게시 직후 첫 댓글로 달 해시태그와 접근성 대체 텍스트를
+# 그 자리에서 복붙할 수 있어야 한다. jq 가 없거나 파일이 없으면 조용히 건너뛴다.
+REACH_FILE="$DIR/reach.json"
+if [ -f "$REACH_FILE" ]; then
+  FIRST_COMMENT="$(jq -r '.first_comment // ""' "$REACH_FILE" 2>/dev/null)"
+  ALT_TEXT="$(jq -r '.alt // ""' "$REACH_FILE" 2>/dev/null)"
+  if [ -n "$FIRST_COMMENT" ] || [ -n "$ALT_TEXT" ]; then
+    REACH_TEXT="📌 게시 직후 첫 댓글로 달기
+$FIRST_COMMENT
+
+🖼 대체 텍스트(고급 설정 > 접근성 라벨)
+$ALT_TEXT"
+    curl -s -X POST "$API/sendMessage" \
+      -d "chat_id=$CHAT" --data-urlencode "text=$REACH_TEXT" >/dev/null
+  fi
+else
+  echo "⚠️  reach.json 없음 — 첫 댓글·대체 텍스트 안내 생략 (make-cardnews Phase 4-6)"
+fi
+
 # 승인 버튼
 TEXT="📮 *새 카드뉴스 초안*
 \`$SLUG\` · ${#FILES[@]}장
