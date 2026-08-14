@@ -35,11 +35,17 @@ def parse_topics(path):
 
     ⚠️ `## ` 를 만나면 기둥이 아닌 한 cur 을 끊어야 한다. 안 끊으면 `## 진행 상황`
     같은 뒷 섹션의 표가 마지막 기둥으로 흡수된다(2026-08-06: P6에 유령 4칸).
+
+    ⚠️ 헤딩에 `⏸ 보류` 가 있으면 그 기둥은 커버리지에서 통째로 제외한다 — 이 표시
+    하나로 명시 판정한다(취소선 `~~` 같은 마크다운 서식 우연에 기대지 않는다. 2026-08-15).
     """
     pillars = []  # [(pid, pname, [subtopics])]
     cur = None
     for line in open(path, encoding="utf-8"):
         if line.startswith("## "):
+            if "⏸ 보류" in line:
+                cur = None
+                continue
             m = re.match(r"^##\s+(P\d)[.\s]*(.*)$", line)
             cur = (m.group(1), m.group(2).strip(), []) if m else None
             if cur:
