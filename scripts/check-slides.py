@@ -430,7 +430,7 @@ def check(folder, log_path="data/log.jsonl"):
         if not (3 <= n <= 5):
             fails.append(f"18 도달: 해시태그 {n}개 — 3~5개입니다 (ADR-0014)")
         if not reach.get("alt", "").strip():
-            fails.append("18 도달: alt(대체 텍스트)가 비어 있습니다 — 검색 표면입니다")
+            fails.append("18 도달: alt(대체 텍스트)가 비어 있습니다 — 검색 표면이라는 전제는 미확인입니다(EXTERNAL-FACTS.md 미검증)")
         # 19. 키워드가 캡션에 실제로 들어 있는가.
         #   reach.json 에만 적고 캡션에 없으면 추천 분류에 아무 영향이 없다.
         #   절단 기준(구분선 앞 · strip)은 규칙 11의 `body = cap.split("\n—\n")[0].strip()`과
