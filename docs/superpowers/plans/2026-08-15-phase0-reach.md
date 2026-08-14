@@ -107,13 +107,16 @@
 
 ## 미검증 — 우리 실측으로만 판정 가능
 
-| 주장 | 출처 | 어디에 박혀 있나 | 판정 예정 |
-|---|---|---|---|
-| 22초 패턴 인터럽트가 완주율을 올린다 | CreatorScope + 쇼츠 95편 관찰 | `REEL-PSYCHOLOGY.md` §3 | 완주율 측정 후 |
-| 정기성 약속이 팔로우를 만든다 | 자체 가설 | `ACCOUNTS.md` · 모든 CTA | 팔로우 전환 측정 후 |
-| `compare` 타입이 저장률이 가장 높다 | 외부 관찰 | `DESIGN-STANDARD.md` | 저장률 측정 후 |
-| 반전 프레이밍이 공감을 키운다 | 해외 대형 육아 계정 관찰 | `TOPICS.md` 앵글규칙2 · `RECIPES.md` R1 | 공유율 측정 후 |
+| 주장 | 출처 | 등재일 | 어디에 박혀 있나 | 판정 예정 |
+|---|---|---|---|---|
+| 22초 패턴 인터럽트가 완주율을 올린다 | CreatorScope + 쇼츠 95편 관찰 | 2026-08-15 | `REEL-PSYCHOLOGY.md` §3 | 완주율 측정 후 |
+| 정기성 약속이 팔로우를 만든다 | 자체 가설 | 2026-08-15 | `ACCOUNTS.md` · 모든 CTA | 팔로우 전환 측정 후 |
+| `compare` 타입이 저장률이 가장 높다 | 외부 관찰 | 2026-08-15 | `DESIGN-STANDARD.md` | 저장률 측정 후 |
+| 반전 프레이밍이 공감을 키운다 | 해외 대형 육아 계정 관찰 | 2026-08-15 | `TOPICS.md` 앵글규칙2 · `RECIPES.md` R1 | 공유율 측정 후 |
 ```
+
+> **모든 표에 날짜 열이 있어야 한다** — 검증됨·기각됨은 `확인일`, 미검증은 `등재일`.
+> Step 3의 검사가 전 행에 날짜를 요구한다.
 
 - [ ] **Step 2: `CLAUDE.md` 지식 배선 표에 한 줄 넣는다**
 
@@ -152,9 +155,18 @@ git commit -m "docs: 외부 사실 원장 신설 — 플랫폼 주장에 확인�
 - Create: `docs/decisions/0013-share-over-save.md`
 - Create: `docs/decisions/0014-hashtags-first-comment.md`
 - Modify: `CLAUDE.md` (절대룰 4 문구)
-- Modify: `docs/LESSONS.md` (§1에 색인 2줄 · §2 기각 1줄)
+- Modify: `docs/LESSONS.md` (§1에 색인 2줄)
 - Modify: `docs/FUNNEL.md` (CTA 정책 — 저장 → 공유)
-- Modify: `docs/REEL-PSYCHOLOGY.md` (§1 길이 · §3 각성)
+- Modify: `docs/REEL-PSYCHOLOGY.md` (§1에 **기각 표시만** · §3 각성)
+- Modify: `docs/SYSTEM-MAP.md` · `docs/PRODUCT-BRIEF.md` · `docs/PRODUCT-BRIEF-1P.md` (`100% 오리지널` 문구)
+
+> **범위 제한 (프리플라이트 룰링 R2·R2-1):**
+> - `100% 오리지널`은 살아있는 문서 **4곳만** 고친다. `docs/specs/`·`docs/superpowers/plans/`는
+>   **역사 기록이라 안 고친다**(P2 — 그때의 결정을 지금 문장으로 덮어쓰지 않는다).
+> - `34~42초`는 살아있는 문서 8곳에 퍼져 있으나 **여기서는 `REEL-PSYCHOLOGY §1`에 기각 표시만** 한다.
+>   나머지 7곳(`REEL-SCRIPT`·`REEL.md`·`SYSTEM-MAP`·`agents/reel-*`·`make-reel`·`audit/hook-retention`)은
+>   C2(릴스 문법 재설계)에서 한꺼번에 고친다 — Phase 0의 목표는 도달이지 릴스 문법이 아니고,
+>   두 번 고치면 낭비다.
 
 **Interfaces:**
 - Consumes: `docs/EXTERNAL-FACTS.md`(T1) — ADR의 근거 인용처
@@ -215,11 +227,15 @@ Run: `cat docs/decisions/_template.md`
 
 Run:
 ```bash
-grep -rn "34~42초\|34-42초" docs/ .claude/ | grep -v EXTERNAL-FACTS | grep -v LESSONS | grep -v decisions/
-grep -rn "저장 + 팔로우\|저장+팔로우" docs/
-grep -rn "100% 오리지널" CLAUDE.md docs/
+grep -rn "100% 오리지널" CLAUDE.md docs/SYSTEM-MAP.md docs/PRODUCT-BRIEF.md docs/PRODUCT-BRIEF-1P.md
+grep -rn "저장 + 팔로우\|저장+팔로우" docs/FUNNEL.md
+grep -n "34~42초" docs/REEL-PSYCHOLOGY.md
 ```
-Expected: 세 명령 모두 출력 없음. 나오면 그 줄이 낡은 규칙이니 고친다.
+Expected:
+- 1번 — **출력 없음**
+- 2번 — **출력 없음**
+- 3번 — 출력이 **있어야 한다.** 단 그 줄에 `🔴 기각(2026-08-15)` 표시가 함께 있어야 한다
+  (문구를 지우는 게 아니라 기각됐음을 남긴다 — P7)
 
 - [ ] **Step 7: 커밋**
 
@@ -238,6 +254,11 @@ git commit -m "docs: ADR 4건 — 톤 각성원·벤치마크 경계·공유 축
 **Interfaces:**
 - Consumes: ADR-0013(T2) — 니치를 좁히는 근거
 - Produces: 3기둥 체계. `viz-coverage.py`가 읽는 기둥 표기가 바뀌므로 T7 전에 끝나야 한다
+
+> **프리플라이트 룰링 R3:** 승인본 `2026-08-07-왜요`(P4) · `2026-08-07-친구관계`(P5)가 보류 기둥이다.
+> **이미 만든 편은 그대로 게시한다** — 기둥 축소는 앞으로 만들 것에 적용되지 완성본을 버리는 게 아니다.
+> 재고 12편은 4주치이고, 버리면 발행이 다시 멈춘다(지금 고치려는 문제가 바로 그것이다).
+> T7·T9에서 이 2편을 제외하지 말 것.
 
 - [ ] **Step 1: P4·P5를 지우지 말고 보류로 표시한다**
 
