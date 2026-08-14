@@ -34,7 +34,8 @@
       "Bash(./scripts/collect-comments.sh:*)",
       "Bash(./scripts/collect-naver.sh:*)",
       "Bash(./scripts/collect-shorts.sh:*)",
-      "Bash(sqlite3 data/index.db:*)"
+      "Bash(sqlite3 data/index.db:*)",
+      "Bash(./scripts/log-post.sh:*)"
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",
