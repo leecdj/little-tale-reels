@@ -37,6 +37,14 @@ JSON
 아이가 직접 만드는 동화책, 곧 나와요.
 프로필 링크에서 먼저 알려드려요.
 CAP
+  # 규칙 18~19(도달 패키지, 2026-08-15 신설)가 unconditional이라 baseline도 있어야
+  # "통과하는 초안"이라는 mk()의 계약이 유지된다. 키워드는 caption.txt 본문(위)의
+  # 부분 문자열이어야 한다 — "뭐라고 답하세요"는 기본 본문에도, cap-quoted-q처럼
+  # 본문을 통째로 갈아끼우는 테스트의 새 본문에도 공통으로 들어 있다.
+  cat > "$d/reach.json" <<'JSON'
+{"keywords":["뭐라고 답하세요"],"alt":"장면 설명이에요.",
+ "hashtags":["#육아팁","#질문육아","#리틀테일"],"first_comment":"#육아팁 #질문육아 #리틀테일"}
+JSON
   echo "$d"
 }
 
@@ -465,5 +473,27 @@ t "부정문이 아니면 통과" "$(run "$D")" "✅ 검수 통과"
 
 D="$(mk subj-ok4)"; pu "$D" "아직 말로 못 하는 거예요"
 t "«거예요»는 오탐이라 안 잡는다" "$(run "$D")" "✅ 검수 통과"
+
+echo "── 규칙 18~19 (도달 패키지, ADR-0014 · 2026-08-15 신설)"
+# 🔴 브리프 원문 번호는 17~18이지만 이 파일엔 이미 규칙 17(부정문 주어)이 있어 18~19로 밀었다.
+d="$(mk reach1)"; rm -f "$d/reach.json"  # mk()의 기본 reach.json을 지워 부재 상태를 만든다
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "reach.json 없으면 실패" "$out" "18 도달"
+
+d="$(mk reach2)"
+cat > "$d/reach.json" <<'J'
+{"keywords":["아이가 그렇게 말하면"],"alt":"장면 설명이에요.",
+ "hashtags":["#하나","#둘","#셋"],"first_comment":"#하나 #둘 #셋"}
+J
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "정상 reach.json 은 통과" "$(echo "$out" | grep -cE '1[89] 도달')" "^0$"
+
+d="$(mk reach3)"
+cat > "$d/reach.json" <<'J'
+{"keywords":["캡션에 없는 말"],"alt":"장면 설명이에요.",
+ "hashtags":["#하나","#둘","#셋"],"first_comment":"#하나 #둘 #셋"}
+J
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "캡션에 없는 키워드는 실패" "$out" "19 도달"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

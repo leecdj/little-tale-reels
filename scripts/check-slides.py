@@ -417,6 +417,33 @@ def check(folder, log_path="data/log.jsonl"):
         if tags:
             fails.append(f"12 해시태그: 캡션에 {tags}개 — 해시태그는 첫 댓글(reach.json)로 간다")
 
+    # 18~19. 도달 패키지 (ADR-0014 · 2026-08-15 신설)
+    #   게시물이 사람에게 닿을 경로가 하나도 없어 3편의 도달이 0이었다. 그 경로를 여기서 강제한다.
+    #   🔴 브리프 원문 번호는 17~18이지만, 이 파일은 이미 규칙 17(부정문 주어)을 쓰고 있어
+    #   충돌한다 — 18~19로 밀었다.
+    rf = os.path.join(folder, "reach.json")
+    if not os.path.exists(rf):
+        fails.append("18 도달: reach.json 이 없습니다 (make-reach.py 로 만듭니다)")
+    else:
+        reach = json.load(open(rf, encoding="utf-8"))
+        n = len(reach.get("hashtags", []))
+        if not (3 <= n <= 5):
+            fails.append(f"18 도달: 해시태그 {n}개 — 3~5개입니다 (ADR-0014)")
+        if not reach.get("alt", "").strip():
+            fails.append("18 도달: alt(대체 텍스트)가 비어 있습니다 — 검색 표면입니다")
+        # 19. 키워드가 캡션에 실제로 들어 있는가.
+        #   reach.json 에만 적고 캡션에 없으면 추천 분류에 아무 영향이 없다.
+        #   절단 기준(구분선 앞 · strip)은 규칙 11의 `body = cap.split("\n—\n")[0].strip()`과
+        #   동일해야 한다 — 두 곳이 갈리면 조용히 어긋난다.
+        cap_body = ""
+        if os.path.exists(cf):
+            cap_body = open(cf, encoding="utf-8").read().split("\n—\n")[0].strip()
+        for kw in reach.get("keywords", []):
+            if kw not in cap_body:
+                fails.append(f"19 도달: 키워드 «{kw}» 가 캡션 본문에 없습니다")
+        if not reach.get("keywords"):
+            fails.append("19 도달: 키워드가 0개입니다 — 추천 분류가 캡션을 읽습니다")
+
     return fails, warns, manual
 
 

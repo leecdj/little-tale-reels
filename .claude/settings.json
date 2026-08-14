@@ -35,7 +35,8 @@
       "Bash(./scripts/collect-naver.sh:*)",
       "Bash(./scripts/collect-shorts.sh:*)",
       "Bash(sqlite3 data/index.db:*)",
-      "Bash(./scripts/log-post.sh:*)"
+      "Bash(./scripts/log-post.sh:*)",
+      "Bash(python3 scripts/make-reach.py:*)"
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",
