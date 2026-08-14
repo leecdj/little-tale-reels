@@ -74,5 +74,8 @@ POST_ID="$(printf '%s' "$PUB_RES" | jq -r '.id // empty')"
 [ -n "$POST_ID" ] || { echo "❌ 게시 실패:"; printf '%s' "$PUB_RES" | jq -r '.error.message // .'; exit 1; }
 
 echo "✅ 게시 완료 · post_id=$POST_ID"
-# 게시 기록 (중복 게시 방지)
-printf '%s\t%s\t%s\n' "$(date +%FT%T)" "$SLUG" "$POST_ID" >> "$ROOT/output/posted.log"
+# 게시 기록 (중복 게시 방지) — 스키마(4열): 날짜 \t 슬러그 \t 타입 \t 게시ID.
+# log-post.sh(수동 게시)와 같은 형식으로 통일한다 (R15) — 한 원장에 두 스키마가 있으면
+# daily-run.sh의 "\t$SLUG\t" 중복 체크가 어느 한쪽을 놓칠 수 있다.
+TYPE_STR="$(jq -r '.type // "unknown"' "$DIR/meta.json" 2>/dev/null || echo "unknown")"
+printf '%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$TYPE_STR" "$POST_ID" >> "$ROOT/output/posted.log"
