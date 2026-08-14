@@ -20,8 +20,9 @@
 > K15). 아래 §1 본문은 **지우지 않고 그대로 남긴다**(P7 — 왜 그렇게 판단했는지가
 > 기록이다). 이 절 아래 34~42초를 전제하는 구간 배분(§2)·체크리스트(§5)·검증
 > 계획(§6)의 정본 개정은 **이 태스크 범위가 아니다** — 릴스 문법을 다시 설계하는
-> 다음 작업에서 관련 문서 8곳(`REEL-SCRIPT.md`·`REEL.md`·`SYSTEM-MAP.md`·
-> `agents/reel-*`·`make-reel`·`audit/hook-retention` 포함)을 한꺼번에 고친다.
+> 다음 작업에서 관련 문서 9곳(`REEL-SCRIPT.md`·`REEL.md`·`SYSTEM-MAP.md`·
+> `agents/reel-*`·`make-reel`·`audit/hook-retention`·`decisions/0010` 포함)을
+> 한꺼번에 고친다.
 
 세 근거를 겹쳐서 정한다.
 
