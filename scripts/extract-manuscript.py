@@ -34,12 +34,14 @@ FIELDS = {
     "cta":       [],
 }
 
-# 인라인 마크업은 표기만 지우고 글자는 남긴다
+# 인라인 마크업은 표기만 지우고 글자는 남긴다.
+# re.DOTALL: 표기 안에 \n 이 끼어도(재고 11편엔 없지만) . 이 줄바꿈까지 먹게 해
+# 표기가 산문으로 새는 걸 막는다 — clean() 이 어차피 공백을 나중에 정리한다.
 MARKUP = [
-    (re.compile(r"==(.+?)=="), r"\1"),        # 형광
-    (re.compile(r"\[\[(.+?)\]\]"), r"\1"),    # 코랄
-    (re.compile(r"\*\*(.+?)\*\*"), r"\1"),    # 파랑
-    (re.compile(r"\{\{(.+?)\}\}"), r"\1"),    # 단위·각주
+    (re.compile(r"==(.+?)==", re.DOTALL), r"\1"),        # 형광
+    (re.compile(r"\[\[(.+?)\]\]", re.DOTALL), r"\1"),    # 코랄
+    (re.compile(r"\*\*(.+?)\*\*", re.DOTALL), r"\1"),    # 파랑
+    (re.compile(r"\{\{(.+?)\}\}", re.DOTALL), r"\1"),    # 단위·각주
 ]
 
 
@@ -103,7 +105,15 @@ def main():
         print(f"slides.json 이 없어요: {src}", file=sys.stderr)
         return 1
 
-    slides = json.load(open(src, encoding="utf-8"))
+    try:
+        slides = json.load(open(src, encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        # json.JSONDecodeError 는 ValueError 의 하위 타입이라, 아래 "모르는 타입"
+        # 처리(except ValueError → 2)와 섞이지 않게 여기서 따로 잡는다.
+        # 파일이 있긴 한데 못 읽는 문제라 slides.json 없음과 같은 계열(1)로 죽는다.
+        print(f"{src} 이 깨졌어요 — {e}", file=sys.stderr)
+        return 1
+
     try:
         paragraphs = extract(slides)
     except ValueError as e:

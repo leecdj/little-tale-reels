@@ -58,7 +58,7 @@ Phase 3-5 항목 A~I — 전부 문장 하나·필드 하나·장 하나를 본�
 | `hook` | `headline` | `kicker`(고정 라벨) · `punch`·`sub`(렌더 안 됨) · `img`·`imgPos` |
 | `note` | `kicker` · `title` · `text` · `proof` | `art` |
 | `quote` | `said` · `after` · `mind` | `badge`(번호) |
-| `list` | `kicker` · `title` · `items[]` | |
+| `list` | `kicker` · `title` · `items[]` · `foot` | |
 | `checklist` | `kicker` · `title` · `items[]` · `foot` | |
 | `compare` | `kicker` · `title` · `bad` · `good` | `badTag`·`goodTag`(라벨) |
 | `script` | `kicker` · `title` · `lines[]` | `img` |
@@ -67,6 +67,11 @@ Phase 3-5 항목 A~I — 전부 문장 하나·필드 하나·장 하나를 본�
 | `big` | `line` · `sub` | `img` |
 | `cover` | `kicker` · `headline` · `sub` | `art` |
 | `cta` | 🔴 **전부 제외** | |
+
+> 🔴 `list`의 `foot`는 처음 이 표를 쓸 때 빠뜨렸다(2026-08-16 Task 1 리뷰에서 발견).
+> 렌더러(`brand/templates/cardnews.html:601`)가 `checklist`와 같은 자리에 `foot`를
+> 실제로 그리고, 재고 3편(읽어주는법·자존감·주인공되기)이 실제로 그 필드를 쓰고 있었다 —
+> 표를 코드에 맞춰 고쳤다.
 
 ### 3-2. CTA를 빼는 이유
 
