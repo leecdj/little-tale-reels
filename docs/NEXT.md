@@ -65,7 +65,24 @@
 3. **게시한 3편의 슬러그·날짜** 알려주기 — 도달 실측의 대조군이다. 아직 미기록
 
 ### AI가 할 것
-1. 카드뉴스 훅 리디자인 완주 — 스펙·계획 커밋됨(`3608146`·`575aca1`), 구현 대기
+1. 🔴 **카드뉴스 훅 리디자인 — 여기서 이어받는다.**
+   계획: `docs/superpowers/plans/2026-08-15-hook-redesign.md` (T1~T5, 2구간)
+   레저: `.superpowers/sdd/2026-08-15-hook-redesign/progress.md`
+
+   | | 태스크 | 상태 |
+   |---|---|---|
+   | T1 | 훅 템플릿 교체 (`cardnews.html`) | ✅ 완료 `9d03538` — 렌더 4항목 눈으로 확인함 |
+   | T2 | 규칙 20 (훅 제목 2줄·13자) | ⬜ **여기부터** |
+   | — | 구간 1 검수 `/code-review high` | ⬜ |
+   | T3 | 규격 문서 개정 (DESIGN-STANDARD · cardnews-writer) | ⬜ |
+   | T4 | 훅 그림 세이프밴드 (`gen-scene.sh`) | ⬜ |
+   | T5 | 재고 11편 재렌더 + **11장 전수 눈확인** + 목업 정리 | ⬜ |
+
+   **T1이 남긴 실측** (브리프의 추측이 틀렸던 것):
+   - `cardnews.html` 은 `?slug=`·`?only=` 를 **안 받는다.** `SKILL.md` 34~38행 방식대로
+     `slides.json` 을 주입한 workspace `render.html` 을 만들어 렌더한다
+   - `fmt()` 는 `<mark class="hl">` 을 만든다 — CSS 선택자 `.hl mark` 가 맞다
+   - `body.v916`(릴스 프레임) 훅 레이아웃은 **범위 밖으로 남겨뒀다.** 릴스 재설계 때 처리
 2. 🔴 **원고 게이트 신설** (훅 구현 직후 · 2026-08-15 사용자 확정)
 
    **왜:** 게이트가 전부 **장(slide) 단위**다 — `check-slides.py` 규칙 1~20, `humanizer`,
