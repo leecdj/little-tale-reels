@@ -169,6 +169,59 @@ PY
   echo "  · JPEG → PNG 정규화"
 fi
 
+# 🔴 레터박스 제거 — Gemini 는 요청한 비율을 안 지키고 **자기가 편한 비율로 그린 뒤
+# 남는 곳을 단색으로 채운다**(2026-08-08 실측: cut1 하단 227px=16.5%, cut5 152px=11%).
+# 그 빈 띠는 렌더·영상에서 그대로 늘어나 "사진이 잘렸다"로 보인다.
+# 균일한 가장자리 띠를 잘라내고 요청 비율로 센터 크롭한다.
+python3 - "$OUT" "$RATIO" <<'PY'
+import sys
+from PIL import Image
+
+path, ratio = sys.argv[1], sys.argv[2]
+im = Image.open(path).convert("RGB")
+w, h = im.size
+px = im.load()
+
+def uniform_row(y):
+    c0 = px[w // 2, y]
+    return all(sum(abs(a - b) for a, b in zip(px[x, y], c0)) < 12
+               for x in range(0, w, max(1, w // 40)))
+
+top = 0
+while top < h // 2 and uniform_row(top):
+    top += 1
+bot = h
+while bot > h // 2 and uniform_row(bot - 1):
+    bot -= 1
+
+if top or bot != h:
+    im = im.crop((0, top, w, bot))
+    print(f"  · 레터박스 제거: 상단 {top}px · 하단 {h - bot}px")
+
+# 요청 비율로 센터 크롭 (내용을 늘리지 않는다 — 늘리면 인물이 찌부된다)
+try:
+    rw, rh = (float(x) for x in ratio.split(":"))
+    target = rw / rh
+except Exception:
+    target = None
+
+if target:
+    w2, h2 = im.size
+    cur = w2 / h2
+    if abs(cur - target) > 0.01:
+        if cur > target:                      # 너무 넓다 → 좌우를 자른다
+            nw = int(round(h2 * target))
+            off = (w2 - nw) // 2
+            im = im.crop((off, 0, off + nw, h2))
+        else:                                  # 너무 좁다 → 위아래를 자른다
+            nh = int(round(w2 / target))
+            off = (h2 - nh) // 2
+            im = im.crop((0, off, w2, off + nh))
+        print(f"  · {ratio} 로 센터 크롭: {w2}x{h2} → {im.size[0]}x{im.size[1]}")
+
+im.save(path, format="PNG")
+PY
+
 # cutout이면 마젠타를 투명으로 뺀다. 눈·분필에 마젠타가 없어서 안전한 키 색이다.
 if [ "$BGMODE" = "cutout" ]; then
   CUT="${OUT%.png}-cut.png"
