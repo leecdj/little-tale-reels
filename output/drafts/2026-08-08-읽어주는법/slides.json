@@ -1,0 +1,96 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/read-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“하나만 더 틀어줘”\n말없이 틀어주셨죠",
+  "punch": "그 영상도 이야기 한 편이에요",
+  "sub": "저도 어제는 그냥 하나 더 눌렀어요.",
+  "imgPrompt": "Flat cartoon illustration, a living room at night lit only by a soft pale blue-white glow that comes from OFF-FRAME on the left; the screen itself is completely outside the frame and must NOT be drawn, so there is no television, no tablet, no phone and no glowing rectangle anywhere in the picture, only the light it casts. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sits cross-legged on a round rug in the foreground facing that off-frame light, her face and the front of her raincoat lit cool blue, mouth slightly open, completely absorbed, exactly two arms and two legs. Behind her and clearly further away, Dad with SHORT DARK BROWN hair, ROUND GLASSES and a LIGHT BLUE KNIT SWEATER stands in the warm yellow kitchen doorway holding a dish towel, his body half turned back toward the kitchen, face seen in three-quarter profile, tired but kind, exactly two arms and two legs. Leave a clear stretch of dark empty floor between the two figures so the distance between them reads at a glance. Warm pastel palette with one cool pool of light on the child's side, thick clean brown outlines, flat cartoon, cel shading. TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there. No text, no letters, no numbers, no logos, no cartoon characters printed on any surface."
+ },
+ {
+  "type": "quote",
+  "bg": "peach",
+  "badge": "1",
+  "said": "“오늘은 그냥\n영상 틀어줬어요.”",
+  "after": "저는 이 말을 저녁마다 했어요.",
+  "mind": "‘오늘도 책은 못 읽어줬네.’\n틀어준 날은 안 읽어준 날로 셌거든요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "영상 끝나고 한마디",
+  "title": "하나 더 틀지 말고\n어떻게 됐는지 물어보세요",
+  "badTag": "또 틀 때",
+  "goodTag": "물어볼 때",
+  "bad": "“재밌었어?\n하나 더 볼까?”",
+  "good": "“나 그거 안 봤는데,\n==어떻게 됐어?==”"
+ },
+ {
+  "type": "note",
+  "bg": "note",
+  "kicker": "그런데",
+  "title": "책이냐 영상이냐가 아니라\n끝나고 누가 말하는지예요",
+  "text": "==영상은 끝나면 다음 편이 시작돼요.==\n[[틀어주기]]에는 아이가 말할 차례가 없거든요.",
+  "art": "/assets/character/dad-cut.png",
+  "proof": "책도 덮으면 똑같이 끝나요.\n다른 건 끝나고 제가 물어본다는 것뿐이에요.\n아쉬운 건 틀어준 게 아니라 거기서 끝난 거예요."
+ },
+ {
+  "type": "script",
+  "bg": "peach",
+  "kicker": "영상이 끝난 다음",
+  "title": "한 마디만 물으면\n아이가 처음부터 말해요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "나 그거 안 봤는데, 어떻게 됐어?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "토끼가 막 도망가서 굴에 숨었어."
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "굴에? 왜 숨었는데?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "무서운 게 쫓아와서.\n==근데 나는 토끼가 안 무서운 걸로 했어.=="
+   }
+  ]
+ },
+ {
+  "type": "stat",
+  "bg": "cream",
+  "big": "100만 번",
+  "label": "최근 3개월에 올라온\n그림책 영상 상위 15편이 재생된 횟수예요.",
+  "caption": "그 15편, 전부 아이가 보는 영상이에요.\n부모한테 읽어주는 법 알려주는 건 한 편도 없었고요.\n우리 집만 틀어주고 있는 게 아니에요. {{유튜브 상위 15편·2026.8}}"
+ },
+ {
+  "type": "list",
+  "bg": "note",
+  "kicker": "오늘 저녁부터",
+  "title": "영상이 끝나면\n이 순서로 해요",
+  "items": [
+   "다음 걸 바로 틀지 않고 잠깐 기다려요",
+   "==“나 그거 안 봤는데, 어떻게 됐어?”==",
+   "아이 말이 영상이랑 달라도 고치지 않아요"
+  ],
+  "foot": "같은 저녁인데, 끝나고 [[말하는 사람]]이 아이가 돼요."
+ },
+ {
+  "type": "cta",
+  "bg": "cream",
+  "img": "/assets/read-08-cta.png",
+  "title": "오늘 밤에 딱 한 마디만",
+  "promise": "바로 쓸 말을\n[[매일 밤 한 장]]씩 올려요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V4",
+  "imgPrompt": "Flat cartoon illustration, the same cozy living room a few minutes later the same evening, now lit by one warm yellow floor lamp and the cool blue glow completely gone. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sits on the round rug telling a story with both hands raised in the air, mouth open mid-sentence, delighted, exactly two arms and two legs. Dad with SHORT DARK BROWN hair, ROUND GLASSES and a LIGHT BLUE KNIT SWEATER sits cross-legged on the floor directly facing her, leaning in and laughing, a dish towel over one shoulder, exactly two arms and two legs. Their knees almost touch so there is no gap between them, and both faces are fully visible and turned toward each other. At the far edge of the frame a television is switched off: its screen is one flat matte dark grey rectangle with absolutely nothing drawn inside it, no picture, no reflection, no glow, no icons. Warm pastel palette, thick clean brown outlines, flat cartoon, cel shading, WIDE 16:9 HORIZONTAL composition. No text, no letters, no numbers, no logos, no cartoon characters printed on any surface."
+ }
+]

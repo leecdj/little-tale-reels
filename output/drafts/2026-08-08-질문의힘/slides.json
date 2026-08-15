@@ -1,0 +1,96 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/question-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“언제 끝나?”를 듣고\n힘이 쭉 빠지셨죠",
+  "punch": "아이가 말할 자리가 없었어요",
+  "sub": "저도 다 읽어주는 게 목표였어요.",
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, a low bookshelf and a rumpled duvet, Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, sitting on the floor beside the bed holding an open picture book up with both hands and reading aloud with his mouth open, drawn from the side and slightly behind so his face is turned away from the viewer, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots lying back on the bed with her arms flopped out, eyes turned up toward the ceiling and clearly not looking at the book, bored and restless, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there"
+ },
+ {
+  "type": "quote",
+  "bg": "sky",
+  "badge": "1",
+  "said": "“오늘은 두 권만이야.”",
+  "after": "저는 몇 권 읽었는지만 셌어요.",
+  "mind": "‘두 권만 읽고 재우자.’\n지쳐서 저도 빨리 끝내고 싶었어요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "묻는 말 하나 차이",
+  "title": "방금 읽은 걸 묻지 말고\n아직 안 읽은 걸 물어보세요",
+  "badTag": "읽고 나서",
+  "goodTag": "넘기기 전에",
+  "bad": "“곰이 어디에 숨었지?”",
+  "good": "“==다음엔 어떻게 될까?==”"
+ },
+ {
+  "type": "note",
+  "bg": "lilac",
+  "kicker": "여기가 달라요",
+  "title": "아이가 제일 많이 생각하는 때는\n읽어주다 멈춘 [[3초]]예요",
+  "text": "==그 3초에 듣던 아이가 이야기를 만드는 아이가 돼요.==",
+  "proof": "“곰이 어디에 숨었지?”는 아이가 잘 듣나 보려고 묻는 말이에요.\n그 답은 방금 읽은 데 있어서 아이는 기억만 하면 돼요.\n“다음엔 어떻게 될까?”는 답이 아직 없거든요.",
+  "art": "/assets/character/dad-cut.png"
+ },
+ {
+  "type": "script",
+  "bg": "sky",
+  "kicker": "페이지를 넘기기 전에",
+  "title": "아이가 답하면 한 번 더 물어요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "다음엔 어떻게 될까?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "곰이 케이크를 다 먹어버려!"
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "오, 그럼 어떻게 되지?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "==미안해서 편지를 써.=="
+   }
+  ]
+ },
+ {
+  "type": "stat",
+  "bg": "cream",
+  "big": "3초",
+  "label": "페이지를 넘기기 전에 딱 한 번",
+  "caption": "두 권을 다 읽은 밤보다\n아이가 다음 얘기를 만든 밤이 기억에 남아요."
+ },
+ {
+  "type": "list",
+  "bg": "lilac",
+  "kicker": "오늘 밤부터 세 가지",
+  "title": "어느 밤엔 아이가\n먼저 이야기를 시작해요",
+  "img": "/assets/question-07-list.png",
+  "items": [
+   "넘기기 직전에 손을 멈춰요",
+   "“다음엔 어떻게 될까?” 물어요",
+   "==아이 말이 끝날 때까지 기다려요=="
+  ],
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots sitting up on the bed with one small hand pressed flat on the open picture book to stop the page from being turned, mouth open mid-sentence, eyes bright and eager as she tells what happens next, Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, holding the other side of the book and waiting with a warm smile, drawn from the side so his face is mostly turned away from the viewer, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/question-08-cta.png",
+  "title": "이런 밤은 내일도 와요",
+  "promise": "같은 고민을 하는 부모님들과\n[[매일 밤 한 장]]씩 나눠요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V3",
+  "imgPrompt": "Flat cartoon illustration, a warm bedroom at night with a soft rug and a glowing bedside lamp, Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, sitting cross-legged on the rug holding a picture book half open and paused on his lap, listening with a warm smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots sitting facing him with both hands raised as she tells the next part of the story, both faces fully visible, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide 16:9 composition"
+ }
+]

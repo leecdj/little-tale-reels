@@ -1,0 +1,111 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/esteem-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“몰라” 한마디에\n젖은 옷 들고 계셨죠",
+  "punch": "아이한텐 할 말이 있었어요",
+  "sub": "저는 그냥 말없이 빨았어요.",
+  "imgPrompt": "Flat cartoon illustration, apartment living room at early evening with warm lamp light, an open kindergarten backpack lying on the floor with its zipper undone. Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, standing and holding up a crumpled damp pale-blue child's t-shirt with both hands, seen from the side in profile with her face turned toward the doorway, quiet worried expression, exactly two arms and two hands. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, walking away toward an open doorway with her back fully turned to the viewer, shoulders drooped, exactly two arms and two legs. Only these two people in the frame. Warm pastel palette, thick clean outlines, TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty wooden floor so a caption can sit there, no text, no letters, no numbers"
+ },
+ {
+  "type": "script",
+  "bg": "cream",
+  "kicker": "가방을 열어 보고",
+  "title": "저희 집 대화는\n여기서 끝났어요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "이 옷 왜 이래? 뭐 쏟았어?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "…몰라."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "괜찮아, 아무것도 아니야."
+   }
+  ]
+ },
+ {
+  "type": "note",
+  "bg": "mint",
+  "kicker": "사실은",
+  "title": "아이는 창피한 일을\n[[끝까지]] 말해본 적이 없어요",
+  "text": "아이 머릿속엔 ==쏟은 순간만== 있어요.",
+  "proof": "아이가 거기서 멈추면 남는 건 “나는 쏟는 애” 하나예요.\n쏟고 나서 어떻게 했는지는 아직 못 말해요.\n엄마를 안 믿어서 말을 안 한 게 아니에요."
+ },
+ {
+  "type": "quote",
+  "bg": "peach",
+  "said": "“괜찮아,\n아무것도 아니야.”",
+  "after": "저도 모르게 이 말부터 나왔어요.",
+  "mind": "‘더 물으면 더 창피해할 텐데.’\n그래서 빨리 넘어가고 싶었어요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "순서만 바꿔요",
+  "title": "묻지 말고\n[[엄마 얘기]]부터 해요",
+  "badTag": "묻기부터",
+  "goodTag": "엄마 얘기부터",
+  "bad": "“이 옷 왜 이래?\n왜 말을 안 해?”",
+  "good": "“엄마도 일곱 살 때 소풍 가서\n==김밥 다 쏟은 적 있어.==”"
+ },
+ {
+  "type": "comic",
+  "bg": "mint",
+  "kicker": "같은 옷, 다른 저녁",
+  "title": "엄마 얘기를 [[끝까지]] 하면\n아이도 자기 얘기를 해요",
+  "img": "/assets/esteem-06-comic.png",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "엄마도 일곱 살 때\n김밥 다 쏟았어."
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "진짜?"
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "울다가 선생님이\n김밥 줘서 그네 탔어."
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "나 오늘 우유 쏟았어.\n근데 ==내가 다 닦았어.=="
+   }
+  ],
+  "imgPrompt": "A FOUR-PANEL COMIC PAGE laid out as a strict 2x2 grid, four equal rectangular panels separated by thin clean white gutters, one continuous scene in a cozy living room at evening with a warm lamp and a soft rug. ONLY TWO CHARACTERS APPEAR IN THE ENTIRE PAGE, no other people anywhere: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots; and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS. TOP-LEFT panel: Mom sitting cross-legged on the rug with a folded damp pale-blue child's t-shirt resting in her lap, talking with a soft nostalgic smile and looking slightly upward as if remembering, NOT looking at Milli; Milli standing at the right edge with her back half turned, pausing mid-step. TOP-RIGHT panel: Milli turned fully around now, eyes wide with surprise, mouth slightly open. BOTTOM-LEFT panel: Mom still talking with one hand gesturing in the air and a warm smile; Milli sitting down close beside her, chin up, listening. BOTTOM-RIGHT panel: Milli talking with both hands raised and a bright open expression; Mom leaning in listening with a warm smile. Each character has EXACTLY two arms, two hands, two legs in every panel. In EVERY panel place the figures in the UPPER portion and leave the LOWER THIRD as calm empty floor or rug. Warm pastel palette, thick clean outlines, flat cartoon. Absolutely NO speech bubbles, NO text, NO letters, NO numbers, NO panel borders drawn in dark ink"
+ },
+ {
+  "type": "list",
+  "bg": "peach",
+  "kicker": "오늘 밤에 쓸 말",
+  "title": "[[엄마 얘기]], 이렇게 해요",
+  "items": [
+   "묻기 전에 [[엄마 얘기]]부터 꺼내요",
+   "잘한 얘기 말고 ==창피했던 걸로== 골라요",
+   "[[끝까지]] 말해요. 어떻게 됐는지까지요"
+  ],
+  "foot": "들려줄 [[엄마 얘기]]가 하나도 안 떠올라도 괜찮아요.\n크게 창피한 일이 아니어도 돼요."
+ },
+ {
+  "type": "cta",
+  "img": "/assets/esteem-08-cta.png",
+  "title": "아이 말에 답이 막혔던 밤",
+  "promise": "그 한 마디를\n[[매일 밤 한 장]]씩 올려요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V1",
+  "imgPrompt": "Flat cartoon illustration, cozy living room at night with a warm lamp and a low soft sofa, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sitting on the sofa and laughing warmly, her head tilted toward her daughter; Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, sitting right beside her and laughing with her face turned up toward Mom, one hand on Mom's arm; a neatly folded pale-blue child's t-shirt resting on the sofa arm beside them; both faces fully visible in three-quarter view, exactly two arms and two hands each, only these two people in the frame, warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers"
+ }
+]
