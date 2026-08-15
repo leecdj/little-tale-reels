@@ -444,6 +444,21 @@ def check(folder, log_path="data/log.jsonl"):
         if not reach.get("keywords"):
             fails.append("19 도달: 키워드가 0개입니다 — 추천 분류가 캡션을 읽습니다")
 
+    # 20. 훅 제목은 2줄, 줄당 12자 (2026-08-15 신설)
+    #   72px × 12자 ≈ 864px 로 종이 폭 912px 안에 들어온다. 3줄이면 종이를 넘고,
+    #   한 줄이 길면 자동 줄바꿈이 일어나 결과적으로 3줄이 된다.
+    #   ⚠️ 글자 수는 근사다 — 최종 판정은 렌더를 눈으로 본다(DESIGN-STANDARD §7).
+    HOOK_MAX_LINES, HOOK_MAX_CHARS = 2, 12
+    for s in slides:
+        if s.get("type") != "hook":
+            continue
+        lines = [ln for ln in str(s.get("headline", "")).split("\n") if ln.strip()]
+        if len(lines) > HOOK_MAX_LINES:
+            fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
+        for ln in lines:
+            if len(ln) > HOOK_MAX_CHARS:
+                fails.append(f"20 훅: 제목 줄이 {len(ln)}자 «{ln}» — {HOOK_MAX_CHARS}자까지입니다")
+
     return fails, warns, manual
 
 

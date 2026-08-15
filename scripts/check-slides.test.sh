@@ -496,4 +496,31 @@ J
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "캡션에 없는 키워드는 실패" "$out" "19 도달"
 
+echo "── 규칙 20 (훅 제목 2줄·줄당 12자)"
+d="$(mk hook3line)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "한 줄\n두 줄\n세 줄"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "훅 제목 3줄은 실패" "$out" "20 훅"
+
+d="$(mk hooklong)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "열네글자가넘어가는아주긴줄\n짧은 줄"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "훅 제목 줄이 길면 실패" "$out" "20 훅"
+
+d="$(mk hookok)"
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "정상 훅 제목은 통과" "$(echo "$out" | grep -c '20 훅')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
