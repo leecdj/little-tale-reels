@@ -28,9 +28,6 @@
   body.v916 .slide { height: 1920px; padding-top: 150px; padding-bottom: 150px; }
   body.v916 .brandmark { top: 76px; }
   body.v916 .pageno { display: none; }              /* 영상엔 페이지 번호 불필요 */
-  body.v916 .slide.hook .over { bottom: 300px; }    /* 세로에선 훅 문구를 화면 중앙 쪽으로 */
-  body.v916 .slide.hook .headline { font-size: 82px; }
-  body.v916 .slide.hook .punch { font-size: 72px; }
   body.v916 .slide.cover .headline { font-size: 100px; }
   /* 세로에선 캐릭터가 화면 밖으로 잘리지 않게 안쪽으로 당긴다 */
   body.v916 .slide.cover .coverart { width: 480px; right: 40px; bottom: 180px; }
@@ -95,40 +92,46 @@
   /* **파랑** : 개념어 */
   b.cn { color: #4A7BC8; font-weight: 700; }
 
-  /* ── 1) hook : 사진 풀블리드 + 글자 오버레이 ────────── */
-  /* 🔴 2026-08-07 전환 — 카드(매거진) → **풀블리드**.
-   * 그 전 결정(2026-08-06)은 "그림을 카드처럼 띄우면 그림도 글자도 산다"였는데,
-   * 실물 피드에서 보니 **카드 테두리가 첫 장을 작아 보이게** 만들었다. 피드에서 경쟁하는 건
-   * 그림 면적이고, 4:5 캔버스는 이미 세로로 길어서 여백을 더 낼 이유가 없다.
-   * 글자가 묻히는 문제는 카드 테두리가 아니라 **스크림**이 푼다 — 아래 그라데이션을 캔버스 전체로 깐다. */
+  /* ── 1장 훅 (2026-08-15 개정) ─────────────────────────────────────
+     글자 4덩어리(배지+headline+punch+sub)가 화면 아래 40%를 덮어 그림의 주인공이
+     가려졌다. 배지+제목 2슬롯으로 줄이고, 그림 위에 찢어 붙인 종이를 얹는다.
+     정체성 앵커 = "아이가 만든 흔적". 앵커는 1장에만 산다(2~7장은 기존 그대로). */
   .slide.hook { padding: 0; background: var(--bg-cream); }
-  .slide.hook .photo { position: absolute; inset: 0; overflow: hidden; }
-  .slide.hook .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 36%; }
-  /* 스크림도 캔버스 전체. 풀블리드라 글자가 그림 위에 바로 앉으므로 아래를 조금 더 눌러준다. */
-  .slide.hook .scrim { position: absolute; inset: 0;
-    background: linear-gradient(to bottom, rgba(20,14,10,.06) 0 44%, rgba(20,14,10,.78) 100%); }
-  /* 글자는 여전히 안전영역 안. 좌우 104px 은 프로필 그리드가 잘라내는 34px 밖이다. */
-  .slide.hook .over { position: absolute; left: 104px; right: 104px; bottom: 104px; z-index: 4; }
-  /* 2026-08-07 승격 — 타겟이 4~8세 자녀 부모다. 30px 흰 글씨는 배경에 묻혔다.
-     첫 장은 피드 썸네일이자 그리드 얼굴이라 여기서 타겟이 읽혀야 한다. */
-  .slide.hook .kicker { display: inline-block; font-family: var(--font-display);
-                        font-size: 44px; font-weight: 700; color: #fff;
-                        background: var(--accent); padding: 14px 30px; border-radius: 999px;
-                        margin-bottom: 22px; }
-  .slide.hook .headline { font-size: 92px; font-weight: 800; color: #fff;
-                          line-height: 1.2; letter-spacing: -2px;
-                          text-shadow: 0 3px 20px rgba(0,0,0,.6); }
-  /* 사진 위 형광은 "덮는" 방식이 아니라 통 블록 — 글자가 노란 판 위에 얹혀야 읽힌다 */
-  .slide.hook .punch { display: inline; font-size: 62px; font-weight: 800; color: #2A1E14;
-                       line-height: 1.5; letter-spacing: -1px;
-                       background: #FFD84D; box-shadow: 14px 0 0 #FFD84D, -14px 0 0 #FFD84D;
-                       box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  .slide.hook .punchwrap { margin-top: 22px; }
-  /* 2026-08-07 — 34px → 54px (60% 상향). 훅의 1인칭 고백줄은 4슬롯 중 하나인데
-     34px 이면 스크림 위에서 장식처럼 읽히고 아무도 안 봤다. 슬롯이 일을 하려면 읽혀야 한다. */
-  .slide.hook .sub { font-size: 54px; color: rgba(255,255,255,.92); margin-top: 24px;
-                     line-height: 1.35;
-                     text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+
+  /* 🔴 그림은 960px — 종이(453px)와 합이 1413 > 1350 이라 종이 밑으로 63px 들어간다.
+     897px 로 딱 맞추면 찢긴 틈으로 **그림이 아니라 배경색**이 비쳐 경계가 직선으로 보인다. */
+  .slide.hook .art { position: absolute; inset: 0 0 auto 0; height: 960px; overflow: hidden; }
+  .slide.hook .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%; }
+
+  /* clip-path 에는 box-shadow 가 안 먹는다 — 들림 효과는 별도 레이어로 깐다 */
+  .slide.hook .lift { position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
+                      box-shadow: 0 -10px 30px rgba(58,42,34,.16); z-index: 1; }
+
+  /* 🔴 clip-path 는 자식 요소까지 자른다 — 배지를 찢긴 경계(최대 40px) 위에 두면 잘린다.
+     진폭은 36px 이상이어야 한다. 20px 는 1080px 폭에서 직선으로 보였다. */
+  .slide.hook .paper {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
+    background: #FBF8F1; z-index: 2; padding: 84px 84px 0;
+    clip-path: polygon(0 40px, 12% 10px, 23% 34px, 34% 6px, 46% 30px, 57% 4px,
+                       68% 32px, 79% 8px, 89% 30px, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  /* 배지 = 기존 kicker 필드. 회전 없음(2026-08-15 사용자 지시: 삐뚤어져 보인다) */
+  .slide.hook .badge { display: inline-block; margin-bottom: 30px;
+                       font-family: var(--font-display); font-size: 40px; color: #fff;
+                       background: var(--accent); padding: 12px 32px; border-radius: 999px;
+                       box-shadow: 0 5px 14px rgba(58,42,34,.20); }
+
+  /* 제목은 2줄로 끝난다 — 72px × 12자 ≈ 864px 로 종이 폭 912px 안에 들어온다 */
+  .slide.hook .hl { font-size: 72px; font-weight: 800; line-height: 1.34;
+                    letter-spacing: -.025em; color: var(--ink-900); word-break: keep-all; }
+
+  /* 손으로 그은 형광 — 사각 블록이 아니라 불규칙 모서리 + 미세 회전 */
+  .slide.hook .hl mark { background: none; color: inherit; position: relative;
+                         display: inline-block; }
+  .slide.hook .hl mark::after { content: ""; position: absolute; left: -6px; right: -6px;
+    bottom: 1px; height: 18px; background: #FFE168; z-index: -1;
+    border-radius: 12px 20px 14px 18px / 10px 12px 8px 14px; transform: rotate(-.6deg); }
 
   /* ── 2) note : 노트 배경 + 흰 카드 얹힘 ──────────── */
   .slide.note { justify-content: center; padding: var(--safe) 76px calc(var(--safe) + 24px); }
@@ -140,6 +143,11 @@
   .card .text   { font-size: 40px; color: var(--ink-700); margin-top: 26px; line-height: 1.55; }
   /* 구석 캐릭터가 있으면 마지막 줄이 가려지지 않게 자리를 비운다 */
   .card:has(.corner-art) .text { padding-right: 200px; }
+  /* 🔴 2026-08-08 — title 에도 같은 자리를 비운다. 캐릭터 컷은 카드 아래에서 360px 올라오는데
+     카드가 짧으면 그 높이가 **제목 첫 줄까지 올라와** 마지막 글자를 덮는다(질문의힘 4장에서
+     "때는"의 '는'이 머리에 가려졌다). text 에만 걸려 있어서 제목은 무방비였다.
+     해법은 폰트 축소가 아니라 자리 확보다 (DESIGN-STANDARD §7). */
+  .card:has(.corner-art) .title { padding-right: 200px; }
   /* 구석 캐릭터 악센트 (주인공 아님).
    * 🔴 **캐릭터 누끼만 쓴다** — `brand/assets/character/*-cut.png`.
    *    장면 이미지를 넣으면 썸네일처럼 잘려 보인다(2026-08-03 실측: 인물이 콩알만 하게 나옴). */
@@ -224,6 +232,15 @@
     background: hsla(40 22% 74% / .85); box-shadow: 0 3px 6px rgba(0,0,0,.10); }
   body.tx-tape .slide.quote .mind::before { left: 72px;  transform: rotate(-4deg); }
   body.tx-tape .slide.quote .mind::after  { right: 72px; transform: rotate(3deg); }
+  /* 🔴 2026-08-08 — 질감 축 표(cardnews-design)는 tape 를 **quote·compare** 로 적어 뒀는데
+     CSS 는 quote 에만 있었다. quote 없이 compare 만 있는 편에서 tx=tape 가 아무 일도 안 해
+     "질감 2개"가 실제로는 1개가 된다(형제갈등 편에서 실제 발생).
+     실천 카드(good)에 한 조각만 붙인다 — 두 박스에 다 붙이면 지저분하고 강조가 사라진다. */
+  body.tx-tape .slide.compare .cmp.good { position: relative; }
+  body.tx-tape .slide.compare .cmp.good::before {
+    content: ""; position: absolute; top: -14px; left: -34px; width: 190px; height: 44px;
+    transform: rotate(-34deg); transform-origin: center;
+    background: hsla(40 22% 74% / .85); box-shadow: 0 3px 6px rgba(0,0,0,.10); }
 
   /* tx-grid — 모눈종이 질감을 배경에 얹는다.
      제외 대상이 셋이다: hook·cta 는 그림이 전면이라 질감이 사진 위에 얹히면 지저분하고,
@@ -284,6 +301,11 @@
   .slide.stat .label { font-size: 54px; font-weight: 800; color: var(--ink-900);
                        margin-top: 26px; line-height: 1.3; letter-spacing: -1px; }
   .slide.stat .caption { font-size: 38px; color: var(--ink-700); margin-top: 26px; line-height: 1.5; }
+  /* caption 안의 {{ }} 는 단위(`.big small`)가 아니라 **출처 각주**다(2026-08-08 읽어주는법 1호).
+   * 인라인으로 두면 마지막 문장 뒤에 붙어 흘러 "·2026.8" 같은 꼬리가 혼자 다음 줄에 남는다.
+   * 각주는 제 줄에서 조용히 앉힌다. 단위 쪽은 인라인 그대로. 하한 25px 을 지켜 28px. */
+  .slide.stat .caption small { display: block; font-size: 28px; color: var(--ink-500);
+                               margin-top: 18px; letter-spacing: 0; }
 
   /* ── 7) compare : ❌ 이렇게 말고 ⭕ 이렇게 ────────── */
   .slide.compare { justify-content: center; }
@@ -403,7 +425,10 @@
                         display: flex; align-items: center; justify-content: center;
                         color: #3E8F57; font-size: 34px; font-weight: 800; }
   .checkbox-list .label { font-size: 38px; color: var(--ink-700); line-height: 1.45; padding-top: 4px; }
-  .slide.checklist .foot { font-size: 34px; color: var(--ink-500); margin-top: 32px; text-align: center; }
+  /* `foot` = 실천 장을 숙제로 만들지 않는 마감 한 줄(부모 위로). checklist 전용이었는데
+     list 에도 같은 자리가 필요했다 — 2026-08-08. 스타일은 하나로 공유한다(폰트 3종 규칙). */
+  .slide.checklist .foot,
+  .slide.list .foot { font-size: 34px; color: var(--ink-500); margin-top: 32px; text-align: center; }
 
   /* ── 5) cta : 일러스트 + 팔로우 버튼 ─────────────── */
   /* 상단 패딩은 브랜드마크(52~104px) 아래에서 시작하도록 — 겹치면 지저분하다 */
@@ -538,14 +563,14 @@ function slideHTML(s, i, total) {
   /* 훅에는 브랜드마크를 넣지 않는다 — 첫 장은 스크롤을 멈추는 자리라
    * 광고 신호가 보이면 그 자리에서 넘긴다. 릴스 훅 컷과 같은 규칙(2026-08-02). */
   if (s.type === "hook") {
+    /* 2026-08-15 개정 — punch·sub 는 렌더하지 않는다. 데이터는 지우지 않는다(P7).
+     * 브랜드마크는 여전히 없다: 첫 장에 로고가 보이면 광고 신호로 읽혀 그 자리에서 넘긴다. */
     inner = `
-      <div class="photo"><img src="${esc(s.img)}" alt=""></div>
-      <div class="scrim"></div>
-      <div class="over">
-        ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
-        <div class="headline">${fmt(s.headline)}</div>
-        ${s.punch ? `<div class="punchwrap"><span class="punch">${fmt(s.punch)}</span></div>` : ""}
-        ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
+      <div class="art"><img src="${esc(s.img)}" alt=""></div>
+      <div class="lift"></div>
+      <div class="paper">
+        ${s.kicker ? `<div class="badge">${esc(s.kicker)}</div>` : ""}
+        <div class="hl">${fmt(s.headline)}</div>
       </div>`;
   } else if (s.type === "quote") {
     inner = `${BRAND}
@@ -563,6 +588,7 @@ function slideHTML(s, i, total) {
       <div class="title">${fmt(s.title)}</div>
       ${s.img ? `<div class="scene"><img src="${esc(s.img)}" alt=""></div>` : ""}
       <div class="listbox">${rows}</div>
+      ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}
       <div class="spacer"></div>`;
   } else if (s.type === "stat") {
     inner = `${BRAND}
