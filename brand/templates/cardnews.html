@@ -130,7 +130,7 @@
   .slide.hook .hl mark { background: none; color: inherit; position: relative;
                          display: inline-block; }
   .slide.hook .hl mark::after { content: ""; position: absolute; left: -6px; right: -6px;
-    bottom: 1px; height: 18px; background: #FFE168; z-index: -1;
+    bottom: 1px; height: 18px; background: #FFE68A; z-index: -1;
     border-radius: 12px 20px 14px 18px / 10px 12px 8px 14px; transform: rotate(-.6deg); }
 
   /* ── 2) note : 노트 배경 + 흰 카드 얹힘 ──────────── */
@@ -481,7 +481,7 @@
 <script>
 /* ── cardnews-designer가 이 SLIDES 배열만 교체한다 ──────────────────────────
  * 타입 5종 (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
- *   hook : {img, kicker?, headline, sub?}          사진 꽉 참 + 글자 오버레이
+ *   hook : {img, kicker?, headline, punch?, sub?, imgPos?}   그림 960px + 찢어 붙인 종이(배지+제목 2슬롯). punch·sub는 데이터만 보존(렌더 안 함). imgPos는 선택 — 없으면 CSS 기본 46%
  *   note : {bg?, kicker?, title, text?, art?, proof?}   노트 배경 + 흰 카드 (proof=찢긴 종이 근거칸, tx=rip일 때만 보임)
  *   quote: {bg?, badge?, said, after?, mind?}      큰 대사 + 번호 배지 (mind=부모 속마음 하단 카드)
  *   list : {bg?, kicker?, title, items[]}          번호 원 + 항목 박스
