@@ -45,6 +45,13 @@ MARKUP = [
 ]
 
 
+# 위 MARKUP 정규식은 여는 표기·닫는 표기가 짝을 이뤄야 벗긴다. 홀수로 쓰이면
+# (예: "==그러니까==가 아니라==") 남은 표기가 산문에 그대로 실린다. 짝 매칭이
+# 끝난 뒤 남아 있는 표기 문자를 마저 지운다 — 🔴 판정하지 않는다. 오타인지
+# 의도한 것인지 가리지 않고 조용히 지우고 글자만 남긴다(스펙 §3-3의 연장).
+LEFTOVER_MARKS = ["==", "[[", "]]", "**", "{{", "}}"]
+
+
 def clean(s):
     """마크업을 벗기고 공백을 정리한다.
 
@@ -52,6 +59,8 @@ def clean(s):
     """
     for pat, rep in MARKUP:
         s = pat.sub(rep, s)
+    for mark in LEFTOVER_MARKS:
+        s = s.replace(mark, "")
     return " ".join(s.split())
 
 

@@ -44,6 +44,20 @@ t  "형광 안의 글자는 남는다" "$m" '속이려는 게 아니에요'
 t  "코랄 안의 글자는 남는다" "$m" '모르는'
 t  "단위 안의 글자는 남는다" "$m" '100번째'
 
+echo "── F4 짝이 안 맞는 표기(홀수)도 새지 않는다"
+d5="$(mk oddmark)"
+python3 - "$d5" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[1]["text"] = "==그러니까==가 아니라==\n짝이 안 맞아도 괜찮아요."
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 scripts/extract-manuscript.py "$d5" >/dev/null 2>&1
+m5="$(cat "$d5/manuscript.txt")"
+nt "홀수 형광 표기가 안 샌다" "$m5" '=='
+t  "짝 안 맞는 표기의 글자는 남는다" "$m5" '그러니까가 아니라'
+
 echo "── 규칙"
 nt "CTA 텍스트가 없다"        "$m" '팔로우하고 받기|동화책, 곧 나와요'
 nt "훅 배지(kicker)가 없다"   "$m" '4~8세 부모님께'
@@ -134,16 +148,25 @@ echo "── 재고 전수"
 # 레포가 더러워진다(커밋 후 git status 가 0이어야 함). 각 편의 slides.json 만
 # $TMP/전수/{편이름}/ 으로 복사해 거기서 추출한다 — 원본에는 쓰지 않는다.
 n=0
+fails=0
 for dd in output/drafts/*/; do
   [ -f "$dd/slides.json" ] || continue
   name="$(basename "$dd")"
   cp_d="$TMP/전수/$name"
   mkdir -p "$cp_d"
   cp "$dd/slides.json" "$cp_d/slides.json"
-  python3 scripts/extract-manuscript.py "$cp_d" >/dev/null 2>&1 || { echo "  ✗ $name 추출 실패"; FAIL=1; }
+  python3 scripts/extract-manuscript.py "$cp_d" >/dev/null 2>&1 || { echo "  ✗ $name 추출 실패"; FAIL=1; fails=$((fails+1)); }
   n=$((n+1))
 done
-echo "  ✓ 재고 $n 편 추출"
+# 🔴 F2: 재고가 0편이면 아무것도 검사 안 한 건데 그걸 통과로 읽으면 안 된다.
+# 🔴 F3: 편이 하나라도 실패했으면 위에 ✗ 줄이 있어도 마지막 ✓ 줄이 그걸 덮어써
+#    스크롤백을 훑는 사람이 실패를 놓친다 — 실패가 있으면 ✓ 줄을 아예 안 찍는다.
+if [ "$n" -eq 0 ]; then
+  echo "  ✗ 재고가 0편이라 아무것도 검사하지 못했다 — output/drafts/ 를 확인하세요"
+  FAIL=1
+elif [ "$fails" -eq 0 ]; then
+  echo "  ✓ 재고 $n 편 추출"
+fi
 
 [ "$FAIL" = 0 ] && echo "전부 통과" || echo "실패 있음"
 exit "$FAIL"
