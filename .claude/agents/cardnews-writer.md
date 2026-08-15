@@ -139,7 +139,7 @@ sub       저도 그날 밤엔 잠이 안 왔어요.              ← 2026-08-15
 
 **필드 스키마** (`brand/templates/cardnews.html` SLIDES와 동일):
 ```
-hook     {img, kicker?, headline, punch?, sub?}        사진형 훅 — punch·sub는 데이터만 보존, 1장엔 렌더 안 함(2026-08-15)
+hook     {img, kicker?, headline, punch?, sub?, imgPos?}   사진형 훅 — punch·sub는 데이터만 보존, 1장엔 렌더 안 함(2026-08-15). imgPos는 선택(편별 세로 크롭 위치) — 없으면 CSS 기본 46%
 ~~cover    {bg, kicker?, headline, sub?, art}~~         🔴 폐기(2026-08-06) — 1장은 hook 고정, 쓰지 않는다
 quote    {bg, badge?(🔴 번호 1~2자), said, after?, mind?}   badge는 원형 번호 배지다.
          mind — 그때 **부모의 속마음**. 아이를 탓하지 않고 부모의 불안을 드러낸다. 2줄

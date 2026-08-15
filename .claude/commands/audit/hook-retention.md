@@ -72,7 +72,7 @@ Read:  data/shorts/*.json, data/youtube/*.json              # 벤치마크 실�
 ### H1. 첫 프레임 정지 테스트 (가장 중요)
 각 편의 **1장 / 첫 컷만** 놓고 판정한다. 나머지는 안 보인다고 가정한다.
 - 0.8초에 **무엇에 대한 것인지** 전달되는가?
-- **시각 요소가 있는가** — `hook`=풀블리드 사진, `cover`=`art` 필수 ([ADR-0002](../../../docs/decisions/0002-cardnews-8-slides-type-rhythm.md))
+- **시각 요소가 있는가** — `hook`=~~풀블리드 사진~~ 🔴 폐기(2026-08-15, 그림 960px+찢어 붙인 종이 453px로 전환), `cover`=`art` 필수 ([ADR-0002](../../../docs/decisions/0002-cardnews-8-slides-type-rhythm.md))
 - 감정 대비가 있는가? **사물 정물은 금지**(`DESIGN-STANDARD §6`)
 - 릴스: **첫 2초에 브랜드마크가 없는가** (있으면 리텐션 손실 — `REEL.md §9`)
 

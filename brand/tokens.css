@@ -34,7 +34,9 @@
   /* ── 타이포 (1080px 캔버스 기준) ── */
   --font-display: "Jua", "Quicksand", ui-sans-serif, system-ui, sans-serif;      /* 헤드라인 */
   --font-kr:      "Gowun Dodum", "Quicksand", ui-sans-serif, system-ui, sans-serif; /* 본문 */
-  --fs-hook:    92px;   /* 후킹 제목 */
+  --fs-hook:    92px;   /* 🔴 폐기 예정(2026-08-15) — 1장 훅이 72px(`.slide.hook .hl`, cardnews.html)로 바뀌었다.
+                           이 토큰은 풀블리드 시절 값이라 이제 안 쓸 수 있으나, 다른 참조처가 있을 수 있어
+                           확인 전엔 값을 바꾸지 않는다(범위 밖). */
   --fs-title:   68px;   /* 전개 제목 */
   --fs-body:    44px;   /* 본문 */
   --fs-caption: 30px;   /* 캡션/브랜드 */
