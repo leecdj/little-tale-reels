@@ -81,17 +81,34 @@ def field_lines(value):
 
 
 def extract(slides):
-    """슬라이드 배열을 문단 목록으로. 모르는 타입을 만나면 ValueError."""
+    """슬라이드 배열을 문단 목록으로. 모르는 타입·구멍 난 장을 만나면 ValueError.
+
+    ValueError 가 나는 두 경우 모두 종료 코드 2로 같이 죽는다(main() 에서 합쳐 잡는다):
+      · 모르는 타입 — FIELDS 에 아예 등재가 안 됨
+      · 빈 장 — FIELDS[t] 는 뽑을 필드가 있는데(원고가 있어야 하는 타입인데) 실제로
+        뽑힌 줄이 0개. 렌더러가 필드 이름을 바꿨거나(예: lines→panels) 작성자가
+        본문을 몽땅 비웠을 때 생긴다. 조용히 넘기면 심판이 8장을 7문단으로 읽고
+        "이야기가 된다"고 통과시킨다 — 모르는 타입과 같은 급의 구멍이라 같이 막는다.
+    🔴 FIELDS[t] 가 **빈 목록**(cta)인 건 다르다 — 그건 "이 타입은 원고에서 아예
+    뺀다"는 의도된 설계라 여기서 계속 조용히 건너뛴다.
+    """
     paragraphs = []
     for n, s in enumerate(slides, 1):
         t = s.get("type")
         if t not in FIELDS:
-            raise ValueError(f"{n}장: 모르는 타입 «{t}» 예요")
+            raise ValueError(f"{n}장: 모르는 타입 «{t}» 예요 — FIELDS 에 등재하고 어떤 필드를 읽을지 정해주세요")
+        fields = FIELDS[t]
+        if not fields:
+            continue  # cta 처럼 뽑을 필드가 원래 없는 타입 — 의도된 제외
         lines = []
-        for key in FIELDS[t]:
+        for key in fields:
             lines += field_lines(s.get(key, ""))
-        if lines:
-            paragraphs.append("\n".join(lines))
+        if not lines:
+            raise ValueError(
+                f"{n}장: «{t}» 장인데 뽑힌 원고가 없어요 — "
+                f"{', '.join(fields)} 필드가 다 비었거나 필드 이름이 바뀐 것 같아요"
+            )
+        paragraphs.append("\n".join(lines))
     return paragraphs
 
 
@@ -119,7 +136,9 @@ def main():
     except ValueError as e:
         # 🔴 조용히 건너뛰지 않는다. 건너뛰면 심판이 구멍 난 원고를 온전한 원고로
         #    읽고 통과시킨다 — 게이트가 있는데 없는 상태가 가장 나쁘다.
-        print(f"{e} — FIELDS 에 등재하고 어떤 필드를 읽을지 정해주세요", file=sys.stderr)
+        #    (모르는 타입·빈 장 둘 다 여기로 온다 — 안내 문구는 extract() 의
+        #    ValueError 메시지 안에 이미 들어 있다)
+        print(f"{e}", file=sys.stderr)
         return 2
 
     out = os.path.join(folder, "manuscript.txt")

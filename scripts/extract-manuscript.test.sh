@@ -97,6 +97,34 @@ t "모르는 타입은 종료 코드 2" "$code" "^2$"
 t "어느 장의 어떤 타입인지 알려준다" "$out" "3장.*carousel"
 t "실패하면 파일을 안 남긴다" "$([ -f "$d2/manuscript.txt" ] && echo yes || echo no)" "^no$"
 
+echo "── 아는 타입인데 내용이 텅 빈 장 (F1: 조용한 문단 누락 방지)"
+# note 는 FIELDS 에 뽑을 필드가 4개 있는 타입이다. 그 4개를 전부 빈 문자열로 만들면
+# "타입은 아는데 원고가 없는" 구멍이 생긴다 — 모르는 타입과 같은 급으로 죽어야 한다.
+d3="$(mk emptynote)"
+python3 - "$d3" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[1] = {"type": "note", "bg": "note", "kicker": "", "title": "", "text": "", "proof": ""}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/extract-manuscript.py "$d3" 2>&1); code=$?
+t "빈 note 장도 종료 코드 2" "$code" "^2$"
+t "어느 장의 어떤 타입인지 알려준다(빈 장)" "$out" "2장.*note"
+t "빈 장 실패도 파일을 안 남긴다" "$([ -f "$d3/manuscript.txt" ] && echo yes || echo no)" "^no$"
+
+echo "── cta 는 필드가 원래 없어서 여전히 조용히 빠진다 (의도된 제외, 골든 단언이 위에서 이미 증명)"
+d4="$(mk ctaonly)"
+python3 - "$d4" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = [{"type": "hook", "headline": "아무 장면"},
+     {"type": "cta", "title": "막막했다면", "follow": "팔로우하고 받기"}]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 scripts/extract-manuscript.py "$d4" >/dev/null 2>&1; code=$?
+t "cta 만 있는 편은 안 죽는다(빈 목록 ≠ 빈 장)" "$code" "^0$"
+
 echo "── 폴더가 없을 때"
 out=$(python3 scripts/extract-manuscript.py "$TMP/없음" 2>&1); code=$?
 t "없는 폴더는 종료 코드 1" "$code" "^1$"
