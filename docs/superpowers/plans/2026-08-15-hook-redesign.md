@@ -474,6 +474,26 @@ Expected: 7장 전부 `동일`. 하나라도 바뀌었으면 **Task 1로 되돌�
 > ⚠️ 형제갈등 편의 2~8장을 재렌더하지 않았다면 파일이 그대로라 당연히 같다.
 > **재렌더를 했다면** 이 비교가 진짜 의미를 갖는다. 재렌더 여부를 보고에 명시해라.
 
+> 🔴 **판정 전제 예외 (2026-08-15 재리뷰 F2)** — 위 "7장 전부 동일" 기대는 **깨진 전제** 위에
+> 서 있다. Task 1 커밋 `9d03538`("훅만 바꿈")은 실제로는 `brand/templates/cardnews.html`에
+> 있던 **다른 작업의 미커밋 변경 4건**을 함께 실어갔다(파일 이름으로 add 해도 그 파일에 남아
+> 있던 남의 변경은 딸려온다):
+> - `cardnews.html:150` — `.card:has(.corner-art) .title { padding-right: 200px; }` (note 장)
+> - `cardnews.html:239-243` — `body.tx-tape .slide.compare .cmp.good::before` (compare 장 테이프)
+> - `cardnews.html:307` — `.slide.stat .caption small { display: block; ... }` (stat 장 각주)
+> - `cardnews.html:431` — `.slide.list .foot` CSS + `slideHTML()` list 분기의 `${s.foot ? ... }` 렌더
+>
+> 그래서 **아래 경우는 이 비교에서 차이가 나도 범위 위반이 아니다**(위 4건으로 설명되는 차이):
+> - list 장에 `foot` 필드가 있는 편(읽어주는법·자존감·주인공되기)의 해당 장
+> - 읽어주는법 편의 stat 장 (caption의 `{{ }}` 각주가 인라인 → 블록으로 바뀐다)
+> - corner-art 가 있는 note 장
+> - `tx-tape` 을 쓰는 compare 장
+>
+> **그 외의 차이는 여전히 범위 위반**이며 위 판정대로 Task 1로 되돌아간다.
+>
+> 차이가 났을 때 원인을 가르는 법: 먼저 그 장의 diff가 위 4건 중 하나로 설명되는가를 본다.
+> 설명되면 예외, 안 되면(훅과 무관한 다른 변화라면) 범위 위반이다.
+
 - [ ] **Step 5: 전수 게이트**
 
 ```bash
