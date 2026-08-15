@@ -523,4 +523,25 @@ d="$(mk hookok)"
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "정상 훅 제목은 통과" "$(echo "$out" | grep -c '20 훅')" "^0$"
 
+echo "── 규칙 15 재조준 (종이 폭 912px·자당 70px, 2026-08-15)"
+# 규칙 20(<=12자)을 통과하는 순수 한글 입력은 새 폭(912px)을 절대 못 넘는다
+# (12자 × 70px = 840px < 912px). 그래서 "20은 통과, 15만 걸리는" 입력은 존재하지
+# 않는다 — 대신 그 경계에서 15가 오탐(false positive)을 내지 않는지를 잠근다.
+# 옛 기하학(872px·자당 90px)이었다면 12×90=1080>872 로 이 입력은 걸렸을 것이다.
+d="$(mk hook15-boundary)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "가가가가가가가가가가가가\n가"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "한글 12자 제목은 새 폭에서 오탐 없이 통과" "$(echo "$out" | grep -cE '15 훅 폭|20 훅')" "^0$"
+
+# punch는 더 이상 1장에 렌더되지 않으므로(Task 1) 아무리 길어도 규칙 15가 걸지 않는다
+d="$(mk hook15-punch)"; pu "$d" "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "punch는 아무리 길어도 15 훅 폭에 안 걸린다" "$(echo "$out" | grep -c '15 훅 폭')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
