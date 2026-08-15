@@ -67,6 +67,21 @@ no head, face or hand may touch or be cut by any edge. When two people are in th
 BOTH faces must be complete and unobstructed. Keep the whole group within the middle of the frame.'
 fi
 
+# 🔴 훅(1장) 그림만 가로 세이프밴드 지시가 더 필요하다 — 렌더에서 4:5(1080×1350) 원본이
+#    1080×960 밴드에 object-position:center 46%로 들어가며 위아래가 잘린다(아빠 얼굴
+#    윗부분이 잘린 실측 사례). 비율 인자로는 못 가른다 — 카드뉴스 훅·CTA가 같은 16:9를 쓴다
+#    (위 분기 참고). 출력 파일명 규칙({slug}-01-hook.png, cardnews-designer.md:26)으로
+#    가른다 — 릴스 장면(scenes/cutN.png 등)엔 "hook"이 안 들어가 영향받지 않는다.
+case "$(basename "$OUT")" in
+  *hook*)
+    COMP="$COMP
+
+Compose for a horizontal safe band: keep every face and full body within the
+CENTER 70% of the frame vertically — the top 15% and the bottom 15% will be
+cropped off. Do not place important subject matter near the top or bottom edge."
+    ;;
+esac
+
 # 배경 지시는 맨 끝 — 최신 지시가 참조 이미지의 배경을 이긴다
 PROMPT="$SCENE
 
