@@ -489,9 +489,13 @@
  * 인라인 강조: ==형광펜== (장당 1~2곳) · [[코랄]] · **파랑**
  * 절대룰: 해요체 · 마지막 1장만 cta · 제품은 cta.soft에서만 */
 const SLIDES = [
-  { type: "hook", img: "../assets/sample-01-hook.png",
+  /* 2026-08-16 갱신 — 데모가 두 겹으로 낡아 있었다: ①그림이 2026-08-02 고정 캐스팅
+   * 전환 이전의 크레용 파스텔(sample-01-hook.png)이라 지금 배우와 다르고 ②카피가 옛 4슬롯이라
+   * punch·sub 가 안 렌더되면서 "읽어달라는 아이," 에서 말이 끊긴 채 보였다.
+   * punch·sub 는 스키마 예시로 남긴다 — 데이터는 보존하고 1장에서 렌더만 안 한다(P7). */
+  { type: "hook", img: "../assets/repeat-01-hook.png",
     kicker: "4~8세 부모님께",
-    headline: "같은 책만 100번\n읽어달라는 아이,",
+    headline: "“또 읽어줘”를 듣고\n한숨이 나오셨죠",
     punch: "사실은 좋은 신호였어요",
     sub: "저도 처음엔 걱정했어요." },
 
@@ -508,7 +512,7 @@ const SLIDES = [
 
   { type: "stat", bg: "cream",
     big: "100{{번째}}",
-    label: "읽기는 첫 번째와\n완전히 다릅니다",
+    label: "읽기는 첫 번째와\n완전히 달라요",
     caption: "이제 아이는 다음 장면을 [[예측하고]],\n흉내 내고, 조금씩 바꿔봐요." },
 
   { type: "compare", bg: "note", kicker: "말 한마디 차이",
