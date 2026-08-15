@@ -27,13 +27,31 @@ const TEACHER_LABEL = "이야기 선생님";
 fetch("./_sb.json").then(r=>r.json()).then(d=>{
   let h = "";
   d.cuts.forEach(c=>{
-    if(c.kind === "situation"){
+    if(c.kind === "title"){
+      /* 제목 카드 — 배경은 클립이 채우고 여기서는 어두운 판 + 제목만 낸다 */
+      h += `<div class="frame s"><div class="titlecard">
+        <div class="t">${fmt(c.title)}</div>
+        ${c.question?`<div class="q">${fmt(c.question)}</div>`:""}
+      </div></div>`;
+    } else if(c.kind === "scene" || c.kind === "situation"){
       /* 투명 오버레이 — 장면 이미지를 넣지 않는다. 그 자리는 Kling 클립이 채운다.
-         스크림(::after)과 자막만 나온다. */
-      h += `<div class="frame s">
-        ${c.voice?`<div class="bubble">“${fmt(c.voice)}”</div>`:""}
-        ${c.caption?`<div class="cap${/❌/.test(c.caption)?" bad":""}">${fmt(c.caption)}</div>`:""}
-      </div>`;
+         🔴 **대사 한 줄에 프레임 하나**를 뽑는다. 대사가 여러 줄인데 자막이 하나면
+         말이 바뀌어도 글자가 안 바뀐다 = 자막이 아니라 배경이 된다. */
+      const lines = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
+      const teach = !!c.teacherCommentary;
+      (lines.length ? lines : [null]).forEach(line=>{
+        const isChild = line && line.speaker === "child";
+        // 아이 대사는 말풍선(화자를 형태로 구분) · 어른 대사와 코멘터리는 하단
+        const bub = (!teach && isChild) ? line.text : "";
+        const cap = teach ? (line ? line.text : "")
+                          : ((line && !isChild) ? line.text : "");
+        const bad = !teach && c.caption && /❌/.test(c.caption) && line && line.speaker === "mom";
+        h += `<div class="frame s">
+          ${bub?`<div class="bubble">“${fmt(bub)}”</div>`:""}
+          ${teach?`<div class="tsticker"><img src="${TEACHER}" alt=""></div>`:""}
+          ${cap?`<div class="cap${teach?" teach":(bad?" bad":"")}">${bad?"❌ ":""}${fmt(cap)}</div>`:""}
+        </div>`;
+      });
     } else {
       h += `<div class="frame e">
         <div class="chalk">

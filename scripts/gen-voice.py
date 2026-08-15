@@ -37,7 +37,10 @@ CAST = {
     "child":   ("tc_632a759503f3cb7b9c8a717b", 1.00),
     "mom":     ("tc_68ddea1e462b169ddd20b74d", 1.05),
     "dad":     ("tc_686dc43ebd6351e06ee64d74", 1.05),
-    "teacher": ("tc_61d55a84b8c48f42d69b2399", 1.05),   # 제품 grandma — 이야기 선생님
+    # 이야기 선생님 — 제품에 없는 배역이라 Typecast 웹에서 직접 고른 액터다
+    # (2026-08-08 사용자 선정: 40대 전문직 여성 톤. API 로는 보이스 목록 조회가 401 이라 웹에서 고른다).
+    # 캐릭터가 정장 입은 40대라 grandma 보이스와 안 맞아 교체했다.
+    "teacher": ("tc_673eca75a1aae856ff42b80e", 1.05),
 }
 
 # 감정 태그(card-map.json 키) → Typecast emotion_preset.
@@ -109,20 +112,24 @@ def main():
         vo = c.get("vo")
         if not vo:
             continue
-        speaker = vo.get("speaker")
-        if speaker not in CAST:
-            sys.exit(f"❌ 컷{c['n']}: 알 수 없는 배역 {speaker!r} (가능: {', '.join(CAST)})")
-        # 감정은 vo.emotion 이 우선, 없으면 컷의 감정 태그에서 끌어온다
-        emo = vo.get("emotion") or EMOTION.get(c.get("emotion", ""), DEFAULT_EMOTION)
-        text = vo["text"]
-        try:
-            data = synth(key, text, speaker, emo)
-        except urllib.error.HTTPError as e:
-            detail = e.read()[:200].decode(errors="replace")
-            sys.exit(f"❌ 컷{c['n']} 합성 실패 {e.code}: {detail}")
-        (out / f"v-{c['n']}.mp3").write_bytes(data)
-        print(f"  ✓ 컷{c['n']} · {speaker} · {emo} · {len(data)//1024}KB  「{text[:24]}」")
-        made += 1
+        # 드라마는 주고받는다 — 한 컷에 대사가 여러 줄일 수 있다.
+        # 옛 스키마(dict 하나)도 받아준다.
+        lines = vo if isinstance(vo, list) else [vo]
+        for i, line in enumerate(lines):
+            speaker = line.get("speaker")
+            if speaker not in CAST:
+                sys.exit(f"❌ 컷{c['n']}: 알 수 없는 배역 {speaker!r} (가능: {', '.join(CAST)})")
+            # 감정은 line.emotion 이 우선, 없으면 컷의 감정 태그에서 끌어온다
+            emo = line.get("emotion") or EMOTION.get(c.get("emotion", ""), DEFAULT_EMOTION)
+            text = line["text"]
+            try:
+                data = synth(key, text, speaker, emo)
+            except urllib.error.HTTPError as e:
+                detail = e.read()[:200].decode(errors="replace")
+                sys.exit(f"❌ 컷{c['n']}-{i} 합성 실패 {e.code}: {detail}")
+            (out / f"v-{c['n']}-{i}.mp3").write_bytes(data)
+            print(f"  ✓ 컷{c['n']}-{i} · {speaker} · {emo} · {len(data)//1024}KB  「{text[:22]}」")
+            made += 1
 
     if not made:
         print("⚠️ 대사(vo)가 있는 컷이 없습니다 — 무음으로 갑니다")

@@ -20,12 +20,16 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=4599
 OUT="$DIR/frames"; rm -rf "$OUT"; mkdir -p "$OUT"
 
-# 프레임 목록 = 컷들 + CTA + (중간 CTA 레이어). 이름이 곧 파일명이 된다.
+# 프레임 목록 — **대사 한 줄에 프레임 하나**다. 이름이 곧 파일명이 된다: f-{컷}-{줄}.png
+# 대사가 여러 줄인데 자막 프레임이 하나면 말이 바뀌어도 글자가 안 바뀐다.
 NAMES="$(python3 -c "
 import json; d=json.load(open('$SRC',encoding='utf-8'))
-n=[str(c['n']) for c in d['cuts']]
+n=[]
+for c in d['cuts']:
+    vo = c.get('vo')
+    lines = vo if isinstance(vo, list) else ([vo] if vo else [])
+    n += [f\"{c['n']}-{i}\" for i in range(max(1, len(lines)))]
 if d.get('cta'): n.append('cta')
-if any(c.get('midCta') for c in d['cuts']): n.append('mid')
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 H=$((1920 * N))

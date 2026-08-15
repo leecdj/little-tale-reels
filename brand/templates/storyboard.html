@@ -64,24 +64,47 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     <p class="note">${esc(m.note)}</p><div class="board">`;
 
   cuts.forEach(c=>{
-    const isS=c.kind==="situation";
+    // drama 구조에서는 전부 scene 이다. situation/explain 은 옛 교차 구조(폐기).
+    const isS = c.kind === "scene" || c.kind === "situation";
     h+=`<div class="cut"><div class="bar">
         <span class="no">${c.n}</span>
-        <span class="kind ${isS?"s":"e"}">${isS?"🎬 상황":"📋 해설"}</span>
+        <span class="kind ${c.kind==="title"?"c":(isS?"s":"e")}">${c.kind==="title"?"🏷 제목":(isS?"🎬 장면":"📋 해설")}</span>
+        ${c.beat?`<span class="kind v">${esc(c.beat)}</span>`:""}
         <span class="sec">${c.sec}초</span></div>`;
+    if(c.kind === "title"){
+      h+=`<div class="frame s"><img src="./_sbscenes/${esc(c.img)}" alt="">
+        <div class="titlecard"><div class="t">${fmt(c.title)}</div>
+        ${c.question?`<div class="q">${fmt(c.question)}</div>`:""}</div>
+      </div>
+      <div class="spec">
+        <div class="row"><span class="k">제목</span><b>${fmt(c.title)}</b></div>
+        <div class="row"><span class="k">낭독</span>${esc((c.vo&&c.vo[0])?c.vo[0].text:"")} — teacher</div>
+        <div class="row"><span class="k">제작</span>첫 장면 클립 위에 제목 판을 얹는다</div>
+        <div class="asset">${esc(c.img)}</div>
+      </div></div>`;
+      return;
+    }
     if(isS){
       // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
       const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;
+      const ls = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
+      const teach = !!c.teacherCommentary;
+      const first = ls[0];
+      const bubble = (!teach && first && first.speaker === "child") ? first.text : "";
+      const adult  = (!teach && first && first.speaker !== "child") ? first.text : "";
+      const badMark = (c.caption && /❌/.test(c.caption) && first && first.speaker === "mom");
+      const capText = teach ? (first ? first.text : "") : adult;
       h+=`<div class="frame s"><img src="${src}" alt="">
-        ${c.voice?`<div class="bubble">“${fmt(c.voice)}”</div>`:""}
-        ${c.caption?`<div class="cap${/❌/.test(c.caption)?" bad":""}">${fmt(c.caption)}</div>`:""}
+        ${bubble?`<div class="bubble">“${fmt(bubble)}”</div>`:""}
+        ${teach?`<div class="tsticker"><img src="${TEACHER}" alt=""></div>`:""}
+        ${capText?`<div class="cap${teach?" teach":(badMark?" bad":"")}">${badMark?"❌ ":""}${fmt(capText)}</div>`:""}
       </div>
       <div class="spec">
         <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>
-        ${c.voice?`<div class="row"><span class="k">대사</span><b>“${esc(c.voice)}”</b> — 아이 목소리</div>`:""}
+        ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"대사"}</span>
+            <b>“${esc(v.text)}”</b> — ${esc(v.speaker)}${teach?" (장면 위 코멘터리)":""}</div>`).join("")}
         <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
-        <div class="asset">${c.img?esc(c.img)+" (생성됨)":esc(c.card)+" ⚠️ 참조 카드 — 장면 미생성"}
-          <br>참조 캐릭터: ${esc(c.card)}</div>
+        <div class="asset">${c.img?esc(c.img)+" (생성됨)":"⚠️ 장면 미생성"}</div>
       </div>`;
     }else{
       h+=`<div class="frame e">
@@ -127,7 +150,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         <div class="row"><span class="k">변형</span><b>${esc(cta.variant||"—")}</b> — REEL-CTA-VARIANTS 순환</div>
         <div class="row"><span class="k">호명</span>${esc(cta.title||"")} <i>(주어는 아이)</i></div>
         <div class="row"><span class="k">약속</span><b>${esc(cta.promise||"")}</b> — 주인공</div>
-        <div class="row"><span class="k">회차</span>${esc(cta.series)} ${esc(cta.index)}/${esc(cta.total)} — 날짜를 약속하지 않고 "계속 온다"를 증명</div>
         <div class="row"><span class="k">제작</span>정적 프레임 — 클립 없음. 그림 1장만 생성($X)</div>
         <div class="asset">${esc(cta.img)} — 훅의 고리를 감정으로 닫는 장면</div>
       </div></div>`;

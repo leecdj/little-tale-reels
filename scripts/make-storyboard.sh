@@ -22,7 +22,7 @@ python3 - "$SRC" <<'PY'
 import json, os, re, sys
 
 SOFT = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
-MID  = "이런 말, 매일 밤 올려요"
+# (중간 CTA 는 2026-08-08 폐기 — 페이오프를 깔고 앉았다)
 TEACHER = os.path.join("brand", "assets", "character", "teacher-cut.png")
 
 d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -36,29 +36,58 @@ for c in cuts:
     if c.get("card") and not os.path.exists(os.path.join("brand", "assets", "cards", c["card"])):
         err.append(f"컷{c.get('n')}: 없는 카드 {c['card']}")
 
-# ── 형식 (ADR-0010 §1) ── 상황↔해설이 교차하는 6프레임
+# ── 형식 ── 드라마 구조: 전부 움직이는 장면. 정지 해설 프레임을 쓰지 않는다.
+# 옛 상황↔해설 교차 구조는 폐기됐다 — 39초 중 19초가 정지라 처졌다(2026-08-08).
 kinds = [c.get("kind") for c in cuts]
-if kinds != ["situation", "explain"] * 3:
-    err.append(f"프레임 구성이 상황↔해설 교차 6개가 아님: {kinds}")
+if kinds[:1] != ["title"]:
+    err.append("첫 프레임이 제목 카드(kind='title')가 아님 — 드라마 에피소드 제목이 훅이다")
+if set(kinds[1:]) != {"scene"}:
+    err.append(f"제목 뒤는 전부 kind='scene' 이어야 한다 (정지 해설 프레임 폐기): {kinds[1:]}")
+if not (5 <= len(cuts) - 1 <= 7):
+    err.append(f"장면이 {len(cuts)-1}개 — 5~7개여야 한다")
+t0 = cuts[0] if cuts else {}
+if not t0.get("title"):
+    err.append("제목(title)이 비었다")
+elif "때" not in t0["title"]:
+    err.append(f"제목이 'OO할 때' 형식이 아님: {t0['title']!r} — 상황을 호명해야 자기 얘기가 된다")
+if not ((t0.get("vo") or [{}])[0].get("speaker") == "teacher"):
+    err.append("제목은 선생님이 질문형으로 읽는다 — vo[0].speaker='teacher'")
+
+# ── 기승전결 ── 네 박자가 다 있어야 드라마다
+beats = "".join(c.get("beat", "") for c in cuts)
+for b in ("기", "승", "전", "결"):
+    if b not in beats:
+        err.append(f"'{b}' 박자가 없음 — 기승전결이 다 있어야 한다 (beat 필드)")
+
+# ── 훅 ── 첫 컷은 아이의 말로 연다. 갈등부터 시작하고 설명은 뒤로 민다.
+first = cuts[1] if len(cuts) > 1 else {}
+fvo = (first.get("vo") or [{}])
+fvo = fvo[0] if isinstance(fvo, list) else fvo
+if fvo.get("speaker") != "child":
+    err.append("제목 다음 첫 장면이 아이 대사로 시작하지 않음 — 이야기는 아이의 말로 연다")
+
+# ── 선생님 코멘터리 ── 편당 정확히 1회, 마지막 장면에서만(착지)
+tc = [c for c in cuts if c.get("teacherCommentary")]
+if len(tc) != 1:
+    err.append(f"선생님 코멘터리가 {len(tc)}개 — 편당 정확히 1회다 (여러 번이면 다시 주석 슬라이드가 된다)")
+elif cuts and tc[0]["n"] != cuts[-1]["n"]:
+    err.append(f"선생님 코멘터리가 마지막 장면이 아님(컷{tc[0]['n']}) — 가르치는 건 착지에서 한 번이다")
 
 # ── 길이 (ADR-0010 §2) ──
 secs = sum(c.get("sec", 0) for c in cuts) + cta.get("sec", 0)
 if not (34 <= secs <= 42):
     err.append(f"길이 {secs}초 — 34~42초를 벗어남 (REEL-PSYCHOLOGY §1)")
 
-# ── ❌/✅ 대사쌍 (ADR-0010 §5) ── 없으면 부모가 가져갈 게 없다
+# ── ❌ 실패가 보여야 한다 ── 부모가 뜨끔할 자리다
 blob = json.dumps(d, ensure_ascii=False)
-if "❌" not in blob: err.append("❌(흔한 대답) 컷이 없음 — 페이오프가 안 산다")
-if "✅" not in blob: err.append("✅(이렇게) 컷이 없음 — 부모가 가져갈 게 없다")
+if "❌" not in blob:
+    err.append("❌(흔한 대답) 컷이 없음 — 실패를 안 보여주면 뜨끔하지 않다")
 
-# ── 중간 CTA (ADR-0010 §6) ── 22초 지점에 정확히 1개
-mids = [c for c in cuts if c.get("midCta")]
-if len(mids) != 1:
-    err.append(f"중간 CTA가 {len(mids)}개 — 정확히 1개여야 한다")
-elif mids[0].get("midCta") != MID:
-    err.append(f"중간 CTA 문구 고정 위반: {mids[0]['midCta']!r} ≠ {MID!r}")
-elif "한 장" in mids[0]["midCta"]:
-    err.append("중간 CTA에 '한 장'을 쓰지 않는다 — 정체성 문구는 promise 한 자리에만")
+# ── 반전 ── ✅ 는 이제 자막이 아니라 **장면**이다.
+# 드라마 규칙: 인물은 설명하지 않고 행동한다. 그래서 '전' 박자에 대사가 있어야 한다.
+turn = [c for c in cuts if "전" in c.get("beat", "") and c.get("vo")]
+if not turn:
+    err.append("'전' 박자에 대사가 없음 — 반전은 설명이 아니라 인물의 말·행동으로 온다")
 
 # ── CTA 네 덩어리 (ADR-0009 §1) ──
 for k in ("title", "promise", "follow", "soft", "variant"):
@@ -75,8 +104,6 @@ if cta.get("follow") and cta["follow"] != "팔로우하고 받기":
     err.append(f"버튼 문구 고정 위반: {cta['follow']!r} ≠ '팔로우하고 받기'")
 if cta.get("soft") and cta["soft"] != SOFT:
     err.append("soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다")
-if not cta.get("total"):
-    warn.append("시즌 진행 바(series/index/total)가 비었다 — 릴스 CTA의 차별 요소다")
 
 # ── 해요체 (절대룰 1 · ADR-0001) ──
 # `합니다|습니다|입니다` 세 개만 보면 갑니다·나옵니다·모릅니다를 통째로 놓친다.
