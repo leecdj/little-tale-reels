@@ -128,7 +128,7 @@ sub       저도 그날 밤엔 잠이 안 왔어요.              ← 2026-08-15
 **R1 반전형 예시** (주제에 따라 3~7번은 교체 가능):
 | # | 타입 | 내용 |
 |---|------|------|
-| 1 | `hook` | 사진 + `headline`(흰 2줄) + `punch`(노란 형광 1줄) + `sub`(공감) |
+| 1 | `hook` | ~~사진 + `headline`(흰 2줄) + `punch`(노란 형광 1줄) + `sub`(공감)~~ → 그림 위 종이 + `kicker` 배지 + `headline` 2줄(2026-08-15) |
 | 2 | `quote` | 부모가 실제 한 말 + `after`(뜨끔한 자각) |
 | 3 | `note` | **반전** — "사실은 …였어요" (+ 구석 캐릭터컷) |
 | 4 | `stat` | 큰 숫자로 전환점 · 또는 `big`(전면 한 문장) |
@@ -139,7 +139,7 @@ sub       저도 그날 밤엔 잠이 안 왔어요.              ← 2026-08-15
 
 **필드 스키마** (`brand/templates/cardnews.html` SLIDES와 동일):
 ```
-hook     {img, kicker?, headline, punch?, sub?}        사진형 훅
+hook     {img, kicker?, headline, punch?, sub?}        사진형 훅 — punch·sub는 데이터만 보존, 1장엔 렌더 안 함(2026-08-15)
 ~~cover    {bg, kicker?, headline, sub?, art}~~         🔴 폐기(2026-08-06) — 1장은 hook 고정, 쓰지 않는다
 quote    {bg, badge?(🔴 번호 1~2자), said, after?, mind?}   badge는 원형 번호 배지다.
          mind — 그때 **부모의 속마음**. 아이를 탓하지 않고 부모의 불안을 드러낸다. 2줄
@@ -199,7 +199,7 @@ cta      {img?, title, promise, follow, hint?, soft?, sign?}
 
 `_workspace/{slug}/03_slides.json` — cardnews.html의 SLIDES 스키마 그대로:
 ```json
-[{"type":"hook","bg":"lilac","headline":"...","sub":"..."},
+[{"type":"hook","img":"...","kicker":"...","headline":"..."},
  {"type":"body","bg":"cream","kicker":"...","title":"...","text":"..."},
  {"type":"cta","bg":"peach","title":"...","follow":"팔로우하고 더 보기","soft":"...[[프로필 링크]]..."}]
 ```
