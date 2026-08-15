@@ -480,12 +480,21 @@
 
 <script>
 /* ── cardnews-designer가 이 SLIDES 배열만 교체한다 ──────────────────────────
- * 타입 5종 (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
- *   hook : {img, kicker?, headline, punch?, sub?, imgPos?}   그림 960px + 찢어 붙인 종이(배지+제목 2슬롯). punch·sub는 데이터만 보존(렌더 안 함). imgPos는 선택 — 없으면 CSS 기본 46%
- *   note : {bg?, kicker?, title, text?, art?, proof?}   노트 배경 + 흰 카드 (proof=찢긴 종이 근거칸, tx=rip일 때만 보임)
- *   quote: {bg?, badge?, said, after?, mind?}      큰 대사 + 번호 배지 (mind=부모 속마음 하단 카드)
- *   list : {bg?, kicker?, title, items[]}          번호 원 + 항목 박스
- *   cta  : {img?, title, follow, soft}             일러스트 + 팔로우 버튼
+ * ~~타입 5종~~ 🔴 정정(2026-08-16, 산문 추출기 T1) — 렌더러는 실제로 12종을 그린다.
+ *   재고 11편에서 실제 쓰인 건 11종, cover는 지원만 되고 쓰인 편이 없다
+ *   (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
+ *   hook     : {img, kicker?, headline, punch?, sub?, imgPos?}   그림 960px + 찢어 붙인 종이(배지+제목 2슬롯). punch·sub는 데이터만 보존(렌더 안 함). imgPos는 선택 — 없으면 CSS 기본 46%
+ *   note     : {bg?, kicker?, title, text?, art?, proof?}   노트 배경 + 흰 카드 (proof=찢긴 종이 근거칸, tx=rip일 때만 보임)
+ *   quote    : {bg?, badge?, said, after?, mind?}      큰 대사 + 번호 배지 (mind=부모 속마음 하단 카드)
+ *   list     : {bg?, kicker?, title, items[], img?, foot?}   번호 원 + 항목 박스. img는 항목 위 장면 그림, foot는 하단 마무리 문장
+ *   checklist: {bg?, kicker?, title, items[], foot?}      체크박스 항목 (list와 달리 번호 원 대신 ✓ 박스)
+ *   compare  : {bg?, kicker?, title?, badTag?, bad, goodTag?, good}   X/O 두 줄 비교. badTag·goodTag는 짧은 라벨(기본값 있음)
+ *   script   : {bg?, kicker?, title?, img?, lines[]}      대사 말풍선. lines[]={who:"kid"|"parent", name?, text}
+ *   comic    : {bg?, kicker?, title?, img, lines[]}      4컷 만화 그리드. lines는 정확히 4개까지, img 필수
+ *   stat     : {bg?, big, label?, caption?}         큰 숫자·문구 + 라벨 + 캡션
+ *   big      : {bg?, line, sub?}               큰 한 줄 + 보조 줄
+ *   cover    : {bg?, kicker?, headline, sub?, art?}      타이포형 훅 — 재고 11편 중 쓰인 편 없음(지원만 됨)
+ *   cta      : {img?, title, promise?, follow, hint?, soft?, sign?}   일러스트 + 팔로우 버튼. promise=상단 약속 문구, soft=제품 서명, sign=브랜드 슬로건
  * 인라인 강조: ==형광펜== (장당 1~2곳) · [[코랄]] · **파랑**
  * 절대룰: 해요체 · 마지막 1장만 cta · 제품은 cta.soft에서만 */
 const SLIDES = [

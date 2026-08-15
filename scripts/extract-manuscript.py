@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""slides.json 에서 구조를 벗겨 산문(manuscript.txt)으로 잇는다.
+
+이 스크립트는 **판정하지 않는다.** 판정은 manuscript-referee 에이전트가 한다.
+왜 벗기나: 게이트가 전부 장 단위라 "8장을 이어 읽으면 이야기가 되는가"를 아무도 안 봤다.
+심판이 장 경계를 보면 "장마다 말은 되네"에 속는다 — 그래서 기계로 먼저 벗긴다.
+(설계: docs/superpowers/specs/2026-08-16-manuscript-gate-design.md)
+"""
+import json
+import os
+import re
+import sys
+
+# 타입별로 "독자가 실제로 읽는 텍스트" 필드만, 읽는 순서대로.
+#   · hook 의 kicker 는 고정 라벨(4~8세 부모님께)이라 원고가 아니다
+#   · hook 의 punch·sub 는 2026-08-15부터 렌더되지 않는다(데이터만 보존)
+#   · list 의 foot 는 brand/templates/cardnews.html:601 에서 실제로 렌더된다 —
+#     checklist 의 foot 와 같은 자리다. 재고 3편(읽어주는법·자존감·주인공되기)이
+#     실제로 이 필드를 쓴다(2026-08-16 확인, 원래 설계 문서엔 빠져 있었다)
+#   · 🔴 cta 는 통째로 뺀다 — 제품이 정당하게 있는 유일한 자리(절대룰 2)라,
+#     빼고 나면 "산문에서 제품 냄새가 나면 곧 위반"이 성립한다
+FIELDS = {
+    "hook":      ["headline"],
+    "cover":     ["kicker", "headline", "sub"],
+    "note":      ["kicker", "title", "text", "proof"],
+    "quote":     ["said", "after", "mind"],
+    "list":      ["kicker", "title", "items", "foot"],
+    "checklist": ["kicker", "title", "items", "foot"],
+    "compare":   ["kicker", "title", "bad", "good"],
+    "script":    ["kicker", "title", "lines"],
+    "comic":     ["kicker", "title", "lines"],
+    "stat":      ["big", "label", "caption"],
+    "big":       ["line", "sub"],
+    "cta":       [],
+}
+
+# 인라인 마크업은 표기만 지우고 글자는 남긴다
+MARKUP = [
+    (re.compile(r"==(.+?)=="), r"\1"),        # 형광
+    (re.compile(r"\[\[(.+?)\]\]"), r"\1"),    # 코랄
+    (re.compile(r"\*\*(.+?)\*\*"), r"\1"),    # 파랑
+    (re.compile(r"\{\{(.+?)\}\}"), r"\1"),    # 단위·각주
+]
+
+
+def clean(s):
+    """마크업을 벗기고 공백을 정리한다.
+
+    장 안의 \\n 은 디자인상의 줄나눔이지 문장 경계가 아니라 공백으로 만든다.
+    """
+    for pat, rep in MARKUP:
+        s = pat.sub(rep, s)
+    return " ".join(s.split())
+
+
+def field_lines(value):
+    """필드 하나를 산문 줄 목록으로 바꾼다.
+
+    배열 필드(items·lines)는 원소가 각각 독립된 단위라 줄을 따로 준다.
+    문자열 안의 \\n 과는 성격이 다르다 — 그건 조판이고 이건 항목이다.
+    """
+    if isinstance(value, str):
+        text = clean(value)
+        return [text] if text else []
+    if isinstance(value, list):
+        out = []
+        for item in value:
+            if isinstance(item, str):
+                text = clean(item)
+                if text:
+                    out.append(text)
+            elif isinstance(item, dict):
+                # script·comic 의 대사: 독자는 이름과 대사를 같이 읽는다
+                name, text = clean(item.get("name", "")), clean(item.get("text", ""))
+                if text:
+                    out.append(f"{name}: {text}" if name else text)
+        return out
+    return []
+
+
+def extract(slides):
+    """슬라이드 배열을 문단 목록으로. 모르는 타입을 만나면 ValueError."""
+    paragraphs = []
+    for n, s in enumerate(slides, 1):
+        t = s.get("type")
+        if t not in FIELDS:
+            raise ValueError(f"{n}장: 모르는 타입 «{t}» 예요")
+        lines = []
+        for key in FIELDS[t]:
+            lines += field_lines(s.get(key, ""))
+        if lines:
+            paragraphs.append("\n".join(lines))
+    return paragraphs
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("사용법: extract-manuscript.py output/drafts/슬러그", file=sys.stderr)
+        return 1
+    folder = sys.argv[1]
+    src = os.path.join(folder, "slides.json")
+    if not os.path.exists(src):
+        print(f"slides.json 이 없어요: {src}", file=sys.stderr)
+        return 1
+
+    slides = json.load(open(src, encoding="utf-8"))
+    try:
+        paragraphs = extract(slides)
+    except ValueError as e:
+        # 🔴 조용히 건너뛰지 않는다. 건너뛰면 심판이 구멍 난 원고를 온전한 원고로
+        #    읽고 통과시킨다 — 게이트가 있는데 없는 상태가 가장 나쁘다.
+        print(f"{e} — FIELDS 에 등재하고 어떤 필드를 읽을지 정해주세요", file=sys.stderr)
+        return 2
+
+    out = os.path.join(folder, "manuscript.txt")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n\n".join(paragraphs) + "\n")
+    print(f"{out} — {len(paragraphs)}문단")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
