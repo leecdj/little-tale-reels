@@ -544,4 +544,21 @@ d="$(mk hook15-punch)"; pu "$d" "가가가가가가가가가가가가가가가�
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "punch는 아무리 길어도 15 훅 폭에 안 걸린다" "$(echo "$out" | grep -c '15 훅 폭')" "^0$"
 
+echo "── 규칙 15 임계값 상한 고정 (2026-08-15 재리뷰 Minor 2)"
+# 규칙 20(<=12자)을 통과하는 순수 한글 입력은 수학적으로 912px 를 못 넘는다(위 테스트 참고) —
+# 그래서 규칙 15를 "위에서" 묶으려면 규칙 20에도 같이 걸리는 14자 입력을 쓸 수밖에 없다.
+# 14자는 규칙 20에도 걸리는 게 정상이다(14 > 12자) — 여기서 확인하는 건 규칙 15의 임계값이
+# (예: HOOK_W 를 실수로 5000처럼 과하게 느슨히 바꿨을 때) 조용히 안 느슨해졌는가다.
+d="$(mk hook15-upper)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "가" * 14  # 14 * 70 = 980px > 912px
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "한글 14자(980px>912px)는 규칙 15가 발화한다" "$out" "15 훅 폭"
+t "14자는 규칙 20도 함께 걸린다(14 > 12자)" "$out" "20 훅"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
