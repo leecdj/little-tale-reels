@@ -496,7 +496,7 @@ J
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "캡션에 없는 키워드는 실패" "$out" "19 도달"
 
-echo "── 규칙 20 (훅 제목 2줄·줄당 12자)"
+echo "── 규칙 20 (훅 제목 2줄 — 2026-08-16: 줄당 글자 수 상한 폐기, 폭은 규칙 15가 잰다)"
 d="$(mk hook3line)"
 python3 - "$d" <<'PY'
 import json, sys
@@ -508,16 +508,33 @@ PY
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "훅 제목 3줄은 실패" "$out" "20 훅"
 
+# 폭을 넘는 줄은 여전히 잡힌다 — 이제는 글자 수(규칙 20)가 아니라 폭(규칙 15)로.
+# 한글 14자 순수 문자열(가나다라...) = 14×70=980px > 912px 로 폭을 확실히 넘는다.
 d="$(mk hooklong)"
 python3 - "$d" <<'PY'
 import json, sys
 p = sys.argv[1] + "/slides.json"
 s = json.load(open(p, encoding="utf-8"))
-s[0]["headline"] = "열네글자가넘어가는아주긴줄\n짧은 줄"
+s[0]["headline"] = "가나다라마바사아자차카타파하\n짧은 줄"
 json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
-t "훅 제목 줄이 길면 실패" "$out" "20 훅"
+t "폭을 넘는 줄은 규칙 15가 잡는다" "$out" "15 훅 폭"
+t "규칙 20은 더 이상 글자 수로 잡지 않는다" "$(echo "$out" | grep -c '20 훅')" "^0$"
+
+# 2026-08-16: 실측 사례를 그대로 옮긴 회귀 테스트 — 13자 한 줄은 옛 규칙 20(<=12자)엔
+# 걸렸지만 실제 폭은 910px(13×70)로 종이 폭 912px 안에 들어온다. 글자 수가 틀린 잣대였다는
+# 증거를 그대로 테스트로 남긴다(scripts/check-slides.py 규칙 20 주석 참고).
+d="$(mk hook20-charsafe)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "가" * 13 + "\n짧은 줄"  # 13*70=910px < 912px, but 13자 > 옛 12자 상한
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "13자여도 폭 안이면 규칙 20·15 둘 다 안 잡는다" "$(echo "$out" | grep -cE '15 훅 폭|20 훅')" "^0$"
 
 d="$(mk hookok)"
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
@@ -545,10 +562,11 @@ out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "punch는 아무리 길어도 15 훅 폭에 안 걸린다" "$(echo "$out" | grep -c '15 훅 폭')" "^0$"
 
 echo "── 규칙 15 임계값 상한 고정 (2026-08-15 재리뷰 Minor 2)"
-# 규칙 20(<=12자)을 통과하는 순수 한글 입력은 수학적으로 912px 를 못 넘는다(위 테스트 참고) —
-# 그래서 규칙 15를 "위에서" 묶으려면 규칙 20에도 같이 걸리는 14자 입력을 쓸 수밖에 없다.
-# 14자는 규칙 20에도 걸리는 게 정상이다(14 > 12자) — 여기서 확인하는 건 규칙 15의 임계값이
-# (예: HOOK_W 를 실수로 5000처럼 과하게 느슨히 바꿨을 때) 조용히 안 느슨해졌는가다.
+# 여기서 확인하는 건 규칙 15의 임계값이 (예: HOOK_W 를 실수로 5000처럼 과하게 느슨히
+# 바꿨을 때) 조용히 안 느슨해졌는가다.
+# 🔴 2026-08-16: 규칙 20의 줄당 글자 수 상한(<=12자)이 폐기됐다 — 그래서 이 14자
+# 입력이 규칙 20에도 같이 걸린다는 보증은 더 이상 없다(실제로 이제 안 걸린다: 1줄이라
+# 줄 수 상한도 안 넘는다). 규칙 15 단독으로만 잠근다.
 d="$(mk hook15-upper)"
 python3 - "$d" <<'PY'
 import json, sys
@@ -559,7 +577,6 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "한글 14자(980px>912px)는 규칙 15가 발화한다" "$out" "15 훅 폭"
-t "14자는 규칙 20도 함께 걸린다(14 > 12자)" "$out" "20 훅"
 
 echo "── 규칙 15 F1 (cover 타입은 옛 872px·자당 90px, 2026-08-15 재리뷰)"
 # cover 는 타이포형 훅의 또 다른 렌더 타입이다(brand/templates/cardnews.html:632).

@@ -472,20 +472,22 @@ def check(folder, log_path="data/log.jsonl"):
         if not reach.get("keywords"):
             fails.append("19 도달: 키워드가 0개입니다 — 추천 분류가 캡션을 읽습니다")
 
-    # 20. 훅 제목은 2줄, 줄당 12자 (2026-08-15 신설)
-    #   72px × 12자 ≈ 864px 로 종이 폭 912px 안에 들어온다. 3줄이면 종이를 넘고,
-    #   한 줄이 길면 자동 줄바꿈이 일어나 결과적으로 3줄이 된다.
-    #   ⚠️ 글자 수는 근사다 — 최종 판정은 렌더를 눈으로 본다(DESIGN-STANDARD §7).
-    HOOK_MAX_LINES, HOOK_MAX_CHARS = 2, 12
+    # 20. 훅 제목은 2줄까지 (2026-08-15 신설)
+    #   3줄이면 종이(912px)를 넘고, 한 줄이 길면 자동 줄바꿈이 일어나 결과적으로 3줄이 된다.
+    #   ~~줄당 12자~~ 🔴 폐기(2026-08-16) — 사용자가 직접 고친 제목 11편(22줄)을 재보니
+    #   6줄이 이 글자 수 상한에 걸렸는데, 실제 폭으로는 22줄 **전부** 통과했다
+    #   (가장 긴 줄도 909px < 종이 안쪽 폭 912px). 원인은 이 셈법이 공백·따옴표를 한글과
+    #   똑같이 "1글자"로 셌기 때문이다 — 실측 폭은 한글 70px, 공백 23px(≈1/3), 따옴표
+    #   35px(≈1/2)로 서로 다르다(규칙 15 참고). 즉 글자 수는 틀린 잣대였고, 조판 폭을 직접
+    #   재는 규칙 15가 이미 있었다(HOOK_W=912, 자당 70/23/35). 그래서 여기서는 줄 수만
+    #   본다 — 3줄 방지는 이 규칙, 폭 방지는 규칙 15 하나로 역할을 나눈다.
+    HOOK_MAX_LINES = 2
     for s in slides:
         if s.get("type") != "hook":
             continue
         lines = [ln for ln in str(s.get("headline", "")).split("\n") if ln.strip()]
         if len(lines) > HOOK_MAX_LINES:
             fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
-        for ln in lines:
-            if len(ln) > HOOK_MAX_CHARS:
-                fails.append(f"20 훅: 제목 줄이 {len(ln)}자 «{ln}» — {HOOK_MAX_CHARS}자까지입니다")
 
     return fails, warns, manual
 
