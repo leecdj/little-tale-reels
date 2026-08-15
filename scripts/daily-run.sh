@@ -45,7 +45,8 @@ weekly)
     && bash scripts/viz-render.sh out/coverage.svg >>"$LOG" 2>&1 || say "커버리지 차트 실패 (계속 진행)"
   HAVE=$(find output/drafts -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
   NEED=$((5 - HAVE)); [ "$NEED" -lt 0 ] && NEED=0
-  say "승인 대기 $HAVE편 → $NEED편 추가 생성"
+  # ⚠️ 중괄호 필수 — macOS bash 3.2 는 "$HAVE편" 을 변수명 `HAVE편` 으로 읽어 set -u 에서 죽는다.
+  say "승인 대기 ${HAVE}편 → ${NEED}편 추가 생성"
   for n in $(seq 1 "$NEED"); do
     say "  ($n/$NEED) 생성 중"
     # ⚠️ 완료 폴더를 ls -dt(수정시각)로 잡으면 안 된다 — 기존 편을 손보면 그게 최신이 되어

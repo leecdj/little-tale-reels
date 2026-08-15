@@ -97,7 +97,9 @@ for Q in "${QUERIES[@]}"; do
 
   N="$(jq '.videos | length' "$OUT")"
   TOP="$(jq -r '.videos[0] | "\(.views)회 · \(.title[0:40])"' "$OUT")"
-  echo "  ✅ $N개 → $OUT"
+  # ⚠️ ${N}개 — 중괄호 필수. macOS bash 3.2 는 "$N개" 를 변수명 `N개` 로 읽어
+  #    set -u 아래에서 unbound variable 로 죽는다 (2026-08-08 실측: 첫 키워드에서 중단).
+  echo "  ✅ ${N}개 → $OUT"
   echo "     최고: $TOP"
 done
 
