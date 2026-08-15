@@ -561,4 +561,36 @@ out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "한글 14자(980px>912px)는 규칙 15가 발화한다" "$out" "15 훅 폭"
 t "14자는 규칙 20도 함께 걸린다(14 > 12자)" "$out" "20 훅"
 
+echo "── 규칙 15 F1 (cover 타입은 옛 872px·자당 90px, 2026-08-15 재리뷰)"
+# cover 는 타이포형 훅의 또 다른 렌더 타입이다(brand/templates/cardnews.html:632).
+# 이번 개정(Task 1, 9d03538)은 `.slide.hook`만 바꿨고 `.slide.cover .headline`은
+# 여전히 92px·padding-right 260px(:401,:412)라 가용폭이 약 612px — 규칙 20은 타입이
+# 정확히 hook인 장만 보므로 cover 경로는 규칙 15가 유일한 방어선이다. 11자 한글 한 줄은
+# 옛 기하학(872px·자당90)에서 990px>872px 로 걸려야 한다.
+d="$(mk hook15-cover-narrow)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["type"] = "cover"
+s[0]["headline"] = "가" * 11  # 11 * 90 = 990px > 872px (cover 옛 폭)
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+# ⚠️ type을 cover로 바꾸면 다른 규칙(타입 요구·필드 등)이 함께 발화할 수 있다 —
+# 여기서는 규칙 15 문자열만 본다("20 훅" 방식과 동일).
+t "cover 1장 11자는 옛 폭(872px)에서 규칙 15가 발화한다" "$out" "15 훅 폭"
+
+# 대비: 같은 11자라도 1장이 hook 타입이면 새 폭(912px)에서 통과한다(11*70=770<912)
+d="$(mk hook15-hook-narrow)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"
+s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "가" * 11  # 11 * 70 = 770px < 912px (hook 새 폭)
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
+t "같은 11자도 hook 타입이면 새 폭에서 규칙 15를 통과한다" "$(echo "$out" | grep -c '15 훅 폭')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

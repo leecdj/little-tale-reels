@@ -352,18 +352,33 @@ def check(folder, log_path="data/log.jsonl"):
     #   규칙 20의 글자 수 상한이 다시 오르면 이 규칙이 되살아난다 — 그 상한은 이번 건에서만도
     #   13→12로 한 번 움직였다(scripts/check-slides.py 규칙 20 참고). 지운 뒤 상한이 오르면
     #   이 폭 게이트를 처음부터 다시 설계해야 한다.
-    HOOK_W = 912
+    #   🔴 2026-08-15 재리뷰 F1: 위 재조준은 1장의 **타입**을 안 가리고 상수를 통째로
+    #   갈아끼웠다. 그런데 렌더러는 타이포형 훅을 `cover` 타입으로도 지원한다
+    #   (brand/templates/cardnews.html:632, "1장은 타입이 hook이든 cover든 훅이므로" —
+    #   :559-560의 2026-08-06 주석). cover 의 `.headline`은 이번 개정에서 **안 바뀌었다**:
+    #   여전히 92px(:401)이고 `padding-right: 260px`(:412)이 걸려 가용 폭이 약 612px다.
+    #   그리고 규칙 20은 타입이 정확히 `hook`인 장만 본다(`s.get("type") != "hook"`) —
+    #   cover 는 규칙 20의 보호를 받지 못하므로 규칙 15가 cover 경로의 유일한 방어선이다.
+    #   상수를 새 훅 규격(912/70)으로 일괄 적용하면 cover 장에는 실제 가용폭(≈612px)보다
+    #   훨씬 느슨한 상한이 걸려, 규칙 15가 애초에 생긴 이유(2026-08-07, 4편 중 3편이
+    #   3줄로 밀림)로 되돌아간다. 그래서 1장의 타입으로 상수를 가른다:
+    #   type == "hook" → 새 값(912/70, 이번 개정 그대로) · 그 외(cover 등) → 옛 값
+    #   (872/90, 2026-08-07 원안 그대로 — cover 렌더가 안 바뀌었으므로 옛 게이트가 맞다).
+    hook1_type = slides[0].get("type") if slides else None
+    if hook1_type == "hook":
+        HOOK_W, per, char_limit_msg = 912, 70, "12"   # 72px × (1 - .025em 근사) 한글 한 글자
+    else:
+        HOOK_W, per, char_limit_msg = 872, 90, "9"    # cover — 92px 풀블리드 훅, 안 바뀜
     for n, k, v, _ in fields:
         if n != 1 or k != "headline":
             continue
-        per = 70                                      # 72px × (1 - .025em 근사) 한글 한 글자
         for ln in v.split("\n"):
             w = sum(per if "\uac00" <= c <= "\ud7a3" else (23 if c == " " else per // 2)
                     for c in ln)
             if w > HOOK_W:
                 fails.append(
                     f"15 훅 폭: 1장 {k} «{ln}» 이 한 줄에 안 들어간다(추정 {w}px > {HOOK_W}px)"
-                    " — 렌더에서 3줄로 밀린다. 한글 12자 안쪽으로 줄일 것")
+                    f" — 렌더에서 3줄로 밀린다. 한글 {char_limit_msg}자 안쪽으로 줄일 것")
 
     # 13. 개념어 사슬 — 한 개념을 여러 낱말로 돌려쓰지 않는다 (2026-08-07 신설)
     #   사고: 「마지막 줄 / 결론 / 앞부분 / 장면」 넷이 전부 같은 뜻이었다. 매 장 새 낱말을
