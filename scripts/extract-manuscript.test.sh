@@ -43,8 +43,6 @@ nt "단위 표기가 없다"   "$m" '\{\{'
 t  "형광 안의 글자는 남는다" "$m" '속이려는 게 아니에요'
 t  "코랄 안의 글자는 남는다" "$m" '모르는'
 t  "단위 안의 글자는 남는다" "$m" '100번째'
-nt "필드 이름이 없다"   "$m" 'headline|kicker|proof|items|lines'
-nt "타입 이름이 없다"   "$m" '"type"|hook|script|checklist'
 
 echo "── 규칙"
 nt "CTA 텍스트가 없다"        "$m" '팔로우하고 받기|동화책, 곧 나와요'
@@ -57,6 +55,33 @@ import sys
 m = open(sys.argv[1], encoding='utf-8').read()
 print('paras', len([p for p in m.split(chr(10)*2) if p.strip()]))
 " "$d/manuscript.txt")" 'paras 5'
+
+echo "── 골든 출력 (구조 누수·순서·필드 누락을 한 번에 잡는다)"
+# 🔴 mk()의 픽스처 JSON을 FIELDS·clean() 규칙대로 손으로 따라가 적은 기대값이다.
+# 지금 나오는 출력을 그대로 복사해 넣지 않았다 — 그러면 현재 동작을 박제할 뿐
+# 규칙이 맞는지는 검증이 안 된다.
+cat > "$TMP/expected.txt" <<'GOLDEN'
+“정말이야?”를 듣고 말문이 막히셨죠
+
+그런데
+사실은 다른 뜻이에요
+속이려는 게 아니에요. 아직 모르는 거거든요.
+네 살은 사실과 상상을 같은 서랍에 넣어요.
+
+세 마디
+“그래서?”
+“누가 나와?”
+
+이렇게 해보세요
+아이: 엄마, 있잖아.
+엄마: 응, 그래서?
+
+100번째
+흔한 일이에요
+지나가는 시기예요.
+GOLDEN
+out=$(diff -u "$TMP/expected.txt" "$d/manuscript.txt" 2>&1)
+t "픽스처 산문이 기대와 정확히 일치" "$([ -z "$out" ] && echo same || echo "$out")" "^same$"
 
 echo "── 모르는 타입"
 d2="$(mk unknown)"
