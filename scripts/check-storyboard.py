@@ -232,6 +232,29 @@ def check(folder):
         err.append(f"S17 meta.concept 이 {len(concept)}자 — 한 줄(40자 이하)이다. "
                    f"길어지면 그건 요약이 아니라 대본이다: {concept!r}")
 
+    # ── S18. 부모가 가져갈 것 ── §4 가 요구하는데 2026-08-16까지 **배선이 0**이었다.
+    # 그래서 릴스 1호를 다 만들고도 "이 편이 하고자 하는 말이 뭐냐"에 답할 수 없었다
+    # (사용자 질문으로 드러남). `concept` 은 **장면 흐름**이고 `format` 은 **무엇을 시험하나**다 —
+    # 둘 다 제작 지시지 메시지가 아니다.
+    #
+    # 🔴 화면에 나가는 문구가 아니다. §4: "문구를 주는 게 아니라 콘텐츠에 있다".
+    #    그래서 자막과 달리 2인칭이어도 된다 — 다만 **추상 교훈이면 안 된다.**
+    #    "오늘 밤 쓸 말 한 줄"이어야 하고, `중요해`·`소중해` 류는 쓸 수 있는 말이 아니다.
+    take = str(meta.get("takeaway") or "").strip()
+    if not take:
+        err.append("S18 meta.takeaway 누락 — **부모가 이 편에서 가져가는 것** 한 줄 (§4). "
+                   "이게 없으면 무엇을 겨눴는지 아무도 모르고, 맞았는지도 잴 수 없다")
+    else:
+        if len(take) > 40:
+            err.append(f"S18 meta.takeaway 가 {len(take)}자 — 한 줄(40자 이하)이다: {take!r}")
+        if take == concept:
+            err.append("S18 meta.takeaway 가 concept 과 같다 — 「무슨 장면인가」와 "
+                       "「부모가 뭘 가져가나」는 다른 질문이다")
+        for w in PREACH_WORDS:
+            if w in take:
+                err.append(f"S18 meta.takeaway 에 {w!r} — 추상 교훈은 **오늘 밤 쓸 말**이 아니다 (§4). "
+                           f"부모가 실제로 할 수 있는 것으로 적어라")
+
     # ── S11·S12. 형식 탐색 (§6) ──
     fmt = meta.get("format")
     if fmt not in FORMATS:

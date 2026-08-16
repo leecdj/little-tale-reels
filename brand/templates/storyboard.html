@@ -14,7 +14,9 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 .pill.q{background:#7C8DA8}
 .meta{font-size:17px;color:var(--ink-500);margin-bottom:26px}
 .note{background:#fff;border-left:4px solid var(--accent);border-radius:0 10px 10px 0;
-  padding:12px 18px;font-size:15px;color:var(--ink-700);margin-bottom:30px;max-width:1100px}
+  padding:12px 18px;font-size:15px;color:var(--ink-700);margin-bottom:14px;max-width:1100px}
+/* 🎯 이 편의 과녁 — 승인자가 제일 먼저 봐야 한다 (REEL-GRAMMAR §4) */
+.note.take{border-left-color:#3B3330;font-size:17px;color:var(--ink-900)}
 
 .board{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 
@@ -65,6 +67,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     <p class="meta">총 <b>${total}초</b> · 컷 ${cuts.length}+CTA ·
       🎬 영상 생성 <b>${vids}컷</b> (전부 움직인다 — 정지 프레임 폐기) ·
       💬 자막 <b>${cuts.reduce((a,c)=>a+((Array.isArray(c.vo)?c.vo:(c.vo?[c.vo]:[])).length),0)}장</b> · 1종 고정</p>
+    ${m.takeaway?`<p class="note take"><b>🎯 부모가 가져갈 것</b> — ${esc(m.takeaway)}</p>`:""}
     ${m.concept?`<p class="note"><b>구성</b> — ${esc(m.concept)}</p>`:""}
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}<div class="board">`;
 

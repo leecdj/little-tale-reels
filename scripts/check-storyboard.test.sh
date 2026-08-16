@@ -28,7 +28,8 @@ import json, os, sys
 d = {
   "meta": {"title": "엄마는 내가 없을 때 뭐 해?", "pillar": "P2 정서·공감",
            "theme": "가족", "casting": "엄마", "format": "F1",
-           "concept": "손바닥 하트로 시간을 눈에 보이게"},
+           "concept": "손바닥 하트로 시간을 눈에 보이게",
+           "takeaway": "시계 대신 손바닥에 표시를 남긴다"},
   "cuts": [
     {"n": 0, "kind": "scene", "seg": "H", "sec": 2, "motion": "옷자락을 꽉 쥔다.",
      "scene": "현관 앞", "emotion": "이별", "mirror": True,
@@ -131,6 +132,10 @@ t "구성 요약 누락을 잡는다"   "$(run "$(mk n_none 'd["meta"].pop("conc
 t "요약이 아니라 대본이면 잡는다" \
   "$(run "$(mk n_long 'd["meta"]["concept"]="밀리가 엄마 옷자락을 붙잡고 묻자 엄마가 손바닥에 하트를 그려주고 밀리는 그걸 가슴에 붙인다"')")" \
   "S17 meta.concept 이"
+
+t "가져갈 것 누락을 잡는다"     "$(run "$(mk k_none 'd["meta"].pop("takeaway")')")"  "S18 meta.takeaway 누락"
+t "구성 복붙을 잡는다"          "$(run "$(mk k_same 'd["meta"]["takeaway"]=d["meta"]["concept"]')")" "S18.*concept 과 같다"
+t "추상 교훈을 잡는다"          "$(run "$(mk k_abs  'd["meta"]["takeaway"]="아이의 상상력은 소중해요"')")" "S18.*추상 교훈"
 
 echo "▶ 자막 1종 (S13·S14 — §5)"
 t "19자 자막을 잡는다"      "$(run "$(mk c_long 'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정말몰라어림"')")" "S13 컷2.*자막 19자"
