@@ -1,6 +1,6 @@
 ---
 name: make-reel
-description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 사용. "릴스 만들어줘", "숏폼 만들어줘", "영상 만들어줘", "릴스 다시/수정/재실행", "이 주제로 릴스" 등 영상 제작·재실행 요청이면 이 스킬로. 아이의 질문 → 7프레임 스토리보드(storyboard.json) → 승인 → 장면·클립 생성 → 합성까지 조율한다. 카드뉴스(make-cardnews)와는 다른 포맷이므로 혼동하지 말 것.
+description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 사용. "릴스 만들어줘", "숏폼 만들어줘", "영상 만들어줘", "릴스 다시/수정/재실행", "이 주제로 릴스" 등 영상 제작·재실행 요청이면 이 스킬로. 아이의 질문 → 장면 5~8컷 스토리보드(storyboard.json) → 승인 → 장면·클립 생성 → 합성까지 조율한다. 카드뉴스(make-cardnews)와는 다른 포맷이므로 혼동하지 말 것.
 ---
 
 # make-reel — 릴스 제작 오케스트레이터
@@ -13,8 +13,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 ## 먼저 읽는다
 🔴 **`docs/REEL-GRAMMAR.md` 가 릴스 문법의 권위다** (`REEL.md` 를 갈음 · 2026-08-16) ·
 [ADR-0010](../../../docs/decisions/0010-reel-format-hybrid-storyboard.md)(형식) ·
-`docs/REEL-CTA-VARIANTS.md`(CTA) · `docs/VIDEO.md`(구현 함정) ·
-⚠️ `docs/REEL-SCRIPT.md` 는 §1 스키마가 낡았다 — 문서 맨 위 경고를 먼저 읽는다
+`docs/REEL-SCRIPT.md`(필드 사전) · `docs/REEL-CTA-VARIANTS.md`(CTA) · `docs/VIDEO.md`(구현 함정)
 
 ## 형식 한 줄
 **전부 움직이는 장면 5~8컷 + CTA 엔드카드.** 제목 카드·칠판 해설 프레임은 폐기됐다.
@@ -29,7 +28,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 storyboard.json (reel-writer)
    → 계약 검사 + 스토리보드 PNG (make-storyboard.sh)
    → 👤 승인 게이트 ①  ← 여기까지 비용 0원
-   → 장면 3장 + Kling 클립 3개 + 합성 (reel-designer)
+   → 장면 생성 + Kling 클립 + 자막 합성 (reel-designer)
    → 👤 승인 게이트 ②
 ```
 
@@ -38,7 +37,8 @@ storyboard.json (reel-writer)
 
 ## Phase 0: 컨텍스트 확인
 - `output/drafts/{slug}/storyboard.json` 없음 → 초기 실행
-- 있음 + "훅만/✅만 다시" → 해당 프레임만 재작성 후 `make-storyboard.sh` 재실행
+- 있음 + "훅만/착지만 다시" → 해당 컷만 재작성 후 `make-storyboard.sh` 재실행
+  🔴 `meta.format` 을 바꾸라는 요청이면 **대본 전체를 다시 쓴다** (F1↔F2는 변형이 아니다)
 - 있음 + "그림만 다시" → 해당 장면만 재생성 후 재합성
 - 어느 모드인지 한 줄로 알리고 진행한다.
 
@@ -51,21 +51,24 @@ storyboard.json (reel-writer)
 
 ## Phase 2: 대본 (reel-writer)
 - 출력: `output/drafts/{slug}/storyboard.json` — `REEL-SCRIPT.md §1` 스키마
-- 7프레임 배분(§2)을 지킨다. 합계 34~42초
+- **장면 5~8컷 + CTA 엔드카드.** 구간은 `seg`: H(훅) → P(약속) → B(본문)
+- 🔴 **길이를 맞추지 않는다** — 34~42초 고정은 K15로 기각됐다
+- 🔴 `meta.format`(F1 거울 재현 / F2 아이의 논리)을 **직전 편과 다르게** 고른다
 - CTA 변형은 `REEL-CTA-VARIANTS.md`에서 **직전 편 다음 순번**
 
 ## Phase 3: 계약 검사 + 스토리보드 (게이트 ①)
 ```bash
 ./scripts/make-storyboard.sh output/drafts/{slug}
 ```
-- 렌더 **전에** 계약을 기계로 검사한다 — 실패하면 렌더까지 가지 않는다
+- 렌더 **전에** 계약을 기계로 검사한다 — 실패하면 렌더까지 가지 않는다.
+  규칙 본문은 `scripts/check-storyboard.py`(테스트 `check-storyboard.test.sh`)
 - 통과하면 `storyboard.png`가 나온다.
   🔴 **`SendUserFile`로 그 PNG를 실제로 보낸다** (`display: "render"`).
   말로 요약하거나 경로만 알려주는 건 승인 게이트가 아니다 — 사용자는 **보고** 판정한다
 - 여기서 반려되면 Phase 2로 되돌린다. **비용 0원**
 
 ## Phase 4: 장면 생성 (reel-designer)
-- `kind: "situation"` 프레임 3개 → 참조 이미지로 세로 장면 생성
+- 컷마다(`kind: "scene"`) 참조 이미지로 세로 장면 생성
   ```bash
   ./scripts/gen-scene.sh {DIR}/scenes/cutN.png "<영문 장면>" brand/assets/character/milli-cut.png 9:16
   ```
@@ -73,7 +76,7 @@ storyboard.json (reel-writer)
 - 🔴 밀리의 **노란 우비 + 빨간 장화**를 프롬프트에 매번 명시
 
 ## Phase 5: 클립 + 합성 (reel-designer)
-- **Higgsfield CLI**(`/opt/homebrew/bin/higgsfield`)로 상황 3컷을 5초·9:16 클립으로.
+- **Higgsfield CLI**(`/opt/homebrew/bin/higgsfield`)로 컷마다 5초·9:16 클립을 만든다.
   🔴 MCP가 아니다 — 커넥터 인증이 안 붙어 `.mcp.json`을 비웠다(2026-08-07).
   `higgsfield auth login`은 **사람이 1회** 해야 한다
 - 모델 이름·파라미터는 로그인 뒤 `model list`로 실측한다. `reel-designer.md §2`의
@@ -117,5 +120,5 @@ python3 scripts/check-render.py --reel output/drafts/{slug}
 
 ## 테스트 시나리오
 - **정상**: "릴스 만들어줘" → 질문 제안 → storyboard.json → 계약 통과 → storyboard.png → 승인 →
-  장면 3장 → 클립 3개 → mp4 → drafts
-- **에러**: 중간 CTA를 빠뜨린 채 `make-storyboard.sh` 실행 → `중간 CTA가 0개` 로 **렌더 전 차단**
+  장면 생성 → 클립 → 자막 게이트 → mp4 → drafts
+- **에러**: 직전 편과 같은 `format` 으로 `make-storyboard.sh` 실행 → `S12 직전 편도 F1` 로 **렌더 전 차단**

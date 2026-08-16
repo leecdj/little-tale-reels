@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""릴스 대본 계약 검사 — `storyboard.json` 이 릴스 문법 v2를 지켰나.
+
+규격의 권위는 [`docs/REEL-GRAMMAR.md`](../docs/REEL-GRAMMAR.md) 다. 이 파일은 그 문서를
+**기계가 읽을 수 있는 형태로 옮긴 것**이고, 둘이 어긋나면 문서가 맞다.
+
+왜 따로 있나: 2026-08-16까지 이 검사는 `make-storyboard.sh` 안 히어독 파이썬이었다.
+셸과 파이썬이 한 파일이라 **테스트를 붙일 수 없었고**, 그래서 규칙이 낡아도 아무도 몰랐다 —
+길이 34~42초 규칙은 [K15](../docs/LESSONS.md)로 기각된 뒤에도 게이트로 살아 있었다.
+지금은 `check-storyboard.test.sh` 가 규칙 하나하나를 재현한다.
+
+🔴 이 검사가 **못 하는 것** (사람·에이전트 몫):
+  · 훅에서 "사건이 일어나는가" — `sec`·`motion` 유무는 재지만 그 장면이 사건인지는 못 본다
+  · 거울이 진짜 거울인가 — `mirror` 는 작가가 붙이는 라벨이지 판정이 아니다
+  · 자막이 자연스러운가 — 글자수와 어투만 본다
+
+사용법:
+  check-storyboard.py output/drafts/2026-08-02-슬러그
+  check-storyboard.py <폴더> --quiet    # 실패만 출력
+
+종료 코드: 0 = 통과 · 1 = 실패 · 2 = 입력 오류
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+
+# ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
+# 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
+#    CAP_MAX 는 실측이다: 공백 없이 19자·공백 포함 21자가 한 줄 한계였고 한 글자 아래로 잡았다.
+CAP_MAX = 18
+CAP_MARKUP = ("//", "==", "[[")
+
+# 🔴 해설자 삭제 — §1. 이 선생님은 고정 캐스팅 3인에 없는 인물이라 ADR-0007 위반이기도 하다.
+SPEAKERS = ("child", "mom", "dad")
+
+# 시간 구간 — §2. L(루프)은 **보류**다: CTA 엔드카드와 구조적으로 양립하지 않고
+# (마지막 5초가 네이비 판이면 첫 프레임으로 못 돌아간다), 우리는 CTA 쪽을 골랐다
+# (2026-08-16 사용자 확정 — 릴스 게시 0편에서 팔로우 장치를 먼저 뺄 수는 없다).
+SEGMENTS = ("H", "P", "B")
+SEG_ORDER = re.compile(r"^H+PB+$")   # 훅 → 약속 1개 → 본문
+HOOK_MAX_SEC = 3      # C-1: 현행 편이 첫 3.8초 정지였고 인스타는 0.5초에 넘길지 정한다
+PROMISE_BY_SEC = 5    # §2: 약속은 1.5~5초 자리다
+
+# 형식 탐색 — §6. 이긴 포맷이 아직 없으니 고정이 아니라 탐색이다.
+FORMATS = ("F1", "F2")
+
+# v1 잔재 필드 — 렌더 경로가 사라졌다. 조용히 무시하면 승인본과 영상이 갈린다.
+DEAD_FIELDS = {
+    "title":    "제목 카드 폐기 — 상황 라벨은 훅이 아니다 (§2 H). 열린 고리를 vo 자막으로 옮겨라",
+    "question": "제목 카드 폐기 — 질문은 자막(vo)으로 낸다 (§2 H)",
+    "board":    "해설(칠판) 프레임 폐기 — 해설자를 지운다 (§1)",
+    "sub":      "해설(칠판) 프레임 폐기 (§1)",
+    "midCta":   "중간 CTA 폐기 (2026-08-08) — 페이오프를 깔고 앉았다",
+    "caption":  "❌ 마커 폐기 — 부모를 고치지 않는다 (§3). 대신 mirror: true 를 쓴다",
+    "beat":     "기승전결 폐기 — 기계가 못 재는 라벨이다. 시간 구간 seg(H·P·B)로 대체됐다",
+    "teacherCommentary": "해설자 삭제 (§1) — 착지는 아이의 선택이다 (ADR-0007 고정 캐스팅)",
+}
+
+# CTA 는 이야기 밖 엔드카드다 — 권위는 ADR-0009 이고 §5 자막 1종의 대상이 아니다.
+SOFT = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+FOLLOW = "팔로우하고 받기"
+PROMISE_PHRASE = "매일 밤 한 장"
+
+
+def cap_lines(cut):
+    """컷의 자막 줄 목록. `vo` 는 한 줄짜리 dict 도 허용한다."""
+    vo = cut.get("vo")
+    if isinstance(vo, list):
+        return vo
+    return [vo] if vo else []
+
+
+def hapnida(text):
+    """합니다체를 찾는다 (절대룰 1 · ADR-0001).
+
+    `합니다|습니다|입니다` 세 개만 보면 갑니다·나옵니다·모릅니다를 통째로 놓친다.
+    합니다체의 실제 구조는 **받침 ㅂ + 니다**다 (`check-slides.py` 와 같은 판정).
+    """
+    return [m.group(0) for m in re.finditer(r"([가-힣])니다", text or "")
+            if (ord(m.group(1)) - 0xAC00) % 28 == 17]
+
+
+def previous_format(folder):
+    """직전 릴스 편의 `meta.format`. 없으면 None.
+
+    `data/log.jsonl` 이 아니라 **재고 폴더**를 본다 — 릴스는 게시 0편이라 로그에 줄이 없다.
+    게시가 시작되면 로그로 옮겨도 된다(그때는 승인본이 진실이 된다).
+
+    🔴 이력은 **검사 대상 폴더의 형제들** + 같은 `output/` 아래 `approved/` 다.
+    레포 루트를 고정으로 박으면 테스트가 진짜 재고를 읽어버려 격리가 안 된다 —
+    경로를 상대로 잡으면 픽스처 둘을 나란히 놓는 것만으로 로테이션을 재현할 수 있다.
+    """
+    here = os.path.abspath(folder.rstrip("/"))
+    parent = os.path.dirname(here)                      # 보통 output/drafts
+    approved = os.path.join(os.path.dirname(parent), "approved")
+    found = []
+    for base in (parent, approved):
+        for path in glob.glob(os.path.join(base, "*", "storyboard.json")):
+            if os.path.abspath(os.path.dirname(path)) == here:
+                continue          # 자기 자신은 이력이 아니다
+            try:
+                d = json.load(open(path, encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            fmt = (d.get("meta") or {}).get("format")
+            if fmt:
+                found.append((os.path.basename(os.path.dirname(path)), fmt))
+    if not found:
+        return None
+    return sorted(found)[-1][1]      # 폴더명이 날짜로 시작한다 — 이름순 = 시간순
+
+
+def check(folder):
+    src = os.path.join(folder, "storyboard.json")
+    if not os.path.exists(src):
+        sys.exit(f"❌ storyboard.json 없음: {src}")
+    d = json.load(open(src, encoding="utf-8"))
+    meta, cuts, cta = d.get("meta") or {}, d.get("cuts") or [], d.get("cta") or {}
+    err = []
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    # ── S1. 에셋 ── 없는 파일로 렌더하면 빈 칸이 조용히 나온다
+    for c in cuts:
+        if c.get("card") and not os.path.exists(
+                os.path.join(root, "brand", "assets", "cards", c["card"])):
+            err.append(f"S1 컷{c.get('n')}: 없는 카드 {c['card']}")
+
+    # ── S2. 폐기 필드 ── 렌더가 안 받는 걸 들고 있으면 승인본과 영상이 갈린다
+    for c in cuts:
+        for k, why in DEAD_FIELDS.items():
+            if c.get(k):
+                err.append(f"S2 컷{c.get('n')}.{k}: 폐기된 필드 — {why}")
+
+    # ── S3. 컷 종류 ── 전부 움직이는 장면. 제목 카드도 정지 해설도 없다
+    kinds = [c.get("kind") for c in cuts]
+    if set(kinds) != {"scene"}:
+        err.append(f"S3 컷은 전부 kind='scene' 이어야 한다 (제목 카드·해설 프레임 폐기): {kinds}")
+
+    # ── S4. 컷 수 ──
+    if not (5 <= len(cuts) <= 8):
+        err.append(f"S4 장면이 {len(cuts)}개 — 5~8개여야 한다")
+
+    # ── S5·S6·S7. 시간 구간 (§2) ──
+    # 🔴 길이 상한·하한은 없다. 34~42초 고정은 K15로 기각됐고(알고리즘은 길이가 아니라
+    #    리텐션을 본다), 기각된 규칙을 게이트로 두면 규칙 전체가 못 믿을 것이 된다.
+    #    완주율은 층 2가 잰다 (SCORECARD T11).
+    segs = [c.get("seg") for c in cuts]
+    bad_seg = [s for s in segs if s not in SEGMENTS]
+    if bad_seg:
+        err.append(f"S5 seg 값이 틀렸다 {bad_seg} — H(훅)·P(약속)·B(본문) 중 하나여야 한다 (§2)")
+    elif not SEG_ORDER.match("".join(segs)):
+        err.append(f"S5 구간 순서가 H…→P→B… 가 아니다: {''.join(segs)} "
+                   f"— 훅으로 열고, 약속 한 컷으로 «뭘 보여줄지» 말하고, 본문으로 갚는다 (§2)")
+
+    if cuts:
+        h0 = cuts[0]
+        if h0.get("sec", 0) > HOOK_MAX_SEC:
+            err.append(f"S6 훅 컷이 {h0.get('sec')}초 — {HOOK_MAX_SEC}초 이하여야 한다. "
+                       f"인스타는 0.5초에 넘길지 정하는데 현행 편은 첫 3.8초가 정지였다 (C-1)")
+        # 약속이 언제 시작하나 — 그 앞 컷들의 초 합
+        before = 0
+        for c in cuts:
+            if c.get("seg") == "P":
+                if before > PROMISE_BY_SEC:
+                    err.append(f"S6 약속(P)이 {before}초에 시작 — {PROMISE_BY_SEC}초 안에 와야 한다 (§2)")
+                break
+            before += c.get("sec", 0)
+
+    for c in cuts:
+        if not str(c.get("motion") or "").strip():
+            err.append(f"S7 컷{c.get('n')}.motion 이 비었다 — 정지 화면은 정보량이 0이다 (K13)")
+
+    # ── S8·S9. 화자와 착지 (§1 해설자 삭제 · §2 아이의 선택) ──
+    for c in cuts:
+        for i, line in enumerate(cap_lines(c)):
+            sp = (line or {}).get("speaker")
+            if sp not in SPEAKERS:
+                err.append(f"S8 컷{c.get('n')}.vo[{i}].speaker={sp!r} — {'·'.join(SPEAKERS)} 만 쓴다. "
+                           f"해설자는 삭제됐다 (§1 · ADR-0007 고정 캐스팅)")
+    last_lines = [ln for c in cuts for ln in cap_lines(c)]
+    if last_lines and (last_lines[-1] or {}).get("speaker") != "child":
+        err.append(f"S9 마지막 자막의 화자가 {(last_lines[-1] or {}).get('speaker')!r} — "
+                   f"착지는 **아이의 선택**이다 (§2). 어른이 정리하면 그게 설교다")
+
+    # ── S10. 거울 (§3) ── ❌ 필수를 갈음한다. 부모가 자기를 보되 **고쳐지지는 않는다**
+    if not any(c.get("mirror") for c in cuts):
+        err.append("S10 mirror: true 컷이 없다 — 부모가 자기 장면을 목격하는 컷이 하나는 있어야 한다 (§3). "
+                   "🔴 그 부모를 고치는 컷이 아니다")
+
+    # ── S11·S12. 형식 탐색 (§6) ──
+    fmt = meta.get("format")
+    if fmt not in FORMATS:
+        err.append(f"S11 meta.format={fmt!r} — {'·'.join(FORMATS)} 중 하나여야 한다 "
+                   f"(F1 거울 재현 · F2 아이의 논리 — §6)")
+    else:
+        prev = previous_format(folder)
+        if prev and prev == fmt:
+            err.append(f"S12 직전 편도 {fmt} 였다 — 번갈아 내야 3주에 형식당 3편이 모여 판정이 열린다 "
+                       f"(§6 · SCORECARD 표본 기준)")
+
+    # ── S13·S14. 자막 1종 (§5) ──
+    # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.
+    for c in cuts:
+        for i, line in enumerate(cap_lines(c)):
+            t = (line or {}).get("text", "")
+            if not t:
+                err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막이 비었다")
+                continue
+            if len(t) > CAP_MAX:
+                err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막 {len(t)}자 — {CAP_MAX}자 이하여야 한다 "
+                           f"(넘치면 박스가 두 줄이 되거나 화면 밖으로 나간다): {t!r}")
+            for mk in CAP_MARKUP:
+                if mk in t:
+                    err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막에 {mk!r} — 자막은 순수 텍스트 한 줄이다 "
+                               f"(강조·줄바꿈이 붙으면 자막이 2종이 된다)")
+            for hit in hapnida(t):
+                err.append(f"S14 컷{c.get('n')}.vo[{i}]: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+
+    # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
+    for k in ("title", "promise", "follow", "soft", "variant"):
+        if not cta.get(k):
+            err.append(f"S15 cta.{k} 누락 — ADR-0009 네 덩어리 + 변형 표기")
+    if not cta.get("img"):
+        err.append("S15 cta.img 누락 — CTA에 장면 그림이 없으면 카드뉴스보다 확실히 약하다")
+    elif not os.path.exists(os.path.join(folder, "scenes", cta["img"])):
+        err.append(f"S15 cta.img 파일 없음: scenes/{cta['img']}")
+    if cta.get("promise", "").count(PROMISE_PHRASE) != 1:
+        err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
+    if cta.get("follow") and cta["follow"] != FOLLOW:
+        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")
+    if cta.get("soft") and cta["soft"] != SOFT:
+        err.append("S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다")
+    for k in ("title", "promise", "follow", "soft"):
+        for hit in hapnida(cta.get(k)):
+            err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+
+    secs = sum(c.get("sec", 0) for c in cuts) + cta.get("sec", 0)
+    caps = sum(len(cap_lines(c)) for c in cuts)
+    return err, {"secs": secs, "cuts": len(cuts), "caps": caps,
+                 "format": fmt, "variant": cta.get("variant")}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args()
+    if not os.path.isdir(a.folder):
+        sys.exit(2)
+
+    err, info = check(a.folder)
+    if err:
+        print("❌ 계약 검사 실패:")
+        for e in err:
+            print("   -", e)
+        return 1
+    if not a.quiet:
+        # 🔴 길이는 게이트가 아니라 **참고값**이다 (K15). 숫자를 보되 막지 않는다.
+        print(f"✓ 계약 통과 · {info['secs']}초 · 장면 {info['cuts']}컷 · "
+              f"자막 {info['caps']}장(1종) · 형식 {info['format']} · CTA {info['variant']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

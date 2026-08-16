@@ -24,7 +24,7 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 .cut .no{font-family:var(--font-display);font-size:19px;color:var(--ink-900)}
 .cut .kind{border-radius:999px;padding:3px 11px;font-size:13px;color:#fff}
 .kind.s{background:#D9603F}.kind.c{background:#3B3330}
-.kind.v{background:#7C8DA8}
+.kind.v{background:#7C8DA8}.kind.m{background:#8A6BA8}
 .cut .sec{margin-left:auto;font-size:14px;color:var(--ink-500);font-variant-numeric:tabular-nums}
 
 /* 프레임 3종 스타일은 ../reel-frame.css 가 원본이다. 여기서는 미리보기 전용 보정만 한다. */
@@ -51,8 +51,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const total=cuts.reduce((a,c)=>a+c.sec,0)+(cta?cta.sec:0);
   const vids=cuts.length;
 
+  /* 형식(F1 거울 재현 / F2 아이의 논리)은 이 편이 무엇을 시험하는지다 — REEL-GRAMMAR §6.
+   * 승인자가 제일 먼저 알아야 할 것이라 제목 옆에 둔다. */
+  const FORMAT_LABEL = {F1: "F1 거울 재현", F2: "F2 아이의 논리"};
   let h=`<div class="head"><h1>${esc(m.title)}</h1>
-    <span class="pill">${esc(m.pillar)}</span>
+    ${m.format?`<span class="pill">${esc(FORMAT_LABEL[m.format]||m.format)}</span>`:""}
+    <span class="pill q">${esc(m.pillar)}</span>
     <span class="pill q">${esc(m.theme)}</span></div>
     <p class="meta">총 <b>${total}초</b> · 컷 ${cuts.length}+CTA ·
       🎬 영상 생성 <b>${vids}컷</b> (전부 움직인다 — 정지 프레임 폐기) ·
@@ -63,11 +67,15 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
    * 제목 카드·해설(칠판) 프레임·말풍선·❌ 변형은 v2에서 폐기됐다.
    * 미리보기는 **첫 대사 한 줄만** 자막으로 그린다 — 실물은 대사마다 프레임을 나누므로
    * (render-reel-frames.sh) 나머지 대사는 아래 스펙란에서 확인한다. */
+  /* 시간 구간 — REEL-GRAMMAR §2. 기승전결(서사 라벨)을 갈음한다: 기승전결은 기계가 못 재지만
+   * 구간은 초로 잰다(훅 3초 이하 · 약속 5초 안). L(루프)은 CTA 엔드카드와 양립하지 않아 보류. */
+  const SEG_LABEL = {H: "훅", P: "약속", B: "본문"};
   cuts.forEach(c=>{
     h+=`<div class="cut"><div class="bar">
         <span class="no">${c.n}</span>
         <span class="kind s">🎬 장면</span>
-        ${c.beat?`<span class="kind v">${esc(c.beat)}</span>`:""}
+        ${c.seg?`<span class="kind v">${esc(c.seg)} ${esc(SEG_LABEL[c.seg]||"")}</span>`:""}
+        ${c.mirror?`<span class="kind m">🪞 거울</span>`:""}
         <span class="sec">${c.sec}초</span></div>`;
     // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
     const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;

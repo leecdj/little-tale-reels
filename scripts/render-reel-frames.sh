@@ -27,7 +27,7 @@ PORT=4599
 python3 - "$SRC" <<'PY' || exit 1
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-dead = ("title", "question", "board", "sub", "midCta")
+dead = ("title", "question", "board", "sub", "midCta", "caption", "beat", "teacherCommentary")
 bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in dead if c.get(k)]
 kinds = {c.get("kind") for c in d.get("cuts", [])}
 if kinds - {"scene"}:

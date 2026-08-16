@@ -38,7 +38,8 @@
       "Bash(./scripts/log-post.sh:*)",
       "Bash(python3 scripts/make-reach.py:*)",
       "Bash(python3 scripts/score-rules.py:*)",
-      "Bash(./scripts/analyze-reel.sh:*)"
+      "Bash(./scripts/analyze-reel.sh:*)",
+      "Bash(python3 scripts/check-storyboard.py:*)"
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",

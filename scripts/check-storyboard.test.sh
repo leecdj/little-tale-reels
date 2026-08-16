@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# check-storyboard.py 동작 검증 (이 저장소엔 테스트 프레임워크가 없다 — 실행 기반 검증)
+#
+# 🔴 왜 생겼나: 2026-08-16까지 이 계약은 `make-storyboard.sh` 안 히어독 파이썬이었고
+#    테스트가 0건이었다. 그 사이 K15로 기각된 「34~42초」 규칙이 게이트로 계속 살아 있었다.
+#    규칙을 바꾸는 사람이 무엇을 깼는지 알 수 있어야 한다.
+#
+# 픽스처는 그 자리에서 만든다. 규칙마다 **정상 대본을 한 군데만 망가뜨려** 그 규칙이
+# 잡는지 본다 — 여러 군데를 망가뜨리면 어느 규칙이 잡았는지 알 수 없다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+
+# mk <이름> [파이썬 변형문] — 규격을 지키는 대본을 만들고, 주면 그 자리에서 망가뜨린다.
+#   d = 대본 dict · cuts = d["cuts"] · cta = d["cta"]
+#
+# 🔴 픽스처마다 **자기만의 drafts/ 를 판다.** 형식 로테이션(S12)이 형제 폴더를 이력으로 읽기
+#    때문에, 픽스처를 한 디렉터리에 몰아넣으면 두 번째부터 전부 S12 로 터진다.
+mk() {
+  local d="$TMP/$1/drafts/2026-08-16-$1"; mkdir -p "$d/scenes"
+  : > "$d/scenes/cta.png"
+  MUT="${2:-}" python3 - "$d" <<'PY'
+import json, os, sys
+d = {
+  "meta": {"title": "엄마는 내가 없을 때 뭐 해?", "pillar": "P2 정서·공감",
+           "theme": "가족", "casting": "엄마", "format": "F1"},
+  "cuts": [
+    {"n": 0, "kind": "scene", "seg": "H", "sec": 2, "motion": "옷자락을 꽉 쥔다.",
+     "scene": "현관 앞", "emotion": "이별", "mirror": True,
+     "vo": [{"speaker": "child", "text": "엄마 어디 가?"}]},
+    {"n": 1, "kind": "scene", "seg": "P", "sec": 3, "motion": "엄마가 몸을 돌린다.",
+     "scene": "현관", "emotion": "좌절",
+     "vo": [{"speaker": "mom", "text": "금방 올게."}]},
+    {"n": 2, "kind": "scene", "seg": "B", "sec": 4, "motion": "고개가 내려간다.",
+     "scene": "복도", "emotion": "좌절",
+     "vo": [{"speaker": "child", "text": "금방이 언제야?"}]},
+    {"n": 3, "kind": "scene", "seg": "B", "sec": 5, "motion": "손바닥에 하트를 그린다.",
+     "scene": "다음 날 아침", "emotion": "관계",
+     "vo": [{"speaker": "mom", "text": "엄마 손 두고 갈게."}]},
+    {"n": 4, "kind": "scene", "seg": "B", "sec": 4, "motion": "손바닥을 가슴에 붙인다.",
+     "scene": "교실 앞", "emotion": "기쁨",
+     "vo": [{"speaker": "child", "text": "엄마 손이다!"}]},
+  ],
+  "cta": {"sec": 5, "variant": "R1", "img": "cta.png",
+          "title": "이런 질문은 늘 갑자기 와요",
+          "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
+          "follow": "팔로우하고 받기",
+          "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."},
+}
+cuts, cta = d["cuts"], d["cta"]
+mut = os.environ.get("MUT", "")
+if mut:
+    exec(mut)
+json.dump(d, open(os.path.join(sys.argv[1], "storyboard.json"), "w", encoding="utf-8"),
+          ensure_ascii=False)
+PY
+  echo "$d"
+}
+run() { python3 scripts/check-storyboard.py "$1" 2>&1; }
+code() { python3 scripts/check-storyboard.py "$1" >/dev/null 2>&1; echo $?; }
+
+echo "▶ check-storyboard.py — 릴스 문법 v2"
+
+OK="$(mk ok)"
+t "규격대로 쓴 대본은 통과"   "$(run "$OK")"  "계약 통과"
+t "통과는 exit 0"            "$(code "$OK")" "^0$"
+t "통과 줄에 형식이 찍힌다"   "$(run "$OK")"  "형식 F1"
+t "길이는 참고값으로만 찍힌다" "$(run "$OK")"  "23초"
+
+echo "▶ 폐기된 v1 규칙이 되살아나지 않는가"
+# 🔴 K15 — 길이 고정은 기각됐다. 22초짜리도 60초짜리도 게이트가 막지 않는다.
+t "짧은 편을 길이로 막지 않는다" "$(run "$(mk short 'cuts[3]["sec"]=1; cuts[4]["sec"]=1')")" "계약 통과"
+t "긴 편도 길이로 막지 않는다"   "$(run "$(mk long  'cuts[3]["sec"]=40')")"                  "계약 통과"
+# ❌ 필수는 mirror 로 갈음됐다 — ❌ 문자가 없어도 통과해야 한다
+t "❌ 없어도 통과한다"          "$(run "$OK")"                                              "계약 통과"
+
+echo "▶ 폐기 필드 (S2)"
+t "제목 카드를 잡는다"      "$(run "$(mk f_title 'cuts[0]["title"]="엄마랑 떨어질 때"')")"        "S2 컷0.title"
+t "칠판 판서를 잡는다"      "$(run "$(mk f_board 'cuts[2]["board"]="아이 머릿속에선"')")"        "S2 컷2.board"
+t "중간 CTA를 잡는다"       "$(run "$(mk f_mid   'cuts[2]["midCta"]="이런 말, 매일 밤 올려요"')")" "S2 컷2.midCta"
+t "❌ caption 마커를 잡는다" "$(run "$(mk f_cap   'cuts[1]["caption"]="❌"')")"                  "S2 컷1.caption"
+t "기승전결 beat를 잡는다"  "$(run "$(mk f_beat  'cuts[0]["beat"]="기 · 훅"')")"               "S2 컷0.beat"
+t "선생님 코멘터리를 잡는다" "$(run "$(mk f_tc   'cuts[4]["teacherCommentary"]=True')")"        "S2 컷4.teacherCommentary"
+
+echo "▶ 컷 구성 (S3·S4)"
+t "제목 카드 kind를 잡는다" "$(run "$(mk k_title 'cuts[0]["kind"]="title"')")"                 "S3 컷은 전부"
+t "컷이 너무 적으면 잡는다" "$(run "$(mk k_few   'del cuts[1:3]')")"                           "S4 장면이 3개"
+
+echo "▶ 시간 구간 (S5·S6·S7 — §2)"
+t "seg 오값을 잡는다"        "$(run "$(mk g_bad  'cuts[2]["seg"]="L"')")"                      "S5 seg 값이 틀렸다"
+t "약속이 둘이면 잡는다"     "$(run "$(mk g_two  'cuts[2]["seg"]="P"')")"                      "S5 구간 순서"
+t "약속이 없으면 잡는다"     "$(run "$(mk g_none 'cuts[1]["seg"]="B"')")"                      "S5 구간 순서"
+t "본문이 훅 앞이면 잡는다"  "$(run "$(mk g_ord  'cuts[0]["seg"]="B"')")"                      "S5 구간 순서"
+t "훅 컷이 길면 잡는다"      "$(run "$(mk g_slow 'cuts[0]["sec"]=4')")"                        "S6 훅 컷이 4초"
+t "약속이 늦으면 잡는다"     "$(run "$(mk g_late 'cuts[0]["sec"]=3; cuts.insert(1, dict(cuts[0], n=9, sec=3))')")" "S6 약속\(P\)이 6초"
+t "모션이 비면 잡는다"       "$(run "$(mk g_still 'cuts[3]["motion"]=" "')")"                  "S7 컷3.motion"
+
+echo "▶ 화자·착지 (S8·S9 — §1)"
+t "선생님 화자를 잡는다"     "$(run "$(mk v_teach 'cuts[4]["vo"][0]["speaker"]="teacher"')")"   "S8 컷4"
+t "어른 착지를 잡는다"       "$(run "$(mk v_land  'cuts[4]["vo"][0]["speaker"]="mom"')")"       "S9 마지막 자막"
+t "엄마·아빠 화자는 통과"    "$(run "$(mk v_dad   'cuts[1]["vo"][0]["speaker"]="dad"')")"       "계약 통과"
+
+echo "▶ 거울·형식 (S10·S11·S12 — §3·§6)"
+t "거울 컷이 없으면 잡는다"  "$(run "$(mk m_none 'cuts[0].pop("mirror")')")"                    "S10 mirror"
+t "형식 라벨 누락을 잡는다"  "$(run "$(mk x_none 'd["meta"].pop("format")')")"                  "S11 meta.format"
+t "형식 오값을 잡는다"       "$(run "$(mk x_bad  'd["meta"]["format"]="F9"')")"                 "S11 meta.format"
+# S12 로테이션 — 형제 폴더가 이력이다. 앞선 편을 옆에 놓아 실제로 재현한다.
+#   🔴 F1·F2 두 극뿐이라 창을 「직전 1편」으로 잡았다. 창이 2편이면 남는 형식이 0이 되어
+#      아무 편도 못 만든다 (check-slides.py A7 이 3극에서 창을 2로 좁힌 것과 같은 사정).
+PREV="$(mk rot)"                                   # 이번 편: F1
+SIB="$(dirname "$PREV")/2026-08-15-앞편"; mkdir -p "$SIB"
+echo '{"meta":{"format":"F1"}}' > "$SIB/storyboard.json"
+t "직전 편과 같은 형식이면 잡는다"   "$(run "$PREV")" "S12 직전 편도 F1"
+echo '{"meta":{"format":"F2"}}' > "$SIB/storyboard.json"
+t "직전 편과 다른 형식이면 통과"     "$(run "$PREV")" "계약 통과"
+t "자기 자신은 이력이 아니다"        "$(run "$(mk rot2)")" "계약 통과"
+
+echo "▶ 자막 1종 (S13·S14 — §5)"
+t "19자 자막을 잡는다"      "$(run "$(mk c_long 'cuts[2]["vo"][0]["text"]="엄마손여기두고갈게요나는야정말몰라어림"')")" "S13 컷2.*자막 19자"
+t "18자는 통과한다"          "$(run "$(mk c_ok   'cuts[2]["vo"][0]["text"]="엄마손여기두고갈게요나는야정말몰라어"')")"   "계약 통과"
+t "자막 줄바꿈을 잡는다"     "$(run "$(mk c_br   'cuts[2]["vo"][0]["text"]="금방이//언제야?"')")"                     "S13.*자막에"
+t "자막 강조를 잡는다"       "$(run "$(mk c_em   'cuts[2]["vo"][0]["text"]="==금방==이 언제야?"')")"                  "S13.*자막에"
+t "빈 자막을 잡는다"         "$(run "$(mk c_null 'cuts[2]["vo"][0]["text"]=""')")"                                  "S13.*비었다"
+t "합니다체를 잡는다"        "$(run "$(mk c_hap  'cuts[2]["vo"][0]["text"]="금방 돌아옵니다"')")"                     "S14.*합니다체"
+t "받침 없는 …니다는 안 잡는다" "$(run "$(mk c_ok2 'cuts[2]["vo"][0]["text"]="어니다 소리야?"')")"                   "계약 통과"
+
+echo "▶ CTA 엔드카드 (S15·S16 — ADR-0009)"
+t "덩어리 누락을 잡는다"     "$(run "$(mk t_miss 'cta.pop("promise")')")"                        "S15 cta.promise"
+t "없는 CTA 그림을 잡는다"   "$(run "$(mk t_img  'cta["img"]="없는파일.png"')")"                  "S15 cta.img 파일 없음"
+t "버튼 문구 변경을 잡는다"  "$(run "$(mk t_btn  'cta["follow"]="팔로우 해주세요"')")"             "S16 버튼 문구"
+t "제품 줄 토씨 변경을 잡는다" "$(run "$(mk t_soft 'cta["soft"]="곧 나와요."')")"                  "S16 soft"
+t "정체성 문구 누락을 잡는다" "$(run "$(mk t_pro  'cta["promise"]="답할 말을 올려요."')")"         "S16 promise"
+t "CTA 합니다체를 잡는다"    "$(run "$(mk t_hap  'cta["title"]="이런 질문은 갑자기 옵니다"')")"    "S14 cta.title"
+
+echo "▶ 종료 코드"
+t "실패는 exit 1"           "$(code "$(mk e_fail 'cuts[0]["kind"]="title"')")" "^1$"
+t "없는 폴더는 exit 2"      "$(code "$TMP/없음")"                              "^2$"
+
+[ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
