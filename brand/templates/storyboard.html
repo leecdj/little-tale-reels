@@ -61,7 +61,8 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     <p class="meta">총 <b>${total}초</b> · 컷 ${cuts.length}+CTA ·
       🎬 영상 생성 <b>${vids}컷</b> (전부 움직인다 — 정지 프레임 폐기) ·
       💬 자막 <b>${cuts.reduce((a,c)=>a+((Array.isArray(c.vo)?c.vo:(c.vo?[c.vo]:[])).length),0)}장</b> · 1종 고정</p>
-    <p class="note">${esc(m.note)}</p><div class="board">`;
+    ${m.concept?`<p class="note"><b>구성</b> — ${esc(m.concept)}</p>`:""}
+    ${m.note?`<p class="note">${esc(m.note)}</p>`:""}<div class="board">`;
 
   /* 🔴 컷은 전부 상황 프레임이고 자막은 1종이다 (T11 · REEL-GRAMMAR §5).
    * 제목 카드·해설(칠판) 프레임·말풍선·❌ 변형은 v2에서 폐기됐다.

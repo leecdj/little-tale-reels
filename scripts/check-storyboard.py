@@ -190,6 +190,18 @@ def check(folder):
         err.append("S10 mirror: true 컷이 없다 — 부모가 자기 장면을 목격하는 컷이 하나는 있어야 한다 (§3). "
                    "🔴 그 부모를 고치는 컷이 아니다")
 
+    # ── S17. 구성 기록 ── 왜 이 구성이었나가 편에 남아야 다음 편이 참고할 수 있다.
+    # `reel-strategist` 가 낸 3안 중 고른 것의 한 줄 요약이다 (make-reel Phase 1-5 · 게이트 ⓪).
+    # 🔴 자유 서술이라 기계가 내용을 판정하지 못한다 — **있는지만** 본다. 그래도 값이 있다:
+    #    없으면 "3안을 만들고 골랐다"는 과정 자체가 통째로 생략된다.
+    concept = str(meta.get("concept") or "").strip()
+    if not concept:
+        err.append("S17 meta.concept 누락 — 이 편이 어떤 구성인지 한 줄. "
+                   "reel-strategist 3안 중 고른 것의 요약이다 (make-reel Phase 1-5)")
+    elif len(concept) > 40:
+        err.append(f"S17 meta.concept 이 {len(concept)}자 — 한 줄(40자 이하)이다. "
+                   f"길어지면 그건 요약이 아니라 대본이다: {concept!r}")
+
     # ── S11·S12. 형식 탐색 (§6) ──
     fmt = meta.get("format")
     if fmt not in FORMATS:

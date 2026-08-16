@@ -27,7 +27,8 @@ mk() {
 import json, os, sys
 d = {
   "meta": {"title": "엄마는 내가 없을 때 뭐 해?", "pillar": "P2 정서·공감",
-           "theme": "가족", "casting": "엄마", "format": "F1"},
+           "theme": "가족", "casting": "엄마", "format": "F1",
+           "concept": "손바닥 하트로 시간을 눈에 보이게"},
   "cuts": [
     {"n": 0, "kind": "scene", "seg": "H", "sec": 2, "motion": "옷자락을 꽉 쥔다.",
      "scene": "현관 앞", "emotion": "이별", "mirror": True,
@@ -118,6 +119,12 @@ t "직전 편과 같은 형식이면 잡는다"   "$(run "$PREV")" "S12 직전 �
 echo '{"meta":{"format":"F2"}}' > "$SIB/storyboard.json"
 t "직전 편과 다른 형식이면 통과"     "$(run "$PREV")" "계약 통과"
 t "자기 자신은 이력이 아니다"        "$(run "$(mk rot2)")" "계약 통과"
+
+echo "▶ 구성 기록 (S17 — 게이트 ⓪)"
+t "구성 요약 누락을 잡는다"   "$(run "$(mk n_none 'd["meta"].pop("concept")')")"  "S17 meta.concept 누락"
+t "요약이 아니라 대본이면 잡는다" \
+  "$(run "$(mk n_long 'd["meta"]["concept"]="밀리가 엄마 옷자락을 붙잡고 묻자 엄마가 손바닥에 하트를 그려주고 밀리는 그걸 가슴에 붙인다"')")" \
+  "S17 meta.concept 이"
 
 echo "▶ 자막 1종 (S13·S14 — §5)"
 t "19자 자막을 잡는다"      "$(run "$(mk c_long 'cuts[2]["vo"][0]["text"]="엄마손여기두고갈게요나는야정말몰라어림"')")" "S13 컷2.*자막 19자"

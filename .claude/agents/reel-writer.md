@@ -44,7 +44,8 @@ model: opus
 9. **한 컷 = 한 문장.** 두 문장 넣으면 읽다가 놓칩니다
 10. **설명하지 말고 재현합니다.** 실제 대사가 설명보다 짧고 깊습니다
 11. **컷마다 `emotion`** — `brand/card-map.json` 키 중에서만
-12. 해요체 하나 · 제품은 CTA에서만 — `CLAUDE.md` 절대룰은 카드뉴스와 동일
+12. **`meta.concept`** — 택1된 구성 한 줄(40자 이하). 왜 이 구성이었나가 편에 남는다
+13. 해요체 하나 · 제품은 CTA에서만 — `CLAUDE.md` 절대룰은 카드뉴스와 동일
 
 ## 형식 둘 — 이번 편이 무엇을 시험하는가
 
@@ -57,6 +58,9 @@ model: opus
 
 ## 절차
 
+0. 🔴 **입력은 `reel-strategist` 가 낸 3안 중 택1된 구성 하나다** (`concepts.md`).
+   그 안의 장면 흐름을 컷으로 펼치는 게 당신 일이다 — **구성을 새로 짜지 않는다.**
+   고른 안의 한 줄 요약을 `meta.concept` 에 적는다(계약 필수)
 1. 재고에서 **직전 편의 형식**을 확인한다 — 이번엔 다른 걸 고른다
    ```bash
    for f in output/drafts/*/storyboard.json output/approved/*/storyboard.json; do
