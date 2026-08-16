@@ -32,7 +32,12 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 /* 프레임 3종 스타일은 ../reel-frame.css 가 원본이다. 여기서는 미리보기 전용 보정만 한다. */
 /* 미리보기에서는 상황 프레임이 투명이면 안 보이므로 장면 이미지를 배경처럼 깐다 */
 .frame.s{background:#000}
-/* CTA 그림 미생성 — 게이트 ①에서는 정상 상태다(Phase 4에서 만든다) */
+/* 🔴 그림 미생성 — 게이트 ①에서는 **정상 상태**다(Phase 4에서 만든다).
+   빈 검은 사각형이 나오면 승인자가 아무것도 판정할 수 없다 (2026-08-16 실제 사고) */
+.frame.s.todo{display:flex;align-items:center;justify-content:center;
+  background:#EFE9E1;border:2px dashed #C9BCB0}
+.frame.s.todo::after{content:"⚠️ 장면 미생성 — Phase 4";color:#8A7F78;font-size:3.6cqw}
+/* CTA 그림 미생성 — 같은 취지 */
 .frame.c .art.todo{display:flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.06);border:2px dashed rgba(255,255,255,.22)}
 .frame.c .art.todo::after{content:"⚠️ 장면 미생성 — Phase 4";color:#B8AEC4;font-size:3.4cqw}
@@ -85,14 +90,19 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         ${c.seg?`<span class="kind v">${esc(c.seg)} ${esc(SEG_LABEL[c.seg]||"")}</span>`:""}
         ${c.mirror?`<span class="kind m">🪞 거울</span>`:""}
         <span class="sec">${c.sec}초</span></div>`;
-    // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
-    const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;
+    /* 🔴 `img` 는 «생성될 파일명»이라 게이트 ① 시점엔 **아직 없다**(Phase 4에서 만든다).
+       그냥 걸면 검은 사각형이 나오고 승인자는 아무것도 판정할 수 없다 — 실제로 그랬다(2026-08-16).
+       그래서 2단 폴백: 생성본 → 참조 카드 → «미생성» 표시. CTA 그림과 같은 취지다. */
+    const src  = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card||"")}`;
+    const card = `../assets/cards/${esc(c.card||"")}`;
     /* 자막은 **문자열**이다 — 해설형 전환(2026-08-16)으로 화자가 사라졌다.
        `{text:…}` 는 옛 대사 스키마의 잔재라 호환용으로만 받는다. */
     const txt = v => (typeof v === "string") ? v : (v ? (v.text || "") : "");
     const ls = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
     const capText = txt(ls[0]);
-    h+=`<div class="frame s"><img src="${src}" alt="">
+    h+=`<div class="frame s"><img src="${src}" alt=""
+        onerror="if(this.dataset.f){this.parentNode.classList.add('todo');this.remove()}
+                 else{this.dataset.f=1;this.src='${card}'}">
       ${capText?`<div class="cap">${esc(capText)}</div>`:""}
     </div>
     <div class="spec">
@@ -100,7 +110,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"자막"}</span>
           <b>${esc(txt(v))}</b> · ${txt(v).length}자</div>`).join("")}
       <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
-      <div class="asset">${c.img?esc(c.img)+" (생성됨)":"⚠️ 장면 미생성"}</div>
+      <div class="asset">${c.img?esc(c.img):"참조 카드: "+esc(c.card||"—")}</div>
     </div></div>`;
   });
 
