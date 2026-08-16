@@ -55,6 +55,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | **개발 교훈·하네스 패턴** (프로젝트 무관) | `~/dev/second-brain-knowledge/canon/ai-native-dev/` — frontmatter `description`으로 먼저 걸러라 | 도구·환경 문제를 만났을 때 |
 | **의사결정 자문** (포지셔닝·오퍼·타겟) | `~/dev/second-brain-knowledge/advisors/_panel.md` — 반드시 `opposes` 쌍을 같이 소환 | 방향이 갈릴 때 |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
+| **성공 기준 · 규칙 판정 일정** | `docs/SCORECARD.md` | **이식 규칙을 채택·승격·기각하려 할 때** — 합격선·표본·만료의 **유일한 권위**. `python3 scripts/score-rules.py`가 기계로 본다 |
 | **재론 금지 · 제작 함정 · 안 먹힌 패턴** | `docs/LESSONS.md` | **새 아이디어를 제안하기 전에** — `EXTERNAL-FACTS.md`와 함께 읽는다 |
 | **외부 사실 원장** (플랫폼 메커니즘·확인일·만료일) | `docs/EXTERNAL-FACTS.md` | **새 설계를 제안하기 전에** — LESSONS와 함께 읽는다 |
 | 감사 6종 | `/audit:hook-retention` · `brand-consistency` · `copy` · `feed-cohesion` · `growth-funnel` · `backlog` | 품질이 흔들릴 때. 규격 = `.claude/audit/DOCTRINE.md` |

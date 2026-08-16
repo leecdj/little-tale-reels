@@ -610,4 +610,39 @@ PY
 out=$(python3 scripts/check-slides.py "$d" 2>&1 || true)
 t "같은 11자도 hook 타입이면 새 폭에서 규칙 15를 통과한다" "$(echo "$out" | grep -c '15 훅 폭')" "^0$"
 
+echo "── 규칙 21 성과·서열 언어 (2026-08-16 신설 · SCORECARD T4)"
+
+# 본문에 서열 낱말이 들어가면 잡는다
+d="$(mk r21-body)"
+python3 - "$d/slides.json" <<'PY'
+import json, sys
+p = sys.argv[1]; s = json.load(open(p, encoding="utf-8"))
+s[2]["text"] = "이 시기를 놓치면 상위권이 어려워요."
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(run "$d")
+t "본문의 «상위권»을 규칙 21이 잡는다" "$out" "21 놀이 언어.*상위권"
+
+# 캡션에 들어가도 잡는다 — 캡션은 본문 필드가 아니라 별도로 읽어야 한다
+d="$(mk r21-cap)"
+printf '학습 효과가 달라져요.\n\n—\n매일 밤 한 장, 리틀테일.\n뭐라고 답하세요\n' > "$d/caption.txt"
+out=$(run "$d")
+t "캡션의 «학습 효과»를 규칙 21이 잡는다" "$out" "21 놀이 언어.*캡션"
+
+# 오탐 방지 — "완성"·"점수"는 우리 맥락에서 멀쩡한 말이라 목록에 없어야 한다
+d="$(mk r21-ok)"
+python3 - "$d/slides.json" <<'PY'
+import json, sys
+p = sys.argv[1]; s = json.load(open(p, encoding="utf-8"))
+s[2]["text"] = "아이가 이야기를 완성했어요.\n점수를 매기지 않아요."
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out=$(run "$d")
+t "«완성»·«점수»는 규칙 21이 안 잡는다 (오탐 방지)" "$(echo "$out" | grep -c '21 놀이 언어')" "^0$"
+
+# 기본 픽스처는 통과해야 한다 — 게이트가 정상 편을 막으면 곧 꺼진다
+d="$(mk r21-base)"
+out=$(run "$d")
+t "정상 편은 규칙 21을 통과한다" "$(echo "$out" | grep -c '21 놀이 언어')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

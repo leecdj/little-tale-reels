@@ -489,6 +489,33 @@ def check(folder, log_path="data/log.jsonl"):
         if len(lines) > HOOK_MAX_LINES:
             fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
 
+    # 21. 성과·서열 언어 금지 (2026-08-16 신설 — 이식 규칙 T4)
+    #   근거: 같은 카테고리 안에서 브랜드가 두 축으로 갈린다.
+    #     놀이 축 — Toca Boca "게임이 아니라 디지털 장난감"·"규칙도 레벨도 정해진 결말도 없다"
+    #     성과 축 — 밀크T "1등 교과서가 만든 스마트학습"·"최상위권의 공식"
+    #   우리는 N원 단일가에 성적을 약속하지 않는 창작 제품이라 성과 축에서 이길 근거가 없다.
+    #   판정 일정과 합격선은 docs/SCORECARD.md 규칙 원장 T4 가 권위다.
+    #
+    #   🔴 목록을 좁게 잡았다. "완성"·"점수" 같은 낱말은 우리 맥락에서 멀쩡히 쓰인다
+    #   ("아이가 이야기를 완성했어요"). **서열·성취를 재는 말만** 넣는다 —
+    #   넓은 금지어는 카피를 죽이고, 죽은 게이트는 곧 꺼진다.
+    RANK_WORDS = [
+        "1등", "일등", "최상위", "상위권", "등수", "석차",
+        "레벨업", "선행학습", "학습 효과", "학습효과", "경쟁력", "실력 향상",
+    ]
+    rank_hits = []
+    for n, k, v, _ in fields:
+        for w in RANK_WORDS:
+            if w in v:
+                rank_hits.append(f"{n}장 {k}: «{w}»")
+    if os.path.exists(cf):
+        cap_all = open(cf, encoding="utf-8").read()
+        for w in RANK_WORDS:
+            if w in cap_all:
+                rank_hits.append(f"캡션: «{w}»")
+    for hit in rank_hits:
+        fails.append(f"21 놀이 언어: 성과·서열 표현 — {hit} (SCORECARD T4)")
+
     return fails, warns, manual
 
 
