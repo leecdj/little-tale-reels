@@ -283,7 +283,7 @@
   .listbox .num { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%;
                   display: flex; align-items: center; justify-content: center;
                   font-family: var(--font-display); font-size: 32px; color: #fff; }
-  .listbox .row:nth-child(1) .num { background: #7FBF8E; }
+  .listbox .row:nth-child(1) .num { background: #EC7051; }  /* 2026-08-16: #7FBF8E(초록) → 브랜드 코랄 */
   .listbox .row:nth-child(2) .num { background: #F0A64E; }
   .listbox .row:nth-child(3) .num { background: #C79BE0; }
   .listbox .row:nth-child(4) .num { background: #6FAEDC; }
@@ -421,9 +421,11 @@
   .checkbox-list .item { display: flex; gap: 22px; align-items: flex-start; }
   .checkbox-list .item + .item { margin-top: 30px; }
   .checkbox-list .box { flex: 0 0 auto; width: 50px; height: 50px; border-radius: 14px;
-                        background: var(--bg-mint); border: 3px solid #7FBF8E;
+                        /* 2026-08-16: bg-mint + #7FBF8E + #3E8F57 (전부 초록)이었다.
+                           체크 표시는 강조 자리라 브랜드 주색(코랄) 계열로 옮긴다. */
+                        background: var(--bg-peach); border: 3px solid var(--accent);
                         display: flex; align-items: center; justify-content: center;
-                        color: #3E8F57; font-size: 34px; font-weight: 800; }
+                        color: var(--accent-deep); font-size: 34px; font-weight: 800; }
   .checkbox-list .label { font-size: 38px; color: var(--ink-700); line-height: 1.45; padding-top: 4px; }
   /* `foot` = 실천 장을 숙제로 만들지 않는 마감 한 줄(부모 위로). checklist 전용이었는데
      list 에도 같은 자리가 필요했다 — 2026-08-08. 스타일은 하나로 공유한다(폰트 3종 규칙). */

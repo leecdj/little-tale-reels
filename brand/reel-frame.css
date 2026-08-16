@@ -28,7 +28,11 @@
 .frame{
   --reel-bg:      #221C2E;                 /* 딥 네이비 — CTA 판 */
   --reel-bg-soft: #2C2438;
-  --reel-accent:  hsl(158 48% 60%);        /* 민트 — 코랄 자리를 대신한다 */
+  /* 🔴 2026-08-16: 민트 hsl(158 48% 60%) 였다. 주석이 「코랄 자리를 대신한다」였는데
+     그게 문제였다 — 민트는 제품의 **secondary**(sage mint, index.css:44)이고
+     브랜드 주색은 코랄 --primary 다. secondary 가 primary 자리를 뺏고 있었다.
+     릴스 액센트 5곳(제목 강조·인용 좌측선·promise·팔로우 버튼·soft)이 전부 초록이었다. */
+  --reel-accent:  var(--accent);           /* 코랄 = 브랜드 주색 (로고 #EC7051) */
   --reel-ink:     #F4F0EA;
   --reel-ink-dim: #B8AEC4;
 
