@@ -33,8 +33,17 @@ import sys
 CAP_MAX = 18
 CAP_MARKUP = ("//", "==", "[[")
 
-# 🔴 해설자 삭제 — §1. 이 선생님은 고정 캐스팅 3인에 없는 인물이라 ADR-0007 위반이기도 하다.
-SPEAKERS = ("child", "mom", "dad")
+# 🔴 자막은 **밀리의 목소리**다 — 인물 대사가 아니다 (§5 · 2026-08-16 정정).
+#    대사 자막은 "누가 말하는가"를 알아야 성립하는데, 자막이 1종이라 화자를 가를 방법이 없다.
+#    그래서 `speaker` 필드 자체가 폐기됐다 — 목소리는 항상 하나다.
+#
+# 해설형의 유일한 위험은 그게 다시 **설교**가 되는 것이다(C-4가 그거였다). 둘로 막는다:
+#   ① `세요` 종결 — 2인칭 명령이다. 밀리는 관객에게 시키지 않는다
+#   ② 3인칭 훈계 주어 — 밀리는 "아이는 ~해요"라고 말하지 않는다.
+#      v1의 선생님 자막 `아이는 시계를 못 봐요` 가 정확히 이 형태였다
+PREACH_END = ("세요",)
+PREACH_WORDS = ("중요해", "필요해", "소중해")
+NOT_MILLI = ("아이는", "아이들은", "아이가 ", "부모는", "부모가 ", "엄마들은", "우리 아이")
 
 # 시간 구간 — §2. L(루프)은 **보류**다: CTA 엔드카드와 구조적으로 양립하지 않고
 # (마지막 5초가 네이비 판이면 첫 프레임으로 못 돌아간다), 우리는 CTA 쪽을 골랐다
@@ -66,11 +75,21 @@ PROMISE_PHRASE = "매일 밤 한 장"
 
 
 def cap_lines(cut):
-    """컷의 자막 줄 목록. `vo` 는 한 줄짜리 dict 도 허용한다."""
+    """컷의 자막 줄 목록. `vo` 는 한 줄짜리 dict 도, 문자열도 허용한다."""
     vo = cut.get("vo")
     if isinstance(vo, list):
         return vo
     return [vo] if vo else []
+
+
+def cap_text(line):
+    """자막 한 줄의 텍스트. 해설형 전환 뒤로는 **문자열이 정상**이고,
+    `{"text": …}` 은 옛 대사 스키마의 잔재라 호환용으로만 받는다."""
+    if isinstance(line, str):
+        return line
+    if isinstance(line, dict):
+        return line.get("text") or ""
+    return ""
 
 
 def hapnida(text):
@@ -173,17 +192,28 @@ def check(folder):
         if not str(c.get("motion") or "").strip():
             err.append(f"S7 컷{c.get('n')}.motion 이 비었다 — 정지 화면은 정보량이 0이다 (K13)")
 
-    # ── S8·S9. 화자와 착지 (§1 해설자 삭제 · §2 아이의 선택) ──
+    # ── S8. 자막은 해설이다 — 인물 대사가 아니다 (§5) ──
+    # `speaker` 가 있다는 건 대사 자막으로 돌아갔다는 뜻이다. 그러면 자막 1종으로는
+    # 누가 말하는지 표시할 방법이 없어 화자가 뒤섞인다 (릴스 1호에서 실제로 그랬다).
     for c in cuts:
         for i, line in enumerate(cap_lines(c)):
-            sp = (line or {}).get("speaker")
-            if sp not in SPEAKERS:
-                err.append(f"S8 컷{c.get('n')}.vo[{i}].speaker={sp!r} — {'·'.join(SPEAKERS)} 만 쓴다. "
-                           f"해설자는 삭제됐다 (§1 · ADR-0007 고정 캐스팅)")
-    last_lines = [ln for c in cuts for ln in cap_lines(c)]
-    if last_lines and (last_lines[-1] or {}).get("speaker") != "child":
-        err.append(f"S9 마지막 자막의 화자가 {(last_lines[-1] or {}).get('speaker')!r} — "
-                   f"착지는 **아이의 선택**이다 (§2). 어른이 정리하면 그게 설교다")
+            if isinstance(line, dict) and "speaker" in line:
+                err.append(f"S8 컷{c.get('n')}.vo[{i}].speaker — 폐기된 필드다. "
+                           f"자막은 **밀리의 목소리** 하나이고 인물 대사가 아니다 (§5). "
+                           f"어른은 말하지 않고 몸으로만 등장한다")
+
+    # ── S9. 설교 금지 ── 해설형의 유일한 위험이 이것이다 (C-4)
+    for c in cuts:
+        for i, line in enumerate(cap_lines(c)):
+            t = cap_text(line)
+            where = f"S9 컷{c.get('n')}.vo[{i}]"
+            if t.rstrip("!?. ").endswith(PREACH_END):
+                err.append(f"{where}: {t!r} — `…세요`는 **2인칭 명령**이다. "
+                           f"밀리는 보는 사람을 가르치지 않는다 (§5)")
+            for w in PREACH_WORDS + NOT_MILLI:
+                if w in t:
+                    err.append(f"{where}: {t!r} 에 {w!r} — 밀리의 목소리가 아니라 **훈계**다. "
+                               f"밀리가 «본 것»을 적어라 (§5)")
 
     # ── S10. 거울 (§3) ── ❌ 필수를 갈음한다. 부모가 자기를 보되 **고쳐지지는 않는다**
     if not any(c.get("mirror") for c in cuts):
@@ -217,7 +247,7 @@ def check(folder):
     # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.
     for c in cuts:
         for i, line in enumerate(cap_lines(c)):
-            t = (line or {}).get("text", "")
+            t = cap_text(line)
             if not t:
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막이 비었다")
                 continue

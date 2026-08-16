@@ -84,15 +84,18 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         <span class="sec">${c.sec}초</span></div>`;
     // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
     const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;
+    /* 자막은 **문자열**이다 — 해설형 전환(2026-08-16)으로 화자가 사라졌다.
+       `{text:…}` 는 옛 대사 스키마의 잔재라 호환용으로만 받는다. */
+    const txt = v => (typeof v === "string") ? v : (v ? (v.text || "") : "");
     const ls = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
-    const capText = ls[0] ? ls[0].text : "";
+    const capText = txt(ls[0]);
     h+=`<div class="frame s"><img src="${src}" alt="">
       ${capText?`<div class="cap">${esc(capText)}</div>`:""}
     </div>
     <div class="spec">
       <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>
       ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"자막"}</span>
-          <b>“${esc(v.text)}”</b> — ${esc(v.speaker)} · ${esc(v.text).length}자</div>`).join("")}
+          <b>${esc(txt(v))}</b> · ${txt(v).length}자</div>`).join("")}
       <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
       <div class="asset">${c.img?esc(c.img)+" (생성됨)":"⚠️ 장면 미생성"}</div>
     </div></div>`;
