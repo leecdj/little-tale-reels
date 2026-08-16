@@ -61,6 +61,8 @@
 | [@benchmark_s](https://www.instagram.com/benchmark_s/) | **2편** | F1(거울 재현)의 원본. 릴스로 상황을 실시간 재현한다 |
 | [@benchmark_be](https://www.instagram.com/benchmark_be/) | **2편** | F2(아이의 논리). 아이가 혼자 노는 걸 어른 설명 없이 보여준다 |
 | [@benchmark_am](https://www.instagram.com/benchmark_am/) | **1편** | 🔴 2.5만 계정 — 우리와 규모가 가장 가깝다 |
+| 🔴 **[@benchmark_bj](https://www.instagram.com/benchmark_bj/)** | **2편** | **국내 육아. 팔로워 N인데 조회가 30배.** 2개월 전 0에서 시작 — 우리 조건 그 자체 |
+| 🔴 **[@benchmark_y](https://www.instagram.com/benchmark_y/)** | **1편** | 팔로워 N / 릴스 **220만**. 육아가 아니지만 **비팔로워 도달 메커니즘**이 극단적으로 보인다 |
 | (선택) [@benchmark_a](https://www.instagram.com/benchmark_a/) | 1편 | 자막 1종 통일의 원본 (`T11`) |
 
 **고르는 기준:** 그 계정에서 **가장 잘 나간 릴스**(조회수 높은 것). 우리는 이긴 걸 봐야 한다.
