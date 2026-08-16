@@ -17,14 +17,14 @@ mk() { # mk <이름> — $TMP/<이름> 에 통과하는 초안을 만든다
   local d="$TMP/$1"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
 [
- {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"\u201c정말이야?\u201d를 듣고\n말문이 막히셨죠","punch":"이 말이 전부가 아니에요","sub":"저도 그날은 더 안 물었어요."},
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"\u201c정말이야?\u201d를 듣고\n말문이 막히셨죠","punch":"이 말이 전부가 아니에요","sub":"저도 그날은 더 안 물었어요.","hook_type":"거울-선언 복합형"},
  {"type":"quote","bg":"cream","badge":"1","said":"“정말이야?”","after":"저도 그렇게 물었어요."},
  {"type":"note","bg":"note","kicker":"그런데","title":"사실은\n다른 뜻이에요","text":"속이려는 게 아니에요.\n아직 모르는 거거든요."},
  {"type":"stat","bg":"sky","big":"4~8세엔\n정상이에요","label":"흔한 일이에요","caption":"지나가는 시기예요."},
  {"type":"compare","bg":"cream","title":"둘은 달라요","bad":"이건 짚어줘요.","good":"이건 받아주면 돼요."},
  {"type":"script","bg":"note","title":"이렇게 해보세요","lines":[{"who":"kid","name":"아이","text":"엄마, 있잖아."},{"who":"parent","name":"엄마","text":"응, 그래서?"}]},
  {"type":"list","bg":"sky","title":"세 마디","items":["“그래서?”","“누가 나와?”","“책으로 만들까?”"]},
- {"type":"cta","img":"/b.png","title":"막막했다면","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1"}
+ {"type":"cta","img":"/b.png","title":"막막했다면","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1","cta_promise":"regular"}
 ]
 JSON
   cat > "$d/caption.txt" <<'CAP'
@@ -644,5 +644,62 @@ t "«완성»·«점수»는 규칙 21이 안 잡는다 (오탐 방지)" "$(echo
 d="$(mk r21-base)"
 out=$(run "$d")
 t "정상 편은 규칙 21을 통과한다" "$(echo "$out" | grep -c '21 놀이 언어')" "^0$"
+
+echo "── 라벨 게이트 22·26 (SCORECARD T2·T5)"
+
+d="$(mk r22-none)"; break_it "$d" ',"hook_type":"거울-선언 복합형"' ''
+t "hook_type 누락을 규칙 22가 잡는다" "$(run "$d")" "22 라벨.*hook_type 이 없"
+
+d="$(mk r22-bad)"; break_it "$d" '"hook_type":"거울-선언 복합형"' '"hook_type":"내맘대로형"'
+t "라이브러리에 없는 hook_type 을 규칙 22가 잡는다" "$(run "$d")" "22 라벨.*라이브러리에 없"
+
+# 🔴 SWIPE-FILE 의 "1단계 이식 규칙" 표도 `| 숫자 | **이름** |` 꼴이다.
+#    절을 안 자르면 "화자는부모다" 같은 이식 규칙이 훅 유형으로 통과된다.
+d="$(mk r22-scope)"; break_it "$d" '"hook_type":"거울-선언 복합형"' '"hook_type":"화자는 부모다"'
+t "이식 규칙 이름은 hook_type 으로 안 통한다(절 스코프)" "$(run "$d")" "22 라벨.*라이브러리에 없"
+
+d="$(mk r26-none)"; break_it "$d" ',"cta_promise":"regular"' ''
+t "cta_promise 누락을 규칙 26이 잡는다" "$(run "$d")" "26 라벨"
+
+d="$(mk r26-bad)"; break_it "$d" '"cta_promise":"regular"' '"cta_promise":"아무거나"'
+t "cta_promise 오값을 규칙 26이 잡는다" "$(run "$d")" "26 라벨"
+
+echo "── 규칙 24 아이 호칭 (SCORECARD T1 — 수신자는 부모다)"
+
+d="$(mk r24-hit)"; break_it "$d" '"text":"속이려는 게 아니에요.' '"text":"친구들 잘 들어보세요.'
+t "서술문의 «친구들»을 규칙 24가 잡는다" "$(run "$d")" "24 화자"
+
+# 인용 대사에서 아이를 부르는 건 정상이다 — 여기서 잡으면 script·quote 를 못 쓴다
+d="$(mk r24-quote)"; break_it "$d" '"text":"엄마, 있잖아."' '"text":"친구들아, 같이 가자."'
+t "인용 대사(lines)의 «친구들»은 규칙 24가 안 잡는다" "$(echo "$(run "$d")" | grep -c '24 화자')" "^0$"
+
+echo "── 시리즈 B 전용 23·25 (SCORECARD T6·T3)"
+
+# 시리즈 A(재고 11편)에는 안 걸려야 한다 — 적용 범위지 유예가 아니다
+d="$(mk sA)"; meta "$d" R1 아빠 P2
+python3 -c "
+import json,sys
+p='$d/meta.json'; m=json.load(open(p,encoding='utf-8')); m['series']='A'
+json.dump(m, open(p,'w',encoding='utf-8'), ensure_ascii=False)"
+t "시리즈 A는 23·25를 안 받는다" "$(echo "$(runlog "$d")" | grep -cE '2[35] (고유명|병치)')" "^0$"
+
+# 시리즈 B인데 밀리가 없으면 23, compare 가 없으면 25
+d="$(mk sB)"; meta "$d" R1 아빠 P2
+python3 -c "
+import json
+p='$d/meta.json'; m=json.load(open(p,encoding='utf-8')); m['series']='B'
+json.dump(m, open(p,'w',encoding='utf-8'), ensure_ascii=False)"
+t "시리즈 B에 밀리가 없으면 규칙 23이 잡는다" "$(runlog "$d")" "23 고유명"
+
+d="$(mk sB2)"; meta "$d" R1 아빠 P2
+python3 -c "
+import json
+p='$d/meta.json'; m=json.load(open(p,encoding='utf-8')); m['series']='B'
+json.dump(m, open(p,'w',encoding='utf-8'), ensure_ascii=False)
+p2='$d/slides.json'; s=json.load(open(p2,encoding='utf-8'))
+for x in s:
+    if x['type']=='compare': x['type']='note'; x['text']='둘은 달라요.'; x.pop('bad',None); x.pop('good',None)
+json.dump(s, open(p2,'w',encoding='utf-8'), ensure_ascii=False)"
+t "시리즈 B에 병치 장이 없으면 규칙 25가 잡는다" "$(runlog "$d")" "25 병치"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

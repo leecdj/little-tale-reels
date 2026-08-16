@@ -162,6 +162,40 @@ def load_banned(path="data/banned-phrases.tsv"):
     return out
 
 
+def load_hook_types(path="docs/SWIPE-FILE.md"):
+    """후킹 라이브러리 표에서 유효한 훅 유형 이름을 읽는다 (공백 제거해 비교).
+
+    🔴 목록을 여기 복제하지 않는다. `SWIPE-FILE.md` 후킹 포맷 라이브러리가 그 표의
+    머리말에 스스로 적어둔 대로 **유일한 권위**다 — 새 유형을 그 표에 추가하면
+    이 게이트가 자동으로 받아준다. 복제하면 두 곳이 어긋나는 순간 낡은 쪽으로 막는다.
+
+    표 형식: `| 8 | **거울형** — 관객이 자기를 목격한다 | 출처 | ... |`
+    → 첫 칸이 숫자이고 둘째 칸이 `**이름**`으로 시작하는 줄에서 이름만 뽑는다.
+    파일이 없거나 표가 바뀌어 0개가 나오면 **검사를 건너뛴다** — 게이트가 오작동해
+    전편을 막는 것보다 조용히 비활성이 낫다(그 사실은 경고로 알린다).
+
+    🔴 **「후킹 포맷 라이브러리」 절 안에서만 읽는다.** 같은 파일의 「1단계 이식 규칙」 표도
+    `| 숫자 | **이름** |` 형태라, 절을 안 자르면 "화자는부모다" 같은 이식 규칙이 훅 유형으로
+    통과된다 (2026-08-16 실측: 유효값이 9개가 아니라 19개로 불었다).
+    """
+    names = set()
+    inside = False
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("## "):
+                    inside = line.strip() == "## 후킹 포맷 라이브러리"
+                    continue
+                if not inside:
+                    continue
+                m = re.match(r"\|\s*\d+\s*\|\s*(?:[^\w|]*\s*)?\*\*([^*]+)\*\*", line)
+                if m:
+                    names.add(re.sub(r"\s+", "", m.group(1)))
+    except OSError:
+        pass
+    return names
+
+
 def hapnida(text):
     """합니다체 어미를 전부 찾는다.
 
@@ -515,6 +549,72 @@ def check(folder, log_path="data/log.jsonl"):
                 rank_hits.append(f"캡션: «{w}»")
     for hit in rank_hits:
         fails.append(f"21 놀이 언어: 성과·서열 표현 — {hit} (SCORECARD T4)")
+
+    # ── 라벨 게이트 (2026-08-16 신설 — SCORECARD 층 1의 절반은 라벨 강제다) ──
+    #   무엇을 썼는지 안 적으면 도달 데이터가 와도 편을 가를 수 없다.
+    #   금지가 아니라 **기록 강제**라 카피를 제약하지 않는다.
+    meta = {}
+    mp = os.path.join(folder, "meta.json")
+    if os.path.exists(mp):
+        try:
+            meta = json.load(open(mp, encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+    series = str(meta.get("series", "")).upper()
+
+    # 22. 훅 유형 라벨 (T2)
+    hook_slide = slides[0] if slides else {}
+    if hook_slide.get("type") in ("hook", "cover"):
+        ht = str(hook_slide.get("hook_type", "")).strip()
+        if not ht:
+            fails.append("22 라벨: 1장에 hook_type 이 없습니다 — "
+                         "라벨이 없으면 도달 데이터가 와도 훅 유형을 못 가릅니다 (SCORECARD T2)")
+        else:
+            valid = load_hook_types()
+            if not valid:
+                warns.append("22 라벨: SWIPE-FILE 후킹 라이브러리를 못 읽어 hook_type 값 검사를 건너뜁니다")
+            elif re.sub(r"\s+", "", ht) not in valid:
+                fails.append(f"22 라벨: hook_type «{ht}» 가 SWIPE-FILE 후킹 라이브러리에 없습니다 — "
+                             "새 유형이면 그 표에 줄을 먼저 추가하세요")
+
+    # 26. CTA 약속 라벨 (T5) — negative(안 하는 것) | regular(정기성) | none
+    cta_slide = next((s for s in slides if s.get("type") == "cta"), None)
+    if cta_slide is not None:
+        cp = str(cta_slide.get("cta_promise", "")).strip()
+        if cp not in ("negative", "regular", "none"):
+            fails.append(f"26 라벨: cta 장의 cta_promise 가 «{cp or '없음'}» 입니다 — "
+                         "negative|regular|none 중 하나여야 합니다 (SCORECARD T5)")
+
+    # 24. 아이 호칭 금지 (T1) — 수신자는 부모다
+    #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는
+    #   말이라 거기서 아이를 부르는 건 정상이다. 서술문에서 독자를 아이로 부르는 것만 잡는다.
+    KID_ADDRESS = ["친구들", "어린이 여러분", "얘들아", "우리 친구", "여러분!"]
+    QUOTED_KEYS = {"lines", "said", "after", "bad", "good", "items"}
+    for n, k, v, _ in fields:
+        if k in QUOTED_KEYS:
+            continue
+        for w in KID_ADDRESS:
+            if w in v:
+                fails.append(f"24 화자: {n}장 {k} 가 아이를 부릅니다 — «{w}». "
+                             "수신자는 부모입니다 (SCORECARD T1)")
+
+    # 23·25. 시리즈 B(아이 창작 쇼케이스) 전용 게이트
+    #   🔴 시리즈 A(부모 조언)에는 안 건다. T6·T3 둘 다 근거가 **캐릭터 주도 시리즈**에서 나왔고
+    #   (핑크퐁 캐릭터별 채널 · Things I Have Drawn 병치), 재고 11편은 전부 A다.
+    #   유예가 아니라 적용 범위다 — 날짜로 봐주면 규칙이 흐려진다.
+    if series == "B":
+        # 23. 밀리 고유명 (T6)
+        cap_txt = open(cf, encoding="utf-8").read() if os.path.exists(cf) else ""
+        cta_txt = json.dumps(cta_slide, ensure_ascii=False) if cta_slide else ""
+        if "밀리" not in cap_txt and "밀리" not in cta_txt:
+            fails.append("23 고유명: 시리즈 B인데 캡션·CTA 어디에도 «밀리» 가 없습니다 — "
+                         "캐릭터는 고유명으로 앞세웁니다 (SCORECARD T6)")
+
+        # 25. 원본↔결과 병치 (T3)
+        has_pair = any(s.get("type") in ("compare", "before_after") for s in slides)
+        if not has_pair:
+            fails.append("25 병치: 시리즈 B인데 원본→결과를 나란히 놓는 장(compare)이 없습니다 — "
+                         "병치를 빼면 감탄이 안 납니다 (SCORECARD T3, 실측 2,600배)")
 
     return fails, warns, manual
 

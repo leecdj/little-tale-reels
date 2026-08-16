@@ -6,7 +6,11 @@
  "recipe": "R6",
  "casting": "아빠",
  "palette": "P3",
- "texture": ["grid", "hl"],
+ "texture": [
+  "grid",
+  "hl"
+ ],
  "title": "영상만 틀어준 저녁",
- "music": "Erik Satie — Gymnopédie No.1"
+ "music": "Erik Satie — Gymnopédie No.1",
+ "series": "A"
 }

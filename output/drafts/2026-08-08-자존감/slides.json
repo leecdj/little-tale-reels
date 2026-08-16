@@ -7,7 +7,8 @@
   "punch": "아이한텐 할 말이 있었어요",
   "sub": "저는 그냥 말없이 빨았어요.",
   "imgPrompt": "Flat cartoon illustration, apartment living room at early evening with warm lamp light, an open kindergarten backpack lying on the floor with its zipper undone. Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, standing and holding up a crumpled damp pale-blue child's t-shirt with both hands, seen from the side in profile with her face turned toward the doorway, quiet worried expression, exactly two arms and two hands. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, walking away toward an open doorway with her back fully turned to the viewer, shoulders drooped, exactly two arms and two legs. Only these two people in the frame. Warm pastel palette, thick clean outlines, TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty wooden floor so a caption can sit there, no text, no letters, no numbers",
-  "imgPos": "30%"
+  "imgPos": "30%",
+  "hook_type": "거울-선언 복합형"
  },
  {
   "type": "script",
@@ -107,6 +108,7 @@
   "follow": "팔로우하고 받기",
   "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
   "variant": "V1",
-  "imgPrompt": "Flat cartoon illustration, cozy living room at night with a warm lamp and a low soft sofa, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sitting on the sofa and laughing warmly, her head tilted toward her daughter; Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, sitting right beside her and laughing with her face turned up toward Mom, one hand on Mom's arm; a neatly folded pale-blue child's t-shirt resting on the sofa arm beside them; both faces fully visible in three-quarter view, exactly two arms and two hands each, only these two people in the frame, warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers"
+  "imgPrompt": "Flat cartoon illustration, cozy living room at night with a warm lamp and a low soft sofa, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sitting on the sofa and laughing warmly, her head tilted toward her daughter; Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, sitting right beside her and laughing with her face turned up toward Mom, one hand on Mom's arm; a neatly folded pale-blue child's t-shirt resting on the sofa arm beside them; both faces fully visible in three-quarter view, exactly two arms and two hands each, only these two people in the frame, warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers",
+  "cta_promise": "regular"
  }
 ]

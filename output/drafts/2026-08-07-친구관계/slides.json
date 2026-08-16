@@ -6,7 +6,8 @@
   "headline": "“친구가 없어”를 듣고\n가슴이 철렁하셨죠",
   "punch": "이 말이 전부가 아니에요",
   "sub": "저도 그날 밤엔 잠이 안 왔어요.",
-  "imgPrompt": "Flat cartoon illustration, apartment entryway at dusk with warm lamp light and shoes by the door, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, small backpack still on her shoulders, standing with drooped shoulders and looking down quietly, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS crouching beside her, seen from behind and slightly to the side so her face is turned away from the viewer, one hand resting gently on Milli's shoulder, warm pastel palette, thick clean outlines, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there, no text"
+  "imgPrompt": "Flat cartoon illustration, apartment entryway at dusk with warm lamp light and shoes by the door, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, small backpack still on her shoulders, standing with drooped shoulders and looking down quietly, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS crouching beside her, seen from behind and slightly to the side so her face is turned away from the viewer, one hand resting gently on Milli's shoulder, warm pastel palette, thick clean outlines, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there, no text",
+  "hook_type": "거울-선언 복합형"
  },
  {
   "type": "script",
@@ -108,6 +109,7 @@
   "follow": "팔로우하고 받기",
   "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
   "variant": "V3",
-  "imgPrompt": "Flat cartoon illustration, cozy living room floor at night with a soft rug and a warm lamp, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, sitting and telling a story with both hands raised, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sitting cross-legged facing her and listening with a warm smile, both faces fully visible, exactly two arms each, warm pastel palette, thick clean outlines, wide 16:9 composition, no text"
+  "imgPrompt": "Flat cartoon illustration, cozy living room floor at night with a soft rug and a warm lamp, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, sitting and telling a story with both hands raised, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sitting cross-legged facing her and listening with a warm smile, both faces fully visible, exactly two arms each, warm pastel palette, thick clean outlines, wide 16:9 composition, no text",
+  "cta_promise": "regular"
  }
 ]

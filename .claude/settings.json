@@ -36,7 +36,9 @@
       "Bash(./scripts/collect-shorts.sh:*)",
       "Bash(sqlite3 data/index.db:*)",
       "Bash(./scripts/log-post.sh:*)",
-      "Bash(python3 scripts/make-reach.py:*)"
+      "Bash(python3 scripts/make-reach.py:*)",
+      "Bash(python3 scripts/score-rules.py:*)",
+      "Bash(./scripts/analyze-reel.sh:*)"
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",

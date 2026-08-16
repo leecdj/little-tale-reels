@@ -6,7 +6,8 @@
   "headline": "아이 재우고 나면\n못 해준 것만 보셨죠",
   "punch": "안 채워줘도 괜찮아요",
   "sub": "저는 매일 밤 못 해준 걸 셌어요.",
-  "imgPrompt": "Flat cartoon illustration, a dim bedroom at night, a child asleep under a blanket, her father sitting on the floor beside the bed in the doorway light, looking at her with a tired thoughtful face, one hand on the mattress, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there"
+  "imgPrompt": "Flat cartoon illustration, a dim bedroom at night, a child asleep under a blanket, her father sitting on the floor beside the bed in the doorway light, looking at her with a tired thoughtful face, one hand on the mattress, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there",
+  "hook_type": "거울-선언 복합형"
  },
  {
   "type": "checklist",
@@ -90,6 +91,7 @@
   "follow": "팔로우하고 받기",
   "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
   "variant": "V4",
-  "imgPrompt": "Flat cartoon illustration, a warm living room at night, a father sitting on the rug laughing while his daughter throws a rolled-up sock toward him, both playful and relaxed, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition"
+  "imgPrompt": "Flat cartoon illustration, a warm living room at night, a father sitting on the rug laughing while his daughter throws a rolled-up sock toward him, both playful and relaxed, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "cta_promise": "regular"
  }
 ]
