@@ -20,6 +20,25 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 🔴 **자막은 1종이다** — 검은 라운드 박스·흰 글씨·한 줄·**18자 이하**([REEL-GRAMMAR](../../../docs/REEL-GRAMMAR.md) §5 · 이식 규칙 `T11`).
 말풍선·❌ 표시·선생님 말풍선을 쓰지 않는다. `make-storyboard.sh` 가 하드 실패시킨다.
 
+## 🔴 역할 분담 — 누가 어디까지 하나 ([ADR-0016](../../../docs/decisions/0016-reel-handoff-three-outputs-capcut-audio.md))
+
+| | 🤖 AI | 👤 주은님 |
+|---|---|---|
+| 주제·구성 | 질문 선정 · 구성 3안 | **택1** (게이트 ⓪) |
+| 대본 | storyboard.json · 스토리보드 PNG | **승인** (게이트 ①) |
+| 그림·영상 | 장면 생성 · Kling 클립 | — |
+| 자막 | **굽는다** (자막 1종 `T11`) | — |
+| 산출물 | `reel.mp4` · `clips/` · `reel.srt` **3종** | **승인** (게이트 ②) |
+| 편집 | — | **CapCut** — 컷·트림·전환 |
+| 🎵 음원 | — | **CapCut에서 넣는다** |
+| 게시 | — | 인스타 앱 |
+
+🔴 **음원은 CTA 문구가 아니라 CapCut에서 붙는다.** ADR-0006 원안(인스타 앱 트렌드 음원)을
+ADR-0016이 갈음했다 — 포기한 것(트렌드 음원 도달 이점 · 저작권 안전)은 거기 적혀 있다.
+
+🔴 **어느 버전을 올렸는지 기록한다** — `data/log.jsonl` 에 `edited: "as-is" | "capcut"`.
+안 적으면 `T11`(자막 통일이 완주율을 올리나) 판정이 섞여서 무의미해진다.
+
 ## 실행 모드
 순차 파이프라인 + **사람 승인 게이트 3개**. 각 단계는 `Agent`로 호출(**`model: "opus"`**),
 데이터는 `output/drafts/{slug}/`에 파일로 넘긴다.
@@ -31,7 +50,8 @@ storyboard.json (reel-writer)
    → 계약 검사 + 스토리보드 PNG (make-storyboard.sh)
    → 👤 승인 게이트 ①  ← 여기까지 비용 0원
    → 장면 생성 + Kling 클립 + 자막 합성 (reel-designer)
-   → 👤 승인 게이트 ②
+   → 👤 승인 게이트 ②  ← mp4 · 클립 · SRT 3종
+   → 👤 CapCut 손질 + 음원 → 인스타 게시
 ```
 
 🔴 **게이트 ①을 건너뛰지 않는다.** 지금까지 삽질의 원인이 "만들고 나서 판단"이었다.
@@ -114,11 +134,26 @@ python3 scripts/check-render.py --reel output/drafts/{slug}
 화풍 드리프트 · 우비/장화 유지 · 부모 얼굴 클로즈업 ·
 🔴 **클립 안에 모델이 구워 넣은 자막이 없는가**(Kling 산출물 결함 — `REEL-DIAGNOSIS` §2③)
 
+## Phase 6-5: 편집 팩 3종 (ADR-0016)
+```bash
+python3 scripts/make-srt.py output/drafts/{slug}
+```
+`output/drafts/{slug}/` 에 **셋 다** 남긴다:
+| 파일 | 무엇 | 쓰는 곳 |
+|---|---|---|
+| `reel.mp4` | 자막 박힌 완성본 | 그대로 올릴 수 있다 |
+| `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
+| `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
+
+⚠️ SRT 타이밍은 **대본 계획값**이다 — 실제 클립 길이와 다를 수 있으니 CapCut에서 맞춘다.
+
 ## Phase 7: 승인 게이트 ② (사람)
-`output/drafts/{slug}/`에 `reel.mp4` · `storyboard.png` · `storyboard.json`을 남긴다.
 🔴 **`SendUserFile`로 `reel.mp4`를 보낸다** — 요약만 쓰지 않는다.
 요약(질문·테마·길이·CTA 변형)은 캡션으로 붙인다. 텔레그램이 설정돼 있으면 폰으로도 전송.
-**자동 게시하지 않는다.** 게시 시 **인스타 앱에서 음원을 얹어야 한다**(API 불가).
+**자동 게시하지 않는다.**
+
+승인 뒤는 주은님 몫이다: **CapCut 손질 + 음원 → 인스타 게시.**
+게시 후 `data/log.jsonl` 에 `edited: "as-is" | "capcut"` 을 남긴다 — 안 적으면 `T11` 판정이 섞인다.
 
 ## 제작 후 기록
 `data/log.jsonl`에 한 줄 (`REEL.md §9` 형식) — 다음 편의 중복 판정 근거다.

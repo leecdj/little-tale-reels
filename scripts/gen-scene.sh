@@ -56,8 +56,25 @@ Keep the background quiet so subtitles stay readable at the bottom of the frame.
 fi
 
 if [ "$RATIO" = "9:16" ]; then
-  COMP='COMPOSITION: tall vertical 9:16. Subject centered and large, occupying the middle band of the frame.
-Leave the bottom fifth calm for subtitles.'
+  # 🔴 "bottom fifth" 는 틀린 수치였다 (2026-08-16 실측으로 정정).
+  #    자막 박스 윗변이 y1345/1920 = **70% 지점**이고, 그 아래 인스타 UI가 하단 18%를 덮는다.
+  #    그림자가 주인공인 편에서 자막이 그림자 몸통을 정통으로 가린 걸 보고 발견했다.
+  #    → 중요한 것은 **위 70% 안에** 다 들어와야 한다.
+  # 🔴 두 번 고쳤다 (2026-08-16 실측).
+  #  ① "bottom fifth" 는 틀린 수치였다 — 자막 박스 윗변이 y1345/1920 = **70% 지점**이다.
+  #     그림자가 주인공인 편에서 자막이 그림자 몸통을 정통으로 가린 걸 보고 발견했다.
+  #  ② 🔴 고치면서 «앱 UI가 하단을 덮는다»고 적었더니 모델이 **그 UI를 그려 넣었다**
+  #     (분홍 바 + 화살표·X 버튼). 화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다.
+  #     → 이유를 설명하지 말고 **"거긴 빈 바닥이다"** 로만 말한다.
+  COMP='COMPOSITION: tall vertical 9:16.
+🔴 CRITICAL FRAMING: every important thing — faces, bodies, hands, cast shadows, key props —
+must sit inside the TOP TWO THIRDS of the picture. The lower third shows nothing but plain
+empty ground or floor. Frame from a slightly high angle so the ground plane and any cast
+shadow land in the MIDDLE of the picture, well above the bottom edge.
+Subject centered and large enough to read on a phone.
+
+🔴 NEVER draw any user interface: no buttons, no arrows, no icons, no bars, no panels,
+no frames, no captions, no phone or screen edges. This is a plain illustration only.'
 else
   # 카드뉴스 CTA는 16:9 원본을 16:6 띠로 잘라 쓴다 — 세로 1/3이 날아간다.
   # 인물과 소품이 위아래로 퍼지면 책·손처럼 장면을 설명하는 것이 잘린다(2026-08-04 실측).

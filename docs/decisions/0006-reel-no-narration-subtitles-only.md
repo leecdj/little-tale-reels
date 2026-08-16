@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-02
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0016 (§2 음원 위치만 — §1 나레이션 없음은 유효)
 ---
 
 # ADR-0006: 릴스에 나레이션을 넣지 않는다 — 자막 + BGM만
@@ -20,8 +20,9 @@ superseded-by:
 ## Decision
 
 1. **나레이션 없음.** 릴스 음성 트랙은 비운다.
-2. **자막 + BGM.** BGM은 렌더에 굽지 않고 **인스타 앱에서 얹는다**(트렌드 음원 사용 +
-   저작권 리스크 회피).
+2. ~~**자막 + BGM.** BGM은 렌더에 굽지 않고 **인스타 앱에서 얹는다**~~
+   🔴 **[ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md)이 갈음했다 (2026-08-16) — 음원은 CapCut에서 굽는다.**
+   포기한 것(트렌드 음원 이점·저작권 안전)은 거기 §Consequences 에 적혀 있다.
 3. **컷 길이 = 글자 수 기반 읽기 시간**으로 계산한다(나레이션 길이 기반 폐기).
 4. 자막은 어떤 배경에서도 읽혀야 한다 — 어두운 오버레이 + **외곽선 9px**.
 5. `USER-TASKS.md` U4-1(Typecast API 키)은 이 결정으로 **보류**된다.
