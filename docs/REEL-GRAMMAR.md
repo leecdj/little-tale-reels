@@ -54,7 +54,7 @@
 | **착지** | 선생님 해설 = 설교 | **아이의 선택**으로 끝난다 | `C0` · North Star |
 | **훅** | 상황 라벨 + 3.8초 정지 | **0.5초에 사건** + 3~5초에 약속 | `C0` C-1 · EXTERNAL-FACTS |
 | **자막** | 6종 혼재 | 🔴 **1종** (검은 라운드 박스·흰 한 줄) | `T11` · @benchmark_a |
-| **루프** | 없음 | 🆕 **심리스 루프 필수** | EXTERNAL-FACTS 2026-08-16 |
+| **루프** | 없음 | 🔴 **보류** — CTA 엔드카드와 양립 불가 (§2) | 사용자 확정 2026-08-16 |
 | **저장 장치** | 없음 | **연재 고리 + 가져갈 것 1개** | EXTERNAL-FACTS |
 | **다양성** | 매번 다른 레시피 | **정체성 고정 · 형식 탐색**(F1·F2 2개) | `R5` 정정 — §6 |
 | **성공 지표** | 없음 | 공유/도달 · 완주율 · 저장/도달 | `SCORECARD` |
@@ -193,7 +193,7 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 
 | 게이트 | 무엇을 본다 |
 |---|---|
-| `scripts/make-storyboard.sh` | 소스 — 글자수 18 · 마크업 금지 · 폐기 필드(`title`·`question`·`board`·`sub`·`midCta`) |
+| `scripts/check-storyboard.py` | 소스 — 글자수 18 · 마크업 금지 · 폐기 필드 (테스트 `check-storyboard.test.sh`) |
 | `scripts/check-render.py --reel` | 픽셀 — 박스 위치·높이·색. 말풍선·스크림·스티커가 되살아나면 알파가 밴드 밖으로 나가 잡힌다 |
 
 합격선·표본은 [`SCORECARD.md`](SCORECARD.md) 가 권위 (`T11` · `✅배선됨`).
@@ -201,10 +201,10 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 > ⚠️ **CTA 엔드카드는 이 규격의 대상이 아니다** — 이야기 밖 프레임이고 권위는
 > [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md)다. 픽셀 게이트도 "불투명하게 찍혔나"만 본다.
 >
-> 🔴 **아직 안 지운 것: 해설자 그 자체.** §5가 지운 건 해설자의 **자막 모양**(흰 말풍선·
-> 캐릭터 스티커)이고, 화자를 지우는 건 §1이다. `make-storyboard.sh` 는 아직
-> `teacherCommentary` 를 **1회 요구**한다 — 스토리보드 스키마 v2 개정에서 「필수」가
-> 「금지」로 뒤집힌다. 그 선생님은 고정 캐스팅 3인에 없어 [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 위반이기도 하다.
+> ✅ **해설자도 지워졌다** (스키마 v2 · 2026-08-16). §5가 지운 건 해설자의 **자막 모양**이고,
+> 화자를 지운 건 §1이다 — `check-storyboard.py` 가 `speaker` 를 `child`·`mom`·`dad` 로 막고
+> `teacherCommentary` 를 폐기 필드로 거절한다. 그 선생님은 고정 캐스팅 3인에 없어
+> [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 위반이기도 했다.
 
 ---
 
