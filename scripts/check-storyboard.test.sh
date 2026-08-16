@@ -137,7 +137,11 @@ t "받침 없는 …니다는 안 잡는다" "$(run "$(mk c_ok2 'cuts[2]["vo"][0
 
 echo "▶ CTA 엔드카드 (S15·S16 — ADR-0009)"
 t "덩어리 누락을 잡는다"     "$(run "$(mk t_miss 'cta.pop("promise")')")"                        "S15 cta.promise"
-t "없는 CTA 그림을 잡는다"   "$(run "$(mk t_img  'cta["img"]="없는파일.png"')")"                  "S15 cta.img 파일 없음"
+# 🔴 파일 존재는 **일부러 안 본다** — 이 계약은 승인 게이트 ①에서 도는데 그때 그림은 아직 없다
+#    (Phase 4에서 만든다). 여기서 요구하면 게이트를 원리적으로 통과할 수 없다(2026-08-16 1호에서 발견).
+t "CTA 그림 파일이 없어도 통과한다(게이트 ① 시점)" \
+  "$(run "$(mk t_img  'cta["img"]="아직없는파일.png"')")"                                "계약 통과"
+t "CTA 그림 이름 자체가 없으면 잡는다" "$(run "$(mk t_noimg 'cta.pop("img")')")"          "S15 cta.img 누락"
 t "버튼 문구 변경을 잡는다"  "$(run "$(mk t_btn  'cta["follow"]="팔로우 해주세요"')")"             "S16 버튼 문구"
 t "제품 줄 토씨 변경을 잡는다" "$(run "$(mk t_soft 'cta["soft"]="곧 나와요."')")"                  "S16 soft"
 t "정체성 문구 누락을 잡는다" "$(run "$(mk t_pro  'cta["promise"]="답할 말을 올려요."')")"         "S16 promise"

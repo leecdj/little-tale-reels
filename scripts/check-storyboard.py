@@ -235,10 +235,13 @@ def check(folder):
     for k in ("title", "promise", "follow", "soft", "variant"):
         if not cta.get(k):
             err.append(f"S15 cta.{k} 누락 — ADR-0009 네 덩어리 + 변형 표기")
+    # 🔴 **파일이 있는지는 안 본다 — 이름이 적혔는지만 본다.** (2026-08-16 릴스 1호에서 발견)
+    #    이 계약은 승인 게이트 ① 에서 돌고, 그때는 그림이 **아직 없다**(Phase 4에서 만든다).
+    #    파일 존재를 여기서 요구하면 게이트 ①을 원리적으로 통과할 수 없고, 그러면
+    #    "그림 만들기 전에 대본을 승인한다"는 게이트의 취지 자체가 무너진다.
+    #    실제 파일은 렌더가 필요할 때 `render-reel-frames.sh` 가 본다.
     if not cta.get("img"):
         err.append("S15 cta.img 누락 — CTA에 장면 그림이 없으면 카드뉴스보다 확실히 약하다")
-    elif not os.path.exists(os.path.join(folder, "scenes", cta["img"])):
-        err.append(f"S15 cta.img 파일 없음: scenes/{cta['img']}")
     if cta.get("promise", "").count(PROMISE_PHRASE) != 1:
         err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
     if cta.get("follow") and cta["follow"] != FOLLOW:

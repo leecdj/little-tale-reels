@@ -32,6 +32,12 @@ bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in dead if c.get(
 kinds = {c.get("kind") for c in d.get("cuts", [])}
 if kinds - {"scene"}:
     bad.append(f"kind={sorted(kinds - {'scene'})} — 제목 카드·해설 프레임은 폐기됐다")
+# 🔴 에셋 존재는 **여기서** 본다. 계약(check-storyboard.py)은 승인 게이트 ①에서 도는데
+# 그때는 그림이 아직 없다 — 거기서 요구하면 게이트를 통과할 수 없다. 렌더는 실제로 파일이 필요하다.
+import os
+cta_img = (d.get("cta") or {}).get("img")
+if cta_img and not os.path.exists(os.path.join(os.path.dirname(sys.argv[1]), "scenes", cta_img)):
+    bad.append(f"cta.img 파일 없음: scenes/{cta_img} — 장면 생성(Phase 4)을 먼저 돌려라")
 if bad:
     print("❌ 폐기된 필드가 남아 있다 (REEL-GRAMMAR §5 자막 1종):")
     for b in bad:

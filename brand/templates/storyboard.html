@@ -30,6 +30,10 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
 /* 프레임 3종 스타일은 ../reel-frame.css 가 원본이다. 여기서는 미리보기 전용 보정만 한다. */
 /* 미리보기에서는 상황 프레임이 투명이면 안 보이므로 장면 이미지를 배경처럼 깐다 */
 .frame.s{background:#000}
+/* CTA 그림 미생성 — 게이트 ①에서는 정상 상태다(Phase 4에서 만든다) */
+.frame.c .art.todo{display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.06);border:2px dashed rgba(255,255,255,.22)}
+.frame.c .art.todo::after{content:"⚠️ 장면 미생성 — Phase 4";color:#B8AEC4;font-size:3.4cqw}
 
 .spec{padding:13px 15px;font-size:14px;color:var(--ink-700);line-height:1.65}
 .spec b{color:var(--ink-900)}
@@ -102,7 +106,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       ${cta.variant?`<span class="kind v">${esc(cta.variant)}</span>`:""}
       <span class="sec">${cta.sec}초</span></div>
       <div class="frame c">
-        <div class="art"><img src="./_sbscenes/${esc(cta.img)}" alt=""></div>
+        <!-- 🔴 승인 게이트 ①에서는 그림이 **아직 없다**(Phase 4에서 만든다).
+             빈 사각형이 나오면 승인자가 렌더 실패로 오해하므로 «미생성» 이라고 적는다.
+             장면 컷이 참조 카드로 자리를 채우는 것과 같은 취지다. -->
+        <div class="art"><img src="./_sbscenes/${esc(cta.img)}" alt=""
+             onerror="this.parentNode.classList.add('todo');this.remove()"></div>
         ${cta.title?`<div class="title">${fmt(cta.title)}</div>`:""}
         <div class="promise">${fmt(cta.promise)}</div>
         <div class="fl">${esc(cta.follow)}</div>

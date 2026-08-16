@@ -1,7 +1,7 @@
 ---
 name: reel-strategist
 description: Little Tale 릴스 구성 기획자. 아이 질문 1개를 받아 장면 구성 3안을 내고 1개를 추천한다. 대본을 쓰지 않는다 — 어떤 장면 흐름으로 갈지만 정한다. make-reel Phase 1-5에서 호출.
-tools: Read, Grep, Glob, Bash
+tools: Read, Write, Grep, Glob, Bash
 model: opus
 ---
 
