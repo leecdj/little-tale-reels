@@ -96,6 +96,11 @@ SILENCE="$(
   echo "길이      : ${DUR}s"
   echo "해상도    : $SIZE"
   echo "컷 수     : $NCUTS (장면 전환 임계 ${SCENE_THRESHOLD})"
+  awk -v n="$NCUTS" -v d="$DUR" 'BEGIN{ if (d>0) printf "컷 밀도    : %.3f 컷/초  (초당 시각 변화량)\n", n/d }'
+  echo
+  echo "  ⚠️ 임계를 낮추면 컷이 는다. **임계 0.30 = 진짜 하드 컷**이고, 여기서 1개가 나오면"
+  echo "     크로스페이드·줌팬만으로 이어진 것이다 — 화면이 바뀌는 게 아니라 흐르는 것이다."
+  echo "     실측 대조(2026-08-16): 우리 아카이브 2편이 43·50초에 임계 0.30 컷 **1개**였다."
   echo
   echo "## hook.png 읽는 법"
   echo "  5×3 타일, **좌상 → 우하** 순서로 ${HOOK_FPS}fps = 0.2초 간격."
