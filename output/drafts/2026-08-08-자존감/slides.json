@@ -35,7 +35,7 @@
  },
  {
   "type": "note",
-  "bg": "mint",
+  "bg": "butter",
   "kicker": "사실은",
   "title": "아이는 창피한 일을\n[[끝까지]] 말해본 적이 없어요",
   "text": "아이 머릿속엔 ==쏟은 순간만== 있어요.",
@@ -60,7 +60,7 @@
  },
  {
   "type": "comic",
-  "bg": "mint",
+  "bg": "butter",
   "kicker": "같은 옷, 다른 저녁",
   "title": "엄마 얘기를 [[끝까지]] 하면\n아이도 자기 얘기를 해요",
   "img": "/assets/esteem-06-comic.png",

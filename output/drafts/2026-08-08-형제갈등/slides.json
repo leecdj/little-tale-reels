@@ -12,7 +12,7 @@
  },
  {
   "type": "checklist",
-  "bg": "mint",
+  "bg": "butter",
   "kicker": "동생 생기고 나서",
   "title": "이 중에 있으면\n아이가 [[관심]]을 확인하는 중이에요",
   "items": [
@@ -52,7 +52,7 @@
  },
  {
   "type": "script",
-  "bg": "mint",
+  "bg": "butter",
   "kicker": "오늘 밤 침대에서",
   "title": "아기였을 때 얘기를 하다가\n다음은 아이한테 물어보세요",
   "lines": [

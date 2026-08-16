@@ -17,7 +17,7 @@ description: Little Tale 카드뉴스를 예쁘고 브랜드 일관되게 이미
 
 ## 입력
 `content-strategist`+`cardnews-writer`가 만든 슬라이드 카피 (JSON 또는 표). 각 슬라이드:
-`type(hook|body|cta)`, `bg(cream|lilac|mint|peach|sky)`, 그리고 type별 텍스트 필드.
+`type(hook|body|cta)`, `bg(cream|lilac|butter|peach|sky)`, 그리고 type별 텍스트 필드.
 
 ## 절차
 
@@ -25,7 +25,7 @@ description: Little Tale 카드뉴스를 예쁘고 브랜드 일관되게 이미
 `brand/templates/cardnews.html`의 `SLIDES` 배열 스키마에 맞춰 데이터를 만든다.
 - `hook{headline, sub?}` · `body{kicker?, title, text?}` · `cta{title, follow, soft}`
 - 줄바꿈은 `\n`. cta의 `soft` 안 `[[강조]]`는 액센트 색으로 렌더됨(예: `[[프로필 링크]]`).
-- 무드 배치 원칙: 후킹=lilac/sky로 시선 끌고, 전개=cream/mint로 차분히, cta=peach로 따뜻하게 마무리(고정 아님 — 주제 톤에 맞춰 조정).
+- 무드 배치 원칙: 후킹=lilac/sky로 시선 끌고, 전개=cream/butter로 차분히, cta=peach로 따뜻하게 마무리(고정 아님 — 주제 톤에 맞춰 조정).
 
 ### 2. 렌더 (로컬 서버 + headless Chrome, 검증된 방식)
 브라우저 프리뷰/‑devtools MCP는 외부 폴더를 정적 스냅샷으로 열거나 프로파일 충돌이 나므로,

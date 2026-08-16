@@ -30,7 +30,7 @@
  },
  {
   "type": "stat",
-  "bg": "mint",
+  "bg": "butter",
   "big": "하루 백 번\n전부 답할 필요 없어요",
   "label": "열 번만 되물어도 아이가 더 말해요",
   "caption": "나머지는 “엄마도 몰라”라고 해도 괜찮아요."
@@ -65,7 +65,7 @@
  },
  {
   "type": "checklist",
-  "bg": "mint",
+  "bg": "butter",
   "kicker": "이번 주에 하나만",
   "title": "되묻기가 어렵다면\n이 세 마디부터",
   "items": [

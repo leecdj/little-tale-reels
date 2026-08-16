@@ -28,7 +28,7 @@
  },
  {
   "type": "stat",
-  "bg": "mint",
+  "bg": "butter",
   "big": "백 번쯤 읽으면\n아이가 먼저 말해요",
   "label": "여기서부터 아이가 바꿔요",
   "caption": "다 외운 다음엔 아이가 이야기를 바꿔요."
@@ -68,7 +68,7 @@
  },
  {
   "type": "list",
-  "bg": "mint",
+  "bg": "butter",
   "kicker": "오늘 밤 물어볼 세 마디",
   "title": "아는 이야기를\n아이 것으로 바꿔요",
   "img": "/assets/repeat-07-list.png",
