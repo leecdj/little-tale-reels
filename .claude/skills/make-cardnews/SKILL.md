@@ -140,12 +140,13 @@ Agent(subagent_type="copy-referee", model="opus")
   그래야 다음 편부터 `check-slides.py` 규칙 16이 기계로 잡는다. 이게 3층 구조의 누적 고리다.
 - 심판은 파일을 안 고친다(읽기 전용 도구). 수정은 오케스트레이터가 한다.
 
-**3층 방어 요약** (`brand/voice.md` §1-5):
+**4층 방어 요약** (`brand/voice.md` §1-5):
 | 층 | 무엇 | 잡는 것 |
 |---|---|---|
 | 1 | `voice.md` §1-5 톤 기준선 | 기준. 사람이 한 번 정한다 |
 | 2 | `data/banned-phrases.tsv` + 규칙 16 | **이미 반려된** 표현. 확실하고 빠르다 |
 | 3 | `copy-referee` | **목록에 없는 새** 은유. 이것만 잡는다 |
+| 4 | `manuscript-referee` (Phase 3-6) | **8장을 이어 읽은 산문 한 편** — 편 단위 서사: 소재가 끝까지 가는가 · 처방에 순서가 있는가 · 제품 압력이 대사를 굽혔는가. 위 세 층은 문장 하나·필드 하나·장 하나를 본다 — 편 전체를 이어 읽는 층은 여기뿐이다 |
 
 ### (2) 자가채점 — 스펙 준수도만
 방법론 출처: `social-media-skills/post-scorer`(내 성과 패턴에 대고 초안을 채점).
@@ -166,6 +167,44 @@ Agent(subagent_type="copy-referee", model="opus")
 
 **승격 조건:** `docs/SWIPE-FILE.md` 성과표에 **실측 3편 이상**이 쌓이면 위 표를 버리고
 "이긴 편의 훅 유형·레시피·CTA와 얼마나 닮았나"로 채점 기준을 교체한다. 그때 이 절을 고친다.
+
+## Phase 3-6: 원고 게이트 (manuscript-referee — 렌더 직전, 편 단위)
+
+위 게이트는 전부 **장(slide) 단위**다 — `check-slides.py` 규칙 1~20, `humanizer`, `copy-referee`,
+Phase 3-5 자가채점 A~I. **8장을 이어 읽었을 때 이야기가 되는지는 아무도 안 봤다.** 형제갈등 편은
+이 장 단위 게이트를 **전부 통과**하고도, 산문으로 이어 읽으면 처방이 셋인데 서로 관계가 없고
+아이 대사 하나가 제품을 본문에 끼워 넣으려다 왜곡돼 있었다. 장 단위를 다 통과한 원고만
+이 심판에 올라간다(설계: `docs/superpowers/specs/2026-08-16-manuscript-gate-design.md`).
+
+**1) 산문 추출.**
+```
+python3 scripts/extract-manuscript.py output/drafts/{slug}
+```
+종료 코드 **2면 멈춘다** — 원고에 구멍이 있다는 뜻이라 심판에 올리면 안 된다(모르는 타입이거나
+아는 타입인데 뽑힌 원고가 없는 장). 어느 장인지 메시지에 나온다. (0=성공 · 1=폴더·JSON 문제)
+
+**2) 심판 호출.**
+```
+Agent(subagent_type="manuscript-referee")
+  입력: output/drafts/{slug}/manuscript.txt 경로 하나만
+  출력: output/drafts/{slug}/manuscript-verdict.md
+```
+🔴 **`manuscript.txt` 경로만 넘긴다.** `slides.json`·`caption.txt`·`meta.json`·렌더 PNG·
+이전 판정문을 주지 않는다 — 장 경계를 보면 "장마다 말은 되네"에 속는다.
+
+🔴 **실패면 Phase 4로 가지 않는다.** 이게 이 절의 존재 이유다.
+
+**3) 실패 시 처리.** `cardnews-writer`에게 **지적된 항목만** 고치게 한다. 원고 전체 재작성은
+금지 — 통과한 항목까지 흔들어 재판정이 무의미해진다.
+
+🔴 **재판정은 새 심판이 한다.** 1차 심판을 이어 부르지 않고, **1차 판정문도 주지 않는다.**
+자기 지적이 고쳐졌는지 보는 눈은 "노력했으니 됐다"로 기운다.
+
+**재작성은 1회.** 두 번째도 실패하면 🔴 **멈추고 사람에게** — 두 번 연속 실패는 문장 문제가
+아니라 앵글이 틀렸다는 신호다.
+
+**산출물.** `manuscript.txt` · `manuscript-verdict.md` 둘 다 편 폴더(`output/drafts/{slug}/`)에
+남기고 커밋한다 — 왜 통과/실패했는지 되짚는 근거다.
 
 ## Phase 4: 디자인 (cardnews-designer)
 - 입력: `03_slides.json`. `cardnews-design` 스킬로 렌더 → `04_render/slide-*.png`.
