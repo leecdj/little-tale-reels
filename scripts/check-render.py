@@ -18,7 +18,8 @@
     (`cardnews-design` 자가 검수).
 
 사용법:
-  check-render.py output/drafts/2026-08-06-슬러그
+  check-render.py output/drafts/2026-08-06-슬러그          # 카드뉴스 (slides.json + slide-*.png)
+  check-render.py --reel output/drafts/2026-08-02-슬러그   # 릴스 (storyboard.json + frames/f-*.png)
 
 종료 코드: 0 = 통과 · 1 = 실패 · 2 = 입력 오류
 """
@@ -41,6 +42,32 @@ SAFE_X = 34
 # peach(253,234,227) butter(249,239,200) sky(226,239,249). mint(226,243,236)은 2026-08-16 폐기.
 # 어느 것도 순백이 아니다 — 그래서 "순백이 지배적"이면 렌더 실패로 단정할 수 있다.
 WHITE_MIN = 252
+
+# ══ 릴스 — 자막 1종 (T11 · docs/REEL-GRAMMAR.md §5) ═══════════════════════
+# 🔴 여기 숫자는 `brand/reel-frame.css` 의 `.cap` 과 **계약 관계**다. 한쪽만 고치면 게이트가
+#    거짓말을 한다. 전부 2026-08-16 실측 렌더값이지 계산값이 아니다:
+#      left/right 8%      → x 86 ~ 993
+#      bottom 23%         → 박스 아랫변 y = 1477
+#      5cqw/1.34 + 2.8cqw → 한 줄 박스 높이 132px  (두 줄이면 205px — 사이가 넓어 안 헷갈린다)
+#      background         → #17131F 불투명 단색 = (23, 19, 31)
+#
+# 🔴 실측이 알려준 것: `word-break:keep-all` 이라 **공백 없는 긴 문자열은 줄바꿈이 아니라
+#    가로로 넘친다.** 그래서 길이 위반이 두 갈래로 나온다 —
+#      · 공백 있는 24자  → 두 줄  (박스 높이 205)      → R11-3 이 잡는다
+#      · 공백 없는 20자  → 가로 넘침 (x 끝 1011)       → R11-2 가 잡는다
+#    한 줄 한계는 공백 없는 19자 · 공백 있는 21자였다. make-storyboard.sh 의 CAP_MAX=18 은
+#    그 둘 중 좁은 쪽(19)보다 한 글자 아래다.
+#
+# 이 게이트가 잡는 것: 말풍선 부활(상단 알파) · 스크림 부활(하단 전체 알파) ·
+#                      캐릭터 스티커(우하단 알파) · 두 줄/넘침 자막 · 색 변형.
+REEL_W, REEL_H = 1080, 1920
+CAP_BG = (0x17, 0x13, 0x1F)
+CAP_X = (86, 993)
+CAP_BOTTOM = 1477
+CAP_H1 = 132
+CAP_TOL = 8          # 반올림·안티에일리어싱 여유
+CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 줄바꿈됐다
+ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
 
 def bg_of(path):
@@ -142,16 +169,114 @@ def check(folder):
     return fails, warns, bgs
 
 
+def check_reel(folder):
+    """릴스 프레임 검수 — 자막이 정말 1종인지 픽셀에서 본다 (T11 층 1 배선).
+
+    소스(storyboard.json)만 보면 "자막을 한 줄 썼다"까지밖에 모른다. 스타일이 하나인지는
+    렌더된 오버레이에만 있다 — 템플릿에 말풍선 한 줄만 되살려도 소스는 그대로 통과한다.
+    """
+    fails, warns = [], []
+    frames_dir = os.path.join(folder, "frames")
+    if not os.path.isdir(frames_dir):
+        sys.exit(f"❌ frames/ 가 없습니다: {frames_dir} (render-reel-frames.sh 를 먼저 돌리세요)")
+
+    pngs = sorted(p for p in os.listdir(frames_dir) if p.startswith("f-") and p.endswith(".png"))
+    if not pngs:
+        sys.exit(f"❌ frames/ 에 f-*.png 가 없습니다: {frames_dir}")
+
+    caps = 0
+    for p in pngs:
+        im = Image.open(os.path.join(frames_dir, p)).convert("RGBA")
+        a = np.array(im)
+
+        # R11-1. 치수 — 9:16 을 벗어나면 합성에서 늘어나거나 잘린다
+        if a.shape[1] != REEL_W or a.shape[0] != REEL_H:
+            fails.append(f"R11-1 치수: {p} {a.shape[1]}x{a.shape[0]} (규격 {REEL_W}x{REEL_H})")
+            continue
+
+        # CTA 엔드카드는 자막이 아니라 이야기 밖 프레임이다 — 규격 권위는 ADR-0009 다.
+        # 여기서는 "불투명하게 찍혔나"만 본다(투명이면 클립 없이 검은 화면이 나간다).
+        if p == "f-cta.png":
+            if (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
+                fails.append(f"R11-1 CTA 프레임이 불투명하지 않다: {p} — 엔드카드는 꽉 찬 판이다")
+            continue
+
+        on = a[:, :, 3] >= ALPHA_ON
+        if not on.any():
+            fails.append(f"R11-2 빈 프레임: {p} — 그려진 픽셀이 0. 자막이 통째로 빠졌다")
+            continue
+
+        ys, xs = np.where(on)
+        y0, y1, x0, x1 = int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max())
+
+        # R11-2. 그려진 것이 자막 박스 **하나뿐**인가.
+        #        말풍선(상단 9%)·스크림(하단 46%)·캐릭터 스티커(우하단)가 있으면 여기서 터진다.
+        #        박스 왼쪽·아랫변이 규격에 맞는데 오른쪽만 넘쳤다면 그건 다른 요소가 아니라
+        #        **자막이 가로로 넘친 것**이다(keep-all 은 공백 없는 문자열을 못 자른다).
+        x_ok = CAP_X[0] - CAP_TOL <= x0 and x1 <= CAP_X[1] + CAP_TOL
+        y_ok = abs(y1 - CAP_BOTTOM) <= CAP_TOL
+        if not x_ok and y_ok and abs(x0 - CAP_X[0]) <= CAP_TOL:
+            fails.append(f"R11-2 자막 넘침: {p} 글자가 x{x1} 까지 나갔다 (박스 오른쪽 {CAP_X[1]}) "
+                         f"— 공백 없이 긴 자막은 줄바꿈이 아니라 화면 밖으로 넘친다. "
+                         f"글자수를 줄여라 (make-storyboard.sh CAP_MAX)")
+            continue
+        if not (x_ok and y_ok):
+            fails.append(
+                f"R11-2 자막 밖 요소: {p} 그려진 영역 x{x0}~{x1} y{y0}~{y1} "
+                f"— 규격은 x{CAP_X[0]}~{CAP_X[1]} · 아랫변 y{CAP_BOTTOM} (±{CAP_TOL}). "
+                f"말풍선·스크림·스티커가 되살아났는지 확인 (REEL-GRAMMAR §5)")
+            continue
+
+        # R11-3. 자막이 두 줄로 넘어갔나 — 넘어가면 박스가 두 배로 커진다
+        h = y1 - y0 + 1
+        if h > CAP_H_MAX:
+            fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {CAP_H1}px 다 "
+                         f"(글자수를 줄여라 · make-storyboard.sh CAP_MAX)")
+        elif abs(h - CAP_H1) > CAP_TOL:
+            warns.append(f"R11-3 박스 높이 {h}px ({p}) — 규격 {CAP_H1}px 와 다르다. "
+                         f"reel-frame.css 의 .cap 을 고쳤다면 이 스크립트 상수도 같이 고칠 것")
+
+        # R11-4. 박스 채움색이 1종인가 — 편마다·컷마다 색이 갈리면 그게 자막 2종이다
+        inner = a[y0 + 20:y1 - 20, x0 + 20:x1 - 20, :3]
+        if inner.size:
+            cols, cnt = np.unique(inner.reshape(-1, 3), axis=0, return_counts=True)
+            fill = tuple(int(v) for v in cols[cnt.argmax()])
+            if fill != CAP_BG:
+                fails.append(f"R11-4 자막 색: {p} 채움색 {fill} ≠ 규격 {CAP_BG} "
+                             f"— 자막은 1종이다 (reel-frame.css --reel-cap-bg)")
+        caps += 1
+
+    return fails, warns, caps
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
+    ap.add_argument("--reel", action="store_true",
+                    help="릴스 프레임(frames/f-*.png)을 자막 1종 규격으로 검수한다 (T11)")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
         sys.exit(2)
 
-    fails, warns, bgs = check(a.folder)
     name = os.path.basename(a.folder.rstrip("/"))
+
+    if a.reel:
+        fails, warns, caps = check_reel(a.folder)
+        if fails:
+            print(f"❌ 릴스 프레임 검수 실패 — {name} ({len(fails)}건)")
+            for f in fails:
+                print(f"   {f}")
+        elif not a.quiet:
+            print(f"✅ 릴스 프레임 검수 통과 — {name} (자막 {caps}장 · 전부 1종)")
+        if not a.quiet:
+            for w in warns:
+                print(f"   ⚠️  {w}")
+            print("   👤 픽셀로 못 보는 것 — 클립 안에 구워진 자막(Kling 산출물 결함)은 "
+                  "scripts/analyze-reel.sh 로 완성본에서 확인")
+        return 1 if fails else 0
+
+    fails, warns, bgs = check(a.folder)
 
     if fails:
         print(f"❌ 렌더 검수 실패 — {name} ({len(fails)}건)")

@@ -4,6 +4,17 @@
 > `REEL.md`=무엇을, `REEL-PSYCHOLOGY.md`=왜, **이 문서=어떻게 쓰는가(포맷)**.
 > 형식의 권위는 [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md).
 
+> 🔴 **경고 — 이 문서의 §1 스키마·§2 프레임표는 낡았다 (2026-08-16).**
+> 여기 적힌 `voice`·`board`·`sub`·`midCta`·`kind:"explain"`·`kind:"title"` 은 전부
+> **폐기됐고, `make-storyboard.sh` 가 하드 실패시킨다.** 이 문서대로 쓰면 게이트를 못 지난다.
+>
+> 살아 있는 규격:
+> - **자막** — [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §5 (1종·1줄·18자·하단 고정). 이게 권위다
+> - **구조** — [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §2 (H·P·B·L 4구간)
+> - **실제 계약** — `scripts/make-storyboard.sh` 의 계약 검사가 유일하게 참인 목록이다
+>
+> 문서 전면 개정은 **스토리보드 스키마 v2**(로드맵 `C2` ③)에서 한다 — 그때 이 경고를 지운다.
+
 ---
 
 ## 1. `storyboard.json` 스키마

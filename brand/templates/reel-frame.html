@@ -21,53 +21,28 @@ const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>")
                    .replace(/\[\[(.+?)\]\]/g,"<em>$1</em>");
 
-const TEACHER = "../assets/character/teacher-cut.png";
-const TEACHER_LABEL = "이야기 선생님";
-
 fetch("./_sb.json").then(r=>r.json()).then(d=>{
   let h = "";
   d.cuts.forEach(c=>{
-    if(c.kind === "title"){
-      /* 제목 카드 — 배경은 클립이 채우고 여기서는 어두운 판 + 제목만 낸다 */
-      h += `<div class="frame s"><div class="titlecard">
-        <div class="t">${fmt(c.title)}</div>
-        ${c.question?`<div class="q">${fmt(c.question)}</div>`:""}
-      </div></div>`;
-    } else if(c.kind === "scene" || c.kind === "situation"){
-      /* 투명 오버레이 — 장면 이미지를 넣지 않는다. 그 자리는 Kling 클립이 채운다.
-         🔴 **대사 한 줄에 프레임 하나**를 뽑는다. 대사가 여러 줄인데 자막이 하나면
-         말이 바뀌어도 글자가 안 바뀐다 = 자막이 아니라 배경이 된다. */
-      const lines = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
-      const teach = !!c.teacherCommentary;
-      (lines.length ? lines : [null]).forEach(line=>{
-        const isChild = line && line.speaker === "child";
-        // 아이 대사는 말풍선(화자를 형태로 구분) · 어른 대사와 코멘터리는 하단
-        const bub = (!teach && isChild) ? line.text : "";
-        const cap = teach ? (line ? line.text : "")
-                          : ((line && !isChild) ? line.text : "");
-        const bad = !teach && c.caption && /❌/.test(c.caption) && line && line.speaker === "mom";
-        h += `<div class="frame s">
-          ${bub?`<div class="bubble">“${fmt(bub)}”</div>`:""}
-          ${teach?`<div class="tsticker"><img src="${TEACHER}" alt=""></div>`:""}
-          ${cap?`<div class="cap${teach?" teach":(bad?" bad":"")}">${bad?"❌ ":""}${fmt(cap)}</div>`:""}
-        </div>`;
-      });
-    } else {
-      h += `<div class="frame e">
-        <div class="chalk">
-          <div class="line">${fmt(c.board)}</div>
-          ${c.sub?`<div class="sub">${fmt(c.sub)}</div>`:""}
-        </div>
-        <div class="teacher"><img src="${TEACHER}" alt=""></div>
-        <span class="tlabel">${TEACHER_LABEL}</span>
-      </div>`;
-      /* 🔴 midCta 를 여기 굽지 않는다. 프레임에 구우면 7초 내내 떠 있어
-         ✅ 대사(페이오프)를 깔고 앉는다. 22초에 떴다 2초 뒤 사라지려면
-         **별도 투명 레이어**여야 한다 → 맨 뒤에 f-mid.png 로 따로 뽑는다.
-         (스토리보드 미리보기는 "이 프레임에 중간 CTA가 붙는다"를 보여주려고 인라인으로 그린다) */
-    }
+    /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
+       (REEL-GRAMMAR §2 H3 「상황 라벨 금지」· §5 「컷별 다른 스타일 금지」).
+       레거시 필드(title·question·board·sub·midCta)는 make-storyboard.sh 계약이 막는다 —
+       여기서 조용히 무시하면 승인본과 영상이 달라진다.
+
+       🔴 **대사 한 줄에 프레임 하나**를 뽑는다. 대사가 여러 줄인데 자막이 하나면
+       말이 바뀌어도 글자가 안 바뀐다 = 자막이 아니라 배경이 된다. */
+    const lines = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
+    (lines.length ? lines : [null]).forEach(line=>{
+      /* 자막은 **순수 텍스트 한 줄**이다. `//`(줄바꿈)·`==강조==` 를 쓰지 않는다 —
+         강조가 붙는 순간 자막이 2종이 되고, 줄바꿈은 §5 「1줄」을 깬다.
+         그래서 fmt() 가 아니라 esc() 다. 계약은 make-storyboard.sh 가 강제한다. */
+      const t = line ? line.text : "";
+      h += `<div class="frame s">${t?`<div class="cap">${esc(t)}</div>`:""}</div>`;
+    });
   });
 
+  /* CTA 는 자막이 아니라 **이야기 밖 엔드카드**다 — 규격 권위는 ADR-0009(네 덩어리)이고
+     §5 「자막 1종」의 적용 대상이 아니다. 여기서만 fmt() 의 [[강조]]를 쓴다. */
   const cta = d.cta;
   if(cta){
     h += `<div class="frame c">
@@ -76,19 +51,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       <div class="promise">${fmt(cta.promise)}</div>
       <div class="fl">${esc(cta.follow)}</div>
       ${cta.soft?`<div class="soft">${fmt(cta.soft)}</div>`:""}
-      ${cta.total?`<div class="track">
-        <div class="lb"><span>${esc(cta.series||"시리즈")}</span>
-          <span><b>${esc(cta.index)}</b> / ${esc(cta.total)}</span></div>
-        <div class="pbar"><i style="width:${Math.max(3,Math.round(cta.index/cta.total*100))}%"></i></div>
-      </div>`:""}
     </div>`;
-  }
-
-  /* 중간 CTA 레이어 — 나머지는 전부 투명이고 하단 띠만 있다.
-     합성에서 `enable='between(t,a,b)'` 로 22초 지점에만 얹는다. */
-  const mid = d.cuts.find(c => c.midCta);
-  if(mid){
-    h += `<div class="frame s"><div class="midcta">${esc(mid.midCta)}</div></div>`;
   }
 
   document.getElementById("stage").innerHTML = h;

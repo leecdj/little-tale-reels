@@ -159,4 +159,88 @@ t "평면색 20%+ 일러스트도 균일한 테두리는 실패시키지 않는�
 t "평면색 20%+ 일러스트에서 R6 경고조차 안 낸다(테두리가 균일하므로)" "$(echo "$OUT5" | grep -c 'R6')" "^0$"
 t "평면색 20%+ 일러스트 exit 0" "$(python3 scripts/check-render.py "$D5" >/dev/null 2>&1; echo $?)" "^0$"
 
+# ══ 릴스 자막 1종 (T11 · REEL-GRAMMAR §5) ═══════════════════════════════
+# 픽스처는 Chrome 없이 PIL 로 그린다 — 규격 좌표(2026-08-16 실측)를 그대로 재현한다.
+echo "▶ --reel · 자막 1종"
+
+mkreel() { # mkreel <이름> — 규격대로 그려진 프레임 2장 + CTA
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  python3 - "$d/frames" <<'PY'
+import sys
+from PIL import Image, ImageDraw
+f = sys.argv[1]
+for n in ("f-0-0", "f-1-0"):
+    im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    # 규격: x 86~993 · 아랫변 y1477 · 한 줄 높이 132 · #17131F
+    ImageDraw.Draw(im).rounded_rectangle([86, 1346, 993, 1477], radius=28,
+                                         fill=(0x17, 0x13, 0x1F, 255))
+    im.save(f"{f}/{n}.png")
+Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/f-cta.png")
+PY
+  echo "$d"
+}
+reel() { python3 scripts/check-render.py --reel "$1" 2>&1; }
+# 픽스처를 깨는 헬퍼: <폴더> <파이썬 본문> — f-1-0.png 을 다시 그린다
+break_frame() { python3 - "$1/frames/f-1-0.png" <<PY
+from PIL import Image, ImageDraw
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+d = ImageDraw.Draw(im)
+$2
+im.save("$1/frames/f-1-0.png")
+PY
+}
+
+R="$(mkreel reelok)"
+t "규격대로 그린 프레임은 통과"  "$(reel "$R")" "릴스 프레임 검수 통과"
+t "통과는 exit 0"               "$(python3 scripts/check-render.py --reel "$R" >/dev/null 2>&1; echo $?)" "^0$"
+
+# 말풍선 부활 — 상단 9% 에 흰 판이 생기면 자막이 2종이 된다 (2026-08-16 이전 실제 모습)
+R="$(mkreel bubble)"
+break_frame "$R" 'd.rounded_rectangle([86,1346,993,1477],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rounded_rectangle([75,172,1004,460],radius=72,fill=(255,255,255,255))'
+t "말풍선 부활을 잡는다"        "$(reel "$R")" "R11-2 자막 밖 요소"
+
+# 캐릭터 스티커 부활 — 우하단. ADR-0007 위반이기도 하다
+R="$(mkreel sticker)"
+break_frame "$R" 'd.rounded_rectangle([86,1346,993,1477],radius=28,fill=(0x17,0x13,0x1F,255))
+d.ellipse([700,1500,1070,1900],fill=(210,160,120,255))'
+t "캐릭터 스티커 부활을 잡는다"  "$(reel "$R")" "R11-2 자막 밖 요소"
+
+# 두 줄 자막 — 박스 높이가 132 → 205 로 뛴다
+R="$(mkreel twoline)"
+break_frame "$R" 'd.rounded_rectangle([86,1273,993,1477],radius=28,fill=(0x17,0x13,0x1F,255))'
+t "두 줄 자막을 잡는다"          "$(reel "$R")" "R11-3 자막 줄바꿈"
+
+# 가로 넘침 — keep-all 은 공백 없는 문자열을 못 자른다. 줄바꿈이 아니라 화면 밖으로 나간다
+R="$(mkreel overflow)"
+break_frame "$R" 'd.rounded_rectangle([86,1346,993,1477],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([994,1390,1050,1440],fill=(255,255,255,255))'
+t "가로 넘침을 잡는다"          "$(reel "$R")" "R11-2 자막 넘침"
+t "넘침은 「자막 밖 요소」로 오진하지 않는다" "$(reel "$R" | grep -c '자막 밖 요소')" "^0$"
+
+# 색 변형 — 편마다 자막 색이 갈리면 그게 「1종」이 아니다
+R="$(mkreel color)"
+break_frame "$R" 'd.rounded_rectangle([86,1346,993,1477],radius=28,fill=(255,255,255,255))'
+t "자막 색 변형을 잡는다"        "$(reel "$R")" "R11-4 자막 색"
+
+# 빈 프레임 — 렌더가 자막을 통째로 떨어뜨린 경우 (카드뉴스 R2 와 같은 사고 유형)
+R="$(mkreel empty)"
+python3 -c "
+from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-1-0.png')"
+t "빈 프레임을 잡는다"          "$(reel "$R")" "R11-2 빈 프레임"
+
+# 치수 — 9:16 을 벗어나면 합성에서 늘어난다
+R="$(mkreel size)"
+python3 -c "
+from PIL import Image; Image.new('RGBA',(1080,1350),(0,0,0,0)).save('$R/frames/f-1-0.png')"
+t "릴스 치수 이탈을 잡는다"      "$(reel "$R")" "R11-1 치수"
+
+# CTA 엔드카드는 불투명해야 한다 — 투명하면 클립 없이 검은 화면이 나간다
+R="$(mkreel ctatrans)"
+python3 -c "
+from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-cta.png')"
+t "투명 CTA 엔드카드를 잡는다"   "$(reel "$R")" "CTA 프레임이 불투명하지 않다"
+
+t "frames/ 가 없으면 오류"      "$(python3 scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

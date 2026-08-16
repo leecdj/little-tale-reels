@@ -15,7 +15,8 @@ SRC="$DIR/storyboard.json"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=4599
 
-# 렌더 전 계약 검사 — ADR-0010(형식) + ADR-0009(CTA 4덩어리) + 절대룰 1.
+# 렌더 전 계약 검사 — ADR-0010(형식) + ADR-0009(CTA 4덩어리) + 절대룰 1
+#                    + REEL-GRAMMAR §5 「자막 1종」(이식 규칙 T11 · SCORECARD 층 1).
 # 왜 여기서 거는가: 렌더된 뒤에 틀린 걸 알면 영상 생성까지 되돌려야 한다.
 # 이 단계 비용은 0원이고, 여기서 걸리는 것은 전부 파일 한 줄 고치면 끝난다.
 python3 - "$SRC" <<'PY'
@@ -23,35 +24,47 @@ import json, os, re, sys
 
 SOFT = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
 # (중간 CTA 는 2026-08-08 폐기 — 페이오프를 깔고 앉았다)
-TEACHER = os.path.join("brand", "assets", "character", "teacher-cut.png")
+
+# ── 🔴 자막 1종 (T11 · REEL-GRAMMAR §5) ──
+# 화면에 나가는 글은 자막 하나뿐이고, **한 줄을 넘기면 안 된다.**
+# CAP_MAX 는 추측이 아니라 실측이다: 1080px 폭에서 박스 안쪽 폭 812px · Jua 50px 기준
+# 한 줄에 들어가는 최대 길이(2026-08-16 렌더로 확인). 이 값을 올리면 자막이 두 줄이 되고
+# 박스 높이가 두 배가 돼 §5 규격이 무너진다 — `check-render.py --reel` 이 픽셀에서 잡는다.
+CAP_MAX = 18
+# 자막에 쓸 수 없는 마크업. `//` 는 줄바꿈이고 `==`·`[[` 는 강조라, 붙는 순간 자막이 2종이 된다.
+CAP_MARKUP = ("//", "==", "[[")
+# v1 잔재 필드 — 렌더 경로가 사라졌다. 조용히 무시하면 승인본과 영상이 달라진다.
+DEAD_FIELDS = {
+    "title":    "제목 카드 폐기 — 상황 라벨은 훅이 아니다 (REEL-GRAMMAR §2 H3). 열린 고리를 vo 대사로 옮겨라",
+    "question": "제목 카드 폐기 — 질문은 자막(vo)으로 낸다 (REEL-GRAMMAR §2 H3)",
+    "board":    "해설(칠판) 프레임 폐기 — 해설자를 지운다 (REEL-GRAMMAR §1)",
+    "sub":      "해설(칠판) 프레임 폐기 (REEL-GRAMMAR §1)",
+    "midCta":   "중간 CTA 폐기 (2026-08-08) — 페이오프를 깔고 앉았다",
+}
 
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 cuts, cta = d.get("cuts", []), d.get("cta") or {}
 err, warn = [], []
 
 # ── 에셋 ── 없는 파일로 렌더하면 빈 칸이 조용히 나온다
-if not os.path.exists(TEACHER):
-    err.append(f"이야기 선생님 참조 시트 없음: {TEACHER} (ADR-0010 §4)")
 for c in cuts:
     if c.get("card") and not os.path.exists(os.path.join("brand", "assets", "cards", c["card"])):
         err.append(f"컷{c.get('n')}: 없는 카드 {c['card']}")
 
-# ── 형식 ── 드라마 구조: 전부 움직이는 장면. 정지 해설 프레임을 쓰지 않는다.
-# 옛 상황↔해설 교차 구조는 폐기됐다 — 39초 중 19초가 정지라 처졌다(2026-08-08).
+# ── 형식 ── 전부 움직이는 장면. 정지 해설 프레임도 제목 카드도 쓰지 않는다.
+# 옛 상황↔해설 교차 구조는 2026-08-08 폐기(39초 중 19초가 정지라 처졌다),
+# 제목 카드는 2026-08-16 폐기(훅 3.8초 정지 + 위계 역전 — REEL-DIAGNOSIS §2①).
 kinds = [c.get("kind") for c in cuts]
-if kinds[:1] != ["title"]:
-    err.append("첫 프레임이 제목 카드(kind='title')가 아님 — 드라마 에피소드 제목이 훅이다")
-if set(kinds[1:]) != {"scene"}:
-    err.append(f"제목 뒤는 전부 kind='scene' 이어야 한다 (정지 해설 프레임 폐기): {kinds[1:]}")
-if not (5 <= len(cuts) - 1 <= 7):
-    err.append(f"장면이 {len(cuts)-1}개 — 5~7개여야 한다")
-t0 = cuts[0] if cuts else {}
-if not t0.get("title"):
-    err.append("제목(title)이 비었다")
-elif "때" not in t0["title"]:
-    err.append(f"제목이 'OO할 때' 형식이 아님: {t0['title']!r} — 상황을 호명해야 자기 얘기가 된다")
-if not ((t0.get("vo") or [{}])[0].get("speaker") == "teacher"):
-    err.append("제목은 선생님이 질문형으로 읽는다 — vo[0].speaker='teacher'")
+if set(kinds) != {"scene"}:
+    err.append(f"컷은 전부 kind='scene' 이어야 한다 (제목 카드·해설 프레임 폐기): {kinds}")
+if not (5 <= len(cuts) <= 8):
+    err.append(f"장면이 {len(cuts)}개 — 5~8개여야 한다")
+
+# ── 죽은 필드 ── 렌더가 안 받는 걸 들고 있으면 승인본과 영상이 갈린다
+for c in cuts:
+    for k, why in DEAD_FIELDS.items():
+        if c.get(k):
+            err.append(f"컷{c.get('n')}.{k}: 폐기된 필드 — {why}")
 
 # ── 기승전결 ── 네 박자가 다 있어야 드라마다
 beats = "".join(c.get("beat", "") for c in cuts)
@@ -60,13 +73,37 @@ for b in ("기", "승", "전", "결"):
         err.append(f"'{b}' 박자가 없음 — 기승전결이 다 있어야 한다 (beat 필드)")
 
 # ── 훅 ── 첫 컷은 아이의 말로 연다. 갈등부터 시작하고 설명은 뒤로 민다.
-first = cuts[1] if len(cuts) > 1 else {}
+first = cuts[0] if cuts else {}
 fvo = (first.get("vo") or [{}])
 fvo = fvo[0] if isinstance(fvo, list) else fvo
 if fvo.get("speaker") != "child":
-    err.append("제목 다음 첫 장면이 아이 대사로 시작하지 않음 — 이야기는 아이의 말로 연다")
+    err.append("첫 장면이 아이 대사로 시작하지 않음 — 이야기는 아이의 말로 연다")
+
+# ── 🔴 자막 1줄 (T11 · REEL-GRAMMAR §5) ──
+# 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 **아무도 안 봤다** —
+# 해요체 검사조차 board·sub 만 봤고, 그래서 깨진 자막이 8일간 안 걸렸다(LESSONS §2).
+def cap_lines(c):
+    vo = c.get("vo")
+    return vo if isinstance(vo, list) else ([vo] if vo else [])
+
+for c in cuts:
+    for i, line in enumerate(cap_lines(c)):
+        t = (line or {}).get("text", "")
+        if not t:
+            err.append(f"컷{c.get('n')}.vo[{i}]: 자막이 비었다")
+            continue
+        if len(t) > CAP_MAX:
+            err.append(f"컷{c.get('n')}.vo[{i}]: 자막 {len(t)}자 — {CAP_MAX}자 이하여야 한다 "
+                       f"(두 줄이 되면 §5 박스 규격이 무너진다): {t!r}")
+        for mk in CAP_MARKUP:
+            if mk in t:
+                err.append(f"컷{c.get('n')}.vo[{i}]: 자막에 {mk!r} — 자막은 순수 텍스트 한 줄이다 "
+                           f"(강조·줄바꿈이 붙으면 자막이 2종이 된다)")
 
 # ── 선생님 코멘터리 ── 편당 정확히 1회, 마지막 장면에서만(착지)
+# ⚠️ 2026-08-16: 선생님의 **자막 모양**은 사라졌다(흰 말풍선·캐릭터 스티커 → 자막 1종).
+#    선생님이라는 **화자 자체**를 지우는 건 REEL-GRAMMAR §1 이고, 스토리보드 스키마 v2
+#    개정(로드맵 C2 ③)에서 한다. 그때 이 검사는 「필수」에서 「금지」로 뒤집힌다.
 tc = [c for c in cuts if c.get("teacherCommentary")]
 if len(tc) != 1:
     err.append(f"선생님 코멘터리가 {len(tc)}개 — 편당 정확히 1회다 (여러 번이면 다시 주석 슬라이드가 된다)")
@@ -113,10 +150,12 @@ def hapnida(t):
     return [m.group(0) for m in re.finditer(r"([가-힣])니다", t or "")
             if (ord(m.group(1)) - 0xAC00) % 28 == 17]
 
+# 🔴 검사 대상은 **화면에 나가는 자막**(vo[].text)이다. 2026-08-16 이전에는 board·sub 만 봤고
+#    vo[].text 는 아무도 안 봤다 — 그 사각지대에서 깨진 자막이 8일간 살아남았다(LESSONS §2).
 for c in cuts:
-    for k in ("voice", "caption", "board", "sub", "midCta"):
-        for hit in hapnida(c.get(k)):
-            err.append(f"컷{c.get('n')}.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+    for i, line in enumerate(cap_lines(c)):
+        for hit in hapnida((line or {}).get("text")):
+            err.append(f"컷{c.get('n')}.vo[{i}]: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
 for k in ("title", "promise", "follow", "soft"):
     for hit in hapnida(cta.get(k)):
         err.append(f"cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
@@ -126,8 +165,8 @@ if err:
     for e in err: print("   -", e)
     sys.exit(1)
 for w in warn: print("⚠️", w)
-vids = kinds.count("situation")
-print(f"✓ 계약 통과 · {secs}초 · 영상 생성 {vids}컷 · CTA {cta.get('variant')}")
+caps = sum(len(cap_lines(c)) for c in cuts)
+print(f"✓ 계약 통과 · {secs}초 · 영상 생성 {len(cuts)}컷 · 자막 {caps}장(1종) · CTA {cta.get('variant')}")
 PY
 
 cp brand/templates/storyboard.html brand/_sbview.html

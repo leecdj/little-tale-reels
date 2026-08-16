@@ -23,7 +23,7 @@ h1{font-family:var(--font-display);font-size:40px;color:var(--ink-900);letter-sp
   border-bottom:1px solid #EFE9E1}
 .cut .no{font-family:var(--font-display);font-size:19px;color:var(--ink-900)}
 .cut .kind{border-radius:999px;padding:3px 11px;font-size:13px;color:#fff}
-.kind.s{background:#D9603F}.kind.e{background:#5E7F9B}.kind.c{background:#3B3330}
+.kind.s{background:#D9603F}.kind.c{background:#3B3330}
 .kind.v{background:#7C8DA8}
 .cut .sec{margin-left:auto;font-size:14px;color:var(--ink-500);font-variant-numeric:tabular-nums}
 
@@ -46,85 +46,43 @@ const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>")
                    .replace(/\[\[(.+?)\]\]/g,"<em>$1</em>");
 
-/* 선생님은 고정 캐스팅이다(ADR-0010 §4) — 편 폴더가 아니라 브랜드 에셋에서 온다.
- * 라벨도 여기서 고정한다. 편마다 호칭이 바뀌면 같은 인물로 안 읽힌다. */
-const TEACHER = "../assets/character/teacher-cut.png";
-const TEACHER_LABEL = "이야기 선생님";
-
 fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const m=d.meta, cuts=d.cuts, cta=d.cta;
   const total=cuts.reduce((a,c)=>a+c.sec,0)+(cta?cta.sec:0);
-  const vids=cuts.filter(c=>c.kind==="situation").length;
+  const vids=cuts.length;
 
   let h=`<div class="head"><h1>${esc(m.title)}</h1>
     <span class="pill">${esc(m.pillar)}</span>
     <span class="pill q">${esc(m.theme)}</span></div>
     <p class="meta">총 <b>${total}초</b> · 컷 ${cuts.length}+CTA ·
-      🎬 영상 생성 <b>${vids}컷</b> (나머지는 HTML 렌더 — 생성 비용 0)</p>
+      🎬 영상 생성 <b>${vids}컷</b> (전부 움직인다 — 정지 프레임 폐기) ·
+      💬 자막 <b>${cuts.reduce((a,c)=>a+((Array.isArray(c.vo)?c.vo:(c.vo?[c.vo]:[])).length),0)}장</b> · 1종 고정</p>
     <p class="note">${esc(m.note)}</p><div class="board">`;
 
+  /* 🔴 컷은 전부 상황 프레임이고 자막은 1종이다 (T11 · REEL-GRAMMAR §5).
+   * 제목 카드·해설(칠판) 프레임·말풍선·❌ 변형은 v2에서 폐기됐다.
+   * 미리보기는 **첫 대사 한 줄만** 자막으로 그린다 — 실물은 대사마다 프레임을 나누므로
+   * (render-reel-frames.sh) 나머지 대사는 아래 스펙란에서 확인한다. */
   cuts.forEach(c=>{
-    // drama 구조에서는 전부 scene 이다. situation/explain 은 옛 교차 구조(폐기).
-    const isS = c.kind === "scene" || c.kind === "situation";
     h+=`<div class="cut"><div class="bar">
         <span class="no">${c.n}</span>
-        <span class="kind ${c.kind==="title"?"c":(isS?"s":"e")}">${c.kind==="title"?"🏷 제목":(isS?"🎬 장면":"📋 해설")}</span>
+        <span class="kind s">🎬 장면</span>
         ${c.beat?`<span class="kind v">${esc(c.beat)}</span>`:""}
         <span class="sec">${c.sec}초</span></div>`;
-    if(c.kind === "title"){
-      h+=`<div class="frame s"><img src="./_sbscenes/${esc(c.img)}" alt="">
-        <div class="titlecard"><div class="t">${fmt(c.title)}</div>
-        ${c.question?`<div class="q">${fmt(c.question)}</div>`:""}</div>
-      </div>
-      <div class="spec">
-        <div class="row"><span class="k">제목</span><b>${fmt(c.title)}</b></div>
-        <div class="row"><span class="k">낭독</span>${esc((c.vo&&c.vo[0])?c.vo[0].text:"")} — teacher</div>
-        <div class="row"><span class="k">제작</span>첫 장면 클립 위에 제목 판을 얹는다</div>
-        <div class="asset">${esc(c.img)}</div>
-      </div></div>`;
-      return;
-    }
-    if(isS){
-      // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
-      const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;
-      const ls = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
-      const teach = !!c.teacherCommentary;
-      const first = ls[0];
-      const bubble = (!teach && first && first.speaker === "child") ? first.text : "";
-      const adult  = (!teach && first && first.speaker !== "child") ? first.text : "";
-      const badMark = (c.caption && /❌/.test(c.caption) && first && first.speaker === "mom");
-      const capText = teach ? (first ? first.text : "") : adult;
-      h+=`<div class="frame s"><img src="${src}" alt="">
-        ${bubble?`<div class="bubble">“${fmt(bubble)}”</div>`:""}
-        ${teach?`<div class="tsticker"><img src="${TEACHER}" alt=""></div>`:""}
-        ${capText?`<div class="cap${teach?" teach":(badMark?" bad":"")}">${badMark?"❌ ":""}${fmt(capText)}</div>`:""}
-      </div>
-      <div class="spec">
-        <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>
-        ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"대사"}</span>
-            <b>“${esc(v.text)}”</b> — ${esc(v.speaker)}${teach?" (장면 위 코멘터리)":""}</div>`).join("")}
-        <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
-        <div class="asset">${c.img?esc(c.img)+" (생성됨)":"⚠️ 장면 미생성"}</div>
-      </div>`;
-    }else{
-      h+=`<div class="frame e">
-          <div class="chalk">
-            <div class="line">${fmt(c.board)}</div>
-            ${c.sub?`<div class="sub">${fmt(c.sub)}</div>`:""}
-          </div>
-          <div class="teacher"><img src="${TEACHER}" alt=""></div>
-          <span class="tlabel">${TEACHER_LABEL}</span>
-          ${c.midCta?`<div class="midcta">${esc(c.midCta)}</div>`:""}
-        </div>
-      <div class="spec">
-        <div class="row"><span class="k">판서</span><b>${fmt(c.board)}</b></div>
-        ${c.sub?`<div class="row"><span class="k">보조</span>${fmt(c.sub)}</div>`:""}
-        ${c.midCta?`<div class="row"><span class="k">중간</span><b>${esc(c.midCta)}</b> — 22초 CTA (ADR-0010 §6)</div>`:""}
-        <div class="row"><span class="k">제작</span>HTML 렌더 — 분필 글씨가 왼→오른쪽으로 나타남</div>
-        <div class="asset">${TEACHER} (누끼)</div>
-      </div>`;
-    }
-    h+=`</div>`;
+    // 생성된 장면(img)이 있으면 그걸 쓰고, 아직 없으면 참조 카드로 자리를 채운다
+    const src = c.img ? `./_sbscenes/${esc(c.img)}` : `../assets/cards/${esc(c.card)}`;
+    const ls = Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []);
+    const capText = ls[0] ? ls[0].text : "";
+    h+=`<div class="frame s"><img src="${src}" alt="">
+      ${capText?`<div class="cap">${esc(capText)}</div>`:""}
+    </div>
+    <div class="spec">
+      <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>
+      ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"자막"}</span>
+          <b>“${esc(v.text)}”</b> — ${esc(v.speaker)} · ${esc(v.text).length}자</div>`).join("")}
+      <div class="row"><span class="k">모션</span>${esc(c.motion)}</div>
+      <div class="asset">${c.img?esc(c.img)+" (생성됨)":"⚠️ 장면 미생성"}</div>
+    </div></div>`;
   });
 
   /* CTA = ADR-0009 네 덩어리 (title 호명 · promise 정기성 · follow 행동 · soft 제품 예고)
@@ -140,11 +98,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         <div class="promise">${fmt(cta.promise)}</div>
         <div class="fl">${esc(cta.follow)}</div>
         ${cta.soft?`<div class="soft">${fmt(cta.soft)}</div>`:""}
-        ${cta.total?`<div class="track">
-          <div class="lb"><span>${esc(cta.series||"시리즈")}</span>
-            <span><b>${esc(cta.index)}</b> / ${esc(cta.total)}</span></div>
-          <div class="pbar"><i style="width:${Math.max(3,Math.round(cta.index/cta.total*100))}%"></i></div>
-        </div>`:""}
       </div>
       <div class="spec">
         <div class="row"><span class="k">변형</span><b>${esc(cta.variant||"—")}</b> — REEL-CTA-VARIANTS 순환</div>

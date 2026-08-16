@@ -11,12 +11,15 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 (카드뉴스는 `make-cardnews`)
 
 ## 먼저 읽는다
-[ADR-0010](../../../docs/decisions/0010-reel-format-hybrid-storyboard.md)(형식 권위) ·
-`docs/REEL.md`(제작 지침) · `docs/REEL-SCRIPT.md`(스키마·포맷) ·
-`docs/REEL-CTA-VARIANTS.md`(CTA) · `docs/VIDEO.md`(구현 함정)
+🔴 **`docs/REEL-GRAMMAR.md` 가 릴스 문법의 권위다** (`REEL.md` 를 갈음 · 2026-08-16) ·
+[ADR-0010](../../../docs/decisions/0010-reel-format-hybrid-storyboard.md)(형식) ·
+`docs/REEL-CTA-VARIANTS.md`(CTA) · `docs/VIDEO.md`(구현 함정) ·
+⚠️ `docs/REEL-SCRIPT.md` 는 §1 스키마가 낡았다 — 문서 맨 위 경고를 먼저 읽는다
 
 ## 형식 한 줄
-**상황(영상)↔해설(칠판) 교차 6프레임 + CTA = 40초.** 영상 생성은 상황 3컷만(편당 $X).
+**전부 움직이는 장면 5~8컷 + CTA 엔드카드.** 제목 카드·칠판 해설 프레임은 폐기됐다.
+🔴 **자막은 1종이다** — 검은 라운드 박스·흰 글씨·한 줄·**18자 이하**([REEL-GRAMMAR](../../../docs/REEL-GRAMMAR.md) §5 · 이식 규칙 `T11`).
+말풍선·❌ 표시·선생님 말풍선을 쓰지 않는다. `make-storyboard.sh` 가 하드 실패시킨다.
 
 ## 실행 모드
 순차 파이프라인 + **사람 승인 게이트 2개**. 각 단계는 `Agent`로 호출(**`model: "opus"`**),
@@ -76,13 +79,24 @@ storyboard.json (reel-writer)
 - 모델 이름·파라미터는 로그인 뒤 `model list`로 실측한다. `reel-designer.md §2`의
   `[확인 필요]` 항목을 채우기 전에는 **명령을 지어내지 않는다**
 - **태우기 전에 `generate cost`로 확인.** 상한 월 $X, 누계는 `docs/COST.md`
+- 자막 오버레이는 `./scripts/render-reel-frames.sh output/drafts/{slug}` 로 뽑는다
+  (투명 PNG 1080×1920 · 대사 한 줄에 프레임 하나)
 - ⚠️ **합성 스크립트는 아직 없다** — `scripts/_archive/`의 옛 파이프라인은 폐기됐다.
   1편은 수동 합성하고, 반복되는 단계가 드러나면 그때 스크립트로 굳힌다
 
+## Phase 5-1: 🔴 자막 게이트 (기계 · 합성 전)
+```bash
+python3 scripts/check-render.py --reel output/drafts/{slug}
+```
+프레임을 **픽셀에서** 잰다 — 자막 박스가 규격 위치·높이·색인지(`T11` · `REEL-GRAMMAR` §5).
+소스 게이트(Phase 3)는 글자수까지밖에 못 본다. **말풍선이 되살아났는지는 렌더에만 있다.**
+🔴 **실패하면 합성으로 안 간다.** 클립을 태우기 전에 여기서 막는다.
+
 ## Phase 6: 자가 검수
 `REEL.md §8`의 **사람 체크리스트**를 전부 통과해야 한다.
-기계가 잡는 것은 Phase 3에서 이미 걸렀으니 여기서는 **눈으로만 볼 수 있는 것**을 본다:
-화풍 드리프트 · 우비/장화 유지 · 부모 얼굴 클로즈업 · 선생님이 해설에만 · 중간 CTA가 스치듯인가
+기계가 잡는 것은 Phase 3·5-1에서 이미 걸렀으니 여기서는 **눈으로만 볼 수 있는 것**을 본다:
+화풍 드리프트 · 우비/장화 유지 · 부모 얼굴 클로즈업 ·
+🔴 **클립 안에 모델이 구워 넣은 자막이 없는가**(Kling 산출물 결함 — `REEL-DIAGNOSIS` §2③)
 
 ## Phase 7: 승인 게이트 ② (사람)
 `output/drafts/{slug}/`에 `reel.mp4` · `storyboard.png` · `storyboard.json`을 남긴다.

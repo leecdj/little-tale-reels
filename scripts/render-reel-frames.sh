@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# 릴스 프레임 렌더 — 1080×1920 PNG 7장.
+# 릴스 프레임 렌더 — 1080×1920 PNG.
 #
-#   상황(situation) → **투명 오버레이**  (클립 위에 얹는다)
-#   해설(explain)   → 불투명 전체 프레임
-#   CTA             → 불투명 전체 프레임
+#   장면(scene) → **투명 오버레이** — 자막 1종만 얹힌다 (T11 · REEL-GRAMMAR §5)
+#   CTA         → 불투명 전체 프레임 (이야기 밖 엔드카드 · ADR-0009)
+#
+# 제목 카드·해설(칠판) 프레임은 2026-08-16 폐기 — 한 편에 자막이 6종이라 완주가 깎였다
+# (REEL-DIAGNOSIS §2②). 규격 준수는 렌더 뒤 `check-render.py --reel` 이 픽셀에서 판정한다.
 #
 # 왜 세로로 쌓아 한 번에 찍고 자르는가: Chrome 을 프레임마다 띄우면 프로파일 충돌 +
 # 좀비 프로세스가 쌓인다 (docs/VIDEO.md 함정 4).
@@ -18,6 +20,26 @@ SRC="$DIR/storyboard.json"
 
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=4599
+
+# 🔴 레거시 필드 가드 — 이 스크립트는 make-storyboard.sh 없이도 단독 실행된다.
+# 템플릿이 안 받는 필드를 조용히 무시하면 승인본과 영상이 갈린다(그래서 여기서 한 번 더 본다).
+# **frames/ 를 지우기 전에** 본다 — 계약 위반으로 죽으면서 지난 렌더까지 날리면 안 된다.
+python3 - "$SRC" <<'PY' || exit 1
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+dead = ("title", "question", "board", "sub", "midCta")
+bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in dead if c.get(k)]
+kinds = {c.get("kind") for c in d.get("cuts", [])}
+if kinds - {"scene"}:
+    bad.append(f"kind={sorted(kinds - {'scene'})} — 제목 카드·해설 프레임은 폐기됐다")
+if bad:
+    print("❌ 폐기된 필드가 남아 있다 (REEL-GRAMMAR §5 자막 1종):")
+    for b in bad:
+        print("   -", b)
+    print("   → scripts/make-storyboard.sh 로 계약을 먼저 통과시켜라")
+    sys.exit(1)
+PY
+
 OUT="$DIR/frames"; rm -rf "$OUT"; mkdir -p "$OUT"
 
 # 프레임 목록 — **대사 한 줄에 프레임 하나**다. 이름이 곧 파일명이 된다: f-{컷}-{줄}.png
