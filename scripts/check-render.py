@@ -46,7 +46,8 @@ WHITE_MIN = 252
 # ══ 릴스 — 자막 1종 (T11 · docs/REEL-GRAMMAR.md §5) ═══════════════════════
 # 🔴 여기 숫자는 `brand/reel-frame.css` 의 `.cap` 과 **계약 관계**다. 한쪽만 고치면 게이트가
 #    거짓말을 한다. 전부 2026-08-16 실측 렌더값이지 계산값이 아니다:
-#      left/right 8%      → x 86 ~ 993
+#      max-width 84%      → 박스는 **글자를 감싸고 가로 중앙**에 온다. x 86~993 은 폭이 아니라
+#                           **넘으면 안 되는 안전폭**이다 (짧은 자막은 훨씬 좁다)
 #      bottom 23%         → 박스 아랫변 y = 1477
 #      5cqw/1.34 + 2.8cqw → 한 줄 박스 높이 132px  (두 줄이면 205px — 사이가 넓어 안 헷갈린다)
 #      background         → #17131F 불투명 단색 = (23, 19, 31)
@@ -67,6 +68,9 @@ CAP_BOTTOM = 1477
 CAP_H1 = 132
 CAP_TOL = 8          # 반올림·안티에일리어싱 여유
 CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 줄바꿈됐다
+# 자막은 아랫변이 고정이고 **위로만** 자란다(3줄이어도 y1200). 이 선보다 위에 그려진 것은
+# 자막이 길어진 게 아니라 **다른 요소**다 — 말풍선(상단 9%)·스크림·스티커가 여기서 갈린다.
+CAP_TOP_MIN = 1200
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
 
@@ -211,27 +215,41 @@ def check_reel(folder):
 
         # R11-2. 그려진 것이 자막 박스 **하나뿐**인가.
         #        말풍선(상단 9%)·스크림(하단 46%)·캐릭터 스티커(우하단)가 있으면 여기서 터진다.
-        #        박스 왼쪽·아랫변이 규격에 맞는데 오른쪽만 넘쳤다면 그건 다른 요소가 아니라
-        #        **자막이 가로로 넘친 것**이다(keep-all 은 공백 없는 문자열을 못 자른다).
-        x_ok = CAP_X[0] - CAP_TOL <= x0 and x1 <= CAP_X[1] + CAP_TOL
-        y_ok = abs(y1 - CAP_BOTTOM) <= CAP_TOL
-        if not x_ok and y_ok and abs(x0 - CAP_X[0]) <= CAP_TOL:
-            fails.append(f"R11-2 자막 넘침: {p} 글자가 x{x1} 까지 나갔다 (박스 오른쪽 {CAP_X[1]}) "
-                         f"— 공백 없이 긴 자막은 줄바꿈이 아니라 화면 밖으로 넘친다. "
-                         f"글자수를 줄여라 (make-storyboard.sh CAP_MAX)")
-            continue
-        if not (x_ok and y_ok):
+        #
+        # 🔴 박스가 글자를 감싸게 되면서(2026-08-16) **폭이 가변**이 됐다. 그래서 x 범위만 보면
+        #    게이트가 헐거워진다 — 자막이 왼쪽으로 치우쳐도 「범위 안」이라 통과한다.
+        #    **중앙 정렬**을 같이 봐야 위치가 고정된다.
+        cx, h = (x0 + x1) / 2, y1 - y0 + 1
+        centered = abs(cx - REEL_W / 2) <= CAP_TOL
+        in_safe = x0 >= CAP_X[0] - CAP_TOL and x1 <= CAP_X[1] + CAP_TOL
+
+        # 🔴 판정 **순서**가 곧 진단의 정확도다 (셋 다 실측으로 순서가 정해졌다):
+        #   ① 세로 경계 — 자막은 아무리 길어져도 아랫변이 고정이고 위로만 자란다.
+        #      상단 말풍선은 좌우 대칭이라 중앙 판정을 통과해버리므로 **여기서** 걸러야 한다.
+        #   ② 안전폭 — 공백 없이 넘친 자막은 **오른쪽으로만** 삐져나가 중심이 밀린다.
+        #      중앙을 먼저 보면 「넘침」이 「밖 요소」로 오진된다.
+        #   ③ 중앙 — 폭도 세로도 맞는데 치우쳤다면 그건 위치가 틀린 것이다.
+        if abs(y1 - CAP_BOTTOM) > CAP_TOL or y0 < CAP_TOP_MIN:
             fails.append(
-                f"R11-2 자막 밖 요소: {p} 그려진 영역 x{x0}~{x1} y{y0}~{y1} "
-                f"— 규격은 x{CAP_X[0]}~{CAP_X[1]} · 아랫변 y{CAP_BOTTOM} (±{CAP_TOL}). "
+                f"R11-2 자막 밖 요소: {p} 그려진 영역 y{y0}~{y1} — 규격은 아랫변 y{CAP_BOTTOM} · "
+                f"윗변 y{CAP_TOP_MIN} 아래 (±{CAP_TOL}). "
                 f"말풍선·스크림·스티커가 되살아났는지 확인 (REEL-GRAMMAR §5)")
             continue
+        if not in_safe:
+            fails.append(f"R11-2 자막 넘침: {p} 박스가 x{x0}~{x1} — 안전폭은 "
+                         f"x{CAP_X[0]}~{CAP_X[1]} 이다. 공백 없이 긴 자막은 줄바꿈이 아니라 "
+                         f"오른쪽으로 삐져나간다. 글자수를 줄여라 (check-storyboard.py CAP_MAX)")
+            continue
+        if not centered:
+            fails.append(
+                f"R11-2 자막 밖 요소: {p} 박스 중심이 x{cx:.0f} — 가로 중앙(x{REEL_W // 2})이어야 "
+                f"한다 (±{CAP_TOL}). 자막은 길이에 따라 폭이 변하지만 **중심은 안 변한다**")
+            continue
 
-        # R11-3. 자막이 두 줄로 넘어갔나 — 넘어가면 박스가 두 배로 커진다
-        h = y1 - y0 + 1
+        # R11-3. 위치·폭은 맞다 — 이제 두 줄로 자랐는지 본다 (공백이 있으면 이쪽으로 터진다)
         if h > CAP_H_MAX:
             fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {CAP_H1}px 다 "
-                         f"(글자수를 줄여라 · make-storyboard.sh CAP_MAX)")
+                         f"(글자수를 줄여라 · check-storyboard.py CAP_MAX)")
         elif abs(h - CAP_H1) > CAP_TOL:
             warns.append(f"R11-3 박스 높이 {h}px ({p}) — 규격 {CAP_H1}px 와 다르다. "
                          f"reel-frame.css 의 .cap 을 고쳤다면 이 스크립트 상수도 같이 고칠 것")

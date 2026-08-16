@@ -70,8 +70,20 @@
    오른쪽 가장자리 ~14%를 버튼 열이 덮는다. bottom 9% 에 두면 가려지므로 **23%** 에 앉힌다.
 
    🔴 **한 줄을 넘기면 안 된다.** 두 줄이 되면 박스가 두 배로 커져 규격이 무너진다 —
-   `scripts/make-storyboard.sh` 가 글자수로, `check-render.py --reel` 이 박스 높이로 막는다. */
-.cap{position:absolute;left:8%;right:8%;bottom:23%;z-index:3;
+   `scripts/check-storyboard.py` 가 글자수로, `check-render.py --reel` 이 박스 높이로 막는다.
+
+   🔴 **박스는 글자를 감싼다** (2026-08-16 실측 수정). 처음엔 `left:8%;right:8%` 로 폭을
+   고정했는데, `엄마…`(3자)에도 화면을 가로지르는 검은 띠가 생겨 **자막이 아니라 구분선으로**
+   읽혔다. @benchmark_a 도 글자를 감싼다. `width:max-content` + 중앙 정렬이고,
+   `max-width` 가 안전폭(84%)을 넘지 않게 잡는다. */
+.cap{position:absolute;left:0;right:0;margin-inline:auto;bottom:23%;z-index:3;
+  /* 🔴 `fit-content` + **`left:0;right:0` + `margin auto`** 로 가운데 둔다. 실측으로 배운 것:
+     · `max-content` 는 안 끊긴 폭으로 줄을 먼저 짜고 max-width 로 상자만 줄여서,
+       공백이 있어도 줄바꿈 대신 오른쪽으로 넘쳤다
+     · `left:50%` + `translateX(-50%)` 로 가운데 두면 **가용폭이 540px(절반)** 이 되어
+       `fit-content` 가 거기서 잘린다 — 13자짜리가 두 줄이 됐다
+     지금은 가용폭이 1080 이고 max-width 84% 가 상한이라, 짧으면 감싸고 길면 줄바꿈한다. */
+  width:fit-content;max-width:84%;
   background:var(--reel-cap-bg);border-radius:2.6cqw;padding:2.8cqw 4.4cqw;
   font-family:var(--font-display);font-size:5cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
