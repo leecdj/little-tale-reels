@@ -702,4 +702,42 @@ for x in s:
 json.dump(s, open(p2,'w',encoding='utf-8'), ensure_ascii=False)"
 t "시리즈 B에 병치 장이 없으면 규칙 25가 잡는다" "$(runlog "$d")" "25 병치"
 
+echo "── A7·A8 훅 다양성 (C1 · docs/HOOKS.md)"
+
+# 훅 서명이 실린 로그를 따로 만든다 — 기존 LOG 에는 hook_* 가 없어 A7·A8 이 건너뛴다
+HLOG="$TMP/log-hook.jsonl"
+cat > "$HLOG" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a","hook_type":"거울-선언 복합형","hook_ending":"셨죠"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_type":"선언형 훅","hook_ending":"에요"}
+JSONL
+runhook() { python3 scripts/check-slides.py "$1" --log "$HLOG" 2>&1; }
+
+# 픽스처의 hook_type 은 「거울-선언 복합형」이고 제목 마지막 줄은 «막히셨죠» 다 → 둘 다 걸린다
+d="$(mk a7)"; meta "$d" R1 엄마 P2
+t "A7 최근 2편에 있는 hook_type 은 실패" "$(runhook "$d")" "A7 훅 유형"
+t "A8 최근 2편과 같은 어미는 실패"       "$(runhook "$d")" "A8 훅 어미"
+
+# 유형과 어미를 둘 다 바꾸면 통과해야 한다 — 게이트가 빠져나갈 길을 남겨야 쓸 수 있다
+d="$(mk a7ok)"; meta "$d" R1 엄마 P2
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "거울형"
+s[0]["headline"] = "책 읽어줄 때\n몰래 두 장 넘기는 밤"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out="$(runhook "$d")"
+t "유형·어미를 둘 다 바꾸면 A7·A8 통과" "$(echo "$out" | grep -cE 'A[78] 훅')" "^0$"
+
+# 로그에 훅 서명이 없으면 건너뛴다 (기존 로그 하위호환 — A1·A4 와 같은 관용)
+d="$(mk a7skip)"; meta "$d" R1 아빠 P2
+t "훅 서명 없는 로그에서는 A7·A8 을 건너뛴다" "$(echo "$(runlog "$d")" | grep -cE 'A[78] 훅')" "^0$"
+
+# --append-log 가 hook_type·hook_ending 을 로그에 실어야 다음 편이 A7·A8 을 볼 수 있다
+APLOG="$TMP/log-append.jsonl"; : > "$APLOG"
+d="$(mk a7append)"; meta "$d" R1 아빠 P2
+python3 scripts/check-slides.py "$d" --log "$APLOG" --append-log >/dev/null 2>&1
+t "append 시 hook_type 이 로그에 실린다"   "$(cat "$APLOG")" '"hook_type": *"거울-선언 복합형"'
+t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_ending": *"셨죠"'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

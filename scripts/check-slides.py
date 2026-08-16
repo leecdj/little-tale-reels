@@ -85,7 +85,28 @@ def load_log(path):
     return entries
 
 
-def check_history(meta, log):
+def hook_signature(slides):
+    """훅의 (유형, 마지막 줄 끝 2글자)를 뽑는다 — 규칙 A7·A8 과 로그 기록용.
+
+    끝 2글자는 **종결 어미의 근사치**다. 형태소 분석기가 없어서 쓰는 대용이고,
+    실측(2026-08-16)에서 잡으려던 것 — 재고 11편이 전부 `…셨죠` 로 끝난 것 — 은 이걸로 잡힌다.
+    완벽하진 않다는 사실은 `docs/HOOKS.md` §5 에 적어뒀다.
+    """
+    if not slides:
+        return None, None
+    h = slides[0]
+    if h.get("type") not in ("hook", "cover"):
+        return None, None
+    ht = str(h.get("hook_type", "")).strip() or None
+    raw = str(h.get("headline") or h.get("title") or "")
+    lines = [l.strip() for l in raw.split("\n") if l.strip()]
+    if not lines:
+        return ht, None
+    tail = re.sub(r'[^\w가-힣]+$', "", lines[-1])
+    return ht, (tail[-2:] if len(tail) >= 2 else None)
+
+
+def check_history(meta, log, hook_type=None, hook_end=None):
     """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다."""
     fails = []
     # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
@@ -126,6 +147,24 @@ def check_history(meta, log):
     if prev and tx and prev.get("texture") and set(tx) == set(prev["texture"]):
         fails.append(f"A6 질감: 직전 편과 같은 조합 {sorted(tx)} — 5종(rip·grid·tape·hl·arrow) 중 "
                      f"편당 2개를 직전 편과 다르게 고를 것")
+
+    # ── A7·A8 훅 다양성 (2026-08-16 신설 · C1 — docs/HOOKS.md) ──
+    #   실측: 재고 11편이 hook_type 도 하나, headline 마지막 줄 어미도 `…셨죠` 하나였다.
+    #   레시피를 6종으로 돌려도 훅이 같으면 같은 글로 읽힌다.
+    #   🔴 창 크기를 A1(3편)이 아니라 **2편**으로 잡았다. 3극 로테이션이라
+    #   3편 창이면 매번 남는 유형이 0개가 되어 아무 편도 못 만든다.
+    HOOK_N = 2
+    hook_recent = log[-HOOK_N:]
+
+    prev_types = [e.get("hook_type") for e in hook_recent if e.get("hook_type")]
+    if hook_type and hook_type in prev_types:
+        fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
+                     f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
+
+    prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
+    if hook_end and hook_end in prev_ends:
+        fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
+                     f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
 
     return fails
 
@@ -271,7 +310,8 @@ def check(folder, log_path="data/log.jsonl"):
     mf = os.path.join(folder, "meta.json")
     if os.path.exists(mf):
         meta = json.load(open(mf, encoding="utf-8"))
-        fails += check_history(meta, load_log(log_path))
+        _ht, _he = hook_signature(slides)
+        fails += check_history(meta, load_log(log_path), _ht, _he)
     else:
         manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
                       " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")
@@ -650,9 +690,21 @@ def main():
     # 통과 + meta.json 이 있을 때만 이력에 남긴다. 실패한 편이 다음 편의 기준이 되면 안 된다.
     mf = os.path.join(a.folder, "meta.json")
     if a.append_log and not fails and os.path.exists(mf):
+        record = json.load(open(mf, encoding="utf-8"))
+        # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
+        #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
+        #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
+        try:
+            _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
+            _ht, _he = hook_signature(_sl)
+            if _ht:
+                record["hook_type"] = _ht
+            if _he:
+                record["hook_ending"] = _he
+        except (OSError, ValueError):
+            pass
         with open(a.log, "a", encoding="utf-8") as f:
-            f.write(json.dumps(json.load(open(mf, encoding="utf-8")),
-                               ensure_ascii=False) + "\n")
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
         if not a.quiet:
             print(f"   📝 이력 추가됨: {a.log}")
 
