@@ -422,6 +422,25 @@ def check(folder):
                        f"**무엇을 몇 개 알려줄지 자막으로** 말해야 한다. 제목 띠에만 있으면 "
                        f"시청자는 못 읽는다 (§6 F3 도입 3박자 ①)")
 
+        # ── S26. 판 글귀의 «형태»가 통일돼야 한다 (2026-08-17 사용자 지적) ─────────
+        # 초판 label 은 「혼날까 봐 감출 때」(~할 때) · 「무서운데 아니라고」(불완전) ·
+        # 「마음에 안 드는데 좋다고」(불완전) 로 **어미가 세 종류로 섞이고 셋은 문장이 안 끝났다.**
+        # 레퍼런스는 전부 「~하기」로 통일돼 **판만 읽어도 리스트가 이해된다.**
+        #
+        # 「완결된 구인가」는 기계가 못 잰다. **형태가 섞였나**는 잴 수 있다 —
+        # 전부 인용이거나 전부 아니어야 하고, 인용이 아니면 어미가 같아야 한다.
+        labs = [str(c.get("label") or "") for c in ranked]
+        quoted = [any(q in l for q in QUOTE_MARKS) for l in labs]
+        if any(quoted) and not all(quoted):
+            mixed = [ranked[i].get("n") for i, q in enumerate(quoted) if not q]
+            err.append(f"S26 판 글귀 형태가 섞였다 — 컷{mixed} 만 인용이 아니다. "
+                       f"전부 «아이의 말»이거나 전부 «행동구»여야 판만 읽어도 리스트가 이해된다")
+        elif labs and not any(quoted):
+            tails = {l.strip()[-2:] for l in labs if len(l.strip()) >= 2}
+            if len(tails) > 1:
+                err.append(f"S26 판 글귀 어미가 섞였다: {sorted(tails)} — 「~할 때」·「~하기」처럼 "
+                           f"**하나로 통일**해라. 섞이면 판이 목록으로 안 읽힌다")
+
         # 열린 고리 — 페이오프 위치를 **자막으로** 못박는다.
         # 🔴 별도 필드(`meta.tease`)로 두지 않는다. 화면에 안 나가는 필드를 또 만들면
         #    그게 바로 1호에서 터진 사고다(takeaway 가 미리보기에만 있었다).
