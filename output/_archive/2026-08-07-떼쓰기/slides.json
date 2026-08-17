@@ -1,0 +1,96 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/tantrum-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "바닥에 드러누운 아이\n창피하셨죠",
+  "punch": "아이는 지금 무서워요",
+  "sub": "저는 그날 그냥 안고 나왔어요.",
+  "imgPrompt": "Flat cartoon illustration, a supermarket aisle with shelves of colourful boxes, a child lying on the floor mid-tantrum with eyes shut and mouth open crying, her mother crouching close with a calm patient face and one open hand, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there",
+  "hook_type": "거울-선언 복합형"
+ },
+ {
+  "type": "big",
+  "bg": "note",
+  "line": "떼쓰기는\n버릇이 아니에요",
+  "sub": "아직 말로 못 하는 거예요."
+ },
+ {
+  "type": "list",
+  "bg": "cream",
+  "kicker": "그 순간 아이 안에서",
+  "title": "세 가지가 한꺼번에 겹쳐요",
+  "items": [
+   "가지고 싶은 마음",
+   "안 된다는 말",
+   "==설명할 말이 없는 것=="
+  ]
+ },
+ {
+  "type": "note",
+  "bg": "note",
+  "kicker": "그래서",
+  "title": "감정에 [[이름]]을 붙이면\n아이 몸이 먼저 멈춰요",
+  "text": "==말이 나오면 드러눕지 않아도 되거든요.==",
+  "proof": "아이는 화가 난 건지 서운한 건지 몰라요.\n그걸 대신 말해주면 알아들어요.\n알아들으면 그때부터 말로 해요.",
+  "art": "/assets/character/mom-cut.png"
+ },
+ {
+  "type": "compare",
+  "bg": "peach",
+  "kicker": "말 한마디 차이",
+  "title": "혼내지 말고\n이름을 붙여주세요",
+  "badTag": "혼내면",
+  "goodTag": "붙이면",
+  "bad": "“그만해.\n창피하게 왜 그래.”",
+  "good": "“저거 갖고 싶어서 속상했구나.\n==말로 하기 어려웠지.==”"
+ },
+ {
+  "type": "script",
+  "bg": "cream",
+  "kicker": "오늘 이렇게",
+  "title": "이름을 붙이면 아이가 말로 해요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "저거 갖고 싶었구나."
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "…응."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "==속상했겠다. 얘기해줘.=="
+   }
+  ]
+ },
+ {
+  "type": "list",
+  "bg": "peach",
+  "kicker": "오늘 저녁 세 마디",
+  "title": "드러눕기 전에\n이름부터 붙여줘요",
+  "img": "/assets/tantrum-07-list.png",
+  "items": [
+   "“속상했어? 화났어?”",
+   "“뭐가 제일 속상했어?”",
+   "==“어떻게 하고 싶었어?”=="
+  ],
+  "imgPrompt": "Flat cartoon illustration, a quiet corner of a home at dusk, a mother sitting on the floor with her daughter leaning into her shoulder, both calm now, a scattered toy nearby, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "foot": "그 집 아이는 드러누우면 무슨 말을 하나요?"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/tantrum-08-cta.png",
+  "title": "오늘 저녁은 안 울고 넘어갔으면 하시죠",
+  "promise": "같은 고민을 하는 부모님들과\n[[매일 밤 한 장]]씩 나눠요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V2",
+  "imgPrompt": "Flat cartoon illustration, a cosy living room at night, a mother and her daughter sitting on a rug face to face talking gently, the child gesturing with both hands, the mother listening with a warm smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "cta_promise": "regular"
+ }
+]

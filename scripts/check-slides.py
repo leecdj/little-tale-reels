@@ -15,6 +15,7 @@
 종료 코드: 0 = 통과(경고는 있을 수 있음) · 1 = 실패 · 2 = 입력 오류
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -28,18 +29,42 @@ import sys
 #   ⚠️ 2026-08-07 최종 리뷰 F1: `proof`(note 하단 근거 밴드, cardnews.html:589)도 형제 필드
 #   `mind`와 같이 빠져 있었다 — proof에 합니다체·가격·제품 홍보가 들어가도 검수를 그냥 통과했다
 #   (daily-run.sh가 이 종료코드로 폰 전송을 막으므로 fail-open이었다).
+#   ⚠️ 2026-08-18 ADR-0022: `fork` 타입의 네 필드(a·b·aTag·bTag)를 추가했다. 안 넣으면
+#   갈림길 두 갈래가 해요체·제품위치·가격 검사를 통째로 건너뛴다 — `bad`/`good` 과 같은 자리다.
 PROSE_KEYS = {
     "headline", "punch", "sub", "title", "text", "said", "after",
     "line", "big", "label", "caption", "promise", "follow", "soft",
     "kicker", "badge", "bad", "good", "badTag", "goodTag",
     "foot", "hint", "sign", "mind", "proof",
+    "a", "b", "aTag", "bTag",
 }
 # 제목류는 2줄, 본문류는 3줄.
 TITLE_KEYS = {"headline", "title", "punch", "line", "big"}
 BODY_KEYS = {"text", "sub", "label", "caption", "said", "after", "promise", "soft", "foot", "mind", "proof"}
 
 # 무거운 폼 — 화면 전체를 자기 구조로 채우는 타입. 편당 1회 (규칙 4-2).
-HEAVY_TYPES = ("script", "comic", "quote", "compare")
+#   `fork` 는 `compare` 와 화면 점유가 같다(2026-08-18 신설). R7 은 규칙 28 이 «정확히 1회»를
+#   따로 강제하지만, 여기 넣어야 R7 이 아닌 편이 fork 를 두 번 쓰는 경로까지 막힌다.
+HEAVY_TYPES = ("script", "comic", "quote", "compare", "fork")
+
+# ── 토론형(R7) 상수 — ADR-0022 ────────────────────────────────────────
+# 갈림길 두 갈래는 «둘 다 맞다»를 그린다. 한쪽이 길거나 한쪽에만 강조가 붙으면 그게
+# 정답 표시로 읽히고, 그 순간 댓글이 안 갈린다. 그래서 길이를 기계로 잰다.
+#   상한 근거(실측 2026-08-18, brand/templates/cardnews.html §7-2 렌더):
+#   칸 안쪽 폭 ≈ 337px · 글자 40px → 줄당 한글 8자쯤 · 칸 높이 ≈ 6줄.
+#   40자 = 5줄로 한 줄 여유를 남긴다.
+DEBATE_RECIPE = "R7"
+FORK_MAX = 40      # 한 갈래 글자 수 상한 (줄바꿈 제외)
+FORK_DIFF = 12     # 두 갈래 글자 수 차이 상한 — 12자 ≈ 1.5줄. 그 이상이면 눈에 띈다
+FORK_TAG_MAX = 10  # aTag·bTag 는 한 줄 라벨
+
+# 토론 구걸 금지 (ADR-0022 조항 5 · ADR-0013 조항 2와 같은 논리).
+# 요청해서 느는 게 아니다 — 토론은 문구가 아니라 구조로 만든다.
+BEG_PATTERNS = [
+    "댓글 남겨", "댓글남겨", "댓글 달아", "댓글달아", "댓글로 알려", "댓글로 남겨",
+    "댓글 부탁", "댓글로 투표", "공유해주세요", "공유해 주세요", "친구한테 보내",
+    "친구에게 보내", "저장해두세요", "저장해 두세요",
+]
 
 # 개념어 상한 (규칙 13). 2~7장 본문에서 [[ ]] 로 감싼 서로 다른 낱말의 수.
 # 1장·마지막 장은 세지 않는다 — 훅과 CTA 는 개념 전개가 아니라 호명이라 별개다.
@@ -81,6 +106,16 @@ def load_log(path):
                     continue
     except FileNotFoundError:
         pass
+    # intro 계급 줄은 다양성 이력에서 뺀다 (ADR-0024 조항 추가분 — 읽기 쪽 방어).
+    #   판별: main()의 --append-log 는 meta.json 전체를 record 로 복사해 남기므로,
+    #   meta.json 에 "kind":"intro" 가 있던 편은 로그 줄에도 그 필드가 그대로 실린다.
+    #   그래서 로그 형식을 바꾸거나 마이그레이션할 필요 없이 e.get("kind")=="intro" 로
+    #   골라낼 수 있다. 정규 편 줄은 애초에 kind 필드가 없으므로(.get() → None) 이 필터에
+    #   안 걸린다 — 기존 줄의 뜻은 그대로 "정규 편"이다. 적재 쪽(main())도 intro 는 애초에
+    #   append 하지 않게 막지만, 그 방어가 새기 전에 이미 로그에 실린 줄이 있을 수 있어
+    #   읽기 쪽에도 같은 필터를 이중으로 건다(둘 중 하나만 막으면 순서에 따라 샌다).
+    entries = [e for e in entries
+               if not (isinstance(e, dict) and e.get("kind") == "intro")]
     entries.sort(key=lambda e: e.get("date", ""))
     return entries
 
@@ -106,8 +141,17 @@ def hook_signature(slides):
     return ht, (tail[-2:] if len(tail) >= 2 else None)
 
 
-def check_history(meta, log, hook_type=None, hook_end=None):
-    """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다."""
+def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
+    """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다.
+
+    kind — ADR-0024 조항 추가분. "intro"(프로필 고정 3칸)면 A1·A3·A4·A6·A7·A8을
+    건너뛴다. 이 여섯은 전부 «브랜드가 지루해 보이는» 로테이션 규칙인데,
+    intro-trio-design.md §7이 핀 커버 3종을 레이아웃 고정·색과 번호만 다른 **한 세트**로
+    만들라 정했다 — A7·A8("훅을 매번 다르게")과 정반대로 부딪힌다. 규칙 2(제품 언급 위치)
+    예외와 같은 패턴으로 kind 하나로 가른다.
+    🔴 A5(서브토픽 중복)는 안 건너뛴다 — 이건 로테이션이 아니라 **내용이 겹치는** 문제라
+    intro에도 그대로 유효하다(건너뛰는 여섯 개 목록에 A5가 없는 이유).
+    """
     fails = []
     # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
     #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
@@ -119,21 +163,23 @@ def check_history(meta, log, hook_type=None, hook_end=None):
     recent = log[-HIST_N:]
     prev = log[-1] if log else None
 
-    recipes = [e.get("recipe") for e in recent]
-    if log and meta.get("recipe") in recipes:
-        fails.append(f"A1 레시피: {meta.get('recipe')} 가 최근 {HIST_N}편 {recipes} 에 이미 있음")
+    if kind != "intro":
+        recipes = [e.get("recipe") for e in recent]
+        if log and meta.get("recipe") in recipes:
+            fails.append(f"A1 레시피: {meta.get('recipe')} 가 최근 {HIST_N}편 {recipes} 에 이미 있음")
 
-    castings = [e.get("casting") for e in recent]
-    if (len(castings) == HIST_N and len(set(castings)) == 1
-            and meta.get("casting") == castings[0]):
-        fails.append(f"A3 캐스팅: 최근 {HIST_N}편이 전부 {castings[0]} — 이번엔 다른 부모로")
+        castings = [e.get("casting") for e in recent]
+        if (len(castings) == HIST_N and len(set(castings)) == 1
+                and meta.get("casting") == castings[0]):
+            fails.append(f"A3 캐스팅: 최근 {HIST_N}편이 전부 {castings[0]} — 이번엔 다른 부모로")
 
-    if prev and meta.get("palette") and meta.get("palette") == prev.get("palette"):
-        fails.append(f"A4 팔레트: 직전 편과 같은 {meta.get('palette')} — 연속 중복 금지")
+        if prev and meta.get("palette") and meta.get("palette") == prev.get("palette"):
+            fails.append(f"A4 팔레트: 직전 편과 같은 {meta.get('palette')} — 연속 중복 금지")
 
     # A5 는 A1~A4(브랜드가 지루해 보이는 문제)와 결이 다르다. 이건 **내용이 겹치는** 문제다.
     #   실측(2026-08-07): 5편 중 2편이 P1/이야기 만들기로 같은 칸이었고,
     #   서브토픽 31칸 중 4칸만 쓰고 있었다. 흐름을 아무리 바꿔도 소재가 같으면 같아 보인다.
+    #   🔴 intro 도 받는다 — kind 로 안 가른다(ADR-0024 조항 추가분).
     subtopics = [e.get("subtopic") for e in recent]
     if log and meta.get("subtopic") and meta.get("subtopic") in subtopics:
         fails.append(
@@ -141,30 +187,31 @@ def check_history(meta, log, hook_type=None, hook_end=None):
             f"빈 칸에서 고를 것: python3 scripts/viz-coverage.py "
             f"--topics docs/TOPICS.md --log data/log.jsonl --list-gaps")
 
-    # A6 — 질감 조합. 폼이 같아도 질감이 다르면 다르게 보인다(스펙 §2 확장 ③).
-    #      순서는 의미가 없으므로 집합으로 비교한다.
-    tx = meta.get("texture")
-    if prev and tx and prev.get("texture") and set(tx) == set(prev["texture"]):
-        fails.append(f"A6 질감: 직전 편과 같은 조합 {sorted(tx)} — 5종(rip·grid·tape·hl·arrow) 중 "
-                     f"편당 2개를 직전 편과 다르게 고를 것")
+    if kind != "intro":
+        # A6 — 질감 조합. 폼이 같아도 질감이 다르면 다르게 보인다(스펙 §2 확장 ③).
+        #      순서는 의미가 없으므로 집합으로 비교한다.
+        tx = meta.get("texture")
+        if prev and tx and prev.get("texture") and set(tx) == set(prev["texture"]):
+            fails.append(f"A6 질감: 직전 편과 같은 조합 {sorted(tx)} — 5종(rip·grid·tape·hl·arrow) 중 "
+                         f"편당 2개를 직전 편과 다르게 고를 것")
 
-    # ── A7·A8 훅 다양성 (2026-08-16 신설 · C1 — docs/HOOKS.md) ──
-    #   실측: 재고 11편이 hook_type 도 하나, headline 마지막 줄 어미도 `…셨죠` 하나였다.
-    #   레시피를 6종으로 돌려도 훅이 같으면 같은 글로 읽힌다.
-    #   🔴 창 크기를 A1(3편)이 아니라 **2편**으로 잡았다. 3극 로테이션이라
-    #   3편 창이면 매번 남는 유형이 0개가 되어 아무 편도 못 만든다.
-    HOOK_N = 2
-    hook_recent = log[-HOOK_N:]
+        # ── A7·A8 훅 다양성 (2026-08-16 신설 · C1 — docs/HOOKS.md) ──
+        #   실측: 재고 11편이 hook_type 도 하나, headline 마지막 줄 어미도 `…셨죠` 하나였다.
+        #   레시피를 6종으로 돌려도 훅이 같으면 같은 글로 읽힌다.
+        #   🔴 창 크기를 A1(3편)이 아니라 **2편**으로 잡았다. 3극 로테이션이라
+        #   3편 창이면 매번 남는 유형이 0개가 되어 아무 편도 못 만든다.
+        HOOK_N = 2
+        hook_recent = log[-HOOK_N:]
 
-    prev_types = [e.get("hook_type") for e in hook_recent if e.get("hook_type")]
-    if hook_type and hook_type in prev_types:
-        fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
-                     f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
+        prev_types = [e.get("hook_type") for e in hook_recent if e.get("hook_type")]
+        if hook_type and hook_type in prev_types:
+            fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
+                         f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
 
-    prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
-    if hook_end and hook_end in prev_ends:
-        fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
-                     f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
+        prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
+        if hook_end and hook_end in prev_ends:
+            fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
+                         f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
 
     return fails
 
@@ -272,6 +319,33 @@ def check(folder, log_path="data/log.jsonl"):
     fields = collect(slides)
     types = [s.get("type", "?") for s in slides]
 
+    # `intro` 계급 — 프로필 상단 고정 3칸. ADR-0024.
+    # meta.json 이 명시적으로 선언해야 하고, 없으면 지금까지와 완전히 같이 동작한다.
+    # 🔴 여기서 파싱한 값을 규칙 5도 재사용한다 — 각자 다시 열면 문법이 깨진 meta.json 에서
+    #   규칙 5 쪽이 try/except 없이 죽는다(리뷰 2026-08-18 Important 1). 같은 파일을
+    #   호출 하나에서 두 번 여는 것도 그 자체로 낭비였다.
+    # 🔴 대입 지점을 하나로 좁혀 「meta_obj 에 값이 있으면 dict 다」를 구조로 강제한다
+    #   (리뷰 2026-08-18 라운드 2). `.get()`이 실패해서 meta_broken 을 True 로 바꾸는
+    #   방식은 meta_obj 를 되돌리는 걸 잊으면 다시 깨진다 — top-level 이 배열·문자열·
+    #   숫자처럼 **문법은 맞지만 dict 가 아닌** JSON이 바로 그 경우였다(규칙 5가
+    #   `meta_obj.get("date")`에서 AttributeError로 죽음). dict 판정을 통과한 값만
+    #   `meta_obj` 에 넣고, 통과 못 하면 `meta_obj` 는 손대지 않은 `None` 그대로 둔다.
+    kind = ""
+    meta_obj = None      # 확정 dict. 이 파일에서 대입 지점은 아래 한 줄뿐이다.
+    meta_broken = False  # 파일은 있는데 못 읽었다(문법 오류 또는 객체가 아님) — "없다"와 다르다.
+    mj = os.path.join(folder, "meta.json")
+    if os.path.exists(mj):
+        try:
+            parsed = json.load(open(mj, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            parsed = None
+        if isinstance(parsed, dict):
+            meta_obj = parsed
+            kind = (meta_obj.get("kind") or "").strip()
+        else:
+            meta_broken = True
+            kind = ""   # 깨진 meta 는 예외를 주지 않는다 — 못 읽으면 정규 편으로 본다
+
     # 1. 해요체 하나 (절대룰 1) — 한 편에 두 어투가 섞이면 계정 목소리가 무너진다
     for n, k, v, _ in fields:
         hits = hapnida(v)
@@ -279,9 +353,25 @@ def check(folder, log_path="data/log.jsonl"):
             fails.append(f"1 해요체: {n}장 {k} — 합니다체 «{', '.join(hits)}» in «{v.splitlines()[0]}»")
 
     # 2. 제품 언급은 마지막 cta에만 (절대룰 2)
-    for n, k, v, _ in fields:
-        if re.search(r"(동화책|리틀테일|프로필 링크)", v) and n != len(slides):
-            fails.append(f"2 제품위치: {n}장 {k} — 마지막 장이 아닌데 제품을 말함")
+    #    🔴 예외는 `intro` 하나뿐이다 — 프로필 고정 3칸은 제품 설명이 본문이다(ADR-0024).
+    #    나머지 규칙(1 해요체·3 가격·4 타입…)은 intro 도 그대로 받는다.
+    if kind != "intro":
+        for n, k, v, _ in fields:
+            if re.search(r"(동화책|리틀테일|프로필 링크)", v) and n != len(slides):
+                fails.append(f"2 제품위치: {n}장 {k} — 마지막 장이 아닌데 제품을 말함")
+
+    # 2-1. intro 정원 3편 (ADR-0024). 예외 계급이 예외로 남는 유일한 방어선이다.
+    if kind == "intro":
+        sibs = glob.glob(os.path.join(os.path.dirname(os.path.abspath(folder)), "*", "meta.json"))
+        n_intro = 0
+        for p in sibs:
+            try:
+                if (json.load(open(p, encoding="utf-8")).get("kind") or "") == "intro":
+                    n_intro += 1
+            except (json.JSONDecodeError, OSError, AttributeError):
+                pass
+        if n_intro > 3:
+            fails.append(f"2-1 정원: intro 가 {n_intro}편 — 정원은 3편입니다 (ADR-0024)")
 
     # 3. 가격·할인 (절대룰 5). "무료"는 맥락에 따라 쓸 수 있어 경고로만 둔다
     for n, k, v, _ in fields:
@@ -307,41 +397,108 @@ def check(folder, log_path="data/log.jsonl"):
             fails.append(f"4 타입: 무거운 폼 «{t}» 이 {len(at)}회 ({', '.join(at)}) — 편당 1회")
 
     # 5. 이력 규칙 — meta.json 이 있어야 판정된다. 없으면 지어내지 말고 사람에게 넘긴다.
-    mf = os.path.join(folder, "meta.json")
-    if os.path.exists(mf):
-        meta = json.load(open(mf, encoding="utf-8"))
+    #    🔴 위에서 이미 파싱한 meta_obj 를 재사용한다 — 같은 파일을 다시 열지 않는다.
+    if meta_obj is not None:
         _ht, _he = hook_signature(slides)
-        fails += check_history(meta, load_log(log_path), _ht, _he)
+        fails += check_history(meta_obj, load_log(log_path), _ht, _he, kind)
+    elif meta_broken:
+        # 문법 오류와 "문법은 맞는데 객체가 아님"을 문구에서 안 가른다 — 어느 쪽이든
+        # 사람이 할 일은 같다(파일을 열어 확인). 가르면 「문법 오류」를 보고 문법이
+        # 멀쩡한 파일 앞에서 헤매게 된다(리뷰 2026-08-18 라운드 2).
+        manual.append("5 이력: meta.json 을 읽을 수 없습니다(문법 오류 또는 객체가 아님) — "
+                      "레시피·캐스팅·팔레트 중복을 검사하지 못했습니다. 파일을 직접 열어 고치세요")
     else:
         manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
                       " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")
 
-    # 6. 훅 4슬롯 계약 (`.claude/agents/cardnews-writer.md` "훅 4슬롯 계약", 2026-08-07 확정)
-    #   🔴 전 버전은 headline 에 아이·엄마 같은 **주어 낱말**이 있는지만 봤다. 그런데 계약은
-    #   headline 을 **2인칭(당신)**으로 쓰라고 정했으므로 "가슴이 철렁하셨죠"가 매번 경고로
-    #   걸렸다 — 규칙이 계약과 싸우면 경고를 아무도 안 읽게 된다. 계약대로 다시 짠다.
-    #   기계 판정이 거칠어 전부 **경고**다(무인 배치를 막지 않는다).
+    # 6. 훅 계약 — 🔴 **훅 유형별로 갈라서 본다** (2026-08-18 개정 · `docs/HOOKS.md` §4)
+    #   2026-08-07 판은 계약이 하나였다: headline 2줄째가 **2인칭 «…하셨죠»**. 재고 11편이
+    #   전부 거울-선언 복합형이었으니 그때는 맞았다. 그런데 `HOOKS.md` 가 **3극 로테이션**을
+    #   시작하면서(A7 이 기계로 강제한다) 거울형·선언형·갈림길형 훅은 계약상 «…하셨죠» 를
+    #   **쓰면 안 되는데** 매번 경고가 떴다.
+    #   🔴 **매번 뜨는 경고는 곧 아무도 안 읽는다** — 그러면 진짜 결함도 같이 묻힌다.
+    #   그래서 공통 검사와 유형별 검사를 가른다. 계약의 권위는 `docs/HOOKS.md` §4 다.
+    #   판정이 거칠어 여전히 전부 **경고**다(무인 배치를 막지 않는다).
     h0 = slides[0]
     head = (h0.get("headline") or h0.get("said") or "").replace("\n", " ")
-    # (a) 장면이 그려지는가 — 아이 대사(따옴표)나 등장인물 낱말 중 하나는 있어야 한다
-    if not (re.search(r"[“\"'‘][^”\"'’]+[”\"'’]", head)
-            or re.search(r"(아이|아빠|엄마|우리|아기)", head)):
-        warns.append(f"6 훅(경고): 장면이 안 그려짐 — 아이 대사도 등장인물도 없다 «{head}»")
-    # (b) 부모를 2인칭으로 부르는가 — 계약상 headline 2줄째는 부모의 몸 반응을 지목한다
-    if not re.search(r"(셨|시죠|세요|시나요|십니까)", head):
-        warns.append(f"6 훅(경고): 부모를 2인칭으로 안 부름 — «{head}»"
-                     " (계약: “…를 듣고” / “…하셨죠”)")
-    # (c) punch 가 답을 주면 넘길 이유가 사라진다 — 계약상 punch 는 전제만 깬다
     punch = (h0.get("punch") or "").replace("\n", " ")
+    htype = re.sub(r"\s+", "", str(h0.get("hook_type", "")))
+    head_lines = [ln for ln in str(h0.get("headline", "")).split("\n") if ln.strip()]
+
+    def scene_drawn(t):
+        return bool(re.search(r"[“\"'‘][^”\"'’]+[”\"'’]", t)
+                    or re.search(r"(아이|아빠|엄마|우리|아기|첫째|둘째|동생)", t))
+
+    # ── 공통 (유형 무관) ──
+    # punch 가 답을 주면 넘길 이유가 사라진다 — 어느 유형이든 방법은 본문에서 한다
     if re.search(r"(세요|십시오)", punch):
         warns.append(f"6 훅(경고): punch 가 답을 준다 — «{punch}»"
                      " (punch 는 전제만 깨고, 방법은 본문에서)")
 
+    # ── 유형별 (docs/HOOKS.md §4) ──
+    if htype == "거울-선언복합형":
+        # [아이 대사·장면] / [부모 반응]. 2줄째가 부모를 2인칭으로 지목한다.
+        if not scene_drawn(head):
+            warns.append(f"6 훅(경고·MD): 장면이 안 그려짐 — 아이 대사도 등장인물도 없다 «{head}»")
+        if not re.search(r"(셨|시죠|세요|시나요|십니까)", head):
+            warns.append(f"6 훅(경고·MD): 부모를 2인칭으로 안 부름 — «{head}»"
+                         " (계약: “…를 듣고” / “…하셨죠”)")
+    elif htype == "거울형":
+        # 🔴 이 유형의 전부는 «안 고치는 것»이다. 명사구 2줄, 종결 어미를 쓰지 않는다.
+        if not scene_drawn(head):
+            warns.append(f"6 훅(경고·M): 장면이 안 그려짐 — 거울형은 장면이 전부다 «{head}»")
+        if head_lines and re.search(r"(요|다|죠|까)[.!?]?$", head_lines[-1].strip()):
+            warns.append(f"6 훅(경고·M): 마지막 줄이 종결 어미로 끝난다 — «{head_lines[-1]}»"
+                         " (거울형은 명사구 2줄. 어미를 붙이면 교정이 되고 그 순간 MD 다)")
+        if re.search(r"(아니에요|이에요|거든요|랍니다)", punch):
+            warns.append(f"6 훅(경고·M): punch 가 교정한다 — «{punch}»"
+                         " (거울형은 장면을 한 겹 더 얹지 뒤집지 않는다)")
+    elif htype == "선언형훅":
+        # [통념] / [단정으로 뒤집기]. 등장인물이 없어도 정상이라 장면 검사를 걸지 않는다.
+        # 🔴 2026-08-18 넓힘(미탐 수정): 「꼭 고쳐주지 않아도 돼요」가 명백한 단정인데
+        #   안 걸렸다. 「…않아도 돼요」류는 통념을 정면으로 부정하는 D 의 전형이다.
+        #   오탐이 아니라 **미탐**이라 넓히는 게 맞다 — 좁힐 때와 방향이 다르다.
+        if not re.search(r"(아니에요|아니라|없어요|맞아요|이에요|예요|"
+                         r"않아도 돼요|안 해도 돼요|아니어도 돼요)", head):
+            warns.append(f"6 훅(경고·D): 단정이 안 보인다 — «{head}»"
+                         " (계약: “[통념]” / “[단정으로 뒤집기]”)")
+        # 🔴 ADR-0011 — 선언형은 공포로 가기 쉽다. 그 축은 우리가 안 쓴다.
+        fear = re.search(r"(늦어요|늦습니다|망가져|큰일|위험해요|놓치면|평생)", head + " " + punch)
+        if fear:
+            warns.append(f"6 훅(경고·D): 불안을 증폭한다 — «{fear.group(0)}»"
+                         " (ADR-0011: 단정의 방향은 경이·놀람이지 공포가 아니다)")
+    elif htype == "갈림길형":
+        # 결론을 안 주고 부모끼리 갈리는 지점만 보여준다 (SWIPE-FILE 후킹 #6).
+        if not scene_drawn(head):
+            warns.append(f"6 훅(경고·갈림길): 장면이 안 그려짐 — «{head}»")
+        if re.search(r"(셨|시죠|시나요|십니까)", head):
+            warns.append(f"6 훅(경고·갈림길): 2인칭 교정형 어미를 쓴다 — «{head}»"
+                         " (그러면 MD 와 구분이 안 된다. 갈림길형은 장면만 세우고 판정을 미룬다)")
+        # 🔴 2026-08-18 즉시 정정: 처음엔 «단정 종결(…이에요/…예요/…거든요)»을 통째로 잡았는데,
+        #   사용자가 쓴 「그날 밤 답은 집마다 다를 거예요」가 걸렸다. 그건 결론이 아니라
+        #   **추정**이고, 오히려 갈림을 여는 문장이다. 오탐 하나면 게이트가 곧 꺼진다
+        #   (LESSONS 2026-08-17 「금지 규칙은 오탐 없이 잡히는 최소 형태로 좁힌다」).
+        #   → **한쪽을 고르는 말만** 잡는다. 추정·설명은 통과시킨다.
+        pick = re.search(r"(정답은|맞아요|맞습니다|해야 해요|하는 게 좋아요|하는 게 맞|해야겠어요)", punch)
+        if pick:
+            warns.append(f"6 훅(경고·갈림길): punch 가 한쪽을 고른다 — «{pick.group(0)}»"
+                         " (판정은 부모가 댓글에서 한다)")
+    elif htype:
+        # 계약이 아직 안 쓰인 유형 — 공통만 보고 넘긴다. 없는 계약으로 경고하지 않는다.
+        pass
+
     # 7. 길이 상한 (문장 규칙 2)
     for n, k, v, has_img in fields:
         lines = v.count("\n") + 1
-        if k in TITLE_KEYS and lines > 2:
-            fails.append(f"7 길이: {n}장 {k} {lines}줄 (제목 상한 2줄)")
+        # 🔴 2026-08-18 좁혀서 연다 — 제목 상한이 **자리마다 달라야 한다.**
+        #   2026-08-01 규칙의 근거는 「후킹 제목이 3줄 되면 임팩트 죽는다」였고, 그건
+        #   1장 훅과 `big`(전면 한 문장) 얘기다. **본문 장 `title` 은 다르다** —
+        #   「사실 아이의 말들은 / 틀린 게 아니라 / 아이가 정한 거예요」처럼 세 박자로
+        #   끊는 게 더 잘 읽히는 자리가 있고, 2줄로 누르면 한 줄이 15자로 길어진다.
+        #   훅·big 은 그대로 2줄이다(규칙 20·34 가 폭까지 따로 잰다).
+        cap = 2 if k in ("headline", "line", "big", "punch") else 3
+        if k in TITLE_KEYS and lines > cap:
+            fails.append(f"7 길이: {n}장 {k} {lines}줄 (제목 상한 {cap}줄)")
         elif k in BODY_KEYS and lines > (2 if has_img else 3):
             fails.append(f"7 길이: {n}장 {k} {lines}줄 (이미지 있는 장 상한 2줄)"
                          if has_img else f"7 길이: {n}장 {k} {lines}줄 (본문 상한 3줄)")
@@ -563,6 +720,50 @@ def check(folder, log_path="data/log.jsonl"):
         if len(lines) > HOOK_MAX_LINES:
             fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
 
+    # 36. 그림 프롬프트가 고정 캐스팅 시트를 따르는가 (2026-08-18 신설).
+    #   🔴 실제 사고: 재고 편들의 아빠 프롬프트가 「하늘색 **셔츠**·**회색** 바지·**안경 없음**」
+    #   이었는데 참조 시트(`brand/assets/character/README.md`)는 「둥근 안경·파란 니트·남색 청바지」
+    #   다. 새 편이 옛 프롬프트를 복사해 쓰다가 구석 캐릭터컷(`dad-cut.png`, 시트를 따른다)만
+    #   안경을 써서 **한 편 안에서 배우가 갈렸다.** 더 나쁜 건 그때 «시트를 따른 쪽»을
+    #   드리프트로 오판해 지운 것이다 — 표가 한국어로만 있으면 프롬프트는 표를 안 읽는다.
+    #   서명 낱말이 다 들어 있는지만 본다(문장 전체를 강제하면 장면 묘사를 못 쓴다).
+    CAST_SIGN = {
+        "Dad":   ["ROUND GLASSES", "KNIT SWEATER", "NAVY"],
+        "Mom":   ["YELLOW CARDIGAN", "MINT DRESS"],
+        "Milli": ["yellow raincoat", "red rain boots"],
+    }
+    for i, s in enumerate(slides):
+        pr = s.get("imgPrompt")
+        if not isinstance(pr, str) or not pr.strip():
+            continue
+        for who, signs in CAST_SIGN.items():
+            if who not in pr:
+                continue
+            miss = [t for t in signs if t.lower() not in pr.lower()]
+            if miss:
+                fails.append(f"36 캐스팅: {i+1}장 imgPrompt 의 «{who}» 에 시트 서명이 빠졌습니다 — "
+                             f"{', '.join(miss)}. 프롬프트는 옛 편에서 복사하지 말고 "
+                             "`brand/assets/character/README.md` 의 영문 서명에서 가져옵니다")
+
+    # 34. `big` 장의 큰 줄도 폭으로 잰다 (2026-08-18 신설).
+    #   🔴 규칙 15(폭)는 `hook.headline` 에만 걸려 있었다. 그래서 `big.line` 은 **소스가 2줄이면
+    #   통과**하고, 렌더에서 브라우저가 접어 3줄이 돼도 아무도 못 잡았다 — 실제로 났다:
+    #   「아이가 상상력을 통해 지어냈기 때문이에요」가 1468px 로 가용폭 904px 의 1.6배였다.
+    #   `big` 은 «전면 한 문장, 숨 고르는 장»이라 3줄이 되면 그 장의 존재 이유가 사라진다.
+    #   실측 규격: font-size 76px · letter-spacing -1.5px · `--safe` 88px 양쪽
+    #   → 가용폭 1080-176 = 904. 자당 폭은 한글 74(76 에서 자간 보정) · 공백 25 · 그 외 38.
+    BIG_W, BIG_KO, BIG_SP, BIG_ETC = 904, 74, 25, 38
+    for i, s in enumerate(slides):
+        if s.get("type") != "big":
+            continue
+        for ln in str(s.get("line", "")).split("\n"):
+            if not ln.strip():
+                continue
+            w = sum(BIG_KO if "가" <= c <= "힣" else (BIG_SP if c == " " else BIG_ETC) for c in ln)
+            if w > BIG_W:
+                fails.append(f"34 큰 줄: {i+1}장 «{ln}» 이 폭 {w} — 한계 {BIG_W} 입니다. "
+                             "렌더에서 한 줄이 더 접혀 3줄이 됩니다 (big 은 전면 한 문장입니다)")
+
     # 21. 성과·서열 언어 금지 (2026-08-16 신설 — 이식 규칙 T4)
     #   근거: 같은 카테고리 안에서 브랜드가 두 축으로 갈린다.
     #     놀이 축 — Toca Boca "게임이 아니라 디지털 장난감"·"규칙도 레벨도 정해진 결말도 없다"
@@ -593,13 +794,21 @@ def check(folder, log_path="data/log.jsonl"):
     # ── 라벨 게이트 (2026-08-16 신설 — SCORECARD 층 1의 절반은 라벨 강제다) ──
     #   무엇을 썼는지 안 적으면 도달 데이터가 와도 편을 가를 수 없다.
     #   금지가 아니라 **기록 강제**라 카피를 제약하지 않는다.
+    # 🔴 2026-08-18 라운드 2: non-dict 최상위 JSON(문법은 맞지만 dict 가 아님)이면
+    #   `.get()`이 그대로 죽는다 — 규칙 5와 같은 버그 클래스다. 이 블록이 meta.json 을
+    #   세 번째 읽는 구조 자체는 손대지 않는다(리뷰가 이번 라운드 범위 밖으로 지정) —
+    #   크래시만 같은 방식(isinstance 가드)으로 막는다. 규칙 5의 크래시가 없어지면서
+    #   실행이 여기까지 도달하게 됐고, 라운드 2 필수 테스트(non-dict 무크래시)가 이 블록을
+    #   거친다 — 안 막으면 그 테스트를 통과시킬 수 없다.
     meta = {}
     mp = os.path.join(folder, "meta.json")
     if os.path.exists(mp):
         try:
-            meta = json.load(open(mp, encoding="utf-8"))
+            parsed22 = json.load(open(mp, encoding="utf-8"))
         except (OSError, ValueError):
-            meta = {}
+            parsed22 = None
+        if isinstance(parsed22, dict):
+            meta = parsed22
     series = str(meta.get("series", "")).upper()
 
     # 22. 훅 유형 라벨 (T2)
@@ -629,7 +838,7 @@ def check(folder, log_path="data/log.jsonl"):
     #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는
     #   말이라 거기서 아이를 부르는 건 정상이다. 서술문에서 독자를 아이로 부르는 것만 잡는다.
     KID_ADDRESS = ["친구들", "어린이 여러분", "얘들아", "우리 친구", "여러분!"]
-    QUOTED_KEYS = {"lines", "said", "after", "bad", "good", "items"}
+    QUOTED_KEYS = {"lines", "said", "after", "bad", "good", "items", "a", "b"}
     for n, k, v, _ in fields:
         if k in QUOTED_KEYS:
             continue
@@ -655,6 +864,189 @@ def check(folder, log_path="data/log.jsonl"):
         if not has_pair:
             fails.append("25 병치: 시리즈 B인데 원본→결과를 나란히 놓는 장(compare)이 없습니다 — "
                          "병치를 빼면 감탄이 안 납니다 (SCORECARD T3, 실측 2,600배)")
+
+    # ── 27~30. 토론형 게이트 (2026-08-18 신설 — ADR-0022) ────────────────
+    #   토론은 «댓글 남겨주세요»로 안 난다. 반대편이 있는 주제 + 판정하지 않는 착지,
+    #   이 둘이 구조로 서 있을 때만 난다. 그 구조를 여기서 강제한다.
+    recipe = str(meta.get("recipe", "")).strip().upper()
+    fork_at = [i + 1 for i, t in enumerate(types) if t == "fork"]
+
+    # 27. 갈림길 두 갈래는 서로 같은 무게여야 한다.
+    #   한쪽이 길거나 한쪽에만 강조가 붙으면 부모가 "정답은 저쪽"으로 읽는다.
+    #   `compare` 를 라벨만 바꿔 쓰지 못하게 한 것과 같은 이유다(ADR-0022 조항 3).
+    for i, s in enumerate(slides):
+        if s.get("type") != "fork":
+            continue
+        n = i + 1
+        a, b = str(s.get("a", "")), str(s.get("b", ""))
+        if not a.strip() or not b.strip():
+            fails.append(f"27 갈림: {n}장 fork 에 a·b 두 갈래가 다 있어야 합니다")
+            continue
+        la, lb = len(a.replace("\n", "")), len(b.replace("\n", ""))
+        for side, ln in (("a", la), ("b", lb)):
+            if ln > FORK_MAX:
+                fails.append(f"27 갈림: {n}장 fork.{side} 가 {ln}자 (상한 {FORK_MAX}자) — 칸을 넘칩니다")
+        if abs(la - lb) > FORK_DIFF:
+            fails.append(f"27 갈림: {n}장 fork 두 갈래 길이 차 {abs(la - lb)}자 "
+                         f"(상한 {FORK_DIFF}자, a={la} b={lb}) — 긴 쪽이 정답으로 읽힙니다")
+        for side, tag in (("aTag", s.get("aTag")), ("bTag", s.get("bTag"))):
+            if tag and len(str(tag).replace("\n", "")) > FORK_TAG_MAX:
+                fails.append(f"27 갈림: {n}장 fork.{side} 라벨이 {len(str(tag))}자 "
+                             f"(상한 {FORK_TAG_MAX}자) — 한 줄 라벨입니다")
+        # 강조가 한쪽에만 있으면 그게 정답 표시다. 둘 다 없거나 둘 다 있어야 한다.
+        emph = lambda t: bool(re.search(r"==.+?==|\[\[.+?\]\]|\*\*.+?\*\*", t))
+        if emph(a) != emph(b):
+            fails.append(f"27 갈림: {n}장 fork — 강조(==·[[ ]]·**)가 한쪽에만 있습니다. "
+                         "한쪽만 강조하면 정답 표시로 읽힙니다")
+
+    # 28. 토론형 레시피와 fork 는 서로를 요구한다.
+    #   ①R7 인데 처방(list·checklist)으로 착지하면 댓글에 쓸 말이 없어진다
+    #   ②fork 가 있는데 레시피가 R7 이 아니면 이력·다양성 판정(A1)이 이 편을 정보형으로 센다
+    if recipe == DEBATE_RECIPE:
+        if len(fork_at) != 1:
+            fails.append(f"28 토론형: {DEBATE_RECIPE} 인데 fork 장이 {len(fork_at)}개입니다 — 정확히 1개입니다")
+        presc = [f"{i+1}장({t})" for i, t in enumerate(types) if t in ("list", "checklist")]
+        if presc:
+            fails.append(f"28 토론형: {DEBATE_RECIPE} 인데 처방 착지가 있습니다 — {', '.join(presc)}. "
+                         "list·checklist 는 토론형에서 쓰지 않습니다 (RECIPES R7)")
+    elif fork_at:
+        fails.append(f"28 토론형: fork 장({', '.join(str(x)+'장' for x in fork_at)})이 있는데 "
+                     f"meta.recipe 가 «{recipe or '없음'}» 입니다 — fork 는 {DEBATE_RECIPE} 전용입니다")
+
+    # 29. 첫 댓글은 **전 편** 필수다 (ADR-0022 조항 4 · 2026-08-18 확대).
+    #   처음엔 토론형(R7)에만 걸었는데 그게 틀렸다 — **계정 자체가 부모들의 토론장**이다
+    #   (「아이 말에 뭐라고 답할지 같이 정해요」). 정보형 편의 첫 댓글이 해시태그뿐이면
+    #   그 편만 방송이 되고 계정 정체성이 편마다 갈린다.
+    #   🔴 릴스는 이미 전 편 필수였다 — `check-storyboard.py` **S23**(`meta.ask`).
+    #      카드뉴스만 R7 전용으로 좁아 있었던 것이고, 그게 이식 누락이다 (사용자 지적).
+    #
+    #   레시피에 따라 «무엇을 쓰나»가 다르다 (규격은 make-cardnews Phase 4-6-2):
+    #     · 토론형 R7  — 우리 답. 한쪽을 고르고 이유를 짧게
+    #     · 정보형 R1~R6 — 우리 집이 그 처방을 어떻게 썼는지 한 줄 + 각자 집을 여는 한 줄
+    #   둘 다 «우리 얘기를 먼저 한다»가 같다. 요청(규칙 30)이 아니라 자기 얘기로 연다.
+    mp_comment = os.path.join(folder, "comment.txt")
+    if not os.path.exists(mp_comment):
+        fails.append("29 첫 댓글: comment.txt 가 없습니다 — 계정이 토론장이라 **전 편**이 "
+                     "첫 댓글로 댓글창을 엽니다 (ADR-0022 조항 4 · 릴스 S23 과 대칭)")
+    else:
+        if True:
+            ctxt = open(mp_comment, encoding="utf-8").read()
+            # 해시태그 줄은 답이 아니다(ADR-0014). 답 본문만 재서 «해시태그만 있는 첫 댓글»을 막는다.
+            body_lines = [ln for ln in ctxt.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+            answer = "\n".join(body_lines).strip()
+            if len(answer) < 20:
+                fails.append(f"29 첫 댓글: 답 본문이 {len(answer)}자입니다 — 해시태그 말고 우리 답을 씁니다")
+            hits = hapnida(answer)
+            if hits:
+                fails.append(f"29 첫 댓글: 합니다체 «{', '.join(hits)}» (절대룰 1)")
+            # comment.txt 는 «붙여넣기용 완제품»이라 해시태그까지 들어간다. 그런데 해시태그의
+            # 권위는 reach.json 하나다(ADR-0014) — 두 곳에 적히는 순간 어긋난다(PRINCIPLES P2).
+            # 그래서 «있어도 되지만 같아야 한다»로 막는다.
+            tag_line = " ".join(ln.strip() for ln in ctxt.splitlines() if ln.strip().startswith("#"))
+            if tag_line and os.path.exists(rf):
+                want = json.load(open(rf, encoding="utf-8")).get("first_comment", "")
+                if tag_line.split() != str(want).split():
+                    fails.append(f"29 첫 댓글: 해시태그가 reach.json 과 다릅니다 — "
+                                 f"comment «{tag_line}» / reach «{want}» (권위는 reach.json)")
+
+    # 30. 토론·공유·저장을 구걸하지 않는다 (ADR-0022 조항 5 · ADR-0013 조항 2).
+    #   요청한다고 느는 게 아니다. 구조가 요구하지 않으면 안 움직인다.
+    beg_hits = []
+    for n, k, v, _ in fields:
+        for w in BEG_PATTERNS:
+            if w in v:
+                beg_hits.append(f"{n}장 {k}: «{w}»")
+    for label, path in (("캡션", cf), ("첫 댓글", os.path.join(folder, "comment.txt"))):
+        if os.path.exists(path):
+            txt = open(path, encoding="utf-8").read()
+            for w in BEG_PATTERNS:
+                if w in txt:
+                    beg_hits.append(f"{label}: «{w}»")
+    for hit in beg_hits:
+        fails.append(f"30 구걸: 행동을 문구로 요청했습니다 — {hit}. "
+                     "토론·공유는 구조로 만듭니다 (ADR-0022 조항 5)")
+
+    # 33. 같은 질문을 두 번 던지지 않는다 (2026-08-18 신설 — 사용자 지적).
+    #   실제 사고: `big` 장이 「어느 쪽이세요?」(line) + 「우리 집은 그날 밤 어땠나요.」(sub) 로
+    #   **같은 질문을 두 번** 했다. 되묻기는 한 번일 때 힘이 있고, 두 번이면 둘 다 흐려진다.
+    #   그리고 4·5·6장 제목이 연달아 물음표로 끝나 되묻기 장(6장)이 묻혔다 —
+    #   토론형은 질문이 무기라서 **아껴 써야** 무기가 된다.
+    for i, s in enumerate(slides):
+        if s.get("type") != "big":
+            continue
+        line, sub = str(s.get("line", "")), str(s.get("sub", ""))
+        if line.rstrip().endswith("?") and sub.rstrip().endswith("?"):
+            warns.append(f"33 질문(경고): {i+1}장 big 의 line·sub 가 둘 다 질문입니다 — "
+                         f"«{line}» / «{sub}». 되묻기는 한 번일 때 힘이 있습니다")
+    # 🔴 `kicker` 도 센다 — 실제 사고에서 연타를 만든 건 4장 **kicker**(「뭐라고 대답해야 할까요?」)
+    #   + 5장 title + 6장 line 이었다. title·line 만 보면 그 셋 중 하나를 놓친다.
+    q_slides = [i + 1 for i, s in enumerate(slides)
+                if any(str(s.get(k) or "").rstrip().endswith("?")
+                       for k in ("title", "line", "kicker"))]
+    if len(q_slides) >= 3:
+        warns.append(f"33 질문(경고): 제목이 물음표로 끝나는 장이 {len(q_slides)}개입니다 "
+                     f"({', '.join(str(x)+'장' for x in q_slides)}) — 되묻기 장이 묻힙니다. "
+                     "토론형이라도 질문은 아껴 씁니다")
+
+    # 35. 정보형 편도 **본문에서** 댓글창을 연다 (2026-08-18 신설 · 사용자 확정).
+    #   계정이 부모들의 토론장인데 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션과
+    #   첫 댓글에만 질문이 있고 **8장 안에는 없었다.** 그러면 편마다 계정 성격이 갈린다.
+    #   🔴 토론형처럼 «판정을 미루라»는 게 아니다. 처방은 그대로 주고 **착지 장을 되묻기로
+    #      닫는다** — 정보형 = 처방 + 되묻기 · 토론형 = 갈림길 + 판정 유보.
+    #   자리: `list`·`checklist` 는 `foot`, `note` 는 `text` 가 자연스럽다. 어느 필드든
+    #   착지 장의 산문 하나가 물음표로 끝나면 통과다 — 자리를 못박으면 레시피마다 싸운다.
+    #   🔴 첫 댓글과 **각도를 가른다**: 본문은 «그 집 아이는?», 첫 댓글은 «다른 집은?».
+    #      같은 걸 두 번 물으면 둘 다 흐려진다(규칙 33 과 같은 이유).
+    if recipe and recipe != DEBATE_RECIPE and len(slides) >= 2:
+        land = slides[-2]
+        n = len(slides) - 1
+        prose = [str(v) for k, v in land.items() if k in PROSE_KEYS and isinstance(v, str)]
+        prose += [str(x) for x in land.get("items", []) if isinstance(x, str)]
+        q = [p for p in prose if p.rstrip().endswith("?")]
+        if not q:
+            fails.append(f"35 갈림 질문: {n}장(착지)이 질문으로 안 닫힙니다 — 정보형도 본문에서 "
+                         "댓글창을 엽니다. `list`·`checklist` 는 foot, `note` 는 text 에 답니다")
+        elif not any(x.count("까요") >= 2 for x in q):
+            # 🔴 «질문이면 된다»가 아니다 (2026-08-18 사용자 지적). 계정의 목적이 토론인데
+            #   「그 집 아이는 뭐라고 하나요?」는 **사례 나열**이지 토론이 아니다.
+            #   토론은 **부모가 편을 나눌 수 있는** 질문이어야 한다 — 「A할까요, B할까요?」
+            #   두 갈래가 문장에 보이는지는 기계로 잴 수 있다: 「까요」가 두 번.
+            fails.append(f"35 갈림 질문: {n}장(착지)의 질문에 **두 갈래가 안 보입니다** — "
+                         f"«{q[-1]}». 「A할까요, B할까요?」처럼 부모가 편을 나눌 수 있게 씁니다 "
+                         "(사례를 묻는 질문은 토론이 아닙니다)")
+
+    # 32. 배경 토큰이 살아 있는가 (2026-08-18 신설).
+    #   `bg` 는 렌더러에서 `.bg-{값}` 클래스가 된다(cardnews.html:46-52). 죽은 이름을 쓰면
+    #   클래스가 없어 **아무 배경도 안 칠해지고 순백으로 나간다** — 그런데 텍스트 게이트는
+    #   그걸 못 보고, 픽셀 게이트 R2에서야 「렌더 실패 의심」으로 잡힌다. 8장을 다 굽고 나서다.
+    #   🔴 실제 사고(2026-08-18): `DESIGN-STANDARD` §1-2 팔레트 표가 2026-08-16에 폐기된
+    #      `mint`(사용자 지시 «초록 금지», `butter` 로 대체)를 P1·P4 에 그대로 달고 있었고,
+    #      그 표대로 쓴 편이 순백 2장으로 나왔다. **문서와 코드가 갈리면 문서를 믿은 쪽이 진다** —
+    #      그래서 판정을 문서가 아니라 `tokens.css` 에 건다.
+    live_bg = set()
+    css = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand", "tokens.css")
+    if os.path.exists(css):
+        live_bg = set(re.findall(r"^\s*--bg-([a-z]+)\s*:", open(css, encoding="utf-8").read(), re.M))
+    live_bg.add("note")  # note 는 --bg-note 변수가 아니라 .bg-note 규칙으로 그려진다
+    if live_bg:
+        for i, s in enumerate(slides):
+            bg = str(s.get("bg", "")).strip()
+            if bg and bg not in live_bg:
+                fails.append(f"32 배경: {i+1}장 bg «{bg}» 는 죽은 토큰입니다 — "
+                             f"살아 있는 것: {', '.join(sorted(live_bg))}. "
+                             "없는 이름은 배경이 안 칠해져 순백으로 렌더됩니다")
+
+    # 31. 쓴 갈림을 meta 에 남긴다 (`TOPICS.md` 갈림 지수).
+    #   안 적으면 다음 편이 같은 갈림을 다시 쓴다 — 레시피 중복(A1)과 같은 문제인데,
+    #   토론형은 «갈림»이 소재라서 흐름보다 이쪽이 먼저 닳는다. 기록 강제라 카피를 안 막는다.
+    if recipe == DEBATE_RECIPE:
+        fk = str(meta.get("fork", "")).strip()
+        if not fk:
+            fails.append("31 갈림 기록: meta.json 에 fork 필드가 없습니다 — "
+                         "«받아주기 / 선 긋기» 처럼 두 갈래를 적습니다 (TOPICS.md 갈림 지수)")
+        elif "/" not in fk:
+            fails.append(f"31 갈림 기록: meta.fork «{fk}» 에 두 갈래가 안 보입니다 — "
+                         "«A / B» 형식입니다")
 
     return fails, warns, manual
 
@@ -691,22 +1083,30 @@ def main():
     mf = os.path.join(a.folder, "meta.json")
     if a.append_log and not fails and os.path.exists(mf):
         record = json.load(open(mf, encoding="utf-8"))
-        # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
-        #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
-        #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
-        try:
-            _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
-            _ht, _he = hook_signature(_sl)
-            if _ht:
-                record["hook_type"] = _ht
-            if _he:
-                record["hook_ending"] = _he
-        except (OSError, ValueError):
-            pass
-        with open(a.log, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        if not a.quiet:
-            print(f"   📝 이력 추가됨: {a.log}")
+        # intro 계급은 다양성 이력에 안 쌓는다 (ADR-0024 조항 추가분 — 적재 쪽 방어).
+        #   3편뿐이고 스펙 §7이 "한 세트"로 고정하라 정했다 — 이력에 남으면 다음
+        #   정규 편 3개의 A1 로테이션 창(HIST_N=3)이 intro·intro·intro로 오염된다.
+        #   읽기 쪽(load_log)도 같은 필터를 이중으로 걸어 둔다(둘 중 하나만 막으면 샌다).
+        if str(record.get("kind", "")).strip() == "intro":
+            if not a.quiet:
+                print(f"   ⏭️  intro — 다양성 이력에 기록하지 않습니다 (ADR-0024)")
+        else:
+            # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
+            #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
+            #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
+            try:
+                _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
+                _ht, _he = hook_signature(_sl)
+                if _ht:
+                    record["hook_type"] = _ht
+                if _he:
+                    record["hook_ending"] = _he
+            except (OSError, ValueError):
+                pass
+            with open(a.log, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if not a.quiet:
+                print(f"   📝 이력 추가됨: {a.log}")
 
     return 1 if fails else 0
 

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# 🔴 **클립을 태우기 전에 반드시 통과해야 하는 관문.** 한 명령으로 전부 검사한다.
+#
+# 왜 생겼나 (2026-08-18):
+# 검사가 스크립트 넷에 흩어져 있어서 **순서를 어기기 쉬웠다.** 실제로 두 번 어겼다 —
+#   ① 1호: 컷0 클립을 규격만 보고 「통과」라고 보고 → 사용자가 보자마자 「화면이 비었다」
+#   ② F3 1호: 층 2 검수를 건너뛰고 그림 4장을 먼저 보냄 (4장 다 미달이었다)
+# 지시가 문서에 있었지만 **한 명령으로 묶여 있지 않으면 사람도 AI도 건너뛴다.**
+#
+# 🔴 왜 «클립 앞»인가 — 되돌리기 비용이 여기서 100배 뛴다:
+#     그림 1장 $X  ·  클립 1개 7.5크레딧 $X  ·  8컷 재생성 $X
+#   그림 단계에서 잡으면 몇 센트, 클립 뒤에 잡으면 편 전체를 다시 태운다.
+#
+# 검사 넷:
+#   1. 계약        check-storyboard.py   대본이 문법을 지켰나 (S1~S28)
+#   2. 프레임 렌더  render-reel-frames.sh 자막·제목·판·카드가 실제로 그려지나
+#   3. 픽셀 게이트  check-render.py --reel 규격대로 그려졌나 (R11-1~9)
+#   4. 층 2 검수    check-layer2.py       **컷마다 눈으로 본 판정이 기록됐나**
+#
+# 사용법: gate-clips.sh output/drafts/{슬러그}
+# 종료 코드: 0 = 클립 태워도 된다 · 1 = 아직 안 된다
+set -uo pipefail
+DIR="${1:?폴더 경로가 필요합니다}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+FAIL=0
+
+step() { # step <번호> <이름> <명령...>
+  local n="$1" name="$2"; shift 2
+  printf '\n▶ %s. %s\n' "$n" "$name"
+  if "$@"; then :; else FAIL=1; fi
+}
+
+echo "══ 클립 관문 — $DIR"
+step 1 "계약 (대본이 문법을 지켰나)"        python3 scripts/check-storyboard.py "$DIR"
+step 2 "프레임 렌더"                        ./scripts/render-reel-frames.sh "$DIR"
+step 3 "픽셀 게이트 (규격대로 그려졌나)"     python3 scripts/check-render.py --reel "$DIR"
+step 4 "층 2 검수 (눈으로 본 판정)"          python3 scripts/check-layer2.py "$DIR"
+
+echo
+if [ "$FAIL" -eq 0 ]; then
+  N="$(python3 -c "
+import json; print(len(json.load(open('$DIR/storyboard.json',encoding='utf-8'))['cuts']))" 2>/dev/null || echo '?')"
+  echo "✅ 관문 통과 — 클립을 태워도 됩니다 (컷 ${N}개 ≈ $((${N:-0} * 8)) 크레딧 견적)"
+  echo "   🔴 견적은 실청구보다 17% 높게 나옵니다 (실측 2회: 8.75 견적 → 7.5 청구)"
+  echo "   🔴 **컷 하나만 먼저** 뽑아 방향을 확인하세요 (삽질 방지 규칙 ④)"
+else
+  echo "❌ 관문 실패 — 클립을 태우지 마세요. 위 실패를 먼저 고칩니다."
+  echo "   층 2 표가 없으면:  python3 scripts/check-layer2.py $DIR --init"
+  exit 1
+fi

@@ -1,0 +1,94 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/repeat-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“또 읽어줘”를 듣고\n한숨이 나오셨죠",
+  "punch": "아이한텐 아직 새 책이에요",
+  "sub": "저도 몰래 두 장씩 넘겼어요.",
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night with a small lamp and a low bookshelf, a child holding up one worn picture book with both hands toward her father who sits on the floor beside the bed looking a little tired but kind, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there",
+  "hook_type": "거울-선언 복합형"
+ },
+ {
+  "type": "quote",
+  "bg": "peach",
+  "badge": "1",
+  "said": "“그건 어제도 읽었잖아.\n다른 거 보자.”",
+  "after": "저는 새 책만 계속 사 날랐어요.",
+  "mind": "‘이 책만 계속 보면 어쩌지.’\n조급한 건 저였어요."
+ },
+ {
+  "type": "note",
+  "bg": "cream",
+  "kicker": "그런데",
+  "title": "그 책이 아직\n[[아이 것]]이 아니라서 또 꺼내 와요",
+  "text": "==아이는 다음 장면을 다 외워야 마음이 놓여요.==",
+  "proof": "처음엔 그냥 듣기만 해요.\n다음엔 따라 말해요.\n그다음에 자기 말로 바꿔요.",
+  "art": "/assets/character/dad-cut.png"
+ },
+ {
+  "type": "stat",
+  "bg": "butter",
+  "big": "백 번쯤 읽으면\n아이가 먼저 말해요",
+  "label": "여기서부터 아이가 바꿔요",
+  "caption": "다 외운 다음엔 아이가 이야기를 바꿔요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "말 한마디 차이",
+  "title": "새 책 권하지 말고\n아는 이야기를 물어보세요",
+  "badTag": "새 걸로",
+  "goodTag": "아는 걸로",
+  "bad": "“그건 어제도 읽었잖아.\n다른 거 보자.”",
+  "good": "“이번엔 네가 읽어줄래?\n==다음에 뭐가 나오는지 알려줘.==”"
+ },
+ {
+  "type": "script",
+  "bg": "peach",
+  "kicker": "오늘 밤 이렇게",
+  "title": "아이가 읽어주는 쪽이 돼요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "이번엔 네가 읽어줄래?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "나 글자 모르는데."
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "==그림 보고 말해줘. 아빠는 들을게.=="
+   }
+  ]
+ },
+ {
+  "type": "list",
+  "bg": "butter",
+  "kicker": "오늘 밤 물어볼 세 마디",
+  "title": "아는 이야기를\n아이 것으로 바꿔요",
+  "img": "/assets/repeat-07-list.png",
+  "items": [
+   "“다음에 뭐가 나와?”",
+   "“얘는 왜 그랬을까?”",
+   "==“네가 바꾸면 어떻게 돼?”=="
+  ],
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, a low bookshelf and a rumpled duvet, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots sitting cross-legged on the bed holding an open picture book turned outward as if reading it aloud to someone, mouth open mid-sentence, delighted, dark window behind her, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "foot": "그 집 아이가 백 번째로 고른 책은 뭔가요?"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/repeat-08-cta.png",
+  "title": "오늘도 같은 책이어도 괜찮아요",
+  "promise": "같은 고민을 하는 부모님들과\n[[매일 밤 한 장]]씩 나눠요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V1",
+  "imgPrompt": "Flat cartoon illustration, a warm bedroom at night, a father lying on his stomach on the rug listening while his daughter sits beside him holding a picture book and telling the story herself, both smiling, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "cta_promise": "regular"
+ }
+]
