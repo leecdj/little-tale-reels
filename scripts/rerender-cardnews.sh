@@ -46,6 +46,7 @@ STARTED_SERVER=0
 cleanup() {
   [ "$STARTED_SERVER" = "1" ] && kill "$SERVER_PID" 2>/dev/null
   rm -rf "$WORK"
+  rm -rf /tmp/lt-shot-$$-* 2>/dev/null
 }
 trap cleanup EXIT
 
@@ -118,12 +119,17 @@ else
   TARGETS="$(seq 0 $((N-1)))"; echo "⑤ 캡처 ${N}장 (tx=${TX:-없음})"
 fi
 for i in $TARGETS; do
-  rm -rf "/tmp/lt-shot-$i"
+  # 🔴 브라우저 프로파일도 «고정 이름»이었다 (2026-08-18 · 세 번째 같은 병).
+  #    `/tmp/lt-shot-$i` 는 **편이 달라도 같은 이름**이라, 12편을 연달아 굽자
+  #    앞 Chrome 이 프로파일을 붙든 채 남아 다음 캡처가 6/12 편에서 통째로 실패했다.
+  #    작업본·포트에 이어 여기까지 — `$$` 로 가른다 (CLAUDE.md 커밋 위생 4).
+  PROF="/tmp/lt-shot-$$-$i"
+  rm -rf "$PROF"
   # macOS 엔 timeout 이 없다. Chrome 이 캡처 후 안 죽는 경우가 있어 perl alarm 으로 감싼다.
   # --virtual-time-budget: 웹폰트(Jua·Gowun Dodum)를 기다린다. 없으면 시스템 폰트로 폴백돼 브랜드가 깨진다.
   perl -e 'alarm 30; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
     --no-first-run --no-default-browser-check --disable-extensions --hide-scrollbars \
-    --force-device-scale-factor=1 --window-size=1080,1350 --user-data-dir="/tmp/lt-shot-$i" \
+    --force-device-scale-factor=1 --window-size=1080,1350 --user-data-dir="$PROF" \
     --virtual-time-budget=4000 \
     --screenshot="$FOLDER/slide-$i.png" \
     "http://localhost:$PORT/_r/$WORK_NAME/render.html?only=$i&tx=$TX" >/dev/null 2>&1
