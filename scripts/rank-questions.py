@@ -95,13 +95,23 @@ def harvest(root):
     out = []
     seen = set()
 
-    def add(text, src):
+    def add(text, src, always_question=False):
+        """always_question: 원천 자체가 질문판일 때 어미 검사를 건너뛴다.
+
+        🔴 왜 필요한가 (2026-08-17 실측): 지식iN 은 **구조적으로 전부 질문**인데
+        `looks_like_question` 이 진짜 질문을 버렸다 — 「6세 선생님으로 봉사하고 있는데요」
+        처럼 지식iN 제목은 «…는데요»·«…가요» 로 끝나는 사연형 서술이 흔하다. 어미 검사는
+        질문과 글이 **섞이는** 원천(카페·블로그·댓글)을 위한 장치이므로 여기 쓰면 해가 된다.
+        맥락(`in_context`)·광고(`is_ad`) 검사는 그대로 둔다 — 지식iN 에도 육아 무관 글이 온다.
+        """
         t = re.sub(r"<[^>]+>", "", str(text or "")).strip()
         t = re.sub(r"\s+", " ", t)
         # 긴 글은 질문이 아니라 사연이다 — 실측으로 120 → 60 으로 좁혔다
         if len(t) < 6 or len(t) > 60:
             return
-        if not looks_like_question(t) or not in_context(t) or is_ad(t):
+        if not always_question and not looks_like_question(t):
+            return
+        if not in_context(t) or is_ad(t):
             return
         key = re.sub(r"[^가-힣]", "", t)[:24]
         if not key or key in seen:
@@ -111,12 +121,14 @@ def harvest(root):
         if tp:
             out.append((tp, t, src))
 
-    # 네이버 블로그·카페 — 제목 + 요약 스니펫
+    # 네이버 블로그·카페·지식iN — 제목 + 요약 스니펫
+    # 파일명 규칙 `{날짜}-{type}-{키워드}.json` 이 원천을 알려준다(collect-naver.sh 와 한 쌍).
     for p in glob.glob(os.path.join(root, "data", "naver", "*.json")):
+        is_kin = "-kin-" in os.path.basename(p)
         try:
             for row in json.load(open(p, encoding="utf-8")):
-                add(row.get("title"), "naver")
-                add(row.get("description"), "naver")
+                add(row.get("title"), "지식iN" if is_kin else "naver", is_kin)
+                add(row.get("description"), "지식iN" if is_kin else "naver", is_kin)
         except (OSError, ValueError):
             continue
     # 유튜브 댓글 본문 — 부모가 실제로 쓴 말

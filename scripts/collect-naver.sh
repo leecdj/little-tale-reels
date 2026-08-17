@@ -1,10 +1,17 @@
 #!/bin/bash
-# collect-naver.sh — 네이버 블로그·카페 검색 수집 (P2 수집. 공식 오픈 API = 합법 경로)
+# collect-naver.sh — 네이버 블로그·카페·지식iN 검색 수집 (P2 수집. 공식 오픈 API = 합법 경로)
 #
 # 해결하는 것 (SYSTEM-MAP ①-2): 한국 육아 담론의 본진(네이버 블로그·맘카페)이
 # 미수집이었다. 검색 오픈 API는 네이버가 공식 제공하는 경로라 ToS 문제가 없다.
 # 경계: 검색 결과(제목+요약 스니펫)까지만 합법적으로 온다. 본문 크롤링은 하지
 # 않는다 — 주제·표현의 "무엇이 이야기되나"를 보는 용도다.
+#
+# 🔴 --type 을 고를 때 (2026-08-17 실측으로 갈렸다):
+#   kin  = **질문만 온다.** 지식iN 은 구조적으로 전부 질문이라 「부모가 묻는 것」의 1급 원천이다
+#   cafe = 질문과 수다·후기가 섞인다. 맘카페라 맥락은 제일 진하다
+#   blog = 질문이 드물고 협찬 글이 많다. 「무엇이 이야기되나」용이고 질문 원천으로는 약하다
+#   근거: 블로그·카페 1,400건 → 질문 22건(1.6%). LESSONS 「유튜브 댓글은 질문 원천이 못 된다」의
+#   결론이 «질문하러 가는 곳을 봐라»였고, 지식iN 이 그 결론의 가장 곧은 실행이다.
 #
 # 🔴 2026-08-17: 발급처가 개발자센터 → NAVER API HUB(네이버 클라우드)로 이관됐다.
 #   developers.naver.com 의 「사용 API」 목록에 **검색이 더 이상 없다**(실측). 신규는 HUB만.
@@ -17,10 +24,12 @@
 #   한도: 일 25,000회 · 월 775,000회 · 50 RPS (현재 한시 무료, 유료 전환은 추후 공지)
 #
 # 사용:
-#   bash collect-naver.sh --keywords "그림책 읽어주기" "잠자리 분리불안" [--type blog|cafe] [--sort sim|date]
+#   bash collect-naver.sh --keywords "그림책 읽어주기" "잠자리 분리불안" [--type blog|cafe|kin] [--sort sim|date]
+#   --sort point 는 kin 에서만 뜻이 있다 (지식iN 평점순)
 #
 # 산출: data/naver/{오늘}-{type}-{키워드}.json
 #   [{title, link, description, source, postdate}]  ← <b> 태그 제거된 평문
+#   kin 은 응답에 작성자·날짜가 없다 → source="지식iN" 고정, postdate=null (스키마는 3종 동일)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,7 +60,10 @@ case "$TYPE" in
   # 구 openapi.naver.com 과 동일하다 — 바뀐 건 호스트·경로·인증 헤더뿐이다(공식 문서 확인).
   blog) EP="https://naverapihub.apigw.ntruss.com/search/v1/blog"; SRC=".bloggername";;
   cafe) EP="https://naverapihub.apigw.ntruss.com/search/v1/cafearticle"; SRC=".cafename";;
-  *) echo "--type 은 blog|cafe" >&2; exit 1;;
+  # kin 응답 items[] 는 title·link·description 셋뿐이다 — 작성자 필드가 없으므로
+  # jq 문자열 리터럴을 넣어 스키마를 blog·cafe 와 맞춘다(랭커가 source 를 읽는다).
+  kin)  EP="https://naverapihub.apigw.ntruss.com/search/v1/kin"; SRC='"지식iN"';;
+  *) echo "--type 은 blog|cafe|kin" >&2; exit 1;;
 esac
 
 if [[ $DRY -eq 1 ]]; then

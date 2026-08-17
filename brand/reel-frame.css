@@ -10,10 +10,11 @@
    달라진다. 컨테이너 쿼리 단위를 쓰면 **배율 설정 없이** 두 크기가 자동으로 같아진다.
    환산: 1080px 폭에서 1cqw = 10.8px. (예: 62px 글씨 → 5.74cqw)
 
-   프레임 3종:
+   프레임 4종:
      .frame.s  상황 — 클립 위에 얹는 **투명 오버레이**. 고정 제목 + 자막 1종
      .frame.k  착지 — 아이 생각 → 부모 행동, **불투명** (2026-08-17 신설)
      .frame.c  CTA  — 네이비+장면그림+4덩어리, **불투명** (이야기 밖 · ADR-0009)
+     .frame.v  커버 — 릴스 썸네일. **영상에 안 들어간다**(별도 산출물 · 2026-08-17 신설)
 
    ══ 🔴 왜 제목과 착지 카드가 생겼나 (2026-08-17) ═══════════════
    1호를 26초 다 본 부모가 **"무슨 말을 하려는 건지"** 를 한 문장으로 답하지 못했다.
@@ -166,6 +167,32 @@
 /* 지금 항목 — 코랄. 시선이 여기 한 곳에만 간다 */
 .lst li.now{color:var(--reel-accent)}
 .lst li.now .r{color:var(--reel-accent)}
+
+/* ── 커버 (`.frame.v`) — 릴스 썸네일 · 2026-08-17 신설 ────────
+   🔴 왜 생겼나: 1호를 다 만들고 게시 직전에 **썸네일이 없다는 걸 사용자가 발견했다.**
+   산출물에 아예 없었다. 릴스 커버는 프로필 그리드에서 **계정의 얼굴**이 되는데,
+   커버가 없으면 인스타가 임의 프레임을 골라 자막 중간이 표지가 된다.
+
+   🔴 **프로필 그리드는 1:1 로 자른다.** 1080×1920 의 가운데 1:1 = y420~1500.
+   제목이 그 밖에 있으면 그리드에서 잘려 나간다 — 그래서 제목을 세로 중앙에 둔다.
+   `check-render.py` 가 제목 잉크가 y420~1500 안에 있는지 픽셀에서 검사한다.
+
+   자막(§5 1종)의 적용 대상이 아니다. 영상에 들어가지 않는 **별도 산출물**이다
+   (`compose-reel.sh` 의 concat 목록에 없다). */
+.frame.v{background:var(--reel-bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:0}
+.frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* 어두운 판 — 그림 위에서 흰 글씨가 어떤 장면에서도 읽히게 한다(제목 띠와 같은 이유) */
+.frame.v::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.58)}
+.frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
+  font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
+  color:var(--reel-cap-ink);word-break:keep-all;
+  text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
+.frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
+  background:var(--reel-accent);border-radius:99px}
+.frame.v .b{position:relative;z-index:2;margin-top:4cqw;
+  font-family:var(--font-display);font-size:4cqw;color:var(--reel-ink-dim);
+  letter-spacing:.3cqw}
 
 /* ── 착지 카드 (`.frame.k`) — 2026-08-17 신설 ───────────────
    본문 끝 ↔ CTA 사이에 들어간다. 두 덩어리이고 **순서가 곧 논리**다:

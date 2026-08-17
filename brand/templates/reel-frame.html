@@ -91,6 +91,20 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     </div>`;
   }
 
+  /* 🔴 커버 — 릴스 썸네일. **영상에 안 들어간다**(compose 의 concat 목록에 없다).
+     1호를 다 만들고 게시 직전에 «썸네일이 없다»를 사용자가 발견해서 생겼다.
+     커버가 없으면 인스타가 임의 프레임을 골라 자막 중간이 표지가 된다.
+     🔴 제목은 **세로 중앙**이다 — 프로필 그리드가 가운데 1:1(y420~1500)로 자른다. */
+  if(m.title){
+    const cov = ((d.cuts && d.cuts[0]) || {}).img || "";
+    h += `<div class="frame v">
+      ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
+      <div class="t">${esc(m.title)}</div>
+      <div class="rule"></div>
+      <div class="b">리틀테일</div>
+    </div>`;
+  }
+
   document.getElementById("stage").innerHTML = h;
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

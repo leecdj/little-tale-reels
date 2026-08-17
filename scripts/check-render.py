@@ -99,7 +99,12 @@ LST_X = (86, 780)    # 오른쪽 ~14% 는 인스타 버튼 열이 덮는다
 # 「불투명하게 찍혔나」만 본다 — 투명하면 클립 없이 검은 화면이 나간다.
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
 #   f-land.png  착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17)
-CARD_FRAMES = ("f-cta.png", "f-land.png")
+CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+
+# ══ 커버 — 릴스 썸네일 (2026-08-17) ═════════════════════════════════════
+# 🔴 프로필 그리드는 1080×1920 의 **가운데 1:1** 로 자른다 → y420~1500.
+#    제목이 그 밖에 있으면 그리드에서 잘려 나가고, 그리드가 계정의 얼굴이다.
+GRID_1x1 = (420, 1500)
 
 
 def bg_of(path):
@@ -241,6 +246,21 @@ def check_reel(folder):
         if p in CARD_FRAMES:
             if (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
                 fails.append(f"R11-1 카드 프레임이 불투명하지 않다: {p} — 꽉 찬 판이어야 한다")
+            elif p == "f-cover.png":
+                # R11-8. 커버 제목이 **프로필 그리드 1:1 안**에 있는가.
+                # 커버는 불투명해서 알파로는 못 본다 — **밝은 글자**(흰 제목)를 찾는다.
+                lum = a[:, :, :3].max(axis=2)
+                bright = lum >= 200
+                if not bright.any():
+                    fails.append(f"R11-8 커버에 밝은 글자가 없다: {p} — 제목이 안 그려졌다")
+                else:
+                    rs = np.where(bright.any(1))[0]
+                    ty0, ty1 = int(rs.min()), int(rs.max())
+                    if ty0 < GRID_1x1[0] or ty1 > GRID_1x1[1]:
+                        fails.append(
+                            f"R11-8 커버 제목이 그리드 밖: {p} 글자가 y{ty0}~{ty1} — 프로필 그리드는 "
+                            f"가운데 1:1(y{GRID_1x1[0]}~{GRID_1x1[1]})로 자른다. 밖으로 나가면 "
+                            f"그리드에서 잘리고, 그리드가 계정의 얼굴이다")
             continue
 
         on = a[:, :, 3] >= ALPHA_ON

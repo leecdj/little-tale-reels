@@ -70,6 +70,7 @@ for c in d['cuts']:
 m = d.get('meta') or {}
 if m.get('insight') and m.get('takeaway'): n.append('land')
 if d.get('cta'): n.append('cta')
+if m.get('title'): n.append('cover')   # 커버 — 영상 밖 산출물
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 H=$((1920 * N))
@@ -107,5 +108,8 @@ for name in $NAMES; do
 done
 rm -f /tmp/lt-frames.png
 
+# 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
+[ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
+  echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"
 ls "$OUT" | sed 's/^/   /'
