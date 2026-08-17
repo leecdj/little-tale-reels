@@ -73,14 +73,19 @@ CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 �
 CAP_TOP_MIN = 1200
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
-# ══ 제목 밴드 — 고정 제목 `.ttl` (2026-08-17 신설) ═══════════════════════
+# ══ 제목 띠 — 고정 제목 `.ttl` (2026-08-17) ═════════════════════════════
 # 왜 생겼나: 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지
 # 못했다. 레퍼런스 릴스(TOP 6)는 같은 제목이 재생 구간 100% 에 붙어 있다.
 #
-# 실측(1080×1920 · 제목 11자 · 4.8cqw · top 6.4%): 잉크 y129~173 · x351~728 · 중심 540.
-# 상단 스크림은 최대 알파 .66(=168) 이라 ALPHA_ON 아래다 — **요소로 세어지지 않는다.**
-# 그래서 스크림을 되살려도 이 게이트는 조용하다(의도된 것. 스크림은 대비 장치지 요소가 아니다).
-TTL_Y = (110, 200)   # 제목 잉크가 들어와야 하는 세로 범위. 두 줄이 되면 아래로 벗어난다
+# 🔴 **스크림 → 불투명 띠로 교체됐다.** 스크림(그라데이션)은 대비가 **그림에 좌우돼서**
+#    밝은 장면에서 보장이 안 됐다. 게다가 스크림은 알파 148~168 로 ALPHA_ON(200) 아래라
+#    게이트가 **볼 수 없었다** — 그래서 CSS 오류로 스크림 규칙이 통째로 삼켜졌는데도
+#    게이트가 계속 통과를 냈다(실측: 프레임 맨 위 알파 최대값 0).
+#    띠는 불투명이라 게이트가 **채움색까지** 본다. 규칙이 삼켜지면 여기서 터진다.
+#
+# 실측(1080×1920 · 제목 11자 · 5.2cqw · padding 6.6/3.4cqw): 띠 y0~180 · x0~1079 · #17131F.
+TTL_Y = (0, 230)     # 띠 윗변은 y0 · 아랫변 상한 230 (한 줄 180 · 두 줄이면 ≈250)
+TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
 # ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
 # 실측(top 37% · 4항목): y710~1025 · x86~712. 위 한계는 5항목까지 자란 판을 받는다(≈y1105).
@@ -278,14 +283,14 @@ def check_reel(folder):
                          f"되살아났는지 확인 (REEL-GRAMMAR §5)")
             continue
 
-        # ── R11-6. 고정 제목 ────────────────────────────────────────────────
+        # ── R11-6. 고정 제목 띠 ─────────────────────────────────────────────
         if want == 3:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
             lx0, lx1 = int(lxs.min()), int(lxs.max())
             if ly0 < LST_Y[0] or ly1 > LST_Y[1]:
                 fails.append(f"R11-7 리스트 판 위치: {p} y{ly0}~{ly1} — 규격은 y{LST_Y[0]}~{LST_Y[1]}. "
-                             f"제목·자막과 겹치지 않는 창이다. 항목이 6개를 넘었는지 확인하라 "
+                             f"제목·자막과 겹치지 않는 창이다. 항목이 5개를 넘었는지 확인하라 "
                              f"(check-storyboard.py LIST_MAX)")
                 continue
             if lx0 < LST_X[0] - CAP_TOL or lx1 > LST_X[1] + CAP_TOL:
@@ -294,22 +299,33 @@ def check_reel(folder):
                 continue
         else:
             (ty0, ty1), (cy0, cy1) = bands
+
         txs = np.where(on[ty0:ty1 + 1].any(0))[0]
         tx0, tx1 = int(txs.min()), int(txs.max())
-        tcx = (tx0 + tx1) / 2
-        if ty0 < TTL_Y[0] - CAP_TOL or ty1 > TTL_Y[1]:
-            fails.append(f"R11-6 제목 덩어리가 규격 밖: {p} 잉크가 y{ty0}~{ty1} — 규격은 "
-                         f"y{TTL_Y[0]}~{TTL_Y[1]} (한 줄). 원인은 둘 중 하나다: "
-                         f"① 제목이 두 줄이 됐다(check-storyboard.py TITLE_MAX 로 글자수를 줄여라) "
-                         f"② 제목에 **닿는** 다른 요소가 생겼다 — 떨어져 있으면 R11-5 가 잡지만 "
-                         f"닿으면 한 덩어리로 세어져 여기로 온다 (REEL-GRAMMAR §5)")
+        if ty0 > CAP_TOL:
+            fails.append(f"R11-6 제목 띠가 맨 위에 안 붙었다: {p} 윗변 y{ty0} — 띠는 y0 에서 시작한다")
             continue
-        if tx0 < CAP_X[0] - CAP_TOL or tx1 > CAP_X[1] + CAP_TOL:
-            fails.append(f"R11-6 제목 넘침: {p} x{tx0}~{tx1} — 안전폭은 x{CAP_X[0]}~{CAP_X[1]} 이다")
+        if ty1 > TTL_Y[1]:
+            fails.append(f"R11-6 제목 띠가 규격보다 두껍다: {p} y{ty0}~{ty1} — 한 줄이면 아랫변이 "
+                         f"y180 이다(상한 {TTL_Y[1]}). 원인은 둘 중 하나다: ① 제목이 두 줄이 됐다 "
+                         f"(check-storyboard.py TITLE_MAX 로 글자수를 줄여라) ② 띠에 **닿는** 다른 "
+                         f"요소가 생겼다 — 떨어져 있으면 R11-5 가 잡지만 닿으면 여기로 온다")
             continue
-        if abs(tcx - REEL_W / 2) > CAP_TOL:
-            fails.append(f"R11-6 제목 치우침: {p} 중심 x{tcx:.0f} — 가로 중앙(x{REEL_W // 2})이어야 한다")
+        # 🔴 폭 100% 검사가 「규칙이 조용히 삼켜졌나」를 잡는 자리다. 2026-08-17 에 CSS 주석
+        #    오류로 스크림 규칙이 통째로 사라졌는데 게이트가 통과를 냈다 — 그때는 게이트가
+        #    상단에서 **잉크(글자)만** 봤기 때문이다. 띠는 배경까지 보므로 그 사고가 재발하지 않는다.
+        if tx0 > CAP_TOL or tx1 < REEL_W - 1 - CAP_TOL:
+            fails.append(f"R11-6 제목 띠가 폭을 안 채웠다: {p} x{tx0}~{tx1} — 띠는 x0~{REEL_W - 1} 이다. "
+                         f"`.ttl` 규칙이 CSS 오류로 삼켜졌는지 확인하라 (reel-frame.css)")
             continue
+        tin = a[ty0 + 12:ty1 - 12, 40:REEL_W - 40, :3]
+        if tin.size:
+            tc, tn = np.unique(tin.reshape(-1, 3), axis=0, return_counts=True)
+            tfill = tuple(int(v) for v in tc[tn.argmax()])
+            if tfill != TTL_BG:
+                fails.append(f"R11-6 제목 띠 색: {p} 채움색 {tfill} ≠ 규격 {TTL_BG} "
+                             f"— 자막과 같은 잉크색이어야 한다 (reel-frame.css --reel-ttl-bg)")
+                continue
 
         # ── 이하 자막 — 아래 덩어리만 본다
         cxs = np.where(on[cy0:cy1 + 1].any(0))[0]

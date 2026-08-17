@@ -66,6 +66,9 @@
      불투명 단색이어야 한다: 반투명이면 클립 색이 비쳐 편마다 자막 색이 달라진다. */
   --reel-cap-bg:  #17131F;
   --reel-cap-ink: #FFFFFF;
+  /* 제목 띠 — 자막과 **같은 잉크색, 다른 형태**다. 색까지 다르면 계정이 산만해진다.
+     `check-render.py` 의 TTL_BG 가 이 값을 픽셀에서 찾는다(계약 관계). */
+  --reel-ttl-bg:  #17131F;
 
   position:relative;aspect-ratio:9/16;overflow:hidden;
   container-type:inline-size;   /* ← cqw 의 기준. 이게 없으면 전부 0이 된다 */
@@ -81,22 +84,31 @@
 /* ── 고정 제목 (`.ttl`) ─────────────────────────────────────
    본문 컷 **전부**에 같은 자리로 얹힌다. CTA·착지 카드에는 안 붙는다(거기엔 이미 글이 있다).
 
-   🔴 **박스를 주지 않는다.** 자막은 검은 박스이고 제목은 맨 글씨다 — 형태가 갈려야
-   「제목」과 「지금 하는 말」이 다른 층으로 읽힌다. 둘 다 박스면 자막이 2종이 된다(§5 위반).
+   🔴 **자막과 형태가 달라야 한다.** 자막은 글자를 감싸는 **떠 있는 박스**이고, 제목은
+   화면 폭을 가로지르는 **불투명 띠**다. 형태가 갈려야 「제목」과 「지금 하는 말」이 다른 층으로
+   읽히고 자막이 2종이 되지 않는다 (§5).
 
-   대비는 스크림이 만든다. 알파 .58 = 148 로 게이트 판정선(200) 아래라 요소로 안 세어진다.
-   장면 그림은 플랫 카툰이라 상단이 하늘·벽처럼 밝을 때가 많아 흰 글씨만으로는 위험하다. */
-   🔴 2026-08-17 1차 렌더 실측: 4.3cqw + 스크림 .58 은 **밝은 장면에서 약했다**(부엌 컷의
-   연두 수납장 위에서 글자가 뜨지 않았다). .66 / 4.8cqw 로 올렸다. 더 올리면 TITLE_MAX 가
-   16자 아래로 내려가 제목이 짧아진다 — 여기가 대비와 글자수의 균형점이다. */
-.frame.s::before{content:"";position:absolute;left:0;right:0;top:0;height:26%;z-index:2;
-  background:linear-gradient(to bottom,rgba(23,19,31,.66),rgba(23,19,31,0));
-  pointer-events:none}
-.ttl{position:absolute;left:0;right:0;top:6.4%;z-index:3;
-  margin-inline:auto;width:fit-content;max-width:84%;
-  font-family:var(--font-display);font-size:4.8cqw;line-height:1.3;
-  color:#FFFFFF;text-align:center;word-break:keep-all;
-  text-shadow:0 .3cqw 1.2cqw rgba(23,19,31,.6)}
+   🔴 **세 번 고쳤다 (2026-08-17).**
+     ① 4.3cqw + 상단 스크림 .58 — 부엌 컷(연두 수납장) 위에서 글자가 안 떴다
+     ② 4.8cqw + 스크림 .66 — 여전히 「눈에 잘 안 보인다」(사용자 판정)
+     ③ 🔴 **원인은 값이 아니라 버그였다.** 위 주석을 닫는 표시를 **두 번** 넣어서
+        그 뒤 텍스트가 CSS 로 파싱됐고, 에러 복구가 `.frame.s::before`(스크림)를
+        **통째로 삼켰다.** 🔴 주석 안에 닫는 표시를 리터럴로 쓰면 안 된다 —
+        이 줄을 쓰다가 같은 버그를 한 번 더 만들었다(테스트가 잡았다).
+        실측: 프레임 맨 위 y0~60 의 알파 최대값이 **0** 이었다 — 스크림은 한 번도 안 그려졌다.
+        ①②의 값 조정은 그래서 화면에 반영된 적이 없다.
+     ④ 그래도 **불투명 띠로 간다**(사용자 확정). 스크림은 그라데이션이라 대비가 **그림에
+        좌우된다** — 밝은 그림에서는 아무리 진하게 해도 보장이 안 된다. 띠는 보장된다.
+        정보성(F3)에서는 제목이 곧 약속이라 더 중요하다.
+        비용: 상단 그림 y0~약190 이 덮인다. 얼굴 자리(상단 20~45%)는 안 가린다.
+
+   글자는 띠 **아래쪽**에 붙인다(위 여백을 크게). 인스타 릴스 상단 크롬이 화면 맨 위를
+   지나가므로 글자를 y85 아래로 내린다. */
+.ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
+  background:var(--reel-ttl-bg);
+  padding:6.6cqw 6cqw 3.4cqw;
+  font-family:var(--font-display);font-size:5.2cqw;line-height:1.3;
+  color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
