@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""자막 한 줄 → 밀리의 연기 지시 (톤 · 스타일 프롬프트 · 속도).
+"""자막 한 줄 → 밀리의 연기 지시 — **목소리(톤·속도·스타일) + 표정(시작·끝)**.
 
 왜 생겼나 (2026-08-18 · 사용자 지적):
   «TTS 가 대본 감정을 잘 안 받아들이면서 읽는다.» 원인은 분명했다 — `gen-voice.sh` 가
@@ -7,7 +7,7 @@
   폭로(`reveal`)·거울(`mirror`)·순위(`rank`)는 대본에 **이미 있었는데 음성이 안 봤다.**
 
 🔴 설계 원칙: **사람이 컷마다 톤을 새로 적지 않는다.** 적게 만들면 안 적는다 —
-  대본에 이미 있는 필드에서 기계적으로 파생한다. 규칙은 `brand/voice-map.json` 에 있고
+  대본에 이미 있는 필드에서 기계적으로 파생한다. 규칙은 `brand/acting-map.json` 에 있고
   **위에서부터 처음 맞는 것 하나**를 쓴다(겹칠 때 무엇이 이기는지가 파일 순서로 보인다).
 
 조건 어휘:
@@ -18,9 +18,10 @@
   ends    문장 끝 문자 ("?")          quoted  «…» 인용 줄
 
 사용법:
-  python3 scripts/voice-direction.py <폴더>              # 전체 표 (사람이 읽는 용)
-  python3 scripts/voice-direction.py <폴더> --tsv        # id⇥톤⇥속도⇥스타일 (스크립트용)
-  python3 scripts/voice-direction.py <폴더> --check      # 규칙이 안 걸리는 줄이 있으면 실패
+  python3 scripts/acting-direction.py <폴더>              # 전체 표 (사람이 읽는 용)
+  python3 scripts/acting-direction.py <폴더> --tsv        # id⇥톤⇥속도⇥스타일 (음성용)
+  python3 scripts/acting-direction.py <폴더> --face       # cutN⇥톤⇥시작표정⇥끝표정 (그림용)
+  python3 scripts/acting-direction.py <폴더> --check      # 규칙이 안 걸리는 줄이 있으면 실패
 """
 import argparse
 import json
@@ -28,7 +29,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAP = os.path.join(ROOT, "brand", "voice-map.json")
+MAP = os.path.join(ROOT, "brand", "acting-map.json")
 CARD_MAP = os.path.join(ROOT, "brand", "card-map.json")
 
 
@@ -77,16 +78,40 @@ def matches(when, f):
     return True
 
 
-def direct(vmap, d, cut, i, text):
-    """(톤, 스타일 프롬프트, 속도) — 안 맞으면 None. 호출부가 하드 실패시킨다."""
+def rule_for(vmap, d, cut, i, text):
+    """이 줄에 맞는 규칙 하나. 안 맞으면 None — 호출부가 하드 실패시킨다."""
     f = facts(d, cut, i, text)
-    base = vmap.get("base") or {}
     for r in vmap.get("rules", []):
         if matches(r.get("when"), f):
-            speed = round(float(base.get("speed", 1.25)) + float(r.get("speed", 0)), 3)
-            style = f"{base.get('persona','')}. {r.get('style','')}:"
-            return r["tone"], style, speed
+            return r
     return None
+
+
+def direct(vmap, d, cut, i, text):
+    """(톤, 스타일 프롬프트, 속도) — 목소리 쪽. gen-voice.sh 가 쓴다."""
+    r = rule_for(vmap, d, cut, i, text)
+    if not r:
+        return None
+    base = vmap.get("base") or {}
+    v = r.get("voice") or {}
+    speed = round(float(base.get("speed", 1.25)) + float(v.get("speed", 0)), 3)
+    style = f"{base.get('persona','')}. {v.get('style','')}:"
+    return r["tone"], style, speed
+
+
+def face(vmap, d, cut):
+    """(톤, 시작 표정, 끝 표정) — 그림 쪽. 컷의 **첫 자막**이 톤을 정한다.
+
+    🔴 그림은 컷당 두 장이다(`cutN-a.png` 시작 = 사건 전 · `cutN.png` 끝 = 사건 후).
+    표정도 둘이어야 «시작과 끝의 차이»가 얼굴에서 보인다 — 차이가 미묘하면
+    5초 클립이 정지처럼 보인다(LESSONS §2 K13).
+    """
+    ls = lines_of(cut) or [""]
+    r = rule_for(vmap, d, cut, 0, ls[0])
+    if not r:
+        return None
+    fc = r.get("face") or {}
+    return r["tone"], fc.get("start", ""), fc.get("end", "")
 
 
 def rows(folder, vmap=None):
@@ -104,10 +129,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--tsv", action="store_true")
+    ap.add_argument("--face", action="store_true", help="컷별 표정 지시 (그림 프롬프트용)")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
         sys.exit(2)
+
+    if a.face:
+        import json as _json
+        d = _json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
+        vmap = load_map()
+        bad = []
+        for c in d.get("cuts", []):
+            g = face(vmap, d, c)
+            if not g:
+                bad.append((c.get("n"), "")); continue
+            print(f"cut{c.get('n')}\t{g[0]}\t{g[1]}\t{g[2]}")
+        return 1 if bad else 0
 
     got = rows(a.folder)
     bad = [(i, t) for i, t, g in got if g is None]

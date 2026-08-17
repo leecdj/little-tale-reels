@@ -46,8 +46,8 @@ TAKES="${TAKES:-3}"
 MODEL="${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}"
 # 🔴 스타일 지시가 보이스 이름보다 결과를 크게 좌우한다(옛 스크립트 실측).
 #    🔴 **컷마다 다른 지시를 준다** (2026-08-18) — 전 컷에 이 한 줄을 주던 게
-#    «감정을 안 받고 낭독한다»의 원인이었다. 지시는 `brand/voice-map.json` 이 만들고
-#    `scripts/voice-direction.py` 가 대본 필드(seg·emotion·reveal·mirror·rank)에서 파생한다.
+#    «감정을 안 받고 낭독한다»의 원인이었다. 지시는 `brand/acting-map.json` 이 만들고
+#    `scripts/acting-direction.py` 가 대본 필드(seg·emotion·reveal·mirror·rank)에서 파생한다.
 #    아래 STYLE 은 **--say 한 문장 모드**의 기본값으로만 남는다.
 STYLE="${VOICE_STYLE:-일곱 살 여자아이가 혼잣말하듯 작고 자연스럽게. 또박또박 읽는 낭독 말고, 방금 겪은 일을 떠올리며 말하듯. 과장하지 말고 담담하게:}"
 
@@ -97,16 +97,16 @@ mkdir -p "$DIR/voice"
 echo "▶ 밀리 목소리 · 보이스=$VOICE · 기준속도=${SPEED}배(톤별 가감) · 재굴림 ${TAKES}회 · 모델=$MODEL"
 # (컷번호-줄번호, 자막, 그 줄에 배정된 초) 목록. 초는 **컷 시간 ÷ 줄 수**로
 # compose-reel.sh · make-srt.py 와 같은 규칙이다 — 여기서 새로 계산하지 않는다.
-# 🔴 연기 지시(톤·속도·스타일)는 `voice-direction.py` 가 대본에서 파생한다 — 여기서 안 짠다.
+# 🔴 연기 지시(톤·속도·스타일)는 `acting-direction.py` 가 대본에서 파생한다 — 여기서 안 짠다.
 #    규칙이 안 걸리는 줄이 있으면 **여기서 죽는다.** 조용히 기본 톤으로 읽으면
 #    「감정을 안 받는다」가 다시 시작된다(2026-08-18 그게 원인이었다).
-python3 scripts/voice-direction.py "$DIR" --check >/dev/null || {
-  echo "❌ 연기 지시를 못 찾은 자막이 있다:"; python3 scripts/voice-direction.py "$DIR"; exit 1; }
+python3 scripts/acting-direction.py "$DIR" --check >/dev/null || {
+  echo "❌ 연기 지시를 못 찾은 자막이 있다:"; python3 scripts/acting-direction.py "$DIR"; exit 1; }
 
 python3 - "$SRC" "$DIR" > /tmp/lt-voice-list.txt <<'PY'
 import importlib.util, json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-spec = importlib.util.spec_from_file_location("vd", os.path.join("scripts", "voice-direction.py"))
+spec = importlib.util.spec_from_file_location("vd", os.path.join("scripts", "acting-direction.py"))
 vd = importlib.util.module_from_spec(spec); spec.loader.exec_module(vd)
 vmap = vd.load_map()
 for c in d.get("cuts", []):
