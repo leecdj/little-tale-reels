@@ -3,7 +3,12 @@
     "무인 실행(cron)용 권한 허용 목록.",
     "전체 권한 우회(bypassPermissions)를 쓰지 않는 이유: 이 파이프라인은 유튜브 제목·설명 등",
     "외부 텍스트를 읽는다. 전면 허용 시 그 안의 문구가 명령 실행에 영향을 줄 수 있다(프롬프트 인젝션).",
-    "따라서 파이프라인이 실제로 쓰는 명령만 열어둔다."
+    "따라서 파이프라인이 실제로 쓰는 명령만 열어둔다.",
+    "",
+    "커밋 위생: 아래 deny 는 «전체를 담는 표기» 중 -A · --all · . · :/ 만 막는다.",
+    "`git add <디렉터리>` 와 경로 없는 `git commit` 은 패턴으로 못 막는다 —",
+    "인자가 디렉터리인지, 인덱스에 남의 것이 있는지는 런타임에만 알 수 있다.",
+    "그 둘은 hooks.PreToolUse 의 guard-git-staging.py 가 막는다 (2026-08-18 사고 2건 후 신설)."
   ],
   "permissions": {
     "allow": [
@@ -54,6 +59,20 @@
       "Bash(git commit --all:*)",
       "Bash(git commit -am:*)",
       "Read(/~/dev/little-tale-marketing/.env)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/dev/little-tale-marketing/.claude/hooks/guard-git-staging.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
