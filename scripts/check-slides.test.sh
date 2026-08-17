@@ -23,7 +23,7 @@ mk() { # mk <이름> — $TMP/<이름> 에 통과하는 초안을 만든다
  {"type":"stat","bg":"sky","big":"4~8세엔\n정상이에요","label":"흔한 일이에요","caption":"지나가는 시기예요."},
  {"type":"compare","bg":"cream","title":"둘은 달라요","bad":"이건 짚어줘요.","good":"이건 받아주면 돼요."},
  {"type":"script","bg":"note","title":"이렇게 해보세요","lines":[{"who":"kid","name":"아이","text":"엄마, 있잖아."},{"who":"parent","name":"엄마","text":"응, 그래서?"}]},
- {"type":"list","bg":"sky","title":"세 마디","items":["“그래서?”","“누가 나와?”","“책으로 만들까?”"]},
+ {"type":"list","bg":"sky","title":"세 마디","items":["“그래서?”","“누가 나와?”","“책으로 만들까?”"],"foot":"그 집 아이는 그 뒤에 뭐라고 하나요?"},
  {"type":"cta","img":"/b.png","title":"막막했다면","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1","cta_promise":"regular"}
 ]
 JSON
@@ -1066,5 +1066,42 @@ OUT="$(run "$D")"
 t "깨진 meta.json 이어도 크래시하지 않는다(Traceback 없음)" "$(echo "$OUT" | grep -c 'Traceback')" "^0$"
 t "깨진 meta.json 은 정규 편 취급 — 규칙 2가 걸린다" "$OUT" "2 제품위치"
 t "깨진 meta.json 은 «못 읽었다»로 갈라 안내한다(«없다»와 다르게)" "$OUT" "5 이력: meta.json 을 못 읽었습니다"
+
+── "규칙 35 정보형도 본문에서 댓글창을 연다 (2026-08-18 사용자 확정)"
+
+# 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션·첫 댓글에만 질문이 있고 8장 안엔 없었다.
+# 🔴 토론형처럼 «판정을 미루라»가 아니다: 처방은 그대로 주고 **착지 장을 되묻기로 닫는다**.
+d="$(mk land-q)"; meta "$d" R3 엄마 P2
+t "착지가 되묻기로 닫히면 통과" "$(echo "$(runlog "$d")" | grep -c '35 되묻기')" "^0$"
+
+d="$(mk land-noq)"; meta "$d" R3 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2]["foot"] = "오늘 밤부터 해보세요."          # 질문이 아니다
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "착지가 질문으로 안 닫히면 실패" "$(runlog "$d")" "35 되묻기: 7장\(착지\)"
+
+# 🔴 토론형(R7)에는 안 건다 — 거긴 fork 로 이미 열려 있고 착지는 «관점 재정의»다
+d="$(mk land-r7)"; meta "$d" R7 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2]["foot"] = "어느 쪽이든 아이는 같은 걸 확인해요."
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "토론형에는 규칙 35 를 안 건다" "$(echo "$(runlog "$d")" | grep -c '35 되묻기')" "^0$"
+
+# 자리를 못박지 않는다 — note 착지면 text 에 붙는다 (레시피마다 착지 타입이 다르다)
+d="$(mk land-note)"; meta "$d" R4 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2] = {"type": "note", "bg": "sky", "title": "여기서 갈려요",
+         "text": "그 집 아이는 그 뒤에 뭐라고 하나요?"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "note 착지는 text 로도 통과" "$(echo "$(runlog "$d")" | grep -c '35 되묻기')" "^0$"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

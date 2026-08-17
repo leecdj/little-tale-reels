@@ -913,6 +913,25 @@ def check(folder, log_path="data/log.jsonl"):
                      f"({', '.join(str(x)+'장' for x in q_slides)}) — 되묻기 장이 묻힙니다. "
                      "토론형이라도 질문은 아껴 씁니다")
 
+    # 35. 정보형 편도 **본문에서** 댓글창을 연다 (2026-08-18 신설 · 사용자 확정).
+    #   계정이 부모들의 토론장인데 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션과
+    #   첫 댓글에만 질문이 있고 **8장 안에는 없었다.** 그러면 편마다 계정 성격이 갈린다.
+    #   🔴 토론형처럼 «판정을 미루라»는 게 아니다. 처방은 그대로 주고 **착지 장을 되묻기로
+    #      닫는다** — 정보형 = 처방 + 되묻기 · 토론형 = 갈림길 + 판정 유보.
+    #   자리: `list`·`checklist` 는 `foot`, `note` 는 `text` 가 자연스럽다. 어느 필드든
+    #   착지 장의 산문 하나가 물음표로 끝나면 통과다 — 자리를 못박으면 레시피마다 싸운다.
+    #   🔴 첫 댓글과 **각도를 가른다**: 본문은 «그 집 아이는?», 첫 댓글은 «다른 집은?».
+    #      같은 걸 두 번 물으면 둘 다 흐려진다(규칙 33 과 같은 이유).
+    if recipe and recipe != DEBATE_RECIPE and len(slides) >= 2:
+        land = slides[-2]
+        n = len(slides) - 1
+        prose = [str(v) for k, v in land.items() if k in PROSE_KEYS and isinstance(v, str)]
+        prose += [str(x) for x in land.get("items", []) if isinstance(x, str)]
+        if not any(p.rstrip().endswith("?") for p in prose):
+            fails.append(f"35 되묻기: {n}장(착지)이 질문으로 안 닫힙니다 — 정보형도 본문에서 "
+                         "댓글창을 엽니다. `list`·`checklist` 는 foot, `note` 는 text 에 "
+                         "«그 집 아이는 …?» 한 줄을 답니다 (ADR-0022 조항 4)")
+
     # 32. 배경 토큰이 살아 있는가 (2026-08-18 신설).
     #   `bg` 는 렌더러에서 `.bg-{값}` 클래스가 된다(cardnews.html:46-52). 죽은 이름을 쓰면
     #   클래스가 없어 **아무 배경도 안 칠해지고 순백으로 나간다** — 그런데 텍스트 게이트는
