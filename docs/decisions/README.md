@@ -62,6 +62,9 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 ### cost
 - [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
 
+### pipeline
+- [ADR-0025](0025-buffer-queue-via-r2.md) — 게시 경로 = **R2 공개 URL → Buffer 큐**. Meta 앱 검수(2~4주)를 안 기다린다 · 미디어 키에 **내용 해시**(재렌더가 예약본을 안 덮는다) · **큐 적재일 뿐 게시가 아니다**(발행은 사람) · `queued.log` 와 `posted.log` 를 가른다 · 무료 플랜이라 첫 댓글은 손으로
+
 ## 대체된 결정 (superseded)
 
 | ADR | 무엇이었나 | 갈음한 것 |
