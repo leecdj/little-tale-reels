@@ -42,15 +42,29 @@ def plain(s):
     return "\n".join(p.strip() for p in out.split("//") if p.strip())
 
 
+# 🔴 해시태그는 **첫 댓글**이다 (ADR-0014) · 3~5개 상한 (K16 이 10개 믹스를 기각했다).
+HASHTAGS = "#육아 #훈육 #엄마마음 #아이마음 #리틀테일"
+
+
 def build(d):
     """(캡션, 첫 댓글). storyboard.json 하나에서 전부 나온다 — 손으로 쓰는 부분이 없다."""
     m = d.get("meta") or {}
     cta = d.get("cta") or {}
 
     # ── 캡션 ──────────────────────────────────────────────
-    # 🔴 첫 덩어리 = 한마디. 착지 카드와 **같은 두 줄**이다(insight → takeaway).
+    # 🔴 첫 덩어리 = 한마디. 착지 카드와 **같은 줄**이다.
     #    화면에서 놓친 사람도 캡션에서 같은 말을 받는다.
-    head = [x for x in (m.get("insight"), m.get("takeaway")) if x]
+    #
+    # 🔴 열린 착지는 캡션도 안 닫는다 (2026-08-18). 화면이 묻고 캡션이 답하면
+    #    같은 게시물 안에서 판정이 나버려서 부모가 말할 자리가 사라진다 —
+    #    그래서 takeaway 가 아니라 **질문 + 선택 두 칸**이 그대로 내려온다.
+    if (m.get("landing") or "resolved") == "open":
+        ch = [str(x).strip() for x in (m.get("landChoices") or []) if str(x).strip()]
+        head = [x for x in (m.get("insight"), m.get("landQ")) if x]
+        if ch:
+            head.append(" · ".join(ch))
+    else:
+        head = [x for x in (m.get("insight"), m.get("takeaway")) if x]
     body = ["매일 밤 한 장, 리틀테일."]
     if cta.get("promise"):
         body.append(plain(cta["promise"]))

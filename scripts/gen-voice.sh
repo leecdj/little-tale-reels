@@ -60,8 +60,12 @@ STYLE="${VOICE_STYLE:-일곱 살 여자아이가 혼잣말하듯 작고 자연�
 PAD_CHAR="${PAD_CHAR:-…}"
 SHORT_W="${SHORT_W:-8.0}"   # 이 폭 미만이면 처음부터 붙여 보낸다
 
-synth() { # synth <문장> <출력 mp3> <속도> <스타일> [보정1/0]  → 초를 출력
-  local text="$1" out="$2" speed="$3" style="$4" pad="${5:-0}"
+synth() { # synth <문장> <출력 mp3> <속도> <스타일> [보정1/0] [보이스]  → 초를 출력
+  local text="$1" out="$2" speed="$3" style="$4" pad="${5:-0}" voice="${6:-$VOICE}"
+  # 🔴 «» 를 TTS 입력에서 **벗긴다** (2026-08-18 실측 · 병행 세션):
+  #    「혼날까 봐 «안 했어» 할 때」는 3/3 무음, 벗기면 2/3 성공에 발화도 안 끊긴다.
+  #    «» 는 **화면 표기**일 뿐이라 자막은 그대로 두고 입력만 바꾼다.
+  text="${text//«/}"; text="${text//»/}"
   [ "$pad" = "1" ] && text="${text}${PAD_CHAR}"
   local body
   body="$(python3 -c "
@@ -70,7 +74,7 @@ print(json.dumps({
  'contents':[{'parts':[{'text': sys.argv[2] + ' ' + sys.argv[1]}]}],
  'generationConfig':{'responseModalities':['AUDIO'],
    'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName': sys.argv[3]}}}}
-}, ensure_ascii=False))" "$text" "$style" "$VOICE")"
+}, ensure_ascii=False))" "$text" "$style" "$voice")"
   local resp b64
   resp="$(curl -s -X POST "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}" \
     -H 'Content-Type: application/json' -d "$body")"
@@ -136,20 +140,20 @@ for c in d.get("cuts", []):
     lines = vd.lines_of(c)
     share = float(c.get("sec", 0) or 0) / max(1, len(lines))
     for i, t in enumerate(lines):
-        tone, style, speed = vd.direct(vmap, d, c, i, t)
+        tone, style, speed, vname = vd.direct(vmap, d, c, i, t)
         maxsec = round(cs.cap_width(t) * 0.22 + 1.2, 2)
         short = 1 if cs.cap_width(t) < float(os.environ.get("SHORT_W", "8.0")) else 0
-        print(f"{c['n']}-{i}\t{share:.2f}\t{maxsec}\t{short}\t{speed}\t{tone}\t{style}\t{t}")
+        print(f"{c['n']}-{i}\t{share:.2f}\t{maxsec}\t{short}\t{speed}\t{vname}\t{tone}\t{style}\t{t}")
 PY
 
 OVER=0; SKIP=0; ODD=0
 rm -f /tmp/lt-voice-done.txt
-while IFS=$'\t' read -r id share maxsec short speed tone style text; do
+while IFS=$'\t' read -r id share maxsec short speed vname tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
   #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
-  SIG="$tone|$speed|$short|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
+  SIG="$tone|$vname|$speed|$short|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
   if [ "$CHANGED" = "1" ] && [ -f "$OUT" ] && [ -f "$LEDGER" ] && \
      LEDGER="$LEDGER" ID="$id" TEXT="$SIG" python3 -c '
 import json, os, sys
@@ -170,7 +174,7 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     TRIES=$k
     # 🔴 한 테이크가 실패해도 죽지 않는다 — Gemini 는 «An internal error has occurred»를
     #    간헐적으로 낸다(2026-08-18 실측). 어차피 굴리는 중이니 다음 테이크로 넘어간다.
-    if ! D="$(synth "$text" "$TRY" "$speed" "$style" "$PAD")"; then
+    if ! D="$(synth "$text" "$TRY" "$speed" "$style" "$PAD" "$vname")"; then
       # 🔴 **긴 줄에는 보정을 켜지 않는다** (2026-08-18 병행 세션 실측으로 되돌린 규칙).
       #    처음엔 「무음이 나면 그다음 테이크부터 보정을 켠다」로 짰는데, 폭 11.8·12.5 짜리에
       #    말줄임표가 붙어 3.09초 → 3.85 → 6.63초로 **더 나빠졌다.** TTS 가 말줄임표에서
@@ -211,8 +215,8 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     FLAG="  ⚠️ ${TAKES}번 굴리고 ${FIT_MAX}배까지 당겨도 넘친다 — **자막을 줄이거나 컷을 늘려라**"
     OVER=$((OVER+1))
   fi
-  printf '  ✓ %-6s %-12s %4.2f배 %5.2f초/%s초 (테이크 %s%s)  %s%s\n' \
-    "$id" "$tone" "$speed" "$BESTD" "$share" "$TRIES" \
+  printf '  ✓ %-6s %-12s %-6s %4.2f배 %5.2f초/%s초 (테이크 %s%s)  %s%s\n' \
+    "$id" "$tone" "$vname" "$speed" "$BESTD" "$share" "$TRIES" \
     "$([ "$PAD" = "1" ] && echo " · 짧은문장보정")" "$text" "$FLAG"
 done < /tmp/lt-voice-list.txt
 rm -f /tmp/lt-voice-list.txt

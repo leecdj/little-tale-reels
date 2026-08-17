@@ -95,8 +95,11 @@ def direct(vmap, d, cut, i, text):
     base = vmap.get("base") or {}
     v = r.get("voice") or {}
     speed = round(float(base.get("speed", 1.25)) + float(v.get("speed", 0)), 3)
-    style = f"{base.get('persona','')}. {v.get('style','')}:"
-    return r["tone"], style, speed
+    # 🔴 페르소나(일곱 살 혼잣말)는 **아이 목소리 줄에만** 붙인다 — 나레이터에 붙이면
+    #    성인 여성에게 「일곱 살처럼」을 시켜서 목소리가 어정쩡해진다 (2026-08-18 배역 분리).
+    name = v.get("name") or base.get("voice") or "Leda"
+    head = f"{base.get('persona','')}. " if name == "Leda" else "차분한 성인 여성 나레이터로, 부모에게 알려주듯. "
+    return r["tone"], f"{head}{v.get('style','')}:", speed, name
 
 
 def face(vmap, d, cut):
@@ -162,11 +165,11 @@ def main():
     if a.tsv:
         for i, t, g in got:
             if g:
-                print(f"{i}\t{g[0]}\t{g[2]}\t{g[1]}")
+                print(f"{i}\t{g[0]}\t{g[2]}\t{g[3]}\t{g[1]}")
     elif not a.check:
         for i, t, g in got:
             if g:
-                print(f"  {i}  {g[0]:14} {g[2]:>5}배  {t}")
+                print(f"  {i}  {g[0]:14} {g[3]:7} {g[2]:>5}배  {t}")
             else:
                 print(f"  {i}  ❌ 규칙 없음        {t}")
     if bad:
