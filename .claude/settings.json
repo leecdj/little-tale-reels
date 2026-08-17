@@ -46,6 +46,13 @@
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",
       "Bash(git push:*)",
+      "Bash(git add -A:*)",
+      "Bash(git add --all:*)",
+      "Bash(git add .:*)",
+      "Bash(git add :/:*)",
+      "Bash(git commit -a:*)",
+      "Bash(git commit --all:*)",
+      "Bash(git commit -am:*)",
       "Read(/~/dev/little-tale-marketing/.env)"
     ]
   }
