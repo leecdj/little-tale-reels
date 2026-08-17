@@ -863,4 +863,94 @@ t "31 두 갈래가 안 적힌 meta.fork 는 실패" "$(run7 "$d")" "31 갈림 �
 # fork 는 무거운 폼이다 — R7 이 아닌 경로에서 2회 쓰는 걸 규칙 4-2 가 막는다
 t "fork 가 무거운 폼 목록에 있다" "$(grep -c '\"compare\", \"fork\"' scripts/check-slides.py)" "^1$"
 
+── "규칙 6 훅 계약 — 유형별로 갈렸다 (2026-08-18 · HOOKS.md §4)"
+
+# 기준선 픽스처는 거울-선언복합형(…셨죠)이라 MD 계약을 만족한다
+d="$(mk hook-md)"
+t "MD 계약을 지킨 훅은 경고 없음" "$(echo "$(run "$d")" | grep -c '6 훅')" "^0$"
+
+# 🔴 이 개정의 목적 — MD 전용 계약(…셨죠)이 다른 유형에 안 걸려야 한다
+d="$(mk hook-fork)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+s[0]["headline"] = "동생 재우고 왔더니\n첫째가 젖병을 물고 있어요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길형에 «…셨죠» 계약을 안 건다" "$(echo "$(run "$d")" | grep -c '2인칭으로 안 부름')" "^0$"
+
+# 갈림길형인데 2인칭 교정형 어미를 쓰면 MD 와 구분이 안 된다 → 그때만 경고
+d="$(mk hook-fork-md)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길형이 2인칭 교정형이면 경고" "$(run "$d")" "갈림길.*2인칭 교정형"
+
+# 거울형은 명사구 2줄 — 종결 어미를 붙이면 그 순간 MD 다
+d="$(mk hook-mirror)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "거울형"
+s[0]["headline"] = "책 읽어줄 때\n아이 몰래 두 장 넘겨요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "거울형 마지막 줄이 종결 어미면 경고" "$(run "$d")" "M.*종결 어미"
+
+d="$(mk hook-mirror-ok)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "거울형"
+s[0]["headline"] = "책 읽어줄 때\n아이 몰래 두 장 넘기는 밤"
+s[0]["punch"] = "아이는 그거 다 알아요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "명사구로 끝나는 거울형은 통과" "$(echo "$(run "$d")" | grep -c '6 훅(경고·M)')" "^0$"
+
+# 선언형은 등장인물이 없어도 정상 — 장면 검사를 걸지 않는다. 대신 공포 축을 막는다(ADR-0011)
+d="$(mk hook-decl)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "선언형훅"
+s[0]["headline"] = "다 읽어주는 게\n잘 읽어주는 건 아니에요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "선언형에 장면 검사를 안 건다" "$(echo "$(run "$d")" | grep -c '장면이 안 그려짐')" "^0$"
+
+d="$(mk hook-fear)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "선언형훅"
+s[0]["headline"] = "이 시기를 놓치면\n말이 늦어요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "선언형의 불안 증폭을 잡는다 (ADR-0011)" "$(run "$d")" "D.*불안을 증폭"
+
+# punch 가 답을 주는 건 유형과 무관한 공통 검사다
+d="$(mk hook-punch)"; break_it "$d" '"punch":"이 말이 전부가 아니에요"' '"punch":"이렇게 물어보세요"'
+t "punch 가 답을 주면 유형 무관하게 경고" "$(run "$d")" "punch 가 답을 준다"
+
+── "규칙 32 죽은 배경 토큰 (2026-08-18 — mint 폐기를 문서가 안 따라왔다)"
+
+# 폐기된 토큰(mint)을 쓰면 배경 클래스가 없어 순백으로 렌더된다. 텍스트 게이트에서 잡아야
+# 8장을 굽기 전에 멈춘다 — 픽셀 게이트 R2 는 다 굽고 나서야 잡는다.
+d="$(mk bg-dead)"; break_it "$d" '"bg":"cream","badge"' '"bg":"mint","badge"'
+t "32 죽은 배경 토큰(mint)을 잡는다" "$(run "$d")" "32 배경: .*mint.*죽은 토큰"
+
+d="$(mk bg-typo)"; break_it "$d" '"bg":"sky","big"' '"bg":"skyy","big"'
+t "32 오타 배경 토큰도 잡는다" "$(run "$d")" "32 배경: .*skyy"
+
+d="$(mk bg-live)"
+t "32 살아 있는 토큰은 통과" "$(echo "$(run "$d")" | grep -c '32 배경')" "^0$"
+
+# 판정 근거는 문서가 아니라 tokens.css 다 — 문서와 코드가 갈리면 문서를 믿은 쪽이 진다
+t "32 는 tokens.css 를 읽는다" "$(grep -c 'brand", "tokens.css"' scripts/check-slides.py)" "^1$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

@@ -340,26 +340,71 @@ def check(folder, log_path="data/log.jsonl"):
         manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
                       " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")
 
-    # 6. 훅 4슬롯 계약 (`.claude/agents/cardnews-writer.md` "훅 4슬롯 계약", 2026-08-07 확정)
-    #   🔴 전 버전은 headline 에 아이·엄마 같은 **주어 낱말**이 있는지만 봤다. 그런데 계약은
-    #   headline 을 **2인칭(당신)**으로 쓰라고 정했으므로 "가슴이 철렁하셨죠"가 매번 경고로
-    #   걸렸다 — 규칙이 계약과 싸우면 경고를 아무도 안 읽게 된다. 계약대로 다시 짠다.
-    #   기계 판정이 거칠어 전부 **경고**다(무인 배치를 막지 않는다).
+    # 6. 훅 계약 — 🔴 **훅 유형별로 갈라서 본다** (2026-08-18 개정 · `docs/HOOKS.md` §4)
+    #   2026-08-07 판은 계약이 하나였다: headline 2줄째가 **2인칭 «…하셨죠»**. 재고 11편이
+    #   전부 거울-선언 복합형이었으니 그때는 맞았다. 그런데 `HOOKS.md` 가 **3극 로테이션**을
+    #   시작하면서(A7 이 기계로 강제한다) 거울형·선언형·갈림길형 훅은 계약상 «…하셨죠» 를
+    #   **쓰면 안 되는데** 매번 경고가 떴다.
+    #   🔴 **매번 뜨는 경고는 곧 아무도 안 읽는다** — 그러면 진짜 결함도 같이 묻힌다.
+    #   그래서 공통 검사와 유형별 검사를 가른다. 계약의 권위는 `docs/HOOKS.md` §4 다.
+    #   판정이 거칠어 여전히 전부 **경고**다(무인 배치를 막지 않는다).
     h0 = slides[0]
     head = (h0.get("headline") or h0.get("said") or "").replace("\n", " ")
-    # (a) 장면이 그려지는가 — 아이 대사(따옴표)나 등장인물 낱말 중 하나는 있어야 한다
-    if not (re.search(r"[“\"'‘][^”\"'’]+[”\"'’]", head)
-            or re.search(r"(아이|아빠|엄마|우리|아기)", head)):
-        warns.append(f"6 훅(경고): 장면이 안 그려짐 — 아이 대사도 등장인물도 없다 «{head}»")
-    # (b) 부모를 2인칭으로 부르는가 — 계약상 headline 2줄째는 부모의 몸 반응을 지목한다
-    if not re.search(r"(셨|시죠|세요|시나요|십니까)", head):
-        warns.append(f"6 훅(경고): 부모를 2인칭으로 안 부름 — «{head}»"
-                     " (계약: “…를 듣고” / “…하셨죠”)")
-    # (c) punch 가 답을 주면 넘길 이유가 사라진다 — 계약상 punch 는 전제만 깬다
     punch = (h0.get("punch") or "").replace("\n", " ")
+    htype = re.sub(r"\s+", "", str(h0.get("hook_type", "")))
+    head_lines = [ln for ln in str(h0.get("headline", "")).split("\n") if ln.strip()]
+
+    def scene_drawn(t):
+        return bool(re.search(r"[“\"'‘][^”\"'’]+[”\"'’]", t)
+                    or re.search(r"(아이|아빠|엄마|우리|아기|첫째|둘째|동생)", t))
+
+    # ── 공통 (유형 무관) ──
+    # punch 가 답을 주면 넘길 이유가 사라진다 — 어느 유형이든 방법은 본문에서 한다
     if re.search(r"(세요|십시오)", punch):
         warns.append(f"6 훅(경고): punch 가 답을 준다 — «{punch}»"
                      " (punch 는 전제만 깨고, 방법은 본문에서)")
+
+    # ── 유형별 (docs/HOOKS.md §4) ──
+    if htype == "거울-선언복합형":
+        # [아이 대사·장면] / [부모 반응]. 2줄째가 부모를 2인칭으로 지목한다.
+        if not scene_drawn(head):
+            warns.append(f"6 훅(경고·MD): 장면이 안 그려짐 — 아이 대사도 등장인물도 없다 «{head}»")
+        if not re.search(r"(셨|시죠|세요|시나요|십니까)", head):
+            warns.append(f"6 훅(경고·MD): 부모를 2인칭으로 안 부름 — «{head}»"
+                         " (계약: “…를 듣고” / “…하셨죠”)")
+    elif htype == "거울형":
+        # 🔴 이 유형의 전부는 «안 고치는 것»이다. 명사구 2줄, 종결 어미를 쓰지 않는다.
+        if not scene_drawn(head):
+            warns.append(f"6 훅(경고·M): 장면이 안 그려짐 — 거울형은 장면이 전부다 «{head}»")
+        if head_lines and re.search(r"(요|다|죠|까)[.!?]?$", head_lines[-1].strip()):
+            warns.append(f"6 훅(경고·M): 마지막 줄이 종결 어미로 끝난다 — «{head_lines[-1]}»"
+                         " (거울형은 명사구 2줄. 어미를 붙이면 교정이 되고 그 순간 MD 다)")
+        if re.search(r"(아니에요|이에요|거든요|랍니다)", punch):
+            warns.append(f"6 훅(경고·M): punch 가 교정한다 — «{punch}»"
+                         " (거울형은 장면을 한 겹 더 얹지 뒤집지 않는다)")
+    elif htype == "선언형훅":
+        # [통념] / [단정으로 뒤집기]. 등장인물이 없어도 정상이라 장면 검사를 걸지 않는다.
+        if not re.search(r"(아니에요|아니라|없어요|맞아요|이에요|예요)", head):
+            warns.append(f"6 훅(경고·D): 단정이 안 보인다 — «{head}»"
+                         " (계약: “[통념]” / “[단정으로 뒤집기]”)")
+        # 🔴 ADR-0011 — 선언형은 공포로 가기 쉽다. 그 축은 우리가 안 쓴다.
+        fear = re.search(r"(늦어요|늦습니다|망가져|큰일|위험해요|놓치면|평생)", head + " " + punch)
+        if fear:
+            warns.append(f"6 훅(경고·D): 불안을 증폭한다 — «{fear.group(0)}»"
+                         " (ADR-0011: 단정의 방향은 경이·놀람이지 공포가 아니다)")
+    elif htype == "갈림길형":
+        # 결론을 안 주고 부모끼리 갈리는 지점만 보여준다 (SWIPE-FILE 후킹 #6).
+        if not scene_drawn(head):
+            warns.append(f"6 훅(경고·갈림길): 장면이 안 그려짐 — «{head}»")
+        if re.search(r"(셨|시죠|시나요|십니까)", head):
+            warns.append(f"6 훅(경고·갈림길): 2인칭 교정형 어미를 쓴다 — «{head}»"
+                         " (그러면 MD 와 구분이 안 된다. 갈림길형은 장면만 세우고 판정을 미룬다)")
+        if re.search(r"(이에요|예요|거든요|아니에요)", punch):
+            warns.append(f"6 훅(경고·갈림길): punch 가 결론을 낸다 — «{punch}»"
+                         " (판정은 부모가 댓글에서 한다)")
+    elif htype:
+        # 계약이 아직 안 쓰인 유형 — 공통만 보고 넘긴다. 없는 계약으로 경고하지 않는다.
+        pass
 
     # 7. 길이 상한 (문장 규칙 2)
     for n, k, v, has_img in fields:
@@ -771,6 +816,27 @@ def check(folder, log_path="data/log.jsonl"):
     for hit in beg_hits:
         fails.append(f"30 구걸: 행동을 문구로 요청했습니다 — {hit}. "
                      "토론·공유는 구조로 만듭니다 (ADR-0018 조항 5)")
+
+    # 32. 배경 토큰이 살아 있는가 (2026-08-18 신설).
+    #   `bg` 는 렌더러에서 `.bg-{값}` 클래스가 된다(cardnews.html:46-52). 죽은 이름을 쓰면
+    #   클래스가 없어 **아무 배경도 안 칠해지고 순백으로 나간다** — 그런데 텍스트 게이트는
+    #   그걸 못 보고, 픽셀 게이트 R2에서야 「렌더 실패 의심」으로 잡힌다. 8장을 다 굽고 나서다.
+    #   🔴 실제 사고(2026-08-18): `DESIGN-STANDARD` §1-2 팔레트 표가 2026-08-16에 폐기된
+    #      `mint`(사용자 지시 «초록 금지», `butter` 로 대체)를 P1·P4 에 그대로 달고 있었고,
+    #      그 표대로 쓴 편이 순백 2장으로 나왔다. **문서와 코드가 갈리면 문서를 믿은 쪽이 진다** —
+    #      그래서 판정을 문서가 아니라 `tokens.css` 에 건다.
+    live_bg = set()
+    css = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand", "tokens.css")
+    if os.path.exists(css):
+        live_bg = set(re.findall(r"^\s*--bg-([a-z]+)\s*:", open(css, encoding="utf-8").read(), re.M))
+    live_bg.add("note")  # note 는 --bg-note 변수가 아니라 .bg-note 규칙으로 그려진다
+    if live_bg:
+        for i, s in enumerate(slides):
+            bg = str(s.get("bg", "")).strip()
+            if bg and bg not in live_bg:
+                fails.append(f"32 배경: {i+1}장 bg «{bg}» 는 죽은 토큰입니다 — "
+                             f"살아 있는 것: {', '.join(sorted(live_bg))}. "
+                             "없는 이름은 배경이 안 칠해져 순백으로 렌더됩니다")
 
     # 31. 쓴 갈림을 meta 에 남긴다 (`TOPICS.md` 갈림 지수).
     #   안 적으면 다음 편이 같은 갈림을 다시 쓴다 — 레시피 중복(A1)과 같은 문제인데,
