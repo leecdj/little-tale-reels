@@ -213,11 +213,18 @@ python3 scripts/extract-manuscript.py output/drafts/{slug}
 **2) 심판 호출.**
 ```
 Agent(subagent_type="manuscript-referee")
-  입력: output/drafts/{slug}/manuscript.txt 경로 하나만
+  입력: output/drafts/{slug}/manuscript.txt 경로 + 레시피 한 낱말(`정보형` | `토론형`)
   출력: output/drafts/{slug}/manuscript-verdict.md
 ```
-🔴 **`manuscript.txt` 경로만 넘긴다.** `slides.json`·`caption.txt`·`meta.json`·렌더 PNG·
+🔴 **경로와 레시피 낱말 둘만 넘긴다.** `slides.json`·`caption.txt`·`meta.json`·렌더 PNG·
 이전 판정문을 주지 않는다 — 장 경계를 보면 "장마다 말은 되네"에 속는다.
+
+> 🔴 **레시피를 같이 넘기는 이유** (2026-08-18 신설): 채점 ②가 레시피에 따라 갈린다.
+> **정보형은 «처방이 여럿이면 순서가 있는가»**, **토론형은 «본문이 한쪽을 골라버렸는가»** 를 묻는다.
+> 토론형은 처방이 **0개**로 설계돼 있어 정보형 잣대로는 **영영 자동 통과**한다 — 게이트가 헛돈다.
+> 산문만 보고는 두 포맷을 안전하게 못 가른다(갈림길 문단과 `compare` 문단이 둘 다
+> «대비되는 말 두 개»로 보인다). 낱말 하나는 **장 경계를 안 드러내므로** 이 게이트의
+> 존재 이유를 해치지 않는다. `meta.json` 의 `recipe` 가 `R7` 이면 `토론형`, 아니면 `정보형`.
 
 🔴 **실패면 Phase 4로 가지 않는다.** 이게 이 절의 존재 이유다.
 
