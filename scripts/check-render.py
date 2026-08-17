@@ -82,6 +82,14 @@ ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 
 # 그래서 스크림을 되살려도 이 게이트는 조용하다(의도된 것. 스크림은 대비 장치지 요소가 아니다).
 TTL_Y = (110, 200)   # 제목 잉크가 들어와야 하는 세로 범위. 두 줄이 되면 아래로 벗어난다
 
+# ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
+# 실측(top 37% · 4항목): y710~1025 · x86~712. 위 한계는 5항목까지 자란 판을 받는다(≈y1105).
+# 판은 알파 .82(=209) 로 ALPHA_ON **위**다 — 제목 스크림과 달리 요소로 센다(판이니까 맞다).
+# 🔴 F3 일 때만 3번째 덩어리를 허용한다. F1·F2 에서 판이 나오면 그건 폐기된 요소다.
+# 🔴 아래 한계 1160 은 자막 2줄 윗변(y1272)보다 위다 — 판이 자막을 밀면 여기서 터진다.
+LST_Y = (690, 1160)
+LST_X = (86, 780)    # 오른쪽 ~14% 는 인스타 버튼 열이 덮는다
+
 # 자막이 아니라 **이야기 밖 판**인 프레임들. 자막 규격(§5)의 적용 대상이 아니고
 # 「불투명하게 찍혔나」만 본다 — 투명하면 클립 없이 검은 화면이 나간다.
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
@@ -203,6 +211,17 @@ def check_reel(folder):
     if not pngs:
         sys.exit(f"❌ frames/ 에 f-*.png 가 없습니다: {frames_dir}")
 
+    # 형식에 따라 허용 덩어리 수가 다르다 — F3 는 리스트 판이 하나 더 있다.
+    # storyboard.json 이 없으면(프레임만 있는 테스트 픽스처) 드라마로 본다.
+    fmt = None
+    sj = os.path.join(folder, "storyboard.json")
+    if os.path.exists(sj):
+        try:
+            fmt = (json.load(open(sj, encoding="utf-8")).get("meta") or {}).get("format")
+        except (OSError, ValueError):
+            pass
+    want = 3 if fmt == "F3" else 2
+
     caps = 0
     for p in pngs:
         im = Image.open(os.path.join(frames_dir, p)).convert("RGBA")
@@ -248,15 +267,33 @@ def check_reel(folder):
             else:
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
             continue
-        if len(bands) != 2:
+        if len(bands) != want:
+            allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if want == 3
+                       else "제목(위) + 자막(아래) 둘뿐")
+            extra = ("" if want == 3 else
+                     " 리스트 판은 F3 전용이다 — meta.format 을 확인하라.")
             fails.append(f"R11-5 오버레이 덩어리가 {len(bands)}개: {p} "
                          f"{' · '.join(f'y{b}~{e}' for b, e in bands)} — 허용된 건 "
-                         f"**제목(위) + 자막(아래) 둘뿐**이다. 말풍선·캐릭터 스티커·해설 프레임이 "
+                         f"**{allowed}**이다.{extra} 말풍선·캐릭터 스티커·해설 프레임이 "
                          f"되살아났는지 확인 (REEL-GRAMMAR §5)")
             continue
 
         # ── R11-6. 고정 제목 ────────────────────────────────────────────────
-        (ty0, ty1), (cy0, cy1) = bands
+        if want == 3:
+            (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
+            lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
+            lx0, lx1 = int(lxs.min()), int(lxs.max())
+            if ly0 < LST_Y[0] or ly1 > LST_Y[1]:
+                fails.append(f"R11-7 리스트 판 위치: {p} y{ly0}~{ly1} — 규격은 y{LST_Y[0]}~{LST_Y[1]}. "
+                             f"제목·자막과 겹치지 않는 창이다. 항목이 6개를 넘었는지 확인하라 "
+                             f"(check-storyboard.py LIST_MAX)")
+                continue
+            if lx0 < LST_X[0] - CAP_TOL or lx1 > LST_X[1] + CAP_TOL:
+                fails.append(f"R11-7 리스트 판 폭: {p} x{lx0}~{lx1} — 규격은 x{LST_X[0]}~{LST_X[1]}. "
+                             f"오른쪽 ~14%는 인스타 버튼 열이 덮는다")
+                continue
+        else:
+            (ty0, ty1), (cy0, cy1) = bands
         txs = np.where(on[ty0:ty1 + 1].any(0))[0]
         tx0, tx1 = int(txs.min()), int(txs.max())
         tcx = (tx0 + tx1) / 2

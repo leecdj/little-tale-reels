@@ -93,6 +93,22 @@ head and every head has one body. Count the people before you finish.
 
 🔴 NEVER draw any user interface: no buttons, no arrows, no icons, no bars, no panels,
 no frames, no captions, no phone or screen edges. This is a plain illustration only.'
+
+  # 🔴 F3 정보성 리스트 전용 구도 (2026-08-17 · REEL-GRAMMAR §6 F3).
+  #    리스트 판이 화면 왼쪽(x8~66%) · 중간(y37~57%)을 덮는다. 1차 렌더에서 그 판이 밀리
+  #    얼굴을 정통으로 가렸다 — 픽셀 규격은 통과하는데 그림이 죽었다.
+  #    🔴 「그 자리를 비워라」로 쓰지 않는다. 그렇게 썼다가 모델이 진짜로 비워서 화면이
+  #       헐렁해진 게 위 ③ 교훈이다 — **인물을 오른쪽으로 옮기고 그 자리는 배경으로 채운다.**
+  #    쓰는 법: LAYOUT=list ./scripts/gen-scene.sh …
+  if [ "${LAYOUT:-}" = "list" ]; then
+    COMP="$COMP
+
+🔴 LIST LAYOUT: place the child on the RIGHT side of the picture, with the face in the UPPER
+THIRD (between 20% and 40% of the height). The LEFT-MIDDLE area — left 60% of the width,
+between 35% and 60% of the height — must show only calm background: a wall, a window, a
+doorway, distant furniture. No face, no hands and no important prop there. Fill that area
+with scenery so it still looks like a finished room; do not leave it blank."
+  fi
 else
   # 카드뉴스 CTA는 16:9 원본을 16:6 띠로 잘라 쓴다 — 세로 1/3이 날아간다.
   # 인물과 소품이 위아래로 퍼지면 책·손처럼 장면을 설명하는 것이 잘린다(2026-08-04 실측).

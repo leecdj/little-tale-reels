@@ -34,7 +34,7 @@ CAP_MAX = 18
 CAP_MARKUP = ("//", "==", "[[")
 
 # 🔴 2026-08-17 — 화면에 새로 나가게 된 글들의 상한. 전부 `brand/reel-frame.css` 와 계약 관계다.
-#   TITLE_MAX   `.ttl`    4.3cqw(=46px) · 안전폭 84%(=907px) → 한 줄 19자. 3자 여유를 둔다
+#   TITLE_MAX   `.ttl`    4.8cqw(=52px) · 안전폭 84%(=907px) → 한 줄 17.5자. 1.5자 여유를 둔다
 #   INSIGHT_MAX `.blk .ln`     6.2cqw(=67px) · 카드 안쪽 907px → 한 줄 13자. **두 줄까지** 허용
 #   TAKE_MAX    `.blk.act .ln` 5.4cqw(=58px) · 한 줄 15자. 역시 두 줄까지
 # takeaway 는 원래 40자였다(브리프 필드였으니까). 화면에 찍히기 시작했으므로 줄인다.
@@ -63,7 +63,12 @@ HOOK_MAX_SEC = 3      # C-1: 현행 편이 첫 3.8초 정지였고 인스타는 
 PROMISE_BY_SEC = 5    # §2: 약속은 1.5~5초 자리다
 
 # 형식 탐색 — §6. 이긴 포맷이 아직 없으니 고정이 아니라 탐색이다.
-FORMATS = ("F1", "F2")
+FORMATS = ("F1", "F2", "F3")
+# F3 정보성 리스트 규격 (§6 F3). 항목 수 상한은 비용·길이 판단이다 —
+# 상한 5는 **픽셀 제약**이다(1차 렌더로 확정): 6항목이면 판 아랫변이 y1184 로 자막(y1272)과
+# 16px 만 남는다. 길이·비용도 같은 방향이다. 길이 «상한 규칙» 자체는 K15 로 기각됐다.
+LIST_MIN, LIST_MAX = 3, 5
+LABEL_MAX = 13        # 리스트 판 3.4cqw · 판 폭 58% → 한 줄 14자 실측
 
 # v1 잔재 필드 — 렌더 경로가 사라졌다. 조용히 무시하면 승인본과 영상이 갈린다.
 DEAD_FIELDS = {
@@ -211,21 +216,30 @@ def check(folder):
                            f"자막은 **밀리의 목소리** 하나이고 인물 대사가 아니다 (§5). "
                            f"어른은 말하지 않고 몸으로만 등장한다")
 
-    # ── S9. 설교 금지 ── 해설형의 유일한 위험이 이것이다 (C-4)
-    for c in cuts:
-        for i, line in enumerate(cap_lines(c)):
-            t = cap_text(line)
-            where = f"S9 컷{c.get('n')}.vo[{i}]"
-            if t.rstrip("!?. ").endswith(PREACH_END):
-                err.append(f"{where}: {t!r} — `…세요`는 **2인칭 명령**이다. "
-                           f"밀리는 보는 사람을 가르치지 않는다 (§5)")
-            for w in PREACH_WORDS + NOT_MILLI:
-                if w in t:
-                    err.append(f"{where}: {t!r} 에 {w!r} — 밀리의 목소리가 아니라 **훈계**다. "
-                               f"밀리가 «본 것»을 적어라 (§5)")
+    # 🔴 형식을 먼저 읽는다 (2026-08-17) — 아래 규칙 셋이 **형식별로 갈린다.**
+    #    F1·F2 는 재현물(드라마)이고 F3 는 정보성 리스트다. 재현물에서 설교는 공감을 죽이지만,
+    #    「알려주는」 형식에서 「알려주지 마라」는 자기모순이다 (§6 F3).
+    fmt = meta.get("format")
+    drama = fmt in ("F1", "F2")
+
+    # ── S9. 설교 금지 ── 해설형의 유일한 위험이 이것이다 (C-4). **F1·F2 에만 적용된다.**
+    if drama:
+        for c in cuts:
+            for i, line in enumerate(cap_lines(c)):
+                t = cap_text(line)
+                where = f"S9 컷{c.get('n')}.vo[{i}]"
+                if t.rstrip("!?. ").endswith(PREACH_END):
+                    err.append(f"{where}: {t!r} — `…세요`는 **2인칭 명령**이다. "
+                               f"밀리는 보는 사람을 가르치지 않는다 (§5). "
+                               f"정보를 직접 알려주려면 형식이 F3 다")
+                for w in PREACH_WORDS + NOT_MILLI:
+                    if w in t:
+                        err.append(f"{where}: {t!r} 에 {w!r} — 밀리의 목소리가 아니라 **훈계**다. "
+                                   f"밀리가 «본 것»을 적어라 (§5)")
 
     # ── S10. 거울 (§3) ── ❌ 필수를 갈음한다. 부모가 자기를 보되 **고쳐지지는 않는다**
-    if not any(c.get("mirror") for c in cuts):
+    # F3 는 공감이 아니라 **유용성**으로 공유를 만든다 — 거울 컷을 요구하지 않는다(§6 F3).
+    if drama and not any(c.get("mirror") for c in cuts):
         err.append("S10 mirror: true 컷이 없다 — 부모가 자기 장면을 목격하는 컷이 하나는 있어야 한다 (§3). "
                    "🔴 그 부모를 고치는 컷이 아니다")
 
@@ -305,15 +319,50 @@ def check(folder):
 
     # ── S21. 폭로 컷 ── 속마음이 착지 카드에만 있으면 **끝까지 본 사람만** 가져간다.
     # 이야기 안에도 한 번은 나와야 한다 — `mirror` 와 같은 방식으로 컷에 표시한다.
-    if not any(c.get("reveal") for c in cuts):
+    # F3 는 항목 전부가 폭로다(순위 하나하나가 「몰랐던 것」) — 별도 표시를 요구하지 않는다.
+    if drama and not any(c.get("reveal") for c in cuts):
         err.append("S21 reveal: true 컷이 없다 — 아이의 생각이 **부모의 예상과 어긋나는** 컷이 "
                    "하나는 있어야 한다 (2026-08-17). 감정만 나열하면 부모는 이미 아는 걸 다시 본다")
 
-    # ── S11·S12. 형식 탐색 (§6) ──
-    fmt = meta.get("format")
+    # ── S22. F3 정보성 리스트 ── 순위·이름표·열린 고리 (§6 F3 · 2026-08-17) ────────
+    if fmt == "F3":
+        ranked = [c for c in cuts if c.get("rank")]
+        ranks = [c.get("rank") for c in ranked]
+        if not (LIST_MIN <= len(ranked) <= LIST_MAX):
+            err.append(f"S22 순위 항목이 {len(ranked)}개 — {LIST_MIN}~{LIST_MAX}개다 (기본 5). "
+                       f"늘리면 클립이 늘고 길이가 50초를 넘는다 (§6 F3 규격)")
+        if sorted(ranks) != list(range(1, len(ranked) + 1)):
+            err.append(f"S22 순위가 1..N 이 아니다: {ranks} — 리스트 판이 빈 칸을 그리지 못한다. "
+                       f"1위부터 빠짐없이 이어져야 한다")
+        # 🔴 **채워지는 순서는 N → 1** 이다. 컷 배열도 그 순서여야 화면과 대본이 안 어긋난다.
+        elif ranks != sorted(ranks, reverse=True):
+            err.append(f"S22 컷 순서가 역순이 아니다: {ranks} — 리스트는 **아래에서부터** "
+                       f"채워진다(N위 → 1위). 레퍼런스가 그 순서로 끝까지 보게 만든다")
+        for c in ranked:
+            lab = str(c.get("label") or "").strip()
+            if not lab:
+                err.append(f"S22 컷{c.get('n')}.label 누락 — 리스트 판에 찍히는 항목 이름이다")
+            elif len(lab) > LABEL_MAX:
+                err.append(f"S22 컷{c.get('n')}.label 이 {len(lab)}자 — 판 폭(62%)에 들어가려면 "
+                           f"{LABEL_MAX}자 이하다: {lab!r}")
+        # 열린 고리 — 페이오프 위치를 **자막으로** 못박는다.
+        # 🔴 별도 필드(`meta.tease`)로 두지 않는다. 화면에 안 나가는 필드를 또 만들면
+        #    그게 바로 1호에서 터진 사고다(takeaway 가 미리보기에만 있었다).
+        lead = [cap_text(l) for c in cuts if c.get("seg") in ("H", "P") for l in cap_lines(c)]
+        if not any("1위" in t for t in lead):
+            err.append("S22 열린 고리 없음 — 훅·약속 **자막**에 «1위» 가 나와야 한다. "
+                       "«특히 마지막 1위가…» 처럼 페이오프 위치를 미리 알려주는 게 F3 의 "
+                       "리텐션 엔진이다 (§6 F3 이식 장치 3)")
+    else:
+        stray = [c.get("n") for c in cuts if c.get("rank") or c.get("label")]
+        if stray:
+            err.append(f"S22 컷{stray} 에 rank/label 이 있는데 형식이 {fmt} 다 — "
+                       f"리스트 판은 F3 전용이다. 형식을 F3 로 두거나 필드를 빼라")
+
+    # ── S11·S12. 형식 탐색 (§6) ── fmt 는 S9 앞에서 이미 읽었다
     if fmt not in FORMATS:
         err.append(f"S11 meta.format={fmt!r} — {'·'.join(FORMATS)} 중 하나여야 한다 "
-                   f"(F1 거울 재현 · F2 아이의 논리 — §6)")
+                   f"(F1 거울 재현 · F2 아이의 논리 · F3 정보성 리스트 — §6)")
     else:
         prev = previous_format(folder)
         if prev and prev == fmt:

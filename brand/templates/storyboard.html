@@ -87,6 +87,19 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   /* 시간 구간 — REEL-GRAMMAR §2. 기승전결(서사 라벨)을 갈음한다: 기승전결은 기계가 못 재지만
    * 구간은 초로 잰다(훅 3초 이하 · 약속 5초 안). L(루프)은 CTA 엔드카드와 양립하지 않아 보류. */
   const SEG_LABEL = {H: "훅", P: "약속", B: "본문"};
+
+  /* 🔴 리스트 판 — F3 전용. 실물(reel-frame.html)과 **같은 함수**여야 한다.
+   * 미리보기에만 없으면 승인자가 판의 위치·가독성을 판정할 기회가 없다. */
+  const ranked = cuts.filter(c=>c.rank).sort((a,b)=>a.rank-b.rank);
+  const listPanel = cur => {
+    if(m.format!=="F3" || !ranked.length) return "";
+    return `<ul class="lst">`+ranked.map(it=>{
+      const cls = it.rank===cur ? "now" : (cur && it.rank>cur ? "on" : "");
+      return `<li class="${cls}"><span class="r">${it.rank}.</span>`+
+             `<span>${cls?esc(it.label||""):""}</span></li>`;
+    }).join("")+`</ul>`;
+  };
+
   cuts.forEach(c=>{
     h+=`<div class="cut"><div class="bar">
         <span class="no">${c.n}</span>
@@ -110,6 +123,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         onerror="if(this.dataset.f){this.parentNode.classList.add('todo');this.remove()}
                  else{this.dataset.f=1;this.src='${card}'}">
       ${m.title?`<div class="ttl">${esc(m.title)}</div>`:""}
+      ${listPanel(c.rank||0)}
       ${capText?`<div class="cap">${esc(capText)}</div>`:""}
     </div>
     <div class="spec">

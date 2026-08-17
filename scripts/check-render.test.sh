@@ -318,4 +318,43 @@ t "투명 착지 카드를 잡는다"      "$(reel "$R")" "카드 프레임이 �
 
 t "frames/ 가 없으면 오류"      "$(python3 scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
 
+# ══ F3 리스트 판 (R11-7 · 2026-08-17) ═══════════════════════════════════
+# 🔴 형식은 **storyboard.json 에서 읽는다.** 프레임만 보고는 가운데 판이 허용된 리스트인지
+#    되살아난 말풍선인지 가를 수 없다 — 같은 픽셀이 F3 면 정상이고 F1 이면 사고다.
+echo "▶ --reel · F3 리스트 판"
+LST='d.rounded_rectangle([86,710,712,1025],radius=28,fill=(23,19,31,209))'
+mkf3() { # mkf3 <이름> <형식> [판 도형] — 판까지 그린 F3 픽스처
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  local panel="${3:-$LST}"
+  python3 - <<PY
+from PIL import Image, ImageDraw
+f = "$d/frames"
+for n in ("f-0-0", "f-1-0"):
+    im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    $TTL
+    $panel
+    $CAP
+    im.save(f"{f}/{n}.png")
+for n in ("f-cta", "f-land"):
+    Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/{n}.png")
+PY
+  printf '{"meta":{"format":"%s"}}' "$2" > "$d/storyboard.json"
+  echo "$d"
+}
+R="$(mkf3 f3ok F3)"
+t "F3 리스트 판은 통과"          "$(reel "$R")" "릴스 프레임 검수 통과"
+# 같은 픽셀인데 형식만 F1 이면 폐기된 요소다
+R="$(mkf3 f3wrongfmt F1)"
+t "F1 에 리스트 판이 있으면 잡는다" "$(reel "$R")" "리스트 판은 F3 전용이다"
+# F3 인데 판이 빠지면 진행 바가 없는 것이다 — 그게 F3 의 리텐션 엔진이다
+R="$(mkf3 f3nopanel F3 'pass')"
+t "F3 에 판이 없으면 잡는다"      "$(reel "$R")" "R11-5 오버레이 덩어리가 2개"
+# 판이 자막 쪽으로 내려오면 (항목이 너무 많다)
+R="$(mkf3 f3low F3 'd.rounded_rectangle([86,710,712,1230],radius=28,fill=(23,19,31,209))')"
+t "자막까지 내려온 판을 잡는다"    "$(reel "$R")" "R11-7 리스트 판 위치"
+# 판이 오른쪽 버튼 열까지 넓어지면
+R="$(mkf3 f3wide F3 'd.rounded_rectangle([86,710,1000,1025],radius=28,fill=(23,19,31,209))')"
+t "버튼 열까지 넓은 판을 잡는다"   "$(reel "$R")" "R11-7 리스트 판 폭"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

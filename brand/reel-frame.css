@@ -124,6 +124,37 @@
   font-family:var(--font-display);font-size:5cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 
+/* ── 리스트 판 (`.lst`) — F3 정보성 리스트 전용 · 2026-08-17 ─
+   레퍼런스 릴스에서 이식한 장치다(§6 F3). 빈 칸이 처음부터 떠 있고 **아래에서부터**
+   채워진다 — 남은 양이 눈에 보이는 진행 바다. 이게 F3의 리텐션 엔진이라, 없으면
+   「항목을 읽어주는 영상」이 되고 시청자는 언제 끝나는지 모른 채 이탈한다.
+
+   🔴 자리: 제목(상단 ~y300)과 자막(y1270~) **사이**에만 있다. 오른쪽 ~14%는 인스타
+   버튼 열이 덮으므로 폭을 x86~800 에 가둔다. 픽셀 게이트가 이 창을 검사한다
+   (`check-render.py` LST_Y·LST_X — F3 일 때만 3번째 덩어리를 허용한다).
+
+   🔴 **top 31% → 37% (2026-08-17 1차 렌더로 교정).** 31%에 두니 판이 밀리 얼굴을 덮었다 —
+   기계 규격은 통과하는데 그림이 죽는다. 레퍼런스도 판을 얼굴 **아래**(상체) 에 둔다.
+   그래서 F3 장면에는 구도 제약이 하나 붙는다: **얼굴은 화면 상단 20~40%, 왼쪽 58% × y37~60%
+   구역은 비운다** (§6 F3). 5항목까지는 아랫변이 y1105 로 자막(y1272)과 안 겹친다 —
+   6항목이면 16px 만 남아서 상한을 5로 내렸다(`check-storyboard.py` LIST_MAX).
+
+   반투명이다 — 자막(불투명 1종)과 형태가 갈려야 자막 2종이 안 된다. 알파 .82 는
+   ALPHA_ON(200) 위라 게이트가 **요소로 센다**(제목 스크림과 반대. 판이니까 세는 게 맞다). */
+.lst{position:absolute;left:8%;top:37%;z-index:3;width:58%;margin:0;
+  background:rgba(23,19,31,.82);border-radius:2.6cqw;padding:2.6cqw 3.4cqw;
+  display:flex;flex-direction:column;gap:1.5cqw}
+.lst li{display:flex;gap:1.8cqw;align-items:baseline;list-style:none;
+  font-family:var(--font-kr);font-size:3.4cqw;line-height:1.3;color:rgba(255,255,255,.34)}
+.lst li .r{font-family:var(--font-display);font-size:3.4cqw;min-width:2.6cqw;
+  color:rgba(255,255,255,.5);flex:0 0 auto}
+/* 이미 나온 항목 — 읽을 수 있게 밝히지만 주인공은 아니다 */
+.lst li.on{color:rgba(255,255,255,.82)}
+.lst li.on .r{color:rgba(255,255,255,.82)}
+/* 지금 항목 — 코랄. 시선이 여기 한 곳에만 간다 */
+.lst li.now{color:var(--reel-accent)}
+.lst li.now .r{color:var(--reel-accent)}
+
 /* ── 착지 카드 (`.frame.k`) — 2026-08-17 신설 ───────────────
    본문 끝 ↔ CTA 사이에 들어간다. 두 덩어리이고 **순서가 곧 논리**다:
 
