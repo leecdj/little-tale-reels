@@ -87,6 +87,10 @@ show a floating disembodied arm or hand — if an adult appears, show enough of 
 the limb to belong to a body. Frame naturally, the way a picture book page is drawn.
 Subject centered and large enough to read on a phone.
 
+🔴 ONE of each person, ONCE. Never draw the same character twice in the picture, never
+repeat a body, and never draw a headless or bodyless figure — every body has exactly one
+head and every head has one body. Count the people before you finish.
+
 🔴 NEVER draw any user interface: no buttons, no arrows, no icons, no bars, no panels,
 no frames, no captions, no phone or screen edges. This is a plain illustration only.'
 else
