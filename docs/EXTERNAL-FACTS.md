@@ -37,6 +37,9 @@
 | 🆕 **HUB 검색 엔드포인트·인증이 바뀌었다** — `openapi.naver.com/v1/search/blog.json` → `naverapihub.apigw.ntruss.com/search/v1/blog`, 헤더 `X-Naver-Client-Id/Secret` → `X-NCP-APIGW-API-KEY-ID`/`X-NCP-APIGW-API-KEY`. **응답 스키마는 동일**(`items[].title/link/description/bloggername/cafename/postdate`) | [블로그 검색 명세](https://api.ncloud-docs.com/docs/naver-api-hub-search-blog) · [카페글 검색 명세](https://api.ncloud-docs.com/docs/naver-api-hub-search-cafearticle) · 2026-08-17 실호출 200 | 2026-08-17 | 2027-02-17 | `collect-naver.sh` |
 | 🆕 **HUB 검색은 한시 무료** — 일 25,000 · 월 775,000(검색 API 전체 **합산** 공용) · 50 RPS, 초과 시 **429 차단**(자동 과금 아님). 단 **NCP 결제수단 등록이 콘솔 개통 조건**이다 — 미등록이면 `This account cannot use the service.` 로 전부 막힌다(실측) | 위 공식 문서 + 2026-08-17 실측 | 2026-08-17 | 2027-02-17 | `USER-TASKS.md` §네이버 — 🔴 **「HUB 외 NCP 서비스를 켜지 않는다」 가드의 근거**. 유료 요금제 도입 시 공지 예정이므로 만료 전 재확인 |
 
+| **Pixabay 공개 API 에는 «음악»이 없다** | `/api/`(이미지)·`/api/videos/` 는 키로 200. **`/api/audio/` 는 403 Access denied**, `/api/music/` 은 API 가 아니라 웹페이지다. CDN 직접 받기도 **403** | 2026-08-18 실호출 | 만료 없음(재확인은 음원 자동화를 다시 시도할 때) |
+| YouTube 오디오 보관함은 **로그인 필요** | 자동 수집 불가 | 2026-08-18 | — |
+
 ## 기각됨
 
 | 주장 | 왜 죽었나 | 확인일 | 어디로 갔나 |
