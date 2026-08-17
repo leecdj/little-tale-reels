@@ -29,13 +29,16 @@ d = {
   "meta": {"title": "엄마는 내가 없을 때 뭐 해?", "pillar": "P2 정서·공감",
            "theme": "가족", "casting": "엄마", "format": "F1",
            "concept": "손바닥 하트로 시간을 눈에 보이게",
-           "takeaway": "시계 대신 손바닥에 표시를 남긴다"},
+           "takeaway": "시계 대신 손바닥에 표시를 남긴다",
+           # 🔴 2026-08-17 신설 — 아이 속마음. 착지 카드에 takeaway 와 짝으로 찍힌다
+           "insight": "«나중에»가 언제인지 몰라요"},
   "cuts": [
     {"n": 0, "kind": "scene", "seg": "H", "sec": 2, "motion": "옷자락을 꽉 쥔다.",
      "scene": "현관 앞", "emotion": "이별", "mirror": True,
      "vo": ["그림자가 먼저 도착해 있어"]},
+    # reveal — 아이의 생각이 부모 예상과 어긋나는 컷. mirror 와 같은 방식으로 표시한다
     {"n": 1, "kind": "scene", "seg": "P", "sec": 3, "motion": "엄마가 몸을 돌린다.",
-     "scene": "현관", "emotion": "좌절",
+     "scene": "현관", "emotion": "좌절", "reveal": True,
      "vo": ["오늘은 그림자를 뗄 거야"]},
     {"n": 2, "kind": "scene", "seg": "B", "sec": 4, "motion": "고개가 내려간다.",
      "scene": "복도", "emotion": "좌절",
@@ -136,6 +139,31 @@ t "요약이 아니라 대본이면 잡는다" \
 t "가져갈 것 누락을 잡는다"     "$(run "$(mk k_none 'd["meta"].pop("takeaway")')")"  "S18 meta.takeaway 누락"
 t "구성 복붙을 잡는다"          "$(run "$(mk k_same 'd["meta"]["takeaway"]=d["meta"]["concept"]')")" "S18.*concept 과 같다"
 t "추상 교훈을 잡는다"          "$(run "$(mk k_abs  'd["meta"]["takeaway"]="아이의 상상력은 소중해요"')")" "S18.*추상 교훈"
+t "화면에 안 들어가는 길이를 잡는다" \
+  "$(run "$(mk k_long 'd["meta"]["takeaway"]="혼낸 뒤에 아이가 다가오면 하던 일을 잠깐 멈추고 눈높이로 앉아요"')")" \
+  "S18.*착지 카드에 찍혀"
+
+# ══ 아이 속마음 · 고정 제목 · 폭로 컷 (S19~S21 — 2026-08-17) ═══════════════
+# 릴스 1호를 26초 다 본 부모가 「무슨 말을 하려는 건지」를 답하지 못한 뒤 생긴 규칙들이다.
+# 원인은 대본이 아니라 배선이었다: takeaway 가 승인 미리보기에만 있고 영상에는 없었다.
+echo "▶ 아이 속마음 · 제목 · 폭로 (S19~S21)"
+t "속마음 누락을 잡는다"        "$(run "$(mk i_none 'd["meta"].pop("insight")')")"  "S19 meta.insight 누락"
+t "속마음이 행동과 같으면 잡는다" \
+  "$(run "$(mk i_same 'd["meta"]["insight"]=d["meta"]["takeaway"]')")" "S19.*takeaway 가 같다"
+t "속마음이 지시면 잡는다"      "$(run "$(mk i_cmd  'd["meta"]["insight"]="아이 눈높이로 앉으세요"')")" "S19.*지시다"
+t "속마음 추상 교훈을 잡는다"    "$(run "$(mk i_abs  'd["meta"]["insight"]="기다림은 소중해요"')")" "S19.*관찰"
+t "카드에 안 들어가는 속마음을 잡는다" \
+  "$(run "$(mk i_long 'd["meta"]["insight"]="시간이라는 개념 자체를 아직 숫자로 세지 못하는 나이예요"')")" \
+  "S19 meta.insight 가"
+
+t "제목 누락을 잡는다"          "$(run "$(mk t_none 'd["meta"].pop("title")')")"  "S20 meta.title 누락"
+t "한 줄을 넘는 제목을 잡는다"   "$(run "$(mk t_long 'd["meta"]["title"]="엄마는 내가 없을 때 도대체 뭐 하고 있어?"')")" \
+  "S20 meta.title 이"
+t "16자 제목은 통과한다"        "$(run "$(mk t_ok   'd["meta"]["title"]="엄마는 내가 없을 때 뭐 해?"')")" "계약 통과"
+
+t "폭로 컷이 없으면 잡는다"      "$(run "$(mk r_none 'for c in cuts: c.pop("reveal", None)')")" "S21 reveal: true 컷이 없다"
+# 🔴 감정만 나열한 대본이 1호였다 — 통과시키면 같은 사고가 반복된다
+t "폭로 누락은 거울과 별개다"    "$(run "$(mk r_only 'for c in cuts: c.pop("reveal", None)')" | grep -c 'S10')" "^0$"
 
 echo "▶ 자막 1종 (S13·S14 — §5)"
 t "19자 자막을 잡는다"      "$(run "$(mk c_long 'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정말몰라어림"')")" "S13 컷2.*자막 19자"

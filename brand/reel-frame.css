@@ -10,9 +10,22 @@
    달라진다. 컨테이너 쿼리 단위를 쓰면 **배율 설정 없이** 두 크기가 자동으로 같아진다.
    환산: 1080px 폭에서 1cqw = 10.8px. (예: 62px 글씨 → 5.74cqw)
 
-   프레임 2종:
-     .frame.s  상황 — 클립 위에 얹는 **투명 오버레이**. 자막 1종만 올라간다
+   프레임 3종:
+     .frame.s  상황 — 클립 위에 얹는 **투명 오버레이**. 고정 제목 + 자막 1종
+     .frame.k  착지 — 아이 생각 → 부모 행동, **불투명** (2026-08-17 신설)
      .frame.c  CTA  — 네이비+장면그림+4덩어리, **불투명** (이야기 밖 · ADR-0009)
+
+   ══ 🔴 왜 제목과 착지 카드가 생겼나 (2026-08-17) ═══════════════
+   1호를 26초 다 본 부모가 **"무슨 말을 하려는 건지"** 를 한 문장으로 답하지 못했다.
+   원인은 대본이 아니라 **배선**이었다: `meta.takeaway`("혼낸 뒤 아이가 오면 눈높이로
+   앉아요")가 계약 검사와 승인 미리보기에만 있고 **영상 프레임 템플릿에 없었다.**
+   승인 게이트에서 나는 그걸 보고 통과시켰고, 부모는 그 화면을 안 봤다.
+
+   그래서 둘을 만든다 — 둘 다 자막이 아니라 **다른 층**이다:
+     · `.ttl`     제목 — 본문 내내 상단 고정. 중간 진입자도 뭘 보는지 안다.
+                  **박스가 없다.** 자막(검은 박스)과 형태가 같으면 자막 2종이 된다
+     · `.frame.k` 착지 — 아이 속마음(`meta.insight`) + 부모 행동(`meta.takeaway`)
+                  「부모가 몰랐던 것」이 없으면 릴스는 분위기로 끝난다 (2026-08-17 사용자 지적)
 
    ══ 🔴 자막은 1종이다 (T11 · REEL-GRAMMAR §5) ══════════════
    2026-08-16 이전에는 한 편 안에 **여섯 가지**가 섞여 있었다
@@ -25,6 +38,9 @@
        없는 인물이라 ADR-0007 위반이다 (REEL-DIAGNOSIS §2④)
      · 하단 스크림 그라데이션 — 불투명 박스가 대비를 만드므로 필요 없고,
        남겨두면 픽셀 게이트가 자막 박스와 스크림을 구분하지 못한다
+       🔴 2026-08-17: **상단** 스크림은 되살아났다. 폐기 사유는 「자막 밴드와 겹쳐서」였고
+          상단은 자막 밴드가 아니다. 게다가 최대 알파 .58(=148) 이라 게이트의
+          판정선(ALPHA_ON=200) 아래다 — 요소로 세어지지 않는다
      · 중간 CTA 띠(.midcta) — 2026-08-08 폐기(페이오프를 깔고 앉았다). 렌더 경로도 이미 끊겼다
    ══════════════════════════════════════════════════════════════ */
 
@@ -62,6 +78,26 @@
 .frame.s{background:transparent}
 .frame.s > img{width:100%;height:100%;object-fit:cover;display:block}
 
+/* ── 고정 제목 (`.ttl`) ─────────────────────────────────────
+   본문 컷 **전부**에 같은 자리로 얹힌다. CTA·착지 카드에는 안 붙는다(거기엔 이미 글이 있다).
+
+   🔴 **박스를 주지 않는다.** 자막은 검은 박스이고 제목은 맨 글씨다 — 형태가 갈려야
+   「제목」과 「지금 하는 말」이 다른 층으로 읽힌다. 둘 다 박스면 자막이 2종이 된다(§5 위반).
+
+   대비는 스크림이 만든다. 알파 .58 = 148 로 게이트 판정선(200) 아래라 요소로 안 세어진다.
+   장면 그림은 플랫 카툰이라 상단이 하늘·벽처럼 밝을 때가 많아 흰 글씨만으로는 위험하다. */
+   🔴 2026-08-17 1차 렌더 실측: 4.3cqw + 스크림 .58 은 **밝은 장면에서 약했다**(부엌 컷의
+   연두 수납장 위에서 글자가 뜨지 않았다). .66 / 4.8cqw 로 올렸다. 더 올리면 TITLE_MAX 가
+   16자 아래로 내려가 제목이 짧아진다 — 여기가 대비와 글자수의 균형점이다. */
+.frame.s::before{content:"";position:absolute;left:0;right:0;top:0;height:26%;z-index:2;
+  background:linear-gradient(to bottom,rgba(23,19,31,.66),rgba(23,19,31,0));
+  pointer-events:none}
+.ttl{position:absolute;left:0;right:0;top:6.4%;z-index:3;
+  margin-inline:auto;width:fit-content;max-width:84%;
+  font-family:var(--font-display);font-size:4.8cqw;line-height:1.3;
+  color:#FFFFFF;text-align:center;word-break:keep-all;
+  text-shadow:0 .3cqw 1.2cqw rgba(23,19,31,.6)}
+
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
    (말풍선은 폐기 — 컷마다 다른 자막이 완주를 깎는다는 게 T11 가설이다).
@@ -87,6 +123,29 @@
   background:var(--reel-cap-bg);border-radius:2.6cqw;padding:2.8cqw 4.4cqw;
   font-family:var(--font-display);font-size:5cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
+
+/* ── 착지 카드 (`.frame.k`) — 2026-08-17 신설 ───────────────
+   본문 끝 ↔ CTA 사이에 들어간다. 두 덩어리이고 **순서가 곧 논리**다:
+
+     ① 아이는 이때  →  `meta.insight`   부모가 **몰랐던 것**. 코랄(주색)로 띄운다
+     ② 그래서 오늘 밤 → `meta.takeaway`  오늘 밤 실제로 할 것. 흰 글씨
+
+   ①이 없으면 ②는 잔소리가 된다 — 왜 그래야 하는지가 없으니까. 1호가 정확히 그 상태였다
+   (감정만 6장, 새 정보 0). 그림은 **마지막 컷 것을 다시 쓴다** — 새로 생성하지 않는다.
+
+   자막(§5 1종)의 적용 대상이 아니다. CTA 와 같은 이유로 **이야기 밖 판**이다. */
+.frame.k{background:var(--reel-bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:7% 8%;text-align:center}
+.frame.k .art{width:100%;aspect-ratio:4/3;border-radius:4.2cqw;overflow:hidden;flex:0 0 auto}
+.frame.k .art img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
+.frame.k .blk{margin-top:5.4cqw}
+.frame.k .blk .eb{font-size:3.5cqw;color:var(--reel-ink-dim);line-height:1.3}
+.frame.k .blk .ln{margin-top:1.9cqw;font-family:var(--font-display);font-size:6.2cqw;
+  line-height:1.3;color:var(--reel-accent);word-break:keep-all}
+/* 행동 줄은 한 급 작고 흰색이다 — 주인공은 **몰랐던 정보**지 지시가 아니다 */
+.frame.k .blk.act .ln{font-size:5.4cqw;color:var(--reel-ink)}
+.frame.k .sep{margin-top:5.4cqw;width:18%;height:.3cqw;background:rgba(255,255,255,.16)}
 
 /* ── CTA 프레임 (불투명) ───────────────────────────────────
    CTA는 자막이 아니다 — **이야기 밖에서 행동을 부르는 자리**이고 규격은 ADR-0009 가

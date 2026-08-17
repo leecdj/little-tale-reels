@@ -35,9 +35,19 @@ if kinds - {"scene"}:
 # 🔴 에셋 존재는 **여기서** 본다. 계약(check-storyboard.py)은 승인 게이트 ①에서 도는데
 # 그때는 그림이 아직 없다 — 거기서 요구하면 게이트를 통과할 수 없다. 렌더는 실제로 파일이 필요하다.
 import os
+scenes = os.path.join(os.path.dirname(sys.argv[1]), "scenes")
 cta_img = (d.get("cta") or {}).get("img")
-if cta_img and not os.path.exists(os.path.join(os.path.dirname(sys.argv[1]), "scenes", cta_img)):
+if cta_img and not os.path.exists(os.path.join(scenes, cta_img)):
     bad.append(f"cta.img 파일 없음: scenes/{cta_img} — 장면 생성(Phase 4)을 먼저 돌려라")
+# 착지 카드는 **마지막 컷 그림을 다시 쓴다**(새로 생성하지 않는다). 그 파일이 없으면
+# 카드가 빈 사각형으로 나가므로 여기서 막는다.
+m = d.get("meta") or {}
+if m.get("insight") and m.get("takeaway"):
+    last = (d.get("cuts") or [{}])[-1].get("img")
+    if not last:
+        bad.append("착지 카드: 마지막 컷에 img 가 없다 — 장면 생성(Phase 4)을 먼저 돌려라")
+    elif not os.path.exists(os.path.join(scenes, last)):
+        bad.append(f"착지 카드: scenes/{last} 없음 (마지막 컷 그림을 재사용한다)")
 if bad:
     print("❌ 폐기된 필드가 남아 있다 (REEL-GRAMMAR §5 자막 1종):")
     for b in bad:
@@ -57,6 +67,8 @@ for c in d['cuts']:
     vo = c.get('vo')
     lines = vo if isinstance(vo, list) else ([vo] if vo else [])
     n += [f\"{c['n']}-{i}\" for i in range(max(1, len(lines)))]
+m = d.get('meta') or {}
+if m.get('insight') and m.get('takeaway'): n.append('land')
 if d.get('cta'): n.append('cta')
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"

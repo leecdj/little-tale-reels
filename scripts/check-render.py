@@ -73,6 +73,21 @@ CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 �
 CAP_TOP_MIN = 1200
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
+# ══ 제목 밴드 — 고정 제목 `.ttl` (2026-08-17 신설) ═══════════════════════
+# 왜 생겼나: 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지
+# 못했다. 레퍼런스 릴스(TOP 6)는 같은 제목이 재생 구간 100% 에 붙어 있다.
+#
+# 실측(1080×1920 · 제목 11자 · 4.8cqw · top 6.4%): 잉크 y129~173 · x351~728 · 중심 540.
+# 상단 스크림은 최대 알파 .66(=168) 이라 ALPHA_ON 아래다 — **요소로 세어지지 않는다.**
+# 그래서 스크림을 되살려도 이 게이트는 조용하다(의도된 것. 스크림은 대비 장치지 요소가 아니다).
+TTL_Y = (110, 200)   # 제목 잉크가 들어와야 하는 세로 범위. 두 줄이 되면 아래로 벗어난다
+
+# 자막이 아니라 **이야기 밖 판**인 프레임들. 자막 규격(§5)의 적용 대상이 아니고
+# 「불투명하게 찍혔나」만 본다 — 투명하면 클립 없이 검은 화면이 나간다.
+#   f-cta.png   CTA 엔드카드 (ADR-0009)
+#   f-land.png  착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17)
+CARD_FRAMES = ("f-cta.png", "f-land.png")
+
 
 def bg_of(path):
     """(배경색, 점유율)을 낸다. 배경 = 최빈색."""
@@ -198,20 +213,70 @@ def check_reel(folder):
             fails.append(f"R11-1 치수: {p} {a.shape[1]}x{a.shape[0]} (규격 {REEL_W}x{REEL_H})")
             continue
 
-        # CTA 엔드카드는 자막이 아니라 이야기 밖 프레임이다 — 규격 권위는 ADR-0009 다.
-        # 여기서는 "불투명하게 찍혔나"만 본다(투명이면 클립 없이 검은 화면이 나간다).
-        if p == "f-cta.png":
+        # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
+        if p in CARD_FRAMES:
             if (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
-                fails.append(f"R11-1 CTA 프레임이 불투명하지 않다: {p} — 엔드카드는 꽉 찬 판이다")
+                fails.append(f"R11-1 카드 프레임이 불투명하지 않다: {p} — 꽉 찬 판이어야 한다")
             continue
 
         on = a[:, :, 3] >= ALPHA_ON
         if not on.any():
-            fails.append(f"R11-2 빈 프레임: {p} — 그려진 픽셀이 0. 자막이 통째로 빠졌다")
+            fails.append(f"R11-2 빈 프레임: {p} — 그려진 픽셀이 0. 제목과 자막이 통째로 빠졌다")
             continue
 
-        ys, xs = np.where(on)
-        y0, y1, x0, x1 = int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max())
+        # ── R11-5. 오버레이에 그려진 덩어리는 **정확히 둘**이다 — 제목과 자막 (2026-08-17)
+        #
+        # 2026-08-16 판은 「자막 밴드 밖은 전부 실패」였다. 제목이 생기면서 그 규칙을 못 쓰게
+        # 됐는데, 대신 **연속 행 구간(덩어리)을 세는** 쪽이 진단이 더 정확하다:
+        #   · 말풍선·스티커·해설 프레임이 되살아나면 덩어리가 3개가 된다 → 어디인지 y로 나온다
+        #   · 제목이 두 줄이 돼도 덩어리는 2개다(잉크가 이어져 있으므로) → 아래 R11-6 이 잡는다
+        # 🔴 **덩어리를 병합하지 않는다.** 사이가 3px 만 떠도 다른 덩어리로 센다 — 병합하면
+        #    상단 9% 말풍선이 제목에 흡수돼 「제목이 두 줄」로 오진된다(실측 좌표로 확인).
+        rows = np.where(on.any(1))[0]
+        bands, s = [], int(rows[0])
+        for i in range(1, len(rows)):
+            if rows[i] != rows[i - 1] + 1:
+                bands.append((s, int(rows[i - 1]))); s = int(rows[i])
+        bands.append((s, int(rows[-1])))
+
+        if len(bands) == 1:
+            b0, b1 = bands[0]
+            if b0 >= CAP_TOP_MIN:
+                fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
+                             f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 들어온 "
+                             f"시청자에게 이게 유일한 「지금 뭘 보나」다 (2026-08-17)")
+            else:
+                fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
+            continue
+        if len(bands) != 2:
+            fails.append(f"R11-5 오버레이 덩어리가 {len(bands)}개: {p} "
+                         f"{' · '.join(f'y{b}~{e}' for b, e in bands)} — 허용된 건 "
+                         f"**제목(위) + 자막(아래) 둘뿐**이다. 말풍선·캐릭터 스티커·해설 프레임이 "
+                         f"되살아났는지 확인 (REEL-GRAMMAR §5)")
+            continue
+
+        # ── R11-6. 고정 제목 ────────────────────────────────────────────────
+        (ty0, ty1), (cy0, cy1) = bands
+        txs = np.where(on[ty0:ty1 + 1].any(0))[0]
+        tx0, tx1 = int(txs.min()), int(txs.max())
+        tcx = (tx0 + tx1) / 2
+        if ty0 < TTL_Y[0] - CAP_TOL or ty1 > TTL_Y[1]:
+            fails.append(f"R11-6 제목 덩어리가 규격 밖: {p} 잉크가 y{ty0}~{ty1} — 규격은 "
+                         f"y{TTL_Y[0]}~{TTL_Y[1]} (한 줄). 원인은 둘 중 하나다: "
+                         f"① 제목이 두 줄이 됐다(check-storyboard.py TITLE_MAX 로 글자수를 줄여라) "
+                         f"② 제목에 **닿는** 다른 요소가 생겼다 — 떨어져 있으면 R11-5 가 잡지만 "
+                         f"닿으면 한 덩어리로 세어져 여기로 온다 (REEL-GRAMMAR §5)")
+            continue
+        if tx0 < CAP_X[0] - CAP_TOL or tx1 > CAP_X[1] + CAP_TOL:
+            fails.append(f"R11-6 제목 넘침: {p} x{tx0}~{tx1} — 안전폭은 x{CAP_X[0]}~{CAP_X[1]} 이다")
+            continue
+        if abs(tcx - REEL_W / 2) > CAP_TOL:
+            fails.append(f"R11-6 제목 치우침: {p} 중심 x{tcx:.0f} — 가로 중앙(x{REEL_W // 2})이어야 한다")
+            continue
+
+        # ── 이하 자막 — 아래 덩어리만 본다
+        cxs = np.where(on[cy0:cy1 + 1].any(0))[0]
+        y0, y1, x0, x1 = cy0, cy1, int(cxs.min()), int(cxs.max())
 
         # R11-2. 그려진 것이 자막 박스 **하나뿐**인가.
         #        말풍선(상단 9%)·스크림(하단 46%)·캐릭터 스티커(우하단)가 있으면 여기서 터진다.
@@ -229,11 +294,13 @@ def check_reel(folder):
         #   ② 안전폭 — 공백 없이 넘친 자막은 **오른쪽으로만** 삐져나가 중심이 밀린다.
         #      중앙을 먼저 보면 「넘침」이 「밖 요소」로 오진된다.
         #   ③ 중앙 — 폭도 세로도 맞는데 치우쳤다면 그건 위치가 틀린 것이다.
-        if abs(y1 - CAP_BOTTOM) > CAP_TOL or y0 < CAP_TOP_MIN:
+        # 🔴 「윗변이 CAP_TOP_MIN 아래인가」는 이제 R11-5(중간 지대)가 본다 — 여기 남겨두면
+        #    같은 위반을 두 곳에서 판정하게 되고, 진단 메시지가 갈린다.
+        if abs(y1 - CAP_BOTTOM) > CAP_TOL:
             fails.append(
-                f"R11-2 자막 밖 요소: {p} 그려진 영역 y{y0}~{y1} — 규격은 아랫변 y{CAP_BOTTOM} · "
-                f"윗변 y{CAP_TOP_MIN} 아래 (±{CAP_TOL}). "
-                f"말풍선·스크림·스티커가 되살아났는지 확인 (REEL-GRAMMAR §5)")
+                f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{CAP_BOTTOM} "
+                f"고정이다 (±{CAP_TOL}). 더 내려갔으면 **자막 밑에 다른 게 그려진 것**이다 "
+                f"(캐릭터 스티커·워터마크). 인스타 UI 가 하단 18%를 덮으므로 못 옮긴다 (REEL-GRAMMAR §5)")
             continue
         if not in_safe:
             fails.append(f"R11-2 자막 넘침: {p} 박스가 x{x0}~{x1} — 안전폭은 "

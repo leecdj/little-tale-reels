@@ -23,6 +23,11 @@ const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>")
 
 fetch("./_sb.json").then(r=>r.json()).then(d=>{
   let h = "";
+  const m = d.meta || {};
+  /* 🔴 고정 제목 — 본문 컷 **전부**에 같은 자리로 얹는다 (2026-08-17).
+     1호는 26초 내내 제목이 0초였고, 다 본 부모가 「무슨 말인지」를 답하지 못했다.
+     중간에 들어온 시청자에게 이게 유일한 「지금 뭘 보고 있나」다. */
+  const ttl = m.title ? `<div class="ttl">${esc(m.title)}</div>` : "";
   d.cuts.forEach(c=>{
     /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
        (REEL-GRAMMAR §2 H3 「상황 라벨 금지」· §5 「컷별 다른 스타일 금지」).
@@ -39,9 +44,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       /* 자막은 **문자열**이다 — 해설형 전환(2026-08-16)으로 화자가 사라졌다.
          `{text:…}` 는 옛 대사 스키마의 잔재라 호환용으로만 받는다. */
       const t = (typeof line === "string") ? line : (line ? (line.text || "") : "");
-      h += `<div class="frame s">${t?`<div class="cap">${esc(t)}</div>`:""}</div>`;
+      h += `<div class="frame s">${ttl}${t?`<div class="cap">${esc(t)}</div>`:""}</div>`;
     });
   });
+
+  /* 🔴 착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17 신설).
+     그림은 **마지막 컷 것을 다시 쓴다**: 감정이 남아 있는 화면 위로 말이 내려앉고,
+     새 그림을 생성하지 않으니 이 카드는 0원이다.
+     둘 다 있어야 낸다 — 행동만 있으면 잔소리고, 속마음만 있으면 감상이다. */
+  if(m.insight && m.takeaway){
+    const lastImg = ((d.cuts && d.cuts[d.cuts.length-1]) || {}).img || "";
+    h += `<div class="frame k">
+      ${lastImg?`<div class="art"><img src="./_sbscenes/${esc(lastImg)}" alt=""></div>`:""}
+      <div class="blk"><div class="eb">아이는 이때</div><div class="ln">${esc(m.insight)}</div></div>
+      <div class="sep"></div>
+      <div class="blk act"><div class="eb">그래서 오늘 밤</div><div class="ln">${esc(m.takeaway)}</div></div>
+    </div>`;
+  }
 
   /* CTA 는 자막이 아니라 **이야기 밖 엔드카드**다 — 규격 권위는 ADR-0009(네 덩어리)이고
      §5 「자막 1종」의 적용 대상이 아니다. 여기서만 fmt() 의 [[강조]]를 쓴다. */

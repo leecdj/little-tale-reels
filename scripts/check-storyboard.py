@@ -33,6 +33,15 @@ import sys
 CAP_MAX = 18
 CAP_MARKUP = ("//", "==", "[[")
 
+# 🔴 2026-08-17 — 화면에 새로 나가게 된 글들의 상한. 전부 `brand/reel-frame.css` 와 계약 관계다.
+#   TITLE_MAX   `.ttl`    4.3cqw(=46px) · 안전폭 84%(=907px) → 한 줄 19자. 3자 여유를 둔다
+#   INSIGHT_MAX `.blk .ln`     6.2cqw(=67px) · 카드 안쪽 907px → 한 줄 13자. **두 줄까지** 허용
+#   TAKE_MAX    `.blk.act .ln` 5.4cqw(=58px) · 한 줄 15자. 역시 두 줄까지
+# takeaway 는 원래 40자였다(브리프 필드였으니까). 화면에 찍히기 시작했으므로 줄인다.
+TITLE_MAX = 16
+INSIGHT_MAX = 24
+TAKE_MAX = 28
+
 # 🔴 자막은 **밀리의 목소리**다 — 인물 대사가 아니다 (§5 · 2026-08-16 정정).
 #    대사 자막은 "누가 말하는가"를 알아야 성립하는데, 자막이 1종이라 화자를 가를 방법이 없다.
 #    그래서 `speaker` 필드 자체가 폐기됐다 — 목소리는 항상 하나다.
@@ -245,15 +254,60 @@ def check(folder):
         err.append("S18 meta.takeaway 누락 — **부모가 이 편에서 가져가는 것** 한 줄 (§4). "
                    "이게 없으면 무엇을 겨눴는지 아무도 모르고, 맞았는지도 잴 수 없다")
     else:
-        if len(take) > 40:
-            err.append(f"S18 meta.takeaway 가 {len(take)}자 — 한 줄(40자 이하)이다: {take!r}")
         if take == concept:
             err.append("S18 meta.takeaway 가 concept 과 같다 — 「무슨 장면인가」와 "
                        "「부모가 뭘 가져가나」는 다른 질문이다")
+        if len(take) > TAKE_MAX:
+            err.append(f"S18 meta.takeaway 가 {len(take)}자 — 이제 **착지 카드에 찍혀 나가므로** "
+                       f"{TAKE_MAX}자 이하다 (2026-08-17). 넘으면 카드에서 세 줄이 된다: {take!r}")
         for w in PREACH_WORDS:
             if w in take:
                 err.append(f"S18 meta.takeaway 에 {w!r} — 추상 교훈은 **오늘 밤 쓸 말**이 아니다 (§4). "
                            f"부모가 실제로 할 수 있는 것으로 적어라")
+
+    # ── S19. 아이 속마음 ── 🔴 2026-08-17 신설. 사용자 지적으로 생겼다:
+    # "아이들은 이때 어떤 생각을 하고 있는지에 대한 정보가 전혀 나타나지 않는다."
+    #
+    # 1호는 자막 6장이 **전부 감정**이었다(혼났어·화나 있을까·눈이 마주쳤어). 부모가 이미
+    # 아는 것들이라 26초를 보고도 가져갈 게 0이었다. `takeaway`(행동)만으로는 안 된다 —
+    # **왜 그래야 하는지**가 없으면 그건 잔소리다. insight 가 그 «왜» 다.
+    #
+    # 배선: 착지 카드(`.frame.k`)에 insight → takeaway 순서로 찍힌다. 둘 중 하나라도
+    # 없으면 카드가 통째로 안 나가고 그 편은 1호와 같은 상태가 된다.
+    ins = str(meta.get("insight") or "").strip()
+    if not ins:
+        err.append("S19 meta.insight 누락 — **아이가 이때 하는 생각** 한 줄. "
+                   "부모가 몰랐던 것이어야 한다 («혼나면 속상해요» 는 아는 것이다). "
+                   "이게 없으면 착지 카드가 안 나가고 편은 분위기로 끝난다")
+    else:
+        if len(ins) > INSIGHT_MAX:
+            err.append(f"S19 meta.insight 가 {len(ins)}자 — 착지 카드에서 두 줄을 넘지 않으려면 "
+                       f"{INSIGHT_MAX}자 이하다: {ins!r}")
+        if ins == take:
+            err.append("S19 meta.insight 와 takeaway 가 같다 — 「아이가 무슨 생각을 하나」와 "
+                       "「부모가 뭘 하나」는 다른 줄이다. 같으면 카드가 같은 말을 두 번 한다")
+        for w in PREACH_WORDS:
+            if w in ins:
+                err.append(f"S19 meta.insight 에 {w!r} — 속마음은 교훈이 아니라 **관찰**이다")
+        if any(ins.endswith(e) for e in PREACH_END):
+            err.append(f"S19 meta.insight 가 {PREACH_END} 로 끝난다 — 이건 지시다. "
+                       f"아이가 무슨 생각을 하는지를 적어라: {ins!r}")
+
+    # ── S20. 고정 제목 ── 본문 컷 **전부**의 상단에 찍힌다(2026-08-17 신설).
+    # 1호는 제목 노출이 0초였다 — 중간에 들어온 시청자에게 「지금 뭘 보고 있나」가 없었다.
+    # 레퍼런스 릴스(TOP 6)는 같은 제목이 재생 구간 100% 에 붙어 있다.
+    title = str(meta.get("title") or "").strip()
+    if not title:
+        err.append("S20 meta.title 누락 — 본문 내내 상단에 붙는 고정 제목이다")
+    elif len(title) > TITLE_MAX:
+        err.append(f"S20 meta.title 이 {len(title)}자 — 한 줄로 앉으려면 {TITLE_MAX}자 이하다 "
+                   f"(4.3cqw · 안전폭 84%): {title!r}")
+
+    # ── S21. 폭로 컷 ── 속마음이 착지 카드에만 있으면 **끝까지 본 사람만** 가져간다.
+    # 이야기 안에도 한 번은 나와야 한다 — `mirror` 와 같은 방식으로 컷에 표시한다.
+    if not any(c.get("reveal") for c in cuts):
+        err.append("S21 reveal: true 컷이 없다 — 아이의 생각이 **부모의 예상과 어긋나는** 컷이 "
+                   "하나는 있어야 한다 (2026-08-17). 감정만 나열하면 부모는 이미 아는 걸 다시 본다")
 
     # ── S11·S12. 형식 탐색 (§6) ──
     fmt = meta.get("format")

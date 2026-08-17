@@ -28,6 +28,10 @@ src, D, WORK = sys.argv[1], sys.argv[2], sys.argv[3]
 W, H, FPS, GAP = 1080, 1920, 30, 0.45     # GAP = 대사 사이 숨
 d = json.load(open(src, encoding="utf-8"))
 cuts, cta = d["cuts"], d.get("cta") or {}
+meta = d.get("meta") or {}
+# 착지 카드는 둘 다 있을 때만 나간다 — 행동만 있으면 잔소리, 속마음만 있으면 감상이다.
+# 길이는 `meta.landSec`(기본 4.5초). 🔴 `make-srt.py` 와 **같은 기본값**이어야 SRT 가 안 밀린다.
+LAND = float(meta.get("landSec") or 4.5) if (meta.get("insight") and meta.get("takeaway")) else 0.0
 
 
 def dur(p):
@@ -88,19 +92,25 @@ for c in cuts:
                f" >/tmp/lt-ffmpeg.log 2>&1 || {{ echo '  ✗ 컷 {n} 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }}")
     out.append(f"echo '  ✓ 컷 {n} ({sec}초 · 대사 {len(ls)}줄)'")
 
-# CTA 정지 프레임
-if cta.get("sec"):
-    png = f"{D}/frames/f-cta.png"
+def still(png, sec, seg, label):
+    """정지 프레임 하나를 sec 초짜리 세그먼트로 굽는다 (착지 카드 · CTA 공용)."""
     if not os.path.exists(png):
-        errs.append("frames/f-cta.png 없음")
-    else:
-        cmd = ["ffmpeg", "-nostdin", "-y", "-loop", "1", "-framerate", str(FPS),
-               "-t", str(cta["sec"]), "-i", png, "-vf", f"scale={W}:{H},setsar=1", "-an",
-               "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20",
-               f"{WORK}/seg-cta.mp4"]
-        out.append(" ".join(shlex.quote(x) for x in cmd) +
-                   " >/tmp/lt-ffmpeg.log 2>&1 || { echo '  ✗ CTA 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }")
-        out.append(f"echo '  ✓ CTA ({cta['sec']}초)'")
+        errs.append(f"{png} 없음"); return
+    cmd = ["ffmpeg", "-nostdin", "-y", "-loop", "1", "-framerate", str(FPS),
+           "-t", str(sec), "-i", png, "-vf", f"scale={W}:{H},setsar=1", "-an",
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20",
+           f"{WORK}/{seg}"]
+    out.append(" ".join(shlex.quote(x) for x in cmd) +
+               f" >/tmp/lt-ffmpeg.log 2>&1 || {{ echo '  ✗ {label} 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }}")
+    out.append(f"echo '  ✓ {label} ({sec}초)'")
+
+
+# 착지 카드 → CTA 순서다. 정지 화면 둘이 뒤에 붙으므로 **꼬리가 길어지는지** 봐야 한다:
+# 합성 뒤 analyze-reel.sh 의 컷 밀도로 확인한다.
+if LAND:
+    still(f"{D}/frames/f-land.png", LAND, "seg-land.mp4", "착지 카드")
+if cta.get("sec"):
+    still(f"{D}/frames/f-cta.png", cta["sec"], "seg-cta.mp4", "CTA")
 
 if errs:
     print("echo '❌ 합성 전 검사 실패:'")
@@ -110,7 +120,9 @@ if errs:
     raise SystemExit
 
 # concat 목록
-names = [f"seg-{c['n']}.mp4" for c in cuts] + (["seg-cta.mp4"] if cta.get("sec") else [])
+names = ([f"seg-{c['n']}.mp4" for c in cuts]
+         + (["seg-land.mp4"] if LAND else [])
+         + (["seg-cta.mp4"] if cta.get("sec") else []))
 out.append(": > " + shlex.quote(f"{WORK}/list.txt"))
 for nm in names:
     out.append(f"echo {shlex.quote('file ' + repr(nm))} >> {shlex.quote(f'{WORK}/list.txt')}")
@@ -132,7 +144,7 @@ for c in cuts:
         if os.path.exists(vp):
             voices.append((vp, t)); t += dur(vp) + GAP
     t0 += c["sec"]
-total = t0 + cta.get("sec", 0)
+total = t0 + LAND + cta.get("sec", 0)
 bgm = f"{D}/bgm.mp3" if os.path.exists(f"{D}/bgm.mp3") else None
 
 if not voices and not bgm:
