@@ -753,7 +753,7 @@ mk7() { local d="$TMP/$1"; mkdir -p "$d"
  {"type":"quote","bg":"cream","badge":"1","said":"“나도 아기 할래.”","after":"첫째가 이렇게 말했어요."},
  {"type":"script","bg":"note","title":"여기서 말이 막혀요","lines":[{"who":"kid","name":"첫째","text":"나도 아기 할래."},{"who":"parent","name":"엄마","text":"…어떻게 답하지?"}]},
  {"type":"note","bg":"sky","kicker":"왜 갈리냐면","title":"둘 다\n이유가 있어요","text":"받아주는 쪽도, 선을 긋는 쪽도\n첫째를 지키려는 마음이에요."},
- {"type":"fork","bg":"cream","kicker":"여기서 갈려요","title":"이 밤, 뭐라고 답할까요","aTag":"받아주는 집","a":"“그래, 오늘은\n아기 해도 돼.”","bTag":"선을 긋는 집","b":"“속상했구나.\n그래도 형은 형이야.”"},
+ {"type":"fork","bg":"cream","kicker":"여기서 갈려요","title":"이런 상황에서, 뭐라고 하는 게 좋을까요","aTag":"받아주는 집","a":"“그래, 오늘은\n아기 해도 돼.”","bTag":"선을 긋는 집","b":"“속상했구나.\n그래도 형은 형이야.”"},
  {"type":"big","bg":"lilac","line":"어느 쪽이세요?","sub":"우리 집은 어땠나요."},
  {"type":"note","bg":"note","kicker":"오늘 밤","title":"둘 다\n사랑해서 갈려요","text":"받아주는 집도, 선을 긋는 집도\n첫째를 아끼는 밤이에요."},
  {"type":"cta","img":"/b.png","title":"답이 막혔던 밤","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1","cta_promise":"regular"}
@@ -936,6 +936,64 @@ t "선언형의 불안 증폭을 잡는다 (ADR-0011)" "$(run "$d")" "D.*불안�
 # punch 가 답을 주는 건 유형과 무관한 공통 검사다
 d="$(mk hook-punch)"; break_it "$d" '"punch":"이 말이 전부가 아니에요"' '"punch":"이렇게 물어보세요"'
 t "punch 가 답을 주면 유형 무관하게 경고" "$(run "$d")" "punch 가 답을 준다"
+
+── "규칙 33 질문을 아껴 쓴다 (2026-08-18 사용자 지적)"
+
+# 사고 ①: big 이 같은 질문을 두 번 했다 — 되묻기는 한 번일 때 힘이 있다
+d="$(mk q-double)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[3] = {"type": "big", "bg": "sky", "line": "어느 쪽이세요?", "sub": "우리 집은 어땠나요?"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "33 big 의 line·sub 가 둘 다 질문이면 경고" "$(run "$d")" "33 질문.*둘 다 질문"
+
+d="$(mk q-single)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[3] = {"type": "big", "bg": "sky", "line": "어느 쪽이세요?", "sub": "우리 집은 그랬어요."}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "33 질문이 하나면 통과" "$(echo "$(run "$d")" | grep -c '33 질문')" "^0$"
+
+# 사고 ②: 4·5·6장이 연달아 물음표로 끝나 되묻기 장이 묻혔다. kicker 도 센다 —
+# 실제로 연타를 만든 건 4장 **kicker** 였다
+d="$(mk q-triple)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[2]["kicker"] = "뭐라고 대답해야 할까요?"
+s[3]["title"] = "이런 상황에서 뭐라고 하는 게 좋을까요?"
+s[4] = {"type": "big", "bg": "sky", "line": "어느 쪽이세요?"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "33 물음표 장이 3개면 경고" "$(run "$d")" "33 질문.*3개"
+t "33 은 kicker 도 센다" "$(run "$d")" "3장, 4장, 5장"
+
+# 🔴 갈림길 punch 규칙은 «추정»을 잡으면 안 된다 — 사용자 카피가 오탐으로 걸렸었다
+d="$(mk fork-guess)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+s[0]["headline"] = "동생 재우고 왔더니\n첫째가 젖병을 물고 있다면"
+s[0]["punch"] = "그날 밤 답은 집마다 다를 거예요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길 punch 의 추정형은 경고 안 함(오탐 방지)" "$(echo "$(run "$d")" | grep -c '한쪽을 고른다')" "^0$"
+
+d="$(mk fork-pick)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+s[0]["headline"] = "동생 재우고 왔더니\n첫째가 젖병을 물고 있다면"
+s[0]["punch"] = "받아주는 게 맞아요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길 punch 가 한쪽을 고르면 경고" "$(run "$d")" "갈림길.*한쪽을 고른다"
 
 ── "규칙 32 죽은 배경 토큰 (2026-08-18 — mint 폐기를 문서가 안 따라왔다)"
 

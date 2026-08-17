@@ -19,16 +19,28 @@ FOLDER="${1:-}"
 [ -z "$FOLDER" ] && { echo "사용법: $0 output/drafts/{슬러그} [--no-apply]"; exit 2; }
 [ -d "$FOLDER" ] || { echo "❌ 폴더 없음: $FOLDER"; exit 2; }
 [ -f "$FOLDER/slides.json" ] || { echo "❌ slides.json 없음: $FOLDER"; exit 2; }
-APPLY=1; [ "${2:-}" = "--no-apply" ] && APPLY=0
+APPLY=1; ONLY=""
+for a in "${@:2}"; do
+  case "$a" in
+    --no-apply) APPLY=0 ;;
+    --only=*)   ONLY="${a#--only=}" ;;   # 한 장만 다시 굽는다 (0부터)
+  esac
+done
 
 SLUG="$(basename "${FOLDER%/}")"
-# 🔴 작업본은 **우리 이름의 칸**에만 짓는다. `brand/_r/{슬러그}` 에는 cardnews-designer 가
-#    만든 작업본이 편별로 이미 살아 있고(gitignore 라 커밋에도 안 잡힌다), 같은 이름을 쓰면
-#    끝에서 `rm -rf` 할 때 **남의 작업본을 지운다.** 슬러그는 날짜로 시작하므로 `_rerender`
-#    와 절대 겹치지 않는다.
-WORK_NAME="_rerender"
+# 🔴 작업본 이름은 **두 번 갈라야 한다** (2026-08-18, 이 스크립트가 첫날 두 번 다 밟았다):
+#   ① 남과 안 겹치게 — `brand/_r/{슬러그}` 에는 cardnews-designer 작업본이 편별로 살아 있다
+#      (gitignore 라 커밋에도 안 잡힌다). 같은 이름을 쓰면 끝의 `rm -rf` 가 **남의 작업본을 지운다.**
+#   ② 나 자신과도 안 겹치게 — `_rerender` 고정 이름을 쓰자 **이 스크립트 두 개가 동시에 돌 때**
+#      먼저 끝난 쪽의 `trap` 이 나중 쪽 작업본을 지웠다. 렌더는 404 를 찍어 **순백 7장**이 나왔고,
+#      그 7장이 픽셀 게이트(R2·R5)에 걸려서야 드러났다.
+#      → `$$` 로 가른다 (CLAUDE.md 커밋 위생 4 — "새 스크립트는 `$$` 로 가르고 `trap` 으로 치운다").
+WORK_NAME="_rerender-$$"
 WORK="$ROOT/brand/_r/$WORK_NAME"
+# 서버도 같은 이유로 내 포트를 쓴다. 4599 를 재사용하면 남이 그 포트에 **다른 루트**로 서버를
+# 띄웠을 때 조용히 엉뚱한 파일을 받는다 — 아래 ④에서 루트를 확인하고 아니면 내 포트로 띄운다.
 PORT=4599
+MY_PORT=$(( 4600 + ($$ % 300) ))
 STARTED_SERVER=0
 
 cleanup() {
@@ -78,21 +90,34 @@ p='$FOLDER/meta.json'
 print(','.join(json.load(open(p,encoding='utf-8')).get('texture',[])) if os.path.exists(p) else '')")"
 
 # ── 4. 서버 ───────────────────────────────────────────────────────
-if lsof -ti:$PORT >/dev/null 2>&1; then
-  echo "④ 서버 재사용 (:$PORT)"
+# 🔴 «떠 있으니 재사용»만으로는 부족하다. 그 포트의 루트가 brand/ 가 아니면 조용히 엉뚱한
+#    파일을 받아 **순백 슬라이드**가 나온다. 그래서 내 작업본이 그 서버로 실제로 보이는지
+#    확인하고, 안 보이면 내 포트로 새로 띄운다.
+serves_me() { curl -sf -m 3 "http://localhost:$1/_r/$WORK_NAME/render.html" >/dev/null 2>&1; }
+
+if lsof -ti:$PORT >/dev/null 2>&1 && serves_me $PORT; then
+  echo "④ 서버 재사용 (:$PORT — 내 작업본이 보인다)"
 else
-  echo "④ 서버 띄움 (:$PORT)"
+  PORT=$MY_PORT
+  echo "④ 내 서버 띄움 (:$PORT)"
   (cd "$ROOT/brand" && python3 -m http.server $PORT >/dev/null 2>&1) &
   SERVER_PID=$!
   STARTED_SERVER=1
-  sleep 1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do serves_me $PORT && break; sleep 0.5; done
+  serves_me $PORT || { echo "❌ 서버가 작업본을 못 준다 (:$PORT)"; exit 1; }
 fi
 
 # ── 5. 캡처 ───────────────────────────────────────────────────────
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CHROME" ] || { echo "❌ Chrome 없음: $CHROME"; exit 1; }
-echo "⑤ 캡처 ${N}장 (tx=${TX:-없음})"
-for i in $(seq 0 $((N-1))); do
+# 글자 한 줄만 고쳤을 때 8장을 다 굽는 건 낭비다 — 그 장만 굽는다(장당 ≈30초).
+# 픽셀 검사는 여전히 폴더 전체를 본다(나머지 장은 이미 있으므로 판정이 온전하다).
+if [ -n "$ONLY" ]; then
+  TARGETS="$ONLY"; echo "⑤ 캡처 ${ONLY}번 한 장만 (tx=${TX:-없음})"
+else
+  TARGETS="$(seq 0 $((N-1)))"; echo "⑤ 캡처 ${N}장 (tx=${TX:-없음})"
+fi
+for i in $TARGETS; do
   rm -rf "/tmp/lt-shot-$i"
   # macOS 엔 timeout 이 없다. Chrome 이 캡처 후 안 죽는 경우가 있어 perl alarm 으로 감싼다.
   # --virtual-time-budget: 웹폰트(Jua·Gowun Dodum)를 기다린다. 없으면 시스템 폰트로 폴백돼 브랜드가 깨진다.
@@ -103,6 +128,22 @@ for i in $(seq 0 $((N-1))); do
     --screenshot="$FOLDER/slide-$i.png" \
     "http://localhost:$PORT/_r/$WORK_NAME/render.html?only=$i&tx=$TX" >/dev/null 2>&1
   [ -f "$FOLDER/slide-$i.png" ] || { echo "   ❌ slide-$i.png 안 나옴"; }
+
+  # 🔴 첫 장에서 죽은 렌더를 바로 잡는다. 끝의 check-render.py 도 잡지만, 그때까진 8장을
+  #    다 굽고 나서다 — 서버·작업본이 어긋난 날은 그 4분이 통째로 버려진다.
+  # 🔴 «첫 장»이 아니라 «이번에 처음 구운 장»을 본다 — --only=4 로 돌 때도 지켜야 한다
+  if [ "$i" = "${TARGETS%% *}" ] || [ "$i" = "$(echo "$TARGETS" | head -1)" ]; then
+    python3 - "$FOLDER/slide-$i.png" <<'PY' || exit 1
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+n = len(im.getcolors(999999) or [])
+if n < 500:
+    sys.exit(f"   ❌ {sys.argv[1]} 고유색 {n}개 — 죽은 렌더다(정상은 수천~수만 개). "
+             "작업본·서버가 어긋났다. 나머지 장은 굽지 않는다.")
+print(f"   ✓ 첫 장 살아 있음 (고유색 {n})")
+PY
+  fi
 done
 
 # ── 6. 픽셀 검사 ──────────────────────────────────────────────────

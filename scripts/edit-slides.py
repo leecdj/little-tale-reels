@@ -37,6 +37,14 @@ SHEET = "texts.edit.txt"
 NL = " // "        # 시트는 한 줄이므로 줄바꿈을 이 토큰으로 접는다 (릴스 CTA 시트와 같은 규약)
 SEP = "\n—\n"      # caption.txt 성역 구분선
 
+# 🔴 «이 줄을 통째로 없애 달라»는 요구가 실제로 왔다 (2026-08-18 · 6장 sub).
+#   시트는 값을 비우는 걸 거부하므로(오타와 구분이 안 된다) **지움을 명시적 토큰으로** 받는다.
+#   지울 수 있는 건 **없어도 렌더가 성립하는 칸**뿐이다 — title·headline 처럼 장의 뼈대인
+#   필드를 지우면 빈 장이 나가므로 여기서 막는다.
+DELETE = "(없음)"
+DELETABLE = {"kicker", "sub", "punch", "after", "mind", "proof", "foot",
+             "badge", "label", "caption", "hint", "sign", "art"}
+
 # 값에 `#` 을 쓰지 않는다 — 뒤쪽 주석과 구분할 방법이 없다 (시트에 그렇게 적어둔다).
 LINE = re.compile(r"^([A-Za-z0-9_.]+)\s*=\s*(.*)$")
 
@@ -141,6 +149,7 @@ def export(folder, quiet=False):
     L = ["# 카드뉴스에 나가는 글자 전부 — 오른쪽 값만 바꾼다.",
          "# 왼쪽 KEY 를 바꾸거나 줄을 지우면 되박기가 거부한다.",
          f"# 줄바꿈은 «{NL.strip()}» 로 접었다. 두 줄로 만들고 싶으면 그 자리에 «{NL.strip()}» 를 넣는다.",
+         f"# 이 칸이 통째로 없어야 하면 값을 «{DELETE}» 로 쓴다 (줄은 지우지 않는다).",
          "# 🔴 값에 `#` 을 쓰지 않는다 — 뒤쪽 주석과 구분할 방법이 없다.",
          "# 강조 마크업은 그대로 둔다: ==형광== · [[코랄]] · **파랑**",
          f"# 고친 뒤: ./scripts/rerender-cardnews.sh {folder}",
@@ -236,6 +245,18 @@ def apply(folder, quiet=False):
         return 0
 
     for k in changed:
+        # 지움 — `(없음)` 은 «이 칸을 통째로 없애라»다. 값 바꾸기와 다른 동작이라 먼저 가른다.
+        if vals[k].strip() == DELETE:
+            m = re.match(r"^s(\d+)\.([A-Za-z]+)$", k)
+            if not m:
+                sys.exit(f"❌ `{k}` 는 지울 수 없다 — 슬라이드 칸만 지운다 "
+                         f"(캡션·첫 댓글·대사·항목은 내용을 고쳐라)")
+            field = m.group(2)
+            if field not in DELETABLE:
+                sys.exit(f"❌ `{k}` 는 지울 수 없다 — `{field}` 는 장의 뼈대다. "
+                         f"지울 수 있는 칸: {', '.join(sorted(DELETABLE))}")
+            slides[int(m.group(1)) - 1].pop(field, None)
+            continue
         new = dec(vals[k])
         setter = f[k][1]
         if setter is not None:

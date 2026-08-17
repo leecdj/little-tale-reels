@@ -399,8 +399,14 @@ def check(folder, log_path="data/log.jsonl"):
         if re.search(r"(셨|시죠|시나요|십니까)", head):
             warns.append(f"6 훅(경고·갈림길): 2인칭 교정형 어미를 쓴다 — «{head}»"
                          " (그러면 MD 와 구분이 안 된다. 갈림길형은 장면만 세우고 판정을 미룬다)")
-        if re.search(r"(이에요|예요|거든요|아니에요)", punch):
-            warns.append(f"6 훅(경고·갈림길): punch 가 결론을 낸다 — «{punch}»"
+        # 🔴 2026-08-18 즉시 정정: 처음엔 «단정 종결(…이에요/…예요/…거든요)»을 통째로 잡았는데,
+        #   사용자가 쓴 「그날 밤 답은 집마다 다를 거예요」가 걸렸다. 그건 결론이 아니라
+        #   **추정**이고, 오히려 갈림을 여는 문장이다. 오탐 하나면 게이트가 곧 꺼진다
+        #   (LESSONS 2026-08-17 「금지 규칙은 오탐 없이 잡히는 최소 형태로 좁힌다」).
+        #   → **한쪽을 고르는 말만** 잡는다. 추정·설명은 통과시킨다.
+        pick = re.search(r"(정답은|맞아요|맞습니다|해야 해요|하는 게 좋아요|하는 게 맞|해야겠어요)", punch)
+        if pick:
+            warns.append(f"6 훅(경고·갈림길): punch 가 한쪽을 고른다 — «{pick.group(0)}»"
                          " (판정은 부모가 댓글에서 한다)")
     elif htype:
         # 계약이 아직 안 쓰인 유형 — 공통만 보고 넘긴다. 없는 계약으로 경고하지 않는다.
@@ -816,6 +822,28 @@ def check(folder, log_path="data/log.jsonl"):
     for hit in beg_hits:
         fails.append(f"30 구걸: 행동을 문구로 요청했습니다 — {hit}. "
                      "토론·공유는 구조로 만듭니다 (ADR-0018 조항 5)")
+
+    # 33. 같은 질문을 두 번 던지지 않는다 (2026-08-18 신설 — 사용자 지적).
+    #   실제 사고: `big` 장이 「어느 쪽이세요?」(line) + 「우리 집은 그날 밤 어땠나요.」(sub) 로
+    #   **같은 질문을 두 번** 했다. 되묻기는 한 번일 때 힘이 있고, 두 번이면 둘 다 흐려진다.
+    #   그리고 4·5·6장 제목이 연달아 물음표로 끝나 되묻기 장(6장)이 묻혔다 —
+    #   토론형은 질문이 무기라서 **아껴 써야** 무기가 된다.
+    for i, s in enumerate(slides):
+        if s.get("type") != "big":
+            continue
+        line, sub = str(s.get("line", "")), str(s.get("sub", ""))
+        if line.rstrip().endswith("?") and sub.rstrip().endswith("?"):
+            warns.append(f"33 질문(경고): {i+1}장 big 의 line·sub 가 둘 다 질문입니다 — "
+                         f"«{line}» / «{sub}». 되묻기는 한 번일 때 힘이 있습니다")
+    # 🔴 `kicker` 도 센다 — 실제 사고에서 연타를 만든 건 4장 **kicker**(「뭐라고 대답해야 할까요?」)
+    #   + 5장 title + 6장 line 이었다. title·line 만 보면 그 셋 중 하나를 놓친다.
+    q_slides = [i + 1 for i, s in enumerate(slides)
+                if any(str(s.get(k) or "").rstrip().endswith("?")
+                       for k in ("title", "line", "kicker"))]
+    if len(q_slides) >= 3:
+        warns.append(f"33 질문(경고): 제목이 물음표로 끝나는 장이 {len(q_slides)}개입니다 "
+                     f"({', '.join(str(x)+'장' for x in q_slides)}) — 되묻기 장이 묻힙니다. "
+                     "토론형이라도 질문은 아껴 씁니다")
 
     # 32. 배경 토큰이 살아 있는가 (2026-08-18 신설).
     #   `bg` 는 렌더러에서 `.bg-{값}` 클래스가 된다(cardnews.html:46-52). 죽은 이름을 쓰면
