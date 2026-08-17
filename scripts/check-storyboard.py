@@ -117,8 +117,8 @@ def hapnida(text):
             if (ord(m.group(1)) - 0xAC00) % 28 == 17]
 
 
-def previous_format(folder):
-    """직전 릴스 편의 `meta.format`. 없으면 None.
+def format_history(folder):
+    """지난 릴스 편들의 `meta.format` — 오래된 것부터.
 
     `data/log.jsonl` 이 아니라 **재고 폴더**를 본다 — 릴스는 게시 0편이라 로그에 줄이 없다.
     게시가 시작되면 로그로 옮겨도 된다(그때는 승인본이 진실이 된다).
@@ -142,9 +142,14 @@ def previous_format(folder):
             fmt = (d.get("meta") or {}).get("format")
             if fmt:
                 found.append((os.path.basename(os.path.dirname(path)), fmt))
-    if not found:
-        return None
-    return sorted(found)[-1][1]      # 폴더명이 날짜로 시작한다 — 이름순 = 시간순
+    # 폴더명이 날짜로 시작한다 — 이름순 = 시간순
+    return [f for _, f in sorted(found)]
+
+
+def previous_format(folder):
+    """직전 릴스 편의 `meta.format`. 없으면 None."""
+    h = format_history(folder)
+    return h[-1] if h else None
 
 
 def check(folder):
@@ -380,10 +385,33 @@ def check(folder):
         err.append(f"S11 meta.format={fmt!r} — {'·'.join(FORMATS)} 중 하나여야 한다 "
                    f"(F1 거울 재현 · F2 아이의 논리 · F3 정보성 리스트 — §6)")
     else:
-        prev = previous_format(folder)
-        if prev and prev == fmt:
-            err.append(f"S12 직전 편도 {fmt} 였다 — 번갈아 내야 3주에 형식당 3편이 모여 판정이 열린다 "
-                       f"(§6 · SCORECARD 표본 기준)")
+        # ── S12. 로테이션 ── 🔴 2026-08-17 «F3 주력 + F1·F2 교대» 로 바뀌었다 (사용자 확정).
+        #
+        # 왜: 목적이 「부모가 정보성 있게 배우는 것」인데 편당 정보량이 F1·F2 는 1개
+        # (`insight` 하나), F3 는 5개다. 셋을 균등하게 돌리면 정보 축이 1/3 밖에 안 된다.
+        #
+        # 순서:  F3 → F1 → F3 → F2 → F3 → F1 → …
+        #   · F3 는 **한 편 걸러** 나온다 (주력)
+        #   · 사이에 들어가는 드라마는 F1·F2 를 **번갈아** 쓴다 (대조군을 계속 만든다)
+        #
+        # 대가: F1·F2 표본이 절반 속도로 쌓인다 — 판정이 늦어진다. 사용자가 알고 택했다.
+        hist = format_history(folder)
+        prev = hist[-1] if hist else None
+        prev_drama = next((f for f in reversed(hist) if f in ("F1", "F2")), None)
+        if prev is None:
+            pass                       # 첫 편 — 무엇이든 된다
+        elif prev != "F3":
+            if fmt != "F3":
+                err.append(f"S12 직전 편이 {prev} 였다 — 이번은 **F3** 다. F3 는 한 편 걸러 "
+                           f"나오는 주력 형식이다 (§6 · 2026-08-17). 정보성이 목적이라면 "
+                           f"드라마 두 편을 연속으로 내면 안 된다")
+        elif fmt == "F3":
+            err.append("S12 F3 가 연속이다 — 사이에 F1(거울 재현) 또는 F2(아이의 논리)를 "
+                       "한 편 넣는다. 드라마가 끊기면 대조군이 안 생겨 «어떤 형식이 이기나»를 "
+                       "영영 판정할 수 없다 (§6)")
+        elif prev_drama and fmt == prev_drama:
+            err.append(f"S12 직전 드라마 편도 {fmt} 였다 — F1·F2 는 번갈아 쓴다. "
+                       f"이번엔 {'F2' if fmt == 'F1' else 'F1'} 이다 (§6)")
 
     # ── S13·S14. 자막 1종 (§5) ──
     # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.

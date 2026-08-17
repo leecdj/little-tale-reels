@@ -124,12 +124,36 @@ t "형식 오값을 잡는다"       "$(run "$(mk x_bad  'd["meta"]["format"]="F
 # S12 로테이션 — 형제 폴더가 이력이다. 앞선 편을 옆에 놓아 실제로 재현한다.
 #   🔴 F1·F2 두 극뿐이라 창을 「직전 1편」으로 잡았다. 창이 2편이면 남는 형식이 0이 되어
 #      아무 편도 못 만든다 (check-slides.py A7 이 3극에서 창을 2로 좁힌 것과 같은 사정).
+# 🔴 2026-08-17 «F3 주력 + F1·F2 교대» 로 바뀌었다:  F3 → F1 → F3 → F2 → F3 → …
+#    목적이 「부모가 정보성 있게 배우는 것」인데 편당 정보량이 F1·F2 는 1개, F3 는 5개다.
+#    균등 로테이션이면 정보 축이 1/3 밖에 안 된다.
+# F3 로 바꾸는 최소 변형 — 순위 3개(3위→2위→1위) + 열린 고리
+F3MIN='d["meta"]["format"] = "F3"
+for i, c in enumerate(cuts[2:]): c["rank"] = 3 - i; c["label"] = "이름표"
+cuts[1]["vo"] = ["특히 1위를 다들 몰라요"]'
+
+t "첫 편은 무엇이든 통과"          "$(run "$(mk rot_first)")" "계약 통과"
+
 PREV="$(mk rot)"                                   # 이번 편: F1
 SIB="$(dirname "$PREV")/2026-08-15-앞편"; mkdir -p "$SIB"
 echo '{"meta":{"format":"F1"}}' > "$SIB/storyboard.json"
-t "직전 편과 같은 형식이면 잡는다"   "$(run "$PREV")" "S12 직전 편도 F1"
-echo '{"meta":{"format":"F2"}}' > "$SIB/storyboard.json"
-t "직전 편과 다른 형식이면 통과"     "$(run "$PREV")" "계약 통과"
+t "드라마 뒤에 또 드라마면 잡는다"  "$(run "$PREV")" "이번은 \*\*F3\*\* 다"
+echo '{"meta":{"format":"F3"}}' > "$SIB/storyboard.json"
+t "F3 뒤 드라마는 통과"            "$(run "$PREV")" "계약 통과"
+
+# F3 가 연속이면 대조군이 안 생긴다
+PREV2="$(mk rot_f3f3 "$F3MIN")"
+SIB2="$(dirname "$PREV2")/2026-08-15-앞편"; mkdir -p "$SIB2"
+echo '{"meta":{"format":"F3"}}' > "$SIB2/storyboard.json"
+t "F3 연속을 잡는다"               "$(run "$PREV2")" "S12 F3 가 연속이다"
+
+# 드라마끼리는 여전히 번갈아야 한다 — 직전 F3 앞의 드라마가 F1 이었으면 이번은 F2 다
+PREV3="$(mk rot_drama)"                            # 이번 편: F1
+B="$(dirname "$PREV3")"; mkdir -p "$B/2026-08-14-앞앞편" "$B/2026-08-15-앞편"
+echo '{"meta":{"format":"F1"}}' > "$B/2026-08-14-앞앞편/storyboard.json"
+echo '{"meta":{"format":"F3"}}' > "$B/2026-08-15-앞편/storyboard.json"
+t "드라마가 안 번갈면 잡는다"       "$(run "$PREV3")" "직전 드라마 편도 F1"
+
 t "자기 자신은 이력이 아니다"        "$(run "$(mk rot2)")" "계약 통과"
 
 echo "▶ 구성 기록 (S17 — 게이트 ⓪)"
