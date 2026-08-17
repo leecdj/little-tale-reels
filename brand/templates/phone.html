@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- 폰 목업 — 캡처 1장을 브랜드 프레임에 앉힌다. 조판만 하고 판정은 안 한다.
+     🔴 화면 위에 글자를 얹지 않는다 (ADR-0024): 실제 UI 인지 우리 글자인지 안 갈린다.
+     🔴 캡처는 비율을 지켜 축소만 한다: 잘린 UI 는 «진짜 화면»이 아니다. -->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: __W__px; height: __H__px;
+    background: var(--__BG__);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-kr);
+  }
+  .phone {
+    /* 프레임 높이는 캔버스의 84%. 폭은 캡처 비율이 정한다. */
+    height: calc(__H__px * 0.84);
+    max-width: calc(__W__px - var(--safe-x) * 2 - 80px);
+    aspect-ratio: __AR__;
+    box-sizing: border-box;
+    padding: 18px;
+    border-radius: 56px;
+    background: var(--ink-900);
+    box-shadow: 0 24px 60px hsl(28 16% 20% / .22);
+    display: flex;
+  }
+  .phone img {
+    width: 100%; height: 100%;
+    object-fit: contain;      /* 🔴 cover 금지 — cover 는 자른다 */
+    border-radius: 40px;
+    background: #fff;
+  }
+</style>
+<div class="phone"><img src="__SHOT__" alt=""></div>
