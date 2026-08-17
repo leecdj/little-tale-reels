@@ -1,0 +1,115 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/friend-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“친구가 없어”를 듣고\n가슴이 철렁하셨죠",
+  "punch": "이 말이 전부가 아니에요",
+  "sub": "저도 그날 밤엔 잠이 안 왔어요.",
+  "imgPrompt": "Flat cartoon illustration, apartment entryway at dusk with warm lamp light and shoes by the door, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, small backpack still on her shoulders, standing with drooped shoulders and looking down quietly, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS crouching beside her, seen from behind and slightly to the side so her face is turned away from the viewer, one hand resting gently on Milli's shoulder, warm pastel palette, thick clean outlines, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there, no text",
+  "hook_type": "거울-선언 복합형"
+ },
+ {
+  "type": "script",
+  "bg": "sky",
+  "kicker": "어제저녁 우리 집",
+  "title": "이 대화, 여기서\n멈추지 않으셨나요?",
+  "lines": [
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "엄마, 나 친구가 없어."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "왜? 누가 안 놀아줬어?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "…몰라. 그냥."
+   }
+  ]
+ },
+ {
+  "type": "note",
+  "bg": "cream",
+  "kicker": "그런데",
+  "title": "“친구가 없어”는\n[[결과]]만 말한 거예요",
+  "text": "==무슨 일이 있었는지는 안 꺼내거든요.==",
+  "art": "/assets/character/mom-cut.png",
+  "proof": "그 한마디 앞에는 오늘 하루가 통째로 있어요.\n누구랑 뭘 하다가 어떻게 됐는지까지요.\n아이는 그 하루를 아직 한마디로밖에 말 못 해요."
+ },
+ {
+  "type": "quote",
+  "bg": "lilac",
+  "said": "“그럼 내일은\n먼저 가서 같이 놀자고 해.”",
+  "after": "저는 늘 답부터 줬어요.",
+  "mind": "‘이러다 우리 애만 겉돌면 어떡하지.’\n마음이 급해서 답부터 나왔어요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "말 한마디 차이",
+  "title": "답부터 주지 말고\n[[무슨 일]]이 있었는지 물어보세요",
+  "badTag": "답부터",
+  "goodTag": "무슨 일부터",
+  "bad": "“누가 그랬어?\n내일은 먼저 말 걸어봐.”",
+  "good": "“오늘 무슨 일 있었어?\n==그래서 넌 뭐 했어?==”"
+ },
+ {
+  "type": "comic",
+  "bg": "sky",
+  "kicker": "오늘 저녁 이렇게",
+  "title": "묻는 말을 바꾸면\n아이가 이야기를 시작해요",
+  "img": "/assets/friend-06-comic.png",
+  "lines": [
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "엄마, 나 친구가 없어."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "오늘 무슨 일 있었어?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "지호가 오늘은\n==다른 애랑 논대.=="
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "그래서 넌 뭐 했어?"
+   }
+  ],
+  "imgPrompt": "A FOUR-PANEL COMIC PAGE laid out as a strict 2x2 grid, four equal rectangular panels separated by thin clean white gutters, one continuous scene in a cozy living room at evening. Same two characters in every panel: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots; and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS. TOP-LEFT panel: Milli standing with drooped shoulders looking down, sad. TOP-RIGHT panel: Mom crouching down to Milli's eye level, gentle questioning expression, one hand open. BOTTOM-LEFT panel: Milli starting to talk, looking up, one small hand gesturing. BOTTOM-RIGHT panel: Mom leaning in listening with a warm smile, Milli beside her still talking. Each character has EXACTLY two arms, two hands, two legs in every panel. In EVERY panel place the figures in the UPPER portion and leave the LOWER THIRD as calm empty floor or wall. Warm pastel palette, thick clean outlines, flat cartoon. Absolutely NO speech bubbles, NO text, NO letters, NO numbers, NO panel borders drawn in dark ink."
+ },
+ {
+  "type": "list",
+  "bg": "lilac",
+  "kicker": "오늘 저녁 세 마디",
+  "title": "무슨 일이 있었는지\n이 순서로 물어요",
+  "img": "/assets/friend-07-list.png",
+  "items": [
+   "“오늘 무슨 일 있었어?”",
+   "“옆에 누가 있었어?”",
+   "==“그래서 넌 뭐 했어?”=="
+  ],
+  "imgPrompt": "Flat cartoon illustration, a bright kindergarten playroom in the afternoon with a low toy shelf and a soft rug, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots standing a little apart holding one wooden block, looking over at two other children who are playing together on the rug with their backs partly turned, her expression quiet and watchful but not crying, the other two children drawn simply and turned away so their faces are not the focus, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/friend-08-cta.png",
+  "title": "혼자 고민하지 않아도 돼요",
+  "promise": "같은 고민을 하는 부모님들과\n[[매일 밤 한 장]]씩 나눠요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V3",
+  "imgPrompt": "Flat cartoon illustration, cozy living room floor at night with a soft rug and a warm lamp, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, sitting and telling a story with both hands raised, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sitting cross-legged facing her and listening with a warm smile, both faces fully visible, exactly two arms each, warm pastel palette, thick clean outlines, wide 16:9 composition, no text",
+  "cta_promise": "regular"
+ }
+]

@@ -1,5 +1,12 @@
 # 스토리 릴스 구현 계획
 
+> 🔴 **상태: 중단 (2026-08-07).** Task 0·2·3만 실행됐고(989e5a4·dc14e56·aa78c42)
+> 나머지는 **폐기한다.** 형식이 6컷 Kling에서 **상황↔해설 교차 7프레임**으로 바뀌었다 —
+> [ADR-0010](../../decisions/0010-reel-format-hybrid-storyboard.md)이 권위다.
+> **Task 4~9를 실행하지 마라.** `reel-cover.html`·`reel-subtitle.html`·`make-story-reel.sh`는
+> 만들지 않는다. 현행 파이프라인은 `.claude/skills/make-reel/SKILL.md`가 정본이다.
+> 살아있는 것: Task 1(Kling 화풍 검증 게이트)은 **아직 유효한 미실행 과제**다.
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 밀리가 던지는 질문 하나로 시작하는 34~36초 애니메이션 릴스를, 제품 에셋 매핑 + Higgsfield MCP로 반자동 제작한다.
@@ -1439,7 +1446,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ## Task 9: 문서 정합성 마무리
 
 **Files:**
-- Modify: `docs/REEL.md` · `docs/REEL-SCRIPT.md` · `docs/REEL-PSYCHOLOGY.md` · `CLAUDE.md`
+- Modify: `docs/REEL.md` · `docs/REEL-SCRIPT.md` · `docs/REEL-PSYCHOLOGY.md` · `docs/VIDEO.md` · `CLAUDE.md`
 
 **Interfaces:**
 - Consumes: Task 8의 실측 결과
@@ -1478,6 +1485,19 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 > 아래 심리 장치는 그대로 유효하다. 다만 **★패턴 인터럽트는 컷3(❌ 흔한 대답)이 담당**한다 —
 > 부모의 흔한 대답을 먼저 보여줘 뜨끔하게 만든 뒤 컷4의 ✅가 대비로 살아난다.
 ```
+
+- [ ] **Step 3-2: VIDEO.md 갱신**
+
+`docs/VIDEO.md`는 옛 파이프라인의 구현 함정 문서다. 아래를 고친다:
+- 14행 `brand/templates/reel.html` → `scripts/_archive/reel.html`(보관) 표기
+- 21행 `./scripts/make-reel.sh …` → `./scripts/make-story-reel.sh {폴더}`
+- 29·47행 나레이션·`GEMINI_VOICE` 관련 서술 삭제 (**나레이션 없음**)
+- 맨 위에 추가:
+  ```markdown
+  > ⚠️ 2026-08-02: 나레이션·zoompan·xfade 기반 서술은 `scripts/_archive/`로 옮겨진 옛 파이프라인 것이다.
+  > 현행 릴스는 하드컷 concat이다 — `docs/specs/2026-08-02-reel-redesign-design.md`.
+  > **아래 Chrome/ffmpeg 함정 기록은 여전히 유효하다.**
+  ```
 
 - [ ] **Step 4: CLAUDE.md 변경 이력 추가**
 

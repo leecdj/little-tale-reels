@@ -1,0 +1,69 @@
+# 결정 기록 (Decision Records)
+
+> **성격:** 이 하네스의 되돌리기 어려운 결정들의 **불변 기록**. 결정은 여기서만 권위를 가진다
+> ([PRINCIPLES](../PRINCIPLES.md) **P2·P5**).
+> **작성법:** [`_template.md`](_template.md) 복사 → 다음 번호 부여. **한번 쓰면 수정하지 않는다.**
+> 결정이 바뀌면 *새 ADR*이 옛 것을 `superseded-by`로 대체한다.
+
+## 규칙
+
+- ADR은 **진짜 되돌리기 어려운 결정만** 기록한다. **대부분의 작업은 ADR이 0개다** —
+  카피 수정·색 조정·주제 선정·버그 수정처럼 되돌리기 쉬운 것은 ADR이 아니다.
+- **판정 기준 한 줄:** *"6개월 뒤에 누군가 이걸 다시 하자고 제안할 것 같은가?"* → 예면 ADR.
+- 번호는 **순차**(0001, 0002, …). 날짜가 아니라 번호로 — 대체 참조를 깔끔하게 유지하려고.
+- 살아있는 결정(accepted, 대체 안 됨)은 아래 "살아있는 결정"에, 대체된 것은 "대체된 결정"으로 내린다.
+- ADR의 `## Alternatives`에 적힌 기각 항목은 자동으로 **재론 금지** 대상이 된다 →
+  요약은 [`../LESSONS.md`](../LESSONS.md) 반증·기각 원장.
+
+### 원본과 다른 점 (우리식 변형)
+
+원본(`wonder-words-ai/docs/decisions/README.md`)은 **"going-forward만 — 과거 결정을 소급해
+ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번만 허용**했다(2026-08-04):
+
+- 이유: 결정 24건이 `CLAUDE.md` 변경이력 표 한 칸씩에 압축돼 있었고, 커널을 가볍게 하려면
+  (**P3**) 표를 동결해야 하는데, 살아있는 결정을 표와 함께 이력으로 내려버리면 권위가 사라진다.
+- 범위: **재론 위험이 큰 8건만**(0001~0008). 나머지는 [`../history/CHANGELOG-2026-08.md`](../history/CHANGELOG-2026-08.md)에 이력으로 남는다.
+- **이후로는 going-forward만.** 0009부터는 소급 없이 결정 시점에 쓴다.
+
+---
+
+## 살아있는 결정 (accepted · 주제별)
+
+### brand
+- [ADR-0001](0001-honorific-haeyo-only.md) — 모든 산출물 **해요체 하나**, 합니다체 금지. 한 문단 두 어투 금지
+- [ADR-0011](0011-brand-tone-high-arousal.md) — 릴스 각성원은 안도가 아니라 **경이·놀람·웃음**. 착지는 그대로 안도, 불안 증폭 금지는 유지
+- [ADR-0012](0012-benchmark-boundary.md) — **먹힌 구조는 이식, 산출물은 복제 금지**. 훅 유형·컷 순서·감정 곡선·문형 뼈대까지 O, 문장·이미지·클립 그대로는 X
+
+### cardnews
+- [ADR-0002](0002-cardnews-8-slides-type-rhythm.md) — **8장 기본**(7~9) + 타입 11종 리듬. 연속 두 장 같은 타입 금지 · 최소 5타입 · 1장 시각요소 필수
+
+### content
+- [ADR-0015](0015-narrow-to-three-pillars.md) — 니치 기둥 **6→3 축소**(상상·창작·정서·공감·읽기·문해력). 말·어휘·학교준비는 **보류**(삭제 아님) · 부모 자신은 모든 기둥에 섞는다
+
+### funnel
+- [ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) — CTA는 **세 덩어리 + 제품 한 줄**(호명·정기성·행동·런칭 예고). 예고(`hint`)·슬로건(`sign`) 삭제 · "매일 밤 한 장"은 한 번만 · 릴스도 같은 문법
+- [ADR-0013](0013-share-over-save.md) — 성공 판정 축 = **도달 → 공유 → 저장**(저장→팔로우 폐기). 팔로우는 CTA 1순위 그대로 · 공유 유도 CTA는 만들지 않는다
+- [ADR-0014](0014-hashtags-first-comment.md) — 해시태그는 **첫 댓글 N~5개**(니치 5만~50만), 도달 레버 아니라 라벨. 2026-08-07 "0개" 결정을 뒤집음
+- ~~[ADR-0003](0003-cta-v2-regularity-promise.md)~~ — 0009가 갈음(구성·제품 줄). 정기성이 주인공 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 유효
+
+### reel
+- [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
+- [ADR-0006](0006-reel-no-narration-subtitles-only.md) — **나레이션 없음**, 자막+BGM만. 컷 길이=글자수 기반
+  (⚠️ §2 음원 위치는 [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md)이 갈음)
+- [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md) — 릴스 산출물 **3종**(mp4·클립·SRT) · 음원은 **CapCut**
+- [ADR-0010](0010-reel-format-hybrid-storyboard.md) — 형식은 **상황↔해설 교차 7프레임 + CTA**(40초). 영상 생성은 상황 3컷만 · ❌/✅ 대사쌍 필수 · 중간 CTA 필수 · **이야기 선생님**이 고정 캐스팅 4번째
+- ~~[ADR-0005](0005-reel-format-storybook-page-turn.md)~~ — 0010이 갈음. 세로 9:16·자막 하단·실사 문법 금지는 유효, 페이지 넘김·동화책 은유는 폐기
+
+### art
+- [ADR-0007](0007-art-style-flat-cartoon-fixed-casting.md) — 화풍 **플랫 카툰**(제품 상속) + **고정 캐스팅**(밀리·엄마·아빠 참조 시트). 크레용 파스텔 폐기
+  · 2026-08-07 [ADR-0010](0010-reel-format-hybrid-storyboard.md)이 **이야기 선생님**을 네 번째 배역으로 추가
+
+### cost
+- [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
+
+## 대체된 결정 (superseded)
+
+| ADR | 무엇이었나 | 갈음한 것 |
+|---|---|---|
+| [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
+| [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |

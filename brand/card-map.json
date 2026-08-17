@@ -1,0 +1,23 @@
+{
+  "_comment": "감정 태그 → choice-cards 슬롯 패턴. 스펙 docs/specs/2026-08-02-reel-redesign-design.md §6.",
+  "_source": "wonder-words-ai/public/assets/choice-cards (심볼릭 링크: brand/assets/cards)",
+  "emotions": {
+    "이별": ["farewell", "bye0", "bye1"],
+    "좌절": ["obstacle"],
+    "호기심": ["explore"],
+    "기쁨": ["celebrate"],
+    "쉼": ["rest"],
+    "관계": ["helper"],
+    "다짐": ["goal", "advance"],
+    "놀이": ["play"],
+    "전개": ["mid0", "mid1"]
+  },
+  "themes": {
+    "밤": "adventure",
+    "성장": "growth",
+    "가족": "family",
+    "자연": "nature",
+    "마법": "magic",
+    "우정": "friendship"
+  }
+}

@@ -4,7 +4,8 @@
 # 사용법:
 #   ./scripts/daily-run.sh create     # 카드뉴스 1건 생성 → drafts + 알림
 #   ./scripts/daily-run.sh publish    # approved 중 미게시분을 인스타 게시
-#   ./scripts/daily-run.sh trends     # 유튜브 트렌드 갱신 (주 1회)
+#   ./scripts/daily-run.sh trends     # 유튜브 트렌드 갱신만
+#   ./scripts/daily-run.sh weekly     # 월요일 배치: 트렌드 갱신 + 카드뉴스 5편
 #
 # cron 등록은 ./scripts/setup-cron.sh
 set -euo pipefail
@@ -23,6 +24,66 @@ trends)
     || { say "트렌드 수집 실패 (아래 계속 진행)"; }
   ;;
 
+weekly)
+  # 월요일 아침 배치 — 트렌드를 새로 보고 그 주 카드뉴스 5편을 한 번에 만든다.
+  # 매일 1편씩 만들면 그날의 트렌드가 아니라 "그 주 월요일의 트렌드"로 어차피 만들어진다.
+  # 한 번에 만들면 다섯 편의 레시피·팔레트·CTA 순번이 서로 안 겹치게 짤 수 있다.
+  say "주간 배치 시작 — 트렌드 갱신 + 카드뉴스 5편"
+  ./scripts/collect-youtube.sh >>"$LOG" 2>&1 && say "트렌드 수집 완료" || say "트렌드 수집 실패 (계속 진행)"
+  # 수집 직후 인덱스 갱신 — 같은 키워드가 매주 다시 들어와야 시계열(growth)이 생긴다
+  ./scripts/collect-shorts.sh >>"$LOG" 2>&1 && say "쇼츠 수집 완료" || say "쇼츠 수집 실패 (계속 진행)"
+  python3 scripts/lt-index.py ingest 'data/shorts/*.json' 'data/youtube/*.json' 'data/research/*.json' \
+    --db data/index.db >>"$LOG" 2>&1 && say "인덱스 갱신 완료" || say "인덱스 갱신 실패 (계속 진행)"
+  # --from-db 는 조회수가 아니라 **댓글 수** 상위 + 기둥 매핑된 영상만 고른다.
+  # --from-json(조회수 상위)은 연예인 육아 예능만 긁어와 육아 고민 언어가 2.4%였다(2026-08-07).
+  ./scripts/collect-comments.sh --from-db --top 20 >>"$LOG" 2>&1 \
+    && python3 scripts/lt-index.py ingest-comments 'data/comments/*.json' --db data/index.db >>"$LOG" 2>&1 \
+    && say "댓글 수집·적재 완료" || say "댓글 수집 실패 (계속 진행)"
+  python3 scripts/viz-duration.py --db data/index.db --out out/duration.svg >>"$LOG" 2>&1 \
+    && bash scripts/viz-render.sh out/duration.svg >>"$LOG" 2>&1 || say "길이 차트 실패 (계속 진행)"
+  python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --out out/coverage.svg >>"$LOG" 2>&1 \
+    && bash scripts/viz-render.sh out/coverage.svg >>"$LOG" 2>&1 || say "커버리지 차트 실패 (계속 진행)"
+  HAVE=$(find output/drafts -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+  NEED=$((5 - HAVE)); [ "$NEED" -lt 0 ] && NEED=0
+  # ⚠️ 중괄호 필수 — macOS bash 3.2 는 "$HAVE편" 을 변수명 `HAVE편` 으로 읽어 set -u 에서 죽는다.
+  say "승인 대기 ${HAVE}편 → ${NEED}편 추가 생성"
+  for n in $(seq 1 "$NEED"); do
+    say "  ($n/$NEED) 생성 중"
+    # ⚠️ 완료 폴더를 ls -dt(수정시각)로 잡으면 안 된다 — 기존 편을 손보면 그게 최신이 되어
+    #    새 편을 놓친다(2026-08-06 실측: 배치가 기존 편을 "완료"로 오보). 실행 전 목록과 비교한다.
+    BEFORE="$(mktemp)"; ls -1d output/drafts/*/ 2>/dev/null | sort > "$BEFORE"
+    claude -p "make-cardnews 스킬로 카드뉴스 1건을 끝까지 만들어 output/drafts/ 에 넣어줘.
+1장은 hook(팝업북) 고정이다 — cover 를 쓰지 않는다 (DESIGN-STANDARD §1-2).
+docs/RECIPES.md 에서 최근 3건과 다른 레시피를, docs/DESIGN-STANDARD.md §1-2 에서 최근 3건과 다른 팔레트 세트(P1~P4)를 고른다.
+CTA 문구는 docs/CTA-VARIANTS.md 의 순번(V1→V2→V3→V4)을 이어서 쓰고 slides.json 마지막 슬라이드에 variant 를 적는다.
+Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목이 남으면 렌더하지 마라.
+주제는 'python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --list-gaps' 를 먼저 돌려 나온 공백 칸 중에서, data/trends 최신 신호와 가장 맞닿는 것으로 정해라.
+다섯 편은 서로 다른 서브토픽이어야 한다 (check-slides.py A5 가 최근 3편과 겹치면 막는다).
+caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 — 없으면 규칙 18이 무조건 막는다(Phase 4-6).
+사람 확인 없이 끝까지 진행하고 마지막에 폴더 경로만 한 줄로 출력해." \
+      --permission-mode acceptEdits >>"$LOG" 2>&1 || true
+    # 새로 생긴 폴더만 잡고, 3종 파일이 다 있어야 완료로 친다
+    NEWD="$(comm -13 "$BEFORE" <(ls -1d output/drafts/*/ 2>/dev/null | sort) | tail -1)"; rm -f "$BEFORE"
+    if [ -n "$NEWD" ] && [ -f "${NEWD}slide-0.png" ] && [ -f "${NEWD}slides.json" ] && [ -f "${NEWD}caption.txt" ]; then
+      say "  ($n/$NEED) 완료 — $NEWD"
+      # 🔴 자동 검수 게이트 — 통과해야 폰으로 간다.
+      #    Phase 3-5는 스킬 문서에만 있어 무인 실행에서 건너뛰어도 몰랐다(감사 BKL-P1-001).
+      #    사람 눈이 유일한 검출기가 되지 않도록 여기서 기계로 막는다.
+      if python3 scripts/check-slides.py "${NEWD%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
+         && python3 scripts/check-render.py "${NEWD%/}" >>"$LOG" 2>&1; then
+        ./scripts/telegram-notify.sh "${NEWD%/}" >>"$LOG" 2>&1 && say "  ($n/$NEED) 폰 전송"
+      else
+        say "  ($n/$NEED) ❌ 검수 실패 → 폰 전송 안 함. 로그: $LOG"
+        notify "Little Tale 마케팅" "검수 실패 · $(basename "${NEWD%/}")"
+      fi
+    else
+      say "  ($n/$NEED) ❌ 미완성 — ${NEWD:-새 폴더 없음} (slide-0/slides.json/caption.txt 중 누락). 로그: $LOG"
+    fi
+  done
+  say "주간 배치 완료"
+  notify "Little Tale 마케팅" "이번 주 카드뉴스 준비됨 — 승인해 주세요"
+  ;;
+
 create)
   # 이미 오늘 만든 초안이 있으면 중복 생성하지 않는다
   if ls output/drafts/*/slide-0.png >/dev/null 2>&1; then
@@ -33,14 +94,23 @@ create)
   say "카드뉴스 자동 생성 시작 (claude headless)"
   # Claude Code 헤드리스로 make-cardnews 파이프라인 실행
   claude -p "make-cardnews 스킬로 오늘의 카드뉴스 1건을 끝까지 만들어 output/drafts/ 에 넣어줘.
-docs/RECIPES.md 규칙대로 최근 3건과 다른 레시피를 고르고, data/trends 의 최신 신호와 docs/TOPICS.md 에서 주제를 정해.
-캡션도 caption.txt 로 함께 저장해. 사람 확인 없이 끝까지 진행하고, 마지막에 만든 폴더 경로만 한 줄로 출력해." \
+docs/RECIPES.md 규칙대로 최근 3건과 다른 레시피를 고르고, 주제는 'python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --list-gaps' 로 나온 공백 칸 중 data/trends 최신 신호와 가장 맞닿는 것으로 정해.
+Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목이 남으면 렌더하지 마라.
+만든 뒤 ./scripts/check-slides.py <폴더> 를 돌려 통과할 때까지 고쳐라 — 실패하면 폰으로 안 간다.
+캡션도 caption.txt 로 함께 저장해. reach.json 도 make-reach.py 로 만들어(없으면 규칙 18 실패, Phase 4-6). 사람 확인 없이 끝까지 진행하고, 마지막에 만든 폴더 경로만 한 줄로 출력해." \
     --permission-mode acceptEdits >>"$LOG" 2>&1 \
     && { say "생성 완료"; notify "Little Tale 마케팅" "새 카드뉴스 초안이 나왔어요 · 승인해주세요"; } \
     || { say "생성 실패 — 로그 확인: $LOG"; notify "Little Tale 마케팅" "카드뉴스 생성 실패"; exit 1; }
   # 폰으로 초안 전송 (텔레그램 미설정이면 조용히 건너뜀)
   for d in output/drafts/*/; do
     [ -f "$d/slide-0.png" ] || continue
+    # 🔴 자동 검수 게이트 — weekly 와 같은 규칙. 생성 경로가 둘이라 둘 다 막아야 한다.
+    if ! { python3 scripts/check-slides.py "${d%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
+           && python3 scripts/check-render.py "${d%/}" >>"$LOG" 2>&1; }; then
+      say "❌ 검수 실패 → 폰 전송 안 함: $(basename "${d%/}"). 로그: $LOG"
+      notify "Little Tale 마케팅" "검수 실패 · $(basename "${d%/}")"
+      break
+    fi
     ./scripts/telegram-notify.sh "$d" >>"$LOG" 2>&1 && say "텔레그램 전송: $(basename "$d")" \
       || say "텔레그램 미설정 — 폰 전송 건너뜀 (docs/PHONE-APPROVAL.md)"
     break

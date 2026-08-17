@@ -10,7 +10,7 @@
 
   #stage { display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 40px; }
   .slide {
-    width: var(--canvas); height: var(--canvas);
+    width: var(--canvas-w); height: var(--canvas-h);
     position: relative; overflow: hidden;
     border-radius: 8px; box-shadow: var(--shadow);
     display: flex; flex-direction: column;
@@ -28,9 +28,6 @@
   body.v916 .slide { height: 1920px; padding-top: 150px; padding-bottom: 150px; }
   body.v916 .brandmark { top: 76px; }
   body.v916 .pageno { display: none; }              /* 영상엔 페이지 번호 불필요 */
-  body.v916 .slide.hook .over { bottom: 300px; }    /* 세로에선 훅 문구를 화면 중앙 쪽으로 */
-  body.v916 .slide.hook .headline { font-size: 82px; }
-  body.v916 .slide.hook .punch { font-size: 72px; }
   body.v916 .slide.cover .headline { font-size: 100px; }
   /* 세로에선 캐릭터가 화면 밖으로 잘리지 않게 안쪽으로 당긴다 */
   body.v916 .slide.cover .coverart { width: 480px; right: 40px; bottom: 180px; }
@@ -48,7 +45,7 @@
   /* ── 배경 ───────────────────────────────────────── */
   .bg-cream { background: var(--bg-cream); }
   .bg-lilac { background: var(--bg-lilac); }
-  .bg-mint  { background: var(--bg-mint); }
+  .bg-butter{ background: var(--bg-butter); }   /* 2026-08-16: .bg-mint 대체 */
   .bg-peach { background: var(--bg-peach); }
   .bg-sky   { background: var(--bg-sky); }
   /* 노트 질감 — 줄노트 + 빨간 여백선. "광고"가 아니라 "적어준 메모"로 보이게 */
@@ -67,18 +64,21 @@
   .brandmark {
     position: absolute; top: 52px; left: 88px; z-index: 5;
     display: inline-flex; align-items: center; gap: 10px;
-    font-family: var(--font-display); font-size: 28px; line-height: 1;
+    font-family: var(--font-display); font-size: 32px; line-height: 1;
     padding: 14px 26px; border-radius: 999px;
     background: rgba(255,252,246,.92); color: var(--accent);
     box-shadow: 0 4px 16px rgba(58,42,34,.10);
   }
-  .brandmark span { font-family: var(--font-kr); font-size: 22px; font-weight: 500; color: var(--ink-500); }
+  .brandmark span { font-family: var(--font-kr); font-size: 25px; font-weight: 500; color: var(--ink-500); }
   /* 사진 위에서는 반투명 검정 알약 + 흰 글자 */
   .slide.on-photo .brandmark { background: rgba(30,22,18,.55); color: #fff; backdrop-filter: blur(8px); }
   .slide.on-photo .brandmark span { color: rgba(255,255,255,.85); }
 
-  .pageno { position: absolute; bottom: 48px; right: 56px; z-index: 5;
-            font-size: 26px; color: var(--ink-500); font-weight: 600; }
+  /* 안전여백(--safe) 안에 둔다. 56/48px이면 여백을 30px쯤 침범해
+   * 인스타 미리보기에서 잘려 보인다 (DESIGN-STANDARD §3). */
+  /* 페이지 숫자는 쓰지 않는다 (2026-08-06). 인스타가 이미 점으로 위치를 알려주고,
+   * 숫자가 있으면 "몇 장 남았나"를 세게 만들어 이탈을 부른다. */
+  .pageno { display: none; }
   .slide.on-photo .pageno { color: rgba(255,255,255,.75); }
 
   .spacer { flex: 1; }
@@ -92,51 +92,121 @@
   /* **파랑** : 개념어 */
   b.cn { color: #4A7BC8; font-weight: 700; }
 
-  /* ── 1) hook : 사진 꽉 참 + 글자 오버레이 ────────── */
-  .slide.hook { padding: 0; }
-  .slide.hook .photo { position: absolute; inset: 0; }
-  .slide.hook .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
-  /* 하단 스크림 — 글자가 사진 위에서 읽히게 */
-  .slide.hook .scrim { position: absolute; inset: 0;
-    background: linear-gradient(to bottom, rgba(20,14,10,.26) 0%, rgba(20,14,10,0) 26%,
-                rgba(20,14,10,.52) 46%, rgba(20,14,10,.93) 100%); }
-  .slide.hook .over { position: absolute; left: 72px; right: 72px; bottom: 112px; z-index: 4; }
-  .slide.hook .kicker { display: inline-block; font-size: 30px; font-weight: 700; color: #fff;
-                        background: var(--accent); padding: 10px 22px; border-radius: 12px;
-                        margin-bottom: 22px; }
-  .slide.hook .headline { font-size: 70px; font-weight: 800; color: #fff;
-                          line-height: 1.26; letter-spacing: -1.5px;
-                          text-shadow: 0 3px 20px rgba(0,0,0,.6); }
-  /* 사진 위 형광은 "덮는" 방식이 아니라 통 블록 — 글자가 노란 판 위에 얹혀야 읽힌다 */
-  .slide.hook .punch { display: inline; font-size: 62px; font-weight: 800; color: #2A1E14;
-                       line-height: 1.5; letter-spacing: -1px;
-                       background: #FFD84D; box-shadow: 14px 0 0 #FFD84D, -14px 0 0 #FFD84D;
-                       box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  .slide.hook .punchwrap { margin-top: 22px; }
-  .slide.hook .sub { font-size: 34px; color: rgba(255,255,255,.92); margin-top: 24px;
-                     text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  /* ── 1장 훅 (2026-08-15 개정) ─────────────────────────────────────
+     글자 4덩어리(배지+headline+punch+sub)가 화면 아래 40%를 덮어 그림의 주인공이
+     가려졌다. 배지+제목 2슬롯으로 줄이고, 그림 위에 찢어 붙인 종이를 얹는다.
+     정체성 앵커 = "아이가 만든 흔적". 앵커는 1장에만 산다(2~7장은 기존 그대로). */
+  .slide.hook { padding: 0; background: var(--bg-cream); }
+
+  /* 🔴 그림은 960px — 종이(453px)와 합이 1413 > 1350 이라 종이 밑으로 63px 들어간다.
+     897px 로 딱 맞추면 찢긴 틈으로 **그림이 아니라 배경색**이 비쳐 경계가 직선으로 보인다. */
+  .slide.hook .art { position: absolute; inset: 0 0 auto 0; height: 960px; overflow: hidden; }
+  .slide.hook .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%; }
+
+  /* clip-path 에는 box-shadow 가 안 먹는다 — 들림 효과는 별도 레이어로 깐다 */
+  .slide.hook .lift { position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
+                      box-shadow: 0 -10px 30px rgba(58,42,34,.16); z-index: 1; }
+
+  /* 🔴 clip-path 는 자식 요소까지 자른다 — 배지를 찢긴 경계(최대 40px) 위에 두면 잘린다.
+     진폭은 36px 이상이어야 한다. 20px 는 1080px 폭에서 직선으로 보였다. */
+  .slide.hook .paper {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
+    background: #FBF8F1; z-index: 2; padding: 84px 84px 0;
+    clip-path: polygon(0 40px, 12% 10px, 23% 34px, 34% 6px, 46% 30px, 57% 4px,
+                       68% 32px, 79% 8px, 89% 30px, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  /* 배지 = 기존 kicker 필드. 회전 없음(2026-08-15 사용자 지시: 삐뚤어져 보인다) */
+  .slide.hook .badge { display: inline-block; margin-bottom: 30px;
+                       font-family: var(--font-display); font-size: 40px; color: #fff;
+                       background: var(--accent); padding: 12px 32px; border-radius: 999px;
+                       box-shadow: 0 5px 14px rgba(58,42,34,.20); }
+
+  /* 제목은 2줄로 끝난다 — 72px × 12자 ≈ 864px 로 종이 폭 912px 안에 들어온다 */
+  .slide.hook .hl { font-size: 72px; font-weight: 800; line-height: 1.34;
+                    letter-spacing: -.025em; color: var(--ink-900); word-break: keep-all; }
+
+  /* 손으로 그은 형광 — 사각 블록이 아니라 불규칙 모서리 + 미세 회전 */
+  .slide.hook .hl mark { background: none; color: inherit; position: relative;
+                         display: inline-block; }
+  .slide.hook .hl mark::after { content: ""; position: absolute; left: -6px; right: -6px;
+    bottom: 1px; height: 18px; background: #FFE68A; z-index: -1;
+    border-radius: 12px 20px 14px 18px / 10px 12px 8px 14px; transform: rotate(-.6deg); }
 
   /* ── 2) note : 노트 배경 + 흰 카드 얹힘 ──────────── */
   .slide.note { justify-content: center; padding: var(--safe) 76px calc(var(--safe) + 24px); }
   .card { background: #fff; border-radius: 28px; padding: 56px 56px 60px;
           box-shadow: 0 18px 44px rgba(58,42,34,.13); position: relative; }
-  .card .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
+  .card .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
   .card .title  { font-size: 58px; font-weight: 800; color: var(--ink-900);
                   line-height: 1.26; letter-spacing: -1px; }
   .card .text   { font-size: 40px; color: var(--ink-700); margin-top: 26px; line-height: 1.55; }
   /* 구석 캐릭터가 있으면 마지막 줄이 가려지지 않게 자리를 비운다 */
   .card:has(.corner-art) .text { padding-right: 200px; }
+  /* 🔴 2026-08-08 — title 에도 같은 자리를 비운다. 캐릭터 컷은 카드 아래에서 360px 올라오는데
+     카드가 짧으면 그 높이가 **제목 첫 줄까지 올라와** 마지막 글자를 덮는다(질문의힘 4장에서
+     "때는"의 '는'이 머리에 가려졌다). text 에만 걸려 있어서 제목은 무방비였다.
+     해법은 폰트 축소가 아니라 자리 확보다 (DESIGN-STANDARD §7). */
+  .card:has(.corner-art) .title { padding-right: 200px; }
   /* 구석 캐릭터 악센트 (주인공 아님).
-   * 흰 배경 캐릭터 컷(char-*.png)만 쓴다 — 장면 이미지를 넣으면 썸네일처럼 잘려 보인다. */
-  /* 생성 이미지는 16:9라 캐릭터가 가운데 작게 들어온다 →
-   * 정사각으로 크롭해 인물만 확대한다(그대로 쓰면 콩알만 하게 보인다). */
-  .corner-art { position: absolute; right: 18px; bottom: 6px; width: 250px; aspect-ratio: 1/1;
-                overflow: hidden; z-index: 3; mix-blend-mode: multiply; }
-  .corner-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%;
-                    transform: scale(1.45); display: block; }
+   * 🔴 **캐릭터 누끼만 쓴다** — `brand/assets/character/*-cut.png`.
+   *    장면 이미지를 넣으면 썸네일처럼 잘려 보인다(2026-08-03 실측: 인물이 콩알만 하게 나옴). */
+  .corner-art { position: absolute; right: 10px; bottom: 0; width: 270px; aspect-ratio: 3/4;
+                overflow: hidden; z-index: 3; }
+  .corner-art img { width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
+                    display: block; }
+
+  /* 2026-08-07 보강 — 위=주장(카드) / 아래=근거(밝은 종이). proof는 title 아래 붙는 근거 밴드다.
+     🔴 2026-08-07 최종 리뷰 F8: 기본 박스 스타일(배경·패딩·글자)이 body.tx-rip 게이트 **안에** 있어
+     rip을 안 쓰는 편에서 proof를 쓰면 스타일 없는 맨 텍스트로 나갔다. 기본 스타일은 질감과 무관하게
+     항상 적용하고, "찢긴 경계"(::before)만 tx-rip일 때 더한다. */
+  .slide.note .proof {
+    position: relative; margin-top: 40px; padding: 36px 56px 44px; border-radius: 0 0 26px 26px;
+    background: #FFFDFA;
+    background-image: linear-gradient(hsl(34 24% 89%) 1.4px, transparent 1.4px),
+                      linear-gradient(90deg, hsl(34 24% 89%) 1.4px, transparent 1.4px);
+    background-size: 54px 54px;
+    font-size: 34px; line-height: 1.5; color: var(--ink-700); }
+  /* ⚠️ 캐릭터 컷(.corner-art)은 그대로 둔다 — 그림이 화면을 살리고 있다. */
+  body.tx-rip .slide.note .card { position: relative; overflow: visible; }
+  /* 찢긴 경계가 얹히려면 위쪽에 그만큼 자리가 더 필요하다(::before 높이 86px) */
+  body.tx-rip .slide.note .proof { padding-top: 76px; }
+  /* 찢김: 위 종이가 아래 종이 위에 얹힌 것으로 보여야 한다 → 명도차 + 그림자 둘 다 필요 */
+  body.tx-rip .slide.note .proof::before {
+    content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 86px;
+    background: var(--bg-cream);
+    filter: drop-shadow(0 7px 7px rgba(60,45,30,.13));
+    clip-path: polygon(0 62%,3% 22%,6% 70%,10% 14%,14% 66%,18% 10%,23% 72%,28% 18%,
+                       33% 60%,38% 8%,43% 68%,48% 16%,53% 74%,58% 12%,63% 64%,68% 20%,
+                       73% 70%,78% 10%,83% 66%,88% 18%,93% 72%,97% 24%,100% 60%,
+                       100% 0,0 0); }
+
+  /* 본문 장면 그림 — script·list에서 제목 아래 띠로 (2026-08-06 추가).
+   * 글자만 있는 장이 3장 이상 이어지면 넘기다 지친다. 그림은 쉼표 역할이다.
+   * 얼굴이 잘리지 않게 16:9 원본 비율 그대로 쓴다. */
+  /* 사각 카드로 얹으면 "붙여넣은 사진"처럼 뜬다 → 가장자리를 페이드해 지면에 녹인다.
+   * 배경을 지운 누끼가 아니라 장면 전체를 쓰되 테두리만 사라지게 하는 방식(2026-08-06). */
+  .scene { width: 100%; aspect-ratio: 16/9; min-height: 290px;
+           overflow: hidden; margin: 14px 0 18px;
+           -webkit-mask-image: radial-gradient(125% 108% at 50% 42%, #000 52%, transparent 100%);
+           mask-image: radial-gradient(125% 108% at 50% 42%, #000 52%, transparent 100%); }
+  /* 남는 세로가 부족하면 flex가 눌린다 — 그때 위쪽(얼굴)이 남게 38% */
+  .scene img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; display: block; }
+  /* 그림이 들어간 장은 위가 무거워져 킥커가 브랜드마크에 가린다 → 아래에서 시작 */
+  .slide:has(.scene) { justify-content: center; padding-top: 156px;
+                       padding-bottom: calc(var(--safe) + 8px); }
+  .slide:has(.scene) .listbox { margin-bottom: 8px; }
 
   /* ── 3) quote : 큰 대사 + 번호 배지 ──────────────── */
-  .slide.quote { justify-content: center; }
+  .slide.quote { justify-content: space-between; padding-bottom: calc(var(--safe) + 24px); }
+  /* 2026-08-07 — mind(하단 실체 카드)가 없으면 space-between 이 위아래를 벌려
+     아래가 37%까지 빈다(실측). 보조 필드가 없을 때는 가운데로 모은다.
+     ⚠️ stat 은 원래 center 라 여백이 대칭이다 — 결함이 아니니 건드리지 않는다.
+     ⚠️ justify-content만으론 안 먹는다 — .spacer(flex:1, :87행)가 mind 유무와 무관하게
+     항상 마크업에 박혀 있어 남는 공간을 혼자 다 먹어버린다(실측으로 발견).
+     spacer의 flex-grow까지 같이 꺼야 가운데 정렬이 실제로 보인다. */
+  .slide.quote:not(:has(.mind)) { justify-content: center; }
+  .slide.quote:not(:has(.mind)) .spacer { flex: none; }
   .slide.quote .badge { display: inline-flex; align-items: center; justify-content: center;
                         width: 78px; height: 78px; border-radius: 50%;
                         background: var(--accent); color: #fff;
@@ -149,10 +219,61 @@
   .slide.quote .said { font-size: 66px; font-weight: 800; color: var(--ink-900);
                        line-height: 1.36; letter-spacing: -1px; }
   .slide.quote .after { font-size: 38px; color: var(--ink-700); margin-top: 34px; line-height: 1.55; }
+  /* 2026-08-07 보강 — 4:5로 늘어난 하단이 비었다. 부모 속마음 카드로 채운다.
+     아이 말(saidcard)이 주장, 부모 속마음(mind)이 실체. 둘의 역할이 다르다. */
+  .slide.quote .mind { position: relative; background: #fff; border-radius: 26px;
+                       padding: 44px 48px; box-shadow: 0 4px 16px rgba(60,45,30,.10); }
+  .slide.quote .mind .lead { font-size: 34px; color: var(--ink-500); margin-bottom: 14px; }
+  .slide.quote .mind .body { font-size: 46px; line-height: 1.45; color: var(--ink-700); }
+  /* 테이프 두 조각 — 메모를 붙인 느낌. 질감 축이 tape 일 때만 보인다 */
+  body.tx-tape .slide.quote .mind::before,
+  body.tx-tape .slide.quote .mind::after {
+    content: ""; position: absolute; top: -22px; width: 190px; height: 46px;
+    background: hsla(40 22% 74% / .85); box-shadow: 0 3px 6px rgba(0,0,0,.10); }
+  body.tx-tape .slide.quote .mind::before { left: 72px;  transform: rotate(-4deg); }
+  body.tx-tape .slide.quote .mind::after  { right: 72px; transform: rotate(3deg); }
+  /* 🔴 2026-08-08 — 질감 축 표(cardnews-design)는 tape 를 **quote·compare** 로 적어 뒀는데
+     CSS 는 quote 에만 있었다. quote 없이 compare 만 있는 편에서 tx=tape 가 아무 일도 안 해
+     "질감 2개"가 실제로는 1개가 된다(형제갈등 편에서 실제 발생).
+     실천 카드(good)에 한 조각만 붙인다 — 두 박스에 다 붙이면 지저분하고 강조가 사라진다. */
+  body.tx-tape .slide.compare .cmp.good { position: relative; }
+  body.tx-tape .slide.compare .cmp.good::before {
+    content: ""; position: absolute; top: -14px; left: -34px; width: 190px; height: 44px;
+    transform: rotate(-34deg); transform-origin: center;
+    background: hsla(40 22% 74% / .85); box-shadow: 0 3px 6px rgba(0,0,0,.10); }
+
+  /* tx-grid — 모눈종이 질감을 배경에 얹는다.
+     제외 대상이 셋이다: hook·cta 는 그림이 전면이라 질감이 사진 위에 얹히면 지저분하고,
+     bg-note 는 이미 가로 괘선(:55-59)을 쓰고 있어 격자를 덧대면 두 무늬가 싸운다. */
+  body.tx-grid .slide:not(.hook):not(.cta):not(.bg-note) {
+    background-image:
+      linear-gradient(hsl(34 24% 89%) 1.4px, transparent 1.4px),
+      linear-gradient(90deg, hsl(34 24% 89%) 1.4px, transparent 1.4px);
+    background-size: 54px 54px;
+  }
+
+  /* tx-hl — 형광펜은 mark.hl 로 **이미 항상 켜져 있다**(:91).
+     그래서 이 질감은 "켜기"가 아니라 **모양 바꾸기**다 — 띠를 두껍게, 밑단까지.
+     켜기로 만들면 아무 차이가 없어 죽은 CSS 가 된다(Task 4 에서 실제로 그런 줄이 나왔다).
+     ⚠️ transform/display 를 건드리지 않는다 — 한글 어절 줄바꿈이 깨진다. */
+  body.tx-hl mark.hl {
+    background: linear-gradient(transparent 40%, #FFE68A 40% 100%, transparent 100%);
+    padding: 0 6px;
+  }
+
+  /* tx-arrow — 손그림 화살표. 템플릿에 화살표가 전혀 없었다(2026-08-07).
+     stat 의 큰 선언에서 아래 캡션으로 시선을 넘긴다. 마크업 추가 없이 ::before 로.
+     색은 mask 로 뽑아 --accent 토큰 하나에서 오게 한다 — data URI 안엔 var() 를 못 쓴다. */
+  body.tx-arrow .slide.stat .caption::before {
+    content: ""; display: block; width: 300px; height: 68px; margin: 0 auto 24px;
+    background-color: var(--accent);
+    -webkit-mask: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 68'%3E%3Cg fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M14 52 C96 8 208 8 286 34'/%3E%3Cpath d='M262 16 L290 36 L258 48'/%3E%3C/g%3E%3C/svg%3E");
+    mask: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 68'%3E%3Cg fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M14 52 C96 8 208 8 286 34'/%3E%3Cpath d='M262 16 L290 36 L258 48'/%3E%3C/g%3E%3C/svg%3E");
+  }
 
   /* ── 4) list : 번호 원 + 항목 박스 ───────────────── */
   .slide.list { justify-content: center; }
-  .slide.list .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.list .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
   .slide.list .title { font-size: 54px; font-weight: 800; color: var(--ink-900);
                        line-height: 1.26; letter-spacing: -1px; margin-bottom: 40px; }
   .listbox { background: #fff; border-radius: 26px; padding: 44px 44px 46px;
@@ -162,11 +283,14 @@
   .listbox .num { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%;
                   display: flex; align-items: center; justify-content: center;
                   font-family: var(--font-display); font-size: 32px; color: #fff; }
-  .listbox .row:nth-child(1) .num { background: #7FBF8E; }
+  .listbox .row:nth-child(1) .num { background: #EC7051; }  /* 2026-08-16: #7FBF8E(초록) → 브랜드 코랄 */
   .listbox .row:nth-child(2) .num { background: #F0A64E; }
   .listbox .row:nth-child(3) .num { background: #C79BE0; }
   .listbox .row:nth-child(4) .num { background: #6FAEDC; }
   .listbox .txt { font-size: 38px; color: var(--ink-700); line-height: 1.45; padding-top: 6px; }
+  /* 2026-08-07 보강 — 4:5에서 번호가 작아 리듬이 안 살았다. 56 → 92px.
+     ⚠️ background 를 주지 않는다 — 행마다 다른 색(#7FBF8E·#F0A64E…)이 이미 있고 그게 디자인이다. */
+  .listbox .num { width: 92px; height: 92px; font-size: 44px; }
 
   /* ── 6) stat : 큰 숫자/한 마디 (전환점) ──────────── */
   .slide.stat { justify-content: center; align-items: center; text-align: center;
@@ -177,35 +301,40 @@
   .slide.stat .label { font-size: 54px; font-weight: 800; color: var(--ink-900);
                        margin-top: 26px; line-height: 1.3; letter-spacing: -1px; }
   .slide.stat .caption { font-size: 38px; color: var(--ink-700); margin-top: 26px; line-height: 1.5; }
+  /* caption 안의 {{ }} 는 단위(`.big small`)가 아니라 **출처 각주**다(2026-08-08 읽어주는법 1호).
+   * 인라인으로 두면 마지막 문장 뒤에 붙어 흘러 "·2026.8" 같은 꼬리가 혼자 다음 줄에 남는다.
+   * 각주는 제 줄에서 조용히 앉힌다. 단위 쪽은 인라인 그대로. 하한 25px 을 지켜 28px. */
+  .slide.stat .caption small { display: block; font-size: 28px; color: var(--ink-500);
+                               margin-top: 18px; letter-spacing: 0; }
 
   /* ── 7) compare : ❌ 이렇게 말고 ⭕ 이렇게 ────────── */
   .slide.compare { justify-content: center; }
-  .slide.compare .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.compare .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
   .slide.compare .title { font-size: 52px; font-weight: 800; color: var(--ink-900);
                           line-height: 1.26; letter-spacing: -1px; margin-bottom: 38px; }
   .cmp { border-radius: 26px; padding: 38px 40px; box-shadow: 0 14px 34px rgba(58,42,34,.11); }
   .cmp + .cmp { margin-top: 26px; }
   .cmp .tag { display: inline-flex; align-items: center; gap: 10px;
-              font-size: 28px; font-weight: 800; margin-bottom: 18px; }
+              font-size: 32px; font-weight: 800; margin-bottom: 18px; }
   .cmp .say { font-size: 44px; font-weight: 700; color: var(--ink-900); line-height: 1.42; }
   .cmp.bad  { background: #FDECEA; }
   .cmp.bad .tag  { color: #D2564A; }
   .cmp.good { background: #E9F6EC; }
   .cmp.good .tag { color: #3E8F57; }
-  .cmp .mark { width: 40px; height: 40px; border-radius: 50%; display: inline-flex;
-               align-items: center; justify-content: center; color: #fff; font-size: 24px; }
+  .cmp .mark { width: 46px; height: 46px; border-radius: 50%; display: inline-flex;
+               align-items: center; justify-content: center; color: #fff; font-size: 28px; }
   .cmp.bad .mark  { background: #D2564A; }
   .cmp.good .mark { background: #3E8F57; }
 
   /* ── 8) script : 말풍선 대화 ─────────────────────── */
   .slide.script { justify-content: center; }
-  .slide.script .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.script .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
   .slide.script .title { font-size: 52px; font-weight: 800; color: var(--ink-900);
                          line-height: 1.26; letter-spacing: -1px; margin-bottom: 40px; }
   .bub { max-width: 78%; padding: 30px 34px; font-size: 40px; line-height: 1.45;
          box-shadow: 0 10px 26px rgba(58,42,34,.10); }
   .bub + .bub { margin-top: 26px; }
-  .bub .who { display: block; font-size: 25px; font-weight: 700; margin-bottom: 12px; opacity: .75; }
+  .bub .who { display: block; font-size: 28px; font-weight: 700; margin-bottom: 12px; opacity: .75; }
   /* 부모 = 코랄, 오른쪽 / 아이 = 흰색, 왼쪽 */
   .bub.parent { margin-left: auto; background: var(--accent); color: #fff;
                 border-radius: 30px 30px 8px 30px; }
@@ -218,6 +347,44 @@
   .bub.parent b.em, .bub.parent b.cn { color: #fff; text-decoration: underline;
                                        text-underline-offset: 6px; }
 
+  /* ── 8-2) comic : 2×2 네 컷 만화 ───────────────────
+   * script 의 형제 폼이다. 대체가 아니다 — 한 편에서 대화 장면이 두 번 필요할 때,
+   * 둘 다 말풍선 목록이면 "또 봤다"가 된다(2026-08-07 사용자 지적).
+   * 말풍선 색 규약(부모=코랄 오른쪽 / 아이=흰색 왼쪽)은 .bub 클래스를 그대로 재사용해
+   * script 와 공유한다. 규약이 갈리면 한 계정으로 안 읽힌다.
+   *
+   * 그림은 **네 컷이 한 장에 들어간 이미지 하나**다(2026-08-07 결정).
+   * 컷별로 따로 뽑으면 캐릭터 외형이 네 번 흔들린다 — 실제로 이 편에서 머리 길이가 한 번 튀었다. */
+  /* 2026-08-07 — 그리드를 1:1로 키우고 글자를 한 단 올리자 kicker 가 브랜드마크 밑으로
+     파고들었다. .slide:has(.scene) 과 같은 방식으로 위를 비워 준다(:182 참고). */
+  .slide.comic { justify-content: center; padding-top: 156px; }
+  .slide.comic .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.comic .title { font-size: 52px; font-weight: 800; color: var(--ink-900);
+                        line-height: 1.26; letter-spacing: -1px; margin-bottom: 34px; }
+  .comicgrid { position: relative; width: 100%; aspect-ratio: 15/14;
+               border-radius: var(--radius); overflow: hidden;
+               box-shadow: 0 16px 40px rgba(58,42,34,.14); }
+  .comicgrid > img { position: absolute; inset: 0; width: 100%; height: 100%;
+                     object-fit: cover; display: block; }
+  /* 칸 사이 흰 홈은 CSS 로 긋는다 — 생성 이미지의 홈은 두께가 매번 다르다.
+     여기서 그으면 어떤 그림이 와도 "네 컷"으로 읽힌다. */
+  .comicgrid::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(#fffdf9, #fffdf9) no-repeat center / 100% 10px,
+      linear-gradient(#fffdf9, #fffdf9) no-repeat center / 10px 100%; }
+  .cpanel { position: absolute; width: 50%; height: 50%; z-index: 3;
+            display: flex; align-items: flex-end; padding: 22px; }
+  .cpanel:nth-of-type(1) { left: 0;   top: 0; }
+  .cpanel:nth-of-type(2) { left: 50%; top: 0; }
+  .cpanel:nth-of-type(3) { left: 0;   top: 50%; }
+  .cpanel:nth-of-type(4) { left: 50%; top: 50%; }
+  /* 말풍선은 칸 아래쪽에 앉힌다 — 위에 두면 얼굴을 가린다 */
+  .slide.comic .bub { max-width: 100%; font-size: 34px; line-height: 1.36;
+                      padding: 18px 22px; box-shadow: 0 8px 20px rgba(58,42,34,.18); }
+  .slide.comic .bub .who { font-size: 24px; margin-bottom: 7px; }
+  .slide.comic .bub.parent { border-radius: 24px 24px 6px 24px; }
+  .slide.comic .bub.kid    { border-radius: 24px 24px 24px 6px; }
+
   /* ── 9) big : 전면 한 문장 (숨 고르는 장) ────────── */
   .slide.big { justify-content: center; align-items: center; text-align: center; }
   .slide.big .line { font-size: 76px; font-weight: 800; color: var(--ink-900);
@@ -228,7 +395,7 @@
    * hook(사진형)의 대안. 선언·통념깨기처럼 글자가 주인공일 때. */
   .slide.cover { justify-content: center; }
   .slide.cover .kicker { align-self: flex-start;   /* flex column에서 폭이 늘어나지 않게 */
-                         font-size: 30px; font-weight: 700; color: #fff;
+                         font-size: 34px; font-weight: 700; color: #fff;
                          background: var(--accent); padding: 12px 26px; border-radius: 12px;
                          margin-bottom: 30px; }
   .slide.cover .headline { font-size: 92px; font-weight: 800; color: var(--ink-900);
@@ -246,7 +413,7 @@
 
   /* ── 11) checklist : ✓ 자가진단 (저장 유발 최고) ──── */
   .slide.checklist { justify-content: center; }
-  .slide.checklist .kicker { font-size: 30px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+  .slide.checklist .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
   .slide.checklist .title { font-size: 54px; font-weight: 800; color: var(--ink-900);
                             line-height: 1.26; letter-spacing: -1px; margin-bottom: 38px; }
   .checkbox-list { background: #fff; border-radius: 26px; padding: 44px;
@@ -254,37 +421,59 @@
   .checkbox-list .item { display: flex; gap: 22px; align-items: flex-start; }
   .checkbox-list .item + .item { margin-top: 30px; }
   .checkbox-list .box { flex: 0 0 auto; width: 50px; height: 50px; border-radius: 14px;
-                        background: var(--bg-mint); border: 3px solid #7FBF8E;
+                        /* 2026-08-16: bg-mint + #7FBF8E + #3E8F57 (전부 초록)이었다.
+                           체크 표시는 강조 자리라 브랜드 주색(코랄) 계열로 옮긴다. */
+                        background: var(--bg-peach); border: 3px solid var(--accent);
                         display: flex; align-items: center; justify-content: center;
-                        color: #3E8F57; font-size: 30px; font-weight: 800; }
+                        color: var(--accent-deep); font-size: 34px; font-weight: 800; }
   .checkbox-list .label { font-size: 38px; color: var(--ink-700); line-height: 1.45; padding-top: 4px; }
-  .slide.checklist .foot { font-size: 34px; color: var(--ink-500); margin-top: 32px; text-align: center; }
+  /* `foot` = 실천 장을 숙제로 만들지 않는 마감 한 줄(부모 위로). checklist 전용이었는데
+     list 에도 같은 자리가 필요했다 — 2026-08-08. 스타일은 하나로 공유한다(폰트 3종 규칙). */
+  .slide.checklist .foot,
+  .slide.list .foot { font-size: 34px; color: var(--ink-500); margin-top: 32px; text-align: center; }
 
   /* ── 5) cta : 일러스트 + 팔로우 버튼 ─────────────── */
   /* 상단 패딩은 브랜드마크(52~104px) 아래에서 시작하도록 — 겹치면 지저분하다 */
-  .slide.cta { justify-content: center; padding-top: 132px; padding-bottom: calc(var(--safe) + 30px); }
-  .slide.cta .art { width: 100%; aspect-ratio: 16/6; border-radius: var(--radius);
-                    overflow: hidden; margin-bottom: 34px; }
-  .slide.cta .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
-  /* 제목 = 사용자가 얻는 것(감정). 우리 슬로건이 아니다. */
-  .slide.cta .title { font-size: 56px; font-weight: 800; color: var(--ink-900);
-                      line-height: 1.28; letter-spacing: -1px; }
+  /* 마지막 장은 읽는 자리가 아니라 **행동하는 자리**다 → 전부 중앙 정렬해 시선을 버튼으로 모은다.
+   * 본문 7장이 좌측 정렬인 것과 일부러 다르게 둔다 (2026-08-06 확정). */
+  /* 2026-08-07 4:5 — 늘어난 270px을 덩어리 사이 숨으로 쓴다. 구조는 그대로. */
+  .slide.cta { text-align: center;
+               padding-top: 112px; padding-bottom: calc(var(--safe) + 8px); }
+  /* 원본과 같은 16:9 — 세로를 아예 자르지 않는다 (2026-08-06 확정).
+   * 🔴 flex-shrink를 막아야 한다. 안 막으면 글이 많을 때 그림이 눌리고,
+   *    눌린 만큼 object-fit:cover가 세로를 잘라 얼굴이 날아간다(실측). */
+  .slide.cta .art { width: 100%; aspect-ratio: 16/9; border-radius: var(--radius);
+                    overflow: hidden; margin-bottom: 26px; flex: 0 0 auto; }
+  /* 비율이 원본과 같으니 세로 크롭은 0이다. 그래도 미세 오차 시 얼굴(위쪽)이 남게 42%. */
+  .slide.cta .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
+  /* 마지막 장에는 브랜드마크를 넣지 않는다 (2026-08-06).
+   * 그림이 화면 절반이라 배지가 그림을 가리고, 바로 아래 팔로우 버튼과 역할이 겹친다. */
+  .slide.cta .brandmark { display: none; }
+  /* 제목은 호명 — 읽는 사람이 자기 얘기인지 알아보는 한 줄. 작게 깐다.
+   * 주인공은 아래의 정기성 약속이다 (2026-08-06 크기 역전). */
+  .slide.cta .title { font-size: 36px; font-weight: 700; color: var(--ink-500);
+                      line-height: 1.35; letter-spacing: -.5px; margin-top: 4px; }
   /* 팔로우 약속이 주인공 — 정기성("매일 밤 한 장")이 팔로우를 만든다.
    * "나중에 꺼내보세요" 같은 희망사항 말고, 계속 받을 것을 약속한다. */
-  .slide.cta .promisebox { margin-top: 30px; background: #FFF6DC;
-                           border: 3px solid #F0D98A; border-radius: 22px; padding: 30px 34px; }
-  .slide.cta .promisebox .lead { font-size: 40px; font-weight: 800; color: var(--ink-900);
-                                 line-height: 1.36; }
+  /* 칸(배경+테두리)을 없앤다 — 상자가 있으면 광고 배너로 읽힌다. 글자만 크게 둔다. */
+  .slide.cta .promisebox { margin-top: 40px; }
+  .slide.cta .promisebox .lead { font-size: 62px; font-weight: 800; color: var(--ink-900);
+                                 line-height: 1.24; letter-spacing: -1.5px; }
   .slide.cta .promisebox .lead b.em { color: var(--accent); }
-  .slide.cta .followrow { display: flex; align-items: center; gap: 18px; margin-top: 24px; }
+  .slide.cta .followrow { display: flex; align-items: center; justify-content: center;
+                          gap: 18px; margin-top: 44px; }
   .slide.cta .follow { flex: 0 0 auto; padding: 20px 42px;
                        background: var(--accent); color: #fff;
-                       font-family: var(--font-display); font-size: 34px; border-radius: 999px;
+                       font-family: var(--font-display); font-size: 32px; border-radius: 999px;
                        box-shadow: 0 10px 26px rgba(236,112,81,.32); }
-  .slide.cta .followrow .hint { font-size: 30px; color: var(--ink-700); line-height: 1.4; }
-  .slide.cta .soft { font-size: 31px; color: var(--ink-500); margin-top: 22px; line-height: 1.5; }
+  .slide.cta .followrow .hint { font-size: 34px; color: var(--ink-700); line-height: 1.4; }
+  /* 페이지 번호 자리를 비운다 — 안 비우면 마지막 줄과 같은 줄에 걸린다 */
+  /* 제품 줄 = 서명. 얇은 선으로 본문과 끊지 않으면 CTA 전체가 한 덩어리로 뭉쳐 조잡해진다. */
+  .slide.cta .soft { font-size: 31px; color: var(--ink-500); line-height: 1.5;
+                     margin-top: 34px; padding-top: 24px;
+                     border-top: 1px solid rgba(120,95,70,.18); }
   /* 브랜드 슬로건은 헤드라인이 아니라 서명 — 작게 아래에 */
-  .slide.cta .sign { font-family: var(--font-display); font-size: 26px; color: var(--accent);
+  .slide.cta .sign { font-family: var(--font-display); font-size: 30px; color: var(--accent);
                      margin-top: 22px; opacity: .9; }
 </style>
 </head>
@@ -293,33 +482,48 @@
 
 <script>
 /* ── cardnews-designer가 이 SLIDES 배열만 교체한다 ──────────────────────────
- * 타입 5종 (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
- *   hook : {img, kicker?, headline, sub?}          사진 꽉 참 + 글자 오버레이
- *   note : {bg?, kicker?, title, text?, art?}      노트 배경 + 흰 카드
- *   quote: {bg?, badge?, said, after?}             큰 대사 + 번호 배지
- *   list : {bg?, kicker?, title, items[]}          번호 원 + 항목 박스
- *   cta  : {img?, title, follow, soft}             일러스트 + 팔로우 버튼
+ * ~~타입 5종~~ 🔴 정정(2026-08-16, 산문 추출기 T1) — 렌더러는 실제로 12종을 그린다.
+ *   재고 11편에서 실제 쓰인 건 11종, cover는 지원만 되고 쓰인 편이 없다
+ *   (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
+ *   hook     : {img, kicker?, headline, punch?, sub?, imgPos?}   그림 960px + 찢어 붙인 종이(배지+제목 2슬롯). punch·sub는 데이터만 보존(렌더 안 함). imgPos는 선택 — 없으면 CSS 기본 46%
+ *   note     : {bg?, kicker?, title, text?, art?, proof?}   노트 배경 + 흰 카드 (proof=찢긴 종이 근거칸, tx=rip일 때만 보임)
+ *   quote    : {bg?, badge?, said, after?, mind?}      큰 대사 + 번호 배지 (mind=부모 속마음 하단 카드)
+ *   list     : {bg?, kicker?, title, items[], img?, foot?}   번호 원 + 항목 박스. img는 항목 위 장면 그림, foot는 하단 마무리 문장
+ *   checklist: {bg?, kicker?, title, items[], foot?}      체크박스 항목 (list와 달리 번호 원 대신 ✓ 박스)
+ *   compare  : {bg?, kicker?, title?, badTag?, bad, goodTag?, good}   X/O 두 줄 비교. badTag·goodTag는 짧은 라벨(기본값 있음)
+ *   script   : {bg?, kicker?, title?, img?, lines[]}      대사 말풍선. lines[]={who:"kid"|"parent", name?, text}
+ *   comic    : {bg?, kicker?, title?, img, lines[]}      4컷 만화 그리드. lines는 정확히 4개까지, img 필수
+ *   stat     : {bg?, big, label?, caption?}         큰 숫자·문구 + 라벨 + 캡션
+ *   big      : {bg?, line, sub?}               큰 한 줄 + 보조 줄
+ *   cover    : {bg?, kicker?, headline, sub?, art?}      타이포형 훅 — 재고 11편 중 쓰인 편 없음(지원만 됨)
+ *   cta      : {img?, title, promise?, follow, hint?, soft?, sign?}   일러스트 + 팔로우 버튼. promise=상단 약속 문구, soft=제품 서명, sign=브랜드 슬로건
  * 인라인 강조: ==형광펜== (장당 1~2곳) · [[코랄]] · **파랑**
  * 절대룰: 해요체 · 마지막 1장만 cta · 제품은 cta.soft에서만 */
 const SLIDES = [
-  { type: "hook", img: "../assets/sample-01-hook.png",
+  /* 2026-08-16 갱신 — 데모가 두 겹으로 낡아 있었다: ①그림이 2026-08-02 고정 캐스팅
+   * 전환 이전의 크레용 파스텔(sample-01-hook.png)이라 지금 배우와 다르고 ②카피가 옛 4슬롯이라
+   * punch·sub 가 안 렌더되면서 "읽어달라는 아이," 에서 말이 끊긴 채 보였다.
+   * punch·sub 는 스키마 예시로 남긴다 — 데이터는 보존하고 1장에서 렌더만 안 한다(P7). */
+  { type: "hook", img: "../assets/repeat-01-hook.png",
     kicker: "4~8세 부모님께",
-    headline: "같은 책만 100번\n읽어달라는 아이,",
+    headline: "“또 읽어줘”를 듣고\n한숨이 나오셨죠",
     punch: "사실은 좋은 신호였어요",
     sub: "저도 처음엔 걱정했어요." },
 
   { type: "quote", bg: "note", badge: "1",
     said: "“또 그 책이야?\n다른 것도 좀 보자.”",
-    after: "저도 모르게 이렇게 말하고 있더라고요." },
+    after: "저도 모르게 이렇게 말하고 있더라고요.",
+    mind: "사실은 이 아이가 또 뭘 발견했을지\n저도 궁금했어요." },
 
   { type: "note", bg: "note", kicker: "그런데",
     title: "지루해서\n반복하는 게 아니에요",
     text: "==그 세계를 자기 것으로 만드는 중==이거든요.\n다 아는 이야기라야 비로소 **가지고 놀** 수 있어요.",
-    art: "../assets/char-kid-book.png" },
+    art: "../assets/char-kid-book.png",
+    proof: "실제로 아이들은 같은 이야기를 반복해서 들으며\n다음 장면을 [[예측하는 연습]]을 해요." },
 
   { type: "stat", bg: "cream",
     big: "100{{번째}}",
-    label: "읽기는 첫 번째와\n완전히 다릅니다",
+    label: "읽기는 첫 번째와\n완전히 달라요",
     caption: "이제 아이는 다음 장면을 [[예측하고]],\n흉내 내고, 조금씩 바꿔봐요." },
 
   { type: "compare", bg: "note", kicker: "말 한마디 차이",
@@ -360,23 +564,34 @@ function fmt(s) {
     .replace(/\*\*(.+?)\*\*/g, '<b class="cn">$1</b>');
 }
 
-const BRAND = `<div class="brandmark">Little Tale <span>· 동화를 만드는 아이</span></div>`;
+const BRANDMARK = `<div class="brandmark">Little Tale <span>· 동화를 만드는 아이</span></div>`;
 
 function slideHTML(s, i, total) {
   const bg = s.bg || (s.type === "hook" ? "" : "cream");
   const onPhoto = s.type === "hook";
   let inner = "", cls = `slide ${s.type}` + (bg ? ` bg-${bg}` : "") + (onPhoto ? " on-photo" : "");
 
+  /* 브랜드마크는 2~7장에만. 1장은 타입이 hook이든 cover든 훅이므로 언제나 제외한다
+   * (2026-08-06: type==="hook"만 걸러서 타이포형 훅 cover에 마크가 찍히던 버그 수정). */
+  const BRAND = i === 0 ? "" : BRANDMARK;
+
+  /* 훅에는 브랜드마크를 넣지 않는다 — 첫 장은 스크롤을 멈추는 자리라
+   * 광고 신호가 보이면 그 자리에서 넘긴다. 릴스 훅 컷과 같은 규칙(2026-08-02). */
   if (s.type === "hook") {
+    /* 2026-08-15 개정 — punch·sub 는 렌더하지 않는다. 데이터는 지우지 않는다(P7).
+     * 브랜드마크는 여전히 없다: 첫 장에 로고가 보이면 광고 신호로 읽혀 그 자리에서 넘긴다. */
+    /* imgPos = 그 편만의 세로 크롭 위치. 기본값은 CSS 의 46%.
+     * 왜 편별인가: 그림마다 인물의 머리 높이가 달라 전역 46% 로는 어떤 편은 머리가
+     * **프레임 위쪽 모서리**에 잘린다(2026-08-15 전수 확인에서 4편). 아래쪽이 종이 밑으로
+     * 들어가는 건 가림이라 자연스럽지만, 위쪽 모서리 잘림은 그냥 잘못 찍은 사진으로 보인다.
+     * `%` 숫자만 허용한다 — esc()가 따옴표를 안 막아서 style 속성에 그대로 넣으면 안 된다. */
+    const pos = /^\d{1,3}%$/.test(String(s.imgPos || "")) ? s.imgPos : null;
     inner = `
-      <div class="photo"><img src="${esc(s.img)}" alt=""></div>
-      <div class="scrim"></div>
-      ${BRAND}
-      <div class="over">
-        ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
-        <div class="headline">${fmt(s.headline)}</div>
-        ${s.punch ? `<div class="punchwrap"><span class="punch">${fmt(s.punch)}</span></div>` : ""}
-        ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
+      <div class="art"><img src="${esc(s.img)}" alt=""${pos ? ` style="object-position: center ${pos}"` : ""}></div>
+      <div class="lift"></div>
+      <div class="paper">
+        ${s.kicker ? `<div class="badge">${esc(s.kicker)}</div>` : ""}
+        <div class="hl">${fmt(s.headline)}</div>
       </div>`;
   } else if (s.type === "quote") {
     inner = `${BRAND}
@@ -384,14 +599,17 @@ function slideHTML(s, i, total) {
       ${s.badge ? `<div><div class="badge">${esc(s.badge)}</div></div>` : ""}
       <div class="saidcard"><div class="said">${fmt(s.said)}</div></div>
       ${s.after ? `<div class="after">${fmt(s.after)}</div>` : ""}
-      <div class="spacer"></div>`;
+      <div class="spacer"></div>
+      ${s.mind ? `<div class="mind"><div class="lead">그때 제 속마음</div><div class="body">${fmt(s.mind)}</div></div>` : ""}`;
   } else if (s.type === "list") {
     const rows = (s.items || []).map(t => `<div class="row"><div class="num"></div><div class="txt">${fmt(t)}</div></div>`).join("");
     inner = `${BRAND}
       <div class="spacer"></div>
       ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
       <div class="title">${fmt(s.title)}</div>
+      ${s.img ? `<div class="scene"><img src="${esc(s.img)}" alt=""></div>` : ""}
       <div class="listbox">${rows}</div>
+      ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}
       <div class="spacer"></div>`;
   } else if (s.type === "stat") {
     inner = `${BRAND}
@@ -418,7 +636,19 @@ function slideHTML(s, i, total) {
       <div class="spacer"></div>
       ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
       ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
+      ${s.img ? `<div class="scene"><img src="${esc(s.img)}" alt=""></div>` : ""}
       ${bubs}
+      <div class="spacer"></div>`;
+  } else if (s.type === "comic") {
+    /* lines 는 정확히 4개. 읽는 순서는 Z(왼위→오른위→왼아래→오른아래)라 번호를 안 붙인다. */
+    const panels = (s.lines || []).slice(0, 4).map(l =>
+      `<div class="cpanel"><div class="bub ${l.who === "kid" ? "kid" : "parent"}">
+         ${l.name ? `<span class="who">${esc(l.name)}</span>` : ""}${fmt(l.text)}</div></div>`).join("");
+    inner = `${BRAND}
+      <div class="spacer"></div>
+      ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+      ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
+      <div class="comicgrid"><img src="${esc(s.img)}" alt="">${panels}</div>
       <div class="spacer"></div>`;
   } else if (s.type === "cover") {
     inner = `${BRAND}
@@ -464,7 +694,8 @@ function slideHTML(s, i, total) {
         <div class="title">${fmt(s.title)}</div>
         ${s.text ? `<div class="text">${fmt(s.text)}</div>` : ""}
         ${s.art ? `<div class="corner-art"><img src="${esc(s.art)}" alt=""></div>` : ""}
-      </div>`;
+      </div>
+      ${s.proof ? `<div class="proof">${fmt(s.proof)}</div>` : ""}`;
   }
   inner += `<div class="pageno">${i + 1} / ${total}</div>`;
   return { cls, inner };
@@ -479,6 +710,9 @@ function render() {
   if (only !== null) document.body.classList.add("only");
   if (qs.get("ratio") === "9x16") document.body.classList.add("v916");
   if (qs.get("strip") === "1") document.body.classList.add("strip");
+  // 질감 축 — 편마다 2개. 없으면 아무 질감도 안 붙는다(기존 편 호환).
+  qs.get("tx")?.split(",").filter(Boolean)
+    .forEach(t => document.body.classList.add("tx-" + t.trim()));
   /* strip 모드에서 구간만 렌더 (?from=2&take=2) — 창 크기 한계 회피용 청크 */
   const from = parseInt(qs.get("from") || "0", 10);
   const take = qs.get("take") ? parseInt(qs.get("take"), 10) : null;

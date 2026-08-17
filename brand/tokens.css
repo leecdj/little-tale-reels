@@ -16,7 +16,12 @@
   /* ── 슬라이드 배경 (제품 hue를 밝게 틴트해 텍스트 대비 확보) ── */
   --bg-cream:  hsl(40 30% 97%);              /* 제품 background */
   --bg-lilac:  hsl(265 45% 93%);
-  --bg-mint:   hsl(155 40% 92%);
+  /* 🔴 2026-08-16: --bg-mint hsl(155 40% 92%) 폐기 (사용자 지시 — 초록 금지).
+     제거하니 색상환에서 노랑~청록 구간이 비어 리듬이 죽는다. 그 자리를 따뜻한
+     버터로 메운다 — 밀리의 노란 우비와 같은 계열이라 브랜드에도 붙는다.
+     ⚠️ 배경 5종은 서로 구별돼야 리듬이 산다. cream(40 30% 97%) 과 hue 가 8°
+        차이지만 채도 30%↔80% · 명도 97%↔88% 로 갈린다. DESIGN-STANDARD §5-2 */
+  --bg-butter: hsl(48 80% 88%);
   --bg-peach:  hsl(18 85% 94%);
   --bg-sky:    hsl(205 65% 93%);
 
@@ -34,7 +39,9 @@
   /* ── 타이포 (1080px 캔버스 기준) ── */
   --font-display: "Jua", "Quicksand", ui-sans-serif, system-ui, sans-serif;      /* 헤드라인 */
   --font-kr:      "Gowun Dodum", "Quicksand", ui-sans-serif, system-ui, sans-serif; /* 본문 */
-  --fs-hook:    92px;   /* 후킹 제목 */
+  --fs-hook:    92px;   /* 🔴 폐기 예정(2026-08-15) — 1장 훅이 72px(`.slide.hook .hl`, cardnews.html)로 바뀌었다.
+                           이 토큰은 풀블리드 시절 값이라 이제 안 쓸 수 있으나, 다른 참조처가 있을 수 있어
+                           확인 전엔 값을 바꾸지 않는다(범위 밖). */
   --fs-title:   68px;   /* 전개 제목 */
   --fs-body:    44px;   /* 본문 */
   --fs-caption: 30px;   /* 캡션/브랜드 */
@@ -42,7 +49,12 @@
   --lh-body:  1.5;      /* Gowun Dodum 본문 */
 
   /* ── 레이아웃 ── */
-  --canvas: 1080px;
+  /* 인스타 피드·그리드 규격 (2026-08-07 전환).
+     1:1은 프로필 그리드(3:4)에서 좌우 각 135px가 잘렸다. 4:5면 34px로 줄어든다. */
+  --canvas-w: 1080px;
+  --canvas-h: 1350px;
+  /* 그리드 크롭 밖으로 나가면 안 되는 좌우 폭. 계산: 1350 × 3/4 = 1012.5 → (1080-1012.5)/2 ≈ 34 */
+  --safe-x: 34px;
   --safe:   88px;
   --radius: 40px;
   --shadow: 0 24px 60px rgba(58, 42, 34, 0.12);

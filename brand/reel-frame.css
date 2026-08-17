@@ -1,0 +1,258 @@
+/* ══════════════════════════════════════════════════════════════
+   REEL FRAME — 릴스 프레임 2종의 **유일한** 스타일 원본
+   ══════════════════════════════════════════════════════════════
+   쓰는 곳 둘:
+     · brand/templates/storyboard.html  — 승인용 미리보기 (프레임 ~355px)
+     · brand/templates/reel-frame.html  — 영상용 실물 렌더 (프레임 1080px)
+
+   🔴 **치수를 px로 쓰지 않는다. 전부 `cqw`(컨테이너 폭의 1%)다.**
+   미리보기용 CSS와 영상용 CSS를 따로 두면 둘이 어긋나고, 승인한 것과 나가는 것이
+   달라진다. 컨테이너 쿼리 단위를 쓰면 **배율 설정 없이** 두 크기가 자동으로 같아진다.
+   환산: 1080px 폭에서 1cqw = 10.8px. (예: 62px 글씨 → 5.74cqw)
+
+   프레임 4종:
+     .frame.s  상황 — 클립 위에 얹는 **투명 오버레이**. 고정 제목 + 자막 1종
+     .frame.k  착지 — 아이 생각 → 부모 행동, **불투명** (2026-08-17 신설)
+     .frame.c  CTA  — 네이비+장면그림+4덩어리, **불투명** (이야기 밖 · ADR-0009)
+     .frame.v  커버 — 릴스 썸네일. **영상에 안 들어간다**(별도 산출물 · 2026-08-17 신설)
+
+   ══ 🔴 왜 제목과 착지 카드가 생겼나 (2026-08-17) ═══════════════
+   1호를 26초 다 본 부모가 **"무슨 말을 하려는 건지"** 를 한 문장으로 답하지 못했다.
+   원인은 대본이 아니라 **배선**이었다: `meta.takeaway`("혼낸 뒤 아이가 오면 눈높이로
+   앉아요")가 계약 검사와 승인 미리보기에만 있고 **영상 프레임 템플릿에 없었다.**
+   승인 게이트에서 나는 그걸 보고 통과시켰고, 부모는 그 화면을 안 봤다.
+
+   그래서 둘을 만든다 — 둘 다 자막이 아니라 **다른 층**이다:
+     · `.ttl`     제목 — 본문 내내 상단 고정. 중간 진입자도 뭘 보는지 안다.
+                  **박스가 없다.** 자막(검은 박스)과 형태가 같으면 자막 2종이 된다
+     · `.frame.k` 착지 — 아이 속마음(`meta.insight`) + 부모 행동(`meta.takeaway`)
+                  「부모가 몰랐던 것」이 없으면 릴스는 분위기로 끝난다 (2026-08-17 사용자 지적)
+
+   ══ 🔴 자막은 1종이다 (T11 · REEL-GRAMMAR §5) ══════════════
+   2026-08-16 이전에는 한 편 안에 **여섯 가지**가 섞여 있었다
+   (REEL-DIAGNOSIS §2② 실측): 제목 카드 · 흰 말풍선 · ❌ 변형 · 하단 회색 자막 ·
+   선생님 말풍선 · CTA 카드. 지금 자막은 `.cap` **하나뿐**이고 화자·감정·컷에 따라
+   모양이 바뀌지 않는다. **변형을 추가하려면 REEL-GRAMMAR §5부터 고쳐야 한다.**
+
+   같이 삭제된 것:
+     · 해설 프레임(.frame.e 칠판+선생님) — 그 선생님은 고정 캐스팅 3인(밀리·엄마·아빠)에
+       없는 인물이라 ADR-0007 위반이다 (REEL-DIAGNOSIS §2④)
+     · 하단 스크림 그라데이션 — 불투명 박스가 대비를 만드므로 필요 없고,
+       남겨두면 픽셀 게이트가 자막 박스와 스크림을 구분하지 못한다
+       🔴 2026-08-17: **상단** 스크림은 되살아났다. 폐기 사유는 「자막 밴드와 겹쳐서」였고
+          상단은 자막 밴드가 아니다. 게다가 최대 알파 .58(=148) 이라 게이트의
+          판정선(ALPHA_ON=200) 아래다 — 요소로 세어지지 않는다
+     · 중간 CTA 띠(.midcta) — 2026-08-08 폐기(페이오프를 깔고 앉았다). 렌더 경로도 이미 끊겼다
+   ══════════════════════════════════════════════════════════════ */
+
+/* ══ 릴스 전용 팔레트 ══════════════════════════════════════
+   🔴 **카드뉴스와 색이 같으면 안 된다.** 피드에 카드뉴스 4 + 릴스 1 로 올라가는데
+   둘이 같은 크림+코랄이면 릴스가 카드뉴스의 한 장처럼 보인다(2026-08-08 사용자 판단).
+   **폰트만 공유하고 색은 가른다** — 같은 계정으로 읽히되 지루하지 않게.
+
+     카드뉴스 = 크림 배경 · 코랄 액센트 (밝고 읽는 것)
+     릴스     = 딥 네이비 · 코랄 액센트 (어둡고 보는 것 — 드라마니까)  */
+.frame{
+  --reel-bg:      #221C2E;                 /* 딥 네이비 — CTA 판 */
+  --reel-bg-soft: #2C2438;
+  /* 🔴 2026-08-16: 민트 hsl(158 48% 60%) 였다. 주석이 「코랄 자리를 대신한다」였는데
+     그게 문제였다 — 민트는 제품의 **secondary**(sage mint, index.css:44)이고
+     브랜드 주색은 코랄 --primary 다. secondary 가 primary 자리를 뺏고 있었다. */
+  --reel-accent:  var(--accent);           /* 코랄 = 브랜드 주색 (로고 #EC7051) */
+  --reel-ink:     #F4F0EA;
+  --reel-ink-dim: #B8AEC4;
+
+  /* 🔴 자막 1종의 색. **`scripts/check-render.py --reel` 이 이 값을 픽셀에서 찾는다** —
+     여기를 바꾸면 거기 CAP_BG 도 같이 바꿔야 한다(계약 관계).
+     불투명 단색이어야 한다: 반투명이면 클립 색이 비쳐 편마다 자막 색이 달라진다. */
+  --reel-cap-bg:  #17131F;
+  --reel-cap-ink: #FFFFFF;
+  /* 제목 띠 — 자막과 **같은 잉크색, 다른 형태**다. 색까지 다르면 계정이 산만해진다.
+     `check-render.py` 의 TTL_BG 가 이 값을 픽셀에서 찾는다(계약 관계). */
+  --reel-ttl-bg:  #17131F;
+
+  position:relative;aspect-ratio:9/16;overflow:hidden;
+  container-type:inline-size;   /* ← cqw 의 기준. 이게 없으면 전부 0이 된다 */
+  font-family:var(--font-kr)}
+
+/* ── 상황 프레임 (투명 오버레이) ────────────────────────────
+   영상 위에 얹히므로 배경이 없다. 미리보기에서는 <img>가 배경을 대신한다.
+   🔴 자막 박스 말고는 **아무것도 그리지 않는다.** 픽셀 게이트가 이걸 검사한다 —
+   불투명 픽셀이 자막 밴드 밖에 있으면 실패다. */
+.frame.s{background:transparent}
+.frame.s > img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ── 고정 제목 (`.ttl`) ─────────────────────────────────────
+   본문 컷 **전부**에 같은 자리로 얹힌다. CTA·착지 카드에는 안 붙는다(거기엔 이미 글이 있다).
+
+   🔴 **자막과 형태가 달라야 한다.** 자막은 글자를 감싸는 **떠 있는 박스**이고, 제목은
+   화면 폭을 가로지르는 **불투명 띠**다. 형태가 갈려야 「제목」과 「지금 하는 말」이 다른 층으로
+   읽히고 자막이 2종이 되지 않는다 (§5).
+
+   🔴 **세 번 고쳤다 (2026-08-17).**
+     ① 4.3cqw + 상단 스크림 .58 — 부엌 컷(연두 수납장) 위에서 글자가 안 떴다
+     ② 4.8cqw + 스크림 .66 — 여전히 「눈에 잘 안 보인다」(사용자 판정)
+     ③ 🔴 **원인은 값이 아니라 버그였다.** 위 주석을 닫는 표시를 **두 번** 넣어서
+        그 뒤 텍스트가 CSS 로 파싱됐고, 에러 복구가 `.frame.s::before`(스크림)를
+        **통째로 삼켰다.** 🔴 주석 안에 닫는 표시를 리터럴로 쓰면 안 된다 —
+        이 줄을 쓰다가 같은 버그를 한 번 더 만들었다(테스트가 잡았다).
+        실측: 프레임 맨 위 y0~60 의 알파 최대값이 **0** 이었다 — 스크림은 한 번도 안 그려졌다.
+        ①②의 값 조정은 그래서 화면에 반영된 적이 없다.
+     ④ 그래도 **불투명 띠로 간다**(사용자 확정). 스크림은 그라데이션이라 대비가 **그림에
+        좌우된다** — 밝은 그림에서는 아무리 진하게 해도 보장이 안 된다. 띠는 보장된다.
+        정보성(F3)에서는 제목이 곧 약속이라 더 중요하다.
+        비용: 상단 그림 y0~약190 이 덮인다. 얼굴 자리(상단 20~45%)는 안 가린다.
+
+   글자는 띠 **아래쪽**에 붙인다(위 여백을 크게). 인스타 릴스 상단 크롬이 화면 맨 위를
+   지나가므로 글자를 y85 아래로 내린다. */
+.ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
+  background:var(--reel-ttl-bg);
+  padding:6.6cqw 6cqw 3.4cqw;
+  font-family:var(--font-display);font-size:5.2cqw;line-height:1.3;
+  color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
+
+/* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
+   검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
+   (말풍선은 폐기 — 컷마다 다른 자막이 완주를 깎는다는 게 T11 가설이다).
+
+   🔴 인스타 릴스 UI 안전영역: 화면 **하단 약 18%**를 캡션·계정명이 덮고,
+   오른쪽 가장자리 ~14%를 버튼 열이 덮는다. bottom 9% 에 두면 가려지므로 **23%** 에 앉힌다.
+
+   🔴 **한 줄을 넘기면 안 된다.** 두 줄이 되면 박스가 두 배로 커져 규격이 무너진다 —
+   `scripts/check-storyboard.py` 가 글자수로, `check-render.py --reel` 이 박스 높이로 막는다.
+
+   🔴 **박스는 글자를 감싼다** (2026-08-16 실측 수정). 처음엔 `left:8%;right:8%` 로 폭을
+   고정했는데, `엄마…`(3자)에도 화면을 가로지르는 검은 띠가 생겨 **자막이 아니라 구분선으로**
+   읽혔다. @benchmark_a 도 글자를 감싼다. `width:max-content` + 중앙 정렬이고,
+   `max-width` 가 안전폭(84%)을 넘지 않게 잡는다. */
+.cap{position:absolute;left:0;right:0;margin-inline:auto;bottom:23%;z-index:3;
+  /* 🔴 `fit-content` + **`left:0;right:0` + `margin auto`** 로 가운데 둔다. 실측으로 배운 것:
+     · `max-content` 는 안 끊긴 폭으로 줄을 먼저 짜고 max-width 로 상자만 줄여서,
+       공백이 있어도 줄바꿈 대신 오른쪽으로 넘쳤다
+     · `left:50%` + `translateX(-50%)` 로 가운데 두면 **가용폭이 540px(절반)** 이 되어
+       `fit-content` 가 거기서 잘린다 — 13자짜리가 두 줄이 됐다
+     지금은 가용폭이 1080 이고 max-width 84% 가 상한이라, 짧으면 감싸고 길면 줄바꿈한다. */
+  width:fit-content;max-width:84%;
+  background:var(--reel-cap-bg);border-radius:2.6cqw;padding:2.8cqw 4.4cqw;
+  font-family:var(--font-display);font-size:5cqw;line-height:1.34;
+  color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
+
+/* ── 리스트 판 (`.lst`) — F3 정보성 리스트 전용 · 2026-08-17 ─
+   레퍼런스 릴스에서 이식한 장치다(§6 F3). 빈 칸이 처음부터 떠 있고 **아래에서부터**
+   채워진다 — 남은 양이 눈에 보이는 진행 바다. 이게 F3의 리텐션 엔진이라, 없으면
+   「항목을 읽어주는 영상」이 되고 시청자는 언제 끝나는지 모른 채 이탈한다.
+
+   🔴 자리: 제목(상단 ~y300)과 자막(y1270~) **사이**에만 있다. 오른쪽 ~14%는 인스타
+   버튼 열이 덮으므로 폭을 x86~800 에 가둔다. 픽셀 게이트가 이 창을 검사한다
+   (`check-render.py` LST_Y·LST_X — F3 일 때만 3번째 덩어리를 허용한다).
+
+   🔴 **레퍼런스 실측 (2026-08-17): 판은 폭 85.4% 에 가운데 정렬이다** (좌 여백 7.1% · 우 7.4%).
+   우리 초판은 **58% 에 왼쪽 정렬**이라 「너무 작고 왼쪽에 치우쳐 있다」는 지적을 받았다.
+   → **78%** 로 키웠다. 레퍼런스처럼 85% 로 못 가는 이유가 하나 있다: 레퍼런스 녹화는
+   **피드 보기**(버튼이 영상 아래)인데 릴스 탭에서는 오른쪽 ~14% 를 버튼 열이 덮는다.
+   78% = 좌 8% + 우 14%(버튼) 를 뺀 **최대치**다. 원본이 «자기 화면에서만» 성립하는 수치를
+   그대로 베끼면 안 된다 — §6 F3 골격 ④와 같은 함정이다.
+   글씨도 3.4 → **4.2cqw** 로 키웠다(레퍼런스 행 높이 79.5px 에 맞춘다).
+
+   🔴 **top 31% → 37% → 40% (렌더로 두 번 교정).** 31%에 두니 판이 밀리 얼굴을 덮었다 —
+   기계 규격은 통과하는데 그림이 죽는다. 레퍼런스도 판을 얼굴 **아래**(상체) 에 둔다.
+   그래서 F3 장면에는 구도 제약이 하나 붙는다: **얼굴은 화면 상단 20~40%, 왼쪽 58% × y37~60%
+   구역은 비운다** (§6 F3). 5항목까지는 아랫변이 y1105 로 자막(y1272)과 안 겹친다 —
+   6항목이면 16px 만 남아서 상한을 5로 내렸다(`check-storyboard.py` LIST_MAX).
+
+   반투명이다 — 자막(불투명 1종)과 형태가 갈려야 자막 2종이 안 된다. 알파 .82 는
+   ALPHA_ON(200) 위라 게이트가 **요소로 센다**(제목 스크림과 반대. 판이니까 세는 게 맞다). */
+.lst{position:absolute;left:8%;top:40%;z-index:3;width:78%;margin:0;
+  background:rgba(23,19,31,.82);border-radius:2.6cqw;padding:3.2cqw 4cqw;
+  display:flex;flex-direction:column;gap:1.8cqw}
+.lst li{display:flex;gap:2.2cqw;align-items:baseline;list-style:none;
+  font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(255,255,255,.34)}
+.lst li .r{font-family:var(--font-display);font-size:4.2cqw;min-width:3.2cqw;
+  color:rgba(255,255,255,.5);flex:0 0 auto}
+/* 이미 나온 항목 — 읽을 수 있게 밝히지만 주인공은 아니다 */
+.lst li.on{color:rgba(255,255,255,.82)}
+.lst li.on .r{color:rgba(255,255,255,.82)}
+/* 지금 항목 — 코랄. 시선이 여기 한 곳에만 간다 */
+.lst li.now{color:var(--reel-accent)}
+.lst li.now .r{color:var(--reel-accent)}
+
+/* ── 커버 (`.frame.v`) — 릴스 썸네일 · 2026-08-17 신설 ────────
+   🔴 왜 생겼나: 1호를 다 만들고 게시 직전에 **썸네일이 없다는 걸 사용자가 발견했다.**
+   산출물에 아예 없었다. 릴스 커버는 프로필 그리드에서 **계정의 얼굴**이 되는데,
+   커버가 없으면 인스타가 임의 프레임을 골라 자막 중간이 표지가 된다.
+
+   🔴 **프로필 그리드는 1:1 로 자른다.** 1080×1920 의 가운데 1:1 = y420~1500.
+   제목이 그 밖에 있으면 그리드에서 잘려 나간다 — 그래서 제목을 세로 중앙에 둔다.
+   `check-render.py` 가 제목 잉크가 y420~1500 안에 있는지 픽셀에서 검사한다.
+
+   자막(§5 1종)의 적용 대상이 아니다. 영상에 들어가지 않는 **별도 산출물**이다
+   (`compose-reel.sh` 의 concat 목록에 없다). */
+.frame.v{background:var(--reel-bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:0}
+.frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* 어두운 판 — 그림 위에서 흰 글씨가 어떤 장면에서도 읽히게 한다(제목 띠와 같은 이유) */
+.frame.v::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.58)}
+.frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
+  font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
+  color:var(--reel-cap-ink);word-break:keep-all;
+  text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
+.frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
+  background:var(--reel-accent);border-radius:99px}
+.frame.v .b{position:relative;z-index:2;margin-top:4cqw;
+  font-family:var(--font-display);font-size:4cqw;color:var(--reel-ink-dim);
+  letter-spacing:.3cqw}
+
+/* ── 착지 카드 (`.frame.k`) — 2026-08-17 신설 ───────────────
+   본문 끝 ↔ CTA 사이에 들어간다. 두 덩어리이고 **순서가 곧 논리**다:
+
+     ① 아이는 이때  →  `meta.insight`   부모가 **몰랐던 것**. 코랄(주색)로 띄운다
+     ② 그래서 오늘 밤 → `meta.takeaway`  오늘 밤 실제로 할 것. 흰 글씨
+
+   ①이 없으면 ②는 잔소리가 된다 — 왜 그래야 하는지가 없으니까. 1호가 정확히 그 상태였다
+   (감정만 6장, 새 정보 0). 그림은 **마지막 컷 것을 다시 쓴다** — 새로 생성하지 않는다.
+
+   자막(§5 1종)의 적용 대상이 아니다. CTA 와 같은 이유로 **이야기 밖 판**이다. */
+.frame.k{background:var(--reel-bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:7% 8%;text-align:center}
+.frame.k .art{width:100%;aspect-ratio:4/3;border-radius:4.2cqw;overflow:hidden;flex:0 0 auto}
+.frame.k .art img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
+.frame.k .blk{margin-top:5.4cqw}
+.frame.k .blk .eb{font-size:3.5cqw;color:var(--reel-ink-dim);line-height:1.3}
+.frame.k .blk .ln{margin-top:1.9cqw;font-family:var(--font-display);font-size:6.2cqw;
+  line-height:1.3;color:var(--reel-accent);word-break:keep-all}
+/* 행동 줄은 한 급 작고 흰색이다 — 주인공은 **몰랐던 정보**지 지시가 아니다 */
+.frame.k .blk.act .ln{font-size:5.4cqw;color:var(--reel-ink)}
+.frame.k .sep{margin-top:5.4cqw;width:18%;height:.3cqw;background:rgba(255,255,255,.16)}
+
+/* ── CTA 프레임 (불투명) ───────────────────────────────────
+   CTA는 자막이 아니다 — **이야기 밖에서 행동을 부르는 자리**이고 규격은 ADR-0009 가
+   권위다. 그래서 §5 「자막 1종」의 적용 대상이 아니다.
+   구성(상단 그림 · 작은 호명 · 큰 약속 · 버튼 · 구분선 + 제품 줄)은 카드뉴스와 같지만
+   **색은 정반대**다: 딥 네이비. 카드뉴스 4장 옆에 릴스 1개가 올라가므로
+   같은 크림+코랄이면 릴스가 카드뉴스의 한 장으로 보인다(2026-08-08).
+   공유하는 것은 폰트와 **구성 문법**이지 색이 아니다. */
+.frame.c{background:var(--reel-bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:6% 8% 5%;text-align:center}
+/* 🔴 그림이 주인공 자리를 연다. 누끼 스티커로는 감정도 맥락도 안 실린다 —
+   카드뉴스 CTA가 훨씬 세게 읽힌 원인이 정확히 이것이었다(2026-08-07 나란히 대조).
+   flex-shrink를 막는다: 안 막으면 글이 많을 때 그림이 눌리고 얼굴이 잘린다. */
+.frame.c .art{width:100%;aspect-ratio:4/3;border-radius:4.2cqw;overflow:hidden;flex:0 0 auto}
+.frame.c .art img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
+/* 호명은 작게 깐다. 주인공은 아래의 정기성 약속이다(카드뉴스와 같은 크기 역전) */
+.frame.c .title{margin-top:3.9cqw;font-size:3.9cqw;color:var(--reel-ink-dim);line-height:1.35;
+  word-break:keep-all}
+.frame.c .promise{margin-top:2.7cqw;font-family:var(--font-display);font-size:6.6cqw;
+  color:var(--reel-ink);line-height:1.26;letter-spacing:-.15cqw;word-break:keep-all}
+/* 코랄 강조. 어두운 판 위라 형광펜은 안 쓴다 — 글자색으로 띄운다 */
+.frame.c .promise em{font-style:normal;color:var(--reel-accent);background:none;padding:0}
+.frame.c .fl{margin-top:4.5cqw;background:var(--reel-accent);color:#1B1626;border-radius:99px;
+  padding:2.7cqw 7.2cqw;font-family:var(--font-display);font-size:5.1cqw;
+  box-shadow:0 1.5cqw 4.2cqw rgba(236,112,81,.28)}
+/* 제품 줄 = 서명. 얇은 선으로 끊지 않으면 CTA 전체가 한 덩어리로 뭉쳐 조잡해진다 */
+.frame.c .soft{margin-top:3.9cqw;padding-top:3.3cqw;
+  border-top:.28cqw solid rgba(255,255,255,.16);
+  font-size:3.6cqw;color:var(--reel-ink-dim);line-height:1.5;word-break:keep-all}
+.frame.c .soft em{font-style:normal;color:var(--reel-accent)}
+/* 시즌 진행 바는 2026-08-08 폐기 — CTA 에서 첫 시선을 우리 사정이 가져갔다 */

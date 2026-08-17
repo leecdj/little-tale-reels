@@ -23,8 +23,9 @@ COUNT="$(printf '%s' "$RES" | jq '.result | length')"
 # 각 업데이트 처리
 for i in $(seq 0 $((COUNT-1))); do
   UPD="$(printf '%s' "$RES" | jq ".result[$i]")"
-  UID="$(printf '%s' "$UPD" | jq -r '.update_id')"
-  echo $((UID+1)) > "$OFFSET_FILE"
+  # ⚠️ 변수명을 UID로 쓰면 안 된다 — 셸의 읽기 전용 변수라 set -e 에서 즉시 죽는다
+  UPD_ID="$(printf '%s' "$UPD" | jq -r '.update_id')"
+  echo $((UPD_ID+1)) > "$OFFSET_FILE"
 
   DATA="$(printf '%s' "$UPD" | jq -r '.callback_query.data // empty')"
   [ -n "$DATA" ] || continue

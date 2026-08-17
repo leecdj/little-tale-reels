@@ -14,10 +14,18 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 OUTDIR="data/shorts"; mkdir -p "$OUTDIR"
 
 KEY="${YOUTUBE_API_KEY:-}"
-[ -z "$KEY" ] && [ -f .env ] && KEY="$(grep -E '^YOUTUBE_API_KEY=' .env | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
+if [ -z "$KEY" ] && [ -f .env ]; then
+  # grep 이 못 찾으면 종료코드 1 → set -e + pipefail 아래에서 스크립트가 조용히 죽는다.
+  # || true 로 받아야 아래 안내 메시지까지 도달한다 (2026-08-06 실측: 출력 0줄·종료코드 1).
+  KEY="$(grep -E '^YOUTUBE_API_KEY=' .env | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
+fi
 [ -n "$KEY" ] || { echo "❌ YOUTUBE_API_KEY 없음 (docs/AUTOMATION.md)"; exit 1; }
 
-DEFAULT=( "육아 꿀팁" "아이 훈육" "그림책 추천" "유아 발달" "엄마 공감" )
+# 🔴 광의어를 넣지 않는다. "엄마 공감"이 그 실패였다 (2026-08-07): 검색 상위가
+#    성인 자녀의 부모 그리움 영상으로 채워져 4~8세 육아와 무관한 댓글 N건이
+#    쌓였다. 부모가 **고민을 적게 만드는** 구체적 상황어로 고른다.
+DEFAULT=( "육아 꿀팁" "아이 훈육" "그림책 추천" "유아 발달"
+          "말 안 듣는 아이" "아이 거짓말" "유치원 적응" )
 if [ $# -gt 0 ]; then QUERIES=("$@"); else QUERIES=("${DEFAULT[@]}"); fi
 
 DATE="$(date +%F)"

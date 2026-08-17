@@ -8,10 +8,10 @@
 set -euo pipefail
 IN="${1:?입력 이미지}"; OUT="${2:?출력 mp4}"; PROMPT="${3:?모션 설명}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PRODUCT_ENV="~/dev/wonder-words-ai/.env"
 [ -f "$ROOT/.env" ] && set -a && . "$ROOT/.env" && set +a
-KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$PRODUCT_ENV" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')}"
-[ -n "$KEY" ] || { echo "❌ GEMINI_API_KEY 없음"; exit 1; }
+# 🔴 제품 키 폴백 제거 (USER-TASKS U13) — gen-scene.sh와 같은 이유.
+KEY="${GEMINI_API_KEY:-}"
+[ -n "$KEY" ] || { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ROOT/.env (docs/USER-TASKS.md U13)"; exit 1; }
 API="https://generativelanguage.googleapis.com/v1beta"
 MODEL="veo-3.1-generate-preview"
 

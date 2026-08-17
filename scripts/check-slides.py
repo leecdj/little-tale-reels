@@ -1,0 +1,715 @@
+#!/usr/bin/env python3
+"""카드뉴스 초안 자동 검수 — 게시 전 마지막 기계 게이트.
+
+왜 필요한가: `make-cardnews` Phase 3-5의 자가채점은 **문서로만** 존재해서, 09:00 cron이
+무인 생성할 때 건너뛰어도 검출되지 않았다(2026-08-06 감사 BKL-P1-001). 사람 눈이 유일한
+검출기면 그건 게이트가 아니라 권고다. 이 스크립트가 그 항목들을 실제로 검사한다.
+
+한계(중요): **텍스트만 본다.** 렌더된 PNG는 보지 않으므로 글자 잘림·배우 외형 드리프트는
+잡지 못한다. 그건 렌더 후 픽셀 QA의 몫이다(BKL-P1-004, 미구현).
+
+사용법:
+  check-slides.py output/drafts/2026-08-06-슬러그
+  check-slides.py output/drafts/슬러그 --quiet    # 실패만 출력
+
+종료 코드: 0 = 통과(경고는 있을 수 있음) · 1 = 실패 · 2 = 입력 오류
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+# 산문 필드만 검사한다. 마크업 토큰·경로·영문 프롬프트는 문장이 아니다.
+#   ⚠️ 템플릿 SLIDES 스키마 전체를 덮어야 한다. `big`을 빼먹었더니 stat 장의 **가장 큰 글씨**가
+#   검사 밖이라 4~7세 오기를 놓쳤다(2026-08-06 자체 검증에서 발견).
+#   ⚠️ 2026-08-07 Task 9: `mind`(quote 하단 부모 속마음 카드, cardnews.html:193-198)도
+#   빠져 있었다 — 추가 안 하면 해요체·제품위치·길이 검사가 이 필드를 그냥 건너뛴다.
+#   ⚠️ 2026-08-07 최종 리뷰 F1: `proof`(note 하단 근거 밴드, cardnews.html:589)도 형제 필드
+#   `mind`와 같이 빠져 있었다 — proof에 합니다체·가격·제품 홍보가 들어가도 검수를 그냥 통과했다
+#   (daily-run.sh가 이 종료코드로 폰 전송을 막으므로 fail-open이었다).
+PROSE_KEYS = {
+    "headline", "punch", "sub", "title", "text", "said", "after",
+    "line", "big", "label", "caption", "promise", "follow", "soft",
+    "kicker", "badge", "bad", "good", "badTag", "goodTag",
+    "foot", "hint", "sign", "mind", "proof",
+}
+# 제목류는 2줄, 본문류는 3줄.
+TITLE_KEYS = {"headline", "title", "punch", "line", "big"}
+BODY_KEYS = {"text", "sub", "label", "caption", "said", "after", "promise", "soft", "foot", "mind", "proof"}
+
+# 무거운 폼 — 화면 전체를 자기 구조로 채우는 타입. 편당 1회 (규칙 4-2).
+HEAVY_TYPES = ("script", "comic", "quote", "compare")
+
+# 개념어 상한 (규칙 13). 2~7장 본문에서 [[ ]] 로 감싼 서로 다른 낱말의 수.
+# 1장·마지막 장은 세지 않는다 — 훅과 CTA 는 개념 전개가 아니라 호명이라 별개다.
+CONCEPT_MAX = 2
+
+# 캡션 본문(구분선 앞) 상한. 질문 하나만 쓴다 — 인스타는 첫 줄만 보이고 나머지는 접힌다.
+CAPTION_MAX = 80
+
+CAPTION_SANCTUARY = [
+    ("구분선", "\n—\n"),
+    ("정기성 약속", "매일 밤 한 장, 리틀테일."),
+    ("런칭 예고", "아이가 직접 만드는 동화책, 곧 나와요."),
+]
+
+# 이력 규칙 — RECIPES.md 규칙 1 · DESIGN-STANDARD §1-2.
+#   ⚠️ "1장 스타일 번갈기"는 넣지 않는다. 2026-08-06 폐기됐다(1장은 hook 팝업북 고정,
+#      RECIPES.md 규칙 2). 폐기된 규칙을 코드로 되살리면 문서와 코드가 싸운다.
+HIST_N = 3
+
+
+def load_log(path):
+    """제작 로그(1편 = 1줄 JSON)를 날짜순으로 읽는다. 없으면 빈 이력.
+
+    무인 배치(--append-log)가 도중에 끊기면 마지막 줄이 깨질 수 있다. 그 한 줄 때문에
+    이후 모든 실행이 죽으면 게이트가 fail-closed로 통째로 멈춘다 — viz-coverage.py와
+    같은 방식(경고 후 건너뜀)으로 관대하게 읽는다.
+    """
+    entries = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for i, line in enumerate(f, 1):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entries.append(json.loads(line))
+                except json.JSONDecodeError:
+                    print(f"  (경고) {path} {i}행 JSON 파싱 실패 — 건너뜀", file=sys.stderr)
+                    continue
+    except FileNotFoundError:
+        pass
+    entries.sort(key=lambda e: e.get("date", ""))
+    return entries
+
+
+def hook_signature(slides):
+    """훅의 (유형, 마지막 줄 끝 2글자)를 뽑는다 — 규칙 A7·A8 과 로그 기록용.
+
+    끝 2글자는 **종결 어미의 근사치**다. 형태소 분석기가 없어서 쓰는 대용이고,
+    실측(2026-08-16)에서 잡으려던 것 — 재고 11편이 전부 `…셨죠` 로 끝난 것 — 은 이걸로 잡힌다.
+    완벽하진 않다는 사실은 `docs/HOOKS.md` §5 에 적어뒀다.
+    """
+    if not slides:
+        return None, None
+    h = slides[0]
+    if h.get("type") not in ("hook", "cover"):
+        return None, None
+    ht = str(h.get("hook_type", "")).strip() or None
+    raw = str(h.get("headline") or h.get("title") or "")
+    lines = [l.strip() for l in raw.split("\n") if l.strip()]
+    if not lines:
+        return ht, None
+    tail = re.sub(r'[^\w가-힣]+$', "", lines[-1])
+    return ht, (tail[-2:] if len(tail) >= 2 else None)
+
+
+def check_history(meta, log, hook_type=None, hook_end=None):
+    """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다."""
+    fails = []
+    # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
+    #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
+    #   가 전부 실패한다. daily-run.sh:107 은 drafts/ 의 모든 폴더를 매일 검사하므로,
+    #   초안이 하루 안에 승인되지 않으면 다음날부터 폰 전송이 끊긴다 — fail-closed 사고다.
+    key = (meta.get("date"), meta.get("subtopic"), meta.get("title"))
+    log = [e for e in log
+           if (e.get("date"), e.get("subtopic"), e.get("title")) != key]
+    recent = log[-HIST_N:]
+    prev = log[-1] if log else None
+
+    recipes = [e.get("recipe") for e in recent]
+    if log and meta.get("recipe") in recipes:
+        fails.append(f"A1 레시피: {meta.get('recipe')} 가 최근 {HIST_N}편 {recipes} 에 이미 있음")
+
+    castings = [e.get("casting") for e in recent]
+    if (len(castings) == HIST_N and len(set(castings)) == 1
+            and meta.get("casting") == castings[0]):
+        fails.append(f"A3 캐스팅: 최근 {HIST_N}편이 전부 {castings[0]} — 이번엔 다른 부모로")
+
+    if prev and meta.get("palette") and meta.get("palette") == prev.get("palette"):
+        fails.append(f"A4 팔레트: 직전 편과 같은 {meta.get('palette')} — 연속 중복 금지")
+
+    # A5 는 A1~A4(브랜드가 지루해 보이는 문제)와 결이 다르다. 이건 **내용이 겹치는** 문제다.
+    #   실측(2026-08-07): 5편 중 2편이 P1/이야기 만들기로 같은 칸이었고,
+    #   서브토픽 31칸 중 4칸만 쓰고 있었다. 흐름을 아무리 바꿔도 소재가 같으면 같아 보인다.
+    subtopics = [e.get("subtopic") for e in recent]
+    if log and meta.get("subtopic") and meta.get("subtopic") in subtopics:
+        fails.append(
+            f"A5 서브토픽: {meta.get('subtopic')} 가 최근 {HIST_N}편 {subtopics} 에 이미 있음 — "
+            f"빈 칸에서 고를 것: python3 scripts/viz-coverage.py "
+            f"--topics docs/TOPICS.md --log data/log.jsonl --list-gaps")
+
+    # A6 — 질감 조합. 폼이 같아도 질감이 다르면 다르게 보인다(스펙 §2 확장 ③).
+    #      순서는 의미가 없으므로 집합으로 비교한다.
+    tx = meta.get("texture")
+    if prev and tx and prev.get("texture") and set(tx) == set(prev["texture"]):
+        fails.append(f"A6 질감: 직전 편과 같은 조합 {sorted(tx)} — 5종(rip·grid·tape·hl·arrow) 중 "
+                     f"편당 2개를 직전 편과 다르게 고를 것")
+
+    # ── A7·A8 훅 다양성 (2026-08-16 신설 · C1 — docs/HOOKS.md) ──
+    #   실측: 재고 11편이 hook_type 도 하나, headline 마지막 줄 어미도 `…셨죠` 하나였다.
+    #   레시피를 6종으로 돌려도 훅이 같으면 같은 글로 읽힌다.
+    #   🔴 창 크기를 A1(3편)이 아니라 **2편**으로 잡았다. 3극 로테이션이라
+    #   3편 창이면 매번 남는 유형이 0개가 되어 아무 편도 못 만든다.
+    HOOK_N = 2
+    hook_recent = log[-HOOK_N:]
+
+    prev_types = [e.get("hook_type") for e in hook_recent if e.get("hook_type")]
+    if hook_type and hook_type in prev_types:
+        fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
+                     f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
+
+    prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
+    if hook_end and hook_end in prev_ends:
+        fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
+                     f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
+
+    return fails
+
+
+# 규칙 17 — 부정문의 주어. 「…는 게 아니에요」는 **무엇이 아닌지**를 지목하는 문형이라
+#   그 자리에 주어가 없으면 읽는 사람이 앞 문장 주어를 그대로 끌고 온다.
+#   실측(2026-08-08 copy-referee 5편): 훅 punch 에서 세 번 터졌고 전부 이 꼴이었다.
+#     ❌ 「답을 원하는 게 아니에요」   → headline 이 2인칭이라 **부모** 얘기로 읽힌다
+#     ❌ 「지겨워서 고르는 게 아니에요」 → 누가 지겨운지 없어 뜻이 갈린다
+#     ⭕ 「아이는 답을 원한 게 아니에요」·「이 말이 전부가 아니에요」
+#   ⚠️ 「거예요」·「~가 아니에요」(게 없음)는 넣지 않는다 — 정상 문장까지 걸린다.
+NEG_NO_SUBJ = re.compile(r"(?:는|은|ㄴ)\s*(?:게|것이|거)\s*아니")
+HAS_SUBJ = re.compile(r"(?:아이|아기|애|얘|엄마|아빠|저|제|우리)|[가-힣]+(?:이|가|은|는|한텐|에겐)\s")
+
+
+def load_banned(path="data/banned-phrases.tsv"):
+    """은유 금지 표현을 읽는다. (표현, 왜, 대안) 목록.
+
+    brand/voice.md §1-5 톤 기준선 B 를 기계로 지키는 층이다. 반려될 때마다 이 파일이
+    자란다. 파일이 없거나 깨져도 검수 전체가 죽으면 안 된다 — 조용히 건너뛴다.
+    """
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                parts = line.split("\t")
+                if len(parts) >= 3 and parts[0].strip():
+                    out.append((parts[0].strip(), parts[1].strip(), parts[2].strip()))
+    except OSError:
+        pass
+    return out
+
+
+def load_hook_types(path="docs/SWIPE-FILE.md"):
+    """후킹 라이브러리 표에서 유효한 훅 유형 이름을 읽는다 (공백 제거해 비교).
+
+    🔴 목록을 여기 복제하지 않는다. `SWIPE-FILE.md` 후킹 포맷 라이브러리가 그 표의
+    머리말에 스스로 적어둔 대로 **유일한 권위**다 — 새 유형을 그 표에 추가하면
+    이 게이트가 자동으로 받아준다. 복제하면 두 곳이 어긋나는 순간 낡은 쪽으로 막는다.
+
+    표 형식: `| 8 | **거울형** — 관객이 자기를 목격한다 | 출처 | ... |`
+    → 첫 칸이 숫자이고 둘째 칸이 `**이름**`으로 시작하는 줄에서 이름만 뽑는다.
+    파일이 없거나 표가 바뀌어 0개가 나오면 **검사를 건너뛴다** — 게이트가 오작동해
+    전편을 막는 것보다 조용히 비활성이 낫다(그 사실은 경고로 알린다).
+
+    🔴 **「후킹 포맷 라이브러리」 절 안에서만 읽는다.** 같은 파일의 「1단계 이식 규칙」 표도
+    `| 숫자 | **이름** |` 형태라, 절을 안 자르면 "화자는부모다" 같은 이식 규칙이 훅 유형으로
+    통과된다 (2026-08-16 실측: 유효값이 9개가 아니라 19개로 불었다).
+    """
+    names = set()
+    inside = False
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("## "):
+                    inside = line.strip() == "## 후킹 포맷 라이브러리"
+                    continue
+                if not inside:
+                    continue
+                m = re.match(r"\|\s*\d+\s*\|\s*(?:[^\w|]*\s*)?\*\*([^*]+)\*\*", line)
+                if m:
+                    names.add(re.sub(r"\s+", "", m.group(1)))
+    except OSError:
+        pass
+    return names
+
+
+def hapnida(text):
+    """합니다체 어미를 전부 찾는다.
+
+    `합니다|습니다|입니다` 세 개만 보면 갑니다·옵니다·모릅니다·바뀝니다를 통째로 놓친다
+    (2026-08-06 테스트에서 발견). 합니다체의 실제 구조는 **받침 ㅂ + 니다**이고,
+    한글 음절에서 종성 ㅂ의 인덱스는 17이다. 그래서 종성만 보면 전부 잡힌다.
+    """
+    return [m.group(0) for m in re.finditer(r"([가-힣])니다", text)
+            if (ord(m.group(1)) - 0xAC00) % 28 == 17]
+
+
+def collect(slides):
+    """(슬라이드번호, 필드명, 값, 그 장에 이미지가 있나) 목록으로 편다."""
+    out = []
+    for i, s in enumerate(slides):
+        # `art`(구석 캐릭터컷)는 글자와 안 겹친다. 2줄 제한은 `img`(전면 사진) 장에만 건다.
+        has_img = "img" in s
+        for k, v in s.items():
+            if k in PROSE_KEYS and isinstance(v, str):
+                out.append((i + 1, k, v, has_img))
+            elif k == "items":
+                out += [(i + 1, "items", x, has_img) for x in v]
+            elif k == "lines":
+                out += [(i + 1, "lines", l.get("text", ""), has_img) for l in v]
+    return out
+
+
+def check(folder, log_path="data/log.jsonl"):
+    """(실패목록, 경고목록, 수동목록)을 낸다."""
+    fails, warns, manual = [], [], []
+    sj = os.path.join(folder, "slides.json")
+    if not os.path.exists(sj):
+        sys.exit(f"❌ slides.json 이 없습니다: {sj}")
+    slides = json.load(open(sj, encoding="utf-8"))
+    fields = collect(slides)
+    types = [s.get("type", "?") for s in slides]
+
+    # 1. 해요체 하나 (절대룰 1) — 한 편에 두 어투가 섞이면 계정 목소리가 무너진다
+    for n, k, v, _ in fields:
+        hits = hapnida(v)
+        if hits:
+            fails.append(f"1 해요체: {n}장 {k} — 합니다체 «{', '.join(hits)}» in «{v.splitlines()[0]}»")
+
+    # 2. 제품 언급은 마지막 cta에만 (절대룰 2)
+    for n, k, v, _ in fields:
+        if re.search(r"(동화책|리틀테일|프로필 링크)", v) and n != len(slides):
+            fails.append(f"2 제품위치: {n}장 {k} — 마지막 장이 아닌데 제품을 말함")
+
+    # 3. 가격·할인 (절대룰 5). "무료"는 맥락에 따라 쓸 수 있어 경고로만 둔다
+    for n, k, v, _ in fields:
+        if re.search(r"\d[\d,]*\s*원|할인|세일|반값|프로모|쿠폰", v):
+            fails.append(f"3 가격: {n}장 {k} — «{v}»")
+        elif "무료" in v:
+            warns.append(f"3 가격(경고): {n}장 {k} — «무료» 표현 확인 필요")
+
+    # 4. 타입 다양성 (DESIGN-STANDARD §1)
+    dup = [f"{i+1}장" for i in range(1, len(types)) if types[i] == types[i - 1]]
+    if dup:
+        fails.append(f"4 타입: 연속 중복 {', '.join(dup)}")
+    if len(set(types)) < 5:
+        fails.append(f"4 타입: {len(set(types))}종뿐 (최소 5종)")
+
+    # 4-2. 무거운 폼은 편당 1회 (2026-08-07 신설)
+    #   연속 중복만 막으면 2장과 6장이 둘 다 script 여도 통과한다 — 실제로 통과했고,
+    #   사용자가 "2,6 두개가 겹친다"고 지적했다. 아래 넷은 화면 전체를 자기 구조로 채워서
+    #   떨어져 있어도 "또 봤다"가 된다. note·list·stat·big 은 구조가 가벼워 2회까지 둔다.
+    for t in HEAVY_TYPES:
+        at = [f"{i+1}장" for i, x in enumerate(types) if x == t]
+        if len(at) > 1:
+            fails.append(f"4 타입: 무거운 폼 «{t}» 이 {len(at)}회 ({', '.join(at)}) — 편당 1회")
+
+    # 5. 이력 규칙 — meta.json 이 있어야 판정된다. 없으면 지어내지 말고 사람에게 넘긴다.
+    mf = os.path.join(folder, "meta.json")
+    if os.path.exists(mf):
+        meta = json.load(open(mf, encoding="utf-8"))
+        _ht, _he = hook_signature(slides)
+        fails += check_history(meta, load_log(log_path), _ht, _he)
+    else:
+        manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
+                      " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")
+
+    # 6. 훅 4슬롯 계약 (`.claude/agents/cardnews-writer.md` "훅 4슬롯 계약", 2026-08-07 확정)
+    #   🔴 전 버전은 headline 에 아이·엄마 같은 **주어 낱말**이 있는지만 봤다. 그런데 계약은
+    #   headline 을 **2인칭(당신)**으로 쓰라고 정했으므로 "가슴이 철렁하셨죠"가 매번 경고로
+    #   걸렸다 — 규칙이 계약과 싸우면 경고를 아무도 안 읽게 된다. 계약대로 다시 짠다.
+    #   기계 판정이 거칠어 전부 **경고**다(무인 배치를 막지 않는다).
+    h0 = slides[0]
+    head = (h0.get("headline") or h0.get("said") or "").replace("\n", " ")
+    # (a) 장면이 그려지는가 — 아이 대사(따옴표)나 등장인물 낱말 중 하나는 있어야 한다
+    if not (re.search(r"[“\"'‘][^”\"'’]+[”\"'’]", head)
+            or re.search(r"(아이|아빠|엄마|우리|아기)", head)):
+        warns.append(f"6 훅(경고): 장면이 안 그려짐 — 아이 대사도 등장인물도 없다 «{head}»")
+    # (b) 부모를 2인칭으로 부르는가 — 계약상 headline 2줄째는 부모의 몸 반응을 지목한다
+    if not re.search(r"(셨|시죠|세요|시나요|십니까)", head):
+        warns.append(f"6 훅(경고): 부모를 2인칭으로 안 부름 — «{head}»"
+                     " (계약: “…를 듣고” / “…하셨죠”)")
+    # (c) punch 가 답을 주면 넘길 이유가 사라진다 — 계약상 punch 는 전제만 깬다
+    punch = (h0.get("punch") or "").replace("\n", " ")
+    if re.search(r"(세요|십시오)", punch):
+        warns.append(f"6 훅(경고): punch 가 답을 준다 — «{punch}»"
+                     " (punch 는 전제만 깨고, 방법은 본문에서)")
+
+    # 7. 길이 상한 (문장 규칙 2)
+    for n, k, v, has_img in fields:
+        lines = v.count("\n") + 1
+        if k in TITLE_KEYS and lines > 2:
+            fails.append(f"7 길이: {n}장 {k} {lines}줄 (제목 상한 2줄)")
+        elif k in BODY_KEYS and lines > (2 if has_img else 3):
+            fails.append(f"7 길이: {n}장 {k} {lines}줄 (이미지 있는 장 상한 2줄)"
+                         if has_img else f"7 길이: {n}장 {k} {lines}줄 (본문 상한 3줄)")
+
+    # 8. 타겟 연령 — 정본은 4~8세(CLAUDE.md). 다른 구간이 섞이면 8세 부모가 이탈한다
+    for n, k, v, _ in fields:
+        for m in re.finditer(r"(\d)\s*[~\-–]\s*(\d)\s*세", v):
+            if (m.group(1), m.group(2)) != ("4", "8"):
+                fails.append(f"8 연령: {n}장 {k} — «{m.group(0)}» (정본 4~8세)")
+
+    # 9. badge 는 원형 번호 배지다(cardnews.html:338). 길면 알약 밖으로 새어 글자가 사라진다.
+    #    kicker·label 은 넓은 라벨이라 12자에서도 정상이므로 일괄 규칙을 걸지 않는다.
+    for n, k, v, _ in fields:
+        if k == "badge" and len(v.replace("\n", "").strip()) > 2:
+            fails.append(f"9 badge: {n}장 — «{v}» ({len(v)}자). 번호 배지는 1~2자, 설명은 kicker로")
+
+    # 10. em dash — 슬라이드 산문에는 쓰지 않는다(캡션 구분선만 예외)
+    for n, k, v, _ in fields:
+        if "—" in v or "–" in v:
+            fails.append(f"10 em dash: {n}장 {k} — «{v}»")
+
+    # 14. 훅 슬롯 중복 — punch 와 sub 가 같은 말을 하면 안 된다 (2026-08-07 신설)
+    #   사고: punch «무슨 일이 있었는지는 안 말해요» + sub «저도 무슨 일이 있었는지는 안
+    #   물어봤더라고요» — 네 슬롯 중 둘이 같은 말이라 훅이 실제로는 세 슬롯이었다.
+    #   훅 4슬롯 계약은 .claude/agents/cardnews-writer.md 를 보라.
+    if slides:
+        h = slides[0]
+        def toks(s):
+            # 마크업을 걷어내고 두 글자 이상 어절만 센다 — "안"·"그" 같은 한 글자는
+            # 우연히 겹쳐도 중복이 아니다.
+            s = re.sub(r"\[\[|\]\]|==|\*\*|\{\{|\}\}", "", s or "")
+            return {w for w in re.split(r"\s+", s) if len(w.strip(".,?!“”\"'")) >= 2}
+        dup = toks(h.get("punch")) & toks(h.get("sub"))
+        if len(dup) >= 2:
+            fails.append(
+                f"14 훅 슬롯: punch 와 sub 가 «{'», «'.join(sorted(dup))}» 를 같이 씁니다. "
+                "punch 는 전제 깨기, sub 는 1인칭 고백이라 같은 낱말을 쓰면 슬롯 하나가 죽는다")
+
+    # 17. 부정문에 주어가 없다 (2026-08-08 신설)
+    #   copy-referee 셋이 독립적으로 같은 결함을 짚었다. 계약 문서에 "punch 에 주어를
+    #   빠뜨리지 않는다"고 써두고도 세 편에서 반복했다 — 문서만으론 안 지켜진다.
+    #   🔴 **1장(훅)에만 건다.** 본문에서는 그 장 `title` 이 주어를 세워주므로
+    #   「속이려는 게 아니에요」 같은 문장이 자연스럽다 — 전 장에 걸었더니 정상 카피가 걸렸다.
+    #   훅은 다르다: 계약상 `headline` 이 **2인칭(부모)**이라, 주어 없는 다음 줄은
+    #   반드시 부모 얘기로 읽힌다. 그래서 훅에서만 확정적으로 뒤집힌다.
+    #   본문의 주어 누락은 기계로 못 가른다 — `copy-referee` 검사 항목 2가 맡는다.
+    for n, k, v, _ in fields:
+        if n != 1 or k not in ("punch", "sub", "headline"):
+            continue
+        for ln in v.split("\n"):
+            m = NEG_NO_SUBJ.search(ln)
+            if m and not HAS_SUBJ.search(ln[:m.start()] + " "):
+                fails.append(
+                    f"17 주어: 1장 {k} — «{ln}» 에 **무엇이** 아닌지가 없다. "
+                    "훅은 headline 이 2인칭이라 주어 없는 줄이 부모 얘기로 읽힌다")
+
+    # 16. 은유 금지 표현 (2026-08-07 신설 — brand/voice.md §1-5 톤 기준선 B)
+    #   규칙 13은 [[ ]] 로 감싼 개념어만 센다. 마크업 없는 은유("이야기의 마지막 줄")는
+    #   그냥 통과했다. 반려된 표현을 목록에 쌓아 기계로 막는다.
+    #   목록에 없는 **새** 은유는 copy-referee 에이전트가 잡는다 — 이 규칙만으론 안 된다.
+    banned = load_banned()
+    for n, k, v, _ in fields:
+        for phrase, why, alt in banned:
+            if phrase in v:
+                fails.append(f"16 은유: {n}장 {k} — «{phrase}» ({why}). 대안: {alt}")
+
+    # 15. 훅 제목이 렌더에서 3줄로 밀리지 않는가 (2026-08-07 신설 · 2026-08-15 재조준)
+    #   `headline` 은 92px 이라 한 줄에 한글 9자쯤밖에 안 들어간다(2026-08-07 풀블리드 훅
+    #   기준). 소스에 \n 이 하나여도 줄이 길면 브라우저가 3줄로 접는다 — 줄 수만 세는
+    #   규칙은 이걸 못 잡았고, 실제로 4편 중 3편이 3줄로 나왔다. 폭을 재서 막는다.
+    #   원래 폭 = 1080 - 좌우 104px 여백. 글자폭은 실측 근사치다(정확한 조판이 아니라 하한선).
+    #   2026-08-15 재조준: 훅이 종이 2슬롯(배지+제목)으로 바뀌며(Task 1, 커밋 9d03538)
+    #   여백·서체가 통째로 바뀌었다 — 종이 안쪽 여백 84px·제목 72px·letter-spacing -.025em.
+    #   새 폭 = 1080 - 84×2 = 912px. 자당 폭은 72px × (1 - .025) ≈ 70.2px 의 하한 근사로
+    #   70을 쓴다. `punch`는 더 이상 1장에 렌더되지 않으므로(설계 스펙 §3 "폐지되는 슬롯")
+    #   검사에서 뺀다.
+    #   🔴 2026-08-15 재리뷰에서 바로잡음: 자당 가중치는 한글 70이 최대이고 라틴·전각(35)·
+    #   공백(23)은 그보다 낮다 — "라틴·전각 혼용을 대비한 하한선"이라던 이전 서술은 반대로
+    #   틀렸다(혼용 입력은 오히려 폭이 더 낮게 잡힌다). 규칙 20(≤12자)을 통과한 줄은
+    #   최대 12×70=840px 이라 912px 를 넘을 수 없으므로, **규칙 15는 headline에 대해
+    #   지금 독립적으로 발화하지 않는다.** 그런데도 지우지 않고 남기는 이유는 하나뿐이다:
+    #   규칙 20의 글자 수 상한이 다시 오르면 이 규칙이 되살아난다 — 그 상한은 이번 건에서만도
+    #   13→12로 한 번 움직였다(scripts/check-slides.py 규칙 20 참고). 지운 뒤 상한이 오르면
+    #   이 폭 게이트를 처음부터 다시 설계해야 한다.
+    #   🔴 2026-08-15 재리뷰 F1: 위 재조준은 1장의 **타입**을 안 가리고 상수를 통째로
+    #   갈아끼웠다. 그런데 렌더러는 타이포형 훅을 `cover` 타입으로도 지원한다
+    #   (brand/templates/cardnews.html:632, "1장은 타입이 hook이든 cover든 훅이므로" —
+    #   :559-560의 2026-08-06 주석). cover 의 `.headline`은 이번 개정에서 **안 바뀌었다**:
+    #   여전히 92px(:401)이고 `padding-right: 260px`(:412)이 걸려 가용 폭이 약 612px다.
+    #   그리고 규칙 20은 타입이 정확히 `hook`인 장만 본다(`s.get("type") != "hook"`) —
+    #   cover 는 규칙 20의 보호를 받지 못하므로 규칙 15가 cover 경로의 유일한 방어선이다.
+    #   상수를 새 훅 규격(912/70)으로 일괄 적용하면 cover 장에는 실제 가용폭(≈612px)보다
+    #   훨씬 느슨한 상한이 걸려, 규칙 15가 애초에 생긴 이유(2026-08-07, 4편 중 3편이
+    #   3줄로 밀림)로 되돌아간다. 그래서 1장의 타입으로 상수를 가른다:
+    #   type == "hook" → 새 값(912/70, 이번 개정 그대로) · 그 외(cover 등) → 옛 값
+    #   (872/90, 2026-08-07 원안 그대로 — cover 렌더가 안 바뀌었으므로 옛 게이트가 맞다).
+    hook1_type = slides[0].get("type") if slides else None
+    if hook1_type == "hook":
+        HOOK_W, per, char_limit_msg = 912, 70, "12"   # 72px × (1 - .025em 근사) 한글 한 글자
+    else:
+        HOOK_W, per, char_limit_msg = 872, 90, "9"    # cover — 92px 풀블리드 훅, 안 바뀜
+    for n, k, v, _ in fields:
+        if n != 1 or k != "headline":
+            continue
+        for ln in v.split("\n"):
+            w = sum(per if "\uac00" <= c <= "\ud7a3" else (23 if c == " " else per // 2)
+                    for c in ln)
+            if w > HOOK_W:
+                fails.append(
+                    f"15 훅 폭: 1장 {k} «{ln}» 이 한 줄에 안 들어간다(추정 {w}px > {HOOK_W}px)"
+                    f" — 렌더에서 3줄로 밀린다. 한글 {char_limit_msg}자 안쪽으로 줄일 것")
+
+    # 13. 개념어 사슬 — 한 개념을 여러 낱말로 돌려쓰지 않는다 (2026-08-07 신설)
+    #   사고: 「마지막 줄 / 결론 / 앞부분 / 장면」 넷이 전부 같은 뜻이었다. 매 장 새 낱말을
+    #   배워야 해서 아무도 못 알아들었다. humanizer §11 Elegant Variation 그대로인데,
+    #   humanizer 는 필드 단위로만 봐서 편 전체를 관통하는 낱말을 못 본다.
+    #   1장(훅)·마지막 장(CTA)은 개념 전개가 아니라 호명이라 세지 않는다.
+    concepts = {}
+    for n, k, v, _ in fields:
+        if n == 1 or n == len(slides):
+            continue
+        for w in re.findall(r"\[\[(.+?)\]\]", v):
+            concepts.setdefault(w.strip(), []).append(f"{n}장")
+    if len(concepts) > CONCEPT_MAX:
+        detail = " · ".join(f"«{w}»({at[0]})" for w, at in concepts.items())
+        fails.append(
+            f"13 개념어: 본문에 서로 다른 개념어 {len(concepts)}개 (상한 {CONCEPT_MAX}) — {detail}. "
+            "같은 뜻이면 한 낱말로 통일하고, 다른 뜻이면 한 편에 담지 말고 다음 편으로 뺀다")
+
+    # 11~12. 캡션
+    cf = os.path.join(folder, "caption.txt")
+    if not os.path.exists(cf):
+        fails.append("11 캡션: caption.txt 가 없습니다 (자동 게시가 실패한다)")
+    else:
+        cap = open(cf, encoding="utf-8").read()
+        # 본문 = 구분선 앞. 예전엔 `#`(해시태그) 앞으로 잘랐지만 해시태그를 안 쓰기로
+        # 하면서 기준이 사라졌다. 구분선은 성역이라 항상 있다.
+        body = cap.split("\n—\n")[0].strip()
+        # 연령·해요체는 캡션에도 똑같이 건다 — 슬라이드만 보면 캡션으로 새어 나간다
+        for m in re.finditer(r"(\d)\s*[~\-–]\s*(\d)\s*세", body):
+            if (m.group(1), m.group(2)) != ("4", "8"):
+                fails.append(f"8 연령: 캡션 — «{m.group(0)}» (정본 4~8세)")
+        for h in hapnida(body):
+            fails.append(f"1 해요체: 캡션 — 합니다체 «{h}»")
+        for phrase, why, alt in load_banned():
+            if phrase in body:
+                fails.append(f"16 은유: 캡션 — «{phrase}» ({why}). 대안: {alt}")
+
+        # 11. 캡션 본문 = 질문 하나 (2026-08-07 사용자 확정)
+        #   인스타는 두 줄쯤에서 "더보기"로 접힌다. 접히기 전에 보이는 건 첫 줄뿐이니
+        #   거기에 질문을 놓고 끝낸다. 이야기는 이미 8장이 했다.
+        #   (2026-08-04: 1,185자 캡션 사고 → 400자로 줄임 → 2026-08-07: 질문 하나로 확정)
+        if len(body) > CAPTION_MAX:
+            fails.append(f"11 캡션: 본문 {len(body)}자 (상한 {CAPTION_MAX}자 — 질문 하나만 쓴다)")
+        if not body.endswith("?"):
+            fails.append(f"11 캡션: 본문이 물음표로 안 끝난다 — «{body[-30:]}»")
+        # 🔴 인용된 아이 대사 안의 물음표는 세지 않는다 (2026-08-07 오탐 수정).
+        #   «아이가 “왜?”라고 물으면 뭐라고 답하세요?» 는 읽는 사람에게 던지는 질문이 하나다.
+        #   우리 목소리는 아이 말을 자주 인용하므로 안 고치면 계속 걸린다.
+        outside = re.sub(r"[“\"'‘][^”\"'’]*[”\"'’]", "", body)
+        if outside.count("?") > 1:
+            fails.append(f"11 캡션: 인용 밖 물음표가 {outside.count('?')}개 — 질문은 하나다")
+
+        for name, needle in CAPTION_SANCTUARY:
+            if needle not in cap:
+                fails.append(f"12 캡션 성역: {name} 블록이 없습니다")
+
+        # 12. 캡션에는 해시태그를 쓰지 않는다 — 첫 댓글로 간다 (ADR-0014, 2026-08-15)
+        #   2026-08-07엔 "해시태그를 아예 안 쓴다"였다. 게시 3편의 도달이 0으로 나온 뒤
+        #   해시태그를 첫 댓글에 3~5개 달기로 바꿨다. **캡션 미학은 그대로 지킨다** —
+        #   개수 검사는 규칙 18(reach.json)이 한다.
+        #   🔴 브리프 원문은 "규칙 17"이라 적었으나 이 파일엔 이미 규칙 17(부정문 주어,
+        #   2026-08-08 신설)이 있다 — 도달 패키지는 18~19로 밀어서 번호 충돌을 피한다.
+        tags = cap.count("#")
+        if tags:
+            fails.append(f"12 해시태그: 캡션에 {tags}개 — 해시태그는 첫 댓글(reach.json)로 간다")
+
+    # 18~19. 도달 패키지 (ADR-0014 · 2026-08-15 신설)
+    #   게시물이 사람에게 닿을 경로가 하나도 없어 3편의 도달이 0이었다. 그 경로를 여기서 강제한다.
+    #   🔴 브리프 원문 번호는 17~18이지만, 이 파일은 이미 규칙 17(부정문 주어)을 쓰고 있어
+    #   충돌한다 — 18~19로 밀었다.
+    rf = os.path.join(folder, "reach.json")
+    if not os.path.exists(rf):
+        fails.append("18 도달: reach.json 이 없습니다 (make-reach.py 로 만듭니다)")
+    else:
+        reach = json.load(open(rf, encoding="utf-8"))
+        n = len(reach.get("hashtags", []))
+        if not (3 <= n <= 5):
+            fails.append(f"18 도달: 해시태그 {n}개 — 3~5개입니다 (ADR-0014)")
+        if not reach.get("alt", "").strip():
+            fails.append("18 도달: alt(대체 텍스트)가 비어 있습니다 — 검색 표면이라는 전제는 미확인입니다(EXTERNAL-FACTS.md 미검증)")
+        # 19. 키워드가 캡션에 실제로 들어 있는가.
+        #   reach.json 에만 적고 캡션에 없으면 추천 분류에 아무 영향이 없다.
+        #   절단 기준(구분선 앞 · strip)은 규칙 11의 `body = cap.split("\n—\n")[0].strip()`과
+        #   동일해야 한다 — 두 곳이 갈리면 조용히 어긋난다.
+        cap_body = ""
+        if os.path.exists(cf):
+            cap_body = open(cf, encoding="utf-8").read().split("\n—\n")[0].strip()
+        for kw in reach.get("keywords", []):
+            if kw not in cap_body:
+                fails.append(f"19 도달: 키워드 «{kw}» 가 캡션 본문에 없습니다")
+        if not reach.get("keywords"):
+            fails.append("19 도달: 키워드가 0개입니다 — 추천 분류가 캡션을 읽습니다")
+
+    # 20. 훅 제목은 2줄까지 (2026-08-15 신설)
+    #   3줄이면 종이(912px)를 넘고, 한 줄이 길면 자동 줄바꿈이 일어나 결과적으로 3줄이 된다.
+    #   ~~줄당 12자~~ 🔴 폐기(2026-08-16) — 사용자가 직접 고친 제목 11편(22줄)을 재보니
+    #   6줄이 이 글자 수 상한에 걸렸는데, 실제 폭으로는 22줄 **전부** 통과했다
+    #   (가장 긴 줄도 909px < 종이 안쪽 폭 912px). 원인은 이 셈법이 공백·따옴표를 한글과
+    #   똑같이 "1글자"로 셌기 때문이다 — 실측 폭은 한글 70px, 공백 23px(≈1/3), 따옴표
+    #   35px(≈1/2)로 서로 다르다(규칙 15 참고). 즉 글자 수는 틀린 잣대였고, 조판 폭을 직접
+    #   재는 규칙 15가 이미 있었다(HOOK_W=912, 자당 70/23/35). 그래서 여기서는 줄 수만
+    #   본다 — 3줄 방지는 이 규칙, 폭 방지는 규칙 15 하나로 역할을 나눈다.
+    HOOK_MAX_LINES = 2
+    for s in slides:
+        if s.get("type") != "hook":
+            continue
+        lines = [ln for ln in str(s.get("headline", "")).split("\n") if ln.strip()]
+        if len(lines) > HOOK_MAX_LINES:
+            fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
+
+    # 21. 성과·서열 언어 금지 (2026-08-16 신설 — 이식 규칙 T4)
+    #   근거: 같은 카테고리 안에서 브랜드가 두 축으로 갈린다.
+    #     놀이 축 — Toca Boca "게임이 아니라 디지털 장난감"·"규칙도 레벨도 정해진 결말도 없다"
+    #     성과 축 — 밀크T "1등 교과서가 만든 스마트학습"·"최상위권의 공식"
+    #   우리는 N원 단일가에 성적을 약속하지 않는 창작 제품이라 성과 축에서 이길 근거가 없다.
+    #   판정 일정과 합격선은 docs/SCORECARD.md 규칙 원장 T4 가 권위다.
+    #
+    #   🔴 목록을 좁게 잡았다. "완성"·"점수" 같은 낱말은 우리 맥락에서 멀쩡히 쓰인다
+    #   ("아이가 이야기를 완성했어요"). **서열·성취를 재는 말만** 넣는다 —
+    #   넓은 금지어는 카피를 죽이고, 죽은 게이트는 곧 꺼진다.
+    RANK_WORDS = [
+        "1등", "일등", "최상위", "상위권", "등수", "석차",
+        "레벨업", "선행학습", "학습 효과", "학습효과", "경쟁력", "실력 향상",
+    ]
+    rank_hits = []
+    for n, k, v, _ in fields:
+        for w in RANK_WORDS:
+            if w in v:
+                rank_hits.append(f"{n}장 {k}: «{w}»")
+    if os.path.exists(cf):
+        cap_all = open(cf, encoding="utf-8").read()
+        for w in RANK_WORDS:
+            if w in cap_all:
+                rank_hits.append(f"캡션: «{w}»")
+    for hit in rank_hits:
+        fails.append(f"21 놀이 언어: 성과·서열 표현 — {hit} (SCORECARD T4)")
+
+    # ── 라벨 게이트 (2026-08-16 신설 — SCORECARD 층 1의 절반은 라벨 강제다) ──
+    #   무엇을 썼는지 안 적으면 도달 데이터가 와도 편을 가를 수 없다.
+    #   금지가 아니라 **기록 강제**라 카피를 제약하지 않는다.
+    meta = {}
+    mp = os.path.join(folder, "meta.json")
+    if os.path.exists(mp):
+        try:
+            meta = json.load(open(mp, encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+    series = str(meta.get("series", "")).upper()
+
+    # 22. 훅 유형 라벨 (T2)
+    hook_slide = slides[0] if slides else {}
+    if hook_slide.get("type") in ("hook", "cover"):
+        ht = str(hook_slide.get("hook_type", "")).strip()
+        if not ht:
+            fails.append("22 라벨: 1장에 hook_type 이 없습니다 — "
+                         "라벨이 없으면 도달 데이터가 와도 훅 유형을 못 가릅니다 (SCORECARD T2)")
+        else:
+            valid = load_hook_types()
+            if not valid:
+                warns.append("22 라벨: SWIPE-FILE 후킹 라이브러리를 못 읽어 hook_type 값 검사를 건너뜁니다")
+            elif re.sub(r"\s+", "", ht) not in valid:
+                fails.append(f"22 라벨: hook_type «{ht}» 가 SWIPE-FILE 후킹 라이브러리에 없습니다 — "
+                             "새 유형이면 그 표에 줄을 먼저 추가하세요")
+
+    # 26. CTA 약속 라벨 (T5) — negative(안 하는 것) | regular(정기성) | none
+    cta_slide = next((s for s in slides if s.get("type") == "cta"), None)
+    if cta_slide is not None:
+        cp = str(cta_slide.get("cta_promise", "")).strip()
+        if cp not in ("negative", "regular", "none"):
+            fails.append(f"26 라벨: cta 장의 cta_promise 가 «{cp or '없음'}» 입니다 — "
+                         "negative|regular|none 중 하나여야 합니다 (SCORECARD T5)")
+
+    # 24. 아이 호칭 금지 (T1) — 수신자는 부모다
+    #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는
+    #   말이라 거기서 아이를 부르는 건 정상이다. 서술문에서 독자를 아이로 부르는 것만 잡는다.
+    KID_ADDRESS = ["친구들", "어린이 여러분", "얘들아", "우리 친구", "여러분!"]
+    QUOTED_KEYS = {"lines", "said", "after", "bad", "good", "items"}
+    for n, k, v, _ in fields:
+        if k in QUOTED_KEYS:
+            continue
+        for w in KID_ADDRESS:
+            if w in v:
+                fails.append(f"24 화자: {n}장 {k} 가 아이를 부릅니다 — «{w}». "
+                             "수신자는 부모입니다 (SCORECARD T1)")
+
+    # 23·25. 시리즈 B(아이 창작 쇼케이스) 전용 게이트
+    #   🔴 시리즈 A(부모 조언)에는 안 건다. T6·T3 둘 다 근거가 **캐릭터 주도 시리즈**에서 나왔고
+    #   (핑크퐁 캐릭터별 채널 · Things I Have Drawn 병치), 재고 11편은 전부 A다.
+    #   유예가 아니라 적용 범위다 — 날짜로 봐주면 규칙이 흐려진다.
+    if series == "B":
+        # 23. 밀리 고유명 (T6)
+        cap_txt = open(cf, encoding="utf-8").read() if os.path.exists(cf) else ""
+        cta_txt = json.dumps(cta_slide, ensure_ascii=False) if cta_slide else ""
+        if "밀리" not in cap_txt and "밀리" not in cta_txt:
+            fails.append("23 고유명: 시리즈 B인데 캡션·CTA 어디에도 «밀리» 가 없습니다 — "
+                         "캐릭터는 고유명으로 앞세웁니다 (SCORECARD T6)")
+
+        # 25. 원본↔결과 병치 (T3)
+        has_pair = any(s.get("type") in ("compare", "before_after") for s in slides)
+        if not has_pair:
+            fails.append("25 병치: 시리즈 B인데 원본→결과를 나란히 놓는 장(compare)이 없습니다 — "
+                         "병치를 빼면 감탄이 안 납니다 (SCORECARD T3, 실측 2,600배)")
+
+    return fails, warns, manual
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--quiet", action="store_true", help="실패만 출력")
+    ap.add_argument("--log", default="data/log.jsonl", help="제작 로그(이력 규칙의 근거)")
+    ap.add_argument("--append-log", action="store_true",
+                    help="전부 통과했을 때만 meta.json 을 로그에 1줄 추가")
+    a = ap.parse_args()
+
+    if not os.path.isdir(a.folder):
+        sys.exit(2)
+
+    fails, warns, manual = check(a.folder, a.log)
+    name = os.path.basename(a.folder.rstrip("/"))
+
+    if fails:
+        print(f"❌ 검수 실패 — {name} ({len(fails)}건)")
+        for f in fails:
+            print(f"   {f}")
+    elif not a.quiet:
+        print(f"✅ 검수 통과 — {name}")
+
+    if not a.quiet:
+        for w in warns:
+            print(f"   ⚠️  {w}")
+        for m in manual:
+            print(f"   👤 {m}")
+
+    # 통과 + meta.json 이 있을 때만 이력에 남긴다. 실패한 편이 다음 편의 기준이 되면 안 된다.
+    mf = os.path.join(a.folder, "meta.json")
+    if a.append_log and not fails and os.path.exists(mf):
+        record = json.load(open(mf, encoding="utf-8"))
+        # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
+        #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
+        #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
+        try:
+            _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
+            _ht, _he = hook_signature(_sl)
+            if _ht:
+                record["hook_type"] = _ht
+            if _he:
+                record["hook_ending"] = _he
+        except (OSError, ValueError):
+            pass
+        with open(a.log, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        if not a.quiet:
+            print(f"   📝 이력 추가됨: {a.log}")
+
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

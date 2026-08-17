@@ -11,8 +11,6 @@
       "Write(/~/dev/little-tale-marketing/**)",
       "Edit(/~/dev/little-tale-marketing/**)",
       "Read(/~/dev/wonder-words-ai/docs/**)",
-
-      "Bash(./scripts/gen-illustration.sh:*)",
       "Bash(./scripts/collect-youtube.sh:*)",
       "Bash(python3 -m http.server:*)",
       "Bash(/Applications/Google Chrome.app/Contents/MacOS/Google Chrome:*)",
@@ -26,7 +24,22 @@
       "Bash(rm -rf /tmp/lt-*)",
       "Bash(rm -f brand/_render.html)",
       "Bash(sips:*)",
-      "Bash(jq:*)"
+      "Bash(jq:*)",
+      "Bash(./scripts/gen-scene.sh:*)",
+      "Bash(python3 scripts/lt-index.py:*)",
+      "Bash(python3 scripts/viz-duration.py:*)",
+      "Bash(python3 scripts/viz-coverage.py:*)",
+      "Bash(bash scripts/lt-query.sh:*)",
+      "Bash(bash scripts/viz-render.sh:*)",
+      "Bash(./scripts/collect-comments.sh:*)",
+      "Bash(./scripts/collect-naver.sh:*)",
+      "Bash(./scripts/collect-shorts.sh:*)",
+      "Bash(sqlite3 data/index.db:*)",
+      "Bash(./scripts/log-post.sh:*)",
+      "Bash(python3 scripts/make-reach.py:*)",
+      "Bash(python3 scripts/score-rules.py:*)",
+      "Bash(./scripts/analyze-reel.sh:*)",
+      "Bash(python3 scripts/check-storyboard.py:*)"
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",

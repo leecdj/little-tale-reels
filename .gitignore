@@ -13,3 +13,27 @@ logs/
 output/**/*.png
 *.mp4
 *.mp3
+
+# 데이터 인덱스 — 원자료 JSON에서 재생성된다 (lt-index.py ingest)
+data/index.db
+out/*.svg
+out/*.png
+
+# 외부 원자료 — 재수집 가능하고 타인이 쓴 텍스트다
+data/comments/
+data/naver/
+.superpowers/
+
+# 런타임 상태·캐시 — 실행할 때마다 바뀐다
+__pycache__/
+.telegram-offset
+
+# 렌더 중간물 — slides.json / storyboard.json 에서 재생성된다
+brand/_r/
+
+# 훅이 만드는 덮어쓰기 스냅샷 (snapshot-before-write.sh)
+_versions/
+
+# 제작 로그 백업본 — 디스크엔 남기고 추적만 안 한다 (2026-08-16)
+data/log.jsonl.bak
+data/log.jsonl.*batch

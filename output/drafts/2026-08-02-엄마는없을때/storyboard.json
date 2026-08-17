@@ -1,0 +1,151 @@
+{
+  "meta": {
+    "title": "엄마는 내가 없을 때 뭐 해?",
+    "pillar": "P2 정서·공감",
+    "theme": "가족",
+    "casting": "엄마",
+    "note": "드라마 구조(기승전결) — 정지 해설 프레임 폐기. 화면이 39초 내내 움직인다. 선생님은 마지막 착지에서 장면 위 코멘터리로만 1회 등장한다.",
+    "structure": "drama"
+  },
+  "cuts": [
+    {
+      "n": 0,
+      "kind": "title",
+      "sec": 4,
+      "beat": "훅 · 제목",
+      "img": "d1.png",
+      "title": "엄마랑 ==떨어지기 싫어==할 때",
+      "question": "어떻게 말해줘야 할까요?",
+      "vo": [
+        {
+          "speaker": "teacher",
+          "text": "엄마랑 떨어지기 싫어할 때, 어떻게 말해줘야 할까요?",
+          "emotion": "normal"
+        }
+      ]
+    },
+    {
+      "n": 1,
+      "kind": "scene",
+      "sec": 4,
+      "beat": "기 · 훅",
+      "emotion": "이별",
+      "scene": "어린이집 정문 앞 아침. 밀리가 두 손으로 엄마의 노란 가디건 자락을 꽉 붙잡고 올려다본다.",
+      "motion": "밀리가 옷자락을 더 꽉 쥔다. 카메라 고정.",
+      "vo": [
+        {
+          "speaker": "child",
+          "text": "엄마는 내가 없을 때 뭐 해?"
+        }
+      ],
+      "img": "d1.png"
+    },
+    {
+      "n": 2,
+      "kind": "scene",
+      "sec": 6,
+      "beat": "승 · 시도",
+      "emotion": "좌절",
+      "scene": "엄마가 밀리의 손을 부드럽게 떼어내며 일어선다. 시선은 이미 문 쪽을 향한다.",
+      "motion": "손이 떨어지고 엄마가 몸을 돌린다.",
+      "vo": [
+        {
+          "speaker": "mom",
+          "text": "금방 올게. 조금만 기다려.",
+          "emotion": "normal"
+        },
+        {
+          "speaker": "child",
+          "text": "금방이 언제야?"
+        }
+      ],
+      "img": "d2.png",
+      "caption": "❌"
+    },
+    {
+      "n": 3,
+      "kind": "scene",
+      "sec": 4,
+      "beat": "승 · 실패",
+      "emotion": "좌절",
+      "scene": "문이 닫힌 복도에 밀리 혼자. 가방을 끌어안고 고개를 숙인다.",
+      "motion": "고개가 천천히 내려간다.",
+      "img": "d3.png",
+      "vo": [
+        {
+          "speaker": "child",
+          "text": "엄마…",
+          "emotion": "whisper"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "kind": "scene",
+      "sec": 8,
+      "beat": "전 · 반전",
+      "emotion": "관계",
+      "scene": "다음 날 아침. 엄마가 무릎을 꿇고 밀리의 손바닥에 손가락으로 하트를 그려준다. 둘 다 손바닥을 본다.",
+      "motion": "손가락이 하트를 그리고 하트가 반짝인다.",
+      "vo": [
+        {
+          "speaker": "mom",
+          "text": "엄마 손, 여기 두고 갈게."
+        },
+        {
+          "speaker": "child",
+          "text": "이거 안 지워져?"
+        },
+        {
+          "speaker": "mom",
+          "text": "안 지워져."
+        }
+      ],
+      "img": "d4.png"
+    },
+    {
+      "n": 5,
+      "kind": "scene",
+      "sec": 4,
+      "beat": "전 · 결과",
+      "emotion": "기쁨",
+      "scene": "밀리가 하트 그려진 손바닥을 가슴에 꼭 붙이고 환하게 웃는다.",
+      "motion": "손바닥을 가슴에 붙이고 웃음이 번진다.",
+      "img": "d5.png",
+      "vo": [
+        {
+          "speaker": "child",
+          "text": "엄마 손이다!",
+          "emotion": "happy"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "kind": "scene",
+      "sec": 6,
+      "beat": "결 · 착지",
+      "emotion": "기쁨",
+      "scene": "밀리가 어린이집 안으로 뛰어 들어가고 엄마가 뒤에서 손을 흔든다. 뒷모습.",
+      "motion": "밀리가 뛰어가고 엄마 손이 흔들린다.",
+      "teacherCommentary": true,
+      "vo": [
+        {
+          "speaker": "teacher",
+          "text": "아이는 시계를 못 봐요. 그런데 손바닥은 볼 수 있어요.",
+          "emotion": "normal"
+        }
+      ],
+      "img": "d6.png"
+    }
+  ],
+  "cta": {
+    "sec": 5,
+    "variant": "R1",
+    "img": "cta.png",
+    "title": "이런 질문은 늘 갑자기 와요",
+    "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+  }
+}
