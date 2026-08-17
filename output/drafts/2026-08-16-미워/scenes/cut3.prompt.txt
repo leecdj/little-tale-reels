@@ -1,3 +1,25 @@
-Evening kitchen at a small child's eye level. A mother stands at the sink on the RIGHT with her back turned — her WHOLE figure from head to skirt is visible, holding a bowl and dish cloth, NO phone. On the LEFT, a little girl with curly orange hair in a yellow raincoat and red boots stands two steps behind her, her whole body visible, looking UP at her mother's back. Both figures are complete — neither is cut in half by the edge of the picture. The girl's face is in the upper half. Kitchen cabinets, floor and a small mat fill the lower part of the picture. Warm evening light. The scene fills the whole frame.
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
 
---- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 9:16 · 배경: scene
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· Milli's head is LARGE: head width is about 30-45% of the picture width.
+· The top of her hair sits at about the 8% height line, INSIDE the frame with a small gap
+  above it. Her hair must not touch or be cut by the top edge.
+· Her chin ends above the 55% height line.
+· The bottom 25% of the frame holds no face and no key prop — a caption box sits there.
+· Milli always wears her YELLOW RAINCOAT and RED BOOTS.
+· 🔴 THE MOTHER IS ALWAYS THE SAME PERSON: BROWN hair tied back, a soft yellow top and a
+  MINT skirt. Never blonde, never black-haired, never blue clothes. If she is out of focus,
+  she is still brown-haired in a yellow top.
+· 🔴 NOTHING DRAWN ON TOP OF THE SCENE: no speech bubbles, no thought bubbles, no round inset
+  portrait of a face, no sound-effect words (no 쿵/쾅/!), no white caption box or bar at the
+  bottom, no frame, no sticker. The picture is only the room and the people in it.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead.
+
+SCENE: 밀리가 식탁을 지나 부엌 매트 위까지 들어왔다 — 엄마 뒤 두 걸음(아까보다 눈에 띄게 가깝다). 엄마 상반신이 프레임 오른쪽에 크게 들어온다. 카메라 밀리 눈높이, 밀리 얼굴 상단 35%. 발밑은 화면 밖으로 잘라낸다.
+BODY: 밀리가 발뒤꿈치를 일부러 쿵 소리 나게 내려놓으며 두 걸음 다가간다. 엄마 어깨가 아주 조금 굳었다가 다시 움직인다.
+🔴 FACE (this is the point of the shot): 눈에 힘을 준 결심한 얼굴 — 입을 꾹 다물고 턱을 살짝 당김
+The expression must read clearly at this size — eyebrows and mouth line first.

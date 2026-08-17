@@ -1,3 +1,25 @@
-Evening inside a home. A little girl with curly orange hair in a bright YELLOW RAINCOAT and red rain boots stands just inside a bedroom doorway, leaning her upper body out around the open door to peek toward the kitchen. One hand holds the door frame; her other hand hangs empty. 🔴 She carries NOTHING — no bag, no backpack, no toy, and she is NOT leaving the house. She is hiding at the doorway and peeking. Her head is turned in PROFILE to the LEFT, eyes looking LEFT — NOT at the camera. She is large in the frame, her whole body from head to boots visible on the warm wooden hallway floor. Warm kitchen light spills from the left. The scene fills the whole frame.
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
 
---- 참조: brand/assets/character/milli-cut.png · 비율: 9:16 · 배경: scene
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· Milli's head is LARGE: head width is about 30-45% of the picture width.
+· The top of her hair sits at about the 8% height line, INSIDE the frame with a small gap
+  above it. Her hair must not touch or be cut by the top edge.
+· Her chin ends above the 55% height line.
+· The bottom 25% of the frame holds no face and no key prop — a caption box sits there.
+· Milli always wears her YELLOW RAINCOAT and RED BOOTS.
+· 🔴 THE MOTHER IS ALWAYS THE SAME PERSON: BROWN hair tied back, a soft yellow top and a
+  MINT skirt. Never blonde, never black-haired, never blue clothes. If she is out of focus,
+  she is still brown-haired in a yellow top.
+· 🔴 NOTHING DRAWN ON TOP OF THE SCENE: no speech bubbles, no thought bubbles, no round inset
+  portrait of a face, no sound-effect words (no 쿵/쾅/!), no white caption box or bar at the
+  bottom, no frame, no sticker. The picture is only the room and the people in it.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead.
+
+SCENE: 저녁 집 안. 반쯤 닫힌 방문 문틈으로 밀리 얼굴이 쑥 들어온다. 눈만 크게 뜨고 부엌 쪽을 살핀다. 카메라는 밀리 눈높이보다 살짝 아래에 고정, 밀리 얼굴은 화면 상단 35% 자리. 화면 아래 30%는 어두운 마룻바닥뿐 — 인물도 소품도 없다.
+BODY: 문틈이 한 뼘 더 벌어지면서 밀리 얼굴이 0.5초 만에 프레임 안으로 쑥 들어오고, 눈이 부엌 쪽으로 홱 돌아간다.
+🔴 FACE (this is the point of the shot): 털어놓듯 입을 벌리고 눈썹 안쪽이 올라간 얼굴
+The expression must read clearly at this size — eyebrows and mouth line first.
