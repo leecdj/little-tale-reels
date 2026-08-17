@@ -76,7 +76,24 @@ higgsfield account                         # 크레딧 잔량
 | `duration` | 정수 (기본 5) | **5** |
 | `mode` | std / pro / 4k | **pro** — 아래 참조 |
 | 🔴 `sound` | on / off — **기본 `on`** | **`off` 강제** |
-| `start_image` | `--start-image <path-or-id>` | 우리 장면 PNG (**진짜 PNG여야 한다**) |
+| `start_image` | `--start-image <path-or-id>` | **시작 프레임** `scenes/cutN-a.png` (진짜 PNG여야 한다) |
+| 🔴 `end_image` | `--end-image <path-or-id>` | **끝 프레임** `scenes/cutN.png` — 아래 참조 |
+
+🔴 **컷마다 그림이 두 장이다** (2026-08-17 실측으로 확정).
+`start_image` 는 클립의 **첫 프레임**이다. 절정을 시작 그림으로 주면 모델이 갈 곳이 없어
+**되돌아간다** — 훅 컷이 「얼굴이 쑥 들어온다」여야 하는데 「문이 닫히며 숨는다」가 나왔다.
+
+| 파일 | 무엇 |
+|---|---|
+| `scenes/cutN-a.png` | **첫 프레임 — 사건 «전»** |
+| `scenes/cutN.png` | **끝 프레임 — 사건 «후»**(절정). 스토리보드 미리보기도 이걸 쓴다 |
+
+시작 그림을 만들 때는 **끝 그림을 참조로 넣어라** — 배경·조명·문 위치가 어긋나면 모핑이 튄다:
+```bash
+./scripts/gen-scene.sh {D}/scenes/cutN-a.png "<사건 전 장면>" {D}/scenes/cutN.png 9:16
+```
+프롬프트에 방향을 못박는다: `OPENS WIDER · EMERGES · becomes MORE visible over time ·
+never narrows · does NOT retreat`. ([LESSONS](../../docs/LESSONS.md) §2)
 
 **`mode`는 pro다** (2026-08-07 실측). 출력 해상도가 두 배 차이고 차액은 무시할 수준:
 
