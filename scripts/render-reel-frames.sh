@@ -73,8 +73,12 @@ if d.get('cta'): n.append('cta')
 if m.get('title'): n.append('cover')   # 커버 — 영상 밖 산출물
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"
-H=$((1920 * N))
-echo "▶ 프레임 렌더 · ${N}장 (1080×${H} 한 번에 찍어 자른다)"
+# 🔴 **배치로 찍는다** (2026-08-18). 세로로 다 쌓아 한 번에 찍었더니 23장(=44,160px)에서
+# Chrome 스크린샷이 **조용히 잘렸다** — 16장만 나오고 카드 프레임이 엉뚱한 자리에서 끊겼다.
+# 1호는 8장·F3 픽스처는 10장이라 안 걸렸다. **양이 늘면 통과했던 것이 깨진다.**
+# 클립 관문(gate-clips.sh)의 픽셀 게이트가 이걸 잡았다 — 없었으면 자막 없는 프레임으로 합성했다.
+BATCH="${FRAME_BATCH:-6}"
+echo "▶ 프레임 렌더 · ${N}장 · ${BATCH}장씩 나눠 찍는다 (한 번에 쌓으면 잘린다)"
 
 cp brand/templates/reel-frame.html brand/_rfview.html
 cp "$SRC" brand/_sb.json
@@ -83,30 +87,44 @@ rm -rf brand/_sbscenes
 pgrep -f "http.server $PORT" >/dev/null || ( cd brand && python3 -m http.server $PORT >/tmp/lt-srv.log 2>&1 & )
 for t in 1 2 3 4 5; do curl -s -o /dev/null "http://localhost:$PORT/tokens.css" && break; sleep 1; done
 
-rm -rf /tmp/lt-rf
-# 🔴 --default-background-color=00000000 이 없으면 rgb 로 저장돼 오버레이가 불투명해진다.
-# Chrome 은 스크린샷 후 종료하지 않는다 → alarm + `|| true` (142가 set -e 를 죽인다).
-perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
-  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --default-background-color=00000000 \
-  --force-device-scale-factor=1 --window-size=1080,$H --user-data-dir=/tmp/lt-rf \
-  --virtual-time-budget=12000 --screenshot=/tmp/lt-frames.png \
-  "http://localhost:$PORT/_rfview.html" >/dev/null 2>&1 || true
+# 🔴 앞 실행의 headless Chrome 이 살아 있으면 --user-data-dir 이 충돌해 스크린샷이 안 나온다
+# (VIDEO.md 함정 4). 스크립트를 연달아 두 번 돌리면 두 번째가 조용히 실패한다 — 실측 2026-08-18:
+# 관문(gate-clips.sh) 안에서 렌더가 실패했고 frames/ 가 비어 다음 단계가 터졌다.
+pkill -f "user-data-dir=/tmp/lt-rf" 2>/dev/null || true
+sleep 1
 
-rm -f brand/_rfview.html brand/_sb.json; rm -rf brand/_sbscenes /tmp/lt-rf
-[ -f /tmp/lt-frames.png ] || { echo "❌ 렌더 실패"; exit 1; }
-
-PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 /tmp/lt-frames.png)"
-[ "$PIX" = "rgba" ] || { echo "❌ 투명 실패 (pix_fmt=$PIX) — --default-background-color 확인"; exit 1; }
-
-# 프레임 순서대로 잘라낸다. 이름은 컷 번호를 그대로 쓴다(합성이 이 이름을 찾는다).
+set -- $NAMES
 i=0
-for name in $NAMES; do
-  ffmpeg -y -i /tmp/lt-frames.png -vf "crop=1080:1920:0:$(( i * 1920 ))" \
-    "$OUT/f-$name.png" >/dev/null 2>&1
-  i=$((i+1))
+while [ "$i" -lt "$N" ]; do
+  CNT=$(( N - i < BATCH ? N - i : BATCH ))
+  BH=$(( 1920 * CNT ))
+  SHOT="/tmp/lt-frames-$i.png"
+  rm -rf /tmp/lt-rf "$SHOT"
+  # 🔴 --default-background-color=00000000 이 없으면 rgb 로 저장돼 오버레이가 불투명해진다.
+  # Chrome 은 스크린샷 후 종료하지 않는다 → alarm + `|| true` (142가 set -e 를 죽인다).
+  perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+    --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+    --default-background-color=00000000 \
+    --force-device-scale-factor=1 --window-size=1080,$BH --user-data-dir=/tmp/lt-rf \
+    --virtual-time-budget=12000 --screenshot="$SHOT" \
+    "http://localhost:$PORT/_rfview.html?from=$i&count=$CNT" >/dev/null 2>&1 || true
+  [ -f "$SHOT" ] || { echo "❌ 렌더 실패 (배치 $i)"; exit 1; }
+  PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
+  [ "$PIX" = "rgba" ] || { echo "❌ 투명 실패 (pix_fmt=$PIX) — --default-background-color 확인"; exit 1; }
+  # 🔴 **찍힌 높이를 검사한다.** 잘렸으면 여기서 멈춘다 — 조용히 짧은 이미지를 자르면
+  # 자막 없는 프레임이 나오고, 그건 합성 뒤에야 드러난다.
+  GOT="$(ffprobe -v error -select_streams v -show_entries stream=height -of csv=p=0 "$SHOT")"
+  [ "$GOT" = "$BH" ] || { echo "❌ 스크린샷이 잘렸다 (배치 $i: ${GOT}px ≠ ${BH}px) — FRAME_BATCH 를 줄이세요"; exit 1; }
+  j=0
+  while [ "$j" -lt "$CNT" ]; do
+    eval "name=\${$(( i + j + 1 ))}"
+    ffmpeg -y -i "$SHOT" -vf "crop=1080:1920:0:$(( j * 1920 ))" "$OUT/f-$name.png" >/dev/null 2>&1
+    j=$(( j + 1 ))
+  done
+  rm -f "$SHOT"
+  i=$(( i + CNT ))
 done
-rm -f /tmp/lt-frames.png
+rm -f brand/_rfview.html brand/_sb.json; rm -rf brand/_sbscenes /tmp/lt-rf
 
 # 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \

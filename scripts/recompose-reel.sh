@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# 텍스트만 고쳐서 릴스를 다시 굽는다 — **클립은 손대지 않는다** (2026-08-18 신설).
+#
+# 왜 생겼나 (사용자 요청):
+#   F1 1호를 다 만든 뒤 사용자가 자막 여섯 줄·착지·CTA 를 전부 고쳤다. 그 왕복을 손으로 하면
+#   매번 오타·누락이 생기고, 어느 단계를 빼먹었는지도 모른다. 그래서 한 명령으로 굳혔다.
+#
+# 🔴 **비용이 거의 0이라 이 순서가 성립한다.** Kling 클립(크레딧)을 그대로 두고
+#    자막 프레임만 다시 굽는다: 렌더 0원 · 합성 0원 · **바뀐 줄의 TTS 만** 소액.
+#    그래서 「글자만 보고 승인」보다 「영상을 보고 고치기」가 낫다 —
+#    사람은 mp4 를 보고서야 무엇이 안 읽히는지 안다 (삽질 방지 규칙 ⑦).
+#
+# 사용법:
+#   ./scripts/edit-texts.py --export output/drafts/{슬러그}   # ① 시트를 뽑는다
+#   (사용자가 texts.edit.txt 를 고친다)                        # ②
+#   ./scripts/recompose-reel.sh output/drafts/{슬러그}         # ③ 여기부터 전자동
+#
+#   --no-voice  나레이션을 만들지 않는다(무음 편 · ADR-0006 원안)
+#   --keep      texts.edit.txt 를 되박지 않고 storyboard.json 그대로 다시 굽는다
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+DIR="${1:?폴더 경로가 필요합니다}"
+shift || true
+NO_VOICE=0; KEEP=0
+for a in "$@"; do
+  case "$a" in
+    --no-voice) NO_VOICE=1 ;;
+    --keep)     KEEP=1 ;;
+    *) echo "❌ 모르는 옵션: $a"; exit 2 ;;
+  esac
+done
+[ -f "$DIR/storyboard.json" ] || { echo "❌ storyboard.json 없음: $DIR"; exit 1; }
+
+echo "▶ 텍스트 재합성 · $DIR"
+
+# ① 시트 되박기 — 바뀐 항목을 화면에 찍는다(무엇이 바뀌어 다시 굽는지 남아야 한다)
+if [ "$KEEP" = "0" ]; then
+  python3 scripts/edit-texts.py --apply "$DIR"
+fi
+
+# ② 계약 — 고친 글자가 규격을 깨지 않았나 (폭·자수·해요체·상대 명시 S28)
+python3 scripts/check-storyboard.py "$DIR"
+
+# ③ 자막 프레임 재렌더 → ④ 픽셀 게이트
+./scripts/render-reel-frames.sh "$DIR" | tail -3
+python3 scripts/check-render.py --reel "$DIR"
+
+# ⑤ 나레이션 — **바뀐 줄만** 다시 굽는다. voice/ 가 없는 편은 건드리지 않는다(무음 편)
+if [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ]; then
+  ./scripts/gen-voice.sh "$DIR" --changed
+elif [ "$NO_VOICE" = "0" ]; then
+  echo "· voice/ 없음 — 무음 편으로 간다 (나레이션이 필요하면 ./scripts/gen-voice.sh $DIR)"
+fi
+
+# ⑥ 편집 팩 — SRT·캡션도 같이 갈아준다. 안 하면 CapCut 자막이 옛 문장으로 남는다
+python3 scripts/make-srt.py     "$DIR" | head -1
+python3 scripts/make-caption.py "$DIR" | head -1
+
+# ⑦ 합성
+./scripts/compose-reel.sh "$DIR" | tail -3
+
+# ⑧ 시트를 새 값으로 다시 뽑는다 — 다음 수정 때 폭·자수가 갱신돼 있어야 한다
+python3 scripts/edit-texts.py --export "$DIR" --quiet
+echo "🔁 $DIR/texts.edit.txt 갱신 (다음 수정용)"
+echo "👤 reel.mp4 · cover.png 를 보고 판정하세요 — 또 고칠 게 있으면 시트를 다시 고치면 됩니다"

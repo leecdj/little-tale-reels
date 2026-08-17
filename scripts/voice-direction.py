@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""자막 한 줄 → 밀리의 연기 지시 (톤 · 스타일 프롬프트 · 속도).
+
+왜 생겼나 (2026-08-18 · 사용자 지적):
+  «TTS 가 대본 감정을 잘 안 받아들이면서 읽는다.» 원인은 분명했다 — `gen-voice.sh` 가
+  **전 컷에 같은 스타일 프롬프트 하나**를 넣고 있었다. 감정(`emotion`)·구간(`seg`)·
+  폭로(`reveal`)·거울(`mirror`)·순위(`rank`)는 대본에 **이미 있었는데 음성이 안 봤다.**
+
+🔴 설계 원칙: **사람이 컷마다 톤을 새로 적지 않는다.** 적게 만들면 안 적는다 —
+  대본에 이미 있는 필드에서 기계적으로 파생한다. 규칙은 `brand/voice-map.json` 에 있고
+  **위에서부터 처음 맞는 것 하나**를 쓴다(겹칠 때 무엇이 이기는지가 파일 순서로 보인다).
+
+조건 어휘:
+  format  대본 형식 (F1·F2·F3)      seg     구간 (H·P·B)
+  emotion 컷 감정 (문자열 또는 배열)  reveal  폭로 컷
+  mirror  거울 컷                    rank    F3 순위 항목 컷
+  line    컷 안 자막 번호(0부터)      last    대본 마지막 컷
+  ends    문장 끝 문자 ("?")          quoted  «…» 인용 줄
+
+사용법:
+  python3 scripts/voice-direction.py <폴더>              # 전체 표 (사람이 읽는 용)
+  python3 scripts/voice-direction.py <폴더> --tsv        # id⇥톤⇥속도⇥스타일 (스크립트용)
+  python3 scripts/voice-direction.py <폴더> --check      # 규칙이 안 걸리는 줄이 있으면 실패
+"""
+import argparse
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAP = os.path.join(ROOT, "brand", "voice-map.json")
+CARD_MAP = os.path.join(ROOT, "brand", "card-map.json")
+
+
+def load_map(path=MAP):
+    return json.load(open(path, encoding="utf-8"))
+
+
+def lines_of(cut):
+    vo = cut.get("vo")
+    if isinstance(vo, list):
+        return [t if isinstance(t, str) else (t or {}).get("text", "") for t in vo]
+    return [vo] if vo else []
+
+
+def facts(d, cut, i, text):
+    """이 한 줄에 대한 사실 묶음. 규칙이 여기에만 기댄다 — 조건을 늘리려면 여기부터 늘린다."""
+    cuts = d.get("cuts", [])
+    return {
+        "format": (d.get("meta") or {}).get("format"),
+        "seg": cut.get("seg"),
+        "emotion": cut.get("emotion"),
+        "reveal": bool(cut.get("reveal")),
+        "mirror": bool(cut.get("mirror")),
+        "rank": bool(cut.get("rank")),
+        "line": i,
+        # 🔴 마지막 «컷»의 마지막 줄만 착지다 — 컷이 마지막이라고 다 여운을 주면
+        #    F3 처럼 컷 하나에 세 줄인 형식에서 앞 두 줄까지 늘어진다.
+        "last": bool(cuts and cut is cuts[-1] and i == len(lines_of(cut)) - 1),
+        "ends": (text or "").strip()[-1:],
+        "quoted": "«" in (text or "") or "»" in (text or ""),
+    }
+
+
+def matches(when, f):
+    for k, want in (when or {}).items():
+        got = f.get(k)
+        if isinstance(want, list):
+            if got not in want:
+                return False
+        elif isinstance(want, bool):
+            if bool(got) is not want:
+                return False
+        else:
+            if got != want:
+                return False
+    return True
+
+
+def direct(vmap, d, cut, i, text):
+    """(톤, 스타일 프롬프트, 속도) — 안 맞으면 None. 호출부가 하드 실패시킨다."""
+    f = facts(d, cut, i, text)
+    base = vmap.get("base") or {}
+    for r in vmap.get("rules", []):
+        if matches(r.get("when"), f):
+            speed = round(float(base.get("speed", 1.25)) + float(r.get("speed", 0)), 3)
+            style = f"{base.get('persona','')}. {r.get('style','')}:"
+            return r["tone"], style, speed
+    return None
+
+
+def rows(folder, vmap=None):
+    d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+    vmap = vmap or load_map()
+    out = []
+    for c in d.get("cuts", []):
+        for i, t in enumerate(lines_of(c)):
+            got = direct(vmap, d, c, i, t)
+            out.append((f"{c.get('n')}-{i}", t, got))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--tsv", action="store_true")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    if not os.path.isdir(a.folder):
+        sys.exit(2)
+
+    got = rows(a.folder)
+    bad = [(i, t) for i, t, g in got if g is None]
+    if a.tsv:
+        for i, t, g in got:
+            if g:
+                print(f"{i}\t{g[0]}\t{g[2]}\t{g[1]}")
+    elif not a.check:
+        for i, t, g in got:
+            if g:
+                print(f"  {i}  {g[0]:14} {g[2]:>5}배  {t}")
+            else:
+                print(f"  {i}  ❌ 규칙 없음        {t}")
+    if bad:
+        print("❌ 연기 지시를 못 찾은 줄이 있다 — brand/voice-map.json 에 규칙을 넣어라:")
+        for i, t in bad:
+            print(f"   - {i}: {t!r}")
+        return 1
+    if a.check:
+        tones = sorted({g[0] for _, _, g in got if g})
+        print(f"✓ 연기 지시 {len(got)}줄 · 톤 {len(tones)}종 ({' · '.join(tones)})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

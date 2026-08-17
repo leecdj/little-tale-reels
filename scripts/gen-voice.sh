@@ -34,14 +34,25 @@ SPEED="${SPEED:-1.25}"
 #    → 굽고 나서 **재보고, 넘치면 그만큼만 더 당긴다.** 자리에 딱 맞으면 자막과 음성이
 #      영원히 안 어긋난다(컷 길이는 여전히 글자수 기반 그대로 — ADR-0006 ③ 을 안 건드린다).
 FIT="${FIT:-1}"            # 0 이면 자리 맞춤 없이 SPEED 만 적용
-FIT_MAX="${FIT_MAX:-1.7}"  # 이보다 더 당기면 말이 뭉개진다 — 그땐 자막을 줄여야 한다
+# 🔴 1.7 → 1.12 로 내렸다 (2026-08-18 사용자 지적 «첫 문장이 빠르다»).
+#    1호 훅은 2초 자리에 2.4초 음성이 와서 **1.2배를 더 당겼다** = 실효 1.5배였다.
+#    당김은 «어색함»으로 곧장 들린다. 그래서 당기는 대신 **테이크를 다시 굴린다**(TAKES).
+FIT_MAX="${FIT_MAX:-1.12}"
+# 🔴 재굴림 — 같은 문장·같은 속도로 불러도 길이가 매번 다르다. 2026-08-18 실측:
+#    폭 9.7 이 1.0배에서 2.80초 · 1.25배에서 3.05초로 **더 빠른 쪽이 더 길게** 나왔다.
+#    변동이 속도 효과보다 크다 = 길이는 «폭 → 초» 공식으로 못 맞춘다. 대신 그 변동을 쓴다:
+#    자리에 들어오는 테이크가 나올 때까지 굴리고, 가장 짧은 것을 남긴다. TTS 는 거의 무료다.
+TAKES="${TAKES:-3}"
 MODEL="${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}"
 # 🔴 스타일 지시가 보이스 이름보다 결과를 크게 좌우한다(옛 스크립트 실측).
-#    밀리는 **일곱 살**이고 자막은 밀리가 혼잣말처럼 상황을 말하는 것이다 — 낭독이 아니다.
+#    🔴 **컷마다 다른 지시를 준다** (2026-08-18) — 전 컷에 이 한 줄을 주던 게
+#    «감정을 안 받고 낭독한다»의 원인이었다. 지시는 `brand/voice-map.json` 이 만들고
+#    `scripts/voice-direction.py` 가 대본 필드(seg·emotion·reveal·mirror·rank)에서 파생한다.
+#    아래 STYLE 은 **--say 한 문장 모드**의 기본값으로만 남는다.
 STYLE="${VOICE_STYLE:-일곱 살 여자아이가 혼잣말하듯 작고 자연스럽게. 또박또박 읽는 낭독 말고, 방금 겪은 일을 떠올리며 말하듯. 과장하지 말고 담담하게:}"
 
-say() { # say <문장> <출력 mp3> [자리(초)]
-  local text="$1" out="$2" slot="${3:-0}"
+synth() { # synth <문장> <출력 mp3> <속도> <스타일>  → 초를 출력 · pcm 을 <출력>.pcm 에 남긴다
+  local text="$1" out="$2" speed="$3" style="$4"
   local body
   body="$(python3 -c "
 import json,sys
@@ -49,7 +60,7 @@ print(json.dumps({
  'contents':[{'parts':[{'text': sys.argv[2] + ' ' + sys.argv[1]}]}],
  'generationConfig':{'responseModalities':['AUDIO'],
    'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName': sys.argv[3]}}}}
-}, ensure_ascii=False))" "$text" "$STYLE" "$VOICE")"
+}, ensure_ascii=False))" "$text" "$style" "$VOICE")"
   local resp b64
   resp="$(curl -s -X POST "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}" \
     -H 'Content-Type: application/json' -d "$body")"
@@ -60,30 +71,25 @@ print(json.dumps({
   fi
   # Gemini 는 raw PCM(24kHz mono s16le)을 준다 → mp3
   printf '%s' "$b64" | base64 --decode > "$out.pcm"
-  ffmpeg -y -f s16le -ar 24000 -ac 1 -i "$out.pcm" -filter:a "atempo=${SPEED}" -q:a 4 "$out" >/dev/null 2>&1
-  local d
-  d="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out")"
-  # 자리 맞춤 — 넘친 만큼만 더 당긴다. 상한을 넘으면 그대로 두고 호출부가 경고한다.
-  if [ "$FIT" = "1" ] && awk -v d="$d" -v s="$slot" 'BEGIN{exit !(s>0 && d>s)}'; then
-    local extra
-    extra="$(awk -v d="$d" -v s="$slot" -v m="$FIT_MAX" 'BEGIN{r=d/s; print (r>m? m : r)}')"
-    ffmpeg -y -f s16le -ar 24000 -ac 1 -i "$out.pcm" \
-      -filter:a "atempo=${SPEED},atempo=${extra}" -q:a 4 "$out" >/dev/null 2>&1
-    d="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out")"
-  fi
-  rm -f "$out.pcm"
-  printf '%s' "$d"
+  ffmpeg -y -f s16le -ar 24000 -ac 1 -i "$out.pcm" -filter:a "atempo=${speed}" -q:a 4 "$out" >/dev/null 2>&1
+  ffprobe -v error -show_entries format=duration -of csv=p=0 "$out" | tr -d '\n'
 }
 
-# ── 한 문장 모드 (보이스 비교용) ────────────────────────────────
+# ── 한 문장 모드 (보이스·톤 비교용) ─────────────────────────────
 if [ "${1:-}" = "--say" ]; then
   TEXT="${2:?문장이 필요합니다}"; OUT="${4:-voice.mp3}"
-  D="$(say "$TEXT" "$OUT")" && echo "✅ $OUT · ${D}초 · 보이스=$VOICE · 속도 ${SPEED}배"
+  D="$(synth "$TEXT" "$OUT" "$SPEED" "$STYLE")" && rm -f "$OUT.pcm" && \
+    echo "✅ $OUT · ${D}초 · 보이스=$VOICE · 속도 ${SPEED}배"
   exit 0
 fi
 
 DIR="${1:?폴더 경로가 필요합니다}"
 ONLY=""; [ "${2:-}" = "--only" ] && ONLY="${3:-}"
+# 🔴 --changed: **자막이 바뀐 줄만** 다시 굽는다 (2026-08-18 · 텍스트 수정 루프).
+#    `voice/.lines.json` 에 «어떤 문장으로 구웠는지»를 남겨두고 그것과 비교한다.
+#    대장이 없으면(옛 편) 전부 다시 굽는다 — 조용히 넘기면 옛 음성이 새 자막을 읽는다.
+CHANGED=0; [ "${2:-}" = "--changed" ] && CHANGED=1
+LEDGER="$DIR/voice/.lines.json"
 SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 mkdir -p "$DIR/voice"
@@ -91,33 +97,97 @@ mkdir -p "$DIR/voice"
 echo "▶ 밀리 목소리 · 보이스=$VOICE · 속도=${SPEED}배 · 모델=$MODEL"
 # (컷번호-줄번호, 자막, 그 줄에 배정된 초) 목록. 초는 **컷 시간 ÷ 줄 수**로
 # compose-reel.sh · make-srt.py 와 같은 규칙이다 — 여기서 새로 계산하지 않는다.
-python3 - "$SRC" > /tmp/lt-voice-list.txt <<'PY'
-import json, sys
+# 🔴 연기 지시(톤·속도·스타일)는 `voice-direction.py` 가 대본에서 파생한다 — 여기서 안 짠다.
+#    규칙이 안 걸리는 줄이 있으면 **여기서 죽는다.** 조용히 기본 톤으로 읽으면
+#    「감정을 안 받는다」가 다시 시작된다(2026-08-18 그게 원인이었다).
+python3 scripts/voice-direction.py "$DIR" --check >/dev/null || {
+  echo "❌ 연기 지시를 못 찾은 자막이 있다:"; python3 scripts/voice-direction.py "$DIR"; exit 1; }
+
+python3 - "$SRC" "$DIR" > /tmp/lt-voice-list.txt <<'PY'
+import importlib.util, json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
+spec = importlib.util.spec_from_file_location("vd", os.path.join("scripts", "voice-direction.py"))
+vd = importlib.util.module_from_spec(spec); spec.loader.exec_module(vd)
+vmap = vd.load_map()
 for c in d.get("cuts", []):
-    vo = c.get("vo")
-    lines = vo if isinstance(vo, list) else ([vo] if vo else [])
+    lines = vd.lines_of(c)
     share = float(c.get("sec", 0) or 0) / max(1, len(lines))
     for i, t in enumerate(lines):
-        text = t if isinstance(t, str) else (t or {}).get("text", "")
-        print(f"{c['n']}-{i}\t{share:.2f}\t{text}")
+        tone, style, speed = vd.direct(vmap, d, c, i, t)
+        print(f"{c['n']}-{i}\t{share:.2f}\t{speed}\t{tone}\t{style}\t{t}")
 PY
 
-OVER=0
-while IFS=$'\t' read -r id share text; do
+OVER=0; SKIP=0
+rm -f /tmp/lt-voice-done.txt
+while IFS=$'\t' read -r id share speed tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
-  D="$(say "$text" "$OUT" "$share")" || exit 1
-  # 🔴 컷 길이를 **바꾸지 않는다.** 음성이 제 자리보다 길면 알리기만 한다 —
-  #    ADR-0006 ③ 이 기각한 게 「음성이 컷 길이를 끌고 가는 구조」다.
-  FLAG=""
-  if awk -v a="$D" -v b="$share" 'BEGIN{exit !(a > b + 0.15)}'; then
-    FLAG="  ⚠️ 자리 맞춤 상한(${FIT_MAX}배)을 써도 넘친다 — **자막을 줄여라**"; OVER=$((OVER+1))
+  # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
+  #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
+  KEY="$tone|$speed|$text"
+  if [ "$CHANGED" = "1" ] && [ -f "$OUT" ] && [ -f "$LEDGER" ] && \
+     LEDGER="$LEDGER" ID="$id" TEXT="$KEY" python3 -c '
+import json, os, sys
+try: d = json.load(open(os.environ["LEDGER"], encoding="utf-8"))
+except Exception: sys.exit(1)
+sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
+    printf '  · %-6s 그대로 (%s · 자막·톤 안 바뀜)\n' "$id" "$tone"; SKIP=$((SKIP+1))
+    printf '%s\t%s\n' "$id" "$KEY" >> /tmp/lt-voice-done.txt; continue
   fi
-  printf '  ✓ %-6s %5.2f초 / %s초  %s%s\n' "$id" "$D" "$share" "$text" "$FLAG"
+
+  # 🔴 재굴림 — 자리에 들어오는 테이크가 나올 때까지 굴리고 **가장 짧은 것**을 남긴다.
+  #    당기는 것(atempo)은 마지막 수단이다: 당김은 그대로 «빠르다»로 들린다.
+  BESTD=""; TRIES=0
+  for k in $(seq 1 "$TAKES"); do
+    TRIES=$k
+    D="$(synth "$text" "$OUT.try" "$speed" "$style")" || exit 1
+    if [ -z "$BESTD" ] || awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; then
+      mv -f "$OUT.try" "$OUT"; mv -f "$OUT.try.pcm" "$OUT.pcm"; BESTD="$D"
+    else
+      rm -f "$OUT.try" "$OUT.try.pcm"
+    fi
+    awk -v d="$BESTD" -v s="$share" 'BEGIN{exit !(d <= s + 0.05)}' && break
+  done
+
+  # 자리 맞춤 — 남은 초과분만 **상한(1.12배) 안에서** 당긴다. 넘치면 그대로 두고 경고한다.
+  FLAG=""
+  if [ "$FIT" = "1" ] && awk -v d="$BESTD" -v s="$share" 'BEGIN{exit !(s>0 && d>s)}'; then
+    EXTRA="$(awk -v d="$BESTD" -v s="$share" -v m="$FIT_MAX" 'BEGIN{r=d/s; print (r>m? m : r)}')"
+    ffmpeg -y -f s16le -ar 24000 -ac 1 -i "$OUT.pcm" \
+      -filter:a "atempo=${speed},atempo=${EXTRA}" -q:a 4 "$OUT" >/dev/null 2>&1
+    BESTD="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | tr -d '\n')"
+  fi
+  rm -f "$OUT.pcm"
+  printf '%s\t%s\n' "$id" "$KEY" >> /tmp/lt-voice-done.txt
+
+  # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게
+  #    「음성이 컷 길이를 끌고 가는 구조」다. 고칠 곳은 자막(줄이기) 아니면 컷(늘리기)이다.
+  if awk -v a="$BESTD" -v b="$share" 'BEGIN{exit !(a > b + 0.15)}'; then
+    FLAG="  ⚠️ ${TAKES}번 굴리고 ${FIT_MAX}배까지 당겨도 넘친다 — **자막을 줄이거나 컷을 늘려라**"
+    OVER=$((OVER+1))
+  fi
+  printf '  ✓ %-6s %-12s %4.2f배 %5.2f초/%s초 (테이크 %s)  %s%s\n' \
+    "$id" "$tone" "$speed" "$BESTD" "$share" "$TRIES" "$text" "$FLAG"
 done < /tmp/lt-voice-list.txt
 rm -f /tmp/lt-voice-list.txt
 
+# 🔴 대장 갱신 — «어떤 문장으로 구웠는지». 다음 --changed 가 이걸 보고 건너뛴다.
+#    --only 로 한 줄만 구웠으면 그 줄만 갈아 끼운다(나머지 기록을 지우면 전부 다시 굽는다).
+if [ -f /tmp/lt-voice-done.txt ]; then
+  LEDGER="$LEDGER" python3 - <<'PY'
+import json, os
+p = os.environ["LEDGER"]
+try: d = json.load(open(p, encoding="utf-8"))
+except Exception: d = {}
+for ln in open("/tmp/lt-voice-done.txt", encoding="utf-8"):
+    i, t = ln.rstrip("\n").split("\t", 1)
+    d[i] = t
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+  rm -f /tmp/lt-voice-done.txt
+fi
+
 echo "✅ $DIR/voice/"
+[ "$SKIP" -gt 0 ] && echo "   · $SKIP 줄은 자막이 안 바뀌어 건너뛰었습니다 (그만큼 TTS 비용 0)"
 [ "$OVER" -gt 0 ] && echo "   ⚠️ $OVER 줄이 제 자리보다 깁니다 — 합성하면 다음 자막 위로 넘칩니다"
 echo "   👤 들어보고 결정: 어색하면 ADR-0006 §1 을 그대로 두고 voice/ 를 지우면 됩니다"
