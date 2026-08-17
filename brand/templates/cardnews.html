@@ -463,12 +463,18 @@
    * 프로필 상단 고정 3칸에 쓰는 새 타입. 기존 note·list 의 img/art 슬롯은 일러스트 전용
    * 크기라 UI 스크린샷을 넣으면 작아져 글자가 안 읽힌다 — 화면을 그림이 아니라 "브랜드 카드"로
    * 다뤄 거의 원본 크기로 보여준다(스펙 §6·§8: docs/superpowers/specs/2026-08-18-intro-trio-design.md).
-   * 승인된 조판(F안, scratchpad variants)을 타입으로 옮긴 것 — 카드 600×1179 @ (430,85),
+   * 승인된 조판(F안, scratchpad variants)을 타입으로 옮긴 것 — 카드 600×~1179 @ (430,85),
    * 밀리 height 760 left 30 bottom -8 은 F안의 실측값 그대로다. F안엔 카피가 없었으므로
    * 브랜드마크(좌상단 알약, top 52px + 높이 60px → 바닥 112px) 아래에 카피 자리를 새로 얹었다.
    * 🔴 기기 프레임(베젤)을 그리지 않는다 — --radius + --shadow + 흰 바닥만으로 "화면"을 표현한다.
    * 🔴 카드 폭 하한 520px(스펙 §8 — 494px 로 줄이면 UI 글자가 안 읽힌다는 산수 근거).
-   *    카피가 좁아도 카드를 줄이지 않고 카피를 짧게 쓴다 — 이 타입은 긴 본문을 안 쓴다. */
+   *    카피가 좁아도 카드를 줄이지 않고 카피를 짧게 쓴다 — 이 타입은 긴 본문을 안 쓴다.
+   * 🔴 2026-08-18 Task 4b — 카드 높이는 더 이상 고정 1179px 가 아니다. trim(상단)만 있으면
+   *    카드 아래에 흰 여백이 생긴다(상단을 더 자를수록 보여줄 원본이 줄어드는데 박스 높이는
+   *    그대로라서). trimBottom 을 더해 「보이는 원본 높이 = 원본높이 − trim − trimBottom」에서
+   *    카드 높이를 역산한다(JS, 아래 render 함수) — 어느 쪽을 얼마나 자르든 흰 여백이 안 생긴다.
+   *    height 는 이제 JS 가 인라인으로 넣는다. 이 CSS 의 1179px 는 JS 가 못 도는 극단적 케이스를
+   *    대비한 안전망 기본값일 뿐 실제로는 항상 인라인 style 에 덮인다. */
   .slide.screen { padding: 0; }
   .slide.screen .shot {
     position: absolute; left: 430px; top: 85px; width: 600px; height: 1179px;
@@ -556,8 +562,8 @@
  *   big      : {bg?, line, sub?}               큰 한 줄 + 보조 줄
  *   cover    : {bg?, kicker?, headline, sub?, art?}      타이포형 훅 — 재고 11편 중 쓰인 편 없음(지원만 됨)
  *   cta      : {img?, title, promise?, follow, hint?, soft?, sign?}   일러스트 + 팔로우 버튼. promise=상단 약속 문구, soft=제품 서명, sign=브랜드 슬로건
- *   screen   : {img, kicker, title, art?, trim?}       실제 제품 화면 카드(베젤 없음, 600×1179) + 좌상단 카피 + 좌하단 밀리.
- *                art 생략시 milli-cut.png 기본, art:false 로 숨김. trim=캡처 상단에서 잘라낼 원본 px(기본 0) — 재서 정한다(스펙 §6)
+ *   screen   : {img, kicker, title, art?, trim?, trimBottom?}   실제 제품 화면 카드(베젤 없음, 폭 600 · 높이는 trim/trimBottom에서 역산) + 좌상단 카피 + 좌하단 밀리.
+ *                art 생략시 milli-cut.png 기본, art:false 로 숨김. trim=상단에서 잘라낼 원본 px · trimBottom=하단에서 잘라낼 원본 px(둘 다 기본 0) — 재서 정한다(스펙 §6, 2026-08-18 Task 4b 개정)
  * 인라인 강조: ==형광펜== (장당 1~2곳) · [[코랄]] · **파랑**
  * 절대룰: 해요체 · 마지막 1장만 cta · 제품은 cta.soft에서만 */
 const SLIDES = [
@@ -614,10 +620,11 @@ const SLIDES = [
     soft: "저장해두고 오늘 밤에 해보세요.\n우리 아이가 주인공인 동화는 [[프로필 링크]]에서." },
 ];
 
-/* screen 타입 캡처 크롭 배율 — 스펙 §5 캡처 규격(뷰포트 390×844 DPR2 → 실측 780px 폭)과
+/* screen 타입 캡처 크롭 배율 — 스펙 §5 캡처 규격(뷰포트 390×844 DPR2 → 실측 780×1688px)과
  * .shot 카드 표시 폭(600px, CSS)이 둘 다 고정값이라 여기 상수로 뽑아 둔다.
  * 캡처 규격이 바뀌면 여기만 고치면 된다. */
 const SCREEN_CAPTURE_W = 780;
+const SCREEN_CAPTURE_H = 1688;
 const SCREEN_SHOT_W = 600;
 
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
@@ -752,24 +759,28 @@ function slideHTML(s, i, total) {
       ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}
       <div class="spacer"></div>`;
   } else if (s.type === "screen") {
-    /* trim = 캡처 상단에서 잘라낼 원본 px (기본 0). 눈대중이 아니라 재서 정한다(스펙 §6) —
-     * 행별 비배경 픽셀 밀도를 스캔하면 앱 헤더·원본에서 깨져 들어온 글자 조각이 끝나고
-     * 진짜 내용이 시작하는 경계가 보인다. 실측값:
-     *   chat.png(780×1688)      trim 155 — 스펙 §6 원안(헤더+깨진 글자 조각 vs 「꽃을 깨웠을까요?」)
-     *   hero-name.png(780×1688) trim 104 — y104~109 가 완전 배경(밀도 0)인 유일한 빈 틈
-     *     (헤더 그림자 꼬리와 회색 띠 사이). 하단은 반대로 맞춘다 — 카드 높이만큼 보여주면
-     *     원본이 「작가 이름」입력칸 34px 뒤 "다음으로" 버튼을 반토막으로 잘라 담고 있어서
-     *     (캡처 자체가 뷰포트 경계에서 끊김), trim 을 104 밑으로 낮추지 않는다.
+    /* trim = 캡처 상단에서, trimBottom = 캡처 하단에서 잘라낼 원본 px (둘 다 기본 0).
+     * 눈대중이 아니라 재서 정한다(스펙 §6) — 행별 비배경 픽셀 밀도를 스캔하면 앱 헤더·
+     * 원본에서 깨져 들어온 글자 조각이 끝나고 진짜 내용이 시작하는 경계가 보인다.
+     * 🔴 2026-08-18 Task 4b — trim 만 있으면 카드 높이가 고정이라 상단을 더 자를수록
+     * 카드 아래에 흰 여백이 생겼다(Task 4a 는 카드 높이 1179px 를 CSS 에 고정해 뒀었다).
+     * 이제 「보이는 원본 높이 = SCREEN_CAPTURE_H − trim − trimBottom」에서 카드 높이(px)를
+     * 역산해 인라인으로 넣는다 — 어느 쪽을 얼마나 자르든 흰 여백이 안 생긴다.
+     * trim=155·trimBottom=0 을 넣으면 옛 고정값(1179px)과 정확히 같은 결과가 나온다
+     * (역산 검증: (1688−155)×600/780 = 1179.2 → 1179) — 그래서 기존 호출은 안 깨진다.
      * SCREEN_CAPTURE_W/SCREEN_SHOT_W 로 표시 배율(600/780)만큼 줄여 top 오프셋을 만든다. */
     const trim = Number(s.trim) || 0;
+    const trimBottom = Number(s.trimBottom) || 0;
     const cropOffset = Math.round(trim * SCREEN_SHOT_W / SCREEN_CAPTURE_W);
-    const art = s.art === false ? "" : esc(s.art || "../assets/character/milli-cut.png");
+    const visibleH = Math.max(0, SCREEN_CAPTURE_H - trim - trimBottom);
+    const shotH = Math.round(visibleH * SCREEN_SHOT_W / SCREEN_CAPTURE_W);
+    const art = s.art === false ? "" : esc(s.art || "/assets/character/milli-cut.png");
     inner = `${BRAND}
       <div class="screen-copy">
         ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
         <div class="title">${fmt(s.title)}</div>
       </div>
-      <div class="shot"><img src="${esc(s.img)}" alt="" style="top: -${cropOffset}px"></div>
+      <div class="shot" style="height: ${shotH}px"><img src="${esc(s.img)}" alt="" style="top: -${cropOffset}px"></div>
       ${art ? `<img class="milli" src="${art}" alt="">` : ""}`;
   } else if (s.type === "big") {
     inner = `${BRAND}
