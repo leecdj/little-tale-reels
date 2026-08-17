@@ -77,8 +77,17 @@ FILES=(); KIND=""
 if [ -f "$DIR/reel.mp4" ]; then
   KIND="reel"; FILES=("$DIR/reel.mp4")
 else
-  while IFS= read -r line; do FILES+=("$line"); done \
-    < <(ls "$DIR"/slide-*.png 2>/dev/null | sort -V | head -10)
+  # 장 순서 = 캐러셀 순서다. slide-0 … slide-9 는 사전순으로 뒤집히지 않지만
+  # 두 자리(slide-10)가 생기면 뒤집힌다 → sort -V 로 숫자 순서를 고정한다.
+  ALL=()
+  while IFS= read -r line; do ALL+=("$line"); done \
+    < <(ls "$DIR"/slide-*.png 2>/dev/null | sort -V)
+  if [ "${#ALL[@]}" -gt 10 ]; then
+    # 조용히 자르지 않는다 — 잘린 채 큐에 들어가면 «다 올라간 줄 알고» 발행된다
+    echo "⚠️  ${#ALL[@]}장인데 인스타 캐러셀 상한은 10장입니다. 앞 10장만 올립니다:"
+    i=10; while [ "$i" -lt "${#ALL[@]}" ]; do echo "    빠짐 · $(basename "${ALL[$i]}")"; i=$((i+1)); done
+  fi
+  i=0; while [ "$i" -lt "${#ALL[@]}" ] && [ "$i" -lt 10 ]; do FILES+=("${ALL[$i]}"); i=$((i+1)); done
   [ "${#FILES[@]}" -gt 0 ] && KIND="cardnews"
 fi
 [ -n "$KIND" ] || { echo "❌ 올릴 미디어가 없습니다 (reel.mp4 도 slide-*.png 도 없음): $DIR"; exit 1; }

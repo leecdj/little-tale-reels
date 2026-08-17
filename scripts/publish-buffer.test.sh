@@ -56,6 +56,16 @@ tf "이미지 에셋으로 나간다"  "$Q" "image: { url:"
 t  "3장이 다 실린다"          "$(printf '%s' "$Q" | grep -o 'image: { url:' | wc -l | tr -d ' ')" "^3$"
 tn "영상 에셋은 없다"         "$Q" "video: {"
 
+echo "▶ 카드뉴스 장 순서 (캐러셀은 순서가 곧 내용이다)"
+D="$(mkcard 2026-08-18-순서 11)"                       # 두 자리(slide-10)가 섞인 경우
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"
+Q="$(printf '%s' "$OUT" | sed -n '/^{/,$p' | jq -r .query)"
+ORDER="$(printf '%s' "$Q" | grep -o 'slide-[0-9]*-' | sed 's/slide-//;s/-//' | tr '\n' ' ')"
+if [ "$ORDER" = "1 2 3 4 5 6 7 8 9 10 " ]; then echo "  ✓ 숫자 순서로 나간다 (사전순 뒤집힘 없음)"
+else echo "  ✗ 순서가 틀렸다 — 받음: '$ORDER'"; FAIL=1; fi
+tf "10장 초과를 «조용히» 안 자른다" "$OUT" "인스타 캐러셀 상한은 10장"
+tf "빠진 장을 이름으로 알려준다"     "$OUT" "빠짐 · slide-11.png"
+
 echo "▶ 시각 지정"
 D="$(mkreel 2026-08-18-예약)"
 Q="$(payload "$D" --at 2026-08-19T10:00:00.000Z | jq -r .query)"
