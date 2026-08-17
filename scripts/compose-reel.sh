@@ -10,7 +10,9 @@
 #    원천적으로 피한다(VIDEO.md 함정 1).
 #
 # 사용법: ./scripts/compose-reel.sh output/drafts/{슬러그}
-# 필요:   storyboard.json · clips/v-{n}.mp4 · frames/f-{n}-{i}.png · voice/v-{n}-{i}.mp3 · bgm.mp3
+# 필요:   storyboard.json · clips/v-{n}.mp4 · frames/f-{n}-{i}.png
+#         🔴 나레이션·BGM 은 없다 — reel.mp4 는 **무음**이고 음원은 CapCut 에서 넣는다
+#         (ADR-0006 §1 나레이션 없음 · ADR-0016 음원은 CapCut)
 set -euo pipefail
 DIR="${1:?폴더 경로가 필요합니다}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
@@ -59,26 +61,24 @@ for c in cuts:
 
     ls = lines_of(c)
 
-    # 대사 시작 시각을 누적으로 잡는다. 자막은 그 대사가 들리는 동안만 뜬다.
+    # 🔴 자막 타이밍 = 컷 시간을 줄 수로 **균등 분할**한다 (2026-08-17 수정).
+    #   나레이션은 ADR-0006 으로 폐기됐다. 옛 코드는 `voice/v-{n}-{i}.mp3` 길이로 타이밍을
+    #   잡고, 파일이 없으면 **자막을 컷 전체에 깔았다** — 컷에 자막이 두 줄이면 둘이
+    #   동시에 겹쳐 나간다(대본이 컷당 1줄이라 아직 안 터졌을 뿐이다).
+    #   `make-srt.py` 와 **같은 규칙**이어야 mp4 와 CapCut용 SRT 가 어긋나지 않는다.
     ins = ["-i", clip]
     fg = [f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,"
           f"crop={W}:{H},fps={FPS},setsar=1[v0]"]
-    label, t, idx = "v0", 0.0, 1
+    label, idx = "v0", 1
+    share = sec / max(1, len(ls))
     for i in range(max(1, len(ls))):
         png = f"{D}/frames/f-{n}-{i}.png"
         if not os.path.exists(png):
             errs.append(f"컷{n}-{i}: frames/f-{n}-{i}.png 없음"); continue
-        vp = f"{D}/voice/v-{n}-{i}.mp3"
-        vd = dur(vp) if os.path.exists(vp) else 0
-        # 대사가 없는 컷은 자막을 컷 전체에 깐다
-        start, end = (t, t + vd + 0.4) if vd else (0.0, sec)
+        start, end = i * share, (i + 1) * share
         ins += ["-i", png]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='between(t,{start:.2f},{min(end, sec):.2f})'[v{idx}]")
         label = f"v{idx}"; idx += 1
-        t += vd + GAP
-
-    if t - GAP > sec + 0.01:
-        errs.append(f"컷{n}: 대사 {t-GAP:.1f}초 > 컷 {sec}초 — 잘립니다")
 
     seg = f"{WORK}/seg-{n}.mp4"
     cmd = ["ffmpeg", "-nostdin", "-y", "-t", str(sec)] + ins + [
