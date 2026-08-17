@@ -31,7 +31,23 @@ cuts, cta = d["cuts"], d.get("cta") or {}
 meta = d.get("meta") or {}
 # 착지 카드는 둘 다 있을 때만 나간다 — 행동만 있으면 잔소리, 속마음만 있으면 감상이다.
 # 길이는 `meta.landSec`(기본 4.5초). 🔴 `make-srt.py` 와 **같은 기본값**이어야 SRT 가 안 밀린다.
-LAND = float(meta.get("landSec") or 4.5) if (meta.get("insight") and meta.get("takeaway")) else 0.0
+# 착지 카드 길이 — `meta.landSec` 이 있으면 쓰고, 없으면 **글자수로 계산**한다.
+# 계약(S29)이 2.5~4.0초 범위를 강제한다: 정지 화면이 길면 리듬이 죽는다(2026-08-18 사용자 지적).
+def _land():
+    # 🔴 열린 착지는 `takeaway` 를 **버린다**(계약 S31 이 오히려 반려한다) — 그래서
+    # `takeaway` 만 보면 카드가 통째로 빠진다. 렌더는 `f-land.png` 을 정상으로 굽고 계약도
+    # 통과하고 합성도 에러 없이 끝나서 **길이가 짧아진 뒤에야** 드러난다(2026-08-18 실측:
+    # 미워 편이 26.8초 대신 23초로 나왔다). 다른 세션이 잡아 넘겨줬다.
+    ins = meta.get("insight")
+    take = meta.get("takeaway") or meta.get("landQ")
+    if not (ins and take):
+        return 0.0
+    if meta.get("landSec"):
+        return float(meta["landSec"])
+    return round(max(2.5, min(4.0, (len(ins) + len(take)) / 12.0)), 1)
+
+
+LAND = _land()
 
 
 def dur(p):
@@ -44,6 +60,8 @@ def lines_of(c):
     return vo if isinstance(vo, list) else ([vo] if vo else [])
 
 
+SLOW_MAX = 1.25   # fit-to-voice.py 의 STRETCH_MAX 와 같은 값이어야 한다
+CLIP_SEC = 5.04
 errs, out = [], []
 for c in cuts:
     n, sec = c["n"], c["sec"]
@@ -64,7 +82,9 @@ for c in cuts:
     # 뒷구간을 쓰면 같은 클립으로 «이미 움직이는 중»을 얻는다. 재생성이 0원이다.
     cf = float(c.get("clipFrom", 0) or 0)
     cd_ = dur(clip)
-    if cd_ and cf + sec > cd_ + 0.05:
+    # 🔴 컷이 클립보다 긴 것은 이제 **정상**이다(음성이 길이를 정하므로). 아래에서 늘려 채운다.
+    #    `voSec` 이 없는 편(자막만)에서는 옛 규칙 그대로 — 그 편은 컷이 클립을 넘으면 잘린다.
+    if cd_ and not c.get("voSec") and cf + sec > cd_ + 0.05:
         errs.append(f"컷{n}: clipFrom {cf}초 + 컷 {sec}초 = {cf + sec}초 > 클립 {cd_:.1f}초 "
                     f"— 조용히 잘립니다. clipFrom 을 줄이거나 컷을 줄이세요")
 
@@ -78,15 +98,37 @@ for c in cuts:
     # -ss 를 **입력 앞**에 둔다(입력 탐색) — 출력 타임스탬프가 0부터 다시 시작하므로
     # 아래 자막 overlay 의 `between(t,…)` 계산을 건드릴 필요가 없다.
     ins = (["-ss", f"{cf:.2f}"] if cf else []) + ["-i", clip]
-    fg = [f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,"
-          f"crop={W}:{H},fps={FPS},setsar=1[v0]"]
+    # 🔴 **컷이 클립보다 길 수 있다** (2026-08-18 · 사용자 지시로 음성이 컷 길이를 정한다).
+    # 전에는 컷이 항상 클립보다 짧아 잘라 쓰기만 했다. 이제 모자라면 채워야 한다:
+    #   ① 1.25배까지는 **느리게** (setpts) — 이 정도는 «천천히 움직인다»로 읽힌다
+    #   ② 그 위는 **마지막 프레임 정지** (tpad=clone) — 더 늘리면 슬로모션이 티가 난다
+    # 정지가 길면 화면이 죽으므로 `fit-to-voice.py` 가 그 초를 경고로 찍는다.
+    avail = (cd_ or CLIP_SEC) - cf
+    stretch = min(sec / avail, SLOW_MAX) if avail > 0 and sec > avail else 1.0
+    vf = [f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}"]
+    if stretch > 1.001:
+        vf.append(f"setpts=PTS*{stretch:.4f}")
+    vf.append(f"fps={FPS}")
+    if avail > 0 and sec > avail * stretch + 0.02:
+        vf.append(f"tpad=stop_mode=clone:stop_duration={sec - avail * stretch + 0.5:.2f}")
+    vf.append("setsar=1")
+    fg = [f"[0:v]" + ",".join(vf) + "[v0]"]
     label, idx = "v0", 1
+    # 🔴 자막 자리는 **음성 길이**가 정한다 (`voSec` · fit-to-voice.py). 없으면 균등 분할.
+    #   균등 분할은 «묵음으로 읽는» 편에서만 맞다. 목소리를 얹으면 줄마다 길이가 달라서
+    #   균등하게 자르는 순간 자막이 말과 어긋나고, 그 어긋남은 컷마다 누적된다.
+    vs = c.get("voSec") or []
     share = sec / max(1, len(ls))
+    bounds = []
+    acc = 0.0
+    for i in range(max(1, len(ls))):
+        w = float(vs[i]) if i < len(vs) else share
+        bounds.append((acc, acc + w)); acc += w
     for i in range(max(1, len(ls))):
         png = f"{D}/frames/f-{n}-{i}.png"
         if not os.path.exists(png):
             errs.append(f"컷{n}-{i}: frames/f-{n}-{i}.png 없음"); continue
-        start, end = i * share, (i + 1) * share
+        start, end = bounds[i]
         ins += ["-i", png]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='between(t,{start:.2f},{min(end, sec):.2f})'[v{idx}]")
         label = f"v{idx}"; idx += 1
@@ -120,6 +162,17 @@ if LAND:
 if cta.get("sec"):
     still(f"{D}/frames/f-cta.png", cta["sec"], "seg-cta.mp4", "CTA")
 
+# 🔴 커버(제목 카드)를 **영상 맨 앞**에 붙인다 — `meta.coverSec` 초 (2026-08-18 사용자 지시).
+# 전에는 「영상에 안 들어가는 산출물」이었다: 인스타에 썸네일로 따로 올리는 물건으로 봤다.
+# 사용자 판정은 반대였다 — *"내가 따로 올리는 게 아니잖아. 영상에 있어야지, 초입처럼."*
+# 제목이 0초에 박혀야 중간에 들어온 사람도 무슨 편인지 안다(삽질 방지 규칙 ⑦ 과 같은 계열).
+# `coverSec` 이 없으면 0이라 **옛 편들의 길이는 안 바뀐다.**
+COVER = float(meta.get("coverSec") or 0)
+if COVER and os.path.exists(f"{D}/frames/f-cover.png"):
+    still(f"{D}/frames/f-cover.png", COVER, "seg-cover.mp4", "커버(초입)")
+else:
+    COVER = 0.0
+
 if errs:
     print("echo '❌ 합성 전 검사 실패:'")
     for e in errs:
@@ -128,7 +181,8 @@ if errs:
     raise SystemExit
 
 # concat 목록
-names = ([f"seg-{c['n']}.mp4" for c in cuts]
+names = ((["seg-cover.mp4"] if COVER else [])
+         + [f"seg-{c['n']}.mp4" for c in cuts]
          + (["seg-land.mp4"] if LAND else [])
          + (["seg-cta.mp4"] if cta.get("sec") else []))
 out.append(": > " + shlex.quote(f"{WORK}/list.txt"))
@@ -144,13 +198,23 @@ out.append(f"ffmpeg -nostdin -y -f concat -safe 0 -i {shlex.quote(f'{WORK}/list.
 # ── 오디오 믹스 ───────────────────────────────────────────
 # 대사를 절대 시각에 배치하고 BGM 을 아래 깐다. 대사 구간에서 BGM 이 자동으로 눌린다
 # (sidechaincompress = 더킹). 안 누르면 말이 음악에 묻힌다.
-voices, t0 = [], 0.0
+# 🔴 **자막 자리(`voSec`)가 음성 위치를 정한다** (2026-08-18).
+# 전에는 여기서 `dur(vp) + GAP` 으로 음성을 따로 쌓았는데, 자막 자리는 `voSec`(= 음성 + 0.15)
+# 으로 잡히고 음성은 GAP(0.45)으로 쌓여서 **줄마다 0.3초씩 벌어졌다.** 컷 안에서 셋째 줄이면
+# 0.6초 어긋난다 — 사용자가 본 「자막과 음성이 안 맞는다」가 이것이었다.
+# 상수 두 개를 맞추는 대신 **하나를 지웠다**: 자리에서 시작 시각을 그대로 읽는다.
+# 그래서 자막이 뜨는 순간과 말이 시작하는 순간이 **구조적으로 같다.**
+# 🔴 커버가 앞에 붙으면 대사도 그만큼 뒤로 민다 — 안 밀면 첫 대사가 커버 위에서 나온다
+voices, t0 = [], COVER
 for c in cuts:
-    t = t0
+    vs = c.get("voSec") or []
+    acc = 0.0
     for i, _ in enumerate(lines_of(c)):
         vp = f"{D}/voice/v-{c['n']}-{i}.mp3"
+        w = float(vs[i]) if i < len(vs) else (c["sec"] / max(1, len(lines_of(c))))
         if os.path.exists(vp):
-            voices.append((vp, t)); t += dur(vp) + GAP
+            voices.append((vp, t0 + acc))
+        acc += w
     t0 += c["sec"]
 total = t0 + LAND + cta.get("sec", 0)
 bgm = f"{D}/bgm.mp3" if os.path.exists(f"{D}/bgm.mp3") else None
