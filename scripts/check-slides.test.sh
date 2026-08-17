@@ -1126,4 +1126,61 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "note 착지는 text 로도 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
 
+── "규칙 7 제목 상한 — 자리마다 다르다 (2026-08-18)"
+
+# 🔴 근거는 「후킹 제목이 3줄 되면 임팩트 죽는다」였다 — 훅과 big 얘기다. 본문 장 title 은 다르다.
+d="$(mk t3-body)"; break_it "$d" '"title":"사실은\\n다른 뜻이에요"' '"title":"사실\\n아이 말들은\\n틀린 게 아니에요"'
+t "본문 title 3줄은 통과" "$(echo "$(run "$d")" | grep -c '7 길이')" "^0$"
+
+d="$(mk t3-hook)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "한 줄\n두 줄\n세 줄"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "훅 headline 3줄은 여전히 실패" "$(run "$d")" "7 길이: 1장 headline 3줄 \(제목 상한 2줄\)"
+
+d="$(mk t3-big)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[3] = {"type": "big", "bg": "sky", "line": "한 줄\n두 줄\n세 줄"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "big line 3줄은 여전히 실패" "$(run "$d")" "7 길이: 4장 line 3줄 \(제목 상한 2줄\)"
+
+── "규칙 36 그림 프롬프트가 캐스팅 시트를 따르는가 (2026-08-18)"
+
+# 🔴 재고 편 프롬프트가 「하늘색 셔츠·회색 바지·안경 없음」이었는데 시트는 「둥근 안경·파란
+#    니트·남색 청바지」였다. 새 편이 그걸 복사해 쓰다가 구석 컷만 안경을 써서 배우가 갈렸다.
+d="$(mk cast-bad)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, Dad with SHORT DARK BROWN hair wearing a LIGHT BLUE SHIRT and grey trousers, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "시트 서명이 빠진 아빠 프롬프트를 잡는다" "$(run "$d")" "36 캐스팅: 1장.*Dad"
+t "무엇이 빠졌는지 이름으로 알려준다"     "$(run "$d")" "ROUND GLASSES"
+
+d="$(mk cast-ok)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = ("Flat cartoon, Dad with SHORT DARK BROWN side-parted hair wearing ROUND GLASSES "
+                     "with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers, no text")
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "시트대로 쓴 프롬프트는 통과" "$(echo "$(run "$d")" | grep -c '36 캐스팅')" "^0$"
+
+d="$(mk cast-milli)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, Milli a 6-year-old girl in a hoodie and jeans, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

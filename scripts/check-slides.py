@@ -468,8 +468,15 @@ def check(folder, log_path="data/log.jsonl"):
     # 7. 길이 상한 (문장 규칙 2)
     for n, k, v, has_img in fields:
         lines = v.count("\n") + 1
-        if k in TITLE_KEYS and lines > 2:
-            fails.append(f"7 길이: {n}장 {k} {lines}줄 (제목 상한 2줄)")
+        # 🔴 2026-08-18 좁혀서 연다 — 제목 상한이 **자리마다 달라야 한다.**
+        #   2026-08-01 규칙의 근거는 「후킹 제목이 3줄 되면 임팩트 죽는다」였고, 그건
+        #   1장 훅과 `big`(전면 한 문장) 얘기다. **본문 장 `title` 은 다르다** —
+        #   「사실 아이의 말들은 / 틀린 게 아니라 / 아이가 정한 거예요」처럼 세 박자로
+        #   끊는 게 더 잘 읽히는 자리가 있고, 2줄로 누르면 한 줄이 15자로 길어진다.
+        #   훅·big 은 그대로 2줄이다(규칙 20·34 가 폭까지 따로 잰다).
+        cap = 2 if k in ("headline", "line", "big", "punch") else 3
+        if k in TITLE_KEYS and lines > cap:
+            fails.append(f"7 길이: {n}장 {k} {lines}줄 (제목 상한 {cap}줄)")
         elif k in BODY_KEYS and lines > (2 if has_img else 3):
             fails.append(f"7 길이: {n}장 {k} {lines}줄 (이미지 있는 장 상한 2줄)"
                          if has_img else f"7 길이: {n}장 {k} {lines}줄 (본문 상한 3줄)")
@@ -690,6 +697,31 @@ def check(folder, log_path="data/log.jsonl"):
         lines = [ln for ln in str(s.get("headline", "")).split("\n") if ln.strip()]
         if len(lines) > HOOK_MAX_LINES:
             fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
+
+    # 36. 그림 프롬프트가 고정 캐스팅 시트를 따르는가 (2026-08-18 신설).
+    #   🔴 실제 사고: 재고 편들의 아빠 프롬프트가 「하늘색 **셔츠**·**회색** 바지·**안경 없음**」
+    #   이었는데 참조 시트(`brand/assets/character/README.md`)는 「둥근 안경·파란 니트·남색 청바지」
+    #   다. 새 편이 옛 프롬프트를 복사해 쓰다가 구석 캐릭터컷(`dad-cut.png`, 시트를 따른다)만
+    #   안경을 써서 **한 편 안에서 배우가 갈렸다.** 더 나쁜 건 그때 «시트를 따른 쪽»을
+    #   드리프트로 오판해 지운 것이다 — 표가 한국어로만 있으면 프롬프트는 표를 안 읽는다.
+    #   서명 낱말이 다 들어 있는지만 본다(문장 전체를 강제하면 장면 묘사를 못 쓴다).
+    CAST_SIGN = {
+        "Dad":   ["ROUND GLASSES", "KNIT SWEATER", "NAVY"],
+        "Mom":   ["YELLOW CARDIGAN", "MINT DRESS"],
+        "Milli": ["yellow raincoat", "red rain boots"],
+    }
+    for i, s in enumerate(slides):
+        pr = s.get("imgPrompt")
+        if not isinstance(pr, str) or not pr.strip():
+            continue
+        for who, signs in CAST_SIGN.items():
+            if who not in pr:
+                continue
+            miss = [t for t in signs if t.lower() not in pr.lower()]
+            if miss:
+                fails.append(f"36 캐스팅: {i+1}장 imgPrompt 의 «{who}» 에 시트 서명이 빠졌습니다 — "
+                             f"{', '.join(miss)}. 프롬프트는 옛 편에서 복사하지 말고 "
+                             "`brand/assets/character/README.md` 의 영문 서명에서 가져옵니다")
 
     # 34. `big` 장의 큰 줄도 폭으로 잰다 (2026-08-18 신설).
     #   🔴 규칙 15(폭)는 `hook.headline` 에만 걸려 있었다. 그래서 `big.line` 은 **소스가 2줄이면
