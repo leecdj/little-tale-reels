@@ -11,7 +11,8 @@ model: opus
 ## 반드시 먼저 읽는다
 - `docs/REEL-GRAMMAR.md` — **릴스 문법 v2. 이게 권위다** (구조·공유 장치·자막·형식)
 - `docs/REEL-SCRIPT.md` — 필드 사전 (어떤 필드에 무엇을 담나)
-- `docs/QUESTIONS.md` — **아이 질문 은행** (릴스의 출발점)
+- `docs/QUESTIONS.md` — **아이 질문 은행** (F1·F2 의 출발점)
+- `docs/F3-TOPICS.md` — **F3 주제 은행 + 확보된 근거** (F3 의 출발점. 은행이 다르다)
 - `docs/REEL-CTA-VARIANTS.md` — CTA 문구 R1~R4
 - `CLAUDE.md` 절대룰
 
