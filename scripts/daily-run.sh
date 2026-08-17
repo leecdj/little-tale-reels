@@ -28,6 +28,29 @@ notify(){ osascript -e "display notification \"$2\" with title \"$1\"" 2>/dev/nu
 #    자산에는 안 맞는다. intro 는 정원 3편이라 무한히 쌓일 수 없다.
 is_intro(){ [ "$(jq -r '.kind // ""' "${1%/}/meta.json" 2>/dev/null || echo "")" = "intro" ]; }
 
+# 초안 폴더 목록 — 항상 이걸 쓴다. `ls -1d output/drafts/*/` 를 쓰면 안 된다.
+#
+# 🔴 왜 (2026-08-18): 폴더가 하나도 없으면 glob 이 안 맞아 `ls` 가 **exit 1** 을 낸다.
+#    `set -o pipefail` 이 그 코드를 파이프라인 밖으로 올리고 `set -e` 가 스크립트를
+#    죽인다. `2>/dev/null` 은 stderr 만 지우지 **종료코드는 못 지운다.**
+#    하필 우리가 유도하는 상태에서 터진다 — 새 알림을 받은 사람이 대기분을 승인·정리하면
+#    `drafts` 가 비고, 그 다음 크론부터 매일 여기서 죽는다. 알림도 못 보낸다(죽는 지점이
+#    notify 보다 앞이다). 오늘 고친 「조용한 정지」가 한 줄 아래로 옮겨갈 뻔했다.
+#    `find` 는 빈 디렉터리에서 exit 0 이고, 이 파일 46행이 이미 그 판본을 쓰고 있었다.
+#    ⚠️ 출력에 후행 슬래시가 없다 — 경로를 이을 땐 "$D/파일" 처럼 슬래시를 직접 넣는다.
+list_drafts(){ find output/drafts -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort; }
+
+# comm -13 결과에서 «새 폴더 하나»를 고른다. 둘 이상이면 조용히 버리지 않고 알린다.
+pick_new(){ # pick_new <BEFORE파일> → 마지막 새 폴더 (없으면 빈 문자열)
+  local news count
+  news="$(comm -13 "$1" <(list_drafts))"
+  count="$(printf '%s' "$news" | grep -c . || true)"
+  # 🔴 경고는 stderr 로 뺀다. 이 함수의 stdout 은 NEWD 로 «캡처»되므로 여기에 한 줄이라도
+  #    쓰면 그게 폴더 경로에 섞여 들어간다 (테스트가 잡았다).
+  [ "$count" -gt 1 ] && say "⚠️ 새 폴더가 ${count}개입니다 — 마지막 것만 씁니다: $(printf '%s' "$news" | tr '\n' ' ')" >&2
+  printf '%s\n' "$news" | tail -1
+}
+
 case "${1:-create}" in
 
 trends)
@@ -58,7 +81,7 @@ weekly)
   # 생성 경로가 둘이라 재고 기준도 둘 다 같아야 한다 — intro 는 여기서도 뺀다(is_intro 주석)
   HAVE=0
   while IFS= read -r d; do is_intro "$d" || HAVE=$((HAVE+1)); done \
-    < <(find output/drafts -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+    < <(list_drafts)
   NEED=$((5 - HAVE)); [ "$NEED" -lt 0 ] && NEED=0
   # ⚠️ 중괄호 필수 — macOS bash 3.2 는 "$HAVE편" 을 변수명 `HAVE편` 으로 읽어 set -u 에서 죽는다.
   say "승인 대기 ${HAVE}편 → ${NEED}편 추가 생성"
@@ -66,7 +89,7 @@ weekly)
     say "  ($n/$NEED) 생성 중"
     # ⚠️ 완료 폴더를 ls -dt(수정시각)로 잡으면 안 된다 — 기존 편을 손보면 그게 최신이 되어
     #    새 편을 놓친다(2026-08-06 실측: 배치가 기존 편을 "완료"로 오보). 실행 전 목록과 비교한다.
-    BEFORE="$(mktemp)"; ls -1d output/drafts/*/ 2>/dev/null | sort > "$BEFORE"
+    BEFORE="$(mktemp)"; list_drafts > "$BEFORE"
     claude -p "make-cardnews 스킬로 카드뉴스 1건을 끝까지 만들어 output/drafts/ 에 넣어줘.
 1장은 hook(팝업북) 고정이다 — cover 를 쓰지 않는다 (DESIGN-STANDARD §1-2).
 docs/RECIPES.md 에서 최근 3건과 다른 레시피를, docs/DESIGN-STANDARD.md §1-2 에서 최근 3건과 다른 팔레트 세트(P1~P4)를 고른다.
@@ -78,8 +101,8 @@ caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 —
 사람 확인 없이 끝까지 진행하고 마지막에 폴더 경로만 한 줄로 출력해." \
       --permission-mode acceptEdits >>"$LOG" 2>&1 || true
     # 새로 생긴 폴더만 잡고, 3종 파일이 다 있어야 완료로 친다
-    NEWD="$(comm -13 "$BEFORE" <(ls -1d output/drafts/*/ 2>/dev/null | sort) | tail -1)"; rm -f "$BEFORE"
-    if [ -n "$NEWD" ] && [ -f "${NEWD}slide-0.png" ] && [ -f "${NEWD}slides.json" ] && [ -f "${NEWD}caption.txt" ]; then
+    NEWD="$(pick_new "$BEFORE")"; rm -f "$BEFORE"
+    if [ -n "$NEWD" ] && [ -f "$NEWD/slide-0.png" ] && [ -f "$NEWD/slides.json" ] && [ -f "$NEWD/caption.txt" ]; then
       say "  ($n/$NEED) 완료 — $NEWD"
       # 🔴 자동 검수 게이트 — 통과해야 폰으로 간다.
       #    Phase 3-5는 스킬 문서에만 있어 무인 실행에서 건너뛰어도 몰랐다(감사 BKL-P1-001).
@@ -112,7 +135,7 @@ create)
     [ -f "$d/slide-0.png" ] || continue
     if is_intro "$d"; then INTRO=$((INTRO+1)); continue; fi   # 정원 3편 · 매일 리듬 밖
     PENDING+=("$d")
-  done < <(ls -1d output/drafts/*/ 2>/dev/null | sort)
+  done < <(list_drafts)
   [ "$INTRO" -gt 0 ] && say "(intro ${INTRO}편은 재고에서 제외 — 상단 고정 3칸 전용)"
   if [ "${#PENDING[@]}" -gt 0 ]; then
     OLDEST="$(basename "${PENDING[0]%/}")"
@@ -131,7 +154,7 @@ print((datetime.date.today() - datetime.date.fromisoformat(m.group(1))).days if 
   fi
   say "카드뉴스 자동 생성 시작 (claude headless)"
   # 생성 «전» 목록을 떠둔다 — 아래에서 새로 생긴 폴더만 골라내는 기준이다
-  BEFORE="$(mktemp)"; ls -1d output/drafts/*/ 2>/dev/null | sort > "$BEFORE"
+  BEFORE="$(mktemp)"; list_drafts > "$BEFORE"
   # Claude Code 헤드리스로 make-cardnews 파이프라인 실행
   claude -p "make-cardnews 스킬로 오늘의 카드뉴스 1건을 끝까지 만들어 output/drafts/ 에 넣어줘.
 docs/RECIPES.md 규칙대로 최근 3건과 다른 레시피를 고르고, 주제는 'python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --list-gaps' 로 나온 공백 칸 중 data/trends 최신 신호와 가장 맞닿는 것으로 정해.
@@ -145,7 +168,7 @@ Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목
   # 🔴 예전엔 output/drafts/*/ 를 훑어 첫 폴더를 보냈다. 글롭은 사전순이라 새 편이 아니라
   #    «이름이 제일 앞선 편»이 잡힌다 — 지금 상태로 돌리면 11일 전 초안이 폰으로 갔다.
   #    weekly) 가 이미 comm -13 으로 푼 문제인데 create) 에만 안 들어와 있었다 (2026-08-18).
-  NEWD="$(comm -13 "$BEFORE" <(ls -1d output/drafts/*/ 2>/dev/null | sort) | tail -1)"; rm -f "$BEFORE"
+  NEWD="$(pick_new "$BEFORE")"; rm -f "$BEFORE"
   if [ -z "$NEWD" ]; then
     say "❌ 새 폴더가 안 생겼습니다 → 폰 전송 안 함. 로그: $LOG"
     notify "Little Tale 마케팅" "생성 결과를 못 찾았어요"

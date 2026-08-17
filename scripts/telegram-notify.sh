@@ -23,9 +23,16 @@ API="https://api.telegram.org/bot$TOKEN"
 #    안 읽는다. 그래서 daily-run.sh 의 create 가 «생성 건너뜀»으로 7일을 멈춰 있었는데
 #    아무도 몰랐다. 파이프라인이 섰다는 걸 알릴 통로가 폰밖에 없다.
 if [ "${1:-}" = "--text" ]; then
-  curl -s -X POST "$API/sendMessage" \
+  # 🔴 응답의 ok 를 본다. `curl -s` 는 HTTP 400 에도 0 을 돌려주므로 결과를 안 보면
+  #    텔레그램이 거절해도 「보냈다」가 참이 된다 — 알림 통로가 조용히 끊긴 채로
+  #    파이프라인은 정상으로 보인다. 오늘 고친 사고(조용한 멈춤)와 정확히 같은 형태다.
+  RES="$(curl -s -X POST "$API/sendMessage" \
     --data-urlencode "chat_id=$CHAT" \
-    --data-urlencode "text=${2:?--text 에는 보낼 메시지가 필요합니다}" >/dev/null
+    --data-urlencode "text=${2:?--text 에는 보낼 메시지가 필요합니다}")"
+  if [ "$(printf '%s' "$RES" | jq -r '.ok // false' 2>/dev/null)" != "true" ]; then
+    echo "❌ 텔레그램 전송 실패: $(printf '%s' "$RES" | jq -r '.description // .' 2>/dev/null | head -1)"
+    exit 1
+  fi
   exit 0
 fi
 
