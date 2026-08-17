@@ -1,7 +1,7 @@
 # REEL-ACTING — 밀리는 어떻게 연기하나 (목소리 + 표정)
 
 > 규격의 권위는 이 문서이고, 기계가 읽는 형태는 [`brand/acting-map.json`](../brand/acting-map.json) 이다.
-> 결정의 권위는 [ADR-0017](decisions/0017-reel-acting-and-pacing.md).
+> 결정의 권위는 [ADR-0018](decisions/0018-reel-acting-derived-from-emotion.md).
 > 파생기: [`scripts/acting-direction.py`](../scripts/acting-direction.py) (테스트 `acting-direction.test.sh`)
 
 ## 한 줄
@@ -58,7 +58,7 @@ python3 scripts/acting-direction.py output/drafts/{슬러그} --check   # 안 �
 그림이 컷당 두 장이라(`cutN-a.png` 시작 = 사건 전 · `cutN.png` 끝 = 사건 후) 표정도 둘이다.
 차이가 미묘하면 5초 클립이 정지처럼 보인다(LESSONS §2 K13) — **얼굴에서도 차이가 보여야 한다.**
 
-파생값이 **기본**이고 `cuts[].face` 가 **덮어쓰기**다 (ADR-0017 ②).
+파생값이 **기본**이고 `cuts[].face` 가 **덮어쓰기**다 (ADR-0018 ②).
 특별한 표정이 필요한 컷만 작가가 적는다 — 매 컷 필수로 두면 같은 말을 다시 쓰게 되고, 곧 안 쓰게 된다.
 
 ## 언제 도나

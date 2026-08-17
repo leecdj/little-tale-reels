@@ -106,20 +106,29 @@ python3 scripts/acting-direction.py "$DIR" --check >/dev/null || {
 python3 - "$SRC" "$DIR" > /tmp/lt-voice-list.txt <<'PY'
 import importlib.util, json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-spec = importlib.util.spec_from_file_location("vd", os.path.join("scripts", "acting-direction.py"))
-vd = importlib.util.module_from_spec(spec); spec.loader.exec_module(vd)
+def mod(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+vd = mod("vd", os.path.join("scripts", "acting-direction.py"))
+cs = mod("cs", os.path.join("scripts", "check-storyboard.py"))
 vmap = vd.load_map()
+# 🔴 글자수 대비 상한 (2026-08-18 · F3 1호 실측으로 생겼다). TTS 가 «좋아» 두 글자에
+#    4.95초를 낸 적이 있다 — 나머지는 글자수에 비례하는데 그 둘만 튀었다.
+#    이건 «자막이 길다»가 아니라 **TTS 이상치**다. 자리 초과와 다른 병이므로 따로 잡는다.
+#    계수는 실측 회귀: 폭 6.7→1.9초 · 9.7→3.0 · 11.4→2.6 · 15.4→3.5. 상한을 넉넉히 잡아
+#    정상 테이크는 절대 안 걸리고 배 이상 튄 것만 걸린다.
 for c in d.get("cuts", []):
     lines = vd.lines_of(c)
     share = float(c.get("sec", 0) or 0) / max(1, len(lines))
     for i, t in enumerate(lines):
         tone, style, speed = vd.direct(vmap, d, c, i, t)
-        print(f"{c['n']}-{i}\t{share:.2f}\t{speed}\t{tone}\t{style}\t{t}")
+        maxsec = round(cs.cap_width(t) * 0.22 + 1.2, 2)
+        print(f"{c['n']}-{i}\t{share:.2f}\t{maxsec}\t{speed}\t{tone}\t{style}\t{t}")
 PY
 
-OVER=0; SKIP=0
+OVER=0; SKIP=0; ODD=0
 rm -f /tmp/lt-voice-done.txt
-while IFS=$'\t' read -r id share speed tone style text; do
+while IFS=$'\t' read -r id share maxsec speed tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
@@ -153,7 +162,8 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     else
       rm -f "$TRY" "$TRY.pcm"
     fi
-    awk -v d="$BESTD" -v s="$share" 'BEGIN{exit !(d <= s + 0.05)}' && break
+    # 자리에 들어오고 **이상치도 아닐 때** 멈춘다 (둘 중 하나만 만족하면 더 굴린다)
+    awk -v d="$BESTD" -v s="$share" -v m="$maxsec" 'BEGIN{exit !(d <= s + 0.05 && d <= m)}' && break
   done
 
   [ -n "$BESTD" ] || { echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 잠시 뒤 다시 돌려라"; exit 1; }
@@ -171,7 +181,11 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
 
   # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게
   #    「음성이 컷 길이를 끌고 가는 구조」다. 고칠 곳은 자막(줄이기) 아니면 컷(늘리기)이다.
-  if awk -v a="$BESTD" -v b="$share" 'BEGIN{exit !(a > b + 0.15)}'; then
+  if awk -v a="$BESTD" -v m="$maxsec" 'BEGIN{exit !(a > m)}'; then
+    # 🔴 글자수 대비 이상치 — 자막 길이 문제가 아니다. TTS 가 튄 것이니 다시 돌리면 잡힌다.
+    FLAG="  🔴 TTS 이상치: 글자수 대비 상한 ${maxsec}초를 넘는다(${TAKES}번 다 튀었다) — 이 줄만 다시: --only $id"
+    ODD=$((ODD+1))
+  elif awk -v a="$BESTD" -v b="$share" 'BEGIN{exit !(a > b + 0.15)}'; then
     FLAG="  ⚠️ ${TAKES}번 굴리고 ${FIT_MAX}배까지 당겨도 넘친다 — **자막을 줄이거나 컷을 늘려라**"
     OVER=$((OVER+1))
   fi
@@ -199,4 +213,5 @@ fi
 echo "✅ $DIR/voice/"
 [ "$SKIP" -gt 0 ] && echo "   · $SKIP 줄은 자막이 안 바뀌어 건너뛰었습니다 (그만큼 TTS 비용 0)"
 [ "$OVER" -gt 0 ] && echo "   ⚠️ $OVER 줄이 제 자리보다 깁니다 — 합성하면 다음 자막 위로 넘칩니다"
+[ "$ODD" -gt 0 ] && echo "   🔴 $ODD 줄은 **TTS 이상치**입니다 (글자수 대비). 자막을 고치기 전에 그 줄만 다시 굽습니다"
 echo "   👤 들어보고 결정: 어색하면 ADR-0006 §1 을 그대로 두고 voice/ 를 지우면 됩니다"
