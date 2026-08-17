@@ -46,9 +46,13 @@
 > 사유가 틀렸다 — 「유료화」가 아니라 「이관」이다.
 
 1. https://www.ncloud.com/ 에서 네이버 클라우드 계정 로그인·가입
-2. https://console.ncloud.com/ → 좌상단 **All Services** → **Application Services** → **NAVER API HUB**
-3. **Subscription** → `[서비스 이용 신청]` → 약관 2개 동의 → `[확인]`
-4. **Application** → `[Application 등록]`
+2. **결제수단 등록** (건너뛸 수 없다 — 실측 2026-08-17: 미등록 상태로 콘솔에 들어가면
+   `This account cannot use the service.` 로 전부 막힌다)
+   → 콘솔 우상단 계정 메뉴 → **Manage billing information and expense** → **Manage payment information**
+   → 개인 고객은 **자동 신용카드 결제만** 된다. 체크카드·계좌이체는 **23:00~09:00 등록 불가**
+3. https://console.ncloud.com/ → 좌상단 **All Services** → **Application Services** → **NAVER API HUB**
+4. **Subscription** → `[서비스 이용 신청]` → 약관 2개 동의 → `[확인]`
+5. **Application** → `[Application 등록]`
    - 카테고리에서 **검색** 선택 → `블로그 검색` · `카페글 검색` 체크
    - Application 이름: `little-tale-mkt` — **최대 20자, 영문·숫자·하이픈만.** 한글 불가
    - `[완료]`
