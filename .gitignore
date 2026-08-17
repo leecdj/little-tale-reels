@@ -30,6 +30,11 @@ __pycache__/
 
 # 렌더 중간물 — slides.json / storyboard.json 에서 재생성된다
 brand/_r/
+# 렌더 작업본 — 실행마다 `brand/_sb-<PID>/`·`_rf-<PID>/` 를 판다. 옛 고정 이름
+# (`_sb.json`·`_sbview.html`·`_sbscenes/`·`_rfview.html`)은 2026-08-18 커밋에 쓸려
+# 들어가 `output/**/*.png` 무시를 우회한 채 낡은 장면 15장을 붙들고 있었다.
+brand/_sb*
+brand/_rf*
 
 # 훅이 만드는 덮어쓰기 스냅샷 (snapshot-before-write.sh)
 _versions/
