@@ -78,6 +78,8 @@ SEGMENTS = ("H", "P", "B")
 SEG_ORDER = re.compile(r"^H+PB+$")   # 훅 → 약속 1개 → 본문
 HOOK_MAX_SEC = 3      # C-1: 현행 편이 첫 3.8초 정지였고 인스타는 0.5초에 넘길지 정한다
 PROMISE_BY_SEC = 5    # §2: 약속은 1.5~5초 자리다
+# Kling 클립 길이. `clipFrom + sec` 이 이걸 넘으면 합성이 조용히 짧아진다 (S27)
+CLIP_SEC = 5
 
 # 형식 탐색 — §6. 이긴 포맷이 아직 없으니 고정이 아니라 탐색이다.
 FORMATS = ("F1", "F2", "F3")
@@ -461,6 +463,23 @@ def check(folder):
         if stray:
             err.append(f"S22 컷{stray} 에 rank/label 이 있는데 형식이 {fmt} 다 — "
                        f"리스트 판은 F3 전용이다. 형식을 F3 로 두거나 필드를 빼라")
+
+    # ── S27. 클립 시작 오프셋 ── 2026-08-17 신설.
+    # Kling 은 5초에 움직임을 균등 배분한다. 컷이 3초면 앞 60% 만 쓰여서 훅의 첫 0.5초가
+    # 사실상 정지다(1호 실측 미달). `clipFrom` 으로 **뒷구간**을 쓰면 같은 클립에서
+    # 「이미 움직이는 중」을 얻는다 — 재생성이 0원이다.
+    # 🔴 clipFrom + sec 이 클립 길이를 넘으면 ffmpeg 가 **조용히** 짧게 낸다(2026-08-08 함정).
+    #    클립은 항상 CLIP_SEC 초라 그 검사를 소스에서 미리 할 수 있다.
+    for c in cuts:
+        cf = c.get("clipFrom")
+        if cf is None:
+            continue
+        if not isinstance(cf, (int, float)) or cf < 0:
+            err.append(f"S27 컷{c.get('n')}.clipFrom={cf!r} — 0 이상의 초여야 한다")
+        elif cf + float(c.get("sec", 0) or 0) > CLIP_SEC + 0.05:
+            err.append(f"S27 컷{c.get('n')}: clipFrom {cf} + sec {c.get('sec')} = "
+                       f"{cf + float(c.get('sec', 0) or 0)}초 > 클립 {CLIP_SEC}초 — "
+                       f"합성에서 **조용히** 짧아진다. clipFrom 을 줄여라")
 
     # ── S23. 첫 댓글 질문 ── 2026-08-17 신설. 릴스에는 캡션이 아예 없었다(카드뉴스엔 있다).
     # 인스타 릴스는 기본 무음으로 재생되고 우리 릴스는 아예 무음이라, 캡션이 「무슨 말인지」를

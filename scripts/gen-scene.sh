@@ -94,20 +94,31 @@ head and every head has one body. Count the people before you finish.
 🔴 NEVER draw any user interface: no buttons, no arrows, no icons, no bars, no panels,
 no frames, no captions, no phone or screen edges. This is a plain illustration only.'
 
-  # 🔴 F3 정보성 리스트 전용 구도 (2026-08-17 · REEL-GRAMMAR §6 F3).
-  #    리스트 판이 화면 왼쪽(x8~66%) · 중간(y37~57%)을 덮는다. 1차 렌더에서 그 판이 밀리
-  #    얼굴을 정통으로 가렸다 — 픽셀 규격은 통과하는데 그림이 죽었다.
-  #    🔴 「그 자리를 비워라」로 쓰지 않는다. 그렇게 썼다가 모델이 진짜로 비워서 화면이
-  #       헐렁해진 게 위 ③ 교훈이다 — **인물을 오른쪽으로 옮기고 그 자리는 배경으로 채운다.**
-  #    쓰는 법: LAYOUT=list ./scripts/gen-scene.sh …
+  # 🔴 F3 정보성 리스트 전용 구도 (2026-08-18 **전면 교정**).
+  #
+  # 초판은 「아이를 오른쪽에 두고 왼쪽 중간을 비운다」였다. **내가 레퍼런스를 잘못 읽었다** —
+  # 판이 사람 몸통(흰 셔츠)을 덮는 것을 보고 「판이 인물과 겹치면 안 된다」로 읽었다.
+  # 반대였다: 레퍼런스는 **얼굴만 판 위에 두고 몸통은 일부러 덮는다.** 흰 셔츠 위라
+  # 판이 오히려 잘 보인다. 그래서 좌우 위치는 **무관**하고 필요한 제약은 하나다 —
+  #
+  #   🔴 **얼굴이 리스트 판 윗변(화면 40%)보다 위에 있어야 한다.**
+  #
+  # 판을 58%→78% 로 키우자 오른쪽에 있던 밀리 얼굴이 정통으로 덮였다.
+  # 판이 작을 때는 안 겹쳐서 「통과」로 봤다 — **규격을 바꾸면 통과했던 것이 깨진다.**
+  # `check-render.py` R11-9 가 머리 아랫변을 픽셀에서 재서 이걸 막는다.
+  #
+  # 쓰는 법: LAYOUT=list ./scripts/gen-scene.sh …
   if [ "${LAYOUT:-}" = "list" ]; then
     COMP="$COMP
 
-🔴 LIST LAYOUT: place the child on the RIGHT side of the picture, with the face in the UPPER
-THIRD (between 20% and 40% of the height). The LEFT-MIDDLE area — left 60% of the width,
-between 35% and 60% of the height — must show only calm background: a wall, a window, a
-doorway, distant furniture. No face, no hands and no important prop there. Fill that area
-with scenery so it still looks like a finished room; do not leave it blank."
+🔴 LIST LAYOUT — the single hard rule: THE FACE MUST BE IN THE TOP THIRD.
+Place the child so her HEAD AND FACE sit entirely ABOVE the 35% height line: the top of her
+hair near 10-15% and the bottom of her chin ABOVE 35%. A wide information panel will be laid
+over the middle of the picture (from 40% to 65% of the height, across most of the width), so
+her CHEST AND BODY WILL BE COVERED — that is intended and fine. Nothing important may sit
+between 40% and 65% of the height: no face, no hands, no key prop.
+Left-right position is free — center or either side, whichever frames the action best.
+Draw a complete, furnished room; do not leave areas blank."
   fi
 else
   # 카드뉴스 CTA는 16:9 원본을 16:6 띠로 잘라 쓴다 — 세로 1/3이 날아간다.

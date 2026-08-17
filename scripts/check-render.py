@@ -99,6 +99,21 @@ TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같
 LST_Y = (740, 1265)
 LST_X = (86, 940)    # 오른쪽 ~14%(x929~) 는 릴스 탭 버튼 열이 덮는다
 
+# ══ F3 장면 구도 — 얼굴이 리스트 판 «위»에 있어야 한다 (2026-08-18 신설) ═══════
+# 🔴 왜 생겼나: 판을 58%→78% 로 키우자 판이 밀리 얼굴을 정통으로 덮었다.
+#    판이 작을 때는 안 겹쳐서 「통과」로 봤다 — **규격을 바꾸면 통과했던 것이 깨진다.**
+#
+# 🔴 내가 레퍼런스를 잘못 읽은 것도 같이 고친다: 판이 사람 몸통을 덮는 걸 보고
+#    「판이 인물과 겹치면 안 된다」로 읽어 밀리를 오른쪽으로 밀고 왼쪽을 비우게 했다.
+#    반대였다 — 레퍼런스는 **얼굴만 판 위에 두고 몸통은 일부러 덮는다.**
+#    그래서 좌우 위치는 무관하고, 필요한 건 **「얼굴이 판 윗변보다 위」** 하나다.
+#
+# 판정법: 밀리 **머리(주황 곱슬)** 의 맨 위 덩어리 아랫변이 판 윗변보다 위인가.
+# 머리색은 캐릭터 참조 시트 실측이다(평균 RGB 227,121,86). 살색은 못 쓴다 —
+# 브랜드 팔레트가 전부 따뜻한 크림이라 벽까지 살색으로 잡힌다(2026-08-18 실측).
+HAIR_R, HAIR_G, HAIR_B = 200, (80, 150), 100   # r> · g 범위 · b<
+HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간 장화를 가른다)
+
 # 자막이 아니라 **이야기 밖 판**인 프레임들. 자막 규격(§5)의 적용 대상이 아니고
 # 「불투명하게 찍혔나」만 본다 — 투명하면 클립 없이 검은 화면이 나간다.
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
@@ -210,6 +225,41 @@ def check(folder):
     return fails, warns, bgs
 
 
+def check_scene_layout(folder):
+    """R11-9 — F3 장면에서 **얼굴이 리스트 판 위**에 있는가. `scenes/cut*.png` 를 본다.
+
+    프레임(오버레이)이 아니라 **장면 그림**을 본다 — 여기서 잡으면 클립을 태우기 전에
+    멈춘다. 클립은 컷당 7.5크레딧이고 그림은 $X 이다.
+    """
+    fails = []
+    sdir = os.path.join(folder, "scenes")
+    if not os.path.isdir(sdir):
+        return fails
+    for name in sorted(os.listdir(sdir)):
+        if not (name.startswith("cut") and name.endswith(".png")) or "-a." in name:
+            continue
+        a = np.array(Image.open(os.path.join(sdir, name)).convert("RGB")
+                     .resize((REEL_W, REEL_H))).astype(int)
+        r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+        hair = (r > HAIR_R) & (g > HAIR_G[0]) & (g < HAIR_G[1]) & (b < HAIR_B)
+        rows = np.where(hair.any(1))[0]
+        if not len(rows):
+            fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
+                         f"(고정 캐스팅 ADR-0007)")
+            continue
+        # 맨 위 덩어리 = 머리. 빨간 장화도 같은 색 범위라 **덩어리로 갈라야** 한다.
+        end = int(rows[0])
+        for i in range(1, len(rows)):
+            if rows[i] - rows[i - 1] > HAIR_GAP:
+                break
+            end = int(rows[i])
+        if end >= LST_Y[0]:
+            fails.append(f"R11-9 {name}: 머리 아랫변이 y{end} — 리스트 판 윗변 y{LST_Y[0]} 보다 "
+                         f"아래다. **판이 얼굴을 덮는다.** 얼굴을 화면 상단 35% 위로 올려라 "
+                         f"(gen-scene.sh LAYOUT=list)")
+    return fails
+
+
 def check_reel(folder):
     """릴스 프레임 검수 — 자막이 정말 1종인지 픽셀에서 본다 (T11 층 1 배선).
 
@@ -235,6 +285,8 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
+    # 🔴 F3 는 장면 구도까지 본다 — 판이 얼굴을 덮으면 클립을 태우기 전에 멈춘다
+    layout_fails = check_scene_layout(folder) if fmt == "F3" else []
 
     caps = 0
     for p in pngs:
@@ -408,7 +460,7 @@ def check_reel(folder):
                              f"— 자막은 1종이다 (reel-frame.css --reel-cap-bg)")
         caps += 1
 
-    return fails, warns, caps
+    return layout_fails + fails, warns, caps
 
 
 def main():

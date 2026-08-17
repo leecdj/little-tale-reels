@@ -58,10 +58,15 @@ for c in cuts:
     # 🔴 컷 길이가 클립보다 길면 ffmpeg 는 **조용히 클립 길이만큼만** 낸다.
     # 에러도 경고도 없고, 최종 길이가 짧아진 뒤에야 알게 된다. 대사도 같이 잘린다
     # (2026-08-08 실측: 41초로 짰는데 36.1초가 나왔고 컷2·4·6이 5.04초에서 끊겼다).
+    # 🔴 **클립의 어느 구간을 쓸지** (2026-08-17 신설 · `clipFrom`).
+    # Kling 은 5초에 움직임을 **균등 배분**한다. 컷이 3초면 앞 60% 만 쓰이고,
+    # 훅 컷의 첫 0.5초는 사실상 정지다 — 1호에서 실측으로 확인한 미달이 이것이었다.
+    # 뒷구간을 쓰면 같은 클립으로 «이미 움직이는 중»을 얻는다. 재생성이 0원이다.
+    cf = float(c.get("clipFrom", 0) or 0)
     cd_ = dur(clip)
-    if cd_ and sec > cd_ + 0.05:
-        errs.append(f"컷{n}: 컷 {sec}초 > 클립 {cd_:.1f}초 — 조용히 잘립니다. "
-                    f"클립을 --duration 으로 길게 뽑거나 컷을 줄이세요")
+    if cd_ and cf + sec > cd_ + 0.05:
+        errs.append(f"컷{n}: clipFrom {cf}초 + 컷 {sec}초 = {cf + sec}초 > 클립 {cd_:.1f}초 "
+                    f"— 조용히 잘립니다. clipFrom 을 줄이거나 컷을 줄이세요")
 
     ls = lines_of(c)
 
@@ -70,7 +75,9 @@ for c in cuts:
     #   잡고, 파일이 없으면 **자막을 컷 전체에 깔았다** — 컷에 자막이 두 줄이면 둘이
     #   동시에 겹쳐 나간다(대본이 컷당 1줄이라 아직 안 터졌을 뿐이다).
     #   `make-srt.py` 와 **같은 규칙**이어야 mp4 와 CapCut용 SRT 가 어긋나지 않는다.
-    ins = ["-i", clip]
+    # -ss 를 **입력 앞**에 둔다(입력 탐색) — 출력 타임스탬프가 0부터 다시 시작하므로
+    # 아래 자막 overlay 의 `between(t,…)` 계산을 건드릴 필요가 없다.
+    ins = (["-ss", f"{cf:.2f}"] if cf else []) + ["-i", clip]
     fg = [f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,"
           f"crop={W}:{H},fps={FPS},setsar=1[v0]"]
     label, idx = "v0", 1
@@ -90,7 +97,8 @@ for c in cuts:
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20", seg]
     out.append(" ".join(shlex.quote(x) for x in cmd) +
                f" >/tmp/lt-ffmpeg.log 2>&1 || {{ echo '  ✗ 컷 {n} 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }}")
-    out.append(f"echo '  ✓ 컷 {n} ({sec}초 · 대사 {len(ls)}줄)'")
+    out.append(f"echo '  ✓ 컷 {n} ({sec}초 · 대사 {len(ls)}줄"
+               f"{f' · 클립 {cf}초부터' if cf else ''})'")
 
 def still(png, sec, seg, label):
     """정지 프레임 하나를 sec 초짜리 세그먼트로 굽는다 (착지 카드 · CTA 공용)."""
