@@ -20,7 +20,7 @@
 사용법:
   python3 scripts/acting-direction.py <폴더>              # 전체 표 (사람이 읽는 용)
   python3 scripts/acting-direction.py <폴더> --tsv        # id⇥톤⇥속도⇥스타일 (음성용)
-  python3 scripts/acting-direction.py <폴더> --face       # cutN⇥톤⇥시작표정⇥끝표정 (그림용)
+  python3 scripts/acting-direction.py <폴더> --face       # cutN⇥톤⇥시작⇥전환⇥끝⇥전환문장 (그림·클립용)
   python3 scripts/acting-direction.py <폴더> --check      # 규칙이 안 걸리는 줄이 있으면 실패
 """
 import argparse
@@ -100,18 +100,25 @@ def direct(vmap, d, cut, i, text):
 
 
 def face(vmap, d, cut):
-    """(톤, 시작 표정, 끝 표정) — 그림 쪽. 컷의 **첫 자막**이 톤을 정한다.
+    """(톤, 시작, 전환, 끝, 전환문장) — 그림·클립 쪽. 컷의 **첫 자막**이 톤을 정한다.
 
-    🔴 그림은 컷당 두 장이다(`cutN-a.png` 시작 = 사건 전 · `cutN.png` 끝 = 사건 후).
-    표정도 둘이어야 «시작과 끝의 차이»가 얼굴에서 보인다 — 차이가 미묘하면
-    5초 클립이 정지처럼 보인다(LESSONS §2 K13).
+    🔴 표정은 **3단**이다 (2026-08-18 사용자 지시 「표정도 상황을 쪼개라」):
+      · `start` → `cutN-a.png` (사건 전)     · `end` → `cutN.png` (사건 후)
+      · `turn`  → 그 사이 **전환 순간**. 그림으로 굽지 않고 **클립 프롬프트**에 넣는다.
+      · `shift` → 「A 에서 B 로 이렇게 변한다」 한 문장. `motion`(몸)과 **다른 줄**로 넣는다.
+
+    왜 2단이 부족했나: 시작·끝 두 장만 주면 모델이 «앞뒤 사진»을 잇고 그 사이를
+    최단거리로 보간한다 — 얼굴은 거의 안 움직이고 몸만 움직인다. 사용자 판정이
+    「표정 연기를 못한다」였고, 실측에서도 얼굴만 고정된 클로즈업 컷(cut5)의
+    얼굴 대역 변화가 6컷 중 **최소**였다(7.16 대 평균 21.3 — 나머지는 이동 때문).
     """
     ls = lines_of(cut) or [""]
     r = rule_for(vmap, d, cut, 0, ls[0])
     if not r:
         return None
     fc = r.get("face") or {}
-    return r["tone"], fc.get("start", ""), fc.get("end", "")
+    return (r["tone"], fc.get("start", ""), fc.get("turn", ""),
+            fc.get("end", ""), fc.get("shift", ""))
 
 
 def rows(folder, vmap=None):
@@ -144,7 +151,10 @@ def main():
             g = face(vmap, d, c)
             if not g:
                 bad.append((c.get("n"), "")); continue
-            print(f"cut{c.get('n')}\t{g[0]}\t{g[1]}\t{g[2]}")
+            # 컷당 한 줄: 톤 ⇥ 시작 ⇥ 전환 ⇥ 끝 ⇥ 전환문장.
+            # 🔴 대본의 `cuts[].face` 가 있으면 **끝 표정을 덮어쓴다** (ADR-0018 ② 덮어쓰기 자리).
+            over = str(c.get("face") or "").strip()
+            print("\t".join([f"cut{c.get('n')}", g[0], g[1], g[2], over or g[3], g[4]]))
         return 1 if bad else 0
 
     got = rows(a.folder)

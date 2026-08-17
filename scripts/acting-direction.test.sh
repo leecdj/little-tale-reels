@@ -47,14 +47,24 @@ t "훅이 1.15배(기준 1.25 −0.1)"  "$(tsv "$D")"    "^0-0	훅-털어놓기	
 t "착지가 1.1배"                 "$(tsv "$D")"    "^3-0	착지-여운	1.1	"
 t "스타일에 페르소나가 붙는다"    "$(tsv "$D")"    "일곱 살 여자아이"
 
-echo "▶ 표정 — 컷당 시작·끝 둘"
-t "컷마다 표정 두 개"            "$(face "$D")"   "^cut0	훅-털어놓기	.+	.+"
-t "시작과 끝이 다르다" "$(python3 -c "
-import subprocess
+echo "▶ 표정 — 컷당 3단(전·전환·후) + 클립 전환 문장"
+t "컷마다 여섯 칸이 나온다"      "$(face "$D")"   "^cut0	훅-털어놓기	.+	.+	.+	.+"
+t "전환 칸이 비지 않는다" "$(python3 -c "
+import json
+m=json.load(open('brand/acting-map.json',encoding='utf-8'))
+bad=[r['tone'] for r in m['rules'] if not (r.get('face') or {}).get('turn') or not r['face'].get('shift')]
+print('빈 칸: '+','.join(bad) if bad else '전부 채워짐')")"  "전부 채워짐"
+t "3단이 서로 다르다" "$(python3 -c "
+import json
+m=json.load(open('brand/acting-map.json',encoding='utf-8'))
+bad=[r['tone'] for r in m['rules'] if len({r['face']['start'],r['face']['turn'],r['face']['end']})<3]
+print('겹침: '+','.join(bad) if bad else '전부 3단')")"  "전부 3단"
+t "대본의 face 가 끝 표정을 덮어쓴다" "$(python3 -c "
+import json,subprocess,os
+d=json.load(open('$D/storyboard.json',encoding='utf-8')); d['cuts'][0]['face']='덮어쓴 표정'
+json.dump(d,open('$D/storyboard.json','w',encoding='utf-8'),ensure_ascii=False)
 out=subprocess.run(['python3','scripts/acting-direction.py','$D','--face'],capture_output=True,text=True).stdout
-rows=[l.split(chr(9)) for l in out.strip().split(chr(10))]
-bad=[r[0] for r in rows if len(r)==4 and r[2]==r[3]]
-print('같은 표정: '+','.join(bad) if bad else '전부 다르다')")"  "전부 다르다"
+print('덮어썼다' if '덮어쓴 표정' in out.split(chr(10))[0] else '안 먹힘')")"  "덮어썼다"
 
 echo "▶ card-map 감정 전수 커버리지 (하나라도 빠지면 그 편에서 음성이 죽는다)"
 t "9종 감정이 다 덮인다" "$(python3 -c "
