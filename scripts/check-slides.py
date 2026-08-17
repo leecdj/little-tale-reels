@@ -15,6 +15,7 @@
 종료 코드: 0 = 통과(경고는 있을 수 있음) · 1 = 실패 · 2 = 입력 오류
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -298,12 +299,19 @@ def check(folder, log_path="data/log.jsonl"):
 
     # `intro` 계급 — 프로필 상단 고정 3칸. ADR-0024.
     # meta.json 이 명시적으로 선언해야 하고, 없으면 지금까지와 완전히 같이 동작한다.
+    # 🔴 여기서 파싱한 값을 규칙 5도 재사용한다 — 각자 다시 열면 문법이 깨진 meta.json 에서
+    #   규칙 5 쪽이 try/except 없이 죽는다(리뷰 2026-08-18 Important 1). 같은 파일을
+    #   호출 하나에서 두 번 여는 것도 그 자체로 낭비였다.
     kind = ""
+    meta_obj = None      # 파싱 성공한 dict. 없거나 깨졌으면 None.
+    meta_broken = False  # 파일은 있는데 못 읽었다 — "파일이 없다"와는 사람이 할 일이 다르다.
     mj = os.path.join(folder, "meta.json")
     if os.path.exists(mj):
         try:
-            kind = (json.load(open(mj, encoding="utf-8")).get("kind") or "").strip()
+            meta_obj = json.load(open(mj, encoding="utf-8"))
+            kind = (meta_obj.get("kind") or "").strip()
         except (json.JSONDecodeError, OSError, AttributeError):
+            meta_broken = True
             kind = ""   # 깨진 meta 는 예외를 주지 않는다 — 못 읽으면 정규 편으로 본다
 
     # 1. 해요체 하나 (절대룰 1) — 한 편에 두 어투가 섞이면 계정 목소리가 무너진다
@@ -322,7 +330,6 @@ def check(folder, log_path="data/log.jsonl"):
 
     # 2-1. intro 정원 3편 (ADR-0024). 예외 계급이 예외로 남는 유일한 방어선이다.
     if kind == "intro":
-        import glob
         sibs = glob.glob(os.path.join(os.path.dirname(os.path.abspath(folder)), "*", "meta.json"))
         n_intro = 0
         for p in sibs:
@@ -358,11 +365,13 @@ def check(folder, log_path="data/log.jsonl"):
             fails.append(f"4 타입: 무거운 폼 «{t}» 이 {len(at)}회 ({', '.join(at)}) — 편당 1회")
 
     # 5. 이력 규칙 — meta.json 이 있어야 판정된다. 없으면 지어내지 말고 사람에게 넘긴다.
-    mf = os.path.join(folder, "meta.json")
-    if os.path.exists(mf):
-        meta = json.load(open(mf, encoding="utf-8"))
+    #    🔴 위에서 이미 파싱한 meta_obj 를 재사용한다 — 같은 파일을 다시 열지 않는다.
+    if meta_obj is not None:
         _ht, _he = hook_signature(slides)
-        fails += check_history(meta, load_log(log_path), _ht, _he)
+        fails += check_history(meta_obj, load_log(log_path), _ht, _he)
+    elif meta_broken:
+        manual.append("5 이력: meta.json 을 못 읽었습니다(문법 오류) — 레시피·캐스팅·팔레트 "
+                      "중복을 검사하지 못했습니다. 파일을 직접 열어 고치세요")
     else:
         manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
                       " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")

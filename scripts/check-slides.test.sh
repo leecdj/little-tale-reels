@@ -1050,4 +1050,21 @@ for i in a b c; do
 done
 t "intro 4편이면 정원 초과로 반려한다" "$(run "$D")" "정원"
 
+# 정원 경계값 — 정확히 3편이면 통과해야 한다(1편·4편만 있고 3편이 없었다, 리뷰 Minor)
+D="$(intro_fixture intro)"; P="$(dirname "$D")"
+for i in a b; do
+  mkdir -p "$P/2026-08-18-intro-$i"
+  printf '{"kind":"intro"}\n' > "$P/2026-08-18-intro-$i/meta.json"
+done
+t "intro 정확히 3편이면 정원 통과" "$(echo "$(run "$D")" | grep -c '정원')" "^0$"
+
+# 문법이 깨진 meta.json — 크래시하지 않고, kind 를 못 읽었으니 정규 편처럼 규칙 2가 걸려야
+# 한다(리뷰 Important 1 · 규칙 5 가 같은 파일을 try/except 없이 다시 열어서 죽던 것을 고쳤다)
+D="$(intro_fixture intro)"
+printf '{"kind":' > "$D/meta.json"   # 문법 오류로 덮어쓴다
+OUT="$(run "$D")"
+t "깨진 meta.json 이어도 크래시하지 않는다(Traceback 없음)" "$(echo "$OUT" | grep -c 'Traceback')" "^0$"
+t "깨진 meta.json 은 정규 편 취급 — 규칙 2가 걸린다" "$OUT" "2 제품위치"
+t "깨진 meta.json 은 «못 읽었다»로 갈라 안내한다(«없다»와 다르게)" "$OUT" "5 이력: meta.json 을 못 읽었습니다"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
