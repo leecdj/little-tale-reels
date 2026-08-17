@@ -66,11 +66,25 @@ if [ "$RATIO" = "9:16" ]; then
   #  ② 🔴 고치면서 «앱 UI가 하단을 덮는다»고 적었더니 모델이 **그 UI를 그려 넣었다**
   #     (분홍 바 + 화살표·X 버튼). 화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다.
   #     → 이유를 설명하지 말고 **"거긴 빈 바닥이다"** 로만 말한다.
+  # 🔴 세 번 고쳤다 (2026-08-16~17 실측).
+  #  ① "bottom fifth" 는 틀린 수치였다 — 자막 박스 윗변이 y1345/1920 = **70% 지점**이다.
+  #  ② 「앱 UI가 하단을 덮는다」고 적었더니 모델이 **그 UI를 그려 넣었다**(버튼·바).
+  #     화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다.
+  #  ③ 🔴 「하단 1/3은 빈 바닥」이라고 적었더니 **진짜로 비워버렸다.** 인물이 위로 몰려
+  #     프레임 가장자리에 잘리고(팔만 떠 있는 컷까지 나왔다), 하단 40%가 정보량 0이 됐다.
+  #     자막 박스는 70~77% 의 **얇은 띠**이고 폭도 글자만큼이다 — 아래를 비울 이유가 없다.
+  #     → **얼굴을 띠 위에 두고, 아래는 몸통·바닥으로 자연스럽게 채운다.**
   COMP='COMPOSITION: tall vertical 9:16.
-🔴 CRITICAL FRAMING: every important thing — faces, bodies, hands, cast shadows, key props —
-must sit inside the TOP TWO THIRDS of the picture. The lower third shows nothing but plain
-empty ground or floor. Frame from a slightly high angle so the ground plane and any cast
-shadow land in the MIDDLE of the picture, well above the bottom edge.
+🔴 FACE PLACEMENT: keep every face in the UPPER HALF of the picture — a caption strip sits
+across the 70-77% height line and would cover a face placed lower. Everything else (bodies,
+arms, props, floor) may extend below that line; it is fine if the caption strip overlaps a
+torso or the floor.
+🔴 DO NOT leave the lower part of the picture empty — continue the scene naturally down to
+the bottom edge with the character bodies, furniture and floor. An empty lower third looks
+like a mistake.
+🔴 KEEP FIGURES WHOLE: do not slice a person in half at the left or right edge, and never
+show a floating disembodied arm or hand — if an adult appears, show enough of the torso for
+the limb to belong to a body. Frame naturally, the way a picture book page is drawn.
 Subject centered and large enough to read on a phone.
 
 🔴 NEVER draw any user interface: no buttons, no arrows, no icons, no bars, no panels,
