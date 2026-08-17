@@ -33,6 +33,9 @@
 | **훅 구조 = 0~3초 훅 → 3~5초 약속 → 본문 → 짧은 CTA**. 훅은 멀티모달(시각 패턴 인터럽트 + 텍스트 오버레이)이어야 한다 | 숏폼 훅 가이드 2026 | 2026-08-16 | 2027-02-16 | `REEL-GRAMMAR.md` §2 |
 | **완주율 45~50%면 매우 우수**하다 | 숏폼 리텐션 가이드 2026 | 2026-08-16 | 2027-02-16 | `SCORECARD` `T11` 합격선 |
 | 🆕 **심리스 루프** — 마지막 프레임을 첫 프레임과 맞추면 재시청이 조회로 카운트되고 알고리즘에 강한 신호가 된다 | 루프 구조 가이드 2026 | 2026-08-16 | 2027-02-16 | `REEL-GRAMMAR.md` §5 — **우리에게 아예 없던 장치** |
+| 🆕 **네이버 검색 API 발급처가 이관됐다** — 개발자센터(`developers.naver.com`)의 「사용 API」 목록에 **검색이 없다**. 검색·데이터랩은 2026-06-25 출범한 **NAVER API HUB**(네이버 클라우드)로 갔고 신규는 거기서만 발급된다. 개발자센터 기존 키는 **2027-06-30** 종료. 쇼핑·책·전문자료 검색은 **2026-07-31 완전 종료**(대체 없음) | [HUB 개요](https://guide.ncloud-docs.com/docs/apihub-overview) · [Application 가이드](https://guide.ncloud-docs.com/docs/apihub-application) · 등록 화면 실측 | 2026-08-17 | 2027-02-17 | `collect-naver.sh` 헤더 · `USER-TASKS.md` U15 |
+| 🆕 **HUB 검색 엔드포인트·인증이 바뀌었다** — `openapi.naver.com/v1/search/blog.json` → `naverapihub.apigw.ntruss.com/search/v1/blog`, 헤더 `X-Naver-Client-Id/Secret` → `X-NCP-APIGW-API-KEY-ID`/`X-NCP-APIGW-API-KEY`. **응답 스키마는 동일**(`items[].title/link/description/bloggername/cafename/postdate`) | [블로그 검색 명세](https://api.ncloud-docs.com/docs/naver-api-hub-search-blog) · [카페글 검색 명세](https://api.ncloud-docs.com/docs/naver-api-hub-search-cafearticle) · 2026-08-17 실호출 200 | 2026-08-17 | 2027-02-17 | `collect-naver.sh` |
+| 🆕 **HUB 검색은 한시 무료** — 일 25,000 · 월 775,000(검색 API 전체 **합산** 공용) · 50 RPS, 초과 시 **429 차단**(자동 과금 아님). 단 **NCP 결제수단 등록이 콘솔 개통 조건**이다 — 미등록이면 `This account cannot use the service.` 로 전부 막힌다(실측) | 위 공식 문서 + 2026-08-17 실측 | 2026-08-17 | 2027-02-17 | `USER-TASKS.md` §네이버 — 🔴 **「HUB 외 NCP 서비스를 켜지 않는다」 가드의 근거**. 유료 요금제 도입 시 공지 예정이므로 만료 전 재확인 |
 
 ## 기각됨
 
