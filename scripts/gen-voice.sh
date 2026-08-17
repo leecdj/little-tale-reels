@@ -51,8 +51,18 @@ MODEL="${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}"
 #    아래 STYLE 은 **--say 한 문장 모드**의 기본값으로만 남는다.
 STYLE="${VOICE_STYLE:-일곱 살 여자아이가 혼잣말하듯 작고 자연스럽게. 또박또박 읽는 낭독 말고, 방금 겪은 일을 떠올리며 말하듯. 과장하지 말고 담담하게:}"
 
-synth() { # synth <문장> <출력 mp3> <속도> <스타일>  → 초를 출력 · pcm 을 <출력>.pcm 에 남긴다
-  local text="$1" out="$2" speed="$3" style="$4"
+# 🔴 **짧은 문장이 무음으로 돌아온다** (2026-08-18 실측 · 병행 세션이 재현해 넘겼다).
+#    `finishReason: "OTHER"` · `content` 자체가 없음 · HTTP 200 인데 과금은 된다.
+#    「좋아」 0/3 · 「하나씩 볼게요」 실패. 구두점·인용부호·스타일 길이를 바꿔도 같았다.
+#    🔴 **말줄임표를 붙이면 살아난다** — 실측 8/9 (「좋아…」 0.76~0.94초로 정상 길이).
+#    자막은 그대로 두고 **TTS 입력에만** 붙인다. 화면 글자는 안 바뀐다.
+#    F3 골격은 셋째 줄이 항상 짧은 「아이의 말」이라 이 보정이 없으면 매 편 재발한다.
+PAD_CHAR="${PAD_CHAR:-…}"
+SHORT_W="${SHORT_W:-8.0}"   # 이 폭 미만이면 처음부터 붙여 보낸다
+
+synth() { # synth <문장> <출력 mp3> <속도> <스타일> [보정1/0]  → 초를 출력
+  local text="$1" out="$2" speed="$3" style="$4" pad="${5:-0}"
+  [ "$pad" = "1" ] && text="${text}${PAD_CHAR}"
   local body
   body="$(python3 -c "
 import json,sys
@@ -66,7 +76,12 @@ print(json.dumps({
     -H 'Content-Type: application/json' -d "$body")"
   b64="$(printf '%s' "$resp" | jq -r '[.candidates[]?.content.parts[]?|(.inlineData.data // .inline_data.data)|select(.!=null)]|first // empty')"
   if [ -z "$b64" ]; then
-    echo "  ✗ 실패: $(printf '%s' "$resp" | jq -r '.error.message // "응답에 오디오가 없다"' | head -c 160)"
+    # 🔴 stderr 로 뺀다 — 호출부가 `D="$(synth …)"` 로 stdout 을 통째로 캡처하기 때문에
+    #    stdout 에 찍으면 실패 이유가 변수 안으로 삼켜진다(2026-08-18 병행 세션이 짚었다).
+    local why fin
+    fin="$(printf '%s' "$resp" | jq -r '.candidates[0].finishReason // "없음"')"
+    why="$(printf '%s' "$resp" | jq -r '.error.message // empty' | head -c 160)"
+    echo "  ✗ 오디오 없음 (finishReason=$fin) ${why:+· $why}" >&2
     return 1
   fi
   # Gemini 는 raw PCM(24kHz mono s16le)을 준다 → mp3
@@ -123,17 +138,18 @@ for c in d.get("cuts", []):
     for i, t in enumerate(lines):
         tone, style, speed = vd.direct(vmap, d, c, i, t)
         maxsec = round(cs.cap_width(t) * 0.22 + 1.2, 2)
-        print(f"{c['n']}-{i}\t{share:.2f}\t{maxsec}\t{speed}\t{tone}\t{style}\t{t}")
+        short = 1 if cs.cap_width(t) < float(os.environ.get("SHORT_W", "8.0")) else 0
+        print(f"{c['n']}-{i}\t{share:.2f}\t{maxsec}\t{short}\t{speed}\t{tone}\t{style}\t{t}")
 PY
 
 OVER=0; SKIP=0; ODD=0
 rm -f /tmp/lt-voice-done.txt
-while IFS=$'\t' read -r id share maxsec speed tone style text; do
+while IFS=$'\t' read -r id share maxsec short speed tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
   #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
-  SIG="$tone|$speed|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
+  SIG="$tone|$speed|$short|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
   if [ "$CHANGED" = "1" ] && [ -f "$OUT" ] && [ -f "$LEDGER" ] && \
      LEDGER="$LEDGER" ID="$id" TEXT="$SIG" python3 -c '
 import json, os, sys
@@ -149,13 +165,16 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
   # 🔴 임시 파일도 **.mp3 로 끝나야 한다** — ffmpeg 는 확장자로 포맷을 고른다.
   #    `v-0-0.mp3.try` 로 주면 "No such file or directory" 로 죽는다 (2026-08-18 실측).
   TRY="$DIR/voice/.try-$id.mp3"
-  BESTD=""; TRIES=0
+  BESTD=""; TRIES=0; PAD="$short"   # 짧은 줄은 처음부터 말줄임표를 붙여 보낸다
   for k in $(seq 1 "$TAKES"); do
     TRIES=$k
     # 🔴 한 테이크가 실패해도 죽지 않는다 — Gemini 는 «An internal error has occurred»를
     #    간헐적으로 낸다(2026-08-18 실측). 어차피 굴리는 중이니 다음 테이크로 넘어간다.
-    if ! D="$(synth "$text" "$TRY" "$speed" "$style")"; then
-      printf '  · %-6s 테이크 %s 실패 — 다시 굴린다\n' "$id" "$k"; rm -f "$TRY" "$TRY.pcm"; continue
+    if ! D="$(synth "$text" "$TRY" "$speed" "$style" "$PAD")"; then
+      # 무음(finishReason=OTHER)이면 **다음 테이크부터 보정을 켠다** — 재굴림만으로는 안 산다
+      printf '  · %-6s 테이크 %s 실패 — %s\n' "$id" "$k" \
+        "$([ "$PAD" = "1" ] && echo "다시 굴린다" || echo "말줄임표 보정을 켜고 다시 굴린다")"
+      PAD=1; rm -f "$TRY" "$TRY.pcm"; continue
     fi
     if [ -z "$BESTD" ] || awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; then
       mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"
@@ -189,8 +208,9 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     FLAG="  ⚠️ ${TAKES}번 굴리고 ${FIT_MAX}배까지 당겨도 넘친다 — **자막을 줄이거나 컷을 늘려라**"
     OVER=$((OVER+1))
   fi
-  printf '  ✓ %-6s %-12s %4.2f배 %5.2f초/%s초 (테이크 %s)  %s%s\n' \
-    "$id" "$tone" "$speed" "$BESTD" "$share" "$TRIES" "$text" "$FLAG"
+  printf '  ✓ %-6s %-12s %4.2f배 %5.2f초/%s초 (테이크 %s%s)  %s%s\n' \
+    "$id" "$tone" "$speed" "$BESTD" "$share" "$TRIES" \
+    "$([ "$PAD" = "1" ] && echo " · 짧은문장보정")" "$text" "$FLAG"
 done < /tmp/lt-voice-list.txt
 rm -f /tmp/lt-voice-list.txt
 
