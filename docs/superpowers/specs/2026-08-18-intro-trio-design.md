@@ -61,11 +61,12 @@
 
 ## 3. `intro` 계급 — 절대룰 2 예외를 이렇게 긋는다
 
-ADR-0023으로 승격한다(문서: `docs/decisions/0023-intro-class-pinned-trio.md`).
+ADR-0024으로 승격한다(문서: `docs/decisions/0024-intro-class-pinned-trio.md`).
 
-⚠️ **번호는 쓰기 직전에 다시 확인한다.** 지금 최대가 0022이고 0023은 비어 있으나,
-이 레포는 **ADR 번호 충돌 전례가 있다**(2026-08-18 `0018→0022` 정정) — 세션이 여럿이라 그렇다.
-실제로 `0017-open-landing.md`가 아직 미커밋인 채로 0018~0022가 커밋돼 있다.
+⚠️ **번호가 실제로 충돌했다 — 0023 → 0024로 정정.** 이 스펙을 쓸 때는 0022가 마지막이라
+0023을 배정했는데, 계획서를 쓰는 사이 다른 세션이 `0023-f3-rotation-waiver-once.md`를
+커밋했다(`39bf5fc`). 이 레포의 **두 번째** 번호 충돌이다(첫 번째는 `0018→0022` 정정).
+**쓰기 직전에 `ls docs/decisions/`를 다시 본다** — 계획서 Task 1 Step 1이 그 확인이다.
 
 | 조항 | 값 | 왜 |
 |---|---|---|
@@ -200,7 +201,7 @@ North Star(*"동화를 읽는 아이에서, 동화를 만드는 아이로"*)가 
 ## 9. 순서와 게이트
 
 ```
-S0-a ADR-0023  →  S0-b 캡처(로그인 1회)  →  S0-c 커버 규격
+S0-a ADR-0024  →  S0-b 캡처(로그인 1회)  →  S0-c 커버 규격
                                               ↓
                         S2 릴스①  →  S1 카드뉴스②  →  S3 릴스③
                           ↑
@@ -224,7 +225,7 @@ S0-a ADR-0023  →  S0-b 캡처(로그인 1회)  →  S0-c 커버 규격
 
 | 파일 | 신규/수정 | 🔴 소관 |
 |---|---|---|
-| `docs/decisions/0023-intro-class-pinned-trio.md` | 신규 | 이 세션 |
+| `docs/decisions/0024-intro-class-pinned-trio.md` | 신규 | 이 세션 |
 | `brand/assets/product/*.png` + `capture-notes.md` | 신규 | 이 세션 |
 | `brand/reel-frame.css` · `brand/templates/cardnews.html` (`.phone`) | 수정 | ⚠️ **렌더 레인 — 확인 필요** |
 | `scripts/check-storyboard.py` (`meta.kind`) | 수정 | ⚠️ **계약 레인 — 확인 필요** |

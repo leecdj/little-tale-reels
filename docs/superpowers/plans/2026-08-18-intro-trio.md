@@ -44,7 +44,7 @@ docs/NEXT.md                  docs/SWIPE-FILE.md                CLAUDE.md
 
 | 파일 | 신규/수정 | 책임 |
 |---|---|---|
-| `docs/decisions/0023-intro-class-pinned-trio.md` | 신규 | `intro` 계급의 **유일한 권위** — 정원·금액·커버 규격 |
+| `docs/decisions/0024-intro-class-pinned-trio.md` | 신규 | `intro` 계급의 **유일한 권위** — 정원·금액·커버 규격 |
 | `scripts/check-slides.py` | **수정** (깨끗함, 소관 확인 완료) | 규칙 2 예외 + 정원 3편 강제 |
 | `scripts/check-slides.test.sh` | **수정** | 위 두 동작의 회귀 테스트 |
 | `brand/templates/phone.html` | 신규 | 폰 프레임 + 캡처 1장. **조판만 한다** |
@@ -65,7 +65,7 @@ docs/NEXT.md                  docs/SWIPE-FILE.md                CLAUDE.md
 `intro` 카드뉴스는 **지금 상태로는 반드시 반려된다.** `check-slides.py` 규칙 2가 `동화책|리틀테일|프로필 링크` 를 마지막 장 밖에서 금지하는데, 튜토리얼은 본문 전체가 그 얘기다. 예외를 코드에 내되 **ADR이 먼저 있어야** 다음 사람이 왜 뚫려 있는지 안다.
 
 **Files:**
-- Create: `docs/decisions/0023-intro-class-pinned-trio.md`
+- Create: `docs/decisions/0024-intro-class-pinned-trio.md`
 - Modify: `scripts/check-slides.py` (규칙 2 부근 · 현재 305-308행)
 - Test: `scripts/check-slides.test.sh`
 
@@ -79,7 +79,9 @@ docs/NEXT.md                  docs/SWIPE-FILE.md                CLAUDE.md
 ls docs/decisions/ | grep -E '^00[0-9]{2}-' | sort | tail -3
 ```
 
-`0022` 가 마지막이면 `0023` 을 쓴다. 누가 먼저 `0023` 을 심었으면 **다음 빈 번호**로 가고, 이 계획서의 파일명도 같이 고친다. (이 레포는 번호 충돌 전례가 있다 — `0018→0022` 정정.)
+`0023` 은 **이미 다른 세션이 가져갔다**(`0023-f3-rotation-waiver-once.md`, 커밋 `39bf5fc` — 이 계획서를 쓰는 도중에 들어왔다). 그래서 `0024` 로 배정돼 있다.
+
+🔴 **그 사이 `0024` 도 누가 가져갔을 수 있다.** 위 명령의 결과가 `0023` 이 아니면 **다음 빈 번호**로 가고, 이 계획서와 스펙의 `ADR-0024` 를 전부 같이 고친다. 이 레포는 번호 충돌이 **이미 두 번** 났다(`0018→0022`, `0023→0024`).
 
 - [ ] **Step 2: ADR을 쓴다**
 
@@ -101,13 +103,13 @@ ls docs/decisions/ | grep -E '^00[0-9]{2}-' | sort | tail -3
 `scripts/check-slides.test.sh` 끝에 붙인다. 이 파일의 기존 픽스처 헬퍼를 그대로 쓰고, 없으면 아래처럼 최소 픽스처를 만든다.
 
 ```bash
-# ── intro 계급 (ADR-0023) ────────────────────────────────────────────
+# ── intro 계급 (ADR-0024) ────────────────────────────────────────────
 # 규칙 2(제품 언급 위치)만 뚫린다. 정원은 3편이다.
 intro_fixture() {   # $1=kind ("" 면 meta.json 없음)
   local dir; dir="$(mktemp -d)/drafts/2026-08-18-intro-t"; mkdir -p "$dir"
   cat > "$dir/slides.json" <<'JSON'
 [{"type":"hook","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
- {"type":"scene","body":"동화책을 아이가 만들어요"},
+ {"type":"note","body":"동화책을 아이가 만들어요"},
  {"type":"cta","body":"팔로우 해주세요"}]
 JSON
   [ -n "$1" ] && printf '{"kind":"%s"}\n' "$1" > "$dir/meta.json"
@@ -142,7 +144,7 @@ Expected: 위 3건 중 최소 2건이 ❌ (예외가 아직 없고 정원 검사
 `slides = json.load(...)` 바로 아래에 `kind` 를 읽는다:
 
 ```python
-    # `intro` 계급 — 프로필 상단 고정 3칸. ADR-0023.
+    # `intro` 계급 — 프로필 상단 고정 3칸. ADR-0024.
     # meta.json 이 명시적으로 선언해야 하고, 없으면 지금까지와 완전히 같이 동작한다.
     kind = ""
     mj = os.path.join(folder, "meta.json")
@@ -157,7 +159,7 @@ Expected: 위 3건 중 최소 2건이 ❌ (예외가 아직 없고 정원 검사
 
 ```python
     # 2. 제품 언급은 마지막 cta에만 (절대룰 2)
-    #    🔴 예외는 `intro` 하나뿐이다 — 프로필 고정 3칸은 제품 설명이 본문이다(ADR-0023).
+    #    🔴 예외는 `intro` 하나뿐이다 — 프로필 고정 3칸은 제품 설명이 본문이다(ADR-0024).
     #    나머지 규칙(1 해요체·3 가격·4 타입…)은 intro 도 그대로 받는다.
     if kind != "intro":
         for n, k, v, _ in fields:
@@ -168,7 +170,7 @@ Expected: 위 3건 중 최소 2건이 ❌ (예외가 아직 없고 정원 검사
 정원 검사를 그 아래에 붙인다:
 
 ```python
-    # 2-1. intro 정원 3편 (ADR-0023). 예외 계급이 예외로 남는 유일한 방어선이다.
+    # 2-1. intro 정원 3편 (ADR-0024). 예외 계급이 예외로 남는 유일한 방어선이다.
     if kind == "intro":
         import glob
         sibs = glob.glob(os.path.join(os.path.dirname(os.path.abspath(folder)), "*", "meta.json"))
@@ -180,7 +182,7 @@ Expected: 위 3건 중 최소 2건이 ❌ (예외가 아직 없고 정원 검사
             except (json.JSONDecodeError, OSError, AttributeError):
                 pass
         if n_intro > 3:
-            fails.append(f"2-1 정원: intro 가 {n_intro}편 — 정원은 3편입니다 (ADR-0023)")
+            fails.append(f"2-1 정원: intro 가 {n_intro}편 — 정원은 3편입니다 (ADR-0024)")
 ```
 
 - [ ] **Step 6: 테스트를 돌려 통과를 확인한다**
@@ -191,7 +193,7 @@ Expected: 새 3건 전부 ✅ · **기존 케이스도 전부 ✅** (기존이 �
 - [ ] **Step 7: 커밋**
 
 ```bash
-git add docs/decisions/0023-intro-class-pinned-trio.md scripts/check-slides.py scripts/check-slides.test.sh
+git add docs/decisions/0024-intro-class-pinned-trio.md scripts/check-slides.py scripts/check-slides.test.sh
 git commit -m "feat(intro): 절대룰 2 예외를 «계급»으로 가른다 — 정원 3편을 기계가 센다"
 ```
 
@@ -283,7 +285,7 @@ Expected: FAIL — `make-phone-shot.sh: No such file or directory`
 <!doctype html>
 <meta charset="utf-8">
 <!-- 폰 목업 — 캡처 1장을 브랜드 프레임에 앉힌다. 조판만 하고 판정은 안 한다.
-     🔴 화면 위에 글자를 얹지 않는다 (ADR-0023): 실제 UI 인지 우리 글자인지 안 갈린다.
+     🔴 화면 위에 글자를 얹지 않는다 (ADR-0024): 실제 UI 인지 우리 글자인지 안 갈린다.
      🔴 캡처는 비율을 지켜 축소만 한다: 잘린 UI 는 «진짜 화면»이 아니다. -->
 <link rel="stylesheet" href="../tokens.css">
 <style>
