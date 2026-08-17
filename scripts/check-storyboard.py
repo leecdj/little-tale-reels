@@ -41,6 +41,7 @@ CAP_MARKUP = ("//", "==", "[[")
 TITLE_MAX = 16
 INSIGHT_MAX = 24
 TAKE_MAX = 28
+ASK_MAX = 40           # 첫 댓글 질문 — 화면에 안 나가고 댓글로만 간다(캡션 문법)
 
 # 🔴 자막은 **밀리의 목소리**다 — 인물 대사가 아니다 (§5 · 2026-08-16 정정).
 #    대사 자막은 "누가 말하는가"를 알아야 성립하는데, 자막이 1종이라 화자를 가를 방법이 없다.
@@ -358,6 +359,21 @@ def check(folder):
         if stray:
             err.append(f"S22 컷{stray} 에 rank/label 이 있는데 형식이 {fmt} 다 — "
                        f"리스트 판은 F3 전용이다. 형식을 F3 로 두거나 필드를 빼라")
+
+    # ── S23. 첫 댓글 질문 ── 2026-08-17 신설. 릴스에는 캡션이 아예 없었다(카드뉴스엔 있다).
+    # 인스타 릴스는 기본 무음으로 재생되고 우리 릴스는 아예 무음이라, 캡션이 「무슨 말인지」를
+    # 전하는 유일한 문자 통로다. 캡션 본문은 storyboard 에서 자동으로 조립되고(make-caption.py)
+    # **손으로 쓸 건 질문 한 줄뿐**이라 그것만 받는다.
+    # 질문을 캡션이 아니라 첫 댓글로 내리는 이유: 캡션에 넣으면 CTA 가 셋이 된다(절대룰 3).
+    ask = str(meta.get("ask") or "").strip()
+    if not ask:
+        err.append("S23 meta.ask 누락 — **첫 댓글로 낼 질문** 한 줄. 댓글은 공유 다음 신호이고, "
+                   "질문이 없으면 첫 댓글 자리가 빈다 (scripts/make-caption.py)")
+    else:
+        if len(ask) > ASK_MAX:
+            err.append(f"S23 meta.ask 가 {len(ask)}자 — {ASK_MAX}자 이하다. 길면 아무도 안 읽는다: {ask!r}")
+        if not ask.rstrip().endswith("?"):
+            err.append(f"S23 meta.ask 가 물음표로 끝나지 않는다 — 댓글을 부르는 건 질문이다: {ask!r}")
 
     # ── S11·S12. 형식 탐색 (§6) ── fmt 는 S9 앞에서 이미 읽었다
     if fmt not in FORMATS:

@@ -212,18 +212,26 @@ python3 scripts/check-render.py --reel output/drafts/{slug}
 어른이 자막으로 말하지 않는가(얼굴은 보여도 된다 — 2026-08-16) ·
 🔴 **클립 안에 모델이 구워 넣은 자막이 없는가**(Kling 산출물 결함 — `REEL-DIAGNOSIS` §2③)
 
-## Phase 6-5: 편집 팩 3종 (ADR-0016)
+## Phase 6-5: 편집 팩 + 게시 문안 (ADR-0016)
 ```bash
-python3 scripts/make-srt.py output/drafts/{slug}
+python3 scripts/make-srt.py     output/drafts/{slug}
+python3 scripts/make-caption.py output/drafts/{slug}
 ```
-`output/drafts/{slug}/` 에 **셋 다** 남긴다:
+`output/drafts/{slug}/` 에 **다섯 개** 다 남긴다:
 | 파일 | 무엇 | 쓰는 곳 |
 |---|---|---|
 | `reel.mp4` | 자막 박힌 완성본 | 그대로 올릴 수 있다 |
 | `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
+| `caption.txt` | 게시 캡션 | **첫 두 줄이 한마디**다 (2026-08-17 신설) |
+| `comment.txt` | 첫 댓글 질문 | 게시 직후 본인이 첫 댓글로 단다 |
 
 ⚠️ SRT 타이밍은 **대본 계획값**이다 — 실제 클립 길이와 다를 수 있으니 CapCut에서 맞춘다.
+
+🔴 **캡션은 장식이 아니다.** 인스타 릴스는 기본 무음으로 재생되고 우리 릴스는 아예 무음이라,
+캡션 첫 두 줄(«더 보기» 위)이 「무슨 말인지」를 전하는 **유일한 문자 통로**다.
+릴스 1호까지 릴스에는 캡션이 아예 없었다 — 카드뉴스에는 있었는데.
+질문을 캡션이 아니라 **첫 댓글**로 내리는 이유: 캡션에 넣으면 CTA 가 셋이 된다(절대룰 3).
 
 ## Phase 7: 승인 게이트 ② (사람)
 🔴 **`SendUserFile`로 `reel.mp4`를 보낸다** — 요약만 쓰지 않는다.

@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""storyboard.json → caption.txt + comment.txt — 릴스 게시용 문안.
+
+왜 필요한가 (2026-08-17):
+릴스 1호를 만들 때까지 **릴스에는 캡션이 없었다.** 카드뉴스에는 `caption.txt` 가 있는데
+릴스 폴더에는 `clips · frames · reel.mp4 · reel.srt · scenes · storyboard.json` 뿐이었다.
+인스타 릴스는 **기본 무음으로 재생**되고 우리 릴스는 아예 무음이다 — 캡션 첫 줄이
+「무슨 말인지」를 전하는 유일한 문자 통로인데 그게 비어 있었다.
+
+집 문법은 카드뉴스 캡션과 같다 (`output/drafts/*/caption.txt` 실측):
+    훅 한 줄
+    —
+    매일 밤 한 장, 리틀테일.
+    정기성 약속
+    (빈 줄)
+    제품 예고 2줄
+릴스가 다른 점 하나: **첫 덩어리가 「한마디」다.** 무음 시청자에게 이게 먼저 닿는다.
+
+첫 댓글을 따로 내는 이유: 캡션에 질문까지 넣으면 CTA 가 셋이 된다(절대룰 3 — 최대 2개).
+질문은 첫 댓글로 내려 **댓글 신호**만 노린다.
+
+사용법:
+  make-caption.py output/drafts/2026-08-16-슬러그
+  make-caption.py <폴더> --stdout        # 파일로 안 쓰고 출력만
+
+종료 코드: 0 = 성공 · 2 = 입력 오류
+"""
+import argparse
+import json
+import os
+import sys
+
+# `[[강조]]`·`==강조==`·`//`(줄바꿈) 은 렌더 템플릿용 마크업이다 — 캡션은 평문이다.
+MARKUP = (("[[", ""), ("]]", ""), ("==", ""))
+
+
+def plain(s):
+    """템플릿 마크업을 벗겨 평문으로. `//` 는 줄바꿈이다."""
+    out = str(s or "")
+    for a, b in MARKUP:
+        out = out.replace(a, b)
+    return "\n".join(p.strip() for p in out.split("//") if p.strip())
+
+
+def build(d):
+    """(캡션, 첫 댓글). storyboard.json 하나에서 전부 나온다 — 손으로 쓰는 부분이 없다."""
+    m = d.get("meta") or {}
+    cta = d.get("cta") or {}
+
+    # ── 캡션 ──────────────────────────────────────────────
+    # 🔴 첫 덩어리 = 한마디. 착지 카드와 **같은 두 줄**이다(insight → takeaway).
+    #    화면에서 놓친 사람도 캡션에서 같은 말을 받는다.
+    head = [x for x in (m.get("insight"), m.get("takeaway")) if x]
+    body = ["매일 밤 한 장, 리틀테일."]
+    if cta.get("promise"):
+        body.append(plain(cta["promise"]))
+
+    parts = ["\n".join(head), "—", "\n".join(body)]
+    if cta.get("soft"):
+        parts.append(plain(cta["soft"]))
+    caption = "\n\n".join(p for p in parts if p) + "\n"
+
+    # ── 첫 댓글 ───────────────────────────────────────────
+    ask = str(m.get("ask") or "").strip()
+    comment = (ask + "\n") if ask else ""
+    return caption, comment
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--stdout", action="store_true", help="파일로 쓰지 않고 출력만")
+    a = ap.parse_args()
+
+    src = os.path.join(a.folder, "storyboard.json")
+    if not os.path.exists(src):
+        sys.exit(f"❌ storyboard.json 없음: {src}")
+    try:
+        d = json.load(open(src, encoding="utf-8"))
+    except ValueError as e:
+        sys.exit(f"❌ storyboard.json 파싱 실패: {e}")
+
+    caption, comment = build(d)
+    if not comment:
+        sys.exit("❌ meta.ask 가 없습니다 — 첫 댓글로 낼 질문 한 줄이 필요합니다 "
+                 "(계약 S23). 캡션에 질문까지 넣으면 CTA 가 셋이 됩니다(절대룰 3)")
+
+    if a.stdout:
+        print("── caption.txt ──\n" + caption + "\n── comment.txt ──\n" + comment, end="")
+        return
+
+    # BOM 없이 쓴다 — 인스타 붙여넣기에서 첫 글자가 깨진다
+    for name, text in (("caption.txt", caption), ("comment.txt", comment)):
+        with open(os.path.join(a.folder, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    lines = len([x for x in caption.splitlines() if x.strip()])
+    print(f"✅ {a.folder}/caption.txt ({len(caption)}자 · {lines}줄) + comment.txt")
+    print("   👤 게시할 때 캡션 첫 두 줄이 «더 보기» 위에 오는지 확인 — 거기가 한마디 자리다")
+
+
+if __name__ == "__main__":
+    main()

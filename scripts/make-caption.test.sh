@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# make-caption.py 동작 검증 (실행 기반 — 이 저장소엔 테스트 프레임워크가 없다)
+#
+# 🔴 왜 생겼나: 릴스 1호까지 **릴스에는 캡션이 없었다.** 무음 릴스에서 캡션 첫 줄이
+#    「무슨 말인지」를 전하는 유일한 문자 통로인데 그게 비어 있었다 (2026-08-17).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+
+mk() { # mk <이름> [파이썬 변형문]
+  local d="$TMP/$1"; mkdir -p "$d"
+  MUT="${2:-}" python3 - "$d" <<'PY'
+import json, os, sys
+d = {"meta": {"insight": "«나중에»가 언제인지 몰라요",
+              "takeaway": "시계 대신 손바닥에 표시해요",
+              "ask": "우리 아이는 어떻게 받아들이나요?"},
+     "cuts": [{"n": 0, "vo": ["그림자가 먼저 도착해 있어"]}],
+     "cta": {"promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
+             "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."}}
+mut = os.environ.get("MUT", "")
+if mut:
+    exec(mut)
+json.dump(d, open(os.path.join(sys.argv[1], "storyboard.json"), "w", encoding="utf-8"),
+          ensure_ascii=False)
+PY
+  echo "$d"
+}
+cap() { python3 scripts/make-caption.py "$1" --stdout 2>&1; }
+
+echo "▶ make-caption.py"
+D="$(mk ok)"
+OUT="$(cap "$D")"
+# 🔴 첫 줄이 한마디다 — 인스타는 캡션 두 줄만 «더 보기» 위에 보여준다
+t "첫 줄이 속마음이다"       "$(echo "$OUT" | sed -n '2p')" "«나중에»가 언제인지 몰라요"
+t "둘째 줄이 행동이다"       "$(echo "$OUT" | sed -n '3p')" "시계 대신 손바닥에 표시해요"
+t "정기성 약속이 들어간다"    "$OUT" "매일 밤 한 장, 리틀테일"
+t "제품 예고는 맨 끝이다"     "$OUT" "프로필 링크에서 먼저 알려드려요"
+# 마크업이 새어 나가면 인스타에 대괄호가 그대로 찍힌다
+t "\[\[강조\]\] 마크업이 벗겨진다"   "$(echo "$OUT" | grep -c '\[\[')" "^0$"
+t "== 강조 마크업이 벗겨진다"        "$(echo "$OUT" | grep -c '==')" "^0$"
+t "// 는 줄바꿈이 된다"             "$(echo "$OUT" | grep -c '//')" "^0$"
+t "첫 댓글은 질문 하나다"     "$OUT" "우리 아이는 어떻게 받아들이나요\?"
+# CTA 가 셋이 되면 절대룰 3 위반이다 — 질문은 캡션에 넣지 않는다
+t "질문이 캡션에 안 들어간다" "$(echo "$OUT" | sed -n '/caption.txt/,/comment.txt/p' | grep -c '받아들이나요')" "^0$"
+
+t "ask 가 없으면 오류"       "$(cap "$(mk noask 'd["meta"].pop("ask")')")" "meta.ask 가 없습니다"
+t "ask 없으면 exit 1"        "$(python3 scripts/make-caption.py "$(mk noask2 'd["meta"].pop("ask")')" >/dev/null 2>&1; echo $?)" "^1$"
+t "storyboard 없으면 오류"    "$(python3 scripts/make-caption.py "$TMP/없음" 2>&1)" "storyboard.json 없음"
+
+# 실제로 파일을 쓰는가 + BOM 이 없는가 (인스타 붙여넣기에서 첫 글자가 깨진다)
+D2="$(mk write)"; python3 scripts/make-caption.py "$D2" >/dev/null 2>&1
+t "caption.txt 를 쓴다"      "$([ -f "$D2/caption.txt" ] && echo ok)" "ok"
+t "comment.txt 를 쓴다"      "$([ -f "$D2/comment.txt" ] && echo ok)" "ok"
+# BOM(EF BB BF)이 붙으면 인스타 붙여넣기에서 첫 글자가 깨진다. 첫 바이트가 ef 면 안 된다.
+t "BOM 없이 쓴다"            "$(head -c 1 "$D2/caption.txt" | xxd -p | grep -c '^ef$')" "^0$"
+
+[ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
