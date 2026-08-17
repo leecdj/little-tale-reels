@@ -30,7 +30,13 @@ import sys
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
 # 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
 #    CAP_MAX 는 실측이다: 공백 없이 19자·공백 포함 21자가 한 줄 한계였고 한 글자 아래로 잡았다.
-CAP_MAX = 18
+# 🔴 **글자수가 아니라 글자폭으로 잰다** (2026-08-17). 옛 CAP_MAX=18 은 한글만 가정한 값이라
+#    「아이가 거짓말하는 순간 TOP 5예요」(20자)를 막았다 — 그런데 이 줄은 실제로 한 줄에 들어간다.
+#    한글은 정폭에 가깝지만 **공백·라틴·숫자는 절반쯤**이다. 실측 한계가 「공백 없이 19자 ·
+#    공백 포함 21자」로 갈렸던 이유가 바로 이것이다. 폭으로 재면 한 기준으로 둘을 다 설명한다.
+#    단위 = «한글 한 자». 한계 19.0 은 공백 없는 19자 실측에서 왔다.
+CAP_WIDTH_MAX = 19.0
+CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
 CAP_MARKUP = ("//", "==", "[[")
 
 # 🔴 2026-08-17 — 화면에 새로 나가게 된 글들의 상한. 전부 `brand/reel-frame.css` 와 계약 관계다.
@@ -77,7 +83,7 @@ ITEM_LINES = 3        # 항목 컷의 자막 줄 수 — 호명 · 조건 · 결
 NUM_WORD = {3: "세", 4: "네", 5: "다섯"}
 # 항목 마지막 줄은 **아이의 말**이다 — 인용부호로 기계가 확인한다 (§6 F3 골격 ③)
 QUOTE_MARKS = ("«", "\u201c", '"', "'")
-LABEL_MAX = 13        # 리스트 판 3.4cqw · 판 폭 58% → 한 줄 14자 실측
+LABEL_MAX = 15        # 리스트 판 4.2cqw · 판 폭 78% → 안쪽 698px → 한 줄 15.4자 (2026-08-17 확대)
 
 # v1 잔재 필드 — 렌더 경로가 사라졌다. 조용히 무시하면 승인본과 영상이 갈린다.
 DEAD_FIELDS = {
@@ -103,6 +109,19 @@ def cap_lines(cut):
     if isinstance(vo, list):
         return vo
     return [vo] if vo else []
+
+
+def cap_width(text):
+    """자막의 «한글 한 자» 단위 폭. 한글=1.0 · 공백=0.35 · 라틴/숫자/기호=0.55."""
+    w = 0.0
+    for ch in str(text or ""):
+        if ch.isspace():
+            w += CAP_W_SPACE
+        elif "\uac00" <= ch <= "\ud7a3" or "\u3131" <= ch <= "\u318e":
+            w += 1.0
+        else:
+            w += CAP_W_LATIN
+    return w
 
 
 def cap_text(line):
@@ -473,9 +492,11 @@ def check(folder):
             if not t:
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막이 비었다")
                 continue
-            if len(t) > CAP_MAX:
-                err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막 {len(t)}자 — {CAP_MAX}자 이하여야 한다 "
-                           f"(넘치면 박스가 두 줄이 되거나 화면 밖으로 나간다): {t!r}")
+            w = cap_width(t)
+            if w > CAP_WIDTH_MAX:
+                err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막 폭 {w:.1f} — {CAP_WIDTH_MAX} 이하여야 한다 "
+                           f"(한글 1.0 · 공백 {CAP_W_SPACE} · 라틴 {CAP_W_LATIN} 단위. "
+                           f"넘치면 박스가 두 줄이 되거나 화면 밖으로 나간다): {t!r} ({len(t)}자)")
             for mk in CAP_MARKUP:
                 if mk in t:
                     err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막에 {mk!r} — 자막은 순수 텍스트 한 줄이다 "
