@@ -16,6 +16,18 @@ LOG="logs/$(date +%F).log"
 say(){ printf '[%s] %s\n' "$(date +%T)" "$1" | tee -a "$LOG"; }
 notify(){ osascript -e "display notification \"$2\" with title \"$1\"" 2>/dev/null || true; }
 
+# 「승인 대기 재고」를 셀 때 intro 편은 빼야 한다.
+#
+# 🔴 왜 (2026-08-18): intro 는 프로필 **상단 고정 3칸** 전용이고 정원이 3편이다
+#    ([ADR-0024](../docs/decisions/)). 매일 리듬(격일 카드뉴스↔릴스)에 안 낀다 —
+#    즉 「오늘 몫을 이미 만들었다」의 증거가 아니다. 그런데 가드는 `slide-0.png` 만
+#    보므로 intro 를 그 증거로 센다. 그대로 두면 intro 3편이 승인 대기하는 동안
+#    `create` 가 매일 멈춘다 — 오늘 아침에 7일치를 날린 것과 **똑같은 사고**가
+#    문만 바꿔 다시 난다.
+#    기각한 반대 논거: 「승인 안 된 게 쌓여 있으면 뭐든 멈추는 게 맞다」 — 상한이 있는
+#    자산에는 안 맞는다. intro 는 정원 3편이라 무한히 쌓일 수 없다.
+is_intro(){ [ "$(jq -r '.kind // ""' "${1%/}/meta.json" 2>/dev/null || echo "")" = "intro" ]; }
+
 case "${1:-create}" in
 
 trends)
@@ -43,7 +55,10 @@ weekly)
     && bash scripts/viz-render.sh out/duration.svg >>"$LOG" 2>&1 || say "길이 차트 실패 (계속 진행)"
   python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --out out/coverage.svg >>"$LOG" 2>&1 \
     && bash scripts/viz-render.sh out/coverage.svg >>"$LOG" 2>&1 || say "커버리지 차트 실패 (계속 진행)"
-  HAVE=$(find output/drafts -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+  # 생성 경로가 둘이라 재고 기준도 둘 다 같아야 한다 — intro 는 여기서도 뺀다(is_intro 주석)
+  HAVE=0
+  while IFS= read -r d; do is_intro "$d" || HAVE=$((HAVE+1)); done \
+    < <(find output/drafts -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
   NEED=$((5 - HAVE)); [ "$NEED" -lt 0 ] && NEED=0
   # ⚠️ 중괄호 필수 — macOS bash 3.2 는 "$HAVE편" 을 변수명 `HAVE편` 으로 읽어 set -u 에서 죽는다.
   say "승인 대기 ${HAVE}편 → ${NEED}편 추가 생성"
@@ -92,9 +107,13 @@ create)
   #    맥 알림은 몇 초 뒤 사라지고 로그는 아무도 안 읽으니 «멈춤»이 안 보였다.
   #    가드는 그대로 둔다(재고를 쌓지 않는 게 맞다) — 대신 **밀렸다는 걸 폰으로 알린다.**
   #    정지는 알려야 정지다.
-  PENDING=()
-  while IFS= read -r d; do [ -f "$d/slide-0.png" ] && PENDING+=("$d"); done \
-    < <(ls -1d output/drafts/*/ 2>/dev/null | sort)
+  PENDING=(); INTRO=0
+  while IFS= read -r d; do
+    [ -f "$d/slide-0.png" ] || continue
+    if is_intro "$d"; then INTRO=$((INTRO+1)); continue; fi   # 정원 3편 · 매일 리듬 밖
+    PENDING+=("$d")
+  done < <(ls -1d output/drafts/*/ 2>/dev/null | sort)
+  [ "$INTRO" -gt 0 ] && say "(intro ${INTRO}편은 재고에서 제외 — 상단 고정 3칸 전용)"
   if [ "${#PENDING[@]}" -gt 0 ]; then
     OLDEST="$(basename "${PENDING[0]%/}")"
     # 슬러그 앞 YYYY-MM-DD 로 나이를 센다 (폴더 mtime 은 편을 손보면 오늘이 되어 못 쓴다)
