@@ -32,6 +32,8 @@ d = {
            "takeaway": "시계 대신 손바닥에 표시를 남긴다",
            # 🔴 2026-08-17 신설 — 아이 속마음. 착지 카드에 takeaway 와 짝으로 찍힌다
            "insight": "«나중에»가 언제인지 몰라요",
+           # 착지 카드 정지 시간 — S29 가 글자수로 계산한 범위(2.5~4.0초) 안이어야 한다
+           "landSec": 2.8,
            # 첫 댓글로 낼 질문 — 캡션에 넣으면 CTA 가 셋이 된다(절대룰 3)
            "ask": "우리 아이는 «나중에»를 어떻게 받아들이나요?"},
   "cuts": [
@@ -43,13 +45,13 @@ d = {
     {"n": 1, "kind": "scene", "seg": "P", "sec": 3, "motion": "엄마가 몸을 돌린다.",
      "scene": "현관", "emotion": "좌절", "reveal": True,
      "vo": ["오늘은 엄마 그림자를 뗄 거야"]},
-    {"n": 2, "kind": "scene", "seg": "B", "sec": 4, "motion": "고개가 내려간다.",
+    {"n": 2, "kind": "scene", "seg": "B", "sec": 3, "motion": "고개가 내려간다.",
      "scene": "복도", "emotion": "좌절",
      "vo": ["홱 돌면 못 따라오겠지"]},
-    {"n": 3, "kind": "scene", "seg": "B", "sec": 5, "motion": "손바닥에 하트를 그린다.",
+    {"n": 3, "kind": "scene", "seg": "B", "sec": 3, "motion": "손바닥에 하트를 그린다.",
      "scene": "다음 날 아침", "emotion": "관계",
      "vo": ["그늘에 들어가니 사라졌어"]},
-    {"n": 4, "kind": "scene", "seg": "B", "sec": 4, "motion": "손바닥을 가슴에 붙인다.",
+    {"n": 4, "kind": "scene", "seg": "B", "sec": 3, "motion": "손바닥을 가슴에 붙인다.",
      "scene": "교실 앞", "emotion": "기쁨",
      "vo": ["아빠 발밑에도 있잖아"]},
   ],
@@ -77,12 +79,14 @@ OK="$(mk ok)"
 t "규격대로 쓴 대본은 통과"   "$(run "$OK")"  "계약 통과"
 t "통과는 exit 0"            "$(code "$OK")" "^0$"
 t "통과 줄에 형식이 찍힌다"   "$(run "$OK")"  "형식 F1"
-t "길이는 참고값으로만 찍힌다" "$(run "$OK")"  "23초"
+t "길이는 참고값으로만 찍힌다" "$(run "$OK")"  "19초"
 
 echo "▶ 폐기된 v1 규칙이 되살아나지 않는가"
 # 🔴 K15 — 길이 고정은 기각됐다. 22초짜리도 60초짜리도 게이트가 막지 않는다.
 t "짧은 편을 길이로 막지 않는다" "$(run "$(mk short 'cuts[3]["sec"]=1; cuts[4]["sec"]=1')")" "계약 통과"
-t "긴 편도 길이로 막지 않는다"   "$(run "$(mk long  'cuts[3]["sec"]=40')")"                  "계약 통과"
+# 🔴 길이는 안 막지만 **한 줄 3초**(S32)는 막는다 — 40초 컷은 자막을 여러 줄로 나눠야 한다
+t "긴 편도 길이로 막지 않는다" \
+  "$(run "$(mk long 'cuts[3]["sec"]=39; cuts[3]["vo"]=["그늘에 들어가니 사라졌어"]*13')")" "계약 통과"
 # ❌ 필수는 mirror 로 갈음됐다 — ❌ 문자가 없어도 통과해야 한다
 t "❌ 없어도 통과한다"          "$(run "$OK")"                                              "계약 통과"
 
@@ -189,6 +193,38 @@ t "속마음 추상 교훈을 잡는다"    "$(run "$(mk i_abs  'd["meta"]["insi
 t "카드에 안 들어가는 속마음을 잡는다" \
   "$(run "$(mk i_long 'd["meta"]["insight"]="시간이라는 개념 자체를 아직 숫자로 세지 못하는 나이예요"')")" \
   "S19 meta.insight 가"
+
+# ══ 착지 종류 (S31 — 2026-08-18) ═══════════════════════════════════════════
+# 닫힌 착지(행동을 준다) ↔ 열린 착지(묻고 만다). 열린 쪽은 부모가 «자기 쪽»을 말하게
+# 만드는 게 목적이라, 우리가 판정해버리는 형태를 전부 막는다.
+echo "▶ 착지 종류 (S31)"
+# 정상 열린 착지 — takeaway 를 빼고 질문 + 선택 두 칸을 넣는다
+OPEN='d["meta"].pop("takeaway"); d["meta"].update(landing="open", landQ="우리집은 어느 쪽인가요?",
+      landChoices=["먼저 다가가 안아준다", "스스로 올 때까지 기다린다"], landSec=3.5)'
+t "열린 착지가 통과한다"        "$(run "$(mk L_ok "$OPEN")")" "계약 통과"
+t "열린 착지는 takeaway 를 안 요구한다" \
+  "$(run "$(mk L_notake "$OPEN")" | grep -c 'S18 meta.takeaway 누락')" "^0$"
+t "모르는 착지 종류를 잡는다"    "$(run "$(mk L_bad 'd["meta"]["landing"]="열림"')")" "S31 meta.landing"
+t "열린 착지에 남은 처방을 잡는다" \
+  "$(run "$(mk L_ghost "$OPEN"'; d["meta"]["takeaway"]="아이 눈을 맞춰준다"')")" \
+  "S31 열린 착지인데 meta.takeaway"
+t "질문 누락을 잡는다"          "$(run "$(mk L_noq "$OPEN"'; d["meta"].pop("landQ")')")" "S31 meta.landQ 누락"
+t "물음표 없는 질문을 잡는다"    "$(run "$(mk L_flat "$OPEN"'; d["meta"]["landQ"]="우리집은 어느 쪽"')")" \
+  "S31 meta.landQ 가 물음표"
+t "두 줄이 되는 질문을 잡는다"   "$(run "$(mk L_long "$OPEN"'; d["meta"]["landQ"]="혼난 뒤에 우리집은 어느 쪽인가요?"')")" \
+  "S31 meta.landQ 가"
+t "선택지가 셋이면 잡는다"      "$(run "$(mk L_three "$OPEN"'; d["meta"]["landChoices"].append("모르겠다")')")" \
+  "S31 meta.landChoices"
+t "같은 선택지 둘을 잡는다"      "$(run "$(mk L_dup "$OPEN"'; d["meta"]["landChoices"][1]=d["meta"]["landChoices"][0]')")" \
+  "S31 meta.landChoices 두 칸이 같다"
+t "칸을 넘는 선택지를 잡는다"    "$(run "$(mk L_wide "$OPEN"'; d["meta"]["landChoices"][0]="먼저 다가가서 꼭 끌어안아준다"')")" \
+  "S31 선택지가"
+t "시키는 선택지를 잡는다"      "$(run "$(mk L_cmd "$OPEN"'; d["meta"]["landChoices"][0]="먼저 안아주세요"')")" \
+  "S31 선택지가.*끝난다"
+t "형태가 섞인 선택지를 잡는다"  "$(run "$(mk L_mix "$OPEN"'; d["meta"]["landChoices"][1]="스스로 올 때까지"')")" \
+  "S31 선택지 형태가 섞였다"
+t "닫힌 착지에는 S31 이 안 돈다" \
+  "$(run "$(mk L_off 'd["meta"]["landQ"]="이건 안 읽힌다"')" | grep -c 'S31')" "^0$"
 
 t "제목 누락을 잡는다"          "$(run "$(mk t_none 'd["meta"].pop("title")')")"  "S20 meta.title 누락"
 t "한 줄을 넘는 제목을 잡는다"   "$(run "$(mk t_long 'd["meta"]["title"]="엄마는 내가 없을 때 도대체 뭐 하고 있어?"')")" \
