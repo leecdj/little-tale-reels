@@ -1,5 +1,5 @@
 ---
-adr: 0018
+adr: 0022
 status: accepted
 date: 2026-08-18
 topic: cardnews
@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 ---
 
-# ADR-0018: 카드뉴스를 「정답 배달」에서 「토론 촉발」로 — 갈림길 착지 + 우리 답은 첫 댓글
+# ADR-0022: 카드뉴스를 「정답 배달」에서 「토론 촉발」로 — 갈림길 착지 + 우리 답은 첫 댓글
 
 ## Context
 

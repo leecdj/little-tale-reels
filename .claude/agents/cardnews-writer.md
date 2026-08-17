@@ -184,7 +184,7 @@ big      {bg, line, sub?}
 cta      {img?, title, promise, follow, hint?, soft?, sign?}
 ```
 
-### 🔴 토론형(R7)을 받았을 때 — `fork` 쓰는 법 (2026-08-18 · [ADR-0018](../../docs/decisions/0018-cardnews-debate-format.md))
+### 🔴 토론형(R7)을 받았을 때 — `fork` 쓰는 법 (2026-08-18 · [ADR-0022](../../docs/decisions/0022-cardnews-debate-format.md))
 
 오케스트레이터가 레시피 **R7**을 골라 넘겼으면 처방을 쓰지 않는다. 판정은 부모들이 댓글에서 한다.
 

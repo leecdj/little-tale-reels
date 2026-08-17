@@ -92,7 +92,7 @@
 - 쓸 때: 습관·루틴을 제안할 때.
 - 예: "밤마다 10분, 한 달 뒤 달라지는 것"
 
-## R7. 토론형 (Debate) — 2026-08-18 신설 · [ADR-0018](decisions/0018-cardnews-debate-format.md)
+## R7. 토론형 (Debate) — 2026-08-18 신설 · [ADR-0022](decisions/0022-cardnews-debate-format.md)
 > 처방을 주지 않고 **갈림길에서 멈춘다.** 판정은 부모들이 댓글에서 한다.
 
 `hook(사진) → quote → script → note → fork → big → note → cta`

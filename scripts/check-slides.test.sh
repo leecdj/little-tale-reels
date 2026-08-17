@@ -742,7 +742,7 @@ t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_endi
 
 ── () { echo "── $*"; }
 
-── "규칙 27~31 토론형 (ADR-0018)"
+── "규칙 27~31 토론형 (ADR-0022)"
 
 # 통과하는 R7 편을 하나 만들고, 각 테스트는 이걸 복사해 한 군데만 망가뜨린다.
 # 흐름은 RECIPES R7: hook → quote → script → note → fork → big → note → cta

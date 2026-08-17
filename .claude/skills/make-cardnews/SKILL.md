@@ -65,7 +65,7 @@ texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 
   ⚠️ `RECIPES.md` 하단의 옛 A~D 표는 폐기됐다 — 권위는 DESIGN-STANDARD 하나다.
 - 고른 레시피와 이유를 `02_angles.md`에 기록하고 사용자에게 한 줄로 알린다.
 
-### 정보형(R1~R6) ↔ 토론형(R7) — 2026-08-18 신설 ([ADR-0018](../../../docs/decisions/0018-cardnews-debate-format.md))
+### 정보형(R1~R6) ↔ 토론형(R7) — 2026-08-18 신설 ([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md))
 
 레시피를 고르기 **전에** 이 편이 어느 쪽인지부터 정한다. 둘은 주제 선정 축이 다르다.
 
@@ -300,7 +300,7 @@ R6 **좌우 34px 안전영역 침범**(가장자리 띠 자체가 균일할 때�
 프로필 링크에서 먼저 알려드려요.
 ```
 
-> 🔴 둘째 줄이 2026-08-18에 바뀌었다 ([ADR-0018](../../../docs/decisions/0018-cardnews-debate-format.md) 조항 6):
+> 🔴 둘째 줄이 2026-08-18에 바뀌었다 ([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md) 조항 6):
 > ~~하나씩 올려요~~(방송) → **같이 정해요**(토론). 계정이 답을 배달하는 곳이 아니라
 > 부모들이 답을 정하는 곳이라는 선언이다. 「매일 밤」은 윗줄이 이미 말했으니 또 넣지 않는다.
 
@@ -358,7 +358,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 ## Phase 4-6-2: 첫 댓글 (토론형 R7 전용 — 2026-08-18 신설)
 
 토론형은 본문에서 판정하지 않는다. **우리 답은 첫 댓글에 우리가 먼저 단다**
-([ADR-0018](../../../docs/decisions/0018-cardnews-debate-format.md) 조항 4).
+([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md) 조항 4).
 `output/drafts/{slug}/comment.txt` 를 만든다. 없으면 규칙 29가 실패한다.
 
 ```
@@ -410,7 +410,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 ## Phase 4-9: 텍스트 왕복 (사람이 글자를 직접 고친다 — 2026-08-18 신설)
 
 렌더된 PNG 를 보낸 뒤, 사용자가 글자를 고치고 싶어 하면 **JSON 을 열게 하지 않는다.**
-화면에 나가는 글자 전부를 한 파일로 뽑아 준다 ([ADR-0018](../../../docs/decisions/0018-cardnews-debate-format.md) 조항 7):
+화면에 나가는 글자 전부를 한 파일로 뽑아 준다 ([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md) 조항 7):
 
 ```bash
 python3 scripts/edit-slides.py --export output/drafts/{slug}

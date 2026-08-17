@@ -33,6 +33,23 @@ import sys
 
 SHEET = "texts.edit.txt"
 
+# 🔴 «이 칸을 통째로 없애 달라» — 카드뉴스 시트(`edit-slides.py`)가 먼저 받은 요구를
+#   릴스로 이식한 것이다 (2026-08-18). 값을 비우면 오타와 구분이 안 되므로 명시적 토큰으로 받는다.
+#
+#   🔴 **그런데 카드뉴스와 지울 수 있는 범위가 다르다.** 릴스 계약(`check-storyboard.py`)은
+#      이름 있는 칸을 거의 전부 «있어야 한다»로 못박는다:
+#        · meta.title(S20) · meta.insight(S19) · meta.ask(S23) — 필수
+#        · meta.takeaway(S18) — 닫힌 착지에선 필수, **열린 착지에선 있으면 안 된다**(S31)
+#        · meta.landQ·landChoices(S31) — 열린 착지에선 필수
+#        · cta.follow·soft(S16) — 토씨까지 고정, 지우기는커녕 바꾸지도 못한다
+#        · cut{n}.label(S22) — F3 리스트 컷에선 필수
+#      그래서 카드뉴스처럼 «없어도 되는 칸» 목록을 만들면 **지우자마자 계약이 실패한다.**
+#      지워도 되는 건 하나뿐이다 — **여러 줄짜리 자막에서 한 줄 빼기**(두 줄 → 한 줄).
+#      나머지는 지우는 게 아니라 «착지 종류를 바꾸는 일»이라 시트가 아니라 대본이 할 일이다.
+DELETE = "(없음)"
+CUT_KEY = re.compile(r"^cut(\d+)\.(\d+)$")   # 여러 줄 자막의 한 줄만 이 형태를 갖는다
+ONE_CUT = re.compile(r"^cut(\d+)$")          # 자막이 한 줄뿐인 컷 — 지우면 컷이 빈다
+
 # 값에 `#` 을 쓰지 않는다 — 뒤쪽 주석과 구분할 방법이 없다 (시트에 그렇게 적어둔다).
 LINE = re.compile(r"^([A-Za-z0-9_.]+)\s*=\s*(.*)$")
 
@@ -85,7 +102,27 @@ def fields(d):
 
 
 # ── 뽑기 ────────────────────────────────────────────────────────────
-def export(folder, quiet=False):
+def pending(folder):
+    """이미 있는 시트에 **아직 안 되박은 수정**이 있나. 판정 못 하면 빈 목록."""
+    if not os.path.isfile(os.path.join(folder, SHEET)):
+        return []
+    try:
+        _, _, changed = diff(folder)
+        return [k for k, _, _ in changed]
+    except SystemExit:
+        return []          # 키가 어긋난 낡은 시트 — 덮어써도 잃을 게 없다
+
+
+def export(folder, quiet=False, force=False):
+    # 🔴 2026-08-18: `--export` 로 **다른 세션이 고치던 시트를 덮었다.** 그날은 값이 같아
+    #    아무 일도 없었지만, 고친 값이 있었으면 경고 없이 사라졌다. 시트는 사람이 손으로
+    #    쓰는 유일한 파일이라 되돌릴 방법도 없다 — 되박지 않은 수정이 있으면 멈춘다.
+    if not force:
+        p = pending(folder)
+        if p:
+            sys.exit(f"❌ {SHEET} 에 아직 안 되박은 수정이 {len(p)}개 있다: {', '.join(p)}\n"
+                     f"   먼저 되박아라: python3 scripts/edit-texts.py --apply {folder}\n"
+                     f"   버리고 다시 뽑으려면 --force")
     _, d = load(folder)
     meta, cuts = d.get("meta", {}), d.get("cuts", [])
     f = fields(d)
@@ -101,6 +138,8 @@ def export(folder, quiet=False):
     L.append(f"# {meta.get('title','')} ({meta.get('format','?')}) — 영상에 나가는 글자 전부")
     L.append("# 오른쪽 값만 바꾼다. 왼쪽 KEY 를 바꾸거나 지우면 되박기가 거부한다.")
     L.append("# 🔴 값에 `#` 을 쓰지 않는다 — 뒤쪽 주석과 구분할 방법이 없다.")
+    L.append(f"# 여러 줄 자막에서 한 줄을 빼려면 그 줄의 값을 «{DELETE}» 로 쓴다"
+             " (다른 칸은 계약이 요구해서 못 지운다).")
     L.append("# 고친 뒤: ./scripts/recompose-reel.sh " + folder)
     L.append("#   → 되박기 → 계약 검사 → 프레임 재렌더 → **바뀐 줄만** 음성 재생성 → 재합성")
     L.append("#   클립은 손대지 않는다(크레딧 0). 괄호 안이 현재/한계.")
@@ -219,8 +258,40 @@ def apply(folder, dry=False):
         print(f"   {k}\n     - {old}\n     + {new}")
     if dry:
         return changed
+
+    # 지움과 값 바꾸기를 가른다. 🔴 순서가 중요하다 — 자막 줄을 먼저 빼면 뒤 줄의 인덱스가
+    #    당겨져서, 같은 컷의 다른 줄에 걸린 setter 가 엉뚱한 자리를 덮는다.
+    #    ①값을 다 넣고 ②지움을 **인덱스 내림차순**으로 처리한다.
+    drops = []
     for k, _, new in changed:
-        f[k][1](new)
+        if new.strip() != DELETE:
+            f[k][1](new)
+            continue
+        m = CUT_KEY.match(k)
+        if not m:
+            # 🔴 이유를 정확히 말한다. `cut3`(한 줄짜리)를 «계약이 요구한다»고 하면 거짓말이다 —
+            #    진짜 이유는 «지우면 그 컷에 자막이 없어진다»이고, 그건 대본이 할 일이다.
+            if ONE_CUT.match(k):
+                sys.exit(f"❌ 컷{ONE_CUT.match(k).group(1)} 자막이 한 줄뿐이라 지울 수 없다 — "
+                         "컷을 없애려면 대본을 고쳐라")
+            sys.exit(f"❌ `{k}` 는 지울 수 없다 — 릴스 계약이 이 칸을 요구한다.\n"
+                     f"   지울 수 있는 건 **여러 줄 자막의 한 줄**(cut3.1 같은 키)뿐이다.\n"
+                     f"   · title·insight·ask 는 필수다 (S20·S19·S23)\n"
+                     f"   · takeaway 를 없애려면 착지를 열어야 한다 — meta.landing 을 open 으로\n"
+                     f"     바꾸고 landQ·landChoices 를 넣는 일이라, 시트가 아니라 대본이 한다 (S31)\n"
+                     f"   · cta.follow·soft 는 토씨가 고정이다 (S16)\n"
+                     f"   · label 은 F3 리스트 컷의 필수 항목이다 (S22)")
+        drops.append((int(m.group(1)), int(m.group(2))))
+
+    for n, i in sorted(drops, key=lambda x: -x[1]):
+        cut = next((c for c in d.get("cuts", []) if c.get("n") == n), None)
+        if cut is None or not isinstance(cut.get("vo"), list):
+            sys.exit(f"❌ 컷{n} 의 자막을 찾지 못했다")
+        if len(cut["vo"]) <= 1:
+            sys.exit(f"❌ 컷{n} 자막이 한 줄뿐이라 지울 수 없다 — 컷을 없애려면 대본을 고쳐라")
+        removed = cut["vo"].pop(i)
+        print(f"   🗑 컷{n} 자막 한 줄 지움: {removed!r}")
+
     with open(p, "w", encoding="utf-8") as fh:
         json.dump(d, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
@@ -235,9 +306,11 @@ def main():
     g.add_argument("--apply", metavar="폴더")
     g.add_argument("--diff", metavar="폴더")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--force", action="store_true",
+                    help="시트에 안 되박은 수정이 있어도 버리고 다시 뽑는다")
     a = ap.parse_args()
     if a.export:
-        export(a.export, a.quiet)
+        export(a.export, a.quiet, a.force)
     elif a.diff:
         apply(a.diff, dry=True)
     else:

@@ -51,7 +51,7 @@ curl -s -F chat_id="$CHAT" -F media="$MEDIA" "${ARGS[@]}" "$API/sendMediaGroup" 
 # ② 캡션 — 라벨과 내용을 다른 메시지로
 [ -f "$DIR/caption.txt" ] && { say "1️⃣ 캡션 — 아래 메시지를 그대로 복사"; say "$(cat "$DIR/caption.txt")"; }
 
-# ③ 첫 댓글 — 토론형(R7)은 **우리 답**이 여기 있다 (ADR-0018 조항 4).
+# ③ 첫 댓글 — 토론형(R7)은 **우리 답**이 여기 있다 (ADR-0022 조항 4).
 #    정보형 편에는 comment.txt 가 없다 — 그때는 해시태그만 첫 댓글로 간다.
 if [ -f "$DIR/comment.txt" ]; then
   say "2️⃣ 첫 댓글 — 게시 직후 본인이 답니다 (토론형은 **우리 답**이 여기 있습니다)"

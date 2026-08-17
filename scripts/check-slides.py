@@ -28,7 +28,7 @@ import sys
 #   ⚠️ 2026-08-07 최종 리뷰 F1: `proof`(note 하단 근거 밴드, cardnews.html:589)도 형제 필드
 #   `mind`와 같이 빠져 있었다 — proof에 합니다체·가격·제품 홍보가 들어가도 검수를 그냥 통과했다
 #   (daily-run.sh가 이 종료코드로 폰 전송을 막으므로 fail-open이었다).
-#   ⚠️ 2026-08-18 ADR-0018: `fork` 타입의 네 필드(a·b·aTag·bTag)를 추가했다. 안 넣으면
+#   ⚠️ 2026-08-18 ADR-0022: `fork` 타입의 네 필드(a·b·aTag·bTag)를 추가했다. 안 넣으면
 #   갈림길 두 갈래가 해요체·제품위치·가격 검사를 통째로 건너뛴다 — `bad`/`good` 과 같은 자리다.
 PROSE_KEYS = {
     "headline", "punch", "sub", "title", "text", "said", "after",
@@ -46,7 +46,7 @@ BODY_KEYS = {"text", "sub", "label", "caption", "said", "after", "promise", "sof
 #   따로 강제하지만, 여기 넣어야 R7 이 아닌 편이 fork 를 두 번 쓰는 경로까지 막힌다.
 HEAVY_TYPES = ("script", "comic", "quote", "compare", "fork")
 
-# ── 토론형(R7) 상수 — ADR-0018 ────────────────────────────────────────
+# ── 토론형(R7) 상수 — ADR-0022 ────────────────────────────────────────
 # 갈림길 두 갈래는 «둘 다 맞다»를 그린다. 한쪽이 길거나 한쪽에만 강조가 붙으면 그게
 # 정답 표시로 읽히고, 그 순간 댓글이 안 갈린다. 그래서 길이를 기계로 잰다.
 #   상한 근거(실측 2026-08-18, brand/templates/cardnews.html §7-2 렌더):
@@ -57,7 +57,7 @@ FORK_MAX = 40      # 한 갈래 글자 수 상한 (줄바꿈 제외)
 FORK_DIFF = 12     # 두 갈래 글자 수 차이 상한 — 12자 ≈ 1.5줄. 그 이상이면 눈에 띈다
 FORK_TAG_MAX = 10  # aTag·bTag 는 한 줄 라벨
 
-# 토론 구걸 금지 (ADR-0018 조항 5 · ADR-0013 조항 2와 같은 논리).
+# 토론 구걸 금지 (ADR-0022 조항 5 · ADR-0013 조항 2와 같은 논리).
 # 요청해서 느는 게 아니다 — 토론은 문구가 아니라 구조로 만든다.
 BEG_PATTERNS = [
     "댓글 남겨", "댓글남겨", "댓글 달아", "댓글달아", "댓글로 알려", "댓글로 남겨",
@@ -731,7 +731,7 @@ def check(folder, log_path="data/log.jsonl"):
             fails.append("25 병치: 시리즈 B인데 원본→결과를 나란히 놓는 장(compare)이 없습니다 — "
                          "병치를 빼면 감탄이 안 납니다 (SCORECARD T3, 실측 2,600배)")
 
-    # ── 27~30. 토론형 게이트 (2026-08-18 신설 — ADR-0018) ────────────────
+    # ── 27~30. 토론형 게이트 (2026-08-18 신설 — ADR-0022) ────────────────
     #   토론은 «댓글 남겨주세요»로 안 난다. 반대편이 있는 주제 + 판정하지 않는 착지,
     #   이 둘이 구조로 서 있을 때만 난다. 그 구조를 여기서 강제한다.
     recipe = str(meta.get("recipe", "")).strip().upper()
@@ -739,7 +739,7 @@ def check(folder, log_path="data/log.jsonl"):
 
     # 27. 갈림길 두 갈래는 서로 같은 무게여야 한다.
     #   한쪽이 길거나 한쪽에만 강조가 붙으면 부모가 "정답은 저쪽"으로 읽는다.
-    #   `compare` 를 라벨만 바꿔 쓰지 못하게 한 것과 같은 이유다(ADR-0018 조항 3).
+    #   `compare` 를 라벨만 바꿔 쓰지 못하게 한 것과 같은 이유다(ADR-0022 조항 3).
     for i, s in enumerate(slides):
         if s.get("type") != "fork":
             continue
@@ -779,13 +779,13 @@ def check(folder, log_path="data/log.jsonl"):
         fails.append(f"28 토론형: fork 장({', '.join(str(x)+'장' for x in fork_at)})이 있는데 "
                      f"meta.recipe 가 «{recipe or '없음'}» 입니다 — fork 는 {DEBATE_RECIPE} 전용입니다")
 
-    # 29. 우리 답은 첫 댓글에 있다 (ADR-0018 조항 4).
+    # 29. 우리 답은 첫 댓글에 있다 (ADR-0022 조항 4).
     #   본문에서 판정을 안 하는 대신, 게시 직후 우리가 첫 댓글에 답을 단다.
     #   이게 없으면 «질문만 던지는 계정»이 되고 빈 댓글창도 안 풀린다.
     if recipe == DEBATE_RECIPE:
         mp_comment = os.path.join(folder, "comment.txt")
         if not os.path.exists(mp_comment):
-            fails.append("29 첫 댓글: comment.txt 가 없습니다 — 토론형은 우리 답을 첫 댓글에 답니다 (ADR-0018)")
+            fails.append("29 첫 댓글: comment.txt 가 없습니다 — 토론형은 우리 답을 첫 댓글에 답니다 (ADR-0022)")
         else:
             ctxt = open(mp_comment, encoding="utf-8").read()
             # 해시태그 줄은 답이 아니다(ADR-0014). 답 본문만 재서 «해시태그만 있는 첫 댓글»을 막는다.
@@ -806,7 +806,7 @@ def check(folder, log_path="data/log.jsonl"):
                     fails.append(f"29 첫 댓글: 해시태그가 reach.json 과 다릅니다 — "
                                  f"comment «{tag_line}» / reach «{want}» (권위는 reach.json)")
 
-    # 30. 토론·공유·저장을 구걸하지 않는다 (ADR-0018 조항 5 · ADR-0013 조항 2).
+    # 30. 토론·공유·저장을 구걸하지 않는다 (ADR-0022 조항 5 · ADR-0013 조항 2).
     #   요청한다고 느는 게 아니다. 구조가 요구하지 않으면 안 움직인다.
     beg_hits = []
     for n, k, v, _ in fields:
@@ -821,7 +821,7 @@ def check(folder, log_path="data/log.jsonl"):
                     beg_hits.append(f"{label}: «{w}»")
     for hit in beg_hits:
         fails.append(f"30 구걸: 행동을 문구로 요청했습니다 — {hit}. "
-                     "토론·공유는 구조로 만듭니다 (ADR-0018 조항 5)")
+                     "토론·공유는 구조로 만듭니다 (ADR-0022 조항 5)")
 
     # 33. 같은 질문을 두 번 던지지 않는다 (2026-08-18 신설 — 사용자 지적).
     #   실제 사고: `big` 장이 「어느 쪽이세요?」(line) + 「우리 집은 그날 밤 어땠나요.」(sub) 로

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """카드뉴스 텍스트 시트 — slides.json ↔ texts.edit.txt 왕복.
 
-왜 생겼나 (2026-08-18 · 사용자 요청 · ADR-0018 조항 7):
+왜 생겼나 (2026-08-18 · 사용자 요청 · ADR-0022 조항 7):
   릴스는 이미 이 왕복을 쓴다(`edit-texts.py` ↔ `recompose-reel.sh`). 카드뉴스만 사람이
   글자를 고치려면 8장짜리 JSON 을 직접 열어야 했다 — 마크업(`[[ ]]`·`==`)과 그림 프롬프트가
   같은 파일에 섞여 있어서, 글자만 보고 싶은 사람에게 스키마를 읽히는 꼴이었다.
@@ -141,7 +141,27 @@ def hint(k, v, cs):
 
 
 # ── 뽑기 ────────────────────────────────────────────────────────────
-def export(folder, quiet=False):
+def pending(folder):
+    """이미 있는 시트에 **아직 안 되박은 수정**이 있나. 판정 못 하면 빈 목록."""
+    if not os.path.isfile(os.path.join(folder, SHEET)):
+        return []
+    try:
+        _, _, _, _, changed = compare(folder)
+        return changed
+    except SystemExit:
+        return []          # 키가 어긋난 낡은 시트 — 덮어써도 잃을 게 없다
+
+
+def export(folder, quiet=False, force=False):
+    # 🔴 2026-08-18: `--export` 로 **남의 세션이 고치던 시트를 덮었다.** 그날은 값이 같아
+    #    아무 일도 없었지만, 고친 값이 있었으면 경고 없이 사라졌다. 시트는 사람이 손으로
+    #    쓰는 유일한 파일이라 되돌릴 방법도 없다 — 되박지 않은 수정이 있으면 멈춘다.
+    if not force:
+        p = pending(folder)
+        if p:
+            sys.exit(f"❌ {SHEET} 에 아직 안 되박은 수정이 {len(p)}개 있다: {', '.join(p)}\n"
+                     f"   먼저 되박아라: python3 scripts/edit-slides.py --apply {folder}\n"
+                     f"   버리고 다시 뽑으려면 --force")
     cs = load_checker()
     _, slides = load(folder)
     f = fields(folder, slides, cs)
@@ -173,7 +193,7 @@ def export(folder, quiet=False):
         L.append(f"{'caption':16} = {enc(f['caption'][0])}    # {f['caption'][2]}")
         L.append("")
     if "comment" in f:
-        L.append("## 첫 댓글 — 토론형(R7)의 우리 답. 화면에 안 나간다 (ADR-0018 조항 4)")
+        L.append("## 첫 댓글 — 토론형(R7)의 우리 답. 화면에 안 나간다 (ADR-0022 조항 4)")
         L.append("##   해시태그 줄은 여기 없다 — 권위는 reach.json 하나다")
         L.append(f"{'comment':16} = {enc(f['comment'][0])}    # {f['comment'][2]}")
         L.append("")
@@ -285,12 +305,14 @@ def main():
     g.add_argument("--apply", action="store_true", help="고친 시트를 되박는다")
     g.add_argument("--diff", action="store_true", help="되박지 않고 차이만 본다")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--force", action="store_true",
+                    help="시트에 안 되박은 수정이 있어도 버리고 다시 뽑는다")
     a = ap.parse_args()
 
     if not os.path.isdir(a.folder):
         sys.exit(f"❌ 폴더 없음: {a.folder}")
     if a.export:
-        export(a.folder, a.quiet)
+        export(a.folder, a.quiet, a.force)
         return 0
     if a.diff:
         return diff(a.folder)
