@@ -302,15 +302,25 @@ def check(folder, log_path="data/log.jsonl"):
     # 🔴 여기서 파싱한 값을 규칙 5도 재사용한다 — 각자 다시 열면 문법이 깨진 meta.json 에서
     #   규칙 5 쪽이 try/except 없이 죽는다(리뷰 2026-08-18 Important 1). 같은 파일을
     #   호출 하나에서 두 번 여는 것도 그 자체로 낭비였다.
+    # 🔴 대입 지점을 하나로 좁혀 「meta_obj 에 값이 있으면 dict 다」를 구조로 강제한다
+    #   (리뷰 2026-08-18 라운드 2). `.get()`이 실패해서 meta_broken 을 True 로 바꾸는
+    #   방식은 meta_obj 를 되돌리는 걸 잊으면 다시 깨진다 — top-level 이 배열·문자열·
+    #   숫자처럼 **문법은 맞지만 dict 가 아닌** JSON이 바로 그 경우였다(규칙 5가
+    #   `meta_obj.get("date")`에서 AttributeError로 죽음). dict 판정을 통과한 값만
+    #   `meta_obj` 에 넣고, 통과 못 하면 `meta_obj` 는 손대지 않은 `None` 그대로 둔다.
     kind = ""
-    meta_obj = None      # 파싱 성공한 dict. 없거나 깨졌으면 None.
-    meta_broken = False  # 파일은 있는데 못 읽었다 — "파일이 없다"와는 사람이 할 일이 다르다.
+    meta_obj = None      # 확정 dict. 이 파일에서 대입 지점은 아래 한 줄뿐이다.
+    meta_broken = False  # 파일은 있는데 못 읽었다(문법 오류 또는 객체가 아님) — "없다"와 다르다.
     mj = os.path.join(folder, "meta.json")
     if os.path.exists(mj):
         try:
-            meta_obj = json.load(open(mj, encoding="utf-8"))
+            parsed = json.load(open(mj, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            parsed = None
+        if isinstance(parsed, dict):
+            meta_obj = parsed
             kind = (meta_obj.get("kind") or "").strip()
-        except (json.JSONDecodeError, OSError, AttributeError):
+        else:
             meta_broken = True
             kind = ""   # 깨진 meta 는 예외를 주지 않는다 — 못 읽으면 정규 편으로 본다
 
@@ -370,8 +380,11 @@ def check(folder, log_path="data/log.jsonl"):
         _ht, _he = hook_signature(slides)
         fails += check_history(meta_obj, load_log(log_path), _ht, _he)
     elif meta_broken:
-        manual.append("5 이력: meta.json 을 못 읽었습니다(문법 오류) — 레시피·캐스팅·팔레트 "
-                      "중복을 검사하지 못했습니다. 파일을 직접 열어 고치세요")
+        # 문법 오류와 "문법은 맞는데 객체가 아님"을 문구에서 안 가른다 — 어느 쪽이든
+        # 사람이 할 일은 같다(파일을 열어 확인). 가르면 「문법 오류」를 보고 문법이
+        # 멀쩡한 파일 앞에서 헤매게 된다(리뷰 2026-08-18 라운드 2).
+        manual.append("5 이력: meta.json 을 읽을 수 없습니다(문법 오류 또는 객체가 아님) — "
+                      "레시피·캐스팅·팔레트 중복을 검사하지 못했습니다. 파일을 직접 열어 고치세요")
     else:
         manual.append("5 이력: meta.json 이 없어 레시피·캐스팅·팔레트 중복을 검사하지 못했습니다"
                       " — docs/SWIPE-FILE.md 제작 로그로 직접 확인")
@@ -727,13 +740,21 @@ def check(folder, log_path="data/log.jsonl"):
     # ── 라벨 게이트 (2026-08-16 신설 — SCORECARD 층 1의 절반은 라벨 강제다) ──
     #   무엇을 썼는지 안 적으면 도달 데이터가 와도 편을 가를 수 없다.
     #   금지가 아니라 **기록 강제**라 카피를 제약하지 않는다.
+    # 🔴 2026-08-18 라운드 2: non-dict 최상위 JSON(문법은 맞지만 dict 가 아님)이면
+    #   `.get()`이 그대로 죽는다 — 규칙 5와 같은 버그 클래스다. 이 블록이 meta.json 을
+    #   세 번째 읽는 구조 자체는 손대지 않는다(리뷰가 이번 라운드 범위 밖으로 지정) —
+    #   크래시만 같은 방식(isinstance 가드)으로 막는다. 규칙 5의 크래시가 없어지면서
+    #   실행이 여기까지 도달하게 됐고, 라운드 2 필수 테스트(non-dict 무크래시)가 이 블록을
+    #   거친다 — 안 막으면 그 테스트를 통과시킬 수 없다.
     meta = {}
     mp = os.path.join(folder, "meta.json")
     if os.path.exists(mp):
         try:
-            meta = json.load(open(mp, encoding="utf-8"))
+            parsed22 = json.load(open(mp, encoding="utf-8"))
         except (OSError, ValueError):
-            meta = {}
+            parsed22 = None
+        if isinstance(parsed22, dict):
+            meta = parsed22
     series = str(meta.get("series", "")).upper()
 
     # 22. 훅 유형 라벨 (T2)
@@ -927,10 +948,18 @@ def check(folder, log_path="data/log.jsonl"):
         n = len(slides) - 1
         prose = [str(v) for k, v in land.items() if k in PROSE_KEYS and isinstance(v, str)]
         prose += [str(x) for x in land.get("items", []) if isinstance(x, str)]
-        if not any(p.rstrip().endswith("?") for p in prose):
-            fails.append(f"35 되묻기: {n}장(착지)이 질문으로 안 닫힙니다 — 정보형도 본문에서 "
-                         "댓글창을 엽니다. `list`·`checklist` 는 foot, `note` 는 text 에 "
-                         "«그 집 아이는 …?» 한 줄을 답니다 (ADR-0022 조항 4)")
+        q = [p for p in prose if p.rstrip().endswith("?")]
+        if not q:
+            fails.append(f"35 갈림 질문: {n}장(착지)이 질문으로 안 닫힙니다 — 정보형도 본문에서 "
+                         "댓글창을 엽니다. `list`·`checklist` 는 foot, `note` 는 text 에 답니다")
+        elif not any(x.count("까요") >= 2 for x in q):
+            # 🔴 «질문이면 된다»가 아니다 (2026-08-18 사용자 지적). 계정의 목적이 토론인데
+            #   「그 집 아이는 뭐라고 하나요?」는 **사례 나열**이지 토론이 아니다.
+            #   토론은 **부모가 편을 나눌 수 있는** 질문이어야 한다 — 「A할까요, B할까요?」
+            #   두 갈래가 문장에 보이는지는 기계로 잴 수 있다: 「까요」가 두 번.
+            fails.append(f"35 갈림 질문: {n}장(착지)의 질문에 **두 갈래가 안 보입니다** — "
+                         f"«{q[-1]}». 「A할까요, B할까요?」처럼 부모가 편을 나눌 수 있게 씁니다 "
+                         "(사례를 묻는 질문은 토론이 아닙니다)")
 
     # 32. 배경 토큰이 살아 있는가 (2026-08-18 신설).
     #   `bg` 는 렌더러에서 `.bg-{값}` 클래스가 된다(cardnews.html:46-52). 죽은 이름을 쓰면
