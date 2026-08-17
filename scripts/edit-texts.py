@@ -71,6 +71,12 @@ def fields(d):
             out[f"label{n}"] = (c["label"], lambda v, c=c: c.__setitem__("label", v))
     meta_key("insight")
     meta_key("takeaway")
+    # 열린 착지(`landing: open`) — takeaway 자리를 질문 + 선택 두 칸이 대신한다.
+    # 선택지는 배열이라 칸마다 키를 준다: choice0 · choice1
+    meta_key("landQ")
+    for i in range(len(meta.get("landChoices") or [])):
+        out[f"choice{i}"] = (meta["landChoices"][i],
+                             lambda v, i=i: meta["landChoices"].__setitem__(i, v))
     for k in ("title", "promise", "follow", "soft"):
         if k in cta:
             out[f"cta.{k}"] = (cta[k], lambda v, k=k: cta.__setitem__(k, v))
@@ -105,26 +111,45 @@ def export(folder, quiet=False):
                  f"    # ({len(f['title'][0])}/{cs.TITLE_MAX}자)")
     L.append("")
     L.append("## ② 자막 — 화면에서 «읽히는» 유일한 글. 한계는 글자수가 아니라 폭이다:")
-    L.append(f"##    한글 1.0 · 공백 {cs.CAP_W_SPACE} · 라틴·숫자 {cs.CAP_W_LATIN} → 합 {cs.CAP_WIDTH_MAX} 이하")
+    # 🔴 목소리를 얹는 편은 상한이 다르다 — 3초 자리에 «읽히는» 폭이 아니라 «말해지는» 폭이다
+    lim = getattr(cs, "CAP_WIDTH_VOICED", cs.CAP_WIDTH_MAX) if (meta.get("voiced")
+          or os.path.isdir(os.path.join(folder, "voice"))) else cs.CAP_WIDTH_MAX
+    L.append(f"##    한글 1.0 · 공백 {cs.CAP_W_SPACE} · 라틴·숫자 {cs.CAP_W_LATIN} → 합 {lim} 이하"
+             + ("  (🔴 목소리 편이라 상한이 낮다)" if lim != cs.CAP_WIDTH_MAX else ""))
     for c in cuts:
         n, ls = c.get("n"), cap_lines(c)
         for i, t in enumerate(ls):
             key = f"cut{n}" if len(ls) == 1 else f"cut{n}.{i}"
-            note = f"{c.get('sec')}초 · 폭 {cs.cap_width(t):.1f}/{cs.CAP_WIDTH_MAX}"
+            note = f"{c.get('sec')}초 · 폭 {cs.cap_width(t):.1f}/{lim}"
             L.append(f"{key:9} = {t}    # {note}")
         if c.get("label"):
             L.append(f"{'label'+str(n):9} = {c['label']}"
                      f"    # 리스트 판 {c.get('rank')}위 ({len(c['label'])}/{cs.LABEL_MAX}자)")
-    if "insight" in f or "takeaway" in f:
+    if "insight" in f or "takeaway" in f or "landQ" in f:
         L.append("")
-        L.append("## ③ 착지 카드 — 마지막 컷 그림 위 두 덩어리.")
-        L.append('##    눈썹글자("아이는 이때"/"그래서 오늘 밤")는 템플릿 고정이라 못 고친다.')
+        open_land = (meta.get("landing") or "resolved") == "open"
+        if open_land:
+            L.append("## ③ 착지 카드 (열린 착지) — 관찰 한 줄 + 질문 + 선택 두 칸.")
+            L.append('##    눈썹글자("아이는 이때")는 템플릿 고정이라 못 고친다.')
+            L.append("##    🔴 처방을 쓰지 않는다. 판정은 부모가 댓글에서 한다.")
+            L.append("##    🔴 그림도 «사건 전»(-a)으로 바뀐다 — 끝난 얼굴은 답을 미리 준다.")
+        else:
+            L.append("## ③ 착지 카드 — 마지막 컷 그림 위 두 덩어리.")
+            L.append('##    눈썹글자("아이는 이때"/"그래서 오늘 밤")는 템플릿 고정이라 못 고친다.')
         if "insight" in f:
             L.append(f"insight  = {f['insight'][0]}"
                      f"    # ({len(f['insight'][0])}/{cs.INSIGHT_MAX}자) 아이 속마음 — 관찰이다")
         if "takeaway" in f:
             L.append(f"takeaway = {f['takeaway'][0]}"
                      f"    # ({len(f['takeaway'][0])}/{cs.TAKE_MAX}자) 오늘 밤 할 **행동**")
+        if "landQ" in f:
+            L.append(f"landQ    = {f['landQ'][0]}"
+                     f"    # ({len(f['landQ'][0])}/{cs.LANDQ_MAX}자) 🔴 «?» 로 끝나고 한 줄이다")
+        for i in range(cs.CHOICES_N):
+            k = f"choice{i}"
+            if k in f:
+                L.append(f"{k:8} = {f[k][0]}"
+                         f"    # ({len(f[k][0])}/{cs.CHOICE_MAX}자) 끝 글자를 서로 맞춘다")
     L.append("")
     L.append("## ④ CTA 엔드카드 — [[ ]] 강조 · // 줄바꿈")
     for k in ("title", "promise", "follow", "soft"):

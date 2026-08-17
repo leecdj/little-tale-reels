@@ -52,6 +52,11 @@ elif [ "$NO_VOICE" = "0" ]; then
   echo "· voice/ 없음 — 무음 편으로 간다 (나레이션이 필요하면 ./scripts/gen-voice.sh $DIR)"
 fi
 
+# ⑤-1 🔴 음성이 다시 구워졌으면 **자리를 다시 잰다** (2026-08-18 · 병행 세션 지적).
+#      음성 길이가 바뀌었는데 cuts[].voSec 이 옛 값이면 make-srt·compose 가 낡은 자리를 써서
+#      «자막과 말이 어긋난다»가 그대로 돌아온다. 프레임은 글자만 담으므로 다시 안 굽는다.
+[ -f scripts/fit-to-voice.py ] && python3 scripts/fit-to-voice.py "$DIR" | tail -2
+
 # ⑥ 편집 팩 — SRT·캡션도 같이 갈아준다. 안 하면 CapCut 자막이 옛 문장으로 남는다
 python3 scripts/make-srt.py     "$DIR" | head -1
 python3 scripts/make-caption.py "$DIR" | head -1
