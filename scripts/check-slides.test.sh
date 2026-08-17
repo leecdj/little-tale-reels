@@ -192,6 +192,20 @@ JSON
 python3 scripts/check-slides.py "$D" --log "$LOG" --append-log >/dev/null 2>&1
 t "실패 시 로그가 늘지 않는다(A1 위반)" "$(( $(wc -l < "$LOG") - BEFORE ))" "^0$"
 
+# 🔴 멱등 — 같은 편을 두 번 적재해도 로그는 한 줄이다 (2026-08-18).
+#    make-cardnews Phase 4-9(텍스트 왕복)는 되박기마다 게이트를 다시 돌린다. 그래서
+#    "한 번만 부르기"를 절차로 지킬 수 없다 — 스크립트가 막아야 한다(PRINCIPLES P0).
+#    안 막으면 판정 쪽은 자기 줄을 빼서(check_history) 멀쩡해 보이는데 viz-coverage 만
+#    조용히 2편으로 세는, 가장 늦게 발견되는 어긋남이 된다.
+IDEMLOG="$TMP/log-idem.jsonl"; : > "$IDEMLOG"
+D="$(mk hist-idem)"; meta "$D" R3 아빠 P2
+python3 scripts/check-slides.py "$D" --log "$IDEMLOG" --append-log >/dev/null 2>&1
+t "멱등 ① 첫 적재는 쌓인다" "$(wc -l < "$IDEMLOG" | tr -d ' ')" "^1$"
+OUT_IDEM="$(python3 scripts/check-slides.py "$D" --log "$IDEMLOG" --append-log 2>&1)"
+t "멱등 ② 같은 편을 다시 적재해도 안 쌓인다" "$(wc -l < "$IDEMLOG" | tr -d ' ')" "^1$"
+t "멱등 ③ 재적재해도 검수 자체는 통과한다" "$OUT_IDEM" "검수 통과"
+t "멱등 ④ 건너뛴 이유를 말해준다" "$OUT_IDEM" "이미 기록된 편"
+
 # 깨진 로그 한 줄이 있어도 게이트 전체가 죽으면 안 된다 (fail-closed 방지, viz-coverage.py와 같은 관용)
 BADLOG="$TMP/log-bad.jsonl"
 cat > "$BADLOG" <<'JSONL'

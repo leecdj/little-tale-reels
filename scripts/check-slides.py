@@ -141,6 +141,41 @@ def hook_signature(slides):
     return ht, (tail[-2:] if len(tail) >= 2 else None)
 
 
+def log_key(e):
+    """한 편을 식별하는 키.
+
+    `check_history` 의 «자기 제외» 와 `--append-log` 의 «중복 방지» 가 **같은 정의**를
+    써야 한다 — 어긋나면 한쪽은 자기 줄을 빼는데 다른 쪽은 또 쌓아서, 로그에는 같은 편이
+    두 줄인데 판정은 멀쩡해 보인다(그 상태로 viz-coverage 만 2편으로 센다).
+    """
+    return (e.get("date"), e.get("subtopic"), e.get("title"))
+
+
+def log_keys_raw(path):
+    """로그에 이미 실린 편들의 키 집합.
+
+    `load_log()` 와 달리 intro 줄도 **센다** — 여기 목적은 다양성 판정이 아니라
+    "이미 적혔는가" 이므로 계급을 가릴 이유가 없다. 깨진 줄은 load_log 와 같은 방식으로
+    조용히 건너뛴다(그 한 줄 때문에 append 가 멈추면 안 된다).
+    """
+    keys = set()
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(e, dict):
+                    keys.add(log_key(e))
+    except FileNotFoundError:
+        pass
+    return keys
+
+
 def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
     """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다.
 
@@ -157,9 +192,8 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
     #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
     #   가 전부 실패한다. daily-run.sh:107 은 drafts/ 의 모든 폴더를 매일 검사하므로,
     #   초안이 하루 안에 승인되지 않으면 다음날부터 폰 전송이 끊긴다 — fail-closed 사고다.
-    key = (meta.get("date"), meta.get("subtopic"), meta.get("title"))
-    log = [e for e in log
-           if (e.get("date"), e.get("subtopic"), e.get("title")) != key]
+    key = log_key(meta)
+    log = [e for e in log if log_key(e) != key]
     recent = log[-HIST_N:]
     prev = log[-1] if log else None
 
@@ -1090,6 +1124,15 @@ def main():
         if str(record.get("kind", "")).strip() == "intro":
             if not a.quiet:
                 print(f"   ⏭️  intro — 다양성 이력에 기록하지 않습니다 (ADR-0024)")
+        # 🔴 멱등 — 같은 편을 두 번 적지 않는다 (2026-08-18).
+        #   Phase 4-9(텍스트 왕복)는 되박기마다 check-slides.py 를 다시 돌린다. 그 재실행이
+        #   --append-log 를 달고 있으면 한 편이 로그에 여러 줄이 된다. 판정 쪽은 자기 줄을
+        #   빼서(check_history) 멀쩡해 보이는데 viz-coverage 만 조용히 2편·3편으로 세는,
+        #   가장 늦게 발견되는 종류의 어긋남이다. 그래서 «절차로 한 번만 부르기»에 기대지
+        #   않고 스크립트가 막는다 (PRINCIPLES P0 — 규율이 아니라 구조).
+        elif log_key(record) in log_keys_raw(a.log):
+            if not a.quiet:
+                print(f"   ⏭️  이미 기록된 편 — 로그를 건드리지 않습니다 ({a.log})")
         else:
             # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
             #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,

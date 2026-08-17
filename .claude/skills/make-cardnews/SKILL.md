@@ -299,9 +299,30 @@ Agent(subagent_type="manuscript-referee")
 (2026-08-06: 로컬 서버가 죽어 Chrome 에러 페이지가 `slide-7.png`로 저장됨).
 
 ```bash
-python3 scripts/check-slides.py  output/drafts/{slug}   # 텍스트 (Phase 3-5 재확인)
-python3 scripts/check-render.py  output/drafts/{slug}   # 픽셀
+python3 scripts/check-slides.py --append-log output/drafts/{slug}   # 텍스트 (Phase 3-5 재확인) + 이력 적재
+python3 scripts/check-render.py              output/drafts/{slug}   # 픽셀
 ```
+
+### 🔴 `--append-log` 를 빼지 않는다 — 이게 이력이 쌓이는 **유일한** 지점이다 (2026-08-18)
+
+`data/log.jsonl` 은 다음 편의 판정 근거다. `check-slides.py` 의 **A1**(최근 3편과 다른 레시피)·
+**A5**(서브토픽 중복)·**A6**(직전 편과 다른 질감)·**A7·A8**(훅 로테이션)이 전부 이 파일을 읽고,
+`viz-coverage.py` 의 커버리지 맵도 이 파일만 본다.
+
+**로그에 없는 편은 "만들지 않은 편"이다.** 그래서 다음 편이 같은 레시피·같은 서브토픽을
+그대로 다시 쓰는데 게이트는 통과시킨다 — 규칙이 있는데 안 걸리는, 가장 나쁜 실패다.
+
+> 실제로 났다: `2026-08-18-말이안되는이야기`(P1/이야기 만들기·R3)가 렌더까지 끝났는데
+> 로그에 한 줄도 없었다. **원인은 사람의 실수가 아니라 절차의 구멍이다** — `--append-log`
+> 는 처음부터 있었지만 **어느 단계에서도 부르지 않아서**, 로그는 누가 기억해서 손으로
+> 채워야 하는 파일이었다(PRINCIPLES **P0** 위반 신호 그대로).
+
+- `meta.json` 이 없거나 검수에 **실패하면 적재되지 않는다** — 통과한 편만 다음 편의 기준이 된다.
+- **같은 편은 두 번 안 쌓인다.** Phase 4-9(텍스트 왕복)에서 몇 번을 되돌려 다시 돌려도 안전하다
+  — 스크립트가 `(date, subtopic, title)` 로 막는다. 그래서 재실행 때 플래그를 뺄 필요가 없다.
+- `hook_type`·`hook_ending` 은 **적을 필요 없다.** `slides.json` 1장에서 스크립트가 뽑아 같이 싣는다
+  (원본은 `slides.json` 하나 — `meta.json` 에 또 적으면 어긋나는 순간 낡은 쪽으로 판단한다).
+- `kind:"intro"` 인 편은 일부러 안 쌓는다([ADR-0024](../../../docs/decisions/0024-intro-class-pinned-trio.md)).
 
 `check-render.py`가 보는 것 — R1 치수 1080×1350 · R2 **렌더 실패**(순백 배경 = 에러 페이지) ·
 R3 PNG 장수 = slides.json 장수 · R4 `img`/`art` 참조 파일 실재(404 방지) ·
