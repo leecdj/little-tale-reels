@@ -171,10 +171,13 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     # 🔴 한 테이크가 실패해도 죽지 않는다 — Gemini 는 «An internal error has occurred»를
     #    간헐적으로 낸다(2026-08-18 실측). 어차피 굴리는 중이니 다음 테이크로 넘어간다.
     if ! D="$(synth "$text" "$TRY" "$speed" "$style" "$PAD")"; then
-      # 무음(finishReason=OTHER)이면 **다음 테이크부터 보정을 켠다** — 재굴림만으로는 안 산다
-      printf '  · %-6s 테이크 %s 실패 — %s\n' "$id" "$k" \
-        "$([ "$PAD" = "1" ] && echo "다시 굴린다" || echo "말줄임표 보정을 켜고 다시 굴린다")"
-      PAD=1; rm -f "$TRY" "$TRY.pcm"; continue
+      # 🔴 **긴 줄에는 보정을 켜지 않는다** (2026-08-18 병행 세션 실측으로 되돌린 규칙).
+      #    처음엔 「무음이 나면 그다음 테이크부터 보정을 켠다」로 짰는데, 폭 11.8·12.5 짜리에
+      #    말줄임표가 붙어 3.09초 → 3.85 → 6.63초로 **더 나빠졌다.** TTS 가 말줄임표에서
+      #    긴 침묵을 만든다(ADR-0018 의 「뜸을 들여 → 앞머리 침묵」과 같은 병).
+      #    보정은 **폭 8.0 미만에서만** 쓰고, 그 위에서 무음이 나면 그냥 다시 굴린다.
+      printf '  · %-6s 테이크 %s 실패 — 다시 굴린다\n' "$id" "$k"
+      rm -f "$TRY" "$TRY.pcm"; continue
     fi
     if [ -z "$BESTD" ] || awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; then
       mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"
