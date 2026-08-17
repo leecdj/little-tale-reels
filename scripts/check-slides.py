@@ -669,6 +669,25 @@ def check(folder, log_path="data/log.jsonl"):
         if len(lines) > HOOK_MAX_LINES:
             fails.append(f"20 훅: 제목 {len(lines)}줄 — {HOOK_MAX_LINES}줄까지입니다")
 
+    # 34. `big` 장의 큰 줄도 폭으로 잰다 (2026-08-18 신설).
+    #   🔴 규칙 15(폭)는 `hook.headline` 에만 걸려 있었다. 그래서 `big.line` 은 **소스가 2줄이면
+    #   통과**하고, 렌더에서 브라우저가 접어 3줄이 돼도 아무도 못 잡았다 — 실제로 났다:
+    #   「아이가 상상력을 통해 지어냈기 때문이에요」가 1468px 로 가용폭 904px 의 1.6배였다.
+    #   `big` 은 «전면 한 문장, 숨 고르는 장»이라 3줄이 되면 그 장의 존재 이유가 사라진다.
+    #   실측 규격: font-size 76px · letter-spacing -1.5px · `--safe` 88px 양쪽
+    #   → 가용폭 1080-176 = 904. 자당 폭은 한글 74(76 에서 자간 보정) · 공백 25 · 그 외 38.
+    BIG_W, BIG_KO, BIG_SP, BIG_ETC = 904, 74, 25, 38
+    for i, s in enumerate(slides):
+        if s.get("type") != "big":
+            continue
+        for ln in str(s.get("line", "")).split("\n"):
+            if not ln.strip():
+                continue
+            w = sum(BIG_KO if "가" <= c <= "힣" else (BIG_SP if c == " " else BIG_ETC) for c in ln)
+            if w > BIG_W:
+                fails.append(f"34 큰 줄: {i+1}장 «{ln}» 이 폭 {w} — 한계 {BIG_W} 입니다. "
+                             "렌더에서 한 줄이 더 접혀 3줄이 됩니다 (big 은 전면 한 문장입니다)")
+
     # 21. 성과·서열 언어 금지 (2026-08-16 신설 — 이식 규칙 T4)
     #   근거: 같은 카테고리 안에서 브랜드가 두 축으로 갈린다.
     #     놀이 축 — Toca Boca "게임이 아니라 디지털 장난감"·"규칙도 레벨도 정해진 결말도 없다"

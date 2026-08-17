@@ -1,0 +1,100 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/madeup-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "아이가 말 안 되는 얘길 할 때\n꼭 고쳐주지 않아도 돼요",
+  "imgPos": "44%",
+  "hook_type": "선언형 훅",
+  "imgPrompt": "Flat cartoon illustration, a living room floor in the early evening with a warm lamp, a few crayon drawings scattered on the rug. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sitting cross-legged on the rug with both arms thrown wide open, mouth open mid-sentence, eyes lit up, clearly in the middle of telling an excited made-up story. Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, sitting on the rug facing her with one hand raised palm-out in a gentle «wait a second» gesture, his eyebrows slightly raised and mouth open as if about to correct her, seen in three-quarter view. Exactly two arms and two legs each, only these two people in the frame. Warm pastel palette, thick clean outlines, flat cartoon, TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there, no text, no letters, no numbers"
+ },
+ {
+  "type": "big",
+  "bg": "sky",
+  "line": "말이 안 될수록\n상상으로 지어낸 거예요",
+  "sub": "말이 된다면 그건 어디서 들은 거예요."
+ },
+ {
+  "type": "list",
+  "bg": "cream",
+  "kicker": "어젯밤 제가 한 말 셋",
+  "title": "저는 여기서\n말을 끊었어요",
+  "items": [
+   "“공룡은 우주에 안 살아.”",
+   "“그건 어제 꿈이었잖아.”",
+   "“그래서 결말이 뭔데?”"
+  ]
+ },
+ {
+  "type": "note",
+  "bg": "lilac",
+  "kicker": "그런데",
+  "title": "사실 아이의 말들은 틀린 게 아니라\n아이가 정한 거예요",
+  "text": "==우주에 사는 공룡==부터 아이가 정했어요.",
+  "art": "/assets/character/dad-cut.png",
+  "proof": "그걸 고쳐버리면 아이는 더 할 말이 없어져요.\n어른이 아는 대로 맞추는 게 목적이 아니거든요.\n아이는 지금 없던 걸 하나 만드는 중이에요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "한 마디 차이",
+  "title": "고치지 말고\n하나 더 물어요",
+  "badTag": "고치는 말",
+  "bad": "“공룡은 우주에\n안 살아.”",
+  "goodTag": "묻는 말",
+  "good": "“우주 공룡은\n==뭘 먹고 살아?==”"
+ },
+ {
+  "type": "comic",
+  "bg": "lilac",
+  "kicker": "같은 저녁, 다른 말",
+  "title": "질문할수록\n아이가 더 대답해요",
+  "img": "/assets/madeup-06-comic.png",
+  "lines": [
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "공룡이 우주에 살아."
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "우주 공룡은\n뭘 먹고 살아?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "별을 먹어.\n근데 조금만 먹어."
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "왜 조금만 먹어?"
+   }
+  ],
+  "imgPrompt": "A FOUR-PANEL COMIC PAGE laid out as a strict 2x2 grid, four equal rectangular panels separated by thin clean white gutters, one continuous scene on a living room rug in the evening with a warm lamp and scattered crayon drawings. ONLY TWO CHARACTERS APPEAR IN THE ENTIRE PAGE, no other people anywhere: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots; and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers. TOP-LEFT panel: Milli sitting cross-legged with both hands lifted above her head making a big shape in the air, mouth open, excited; Dad listening at the right edge. TOP-RIGHT panel: Dad leaning in with his chin slightly tilted and one hand open in a curious asking gesture, warm interested smile, NOT correcting; Milli looking back at him. BOTTOM-LEFT panel: Milli holding up one small pinched hand as if showing a tiny amount, eyes wide and serious, explaining a rule she just invented. BOTTOM-RIGHT panel: Dad raising both eyebrows in genuine surprise with a delighted smile, leaning closer; Milli grinning proudly. Each character has EXACTLY two arms, two hands, two legs in every panel. In EVERY panel place the figures in the UPPER portion and leave the LOWER THIRD as calm empty rug. Warm pastel palette, thick clean outlines, flat cartoon. Absolutely NO speech bubbles, NO text, NO letters, NO numbers, NO panel borders drawn in dark ink"
+ },
+ {
+  "type": "list",
+  "bg": "sky",
+  "kicker": "오늘 밤 세 가지",
+  "title": "틀린 데가 보여도\n이 순서로 해보아요",
+  "items": [
+   "먼저 틀린 데가 보여도 끝까지 들어요",
+   "그다음 “그건 어떻게 되는 거야?” 물어요",
+   "마지막에 아이가 정한 걸 그대로 되읊어요"
+  ],
+  "foot": "==되읊는 순간== 아이는 자기가 만든 걸 알아차려요."
+ },
+ {
+  "type": "cta",
+  "img": "/assets/madeup-08-cta.png",
+  "title": "고쳐주고 싶어졌던 밤",
+  "promise": "그 한 마디를\n[[매일 밤 한 장]]씩 올려요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V1",
+  "cta_promise": "regular",
+  "imgPrompt": "Flat cartoon illustration, a cosy living room rug at night with a warm floor lamp. Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, lying on his side propped on one elbow on the rug, laughing with his head tipped back; Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, kneeling beside him with both arms stretched wide showing something huge in the air, laughing too, a crayon drawing of a dinosaur and stars on the rug between them. Both faces fully visible in three-quarter view, exactly two arms each, only these two people in the frame. Warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers"
+ }
+]
