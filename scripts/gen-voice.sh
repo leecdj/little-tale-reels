@@ -153,6 +153,12 @@ for c in d.get("cuts", []):
         print(f"{c['n']}-{i}\t{share:.2f}\t{maxsec}\t{short}\t{speed}\t{vname}\t{tone}\t{style}\t{t}")
 PY
 
+# 🔴 자리가 음성을 따라가는 편인가 — 대본에 voSec 이 있으면 그렇다(fit-to-voice.py 가 쓴다)
+LONGEST="$(python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1],encoding='utf-8'))
+print(1 if any(c.get('voSec') for c in d.get('cuts',[])) else 0)" "$SRC")"
+[ "$LONGEST" = "1" ] && echo "· 자리가 음성을 따라가는 편 — **가장 긴 테이크**를 고릅니다(또박또박한 쪽)"
 OVER=0; SKIP=0; ODD=0
 rm -f /tmp/lt-voice-done.txt
 while IFS=$'\t' read -r id share maxsec short speed vname tone style text; do
@@ -190,13 +196,23 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
       printf '  · %-6s 테이크 %s 실패 — 다시 굴린다\n' "$id" "$k"
       rm -f "$TRY" "$TRY.pcm"; continue
     fi
-    if [ -z "$BESTD" ] || awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; then
+    # 🔴 **자리가 음성을 따라가는 편에서는 «가장 긴 테이크»를 고른다** (2026-08-18).
+    #    짧은 것을 고르던 규칙은 «자막 자리가 고정»이던 시절의 것이다 — fit-to-voice 로
+    #    자리가 음성을 따라가게 된 뒤로 짧을 이유가 없어졌다(병행 세션 지적 · 「규칙이 전제보다
+    #    오래 산다」의 세 번째 사례). 같은 문장 4회 실측: 1.84 ~ 2.84초로 **1초가 벌어진다.**
+    #    🔴 잘림은 아니다 — 네 테이크 전부 끝 무음이 0.06~0.26초 남아 정상 종료였다.
+    #    짧은 것은 «빨리 흘려 읽은 것»이고, 긴 것이 또박또박 읽은 것이다. 상한(maxsec)이
+    #    위를 막고 있으니 아래쪽 선택만 뒤집으면 «상한 안에서 가장 또박또박한 테이크»가 된다.
+    if [ -z "$BESTD" ] || { [ "$LONGEST" = "1" ] \
+         && awk -v a="$D" -v b="$BESTD" -v m="$maxsec" 'BEGIN{exit !(a > b && a <= m)}'; } \
+       || { [ "$LONGEST" != "1" ] && awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; }; then
       mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"
     else
       rm -f "$TRY" "$TRY.pcm"
     fi
     # 자리에 들어오고 **이상치도 아닐 때** 멈춘다 (둘 중 하나만 만족하면 더 굴린다)
-    awk -v d="$BESTD" -v s="$share" -v m="$maxsec" 'BEGIN{exit !(d <= s + 0.05 && d <= m)}' && break
+    if [ "$LONGEST" = "1" ]; then :   # 자리가 따라오므로 «자리에 맞음»으로 일찍 멈추지 않는다
+  else awk -v d="$BESTD" -v s="$share" -v m="$maxsec" 'BEGIN{exit !(d <= s + 0.05 && d <= m)}' && break; fi
   done
 
   [ -n "$BESTD" ] || { echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 잠시 뒤 다시 돌려라"; exit 1; }
