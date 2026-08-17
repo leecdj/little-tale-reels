@@ -85,13 +85,34 @@ caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 —
   ;;
 
 create)
-  # 이미 오늘 만든 초안이 있으면 중복 생성하지 않는다
-  if ls output/drafts/*/slide-0.png >/dev/null 2>&1; then
-    say "승인 대기 초안이 이미 있음 → 생성 건너뜀"
-    notify "Little Tale 마케팅" "승인 대기 중인 초안이 있어요"
+  # 승인 대기 초안이 있으면 중복 생성하지 않는다.
+  #
+  # 🔴 2026-08-18: 이 가드가 «조용히» 파이프라인을 세웠다. 09:00 크론 7회가 전부
+  #    "생성 건너뜀"으로 끝났고(logs/*.log 실측), 그동안 폰으로 아무것도 안 갔다.
+  #    맥 알림은 몇 초 뒤 사라지고 로그는 아무도 안 읽으니 «멈춤»이 안 보였다.
+  #    가드는 그대로 둔다(재고를 쌓지 않는 게 맞다) — 대신 **밀렸다는 걸 폰으로 알린다.**
+  #    정지는 알려야 정지다.
+  PENDING=()
+  while IFS= read -r d; do [ -f "$d/slide-0.png" ] && PENDING+=("$d"); done \
+    < <(ls -1d output/drafts/*/ 2>/dev/null | sort)
+  if [ "${#PENDING[@]}" -gt 0 ]; then
+    OLDEST="$(basename "${PENDING[0]%/}")"
+    # 슬러그 앞 YYYY-MM-DD 로 나이를 센다 (폴더 mtime 은 편을 손보면 오늘이 되어 못 쓴다)
+    AGE="$(python3 -c 'import datetime,re,sys
+m = re.match(r"(\d{4}-\d{2}-\d{2})", sys.argv[1])
+print((datetime.date.today() - datetime.date.fromisoformat(m.group(1))).days if m else -1)' "$OLDEST" 2>/dev/null || echo -1)"
+    say "승인 대기 ${#PENDING[@]}편 → 생성 건너뜀 (가장 오래된 편: $OLDEST · ${AGE}일째)"
+    notify "Little Tale 마케팅" "승인 대기 ${#PENDING[@]}편 · 생성 멈춤"
+    ./scripts/telegram-notify.sh --text "승인 대기 초안이 ${#PENDING[@]}편 쌓여 있어요.
+가장 오래된 건 «$OLDEST» — ${AGE}일째예요.
+
+새 카드뉴스 생성이 그동안 멈춰 있어요. 승인하거나 정리해 주세요." >>"$LOG" 2>&1 \
+      || say "텔레그램 미설정 — 폰 알림 건너뜀 (docs/PHONE-APPROVAL.md)"
     exit 0
   fi
   say "카드뉴스 자동 생성 시작 (claude headless)"
+  # 생성 «전» 목록을 떠둔다 — 아래에서 새로 생긴 폴더만 골라내는 기준이다
+  BEFORE="$(mktemp)"; ls -1d output/drafts/*/ 2>/dev/null | sort > "$BEFORE"
   # Claude Code 헤드리스로 make-cardnews 파이프라인 실행
   claude -p "make-cardnews 스킬로 오늘의 카드뉴스 1건을 끝까지 만들어 output/drafts/ 에 넣어줘.
 docs/RECIPES.md 규칙대로 최근 3건과 다른 레시피를 고르고, 주제는 'python3 scripts/viz-coverage.py --topics docs/TOPICS.md --log data/log.jsonl --list-gaps' 로 나온 공백 칸 중 data/trends 최신 신호와 가장 맞닿는 것으로 정해.
@@ -101,20 +122,25 @@ Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목
     --permission-mode acceptEdits >>"$LOG" 2>&1 \
     && { say "생성 완료"; notify "Little Tale 마케팅" "새 카드뉴스 초안이 나왔어요 · 승인해주세요"; } \
     || { say "생성 실패 — 로그 확인: $LOG"; notify "Little Tale 마케팅" "카드뉴스 생성 실패"; exit 1; }
-  # 폰으로 초안 전송 (텔레그램 미설정이면 조용히 건너뜀)
-  for d in output/drafts/*/; do
-    [ -f "$d/slide-0.png" ] || continue
-    # 🔴 자동 검수 게이트 — weekly 와 같은 규칙. 생성 경로가 둘이라 둘 다 막아야 한다.
-    if ! { python3 scripts/check-slides.py "${d%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
-           && python3 scripts/check-render.py "${d%/}" >>"$LOG" 2>&1; }; then
-      say "❌ 검수 실패 → 폰 전송 안 함: $(basename "${d%/}"). 로그: $LOG"
-      notify "Little Tale 마케팅" "검수 실패 · $(basename "${d%/}")"
-      break
-    fi
-    ./scripts/telegram-notify.sh "$d" >>"$LOG" 2>&1 && say "텔레그램 전송: $(basename "$d")" \
+  # 폰으로 초안 전송 — «방금 만든 폴더»만 본다.
+  # 🔴 예전엔 output/drafts/*/ 를 훑어 첫 폴더를 보냈다. 글롭은 사전순이라 새 편이 아니라
+  #    «이름이 제일 앞선 편»이 잡힌다 — 지금 상태로 돌리면 11일 전 초안이 폰으로 갔다.
+  #    weekly) 가 이미 comm -13 으로 푼 문제인데 create) 에만 안 들어와 있었다 (2026-08-18).
+  NEWD="$(comm -13 "$BEFORE" <(ls -1d output/drafts/*/ 2>/dev/null | sort) | tail -1)"; rm -f "$BEFORE"
+  if [ -z "$NEWD" ]; then
+    say "❌ 새 폴더가 안 생겼습니다 → 폰 전송 안 함. 로그: $LOG"
+    notify "Little Tale 마케팅" "생성 결과를 못 찾았어요"
+    exit 1
+  fi
+  # 🔴 자동 검수 게이트 — weekly 와 같은 규칙. 생성 경로가 둘이라 둘 다 막아야 한다.
+  if python3 scripts/check-slides.py "${NEWD%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
+     && python3 scripts/check-render.py "${NEWD%/}" >>"$LOG" 2>&1; then
+    ./scripts/telegram-notify.sh "${NEWD%/}" >>"$LOG" 2>&1 && say "텔레그램 전송: $(basename "${NEWD%/}")" \
       || say "텔레그램 미설정 — 폰 전송 건너뜀 (docs/PHONE-APPROVAL.md)"
-    break
-  done
+  else
+    say "❌ 검수 실패 → 폰 전송 안 함: $(basename "${NEWD%/}"). 로그: $LOG"
+    notify "Little Tale 마케팅" "검수 실패 · $(basename "${NEWD%/}")"
+  fi
   ;;
 
 approve-poll)
