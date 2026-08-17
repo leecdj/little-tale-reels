@@ -1079,6 +1079,76 @@ for v in '[1,2,3]' '"x"'; do
   t "non-dict meta.json($v) 은 «읽을 수 없다»고 안내한다" "$OUT" "5 이력: meta.json 을 읽을 수 없습니다"
 done
 
+── "규칙 5 이력·다양성(A1·A3·A4·A6·A7·A8) — intro 는 안 받는다 (ADR-0024 조항 추가)"
+
+# 스펙 §7(핀 커버 3종은 "한 세트" — 레이아웃 고정, 색·번호·글자만 변경)과 A7·A8("훅을 매번
+# 다르게")이 정반대라 intro 는 이력·다양성 규칙 전체를 건너뛴다. A5(서브토픽 중복)는 다르다 —
+# 로테이션이 아니라 내용 중복 문제라 intro 에도 그대로 건다(건너뛰는 목록에 A5가 없다).
+# mk()의 기본 훅(headline "...말문이 막히셨죠", hook_type "거울-선언 복합형")을 그대로 써서
+# A7·A8 충돌까지 한 픽스처로 만든다. meta()는 이미 파일에 있는 헬퍼(kind 없음 = 정규 편)다.
+meta_intro() { # meta_intro <폴더> <recipe> <casting> <palette>
+  cat > "$1/meta.json" <<JSON
+{"date":"2026-08-19","type":"cardnews","kind":"intro","pillar":"P1","subtopic":"제품소개",
+ "recipe":"$2","casting":"$3","palette":"$4","title":"intro 테스트"}
+JSON
+}
+
+LOGI="$TMP/log-intro-a134.jsonl"
+cat > "$LOGI" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"엄마","palette":"P3","title":"b"}
+{"date":"2026-08-03","pillar":"P3","subtopic":"책 고르기","recipe":"R6","casting":"엄마","palette":"P4","title":"c"}
+JSONL
+
+HLOGI="$TMP/log-intro-a78.jsonl"
+cat > "$HLOGI" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a","hook_type":"거울-선언 복합형","hook_ending":"셨죠"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_type":"선언형 훅","hook_ending":"에요"}
+JSONL
+
+# ① intro 는 값이 최근 이력과 겹쳐도 A1·A3·A4·A7·A8 이 안 걸린다
+D="$(mk intro-hist-ok)"; meta_intro "$D" R6 엄마 P4
+OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
+t "intro는 A1 레시피가 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A1 레시피')" "^0$"
+t "intro는 A3 캐스팅이 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A3 캐스팅')" "^0$"
+t "intro는 A4 팔레트가 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A4 팔레트')" "^0$"
+t "intro는 값이 겹쳐도 검수를 통과한다"   "$OUT" "검수 통과"
+
+OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
+t "intro는 A7 훅 유형이 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A7 훅 유형')" "^0$"
+t "intro는 A8 훅 어미가 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A8 훅 어미')" "^0$"
+
+# ② 정규 편은 같은 충돌에서 여전히 A1~A8 을 전부 받는다 — 예외가 새는지 보는 검사(제일 중요)
+D="$(mk reg-hist-leak)"; meta "$D" R6 엄마 P4
+OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
+t "정규 편은 A1이 그대로 걸린다(예외 누출 아님)" "$OUT" "A1 레시피"
+t "정규 편은 A3이 그대로 걸린다(예외 누출 아님)" "$OUT" "A3 캐스팅"
+t "정규 편은 A4가 그대로 걸린다(예외 누출 아님)" "$OUT" "A4 팔레트"
+
+OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
+t "정규 편은 A7이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A7 훅 유형"
+t "정규 편은 A8이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A8 훅 어미"
+
+# ③ intro 는 다음 정규 편의 이력 창에 안 보인다 (읽기 쪽 — load_log 필터)
+#    로그 마지막 줄이 kind:"intro" 다. 필터가 없으면 그 줄의 recipe·palette 로
+#    A1·A4 가 걸려야 정상인데(그게 바로 "새는" 상태), 필터가 있으면 안 걸려야 한다.
+LOGI2="$TMP/log-intro-hidden.jsonl"
+cat > "$LOGI2" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b"}
+{"date":"2026-08-18","subtopic":"제품소개","recipe":"R9","casting":"","palette":"P9","kind":"intro","title":"핀1"}
+JSONL
+D="$(mk reg-after-intro)"; meta "$D" R9 아빠 P9
+OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI2" 2>&1)"
+t "로그의 intro 줄은 다음 정규 편의 A1 창에서 빠진다"     "$(echo "$OUT" | grep -c 'A1 레시피')" "^0$"
+t "로그의 intro 줄은 A4 직전편 비교에도 안 쓰인다"        "$(echo "$OUT" | grep -c 'A4 팔레트')" "^0$"
+
+# ④ 적재 쪽 — --append-log 는 intro 편을 애초에 로그에 안 남긴다(양방향 방어의 나머지 반)
+APLOGI="$TMP/log-intro-append.jsonl"; : > "$APLOGI"
+D="$(mk intro-append)"; meta_intro "$D" R1 아빠 P1
+python3 scripts/check-slides.py "$D" --log "$APLOGI" --append-log >/dev/null 2>&1
+t "intro는 --append-log 로 로그에 안 쌓인다(적재 쪽)" "$(( $(wc -l < "$APLOGI") ))" "^0$"
+
 ── "규칙 35 정보형도 본문에서 댓글창을 연다 (2026-08-18 사용자 확정)"
 
 # 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션·첫 댓글에만 질문이 있고 8장 안엔 없었다.

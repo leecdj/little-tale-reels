@@ -106,6 +106,16 @@ def load_log(path):
                     continue
     except FileNotFoundError:
         pass
+    # intro 계급 줄은 다양성 이력에서 뺀다 (ADR-0024 조항 추가분 — 읽기 쪽 방어).
+    #   판별: main()의 --append-log 는 meta.json 전체를 record 로 복사해 남기므로,
+    #   meta.json 에 "kind":"intro" 가 있던 편은 로그 줄에도 그 필드가 그대로 실린다.
+    #   그래서 로그 형식을 바꾸거나 마이그레이션할 필요 없이 e.get("kind")=="intro" 로
+    #   골라낼 수 있다. 정규 편 줄은 애초에 kind 필드가 없으므로(.get() → None) 이 필터에
+    #   안 걸린다 — 기존 줄의 뜻은 그대로 "정규 편"이다. 적재 쪽(main())도 intro 는 애초에
+    #   append 하지 않게 막지만, 그 방어가 새기 전에 이미 로그에 실린 줄이 있을 수 있어
+    #   읽기 쪽에도 같은 필터를 이중으로 건다(둘 중 하나만 막으면 순서에 따라 샌다).
+    entries = [e for e in entries
+               if not (isinstance(e, dict) and e.get("kind") == "intro")]
     entries.sort(key=lambda e: e.get("date", ""))
     return entries
 
@@ -131,8 +141,17 @@ def hook_signature(slides):
     return ht, (tail[-2:] if len(tail) >= 2 else None)
 
 
-def check_history(meta, log, hook_type=None, hook_end=None):
-    """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다."""
+def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
+    """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다.
+
+    kind — ADR-0024 조항 추가분. "intro"(프로필 고정 3칸)면 A1·A3·A4·A6·A7·A8을
+    건너뛴다. 이 여섯은 전부 «브랜드가 지루해 보이는» 로테이션 규칙인데,
+    intro-trio-design.md §7이 핀 커버 3종을 레이아웃 고정·색과 번호만 다른 **한 세트**로
+    만들라 정했다 — A7·A8("훅을 매번 다르게")과 정반대로 부딪힌다. 규칙 2(제품 언급 위치)
+    예외와 같은 패턴으로 kind 하나로 가른다.
+    🔴 A5(서브토픽 중복)는 안 건너뛴다 — 이건 로테이션이 아니라 **내용이 겹치는** 문제라
+    intro에도 그대로 유효하다(건너뛰는 여섯 개 목록에 A5가 없는 이유).
+    """
     fails = []
     # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
     #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
@@ -144,21 +163,23 @@ def check_history(meta, log, hook_type=None, hook_end=None):
     recent = log[-HIST_N:]
     prev = log[-1] if log else None
 
-    recipes = [e.get("recipe") for e in recent]
-    if log and meta.get("recipe") in recipes:
-        fails.append(f"A1 레시피: {meta.get('recipe')} 가 최근 {HIST_N}편 {recipes} 에 이미 있음")
+    if kind != "intro":
+        recipes = [e.get("recipe") for e in recent]
+        if log and meta.get("recipe") in recipes:
+            fails.append(f"A1 레시피: {meta.get('recipe')} 가 최근 {HIST_N}편 {recipes} 에 이미 있음")
 
-    castings = [e.get("casting") for e in recent]
-    if (len(castings) == HIST_N and len(set(castings)) == 1
-            and meta.get("casting") == castings[0]):
-        fails.append(f"A3 캐스팅: 최근 {HIST_N}편이 전부 {castings[0]} — 이번엔 다른 부모로")
+        castings = [e.get("casting") for e in recent]
+        if (len(castings) == HIST_N and len(set(castings)) == 1
+                and meta.get("casting") == castings[0]):
+            fails.append(f"A3 캐스팅: 최근 {HIST_N}편이 전부 {castings[0]} — 이번엔 다른 부모로")
 
-    if prev and meta.get("palette") and meta.get("palette") == prev.get("palette"):
-        fails.append(f"A4 팔레트: 직전 편과 같은 {meta.get('palette')} — 연속 중복 금지")
+        if prev and meta.get("palette") and meta.get("palette") == prev.get("palette"):
+            fails.append(f"A4 팔레트: 직전 편과 같은 {meta.get('palette')} — 연속 중복 금지")
 
     # A5 는 A1~A4(브랜드가 지루해 보이는 문제)와 결이 다르다. 이건 **내용이 겹치는** 문제다.
     #   실측(2026-08-07): 5편 중 2편이 P1/이야기 만들기로 같은 칸이었고,
     #   서브토픽 31칸 중 4칸만 쓰고 있었다. 흐름을 아무리 바꿔도 소재가 같으면 같아 보인다.
+    #   🔴 intro 도 받는다 — kind 로 안 가른다(ADR-0024 조항 추가분).
     subtopics = [e.get("subtopic") for e in recent]
     if log and meta.get("subtopic") and meta.get("subtopic") in subtopics:
         fails.append(
@@ -166,30 +187,31 @@ def check_history(meta, log, hook_type=None, hook_end=None):
             f"빈 칸에서 고를 것: python3 scripts/viz-coverage.py "
             f"--topics docs/TOPICS.md --log data/log.jsonl --list-gaps")
 
-    # A6 — 질감 조합. 폼이 같아도 질감이 다르면 다르게 보인다(스펙 §2 확장 ③).
-    #      순서는 의미가 없으므로 집합으로 비교한다.
-    tx = meta.get("texture")
-    if prev and tx and prev.get("texture") and set(tx) == set(prev["texture"]):
-        fails.append(f"A6 질감: 직전 편과 같은 조합 {sorted(tx)} — 5종(rip·grid·tape·hl·arrow) 중 "
-                     f"편당 2개를 직전 편과 다르게 고를 것")
+    if kind != "intro":
+        # A6 — 질감 조합. 폼이 같아도 질감이 다르면 다르게 보인다(스펙 §2 확장 ③).
+        #      순서는 의미가 없으므로 집합으로 비교한다.
+        tx = meta.get("texture")
+        if prev and tx and prev.get("texture") and set(tx) == set(prev["texture"]):
+            fails.append(f"A6 질감: 직전 편과 같은 조합 {sorted(tx)} — 5종(rip·grid·tape·hl·arrow) 중 "
+                         f"편당 2개를 직전 편과 다르게 고를 것")
 
-    # ── A7·A8 훅 다양성 (2026-08-16 신설 · C1 — docs/HOOKS.md) ──
-    #   실측: 재고 11편이 hook_type 도 하나, headline 마지막 줄 어미도 `…셨죠` 하나였다.
-    #   레시피를 6종으로 돌려도 훅이 같으면 같은 글로 읽힌다.
-    #   🔴 창 크기를 A1(3편)이 아니라 **2편**으로 잡았다. 3극 로테이션이라
-    #   3편 창이면 매번 남는 유형이 0개가 되어 아무 편도 못 만든다.
-    HOOK_N = 2
-    hook_recent = log[-HOOK_N:]
+        # ── A7·A8 훅 다양성 (2026-08-16 신설 · C1 — docs/HOOKS.md) ──
+        #   실측: 재고 11편이 hook_type 도 하나, headline 마지막 줄 어미도 `…셨죠` 하나였다.
+        #   레시피를 6종으로 돌려도 훅이 같으면 같은 글로 읽힌다.
+        #   🔴 창 크기를 A1(3편)이 아니라 **2편**으로 잡았다. 3극 로테이션이라
+        #   3편 창이면 매번 남는 유형이 0개가 되어 아무 편도 못 만든다.
+        HOOK_N = 2
+        hook_recent = log[-HOOK_N:]
 
-    prev_types = [e.get("hook_type") for e in hook_recent if e.get("hook_type")]
-    if hook_type and hook_type in prev_types:
-        fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
-                     f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
+        prev_types = [e.get("hook_type") for e in hook_recent if e.get("hook_type")]
+        if hook_type and hook_type in prev_types:
+            fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
+                         f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
 
-    prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
-    if hook_end and hook_end in prev_ends:
-        fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
-                     f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
+        prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
+        if hook_end and hook_end in prev_ends:
+            fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
+                         f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
 
     return fails
 
@@ -378,7 +400,7 @@ def check(folder, log_path="data/log.jsonl"):
     #    🔴 위에서 이미 파싱한 meta_obj 를 재사용한다 — 같은 파일을 다시 열지 않는다.
     if meta_obj is not None:
         _ht, _he = hook_signature(slides)
-        fails += check_history(meta_obj, load_log(log_path), _ht, _he)
+        fails += check_history(meta_obj, load_log(log_path), _ht, _he, kind)
     elif meta_broken:
         # 문법 오류와 "문법은 맞는데 객체가 아님"을 문구에서 안 가른다 — 어느 쪽이든
         # 사람이 할 일은 같다(파일을 열어 확인). 가르면 「문법 오류」를 보고 문법이
@@ -1061,22 +1083,30 @@ def main():
     mf = os.path.join(a.folder, "meta.json")
     if a.append_log and not fails and os.path.exists(mf):
         record = json.load(open(mf, encoding="utf-8"))
-        # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
-        #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
-        #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
-        try:
-            _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
-            _ht, _he = hook_signature(_sl)
-            if _ht:
-                record["hook_type"] = _ht
-            if _he:
-                record["hook_ending"] = _he
-        except (OSError, ValueError):
-            pass
-        with open(a.log, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        if not a.quiet:
-            print(f"   📝 이력 추가됨: {a.log}")
+        # intro 계급은 다양성 이력에 안 쌓는다 (ADR-0024 조항 추가분 — 적재 쪽 방어).
+        #   3편뿐이고 스펙 §7이 "한 세트"로 고정하라 정했다 — 이력에 남으면 다음
+        #   정규 편 3개의 A1 로테이션 창(HIST_N=3)이 intro·intro·intro로 오염된다.
+        #   읽기 쪽(load_log)도 같은 필터를 이중으로 걸어 둔다(둘 중 하나만 막으면 샌다).
+        if str(record.get("kind", "")).strip() == "intro":
+            if not a.quiet:
+                print(f"   ⏭️  intro — 다양성 이력에 기록하지 않습니다 (ADR-0024)")
+        else:
+            # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
+            #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
+            #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
+            try:
+                _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
+                _ht, _he = hook_signature(_sl)
+                if _ht:
+                    record["hook_type"] = _ht
+                if _he:
+                    record["hook_ending"] = _he
+            except (OSError, ValueError):
+                pass
+            with open(a.log, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if not a.quiet:
+                print(f"   📝 이력 추가됨: {a.log}")
 
     return 1 if fails else 0
 
