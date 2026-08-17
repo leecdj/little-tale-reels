@@ -94,7 +94,7 @@ SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 mkdir -p "$DIR/voice"
 
-echo "▶ 밀리 목소리 · 보이스=$VOICE · 속도=${SPEED}배 · 모델=$MODEL"
+echo "▶ 밀리 목소리 · 보이스=$VOICE · 기준속도=${SPEED}배(톤별 가감) · 재굴림 ${TAKES}회 · 모델=$MODEL"
 # (컷번호-줄번호, 자막, 그 줄에 배정된 초) 목록. 초는 **컷 시간 ÷ 줄 수**로
 # compose-reel.sh · make-srt.py 와 같은 규칙이다 — 여기서 새로 계산하지 않는다.
 # 🔴 연기 지시(톤·속도·스타일)는 `voice-direction.py` 가 대본에서 파생한다 — 여기서 안 짠다.
@@ -124,30 +124,39 @@ while IFS=$'\t' read -r id share speed tone style text; do
   OUT="$DIR/voice/v-$id.mp3"
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
   #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
-  KEY="$tone|$speed|$text"
+  SIG="$tone|$speed|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
   if [ "$CHANGED" = "1" ] && [ -f "$OUT" ] && [ -f "$LEDGER" ] && \
-     LEDGER="$LEDGER" ID="$id" TEXT="$KEY" python3 -c '
+     LEDGER="$LEDGER" ID="$id" TEXT="$SIG" python3 -c '
 import json, os, sys
 try: d = json.load(open(os.environ["LEDGER"], encoding="utf-8"))
 except Exception: sys.exit(1)
 sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     printf '  · %-6s 그대로 (%s · 자막·톤 안 바뀜)\n' "$id" "$tone"; SKIP=$((SKIP+1))
-    printf '%s\t%s\n' "$id" "$KEY" >> /tmp/lt-voice-done.txt; continue
+    printf '%s\t%s\n' "$id" "$SIG" >> /tmp/lt-voice-done.txt; continue
   fi
 
   # 🔴 재굴림 — 자리에 들어오는 테이크가 나올 때까지 굴리고 **가장 짧은 것**을 남긴다.
   #    당기는 것(atempo)은 마지막 수단이다: 당김은 그대로 «빠르다»로 들린다.
+  # 🔴 임시 파일도 **.mp3 로 끝나야 한다** — ffmpeg 는 확장자로 포맷을 고른다.
+  #    `v-0-0.mp3.try` 로 주면 "No such file or directory" 로 죽는다 (2026-08-18 실측).
+  TRY="$DIR/voice/.try-$id.mp3"
   BESTD=""; TRIES=0
   for k in $(seq 1 "$TAKES"); do
     TRIES=$k
-    D="$(synth "$text" "$OUT.try" "$speed" "$style")" || exit 1
+    # 🔴 한 테이크가 실패해도 죽지 않는다 — Gemini 는 «An internal error has occurred»를
+    #    간헐적으로 낸다(2026-08-18 실측). 어차피 굴리는 중이니 다음 테이크로 넘어간다.
+    if ! D="$(synth "$text" "$TRY" "$speed" "$style")"; then
+      printf '  · %-6s 테이크 %s 실패 — 다시 굴린다\n' "$id" "$k"; rm -f "$TRY" "$TRY.pcm"; continue
+    fi
     if [ -z "$BESTD" ] || awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; then
-      mv -f "$OUT.try" "$OUT"; mv -f "$OUT.try.pcm" "$OUT.pcm"; BESTD="$D"
+      mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"
     else
-      rm -f "$OUT.try" "$OUT.try.pcm"
+      rm -f "$TRY" "$TRY.pcm"
     fi
     awk -v d="$BESTD" -v s="$share" 'BEGIN{exit !(d <= s + 0.05)}' && break
   done
+
+  [ -n "$BESTD" ] || { echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 잠시 뒤 다시 돌려라"; exit 1; }
 
   # 자리 맞춤 — 남은 초과분만 **상한(1.12배) 안에서** 당긴다. 넘치면 그대로 두고 경고한다.
   FLAG=""
@@ -158,7 +167,7 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     BESTD="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | tr -d '\n')"
   fi
   rm -f "$OUT.pcm"
-  printf '%s\t%s\n' "$id" "$KEY" >> /tmp/lt-voice-done.txt
+  printf '%s\t%s\n' "$id" "$SIG" >> /tmp/lt-voice-done.txt
 
   # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게
   #    「음성이 컷 길이를 끌고 가는 구조」다. 고칠 곳은 자막(줄이기) 아니면 컷(늘리기)이다.
