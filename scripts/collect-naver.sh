@@ -6,9 +6,15 @@
 # 경계: 검색 결과(제목+요약 스니펫)까지만 합법적으로 온다. 본문 크롤링은 하지
 # 않는다 — 주제·표현의 "무엇이 이야기되나"를 보는 용도다.
 #
-# 준비(1회, 무료): https://developers.naver.com/apps 에서 앱 등록
-#   → 검색 API 사용 설정 → Client ID/Secret 발급 (일 25,000회 무료)
-#   export NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=...
+# 🔴 2026-08-17: 발급처가 개발자센터 → NAVER API HUB(네이버 클라우드)로 이관됐다.
+#   developers.naver.com 의 「사용 API」 목록에 **검색이 더 이상 없다**(실측). 신규는 HUB만.
+#   기존 개발자센터 키는 2027-06-30 까지만 산다. 쇼핑·책·전문자료 검색은 2026-07-31 완전 종료
+#   (우리는 블로그·카페글만 쓰므로 영향 없음).
+#
+# 준비(1회): console.ncloud.com → All Services → Application Services → NAVER API HUB
+#   → Subscription [서비스 이용 신청] → Application 등록(검색 카테고리) → [인증 정보]에서 키 복사
+#   .env 에 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 두 줄. 절차 상세 = docs/USER-TASKS.md
+#   한도: 일 25,000회 · 월 775,000회 · 50 RPS (현재 한시 무료, 유료 전환은 추후 공지)
 #
 # 사용:
 #   bash collect-naver.sh --keywords "그림책 읽어주기" "잠자리 분리불안" [--type blog|cafe] [--sort sim|date]
@@ -41,8 +47,10 @@ done
 [[ ${#KEYWORDS[@]} -gt 0 ]] || { echo "--keywords 필요" >&2; exit 1; }
 
 case "$TYPE" in
-  blog) EP="https://openapi.naver.com/v1/search/blog.json"; SRC=".bloggername";;
-  cafe) EP="https://openapi.naver.com/v1/search/cafearticle.json"; SRC=".cafename";;
+  # HUB 엔드포인트. 응답 스키마(.items[].title/link/description/bloggername/postdate)는
+  # 구 openapi.naver.com 과 동일하다 — 바뀐 건 호스트·경로·인증 헤더뿐이다(공식 문서 확인).
+  blog) EP="https://naverapihub.apigw.ntruss.com/search/v1/blog"; SRC=".bloggername";;
+  cafe) EP="https://naverapihub.apigw.ntruss.com/search/v1/cafearticle"; SRC=".cafename";;
   *) echo "--type 은 blog|cafe" >&2; exit 1;;
 esac
 
@@ -60,13 +68,15 @@ for kw in "${KEYWORDS[@]}"; do
   SLUG="$(echo "$kw" | tr ' ' '-')"
   out="$OUT_DIR/$TODAY-$TYPE-$SLUG.json"
   resp="$(curl -sS --max-time 30 -G "$EP" \
-    -H "X-Naver-Client-Id: $CID" -H "X-Naver-Client-Secret: $CSEC" \
+    -H "X-NCP-APIGW-API-KEY-ID: $CID" -H "X-NCP-APIGW-API-KEY: $CSEC" \
     --data-urlencode "query=$kw" \
     --data-urlencode "display=$DISPLAY" \
     --data-urlencode "sort=$SORT")" || { echo "  (경고) '$kw' 요청 실패" >&2; continue; }
 
   if ! jq -e '.items' >/dev/null 2>&1 <<<"$resp"; then
-    echo "  (경고) '$kw': $(jq -r '.errorMessage // .' <<<"$resp" | head -c 120)" >&2
+    # 에러 모양이 두 종류다: 구 개발자센터 = .errorMessage · NCP API Gateway = .error.message
+    # (429 = 한도 초과). 둘 다 못 맞으면 원문 앞 120자를 그대로 보여준다.
+    echo "  (경고) '$kw': $(jq -r '.error.message // .errorMessage // .' <<<"$resp" | head -c 120)" >&2
     continue
   fi
 
