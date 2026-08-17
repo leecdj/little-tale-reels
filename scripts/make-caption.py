@@ -76,7 +76,13 @@ def build(d):
 
     # ── 첫 댓글 ───────────────────────────────────────────
     ask = str(m.get("ask") or "").strip()
+    # 🔴 첫 댓글은 «질문 + 두 쪽 유도»다 (2026-08-18). 열린 착지 편은 선택 두 칸이
+    #    이미 대립을 세워놨으니 그걸 그대로 써서 «어느 쪽이세요?»를 만든다.
+    #    해시태그는 여기 섞지 않는다 — 인계 때 **따로 복붙**할 수 있어야 한다(send-reel.sh).
+    ch = m.get("landChoices") or []
     comment = (ask + "\n") if ask else ""
+    if comment and len(ch) == 2:
+        comment += f"{ch[0]}? {ch[1]}? 댓글로 알려주세요.\n"
     return caption, comment
 
 
