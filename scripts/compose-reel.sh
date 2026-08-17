@@ -134,8 +134,15 @@ for c in cuts:
         label = f"v{idx}"; idx += 1
 
     seg = f"{WORK}/seg-{n}.mp4"
-    cmd = ["ffmpeg", "-nostdin", "-y", "-t", str(sec)] + ins + [
+    # 🔴 `-t` 는 **출력 쪽**이어야 한다 (2026-08-18). 입력 앞에 두면 「읽을 입력 길이」가 되는데,
+    # tpad(마지막 프레임 정지)가 그 **뒤에** 붙으므로 결과가 요청보다 길어진다.
+    # 실측: 컷0 6.59초 요청 → 7.10초(+0.51), 컷2 6.55 → 7.07. tpad 안 쓰는 컷은 오차 0.02 이하였다.
+    # 자막은 세그먼트 안에 구워져 같이 밀리지만 **음성은 절대 시각**이라, 이 초과가 쌓이면
+    # 뒤로 갈수록 소리가 자막보다 먼저 나온다 — 사용자가 잡아낸 어긋남과 같은 종류다.
+    # tpad 전에는 둘이 같은 뜻이라 몇 달 안 드러났다.
+    cmd = ["ffmpeg", "-nostdin", "-y"] + ins + [
         "-filter_complex", ";".join(fg), "-map", f"[{label}]", "-an",
+        "-t", str(sec),
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20", seg]
     out.append(" ".join(shlex.quote(x) for x in cmd) +
                f" >/tmp/lt-ffmpeg.log 2>&1 || {{ echo '  ✗ 컷 {n} 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }}")
@@ -239,7 +246,12 @@ else:
         parts.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0,asplit=2[vo1][vo2]")
     if bgm and labels:
         parts.append(f"[{bgm_idx}:a]volume=0.5[bg]")
-        parts.append("[bg][vo1]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
+        # 🔴 제어 신호(대사)를 **영상 끝까지 늘린다** (2026-08-18 실측으로 생긴 것).
+        #    sidechaincompress 는 두 입력 중 하나가 끝나면 **출력도 끝난다** — 마지막 대사가
+        #    18초에 끝나면 BGM 도 거기서 잘려서 **착지·CTA 에 음악이 없었다.**
+        #    사용자 지적: «끝까지 CTA 까지 노래를 입혀야 해». 무음 패딩이면 더킹은 안 걸린다.
+        parts.append(f"[vo1]apad=whole_dur={total:.2f}[vo1p]")
+        parts.append("[bg][vo1p]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
         parts.append(f"[bgd][vo2]amix=inputs=2:normalize=0,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
     elif bgm:
         parts.append(f"[{bgm_idx}:a]volume=0.85,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")

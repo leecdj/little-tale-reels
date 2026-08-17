@@ -107,12 +107,42 @@ def build(sec, mood):
     return (mix * 0.72 * 32767).astype(np.int16)
 
 
+# 🔴 무드는 **대본의 감정에서 파생한다** (2026-08-18 사용자 지시 — 사람이 매번 고르지 않는다).
+#    기준은 «이 편이 어떻게 닫히나»다: 마지막 컷 감정이 편의 뒷맛을 정하기 때문이다.
+#    미워 편(마지막 감정 «기쁨")이 사용자 청취로 bright 를 골랐고, 이 표가 같은 답을 낸다.
+MOOD_BY_EMOTION = {
+    "기쁨": "bright", "놀이": "bright", "관계": "bright",     # 해소로 닫힌다
+    "쉼": "warm", "전개": "warm", "다짐": "warm",             # 잔잔하게 닫힌다
+    "좌절": "tense", "이별": "tense", "호기심": "tense",       # 안 닫히고 열린다
+}
+
+
+def mood_of(folder):
+    """(무드, 초) — 대본에서 파생. 마지막 컷 감정 · 총 길이(커버·착지·CTA 포함)."""
+    import json
+    d = json.load(open(f"{folder}/storyboard.json", encoding="utf-8"))
+    m, cuts = d.get("meta") or {}, d.get("cuts") or []
+    mood = MOOD_BY_EMOTION.get((cuts[-1] if cuts else {}).get("emotion"), "warm")
+    sec = float(m.get("coverSec") or 0) + sum(float(c.get("sec", 0)) for c in cuts) \
+        + float(m.get("landSec") or 0) + float((d.get("cta") or {}).get("sec") or 0)
+    return mood, round(sec, 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--sec", type=float, required=True)
-    ap.add_argument("--mood", default="warm", choices=sorted(MOODS))
+    ap.add_argument("--sec", type=float)
+    ap.add_argument("--mood", choices=sorted(MOODS))
+    ap.add_argument("--from", dest="folder", help="대본에서 무드·길이를 파생한다")
     a = ap.parse_args()
+    if a.folder:
+        dm, ds = mood_of(a.folder)
+        a.mood = a.mood or dm
+        a.sec = a.sec or ds
+        print(f"· 대본에서 파생: 무드={dm} · 길이={ds}초 (마지막 컷 감정 기준)")
+    if not a.sec:
+        sys.exit("❌ --sec 또는 --from 이 필요합니다")
+    a.mood = a.mood or "warm"
     raw = build(a.sec, a.mood).tobytes()
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1",
                     "-i", "pipe:0", "-b:a", "192k", a.out], input=raw, check=True)

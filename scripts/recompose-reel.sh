@@ -61,6 +61,10 @@ fi
 python3 scripts/make-srt.py     "$DIR" | head -1
 python3 scripts/make-caption.py "$DIR" | head -1
 
+# ⑥-1 🔴 BGM — 길이가 바뀌었으면 다시 만든다. 무드·길이는 **대본에서 파생**한다
+#      (마지막 컷 감정 → warm·tense·bright). 사람이 매번 고르지 않는다.
+[ -f scripts/gen-bgm.py ] && [ -f "$DIR/bgm.mp3" ] && python3 scripts/gen-bgm.py "$DIR/bgm.mp3" --from "$DIR" | tail -1
+
 # ⑦ 합성
 ./scripts/compose-reel.sh "$DIR" | tail -3
 
