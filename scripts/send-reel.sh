@@ -43,11 +43,10 @@ say "$(python3 -c "
 import importlib.util,os
 s=importlib.util.spec_from_file_location('mc','scripts/make-caption.py')
 m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.HASHTAGS)")"
-say "4️⃣ 음원 후보 (인스타 앱 오디오 검색어)"
-say "$(printf 'warm lo-fi piano\ngentle ukulele storytime\nsoft indie folk fingerpicking\nmusic box lullaby\nambient warm pad')"
-# 🔴 절대룰 7 — 트렌드 음원 순위는 우리가 확인할 수 없다(인스타 열람 차단 · K10).
-say "⚠️ 음원은 «편의 무드에 맞는 검색어»입니다. 지금 뭐가 뜨는지는 확인 못 했습니다 — 인스타 앱 오디오에서 인기순으로 훑어 고르세요."
+# 🔴 음원은 **이미 입혀져 있다** (ADR-0020 정정 · 2026-08-18). 인스타 앱 음원을 얹으면
+#    대사가 묻힌다 — 우리 믹스는 대사 구간에서 음악을 눌러준다(sidechaincompress 더킹).
+say "4️⃣ 음원 — **이미 입혀져 있습니다.** 인스타 앱에서 오디오를 추가하지 마세요(대사가 묻힙니다)"
 # 🔴 게시 순서 체크리스트 — 기계가 못 하는 것만. 근거는 docs/WORKFLOW.md 「게시 체크리스트」
 #    (SCORECARD 가 그 절을 층 1 배선으로 인정한다 — 항목을 지우면 규칙이 미배선으로 떨어진다).
-say "$(printf '✅ 게시 순서 — 위에서부터 그대로\n\n1. 받은 mp4 를 **그대로** 인스타 릴스로 올린다 (편집 없음 · ADR-0020)\n2. 커버는 영상 0초에 이미 박혀 있다 — 커버 프레임을 0초로 잡으면 끝\n3. 캡션 붙여넣기 (1️⃣)\n4. 🎵 인스타 앱에서 오디오 추가 (4️⃣ 검색어)\n5. 게시\n6. 게시 직후 **첫 댓글**: 2️⃣ + 3️⃣ 해시태그\n7. 24시간 안에 달린 댓글에 **밀리 말투로** 답한다 (T10)\n8. 가장 좋은 **독자 댓글 하나를 고정** (우리 CTA 말고 · T10)\n9. 24시간 뒤 likes·sends 를 data/insights/ 에 기록 (T2)')"
+say "$(printf '✅ 게시 순서 — 위에서부터 그대로\n\n1. 받은 mp4 를 **그대로** 인스타 릴스로 올린다 (편집 없음 · ADR-0020)\n2. 커버는 영상 0초에 이미 박혀 있다 — 커버 프레임을 0초로 잡으면 끝\n3. 캡션 붙여넣기 (1️⃣)\n4. 🎵 오디오 추가하지 않기 — 이미 입혀져 있다\n5. 게시\n6. 게시 직후 **첫 댓글**: 2️⃣ + 3️⃣ 해시태그\n7. 24시간 안에 달린 댓글에 **밀리 말투로** 답한다 (T10)\n8. 가장 좋은 **독자 댓글 하나를 고정** (우리 CTA 말고 · T10)\n9. 24시간 뒤 likes·sends 를 data/insights/ 에 기록 (T2)')"
 echo; echo "✅ 인계 완료 — 폰에서 메시지 단위로 복붙하면 됩니다"

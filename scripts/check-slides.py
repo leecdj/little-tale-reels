@@ -28,18 +28,42 @@ import sys
 #   ⚠️ 2026-08-07 최종 리뷰 F1: `proof`(note 하단 근거 밴드, cardnews.html:589)도 형제 필드
 #   `mind`와 같이 빠져 있었다 — proof에 합니다체·가격·제품 홍보가 들어가도 검수를 그냥 통과했다
 #   (daily-run.sh가 이 종료코드로 폰 전송을 막으므로 fail-open이었다).
+#   ⚠️ 2026-08-18 ADR-0018: `fork` 타입의 네 필드(a·b·aTag·bTag)를 추가했다. 안 넣으면
+#   갈림길 두 갈래가 해요체·제품위치·가격 검사를 통째로 건너뛴다 — `bad`/`good` 과 같은 자리다.
 PROSE_KEYS = {
     "headline", "punch", "sub", "title", "text", "said", "after",
     "line", "big", "label", "caption", "promise", "follow", "soft",
     "kicker", "badge", "bad", "good", "badTag", "goodTag",
     "foot", "hint", "sign", "mind", "proof",
+    "a", "b", "aTag", "bTag",
 }
 # 제목류는 2줄, 본문류는 3줄.
 TITLE_KEYS = {"headline", "title", "punch", "line", "big"}
 BODY_KEYS = {"text", "sub", "label", "caption", "said", "after", "promise", "soft", "foot", "mind", "proof"}
 
 # 무거운 폼 — 화면 전체를 자기 구조로 채우는 타입. 편당 1회 (규칙 4-2).
-HEAVY_TYPES = ("script", "comic", "quote", "compare")
+#   `fork` 는 `compare` 와 화면 점유가 같다(2026-08-18 신설). R7 은 규칙 28 이 «정확히 1회»를
+#   따로 강제하지만, 여기 넣어야 R7 이 아닌 편이 fork 를 두 번 쓰는 경로까지 막힌다.
+HEAVY_TYPES = ("script", "comic", "quote", "compare", "fork")
+
+# ── 토론형(R7) 상수 — ADR-0018 ────────────────────────────────────────
+# 갈림길 두 갈래는 «둘 다 맞다»를 그린다. 한쪽이 길거나 한쪽에만 강조가 붙으면 그게
+# 정답 표시로 읽히고, 그 순간 댓글이 안 갈린다. 그래서 길이를 기계로 잰다.
+#   상한 근거(실측 2026-08-18, brand/templates/cardnews.html §7-2 렌더):
+#   칸 안쪽 폭 ≈ 337px · 글자 40px → 줄당 한글 8자쯤 · 칸 높이 ≈ 6줄.
+#   40자 = 5줄로 한 줄 여유를 남긴다.
+DEBATE_RECIPE = "R7"
+FORK_MAX = 40      # 한 갈래 글자 수 상한 (줄바꿈 제외)
+FORK_DIFF = 12     # 두 갈래 글자 수 차이 상한 — 12자 ≈ 1.5줄. 그 이상이면 눈에 띈다
+FORK_TAG_MAX = 10  # aTag·bTag 는 한 줄 라벨
+
+# 토론 구걸 금지 (ADR-0018 조항 5 · ADR-0013 조항 2와 같은 논리).
+# 요청해서 느는 게 아니다 — 토론은 문구가 아니라 구조로 만든다.
+BEG_PATTERNS = [
+    "댓글 남겨", "댓글남겨", "댓글 달아", "댓글달아", "댓글로 알려", "댓글로 남겨",
+    "댓글 부탁", "댓글로 투표", "공유해주세요", "공유해 주세요", "친구한테 보내",
+    "친구에게 보내", "저장해두세요", "저장해 두세요",
+]
 
 # 개념어 상한 (규칙 13). 2~7장 본문에서 [[ ]] 로 감싼 서로 다른 낱말의 수.
 # 1장·마지막 장은 세지 않는다 — 훅과 CTA 는 개념 전개가 아니라 호명이라 별개다.
@@ -629,7 +653,7 @@ def check(folder, log_path="data/log.jsonl"):
     #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는
     #   말이라 거기서 아이를 부르는 건 정상이다. 서술문에서 독자를 아이로 부르는 것만 잡는다.
     KID_ADDRESS = ["친구들", "어린이 여러분", "얘들아", "우리 친구", "여러분!"]
-    QUOTED_KEYS = {"lines", "said", "after", "bad", "good", "items"}
+    QUOTED_KEYS = {"lines", "said", "after", "bad", "good", "items", "a", "b"}
     for n, k, v, _ in fields:
         if k in QUOTED_KEYS:
             continue
@@ -655,6 +679,110 @@ def check(folder, log_path="data/log.jsonl"):
         if not has_pair:
             fails.append("25 병치: 시리즈 B인데 원본→결과를 나란히 놓는 장(compare)이 없습니다 — "
                          "병치를 빼면 감탄이 안 납니다 (SCORECARD T3, 실측 2,600배)")
+
+    # ── 27~30. 토론형 게이트 (2026-08-18 신설 — ADR-0018) ────────────────
+    #   토론은 «댓글 남겨주세요»로 안 난다. 반대편이 있는 주제 + 판정하지 않는 착지,
+    #   이 둘이 구조로 서 있을 때만 난다. 그 구조를 여기서 강제한다.
+    recipe = str(meta.get("recipe", "")).strip().upper()
+    fork_at = [i + 1 for i, t in enumerate(types) if t == "fork"]
+
+    # 27. 갈림길 두 갈래는 서로 같은 무게여야 한다.
+    #   한쪽이 길거나 한쪽에만 강조가 붙으면 부모가 "정답은 저쪽"으로 읽는다.
+    #   `compare` 를 라벨만 바꿔 쓰지 못하게 한 것과 같은 이유다(ADR-0018 조항 3).
+    for i, s in enumerate(slides):
+        if s.get("type") != "fork":
+            continue
+        n = i + 1
+        a, b = str(s.get("a", "")), str(s.get("b", ""))
+        if not a.strip() or not b.strip():
+            fails.append(f"27 갈림: {n}장 fork 에 a·b 두 갈래가 다 있어야 합니다")
+            continue
+        la, lb = len(a.replace("\n", "")), len(b.replace("\n", ""))
+        for side, ln in (("a", la), ("b", lb)):
+            if ln > FORK_MAX:
+                fails.append(f"27 갈림: {n}장 fork.{side} 가 {ln}자 (상한 {FORK_MAX}자) — 칸을 넘칩니다")
+        if abs(la - lb) > FORK_DIFF:
+            fails.append(f"27 갈림: {n}장 fork 두 갈래 길이 차 {abs(la - lb)}자 "
+                         f"(상한 {FORK_DIFF}자, a={la} b={lb}) — 긴 쪽이 정답으로 읽힙니다")
+        for side, tag in (("aTag", s.get("aTag")), ("bTag", s.get("bTag"))):
+            if tag and len(str(tag).replace("\n", "")) > FORK_TAG_MAX:
+                fails.append(f"27 갈림: {n}장 fork.{side} 라벨이 {len(str(tag))}자 "
+                             f"(상한 {FORK_TAG_MAX}자) — 한 줄 라벨입니다")
+        # 강조가 한쪽에만 있으면 그게 정답 표시다. 둘 다 없거나 둘 다 있어야 한다.
+        emph = lambda t: bool(re.search(r"==.+?==|\[\[.+?\]\]|\*\*.+?\*\*", t))
+        if emph(a) != emph(b):
+            fails.append(f"27 갈림: {n}장 fork — 강조(==·[[ ]]·**)가 한쪽에만 있습니다. "
+                         "한쪽만 강조하면 정답 표시로 읽힙니다")
+
+    # 28. 토론형 레시피와 fork 는 서로를 요구한다.
+    #   ①R7 인데 처방(list·checklist)으로 착지하면 댓글에 쓸 말이 없어진다
+    #   ②fork 가 있는데 레시피가 R7 이 아니면 이력·다양성 판정(A1)이 이 편을 정보형으로 센다
+    if recipe == DEBATE_RECIPE:
+        if len(fork_at) != 1:
+            fails.append(f"28 토론형: {DEBATE_RECIPE} 인데 fork 장이 {len(fork_at)}개입니다 — 정확히 1개입니다")
+        presc = [f"{i+1}장({t})" for i, t in enumerate(types) if t in ("list", "checklist")]
+        if presc:
+            fails.append(f"28 토론형: {DEBATE_RECIPE} 인데 처방 착지가 있습니다 — {', '.join(presc)}. "
+                         "list·checklist 는 토론형에서 쓰지 않습니다 (RECIPES R7)")
+    elif fork_at:
+        fails.append(f"28 토론형: fork 장({', '.join(str(x)+'장' for x in fork_at)})이 있는데 "
+                     f"meta.recipe 가 «{recipe or '없음'}» 입니다 — fork 는 {DEBATE_RECIPE} 전용입니다")
+
+    # 29. 우리 답은 첫 댓글에 있다 (ADR-0018 조항 4).
+    #   본문에서 판정을 안 하는 대신, 게시 직후 우리가 첫 댓글에 답을 단다.
+    #   이게 없으면 «질문만 던지는 계정»이 되고 빈 댓글창도 안 풀린다.
+    if recipe == DEBATE_RECIPE:
+        mp_comment = os.path.join(folder, "comment.txt")
+        if not os.path.exists(mp_comment):
+            fails.append("29 첫 댓글: comment.txt 가 없습니다 — 토론형은 우리 답을 첫 댓글에 답니다 (ADR-0018)")
+        else:
+            ctxt = open(mp_comment, encoding="utf-8").read()
+            # 해시태그 줄은 답이 아니다(ADR-0014). 답 본문만 재서 «해시태그만 있는 첫 댓글»을 막는다.
+            body_lines = [ln for ln in ctxt.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+            answer = "\n".join(body_lines).strip()
+            if len(answer) < 20:
+                fails.append(f"29 첫 댓글: 답 본문이 {len(answer)}자입니다 — 해시태그 말고 우리 답을 씁니다")
+            hits = hapnida(answer)
+            if hits:
+                fails.append(f"29 첫 댓글: 합니다체 «{', '.join(hits)}» (절대룰 1)")
+            # comment.txt 는 «붙여넣기용 완제품»이라 해시태그까지 들어간다. 그런데 해시태그의
+            # 권위는 reach.json 하나다(ADR-0014) — 두 곳에 적히는 순간 어긋난다(PRINCIPLES P2).
+            # 그래서 «있어도 되지만 같아야 한다»로 막는다.
+            tag_line = " ".join(ln.strip() for ln in ctxt.splitlines() if ln.strip().startswith("#"))
+            if tag_line and os.path.exists(rf):
+                want = json.load(open(rf, encoding="utf-8")).get("first_comment", "")
+                if tag_line.split() != str(want).split():
+                    fails.append(f"29 첫 댓글: 해시태그가 reach.json 과 다릅니다 — "
+                                 f"comment «{tag_line}» / reach «{want}» (권위는 reach.json)")
+
+    # 30. 토론·공유·저장을 구걸하지 않는다 (ADR-0018 조항 5 · ADR-0013 조항 2).
+    #   요청한다고 느는 게 아니다. 구조가 요구하지 않으면 안 움직인다.
+    beg_hits = []
+    for n, k, v, _ in fields:
+        for w in BEG_PATTERNS:
+            if w in v:
+                beg_hits.append(f"{n}장 {k}: «{w}»")
+    for label, path in (("캡션", cf), ("첫 댓글", os.path.join(folder, "comment.txt"))):
+        if os.path.exists(path):
+            txt = open(path, encoding="utf-8").read()
+            for w in BEG_PATTERNS:
+                if w in txt:
+                    beg_hits.append(f"{label}: «{w}»")
+    for hit in beg_hits:
+        fails.append(f"30 구걸: 행동을 문구로 요청했습니다 — {hit}. "
+                     "토론·공유는 구조로 만듭니다 (ADR-0018 조항 5)")
+
+    # 31. 쓴 갈림을 meta 에 남긴다 (`TOPICS.md` 갈림 지수).
+    #   안 적으면 다음 편이 같은 갈림을 다시 쓴다 — 레시피 중복(A1)과 같은 문제인데,
+    #   토론형은 «갈림»이 소재라서 흐름보다 이쪽이 먼저 닳는다. 기록 강제라 카피를 안 막는다.
+    if recipe == DEBATE_RECIPE:
+        fk = str(meta.get("fork", "")).strip()
+        if not fk:
+            fails.append("31 갈림 기록: meta.json 에 fork 필드가 없습니다 — "
+                         "«받아주기 / 선 긋기» 처럼 두 갈래를 적습니다 (TOPICS.md 갈림 지수)")
+        elif "/" not in fk:
+            fails.append(f"31 갈림 기록: meta.fork «{fk}» 에 두 갈래가 안 보입니다 — "
+                         "«A / B» 형식입니다")
 
     return fails, warns, manual
 

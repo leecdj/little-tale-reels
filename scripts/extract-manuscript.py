@@ -27,6 +27,11 @@ FIELDS = {
     "list":      ["kicker", "title", "items", "foot"],
     "checklist": ["kicker", "title", "items", "foot"],
     "compare":   ["kicker", "title", "bad", "good"],
+    # fork 는 토론형(R7)의 갈림길 장이다 (2026-08-18 · ADR-0018). 여기를 안 넣으면
+    # 추출기가 종료 코드 2로 멈춰 R7 편이 원고 게이트에 아예 못 올라간다.
+    # aTag·bTag 를 같이 뽑는다 — 「받아주는 집」·「선을 긋는 집」이 없으면 산문에서
+    # 대사 두 개가 누구 말인지 안 보여 심판이 갈림을 못 읽는다.
+    "fork":      ["kicker", "title", "aTag", "a", "bTag", "b"],
     "script":    ["kicker", "title", "lines"],
     "comic":     ["kicker", "title", "lines"],
     "stat":      ["big", "label", "caption"],

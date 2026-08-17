@@ -740,4 +740,127 @@ python3 scripts/check-slides.py "$d" --log "$APLOG" --append-log >/dev/null 2>&1
 t "append 시 hook_type 이 로그에 실린다"   "$(cat "$APLOG")" '"hook_type": *"거울-선언 복합형"'
 t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_ending": *"셨죠"'
 
+── () { echo "── $*"; }
+
+── "규칙 27~31 토론형 (ADR-0018)"
+
+# 통과하는 R7 편을 하나 만들고, 각 테스트는 이걸 복사해 한 군데만 망가뜨린다.
+# 흐름은 RECIPES R7: hook → quote → script → note → fork → big → note → cta
+mk7() { local d="$TMP/$1"; mkdir -p "$d"
+  cat > "$d/slides.json" <<'JSON'
+[
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"동생 생긴 뒤 첫째가\n아기처럼 굴었죠","punch":"첫째도 할 말이 있었어요","sub":"저는 그날 웃어넘겼어요.","hook_type":"거울-선언 복합형"},
+ {"type":"quote","bg":"cream","badge":"1","said":"“나도 아기 할래.”","after":"첫째가 이렇게 말했어요."},
+ {"type":"script","bg":"note","title":"여기서 말이 막혀요","lines":[{"who":"kid","name":"첫째","text":"나도 아기 할래."},{"who":"parent","name":"엄마","text":"…어떻게 답하지?"}]},
+ {"type":"note","bg":"sky","kicker":"왜 갈리냐면","title":"둘 다\n이유가 있어요","text":"받아주는 쪽도, 선을 긋는 쪽도\n첫째를 지키려는 마음이에요."},
+ {"type":"fork","bg":"cream","kicker":"여기서 갈려요","title":"이 밤, 뭐라고 답할까요","aTag":"받아주는 집","a":"“그래, 오늘은\n아기 해도 돼.”","bTag":"선을 긋는 집","b":"“속상했구나.\n그래도 형은 형이야.”"},
+ {"type":"big","bg":"lilac","line":"어느 쪽이세요?","sub":"우리 집은 어땠나요."},
+ {"type":"note","bg":"note","kicker":"오늘 밤","title":"둘 다\n사랑해서 갈려요","text":"받아주는 집도, 선을 긋는 집도\n첫째를 아끼는 밤이에요."},
+ {"type":"cta","img":"/b.png","title":"답이 막혔던 밤","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1","cta_promise":"regular"}
+]
+JSON
+  cat > "$d/caption.txt" <<'CAP'
+동생 생긴 뒤 아기처럼 구는 첫째, 뭐라고 답하세요?
+
+—
+매일 밤 한 장, 리틀테일.
+아이 말에 뭐라고 답할지 같이 정해요.
+
+아이가 직접 만드는 동화책, 곧 나와요.
+프로필 링크에서 먼저 알려드려요.
+CAP
+  cat > "$d/reach.json" <<'JSON'
+{"keywords":["뭐라고 답하세요"],"alt":"장면 설명이에요.",
+ "hashtags":["#첫째맘","#형제육아","#리틀테일"],"first_comment":"#첫째맘 #형제육아 #리틀테일"}
+JSON
+  cat > "$d/comment.txt" <<'CMT'
+저희 집은 받아주는 쪽이었어요. 대신 아기 흉내는 딱 그 밤까지만 했어요.
+
+#첫째맘 #형제육아 #리틀테일
+CMT
+  cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-18","type":"cardnews","pillar":"P2","subtopic":"형제 갈등","recipe":"R7",
+ "casting":"엄마","palette":"P2","texture":["grid","hl"],"title":"동생 생긴 뒤 첫째","series":"A",
+ "fork":"받아주기 / 선 긋기"}
+JSON
+  echo "$d"
+}
+run7() { python3 scripts/check-slides.py "$1" --log /dev/null 2>&1; }
+
+d="$(mk7 debate-ok)"
+t "R7 기본 편이 통과한다" "$(run7 "$d")" "✅ 검수 통과"
+
+# 27 — 두 갈래가 서로 같은 무게여야 한다
+d="$(mk7 fork-len)"
+break_it "$d" '“속상했구나.\n그래도 형은 형이야.”' '“응.”'
+t "27 두 갈래 길이 차가 크면 실패" "$(run7 "$d")" "27 갈림: .*길이 차"
+
+d="$(mk7 fork-emph)"
+break_it "$d" '“그래, 오늘은\n아기 해도 돼.”' '“그래, ==오늘은==\n아기 해도 돼.”'
+t "27 강조가 한쪽에만 있으면 실패" "$(run7 "$d")" "27 갈림: .*강조"
+
+d="$(mk7 fork-tag)"
+break_it "$d" '"aTag":"받아주는 집"' '"aTag":"오늘은 받아주기로 한 집"'
+t "27 갈래 라벨이 길면 실패" "$(run7 "$d")" "27 갈림: .*aTag"
+
+# 28 — 레시피와 fork 는 서로를 요구한다
+d="$(mk7 fork-presc)"
+break_it "$d" '{"type":"big","bg":"lilac","line":"어느 쪽이세요?","sub":"우리 집은 어땠나요."}' \
+  '{"type":"list","bg":"lilac","title":"오늘 밤 세 가지","items":["기다려요","물어봐요","안아줘요"]}'
+t "28 R7 인데 처방(list)으로 착지하면 실패" "$(run7 "$d")" "28 토론형: .*처방 착지"
+
+d="$(mk7 fork-norecipe)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/meta.json"; m = json.load(open(p, encoding="utf-8"))
+m["recipe"] = "R5"
+json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "28 fork 가 있는데 R7 이 아니면 실패" "$(run7 "$d")" "28 토론형: fork 장.*R7 전용"
+
+# 29 — 우리 답은 첫 댓글에 있다
+d="$(mk7 fork-nocomment)"; rm "$d/comment.txt"
+t "29 comment.txt 가 없으면 실패" "$(run7 "$d")" "29 첫 댓글: comment.txt 가 없"
+
+d="$(mk7 fork-tagsonly)"; printf '#첫째맘 #형제육아 #리틀테일\n' > "$d/comment.txt"
+t "29 해시태그만 있는 첫 댓글은 실패" "$(run7 "$d")" "29 첫 댓글: 답 본문이"
+
+d="$(mk7 fork-hapnida)"
+printf '저희 집은 받아주는 쪽이었습니다. 아기 흉내는 그 밤까지만 했습니다.\n' > "$d/comment.txt"
+t "29 첫 댓글 합니다체는 실패" "$(run7 "$d")" "29 첫 댓글: 합니다체"
+
+# 30 — 구걸 금지 (R7 이 아니어도 걸린다)
+d="$(mk7 fork-beg)"
+printf '어느 쪽이신지 댓글 남겨주세요.\n\n#첫째맘 #형제육아 #리틀테일\n' > "$d/comment.txt"
+t "30 첫 댓글의 댓글 구걸을 잡는다" "$(run7 "$d")" "30 구걸"
+
+d="$(mk beg-slide)"
+break_it "$d" '“책으로 만들까?”' '댓글로 알려주세요'
+t "30 슬라이드의 구걸도 잡는다" "$(run "$d")" "30 구걸"
+
+# 29 — 해시태그 권위는 reach.json 하나다 (두 곳에 적히면 어긋난다)
+d="$(mk7 fork-tagdrift)"
+printf '저희 집은 받아주는 쪽이었어요. 아기 흉내는 그 밤까지만 했어요.\n\n#첫째맘 #형제육아 #딴태그\n' > "$d/comment.txt"
+t "29 첫 댓글 해시태그가 reach.json 과 다르면 실패" "$(run7 "$d")" "29 첫 댓글: 해시태그가 reach.json 과 다"
+
+# 31 — 쓴 갈림을 meta 에 남긴다
+d="$(mk7 fork-nolog)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/meta.json"; m = json.load(open(p, encoding="utf-8")); m.pop("fork", None)
+json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "31 meta.fork 가 없으면 실패" "$(run7 "$d")" "31 갈림 기록: meta.json 에 fork"
+
+d="$(mk7 fork-badlog)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/meta.json"; m = json.load(open(p, encoding="utf-8")); m["fork"] = "형제갈등"
+json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "31 두 갈래가 안 적힌 meta.fork 는 실패" "$(run7 "$d")" "31 갈림 기록: .*두 갈래가 안 보"
+
+# fork 는 무거운 폼이다 — R7 이 아닌 경로에서 2회 쓰는 걸 규칙 4-2 가 막는다
+t "fork 가 무거운 폼 목록에 있다" "$(grep -c '\"compare\", \"fork\"' scripts/check-slides.py)" "^1$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

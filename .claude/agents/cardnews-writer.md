@@ -139,9 +139,9 @@ sub       저도 그날 밤엔 잠이 안 왔어요.              ← 2026-08-15
 ⚠️ **연속한 두 장이 같은 타입이면 안 된다**(DESIGN-STANDARD §1). 최소 5가지 타입을 쓴다.
 
 ⚠️ **아래 표는 R1(반전형) 레시피 하나일 뿐이다.** 실제 흐름은 `docs/RECIPES.md`에서
-오케스트레이터가 고른 레시피를 따른다(R1~R6). **매번 같은 순서를 쓰면 안 된다.**
-쓸 수 있는 타입: `hook · ~~cover~~ · quote · note · stat · compare · script · **comic** · list · checklist · big · cta`
-🔴 **무거운 폼(`script`·`comic`·`quote`·`compare`)은 편당 1회.** 떨어져 있어도 "또 봤다"가 된다
+오케스트레이터가 고른 레시피를 따른다(R1~R6 정보형 · **R7 토론형**). **매번 같은 순서를 쓰면 안 된다.**
+쓸 수 있는 타입: `hook · ~~cover~~ · quote · note · stat · compare · **fork** · script · **comic** · list · checklist · big · cta`
+🔴 **무거운 폼(`script`·`comic`·`quote`·`compare`·`fork`)은 편당 1회.** 떨어져 있어도 "또 봤다"가 된다
    (2026-08-07 지적: 2장·6장이 둘 다 `script`였다). 대화 장면이 두 번 필요하면 하나를 `comic`으로.
    `check-slides.py` 규칙 **4-2**가 기계로 막는다.
 🔴 **`cover`는 폐기(2026-08-06).** 1장은 `hook`(팝업북) 고정 — `daily-run.sh:55`가 강제한다. 번갈지 않는다.
@@ -175,11 +175,42 @@ comic    {bg, kicker?, title?, img, imgPrompt, lines:[…4개…]}   2×2 네 �
          🔴 그림은 **네 컷이 한 장에 든 이미지 하나**다. 컷별로 뽑으면 배우 외형이 네 번 흔들린다.
          imgPrompt에 "2x2 grid, four equal panels, thin white gutters" + 컷별 동작 + "NO speech bubbles, NO text".
          말풍선이 칸 아래에 앉으니 "leave the LOWER THIRD of each panel calm"을 넣는다.
+fork     {bg, kicker?, title?, aTag?, a, bTag?, b}     🔴 갈림길 — 토론형(R7) 전용, 2026-08-18 신설
+         **compare 와 정반대다.** compare 는 «한쪽이 틀렸다», fork 는 «둘 다 맞다».
+         좌우 동등 2열로 그려지고 ✕/○·색 대비·번호가 없다 — 라벨만 바꿔 compare 를 쓰지 않는다.
 list     {bg, kicker?, title, items[]}
 checklist{bg, kicker?, title, items[], foot?}          ✓ 자가진단 — 저장률 최고
 big      {bg, line, sub?}
 cta      {img?, title, promise, follow, hint?, soft?, sign?}
 ```
+
+### 🔴 토론형(R7)을 받았을 때 — `fork` 쓰는 법 (2026-08-18 · [ADR-0018](../../docs/decisions/0018-cardnews-debate-format.md))
+
+오케스트레이터가 레시피 **R7**을 골라 넘겼으면 처방을 쓰지 않는다. 판정은 부모들이 댓글에서 한다.
+
+| 하는 것 | 안 하는 것 |
+|---|---|
+| `fork` 로 두 갈래를 세우고 **판정하지 않는다** | `list`·`checklist` 로 처방 착지 (규칙 28이 막는다) |
+| 착지(7장 `note`)는 **관점 재정의** — 「둘 다 사랑해서 갈려요」 | 「이렇게 해보세요」 같은 **지시** |
+| 우리 답은 `comment.txt`(첫 댓글)에 따로 쓴다 | 8장 안에서 답을 흘리는 것 |
+
+`fork` 쓸 때 지키는 넷 — **`check-slides.py` 규칙 27이 전부 기계로 잡는다:**
+
+1. **두 갈래 길이를 맞춘다.** 각 40자 이내, 서로 차이 12자 이내. 긴 쪽이 정답으로 읽힌다.
+2. **강조(`==` · `[[ ]]` · `**`)를 한쪽에만 넣지 않는다.** 둘 다 없거나 둘 다 있어야 한다.
+3. **`aTag`·`bTag` 는 10자 이내 한 줄.** «받아주는 집» / «선을 긋는 집» 처럼 **집**으로 부른다 —
+   행동이 아니라 사람으로 부르면 부모가 자기 편을 고르기 쉬워진다.
+4. **`a`·`b` 는 부모가 실제로 하는 말(인용)** 로 쓴다. 설명문이면 갈림이 이론이 되고,
+   이론은 경험담을 안 부른다.
+
+```json
+{"type":"fork","bg":"cream","kicker":"여기서 갈려요","title":"이 밤, 뭐라고 답할까요",
+ "aTag":"받아주는 집","a":"“그래, 오늘은\n아기 해도 돼.”",
+ "bTag":"선을 긋는 집","b":"“속상했구나.\n그래도 형은 형이야.”"}
+```
+
+🔴 **한쪽이 명백히 나쁜 답이면 그건 갈림이 아니라 `compare` 다.** 그 주제는 정보형(R1~R6)으로
+되돌린다 — 가짜 갈림은 «정답 맞히기»가 되고 댓글이 안 갈린다.
 
 **CTA는 우리 슬로건이 아니라 "다음에 또 올 이유"를 판다** (FUNNEL.md 필독):
 - `title` = 사용자 관점 이득 ("오늘 밤엔 소리 안 지르고 넘어갈 수 있어요") — 브랜드 자랑 금지
