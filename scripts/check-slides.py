@@ -296,6 +296,16 @@ def check(folder, log_path="data/log.jsonl"):
     fields = collect(slides)
     types = [s.get("type", "?") for s in slides]
 
+    # `intro` 계급 — 프로필 상단 고정 3칸. ADR-0024.
+    # meta.json 이 명시적으로 선언해야 하고, 없으면 지금까지와 완전히 같이 동작한다.
+    kind = ""
+    mj = os.path.join(folder, "meta.json")
+    if os.path.exists(mj):
+        try:
+            kind = (json.load(open(mj, encoding="utf-8")).get("kind") or "").strip()
+        except (json.JSONDecodeError, OSError, AttributeError):
+            kind = ""   # 깨진 meta 는 예외를 주지 않는다 — 못 읽으면 정규 편으로 본다
+
     # 1. 해요체 하나 (절대룰 1) — 한 편에 두 어투가 섞이면 계정 목소리가 무너진다
     for n, k, v, _ in fields:
         hits = hapnida(v)
@@ -303,9 +313,26 @@ def check(folder, log_path="data/log.jsonl"):
             fails.append(f"1 해요체: {n}장 {k} — 합니다체 «{', '.join(hits)}» in «{v.splitlines()[0]}»")
 
     # 2. 제품 언급은 마지막 cta에만 (절대룰 2)
-    for n, k, v, _ in fields:
-        if re.search(r"(동화책|리틀테일|프로필 링크)", v) and n != len(slides):
-            fails.append(f"2 제품위치: {n}장 {k} — 마지막 장이 아닌데 제품을 말함")
+    #    🔴 예외는 `intro` 하나뿐이다 — 프로필 고정 3칸은 제품 설명이 본문이다(ADR-0024).
+    #    나머지 규칙(1 해요체·3 가격·4 타입…)은 intro 도 그대로 받는다.
+    if kind != "intro":
+        for n, k, v, _ in fields:
+            if re.search(r"(동화책|리틀테일|프로필 링크)", v) and n != len(slides):
+                fails.append(f"2 제품위치: {n}장 {k} — 마지막 장이 아닌데 제품을 말함")
+
+    # 2-1. intro 정원 3편 (ADR-0024). 예외 계급이 예외로 남는 유일한 방어선이다.
+    if kind == "intro":
+        import glob
+        sibs = glob.glob(os.path.join(os.path.dirname(os.path.abspath(folder)), "*", "meta.json"))
+        n_intro = 0
+        for p in sibs:
+            try:
+                if (json.load(open(p, encoding="utf-8")).get("kind") or "") == "intro":
+                    n_intro += 1
+            except (json.JSONDecodeError, OSError, AttributeError):
+                pass
+        if n_intro > 3:
+            fails.append(f"2-1 정원: intro 가 {n_intro}편 — 정원은 3편입니다 (ADR-0024)")
 
     # 3. 가격·할인 (절대룰 5). "무료"는 맥락에 따라 쓸 수 있어 경고로만 둔다
     for n, k, v, _ in fields:
@@ -384,7 +411,11 @@ def check(folder, log_path="data/log.jsonl"):
                          " (거울형은 장면을 한 겹 더 얹지 뒤집지 않는다)")
     elif htype == "선언형훅":
         # [통념] / [단정으로 뒤집기]. 등장인물이 없어도 정상이라 장면 검사를 걸지 않는다.
-        if not re.search(r"(아니에요|아니라|없어요|맞아요|이에요|예요)", head):
+        # 🔴 2026-08-18 넓힘(미탐 수정): 「꼭 고쳐주지 않아도 돼요」가 명백한 단정인데
+        #   안 걸렸다. 「…않아도 돼요」류는 통념을 정면으로 부정하는 D 의 전형이다.
+        #   오탐이 아니라 **미탐**이라 넓히는 게 맞다 — 좁힐 때와 방향이 다르다.
+        if not re.search(r"(아니에요|아니라|없어요|맞아요|이에요|예요|"
+                         r"않아도 돼요|안 해도 돼요|아니어도 돼요)", head):
             warns.append(f"6 훅(경고·D): 단정이 안 보인다 — «{head}»"
                          " (계약: “[통념]” / “[단정으로 뒤집기]”)")
         # 🔴 ADR-0011 — 선언형은 공포로 가기 쉽다. 그 축은 우리가 안 쓴다.
@@ -779,14 +810,23 @@ def check(folder, log_path="data/log.jsonl"):
         fails.append(f"28 토론형: fork 장({', '.join(str(x)+'장' for x in fork_at)})이 있는데 "
                      f"meta.recipe 가 «{recipe or '없음'}» 입니다 — fork 는 {DEBATE_RECIPE} 전용입니다")
 
-    # 29. 우리 답은 첫 댓글에 있다 (ADR-0022 조항 4).
-    #   본문에서 판정을 안 하는 대신, 게시 직후 우리가 첫 댓글에 답을 단다.
-    #   이게 없으면 «질문만 던지는 계정»이 되고 빈 댓글창도 안 풀린다.
-    if recipe == DEBATE_RECIPE:
-        mp_comment = os.path.join(folder, "comment.txt")
-        if not os.path.exists(mp_comment):
-            fails.append("29 첫 댓글: comment.txt 가 없습니다 — 토론형은 우리 답을 첫 댓글에 답니다 (ADR-0022)")
-        else:
+    # 29. 첫 댓글은 **전 편** 필수다 (ADR-0022 조항 4 · 2026-08-18 확대).
+    #   처음엔 토론형(R7)에만 걸었는데 그게 틀렸다 — **계정 자체가 부모들의 토론장**이다
+    #   (「아이 말에 뭐라고 답할지 같이 정해요」). 정보형 편의 첫 댓글이 해시태그뿐이면
+    #   그 편만 방송이 되고 계정 정체성이 편마다 갈린다.
+    #   🔴 릴스는 이미 전 편 필수였다 — `check-storyboard.py` **S23**(`meta.ask`).
+    #      카드뉴스만 R7 전용으로 좁아 있었던 것이고, 그게 이식 누락이다 (사용자 지적).
+    #
+    #   레시피에 따라 «무엇을 쓰나»가 다르다 (규격은 make-cardnews Phase 4-6-2):
+    #     · 토론형 R7  — 우리 답. 한쪽을 고르고 이유를 짧게
+    #     · 정보형 R1~R6 — 우리 집이 그 처방을 어떻게 썼는지 한 줄 + 각자 집을 여는 한 줄
+    #   둘 다 «우리 얘기를 먼저 한다»가 같다. 요청(규칙 30)이 아니라 자기 얘기로 연다.
+    mp_comment = os.path.join(folder, "comment.txt")
+    if not os.path.exists(mp_comment):
+        fails.append("29 첫 댓글: comment.txt 가 없습니다 — 계정이 토론장이라 **전 편**이 "
+                     "첫 댓글로 댓글창을 엽니다 (ADR-0022 조항 4 · 릴스 S23 과 대칭)")
+    else:
+        if True:
             ctxt = open(mp_comment, encoding="utf-8").read()
             # 해시태그 줄은 답이 아니다(ADR-0014). 답 본문만 재서 «해시태그만 있는 첫 댓글»을 막는다.
             body_lines = [ln for ln in ctxt.splitlines() if ln.strip() and not ln.strip().startswith("#")]

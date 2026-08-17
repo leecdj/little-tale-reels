@@ -67,6 +67,11 @@ t "첫 댓글 답이 들어간다"     "$(cat "$D/texts.edit.txt")"     "^commen
 t "성역 문구가 시트에 없다"   "$(grep -c '매일 밤 한 장, 리틀테일' "$D/texts.edit.txt")" "^0$"
 t "해시태그가 시트에 없다"    "$(grep -c '첫째맘' "$D/texts.edit.txt")"                  "^0$"
 t "그림 프롬프트도 없다"      "$(grep -c 'imgPrompt\|/a.png' "$D/texts.edit.txt")"       "^0$"
+# 🔴 punch·sub 는 2026-08-15 훅 2슬롯 계약으로 폐지됐다 — 데이터는 남아도 1장에 렌더되지 않는다.
+#    시트에 뜨면 사용자가 «화면에 나가는 줄»로 알고 고치는데 고쳐도 아무 데도 안 보인다 (2026-08-18 지적).
+t "렌더 안 되는 punch 를 안 뽑는다" "$(grep -c '^s1.punch' "$D/texts.edit.txt")"          "^0$"
+t "렌더 안 되는 sub 를 안 뽑는다"   "$(grep -c '^s1.sub' "$D/texts.edit.txt")"            "^0$"
+t "그래도 원본 JSON 에는 남아 있다" "$(val "$D" 'sorted(d[0])')"                          "punch"
 
 echo "▶ 왕복 — 안 고치면 아무것도 안 바뀐다"
 t "차이 없음"                "$(di "$D")"                     "변경 없음"
@@ -87,15 +92,15 @@ E="$(mk bad)"; ex "$E" >/dev/null
 sed -i '' 's/^s1.kicker/s9.kicker/' "$E/texts.edit.txt"
 t "모르는 KEY 를 거부한다"     "$(ap "$E")"                            "모르는 KEY: s9.kicker"
 E2="$(mk gone)"; ex "$E2" >/dev/null
-sed -i '' '/^s1.sub/d' "$E2/texts.edit.txt"
-t "줄을 지우면 거부한다"       "$(ap "$E2")"                           "빠진 KEY: s1.sub"
+sed -i '' '/^s1.kicker/d' "$E2/texts.edit.txt"
+t "줄을 지우면 거부한다"       "$(ap "$E2")"                           "빠진 KEY: s1.kicker"
 E3="$(mk empty)"; ex "$E3" >/dev/null
-set_ "$E3/texts.edit.txt" "s1.sub" ""
+set_ "$E3/texts.edit.txt" "s1.kicker" ""
 t "값을 비우면 거부한다"       "$(ap "$E3")"                           "값이 비었다"
 E4="$(mk broken)"; ex "$E4" >/dev/null
 printf '이렇게 쓰면 안 됩니다\n' >> "$E4/texts.edit.txt"
 t "형식이 깨지면 거부한다"     "$(ap "$E4")"                           "해석 불가"
-t "거부는 원본을 안 건드린다"   "$(val "$E4" 'd[0]["sub"]')"            "^저는 웃어버렸어요.$"
+t "거부는 원본을 안 건드린다"   "$(val "$E4" 'd[0]["kicker"]')"         "^4~8세 부모님께$"
 
 echo "▶ 칸 지우기 «(없음)» (2026-08-18 — 6장 sub 를 지워 달라는 요구에서 나왔다)"
 G="$(mk del)"; ex "$G" >/dev/null

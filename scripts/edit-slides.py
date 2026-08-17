@@ -45,6 +45,13 @@ DELETE = "(없음)"
 DELETABLE = {"kicker", "sub", "punch", "after", "mind", "proof", "foot",
              "badge", "label", "caption", "hint", "sign", "art"}
 
+# 🔴 «화면에 나가는 글자 전부»가 이 시트의 계약인데, 안 나가는 걸 뽑고 있었다 (2026-08-18 지적).
+#   `hook` 의 `punch`·`sub` 는 2026-08-15 훅 2슬롯 계약으로 **폐지**됐다 — 데이터는 기존 편에
+#   남아 있지만 1장에서 렌더되지 않는다(`brand/templates/cardnews.html` hook 스키마 주석).
+#   시트에 뜨면 사용자가 «화면에 나가는 줄»로 알고 고치게 되고, 고쳐도 아무 데도 안 보인다.
+#   그게 이 왕복에서 제일 나쁜 종류의 거짓말이다.
+NOT_RENDERED = {"hook": {"punch", "sub"}}
+
 # 값에 `#` 을 쓰지 않는다 — 뒤쪽 주석과 구분할 방법이 없다 (시트에 그렇게 적어둔다).
 LINE = re.compile(r"^([A-Za-z0-9_.]+)\s*=\s*(.*)$")
 
@@ -102,7 +109,10 @@ def fields(folder, slides, cs):
     out = {}
     for i, s in enumerate(slides):
         n = i + 1
+        skip = NOT_RENDERED.get(s.get("type"), set())
         for k, v in s.items():
+            if k in skip:
+                continue          # 렌더 안 되는 칸은 시트에 안 올린다 (NOT_RENDERED 주석 참고)
             if k in cs.PROSE_KEYS and isinstance(v, str):
                 out[f"s{n}.{k}"] = (v, lambda x, s=s, k=k: s.__setitem__(k, x), hint(k, v, cs))
             elif k == "items" and isinstance(v, list):

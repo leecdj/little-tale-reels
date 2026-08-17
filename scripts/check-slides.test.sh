@@ -45,6 +45,14 @@ CAP
 {"keywords":["뭐라고 답하세요"],"alt":"장면 설명이에요.",
  "hashtags":["#육아팁","#질문육아","#리틀테일"],"first_comment":"#육아팁 #질문육아 #리틀테일"}
 JSON
+  # 🔴 2026-08-18: 첫 댓글이 **전 편** 필수가 됐다(규칙 29 확대) — 계정이 토론장이라
+  #    정보형 편도 댓글창을 연다. 기준선 픽스처도 그래서 이걸 갖는다.
+  cat > "$d/comment.txt" <<'CMT'
+저희 집은 그날 밤 아무 말도 못 했어요. 다음 날 아침에야 물어봤어요.
+다른 집은 그 밤을 어떻게 넘겼는지 궁금해요.
+
+#육아팁 #질문육아 #리틀테일
+CMT
   echo "$d"
 }
 
@@ -1010,5 +1018,36 @@ t "32 살아 있는 토큰은 통과" "$(echo "$(run "$d")" | grep -c '32 배경
 
 # 판정 근거는 문서가 아니라 tokens.css 다 — 문서와 코드가 갈리면 문서를 믿은 쪽이 진다
 t "32 는 tokens.css 를 읽는다" "$(grep -c 'brand", "tokens.css"' scripts/check-slides.py)" "^1$"
+
+── "규칙 2-1 intro 계급 (ADR-0024) — 절대룰 2 예외 + 정원 3편"
+
+# meta.json 에 "kind":"intro" 가 있으면 규칙 2(제품 언급 위치)만 건너뛴다. 정원은 3편이다.
+# 프로필 상단 고정 3칸은 본문 전체가 제품 설명이라 지금까지는 규칙 2로 반려됐다 — 그 예외.
+# 🔴 body는 PROSE_KEYS에 없어 collect()가 안 줍는다 — note는 text, cta는 promise를 쓴다.
+# 정원은 형제 폴더(meta.json)를 세므로 호출마다 새 임시 루트를 써서 다른 테스트와 안 섞는다.
+intro_fixture() {   # $1=kind ("" 면 meta.json 없음)
+  local d; d="$(mktemp -d)/drafts/2026-08-18-intro-t"; mkdir -p "$d"
+  cat > "$d/slides.json" <<'JSON'
+[{"type":"hook","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
+ {"type":"note","text":"동화책을 아이가 만들어요"},
+ {"type":"cta","promise":"팔로우 해주세요"}]
+JSON
+  [ -n "$1" ] && printf '{"kind":"%s"}\n' "$1" > "$d/meta.json"
+  echo "$d"
+}
+
+D="$(intro_fixture intro)"
+t "intro 는 규칙 2를 건너뛴다" "$(echo "$(run "$D")" | grep -c '2 제품위치')" "^0$"
+
+D="$(intro_fixture "")"
+t "kind 없으면 규칙 2가 그대로 걸린다" "$(run "$D")" "2 제품위치"
+
+# 정원 4편이면 반려 — D 와 같은 부모 아래 형제 폴더 3개를 더 만든다(총 4)
+D="$(intro_fixture intro)"; P="$(dirname "$D")"
+for i in a b c; do
+  mkdir -p "$P/2026-08-18-intro-$i"
+  printf '{"kind":"intro"}\n' > "$P/2026-08-18-intro-$i/meta.json"
+done
+t "intro 4편이면 정원 초과로 반려한다" "$(run "$D")" "정원"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
