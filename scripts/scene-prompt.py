@@ -35,13 +35,14 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   above it. Her hair must not touch or be cut by the top edge.
 · Her chin ends above the 55% height line.
 · The bottom 25% of the frame holds no face and no key prop — a caption box sits there.
-· Milli always wears her YELLOW RAINCOAT and RED BOOTS.
-· 🔴 THE MOTHER IS ALWAYS THE SAME PERSON: BROWN hair tied back, a soft yellow top and a
-  MINT skirt. Never blonde, never black-haired, never blue clothes. If she is out of focus,
-  she is still brown-haired in a yellow top.
-· 🔴 NOTHING DRAWN ON TOP OF THE SCENE: no speech bubbles, no thought bubbles, no round inset
-  portrait of a face, no sound-effect words (no 쿵/쾅/!), no white caption box or bar at the
-  bottom, no frame, no sticker. The picture is only the room and the people in it.
+· 🔴 LIST PANEL (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
+  sit ABOVE the 35% height line. A wide information panel (width 78%, measured) is laid over
+  the middle from the 40% line down, so her CHEST AND BODY WILL BE COVERED — **that is
+  intended and fine**, and the panel reads better over a body than over an empty floor.
+  Left-right position is FREE — center or either side, whichever frames the action best.
+  🔴 Do NOT shrink her to leave empty space for the panel, and do not add left/right rules
+  (2026-08-18: the panel is 78% wide, so "keep one half empty" was a false premise — two takes
+  broke on it; and shrinking her produced the "child is small and far away" defect in 1호 컷2).
 · No text, letters, numbers, UI, arrows or logos anywhere in the picture.
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
