@@ -167,12 +167,29 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
 
 ## 9. 발행 후 기록
 
-`data/log.jsonl`에 한 줄 남긴다 — 다음 편의 중복 판정 근거다.
+> 🔴 **다음 편의 중복 판정 근거는 로그가 아니다** (2026-08-18 정정).
+> 형식 로테이션(**S12** — F3 → F1 → F3 → F2 …)의 권위는 **재고 폴더**다.
+> `check-storyboard.py` 의 `format_history()` 가 `output/drafts/*` 와 `output/approved/*` 의
+> `storyboard.json` → `meta.format` 을 직접 읽는다. **`data/log.jsonl` 을 열지 않는다.**
+> 릴스는 게시 0편이라 로그에 `type:"reel"` 줄이 **하나도 없는데** S12 는 정상 작동해 왔다 —
+> 그게 로그가 근거가 아니라는 증거다.
+>
+> **이관 조건**(그 전엔 옮기지 않는다): 릴스 게시가 시작돼 `output/approved/` 가 진실이 되는
+> 시점. 그때 `format_history()` 를 로그 기반으로 바꾸고 이 문단을 지운다.
+> 조건 전에 로그 적재를 만들면 같은 사실에 권위가 둘이 된다 (PRINCIPLES **P2**).
+
+로그에 남기는 것은 **게시 시점의 성과 메타 하나**다 — 로테이션과 목적이 다르다:
 
 ```json
-{"date":"2026-08-08","type":"reel","pillar":"P2","subtopic":"분리불안",
- "theme":"가족","casting":"엄마","cta_variant":"R1","question":"엄마는 내가 없을 때 뭐 해?"}
+{"date":"2026-08-08","type":"reel","edited":"as-is"}
 ```
+
+`edited` 는 `"as-is"`(합성본 그대로) 또는 `"capcut"`(손질 후). 안 적으면 `T11`
+(CapCut 손질이 완주율을 바꾸는가) 판정이 섞인다 — **사람이 게시하고 나서 적는다.**
+
+> ⚠️ 예전 예시에 있던 `subtopic`·`cta_variant` 는 **적을 수 없다** — `storyboard.json` 의
+> `meta` 에 그 필드가 없다(있는 것: `title`·`pillar`·`theme`·`casting`·`format`·`ask` …).
+> 스키마가 안 맞는 예시를 스펙에 두면 나중에 자동 적재를 만들 때 그대로 베껴 유령 필드가 된다.
 
 성과(완주율·이탈 지점·팔로우/도달)는 `docs/SWIPE-FILE.md`에.
 **22초 인터럽트가 실제로 리텐션을 지키는지**가 1순위 검증 대상이다.
