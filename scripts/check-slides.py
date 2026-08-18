@@ -969,9 +969,23 @@ def check(folder, log_path="data/log.jsonl"):
                                  "라벨만 있고 화면엔 없으면 밀도가 아닙니다")
             if not src:
                 fails.append("40 밀도: density.source 가 비었습니다 — 근거 파일 경로를 적으세요")
-            elif not os.path.exists(os.path.join(ROOT, src)):
-                fails.append(f"40 밀도: density.source «{src}» 가 레포에 없습니다 — "
-                             "출처 없는 밀도는 절대룰 7 위반입니다")
+            else:
+                # 🔴 리뷰 지적(2026-08-19): os.path.join(ROOT, src) 는 src 가 절대경로면
+                #   ROOT 를 버리고 src 를 그대로 쓴다(Python 표준 동작) — "/etc/hosts" 가
+                #   그대로 통과했다. "../" 상위 이동도 마찬가지로 레포를 벗어난다. 둘 다
+                #   realpath 로 풀어(심볼릭 링크도 같이 해소) ROOT 포함 여부로 막는다 —
+                #   존재 여부보다 **레포 안**인지를 먼저 본다. 검사가 없는 것보다,
+                #   레포 밖 파일을 "출처 확인됨"으로 통과시키는 쪽이 더 나쁘다.
+                real_root = os.path.realpath(ROOT)
+                real_src = os.path.realpath(os.path.join(ROOT, src))
+                inside = real_src == real_root or real_src.startswith(real_root + os.sep)
+                if os.path.isabs(src) or not inside:
+                    fails.append(f"40 밀도: density.source «{src}» 가 레포 밖입니다 — "
+                                 "절대경로·상위 이동(../)은 못 씁니다. 근거는 레포 안 파일이어야 "
+                                 "합니다 (절대룰 7)")
+                elif not os.path.exists(real_src):
+                    fails.append(f"40 밀도: density.source «{src}» 가 레포에 없습니다 — "
+                                 "출처 없는 밀도는 절대룰 7 위반입니다")
 
     # 24. 아이 호칭 금지 (T1) — 수신자는 부모다
     #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는

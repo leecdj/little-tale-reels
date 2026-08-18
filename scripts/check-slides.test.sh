@@ -1342,6 +1342,23 @@ JSON
 out="$(run40 "$d")"
 t "40 유령 출처: source 파일이 없으면 잡는다" "$out" "40 밀도.*출처"
 
+# 🔴 리뷰 지적(2026-08-19) — os.path.join(ROOT, src) 는 src 가 절대경로면 ROOT 를
+#    버리고 src 를 그대로 쓴다(Python 표준 동작). ../ 상위 이동도 안 막으면 레포 밖
+#    파일을 "출처 확인됨"으로 통과시킨다 — 검사가 없는 것보다 나쁘다(검증됐다고 읽힌다).
+d="$(mk density-escape-abs)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"/etc/hosts"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 출처: 절대경로는 레포를 벗어나므로 잡는다" "$out" "40 밀도.*레포 밖"
+
+d="$(mk density-escape-traverse)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"../../../../etc/hosts"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 출처: ../ 상위 이동으로 레포를 벗어나면 잡는다" "$out" "40 밀도.*레포 밖"
+
 # 🔴 적용 범위 — R7(토론형)은 density 가 없어도 안 걸려야 한다.
 #    이 줄이 없으면 범위 누수를 못 잡는다. R1~R6 전용이라는 게 이 규칙의 절반이다.
 #    mk() 기본 픽스처는 정보형 구조(list 착지 장 포함)라 recipe 를 R7 로 덮으면
