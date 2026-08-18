@@ -222,7 +222,34 @@ for c in cuts:
 total = t0 + LAND + cta.get("sec", 0)
 bgm = f"{D}/bgm.mp3" if os.path.exists(f"{D}/bgm.mp3") else None
 
-if not voices and not bgm:
+# 🔴 효과음 — **컷 전환마다 자동으로** 깐다 (ADR-0034 ③). 대본에 `sfx` 필드가 없다:
+#    사람이 컷마다 적게 만들면 안 적는다(ADR-0018 ① 파생 원칙). 컷이 이미 들고 있는
+#    `seg`·`reveal`·`rank` 로 고른다.
+#    첫 컷(0초)에는 안 깐다 — 0초 타격음은 훅을 가린다.
+# 🔴 상대경로다. 이 파이썬은 히어독(stdin)으로 도는데 그때 `__file__` 이 «<stdin>» 으로
+#    **정의돼 있어서**, abspath 로 루트를 찾으려다 레포 밖(~/dev)을 가리켰다.
+#    셸이 이미 `cd "$ROOT"` 를 했으므로 상대경로가 맞고 더 짧다.
+SFX_DIR = os.path.join("brand", "sfx")
+
+
+def sfx_for(c):
+    if c.get("reveal") or c.get("rank"):
+        return "pop"
+    if c.get("seg") in ("H", "P"):
+        return "soft"
+    return "tick"
+
+
+sfx = []
+_t = 0.0
+for _i, c in enumerate(cuts):
+    if _i:                       # 0초는 건너뛴다
+        _p = os.path.join(SFX_DIR, sfx_for(c) + ".wav")
+        if os.path.exists(_p):
+            sfx.append((_p, _t))
+    _t += c["sec"]
+
+if not voices and not bgm and not sfx:
     out.append(f"mv {shlex.quote(f'{WORK}/mute.mp4')} {shlex.quote(f'{D}/reel.mp4')}")
     out.append("echo '  · 오디오 없음 — 무음으로 출력'")
 else:
@@ -237,6 +264,15 @@ else:
         ms = int(round(start * 1000))
         parts.append(f"[{idx+k}:a]adelay={ms}|{ms}[d{k}]")
         labels.append(f"[d{k}]")
+    # 🔴 효과음도 **대사와 같은 묶음**에 넣는다. 따로 얹으면 더킹 사이드체인에 안 걸려
+    #    BGM 만 눌리고 효과음이 말을 덮는다 — ADR-0020 이 음원을 우리가 굽기로 한 이유
+    #    (*"인스타 노래로 하니까 대사가 잘 안 들려서"*)를 그대로 재현하는 셈이다.
+    _off = idx + len(voices)
+    for k, (sp, start) in enumerate(sfx):
+        ins += ["-i", sp]
+        ms = int(round(start * 1000))
+        parts.append(f"[{_off+k}:a]adelay={ms}|{ms}[s{k}]")
+        labels.append(f"[s{k}]")
     if labels:
         # ⚠️ ffmpeg 는 라벨을 한 번만 소비한다 → 더킹과 최종 믹스에 둘 다 쓰려면 asplit
         parts.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0,asplit=2[vo1][vo2]")
@@ -259,7 +295,7 @@ else:
         f"{D}/reel.mp4"]
     out.append(" ".join(shlex.quote(x) for x in cmd) +
                " >/tmp/lt-ffmpeg.log 2>&1 || { echo '❌ 오디오 믹스 실패'; tail -14 /tmp/lt-ffmpeg.log; exit 1; }")
-    out.append(f"echo '  ✓ 오디오 믹스 (대사 {len(voices)}줄 + BGM 더킹)'")
+    out.append(f"echo '  ✓ 오디오 믹스 (대사 {len(voices)}줄 + 효과음 {len(sfx)}개 + BGM 더킹)'")
 
 print(f"echo '▶ 합성 · {W}×{H} · {FPS}fps · 총 {total:.0f}초'")
 print("\n".join(out))
