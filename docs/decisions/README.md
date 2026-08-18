@@ -51,11 +51,16 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 
 ### reel
 - [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
-- [ADR-0006](0006-reel-no-narration-subtitles-only.md) — **나레이션 없음**, 자막+BGM만. 컷 길이=글자수 기반
-  (⚠️ §2 음원 위치는 [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md)이 갈음)
+- ~~[ADR-0006](0006-reel-no-narration-subtitles-only.md)~~ — **나레이션 없음**, 자막+BGM만.
+  [ADR-0033](0033-reel-speaker-axis-one-voice-per-episode.md)이 갈음(§1 나레이션 · §3 컷 길이) ·
+  [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md)이 §2 음원 위치를 갈음.
+  **더 이상 근거로 쓰지 않는다** — 음성은 `meta.voiced` 로 편마다 켠다
 - [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md) — 릴스 산출물 **3종**(mp4·클립·SRT) · 음원은 **CapCut**
 - [ADR-0010](0010-reel-format-hybrid-storyboard.md) — 형식은 **상황↔해설 교차 7프레임 + CTA**(40초). 영상 생성은 상황 3컷만 · ❌/✅ 대사쌍 필수 · 중간 CTA 필수 · **이야기 선생님**이 고정 캐스팅 4번째
 - ~~[ADR-0005](0005-reel-format-storybook-page-turn.md)~~ — 0010이 갈음. 세로 9:16·자막 하단·실사 문법 금지는 유효, 페이지 넘김·동화책 은유는 폐기
+- [ADR-0032](0032-reel-runtime-budget-measured-on-mp4.md) — 길이·정지를 **실측 mp4**로 판정. 드라마 20초 / 정보 30초 · 컷 3초 · **꼬리 정지 ≤5초 · 컷 안 정지 0** · **슬로모·tpad 폐지** · 커버 정지 → 첫 클립 위 1초 · CTA 5→2.5초 · `resolved` 착지는 마지막 컷에 흡수. 🔴 `K15` 재론이 아니다(도달 레버가 아니라 시청 상한)
+- [ADR-0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 화자 축 **`child`|`parent`**. 🔴 **한 편 안에서는 화자가 하나**(목소리는 편과 편 사이에서 갈린다) · 「둘 다」 기각 · 부모 목소리 성인 여성 1종 · **착지는 언제나 아이**(North Star) · 편성 아이 2 : 부모 1. ADR-0006 §1·§3 갈음
+- [ADR-0034](0034-reel-stimulus-four-devices.md) — 자극 4종: 컷 ≤3초 + **같은 클립 인접 컷은 점프컷**(간격 ≥0.5초) · 훅 자막에 `?`|숫자|부정어 · **효과음 신설**(ffmpeg 합성, 컷 전환마다 자동) · **자막 강조 낱말 1개**(`T11` 부분 개방 — 색만, 컷당 1·편당 3)
 
 ### art
 - [ADR-0007](0007-art-style-flat-cartoon-fixed-casting.md) — 화풍 **플랫 카툰**(제품 상속) + **고정 캐스팅**(밀리·엄마·아빠 참조 시트). 크레용 파스텔 폐기
@@ -75,3 +80,4 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 | [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
 | [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |
 | [0014](0014-hashtags-first-comment.md) | 해시태그는 첫 댓글에 | [0031](0031-hashtags-in-caption.md) — **자리만** 갈음(캡션 끝). 개수·니치·"라벨"은 유효 |
+| [0006](0006-reel-no-narration-subtitles-only.md) | 릴스 나레이션 없음 · 컷 길이 = 글자수 | [0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 음성은 `meta.voiced` 로 켜고 컷 길이는 `fit-to-voice.py`(음성 길이)가 정한다. §2 음원 위치는 [0016](0016-reel-handoff-three-outputs-capcut-audio.md)→[0020](0020-no-capcut-publish-as-is.md) |
