@@ -13,6 +13,10 @@ logs/
 output/**/*.png
 *.mp4
 *.mp3
+# 🔴 예외: 브랜드 곡 **은행**은 자산이라 추적한다 (2026-08-18).
+#    편 폴더의 bgm.mp3·voice/*.mp3 는 파생물이라 계속 무시하지만, brand/audio/ 는
+#    CTA 그림(brand/assets/cta/*.png)과 같은 지위다 — 없으면 편마다 새로 뽑게 된다.
+!brand/audio/*.mp3
 
 # 데이터 인덱스 — 원자료 JSON에서 재생성된다 (lt-index.py ingest)
 data/index.db
