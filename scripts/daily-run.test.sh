@@ -27,7 +27,7 @@ sandbox(){ # sandbox → 샌드박스 경로 (외부 명령이 전부 스텁인 
   mkdir -p "$sb/scripts" "$sb/bin" "$sb/output/drafts" "$sb/output/approved" "$sb/data"
   cp "$SRC" "$sb/scripts/daily-run.sh"
   # 텔레그램: 실제로 안 보내고 인자만 적는다
-  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "$(dirname "$0")/../telegram.log"\n' > "$sb/scripts/telegram-notify.sh"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "$(dirname "$0")/../telegram.log"\n' > "$sb/scripts/send-telegram.sh"
   # 검수 두 종: 통과(스텁). GATE 파일이 있으면 실패로 돈다
   printf 'import os,sys\nsys.exit(1 if os.path.exists("GATE_FAIL") else 0)\n' > "$sb/scripts/check-slides.py"
   cp "$sb/scripts/check-slides.py" "$sb/scripts/check-render.py"
@@ -41,7 +41,7 @@ done
 exit 0
 STUB
   printf '#!/bin/sh\nexit 0\n' > "$sb/bin/osascript"   # 맥 알림 — 테스트에선 무음
-  chmod +x "$sb/scripts/telegram-notify.sh" "$sb/bin/claude" "$sb/bin/osascript"
+  chmod +x "$sb/scripts/send-telegram.sh" "$sb/bin/claude" "$sb/bin/osascript"
   echo "$sb"
 }
 
@@ -63,8 +63,10 @@ SB="$(sandbox)"
 CLAUDE_MAKES="2026-08-18-새편"; run "$SB"
 tc "죽지 않고 정상 종료" "$RC" "0"
 t  "생성까지 갔다"        "$OUT" "카드뉴스 자동 생성 시작"
-t  "새 편을 폰으로 보냈다" "$OUT" "텔레그램 전송: 2026-08-18-새편"
-t  "텔레그램이 실제 호출됐다" "$(cat "$SB/telegram.log" 2>/dev/null)" "output/drafts/2026-08-18-새편"
+t  "새 편을 확정 대기로 둔다" "$OUT" "확정 대기: 2026-08-18-새편"
+# 🔴 ADR-0029: 초안을 폰으로 «밀지» 않는다. 상태 한 줄만 간다 — 폴더 경로가 가면 안 된다.
+t  "초안을 폰으로 밀지 않는다" "$(cat "$SB/telegram.log" 2>/dev/null)" "--text"
+tn "폴더 경로가 폰으로 안 간다" "$(cat "$SB/telegram.log" 2>/dev/null)" "output/drafts/2026-08-18-새편"
 
 echo "▶ 빈 drafts + 생성이 아무것도 안 만들면"
 SB="$(sandbox)"
@@ -89,7 +91,7 @@ draft "$SB" 2026-08-18-intro2-어떻게 '{"kind":"intro","pin":2,"axis":"어떻�
 CLAUDE_MAKES="2026-08-18-정규편"; run "$SB"
 t  "제외했다고 로그에 남긴다"  "$OUT" "intro 2편은 재고에서 제외"
 t  "가드를 안 걸고 생성한다"   "$OUT" "카드뉴스 자동 생성 시작"
-t  "새 정규편을 폰으로 보낸다" "$OUT" "텔레그램 전송: 2026-08-18-정규편"
+t  "새 정규편을 확정 대기로 둔다" "$OUT" "확정 대기: 2026-08-18-정규편"
 
 echo "▶ intro + 정규편이 같이 있으면 — 정규편 때문에 멈춘다"
 SB="$(sandbox)"
@@ -102,7 +104,7 @@ echo "▶ 새 폴더가 둘이면 조용히 안 버린다"
 SB="$(sandbox)"
 CLAUDE_MAKES="2026-08-18-가 2026-08-18-나"; run "$SB"
 t "몇 개인지 알린다"       "$OUT" "새 폴더가 2개입니다"
-t "마지막 것을 쓴다"       "$OUT" "텔레그램 전송: 2026-08-18-나"
+t "마지막 것을 쓴다"       "$OUT" "확정 대기: 2026-08-18-나"
 
 echo "▶ 검수 실패면 폰으로 안 보낸다"
 SB="$(sandbox)"; : > "$SB/GATE_FAIL"

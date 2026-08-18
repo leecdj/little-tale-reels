@@ -109,7 +109,9 @@ caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 —
       #    사람 눈이 유일한 검출기가 되지 않도록 여기서 기계로 막는다.
       if python3 scripts/check-slides.py "${NEWD%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
          && python3 scripts/check-render.py "${NEWD%/}" >>"$LOG" 2>&1; then
-        ./scripts/telegram-notify.sh "${NEWD%/}" >>"$LOG" 2>&1 && say "  ($n/$NEED) 폰 전송"
+        # 🔴 초안을 폰으로 밀지 않는다 (ADR-0029). 확정은 챗에서 하고, 폰은 확정 뒤에만 쓴다.
+        #    예전엔 여기서 바로 쐈고, 그래서 «뭐가 확정본이고 뭐가 초안인지» 폰에서 안 보였다.
+        say "  ($n/$NEED) 확정 대기 — 챗에서 확정하면 ./scripts/confirm.sh 가 큐에 넣습니다"
       else
         say "  ($n/$NEED) ❌ 검수 실패 → 폰 전송 안 함. 로그: $LOG"
         notify "Little Tale 마케팅" "검수 실패 · $(basename "${NEWD%/}")"
@@ -145,10 +147,10 @@ m = re.match(r"(\d{4}-\d{2}-\d{2})", sys.argv[1])
 print((datetime.date.today() - datetime.date.fromisoformat(m.group(1))).days if m else -1)' "$OLDEST" 2>/dev/null || echo -1)"
     say "승인 대기 ${#PENDING[@]}편 → 생성 건너뜀 (가장 오래된 편: $OLDEST · ${AGE}일째)"
     notify "Little Tale 마케팅" "승인 대기 ${#PENDING[@]}편 · 생성 멈춤"
-    ./scripts/telegram-notify.sh --text "승인 대기 초안이 ${#PENDING[@]}편 쌓여 있어요.
+    ./scripts/send-telegram.sh --text "확정 대기 초안이 ${#PENDING[@]}편 쌓여 있어요.
 가장 오래된 건 «$OLDEST» — ${AGE}일째예요.
 
-새 카드뉴스 생성이 그동안 멈춰 있어요. 승인하거나 정리해 주세요." >>"$LOG" 2>&1 \
+새 카드뉴스 생성이 그동안 멈춰 있어요. 챗에서 확정하거나 정리해 주세요." >>"$LOG" 2>&1 \
       || say "텔레그램 미설정 — 폰 알림 건너뜀 (docs/PHONE-APPROVAL.md)"
     exit 0
   fi
@@ -177,16 +179,40 @@ Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목
   # 🔴 자동 검수 게이트 — weekly 와 같은 규칙. 생성 경로가 둘이라 둘 다 막아야 한다.
   if python3 scripts/check-slides.py "${NEWD%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
      && python3 scripts/check-render.py "${NEWD%/}" >>"$LOG" 2>&1; then
-    ./scripts/telegram-notify.sh "${NEWD%/}" >>"$LOG" 2>&1 && say "텔레그램 전송: $(basename "${NEWD%/}")" \
-      || say "텔레그램 미설정 — 폰 전송 건너뜀 (docs/PHONE-APPROVAL.md)"
+    # 🔴 초안을 폰으로 밀지 않는다 (ADR-0029) — weekly 와 같은 규칙.
+    say "확정 대기: $(basename "${NEWD%/}") — 챗에서 확정하면 ./scripts/confirm.sh 가 큐에 넣습니다"
+    ./scripts/send-telegram.sh --text "새 카드뉴스 초안 1편이 나왔어요 · $(basename "${NEWD%/}")
+챗에서 확정해 주세요. 확정하면 큐에 들어가고, 나가는 날 아침에 다시 알려드려요." >>"$LOG" 2>&1 \
+      || say "텔레그램 미설정 — 상태 알림 건너뜀 (docs/PHONE-APPROVAL.md)"
   else
     say "❌ 검수 실패 → 폰 전송 안 함: $(basename "${NEWD%/}"). 로그: $LOG"
     notify "Little Tale 마케팅" "검수 실패 · $(basename "${NEWD%/}")"
   fi
   ;;
 
-approve-poll)
-  ./scripts/telegram-poll.sh >>"$LOG" 2>&1 || true
+remind)
+  # 🔴 발행 시각(20:00)에 «지금» 한 통을 보낸다 (ADR-0029 조항 6 · 통2).
+  #    승인 버튼 폴러(approve-poll)를 대신한다 — 승인이 챗으로 옮겨져 누를 버튼이 없다.
+  #    원장 5열째(dueAt)가 «오늘»인 편만 고른다. 자리를 모르는 줄(4열·`-`)은 건너뛴다.
+  QLOG="output/queued.log"
+  if [ ! -f "$QLOG" ]; then say "큐 원장이 없습니다 — 보낼 것 없음"; exit 0; fi
+  TODAY="$(date +%F)"
+  SENT=0
+  while IFS=$'\t' read -r _d slug _kind _pid due; do
+    [ -n "${due:-}" ] && [ "$due" != "-" ] || continue
+    # dueAt 은 UTC 다. KST 로 옮겨 «오늘»인지 본다 (20:00 KST = 11:00 UTC — 날짜가 갈린다)
+    DUE_KST="$(python3 -c '
+import datetime,sys
+d=datetime.datetime.fromisoformat(sys.argv[1].replace("Z","+00:00"))
+print(d.astimezone(datetime.timezone(datetime.timedelta(hours=9))).date())' "$due" 2>/dev/null || echo "")"
+    [ "$DUE_KST" = "$TODAY" ] || continue
+    D="output/queued/$slug"
+    [ -d "$D" ] || { say "⚠️  큐에는 있는데 폴더가 없습니다: $slug"; continue; }
+    ./scripts/send-telegram.sh "$D" --stage publish >>"$LOG" 2>&1 \
+      && { say "발행 알림 전송: $slug"; SENT=$((SENT+1)); } \
+      || say "❌ 발행 알림 실패: $slug"
+  done < "$QLOG"
+  say "발행 알림 ${SENT}건"
   ;;
 
 publish)

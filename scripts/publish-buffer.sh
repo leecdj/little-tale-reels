@@ -176,7 +176,16 @@ POST_ID="$(printf '%s' "$RES" | jq -r '.data.createPost.post.id // empty')"
 [ -n "$POST_ID" ] || { echo "❌ 응답에서 post id 를 못 찾았습니다: $RES"; exit 1; }
 
 echo "✅ Buffer 큐에 적재 · post_id=$POST_ID"
-printf '%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" >> "$ROOT/output/queued.log"
+# 🔴 원장은 **5열**이다 — 5열째 dueAt 이 없으면 `next-slot.py` 가 그 줄이 «어느 자리를
+#    잡았는지» 모른다. 모르는 자리는 비어 있는 것으로 보이므로 **다음 편이 그 위에 겹친다.**
+#    그래서 `--at` 없이(= Buffer 가 자리를 정하는 addToQueue) 넣으면 여기서 경고한다.
+#    우리 파이프라인은 `confirm.sh` 가 next-slot.py 로 자리를 계산해 항상 --at 을 준다.
+if [ -z "$AT" ]; then
+  echo "⚠️  --at 없이 적재했습니다 — 어느 슬롯에 들어갔는지 원장에 못 적습니다."
+  echo "    다음 편이 같은 자리에 겹칠 수 있어요. Buffer 화면에서 직접 확인하세요."
+fi
+printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "${AT:--}" \
+  >> "$ROOT/output/queued.log"
 
 # ── 5) 첫 댓글은 사람이 단다 (무료 플랜) ───────────────────────────────────────
 # Buffer 의 첫 댓글 자동 등록은 «유료 플랜 + 프로페셔널 계정 + 자동발행 릴스»에서만 된다

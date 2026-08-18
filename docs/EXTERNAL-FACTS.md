@@ -46,6 +46,8 @@
 | **Buffer 유료는 «채널당» 과금** — Essentials $X/월(연납) · $6(월납), Team $X/$X. 채널 1개면 월 $X~6. Essentials 가 여는 것 = **첫 댓글 예약 · 대기 10개 한도 해제 · 고급 분석 · API 3,000→7,500 req/월** | [Buffer 요금제](https://buffer.com/pricing) · 2026-08 리뷰 다수 일치 | 2026-08-18 | 2027-02-18 | 아직 **안 산다**(ADR-0025 Alternatives). 사는 조건은 «자동발행 전환» 또는 «2주치 몰아 예약» |
 | **Buffer 의 첫 댓글 자동 등록은 유료 플랜 + 프로페셔널 계정 + «자동발행» 릴스에서만** 된다. 알림 발행(음악·효과 포함 영상)은 첫 댓글이 안 붙는다 | [Buffer 헬프 — 인스타 예약](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels) | 2026-08-18 | 2027-02-18 | `publish-buffer.sh` 끝의 «손으로 답니다» 안내 — 무료 플랜인 동안 첫 댓글은 사람 몫 |
 | **Buffer 경유 릴스 요건**: MP4 **H.264**(HEVC·MOV 불가) · 3초~15분 · 4:5~9:16 · 300MB 이하. 인스타 영상은 전부 릴스로 나간다 | 같은 출처 | 2026-08-18 | 2027-02-18 | `compose-reel.sh`(libx264·yuv420p·faststart·1080×1920) 가 이미 안쪽 — 인코딩을 바꾸면 여길 다시 본다 |
+| 🔴 **Buffer 는 게시물에 음원을 못 붙인다** (API 제약). 음원이 필요하면 **「Notify Me」 알림 발행**으로 돌려 사람이 인스타 앱에서 마무리해야 한다 | [Buffer 헬프 — Using Instagram with Buffer](https://support.buffer.com/article/554-using-instagram-with-buffer) · [인스타 예약](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels) | 2026-08-18 | 2027-02-18 | [ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md) 조항 5 — **갈래 C(카드뉴스=알림 / 릴스=자동)의 유일한 근거.** 릴스는 음원이 영상에 이미 입혀져 있어 자동으로 내보내도 잃는 게 없다 |
+| 🔴 **인스타 «댓글 투표»·«캡션 투표»는 점진 롤아웃 중** — 기능은 실재하고(선택지 최대 4개, 게시물에 붙어 계속 모임) 저커버그가 «곧 전 계정 배포»를 공지했지만 **2026-08 지금도 계정마다 갈린다.** 앱 업데이트로도 안 열린다(서버가 켜준다) | [Social Media Today](https://www.socialmediatoday.com/news/instagram-adds-polls-comment-streams-feed-posts-reels/697259/) · [Scott Social — 캡션 투표](https://www.scottsocialmarketing.com/blog/how-to-add-polls-to-instagram-captions) · **사용자 실측: 우리 계정에는 안 보임**(2026-08-18) | 2026-08-18 | 2027-02-18 | [ADR-0026](decisions/0026-offscreen-text-as-poll.md) 정정 — 「투표」는 UI 기능이 아니라 **글자로 쓴 선택지**다. 아이콘이 보이는 날 캡션 투표로 승격 |
 
 ## 기각됨
 
@@ -64,6 +66,7 @@
 | 반전 프레이밍이 공감을 키운다 | 해외 대형 육아 계정 관찰 | 2026-08-15 | `TOPICS.md` 앵글규칙2 · `RECIPES.md` R1 | 공유율 측정 후 |
 | 대체 텍스트(alt)가 검색 표면으로 색인된다 | 자체 전제 — 미확인 | 2026-08-15 | `check-slides.py` 규칙 18 | 확인 필요 — 외부 리서치로 확인 가능 |
 | 첫 댓글의 해시태그도 캡션 해시태그와 같게 색인된다 | 자체 전제 — 미확인 | 2026-08-15 | ADR-0014 | 확인 필요 — 외부 리서치로 확인 가능 |
+| **Buffer 자동 발행에 인스타 «프로페셔널(비즈니스/크리에이터)» 계정이 필요한가** | 자체 전제 — 미확인 | 2026-08-18 | ADR-0029 조항 5 | 🔴 **확인 필요.** 개인 계정이면 릴스도 알림 발행뿐이라 갈래 C 의 절반이 무너진다. 사용자가 Buffer 에 채널 연결한 직후 «자동 발행» 옵션이 뜨는지 본다 |
 | 같은 IP·같은 채널에서 **숏폼이 본편보다 크게 이긴다** (브레드이발소 실측 N vs N = 6.81배) | YouTube Data API 실수집 45편 · `data/trends/2026-08-16-benchmark-B.md` | 2026-08-16 | `SWIPE-FILE.md` 이식 원장 `R4` | 🔴 **유튜브 관찰이다. 인스타 릴스로의 이전은 미검증** — 우리 릴스 도달 실측 후 |
 | **커머스·제품 게시물은 같은 계정에서 도달이 폭락한다** (@benchmark_c 콜라보 ♡N vs 커머스 ♡N = **79배**) | 인스타 캡처 실측 · `data/trends/2026-08-16-benchmark-B-instagram.md` ② | 2026-08-16 | `CLAUDE.md` 절대룰 2 | 남의 계정 2건 표본이다. **우리 계정 실측은 아니다** — 절대룰 2를 보강할 뿐 근거로 승격하진 않는다 |
 | **공유/좋아요 비가 감정 종류를 가른다** — 밈·공감 > 1.0, 경이 0.3~0.5 | 인스타 캡처 실측 8건 · 같은 문서 ① | 2026-08-16 | `FUNNEL.md` 1급 지표 · `SCORECARD.md` `T2` | 🔴 표본 8건·계정 5개. **우리 편으로 재현되는지가 `T2` 판정이다** |

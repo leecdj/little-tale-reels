@@ -33,6 +33,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0001](0001-honorific-haeyo-only.md) — 모든 산출물 **해요체 하나**, 합니다체 금지. 한 문단 두 어투 금지
 - [ADR-0011](0011-brand-tone-high-arousal.md) — 릴스 각성원은 안도가 아니라 **경이·놀람·웃음**. 착지는 그대로 안도, 불안 증폭 금지는 유지
 - [ADR-0012](0012-benchmark-boundary.md) — **먹힌 구조는 이식, 산출물은 복제 금지**. 훅 유형·컷 순서·감정 곡선·문형 뼈대까지 O, 문장·이미지·클립 그대로는 X
+- [ADR-0030](0030-wordmark-english-only.md) — **시각 워드마크는 영문 `Little Tale` 하나**(카드뉴스 알약 = 릴스 커버). 해시태그 `#리틀테일` 은 **한글 예외**(영문은 검색량 0) · CTA 문구는 미정 · `check-brand.sh` 가 기계로 강제
 
 ### cardnews
 - [ADR-0002](0002-cardnews-8-slides-type-rhythm.md) — **8장 기본**(7~9) + 타입 11종 리듬. 연속 두 장 같은 타입 금지 · 최소 5타입 · 1장 시각요소 필수
@@ -44,7 +45,8 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 ### funnel
 - [ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) — CTA는 **세 덩어리 + 제품 한 줄**(호명·정기성·행동·런칭 예고). 예고(`hint`)·슬로건(`sign`) 삭제 · "매일 밤 한 장"은 한 번만 · 릴스도 같은 문법
 - [ADR-0013](0013-share-over-save.md) — 성공 판정 축 = **도달 → 공유 → 저장**(저장→팔로우 폐기). 팔로우는 CTA 1순위 그대로 · 공유 유도 CTA는 만들지 않는다
-- [ADR-0014](0014-hashtags-first-comment.md) — 해시태그는 **첫 댓글 N~5개**(니치 5만~50만), 도달 레버 아니라 라벨. 2026-08-07 "0개" 결정을 뒤집음
+- [ADR-0031](0031-hashtags-in-caption.md) — 해시태그는 **캡션 맨 끝 한 줄**, 3~5개 · 니치 5만~50만 · **한글**. 권위는 `reach.json` 하나 · 첫 댓글에는 «우리 말 + 투표»만 남는다
+- ~~[ADR-0014](0014-hashtags-first-comment.md)~~ — 0031이 갈음(자리만). 개수 3~5 · 니치 규모 · "레버가 아니라 라벨"은 유효
 - ~~[ADR-0003](0003-cta-v2-regularity-promise.md)~~ — 0009가 갈음(구성·제품 줄). 정기성이 주인공 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 유효
 
 ### reel
@@ -63,6 +65,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
 
 ### pipeline
+- [ADR-0029](0029-confirm-in-chat-telegram-executes.md) — **확정은 챗에서, 텔레그램은 집행만**. 승인/보류 버튼 폐기 · 확정 = 큐 적재(`confirm.sh`) · `approved/`→`queued/` · 슬롯을 기계가 계산(릴스 비연속, **금→월도 연속**) · 릴스 자동발행 / 카드뉴스 알림발행(**Buffer 가 음원을 못 붙인다**) · 텔레그램 2통 · 번호 고정
 - [ADR-0025](0025-buffer-queue-via-r2.md) — 게시 경로 = **R2 공개 URL → Buffer 큐**. Meta 앱 검수(2~4주)를 안 기다린다 · 미디어 키에 **내용 해시**(재렌더가 예약본을 안 덮는다) · **큐 적재일 뿐 게시가 아니다**(발행은 사람) · `queued.log` 와 `posted.log` 를 가른다 · 무료 플랜이라 첫 댓글은 손으로
 
 ## 대체된 결정 (superseded)
@@ -71,3 +74,4 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 |---|---|---|
 | [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
 | [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |
+| [0014](0014-hashtags-first-comment.md) | 해시태그는 첫 댓글에 | [0031](0031-hashtags-in-caption.md) — **자리만** 갈음(캡션 끝). 개수·니치·"라벨"은 유효 |

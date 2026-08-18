@@ -548,7 +548,7 @@ python3 scripts/make-edit-artifact.py output/drafts/{slug}   # → {slug}/edit.h
   요약(앵글·슬라이드 수·CTA)은 캡션으로 붙인다.
 - **자동 게시하지 않는다.** 게시는 사람이.
 
-**초안이 갈 수 있는 곳은 셋이다** (폰 승인은 `scripts/telegram-poll.sh`가 옮긴다):
+**초안이 갈 수 있는 곳은 셋이다** (확정은 **챗에서** 한다 — 폰 승인 버튼은 폐기됐다 · ADR-0029):
 
 | 갈래 | 이동 | 다음에 무슨 일이 |
 |---|---|---|
