@@ -80,7 +80,7 @@ OK="$(mk ok)"
 t "규격대로 쓴 대본은 통과"   "$(run "$OK")"  "계약 통과"
 t "통과는 exit 0"            "$(code "$OK")" "^0$"
 t "통과 줄에 형식이 찍힌다"   "$(run "$OK")"  "형식 F1"
-t "길이가 상한과 같이 찍힌다"  "$(run "$OK")"  "12.5 / 25.0초"
+t "길이가 상한과 같이 찍힌다"  "$(run "$OK")"  "12.5 / 32.0초"
 
 echo "▶ 폐기된 v1 규칙이 되살아나지 않는가"
 # 🔴 K15 — 길이 고정은 기각됐다. 22초짜리도 60초짜리도 게이트가 막지 않는다.
@@ -453,7 +453,7 @@ t "컷이 클립 가용을 넘으면 잡는다" \
 t "CTA 초가 2.5 가 아니면 잡는다" \
   "$(run "$(mk b_cta  'cta["sec"]=5')")"                                          "S47 cta.sec"
 t "예상 총 길이가 형식 상한을 넘으면 잡는다" \
-  "$(run "$(mk b_tot  'cuts.extend([dict(cuts[-1], n=20+i) for i in range(9)])')")" "S47 예상 총 길이"
+  "$(run "$(mk b_tot  'meta["voiced"]=True; cuts.extend([dict(cuts[-1], n=20+i) for i in range(3)]); [c.__setitem__("sec", 4.0) for c in cuts]')")" "S47 예상 총 길이"
 t "닫힌 착지에 landSec 이 있으면 잡는다" \
   "$(run "$(mk b_lr   'meta["landSec"]=2.5')")"                                   "S29 landing=resolved"
 t "예산 안쪽 대본은 통과한다" "$(run "$(mk b_ok)")"                                "계약 통과"
