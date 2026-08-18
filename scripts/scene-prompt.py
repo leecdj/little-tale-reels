@@ -31,22 +31,37 @@ picture, no border, no second scene stacked below. One continuous moment in one 
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 8% height line, INSIDE the frame with a small gap
-  above it. Her hair must not touch or be cut by the top edge.
+· The top of her hair sits at about the 15% height line, with clear EMPTY space above it.
+  Nothing important — no hair, no raised hand, no prop — may sit in the top 12% of the picture.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from the bedding. A blanket may
+  cover her lap, but her legs must never dissolve into a shapeless drape: if the legs are
+  covered, draw the blanket following their shape so a viewer still reads two legs.
 · Her chin ends above the 55% height line.
-· The bottom 25% of the frame holds no face and no key prop — a caption box sits there.
-· 🔴 LIST PANEL (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
+· The bottom 25% of the frame holds no face and no key prop — fill it with bedding,
+  floor or furniture, drawn like any other part of the room.
+· 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
+  run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
+  below the waist. If an adult does not fit, move them further INTO the frame and show them
+  from the waist up — do not push them half out of the side.
+· 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
+  floating, no leg or arm ending in mid-air where the frame does not cut it.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead."""
+
+# 🔴 리스트 판 문단은 **F3 에만** 붙인다 (2026-08-18 실측).
+#    F2 편(깜깜한방)에 그대로 들어가자 모델이 그 판을 **진짜로 그렸다** — 컷3 에 흰 박스,
+#    컷1 에 빈 자막 박스 두 개, 컷4·5 에 반투명 띠. 6장 중 5장이 이 한 문단 때문에 반려됐다.
+#    LESSONS §「화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다」의 재발이다.
+LIST_PANEL = """· 🔴 LIST PANEL (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
   sit ABOVE the 35% height line. A wide information panel (width 78%, measured) is laid over
   the middle from the 40% line down, so her CHEST AND BODY WILL BE COVERED — **that is
   intended and fine**, and the panel reads better over a body than over an empty floor.
   Left-right position is FREE — center or either side, whichever frames the action best.
   🔴 Do NOT shrink her to leave empty space for the panel, and do not add left/right rules
   (2026-08-18: the panel is 78% wide, so "keep one half empty" was a false premise — two takes
-  broke on it; and shrinking her produced the "child is small and far away" defect in 1호 컷2).
-· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
-· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
-  letter any part of this text — especially not the Korean sentences — inside the picture.
-  If you are tempted to write a label, draw the thing instead."""
+  broke on it; and shrinking her produced the "child is small and far away" defect in 1호 컷2)."""
 
 SAME = """Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
@@ -55,6 +70,43 @@ size, same clothes, same background, same lighting, same style.
 THE ONLY DIFFERENCE: {diff}
 Nothing else changes — same pose, same shoulders, same background, same framing."""
 
+
+
+# 🔴 캐스팅 서명 — **시트가 정본**이다 (brand/assets/character/README.md · 커밋 9c66bc1).
+#    카드뉴스는 규칙 36 이 imgPrompt 에 서명이 들어 있는지 기계로 보는데,
+#    릴스 장면 프롬프트에는 그 배선이 없었다 — 2026-08-18 컷2 에서 밀리가 **갈색 머리 다른 아이**로
+#    나왔다(참조 두 장을 섞었다). 그래서 여기서 프롬프트에 서명을 직접 붙인다.
+SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
+
+
+def signatures():
+    """시트의 영문 서명 블록을 {한국어이름: 영문서명} 으로 읽는다."""
+    txt = open(SHEET, encoding="utf-8").read()
+    block = txt.split("프롬프트에 쓰는 영문 서명", 1)
+    if len(block) < 2 or "```" not in block[1]:
+        sys.exit("❌ 캐스팅 서명 블록을 못 찾았다 — brand/assets/character/README.md")
+    body = block[1].split("```")[1]
+    out, who = {}, None
+    for line in body.splitlines():
+        if not line.strip():
+            continue
+        head = line.split()[0]
+        if head in ("밀리", "엄마", "아빠"):
+            who = head
+            out[who] = line[len(head):].strip()
+        elif who:
+            out[who] += " " + line.strip()
+    return out
+
+
+def cast_block(d, cut):
+    """이 컷에 나오는 배우의 서명만 붙인다."""
+    sig = signatures()
+    text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
+    who = ["밀리"] + [n for n in ("엄마", "아빠") if n in text]
+    lines = "\n".join("· " + sig[n] for n in who if n in sig)
+    return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
+            "hair length or clothing, and never blend two people into one):\n" + lines)
 
 def mod(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -78,19 +130,28 @@ def build(folder, only=None):
         tone, start, turn, end, shift = got
         # 대본의 face 는 «끝 표정»을 덮어쓴다 (ADR-0018 ②)
         end = str(c.get("face") or "").strip() or end
+        # 🔴 `faceStart` — «시작 표정»도 덮어쓴다 (2026-08-18 신설).
+        #    왜: acting-map 의 훅 규칙은 `seg: H` 로 먼저 걸려 **감정을 안 본다** — 겁먹은 훅도
+        #    「털어놓기(입술을 물고 눈은 아래)」로 고정된다. 깜깜한방 컷0 클립이 5초 내내
+        #    «짜증난 얼굴»로 나온 원인이 그것이었다. 감정 규칙을 늘리는 것은 음성 레인 소관이라
+        #    (ADR-0018 담당 분담) 여기서는 **대본이 덮어쓰는 자리**만 끝 표정과 대칭으로 넓혔다.
+        start = str(c.get("faceStart") or "").strip() or start
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
         close = "클로즈업" in str(c.get("scene", ""))
         frame = FRAME.format(hw="55-65%" if close else "30-45%")
+        if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
+            frame += "\n" + LIST_PANEL
 
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACE (this is the point of the shot): {end}\n"
-                f"The expression must read clearly at this size — eyebrows and mouth line first.")
+                f"The expression must read clearly at this size — eyebrows and mouth line first."
+                + cast_block(d, c))
         startp = SAME.format(frame=frame, diff=(
             f"her face has NOT arrived yet — {start}. "
             f"This is the moment BEFORE the event of the shot. "
-            f"(In the clip her face will pass through: {turn}.)"))
+            f"(In the clip her face will pass through: {turn}.)")) + cast_block(d, c)
         out.append((n, tone, endp, startp, shift))
     return out
 
