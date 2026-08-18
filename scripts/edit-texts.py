@@ -163,7 +163,8 @@ def export(folder, quiet=False, force=False):
             L.append(f"{key:9} = {t}    # {note}")
         if c.get("label"):
             L.append(f"{'label'+str(n):9} = {c['label']}"
-                     f"    # 리스트 판 {c.get('rank')}위 ({len(c['label'])}/{cs.LABEL_MAX}자)")
+                     f"    # 리스트 판 {c.get('rank')}위 "
+                     f"(폭 {cs.cap_width(c['label']):.1f}/{cs.LABEL_WIDTH_MAX})")
     if "insight" in f or "takeaway" in f or "landQ" in f:
         L.append("")
         open_land = (meta.get("landing") or "resolved") == "open"

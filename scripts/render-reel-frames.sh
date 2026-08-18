@@ -19,13 +19,45 @@ SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-PORT=4599
+
+# 🔴 **실행마다 고유해야 하는 것들** (2026-08-18 · 다른 세션이 실측으로 잡아준 사고).
+# 고정 포트 4599 + 고정 파일명 `brand/_sb.json` 을 쓰고 있었고, 서버는 `pgrep` 으로
+# **이미 떠 있는 것을 재사용**했다. 두 세션이 동시에 렌더하면 늦게 들어온 쪽이
+# **상대의 _sb.json 을 읽는다** — 렌더가 성공하고 픽셀 게이트도 통과해서 **조용히 섞인다.**
+# 실제 피해: F1 편(미워) 합성물의 착지 카드·CTA 가 F3 편(거짓말) 내용으로 나갔다.
+#
+# 겹치는 자리가 포트 하나가 아니라 넷이었다 — 하나만 고치면 나머지로 또 샌다:
+#   ① 포트 4599            ② `brand/_sb.json`·`_sbscenes/`·`_rfview.html`
+#   ③ `/tmp/lt-frames-$i.png`  ④ `--user-data-dir=/tmp/lt-rf`
+# 특히 ④ 는 아래 `pkill -f "user-data-dir=/tmp/lt-rf"` 와 짝이 되어 **남의 Chrome 을
+# 렌더 도중에 죽였다.** 전부 `$$`(PID)로 가른다.
+PORT="${LT_RENDER_PORT:-$(python3 -c "
+import random, socket
+for _ in range(200):
+    p = random.randint(4600, 4899)
+    s = socket.socket()
+    try:
+        s.bind(('127.0.0.1', p)); s.close(); print(p); break
+    except OSError:
+        s.close()
+else:
+    raise SystemExit('빈 포트를 못 찾았습니다')")}"
+RUN="_rf-$$"                       # brand/ 아래 이 실행만의 방
+UDD="/tmp/lt-rf-$$"                # Chrome 프로파일
+SRVPID=""
+cleanup() {
+  [ -n "$SRVPID" ] && kill "$SRVPID" 2>/dev/null || true
+  # 내가 띄운 Chrome 만 죽인다 — 예전엔 프로파일 경로가 공유라 남의 것까지 죽였다
+  pkill -f "user-data-dir=$UDD" 2>/dev/null || true
+  rm -rf "$ROOT/brand/$RUN" "$UDD" /tmp/lt-frames-$$-*.png
+}
+trap cleanup EXIT
 
 # 🔴 레거시 필드 가드 — 이 스크립트는 make-storyboard.sh 없이도 단독 실행된다.
 # 템플릿이 안 받는 필드를 조용히 무시하면 승인본과 영상이 갈린다(그래서 여기서 한 번 더 본다).
 # **frames/ 를 지우기 전에** 본다 — 계약 위반으로 죽으면서 지난 렌더까지 날리면 안 된다.
 python3 - "$SRC" <<'PY' || exit 1
-import json, sys
+import json, re, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 dead = ("title", "question", "board", "sub", "midCta", "caption", "beat", "teacherCommentary")
 bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in dead if c.get(k)]
@@ -41,13 +73,26 @@ if cta_img and not os.path.exists(os.path.join(scenes, cta_img)):
     bad.append(f"cta.img 파일 없음: scenes/{cta_img} — 장면 생성(Phase 4)을 먼저 돌려라")
 # 착지 카드는 **마지막 컷 그림을 다시 쓴다**(새로 생성하지 않는다). 그 파일이 없으면
 # 카드가 빈 사각형으로 나가므로 여기서 막는다.
+#
+# 🔴 **어느 그림을 쓰는지는 착지 종류가 정한다** (2026-08-18):
+#     resolved → `cutN.png`   (마지막 프레임 = 사건이 끝난 얼굴)
+#     open     → `cutN-a.png` (첫 프레임 = 아직 안 풀린 얼굴)
+#   열린 착지에 끝난 얼굴을 쓰면 그림이 «다 풀렸다»를 먼저 말해서 질문이 죽는다.
+#   `-a` 는 컷 생성 때 이미 만들어진 파일이라(LESSONS §2 시작·끝 두 장) 추가 생성이 0이다.
 m = d.get("meta") or {}
-if m.get("insight") and m.get("takeaway"):
+_open = (m.get("landing") or "resolved") == "open"
+_ready = m.get("insight") and (
+    (m.get("landQ") and len(m.get("landChoices") or []) == 2) if _open else m.get("takeaway"))
+if _ready:
     last = (d.get("cuts") or [{}])[-1].get("img")
     if not last:
         bad.append("착지 카드: 마지막 컷에 img 가 없다 — 장면 생성(Phase 4)을 먼저 돌려라")
-    elif not os.path.exists(os.path.join(scenes, last)):
-        bad.append(f"착지 카드: scenes/{last} 없음 (마지막 컷 그림을 재사용한다)")
+    else:
+        want = re.sub(r"\.png$", "-a.png", last, flags=re.I) if _open else last
+        if not os.path.exists(os.path.join(scenes, want)):
+            bad.append(f"착지 카드: scenes/{want} 없음 — "
+                       + ("열린 착지는 **사건 전** 그림(-a)을 쓴다. 끝난 얼굴을 쓰면 "
+                          "질문하기 전에 답을 준다" if _open else "마지막 컷 그림을 재사용한다"))
 if bad:
     print("❌ 폐기된 필드가 남아 있다 (REEL-GRAMMAR §5 자막 1종):")
     for b in bad:
@@ -68,7 +113,9 @@ for c in d['cuts']:
     lines = vo if isinstance(vo, list) else ([vo] if vo else [])
     n += [f\"{c['n']}-{i}\" for i in range(max(1, len(lines)))]
 m = d.get('meta') or {}
-if m.get('insight') and m.get('takeaway'): n.append('land')
+_o = (m.get('landing') or 'resolved') == 'open'
+if m.get('insight') and ((m.get('landQ') and len(m.get('landChoices') or []) == 2) if _o else m.get('takeaway')):
+    n.append('land')
 if d.get('cta'): n.append('cta')
 if m.get('title'): n.append('cover')   # 커버 — 영상 밖 산출물
 print(' '.join(n))")"
@@ -80,37 +127,64 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 BATCH="${FRAME_BATCH:-6}"
 echo "▶ 프레임 렌더 · ${N}장 · ${BATCH}장씩 나눠 찍는다 (한 번에 쌓으면 잘린다)"
 
-cp brand/templates/reel-frame.html brand/_rfview.html
-cp "$SRC" brand/_sb.json
-rm -rf brand/_sbscenes
-[ -d "$DIR/scenes" ] && cp -R "$DIR/scenes" brand/_sbscenes || mkdir -p brand/_sbscenes
-pgrep -f "http.server $PORT" >/dev/null || ( cd brand && python3 -m http.server $PORT >/tmp/lt-srv.log 2>&1 & )
-for t in 1 2 3 4 5; do curl -s -o /dev/null "http://localhost:$PORT/tokens.css" && break; sleep 1; done
+# 이 실행만의 방을 brand/ 아래에 만든다 — 한 단계 깊어지므로 템플릿의 `../tokens.css` 가
+# 서버 루트(brand/)의 tokens.css 로 정확히 걸린다. `./_sb.json`·`./_sbscenes/` 는 이 방 안이다.
+rm -rf "brand/$RUN"; mkdir -p "brand/$RUN"
+cp brand/templates/reel-frame.html "brand/$RUN/_rfview.html"
+cp "$SRC" "brand/$RUN/_sb.json"
+[ -d "$DIR/scenes" ] && cp -R "$DIR/scenes" "brand/$RUN/_sbscenes" || mkdir -p "brand/$RUN/_sbscenes"
 
-# 🔴 앞 실행의 headless Chrome 이 살아 있으면 --user-data-dir 이 충돌해 스크린샷이 안 나온다
-# (VIDEO.md 함정 4). 스크립트를 연달아 두 번 돌리면 두 번째가 조용히 실패한다 — 실측 2026-08-18:
-# 관문(gate-clips.sh) 안에서 렌더가 실패했고 frames/ 가 비어 다음 단계가 터졌다.
-pkill -f "user-data-dir=/tmp/lt-rf" 2>/dev/null || true
-sleep 1
+# 🔴 서버를 **재사용하지 않고 직접 띄운다.** 재사용이 곧 오염 경로였다.
+( cd brand && exec python3 -m http.server "$PORT" >/tmp/lt-srv-$$.log 2>&1 ) &
+SRVPID=$!
+for t in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null "http://localhost:$PORT/tokens.css" && break; sleep 1; done
+
+# 🔴 **철사줄** — 내가 굽는 대본을 이 서버가 정말 내주는지 확인한다.
+# 포트를 고유하게 잡아도 다음에 누가 다시 공유로 되돌리면 조용히 섞인다. 그때 여기서 죽는다.
+SERVED="$(curl -s "http://localhost:$PORT/$RUN/_sb.json" | python3 -c "
+import json,sys
+try: print((json.load(sys.stdin).get('meta') or {}).get('title') or '')
+except Exception: print('<읽기 실패>')" 2>/dev/null)"
+WANT="$(python3 -c "
+import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).get('title') or '')")"
+[ "$SERVED" = "$WANT" ] || {
+  echo "❌ 서버가 다른 대본을 내주고 있다 — 남의 편이 구워질 뻔했다"
+  echo "   굽으려는 것: «$WANT»"; echo "   서버가 준 것: «$SERVED»"
+  echo "   → 포트($PORT)를 다른 렌더와 공유하고 있다. LT_RENDER_PORT 로 갈라 주세요"; exit 1; }
 
 set -- $NAMES
 i=0
 while [ "$i" -lt "$N" ]; do
   CNT=$(( N - i < BATCH ? N - i : BATCH ))
   BH=$(( 1920 * CNT ))
-  SHOT="/tmp/lt-frames-$i.png"
-  rm -rf /tmp/lt-rf "$SHOT"
+  SHOT="/tmp/lt-frames-$$-$i.png"
+  rm -rf "$UDD" "$SHOT"
   # 🔴 --default-background-color=00000000 이 없으면 rgb 로 저장돼 오버레이가 불투명해진다.
   # Chrome 은 스크린샷 후 종료하지 않는다 → alarm + `|| true` (142가 set -e 를 죽인다).
   perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
     --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
     --default-background-color=00000000 \
-    --force-device-scale-factor=1 --window-size=1080,$BH --user-data-dir=/tmp/lt-rf \
+    --force-device-scale-factor=1 --window-size=1080,$BH --user-data-dir="$UDD" \
     --virtual-time-budget=12000 --screenshot="$SHOT" \
-    "http://localhost:$PORT/_rfview.html?from=$i&count=$CNT" >/dev/null 2>&1 || true
+    "http://localhost:$PORT/$RUN/_rfview.html?from=$i&count=$CNT" >/dev/null 2>&1 || true
   [ -f "$SHOT" ] || { echo "❌ 렌더 실패 (배치 $i)"; exit 1; }
+  # 🔴 투명 검사는 **배치가 아니라 프레임**의 성질이다 (2026-08-18 · 내가 심은 버그).
+  # 배치 전체에 rgba 를 요구했더니 「불투명 카드만 든 배치」에서 죽었다:
+  #   미워는 프레임 9장 → [자막 6장][land·cta·cover] 이고, 둘째 배치엔 알파가 **아예 없어서**
+  #   Chrome 이 정상적으로 rgb24 로 쓴다. 거짓말(23장)은 마지막 배치에 자막이 섞여 우연히 통과했다.
+  #   즉 **배치 경계가 어디 떨어지느냐에 따라 깨졌다** — 다른 세션의 합성이 이걸로 막혔다.
+  # 카드(land·cta·cover)는 불투명해야 맞다. 오버레이인 자막 프레임만 알파가 필요하다.
+  HAS_OVL=0
+  j=0
+  while [ "$j" -lt "$CNT" ]; do
+    eval "nm=\${$(( i + j + 1 ))}"
+    case "$nm" in land|cta|cover) ;; *) HAS_OVL=1 ;; esac
+    j=$(( j + 1 ))
+  done
   PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
-  [ "$PIX" = "rgba" ] || { echo "❌ 투명 실패 (pix_fmt=$PIX) — --default-background-color 확인"; exit 1; }
+  if [ "$HAS_OVL" = "1" ] && [ "$PIX" != "rgba" ]; then
+    echo "❌ 투명 실패 (배치 $i · pix_fmt=$PIX · 자막 프레임 포함) — --default-background-color 확인"; exit 1
+  fi
   # 🔴 **찍힌 높이를 검사한다.** 잘렸으면 여기서 멈춘다 — 조용히 짧은 이미지를 자르면
   # 자막 없는 프레임이 나오고, 그건 합성 뒤에야 드러난다.
   GOT="$(ffprobe -v error -select_streams v -show_entries stream=height -of csv=p=0 "$SHOT")"
@@ -124,7 +198,7 @@ while [ "$i" -lt "$N" ]; do
   rm -f "$SHOT"
   i=$(( i + CNT ))
 done
-rm -f brand/_rfview.html brand/_sb.json; rm -rf brand/_sbscenes /tmp/lt-rf
+# 정리는 trap cleanup 이 한다 (이 실행의 방·프로파일·포트만 지운다)
 
 # 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \

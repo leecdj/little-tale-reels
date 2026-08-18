@@ -112,6 +112,8 @@ LST_X = (86, 940)    # 오른쪽 ~14%(x929~) 는 릴스 탭 버튼 열이 덮는
 # 머리색은 캐릭터 참조 시트 실측이다(평균 RGB 227,121,86). 살색은 못 쓴다 —
 # 브랜드 팔레트가 전부 따뜻한 크림이라 벽까지 살색으로 잡힌다(2026-08-18 실측).
 HAIR_R, HAIR_G, HAIR_B = 200, (80, 150), 100   # r> · g 범위 · b<
+# 회색지대 폭 — 머리 아랫변이 판 윗변에서 이 안쪽이면 사람이 눈으로 본다 (R11-9 주석)
+HAIR_MARGIN = 60
 HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간 장화를 가른다)
 
 # 자막이 아니라 **이야기 밖 판**인 프레임들. 자막 규격(§5)의 적용 대상이 아니고
@@ -244,6 +246,17 @@ def check_scene_layout(folder):
         hair = (r > HAIR_R) & (g > HAIR_G[0]) & (g < HAIR_G[1]) & (b < HAIR_B)
         rows = np.where(hair.any(1))[0]
         if not len(rows):
+            # 🔴 **어두운 장면에서 머리가 안 잡힌다** (2026-08-18 실측: 밤 복도 컷3).
+            # 색은 그대로 주황인데 밝기가 내려가 `r > 200` 을 못 넘는다. 「배우가 바뀌었다」는
+            # 오진이었다. 그래서 못 찾으면 **밝기를 정규화해서 한 번 더** 본다 —
+            # 색 판정은 그대로 두고(느슨하게 풀면 나무·피부까지 걸린다) 노출만 올린다.
+            mx = max(1, int(a.max()))
+            if mx < 250:
+                n = np.clip(a * (255.0 / mx), 0, 255).astype(int)
+                nr, ng, nb = n[:, :, 0], n[:, :, 1], n[:, :, 2]
+                hair = (nr > HAIR_R) & (ng > HAIR_G[0]) & (ng < HAIR_G[1]) & (nb < HAIR_B)
+                rows = np.where(hair.any(1))[0]
+        if not len(rows):
             fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
                          f"(고정 캐스팅 ADR-0007)")
             continue
@@ -253,10 +266,23 @@ def check_scene_layout(folder):
             if rows[i] - rows[i - 1] > HAIR_GAP:
                 break
             end = int(rows[i])
+        # 🔴 **턱을 추정하려다 되돌렸다** (2026-08-18). 「턱 ≈ 머리 아랫변 + 머리높이×0.35」로
+        # 재보니 통과해야 할 컷1·컷2 까지 반려했다 — 실측 3장에 과적합한 계수였다.
+        # 살색으로 턱을 «찾는» 것도 기각: 손·다리가 머리 x범위 바로 아래에 들어와
+        # 여섯 컷 전부 46% 근처로 나왔다(브랜드 팔레트가 전부 따뜻해서 벽·피부가 안 갈린다).
+        #
+        # 되돌려도 되는 이유: 문제였던 어두운 컷3 은 머리 아랫변이 **y743** 이라
+        # **원래 규칙(≥y740)으로도 잡힌다.** 그때 못 잡은 원인은 위치 판정이 아니라
+        # 위의 「머리를 못 찾았다」였고, 그건 밝기 정규화로 고쳤다.
         if end >= LST_Y[0]:
             fails.append(f"R11-9 {name}: 머리 아랫변이 y{end} — 리스트 판 윗변 y{LST_Y[0]} 보다 "
                          f"아래다. **판이 얼굴을 덮는다.** 얼굴을 화면 상단 35% 위로 올려라 "
                          f"(gen-scene.sh LAYOUT=list)")
+        elif end >= LST_Y[0] - HAIR_MARGIN:
+            # 회색지대 — 기계가 턱을 못 재므로 **사람에게 넘긴다.** 머리 아랫변이 판에 가까우면
+            # 턱·입이 판 아래일 수 있다. 판을 얹어 보는 게 유일하게 확실한 방법이다.
+            print(f"   🔺 R11-9 {name}: 머리 아랫변 y{end} 이 판 윗변 y{LST_Y[0]} 에 가깝다 "
+                  f"— 입이 판에 덮이는지 **판을 얹어 눈으로 확인하라** (여유 {LST_Y[0]-end}px)")
     return fails
 
 
@@ -274,6 +300,27 @@ def check_reel(folder):
     pngs = sorted(p for p in os.listdir(frames_dir) if p.startswith("f-") and p.endswith(".png"))
     if not pngs:
         sys.exit(f"❌ frames/ 에 f-*.png 가 없습니다: {frames_dir}")
+
+    # 🔴 **다 찬 리스트 판을 파일로 꺼낸다** (2026-08-18 사고로 생겼다).
+    # 판 글귀를 바꿔 「1. 라고 배려해요 / 2. 라고 자랑해요 …」로 내보냈다. 글자만 보면 각 줄이
+    # 말이 되는데 **다섯 줄이 쌓인 판**은 목록으로 안 읽힌다 — 그건 판을 봐야만 보인다.
+    # 「판을 확인하라」를 지시로 적어두면 또 안 본다. 그래서 게이트가 **파일을 만들어 손에 쥐여준다.**
+    # 1위 컷의 프레임에 항목이 전부 떠 있다(채우는 순서가 N→1 이므로).
+    try:
+        sb = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        if (sb.get("meta") or {}).get("format") == "F3":
+            top = next((c for c in sb.get("cuts", []) if c.get("rank") == 1), None)
+            src = os.path.join(frames_dir, f"f-{top['n']}-0.png") if top else None
+            if src and os.path.exists(src):
+                im = Image.open(src).convert("RGBA").crop(
+                    (LST_X[0] - 20, LST_Y[0] - 20, LST_X[1] + 20, LST_Y[1] + 20))
+                bg = Image.new("RGBA", im.size, (250, 248, 245, 255))
+                out = os.path.join(folder, "board.png")
+                Image.alpha_composite(bg, im).convert("RGB").save(out)
+                print(f"   🖼  {out} — **다 찬 판이다. 눈으로 읽어라** "
+                      f"(각 줄이 앞말 없이 혼자 읽히나 · 다섯 줄이 한 목록으로 보이나)")
+    except Exception as e:
+        warns.append(f"판 미리보기를 못 만들었다: {e}")
 
     # 형식에 따라 허용 덩어리 수가 다르다 — F3 는 리스트 판이 하나 더 있다.
     # storyboard.json 이 없으면(프레임만 있는 테스트 픽스처) 드라마로 본다.

@@ -34,6 +34,12 @@ Soft pastel palette, rosy round cheeks, large simple expressive eyes, tiny simpl
 Gentle cel shading only — no realistic lighting, no gradients on skin, no 3D rendering.
 Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.
 
+🔴 EXPRESSION IS PART OF THE ACTING (2026-08-18):
+The face must play the situation, not sit neutral. Eyebrows, eye shape, mouth line and cheeks
+all change with the feeling — a guilty face, a scared face, a proud face and a forced polite
+smile must be clearly different from each other. A neutral default face makes the whole scene
+read as a label with no feeling. If the scene text names a feeling, the FACE must show it.
+
 ANATOMY (strict — verify before finishing):
 Every person has EXACTLY two arms, two hands, and two legs. Never draw a third arm or a spare sleeve.
 When two people sit or lean close together, keep their bodies clearly separated by visible outlines —

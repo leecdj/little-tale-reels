@@ -62,9 +62,13 @@ def build(storyboard):
         if not lines:
             t += sec
             continue
+        # 🔴 자막 자리는 음성 길이(`voSec`)가 정한다 — 없으면 균등 분할 (compose-reel.sh 와 같은 규칙)
+        vs = cut.get("voSec") or []
         share = sec / len(lines)
         for i, text in enumerate(lines):
-            out.append((t + i * share, t + (i + 1) * share, text))
+            a = t + (sum(float(x) for x in vs[:i]) if i < len(vs) else i * share)
+            b = a + (float(vs[i]) if i < len(vs) else share)
+            out.append((a, b, text))
         t += sec
     return out
 

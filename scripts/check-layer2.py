@@ -20,14 +20,16 @@ F3 1호에서도 층 2를 건너뛰고 4장을 먼저 보냈다. **두 번 같�
 
 형식 — `output/drafts/{슬러그}/layer2.md`:
 
-    | 컷 | 채움 | 온전 | 의상 | 시선 | 사건 | 근거 |
-    |---|---|---|---|---|---|---|
-    | cut0 | ✅ | ✅ | ✅ | ✅ | ✅ | 손이 등 뒤로 감춰지는 게 보인다 |
+    | 컷 | 채움 | 온전 | 의상 | 시선 | 표정 | 사건 | 근거 |
+    |---|---|---|---|---|---|---|---|
+    | cut0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 손이 등 뒤로 감춰지고 눈이 살짝 내려간다 |
 
   채움 인물이 화면을 채우나 (배경·빈 바닥이 절반을 넘지 않나)
   온전 좌우 반토막·몸 없는 팔·복제된 몸이 없나
   의상 우비 색·장화·머리가 앞 컷과 같나
   시선 대본대로인가 (F1·F2 는 카메라를 보면 대개 틀렸고, F3 는 안내자라 정면이 맞다)
+  표정 🔴 **얼굴이 상황을 연기하나** — 기본 무표정이면 장면이 라벨만 맞고 감정이 0이다
+       (2026-08-18 사용자 지시. `cuts[].face` 와 대조해서 본다)
   사건 대본의 그 사건이 실제로 보이나
 
   판정: ✅ 통과 · 🔺 미달이지만 수용 · 🔴 실패(고쳐야 한다)
@@ -44,7 +46,7 @@ import os
 import re
 import sys
 
-COLS = ("채움", "온전", "의상", "시선", "사건")
+COLS = ("채움", "온전", "의상", "시선", "표정", "사건")
 OK, WARN, BAD = "✅", "🔺", "🔴"
 VERDICTS = (OK, WARN, BAD)
 # 근거가 이것뿐이면 판정을 안 한 것이다 — 무엇을 보고 그렇게 판단했는지가 없다
@@ -63,15 +65,16 @@ def cut_names(folder):
 
 
 def parse(path):
-    """{컷: (판정 5개, 근거)}"""
+    """{컷: (판정 목록, 근거)} — 🔴 칼럼 수는 COLS 로 결정한다.
+    하드코딩(`cells[1:6]`)이었더니 「표정」을 추가하자 조용히 어긋났다 (2026-08-18)."""
     rows = {}
     for line in open(path, encoding="utf-8"):
         if not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 7 or not cells[0].startswith("cut"):
+        if len(cells) < len(COLS) + 2 or not cells[0].startswith("cut"):
             continue
-        rows[cells[0]] = (cells[1:6], cells[6])
+        rows[cells[0]] = (cells[1:1 + len(COLS)], cells[1 + len(COLS)])
     return rows
 
 
@@ -89,7 +92,7 @@ def main():
 
     if a.init:
         head = ("# 층 2 검수 — 눈으로 본 판정\n\n"
-                "> 🔴 **컷마다 다섯을 직접 보고 적는다.** 판정: ✅ 통과 · 🔺 미달이나 수용 · 🔴 실패\n"
+                "> 🔴 **컷마다 여섯을 직접 보고 적는다.** 판정: ✅ 통과 · 🔺 미달이나 수용 · 🔴 실패\n"
                 "> 근거는 «무엇을 보고 그렇게 판단했나»다 — 「ok」·「좋음」은 반려된다.\n\n"
                 f"| 컷 | {' | '.join(COLS)} | 근거 |\n|---|" + "---|" * (len(COLS) + 1) + "\n")
         rows = "".join(f"| {c} | " + " | ".join(["?"] * len(COLS)) + " |  |\n" for c in cuts)
@@ -102,6 +105,22 @@ def main():
                  f"   층 2 검수는 **건너뛸 수 없습니다** — 규격을 통과한 그림이 좋은 그림이라는 뜻은\n"
                  f"   아닙니다(make-reel 삽질 방지 규칙 ①). 빈 표부터 만드세요:\n"
                  f"     python3 scripts/check-layer2.py {a.folder} --init")
+
+    # 🔴 **표정 대조표가 없으면 표정 판정을 받지 않는다** (2026-08-18).
+    # 내가 「표정」칼럼을 정지 끝 그림(scenes/cutN.png)으로 채웠다가 **두 컷을 거꾸로 봤다**:
+    #   · cut6「억지 미소」를 🔺 로 반려했는데 클립을 보니 맞는 컷이었다
+    #     (0~3.3초 입이 일자 → 4.8초에 **눈썹은 처진 채 입만** 올라간다)
+    #   · cut4「눈썹·입이 안 움직인다」도 오판이었다 — 2프레임에서 둘 다 움직인다
+    #   · 반대로 cut3 은 **마지막이 미소로 끝나는데** 정지 그림에선 안 보여 통과시켰다
+    # 「억지 미소」·「안 무서운 척」 같은 **섞인 감정은 정지 한 장에 존재하지 않는다** —
+    # 두 표정의 차이가 감정이므로 볼 것은 그림이 아니라 **전환**이다.
+    # 그래서 판정 전에 `face-sheet.sh` 를 강제한다. 지시로 적어두면 또 안 본다.
+    missing_sheet = [c for c in cuts if not os.path.exists(os.path.join(a.folder, "faces", c + ".png"))]
+    if missing_sheet:
+        sys.exit(f"❌ 표정 대조표가 없습니다: {len(missing_sheet)}컷 ({', '.join(missing_sheet[:4])}…)\n"
+                 f"   표정은 **정지 그림으로 판정할 수 없습니다** — 섞인 감정은 전환에만 있습니다.\n"
+                 f"   먼저 대조표를 구우세요:\n"
+                 f"     ./scripts/face-sheet.sh {a.folder}")
 
     rows, errs, warns = parse(path), [], []
     for c in cuts:
