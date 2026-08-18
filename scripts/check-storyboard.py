@@ -1400,7 +1400,7 @@ def check(folder):
         elif len(why) > SIDEWHY_MAX:
             err.append(f"S37 meta.sideWhy 가 {len(why)}자 — {SIDEWHY_MAX}자 이하다. 길면 설교가 된다")
 
-    # ── S54. 정보 밀도 ── T14. F3(정보성 리스트) 전용이다.
+    # ── S54. 정보 밀도 ── T17. F3(정보성 리스트) 전용이다.
     #   🔴 F1 거울형에는 안 건다. 30초 장면 재현엔 «검색하면 안 나오는 항목»을 놓을 칸이
     #      구조적으로 없다 — 적용 범위이지 유예가 아니다(check-slides.py 규칙 23·25와 같은 형태).
     #   🔴 번호가 S52 가 아니라 S54 다 — 계획 문서(task-3-brief.md)는 S52 로 지정했지만,
@@ -1411,7 +1411,7 @@ def check(folder):
         dens = meta.get("density")
         if not isinstance(dens, dict):
             err.append("S54 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
-                       "그 출처를 든다 (SCORECARD T14)")
+                       "그 출처를 든다 (SCORECARD T17)")
         else:
             dk = str(dens.get("kind", "")).strip()
             claim = str(dens.get("claim", "")).strip()

@@ -935,7 +935,7 @@ def check(folder, log_path="data/log.jsonl"):
             fails.append(f"26 라벨: cta 장의 cta_promise 가 «{cp or '없음'}» 입니다 — "
                          "negative|regular|none 중 하나여야 합니다 (SCORECARD T5)")
 
-    # 40. 정보 밀도 (T14) — 「검색하면 나오는 말」로만 본문을 채웠는가
+    # 40. 정보 밀도 (T17) — 「검색하면 나오는 말」로만 본문을 채웠는가
     #   🔴 기계는 «검색하면 나오나»를 판정할 수 없다. 그건 manuscript-referee 가 본다.
     #   여기서 막는 건 두 가지뿐이다 — 라벨만 적고 본문엔 없는 것(유령 인용),
     #   출처가 레포에 없는 파일을 가리키는 것(유령 출처). score-rules.py 의
@@ -952,7 +952,7 @@ def check(folder, log_path="data/log.jsonl"):
         dens = (meta_obj or {}).get("density")
         if not isinstance(dens, dict):
             fails.append("40 밀도: meta.json 에 density 가 없습니다 — "
-                         "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적으세요 (SCORECARD T14)")
+                         "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적으세요 (SCORECARD T17)")
         else:
             dk = str(dens.get("kind", "")).strip()
             claim = str(dens.get("claim", "")).strip()

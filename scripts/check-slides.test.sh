@@ -1300,7 +1300,7 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "사람이 없는 프롬프트는 안 건다"    "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
 
-echo "▶ 40 정보 밀도 — 라벨만 적고 본문엔 없는 것·출처 없는 파일을 막는다 (T14)"
+echo "▶ 40 정보 밀도 — 라벨만 적고 본문엔 없는 것·출처 없는 파일을 막는다 (T17)"
 # 🔴 meta.json 에 recipe 를 채운 픽스처는 data/log.jsonl(실제 제작 로그)의 A1 레시피
 #    로테이션 검사에 걸릴 수 있다 — 이 레포의 최근 실제 편이 R1 이면 A1 이 "R1 중복"으로
 #    잡아 "✅ 검수 통과"가 안 뜬다(실측 확인). run7 과 같은 방식으로 --log /dev/null 로

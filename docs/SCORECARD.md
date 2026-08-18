@@ -88,7 +88,7 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 | **T11** | 자막 박스를 통일한 릴스가 완주율이 높다 | 규격 [`docs/REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §5 · 구현 `brand/templates/reel-frame.html`+`brand/reel-frame.css` · 소스 게이트 `scripts/make-storyboard.sh` · 픽셀 게이트 `scripts/check-render.py` (`--reel`) | **완주율** | **45~50%** (2026 가이드 "매우 우수" 구간) · 통일 전 대비 상승 | 각 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` (2026-08-16) — 릴스 게시 0편이라 층 2는 `G2` 이후 |
 | **T12** | 슬로건 단독 편이 프로필 방문을 만든다 | `docs/WORKFLOW.md` 게시 체크리스트 3 (월 1회 편성) | 프로필 방문율 | 슬로건 편 ≥ 계정 평균 × 1.5 | 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` |
 | **T13** | 열린 착지(묻고 만다) 편이 닫힌 착지(행동을 준다) 편보다 공유/도달이 높다 | 규격 [`docs/REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §4 · 계약 `scripts/check-storyboard.py` **S31** (테스트 13건) · 템플릿 `brand/templates/reel-frame.html` · [ADR-0017](decisions/0017-open-landing.md) — **카드뉴스**: 규격 [`docs/RECIPES.md`](RECIPES.md) 토론형 레시피 · 주제 [`docs/TOPICS.md`](TOPICS.md) 갈림 지수 · 계약 `scripts/check-slides.py` 토론형 게이트 27~31·33(테스트 21건) · 템플릿 `brand/templates/cardnews.html` `fork` · [ADR-0022](decisions/0022-cardnews-debate-format.md) | 공유/도달 | **릴스** 열린 평균 ≥ 닫힌 평균 × 1.2 · **카드뉴스** 토론형 ≥ 같은 서브토픽 정보형 | 각 3편(면당) | 2026-08-18 | 2027-02-18 | `✅배선됨` 🔴 **릴스 대조군 0**(게시 0편) · **카드뉴스 대조군 1쌍 확보, 게시 0** — 토론형 `2026-08-18-아기가된첫째`(R7) ↔ 정보형 `2026-08-08-형제갈등`(R4), 둘 다 P2/형제 갈등이라 **소재가 같고 포맷만 다르다** |
-| **T14** | ③(검색하면 안 나오는 것)이 든 편이 없는 편보다 저장·공유가 높다 | `scripts/check-slides.py` **40** + `scripts/check-storyboard.py` **S54** (라벨·본문 일치·출처 실재) · 심판 `.claude/agents/manuscript-referee.md` (③이 진짜인지) · 범위 [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) | 공유/좋아요 비 | ③ 보유 평균 ≥ 미보유 평균 × 1.2 | 각 3편 | 2026-08-19 | 2027-02-19 | `✅배선됨` 🔴 **대조군 주의** — 게이트가 전 편에 ③을 강제하면 미보유 편이 안 생겨 `T4`·`T5` 와 같은 판정불가에 빠진다. 대조군은 **재고 편**(라벨링 시점에 ③ 없던 편)이 맡는다 |
+| **T17** | ③(검색하면 안 나오는 것)이 든 편이 없는 편보다 저장·공유가 높다 | `scripts/check-slides.py` **40** + `scripts/check-storyboard.py` **S54** (라벨·본문 일치·출처 실재) · 심판 `.claude/agents/manuscript-referee.md` (③이 진짜인지) · 범위 [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) | 공유/좋아요 비 | ③ 보유 평균 ≥ 미보유 평균 × 1.2 | 각 3편 | 2026-08-19 | 2027-02-19 | `✅배선됨` 🔴 **대조군 주의** — 게이트가 전 편에 ③을 강제하면 미보유 편이 안 생겨 `T4`·`T5` 와 같은 판정불가에 빠진다. 대조군은 **재고 편**(라벨링 시점에 ③ 없던 편)이 맡는다 |
 
 **현재 12/12줄 · 배선 12/12 — `G1` 유지 (2026-08-19).** 상한이 찼다 —
 다음 이식 규칙은 가장 오래된 미판정 규칙을 먼저 내려야 들어온다 (지속 규칙 2).
@@ -133,8 +133,8 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 | **R24** | 아이 호칭 | 서술문이 아이를 부름 (`친구들`·`어린이 여러분`·`얘들아`·`우리 친구`). **인용 대사는 제외** | `T1` — 수신자는 부모다 |
 | **R25** | 병치 누락 | `series: B`인 편에 `compare`/`before_after` 장이 없음 | `T3` |
 | **R26** | 약속 무라벨 | cta 장에 `cta_promise` 없음 또는 오값 (`negative`\|`regular`\|`none`) | `T5` |
-| **R40** | 밀도 무라벨 | `meta.json` 에 `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 파일이 레포에 없음 | `T14` — **라벨 없으면 영영 판정 불가** |
-| **S54** | 밀도 무라벨 (릴스 F3) | `storyboard.json` `meta.density` 위와 같음. **F1 은 적용 범위 밖** | `T14` |
+| **R40** | 밀도 무라벨 | `meta.json` 에 `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 파일이 레포에 없음 | `T17` — **라벨 없으면 영영 판정 불가** |
+| **S54** | 밀도 무라벨 (릴스 F3) | `storyboard.json` `meta.density` 위와 같음. **F1 은 적용 범위 밖** | `T17` |
 
 > 🔴 **R22·R26은 "금지"가 아니라 "라벨 강제"다.** 무엇을 썼는지 적게 만드는 것이
 > 층 2 판정의 유일한 전제다. 라벨이 없으면 데이터가 와도 편을 가를 수 없다.
