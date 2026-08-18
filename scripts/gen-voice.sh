@@ -183,7 +183,13 @@ while IFS=$'\t' read -r id share maxsec short speed vname tone style text; do
   OUT="$DIR/voice/v-$id.mp3"
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
   #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
-  SIG="$tone|$vname|$speed|$short|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
+  # 🔴 **지시문 «전문»을 서명에 넣는다** (2026-08-19). 옛 서명은 `tone` 이름만 봤는데,
+  #    톤 이름이 그대로여도 **페르소나·style 문장을 고치면 낭독이 달라진다.** 그날 페르소나를
+  #    고쳤는데 --changed 가 「안 바뀜」으로 전부 건너뛰어, 옛 지시로 구운 음성이 그대로 남을 뻔했다.
+  #    주석에는 「연기 지시가 바뀌면 다시 굽는다」고 **적혀 있었다** — 서명이 안 보고 있었을 뿐이다.
+  STYLEH="$(printf '%s' "$style" | cksum | cut -d' ' -f1)"
+  SIG="$tone|$vname|$speed|$short|$STYLEH|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
+  # 🔴 자막(text)은 **언제나 마지막 칸**이다 — ship-check ②-2 가 마지막 칸으로 자막을 읽는다.
   if [ "$CHANGED" = "1" ] && [ -f "$OUT" ] && [ -f "$LEDGER" ] && \
      LEDGER="$LEDGER" ID="$id" TEXT="$SIG" python3 -c '
 import json, os, sys
@@ -250,6 +256,14 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
       else
         awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
       fi
+    # 🔴 **셋 다 상한을 넘으면 «가장 짧은 것»을 남긴다** (2026-08-19 실측으로 추가).
+    #    옛 코드는 이 경우를 아예 안 다뤄서 **첫 테이크를 길이도 안 보고 안고 갔다.**
+    #    LONGEST 모드가 「또박또박한 쪽 = 긴 쪽」을 고르는데, 전부 이상치일 때는 그 논리가
+    #    뒤집힌다 — 이상치들 사이에서 긴 쪽은 «또박또박»이 아니라 «더 튄 것»이다.
+    #    실측: 폭 20.5 「왜 싫은지는 묻지도 않았더라」가 상한 4.07초인데 **8.35초**로 남았다.
+    #    같은 줄을 앞서 구웠을 때는 3.95초였다 — 규칙이 더 나쁜 테이크를 고른 것이다.
+    elif [ "$OK" = "0" ] && [ "$BOK" = "0" ]; then
+      awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
     fi
     if [ "$TAKE" = "1" ]; then
       mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"

@@ -90,6 +90,9 @@ def rule_for(vmap, d, cut, i, text):
     return None
 
 
+STYLE_MAX = 110
+
+
 def direct(vmap, d, cut, i, text):
     """(톤, 스타일 프롬프트, 속도) — 목소리 쪽. gen-voice.sh 가 쓴다."""
     r = rule_for(vmap, d, cut, i, text)
@@ -111,7 +114,25 @@ def direct(vmap, d, cut, i, text):
     #    나간다 — 소리는 났으니 아무도 못 잡는다. 그래서 규칙보다 화자를 위에 둔다.
     #    (규칙은 «어떻게 읽나»(톤·스타일·속도)를 정하고, 화자는 «누가 읽나»를 정한다.)
     name = (vmap.get("voices") or {}).get(speaker) or base.get("voice") or "Leda"
-    return r["tone"], f"{head}. {v.get('style','')}:", speed, name
+    style = f"{head}. {v.get('style','')}:"
+    # 🔴 **긴 지시문은 TTS 를 조용히 죽인다** (2026-08-19 실측).
+    #    같은 문장(「나만 급해졌어…」)·같은 보이스(Kore)로 지시문만 바꿔 재봤다:
+    #      · 125자 → **0/7**   · 100자 → 3/3   · 87자 → 4/4
+    #    실패는 「오디오 없음(finishReason=OTHER)」이라 이유를 안 준다 — 사람 눈에는
+    #    «API 가 불안정하다»로 보이고, 테이크 3번을 다 태우고서야 그 줄이 빠진다.
+    #    실제로 한 줄이 12번 연속 실패했고 원인을 찾는 데 굴린 횟수가 그보다 많았다.
+    # 🔴 **상한도 원인도 «확정»이 아니다.** 잰 것은 세 점뿐이고 100~125 사이는 안 재봤다.
+    #    길이가 기전이라는 것도 확인 못 했다 — 끝 절만 따로 붙인 87자는 3/3 이었고
+    #    페르소나만 쓴 것도 2/3 이라, 어느 한 문장이 범인은 아니었다. **길이가 측정된
+    #    사례들을 가르는 유일한 축**이라 거기에 건다. 110 은 «성공 확인선(100) 바로 위»다.
+    #    더 정확한 문턱이 필요해지면 그때 105·110·115·120 을 각 5회씩 재라.
+    if len(style) > STYLE_MAX:
+        raise SystemExit(
+            f"❌ 연기 지시문이 {len(style)}자다 (상한 {STYLE_MAX}). 이 길이에서 TTS 가 오디오를 안 낸다.\n"
+            f"   고칠 곳: brand/acting-map.json 의 personas 또는 그 톤의 style.\n"
+            f"   페르소나는 «누가 말하나»만 적는다 — «어떻게»는 톤 쪽이고, 두 곳에 쓰면 길이만 는다.\n"
+            f"   문제의 지시문: {style}")
+    return r["tone"], style, speed, name
 
 
 def face(vmap, d, cut):

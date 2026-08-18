@@ -115,7 +115,10 @@ for c in d.get("cuts", []):
         if sig is None:
             bad.append(f"{key}: 대장에 없다(출처 불명) — {t!r}"); continue
         # 대장 형식: 톤|보이스|속도|짧은문장보정|문장
-        baked = sig.split("|", 4)[-1]
+        # 🔴 **뒤에서 자른다.** 앞에서 n칸을 세면 서명에 칸이 하나 늘 때 조용히 깨진다
+        #    (2026-08-19 에 지시문 해시를 넣자마자 열 줄 전부 «다른 문장»으로 잘못 걸렸다).
+        #    자막은 언제나 마지막 칸이라는 것만 계약이다 — gen-voice.sh 의 SIG 주석과 짝이다.
+        baked = sig.rsplit("|", 1)[-1]
         if baked.strip() != str(t).strip():
             bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}")
 if bad:
