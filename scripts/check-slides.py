@@ -260,6 +260,14 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
 NEG_NO_SUBJ = re.compile(r"(?:는|은|ㄴ)\s*(?:게|것이|거)\s*아니")
 HAS_SUBJ = re.compile(r"(?:아이|아기|애|얘|엄마|아빠|저|제|우리)|[가-힣]+(?:이|가|은|는|한텐|에겐)\s")
 
+# 레포 루트 — 규칙 40 이 density.source 상대경로를 절대경로로 바꿀 때 쓴다.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _norm_ws(s):
+    """공백·줄바꿈 차이로 인용이 어긋나는 걸 막는다."""
+    return re.sub(r"\s+", "", s)
+
 
 def load_banned(path="data/banned-phrases.tsv"):
     """은유 금지 표현을 읽는다. (표현, 왜, 대안) 목록.
@@ -926,6 +934,44 @@ def check(folder, log_path="data/log.jsonl"):
         if cp not in ("negative", "regular", "none"):
             fails.append(f"26 라벨: cta 장의 cta_promise 가 «{cp or '없음'}» 입니다 — "
                          "negative|regular|none 중 하나여야 합니다 (SCORECARD T5)")
+
+    # 40. 정보 밀도 (T14) — 「검색하면 나오는 말」로만 본문을 채웠는가
+    #   🔴 기계는 «검색하면 나오나»를 판정할 수 없다. 그건 manuscript-referee 가 본다.
+    #   여기서 막는 건 두 가지뿐이다 — 라벨만 적고 본문엔 없는 것(유령 인용),
+    #   출처가 레포에 없는 파일을 가리키는 것(유령 출처). score-rules.py 의
+    #   「유령 배선」 검사와 같은 클래스다.
+    #   적용 범위 — 정보형 레시피(R1~R6)만. 토론형 R7 은 처방을 안 주는 게 설계라
+    #   «검색하면 안 나오는 항목»을 놓을 자리가 구조적으로 없다(RECIPES.md 토론형 절).
+    #   근거: docs/audits/2026-08-19-density-labeling.md — 재고 0/16
+    #   🔴 startswith("R") 를 쓰지 않는다 — R7 은 물론 R10 같은 미래 값도 걸러야 한다.
+    #   🔴 recipe 가 비어 있으면(라벨 자체가 없으면) 이 규칙은 안 돈다 — 레시피 라벨 강제는
+    #   다른 규칙의 일이다.
+    recipe = str((meta_obj or {}).get("recipe", "")).strip().upper()
+    if re.fullmatch(r"R[1-6]", recipe):
+        DENSITY_KINDS = ("quote", "threshold", "caveat")
+        dens = (meta_obj or {}).get("density")
+        if not isinstance(dens, dict):
+            fails.append("40 밀도: meta.json 에 density 가 없습니다 — "
+                         "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적으세요 (SCORECARD T14)")
+        else:
+            dk = str(dens.get("kind", "")).strip()
+            claim = str(dens.get("claim", "")).strip()
+            src = str(dens.get("source", "")).strip()
+            if dk not in DENSITY_KINDS:
+                fails.append(f"40 밀도: density.kind 가 «{dk or '없음'}» 입니다 — "
+                             f"{'|'.join(DENSITY_KINDS)} 중 하나여야 합니다")
+            if not claim:
+                fails.append("40 밀도: density.claim 이 비었습니다 — 본문의 그 문장을 그대로 적으세요")
+            else:
+                body = "".join(v for _, _, v, _ in fields)
+                if _norm_ws(claim) not in _norm_ws(body):
+                    fails.append(f"40 밀도: density.claim «{claim}» 이 본문에 없습니다 — "
+                                 "라벨만 있고 화면엔 없으면 밀도가 아닙니다")
+            if not src:
+                fails.append("40 밀도: density.source 가 비었습니다 — 근거 파일 경로를 적으세요")
+            elif not os.path.exists(os.path.join(ROOT, src)):
+                fails.append(f"40 밀도: density.source «{src}» 가 레포에 없습니다 — "
+                             "출처 없는 밀도는 절대룰 7 위반입니다")
 
     # 24. 아이 호칭 금지 (T1) — 수신자는 부모다
     #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는
