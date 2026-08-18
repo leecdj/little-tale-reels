@@ -8,7 +8,8 @@
   "sub": "저는 그게 겁인 줄만 알았어요.",
   "imgPrompt": "Flat cartoon illustration, a sunny neighborhood playground in the early afternoon, bright blue sky and green trees. A small red children's bicycle with the training wheels removed stands upright in the middle of the frame. DAD: short brown hair, ROUND GLASSES, wearing a LIGHT BLUE KNIT SWEATER, crouching behind the bicycle and holding the saddle, seen from behind and slightly to the side so his face is turned away from the viewer; he has EXACTLY two arms, two hands, two legs. MILLI: a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, the hair must not pass her ears), wearing a YELLOW RAINCOAT and RED RAIN BOOTS, standing on the ground beside the bicycle, already off the saddle, both feet planted on the ground, shaking her head and looking down; she has EXACTLY two arms, two hands, two legs, and both of her hands hang at her sides clearly away from the handlebar so that no limb overlaps or duplicates. Count carefully: only TWO people in the picture, FOUR arms total, FOUR hands total, FOUR legs total; the bicycle has exactly TWO wheels and TWO pedals. Warm pastel palette, thick clean outlines, flat cartoon style. TALL VERTICAL PORTRAIT composition, both figures and the bicycle placed in the UPPER HALF, the LOWER THIRD left as quiet empty sunlit ground so a caption can sit there. No text, no letters, no numbers.\n\n--- 참조: ~/dev/little-tale-marketing/brand/assets/character/milli-cut.png,~/dev/little-tale-marketing/brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene",
   "imgPos": "20%",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H6"
  },
  {
   "type": "quote",

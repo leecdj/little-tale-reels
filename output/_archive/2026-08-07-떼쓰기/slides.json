@@ -7,7 +7,9 @@
   "punch": "아이는 지금 무서워요",
   "sub": "저는 그날 그냥 안고 나왔어요.",
   "imgPrompt": "Flat cartoon illustration, a supermarket aisle with shelves of colourful boxes, a child lying on the floor mid-tantrum with eyes shut and mouth open crying, her mother crouching close with a calm patient face and one open hand, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 3:4 · 배경: scene",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "imgPos": "9% 44%",
+  "hook_layout": "H5"
  },
  {
   "type": "big",

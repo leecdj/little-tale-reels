@@ -7,7 +7,8 @@
   "punch": "아이는 답을 원한 게 아니에요",
   "sub": "저는 결국 “그냥 그런 거야”라고 했어요.",
   "imgPrompt": "Flat cartoon illustration, a walk home at sunset along a quiet street, a child looking up and pointing at the sky with one hand, mouth open asking, her mother beside her holding her other hand and looking down with a puzzled tired smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 3:4 · 배경: scene",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H2"
  },
  {
   "type": "compare",
