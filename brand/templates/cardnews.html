@@ -92,46 +92,107 @@
   /* **파랑** : 개념어 */
   b.cn { color: #4A7BC8; font-weight: 700; }
 
-  /* ── 1장 훅 (2026-08-15 개정) ─────────────────────────────────────
-     글자 4덩어리(배지+headline+punch+sub)가 화면 아래 40%를 덮어 그림의 주인공이
-     가려졌다. 배지+제목 2슬롯으로 줄이고, 그림 위에 찢어 붙인 종이를 얹는다.
-     정체성 앵커 = "아이가 만든 흔적". 앵커는 1장에만 산다(2~7장은 기존 그대로). */
+  /* ── 1장 훅 — 레이아웃 5안 로테이션 (2026-08-19) ───────────────────
+     왜 5안인가: 재고 훅 9편을 실제 프로필 그리드(3열·칸당 360px·3:4)로 재현하니
+     현행 판 6칸의 매스가 픽셀 단위로 같았다. 360px 칸에서 먼저 읽히는 건
+     매스와 색조지 종이 결이 아니다 — 질감만 바꿔도 그리드는 안 바뀐다.
+     그래서 축을 «매스 배치»로 잡고 질감을 2차 층으로 깔았다.
+     규격 원본: docs/superpowers/specs/2026-08-19-hook-layout-rotation-design.md §4 */
   .slide.hook { padding: 0; background: var(--bg-cream); }
-
-  /* 🔴 그림은 960px — 종이(453px)와 합이 1413 > 1350 이라 종이 밑으로 63px 들어간다.
-     897px 로 딱 맞추면 찢긴 틈으로 **그림이 아니라 배경색**이 비쳐 경계가 직선으로 보인다. */
-  .slide.hook .art { position: absolute; inset: 0 0 auto 0; height: 960px; overflow: hidden; }
-  .slide.hook .art img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%; }
-
-  /* clip-path 에는 box-shadow 가 안 먹는다 — 들림 효과는 별도 레이어로 깐다 */
-  .slide.hook .lift { position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
-                      box-shadow: 0 -10px 30px rgba(58,42,34,.16); z-index: 1; }
-
-  /* 🔴 clip-path 는 자식 요소까지 자른다 — 배지를 찢긴 경계(최대 40px) 위에 두면 잘린다.
-     진폭은 36px 이상이어야 한다. 20px 는 1080px 폭에서 직선으로 보였다. */
-  .slide.hook .paper {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
-    background: #FBF8F1; z-index: 2; padding: 84px 84px 0;
-    clip-path: polygon(0 40px, 12% 10px, 23% 34px, 34% 6px, 46% 30px, 57% 4px,
-                       68% 32px, 79% 8px, 89% 30px, 100% 12px, 100% 100%, 0 100%);
-  }
-
-  /* 배지 = 기존 kicker 필드. 회전 없음(2026-08-15 사용자 지시: 삐뚤어져 보인다) */
-  .slide.hook .badge { display: inline-block; margin-bottom: 30px;
+  .slide.hook .art { position: absolute; overflow: hidden; }
+  .slide.hook .art img { width: 100%; height: 100%; object-fit: cover; }
+  .slide.hook .badge { display: inline-block;
                        font-family: var(--font-display); font-size: 40px; color: #fff;
                        background: var(--accent); padding: 12px 32px; border-radius: 999px;
-                       box-shadow: 0 5px 14px rgba(58,42,34,.20); }
-
-  /* 제목은 2줄로 끝난다 — 72px × 12자 ≈ 864px 로 종이 폭 912px 안에 들어온다 */
-  .slide.hook .hl { font-size: 72px; font-weight: 800; line-height: 1.34;
-                    letter-spacing: -.025em; color: var(--ink-900); word-break: keep-all; }
-
+                       box-shadow: 0 5px 14px rgba(58,42,34,.20); white-space: nowrap; }
+  .slide.hook .hl { font-weight: 800; line-height: 1.34; letter-spacing: -.025em;
+                    color: var(--ink-900); word-break: keep-all; }
   /* 손으로 그은 형광 — 사각 블록이 아니라 불규칙 모서리 + 미세 회전 */
   .slide.hook .hl mark { background: none; color: inherit; position: relative;
                          display: inline-block; }
   .slide.hook .hl mark::after { content: ""; position: absolute; left: -6px; right: -6px;
     bottom: 1px; height: 18px; background: #FFE68A; z-index: -1;
     border-radius: 12px 20px 14px 18px / 10px 12px 8px 14px; transform: rotate(-.6deg); }
+
+  /* ── H1 · 하단 종이 (현행) — 수평 2분할, 아래 34% 밝음 · 찢김 ──
+     🔴 실측 3계명: ①clip-path 는 자식까지 자르므로 배지를 찢긴 경계(최대 40px) 아래에 둔다
+     ②그림이 종이 밑으로 63px 들어가야 한다 — 딱 맞추면 틈으로 배경색이 비쳐 직선으로 보인다
+     ③진폭 36px 미만은 1080px 폭에서 직선으로 보인다 */
+  .hook.hL-H1 .art { inset: 0 0 auto 0; height: 960px; }
+  .hook.hL-H1 .art img { object-position: center 46%; }
+  .hook.hL-H1 .lift { position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
+                      box-shadow: 0 -10px 30px rgba(58,42,34,.16); z-index: 1; }
+  .hook.hL-H1 .paper { position: absolute; left: 0; right: 0; bottom: 0; height: 453px;
+    background: #FBF8F1; z-index: 2; padding: 84px 84px 0;
+    clip-path: polygon(0 40px, 12% 10px, 23% 34px, 34% 6px, 46% 30px, 57% 4px,
+                       68% 32px, 79% 8px, 89% 30px, 100% 12px, 100% 100%, 0 100%); }
+  .hook.hL-H1 .badge { margin-bottom: 30px; }
+  .hook.hL-H1 .hl { font-size: 72px; }
+
+  /* ── H2 · 상단 종이 — H1 의 상하 반전. 제목이 먼저 읽히는 유일한 안 · 테이프 ── */
+  .hook.hL-H2 .art { inset: auto 0 0 0; height: 990px; }
+  .hook.hL-H2 .art img { object-position: center 56%; }
+  .hook.hL-H2 .lift { position: absolute; left: 0; right: 0; top: 0; height: 430px;
+                      box-shadow: 0 12px 30px rgba(58,42,34,.18); z-index: 1; }
+  .hook.hL-H2 .paper { position: absolute; left: 0; right: 0; top: 0; height: 430px;
+    background: #FDF6DC; z-index: 2; padding: 76px 84px 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 89% calc(100% - 32px),
+                       79% calc(100% - 6px), 68% calc(100% - 34px), 57% calc(100% - 4px),
+                       46% calc(100% - 30px), 34% calc(100% - 6px), 23% calc(100% - 36px),
+                       12% calc(100% - 10px), 0 calc(100% - 40px)); }
+  .hook.hL-H2 .badge { margin-bottom: 26px; }
+  .hook.hL-H2 .hl { font-size: 72px; }
+  /* 마스킹테이프 — 종이를 사진에 붙였다. 좌우 56px 은 그리드 크롭(34px) 안쪽이다 */
+  .hook.hL-H2 .tape { position: absolute; z-index: 3; width: 236px; height: 66px;
+              background: rgba(222,208,180,.90);
+              border-top: 1px solid rgba(255,255,255,.55);
+              border-bottom: 1px solid rgba(58,42,34,.16);
+              box-shadow: 0 4px 14px rgba(58,42,34,.26); }
+  .hook.hL-H2 .tape::before, .hook.hL-H2 .tape::after { content: ""; position: absolute;
+    top: 0; bottom: 0; width: 12px; background: inherit;
+    clip-path: polygon(0 0, 100% 6%, 20% 20%, 100% 36%, 10% 52%, 100% 68%, 25% 84%, 100% 100%, 0 100%); }
+  .hook.hL-H2 .tape::before { left: -11px; transform: scaleX(-1); }
+  .hook.hL-H2 .tape::after  { right: -11px; }
+  .hook.hL-H2 .tape.l { left: 56px;  top: 386px; transform: rotate(-6.5deg); }
+  .hook.hL-H2 .tape.r { right: 56px; top: 400px; transform: rotate(5.5deg); }
+
+  /* ── H4 · 폴라로이드 — 전면 색면 + 정사각 액자. 배경색까지 바뀌어 그리드 대비 최대 ── */
+  .hook.hL-H4 { background: var(--bg-sky); }
+  .hook.hL-H4 .frame { position: absolute; top: 84px; left: 190px; width: 700px;
+    background: #fff; padding: 24px 24px 58px; border-radius: 6px;
+    box-shadow: 0 22px 48px rgba(58,42,34,.22); transform: rotate(-1.8deg); z-index: 2; }
+  .hook.hL-H4 .frame .art { position: relative; width: 652px; height: 652px; border-radius: 2px; }
+  .hook.hL-H4 .frame .art img { object-position: center 44%; }
+  .hook.hL-H4 .txt { position: absolute; left: 84px; right: 84px; top: 906px; z-index: 3; }
+  .hook.hL-H4 .badge { margin-bottom: 26px; }
+  .hook.hL-H4 .hl { font-size: 76px; }
+
+  /* ── H5 · 좌우 분할 — 그리드에서 유일한 세로 2분할 · 오려붙임 ──
+     🔴 .art 를 «보이는 폭»으로 좁혀야 한다. 캔버스 전체로 두면 가로 넘침이 0 이라
+        object-position 의 가로값이 아무 일도 안 한다(2026-08-18 이 버그를 실제로 밟았다). */
+  .hook.hL-H5 .art { inset: 0 0 0 620px; }
+  .hook.hL-H5 .art img { object-position: 84% 44%; }
+  .hook.hL-H5 .paper { position: absolute; left: 0; top: 0; bottom: 0; width: 620px; z-index: 2;
+    background: #FCF7EE; padding: 0 48px 0 80px;
+    display: flex; flex-direction: column; justify-content: center;
+    box-shadow: 14px 0 34px rgba(58,42,34,.18);
+    /* 가위로 자른 세로 경계 — 직선이되 미세하게 흔들린다 */
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 9%, calc(100% - 10px) 21%,
+                       100% 34%, calc(100% - 16px) 47%, 100% 60%, calc(100% - 8px) 72%,
+                       100% 85%, calc(100% - 13px) 100%, 0 100%); }
+  .hook.hL-H5 .badge { align-self: flex-start; margin-bottom: 28px; }
+  .hook.hL-H5 .hl { font-size: 56px; }
+
+  /* ── H6 · 벨럼 — 전면 균일 + 중앙 큰 글자. 글자가 주인공이 되는 유일한 안 ── */
+  .hook.hL-H6 .art { inset: 0; }
+  .hook.hL-H6 .art img { object-position: center 44%;
+                         filter: blur(5px) saturate(.62); transform: scale(1.06); }
+  .hook.hL-H6 .vellum { position: absolute; inset: 0; z-index: 2;
+                        background: rgba(251,248,241,.80); }
+  .hook.hL-H6 .txt { position: absolute; left: 56px; right: 56px; top: 50%;
+                     transform: translateY(-50%); z-index: 3; text-align: center; }
+  .hook.hL-H6 .badge { margin-bottom: 38px; }
+  .hook.hL-H6 .hl { font-size: 86px; }
 
   /* ── 2) note : 노트 배경 + 흰 카드 얹힘 ──────────── */
   .slide.note { justify-content: center; padding: var(--safe) 76px calc(var(--safe) + 24px); }
@@ -571,7 +632,13 @@
  *   (fork 는 2026-08-18 신설 · screen 도 2026-08-18 신설, 핀 트리오 전용 ADR-0024).
  *   재고 11편에서 실제 쓰인 건 11종, cover는 지원만 되고 쓰인 편이 없다
  *   (DESIGN-STANDARD §1 리듬 — 연속 두 장 같은 타입 금지):
- *   hook     : {img, kicker?, headline, punch?, sub?, imgPos?}   그림 960px + 찢어 붙인 종이(배지+제목 2슬롯). punch·sub는 데이터만 보존(렌더 안 함). imgPos는 선택 — 없으면 CSS 기본 46%
+ *   hook     : {img, kicker?, headline, hook_layout?, imgPos?, punch?, sub?}
+ *              hook_layout = "H1"|"H2"|"H4"|"H5"|"H6" (없으면 H1). 5안 규격은
+ *                docs/superpowers/specs/2026-08-19-hook-layout-rotation-design.md §4
+ *              🔴 H3(가운데 띠)·H7(대각 분할)은 폐기됐고 번호는 재사용하지 않는다 —
+ *                 로그의 옛 줄이 다른 뜻으로 읽히면 A9 판정이 조용히 틀어진다.
+ *              imgPos = "46%"(세로만) 또는 "37% 44%"(가로 세로). H5 는 가로가 필수다.
+ *              punch·sub 는 데이터만 보존(렌더 안 함, 2026-08-15)
  *   note     : {bg?, kicker?, title, text?, art?, proof?}   노트 배경 + 흰 카드 (proof=찢긴 종이 근거칸, tx=rip일 때만 보임)
  *   quote    : {bg?, badge?, said, after?, mind?}      큰 대사 + 번호 배지 (mind=부모 속마음 하단 카드)
  *   list     : {bg?, kicker?, title, items[], img?, foot?}   번호 원 + 항목 박스. img는 항목 위 장면 그림, foot는 하단 마무리 문장
@@ -675,21 +742,43 @@ function slideHTML(s, i, total) {
   /* 훅에는 브랜드마크를 넣지 않는다 — 첫 장은 스크롤을 멈추는 자리라
    * 광고 신호가 보이면 그 자리에서 넘긴다. 릴스 훅 컷과 같은 규칙(2026-08-02). */
   if (s.type === "hook") {
-    /* 2026-08-15 개정 — punch·sub 는 렌더하지 않는다. 데이터는 지우지 않는다(P7).
-     * 브랜드마크는 여전히 없다: 첫 장에 로고가 보이면 광고 신호로 읽혀 그 자리에서 넘긴다. */
-    /* imgPos = 그 편만의 세로 크롭 위치. 기본값은 CSS 의 46%.
-     * 왜 편별인가: 그림마다 인물의 머리 높이가 달라 전역 46% 로는 어떤 편은 머리가
-     * **프레임 위쪽 모서리**에 잘린다(2026-08-15 전수 확인에서 4편). 아래쪽이 종이 밑으로
-     * 들어가는 건 가림이라 자연스럽지만, 위쪽 모서리 잘림은 그냥 잘못 찍은 사진으로 보인다.
-     * `%` 숫자만 허용한다 — esc()가 따옴표를 안 막아서 style 속성에 그대로 넣으면 안 된다. */
-    const pos = /^\d{1,3}%$/.test(String(s.imgPos || "")) ? s.imgPos : null;
-    inner = `
-      <div class="art"><img src="${esc(s.img)}" alt=""${pos ? ` style="object-position: center ${pos}"` : ""}></div>
-      <div class="lift"></div>
-      <div class="paper">
-        ${s.kicker ? `<div class="badge">${esc(s.kicker)}</div>` : ""}
-        <div class="hl">${fmt(s.headline)}</div>
-      </div>`;
+    /* 브랜드마크는 여전히 없다 — 첫 장에 로고가 보이면 광고 신호로 읽혀 그 자리에서 넘긴다.
+     * punch·sub 는 렌더하지 않는다. 데이터는 안 지운다(P7). */
+    const HOOK_LAYOUTS = ["H1", "H2", "H4", "H5", "H6"];
+    /* 🔴 모르는 값·빈 값은 H1 로 떨어진다 — 재고 18편이 이 필드 없이 존재한다.
+     *    폐기된 H3·H7 이 로그에 남아 있어도 여기서 H1 로 읽힌다. */
+    const L = HOOK_LAYOUTS.includes(s.hook_layout) ? s.hook_layout : "H1";
+    cls += ` hL-${L}`;
+
+    const rawPos = String(s.imgPos || "").trim();
+    const pos = /^\d{1,3}%( \d{1,3}%)?$/.test(rawPos)
+      ? (rawPos.includes(" ") ? rawPos : `center ${rawPos}`)
+      : null;
+    const IMG = `<img src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>`;
+    const HEAD = `${s.kicker ? `<div class="badge">${esc(s.kicker)}</div>` : ""}
+        <div class="hl">${fmt(s.headline)}</div>`;
+
+    if (L === "H4") {
+      inner = `<div class="frame"><div class="art">${IMG}</div></div>
+        <div class="txt">${HEAD}</div>`;
+    } else if (L === "H6") {
+      inner = `<div class="art">${IMG}</div>
+        <div class="vellum"></div>
+        <div class="txt">${HEAD}</div>`;
+    } else if (L === "H5") {
+      /* 🔴 H5 만 소스 줄바꿈을 버리고 흘린다. 강제 개행 뒤에 자동 접힘이 겹치면
+       *    「아이」 같은 한 낱말이 혼자 떨어진다(2026-08-18 실측). 흘리면 균형 있게 앉는다.
+       *    그래서 cardnews-writer 는 아무것도 안 바꾼다 — 계약은 12자×2줄 그대로다. */
+      inner = `<div class="art">${IMG}</div>
+        <div class="paper">${s.kicker ? `<div class="badge">${esc(s.kicker)}</div>` : ""}
+          <div class="hl">${fmt(String(s.headline || "").replace(/\n/g, " "))}</div></div>`;
+    } else {
+      /* H1 · H2 — 찢어 붙인 종이. lift 는 clip-path 에 box-shadow 가 안 먹어서 따로 깐다 */
+      inner = `<div class="art">${IMG}</div>
+        <div class="lift"></div>
+        <div class="paper">${HEAD}</div>
+        ${L === "H2" ? `<div class="tape l"></div><div class="tape r"></div>` : ""}`;
+    }
   } else if (s.type === "quote") {
     inner = `${BRAND}
       <div class="spacer"></div>
