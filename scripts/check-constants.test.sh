@@ -80,4 +80,17 @@ else
   ok "compose 에 GAP 없음 (voSec 이 유일한 권위)"
 fi
 
+
+# 🔴 세션이 여럿이다 — **고정 이름 임시파일**은 전부 오염 경로다 (CLAUDE.md ④).
+#    2026-08-18 렌더 사고(한 편의 착지·CTA 가 다른 편 내용으로 나갔다)와 같은 형태다.
+#    새 임시파일이 `$$` 없이 들어오면 여기서 걸린다.
+echo "▶ 임시파일이 세션마다 갈라져 있나 (CLAUDE.md ④)"
+BADTMP="$(grep -nE '/tmp/lt-[a-z-]+\.txt' scripts/*.sh 2>/dev/null | grep -v '\$\$' || true)"
+if [ -n "$BADTMP" ]; then
+  bad "고정 이름 임시파일이 있다 — \$\$ 로 가르고 trap 으로 치워라:"
+  printf '      %s\n' "$BADTMP"
+else
+  ok "임시파일이 전부 세션별(\$\$)"
+fi
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

@@ -129,7 +129,11 @@ echo "▶ 밀리 목소리 · 보이스=$VOICE · 기준속도=${SPEED}배(톤�
 python3 scripts/acting-direction.py "$DIR" --check >/dev/null || {
   echo "❌ 연기 지시를 못 찾은 자막이 있다:"; python3 scripts/acting-direction.py "$DIR"; exit 1; }
 
-python3 - "$SRC" "$DIR" > /tmp/lt-voice-list.txt <<'PY'
+# 🔴 임시파일은 **세션마다 가른다.** 고정 이름이면 두 세션이 동시에 돌 때 서로의 목록을
+#    덮어써서 «다른 편 자막으로 굽는» 사고가 난다 (CLAUDE.md ④ · 2026-08-18 렌더 사고와 같은 형태).
+LIST="/tmp/lt-voice-list.$$.txt"
+trap 'rm -f "$LIST"' EXIT
+python3 - "$SRC" "$DIR" > "$LIST" <<'PY'
 import importlib.util, json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 def mod(name, path):
@@ -159,8 +163,21 @@ import json,sys
 d=json.load(open(sys.argv[1],encoding='utf-8'))
 print(1 if any(c.get('voSec') for c in d.get('cuts',[])) else 0)" "$SRC")"
 [ "$LONGEST" = "1" ] && echo "· 자리가 음성을 따라가는 편 — **가장 긴 테이크**를 고릅니다(또박또박한 쪽)"
-OVER=0; SKIP=0; ODD=0
-rm -f /tmp/lt-voice-done.txt
+OVER=0; SKIP=0; ODD=0; FAILED=""
+
+# 🔴 대장은 **줄마다 즉시** 쓴다 — 끝에서 한 번에 쓰면 중간에 한 줄이 실패해 exit 할 때
+#    앞서 구운 것들의 기록이 통째로 날아간다. 그러면 **파일은 새것인데 대장은 옛것**이 되고,
+#    다음 --changed 가 멀쩡한 음성을 다시 굽거나(비용) 게이트가 거짓 불일치를 낸다.
+#    2026-08-19 에 실제로 났다: 열 줄 중 하나가 실패해 아홉 줄의 기록을 잃었다.
+ledger_put() {
+  LEDGER="$LEDGER" LID="$1" LSIG="$2" python3 -c '
+import json, os
+p = os.environ["LEDGER"]
+try: d = json.load(open(p, encoding="utf-8"))
+except Exception: d = {}
+d[os.environ["LID"]] = os.environ["LSIG"]
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)'
+}
 while IFS=$'\t' read -r id share maxsec short speed vname tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
@@ -174,7 +191,7 @@ try: d = json.load(open(os.environ["LEDGER"], encoding="utf-8"))
 except Exception: sys.exit(1)
 sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     printf '  · %-6s 그대로 (%s · 자막·톤 안 바뀜)\n' "$id" "$tone"; SKIP=$((SKIP+1))
-    printf '%s\t%s\n' "$id" "$SIG" >> /tmp/lt-voice-done.txt; continue
+    ledger_put "$id" "$SIG"; continue
   fi
 
   # 🔴 재굴림 — 자리에 들어오는 테이크가 나올 때까지 굴리고 **가장 짧은 것**을 남긴다.
@@ -244,7 +261,13 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
   else awk -v d="$BESTD" -v s="$share" -v m="$maxsec" 'BEGIN{exit !(d <= s + 0.05 && d <= m)}' && break; fi
   done
 
-  [ -n "$BESTD" ] || { echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 잠시 뒤 다시 돌려라"; exit 1; }
+  # 🔴 한 줄이 실패해도 **나머지는 굽는다.** 여기서 exit 하면 앞서 구운 줄들이 대장에 안 남고
+  #    (2026-08-19 에 아홉 줄을 잃었다), 뒤의 줄은 아예 안 구워져 왕복이 한 번 더 는다.
+  #    못 구운 줄은 대장에 안 적히므로 ship-check ②-2 가 **반드시 막는다** — 조용히 넘어갈 길이 없다.
+  if [ -z "$BESTD" ]; then
+    echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 이 줄만 다시: --only $id"
+    FAILED="$FAILED $id"; continue
+  fi
 
   # 자리 맞춤 — 남은 초과분만 **상한(1.12배) 안에서** 당긴다. 넘치면 그대로 두고 경고한다.
   FLAG=""
@@ -255,7 +278,7 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     BESTD="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | tr -d '\n')"
   fi
   rm -f "$OUT.pcm"
-  printf '%s\t%s\n' "$id" "$SIG" >> /tmp/lt-voice-done.txt
+  ledger_put "$id" "$SIG"
 
   # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게
   #    「음성이 컷 길이를 끌고 가는 구조」다. 고칠 곳은 자막(줄이기) 아니면 컷(늘리기)이다.
@@ -270,25 +293,12 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
   printf '  ✓ %-6s %-12s %-6s %4.2f배 %5.2f초/%s초 (테이크 %s%s)  %s%s\n' \
     "$id" "$tone" "$vname" "$speed" "$BESTD" "$share" "$TRIES" \
     "$([ "$PAD" = "1" ] && echo " · 짧은문장보정")" "$text" "$FLAG"
-done < /tmp/lt-voice-list.txt
-rm -f /tmp/lt-voice-list.txt
+done < "$LIST"
 
-# 🔴 대장 갱신 — «어떤 문장으로 구웠는지». 다음 --changed 가 이걸 보고 건너뛴다.
-#    --only 로 한 줄만 구웠으면 그 줄만 갈아 끼운다(나머지 기록을 지우면 전부 다시 굽는다).
-if [ -f /tmp/lt-voice-done.txt ]; then
-  LEDGER="$LEDGER" python3 - <<'PY'
-import json, os
-p = os.environ["LEDGER"]
-try: d = json.load(open(p, encoding="utf-8"))
-except Exception: d = {}
-for ln in open("/tmp/lt-voice-done.txt", encoding="utf-8"):
-    i, t = ln.rstrip("\n").split("\t", 1)
-    d[i] = t
-json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-PY
-  rm -f /tmp/lt-voice-done.txt
+if [ -n "$FAILED" ]; then
+  echo "❌ 못 구운 줄:$FAILED — 대장에 안 적혔으니 게이트가 막는다. 잠시 뒤 --only 로 다시 굽는다"
+  exit 1
 fi
-
 echo "✅ $DIR/voice/"
 [ "$SKIP" -gt 0 ] && echo "   · $SKIP 줄은 자막이 안 바뀌어 건너뛰었습니다 (그만큼 TTS 비용 0)"
 [ "$OVER" -gt 0 ] && echo "   ⚠️ $OVER 줄이 제 자리보다 깁니다 — 합성하면 다음 자막 위로 넘칩니다"
