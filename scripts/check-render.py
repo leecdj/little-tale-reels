@@ -247,8 +247,15 @@ def check(folder):
     #        필요해 과투자다. 여기서는 «필드는 있는데 렌더가 없다/오래됐다»만 잡는다.
     #     🔴 열여덟 편은 hook_layout 필드 자체가 없다(구세대 편) — 필드가 없으면
     #        아예 판정하지 않는다(아래 `if hl:` 가드).
+    #     🔴 A9의 `("hook", "cover")` 튜플을 그대로 베끼면 안 된다(2026-08-19 리뷰 라운드1
+    #        지적). A9가 그 둘을 같이 보는 건 hook_type·hook_ending이 타이포형 훅(cover)에도
+    #        적용되기 때문이다. hook_layout은 다르다 — cardnews.html에서 이 필드를 읽는 건
+    #        `s.type === "hook"` 분기 하나뿐이고, cover 분기는 hook_layout도 imgPos도 안 읽는다.
+    #        그래서 여기는 A9를 안 베끼고 `type == "hook"` 하나만 게이트로 쓴다 — cover로
+    #        전환된 편에 hook_layout 필드가 남아 있어도(예: intro2 트리오, ADR-0024) 렌더러가
+    #        아예 읽지 않는 필드로 편을 떨어뜨리면 안 된다.
     hook = slides[0] if slides else {}
-    hl = str(hook.get("hook_layout", "")).strip()
+    hl = str(hook.get("hook_layout", "")).strip() if hook.get("type") == "hook" else ""
     if hl:
         if hl not in ("H1", "H2", "H4", "H5", "H6"):
             fails.append(
@@ -270,8 +277,14 @@ def check(folder):
                     f"«{hl}» 로 바꾸고 재렌더를 안 했을 수 있다(mtime 휴리스틱이라 "
                     f"checkout 직후 등은 거짓 양성일 수 있다). "
                     f"`./scripts/rerender-cardnews.sh {folder} --only=0`")
-        # H5는 가로 crop 위치가 없으면 밀리가 종이 패널 뒤에 가려진다
-        if hl == "H5" and " " not in str(hook.get("imgPos", "")):
+        # H5는 가로 crop 위치가 없으면 밀리가 종이 패널 뒤에 가려진다.
+        # 🔴 템플릿(cardnews.html)은 `String(s.imgPos||"").trim()` 으로 먼저 다듬은 뒤에야
+        #    공백 유무를 본다(2026-08-19 리뷰 라운드1 지적) — 여기서 trim을 안 하면
+        #    " 44%" 같은 «앞에 공백 하나 붙은» 값은 R7이 "공백 있음"으로 오판해 통과시키는데
+        #    템플릿은 trim 후 "44%"로 읽어 가로값 없음으로 처리한다. R7이 있는 이유인 바로
+        #    그 결함을 조용히 통과시키게 된다 — 그래서 템플릿과 같은 순서(trim 먼저,
+        #    그다음 공백 판정)로 맞춘다.
+        if hl == "H5" and " " not in str(hook.get("imgPos", "")).strip():
             fails.append(
                 "R7 훅 레이아웃: H5 인데 imgPos 에 가로값이 없다(공백 없음) — "
                 "밀리가 종이 패널에 가린다. "
