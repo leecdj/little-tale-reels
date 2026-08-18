@@ -3,13 +3,13 @@
   "type": "hook",
   "img": "/assets/bike-01-hook.png",
   "kicker": "4~8세 부모님께",
-  "headline": "타기도 전에 “못해”\n결국 포기하고 돌아오셨죠",
+  "headline": "타기도 전에 “못해”\n결국 포기하고 돌아왔죠",
   "punch": "아이는 머릿속에서\n벌써 넘어져 봤어요",
   "sub": "저는 그게 겁인 줄만 알았어요.",
   "imgPrompt": "Flat cartoon illustration, a sunny neighborhood playground in the early afternoon, bright blue sky and green trees. A small red children's bicycle with the training wheels removed stands upright in the middle of the frame. DAD: short brown hair, ROUND GLASSES, wearing a LIGHT BLUE KNIT SWEATER, crouching behind the bicycle and holding the saddle, seen from behind and slightly to the side so his face is turned away from the viewer; he has EXACTLY two arms, two hands, two legs. MILLI: a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, the hair must not pass her ears), wearing a YELLOW RAINCOAT and RED RAIN BOOTS, standing on the ground beside the bicycle, already off the saddle, both feet planted on the ground, shaking her head and looking down; she has EXACTLY two arms, two hands, two legs, and both of her hands hang at her sides clearly away from the handlebar so that no limb overlaps or duplicates. Count carefully: only TWO people in the picture, FOUR arms total, FOUR hands total, FOUR legs total; the bicycle has exactly TWO wheels and TWO pedals. Warm pastel palette, thick clean outlines, flat cartoon style. TALL VERTICAL PORTRAIT composition, both figures and the bicycle placed in the UPPER HALF, the LOWER THIRD left as quiet empty sunlit ground so a caption can sit there. No text, no letters, no numbers.\n\n--- 참조: ~/dev/little-tale-marketing/brand/assets/character/milli-cut.png,~/dev/little-tale-marketing/brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene",
-  "imgPos": "20%",
+  "imgPos": "19% 44%",
   "hook_type": "거울-선언 복합형",
-  "hook_layout": "H6"
+  "hook_layout": "H5"
  },
  {
   "type": "quote",
@@ -84,7 +84,7 @@
    "==“넘어지면 어떻게 돼?”==라고 물어요",
    "아이가 말을 멈추면 거기서 그만해요"
   ],
-  "foot": "오늘 안 타도 괜찮아요.\n아이가 말한 것만으로 오늘은 됐어요.\n그 집 아이는 뭘 앞에 두고 “못해”라고 하나요?"
+  "foot": "오늘 안 타도 괜찮아요.\n아이가 말한 것만으로 오늘은 됐어요.\n“못해”는 언제부터 나올까요?"
  },
  {
   "type": "cta",

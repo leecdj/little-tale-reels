@@ -181,7 +181,8 @@
                        100% 34%, calc(100% - 16px) 47%, 100% 60%, calc(100% - 8px) 72%,
                        100% 85%, calc(100% - 13px) 100%, 0 100%); }
   .hook.hL-H5 .badge { align-self: flex-start; margin-bottom: 28px; }
-  .hook.hL-H5 .hl { font-size: 56px; }
+  /* 좁은 칼럼이라 한 줄이 두 줄로 접힌다 — balance 가 낱말 하나만 떨어지는 걸 줄인다 */
+  .hook.hL-H5 .hl { font-size: 56px; text-wrap: balance; }
 
   /* ── H6 · 벨럼 — 전면 균일 + 중앙 큰 글자. 글자가 주인공이 되는 유일한 안 ── */
   .hook.hL-H6 .art { inset: 0; }
@@ -766,12 +767,18 @@ function slideHTML(s, i, total) {
         <div class="vellum"></div>
         <div class="txt">${HEAD}</div>`;
     } else if (L === "H5") {
-      /* 🔴 H5 만 소스 줄바꿈을 버리고 흘린다. 강제 개행 뒤에 자동 접힘이 겹치면
-       *    「아이」 같은 한 낱말이 혼자 떨어진다(2026-08-18 실측). 흘리면 균형 있게 앉는다.
-       *    그래서 cardnews-writer 는 아무것도 안 바꾼다 — 계약은 12자×2줄 그대로다. */
+      /* 🔴 2026-08-19 정정 — 소스 줄바꿈을 **지킨다.**
+       *    처음엔 H5 만 줄바꿈을 버리고 흘렸다. 좁은 칼럼(492px)에서 「아이」 같은 한 낱말이
+       *    혼자 떨어지는 걸 막으려던 것이다. 그런데 카피가 길어지자 **두 문장이 이어붙어**
+       *    문장 한가운데서 끊겼다 — 재고 재배정에서 세 편이 이렇게 깨졌다:
+       *      「"미안해"는 절대 / 싫대요 사과를 시켜야 / 할까요?」
+       *      「아이 재우고 나면 못 / 해준 것만 떠올라요」   ← 「못 해준」이 갈라졌다
+       *    둘 중 문장 뭉갬이 더 나쁘다. 낱말 하나가 떨어지는 건 조판이 흔들리는 것이지만
+       *    문장이 뭉개지면 **뜻이 상한다.** 그래서 다른 안과 같이 <br> 로 끊고,
+       *    한 줄 안에서의 접힘만 text-wrap:balance 로 고르게 편다. */
       inner = `<div class="art">${IMG}</div>
         <div class="paper">${s.kicker ? `<div class="badge">${esc(s.kicker)}</div>` : ""}
-          <div class="hl">${fmt(String(s.headline || "").replace(/\n/g, " "))}</div></div>`;
+          <div class="hl">${fmt(s.headline)}</div></div>`;
     } else {
       /* H1 · H2 — 찢어 붙인 종이. lift 는 clip-path 에 box-shadow 가 안 먹어서 따로 깐다 */
       inner = `<div class="art">${IMG}</div>

@@ -3,13 +3,13 @@
   "type": "hook",
   "img": "/assets/sibling-01-hook.png",
   "kicker": "4~8세 부모님께",
-  "headline": "신발 신겨달라고 눕는\n아이 앞에 굳으셨죠",
+  "headline": "신발 신겨달라고 눕는\n아이 앞에서 굳으셨나요?",
   "punch": "아이가 못 하게 된 게 아니에요",
   "sub": "저는 동생 생기고 첫째만 혼냈어요.",
   "imgPrompt": "Flat cartoon illustration, an apartment entryway in the early morning, warm light from the hallway, small shoes lined up by the door, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, lying on her back on the entryway floor whining with her arms flopped out and ONE red rain boot off lying beside her, exactly two arms and two legs, Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, standing beside her holding the other small red boot, shoulders slack, seen from the side so his face is turned away from the viewer, exactly two arms, a baby stroller parked in the background seen FROM BEHIND with no baby visible and no baby face anywhere, warm pastel palette, thick clean outlines, flat cartoon, no text, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 3:4 · 배경: scene",
   "imgPos": "25%",
   "hook_type": "거울-선언 복합형",
-  "hook_layout": "H2"
+  "hook_layout": "H1"
  },
  {
   "type": "checklist",
@@ -79,7 +79,7 @@
   "bg": "peach",
   "kicker": "다시 보면",
   "title": "밖에서는 안 그러죠?\n집에선 아기가 돼도 되니까요",
-  "text": "==밖에선 참았다가 집에서 그러는 거예요.==\n그 집 첫째가 다시 해달라는 건 뭔가요?",
+  "text": "==밖에선 참았다가 집에서 그러는 거예요.==\n뭘 다시 해달라고 할까요?",
   "proof": "밖에선 혼자 잘 신죠?\n그런데 현관에만 오면 드러눕죠.\n아이는 [[관심]]을 집에서만 확인해요."
  },
  {
