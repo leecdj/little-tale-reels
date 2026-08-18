@@ -50,7 +50,20 @@ CAP_WIDTH_MAX = 19.0
 # 정보량이 이유 없이 반토막 난다.
 CAP_WIDTH_VOICED = 13.0
 CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
-CAP_MARKUP = ("//", "==", "[[")
+# 🔴 `==강조==` 는 2026-08-18 에 열렸다 (ADR-0034 ④ · T11 부분 개방).
+#    `//`(줄바꿈)와 `[[개념]]`(코랄 덩어리)은 자막에서 여전히 금지다 — 그 둘은 CTA 문법이다.
+CAP_MARKUP = ("//", "[[")
+# 강조 — **낱말 하나만 코랄**. 크기·굵기·폰트·위치·박스는 전부 고정이다.
+# 상한 없는 개방은 개방이 아니라 T11 폐기라, 컷당 1개·편당 3개를 같이 건다.
+EMPH_RE = re.compile(r"==([^=]+)==")
+EMPH_PER_CUT, EMPH_PER_EP = 1, 3
+# 훅 강도 (ADR-0034 ②) — 평서 라벨만 막는 약한 게이트다. 「강한 문장인가」는 기계가 못 본다.
+HOOK_NEG = ("안", "못", "아니")
+HOOK_NUM_WORDS = ("하나", "둘", "셋", "넷", "다섯", "한 가지", "두 가지", "세 가지", "네 가지")
+# 🔴 같은 클립에서 나온 인접 두 컷은 구간이 «이어지면» 안 된다 (ADR-0034 ①).
+#    0~2.5 / 2.5~5.0 을 연달아 붙이면 화면상 컷이 아니라 **그냥 연속 재생**이다 —
+#    「클립을 쪼갠다」가 아무 일도 안 하게 된다. 건너뛰어야(점프컷) 눈에 컷으로 보인다.
+JUMPCUT_GAP = 0.5
 
 # 🔴 2026-08-17 — 화면에 새로 나가게 된 글들의 상한. 전부 `brand/reel-frame.css` 와 계약 관계다.
 #   TITLE_MAX   `.ttl`    5.2cqw(=56px) · **띠 안쪽 950px**(padding 6cqw) → 한글 16.9자.
@@ -272,7 +285,11 @@ def cap_lines(cut):
 
 
 def cap_width(text):
-    """자막의 «한글 한 자» 단위 폭. 한글=1.0 · 공백=0.35 · 라틴/숫자/기호=0.55."""
+    """자막의 «한글 한 자» 단위 폭. 한글=1.0 · 공백=0.35 · 라틴/숫자/기호=0.55.
+
+    🔴 `==강조==` 표시는 **빼고 잰다** (ADR-0034 ④). 안 빼면 `==엄마==`(2자)가 6자로
+    세어져 폭 상한 13이 조용히 깎인다 — 강조를 쓸수록 자막이 짧아지는 이상한 게이트가 된다."""
+    text = EMPH_RE.sub(r"\1", str(text or ""))
     w = 0.0
     for ch in str(text or ""):
         if ch.isspace():
@@ -818,6 +835,41 @@ def check(folder):
             err.append(f"S38 컷{c.get('n')}: {c.get('sec')}초인데 클립 가용은 {avail}초 "
                        f"(클립 {CLIP_SEC}초 − clipFrom {cf}). 슬로모·정지 보정은 폐지됐다 "
                        f"(ADR-0032 ③) — 자막을 줄이거나 클립을 새로 구워라")
+
+    # ── S41. 훅 강도 ── ADR-0034 ②
+    _hooks = [c for c in cuts if c.get("seg") == "H"]
+    if _hooks:
+        _joined = " ".join(cap_text(x) for c in _hooks for x in cap_lines(c))
+        if not ("?" in _joined
+                or any(ch.isdigit() for ch in _joined)
+                or any(w in _joined for w in HOOK_NEG)
+                or any(w in _joined for w in HOOK_NUM_WORDS)):
+            err.append(f"S41 훅에 ?·숫자·부정어가 하나도 없다: {_joined!r} — 셋 중 하나는 "
+                       f"있어야 한다 (ADR-0034 ②). 평서 라벨은 훅이 아니다")
+
+    # ── S42. 같은 클립 인접 컷은 점프컷 ── ADR-0034 ①
+    for _a, _b in zip(cuts, cuts[1:]):
+        if _a.get("clip", _a.get("n")) != _b.get("clip", _b.get("n")):
+            continue
+        _end = float(_a.get("clipFrom") or 0) + float(_a.get("sec") or 0)
+        _start = float(_b.get("clipFrom") or 0)
+        if _start - _end < JUMPCUT_GAP - 0.001:
+            err.append(f"S42 컷{_b.get('n')} 이 컷{_a.get('n')} 과 같은 클립인데 구간이 "
+                       f"이어진다 ({_end:.2f}초 → {_start:.2f}초). {JUMPCUT_GAP}초 이상 "
+                       f"건너뛰어야 화면에 컷으로 보인다 — 이어 붙이면 그냥 연속 재생이다 "
+                       f"(ADR-0034 ①)")
+
+    # ── S43. 자막 강조 상한 ── ADR-0034 ④ · T11 부분 개방
+    _emph_total = 0
+    for c in cuts:
+        _k = sum(len(EMPH_RE.findall(cap_text(x))) for x in cap_lines(c))
+        _emph_total += _k
+        if _k > EMPH_PER_CUT:
+            err.append(f"S43 컷{c.get('n')} 에 강조가 {_k}개 — 컷당 {EMPH_PER_CUT}개다 "
+                       f"(ADR-0034 ④). 바뀌는 것은 «색 하나»뿐이다")
+    if _emph_total > EMPH_PER_EP:
+        err.append(f"S43 편에 강조가 {_emph_total}개 — 편당 {EMPH_PER_EP}개다. "
+                   f"상한 없는 개방은 개방이 아니라 T11 폐기다")
 
     # ── S47. 예상 총 길이 ── 🔴 계약이 «실물»을 보게 되는 자리다.
     # 넉 달 동안 계약은 Σcuts[].sec 만 봤고 커버·착지·CTA 는 그 밖의 필드라
