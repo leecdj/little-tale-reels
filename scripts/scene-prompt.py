@@ -82,6 +82,9 @@ Nothing else changes — same pose, same shoulders, same background, same framin
 #    나왔다(참조 두 장을 섞었다). 그래서 여기서 프롬프트에 서명을 직접 붙인다.
 SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
 
+# 프롬프트 본문이 영어라 배우도 영어로 부른다. 시트 서명과 같은 사람을 가리켜야 한다.
+EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER"}
+
 
 def signatures():
     """시트의 영문 서명 블록을 {한국어이름: 영문서명} 으로 읽는다."""
@@ -119,11 +122,17 @@ def props_block(d):
             + props + "\n")
 
 
-def cast_block(d, cut):
-    """이 컷에 나오는 배우의 서명만 붙인다."""
+def cast_block(d, cut, who=None):
+    """이 컷에 나오는 배우의 서명만 붙인다.
+
+    🔴 `who` 는 `acting-direction.people()` 이 준다 — 표정 목록과 **같은 판정**이어야 한다.
+      각자 텍스트를 훑으면 언젠가 어긋나고, 어긋나면 «서명은 붙었는데 얼굴엔 지시가 없는
+      배우»가 화면에 남는다. 그게 이번에 고친 병이다.
+    """
     sig = signatures()
-    text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
-    who = ["밀리"] + [n for n in ("엄마", "아빠") if n in text]
+    if who is None:
+        text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
+        who = ["밀리"] + [n for n in ("엄마", "아빠") if n in text]
     lines = "\n".join("· " + sig[n] for n in who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
@@ -149,14 +158,8 @@ def build(folder, only=None):
         if not got:
             sys.exit(f"❌ 컷{n}: 연기 지시를 못 찾았다 — brand/acting-map.json 을 먼저 고쳐라")
         tone, start, turn, end, shift = got
-        # 대본의 face 는 «끝 표정»을 덮어쓴다 (ADR-0018 ②)
-        end = str(c.get("face") or "").strip() or end
-        # 🔴 `faceStart` — «시작 표정»도 덮어쓴다 (2026-08-18 신설).
-        #    왜: acting-map 의 훅 규칙은 `seg: H` 로 먼저 걸려 **감정을 안 본다** — 겁먹은 훅도
-        #    「털어놓기(입술을 물고 눈은 아래)」로 고정된다. 깜깜한방 컷0 클립이 5초 내내
-        #    «짜증난 얼굴»로 나온 원인이 그것이었다. 감정 규칙을 늘리는 것은 음성 레인 소관이라
-        #    (ADR-0018 담당 분담) 여기서는 **대본이 덮어쓰는 자리**만 끝 표정과 대칭으로 넓혔다.
-        start = str(c.get("faceStart") or "").strip() or start
+        # 🔴 덮어쓰기(`cuts[].face`·`cuts[].faceStart`)는 `acting-direction.faces()` 안에서
+        #    적용된다 (ADR-0018 ②). 문자열이면 «감정의 주인» 몫, 딕셔너리면 배우별이다.
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
         close = "클로즈업" in str(c.get("scene", ""))
         frame = FRAME.format(hw="55-65%" if close else "30-45%")
@@ -179,28 +182,40 @@ def build(folder, only=None):
         if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
             frame += "\n" + LIST_PANEL
 
-        # 🔴 **표정은 «화자»의 얼굴에 붙는다** (2026-08-19 · parent 1호에서 잡았다).
-        #    옛 프롬프트는 표정 줄이 언제나 `her face` 였다 — 그림에서 «she」는 밀리다.
-        #    그래서 parent 편(감정의 주인이 엄마)에서 **엄마 표정이 프롬프트에 한 글자도
-        #    안 들어갔고**, 모델이 기본값인 «흐뭇하게 웃는 엄마»를 그렸다. 「십 분째 신발을
-        #    안 신어」의 급한 아침에 엄마가 웃고 있었고, 층 2 는 그걸 통과시켰다.
-        #    ADR-0033 이 화자 축을 세웠는데 **그림 쪽 배선이 안 따라와 있었다.**
-        subj = "the MOTHER" if speaker == "parent" else "Milli"
-        other = "Milli" if speaker == "parent" else "the other character"
+        # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도
+        #    카드뉴스·릴스 상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」).
+        #    바로 앞 판은 감정의 주인만 표정을 받고 상대역은 「plain face, not a big smile」
+        #    이었다. 그건 «흐뭇하게 웃는 엄마»를 급히 막은 것이지 연기가 아니다 — 빈칸을 다른
+        #    빈칸으로 바꾼 셈이고, 재고 5편 33컷 중 22컷이 그 상태였다.
+        #    이제 상대역도 3단(시작·전환·끝)을 `acting-map.json` 의 `face.other` 에서 받는다.
+        fs = vd.faces(vmap, d, c)
+        if not fs:
+            sys.exit(f"❌ 컷{n}: 상대역 표정(face.other)이 비었다 — "
+                     f"brand/acting-map.json 을 먼저 고쳐라 "
+                     f"(python3 scripts/acting-direction.py {folder} --check)")
+        who = list(fs)
+        subj = who[0]
+        ends = "\n".join(f"· {EN.get(k, k)}: {v[2]}" for k, v in fs.items())
+        starts = "\n".join(
+            f"· {EN.get(k, k)}: {v[0]} — and in the clip this face will pass through: {v[1]}"
+            for k, v in fs.items())
+        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items())
+
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d)
                 + f"BODY: {c.get('motion','')}\n"
-                f"🔴 FACE — this is the point of the shot, and it is **{subj}'s face**: {end}\n"
-                f"{subj}'s expression must read clearly at this size — eyebrows and mouth line first. "
-                f"🔴 Do NOT give {subj} a pleasant smile by default; draw exactly the face described above. "
-                f"{other} is present but is NOT the emotional subject of this shot — "
-                f"draw {other} doing what SCENE says, with a plain face, not a big smile."
-                + cast_block(d, c))
+                f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
+                f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
+                f"nobody in this room is furniture:\n{ends}\n"
+                f"Each expression must read clearly at this size — eyebrows and mouth line first. "
+                f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
+                f"that is not written above, you are drawing the wrong shot."
+                + cast_block(d, c, who))
         startp = SAME.format(frame=frame, diff=(
-            f"{subj}'s face has NOT arrived yet — {start}. "
-            f"This is the moment BEFORE the event of the shot. "
-            f"(In the clip {subj}'s face will pass through: {turn}.)")) + cast_block(d, c)
+            f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
+            f"expressions of the finished shot are NOT here yet:\n{starts}\n"
+            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who)
         out.append((n, tone, endp, startp, shift))
     return out
 
