@@ -303,7 +303,7 @@ H5(좌우 분할)는 밀리가 한쪽에 몰려야 스트립에 들어오고, H4
 1. **후보를 좁힌다** — `data/log.jsonl` 최근 3편에 쓴 안을 뺀다(A9). H1·H2·H4·H5·H6 5안
    (H3·H7은 폐기됐고 번호를 재사용하지 않는다) 중 2개 이상이 남는다.
 2. **점수를 잰다** — `python3 scripts/measure-hook-art.py brand/assets/{slug}-01-hook.png`
-   (Pillow·numpy 필요. 기본 python3엔 없다 — anaconda3 python3을 쓴다.)
+   (Pillow·numpy 필요. 기본 python3엔 없다 — 둘이 있는 python3을 쓰거나 `pip install pillow numpy`.)
 3. **남은 후보 중 최고점**을 `slides.json` 1장의 `hook_layout`에 적는다. 비워두면
    템플릿이 H1로 떨어진다(재고 18편이 이렇게 산다).
 4. **H5를 고르면 `imgPos`도 같이** — 출력의 `H5 imgPos:` 값을 `"91% 44%"` 꼴로(가로는
