@@ -1119,7 +1119,7 @@ def check(folder):
     #    반영하게 — 표정연기 일순위」). 문자열은 «감정의 주인» 한 명 몫이라 부모 얼굴을
     #    컷에서 집을 자리가 없었다. `{"밀리": "…", "엄마": "…"}` 로 배우를 집는다.
     #    파생은 그대로 기본이다 — 이건 여전히 덮어쓰기 자리다.
-    CAST = ("밀리", "엄마", "아빠")
+    CAST = ("밀리", "엄마", "아빠", "토리", "오냐")
     for c in cuts:
         motion = str(c.get("motion") or "").strip()
         for key in ("face", "faceStart"):
@@ -1458,7 +1458,14 @@ def check(folder):
     #    실제 파일은 렌더가 필요할 때 `render-reel-frames.sh` 가 본다.
     if not cta.get("img"):
         err.append("S15 cta.img 누락 — CTA에 장면 그림이 없으면 카드뉴스보다 확실히 약하다")
-    if cta.get("promise", "").count(PROMISE_PHRASE) != 1:
+    # 🔴 R5(연재형·SC 전용)는 정체성 문구가 다르다 — «매일 밤 한 장»(발행 리듬) 대신
+    #    «다음 편»(연재)이 정체성이다 (ADR-0037 · REEL-CTA-VARIANTS R5).
+    if cta.get("variant") == "R5":
+        if fmt != "SC":
+            err.append("S16 R5(연재형)는 SC 시트콤 전용이다 — F1~F3 은 R1~R4 로테이션 (ADR-0037)")
+        if "다음 편" not in cta.get("promise", ""):
+            err.append("S16 R5 promise 에 «다음 편» 예고가 없다 — 연재형의 정체성 문구다 (REEL-CTA-VARIANTS R5)")
+    elif cta.get("promise", "").count(PROMISE_PHRASE) != 1:
         err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
     if cta.get("follow") and cta["follow"] != FOLLOW:
         err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")

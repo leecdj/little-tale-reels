@@ -85,6 +85,23 @@ else
   ok "ship-check 는 길이·정지 상한을 계약에서 읽는다"
 fi
 
+# 🔴 배우 명단 사본 — 세 파일에 있다. 한 곳만 배우를 더하면 새 배우가 조용히 반려되거나
+#    프롬프트에서 빠진다 (2026-08-19 토리·오냐 등록 때 네 곳을 손으로 맞췄다).
+echo "▶ 배우 명단이 세 파일에서 같나"
+C1="$(grep -oE 'CAST = \([^)]*\)' scripts/acting-direction.py | head -1)"
+C2="$(grep -oE 'CAST = \([^)]*\)' scripts/check-storyboard.py | head -1)"
+if [ -n "$C1" ] && [ "$C1" = "$C2" ]; then
+  MISS=""
+  for n in 밀리 엄마 아빠 토리 오냐; do
+    echo "$C1" | grep -q "$n" || continue
+    grep -q "\"$n\"" scripts/scene-prompt.py || MISS="$MISS $n"
+  done
+  if [ -n "$MISS" ]; then bad "scene-prompt.py 에 배우가 빠졌다:$MISS"
+  else ok "배우 명단 일치 ($C1)"; fi
+else
+  bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
+fi
+
 echo "▶ 지운 상수가 되살아나지 않았나"
 if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
   bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"

@@ -39,7 +39,7 @@ MAP = os.path.join(ROOT, "brand", "acting-map.json")
 CARD_MAP = os.path.join(ROOT, "brand", "card-map.json")
 
 # 🔴 고정 캐스팅 — 배우는 이 셋뿐이다 (brand/assets/character/README.md 가 정본).
-CAST = ("밀리", "엄마", "아빠")
+CAST = ("밀리", "엄마", "아빠", "토리", "오냐")
 
 
 def subject(d):
