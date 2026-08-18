@@ -98,6 +98,28 @@ PROMISE_BY_SEC = 5    # §2: 약속은 1.5~5초 자리다
 # Kling 클립 길이. `clipFrom + sec` 이 이걸 넘으면 합성이 조용히 짧아진다 (S27)
 CLIP_SEC = 5
 
+# ── 🔴 길이·정지 예산 (ADR-0032) ─────────────────────────────────────────
+# 실측 (ffmpeg freezedetect n=0.003 d=0.4 · 재고 4편 전수):
+#   미워 60.9% · 거짓말 67.4% · 깜깜한방 50.0% · 말안듣는게아니에요 48.8% 가 **정지 화면**이었다.
+# 꼬리가 아니라 **컷 한가운데**서 얼어 있었고, 원인은 compose-reel.sh 가 「컷 > 클립」을
+# setpts(1.25배) + tpad(마지막 프레임 정지)로 때우는 것이었다. 음성판이 되면서 컷 길이를
+# 자막 낭독 시간이 정하게 된 것이 방아쇠다.
+#
+# 🔴 **K15(34~42초) 재론이 아니다.** K15 가 기각한 것은 「N초면 더 퍼진다」는 **도달 레버**고,
+#    이건 사용자 시청 판정(「너무 길다」)에서 나온 **상한**이다. 20/30초가 도달에 유리하다는
+#    주장은 하지 않는다 — 그래서 EXTERNAL-FACTS 에도 안 들어갔다. 하한은 여전히 없다.
+TOTAL_MAX = {"F1": 20.0, "F2": 20.0, "F3": 30.0}
+# 컷 하나가 화면에 머무는 상한. 2초 고정은 ADR-0018 이 실측으로 기각했다
+# (자막 폭 상한이 19 → 약 7 로 내려간다) — **재론 금지**.
+CUT_MAX_SEC = 3.0
+# 🔴 정지는 «비율»이 아니라 «초»로 잰다 (ADR-0032 ②). 비율은 **짧은 편에 불리하다** —
+#    꼬리가 고정이라 총 길이가 줄면 비율이 올라간다. 깜깜한방은 정지를 14.5 → 5.0초로
+#    줄여도 비율이 29.1% 라 20% 상한에 걸린다. 한 편만 통과시키는 자는 틀린 자다.
+TAIL_STILL_MAX = 5.0
+CTA_SEC = 2.5      # ADR-0032 ④ — ADR-0009 네 덩어리는 그대로. 초만 준다
+LAND_STILL = 2.5   # 열린 착지 카드만. 닫힌 착지는 마지막 컷 자막으로 흡수한다(정지 0)
+COVER_STILL = 0.0  # 커버는 정지가 아니라 **첫 컷 위 오버레이**다 (compose-reel.sh)
+
 # 🔴 정지 카드 길이 — **글자수 기반 읽기 시간**이다 (2026-08-18 사용자 지적: 「너무 느려」).
 # 자막은 5cqw 인데 착지 카드 글자는 6.2cqw 로 **훨씬 크고 두 줄뿐**이라 빨리 읽힌다.
 # 자막 기준 읽기 속도(초당 8자)를 그대로 쓰면 정지 화면이 길어져 리듬이 죽는다.
@@ -711,23 +733,53 @@ def check(folder):
             err.append(f"S22 컷{stray} 에 rank/label 이 있는데 형식이 {fmt} 다 — "
                        f"리스트 판은 F3 전용이다. 형식을 F3 로 두거나 필드를 빼라")
 
-    # ── S29. 착지 카드 길이 ── 글자수로 계산한 읽기 시간 범위 안이어야 한다.
-    # 🔴 열린 착지는 세는 글자가 다르다 — 질문 + 선택 두 칸이 takeaway 자리를 대신한다.
-    #    선택지는 «읽고 고르는» 글이라 그냥 읽는 글보다 오래 걸리지만, 상한(4.0초)이
-    #    이미 리듬을 지키고 있어 별도 계수를 두지 않는다.
-    if ins and (take or land_open):
-        chars = len(ins) + (
-            len(str(meta.get("landQ") or "")) + sum(len(str(x)) for x in (meta.get("landChoices") or []))
-            if land_open else len(take))
-        want = round(max(LAND_MIN, min(LAND_MAX, chars / CARD_CPS)), 1)
+    # ── S29. 착지 카드 길이 ── 🔴 ADR-0032 가 «글자수 기반»을 «고정»으로 바꿨다.
+    # 옛 규칙은 글자수 ÷ 12자/초 로 2.5~4.0초를 냈다. 그런데 정지 예산(꼬리 5초)이 생기면서
+    # 착지에 쓸 수 있는 초가 CTA(2.5) 를 빼면 **2.5초 하나뿐**이다. 계산할 게 없어졌으므로
+    # 계산을 지운다. 닫힌 착지는 정지 카드 자체가 없다 — 착지 문구가 마지막 컷 자막이 된다.
+    if landing == "open":
         got = meta.get("landSec")
         if got is None:
-            err.append(f"S29 meta.landSec 누락 — 글자 {chars}자면 **{want}초**다 "
-                       f"(초당 {CARD_CPS:.0f}자 · 하한 {LAND_MIN} · 상한 {LAND_MAX}). "
-                       f"정지 카드가 길면 리듬이 죽는다")
-        elif not (LAND_MIN - 0.05 <= float(got) <= LAND_MAX + 0.05):
-            err.append(f"S29 meta.landSec={got} — {LAND_MIN}~{LAND_MAX}초 범위다 "
-                       f"(글자 {chars}자면 {want}초 권장). 정지 화면이 길면 완주가 깎인다")
+            err.append(f"S29 meta.landSec 누락 — 열린 착지는 {LAND_STILL}초 고정이다 (ADR-0032 ④)")
+        elif abs(float(got) - LAND_STILL) > 0.05:
+            err.append(f"S29 meta.landSec={got} — {LAND_STILL}초 고정이다. "
+                       f"정지 예산이 꼬리 {TAIL_STILL_MAX}초뿐이고 CTA 가 {CTA_SEC}초를 쓴다")
+    elif meta.get("landSec"):
+        err.append(f"S29 landing=resolved 인데 meta.landSec={meta.get('landSec')} — "
+                   f"닫힌 착지는 정지 카드가 없다. 착지 문구는 **마지막 컷 자막**으로 "
+                   f"들어간다 (ADR-0032 ④ · 스펙 §3-3)")
+
+    # ── S40. 컷 하나가 3초를 넘지 않는다 ── ADR-0032 ①
+    for c in cuts:
+        if float(c.get("sec") or 0) > CUT_MAX_SEC + 0.001:
+            err.append(f"S40 컷{c.get('n')} 이 {c.get('sec')}초 — 상한 {CUT_MAX_SEC}초다. "
+                       f"자막을 줄이거나(음성판 폭 {CAP_WIDTH_VOICED}) 컷을 쪼개라 (ADR-0032)")
+
+    # ── S38. 컷이 «클립 가용 길이»를 넘지 않는다 ──
+    # 🔴 전에는 넘으면 슬로모(1.25배) + 마지막 프레임 정지로 때웠다. ADR-0032 ③ 이 그 길을
+    #    없앴으므로 이제 여기서 죽어야 한다. 고칠 곳은 자막(짧게)이나 클립(새로 굽기)이다.
+    for c in cuts:
+        cf = float(c.get("clipFrom") or 0)
+        avail = round(CLIP_SEC - cf, 2)
+        if float(c.get("sec") or 0) > avail + 0.001:
+            err.append(f"S38 컷{c.get('n')}: {c.get('sec')}초인데 클립 가용은 {avail}초 "
+                       f"(클립 {CLIP_SEC}초 − clipFrom {cf}). 슬로모·정지 보정은 폐지됐다 "
+                       f"(ADR-0032 ③) — 자막을 줄이거나 클립을 새로 구워라")
+
+    # ── S47. 예상 총 길이 ── 🔴 계약이 «실물»을 보게 되는 자리다.
+    # 넉 달 동안 계약은 Σcuts[].sec 만 봤고 커버·착지·CTA 는 그 밖의 필드라
+    # 계약 19.0초가 실물 29.0초였다. 실물은 ship-check.sh ③-2 가 ffprobe 로 다시 잰다.
+    if cta and float(cta.get("sec") or 0) != CTA_SEC:
+        err.append(f"S47 cta.sec={cta.get('sec')} — {CTA_SEC}초 고정이다 (ADR-0032 ④). "
+                   f"ADR-0009 네 덩어리는 그대로 두고 초만 줄인 것이다")
+    tail = (LAND_STILL if landing == "open" else 0.0) + float(cta.get("sec") or 0)
+    if tail > TAIL_STILL_MAX + 0.001:
+        err.append(f"S47 꼬리 정지가 {tail}초 — 상한 {TAIL_STILL_MAX}초다 (ADR-0032 ②)")
+    total = round(COVER_STILL + sum(float(c.get("sec") or 0) for c in cuts) + tail, 2)
+    cap_total = TOTAL_MAX.get(fmt)
+    if cap_total and total > cap_total + 0.001:
+        err.append(f"S47 예상 총 길이 {total}초 > {fmt} 상한 {cap_total}초 "
+                   f"(컷 {round(total - tail, 2)} + 꼬리 {tail}). 자막을 줄이거나 컷을 빼라")
 
     # ── S32. 한 화면이 머무는 시간 상한 ── 🔴 ADR-0018 ③ (사용자 확정 2026-08-18):
     #   *"장면을 2초로 다 컷팅하고 싶다 — 릴스는 빠를수록 집중한다."*
@@ -1011,9 +1063,12 @@ def check(folder):
         for hit in hapnida(cta.get(k)):
             err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
 
-    secs = sum(c.get("sec", 0) for c in cuts) + cta.get("sec", 0)
+    # 🔴 요약도 **예상 총 길이**로 낸다 (S47 과 같은 식). 전에는 커버·착지를 빼고 세서
+    #    요약이 실물보다 짧았고, 그 차이를 아무도 못 봤다.
+    secs = round(COVER_STILL + sum(c.get("sec", 0) for c in cuts)
+                 + (LAND_STILL if landing == "open" else 0.0) + cta.get("sec", 0), 2)
     caps = sum(len(cap_lines(c)) for c in cuts)
-    return err, {"secs": secs, "cuts": len(cuts), "caps": caps,
+    return err, {"secs": secs, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
                  "format": fmt, "variant": cta.get("variant")}
 
 
@@ -1032,8 +1087,10 @@ def main():
             print("   -", e)
         return 1
     if not a.quiet:
-        # 🔴 길이는 게이트가 아니라 **참고값**이다 (K15). 숫자를 보되 막지 않는다.
-        print(f"✓ 계약 통과 · {info['secs']}초 · 장면 {info['cuts']}컷 · "
+        # 🔴 2026-08-18: 길이는 이제 **게이트다** (S47 · ADR-0032). 옛 주석은 「참고값이다(K15)」
+        #    였는데, K15 가 죽인 것은 «도달 레버»고 여기 선 것은 «시청 상한»이다. 하한은 여전히 없다.
+        #    🔴 이 숫자는 «예상»이다 — 실물은 ship-check.sh ③-2 가 ffprobe 로 다시 잰다.
+        print(f"✓ 계약 통과 · {info['secs']} / {info['cap']}초 · 장면 {info['cuts']}컷 · "
               f"자막 {info['caps']}장(1종) · 형식 {info['format']} · CTA {info['variant']}")
     return 0
 

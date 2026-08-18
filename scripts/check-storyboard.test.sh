@@ -32,14 +32,15 @@ d = {
            "takeaway": "시계 대신 손바닥에 표시를 남긴다",
            # 🔴 2026-08-17 신설 — 아이 속마음. 착지 카드에 takeaway 와 짝으로 찍힌다
            "insight": "«나중에»가 언제인지 몰라요",
-           # 착지 카드 정지 시간 — S29 가 글자수로 계산한 범위(2.5~4.0초) 안이어야 한다
-           "landSec": 2.8,
+           # 🔴 landSec 은 **열린 착지에만** 있다 (ADR-0032 ④). 닫힌 착지는 정지 카드가
+           #    없고 착지 문구가 마지막 컷 자막으로 흡수된다 — 있으면 S29 가 반려한다
+           "speaker": "child",
            # 첫 댓글로 낼 질문 — 캡션에 넣으면 CTA 가 셋이 된다(절대룰 3)
            "ask": "우리 아이는 «나중에»를 어떻게 받아들이나요?"},
   "cuts": [
     {"n": 0, "kind": "scene", "seg": "H", "sec": 2, "motion": "옷자락을 꽉 쥔다.",
      "scene": "현관 앞", "emotion": "이별", "mirror": True,
-     "vo": ["그림자가 먼저 도착해 있어"]},
+     "vo": ["그림자가 왜 먼저 와 있어?"]},   # 훅에 ?·숫자·부정어 중 하나 (S41)
     # reveal — 아이의 생각이 부모 예상과 어긋나는 컷. mirror 와 같은 방식으로 표시한다
     # 🔴 자막에 «엄마»가 있는 이유 — S28. 상대가 자막에 한 번은 나와야 한다
     {"n": 1, "kind": "scene", "seg": "P", "sec": 3, "motion": "엄마가 몸을 돌린다.",
@@ -55,13 +56,13 @@ d = {
      "scene": "교실 앞", "emotion": "기쁨",
      "vo": ["이제 하나도 안 무서워"]},
   ],
-  "cta": {"sec": 5, "variant": "R1", "img": "cta.png",
+  "cta": {"sec": 2.5, "variant": "R1", "img": "cta.png",   # ADR-0032 ④ — 5초에서 줄였다
           "title": "이런 질문은 늘 갑자기 와요",
           "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
           "follow": "팔로우하고 받기",
           "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."},
 }
-cuts, cta = d["cuts"], d["cta"]
+meta, cuts, cta = d["meta"], d["cuts"], d["cta"]
 mut = os.environ.get("MUT", "")
 if mut:
     exec(mut)
@@ -79,14 +80,18 @@ OK="$(mk ok)"
 t "규격대로 쓴 대본은 통과"   "$(run "$OK")"  "계약 통과"
 t "통과는 exit 0"            "$(code "$OK")" "^0$"
 t "통과 줄에 형식이 찍힌다"   "$(run "$OK")"  "형식 F1"
-t "길이는 참고값으로만 찍힌다" "$(run "$OK")"  "19초"
+t "길이가 상한과 같이 찍힌다"  "$(run "$OK")"  "16.5 / 20.0초"
 
 echo "▶ 폐기된 v1 규칙이 되살아나지 않는가"
 # 🔴 K15 — 길이 고정은 기각됐다. 22초짜리도 60초짜리도 게이트가 막지 않는다.
 t "짧은 편을 길이로 막지 않는다" "$(run "$(mk short 'cuts[3]["sec"]=1; cuts[4]["sec"]=1')")" "계약 통과"
-# 🔴 길이는 안 막지만 **한 줄 3초**(S32)는 막는다 — 40초 컷은 자막을 여러 줄로 나눠야 한다
-t "긴 편도 길이로 막지 않는다" \
-  "$(run "$(mk long 'cuts[3]["sec"]=39; cuts[3]["vo"]=["그늘에 들어가니 사라졌어"]*13')")" "계약 통과"
+# 🔴 **여기가 K15 경계다** (2026-08-18 · ADR-0032 로 갱신).
+#    K15 가 기각한 것은 「34~42초면 더 퍼진다」는 **도달 레버**다. 그건 여전히 죽어 있다 —
+#    아래 «짧은 편» 테스트가 하한이 없음을 지킨다.
+#    새로 생긴 것은 **시청 상한**이다: 사용자 판정(「너무 길다」)에서 나왔고 도달을 주장하지
+#    않는다. 그래서 39초짜리 컷은 이제 «길어서»가 아니라 **컷 상한(S40)·총 길이(S47)** 로 죽는다.
+t "긴 컷은 이제 잡는다 (K15 가 아니라 ADR-0032)" \
+  "$(run "$(mk long 'cuts[3]["sec"]=39; cuts[3]["vo"]=["그늘에 들어가니 사라졌어"]*13')")" "S40 컷3"
 # ❌ 필수는 mirror 로 갈음됐다 — ❌ 문자가 없어도 통과해야 한다
 t "❌ 없어도 통과한다"          "$(run "$OK")"                                              "계약 통과"
 
@@ -202,9 +207,11 @@ echo "▶ 착지 종류 (S31)"
 # 🔴 S37(2026-08-18) 이후 열린 착지는 «우리 쪽»(side·sideWhy)까지 있어야 규격이다 —
 #    첫 댓글이 두 칸을 이어받아 «저희는 N번이에요» 를 붙이기 때문이다.
 OPEN='d["meta"].pop("takeaway"); d["meta"].update(landing="open", landQ="우리집은 어느 쪽인가요?",
-      landChoices=["먼저 다가가 안아준다", "스스로 올 때까지 기다린다"], landSec=3.5,
+      landChoices=["먼저 다가가 안아준다", "스스로 올 때까지 기다린다"], landSec=2.5,
       ask="먼저 다가가면 버릇이 될까요?", side=0, sideWhy="기다림은 벌로 읽혀요")'
 t "열린 착지가 통과한다"        "$(run "$(mk L_ok "$OPEN")")" "계약 통과"
+t "열린 착지의 landSec 이 2.5 가 아니면 잡는다" \
+  "$(run "$(mk L_sec "$OPEN"'; d["meta"]["landSec"]=3.5')")" "S29 meta.landSec"
 t "열린 착지는 takeaway 를 안 요구한다" \
   "$(run "$(mk L_notake "$OPEN")" | grep -c 'S18 meta.takeaway 누락')" "^0$"
 t "모르는 착지 종류를 잡는다"    "$(run "$(mk L_bad 'd["meta"]["landing"]="열림"')")" "S31 meta.landing"
@@ -400,7 +407,7 @@ t "정상 대본은 통과한다"        "$(run "$(mk g_ok)")"                  
 echo "▶ 첫 댓글 설계 (S37 — 2026-08-18)"
 # 🔴 사용자 주문("댓글을 자극적으로·가독성 있게·유도하도록")으로 생겼다.
 #    무른 질문은 답이 무한하고 대립이 없어 밝힐 «편»이 없다.
-OPEN37='d["meta"].update(landing="open", landQ="어느 쪽이세요?", landChoices=["기다린다","말한다"], takeaway=None); d["meta"].pop("takeaway")'
+OPEN37='d["meta"].update(landing="open", landQ="어느 쪽이세요?", landChoices=["기다린다","말한다"], landSec=2.5, takeaway=None); d["meta"].pop("takeaway")'
 t "무른 질문을 잡는다" \
   "$(run "$(mk n_soft "$OPEN37; d[\"meta\"].update(ask='다들 어떻게 하세요?', side=0, sideWhy='한 번에 하나면 해내요')")")" "S37 meta.ask 가 무른"
 t "우리 쪽을 안 밝히면 잡는다" \
@@ -421,6 +428,19 @@ t "버튼 문구 변경을 잡는다"  "$(run "$(mk t_btn  'cta["follow"]="팔�
 t "제품 줄 토씨 변경을 잡는다" "$(run "$(mk t_soft 'cta["soft"]="곧 나와요."')")"                  "S16 soft"
 t "정체성 문구 누락을 잡는다" "$(run "$(mk t_pro  'cta["promise"]="답할 말을 올려요."')")"         "S16 promise"
 t "CTA 합니다체를 잡는다"    "$(run "$(mk t_hap  'cta["title"]="이런 질문은 갑자기 옵니다"')")"    "S14 cta.title"
+
+echo "▶ 길이·정지 예산 (ADR-0032)"
+t "컷이 3초를 넘으면 잡는다" \
+  "$(run "$(mk b_cut  'cuts[0]["sec"]=3.4')")"                                    "S40 컷0"
+t "컷이 클립 가용을 넘으면 잡는다" \
+  "$(run "$(mk b_clip 'cuts[0]["sec"]=2.9; cuts[0]["clipFrom"]=3.0')")"           "S38 컷0"
+t "CTA 초가 2.5 가 아니면 잡는다" \
+  "$(run "$(mk b_cta  'cta["sec"]=5')")"                                          "S47 cta.sec"
+t "예상 총 길이가 형식 상한을 넘으면 잡는다" \
+  "$(run "$(mk b_tot  'cuts.extend([dict(cuts[-1], n=20+i) for i in range(3)])')")" "S47 예상 총 길이"
+t "닫힌 착지에 landSec 이 있으면 잡는다" \
+  "$(run "$(mk b_lr   'meta["landSec"]=2.5')")"                                   "S29 landing=resolved"
+t "예산 안쪽 대본은 통과한다" "$(run "$(mk b_ok)")"                                "계약 통과"
 
 echo "▶ 종료 코드"
 t "실패는 exit 1"           "$(code "$(mk e_fail 'cuts[0]["kind"]="title"')")" "^1$"
