@@ -150,7 +150,10 @@ CLIP_SEC = 5.04
 #    🔴 20초는 이번 작업 **초반에** 정한 값이고, 그때는 진짜 병이 정지(48.8~67.4%)라는 걸
 #    몰랐다. 그건 이미 꼬리 5초로 잡혔다 — 31초짜리 음성판의 정지 비율은 **16%** 다.
 #    「너무 길다」의 대상은 48초 + 정지 절반짜리였지 31초 + 정지 16% 가 아니다.
-TOTAL_MAX = {"F1": 32.0, "F2": 32.0, "F3": 30.0}
+TOTAL_MAX = {"F1": 32.0, "F2": 32.0, "F3": 30.0,
+             # SC(시트콤·ADR-0037): 실측 근거 — 2026-08-19 수집분에서 공감 코미디 축
+             # 상위 3편이 43·35·43초 (data/shorts/2026-08-19-육아-만화.json). 45는 그 바로 위다.
+             "SC": 45.0}
 # 컷 하나가 화면에 머무는 상한. 2초 고정은 ADR-0018 이 실측으로 기각했다
 # (자막 폭 상한이 19 → 약 7 로 내려간다) — **재론 금지**.
 # 🔴 3.0 → 4.5 (2026-08-19). 3.0 은 «컷당 자막 한 줄» 전제에서 나온 값이다.
@@ -206,7 +209,15 @@ CHOICE_MAX = 14        # `.frame.k .opts div` 4.2cqw · 칸 폭 ≈46% → 두 �
 CHOICES_N = 2          # 셋이 되는 순간 갈림이 아니라 객관식이 된다
 
 # 형식 탐색 — §6. 이긴 포맷이 아직 없으니 고정이 아니라 탐색이다.
-FORMATS = ("F1", "F2", "F3")
+FORMATS = ("F1", "F2", "F3", "SC")
+# 🔴 SC 비트 시트 (REEL-SITCOM §1 · S52). 순서가 곧 이야기 구조다 —
+#    setup(평화·계획) → trigger(발화) → esc(격화 1~2) → turn(반전) → button(버튼).
+#    esc 는 «같은 문제가 더 크게»지 새 문제가 아니다. turn 없는 시트콤은 상황 나열이다.
+SC_BEATS = ("setup", "trigger", "esc", "turn", "button")
+SC_BEAT_MIN = {"setup": 1, "trigger": 1, "esc": 1, "turn": 1, "button": 1}
+SC_BEAT_MAX = {"setup": 1, "trigger": 1, "esc": 2, "turn": 1, "button": 1}
+# S53 — 버튼(마지막 컷)의 교훈 표지. 시트콤은 처방하지 않는다 (REEL-SITCOM §1).
+SC_MORAL = ("깨달", "해보세요", "하세요", "해야 해", "필요해요", "중요해", "배웠")
 # F3 정보성 리스트 규격 (§6 F3). 항목 수 상한은 비용·길이 판단이다 —
 # 상한 5는 **픽셀 제약**이다(1차 렌더로 확정): 6항목이면 판 아랫변이 y1184 로 자막(y1272)과
 # 16px 만 남는다. 길이·비용도 같은 방향이다. 길이 «상한 규칙» 자체는 K15 로 기각됐다.
@@ -424,8 +435,14 @@ def check(folder):
             err.append(f"S1 컷{c.get('n')}: 없는 카드 {c['card']}")
 
     # ── S2. 폐기 필드 ── 렌더가 안 받는 걸 들고 있으면 승인본과 영상이 갈린다
+    # 🔴 beat 는 **SC 에서만 부활**했다 (2026-08-19 · ADR-0037). 재론 조건(«무엇이 달라졌나»):
+    #    폐기 사유가 「기계가 못 재는 라벨」이었는데, S52 가 존재·개수·순서를 기계로 잰다.
+    #    F1~F3 에서는 그대로 폐기다 — 이야기 비트가 없는 형식에 라벨만 얹으면 그때의 병이 돌아온다.
+    _fmt_s2 = (d.get("meta") or {}).get("format")
     for c in cuts:
         for k, why in DEAD_FIELDS.items():
+            if k == "beat" and _fmt_s2 == "SC":
+                continue
             if c.get(k):
                 err.append(f"S2 컷{c.get('n')}.{k}: 폐기된 필드 — {why}")
 
@@ -970,10 +987,49 @@ def check(folder):
             if len(_hist) >= SPEAKER_WINDOW - 1:
                 break
     _win = ([speaker] + _hist)[:SPEAKER_WINDOW]
-    if len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
+    # 🔴 SC 는 화자 로테이션(2:1)의 대상이 아니다 (ADR-0037 · 파일럿 화자는 사용자 확정).
+    #    ⚠️ 다만 이력 수집이 SC 편의 화자를 **섞어 읽는 것**은 그대로다 — 파일럿이 3편
+    #    쌓이면 F-편 검사가 SC 화자에 오염된다. 파일럿 종료 후 이력도 format 으로 걸러라.
+    if fmt != "SC" and len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
         err.append(f"S46 최근 {SPEAKER_WINDOW}편의 화자가 {_win} — parent 가 정확히 1편이어야 "
                    f"한다 (아이 2 : 부모 1 · ADR-0033 ⑦). 로테이션이 없으면 한쪽으로 쏠려 "
                    f"대조군이 안 생긴다 — 카드뉴스에서 실제로 그랬다")
+
+    # ── S52. SC 비트 시트 ── REEL-SITCOM §1 (ADR-0037)
+    # 🔴 «재밌게 쓰라»는 지시로는 재밌어지지 않는다 — 이 레포의 실패 형태 그대로다.
+    #    그래서 작법(SREP·룰 오브 쓰리·기승전결의 «전»)을 비트 필드로 받아 기계가 본다.
+    if fmt == "SC":
+        _scene_cuts = [c for c in cuts if c.get("kind") == "scene"]
+        _beats = [str(c.get("beat") or "").strip() for c in _scene_cuts]
+        for c, b in zip(_scene_cuts, _beats):
+            if b not in SC_BEATS:
+                err.append(f"S52 컷{c.get('n')} beat={b!r} — SC 편의 모든 장면 컷은 beat 가 "
+                           f"있어야 한다: {'·'.join(SC_BEATS)} (REEL-SITCOM §1)")
+        if all(b in SC_BEATS for b in _beats) and _beats:
+            from collections import Counter
+            _cnt = Counter(_beats)
+            for b in SC_BEATS:
+                lo, hi = SC_BEAT_MIN[b], SC_BEAT_MAX[b]
+                if not (lo <= _cnt.get(b, 0) <= hi):
+                    err.append(f"S52 비트 {b} 가 {_cnt.get(b, 0)}컷 — {lo}~{hi}컷이어야 한다. "
+                               f"특히 turn(반전) 없는 시트콤은 상황 나열이다 (REEL-SITCOM §1)")
+            # 순서: setup → trigger → esc… → turn → button (그 사이 역행 금지)
+            _order = [SC_BEATS.index(b) for b in _beats]
+            if _order != sorted(_order):
+                err.append(f"S52 비트 순서가 {_beats} — setup→trigger→esc→turn→button 순이어야 "
+                           f"한다. 격화 없이 반전이 먼저 오면 낙차가 없다 (REEL-SITCOM §1)")
+        # S53 — 버튼의 교훈 표지. 시트콤은 처방하지 않는다.
+        if _scene_cuts:
+            _btn_lines = " ".join(cap_text(l) for l in cap_lines(_scene_cuts[-1]))
+            _hit = [w for w in SC_MORAL if w in _btn_lines]
+            if _hit:
+                err.append(f"S53 버튼 컷에 교훈 표지 {_hit} — 시트콤은 처방하지 않는다. "
+                           f"마지막 웃음(버튼)으로 닫아라 (REEL-SITCOM §1 · S28 계열)")
+        # meta.gag — 어떤 개그 장치를 썼는지 선언 (REEL-SITCOM §2)
+        _gag = str(meta.get("gag") or "").strip()
+        if not _gag:
+            err.append("S52 meta.gag 가 없다 — 룰오브쓰리·콜백·아이러니·고정성격 중 무엇을 "
+                       "썼는지 적어라. 장치 없는 편은 웃길 계획이 없는 편이다 (REEL-SITCOM §2)")
 
     # ── S48. 닫힌 착지를 «잘라 붙이지» 마라 ── 스펙 §3-3
     if landing == "resolved" and take and cuts:
@@ -1166,9 +1222,14 @@ def check(folder):
         #   · 사이에 들어가는 드라마는 F1·F2 를 **번갈아** 쓴다 (대조군을 계속 만든다)
         #
         # 대가: F1·F2 표본이 절반 속도로 쌓인다 — 판정이 늦어진다. 사용자가 알고 택했다.
-        hist = format_history(folder)
+        # 🔴 SC(시트콤)는 **별도 파일럿 트랙**이다 (ADR-0037) — F-로테이션의 대상도,
+        #    이력도 아니다. SC 를 이력에 섞으면 «직전이 F3 가 아니다 → F3 를 내라»가
+        #    파일럿 때문에 오발한다.
+        hist = [f for f in format_history(folder) if f != "SC"]
         prev = hist[-1] if hist else None
         prev_drama = next((f for f in reversed(hist) if f in ("F1", "F2")), None)
+        if fmt == "SC":
+            prev = None                # 파일럿 트랙 — 로테이션 검사를 통째로 건너뛴다
         if prev is None:
             pass                       # 첫 편 — 무엇이든 된다
         elif prev != "F3":

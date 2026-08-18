@@ -549,4 +549,26 @@ mkdir -p "$D51/scenes" && : > "$D51/scenes/cut1.png"
 t "이미 구운 컷은 경고로 내린다" "$(run "$D51")" "🔺 S51 컷1.*막지 않습니다"
 t "구운 컷은 실패 목록에 안 들어간다" "$(run "$D51" | grep -c '   - S51')" "^0$"
 
+echo "▶ S52·S53 SC 비트 시트 (ADR-0037 · REEL-SITCOM §1)"
+# SC 픽스처: 기존 대본을 SC 로 뒤집고 비트를 단다. 장면 컷 6개 가정이 아니라
+# 실제 컷 수에 맞춰 비트를 배분한다 — 픽스처가 대본 구조에 결합하지 않게.
+SCOK='
+d["meta"]["format"]="SC"; d["meta"]["speaker"]="parent"; d["meta"]["gag"]="룰오브쓰리"
+sc=[c for c in cuts if c.get("kind")=="scene"]
+bs=["setup","trigger"]+["esc"]*(len(sc)-5)+["esc","turn","button"] if len(sc)>=5 else ["setup","trigger","esc","turn","button"][:len(sc)]
+for c,b in zip(sc,bs): c["beat"]=b
+'
+t "비트가 갖춰지면 통과" "$(run "$(mk sc_ok "$SCOK")")" "계약 통과"
+t "beat 없는 컷은 잡는다" "$(run "$(mk sc_nb "$SCOK"'
+sc[2].pop("beat")')")" "S52 컷.*beat"
+t "turn 이 없으면 잡는다" "$(run "$(mk sc_nt "$SCOK"'
+[c.update(beat="esc") for c in sc if c.get("beat")=="turn"]')")" "S52 비트 turn"
+t "순서 역행을 잡는다" "$(run "$(mk sc_ord "$SCOK"'
+sc[0]["beat"],sc[-2]["beat"]=sc[-2]["beat"],sc[0]["beat"]')")" "S52 비트 순서"
+t "버튼의 교훈 표지를 잡는다" "$(run "$(mk sc_moral "$SCOK"'
+sc[-1]["vo"]=["오늘 하나 깨달았어요"]')")" "S53 버튼"
+t "meta.gag 없으면 잡는다" "$(run "$(mk sc_gag "$SCOK"'
+d["meta"].pop("gag")')")" "S52 meta.gag"
+t "SC 는 F-로테이션을 안 받는다 (S12 무발동)"   "$(echo "$(run "$(mk sc_rot "$SCOK")")" | grep -c 'S12')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
