@@ -1253,4 +1253,62 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
 
+── "규칙 A9 훅 레이아웃 로테이션 (2026-08-19 — 훅 레이아웃 스펙 §5-1)"
+
+# 🔴 brief 원안의 `mk a9` 단독 픽스처는 meta.json 을 안 쓴다. check()는
+#    `if meta_obj is not None:` 일 때만 check_history() 를 부르므로, meta.json 이 없으면
+#    A9 를 아무리 심어도 check_history() 자체가 안 불려 테스트가 항상 초록으로만 나온다
+#    (검증해봄 — 이 파일 자체엔 meta.json 관련 문자열이 0개). meta() 로 실제 meta.json 을
+#    만든다. A1·A3·A4 가 같이 걸려 grep 결과가 섞이는 걸 막으려고, 아래 로그들엔 없는
+#    레시피·팔레트(R9·P9)를 이 편의 값으로 고른다.
+d="$(mk a9)"; meta "$d" R9 아빠 P9
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = "H4"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+
+echo "▸ A9 훅 레이아웃 — 최근 3편에 쓴 안은 못 쓴다"
+# 최근 3편이 H4·H2·H5 인 로그를 만든다 — H4 가 창 안에 있다
+cat > "$TMP/a9log.jsonl" <<'LOG'
+{"date":"2026-08-01","recipe":"R1","palette":"P1","casting":"엄마","hook_layout":"H4"}
+{"date":"2026-08-02","recipe":"R2","palette":"P2","casting":"아빠","hook_layout":"H2"}
+{"date":"2026-08-03","recipe":"R3","palette":"P3","casting":"엄마","hook_layout":"H5"}
+LOG
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log.jsonl" 2>&1)"
+t "최근 3편에 있는 안이면 실패" "$out" 'A9 훅 레이아웃'
+
+# 창 밖으로 밀어내면 통과해야 한다 — 4번째 줄을 더해 H4 를 3편 창 밖으로 민다
+cat > "$TMP/a9log2.jsonl" <<'LOG'
+{"date":"2026-08-01","recipe":"R1","palette":"P1","casting":"엄마","hook_layout":"H4"}
+{"date":"2026-08-02","recipe":"R2","palette":"P2","casting":"아빠","hook_layout":"H2"}
+{"date":"2026-08-03","recipe":"R3","palette":"P3","casting":"엄마","hook_layout":"H5"}
+{"date":"2026-08-04","recipe":"R4","palette":"P4","casting":"아빠","hook_layout":"H6"}
+LOG
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log2.jsonl" 2>&1)"
+# 🔴 brief 원안의 '^((?!A9 훅 레이아웃).)*$|검수' 는 부정 전방탐색이다 — t()가 쓰는
+#    grep -qE 는 POSIX ERE라 lookahead가 없어 이 패턴은 읽히는 뜻대로 동작하지 않는다
+#    (사용자 교정 2). 바로 아래(옛 줄 케이스)가 이미 쓰는 카운팅 형태로 바꾼다.
+t "창(3편) 밖으로 나가면 A9 가 안 뜬다" "$(echo "$out" | grep -c 'A9 훅 레이아웃')" '^0$'
+
+echo "▸ A9 — 로그에 hook_layout 이 없으면 건너뛴다 (재고 18편 대응)"
+cat > "$TMP/a9log3.jsonl" <<'LOG'
+{"date":"2026-08-01","recipe":"R1","palette":"P1","casting":"엄마"}
+{"date":"2026-08-02","recipe":"R2","palette":"P2","casting":"아빠"}
+LOG
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log3.jsonl" 2>&1)"
+t "옛 줄만 있으면 A9 를 안 건다" \
+  "$(echo "$out" | grep -c 'A9 훅 레이아웃')" '^0$'
+
+echo "▸ A9 — 폐기 번호는 유효값이 아니다"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = "H3"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log3.jsonl" 2>&1)"
+t "폐기된 H3 를 쓰면 실패" "$out" 'A9 훅 레이아웃.*(폐기|유효)'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

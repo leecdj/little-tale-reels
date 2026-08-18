@@ -121,27 +121,31 @@ def load_log(path):
 
 
 def hook_signature(slides):
-    """훅의 (유형, 마지막 줄 끝 2글자)를 뽑는다 — 규칙 A7·A8 과 로그 기록용.
+    """훅의 (유형, 마지막 줄 끝 2글자, 레이아웃)을 뽑는다 — 규칙 A7·A8·A9 와 로그 기록용.
 
     끝 2글자는 **종결 어미의 근사치**다. 형태소 분석기가 없어서 쓰는 대용이고,
     실측(2026-08-16)에서 잡으려던 것 — 재고 11편이 전부 `…셨죠` 로 끝난 것 — 은 이걸로 잡힌다.
     완벽하진 않다는 사실은 `docs/HOOKS.md` §5 에 적어뒀다.
+
+    레이아웃(2026-08-19 추가)은 **워딩 유형과 다른 축이다.** 묶지 않는다 —
+    묶으면 SCORECARD T2(거울형 vs 선언형) 판정이 오염된다(스펙 §7).
     """
     if not slides:
-        return None, None
+        return None, None, None
     h = slides[0]
     if h.get("type") not in ("hook", "cover"):
-        return None, None
+        return None, None, None
     ht = str(h.get("hook_type", "")).strip() or None
+    hl = str(h.get("hook_layout", "")).strip() or None
     raw = str(h.get("headline") or h.get("title") or "")
     lines = [l.strip() for l in raw.split("\n") if l.strip()]
     if not lines:
-        return ht, None
+        return ht, None, hl
     tail = re.sub(r'[^\w가-힣]+$', "", lines[-1])
-    return ht, (tail[-2:] if len(tail) >= 2 else None)
+    return ht, (tail[-2:] if len(tail) >= 2 else None), hl
 
 
-def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
+def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout=None):
     """최근 편들과 겹치는지 본다. `(실패 목록, 경고 목록)` 을 낸다.
 
     🔴 2026-08-18: 반환이 실패 하나였는데 A7-2(3극 밖 훅 유형)가 «막을 일은 아니지만
@@ -246,6 +250,32 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
         if hook_end and hook_end in prev_ends:
             fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
                          f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
+
+        # ── A9 훅 레이아웃 (2026-08-19 신설 — 훅 레이아웃 스펙 §5-1) ──
+        #   실측: 재고 훅 9편을 실제 프로필 그리드(3열·칸당 360px·3:4)로 재현하니
+        #   현행 판 6칸의 매스가 픽셀 단위로 같았다. 종이색도 하나로 고정이라 색조까지 같다.
+        #   🔴 창을 3편으로 잡는다 — 5안이므로 3편을 빼도 후보가 2개 남는다.
+        #      A7(훅 유형)이 2편인 건 3극뿐이라 3편 창이면 남는 게 0이 되기 때문이고,
+        #      여기는 안이 5개라 그 문제가 없다.
+        #   🔴 순수 난수를 쓰지 않는다 — 난수는 연속 중복을 낸다.
+        LAYOUT_N = 3
+        LAYOUTS_OK = ("H1", "H2", "H4", "H5", "H6")     # H3·H7 폐기. 번호는 재사용하지 않는다
+        if hook_layout:
+            if hook_layout not in LAYOUTS_OK:
+                fails.append(
+                    f"A9 훅 레이아웃: «{hook_layout}» 은 유효한 안이 아닙니다 "
+                    f"(H3·H7 은 폐기됐고 번호는 재사용하지 않습니다). "
+                    f"쓸 수 있는 값: {', '.join(LAYOUTS_OK)}")
+            else:
+                prev_layouts = [e.get("hook_layout") for e in log[-LAYOUT_N:]
+                                if e.get("hook_layout")]
+                if hook_layout in prev_layouts:
+                    left = [x for x in LAYOUTS_OK if x not in prev_layouts]
+                    fails.append(
+                        f"A9 훅 레이아웃: «{hook_layout}» 이 최근 {LAYOUT_N}편 {prev_layouts} 에 "
+                        f"이미 있음 — 남은 후보 {left} 중에서 고를 것. "
+                        f"어느 쪽이 그림에 맞는지는 "
+                        f"`python3 scripts/measure-hook-art.py <훅 그림>` 이 점수로 알려줍니다")
 
     return fails, warns
 
@@ -433,8 +463,8 @@ def check(folder, log_path="data/log.jsonl"):
     # 5. 이력 규칙 — meta.json 이 있어야 판정된다. 없으면 지어내지 말고 사람에게 넘긴다.
     #    🔴 위에서 이미 파싱한 meta_obj 를 재사용한다 — 같은 파일을 다시 열지 않는다.
     if meta_obj is not None:
-        _ht, _he = hook_signature(slides)
-        _hist_f, _hist_w = check_history(meta_obj, load_log(log_path), _ht, _he, kind)
+        _ht, _he, _hl = hook_signature(slides)
+        _hist_f, _hist_w = check_history(meta_obj, load_log(log_path), _ht, _he, kind, _hl)
         fails += _hist_f
         warns += _hist_w
     elif meta_broken:
@@ -1179,11 +1209,13 @@ def main():
             #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
             try:
                 _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
-                _ht, _he = hook_signature(_sl)
+                _ht, _he, _hl = hook_signature(_sl)
                 if _ht:
                     record["hook_type"] = _ht
                 if _he:
                     record["hook_ending"] = _he
+                if _hl:
+                    record["hook_layout"] = _hl
             except (OSError, ValueError):
                 pass
             with open(a.log, "a", encoding="utf-8") as f:
