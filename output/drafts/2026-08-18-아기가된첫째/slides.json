@@ -1,0 +1,86 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/babyagain-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "동생 재우고 왔더니\n첫째가 젖병을 물고 있다면?",
+  "punch": "그날 밤 답은 집마다 다를 거예요",
+  "sub": "저는 그 자리에서 웃어버렸어요.",
+  "imgPos": "52%",
+  "hook_type": "갈림길형",
+  "imgPrompt": "Flat cartoon illustration, a dim bedroom late at night lit by one small warm night light, a wooden baby crib pushed against the back wall with a soft blanket draped over its rail and a hanging mobile above it, the crib is empty and no baby is visible anywhere in the frame. Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, standing in the open doorway on the left having just come back, one hand still on the door frame, her eyebrows raised and mouth slightly open in surprise, seen in three-quarter view. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sitting on the rug in the middle of the room with both hands holding a baby bottle up to her lips, looking straight up at her mother with wide watchful eyes, testing what her mother will say. Exactly two arms and two legs each, only these two people in the frame, no baby and no baby face anywhere in the scene. Warm pastel palette, thick clean outlines, flat cartoon, TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there, no text, no letters, no numbers\n\n--- 참조: brand/assets/character/mom.png,brand/assets/character/milli.png · 비율: 9:16 · 배경: scene"
+ },
+ {
+  "type": "quote",
+  "bg": "cream",
+  "badge": "1",
+  "said": "“나도 아기 할래.”",
+  "after": "첫째가 젖병을 물고 그랬어요.",
+  "mind": "‘여섯 살인데 이러면 어쩌지.’\n혼내야 하나 싶어서 멈칫했어요."
+ },
+ {
+  "type": "script",
+  "bg": "sky",
+  "kicker": "그 밤 아이와의 대화",
+  "title": "저는 말문이\n막혔어요",
+  "lines": [
+   {
+    "who": "kid",
+    "name": "첫째",
+    "text": "나도 아기 할래."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "너 이제 여섯 살이잖아."
+   },
+   {
+    "who": "kid",
+    "name": "첫째",
+    "text": "그럼 나는 이제 안 예뻐?"
+   }
+  ]
+ },
+ {
+  "type": "note",
+  "bg": "butter",
+  "kicker": "뭐라고 대답해야 할까요?",
+  "title": "둘 다 첫째를\n지키려는 말이거든요",
+  "text": "받아주는 쪽은 ==마음==을, 선을 긋는 쪽은 ==자리==를 지켜요.",
+  "proof": "받아주면 첫째는 사랑을 확인하고, 대신 아기 자리에 더 머물러요.\n선을 그으면 첫째는 자기 자리를 지키고, 대신 그 밤에 서운해할 거예요.\n둘 다 잃는 게 있어서 집마다 답이 갈려요."
+ },
+ {
+  "type": "fork",
+  "bg": "cream",
+  "kicker": "여기서 답이 갈려요",
+  "title": "이런 상황에서, 뭐라고\n하는 게 좋을까요",
+  "aTag": "받아주는 집",
+  "a": "“그래, 오늘은\n아기 해도 돼.”",
+  "bTag": "선을 긋는 집",
+  "b": "“속상했구나.\n그래도 언니는 언니야.”"
+ },
+ {
+  "type": "big",
+  "bg": "sky",
+  "line": "어느 쪽이세요?"
+ },
+ {
+  "type": "note",
+  "bg": "butter",
+  "kicker": "어느 쪽이든",
+  "title": "첫째가 확인하려던 건\n[[내 자리]] 하나예요",
+  "text": "==아직 여기 있어도 되는지==를 물어본 거예요.",
+  "art": "/assets/character/mom-cut.png"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/babyagain-08-cta.png",
+  "title": "첫째 말에 답이 막혔던 밤",
+  "promise": "그 한 마디를\n[[매일 밤 한 장]]씩 올려요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V1",
+  "cta_promise": "regular",
+  "imgPrompt": "Flat cartoon illustration, a cosy living room sofa late at night with a warm floor lamp. Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, sitting on the sofa leaning down with her forehead gently touching her daughter's forehead, both of them laughing with their eyes closed. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sitting right beside her with both hands resting on her mother's arm, laughing too. A folded baby blanket sits neatly on the far arm of the sofa. Both faces fully visible in three-quarter view, exactly two arms each, only these two people in the frame, no baby and no baby face anywhere in the scene. Warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers\n\n--- 참조: brand/assets/character/mom.png,brand/assets/character/milli.png · 비율: 16:9 · 배경: scene"
+ }
+]

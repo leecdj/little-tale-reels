@@ -1,0 +1,272 @@
+#!/usr/bin/env bash
+# 🔴 게시 전 점검 — **인계 직전에 반드시 한 번.** 통과 못 하면 내보내지 않는다.
+#
+# 왜 생겼나 (2026-08-18 F3 1호 회고):
+# 이 세션에서 되돌린 것 대부분이 «만드는 법»을 몰라서가 아니라 **낡은 산출물을 내보내서**였다.
+#   · 대본을 고치고 프레임을 다시 안 렌더해 옛 자막이 나갔다
+#   · 음성을 다시 굽고 `fit-to-voice.py` 를 안 돌려 자막과 말이 어긋났다
+#     (`recompose-reel.sh` 가 그 단계를 아예 몰랐다)
+#   · 판 글귀를 바꾸고 판을 렌더해 보지 않아 「1. 라고 배려해요」가 나갔다
+#   · 커버를 만들어놓고 영상에 안 넣었다
+#
+# 공통 형태가 하나다: **A 를 고쳤는데 A 에서 파생된 B 가 옛것이다.**
+# 사람 눈으로는 안 보인다 — 파일은 멀쩡히 있고 스크립트도 성공으로 끝나기 때문이다.
+# 그래서 여기서 **파생 관계를 기계가 본다.**
+#
+# 🔴 이 검사가 **못 하는 것**: 좋은 영상인지는 못 본다. 그건 층 2(layer2.md)와 사람 몫이다.
+#    여기가 보는 건 «지금 파일들이 서로 아귀가 맞나» 하나다.
+#
+# 사용법: ./scripts/ship-check.sh output/drafts/{슬러그}
+# 종료 코드: 0 = 통과 · 1 = 실패
+set -uo pipefail
+DIR="${1:?폴더 경로가 필요합니다}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+SB="$DIR/storyboard.json"
+[ -f "$SB" ] || { echo "❌ storyboard.json 없음: $SB"; exit 1; }
+
+FAIL=0
+step() { printf '\n▶ %s\n' "$1"; }
+bad()  { printf '   ❌ %s\n' "$1"; FAIL=1; }
+ok()   { printf '   ✓ %s\n' "$1"; }
+note() { printf '   🔺 %s\n' "$1"; }
+
+echo "══ 게시 전 점검 — $DIR"
+
+step "① 계약"
+if OUT="$(python3 scripts/check-storyboard.py "$DIR" 2>&1)"; then
+  ok "$(printf '%s' "$OUT" | tail -1)"
+  printf '%s\n' "$OUT" | grep '🔺' | sed 's/^ */   /'
+else
+  printf '%s\n' "$OUT" | sed 's/^/   /'; bad "계약 실패"
+fi
+
+step "①-2 브랜드 워드마크 (ADR-0030)"
+# 🔴 편이 아니라 «템플릿»을 본다 — 커버 마크가 갈리면 그날 나가는 편 전부가 갈린다.
+#    편별 검사로 두면 첫 편에서 걸러도 템플릿은 그대로라 다음 편에 또 나온다.
+if OUT="$(./scripts/check-brand.sh 2>&1)"; then
+  printf '%s\n' "$OUT" | grep '✓' | sed 's/^ */   /'
+else
+  printf '%s\n' "$OUT" | grep -E '❌|      ' | sed 's/^ */   /'; bad "워드마크 불일치"
+fi
+
+step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
+# 🔴 mtime 으로는 못 잡는다 — `fit-to-voice.py` 가 storyboard.json 을 쓰므로 항상 대본이 더 새롭다.
+#    그래서 **내용을 본다**: voSec 이 실제 mp3 길이 + 숨과 같은가.
+python3 - "$DIR" <<'PY' || FAIL=1
+import json, os, subprocess, sys
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+if not (d.get("meta") or {}).get("voiced"):
+    print("   ✓ 자막만 나가는 편 — 해당 없음"); raise SystemExit(0)
+GAP, TOL = 0.15, 0.06
+def dur(p):
+    return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+                 "-of","csv=p=0",p], capture_output=True, text=True).stdout.strip() or 0)
+bad = []
+for c in d.get("cuts", []):
+    vs = c.get("voSec") or []
+    vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
+    if len(vs) != len(vo):
+        bad.append(f"컷{c['n']}: voSec {len(vs)}개 ≠ 자막 {len(vo)}줄"); continue
+    for i, w in enumerate(vs):
+        p = f"{D}/voice/v-{c['n']}-{i}.mp3"
+        if not os.path.exists(p):
+            continue
+        want = round(dur(p) + GAP, 2)
+        if abs(float(w) - want) > TOL:
+            bad.append(f"컷{c['n']}-{i}: 자리 {w}초인데 음성은 {want}초 — 어긋난다")
+    if abs(sum(vs) - float(c.get("sec") or 0)) > TOL:
+        bad.append(f"컷{c['n']}: sec {c.get('sec')} ≠ voSec 합 {round(sum(vs),2)}")
+if bad:
+    print("   ❌ 음성을 다시 굽고 fit-to-voice.py 를 안 돌린 것 같다:")
+    for b in bad[:6]: print("      -", b)
+    print("      → python3 scripts/fit-to-voice.py " + D + " 뒤 프레임 재렌더·재합성")
+    raise SystemExit(1)
+print("   ✓ 자막 자리와 음성 길이가 일치한다")
+PY
+
+step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
+# 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,
+#    그때 **다른 말이 나가는 영상**이 만들어진다. 2026-08-19 에 실제로 났다 —
+#    자막 한 줄을 지우자 뒷줄이 당겨지면서 옛 문장 음성이 새 자막 자리에 앉았다.
+#    `gen-voice.sh` 가 `voice/.lines.json` 에 «어떤 문장으로 구웠는지»를 남기므로 그걸 대조한다.
+#    🔴 대장에 없는 줄은 «무엇이 구워졌는지 모른다»는 뜻이라 통과시키지 않는다
+#    (`--say` 로 구워 넣으면 대장이 안 써진다 — 그 우회로가 이 검사의 존재 이유다).
+python3 - "$DIR" <<'TEXTMATCH' || FAIL=1
+import json, os, sys
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+if not (d.get("meta") or {}).get("voiced"):
+    print("   ✓ 자막만 나가는 편 — 해당 없음"); raise SystemExit(0)
+led_p = f"{D}/voice/.lines.json"
+if not os.path.exists(led_p):
+    print("   ❌ voice/.lines.json 이 없다 — 무슨 문장이 구워졌는지 알 수 없다")
+    print("      → ./scripts/gen-voice.sh " + D + " 로 다시 구우면 대장이 생긴다")
+    raise SystemExit(1)
+led = json.load(open(led_p, encoding="utf-8"))
+bad = []
+for c in d.get("cuts", []):
+    vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
+    for i, t in enumerate(vo):
+        key = f"{c['n']}-{i}"
+        if not os.path.exists(f"{D}/voice/v-{key}.mp3"):
+            bad.append(f"{key}: 음성 파일 없음 — {t!r}"); continue
+        sig = led.get(key)
+        if sig is None:
+            bad.append(f"{key}: 대장에 없다(출처 불명) — {t!r}"); continue
+        # 대장 형식: 톤|보이스|속도|짧은문장보정|문장
+        # 🔴 **뒤에서 자른다.** 앞에서 n칸을 세면 서명에 칸이 하나 늘 때 조용히 깨진다
+        #    (2026-08-19 에 지시문 해시를 넣자마자 열 줄 전부 «다른 문장»으로 잘못 걸렸다).
+        #    자막은 언제나 마지막 칸이라는 것만 계약이다 — gen-voice.sh 의 SIG 주석과 짝이다.
+        baked = sig.rsplit("|", 1)[-1]
+        if baked.strip() != str(t).strip():
+            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}")
+if bad:
+    print("   ❌ 자막과 음성이 다른 문장이다:")
+    for b in bad[:8]:
+        print("      -", b)
+    print("      → ./scripts/gen-voice.sh " + D + " (바뀐 줄만 다시 굽는다)")
+    print("      → 그 뒤 fit-to-voice.py · 프레임 재렌더 · 재합성")
+    raise SystemExit(1)
+print(f"   ✓ 자막 {sum(len(c.get('vo') or []) for c in d['cuts'])}줄이 구운 문장과 일치한다")
+TEXTMATCH
+
+step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
+newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
+LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
+if [ -z "$LATEST_FRAME" ]; then bad "frames/ 가 없다 — render-reel-frames.sh"
+elif ! newer "$LATEST_FRAME" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
+else ok "프레임 최신"; fi
+if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
+elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
+  bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel.sh $DIR"
+else ok "reel.mp4 최신"; fi
+
+step "③-2 실물 길이·정지 (ADR-0032)"
+# 🔴 **대본 합계로 재면 안 된다.** 계약이 보던 Σcuts[].sec 가 실물보다 10초 짧았고
+#    (깜깜한방 19.0 vs 29.0) 넉 달 동안 아무도 몰랐다. 여기서는 다 만든 mp4 를 다시 잰다.
+python3 - "$DIR" <<'BUDGET' || FAIL=1
+import json, re, subprocess, sys
+
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+meta, cta = d.get("meta") or {}, d.get("cta") or {}
+fmt = meta.get("format") or "F1"
+# 🔴 **상한을 여기 적지 않는다 — 계약에서 읽는다** (2026-08-19).
+#    여기에 사본을 두자마자 어긋났다: ADR-0032 가 F1 을 20 → 32 로 올렸는데 계약만 따라가고
+#    이 파일은 20 에 남아, **계약은 통과(30.32/32.0)하는 편을 실물 검사가 반려**했다.
+#    같은 병을 오늘만 네 번째 본다. 맞추지 말고 하나를 없앤다(canon: 같은 수치를 두 곳에서).
+import os
+import importlib.util as _il
+_sp = _il.spec_from_file_location("_cs", os.path.join("scripts", "check-storyboard.py"))
+_cs = _il.module_from_spec(_sp); _sp.loader.exec_module(_cs)
+TOTAL_MAX = _cs.TOTAL_MAX
+# 🔴 꼬리 정지도 계약에서 읽는다 — 같은 값이 `TAIL_STILL_MAX`(계약) / `TAIL_MAX`(여기)로
+#    **이름만 다르게** 두 곳에 있었다. 이름이 다르면 검사도 못 짝짓는다.
+TAIL_MAX, IN_CUT_RATIO = _cs.TAIL_STILL_MAX, 0.15
+# 🔴 임계는 **실측으로 골랐다** (2026-08-18). freezedetect 의 n 은 감도가 아니라 «허용 오차»라
+#    크게 잡을수록 정지로 센다. n=0.003 은 Kling 클립의 저모션까지 정지로 셌다
+#    (클립 하나가 5.04초 중 1.83초). n=0.001 에서 클립 6개가 전부 0.00초로 읽힌다.
+# 🔴 «컷 안 정지 0» 은 이 소재로 불가능하다 — 클립 자체가 컷 합의 ~10% 를 저모션으로 채운다.
+#    그래서 상한은 0 이 아니라 15% 다. 병(tpad)은 21%(옛 F3)였고 바닥은 9.8%(새 규격)다.
+N, DMIN = 0.001, 0.4
+mp4 = f"{D}/reel.mp4"
+
+tot = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+      "-of", "csv=p=0", mp4], capture_output=True, text=True).stdout.strip() or 0)
+out = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", mp4,
+      "-vf", f"freezedetect=n={N}:d={DMIN}", "-map", "0:v", "-f", "null", "-"],
+      capture_output=True, text=True).stderr
+
+# 🔴 **끝에서 안 끝난 정지 구간을 반드시 더한다.** freezedetect 는 스트림 끝에서 종료되지
+#    않은 구간의 freeze_duration 을 안 찍는데 그게 하필 **CTA 전체**다. 이 처리를 빼면
+#    게이트가 CTA 를 통째로 못 본다 — 실제로 첫 계산이 4편 모두 5초씩 과소 집계였다.
+spans, st = [], None
+for m in re.finditer(r"freeze_(start|duration): ([0-9.]+)", out):
+    kind, val = m.group(1), float(m.group(2))
+    if kind == "start":
+        st = val
+    else:
+        spans.append((st, val)); st = None
+if st is not None:
+    spans.append((st, max(0.0, tot - st)))
+
+land = 2.5 if str(meta.get("landing") or "resolved") == "open" else 0.0
+tail_len = land + float(cta.get("sec") or 0)
+tail_from = tot - tail_len
+cuts_len = sum(float(c.get("sec") or 0) for c in d.get("cuts", [])) or max(0.1, tail_from)
+
+still = round(sum(v for _, v in spans), 2)
+in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05), 2)
+tail = round(still - in_cut, 2)
+ratio = in_cut / cuts_len
+
+bad = []
+cap = TOTAL_MAX.get(fmt)
+if cap and tot > cap + 0.05:
+    bad.append(f"총 길이 {tot:.2f}초 > {fmt} 상한 {cap}초")
+if tail > TAIL_MAX + 0.05:
+    bad.append(f"꼬리 정지 {tail:.2f}초 > {TAIL_MAX}초 (착지 {land} + CTA {cta.get('sec')})")
+if ratio > IN_CUT_RATIO + 0.001:
+    where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans if a < tail_from - 0.05)[:160]
+    bad.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} > {IN_CUT_RATIO:.0%} — {where}")
+
+if bad:
+    print("   ❌ 길이·정지 예산 초과:")
+    for b in bad:
+        print("      -", b)
+    print("      → 자막을 줄이거나(폭 13) 컷을 쪼개세요. 슬로모·정지 보정은 폐지됐습니다(ADR-0032)")
+    raise SystemExit(1)
+print(f"   ✓ 총 {tot:.2f}/{cap}초 · 정지 {still:.2f}초 "
+      f"(꼬리 {tail:.2f}/{TAIL_MAX} · 컷 안 {in_cut:.2f} = {ratio:.0%}/{IN_CUT_RATIO:.0%})")
+BUDGET
+
+step "④ 픽셀 — 여기서 board.png 가 구워진다"
+if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
+  printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'
+else printf '%s\n' "$OUT" | sed 's/^/   /' | head -8; bad "픽셀 게이트 실패"; fi
+
+step "⑤ 사람이 «봐야» 하는 것이 굽어져 있나"
+# 🔴 **픽셀 게이트 뒤에 와야 한다** — board.png 를 굽는 게 그쪽이다.
+#    처음엔 이 검사가 앞에 있어서 «board.png 가 대본보다 낡았다»가 늘 떴다(2026-08-18 자체 발견).
+# 🔴 지시로 「확인하라」를 적어두면 안 본다 — 파일이 있어야 본다 (규칙 ⑨·⑯).
+FMT="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('format') or '')")"
+if [ "$FMT" = "F3" ]; then
+  if [ ! -f "$DIR/board.png" ]; then bad "board.png 없음 — 판을 안 봤다 (check-render.py --reel 이 굽는다)"
+  elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/board.png" "$SB"; then bad "board.png 가 대본보다 낡았다"
+  else ok "board.png — 👤 다 찬 판이 목록으로 읽히나"; fi
+fi
+CUTS="$(ls "$DIR"/scenes/cut*.png 2>/dev/null | grep -vc -- "-a\.png" || echo 0)"
+FACES="$(ls "$DIR"/faces/cut*.png 2>/dev/null | wc -l | tr -d ' ')"
+if [ "$FACES" -lt "$CUTS" ]; then bad "표정 대조표가 $FACES/$CUTS — ./scripts/face-sheet.sh $DIR"
+else ok "표정 대조표 $FACES컷 — 👤 섞인 감정은 전환에만 있다"; fi
+
+step "⑥ 층 2 검수"
+if OUT="$(python3 scripts/check-layer2.py "$DIR" 2>&1)"; then
+  printf '%s\n' "$OUT" | sed 's/^/   /' | head -8
+else printf '%s\n' "$OUT" | sed 's/^/   /' | head -6; bad "층 2 미완"; fi
+
+step "⑦ 인계 묶음"
+for f in reel.mp4 cover.png caption.txt comment.txt reel.srt; do
+  [ -f "$DIR/$f" ] && ok "$f" || note "$f 없음"
+done
+python3 - "$DIR" <<'PY'
+import json, subprocess, sys
+D = sys.argv[1]; d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+m = d.get("meta") or {}
+h = next((c for c in d["cuts"] if c.get("seg") == "H"), None)
+dur = float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",
+      f"{D}/reel.mp4"], capture_output=True, text=True).stdout.strip() or 0)
+print(f"   · 길이 {dur:.1f}초 · 커버 {m.get('coverSec',0)}초 · 훅 {h.get('sec') if h else '?'}초 "
+      f"· 착지 {m.get('landing','resolved')} · 형식 {m.get('format')}")
+PY
+
+echo
+if [ "$FAIL" = 0 ]; then
+  echo "✅ 게시 전 점검 통과 — 👤 board.png·faces/ 를 **눈으로 본 뒤** 인계하세요"
+  echo "   ./scripts/confirm.sh $DIR          # Buffer 연결 뒤 (ADR-0029)"
+  echo "   ./scripts/send-telegram.sh $DIR --stage queued   # 그 전까지는 이쪽"
+else
+  echo "❌ 게시 전 점검 실패 — 위 ❌ 를 먼저 고치세요"
+fi
+exit "$FAIL"

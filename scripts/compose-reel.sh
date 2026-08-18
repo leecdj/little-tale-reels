@@ -25,13 +25,31 @@ python3 - "$SRC" "$DIR" "$WORK" > "$WORK/build.sh" <<'PY'
 import json, os, shlex, subprocess, sys
 
 src, D, WORK = sys.argv[1], sys.argv[2], sys.argv[3]
-W, H, FPS, GAP = 1080, 1920, 30, 0.45     # GAP = 대사 사이 숨
+W, H, FPS = 1080, 1920, 30
+# 🔴 `GAP` 을 지웠다 (2026-08-19). 값이 0.45 였는데 fit-to-voice 는 0.15 다 —
+#    그 어긋남이 아래 205행 주석이 적어둔 사고(«줄마다 0.3초씩 벌어졌다»)의 원인이었다.
+#    그때 **쓰는 곳만 고치고 상수는 남겨둬서** 죽은 값이 다른 숫자로 앉아 있었다.
+#    되살리려는 사람이 0.45 를 그대로 쓰면 같은 버그가 돌아온다. 자리를 없앤다.
+#    (지금 음성 위치는 `voSec` 하나가 정한다 — 상수를 맞추는 대신 **하나를 지운** 결과다.)
 d = json.load(open(src, encoding="utf-8"))
 cuts, cta = d["cuts"], d.get("cta") or {}
 meta = d.get("meta") or {}
 # 착지 카드는 둘 다 있을 때만 나간다 — 행동만 있으면 잔소리, 속마음만 있으면 감상이다.
 # 길이는 `meta.landSec`(기본 4.5초). 🔴 `make-srt.py` 와 **같은 기본값**이어야 SRT 가 안 밀린다.
-LAND = float(meta.get("landSec") or 4.5) if (meta.get("insight") and meta.get("takeaway")) else 0.0
+# 착지 카드 길이 — `meta.landSec` 이 있으면 쓰고, 없으면 **글자수로 계산**한다.
+# 계약(S29)이 2.5~4.0초 범위를 강제한다: 정지 화면이 길면 리듬이 죽는다(2026-08-18 사용자 지적).
+def _land():
+    # 🔴 **열린 착지만** 정지 카드를 남긴다 (ADR-0032 ④). 닫힌 착지는 착지 문구가
+    # 마지막 컷 자막으로 흡수되므로 카드가 없다 — 계약 S29 가 landSec 을 오히려 반려한다.
+    # 길이는 계산하지 않고 **고정**이다: 꼬리 예산이 5초뿐이고 CTA 가 2.5초를 쓰므로
+    # 착지에 남는 건 2.5초 하나다. 계산할 게 없어졌으므로 계산을 지웠다.
+    if str(meta.get("landing") or "resolved") != "open":
+        return 0.0
+    return float(meta.get("landSec") or LAND_STILL)
+
+
+LAND_STILL = 2.5   # check-storyboard.py 의 LAND_STILL 과 **같은 값**이어야 한다
+LAND = _land()
 
 
 def dur(p):
@@ -44,6 +62,14 @@ def lines_of(c):
     return vo if isinstance(vo, list) else ([vo] if vo else [])
 
 
+# 🔴 커버는 **1프레임**이다 (2026-08-19 사용자 지시 「영상 들어가자마자 재생되도록」).
+#    1.0초로 두면 클립이 밑에서 움직여도 화면은 «제목판»으로 읽힌다 — 인스타는 0.5초에
+#    넘길지 정하는데 그 1초가 통째로 제목이었다. 훅 규칙(0.5초 안에 화면이 바뀐다)을
+#    커버가 정면으로 깨고 있었다.
+#    1프레임만 남기는 이유: 인스타는 **첫 프레임을 기본 썸네일**로 쓴다. 그러니 제목은
+#    썸네일에만 남고 시청자는 0초부터 움직임을 본다 — 둘 다 얻는다.
+COVER_FRAMES = 1
+CLIP_SEC = 5.04
 errs, out = [], []
 for c in cuts:
     n, sec = c["n"], c["sec"]
@@ -64,7 +90,9 @@ for c in cuts:
     # 뒷구간을 쓰면 같은 클립으로 «이미 움직이는 중»을 얻는다. 재생성이 0원이다.
     cf = float(c.get("clipFrom", 0) or 0)
     cd_ = dur(clip)
-    if cd_ and cf + sec > cd_ + 0.05:
+    # 🔴 컷이 클립보다 긴 것은 이제 **정상**이다(음성이 길이를 정하므로). 아래에서 늘려 채운다.
+    #    `voSec` 이 없는 편(자막만)에서는 옛 규칙 그대로 — 그 편은 컷이 클립을 넘으면 잘린다.
+    if cd_ and not c.get("voSec") and cf + sec > cd_ + 0.05:
         errs.append(f"컷{n}: clipFrom {cf}초 + 컷 {sec}초 = {cf + sec}초 > 클립 {cd_:.1f}초 "
                     f"— 조용히 잘립니다. clipFrom 을 줄이거나 컷을 줄이세요")
 
@@ -78,22 +106,53 @@ for c in cuts:
     # -ss 를 **입력 앞**에 둔다(입력 탐색) — 출력 타임스탬프가 0부터 다시 시작하므로
     # 아래 자막 overlay 의 `between(t,…)` 계산을 건드릴 필요가 없다.
     ins = (["-ss", f"{cf:.2f}"] if cf else []) + ["-i", clip]
-    fg = [f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,"
-          f"crop={W}:{H},fps={FPS},setsar=1[v0]"]
+    # 🔴 **슬로모·tpad 폐지** (ADR-0032 ③ · 2026-08-18).
+    # 전에는 컷이 클립보다 길면 ① 1.25배까지 setpts 로 늘리고 ② 나머지를 tpad 로
+    # 마지막 프레임 정지로 때웠다. 그 결과를 freezedetect 로 재니 재고 4편이
+    # **48.8~67.4% 가 정지 화면**이었다 — 꼬리가 아니라 컷 한가운데서 얼어 있었다.
+    # 이제 늘리지 않는다. 넘치면 계약(S38)이 대본에서 먼저 죽이고, 여기까지 왔다면
+    # 계약을 우회한 것이므로 **합성이 죽는 게 맞다.**
+    avail = round((cd_ or CLIP_SEC) - cf, 2)
+    if sec > avail + 0.05:
+        errs.append(f"컷{n}: {sec}초인데 클립 가용은 {avail}초 — 슬로모·정지 보정은 "
+                    f"폐지됐습니다(ADR-0032). 자막을 줄이거나 클립을 새로 구우세요")
+    vf = [f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}",
+          f"fps={FPS}", "setsar=1"]
+    fg = [f"[0:v]" + ",".join(vf) + "[v0]"]
     label, idx = "v0", 1
+    # 🔴 커버(제목)를 **첫 컷 위에** 얹는다 (ADR-0032 ④). 앞에 정지로 붙이지 않는다 —
+    #    정지가 훅 맨 앞에 오면 「0.5초에 화면이 바뀐다」가 원천적으로 불가능하다.
+    if n == cuts[0]["n"] and os.path.exists(f"{D}/frames/f-covov.png"):
+        ins += ["-i", f"{D}/frames/f-covov.png"]
+        fg.append(f"[{label}][{idx}:v]overlay=0:0:"
+                  f"enable='lt(n,{COVER_FRAMES})'[v{idx}]")
+        label = f"v{idx}"; idx += 1
+    # 🔴 자막 자리는 **음성 길이**가 정한다 (`voSec` · fit-to-voice.py). 없으면 균등 분할.
+    #   균등 분할은 «묵음으로 읽는» 편에서만 맞다. 목소리를 얹으면 줄마다 길이가 달라서
+    #   균등하게 자르는 순간 자막이 말과 어긋나고, 그 어긋남은 컷마다 누적된다.
+    vs = c.get("voSec") or []
     share = sec / max(1, len(ls))
+    bounds = []
+    acc = 0.0
+    for i in range(max(1, len(ls))):
+        w = float(vs[i]) if i < len(vs) else share
+        bounds.append((acc, acc + w)); acc += w
     for i in range(max(1, len(ls))):
         png = f"{D}/frames/f-{n}-{i}.png"
         if not os.path.exists(png):
             errs.append(f"컷{n}-{i}: frames/f-{n}-{i}.png 없음"); continue
-        start, end = i * share, (i + 1) * share
+        start, end = bounds[i]
         ins += ["-i", png]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='between(t,{start:.2f},{min(end, sec):.2f})'[v{idx}]")
         label = f"v{idx}"; idx += 1
 
     seg = f"{WORK}/seg-{n}.mp4"
-    cmd = ["ffmpeg", "-nostdin", "-y", "-t", str(sec)] + ins + [
+    # 🔴 `-t` 는 **출력 쪽**에 둔다. tpad 가 있던 시절 입력 쪽에 두면 결과가 요청보다
+    # 길어졌다(실측: 컷0 6.59초 요청 → 7.10초). tpad 는 ADR-0032 로 폐지됐지만
+    # **자리는 그대로 둔다** — 출력 쪽이 언제나 맞고, 되돌리면 그 버그가 되살아난다.
+    cmd = ["ffmpeg", "-nostdin", "-y"] + ins + [
         "-filter_complex", ";".join(fg), "-map", f"[{label}]", "-an",
+        "-t", str(sec),
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20", seg]
     out.append(" ".join(shlex.quote(x) for x in cmd) +
                f" >/tmp/lt-ffmpeg.log 2>&1 || {{ echo '  ✗ 컷 {n} 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }}")
@@ -120,6 +179,15 @@ if LAND:
 if cta.get("sec"):
     still(f"{D}/frames/f-cta.png", cta["sec"], "seg-cta.mp4", "CTA")
 
+# 🔴 커버는 더 이상 «영상 앞의 정지»가 아니다 (ADR-0032 ④ · 2026-08-18).
+# 2026-08-18 오전에 사용자 지시로 맨 앞에 정지 1.5초를 붙였는데, 같은 날 저녁 실측이
+# 그 판단을 뒤집었다:
+#   · 제목은 이미 `.ttl` 띠로 **전 컷 100% 구간**에 있다 → 정지 커버는 제목을 두 번 말한다
+#   · 그 정지가 하필 **훅 맨 앞**이라 「0.5초에 화면이 바뀐다」가 원천적으로 불가능했다
+# 이제 첫 컷 클립 **위에 1프레임만** 얹는다 — 썸네일에는 제목이 잡히고 재생은 0초부터 움직인다.
+# 「초입처럼」이라는 원래 요구는 그대로 산다. `cover.png` 썸네일 파일도 그대로 나간다.
+COVER = 0.0
+
 if errs:
     print("echo '❌ 합성 전 검사 실패:'")
     for e in errs:
@@ -144,18 +212,55 @@ out.append(f"ffmpeg -nostdin -y -f concat -safe 0 -i {shlex.quote(f'{WORK}/list.
 # ── 오디오 믹스 ───────────────────────────────────────────
 # 대사를 절대 시각에 배치하고 BGM 을 아래 깐다. 대사 구간에서 BGM 이 자동으로 눌린다
 # (sidechaincompress = 더킹). 안 누르면 말이 음악에 묻힌다.
-voices, t0 = [], 0.0
+# 🔴 **자막 자리(`voSec`)가 음성 위치를 정한다** (2026-08-18).
+# 전에는 여기서 `dur(vp) + GAP` 으로 음성을 따로 쌓았는데, 자막 자리는 `voSec`(= 음성 + 0.15)
+# 으로 잡히고 음성은 GAP(0.45)으로 쌓여서 **줄마다 0.3초씩 벌어졌다.** 컷 안에서 셋째 줄이면
+# 0.6초 어긋난다 — 사용자가 본 「자막과 음성이 안 맞는다」가 이것이었다.
+# 상수 두 개를 맞추는 대신 **하나를 지웠다**: 자리에서 시작 시각을 그대로 읽는다.
+# 그래서 자막이 뜨는 순간과 말이 시작하는 순간이 **구조적으로 같다.**
+# 🔴 커버가 앞에 붙으면 대사도 그만큼 뒤로 민다 — 안 밀면 첫 대사가 커버 위에서 나온다
+voices, t0 = [], 0.0   # 커버가 앞에 안 붙으므로 대사는 0초부터다
 for c in cuts:
-    t = t0
+    vs = c.get("voSec") or []
+    acc = 0.0
     for i, _ in enumerate(lines_of(c)):
         vp = f"{D}/voice/v-{c['n']}-{i}.mp3"
+        w = float(vs[i]) if i < len(vs) else (c["sec"] / max(1, len(lines_of(c))))
         if os.path.exists(vp):
-            voices.append((vp, t)); t += dur(vp) + GAP
+            voices.append((vp, t0 + acc))
+        acc += w
     t0 += c["sec"]
 total = t0 + LAND + cta.get("sec", 0)
 bgm = f"{D}/bgm.mp3" if os.path.exists(f"{D}/bgm.mp3") else None
 
-if not voices and not bgm:
+# 🔴 효과음 — **컷 전환마다 자동으로** 깐다 (ADR-0034 ③). 대본에 `sfx` 필드가 없다:
+#    사람이 컷마다 적게 만들면 안 적는다(ADR-0018 ① 파생 원칙). 컷이 이미 들고 있는
+#    `seg`·`reveal`·`rank` 로 고른다.
+#    첫 컷(0초)에는 안 깐다 — 0초 타격음은 훅을 가린다.
+# 🔴 상대경로다. 이 파이썬은 히어독(stdin)으로 도는데 그때 `__file__` 이 «<stdin>» 으로
+#    **정의돼 있어서**, abspath 로 루트를 찾으려다 레포 밖(~/dev)을 가리켰다.
+#    셸이 이미 `cd "$ROOT"` 를 했으므로 상대경로가 맞고 더 짧다.
+SFX_DIR = os.path.join("brand", "sfx")
+
+
+def sfx_for(c):
+    if c.get("reveal") or c.get("rank"):
+        return "pop"
+    if c.get("seg") in ("H", "P"):
+        return "soft"
+    return "tick"
+
+
+sfx = []
+_t = 0.0
+for _i, c in enumerate(cuts):
+    if _i:                       # 0초는 건너뛴다
+        _p = os.path.join(SFX_DIR, sfx_for(c) + ".wav")
+        if os.path.exists(_p):
+            sfx.append((_p, _t))
+    _t += c["sec"]
+
+if not voices and not bgm and not sfx:
     out.append(f"mv {shlex.quote(f'{WORK}/mute.mp4')} {shlex.quote(f'{D}/reel.mp4')}")
     out.append("echo '  · 오디오 없음 — 무음으로 출력'")
 else:
@@ -170,12 +275,26 @@ else:
         ms = int(round(start * 1000))
         parts.append(f"[{idx+k}:a]adelay={ms}|{ms}[d{k}]")
         labels.append(f"[d{k}]")
+    # 🔴 효과음도 **대사와 같은 묶음**에 넣는다. 따로 얹으면 더킹 사이드체인에 안 걸려
+    #    BGM 만 눌리고 효과음이 말을 덮는다 — ADR-0020 이 음원을 우리가 굽기로 한 이유
+    #    (*"인스타 노래로 하니까 대사가 잘 안 들려서"*)를 그대로 재현하는 셈이다.
+    _off = idx + len(voices)
+    for k, (sp, start) in enumerate(sfx):
+        ins += ["-i", sp]
+        ms = int(round(start * 1000))
+        parts.append(f"[{_off+k}:a]adelay={ms}|{ms}[s{k}]")
+        labels.append(f"[s{k}]")
     if labels:
         # ⚠️ ffmpeg 는 라벨을 한 번만 소비한다 → 더킹과 최종 믹스에 둘 다 쓰려면 asplit
         parts.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0,asplit=2[vo1][vo2]")
     if bgm and labels:
         parts.append(f"[{bgm_idx}:a]volume=0.5[bg]")
-        parts.append("[bg][vo1]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
+        # 🔴 제어 신호(대사)를 **영상 끝까지 늘린다** (2026-08-18 실측으로 생긴 것).
+        #    sidechaincompress 는 두 입력 중 하나가 끝나면 **출력도 끝난다** — 마지막 대사가
+        #    18초에 끝나면 BGM 도 거기서 잘려서 **착지·CTA 에 음악이 없었다.**
+        #    사용자 지적: «끝까지 CTA 까지 노래를 입혀야 해». 무음 패딩이면 더킹은 안 걸린다.
+        parts.append(f"[vo1]apad=whole_dur={total:.2f}[vo1p]")
+        parts.append("[bg][vo1p]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
         parts.append(f"[bgd][vo2]amix=inputs=2:normalize=0,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
     elif bgm:
         parts.append(f"[{bgm_idx}:a]volume=0.85,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
@@ -187,7 +306,7 @@ else:
         f"{D}/reel.mp4"]
     out.append(" ".join(shlex.quote(x) for x in cmd) +
                " >/tmp/lt-ffmpeg.log 2>&1 || { echo '❌ 오디오 믹스 실패'; tail -14 /tmp/lt-ffmpeg.log; exit 1; }")
-    out.append(f"echo '  ✓ 오디오 믹스 (대사 {len(voices)}줄 + BGM 더킹)'")
+    out.append(f"echo '  ✓ 오디오 믹스 (대사 {len(voices)}줄 + 효과음 {len(sfx)}개 + BGM 더킹)'")
 
 print(f"echo '▶ 합성 · {W}×{H} · {FPS}fps · 총 {total:.0f}초'")
 print("\n".join(out))

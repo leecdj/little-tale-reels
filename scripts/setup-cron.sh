@@ -10,7 +10,9 @@ TAG="# little-tale-marketing"
 read -r -d '' JOBS <<EOF || true
 0 7 * * 1 cd $ROOT && ./scripts/daily-run.sh weekly $TAG
 0 9 * * * cd $ROOT && ./scripts/daily-run.sh create $TAG
-*/5 * * * * cd $ROOT && ./scripts/daily-run.sh approve-poll $TAG
+# 🔴 5분 폴러(approve-poll)를 뺐다 — 승인이 챗으로 옮겨져 누를 버튼이 없다 (ADR-0029).
+#    대신 월~금 20:00 에 «지금 나갑니다» 한 통을 보낸다. Buffer 발행 시각과 같은 시각이다.
+0 20 * * 1-5 cd $ROOT && ./scripts/daily-run.sh remind $TAG
 0 21 * * * cd $ROOT && ./scripts/daily-run.sh publish $TAG
 EOF
 

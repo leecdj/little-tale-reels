@@ -13,6 +13,28 @@
 > `*-cut.png`는 배경을 뺀 누끼(RGBA)다. 투명 픽셀의 RGB에는 키잉 전 마젠타가 남아 있어
 > 뷰어에 따라 분홍 배경처럼 보이지만 알파는 0이다 — 정상이다.
 
+## 🔴 프롬프트에 쓰는 영문 서명 (2026-08-18 신설 — 여기가 정본)
+
+위 표는 한국어 요약이고, **장면 생성 프롬프트에 실제로 넣는 문장은 이것이다.**
+프롬프트를 옛 편에서 복사하지 말고 **여기서** 가져온다.
+
+```
+밀리  Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight,
+      hair must not pass her ears), wearing a yellow raincoat and red rain boots
+엄마  Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob)
+      wearing a YELLOW CARDIGAN over a MINT DRESS
+아빠  Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing
+      ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers
+```
+
+> 🔴 **왜 이 절이 생겼나** (2026-08-18): 재고 편들의 아빠 프롬프트가 「하늘색 **셔츠** ·
+> **회색** 바지 · **안경 없음**」이었다 — 위 표(「둥근 안경 · 파란 니트 · 남색 청바지」)와
+> 셋이 어긋난다. 새 편이 그걸 그대로 복사해 쓰다가, 구석 캐릭터컷(`dad-cut.png`, 시트를
+> 따른다)만 안경을 써서 **한 편 안에서 배우가 갈렸다.**
+> 더 나쁜 건 그때 내가 **거꾸로 판단한 것**이다 — 시트를 따라 안경을 그려온 4컷 만화를
+> 「배우 드리프트」로 보고 안경을 지웠다. **표가 한국어로만 있으면 프롬프트는 표를 안 읽는다.**
+> `check-slides.py` 규칙 **36** 이 `imgPrompt` 에 이 서명이 들어 있는지 기계로 본다.
+
 ## 캐스팅 규칙
 
 - 🔴 **밀리의 노란 우비 + 빨간 장화는 마스코트의 시그니처다.** 실내 장면이라도 갈아입히지 않는다.

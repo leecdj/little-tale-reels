@@ -1,10 +1,10 @@
 ---
 adr: 0014
-status: accepted
+status: superseded
 date: 2026-08-15
 topic: funnel
 supersedes:
-superseded-by:
+superseded-by: 0031
 ---
 
 # ADR-0014: 해시태그는 첫 댓글에 3~5개, 도달 레버가 아니라 라벨로 쓴다

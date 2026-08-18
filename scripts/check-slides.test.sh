@@ -23,7 +23,7 @@ mk() { # mk <이름> — $TMP/<이름> 에 통과하는 초안을 만든다
  {"type":"stat","bg":"sky","big":"4~8세엔\n정상이에요","label":"흔한 일이에요","caption":"지나가는 시기예요."},
  {"type":"compare","bg":"cream","title":"둘은 달라요","bad":"이건 짚어줘요.","good":"이건 받아주면 돼요."},
  {"type":"script","bg":"note","title":"이렇게 해보세요","lines":[{"who":"kid","name":"아이","text":"엄마, 있잖아."},{"who":"parent","name":"엄마","text":"응, 그래서?"}]},
- {"type":"list","bg":"sky","title":"세 마디","items":["“그래서?”","“누가 나와?”","“책으로 만들까?”"]},
+ {"type":"list","bg":"sky","title":"세 마디","items":["“그래서?”","“누가 나와?”","“책으로 만들까?”"],"foot":"바로 물어볼까요, 다 듣고 나서 물을까요?"},
  {"type":"cta","img":"/b.png","title":"막막했다면","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1","cta_promise":"regular"}
 ]
 JSON
@@ -45,6 +45,14 @@ CAP
 {"keywords":["뭐라고 답하세요"],"alt":"장면 설명이에요.",
  "hashtags":["#육아팁","#질문육아","#리틀테일"],"first_comment":"#육아팁 #질문육아 #리틀테일"}
 JSON
+  # 🔴 2026-08-18: 첫 댓글이 **전 편** 필수가 됐다(규칙 29 확대) — 계정이 토론장이라
+  #    정보형 편도 댓글창을 연다. 기준선 픽스처도 그래서 이걸 갖는다.
+  cat > "$d/comment.txt" <<'CMT'
+저희 집은 그날 밤 아무 말도 못 했어요. 다음 날 아침에야 물어봤어요.
+다른 집은 그 밤을 어떻게 넘겼는지 궁금해요.
+
+#육아팁 #질문육아 #리틀테일
+CMT
   echo "$d"
 }
 
@@ -141,9 +149,12 @@ cat > "$LOG" <<'JSONL'
 JSONL
 
 meta() { # meta <폴더> <recipe> <casting> <palette>
+  # 🔴 규칙 40(정보 밀도) 신설로 R1~R6 편은 density 없이 "통과"할 수 없다 —
+  #    mk() 기본 훅의 실제 인용구("정말이야?")를 claim 으로 써서 기준선을 다시 통과시킨다.
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
- "recipe":"$2","casting":"$3","palette":"$4","title":"테스트"}
+ "recipe":"$2","casting":"$3","palette":"$4","title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 runlog() { python3 scripts/check-slides.py "$1" --log "$LOG" 2>&1; }
@@ -206,9 +217,11 @@ cat > "$LOG5" <<'JSONL'
 JSONL
 # 레시피 R1·캐스팅 아빠·팔레트 P2 는 전부 A1·A3·A4 를 통과한다 → A5 만 변수로 남는다
 meta_sub() { # meta_sub <폴더> <subtopic>
+  # 🔴 규칙 40(정보 밀도) — recipe R1 이라 density 가 있어야 "통과"할 수 있다.
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"$2",
- "recipe":"R1","casting":"아빠","palette":"P2","title":"테스트"}
+ "recipe":"R1","casting":"아빠","palette":"P2","title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 runlog5() { python3 scripts/check-slides.py "$1" --log "$LOG5" 2>&1; }
@@ -229,9 +242,11 @@ cat > "$LOG6" <<'JSONL'
 {"date":"2026-08-05","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","texture":["rip","tape"],"title":"a"}
 JSONL
 meta_tx() { # meta_tx <폴더> <질감 JSON 배열>
+  # 🔴 규칙 40(정보 밀도) — recipe R1 이라 density 가 있어야 "통과"할 수 있다.
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"결말 바꾸기",
- "recipe":"R1","casting":"아빠","palette":"P2","texture":$2,"title":"테스트"}
+ "recipe":"R1","casting":"아빠","palette":"P2","texture":$2,"title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 run6() { python3 scripts/check-slides.py "$1" --log "$LOG6" 2>&1; }
@@ -248,7 +263,8 @@ t "A6 다른 조합은 통과" "$(run6 "$D")" "✅ 검수 통과"
 D="$(mk tx-none)"
 cat > "$D/meta.json" <<'JSON'
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"결말 바꾸기",
- "recipe":"R1","casting":"아빠","palette":"P2","title":"질감없음"}
+ "recipe":"R1","casting":"아빠","palette":"P2","title":"질감없음",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 t "texture 없으면 A6를 건너뛴다" "$(run6 "$D")" "✅ 검수 통과"
 
@@ -407,7 +423,8 @@ JSONL
 D="$(mk hist-self)"
 cat > "$D/meta.json" <<'JSON'
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
- "recipe":"R1","casting":"아빠","palette":"P2","texture":["rip","tape"],"title":"테스트"}
+ "recipe":"R1","casting":"아빠","palette":"P2","texture":["rip","tape"],"title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 t "이미 기록된 자기 편을 다시 검사해도 통과" \
   "$(python3 scripts/check-slides.py "$D" --log "$LOGS" 2>&1)" "✅ 검수 통과"
@@ -739,5 +756,606 @@ d="$(mk a7append)"; meta "$d" R1 아빠 P2
 python3 scripts/check-slides.py "$d" --log "$APLOG" --append-log >/dev/null 2>&1
 t "append 시 hook_type 이 로그에 실린다"   "$(cat "$APLOG")" '"hook_type": *"거울-선언 복합형"'
 t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_ending": *"셨죠"'
+
+── () { echo "── $*"; }
+
+── "규칙 27~31 토론형 (ADR-0022)"
+
+# 통과하는 R7 편을 하나 만들고, 각 테스트는 이걸 복사해 한 군데만 망가뜨린다.
+# 흐름은 RECIPES R7: hook → quote → script → note → fork → big → note → cta
+mk7() { local d="$TMP/$1"; mkdir -p "$d"
+  cat > "$d/slides.json" <<'JSON'
+[
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"동생 생긴 뒤 첫째가\n아기처럼 굴었죠","punch":"첫째도 할 말이 있었어요","sub":"저는 그날 웃어넘겼어요.","hook_type":"거울-선언 복합형"},
+ {"type":"quote","bg":"cream","badge":"1","said":"“나도 아기 할래.”","after":"첫째가 이렇게 말했어요."},
+ {"type":"script","bg":"note","title":"여기서 말이 막혀요","lines":[{"who":"kid","name":"첫째","text":"나도 아기 할래."},{"who":"parent","name":"엄마","text":"…어떻게 답하지?"}]},
+ {"type":"note","bg":"sky","kicker":"왜 갈리냐면","title":"둘 다\n이유가 있어요","text":"받아주는 쪽도, 선을 긋는 쪽도\n첫째를 지키려는 마음이에요."},
+ {"type":"fork","bg":"cream","kicker":"여기서 갈려요","title":"이런 상황에서, 뭐라고 하는 게 좋을까요","aTag":"받아주는 집","a":"“그래, 오늘은\n아기 해도 돼.”","bTag":"선을 긋는 집","b":"“속상했구나.\n그래도 형은 형이야.”"},
+ {"type":"big","bg":"lilac","line":"어느 쪽이세요?","sub":"우리 집은 어땠나요."},
+ {"type":"note","bg":"note","kicker":"오늘 밤","title":"둘 다\n사랑해서 갈려요","text":"받아주는 집도, 선을 긋는 집도\n첫째를 아끼는 밤이에요."},
+ {"type":"cta","img":"/b.png","title":"답이 막혔던 밤","promise":"매일 밤 한 장씩 올려요.","follow":"팔로우하고 받기","soft":"아이가 직접 만드는 동화책, 곧 나와요.\n프로필 링크에서 먼저 알려드려요.","variant":"V1","cta_promise":"regular"}
+]
+JSON
+  cat > "$d/caption.txt" <<'CAP'
+동생 생긴 뒤 아기처럼 구는 첫째, 뭐라고 답하세요?
+
+—
+매일 밤 한 장, 리틀테일.
+아이 말에 뭐라고 답할지 같이 정해요.
+
+아이가 직접 만드는 동화책, 곧 나와요.
+프로필 링크에서 먼저 알려드려요.
+CAP
+  cat > "$d/reach.json" <<'JSON'
+{"keywords":["뭐라고 답하세요"],"alt":"장면 설명이에요.",
+ "hashtags":["#첫째맘","#형제육아","#리틀테일"],"first_comment":"#첫째맘 #형제육아 #리틀테일"}
+JSON
+  cat > "$d/comment.txt" <<'CMT'
+저희 집은 받아주는 쪽이었어요. 대신 아기 흉내는 딱 그 밤까지만 했어요.
+
+#첫째맘 #형제육아 #리틀테일
+CMT
+  cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-18","type":"cardnews","pillar":"P2","subtopic":"형제 갈등","recipe":"R7",
+ "casting":"엄마","palette":"P2","texture":["grid","hl"],"title":"동생 생긴 뒤 첫째","series":"A",
+ "fork":"받아주기 / 선 긋기"}
+JSON
+  echo "$d"
+}
+run7() { python3 scripts/check-slides.py "$1" --log /dev/null 2>&1; }
+
+d="$(mk7 debate-ok)"
+t "R7 기본 편이 통과한다" "$(run7 "$d")" "✅ 검수 통과"
+
+# 27 — 두 갈래가 서로 같은 무게여야 한다
+d="$(mk7 fork-len)"
+break_it "$d" '“속상했구나.\n그래도 형은 형이야.”' '“응.”'
+t "27 두 갈래 길이 차가 크면 실패" "$(run7 "$d")" "27 갈림: .*길이 차"
+
+d="$(mk7 fork-emph)"
+break_it "$d" '“그래, 오늘은\n아기 해도 돼.”' '“그래, ==오늘은==\n아기 해도 돼.”'
+t "27 강조가 한쪽에만 있으면 실패" "$(run7 "$d")" "27 갈림: .*강조"
+
+d="$(mk7 fork-tag)"
+break_it "$d" '"aTag":"받아주는 집"' '"aTag":"오늘은 받아주기로 한 집"'
+t "27 갈래 라벨이 길면 실패" "$(run7 "$d")" "27 갈림: .*aTag"
+
+# 28 — 레시피와 fork 는 서로를 요구한다
+d="$(mk7 fork-presc)"
+break_it "$d" '{"type":"big","bg":"lilac","line":"어느 쪽이세요?","sub":"우리 집은 어땠나요."}' \
+  '{"type":"list","bg":"lilac","title":"오늘 밤 세 가지","items":["기다려요","물어봐요","안아줘요"]}'
+t "28 R7 인데 처방(list)으로 착지하면 실패" "$(run7 "$d")" "28 토론형: .*처방 착지"
+
+d="$(mk7 fork-norecipe)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/meta.json"; m = json.load(open(p, encoding="utf-8"))
+m["recipe"] = "R5"
+json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "28 fork 가 있는데 R7 이 아니면 실패" "$(run7 "$d")" "28 토론형: fork 장.*R7 전용"
+
+# 29 — 우리 답은 첫 댓글에 있다
+d="$(mk7 fork-nocomment)"; rm "$d/comment.txt"
+t "29 comment.txt 가 없으면 실패" "$(run7 "$d")" "29 첫 댓글: comment.txt 가 없"
+
+d="$(mk7 fork-tagsonly)"; printf '#첫째맘 #형제육아 #리틀테일\n' > "$d/comment.txt"
+t "29 해시태그만 있는 첫 댓글은 실패" "$(run7 "$d")" "29 첫 댓글: 답 본문이"
+
+d="$(mk7 fork-hapnida)"
+printf '저희 집은 받아주는 쪽이었습니다. 아기 흉내는 그 밤까지만 했습니다.\n' > "$d/comment.txt"
+t "29 첫 댓글 합니다체는 실패" "$(run7 "$d")" "29 첫 댓글: 합니다체"
+
+# 30 — 구걸 금지 (R7 이 아니어도 걸린다)
+d="$(mk7 fork-beg)"
+printf '어느 쪽이신지 댓글 남겨주세요.\n\n#첫째맘 #형제육아 #리틀테일\n' > "$d/comment.txt"
+t "30 첫 댓글의 댓글 구걸을 잡는다" "$(run7 "$d")" "30 구걸"
+
+d="$(mk beg-slide)"
+break_it "$d" '“책으로 만들까?”' '댓글로 알려주세요'
+t "30 슬라이드의 구걸도 잡는다" "$(run "$d")" "30 구걸"
+
+# 29 — 해시태그 권위는 reach.json 하나다 (두 곳에 적히면 어긋난다)
+d="$(mk7 fork-tagdrift)"
+printf '저희 집은 받아주는 쪽이었어요. 아기 흉내는 그 밤까지만 했어요.\n\n#첫째맘 #형제육아 #딴태그\n' > "$d/comment.txt"
+t "29 첫 댓글 해시태그가 reach.json 과 다르면 실패" "$(run7 "$d")" "29 첫 댓글: 해시태그가 reach.json 과 다"
+
+# 31 — 쓴 갈림을 meta 에 남긴다
+d="$(mk7 fork-nolog)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/meta.json"; m = json.load(open(p, encoding="utf-8")); m.pop("fork", None)
+json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "31 meta.fork 가 없으면 실패" "$(run7 "$d")" "31 갈림 기록: meta.json 에 fork"
+
+d="$(mk7 fork-badlog)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/meta.json"; m = json.load(open(p, encoding="utf-8")); m["fork"] = "형제갈등"
+json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "31 두 갈래가 안 적힌 meta.fork 는 실패" "$(run7 "$d")" "31 갈림 기록: .*두 갈래가 안 보"
+
+# fork 는 무거운 폼이다 — R7 이 아닌 경로에서 2회 쓰는 걸 규칙 4-2 가 막는다
+t "fork 가 무거운 폼 목록에 있다" "$(grep -c '\"compare\", \"fork\"' scripts/check-slides.py)" "^1$"
+
+── "규칙 6 훅 계약 — 유형별로 갈렸다 (2026-08-18 · HOOKS.md §4)"
+
+# 기준선 픽스처는 거울-선언복합형(…셨죠)이라 MD 계약을 만족한다
+d="$(mk hook-md)"
+t "MD 계약을 지킨 훅은 경고 없음" "$(echo "$(run "$d")" | grep -c '6 훅')" "^0$"
+
+# 🔴 이 개정의 목적 — MD 전용 계약(…셨죠)이 다른 유형에 안 걸려야 한다
+d="$(mk hook-fork)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+s[0]["headline"] = "동생 재우고 왔더니\n첫째가 젖병을 물고 있어요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길형에 «…셨죠» 계약을 안 건다" "$(echo "$(run "$d")" | grep -c '2인칭으로 안 부름')" "^0$"
+
+# 갈림길형인데 2인칭 교정형 어미를 쓰면 MD 와 구분이 안 된다 → 그때만 경고
+d="$(mk hook-fork-md)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길형이 2인칭 교정형이면 경고" "$(run "$d")" "갈림길.*2인칭 교정형"
+
+# 거울형은 명사구 2줄 — 종결 어미를 붙이면 그 순간 MD 다
+d="$(mk hook-mirror)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "거울형"
+s[0]["headline"] = "책 읽어줄 때\n아이 몰래 두 장 넘겨요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "거울형 마지막 줄이 종결 어미면 경고" "$(run "$d")" "M.*종결 어미"
+
+d="$(mk hook-mirror-ok)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "거울형"
+s[0]["headline"] = "책 읽어줄 때\n아이 몰래 두 장 넘기는 밤"
+s[0]["punch"] = "아이는 그거 다 알아요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "명사구로 끝나는 거울형은 통과" "$(echo "$(run "$d")" | grep -c '6 훅(경고·M)')" "^0$"
+
+# 선언형은 등장인물이 없어도 정상 — 장면 검사를 걸지 않는다. 대신 공포 축을 막는다(ADR-0011)
+d="$(mk hook-decl)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "선언형훅"
+s[0]["headline"] = "다 읽어주는 게\n잘 읽어주는 건 아니에요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "선언형에 장면 검사를 안 건다" "$(echo "$(run "$d")" | grep -c '장면이 안 그려짐')" "^0$"
+
+d="$(mk hook-fear)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "선언형훅"
+s[0]["headline"] = "이 시기를 놓치면\n말이 늦어요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "선언형의 불안 증폭을 잡는다 (ADR-0011)" "$(run "$d")" "D.*불안을 증폭"
+
+# punch 가 답을 주는 건 유형과 무관한 공통 검사다
+d="$(mk hook-punch)"; break_it "$d" '"punch":"이 말이 전부가 아니에요"' '"punch":"이렇게 물어보세요"'
+t "punch 가 답을 주면 유형 무관하게 경고" "$(run "$d")" "punch 가 답을 준다"
+
+── "규칙 33 질문을 아껴 쓴다 (2026-08-18 사용자 지적)"
+
+# 사고 ①: big 이 같은 질문을 두 번 했다 — 되묻기는 한 번일 때 힘이 있다
+d="$(mk q-double)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[3] = {"type": "big", "bg": "sky", "line": "어느 쪽이세요?", "sub": "우리 집은 어땠나요?"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "33 big 의 line·sub 가 둘 다 질문이면 경고" "$(run "$d")" "33 질문.*둘 다 질문"
+
+d="$(mk q-single)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[3] = {"type": "big", "bg": "sky", "line": "어느 쪽이세요?", "sub": "우리 집은 그랬어요."}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "33 질문이 하나면 통과" "$(echo "$(run "$d")" | grep -c '33 질문')" "^0$"
+
+# 사고 ②: 4·5·6장이 연달아 물음표로 끝나 되묻기 장이 묻혔다. kicker 도 센다 —
+# 실제로 연타를 만든 건 4장 **kicker** 였다
+d="$(mk q-triple)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[2]["kicker"] = "뭐라고 대답해야 할까요?"
+s[3]["title"] = "이런 상황에서 뭐라고 하는 게 좋을까요?"
+s[4] = {"type": "big", "bg": "sky", "line": "어느 쪽이세요?"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "33 물음표 장이 3개면 경고" "$(run "$d")" "33 질문.*3개"
+t "33 은 kicker 도 센다" "$(run "$d")" "3장, 4장, 5장"
+
+# 🔴 갈림길 punch 규칙은 «추정»을 잡으면 안 된다 — 사용자 카피가 오탐으로 걸렸었다
+d="$(mk fork-guess)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+s[0]["headline"] = "동생 재우고 왔더니\n첫째가 젖병을 물고 있다면"
+s[0]["punch"] = "그날 밤 답은 집마다 다를 거예요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길 punch 의 추정형은 경고 안 함(오탐 방지)" "$(echo "$(run "$d")" | grep -c '한쪽을 고른다')" "^0$"
+
+d="$(mk fork-pick)"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_type"] = "갈림길형"
+s[0]["headline"] = "동생 재우고 왔더니\n첫째가 젖병을 물고 있다면"
+s[0]["punch"] = "받아주는 게 맞아요"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+t "갈림길 punch 가 한쪽을 고르면 경고" "$(run "$d")" "갈림길.*한쪽을 고른다"
+
+── "규칙 32 죽은 배경 토큰 (2026-08-18 — mint 폐기를 문서가 안 따라왔다)"
+
+# 폐기된 토큰(mint)을 쓰면 배경 클래스가 없어 순백으로 렌더된다. 텍스트 게이트에서 잡아야
+# 8장을 굽기 전에 멈춘다 — 픽셀 게이트 R2 는 다 굽고 나서야 잡는다.
+d="$(mk bg-dead)"; break_it "$d" '"bg":"cream","badge"' '"bg":"mint","badge"'
+t "32 죽은 배경 토큰(mint)을 잡는다" "$(run "$d")" "32 배경: .*mint.*죽은 토큰"
+
+d="$(mk bg-typo)"; break_it "$d" '"bg":"sky","big"' '"bg":"skyy","big"'
+t "32 오타 배경 토큰도 잡는다" "$(run "$d")" "32 배경: .*skyy"
+
+d="$(mk bg-live)"
+t "32 살아 있는 토큰은 통과" "$(echo "$(run "$d")" | grep -c '32 배경')" "^0$"
+
+# 판정 근거는 문서가 아니라 tokens.css 다 — 문서와 코드가 갈리면 문서를 믿은 쪽이 진다
+t "32 는 tokens.css 를 읽는다" "$(grep -c 'brand", "tokens.css"' scripts/check-slides.py)" "^1$"
+
+── "규칙 2-1 intro 계급 (ADR-0024) — 절대룰 2 예외 + 정원 3편"
+
+# meta.json 에 "kind":"intro" 가 있으면 규칙 2(제품 언급 위치)만 건너뛴다. 정원은 3편이다.
+# 프로필 상단 고정 3칸은 본문 전체가 제품 설명이라 지금까지는 규칙 2로 반려됐다 — 그 예외.
+# 🔴 body는 PROSE_KEYS에 없어 collect()가 안 줍는다 — note는 text, cta는 promise를 쓴다.
+# 정원은 형제 폴더(meta.json)를 세므로 호출마다 새 임시 루트를 써서 다른 테스트와 안 섞는다.
+intro_fixture() {   # $1=kind ("" 면 meta.json 없음)
+  local d; d="$(mktemp -d)/drafts/2026-08-18-intro-t"; mkdir -p "$d"
+  cat > "$d/slides.json" <<'JSON'
+[{"type":"hook","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
+ {"type":"note","text":"동화책을 아이가 만들어요"},
+ {"type":"cta","promise":"팔로우 해주세요"}]
+JSON
+  [ -n "$1" ] && printf '{"kind":"%s"}\n' "$1" > "$d/meta.json"
+  echo "$d"
+}
+
+D="$(intro_fixture intro)"
+t "intro 는 규칙 2를 건너뛴다" "$(echo "$(run "$D")" | grep -c '2 제품위치')" "^0$"
+
+D="$(intro_fixture "")"
+t "kind 없으면 규칙 2가 그대로 걸린다" "$(run "$D")" "2 제품위치"
+
+# 정원 4편이면 반려 — D 와 같은 부모 아래 형제 폴더 3개를 더 만든다(총 4)
+D="$(intro_fixture intro)"; P="$(dirname "$D")"
+for i in a b c; do
+  mkdir -p "$P/2026-08-18-intro-$i"
+  printf '{"kind":"intro"}\n' > "$P/2026-08-18-intro-$i/meta.json"
+done
+t "intro 4편이면 정원 초과로 반려한다" "$(run "$D")" "정원"
+
+# 정원 경계값 — 정확히 3편이면 통과해야 한다(1편·4편만 있고 3편이 없었다, 리뷰 Minor)
+D="$(intro_fixture intro)"; P="$(dirname "$D")"
+for i in a b; do
+  mkdir -p "$P/2026-08-18-intro-$i"
+  printf '{"kind":"intro"}\n' > "$P/2026-08-18-intro-$i/meta.json"
+done
+t "intro 정확히 3편이면 정원 통과" "$(echo "$(run "$D")" | grep -c '정원')" "^0$"
+
+# 문법이 깨진 meta.json — 크래시하지 않고, kind 를 못 읽었으니 정규 편처럼 규칙 2가 걸려야
+# 한다(리뷰 Important 1 · 규칙 5 가 같은 파일을 try/except 없이 다시 열어서 죽던 것을 고쳤다)
+D="$(intro_fixture intro)"
+printf '{"kind":' > "$D/meta.json"   # 문법 오류로 덮어쓴다
+OUT="$(run "$D")"
+t "깨진 meta.json 이어도 크래시하지 않는다(Traceback 없음)" "$(echo "$OUT" | grep -c 'Traceback')" "^0$"
+t "깨진 meta.json 은 정규 편 취급 — 규칙 2가 걸린다" "$OUT" "2 제품위치"
+t "깨진 meta.json 은 «읽을 수 없다»로 갈라 안내한다(«없다»와 다르게)" "$OUT" "5 이력: meta.json 을 읽을 수 없습니다"
+
+# 🔴 라운드 2 — 문법은 맞지만 최상위가 dict 가 아닌 JSON(배열·문자열·숫자…)도 같은 버그
+# 클래스였다. meta_obj 가 non-dict 로 남아 있다가 규칙 5의 check_history(meta.get(...))에서
+# 죽었다 — «meta_obj 에 값이 있으면 dict 다»를 대입 지점 하나로 강제해서 고쳤다.
+for v in '[1,2,3]' '"x"'; do
+  D="$(intro_fixture intro)"
+  printf '%s' "$v" > "$D/meta.json"   # 문법은 유효하지만 최상위가 객체가 아니다
+  OUT="$(run "$D")"
+  t "non-dict meta.json($v) 이어도 크래시하지 않는다(Traceback 없음)" "$(echo "$OUT" | grep -c 'Traceback')" "^0$"
+  t "non-dict meta.json($v) 은 정규 편 취급 — 규칙 2가 걸린다" "$OUT" "2 제품위치"
+  t "non-dict meta.json($v) 은 «읽을 수 없다»고 안내한다" "$OUT" "5 이력: meta.json 을 읽을 수 없습니다"
+done
+
+── "규칙 5 이력·다양성(A1·A3·A4·A6·A7·A8) — intro 는 안 받는다 (ADR-0024 조항 추가)"
+
+# 스펙 §7(핀 커버 3종은 "한 세트" — 레이아웃 고정, 색·번호·글자만 변경)과 A7·A8("훅을 매번
+# 다르게")이 정반대라 intro 는 이력·다양성 규칙 전체를 건너뛴다. A5(서브토픽 중복)는 다르다 —
+# 로테이션이 아니라 내용 중복 문제라 intro 에도 그대로 건다(건너뛰는 목록에 A5가 없다).
+# mk()의 기본 훅(headline "...말문이 막히셨죠", hook_type "거울-선언 복합형")을 그대로 써서
+# A7·A8 충돌까지 한 픽스처로 만든다. meta()는 이미 파일에 있는 헬퍼(kind 없음 = 정규 편)다.
+meta_intro() { # meta_intro <폴더> <recipe> <casting> <palette>
+  # 🔴 규칙 40(정보 밀도) — intro 도 recipe 가 R1~R6 범위면 그대로 걸린다(kind 로 안 봐준다).
+  cat > "$1/meta.json" <<JSON
+{"date":"2026-08-19","type":"cardnews","kind":"intro","pillar":"P1","subtopic":"제품소개",
+ "recipe":"$2","casting":"$3","palette":"$4","title":"intro 테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+JSON
+}
+
+LOGI="$TMP/log-intro-a134.jsonl"
+cat > "$LOGI" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"엄마","palette":"P3","title":"b"}
+{"date":"2026-08-03","pillar":"P3","subtopic":"책 고르기","recipe":"R6","casting":"엄마","palette":"P4","title":"c"}
+JSONL
+
+HLOGI="$TMP/log-intro-a78.jsonl"
+cat > "$HLOGI" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a","hook_type":"거울-선언 복합형","hook_ending":"셨죠"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_type":"선언형 훅","hook_ending":"에요"}
+JSONL
+
+# ① intro 는 값이 최근 이력과 겹쳐도 A1·A3·A4·A7·A8 이 안 걸린다
+D="$(mk intro-hist-ok)"; meta_intro "$D" R6 엄마 P4
+OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
+t "intro는 A1 레시피가 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A1 레시피')" "^0$"
+t "intro는 A3 캐스팅이 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A3 캐스팅')" "^0$"
+t "intro는 A4 팔레트가 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A4 팔레트')" "^0$"
+t "intro는 값이 겹쳐도 검수를 통과한다"   "$OUT" "검수 통과"
+
+OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
+t "intro는 A7 훅 유형이 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A7 훅 유형')" "^0$"
+t "intro는 A8 훅 어미가 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A8 훅 어미')" "^0$"
+
+# ② 정규 편은 같은 충돌에서 여전히 A1~A8 을 전부 받는다 — 예외가 새는지 보는 검사(제일 중요)
+D="$(mk reg-hist-leak)"; meta "$D" R6 엄마 P4
+OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
+t "정규 편은 A1이 그대로 걸린다(예외 누출 아님)" "$OUT" "A1 레시피"
+t "정규 편은 A3이 그대로 걸린다(예외 누출 아님)" "$OUT" "A3 캐스팅"
+t "정규 편은 A4가 그대로 걸린다(예외 누출 아님)" "$OUT" "A4 팔레트"
+
+OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
+t "정규 편은 A7이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A7 훅 유형"
+t "정규 편은 A8이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A8 훅 어미"
+
+# ③ intro 는 다음 정규 편의 이력 창에 안 보인다 (읽기 쪽 — load_log 필터)
+#    로그 마지막 줄이 kind:"intro" 다. 필터가 없으면 그 줄의 recipe·palette 로
+#    A1·A4 가 걸려야 정상인데(그게 바로 "새는" 상태), 필터가 있으면 안 걸려야 한다.
+LOGI2="$TMP/log-intro-hidden.jsonl"
+cat > "$LOGI2" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b"}
+{"date":"2026-08-18","subtopic":"제품소개","recipe":"R9","casting":"","palette":"P9","kind":"intro","title":"핀1"}
+JSONL
+D="$(mk reg-after-intro)"; meta "$D" R9 아빠 P9
+OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI2" 2>&1)"
+t "로그의 intro 줄은 다음 정규 편의 A1 창에서 빠진다"     "$(echo "$OUT" | grep -c 'A1 레시피')" "^0$"
+t "로그의 intro 줄은 A4 직전편 비교에도 안 쓰인다"        "$(echo "$OUT" | grep -c 'A4 팔레트')" "^0$"
+
+# ④ 적재 쪽 — --append-log 는 intro 편을 애초에 로그에 안 남긴다(양방향 방어의 나머지 반)
+APLOGI="$TMP/log-intro-append.jsonl"; : > "$APLOGI"
+D="$(mk intro-append)"; meta_intro "$D" R1 아빠 P1
+python3 scripts/check-slides.py "$D" --log "$APLOGI" --append-log >/dev/null 2>&1
+t "intro는 --append-log 로 로그에 안 쌓인다(적재 쪽)" "$(( $(wc -l < "$APLOGI") ))" "^0$"
+
+── "규칙 35 정보형도 본문에서 댓글창을 연다 (2026-08-18 사용자 확정)"
+
+# 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션·첫 댓글에만 질문이 있고 8장 안엔 없었다.
+# 🔴 토론형처럼 «판정을 미루라»가 아니다: 처방은 그대로 주고 **착지 장을 되묻기로 닫는다**.
+d="$(mk land-q)"; meta "$d" R3 엄마 P2
+t "착지가 되묻기로 닫히면 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
+
+d="$(mk land-noq)"; meta "$d" R3 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2]["foot"] = "오늘 밤부터 해보세요."          # 질문이 아니다
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "착지가 질문으로 안 닫히면 실패" "$(runlog "$d")" "35 갈림 질문: 7장"
+
+# 🔴 토론형(R7)에는 안 건다 — 거긴 fork 로 이미 열려 있고 착지는 «관점 재정의»다
+d="$(mk land-r7)"; meta "$d" R7 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2]["foot"] = "어느 쪽이든 아이는 같은 걸 확인해요."
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "토론형에는 규칙 35 를 안 건다" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
+
+# 🔴 강화(2026-08-18): «질문이면 된다»가 아니다 — 두 갈래가 보여야 토론이다
+d="$(mk land-caseq)"; meta "$d" R3 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2]["foot"] = "그 집 아이는 뭐라고 하나요?"     # 질문이지만 사례를 묻는다 = 토론 아님
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "사례를 묻는 질문은 반려한다" "$(runlog "$d")" "두 갈래가 안 보입니다"
+
+# 자리를 못박지 않는다 — note 착지면 text 에 붙는다 (레시피마다 착지 타입이 다르다)
+d="$(mk land-note)"; meta "$d" R4 엄마 P2
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[-2] = {"type": "note", "bg": "sky", "title": "여기서 갈려요",
+         "text": "먼저 물어볼까요, 기다릴까요?"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "note 착지는 text 로도 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
+
+── "규칙 7 제목 상한 — 자리마다 다르다 (2026-08-18)"
+
+# 🔴 근거는 「후킹 제목이 3줄 되면 임팩트 죽는다」였다 — 훅과 big 얘기다. 본문 장 title 은 다르다.
+d="$(mk t3-body)"; break_it "$d" '"title":"사실은\\n다른 뜻이에요"' '"title":"사실\\n아이 말들은\\n틀린 게 아니에요"'
+t "본문 title 3줄은 통과" "$(echo "$(run "$d")" | grep -c '7 길이')" "^0$"
+
+d="$(mk t3-hook)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["headline"] = "한 줄\n두 줄\n세 줄"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "훅 headline 3줄은 여전히 실패" "$(run "$d")" "7 길이: 1장 headline 3줄 \(제목 상한 2줄\)"
+
+d="$(mk t3-big)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[3] = {"type": "big", "bg": "sky", "line": "한 줄\n두 줄\n세 줄"}
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "big line 3줄은 여전히 실패" "$(run "$d")" "7 길이: 4장 line 3줄 \(제목 상한 2줄\)"
+
+── "규칙 36 그림 프롬프트가 캐스팅 시트를 따르는가 (2026-08-18)"
+
+# 🔴 재고 편 프롬프트가 「하늘색 셔츠·회색 바지·안경 없음」이었는데 시트는 「둥근 안경·파란
+#    니트·남색 청바지」였다. 새 편이 그걸 복사해 쓰다가 구석 컷만 안경을 써서 배우가 갈렸다.
+d="$(mk cast-bad)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, Dad with SHORT DARK BROWN hair wearing a LIGHT BLUE SHIRT and grey trousers, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "시트 서명이 빠진 아빠 프롬프트를 잡는다" "$(run "$d")" "36 캐스팅: 1장.*Dad"
+t "무엇이 빠졌는지 이름으로 알려준다"     "$(run "$d")" "ROUND GLASSES"
+
+d="$(mk cast-ok)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = ("Flat cartoon, Dad with SHORT DARK BROWN side-parted hair wearing ROUND GLASSES "
+                     "with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers, no text")
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "시트대로 쓴 프롬프트는 통과" "$(echo "$(run "$d")" | grep -c '36 캐스팅')" "^0$"
+
+d="$(mk cast-milli)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, Milli a 6-year-old girl in a hoodie and jeans, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
+
+echo "▶ 39 표정 — 화면에 선 사람은 표정을 연기한다 (2026-08-19 사용자 지시 「표정연기 일순위」)"
+# 🔴 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」 한 마디였다 — 그건 모델이 지시 없이도
+#    그리는 기본 얼굴이라 사실상 빈칸이다. 눈썹·입·눈 중 두 갈래를 요구해 그 한 마디를 막는다.
+SIGN_DAD="Dad with SHORT DARK BROWN side-parted hair wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers"
+SIGN_MILLI="Milli a 6-year-old girl in a yellow raincoat and red rain boots"
+
+d="$(mk face-thin)"
+python3 - "$d" "$SIGN_DAD" "$SIGN_MILLI" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = f"Flat cartoon, {sys.argv[2]}, laughing. {sys.argv[3]}, laughing too. no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "「laughing too」 한 마디를 잡는다"   "$(run "$d")" "39 표정: 1장.*Milli"
+t "무엇을 찾았는지 알려준다"          "$(run "$d")" "찾은 것: 입"
+t "아빠도 같은 기준으로 잡힌다"       "$(run "$d")" "39 표정: 1장.*Dad"
+
+d="$(mk face-ok)"
+python3 - "$d" "$SIGN_DAD" "$SIGN_MILLI" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = (f"Flat cartoon, {sys.argv[2]}, eyebrows raised and mouth open in surprise. "
+                     f"{sys.argv[3]}, eyes squeezed shut and laughing. no text")
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "두 갈래를 쓰면 통과"               "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
+
+d="$(mk face-none)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, an empty living room rug at dusk with crayons, no people, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "사람이 없는 프롬프트는 안 건다"    "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
+
+echo "▶ 40 정보 밀도 — 라벨만 적고 본문엔 없는 것·출처 없는 파일을 막는다 (T14)"
+# 🔴 meta.json 에 recipe 를 채운 픽스처는 data/log.jsonl(실제 제작 로그)의 A1 레시피
+#    로테이션 검사에 걸릴 수 있다 — 이 레포의 최근 실제 편이 R1 이면 A1 이 "R1 중복"으로
+#    잡아 "✅ 검수 통과"가 안 뜬다(실측 확인). run7 과 같은 방식으로 --log /dev/null 로
+#    격리해 이 블록을 실제 제작 이력에서 독립시킨다.
+run40() { python3 scripts/check-slides.py "$1" --log /dev/null 2>&1; }
+
+d="$(mk density-ok)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 통과: 라벨·본문·출처가 다 이어져 있으면 안 잡는다" "$out" "✅ 검수 통과"
+
+d="$(mk density-missing)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "40 누락: density 가 없으면 잡는다" "$out" "40 밀도.*density"
+
+d="$(mk density-badkind)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"insight","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 갈래: kind 가 세 값 밖이면 잡는다" "$out" "40 밀도.*kind"
+
+d="$(mk density-ghost-claim)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"본문에 없는 문장이에요","source":"docs/SCORECARD.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 인용: claim 이 본문에 없으면 잡는다" "$out" "40 밀도.*본문"
+
+d="$(mk density-ghost-source)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"data/trends/없는파일.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 출처: source 파일이 없으면 잡는다" "$out" "40 밀도.*출처"
+
+# 🔴 적용 범위 — R7(토론형)은 density 가 없어도 안 걸려야 한다.
+#    이 줄이 없으면 범위 누수를 못 잡는다. R1~R6 전용이라는 게 이 규칙의 절반이다.
+#    mk() 기본 픽스처는 정보형 구조(list 착지 장 포함)라 recipe 를 R7 로 덮으면
+#    규칙 28(토론형인데 처방 착지·fork 0개)·31(meta.fork 없음)이 먼저 걸려
+#    "✅ 검수 통과"가 뜨지 않는다(실측 확인) — 그래서 "40 밀도가 출력에 없다"로 본다.
+d="$(mk density-r7)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R7"}
+JSON
+out="$(run40 "$d")"
+if echo "$out" | grep -q "40 밀도"; then
+  echo "  ✗ 40 범위: R7 인데 40 이 걸렸다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ 40 범위: R7 은 40 으로 안 잡힌다"
+fi
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

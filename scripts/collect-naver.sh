@@ -41,10 +41,18 @@ if [ -f "$ROOT/.env" ]; then
   [ -n "$CSEC" ] || CSEC="$(grep -E '^NAVER_CLIENT_SECRET=' "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
 fi
 TYPE="blog"; SORT="sim"; DISPLAY=50; OUT_DIR="data/naver"; DRY=0
+KW_FILE="data/keywords/parent-questions.txt"   # 기본 목록 — 아래 --keywords-file 주석 참고
+USE_FILE=0
 KEYWORDS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --keywords) shift; while [[ $# -gt 0 && "$1" != --* ]]; do KEYWORDS+=("$1"); shift; done;;
+    # 🔴 키워드를 파일에서 읽는다 (2026-08-18 신설). 손으로 치면 «무엇으로 찾았나»가
+    #    아무 데도 안 남아서, 순위에 없는 주제가 «없는 것»인지 «안 찾아본 것»인지 못 가른다.
+    #    인자 없이 쓰면 기본 목록($KW_FILE), 경로를 주면 그 파일.
+    --keywords-file)
+      USE_FILE=1
+      if [[ $# -gt 1 && "$2" != --* ]]; then KW_FILE="$2"; shift 2; else shift; fi;;
     --type) TYPE="$2"; shift 2;;
     --sort) SORT="$2"; shift 2;;      # sim=정확도, date=최신
     --display) DISPLAY="$2"; shift 2;;
@@ -53,7 +61,17 @@ while [[ $# -gt 0 ]]; do
     *) echo "알 수 없는 옵션: $1" >&2; exit 1;;
   esac
 done
-[[ ${#KEYWORDS[@]} -gt 0 ]] || { echo "--keywords 필요" >&2; exit 1; }
+if [[ $USE_FILE -eq 1 ]]; then
+  [[ -f "$ROOT/$KW_FILE" || -f "$KW_FILE" ]] || { echo "키워드 파일 없음: $KW_FILE" >&2; exit 1; }
+  SRC_FILE="$KW_FILE"; [[ -f "$ROOT/$KW_FILE" ]] && SRC_FILE="$ROOT/$KW_FILE"
+  # 주석(#)·빈 줄을 버리고 앞뒤 공백을 턴다. 한 줄에 키워드 하나.
+  while IFS= read -r line; do
+    line="${line%%#*}"; line="$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+    [[ -n "$line" ]] && KEYWORDS+=("$line")
+  done < "$SRC_FILE"
+  echo "· 키워드 ${#KEYWORDS[@]}개를 $KW_FILE 에서 읽었다"
+fi
+[[ ${#KEYWORDS[@]} -gt 0 ]] || { echo "--keywords 또는 --keywords-file 필요" >&2; exit 1; }
 
 case "$TYPE" in
   # HUB 엔드포인트. 응답 스키마(.items[].title/link/description/bloggername/postdate)는

@@ -21,6 +21,7 @@ BGMODE="${5:-scene}"
 #    마케팅이 제품 크레딧을 태우면 결제한 고객의 동화 생성이 막힌다(영구 429 사고 이력).
 #    키가 없으면 조용히 빌려 쓰지 말고 여기서 멈춘다.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$ROOT/scripts/_resolve-py.sh"   # → $PY (PIL 있는 인터프리터)
 ENV_FILE="${GEMINI_ENV_FILE:-$ROOT/.env}"
 KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')}"
 [ -z "$KEY" ] && { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ENV_FILE (docs/USER-TASKS.md U13)"; exit 1; }
@@ -33,6 +34,12 @@ Thick, even-weight dark brown outlines. Clean vector-like rounded shapes, no ske
 Soft pastel palette, rosy round cheeks, large simple expressive eyes, tiny simple mouth.
 Gentle cel shading only — no realistic lighting, no gradients on skin, no 3D rendering.
 Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.
+
+🔴 EXPRESSION IS PART OF THE ACTING (2026-08-18):
+The face must play the situation, not sit neutral. Eyebrows, eye shape, mouth line and cheeks
+all change with the feeling — a guilty face, a scared face, a proud face and a forced polite
+smile must be clearly different from each other. A neutral default face makes the whole scene
+read as a label with no feeling. If the scene text names a feeling, the FACE must show it.
 
 ANATOMY (strict — verify before finishing):
 Every person has EXACTLY two arms, two hands, and two legs. Never draw a third arm or a spare sleeve.
@@ -178,7 +185,7 @@ else
   echo "▶ 생성(참조 없음) · $RATIO · $BGMODE"
 fi
 
-PROMPT="$PROMPT" REF="$REF" REFNOTE="$REFNOTE" RATIO="$RATIO" TMP="$TMP" python3 - <<'PY'
+PROMPT="$PROMPT" REF="$REF" REFNOTE="$REFNOTE" RATIO="$RATIO" TMP="$TMP" "$PY" - <<'PY'
 import base64, io, json, os
 from PIL import Image
 
@@ -222,7 +229,7 @@ printf '%s' "$B64" | base64 --decode > "$OUT"
 # (2026-08-07: Higgsfield Kling의 start_image가 이 파일들로 3연속 failed. 원인 찾는 데 실험 3개 소요).
 # 그래서 저장 직후 진짜 PNG로 정규화한다. 이미 PNG면 건드리지 않는다.
 if [ "$(head -c 8 "$OUT" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ]; then
-  python3 - "$OUT" <<'PY'
+  "$PY" - "$OUT" <<'PY'
 import sys
 from PIL import Image
 p = sys.argv[1]
@@ -235,7 +242,7 @@ fi
 # 남는 곳을 단색으로 채운다**(2026-08-08 실측: cut1 하단 227px=16.5%, cut5 152px=11%).
 # 그 빈 띠는 렌더·영상에서 그대로 늘어나 "사진이 잘렸다"로 보인다.
 # 균일한 가장자리 띠를 잘라내고 요청 비율로 센터 크롭한다.
-python3 - "$OUT" "$RATIO" <<'PY'
+"$PY" - "$OUT" "$RATIO" <<'PY'
 import sys
 from PIL import Image
 
@@ -290,7 +297,7 @@ if [ "$BGMODE" = "cutout" ]; then
   # 배경색을 #FF00FF로 **고정 가정하지 않는다** — 모델이 자주색 등 근사값을 낼 때가 있다(아빠 실측).
   # 모서리 4곳을 샘플링해 실제 배경색을 알아내고 그걸 뺀다.
   # ⚠️ ffmpeg despill 금지 — 초록을 빼면 살구색이 분홍, 카키가 장미색으로 틀어진다(실측).
-  python3 - "$OUT" "$CUT" <<'PY'
+  "$PY" - "$OUT" "$CUT" <<'PY'
 import sys
 from PIL import Image
 

@@ -42,15 +42,29 @@ def plain(s):
     return "\n".join(p.strip() for p in out.split("//") if p.strip())
 
 
+# 🔴 해시태그는 **첫 댓글**이다 (ADR-0014) · 3~5개 상한 (K16 이 10개 믹스를 기각했다).
+HASHTAGS = "#육아 #훈육 #엄마마음 #아이마음 #리틀테일"
+
+
 def build(d):
     """(캡션, 첫 댓글). storyboard.json 하나에서 전부 나온다 — 손으로 쓰는 부분이 없다."""
     m = d.get("meta") or {}
     cta = d.get("cta") or {}
 
     # ── 캡션 ──────────────────────────────────────────────
-    # 🔴 첫 덩어리 = 한마디. 착지 카드와 **같은 두 줄**이다(insight → takeaway).
+    # 🔴 첫 덩어리 = 한마디. 착지 카드와 **같은 줄**이다.
     #    화면에서 놓친 사람도 캡션에서 같은 말을 받는다.
-    head = [x for x in (m.get("insight"), m.get("takeaway")) if x]
+    #
+    # 🔴 열린 착지는 캡션도 안 닫는다 (2026-08-18). 화면이 묻고 캡션이 답하면
+    #    같은 게시물 안에서 판정이 나버려서 부모가 말할 자리가 사라진다 —
+    #    그래서 takeaway 가 아니라 **질문 + 선택 두 칸**이 그대로 내려온다.
+    if (m.get("landing") or "resolved") == "open":
+        ch = [str(x).strip() for x in (m.get("landChoices") or []) if str(x).strip()]
+        head = [x for x in (m.get("insight"), m.get("landQ")) if x]
+        if ch:
+            head.append(" · ".join(ch))
+    else:
+        head = [x for x in (m.get("insight"), m.get("takeaway")) if x]
     body = ["매일 밤 한 장, 리틀테일."]
     if cta.get("promise"):
         body.append(plain(cta["promise"]))
@@ -62,7 +76,40 @@ def build(d):
 
     # ── 첫 댓글 ───────────────────────────────────────────
     ask = str(m.get("ask") or "").strip()
-    comment = (ask + "\n") if ask else ""
+    # 🔴 첫 댓글 골격 — **4덩어리 고정** (2026-08-18 사용자 주문으로 재설계).
+    #
+    # 왜 바꿨나: 앞 판은 「질문 한 줄 + A? B? 댓글로 알려주세요.」였다. 사용자 판정이
+    # *"댓글을 좀 더 자극적으로, 가독성 있게, 부모들의 댓글을 유도하도록"* 이었다.
+    # 앞 판이 안 먹히는 이유가 셋이고 전부 고칠 수 있는 것이었다:
+    #   ① **답하려면 문장을 써야 한다** — 「댓글로 알려주세요」는 자유서술을 요구한다.
+    #      번호를 붙이면 답이 **한 글자**가 된다(「2」). 진입 장벽이 제일 큰 변수다
+    #   ② **갈림이 무르다** — 「어떻게 하세요?」류는 대립이 없어서 밝힐 «편»이 없다.
+    #      사람은 답을 알려주려고 쓰는 게 아니라 **자기 쪽을 밝히려고** 쓴다
+    #   ③ **우리가 먼저 안 밝힌다** — 상호성이 없다. 우리 쪽을 먼저 말해야 남도 말한다
+    #      (ADR-0022 「우리 답은 첫 댓글에 단다」와 같은 근거)
+    #
+    # 골격:
+    #     {도발 질문}          ← meta.ask · 둘 다 그럴듯한데 **대가가 다르다**를 드러낸다
+    #     (빈 줄)
+    #     1️⃣ {선택 A}  2️⃣ {선택 B}   ← 착지 카드와 **같은 두 칸** (영상과 이어진다)
+    #     (빈 줄)
+    #     저희는 N번이에요. {한 줄 이유}   ← meta.side · meta.sideWhy
+    #     숫자만 남겨주셔도 돼요.
+    #
+    # 🔴 부모를 고치지 않는다(절대룰) — 어느 쪽도 틀렸다고 쓰지 않는다. 우리 쪽을 «밝힐» 뿐이다.
+    # 🔺 ADR-0031 이 이 주석을 뒤집었다 — 해시태그는 이제 **캡션 맨 끝**에 붙는다.
+    #    아직 구현 전이다(재고 편들이 옛 규격). 고칠 때 규칙 12·29 도 같이 본다.
+    ch = [str(x).strip() for x in (m.get("landChoices") or [])]
+    comment = ""
+    if ask and len(ch) == 2:
+        side, why = m.get("side"), str(m.get("sideWhy") or "").strip()
+        comment = f"{ask}\n\n1️⃣ {ch[0]}\n2️⃣ {ch[1]}\n"
+        if side in (0, 1) and why:
+            comment += f"\n저희는 {side + 1}번이에요. {why}\n숫자만 남겨주셔도 돼요.\n"
+        else:
+            comment += "\n숫자만 남겨주셔도 돼요.\n"
+    elif ask:
+        comment = ask + "\n"
     return caption, comment
 
 

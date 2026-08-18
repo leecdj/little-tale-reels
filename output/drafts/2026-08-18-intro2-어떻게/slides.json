@@ -1,0 +1,90 @@
+[
+ {
+  "type": "cover",
+  "bg": "cream",
+  "kicker": "Little Tale이 뭐냐면요",
+  "headline": "여섯 살이 만드는\n동화책이에요",
+  "sub": "어떻게 만드는지\n5단계로 보여드릴게요.",
+  "art": "/assets/character/milli-cut.png",
+  "hook_type": "선언형훅",
+  "artCut": true
+ },
+ {
+  "type": "screen",
+  "bg": "sky",
+  "img": "/assets/product/hero-name.png",
+  "trim": 186,
+  "trimBottom": 331,
+  "kicker": "스텝 1",
+  "title": "아이가 주인공을\n정해요"
+ },
+ {
+  "type": "script",
+  "bg": "cream",
+  "kicker": "스텝 2",
+  "title": "밀리가 묻고\n아이가 답해요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "밀리",
+    "text": "어떤 마법 모험을\n떠날까?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "잠들어 있는 소원 꽃을\n깨우자!"
+   }
+  ],
+  "face": "/assets/character/milli-cut.png"
+ },
+ {
+  "type": "screen",
+  "bg": "lilac",
+  "img": "/assets/product/chat.png",
+  "trim": 240,
+  "trimBottom": 0,
+  "kicker": "스텝 3",
+  "title": "아이가 이야기 방향을\n골라요"
+ },
+ {
+  "type": "note",
+  "bg": "sky",
+  "kicker": "스텝 4",
+  "title": "아이가 만든 주인공으로\n동화책이 완성돼요",
+  "text": "표지부터 마지막 장까지\n같은 얼굴로 나와요.",
+  "art": "/assets/product/d-book-crop.png"
+ },
+ {
+  "type": "list",
+  "bg": "cream",
+  "kicker": "스텝 5",
+  "title": "책 뒤 낱말놀이도\n아이가 직접 풀어요",
+  "img": "/assets/product/d-wordplay.png",
+  "items": [
+   "낱말을 듣고 찾아요",
+   "뜻을 알아가요",
+   "글자를 하나씩 쌓아요",
+   "질문에 답하며 익혀요"
+  ]
+ },
+ {
+  "type": "screen",
+  "bg": "lilac",
+  "img": "/assets/product/d-process.png",
+  "trim": 70,
+  "trimBottom": 65,
+  "kicker": "정리하면",
+  "title": "처음부터 끝까지\n전부 아이가 해요",
+  "srcW": 2328,
+  "srcH": 735
+ },
+ {
+  "type": "cta",
+  "img": "/assets/story1-08-cta.png",
+  "title": "동화를 읽는 아이에서,\n==동화를 만드는 아이로==",
+  "promise": "아이가 만든 이야기가\n[[매일 밤 한 장]]씩 쌓여요.",
+  "follow": "팔로우하고 더 보기",
+  "soft": "표지랑 처음 몇 장은 ==무료==로 볼 수 있어요.\n[[프로필 링크]]에서 먼저 만나요.",
+  "cta_promise": "regular"
+ }
+]

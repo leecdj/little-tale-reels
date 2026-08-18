@@ -32,7 +32,28 @@ try:
     import numpy as np
     from PIL import Image
 except ImportError:
-    sys.exit("❌ Pillow/numpy 가 필요합니다: pip install pillow numpy")
+    # 🔴 **이 기계에는 파이썬이 여럿이고, PIL 은 그중 하나에만 있다** (2026-08-19).
+    #    기본 python3 에는 없고 anaconda 에만 있어서, 픽셀 게이트가 「pip install 하세요」만
+    #    남기고 죽었다. 게이트가 안 돌면 «통과»가 아니라 «안 본 것»인데, 로그만 보면
+    #    구분이 안 간다 — 이 세션에서 두 번 같은 자리에 걸렸다.
+    #    그래서 «사람에게 설치를 시키는» 대신 **가진 인터프리터를 찾아 자신을 다시 실행한다.**
+    import glob
+    import subprocess
+    if os.environ.get("_LT_REEXEC") != "1":
+        # 🔴 이 기계의 anaconda 는 `~/opt/anaconda3` 다 — `~/anaconda3` 만 보면 못 찾는다.
+        cands = [q for pat in ("~/*conda*/bin/python3", "~/opt/*conda*/bin/python3",
+                               "/opt/*conda*/bin/python3")
+                 for q in sorted(glob.glob(os.path.expanduser(pat)))] + \
+                ["/opt/homebrew/bin/python3", "/usr/local/bin/python3"]
+        for py in cands:
+            if not os.path.exists(py) or os.path.realpath(py) == os.path.realpath(sys.executable):
+                continue
+            if subprocess.run([py, "-c", "import numpy, PIL"], capture_output=True).returncode:
+                continue
+            env = dict(os.environ, _LT_REEXEC="1")
+            print(f"· PIL 이 없어 {py} 로 다시 실행합니다")
+            sys.exit(subprocess.run([py] + sys.argv, env=env).returncode)
+    sys.exit("❌ Pillow/numpy 를 가진 파이썬을 못 찾았습니다: pip install pillow numpy")
 
 CANVAS_W = 1080
 CANVAS_H = 1350   # 4:5 — 인스타 피드·그리드 규격 (2026-08-07 전환)
@@ -68,6 +89,11 @@ CAP_BOTTOM = 1477
 CAP_H1 = 132
 CAP_TOL = 8          # 반올림·안티에일리어싱 여유
 CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 줄바꿈됐다
+# 🔴 자막 강조 코랄 (ADR-0034 ④ · T11 부분 개방). `--accent` hsl(12 80% 62%) = #EC7051.
+#    R11-11 이 «강조 픽셀이 자막 밴드 안에 있나»를 본다 — 기존 픽셀 게이트는
+#    「알파가 밴드 밖으로 나가나」만 봐서 **색 변화는 안 걸린다**.
+EMPH_RGB = (0xEC, 0x70, 0x51)
+EMPH_TOL = 45
 # 자막은 아랫변이 고정이고 **위로만** 자란다(3줄이어도 y1200). 이 선보다 위에 그려진 것은
 # 자막이 길어진 게 아니라 **다른 요소**다 — 말풍선(상단 9%)·스크림·스티커가 여기서 갈린다.
 CAP_TOP_MIN = 1200
@@ -84,7 +110,10 @@ ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 
 #    띠는 불투명이라 게이트가 **채움색까지** 본다. 규칙이 삼켜지면 여기서 터진다.
 #
 # 실측(1080×1920 · 제목 11자 · 5.2cqw · padding 6.6/3.4cqw): 띠 y0~180 · x0~1079 · #17131F.
-TTL_Y = (0, 230)     # 띠 윗변은 y0 · 아랫변 상한 230 (한 줄 180 · 두 줄이면 ≈250)
+TTL_Y = (0, 330)   # 🔴 180 → 330 (2026-08-18). 제목 «글자»를 인스타 상단 안전선(200px)
+                   #    아래로 내리자 띠가 y318 까지 내려왔다. 렌더는 멀쩡한데 앱에서만
+                   #    잘려 안 보이던 문제다 — 사용자 지적 "릴스로 올리니 상단이 잘린다".
+TTL_SAFE_TOP = 200            # 인스타 릴스 상단 UI 안전선 (실측 출처 2026-08-18: 108 최소·200 권장)
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
 # ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
@@ -112,6 +141,8 @@ LST_X = (86, 940)    # 오른쪽 ~14%(x929~) 는 릴스 탭 버튼 열이 덮는
 # 머리색은 캐릭터 참조 시트 실측이다(평균 RGB 227,121,86). 살색은 못 쓴다 —
 # 브랜드 팔레트가 전부 따뜻한 크림이라 벽까지 살색으로 잡힌다(2026-08-18 실측).
 HAIR_R, HAIR_G, HAIR_B = 200, (80, 150), 100   # r> · g 범위 · b<
+# 회색지대 폭 — 머리 아랫변이 판 윗변에서 이 안쪽이면 사람이 눈으로 본다 (R11-9 주석)
+HAIR_MARGIN = 60
 HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간 장화를 가른다)
 
 # 자막이 아니라 **이야기 밖 판**인 프레임들. 자막 규격(§5)의 적용 대상이 아니고
@@ -119,6 +150,12 @@ HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
 #   f-land.png  착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17)
 CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+
+# 🔴 커버 **오버레이** — 첫 컷 클립 위에 1초 얹는 **투명** 프레임 (ADR-0032 ④ · 2026-08-18).
+#    자막도 카드도 아니다: 제목 글자만 있고 배경이 없다. 자막 규격(밴드 위치·폭)도
+#    카드 규격(불투명)도 적용 대상이 아니라 **따로 본다** — 아래 R11-12.
+#    🔴 이걸 안 가르면 f-covov.png 가 제목 띠 규칙(R11-6)에 걸린다(실측으로 확인).
+COVER_OVERLAY = "f-covov.png"
 
 # ══ 커버 — 릴스 썸네일 (2026-08-17) ═════════════════════════════════════
 # 🔴 프로필 그리드는 1080×1920 의 **가운데 1:1** 로 자른다 → y420~1500.
@@ -244,6 +281,17 @@ def check_scene_layout(folder):
         hair = (r > HAIR_R) & (g > HAIR_G[0]) & (g < HAIR_G[1]) & (b < HAIR_B)
         rows = np.where(hair.any(1))[0]
         if not len(rows):
+            # 🔴 **어두운 장면에서 머리가 안 잡힌다** (2026-08-18 실측: 밤 복도 컷3).
+            # 색은 그대로 주황인데 밝기가 내려가 `r > 200` 을 못 넘는다. 「배우가 바뀌었다」는
+            # 오진이었다. 그래서 못 찾으면 **밝기를 정규화해서 한 번 더** 본다 —
+            # 색 판정은 그대로 두고(느슨하게 풀면 나무·피부까지 걸린다) 노출만 올린다.
+            mx = max(1, int(a.max()))
+            if mx < 250:
+                n = np.clip(a * (255.0 / mx), 0, 255).astype(int)
+                nr, ng, nb = n[:, :, 0], n[:, :, 1], n[:, :, 2]
+                hair = (nr > HAIR_R) & (ng > HAIR_G[0]) & (ng < HAIR_G[1]) & (nb < HAIR_B)
+                rows = np.where(hair.any(1))[0]
+        if not len(rows):
             fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
                          f"(고정 캐스팅 ADR-0007)")
             continue
@@ -253,10 +301,23 @@ def check_scene_layout(folder):
             if rows[i] - rows[i - 1] > HAIR_GAP:
                 break
             end = int(rows[i])
+        # 🔴 **턱을 추정하려다 되돌렸다** (2026-08-18). 「턱 ≈ 머리 아랫변 + 머리높이×0.35」로
+        # 재보니 통과해야 할 컷1·컷2 까지 반려했다 — 실측 3장에 과적합한 계수였다.
+        # 살색으로 턱을 «찾는» 것도 기각: 손·다리가 머리 x범위 바로 아래에 들어와
+        # 여섯 컷 전부 46% 근처로 나왔다(브랜드 팔레트가 전부 따뜻해서 벽·피부가 안 갈린다).
+        #
+        # 되돌려도 되는 이유: 문제였던 어두운 컷3 은 머리 아랫변이 **y743** 이라
+        # **원래 규칙(≥y740)으로도 잡힌다.** 그때 못 잡은 원인은 위치 판정이 아니라
+        # 위의 「머리를 못 찾았다」였고, 그건 밝기 정규화로 고쳤다.
         if end >= LST_Y[0]:
             fails.append(f"R11-9 {name}: 머리 아랫변이 y{end} — 리스트 판 윗변 y{LST_Y[0]} 보다 "
                          f"아래다. **판이 얼굴을 덮는다.** 얼굴을 화면 상단 35% 위로 올려라 "
                          f"(gen-scene.sh LAYOUT=list)")
+        elif end >= LST_Y[0] - HAIR_MARGIN:
+            # 회색지대 — 기계가 턱을 못 재므로 **사람에게 넘긴다.** 머리 아랫변이 판에 가까우면
+            # 턱·입이 판 아래일 수 있다. 판을 얹어 보는 게 유일하게 확실한 방법이다.
+            print(f"   🔺 R11-9 {name}: 머리 아랫변 y{end} 이 판 윗변 y{LST_Y[0]} 에 가깝다 "
+                  f"— 입이 판에 덮이는지 **판을 얹어 눈으로 확인하라** (여유 {LST_Y[0]-end}px)")
     return fails
 
 
@@ -274,6 +335,27 @@ def check_reel(folder):
     pngs = sorted(p for p in os.listdir(frames_dir) if p.startswith("f-") and p.endswith(".png"))
     if not pngs:
         sys.exit(f"❌ frames/ 에 f-*.png 가 없습니다: {frames_dir}")
+
+    # 🔴 **다 찬 리스트 판을 파일로 꺼낸다** (2026-08-18 사고로 생겼다).
+    # 판 글귀를 바꿔 「1. 라고 배려해요 / 2. 라고 자랑해요 …」로 내보냈다. 글자만 보면 각 줄이
+    # 말이 되는데 **다섯 줄이 쌓인 판**은 목록으로 안 읽힌다 — 그건 판을 봐야만 보인다.
+    # 「판을 확인하라」를 지시로 적어두면 또 안 본다. 그래서 게이트가 **파일을 만들어 손에 쥐여준다.**
+    # 1위 컷의 프레임에 항목이 전부 떠 있다(채우는 순서가 N→1 이므로).
+    try:
+        sb = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        if (sb.get("meta") or {}).get("format") == "F3":
+            top = next((c for c in sb.get("cuts", []) if c.get("rank") == 1), None)
+            src = os.path.join(frames_dir, f"f-{top['n']}-0.png") if top else None
+            if src and os.path.exists(src):
+                im = Image.open(src).convert("RGBA").crop(
+                    (LST_X[0] - 20, LST_Y[0] - 20, LST_X[1] + 20, LST_Y[1] + 20))
+                bg = Image.new("RGBA", im.size, (250, 248, 245, 255))
+                out = os.path.join(folder, "board.png")
+                Image.alpha_composite(bg, im).convert("RGB").save(out)
+                print(f"   🖼  {out} — **다 찬 판이다. 눈으로 읽어라** "
+                      f"(각 줄이 앞말 없이 혼자 읽히나 · 다섯 줄이 한 목록으로 보이나)")
+    except Exception as e:
+        warns.append(f"판 미리보기를 못 만들었다: {e}")
 
     # 형식에 따라 허용 덩어리 수가 다르다 — F3 는 리스트 판이 하나 더 있다.
     # storyboard.json 이 없으면(프레임만 있는 테스트 픽스처) 드라마로 본다.
@@ -296,6 +378,17 @@ def check_reel(folder):
         # R11-1. 치수 — 9:16 을 벗어나면 합성에서 늘어나거나 잘린다
         if a.shape[1] != REEL_W or a.shape[0] != REEL_H:
             fails.append(f"R11-1 치수: {p} {a.shape[1]}x{a.shape[0]} (규격 {REEL_W}x{REEL_H})")
+            continue
+
+        # 커버 오버레이 — 투명해야 하고(클립이 비쳐야 한다) 제목 글자가 있어야 한다.
+        if p == COVER_OVERLAY:
+            opaque = (a[:, :, 3] >= ALPHA_ON).mean()
+            if opaque > 0.5:
+                fails.append(f"R11-12 커버 오버레이가 불투명하다: {p} 불투명 {opaque:.0%} — "
+                             f"첫 컷 위에 얹히므로 투명해야 한다. 불투명하면 그 1초가 "
+                             f"그대로 정지 화면이 된다 (실측: 정지 5.00 → 6.04초)")
+            elif not (a[:, :, :3].max(axis=2) >= 200).any():
+                fails.append(f"R11-12 커버 오버레이에 밝은 글자가 없다: {p} — 제목이 안 그려졌다")
             continue
 
         # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
@@ -381,6 +474,33 @@ def check_reel(folder):
         if ty0 > CAP_TOL:
             fails.append(f"R11-6 제목 띠가 맨 위에 안 붙었다: {p} 윗변 y{ty0} — 띠는 y0 에서 시작한다")
             continue
+        # 🔴 R11-10 — 제목 «글자»가 인스타 상단 안전선(200px) 아래인가 (2026-08-18 신설).
+        #    띠 두께(R11-6)만 재면 글자가 어디 있는지 못 본다. 실제로 y80 에 있던 글자가
+        #    안전선 위였고, 렌더 게이트는 전부 통과했는데 **앱에서만** 가려졌다.
+        white = on[:TTL_Y[1] + 1] & (a[:TTL_Y[1] + 1, :, 0] > 200) & \
+                (a[:TTL_Y[1] + 1, :, 1] > 200) & (a[:TTL_Y[1] + 1, :, 2] > 200)
+        wrows = np.where(white.sum(axis=1) > 3)[0]
+        if len(wrows) and int(wrows.min()) < TTL_SAFE_TOP:
+            fails.append(f"R11-10 제목 글자가 상단 안전선 위다: {p} 글자 윗변 y{int(wrows.min())} — "
+                         f"인스타 릴스는 위 {TTL_SAFE_TOP}px 를 UI 가 덮는다. "
+                         f"brand/reel-frame.css `.ttl` 의 padding-top 을 키워라")
+        # 🔴 R11-11 — 자막 강조가 «자막 밴드 안»에 있는가 (2026-08-18 · ADR-0034 ④).
+        #    강조는 색만 바뀌므로 알파 검사(R11-1~5)에 안 걸린다. 밴드 밖에 코랄이 찍혔다면
+        #    자막이 두 줄이 됐거나 넘친 것이고, 그건 T11 이 지키는 값이 깨진 것이다.
+        #    🔴 코랄은 브랜드 주색이라 **장면 그림에도 있다** — 그래서 «불투명 오버레이
+        #    픽셀»(on)로 한정한다. 장면은 오버레이가 아니라 배경이므로 걸리지 않는다.
+        emph = on & (np.abs(a[:, :, 0].astype(int) - EMPH_RGB[0]) < EMPH_TOL) \
+                  & (np.abs(a[:, :, 1].astype(int) - EMPH_RGB[1]) < EMPH_TOL) \
+                  & (np.abs(a[:, :, 2].astype(int) - EMPH_RGB[2]) < EMPH_TOL)
+        erows = np.where(emph.sum(axis=1) > 2)[0]
+        if len(erows):
+            elo, ehi = int(erows.min()), int(erows.max())
+            band_top = CAP_BOTTOM - CAP_H_MAX
+            if elo < band_top or ehi > CAP_BOTTOM + CAP_TOL:
+                fails.append(f"R11-11 강조 픽셀이 자막 밴드 밖이다: {p} y{elo}~{ehi} "
+                             f"(밴드 y{band_top}~{CAP_BOTTOM}) — 자막이 두 줄이 됐거나 "
+                             f"넘쳤다. 폭 상한(check-storyboard CAP_WIDTH_VOICED)을 보라")
+
         if ty1 > TTL_Y[1]:
             fails.append(f"R11-6 제목 띠가 규격보다 두껍다: {p} y{ty0}~{ty1} — 한 줄이면 아랫변이 "
                          f"y180 이다(상한 {TTL_Y[1]}). 원인은 둘 중 하나다: ① 제목이 두 줄이 됐다 "

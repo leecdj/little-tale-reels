@@ -86,5 +86,5 @@ printf '%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$TYPE_STR" "$POST_ID" >> "$ROOT
 # 실제로 호출해본 적이 없다 — 요청 형태·필요 권한(instagram_business_manage_comments 등)이
 # 미확인이라 추측으로 호출을 지어내지 않는다(절대룰 7 · 팩트 추측 금지).
 # 확인되면: reach.json 의 `first_comment` 값을 읽어 POST_ID 에 댓글로 등록하는 curl 호출을
-# 여기에 추가한다. 그 전까지는 사람이 폰(텔레그램, telegram-notify.sh)으로 받은
+# 여기에 추가한다. 그 전까지는 사람이 폰(텔레그램, send-telegram.sh)으로 받은
 # reach.json first_comment 를 앱에서 수동으로 첫 댓글에 붙인다.

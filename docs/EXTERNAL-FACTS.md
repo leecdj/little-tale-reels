@@ -22,6 +22,7 @@
 | 최상위 랭킹 신호 = 완주율 · 공유(sends per reach) · 좋아요 | benchmark_ao 공개 발언 | 2026-08-15 | 2027-02-15 | ADR-0013 · `FUNNEL.md` §성공 판정 축 |
 | 추천 분류는 캡션 키워드 · 영상 속 말 · 화면 텍스트로 한다 | 인스타 알고리즘 가이드 2026 | 2026-08-15 | 2027-02-15 | `scripts/make-reach.py` |
 | 4:5(1080×1350) + 좌우 34px 안전영역이 3:4 프로필 그리드 크롭을 견딘다 | 인스타 규격 가이드 2026 | 2026-08-15 | 2027-02-15 | `DESIGN-STANDARD.md` §1 |
+| **릴스 상단 안전선 = 108px(최소)~200px(권장)** · 하단 ≈320px · 프로필 그리드 커버는 위아래 20% 크롭 | Outfy·Kreatli·Verve 릴스 안전영역 가이드 2026 (셋이 같은 수치대) | 2026-08-18 | 2027-02-18 | `brand/reel-frame.css` `.ttl` padding-top · `check-render.py` **R11-10**(TTL_SAFE_TOP=200) · `scene-prompt.py` 정수리 22% |
 | Trial Reels는 N 팔로워 미만 계정이 쓸 수 없다 | Instagram for Creators | 2026-08-15 | 2027-02-15 | 계획에서 제외됨 |
 | 신규 계정은 릴스 비중이 높을수록 성장이 빠르다 (첫 9편 중 6편 권장) | 성장 가이드 2026 | 2026-08-15 | 2027-02-15 | 확인 필요 — 권위 문서 없음 |
 | 재활용 클립·워터마크·트렌드 그대로 베끼기는 도달을 크게 깎는다 (Originality Score) | 인스타 성장 가이드 2026 | 2026-08-15 | 2027-02-15 | ADR-0012 · CLAUDE.md 절대룰 4 |
@@ -36,6 +37,17 @@
 | 🆕 **네이버 검색 API 발급처가 이관됐다** — 개발자센터(`developers.naver.com`)의 「사용 API」 목록에 **검색이 없다**. 검색·데이터랩은 2026-06-25 출범한 **NAVER API HUB**(네이버 클라우드)로 갔고 신규는 거기서만 발급된다. 개발자센터 기존 키는 **2027-06-30** 종료. 쇼핑·책·전문자료 검색은 **2026-07-31 완전 종료**(대체 없음) | [HUB 개요](https://guide.ncloud-docs.com/docs/apihub-overview) · [Application 가이드](https://guide.ncloud-docs.com/docs/apihub-application) · 등록 화면 실측 | 2026-08-17 | 2027-02-17 | `collect-naver.sh` 헤더 · `USER-TASKS.md` U15 |
 | 🆕 **HUB 검색 엔드포인트·인증이 바뀌었다** — `openapi.naver.com/v1/search/blog.json` → `naverapihub.apigw.ntruss.com/search/v1/blog`, 헤더 `X-Naver-Client-Id/Secret` → `X-NCP-APIGW-API-KEY-ID`/`X-NCP-APIGW-API-KEY`. **응답 스키마는 동일**(`items[].title/link/description/bloggername/cafename/postdate`) | [블로그 검색 명세](https://api.ncloud-docs.com/docs/naver-api-hub-search-blog) · [카페글 검색 명세](https://api.ncloud-docs.com/docs/naver-api-hub-search-cafearticle) · 2026-08-17 실호출 200 | 2026-08-17 | 2027-02-17 | `collect-naver.sh` |
 | 🆕 **HUB 검색은 한시 무료** — 일 25,000 · 월 775,000(검색 API 전체 **합산** 공용) · 50 RPS, 초과 시 **429 차단**(자동 과금 아님). 단 **NCP 결제수단 등록이 콘솔 개통 조건**이다 — 미등록이면 `This account cannot use the service.` 로 전부 막힌다(실측) | 위 공식 문서 + 2026-08-17 실측 | 2026-08-17 | 2027-02-17 | `USER-TASKS.md` §네이버 — 🔴 **「HUB 외 NCP 서비스를 켜지 않는다」 가드의 근거**. 유료 요금제 도입 시 공지 예정이므로 만료 전 재확인 |
+
+| **Pixabay 공개 API 에는 «음악»이 없다** | `/api/`(이미지)·`/api/videos/` 는 키로 200. **`/api/audio/` 는 403 Access denied**, `/api/music/` 은 API 가 아니라 웹페이지다. CDN 직접 받기도 **403** | 2026-08-18 실호출 | 만료 없음(재확인은 음원 자동화를 다시 시도할 때) |
+| YouTube 오디오 보관함은 **로그인 필요** | 자동 수집 불가 | 2026-08-18 | — |
+| 🆕 **Buffer 가 공개 API·MCP·CLI 를 열었다** (2026-05-27). MCP 는 `https://mcp.buffer.com/mcp`, 인증은 `Authorization: Bearer <API 키>`, **무료 플랜 포함 전 플랜**에서 쓴다. API 는 GraphQL 단일 엔드포인트(`https://api.buffer.com`) | [Buffer MCP](https://buffer.com/mcp) · [개발자 문서](https://developers.buffer.com/guides/integrations/mcp.html) | 2026-08-18 | 2027-02-18 | `.mcp.json` · `AUTOMATION.md` §Buffer · ADR-0025 |
+| 🔴 **Buffer API 에는 파일 업로드 엔드포인트가 없다.** 미디어는 «공개·직링크·HTTPS» URL 이어야 하고, Buffer 는 예약 시점이 아니라 **발행 시점**에 가지러 온다 → presigned 같은 만료 URL 은 못 쓴다 | [Hosting Media](https://developers.buffer.com/guides/hosting-media.html) | 2026-08-18 | 2027-02-18 | `scripts/upload-r2.py` · ADR-0025 — **R2 를 앞에 두는 유일한 이유** |
+| **Buffer 무료 플랜 = 채널 3개 · 채널당 «동시 대기» 10개.** 발행되면 자리가 돌아온다(총량 제한이 아니다) | [Buffer 요금제](https://buffer.com/pricing) | 2026-08-18 | 2027-02-18 | `AUTOMATION.md` §무료 플랜 — 하루 1편이면 여유 |
+| **Buffer 유료는 «채널당» 과금** — Essentials $X/월(연납) · $6(월납), Team $X/$X. 채널 1개면 월 $X~6. Essentials 가 여는 것 = **첫 댓글 예약 · 대기 10개 한도 해제 · 고급 분석 · API 3,000→7,500 req/월** | [Buffer 요금제](https://buffer.com/pricing) · 2026-08 리뷰 다수 일치 | 2026-08-18 | 2027-02-18 | 아직 **안 산다**(ADR-0025 Alternatives). 사는 조건은 «자동발행 전환» 또는 «2주치 몰아 예약» |
+| **Buffer 의 첫 댓글 자동 등록은 유료 플랜 + 프로페셔널 계정 + «자동발행» 릴스에서만** 된다. 알림 발행(음악·효과 포함 영상)은 첫 댓글이 안 붙는다 | [Buffer 헬프 — 인스타 예약](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels) | 2026-08-18 | 2027-02-18 | `publish-buffer.sh` 끝의 «손으로 답니다» 안내 — 무료 플랜인 동안 첫 댓글은 사람 몫 |
+| **Buffer 경유 릴스 요건**: MP4 **H.264**(HEVC·MOV 불가) · 3초~15분 · 4:5~9:16 · 300MB 이하. 인스타 영상은 전부 릴스로 나간다 | 같은 출처 | 2026-08-18 | 2027-02-18 | `compose-reel.sh`(libx264·yuv420p·faststart·1080×1920) 가 이미 안쪽 — 인코딩을 바꾸면 여길 다시 본다 |
+| 🔴 **Buffer 는 게시물에 음원을 못 붙인다** (API 제약). 음원이 필요하면 **「Notify Me」 알림 발행**으로 돌려 사람이 인스타 앱에서 마무리해야 한다 | [Buffer 헬프 — Using Instagram with Buffer](https://support.buffer.com/article/554-using-instagram-with-buffer) · [인스타 예약](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels) | 2026-08-18 | 2027-02-18 | [ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md) 조항 5 — **갈래 C(카드뉴스=알림 / 릴스=자동)의 유일한 근거.** 릴스는 음원이 영상에 이미 입혀져 있어 자동으로 내보내도 잃는 게 없다 |
+| 🔴 **인스타 «댓글 투표»·«캡션 투표»는 점진 롤아웃 중** — 기능은 실재하고(선택지 최대 4개, 게시물에 붙어 계속 모임) 저커버그가 «곧 전 계정 배포»를 공지했지만 **2026-08 지금도 계정마다 갈린다.** 앱 업데이트로도 안 열린다(서버가 켜준다) | [Social Media Today](https://www.socialmediatoday.com/news/instagram-adds-polls-comment-streams-feed-posts-reels/697259/) · [Scott Social — 캡션 투표](https://www.scottsocialmarketing.com/blog/how-to-add-polls-to-instagram-captions) · **사용자 실측: 우리 계정에는 안 보임**(2026-08-18) | 2026-08-18 | 2027-02-18 | [ADR-0026](decisions/0026-offscreen-text-as-poll.md) 정정 — 「투표」는 UI 기능이 아니라 **글자로 쓴 선택지**다. 아이콘이 보이는 날 캡션 투표로 승격 |
 
 ## 기각됨
 
@@ -54,6 +66,7 @@
 | 반전 프레이밍이 공감을 키운다 | 해외 대형 육아 계정 관찰 | 2026-08-15 | `TOPICS.md` 앵글규칙2 · `RECIPES.md` R1 | 공유율 측정 후 |
 | 대체 텍스트(alt)가 검색 표면으로 색인된다 | 자체 전제 — 미확인 | 2026-08-15 | `check-slides.py` 규칙 18 | 확인 필요 — 외부 리서치로 확인 가능 |
 | 첫 댓글의 해시태그도 캡션 해시태그와 같게 색인된다 | 자체 전제 — 미확인 | 2026-08-15 | ADR-0014 | 확인 필요 — 외부 리서치로 확인 가능 |
+| **Buffer 자동 발행에 인스타 «프로페셔널(비즈니스/크리에이터)» 계정이 필요한가** | 자체 전제 — 미확인 | 2026-08-18 | ADR-0029 조항 5 | 🔴 **확인 필요.** 개인 계정이면 릴스도 알림 발행뿐이라 갈래 C 의 절반이 무너진다. 사용자가 Buffer 에 채널 연결한 직후 «자동 발행» 옵션이 뜨는지 본다 |
 | 같은 IP·같은 채널에서 **숏폼이 본편보다 크게 이긴다** (브레드이발소 실측 N vs N = 6.81배) | YouTube Data API 실수집 45편 · `data/trends/2026-08-16-benchmark-B.md` | 2026-08-16 | `SWIPE-FILE.md` 이식 원장 `R4` | 🔴 **유튜브 관찰이다. 인스타 릴스로의 이전은 미검증** — 우리 릴스 도달 실측 후 |
 | **커머스·제품 게시물은 같은 계정에서 도달이 폭락한다** (@benchmark_c 콜라보 ♡N vs 커머스 ♡N = **79배**) | 인스타 캡처 실측 · `data/trends/2026-08-16-benchmark-B-instagram.md` ② | 2026-08-16 | `CLAUDE.md` 절대룰 2 | 남의 계정 2건 표본이다. **우리 계정 실측은 아니다** — 절대룰 2를 보강할 뿐 근거로 승격하진 않는다 |
 | **공유/좋아요 비가 감정 종류를 가른다** — 밈·공감 > 1.0, 경이 0.3~0.5 | 인스타 캡처 실측 8건 · 같은 문서 ① | 2026-08-16 | `FUNNEL.md` 1급 지표 · `SCORECARD.md` `T2` | 🔴 표본 8건·계정 5개. **우리 편으로 재현되는지가 `T2` 판정이다** |

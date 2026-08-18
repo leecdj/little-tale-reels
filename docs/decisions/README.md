@@ -33,9 +33,11 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0001](0001-honorific-haeyo-only.md) — 모든 산출물 **해요체 하나**, 합니다체 금지. 한 문단 두 어투 금지
 - [ADR-0011](0011-brand-tone-high-arousal.md) — 릴스 각성원은 안도가 아니라 **경이·놀람·웃음**. 착지는 그대로 안도, 불안 증폭 금지는 유지
 - [ADR-0012](0012-benchmark-boundary.md) — **먹힌 구조는 이식, 산출물은 복제 금지**. 훅 유형·컷 순서·감정 곡선·문형 뼈대까지 O, 문장·이미지·클립 그대로는 X
+- [ADR-0030](0030-wordmark-english-only.md) — **시각 워드마크는 영문 `Little Tale` 하나**(카드뉴스 알약 = 릴스 커버). 해시태그 `#리틀테일` 은 **한글 예외**(영문은 검색량 0) · CTA 문구는 미정 · `check-brand.sh` 가 기계로 강제
 
 ### cardnews
 - [ADR-0002](0002-cardnews-8-slides-type-rhythm.md) — **8장 기본**(7~9) + 타입 11종 리듬. 연속 두 장 같은 타입 금지 · 최소 5타입 · 1장 시각요소 필수
+- [ADR-0022](0022-cardnews-debate-format.md) — **토론형(R7) 축 신설**. 갈림 지수로 주제 선정 · `fork` 착지(우리 답 유보, `compare` 재사용 금지) · **우리 답은 첫 댓글** · CTA·정체성 문구는 안 바꾼다 · 렌더 전 사람이 글자를 고친다(`edit-slides.py`)
 
 ### content
 - [ADR-0015](0015-narrow-to-three-pillars.md) — 니치 기둥 **6→3 축소**(상상·창작·정서·공감·읽기·문해력). 말·어휘·학교준비는 **보류**(삭제 아님) · 부모 자신은 모든 기둥에 섞는다
@@ -43,16 +45,23 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 ### funnel
 - [ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) — CTA는 **세 덩어리 + 제품 한 줄**(호명·정기성·행동·런칭 예고). 예고(`hint`)·슬로건(`sign`) 삭제 · "매일 밤 한 장"은 한 번만 · 릴스도 같은 문법
 - [ADR-0013](0013-share-over-save.md) — 성공 판정 축 = **도달 → 공유 → 저장**(저장→팔로우 폐기). 팔로우는 CTA 1순위 그대로 · 공유 유도 CTA는 만들지 않는다
-- [ADR-0014](0014-hashtags-first-comment.md) — 해시태그는 **첫 댓글 N~5개**(니치 5만~50만), 도달 레버 아니라 라벨. 2026-08-07 "0개" 결정을 뒤집음
+- [ADR-0031](0031-hashtags-in-caption.md) — 해시태그는 **캡션 맨 끝 한 줄**, 3~5개 · 니치 5만~50만 · **한글**. 권위는 `reach.json` 하나 · 첫 댓글에는 «우리 말 + 투표»만 남는다
+- ~~[ADR-0014](0014-hashtags-first-comment.md)~~ — 0031이 갈음(자리만). 개수 3~5 · 니치 규모 · "레버가 아니라 라벨"은 유효
 - ~~[ADR-0003](0003-cta-v2-regularity-promise.md)~~ — 0009가 갈음(구성·제품 줄). 정기성이 주인공 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 유효
 
 ### reel
 - [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
-- [ADR-0006](0006-reel-no-narration-subtitles-only.md) — **나레이션 없음**, 자막+BGM만. 컷 길이=글자수 기반
-  (⚠️ §2 음원 위치는 [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md)이 갈음)
+- ~~[ADR-0006](0006-reel-no-narration-subtitles-only.md)~~ — **나레이션 없음**, 자막+BGM만.
+  [ADR-0033](0033-reel-speaker-axis-one-voice-per-episode.md)이 갈음(§1 나레이션 · §3 컷 길이) ·
+  [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md)이 §2 음원 위치를 갈음.
+  **더 이상 근거로 쓰지 않는다** — 음성은 `meta.voiced` 로 편마다 켠다
 - [ADR-0016](0016-reel-handoff-three-outputs-capcut-audio.md) — 릴스 산출물 **3종**(mp4·클립·SRT) · 음원은 **CapCut**
 - [ADR-0010](0010-reel-format-hybrid-storyboard.md) — 형식은 **상황↔해설 교차 7프레임 + CTA**(40초). 영상 생성은 상황 3컷만 · ❌/✅ 대사쌍 필수 · 중간 CTA 필수 · **이야기 선생님**이 고정 캐스팅 4번째
 - ~~[ADR-0005](0005-reel-format-storybook-page-turn.md)~~ — 0010이 갈음. 세로 9:16·자막 하단·실사 문법 금지는 유효, 페이지 넘김·동화책 은유는 폐기
+- [ADR-0032](0032-reel-runtime-budget-measured-on-mp4.md) — 길이·정지를 **실측 mp4**로 판정. 드라마 20초 / 정보 30초 · 컷 3초 · **꼬리 정지 ≤5초 · 컷 안 정지 0** · **슬로모·tpad 폐지** · 커버 정지 → 첫 클립 위 1초 · CTA 5→2.5초 · `resolved` 착지는 마지막 컷에 흡수. 🔴 `K15` 재론이 아니다(도달 레버가 아니라 시청 상한)
+- [ADR-0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 화자 축 **`child`|`parent`**. 🔴 **한 편 안에서는 화자가 하나**(목소리는 편과 편 사이에서 갈린다) · 「둘 다」 기각 · 부모 목소리 성인 여성 1종 · **착지는 언제나 아이**(North Star) · 편성 아이 2 : 부모 1. ADR-0006 §1·§3 갈음
+- [ADR-0034](0034-reel-stimulus-four-devices.md) — 자극 4종: 컷 ≤3초 + **같은 클립 인접 컷은 점프컷**(간격 ≥0.5초) · 훅 자막에 `?`|숫자|부정어 · **효과음 신설**(ffmpeg 합성, 컷 전환마다 자동) · **자막 강조 낱말 1개**(`T11` 부분 개방 — 색만, 컷당 1·편당 3)
+- [ADR-0035](0035-every-face-on-screen-acts.md) — **표정연기가 1순위 품질 축**(사용자 확정). 화면에 선 사람 **전부**가 3단 표정을 받는다 · 상대역은 «대극»(한 박자 늦게 · 반대편에서) · `face.other` 23종 · `cuts[].face` 배우별 딕셔너리 · 카드뉴스는 **규칙 39**(눈썹·입·눈 중 두 갈래) · 빈칸은 하드 실패 · 신규 편부터
 
 ### art
 - [ADR-0007](0007-art-style-flat-cartoon-fixed-casting.md) — 화풍 **플랫 카툰**(제품 상속) + **고정 캐스팅**(밀리·엄마·아빠 참조 시트). 크레용 파스텔 폐기
@@ -61,9 +70,15 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 ### cost
 - [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
 
+### pipeline
+- [ADR-0029](0029-confirm-in-chat-telegram-executes.md) — **확정은 챗에서, 텔레그램은 집행만**. 승인/보류 버튼 폐기 · 확정 = 큐 적재(`confirm.sh`) · `approved/`→`queued/` · 슬롯을 기계가 계산(릴스 비연속, **금→월도 연속**) · 릴스 자동발행 / 카드뉴스 알림발행(**Buffer 가 음원을 못 붙인다**) · 텔레그램 2통 · 번호 고정
+- [ADR-0025](0025-buffer-queue-via-r2.md) — 게시 경로 = **R2 공개 URL → Buffer 큐**. Meta 앱 검수(2~4주)를 안 기다린다 · 미디어 키에 **내용 해시**(재렌더가 예약본을 안 덮는다) · **큐 적재일 뿐 게시가 아니다**(발행은 사람) · `queued.log` 와 `posted.log` 를 가른다 · 무료 플랜이라 첫 댓글은 손으로
+
 ## 대체된 결정 (superseded)
 
 | ADR | 무엇이었나 | 갈음한 것 |
 |---|---|---|
 | [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
 | [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |
+| [0014](0014-hashtags-first-comment.md) | 해시태그는 첫 댓글에 | [0031](0031-hashtags-in-caption.md) — **자리만** 갈음(캡션 끝). 개수·니치·"라벨"은 유효 |
+| [0006](0006-reel-no-narration-subtitles-only.md) | 릴스 나레이션 없음 · 컷 길이 = 글자수 | [0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 음성은 `meta.voiced` 로 켜고 컷 길이는 `fit-to-voice.py`(음성 길이)가 정한다. §2 음원 위치는 [0016](0016-reel-handoff-three-outputs-capcut-audio.md)→[0020](0020-no-capcut-publish-as-is.md) |

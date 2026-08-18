@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""다음 발행 슬롯을 계산한다 — 월~금 20:00 KST (설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
+
+왜 기계가 하나 (사용자 지시 2026-08-18):
+  주 5편(카드뉴스 3~4 + 릴스 1~2)을 내보내는데 **릴스가 연속으로 나오면 안 된다.**
+  Buffer 큐는 시간표에 순서대로 꽂을 뿐이라 그냥 넣으면 릴스 두 편이 붙는다.
+  «규칙은 있는데 아무도 안 보는» 자리를 안 만들려고 여기서 계산한다.
+
+🔴 인접은 «달력»이 아니라 «슬롯 순서»로 본다.
+  금요일 릴스의 다음 슬롯은 월요일이다 — 달력으로 3일 떨어져 있어도 보는 사람에게는
+  **연속으로 나온 두 편**이다. 주말을 사이에 뒀다고 다른 편처럼 보이지 않는다.
+
+사용법:
+  python3 scripts/next-slot.py --kind reel|cardnews [--log output/queued.log] [--now <ISO8601Z>]
+  → 표준출력에 dueAt (UTC ISO8601, 밀리초까지): 2026-08-19T11:00:00.000Z
+  종료 코드: 0 = 슬롯 찾음 · 1 = 못 찾음(큐 상한 등)
+
+원장 형식 (탭 구분 5열) — publish-buffer.sh 가 쓰는 것과 같아야 한다:
+  <적재일>	<슬러그>	<종류>	<post_id>	<dueAt UTC>
+🔴 5열(dueAt)이 없으면 그 줄은 «자리를 모르는 줄»이라 무시한다. 4열짜리 옛 줄이 섞여도
+   죽지 않지만, 그 줄이 잡은 슬롯은 안 보이므로 겹칠 수 있다 — 형식을 지켜야 한다.
+"""
+import argparse
+import datetime
+import os
+import sys
+
+KST = datetime.timezone(datetime.timedelta(hours=9))
+UTC = datetime.timezone.utc
+
+POST_HOUR_KST = 20        # 저녁 8시
+MAX_QUEUE = 10            # Buffer 무료 = 채널당 «동시 대기» 10개 (EXTERNAL-FACTS)
+MAX_REELS_PER_WEEK = 2    # 주 5편 중 릴스 1~2
+LOOKAHEAD_DAYS = 90       # 무한 루프 방지. 90일이면 슬롯 ~64개
+
+
+def slot_at(d: datetime.date) -> datetime.datetime:
+    """그 날의 20:00 KST 를 UTC 로."""
+    return datetime.datetime(d.year, d.month, d.day, POST_HOUR_KST, 0, 0, tzinfo=KST).astimezone(UTC)
+
+
+def is_weekday(d: datetime.date) -> bool:
+    return d.weekday() < 5   # 월(0) ~ 금(4)
+
+
+def read_queue(path, now):
+    """대기 중인 편만 돌려준다 — {날짜(KST): 종류}.
+
+    🔴 지나간 슬롯은 «대기»가 아니다. 발행되면 Buffer 큐에서 자리가 도니까
+       (동시 대기 10개는 총량이 아니다), 지난 줄까지 세면 큐가 영영 가득 찬 것으로 보인다.
+    """
+    out = {}
+    if not path or not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 5 or not parts[4].strip():
+                continue                      # 자리를 모르는 줄 — 무시
+            try:
+                due = datetime.datetime.fromisoformat(parts[4].strip().replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if due.tzinfo is None:
+                due = due.replace(tzinfo=UTC)
+            if due <= now:
+                continue                      # 지나갔다
+            out[due.astimezone(KST).date()] = (parts[2].strip() or "cardnews")
+    return out
+
+
+def neighbours(d: datetime.date, taken):
+    """슬롯 순서상 바로 앞·바로 뒤의 «평일» 날짜. 주말은 슬롯이 아니라 건너뛴다."""
+    prev = d - datetime.timedelta(days=1)
+    while not is_weekday(prev):
+        prev -= datetime.timedelta(days=1)
+    nxt = d + datetime.timedelta(days=1)
+    while not is_weekday(nxt):
+        nxt += datetime.timedelta(days=1)
+    return prev, nxt
+
+
+def next_slot(kind, taken, now):
+    if len(taken) >= MAX_QUEUE:
+        raise RuntimeError(
+            f"큐가 가득 찼어요 — 대기 {len(taken)}/{MAX_QUEUE} (Buffer 무료 플랜 상한). "
+            "발행되면 자리가 돌아옵니다. 지금 넣으려면 대기 중인 편 하나를 빼세요."
+        )
+
+    # 🔴 «내일»부터 본다. 당일 발행은 안 한다 — 확정하고 몇 시간 뒤에 나가면
+    #    사람이 첫 댓글을 준비할 시간이 없다.
+    start = now.astimezone(KST).date() + datetime.timedelta(days=1)
+
+    for i in range(LOOKAHEAD_DAYS):
+        d = start + datetime.timedelta(days=i)
+        if not is_weekday(d):
+            continue
+        if d in taken:
+            continue
+        if kind == "reel":
+            prev, nxt = neighbours(d, taken)
+            if taken.get(prev) == "reel" or taken.get(nxt) == "reel":
+                continue
+            year, week, _ = d.isocalendar()
+            same_week_reels = sum(
+                1 for dd, kk in taken.items()
+                if kk == "reel" and dd.isocalendar()[:2] == (year, week)
+            )
+            if same_week_reels >= MAX_REELS_PER_WEEK:
+                continue
+        return slot_at(d)
+
+    raise RuntimeError(f"{LOOKAHEAD_DAYS}일 안에 조건에 맞는 슬롯이 없어요 — 편성 규칙을 다시 보세요.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~금 20:00 KST)")
+    ap.add_argument("--kind", required=True, choices=["reel", "cardnews"])
+    ap.add_argument("--log", default="output/queued.log")
+    ap.add_argument("--now", default=None,
+                    help="«지금»을 주입한다 (ISO8601 UTC). 테스트가 오늘 날짜에 안 흔들리게.")
+    ap.add_argument("--why", action="store_true", help="고른 이유를 stderr 에 적는다")
+    a = ap.parse_args()
+
+    if a.now:
+        now = datetime.datetime.fromisoformat(a.now.replace("Z", "+00:00"))
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=UTC)
+    else:
+        now = datetime.datetime.now(UTC)
+
+    taken = read_queue(a.log, now)
+    try:
+        slot = next_slot(a.kind, taken, now)
+    except RuntimeError as e:
+        print(f"❌ {e}", file=sys.stderr)
+        print(f"❌ {e}")          # 호출부가 stdout 만 볼 때도 이유가 보이게
+        return 1
+
+    if a.why:
+        kst = slot.astimezone(KST)
+        print(f"   {kst:%Y-%m-%d}({'월화수목금토일'[kst.weekday()]}) 20:00 KST "
+              f"· 대기 {len(taken)}/{MAX_QUEUE}", file=sys.stderr)
+    print(slot.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

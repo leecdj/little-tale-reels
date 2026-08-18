@@ -103,11 +103,15 @@
         정보성(F3)에서는 제목이 곧 약속이라 더 중요하다.
         비용: 상단 그림 y0~약190 이 덮인다. 얼굴 자리(상단 20~45%)는 안 가린다.
 
-   글자는 띠 **아래쪽**에 붙인다(위 여백을 크게). 인스타 릴스 상단 크롬이 화면 맨 위를
-   지나가므로 글자를 y85 아래로 내린다. */
+   글자는 띠 **아래쪽**에 붙인다(위 여백을 크게).
+   🔴 **y85 는 부족했다** (2026-08-18 실측 · 사용자 지적 "릴스로 올리니 상단이 잘린다").
+   렌더 프레임에서 제목 «글자»가 y80~126px 였는데, 인스타 릴스 상단 안전선은
+   **108px(최소)~200px(권장)** 이다 — 108 기준으로도 글자 위 28px 가 UI 밑이었고
+   200 기준이면 글자가 통째로 가려진다. 렌더는 멀쩡하고 **앱에서만** 가려져 안 보였다.
+   → 글자를 **y210 아래**로 내린다. 띠가 화면 맨 위에 붙어 있는 건 그대로다(배경만 위까지). */
 .ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
   background:var(--reel-ttl-bg);
-  padding:6.6cqw 6cqw 3.4cqw;
+  padding:19.4cqw 6cqw 3.4cqw;
   font-family:var(--font-display);font-size:5.2cqw;line-height:1.3;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 
@@ -136,6 +140,11 @@
   background:var(--reel-cap-bg);border-radius:2.6cqw;padding:2.8cqw 4.4cqw;
   font-family:var(--font-display);font-size:5cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
+
+/* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
+   흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.
+   font-style:normal 인 이유: <em> 의 기본 이탤릭이 Jua 에서 가짜 기울임(합성 이탤릭)이 된다. */
+.cap em{color:var(--reel-accent);font-style:normal;font-weight:inherit;font-size:inherit}
 
 /* ── 리스트 판 (`.lst`) — F3 정보성 리스트 전용 · 2026-08-17 ─
    레퍼런스 릴스에서 이식한 장치다(§6 F3). 빈 칸이 처음부터 떠 있고 **아래에서부터**
@@ -187,6 +196,14 @@
 
    자막(§5 1종)의 적용 대상이 아니다. 영상에 들어가지 않는 **별도 산출물**이다
    (`compose-reel.sh` 의 concat 목록에 없다). */
+/* 🔴 커버 오버레이(`.ov`) — **투명**이다. 클립 위에 얹히므로 배경도 어두운 판도 없다.
+   대신 글자 그림자를 세게 줘서 밝은 장면에서도 읽히게 한다 (ADR-0032 ④). */
+.frame.ov{background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.frame.ov .t{width:82%;text-align:center;font-family:var(--font-display);
+  font-size:9.2cqw;line-height:1.24;color:var(--reel-cap-ink);word-break:keep-all;
+  text-shadow:0 0 3cqw rgba(23,19,31,.95), 0 .4cqw 2cqw rgba(23,19,31,.9),
+              0 0 1cqw rgba(23,19,31,.9)}
+
 .frame.v{background:var(--reel-bg);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0}
 .frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -215,8 +232,16 @@
 .frame.k{background:var(--reel-bg);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:7% 8%;text-align:center}
-.frame.k .art{width:100%;aspect-ratio:4/3;border-radius:4.2cqw;overflow:hidden;flex:0 0 auto}
-.frame.k .art img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
+/* 🔴 4/3 → 1/1 · 기준점 45% → 25% (2026-08-18 사용자 지적 「아이 머리가 잘린다」).
+   원본은 9:16 세로 그림이라 4/3 칸에 `cover` 로 넣으면 **위아래를 크게 도려낸다.**
+   실측: 768×1376 그림이 4/3 칸(907×680)에 들어가면 정수리(원본 y185)가 잘려 나갔다.
+   칸을 정사각으로 키우고 기준점을 위로 올리면 머리가 통째로 들어온다.
+   착지 카드는 위아래 여백이 넉넉해서(프레임 1920 중 카드가 절반쯤) 키울 자리가 있다. */
+/* 🔴 4:5 로 키웠다 (2026-08-18 사용자 지적: 「아이 머리가 잘린다」).
+   1:1 + cover 는 세로 9:16 그림의 위아래를 잘라내는데, 우리 그림은 **얼굴이 상단 35%** 에
+   있어서 정수리가 먼저 날아갔다. 4:5 로 세로를 키우고 초점을 위(18%)로 올린다. */
+.frame.k .art{width:100%;aspect-ratio:4/5;border-radius:4.2cqw;overflow:hidden;flex:0 0 auto}
+.frame.k .art img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
 .frame.k .blk{margin-top:5.4cqw}
 .frame.k .blk .eb{font-size:3.5cqw;color:var(--reel-ink-dim);line-height:1.3}
 .frame.k .blk .ln{margin-top:1.9cqw;font-family:var(--font-display);font-size:6.2cqw;
@@ -224,6 +249,27 @@
 /* 행동 줄은 한 급 작고 흰색이다 — 주인공은 **몰랐던 정보**지 지시가 아니다 */
 .frame.k .blk.act .ln{font-size:5.4cqw;color:var(--reel-ink)}
 .frame.k .sep{margin-top:5.4cqw;width:18%;height:.3cqw;background:rgba(255,255,255,.16)}
+
+/* ── 열린 착지 (`meta.landing = "open"`) — 2026-08-18 신설 ──────────
+   닫힌 착지가 ②에서 **행동을 정해주는** 자리라면, 열린 착지는 그 자리에서
+   **묻고 만다**: 질문 한 줄 + 부모의 선택 두 칸. 판정을 붙이지 않는다.
+
+   🔴 눈썹글자(`.eb`)가 없다. 「그래서 오늘 밤」은 답을 준다는 예고라서, 질문 위에
+   얹으면 묻기도 전에 답이 온다. 질문 자체가 그 자리를 대신한다.
+
+   🔴 질문은 **한 줄**이다(`LANDQ_MAX`=15자). 두 줄로 접히면 «묻는 것»이 아니라
+   문장으로 읽힌다 — 물음표가 눈에서 멀어진다.
+
+   선택 두 칸은 **완전히 같은 무게**로 그린다: 같은 폭·같은 색·같은 굵기.
+   한쪽을 강조하는 순간 그건 갈림이 아니라 정답 표시다. */
+.frame.k .q{margin-top:5.4cqw;font-family:var(--font-display);font-size:5.4cqw;
+  line-height:1.3;color:var(--reel-ink);word-break:keep-all}
+.frame.k .opts{margin-top:4.2cqw;display:flex;gap:2.8cqw;width:100%}
+.frame.k .opts div{flex:1 1 0;min-width:0;
+  background:rgba(255,255,255,.08);border:.28cqw solid rgba(255,255,255,.16);
+  border-radius:3.2cqw;padding:3.4cqw 2.4cqw;
+  font-family:var(--font-display);font-size:4.2cqw;line-height:1.35;
+  color:var(--reel-ink);word-break:keep-all}
 
 /* ── CTA 프레임 (불투명) ───────────────────────────────────
    CTA는 자막이 아니다 — **이야기 밖에서 행동을 부르는 자리**이고 규격은 ADR-0009 가
