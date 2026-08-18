@@ -32,9 +32,13 @@ step() { # step <번호> <이름> <명령...>
 
 echo "══ 클립 관문 — $DIR"
 step 1 "계약 (대본이 문법을 지켰나)"        python3 scripts/check-storyboard.py "$DIR"
-step 2 "프레임 렌더"                        ./scripts/render-reel-frames.sh "$DIR"
-step 3 "픽셀 게이트 (규격대로 그려졌나)"     python3 scripts/check-render.py --reel "$DIR"
-step 4 "층 2 검수 (눈으로 본 판정)"          python3 scripts/check-layer2.py "$DIR"
+# 🔴 2 는 «장면을 떼고 자막만 읽는» 자리다 (2026-08-18 사용자 판정으로 신설).
+#    계약을 다 통과한 대본이 «무슨 상황인지 모르겠다»로 반려됐다 — 우리는 항상 장면을
+#    이미 알고 읽기 때문에 대사만으로 안 읽히는 걸 못 느낀다. 크레딧 태우기 전에 둔다.
+step 2 "원고 심판 (자막만 읽고 판정했나)"   python3 scripts/reel-manuscript.py "$DIR"
+step 3 "프레임 렌더"                        ./scripts/render-reel-frames.sh "$DIR"
+step 4 "픽셀 게이트 (규격대로 그려졌나)"     python3 scripts/check-render.py --reel "$DIR"
+step 5 "층 2 검수 (눈으로 본 판정)"          python3 scripts/check-layer2.py "$DIR"
 
 echo
 if [ "$FAIL" -eq 0 ]; then
@@ -46,5 +50,6 @@ import json; print(len(json.load(open('$DIR/storyboard.json',encoding='utf-8'))[
 else
   echo "❌ 관문 실패 — 클립을 태우지 마세요. 위 실패를 먼저 고칩니다."
   echo "   층 2 표가 없으면:  python3 scripts/check-layer2.py $DIR --init"
+  echo "   원고 심판이 없으면: python3 scripts/reel-manuscript.py $DIR --init"
   exit 1
 fi
