@@ -214,6 +214,16 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     #    안 걸렸다.**
     OK=$(awk -v a="$D" -v m="$maxsec" 'BEGIN{print (a<=m)?1:0}')
     BOK=$(awk -v b="${BESTD:-999999}" -v m="$maxsec" 'BEGIN{print (b<=m)?1:0}')
+    # 🔴 **하드 천장** (2026-08-19 · 508초 사고로 추가). 「첫 테이크는 일단 받는다」만으로는
+    #    3번 다 폭주할 때 그게 그대로 남는다 — 폭 7.3 자막이 **508.65초(316배)** 로 나갔고
+    #    fit-to-voice 가 컷을 그 길이로 써서 계약이 535초로 터졌다. 없는 것보다 나쁘다.
+    #    상한의 3배를 넘으면 «오디오가 아니다» 로 보고 버린다. 전부 버려지면 그 줄은
+    #    파일이 없는 채로 남고, ship-check 가 «음성 없음»으로 잡는다 — 조용히 나가지 않는다.
+    HARD=$(awk -v m="$maxsec" 'BEGIN{print m*3}')
+    if awk -v a="$D" -v h="$HARD" 'BEGIN{exit !(a > h)}'; then
+      printf '  · %-6s 테이크 %s 폭주(%.1f초 > 하드천장 %.1f초) — 버린다\n' "$id" "$k" "$D" "$HARD"
+      rm -f "$TRY" "$TRY.pcm"; continue
+    fi
     TAKE=0
     if [ -z "$BESTD" ]; then TAKE=1                       # 첫 테이크는 일단 받는다(없는 것보다 낫다)
     elif [ "$OK" = "1" ] && [ "$BOK" = "0" ]; then TAKE=1  # 🔴 폭주본 → 정상본으로 교체
