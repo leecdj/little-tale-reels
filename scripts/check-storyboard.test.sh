@@ -38,21 +38,21 @@ d = {
            # 첫 댓글로 낼 질문 — 캡션에 넣으면 CTA 가 셋이 된다(절대룰 3)
            "ask": "우리 아이는 «나중에»를 어떻게 받아들이나요?"},
   "cuts": [
-    {"n": 0, "kind": "scene", "seg": "H", "sec": 2, "motion": "옷자락을 꽉 쥔다.",
+    {"n": 0, "kind": "scene", "seg": "H", "sec": 2.0, "motion": "옷자락을 꽉 쥔다.",
      "scene": "현관 앞", "emotion": "이별", "mirror": True,
      "vo": ["그림자가 왜 먼저 와 있어?"]},   # 훅에 ?·숫자·부정어 중 하나 (S41)
     # reveal — 아이의 생각이 부모 예상과 어긋나는 컷. mirror 와 같은 방식으로 표시한다
     # 🔴 자막에 «엄마»가 있는 이유 — S28. 상대가 자막에 한 번은 나와야 한다
-    {"n": 1, "kind": "scene", "seg": "P", "sec": 3, "motion": "엄마가 몸을 돌린다.",
+    {"n": 1, "kind": "scene", "seg": "P", "sec": 2.0, "motion": "엄마가 몸을 돌린다.",
      "scene": "현관", "emotion": "좌절", "reveal": True,
      "vo": ["오늘은 엄마 그림자를 뗄 거야"]},
-    {"n": 2, "kind": "scene", "seg": "B", "sec": 3, "motion": "고개가 내려간다.",
+    {"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.",
      "scene": "복도", "emotion": "좌절",
      "vo": ["홱 돌면 못 따라오겠지"]},
-    {"n": 3, "kind": "scene", "seg": "B", "sec": 3, "motion": "손바닥에 하트를 그린다.",
+    {"n": 3, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손바닥에 하트를 그린다.",
      "scene": "다음 날 아침", "emotion": "관계",
      "vo": ["무서워서 그늘로 뛰었어"]},
-    {"n": 4, "kind": "scene", "seg": "B", "sec": 3, "motion": "손바닥을 가슴에 붙인다.",
+    {"n": 4, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손바닥을 가슴에 붙인다.",
      "scene": "교실 앞", "emotion": "기쁨",
      "vo": ["이제 하나도 안 무서워"]},
   ],
@@ -80,7 +80,7 @@ OK="$(mk ok)"
 t "규격대로 쓴 대본은 통과"   "$(run "$OK")"  "계약 통과"
 t "통과는 exit 0"            "$(code "$OK")" "^0$"
 t "통과 줄에 형식이 찍힌다"   "$(run "$OK")"  "형식 F1"
-t "길이가 상한과 같이 찍힌다"  "$(run "$OK")"  "16.5 / 20.0초"
+t "길이가 상한과 같이 찍힌다"  "$(run "$OK")"  "12.5 / 25.0초"
 
 echo "▶ 폐기된 v1 규칙이 되살아나지 않는가"
 # 🔴 K15 — 길이 고정은 기각됐다. 22초짜리도 60초짜리도 게이트가 막지 않는다.
@@ -258,9 +258,9 @@ d["meta"]["listKind"] = "rank"
 _base = dict(cuts[2])
 del cuts[2:]
 for i, r in enumerate([3, 2, 1]):
-    cuts.append(dict(_base, n=2 + i * 2, rank=r, label="이름표", sec=2.4,
+    cuts.append(dict(_base, n=2 + i * 2, rank=r, label="이름표", sec=2.0,
                      vo=["이럴 때 이런 마음이라서"]))
-    cuts.append(dict(_base, n=3 + i * 2, rank=r, label="이름표", sec=2.4,
+    cuts.append(dict(_base, n=3 + i * 2, rank=r, label="이름표", sec=2.0,
                      vo=["«이렇게 말해»"]))
 cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
@@ -281,9 +281,9 @@ d["meta"]["listKind"] = "list"
 _base = dict(cuts[2])
 del cuts[2:]
 for i, r in enumerate([1, 2, 3]):
-    cuts.append(dict(_base, n=2 + i * 2, rank=r, label="이름표", sec=2.4,
+    cuts.append(dict(_base, n=2 + i * 2, rank=r, label="이름표", sec=2.0,
                      vo=["이럴 때 이런 마음이라서"]))
-    cuts.append(dict(_base, n=3 + i * 2, rank=r, label="이름표", sec=2.4,
+    cuts.append(dict(_base, n=3 + i * 2, rank=r, label="이름표", sec=2.0,
                      vo=["그래서 이렇게 해요"]))
 cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
@@ -453,7 +453,7 @@ t "컷이 클립 가용을 넘으면 잡는다" \
 t "CTA 초가 2.5 가 아니면 잡는다" \
   "$(run "$(mk b_cta  'cta["sec"]=5')")"                                          "S47 cta.sec"
 t "예상 총 길이가 형식 상한을 넘으면 잡는다" \
-  "$(run "$(mk b_tot  'cuts.extend([dict(cuts[-1], n=20+i) for i in range(3)])')")" "S47 예상 총 길이"
+  "$(run "$(mk b_tot  'cuts.extend([dict(cuts[-1], n=20+i) for i in range(9)])')")" "S47 예상 총 길이"
 t "닫힌 착지에 landSec 이 있으면 잡는다" \
   "$(run "$(mk b_lr   'meta["landSec"]=2.5')")"                                   "S29 landing=resolved"
 t "예산 안쪽 대본은 통과한다" "$(run "$(mk b_ok)")"                                "계약 통과"
@@ -481,10 +481,21 @@ t "자막에 //·[[ 는 여전히 막는다" \
 echo "▶ 화자 축 (ADR-0033)"
 t "speaker 가 없으면 잡는다"    "$(run "$(mk k_no  'meta.pop("speaker",None)')")"    "S44 meta.speaker"
 t "speaker 가 both 면 잡는다"   "$(run "$(mk k_bo  'meta["speaker"]="both"')")"      "S44 meta.speaker"
-t "parent 편은 통과한다"        "$(run "$(mk k_par 'meta["speaker"]="parent"')")"    "계약 통과"
-t "parent 편에서 아이가 말하면 잡는다" \
-  "$(run "$(mk k_sym 'meta["speaker"]="parent"; cuts[2]["vo"]=["«나 안 했어» 하고 울어"]')")" \
-  "S45 컷2"
+# 🔴 상대가 화자에 따라 뒤집힌다 (S28 · 2026-08-19). parent 편의 상대는 **아이**다 —
+#    casting(엄마)을 그대로 요구하면 부모가 자막에서 자기를 3인칭으로 부르게 된다.
+t "parent 편은 통과한다" \
+  "$(run "$(mk k_par 'meta["speaker"]="parent"; cuts[2]["vo"]=["우리 애는 대답을 안 했어"]')")" \
+  "계약 통과"
+t "parent 편에 아이가 안 보이면 잡는다" \
+  "$(run "$(mk k_nopeer 'meta["speaker"]="parent"')")"                              "S28 자막 .*«아이»"
+t "child 편은 여전히 엄마를 요구한다" \
+  "$(run "$(mk k_nomom 'cuts[1]["vo"]=["오늘은 그림자를 뗄 거야"]')")"                "S28 자막 .*«엄마»"
+# 🔴 인용 금지는 2026-08-19 에 걷어냈다 — 부모가 **자기가 한 말**을 인용하는 건 화자가
+#    안 갈리고, 그게 F1 거울 재현의 핵심이다. 막으면 자막만 읽는 사람이 무슨 말인지 모른다.
+#    「아이가 자막으로 말하지 않는다」는 규칙은 살아 있되 **사람이 본다**(기계는 누구 인용인지 못 본다).
+t "parent 편도 인용을 쓸 수 있다 (자기 인용)" \
+  "$(run "$(mk k_selfq 'meta["speaker"]="parent"; cuts[2]["vo"]=["«다들 가잖아» 하고 말았어"]; cuts[3]["vo"]=["우리 애는 대답을 안 했어"]')")" \
+  "계약 통과"
 t "child 편은 인용을 계속 쓴다"  "$(run "$(mk k_ch  'cuts[2]["vo"]=["«안 갈래» 하고 울어"]')")" "계약 통과"
 t "닫힌 착지에 takeaway 를 잘라 붙이면 잡는다" \
   "$(run "$(mk k_cut 'meta["takeaway"]="이제 하나도 안 무서워"; cuts[4]["vo"]=["이제 하나도 안 무서워"]')")" \
