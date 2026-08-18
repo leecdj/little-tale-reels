@@ -523,4 +523,16 @@ echo "▶ 종료 코드"
 t "실패는 exit 1"           "$(code "$(mk e_fail 'cuts[0]["kind"]="title"')")" "^1$"
 t "없는 폴더는 exit 2"      "$(code "$TMP/없음")"                              "^2$"
 
+echo "▶ S30 표정 — 배우별로 집는다 (2026-08-19 사용자 지시 「엄마 아빠 표정도」)"
+t "배우별 딕셔너리를 받는다" \
+  "$(echo "$(run "$(mk s30_dict 'cuts[1]["face"]={"밀리":"눈이 커진 얼굴","엄마":"말문이 막힌 얼굴"}')")" | grep -c 'S30')" "^0$"
+t "배우가 아닌 이름은 잡는다" \
+  "$(run "$(mk s30_who 'cuts[1]["face"]={"할머니":"놀란 얼굴"}')")" "S30 컷.*할머니.*배우가 아니다"
+t "배우별 표정이 motion 과 같으면 잡는다" \
+  "$(run "$(mk s30_same 'cuts[1]["face"]={"엄마":cuts[1]["motion"]}')")" "S30 컷.*\[엄마\].*motion 과 같다"
+t "faceStart 도 같은 기준으로 본다" \
+  "$(run "$(mk s30_fs 'cuts[1]["faceStart"]={"엄마":cuts[1]["motion"]}')")" "S30 컷.*faceStart\[엄마\]"
+t "문자열 한 줄은 그대로 통과(옛 대본)" \
+  "$(echo "$(run "$(mk s30_str 'cuts[1]["face"]="눈이 커진 얼굴"')")" | grep -c 'S30')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

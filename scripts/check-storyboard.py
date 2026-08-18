@@ -1058,11 +1058,28 @@ def check(folder):
     #
     # 🔴 두 기제를 동시에 실으면 스키마가 썩는다. 파생이 기본이고 이 필드는 **덮어쓰기**다 —
     #    파생으로 안 나오는 특정 표정이 필요할 때만 쓴다. 있으면 검사하고, 없으면 통과한다.
+    #
+    # 🔴 **배우별 딕셔너리도 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도 상황을
+    #    반영하게 — 표정연기 일순위」). 문자열은 «감정의 주인» 한 명 몫이라 부모 얼굴을
+    #    컷에서 집을 자리가 없었다. `{"밀리": "…", "엄마": "…"}` 로 배우를 집는다.
+    #    파생은 그대로 기본이다 — 이건 여전히 덮어쓰기 자리다.
+    CAST = ("밀리", "엄마", "아빠")
     for c in cuts:
-        f = str(c.get("face") or "").strip()
-        if f and f == str(c.get("motion") or "").strip():
-            err.append(f"S30 컷{c.get('n')}.face 가 motion 과 같다 — 「몸이 무엇을 하나」와 "
-                       f"「표정이 무엇을 하나」는 다른 줄이다. 같게 쓸 거면 face 를 빼라")
+        motion = str(c.get("motion") or "").strip()
+        for key in ("face", "faceStart"):
+            v = c.get(key)
+            if isinstance(v, dict):
+                for who, t in v.items():
+                    if who not in CAST:
+                        err.append(f"S30 컷{c.get('n')}.{key} 의 «{who}» 는 배우가 아니다 — "
+                                   f"{' · '.join(CAST)} 중에서 고른다 "
+                                   f"(brand/assets/character/README.md 가 정본)")
+                    if str(t or "").strip() == motion and motion:
+                        err.append(f"S30 컷{c.get('n')}.{key}[{who}] 가 motion 과 같다 — "
+                                   f"「몸이 무엇을 하나」와 「표정이 무엇을 하나」는 다른 줄이다")
+            elif str(v or "").strip() and str(v).strip() == motion:
+                err.append(f"S30 컷{c.get('n')}.{key} 가 motion 과 같다 — 「몸이 무엇을 하나」와 "
+                           f"「표정이 무엇을 하나」는 다른 줄이다. 같게 쓸 거면 {key} 를 빼라")
 
     # ── S27. 클립 시작 오프셋 ── 2026-08-17 신설.
     # Kling 은 5초에 움직임을 균등 배분한다. 컷이 3초면 앞 60% 만 쓰여서 훅의 첫 0.5초가

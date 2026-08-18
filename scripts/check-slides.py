@@ -781,6 +781,63 @@ def check(folder, log_path="data/log.jsonl"):
                              f"{', '.join(miss)}. 프롬프트는 옛 편에서 복사하지 말고 "
                              "`brand/assets/character/README.md` 의 영문 서명에서 가져옵니다")
 
+    # 39. 화면에 선 사람은 **표정을 연기한다** (2026-08-19 사용자 지시 신설).
+    #   지시: 「엄마 아빠 표정도 카드뉴스·릴스 상황을 잘 반영하게. 우리 릴스·카드뉴스는
+    #   표정연기가 제일 중요하다, 일순위로 해」.
+    #
+    #   🔴 왜 기계로 보나: 표정은 **적게 만들면 안 적는다.** 릴스는 그래서 파생으로 갔는데
+    #      (`brand/acting-map.json`), 카드뉴스의 `imgPrompt` 는 작가가 손으로 쓰는 자유문이라
+    #      파생할 자리가 없다. 실제로 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」
+    #      한 마디였다 — 그게 모델이 지시 없이도 그리는 **기본 얼굴**이라 사실상 빈칸이다.
+    #
+    #   합격선은 **눈썹·입·눈 중 두 갈래**다. 하나면 「smiling」 한 마디로 통과하는데
+    #   그 한 마디가 바로 병이다. 둘을 요구하면 작가가 «얼굴이 무엇을 하는지»를 쓰게 된다.
+    #   (릴스 프롬프트가 「eyebrows and mouth line first」로 같은 두 갈래를 세운다.)
+    #
+    #   🔴 **이 규칙이 못 보는 것** (다음 사람이 과신하지 않게 적어둔다):
+    #      · 표정이 **상황과 맞는지** 못 본다 — 급한 아침에 「눈썹을 올리고 활짝 웃는」도 통과한다
+    #      · 그려진 그림을 못 본다. 프롬프트에 썼다고 모델이 그렸다는 뜻이 아니다(층 2가 본다)
+    #      · 사람 이름이 안 적힌 프롬프트는 건너뛴다
+    #   그래서 **이미 구운 그림은 경고**다 — 되박으면 규칙 37(프롬프트 동기화)이 깨지고,
+    #   고치려면 다시 구워야 한다. 아직 안 구운 프롬프트만 하드 실패다(그때가 고칠 때다).
+    #   🔴 **단어 경계로 본다.** 처음에 `brow` 를 부분일치로 잡았더니 «SHORT DARK **BROWN**
+    #      hair» 가 눈썹으로 세어졌다 — 거의 모든 프롬프트에 머리색이 있으니 규칙이 통째로
+    #      무력해진다(재고 편 검증에서 부모가 전부 «눈썹 있음»으로 나왔다).
+    FACE_PARTS = {
+        "눈썹": r"\beyebrows?\b|\bbrows?\b",
+        "입": r"\bmouth\b|\blips?\b|smil|grin|frown|laugh|\bteeth\b|\btongue\b",
+        "눈": r"\beyes?\b|\bgaze\b|wide-eyed|squint|eyelid|\btears\b",
+    }
+    for i, s in enumerate(slides):
+        pr = s.get("imgPrompt")
+        if not isinstance(pr, str) or not pr.strip():
+            continue
+        hits = sorted((m.start(), who) for who in CAST_SIGN
+                      for m in re.finditer(r"\b" + who + r"\b", pr))
+        by_who = {}
+        for k, (pos, who) in enumerate(hits):
+            end = hits[k + 1][0] if k + 1 < len(hits) else len(pr)
+            by_who.setdefault(who, "")
+            by_who[who] += " " + pr[pos:end].lower()
+        # 이미 구운 그림인가 — 규칙 37 과 같은 근거(생성기가 남기는 프롬프트 파일)를 쓴다
+        ref = s.get("img") or s.get("art")
+        baked = bool(ref and str(ref).startswith("/assets/") and os.path.exists(
+            os.path.join("brand", "assets",
+                         os.path.splitext(os.path.basename(str(ref)))[0] + ".prompt.txt")))
+        for who, body in by_who.items():
+            got = [k for k, pat in FACE_PARTS.items() if re.search(pat, body)]
+            if len(got) >= 2:
+                continue
+            msg = (f"39 표정: {i+1}장 imgPrompt 의 «{who}» 에 표정이 안 적혔습니다 "
+                   f"(찾은 것: {'·'.join(got) or '없음'}) — 눈썹·입·눈 중 **두 갈래**를 "
+                   f"씁니다. 「laughing too」처럼 한 마디면 모델이 기본 얼굴을 그립니다. "
+                   f"표정연기가 이 계정의 1순위입니다")
+            if baked:
+                warns.append(msg.replace("39 표정:", "39 표정(경고·이미 구움):")
+                             + " — 고치려면 그림을 다시 구워야 합니다(규칙 37)")
+            else:
+                fails.append(msg)
+
     # 34. `big` 장의 큰 줄도 폭으로 잰다 (2026-08-18 신설).
     #   🔴 규칙 15(폭)는 `hook.headline` 에만 걸려 있었다. 그래서 `big.line` 은 **소스가 2줄이면
     #   통과**하고, 렌더에서 브라우저가 접어 3줄이 돼도 아무도 못 잡았다 — 실제로 났다:

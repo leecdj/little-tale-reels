@@ -1253,4 +1253,40 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
 
+echo "▶ 39 표정 — 화면에 선 사람은 표정을 연기한다 (2026-08-19 사용자 지시 「표정연기 일순위」)"
+# 🔴 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」 한 마디였다 — 그건 모델이 지시 없이도
+#    그리는 기본 얼굴이라 사실상 빈칸이다. 눈썹·입·눈 중 두 갈래를 요구해 그 한 마디를 막는다.
+SIGN_DAD="Dad with SHORT DARK BROWN side-parted hair wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers"
+SIGN_MILLI="Milli a 6-year-old girl in a yellow raincoat and red rain boots"
+
+d="$(mk face-thin)"
+python3 - "$d" "$SIGN_DAD" "$SIGN_MILLI" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = f"Flat cartoon, {sys.argv[2]}, laughing. {sys.argv[3]}, laughing too. no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "「laughing too」 한 마디를 잡는다"   "$(run "$d")" "39 표정: 1장.*Milli"
+t "무엇을 찾았는지 알려준다"          "$(run "$d")" "찾은 것: 입"
+t "아빠도 같은 기준으로 잡힌다"       "$(run "$d")" "39 표정: 1장.*Dad"
+
+d="$(mk face-ok)"
+python3 - "$d" "$SIGN_DAD" "$SIGN_MILLI" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = (f"Flat cartoon, {sys.argv[2]}, eyebrows raised and mouth open in surprise. "
+                     f"{sys.argv[3]}, eyes squeezed shut and laughing. no text")
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "두 갈래를 쓰면 통과"               "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
+
+d="$(mk face-none)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, an empty living room rug at dusk with crayons, no people, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "사람이 없는 프롬프트는 안 건다"    "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
