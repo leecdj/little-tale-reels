@@ -32,7 +32,28 @@ try:
     import numpy as np
     from PIL import Image
 except ImportError:
-    sys.exit("❌ Pillow/numpy 가 필요합니다: pip install pillow numpy")
+    # 🔴 **이 기계에는 파이썬이 여럿이고, PIL 은 그중 하나에만 있다** (2026-08-19).
+    #    기본 python3 에는 없고 anaconda 에만 있어서, 픽셀 게이트가 「pip install 하세요」만
+    #    남기고 죽었다. 게이트가 안 돌면 «통과»가 아니라 «안 본 것»인데, 로그만 보면
+    #    구분이 안 간다 — 이 세션에서 두 번 같은 자리에 걸렸다.
+    #    그래서 «사람에게 설치를 시키는» 대신 **가진 인터프리터를 찾아 자신을 다시 실행한다.**
+    import glob
+    import subprocess
+    if os.environ.get("_LT_REEXEC") != "1":
+        # 🔴 이 기계의 anaconda 는 `~/opt/anaconda3` 다 — `~/anaconda3` 만 보면 못 찾는다.
+        cands = [q for pat in ("~/*conda*/bin/python3", "~/opt/*conda*/bin/python3",
+                               "/opt/*conda*/bin/python3")
+                 for q in sorted(glob.glob(os.path.expanduser(pat)))] + \
+                ["/opt/homebrew/bin/python3", "/usr/local/bin/python3"]
+        for py in cands:
+            if not os.path.exists(py) or os.path.realpath(py) == os.path.realpath(sys.executable):
+                continue
+            if subprocess.run([py, "-c", "import numpy, PIL"], capture_output=True).returncode:
+                continue
+            env = dict(os.environ, _LT_REEXEC="1")
+            print(f"· PIL 이 없어 {py} 로 다시 실행합니다")
+            sys.exit(subprocess.run([py] + sys.argv, env=env).returncode)
+    sys.exit("❌ Pillow/numpy 를 가진 파이썬을 못 찾았습니다: pip install pillow numpy")
 
 CANVAS_W = 1080
 CANVAS_H = 1350   # 4:5 — 인스타 피드·그리드 규격 (2026-08-07 전환)
