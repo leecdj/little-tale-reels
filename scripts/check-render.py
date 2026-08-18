@@ -68,6 +68,11 @@ CAP_BOTTOM = 1477
 CAP_H1 = 132
 CAP_TOL = 8          # 반올림·안티에일리어싱 여유
 CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 줄바꿈됐다
+# 🔴 자막 강조 코랄 (ADR-0034 ④ · T11 부분 개방). `--accent` hsl(12 80% 62%) = #EC7051.
+#    R11-11 이 «강조 픽셀이 자막 밴드 안에 있나»를 본다 — 기존 픽셀 게이트는
+#    「알파가 밴드 밖으로 나가나」만 봐서 **색 변화는 안 걸린다**.
+EMPH_RGB = (0xEC, 0x70, 0x51)
+EMPH_TOL = 45
 # 자막은 아랫변이 고정이고 **위로만** 자란다(3줄이어도 y1200). 이 선보다 위에 그려진 것은
 # 자막이 길어진 게 아니라 **다른 요소**다 — 말풍선(상단 9%)·스크림·스티커가 여기서 갈린다.
 CAP_TOP_MIN = 1200
@@ -124,6 +129,12 @@ HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
 #   f-land.png  착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17)
 CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+
+# 🔴 커버 **오버레이** — 첫 컷 클립 위에 1초 얹는 **투명** 프레임 (ADR-0032 ④ · 2026-08-18).
+#    자막도 카드도 아니다: 제목 글자만 있고 배경이 없다. 자막 규격(밴드 위치·폭)도
+#    카드 규격(불투명)도 적용 대상이 아니라 **따로 본다** — 아래 R11-12.
+#    🔴 이걸 안 가르면 f-covov.png 가 제목 띠 규칙(R11-6)에 걸린다(실측으로 확인).
+COVER_OVERLAY = "f-covov.png"
 
 # ══ 커버 — 릴스 썸네일 (2026-08-17) ═════════════════════════════════════
 # 🔴 프로필 그리드는 1080×1920 의 **가운데 1:1** 로 자른다 → y420~1500.
@@ -348,6 +359,17 @@ def check_reel(folder):
             fails.append(f"R11-1 치수: {p} {a.shape[1]}x{a.shape[0]} (규격 {REEL_W}x{REEL_H})")
             continue
 
+        # 커버 오버레이 — 투명해야 하고(클립이 비쳐야 한다) 제목 글자가 있어야 한다.
+        if p == COVER_OVERLAY:
+            opaque = (a[:, :, 3] >= ALPHA_ON).mean()
+            if opaque > 0.5:
+                fails.append(f"R11-12 커버 오버레이가 불투명하다: {p} 불투명 {opaque:.0%} — "
+                             f"첫 컷 위에 얹히므로 투명해야 한다. 불투명하면 그 1초가 "
+                             f"그대로 정지 화면이 된다 (실측: 정지 5.00 → 6.04초)")
+            elif not (a[:, :, :3].max(axis=2) >= 200).any():
+                fails.append(f"R11-12 커버 오버레이에 밝은 글자가 없다: {p} — 제목이 안 그려졌다")
+            continue
+
         # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
         if p in CARD_FRAMES:
             if (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
@@ -441,6 +463,23 @@ def check_reel(folder):
             fails.append(f"R11-10 제목 글자가 상단 안전선 위다: {p} 글자 윗변 y{int(wrows.min())} — "
                          f"인스타 릴스는 위 {TTL_SAFE_TOP}px 를 UI 가 덮는다. "
                          f"brand/reel-frame.css `.ttl` 의 padding-top 을 키워라")
+        # 🔴 R11-11 — 자막 강조가 «자막 밴드 안»에 있는가 (2026-08-18 · ADR-0034 ④).
+        #    강조는 색만 바뀌므로 알파 검사(R11-1~5)에 안 걸린다. 밴드 밖에 코랄이 찍혔다면
+        #    자막이 두 줄이 됐거나 넘친 것이고, 그건 T11 이 지키는 값이 깨진 것이다.
+        #    🔴 코랄은 브랜드 주색이라 **장면 그림에도 있다** — 그래서 «불투명 오버레이
+        #    픽셀»(on)로 한정한다. 장면은 오버레이가 아니라 배경이므로 걸리지 않는다.
+        emph = on & (np.abs(a[:, :, 0].astype(int) - EMPH_RGB[0]) < EMPH_TOL) \
+                  & (np.abs(a[:, :, 1].astype(int) - EMPH_RGB[1]) < EMPH_TOL) \
+                  & (np.abs(a[:, :, 2].astype(int) - EMPH_RGB[2]) < EMPH_TOL)
+        erows = np.where(emph.sum(axis=1) > 2)[0]
+        if len(erows):
+            elo, ehi = int(erows.min()), int(erows.max())
+            band_top = CAP_BOTTOM - CAP_H_MAX
+            if elo < band_top or ehi > CAP_BOTTOM + CAP_TOL:
+                fails.append(f"R11-11 강조 픽셀이 자막 밴드 밖이다: {p} y{elo}~{ehi} "
+                             f"(밴드 y{band_top}~{CAP_BOTTOM}) — 자막이 두 줄이 됐거나 "
+                             f"넘쳤다. 폭 상한(check-storyboard CAP_WIDTH_VOICED)을 보라")
+
         if ty1 > TTL_Y[1]:
             fails.append(f"R11-6 제목 띠가 규격보다 두껍다: {p} y{ty0}~{ty1} — 한 줄이면 아랫변이 "
                          f"y180 이다(상한 {TTL_Y[1]}). 원인은 둘 중 하나다: ① 제목이 두 줄이 됐다 "

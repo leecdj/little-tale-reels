@@ -83,8 +83,14 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       /* 자막은 **문자열**이다 — 해설형 전환(2026-08-16)으로 화자가 사라졌다.
          `{text:…}` 는 옛 대사 스키마의 잔재라 호환용으로만 받는다. */
       const t = (typeof line === "string") ? line : (line ? (line.text || "") : "");
+      /* 🔴 자막에서 `==강조==` **하나만** 연다 (ADR-0034 ④ · T11 부분 개방).
+         `//`(줄바꿈)·`[[개념]]` 은 여전히 금지 — 그 둘은 CTA 문법이고, 자막에 오면
+         자막이 2종이 된다. 바뀌는 것은 **색 하나**뿐이고 크기·굵기·폰트·위치·박스는 그대로다.
+         🔴 `esc()` 를 **먼저** 걸고 그 결과에서 `==` 를 찾는다 — 순서를 바꾸면 주입이 열린다.
+         개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
+      const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
       frames.push(`<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
-           `${t?`<div class="cap">${esc(t)}</div>`:""}</div>`);
+           `${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
 
