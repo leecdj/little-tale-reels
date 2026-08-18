@@ -96,6 +96,75 @@ elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
   bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel.sh $DIR"
 else ok "reel.mp4 최신"; fi
 
+step "③-2 실물 길이·정지 (ADR-0032)"
+# 🔴 **대본 합계로 재면 안 된다.** 계약이 보던 Σcuts[].sec 가 실물보다 10초 짧았고
+#    (깜깜한방 19.0 vs 29.0) 넉 달 동안 아무도 몰랐다. 여기서는 다 만든 mp4 를 다시 잰다.
+python3 - "$DIR" <<'BUDGET' || FAIL=1
+import json, re, subprocess, sys
+
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+meta, cta = d.get("meta") or {}, d.get("cta") or {}
+fmt = meta.get("format") or "F1"
+TOTAL_MAX = {"F1": 20.0, "F2": 20.0, "F3": 30.0}
+TAIL_MAX, IN_CUT_RATIO = 5.0, 0.15
+# 🔴 임계는 **실측으로 골랐다** (2026-08-18). freezedetect 의 n 은 감도가 아니라 «허용 오차»라
+#    크게 잡을수록 정지로 센다. n=0.003 은 Kling 클립의 저모션까지 정지로 셌다
+#    (클립 하나가 5.04초 중 1.83초). n=0.001 에서 클립 6개가 전부 0.00초로 읽힌다.
+# 🔴 «컷 안 정지 0» 은 이 소재로 불가능하다 — 클립 자체가 컷 합의 ~10% 를 저모션으로 채운다.
+#    그래서 상한은 0 이 아니라 15% 다. 병(tpad)은 21%(옛 F3)였고 바닥은 9.8%(새 규격)다.
+N, DMIN = 0.001, 0.4
+mp4 = f"{D}/reel.mp4"
+
+tot = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+      "-of", "csv=p=0", mp4], capture_output=True, text=True).stdout.strip() or 0)
+out = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", mp4,
+      "-vf", f"freezedetect=n={N}:d={DMIN}", "-map", "0:v", "-f", "null", "-"],
+      capture_output=True, text=True).stderr
+
+# 🔴 **끝에서 안 끝난 정지 구간을 반드시 더한다.** freezedetect 는 스트림 끝에서 종료되지
+#    않은 구간의 freeze_duration 을 안 찍는데 그게 하필 **CTA 전체**다. 이 처리를 빼면
+#    게이트가 CTA 를 통째로 못 본다 — 실제로 첫 계산이 4편 모두 5초씩 과소 집계였다.
+spans, st = [], None
+for m in re.finditer(r"freeze_(start|duration): ([0-9.]+)", out):
+    kind, val = m.group(1), float(m.group(2))
+    if kind == "start":
+        st = val
+    else:
+        spans.append((st, val)); st = None
+if st is not None:
+    spans.append((st, max(0.0, tot - st)))
+
+land = 2.5 if str(meta.get("landing") or "resolved") == "open" else 0.0
+tail_len = land + float(cta.get("sec") or 0)
+tail_from = tot - tail_len
+cuts_len = sum(float(c.get("sec") or 0) for c in d.get("cuts", [])) or max(0.1, tail_from)
+
+still = round(sum(v for _, v in spans), 2)
+in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05), 2)
+tail = round(still - in_cut, 2)
+ratio = in_cut / cuts_len
+
+bad = []
+cap = TOTAL_MAX.get(fmt)
+if cap and tot > cap + 0.05:
+    bad.append(f"총 길이 {tot:.2f}초 > {fmt} 상한 {cap}초")
+if tail > TAIL_MAX + 0.05:
+    bad.append(f"꼬리 정지 {tail:.2f}초 > {TAIL_MAX}초 (착지 {land} + CTA {cta.get('sec')})")
+if ratio > IN_CUT_RATIO + 0.001:
+    where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans if a < tail_from - 0.05)[:160]
+    bad.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} > {IN_CUT_RATIO:.0%} — {where}")
+
+if bad:
+    print("   ❌ 길이·정지 예산 초과:")
+    for b in bad:
+        print("      -", b)
+    print("      → 자막을 줄이거나(폭 13) 컷을 쪼개세요. 슬로모·정지 보정은 폐지됐습니다(ADR-0032)")
+    raise SystemExit(1)
+print(f"   ✓ 총 {tot:.2f}/{cap}초 · 정지 {still:.2f}초 "
+      f"(꼬리 {tail:.2f}/{TAIL_MAX} · 컷 안 {in_cut:.2f} = {ratio:.0%}/{IN_CUT_RATIO:.0%})")
+BUDGET
+
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
   printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'
