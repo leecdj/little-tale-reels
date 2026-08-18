@@ -73,6 +73,18 @@ fi
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
 #    compose 에 GAP 이 다시 생기면 fit-to-voice(0.15)와 어긋나 줄마다 벌어진다(실제로 났던 사고).
+# 🔴 **길이 상한은 계약이 유일한 권위다.** ship-check 에 사본이 생기면 조용히 어긋난다 —
+#    2026-08-19 에 실제로 났다(계약 32.0 · 실물검사 20.0 → 통과한 편이 반려됐다).
+echo "▶ 길이 상한 사본이 생기지 않았나 (계약이 유일한 권위)"
+DUP=""
+grep -qE '^[[:space:]]*TOTAL_MAX[[:space:]]*=[[:space:]]*\{' scripts/ship-check.sh && DUP="$DUP TOTAL_MAX"
+grep -qE '^TAIL_MAX[^=]*=[^_]*[0-9]' scripts/ship-check.sh && DUP="$DUP TAIL_MAX"
+if [ -n "$DUP" ]; then
+  bad "ship-check.sh 가 상한을 자기가 적고 있다:$DUP — check-storyboard.py 에서 읽어라"
+else
+  ok "ship-check 는 길이·정지 상한을 계약에서 읽는다"
+fi
+
 echo "▶ 지운 상수가 되살아나지 않았나"
 if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
   bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"

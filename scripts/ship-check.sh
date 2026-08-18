@@ -152,8 +152,18 @@ D = sys.argv[1]
 d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
 meta, cta = d.get("meta") or {}, d.get("cta") or {}
 fmt = meta.get("format") or "F1"
-TOTAL_MAX = {"F1": 20.0, "F2": 20.0, "F3": 30.0}
-TAIL_MAX, IN_CUT_RATIO = 5.0, 0.15
+# 🔴 **상한을 여기 적지 않는다 — 계약에서 읽는다** (2026-08-19).
+#    여기에 사본을 두자마자 어긋났다: ADR-0032 가 F1 을 20 → 32 로 올렸는데 계약만 따라가고
+#    이 파일은 20 에 남아, **계약은 통과(30.32/32.0)하는 편을 실물 검사가 반려**했다.
+#    같은 병을 오늘만 네 번째 본다. 맞추지 말고 하나를 없앤다(canon: 같은 수치를 두 곳에서).
+import os
+import importlib.util as _il
+_sp = _il.spec_from_file_location("_cs", os.path.join("scripts", "check-storyboard.py"))
+_cs = _il.module_from_spec(_sp); _sp.loader.exec_module(_cs)
+TOTAL_MAX = _cs.TOTAL_MAX
+# 🔴 꼬리 정지도 계약에서 읽는다 — 같은 값이 `TAIL_STILL_MAX`(계약) / `TAIL_MAX`(여기)로
+#    **이름만 다르게** 두 곳에 있었다. 이름이 다르면 검사도 못 짝짓는다.
+TAIL_MAX, IN_CUT_RATIO = _cs.TAIL_STILL_MAX, 0.15
 # 🔴 임계는 **실측으로 골랐다** (2026-08-18). freezedetect 의 n 은 감도가 아니라 «허용 오차»라
 #    크게 잡을수록 정지로 센다. n=0.003 은 Kling 클립의 저모션까지 정지로 셌다
 #    (클립 하나가 5.04초 중 1.83초). n=0.001 에서 클립 6개가 전부 0.00초로 읽힌다.
