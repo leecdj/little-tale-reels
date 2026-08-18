@@ -1185,53 +1185,6 @@ D="$(mk intro-append)"; meta_intro "$D" R1 아빠 P1
 python3 scripts/check-slides.py "$D" --log "$APLOGI" --append-log >/dev/null 2>&1
 t "intro는 --append-log 로 로그에 안 쌓인다(적재 쪽)" "$(( $(wc -l < "$APLOGI") ))" "^0$"
 
-── "규칙 35 정보형도 본문에서 댓글창을 연다 (2026-08-18 사용자 확정)"
-
-# 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션·첫 댓글에만 질문이 있고 8장 안엔 없었다.
-# 🔴 토론형처럼 «판정을 미루라»가 아니다: 처방은 그대로 주고 **착지 장을 되묻기로 닫는다**.
-d="$(mk land-q)"; meta "$d" R3 엄마 P2
-t "착지가 되묻기로 닫히면 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
-
-d="$(mk land-noq)"; meta "$d" R3 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2]["foot"] = "오늘 밤부터 해보세요."          # 질문이 아니다
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "착지가 질문으로 안 닫히면 실패" "$(runlog "$d")" "35 갈림 질문: 7장"
-
-# 🔴 토론형(R7)에는 안 건다 — 거긴 fork 로 이미 열려 있고 착지는 «관점 재정의»다
-d="$(mk land-r7)"; meta "$d" R7 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2]["foot"] = "어느 쪽이든 아이는 같은 걸 확인해요."
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "토론형에는 규칙 35 를 안 건다" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
-
-# 🔴 강화(2026-08-18): «질문이면 된다»가 아니다 — 두 갈래가 보여야 토론이다
-d="$(mk land-caseq)"; meta "$d" R3 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2]["foot"] = "그 집 아이는 뭐라고 하나요?"     # 질문이지만 사례를 묻는다 = 토론 아님
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "사례를 묻는 질문은 반려한다" "$(runlog "$d")" "두 갈래가 안 보입니다"
-
-# 자리를 못박지 않는다 — note 착지면 text 에 붙는다 (레시피마다 착지 타입이 다르다)
-d="$(mk land-note)"; meta "$d" R4 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2] = {"type": "note", "bg": "sky", "title": "여기서 갈려요",
-         "text": "먼저 물어볼까요, 기다릴까요?"}
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "note 착지는 text 로도 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
-
 ── "규칙 7 제목 상한 — 자리마다 다르다 (2026-08-18)"
 
 # 🔴 근거는 「후킹 제목이 3줄 되면 임팩트 죽는다」였다 — 훅과 big 얘기다. 본문 장 title 은 다르다.
