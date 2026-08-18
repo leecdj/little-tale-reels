@@ -374,6 +374,13 @@
   .bub.parent b.em, .bub.parent b.cn { color: #fff; text-decoration: underline;
                                        text-underline-offset: 6px; }
 
+  /* 🔴 2026-08-18 — script 에 «누가 말하는지» 얼굴을 붙인다 (사용자 요청: 「밀리가 누군지」).
+   * 기존 img 슬롯은 .scene(16:9 cover)이라 세로 컷아웃을 넣으면 얼굴이 잘린다 — 그래서
+   * 별도 슬롯을 둔다. 말풍선 색 규약(.bub)은 건드리지 않는다.
+   * 컷아웃 아래 21.3% 투명 여백만큼 더 내려야 발이 바닥에 닿는다(실측). */
+  .slide.script .facepin { position: absolute; right: 28px; bottom: -76px;
+                           height: 420px; z-index: 1; pointer-events: none; }
+
   /* ── 8-2) comic : 2×2 네 컷 만화 ───────────────────
    * script 의 형제 폼이다. 대체가 아니다 — 한 편에서 대화 장면이 두 번 필요할 때,
    * 둘 다 말풍선 목록이면 "또 봤다"가 된다(2026-08-07 사용자 지적).
@@ -434,6 +441,14 @@
                            aspect-ratio: 1/1; overflow: hidden; mix-blend-mode: multiply; z-index: 1; }
   .slide.cover .coverart img { width: 100%; height: 100%; object-fit: cover;
                                object-position: center 48%; transform: scale(1.5); }
+  /* 🔴 2026-08-18 — 위 규칙은 «정사각 일러스트»용이다(cover+scale 1.5). 밀리 컷아웃처럼
+   * 배경이 투명한 세로 그림을 넣으면 얼굴만 확대되고 다리가 잘린다(실측). 그리고 오른쪽
+   * -20px 블리드가 안전영역을 침범해 R6 픽셀 게이트가 반려한다(프로필 그리드 3:4 크롭).
+   * artCut:true 인 장은 «서 있는 캐릭터»로 다룬다 — 자르지 않고 안전영역 안에 세운다. */
+  .slide.cover .coverart.cut { right: 40px; bottom: 0; width: 400px; aspect-ratio: auto;
+                               height: 640px; overflow: visible; mix-blend-mode: normal; }
+  .slide.cover .coverart.cut img { object-fit: contain; object-position: bottom center;
+                                   transform: none; }
   .slide.cover .kicker, .slide.cover .headline, .slide.cover .sub { position: relative; z-index: 2; }
   /* 글자가 일러스트와 겹치지 않게 우측 여백 확보 */
   .slide.cover .headline, .slide.cover .sub { padding-right: 260px; }
@@ -475,24 +490,32 @@
    *    카드 높이를 역산한다(JS, 아래 render 함수) — 어느 쪽을 얼마나 자르든 흰 여백이 안 생긴다.
    *    height 는 이제 JS 가 인라인으로 넣는다. 이 CSS 의 1179px 는 JS 가 못 도는 극단적 케이스를
    *    대비한 안전망 기본값일 뿐 실제로는 항상 인라인 style 에 덮인다. */
+  /* 🔴 2026-08-18 조판 재작업 (사용자 기각: "이미지가 너무 위에 있잖아 / 기계적으로 보여").
+   * 무엇이 틀렸었나 — 카드 top 을 85px 로 **고정**해 놓고 높이만 trim 에서 역산했다. 그래서
+   * trimBottom 이 큰 장(hero-name: 186/331)은 카드가 짧아지는데 위에 매달린 채라 **아래에
+   * 365px 구멍**이 났다. 카피(~390 끝)·밀리(690 시작)·카드가 서로 안 닿는 세 덩어리로 보였다.
+   * 고친 원칙: **위에 매달지 않고 바닥선에 세운다.** 카드와 밀리가 같은 BASE 에 서면
+   * trim 이 뭐든 구멍이 안 생기고, 둘이 한 덩어리로 읽힌다. 카피는 그 위에 넓게 깐다. */
   .slide.screen { padding: 0; }
+  /* 카드 위치·크기는 전부 JS 가 인라인으로 넣는다(캡처마다 원본 크기·trim 이 달라서).
+   * 여기 값은 JS 가 못 도는 극단적 케이스의 안전망일 뿐 실제로는 항상 덮인다. */
   .slide.screen .shot {
-    position: absolute; left: 430px; top: 85px; width: 600px; height: 1179px;
+    position: absolute; left: 530px; top: 205px; width: 520px; height: 965px;
     border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; background: #fff;
     z-index: 1;
   }
-  /* 캡처 원본 폭은 780px 고정(스펙 §5 — 뷰포트 390×844 DPR2). 카드 표시 폭 600px 로 등비
-   * 축소하니 배율은 600/780 ≈ .769 — trim(원본 px 단위, 상단에서 잘라낼 값)도 같은 배율로
-   * 줄여 top 오프셋을 만든다. 계산은 JS(cropOffset, 아래 render 함수)가 한다. */
-  .slide.screen .shot img { position: absolute; width: 600px; left: 0; }
-  /* 밀리는 화면 카드 왼쪽. 카드를 가리지 않는다(F안 실측값). */
-  .slide.screen .milli { position: absolute; left: 30px; bottom: -8px; height: 760px; z-index: 2; }
-  /* 카피 = 좌상단. 브랜드마크 아래(top 150px)에서 시작해야 겹치지 않는다. 폭은 화면 카드
-   * 왼쪽 가장자리(430px)까지만 — 그래서 title 은 짧게 쓴다(설계 의도, 스펙 §8). */
-  .slide.screen .screen-copy { position: absolute; left: var(--safe); top: 150px; width: 310px; z-index: 3; }
-  .slide.screen .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 20px; }
-  .slide.screen .title { font-size: 46px; font-weight: 800; color: var(--ink-900);
-                         line-height: 1.32; letter-spacing: -.5px; }
+  .slide.screen .shot img { position: absolute; left: 0; }
+  /* 🔴 밀리 컷아웃(768×1376)은 아래 21.3%·위 11.8%가 투명 여백이다 — 실측(알파 스캔).
+   * 그래서 이미지를 바닥에 맞추면 **그림은 128px 떠 보인다**. JS 가 그 여백만큼 더 내린다. */
+  .slide.screen .milli { position: absolute; left: 46px; z-index: 2; }
+  /* 카피 = 좌상단, 폭 445px(옛 310px 에서 넓혔다 — 좁아서 「주인공 이름과 / 종류를 / 아이가
+   * 정해요」처럼 3줄로 갈렸다). 브랜드마크(바닥 112px) 아래 158px 에서 시작한다. */
+  .slide.screen .screen-copy { position: absolute; left: 62px; top: 158px; width: 445px; z-index: 3; }
+  .slide.screen .kicker { font-size: 34px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
+  /* 🔴 word-break: keep-all — 한글은 어절 중간에서 끊으면 안 된다. 없으면 「…이야기 방향 /
+   * 을 / 골라요」가 난다(실측 사고). font-size 는 JS 가 가장 긴 줄에 맞춰 인라인으로 넣는다. */
+  .slide.screen .title { font-size: 58px; font-weight: 800; color: var(--ink-900);
+                         line-height: 1.28; letter-spacing: -.01em; word-break: keep-all; }
 
   /* ── 5) cta : 일러스트 + 팔로우 버튼 ─────────────── */
   /* 상단 패딩은 브랜드마크(52~104px) 아래에서 시작하도록 — 겹치면 지저분하다 */
@@ -556,11 +579,11 @@
  *   compare  : {bg?, kicker?, title?, badTag?, bad, goodTag?, good}   X/O 두 줄 비교. badTag·goodTag는 짧은 라벨(기본값 있음)
  *   fork     : {bg?, kicker?, title?, aTag?, a, bTag?, b}      갈림길 좌우 동등 2열(토론형 R7 전용, ADR-0018).
  *                🔴 compare 와 정반대다 — 둘 다 맞다. ✕/○·색 대비·번호 없음. compare 를 라벨만 바꿔 쓰지 않는다
- *   script   : {bg?, kicker?, title?, img?, lines[]}      대사 말풍선. lines[]={who:"kid"|"parent", name?, text}
+ *   script   : {bg?, kicker?, title?, img?, face?, lines[]}      대사 말풍선. lines[]={who:"kid"|"parent", name?, text}
  *   comic    : {bg?, kicker?, title?, img, lines[]}      4컷 만화 그리드. lines는 정확히 4개까지, img 필수
  *   stat     : {bg?, big, label?, caption?}         큰 숫자·문구 + 라벨 + 캡션
  *   big      : {bg?, line, sub?}               큰 한 줄 + 보조 줄
- *   cover    : {bg?, kicker?, headline, sub?, art?}      타이포형 훅 — 재고 11편 중 쓰인 편 없음(지원만 됨)
+ *   cover    : {bg?, kicker?, headline, sub?, art?, artCut?}      타이포형 훅 — 재고 11편 중 쓰인 편 없음(지원만 됨)
  *   cta      : {img?, title, promise?, follow, hint?, soft?, sign?}   일러스트 + 팔로우 버튼. promise=상단 약속 문구, soft=제품 서명, sign=브랜드 슬로건
  *   screen   : {img, kicker, title, art?, trim?, trimBottom?}   실제 제품 화면 카드(베젤 없음, 폭 600 · 높이는 trim/trimBottom에서 역산) + 좌상단 카피 + 좌하단 밀리.
  *                art 생략시 milli-cut.png 기본, art:false 로 숨김. trim=상단에서 잘라낼 원본 px · trimBottom=하단에서 잘라낼 원본 px(둘 다 기본 0) — 재서 정한다(스펙 §6, 2026-08-18 Task 4b 개정)
@@ -728,7 +751,8 @@ function slideHTML(s, i, total) {
       ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
       ${s.img ? `<div class="scene"><img src="${esc(s.img)}" alt=""></div>` : ""}
       ${bubs}
-      <div class="spacer"></div>`;
+      <div class="spacer"></div>
+      ${s.face ? `<img class="facepin" src="${esc(s.face)}" alt="">` : ""}`;
   } else if (s.type === "comic") {
     /* lines 는 정확히 4개. 읽는 순서는 Z(왼위→오른위→왼아래→오른아래)라 번호를 안 붙인다. */
     const panels = (s.lines || []).slice(0, 4).map(l =>
@@ -747,7 +771,7 @@ function slideHTML(s, i, total) {
       <div class="headline">${fmt(s.headline)}</div>
       ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
       <div class="spacer"></div>
-      ${s.art ? `<div class="coverart"><img src="${esc(s.art)}" alt=""></div>` : ""}`;
+      ${s.art ? `<div class="coverart${s.artCut ? " cut" : ""}"><img src="${esc(s.art)}" alt=""></div>` : ""}`;
   } else if (s.type === "checklist") {
     const items = (s.items || []).map(t =>
       `<div class="item"><div class="box">✓</div><div class="label">${fmt(t)}</div></div>`).join("");
@@ -771,17 +795,48 @@ function slideHTML(s, i, total) {
      * SCREEN_CAPTURE_W/SCREEN_SHOT_W 로 표시 배율(600/780)만큼 줄여 top 오프셋을 만든다. */
     const trim = Number(s.trim) || 0;
     const trimBottom = Number(s.trimBottom) || 0;
-    const cropOffset = Math.round(trim * SCREEN_SHOT_W / SCREEN_CAPTURE_W);
-    const visibleH = Math.max(0, SCREEN_CAPTURE_H - trim - trimBottom);
-    const shotH = Math.round(visibleH * SCREEN_SHOT_W / SCREEN_CAPTURE_W);
+    /* 🔴 2026-08-18 — 원본 크기를 슬라이드가 선언한다. 예전엔 780×1688(모바일 캡처)이
+     * 상수로 박혀 있어서 **데스크탑 가로형 샷(d-process 2328×735)이 깨졌다** — 카드 높이가
+     * 엉뚱하게 계산돼 아래 44%가 흰 여백이 됐다. 기본값은 옛 상수라 기존 장은 안 깨진다. */
+    const srcW = Number(s.srcW) || SCREEN_CAPTURE_W;
+    const srcH = Number(s.srcH) || SCREEN_CAPTURE_H;
+    const landscape = srcW > srcH;
+    /* 세로 샷은 폭 520(가독 하한, 스펙 §8) · 가로 샷은 안전영역 끝까지 넓게 깔아야 UI 가 읽힌다. */
+    const shotW = landscape ? 1012 : 520;
+    const scale = shotW / srcW;
+    const cropOffset = Math.round(trim * scale);
+    const shotH = Math.round(Math.max(0, srcH - trim - trimBottom) * scale);
+    const MFRAC = 0.6686, MPAD = 0.2129;   /* 컷아웃 768×1376 실측: 그림 y162~1082 */
+    let shotLeft, shotTop, mFig, mBase;
+    if (landscape) {
+      /* 🔴 가로 샷은 «옆에 나란히»가 불가능하다 — 카드가 폭을 다 먹어서 밀리를 옆에 두면
+       * 카드 내용을 가린다(실측 사고: 밀리가 「1 캐릭터를 고르고」 단계를 덮었다).
+       * 그래서 위아래로 쌓는다: 카피(위) → 가로 카드(가운데) → 밀리(아래 왼쪽). */
+      shotLeft = Math.round((1080 - shotW) / 2);
+      shotTop  = 560;
+      mFig = 400; mBase = 1300;
+    } else {
+      /* 세로 샷은 카드와 밀리가 **같은 바닥선**에 선다 — top 을 고정하면 trim 에 따라
+       * 카드 아래에 구멍이 생긴다(그게 기각당한 조판의 원인이었다). */
+      const BASE = 1170;
+      shotLeft = 530;
+      shotTop  = BASE - shotH;
+      mFig = 620; mBase = BASE;
+    }
+    const mH = Math.round(mFig / MFRAC);
+    const mBottom = 1350 - mBase - Math.round(MPAD * mH);
+    /* 제목 자동 축소 — 가장 긴 줄이 445px 기둥을 넘으면 폰트를 줄인다(한글 근사: 글자수×폰트) */
+    const tLines = String(s.title || "").split("\n");
+    const longest = Math.max(1, ...tLines.map(l => l.replace(/\[\[|\]\]|==/g, "").length));
+    const titleFs = Math.max(40, Math.min(58, Math.floor(445 / longest)));
     const art = s.art === false ? "" : esc(s.art || "/assets/character/milli-cut.png");
     inner = `${BRAND}
       <div class="screen-copy">
         ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
-        <div class="title">${fmt(s.title)}</div>
+        <div class="title" style="font-size: ${titleFs}px">${fmt(s.title)}</div>
       </div>
-      <div class="shot" style="height: ${shotH}px"><img src="${esc(s.img)}" alt="" style="top: -${cropOffset}px"></div>
-      ${art ? `<img class="milli" src="${art}" alt="">` : ""}`;
+      <div class="shot" style="left: ${shotLeft}px; top: ${shotTop}px; width: ${shotW}px; height: ${shotH}px"><img src="${esc(s.img)}" alt="" style="width: ${shotW}px; top: -${cropOffset}px"></div>
+      ${art ? `<img class="milli" src="${art}" alt="" style="height: ${mH}px; bottom: ${mBottom}px">` : ""}`;
   } else if (s.type === "big") {
     inner = `${BRAND}
       <div class="spacer"></div>
