@@ -33,18 +33,22 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · Milli's head is LARGE: head width is about {hw} of the picture width.
 · The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
   Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
-· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from the bedding. A blanket may
-  cover her lap, but her legs must never dissolve into a shapeless drape: if the legs are
-  covered, draw the blanket following their shape so a viewer still reads two legs.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
+  If anything covers her lap or legs, draw it following their shape so a viewer still reads
+  two legs — never let the legs dissolve into a shapeless drape.
 · Her chin ends above the 55% height line.
-· The bottom 25% of the frame holds no face and no key prop — fill it with bedding,
-  floor or furniture, drawn like any other part of the room.
+· The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
+  furniture or whatever the scene already describes, drawn like any other part of the room.
 · 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
   run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
   below the waist. If an adult does not fit, move them further INTO the frame and show them
   from the waist up — do not push them half out of the side.
 · 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
   floating, no leg or arm ending in mid-air where the frame does not cut it.
+· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us.
 · No text, letters, numbers, UI, arrows or logos anywhere in the picture.
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
@@ -99,6 +103,22 @@ def signatures():
     return out
 
 
+def props_block(d):
+    """편 전체를 관통하는 **연속 소품·상태** (`meta.props`).
+
+    🔴 왜 컷 대본이 아니라 여기인가 (2026-08-19 실측):
+      「밀리는 한 짝만 신었다」는 편 전체 상태인데 컷마다 따로 적혀 있어서 모델이 매번 새로
+      해석했다 — 한 컷은 장화가 **세 개**(신은 두 짝 + 손에 든 하나), 다음 컷은 **양쪽 다** 신었다.
+      캐스팅 서명(CAST)을 컷마다 붙이는 것과 같은 이유다: 편을 관통하는 것은 편 단위로 준다.
+      작가는 `meta.props` 에 한 번만 쓰고, 여기가 모든 컷에 넣는다.
+    """
+    props = str((d.get("meta") or {}).get("props") or "").strip()
+    if not props:
+        return ""
+    return ("🔴 CONTINUITY (identical in every cut of this episode — never drift): "
+            + props + "\n")
+
+
 def cast_block(d, cut):
     """이 컷에 나오는 배우의 서명만 붙인다."""
     sig = signatures()
@@ -144,7 +164,8 @@ def build(folder, only=None):
 
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
-                f"BODY: {c.get('motion','')}\n"
+                + props_block(d)
+                + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACE (this is the point of the shot): {end}\n"
                 f"The expression must read clearly at this size — eyebrows and mouth line first."
                 + cast_block(d, c))
