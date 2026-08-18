@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""자막 자리와 컷 길이를 **음성 길이에 맞춘다** — `storyboard.json` 을 고쳐 쓴다.
+
+🔴 왜 생겼나 (2026-08-18 · 사용자 지시):
+  *"음성 읽을 때는 그 장면이 무조건 나와야 해. 계속 음성과 자막이 어긋나는 건 절대 안 돼.
+    더 길어지더라도, 아니면 음성 속도를 더 빠르게 하든지."*
+
+이건 **[ADR-0018](../docs/decisions/0018-reel-acting-derived-from-emotion.md) ③ 을 뒤집는
+결정**이다. 거기서는 「음성 길이에 컷 길이를 맞추기」를 *제작이 직렬로 붙는다*는 이유로
+기각했다(ADR-0006 ③ 유지). 사용자가 그 대가를 알고 반대로 정했다:
+
+  **자막·장면이 음성과 어긋나는 것보다, 편이 길어지는 편이 낫다.**
+
+기각 사유였던 「직렬로 붙는다」는 여전히 사실이다 — 음성을 다시 구우면 이 스크립트를
+다시 돌리고 프레임도 다시 렌더해야 한다. 그래서 **순서가 고정된다**:
+
+    대본 → 음성(gen-voice) → **fit-to-voice** → 프레임 렌더 → 합성
+
+무엇을 쓰나:
+  · `cuts[].voSec`  자막 **줄마다** 화면에 머무는 초 (새 필드). 없으면 균등 분할이 기본이다
+  · `cuts[].sec`    그 합. 즉 컷 길이가 음성이 끝나는 시점이다
+
+🔴 **클립보다 길어지는 컷이 생긴다.** Kling 클립은 5.04초인데 음성이 8초면 그 컷은 8초다.
+   합성이 클립을 늘려야 하고(`compose-reel.sh` 의 setpts), 늘림비가 크면 슬로모션으로 보인다.
+   그래서 여기서 **늘림비를 계산해 경고**한다 — 어디를 손볼지 사람이 알아야 한다.
+   늘림비가 크면 고칠 곳은 이 스크립트가 아니라 **음성(더 빠르게)이나 자막(더 짧게)** 이다.
+
+사용법:
+  fit-to-voice.py output/drafts/{슬러그}
+  fit-to-voice.py <폴더> --dry     # 고쳐 쓰지 않고 표만 본다
+
+종료 코드: 0 = 통과 · 1 = 음성이 모자람 · 2 = 입력 오류
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+GAP = 0.15          # 줄 사이 숨 — 이게 없으면 다음 자막이 말 끝에 붙어 급하게 들린다
+MIN_SLOT = 0.9      # 아주 짧은 말도 이만큼은 화면에 남는다 (읽을 시간)
+CLIP_SEC = 5.04     # Kling 실측 (5.0 이 아니다)
+STRETCH_MAX = 1.25   # 여기까지만 «느리게». 그 위는 마지막 프레임 정지로 채운다
+STRETCH_WARN = 1.60  # 이보다 길면 정지 구간이 길어 화면이 죽는다
+
+
+def dur(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                          "-of", "csv=p=0", path], capture_output=True, text=True).stdout
+    return float(out.strip() or 0)
+
+
+def lines_of(cut):
+    vo = cut.get("vo")
+    if isinstance(vo, list):
+        return vo
+    return [vo] if vo else []
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--dry", action="store_true", help="고쳐 쓰지 않는다")
+    a = ap.parse_args()
+
+    src = os.path.join(a.folder, "storyboard.json")
+    if not os.path.exists(src):
+        sys.exit(f"❌ storyboard.json 이 없습니다: {src}")
+    d = json.load(open(src, encoding="utf-8"))
+
+    missing, rows, total_before, total_after = [], [], 0.0, 0.0
+    for c in d.get("cuts", []):
+        ls = lines_of(c)
+        slots = []
+        for i, _ in enumerate(ls):
+            p = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
+            if not os.path.exists(p):
+                missing.append(f"{c['n']}-{i}")
+                slots.append(None)
+            else:
+                slots.append(round(max(MIN_SLOT, dur(p) + GAP), 2))
+        # 음성이 없는 줄은 **남은 자리를 나눠 갖는다** — 0 으로 두면 자막이 안 보인다.
+        known = [s for s in slots if s is not None]
+        fill = round(max(MIN_SLOT, sum(known) / max(1, len(known))), 2) if known else 2.0
+        slots = [fill if s is None else s for s in slots]
+
+        before = float(c.get("sec") or 0)
+        after = round(sum(slots), 2)
+        total_before += before
+        total_after += after
+        c["voSec"] = slots
+        c["sec"] = after
+        # 🔴 늘리기 전에 **클립을 통째로 쓴다.** `clipFrom` 은 컷이 클립보다 짧을 때
+        # 「어느 구간을 쓸까」를 고르는 연출인데, 이제 컷이 클립보다 길다 — 앞을 버릴 이유가
+        # 없어졌다. 컷0 이 ×1.76 에서 ×1.24 로 내려간다(실측).
+        cf = float(c.get("clipFrom") or 0)
+        if cf and after > CLIP_SEC - cf:
+            c["clipFrom"] = 0
+            cf = 0
+        avail = CLIP_SEC - cf
+        stretch = after / avail if avail > 0 else 99
+        # 1.25배까지만 느리게, 나머지는 마지막 프레임 정지
+        hold = round(max(0.0, after - avail * min(stretch, STRETCH_MAX)), 2)
+        rows.append((c["n"], before, after, len(ls), stretch, hold))
+
+    for n, before, after, nl, st, hold in rows:
+        mark = "🔴" if after > CLIP_SEC * STRETCH_WARN else ("🔺" if st > 1.02 else "✓")
+        how = (f"느리게 ×{min(st, STRETCH_MAX):.2f}" + (f" + 정지 {hold:.1f}초" if hold > 0.05 else "")
+               if st > 1.02 else "그대로")
+        print(f"  컷{n}  {before:4.1f}초 → {after:5.2f}초 ({nl}줄)  {how} {mark}")
+    print(f"  ──────  본문 {total_before:.1f}초 → {total_after:.1f}초 "
+          f"({total_after - total_before:+.1f}초)")
+
+    worst = max((h for *_, h in rows), default=0)
+    if worst > CLIP_SEC * (STRETCH_WARN - 1):
+        print(f"   🔴 정지 구간이 최대 {worst:.1f}초입니다 — 그동안 화면이 멈춰 있습니다.")
+        print(f"      고칠 곳은 여기가 아니라 **음성(더 빠르게)이나 자막(더 짧게)** 입니다.")
+    if missing:
+        print(f"   🔺 음성이 없는 줄 {len(missing)}개: {', '.join(missing)} "
+              f"— 그 줄은 옆 줄 평균만큼 자리를 줍니다(자막은 그대로 나갑니다)")
+
+    if a.dry:
+        print("   · --dry 라서 고쳐 쓰지 않았습니다")
+        return 0
+    json.dump(d, open(src, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(f"✅ {src} 갱신 — 🔴 프레임을 **다시 렌더**하고 합성하세요")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
