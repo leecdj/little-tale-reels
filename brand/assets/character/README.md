@@ -9,6 +9,8 @@
 | `mom-cut.png` | **엄마** | 갈색 웨이브 단발 · 노란 가디건 · 민트 원피스 | `family.helper.0.webp` | 카드뉴스 · 릴스 |
 | `dad-cut.png` | **아빠** | 갈색 짧은머리 · 둥근 안경 · 파란 니트 · 남색 청바지 | `family.helper.1.webp` | 카드뉴스 · 릴스 |
 | `teacher-cut.png` | **이야기 선생님** | 검은 단발 · 민트 가디건 · 흰 셔츠 · 베이지 팬츠 · 분필 | `growth.helper.1.webp` | **릴스 해설 프레임 전용** |
+| `tori-cut.png` | **토리** (밀리 친구 · 반대쟁이) | 삐죽 진갈색 머리 · 굵은 일자 눈썹 · 초록 집업 후드 · 베이지 반바지 · 주황 운동화 | 2026-08-19 신규 생성 (ADR-0037) | **릴스 시트콤** (밀리네 동네) |
+| `onya-cut.png` | **오냐 할머니** (이웃) | 회색 낮은 쪽머리 · 둥근 안경 · 자주 가디건 · 겨자 블라우스 · 긴 회색 치마 | 2026-08-19 신규 생성 (ADR-0037) | **릴스 시트콤** (밀리네 동네) |
 
 > `*-cut.png`는 배경을 뺀 누끼(RGBA)다. 투명 픽셀의 RGB에는 키잉 전 마젠타가 남아 있어
 > 뷰어에 따라 분홍 배경처럼 보이지만 알파는 0이다 — 정상이다.
@@ -25,6 +27,12 @@
       wearing a YELLOW CARDIGAN over a MINT DRESS
 아빠  Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing
       ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers
+토리  Tori, a 7-year-old boy with SPIKY DARK-BROWN hair and THICK STRAIGHT eyebrows,
+      the same chibi proportions as Milli (very big head), wearing a GREEN ZIP-UP HOODIE,
+      BEIGE SHORTS and ORANGE SNEAKERS
+오냐  Grandma Onya, a grandmother in her 70s with GRAY HAIR IN A LOW BUN and ROUND
+      GLASSES, slightly hunched, wearing a PLUM-PURPLE CARDIGAN over a MUSTARD blouse
+      and a LONG GRAY SKIRT with comfy slippers
 ```
 
 > 🔴 **왜 이 절이 생겼나** (2026-08-18): 재고 편들의 아빠 프롬프트가 「하늘색 **셔츠** ·
@@ -34,6 +42,14 @@
 > 더 나쁜 건 그때 내가 **거꾸로 판단한 것**이다 — 시트를 따라 안경을 그려온 4컷 만화를
 > 「배우 드리프트」로 보고 안경을 지웠다. **표가 한국어로만 있으면 프롬프트는 표를 안 읽는다.**
 > `check-slides.py` 규칙 **36** 이 `imgPrompt` 에 이 서명이 들어 있는지 기계로 본다.
+
+## 캐스팅 규칙 — 시트콤 (밀리네 동네 · ADR-0037)
+
+- **토리의 고정 성격 = 반대쟁이.** 밀리 제안에 일단 반대하고 결국 제일 신나게 참여한다.
+  이 «반대 → 결국 참여» 곡선이 반복 개그다 — 편마다 새 성격을 지어내지 않는다.
+- **오냐 할머니의 고정 성격 = 애들 편.** 부모의 «안 돼» 뒤에 할머니의 «오냐~» 가 온다.
+  훈육을 이기는 게 아니라 **부모를 웃음의 대상으로** 만드는 장치다.
+- 오냐 할머니는 **2화부터** 연다 (하이킥식 순차 공개 — 관계를 한 번에 다 열지 않는다).
 
 ## 캐스팅 규칙
 
