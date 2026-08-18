@@ -85,4 +85,58 @@ E="$(mk unknown 'cuts[2]["emotion"]="분노"; cuts[2].pop("mirror")')"
 t "모르는 감정을 잡는다"   "$(run "$E")"                                        "규칙 없음|규칙을 못 찾은"
 t "실패는 exit 1"        "$(python3 scripts/acting-direction.py "$E" --check >/dev/null 2>&1; echo $?)" "^1$"
 
+echo "▶ 표정 — **화면에 선 사람 전부**가 받는다 (2026-08-19 사용자 지시 「표정연기 일순위」)"
+t "배우마다 한 줄이 나온다"      "$(face "$D")"   "^cut0	훅-털어놓기	(밀리|엄마)	"
+t "한 컷에 두 배우가 다 나온다"  "$(face "$D" | awk -F'\t' '$1=="cut0"{print $3}' | sort | tr '\n' ' ')" "^밀리 엄마 $"
+t "부모 표정이 아이 표정의 복사가 아니다" "$(python3 -c "
+import importlib.util as u, json
+sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+d=json.load(open('$D/storyboard.json',encoding='utf-8')); v=m.load_map()
+same=[c['n'] for c in d['cuts'] if len(set(map(tuple,m.faces(v,d,c).values())))<2]
+print('겹친 컷: '+str(same) if same else '전부 다르다')")"  "전부 다르다"
+
+t "규칙 23종에 부모 표정 4칸이 다 있다" "$(python3 -c "
+import json
+m=json.load(open('brand/acting-map.json',encoding='utf-8'))
+bad=[r['tone'] for r in m['rules'] if not all(str(((r.get('face') or {}).get('other') or {}).get(k,'')).strip() for k in ('start','turn','end','shift'))]
+print('빈 칸: '+','.join(bad) if bad else '전부 채워짐')")"  "전부 채워짐"
+t "부모 표정도 3단이 서로 다르다" "$(python3 -c "
+import json
+m=json.load(open('brand/acting-map.json',encoding='utf-8'))
+bad=[r['tone'] for r in m['rules'] if len({r['face']['other']['start'],r['face']['other']['turn'],r['face']['other']['end']})<3]
+print('겹침: '+','.join(bad) if bad else '전부 3단')")"  "전부 3단"
+
+# 🔴 `other` 는 «부모»가 아니라 «상대역»이다 — parent 편에서는 그 자리에 밀리가 선다.
+#    「아이」로 못박으면 밀리에게 「상대가 아니라 아이를 본다」가 붙어 자기 자신을 가리킨다.
+t "부모 표정 문구가 «아이»로 못박히지 않았다" "$(python3 -c "
+import json
+m=json.load(open('brand/acting-map.json',encoding='utf-8'))
+bad=[r['tone'] for r in m['rules'] if any('아이' in v for v in r['face']['other'].values())]
+print('못박힘: '+','.join(bad) if bad else '전부 상대역')")"  "전부 상대역"
+
+echo "▶ 표정 덮어쓰기 — 배우별로 집는다"
+O="$(mk over 'cuts[0]["face"]={"엄마":"말문이 막힌 얼굴"}; cuts[0]["faceStart"]={"밀리":"아직 모르는 얼굴"}')"
+t "딕셔너리가 엄마 끝 표정만 덮어쓴다" "$(face "$O" | awk -F'\t' '$1=="cut0" && $3=="엄마"{print $6}')"  "^말문이 막힌 얼굴$"
+t "밀리 끝 표정은 그대로 파생"        "$(face "$O" | awk -F'\t' '$1=="cut0" && $3=="밀리"{print $6}')"  "얼굴"
+t "딕셔너리가 밀리 시작 표정을 덮어쓴다" "$(face "$O" | awk -F'\t' '$1=="cut0" && $3=="밀리"{print $4}')"  "^아직 모르는 얼굴$"
+t "문자열은 감정의 주인 몫으로 남는다" "$(python3 -c "
+import importlib.util as u, json
+sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+print(m.overrides({'face':'한 줄짜리'},'face','밀리'))")"  "\{'밀리': '한 줄짜리'\}"
+t "parent 편은 감정의 주인이 부모다" "$(python3 -c "
+import importlib.util as u
+sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+print(m.subject(dict(meta=dict(speaker='parent',casting='아빠'))), m.subject(dict(meta=dict())))")"  "^아빠 밀리$"
+
+echo "▶ 부모 표정이 비면 조용히 넘기지 않는다"
+t "face.other 빈칸을 --check 가 잡는다" "$(python3 -c "
+import importlib.util as u
+sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+v=m.load_map(); v['rules'][0]['face']['other']['end']=''
+print(m.other_holes(v) or '못 본다')")"  "훅-알림 \(end\)"
+t "지금 지도는 빈칸이 없다" "$(python3 -c "
+import importlib.util as u
+sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+print(m.other_holes(m.load_map()) or '빈칸 없음')")"  "빈칸 없음"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

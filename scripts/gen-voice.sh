@@ -129,7 +129,11 @@ echo "▶ 밀리 목소리 · 보이스=$VOICE · 기준속도=${SPEED}배(톤�
 python3 scripts/acting-direction.py "$DIR" --check >/dev/null || {
   echo "❌ 연기 지시를 못 찾은 자막이 있다:"; python3 scripts/acting-direction.py "$DIR"; exit 1; }
 
-python3 - "$SRC" "$DIR" > /tmp/lt-voice-list.txt <<'PY'
+# 🔴 임시파일은 **세션마다 가른다.** 고정 이름이면 두 세션이 동시에 돌 때 서로의 목록을
+#    덮어써서 «다른 편 자막으로 굽는» 사고가 난다 (CLAUDE.md ④ · 2026-08-18 렌더 사고와 같은 형태).
+LIST="/tmp/lt-voice-list.$$.txt"
+trap 'rm -f "$LIST"' EXIT
+python3 - "$SRC" "$DIR" > "$LIST" <<'PY'
 import importlib.util, json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 def mod(name, path):
@@ -159,14 +163,33 @@ import json,sys
 d=json.load(open(sys.argv[1],encoding='utf-8'))
 print(1 if any(c.get('voSec') for c in d.get('cuts',[])) else 0)" "$SRC")"
 [ "$LONGEST" = "1" ] && echo "· 자리가 음성을 따라가는 편 — **가장 긴 테이크**를 고릅니다(또박또박한 쪽)"
-OVER=0; SKIP=0; ODD=0
-rm -f /tmp/lt-voice-done.txt
+OVER=0; SKIP=0; ODD=0; FAILED=""
+
+# 🔴 대장은 **줄마다 즉시** 쓴다 — 끝에서 한 번에 쓰면 중간에 한 줄이 실패해 exit 할 때
+#    앞서 구운 것들의 기록이 통째로 날아간다. 그러면 **파일은 새것인데 대장은 옛것**이 되고,
+#    다음 --changed 가 멀쩡한 음성을 다시 굽거나(비용) 게이트가 거짓 불일치를 낸다.
+#    2026-08-19 에 실제로 났다: 열 줄 중 하나가 실패해 아홉 줄의 기록을 잃었다.
+ledger_put() {
+  LEDGER="$LEDGER" LID="$1" LSIG="$2" python3 -c '
+import json, os
+p = os.environ["LEDGER"]
+try: d = json.load(open(p, encoding="utf-8"))
+except Exception: d = {}
+d[os.environ["LID"]] = os.environ["LSIG"]
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)'
+}
 while IFS=$'\t' read -r id share maxsec short speed vname tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
   #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
-  SIG="$tone|$vname|$speed|$short|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
+  # 🔴 **지시문 «전문»을 서명에 넣는다** (2026-08-19). 옛 서명은 `tone` 이름만 봤는데,
+  #    톤 이름이 그대로여도 **페르소나·style 문장을 고치면 낭독이 달라진다.** 그날 페르소나를
+  #    고쳤는데 --changed 가 「안 바뀜」으로 전부 건너뛰어, 옛 지시로 구운 음성이 그대로 남을 뻔했다.
+  #    주석에는 「연기 지시가 바뀌면 다시 굽는다」고 **적혀 있었다** — 서명이 안 보고 있었을 뿐이다.
+  STYLEH="$(printf '%s' "$style" | cksum | cut -d' ' -f1)"
+  SIG="$tone|$vname|$speed|$short|$STYLEH|$text"   # 🔴 이름을 KEY 로 쓰면 위의 API 키($KEY)를 덮는다 (LESSONS: UID 함정과 같은 병)
+  # 🔴 자막(text)은 **언제나 마지막 칸**이다 — ship-check ②-2 가 마지막 칸으로 자막을 읽는다.
   if [ "$CHANGED" = "1" ] && [ -f "$OUT" ] && [ -f "$LEDGER" ] && \
      LEDGER="$LEDGER" ID="$id" TEXT="$SIG" python3 -c '
 import json, os, sys
@@ -174,7 +197,7 @@ try: d = json.load(open(os.environ["LEDGER"], encoding="utf-8"))
 except Exception: sys.exit(1)
 sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     printf '  · %-6s 그대로 (%s · 자막·톤 안 바뀜)\n' "$id" "$tone"; SKIP=$((SKIP+1))
-    printf '%s\t%s\n' "$id" "$SIG" >> /tmp/lt-voice-done.txt; continue
+    ledger_put "$id" "$SIG"; continue
   fi
 
   # 🔴 재굴림 — 자리에 들어오는 테이크가 나올 때까지 굴리고 **가장 짧은 것**을 남긴다.
@@ -203,9 +226,46 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     #    🔴 잘림은 아니다 — 네 테이크 전부 끝 무음이 0.06~0.26초 남아 정상 종료였다.
     #    짧은 것은 «빨리 흘려 읽은 것»이고, 긴 것이 또박또박 읽은 것이다. 상한(maxsec)이
     #    위를 막고 있으니 아래쪽 선택만 뒤집으면 «상한 안에서 가장 또박또박한 테이크»가 된다.
-    if [ -z "$BESTD" ] || { [ "$LONGEST" = "1" ] \
-         && awk -v a="$D" -v b="$BESTD" -v m="$maxsec" 'BEGIN{exit !(a > b && a <= m)}'; } \
-       || { [ "$LONGEST" != "1" ] && awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; }; then
+    # 🔴 **폭주 테이크가 첫 자리를 잡으면 아무도 못 밀어냈다** (2026-08-19 실측으로 고침).
+    #    옛 조건은 `[ -z "$BESTD" ]` 로 **첫 테이크를 길이도 안 보고 받았다.** 그다음
+    #    「가장 긴 것을 고른다」(LONGEST)가 걸려서, 폭주본(140초)이 1번으로 나오면
+    #    2·3번이 정상(2초)이어도 `a > b` 가 거짓이라 교체가 안 됐다.
+    #    실측: 폭 7.3 「마음이 급해졌어」가 **140.11초 · 기대의 87배**로 나갔고,
+    #    fit-to-voice 가 컷을 142.65초로 써서 계약이 그제야 잡았다.
+    #    ADR-0018 §3 이 제안 ①(「글자수 대비 상한을 넘는 테이크는 재굴림에서 버린다」)로
+    #    적어뒀는데 구현이 안 돼 있었다 — `maxsec` 은 이미 계산되고 있었고 **첫 테이크에만
+    #    안 걸렸다.**
+    OK=$(awk -v a="$D" -v m="$maxsec" 'BEGIN{print (a<=m)?1:0}')
+    BOK=$(awk -v b="${BESTD:-999999}" -v m="$maxsec" 'BEGIN{print (b<=m)?1:0}')
+    # 🔴 **하드 천장** (2026-08-19 · 508초 사고로 추가). 「첫 테이크는 일단 받는다」만으로는
+    #    3번 다 폭주할 때 그게 그대로 남는다 — 폭 7.3 자막이 **508.65초(316배)** 로 나갔고
+    #    fit-to-voice 가 컷을 그 길이로 써서 계약이 535초로 터졌다. 없는 것보다 나쁘다.
+    #    상한의 3배를 넘으면 «오디오가 아니다» 로 보고 버린다. 전부 버려지면 그 줄은
+    #    파일이 없는 채로 남고, ship-check 가 «음성 없음»으로 잡는다 — 조용히 나가지 않는다.
+    HARD=$(awk -v m="$maxsec" 'BEGIN{print m*3}')
+    if awk -v a="$D" -v h="$HARD" 'BEGIN{exit !(a > h)}'; then
+      printf '  · %-6s 테이크 %s 폭주(%.1f초 > 하드천장 %.1f초) — 버린다\n' "$id" "$k" "$D" "$HARD"
+      rm -f "$TRY" "$TRY.pcm"; continue
+    fi
+    TAKE=0
+    if [ -z "$BESTD" ]; then TAKE=1                       # 첫 테이크는 일단 받는다(없는 것보다 낫다)
+    elif [ "$OK" = "1" ] && [ "$BOK" = "0" ]; then TAKE=1  # 🔴 폭주본 → 정상본으로 교체
+    elif [ "$OK" = "1" ] && [ "$BOK" = "1" ]; then         # 둘 다 정상이면 기존 선택 규칙
+      if [ "$LONGEST" = "1" ]; then
+        awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a > b)}' && TAKE=1
+      else
+        awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
+      fi
+    # 🔴 **셋 다 상한을 넘으면 «가장 짧은 것»을 남긴다** (2026-08-19 실측으로 추가).
+    #    옛 코드는 이 경우를 아예 안 다뤄서 **첫 테이크를 길이도 안 보고 안고 갔다.**
+    #    LONGEST 모드가 「또박또박한 쪽 = 긴 쪽」을 고르는데, 전부 이상치일 때는 그 논리가
+    #    뒤집힌다 — 이상치들 사이에서 긴 쪽은 «또박또박»이 아니라 «더 튄 것»이다.
+    #    실측: 폭 20.5 「왜 싫은지는 묻지도 않았더라」가 상한 4.07초인데 **8.35초**로 남았다.
+    #    같은 줄을 앞서 구웠을 때는 3.95초였다 — 규칙이 더 나쁜 테이크를 고른 것이다.
+    elif [ "$OK" = "0" ] && [ "$BOK" = "0" ]; then
+      awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
+    fi
+    if [ "$TAKE" = "1" ]; then
       mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"
     else
       rm -f "$TRY" "$TRY.pcm"
@@ -215,7 +275,13 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
   else awk -v d="$BESTD" -v s="$share" -v m="$maxsec" 'BEGIN{exit !(d <= s + 0.05 && d <= m)}' && break; fi
   done
 
-  [ -n "$BESTD" ] || { echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 잠시 뒤 다시 돌려라"; exit 1; }
+  # 🔴 한 줄이 실패해도 **나머지는 굽는다.** 여기서 exit 하면 앞서 구운 줄들이 대장에 안 남고
+  #    (2026-08-19 에 아홉 줄을 잃었다), 뒤의 줄은 아예 안 구워져 왕복이 한 번 더 는다.
+  #    못 구운 줄은 대장에 안 적히므로 ship-check ②-2 가 **반드시 막는다** — 조용히 넘어갈 길이 없다.
+  if [ -z "$BESTD" ]; then
+    echo "  ✗ $id: 테이크 ${TAKES}번이 전부 실패했다 — 이 줄만 다시: --only $id"
+    FAILED="$FAILED $id"; continue
+  fi
 
   # 자리 맞춤 — 남은 초과분만 **상한(1.12배) 안에서** 당긴다. 넘치면 그대로 두고 경고한다.
   FLAG=""
@@ -226,7 +292,7 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     BESTD="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | tr -d '\n')"
   fi
   rm -f "$OUT.pcm"
-  printf '%s\t%s\n' "$id" "$SIG" >> /tmp/lt-voice-done.txt
+  ledger_put "$id" "$SIG"
 
   # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게
   #    「음성이 컷 길이를 끌고 가는 구조」다. 고칠 곳은 자막(줄이기) 아니면 컷(늘리기)이다.
@@ -241,25 +307,12 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
   printf '  ✓ %-6s %-12s %-6s %4.2f배 %5.2f초/%s초 (테이크 %s%s)  %s%s\n' \
     "$id" "$tone" "$vname" "$speed" "$BESTD" "$share" "$TRIES" \
     "$([ "$PAD" = "1" ] && echo " · 짧은문장보정")" "$text" "$FLAG"
-done < /tmp/lt-voice-list.txt
-rm -f /tmp/lt-voice-list.txt
+done < "$LIST"
 
-# 🔴 대장 갱신 — «어떤 문장으로 구웠는지». 다음 --changed 가 이걸 보고 건너뛴다.
-#    --only 로 한 줄만 구웠으면 그 줄만 갈아 끼운다(나머지 기록을 지우면 전부 다시 굽는다).
-if [ -f /tmp/lt-voice-done.txt ]; then
-  LEDGER="$LEDGER" python3 - <<'PY'
-import json, os
-p = os.environ["LEDGER"]
-try: d = json.load(open(p, encoding="utf-8"))
-except Exception: d = {}
-for ln in open("/tmp/lt-voice-done.txt", encoding="utf-8"):
-    i, t = ln.rstrip("\n").split("\t", 1)
-    d[i] = t
-json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-PY
-  rm -f /tmp/lt-voice-done.txt
+if [ -n "$FAILED" ]; then
+  echo "❌ 못 구운 줄:$FAILED — 대장에 안 적혔으니 게이트가 막는다. 잠시 뒤 --only 로 다시 굽는다"
+  exit 1
 fi
-
 echo "✅ $DIR/voice/"
 [ "$SKIP" -gt 0 ] && echo "   · $SKIP 줄은 자막이 안 바뀌어 건너뛰었습니다 (그만큼 TTS 비용 0)"
 [ "$OVER" -gt 0 ] && echo "   ⚠️ $OVER 줄이 제 자리보다 깁니다 — 합성하면 다음 자막 위로 넘칩니다"

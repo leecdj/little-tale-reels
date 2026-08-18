@@ -85,6 +85,52 @@ if bad:
 print("   ✓ 자막 자리와 음성 길이가 일치한다")
 PY
 
+step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
+# 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,
+#    그때 **다른 말이 나가는 영상**이 만들어진다. 2026-08-19 에 실제로 났다 —
+#    자막 한 줄을 지우자 뒷줄이 당겨지면서 옛 문장 음성이 새 자막 자리에 앉았다.
+#    `gen-voice.sh` 가 `voice/.lines.json` 에 «어떤 문장으로 구웠는지»를 남기므로 그걸 대조한다.
+#    🔴 대장에 없는 줄은 «무엇이 구워졌는지 모른다»는 뜻이라 통과시키지 않는다
+#    (`--say` 로 구워 넣으면 대장이 안 써진다 — 그 우회로가 이 검사의 존재 이유다).
+python3 - "$DIR" <<'TEXTMATCH' || FAIL=1
+import json, os, sys
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+if not (d.get("meta") or {}).get("voiced"):
+    print("   ✓ 자막만 나가는 편 — 해당 없음"); raise SystemExit(0)
+led_p = f"{D}/voice/.lines.json"
+if not os.path.exists(led_p):
+    print("   ❌ voice/.lines.json 이 없다 — 무슨 문장이 구워졌는지 알 수 없다")
+    print("      → ./scripts/gen-voice.sh " + D + " 로 다시 구우면 대장이 생긴다")
+    raise SystemExit(1)
+led = json.load(open(led_p, encoding="utf-8"))
+bad = []
+for c in d.get("cuts", []):
+    vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
+    for i, t in enumerate(vo):
+        key = f"{c['n']}-{i}"
+        if not os.path.exists(f"{D}/voice/v-{key}.mp3"):
+            bad.append(f"{key}: 음성 파일 없음 — {t!r}"); continue
+        sig = led.get(key)
+        if sig is None:
+            bad.append(f"{key}: 대장에 없다(출처 불명) — {t!r}"); continue
+        # 대장 형식: 톤|보이스|속도|짧은문장보정|문장
+        # 🔴 **뒤에서 자른다.** 앞에서 n칸을 세면 서명에 칸이 하나 늘 때 조용히 깨진다
+        #    (2026-08-19 에 지시문 해시를 넣자마자 열 줄 전부 «다른 문장»으로 잘못 걸렸다).
+        #    자막은 언제나 마지막 칸이라는 것만 계약이다 — gen-voice.sh 의 SIG 주석과 짝이다.
+        baked = sig.rsplit("|", 1)[-1]
+        if baked.strip() != str(t).strip():
+            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}")
+if bad:
+    print("   ❌ 자막과 음성이 다른 문장이다:")
+    for b in bad[:8]:
+        print("      -", b)
+    print("      → ./scripts/gen-voice.sh " + D + " (바뀐 줄만 다시 굽는다)")
+    print("      → 그 뒤 fit-to-voice.py · 프레임 재렌더 · 재합성")
+    raise SystemExit(1)
+print(f"   ✓ 자막 {sum(len(c.get('vo') or []) for c in d['cuts'])}줄이 구운 문장과 일치한다")
+TEXTMATCH
+
 step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
@@ -106,8 +152,18 @@ D = sys.argv[1]
 d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
 meta, cta = d.get("meta") or {}, d.get("cta") or {}
 fmt = meta.get("format") or "F1"
-TOTAL_MAX = {"F1": 20.0, "F2": 20.0, "F3": 30.0}
-TAIL_MAX, IN_CUT_RATIO = 5.0, 0.15
+# 🔴 **상한을 여기 적지 않는다 — 계약에서 읽는다** (2026-08-19).
+#    여기에 사본을 두자마자 어긋났다: ADR-0032 가 F1 을 20 → 32 로 올렸는데 계약만 따라가고
+#    이 파일은 20 에 남아, **계약은 통과(30.32/32.0)하는 편을 실물 검사가 반려**했다.
+#    같은 병을 오늘만 네 번째 본다. 맞추지 말고 하나를 없앤다(canon: 같은 수치를 두 곳에서).
+import os
+import importlib.util as _il
+_sp = _il.spec_from_file_location("_cs", os.path.join("scripts", "check-storyboard.py"))
+_cs = _il.module_from_spec(_sp); _sp.loader.exec_module(_cs)
+TOTAL_MAX = _cs.TOTAL_MAX
+# 🔴 꼬리 정지도 계약에서 읽는다 — 같은 값이 `TAIL_STILL_MAX`(계약) / `TAIL_MAX`(여기)로
+#    **이름만 다르게** 두 곳에 있었다. 이름이 다르면 검사도 못 짝짓는다.
+TAIL_MAX, IN_CUT_RATIO = _cs.TAIL_STILL_MAX, 0.15
 # 🔴 임계는 **실측으로 골랐다** (2026-08-18). freezedetect 의 n 은 감도가 아니라 «허용 오차»라
 #    크게 잡을수록 정지로 센다. n=0.003 은 Kling 클립의 저모션까지 정지로 셌다
 #    (클립 하나가 5.04초 중 1.83초). n=0.001 에서 클립 6개가 전부 0.00초로 읽힌다.

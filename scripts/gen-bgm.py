@@ -23,6 +23,7 @@ import argparse
 import subprocess
 import sys
 
+import _needs_img  # noqa: F401  (PIL/numpy 없으면 가진 인터프리터로 재실행)
 import numpy as np
 
 SR = 44100

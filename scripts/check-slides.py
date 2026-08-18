@@ -290,6 +290,14 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout
 NEG_NO_SUBJ = re.compile(r"(?:는|은|ㄴ)\s*(?:게|것이|거)\s*아니")
 HAS_SUBJ = re.compile(r"(?:아이|아기|애|얘|엄마|아빠|저|제|우리)|[가-힣]+(?:이|가|은|는|한텐|에겐)\s")
 
+# 레포 루트 — 규칙 40 이 density.source 상대경로를 절대경로로 바꿀 때 쓴다.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _norm_ws(s):
+    """공백·줄바꿈 차이로 인용이 어긋나는 걸 막는다."""
+    return re.sub(r"\s+", "", s)
+
 
 def load_banned(path="data/banned-phrases.tsv"):
     """은유 금지 표현을 읽는다. (표현, 왜, 대안) 목록.
@@ -811,6 +819,63 @@ def check(folder, log_path="data/log.jsonl"):
                              f"{', '.join(miss)}. 프롬프트는 옛 편에서 복사하지 말고 "
                              "`brand/assets/character/README.md` 의 영문 서명에서 가져옵니다")
 
+    # 39. 화면에 선 사람은 **표정을 연기한다** (2026-08-19 사용자 지시 신설).
+    #   지시: 「엄마 아빠 표정도 카드뉴스·릴스 상황을 잘 반영하게. 우리 릴스·카드뉴스는
+    #   표정연기가 제일 중요하다, 일순위로 해」.
+    #
+    #   🔴 왜 기계로 보나: 표정은 **적게 만들면 안 적는다.** 릴스는 그래서 파생으로 갔는데
+    #      (`brand/acting-map.json`), 카드뉴스의 `imgPrompt` 는 작가가 손으로 쓰는 자유문이라
+    #      파생할 자리가 없다. 실제로 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」
+    #      한 마디였다 — 그게 모델이 지시 없이도 그리는 **기본 얼굴**이라 사실상 빈칸이다.
+    #
+    #   합격선은 **눈썹·입·눈 중 두 갈래**다. 하나면 「smiling」 한 마디로 통과하는데
+    #   그 한 마디가 바로 병이다. 둘을 요구하면 작가가 «얼굴이 무엇을 하는지»를 쓰게 된다.
+    #   (릴스 프롬프트가 「eyebrows and mouth line first」로 같은 두 갈래를 세운다.)
+    #
+    #   🔴 **이 규칙이 못 보는 것** (다음 사람이 과신하지 않게 적어둔다):
+    #      · 표정이 **상황과 맞는지** 못 본다 — 급한 아침에 「눈썹을 올리고 활짝 웃는」도 통과한다
+    #      · 그려진 그림을 못 본다. 프롬프트에 썼다고 모델이 그렸다는 뜻이 아니다(층 2가 본다)
+    #      · 사람 이름이 안 적힌 프롬프트는 건너뛴다
+    #   그래서 **이미 구운 그림은 경고**다 — 되박으면 규칙 37(프롬프트 동기화)이 깨지고,
+    #   고치려면 다시 구워야 한다. 아직 안 구운 프롬프트만 하드 실패다(그때가 고칠 때다).
+    #   🔴 **단어 경계로 본다.** 처음에 `brow` 를 부분일치로 잡았더니 «SHORT DARK **BROWN**
+    #      hair» 가 눈썹으로 세어졌다 — 거의 모든 프롬프트에 머리색이 있으니 규칙이 통째로
+    #      무력해진다(재고 편 검증에서 부모가 전부 «눈썹 있음»으로 나왔다).
+    FACE_PARTS = {
+        "눈썹": r"\beyebrows?\b|\bbrows?\b",
+        "입": r"\bmouth\b|\blips?\b|smil|grin|frown|laugh|\bteeth\b|\btongue\b",
+        "눈": r"\beyes?\b|\bgaze\b|wide-eyed|squint|eyelid|\btears\b",
+    }
+    for i, s in enumerate(slides):
+        pr = s.get("imgPrompt")
+        if not isinstance(pr, str) or not pr.strip():
+            continue
+        hits = sorted((m.start(), who) for who in CAST_SIGN
+                      for m in re.finditer(r"\b" + who + r"\b", pr))
+        by_who = {}
+        for k, (pos, who) in enumerate(hits):
+            end = hits[k + 1][0] if k + 1 < len(hits) else len(pr)
+            by_who.setdefault(who, "")
+            by_who[who] += " " + pr[pos:end].lower()
+        # 이미 구운 그림인가 — 규칙 37 과 같은 근거(생성기가 남기는 프롬프트 파일)를 쓴다
+        ref = s.get("img") or s.get("art")
+        baked = bool(ref and str(ref).startswith("/assets/") and os.path.exists(
+            os.path.join("brand", "assets",
+                         os.path.splitext(os.path.basename(str(ref)))[0] + ".prompt.txt")))
+        for who, body in by_who.items():
+            got = [k for k, pat in FACE_PARTS.items() if re.search(pat, body)]
+            if len(got) >= 2:
+                continue
+            msg = (f"39 표정: {i+1}장 imgPrompt 의 «{who}» 에 표정이 안 적혔습니다 "
+                   f"(찾은 것: {'·'.join(got) or '없음'}) — 눈썹·입·눈 중 **두 갈래**를 "
+                   f"씁니다. 「laughing too」처럼 한 마디면 모델이 기본 얼굴을 그립니다. "
+                   f"표정연기가 이 계정의 1순위입니다")
+            if baked:
+                warns.append(msg.replace("39 표정:", "39 표정(경고·이미 구움):")
+                             + " — 고치려면 그림을 다시 구워야 합니다(규칙 37)")
+            else:
+                fails.append(msg)
+
     # 34. `big` 장의 큰 줄도 폭으로 잰다 (2026-08-18 신설).
     #   🔴 규칙 15(폭)는 `hook.headline` 에만 걸려 있었다. 그래서 `big.line` 은 **소스가 2줄이면
     #   통과**하고, 렌더에서 브라우저가 접어 3줄이 돼도 아무도 못 잡았다 — 실제로 났다:
@@ -899,6 +964,44 @@ def check(folder, log_path="data/log.jsonl"):
         if cp not in ("negative", "regular", "none"):
             fails.append(f"26 라벨: cta 장의 cta_promise 가 «{cp or '없음'}» 입니다 — "
                          "negative|regular|none 중 하나여야 합니다 (SCORECARD T5)")
+
+    # 40. 정보 밀도 (T14) — 「검색하면 나오는 말」로만 본문을 채웠는가
+    #   🔴 기계는 «검색하면 나오나»를 판정할 수 없다. 그건 manuscript-referee 가 본다.
+    #   여기서 막는 건 두 가지뿐이다 — 라벨만 적고 본문엔 없는 것(유령 인용),
+    #   출처가 레포에 없는 파일을 가리키는 것(유령 출처). score-rules.py 의
+    #   「유령 배선」 검사와 같은 클래스다.
+    #   적용 범위 — 정보형 레시피(R1~R6)만. 토론형 R7 은 처방을 안 주는 게 설계라
+    #   «검색하면 안 나오는 항목»을 놓을 자리가 구조적으로 없다(RECIPES.md 토론형 절).
+    #   근거: docs/audits/2026-08-19-density-labeling.md — 재고 0/16
+    #   🔴 startswith("R") 를 쓰지 않는다 — R7 은 물론 R10 같은 미래 값도 걸러야 한다.
+    #   🔴 recipe 가 비어 있으면(라벨 자체가 없으면) 이 규칙은 안 돈다 — 레시피 라벨 강제는
+    #   다른 규칙의 일이다.
+    recipe = str((meta_obj or {}).get("recipe", "")).strip().upper()
+    if re.fullmatch(r"R[1-6]", recipe):
+        DENSITY_KINDS = ("quote", "threshold", "caveat")
+        dens = (meta_obj or {}).get("density")
+        if not isinstance(dens, dict):
+            fails.append("40 밀도: meta.json 에 density 가 없습니다 — "
+                         "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적으세요 (SCORECARD T14)")
+        else:
+            dk = str(dens.get("kind", "")).strip()
+            claim = str(dens.get("claim", "")).strip()
+            src = str(dens.get("source", "")).strip()
+            if dk not in DENSITY_KINDS:
+                fails.append(f"40 밀도: density.kind 가 «{dk or '없음'}» 입니다 — "
+                             f"{'|'.join(DENSITY_KINDS)} 중 하나여야 합니다")
+            if not claim:
+                fails.append("40 밀도: density.claim 이 비었습니다 — 본문의 그 문장을 그대로 적으세요")
+            else:
+                body = "".join(v for _, _, v, _ in fields)
+                if _norm_ws(claim) not in _norm_ws(body):
+                    fails.append(f"40 밀도: density.claim «{claim}» 이 본문에 없습니다 — "
+                                 "라벨만 있고 화면엔 없으면 밀도가 아닙니다")
+            if not src:
+                fails.append("40 밀도: density.source 가 비었습니다 — 근거 파일 경로를 적으세요")
+            elif not os.path.exists(os.path.join(ROOT, src)):
+                fails.append(f"40 밀도: density.source «{src}» 가 레포에 없습니다 — "
+                             "출처 없는 밀도는 절대룰 7 위반입니다")
 
     # 24. 아이 호칭 금지 (T1) — 수신자는 부모다
     #   🔴 인용 대사는 건너뛴다. `script`의 lines·`quote`의 said 는 아이·부모가 실제로 하는

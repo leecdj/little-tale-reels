@@ -33,18 +33,22 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · Milli's head is LARGE: head width is about {hw} of the picture width.
 · The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
   Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
-· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from the bedding. A blanket may
-  cover her lap, but her legs must never dissolve into a shapeless drape: if the legs are
-  covered, draw the blanket following their shape so a viewer still reads two legs.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
+  If anything covers her lap or legs, draw it following their shape so a viewer still reads
+  two legs — never let the legs dissolve into a shapeless drape.
 · Her chin ends above the 55% height line.
-· The bottom 25% of the frame holds no face and no key prop — fill it with bedding,
-  floor or furniture, drawn like any other part of the room.
+· The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
+  furniture or whatever the scene already describes, drawn like any other part of the room.
 · 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
   run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
   below the waist. If an adult does not fit, move them further INTO the frame and show them
   from the waist up — do not push them half out of the side.
 · 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
   floating, no leg or arm ending in mid-air where the frame does not cut it.
+· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us.
 · No text, letters, numbers, UI, arrows or logos anywhere in the picture.
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
@@ -78,6 +82,9 @@ Nothing else changes — same pose, same shoulders, same background, same framin
 #    나왔다(참조 두 장을 섞었다). 그래서 여기서 프롬프트에 서명을 직접 붙인다.
 SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
 
+# 프롬프트 본문이 영어라 배우도 영어로 부른다. 시트 서명과 같은 사람을 가리켜야 한다.
+EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER"}
+
 
 def signatures():
     """시트의 영문 서명 블록을 {한국어이름: 영문서명} 으로 읽는다."""
@@ -99,11 +106,33 @@ def signatures():
     return out
 
 
-def cast_block(d, cut):
-    """이 컷에 나오는 배우의 서명만 붙인다."""
+def props_block(d):
+    """편 전체를 관통하는 **연속 소품·상태** (`meta.props`).
+
+    🔴 왜 컷 대본이 아니라 여기인가 (2026-08-19 실측):
+      「밀리는 한 짝만 신었다」는 편 전체 상태인데 컷마다 따로 적혀 있어서 모델이 매번 새로
+      해석했다 — 한 컷은 장화가 **세 개**(신은 두 짝 + 손에 든 하나), 다음 컷은 **양쪽 다** 신었다.
+      캐스팅 서명(CAST)을 컷마다 붙이는 것과 같은 이유다: 편을 관통하는 것은 편 단위로 준다.
+      작가는 `meta.props` 에 한 번만 쓰고, 여기가 모든 컷에 넣는다.
+    """
+    props = str((d.get("meta") or {}).get("props") or "").strip()
+    if not props:
+        return ""
+    return ("🔴 CONTINUITY (identical in every cut of this episode — never drift): "
+            + props + "\n")
+
+
+def cast_block(d, cut, who=None):
+    """이 컷에 나오는 배우의 서명만 붙인다.
+
+    🔴 `who` 는 `acting-direction.people()` 이 준다 — 표정 목록과 **같은 판정**이어야 한다.
+      각자 텍스트를 훑으면 언젠가 어긋나고, 어긋나면 «서명은 붙었는데 얼굴엔 지시가 없는
+      배우»가 화면에 남는다. 그게 이번에 고친 병이다.
+    """
     sig = signatures()
-    text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
-    who = ["밀리"] + [n for n in ("엄마", "아빠") if n in text]
+    if who is None:
+        text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
+        who = ["밀리"] + [n for n in ("엄마", "아빠") if n in text]
     lines = "\n".join("· " + sig[n] for n in who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
@@ -120,6 +149,7 @@ def build(folder, only=None):
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
     vmap = vd.load_map()
     out = []
+    speaker = (d.get("meta") or {}).get("speaker") or "child"
     for c in d.get("cuts", []):
         n = c.get("n")
         if only is not None and n != only:
@@ -128,30 +158,64 @@ def build(folder, only=None):
         if not got:
             sys.exit(f"❌ 컷{n}: 연기 지시를 못 찾았다 — brand/acting-map.json 을 먼저 고쳐라")
         tone, start, turn, end, shift = got
-        # 대본의 face 는 «끝 표정»을 덮어쓴다 (ADR-0018 ②)
-        end = str(c.get("face") or "").strip() or end
-        # 🔴 `faceStart` — «시작 표정»도 덮어쓴다 (2026-08-18 신설).
-        #    왜: acting-map 의 훅 규칙은 `seg: H` 로 먼저 걸려 **감정을 안 본다** — 겁먹은 훅도
-        #    「털어놓기(입술을 물고 눈은 아래)」로 고정된다. 깜깜한방 컷0 클립이 5초 내내
-        #    «짜증난 얼굴»로 나온 원인이 그것이었다. 감정 규칙을 늘리는 것은 음성 레인 소관이라
-        #    (ADR-0018 담당 분담) 여기서는 **대본이 덮어쓰는 자리**만 끝 표정과 대칭으로 넓혔다.
-        start = str(c.get("faceStart") or "").strip() or start
+        # 🔴 덮어쓰기(`cuts[].face`·`cuts[].faceStart`)는 `acting-direction.faces()` 안에서
+        #    적용된다 (ADR-0018 ②). 문자열이면 «감정의 주인» 몫, 딕셔너리면 배우별이다.
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
         close = "클로즈업" in str(c.get("scene", ""))
         frame = FRAME.format(hw="55-65%" if close else "30-45%")
+        # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
+        #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
+        #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
+        #    카메라를 물리거나(얼굴이 작아져 표정이 안 읽힌다) 엄마를 옆에서 자른다.
+        #    컷0 에서 **두 번 다** 났다. 감정의 주인이 엄마면 크기 기준도 엄마다.
+        if speaker == "parent":
+            frame = frame.replace(
+                "· Milli's head is LARGE: head width is about {} of the picture width.".format(
+                    "55-65%" if close else "30-45%"),
+                "· 🔴 The MOTHER is the subject of this shot. HER head is the large one: "
+                "head width about {} of the picture width, and her whole upper body from the "
+                "waist up sits INSIDE the frame with at least 8% of the picture width of empty "
+                "room between her and the left/right edge. If both people cannot fit at this "
+                "size, keep the MOTHER at this size and let MILLI be the smaller one — "
+                "never solve it by cutting the MOTHER at a side edge or by pulling the camera back."
+                .format("55-65%" if close else "30-45%"))
         if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
             frame += "\n" + LIST_PANEL
 
+        # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도
+        #    카드뉴스·릴스 상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」).
+        #    바로 앞 판은 감정의 주인만 표정을 받고 상대역은 「plain face, not a big smile」
+        #    이었다. 그건 «흐뭇하게 웃는 엄마»를 급히 막은 것이지 연기가 아니다 — 빈칸을 다른
+        #    빈칸으로 바꾼 셈이고, 재고 5편 33컷 중 22컷이 그 상태였다.
+        #    이제 상대역도 3단(시작·전환·끝)을 `acting-map.json` 의 `face.other` 에서 받는다.
+        fs = vd.faces(vmap, d, c)
+        if not fs:
+            sys.exit(f"❌ 컷{n}: 상대역 표정(face.other)이 비었다 — "
+                     f"brand/acting-map.json 을 먼저 고쳐라 "
+                     f"(python3 scripts/acting-direction.py {folder} --check)")
+        who = list(fs)
+        subj = who[0]
+        ends = "\n".join(f"· {EN.get(k, k)}: {v[2]}" for k, v in fs.items())
+        starts = "\n".join(
+            f"· {EN.get(k, k)}: {v[0]} — and in the clip this face will pass through: {v[1]}"
+            for k, v in fs.items())
+        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items())
+
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
-                f"BODY: {c.get('motion','')}\n"
-                f"🔴 FACE (this is the point of the shot): {end}\n"
-                f"The expression must read clearly at this size — eyebrows and mouth line first."
-                + cast_block(d, c))
+                + props_block(d)
+                + f"BODY: {c.get('motion','')}\n"
+                f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
+                f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
+                f"nobody in this room is furniture:\n{ends}\n"
+                f"Each expression must read clearly at this size — eyebrows and mouth line first. "
+                f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
+                f"that is not written above, you are drawing the wrong shot."
+                + cast_block(d, c, who))
         startp = SAME.format(frame=frame, diff=(
-            f"her face has NOT arrived yet — {start}. "
-            f"This is the moment BEFORE the event of the shot. "
-            f"(In the clip her face will pass through: {turn}.)")) + cast_block(d, c)
+            f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
+            f"expressions of the finished shot are NOT here yet:\n{starts}\n"
+            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who)
         out.append((n, tone, endp, startp, shift))
     return out
 

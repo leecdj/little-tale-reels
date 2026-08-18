@@ -149,9 +149,12 @@ cat > "$LOG" <<'JSONL'
 JSONL
 
 meta() { # meta <폴더> <recipe> <casting> <palette>
+  # 🔴 규칙 40(정보 밀도) 신설로 R1~R6 편은 density 없이 "통과"할 수 없다 —
+  #    mk() 기본 훅의 실제 인용구("정말이야?")를 claim 으로 써서 기준선을 다시 통과시킨다.
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
- "recipe":"$2","casting":"$3","palette":"$4","title":"테스트"}
+ "recipe":"$2","casting":"$3","palette":"$4","title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 runlog() { python3 scripts/check-slides.py "$1" --log "$LOG" 2>&1; }
@@ -214,9 +217,11 @@ cat > "$LOG5" <<'JSONL'
 JSONL
 # 레시피 R1·캐스팅 아빠·팔레트 P2 는 전부 A1·A3·A4 를 통과한다 → A5 만 변수로 남는다
 meta_sub() { # meta_sub <폴더> <subtopic>
+  # 🔴 규칙 40(정보 밀도) — recipe R1 이라 density 가 있어야 "통과"할 수 있다.
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"$2",
- "recipe":"R1","casting":"아빠","palette":"P2","title":"테스트"}
+ "recipe":"R1","casting":"아빠","palette":"P2","title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 runlog5() { python3 scripts/check-slides.py "$1" --log "$LOG5" 2>&1; }
@@ -237,9 +242,11 @@ cat > "$LOG6" <<'JSONL'
 {"date":"2026-08-05","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","texture":["rip","tape"],"title":"a"}
 JSONL
 meta_tx() { # meta_tx <폴더> <질감 JSON 배열>
+  # 🔴 규칙 40(정보 밀도) — recipe R1 이라 density 가 있어야 "통과"할 수 있다.
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"결말 바꾸기",
- "recipe":"R1","casting":"아빠","palette":"P2","texture":$2,"title":"테스트"}
+ "recipe":"R1","casting":"아빠","palette":"P2","texture":$2,"title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 run6() { python3 scripts/check-slides.py "$1" --log "$LOG6" 2>&1; }
@@ -256,7 +263,8 @@ t "A6 다른 조합은 통과" "$(run6 "$D")" "✅ 검수 통과"
 D="$(mk tx-none)"
 cat > "$D/meta.json" <<'JSON'
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"결말 바꾸기",
- "recipe":"R1","casting":"아빠","palette":"P2","title":"질감없음"}
+ "recipe":"R1","casting":"아빠","palette":"P2","title":"질감없음",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 t "texture 없으면 A6를 건너뛴다" "$(run6 "$D")" "✅ 검수 통과"
 
@@ -415,7 +423,8 @@ JSONL
 D="$(mk hist-self)"
 cat > "$D/meta.json" <<'JSON'
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
- "recipe":"R1","casting":"아빠","palette":"P2","texture":["rip","tape"],"title":"테스트"}
+ "recipe":"R1","casting":"아빠","palette":"P2","texture":["rip","tape"],"title":"테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 t "이미 기록된 자기 편을 다시 검사해도 통과" \
   "$(python3 scripts/check-slides.py "$D" --log "$LOGS" 2>&1)" "✅ 검수 통과"
@@ -1097,9 +1106,11 @@ done
 # mk()의 기본 훅(headline "...말문이 막히셨죠", hook_type "거울-선언 복합형")을 그대로 써서
 # A7·A8 충돌까지 한 픽스처로 만든다. meta()는 이미 파일에 있는 헬퍼(kind 없음 = 정규 편)다.
 meta_intro() { # meta_intro <폴더> <recipe> <casting> <palette>
+  # 🔴 규칙 40(정보 밀도) — intro 도 recipe 가 R1~R6 범위면 그대로 걸린다(kind 로 안 봐준다).
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-19","type":"cardnews","kind":"intro","pillar":"P1","subtopic":"제품소개",
- "recipe":"$2","casting":"$3","palette":"$4","title":"intro 테스트"}
+ "recipe":"$2","casting":"$3","palette":"$4","title":"intro 테스트",
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
 JSON
 }
 
@@ -1241,6 +1252,100 @@ s[0]["imgPrompt"] = "Flat cartoon, Milli a 6-year-old girl in a hoodie and jeans
 json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
+
+echo "▶ 39 표정 — 화면에 선 사람은 표정을 연기한다 (2026-08-19 사용자 지시 「표정연기 일순위」)"
+# 🔴 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」 한 마디였다 — 그건 모델이 지시 없이도
+#    그리는 기본 얼굴이라 사실상 빈칸이다. 눈썹·입·눈 중 두 갈래를 요구해 그 한 마디를 막는다.
+SIGN_DAD="Dad with SHORT DARK BROWN side-parted hair wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers"
+SIGN_MILLI="Milli a 6-year-old girl in a yellow raincoat and red rain boots"
+
+d="$(mk face-thin)"
+python3 - "$d" "$SIGN_DAD" "$SIGN_MILLI" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = f"Flat cartoon, {sys.argv[2]}, laughing. {sys.argv[3]}, laughing too. no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "「laughing too」 한 마디를 잡는다"   "$(run "$d")" "39 표정: 1장.*Milli"
+t "무엇을 찾았는지 알려준다"          "$(run "$d")" "찾은 것: 입"
+t "아빠도 같은 기준으로 잡힌다"       "$(run "$d")" "39 표정: 1장.*Dad"
+
+d="$(mk face-ok)"
+python3 - "$d" "$SIGN_DAD" "$SIGN_MILLI" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = (f"Flat cartoon, {sys.argv[2]}, eyebrows raised and mouth open in surprise. "
+                     f"{sys.argv[3]}, eyes squeezed shut and laughing. no text")
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "두 갈래를 쓰면 통과"               "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
+
+d="$(mk face-none)"
+python3 - "$d" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = "Flat cartoon, an empty living room rug at dusk with crayons, no people, no text"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "사람이 없는 프롬프트는 안 건다"    "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
+
+echo "▶ 40 정보 밀도 — 라벨만 적고 본문엔 없는 것·출처 없는 파일을 막는다 (T14)"
+# 🔴 meta.json 에 recipe 를 채운 픽스처는 data/log.jsonl(실제 제작 로그)의 A1 레시피
+#    로테이션 검사에 걸릴 수 있다 — 이 레포의 최근 실제 편이 R1 이면 A1 이 "R1 중복"으로
+#    잡아 "✅ 검수 통과"가 안 뜬다(실측 확인). run7 과 같은 방식으로 --log /dev/null 로
+#    격리해 이 블록을 실제 제작 이력에서 독립시킨다.
+run40() { python3 scripts/check-slides.py "$1" --log /dev/null 2>&1; }
+
+d="$(mk density-ok)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 통과: 라벨·본문·출처가 다 이어져 있으면 안 잡는다" "$out" "✅ 검수 통과"
+
+d="$(mk density-missing)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "40 누락: density 가 없으면 잡는다" "$out" "40 밀도.*density"
+
+d="$(mk density-badkind)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"insight","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 갈래: kind 가 세 값 밖이면 잡는다" "$out" "40 밀도.*kind"
+
+d="$(mk density-ghost-claim)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"본문에 없는 문장이에요","source":"docs/SCORECARD.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 인용: claim 이 본문에 없으면 잡는다" "$out" "40 밀도.*본문"
+
+d="$(mk density-ghost-source)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"data/trends/없는파일.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 출처: source 파일이 없으면 잡는다" "$out" "40 밀도.*출처"
+
+# 🔴 적용 범위 — R7(토론형)은 density 가 없어도 안 걸려야 한다.
+#    이 줄이 없으면 범위 누수를 못 잡는다. R1~R6 전용이라는 게 이 규칙의 절반이다.
+#    mk() 기본 픽스처는 정보형 구조(list 착지 장 포함)라 recipe 를 R7 로 덮으면
+#    규칙 28(토론형인데 처방 착지·fork 0개)·31(meta.fork 없음)이 먼저 걸려
+#    "✅ 검수 통과"가 뜨지 않는다(실측 확인) — 그래서 "40 밀도가 출력에 없다"로 본다.
+d="$(mk density-r7)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R7"}
+JSON
+out="$(run40 "$d")"
+if echo "$out" | grep -q "40 밀도"; then
+  echo "  ✗ 40 범위: R7 인데 40 이 걸렸다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ 40 범위: R7 은 40 으로 안 잡힌다"
+fi
 
 ── "규칙 A9 훅 레이아웃 로테이션 (2026-08-19 — 훅 레이아웃 스펙 §5-1)"
 
