@@ -160,6 +160,22 @@ def build(folder, only=None):
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
         close = "클로즈업" in str(c.get("scene", ""))
         frame = FRAME.format(hw="55-65%" if close else "30-45%")
+        # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
+        #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
+        #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
+        #    카메라를 물리거나(얼굴이 작아져 표정이 안 읽힌다) 엄마를 옆에서 자른다.
+        #    컷0 에서 **두 번 다** 났다. 감정의 주인이 엄마면 크기 기준도 엄마다.
+        if speaker == "parent":
+            frame = frame.replace(
+                "· Milli's head is LARGE: head width is about {} of the picture width.".format(
+                    "55-65%" if close else "30-45%"),
+                "· 🔴 The MOTHER is the subject of this shot. HER head is the large one: "
+                "head width about {} of the picture width, and her whole upper body from the "
+                "waist up sits INSIDE the frame with at least 8% of the picture width of empty "
+                "room between her and the left/right edge. If both people cannot fit at this "
+                "size, keep the MOTHER at this size and let MILLI be the smaller one — "
+                "never solve it by cutting the MOTHER at a side edge or by pulling the camera back."
+                .format("55-65%" if close else "30-45%"))
         if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
             frame += "\n" + LIST_PANEL
 
