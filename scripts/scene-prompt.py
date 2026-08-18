@@ -140,6 +140,7 @@ def build(folder, only=None):
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
     vmap = vd.load_map()
     out = []
+    speaker = (d.get("meta") or {}).get("speaker") or "child"
     for c in d.get("cuts", []):
         n = c.get("n")
         if only is not None and n != only:
@@ -162,17 +163,28 @@ def build(folder, only=None):
         if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
             frame += "\n" + LIST_PANEL
 
+        # 🔴 **표정은 «화자»의 얼굴에 붙는다** (2026-08-19 · parent 1호에서 잡았다).
+        #    옛 프롬프트는 표정 줄이 언제나 `her face` 였다 — 그림에서 «she」는 밀리다.
+        #    그래서 parent 편(감정의 주인이 엄마)에서 **엄마 표정이 프롬프트에 한 글자도
+        #    안 들어갔고**, 모델이 기본값인 «흐뭇하게 웃는 엄마»를 그렸다. 「십 분째 신발을
+        #    안 신어」의 급한 아침에 엄마가 웃고 있었고, 층 2 는 그걸 통과시켰다.
+        #    ADR-0033 이 화자 축을 세웠는데 **그림 쪽 배선이 안 따라와 있었다.**
+        subj = "the MOTHER" if speaker == "parent" else "Milli"
+        other = "Milli" if speaker == "parent" else "the other character"
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d)
                 + f"BODY: {c.get('motion','')}\n"
-                f"🔴 FACE (this is the point of the shot): {end}\n"
-                f"The expression must read clearly at this size — eyebrows and mouth line first."
+                f"🔴 FACE — this is the point of the shot, and it is **{subj}'s face**: {end}\n"
+                f"{subj}'s expression must read clearly at this size — eyebrows and mouth line first. "
+                f"🔴 Do NOT give {subj} a pleasant smile by default; draw exactly the face described above. "
+                f"{other} is present but is NOT the emotional subject of this shot — "
+                f"draw {other} doing what SCENE says, with a plain face, not a big smile."
                 + cast_block(d, c))
         startp = SAME.format(frame=frame, diff=(
-            f"her face has NOT arrived yet — {start}. "
+            f"{subj}'s face has NOT arrived yet — {start}. "
             f"This is the moment BEFORE the event of the shot. "
-            f"(In the clip her face will pass through: {turn}.)")) + cast_block(d, c)
+            f"(In the clip {subj}'s face will pass through: {turn}.)")) + cast_block(d, c)
         out.append((n, tone, endp, startp, shift))
     return out
 
