@@ -1324,6 +1324,10 @@ def main():
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
+        # 🔴 **조용히 죽지 않는다.** 옛 코드는 메시지 없이 2 로 나갔다 — storyboard.json 경로를
+        #    주면 «검사가 통과한 것처럼» 보이고(출력이 없으니), 종료코드를 안 보면 못 알아챈다.
+        hint = " (파일 말고 그 파일이 든 **폴더**를 주세요)" if a.folder.endswith(".json") else ""
+        print(f"❌ 폴더가 아닙니다: {a.folder}{hint}")
         sys.exit(2)
 
     err, info = check(a.folder)
