@@ -535,4 +535,18 @@ t "faceStart 도 같은 기준으로 본다" \
 t "문자열 한 줄은 그대로 통과(옛 대본)" \
   "$(echo "$(run "$(mk s30_str 'cuts[1]["face"]="눈이 커진 얼굴"')")" | grep -c 'S30')" "^0$"
 
+echo "▶ S51 SCENE 에 표정을 쓰지 않는다 (2026-08-19 A/B 실측 — FACE 가 SCENE 을 이겼다)"
+t "안 구운 컷은 하드 실패" \
+  "$(run "$(mk s51 'cuts[1]["scene"]=cuts[1]["scene"]+" 엄마는 눈썹을 모으고 입을 다물었다."')")" \
+  "S51 컷.*눈썹"
+t "무엇이 걸렸는지 낱말로 알려준다" \
+  "$(run "$(mk s51w 'cuts[1]["scene"]=cuts[1]["scene"]+" 밀리는 웃지 않는다."')")" "S51 컷.*웃지"
+t "표정이 없는 SCENE 은 통과" \
+  "$(echo "$(run "$(mk s51ok 'cuts[1]["scene"]=cuts[1]["scene"]+" 밀리가 문간 쪽을 돌아본다."')")" | grep -c 'S51')" "^0$"
+# 🔴 이미 구운 컷은 경고다 — 재고를 다시 굽지 않기로 했다(ADR-0035 ⑦)
+D51="$(mk s51baked 'cuts[1]["scene"]=cuts[1]["scene"]+" 엄마는 눈썹을 모았다."')"
+mkdir -p "$D51/scenes" && : > "$D51/scenes/cut1.png"
+t "이미 구운 컷은 경고로 내린다" "$(run "$D51")" "🔺 S51 컷1.*막지 않습니다"
+t "구운 컷은 실패 목록에 안 들어간다" "$(run "$D51" | grep -c '   - S51')" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
