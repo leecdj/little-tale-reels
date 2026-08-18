@@ -61,9 +61,16 @@ t "머리가 아래에 있으면 H2 가 H1 보다 높다" \
 echo "▸ H6 은 상수다 — 흐려지므로 구도를 안 탄다"
 t "H6 은 어디서나 0.5" "$out" '"H6": 0\.5'
 
-echo "▸ h5_pos — imgPos 가로값 형식"
+echo "▸ h5_pos — imgPos 가로값이 입력을 따라간다 (형식만이 아니라 값을 본다)"
+# 손계산(900×1200, canvas_h=1350, strip=460): fill_w = 900*1350/1200 = 1012.5
+#   right(hx=0.80): pos=(0.80*1012.5-230)/552.5 ≈ 1.05 → clamp → 100% 근처
+#   left (hx=0.20): pos=(0.20*1012.5-230)/552.5 ≈ -0.05 → clamp →   0% 근처
+# 양끝이 서로 다른 값으로 나와야 「입력과 무관하게 상수를 뱉는」 구현을 잡는다.
 out="$(python3 scripts/measure-hook-art.py "$TMP/right.png")"
-t "«NN%» 꼴로 낸다" "$out" 'H5 imgPos: [0-9]{1,3}%'
+t "오른쪽(cx=0.80) 은 100% 근처" "$out" 'H5 imgPos: (8[5-9]|9[0-9]|100)%'
+
+out="$(python3 scripts/measure-hook-art.py "$TMP/left.png")"
+t "왼쪽(cx=0.20) 은 0% 근처" "$out" 'H5 imgPos: ([0-9]|1[0-5])%'
 
 echo "▸ 머리를 못 찾으면 죽지 않는다"
 python3 - "$TMP/blank.png" <<'PY'

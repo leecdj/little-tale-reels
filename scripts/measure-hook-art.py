@@ -12,8 +12,11 @@
 import json
 import sys
 
-import numpy as np
-from PIL import Image
+try:
+    import numpy as np
+    from PIL import Image
+except ImportError:
+    sys.exit("❌ Pillow/numpy 가 필요합니다: pip install pillow numpy")
 
 # 밀리의 주황 곱슬머리. 나무·놀이기구의 갈색을 빼려고 채도를 좁힌 값이다(2026-08-18 실측).
 HAIR = dict(r_lo=195, r_hi=250, g_lo=95, g_hi=155, b_hi=95, rg_min=85, gb_min=25)
