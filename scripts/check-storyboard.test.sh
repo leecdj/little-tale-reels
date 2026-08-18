@@ -199,8 +199,11 @@ t "카드에 안 들어가는 속마음을 잡는다" \
 # 만드는 게 목적이라, 우리가 판정해버리는 형태를 전부 막는다.
 echo "▶ 착지 종류 (S31)"
 # 정상 열린 착지 — takeaway 를 빼고 질문 + 선택 두 칸을 넣는다
+# 🔴 S37(2026-08-18) 이후 열린 착지는 «우리 쪽»(side·sideWhy)까지 있어야 규격이다 —
+#    첫 댓글이 두 칸을 이어받아 «저희는 N번이에요» 를 붙이기 때문이다.
 OPEN='d["meta"].pop("takeaway"); d["meta"].update(landing="open", landQ="우리집은 어느 쪽인가요?",
-      landChoices=["먼저 다가가 안아준다", "스스로 올 때까지 기다린다"], landSec=3.5)'
+      landChoices=["먼저 다가가 안아준다", "스스로 올 때까지 기다린다"], landSec=3.5,
+      ask="먼저 다가가면 버릇이 될까요?", side=0, sideWhy="기다림은 벌로 읽혀요")'
 t "열린 착지가 통과한다"        "$(run "$(mk L_ok "$OPEN")")" "계약 통과"
 t "열린 착지는 takeaway 를 안 요구한다" \
   "$(run "$(mk L_notake "$OPEN")" | grep -c 'S18 meta.takeaway 누락')" "^0$"
@@ -393,6 +396,19 @@ t "어미가 잘린 인용을 잡는다" \
 t "마지막 줄에 결론이 없으면 잡는다" \
   "$(run "$(mk g_end 'cuts[-1]["vo"][0]="엄마가 어떻게 생겼냐고 물었어"')")"               "S36 마지막 자막"
 t "정상 대본은 통과한다"        "$(run "$(mk g_ok)")"                                      "계약 통과"
+
+echo "▶ 첫 댓글 설계 (S37 — 2026-08-18)"
+# 🔴 사용자 주문("댓글을 자극적으로·가독성 있게·유도하도록")으로 생겼다.
+#    무른 질문은 답이 무한하고 대립이 없어 밝힐 «편»이 없다.
+OPEN37='d["meta"].update(landing="open", landQ="어느 쪽이세요?", landChoices=["기다린다","말한다"], takeaway=None); d["meta"].pop("takeaway")'
+t "무른 질문을 잡는다" \
+  "$(run "$(mk n_soft "$OPEN37; d[\"meta\"].update(ask='다들 어떻게 하세요?', side=0, sideWhy='한 번에 하나면 해내요')")")" "S37 meta.ask 가 무른"
+t "우리 쪽을 안 밝히면 잡는다" \
+  "$(run "$(mk n_side "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?')")")"                  "S37 meta.side"
+t "이유가 없으면 잡는다" \
+  "$(run "$(mk n_why  "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?', side=1)")")"          "S37 meta.sideWhy 누락"
+t "셋을 갖추면 통과한다" \
+  "$(run "$(mk n_ok   "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?', side=1, sideWhy='혼날 걸 알면 더 숨겨요')")")" "계약 통과"
 
 echo "▶ CTA 엔드카드 (S15·S16 — ADR-0009)"
 t "덩어리 누락을 잡는다"     "$(run "$(mk t_miss 'cta.pop("promise")')")"                        "S15 cta.promise"
