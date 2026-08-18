@@ -158,7 +158,13 @@ LIST_MIN, LIST_MAX = 3, 5
 # 3줄(상황·이유·아이의 말)이 `rank` 골격의 실측 형태다. 그런데 **목소리를 얹으면 3줄은 컷이
 # 9초**가 되고, 5초 클립을 1.8배 늘려야 해서 합성 보정 범위(1.25배 + 정지)를 넘는다.
 # 2줄이면 6초라 그 안에 들어간다 — 골격 문제를 대본 설계로 푸는 길을 막지 않는다.
-ITEM_LINES_MIN, ITEM_LINES_MAX = 2, 3
+# 🔴 2026-08-18 (ADR-0032 · 스펙 §4-2): **1줄**로 내렸다. 한 항목이 2컷이고 줄마다 컷 하나다.
+# 왜 1이 되나 — 이건 새 제약이 아니라 **S40 의 산술적 결과**다: 컷 상한 3.0초에
+# 음성판 자막 폭 13(발화 ≈ 0.152×13 + 0.49 + 숨 0.15 = 2.62초)이면 두 줄은 5.2초라 안 들어간다.
+ITEM_LINES_MIN, ITEM_LINES_MAX = 1, 1
+# 🔴 융합 줄이 «이유»를 흘리지 않게 기계가 본다 (S39). 3줄을 2줄로 줄인 사용자 판정이
+# *"2줄로 했을 때 너무 이해가 안 돼서"* 였으므로, 이유가 사라지면 그 병이 그대로 돌아온다.
+CAUSAL_MARKERS = ("아서", "어서", "라서", "니까", "때문에", "려고", "거든")
 
 # ── F3 골격 넷 (ADR-0021) ──────────────────────────────────────────────
 # 🔴 **고르는 기준은 «그 서열·순서가 실재하는가»** 다. 없는 순서를 매기면 우리가 만든 서열이고
@@ -365,8 +371,14 @@ def check(folder):
         err.append(f"S3 컷은 전부 kind='scene' 이어야 한다 (제목 카드·해설 프레임 폐기): {kinds}")
 
     # ── S4. 컷 수 ──
-    if not (5 <= len(cuts) <= 8):
-        err.append(f"S4 장면이 {len(cuts)}개 — 5~8개여야 한다")
+    # 🔴 F3 는 컷 수가 다르다 (ADR-0032 · 스펙 §4-2) — 한 항목이 2컷이라
+    #    도입 3 + 항목 5×2 + 되짚 1 = 최대 14 다. 드라마는 그대로 5~8 이다.
+    #    🔴 `fmt` 는 아직 아래(S12)에서 안 잡혔다 — meta 에서 직접 읽는다
+    lo, hi = (5, 14) if meta.get("format") == "F3" else (5, 8)
+    if not (lo <= len(cuts) <= hi):
+        err.append(f"S4 장면이 {len(cuts)}개 — {lo}~{hi}개여야 한다"
+                   + (" (F3 는 항목당 2컷이라 더 많다 · ADR-0032)"
+                      if meta.get("format") == "F3" else ""))
 
     # ── S5·S6·S7. 시간 구간 (§2) ──
     # 🔴 길이 상한·하한은 없다. 34~42초 고정은 K15로 기각됐고(알고리즘은 길이가 아니라
@@ -605,11 +617,25 @@ def check(folder):
                   f"지금은 «list» 규칙으로 봅니다. 이 편이 첫 편이면 실물을 보고 규칙을 "
                   f"다시 정하세요 (ADR-0021)")
         ranked = [c for c in cuts if c.get("rank")]
-        ranks = [c.get("rank") for c in ranked]
-        if not (LIST_MIN <= len(ranked) <= LIST_MAX):
-            err.append(f"S22 순위 항목이 {len(ranked)}개 — {LIST_MIN}~{LIST_MAX}개다 (기본 5). "
-                       f"늘리면 클립이 늘고 길이가 50초를 넘는다 (§6 F3 규격)")
-        if sorted(ranks) != list(range(1, len(ranked) + 1)):
+        # 🔴 **한 항목 = 2컷** (ADR-0032 · 스펙 §4-2). 자막이 [상황+이유 융합] [아이의 말] 둘이고
+        #    줄마다 컷 하나라, `rank` 가 **같은 값으로 정확히 두 번** 나온다.
+        #    항목 수·순서 판정은 그래서 «중복을 없앤 등장 순서»로 본다.
+        pair = {}
+        for c in ranked:
+            pair.setdefault(c["rank"], []).append(c)
+        odd = sorted(r for r, g in pair.items() if len(g) != 2)
+        if odd:
+            err.append(f"S22 항목 {odd} 이 2컷이 아니다 — 한 항목은 [상황+이유] [아이의 말] "
+                       f"두 컷이다 (스펙 §4-2). 지금 컷 수: "
+                       f"{ {r: len(g) for r, g in sorted(pair.items())} }")
+        ranks, _seen = [], set()
+        for c in ranked:
+            if c["rank"] not in _seen:
+                _seen.add(c["rank"]); ranks.append(c["rank"])
+        if not (LIST_MIN <= len(ranks) <= LIST_MAX):
+            err.append(f"S22 순위 항목이 {len(ranks)}개 — {LIST_MIN}~{LIST_MAX}개다 (기본 5). "
+                       f"늘리면 클립이 늘고 길이가 상한을 넘는다 (§6 F3 규격 · S47)")
+        if sorted(ranks) != list(range(1, len(ranks) + 1)):
             err.append(f"S22 순위가 1..N 이 아니다: {ranks} — 리스트 판이 빈 칸을 그리지 못한다. "
                        f"1위부터 빠짐없이 이어져야 한다")
         # 🔴 컷 배열이 **판이 채워지는 방향**과 같아야 화면과 대본이 안 어긋난다 (ADR-0021).
@@ -651,8 +677,20 @@ def check(folder):
             # 🔴 «아이의 말»로 닫는 것은 **`rank` 골격의 장치**다 (ADR-0021 로 한정).
             #    `list` 는 항목이 나란한 «현상»이라 마지막 줄이 이유로 끝나는 게 자연스럽다.
             #    전 골격에 인용을 요구하면 없는 대사를 지어내게 되고 그게 더 나쁘다.
-            if kind == "rank" and len(ls) >= 3 and not any(q in ls[2] for q in QUOTE_MARKS):
-                err.append(f"S24 컷{c.get('n')} 마지막 자막이 인용이 아니다: {ls[2]!r} — "
+            # 🔴 자막이 1줄이 되면서 «아이의 말»은 **항목의 두 번째 컷**으로 옮겨갔다.
+            #    첫 컷인지 둘째 컷인지는 pair 로 안다.
+            _idx = pair.get(c.get("rank"), []).index(c) if c in pair.get(c.get("rank"), []) else 0
+            # ── S39. ① 줄에 «인과 표지» ── 스펙 §4-1
+            #    상황과 이유를 한 줄로 합쳤으므로, 인과 표지가 없으면 이유가 빠진 것이다.
+            if _idx == 0:
+                _l0 = cap_text(ls[0]) if ls else ""
+                if not any(m in _l0 for m in CAUSAL_MARKERS):
+                    err.append(f"S39 컷{c.get('n')} 항목 {c.get('rank')} 의 첫 줄에 인과 표지가 "
+                               f"없다: {_l0!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 있어야 "
+                               f"«이유»가 산다. 상황만 남으면 3줄을 2줄로 줄인 뜻이 사라진다 "
+                               f"(스펙 §4-1)")
+            if kind == "rank" and _idx == 1 and ls and not any(q in ls[0] for q in QUOTE_MARKS):
+                err.append(f"S24 컷{c.get('n')} 둘째 컷 자막이 인용이 아니다: {ls[0]!r} — "
                            f"**아이가 실제로 하는 말**을 따옴표로 적어라(«나 안 했어»). "
                            f"해설이 오면 부모는 알아보지 못한다 (§6 F3 골격 ③)")
             # 🔴 「N위는」 호명은 **안 쓴다** (2026-08-17). 리스트 판이 순위를 보여주므로
@@ -663,6 +701,19 @@ def check(folder):
                            f"순위는 **리스트 판**이 보여준다. 자막의 글자는 내용에 쓴다 "
                            f"(레퍼런스는 판이 없어서 말로 불렀다)")
 
+        # ── S49. 되짚는 질문 컷 ── REEL-GRAMMAR §6 은 F3 에 «항목 뒤 되짚는 질문 컷»을 요구한다.
+        # 🔴 열린 착지에서는 `meta.landQ` 가 그 일을 이미 한다 — 「몇 번까지 참아야 할까요?」가
+        #    되짚는 질문이다. 30초 안에 둘 다 넣을 수 없고 둘은 사실상 중복이다 (스펙 §8-3).
+        #    닫힌 착지에는 겸할 landQ 가 없으므로 그대로 요구한다.
+        if landing == "resolved":
+            _last = max((i for i, c in enumerate(cuts) if c.get("rank")), default=-1)
+            if _last >= 0 and not any(
+                    cap_text((cap_lines(c) or [""])[0]).rstrip().endswith("?")
+                    for c in cuts[_last + 1:]):
+                err.append("S49 되짚는 질문 컷이 없다 — 항목 뒤에 «?» 로 끝나는 컷이 하나 "
+                           "있어야 한다 (REEL-GRAMMAR §6). 열린 착지였다면 landQ 가 겸하지만 "
+                           "이 편은 landing=resolved 다 (스펙 §8-3)")
+
         # ── S25. 주제 선언 ── 🔴 2026-08-17 사용자 지적으로 생긴 규칙.
         # 첫 대본은 도입이 자막 2줄이었고 「너무 짧아서 무엇을 말하려는 건지 모르겠다」가 나왔다.
         # 원인은 **주제 선언을 자막으로 안 한 것**이다 — 제목 띠에만 있었다.
@@ -670,7 +721,9 @@ def check(folder):
         #    「미리보기에만 있었다」와 같은 종류의 실수다 (§6 F3 도입 3박자 ①).
         # 기계 검사: **첫 컷 자막에 항목 수(숫자)가 있어야 한다.** 「5가지」·「TOP 5」·「다섯」
         first = " ".join(cap_text(x) for x in cap_lines(cuts[0])) if cuts else ""
-        n_items = len(ranked)
+        # 🔴 한 항목이 2컷이므로 «항목 수»는 컷 수가 아니라 **중복 없는 rank 개수**다
+        #    (ADR-0032 · 스펙 §4-2). len(ranked) 를 쓰면 「6가지」를 요구해 대본이 거짓말이 된다.
+        n_items = len(ranks)
         words = (str(n_items),) + NUM_WORD.get(n_items, ())
         if not any(w and w in first for w in words):
             err.append(f"S25 첫 자막에 항목 수가 없다: {first!r} — «{n_items}가지»·«TOP {n_items}»처럼 "
