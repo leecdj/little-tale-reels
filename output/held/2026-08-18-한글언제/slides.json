@@ -1,0 +1,87 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/hangeul-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "“이거 뭐라고 써?”\n답이 하나가 아니에요",
+  "punch": "그날 밤 저도 한참 망설였어요",
+  "sub": "저는 두 번째 질문에서 멈췄어요.",
+  "imgPos": "16%",
+  "hook_type": "선언형 훅",
+  "imgPrompt": "Flat cartoon illustration, a warm bedroom at night lit by one small bedside lamp, a child's bed with a soft quilt. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers, sitting on the edge of the bed holding a big open picture book with both hands, looking down at the page with a small pause in his expression, seen in three-quarter view. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sitting close beside him, leaning in with ONE INDEX FINGER pressed on the open page while her other hand rests on the blanket, looking up at his face with wide curious eyes. The open page shows a big simple drawing of a bear and soft wavy squiggle marks where text would be, NO readable letters, NO words, NO numbers anywhere. Count the hands: exactly two hands for Dad and exactly two hands for Milli, no third hand, every visible hand must attach to a visible arm. Only these two people in the frame. Warm pastel palette, thick clean outlines, flat cartoon, TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty bedding so a caption can sit there, no text, no letters, no numbers"
+ },
+ {
+  "type": "quote",
+  "bg": "cream",
+  "badge": "1",
+  "said": "“아빠, 이거 뭐라고 써?”",
+  "after": "아이가 책 속 글자를 짚고 그랬어요.",
+  "mind": "‘지금 알려줘야 하나.’\n한 줄 읽다 말고 생각이 길어졌어요."
+ },
+ {
+  "type": "script",
+  "bg": "butter",
+  "kicker": "그날 밤에 오간 말",
+  "title": "하나 알려주니까\n계속 물어봤어요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "여기? 곰이라고 써 있어."
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "그럼 이건? 이건 뭐라고 써?"
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "음…"
+   }
+  ]
+ },
+ {
+  "type": "note",
+  "bg": "peach",
+  "kicker": "책을 읽어주던 밤에",
+  "title": "글자를 알려줄 이유도,\n그냥 읽어줄 이유도 있어요",
+  "text": "==아이가 궁금해서 물은 밤==이라, 지금 알려주면 아이가 공부로 안 느낄 거예요.",
+  "proof": "그냥 넘어간 밤이 쌓이면 다음엔 아이가 안 물어볼 수도 있어요.\n그런데 알려주기 시작하면 책 읽는 시간이 공부 시간이 될 수도 있고요.\n“또 읽어줘”가 “이제 그만”이 될까 봐 참는 부모도 있을 거예요."
+ },
+ {
+  "type": "fork",
+  "bg": "cream",
+  "kicker": "아이가 글자를 물어본 밤",
+  "title": "멈추고 알려줄까,\n그냥 이어서 읽을까",
+  "aTag": "알려주는 집",
+  "a": "“여기 봐.\n이건 ‘나무’,\n이건 ‘새’야.”",
+  "bTag": "그냥 읽는 집",
+  "b": "“그건 이따 보고,\n먼저 끝까지\n읽자.”"
+ },
+ {
+  "type": "note",
+  "bg": "butter",
+  "kicker": "알려줬든 그냥 읽었든",
+  "title": "어느 쪽이든\n아빠가 고른 거예요",
+  "text": "고른 건 ==“이건 나무야”냐\n“이따 보자”냐==예요.",
+  "art": "/assets/character/dad-cut.png"
+ },
+ {
+  "type": "big",
+  "bg": "peach",
+  "line": "아이가 궁금한 건\n글자일까요, 곰일까요?",
+  "sub": "저는 곰 이야기를 읽어주던 중이었어요."
+ },
+ {
+  "type": "cta",
+  "img": "/assets/hangeul-08-cta.png",
+  "title": "답이 안 나올 때\n혼자 정하지 않아도 돼요",
+  "promise": "같은 고민을\n[[매일 밤 한 장]]씩 나눠요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V3",
+  "cta_promise": "regular",
+  "imgPrompt": "Flat cartoon illustration, a cosy living room floor at night with a warm floor lamp, a closed picture book resting on the rug. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers, sitting cross-legged on the rug with one arm around his daughter's shoulder, laughing with his eyes crinkled. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sitting right beside him with both hands on the closed book in her lap, laughing too. Count the hands: exactly two hands for Dad and exactly two hands for Milli, no third hand, every visible hand must attach to a visible arm. Both faces fully visible in three-quarter view, only these two people in the frame. Warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers"
+ }
+]

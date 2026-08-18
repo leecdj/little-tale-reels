@@ -1,0 +1,17 @@
+{
+ "date": "2026-08-18",
+ "type": "cardnews",
+ "topic": "훈육·혼내기",
+ "tier": "A",
+ "subtopic": "사과 시키기",
+ "recipe": "R8",
+ "casting": "아빠",
+ "palette": "P2",
+ "texture": [
+  "grid",
+  "hl"
+ ],
+ "title": "사과 안 하겠다는 아이",
+ "hook_type": "대사 인용형",
+ "music": "Ludovico Einaudi — Nuvole Bianche"
+}

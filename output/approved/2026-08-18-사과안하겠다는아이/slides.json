@@ -1,0 +1,91 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/sorry-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "사과 안 하겠다는 아이\n어떻게 해야 하죠?",
+  "punch": "아이는 아직 안 미안해요",
+  "sub": "저는 그 자리에서 손바닥을 내밀었어요.",
+  "imgPos": "50%",
+  "hook_type": "대사 인용형",
+  "imgPrompt": "Flat cartoon illustration, a neighbourhood playground in the late afternoon, a sandbox with a small yellow toy shovel dropped on the sand, low warm light. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers, crouching down on one knee at the left, leaning toward his daughter with one open palm held out in a gentle urging gesture, his eyebrows raised and mouth slightly open as if asking her to say something. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, standing beside the sandbox with both arms folded tightly across her chest, chin tucked down, lips pressed together, turning her face away from her father, clearly refusing. Only these two people in the frame, no other children anywhere in the scene. Each person has exactly two arms and exactly TWO HANDS in total — count the hands, no third hand anywhere in the frame, every visible hand must attach to a visible arm. Warm pastel palette, thick clean outlines, flat cartoon. TALL VERTICAL PORTRAIT composition that FILLS THE WHOLE FRAME edge to edge — draw the playground all the way to the top, bottom, left and right borders, and never leave a blank or flat-coloured band anywhere in the picture. Keep BOTH figures COMPLETE and unclipped, with a comfortable margin of empty space to the LEFT of the father and to the RIGHT of the child, so that no body, arm or hair touches a side edge. Place both faces in the upper-middle of the picture with clear empty space above every head; let the sandbox and the sand fill the lower part naturally. No text, no letters, no numbers\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene"
+ },
+ {
+  "type": "quote",
+  "bg": "cream",
+  "badge": "1",
+  "said": "“나 안 미안한데.”",
+  "after": "우리 애가 친구를 밀어놓고 한 말이에요.",
+  "mind": "‘여기서 사과 안 시키면 버릇 되겠다.’\n저는 그 친구 엄마 눈치부터 봤어요."
+ },
+ {
+  "type": "script",
+  "bg": "sky",
+  "kicker": "그 자리에서 오간 말",
+  "title": "저는 사과를 시키다가\n결국 겁을 줬어요",
+  "lines": [
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "얼른 미안하다고 해."
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "싫어. 나 안 미안해."
+   },
+   {
+    "who": "parent",
+    "name": "아빠",
+    "text": "안 하면 아빠 혼자 집에 갈 거야."
+   }
+  ]
+ },
+ {
+  "type": "big",
+  "bg": "lilac",
+  "line": "사과를 억지로 시키면\n아이는 뭘 배울까요?",
+  "sub": "저는 그날 이 질문에 답을 못 했어요."
+ },
+ {
+  "type": "compare",
+  "bg": "cream",
+  "kicker": "둘 다 사과이지만",
+  "title": "아이의 다음 행동이\n달라져요",
+  "badTag": "시켜서 하면",
+  "bad": "“미안.”\n말하고 바로 뛰어가요.",
+  "goodTag": "스스로 하면",
+  "good": "“아까 미안했어.”\n==다음 날== 그 친구를 먼저 찾아요."
+ },
+ {
+  "type": "note",
+  "bg": "sky",
+  "kicker": "저도 그날 밤에 알았어요",
+  "title": "제가 무서웠던 건\n우리 애가 [[미안한 줄 모르는]] 거였어요",
+  "text": "사과를 시키면 ==말은 바로 나와요.== 미안한 마음은 나중이에요.",
+  "proof": "우리 애는 억지로 시킨 날엔 “미안” 하고 바로 뛰어갔어요.\n자기가 미안해서 사과한 날은 다음 날 그 친구를 먼저 찾더라고요."
+ },
+ {
+  "type": "list",
+  "bg": "lilac",
+  "kicker": "사과를 시키기 전에",
+  "title": "아이한테 이 순서로\n물어봐요",
+  "items": [
+   "먼저 “무슨 일이 있었어?” 하고 들어요",
+   "그다음 “친구는 지금 어떤 기분일까?” 물어요",
+   "마지막에 “어떻게 하고 싶어?” 하고 아이가 정하도록 해요"
+  ],
+  "foot": "이렇게 물으면 사과가 ==그날 당장은 안 나올 수도== 있어요.\n우리 애는 그 자리에서 미안해질까요, 자고 나서 미안해질까요?"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/sorry-08-cta.png",
+  "title": "오늘 밤에 딱 한 마디만",
+  "promise": "바로 쓸 말을\n[[매일 밤 한 장]]씩 올려요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V4",
+  "cta_promise": "regular",
+  "imgPrompt": "Flat cartoon illustration, a cosy living room floor in the evening with a warm floor lamp, a crayon drawing of two children holding hands lying on the rug. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers, sitting on the rug with his head tilted close to his daughter, listening with a warm smile, both hands resting on his own knees. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, kneeling beside him and leaning in to whisper into her father's ear, one hand cupped beside her mouth and her other hand resting on the rug, eyes bright. Both faces fully visible in three-quarter view, only these two people in the frame. Each person has exactly two arms and exactly TWO HANDS in total — count the hands, no third hand anywhere in the frame, every visible hand must attach to a visible arm. Warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 16:9 · 배경: scene"
+ }
+]

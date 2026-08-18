@@ -1,0 +1,98 @@
+[
+ {
+  "type": "hook",
+  "img": "/assets/picsonly-01-hook.png",
+  "kicker": "4~8세 부모님께",
+  "headline": "아이가 그림만 보다가\n책을 뒤부터 읽으려 하나요?",
+  "punch": "그 장에서 손이 한참 멈춰요",
+  "sub": "저는 순서대로 읽어야 하는 줄 알았어요.",
+  "hook_type": "거울형",
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, a low bookshelf and a rumpled duvet. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, kneeling on the bed with a big thick picture book open on the duvet in front of her. She has flipped the book almost to its END: a THICK BLOCK of many pages is bent upward and held in her left hand on the left side of the book, only a few thin pages remain on the right side, and her right hand presses flat on that last open page. She leans over it completely absorbed, eyes wide and delighted, not looking at her mother. Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, sitting on the floor beside the bed seen in three-quarter side view, one hand resting on the duvet and the other on her knee, watching the book with a patient slightly puzzled half-smile, her face NOT in close-up and smaller in the frame than the child. Only these two people in the frame, no other people anywhere. Each person has exactly two arms and exactly TWO HANDS in total — count the hands, no third hand anywhere in the frame, every visible hand must attach to a visible arm. Warm pastel palette, thick clean outlines, flat cartoon, TALL VERTICAL PORTRAIT composition. Place both faces and the open book inside the MIDDLE BAND of the picture, with clear empty room above every head; do not push the figures up against the top edge and do not leave the bottom blank — let the bed and floor fill it naturally. No text, no letters, no numbers\n\n--- 참조: ~/dev/little-tale-marketing/brand/assets/character/milli-cut.png,~/dev/little-tale-marketing/brand/assets/character/mom-cut.png · 비율: 4:5 · 배경: scene"
+ },
+ {
+  "type": "quote",
+  "bg": "peach",
+  "badge": "1",
+  "said": "“처음부터\n순서대로 봐야지.”",
+  "after": "저는 그때마다 첫 장을 다시 펴줬어요.",
+  "mind": "‘산만한 건가.’\n걱정부터 됐어요."
+ },
+ {
+  "type": "note",
+  "bg": "note",
+  "kicker": "그런데",
+  "title": "다시 펴는 그 장이\n[[아이가 고른 장]]이에요",
+  "text": "==저희는 곰이 우는 장이에요.==",
+  "proof": "아이마다 그런 장이 하나씩 있어요.\n책이 바뀌면 그 장도 바뀌고요.\n저는 그게 어디인지도 몰랐어요.",
+  "art": "/assets/character/mom-cut.png"
+ },
+ {
+  "type": "big",
+  "bg": "cream",
+  "line": "그림만 보는 아이는\n책 순서를 자기가 정해요",
+  "sub": "글자를 읽으면 첫 장부터 순서대로만 봐야 하거든요."
+ },
+ {
+  "type": "compare",
+  "bg": "note",
+  "kicker": "말 한마디 차이",
+  "title": "첫 장으로 돌리지 말고\n세 장을 고르게 해요",
+  "badTag": "내가 정하면",
+  "bad": "“첫 장으로 다시 가자.\n순서대로 봐야지.”",
+  "goodTag": "아이가 고르면",
+  "good": "“제일 마음에 드는 장\n==세 개만 골라줘.==”"
+ },
+ {
+  "type": "comic",
+  "bg": "cream",
+  "kicker": "오늘 밤 놀이 하나",
+  "title": "책 순서가 바뀌면\n아이가 이야기를 만들어요",
+  "img": "/assets/picsonly-06-comic.png",
+  "lines": [
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "이 장, 이 장,\n그리고 이 장."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "네가 정한 순서로\n다시 읽어 볼까?"
+   },
+   {
+    "who": "kid",
+    "name": "아이",
+    "text": "이번엔 곰이\n먼저 울어."
+   },
+   {
+    "who": "parent",
+    "name": "엄마",
+    "text": "곰이 왜 먼저 울어?"
+   }
+  ],
+  "imgPrompt": "A FOUR-PANEL COMIC PAGE laid out as a strict 2x2 grid, four equal rectangular panels separated by thin clean white gutters, one continuous scene in a cosy bedroom at night with one warm bedside lamp, a rumpled duvet and a big picture book. ONLY TWO CHARACTERS APPEAR IN THE ENTIRE PAGE, no other people anywhere: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots; and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS. TOP-LEFT panel: Milli kneeling on the bed over the open picture book, holding up three fingers on one hand while her other hand rests on a page, mouth open, bright and certain. TOP-RIGHT panel: Mom sitting beside the bed leaning in with one open palm turned up in a gentle inviting gesture, warm interested smile, seen in three-quarter view, not correcting; Milli looking back at her. BOTTOM-LEFT panel: Milli pressing one flat hand on a single open page and pointing at it with her other hand, eyes wide and serious, telling something she just decided. BOTTOM-RIGHT panel: Mom raising both eyebrows in genuine surprise with a delighted smile, leaning closer over the book with both hands on the duvet; Milli grinning proudly. Each character has EXACTLY two arms and EXACTLY TWO HANDS in every panel — count the hands in each panel, no third hand anywhere, every visible hand must attach to a visible arm. In EVERY panel place the figures in the UPPER portion and leave the LOWER THIRD as calm empty bedding. Warm pastel palette, thick clean outlines, flat cartoon. Absolutely NO speech bubbles, NO text, NO letters, NO numbers, NO panel borders drawn in dark ink\n\n--- 참조: ~/dev/little-tale-marketing/brand/assets/character/milli-cut.png,~/dev/little-tale-marketing/brand/assets/character/mom-cut.png · 비율: 1:1 · 배경: scene"
+ },
+ {
+  "type": "list",
+  "bg": "peach",
+  "kicker": "오늘 밤 해볼 것",
+  "title": "막지 말고\n아이가 정하게 해요",
+  "items": [
+   "책을 앞뒤로 넘겨도 그냥 둬요",
+   "==마음에 드는 장 세 개를 고르게 해요==",
+   "[[아이가 고른 순서]]로 다시 봐요"
+  ],
+  "foot": "아이는 첫 장부터 펼까요, 좋아하는 장부터 펼까요?"
+ },
+ {
+  "type": "cta",
+  "img": "/assets/picsonly-08-cta.png",
+  "title": "아이는 내일도 책을 뒤부터 펴요",
+  "promise": "그때 쓸 말을\n[[매일 밤 한 장]]씩 올려요.",
+  "follow": "팔로우하고 받기",
+  "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+  "variant": "V2",
+  "cta_promise": "regular",
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night with one warm bedside lamp. Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, sitting on the floor leaning on the edge of the bed and laughing with her head tipped slightly back; Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, kneeling on the bed with a big picture book open between them, one hand pointing down at a page and the other lifted, laughing too. Both faces fully visible in three-quarter view. Exactly two arms and exactly TWO HANDS in total for each person — count the hands, no third hand anywhere in the frame, every visible hand must connect to a visible arm, only these two people in the frame. Warm pastel palette, thick clean outlines, flat cartoon, wide 16:9 composition, no text, no letters, no numbers\n\n--- 참조: ~/dev/little-tale-marketing/brand/assets/character/milli-cut.png,~/dev/little-tale-marketing/brand/assets/character/mom-cut.png · 비율: 16:9 · 배경: scene"
+ }
+]
