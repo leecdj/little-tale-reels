@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# 🔴 **같은 값이 여러 파일에 있으면, 하나만 옛것이 되는 날이 온다.**
+#
+# 왜 생겼나 (2026-08-19 · 사용자 지시 「이번 실수를 시스템적으로 막아라」):
+# 이 세션에서 **같은 형태의 사고가 네 번** 났다. 전부 «값은 하나인데 사본이 여럿»이었다.
+#
+#   ① `CLIP_SEC` — 계약 5 · 합성 5.04 · fit-to-voice 5.04.
+#      계약만 옛값이라 **실제보다 0.04초 엄격**했고 5.06초 컷이 「클립보다 길다」로 반려됐다.
+#      클립은 실제로 5.04 라 0.02 만 넘는 값이었다.
+#   ② `TTL_Y` 상한 180 → 330 — 게이트는 고쳤는데 **그 값을 시험하는 픽스처**가 260 에 멈춰
+#      있어서, 잡아야 할 걸 안 잡는 것처럼 보였다(다른 세션이 발견).
+#   ③ `SLOW_MAX`/`STRETCH_MAX` — 합성에서 지웠는데 fit-to-voice 에 1.25 가 남아
+#      죽은 경고를 낸다.
+#   ④ `landSec` 2.5 — 계약과 합성 두 곳. 주석에 「같은 값이어야 한다」고 **적어만** 뒀다.
+#
+# 🔴 주석으로 「같은 값이어야 한다」를 적는 것은 방어가 아니다. 이 레포의 실패 형태가
+#    정확히 그것이다 — **지시로 「확인하라」를 적어두면 안 본다**(ship-check.sh 머리말).
+#    그래서 기계가 본다.
+#
+# 이 검사가 **못 하는 것**: 값이 «옳은지»는 못 본다. 셋 다 틀린 같은 값이면 통과한다.
+# **할 수 있는 것**: 사본끼리 어긋나는 것은 완벽하게 본다.
+#
+# 사용법: ./scripts/check-constants.test.sh
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+ok()  { printf '  ✓ %s\n' "$1"; }
+bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
+
+# 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`
+# 심볼이 파일마다 다를 수 있다(STRETCH_MAX ↔ SLOW_MAX) — 그래서 파일:심볼 쌍으로 적는다.
+SPECS='
+클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC,scripts/compose-reel.sh:CLIP_SEC
+열린 착지 카드 초|scripts/check-storyboard.py:LAND_STILL,scripts/compose-reel.sh:LAND_STILL
+'
+
+val() { # val <파일> <심볼> — `심볼 = 값` 의 값(숫자)만 뽑는다
+  grep -m1 -E "^[[:space:]]*$2[[:space:]]*=" "$1" 2>/dev/null \
+    | sed -E "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*//" \
+    | grep -oE '^-?[0-9]+(\.[0-9]+)?'
+}
+
+echo "▶ 파일 간 상수 일치"
+while IFS='|' read -r name pairs; do
+  [ -z "${name:-}" ] && continue
+  first=""; firstwhere=""; mismatch=0; missing=""
+  IFS=',' read -ra PS <<< "$pairs"
+  for p in "${PS[@]}"; do
+    f="${p%%:*}"; sym="${p##*:}"
+    v="$(val "$f" "$sym")"
+    if [ -z "$v" ]; then missing="$missing $f:$sym"; continue; fi
+    if [ -z "$first" ]; then first="$v"; firstwhere="$f:$sym"
+    elif [ "$v" != "$first" ]; then
+      bad "$name — $firstwhere=$first 인데 $f:$sym=$v"
+      mismatch=1
+    fi
+  done
+  if [ -n "$missing" ]; then
+    bad "$name — 상수를 못 찾음:$missing (이름이 바뀌었으면 이 파일의 SPECS 도 같이 고쳐라)"
+  elif [ "$mismatch" = "0" ]; then
+    ok "$name = $first (${#PS[@]}곳 일치)"
+  fi
+done <<< "$SPECS"
+
+# 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 슬로모·tpad 를 없앴다.
+#    합성에 이게 다시 들어오면 «정지로 때우기»가 조용히 돌아온다.
+echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③)"
+if grep -qE 'tpad=|setpts=PTS' scripts/compose-reel.sh; then
+  bad "compose-reel.sh 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③)"
+else
+  ok "합성에 tpad·setpts 없음"
+fi
+
+# 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
+#    compose 에 GAP 이 다시 생기면 fit-to-voice(0.15)와 어긋나 줄마다 벌어진다(실제로 났던 사고).
+echo "▶ 지운 상수가 되살아나지 않았나"
+if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
+  bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"
+else
+  ok "compose 에 GAP 없음 (voSec 이 유일한 권위)"
+fi
+
+[ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

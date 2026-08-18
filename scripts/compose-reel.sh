@@ -25,7 +25,12 @@ python3 - "$SRC" "$DIR" "$WORK" > "$WORK/build.sh" <<'PY'
 import json, os, shlex, subprocess, sys
 
 src, D, WORK = sys.argv[1], sys.argv[2], sys.argv[3]
-W, H, FPS, GAP = 1080, 1920, 30, 0.45     # GAP = 대사 사이 숨
+W, H, FPS = 1080, 1920, 30
+# 🔴 `GAP` 을 지웠다 (2026-08-19). 값이 0.45 였는데 fit-to-voice 는 0.15 다 —
+#    그 어긋남이 아래 205행 주석이 적어둔 사고(«줄마다 0.3초씩 벌어졌다»)의 원인이었다.
+#    그때 **쓰는 곳만 고치고 상수는 남겨둬서** 죽은 값이 다른 숫자로 앉아 있었다.
+#    되살리려는 사람이 0.45 를 그대로 쓰면 같은 버그가 돌아온다. 자리를 없앤다.
+#    (지금 음성 위치는 `voSec` 하나가 정한다 — 상수를 맞추는 대신 **하나를 지운** 결과다.)
 d = json.load(open(src, encoding="utf-8"))
 cuts, cta = d["cuts"], d.get("cta") or {}
 meta = d.get("meta") or {}
@@ -57,7 +62,13 @@ def lines_of(c):
     return vo if isinstance(vo, list) else ([vo] if vo else [])
 
 
-COVER_HOLD = 1.0   # 첫 컷 위에 제목을 얹는 시간 (ADR-0032 ④)
+# 🔴 커버는 **1프레임**이다 (2026-08-19 사용자 지시 「영상 들어가자마자 재생되도록」).
+#    1.0초로 두면 클립이 밑에서 움직여도 화면은 «제목판»으로 읽힌다 — 인스타는 0.5초에
+#    넘길지 정하는데 그 1초가 통째로 제목이었다. 훅 규칙(0.5초 안에 화면이 바뀐다)을
+#    커버가 정면으로 깨고 있었다.
+#    1프레임만 남기는 이유: 인스타는 **첫 프레임을 기본 썸네일**로 쓴다. 그러니 제목은
+#    썸네일에만 남고 시청자는 0초부터 움직임을 본다 — 둘 다 얻는다.
+COVER_FRAMES = 1
 CLIP_SEC = 5.04
 errs, out = [], []
 for c in cuts:
@@ -114,7 +125,7 @@ for c in cuts:
     if n == cuts[0]["n"] and os.path.exists(f"{D}/frames/f-covov.png"):
         ins += ["-i", f"{D}/frames/f-covov.png"]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:"
-                  f"enable='between(t,0,{min(COVER_HOLD, sec):.2f})'[v{idx}]")
+                  f"enable='lt(n,{COVER_FRAMES})'[v{idx}]")
         label = f"v{idx}"; idx += 1
     # 🔴 자막 자리는 **음성 길이**가 정한다 (`voSec` · fit-to-voice.py). 없으면 균등 분할.
     #   균등 분할은 «묵음으로 읽는» 편에서만 맞다. 목소리를 얹으면 줄마다 길이가 달라서
@@ -173,7 +184,7 @@ if cta.get("sec"):
 # 그 판단을 뒤집었다:
 #   · 제목은 이미 `.ttl` 띠로 **전 컷 100% 구간**에 있다 → 정지 커버는 제목을 두 번 말한다
 #   · 그 정지가 하필 **훅 맨 앞**이라 「0.5초에 화면이 바뀐다」가 원천적으로 불가능했다
-# 이제 첫 컷 클립 **위에** COVER_HOLD 초 동안 얹는다 — 화면은 움직이고 제목은 크게 뜬다.
+# 이제 첫 컷 클립 **위에 1프레임만** 얹는다 — 썸네일에는 제목이 잡히고 재생은 0초부터 움직인다.
 # 「초입처럼」이라는 원래 요구는 그대로 산다. `cover.png` 썸네일 파일도 그대로 나간다.
 COVER = 0.0
 
