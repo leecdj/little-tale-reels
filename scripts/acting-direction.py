@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""자막 한 줄 → 밀리의 연기 지시 — **목소리(톤·속도·스타일) + 표정(시작·끝)**.
+"""자막 한 줄 → 연기 지시 — **목소리(톤·속도·스타일) + 표정(시작·전환·끝)**.
+
+🔴 표정은 **화면에 선 사람 전부**가 받는다 (2026-08-19 사용자 지시 「엄마 아빠 표정도
+  상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」). 전에는 표정 지시가 한 사람
+  몫이라 부모 얼굴에 대한 말이 프롬프트에 **한 글자도** 없었고, 지시가 없는 자리에 모델은
+  기본값을 그린다 — **흐뭇하게 웃는 부모**. 재고 5편 33컷 중 22컷이 그 상태였다.
+  규칙의 `face` 는 «감정의 주인», `face.other` 는 «같은 화면의 다른 배우»다.
 
 왜 생겼나 (2026-08-18 · 사용자 지적):
   «TTS 가 대본 감정을 잘 안 받아들이면서 읽는다.» 원인은 분명했다 — `gen-voice.sh` 가
@@ -20,7 +26,7 @@
 사용법:
   python3 scripts/acting-direction.py <폴더>              # 전체 표 (사람이 읽는 용)
   python3 scripts/acting-direction.py <폴더> --tsv        # id⇥톤⇥속도⇥스타일 (음성용)
-  python3 scripts/acting-direction.py <폴더> --face       # cutN⇥톤⇥시작⇥전환⇥끝⇥전환문장 (그림·클립용)
+  python3 scripts/acting-direction.py <폴더> --face       # cutN⇥톤⇥배우⇥시작⇥전환⇥끝⇥전환문장 (그림·클립용)
   python3 scripts/acting-direction.py <폴더> --check      # 규칙이 안 걸리는 줄이 있으면 실패
 """
 import argparse
@@ -31,6 +37,55 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP = os.path.join(ROOT, "brand", "acting-map.json")
 CARD_MAP = os.path.join(ROOT, "brand", "card-map.json")
+
+# 🔴 고정 캐스팅 — 배우는 이 셋뿐이다 (brand/assets/character/README.md 가 정본).
+CAST = ("밀리", "엄마", "아빠")
+
+
+def subject(d):
+    """이 편에서 **감정의 주인** — 표정을 이끄는 배우 한 명.
+
+    화자 축(ADR-0033)을 그대로 쓴다: `meta.speaker=parent` 면 부모가 감정의 주인이고
+    (`meta.casting` 이 엄마인지 아빠인지 정한다), 아니면 밀리다.
+    규칙의 `face` 가 이 사람 얼굴이고, `face.other` 가 나머지다.
+    """
+    m = d.get("meta") or {}
+    if (m.get("speaker") or "child") != "parent":
+        return "밀리"
+    cast = str(m.get("casting") or "").strip()
+    return cast if cast in ("엄마", "아빠") else "엄마"
+
+
+def people(d, cut):
+    """이 컷 **화면에 서 있는 배우** 목록. 감정의 주인이 언제나 첫 번째다.
+
+    판정 근거는 `scene`·`motion`·`meta.casting` 의 이름 등장이다 — `scene-prompt.py` 의
+    CAST 블록이 쓰는 것과 **같은 근거**여야 한다. 서명은 붙었는데 표정은 안 붙는(또는 그 반대)
+    어긋남이 생기면 화면에 지시 없는 얼굴이 남는다.
+    """
+    subj = subject(d)
+    text = (str(cut.get("scene", "")) + str(cut.get("motion", ""))
+            + str((d.get("meta") or {}).get("casting", "")))
+    who = [subj] + [n for n in CAST if n != subj and n in text]
+    # 🔴 밀리는 «주인공»이라 이름이 안 적혀도 화면에 있다 (CAST 블록과 같은 가정).
+    if "밀리" not in who:
+        who.append("밀리")
+    return who
+
+
+def overrides(cut, key, subj):
+    """`cuts[].face` · `cuts[].faceStart` 를 {배우: 표정} 으로 읽는다.
+
+    · 문자열 → **감정의 주인** 한 명 몫 (옛 대본 호환 · ADR-0018 ② 덮어쓰기 자리)
+    · 딕셔너리 → 배우별. 부모 표정을 컷에서 콕 집는 자리다 (2026-08-19 신설)
+      예: `"face": {"밀리": "울음을 참는 얼굴", "엄마": "말문이 막힌 얼굴"}`
+    """
+    v = cut.get(key)
+    if isinstance(v, dict):
+        return {k: str(t).strip() for k, t in v.items() if str(t or "").strip()}
+    t = str(v or "").strip()
+    return {subj: t} if t else {}
+
 
 
 def load_map(path=MAP):
@@ -157,6 +212,66 @@ def face(vmap, d, cut):
             fc.get("end", ""), fc.get("shift", ""))
 
 
+def face_other(vmap, d, cut):
+    """(시작, 전환, 끝, 전환문장) — **같은 화면의 다른 배우**(대개 부모) 표정.
+
+    🔴 왜 감정의 주인과 다른 얼굴인가 (2026-08-19):
+      같은 감정을 두 얼굴에 그대로 복사하면 화면이 한 덩어리가 되고 연기가 죽는다.
+      `face.other` 는 **대극**이다 — 한 박자 늦게(부모는 딴 데 보다 돌아본다),
+      반대편에서(아이가 신나면 부모는 아직 모른다). 그 시차가 연기다.
+    """
+    ls = lines_of(cut) or [""]
+    r = rule_for(vmap, d, cut, 0, ls[0])
+    if not r:
+        return None
+    o = (r.get("face") or {}).get("other") or {}
+    if not o:
+        return None
+    return (o.get("start", ""), o.get("turn", ""), o.get("end", ""), o.get("shift", ""))
+
+
+def faces(vmap, d, cut):
+    """{배우: (시작, 전환, 끝, 전환문장)} — 이 컷 화면에 선 **모든 배우**의 표정.
+
+    그림·클립 프롬프트가 부르는 자리다. 파생이 기본이고 `cuts[].face`·`cuts[].faceStart`
+    가 배우별로 덮어쓴다 (ADR-0018 ②). 규칙을 못 찾거나 `face.other` 가 비면 **None** —
+    호출부가 하드 실패시킨다. 조용히 빈 얼굴로 넘기면 그게 «웃는 부모»로 돌아온다.
+    """
+    got = face(vmap, d, cut)
+    if not got:
+        return None
+    _, start, turn, end, shift = got
+    subj = subject(d)
+    who = people(d, cut)
+    out = {subj: [start, turn, end, shift]}
+    if len(who) > 1:
+        oth = face_other(vmap, d, cut)
+        if not oth:
+            return None
+        for n in who[1:]:
+            out[n] = list(oth)
+    for n, t in overrides(cut, "face", subj).items():
+        out.setdefault(n, ["", "", "", ""])[2] = t
+    for n, t in overrides(cut, "faceStart", subj).items():
+        out.setdefault(n, ["", "", "", ""])[0] = t
+    return {n: tuple(v) for n, v in out.items() if n in who}
+
+
+def other_holes(vmap):
+    """부모 표정(`face.other`)이 빈 규칙 목록. 비면 그 편에서 상대역 얼굴에 지시가 안 간다.
+
+    🔴 지시가 없는 자리에 모델은 기본값을 그린다 — **흐뭇하게 웃는 부모**. 「십 분째 신발을
+      안 신어」의 급한 아침에도 웃는다. 그래서 빈칸을 «통과»가 아니라 «실패»로 본다.
+    """
+    out = []
+    for r in vmap.get("rules", []):
+        o = (r.get("face") or {}).get("other") or {}
+        miss = [k for k in ("start", "turn", "end", "shift") if not str(o.get(k, "")).strip()]
+        if miss:
+            out.append(f"{r['tone']} ({', '.join(miss)})")
+    return out
+
+
 def rows(folder, vmap=None):
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
     vmap = vmap or load_map()
@@ -185,12 +300,15 @@ def main():
         bad = []
         for c in d.get("cuts", []):
             g = face(vmap, d, c)
-            if not g:
+            fs = faces(vmap, d, c) if g else None
+            if not g or not fs:
                 bad.append((c.get("n"), "")); continue
-            # 컷당 한 줄: 톤 ⇥ 시작 ⇥ 전환 ⇥ 끝 ⇥ 전환문장.
-            # 🔴 대본의 `cuts[].face` 가 있으면 **끝 표정을 덮어쓴다** (ADR-0018 ② 덮어쓰기 자리).
-            over = str(c.get("face") or "").strip()
-            print("\t".join([f"cut{c.get('n')}", g[0], g[1], g[2], over or g[3], g[4]]))
+            # 🔴 **배우마다 한 줄**이다 (2026-08-19). 배우 ⇥ 시작 ⇥ 전환 ⇥ 끝 ⇥ 전환문장.
+            #    전에는 컷당 한 줄이었고 그 한 줄이 밀리 것이었다 — 부모가 선 컷에서
+            #    사람이 표를 봐도 «엄마 얼굴이 빠졌다»가 안 보였다.
+            #    덮어쓰기(`cuts[].face`·`faceStart`)는 `faces()` 안에서 이미 적용됐다.
+            for who, (st, tn, en, sh) in fs.items():
+                print("\t".join([f"cut{c.get('n')}", g[0], who, st, tn, en, sh]))
         return 1 if bad else 0
 
     got = rows(a.folder)
@@ -211,6 +329,13 @@ def main():
             print(f"   - {i}: {t!r}")
         return 1
     if a.check:
+        holes = other_holes(load_map())
+        if holes:
+            print("❌ 부모 표정(face.other)이 빈 규칙이 있다 — 그 편에서 부모 얼굴에 "
+                  "지시가 안 가고, 지시가 없으면 모델은 «웃는 부모»를 그린다:")
+            for h in holes:
+                print(f"   - {h}")
+            return 1
         tones = sorted({g[0] for _, _, g in got if g})
         print(f"✓ 연기 지시 {len(got)}줄 · 톤 {len(tones)}종 ({' · '.join(tones)})")
     return 0
