@@ -103,11 +103,15 @@
         정보성(F3)에서는 제목이 곧 약속이라 더 중요하다.
         비용: 상단 그림 y0~약190 이 덮인다. 얼굴 자리(상단 20~45%)는 안 가린다.
 
-   글자는 띠 **아래쪽**에 붙인다(위 여백을 크게). 인스타 릴스 상단 크롬이 화면 맨 위를
-   지나가므로 글자를 y85 아래로 내린다. */
+   글자는 띠 **아래쪽**에 붙인다(위 여백을 크게).
+   🔴 **y85 는 부족했다** (2026-08-18 실측 · 사용자 지적 "릴스로 올리니 상단이 잘린다").
+   렌더 프레임에서 제목 «글자»가 y80~126px 였는데, 인스타 릴스 상단 안전선은
+   **108px(최소)~200px(권장)** 이다 — 108 기준으로도 글자 위 28px 가 UI 밑이었고
+   200 기준이면 글자가 통째로 가려진다. 렌더는 멀쩡하고 **앱에서만** 가려져 안 보였다.
+   → 글자를 **y210 아래**로 내린다. 띠가 화면 맨 위에 붙어 있는 건 그대로다(배경만 위까지). */
 .ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
   background:var(--reel-ttl-bg);
-  padding:6.6cqw 6cqw 3.4cqw;
+  padding:19.4cqw 6cqw 3.4cqw;
   font-family:var(--font-display);font-size:5.2cqw;line-height:1.3;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 

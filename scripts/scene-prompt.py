@@ -31,8 +31,8 @@ picture, no border, no second scene stacked below. One continuous moment in one 
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 15% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 12% of the picture.
+· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
+  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from the bedding. A blanket may
   cover her lap, but her legs must never dissolve into a shapeless drape: if the legs are
   covered, draw the blanket following their shape so a viewer still reads two legs.
