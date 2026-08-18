@@ -203,9 +203,28 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     #    🔴 잘림은 아니다 — 네 테이크 전부 끝 무음이 0.06~0.26초 남아 정상 종료였다.
     #    짧은 것은 «빨리 흘려 읽은 것»이고, 긴 것이 또박또박 읽은 것이다. 상한(maxsec)이
     #    위를 막고 있으니 아래쪽 선택만 뒤집으면 «상한 안에서 가장 또박또박한 테이크»가 된다.
-    if [ -z "$BESTD" ] || { [ "$LONGEST" = "1" ] \
-         && awk -v a="$D" -v b="$BESTD" -v m="$maxsec" 'BEGIN{exit !(a > b && a <= m)}'; } \
-       || { [ "$LONGEST" != "1" ] && awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}'; }; then
+    # 🔴 **폭주 테이크가 첫 자리를 잡으면 아무도 못 밀어냈다** (2026-08-19 실측으로 고침).
+    #    옛 조건은 `[ -z "$BESTD" ]` 로 **첫 테이크를 길이도 안 보고 받았다.** 그다음
+    #    「가장 긴 것을 고른다」(LONGEST)가 걸려서, 폭주본(140초)이 1번으로 나오면
+    #    2·3번이 정상(2초)이어도 `a > b` 가 거짓이라 교체가 안 됐다.
+    #    실측: 폭 7.3 「마음이 급해졌어」가 **140.11초 · 기대의 87배**로 나갔고,
+    #    fit-to-voice 가 컷을 142.65초로 써서 계약이 그제야 잡았다.
+    #    ADR-0018 §3 이 제안 ①(「글자수 대비 상한을 넘는 테이크는 재굴림에서 버린다」)로
+    #    적어뒀는데 구현이 안 돼 있었다 — `maxsec` 은 이미 계산되고 있었고 **첫 테이크에만
+    #    안 걸렸다.**
+    OK=$(awk -v a="$D" -v m="$maxsec" 'BEGIN{print (a<=m)?1:0}')
+    BOK=$(awk -v b="${BESTD:-999999}" -v m="$maxsec" 'BEGIN{print (b<=m)?1:0}')
+    TAKE=0
+    if [ -z "$BESTD" ]; then TAKE=1                       # 첫 테이크는 일단 받는다(없는 것보다 낫다)
+    elif [ "$OK" = "1" ] && [ "$BOK" = "0" ]; then TAKE=1  # 🔴 폭주본 → 정상본으로 교체
+    elif [ "$OK" = "1" ] && [ "$BOK" = "1" ]; then         # 둘 다 정상이면 기존 선택 규칙
+      if [ "$LONGEST" = "1" ]; then
+        awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a > b)}' && TAKE=1
+      else
+        awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
+      fi
+    fi
+    if [ "$TAKE" = "1" ]; then
       mv -f "$TRY" "$OUT"; mv -f "$TRY.pcm" "$OUT.pcm"; BESTD="$D"
     else
       rm -f "$TRY" "$TRY.pcm"
