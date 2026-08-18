@@ -1400,6 +1400,53 @@ def check(folder):
         elif len(why) > SIDEWHY_MAX:
             err.append(f"S37 meta.sideWhy 가 {len(why)}자 — {SIDEWHY_MAX}자 이하다. 길면 설교가 된다")
 
+    # ── S54. 정보 밀도 ── T14. F3(정보성 리스트) 전용이다.
+    #   🔴 F1 거울형에는 안 건다. 30초 장면 재현엔 «검색하면 안 나오는 항목»을 놓을 칸이
+    #      구조적으로 없다 — 적용 범위이지 유예가 아니다(check-slides.py 규칙 23·25와 같은 형태).
+    #   🔴 번호가 S52 가 아니라 S54 다 — 계획 문서(task-3-brief.md)는 S52 로 지정했지만,
+    #      이 작업을 시작한 시점에 다른 세션의 미커밋 변경이 S52·S53 을 SC(시트콤) 비트 시트로
+    #      이미 선점하고 있었다(ADR-0037). 그 변경은 남의 소관이라 고치지 않고 다음 빈 번호를 썼다.
+    DENSITY_KINDS = ("quote", "threshold", "caveat")
+    if str(meta.get("format", "")).strip().upper() == "F3":
+        dens = meta.get("density")
+        if not isinstance(dens, dict):
+            err.append("S54 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
+                       "그 출처를 든다 (SCORECARD T14)")
+        else:
+            dk = str(dens.get("kind", "")).strip()
+            claim = str(dens.get("claim", "")).strip()
+            src = str(dens.get("source", "")).strip()
+            if dk not in DENSITY_KINDS:
+                err.append(f"S54 meta.density.kind={dk!r} — {'|'.join(DENSITY_KINDS)} 중 하나다")
+            if not claim:
+                err.append("S54 meta.density.claim 이 비었다 — 자막의 그 줄을 그대로 든다")
+            else:
+                subs = "".join(
+                    re.sub(r"\s+", "", line)
+                    for cut in cuts
+                    for line in (cut.get("vo") or [])
+                )
+                if re.sub(r"\s+", "", claim) not in subs:
+                    err.append(f"S54 meta.density.claim {claim!r} 이 어느 컷 자막에도 없다 — "
+                               "라벨만 있고 화면엔 없으면 밀도가 아니다")
+            if not src:
+                err.append("S54 meta.density.source 가 비었다 — 근거 파일 경로를 든다")
+            else:
+                # 🔴 `os.path.join(root, src)` 만 쓰면 안 된다 — src 가 절대경로면 파이썬이
+                #   root 를 버리고 src 를 그대로 쓴다. 「/etc/hosts」 가 그대로 통과한다.
+                #   「../」 상위 이동도 레포를 벗어난다. 규칙 40 이 2026-08-19 리뷰에서
+                #   정확히 이걸로 걸렸다(scripts/check-slides.py 규칙 40 주석) — 같은 구멍을
+                #   여기서 두 번 파지 않는다. realpath 로 풀어 담김 여부를 본다.
+                real_root = os.path.realpath(root)
+                real_src = os.path.realpath(os.path.join(root, src))
+                inside = real_src == real_root or real_src.startswith(real_root + os.sep)
+                if os.path.isabs(src) or not inside:
+                    err.append(f"S54 meta.density.source {src!r} 가 레포 밖이다 — "
+                               "절대경로·상위 이동(../)은 못 쓴다. 근거는 레포 안 파일이다 (절대룰 7)")
+                elif not os.path.exists(real_src):
+                    err.append(f"S54 meta.density.source {src!r} 가 레포에 없다 — "
+                               "출처 없는 밀도는 절대룰 7 위반이다")
+
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):
         if not cta.get(k):
