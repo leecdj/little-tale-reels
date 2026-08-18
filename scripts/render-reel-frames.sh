@@ -117,7 +117,8 @@ _o = (m.get('landing') or 'resolved') == 'open'
 if m.get('insight') and ((m.get('landQ') and len(m.get('landChoices') or []) == 2) if _o else m.get('takeaway')):
     n.append('land')
 if d.get('cta'): n.append('cta')
-if m.get('title'): n.append('cover')   # 커버 — 영상 밖 산출물
+if m.get('title'): n.append('covov')   # 커버 오버레이 — 첫 컷 위 (투명 · ADR-0032)
+if m.get('title'): n.append('cover')   # 커버 카드 — 인스타 썸네일 (불투명)
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 # 🔴 **배치로 찍는다** (2026-08-18). 세로로 다 쌓아 한 번에 찍었더니 23장(=44,160px)에서
@@ -178,6 +179,7 @@ while [ "$i" -lt "$N" ]; do
   j=0
   while [ "$j" -lt "$CNT" ]; do
     eval "nm=\${$(( i + j + 1 ))}"
+    # `covov` 는 **투명 오버레이**라 알파가 있어야 한다 — cover(불투명 카드)와 다르다
     case "$nm" in land|cta|cover) ;; *) HAS_OVL=1 ;; esac
     j=$(( j + 1 ))
   done

@@ -191,6 +191,14 @@
 
    자막(§5 1종)의 적용 대상이 아니다. 영상에 들어가지 않는 **별도 산출물**이다
    (`compose-reel.sh` 의 concat 목록에 없다). */
+/* 🔴 커버 오버레이(`.ov`) — **투명**이다. 클립 위에 얹히므로 배경도 어두운 판도 없다.
+   대신 글자 그림자를 세게 줘서 밝은 장면에서도 읽히게 한다 (ADR-0032 ④). */
+.frame.ov{background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.frame.ov .t{width:82%;text-align:center;font-family:var(--font-display);
+  font-size:9.2cqw;line-height:1.24;color:var(--reel-cap-ink);word-break:keep-all;
+  text-shadow:0 0 3cqw rgba(23,19,31,.95), 0 .4cqw 2cqw rgba(23,19,31,.9),
+              0 0 1cqw rgba(23,19,31,.9)}
+
 .frame.v{background:var(--reel-bg);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0}
 .frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}

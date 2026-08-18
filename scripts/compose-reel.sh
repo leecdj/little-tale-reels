@@ -34,19 +34,16 @@ meta = d.get("meta") or {}
 # 착지 카드 길이 — `meta.landSec` 이 있으면 쓰고, 없으면 **글자수로 계산**한다.
 # 계약(S29)이 2.5~4.0초 범위를 강제한다: 정지 화면이 길면 리듬이 죽는다(2026-08-18 사용자 지적).
 def _land():
-    # 🔴 열린 착지는 `takeaway` 를 **버린다**(계약 S31 이 오히려 반려한다) — 그래서
-    # `takeaway` 만 보면 카드가 통째로 빠진다. 렌더는 `f-land.png` 을 정상으로 굽고 계약도
-    # 통과하고 합성도 에러 없이 끝나서 **길이가 짧아진 뒤에야** 드러난다(2026-08-18 실측:
-    # 미워 편이 26.8초 대신 23초로 나왔다). 다른 세션이 잡아 넘겨줬다.
-    ins = meta.get("insight")
-    take = meta.get("takeaway") or meta.get("landQ")
-    if not (ins and take):
+    # 🔴 **열린 착지만** 정지 카드를 남긴다 (ADR-0032 ④). 닫힌 착지는 착지 문구가
+    # 마지막 컷 자막으로 흡수되므로 카드가 없다 — 계약 S29 가 landSec 을 오히려 반려한다.
+    # 길이는 계산하지 않고 **고정**이다: 꼬리 예산이 5초뿐이고 CTA 가 2.5초를 쓰므로
+    # 착지에 남는 건 2.5초 하나다. 계산할 게 없어졌으므로 계산을 지웠다.
+    if str(meta.get("landing") or "resolved") != "open":
         return 0.0
-    if meta.get("landSec"):
-        return float(meta["landSec"])
-    return round(max(2.5, min(4.0, (len(ins) + len(take)) / 12.0)), 1)
+    return float(meta.get("landSec") or LAND_STILL)
 
 
+LAND_STILL = 2.5   # check-storyboard.py 의 LAND_STILL 과 **같은 값**이어야 한다
 LAND = _land()
 
 
@@ -60,7 +57,7 @@ def lines_of(c):
     return vo if isinstance(vo, list) else ([vo] if vo else [])
 
 
-SLOW_MAX = 1.25   # fit-to-voice.py 의 STRETCH_MAX 와 같은 값이어야 한다
+COVER_HOLD = 1.0   # 첫 컷 위에 제목을 얹는 시간 (ADR-0032 ④)
 CLIP_SEC = 5.04
 errs, out = [], []
 for c in cuts:
@@ -98,22 +95,27 @@ for c in cuts:
     # -ss 를 **입력 앞**에 둔다(입력 탐색) — 출력 타임스탬프가 0부터 다시 시작하므로
     # 아래 자막 overlay 의 `between(t,…)` 계산을 건드릴 필요가 없다.
     ins = (["-ss", f"{cf:.2f}"] if cf else []) + ["-i", clip]
-    # 🔴 **컷이 클립보다 길 수 있다** (2026-08-18 · 사용자 지시로 음성이 컷 길이를 정한다).
-    # 전에는 컷이 항상 클립보다 짧아 잘라 쓰기만 했다. 이제 모자라면 채워야 한다:
-    #   ① 1.25배까지는 **느리게** (setpts) — 이 정도는 «천천히 움직인다»로 읽힌다
-    #   ② 그 위는 **마지막 프레임 정지** (tpad=clone) — 더 늘리면 슬로모션이 티가 난다
-    # 정지가 길면 화면이 죽으므로 `fit-to-voice.py` 가 그 초를 경고로 찍는다.
-    avail = (cd_ or CLIP_SEC) - cf
-    stretch = min(sec / avail, SLOW_MAX) if avail > 0 and sec > avail else 1.0
-    vf = [f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}"]
-    if stretch > 1.001:
-        vf.append(f"setpts=PTS*{stretch:.4f}")
-    vf.append(f"fps={FPS}")
-    if avail > 0 and sec > avail * stretch + 0.02:
-        vf.append(f"tpad=stop_mode=clone:stop_duration={sec - avail * stretch + 0.5:.2f}")
-    vf.append("setsar=1")
+    # 🔴 **슬로모·tpad 폐지** (ADR-0032 ③ · 2026-08-18).
+    # 전에는 컷이 클립보다 길면 ① 1.25배까지 setpts 로 늘리고 ② 나머지를 tpad 로
+    # 마지막 프레임 정지로 때웠다. 그 결과를 freezedetect 로 재니 재고 4편이
+    # **48.8~67.4% 가 정지 화면**이었다 — 꼬리가 아니라 컷 한가운데서 얼어 있었다.
+    # 이제 늘리지 않는다. 넘치면 계약(S38)이 대본에서 먼저 죽이고, 여기까지 왔다면
+    # 계약을 우회한 것이므로 **합성이 죽는 게 맞다.**
+    avail = round((cd_ or CLIP_SEC) - cf, 2)
+    if sec > avail + 0.05:
+        errs.append(f"컷{n}: {sec}초인데 클립 가용은 {avail}초 — 슬로모·정지 보정은 "
+                    f"폐지됐습니다(ADR-0032). 자막을 줄이거나 클립을 새로 구우세요")
+    vf = [f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}",
+          f"fps={FPS}", "setsar=1"]
     fg = [f"[0:v]" + ",".join(vf) + "[v0]"]
     label, idx = "v0", 1
+    # 🔴 커버(제목)를 **첫 컷 위에** 얹는다 (ADR-0032 ④). 앞에 정지로 붙이지 않는다 —
+    #    정지가 훅 맨 앞에 오면 「0.5초에 화면이 바뀐다」가 원천적으로 불가능하다.
+    if n == cuts[0]["n"] and os.path.exists(f"{D}/frames/f-covov.png"):
+        ins += ["-i", f"{D}/frames/f-covov.png"]
+        fg.append(f"[{label}][{idx}:v]overlay=0:0:"
+                  f"enable='between(t,0,{min(COVER_HOLD, sec):.2f})'[v{idx}]")
+        label = f"v{idx}"; idx += 1
     # 🔴 자막 자리는 **음성 길이**가 정한다 (`voSec` · fit-to-voice.py). 없으면 균등 분할.
     #   균등 분할은 «묵음으로 읽는» 편에서만 맞다. 목소리를 얹으면 줄마다 길이가 달라서
     #   균등하게 자르는 순간 자막이 말과 어긋나고, 그 어긋남은 컷마다 누적된다.
@@ -134,12 +136,9 @@ for c in cuts:
         label = f"v{idx}"; idx += 1
 
     seg = f"{WORK}/seg-{n}.mp4"
-    # 🔴 `-t` 는 **출력 쪽**이어야 한다 (2026-08-18). 입력 앞에 두면 「읽을 입력 길이」가 되는데,
-    # tpad(마지막 프레임 정지)가 그 **뒤에** 붙으므로 결과가 요청보다 길어진다.
-    # 실측: 컷0 6.59초 요청 → 7.10초(+0.51), 컷2 6.55 → 7.07. tpad 안 쓰는 컷은 오차 0.02 이하였다.
-    # 자막은 세그먼트 안에 구워져 같이 밀리지만 **음성은 절대 시각**이라, 이 초과가 쌓이면
-    # 뒤로 갈수록 소리가 자막보다 먼저 나온다 — 사용자가 잡아낸 어긋남과 같은 종류다.
-    # tpad 전에는 둘이 같은 뜻이라 몇 달 안 드러났다.
+    # 🔴 `-t` 는 **출력 쪽**에 둔다. tpad 가 있던 시절 입력 쪽에 두면 결과가 요청보다
+    # 길어졌다(실측: 컷0 6.59초 요청 → 7.10초). tpad 는 ADR-0032 로 폐지됐지만
+    # **자리는 그대로 둔다** — 출력 쪽이 언제나 맞고, 되돌리면 그 버그가 되살아난다.
     cmd = ["ffmpeg", "-nostdin", "-y"] + ins + [
         "-filter_complex", ";".join(fg), "-map", f"[{label}]", "-an",
         "-t", str(sec),
@@ -169,16 +168,14 @@ if LAND:
 if cta.get("sec"):
     still(f"{D}/frames/f-cta.png", cta["sec"], "seg-cta.mp4", "CTA")
 
-# 🔴 커버(제목 카드)를 **영상 맨 앞**에 붙인다 — `meta.coverSec` 초 (2026-08-18 사용자 지시).
-# 전에는 「영상에 안 들어가는 산출물」이었다: 인스타에 썸네일로 따로 올리는 물건으로 봤다.
-# 사용자 판정은 반대였다 — *"내가 따로 올리는 게 아니잖아. 영상에 있어야지, 초입처럼."*
-# 제목이 0초에 박혀야 중간에 들어온 사람도 무슨 편인지 안다(삽질 방지 규칙 ⑦ 과 같은 계열).
-# `coverSec` 이 없으면 0이라 **옛 편들의 길이는 안 바뀐다.**
-COVER = float(meta.get("coverSec") or 0)
-if COVER and os.path.exists(f"{D}/frames/f-cover.png"):
-    still(f"{D}/frames/f-cover.png", COVER, "seg-cover.mp4", "커버(초입)")
-else:
-    COVER = 0.0
+# 🔴 커버는 더 이상 «영상 앞의 정지»가 아니다 (ADR-0032 ④ · 2026-08-18).
+# 2026-08-18 오전에 사용자 지시로 맨 앞에 정지 1.5초를 붙였는데, 같은 날 저녁 실측이
+# 그 판단을 뒤집었다:
+#   · 제목은 이미 `.ttl` 띠로 **전 컷 100% 구간**에 있다 → 정지 커버는 제목을 두 번 말한다
+#   · 그 정지가 하필 **훅 맨 앞**이라 「0.5초에 화면이 바뀐다」가 원천적으로 불가능했다
+# 이제 첫 컷 클립 **위에** COVER_HOLD 초 동안 얹는다 — 화면은 움직이고 제목은 크게 뜬다.
+# 「초입처럼」이라는 원래 요구는 그대로 산다. `cover.png` 썸네일 파일도 그대로 나간다.
+COVER = 0.0
 
 if errs:
     print("echo '❌ 합성 전 검사 실패:'")
@@ -188,8 +185,7 @@ if errs:
     raise SystemExit
 
 # concat 목록
-names = ((["seg-cover.mp4"] if COVER else [])
-         + [f"seg-{c['n']}.mp4" for c in cuts]
+names = ([f"seg-{c['n']}.mp4" for c in cuts]
          + (["seg-land.mp4"] if LAND else [])
          + (["seg-cta.mp4"] if cta.get("sec") else []))
 out.append(": > " + shlex.quote(f"{WORK}/list.txt"))
@@ -212,7 +208,7 @@ out.append(f"ffmpeg -nostdin -y -f concat -safe 0 -i {shlex.quote(f'{WORK}/list.
 # 상수 두 개를 맞추는 대신 **하나를 지웠다**: 자리에서 시작 시각을 그대로 읽는다.
 # 그래서 자막이 뜨는 순간과 말이 시작하는 순간이 **구조적으로 같다.**
 # 🔴 커버가 앞에 붙으면 대사도 그만큼 뒤로 민다 — 안 밀면 첫 대사가 커버 위에서 나온다
-voices, t0 = [], COVER
+voices, t0 = [], 0.0   # 커버가 앞에 안 붙으므로 대사는 0초부터다
 for c in cuts:
     vs = c.get("voSec") or []
     acc = 0.0
