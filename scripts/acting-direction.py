@@ -49,6 +49,9 @@ def facts(d, cut, i, text):
     cuts = d.get("cuts", [])
     return {
         "format": (d.get("meta") or {}).get("format"),
+        # 🔴 화자 (ADR-0033) — 한 편 안에서는 하나다. 규칙이 `when.speaker` 로 가른다.
+        #    옛 편에는 이 필드가 없으므로 **기본값 child** 로 읽는다 — 그래야 안 깨진다.
+        "speaker": (d.get("meta") or {}).get("speaker") or "child",
         "seg": cut.get("seg"),
         "emotion": cut.get("emotion"),
         "reveal": bool(cut.get("reveal")),
@@ -95,11 +98,20 @@ def direct(vmap, d, cut, i, text):
     base = vmap.get("base") or {}
     v = r.get("voice") or {}
     speed = round(float(base.get("speed", 1.25)) + float(v.get("speed", 0)), 3)
-    # 🔴 페르소나(일곱 살 혼잣말)는 **아이 목소리 줄에만** 붙인다 — 나레이터에 붙이면
-    #    성인 여성에게 「일곱 살처럼」을 시켜서 목소리가 어정쩡해진다 (2026-08-18 배역 분리).
-    name = v.get("name") or base.get("voice") or "Leda"
-    head = f"{base.get('persona','')}. " if name == "Leda" else "차분한 성인 여성 나레이터로, 부모에게 알려주듯. "
-    return r["tone"], f"{head}{v.get('style','')}:", speed, name
+    # 🔴 페르소나는 **화자**가 정한다 (ADR-0033 · 2026-08-19).
+    #    전에는 «보이스 이름이 Leda 인가»로 갈랐는데, 그건 나레이터 분리(2026-08-18 폐기)의
+    #    잔재다. 이제 갈리는 축은 목소리가 아니라 **시점**이고, 목소리는 그 결과다.
+    # 🔴 parent 편은 «나레이터»가 아니라 **부모의 속마음**이다 — 알려주는 게 아니라 겪는 것이다.
+    #    나레이터 페르소나를 쓰면 ADR-0033 이 세운 부모 시점이 다시 «해설»로 돌아간다.
+    speaker = (d.get("meta") or {}).get("speaker") or "child"
+    head = (vmap.get("personas") or {}).get(speaker) or base.get("persona", "")
+    # 🔴 **보이스는 화자가 정한다. 규칙의 `voice.name` 은 무시한다.**
+    #    규칙 23종에 `"name": "Leda"` 가 박혀 있는데 그건 나레이터 분리 시절의 잔재다.
+    #    그걸 우선하면 parent 편이 아이 규칙에 하나라도 걸리는 순간 **조용히 아이 목소리로**
+    #    나간다 — 소리는 났으니 아무도 못 잡는다. 그래서 규칙보다 화자를 위에 둔다.
+    #    (규칙은 «어떻게 읽나»(톤·스타일·속도)를 정하고, 화자는 «누가 읽나»를 정한다.)
+    name = (vmap.get("voices") or {}).get(speaker) or base.get("voice") or "Leda"
+    return r["tone"], f"{head}. {v.get('style','')}:", speed, name
 
 
 def face(vmap, d, cut):
