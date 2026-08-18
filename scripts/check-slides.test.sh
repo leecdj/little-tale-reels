@@ -744,9 +744,19 @@ t "훅 서명 없는 로그에서는 A7·A8 을 건너뛴다" "$(echo "$(runlog 
 # --append-log 가 hook_type·hook_ending 을 로그에 실어야 다음 편이 A7·A8 을 볼 수 있다
 APLOG="$TMP/log-append.jsonl"; : > "$APLOG"
 d="$(mk a7append)"; meta "$d" R1 아빠 P2
+# 🔴 hook_layout 도 같은 record 에 실려야 A9 가 다음 편에서 이 편을 볼 수 있다 (리뷰 라운드 1
+#    Important ①). mk() 기본 픽스처엔 hook_layout 이 없어 심어야 실릴 값이 생긴다.
+#    APLOG 가 빈 파일이라 어떤 유효값을 골라도 A9 는 안 걸린다 — H2 로 고른다.
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = "H2"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
 python3 scripts/check-slides.py "$d" --log "$APLOG" --append-log >/dev/null 2>&1
 t "append 시 hook_type 이 로그에 실린다"   "$(cat "$APLOG")" '"hook_type": *"거울-선언 복합형"'
 t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_ending": *"셨죠"'
+t "append 시 hook_layout 이 로그에 실린다" "$(cat "$APLOG")" '"hook_layout": *"H2"'
 
 ── () { echo "── $*"; }
 
@@ -1079,7 +1089,7 @@ for v in '[1,2,3]' '"x"'; do
   t "non-dict meta.json($v) 은 «읽을 수 없다»고 안내한다" "$OUT" "5 이력: meta.json 을 읽을 수 없습니다"
 done
 
-── "규칙 5 이력·다양성(A1·A3·A4·A6·A7·A8) — intro 는 안 받는다 (ADR-0024 조항 추가)"
+── "규칙 5 이력·다양성(A1·A3·A4·A6·A7·A8·A9) — intro 는 안 받는다 (ADR-0024 조항 추가)"
 
 # 스펙 §7(핀 커버 3종은 "한 세트" — 레이아웃 고정, 색·번호·글자만 변경)과 A7·A8("훅을 매번
 # 다르게")이 정반대라 intro 는 이력·다양성 규칙 전체를 건너뛴다. A5(서브토픽 중복)는 다르다 —
@@ -1106,7 +1116,25 @@ cat > "$HLOGI" <<'JSONL'
 {"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_type":"선언형 훅","hook_ending":"에요"}
 JSONL
 
-# ① intro 는 값이 최근 이력과 겹쳐도 A1·A3·A4·A7·A8 이 안 걸린다
+# 🔴 A9 는 A7·A8 과 같은 if kind != "intro": 블록 안에 있다(리뷰 라운드 1 Important ②) —
+#    그 사실을 지키는 단언이 없으면 이 블록이 A9 에는 적용 안 된다. HLOGI9 는 최근 3편이
+#    전부 hook_layout 을 갖도록(H4·H2·H5) 새로 만든다 — HLOGI 를 재사용하면 hook_layout
+#    필드가 없어 A9 가 애초에 안 걸려 «면제됐다»와 «걸릴 게 없었다»를 못 가른다.
+HLOGI9="$TMP/log-intro-a9.jsonl"
+cat > "$HLOGI9" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a","hook_layout":"H4"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_layout":"H2"}
+{"date":"2026-08-03","pillar":"P3","subtopic":"책 고르기","recipe":"R6","casting":"엄마","palette":"P4","title":"c","hook_layout":"H5"}
+JSONL
+set_hook_layout() { python3 - "$1" "$2" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+}
+
+# ① intro 는 값이 최근 이력과 겹쳐도 A1·A3·A4·A7·A8·A9 가 안 걸린다
 D="$(mk intro-hist-ok)"; meta_intro "$D" R6 엄마 P4
 OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
 t "intro는 A1 레시피가 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A1 레시피')" "^0$"
@@ -1118,7 +1146,11 @@ OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
 t "intro는 A7 훅 유형이 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A7 훅 유형')" "^0$"
 t "intro는 A8 훅 어미가 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A8 훅 어미')" "^0$"
 
-# ② 정규 편은 같은 충돌에서 여전히 A1~A8 을 전부 받는다 — 예외가 새는지 보는 검사(제일 중요)
+set_hook_layout "$D" H4
+OUTHOOK9="$(python3 scripts/check-slides.py "$D" --log "$HLOGI9" 2>&1)"
+t "intro는 A9 훅 레이아웃이 겹쳐도 안 걸린다" "$(echo "$OUTHOOK9" | grep -c 'A9 훅 레이아웃')" "^0$"
+
+# ② 정규 편은 같은 충돌에서 여전히 A1~A9 를 전부 받는다 — 예외가 새는지 보는 검사(제일 중요)
 D="$(mk reg-hist-leak)"; meta "$D" R6 엄마 P4
 OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
 t "정규 편은 A1이 그대로 걸린다(예외 누출 아님)" "$OUT" "A1 레시피"
@@ -1128,6 +1160,10 @@ t "정규 편은 A4가 그대로 걸린다(예외 누출 아님)" "$OUT" "A4 팔
 OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
 t "정규 편은 A7이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A7 훅 유형"
 t "정규 편은 A8이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A8 훅 어미"
+
+set_hook_layout "$D" H4
+OUTHOOK9="$(python3 scripts/check-slides.py "$D" --log "$HLOGI9" 2>&1)"
+t "정규 편은 A9가 그대로 걸린다(예외 누출 아님)" "$OUTHOOK9" "A9 훅 레이아웃"
 
 # ③ intro 는 다음 정규 편의 이력 창에 안 보인다 (읽기 쪽 — load_log 필터)
 #    로그 마지막 줄이 kind:"intro" 다. 필터가 없으면 그 줄의 recipe·palette 로
