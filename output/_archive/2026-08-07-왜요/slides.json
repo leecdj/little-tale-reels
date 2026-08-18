@@ -6,7 +6,7 @@
   "headline": "“왜?”를 백 번 듣고\n말문이 막히셨죠",
   "punch": "아이는 답을 원한 게 아니에요",
   "sub": "저는 결국 “그냥 그런 거야”라고 했어요.",
-  "imgPrompt": "Flat cartoon illustration, a walk home at sunset along a quiet street, a child looking up and pointing at the sky with one hand, mouth open asking, her mother beside her holding her other hand and looking down with a puzzled tired smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there",
+  "imgPrompt": "Flat cartoon illustration, a walk home at sunset along a quiet street, a child looking up and pointing at the sky with one hand, mouth open asking, her mother beside her holding her other hand and looking down with a puzzled tired smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 3:4 · 배경: scene",
   "hook_type": "거울-선언 복합형"
  },
  {
@@ -53,7 +53,7 @@
     "text": "==너는 왜 따라온다고 생각해?=="
    }
   ],
-  "imgPrompt": "Flat cartoon illustration, a night walk on a quiet path, a child and her mother seen from behind holding hands, both looking up at a big round moon above the rooftops, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition"
+  "imgPrompt": "Flat cartoon illustration, a night walk on a quiet path, a child and her mother seen from behind holding hands, both looking up at a big round moon above the rooftops, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 16:9 · 배경: scene"
  },
  {
   "type": "note",
@@ -83,7 +83,7 @@
   "follow": "팔로우하고 받기",
   "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
   "variant": "V3",
-  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night, a mother sitting on the floor listening with wide interested eyes while her daughter stands telling a story with both arms raised wide, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night, a mother sitting on the floor listening with wide interested eyes while her daughter stands telling a story with both arms raised wide, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 16:9 · 배경: scene",
   "cta_promise": "regular"
  }
 ]

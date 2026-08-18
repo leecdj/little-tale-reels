@@ -6,7 +6,7 @@
   "headline": "바닥에 드러누운 아이\n창피하셨죠",
   "punch": "아이는 지금 무서워요",
   "sub": "저는 그날 그냥 안고 나왔어요.",
-  "imgPrompt": "Flat cartoon illustration, a supermarket aisle with shelves of colourful boxes, a child lying on the floor mid-tantrum with eyes shut and mouth open crying, her mother crouching close with a calm patient face and one open hand, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there",
+  "imgPrompt": "Flat cartoon illustration, a supermarket aisle with shelves of colourful boxes, a child lying on the floor mid-tantrum with eyes shut and mouth open crying, her mother crouching close with a calm patient face and one open hand, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 3:4 · 배경: scene",
   "hook_type": "거울-선언 복합형"
  },
  {
@@ -79,7 +79,7 @@
    "“뭐가 제일 속상했어?”",
    "==“어떻게 하고 싶었어?”=="
   ],
-  "imgPrompt": "Flat cartoon illustration, a quiet corner of a home at dusk, a mother sitting on the floor with her daughter leaning into her shoulder, both calm now, a scattered toy nearby, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "imgPrompt": "Flat cartoon illustration, a quiet corner of a home at dusk, a mother sitting on the floor with her daughter leaning into her shoulder, both calm now, a scattered toy nearby, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 16:9 · 배경: scene",
   "foot": "그 집 아이는 드러누우면 무슨 말을 하나요?"
  },
  {
@@ -90,7 +90,7 @@
   "follow": "팔로우하고 받기",
   "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
   "variant": "V2",
-  "imgPrompt": "Flat cartoon illustration, a cosy living room at night, a mother and her daughter sitting on a rug face to face talking gently, the child gesturing with both hands, the mother listening with a warm smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition",
+  "imgPrompt": "Flat cartoon illustration, a cosy living room at night, a mother and her daughter sitting on a rug face to face talking gently, the child gesturing with both hands, the mother listening with a warm smile, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), wearing a YELLOW CARDIGAN over a MINT DRESS, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 16:9 · 배경: scene",
   "cta_promise": "regular"
  }
 ]

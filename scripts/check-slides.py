@@ -142,7 +142,10 @@ def hook_signature(slides):
 
 
 def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
-    """최근 편들과 겹치는지 본다. 겹치면 실패 문자열 목록을 낸다.
+    """최근 편들과 겹치는지 본다. `(실패 목록, 경고 목록)` 을 낸다.
+
+    🔴 2026-08-18: 반환이 실패 하나였는데 A7-2(3극 밖 훅 유형)가 «막을 일은 아니지만
+    알려야 하는» 항목이라 경고 채널이 필요해졌다. 호출부는 한 군데뿐이라 계약을 넓혔다.
 
     kind — ADR-0024 조항 추가분. "intro"(프로필 고정 3칸)면 A1·A3·A4·A6·A7·A8을
     건너뛴다. 이 여섯은 전부 «브랜드가 지루해 보이는» 로테이션 규칙인데,
@@ -153,6 +156,7 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
     intro에도 그대로 유효하다(건너뛰는 여섯 개 목록에 A5가 없는 이유).
     """
     fails = []
+    warns = []
     # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
     #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
     #   가 전부 실패한다. daily-run.sh:107 은 drafts/ 의 모든 폴더를 매일 검사하므로,
@@ -164,9 +168,19 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
     prev = log[-1] if log else None
 
     if kind != "intro":
-        recipes = [e.get("recipe") for e in recent]
-        if log and meta.get("recipe") in recipes:
-            fails.append(f"A1 레시피: {meta.get('recipe')} 가 최근 {HIST_N}편 {recipes} 에 이미 있음")
+        # 🔴 A1 은 **정보형 레시피끼리의** 로테이션이다 — R7 은 창에서 뺀다 (2026-08-18 · ADR-0027).
+        #   ADR-0022 가 정한 건 「R1~R6 + R7」 일곱 형제가 아니라 **두 축**이다
+        #   (정보형 = 부모가 모르는 것 · 토론형 = 부모끼리 갈리는 것). 그런데 A1 이 R7 을
+        #   HIST_N=3 창에 같이 넣으면 **토론형은 구조적으로 4편에 1편**으로 묶인다.
+        #   실측 2026-08-18: 재고 13편이 정보형 12 : 토론형 1 이었고, 사용자가 그 비율을
+        #   역전하라고 판정했다(「부모끼리 토론할 수 있는 주제를 원한다」).
+        #   🔴 그럼 토론형끼리의 다양성은 누가 보나 — **규칙 31 의 `meta.fork`** 다.
+        #      같은 갈림을 반복하는 것이 진짜 중복이지, 「R7 을 또 썼다」가 중복이 아니다.
+        DEBATE = "R7"
+        my_recipe = meta.get("recipe")
+        recipes = [e.get("recipe") for e in recent if e.get("recipe") != DEBATE]
+        if log and my_recipe and my_recipe != DEBATE and my_recipe in recipes:
+            fails.append(f"A1 레시피: {my_recipe} 가 최근 {HIST_N}편(토론형 제외) {recipes} 에 이미 있음")
 
         castings = [e.get("casting") for e in recent]
         if (len(castings) == HIST_N and len(set(castings)) == 1
@@ -208,12 +222,32 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
             fails.append(f"A7 훅 유형: «{hook_type}» 가 최근 {HOOK_N}편 {prev_types} 에 이미 있음 — "
                          f"docs/HOOKS.md 3극(순수 거울형·선언형·거울-선언 복합형)에서 다른 걸 고를 것")
 
+        # 🔴 A7-2. 3극 밖 유형이 표본을 갉아먹는 것을 막는다 (2026-08-18 신설).
+        #   규칙 22 는 SWIPE-FILE 후킹 라이브러리 **전체**를 유효값으로 받고, A7 은 최근 2편과의
+        #   **일치**만 본다. 그래서 3극 밖 유형(갈림길형·대사 인용형·오해 해제형…)은 **둘 다 통과**하면서
+        #   `SCORECARD` T2 가 재려는 3극 표본은 한 편도 안 늘린다 — 게이트가 조용히 헛돈다.
+        #   실측 2026-08-18: 로그에 `hook_type` 이 있는 편이 2건인데 거울형 1 · 갈림길형 1 이다.
+        #   T2 판정선은 **유형당 3편**이라 이대로면 영영 판정 불가다.
+        #   🔴 실험을 금지하지 않는다 — R8 처럼 새 포맷이 새 훅을 요구하는 일이 실제로 있다.
+        #      **연속으로 쓰는 것만** 막는다.
+        POLE = ("거울형", "선언형 훅", "거울-선언 복합형")   # docs/HOOKS.md 3극 = T2 판정 대상
+        if hook_type and hook_type not in POLE:
+            off = [e.get("hook_type") for e in log[-3:]
+                   if e.get("hook_type") and e["hook_type"] not in POLE]
+            msg = (f"A7-2 훅 표본: «{hook_type}» 는 3극(거울형·선언형 훅·거울-선언 복합형) 밖이라 "
+                   f"SCORECARD T2 표본에 안 들어갑니다")
+            if len(off) >= 2:
+                fails.append(msg + f" — 최근 3편에 이미 3극 밖이 {len(off)}편({off}) 있습니다. "
+                             "이번엔 3극에서 고르세요 (T2 는 유형당 3편이 필요합니다)")
+            else:
+                warns.append(msg + " — 실험 유형입니다. 다음 편은 3극에서 고르세요")
+
         prev_ends = [e.get("hook_ending") for e in hook_recent if e.get("hook_ending")]
         if hook_end and hook_end in prev_ends:
             fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
                          f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
 
-    return fails
+    return fails, warns
 
 
 # 규칙 17 — 부정문의 주어. 「…는 게 아니에요」는 **무엇이 아닌지**를 지목하는 문형이라
@@ -400,7 +434,9 @@ def check(folder, log_path="data/log.jsonl"):
     #    🔴 위에서 이미 파싱한 meta_obj 를 재사용한다 — 같은 파일을 다시 열지 않는다.
     if meta_obj is not None:
         _ht, _he = hook_signature(slides)
-        fails += check_history(meta_obj, load_log(log_path), _ht, _he, kind)
+        _hist_f, _hist_w = check_history(meta_obj, load_log(log_path), _ht, _he, kind)
+        fails += _hist_f
+        warns += _hist_w
     elif meta_broken:
         # 문법 오류와 "문법은 맞는데 객체가 아님"을 문구에서 안 가른다 — 어느 쪽이든
         # 사람이 할 일은 같다(파일을 열어 확인). 가르면 「문법 오류」를 보고 문법이
@@ -1047,6 +1083,53 @@ def check(folder, log_path="data/log.jsonl"):
         elif "/" not in fk:
             fails.append(f"31 갈림 기록: meta.fork «{fk}» 에 두 갈래가 안 보입니다 — "
                          "«A / B» 형식입니다")
+
+    # 37. imgPrompt 는 «실제로 쓴 프롬프트»와 같아야 한다 (2026-08-18 신설).
+    #   🔴 두 편 연속 터졌다. 디자이너가 그림이 잘려서 프롬프트 꼬리를 고쳐 다시 생성하는데,
+    #      `slides.json` 은 «확정본이라 고치지 마라»는 계약이라 그대로 둔다. 그러면 다음에
+    #      이 편을 재생성할 때 **잘리던 옛 프롬프트가 되살아난다.** 2026-08-18 에
+    #      그림만보는아이·사과안하겠다는아이 둘 다 사람이 손으로 되박아서 넘겼다.
+    #   계약을 이렇게 가른다 — **문장(카피)은 고치지 마라. `imgPrompt` 는 실제 사용본으로 되박아라.**
+    #   `gen-scene.sh` 가 생성할 때마다 `brand/assets/{이름}.prompt.txt` 를 남기므로 그걸 정본으로 본다.
+    for i, s in enumerate(slides):
+        want = s.get("imgPrompt")
+        ref = s.get("img") or s.get("art")
+        if not want or not ref or not str(ref).startswith("/assets/"):
+            continue
+        stem = os.path.splitext(os.path.basename(str(ref)))[0]
+        pf = os.path.join("brand", "assets", stem + ".prompt.txt")
+        if not os.path.exists(pf):
+            continue          # 아직 안 만든 그림 — 렌더 전이라 비교할 대상이 없다
+        try:
+            used = open(pf, encoding="utf-8").read().strip()
+        except OSError:
+            continue
+        if " ".join(used.split()) != " ".join(str(want).split()):
+            fails.append(
+                f"37 프롬프트 동기화: {i+1}장 imgPrompt 가 실제로 쓴 «{pf}» 와 다릅니다 — "
+                "그림을 다시 생성했으면 그 프롬프트를 slides.json 에 되박습니다. "
+                "안 그러면 다음 재생성 때 옛 프롬프트가 되살아납니다")
+
+    # 38. 부모 화자가 자기를 다른 호칭으로 부르지 않는다 (2026-08-18 신설).
+    #   🔴 2026-08-18: 캐스팅이 «아빠» 인 편의 `script` 대사가 「안 하면 **엄마** 혼자 집에 갈 거야」
+    #      였다. A3(캐스팅 로테이션)가 엄마→아빠로 바꾸게 했는데 대사가 안 따라온 것이다.
+    #      화자가 자기를 다른 부모로 부르면 그 자리에서 사람이 깨진다.
+    #   🔴 제3자 언급은 정상이다 — 「그 친구 **엄마** 눈치를 봤어요」. 그래서 **부모 화자의 대사**
+    #      (`script` 의 who=="parent")만 본다. 서술문(`after`·`mind`)은 3인칭 언급이 흔해 안 본다.
+    cast = str(meta.get("casting", "")).strip() if isinstance(meta, dict) else ""
+    if cast in ("엄마", "아빠"):
+        other = "아빠" if cast == "엄마" else "엄마"
+        for i, s in enumerate(slides):
+            if s.get("type") != "script":
+                continue
+            for ln in s.get("lines", []) or []:
+                if not isinstance(ln, dict) or ln.get("who") != "parent":
+                    continue
+                if other in str(ln.get("text", "")):
+                    fails.append(
+                        f"38 화자 호칭: {i+1}장 {cast} 대사에 «{other}» 가 있습니다 — "
+                        f"«{str(ln.get('text',''))[:24]}». 화자가 자기를 다른 부모로 부릅니다 "
+                        f"(meta.casting={cast})")
 
     return fails, warns, manual
 
