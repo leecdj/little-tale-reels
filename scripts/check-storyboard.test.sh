@@ -502,6 +502,16 @@ t "닫힌 착지에 takeaway 를 잘라 붙이면 잡는다" \
   "S48 마지막 컷 자막이"
 t "통과 줄에 화자가 찍힌다"      "$(run "$OK")"                                       "화자 child"
 
+echo "▶ 가속 구조 (S50 · 2026-08-19)"
+t "뒤가 앞보다 길면 잡는다" \
+  "$(run "$(mk a_slow 'cuts[3]["sec"]=2.2; cuts[4]["sec"]=2.2')")"                  "S50 뒤 절반이"
+t "마지막 컷이 제일 길면 잡는다" \
+  "$(run "$(mk a_tail 'cuts[0]["sec"]=1.2; cuts[1]["sec"]=1.2; cuts[2]["sec"]=1.2; cuts[3]["sec"]=1.2; cuts[4]["sec"]=2.1')")" \
+  "S50 마지막 컷이"
+t "가속하는 대본은 통과한다" \
+  "$(run "$(mk a_ok   'cuts[0]["sec"]=2.2; cuts[1]["sec"]=2.1; cuts[2]["sec"]=2.0; cuts[3]["sec"]=1.8; cuts[4]["sec"]=1.5')")" \
+  "계약 통과"
+
 echo "▶ 종료 코드"
 t "실패는 exit 1"           "$(code "$(mk e_fail 'cuts[0]["kind"]="title"')")" "^1$"
 t "없는 폴더는 exit 2"      "$(code "$TMP/없음")"                              "^2$"
