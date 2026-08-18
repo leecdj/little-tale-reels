@@ -65,6 +65,14 @@ HOOK_NUM_WORDS = ("하나", "둘", "셋", "넷", "다섯", "한 가지", "두 �
 #    「클립을 쪼갠다」가 아무 일도 안 하게 된다. 건너뛰어야(점프컷) 눈에 컷으로 보인다.
 JUMPCUT_GAP = 0.5
 
+# ── 화자 축 (ADR-0033) ─────────────────────────────────────────────────
+# 🔴 **한 편 안에서는 화자가 하나다.** 목소리는 «편과 편 사이»에서 갈린다.
+#    2026-08-18 에 나레이터 분리를 3시간 만에 뒤집은 사유가 «한 편 안에서 갈리는 것»이었다
+#    (사용자: «화자가 왔다갔다 하니까 주제가 이해가 안 돼»). 그래서 「둘 다」는 없다.
+#    자막이 1종이라(T11) 화면에서 화자를 가를 방법도 없다.
+SPEAKERS = ("child", "parent")
+SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면 판정이 안 선다
+
 # 🔴 2026-08-17 — 화면에 새로 나가게 된 글들의 상한. 전부 `brand/reel-frame.css` 와 계약 관계다.
 #   TITLE_MAX   `.ttl`    5.2cqw(=56px) · **띠 안쪽 950px**(padding 6cqw) → 한글 16.9자.
 #     🔴 16 → 18 로 올렸다 (2026-08-17). 16 은 옛 «떠 있는 제목»(안전폭 84%=907px) 기준이라
@@ -871,6 +879,57 @@ def check(folder):
         err.append(f"S43 편에 강조가 {_emph_total}개 — 편당 {EMPH_PER_EP}개다. "
                    f"상한 없는 개방은 개방이 아니라 T11 폐기다")
 
+    # ── S44. 화자 ── ADR-0033
+    speaker = str(meta.get("speaker") or "").strip()
+    if speaker not in SPEAKERS:
+        err.append(f"S44 meta.speaker={speaker!r} — {SPEAKERS} 중 하나다 (ADR-0033). "
+                   f"«둘 다»는 없다: 한 편 안에서 화자가 갈리면 «누구 얘기인지»를 매번 다시 "
+                   f"잡아야 하고, 자막 1종(T11)으로는 화면에서 못 가른다")
+
+    # ── S45. 대칭 화자 규칙 ── REEL-GRAMMAR §5 를 speaker 로 갈라 적용한다.
+    # child 편은 어른이 자막으로 말하지 않고, parent 편은 **아이가** 자막으로 말하지 않는다.
+    # 기계가 보는 것은 «인용부호가 있나» 하나뿐이다 — 약한 게이트다.
+    if speaker == "parent":
+        for c in cuts:
+            _hit = next((cap_text(x) for x in cap_lines(c)
+                         if any(q in cap_text(x) for q in QUOTE_MARKS)), None)
+            if _hit:
+                err.append(f"S45 컷{c.get('n')} 자막에 인용이 있다: {_hit!r} — parent 편에서 "
+                           f"인용은 «아이의 말»이 되고, 그러면 한 편에 화자가 둘이 된다 "
+                           f"(ADR-0033 ④). 부모가 본 것으로 다시 써라")
+
+    # ── S46. 화자 로테이션 ── 아이 2 : 부모 1 (ADR-0033 ⑦)
+    # 🔴 이력은 data/log.jsonl 이 아니라 **재고 폴더**에서 읽는다 — 게시 0편이라 로그가 비었다.
+    #    형식 로테이션(S12)이 같은 사정으로 같은 방식을 쓴다.
+    _hist, _parent_dir = [], os.path.dirname(os.path.abspath(folder))
+    if os.path.isdir(_parent_dir):
+        for _name in sorted(os.listdir(_parent_dir), reverse=True):
+            _p = os.path.join(_parent_dir, _name, "storyboard.json")
+            if os.path.abspath(os.path.join(_parent_dir, _name)) == os.path.abspath(folder):
+                continue
+            if os.path.exists(_p):
+                try:
+                    _sp = (json.load(open(_p, encoding="utf-8")).get("meta") or {}).get("speaker")
+                except (ValueError, OSError):
+                    continue
+                if _sp:
+                    _hist.append(_sp)
+            if len(_hist) >= SPEAKER_WINDOW - 1:
+                break
+    _win = ([speaker] + _hist)[:SPEAKER_WINDOW]
+    if len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
+        err.append(f"S46 최근 {SPEAKER_WINDOW}편의 화자가 {_win} — parent 가 정확히 1편이어야 "
+                   f"한다 (아이 2 : 부모 1 · ADR-0033 ⑦). 로테이션이 없으면 한쪽으로 쏠려 "
+                   f"대조군이 안 생긴다 — 카드뉴스에서 실제로 그랬다")
+
+    # ── S48. 닫힌 착지를 «잘라 붙이지» 마라 ── 스펙 §3-3
+    if landing == "resolved" and take and cuts:
+        _last = cap_text((cap_lines(cuts[-1]) or [""])[-1])
+        if _last and _last == str(take).strip():
+            err.append(f"S48 마지막 컷 자막이 meta.takeaway 와 글자가 같다: {_last!r} — "
+                       f"takeaway 는 40자까지 받고 자막은 폭 {CAP_WIDTH_VOICED} 다. "
+                       f"착지 한 줄은 **다시 써야** 한다 (스펙 §3-3)")
+
     # ── S47. 예상 총 길이 ── 🔴 계약이 «실물»을 보게 되는 자리다.
     # 넉 달 동안 계약은 Σcuts[].sec 만 봤고 커버·착지·CTA 는 그 밖의 필드라
     # 계약 19.0초가 실물 29.0초였다. 실물은 ship-check.sh ③-2 가 ffprobe 로 다시 잰다.
@@ -1174,7 +1233,7 @@ def check(folder):
                  + (LAND_STILL if landing == "open" else 0.0) + cta.get("sec", 0), 2)
     caps = sum(len(cap_lines(c)) for c in cuts)
     return err, {"secs": secs, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
-                 "format": fmt, "variant": cta.get("variant")}
+                 "format": fmt, "speaker": speaker, "variant": cta.get("variant")}
 
 
 def main():
@@ -1196,7 +1255,8 @@ def main():
         #    였는데, K15 가 죽인 것은 «도달 레버»고 여기 선 것은 «시청 상한»이다. 하한은 여전히 없다.
         #    🔴 이 숫자는 «예상»이다 — 실물은 ship-check.sh ③-2 가 ffprobe 로 다시 잰다.
         print(f"✓ 계약 통과 · {info['secs']} / {info['cap']}초 · 장면 {info['cuts']}컷 · "
-              f"자막 {info['caps']}장(1종) · 형식 {info['format']} · CTA {info['variant']}")
+              f"자막 {info['caps']}장(1종) · 형식 {info['format']} · 화자 {info['speaker']} · "
+              f"CTA {info['variant']}")
     return 0
 
 

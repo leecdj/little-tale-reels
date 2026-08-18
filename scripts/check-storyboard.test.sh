@@ -478,6 +478,19 @@ t "편에 강조가 넷이면 잡는다" \
 t "자막에 //·[[ 는 여전히 막는다" \
   "$(run "$(mk s_mk   'cuts[2]["vo"]=["홱 돌면//못 따라오겠지"]')")"                "S13.*자막에"
 
+echo "▶ 화자 축 (ADR-0033)"
+t "speaker 가 없으면 잡는다"    "$(run "$(mk k_no  'meta.pop("speaker",None)')")"    "S44 meta.speaker"
+t "speaker 가 both 면 잡는다"   "$(run "$(mk k_bo  'meta["speaker"]="both"')")"      "S44 meta.speaker"
+t "parent 편은 통과한다"        "$(run "$(mk k_par 'meta["speaker"]="parent"')")"    "계약 통과"
+t "parent 편에서 아이가 말하면 잡는다" \
+  "$(run "$(mk k_sym 'meta["speaker"]="parent"; cuts[2]["vo"]=["«나 안 했어» 하고 울어"]')")" \
+  "S45 컷2"
+t "child 편은 인용을 계속 쓴다"  "$(run "$(mk k_ch  'cuts[2]["vo"]=["«안 갈래» 하고 울어"]')")" "계약 통과"
+t "닫힌 착지에 takeaway 를 잘라 붙이면 잡는다" \
+  "$(run "$(mk k_cut 'meta["takeaway"]="이제 하나도 안 무서워"; cuts[4]["vo"]=["이제 하나도 안 무서워"]')")" \
+  "S48 마지막 컷 자막이"
+t "통과 줄에 화자가 찍힌다"      "$(run "$OK")"                                       "화자 child"
+
 echo "▶ 종료 코드"
 t "실패는 exit 1"           "$(code "$(mk e_fail 'cuts[0]["kind"]="title"')")" "^1$"
 t "없는 폴더는 exit 2"      "$(code "$TMP/없음")"                              "^2$"
