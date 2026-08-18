@@ -1,7 +1,7 @@
-# REEL-ACTING — 밀리는 어떻게 연기하나 (목소리 + 표정)
+# REEL-ACTING — 누가 어떻게 연기하나 (목소리 + 표정)
 
 > 규격의 권위는 이 문서이고, 기계가 읽는 형태는 [`brand/acting-map.json`](../brand/acting-map.json) 이다.
-> 결정의 권위는 [ADR-0018](decisions/0018-reel-acting-derived-from-emotion.md) · 표정 3단은 [ADR-0019](decisions/0019-face-acting-three-beats.md).
+> 결정의 권위는 [ADR-0018](decisions/0018-reel-acting-derived-from-emotion.md) · 표정 3단은 [ADR-0019](decisions/0019-face-acting-three-beats.md) · **화면의 사람 전부가 연기한다**는 [ADR-0035](decisions/0035-every-face-on-screen-acts.md).
 > 파생기: [`scripts/acting-direction.py`](../scripts/acting-direction.py) (테스트 `acting-direction.test.sh`)
 
 ## 한 줄
@@ -39,7 +39,7 @@
 ```bash
 python3 scripts/acting-direction.py output/drafts/{슬러그}          # 사람이 읽는 표
 python3 scripts/acting-direction.py output/drafts/{슬러그} --tsv    # 음성용 (gen-voice.sh 가 쓴다)
-python3 scripts/acting-direction.py output/drafts/{슬러그} --face   # 그림용 (컷별 시작·끝 표정)
+python3 scripts/acting-direction.py output/drafts/{슬러그} --face   # 그림용 (**배우마다 한 줄** — 컷⇥톤⇥배우⇥시작⇥전환⇥끝⇥전환문장)
 python3 scripts/acting-direction.py output/drafts/{슬러그} --check   # 안 걸리는 줄이 있으면 실패
 ```
 
@@ -75,7 +75,31 @@ cut5 는 6컷 중 **최소**(7.16)였다. 이동과 표정을 못 가른다 → 
 `scripts/face-sheet.sh <폴더>` 로 컷마다 얼굴 4단계를 붙여 보고, **정지 끝 그림 한 장으로
 판정하지 않는다**(섞인 감정은 전환에 있다).
 
+## 🔴 얼굴은 한 사람 몫이 아니다 (ADR-0035 · 2026-08-19 사용자 지시)
+
+*「엄마 아빠 표정도 상황을 잘 반영하게. 표정연기가 제일 중요해, 일순위로 해.」*
+
+전에는 표정 줄이 하나였고 그건 **감정의 주인** 얼굴이었다. 부모는 옷 서명만 받았다 —
+재고 5편 33컷 중 **22컷에 부모가 서 있는데** 그 얼굴에 대한 말이 한 글자도 없었다.
+🔴 **지시가 없는 자리에 모델은 기본값을 그린다 — 흐뭇하게 웃는 부모.** 급한 아침에도 웃는다.
+
+| 누구 | 어디서 오나 |
+|---|---|
+| **감정의 주인** — `meta.speaker=parent` 면 부모(`meta.casting`), 아니면 밀리 | 규칙의 `face` |
+| **상대역** — 같은 화면의 다른 배우 | 규칙의 `face.other` |
+
+🔴 **상대역은 «대극»이다.** 같은 감정을 두 얼굴에 복사하면 화면이 한 덩어리가 되고 연기가
+죽는다. 두 축으로 쓴다 — **한 박자 늦게**(딴 데 보다 돌아본다) · **반대편에서**(아이가
+신나면 부모는 아직 모른다). 테스트가 두 얼굴이 같으면 실패시킨다.
+
+🔴 **`other` 문구는 «상대»로 쓴다.** 「아이」로 못박으면 parent 편에서 그 자리에 밀리가 서므로
+자기 자신을 가리킨다. 이것도 테스트가 본다.
+
+🔴 **빈칸은 통과가 아니라 실패다.** 새 규칙에 `face.other` 를 안 쓰면 `--check` 가 죽는다.
+
 파생값이 **기본**이고 `cuts[].face` 가 **덮어쓰기**(끝 표정)다 (ADR-0018 ②).
+🔴 딕셔너리로 **배우를 집을 수 있다** — `"face": {"밀리": "울음을 참는 얼굴", "엄마": "말문이 막힌 얼굴"}`.
+문자열 한 줄은 옛 대본 호환으로 «감정의 주인» 몫이다. `faceStart` 도 같다.
 
 ## 언제 도나
 

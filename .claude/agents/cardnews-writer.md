@@ -290,6 +290,17 @@ cta      {img?, title, promise, follow, hint?, soft?, sign?}
 **이미지**: `img`(장면) 또는 `art`(구석 캐릭터컷)가 필요한 슬라이드에 `imgPrompt` 필드로
 **영문 장면 설명**을 함께 적는다(디자이너가 생성한다). 캐릭터컷은 "흰 배경에 인물 하나만" 요청.
 
+🔴 **표정연기가 1순위다** (ADR-0035 · 사용자 확정). `imgPrompt` 에 이름을 적은 사람마다
+**눈썹·입·눈 중 두 갈래**를 쓴다 — 규칙 39 가 기계로 본다.
+
+- ❌ `Milli, laughing too` — 「웃는다」 한 마디는 모델이 지시 없이도 그리는 **기본 얼굴**이다
+- ✅ `Milli, eyes squeezed shut and mouth open laughing`
+- ✅ `Mom, eyebrows raised and mouth slightly open in surprise`
+
+🔴 **엄마·아빠도 예외가 아니다.** 부모를 배경처럼 두면 모델이 «흐뭇하게 웃는 부모»를 그린다 —
+급한 아침 장면에도 웃는다. 그리고 **두 사람에게 같은 표정을 쓰지 않는다**: 상대는 한 박자
+늦게 알아채거나(딴 데 보다 돌아본다) 반대편 감정에 있다. 그 시차가 연기다.
+
 ## 출력
 `_workspace/{slug}/03_hooks.md` — 훅 후보 5개(각도 표기) + 택1 + 이유 2줄. **먼저 낸다.**
 
