@@ -976,7 +976,7 @@ def check(folder, log_path="data/log.jsonl"):
                      f"{'|'.join(KNOWN_RECIPES)} 중 하나를 적으세요. 라벨이 없으면 "
                      "밀도를 걸어야 하는 편인지 판정할 수 없습니다 (SCORECARD T17)")
     elif recipe not in NO_DENSITY_RECIPES:
-        DENSITY_KINDS = ("quote", "threshold", "caveat")
+        DENSITY_KINDS = ("quote", "threshold", "caveat", "observation")
         # 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다. SWIPE-FILE T17 이
         #   이식을 번역한 문장이 「출처를 레포 원장(`data/trends/` 질문 원문 · `EXTERNAL-FACTS`)
         #   으로 갈고」인데, 이 검사가 없을 때는 `README.md` 도 통과했다 — 출처 칸이 장식이 된다.

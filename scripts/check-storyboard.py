@@ -1445,7 +1445,7 @@ def check(folder):
     #   🔴 번호가 S52 가 아니라 S54 다 — 계획 문서(task-3-brief.md)는 S52 로 지정했지만,
     #      이 작업을 시작한 시점에 다른 세션의 미커밋 변경이 S52·S53 을 SC(시트콤) 비트 시트로
     #      이미 선점하고 있었다(ADR-0037). 그 변경은 남의 소관이라 고치지 않고 다음 빈 번호를 썼다.
-    DENSITY_KINDS = ("quote", "threshold", "caveat")
+    DENSITY_KINDS = ("quote", "threshold", "caveat", "observation")
     # 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다. SWIPE-FILE T17 이 이식을
     #   번역한 문장이 「출처를 레포 원장(`data/trends/` 질문 원문 · `EXTERNAL-FACTS`)으로 갈고」인데,
     #   이 검사가 없을 때는 `README.md` 도 통과했다 — 출처 칸이 장식이 된다(리뷰 2026-08-19).

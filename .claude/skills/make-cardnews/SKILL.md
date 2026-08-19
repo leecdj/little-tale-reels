@@ -300,7 +300,7 @@ Agent(subagent_type="manuscript-referee")
 
 🔴 **`density` 는 Phase 3 에서 이미 적혀 있다.** Phase 4 는 나머지 필드를 채울 뿐이고,
 이 세 값을 여기서 처음 만들지 않는다 (`check-slides.py` 규칙 40 · `SCORECARD` T17):
-- `density.kind` — `quote`(부모가 실제로 쓴 말) | `threshold`(4~8세 **안에서** 갈리는 조건) | `caveat`(언제는 안 통하는지)
+- `density.kind` — `quote`(부모가 실제로 쓴 말) | `threshold`(4~8세 **안에서** 갈리는 조건) | `caveat`(언제는 안 통하는지) | `observation`(특정 아이·특정 집에서 실제로 관찰된 것 — 2026-08-19 재판정으로 신설, `docs/audits/2026-08-19-density-labeling.md`)
 - `density.claim` — 그 항목을 실은 **화면의 문장 그대로**. 본문에 없으면 규칙 40 이 유령 인용으로 잡는다
 - `density.source` — 근거 원장 안의 레포 상대경로. `data/trends/` · `docs/EXTERNAL-FACTS.md` · `docs/audits/` **셋뿐이다**
 

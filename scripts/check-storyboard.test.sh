@@ -482,6 +482,12 @@ t "F3 인데 density 가 없으면 잡는다" \
 t "kind 가 세 값 밖이면 잡는다" \
   "$(run "$(mk v_kind "$DENS"'
 d["meta"]["density"]["kind"]="insight"')")"   "S54 meta.density.kind"
+# 🔴 2026-08-19 재판정 — quote·threshold·caveat 는 원문(미국 대행 플레이북)에서 그대로
+#    옮긴 값이라 이 계정이 가장 많이 쓰는 모양(특정 아이·특정 집에서 실제로 관찰된 것)에
+#    자리가 없었다. `observation` 이 네 번째 갈래다 (docs/audits/2026-08-19-density-labeling.md).
+t "kind 가 observation 이면 네 번째 값으로 통과한다" \
+  "$(run "$(mk v_kind_obs "$DENS"'
+d["meta"]["density"]["kind"]="observation"')")" "계약 통과"
 t "claim 이 어느 자막에도 없으면 잡는다" \
   "$(run "$(mk v_ghost "$DENS"'
 d["meta"]["density"]["claim"]="화면에 없는 문장"')")" "S54 .*자막에도 없다"

@@ -1347,6 +1347,16 @@ JSON
 out="$(run40 "$d")"
 t "40 갈래: kind 가 세 값 밖이면 잡는다" "$out" "40 밀도.*kind"
 
+# 🔴 2026-08-19 재판정 — quote·threshold·caveat 세 갈래는 전부 원문(미국 대행 플레이북)에서
+#    그대로 옮긴 값이라, 이 계정이 가장 많이 쓰는 모양(특정 아이·특정 집에서 실제로 관찰된
+#    것)에 자리가 없었다. `observation` 이 네 번째 갈래다 (docs/audits/2026-08-19-density-labeling.md).
+d="$(mk density-observation)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"observation","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 갈래: observation 은 네 번째 값으로 통과한다" "$out" "✅ 검수 통과"
+
 d="$(mk density-ghost-claim)"
 cat > "$d/meta.json" <<'JSON'
 {"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"본문에 없는 문장이에요","source":"docs/EXTERNAL-FACTS.md"}}
