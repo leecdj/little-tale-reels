@@ -428,16 +428,22 @@ t "마지막 줄에 결론이 없으면 잡는다" \
   "$(run "$(mk g_end 'cuts[-1]["vo"][0]="엄마가 어떻게 생겼냐고 물었어"')")"               "S36 마지막 자막"
 t "정상 대본은 통과한다"        "$(run "$(mk g_ok)")"                                      "계약 통과"
 
-echo "▶ 첫 댓글 설계 (S37 — 2026-08-18)"
-# 🔴 사용자 주문("댓글을 자극적으로·가독성 있게·유도하도록")으로 생겼다.
-#    무른 질문은 답이 무한하고 대립이 없어 밝힐 «편»이 없다.
+echo "▶ 첫 댓글 설계 (S37 — 2026-08-20 축소 · ADR-0038)"
+# 🔴 이 절은 세 건이 **죽었다.** 2026-08-18 판은 첫 댓글을 «투표용지»로 보고
+#    ①무른 질문 금지 ②meta.side 필수 ③sideWhy 필수를 걸었다. 세 전제가 다 뒤집혔다:
+#      · 사용자가 이 규격의 첫 댓글을 **5편 전부 다시 썼다**
+#      · 사용자가 쓴 문장이 「다른 부모님들은 이럴 때 **어떻게 하세요?**」 — 우리가 막던 형태다
+#      · 고백형엔 «편»이 없어도 된다(떼쓰기 편엔 B4 가 아예 없다)
+#    남은 건 «길이»뿐이고, 첫 댓글 본문은 `scripts/check-comment.py` 가 본다.
 OPEN37='d["meta"].update(landing="open", landQ="어느 쪽이세요?", landChoices=["기다린다","말한다"], landSec=2.5, takeaway=None); d["meta"].pop("takeaway")'
-t "무른 질문을 잡는다" \
-  "$(run "$(mk n_soft "$OPEN37; d[\"meta\"].update(ask='다들 어떻게 하세요?', side=0, sideWhy='한 번에 하나면 해내요')")")" "S37 meta.ask 가 무른"
-t "우리 쪽을 안 밝히면 잡는다" \
-  "$(run "$(mk n_side "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?')")")"                  "S37 meta.side"
-t "이유가 없으면 잡는다" \
-  "$(run "$(mk n_why  "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?', side=1)")")"          "S37 meta.sideWhy 누락"
+t "«어떻게 하세요»를 이제 안 잡는다" \
+  "$(run "$(mk n_soft "$OPEN37; d[\"meta\"].update(ask='다들 어떻게 하세요?')")")"                     "계약 통과"
+t "side·sideWhy 가 없어도 통과한다" \
+  "$(run "$(mk n_side "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?')")")"                  "계약 통과"
+t "긴 질문은 여전히 잡는다" \
+  "$(run "$(mk n_long "$OPEN37; d[\"meta\"].update(ask='아이가 마트 바닥에 드러누웠을 때 다른 부모님들은 대체 어떻게 하시는지 정말 궁금해요?')")")" "S37 meta.ask"
+t "긴 이유는 여전히 잡는다" \
+  "$(run "$(mk n_why  "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?', sideWhy='혼날 걸 알면 더 숨기게 되고 그러면 다음번에는 더 큰 거짓말이 나오게 되더라고요 그래서요')")")" "S37 meta.sideWhy"
 t "셋을 갖추면 통과한다" \
   "$(run "$(mk n_ok   "$OPEN37; d[\"meta\"].update(ask='혼내면 줄까요, 늘까요?', side=1, sideWhy='혼날 걸 알면 더 숨겨요')")")" "계약 통과"
 

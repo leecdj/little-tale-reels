@@ -35,6 +35,9 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0012](0012-benchmark-boundary.md) — **먹힌 구조는 이식, 산출물은 복제 금지**. 훅 유형·컷 순서·감정 곡선·문형 뼈대까지 O, 문장·이미지·클립 그대로는 X
 - [ADR-0030](0030-wordmark-english-only.md) — **시각 워드마크는 영문 `Little Tale` 하나**(카드뉴스 알약 = 릴스 커버). 해시태그 `#리틀테일` 은 **한글 예외**(영문은 검색량 0) · CTA 문구는 미정 · `check-brand.sh` 가 기계로 강제
 
+### funnel
+- [ADR-0038](0038-first-comment-is-confession-not-ballot.md) — **첫 댓글은 투표용지가 아니라 «고백»이다**. 7층 서사(장면·안 되는 것·**남한테 못 한 말**·교육관·질문+보기·호흡·해시태그) · 카드뉴스·릴스 공통 · 투표 골격(1️⃣/2️⃣)과 「어떻게 하세요」 금지를 폐지 · 규격은 `docs/CAPTION-COMMENT.md`
+
 ### cardnews
 - [ADR-0002](0002-cardnews-8-slides-type-rhythm.md) — **8장 기본**(7~9) + 타입 11종 리듬. 연속 두 장 같은 타입 금지 · 최소 5타입 · 1장 시각요소 필수
 - [ADR-0022](0022-cardnews-debate-format.md) — **토론형(R7) 축 신설**. 갈림 지수로 주제 선정 · `fork` 착지(우리 답 유보, `compare` 재사용 금지) · **우리 답은 첫 댓글** · CTA·정체성 문구는 안 바꾼다 · 렌더 전 사람이 글자를 고친다(`edit-slides.py`)

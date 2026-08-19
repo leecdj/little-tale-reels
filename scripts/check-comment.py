@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""caption.txt · comment.txt 규격 검사 — docs/CAPTION-COMMENT.md 의 기계 구현.
+
+    python3 scripts/check-comment.py output/drafts/2026-08-16-미워
+    python3 scripts/check-comment.py output/_archive/*/          # 여러 폴더
+    python3 scripts/check-comment.py <폴더> --warn-only          # 실패해도 0 으로 끝낸다
+
+🔴 이 검사기가 생긴 이유(2026-08-20): 규격을 문서에만 두면 다음 편이 옛 문법으로 돌아간다.
+   실제로 계약 S37(투표용지)이 만든 첫 댓글을 사용자가 **5편 전부 다시 썼다**.
+   기계가 통과시킨 카피를 사람이 전수 재작성하면 그건 카피 문제가 아니라 규격 문제다
+   ([ADR-0038](../docs/decisions/0038-first-comment-is-confession-not-ballot.md)).
+
+🔴 **못 재는 건 안 잰다.** B1(장면)·B4(교육관)는 문장의 «뜻»이라 어휘로 못 가른다.
+   여기서 재는 건 형태뿐이고, 뜻은 사람이 본다. 형태를 통과했다고 좋은 고백이 아니다.
+"""
+from __future__ import annotations
+import argparse, glob, os, re, sys
+
+# ── 해요체 (절대룰 1) ─────────────────────────────────────────────────────────
+# 「합니다체」는 종결에서만 잡는다 — 「생각합니다만」 같은 연결형까지 잡으면 오탐이 난다.
+HAPNIDA = re.compile(r"(습니다|합니다|입니다|됩니다|립니다|십니다|랍니다|십시오)\s*[.!?]?\s*$", re.M)
+
+# ── B2 안 되는 것 — **한 문단 안의 «막힌 시도» 나열** ─────────────────────────
+# 🔴 어휘로 잡으려다 실패했다(2026-08-20). 「안 되고」만 찾으면 「못 읽어줬고 / 폰만 봤고 /
+#    밀어냈고」 같은 정상 B2 가 통째로 빠진다. 나열은 **어휘가 아니라 형태**다 — 그래서
+#    ① 「…고」로 끊는 줄이 한 문단에 2줄 이상이거나 ② 부정어를 쓴 줄이 2줄 이상이면 통과다.
+CONJ_GO = re.compile(r"고\s*(요)?\s*[,.]?\s*$")
+NEGATIVE = re.compile(r"(안\s|안[가-힣]|못\s|못[가-힣]|싫|말[구고]|아니)")
+
+
+def _has_stuck_list(paras: list[str]) -> bool:
+    for p in paras:
+        lines = [l.strip() for l in p.splitlines() if l.strip()]
+        if sum(1 for l in lines if CONJ_GO.search(l)) >= 2:
+            return True
+        if sum(1 for l in lines if NEGATIVE.search(l)) >= 2:
+            return True
+    return False
+
+# ── B3 남한테 못 한 말 — «위험을 감수한 표지» ──────────────────────────────────
+# 🔴 이건 «있으면 통과»가 아니라 «없으면 경고»다. 표지 없이도 잘 쓴 B3 이 있을 수 있다.
+UNSAID = ("솔직히", "사실", "어디 가서", "아무한테도", "말한 적", "못 해요", "못 했어요",
+          "저만 알", "남편한테도", "아내한테도", "부끄", "창피", "주워담")
+
+# ── B5 답의 «보기» — 답을 유한하게 만드는 장치 ────────────────────────────────
+# 형태가 셋이다: ①「A인지, B인지」 ②「A하시나요, B하시나요」 ③ 답의 **본보기 문장**을 준다
+#   (「"그때 나는 이렇게 했다" 하는 경험담 좀 풀어주세요」 — 사용자 원고 2026-08-20).
+CHOICE = re.compile(r"(인지|시는지|하시는지|으신지)\s*[,·]"
+                    r"|나요\s*[,·].{0,40}나요"
+                    r"|[\"“”«»'][^\"“”«»']{4,}[\"“”«»'].{0,20}(경험담|얘기|이야기|말씀)", re.M | re.S)
+
+# ── 금지 ──────────────────────────────────────────────────────────────────────
+BANNED = [
+    (re.compile(r"1️⃣|2️⃣|숫자만\s*남겨"), "G5",
+     "투표 골격은 폐지됐다 (ADR-0038) — 숫자 한 글자는 «못 한 말»이 아니다"),
+    (re.compile(r"(잘\s*됐어요|효과가\s*있었어요|성공했어요|해결됐어요)"), "G1",
+     "성공담 금지 — 얕은 노출은 얕은 답만 부른다"),
+    (re.compile(r"(해보세요|하세요\s*!|이렇게\s*해\s*보|방법\s*[3-9]가지|꿀팁|팁\s*[:：])"), "G2",
+     "팁 냄새 금지 — 우리가 «위»가 되는 순간 상호성이 끊긴다"),
+]
+
+# ── 캡션 A3 독자 호명 ─────────────────────────────────────────────────────────
+ADDRESS = ("여러분", "부모님들", "부모님은", "어머님", "아버님", "다들")
+
+HASHTAG = re.compile(r"#[^\s#]+")
+
+
+def check_comment(text: str) -> tuple[list[str], list[str]]:
+    err: list[str] = []
+    warn: list[str] = []
+    body = text.strip()
+    if not body:
+        return (["comment.txt 가 비었다"], [])
+
+    if HAPNIDA.search(body):
+        err.append("절대룰 1 — 합니다체가 섞였다. 해요체 하나다")
+
+    for rx, code, why in BANNED:
+        m = rx.search(body)
+        if m:
+            err.append(f"{code} 위반 «{m.group(0).strip()}» — {why}")
+
+    # 해시태그 줄은 층 계산에서 뺀다
+    tags = HASHTAG.findall(body)
+    body_wo = "\n".join(l for l in body.splitlines() if not l.strip().startswith("#"))
+    paras = [p for p in re.split(r"\n\s*\n", body_wo.strip()) if p.strip()]
+
+    # B6 호흡 — 하한은 사용자 원고 3편(4·3·4 문단)이 정했다. 5는 «권장»이지 «규격»이 아니다
+    if len(paras) < 3:
+        err.append(f"B6 문단이 {len(paras)}개 — 최소 3개다. 덩어리로 붙이면 폰에서 안 읽힌다")
+    elif len(paras) < 5:
+        warn.append(f"B6 문단이 {len(paras)}개 — 5~7개가 권장이다")
+
+    # B2 안 되는 것 (경고) — 나열의 «형태»가 여럿이라 기계가 다 못 잡는다.
+    #   사용자 원고에도 「«근데 왜?» / «그럼 이건 왜?» / 끝이 없더라고요」처럼
+    #   부정어도 「…고」도 없는 정상 B2 가 있다. 못 재는 건 막지 않는다.
+    if not _has_stuck_list(paras):
+        warn.append("B2 «안 되는 것» 나열이 안 보인다 — 「달래도 안 되고, 혼내도 안 되고」처럼 "
+                    "막힌 시도를 한 문단 안에 2줄 이상 두었는지 눈으로 확인한다")
+
+    # B3 못 한 말 (경고)
+    if not any(w in body_wo for w in UNSAID):
+        warn.append("B3 «남한테 못 한 말» 표지가 안 보인다 — 「솔직히…」「어디 가서 못 해요」류. "
+                    "B3 도 B4 도 없으면 그냥 일기다 (ADR-0038 조항 3)")
+
+    # B5 열린 질문 + 보기
+    if "?" not in body_wo:
+        err.append("B5 열린 질문이 없다 — 첫 댓글은 질문으로 착지한다")
+    elif not CHOICE.search(body_wo):
+        warn.append("B5 질문 뒤에 «보기»가 안 보인다 — 「A인지, B인지, C인지」나 답의 본보기를 "
+                    "깔아야 답이 온다. 「궁금해요」로만 닫으면 질문이 아니라 인사다 (G3)")
+
+    # B7 해시태그
+    if not (3 <= len(tags) <= 5):
+        err.append(f"B7 해시태그가 {len(tags)}개 — 3~5개다 (ADR-0031 승계)")
+    else:
+        eng = [t for t in tags if re.search(r"[A-Za-z]", t)]
+        if eng:
+            err.append(f"B7 영문 해시태그 {eng} — 한글이다. 영문은 한국어 검색량이 없다")
+
+    # 이모지 — 개수만 본다 (주제 무게는 사람이 본다)
+    emo = re.findall(r"[\U0001F300-\U0001FAFF☀-➿]", body_wo)
+    if len(emo) > 2:
+        warn.append(f"이모지 {len(emo)}개 — 최대 2개다. 아픈 주제엔 0개")
+
+    return (err, warn)
+
+
+def check_caption(text: str, kind: str) -> tuple[list[str], list[str]]:
+    err: list[str] = []
+    warn: list[str] = []
+    body = text.strip()
+    if not body:
+        return (["caption.txt 가 비었다"], [])
+
+    if HAPNIDA.search(body):
+        err.append("절대룰 1 — 합니다체가 섞였다")
+
+    # 정체성·CTA 앞의 «훅부» 만 본다 (구분자 —)
+    hook = re.split(r"^\s*—\s*$", body, maxsplit=1, flags=re.M)[0].strip()
+
+    if not any(w in hook for w in ADDRESS):
+        # 🔴 카드뉴스는 캡션이 질문 1줄뿐이라 호명이 없으면 허공에 던지는 게 된다 → 실패.
+        #    릴스는 훅부가 상황·아이 머릿속·선택지까지 지고 있어 호명 없이도 대상이 선다
+        #    (사용자 최종본 미워 편이 그렇다) → 경고.
+        (err if kind == "cardnews" else warn).append(
+            "A3 독자 호명이 없다 — 「여러분은」·「부모님들은」. 허공에 던지면 "
+            "아무도 자기 얘기로 안 읽는다")
+
+    first = hook.splitlines()[0] if hook.splitlines() else ""
+    if len(first) < 12:
+        warn.append(f"A1 첫 줄이 {len(first)}자 — 압축 헤드라인체일 수 있다. "
+                    f"주어·연결어가 살아 있는지 본다")
+
+    if kind == "cardnews":
+        # A2 는 릴스 전용 — 카드뉴스 훅부는 질문 1줄이다 (2026-08-20 사용자 확정)
+        qs = [l for l in hook.splitlines() if l.strip()]
+        if len(qs) > 2:
+            err.append(f"A2 카드뉴스 캡션 훅부가 {len(qs)}줄 — 질문 1줄이다. "
+                       f"«아이 머릿속» 한 줄은 릴스 전용이고, 카드뉴스는 1장과 겹친다")
+
+    return (err, warn)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folders", nargs="+")
+    ap.add_argument("--warn-only", action="store_true")
+    a = ap.parse_args()
+
+    folders: list[str] = []
+    for f in a.folders:
+        folders.extend(sorted(glob.glob(f))) if any(c in f for c in "*?[") else folders.append(f)
+
+    bad = 0
+    for d in folders:
+        d = d.rstrip("/")
+        if not os.path.isdir(d):
+            continue
+        kind = "reel" if os.path.exists(os.path.join(d, "reel.mp4")) else "cardnews"
+        name = os.path.basename(d)
+        errs: list[str] = []
+        warns: list[str] = []
+
+        cap_p = os.path.join(d, "caption.txt")
+        if os.path.exists(cap_p):
+            e, w = check_caption(open(cap_p, encoding="utf-8").read(), kind)
+            errs += [f"caption · {x}" for x in e]
+            warns += [f"caption · {x}" for x in w]
+
+        com_p = os.path.join(d, "comment.txt")
+        if os.path.exists(com_p):
+            e, w = check_comment(open(com_p, encoding="utf-8").read())
+            errs += [f"comment · {x}" for x in e]
+            warns += [f"comment · {x}" for x in w]
+        else:
+            errs.append("comment.txt 가 없다 — 첫 댓글은 선택이 아니다 (ADR-0038)")
+
+        if errs:
+            bad += 1
+            print(f"❌ {name} ({kind})")
+            for x in errs:
+                print(f"   · {x}")
+        else:
+            print(f"✅ {name} ({kind})")
+        for x in warns:
+            print(f"   ⚠️  {x}")
+
+    print(f"\n{len(folders)}편 검사 · 실패 {bad}편")
+    return 0 if (a.warn_only or bad == 0) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

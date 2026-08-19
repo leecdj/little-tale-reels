@@ -337,6 +337,12 @@ python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
 
 ### ⑤ 캡션과 첫 댓글은 **역할이 다르다** (2026-08-20 사용자 재작성 대조)
 
+> 🔴 **본문 규격의 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 다**
+> (캡션 A1~A5 · 첫 댓글 N층 · 금지 G1~G7 · 검사 `scripts/check-comment.py`).
+> 아래 표와 어긋나면 그 문서가 이긴다. 첫 댓글의 투표 골격은 폐지됐다
+> ([ADR-0038](../../../docs/decisions/0038-first-comment-is-confession-not-ballot.md)).
+
+
 | | 캡션 | 첫 댓글 |
 |---|---|---|
 | 하는 일 | **완결된 정보** — 읽고 이해가 끝난다 | **고백** — 장면→실패→감정 실토→요청 |
