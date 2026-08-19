@@ -150,6 +150,14 @@ vmap = vd.load_map()
 for c in d.get("cuts", []):
     lines = vd.lines_of(c)
     share = float(c.get("sec", 0) or 0) / max(1, len(lines))
+    # 🔴 **자리는 클립 예산을 못 넘는다** (2026-08-19 · ADR-0032 이후).
+    #    옛 전제는 「자리가 음성을 따라 늘어난다」였는데 컷이 클립(CLIP_SEC)에 묶이면서
+    #    죽었다. share 가 storyboard 의 부풀려진 sec 를 그대로 믿으면, 아래 LONGEST 가
+    #    그 부풀린 자리에 맞는 **긴 테이크를 일부러 고른다** — 그래서 컷이 영영 안 줄었다.
+    #    상한 = (클립 − 줄 사이 숨) / 줄수. cs.CLIP_SEC 을 읽어 사본을 만들지 않는다.
+    if c.get("kind") == "scene":
+        budget = (cs.CLIP_SEC - 0.15 * (len(lines) + 1)) / max(1, len(lines))
+        share = min(share, round(budget, 2)) if share > 0 else round(budget, 2)
     for i, t in enumerate(lines):
         tone, style, speed, vname = vd.direct(vmap, d, c, i, t)
         maxsec = round(cs.cap_width(t) * 0.22 + 1.2, 2)
@@ -252,7 +260,17 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     elif [ "$OK" = "1" ] && [ "$BOK" = "0" ]; then TAKE=1  # 🔴 폭주본 → 정상본으로 교체
     elif [ "$OK" = "1" ] && [ "$BOK" = "1" ]; then         # 둘 다 정상이면 기존 선택 규칙
       if [ "$LONGEST" = "1" ]; then
-        awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a > b)}' && TAKE=1
+        # 🔴 «가장 긴»의 전제는 «자리가 따라간다»였다 — 컷이 클립에 묶인 뒤로는
+        #    **자리(share) 안에서** 가장 긴 것이다. 자리 밖 테이크는 자리 안 테이크가
+        #    하나도 없을 때만 남기고, 그때는 짧은 쪽을 고른다(초과를 최소로).
+        AIN=$(awk -v a="$D" -v s="$share" 'BEGIN{print (s<=0||a<=s+0.05)?1:0}')
+        BIN=$(awk -v b="$BESTD" -v s="$share" 'BEGIN{print (s<=0||b<=s+0.05)?1:0}')
+        if   [ "$AIN" = "1" ] && [ "$BIN" = "0" ]; then TAKE=1
+        elif [ "$AIN" = "1" ] && [ "$BIN" = "1" ]; then
+          awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a > b)}' && TAKE=1
+        elif [ "$AIN" = "0" ] && [ "$BIN" = "0" ]; then
+          awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
+        fi
       else
         awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
       fi

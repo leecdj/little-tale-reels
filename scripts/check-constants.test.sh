@@ -27,7 +27,8 @@ FAIL=0
 ok()  { printf '  ✓ %s\n' "$1"; }
 bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 
-# 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`
+# 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`  🔴 주석을 SPECS **안에** 넣지 마라 — 행으로 파싱된다
+# (gen-voice.sh 는 cs.CLIP_SEC 을 import 로 읽는다 — 사본이 아니라 파생이라 목록에 없다)
 # 심볼이 파일마다 다를 수 있다(STRETCH_MAX ↔ SLOW_MAX) — 그래서 파일:심볼 쌍으로 적는다.
 SPECS='
 클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC,scripts/compose-reel.sh:CLIP_SEC

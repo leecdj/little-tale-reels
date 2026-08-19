@@ -213,9 +213,15 @@ FORMATS = ("F1", "F2", "F3", "SC")
 # 🔴 SC 비트 시트 (REEL-SITCOM §1 · S52). 순서가 곧 이야기 구조다 —
 #    setup(평화·계획) → trigger(발화) → esc(격화 1~2) → turn(반전) → button(버튼).
 #    esc 는 «같은 문제가 더 크게»지 새 문제가 아니다. turn 없는 시트콤은 상황 나열이다.
-SC_BEATS = ("setup", "trigger", "esc", "turn", "button")
-SC_BEAT_MIN = {"setup": 1, "trigger": 1, "esc": 1, "turn": 1, "button": 1}
-SC_BEAT_MAX = {"setup": 1, "trigger": 1, "esc": 2, "turn": 1, "button": 1}
+#    tag(태그·2026-08-19 추가) = 펀치라인 뒤에 얹는 한 박자 (코미디의 tag/topper).
+#    왜 생겼나: 반전 컷에 자막 3줄을 실으니 음성이 6.04초 — 클립(5.04초)을 넘었다.
+#    줄을 깎는 대신 후속 박자를 제 컷으로 독립시킨다 — 작법으로도 맞고 길이도 풀린다.
+SC_BEATS = ("setup", "trigger", "esc", "turn", "tag", "button")
+SC_BEAT_MIN = {"setup": 1, "trigger": 1, "esc": 1, "turn": 1, "tag": 0, "button": 1}
+# esc 2 → 3 (2026-08-19 · 파일럿 1화): 협상 시퀀스(선언 → 인용 둘)가 자막 3줄인데
+#    클립 하나(5.04초)에 3줄이 물리적으로 안 들어간다(테이크 최솟값 합 > 예산).
+#    줄을 깎는 대신 격화를 한 컷 더 가른다 — «같은 문제의 증폭»이면 격화가 맞다.
+SC_BEAT_MAX = {"setup": 1, "trigger": 1, "esc": 3, "turn": 1, "tag": 1, "button": 1}
 # S53 — 버튼(마지막 컷)의 교훈 표지. 시트콤은 처방하지 않는다 (REEL-SITCOM §1).
 SC_MORAL = ("깨달", "해보세요", "하세요", "해야 해", "필요해요", "중요해", "배웠")
 # 🔴 S55 — 대사 «문장 층» (REEL-SITCOM §2-5 · 2026-08-19 리서치 이식).

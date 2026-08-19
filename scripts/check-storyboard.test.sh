@@ -633,6 +633,13 @@ sc[-1]["vo"]=["오늘 하나 깨달았어요"]')")" "S53 버튼"
 t "meta.gag 없으면 잡는다" "$(run "$(mk sc_gag "$SCOK"'
 d["meta"].pop("gag")')")" "S52 meta.gag"
 t "SC 는 F-로테이션을 안 받는다 (S12 무발동)"   "$(echo "$(run "$(mk sc_rot "$SCOK")")" | grep -c 'S12')" "^0$"
+t "tag(펀치 뒤 한 박자)는 통과한다" \
+  "$(run "$(mk sc_tag "$SCOK"'
+tg=dict(sc[-2]); tg["beat"]="tag"; tg["n"]=9
+d["cuts"].insert(d["cuts"].index(sc[-1]), tg)')")" "계약 통과"
+t "tag 가 turn 앞이면 잡는다" \
+  "$(run "$(mk sc_tagord "$SCOK"'
+sc[2]["beat"]="tag"')")" "S52 비트 순서"
 
 echo "▶ S55 SC 대사 문장 층 (REEL-SITCOM §2-5)"
 t "조크 설명어를 잡는다" "$(run "$(mk s55_ex "$SCOK"'
