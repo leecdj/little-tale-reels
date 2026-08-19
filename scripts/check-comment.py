@@ -200,7 +200,11 @@ def main() -> int:
         d = d.rstrip("/")
         if not os.path.isdir(d):
             continue
-        kind = "reel" if os.path.exists(os.path.join(d, "reel.mp4")) else "cardnews"
+        # 🔴 `reel.mp4` 로 가르면 안 된다 — mp4 는 커밋 대상이 아니라서 **워크트리·새 클론에서는
+        #    릴스가 전부 카드뉴스로 잡힌다**(2026-08-20 병합 검증 중 발견). 카드뉴스 규칙 A2 가
+        #    릴스 캡션에 잘못 걸려서 멀쩡한 편이 실패로 뜬다.
+        #    커밋되는 대본 파일로 가른다: 릴스=storyboard.json · 카드뉴스=slides.json
+        kind = "reel" if os.path.exists(os.path.join(d, "storyboard.json")) else "cardnews"
         name = os.path.basename(d)
         errs: list[str] = []
         warns: list[str] = []
