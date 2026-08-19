@@ -133,7 +133,7 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 | **R24** | 아이 호칭 | 서술문이 아이를 부름 (`친구들`·`어린이 여러분`·`얘들아`·`우리 친구`). **인용 대사는 제외** | `T1` — 수신자는 부모다 |
 | **R25** | 병치 누락 | `series: B`인 편에 `compare`/`before_after` 장이 없음 | `T3` |
 | **R26** | 약속 무라벨 | cta 장에 `cta_promise` 없음 또는 오값 (`negative`\|`regular`\|`none`) | `T5` |
-| **R40** | 밀도 무라벨 | `meta.json` 이 없음·`recipe` 무라벨·모르는 레시피 값 · `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 가 근거 원장(`data/trends/`·`docs/EXTERNAL-FACTS.md`·`docs/audits/`) 밖이거나 레포에 없음. **정보형 R1~R6 + 역질문형 R8 전용 — 토론형 R7 만 적용 범위 밖** | `T17` — **라벨 없으면 영영 판정 불가** |
+| **R40** | 밀도 무라벨 | `meta.json` 이 없음·`recipe` 무라벨·모르는 레시피 값 · `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 가 근거 원장(`data/trends/`·`docs/EXTERNAL-FACTS.md`·`docs/audits/`) 밖이거나 레포에 없음. **정보형 R1~R6 + 역질문형 R8 전용 — 토론형 R7 만 적용 범위 밖.** 🔴 `kind:"intro"`(프로필 고정 핀 커버 3칸, [ADR-0024](decisions/0024-intro-class-pinned-trio.md))는 규칙 전체가 면제 — `recipe` 가 설계상 없는 레이아웃 고정 세트라 그 자리에 밀도를 놓을 수 없다 | `T17` — **라벨 없으면 영영 판정 불가** |
 | **S54** | 밀도 무라벨 (릴스 F3) | `storyboard.json` `meta.density` 위와 같음(출처 원장 제한 포함). **F3 전용 — 나머지 형식(F1·F2·SC)은 전부 적용 범위 밖** | `T17` |
 
 > 🔴 **R22·R26은 "금지"가 아니라 "라벨 강제"다.** 무엇을 썼는지 적게 만드는 것이
