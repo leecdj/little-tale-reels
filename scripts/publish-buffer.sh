@@ -114,6 +114,27 @@ else
   done
 fi
 
+# ── 인스타 메타데이터 (2026-08-20 신설) ────────────────────────────────────────
+# 🔴 `metadata.instagram.type` 은 **필수**다. 없이 보내면 Buffer 가 이렇게 거절한다:
+#      Invalid post: Instagram posts require a type (post, story, or reel).
+#    12편을 그대로 밀었다가 12번 다 거절당했다(2026-08-20). 실패는 원장에 안 적히므로
+#    Buffer 에는 아무것도 안 들어갔지만, R2 업로드는 12번 다 돌았다.
+# 🔴 인스타가 받는 값은 **`post` · `story` · `reel` 셋뿐**이다. `PostType` enum 에는
+#    `carousel` 도 있지만 그건 **다른 플랫폼용**이고, 인스타에 보내면 거절한다:
+#      Instagram does not support the 'carousel' post type.
+#    8장짜리 카드뉴스도 `post` 다 — 여러 장이라는 건 assets 개수가 말한다.
+#    (2026-08-20 실측 — enum 에 있다고 그 채널이 받는다는 뜻이 아니다)
+if [ "$KIND" = "reel" ]; then IG_TYPE="reel"; else IG_TYPE="post"; fi
+
+# 🔴 **첫 댓글이 API 에 있다** — `metadata.instagram.firstComment`.
+#    유료 플랜 UI 기능으로만 알고 있었는데 스키마에 필드가 있다(2026-08-20 인트로스펙션).
+#    `comment.txt` 가 있으면 같이 보낸다. 우리 릴스는 착지 투표를 첫 댓글로 받는다.
+IG_COMMENT=""
+if [ -f "$DIR/comment.txt" ] && [ -s "$DIR/comment.txt" ]; then
+  IG_COMMENT="
+      firstComment: $(jq -Rs . < "$DIR/comment.txt")"
+fi
+
 if [ -n "$AT" ]; then SCHED="mode: customScheduled
     dueAt: $(q "$AT")"; else SCHED="mode: addToQueue"; fi
 
@@ -155,6 +176,10 @@ MUTATION="mutation CreatePost {
     channelId: $(q "$CHANNEL_ID")
     schedulingType: automatic
     $SCHED
+    metadata: { instagram: {
+      type: $IG_TYPE
+      shouldShareToFeed: true$IG_COMMENT
+    } }
     assets: [$ASSETS]
   }) {
     ... on PostActionSuccess { post { id text } }
