@@ -76,6 +76,8 @@ def fields(d):
             out[k] = (meta[k], lambda v, k=k: meta.__setitem__(k, v))
 
     meta_key("title")
+    # 커버(훅) 제목은 상단 띠와 **다른 글**이다 — 없으면 title 을 쓴다(재고 편 호환)
+    meta_key("coverTitle")
     for c in cuts:
         # 옛 대본은 vo 가 문자열일 수 있다 — 문자열은 갈아 끼울 수 없으니 먼저 배열로 만든다
         if isinstance(c.get("vo"), str):
@@ -147,7 +149,10 @@ def export(folder, quiet=False, force=False):
     L.append("## ① 고정 제목 — 본문 컷 전부 상단 띠 + 커버(썸네일)")
     if "title" in f:
         L.append(f"title = {f['title'][0]}"
-                 f"    # ({len(f['title'][0])}/{cs.TITLE_MAX}자)")
+                 f"    # ({len(f['title'][0])}/{cs.TITLE_MAX}자) 본문 컷 상단 띠")
+    if "coverTitle" in f:
+        L.append(f"coverTitle = {f['coverTitle'][0]}"
+                 f"    # ({len(f['coverTitle'][0])}/{cs.TITLE_MAX}자) 훅 커버·썸네일 — 없으면 title")
     L.append("")
     L.append("## ② 자막 — 화면에서 «읽히는» 유일한 글. 한계는 글자수가 아니라 폭이다:")
     # 🔴 목소리를 얹는 편은 상한이 다르다 — 3초 자리에 «읽히는» 폭이 아니라 «말해지는» 폭이다

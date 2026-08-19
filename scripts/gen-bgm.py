@@ -207,6 +207,228 @@ MOOD_BY_EMOTION = {
 }
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Lyria 3 — 편마다 «상황에 맞는» 곡을 진짜 음악 모델로 만든다 (2026-08-19 사용자 확정)
+#
+# 왜 바꿨나: 위의 사인파 합성은 **사건이 안 일어난다.** 실측(깜깜한방 재료로 비교):
+#     온셋 밀도  사인파 0.9회/초  ·  Lyria 2.7~4.0회/초   ← 3~4배
+#   사용자 판정도 같았다 — 「노래가 별로야, 청각적으로 몰입감을 주는 노래가 아니네」,
+#   「드라마처럼, 잔잔하지 않아야 해」. 얇은 게 아니라 **비어 있는** 것이었다.
+#
+# 🔴 프롬프트는 **대본에서 파생한다.** 사람이 매번 고르지 않는다 — 위 `MOOD_BY_EMOTION`
+#    과 같은 규율이다. 다만 그 표는 **마지막 컷 감정 하나**만 봐서, 밤에 무서워하는
+#    편(깜깜한방)이 마지막이 «기쁨»이라는 이유로 `bright`(밝은 장조)를 받았다.
+#    여기서는 **감정 곡선 전체 + 무대(theme) + 형식**을 태운다. 곡선이 곧 드라마다.
+#
+# 🔴 드라마 강도는 **고정**이다. 편마다 바뀌는 건 «색»(악기·무대)이지 «세기»가 아니다.
+#    3안 청음에서 이긴 B안의 성질을 그대로 뼈대로 굳혔다 — 스타카토 아티큘레이션 ·
+#    악기 많이 · 타악으로 박아주기 · 끝으로 갈수록 세짐(실측 +4.9dB).
+#
+# 비용: $X/곡 (Lyria 3 Clip 30s · 공식 가격표 2026-08-19 확인). 릴스 1편 원가
+#    $X 대비 3%. 🔴 그래도 **캐시한다** — 재합성은 한 편에 여러 번 돈다.
+# 🔴 모델은 **편 길이가 고른다.** 짧은 걸 쓰면 뒤가 조용히 잘린다 —
+#    합성은 성공하고 마지막 몇 초만 무음이라 **아무도 못 잡는다**(ffmpeg 은 -t 가 원본보다
+#    길면 원본 길이만 낸다. 오류가 아니다).  실측 2026-08-19:
+#      lyria-3-clip-preview  →  30.72초  ·  $X
+#      lyria-3-pro-preview   →  65.41초  ·  $X
+LYRIA_MODELS = [("lyria-3-clip-preview", 30.7, 0.04),
+                ("lyria-3-pro-preview", 65.4, 0.08)]
+
+
+def lyria_model_for(sec):
+    """(모델, 단가) — 편 길이를 담을 수 있는 **가장 싼** 모델."""
+    for name, cap, price in LYRIA_MODELS:
+        if sec <= cap - 0.5:                 # 0.5초는 페이드·반올림 여유
+            return name, price
+    return LYRIA_MODELS[-1][0], LYRIA_MODELS[-1][2]
+
+# 감정 → 곡이 그 자리에서 무엇을 하나. 대본 감정 이름은 acting-map 과 같은 어휘다.
+_ARC = {
+    "좌절": "sinking, weight pressing down",
+    "호기심": "tiptoeing, small curious steps",
+    "전개": "unfolding, moving forward",
+    "다짐": "steadying, gathering resolve",
+    "관계": "warming, two voices meeting",
+    "기쁨": "bright release, opening up",
+    "이별": "aching, pulling away",
+    "쉼": "settling, letting go",
+    "놀이": "bouncing, mischief",
+    "안심": "easy and settled",
+    "불안": "uneasy, something is off",
+    "당황": "flustered, tripping over itself",
+    "폭로": "the reveal — everything lands at once",
+}
+
+# 무대 → 악기 색. 세기가 아니라 **색**만 바꾼다 (드라마 강도는 아래 뼈대가 고정).
+_PALETTE = {
+    "밤": "music box, celesta, hushed low strings, soft mallets",
+    "가족": "warm strings, felt piano, gentle horn",
+    "밀리네 동네": "pizzicato strings, clarinet, hand percussion, wood blocks",
+}
+_PALETTE_DEFAULT = "storybook orchestra — strings, glockenspiel, woodwinds"
+
+
+def lyria_prompt(folder):
+    """대본 → 영어 음악 프롬프트. (프롬프트, 초) 를 돌려준다."""
+    d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+    m = d.get("meta") or {}
+    cuts = [c for c in (d.get("cuts") or []) if c.get("kind") == "scene"]
+    sec = float(m.get("coverSec") or 0) + sum(float(c.get("sec", 0)) for c in cuts) \
+        + float(m.get("landSec") or 0) + float((d.get("cta") or {}).get("sec") or 0)
+    sec = round(sec, 1)
+
+    arc = [_ARC[e] for c in cuts if (e := c.get("emotion")) in _ARC]
+    # 곡선이 길면 앞·중간·끝 셋으로 줄인다 — 지시문이 길수록 모델이 다 못 듣는다
+    if len(arc) > 3:
+        arc = [arc[0], arc[len(arc) // 2], arc[-1]]
+    # 고음역 악기는 어느 편에나 들어간다 — 목소리 «위»에 앉는 자리가 비면 곡이 심심해진다.
+    # 무대별 팔레트와 겹치면 같은 악기를 두 번 부르게 되므로 합치면서 중복을 턴다.
+    _seen, _merged = set(), []
+    for w in (_PALETTE.get(m.get("theme"), _PALETTE_DEFAULT)
+              + ", glockenspiel, celesta, harp harmonics").split(", "):
+        if w not in _seen:
+            _seen.add(w); _merged.append(w)
+    palette = ", ".join(_merged)
+
+    # 🔴 SC(시트콤) 편은 «비트»가 곡의 뼈대다 — 평화·조임·반전·까불기가 초 단위로 박혀 있다.
+    #    이걸 안 태우면 build_sc 가 만들던 «반전 직전의 사이»가 사라진다 (릴스 세션 요청).
+    beats = ""
+    if m.get("format") == "SC":
+        try:
+            secs, _ = sections_of(folder)
+            names = [b for *_, b in secs if b]
+            if names:
+                beats = (f" Follow this comedic beat map in order: {', '.join(names)}. "
+                         f"Leave a beat of near-silence right before the reveal.")
+        except Exception:
+            pass
+
+    # 🔴 클립은 30초인데 편은 20~30초다. 뒤를 자르면 **고조를 잘라 버린다.**
+    #    그래서 「정점을 여기까지 올려라」를 초로 박아 우리 창 안에서 절정이 오게 한다.
+    peak = max(6, int(sec) - 4)
+
+    # 🔴 템포도 **장면이 정한다.** 104 고정이 불 끈 방 이야기에 그대로 걸렸다.
+    #    빠른 감정이 몇 개인지로 고른다 — 대본이 급하면 곡도 급하다.
+    fast = sum(1 for c in cuts if c.get("emotion") in ("놀이", "기쁨", "당황", "호기심"))
+    tempo = 78 + min(3, fast) * 9          # 78 · 87 · 96 · 105
+
+    # 🔴 **음악을 목소리가 «없는» 자리에 놓는다** (2026-08-19 실측으로 다시 씀).
+    #    첫 판은 사용자 주문(「드라마처럼, 잔잔하지 않게」)을 **모든 편에 상수로** 박았다 —
+    #    `busy, many instruments, never calm, 104 BPM`. 결과는 「다 이상한데, 너무 안 어울려」.
+    #    재보니 어긴 게 셋이었다:
+    #      · 우리 릴스는 **말이 79%** 를 덮는다 → 실무는 VO 가 많으면 편성을 **비운다**
+    #      · 음악 에너지의 **59% 가 말 대역(250~5kHz)** 에 있었다 → 정면충돌
+    #      · 고역(>5kHz) 이 **0.2%** → 탁하면서 동시에 심심하다
+    #    그래서 «세기»가 아니라 **«자리»**로 푼다: 저음은 목소리 아래, 반짝임은 목소리 위,
+    #    가운데는 비운다. 드라마는 악기 수가 아니라 **리듬과 셈여림**에서 나온다.
+    #    (실무 근거: voiceover-heavy 영상은 restrained melody · room in the midrange)
+    return (
+        f"Score for a children's animation short. A narrator speaks over this "
+        f"almost the entire time — the music must leave room for a voice. "
+        f"🔑 Arrangement: keep the midrange (250Hz-5kHz) mostly EMPTY. "
+        f"Put the melody HIGH and delicate ({palette}) "
+        f"and the weight LOW (soft upright bass, low piano, timpani rolls). "
+        f"Few instruments sounding at once — sparse, lots of air. "
+        f"Energy comes from RHYTHM and DYNAMIC SWELLS, not from stacking instruments. "
+        f"It should feel like it is going somewhere, never a static ambient pad. "
+        f"The piece moves through: {'; then '.join(arc)}. "
+        f"It should reach its emotional peak by {peak} seconds. "
+        f"Instrumental only — no vocals, no lyrics, no singing, no choir. "
+        f"Tempo around {tempo} BPM.{beats}"
+    ), sec
+
+
+def _lyria_key():
+    """GEMINI_API_KEY — 환경 우선, 없으면 마케팅 .env 의 마지막 값 (gen-voice.sh 와 같은 규율)."""
+    k = os.environ.get("GEMINI_API_KEY")
+    if k:
+        return k
+    env = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if os.path.exists(env):
+        for line in open(env, encoding="utf-8"):
+            if line.startswith("GEMINI_API_KEY="):
+                v = line.split("=", 1)[1].strip().strip('"').strip("'")
+                if v:
+                    k = v
+    return k
+
+
+def lyria_fetch(prompt, cache_dir, model):
+    """프롬프트 → 30초 mp3 경로. 같은 프롬프트면 **다시 결제하지 않는다.**
+
+    🔴 캐시가 필수인 이유: 재합성(`recompose-reel.sh`)은 한 편에 여러 번 돈다.
+       오늘 깜깜한방 하나에 5번 돌았다 — 캐시가 없으면 그게 그대로 5번 청구다.
+    """
+    import base64
+    import hashlib
+    import urllib.error
+    import urllib.request
+
+    h = hashlib.sha256((model + "|" + prompt).encode()).hexdigest()[:12]
+    os.makedirs(cache_dir, exist_ok=True)
+    dst = os.path.join(cache_dir, f"lyria-{h}.mp3")
+    if os.path.exists(dst) and os.path.getsize(dst) > 10000:
+        return dst, True                                  # (경로, 캐시적중)
+
+    key = _lyria_key()
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY 없음")
+    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{model}:generateContent?key={key}")
+    req = urllib.request.Request(url, data=body,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=180) as res:
+        d = json.loads(res.read())
+    for c in d.get("candidates", []):
+        for p in (c.get("content") or {}).get("parts", []):
+            if "inlineData" in p:
+                raw = base64.b64decode(p["inlineData"]["data"])
+                if len(raw) < 10000:
+                    raise RuntimeError(f"오디오가 너무 작다 ({len(raw)}바이트)")
+                open(dst, "wb").write(raw)
+                return dst, False
+    raise RuntimeError(f"오디오가 안 왔다 (finishReason="
+                       f"{[c.get('finishReason') for c in d.get('candidates', [])]})")
+
+
+def lyria_fit(src, out, sec):
+    """30초 클립을 편 길이로 자르고 끝을 접는다. 🔴 시작은 그대로 둔다 —
+       훅 3초가 곡의 도입이라 여기를 건드리면 첫인상이 바뀐다."""
+    have = float(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
+        capture_output=True, text=True).stdout.strip() or 0)
+    # 🔴 ffmpeg 은 -t 가 원본보다 길어도 **오류를 안 낸다** — 원본 길이만 내고 끝난다.
+    #    그러면 릴스 뒤쪽이 조용히 무음이 되고, 합성도 게이트도 다 통과한다.
+    if have < sec - 0.3:
+        raise RuntimeError(f"곡이 {have:.1f}초인데 편은 {sec:.1f}초다 — 뒤가 잘린다")
+    fade = min(1.2, sec * 0.08)
+
+    # 🔴 **보이스오버 카브** — 목소리 대역을 곡에서 파낸다.
+    #    사람 목소리는 250Hz~5kHz 에 산다. 우리 곡은 에너지의 **59%** 가 거기 있었고
+    #    말이 영상의 **79%** 를 덮으니 둘이 내내 같은 자리를 놓고 싸운다.
+    #    프롬프트로 「가운데를 비워라」를 지시해도 모델이 다 지키진 않으므로 **뒤에서 한 번 더 판다.**
+    #    · 1.2kHz 중심 · 2.6옥타브 폭 ≈ 290Hz~4.9kHz 를 -5dB
+    #    실무 권고는 2~4dB 인데, 그건 **이미 성긴 곡을 고른 뒤**의 값이다. 우리는 아직
+    #    곡 자체가 가운데에 몰려 있어 더 판다. 프롬프트가 자리를 잡으면 이 값을 줄여야 한다.
+    #    ⚠️ 레벨(-18dB)은 여기가 아니라 **합성**이 정한다 (compose-reel.sh) — 두 곳에서
+    #       각각 줄이면 얼마나 줄었는지 아무도 모른다.
+    # 첫 판은 중심을 1.2kHz 에 뒀는데 **거긴 에너지가 3.7% 뿐이었다** — 엉뚱한 데를 팠다.
+    # 옥타브별로 다시 재고 자리를 잡았다 (2026-08-19 · 깜깜한방 실측):
+    #     250~500Hz  33.7%  ← 음악에서 **제일 큰 대역**
+    #     500~1k     14.3%
+    #     1k~2k       3.7%   ← 첫 카브가 겨눴던 자리
+    # 그리고 같은 날 잰 **아이 목소리 기본음이 208~390Hz** 였다. 둘이 같은 음을 낸다.
+    # 그래서 ① 기본음 자리를 깊게 ② 명료도 대역을 얕게 ③ 위쪽은 살짝 올려 «반짝임»을 되찾는다.
+    # (고역은 잘린 게 아니라 원래 41dB 낮았다 — 상한은 15.8kHz 로 멀쩡하다)
+    carve = ("equalizer=f=350:t=o:w=1.3:g=-7,"      # ① 아이 목소리 기본음
+             "equalizer=f=1500:t=o:w=1.5:g=-3,"     # ② 자음·명료도
+             "treble=g=4:f=6000")                   # ③ 목소리 «위»는 안 겹친다
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-t", f"{sec:.2f}",
+                    "-af", f"{carve},afade=t=out:st={max(0, sec - fade):.2f}:d={fade:.2f}",
+                    "-ac", "2", "-b:a", "192k", out], check=True)
+
+
 def _write(out, raw):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1",
                     "-i", "pipe:0", "-b:a", "192k", out], input=raw, check=True)
@@ -242,7 +464,29 @@ def main():
     ap.add_argument("--sec", type=float)
     ap.add_argument("--mood", choices=sorted(MOODS))
     ap.add_argument("--from", dest="folder", help="대본에서 무드·길이를 파생한다")
+    ap.add_argument("--no-lyria", action="store_true",
+                    help="Lyria 를 안 쓰고 사인파 합성으로 만든다(오프라인·시험용)")
     a = ap.parse_args()
+
+    # 🔴 **Lyria 가 기본이다** (2026-08-19 사용자 확정). 아래 사인파 합성은 **폴백**으로 남는다 —
+    #    API 가 죽었을 때 무음보다 낫고, 오프라인에서 파이프라인이 안 멈춘다.
+    #    실패해도 절대 예외로 죽이지 않는다: BGM 은 릴스의 필수 부품이 아니다.
+    if a.folder and not a.no_lyria:
+        try:
+            prompt, sec = lyria_prompt(a.folder)
+            sec = a.sec or sec
+            model, price = lyria_model_for(sec)
+            src, hit = lyria_fetch(prompt, os.path.join(a.folder, ".bgm-cache"), model)
+            lyria_fit(src, a.out, sec)
+            print(f"✅ {a.out} · {sec:.1f}초 · {model}"
+                  f"{' (캐시 — 추가 결제 없음)' if hit else f' (신규 생성 ${price:.2f})'}"
+                  f" · 저작권/표기 없음(우리 생성)")
+            print(f"   🎵 {prompt[:110]}…")
+            print("   👤 편 폴더에 두면 합성이 대사 구간에서 자동으로 눌러 깝니다(더킹)")
+            return 0
+        except Exception as e:
+            print(f"⚠️ Lyria 실패 — 사인파 합성으로 갑니다: {e}", file=sys.stderr)
+
     if a.folder:
         _d = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
         if (_d.get("meta") or {}).get("format") == "SC":
