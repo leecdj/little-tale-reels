@@ -60,6 +60,12 @@ for c in d.get("cuts", []):
     # 🔴 참조가 하나도 없으면 밀리라도 붙인다 — «참조 없음»이 이 스크립트가 막는 사고다
     if not refs:
         refs = ["brand/assets/character/milli-cut.png"]
+    # 🔴 `cuts[].refExtra` — **표류한 컷의 구제책**. 캐릭터 시트는 «인물»만 잡는데,
+    #    와이드 컷은 시트를 붙여도 눈 스타일·색이 갈린다(마트편 컷7 실측). 그럴 때
+    #    **같은 편에서 잘 나온 컷**을 참조에 더하면 그 편의 확정된 화풍이 앵커가 된다.
+    extra = str(c.get("refExtra") or "").strip()
+    if extra and os.path.exists(os.path.join(ROOT, extra)):
+        refs.append(extra)
     print(f"{c['n']}\t{','.join(refs)}\t{'·'.join(who)}")
 PYEOF
 )"
