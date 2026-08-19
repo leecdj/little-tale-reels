@@ -289,6 +289,10 @@ def build(folder, only=None):
                 f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
                 f"nobody in this room is furniture:\n{ends}\n"
                 f"Each expression must read clearly at this size — eyebrows and mouth line first. "
+                f"🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a "
+                f"documentary — a face that is merely 'a bit' anything reads as nothing on a "
+                f"phone. Teeth may show, brows may go all the way, eyes may go wide. "
+                f"If you are unsure between a restrained version and a strong one, draw the strong one. "
                 f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
                 f"that is not written above, you are drawing the wrong shot."
                 + cast_block(d, c, who))
