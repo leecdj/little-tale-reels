@@ -85,11 +85,19 @@ def check_comment(text: str) -> tuple[list[str], list[str]]:
     body_wo = "\n".join(l for l in body.splitlines() if not l.strip().startswith("#"))
     paras = [p for p in re.split(r"\n\s*\n", body_wo.strip()) if p.strip()]
 
-    # B6 호흡 — 하한은 사용자 원고 3편(4·3·4 문단)이 정했다. 5는 «권장»이지 «규격»이 아니다
-    if len(paras) < 3:
-        err.append(f"B6 문단이 {len(paras)}개 — 최소 3개다. 덩어리로 붙이면 폰에서 안 읽힌다")
-    elif len(paras) < 5:
-        warn.append(f"B6 문단이 {len(paras)}개 — 5~7개가 권장이다")
+    # B6 호흡 — 🔴 2026-08-20 사용자 재판정: *「너무 길어. 첫댓글 N~3문단으로 강렬해야 해」*
+    #   첫 판은 7층을 7문단으로 폈다가 780자가 됐고 반려됐다. 층은 그대로, **배치를 접는다.**
+    #   상한은 사용자 원고(115·159·161자 / 3~4문단)가 정했다.
+    n_chars = len(body_wo.strip())
+    if not (2 <= len(paras) <= 4):
+        err.append(f"B6 문단이 {len(paras)}개 — **2~3문단**이다 (¶1 장면+막힘 / ¶2 못 한 말+교육관 / ¶3 질문+보기)")
+    elif len(paras) == 4:
+        warn.append("B6 문단이 4개 — 3개로 접는 게 기본이다")
+    if n_chars > 320:
+        err.append(f"B6 본문이 {n_chars}자 — 해시태그 빼고 **250자 안팎**이다. "
+                   f"길면 B3(창피)이 「더 보기」 아래로 밀려서 제일 센 줄을 아무도 못 본다")
+    elif n_chars > 280:
+        warn.append(f"B6 본문이 {n_chars}자 — 250자 안팎이 기본이다")
 
     # B2 안 되는 것 (경고) — 나열의 «형태»가 여럿이라 기계가 다 못 잡는다.
     #   사용자 원고에도 「«근데 왜?» / «그럼 이건 왜?» / 끝이 없더라고요」처럼
