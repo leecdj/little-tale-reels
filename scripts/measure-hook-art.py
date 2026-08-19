@@ -24,7 +24,6 @@ HEAD_ROWS = 0.72     # 머리는 위쪽에 있다 — 아래 28% 는 본다고 �
 MIN_RUN = 8          # 세로로 이만큼은 이어져야 «덩어리». 얇은 선(문틀·의자)을 뺀다
 COL_GAP = 25         # 이보다 벌어지면 다른 덩어리로 본다
 
-LAYOUTS = ("H1", "H2", "H4", "H5", "H6")
 
 
 def milli_bbox(path):
@@ -53,34 +52,14 @@ def _clamp01(v):
     return max(0.0, min(1.0, v))
 
 
-def fit_scores(path):
-    """5안의 적합도 점수. 높을수록 그 안에서 그림이 잘 산다.
-
-    🔴 H4 와 H5 는 일부러 서로 반대다 — 가운데 인물은 정사각 액자에 들어오고,
-       한쪽에 몰린 인물은 세로 스트립에 들어온다. 둘이 같이 이기는 일이 없다.
-    🔴 H1 과 H2 도 서로 반대다 — 종이가 아래를 덮느냐 위를 덮느냐가 반대이므로.
-    """
-    bb = milli_bbox(path)
-    if bb is None:
-        # 밀리를 못 찾았다고 막지 않는다. H6 만 상수로 남기고 나머지는 바닥.
-        # (밀리가 안 나오는 편이 있다 — 부모 손·뒷모습만 있는 장면)
-        return {"H1": 0.0, "H2": 0.0, "H4": 0.0, "H5": 0.0, "H6": 0.5}
-    hx = (bb[0] + bb[2]) / 2
-    vy = (bb[1] + bb[3]) / 2
-    off = abs(hx - 0.5)          # 가로 중앙에서 얼마나 벗어났나
-    return {
-        # H1 — 종이가 캔버스 아래 33.6% 를 덮는다. 머리가 위에 있을수록 안 가린다.
-        "H1": round(_clamp01(1 - vy / 0.55), 3),
-        # H2 — 종이가 위 31.9% 를 덮는다. 머리가 아래에 있을수록 안 가린다.
-        "H2": round(_clamp01((vy - 0.20) / 0.35), 3),
-        # H4 — 정사각 중앙 크롭. 가운데 있을수록 온전히 들어온다.
-        "H4": round(_clamp01(1 - off / 0.35), 3),
-        # H5 — 세로 스트립. 한쪽에 몰릴수록 스트립에 들어온다.
-        "H5": round(_clamp01(off / 0.28), 3),
-        # H6 — 흐려지므로 구도를 안 탄다. 사실상 바닥선이다.
-        "H6": 0.5,
-    }
-
+# 🔴 fit_scores() 는 2026-08-19 삭제됐다 — ADR-0038.
+#   「어느 안이 그림에 맞나」를 점수로 매겼는데, 정작 판단이 갈리는 두 편에서 틀렸다:
+#     · 떼쓰기 — 누운 아이에게 H5(세로 스트립)를 최고점으로 줬고 팔다리가 잘렸다.
+#       점수가 밀리의 «머리 가로 위치»만 보기 때문이다. 자세는 안 본다.
+#     · 읽어주는법 — 머리색이 탁한 갈색(168,105,83)이라 마스크가 아예 못 찾았다.
+#   16편 중 2편에서 사람 눈이 필요했고, 사람은 그림을 보고 2초면 판단한다.
+#   🔴 이 도구가 실제로 값을 하는 건 아래 h5_pos() 하나다 — 손으로 계산하기 성가신 숫자.
+#   안은 사람이 그림 보고 고른다.
 
 def h5_pos(path, canvas_h=1350, strip=460):
     """H5 의 imgPos 가로값. 밀리를 스트립 한가운데로 오게 하는 «NN%» 를 낸다.
@@ -113,22 +92,17 @@ def main():
             "file": p,
             "hx": round((bb[0] + bb[2]) / 2, 3) if bb else None,
             "vy": round((bb[1] + bb[3]) / 2, 3) if bb else None,
-            "scores": fit_scores(p),
             "h5_imgPos": h5_pos(p),
         }
         out.append(rec)
         if not as_json:
-            s = rec["scores"]
-            best = max(LAYOUTS, key=lambda k: s[k])
             print(f"{p}")
             print(f"  밀리 가로 {rec['hx']} · 세로 {rec['vy']}")
-            print("  " + " · ".join(f"{k} {s[k]}" for k in LAYOUTS) + f"  → 최고 {best}")
             print(f"  H5 imgPos: {rec['h5_imgPos']}")
     if as_json:
-        # 한 장이면 점수를 top-level 로도 펼친 객체(그레핑·후속 태스크 둘 다 편하게),
-        # 여러 장이면 배열 그대로.
-        flat = {**out[0], **out[0]["scores"]} if len(out) == 1 else out
-        print(json.dumps(flat, ensure_ascii=False, indent=2))
+        # 한 장이면 객체, 여러 장이면 배열 — 그레핑도 후속 처리도 이쪽이 편하다.
+        # (점수를 top-level 로 펼치던 처리는 fit_scores 와 함께 없앴다 — ADR-0038)
+        print(json.dumps(out[0] if len(out) == 1 else out, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
