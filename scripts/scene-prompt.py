@@ -83,7 +83,9 @@ Nothing else changes — same pose, same shoulders, same background, same framin
 SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
 
 # 프롬프트 본문이 영어라 배우도 영어로 부른다. 시트 서명과 같은 사람을 가리켜야 한다.
-EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER"}
+# 🔴 시트콤 신규 배우(ADR-0037): 토리·오냐(할머니). 시트의 서명 머리글과 같은 낱말이어야 한다.
+EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER",
+      "토리": "Tori", "오냐": "Grandma Onya"}
 
 
 def signatures():
@@ -98,12 +100,34 @@ def signatures():
         if not line.strip():
             continue
         head = line.split()[0]
-        if head in ("밀리", "엄마", "아빠"):
+        if head in ("밀리", "엄마", "아빠", "토리", "오냐"):
             who = head
             out[who] = line[len(head):].strip()
         elif who:
             out[who] += " " + line.strip()
     return out
+
+
+# 🔴 **화풍·배우 색 앵커** (2026-08-19 · 사용자 판정 「밀리 머리·화풍이 계속 바뀐다」).
+#    파이프라인이 재해석을 세 번 통과한다(시트→장면 · 장면→장면 체인 · 그림→클립) —
+#    텍스트로 잠그지 않은 것은 매번 새로 주사위다. 색은 시트에서 **실측**한 HEX 다
+#    (밀리 머리 #E07850 · 토리 머리 #603830 — brand/assets/character/*-cut.png 상단 표본).
+STYLE_ANCHOR = (
+    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
+    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "The two children's hair colours must stay clearly different.")
+
+
+def lighting_block(d):
+    """편 전체의 **조명 앵커** (`meta.lighting`) — 컷마다 조명을 새로 지으면 배우 얼굴이 바뀐다.
+
+    🔴 2026-08-19 리서치 이식: «조명 방향·색이 크게 바뀌면 모델이 프롬프트에는 맞는
+    **다른 얼굴**을 만든다» (magichour.ai·kittl 2026 캐릭터 일관성 가이드 — 둘이 같은 결론).
+    props 와 같은 처방이다: 작가는 meta 에 한 번만 쓰고, 여기가 모든 컷에 주입한다."""
+    lt = str((d.get("meta") or {}).get("lighting") or "").strip()
+    return f"LIGHTING (IDENTICAL in every cut of this episode — do not restyle): {lt}\n" if lt else ""
 
 
 def props_block(d):
@@ -132,7 +156,7 @@ def cast_block(d, cut, who=None):
     sig = signatures()
     if who is None:
         text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
-        who = ["밀리"] + [n for n in ("엄마", "아빠") if n in text]
+        who = ["밀리"] + [n for n in ("엄마", "아빠", "토리", "오냐") if n in text]
     lines = "\n".join("· " + sig[n] for n in who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
@@ -204,6 +228,8 @@ def build(folder, only=None):
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d)
+                + lighting_block(d)
+                + STYLE_ANCHOR + "\n"
                 + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
                 f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "

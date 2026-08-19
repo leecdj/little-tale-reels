@@ -18,7 +18,23 @@
 #   --no-voice  나레이션을 만들지 않는다(무음 편 · ADR-0006 원안)
 #   --keep      texts.edit.txt 를 되박지 않고 storyboard.json 그대로 다시 굽는다
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+
+# 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
+#    실행이 「line 46: 를: command not found」로 죽었다 — bash 는 스크립트를 통째로 읽지
+#    않고 **바이트 오프셋으로 이어 읽어서**, 실행 중에 내용이 바뀌면 옛 오프셋이 새 내용의
+#    글자 중간을 가리킨다. 더 나쁜 건 exit 0 으로 «반쯤 된 채» 끝난다는 것 — 프레임은
+#    새것인데 mp4 는 옛것이었다. 그래서 시작하자마자 **자기를 임시본으로 복사해 exec** 한다.
+#    사본은 스크립트 위치가 다르므로 LT_ROOT 로 레포 루트를 물려준다 (CLAUDE.md ④ 의 변종:
+#    포트·임시파일만이 아니라 **스크립트 파일 자체**도 세션 간 공유 자원이다).
+if [ -z "${LT_SELF:-}" ]; then
+  LT_ROOT="${LT_ROOT:-$(cd "${LT_ROOT:-$(dirname "$0")/..}" && pwd)}"
+  _self="$(mktemp "${TMPDIR:-/tmp}/lt-self.$$.XXXXXX")"
+  cp "$0" "$_self"
+  LT_SELF=1 LT_ROOT="$LT_ROOT" exec bash "$_self" "$@"
+fi
+rm -f "$0" 2>/dev/null || true   # 사본은 fd 로 이미 열려 있어 지워도 끝까지 돈다
+unset LT_SELF                    # 🔴 자식 스크립트도 자기 가드를 타야 한다 — 물려주면 자식은 무방비다
+ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위치로 파생하면 깨진다
 DIR="${1:?폴더 경로가 필요합니다}"
 shift || true
 NO_VOICE=0; KEEP=0
@@ -38,12 +54,11 @@ if [ "$KEEP" = "0" ]; then
   python3 scripts/edit-texts.py --apply "$DIR"
 fi
 
-# ② 계약 — 고친 글자가 규격을 깨지 않았나 (폭·자수·해요체·상대 명시 S28)
+# ② 계약 1차 — 고친 «글자»가 규격을 깨지 않았나 (폭·자수·해요체·상대 명시 S28).
+#    🔴 여기서는 글자만 본다 — 타이밍(S38·S40·S47)은 음성이 자리를 다시 잰 **뒤**의
+#    2차가 권위다. 1차를 없애면 잘못된 글자에 TTS 돈을 먼저 쓰게 되고, 2차를 없애면
+#    아래 사고가 돌아온다.
 python3 scripts/check-storyboard.py "$DIR"
-
-# ③ 자막 프레임 재렌더 → ④ 픽셀 게이트
-./scripts/render-reel-frames.sh "$DIR" | tail -3
-python3 scripts/check-render.py --reel "$DIR"
 
 # ⑤ 나레이션 — **바뀐 줄만** 다시 굽는다. voice/ 가 없는 편은 건드리지 않는다(무음 편)
 if [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ]; then
@@ -56,6 +71,17 @@ fi
 #      음성 길이가 바뀌었는데 cuts[].voSec 이 옛 값이면 make-srt·compose 가 낡은 자리를 써서
 #      «자막과 말이 어긋난다»가 그대로 돌아온다. 프레임은 글자만 담으므로 다시 안 굽는다.
 [ -f scripts/fit-to-voice.py ] && python3 scripts/fit-to-voice.py "$DIR" | tail -2
+
+# ② 계약 2차 — **확정된 타이밍**으로 다시 본다 (2026-08-19 · 발행 세션 신고로 순서 정정).
+#    옛 순서는 계약이 fit-to-voice **앞**이라, 음성을 짧게 다시 구워도 cuts[].sec 이
+#    옛 값인 채 검사에 들어가 «고쳐진 뒤인데도 옛 숫자로 막혔다» (깜깜한방 컷3 실측:
+#    음성 5.98→3.57초로 고쳤는데 S38 이 6.13초라며 반려 → fit 을 손으로 돌리니 통과).
+#    재합성이 자기가 방금 만든 값을 못 읽는 구조였다.
+python3 scripts/check-storyboard.py "$DIR"
+
+# ③ 자막 프레임 재렌더 → ④ 픽셀 게이트
+./scripts/render-reel-frames.sh "$DIR" | tail -3
+python3 scripts/check-render.py --reel "$DIR"
 
 # ⑥ 편집 팩 — SRT·캡션도 같이 갈아준다. 안 하면 CapCut 자막이 옛 문장으로 남는다
 python3 scripts/make-srt.py     "$DIR" | head -1

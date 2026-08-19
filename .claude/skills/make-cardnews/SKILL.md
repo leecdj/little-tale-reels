@@ -94,6 +94,12 @@ R7을 골랐으면 `meta.json` 에 `recipe: "R7"` 과 **`fork: "받아주기 / �
 - **8장 기본**(7~9장 허용 — `DESIGN-STANDARD` §1과 동일). 각 장 한 메시지. cta는 팔로우 1 + 소프트 링크 1.
 - **1장 훅은 후보 5개를 만들어 택1한다**(cardnews-writer "훅 후보" 절). 후보와 택1 이유를
   `03_hooks.md`에 남긴다 — 1장이 스크롤을 못 멈추면 나머지 7장은 아무도 안 본다.
+- 🔴 **`density` 세 값은 여기서 정한다** (2026-08-19). 어느 문장이 「검색하면 안 나오는가」는
+  카피를 쓴 사람만 안다 — 렌더할 때 뒤늦게 고를 수 있는 값이 아니다. Phase 3 끝에
+  `output/drafts/{slug}/meta.json` 을 만들어 `density.{kind,claim,source}` **셋을 먼저 적는다**
+  (나머지 필드는 Phase 4에서 채운다). 갈래·쓰는 법은 `cardnews-writer` 「정보 밀도」 절.
+  🔴 이 순서가 거꾸로였다 — Phase 3-6 심판이 이 값을 읽는데 `meta.json` 은 Phase 4에서야
+  처음 쓰였고, 첫 실행이면 읽을 게 없었다.
 
 ## Phase 3-5: 카피 검수 (humanizer + 자가채점 — 렌더 전 게이트)
 
@@ -203,7 +209,7 @@ Agent(subagent_type="copy-referee", model="opus")
 | 1 | `voice.md` §1-5 톤 기준선 | 기준. 사람이 한 번 정한다 |
 | 2 | `data/banned-phrases.tsv` + 규칙 16 | **이미 반려된** 표현. 확실하고 빠르다 |
 | 3 | `copy-referee` | **목록에 없는 새** 은유. 이것만 잡는다 |
-| 4 | `manuscript-referee` (Phase 3-6) | **8장을 이어 읽은 산문 한 편** — 편 단위 서사: 소재가 끝까지 가는가 · 처방에 순서가 있는가 · 제품 압력이 대사를 굽혔는가. 위 세 층은 문장 하나·필드 하나·장 하나를 본다 — 편 전체를 이어 읽는 층은 여기뿐이다 |
+| 4 | `manuscript-referee` (Phase 3-6) | **8장을 이어 읽은 산문 한 편** — 편 단위 서사: 소재가 끝까지 가는가 · 처방에 순서가 있는가 · 제품 압력이 대사를 굽혔는가 · 검색하면 안 나오는 문장이 있는가(④ 밀도) + 시간 가치 두 질문(오늘 밤 뭐가 달라지나 · 다시 볼 이유가 늘었나). 위 세 층은 문장 하나·필드 하나·장 하나를 본다 — 편 전체를 이어 읽는 층은 여기뿐이다 |
 
 ### (2) 자가채점 — 스펙 준수도만
 방법론 출처: `social-media-skills/post-scorer`(내 성과 패턴에 대고 초안을 채점).
@@ -243,11 +249,13 @@ python3 scripts/extract-manuscript.py output/drafts/{slug}
 **2) 심판 호출.**
 ```
 Agent(subagent_type="manuscript-referee")
-  입력: output/drafts/{slug}/manuscript.txt 경로 + 레시피 한 낱말(`정보형` | `토론형`)
+  입력: output/drafts/{slug}/manuscript.txt 경로
+      + 레시피 한 낱말(`정보형` | `토론형`)
+      + meta.json 의 `density.claim` 한 줄 · `density.source` 경로 (문자열로 — **Phase 3 끝에 적힌 값**이다)
   출력: output/drafts/{slug}/manuscript-verdict.md
 ```
-🔴 **경로와 레시피 낱말 둘만 넘긴다.** `slides.json`·`caption.txt`·`meta.json`·렌더 PNG·
-이전 판정문을 주지 않는다 — 장 경계를 보면 "장마다 말은 되네"에 속는다.
+🔴 **넘기는 건 넷뿐이다** — 경로 · 레시피 낱말 · `density.claim` · `density.source`.
+`slides.json`·`caption.txt`·`meta.json` 파일 자체·렌더 PNG 는 여전히 안 넘긴다.
 
 > 🔴 **레시피를 같이 넘기는 이유** (2026-08-18 신설): 채점 ②가 레시피에 따라 갈린다.
 > **정보형은 «처방이 여럿이면 순서가 있는가»**, **토론형은 «본문이 한쪽을 골라버렸는가»** 를 묻는다.
@@ -255,6 +263,11 @@ Agent(subagent_type="manuscript-referee")
 > 산문만 보고는 두 포맷을 안전하게 못 가른다(갈림길 문단과 `compare` 문단이 둘 다
 > «대비되는 말 두 개»로 보인다). 낱말 하나는 **장 경계를 안 드러내므로** 이 게이트의
 > 존재 이유를 해치지 않는다. `meta.json` 의 `recipe` 가 `R7` 이면 `토론형`, 아니면 `정보형`.
+
+> 🔴 **density 두 값이 예외인 이유** (2026-08-19): 심판은 `meta.json` 을 못 여는데
+> (장 경계를 보면 「장마다 말은 되네」에 속는다) 밀도 판정에는 그 한 줄이 필요하다.
+> 레시피 낱말과 같은 취급이다 — **장 경계를 드러내지 않는 문자열**이라 이 게이트의
+> 존재 이유를 안 깬다.
 
 🔴 **실패면 Phase 4로 가지 않는다.** 이게 이 절의 존재 이유다.
 
@@ -281,11 +294,20 @@ Agent(subagent_type="manuscript-referee")
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
  "recipe":"R3","casting":"아빠","palette":"P2","texture":["rip","tape"],
  "title":"같은 놀이만 반복하는 아이",
+ "density":{"kind":"quote","claim":"저도 그날은 더 안 물었어요.","source":"data/trends/2026-08-18-questions-ranked.md"},
  "music":"Joe Hisaishi — One Summer's Day"}
 ```
 
+🔴 **`density` 는 Phase 3 에서 이미 적혀 있다.** Phase 4 는 나머지 필드를 채울 뿐이고,
+이 세 값을 여기서 처음 만들지 않는다 (`check-slides.py` 규칙 40 · `SCORECARD` T17):
+- `density.kind` — `quote`(부모가 실제로 쓴 말) | `threshold`(4~8세 **안에서** 갈리는 조건) | `caveat`(언제는 안 통하는지) | `observation`(특정 아이·특정 집에서 실제로 관찰된 것 — 2026-08-19 재판정으로 신설, `docs/audits/2026-08-19-density-labeling.md`)
+- `density.claim` — 그 항목을 실은 **화면의 문장 그대로**. 본문에 없으면 규칙 40 이 유령 인용으로 잡는다
+- `density.source` — 근거 원장 안의 레포 상대경로. `data/trends/` · `docs/EXTERNAL-FACTS.md` · `docs/audits/` **셋뿐이다**
+
 - `pillar`·`subtopic` 은 `docs/TOPICS.md` 의 표기와 **글자 그대로** 같아야 한다 (다르면 커버리지 맵에서 유령 칸이 된다)
-- `recipe` 는 `R1`~`R6`, `palette` 는 `P1`~`P4` 정본 표기만 쓴다
+- `recipe` 는 `R1`~`R8`, `palette` 는 `P1`~`P4` 정본 표기만 쓴다. 🔴 **`recipe` 는 필수다** —
+  없거나 모르는 값이면 규칙 40 이 실패시킨다(밀도를 걸 편인지 판정할 수 없어서다).
+  밀도가 붙는 범위는 `R1`~`R6` + `R8`, 빠지는 건 토론형 `R7` 하나다
 - `texture` 는 질감 축 5종(`rip`·`grid`·`tape`·`hl`·`arrow`) 중 **편당 2개**를 고른다.
   `check-slides.py`의 A6가 직전 편과 같은 조합(순서 무관)이면 실패시키니, 직전 편과 겹치지 않게
   고른다. 렌더 캡처의 `?tx=` 파라미터에 넘기는 값과 **글자 그대로 같아야 한다** (Phase 4-2 참고).

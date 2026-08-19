@@ -53,6 +53,14 @@ JSON
 
 #육아팁 #질문육아 #리틀테일
 CMT
+  # 🔴 2026-08-19: 규칙 40 이 **레시피 라벨을 요구**하게 됐다(meta.json·recipe 가 없으면 실패).
+  #    전에는 라벨이 없으면 규칙이 통째로 안 돌아서 «meta.json 을 지우는 쪽»이 라벨을 쓰는
+  #    쪽보다 쌌다 — 규칙에 오프 스위치가 달려 있었다. 그래서 기준선 픽스처도 라벨을 갖는다.
+  #    claim 은 mk() 훅의 실제 인용구, source 는 근거 원장(data/trends) 안의 실재 파일이다.
+  cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1",
+ "density":{"kind":"quote","claim":"\u201c정말이야?\u201d","source":"data/trends/2026-08-17-questions.md"}}
+JSON
   echo "$d"
 }
 
@@ -64,8 +72,12 @@ open(p,"w",encoding="utf-8").write(s.replace(sys.argv[2],sys.argv[3],1))
 PY
 }
 
-run() { python3 scripts/check-slides.py "$1" 2>&1; }
-code() { python3 scripts/check-slides.py "$1" >/dev/null 2>&1; echo $?; }
+# 🔴 `--log /dev/null` 로 실제 제작 로그(data/log.jsonl)에서 격리한다 — mk() 가 meta.json 을
+#    갖게 되면서 이력 규칙(A1 레시피·A3 캐스팅·A7 훅)이 **살아 있는 로그**를 상대로 돌기
+#    시작했다. 그러면 다른 세션이 편 하나를 기록할 때마다 내용 규칙 테스트가 무더기로 깨진다.
+#    이력 규칙 자체는 아래 runlog·run6·runhook 블록이 전용 로그로 따로 본다.
+run() { python3 scripts/check-slides.py "$1" --log /dev/null 2>&1; }
+code() { python3 scripts/check-slides.py "$1" --log /dev/null >/dev/null 2>&1; echo $?; }
 
 echo "▶ check-slides.py"
 
@@ -154,7 +166,7 @@ meta() { # meta <폴더> <recipe> <casting> <palette>
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
  "recipe":"$2","casting":"$3","palette":"$4","title":"테스트",
- "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 }
 runlog() { python3 scripts/check-slides.py "$1" --log "$LOG" 2>&1; }
@@ -171,9 +183,14 @@ t "A3 최근 3편 전부 엄마인데 또 엄마면 실패" "$(runlog "$D")" "A3
 D="$(mk hist-a4)"; meta "$D" R1 아빠 P4
 t "A4 직전 편과 같은 팔레트는 실패" "$(runlog "$D")" "A4 팔레트"
 
-D="$(mk hist-none)"
+D="$(mk hist-none)"; rm "$D/meta.json"
 t "meta.json 없으면 이력 검사를 건너뛰고 안내한다" "$(runlog "$D")" "meta.json"
-t "meta.json 없어도 통과 판정은 유지" "$(python3 scripts/check-slides.py "$D" --log "$LOG" >/dev/null 2>&1; echo $?)" "^0$"
+# 🔴 2026-08-19 뒤집힘 — 예전엔 «meta.json 이 없어도 통과 판정은 유지»가 계약이었다.
+#    그게 규칙 40 의 오프 스위치였다: 라벨을 안 쓰는 것보다 파일을 지우는 게 쌌다.
+#    이제 규칙 5는 그대로 «수동»으로 넘기고(이력은 사람이 본다), 규칙 40 이 실패시킨다.
+t "meta.json 이 없으면 규칙 40 이 실패시킨다" \
+  "$(python3 scripts/check-slides.py "$D" --log "$LOG" 2>&1)" "40 밀도.*meta.json 이 없습니다"
+t "meta.json 없음은 exit 1" "$(python3 scripts/check-slides.py "$D" --log "$LOG" >/dev/null 2>&1; echo $?)" "^1$"
 
 # 🔴 폐기 규칙 부활 방지 — 1장 스타일 번갈기는 2026-08-06 폐기(RECIPES.md 규칙 2)
 t "A2(1장 스타일)는 존재하지 않는다" "$(grep -c 'slide1_style' scripts/check-slides.py)" "^0$"
@@ -202,7 +219,9 @@ cat > "$BADLOG" <<'JSONL'
 {이건 JSON이 아니다
 {"date":"2026-08-03","pillar":"P3","subtopic":"책 고르기","recipe":"R6","casting":"엄마","palette":"P4","title":"c"}
 JSONL
-D="$(mk hist-badline)"; meta "$D" R9 아빠 P2
+# 🔴 R9 를 쓰고 있었다(A1 충돌 회피용 «없는 값»). 규칙 40 이 모르는 레시피를 실패시키므로
+#    BADLOG 에 없는 **유효한** 값 R3 로 바꾼다.
+D="$(mk hist-badline)"; meta "$D" R3 아빠 P2
 OUT_BAD="$(python3 scripts/check-slides.py "$D" --log "$BADLOG" 2>&1)"
 t "깨진 로그 줄이 있어도 검수가 끝까지 돈다" "$OUT_BAD" "검수 통과"
 
@@ -221,7 +240,7 @@ meta_sub() { # meta_sub <폴더> <subtopic>
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"$2",
  "recipe":"R1","casting":"아빠","palette":"P2","title":"테스트",
- "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 }
 runlog5() { python3 scripts/check-slides.py "$1" --log "$LOG5" 2>&1; }
@@ -246,7 +265,7 @@ meta_tx() { # meta_tx <폴더> <질감 JSON 배열>
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"결말 바꾸기",
  "recipe":"R1","casting":"아빠","palette":"P2","texture":$2,"title":"테스트",
- "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 }
 run6() { python3 scripts/check-slides.py "$1" --log "$LOG6" 2>&1; }
@@ -264,7 +283,7 @@ D="$(mk tx-none)"
 cat > "$D/meta.json" <<'JSON'
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"결말 바꾸기",
  "recipe":"R1","casting":"아빠","palette":"P2","title":"질감없음",
- "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 t "texture 없으면 A6를 건너뛴다" "$(run6 "$D")" "✅ 검수 통과"
 
@@ -424,7 +443,7 @@ D="$(mk hist-self)"
 cat > "$D/meta.json" <<'JSON'
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
  "recipe":"R1","casting":"아빠","palette":"P2","texture":["rip","tape"],"title":"테스트",
- "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 t "이미 기록된 자기 편을 다시 검사해도 통과" \
   "$(python3 scripts/check-slides.py "$D" --log "$LOGS" 2>&1)" "✅ 검수 통과"
@@ -1110,7 +1129,7 @@ meta_intro() { # meta_intro <폴더> <recipe> <casting> <palette>
   cat > "$1/meta.json" <<JSON
 {"date":"2026-08-19","type":"cardnews","kind":"intro","pillar":"P1","subtopic":"제품소개",
  "recipe":"$2","casting":"$3","palette":"$4","title":"intro 테스트",
- "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+ "density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 }
 
@@ -1253,6 +1272,60 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
 
+echo "▶ 36 소급 적용 안 함 — 규칙 40 과 같은 기준일(2026-08-19 사용자 판정)"
+# 🔴 캐릭터 시트는 2026-08-18 확정이지만, 경계는 캘린더로 다시 안 쪼개고 규칙 40 과 같은
+#    생일(2026-08-19)을 쓴다. 날짜는 폴더명의 YYYY-MM-DD 접두사에서 읽는다(규칙 40 과 동일).
+#    🔴 표정(규칙 39, 건드리지 않음)까지 같이 걸리면 "✅ 검수 통과" 단언이 39 때문에 깨져서
+#    36 면제 판정을 못 본다 — 눈썹·입 두 갈래를 프롬프트에 넣어 39 를 미리 충족시킨다.
+BAD_DAD_PROMPT='Flat cartoon, Dad with SHORT DARK BROWN hair wearing a LIGHT BLUE SHIRT and grey trousers, raised eyebrows and a wide smile, no text'
+
+d="$(mk 2026-08-07-cast-old)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+out="$(run "$d")"
+t "36 면제: 신설일 이전 편은 시트 서명 없어도 안 잡는다" "$out" "✅ 검수 통과"
+t "36 면제: 안내 문구가 뜬다" "$out" "36 캐스팅\(면제\)"
+t "36 면제: 조용히 넘어가지 않는다 — 소급 적용 안 함 문구가 뜬다" "$out" "소급 적용 안 함"
+
+d="$(mk 2026-08-19-cast-new)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "36 경계(신설일 당일): 시트 서명 없으면 여전히 잡힌다" "$(run "$d")" "36 캐스팅: 1장.*Dad"
+
+d="$(mk 2026-08-18-cast-boundary)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+out="$(run "$d")"
+t "36 경계(신설 하루 전): 면제된다 — 소급 적용 안 함의 경계는 규칙 생일이다" "$out" "✅ 검수 통과"
+t "36 경계(신설 하루 전): 안내 문구가 뜬다" "$out" "36 캐스팅\(면제\)"
+
+d="$(mk cast-nodate-old)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+out="$(run "$d")"
+t "36 fail-closed: 폴더명에 날짜 접두사가 없으면 면제하지 않는다" "$out" "36 캐스팅: 1장.*Dad"
+if echo "$out" | grep -q "면제"; then
+  echo "  ✗ 36 fail-closed: 날짜 없는 폴더가 면제로 샜다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ 36 fail-closed: 날짜 없는 폴더는 면제 문구가 안 뜬다"
+fi
+
 echo "▶ 39 표정 — 화면에 선 사람은 표정을 연기한다 (2026-08-19 사용자 지시 「표정연기 일순위」)"
 # 🔴 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」 한 마디였다 — 그건 모델이 지시 없이도
 #    그리는 기본 얼굴이라 사실상 빈칸이다. 눈썹·입·눈 중 두 갈래를 요구해 그 한 마디를 막는다.
@@ -1289,7 +1362,7 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "사람이 없는 프롬프트는 안 건다"    "$(echo "$(run "$d")" | grep -c '39 표정')" "^0$"
 
-echo "▶ 40 정보 밀도 — 라벨만 적고 본문엔 없는 것·출처 없는 파일을 막는다 (T14)"
+echo "▶ 40 정보 밀도 — 라벨만 적고 본문엔 없는 것·출처 없는 파일을 막는다 (T17)"
 # 🔴 meta.json 에 recipe 를 채운 픽스처는 data/log.jsonl(실제 제작 로그)의 A1 레시피
 #    로테이션 검사에 걸릴 수 있다 — 이 레포의 최근 실제 편이 R1 이면 A1 이 "R1 중복"으로
 #    잡아 "✅ 검수 통과"가 안 뜬다(실측 확인). run7 과 같은 방식으로 --log /dev/null 로
@@ -1298,7 +1371,7 @@ run40() { python3 scripts/check-slides.py "$1" --log /dev/null 2>&1; }
 
 d="$(mk density-ok)"
 cat > "$d/meta.json" <<'JSON'
-{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 out="$(run40 "$d")"
 t "40 통과: 라벨·본문·출처가 다 이어져 있으면 안 잡는다" "$out" "✅ 검수 통과"
@@ -1312,14 +1385,24 @@ t "40 누락: density 가 없으면 잡는다" "$out" "40 밀도.*density"
 
 d="$(mk density-badkind)"
 cat > "$d/meta.json" <<'JSON'
-{"date":"2026-08-19","recipe":"R1","density":{"kind":"insight","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"insight","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 out="$(run40 "$d")"
 t "40 갈래: kind 가 세 값 밖이면 잡는다" "$out" "40 밀도.*kind"
 
+# 🔴 2026-08-19 재판정 — quote·threshold·caveat 세 갈래는 전부 원문(미국 대행 플레이북)에서
+#    그대로 옮긴 값이라, 이 계정이 가장 많이 쓰는 모양(특정 아이·특정 집에서 실제로 관찰된
+#    것)에 자리가 없었다. `observation` 이 네 번째 갈래다 (docs/audits/2026-08-19-density-labeling.md).
+d="$(mk density-observation)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"observation","claim":"“정말이야?”","source":"docs/EXTERNAL-FACTS.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 갈래: observation 은 네 번째 값으로 통과한다" "$out" "✅ 검수 통과"
+
 d="$(mk density-ghost-claim)"
 cat > "$d/meta.json" <<'JSON'
-{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"본문에 없는 문장이에요","source":"docs/SCORECARD.md"}}
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"본문에 없는 문장이에요","source":"docs/EXTERNAL-FACTS.md"}}
 JSON
 out="$(run40 "$d")"
 t "40 유령 인용: claim 이 본문에 없으면 잡는다" "$out" "40 밀도.*본문"
@@ -1330,6 +1413,23 @@ cat > "$d/meta.json" <<'JSON'
 JSON
 out="$(run40 "$d")"
 t "40 유령 출처: source 파일이 없으면 잡는다" "$out" "40 밀도.*출처"
+
+# 🔴 리뷰 지적(2026-08-19) — os.path.join(ROOT, src) 는 src 가 절대경로면 ROOT 를
+#    버리고 src 를 그대로 쓴다(Python 표준 동작). ../ 상위 이동도 안 막으면 레포 밖
+#    파일을 "출처 확인됨"으로 통과시킨다 — 검사가 없는 것보다 나쁘다(검증됐다고 읽힌다).
+d="$(mk density-escape-abs)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"/etc/hosts"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 출처: 절대경로는 레포를 벗어나므로 잡는다" "$out" "40 밀도.*레포 밖"
+
+d="$(mk density-escape-traverse)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"../../../../etc/hosts"}}
+JSON
+out="$(run40 "$d")"
+t "40 유령 출처: ../ 상위 이동으로 레포를 벗어나면 잡는다" "$out" "40 밀도.*레포 밖"
 
 # 🔴 적용 범위 — R7(토론형)은 density 가 없어도 안 걸려야 한다.
 #    이 줄이 없으면 범위 누수를 못 잡는다. R1~R6 전용이라는 게 이 규칙의 절반이다.
@@ -1438,5 +1538,137 @@ t "H5 + 앞공백만 있어도 실패" "$(r40 "$d")" "40 훅 레이아웃: H5 �
 # cover 는 템플릿이 hook_layout 을 아예 안 읽는다 — 걸면 안 된다
 d="$(mk h40e)"; meta "$d" R1 아빠 P2; set_hl "$d" cover -
 t "cover 에는 안 건다" "$(r40 "$d" | grep -c '40 훅 레이아웃')" '^0$'
+# 🔴 적용 범위 — `kind:"intro"`(프로필 고정 핀 커버 · ADR-0024)는 흐름 레시피가 아니라
+#    `recipe` 가 설계상 없다. 사용자 판정(2026-08-19)으로 규칙 40 전체를 면제한다.
+#    🔴 **오프 스위치와 가르는 줄이 아래 «짝» 이다.** intro 라고 «선언»하면 면제되지만,
+#    선언 없이 `recipe` 만 빠진 편은 여전히 실패한다 — 지우는 건 공짜가 아니다.
+#    (짝이 없으면 면제가 무테스트가 되고, 그럼 다시 구멍이다.)
+d="$(mk density-intro)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","type":"cardnews","kind":"intro","pin":2,"title":"핀 커버"}
+JSON
+out="$(run40 "$d")"
+if echo "$out" | grep -q "40 밀도"; then
+  echo "  ✗ 40 범위: intro 인데 40 이 걸렸다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ 40 범위: intro 는 recipe·density 가 없어도 40 으로 안 잡힌다"
+fi
+t "40 범위: intro 는 검수를 통과한다" "$out" "✅ 검수 통과"
+
+d="$(mk density-intro-pair)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","type":"cardnews","pin":2,"title":"핀 커버"}
+JSON
+out="$(run40 "$d")"
+t "40 범위: intro 선언이 없으면 같은 meta 도 여전히 잡힌다" "$out" "40 밀도.*recipe 가 없습니다"
+
+# 🔴 리뷰(2026-08-19 최종) — 규칙에 **오프 스위치**가 있었다. recipe 를 못 읽으면 규칙 40 이
+#    통째로 안 돌아서, meta.json 을 지우는 게 라벨을 쓰는 것보다 쌌다(«{"date":…}» 하나로 초록불).
+#    라벨을 못 읽으면 실패다 — 릴스 쪽 S11(format 누락·미지값 거절)과 같은 형태로 맞춘다.
+d="$(mk density-no-meta)"; rm "$d/meta.json"
+out="$(run40 "$d")"
+t "40 라벨: meta.json 이 아예 없으면 잡는다" "$out" "40 밀도.*meta.json 이 없습니다"
+
+d="$(mk density-no-recipe)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19"}
+JSON
+out="$(run40 "$d")"
+t "40 라벨: recipe 키가 없으면 잡는다" "$out" "40 밀도.*recipe 가 없습니다"
+
+d="$(mk density-broken-meta)"
+printf '%s' '{"date":' > "$d/meta.json"
+out="$(run40 "$d")"
+t "40 라벨: meta.json 이 깨져 있으면 잡는다" "$out" "40 밀도.*읽을 수 없습니다"
+
+d="$(mk density-unknown-recipe)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R9"}
+JSON
+out="$(run40 "$d")"
+t "40 라벨: 모르는 레시피 값이면 잡는다" "$out" "40 밀도.*R9"
+
+# 🔴 R8(역질문형 · ADR-0028)도 「구체적인 말 한마디」로 착지한다 — 정보형과 같은 자리가 있다.
+#    옛 정규식 R[1-6] 은 R8 을 조용히 빠뜨렸고, 밀도 감사는 그 편을 분모에 넣어 두고 있었다.
+d="$(mk density-r8-missing)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R8"}
+JSON
+out="$(run40 "$d")"
+t "40 범위: R8 도 density 를 요구한다" "$out" "40 밀도.*density"
+
+d="$(mk density-r8-ok)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R8","density":{"kind":"quote","claim":"\u201c정말이야?\u201d","source":"data/trends/2026-08-17-questions.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 범위: R8 도 셋을 갖추면 통과한다" "$out" "✅ 검수 통과"
+
+# 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다 (SWIPE-FILE T17 번역 —
+#    「출처를 레포 원장(data/trends 질문 원문 · EXTERNAL-FACTS)으로 갈고」). README.md 가
+#    통과하면 출처 칸은 장식이다.
+d="$(mk density-source-nonledger)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"\u201c정말이야?\u201d","source":"README.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 출처: 근거 원장이 아니면 잡는다" "$out" "40 밀도.*근거 원장"
+
+d="$(mk density-source-trends)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"\u201c정말이야?\u201d","source":"data/trends/2026-08-17-questions.md"}}
+JSON
+out="$(run40 "$d")"
+t "40 출처: data/trends 아래 실재 파일이면 통과한다" "$out" "✅ 검수 통과"
+
+echo "▶ 40 소급 적용 안 함 — 규칙 신설일(2026-08-19) 이전 편은 면제한다 (2026-08-19 사용자 판정)"
+# 🔴 날짜는 meta.json 의 date 가 아니라 **폴더명**의 YYYY-MM-DD 접두사에서 읽는다.
+#    mk() 는 넘긴 이름을 그대로 $TMP 밑 폴더명으로 쓰므로, 이름 자체를 날짜 접두사로 준다.
+#    meta.json 의 date 필드는 일부러 무관한 값(2026-08-19)으로 둔다 — 그걸 보고 판정하면
+#    안 된다는 걸 이 값 자체가 증명한다.
+
+d="$(mk 2026-08-07-old-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "면제: 신설일 이전 편은 density 없어도 안 잡는다" "$out" "✅ 검수 통과"
+t "면제: 안내 문구가 뜬다" "$out" "40 밀도\(면제\)"
+t "면제: 조용히 넘어가지 않는다 — 통과와 면제가 화면에서 구분된다" "$out" "소급 적용 안 함"
+
+d="$(mk 2026-08-01-old-norecipe-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19"}
+JSON
+out="$(run40 "$d")"
+t "면제: 레시피 라벨 자체가 없어도 신설일 이전이면 규칙 40 전체가 면제된다" "$out" "✅ 검수 통과"
+t "면제(무라벨): 안내 문구가 뜬다" "$out" "40 밀도\(면제\)"
+
+d="$(mk 2026-08-19-new-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "경계(신설일 당일): density 없으면 여전히 잡힌다" "$out" "40 밀도.*density"
+
+d="$(mk 2026-08-18-boundary-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "경계(신설 하루 전): 면제된다 — 소급 적용 안 함의 경계는 규칙 생일이다" "$out" "✅ 검수 통과"
+t "경계(신설 하루 전): 안내 문구가 뜬다" "$out" "40 밀도\(면제\)"
+
+d="$(mk nodate-prefix-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "fail-closed: 폴더명에 날짜 접두사가 없으면 면제하지 않는다" "$out" "40 밀도.*density"
+if echo "$out" | grep -q "면제"; then
+  echo "  ✗ fail-closed: 날짜 없는 폴더가 면제로 샜다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ fail-closed: 날짜 없는 폴더는 면제 문구가 안 뜬다"
+fi
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

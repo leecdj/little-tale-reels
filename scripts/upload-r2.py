@@ -27,7 +27,10 @@ import hashlib
 import json
 import os
 import pathlib
+import shutil
+import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -67,6 +70,43 @@ def load_env(keys=ENV_KEYS):
     return out
 
 
+def _need_boto3():
+    """boto3 를 가진 인터프리터로 «스스로 옮겨 타고» 다시 실행한다.
+
+    🔴 왜 (2026-08-19): 이 기계에는 파이썬이 여럿이고 boto3 는 그중 하나(anaconda 3.9)에만
+       있다. 기본 `python3` 이 3.14 로 바뀌자 업로드가 ModuleNotFoundError 로 죽었다.
+       같은 병을 이 레포가 이미 다섯 번 겪었고 `scripts/_resolve-py.sh` 가 그래서 생겼다 —
+       다만 그건 PIL·numpy 를 본다. 부르는 쪽(publish-buffer.sh · check-keys.sh)마다 고치면
+       여섯 번째가 되므로, **이 파일이 자기 인터프리터를 책임진다.**
+       그러면 누가 어떤 python3 로 부르든 결과가 같다.
+    """
+    try:
+        import boto3
+        from botocore.client import Config
+        return boto3, Config
+    except ImportError:
+        pass
+
+    if os.environ.get("LT_R2_REEXEC"):        # 무한 재실행 방지
+        sys.exit("❌ boto3 를 가진 파이썬을 못 찾았습니다: pip install boto3")
+
+    import glob as _glob
+    cands = ["python3"]
+    for pat in ("~/opt/*conda*/bin/python3", "~/*conda*/bin/python3",
+                "/opt/*conda*/bin/python3", "/opt/homebrew/bin/python3",
+                "/usr/local/bin/python3", "/usr/bin/python3"):
+        cands += sorted(_glob.glob(os.path.expanduser(pat)))
+    for c in cands:
+        exe = shutil.which(c) if os.sep not in c else (c if os.access(c, os.X_OK) else None)
+        if not exe or os.path.realpath(exe) == os.path.realpath(sys.executable):
+            continue
+        if subprocess.run([exe, "-c", "import boto3"], capture_output=True).returncode == 0:
+            print("  ⓘ boto3 를 가진 파이썬으로 옮겨 탑니다: %s" % exe, file=sys.stderr)
+            os.execve(exe, [exe, os.path.abspath(__file__)] + sys.argv[1:],
+                      {**os.environ, "LT_R2_REEXEC": "1"})
+    sys.exit("❌ boto3 를 가진 파이썬을 못 찾았습니다: pip install boto3")
+
+
 def key_for(slug, path):
     """<슬러그>/<이름>-<내용해시8><확장자>. 판본이 다르면 URL 이 다르다."""
     p = pathlib.Path(path)
@@ -78,18 +118,35 @@ def public_url(base, key):
     return "%s/%s" % (base.rstrip("/"), key)
 
 
-def verify(url, timeout=20):
+def verify(url, timeout=20, tries=3, wait=3):
     """공개로 열리는지 확인. (ok, 상태) 를 돌려준다.
 
-    R2 공개 버킷은 HEAD 를 막는 설정이 있어서 GET 으로 1바이트만 받아본다."""
-    req = urllib.request.Request(url, headers={"Range": "bytes=0-0"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return True, "%s %s" % (res.status, res.headers.get("Content-Type", "?"))
-    except urllib.error.HTTPError as e:
-        return False, "HTTP %s" % e.code
-    except Exception as e:                                    # 네트워크·DNS·TLS
-        return False, str(e)
+    🔴 **User-Agent 를 반드시 준다.** Cloudflare 는 파이썬 기본 UA(`Python-urllib/x.y`)를
+       봇으로 보고 **403** 을 준다 — 같은 URL 이 curl 로는 200 이다(2026-08-19 실측:
+       기본 UA 403 · `curl/8.7.1` 200 · `Mozilla/5.0` 200 · `little-tale/1.0` 200).
+
+    🔴 이걸 찾기까지 원인을 **세 번 잘못 짚었다**: ①`Range` 헤더 ②전파 지연 ③UA.
+       ①②는 curl 로 재고 urllib 로 실패한 것을 각각 헤더 탓·시간 탓으로 읽은 것이었다.
+       **두 변수를 같이 움직이면서 재면 매번 틀린 원인이 나온다** —
+       하나를 고정하고 재야 한다(마지막에 URL·시각을 고정하고 헤더만 바꿔서 잡았다).
+
+    ⚠️ 403 을 「버킷이 비공개」로 읽으면 **멀쩡한 버킷을 고치라고 사용자에게 시킨다.**
+       실제로 그럴 뻔했다 — 확인 도구가 틀리면 확인이 거짓말을 한다.
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": "little-tale-marketing/1.0"})
+    last = ""
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                res.read(64)                              # 앞부분만 읽고 끊는다
+                return True, "%s %s" % (res.status, res.headers.get("Content-Type", "?"))
+        except urllib.error.HTTPError as e:
+            last = "HTTP %s" % e.code
+        except Exception as e:                            # 네트워크·DNS·TLS
+            last = str(e)
+        if i < tries - 1:
+            time.sleep(wait)
+    return False, last
 
 
 def upload(env, slug, files, dry_run=False, quiet=False):
@@ -100,8 +157,7 @@ def upload(env, slug, files, dry_run=False, quiet=False):
     if dry_run:
         return [(name, public_url(base, key)) for name, key, _ in pairs]
 
-    import boto3                                              # dry-run 은 boto3 없이도 돈다
-    from botocore.client import Config
+    boto3, Config = _need_boto3()
 
     s3 = boto3.client(
         "s3",

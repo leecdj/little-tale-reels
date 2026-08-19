@@ -36,9 +36,20 @@ for k in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC
   if [ -n "$v" ]; then printf '  ✅ %-22s %s\n' "$k" "$(mask "$v")"
   else                 printf '  ❌ %-22s 비어 있음\n' "$k"; FAIL=1; fi
 done
-[ "$FAIL" -eq 0 ] || { echo; echo "→ .env 를 채우고 다시 돌리세요. 절차: docs/AUTOMATION.md §Buffer 큐 적재"; exit 2; }
+# 🔴 «다 있어야 아무것도 안 본다» 로 짜면 안 된다. R2 만 늦게 붙이는 «부분 설정» 상태가
+#    실제로 있고(2026-08-19), 그때 Buffer 키가 통하는지를 못 보면 확인할 방법이 없어진다.
+#    있는 것은 있는 만큼 눌러 보고, 없는 것만 건너뛴다.
+R2_OK=1
+for k in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET R2_PUBLIC_BASE; do
+  [ -n "${!k:-}" ] || R2_OK=0
+done
 
 echo
+if [ "$R2_OK" -eq 0 ]; then
+  echo "② R2 업로드 + ③ 공개 확인 — 건너뜀 (R2 값이 아직 없습니다)"
+  echo "   ⓘ 이미 Buffer 에 손으로 올린 편에는 R2 가 필요 없습니다."
+  echo "     스크립트로 «새 편»을 꽂을 때부터 필요해요."
+else
 echo "② R2 업로드 + ③ 공개 확인"
 TMPF="$(mktemp -t ltcheck).txt"; printf 'little-tale key check\n' > "$TMPF"
 trap 'rm -f "$TMPF"' EXIT
@@ -49,9 +60,13 @@ else
   echo "$OUT" | sed 's/^/  /'
   FAIL=1
 fi
+fi
 
 echo
 echo "④ Buffer 채널"
+if [ -z "${BUFFER_API_KEY:-}" ]; then
+  echo "  건너뜀 — BUFFER_API_KEY 가 아직 없습니다"
+else
 RES="$(curl -sS -X POST https://api.buffer.com \
   -H "Content-Type: application/json" -H "Authorization: Bearer $BUFFER_API_KEY" \
   --data '{"query":"query GetOrganizations { account { organizations { id } } }"}' 2>&1)"
@@ -74,6 +89,7 @@ else
   else
     echo "  ⚠️  연결된 채널이 없습니다 — buffer.com 에서 인스타를 연결하세요"; FAIL=1
   fi
+fi
 fi
 
 echo

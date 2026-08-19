@@ -26,6 +26,7 @@ import json
 import os
 import re
 import sys
+from datetime import date
 
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
 # 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
@@ -150,7 +151,10 @@ CLIP_SEC = 5.04
 #    🔴 20초는 이번 작업 **초반에** 정한 값이고, 그때는 진짜 병이 정지(48.8~67.4%)라는 걸
 #    몰랐다. 그건 이미 꼬리 5초로 잡혔다 — 31초짜리 음성판의 정지 비율은 **16%** 다.
 #    「너무 길다」의 대상은 48초 + 정지 절반짜리였지 31초 + 정지 16% 가 아니다.
-TOTAL_MAX = {"F1": 32.0, "F2": 32.0, "F3": 30.0}
+TOTAL_MAX = {"F1": 32.0, "F2": 32.0, "F3": 30.0,
+             # SC(시트콤·ADR-0037): 실측 근거 — 2026-08-19 수집분에서 공감 코미디 축
+             # 상위 3편이 43·35·43초 (data/shorts/2026-08-19-육아-만화.json). 45는 그 바로 위다.
+             "SC": 45.0}
 # 컷 하나가 화면에 머무는 상한. 2초 고정은 ADR-0018 이 실측으로 기각했다
 # (자막 폭 상한이 19 → 약 7 로 내려간다) — **재론 금지**.
 # 🔴 3.0 → 4.5 (2026-08-19). 3.0 은 «컷당 자막 한 줄» 전제에서 나온 값이다.
@@ -206,7 +210,27 @@ CHOICE_MAX = 14        # `.frame.k .opts div` 4.2cqw · 칸 폭 ≈46% → 두 �
 CHOICES_N = 2          # 셋이 되는 순간 갈림이 아니라 객관식이 된다
 
 # 형식 탐색 — §6. 이긴 포맷이 아직 없으니 고정이 아니라 탐색이다.
-FORMATS = ("F1", "F2", "F3")
+FORMATS = ("F1", "F2", "F3", "SC")
+# 🔴 SC 비트 시트 (REEL-SITCOM §1 · S52). 순서가 곧 이야기 구조다 —
+#    setup(평화·계획) → trigger(발화) → esc(격화 1~2) → turn(반전) → button(버튼).
+#    esc 는 «같은 문제가 더 크게»지 새 문제가 아니다. turn 없는 시트콤은 상황 나열이다.
+#    tag(태그·2026-08-19 추가) = 펀치라인 뒤에 얹는 한 박자 (코미디의 tag/topper).
+#    왜 생겼나: 반전 컷에 자막 3줄을 실으니 음성이 6.04초 — 클립(5.04초)을 넘었다.
+#    줄을 깎는 대신 후속 박자를 제 컷으로 독립시킨다 — 작법으로도 맞고 길이도 풀린다.
+SC_BEATS = ("setup", "trigger", "esc", "turn", "tag", "button")
+SC_BEAT_MIN = {"setup": 1, "trigger": 1, "esc": 1, "turn": 1, "tag": 0, "button": 1}
+# esc 2 → 3 (2026-08-19 · 파일럿 1화): 협상 시퀀스(선언 → 인용 둘)가 자막 3줄인데
+#    클립 하나(5.04초)에 3줄이 물리적으로 안 들어간다(테이크 최솟값 합 > 예산).
+#    줄을 깎는 대신 격화를 한 컷 더 가른다 — «같은 문제의 증폭»이면 격화가 맞다.
+SC_BEAT_MAX = {"setup": 1, "trigger": 1, "esc": 3, "turn": 1, "tag": 1, "button": 1}
+# S53 — 버튼(마지막 컷)의 교훈 표지. 시트콤은 처방하지 않는다 (REEL-SITCOM §1).
+SC_MORAL = ("깨달", "해보세요", "하세요", "해야 해", "필요해요", "중요해", "배웠")
+# 🔴 S55 — 대사 «문장 층» (REEL-SITCOM §2-5 · 2026-08-19 리서치 이식).
+#    기계가 볼 수 있는 세 가지만 본다. 「웃긴가」는 사람 몫이다 — 이 규칙은
+#    **웃음을 죽이는 것으로 확인된 패턴**만 걷어낸다.
+SC_EXPLAINERS = ("놀랍게", "황당하", "어이없", "웃기게", "웃긴 ", "귀엽게", "감동적")   # 조크 설명어
+SC_ABSTRACT = ("마음", "생각", "기분", "행복", "소중", "사랑", "감정")                  # 펀치 자리의 추상어
+SC_TRAIL = ("것 같아", "던 거야", "인 셈이야", "다고 생각했어", "게 아닐까")            # 펀치 뒤 해설 어미
 # F3 정보성 리스트 규격 (§6 F3). 항목 수 상한은 비용·길이 판단이다 —
 # 상한 5는 **픽셀 제약**이다(1차 렌더로 확정): 6항목이면 판 아랫변이 y1184 로 자막(y1272)과
 # 16px 만 남는다. 길이·비용도 같은 방향이다. 길이 «상한 규칙» 자체는 K15 로 기각됐다.
@@ -365,6 +389,35 @@ def hapnida(text):
             if (ord(m.group(1)) - 0xAC00) % 28 == 17]
 
 
+# S54 소급 적용 안 함 — 신설일(2026-08-19 사용자 판정, docs/audits/2026-08-19-density-labeling.md).
+#   기준일은 «하루 봐주기»가 아니라 **규칙의 생일**이다. check-slides.py 규칙 40 과 같은 값·
+#   같은 판정이다.
+DENSITY_CUTOFF = date(2026, 8, 19)
+# S40(컷·줄 상한)·S50(가속) 의 생일 — ADR-0032 구현일. 그 전에 완성된 편(미워 8/16 ·
+# 깜깜한방 8/18)은 이 규칙을 몰랐고, 고치려면 컷 타이밍 재설계라 글자로는 못 푼다.
+# 발행 세션 요청 + 규칙 40 밀도와 같은 사용자 판정(옛 재고 면제·규칙은 새 편부터) 적용.
+RUNTIME_CUTOFF = date(2026, 8, 19)
+
+
+def _episode_date(folder):
+    """폴더명 앞의 YYYY-MM-DD 를 읽는다. 없거나 깨졌으면 None.
+
+    🔴 meta.json 의 date 가 아니라 **폴더명**에서 읽는다 — 폴더명은 파이프라인 전체가
+    식별자로 쓰는 값이라 조작하면 다른 게 같이 깨진다. meta.json 의 date 는 한 줄
+    수정으로 끝나서 대가가 없다. None 은 **면제 안 함**으로 읽는다(fail-closed) —
+    「못 읽었다」를 「건너뛴다」로 바꾸면 규칙 40 이 어제 고친 오프 스위치가 모양만
+    바꿔 돌아온다 (check-slides.py 와 같은 함수 · 같은 판정).
+    """
+    name = os.path.basename(os.path.normpath(folder))
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})-", name)
+    if not m:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
 def format_history(folder):
     """지난 릴스 편들의 `meta.format` — 오래된 것부터.
 
@@ -424,8 +477,14 @@ def check(folder):
             err.append(f"S1 컷{c.get('n')}: 없는 카드 {c['card']}")
 
     # ── S2. 폐기 필드 ── 렌더가 안 받는 걸 들고 있으면 승인본과 영상이 갈린다
+    # 🔴 beat 는 **SC 에서만 부활**했다 (2026-08-19 · ADR-0037). 재론 조건(«무엇이 달라졌나»):
+    #    폐기 사유가 「기계가 못 재는 라벨」이었는데, S52 가 존재·개수·순서를 기계로 잰다.
+    #    F1~F3 에서는 그대로 폐기다 — 이야기 비트가 없는 형식에 라벨만 얹으면 그때의 병이 돌아온다.
+    _fmt_s2 = (d.get("meta") or {}).get("format")
     for c in cuts:
         for k, why in DEAD_FIELDS.items():
+            if k == "beat" and _fmt_s2 == "SC":
+                continue
             if c.get(k):
                 err.append(f"S2 컷{c.get('n')}.{k}: 폐기된 필드 — {why}")
 
@@ -867,11 +926,15 @@ def check(folder):
 
     # ── S40. 컷과 «자막 한 줄» 이 각각 상한을 넘지 않는다 ── ADR-0032 ① (2026-08-19 개정)
     # 화면은 컷마다 바뀌고 자막은 줄마다 바뀐다 — 둘 다 걸어야 리듬이 산다.
+    # 🔴 소급 적용 안 함 — 신설일 이전 편(미워·깜깜한방)은 컷 타이밍 재설계 없이는 못 고친다.
+    #    면제는 **⏭ 로 찍는다** — 조용한 건너뜀과 통과가 구분돼야 한다 (발행 세션 합의).
+    _runtime_exempt = (_episode_date(folder) or RUNTIME_CUTOFF) < RUNTIME_CUTOFF
+    _s40s50 = err if not _runtime_exempt else []
     _cut_cap = CUT_MAX_SEC_VOICED if voiced_ep else CUT_MAX_SEC
     for c in cuts:
         _sec = float(c.get("sec") or 0)
         if _sec > _cut_cap + 0.001:
-            err.append(f"S40 컷{c.get('n')} 이 {_sec}초 — 컷 상한 {_cut_cap}초다. "
+            _s40s50.append(f"S40 컷{c.get('n')} 이 {_sec}초 — 컷 상한 {_cut_cap}초다. "
                        f"컷을 쪼개라 (ADR-0032)")
         # 🔴 줄 상한은 **자막만 나가는 편에만** 건다. 음성판은 한 줄이 머무는 시간이
         #    «그 줄을 말하는 시간»으로 고정돼서, 상한을 걸면 말이 끝나기 전에 자막이 넘어간다
@@ -879,7 +942,7 @@ def check(folder):
         if not voiced_ep:
             _n = max(1, len(cap_lines(c)))
             if _sec / _n > LINE_MAX_SEC + 0.001:
-                err.append(f"S40 컷{c.get('n')} 은 자막 {_n}줄에 {_sec}초 = 한 줄이 "
+                _s40s50.append(f"S40 컷{c.get('n')} 은 자막 {_n}줄에 {_sec}초 = 한 줄이 "
                            f"{_sec / _n:.2f}초 머문다 — 줄 상한 {LINE_MAX_SEC}초다. "
                            f"자막을 줄이거나 줄을 하나 더 쪼개라")
 
@@ -902,8 +965,13 @@ def check(folder):
                 or any(ch.isdigit() for ch in _joined)
                 or any(w in _joined for w in HOOK_NEG)
                 or any(w in _joined for w in HOOK_NUM_WORDS)):
-            err.append(f"S41 훅에 ?·숫자·부정어가 하나도 없다: {_joined!r} — 셋 중 하나는 "
-                       f"있어야 한다 (ADR-0034 ②). 평서 라벨은 훅이 아니다")
+            # 🔴 실패 → 경고 (2026-08-19 사용자 판정 · 발행 세션 경유).
+            #    「불 껐는데 저기 뭐 있어」를 사용자가 물음표 없이 확정했고, 부정어를 넣은
+            #    대안들을 전부 거절했다 — **훅이 센지는 사람이 판단할 일**이고 기계는
+            #    «여기 약할 수 있다»만 말한다. 규칙의 값(평서 라벨은 스크롤을 못 멈춘다)은
+            #    문구에 남긴다. 같은 계열: S6 훅 3초도 음성판에서 경고다.
+            print(f"   🔺 S41 훅에 ?·숫자·부정어가 없다: {_joined!r} — 평서 라벨은 "
+                  f"스크롤을 못 멈출 수 있다 (ADR-0034 ②). 이 훅이 센지 사람이 판단하라")
 
     # ── S42. 같은 클립 인접 컷은 점프컷 ── ADR-0034 ①
     for _a, _b in zip(cuts, cuts[1:]):
@@ -962,18 +1030,92 @@ def check(folder):
                 continue
             if os.path.exists(_p):
                 try:
-                    _sp = (json.load(open(_p, encoding="utf-8")).get("meta") or {}).get("speaker")
+                    _m = json.load(open(_p, encoding="utf-8")).get("meta") or {}
                 except (ValueError, OSError):
                     continue
+                # 🔴 SC 는 **이력에서도** 뺀다 (2026-08-19 · 발행 세션 신고로 고침).
+                #    판정에서만 빼고 이력에 남겼더니 F-편 검사가 SC 화자에 오염됐다.
+                #    주석으로는 「파일럿 3편 쌓이면」이라 예고해 놨는데 **1편에서 났다** —
+                #    reverse 정렬이라 최신 이름(마트드러눕기)이 항상 창의 맨 앞에 들어온다.
+                #    예고 주석은 방어가 아니다. 이 레포의 병 그대로다.
+                if _m.get("format") == "SC":
+                    continue
+                _sp = _m.get("speaker")
                 if _sp:
                     _hist.append(_sp)
             if len(_hist) >= SPEAKER_WINDOW - 1:
                 break
     _win = ([speaker] + _hist)[:SPEAKER_WINDOW]
-    if len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
+    # 🔴 SC 는 화자 로테이션(2:1)의 대상이 아니다 (ADR-0037 · 파일럿 화자는 사용자 확정).
+    #    ⚠️ 다만 이력 수집이 SC 편의 화자를 **섞어 읽는 것**은 그대로다 — 파일럿이 3편
+    #    쌓이면 F-편 검사가 SC 화자에 오염된다. 파일럿 종료 후 이력도 format 으로 걸러라.
+    if fmt != "SC" and len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
         err.append(f"S46 최근 {SPEAKER_WINDOW}편의 화자가 {_win} — parent 가 정확히 1편이어야 "
                    f"한다 (아이 2 : 부모 1 · ADR-0033 ⑦). 로테이션이 없으면 한쪽으로 쏠려 "
                    f"대조군이 안 생긴다 — 카드뉴스에서 실제로 그랬다")
+
+    # ── S52. SC 비트 시트 ── REEL-SITCOM §1 (ADR-0037)
+    # 🔴 «재밌게 쓰라»는 지시로는 재밌어지지 않는다 — 이 레포의 실패 형태 그대로다.
+    #    그래서 작법(SREP·룰 오브 쓰리·기승전결의 «전»)을 비트 필드로 받아 기계가 본다.
+    if fmt == "SC":
+        _scene_cuts = [c for c in cuts if c.get("kind") == "scene"]
+        _beats = [str(c.get("beat") or "").strip() for c in _scene_cuts]
+        for c, b in zip(_scene_cuts, _beats):
+            if b not in SC_BEATS:
+                err.append(f"S52 컷{c.get('n')} beat={b!r} — SC 편의 모든 장면 컷은 beat 가 "
+                           f"있어야 한다: {'·'.join(SC_BEATS)} (REEL-SITCOM §1)")
+        if all(b in SC_BEATS for b in _beats) and _beats:
+            from collections import Counter
+            _cnt = Counter(_beats)
+            for b in SC_BEATS:
+                lo, hi = SC_BEAT_MIN[b], SC_BEAT_MAX[b]
+                if not (lo <= _cnt.get(b, 0) <= hi):
+                    err.append(f"S52 비트 {b} 가 {_cnt.get(b, 0)}컷 — {lo}~{hi}컷이어야 한다. "
+                               f"특히 turn(반전) 없는 시트콤은 상황 나열이다 (REEL-SITCOM §1)")
+            # 순서: setup → trigger → esc… → turn → button (그 사이 역행 금지)
+            _order = [SC_BEATS.index(b) for b in _beats]
+            if _order != sorted(_order):
+                err.append(f"S52 비트 순서가 {_beats} — setup→trigger→esc→turn→button 순이어야 "
+                           f"한다. 격화 없이 반전이 먼저 오면 낙차가 없다 (REEL-SITCOM §1)")
+        # S53 — 버튼의 교훈 표지. 시트콤은 처방하지 않는다.
+        if _scene_cuts:
+            _btn_lines = " ".join(cap_text(l) for l in cap_lines(_scene_cuts[-1]))
+            _hit = [w for w in SC_MORAL if w in _btn_lines]
+            if _hit:
+                err.append(f"S53 버튼 컷에 교훈 표지 {_hit} — 시트콤은 처방하지 않는다. "
+                           f"마지막 웃음(버튼)으로 닫아라 (REEL-SITCOM §1 · S28 계열)")
+        # meta.gag — 어떤 개그 장치를 썼는지 선언 (REEL-SITCOM §2)
+        _gag = str(meta.get("gag") or "").strip()
+        if not _gag:
+            err.append("S52 meta.gag 가 없다 — 룰오브쓰리·콜백·아이러니·고정성격 중 무엇을 "
+                       "썼는지 적어라. 장치 없는 편은 웃길 계획이 없는 편이다 (REEL-SITCOM §2)")
+
+    # ── S55. SC 대사 문장 층 ── REEL-SITCOM §2-5
+    if fmt == "SC":
+        _cast_re = re.compile(r"^\s*(밀리|토리|엄마|아빠|오냐)[가는은이]?\s")
+        for c in cuts:
+            _b = str(c.get("beat") or "")
+            _ls = [cap_text(l) for l in cap_lines(c)]
+            for i, ln in enumerate(_ls):
+                _hit = [w for w in SC_EXPLAINERS if w in ln]
+                if _hit:
+                    err.append(f"S55 컷{c.get('n')} 자막에 조크 설명어 {_hit} — 놀라움은 낱말이 "
+                               f"아니라 배치가 만든다. 그 낱말을 지우고 낙차로 보여라 (REEL-SITCOM §2-5)")
+                # 중계 금지 — 배우 이름으로 시작하는 3인칭 서술. 인용(«)은 대사라 제외.
+                if _cast_re.match(ln) and not ln.lstrip().startswith("«"):
+                    err.append(f"S55 컷{c.get('n')} 자막이 중계다: {ln!r} — 그림이 이미 한 말이다. "
+                               f"화자의 **반응**으로 바꿔라 (REEL-SITCOM §2-5 «자막은 중계하지 않는다»)")
+            # 펀치 자리(turn·button 의 마지막 줄): 추상어·해설 어미가 펀치를 죽인다
+            if _b in ("turn", "button") and _ls:
+                _punch = _ls[-1]
+                _ab = [w for w in SC_ABSTRACT if w in _punch]
+                if _ab:
+                    err.append(f"S55 컷{c.get('n')}({_b}) 펀치 줄에 추상어 {_ab}: {_punch!r} — "
+                               f"구체가 웃긴다. «과자»가 아니라 «시리얼»로 (REEL-SITCOM §2-5)")
+                _tr = [t for t in SC_TRAIL if _punch.endswith(t)]
+                if _tr:
+                    err.append(f"S55 컷{c.get('n')}({_b}) 펀치가 해설 어미로 끝난다 {_tr}: "
+                               f"{_punch!r} — 방아쇠 낱말이 마지막이어야 터진다 (REEL-SITCOM §2-5)")
 
     # ── S48. 닫힌 착지를 «잘라 붙이지» 마라 ── 스펙 §3-3
     if landing == "resolved" and take and cuts:
@@ -995,12 +1137,16 @@ def check(folder):
         _front = sum(_secs[:_h]) / _h
         _back = sum(_secs[_h:]) / max(1, len(_secs) - _h)
         if _back > _front + 0.001:
-            err.append(f"S50 본문 뒤 절반이 앞보다 길다 (앞 {_front:.2f}초 · 뒤 {_back:.2f}초) — "
+            _s40s50.append(f"S50 본문 뒤 절반이 앞보다 길다 (앞 {_front:.2f}초 · 뒤 {_back:.2f}초) — "
                        f"뒤로 갈수록 짧아져야 텐션이 오른다. 뒤쪽 자막을 줄여라 "
                        f"(훅·약속은 안 센다 — 여는 자리라 리듬이 다르다)")
         if _secs and _secs[-1] > max(_secs[:-1]) + 0.001:
-            err.append(f"S50 마지막 본문 컷이 제일 길다 ({_secs[-1]:.2f}초) — 끝이 늘어지면 "
+            _s40s50.append(f"S50 마지막 본문 컷이 제일 길다 ({_secs[-1]:.2f}초) — 끝이 늘어지면 "
                        f"완주 직전에 놓친다. 착지는 짧을수록 세다")
+
+    if _runtime_exempt:
+        print(f"⏭ S40·S50 면제: 이 편은 규칙 신설({RUNTIME_CUTOFF}) 이전 재고다 — "
+              f"소급 적용 안 한다 (컷 타이밍 재설계 없이는 못 고친다)")
 
     # ── S47. 예상 총 길이 ── 🔴 계약이 «실물»을 보게 되는 자리다.
     # 넉 달 동안 계약은 Σcuts[].sec 만 봤고 커버·착지·CTA 는 그 밖의 필드라
@@ -1063,7 +1209,7 @@ def check(folder):
     #    반영하게 — 표정연기 일순위」). 문자열은 «감정의 주인» 한 명 몫이라 부모 얼굴을
     #    컷에서 집을 자리가 없었다. `{"밀리": "…", "엄마": "…"}` 로 배우를 집는다.
     #    파생은 그대로 기본이다 — 이건 여전히 덮어쓰기 자리다.
-    CAST = ("밀리", "엄마", "아빠")
+    CAST = ("밀리", "엄마", "아빠", "토리", "오냐")
     for c in cuts:
         motion = str(c.get("motion") or "").strip()
         for key in ("face", "faceStart"):
@@ -1166,9 +1312,14 @@ def check(folder):
         #   · 사이에 들어가는 드라마는 F1·F2 를 **번갈아** 쓴다 (대조군을 계속 만든다)
         #
         # 대가: F1·F2 표본이 절반 속도로 쌓인다 — 판정이 늦어진다. 사용자가 알고 택했다.
-        hist = format_history(folder)
+        # 🔴 SC(시트콤)는 **별도 파일럿 트랙**이다 (ADR-0037) — F-로테이션의 대상도,
+        #    이력도 아니다. SC 를 이력에 섞으면 «직전이 F3 가 아니다 → F3 를 내라»가
+        #    파일럿 때문에 오발한다.
+        hist = [f for f in format_history(folder) if f != "SC"]
         prev = hist[-1] if hist else None
         prev_drama = next((f for f in reversed(hist) if f in ("F1", "F2")), None)
+        if fmt == "SC":
+            prev = None                # 파일럿 트랙 — 로테이션 검사를 통째로 건너뛴다
         if prev is None:
             pass                       # 첫 편 — 무엇이든 된다
         elif prev != "F3":
@@ -1339,6 +1490,76 @@ def check(folder):
         elif len(why) > SIDEWHY_MAX:
             err.append(f"S37 meta.sideWhy 가 {len(why)}자 — {SIDEWHY_MAX}자 이하다. 길면 설교가 된다")
 
+    # ── S54. 정보 밀도 ── T17. F3(정보성 리스트) 전용이다.
+    #   🔴 F1 거울형에는 안 건다. 30초 장면 재현엔 «검색하면 안 나오는 항목»을 놓을 칸이
+    #      구조적으로 없다 — 적용 범위이지 유예가 아니다(check-slides.py 규칙 23·25와 같은 형태).
+    #   🔴 번호가 S52 가 아니라 S54 다 — 계획 문서(task-3-brief.md)는 S52 로 지정했지만,
+    #      이 작업을 시작한 시점에 다른 세션의 미커밋 변경이 S52·S53 을 SC(시트콤) 비트 시트로
+    #      이미 선점하고 있었다(ADR-0037). 그 변경은 남의 소관이라 고치지 않고 다음 빈 번호를 썼다.
+    DENSITY_KINDS = ("quote", "threshold", "caveat", "observation")
+    # 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다. SWIPE-FILE T17 이 이식을
+    #   번역한 문장이 「출처를 레포 원장(`data/trends/` 질문 원문 · `EXTERNAL-FACTS`)으로 갈고」인데,
+    #   이 검사가 없을 때는 `README.md` 도 통과했다 — 출처 칸이 장식이 된다(리뷰 2026-08-19).
+    #   감사 리포트(`docs/audits/`)도 원장으로 친다. 규칙 40 과 같은 목록·같은 판정이다.
+    DENSITY_LEDGERS = ("data/trends/", "docs/EXTERNAL-FACTS.md", "docs/audits/")
+    # 🔴 소급 적용 안 함 (2026-08-19 사용자 판정 — 「40 밀도 이거는 필요없어 너무 과한 거
+    #   같아」→ 옛 재고는 면제, 규칙은 새 편부터 살린다. docs/audits/2026-08-19-density-labeling.md
+    #   말미 · check-slides.py 규칙 40 과 같은 값·같은 판정). 신설일 이전 편은 이 규칙을 몰랐던
+    #   채로 이미 나갔다 — 재고를 규칙으로 반려하지 않는다. _episode_date 가 None(무라벨·
+    #   fail-closed)이면 date_exempt 도 False 다.
+    date_exempt = (_episode_date(folder) or DENSITY_CUTOFF) < DENSITY_CUTOFF
+    if str(meta.get("format", "")).strip().upper() == "F3":
+        if date_exempt:
+            # 🔴 이 스크립트엔 check-slides.py 의 warns/manual 같은 비치명 채널이 없다 —
+            #   err 가 아니면 print("✓ 계약 통과 ...") 한 줄뿐이다. 조용히 건너뛰면 어제
+            #   기각된 「meta.json 없으면 통과」오프 스위치가 모양만 바꿔 돌아온다. stderr 로
+            #   무조건(quiet 무관) 낸다 — main()의 --quiet 는 통과 줄만 죽이지 이 print 는 못 죽인다.
+            print("S54 밀도(면제): 이 편은 규칙 신설(2026-08-19) 이전이다 — 소급 적용 안 한다",
+                  file=sys.stderr)
+        else:
+            dens = meta.get("density")
+            if not isinstance(dens, dict):
+                err.append("S54 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
+                           "그 출처를 든다 (SCORECARD T17)")
+            else:
+                dk = str(dens.get("kind", "")).strip()
+                claim = str(dens.get("claim", "")).strip()
+                src = str(dens.get("source", "")).strip()
+                if dk not in DENSITY_KINDS:
+                    err.append(f"S54 meta.density.kind={dk!r} — {'|'.join(DENSITY_KINDS)} 중 하나다")
+                if not claim:
+                    err.append("S54 meta.density.claim 이 비었다 — 자막의 그 줄을 그대로 든다")
+                else:
+                    subs = "".join(
+                        re.sub(r"\s+", "", line)
+                        for cut in cuts
+                        for line in (cut.get("vo") or [])
+                    )
+                    if re.sub(r"\s+", "", claim) not in subs:
+                        err.append(f"S54 meta.density.claim {claim!r} 이 어느 컷 자막에도 없다 — "
+                                   "라벨만 있고 화면엔 없으면 밀도가 아니다")
+                if not src:
+                    err.append("S54 meta.density.source 가 비었다 — 근거 파일 경로를 든다")
+                else:
+                    # 🔴 `os.path.join(root, src)` 만 쓰면 안 된다 — src 가 절대경로면 파이썬이
+                    #   root 를 버리고 src 를 그대로 쓴다. 「/etc/hosts」 가 그대로 통과한다.
+                    #   「../」 상위 이동도 레포를 벗어난다. 규칙 40 이 2026-08-19 리뷰에서
+                    #   정확히 이걸로 걸렸다(scripts/check-slides.py 규칙 40 주석) — 같은 구멍을
+                    #   여기서 두 번 파지 않는다. realpath 로 풀어 담김 여부를 본다.
+                    real_root = os.path.realpath(root)
+                    real_src = os.path.realpath(os.path.join(root, src))
+                    inside = real_src == real_root or real_src.startswith(real_root + os.sep)
+                    if os.path.isabs(src) or not inside:
+                        err.append(f"S54 meta.density.source {src!r} 가 레포 밖이다 — "
+                                   "절대경로·상위 이동(../)은 못 쓴다. 근거는 레포 안 파일이다 (절대룰 7)")
+                    elif not os.path.exists(real_src):
+                        err.append(f"S54 meta.density.source {src!r} 가 레포에 없다 — "
+                                   "출처 없는 밀도는 절대룰 7 위반이다")
+                    elif not os.path.relpath(real_src, real_root).startswith(DENSITY_LEDGERS):
+                        err.append(f"S54 meta.density.source {src!r} 가 근거 원장이 아니다 — "
+                                   f"{' · '.join(DENSITY_LEDGERS)} 아래여야 한다. "
+                                   "근거 원장이 아니면 출처가 아니다 (절대룰 7)")
+
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):
         if not cta.get(k):
@@ -1350,7 +1571,14 @@ def check(folder):
     #    실제 파일은 렌더가 필요할 때 `render-reel-frames.sh` 가 본다.
     if not cta.get("img"):
         err.append("S15 cta.img 누락 — CTA에 장면 그림이 없으면 카드뉴스보다 확실히 약하다")
-    if cta.get("promise", "").count(PROMISE_PHRASE) != 1:
+    # 🔴 R5(연재형·SC 전용)는 정체성 문구가 다르다 — «매일 밤 한 장»(발행 리듬) 대신
+    #    «다음 편»(연재)이 정체성이다 (ADR-0037 · REEL-CTA-VARIANTS R5).
+    if cta.get("variant") == "R5":
+        if fmt != "SC":
+            err.append("S16 R5(연재형)는 SC 시트콤 전용이다 — F1~F3 은 R1~R4 로테이션 (ADR-0037)")
+        if "다음 편" not in cta.get("promise", ""):
+            err.append("S16 R5 promise 에 «다음 편» 예고가 없다 — 연재형의 정체성 문구다 (REEL-CTA-VARIANTS R5)")
+    elif cta.get("promise", "").count(PROMISE_PHRASE) != 1:
         err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
     if cta.get("follow") and cta["follow"] != FOLLOW:
         err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")

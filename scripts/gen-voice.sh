@@ -19,7 +19,23 @@
 #   gen-voice.sh --say "문장" --out a.mp3     # 폴더 없이 한 문장만 (보이스 비교용)
 #   VOICE=Leda gen-voice.sh …                 # 보이스 교체
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+
+# 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
+#    실행이 「line 46: 를: command not found」로 죽었다 — bash 는 스크립트를 통째로 읽지
+#    않고 **바이트 오프셋으로 이어 읽어서**, 실행 중에 내용이 바뀌면 옛 오프셋이 새 내용의
+#    글자 중간을 가리킨다. 더 나쁜 건 exit 0 으로 «반쯤 된 채» 끝난다는 것 — 프레임은
+#    새것인데 mp4 는 옛것이었다. 그래서 시작하자마자 **자기를 임시본으로 복사해 exec** 한다.
+#    사본은 스크립트 위치가 다르므로 LT_ROOT 로 레포 루트를 물려준다 (CLAUDE.md ④ 의 변종:
+#    포트·임시파일만이 아니라 **스크립트 파일 자체**도 세션 간 공유 자원이다).
+if [ -z "${LT_SELF:-}" ]; then
+  LT_ROOT="${LT_ROOT:-$(cd "${LT_ROOT:-$(dirname "$0")/..}" && pwd)}"
+  _self="$(mktemp "${TMPDIR:-/tmp}/lt-self.$$.XXXXXX")"
+  cp "$0" "$_self"
+  LT_SELF=1 LT_ROOT="$LT_ROOT" exec bash "$_self" "$@"
+fi
+rm -f "$0" 2>/dev/null || true   # 사본은 fd 로 이미 열려 있어 지워도 끝까지 돈다
+unset LT_SELF                    # 🔴 자식 스크립트도 자기 가드를 타야 한다 — 물려주면 자식은 무방비다
+ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위치로 파생하면 깨진다
 [ -f .env ] && set -a && . ./.env && set +a
 KEY="${GEMINI_API_KEY:?GEMINI_API_KEY 가 필요합니다}"
 
@@ -150,6 +166,14 @@ vmap = vd.load_map()
 for c in d.get("cuts", []):
     lines = vd.lines_of(c)
     share = float(c.get("sec", 0) or 0) / max(1, len(lines))
+    # 🔴 **자리는 클립 예산을 못 넘는다** (2026-08-19 · ADR-0032 이후).
+    #    옛 전제는 「자리가 음성을 따라 늘어난다」였는데 컷이 클립(CLIP_SEC)에 묶이면서
+    #    죽었다. share 가 storyboard 의 부풀려진 sec 를 그대로 믿으면, 아래 LONGEST 가
+    #    그 부풀린 자리에 맞는 **긴 테이크를 일부러 고른다** — 그래서 컷이 영영 안 줄었다.
+    #    상한 = (클립 − 줄 사이 숨) / 줄수. cs.CLIP_SEC 을 읽어 사본을 만들지 않는다.
+    if c.get("kind") == "scene":
+        budget = (cs.CLIP_SEC - 0.15 * (len(lines) + 1)) / max(1, len(lines))
+        share = min(share, round(budget, 2)) if share > 0 else round(budget, 2)
     for i, t in enumerate(lines):
         tone, style, speed, vname = vd.direct(vmap, d, c, i, t)
         maxsec = round(cs.cap_width(t) * 0.22 + 1.2, 2)
@@ -252,7 +276,17 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     elif [ "$OK" = "1" ] && [ "$BOK" = "0" ]; then TAKE=1  # 🔴 폭주본 → 정상본으로 교체
     elif [ "$OK" = "1" ] && [ "$BOK" = "1" ]; then         # 둘 다 정상이면 기존 선택 규칙
       if [ "$LONGEST" = "1" ]; then
-        awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a > b)}' && TAKE=1
+        # 🔴 «가장 긴»의 전제는 «자리가 따라간다»였다 — 컷이 클립에 묶인 뒤로는
+        #    **자리(share) 안에서** 가장 긴 것이다. 자리 밖 테이크는 자리 안 테이크가
+        #    하나도 없을 때만 남기고, 그때는 짧은 쪽을 고른다(초과를 최소로).
+        AIN=$(awk -v a="$D" -v s="$share" 'BEGIN{print (s<=0||a<=s+0.05)?1:0}')
+        BIN=$(awk -v b="$BESTD" -v s="$share" 'BEGIN{print (s<=0||b<=s+0.05)?1:0}')
+        if   [ "$AIN" = "1" ] && [ "$BIN" = "0" ]; then TAKE=1
+        elif [ "$AIN" = "1" ] && [ "$BIN" = "1" ]; then
+          awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a > b)}' && TAKE=1
+        elif [ "$AIN" = "0" ] && [ "$BIN" = "0" ]; then
+          awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
+        fi
       else
         awk -v a="$D" -v b="$BESTD" 'BEGIN{exit !(a < b)}' && TAKE=1
       fi
@@ -292,6 +326,18 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     BESTD="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | tr -d '\n')"
   fi
   rm -f "$OUT.pcm"
+
+  # 🔴 상한의 **2배**를 넘으면 실패다 (2026-08-19 · 발행 세션 신고로 승격).
+  #    「근데 내 눈엔 보여」(7자)가 5.98초로 나갔는데 경고라 그냥 통과했다 — 그 줄이
+  #    영상에서 6초의 죽은 공기가 된다. 배속으로는 못 잡는다(톤 속도는 정상이었다).
+  #    테이크를 더 굴리면 잡힌다(실측 6번째에 3.57초). 그래서 통과 대신 재시도를 시킨다.
+  #    🔴 **대장 기록보다 먼저** 본다 — 대장에 «구웠음»으로 남으면 --changed 재시도가
+  #    조용히 건너뛰어 재시도 경로가 닫힌다.
+  if awk -v a="$BESTD" -v m="$maxsec" 'BEGIN{exit !(a > m * 2)}'; then
+    printf '  ✗ %-6s TTS 이상치(%.2f초 > 상한 %s초의 2배) — 이 줄만 다시: --only %s\n' \
+      "$id" "$BESTD" "$maxsec" "$id"
+    FAILED="$FAILED $id"; ODD=$((ODD+1)); continue
+  fi
   ledger_put "$id" "$SIG"
 
   # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게

@@ -39,7 +39,7 @@ MAP = os.path.join(ROOT, "brand", "acting-map.json")
 CARD_MAP = os.path.join(ROOT, "brand", "card-map.json")
 
 # 🔴 고정 캐스팅 — 배우는 이 셋뿐이다 (brand/assets/character/README.md 가 정본).
-CAST = ("밀리", "엄마", "아빠")
+CAST = ("밀리", "엄마", "아빠", "토리", "오냐")
 
 
 def subject(d):
@@ -108,6 +108,9 @@ def facts(d, cut, i, text):
         #    옛 편에는 이 필드가 없으므로 **기본값 child** 로 읽는다 — 그래야 안 깨진다.
         "speaker": (d.get("meta") or {}).get("speaker") or "child",
         "seg": cut.get("seg"),
+        # 🔴 SC 비트 (ADR-0037 · 2026-08-19) — 시트콤은 톤이 seg 가 아니라 **비트**를 따른다.
+        #    사용자 판정 「목소리가 드라마틱하지 않다」: 본문 전줄이 거울-관찰(평탄)로 떨어졌었다.
+        "beat": cut.get("beat"),
         "emotion": cut.get("emotion"),
         "reveal": bool(cut.get("reveal")),
         "mirror": bool(cut.get("mirror")),
@@ -147,6 +150,16 @@ def rule_for(vmap, d, cut, i, text):
 
 STYLE_MAX = 110
 
+# 🔴 **읽기 속도 하한 — 1.10 아래로 안 내려간다** (2026-08-19 사용자 지시:
+#    「음성 읽기 TTS 는 항상 빠르게 해야 돼. 1.1 로 항상 해야 돼. 1.0 말고」).
+# ⚠️ **하한이지 목표가 아니다.** 지금 파생값은 1.10~1.35(base 1.25 + 톤 가감)라 이미
+#    부합한다 — 여기서 전부를 1.10 «으로 맞추면» 오히려 느려진다. 사용자가 고친 병은
+#    «느리다»였다.
+# 왜 파생 지점에서 막나: 속도는 acting-map 의 `base.speed` + 톤 `voice.speed` 델타로
+#    합쳐진다. 어느 한쪽만 건드려도 합이 조용히 1.0 아래로 내려가고, **소리는 나므로**
+#    렌더도 게이트도 통과한다. 사람이 들어야만 잡히는 병은 기계가 앞에서 잡는다.
+SPEED_FLOOR = 1.10
+
 
 def direct(vmap, d, cut, i, text):
     """(톤, 스타일 프롬프트, 속도) — 목소리 쪽. gen-voice.sh 가 쓴다."""
@@ -156,6 +169,12 @@ def direct(vmap, d, cut, i, text):
     base = vmap.get("base") or {}
     v = r.get("voice") or {}
     speed = round(float(base.get("speed", 1.25)) + float(v.get("speed", 0)), 3)
+    if speed < SPEED_FLOOR:
+        raise SystemExit(
+            f"❌ 읽기 속도가 {speed} 다 (하한 {SPEED_FLOOR}). 톤 «{r.get('tone')}» 에서 나왔다.\n"
+            f"   고칠 곳: brand/acting-map.json 의 base.speed({base.get('speed')}) 또는 "
+            f"그 톤의 voice.speed({v.get('speed', 0)}).\n"
+            f"   1.0 은 사용자 청음에서 «너무 느리다»로 기각됐다 (2026-08-19).")
     # 🔴 페르소나는 **화자**가 정한다 (ADR-0033 · 2026-08-19).
     #    전에는 «보이스 이름이 Leda 인가»로 갈랐는데, 그건 나레이터 분리(2026-08-18 폐기)의
     #    잔재다. 이제 갈리는 축은 목소리가 아니라 **시점**이고, 목소리는 그 결과다.

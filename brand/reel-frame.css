@@ -137,9 +137,14 @@
        `fit-content` 가 거기서 잘린다 — 13자짜리가 두 줄이 됐다
      지금은 가용폭이 1080 이고 max-width 84% 가 상한이라, 짧으면 감싸고 길면 줄바꿈한다. */
   width:fit-content;max-width:84%;
-  background:var(--reel-cap-bg);border-radius:2.6cqw;padding:2.8cqw 4.4cqw;
-  font-family:var(--font-display);font-size:5cqw;line-height:1.34;
-  color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
+  /* 🔴 T11 v2 — 배지 → 텍스트+외곽선 (2026-08-19 사용자 확정 「검정 배지가 이상해」).
+     paint-order 로 스트로크를 글자 **뒤에** 깔아 획이 안 갉힌다. 크기도 한 단계 업
+     (5 → 5.8cqw · 사용자 지시 「캡션 크기 하나 더 올려」). 위치·중앙·아랫변 규격은 그대로 —
+     픽셀 게이트 상수(check-render.py CAP_*)를 같이 갱신했다. SCORECARD T11 표본 리셋. */
+  font-family:var(--font-display);font-size:5.8cqw;line-height:1.34;
+  color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
+  paint-order:stroke fill;-webkit-text-stroke:0.62cqw var(--reel-cap-bg);
+  text-shadow:0 0.3cqw 1.6cqw rgba(23,19,31,.35)}
 
 /* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
    흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.
@@ -196,13 +201,27 @@
 
    자막(§5 1종)의 적용 대상이 아니다. 영상에 들어가지 않는 **별도 산출물**이다
    (`compose-reel.sh` 의 concat 목록에 없다). */
-/* 🔴 커버 오버레이(`.ov`) — **투명**이다. 클립 위에 얹히므로 배경도 어두운 판도 없다.
-   대신 글자 그림자를 세게 줘서 밝은 장면에서도 읽히게 한다 (ADR-0032 ④). */
-.frame.ov{background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
-.frame.ov .t{width:82%;text-align:center;font-family:var(--font-display);
-  font-size:9.2cqw;line-height:1.24;color:var(--reel-cap-ink);word-break:keep-all;
-  text-shadow:0 0 3cqw rgba(23,19,31,.95), 0 .4cqw 2cqw rgba(23,19,31,.9),
-              0 0 1cqw rgba(23,19,31,.9)}
+/* 🔴 커버 오버레이(`.ov`) — **커버(.v)의 투명판**이다 (2026-08-19 사용자 지적으로 정정).
+   ADR-0032 ④ 때 «정지를 없앤다»가 «커버 디자인을 없앤다»로 과하게 갔다 — 제목만 남고
+   어두운 판·밑줄·워드마크가 다 빠져서, 첫 프레임이 «배경 흐리게 + 훅 프레임»으로 안 읽혔다.
+   지금은 그림만 빼고 나머지를 그대로 얹는다: 반투명 스크림(.58 — 밑의 클립이 비친다) +
+   제목 + 코랄 밑줄 + Little Tale. 정지는 여전히 0 — 1프레임 오버레이라 클립은 계속 움직인다. */
+.frame.ov{background:transparent;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:0}
+/* 스크림 .58 → .30 (2026-08-19 사용자 「지금은 너무 흐려서 그림이 (안 보여)」 —
+   발행 세션 실측 .58 = 30% 어둡게. 그림이 주인공이고 스크림은 글자 가독만 돕는다) */
+.frame.ov::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.30);z-index:1}
+.frame.ov .t{position:relative;z-index:2;width:82%;text-align:center;
+  font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
+  color:var(--reel-cap-ink);word-break:keep-all;
+  text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
+.frame.ov .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
+  background:var(--reel-accent);border-radius:99px}
+/* 워드마크 — 브랜드 주황 + 크게 (2026-08-19 사용자 「little tale 은 브랜드 주황, 크기 더」).
+   연보라(--reel-ink-dim)는 스크림 위에서 안 읽혔다. 밑줄과 같은 주황으로 계정 색이 선다. */
+.frame.ov .b{position:relative;z-index:2;margin-top:4cqw;
+  font-family:var(--font-display);font-size:5.6cqw;color:var(--reel-accent);
+  letter-spacing:.3cqw;text-shadow:0 .3cqw 1.4cqw rgba(23,19,31,.5)}
 
 .frame.v{background:var(--reel-bg);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0}

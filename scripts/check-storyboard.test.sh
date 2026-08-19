@@ -20,8 +20,14 @@ t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 �
 #
 # 🔴 픽스처마다 **자기만의 drafts/ 를 판다.** 형식 로테이션(S12)이 형제 폴더를 이력으로 읽기
 #    때문에, 픽스처를 한 디렉터리에 몰아넣으면 두 번째부터 전부 S12 로 터진다.
-mk() {
-  local d="$TMP/$1/drafts/2026-08-16-$1"; mkdir -p "$d/scenes"
+mk() { # mk <이름> [파이썬 변형문] [날짜 접두사 — 기본 2026-08-20]
+  # 🔴 기본 날짜를 **S54 신설일(2026-08-19) 뒤로** 둔다(2026-08-16 → 2026-08-20). 안 그러면
+  #    이 파일의 mk() 기본 픽스처 전부가 「신설일 이전 편」이 되어 S54 소급 면제에 조용히
+  #    걸려버린다 — 아래 기존 S54 테스트(라벨 오류를 기대하는 것들)가 전부 깨진다. 아무 테스트도
+  #    폴더명의 실제 날짜 값을 검사하지 않으므로(격리된 $TMP/$1 하위라 형제 스캔도 안 섞인다)
+  #    안전한 변경이다 — 통과/실패 판정은 그대로다.
+  local dt="${3:-2026-08-20}"
+  local d="$TMP/$1/drafts/$dt-$1"; mkdir -p "$d/scenes"
   : > "$d/scenes/cta.png"
   MUT="${2:-}" python3 - "$d" <<'PY'
 import json, os, sys
@@ -264,7 +270,8 @@ for i, r in enumerate([3, 2, 1]):
                      vo=["«이렇게 말해»"]))
 cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
-cuts[1]["vo"] = ["특히 1위를 다들 몰라요"]'
+cuts[1]["vo"] = ["특히 1위를 다들 몰라요"]
+d["meta"]["density"] = {"kind": "quote", "claim": "특히 1위를 다들 몰라요", "source": "docs/EXTERNAL-FACTS.md"}'
 t "F3 기본형은 통과"            "$(run "$(mk f3_ok "$F3")")" "형식 F3"
 t "순위가 1..N 이 아니면 잡는다"  "$(run "$(mk f3_gap "$F3
 cuts[4][\"rank\"] = 9")")" "S22 순위가 1..N 이 아니다"
@@ -287,7 +294,8 @@ for i, r in enumerate([1, 2, 3]):
                      vo=["그래서 이렇게 해요"]))
 cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
-cuts[1]["vo"] = ["마지막 하나가 뜻밖이에요"]'
+cuts[1]["vo"] = ["마지막 하나가 뜻밖이에요"]
+d["meta"]["density"] = {"kind": "quote", "claim": "마지막 하나가 뜻밖이에요", "source": "docs/EXTERNAL-FACTS.md"}'
 t "list 기본형은 통과"           "$(run "$(mk lst_ok "$LST")")" "형식 F3"
 t "list 에서 역순이면 잡는다"     "$(run "$(mk lst_desc "$LST
 for i, r in enumerate([3, 3, 2, 2, 1, 1]): cuts[2 + i][\"rank\"] = r")")" "S22 컷 순서가 1→N 이 아니다"
@@ -445,6 +453,100 @@ t "제품 줄 토씨 변경을 잡는다" "$(run "$(mk t_soft 'cta["soft"]="곧 
 t "정체성 문구 누락을 잡는다" "$(run "$(mk t_pro  'cta["promise"]="답할 말을 올려요."')")"         "S16 promise"
 t "CTA 합니다체를 잡는다"    "$(run "$(mk t_hap  'cta["title"]="이런 질문은 갑자기 옵니다"')")"    "S14 cta.title"
 
+echo "▶ 정보 밀도 (S54 — 2026-08-19)"
+# 🔴 규칙 번호는 계획 문서(task-3-brief.md)가 S52 로 지정했지만, 이 세션 시작 시점에
+#    scripts/check-storyboard.py 의 작업 트리에 **다른 세션의 미커밋 변경**이 이미 S52·S53 을
+#    SC(시트콤) 비트 시트로 선점하고 있었다(git diff 확인 완료 — ADR-0037). 그 변경을 고치지
+#    않고(커밋 위생 규칙) 다음 빈 번호 **S54** 를 쓴다. Task 4(SCORECARD 게이트 사전)가
+#    S52 로 배선하면 어긋나므로 보고서에 반드시 남긴다.
+# 🔴 기본 픽스처는 F1 이고 format 을 F3 로 바꾸는 것만으로는 안 된다 — F3 전용 규칙
+#    (S22 순위쌍·S24 자막모양·S25 항목수 선언·S26 판 어미 통일·S39 인과표지·S49 되짚는 질문)이
+#    F1 용 cuts 5개를 그대로 두면 전부 걸린다. 그래서 F3 전용 컷 9개(훅·약속·항목3×2컷·되짚는
+#    질문)를 통째로 갈아 끼운다 — 이게 «최소」다: 항목 수 하한(LIST_MIN=3)에 맞춘 값이다.
+#    claim 은 컷 0 의 자막을 그대로 쓴다 — 라벨과 화면이 이어져 있는 상태가 기준선이다.
+F3='
+d["meta"]["format"] = "F3"
+d["meta"]["listKind"] = "list"
+d["cuts"] = [
+    {"n": 0, "kind": "scene", "seg": "H", "sec": 2.0, "motion": "옷자락을 꽉 쥔다.", "scene": "현관 앞", "emotion": "이별", "mirror": True, "vo": ["거짓말하는 순간 3가지"]},
+    {"n": 1, "kind": "scene", "seg": "P", "sec": 2.0, "motion": "엄마가 몸을 돌린다.", "scene": "현관", "emotion": "좌절", "vo": ["마지막까지 보면 다 알아요"]},
+    {"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["장난감을 숨겨서 못 찾아서"]},
+    {"n": 3, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손바닥에 하트를 그린다.", "scene": "다음 날 아침", "emotion": "관계", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["«나 안 그랬어»"]},
+    {"n": 4, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손바닥을 가슴에 붙인다.", "scene": "교실 앞", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["혼날까 봐 먼저 웃어서"]},
+    {"n": 5, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["«이건 원래 그래»"]},
+    {"n": 6, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["책임지기 싫어서 동생을 가리켜"]},
+    {"n": 7, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개를 돌린다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["«동생이 그랬어»"]},
+    {"n": 8, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "눈을 마주친다.", "scene": "거실", "emotion": "궁금", "vo": ["우리 아이는 언제 그럴까요?"]},
+]
+'
+DENS="$F3"'
+d["meta"]["density"] = {"kind": "quote", "claim": "거짓말하는 순간 3가지", "source": "docs/EXTERNAL-FACTS.md"}
+'
+
+t "F3 인데 density 가 없으면 잡는다" \
+  "$(run "$(mk v_none "$F3")")"                                            "S54 meta.density 누락"
+t "kind 가 세 값 밖이면 잡는다" \
+  "$(run "$(mk v_kind "$DENS"'
+d["meta"]["density"]["kind"]="insight"')")"   "S54 meta.density.kind"
+# 🔴 2026-08-19 재판정 — quote·threshold·caveat 는 원문(미국 대행 플레이북)에서 그대로
+#    옮긴 값이라 이 계정이 가장 많이 쓰는 모양(특정 아이·특정 집에서 실제로 관찰된 것)에
+#    자리가 없었다. `observation` 이 네 번째 갈래다 (docs/audits/2026-08-19-density-labeling.md).
+t "kind 가 observation 이면 네 번째 값으로 통과한다" \
+  "$(run "$(mk v_kind_obs "$DENS"'
+d["meta"]["density"]["kind"]="observation"')")" "계약 통과"
+t "claim 이 어느 자막에도 없으면 잡는다" \
+  "$(run "$(mk v_ghost "$DENS"'
+d["meta"]["density"]["claim"]="화면에 없는 문장"')")" "S54 .*자막에도 없다"
+t "source 파일이 레포에 없으면 잡는다" \
+  "$(run "$(mk v_src "$DENS"'
+d["meta"]["density"]["source"]="data/trends/없는파일.md"')")" "S54 .*레포에 없다"
+t "source 가 절대경로면 잡는다" \
+  "$(run "$(mk v_abs "$DENS"'
+d["meta"]["density"]["source"]="/etc/hosts"')")"        "S54 .*레포 밖"
+t "source 가 상위 이동으로 레포를 벗어나면 잡는다" \
+  "$(run "$(mk v_esc "$DENS"'
+d["meta"]["density"]["source"]="../../../../etc/hosts"')")" "S54 .*레포 밖"
+t "F3 에 셋을 갖추면 통과한다" \
+  "$(run "$(mk v_ok "$DENS")")"                                            "계약 통과"
+# 🔴 적용 범위 — F1 은 density 가 없어도 안 걸려야 한다. 이 줄이 없으면 범위 누수를 못 잡는다.
+t "F1 은 density 가 없어도 통과한다" \
+  "$(run "$(mk v_f1)")"                                                    "계약 통과"
+# 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다 (SWIPE-FILE T17 번역 —
+#    「출처를 레포 원장(data/trends 질문 원문 · EXTERNAL-FACTS)으로 갈고」). 규칙 40 과 같은 판정이다.
+t "source 가 근거 원장이 아니면 잡는다" \
+  "$(run "$(mk v_ledger "$DENS"'
+d["meta"]["density"]["source"]="README.md"')")"         "S54 .*근거 원장"
+t "source 가 data/trends 아래 실재 파일이면 통과한다" \
+  "$(run "$(mk v_ledger_ok "$DENS"'
+d["meta"]["density"]["source"]="data/trends/2026-08-17-questions.md"')")" "계약 통과"
+
+echo "▶ S54 소급 적용 안 함 — 규칙 신설일(2026-08-19) 이전 편은 면제한다 (2026-08-19 사용자 판정)"
+# 🔴 날짜는 meta.json 이 아니라 **폴더명**의 YYYY-MM-DD 접두사에서 읽는다. mk() 의 세 번째
+#    인자가 그 접두사다(기본값 2026-08-16, 미지정 호출은 전부 그대로 동작한다). $F3 만 쓰고
+#    DENS 를 안 섞어 density 가 아예 없는 신설 이전 재고를 재현한다(위 v_none 과 같은 모양).
+t "면제: 신설일 이전 F3 편은 density 없어도 안 잡는다" \
+  "$(run "$(mk s54_old "$F3" 2026-08-07)")" "계약 통과"
+t "면제: 안내 문구가 뜬다" \
+  "$(run "$(mk s54_old2 "$F3" 2026-08-07)")" "S54 밀도\(면제\)"
+t "면제: 조용히 넘어가지 않는다 — 소급 적용 안 함 문구가 뜬다" \
+  "$(run "$(mk s54_old3 "$F3" 2026-08-07)")" "소급 적용 안 한다"
+
+t "경계(신설일 당일): density 없으면 여전히 잡힌다" \
+  "$(run "$(mk s54_new "$F3" 2026-08-19)")" "S54 meta.density 누락"
+
+t "경계(신설 하루 전): 면제된다 — 소급 적용 안 함의 경계는 규칙 생일이다" \
+  "$(run "$(mk s54_boundary "$F3" 2026-08-18)")" "계약 통과"
+t "경계(신설 하루 전): 안내 문구가 뜬다" \
+  "$(run "$(mk s54_boundary2 "$F3" 2026-08-18)")" "S54 밀도\(면제\)"
+
+out="$(run "$(mk s54_nodate "$F3" nodate)")"
+t "fail-closed: 폴더명에 날짜 접두사가 없으면 면제하지 않는다" "$out" "S54 meta.density 누락"
+if echo "$out" | grep -q "면제"; then
+  echo "  ✗ fail-closed: 날짜 없는 폴더가 면제로 샜다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ fail-closed: 날짜 없는 폴더는 면제 문구가 안 뜬다"
+fi
+
 echo "▶ 길이·정지 예산 (ADR-0032)"
 t "컷이 3초를 넘으면 잡는다" \
   "$(run "$(mk b_cut  'cuts[0]["sec"]=3.4')")"                                    "S40 컷0"
@@ -460,7 +562,9 @@ t "예산 안쪽 대본은 통과한다" "$(run "$(mk b_ok)")"                  
 
 echo "▶ 자극 4종 (ADR-0034)"
 t "훅에 ?·숫자·부정어가 하나도 없으면 잡는다" \
-  "$(run "$(mk s_hook 'cuts[0]["vo"]=["그림자가 먼저 도착해 있어"]')")"             "S41 훅에"
+  "$(run "$(mk s_hook 'cuts[0]["vo"]=["그림자가 먼저 도착해 있어"]')")"             "🔺 S41 훅에"
+t "S41 은 경고라 렌더를 막지 않는다" \
+  "$(run "$(mk s_hookwarn 'cuts[0]["vo"]=["그림자가 먼저 도착해 있어"]')" | grep -c '   - S41')" "^0$"
 t "훅에 부정어가 있으면 통과한다" \
   "$(run "$(mk s_neg  'cuts[0]["vo"]=["그림자를 아직 못 뗐어"]')")"                 "계약 통과"
 t "같은 클립 인접 컷이 이어지면 잡는다" \
@@ -548,5 +652,62 @@ D51="$(mk s51baked 'cuts[1]["scene"]=cuts[1]["scene"]+" 엄마는 눈썹을 모�
 mkdir -p "$D51/scenes" && : > "$D51/scenes/cut1.png"
 t "이미 구운 컷은 경고로 내린다" "$(run "$D51")" "🔺 S51 컷1.*막지 않습니다"
 t "구운 컷은 실패 목록에 안 들어간다" "$(run "$D51" | grep -c '   - S51')" "^0$"
+
+echo "▶ S52·S53 SC 비트 시트 (ADR-0037 · REEL-SITCOM §1)"
+# SC 픽스처: 기존 대본을 SC 로 뒤집고 비트를 단다. 장면 컷 6개 가정이 아니라
+# 실제 컷 수에 맞춰 비트를 배분한다 — 픽스처가 대본 구조에 결합하지 않게.
+SCOK='
+d["meta"]["format"]="SC"; d["meta"]["speaker"]="parent"; d["meta"]["gag"]="룰오브쓰리"
+sc=[c for c in cuts if c.get("kind")=="scene"]
+bs=["setup","trigger"]+["esc"]*(len(sc)-5)+["esc","turn","button"] if len(sc)>=5 else ["setup","trigger","esc","turn","button"][:len(sc)]
+for c,b in zip(sc,bs): c["beat"]=b
+'
+t "비트가 갖춰지면 통과" "$(run "$(mk sc_ok "$SCOK")")" "계약 통과"
+t "beat 없는 컷은 잡는다" "$(run "$(mk sc_nb "$SCOK"'
+sc[2].pop("beat")')")" "S52 컷.*beat"
+t "turn 이 없으면 잡는다" "$(run "$(mk sc_nt "$SCOK"'
+[c.update(beat="esc") for c in sc if c.get("beat")=="turn"]')")" "S52 비트 turn"
+t "순서 역행을 잡는다" "$(run "$(mk sc_ord "$SCOK"'
+sc[0]["beat"],sc[-2]["beat"]=sc[-2]["beat"],sc[0]["beat"]')")" "S52 비트 순서"
+t "버튼의 교훈 표지를 잡는다" "$(run "$(mk sc_moral "$SCOK"'
+sc[-1]["vo"]=["오늘 하나 깨달았어요"]')")" "S53 버튼"
+t "meta.gag 없으면 잡는다" "$(run "$(mk sc_gag "$SCOK"'
+d["meta"].pop("gag")')")" "S52 meta.gag"
+# 🔴 SC 형제가 이력을 오염시키지 않는다 (2026-08-19 발행 세션 신고 — 실제로 났던 사고)
+D46="$(mk s46_pollute 'd["meta"]["speaker"]="child"')"
+python3 - "$D46" <<'PY46'
+import json, os, sys, shutil
+d46 = sys.argv[1]; drafts = os.path.dirname(d46)
+# reverse 정렬에서 맨 앞에 오도록 큰 이름의 SC 형제를 심는다 (마트드러눕기 사고 재현)
+sib = os.path.join(drafts, "9999-12-31-sc형제")
+os.makedirs(os.path.join(sib), exist_ok=True)
+src = json.load(open(os.path.join(d46, "storyboard.json"), encoding="utf-8"))
+src["meta"]["format"] = "SC"; src["meta"]["speaker"] = "parent"
+json.dump(src, open(os.path.join(sib, "storyboard.json"), "w", encoding="utf-8"), ensure_ascii=False)
+PY46
+t "SC 형제는 화자 이력에 안 들어간다" "$(echo "$(run "$D46")" | grep -c 'S46')" "^0$"
+
+t "SC 는 F-로테이션을 안 받는다 (S12 무발동)"   "$(echo "$(run "$(mk sc_rot "$SCOK")")" | grep -c 'S12')" "^0$"
+t "tag(펀치 뒤 한 박자)는 통과한다" \
+  "$(run "$(mk sc_tag "$SCOK"'
+tg=dict(sc[-2]); tg["beat"]="tag"; tg["n"]=9
+d["cuts"].insert(d["cuts"].index(sc[-1]), tg)')")" "계약 통과"
+t "tag 가 turn 앞이면 잡는다" \
+  "$(run "$(mk sc_tagord "$SCOK"'
+sc[2]["beat"]="tag"')")" "S52 비트 순서"
+
+echo "▶ S55 SC 대사 문장 층 (REEL-SITCOM §2-5)"
+t "조크 설명어를 잡는다" "$(run "$(mk s55_ex "$SCOK"'
+sc[2]["vo"]=["황당하게 바닥에 누웠어"]')")" "S55 컷.*조크 설명어"
+t "배우 이름 중계를 잡는다" "$(run "$(mk s55_relay "$SCOK"'
+sc[2]["vo"]=["밀리가 바닥에 누웠어"]')")" "S55 컷.*중계"
+t "인용은 중계가 아니다" "$(echo "$(run "$(mk s55_q "$SCOK"'
+sc[2]["vo"]=["«밀리가 먼저 그랬어»"]')")" | grep -c 'S55')" "^0$"
+t "펀치 줄의 추상어를 잡는다" "$(run "$(mk s55_ab "$SCOK"'
+sc[-1]["vo"]=["엄마 마음도 무너졌어"]')")" "S55 컷.*추상어"
+t "펀치의 해설 어미를 잡는다" "$(run "$(mk s55_tr "$SCOK"'
+sc[-1]["vo"]=["애들은 원래 그런 것 같아"]')")" "S55 컷.*해설 어미"
+t "esc 컷의 추상어는 안 잡는다 (펀치 자리만)" "$(echo "$(run "$(mk s55_esc "$SCOK"'
+sc[2]["vo"]=["생각할 틈도 없었어"]')")" | grep -c 'S55')" "^0$"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

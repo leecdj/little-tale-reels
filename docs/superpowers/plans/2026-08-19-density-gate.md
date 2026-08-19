@@ -4,7 +4,7 @@
 
 **Goal:** 외부 원칙집 「70. 콘텐츠 원칙 라이브러리 v0.1」 체크리스트 13·12항과 §5 배수 보고를 **우리 제품 형태로 번역해** 이식한다 — 본문이 「검색하면 나오는 말」로만 채워지면 렌더로 못 가게 하고, 심판이 마지막에 「이걸 왜 봐?」를 묻게 한다.
 
-**Architecture:** 세 층으로 나눈다. ①**기계**(`check-slides.py`·`check-storyboard.py`)는 «밀도 라벨이 실재하고 본문·원장과 이어져 있는가»만 본다 — 기계는 「검색하면 나오는 말인지」를 판정할 수 없다. ②**심판**(`manuscript-referee`·`copy-referee`)이 그 판정을 맡고, 동시에 시간 가치 두 질문을 묻는다. ③**원장**(`SWIPE-FILE` `T14` + `SCORECARD` `T14`)이 이 규칙을 6개월 만료 시계에 올린다. 기계가 못 보는 것을 문서에 적어 두지 않고 **심판에게 넘기는 것**이 이 설계의 핵심이다.
+**Architecture:** 세 층으로 나눈다. ①**기계**(`check-slides.py`·`check-storyboard.py`)는 «밀도 라벨이 실재하고 본문·원장과 이어져 있는가»만 본다 — 기계는 「검색하면 나오는 말인지」를 판정할 수 없다. ②**심판**(`manuscript-referee`·`copy-referee`)이 그 판정을 맡고, 동시에 시간 가치 두 질문을 묻는다. ③**원장**(`SWIPE-FILE` `T17` + `SCORECARD` `T17`)이 이 규칙을 6개월 만료 시계에 올린다. 기계가 못 보는 것을 문서에 적어 두지 않고 **심판에게 넘기는 것**이 이 설계의 핵심이다.
 
 **Tech Stack:** Python 3 (표준 라이브러리만) · bash 실행 기반 테스트(`*.test.sh`) · Markdown 원장
 
@@ -14,7 +14,7 @@
 
 - **해요체 하나로. 합니다체 금지.** 사용자에게 보이는 모든 문자열(게이트 실패 메시지 포함)에 적용. 단 `check-*.py` 의 기존 실패 메시지는 **다/이다체**를 쓰는 곳이 있다(`check-storyboard.py`) — **그 파일의 기존 문체를 따른다.** 새 문체를 들여오지 않는다.
 - **자기가 만진 파일만 `git add`.** `git add -A` · `git add .` · `git commit -a` 금지 (settings.json deny). 이 레포는 여러 세션이 동시에 돈다.
-- **SCORECARD 1단계 상한 12줄.** 현재 채택 줄 11개(T1~T7·T10~T13). `T14` 를 올리면 **정확히 12줄 = 상한**이다. 13번째는 못 올린다.
+- **SCORECARD 1단계 상한 12줄.** 현재 채택 줄 11개(T1~T7·T10~T13). `T17` 를 올리면 **정확히 12줄 = 상한**이다. 13번째는 못 올린다.
 - **`score-rules.py` 를 통과해야 한다.** 새 원장 줄은 ①`SWIPE-FILE` 이식 판정 원장에 같은 ID가 있어야 하고(고아 ID 검사) ②배선란이 가리키는 **파일이 실재**해야 하고(유령 배선 검사) ③상태 어휘가 `✅배선됨` 등 정해진 값이어야 한다.
 - **새 이식 규칙은 `SWIPE-FILE` 한 줄 + `SCORECARD` 한 줄이 같은 커밋**에 있어야 채택이다 (SCORECARD 지속 규칙 5).
 - **절대룰 7 — 팩트 추측 금지.** 이 계획의 어떤 단계도 「밀도 높은 정보」를 지어내지 않는다. 출처가 레포 안 파일이어야 한다.
@@ -41,10 +41,10 @@
 | `docs/audits/2026-08-19-density-labeling.md` | **생성.** 재고 편 사후 라벨링 결과 — 적용 범위를 정하는 근거 | 1 |
 | `scripts/check-slides.py` | **수정.** 규칙 `40` 정보 밀도 (카드뉴스) | 2 |
 | `scripts/check-slides.test.sh` | **수정.** 규칙 40 테스트 | 2 |
-| `scripts/check-storyboard.py` | **수정.** 규칙 `S52` 정보 밀도 (릴스 F3 전용) | 3 |
-| `scripts/check-storyboard.test.sh` | **수정.** S52 테스트 | 3 |
-| `docs/SWIPE-FILE.md` | **수정.** 이식 판정 원장 `T14` 한 줄 | 4 |
-| `docs/SCORECARD.md` | **수정.** 규칙 원장 `T14` 한 줄 + 게이트 사전 `R40`·`S52` | 4 |
+| `scripts/check-storyboard.py` | **수정.** 규칙 `S54` 정보 밀도 (릴스 F3 전용) | 3 |
+| `scripts/check-storyboard.test.sh` | **수정.** S54 테스트 | 3 |
+| `docs/SWIPE-FILE.md` | **수정.** 이식 판정 원장 `T17` 한 줄 | 4 |
+| `docs/SCORECARD.md` | **수정.** 규칙 원장 `T17` 한 줄 + 게이트 사전 `R40`·`S54` | 4 |
 | `.claude/agents/manuscript-referee.md` | **수정.** 밀도 판정 + 시간 가치 두 질문 | 5 |
 | `.claude/agents/copy-referee.md` | **수정.** 시간 가치 두 질문 | 5 |
 | `.claude/skills/make-cardnews/SKILL.md` | **수정.** Phase 3-6 호출부가 `density` 두 값을 넘긴다 | 5 |
@@ -92,7 +92,7 @@ find output -name "manuscript.txt" -o -name "manuscript.md" | sort
 ```markdown
 # 정보 밀도 사후 라벨링 (2026-08-19)
 
-> 왜: 「정보 밀도 관문(T14)」을 전 편에 걸지, 정보형에만 걸지를 정하려고.
+> 왜: 「정보 밀도 관문(T17)」을 전 편에 걸지, 정보형에만 걸지를 정하려고.
 > 방법: 재고 원고를 읽고 ③(검색하면 안 나오는 것)에 해당하는 문장을 인용한다.
 
 | 편 | 포맷 | ③ 갈래 | 인용 |
@@ -145,7 +145,7 @@ git commit -m "docs(audit): 재고 원고에 «검색하면 안 나오는 것»�
 `scripts/check-slides.test.sh` 의 마지막 테스트 블록 뒤에 붙인다. 이 파일의 관용구를 따른다 — `mk` 로 통과 초안을 만들고 한 군데만 망가뜨린 뒤 `t <설명> <실제> <기대패턴>`.
 
 ```bash
-# ── 40. 정보 밀도 (T14) ──────────────────────────────────────────
+# ── 40. 정보 밀도 (T17) ──────────────────────────────────────────
 d="$(mk density-ok)"
 cat > "$d/meta.json" <<'JSON'
 {"date":"2026-08-19","recipe":"R1","density":{"kind":"quote","claim":"“정말이야?”","source":"docs/SCORECARD.md"}}
@@ -180,7 +180,28 @@ cat > "$d/meta.json" <<'JSON'
 JSON
 out="$(python3 scripts/check-slides.py "$d" 2>&1)"
 t "40 유령 출처: source 파일이 없으면 잡는다" "$out" "40 밀도.*출처"
+
+# 🔴 적용 범위 — R7(토론형)은 density 가 없어도 안 걸려야 한다.
+#    이 줄이 없으면 범위 누수를 못 잡는다. R1~R6 전용이라는 게 이 규칙의 절반이다.
+d="$(mk density-r7)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R7"}
+JSON
+out="$(python3 scripts/check-slides.py "$d" 2>&1)"
+t "40 범위: R7 은 density 가 없어도 40 으로 안 잡는다" "$out" "✅ 검수 통과"
 ```
+
+🔴 마지막 케이스는 **`mk` 픽스처가 R7 게이트(규칙 27~31·33)를 통과하지 못할 수 있다.** 기본 픽스처는 정보형 구조다. 그러면 `✅ 검수 통과` 대신 R7 관련 실패가 뜬다 — 그때는 기대 패턴을 `"✅ 검수 통과"` 에서 **`"40 밀도"` 가 출력에 없음**을 보는 형태로 바꾼다:
+
+```bash
+if echo "$out" | grep -q "40 밀도"; then
+  echo "  ✗ 40 범위: R7 인데 40 이 걸렸다"; FAIL=1
+else
+  echo "  ✓ 40 범위: R7 은 40 으로 안 잡힌다"
+fi
+```
+
+둘 중 **실제로 도는 쪽**을 남긴다. 「어느 쪽이든 초록」이 되게 두지 않는다.
 
 🔴 통과 케이스는 부정 grep 을 쓰지 않는다. `check-slides.py` 는 전부 통과했을 때 `✅ 검수 통과 — <이름>` 을 찍는다(`scripts/check-slides.py:1214`) — 그 문자열을 그대로 기대한다. 이 픽스처가 40 말고 다른 규칙에서 걸리면 그것도 여기서 드러난다.
 
@@ -196,7 +217,7 @@ bash scripts/check-slides.test.sh 2>&1 | grep -A2 "36 "
 `scripts/check-slides.py` 규칙 26 블록 **바로 뒤**에 붙인다. 위쪽에서 이미 파싱한 `meta_obj` 를 재사용한다 — 파일을 다시 열지 않는다(규칙 5 주석이 그 이유를 적어 뒀다).
 
 ```python
-    # 40. 정보 밀도 (T14) — 「검색하면 나오는 말」로만 본문을 채웠는가
+    # 40. 정보 밀도 (T17) — 「검색하면 나오는 말」로만 본문을 채웠는가
     #   🔴 기계는 «검색하면 나오나»를 판정할 수 없다. 그건 manuscript-referee 가 본다.
     #   여기서 막는 건 두 가지뿐이다 — 라벨만 적고 본문엔 없는 것(유령 인용),
     #   출처가 레포에 없는 파일을 가리키는 것(유령 출처). score-rules.py 의
@@ -205,7 +226,7 @@ bash scripts/check-slides.test.sh 2>&1 | grep -A2 "36 "
     dens = (meta_obj or {}).get("density")
     if not isinstance(dens, dict):
         fails.append("40 밀도: meta.json 에 density 가 없어요 — "
-                     "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적어주세요 (SCORECARD T14)")
+                     "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적어주세요 (SCORECARD T17)")
     else:
         dk = str(dens.get("kind", "")).strip()
         claim = str(dens.get("claim", "")).strip()
@@ -241,17 +262,22 @@ def _norm_ws(s):
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ```
 
-- [ ] **Step 4: 적용 범위를 건다**
+- [ ] **Step 4: 적용 범위를 건다 — `R1~R6` 만**
 
-Task 1의 `SCOPE` 가 `F3-only` 면, 위 블록 전체를 정보형 레시피에서만 돌게 감싼다:
+🔴 **Task 1이 이미 판정했다: `CARDNEWS_SCOPE = R1-R6-only`.** 재고 카드뉴스 **0/16 편**에 ③이 없었다 — 1/3 문턱 근처도 아니었다. 그래서 전 편에 걸지 않고 **정보형 레시피에만** 건다. 조건 분기가 아니라 확정 사항이다.
+
+위 규칙 40 블록 전체를 이 조건으로 감싼다:
 
 ```python
-    # 적용 범위 — docs/audits/2026-08-19-density-labeling.md 판정
+    # 적용 범위 — 정보형 레시피(R1~R6)만. 토론형 R7 은 처방을 안 주는 게 설계라
+    #   «검색하면 안 나오는 항목»을 놓을 자리가 구조적으로 없다(RECIPES.md 토론형 절).
+    #   근거: docs/audits/2026-08-19-density-labeling.md — 재고 0/16
     recipe = str((meta_obj or {}).get("recipe", "")).strip().upper()
-    if recipe.startswith("R") and recipe != "R7":
+    if re.fullmatch(r"R[1-6]", recipe):
 ```
 
-`SCOPE = all` 이면 이 감싸기를 넣지 않는다. **어느 쪽이든 그 판단의 근거 경로를 코드 주석에 적는다.**
+🔴 `startswith("R")` 를 쓰지 않는다 — `R7` 은 물론 `R10` 같은 미래 값도 걸러야 한다. 정규식으로 못박는다.
+🔴 `recipe` 가 비어 있으면(라벨 자체가 없으면) **이 규칙은 안 돈다.** 레시피 라벨 강제는 다른 규칙의 일이다 — 여기서 겸사겸사 잡지 않는다.
 
 - [ ] **Step 5: 테스트를 돌려 통과를 확인한다**
 
@@ -276,7 +302,7 @@ git commit -m "feat(gate): 본문이 «검색하면 나오는 말»로만 채워
 
 ---
 
-### Task 3: 릴스 밀도 관문 — `check-storyboard.py` 규칙 S52
+### Task 3: 릴스 밀도 관문 — `check-storyboard.py` 규칙 S54
 
 **목표:** 정보성 릴스(F3)에도 같은 계약을 건다. **F1 거울형에는 안 건다** — 장면 재현 포맷엔 ③을 놓을 칸이 없다.
 
@@ -293,20 +319,24 @@ git commit -m "feat(gate): 본문이 «검색하면 나오는 말»로만 채워
 `scripts/check-storyboard.test.sh` 의 관용구는 `mk <이름> [파이썬 변형문]` + `run` + `t` 다. 기본 픽스처는 `format: F1` 이라 **F3 로 바꾸는 변형문이 모든 케이스의 앞머리**가 된다. CTA 엔드카드(S15) 블록 뒤에 붙인다.
 
 ```bash
-echo "▶ 정보 밀도 (S52 — 2026-08-19)"
+echo "▶ 정보 밀도 (S54 — 2026-08-19)"
 # 🔴 기본 픽스처는 F1 이다. F3 로 바꿔야 이 규칙의 적용 범위 안에 들어온다.
 #    claim 은 컷 0 의 자막을 그대로 쓴다 — 라벨과 화면이 이어져 있는 상태가 기준선이다.
 F3='d["meta"]["format"]="F3"'
 DENS="$F3; d[\"meta\"][\"density\"]={\"kind\":\"quote\",\"claim\":\"그림자가 왜 먼저 와 있어?\",\"source\":\"docs/SCORECARD.md\"}"
 
 t "F3 인데 density 가 없으면 잡는다" \
-  "$(run "$(mk v_none "$F3")")"                                            "S52 meta.density 누락"
+  "$(run "$(mk v_none "$F3")")"                                            "S54 meta.density 누락"
 t "kind 가 세 값 밖이면 잡는다" \
-  "$(run "$(mk v_kind "$DENS; d[\"meta\"][\"density\"][\"kind\"]=\"insight\"")")"   "S52 meta.density.kind"
+  "$(run "$(mk v_kind "$DENS; d[\"meta\"][\"density\"][\"kind\"]=\"insight\"")")"   "S54 meta.density.kind"
 t "claim 이 어느 자막에도 없으면 잡는다" \
-  "$(run "$(mk v_ghost "$DENS; d[\"meta\"][\"density\"][\"claim\"]=\"화면에 없는 문장\"")")" "S52 .*자막에도 없다"
+  "$(run "$(mk v_ghost "$DENS; d[\"meta\"][\"density\"][\"claim\"]=\"화면에 없는 문장\"")")" "S54 .*자막에도 없다"
 t "source 파일이 레포에 없으면 잡는다" \
-  "$(run "$(mk v_src "$DENS; d[\"meta\"][\"density\"][\"source\"]=\"data/trends/없는파일.md\"")")" "S52 .*레포에 없다"
+  "$(run "$(mk v_src "$DENS; d[\"meta\"][\"density\"][\"source\"]=\"data/trends/없는파일.md\"")")" "S54 .*레포에 없다"
+t "source 가 절대경로면 잡는다" \
+  "$(run "$(mk v_abs "$DENS; d[\"meta\"][\"density\"][\"source\"]=\"/etc/hosts\"")")"        "S54 .*레포 밖"
+t "source 가 상위 이동으로 레포를 벗어나면 잡는다" \
+  "$(run "$(mk v_esc "$DENS; d[\"meta\"][\"density\"][\"source\"]=\"../../../../etc/hosts\"")")" "S54 .*레포 밖"
 t "F3 에 셋을 갖추면 통과한다" \
   "$(run "$(mk v_ok "$DENS")")"                                            "계약 통과"
 # 🔴 적용 범위 — F1 은 density 가 없어도 안 걸려야 한다. 이 줄이 없으면 범위 누수를 못 잡는다.
@@ -317,7 +347,7 @@ t "F1 은 density 가 없어도 통과한다" \
 - [ ] **Step 2: 테스트를 돌려 실패를 확인한다**
 
 ```bash
-bash scripts/check-storyboard.test.sh 2>&1 | grep -B1 -A1 "S52"
+bash scripts/check-storyboard.test.sh 2>&1 | grep -B1 -A1 "S54"
 ```
 기대: 통과 케이스 둘 빼고 `✗`.
 
@@ -326,23 +356,23 @@ bash scripts/check-storyboard.test.sh 2>&1 | grep -B1 -A1 "S52"
 `check-storyboard.py` 의 `check()` 안, `S37`(첫 댓글) 블록 뒤에 붙인다. **이 파일의 문체는 다/이다체다 — 거기에 맞춘다.**
 
 ```python
-    # ── S52. 정보 밀도 ── T14. F3(정보성 리스트) 전용이다.
+    # ── S54. 정보 밀도 ── T17. F3(정보성 리스트) 전용이다.
     #   🔴 F1 거울형에는 안 건다. 30초 장면 재현엔 «검색하면 안 나오는 항목»을 놓을 칸이
     #      구조적으로 없다 — 적용 범위이지 유예가 아니다(check-slides.py 규칙 23·25와 같은 형태).
     DENSITY_KINDS = ("quote", "threshold", "caveat")
     if str(meta.get("format", "")).strip().upper() == "F3":
         dens = meta.get("density")
         if not isinstance(dens, dict):
-            err.append("S52 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
-                       "그 출처를 든다 (SCORECARD T14)")
+            err.append("S54 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
+                       "그 출처를 든다 (SCORECARD T17)")
         else:
             dk = str(dens.get("kind", "")).strip()
             claim = str(dens.get("claim", "")).strip()
             src = str(dens.get("source", "")).strip()
             if dk not in DENSITY_KINDS:
-                err.append(f"S52 meta.density.kind={dk!r} — {'|'.join(DENSITY_KINDS)} 중 하나다")
+                err.append(f"S54 meta.density.kind={dk!r} — {'|'.join(DENSITY_KINDS)} 중 하나다")
             if not claim:
-                err.append("S52 meta.density.claim 이 비었다 — 자막의 그 줄을 그대로 든다")
+                err.append("S54 meta.density.claim 이 비었다 — 자막의 그 줄을 그대로 든다")
             else:
                 subs = "".join(
                     re.sub(r"\s+", "", line)
@@ -350,16 +380,30 @@ bash scripts/check-storyboard.test.sh 2>&1 | grep -B1 -A1 "S52"
                     for line in (cut.get("vo") or [])
                 )
                 if re.sub(r"\s+", "", claim) not in subs:
-                    err.append(f"S52 meta.density.claim {claim!r} 이 어느 컷 자막에도 없다 — "
+                    err.append(f"S54 meta.density.claim {claim!r} 이 어느 컷 자막에도 없다 — "
                                "라벨만 있고 화면엔 없으면 밀도가 아니다")
             if not src:
-                err.append("S52 meta.density.source 가 비었다 — 근거 파일 경로를 든다")
-            elif not os.path.exists(os.path.join(root, src)):
-                err.append(f"S52 meta.density.source {src!r} 가 레포에 없다 — "
-                           "출처 없는 밀도는 절대룰 7 위반이다")
+                err.append("S54 meta.density.source 가 비었다 — 근거 파일 경로를 든다")
+            else:
+                # 🔴 `os.path.join(root, src)` 만 쓰면 안 된다 — src 가 절대경로면 파이썬이
+                #   root 를 버리고 src 를 그대로 쓴다. 「/etc/hosts」 가 그대로 통과한다.
+                #   「../」 상위 이동도 레포를 벗어난다. 규칙 40 이 2026-08-19 리뷰에서
+                #   정확히 이걸로 걸렸다(scripts/check-slides.py 규칙 40 주석) — 같은 구멍을
+                #   여기서 두 번 파지 않는다. realpath 로 풀어 담김 여부를 본다.
+                real_root = os.path.realpath(root)
+                real_src = os.path.realpath(os.path.join(root, src))
+                inside = real_src == real_root or real_src.startswith(real_root + os.sep)
+                if os.path.isabs(src) or not inside:
+                    err.append(f"S54 meta.density.source {src!r} 가 레포 밖이다 — "
+                               "절대경로·상위 이동(../)은 못 쓴다. 근거는 레포 안 파일이다 (절대룰 7)")
+                elif not os.path.exists(real_src):
+                    err.append(f"S54 meta.density.source {src!r} 가 레포에 없다 — "
+                               "출처 없는 밀도는 절대룰 7 위반이다")
 ```
 
 🔴 `root` 는 `check()` 안에 이미 있는 지역 변수다 (`scripts/check-storyboard.py:415`, `str`). 새로 만들지 않는다. 이 파일엔 모듈 수준 `ROOT` 가 없다.
+
+🔴 **왜 규칙 40 과 같은 코드를 복제하나.** 두 스크립트는 공용 모듈을 안 쓴다 — `check-slides.py` 와 `check-storyboard.py` 는 서로를 import 하지 않고, 이 레포에 공유 라이브러리 모듈 자체가 없다. 지금 하나 만드는 건 이 태스크의 범위 밖이다. 대신 **양쪽 테스트가 각자 탈출 케이스를 들고 있게** 해서 한쪽만 고쳐지는 걸 막는다.
 
 - [ ] **Step 4: 테스트를 돌려 통과를 확인한다**
 
@@ -371,8 +415,8 @@ bash scripts/check-storyboard.test.sh
 - [ ] **Step 5: F3 재고 편에 걸어 본다**
 
 ```bash
-python3 scripts/check-storyboard.py output/drafts/2026-08-17-거짓말 2>&1 | grep S52 || echo "(S52 없음)"
-python3 scripts/check-storyboard.py output/drafts/2026-08-16-미워 2>&1 | grep S52 || echo "(F1 — 안 걸림 ✓)"
+python3 scripts/check-storyboard.py output/drafts/2026-08-17-거짓말 2>&1 | grep S54 || echo "(S54 없음)"
+python3 scripts/check-storyboard.py output/drafts/2026-08-16-미워 2>&1 | grep S54 || echo "(F1 — 안 걸림 ✓)"
 ```
 기대: 거짓말(F3)은 잡히고, 미워(F1)는 안 잡힌다.
 
@@ -385,7 +429,7 @@ git commit -m "feat(gate): 정보성 릴스도 «검색하면 나오는 다섯 �
 
 ---
 
-### Task 4: 원장 두 줄 — `T14`
+### Task 4: 원장 두 줄 — `T17`
 
 **목표:** 이 규칙을 **6개월 만료 시계** 위에 올린다. 원장에 없는 규칙은 판정도 기각도 못 받고 영원히 카피를 옥죈다 (SCORECARD 「왜 이 문서가 생겼나」).
 
@@ -394,33 +438,33 @@ git commit -m "feat(gate): 정보성 릴스도 «검색하면 나오는 다섯 �
 - Modify: `docs/SCORECARD.md` (규칙 원장 표 `T13` 줄 뒤 + 게이트 사전 표)
 
 **Interfaces:**
-- Consumes: Task 2·3이 만든 규칙 번호 (`check-slides.py` **40** · `check-storyboard.py` **S52**) — 배선란이 이걸 정확히 가리켜야 `score-rules.py` 유령 배선 검사를 통과한다
+- Consumes: Task 2·3이 만든 규칙 번호 (`check-slides.py` **40** · `check-storyboard.py` **S54**) — 배선란이 이걸 정확히 가리켜야 `score-rules.py` 유령 배선 검사를 통과한다
 
-- [ ] **Step 1: `SWIPE-FILE.md` 이식 판정 원장에 `T14` 를 더한다**
+- [ ] **Step 1: `SWIPE-FILE.md` 이식 판정 원장에 `T17` 를 더한다**
 
 `T13` 줄 바로 뒤. 기존 줄의 6칸 형식(`ID | 이식 후보(구조) | 근거 | 판정 | 왜`)을 그대로 따른다.
 
 ```markdown
-| **T14** | **정보 밀도 — 「①② 누구나 아는 것 + ③ 그렇지 않은 것」** | 외부 원칙집 「70. 콘텐츠 원칙 라이브러리 v0.1」 체크리스트 13 + §6 벤치마크 — 최상 성과 대본의 재현 요소 4개 중 하나가 「①②는 검색하면 나온다. ③이 있어서 ①②도 산다」였다 | ✅ **채택 (번역)** | 🔴 **원문 그대로는 못 옮긴다** — 원문의 출처는 「클라이언트 프로필」인데 우리는 저자가 없는 브랜드 계정이다. 출처를 **레포 원장**(`data/trends/` 질문 원문 · `EXTERNAL-FACTS`)으로 갈고, ③을 `quote`·`threshold`·`caveat` 세 갈래로 좁혔다. 근거는 미국 대행 표본이라 **성과 증거가 아니다** — 가설이다 |
+| **T17** | **정보 밀도 — 「①② 누구나 아는 것 + ③ 그렇지 않은 것」** | 외부 원칙집 「70. 콘텐츠 원칙 라이브러리 v0.1」 체크리스트 13 + §6 벤치마크 — 최상 성과 대본의 재현 요소 4개 중 하나가 「①②는 검색하면 나온다. ③이 있어서 ①②도 산다」였다 | ✅ **채택 (번역)** | 🔴 **원문 그대로는 못 옮긴다** — 원문의 출처는 「클라이언트 프로필」인데 우리는 저자가 없는 브랜드 계정이다. 출처를 **레포 원장**(`data/trends/` 질문 원문 · `EXTERNAL-FACTS`)으로 갈고, ③을 `quote`·`threshold`·`caveat` 세 갈래로 좁혔다. 근거는 미국 대행 표본이라 **성과 증거가 아니다** — 가설이다 |
 ```
 
-- [ ] **Step 2: `SCORECARD.md` 규칙 원장에 `T14` 를 더한다**
+- [ ] **Step 2: `SCORECARD.md` 규칙 원장에 `T17` 를 더한다**
 
 `T13` 줄 바로 뒤. 9칸 형식(`ID | 가설 | 층1 배선 | 층2 지표 | 합격선 | 표본 | 등재 | 만료 | 상태`).
 
 ```markdown
-| **T14** | ③(검색하면 안 나오는 것)이 든 편이 없는 편보다 저장·공유가 높다 | `scripts/check-slides.py` **40** + `scripts/check-storyboard.py` **S52** (라벨·본문 일치·출처 실재) · 심판 `.claude/agents/manuscript-referee.md` (③이 진짜인지) · 범위 [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) | 공유/좋아요 비 | ③ 보유 평균 ≥ 미보유 평균 × 1.2 | 각 3편 | 2026-08-19 | 2027-02-19 | `✅배선됨` 🔴 **대조군 주의** — 게이트가 전 편에 ③을 강제하면 미보유 편이 안 생겨 `T4`·`T5` 와 같은 판정불가에 빠진다. 대조군은 **재고 편**(라벨링 시점에 ③ 없던 편)이 맡는다 |
+| **T17** | ③(검색하면 안 나오는 것)이 든 편이 없는 편보다 저장·공유가 높다 | `scripts/check-slides.py` **40** + `scripts/check-storyboard.py` **S54** (라벨·본문 일치·출처 실재) · 심판 `.claude/agents/manuscript-referee.md` (③이 진짜인지) · 범위 [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) | 공유/좋아요 비 | ③ 보유 평균 ≥ 미보유 평균 × 1.2 | 각 3편 | 2026-08-19 | 2027-02-19 | `✅배선됨` 🔴 **대조군 주의** — 게이트가 전 편에 ③을 강제하면 미보유 편이 안 생겨 `T4`·`T5` 와 같은 판정불가에 빠진다. 대조군은 **재고 편**(라벨링 시점에 ③ 없던 편)이 맡는다 |
 ```
 
 🔴 마지막 칸의 대조군 경고는 **빼지 않는다.** `T4`·`T5` 가 이미 「금지어 편을 일부러 안 만들어 대조군이 없다」로 판정불가에 빠져 있다. 같은 실수를 세 번째로 하는 걸 원장이 미리 적어 둔다.
 
-- [ ] **Step 3: 게이트 사전에 `R40`·`S52` 을 더한다**
+- [ ] **Step 3: 게이트 사전에 `R40`·`S54` 을 더한다**
 
 `SCORECARD.md` 의 게이트 사전 표(`R21`~`R26` 이 있는 표, 약 128행)에:
 
 ```markdown
-| **R40** | 밀도 무라벨 | `meta.json` 에 `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 파일이 레포에 없음 | `T14` — **라벨 없으면 영영 판정 불가** |
-| **S52** | 밀도 무라벨 (릴스 F3) | `storyboard.json` `meta.density` 위와 같음. **F1 은 적용 범위 밖** | `T14` |
+| **R40** | 밀도 무라벨 | `meta.json` 에 `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 파일이 레포에 없음 | `T17` — **라벨 없으면 영영 판정 불가** |
+| **S54** | 밀도 무라벨 (릴스 F3) | `storyboard.json` `meta.density` 위와 같음. **F1 은 적용 범위 밖** | `T17` |
 ```
 
 - [ ] **Step 4: 기계 검증 — `score-rules.py` 가 통과해야 한다**
@@ -469,7 +513,7 @@ git commit -m "feat(scorecard): 규칙은 늘고 판정은 0인 병에 «밀도�
 - **안 나온다** → 통과. 부모가 실제로 쓴 말이거나(quote), 4~8세 안에서 갈리는
   조건이거나(threshold), 언제는 안 통하는지의 단서(caveat)예요.
 
-🔴 **`source` 파일을 열지 마세요.** 실재하는지는 기계(규칙 36)가 이미 봤어요.
+🔴 **`source` 파일을 열지 마세요.** 실재하는지는 기계(규칙 40)가 이미 봤어요.
 당신이 보는 건 **문장 하나**예요.
 🔴 **인용 없는 실패는 무효**는 여기도 같아요. 실패면 산문의 그 문장을 그대로 인용해요.
 ```
@@ -572,7 +616,7 @@ git commit -m "feat(referee): 심판 둘 다 자기 축만 보느라 «근데 �
   "saves": 0,
   "profile_visits": 0,
   "follows": 0,
-  "density_kind": "quote"     // 없으면 null — T14 대조군을 가르는 축
+  "density_kind": "quote"     // 없으면 null — T17 대조군을 가르는 축
 }
 ```
 
@@ -635,4 +679,4 @@ git commit -m "feat(funnel): «도달 N»는 판단을 못 만들고 «평균 �
 
 **가장 유력한 것:** Task 1에서 재고 ③ 보유가 **0/12** 로 나오는 경우. 그러면 「밀도가 빠졌다」가 아니라 **「우리 포맷엔 애초에 칸이 없다」**가 참이고, 게이트는 F3에만 걸려야 한다 — Task 1의 판정 규칙이 이미 그 분기를 갖고 있다.
 
-**두 번째:** `T14` 를 전 편에 강제하면 **대조군이 안 생겨** `T4`·`T5` 처럼 `🚫판정불가` 로 굳는다. Task 4의 원장 줄이 「대조군은 재고 편이 맡는다」를 미리 적어 이걸 막는다 — **재고 편의 라벨링 결과를 Task 1이 남기는 게 그 대조군의 유일한 근거다.** Task 1을 건너뛰면 T14는 태어나자마자 판정불가다.
+**두 번째:** `T17` 를 전 편에 강제하면 **대조군이 안 생겨** `T4`·`T5` 처럼 `🚫판정불가` 로 굳는다. Task 4의 원장 줄이 「대조군은 재고 편이 맡는다」를 미리 적어 이걸 막는다 — **재고 편의 라벨링 결과를 Task 1이 남기는 게 그 대조군의 유일한 근거다.** Task 1을 건너뛰면 T17는 태어나자마자 판정불가다.

@@ -13,8 +13,24 @@
 # 사용법: ./scripts/render-reel-frames.sh output/drafts/{슬러그}
 # 필요:   {폴더}/storyboard.json · {폴더}/scenes/
 set -euo pipefail
+
+# 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
+#    실행이 「line 46: 를: command not found」로 죽었다 — bash 는 스크립트를 통째로 읽지
+#    않고 **바이트 오프셋으로 이어 읽어서**, 실행 중에 내용이 바뀌면 옛 오프셋이 새 내용의
+#    글자 중간을 가리킨다. 더 나쁜 건 exit 0 으로 «반쯤 된 채» 끝난다는 것 — 프레임은
+#    새것인데 mp4 는 옛것이었다. 그래서 시작하자마자 **자기를 임시본으로 복사해 exec** 한다.
+#    사본은 스크립트 위치가 다르므로 LT_ROOT 로 레포 루트를 물려준다 (CLAUDE.md ④ 의 변종:
+#    포트·임시파일만이 아니라 **스크립트 파일 자체**도 세션 간 공유 자원이다).
+if [ -z "${LT_SELF:-}" ]; then
+  LT_ROOT="${LT_ROOT:-$(cd "${LT_ROOT:-$(dirname "$0")/..}" && pwd)}"
+  _self="$(mktemp "${TMPDIR:-/tmp}/lt-self.$$.XXXXXX")"
+  cp "$0" "$_self"
+  LT_SELF=1 LT_ROOT="$LT_ROOT" exec bash "$_self" "$@"
+fi
+rm -f "$0" 2>/dev/null || true   # 사본은 fd 로 이미 열려 있어 지워도 끝까지 돈다
+unset LT_SELF                    # 🔴 자식 스크립트도 자기 가드를 타야 한다 — 물려주면 자식은 무방비다
 DIR="${1:?폴더 경로가 필요합니다}"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위치로 파생하면 깨진다
 SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 
@@ -60,7 +76,11 @@ python3 - "$SRC" <<'PY' || exit 1
 import json, re, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 dead = ("title", "question", "board", "sub", "midCta", "caption", "beat", "teacherCommentary")
-bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in dead if c.get(k)]
+# 🔴 beat 는 SC(시트콤)에서만 부활했다 (ADR-0037 · S52 가 기계로 잰다) — 계약(S2)과 같은 예외.
+#    이 목록은 계약의 사본이라 계약만 고치면 여기서 걸린다 — 2026-08-19 에 실제로 걸렸다.
+_fmt = (d.get("meta") or {}).get("format")
+_dead = tuple(k for k in dead if not (k == "beat" and _fmt == "SC"))
+bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in _dead if c.get(k)]
 kinds = {c.get("kind") for c in d.get("cuts", [])}
 if kinds - {"scene"}:
     bad.append(f"kind={sorted(kinds - {'scene'})} — 제목 카드·해설 프레임은 폐기됐다")

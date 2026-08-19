@@ -27,7 +27,8 @@ FAIL=0
 ok()  { printf '  ✓ %s\n' "$1"; }
 bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 
-# 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`
+# 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`  🔴 주석을 SPECS **안에** 넣지 마라 — 행으로 파싱된다
+# (gen-voice.sh 는 cs.CLIP_SEC 을 import 로 읽는다 — 사본이 아니라 파생이라 목록에 없다)
 # 심볼이 파일마다 다를 수 있다(STRETCH_MAX ↔ SLOW_MAX) — 그래서 파일:심볼 쌍으로 적는다.
 SPECS='
 클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC,scripts/compose-reel.sh:CLIP_SEC
@@ -83,6 +84,23 @@ if [ -n "$DUP" ]; then
   bad "ship-check.sh 가 상한을 자기가 적고 있다:$DUP — check-storyboard.py 에서 읽어라"
 else
   ok "ship-check 는 길이·정지 상한을 계약에서 읽는다"
+fi
+
+# 🔴 배우 명단 사본 — 세 파일에 있다. 한 곳만 배우를 더하면 새 배우가 조용히 반려되거나
+#    프롬프트에서 빠진다 (2026-08-19 토리·오냐 등록 때 네 곳을 손으로 맞췄다).
+echo "▶ 배우 명단이 세 파일에서 같나"
+C1="$(grep -oE 'CAST = \([^)]*\)' scripts/acting-direction.py | head -1)"
+C2="$(grep -oE 'CAST = \([^)]*\)' scripts/check-storyboard.py | head -1)"
+if [ -n "$C1" ] && [ "$C1" = "$C2" ]; then
+  MISS=""
+  for n in 밀리 엄마 아빠 토리 오냐; do
+    echo "$C1" | grep -q "$n" || continue
+    grep -q "\"$n\"" scripts/scene-prompt.py || MISS="$MISS $n"
+  done
+  if [ -n "$MISS" ]; then bad "scene-prompt.py 에 배우가 빠졌다:$MISS"
+  else ok "배우 명단 일치 ($C1)"; fi
+else
+  bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
 fi
 
 echo "▶ 지운 상수가 되살아나지 않았나"
