@@ -218,6 +218,12 @@ SC_BEAT_MIN = {"setup": 1, "trigger": 1, "esc": 1, "turn": 1, "button": 1}
 SC_BEAT_MAX = {"setup": 1, "trigger": 1, "esc": 2, "turn": 1, "button": 1}
 # S53 — 버튼(마지막 컷)의 교훈 표지. 시트콤은 처방하지 않는다 (REEL-SITCOM §1).
 SC_MORAL = ("깨달", "해보세요", "하세요", "해야 해", "필요해요", "중요해", "배웠")
+# 🔴 S55 — 대사 «문장 층» (REEL-SITCOM §2-5 · 2026-08-19 리서치 이식).
+#    기계가 볼 수 있는 세 가지만 본다. 「웃긴가」는 사람 몫이다 — 이 규칙은
+#    **웃음을 죽이는 것으로 확인된 패턴**만 걷어낸다.
+SC_EXPLAINERS = ("놀랍게", "황당하", "어이없", "웃기게", "웃긴 ", "귀엽게", "감동적")   # 조크 설명어
+SC_ABSTRACT = ("마음", "생각", "기분", "행복", "소중", "사랑", "감정")                  # 펀치 자리의 추상어
+SC_TRAIL = ("것 같아", "던 거야", "인 셈이야", "다고 생각했어", "게 아닐까")            # 펀치 뒤 해설 어미
 # F3 정보성 리스트 규격 (§6 F3). 항목 수 상한은 비용·길이 판단이다 —
 # 상한 5는 **픽셀 제약**이다(1차 렌더로 확정): 6항목이면 판 아랫변이 y1184 로 자막(y1272)과
 # 16px 만 남는다. 길이·비용도 같은 방향이다. 길이 «상한 규칙» 자체는 K15 로 기각됐다.
@@ -1030,6 +1036,33 @@ def check(folder):
         if not _gag:
             err.append("S52 meta.gag 가 없다 — 룰오브쓰리·콜백·아이러니·고정성격 중 무엇을 "
                        "썼는지 적어라. 장치 없는 편은 웃길 계획이 없는 편이다 (REEL-SITCOM §2)")
+
+    # ── S55. SC 대사 문장 층 ── REEL-SITCOM §2-5
+    if fmt == "SC":
+        _cast_re = re.compile(r"^\s*(밀리|토리|엄마|아빠|오냐)[가는은이]?\s")
+        for c in cuts:
+            _b = str(c.get("beat") or "")
+            _ls = [cap_text(l) for l in cap_lines(c)]
+            for i, ln in enumerate(_ls):
+                _hit = [w for w in SC_EXPLAINERS if w in ln]
+                if _hit:
+                    err.append(f"S55 컷{c.get('n')} 자막에 조크 설명어 {_hit} — 놀라움은 낱말이 "
+                               f"아니라 배치가 만든다. 그 낱말을 지우고 낙차로 보여라 (REEL-SITCOM §2-5)")
+                # 중계 금지 — 배우 이름으로 시작하는 3인칭 서술. 인용(«)은 대사라 제외.
+                if _cast_re.match(ln) and not ln.lstrip().startswith("«"):
+                    err.append(f"S55 컷{c.get('n')} 자막이 중계다: {ln!r} — 그림이 이미 한 말이다. "
+                               f"화자의 **반응**으로 바꿔라 (REEL-SITCOM §2-5 «자막은 중계하지 않는다»)")
+            # 펀치 자리(turn·button 의 마지막 줄): 추상어·해설 어미가 펀치를 죽인다
+            if _b in ("turn", "button") and _ls:
+                _punch = _ls[-1]
+                _ab = [w for w in SC_ABSTRACT if w in _punch]
+                if _ab:
+                    err.append(f"S55 컷{c.get('n')}({_b}) 펀치 줄에 추상어 {_ab}: {_punch!r} — "
+                               f"구체가 웃긴다. «과자»가 아니라 «시리얼»로 (REEL-SITCOM §2-5)")
+                _tr = [t for t in SC_TRAIL if _punch.endswith(t)]
+                if _tr:
+                    err.append(f"S55 컷{c.get('n')}({_b}) 펀치가 해설 어미로 끝난다 {_tr}: "
+                               f"{_punch!r} — 방아쇠 낱말이 마지막이어야 터진다 (REEL-SITCOM §2-5)")
 
     # ── S48. 닫힌 착지를 «잘라 붙이지» 마라 ── 스펙 §3-3
     if landing == "resolved" and take and cuts:

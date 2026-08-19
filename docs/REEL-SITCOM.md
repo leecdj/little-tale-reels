@@ -30,6 +30,22 @@
 | **아이러니 낙차** | 말과 그림이 반대다 — 자막 «괜찮았다» + 그림은 아수라장 | parent 속마음 편의 기본기 |
 | **고정 성격 개그** | 토리 = 반대→참여 · 오냐 할머니 = 부모의 «안 돼» 뒤 «오냐~». 캐릭터 성격을 편마다 새로 짓지 않는다 | `brand/assets/character/README.md` 가 정본 |
 
+## 2-5. 대사 작법 — 문장 층 (S55 가 기계로 본다)
+
+구조(§1 비트)가 «어디서 웃기나»라면 여기는 **«그 문장을 어떻게 쓰나»**다.
+2026-08-19 리서치 이식 (출처는 맨 아래) — 7대 조크 구조: 미스디렉션 · 룰오브쓰리 ·
+콜백 · 반전 · 비유 · 과장 · **절제**. 강한 조크는 두세 개를 겹친다.
+
+| 규칙 | 왜 | 예 (파일럿 1화) |
+|---|---|---|
+| **펀치 낱말은 문장 끝** | 웃음은 긴장의 해소라 방아쇠가 마지막에 와야 터진다. 펀치 뒤에 해설 어미(«~것 같아» «~였던 거야»)가 붙으면 죽는다 | «계획엔 없던 아이가 **둘**» |
+| **낱말 경제** | 방아쇠 앞의 모든 군더더기는 웃음을 깎는다. 폭 13 상한이 이걸 강제로 돕는다 | «바닥과 한 몸이 됐어» (7낱말 → 5낱말) |
+| **구체가 웃긴다** | «과자»보다 «시리얼», «금방»보다 «15분». 추상어(마음·생각·기분)는 펀치 자리에서 웃음을 죽인다 | «장보기 **15분** 계획이었어» |
+| **절제(understatement)** | 큰 사건을 작게 말하면 톤-내용 낙차가 웃음이 된다. 부모 속마음의 기본기 | 드러눕기 대참사 → «바닥과 한 몸이 됐어» |
+| **미스디렉션은 깨끗한 진입로** | 앞 줄이 한 방향의 기대를 만들어야 뒷 줄이 꺾인다 | «지원군이 온 줄 알았어» → «이건 나도 반대야» |
+| **조크를 설명하지 않는다** | «놀랍게도» «어이없게» 류 감정 라벨은 웃길 자리를 관객에게서 뺏는다. 놀라움은 낱말이 아니라 배치가 만든다 | — (있으면 S55 반려) |
+| **자막은 중계하지 않는다** | «토리가 누웠다»는 그림이 이미 말했다. 자막은 화자의 **반응**만 | «지원군이 온 줄 알았어» (누웠다는 말 없음) |
+
 ## 3. 화자와 대사 (ADR-0033 그대로 + SC 추가 규칙)
 
 - `meta.speaker` = child | parent. 시트콤도 **한 편에 목소리 하나**다.
@@ -61,6 +77,7 @@
 
 ## 근거 출처 (리서치 2026-08-19)
 
+- 대사 작법(펀치 끝·경제·구체·절제·미스디렉션·7구조): [Comedipedia — Joke Writing](https://comedipedia.com/learn/joke-writing) · [Comedipedia — 7 Joke Structures](https://comedipedia.com/learn/joke-writing/7-joke-structures) · [MasterClass — Funny Dialogue](https://www.masterclass.com/articles/how-to-write-funny-dialogue) · [Chris Head — Misdirection](https://www.chrishead.com/post/2018/02/02/lesson-8-misdirection)
 - SREP·격화: [BCG Pro — How to Structure Sitcom Scenes](https://www.comedy.co.uk/pro/inside_track/how-to-structure-sitcom-scenes/) · [Script Magazine — Every Script Deserves a Good Beating](https://scriptmag.com/features/comedy-writing-every-script-deserves-good-beating)
 - 룰 오브 쓰리·콜백: [No Film School — Rule of Three](https://nofilmschool.com/rule-of-the-three) · [The Script Lab — The Rule of 3](https://thescriptlab.com/blogs/not-bloody-likely/443-the-rule-of-3/) · [Chris Head — Rule of Three, Callbacks](https://www.chrishead.com/post/2018/04/27/lesson-17-comic-analogies)
 - 기승전결(ten=반전·대비 구동): [Helping Writers — Kishōtenketsu](https://www.helpingwritersbecomeauthors.com/kishotenketsu-story-structure/)
