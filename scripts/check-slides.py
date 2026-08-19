@@ -83,6 +83,8 @@ CAPTION_SANCTUARY = [
 #   ⚠️ "1장 스타일 번갈기"는 넣지 않는다. 2026-08-06 폐기됐다(1장은 hook 팝업북 고정,
 #      RECIPES.md 규칙 2). 폐기된 규칙을 코드로 되살리면 문서와 코드가 싸운다.
 HIST_N = 3
+# 유효한 훅 레이아웃. H3(가운데 띠)·H7(대각 분할)은 설계·렌더 뒤 폐기됐고 번호를 재사용하지 않는다.
+LAYOUTS_OK = ("H1", "H2", "H4", "H5", "H6")
 
 
 def load_log(path):
@@ -259,7 +261,6 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout
         #      여기는 안이 5개라 그 문제가 없다.
         #   🔴 순수 난수를 쓰지 않는다 — 난수는 연속 중복을 낸다.
         LAYOUT_N = 3
-        LAYOUTS_OK = ("H1", "H2", "H4", "H5", "H6")     # H3·H7 폐기. 번호는 재사용하지 않는다
         if hook_layout:
             if hook_layout not in LAYOUTS_OK:
                 fails.append(
@@ -956,6 +957,29 @@ def check(folder, log_path="data/log.jsonl"):
             elif re.sub(r"\s+", "", ht) not in valid:
                 fails.append(f"22 라벨: hook_type «{ht}» 가 SWIPE-FILE 후킹 라이브러리에 없습니다 — "
                              "새 유형이면 그 표에 줄을 먼저 추가하세요")
+
+    # 40. 훅 레이아웃 라벨 (2026-08-19 신설 — ADR-0038 뒤 사용자 지적).
+    #   🔴 왜 필수인가: A9(로테이션)는 `if hook_layout:` 가드 안에 있어서 **값이 있을 때만**
+    #   발화한다. 그래서 필드를 그냥 빼면 게이트가 한 마디도 안 하고 템플릿이 조용히 H1 으로
+    #   떨어뜨린다 — 훅이 옛날처럼 하나로 돌아간다. 다양성이 «강제»가 아니라 «성의»에 달리면
+    #   바쁜 날 한 번 빠지고 그다음부터 안 적힌다.
+    #   형제 필드 hook_type 은 규칙 22 가 이미 같은 방식으로 막고 있다 — 그 모양에 맞춘다.
+    #   🔴 `cover` 는 제외한다. 템플릿에서 hook_layout 을 읽는 건 `s.type === "hook"` 분기
+    #      하나뿐이고 cover 분기는 아예 안 읽는다(R7 이 같은 이유로 == "hook" 을 썼다).
+    if hook_slide.get("type") == "hook":
+        hl_label = str(hook_slide.get("hook_layout", "")).strip()
+        if not hl_label:
+            fails.append("40 훅 레이아웃: 1장에 hook_layout 이 없습니다 — "
+                         f"{', '.join(LAYOUTS_OK)} 중 하나를 적으세요. 비워두면 A9 가 안 걸리고 "
+                         "H1 으로 조용히 렌더돼 훅이 매번 같아집니다 "
+                         "(고르는 법: .claude/skills/make-cardnews/SKILL.md Phase 4-1)")
+        elif hl_label == "H5" and " " not in str(hook_slide.get("imgPos", "")).strip():
+            # H5 는 보이는 폭이 460px 뿐이라 가로값이 없으면 밀리가 종이 패널에 가린다.
+            # 템플릿이 trim 먼저 하므로(cardnews.html) 여기서도 trim 뒤에 공백을 본다.
+            fails.append("40 훅 레이아웃: H5 인데 imgPos 에 가로값이 없습니다 — "
+                         "밀리가 종이에 가립니다. "
+                         "`python3 scripts/measure-hook-art.py <훅 그림>` 의 H5 imgPos 값을 "
+                         '"91% 44%" 꼴로 적으세요(가로는 측정값, 세로는 44%)')
 
     # 26. CTA 약속 라벨 (T5) — negative(안 하는 것) | regular(정기성) | none
     cta_slide = next((s for s in slides if s.get("type") == "cta"), None)

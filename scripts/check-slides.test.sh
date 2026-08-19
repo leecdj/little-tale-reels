@@ -17,7 +17,7 @@ mk() { # mk <이름> — $TMP/<이름> 에 통과하는 초안을 만든다
   local d="$TMP/$1"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
 [
- {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"\u201c정말이야?\u201d를 듣고\n말문이 막히셨죠","punch":"이 말이 전부가 아니에요","sub":"저도 그날은 더 안 물었어요.","hook_type":"거울-선언 복합형"},
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"\u201c정말이야?\u201d를 듣고\n말문이 막히셨죠","punch":"이 말이 전부가 아니에요","sub":"저도 그날은 더 안 물었어요.","hook_type":"거울-선언 복합형","hook_layout":"H2"},
  {"type":"quote","bg":"cream","badge":"1","said":"“정말이야?”","after":"저도 그렇게 물었어요."},
  {"type":"note","bg":"note","kicker":"그런데","title":"사실은\n다른 뜻이에요","text":"속이려는 게 아니에요.\n아직 모르는 거거든요."},
  {"type":"stat","bg":"sky","big":"4~8세엔\n정상이에요","label":"흔한 일이에요","caption":"지나가는 시기예요."},
@@ -776,7 +776,7 @@ t "append 시 hook_layout 이 로그에 실린다" "$(cat "$APLOG")" '"hook_layo
 mk7() { local d="$TMP/$1"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
 [
- {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"동생 생긴 뒤 첫째가\n아기처럼 굴었죠","punch":"첫째도 할 말이 있었어요","sub":"저는 그날 웃어넘겼어요.","hook_type":"거울-선언 복합형"},
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"동생 생긴 뒤 첫째가\n아기처럼 굴었죠","punch":"첫째도 할 말이 있었어요","sub":"저는 그날 웃어넘겼어요.","hook_type":"거울-선언 복합형","hook_layout":"H2"},
  {"type":"quote","bg":"cream","badge":"1","said":"“나도 아기 할래.”","after":"첫째가 이렇게 말했어요."},
  {"type":"script","bg":"note","title":"여기서 말이 막혀요","lines":[{"who":"kid","name":"첫째","text":"나도 아기 할래."},{"who":"parent","name":"엄마","text":"…어떻게 답하지?"}]},
  {"type":"note","bg":"sky","kicker":"왜 갈리냐면","title":"둘 다\n이유가 있어요","text":"받아주는 쪽도, 선을 긋는 쪽도\n첫째를 지키려는 마음이에요."},
@@ -1047,7 +1047,7 @@ t "32 는 tokens.css 를 읽는다" "$(grep -c 'brand", "tokens.css"' scripts/ch
 intro_fixture() {   # $1=kind ("" 면 meta.json 없음)
   local d; d="$(mktemp -d)/drafts/2026-08-18-intro-t"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
-[{"type":"hook","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
+[{"type":"hook","hook_layout":"H2","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
  {"type":"note","text":"동화책을 아이가 만들어요"},
  {"type":"cta","promise":"팔로우 해주세요"}]
 JSON
@@ -1404,5 +1404,39 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY
 out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log3.jsonl" 2>&1)"
 t "폐기된 H3 를 쓰면 실패" "$out" 'A9 훅 레이아웃.*(폐기|유효)'
+
+── "규칙 40 훅 레이아웃 라벨 — 안 적으면 훅이 조용히 하나로 돌아간다"
+
+# 🔴 A9 는 `if hook_layout:` 안에 있어서 값이 있을 때만 발화한다. 필드를 빼면 게이트가
+#   한 마디도 안 하고 템플릿이 H1 으로 떨어뜨린다 — 그게 이 규칙이 생긴 이유다.
+set_hl() { python3 - "$1" "$2" "$3" <<'PY40'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+if sys.argv[2] == "-":         s[0].pop("hook_layout", None)
+elif sys.argv[2] == "cover":   s[0]["type"] = "cover"; s[0].pop("hook_layout", None)
+else:                          s[0]["hook_layout"] = sys.argv[2]
+if sys.argv[3] != "-":         s[0]["imgPos"] = sys.argv[3]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY40
+}
+r40() { python3 scripts/check-slides.py "$1" 2>&1; }
+
+d="$(mk h40a)"; meta "$d" R1 아빠 P2; set_hl "$d" - -
+t "hook_layout 이 없으면 실패" "$(r40 "$d")" "40 훅 레이아웃: 1장에 hook_layout 이 없습니다"
+
+d="$(mk h40b)"; meta "$d" R1 아빠 P2; set_hl "$d" H2 -
+t "정상 값이면 안 걸린다" "$(r40 "$d" | grep -c '40 훅 레이아웃')" '^0$'
+
+# H5 는 보이는 폭이 460px 뿐이라 가로값이 없으면 밀리가 종이에 가린다
+d="$(mk h40c)"; meta "$d" R1 아빠 P2; set_hl "$d" H5 "44%"
+t "H5 인데 가로값이 없으면 실패" "$(r40 "$d")" "40 훅 레이아웃: H5 인데 imgPos"
+
+# 템플릿이 trim 먼저 하므로 앞공백만 있는 값도 «가로값 없음»이다 (폐기된 R7 이 이걸 놓쳤었다)
+d="$(mk h40d)"; meta "$d" R1 아빠 P2; set_hl "$d" H5 " 44%"
+t "H5 + 앞공백만 있어도 실패" "$(r40 "$d")" "40 훅 레이아웃: H5 인데 imgPos"
+
+# cover 는 템플릿이 hook_layout 을 아예 안 읽는다 — 걸면 안 된다
+d="$(mk h40e)"; meta "$d" R1 아빠 P2; set_hl "$d" cover -
+t "cover 에는 안 건다" "$(r40 "$d" | grep -c '40 훅 레이아웃')" '^0$'
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
