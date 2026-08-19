@@ -243,11 +243,13 @@ python3 scripts/extract-manuscript.py output/drafts/{slug}
 **2) 심판 호출.**
 ```
 Agent(subagent_type="manuscript-referee")
-  입력: output/drafts/{slug}/manuscript.txt 경로 + 레시피 한 낱말(`정보형` | `토론형`)
+  입력: output/drafts/{slug}/manuscript.txt 경로
+      + 레시피 한 낱말(`정보형` | `토론형`)
+      + meta.json 의 `density.claim` 한 줄 · `density.source` 경로 (문자열로)
   출력: output/drafts/{slug}/manuscript-verdict.md
 ```
-🔴 **경로와 레시피 낱말 둘만 넘긴다.** `slides.json`·`caption.txt`·`meta.json`·렌더 PNG·
-이전 판정문을 주지 않는다 — 장 경계를 보면 "장마다 말은 되네"에 속는다.
+🔴 **넘기는 건 넷뿐이다** — 경로 · 레시피 낱말 · `density.claim` · `density.source`.
+`slides.json`·`caption.txt`·`meta.json` 파일 자체·렌더 PNG 는 여전히 안 넘긴다.
 
 > 🔴 **레시피를 같이 넘기는 이유** (2026-08-18 신설): 채점 ②가 레시피에 따라 갈린다.
 > **정보형은 «처방이 여럿이면 순서가 있는가»**, **토론형은 «본문이 한쪽을 골라버렸는가»** 를 묻는다.
@@ -255,6 +257,11 @@ Agent(subagent_type="manuscript-referee")
 > 산문만 보고는 두 포맷을 안전하게 못 가른다(갈림길 문단과 `compare` 문단이 둘 다
 > «대비되는 말 두 개»로 보인다). 낱말 하나는 **장 경계를 안 드러내므로** 이 게이트의
 > 존재 이유를 해치지 않는다. `meta.json` 의 `recipe` 가 `R7` 이면 `토론형`, 아니면 `정보형`.
+
+> 🔴 **density 두 값이 예외인 이유** (2026-08-19): 심판은 `meta.json` 을 못 여는데
+> (장 경계를 보면 「장마다 말은 되네」에 속는다) 밀도 판정에는 그 한 줄이 필요하다.
+> 레시피 낱말과 같은 취급이다 — **장 경계를 드러내지 않는 문자열**이라 이 게이트의
+> 존재 이유를 안 깬다.
 
 🔴 **실패면 Phase 4로 가지 않는다.** 이게 이 절의 존재 이유다.
 
