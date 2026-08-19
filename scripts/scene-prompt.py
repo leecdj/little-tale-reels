@@ -183,7 +183,20 @@ DEPTH_BLOCK = (
     "picture. Never let a large area sit at the same colour and brightness as her coat.\n")
 
 
-def props_block(d):
+CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "오냐", "선생님")
+
+
+def faces_of(d, cut):
+    """이 컷에 실제로 나오는 배우 — `acting-direction.faces()` 가 권위다."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "ad", os.path.join(ROOT, "scripts", "acting-direction.py"))
+    ad = importlib.util.module_from_spec(spec); spec.loader.exec_module(ad)
+    vmap = json.load(open(os.path.join(ROOT, "brand/acting-map.json"), encoding="utf-8"))
+    return list((ad.faces(vmap, d, cut) or {}).keys())
+
+
+def props_block(d, cut=None):
     """편 전체를 관통하는 **연속 소품·상태** (`meta.props`).
 
     🔴 왜 컷 대본이 아니라 여기인가 (2026-08-19 실측):
@@ -193,6 +206,30 @@ def props_block(d):
       작가는 `meta.props` 에 한 번만 쓰고, 여기가 모든 컷에 넣는다.
     """
     props = str((d.get("meta") or {}).get("props") or "").strip()
+    if not props:
+        return ""
+    # 🔴 **그 컷에 안 나오는 배우의 줄은 뺀다** (2026-08-20 실측).
+    #    `props` 는 편을 관통하는 연속성이라 전 컷에 주입되는데, 그 안에 「토리는 초록 후드」가
+    #    있으면 **토리가 안 나와야 할 컷에도 토리가 그려진다.** 실제로 마트편 컷1(trigger)에
+    #    토리가 서 있었고, 그러면 컷5 의 반전(「누가 와서 말리더라」)이 죽는다 —
+    #    관객이 «아까 그 애»로 읽어 미스디렉션이 무너진다.
+    #    연속성을 지키려던 장치가 **이야기를 깨는** 자리다. 문장 단위로 거른다.
+    if cut is not None:
+        try:
+            here = set(faces_of(d, cut))
+        except Exception:
+            here = None
+        if here:
+            keep = []
+            for sent in props.replace("。", ".").split("."):
+                t = sent.strip()
+                if not t:
+                    continue
+                named = [w for w in CAST_NAMES if w in t]
+                if named and not (set(named) & here):
+                    continue          # 이 컷에 없는 배우만 말하는 문장 — 뺀다
+                keep.append(t)
+            props = ". ".join(keep) + ("." if keep else "")
     if not props:
         return ""
     return ("🔴 CONTINUITY (identical in every cut of this episode — never drift): "
@@ -280,7 +317,7 @@ def build(folder, only=None):
 
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
-                + props_block(d)
+                + props_block(d, c)
                 + lighting_block(d, c)
                 + DEPTH_BLOCK
                 + STYLE_ANCHOR + "\n"
