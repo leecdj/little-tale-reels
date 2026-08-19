@@ -1283,6 +1283,60 @@ json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY2
 t "밀리의 우비·장화가 빠져도 잡는다" "$(run "$d")" "36 캐스팅.*Milli"
 
+echo "▶ 36 소급 적용 안 함 — 규칙 40 과 같은 기준일(2026-08-19 사용자 판정)"
+# 🔴 캐릭터 시트는 2026-08-18 확정이지만, 경계는 캘린더로 다시 안 쪼개고 규칙 40 과 같은
+#    생일(2026-08-19)을 쓴다. 날짜는 폴더명의 YYYY-MM-DD 접두사에서 읽는다(규칙 40 과 동일).
+#    🔴 표정(규칙 39, 건드리지 않음)까지 같이 걸리면 "✅ 검수 통과" 단언이 39 때문에 깨져서
+#    36 면제 판정을 못 본다 — 눈썹·입 두 갈래를 프롬프트에 넣어 39 를 미리 충족시킨다.
+BAD_DAD_PROMPT='Flat cartoon, Dad with SHORT DARK BROWN hair wearing a LIGHT BLUE SHIRT and grey trousers, raised eyebrows and a wide smile, no text'
+
+d="$(mk 2026-08-07-cast-old)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+out="$(run "$d")"
+t "36 면제: 신설일 이전 편은 시트 서명 없어도 안 잡는다" "$out" "✅ 검수 통과"
+t "36 면제: 안내 문구가 뜬다" "$out" "36 캐스팅\(면제\)"
+t "36 면제: 조용히 넘어가지 않는다 — 소급 적용 안 함 문구가 뜬다" "$out" "소급 적용 안 함"
+
+d="$(mk 2026-08-19-cast-new)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+t "36 경계(신설일 당일): 시트 서명 없으면 여전히 잡힌다" "$(run "$d")" "36 캐스팅: 1장.*Dad"
+
+d="$(mk 2026-08-18-cast-boundary)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+out="$(run "$d")"
+t "36 경계(신설 하루 전): 면제된다 — 소급 적용 안 함의 경계는 규칙 생일이다" "$out" "✅ 검수 통과"
+t "36 경계(신설 하루 전): 안내 문구가 뜬다" "$out" "36 캐스팅\(면제\)"
+
+d="$(mk cast-nodate-old)"
+python3 - "$d" "$BAD_DAD_PROMPT" <<'PY2'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["imgPrompt"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+out="$(run "$d")"
+t "36 fail-closed: 폴더명에 날짜 접두사가 없으면 면제하지 않는다" "$out" "36 캐스팅: 1장.*Dad"
+if echo "$out" | grep -q "면제"; then
+  echo "  ✗ 36 fail-closed: 날짜 없는 폴더가 면제로 샜다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ 36 fail-closed: 날짜 없는 폴더는 면제 문구가 안 뜬다"
+fi
+
 echo "▶ 39 표정 — 화면에 선 사람은 표정을 연기한다 (2026-08-19 사용자 지시 「표정연기 일순위」)"
 # 🔴 재고 두 편의 CTA 장에서 밀리 몫이 「laughing too」 한 마디였다 — 그건 모델이 지시 없이도
 #    그리는 기본 얼굴이라 사실상 빈칸이다. 눈썹·입·눈 중 두 갈래를 요구해 그 한 마디를 막는다.
@@ -1486,5 +1540,55 @@ cat > "$d/meta.json" <<'JSON'
 JSON
 out="$(run40 "$d")"
 t "40 출처: data/trends 아래 실재 파일이면 통과한다" "$out" "✅ 검수 통과"
+
+echo "▶ 40 소급 적용 안 함 — 규칙 신설일(2026-08-19) 이전 편은 면제한다 (2026-08-19 사용자 판정)"
+# 🔴 날짜는 meta.json 의 date 가 아니라 **폴더명**의 YYYY-MM-DD 접두사에서 읽는다.
+#    mk() 는 넘긴 이름을 그대로 $TMP 밑 폴더명으로 쓰므로, 이름 자체를 날짜 접두사로 준다.
+#    meta.json 의 date 필드는 일부러 무관한 값(2026-08-19)으로 둔다 — 그걸 보고 판정하면
+#    안 된다는 걸 이 값 자체가 증명한다.
+
+d="$(mk 2026-08-07-old-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "면제: 신설일 이전 편은 density 없어도 안 잡는다" "$out" "✅ 검수 통과"
+t "면제: 안내 문구가 뜬다" "$out" "40 밀도\(면제\)"
+t "면제: 조용히 넘어가지 않는다 — 통과와 면제가 화면에서 구분된다" "$out" "소급 적용 안 함"
+
+d="$(mk 2026-08-01-old-norecipe-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19"}
+JSON
+out="$(run40 "$d")"
+t "면제: 레시피 라벨 자체가 없어도 신설일 이전이면 규칙 40 전체가 면제된다" "$out" "✅ 검수 통과"
+t "면제(무라벨): 안내 문구가 뜬다" "$out" "40 밀도\(면제\)"
+
+d="$(mk 2026-08-19-new-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "경계(신설일 당일): density 없으면 여전히 잡힌다" "$out" "40 밀도.*density"
+
+d="$(mk 2026-08-18-boundary-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "경계(신설 하루 전): 면제된다 — 소급 적용 안 함의 경계는 규칙 생일이다" "$out" "✅ 검수 통과"
+t "경계(신설 하루 전): 안내 문구가 뜬다" "$out" "40 밀도\(면제\)"
+
+d="$(mk nodate-prefix-ep)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","recipe":"R1"}
+JSON
+out="$(run40 "$d")"
+t "fail-closed: 폴더명에 날짜 접두사가 없으면 면제하지 않는다" "$out" "40 밀도.*density"
+if echo "$out" | grep -q "면제"; then
+  echo "  ✗ fail-closed: 날짜 없는 폴더가 면제로 샜다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ fail-closed: 날짜 없는 폴더는 면제 문구가 안 뜬다"
+fi
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

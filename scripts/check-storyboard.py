@@ -26,6 +26,7 @@ import json
 import os
 import re
 import sys
+from datetime import date
 
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
 # 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
@@ -386,6 +387,31 @@ def hapnida(text):
     """
     return [m.group(0) for m in re.finditer(r"([가-힣])니다", text or "")
             if (ord(m.group(1)) - 0xAC00) % 28 == 17]
+
+
+# S54 소급 적용 안 함 — 신설일(2026-08-19 사용자 판정, docs/audits/2026-08-19-density-labeling.md).
+#   기준일은 «하루 봐주기»가 아니라 **규칙의 생일**이다. check-slides.py 규칙 40 과 같은 값·
+#   같은 판정이다.
+DENSITY_CUTOFF = date(2026, 8, 19)
+
+
+def _episode_date(folder):
+    """폴더명 앞의 YYYY-MM-DD 를 읽는다. 없거나 깨졌으면 None.
+
+    🔴 meta.json 의 date 가 아니라 **폴더명**에서 읽는다 — 폴더명은 파이프라인 전체가
+    식별자로 쓰는 값이라 조작하면 다른 게 같이 깨진다. meta.json 의 date 는 한 줄
+    수정으로 끝나서 대가가 없다. None 은 **면제 안 함**으로 읽는다(fail-closed) —
+    「못 읽었다」를 「건너뛴다」로 바꾸면 규칙 40 이 어제 고친 오프 스위치가 모양만
+    바꿔 돌아온다 (check-slides.py 와 같은 함수 · 같은 판정).
+    """
+    name = os.path.basename(os.path.normpath(folder))
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})-", name)
+    if not m:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
 
 
 def format_history(folder):
@@ -1451,49 +1477,63 @@ def check(folder):
     #   이 검사가 없을 때는 `README.md` 도 통과했다 — 출처 칸이 장식이 된다(리뷰 2026-08-19).
     #   감사 리포트(`docs/audits/`)도 원장으로 친다. 규칙 40 과 같은 목록·같은 판정이다.
     DENSITY_LEDGERS = ("data/trends/", "docs/EXTERNAL-FACTS.md", "docs/audits/")
+    # 🔴 소급 적용 안 함 (2026-08-19 사용자 판정 — 「40 밀도 이거는 필요없어 너무 과한 거
+    #   같아」→ 옛 재고는 면제, 규칙은 새 편부터 살린다. docs/audits/2026-08-19-density-labeling.md
+    #   말미 · check-slides.py 규칙 40 과 같은 값·같은 판정). 신설일 이전 편은 이 규칙을 몰랐던
+    #   채로 이미 나갔다 — 재고를 규칙으로 반려하지 않는다. _episode_date 가 None(무라벨·
+    #   fail-closed)이면 date_exempt 도 False 다.
+    date_exempt = (_episode_date(folder) or DENSITY_CUTOFF) < DENSITY_CUTOFF
     if str(meta.get("format", "")).strip().upper() == "F3":
-        dens = meta.get("density")
-        if not isinstance(dens, dict):
-            err.append("S54 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
-                       "그 출처를 든다 (SCORECARD T17)")
+        if date_exempt:
+            # 🔴 이 스크립트엔 check-slides.py 의 warns/manual 같은 비치명 채널이 없다 —
+            #   err 가 아니면 print("✓ 계약 통과 ...") 한 줄뿐이다. 조용히 건너뛰면 어제
+            #   기각된 「meta.json 없으면 통과」오프 스위치가 모양만 바꿔 돌아온다. stderr 로
+            #   무조건(quiet 무관) 낸다 — main()의 --quiet 는 통과 줄만 죽이지 이 print 는 못 죽인다.
+            print("S54 밀도(면제): 이 편은 규칙 신설(2026-08-19) 이전이다 — 소급 적용 안 한다",
+                  file=sys.stderr)
         else:
-            dk = str(dens.get("kind", "")).strip()
-            claim = str(dens.get("claim", "")).strip()
-            src = str(dens.get("source", "")).strip()
-            if dk not in DENSITY_KINDS:
-                err.append(f"S54 meta.density.kind={dk!r} — {'|'.join(DENSITY_KINDS)} 중 하나다")
-            if not claim:
-                err.append("S54 meta.density.claim 이 비었다 — 자막의 그 줄을 그대로 든다")
+            dens = meta.get("density")
+            if not isinstance(dens, dict):
+                err.append("S54 meta.density 누락 — F3 는 «검색하면 안 나오는 것» 한 줄과 "
+                           "그 출처를 든다 (SCORECARD T17)")
             else:
-                subs = "".join(
-                    re.sub(r"\s+", "", line)
-                    for cut in cuts
-                    for line in (cut.get("vo") or [])
-                )
-                if re.sub(r"\s+", "", claim) not in subs:
-                    err.append(f"S54 meta.density.claim {claim!r} 이 어느 컷 자막에도 없다 — "
-                               "라벨만 있고 화면엔 없으면 밀도가 아니다")
-            if not src:
-                err.append("S54 meta.density.source 가 비었다 — 근거 파일 경로를 든다")
-            else:
-                # 🔴 `os.path.join(root, src)` 만 쓰면 안 된다 — src 가 절대경로면 파이썬이
-                #   root 를 버리고 src 를 그대로 쓴다. 「/etc/hosts」 가 그대로 통과한다.
-                #   「../」 상위 이동도 레포를 벗어난다. 규칙 40 이 2026-08-19 리뷰에서
-                #   정확히 이걸로 걸렸다(scripts/check-slides.py 규칙 40 주석) — 같은 구멍을
-                #   여기서 두 번 파지 않는다. realpath 로 풀어 담김 여부를 본다.
-                real_root = os.path.realpath(root)
-                real_src = os.path.realpath(os.path.join(root, src))
-                inside = real_src == real_root or real_src.startswith(real_root + os.sep)
-                if os.path.isabs(src) or not inside:
-                    err.append(f"S54 meta.density.source {src!r} 가 레포 밖이다 — "
-                               "절대경로·상위 이동(../)은 못 쓴다. 근거는 레포 안 파일이다 (절대룰 7)")
-                elif not os.path.exists(real_src):
-                    err.append(f"S54 meta.density.source {src!r} 가 레포에 없다 — "
-                               "출처 없는 밀도는 절대룰 7 위반이다")
-                elif not os.path.relpath(real_src, real_root).startswith(DENSITY_LEDGERS):
-                    err.append(f"S54 meta.density.source {src!r} 가 근거 원장이 아니다 — "
-                               f"{' · '.join(DENSITY_LEDGERS)} 아래여야 한다. "
-                               "근거 원장이 아니면 출처가 아니다 (절대룰 7)")
+                dk = str(dens.get("kind", "")).strip()
+                claim = str(dens.get("claim", "")).strip()
+                src = str(dens.get("source", "")).strip()
+                if dk not in DENSITY_KINDS:
+                    err.append(f"S54 meta.density.kind={dk!r} — {'|'.join(DENSITY_KINDS)} 중 하나다")
+                if not claim:
+                    err.append("S54 meta.density.claim 이 비었다 — 자막의 그 줄을 그대로 든다")
+                else:
+                    subs = "".join(
+                        re.sub(r"\s+", "", line)
+                        for cut in cuts
+                        for line in (cut.get("vo") or [])
+                    )
+                    if re.sub(r"\s+", "", claim) not in subs:
+                        err.append(f"S54 meta.density.claim {claim!r} 이 어느 컷 자막에도 없다 — "
+                                   "라벨만 있고 화면엔 없으면 밀도가 아니다")
+                if not src:
+                    err.append("S54 meta.density.source 가 비었다 — 근거 파일 경로를 든다")
+                else:
+                    # 🔴 `os.path.join(root, src)` 만 쓰면 안 된다 — src 가 절대경로면 파이썬이
+                    #   root 를 버리고 src 를 그대로 쓴다. 「/etc/hosts」 가 그대로 통과한다.
+                    #   「../」 상위 이동도 레포를 벗어난다. 규칙 40 이 2026-08-19 리뷰에서
+                    #   정확히 이걸로 걸렸다(scripts/check-slides.py 규칙 40 주석) — 같은 구멍을
+                    #   여기서 두 번 파지 않는다. realpath 로 풀어 담김 여부를 본다.
+                    real_root = os.path.realpath(root)
+                    real_src = os.path.realpath(os.path.join(root, src))
+                    inside = real_src == real_root or real_src.startswith(real_root + os.sep)
+                    if os.path.isabs(src) or not inside:
+                        err.append(f"S54 meta.density.source {src!r} 가 레포 밖이다 — "
+                                   "절대경로·상위 이동(../)은 못 쓴다. 근거는 레포 안 파일이다 (절대룰 7)")
+                    elif not os.path.exists(real_src):
+                        err.append(f"S54 meta.density.source {src!r} 가 레포에 없다 — "
+                                   "출처 없는 밀도는 절대룰 7 위반이다")
+                    elif not os.path.relpath(real_src, real_root).startswith(DENSITY_LEDGERS):
+                        err.append(f"S54 meta.density.source {src!r} 가 근거 원장이 아니다 — "
+                                   f"{' · '.join(DENSITY_LEDGERS)} 아래여야 한다. "
+                                   "근거 원장이 아니면 출처가 아니다 (절대룰 7)")
 
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):

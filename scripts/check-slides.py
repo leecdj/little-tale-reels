@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+from datetime import date
 
 # 산문 필드만 검사한다. 마크업 토큰·경로·영문 프롬프트는 문장이 아니다.
 #   ⚠️ 템플릿 SLIDES 스키마 전체를 덮어야 한다. `big`을 빼먹었더니 stat 장의 **가장 큰 글씨**가
@@ -269,6 +270,44 @@ def _norm_ws(s):
     return re.sub(r"\s+", "", s)
 
 
+# 소급 적용 안 함 — 신설일(2026-08-19 사용자 판정, docs/audits/2026-08-19-density-labeling.md).
+#   기준일은 «하루 봐주기»가 아니라 **규칙의 생일**이다. 2026-08-18 로 내리면 그날 쓴 편도
+#   여전히 걸린다 — 그 편들도 규칙이 생기기 전에 나갔다.
+#   🔴 규칙 36(캐스팅 시트 서명)도 이 값·이 판정을 쓴다(2026-08-19 사용자 추가 판정) — 시트는
+#   2026-08-18 확정이지만, 경계를 다시 캘린더로 쪼개지 않고 규칙 40 과 같은 생일에 맞춘다.
+#   check-storyboard.py 규칙 S54 도 같은 값·같은 판정이다(다른 프로세스라 그 파일에 따로 둔다).
+RETRO_CUTOFF = date(2026, 8, 19)
+
+
+def _episode_date(folder):
+    """폴더명 앞의 YYYY-MM-DD 를 읽는다. 없거나 깨졌으면 None.
+
+    🔴 meta.json 의 date 가 아니라 **폴더명**에서 읽는다 — 폴더명은 파이프라인 전체가
+    식별자로 쓰는 값이라 조작하면 다른 게 같이 깨진다. meta.json 의 date 는 한 줄
+    수정으로 끝나서 대가가 없다. None 은 **면제 안 함**으로 읽는다(fail-closed) —
+    「못 읽었다」를 「건너뛴다」로 바꾸면 어제 고친 밀도 규칙의 오프 스위치가
+    모양만 바꿔 돌아온다.
+    """
+    name = os.path.basename(os.path.normpath(folder))
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})-", name)
+    if not m:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
+def _retro_exempt(folder):
+    """폴더명 날짜가 소급 기준일(2026-08-19) 이전이면 True — 규칙 36·40 이 함께 쓴다.
+
+    fail-closed: `_episode_date` 가 None(무라벨·깨진 날짜)이면 False 다 — 못 읽은 걸
+    건너뛰는 쪽으로 해석하지 않는다.
+    """
+    ep = _episode_date(folder)
+    return ep is not None and ep < RETRO_CUTOFF
+
+
 def load_banned(path="data/banned-phrases.tsv"):
     """은유 금지 표현을 읽는다. (표현, 왜, 대안) 목록.
 
@@ -360,6 +399,10 @@ def check(folder, log_path="data/log.jsonl"):
     slides = json.load(open(sj, encoding="utf-8"))
     fields = collect(slides)
     types = [s.get("type", "?") for s in slides]
+
+    # 소급 적용 안 함 (2026-08-19 사용자 판정) — 규칙 36·40 이 공유해서 한 번만 판정한다.
+    # 두 규칙이 각자 다시 읽으면 한쪽만 고쳐 어긋나는 사고가 난다.
+    date_exempt = _retro_exempt(folder)
 
     # `intro` 계급 — 프로필 상단 고정 3칸. ADR-0024.
     # meta.json 이 명시적으로 선언해야 하고, 없으면 지금까지와 완전히 같이 동작한다.
@@ -776,18 +819,30 @@ def check(folder, log_path="data/log.jsonl"):
         "Mom":   ["YELLOW CARDIGAN", "MINT DRESS"],
         "Milli": ["yellow raincoat", "red rain boots"],
     }
-    for i, s in enumerate(slides):
-        pr = s.get("imgPrompt")
-        if not isinstance(pr, str) or not pr.strip():
-            continue
-        for who, signs in CAST_SIGN.items():
-            if who not in pr:
+    # 🔴 소급 적용 안 함 (2026-08-19 사용자 판정 — 규칙 40 과 같은 기준일·같은 판정 함수,
+    #   docs/audits/2026-08-19-density-labeling.md). 캐릭터 시트는 2026-08-18 확정이고, 렌더된
+    #   옛 그림은 실제로 시트와 **다르다**(아빠: 안경 없음·니트 아닌 칼라·단추 셔츠·회색 바지·
+    #   수염). 그런데도 프롬프트만 여기서 고쳐 통과시키지 않는다 — 그러면 게이트는 초록이 되고
+    #   그림은 그대로 옛 아빠다. 그건 규칙 36 이 막으려던 «표는 있는데 그림이 다른» 그 사고를
+    #   게이트 통과용으로 재현하는 것이다. 피드에 아빠가 두 모습으로 남는 대가는 사용자가 이미
+    #   보고 받아들였다(2026-08-19 판정) — 새로 그리기 전엔 재고를 그대로 둔다. 새 편은 그대로
+    #   걸린다: 이 면제는 옛 프롬프트 텍스트에만 적용되고, 다시 렌더할 때는 시트를 따라야 한다.
+    if date_exempt:
+        warns.append("36 캐스팅(면제): 이 편은 규칙 신설(2026-08-19) 이전이라 건너뜁니다 — "
+                     "소급 적용 안 함")
+    else:
+        for i, s in enumerate(slides):
+            pr = s.get("imgPrompt")
+            if not isinstance(pr, str) or not pr.strip():
                 continue
-            miss = [t for t in signs if t.lower() not in pr.lower()]
-            if miss:
-                fails.append(f"36 캐스팅: {i+1}장 imgPrompt 의 «{who}» 에 시트 서명이 빠졌습니다 — "
-                             f"{', '.join(miss)}. 프롬프트는 옛 편에서 복사하지 말고 "
-                             "`brand/assets/character/README.md` 의 영문 서명에서 가져옵니다")
+            for who, signs in CAST_SIGN.items():
+                if who not in pr:
+                    continue
+                miss = [t for t in signs if t.lower() not in pr.lower()]
+                if miss:
+                    fails.append(f"36 캐스팅: {i+1}장 imgPrompt 의 «{who}» 에 시트 서명이 빠졌습니다 — "
+                                 f"{', '.join(miss)}. 프롬프트는 옛 편에서 복사하지 말고 "
+                                 "`brand/assets/character/README.md` 의 영문 서명에서 가져옵니다")
 
     # 39. 화면에 선 사람은 **표정을 연기한다** (2026-08-19 사용자 지시 신설).
     #   지시: 「엄마 아빠 표정도 카드뉴스·릴스 상황을 잘 반영하게. 우리 릴스·카드뉴스는
@@ -961,10 +1016,18 @@ def check(folder, log_path="data/log.jsonl"):
     KNOWN_RECIPES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8")
     NO_DENSITY_RECIPES = ("R7",)
     recipe = str((meta_obj or {}).get("recipe", "")).strip().upper()
+    # 🔴 소급 적용 안 함 (2026-08-19 사용자 판정 — 「40 밀도 이거는 필요없어 너무 과한 거
+    #   같아」→ 옛 재고는 면제, 규칙은 새 편부터 살린다. docs/audits/2026-08-19-density-labeling.md
+    #   말미). 신설일 이전 편은 이 규칙을 몰랐던 채로 이미 나갔다 — 재고를 규칙으로 반려하지
+    #   않는다. `date_exempt` 는 함수 앞머리에서 한 번만 판정한다(규칙 36 과 공유).
+    EXEMPT_NOTICE = ("40 밀도(면제): 이 편은 규칙 신설(2026-08-19) 이전이라 건너뜁니다 — "
+                     "소급 적용 안 함")
     if kind == "intro":
         pass   # 적용 범위 밖 — 아래 어느 갈래도 안 탄다 (ADR-0024 핀 커버)
     elif recipe not in KNOWN_RECIPES:
-        if not os.path.exists(mj):
+        if date_exempt:
+            warns.append(EXEMPT_NOTICE)
+        elif not os.path.exists(mj):
             why = "meta.json 이 없습니다"
         elif meta_broken:
             why = "meta.json 을 읽을 수 없습니다(문법 오류 또는 객체가 아님)"
@@ -972,9 +1035,10 @@ def check(folder, log_path="data/log.jsonl"):
             why = "meta.json 에 recipe 가 없습니다"
         else:
             why = f"meta.json 의 recipe 가 «{recipe}» 입니다"
-        fails.append(f"40 밀도: {why} — 레시피 라벨은 필수입니다. "
-                     f"{'|'.join(KNOWN_RECIPES)} 중 하나를 적으세요. 라벨이 없으면 "
-                     "밀도를 걸어야 하는 편인지 판정할 수 없습니다 (SCORECARD T17)")
+        if not date_exempt:
+            fails.append(f"40 밀도: {why} — 레시피 라벨은 필수입니다. "
+                         f"{'|'.join(KNOWN_RECIPES)} 중 하나를 적으세요. 라벨이 없으면 "
+                         "밀도를 걸어야 하는 편인지 판정할 수 없습니다 (SCORECARD T17)")
     elif recipe not in NO_DENSITY_RECIPES:
         DENSITY_KINDS = ("quote", "threshold", "caveat", "observation")
         # 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다. SWIPE-FILE T17 이
@@ -983,7 +1047,9 @@ def check(folder, log_path="data/log.jsonl"):
         #   감사 리포트(`docs/audits/`)도 원장으로 친다.
         DENSITY_LEDGERS = ("data/trends/", "docs/EXTERNAL-FACTS.md", "docs/audits/")
         dens = (meta_obj or {}).get("density")
-        if not isinstance(dens, dict):
+        if date_exempt:
+            warns.append(EXEMPT_NOTICE)
+        elif not isinstance(dens, dict):
             fails.append("40 밀도: meta.json 에 density 가 없습니다 — "
                          "본문에 «검색하면 안 나오는 것» 한 줄과 그 출처를 적으세요 (SCORECARD T17)")
         else:
