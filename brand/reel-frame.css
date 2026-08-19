@@ -208,16 +208,20 @@
    제목 + 코랄 밑줄 + Little Tale. 정지는 여전히 0 — 1프레임 오버레이라 클립은 계속 움직인다. */
 .frame.ov{background:transparent;display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0}
-.frame.ov::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.58);z-index:1}
+/* 스크림 .58 → .30 (2026-08-19 사용자 「지금은 너무 흐려서 그림이 (안 보여)」 —
+   발행 세션 실측 .58 = 30% 어둡게. 그림이 주인공이고 스크림은 글자 가독만 돕는다) */
+.frame.ov::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.30);z-index:1}
 .frame.ov .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
   text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
 .frame.ov .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
+/* 워드마크 — 브랜드 주황 + 크게 (2026-08-19 사용자 「little tale 은 브랜드 주황, 크기 더」).
+   연보라(--reel-ink-dim)는 스크림 위에서 안 읽혔다. 밑줄과 같은 주황으로 계정 색이 선다. */
 .frame.ov .b{position:relative;z-index:2;margin-top:4cqw;
-  font-family:var(--font-display);font-size:4cqw;color:var(--reel-ink-dim);
-  letter-spacing:.3cqw}
+  font-family:var(--font-display);font-size:5.6cqw;color:var(--reel-accent);
+  letter-spacing:.3cqw;text-shadow:0 .3cqw 1.4cqw rgba(23,19,31,.5)}
 
 .frame.v{background:var(--reel-bg);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0}

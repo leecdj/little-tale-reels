@@ -158,6 +158,12 @@ for c in cuts:
         if not os.path.exists(png):
             errs.append(f"컷{n}-{i}: frames/f-{n}-{i}.png 없음"); continue
         start, end = bounds[i]
+        # 🔴 커버 프레임에는 자막·제목 띠를 얹지 않는다 (2026-08-19 사용자 판정
+        #    「훅 커버는 제목만 있어야 하는데 캡션이랑 상단 제목도 있어서」).
+        #    f-covov(스크림+큰 제목+Little Tale)와 f-0-0(띠+자막)이 프레임0 에 **같이**
+        #    얹혀 제목이 두 번 나왔다. 컷0 첫 자막의 시작을 커버 다음 프레임으로 민다.
+        if n == cuts[0].get("n") and i == 0:
+            start = max(start, COVER_FRAMES / FPS)
         ins += ["-i", png]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='between(t,{start:.2f},{min(end, sec):.2f})'[v{idx}]")
         label = f"v{idx}"; idx += 1
