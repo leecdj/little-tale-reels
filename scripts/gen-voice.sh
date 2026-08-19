@@ -310,6 +310,18 @@ sys.exit(0 if d.get(os.environ["ID"]) == os.environ["TEXT"] else 1)'; then
     BESTD="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" | tr -d '\n')"
   fi
   rm -f "$OUT.pcm"
+
+  # 🔴 상한의 **2배**를 넘으면 실패다 (2026-08-19 · 발행 세션 신고로 승격).
+  #    「근데 내 눈엔 보여」(7자)가 5.98초로 나갔는데 경고라 그냥 통과했다 — 그 줄이
+  #    영상에서 6초의 죽은 공기가 된다. 배속으로는 못 잡는다(톤 속도는 정상이었다).
+  #    테이크를 더 굴리면 잡힌다(실측 6번째에 3.57초). 그래서 통과 대신 재시도를 시킨다.
+  #    🔴 **대장 기록보다 먼저** 본다 — 대장에 «구웠음»으로 남으면 --changed 재시도가
+  #    조용히 건너뛰어 재시도 경로가 닫힌다.
+  if awk -v a="$BESTD" -v m="$maxsec" 'BEGIN{exit !(a > m * 2)}'; then
+    printf '  ✗ %-6s TTS 이상치(%.2f초 > 상한 %s초의 2배) — 이 줄만 다시: --only %s\n' \
+      "$id" "$BESTD" "$maxsec" "$id"
+    FAILED="$FAILED $id"; ODD=$((ODD+1)); continue
+  fi
   ledger_put "$id" "$SIG"
 
   # 🔴 컷 길이를 **바꾸지 않는다.** 넘치면 알리기만 한다 — ADR-0006 ③ 이 기각한 게
