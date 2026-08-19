@@ -60,7 +60,11 @@ python3 - "$SRC" <<'PY' || exit 1
 import json, re, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 dead = ("title", "question", "board", "sub", "midCta", "caption", "beat", "teacherCommentary")
-bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in dead if c.get(k)]
+# 🔴 beat 는 SC(시트콤)에서만 부활했다 (ADR-0037 · S52 가 기계로 잰다) — 계약(S2)과 같은 예외.
+#    이 목록은 계약의 사본이라 계약만 고치면 여기서 걸린다 — 2026-08-19 에 실제로 걸렸다.
+_fmt = (d.get("meta") or {}).get("format")
+_dead = tuple(k for k in dead if not (k == "beat" and _fmt == "SC"))
+bad = [f"컷{c.get('n')}.{k}" for c in d.get("cuts", []) for k in _dead if c.get(k)]
 kinds = {c.get("kind") for c in d.get("cuts", [])}
 if kinds - {"scene"}:
     bad.append(f"kind={sorted(kinds - {'scene'})} — 제목 카드·해설 프레임은 폐기됐다")
