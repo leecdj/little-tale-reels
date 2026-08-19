@@ -265,7 +265,7 @@ for i, r in enumerate([3, 2, 1]):
 cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
 cuts[1]["vo"] = ["특히 1위를 다들 몰라요"]
-d["meta"]["density"] = {"kind": "quote", "claim": "특히 1위를 다들 몰라요", "source": "docs/SCORECARD.md"}'
+d["meta"]["density"] = {"kind": "quote", "claim": "특히 1위를 다들 몰라요", "source": "docs/EXTERNAL-FACTS.md"}'
 t "F3 기본형은 통과"            "$(run "$(mk f3_ok "$F3")")" "형식 F3"
 t "순위가 1..N 이 아니면 잡는다"  "$(run "$(mk f3_gap "$F3
 cuts[4][\"rank\"] = 9")")" "S22 순위가 1..N 이 아니다"
@@ -289,7 +289,7 @@ for i, r in enumerate([1, 2, 3]):
 cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
 cuts[1]["vo"] = ["마지막 하나가 뜻밖이에요"]
-d["meta"]["density"] = {"kind": "quote", "claim": "마지막 하나가 뜻밖이에요", "source": "docs/SCORECARD.md"}'
+d["meta"]["density"] = {"kind": "quote", "claim": "마지막 하나가 뜻밖이에요", "source": "docs/EXTERNAL-FACTS.md"}'
 t "list 기본형은 통과"           "$(run "$(mk lst_ok "$LST")")" "형식 F3"
 t "list 에서 역순이면 잡는다"     "$(run "$(mk lst_desc "$LST
 for i, r in enumerate([3, 3, 2, 2, 1, 1]): cuts[2 + i][\"rank\"] = r")")" "S22 컷 순서가 1→N 이 아니다"
@@ -474,7 +474,7 @@ d["cuts"] = [
 ]
 '
 DENS="$F3"'
-d["meta"]["density"] = {"kind": "quote", "claim": "거짓말하는 순간 3가지", "source": "docs/SCORECARD.md"}
+d["meta"]["density"] = {"kind": "quote", "claim": "거짓말하는 순간 3가지", "source": "docs/EXTERNAL-FACTS.md"}
 '
 
 t "F3 인데 density 가 없으면 잡는다" \
@@ -499,6 +499,14 @@ t "F3 에 셋을 갖추면 통과한다" \
 # 🔴 적용 범위 — F1 은 density 가 없어도 안 걸려야 한다. 이 줄이 없으면 범위 누수를 못 잡는다.
 t "F1 은 density 가 없어도 통과한다" \
   "$(run "$(mk v_f1)")"                                                    "계약 통과"
+# 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다 (SWIPE-FILE T17 번역 —
+#    「출처를 레포 원장(data/trends 질문 원문 · EXTERNAL-FACTS)으로 갈고」). 규칙 40 과 같은 판정이다.
+t "source 가 근거 원장이 아니면 잡는다" \
+  "$(run "$(mk v_ledger "$DENS"'
+d["meta"]["density"]["source"]="README.md"')")"         "S54 .*근거 원장"
+t "source 가 data/trends 아래 실재 파일이면 통과한다" \
+  "$(run "$(mk v_ledger_ok "$DENS"'
+d["meta"]["density"]["source"]="data/trends/2026-08-17-questions.md"')")" "계약 통과"
 
 echo "▶ 길이·정지 예산 (ADR-0032)"
 t "컷이 3초를 넘으면 잡는다" \

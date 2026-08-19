@@ -94,6 +94,12 @@ R7을 골랐으면 `meta.json` 에 `recipe: "R7"` 과 **`fork: "받아주기 / �
 - **8장 기본**(7~9장 허용 — `DESIGN-STANDARD` §1과 동일). 각 장 한 메시지. cta는 팔로우 1 + 소프트 링크 1.
 - **1장 훅은 후보 5개를 만들어 택1한다**(cardnews-writer "훅 후보" 절). 후보와 택1 이유를
   `03_hooks.md`에 남긴다 — 1장이 스크롤을 못 멈추면 나머지 7장은 아무도 안 본다.
+- 🔴 **`density` 세 값은 여기서 정한다** (2026-08-19). 어느 문장이 「검색하면 안 나오는가」는
+  카피를 쓴 사람만 안다 — 렌더할 때 뒤늦게 고를 수 있는 값이 아니다. Phase 3 끝에
+  `output/drafts/{slug}/meta.json` 을 만들어 `density.{kind,claim,source}` **셋을 먼저 적는다**
+  (나머지 필드는 Phase 4에서 채운다). 갈래·쓰는 법은 `cardnews-writer` 「정보 밀도」 절.
+  🔴 이 순서가 거꾸로였다 — Phase 3-6 심판이 이 값을 읽는데 `meta.json` 은 Phase 4에서야
+  처음 쓰였고, 첫 실행이면 읽을 게 없었다.
 
 ## Phase 3-5: 카피 검수 (humanizer + 자가채점 — 렌더 전 게이트)
 
@@ -245,7 +251,7 @@ python3 scripts/extract-manuscript.py output/drafts/{slug}
 Agent(subagent_type="manuscript-referee")
   입력: output/drafts/{slug}/manuscript.txt 경로
       + 레시피 한 낱말(`정보형` | `토론형`)
-      + meta.json 의 `density.claim` 한 줄 · `density.source` 경로 (문자열로)
+      + meta.json 의 `density.claim` 한 줄 · `density.source` 경로 (문자열로 — **Phase 3 끝에 적힌 값**이다)
   출력: output/drafts/{slug}/manuscript-verdict.md
 ```
 🔴 **넘기는 건 넷뿐이다** — 경로 · 레시피 낱말 · `density.claim` · `density.source`.
@@ -288,11 +294,20 @@ Agent(subagent_type="manuscript-referee")
 {"date":"2026-08-07","type":"cardnews","pillar":"P1","subtopic":"역할놀이",
  "recipe":"R3","casting":"아빠","palette":"P2","texture":["rip","tape"],
  "title":"같은 놀이만 반복하는 아이",
+ "density":{"kind":"quote","claim":"저도 그날은 더 안 물었어요.","source":"data/trends/2026-08-18-questions-ranked.md"},
  "music":"Joe Hisaishi — One Summer's Day"}
 ```
 
+🔴 **`density` 는 Phase 3 에서 이미 적혀 있다.** Phase 4 는 나머지 필드를 채울 뿐이고,
+이 세 값을 여기서 처음 만들지 않는다 (`check-slides.py` 규칙 40 · `SCORECARD` T17):
+- `density.kind` — `quote`(부모가 실제로 쓴 말) | `threshold`(4~8세 **안에서** 갈리는 조건) | `caveat`(언제는 안 통하는지)
+- `density.claim` — 그 항목을 실은 **화면의 문장 그대로**. 본문에 없으면 규칙 40 이 유령 인용으로 잡는다
+- `density.source` — 근거 원장 안의 레포 상대경로. `data/trends/` · `docs/EXTERNAL-FACTS.md` · `docs/audits/` **셋뿐이다**
+
 - `pillar`·`subtopic` 은 `docs/TOPICS.md` 의 표기와 **글자 그대로** 같아야 한다 (다르면 커버리지 맵에서 유령 칸이 된다)
-- `recipe` 는 `R1`~`R6`, `palette` 는 `P1`~`P4` 정본 표기만 쓴다
+- `recipe` 는 `R1`~`R8`, `palette` 는 `P1`~`P4` 정본 표기만 쓴다. 🔴 **`recipe` 는 필수다** —
+  없거나 모르는 값이면 규칙 40 이 실패시킨다(밀도를 걸 편인지 판정할 수 없어서다).
+  밀도가 붙는 범위는 `R1`~`R6` + `R8`, 빠지는 건 토론형 `R7` 하나다
 - `texture` 는 질감 축 5종(`rip`·`grid`·`tape`·`hl`·`arrow`) 중 **편당 2개**를 고른다.
   `check-slides.py`의 A6가 직전 편과 같은 조합(순서 무관)이면 실패시키니, 직전 편과 겹치지 않게
   고른다. 렌더 캡처의 `?tx=` 파라미터에 넘기는 값과 **글자 그대로 같아야 한다** (Phase 4-2 참고).

@@ -1440,6 +1440,11 @@ def check(folder):
     #      이 작업을 시작한 시점에 다른 세션의 미커밋 변경이 S52·S53 을 SC(시트콤) 비트 시트로
     #      이미 선점하고 있었다(ADR-0037). 그 변경은 남의 소관이라 고치지 않고 다음 빈 번호를 썼다.
     DENSITY_KINDS = ("quote", "threshold", "caveat")
+    # 🔴 출처는 «레포에 있는 아무 파일»이 아니라 **근거 원장**이다. SWIPE-FILE T17 이 이식을
+    #   번역한 문장이 「출처를 레포 원장(`data/trends/` 질문 원문 · `EXTERNAL-FACTS`)으로 갈고」인데,
+    #   이 검사가 없을 때는 `README.md` 도 통과했다 — 출처 칸이 장식이 된다(리뷰 2026-08-19).
+    #   감사 리포트(`docs/audits/`)도 원장으로 친다. 규칙 40 과 같은 목록·같은 판정이다.
+    DENSITY_LEDGERS = ("data/trends/", "docs/EXTERNAL-FACTS.md", "docs/audits/")
     if str(meta.get("format", "")).strip().upper() == "F3":
         dens = meta.get("density")
         if not isinstance(dens, dict):
@@ -1479,6 +1484,10 @@ def check(folder):
                 elif not os.path.exists(real_src):
                     err.append(f"S54 meta.density.source {src!r} 가 레포에 없다 — "
                                "출처 없는 밀도는 절대룰 7 위반이다")
+                elif not os.path.relpath(real_src, real_root).startswith(DENSITY_LEDGERS):
+                    err.append(f"S54 meta.density.source {src!r} 가 근거 원장이 아니다 — "
+                               f"{' · '.join(DENSITY_LEDGERS)} 아래여야 한다. "
+                               "근거 원장이 아니면 출처가 아니다 (절대룰 7)")
 
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):
