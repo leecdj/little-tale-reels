@@ -7,7 +7,8 @@
   "punch": "아이가 말할 자리가 없었어요",
   "sub": "저도 다 읽어주는 게 목표였어요.",
   "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, a low bookshelf and a rumpled duvet, Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, sitting on the floor beside the bed holding an open picture book up with both hands and reading aloud with his mouth open, drawn from the side and slightly behind so his face is turned away from the viewer, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots lying back on the bed with her arms flopped out, eyes turned up toward the ceiling and clearly not looking at the book, bored and restless, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: ~/dev/little-tale-marketing/brand/assets/character/milli-cut.png,~/dev/little-tale-marketing/brand/assets/character/dad-cut.png · 비율: 3:4 · 배경: scene",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H1"
  },
  {
   "type": "quote",

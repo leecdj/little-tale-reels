@@ -3,11 +3,12 @@
   "type": "hook",
   "img": "/assets/repeat-01-hook.png",
   "kicker": "4~8세 부모님께",
-  "headline": "“또 읽어줘”를 듣고\n한숨이 나오셨죠",
+  "headline": "“이 책 또 읽어줘”\n오늘만 몇 번째일까요",
   "punch": "아이한텐 아직 새 책이에요",
   "sub": "저도 몰래 두 장씩 넘겼어요.",
   "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night with a small lamp and a low bookshelf, a child holding up one worn picture book with both hands toward her father who sits on the floor beside the bed looking a little tired but kind, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 3:4 · 배경: scene",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H4"
  },
  {
   "type": "quote",
@@ -77,8 +78,7 @@
    "“얘는 왜 그랬을까?”",
    "==“네가 바꾸면 어떻게 돼?”=="
   ],
-  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, a low bookshelf and a rumpled duvet, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots sitting cross-legged on the bed holding an open picture book turned outward as if reading it aloud to someone, mouth open mid-sentence, delighted, dark window behind her, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png · 비율: 16:9 · 배경: scene",
-  "foot": "그 집 아이가 백 번째로 고른 책은 뭔가요?"
+  "imgPrompt": "Flat cartoon illustration, a cosy bedroom at night lit by one warm bedside lamp, a low bookshelf and a rumpled duvet, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots sitting cross-legged on the bed holding an open picture book turned outward as if reading it aloud to someone, mouth open mid-sentence, delighted, dark window behind her, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png · 비율: 16:9 · 배경: scene"
  },
  {
   "type": "cta",

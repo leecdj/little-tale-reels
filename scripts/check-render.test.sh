@@ -87,6 +87,56 @@ a[:, -34:] = (250,248,245)
 Image.fromarray(a).save('$D/slide-0.png')"
 t "사진형 훅은 배경 비교 제외" "$(run "$D")" "렌더 검수 통과"
 
+# ══ R7 훅 레이아웃 일치 (2026-08-19 · 훅 레이아웃 스펙 §8) ══════════════════
+echo "▶ R7 훅 레이아웃 일치"
+
+mkhook() { # mkhook <이름> <slides.json 배열 리터럴> — 1장짜리 훅 픽스처(slide-0.png 하나)
+  local d="$TMP/$1"; mkdir -p "$d"
+  printf '%s' "$2" > "$d/slides.json"
+  python3 -c "
+import numpy as np
+from PIL import Image
+np.random.seed(7)
+a = np.random.randint(0,255,(1350,1080,3),dtype='uint8')
+a[:, :34] = (250,248,245)
+a[:, -34:] = (250,248,245)
+Image.fromarray(a).save('$d/slide-0.png')"
+  echo "$d"
+}
+
+D="$(mkhook r7ok '[{"type":"hook","hook_layout":"H5","imgPos":"91% 44%"}]')"
+t "유효한 H5 + 정상 imgPos, PNG가 더 새로움 → R7 없음" "$(run "$D" | grep -c 'R7')" "^0$"
+
+touch "$D/slides.json"
+t "slides.json 을 touch 하면 R7 재렌더 힌트" "$(run "$D")" "R7 훅 레이아웃: slides\.json 이 slide-0\.png 보다 새롭다"
+
+D="$(mkhook r7h3 '[{"type":"hook","hook_layout":"H3","imgPos":"91% 44%"}]')"
+t "폐기된 H3 → R7 무효값" "$(run "$D")" "R7 훅 레이아웃: «H3» 은 유효한 안이 아니다"
+
+D="$(mkhook r7nospace '[{"type":"hook","hook_layout":"H5","imgPos":"44%"}]')"
+t "H5 인데 imgPos 에 가로값 없음 → R7 잡는다" "$(run "$D")" "R7 훅 레이아웃: H5 인데 imgPos 에 가로값이 없다"
+
+# 🔴 2026-08-19 리뷰 라운드1 지적 — 템플릿(cardnews.html)은 imgPos 를 trim 먼저 하고
+# 그 다음에야 공백 유무를 본다. R7 이 trim 없이 원문을 보면 " 44%"(앞에 공백 하나만 있는
+# 값)를 "공백 있음"으로 오판해 통과시키는데, 템플릿은 trim 후 "44%"로 읽어 가로값 없음
+# (center 44%)으로 렌더한다 — R7 이 존재하는 이유인 바로 그 결함을 조용히 통과시키는
+# 구멍이었다. 이 단언은 그 구멍이 막혔는지를 잠근다(고치기 전 코드에서는 이 케이스가
+# R7 없음으로 나와 실패했다).
+D="$(mkhook r7leadspace '[{"type":"hook","hook_layout":"H5","imgPos":" 44%"}]')"
+t "H5 + imgPos 앞공백만 있음(trim하면 가로값 없음) → R7 잡는다" "$(run "$D")" "R7 훅 레이아웃: H5 인데 imgPos 에 가로값이 없다"
+
+D="$(mkhook r7nolayout '[{"type":"hook"}]')"
+t "hook_layout 필드 자체가 없음 → R7 없음" "$(run "$D" | grep -c 'R7')" "^0$"
+
+# 🔴 2026-08-19 리뷰 라운드1 지적 — A9(check-slides.py)의 ("hook","cover") 튜플을 그대로
+# 베끼면 안 된다. hook_layout 을 소비하는 건 템플릿의 `type === "hook"` 분기 하나뿐이고
+# cover 분기(핀 트리오 등)는 hook_layout 도 imgPos 도 안 읽는다. cover 로 전환된 편에
+# hook_layout 필드가 남아 있어도(예: intro2 트리오, ADR-0024) 렌더러가 아예 읽지도 않는
+# 필드로 그 편이 게이트에 걸리면 안 된다. 이 단언은 그 구멍이 막혔는지를 잠근다(고치기 전
+# 코드에서는 이 케이스가 "가로값이 없다"로 잘못 실패했다).
+D="$(mkhook r7cover '[{"type":"cover","hook_layout":"H5"}]')"
+t "type=cover 면 hook_layout·imgPos 가 있어도 R7 없음" "$(run "$D" | grep -c 'R7')" "^0$"
+
 # ── 4:5 전환 + 안전영역 (2026-08-07) ──
 echo "▶ 4:5 규격"
 

@@ -3,11 +3,12 @@
   "type": "hook",
   "img": "/assets/friend-01-hook.png",
   "kicker": "4~8세 부모님께",
-  "headline": "“친구가 없어”를 듣고\n가슴이 철렁하셨죠",
+  "headline": "“친구가 없어”를 듣고\n가슴이 철렁하셨죠?",
   "punch": "이 말이 전부가 아니에요",
   "sub": "저도 그날 밤엔 잠이 안 왔어요.",
   "imgPrompt": "Flat cartoon illustration, apartment entryway at dusk with warm lamp light and shoes by the door, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, small backpack still on her shoulders, standing with drooped shoulders and looking down quietly, exactly two arms, Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS crouching beside her, seen from behind and slightly to the side so her face is turned away from the viewer, one hand resting gently on Milli's shoulder, warm pastel palette, thick clean outlines, TALL VERTICAL PORTRAIT composition, the two figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there, no text\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 3:4 · 배경: scene",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H1"
  },
  {
   "type": "script",
@@ -100,7 +101,7 @@
    "==“그래서 넌 뭐 했어?”=="
   ],
   "imgPrompt": "Flat cartoon illustration, a bright kindergarten playroom in the afternoon with a low toy shelf and a soft rug, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots standing a little apart holding one wooden block, looking over at two other children who are playing together on the rug with their backs partly turned, her expression quiet and watchful but not crying, the other two children drawn simply and turned away so their faces are not the focus, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png · 비율: 16:9 · 배경: scene",
-  "foot": "그 집 아이가 말한 그 친구 이름은 뭔가요?"
+  "foot": "우리 애의 친구 관계는 어떤가요?"
  },
  {
   "type": "cta",

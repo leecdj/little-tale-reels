@@ -49,10 +49,9 @@ def thumb(path):
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def limits(key, cs, recipe=""):
+def limits(key, cs):
     """칸마다 «무엇을 재나». 판정 기준은 check-slides.py 상수에서 그대로 가져온다.
 
-    recipe — 착지 검사(규칙 35)가 토론형(R7)에는 안 걸리기 때문에 필요하다.
     R7 은 `fork` 가 착지라 `foot` 이 질문일 의무가 없다.
     """
     field = key.split(".")[-1] if "." in key else key
@@ -72,13 +71,8 @@ def limits(key, cs, recipe=""):
         return {"kind": "headline", "lines": 2, "width": 912, "label": "2줄 · 폭 912"}
     if field in cs.TITLE_KEYS:
         return {"kind": "lines", "lines": 2, "label": "제목 2줄"}
-    # 🔴 착지 되묻기 (규칙 35) — 2026-08-18 신설.
-    #   사용자가 편집기에서 착지 질문을 **평서문으로 바꿨는데 편집기가 줄 수만 재서 아무 표시가
-    #   없었다.** 되박고 나서야 check-slides 가 잡는다 — 그때는 이미 한 바퀴 돌았다.
-    #   여기서 재면 **타이핑하는 순간** 빨개진다. 토론형(R7)은 fork 가 착지라 제외한다.
-    if field == "foot" and str(recipe).upper() != "R7":
-        return {"kind": "landing", "lines": 3,
-                "label": "본문 3줄 · 물음표로 닫고 «까요» 2회"}
+    # 🔴 착지 되묻기 규격은 2026-08-19 삭제 — ADR-0036 (규칙 35 폐기와 같이).
+
     if field in cs.BODY_KEYS:
         return {"kind": "lines", "lines": 3, "label": "본문 3줄"}
     return {"kind": "free", "label": ""}
@@ -103,9 +97,9 @@ def build(folder):
         rows.append({
             "n": n, "type": s.get("type", "?"),
             "img": thumb(png) if os.path.exists(png) else None,
-            "fields": [{"key": k, "value": fields[k][0], "lim": limits(k, cs, meta.get("recipe", ""))} for k in keys],
+            "fields": [{"key": k, "value": fields[k][0], "lim": limits(k, cs)} for k in keys],
         })
-    tail = [{"key": k, "value": fields[k][0], "lim": limits(k, cs, meta.get("recipe", ""))}
+    tail = [{"key": k, "value": fields[k][0], "lim": limits(k, cs)}
             for k in ("caption", "comment") if k in fields]
 
     payload = json.dumps({"slug": slug, "meta": meta, "rows": rows, "tail": tail},

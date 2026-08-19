@@ -259,6 +259,58 @@ def check(folder):
         if n2 == n1 + 1 and b1 == b2:
             fails.append(f"R5 배경 중복: {n1}장과 {n2}장이 같은 배경색 {b1}")
 
+    # R7. 훅 레이아웃 일치 (2026-08-19 신설 — 훅 레이아웃 스펙 §8)
+    #     A9(check-slides.py)는 «최근 3편과 다른 안을 썼는가»를 소스 텍스트만 보고 본다.
+    #     R7은 축이 다르다 — «이 편이 slides.json에 적은 안과 실제로 렌더된 PNG가 같은가».
+    #     hook_layout을 고치고 재렌더를 깜빡하면 로그와 그림이 어긋나는데, A9는 소스가
+    #     이미 새 값으로 통과하므로 이걸 못 잡는다.
+    #     🔴 픽셀에서 안(H1~H6)을 직접 알아내지는 않는다 — 그러려면 안별 매스 서명이
+    #        필요해 과투자다. 여기서는 «필드는 있는데 렌더가 없다/오래됐다»만 잡는다.
+    #     🔴 열여덟 편은 hook_layout 필드 자체가 없다(구세대 편) — 필드가 없으면
+    #        아예 판정하지 않는다(아래 `if hl:` 가드).
+    #     🔴 A9의 `("hook", "cover")` 튜플을 그대로 베끼면 안 된다(2026-08-19 리뷰 라운드1
+    #        지적). A9가 그 둘을 같이 보는 건 hook_type·hook_ending이 타이포형 훅(cover)에도
+    #        적용되기 때문이다. hook_layout은 다르다 — cardnews.html에서 이 필드를 읽는 건
+    #        `s.type === "hook"` 분기 하나뿐이고, cover 분기는 hook_layout도 imgPos도 안 읽는다.
+    #        그래서 여기는 A9를 안 베끼고 `type == "hook"` 하나만 게이트로 쓴다 — cover로
+    #        전환된 편에 hook_layout 필드가 남아 있어도(예: intro2 트리오, ADR-0024) 렌더러가
+    #        아예 읽지 않는 필드로 편을 떨어뜨리면 안 된다.
+    hook = slides[0] if slides else {}
+    hl = str(hook.get("hook_layout", "")).strip() if hook.get("type") == "hook" else ""
+    if hl:
+        if hl not in ("H1", "H2", "H4", "H5", "H6"):
+            fails.append(
+                f"R7 훅 레이아웃: «{hl}» 은 유효한 안이 아니다 — H3·H7은 설계·렌더된 뒤 "
+                f"폐기됐고 번호를 재사용하지 않는다")
+        else:
+            p0 = os.path.join(folder, "slide-0.png")
+            # 🔴 이 mtime 비교는 휴리스틱이다 — git checkout·clone·새 워크트리는 전부
+            #    파일의 mtime을 체크아웃 시각으로 다시 찍는다. 그러면 내용이 하나도
+            #    안 바뀌었어도 slides.json이 slide-0.png보다 "새것"으로 보일 수 있다
+            #    (거짓 양성). 그래도 규칙은 남긴다 — 재렌더 누락을 실제로 잡는 값이
+            #    거짓 양성 비용보다 크다. 이게 거짓 양성이라고 판단되면(방금
+            #    checkout·clone·새 워크트리를 만들었다면 특히) 아래 재렌더 명령을
+            #    그냥 돌려서 확인하거나, `git diff`로 두 파일이 실제로 바뀌었는지 보고
+            #    사람이 판단해서 넘겨라 — 이 mtime 판정 자체를 고치려 하지 마라.
+            if os.path.exists(p0) and os.path.getmtime(p0) < os.path.getmtime(sj):
+                fails.append(
+                    f"R7 훅 레이아웃: slides.json 이 slide-0.png 보다 새롭다 — "
+                    f"«{hl}» 로 바꾸고 재렌더를 안 했을 수 있다(mtime 휴리스틱이라 "
+                    f"checkout 직후 등은 거짓 양성일 수 있다). "
+                    f"`./scripts/rerender-cardnews.sh {folder} --only=0`")
+        # H5는 가로 crop 위치가 없으면 밀리가 종이 패널 뒤에 가려진다.
+        # 🔴 템플릿(cardnews.html)은 `String(s.imgPos||"").trim()` 으로 먼저 다듬은 뒤에야
+        #    공백 유무를 본다(2026-08-19 리뷰 라운드1 지적) — 여기서 trim을 안 하면
+        #    " 44%" 같은 «앞에 공백 하나 붙은» 값은 R7이 "공백 있음"으로 오판해 통과시키는데
+        #    템플릿은 trim 후 "44%"로 읽어 가로값 없음으로 처리한다. R7이 있는 이유인 바로
+        #    그 결함을 조용히 통과시키게 된다 — 그래서 템플릿과 같은 순서(trim 먼저,
+        #    그다음 공백 판정)로 맞춘다.
+        if hl == "H5" and " " not in str(hook.get("imgPos", "")).strip():
+            fails.append(
+                "R7 훅 레이아웃: H5 인데 imgPos 에 가로값이 없다(공백 없음) — "
+                "밀리가 종이 패널에 가린다. "
+                "`python3 scripts/measure-hook-art.py <훅 그림>` 의 H5 imgPos 값을 쓸 것")
+
     return fails, warns, bgs
 
 
