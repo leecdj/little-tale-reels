@@ -965,8 +965,13 @@ def check(folder):
                 or any(ch.isdigit() for ch in _joined)
                 or any(w in _joined for w in HOOK_NEG)
                 or any(w in _joined for w in HOOK_NUM_WORDS)):
-            err.append(f"S41 훅에 ?·숫자·부정어가 하나도 없다: {_joined!r} — 셋 중 하나는 "
-                       f"있어야 한다 (ADR-0034 ②). 평서 라벨은 훅이 아니다")
+            # 🔴 실패 → 경고 (2026-08-19 사용자 판정 · 발행 세션 경유).
+            #    「불 껐는데 저기 뭐 있어」를 사용자가 물음표 없이 확정했고, 부정어를 넣은
+            #    대안들을 전부 거절했다 — **훅이 센지는 사람이 판단할 일**이고 기계는
+            #    «여기 약할 수 있다»만 말한다. 규칙의 값(평서 라벨은 스크롤을 못 멈춘다)은
+            #    문구에 남긴다. 같은 계열: S6 훅 3초도 음성판에서 경고다.
+            print(f"   🔺 S41 훅에 ?·숫자·부정어가 없다: {_joined!r} — 평서 라벨은 "
+                  f"스크롤을 못 멈출 수 있다 (ADR-0034 ②). 이 훅이 센지 사람이 판단하라")
 
     # ── S42. 같은 클립 인접 컷은 점프컷 ── ADR-0034 ①
     for _a, _b in zip(cuts, cuts[1:]):
