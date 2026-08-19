@@ -212,14 +212,23 @@ fi
 printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "${AT:--}" \
   >> "$ROOT/output/queued.log"
 
-# ── 5) 첫 댓글은 사람이 단다 (무료 플랜) ───────────────────────────────────────
-# Buffer 의 첫 댓글 자동 등록은 «유료 플랜 + 프로페셔널 계정 + 자동발행 릴스»에서만 된다
-# (docs/EXTERNAL-FACTS.md). 우리는 무료라 여기서 문안만 꺼내 준다.
-if [ -f "$DIR/comment.txt" ]; then
+# ── 5) 첫 댓글 — **자동 등록된다** (2026-08-20 실측으로 정정) ─────────────────
+# 🔴 여기 「우리는 무료라 손으로 단다」고 적혀 있었는데 **둘 다 틀렸다**:
+#    계정은 유료고(사용자 정정), `metadata.instagram.firstComment` 가 실제로 등록된다.
+#    되읽어 확인했다 — post 6a862014e5065537ab48ce30 에 252자가 올라가 있었다.
+#    안내문이 틀리면 사람이 **이미 달린 댓글을 또 단다.** 그래서 되읽어서 말한다.
+if [ -f "$DIR/comment.txt" ] && [ -n "${POST_ID:-}" ]; then
+  FC_LEN="$(gql "query { post(input:{id:\"$POST_ID\"}) {
+      metadata { ... on InstagramPostMetadata { firstComment } } } }" \
+    | jq -r '.data.post.metadata.firstComment // "" | length')"
   echo
-  echo "📝 첫 댓글은 발행 직후 손으로 답니다 (무료 플랜은 자동 등록이 없습니다):"
-  echo "────────────────────────────────────────"
-  cat "$DIR/comment.txt"
-  echo "────────────────────────────────────────"
+  if [ "${FC_LEN:-0}" -gt 0 ]; then
+    echo "✅ 첫 댓글이 예약본에 등록됐습니다 (${FC_LEN}자) — 손으로 달지 마세요"
+  else
+    echo "📝 첫 댓글이 안 올라갔습니다 — 발행 직후 손으로 답니다:"
+    echo "────────────────────────────────────────"
+    cat "$DIR/comment.txt"
+    echo "────────────────────────────────────────"
+  fi
 fi
 echo "→ https://publish.buffer.com/ 에서 확인하고 발행하세요."
