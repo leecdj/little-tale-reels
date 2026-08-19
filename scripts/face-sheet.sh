@@ -23,6 +23,7 @@
 # 사용법: ./scripts/face-sheet.sh output/drafts/{슬러그}
 # 결과:   {폴더}/faces/cutN.png  (4단 가로) · 없는 클립은 건너뛴다
 set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/_resolve-py.sh"   # → $PY (PIL 있는 인터프리터 · 2026-08-19 다섯 번째 같은 병)
 DIR="${1:?폴더 경로가 필요합니다}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 # 🔴 클립이 없으면 **정지 두 장(시작·끝)으로 2단 대조표**를 굽는다 (2026-08-18 신설).
@@ -33,7 +34,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 #    2단으로는 «섞인 감정»을 못 보지만 «시작이 이미 도착해 있다»·«둘이 똑같다»·«방향이 반대다»는 잡힌다.
 if [ ! -d "$DIR/clips" ] || ! ls "$DIR"/clips/v-*.mp4 >/dev/null 2>&1; then
   echo "⚠️ 클립이 아직 없습니다 — **정지 2단**(시작→끝)으로 굽습니다. 클립이 나오면 다시 돌려 4단으로 덮으세요."
-  DIR="$DIR" CROP_H="${CROP_H:-720}" python3 - <<'PY2'
+  DIR="$DIR" CROP_H="${CROP_H:-720}" "$PY" - <<'PY2'
 import os, glob, re
 from PIL import Image
 import numpy as np
@@ -93,7 +94,7 @@ for CLIP in "$DIR"/clips/v-*.mp4; do
   # 머리 위치를 먼저 찾는다 — 중간 프레임 한 장을 통째로 뽑아 주황 머리 윗변을 잰다
   ffmpeg -v error -y -ss "$(python3 -c "print(round($D/2,2))")" -i "$CLIP" -frames:v 1 \
     "$TMP/$ID-probe.png" 2>/dev/null || true
-  CROP_Y="$(P="$TMP/$ID-probe.png" H="$CROP_H" python3 - <<'PY'
+  CROP_Y="$(P="$TMP/$ID-probe.png" H="$CROP_H" "$PY" - <<'PY'
 import os, sys
 sys.path.insert(0, "scripts")
 try:
