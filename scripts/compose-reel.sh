@@ -291,6 +291,31 @@ else:
     bgm_idx = None
     if bgm:
         ins += ["-i", bgm]; bgm_idx = idx; idx += 1
+    # 🔴 **앰비언스** — 그 편의 «방 소리» (2026-08-20 신설 · `gen-ambience.py`).
+    #    사운드 디자인 6층 중 우리에게 없던 층이다. 마트편은 부모 수치심 편인데
+    #    **마트 소리가 없었다** — 그림엔 구경꾼을 넣고 소리엔 안 넣었다.
+    #    BGM 보다 **더 아래**로 깐다: 앰비언스가 «들리면» 그건 이미 실패다.
+    # 🔴 **의도적 침묵** — 반전(turn) 직전 한 박자. 사운드 6층의 마지막 자리다.
+    #    `REEL-SITCOM` §1 이 「반전 직전 0.35초 무음 → 스팅이 «사이»를 만든다」로 적어뒀는데,
+    #    그건 옛 사인파 BGM(`build_sc`)에만 구현돼 있었고 **Lyria 로 갈면서 사라졌다.**
+    #    규칙은 문서에 남고 구현만 없어지는 형태 — 이 레포가 여러 번 겪은 것이다.
+    #    이제 믹스에서 만든다: turn 컷이 시작하기 직전 구간에서 음악·앰비언스를 죽인다.
+    #    (대사는 안 건드린다 — 침묵은 «배경이 빠지는 것»이지 말이 끊기는 게 아니다)
+    HUSH = 0.35
+    hush_at = None
+    _t = float(meta.get("coverSec") or 0)
+    for _c in cuts:
+        if _c.get("kind") != "scene":
+            continue
+        if _c.get("beat") == "turn":
+            hush_at = max(0.0, _t - HUSH)
+            break
+        _t += float(_c.get("sec") or 0)
+
+    amb = f"{D}/ambience.mp3" if os.path.exists(f"{D}/ambience.mp3") else None
+    amb_idx = None
+    if amb:
+        ins += ["-i", amb]; amb_idx = idx; idx += 1
     parts, labels = [], []
     for k, (vp, start) in enumerate(voices):
         ins += ["-i", vp]
@@ -321,14 +346,29 @@ else:
         #    환경변수로 남겨두는 건 A/B 를 위한 것이지 편마다 다르게 쓰라는 뜻이 아니다 —
         #    편마다 음악 크기가 다르면 피드에서 «같은 계정»으로 안 들린다.
         _bgv = float(os.environ.get("LT_BGM_VOL", "0.25"))
-        parts.append(f"[{bgm_idx}:a]volume={_bgv}[bg]")
+        _hush = ""
+        if hush_at is not None:
+            # between(t,a,b) 구간에서만 0 — 나머지는 그대로. 대사에는 안 건다.
+            _hush = f",volume='if(between(t,{hush_at:.2f},{hush_at + HUSH:.2f}),0,1)':eval=frame"
+        parts.append(f"[{bgm_idx}:a]volume={_bgv}{_hush}[bg]")
         # 🔴 제어 신호(대사)를 **영상 끝까지 늘린다** (2026-08-18 실측으로 생긴 것).
         #    sidechaincompress 는 두 입력 중 하나가 끝나면 **출력도 끝난다** — 마지막 대사가
         #    18초에 끝나면 BGM 도 거기서 잘려서 **착지·CTA 에 음악이 없었다.**
         #    사용자 지적: «끝까지 CTA 까지 노래를 입혀야 해». 무음 패딩이면 더킹은 안 걸린다.
         parts.append(f"[vo1]apad=whole_dur={total:.2f}[vo1p]")
         parts.append("[bg][vo1p]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
-        parts.append(f"[bgd][vo2]amix=inputs=2:normalize=0,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
+        if amb_idx is not None:
+            # 🔴 레벨 0.12 — BGM(0.25)의 절반 아래. «있는 줄 모르게 있는» 자리다.
+            #    앰비언스도 대사 밑으로 눌러야 한다 — 안 누르면 말소리 대역이 두 겹이 된다.
+            parts.append(f"[{amb_idx}:a]volume=0.12{_hush},"
+                         f"aloop=loop=-1:size=2e9,atrim=0:{total:.2f}[ambv]")
+            parts.append("[ambv][vo1p]sidechaincompress="
+                         "threshold=0.03:ratio=8:attack=8:release=400[ambd]")
+            parts.append(f"[bgd][ambd][vo2]amix=inputs=3:normalize=0,"
+                         f"afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
+        else:
+            parts.append(f"[bgd][vo2]amix=inputs=2:normalize=0,"
+                         f"afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
     elif bgm:
         parts.append(f"[{bgm_idx}:a]volume=0.85,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
     else:
