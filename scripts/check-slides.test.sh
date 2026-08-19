@@ -1394,6 +1394,30 @@ else
   echo "  ✓ 40 범위: R7 은 40 으로 안 잡힌다"
 fi
 
+# 🔴 적용 범위 — `kind:"intro"`(프로필 고정 핀 커버 · ADR-0024)는 흐름 레시피가 아니라
+#    `recipe` 가 설계상 없다. 사용자 판정(2026-08-19)으로 규칙 40 전체를 면제한다.
+#    🔴 **오프 스위치와 가르는 줄이 아래 «짝» 이다.** intro 라고 «선언»하면 면제되지만,
+#    선언 없이 `recipe` 만 빠진 편은 여전히 실패한다 — 지우는 건 공짜가 아니다.
+#    (짝이 없으면 면제가 무테스트가 되고, 그럼 다시 구멍이다.)
+d="$(mk density-intro)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","type":"cardnews","kind":"intro","pin":2,"title":"핀 커버"}
+JSON
+out="$(run40 "$d")"
+if echo "$out" | grep -q "40 밀도"; then
+  echo "  ✗ 40 범위: intro 인데 40 이 걸렸다 — 받음: '$out'"; FAIL=1
+else
+  echo "  ✓ 40 범위: intro 는 recipe·density 가 없어도 40 으로 안 잡힌다"
+fi
+t "40 범위: intro 는 검수를 통과한다" "$out" "✅ 검수 통과"
+
+d="$(mk density-intro-pair)"
+cat > "$d/meta.json" <<'JSON'
+{"date":"2026-08-19","type":"cardnews","pin":2,"title":"핀 커버"}
+JSON
+out="$(run40 "$d")"
+t "40 범위: intro 선언이 없으면 같은 meta 도 여전히 잡힌다" "$out" "40 밀도.*recipe 가 없습니다"
+
 # 🔴 리뷰(2026-08-19 최종) — 규칙에 **오프 스위치**가 있었다. recipe 를 못 읽으면 규칙 40 이
 #    통째로 안 돌아서, meta.json 을 지우는 게 라벨을 쓰는 것보다 쌌다(«{"date":…}» 하나로 초록불).
 #    라벨을 못 읽으면 실패다 — 릴스 쪽 S11(format 누락·미지값 거절)과 같은 형태로 맞춘다.

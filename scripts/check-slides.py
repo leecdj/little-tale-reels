@@ -950,10 +950,20 @@ def check(folder, log_path="data/log.jsonl"):
     #   🔴 라벨을 못 읽으면 실패다 — 예전엔 조용히 건너뛰어서 «meta.json 을 지우는 쪽»이
     #   라벨을 쓰는 쪽보다 쌌다(빈 meta.json 하나로 초록불이 떴다). 릴스 쪽 S11(format
     #   누락·미지값 거절)과 같은 형태로 맞춘다. «없다»와 «깨졌다»는 규칙 5와 같은 말로 가른다.
+    #   🔴 `kind == "intro"` 만 규칙 전체를 안 탄다 (2026-08-19 사용자 판정). 프로필 고정
+    #   핀 커버 3칸은 흐름 레시피가 아니라 «레이아웃 고정 한 세트»라 `recipe` 가 설계상 없다
+    #   (ADR-0024). 위 fail-closed 를 그대로 두면 daily-run.sh 가 매일 그 초안에서 죽는다.
+    #   🔴 **이건 새 오프 스위치가 아니다.** 차이는 «지운 필드»와 «선언한 계급»이다 —
+    #   `recipe` 를 지우는 데는 아무 대가가 없었고(그게 구멍이었다, 그대로 닫아 둔다),
+    #   `kind:"intro"` 를 사칭하면 값을 치른다: 규칙 2-1 이 intro 를 **3편으로 못박고**
+    #   (`n_intro > 3` 실패), A1·A3·A4·A6·A7·A8 로테이션이 통째로 꺼지며(위 150행 주석),
+    #   규칙 2(제품 언급 위치)의 intro 예외까지 같이 딸려온다. 밀도를 피하려고 켤 라벨이 아니다.
     KNOWN_RECIPES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8")
     NO_DENSITY_RECIPES = ("R7",)
     recipe = str((meta_obj or {}).get("recipe", "")).strip().upper()
-    if recipe not in KNOWN_RECIPES:
+    if kind == "intro":
+        pass   # 적용 범위 밖 — 아래 어느 갈래도 안 탄다 (ADR-0024 핀 커버)
+    elif recipe not in KNOWN_RECIPES:
         if not os.path.exists(mj):
             why = "meta.json 이 없습니다"
         elif meta_broken:
