@@ -393,6 +393,10 @@ def hapnida(text):
 #   기준일은 «하루 봐주기»가 아니라 **규칙의 생일**이다. check-slides.py 규칙 40 과 같은 값·
 #   같은 판정이다.
 DENSITY_CUTOFF = date(2026, 8, 19)
+# S40(컷·줄 상한)·S50(가속) 의 생일 — ADR-0032 구현일. 그 전에 완성된 편(미워 8/16 ·
+# 깜깜한방 8/18)은 이 규칙을 몰랐고, 고치려면 컷 타이밍 재설계라 글자로는 못 푼다.
+# 발행 세션 요청 + 규칙 40 밀도와 같은 사용자 판정(옛 재고 면제·규칙은 새 편부터) 적용.
+RUNTIME_CUTOFF = date(2026, 8, 19)
 
 
 def _episode_date(folder):
@@ -922,11 +926,15 @@ def check(folder):
 
     # ── S40. 컷과 «자막 한 줄» 이 각각 상한을 넘지 않는다 ── ADR-0032 ① (2026-08-19 개정)
     # 화면은 컷마다 바뀌고 자막은 줄마다 바뀐다 — 둘 다 걸어야 리듬이 산다.
+    # 🔴 소급 적용 안 함 — 신설일 이전 편(미워·깜깜한방)은 컷 타이밍 재설계 없이는 못 고친다.
+    #    면제는 **⏭ 로 찍는다** — 조용한 건너뜀과 통과가 구분돼야 한다 (발행 세션 합의).
+    _runtime_exempt = (_episode_date(folder) or RUNTIME_CUTOFF) < RUNTIME_CUTOFF
+    _s40s50 = err if not _runtime_exempt else []
     _cut_cap = CUT_MAX_SEC_VOICED if voiced_ep else CUT_MAX_SEC
     for c in cuts:
         _sec = float(c.get("sec") or 0)
         if _sec > _cut_cap + 0.001:
-            err.append(f"S40 컷{c.get('n')} 이 {_sec}초 — 컷 상한 {_cut_cap}초다. "
+            _s40s50.append(f"S40 컷{c.get('n')} 이 {_sec}초 — 컷 상한 {_cut_cap}초다. "
                        f"컷을 쪼개라 (ADR-0032)")
         # 🔴 줄 상한은 **자막만 나가는 편에만** 건다. 음성판은 한 줄이 머무는 시간이
         #    «그 줄을 말하는 시간»으로 고정돼서, 상한을 걸면 말이 끝나기 전에 자막이 넘어간다
@@ -934,7 +942,7 @@ def check(folder):
         if not voiced_ep:
             _n = max(1, len(cap_lines(c)))
             if _sec / _n > LINE_MAX_SEC + 0.001:
-                err.append(f"S40 컷{c.get('n')} 은 자막 {_n}줄에 {_sec}초 = 한 줄이 "
+                _s40s50.append(f"S40 컷{c.get('n')} 은 자막 {_n}줄에 {_sec}초 = 한 줄이 "
                            f"{_sec / _n:.2f}초 머문다 — 줄 상한 {LINE_MAX_SEC}초다. "
                            f"자막을 줄이거나 줄을 하나 더 쪼개라")
 
@@ -1017,9 +1025,17 @@ def check(folder):
                 continue
             if os.path.exists(_p):
                 try:
-                    _sp = (json.load(open(_p, encoding="utf-8")).get("meta") or {}).get("speaker")
+                    _m = json.load(open(_p, encoding="utf-8")).get("meta") or {}
                 except (ValueError, OSError):
                     continue
+                # 🔴 SC 는 **이력에서도** 뺀다 (2026-08-19 · 발행 세션 신고로 고침).
+                #    판정에서만 빼고 이력에 남겼더니 F-편 검사가 SC 화자에 오염됐다.
+                #    주석으로는 「파일럿 3편 쌓이면」이라 예고해 놨는데 **1편에서 났다** —
+                #    reverse 정렬이라 최신 이름(마트드러눕기)이 항상 창의 맨 앞에 들어온다.
+                #    예고 주석은 방어가 아니다. 이 레포의 병 그대로다.
+                if _m.get("format") == "SC":
+                    continue
+                _sp = _m.get("speaker")
                 if _sp:
                     _hist.append(_sp)
             if len(_hist) >= SPEAKER_WINDOW - 1:
@@ -1116,12 +1132,16 @@ def check(folder):
         _front = sum(_secs[:_h]) / _h
         _back = sum(_secs[_h:]) / max(1, len(_secs) - _h)
         if _back > _front + 0.001:
-            err.append(f"S50 본문 뒤 절반이 앞보다 길다 (앞 {_front:.2f}초 · 뒤 {_back:.2f}초) — "
+            _s40s50.append(f"S50 본문 뒤 절반이 앞보다 길다 (앞 {_front:.2f}초 · 뒤 {_back:.2f}초) — "
                        f"뒤로 갈수록 짧아져야 텐션이 오른다. 뒤쪽 자막을 줄여라 "
                        f"(훅·약속은 안 센다 — 여는 자리라 리듬이 다르다)")
         if _secs and _secs[-1] > max(_secs[:-1]) + 0.001:
-            err.append(f"S50 마지막 본문 컷이 제일 길다 ({_secs[-1]:.2f}초) — 끝이 늘어지면 "
+            _s40s50.append(f"S50 마지막 본문 컷이 제일 길다 ({_secs[-1]:.2f}초) — 끝이 늘어지면 "
                        f"완주 직전에 놓친다. 착지는 짧을수록 세다")
+
+    if _runtime_exempt:
+        print(f"⏭ S40·S50 면제: 이 편은 규칙 신설({RUNTIME_CUTOFF}) 이전 재고다 — "
+              f"소급 적용 안 한다 (컷 타이밍 재설계 없이는 못 고친다)")
 
     # ── S47. 예상 총 길이 ── 🔴 계약이 «실물»을 보게 되는 자리다.
     # 넉 달 동안 계약은 Σcuts[].sec 만 봤고 커버·착지·CTA 는 그 밖의 필드라

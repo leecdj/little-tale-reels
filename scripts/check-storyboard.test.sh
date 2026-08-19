@@ -671,6 +671,20 @@ t "버튼의 교훈 표지를 잡는다" "$(run "$(mk sc_moral "$SCOK"'
 sc[-1]["vo"]=["오늘 하나 깨달았어요"]')")" "S53 버튼"
 t "meta.gag 없으면 잡는다" "$(run "$(mk sc_gag "$SCOK"'
 d["meta"].pop("gag")')")" "S52 meta.gag"
+# 🔴 SC 형제가 이력을 오염시키지 않는다 (2026-08-19 발행 세션 신고 — 실제로 났던 사고)
+D46="$(mk s46_pollute 'd["meta"]["speaker"]="child"')"
+python3 - "$D46" <<'PY46'
+import json, os, sys, shutil
+d46 = sys.argv[1]; drafts = os.path.dirname(d46)
+# reverse 정렬에서 맨 앞에 오도록 큰 이름의 SC 형제를 심는다 (마트드러눕기 사고 재현)
+sib = os.path.join(drafts, "9999-12-31-sc형제")
+os.makedirs(os.path.join(sib), exist_ok=True)
+src = json.load(open(os.path.join(d46, "storyboard.json"), encoding="utf-8"))
+src["meta"]["format"] = "SC"; src["meta"]["speaker"] = "parent"
+json.dump(src, open(os.path.join(sib, "storyboard.json"), "w", encoding="utf-8"), ensure_ascii=False)
+PY46
+t "SC 형제는 화자 이력에 안 들어간다" "$(echo "$(run "$D46")" | grep -c 'S46')" "^0$"
+
 t "SC 는 F-로테이션을 안 받는다 (S12 무발동)"   "$(echo "$(run "$(mk sc_rot "$SCOK")")" | grep -c 'S12')" "^0$"
 t "tag(펀치 뒤 한 박자)는 통과한다" \
   "$(run "$(mk sc_tag "$SCOK"'
