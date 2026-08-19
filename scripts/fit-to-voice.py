@@ -76,6 +76,7 @@ def main():
     d = json.load(open(src, encoding="utf-8"))
 
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
+    squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
     for c in d.get("cuts", []):
         ls = lines_of(c)
         slots = []
@@ -93,6 +94,27 @@ def main():
 
         before = float(c.get("sec") or 0)
         after = round(sum(slots), 2)
+
+        # 🔴 클립을 **실제로 잰다** (2026-08-20 실측으로 생긴 것).
+        #    `CLIP_SEC` 은 «Kling 이 5.04초를 준다»는 상수인데, 같은 날 만든 규칙
+        #    「방향이 뒤집히면 다시 굽지 말고 **잘라낸다**」가 그 전제를 깼다 —
+        #    잘린 컷5 는 3.62초인데 여기서 3.73초를 잡아 합성이 하드 실패했다.
+        #    두 규칙 다 옳은데 서로를 몰랐다(규칙 ⑰: 전제가 바뀌면 규칙을 같이 본다).
+        #    👉 줄 사이 숨(GAP)은 «있으면 좋은 것»이라 먼저 내준다. 말 자체는 못 줄인다.
+        clip = os.path.join(a.folder, "clips", f"v-{c['n']}.mp4")
+        avail_real = dur(clip) - float(c.get("clipFrom") or 0) if os.path.exists(clip) else None
+        if avail_real and after > avail_real:
+            bare = sum(dur(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3"))
+                       for i in range(len(ls))
+                       if os.path.exists(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")))
+            if bare and bare <= avail_real:
+                k = avail_real / after
+                slots = [round(s * k, 2) for s in slots]
+                after = round(sum(slots), 2)
+                squeezed.append((c["n"], avail_real))
+            else:
+                too_short.append((c["n"], avail_real, round(bare, 2)))
+
         total_before += before
         total_after += after
         c["voSec"] = slots
@@ -122,6 +144,12 @@ def main():
     if worst > CLIP_SEC * (STRETCH_WARN - 1):
         print(f"   🔴 정지 구간이 최대 {worst:.1f}초입니다 — 그동안 화면이 멈춰 있습니다.")
         print(f"      고칠 곳은 여기가 아니라 **음성(더 빠르게)이나 자막(더 짧게)** 입니다.")
+    for n, av in squeezed:
+        print(f"   🔺 컷{n}: 클립이 {av:.2f}초뿐이라 줄 사이 숨을 줄여 자리를 맞췄습니다 "
+              f"(말은 그대로 다 나갑니다)")
+    for n, av, bare in too_short:
+        print(f"   🔴 컷{n}: 클립 {av:.2f}초 < 말 {bare:.2f}초 — 숨을 다 빼도 안 들어갑니다.")
+        print(f"      자막을 줄이거나 클립을 새로 구우세요 (잘라내기로는 못 풉니다)")
     if missing:
         print(f"   🔺 음성이 없는 줄 {len(missing)}개: {', '.join(missing)} "
               f"— 그 줄은 옆 줄 평균만큼 자리를 줍니다(자막은 그대로 나갑니다)")

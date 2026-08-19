@@ -97,6 +97,17 @@ for c in cuts:
     if not os.path.exists(clip):
         errs.append(f"컷{n}: {clip} 없음"); continue
 
+    # 🔴 «옆에 더 새 클립이 있는데 옛것을 집는» 사고를 막는다 (2026-08-20 실측).
+    #    태우는 스크립트가 `cut{n}.mp4` 로 저장했는데 합성은 `v-{n}.mp4` 를 찾았다.
+    #    둘 다 **있어서** 합성이 성공했고, 옛 그림으로 만든 클립이 그대로 나갔다 —
+    #    길이·해상도·오디오 검사를 **전부 통과**해서 필름스트립을 뜨기 전엔 안 보였다.
+    #    👉 이름이 갈리는 자리는 «없음»이 아니라 «둘 다 있음»이 위험하다.
+    _alt = f"{D}/clips/cut{n}.mp4"
+    if os.path.exists(_alt) and os.path.getmtime(_alt) > os.path.getmtime(clip) + 1:
+        errs.append(f"컷{n}: clips/cut{n}.mp4 가 v-{n}.mp4 보다 새롭다 — "
+                    f"어느 쪽이 진짜인지 정하고 v-{n}.mp4 로 놓으세요")
+        continue
+
     # 🔴 컷 길이가 클립보다 길면 ffmpeg 는 **조용히 클립 길이만큼만** 낸다.
     # 에러도 경고도 없고, 최종 길이가 짧아진 뒤에야 알게 된다. 대사도 같이 잘린다
     # (2026-08-08 실측: 41초로 짰는데 36.1초가 나왔고 컷2·4·6이 5.04초에서 끊겼다).
@@ -355,14 +366,20 @@ else:
         #    sidechaincompress 는 두 입력 중 하나가 끝나면 **출력도 끝난다** — 마지막 대사가
         #    18초에 끝나면 BGM 도 거기서 잘려서 **착지·CTA 에 음악이 없었다.**
         #    사용자 지적: «끝까지 CTA 까지 노래를 입혀야 해». 무음 패딩이면 더킹은 안 걸린다.
-        parts.append(f"[vo1]apad=whole_dur={total:.2f}[vo1p]")
+        # 🔴 제어 신호도 **소비자 수만큼 쪼갠다** (2026-08-20 실측). 앰비언스를 넣으며
+        #    `[vo1p]` 를 더킹 두 곳에 그냥 썼더니 «matches no streams» 로 합성이 죽었다 —
+        #    위 335행이 같은 규칙을 이미 적어뒀는데 새 소비자를 붙이며 어겼다.
+        #    👉 라벨을 새로 소비할 때마다 «이 라벨을 이미 누가 먹었나»를 본다.
+        _ctl = 2 if amb_idx is not None else 1
+        parts.append(f"[vo1]apad=whole_dur={total:.2f}"
+                     + (f",asplit=2[vo1p][vo1q]" if _ctl == 2 else "[vo1p]"))
         parts.append("[bg][vo1p]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
         if amb_idx is not None:
             # 🔴 레벨 0.12 — BGM(0.25)의 절반 아래. «있는 줄 모르게 있는» 자리다.
             #    앰비언스도 대사 밑으로 눌러야 한다 — 안 누르면 말소리 대역이 두 겹이 된다.
             parts.append(f"[{amb_idx}:a]volume=0.12{_hush},"
                          f"aloop=loop=-1:size=2e9,atrim=0:{total:.2f}[ambv]")
-            parts.append("[ambv][vo1p]sidechaincompress="
+            parts.append("[ambv][vo1q]sidechaincompress="
                          "threshold=0.03:ratio=8:attack=8:release=400[ambd]")
             parts.append(f"[bgd][ambd][vo2]amix=inputs=3:normalize=0,"
                          f"afade=t=out:st={total-1.5:.2f}:d=1.5[a]")

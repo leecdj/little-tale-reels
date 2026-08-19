@@ -78,7 +78,7 @@ GAP, TOL = 0.15, 0.06
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
                  "-of","csv=p=0",p], capture_output=True, text=True).stdout.strip() or 0)
-bad = []
+bad, tight = [], []
 for c in d.get("cuts", []):
     vs = c.get("voSec") or []
     vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
@@ -88,9 +88,23 @@ for c in d.get("cuts", []):
         p = f"{D}/voice/v-{c['n']}-{i}.mp3"
         if not os.path.exists(p):
             continue
-        want = round(dur(p) + GAP, 2)
-        if abs(float(w) - want) > TOL:
-            bad.append(f"컷{c['n']}-{i}: 자리 {w}초인데 음성은 {want}초 — 어긋난다")
+        # 🔴 **재야 할 것은 «숨이 정확한가»가 아니라 «말하는 동안 자막이 있나»다**
+        #    (2026-08-20 정정). 원래는 `voSec == 음성 + 0.15` 를 딱 맞게 요구했는데,
+        #    같은 날 `fit-to-voice.py` 에 「클립이 짧으면 숨을 줄여 맞춘다」가 생기면서
+        #    정상 산출물이 여기서 반려됐다 — 검사가 **옛 전제**를 들고 있었다.
+        #    · 자리 < 음성      → 말이 끝나기 전에 자막이 사라진다. **하드 실패**
+        #    · 음성 ≤ 자리 < 음성+숨 → 숨만 줄었다. 말은 다 보인다. **경고**
+        #    · 자리 > 음성+숨+여유 → fit-to-voice 를 안 돌린 것이다. **하드 실패**
+        spoken = round(dur(p), 2)
+        if float(w) + TOL < spoken:
+            bad.append(f"컷{c['n']}-{i}: 자리 {w}초 < 음성 {spoken}초 — "
+                       f"말이 끝나기 전에 자막이 사라진다")
+        elif float(w) > spoken + GAP + TOL:
+            bad.append(f"컷{c['n']}-{i}: 자리 {w}초가 음성 {spoken}초보다 길다 — "
+                       f"fit-to-voice.py 를 안 돌린 것 같다")
+        elif float(w) + TOL < spoken + GAP:
+            tight.append(f"컷{c['n']}-{i}: 숨이 {round(float(w) - spoken, 2)}초로 줄었다 "
+                         f"(클립이 짧아 자리를 조인 편)")
     if abs(sum(vs) - float(c.get("sec") or 0)) > TOL:
         bad.append(f"컷{c['n']}: sec {c.get('sec')} ≠ voSec 합 {round(sum(vs),2)}")
 if bad:
@@ -98,6 +112,8 @@ if bad:
     for b in bad[:6]: print("      -", b)
     print("      → python3 scripts/fit-to-voice.py " + D + " 뒤 프레임 재렌더·재합성")
     raise SystemExit(1)
+for t in tight:
+    print("   🔺", t)
 print("   ✓ 자막 자리와 음성 길이가 일치한다")
 PY
 
@@ -120,7 +136,7 @@ if not os.path.exists(led_p):
     print("      → ./scripts/gen-voice.sh " + D + " 로 다시 구우면 대장이 생긴다")
     raise SystemExit(1)
 led = json.load(open(led_p, encoding="utf-8"))
-bad = []
+bad, tight = [], []
 for c in d.get("cuts", []):
     vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
     for i, t in enumerate(vo):
