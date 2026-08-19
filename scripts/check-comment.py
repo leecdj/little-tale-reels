@@ -106,6 +106,21 @@ def check_comment(text: str) -> tuple[list[str], list[str]]:
         warn.append("B2 «안 되는 것» 나열이 안 보인다 — 「달래도 안 되고, 혼내도 안 되고」처럼 "
                     "막힌 시도를 한 문단 안에 2줄 이상 두었는지 눈으로 확인한다")
 
+    # 🔴 A1 을 첫 댓글에도 건다 — 「짧게」를 「꼬아서」로 오해하면 말이 어려워진다.
+    #   2026-08-20 사용자 판정: *「6번 이후부터 말들이 어려워」*. 7문단→3문단으로 접다가
+    #   절을 붙이고 주어를 지우고 비유를 썼다. 줄일 건 «분량»이지 «문장»이 아니다.
+    # 🔴 B5 «보기» 줄은 뺀다 — 「A인지, B인지, C인지」는 일부러 나열이라 길다. 복문이 아니다.
+    sents = [s.strip() for s in re.split(r"(?<=[.?!])\s+|\n", body_wo)
+             if s.strip() and not CHOICE.search(s)]
+    if sents:
+        mx = max(len(s) for s in sents)
+        avg = sum(len(s) for s in sents) / len(sents)
+        if mx > 48:
+            warn.append(f"문장이 최장 {mx}자 — 45자 넘으면 한 문장이 두 가지를 말하고 있다. "
+                        f"마침표로 자른다: «{max(sents, key=len)[:30]}…»")
+        if avg > 35:
+            warn.append(f"문장 평균이 {avg:.0f}자 — 30자 안팎이다. 절을 붙이지 말고 문장을 늘린다")
+
     # B3 못 한 말 (경고)
     if not any(w in body_wo for w in UNSAID):
         warn.append("B3 «남한테 못 한 말» 표지가 안 보인다 — 「솔직히…」「어디 가서 못 해요」류. "
