@@ -37,30 +37,6 @@ mkimg "$TMP/right.png" 0.80 0.30
 out="$(python3 scripts/measure-hook-art.py "$TMP/right.png" --json)"
 t "오른쪽 머리의 가로 중심이 0.8 근처" "$out" '"hx": 0\.(7[5-9][0-9]*|8[0-4][0-9]*|85|8)\b'
 
-echo "▸ fit_scores — H4 와 H5 는 서로 반대다"
-mkimg "$TMP/center.png" 0.50 0.30
-out="$(python3 scripts/measure-hook-art.py "$TMP/center.png" --json)"
-t "가운데 머리면 H5 점수가 바닥" "$out" '"H5": 0\.0'
-t "가운데 머리면 H4 점수가 만점" "$out" '"H4": 1\.0'
-
-mkimg "$TMP/edge.png" 0.85 0.30
-out="$(python3 scripts/measure-hook-art.py "$TMP/edge.png" --json)"
-t "가장자리 머리면 H5 점수가 만점" "$out" '"H5": 1\.0'
-
-echo "▸ fit_scores — H1 과 H2 는 서로 반대다"
-mkimg "$TMP/high.png" 0.50 0.15
-out="$(python3 scripts/measure-hook-art.py "$TMP/high.png" --json)"
-t "머리가 위에 있으면 H1 이 H2 보다 높다" \
-  "$(python3 -c "import json,sys;d=json.loads(sys.argv[1]);print('OK' if d['H1']>d['H2'] else 'NO')" "$out")" '^OK$'
-
-mkimg "$TMP/low.png" 0.50 0.60
-out="$(python3 scripts/measure-hook-art.py "$TMP/low.png" --json)"
-t "머리가 아래에 있으면 H2 가 H1 보다 높다" \
-  "$(python3 -c "import json,sys;d=json.loads(sys.argv[1]);print('OK' if d['H2']>d['H1'] else 'NO')" "$out")" '^OK$'
-
-echo "▸ H6 은 상수다 — 흐려지므로 구도를 안 탄다"
-t "H6 은 어디서나 0.5" "$out" '"H6": 0\.5'
-
 echo "▸ h5_pos — imgPos 가로값이 입력을 따라간다 (형식만이 아니라 값을 본다)"
 # 손계산(900×1200, canvas_h=1350, strip=460): fill_w = 900*1350/1200 = 1012.5
 #   right(hx=0.80): pos=(0.80*1012.5-230)/552.5 ≈ 1.05 → clamp → 100% 근처
@@ -82,7 +58,6 @@ Image.new("RGB", (900, 1200), (210, 200, 185)).save(path)
 PY
 out="$(python3 scripts/measure-hook-art.py "$TMP/blank.png" --json 2>&1)"
 t "머리 없는 그림은 null 을 낸다" "$out" '"hx": null'
-t "그래도 H6 점수는 나온다" "$out" '"H6": 0\.5'
 
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || echo "❌ 실패 있음"
 exit $FAIL

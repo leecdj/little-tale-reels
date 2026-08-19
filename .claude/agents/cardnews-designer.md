@@ -34,7 +34,7 @@ model: opus
 ```
 
 **1장(훅)은 그림이 나온 뒤 `hook_layout`(H1·H2·H4·H5·H6)을 고른다** — 렌더 전
-Phase 4-1에서 `measure-hook-art.py` 점수로 정한다. 값이 없으면 H1로 렌더된다.
+Phase 4-1에서 **사람이 그림을 보고** 정한다(점수는 ADR-0038로 폐기). 값이 없으면 H1로 렌더된다.
 H5면 `imgPos`에 **가로값이 필수**다 — 없으면 밀리가 종이에 가린다.
 
 **캐릭터 참조는 반드시 넣는다.** 규칙은 `brand/assets/character/README.md`:
