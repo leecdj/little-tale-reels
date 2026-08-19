@@ -29,7 +29,11 @@ KST = datetime.timezone(datetime.timedelta(hours=9))
 UTC = datetime.timezone.utc
 
 POST_HOUR_KST = 20        # 저녁 8시
-MAX_QUEUE = 10            # Buffer 무료 = 채널당 «동시 대기» 10개 (EXTERNAL-FACTS)
+# 🔴 **10 은 «무료 플랜» 값이다** (EXTERNAL-FACTS: Essentials 가 «대기 10개 한도 해제»).
+#    2026-08-20 에 유료 계정으로 12편을 밀다가 11번째부터 이 상수에 걸렸다 —
+#    Buffer 가 막은 게 아니라 **우리가 막았다.** 플랜은 환경이지 코드가 아니므로 밖으로 뺀다.
+#    0 = 한도 없음. 무료 플랜으로 돌아가면 `LT_BUFFER_QUEUE_MAX=10` 을 준다.
+MAX_QUEUE = int(os.environ.get("LT_BUFFER_QUEUE_MAX", "0")) or 10**9
 MAX_REELS_PER_WEEK = 2    # 주 5편 중 릴스 1~2
 LOOKAHEAD_DAYS = 90       # 무한 루프 방지. 90일이면 슬롯 ~64개
 
@@ -133,8 +137,14 @@ def main():
     try:
         slot = next_slot(a.kind, taken, now)
     except RuntimeError as e:
+        # 🔴 **stderr 에만 찍는다.** 전에는 «호출부가 stdout 만 볼 때도 이유가 보이게»
+        #    양쪽에 찍었는데, 이 스크립트의 stdout 은 **값**(dueAt)을 나르는 채널이다.
+        #    호출부가 `AT=$(next-slot.py …)` 로 받으면 그 오류 문장이 **시각이 되어**
+        #    Buffer 로 나간다 — 실측(2026-08-20):
+        #      ❌ createPost 실패: DateTime cannot represent an invalid date-time-string
+        #    이유를 보이게 하려던 것이 이유를 **값으로 둔갑**시켰다.
+        #    호출부는 **종료코드 1** 로 알면 된다(`[ -z "$AT" ]` 가 아니라 `|| continue`).
         print(f"❌ {e}", file=sys.stderr)
-        print(f"❌ {e}")          # 호출부가 stdout 만 볼 때도 이유가 보이게
         return 1
 
     if a.why:

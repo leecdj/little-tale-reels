@@ -97,6 +97,17 @@ for c in cuts:
     if not os.path.exists(clip):
         errs.append(f"컷{n}: {clip} 없음"); continue
 
+    # 🔴 «옆에 더 새 클립이 있는데 옛것을 집는» 사고를 막는다 (2026-08-20 실측).
+    #    태우는 스크립트가 `cut{n}.mp4` 로 저장했는데 합성은 `v-{n}.mp4` 를 찾았다.
+    #    둘 다 **있어서** 합성이 성공했고, 옛 그림으로 만든 클립이 그대로 나갔다 —
+    #    길이·해상도·오디오 검사를 **전부 통과**해서 필름스트립을 뜨기 전엔 안 보였다.
+    #    👉 이름이 갈리는 자리는 «없음»이 아니라 «둘 다 있음»이 위험하다.
+    _alt = f"{D}/clips/cut{n}.mp4"
+    if os.path.exists(_alt) and os.path.getmtime(_alt) > os.path.getmtime(clip) + 1:
+        errs.append(f"컷{n}: clips/cut{n}.mp4 가 v-{n}.mp4 보다 새롭다 — "
+                    f"어느 쪽이 진짜인지 정하고 v-{n}.mp4 로 놓으세요")
+        continue
+
     # 🔴 컷 길이가 클립보다 길면 ffmpeg 는 **조용히 클립 길이만큼만** 낸다.
     # 에러도 경고도 없고, 최종 길이가 짧아진 뒤에야 알게 된다. 대사도 같이 잘린다
     # (2026-08-08 실측: 41초로 짰는데 36.1초가 나왔고 컷2·4·6이 5.04초에서 끊겼다).
@@ -291,6 +302,31 @@ else:
     bgm_idx = None
     if bgm:
         ins += ["-i", bgm]; bgm_idx = idx; idx += 1
+    # 🔴 **앰비언스** — 그 편의 «방 소리» (2026-08-20 신설 · `gen-ambience.py`).
+    #    사운드 디자인 6층 중 우리에게 없던 층이다. 마트편은 부모 수치심 편인데
+    #    **마트 소리가 없었다** — 그림엔 구경꾼을 넣고 소리엔 안 넣었다.
+    #    BGM 보다 **더 아래**로 깐다: 앰비언스가 «들리면» 그건 이미 실패다.
+    # 🔴 **의도적 침묵** — 반전(turn) 직전 한 박자. 사운드 6층의 마지막 자리다.
+    #    `REEL-SITCOM` §1 이 「반전 직전 0.35초 무음 → 스팅이 «사이»를 만든다」로 적어뒀는데,
+    #    그건 옛 사인파 BGM(`build_sc`)에만 구현돼 있었고 **Lyria 로 갈면서 사라졌다.**
+    #    규칙은 문서에 남고 구현만 없어지는 형태 — 이 레포가 여러 번 겪은 것이다.
+    #    이제 믹스에서 만든다: turn 컷이 시작하기 직전 구간에서 음악·앰비언스를 죽인다.
+    #    (대사는 안 건드린다 — 침묵은 «배경이 빠지는 것»이지 말이 끊기는 게 아니다)
+    HUSH = 0.35
+    hush_at = None
+    _t = float(meta.get("coverSec") or 0)
+    for _c in cuts:
+        if _c.get("kind") != "scene":
+            continue
+        if _c.get("beat") == "turn":
+            hush_at = max(0.0, _t - HUSH)
+            break
+        _t += float(_c.get("sec") or 0)
+
+    amb = f"{D}/ambience.mp3" if os.path.exists(f"{D}/ambience.mp3") else None
+    amb_idx = None
+    if amb:
+        ins += ["-i", amb]; amb_idx = idx; idx += 1
     parts, labels = [], []
     for k, (vp, start) in enumerate(voices):
         ins += ["-i", vp]
@@ -321,14 +357,35 @@ else:
         #    환경변수로 남겨두는 건 A/B 를 위한 것이지 편마다 다르게 쓰라는 뜻이 아니다 —
         #    편마다 음악 크기가 다르면 피드에서 «같은 계정»으로 안 들린다.
         _bgv = float(os.environ.get("LT_BGM_VOL", "0.25"))
-        parts.append(f"[{bgm_idx}:a]volume={_bgv}[bg]")
+        _hush = ""
+        if hush_at is not None:
+            # between(t,a,b) 구간에서만 0 — 나머지는 그대로. 대사에는 안 건다.
+            _hush = f",volume='if(between(t,{hush_at:.2f},{hush_at + HUSH:.2f}),0,1)':eval=frame"
+        parts.append(f"[{bgm_idx}:a]volume={_bgv}{_hush}[bg]")
         # 🔴 제어 신호(대사)를 **영상 끝까지 늘린다** (2026-08-18 실측으로 생긴 것).
         #    sidechaincompress 는 두 입력 중 하나가 끝나면 **출력도 끝난다** — 마지막 대사가
         #    18초에 끝나면 BGM 도 거기서 잘려서 **착지·CTA 에 음악이 없었다.**
         #    사용자 지적: «끝까지 CTA 까지 노래를 입혀야 해». 무음 패딩이면 더킹은 안 걸린다.
-        parts.append(f"[vo1]apad=whole_dur={total:.2f}[vo1p]")
+        # 🔴 제어 신호도 **소비자 수만큼 쪼갠다** (2026-08-20 실측). 앰비언스를 넣으며
+        #    `[vo1p]` 를 더킹 두 곳에 그냥 썼더니 «matches no streams» 로 합성이 죽었다 —
+        #    위 335행이 같은 규칙을 이미 적어뒀는데 새 소비자를 붙이며 어겼다.
+        #    👉 라벨을 새로 소비할 때마다 «이 라벨을 이미 누가 먹었나»를 본다.
+        _ctl = 2 if amb_idx is not None else 1
+        parts.append(f"[vo1]apad=whole_dur={total:.2f}"
+                     + (f",asplit=2[vo1p][vo1q]" if _ctl == 2 else "[vo1p]"))
         parts.append("[bg][vo1p]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=350[bgd]")
-        parts.append(f"[bgd][vo2]amix=inputs=2:normalize=0,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
+        if amb_idx is not None:
+            # 🔴 레벨 0.12 — BGM(0.25)의 절반 아래. «있는 줄 모르게 있는» 자리다.
+            #    앰비언스도 대사 밑으로 눌러야 한다 — 안 누르면 말소리 대역이 두 겹이 된다.
+            parts.append(f"[{amb_idx}:a]volume=0.12{_hush},"
+                         f"aloop=loop=-1:size=2e9,atrim=0:{total:.2f}[ambv]")
+            parts.append("[ambv][vo1q]sidechaincompress="
+                         "threshold=0.03:ratio=8:attack=8:release=400[ambd]")
+            parts.append(f"[bgd][ambd][vo2]amix=inputs=3:normalize=0,"
+                         f"afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
+        else:
+            parts.append(f"[bgd][vo2]amix=inputs=2:normalize=0,"
+                         f"afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
     elif bgm:
         parts.append(f"[{bgm_idx}:a]volume=0.85,afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
     else:

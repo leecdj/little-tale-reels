@@ -122,6 +122,24 @@ def main():
                  f"   먼저 대조표를 구우세요:\n"
                  f"     ./scripts/face-sheet.sh {a.folder}")
 
+    # 🔴 **판정이 그 그림들에 대해 쓰였는지 본다** (2026-08-20 신설).
+    #    이 검사는 「판정이 쓰였나」만 봤고 「**이 그림들에** 대해 쓰였나」는 안 봤다.
+    #    실측: 마트편 그림 16장을 04:45 에 다시 구웠는데 `layer2.md` 는 **전날 15:20** 이었다.
+    #    관문은 그대로 «✅ 층 2 검수 완료 · 컷 8개 전부 판정됨» 이라고 통과시켰다 —
+    #    13시간 낡은 판정으로 클립을 태울 뻔했다(8컷 ≈ 64크레딧).
+    #    이 세션 되돌림의 대표 형태다: **A 를 고쳤는데 A 에서 파생된 B 가 옛것.**
+    #    `ship-check.sh` 에는 「파생 신선도」 검사가 있는데 여기엔 없었다.
+    _vt = os.path.getmtime(path)
+    _stale = [c for c in cuts
+              if os.path.getmtime(os.path.join(a.folder, "scenes", c + ".png")) > _vt + 1]
+    if _stale:
+        sys.exit(f"❌ 판정이 그림보다 낡았습니다 — {len(_stale)}컷이 판정 뒤에 다시 구워졌습니다\n"
+                 f"   ({', '.join(_stale[:5])}{'…' if len(_stale) > 5 else ''})\n"
+                 f"   🔴 그림을 다시 구웠으면 **판정도 다시** 해야 합니다. 옛 판정으로 통과하면\n"
+                 f"      보지도 않은 그림으로 클립을 태웁니다(컷당 ≈8크레딧).\n"
+                 f"   해당 컷의 판정을 지우고 다시 보거나, 표를 새로 만드세요:\n"
+                 f"     python3 scripts/check-layer2.py {a.folder} --init")
+
     rows, errs, warns = parse(path), [], []
     for c in cuts:
         if c not in rows:
