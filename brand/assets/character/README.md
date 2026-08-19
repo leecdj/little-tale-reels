@@ -18,15 +18,19 @@
 ## 🔴 프롬프트에 쓰는 영문 서명 (2026-08-18 신설 — 여기가 정본)
 
 위 표는 한국어 요약이고, **장면 생성 프롬프트에 실제로 넣는 문장은 이것이다.**
-프롬프트를 옛 편에서 복사하지 말고 **여기서** 가져온다.
+프롬프트를 옛 편에서 복사하지 말고 **여기서** 가져온다. and DARK RED LOW-HEEL SHOES
 
 ```
 밀리  Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight,
       hair must not pass her ears), wearing a yellow raincoat and red rain boots
+      with BARE LEGS between the coat hem and the boots — never leggings, never tights,
+      never trousers
 엄마  Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob)
-      wearing a YELLOW CARDIGAN over a MINT DRESS
+      wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES
+      — an adult never wears Milli's red rain boots
 아빠  Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing
-      ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers
+      ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers
+      and GREY SLIPPERS at home / BROWN LOAFERS outdoors
 토리  Tori, a 7-year-old boy with SPIKY DARK-BROWN hair and THICK STRAIGHT eyebrows,
       the same chibi proportions as Milli (very big head), wearing a GREEN ZIP-UP HOODIE,
       BEIGE SHORTS and ORANGE SNEAKERS
