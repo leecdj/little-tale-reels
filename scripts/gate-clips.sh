@@ -38,6 +38,8 @@ step 1 "계약 (대본이 문법을 지켰나)"        python3 scripts/check-sto
 step 2 "원고 심판 (자막만 읽고 판정했나)"   python3 scripts/reel-manuscript.py "$DIR"
 step 3 "프레임 렌더"                        ./scripts/render-reel-frames.sh "$DIR"
 step 4 "픽셀 게이트 (규격대로 그려졌나)"     python3 scripts/check-render.py --reel "$DIR"
+# 배우 대조 몽타주 — 드리프트는 컷 하나에선 안 보이고 나란히 놓아야 보인다 (2026-08-19)
+step 4-5 "배우 대조 몽타주 (cast-check.png)"  python3 scripts/cast-sheet.py "$DIR"
 step 5 "층 2 검수 (눈으로 본 판정)"          python3 scripts/check-layer2.py "$DIR"
 
 echo

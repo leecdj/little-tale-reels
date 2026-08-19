@@ -85,10 +85,13 @@ WHITE_MIN = 252
 REEL_W, REEL_H = 1080, 1920
 CAP_BG = (0x17, 0x13, 0x1F)
 CAP_X = (86, 993)
-CAP_BOTTOM = 1477
-CAP_H1 = 132
+# 🔴 T11 v2 실측 (2026-08-19 · 배지 → 텍스트+외곽선 + 크기 5→5.8cqw).
+#    박스가 사라져 «잉크»를 잰다: 1줄 잉크 57~61px · 아랫변 1458~1460 (14장 실측).
+#    2줄이면 줄간(5.8cqw×1.34≈84px)이 더해져 ≈145px — 상한 110 이 그 사이를 가른다.
+CAP_BOTTOM = 1459
+CAP_H1 = 59
 CAP_TOL = 8          # 반올림·안티에일리어싱 여유
-CAP_H_MAX = 163      # 1줄(132) 과 2줄(205) 사이 — 넘으면 자막이 줄바꿈됐다
+CAP_H_MAX = 110      # 1줄(57~61) 과 2줄(≈145) 사이 — 넘으면 자막이 줄바꿈됐다
 # 🔴 자막 강조 코랄 (ADR-0034 ④ · T11 부분 개방). `--accent` hsl(12 80% 62%) = #EC7051.
 #    R11-11 이 «강조 픽셀이 자막 밴드 안에 있나»를 본다 — 기존 픽셀 게이트는
 #    「알파가 밴드 밖으로 나가나」만 봐서 **색 변화는 안 걸린다**.
@@ -570,14 +573,23 @@ def check_reel(folder):
             warns.append(f"R11-3 박스 높이 {h}px ({p}) — 규격 {CAP_H1}px 와 다르다. "
                          f"reel-frame.css 의 .cap 을 고쳤다면 이 스크립트 상수도 같이 고칠 것")
 
-        # R11-4. 박스 채움색이 1종인가 — 편마다·컷마다 색이 갈리면 그게 자막 2종이다
-        inner = a[y0 + 20:y1 - 20, x0 + 20:x1 - 20, :3]
-        if inner.size:
-            cols, cnt = np.unique(inner.reshape(-1, 3), axis=0, return_counts=True)
-            fill = tuple(int(v) for v in cols[cnt.argmax()])
-            if fill != CAP_BG:
-                fails.append(f"R11-4 자막 색: {p} 채움색 {fill} ≠ 규격 {CAP_BG} "
-                             f"— 자막은 1종이다 (reel-frame.css --reel-cap-bg)")
+        # R11-4. T11 v2 — 잉크가 «흰 채움 + 잉크색 외곽선» 두 색인가 (2026-08-19).
+        #    박스 시절엔 채움색 1종을 봤다. 텍스트+외곽선에서는 자막 잉크의 두 축을 본다:
+        #    밝은 채움(흰 글자)과 어두운 스트로크(#17131F)가 **둘 다 충분히** 있어야 한다.
+        #    한쪽이 없으면 스트로크가 CSS 오류로 삼켜졌거나(흰 글자만 → 밝은 장면에서 안 읽힘)
+        #    채움이 사라진 것이다.
+        seg = a[y0:y1 + 1]
+        seg_on = on[y0:y1 + 1]
+        ink = seg[seg_on][:, :3].astype(int)
+        if len(ink):
+            white_r = ((ink > 200).all(axis=1)).mean()
+            dark_r = ((np.abs(ink - np.array(CAP_BG)) < 40).all(axis=1)).mean()
+            if white_r < 0.10:
+                fails.append(f"R11-4 자막 채움(흰 글자)이 없다: {p} 밝은 픽셀 {white_r:.0%} — "
+                             f"reel-frame.css .cap 의 color 가 삼켜졌는지 확인")
+            elif dark_r < 0.10:
+                fails.append(f"R11-4 자막 외곽선이 없다: {p} 잉크색 픽셀 {dark_r:.0%} — "
+                             f"-webkit-text-stroke 가 삼켜지면 밝은 장면에서 자막이 안 읽힌다 (T11 v2)")
         caps += 1
 
     return layout_fails + fails, warns, caps

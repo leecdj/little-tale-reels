@@ -108,6 +108,18 @@ def signatures():
     return out
 
 
+# 🔴 **화풍·배우 색 앵커** (2026-08-19 · 사용자 판정 「밀리 머리·화풍이 계속 바뀐다」).
+#    파이프라인이 재해석을 세 번 통과한다(시트→장면 · 장면→장면 체인 · 그림→클립) —
+#    텍스트로 잠그지 않은 것은 매번 새로 주사위다. 색은 시트에서 **실측**한 HEX 다
+#    (밀리 머리 #E07850 · 토리 머리 #603830 — brand/assets/character/*-cut.png 상단 표본).
+STYLE_ANCHOR = (
+    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
+    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "The two children's hair colours must stay clearly different.")
+
+
 def lighting_block(d):
     """편 전체의 **조명 앵커** (`meta.lighting`) — 컷마다 조명을 새로 지으면 배우 얼굴이 바뀐다.
 
@@ -217,6 +229,7 @@ def build(folder, only=None):
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d)
                 + lighting_block(d)
+                + STYLE_ANCHOR + "\n"
                 + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
                 f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
