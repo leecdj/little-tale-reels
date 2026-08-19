@@ -38,6 +38,14 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      중간에 들어온 시청자에게 이게 유일한 「지금 뭘 보고 있나」다. */
   const ttl = m.title ? `<div class="ttl">${esc(m.title)}</div>` : "";
 
+  /* 🔴 **커버 제목과 상단 띠 제목은 다른 글이다** (2026-08-19 사용자 지시:
+     「이거는 훅 제목만 말하는 거야, 영상 상단은 그대로 둬」).
+     둘은 하는 일이 다르다 — 커버는 **스크롤을 멈추는 한 방**이라 길어도 되고 주어가 있어야
+     읽히고, 상단 띠는 **본문 컷 전부에 매초 떠 있는 표지**라 짧아야 안 거슬린다.
+     한 필드로 묶여 있어서 한쪽을 고치면 다른 쪽이 같이 바뀌었다.
+     `coverTitle` 이 없으면 예전처럼 `title` 을 쓴다 — 재고 편이 안 깨진다. */
+  const covT = m.coverTitle || m.title || "";
+
   /* 🔴 리스트 판 — F3 정보성 리스트 전용 (§6 F3). 아래에서부터 채워지는 진행 바다.
      항목은 rank 1..N 로 위에서 아래로 놓이고, **채워지는 순서는 N → 1** 이다:
        rank > 현재  → 이미 나왔다(.on)   rank == 현재 → 지금(.now)   rank < 현재 → 빈 칸
@@ -119,7 +127,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       ? `<div class="q">${esc(m.landQ)}</div>
       <div class="opts">${m.landChoices.map(o=>`<div>${esc(o)}</div>`).join("")}</div>`
       : `<div class="blk act"><div class="eb">그래서 오늘 밤</div><div class="ln">${esc(m.takeaway)}</div></div>`;
-    frames.push(`<div class="frame k">
+    /* 🔴 열린 착지에만 `open` 을 붙인다 (2026-08-20 사용자 지적: 「투표가 강조돼야 하는데
+       화면상 그림이 너무 크고 투표는 안 보이네」). 닫힌 착지는 투표가 없어 그림이 커도 되지만,
+       열린 착지는 **투표가 주인공**이라 그림이 자리를 비켜줘야 한다. 두 경우가 같은 CSS 를
+       쓰고 있어서 한쪽을 줄이면 다른 쪽도 줄었다. */
+    frames.push(`<div class="frame k${landOpen ? " open" : ""}">
       ${landImg?`<div class="art"><img src="./_sbscenes/${esc(landImg)}" alt=""></div>`:""}
       <div class="blk"><div class="eb">${esc(m.landPre || "아이는 이때")}</div><div class="ln">${esc(m.insight)}</div></div>
       <div class="sep"></div>
@@ -149,16 +161,22 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      (실측: 얹었더니 정지가 5.00 → 6.04초로 늘었다). 그래서 글자만 있는 투명판을 따로 굽는다.
      화면은 클립이 계속 움직이고 제목만 크게 뜬다 — 「초입처럼」이라는 요구는 그대로 산다. */
   if(m.title){
-    frames.push(`<div class="frame ov"><div class="t">${esc(m.title)}</div>
-      <div class="rule"></div>
-      <div class="b">Little Tale</div></div>`);
+    /* 🔴 **훅 오버레이에는 워드마크를 안 넣는다** (2026-08-19 사용자 판정:
+       「훅 화면에서 little tale이 잘 안 보여, 근데 그냥 없애도 될 것 같아」).
+       스크림을 .58 → .30 으로 옅게 만든 뒤(그림이 보이게) 이 글자가 클립 위에서
+       읽히지 않게 됐다. 색·크기를 키워도 배경이 매 컷 바뀌므로 안정적으로 안 읽힌다.
+       ⚠️ 아래 `.frame v`(인스타 썸네일 카드)에는 **그대로 둔다** — 거긴 불투명 카드라
+          읽히고, 피드 그리드에서 브랜드가 보이는 자리는 거기다 (check-brand.sh ②가
+          `class="b">Little Tale<` 를 한 곳 이상 요구한다). */
+    frames.push(`<div class="frame ov"><div class="t">${esc(covT)}</div>
+      <div class="rule"></div></div>`);
   }
 
   if(m.title){
     const cov = ((d.cuts && d.cuts[0]) || {}).img || "";
     frames.push(`<div class="frame v">
       ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-      <div class="t">${esc(m.title)}</div>
+      <div class="t">${esc(covT)}</div>
       <div class="rule"></div>
       <div class="b">Little Tale</div>
     </div>`);

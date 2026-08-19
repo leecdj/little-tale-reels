@@ -211,10 +211,16 @@
 /* 스크림 .58 → .30 (2026-08-19 사용자 「지금은 너무 흐려서 그림이 (안 보여)」 —
    발행 세션 실측 .58 = 30% 어둡게. 그림이 주인공이고 스크림은 글자 가독만 돕는다) */
 .frame.ov::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.30);z-index:1}
-.frame.ov .t{position:relative;z-index:2;width:82%;text-align:center;
-  font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
+/* 제목 크게 + 더 잘 보이게 (2026-08-19 사용자 「폰트 더 키우고 2줄로 유지하지만 더 잘 보이게」).
+   🔴 «잘 보이게»는 그림자를 진하게가 아니라 **잉크 스트로크**다 — 스크림을 .30 으로 옅게 만든
+      뒤라 배경이 컷마다 밝기가 다르고, 그림자는 밝은 배경에서 힘을 잃는다. 자막(T11 v2)이
+      이미 같은 이유로 `paint-order:stroke fill` 을 쓴다 — 커버도 같은 손잡이로 맞춘다.
+   폭을 82% → 88% 로 같이 넓힌다. 글자만 키우면 두 줄이 세 줄이 된다. */
+.frame.ov .t{position:relative;z-index:2;width:88%;text-align:center;
+  font-family:var(--font-display);font-size:11cqw;line-height:1.2;
   color:var(--reel-cap-ink);word-break:keep-all;
-  text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
+  paint-order:stroke fill;-webkit-text-stroke:.62cqw var(--reel-cap-bg);
+  text-shadow:0 .4cqw 2.2cqw rgba(23,19,31,.55)}
 .frame.ov .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
 /* 워드마크 — 브랜드 주황 + 크게 (2026-08-19 사용자 「little tale 은 브랜드 주황, 크기 더」).
@@ -289,6 +295,27 @@
   border-radius:3.2cqw;padding:3.4cqw 2.4cqw;
   font-family:var(--font-display);font-size:4.2cqw;line-height:1.35;
   color:var(--reel-ink);word-break:keep-all}
+
+/* ── 열린 착지에서 «투표»를 주인공으로 (2026-08-20 사용자 지적) ──────────
+   실측: 그림이 세로 65% 를 먹고 투표는 아래 20% 에 눌려 있었다. 게다가 선택 칸이
+   어두운 배경 위 어두운 회색(흰색 8%)이라 **경계가 안 보였다** — 글자만 떠 있었다.
+   🔴 고치는 건 «그림을 줄이는 것»이지 잘라내는 게 아니다. 4:5 비율과 초점(18%)은
+      그대로 두고 **폭만** 줄인다 — 비율을 건드리면 2026-08-18 의 「아이 머리가 잘린다」가
+      그대로 돌아온다(그때 4/3 → 4:5 로 키운 이유가 그것이다).
+   🔴 두 칸은 여전히 **완전히 같은 무게**다. 한쪽을 강조하면 갈림이 아니라 정답 표시가 된다. */
+.frame.k.open .art{width:70%}
+.frame.k.open .blk{margin-top:4.2cqw}
+.frame.k.open .sep{margin-top:4.2cqw}
+.frame.k.open .q{margin-top:4.6cqw;font-size:6.4cqw;color:var(--reel-ink)}
+.frame.k.open .opts{margin-top:4.6cqw;gap:3.2cqw}
+.frame.k.open .opts div{
+  background:rgba(255,255,255,.14);
+  border:.5cqw solid var(--reel-accent);          /* 코랄 테두리 — 어두운 판에서 칸이 보인다 */
+  border-radius:3.6cqw;padding:4.4cqw 2.6cqw;
+  font-size:4.9cqw;
+  /* 한 칸이 1줄이고 다른 칸이 2줄이면 글자 높이가 어긋난다 — 칸은 flex 로 같은 높이지만
+     글자가 위에 붙는다. 가운데로 맞춰야 «같은 무게»가 눈에도 같아 보인다. */
+  display:flex;align-items:center;justify-content:center;text-align:center}
 
 /* ── CTA 프레임 (불투명) ───────────────────────────────────
    CTA는 자막이 아니다 — **이야기 밖에서 행동을 부르는 자리**이고 규격은 ADR-0009 가
