@@ -11,6 +11,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 (카드뉴스는 `make-cardnews`)
 
 ## 먼저 읽는다
+🔴 **`docs/REEL-EMOTION.md` 가 감정 설계의 권위다** (2026-08-20 신설 — 방아쇠·몸·얼굴 3층) ·
 🔴 **`docs/REEL-GRAMMAR.md` 가 릴스 문법의 권위다** (`REEL.md` 를 갈음 · 2026-08-16) ·
 [ADR-0010](../../../docs/decisions/0010-reel-format-hybrid-storyboard.md)(형식) ·
 `docs/REEL-SCRIPT.md`(필드 사전) · `docs/REEL-CTA-VARIANTS.md`(CTA) · `docs/VIDEO.md`(구현 함정)
@@ -359,6 +360,23 @@ storyboard.json (reel-writer)
 - 통과하면 `storyboard.png`가 나온다.
   🔴 **`SendUserFile`로 그 PNG를 실제로 보낸다** (`display: "render"`).
   말로 요약하거나 경로만 알려주는 건 승인 게이트가 아니다 — 사용자는 **보고** 판정한다
+
+🔴 **연기 스크립트를 «항상» 같이 보낸다** (2026-08-20 사용자 지시 — 「자막이랑 네가 연기하는
+  script를 보내줘, 어떤 표정으로 할 건지 드라마 스크립트처럼. 그래야 내가 장면 지시를 잘 한다」):
+
+```bash
+python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
+```
+
+  왜 PNG 로는 부족한가: **표정은 `beat`·`emotion` 에서 기계로 파생된다.** 대본 파일을 읽어도
+  «이 컷에서 엄마가 무슨 얼굴인지»가 안 보이고, PNG 는 자막만 보여준다. 마트편은 `esc` 3컷이
+  같은 규칙에 걸려 **세 컷이 같은 표정**으로 나갔고 사용자가 **영상을 보고서야** 잡았다.
+  펼쳐 보내면 그림을 굽기 전에 잡힌다 — **비용 0원 지점**이다.
+  🔴 실제로 이 뷰를 처음 굽자마자 버그가 하나 드러났다: 누워 있는 밀리가
+  «팔짱 끼고 내려다보는» 토리의 얼굴을 받고 있었다(상대역 규칙이 화면의 모든 «남»에게 물린다).
+
+  🔴 **감정의 «방아쇠»가 `scene` 에 있는지 여기서 본다** (`REEL-EMOTION.md` §5).
+  마트편은 부모 수치심 편인데 **화면에 보는 사람이 0명**이었다 — 당황할 이유가 그림에 없었다.
 - 여기서 반려되면 Phase 2로 되돌린다. **비용 0원**
 
 ### Phase 3-5: 🔴 교정 책상 왕복 (2026-08-19 사용자 확정 — «항상 이렇게 진행»)

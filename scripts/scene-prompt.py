@@ -120,14 +120,67 @@ STYLE_ANCHOR = (
     "The two children's hair colours must stay clearly different.")
 
 
-def lighting_block(d):
-    """편 전체의 **조명 앵커** (`meta.lighting`) — 컷마다 조명을 새로 지으면 배우 얼굴이 바뀐다.
+# 🔴 **컬러 스크립트** — 색이 감정 곡선을 따라 움직인다 (2026-08-20 리서치 이식).
+#    Pixar 는 한 편에 35~60장의 색 썸네일을 그려 «캐릭터도 대사도 없이 색만으로»
+#    감정을 읽히게 만든다. 우리 릴스는 그게 없었다 — 실측(2026-08-20, 재고 4편):
+#      미워 14°  ·  다들가잖아 5°  ·  마트드러눕기 8°  ·  깜깜한방 33°
+#    편 전체가 **한 색**이었다. 원인은 아래 조명 블록이 컷마다 «IDENTICAL» 을 강제한 것이다.
+#
+# 🔴 그 잠금은 이유가 있었다 — 조명 방향·색이 크게 바뀌면 모델이 **다른 얼굴**을 그린다
+#    (2026-08-19 리서치). 그래서 **없애지 않고 가른다**:
+#      · 잠근다 — 광원의 **위치·종류** (어디서 오는 빛인가). 얼굴이 바뀌는 건 이쪽이다
+#      · 움직인다 — **온도·광량·채도**. 감정 곡선을 따른다. 얼굴 형태는 안 건드린다
+#    그리고 잠금은 원래 **캐릭터 일관성의 대리 장치**였다. 이제 `gen-scenes.sh` 가 모든 컷에
+#    캐릭터 시트를 붙이므로 진짜 장치가 생겼다 — 대리 장치를 그만큼 풀어도 된다.
+GRADE = {
+    "안심":   "warm and evenly lit, colours at full saturation",
+    "쉼":     "warm and soft, contrast a step lower",
+    "관계":   "the warmest light of the episode, colours full and glowing",
+    "기쁨":   "bright and warm, the highest key in the episode",
+    "놀이":   "bright and saturated, light bouncing",
+    "전개":   "neutral temperature, flat even light",
+    "호기심": "a step cooler, contrast a little firmer",
+    "불안":   "cooler light, shadows deepening, contrast rising",
+    "당황":   "colours drained one step, light flatter and dimmer",
+    "좌절":   "the coolest and dimmest point of the episode, saturation at its lowest",
+    "이별":   "cool and low, long soft shadows",
+    "다짐":   "light beginning to return, contrast firm again",
+    "폭로":   "light snaps back in, saturation returns, the highest contrast in the episode",
+}
 
-    🔴 2026-08-19 리서치 이식: «조명 방향·색이 크게 바뀌면 모델이 프롬프트에는 맞는
-    **다른 얼굴**을 만든다» (magichour.ai·kittl 2026 캐릭터 일관성 가이드 — 둘이 같은 결론).
-    props 와 같은 처방이다: 작가는 meta 에 한 번만 쓰고, 여기가 모든 컷에 주입한다."""
+
+def lighting_block(d, cut=None):
+    """조명 = **고정 앵커(광원)** + **감정 파생 그레이드(온도·광량·채도)**.
+
+    작가는 `meta.lighting` 에 광원을 한 번만 쓴다. 그레이드는 `cuts[].emotion` 에서
+    기계로 나온다 (ADR-0018 ② 와 같은 규율 — 사람이 컷마다 고르게 만들면 결국 안 고른다).
+    """
     lt = str((d.get("meta") or {}).get("lighting") or "").strip()
-    return f"LIGHTING (IDENTICAL in every cut of this episode — do not restyle): {lt}\n" if lt else ""
+    out = ""
+    if lt:
+        out += (f"LIGHT SOURCE (same in every cut — never move it): {lt}\n")
+    g = GRADE.get(str((cut or {}).get("emotion") or "").strip())
+    if g:
+        out += (f"COLOUR GRADE for THIS cut only (the light source above does not move — "
+                f"only its warmth, brightness and saturation): {g}\n")
+    return out
+
+
+# 🔴 **깊이 층** — 인물이 배경에 붙어 있으면 그림이 납작하다. Pixar 는 프레임을 층으로 쌓아
+#    «중경의 인물이 흐린 배경 앞에 선다». 우리 프롬프트에는 이 지시가 **0건**이었다(실측).
+# 🔴 **보색** — 한 프레임 안에서 색이 부딪혀야 눈이 붙는다. 밀리의 노란 우비가 기준색이라
+#    그 반대편(청록·남색)을 그림자·배경에 놓으면 인물이 저절로 떠오른다.
+DEPTH_BLOCK = (
+    "DEPTH — build the frame in three layers so it does not read flat:\n"
+    "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
+    "slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover "
+    "any face.\n"
+    "· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.\n"
+    "· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate "
+    "from it.\n"
+    "COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite "
+    "(teal, deep blue-green) in the shadows or the background nearest her so she lifts off the "
+    "picture. Never let a large area sit at the same colour and brightness as her coat.\n")
 
 
 def props_block(d):
@@ -228,7 +281,8 @@ def build(folder, only=None):
         endp = (f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d)
-                + lighting_block(d)
+                + lighting_block(d, c)
+                + DEPTH_BLOCK
                 + STYLE_ANCHOR + "\n"
                 + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
