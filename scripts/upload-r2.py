@@ -32,6 +32,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -133,6 +134,17 @@ def verify(url, timeout=20, tries=3, wait=3):
     ⚠️ 403 을 「버킷이 비공개」로 읽으면 **멀쩡한 버킷을 고치라고 사용자에게 시킨다.**
        실제로 그럴 뻔했다 — 확인 도구가 틀리면 확인이 거짓말을 한다.
     """
+    # 🔴 **URL 경로를 퍼센트 인코딩한다.** 슬러그가 한글이라(`2026-08-07-떼쓰기`)
+    #    urllib 이 'ascii' codec can't encode 로 죽는다. 그런데 그 예외가 아래
+    #    except 로 잡혀 **「올렸지만 공개로 안 열립니다 → 버킷 공개를 켜세요」**로 나갔다.
+    #    업로드는 멀쩡히 성공했는데 **사용자에게 멀쩡한 버킷을 고치라고 시킨 것이다.**
+    #    (2026-08-20 실측 — 같은 파일의 UA 사고와 **같은 병**이다: 확인 도구가 틀리면
+    #     확인이 거짓말을 하고, 그 거짓말은 엉뚱한 데를 고치게 만든다)
+    parts = urllib.parse.urlsplit(url)
+    url = urllib.parse.urlunsplit((
+        parts.scheme, parts.netloc,
+        urllib.parse.quote(parts.path, safe="/"),
+        parts.query, parts.fragment))
     req = urllib.request.Request(url, headers={"User-Agent": "little-tale-marketing/1.0"})
     last = ""
     for i in range(tries):
