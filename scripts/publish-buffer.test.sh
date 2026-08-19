@@ -43,7 +43,13 @@ P="$(payload "$D")"
 t  "JSON 이 유효하다"        "$(printf '%s' "$P" | jq -e . >/dev/null 2>&1 && echo ok)" "^ok$"
 Q="$(printf '%s' "$P" | jq -r .query)"
 tf "video 에셋으로 나간다"    "$Q" "video: { url:"
-tf "R2 공개 URL 이 박힌다"    "$Q" "https://pub-test.r2.dev/2026-08-16-미워/reel-"
+# 🔴 슬러그가 한글이면 **퍼센트 인코딩**돼서 나간다 (2026-08-20).
+#    Buffer 는 발행 시점에 이 URL 을 가지러 오는데, 한글이 날것이면 urllib 가
+#    'ascii' codec 으로 죽고 그 예외가 「버킷이 비공개」라는 **거짓 오류**로 나갔다.
+#    이 기대값이 날것 한글이라 인코딩을 고친 뒤 여기가 남아 실패하고 있었다 —
+#    실물이 맞고 테스트가 낡은 것이었다.
+tf "R2 공개 URL 이 박힌다"    "$Q" "https://pub-test.r2.dev/2026-08-16-%EB%AF%B8%EC%9B%8C/reel-"
+tn "한글이 날것으로 안 나간다" "$Q" "r2.dev/2026-08-16-미워"
 tf "기본은 큐 다음 자리"      "$Q" "mode: addToQueue"
 tf "썸네일 프레임을 지정한다" "$Q" "thumbnailOffset: 0"
 tn "이미지 에셋은 없다"       "$Q" "image: {"
