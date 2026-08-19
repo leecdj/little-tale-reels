@@ -20,6 +20,8 @@
   python3 scripts/gen-bgm.py <출력.mp3> --sec 28.3 --mood warm|tense|bright
 """
 import argparse
+import json
+import os
 import subprocess
 import sys
 
@@ -114,6 +116,87 @@ def build(sec, mood):
     return (mix * 0.72 * 32767).astype(np.int16)
 
 
+# ── SC(시트콤) — 비트를 따라가는 극음악 ─────────────────────────────────────────
+# 🔴 2026-08-19 사용자 판정 「노래가 재미없어, 드라마틱하지 않아」.
+#    무드 하나로 30초를 채우면 음악이 이야기를 «모르는» 채로 흐른다 — 시트콤 스코어는
+#    비트를 따라간다: 평화 → 긴장 → 조임 → **반전 직전 무음 → 스팅** → 까불기 → 정산.
+#    반전 직전의 0.35초 무음이 핵심이다 — 웃음의 «사이»를 음악이 만들어 준다.
+def build_sc(sec, sections):
+    """sections = [(t0, t1, beat)] — storyboard 컷 경계. 마지막 뒤는 CTA 로 본다."""
+    n = int(SR * sec)
+    t = np.arange(n) / SR
+    mix = np.zeros(n)
+
+    def seg(t0, t1):
+        s0, s1 = max(0, int(SR * t0)), min(n, int(SR * t1))
+        return s0, s1, t[s0:s1] - t0
+
+    CH = {"maj": [0, 4, 7, 11], "min": [0, 3, 7, 10], "dim": [0, 3, 6, 10]}
+    esc_i, esc_n = 0, max(1, sum(1 for *_, b in sections if b == "esc"))
+    for t0, t1, beat in sections:
+        s0, s1, tt = seg(t0, t1)
+        if s1 <= s0:
+            continue
+        dur = t1 - t0
+        if beat in ("setup",):                      # 평화 — C 메이저, 가볍게, 베이스 없음
+            mix[s0:s1] += pad(tt, [hz(3 + c) for c in CH["maj"]], 0.14)
+            for k in range(int(dur / 0.9)):
+                st = s0 + int(SR * 0.9 * k)
+                pl = pluck(0.8, hz(15 + [0, 4, 7][k % 3]), 0.10)
+                mix[st:st + len(pl)] += pl[: max(0, n - st)]
+        elif beat == "trigger":                     # 첫 그늘 — A 마이너, 베이스 심장 시작
+            mix[s0:s1] += pad(tt, [hz(0 + c) for c in CH["min"]], 0.15)
+            env = 0.5 + 0.5 * np.sin(2 * np.pi * 1.4 * tt - np.pi / 2)
+            mix[s0:s1] += np.sin(2 * np.pi * hz(-12) * tt) * (env ** 3) * 0.16
+        elif beat == "esc":                         # 조임 — 커지고 빨라진다
+            esc_i += 1
+            g = 0.9 + 0.45 * (esc_i / esc_n)
+            root = 0 if esc_i % 2 else 5            # Am ↔ Dm
+            mix[s0:s1] += pad(tt, [hz(root + c) for c in CH["min"]], 0.13 * g)
+            env = 0.5 + 0.5 * np.sin(2 * np.pi * (1.4 + 0.5 * esc_i) * tt - np.pi / 2)
+            mix[s0:s1] += np.sin(2 * np.pi * hz(root - 12) * tt) * (env ** 3) * 0.20 * g
+            step = max(0.22, 0.45 - 0.08 * esc_i)   # 아르페지오가 점점 촘촘해진다
+            for k in range(int(dur / step)):
+                st = s0 + int(SR * step * k)
+                pl = pluck(step * 1.5, hz(root + 12 + CH["min"][k % 4]), 0.11 * g)
+                mix[st:st + len(pl)] += pl[: max(0, n - st)]
+            mix[s0:s1] += shaker(s1 - s0, 0.22, 0.008 * g)
+        elif beat == "turn":                        # 🔴 무음 한 박자 → 스팅 → 긴장 유지
+            pre = int(SR * 0.35)
+            mix[max(0, s0 - pre):s0] *= np.linspace(1, 0.05, min(pre, s0))
+            boom = pluck(0.9, hz(-24), 0.34, decay=3.0)          # 낮은 쿵
+            stab = sum(pluck(0.7, hz(5 + c), 0.16, decay=4.0) for c in CH["dim"][:3])
+            for w in (boom, stab):
+                mix[s0:s0 + len(w)] += w[: max(0, n - s0)]
+            hold0 = s0 + int(SR * 0.5)
+            if s1 > hold0:
+                mix[hold0:s1] += pad(t[hold0:s1] - t[hold0], [hz(7 + c) for c in CH["min"]], 0.09)
+        elif beat == "tag":                         # 까불기 — G 스타카토 + 셰이커
+            for k in range(int(dur / 0.28)):
+                st = s0 + int(SR * 0.28 * k)
+                pl = pluck(0.22, hz(10 + [0, 4, 7, 12][k % 4]), 0.13, decay=9.0)
+                mix[st:st + len(pl)] += pl[: max(0, n - st)]
+            mix[s0:s1] += shaker(s1 - s0, 0.14, 0.010)
+        elif beat == "button":                      # 정산 — F→C 해소, 따뜻하게
+            half = s0 + (s1 - s0) // 2
+            mix[s0:half] += pad(t[s0:half] - t0, [hz(8 + c) for c in CH["maj"]], 0.15)
+            mix[half:s1] += pad(t[half:s1] - t[half], [hz(3 + c) for c in CH["maj"]], 0.16)
+    # CTA 아웃트로 — 마지막 컷 뒤: 올라가는 아르페지오 + 마침 화음 («다음 편»을 연다)
+    cta0 = sections[-1][1] if sections else 0
+    s0, s1, tt = seg(cta0, sec)
+    if s1 > s0:
+        for k, semi in enumerate([3, 7, 10, 15]):
+            st = s0 + int(SR * 0.22 * k)
+            pl = pluck(0.9, hz(semi), 0.13)
+            mix[st:st + len(pl)] += pl[: max(0, n - st)]
+        mix[s0:s1] += pad(tt, [hz(-5 + c) for c in CH["maj"]], 0.13)
+    fi, fo = int(SR * 0.6), int(SR * 1.5)
+    mix[:fi] *= np.linspace(0, 1, fi)
+    mix[-fo:] *= np.linspace(1, 0, fo)
+    mix /= max(1e-9, np.abs(mix).max())
+    return (mix * 0.72 * 32767).astype(np.int16)
+
+
 # 🔴 무드는 **대본의 감정에서 파생한다** (2026-08-18 사용자 지시 — 사람이 매번 고르지 않는다).
 #    기준은 «이 편이 어떻게 닫히나»다: 마지막 컷 감정이 편의 뒷맛을 정하기 때문이다.
 #    미워 편(마지막 감정 «기쁨")이 사용자 청취로 bright 를 골랐고, 이 표가 같은 답을 낸다.
@@ -122,6 +205,24 @@ MOOD_BY_EMOTION = {
     "쉼": "warm", "전개": "warm", "다짐": "warm",             # 잔잔하게 닫힌다
     "좌절": "tense", "이별": "tense", "호기심": "tense",       # 안 닫히고 열린다
 }
+
+
+def _write(out, raw):
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1",
+                    "-i", "pipe:0", "-b:a", "192k", out], input=raw, check=True)
+
+
+def sections_of(folder):
+    """SC 편의 (t0, t1, beat) 목록과 총 길이 — 커버는 1프레임이라 0에서 시작한다."""
+    d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+    cuts = [c for c in d.get("cuts", []) if c.get("kind") == "scene"]
+    out, t0 = [], 0.0
+    for c in cuts:
+        sec = float(c.get("sec") or 0)
+        out.append((round(t0, 2), round(t0 + sec, 2), c.get("beat") or ""))
+        t0 += sec
+    total = t0 + float((d.get("cta") or {}).get("sec") or 0)
+    return out, round(total, 1)
 
 
 def mood_of(folder):
@@ -143,6 +244,15 @@ def main():
     ap.add_argument("--from", dest="folder", help="대본에서 무드·길이를 파생한다")
     a = ap.parse_args()
     if a.folder:
+        _d = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
+        if (_d.get("meta") or {}).get("format") == "SC":
+            secs, total = sections_of(a.folder)
+            raw = build_sc(total, secs).tobytes()
+            _write(a.out, raw)
+            print(f"✅ {a.out} · {total}초 · SC 극음악(비트 추종: "
+                  f"{'·'.join(b for *_, b in secs)}) · 저작권/표기 없음(우리 생성)")
+            print("   👤 반전 직전 0.35초 무음 → 스팅이 «사이»를 만든다 (REEL-SITCOM §4)")
+            return
         dm, ds = mood_of(a.folder)
         a.mood = a.mood or dm
         a.sec = a.sec or ds

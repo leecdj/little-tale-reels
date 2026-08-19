@@ -108,6 +108,9 @@ def facts(d, cut, i, text):
         #    옛 편에는 이 필드가 없으므로 **기본값 child** 로 읽는다 — 그래야 안 깨진다.
         "speaker": (d.get("meta") or {}).get("speaker") or "child",
         "seg": cut.get("seg"),
+        # 🔴 SC 비트 (ADR-0037 · 2026-08-19) — 시트콤은 톤이 seg 가 아니라 **비트**를 따른다.
+        #    사용자 판정 「목소리가 드라마틱하지 않다」: 본문 전줄이 거울-관찰(평탄)로 떨어졌었다.
+        "beat": cut.get("beat"),
         "emotion": cut.get("emotion"),
         "reveal": bool(cut.get("reveal")),
         "mirror": bool(cut.get("mirror")),
