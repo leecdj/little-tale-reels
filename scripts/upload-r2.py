@@ -116,7 +116,17 @@ def key_for(slug, path):
 
 
 def public_url(base, key):
-    return "%s/%s" % (base.rstrip("/"), key)
+    """🔴 **URL 은 퍼센트 인코딩해서 내보낸다.** 키 자체는 한글이어도 R2 에 잘 들어가지만,
+    그 URL 을 **남에게 주면** 상대가 못 읽는다 — Buffer 가 정확히 이렇게 거절했다:
+
+        Invalid post: Image could not be read from its URL.  (×8)
+
+    우리 `verify()` 는 스스로 인코딩해서 열기 때문에 «200 이니 괜찮다»로 보였다.
+    확인이 통과하는데 상대는 못 읽는 상태였다 — 확인 범위가 우리 쪽에서 끝났던 것이다.
+    (2026-08-20 실측. 릴스는 통과했는데 Buffer 가 영상은 나중에 가지러 가기 때문으로 보인다 —
+     즉 «통과했다»가 «읽을 수 있다»를 뜻하지 않았다.)
+    """
+    return "%s/%s" % (base.rstrip("/"), urllib.parse.quote(key, safe="/"))
 
 
 def verify(url, timeout=20, tries=3, wait=3):
@@ -143,7 +153,9 @@ def verify(url, timeout=20, tries=3, wait=3):
     parts = urllib.parse.urlsplit(url)
     url = urllib.parse.urlunsplit((
         parts.scheme, parts.netloc,
-        urllib.parse.quote(parts.path, safe="/"),
+        # `safe` 에 `%` 를 넣어 **이미 인코딩된 URL 을 또 인코딩하지 않는다** —
+        # public_url() 이 인코딩해서 주는데 여기서 또 하면 `%ED` 가 `%25ED` 가 된다.
+        urllib.parse.quote(parts.path, safe="/%"),
         parts.query, parts.fragment))
     req = urllib.request.Request(url, headers={"User-Agent": "little-tale-marketing/1.0"})
     last = ""
