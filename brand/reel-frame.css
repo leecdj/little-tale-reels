@@ -348,3 +348,16 @@
   font-size:3.6cqw;color:var(--reel-ink-dim);line-height:1.5;word-break:keep-all}
 .frame.c .soft em{font-style:normal;color:var(--reel-accent)}
 /* 시즌 진행 바는 2026-08-08 폐기 — CTA 에서 첫 시선을 우리 사정이 가져갔다 */
+
+/* ══ 연구 배지 (T3 · 2026-08-21 사용자 확정 «A안 자막 위 눈썹 pill») ═══════════
+   meta.density.badge 에서만 파생된다 — 템플릿이 claim 이 실린 프레임에만 단다.
+   손으로 아무 컷에나 못 달고, 증거(density) 없는 배지는 존재하지 않는다.
+   🔴 자막 1종(T11)의 «2종화»가 아니다 — 자막이 아니라 밀도의 출처 표시이고,
+   편당 프레임 하나에만 나타난다. 숫자만 코랄(<b>)로 강조된다.
+   ⚠️ check-render.py R11 밴드 검사가 새 알파 요소로 잡을 수 있다 — Phase 4 첫 실물
+   렌더에서 확인하고 허용 규격을 같이 갱신한다 (로드맵 T3 잔여 서브태스크). */
+.evbadge{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(23% + 9cqw);z-index:3;
+  width:fit-content;max-width:84%;background:var(--reel-cap-bg);color:var(--reel-cap-ink);
+  opacity:.92;font-family:var(--font-display);font-size:2.9cqw;letter-spacing:.02em;
+  padding:.9cqw 3cqw;border-radius:99px;white-space:nowrap}
+.evbadge b{color:var(--reel-accent);font-weight:normal}

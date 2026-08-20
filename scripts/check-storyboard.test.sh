@@ -745,5 +745,10 @@ t "페이오프 항목의 3컷은 통과한다 (D6)" "$(run "$(mk d6_payoff "$DE
 d["cuts"].insert(7, dict(d["cuts"][6], n=60, vo=["네 살부터 는다니까"]))')")" "계약 통과"
 t "페이오프 아닌 항목의 3컷은 잡는다" "$(run "$(mk d6_other "$DENS"'
 d["cuts"].insert(3, dict(d["cuts"][2], n=61, vo=["그냥 한 줄 더라서"]))')")" "S22 항목 \[1\] 의 컷 수가 틀렸다"
+# T3 — 연구 배지 (density.badge · A안). 폭만 계약이 본다 — pill 은 nowrap 이라 넘치면 밖으로 나간다.
+t "배지가 짧으면 통과한다 (T3)" "$(run "$(mk t3_badge_ok "$DENS"'
+d["meta"]["density"]["badge"] = "아이 268명 실험"')")" "계약 통과"
+t "배지 폭 초과를 잡는다 (T3)" "$(run "$(mk t3_badge_wide "$DENS"'
+d["meta"]["density"]["badge"] = "삼세부터 칠세까지 아동 이백육십팔 명을 삼 년간 추적한 실험"')")" "S54 meta.density.badge 폭"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

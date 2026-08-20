@@ -18,7 +18,8 @@
     "density": {
       "kind": "caveat",
       "claim": "정직을 칭찬한 쪽만 통했어요",
-      "source": "docs/EXTERNAL-FACTS.md"
+      "source": "docs/EXTERNAL-FACTS.md",
+      "badge": "아이 268명 실험"
     },
     "takeaway": "혼내는 대신 솔직했던 순간을 칭찬한다"
   },

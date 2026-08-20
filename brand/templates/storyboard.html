@@ -134,6 +134,8 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
                  else{this.dataset.f=1;this.src='${card}'}">
       ${m.title?`<div class="ttl">${esc(m.title)}</div>`:""}
       ${listPanel(c.rank||0, c.n === (d.cuts[d.cuts.length-1]||{}).n && !c.rank)}
+      ${(m.density&&m.density.badge&&capText&&capText.replace(/\s+/g,"")===String(m.density.claim||"").replace(/\s+/g,""))
+        ?`<div class="evbadge">${esc(m.density.badge).replace(/(\d[\d,.]*)/g,"<b>$1</b>")}</div>`:""}
       ${capText?`<div class="cap">${esc(capText)}</div>`:""}
     </div>
     <div class="spec">

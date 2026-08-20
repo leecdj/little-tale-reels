@@ -78,6 +78,14 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   };
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
+  /* 🔴 연구 배지 (T3 · 2026-08-21) — density.badge 는 claim 이 실린 프레임 «하나»에만
+     붙는다. 어느 프레임인지는 자막 대조로 파생한다(S57 과 같은 판정) — 필드로 컷을
+     지정하게 하면 증거 없는 컷에 달 수 있게 된다. 숫자만 <b>(코랄)로 강조. */
+  const _dens = m.density || {};
+  const _badge = String(_dens.badge || "").trim();
+  const _claimFlat = String(_dens.claim || "").replace(/\s+/g, "");
+  const evbadge = t => (_badge && _claimFlat && String(t).replace(/\s+/g, "") === _claimFlat)
+    ? `<div class="evbadge">${esc(_badge).replace(/(\d[\d,.]*)/g, "<b>$1</b>")}</div>` : "";
   d.cuts.forEach(c=>{
     const isLast = c.n === lastN && !c.rank;
     /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
@@ -102,7 +110,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
       frames.push(`<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
-           `${t?`<div class="cap">${cap}</div>`:""}</div>`);
+           `${t?evbadge(t):""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
 
