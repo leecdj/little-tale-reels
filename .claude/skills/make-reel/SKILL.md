@@ -496,6 +496,19 @@ storyboard.json (reel-writer)
 - 🔴 `meta.format`(F1 거울 재현 / F2 아이의 논리)을 **직전 편과 다르게** 고른다
 - CTA 변형은 `REEL-CTA-VARIANTS.md`에서 **직전 편 다음 순번**
 
+## Phase 2-5: 대본 심판 (reel-referee) — 게이트 ① 직전, 비용 0원
+
+```
+Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
+```
+
+- 🔴 **자막을 이어 읽는 층은 여기뿐이다.** 기계(check-storyboard)는 형식을, 승인자는
+  그림판을 본다 — 시청자가 실제로 받는 «자막 산문»은 아무도 안 읽고 있었다
+  (2026-08-20 «완벽하게 재미없다» 사고 · 카드뉴스 manuscript-referee 의 릴스판).
+- 판정 넷: ①새 것 한 줄 ②누구나(H1) ③이동성(D5) ④낙차(D1). **실패면 Phase 2 로
+  되돌린다** — 게이트 ① 에 올리지 않는다. referee.md 는 승인 요청에 같이 첨부한다.
+- 심판은 리라이트하지 않는다. 고치는 건 작가(reel-writer)다.
+
 ## Phase 3: 계약 검사 + 스토리보드 (게이트 ①)
 ```bash
 ./scripts/make-storyboard.sh output/drafts/{slug}
