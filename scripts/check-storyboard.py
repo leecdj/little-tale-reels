@@ -251,7 +251,10 @@ LIST_MIN, LIST_MAX = 3, 5
 # 🔴 2026-08-18 (ADR-0032 · 스펙 §4-2): **1줄**로 내렸다. 한 항목이 2컷이고 줄마다 컷 하나다.
 # 왜 1이 되나 — 이건 새 제약이 아니라 **S40 의 산술적 결과**다: 컷 상한 3.0초에
 # 음성판 자막 폭 13(발화 ≈ 0.152×13 + 0.49 + 숨 0.15 = 2.62초)이면 두 줄은 5.2초라 안 들어간다.
-ITEM_LINES_MIN, ITEM_LINES_MAX = 1, 1
+# 🔴 1 → 1~2 (2026-08-21 사용자 확정 · SUBSTANCE D7): «한 자막 = 한 문장» 강박이
+# 문장을 짧게 뭉개는 진범이었다 — 긴 문장은 의미 경계에서 끊어 두 자막으로 잇는다.
+# 산술: 끊은 줄은 폭이 절반이라 발화 ≈1.5초 × 2 = 3초 → 컷 상한(4.5초) 안이다.
+ITEM_LINES_MIN, ITEM_LINES_MAX = 1, 2
 # 🔴 융합 줄이 «이유»를 흘리지 않게 기계가 본다 (S39). 3줄을 2줄로 줄인 사용자 판정이
 # *"2줄로 했을 때 너무 이해가 안 돼서"* 였으므로, 이유가 사라지면 그 병이 그대로 돌아온다.
 # 🔴 축약형(돼서·여서·해서)도 인과다 — «보여서»·«하게 돼서»가 반려됐다(2026-08-20).
@@ -837,7 +840,9 @@ def check(folder):
                 #    정상 배치를 반려한다(2026-08-20 사용자 최종 자막에서 실측).
                 _item_cuts = pair.get(c.get("rank"), [])
                 _reason_cuts = _item_cuts[:-1] if len(_item_cuts) >= 2 else _item_cuts
-                _reason_lines = [cap_text((cap_lines(rc) or [""])[0]) for rc in _reason_cuts]
+                # 🔴 첫 줄만 보지 않는다 (D7 · 2026-08-21): 문장이 줄에 걸쳐 흐르므로
+                #    인과 표지는 이유 컷들의 «어느 줄»에든 있으면 된다.
+                _reason_lines = [cap_text(x) for rc in _reason_cuts for x in (cap_lines(rc) or [""])]
                 if not any(m in _ln for _ln in _reason_lines for m in CAUSAL_MARKERS):
                     err.append(f"S39 항목 {c.get('rank')} 의 이유 컷에 인과 표지가 "
                                f"없다: {_reason_lines!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 "
@@ -866,7 +871,8 @@ def check(folder):
         if landing == "resolved":
             _last = max((i for i, c in enumerate(cuts) if c.get("rank")), default=-1)
             if _last >= 0 and not any(
-                    cap_text((cap_lines(c) or [""])[0]).rstrip().endswith("?")
+                    # D7(끊어 잇기): 질문이 여러 줄에 걸치면 ? 는 마지막 줄에 온다
+                    any(cap_text(x).rstrip().endswith("?") for x in (cap_lines(c) or [""]))
                     for c in cuts[_last + 1:]):
                 err.append("S49 되짚는 질문 컷이 없다 — 항목 뒤에 «?» 로 끝나는 컷이 하나 "
                            "있어야 한다 (REEL-GRAMMAR §6). 열린 착지였다면 landQ 가 겸하지만 "
@@ -1640,6 +1646,27 @@ def check(folder):
                 print(f"   🔺 S57 밀도 항목이 rank {sorted(_homes)} 컷에 있다 — 페이오프 자리는 "
                       f"rank {_payoff}({'1위' if _lk == 'rank' else '마지막'})다. 훅이 못박은 자리를 "
                       "«모르는 것»으로 갚아야 ①②도 산다 (SUBSTANCE.md D2)")
+
+    # ── S58. 훅 문형 기록 ── HOOK-BANK.md (2026-08-21 사용자 «A안» 확정).
+    #   훅이 어느 문형에서 왔는지 slug 로 기록해야 게시 실측이 열렸을 때 문형별 성적이
+    #   데이터가 된다 — 기록이 없으면 영영 판정 불가다. 경고(🔺)다: 다양성 강제는
+    #   3극 로테이션(A7)이 이미 하고, 문형 로테이션 강제(C안)는 표본 산수로 보류됐다.
+    if str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3", "SC"):
+        _hf = str(meta.get("hookFormula", "")).strip()
+        if not _hf:
+            # 신설일 이전 재고는 조르지 않는다 — S54 소급 면제와 같은 장치·같은 판정.
+            if (_episode_date(folder) or date(2026, 8, 21)) >= date(2026, 8, 21):
+                print("   🔺 S58 meta.hookFormula 가 없다 — 훅이 어느 문형(HOOK-BANK.md slug)"
+                      "에서 왔는지 기록해야 문형별 성적이 데이터가 된다 (A안 · 2026-08-21)")
+        else:
+            try:
+                _bank_txt = open(os.path.join(root, "docs", "HOOK-BANK.md"),
+                                 encoding="utf-8").read()
+            except OSError:
+                _bank_txt = ""
+            if f"`{_hf}`" not in _bank_txt:
+                print(f"   🔺 S58 meta.hookFormula={_hf!r} 가 HOOK-BANK.md 에 없다 — 은행 밖 "
+                      "문형은 성적 판정에서 고아가 된다. 새 문형이면 은행에 먼저 등재하라")
 
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):

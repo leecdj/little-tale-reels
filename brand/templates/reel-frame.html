@@ -84,8 +84,15 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const _dens = m.density || {};
   const _badge = String(_dens.badge || "").trim();
   const _claimFlat = String(_dens.claim || "").replace(/\s+/g, "");
-  const evbadge = t => (_badge && _claimFlat && String(t).replace(/\s+/g, "") === _claimFlat)
-    ? `<div class="evbadge">${esc(_badge).replace(/(\d[\d,.]*)/g, "<b>$1</b>")}</div>` : "";
+  /* 🔴 D7(끊어 잇기) 이후 claim 이 한 컷의 여러 줄에 걸친다 — 줄이 아니라 «컷»으로
+     대조하고, 그 컷의 모든 프레임에 배지를 유지한다(문장이 흐르는 동안 증거가 떠 있다). */
+  const _evHtml = `<div class="evbadge">${esc(_badge).replace(/(\d[\d,.]*)/g, "<b>$1</b>")}</div>`;
+  const evCut = c => {
+    if (!_badge || !_claimFlat) return false;
+    const _ls = (Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []))
+      .map(v => (typeof v === "string") ? v : (v ? (v.text || "") : ""));
+    return _ls.join("").replace(/\s+/g, "").includes(_claimFlat);
+  };
   d.cuts.forEach(c=>{
     const isLast = c.n === lastN && !c.rank;
     /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
@@ -110,7 +117,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
       frames.push(`<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
-           `${t?evbadge(t):""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
+           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
 

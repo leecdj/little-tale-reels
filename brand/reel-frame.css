@@ -141,10 +141,14 @@
      paint-order 로 스트로크를 글자 **뒤에** 깔아 획이 안 갉힌다. 크기도 한 단계 업
      (5 → 5.8cqw · 사용자 지시 「캡션 크기 하나 더 올려」). 위치·중앙·아랫변 규격은 그대로 —
      픽셀 게이트 상수(check-render.py CAP_*)를 같이 갱신했다. SCORECARD T11 표본 리셋. */
-  font-family:var(--font-display);font-size:5.8cqw;line-height:1.34;
+  /* 🔴 T11 v3 — 5.8 → 7.4cqw + 새도우 2겹 (2026-08-21 사용자 확정 «C안», 승인 페이지
+     클릭 저장으로 결정). 한 줄에 들어가는 폭이 ≈14.5 → ≈11.3 으로 줄었다 — 긴 문장은
+     SUBSTANCE D7 «끊어 이어라»로 푼다(자막은 계속 1줄, 문장이 여러 프레임에 흐른다).
+     픽셀 게이트 상수(check-render.py CAP_H1·CAP_H_MAX)를 같이 갱신했다. */
+  font-family:var(--font-display);font-size:7.4cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
-  paint-order:stroke fill;-webkit-text-stroke:0.62cqw var(--reel-cap-bg);
-  text-shadow:0 0.3cqw 1.6cqw rgba(23,19,31,.35)}
+  paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
+  text-shadow:0 0.5cqw 2.8cqw rgba(23,19,31,.65),0 0.2cqw 0.9cqw rgba(23,19,31,.5)}
 
 /* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
    흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.

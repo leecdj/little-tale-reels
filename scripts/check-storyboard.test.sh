@@ -735,6 +735,15 @@ d["meta"]["density"]["claim"] = "여덟 살까진 어렵거든"')")" "S57 밀도
 t "페이오프 자리의 밀도는 통과한다 (S57 무발동)" "$(echo "$(run "$(mk s57_ok "$DENS"'
 d["cuts"][6]["vo"] = ["여덟 살까진 어렵거든"]
 d["meta"]["density"]["claim"] = "여덟 살까진 어렵거든"')")" | grep -c 'S57')" "^0$"
+# S58 — 훅 문형 기록 (HOOK-BANK · A안 2026-08-21). 경고 전용 · 신설일 이후 편부터.
+t "신설일 이후 편에 hookFormula 없으면 경고한다 (S58)" \
+  "$(run "$(mk s58_none "$DENS" 2026-08-22)")" "S58 meta.hookFormula 가 없다"
+t "신설일 이전 재고는 조르지 않는다 (S58)" \
+  "$(echo "$(run "$(mk s58_old "$DENS" 2026-08-20)")" | grep -c 'S58')" "^0$"
+t "은행 slug 는 통과한다 (S58)" "$(echo "$(run "$(mk s58_ok "$DENS"'
+d["meta"]["hookFormula"] = "myth-deny"' 2026-08-22)")" | grep -c 'S58')" "^0$"
+t "은행 밖 slug 를 경고한다 (S58)" "$(run "$(mk s58_orphan "$DENS"'
+d["meta"]["hookFormula"] = "no-such-formula"' 2026-08-22)")" "S58 .*HOOK-BANK.md 에 없다"
 # R2 — 재건은 신설 규칙을 따른다: 밀도를 «스스로 들면» 옛 날짜(면제 대상)여도 검사한다.
 t "옛 날짜라도 밀도를 들면 검사한다 (R2)" "$(run "$(mk r2_selfdens "$DENS"'
 d["meta"]["density"]["source"] = "README.md"' 2026-08-17)")" "S54 .*근거 원장"
