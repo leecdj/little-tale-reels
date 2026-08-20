@@ -755,10 +755,18 @@ def check(folder):
         pair = {}
         for c in ranked:
             pair.setdefault(c["rank"], []).append(c)
-        odd = sorted(r for r, g in pair.items() if len(g) != 2)
+        # 🔴 **페이오프 항목만 2~3컷이다** (ADR-0041 · SUBSTANCE.md D6). «아는 둘은 짧게,
+        #    모르는 하나는 길게» — 밀도 사실이 한 줄(폭 13)에 안 들어가자 작가가 구체를
+        #    버리고 일반론으로 순화하는 사고가 하루에 두 번 났다(2026-08-20 «대사가 완벽하게
+        #    재미없다» · «내용도 없다»). 벤치마크(하채은)도 ③ 항목만 제일 길다.
+        #    나머지 항목은 그대로 2컷이다 — 거울 몫이라 짧아야 리듬이 산다.
+        _payoff_rank = (1 if kind == "rank" else max(pair)) if pair else None
+        odd = sorted(r for r, g in pair.items()
+                     if not (len(g) == 2 or (r == _payoff_rank and len(g) == 3)))
         if odd:
-            err.append(f"S22 항목 {odd} 이 2컷이 아니다 — 한 항목은 [상황+이유] [아이의 말] "
-                       f"두 컷이다 (스펙 §4-2). 지금 컷 수: "
+            err.append(f"S22 항목 {odd} 의 컷 수가 틀렸다 — 한 항목은 [상황+이유] [아이의 말] "
+                       f"두 컷이고, **페이오프({_payoff_rank})만** 셋째 컷(구체 한 줄)을 넣을 수 "
+                       f"있다 (스펙 §4-2 · ADR-0041). 지금 컷 수: "
                        f"{ {r: len(g) for r, g in sorted(pair.items())} }")
         ranks, _seen = [], set()
         for c in ranked:
@@ -821,8 +829,12 @@ def check(folder):
                                f"없다: {_l0!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 있어야 "
                                f"«이유»가 산다. 상황만 남으면 3줄을 2줄로 줄인 뜻이 사라진다 "
                                f"(스펙 §4-1)")
-            if kind == "rank" and _idx == 1 and ls and not any(q in ls[0] for q in QUOTE_MARKS):
-                err.append(f"S24 컷{c.get('n')} 둘째 컷 자막이 인용이 아니다: {ls[0]!r} — "
+            # 🔴 인용은 «둘째 컷»이 아니라 **항목의 마지막 컷**이다 (ADR-0041) — 페이오프가
+            #    3컷이면 가운데 컷은 구체(수치·조건) 자리라 인용 검사를 받지 않는다.
+            _n_in_item = len(pair.get(c.get("rank"), []))
+            if (kind == "rank" and _n_in_item >= 2 and _idx == _n_in_item - 1
+                    and ls and not any(q in ls[0] for q in QUOTE_MARKS)):
+                err.append(f"S24 컷{c.get('n')} 항목 마지막 컷 자막이 인용이 아니다: {ls[0]!r} — "
                            f"**아이가 실제로 하는 말**을 따옴표로 적어라(«나 안 했어»). "
                            f"해설이 오면 부모는 알아보지 못한다 (§6 F3 골격 ③)")
             # 🔴 「N위는」 호명은 **안 쓴다** (2026-08-17). 리스트 판이 순위를 보여주므로
