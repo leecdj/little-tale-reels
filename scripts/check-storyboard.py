@@ -231,6 +231,11 @@ SC_MORAL = ("깨달", "해보세요", "하세요", "해야 해", "필요해요",
 SC_EXPLAINERS = ("놀랍게", "황당하", "어이없", "웃기게", "웃긴 ", "귀엽게", "감동적")   # 조크 설명어
 SC_ABSTRACT = ("마음", "생각", "기분", "행복", "소중", "사랑", "감정")                  # 펀치 자리의 추상어
 SC_TRAIL = ("것 같아", "던 거야", "인 셈이야", "다고 생각했어", "게 아닐까")            # 펀치 뒤 해설 어미
+# 🔴 S56 — 놀라움 선언어 (SUBSTANCE.md D4 · ADR-0040 · 2026-08-20). SC_EXPLAINERS(S55 ·
+#    SC 전용)의 F1~F3 일반화 — «놀랍다»고 말하는 자막은 놀라운 내용이 없다는 자백이다.
+#    재건 2편의 약속 컷이 둘 다 이 병이었다(«엄마도 놀랄 거예요»·«제일 놀라워요»).
+#    경고(🔺)다 — 게시 실측 0이라 하드 반려 근거가 없다. 예고는 위치·방향만 못박는다.
+SURPRISE_LABELS = ("놀라", "놀랄", "충격", "의외로", "사실은", "소름")
 # F3 정보성 리스트 규격 (§6 F3). 항목 수 상한은 비용·길이 판단이다 —
 # 상한 5는 **픽셀 제약**이다(1차 렌더로 확정): 6항목이면 판 아랫변이 y1184 로 자막(y1272)과
 # 16px 만 남는다. 길이·비용도 같은 방향이다. 길이 «상한 규칙» 자체는 K15 로 기각됐다.
@@ -1512,6 +1517,13 @@ def check(folder):
     #   채로 이미 나갔다 — 재고를 규칙으로 반려하지 않는다. _episode_date 가 None(무라벨·
     #   fail-closed)이면 date_exempt 도 False 다.
     date_exempt = (_episode_date(folder) or DENSITY_CUTOFF) < DENSITY_CUTOFF
+    # 🔴 면제는 «필드가 없을 때»만이다 (SUBSTANCE.md R2 · ADR-0040). 소급 면제는 손 안 대는
+    #   재고용인데, 재건 2편(8/17·8/18 폴더)이 대본을 다시 쓰면서도 면제를 받았다 — 대본을
+    #   다시 쓰면 새 편이다. 폴더명은 파이프라인 식별자라 날짜를 못 바꾸므로(위 _episode_date
+    #   주석), 스스로 든 `meta.density` 를 검사 신청으로 읽는다. 든 밀도가 틀렸는데 날짜로
+    #   봐주면 유령 인용·장식 출처가 면제 뒤에 숨는다.
+    if isinstance(meta.get("density"), dict):
+        date_exempt = False
     if str(meta.get("format", "")).strip().upper() == "F3":
         if date_exempt:
             # 🔴 이 스크립트엔 check-slides.py 의 warns/manual 같은 비치명 채널이 없다 —
@@ -1563,6 +1575,36 @@ def check(folder):
                         err.append(f"S54 meta.density.source {src!r} 가 근거 원장이 아니다 — "
                                    f"{' · '.join(DENSITY_LEDGERS)} 아래여야 한다. "
                                    "근거 원장이 아니면 출처가 아니다 (절대룰 7)")
+
+    # ── S56. 놀라움 선언어 ── SUBSTANCE.md D4 (ADR-0040). SC 는 S55(조크 설명어)가 선행
+    #   권위라 여기서 안 본다 — 두 규칙이 같은 줄을 두 번 꾸짖으면 경고가 소음이 된다.
+    if str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3"):
+        for _c in cuts:
+            for _ln in (_c.get("vo") or []):
+                _hit = next((w for w in SURPRISE_LABELS if w in _ln), None)
+                if _hit:
+                    print(f"   🔺 S56 컷{_c.get('n')} 자막이 놀라움을 선언한다 {_hit!r}: {_ln!r} — "
+                          "놀라움은 낱말이 아니라 내용이 만든다. 예고는 위치·방향만 못박는다 "
+                          "(SUBSTANCE.md D4)")
+
+    # ── S57. 페이오프 자리 = 밀도 항목 ── SUBSTANCE.md D2 (ADR-0040). F3 전용.
+    #   훅(KIND_HOOK)이 못박은 자리(rank=1위 · list=마지막)에 «아는 말»이 오면 열어놓은
+    #   고리를 헛것으로 갚는 것이다 — ①②가 흔해도 되는 이유는 ③이 갚기 때문이다.
+    #   경고(🔺)다 — 배치가 맞는지는 기계가, 그 항목이 정말 «모르는 것»인지는 사람이 본다.
+    if str(meta.get("format", "")).strip().upper() == "F3":
+        _dens = meta.get("density")
+        _ranks = [c.get("rank") for c in cuts if c.get("rank")]
+        if isinstance(_dens, dict) and str(_dens.get("claim", "")).strip() and _ranks:
+            _lk = str(meta.get("listKind") or LIST_KIND_DEFAULT).strip()
+            _payoff = 1 if _lk == "rank" else max(_ranks)
+            _claim_flat = re.sub(r"\s+", "", str(_dens["claim"]))
+            _homes = {c.get("rank") for c in cuts
+                      if any(_claim_flat in re.sub(r"\s+", "", ln) for ln in (c.get("vo") or []))}
+            _homes.discard(None)
+            if _homes and _payoff not in _homes:
+                print(f"   🔺 S57 밀도 항목이 rank {sorted(_homes)} 컷에 있다 — 페이오프 자리는 "
+                      f"rank {_payoff}({'1위' if _lk == 'rank' else '마지막'})다. 훅이 못박은 자리를 "
+                      "«모르는 것»으로 갚아야 ①②도 산다 (SUBSTANCE.md D2)")
 
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):
