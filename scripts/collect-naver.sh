@@ -85,7 +85,7 @@ case "$TYPE" in
 esac
 
 if [[ $DRY -eq 1 ]]; then
-  echo "dry-run: $TYPE 검색 ${#KEYWORDS[@]}개 키워드 × $DISPLAY건 (sort=$SORT)"
+  echo "dry-run: $TYPE 검색 ${#KEYWORDS[@]}개 키워드 × ${DISPLAY}건 (sort=$SORT)"   # ⚠️ 중괄호 필수 — bash 3.2 함정
   printf '  %s\n' "${KEYWORDS[@]}"; exit 0
 fi
 [[ -n "$CID" && -n "$CSEC" ]] || { echo "NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 필요 (헤더 주석의 준비 절차 참고)" >&2; exit 1; }

@@ -271,7 +271,7 @@ fi
 CUTS="$(ls "$DIR"/scenes/cut*.png 2>/dev/null | grep -vc -- "-a\.png" || echo 0)"
 FACES="$(ls "$DIR"/faces/cut*.png 2>/dev/null | wc -l | tr -d ' ')"
 if [ "$FACES" -lt "$CUTS" ]; then bad "표정 대조표가 $FACES/$CUTS — ./scripts/face-sheet.sh $DIR"
-else ok "표정 대조표 $FACES컷 — 👤 섞인 감정은 전환에만 있다"; fi
+else ok "표정 대조표 ${FACES}컷 — 👤 섞인 감정은 전환에만 있다"; fi   # ⚠️ 중괄호 필수 — bash 3.2 는 "$FACES컷" 을 변수명으로 읽는다 (daily-run.sh 와 같은 함정)
 
 step "⑥ 층 2 검수"
 if OUT="$(python3 scripts/check-layer2.py "$DIR" 2>&1)"; then
