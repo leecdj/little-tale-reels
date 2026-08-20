@@ -200,8 +200,15 @@ F3 1호는 **주제 선언이 제목 띠에만** 있었다. 둘 다 「무슨 �
 > *"음성 읽을 때는 그 장면이 무조건 나와야 해. 더 길어지더라도."*
 
 ```
-대본 → gen-voice.sh → fit-to-voice.py → render-reel-frames.sh → compose-reel.sh
+대본 → gen-voice-onetake.py → fit-to-voice.py → render-reel-frames.sh → compose-reel.sh
 ```
+
+🔴 **음성은 원테이크다** ([ADR-0039](../../../docs/decisions/0039-reel-voice-one-take.md) ·
+2026-08-20 사용자 확정 «앞으로 전부 이 방식»). 편 전체를 1회 호출로 굽고 무음 경계에서
+줄 파일로 쪼갠다 — 줄단위 독립 호출(`gen-voice.sh`)은 호출마다 낭독이 리롤되어
+«컷마다 딴 사람»으로 들렸다(음높이 실측 한 옥타브). `gen-voice.sh` 는 `--say`
+한 문장 모드(보이스 비교용)로만 쓴다. 수정 루프도 «바뀐 줄만»이 아니라 **편 전체
+재굽기**다 — 안 바뀌었으면 스크립트가 take 해시로 알아서 건너뛴다.
 
 `fit-to-voice.py` 가 음성 길이로 `cuts[].voSec`(줄별 자리)와 `cuts[].sec` 을 다시 쓴다.
 **음성을 다시 구우면 이 뒤가 전부 낡는다** — 건너뛰면 자막과 말이 어긋난다.
