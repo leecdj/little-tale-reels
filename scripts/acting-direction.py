@@ -187,7 +187,7 @@ def direct(vmap, d, cut, i, text):
     #    그걸 우선하면 parent 편이 아이 규칙에 하나라도 걸리는 순간 **조용히 아이 목소리로**
     #    나간다 — 소리는 났으니 아무도 못 잡는다. 그래서 규칙보다 화자를 위에 둔다.
     #    (규칙은 «어떻게 읽나»(톤·스타일·속도)를 정하고, 화자는 «누가 읽나»를 정한다.)
-    name = (vmap.get("voices") or {}).get(speaker) or base.get("voice") or "Leda"
+    name = (vmap.get("voices") or {}).get(speaker) or base.get("voice") or "Zephyr"
     style = f"{head}. {v.get('style','')}:"
     # 🔴 **긴 지시문은 TTS 를 조용히 죽인다** (2026-08-19 실측).
     #    같은 문장(「나만 급해졌어…」)·같은 보이스(Kore)로 지시문만 바꿔 재봤다:
