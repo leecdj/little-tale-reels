@@ -8,7 +8,7 @@
     "concept": "상황 셋을 아이의 말로 보여주고 마지막에 뒤집는다",
     "insight": "지키고 싶은 게 있어서 그래요",
     "ask": "혼내면 거짓말이 줄까요, 늘까요?",
-    "landing": "resolved",
+    "landing": "open",
     "listKind": "rank",
     "side": 1,
     "sideWhy": "혼날 걸 알면 더 정교하게 숨겨요",
@@ -21,8 +21,13 @@
       "source": "docs/EXTERNAL-FACTS.md",
       "badge": "아이 268명 실험"
     },
-    "takeaway": "혼내는 대신 솔직했던 순간을 칭찬한다",
-    "hookFormula": "myth-deny"
+    "hookFormula": "myth-deny",
+    "landQ": "들킨 거짓말, 짚을까요?",
+    "landChoices": [
+      "그 자리에서 짚는다",
+      "모르는 척 넘어간다"
+    ],
+    "landSec": 2.5
   },
   "cuts": [
     {

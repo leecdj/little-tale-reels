@@ -744,6 +744,19 @@ t "은행 slug 는 통과한다 (S58)" "$(echo "$(run "$(mk s58_ok "$DENS"'
 d["meta"]["hookFormula"] = "myth-deny"' 2026-08-22)")" | grep -c 'S58')" "^0$"
 t "은행 밖 slug 를 경고한다 (S58)" "$(run "$(mk s58_orphan "$DENS"'
 d["meta"]["hookFormula"] = "no-such-formula"' 2026-08-22)")" "S58 .*HOOK-BANK.md 에 없다"
+# S59 — 열린 착지 의무 (2026-08-21 하드 · 신설일 이후). 기본 픽스처는 resolved 라
+# 날짜가 신설일 이후면 걸려야 하고, open 으로 바꾸면 통과해야 한다.
+t "신설일 이후 resolved 를 잡는다 (S59)" "$(run "$(mk s59_res "$DENS" 2026-08-22)")" "S59 landing=resolved"
+t "open 이면 통과한다 (S59)" "$(run "$(mk s59_open "$DENS"'
+d["meta"]["landing"] = "open"
+d["meta"]["landQ"] = "먼저 다가갈까요?"
+d["meta"]["landChoices"] = ["먼저 다가간다", "올 때까지 기다린다"]
+d["meta"]["landSec"] = 2.5
+d["meta"].pop("takeaway", None)
+d["meta"]["side"] = 0
+d["meta"]["sideWhy"] = "기다리면 서로 어색해져서"' 2026-08-22)")" "계약 통과"
+t "신설일 이전 재고 resolved 는 면제 (S59)" "$(echo "$(run "$(mk s59_old "$DENS" 2026-08-20)")" | grep -c 'S59')" "^0$"
+
 # R2 — 재건은 신설 규칙을 따른다: 밀도를 «스스로 들면» 옛 날짜(면제 대상)여도 검사한다.
 t "옛 날짜라도 밀도를 들면 검사한다 (R2)" "$(run "$(mk r2_selfdens "$DENS"'
 d["meta"]["density"]["source"] = "README.md"' 2026-08-17)")" "S54 .*근거 원장"
