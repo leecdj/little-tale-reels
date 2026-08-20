@@ -117,17 +117,15 @@ def synth_onetake(key, note, script, voice, out_mp3):
 
 
 PAD = 0.06   # 세그먼트 가장자리에 남기는 숨 — 자르는 소리가 안 나는 최소치
+SNAP = 0.9   # STT 가 찍은 경계에서 이 거리 안의 무음만 스냅 대상
 
 
-def find_boundaries(audio, need):
-    """문장 사이 무음 need 개를 (시작, 끝) 구간으로 돌려준다. 모자라면 문턱을 낮춰 재시도.
-
-    🔴 세그먼트는 무음 **가장자리**에서 자른다(중간점 아님). 중간점으로 자르면 문장 사이
-    침묵 절반씩이 양쪽 세그먼트에 들어가는데, 합성이 줄 사이 숨(GAP)을 **또** 얹어서
-    같은 침묵을 두 번 산다 — 첫 실행에서 컷 예산 0.4초 초과의 정체가 이것이었다.
-    """
+def collect_silences(audio, need):
+    """무음 구간 (시작, 끝) 목록. need 개 이상 나올 때까지 문턱을 낮춘다."""
     total = probe(audio)
-    for noise, d in [("-35dB", 0.28), ("-35dB", 0.20), ("-30dB", 0.15), ("-27dB", 0.12)]:
+    sil = []
+    for noise, d in [("-35dB", 0.28), ("-35dB", 0.20), ("-30dB", 0.15),
+                     ("-27dB", 0.12), ("-25dB", 0.10)]:
         out = subprocess.run(
             ["ffmpeg", "-i", str(audio), "-af", f"silencedetect=noise={noise}:d={d}",
              "-f", "null", "-"], capture_output=True, text=True).stderr
@@ -137,18 +135,21 @@ def find_boundaries(audio, need):
         for s in starts:
             e = next((x for x in ends if x > s), total)
             if s > 0.3 and e < total - 0.3:      # 머리·꼬리 무음은 경계가 아니다
-                sil.append((e - s, s, e))
+                sil.append((s, e))
         if len(sil) >= need:
-            picked = sorted(sorted(sil, reverse=True)[:need], key=lambda x: (x[1]))
-            return [(s, e) for _, s, e in picked]
-    return None                           # 경계 부족 — 호출부가 테이크를 다시 굴린다
+            break
+    return sil, total
 
 
-def edges_from(silences, total):
-    """무음 구간 목록 → 세그먼트 (시작, 끝) 목록. 무음은 버리고 숨 PAD 만 남긴다."""
+def edges_from(bounds, total):
+    """경계 구간 목록 → 세그먼트 (시작, 끝) 목록. 침묵은 버리고 숨 PAD 만 남긴다.
+
+    🔴 무음 **가장자리**에서 자른다(중간점 아님) — 중간점이면 문장 사이 침묵 절반씩이
+    양쪽에 들어가고, 합성이 줄 사이 숨(GAP)을 또 얹어 같은 침묵을 두 번 산다.
+    """
     segs = []
     cur = 0.0
-    for s, e in silences:
+    for s, e in bounds:
         segs.append((cur, min(s + PAD, total)))
         cur = max(e - PAD, 0.0)
     segs.append((cur, total))
@@ -229,47 +230,99 @@ def main():
         return {n: round(sec - budget[n], 2)
                 for n, sec in per_cut.items() if n in budget and sec > budget[n]}
 
+    va = mod("va", str(ROOT / "scripts/check-voice-align.py"))
+    stt_key = env_key()
+
     def split_of(audio):
-        total = probe(audio)
-        silences = find_boundaries(audio, len(lines) - 1)
-        return None if silences is None else edges_from(silences, total)
+        """🔴 «가장 긴 무음 = 문장 경계» 휴리스틱은 폐기 (2026-08-20 사용자 반려).
+        문장 안 쉼이 문장 사이 쉼보다 길면 경계가 밀려 **오프바이원**이 난다 — 마트드러눕기
+        완성본이 컷2부터 자막이 한 문장씩 밀린 채 나갔다(STT 대조: 7/13줄 어긋남, 대본
+        이탈은 0). 지금은 STT 강제정렬이 문장 자리(초)를 찍고, 그 자리에서 가장 가까운
+        무음에 스냅한다. 근처(SNAP)에 무음이 없으면 STT 시각에서 그대로 자른다."""
+        sil, total = collect_silences(audio, len(lines) - 1)
+        try:
+            marks = va.line_starts(stt_key, audio, [tts_clean(t) for _, t in lines])
+        except Exception as exc:
+            print(f"  ✗ 강제정렬 실패: {exc}", file=sys.stderr)
+            return None
+        bounds, last = [], 0.0
+        for i in range(len(lines) - 1):
+            e_i = (marks.get(i) or (None, None))[1]
+            s_j = (marks.get(i + 1) or (None, None))[0]
+            if e_i is None and s_j is None:
+                return None
+            target = ((e_i + s_j) / 2 if e_i is not None and s_j is not None
+                      else s_j if s_j is not None else e_i)
+            cand = [x for x in sil if (x[0] + x[1]) / 2 > last + 0.2]
+            pick = min(cand, key=lambda x: abs((x[0] + x[1]) / 2 - target)) if cand else None
+            if pick is None or abs((pick[0] + pick[1]) / 2 - target) > SNAP:
+                t = max(target, last + 0.25)
+                pick = (max(t - 0.02, 0.0), min(t + 0.02, total))
+            bounds.append(pick)
+            last = (pick[0] + pick[1]) / 2
+        return edges_from(bounds, total)
+
+    def verify_take(audio, segs):
+        """세그먼트마다 STT 로 되받아 자막과 대조 — 정렬이 또 밀리면 여기서 걸린다."""
+        bad = []
+        for i, (lid, text) in enumerate(lines):
+            tmp = out / "_seg-verify.mp3"
+            subprocess.run(["ffmpeg", "-y", "-i", str(audio),
+                            "-ss", f"{segs[i][0]:.3f}", "-to", f"{segs[i][1]:.3f}",
+                            "-c:a", "libmp3lame", "-q:a", "6", str(tmp)],
+                           check=True, capture_output=True)
+            heard = va.transcribe(stt_key, tmp)
+            if va.similarity(text, heard) < va.FAIL:
+                bad.append((lid, text, heard))
+        (out / "_seg-verify.mp3").unlink(missing_ok=True)
+        return bad
 
     if a.import_audio:
-        subprocess.run(["cp", a.import_audio, str(onetake)], check=True)
+        if pathlib.Path(a.import_audio).resolve() != onetake.resolve():
+            subprocess.run(["cp", a.import_audio, str(onetake)], check=True)
         print(f"▶ 외부 테이크 분할 · {len(lines)}줄 · 화자={speaker}({voice})")
         segs = split_of(onetake)
         if segs is None:
-            sys.exit("❌ 무음 경계가 모자라다 — 이 테이크는 분할할 수 없다")
+            sys.exit("❌ 이 테이크는 정렬·분할할 수 없다")
         for n, over in overflow_of(segs).items():
             print(f"  ⚠️ 컷{n}: 예산 {over:+.1f}초 초과 — S38 이 막을 것이다 (사람이 승인한 테이크라 계속)")
+        bad = verify_take(onetake, segs)
+        if bad:
+            for lid, text, heard in bad:
+                print(f"  ✗ {lid} 자막 「{text}」 ≠ 들림 「{heard}」")
+            sys.exit(f"❌ 분할해도 자막과 안 맞는 줄 {len(bad)}개 — 이 테이크는 못 쓴다")
     else:
-        # 🔴 예산을 지키는 테이크가 나올 때까지 굴린다 — 줄단위 시절 «짧은 테이크 재굴림»의 편 단위 판
+        # 🔴 «예산 통과 + 자막↔음성 1:1» 를 다 만족하는 테이크가 나올 때까지 굴린다 —
+        #    줄단위 시절 «짧은 테이크 재굴림»의 편 단위 판. 반쯤 맞는 테이크는 안 쓴다.
         print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · atempo {SPEED} · 최대 {TAKES}회")
-        best = None                       # (초과합, take경로, segs)
+        segs = None
         for k in range(1, TAKES + 1):
             take_p = out / f"_onetake-try{k}.mp3"
             synth_onetake(env_key(), note, script, voice, take_p)
             segs_k = split_of(take_p)
             if segs_k is None:
-                print(f"  ✗ 테이크 {k}: 무음 경계 부족 — 다시")
+                print(f"  ✗ 테이크 {k}: 정렬 실패 — 다시")
                 continue
             over = overflow_of(segs_k)
-            over_sum = sum(over.values())
-            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 초과 "
-                  + (f"{over_sum:.1f}초 ({', '.join(f'컷{n} +{v}' for n, v in over.items())})" if over else "없음 ✓"))
-            if best is None or over_sum < best[0]:
-                best = (over_sum, take_p, segs_k)
-            if not over:
-                break
-        if best is None:
-            sys.exit(f"❌ {TAKES}회 모두 분할 실패")
-        over_sum, take_p, segs = best
-        if over_sum > 0:
-            sys.exit(f"❌ {TAKES}회 굴려도 예산 초과 {over_sum:.1f}초 — "
-                     f"자막을 줄이거나 클립을 새로 구워라 (당김으로 풀지 않는다)")
-        subprocess.run(["mv", str(take_p), str(onetake)], check=True)
+            if over:
+                print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 예산 초과 "
+                      f"{sum(over.values()):.1f}초 ({', '.join(f'컷{n} +{v}' for n, v in over.items())}) — 다시")
+                continue
+            bad = verify_take(take_p, segs_k)
+            if bad:
+                for lid, text, heard in bad[:3]:
+                    print(f"  ✗ 테이크 {k}: {lid} 「{text}」 ≠ 「{heard}」")
+                print(f"  ✗ 테이크 {k}: 자막↔음성 불일치 {len(bad)}줄 — 다시")
+                continue
+            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · 자막↔음성 1:1 ✓")
+            subprocess.run(["mv", str(take_p), str(onetake)], check=True)
+            segs = segs_k
+            break
         for p in out.glob("_onetake-try*.mp3"):
             p.unlink()
+        if segs is None:
+            sys.exit(f"❌ {TAKES}회 안에 «예산+정렬»을 다 만족하는 테이크가 없다 — "
+                     f"자막을 줄이거나 TAKES 를 늘려라 (당김으로 풀지 않는다)")
     print(f"  ✓ 테이크 {probe(onetake):.1f}초 · take={take_id}")
 
     try:

@@ -163,6 +163,20 @@ if bad:
 print(f"   ✓ 자막 {sum(len(c.get('vo') or []) for c in d['cuts'])}줄이 구운 문장과 일치한다")
 TEXTMATCH
 
+step "②-3 음성 «내용»이 자막과 1:1 인가 (2026-08-20 신설 · ADR-0039)"
+# 🔴 ②-2 는 **원장(무엇을 구우라고 했나)**을 본다. 원테이크 편은 분할 경계가 밀리면
+#    원장은 맞는데 **파일 안의 말**이 옆줄 것이 된다 — 마트드러눕기가 컷2부터 한 문장씩
+#    밀린 채 나갔고 길이 휴리스틱은 못 잡았다. 그래서 파일을 STT 로 되받아 대조한다.
+#    줄단위로 구운 옛 편은 파일=문장이 구조로 보장되므로 건너뛴다(STT 호출 절약).
+if grep -q '"ONETAKE|' "$DIR/voice/.lines.json" 2>/dev/null; then
+  # 🔴 파이프로 sed 에 바로 물리면 실패 코드가 sed 것으로 덮인다 — ⑥ 과 같은 캡처 패턴
+  if OUT="$(python3 scripts/check-voice-align.py "$DIR" 2>&1)"; then
+    printf '%s\n' "$OUT" | sed 's/^/   /'
+  else printf '%s\n' "$OUT" | sed 's/^/   /'; FAIL=1; fi
+else
+  echo "   ✓ 줄단위 편 — 해당 없음 (파일=문장이 구조로 보장된다)"
+fi
+
 step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
