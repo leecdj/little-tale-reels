@@ -1033,6 +1033,11 @@ def check(folder):
             _p = os.path.join(_parent_dir, _name, "storyboard.json")
             if os.path.abspath(os.path.join(_parent_dir, _name)) == os.path.abspath(folder):
                 continue
+            # 🔴 자기보다 «앞선» 편만 이력이다 — S12(format_history)가 2026-08-18 에 같은 수정을
+            #    받았는데 S46 만 못 받았다. reverse 정렬이 나중 편(08-18)을 「직전」으로 집어
+            #    08-17 편 재건을 반려했다 (2026-08-20 재건 세션 실측 · 편의 결함이 아니었다).
+            if _name >= os.path.basename(os.path.abspath(folder)):
+                continue
             if os.path.exists(_p):
                 try:
                     _m = json.load(open(_p, encoding="utf-8")).get("meta") or {}
@@ -1054,10 +1059,18 @@ def check(folder):
     # 🔴 SC 는 화자 로테이션(2:1)의 대상이 아니다 (ADR-0037 · 파일럿 화자는 사용자 확정).
     #    ⚠️ 다만 이력 수집이 SC 편의 화자를 **섞어 읽는 것**은 그대로다 — 파일럿이 3편
     #    쌓이면 F-편 검사가 SC 화자에 오염된다. 파일럿 종료 후 이력도 format 으로 걸러라.
-    if fmt != "SC" and len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
+    # 🔴 S46 도 소급 면제다 (2026-08-20 · S40·S50·S54 와 같은 장치). 화자 축(ADR-0033)은
+    #    2026-08-19 신설인데 옛 재고를 재건하면 그 편이 «최근 3편» 창에 들어와 로테이션을
+    #    소급 요구한다 — 재건 2편(08-17·08-18)이 편의 결함 0건인데 이 줄로만 막혔다.
+    #    로테이션은 **새로 편성하는 편**의 규칙이다. 재고 날짜가 신설 이전이면 면제한다.
+    _s46_exempt = (_episode_date(folder) or RUNTIME_CUTOFF) < RUNTIME_CUTOFF
+    if fmt != "SC" and not _s46_exempt and len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
         err.append(f"S46 최근 {SPEAKER_WINDOW}편의 화자가 {_win} — parent 가 정확히 1편이어야 "
                    f"한다 (아이 2 : 부모 1 · ADR-0033 ⑦). 로테이션이 없으면 한쪽으로 쏠려 "
                    f"대조군이 안 생긴다 — 카드뉴스에서 실제로 그랬다")
+    elif fmt != "SC" and _s46_exempt:
+        print(f"⏭ S46 면제: 이 편은 규칙 신설({RUNTIME_CUTOFF}) 이전 재고다 — "
+              f"화자 로테이션을 소급 적용 안 한다")
 
     # ── S52. SC 비트 시트 ── REEL-SITCOM §1 (ADR-0037)
     # 🔴 «재밌게 쓰라»는 지시로는 재밌어지지 않는다 — 이 레포의 실패 형태 그대로다.

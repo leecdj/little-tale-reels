@@ -1,0 +1,41 @@
+{
+  "rebuilt": "2026-08-20",
+  "why": "현행 F3 골격(컷당 자막 1줄 · 한 항목 2컷 · ADR-0032)으로 축약 재건. 그림·클립은 전부 재활용한다(비용 0원).",
+  "map": [
+    {"new": 0, "old": 0, "role": "H 훅"},
+    {"new": 1, "old": 1, "role": "P 약속"},
+    {"new": 2, "old": 2, "role": "rank3 상황+이유"},
+    {"new": 3, "old": 2, "role": "rank3 아이의 말 (같은 클립 뒷구간)"},
+    {"new": 4, "old": 3, "role": "rank2 상황+이유"},
+    {"new": 5, "old": 3, "role": "rank2 아이의 말 (같은 클립 뒷구간)"},
+    {"new": 6, "old": 6, "role": "rank1 상황+이유"},
+    {"new": 7, "old": 6, "role": "rank1 아이의 말 (같은 클립 뒷구간)"}
+  ],
+  "dropped": [
+    {"old": 4, "why": "«동생이 했어» — 남에게 떠넘기는 항목이라 착지의 재정의(지키고 싶은 게 있어서)와 축이 어긋난다"},
+    {"old": 5, "why": "«나 할 수 있어» — «안 무서워»와 같은 자기 이미지 축이라 중복. 표정 연기가 검증된 쪽을 남겼다"},
+    {"old": 7, "why": "되짚는 질문 컷 — 열린 착지에서는 meta.landQ 가 같은 일을 한다 (계약 S49 가 open 편엔 요구하지 않는다)"}
+  ],
+  "assets": {
+    "why": "compose-reel.sh 는 clips/v-{컷번호}.mp4 를 «컷 번호로» 집는다 (cuts[].clip 필드를 안 본다). 컷을 0부터 다시 매겼으므로 파일도 같이 옮겨야 한다.",
+    "order": "🔴 임시 폴더를 거쳐 옮긴다 — 옛 v-3 이 새 v-4·v-5 가 되는데 새 v-3 도 필요해서 제자리 이동은 서로를 덮어쓴다.",
+    "clips": [
+      {"from": "clips/v-0.mp4", "to": ["clips/v-0.mp4"]},
+      {"from": "clips/v-1.mp4", "to": ["clips/v-1.mp4"]},
+      {"from": "clips/v-2.mp4", "to": ["clips/v-2.mp4", "clips/v-3.mp4"]},
+      {"from": "clips/v-3.mp4", "to": ["clips/v-4.mp4", "clips/v-5.mp4"]},
+      {"from": "clips/v-6.mp4", "to": ["clips/v-6.mp4", "clips/v-7.mp4"]}
+    ],
+    "scenes": [
+      {"from": "scenes/cut0", "to": ["scenes/cut0"]},
+      {"from": "scenes/cut1", "to": ["scenes/cut1"]},
+      {"from": "scenes/cut2", "to": ["scenes/cut2", "scenes/cut3"]},
+      {"from": "scenes/cut3", "to": ["scenes/cut4", "scenes/cut5"]},
+      {"from": "scenes/cut6", "to": ["scenes/cut6", "scenes/cut7"]}
+    ],
+    "scenesNote": "cutN.png 와 cutN-a.png 를 쌍으로 옮긴다. 열린 착지라 마지막 컷의 -a 가 착지 카드에 쓰인다(cut7-a.png).",
+    "unused": ["clips/v-4.mp4", "clips/v-5.mp4", "clips/v-7.mp4", "scenes/cut4", "scenes/cut5", "scenes/cut7"],
+    "unusedNote": "옛 번호 기준이다. 위 표대로 옮기고 나면 이 자리는 새 내용으로 덮인다 — 지우지 말고 덮어써라."
+  },
+  "voice": "voice/ 와 cuts[].voSec 은 낡았다. ADR-0039 원테이크로 편 전체를 다시 굽고 fit-to-voice.py 가 sec·voSec 을 다시 쓴다."
+}
