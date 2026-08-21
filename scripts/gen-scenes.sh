@@ -22,11 +22,12 @@
 set -euo pipefail
 
 DIR="${1:?릴스 폴더가 필요합니다}"; shift || true
-ONLY=""; ENDONLY=0
+ONLY=""; ENDONLY=0; STARTONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --cut) ONLY="${2:?}"; shift 2 ;;
     --end-only) ENDONLY=1; shift ;;
+    --start-only) STARTONLY=1; shift ;;   # -a(시작)만 다시 — 통과한 끝 그림을 보존한다 (2026-08-21)
     *) echo "모르는 옵션: $1"; exit 2 ;;
   esac
 done
@@ -77,6 +78,7 @@ while IFS=$'\t' read -r n refs who; do
   [ -n "$ONLY" ] && [ "$n" != "$ONLY" ] && continue
   for kind in "" "-a"; do
     [ "$ENDONLY" = "1" ] && [ "$kind" = "-a" ] && continue
+    [ "$STARTONLY" = "1" ] && [ "$kind" != "-a" ] && continue
     out="$DIR/scenes/cut${n}${kind}.png"
     pf="$DIR/scenes/cut${n}${kind}.prompt.txt"
     [ -f "$pf" ] || { echo "  ⚠️ 프롬프트 없음: $(basename "$pf") — scene-prompt.py 를 먼저 돌리세요"; continue; }

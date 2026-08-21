@@ -58,14 +58,18 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 #    F2 편(깜깜한방)에 그대로 들어가자 모델이 그 판을 **진짜로 그렸다** — 컷3 에 흰 박스,
 #    컷1 에 빈 자막 박스 두 개, 컷4·5 에 반투명 띠. 6장 중 5장이 이 한 문단 때문에 반려됐다.
 #    LESSONS §「화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다」의 재발이다.
-LIST_PANEL = """· 🔴 LIST PANEL (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
-  sit ABOVE the 35% height line. A wide information panel (width 78%, measured) is laid over
-  the middle from the 40% line down, so her CHEST AND BODY WILL BE COVERED — **that is
-  intended and fine**, and the panel reads better over a body than over an empty floor.
+# 🔴 2026-08-21 재발: 판을 «설명»하는 문장이 F3 자신에게서도 샜다 — 신규 10장 중 4장에
+#    반투명 흰 밴드가 40% 라인부터 그려졌고, 한 장은 «information panel»을 텍스트 패널로
+#    읽어 로렘입숨까지 채웠다(거짓말 cut9). F2 사고(2026-08-18)와 같은 병, 같은 문단.
+#    👉 프롬프트에는 **구도 요구만** 남긴다. 판의 존재·폭·위치는 화면 밖 사정이라
+#    여기(주석)에만 산다: 판은 합성이 얹는다(폭 78% · 40% 라인 아래 · 몸통 가림은 정상 ·
+#    좌우 자유 · 아이 축소 금지 — 근거 실측은 위 문단의 git 이력).
+LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
+  sit ABOVE the 35% height line. Achieve this by bringing the CAMERA CLOSER (waist-up or
+  knee-up shot), never by shrinking her or leaving empty space — she stays LARGE.
   Left-right position is FREE — center or either side, whichever frames the action best.
-  🔴 Do NOT shrink her to leave empty space for the panel, and do not add left/right rules
-  (2026-08-18: the panel is 78% wide, so "keep one half empty" was a false premise — two takes
-  broke on it; and shrinking her produced the "child is small and far away" defect in 1호 컷2)."""
+  The middle of the picture below her face should hold only the room itself — her body,
+  furniture, floor — drawn like any other part of the scene."""
 
 SAME = """Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
