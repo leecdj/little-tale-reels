@@ -85,10 +85,15 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
 
 # 창 높이는 컷 수로 계산한다. 고정값(1860)이면 2행째 스펙란이 화면 밖으로 잘려
 # 승인자가 못 본다(2026-08-07 실측). Chrome --screenshot 은 뷰포트만 찍는다.
+# 🔴 커버(V) 카드도 한 칸이다 — 컷+CTA만 세면 칸 수가 틀린다. 그리고 행 높이 1230은
+#    «평균» 추정이라, 칸이 4의 배수로 꽉 차 마지막 행까지 키 큰 컷 카드로 가득하면
+#    (10컷+CTA+커버=12칸 · 2026-08-20 거짓말 재설계) 헤더 노트가 길 때 아래가 잘린다.
+#    분자에 +1을 더 둬서 꽉 차는 경우에만 여유 행 하나를 준다 — 남는 흰 띠는 무해하고
+#    잘림은 승인자가 컷을 못 보는 사고다.
 ROWS="$(python3 -c "
 import json,math
 d=json.load(open('$SRC',encoding='utf-8'))
-print(math.ceil((len(d['cuts'])+(1 if d.get('cta') else 0))/4))")"
+print(math.ceil((len(d['cuts'])+(1 if d.get('cta') else 0)+1+1)/4))")"
 WH=$(( 300 + ROWS * 1230 ))
 
 # 🔴 지난 렌더를 **먼저 지운다.** 안 지우면 이번 렌더가 실패해도 예전 그림이 그대로 남아

@@ -151,7 +151,11 @@ CLIP_SEC = 5.04
 #    🔴 20초는 이번 작업 **초반에** 정한 값이고, 그때는 진짜 병이 정지(48.8~67.4%)라는 걸
 #    몰랐다. 그건 이미 꼬리 5초로 잡혔다 — 31초짜리 음성판의 정지 비율은 **16%** 다.
 #    「너무 길다」의 대상은 48초 + 정지 절반짜리였지 31초 + 정지 16% 가 아니다.
-TOTAL_MAX = {"F1": 32.0, "F2": 32.0, "F3": 30.0,
+# 🔴 F3 30 → 45 (2026-08-21 사용자 확정 · ADR-0042). «길이에 집착해 내용이 없다» 판정 +
+#    전문가 실측 26~61초(data/trends/2026-08-21-expert-reels-chisang.md) — 리듬은 컷 수가
+#    아니라 화면 정보 교체 빈도가 만든다. 상한 개방이지 목표가 아니다 — 내용이 요구할 때만
+#    쓴다(채우기 금지). 정지·컷 상한(S38·S40)은 그대로라 «길어서 늘어지는» 경로는 닫혀 있다.
+TOTAL_MAX = {"F1": 32.0, "F2": 32.0, "F3": 45.0,
              # SC(시트콤·ADR-0037): 실측 근거 — 2026-08-19 수집분에서 공감 코미디 축
              # 상위 3편이 43·35·43초 (data/shorts/2026-08-19-육아-만화.json). 45는 그 바로 위다.
              "SC": 45.0}
@@ -231,6 +235,11 @@ SC_MORAL = ("깨달", "해보세요", "하세요", "해야 해", "필요해요",
 SC_EXPLAINERS = ("놀랍게", "황당하", "어이없", "웃기게", "웃긴 ", "귀엽게", "감동적")   # 조크 설명어
 SC_ABSTRACT = ("마음", "생각", "기분", "행복", "소중", "사랑", "감정")                  # 펀치 자리의 추상어
 SC_TRAIL = ("것 같아", "던 거야", "인 셈이야", "다고 생각했어", "게 아닐까")            # 펀치 뒤 해설 어미
+# 🔴 S56 — 놀라움 선언어 (SUBSTANCE.md D4 · ADR-0040 · 2026-08-20). SC_EXPLAINERS(S55 ·
+#    SC 전용)의 F1~F3 일반화 — «놀랍다»고 말하는 자막은 놀라운 내용이 없다는 자백이다.
+#    재건 2편의 약속 컷이 둘 다 이 병이었다(«엄마도 놀랄 거예요»·«제일 놀라워요»).
+#    경고(🔺)다 — 게시 실측 0이라 하드 반려 근거가 없다. 예고는 위치·방향만 못박는다.
+SURPRISE_LABELS = ("놀라", "놀랄", "충격", "의외로", "사실은", "소름")
 # F3 정보성 리스트 규격 (§6 F3). 항목 수 상한은 비용·길이 판단이다 —
 # 상한 5는 **픽셀 제약**이다(1차 렌더로 확정): 6항목이면 판 아랫변이 y1184 로 자막(y1272)과
 # 16px 만 남는다. 길이·비용도 같은 방향이다. 길이 «상한 규칙» 자체는 K15 로 기각됐다.
@@ -242,10 +251,17 @@ LIST_MIN, LIST_MAX = 3, 5
 # 🔴 2026-08-18 (ADR-0032 · 스펙 §4-2): **1줄**로 내렸다. 한 항목이 2컷이고 줄마다 컷 하나다.
 # 왜 1이 되나 — 이건 새 제약이 아니라 **S40 의 산술적 결과**다: 컷 상한 3.0초에
 # 음성판 자막 폭 13(발화 ≈ 0.152×13 + 0.49 + 숨 0.15 = 2.62초)이면 두 줄은 5.2초라 안 들어간다.
-ITEM_LINES_MIN, ITEM_LINES_MAX = 1, 1
+# 🔴 1 → 1~2 (2026-08-21 사용자 확정 · SUBSTANCE D7): «한 자막 = 한 문장» 강박이
+# 문장을 짧게 뭉개는 진범이었다 — 긴 문장은 의미 경계에서 끊어 두 자막으로 잇는다.
+# 산술: 끊은 줄은 폭이 절반이라 발화 ≈1.5초 × 2 = 3초 → 컷 상한(4.5초) 안이다.
+ITEM_LINES_MIN, ITEM_LINES_MAX = 1, 2
 # 🔴 융합 줄이 «이유»를 흘리지 않게 기계가 본다 (S39). 3줄을 2줄로 줄인 사용자 판정이
 # *"2줄로 했을 때 너무 이해가 안 돼서"* 였으므로, 이유가 사라지면 그 병이 그대로 돌아온다.
-CAUSAL_MARKERS = ("아서", "어서", "라서", "니까", "때문에", "려고", "거든")
+# 🔴 축약형(돼서·여서·해서)도 인과다 — «보여서»·«하게 돼서»가 반려됐다(2026-08-20).
+#    ㅏ/ㅓ+서 가 모음 축약되면 «아서/어서» 부분열이 사라져 목록이 못 잡았다. 표준 국어의
+#    같은 연결어미다 — 목록이 문법을 이기면 안 된다.
+CAUSAL_MARKERS = ("아서", "어서", "라서", "니까", "때문에", "려고", "거든",
+                  "돼서", "여서", "해서")
 
 # ── F3 골격 넷 (ADR-0021) ──────────────────────────────────────────────
 # 🔴 **고르는 기준은 «그 서열·순서가 실재하는가»** 다. 없는 순서를 매기면 우리가 만든 서열이고
@@ -275,7 +291,9 @@ KIND_HOOK = {
 # 🔴 관형사(세·네)와 수사(셋·넷)를 **둘 다** 받는다 — 「이유가 넷 있어요」가 반려됐다(2026-08-18).
 NUM_WORD = {3: ("세", "셋"), 4: ("네", "넷"), 5: ("다섯",)}
 # 항목 마지막 줄은 **아이의 말**이다 — 인용부호로 기계가 확인한다 (§6 F3 골격 ③)
-QUOTE_MARKS = ("«", "\u201c", '"', "'")
+# 🔴 표기 관례는 **진짜 따옴표("…")다** (2026-08-21 사용자 확정 — «» 폐기).
+#    «» 는 옛 재고 호환으로만 받는다 — 새 대본이 쓰면 사람이 게이트에서 잡는다.
+QUOTE_MARKS = ('"', "\u201c", "'", "«")
 # 🔴 판 글귀도 **글자수가 아니라 폭**으로 잰다 (2026-08-18 · 자막에서 겪은 것과 같은 병).
 # 실측 한 줄 한계가 «한글 15.4자»인데 이걸 `len()` 으로 재면 공백과 «» 를 한글과 같게 세서
 # 실제로 들어가는 글귀를 반려한다 — 「들키기 싫어서 «내가 안 했어»」는 17자지만 폭은 13.5 다.
@@ -750,10 +768,18 @@ def check(folder):
         pair = {}
         for c in ranked:
             pair.setdefault(c["rank"], []).append(c)
-        odd = sorted(r for r, g in pair.items() if len(g) != 2)
+        # 🔴 **페이오프 항목만 2~3컷이다** (ADR-0041 · SUBSTANCE.md D6). «아는 둘은 짧게,
+        #    모르는 하나는 길게» — 밀도 사실이 한 줄(폭 13)에 안 들어가자 작가가 구체를
+        #    버리고 일반론으로 순화하는 사고가 하루에 두 번 났다(2026-08-20 «대사가 완벽하게
+        #    재미없다» · «내용도 없다»). 벤치마크(하채은)도 ③ 항목만 제일 길다.
+        #    나머지 항목은 그대로 2컷이다 — 거울 몫이라 짧아야 리듬이 산다.
+        _payoff_rank = (1 if kind == "rank" else max(pair)) if pair else None
+        odd = sorted(r for r, g in pair.items()
+                     if not (len(g) == 2 or (r == _payoff_rank and len(g) == 3)))
         if odd:
-            err.append(f"S22 항목 {odd} 이 2컷이 아니다 — 한 항목은 [상황+이유] [아이의 말] "
-                       f"두 컷이다 (스펙 §4-2). 지금 컷 수: "
+            err.append(f"S22 항목 {odd} 의 컷 수가 틀렸다 — 한 항목은 [상황+이유] [아이의 말] "
+                       f"두 컷이고, **페이오프({_payoff_rank})만** 셋째 컷(구체 한 줄)을 넣을 수 "
+                       f"있다 (스펙 §4-2 · ADR-0041). 지금 컷 수: "
                        f"{ {r: len(g) for r, g in sorted(pair.items())} }")
         ranks, _seen = [], set()
         for c in ranked:
@@ -810,15 +836,27 @@ def check(folder):
             # ── S39. ① 줄에 «인과 표지» ── 스펙 §4-1
             #    상황과 이유를 한 줄로 합쳤으므로, 인과 표지가 없으면 이유가 빠진 것이다.
             if _idx == 0:
-                _l0 = cap_text(ls[0]) if ls else ""
-                if not any(m in _l0 for m in CAUSAL_MARKERS):
-                    err.append(f"S39 컷{c.get('n')} 항목 {c.get('rank')} 의 첫 줄에 인과 표지가 "
-                               f"없다: {_l0!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 있어야 "
-                               f"«이유»가 산다. 상황만 남으면 3줄을 2줄로 줄인 뜻이 사라진다 "
-                               f"(스펙 §4-1)")
-            if kind == "rank" and _idx == 1 and ls and not any(q in ls[0] for q in QUOTE_MARKS):
-                err.append(f"S24 컷{c.get('n')} 둘째 컷 자막이 인용이 아니다: {ls[0]!r} — "
-                           f"**아이가 실제로 하는 말**을 따옴표로 적어라(«나 안 했어»). "
+                # 🔴 3컷 페이오프(D6·ADR-0041)는 이유가 **두 컷에 걸친다** — [사실][구체][인용].
+                #    인과 표지는 이유 컷들(마지막 인용 컷 제외) 어디에든 하나 있으면 된다.
+                #    첫 컷만 보면 «할 줄 알아도 바로 하진 못해요 / 네 살은 …중이라서» 같은
+                #    정상 배치를 반려한다(2026-08-20 사용자 최종 자막에서 실측).
+                _item_cuts = pair.get(c.get("rank"), [])
+                _reason_cuts = _item_cuts[:-1] if len(_item_cuts) >= 2 else _item_cuts
+                # 🔴 첫 줄만 보지 않는다 (D7 · 2026-08-21): 문장이 줄에 걸쳐 흐르므로
+                #    인과 표지는 이유 컷들의 «어느 줄»에든 있으면 된다.
+                _reason_lines = [cap_text(x) for rc in _reason_cuts for x in (cap_lines(rc) or [""])]
+                if not any(m in _ln for _ln in _reason_lines for m in CAUSAL_MARKERS):
+                    err.append(f"S39 항목 {c.get('rank')} 의 이유 컷에 인과 표지가 "
+                               f"없다: {_reason_lines!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 "
+                               f"있어야 «이유»가 산다. 상황만 남으면 3줄을 2줄로 줄인 뜻이 "
+                               f"사라진다 (스펙 §4-1 · 3컷 페이오프는 이유 두 컷을 합쳐 본다)")
+            # 🔴 인용은 «둘째 컷»이 아니라 **항목의 마지막 컷**이다 (ADR-0041) — 페이오프가
+            #    3컷이면 가운데 컷은 구체(수치·조건) 자리라 인용 검사를 받지 않는다.
+            _n_in_item = len(pair.get(c.get("rank"), []))
+            if (kind == "rank" and _n_in_item >= 2 and _idx == _n_in_item - 1
+                    and ls and not any(q in ls[0] for q in QUOTE_MARKS)):
+                err.append(f"S24 컷{c.get('n')} 항목 마지막 컷 자막이 인용이 아니다: {ls[0]!r} — "
+                           f"**아이가 실제로 하는 말**을 진짜 따옴표로 적어라(\"나 안 했어\"). "
                            f"해설이 오면 부모는 알아보지 못한다 (§6 F3 골격 ③)")
             # 🔴 「N위는」 호명은 **안 쓴다** (2026-08-17). 리스트 판이 순위를 보여주므로
             #    자막에 번호를 또 넣으면 중복이고, 그 글자만큼 내용이 밀린다.
@@ -835,7 +873,8 @@ def check(folder):
         if landing == "resolved":
             _last = max((i for i, c in enumerate(cuts) if c.get("rank")), default=-1)
             if _last >= 0 and not any(
-                    cap_text((cap_lines(c) or [""])[0]).rstrip().endswith("?")
+                    # D7(끊어 잇기): 질문이 여러 줄에 걸치면 ? 는 마지막 줄에 온다
+                    any(cap_text(x).rstrip().endswith("?") for x in (cap_lines(c) or [""]))
                     for c in cuts[_last + 1:]):
                 err.append("S49 되짚는 질문 컷이 없다 — 항목 뒤에 «?» 로 끝나는 컷이 하나 "
                            "있어야 한다 (REEL-GRAMMAR §6). 열린 착지였다면 landQ 가 겸하지만 "
@@ -1033,6 +1072,11 @@ def check(folder):
             _p = os.path.join(_parent_dir, _name, "storyboard.json")
             if os.path.abspath(os.path.join(_parent_dir, _name)) == os.path.abspath(folder):
                 continue
+            # 🔴 자기보다 «앞선» 편만 이력이다 — S12(format_history)가 2026-08-18 에 같은 수정을
+            #    받았는데 S46 만 못 받았다. reverse 정렬이 나중 편(08-18)을 「직전」으로 집어
+            #    08-17 편 재건을 반려했다 (2026-08-20 재건 세션 실측 · 편의 결함이 아니었다).
+            if _name >= os.path.basename(os.path.abspath(folder)):
+                continue
             if os.path.exists(_p):
                 try:
                     _m = json.load(open(_p, encoding="utf-8")).get("meta") or {}
@@ -1054,10 +1098,18 @@ def check(folder):
     # 🔴 SC 는 화자 로테이션(2:1)의 대상이 아니다 (ADR-0037 · 파일럿 화자는 사용자 확정).
     #    ⚠️ 다만 이력 수집이 SC 편의 화자를 **섞어 읽는 것**은 그대로다 — 파일럿이 3편
     #    쌓이면 F-편 검사가 SC 화자에 오염된다. 파일럿 종료 후 이력도 format 으로 걸러라.
-    if fmt != "SC" and len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
+    # 🔴 S46 도 소급 면제다 (2026-08-20 · S40·S50·S54 와 같은 장치). 화자 축(ADR-0033)은
+    #    2026-08-19 신설인데 옛 재고를 재건하면 그 편이 «최근 3편» 창에 들어와 로테이션을
+    #    소급 요구한다 — 재건 2편(08-17·08-18)이 편의 결함 0건인데 이 줄로만 막혔다.
+    #    로테이션은 **새로 편성하는 편**의 규칙이다. 재고 날짜가 신설 이전이면 면제한다.
+    _s46_exempt = (_episode_date(folder) or RUNTIME_CUTOFF) < RUNTIME_CUTOFF
+    if fmt != "SC" and not _s46_exempt and len(_win) == SPEAKER_WINDOW and _win.count("parent") != 1:
         err.append(f"S46 최근 {SPEAKER_WINDOW}편의 화자가 {_win} — parent 가 정확히 1편이어야 "
                    f"한다 (아이 2 : 부모 1 · ADR-0033 ⑦). 로테이션이 없으면 한쪽으로 쏠려 "
                    f"대조군이 안 생긴다 — 카드뉴스에서 실제로 그랬다")
+    elif fmt != "SC" and _s46_exempt:
+        print(f"⏭ S46 면제: 이 편은 규칙 신설({RUNTIME_CUTOFF}) 이전 재고다 — "
+              f"화자 로테이션을 소급 적용 안 한다")
 
     # ── S52. SC 비트 시트 ── REEL-SITCOM §1 (ADR-0037)
     # 🔴 «재밌게 쓰라»는 지시로는 재밌어지지 않는다 — 이 레포의 실패 형태 그대로다.
@@ -1499,6 +1551,13 @@ def check(folder):
     #   채로 이미 나갔다 — 재고를 규칙으로 반려하지 않는다. _episode_date 가 None(무라벨·
     #   fail-closed)이면 date_exempt 도 False 다.
     date_exempt = (_episode_date(folder) or DENSITY_CUTOFF) < DENSITY_CUTOFF
+    # 🔴 면제는 «필드가 없을 때»만이다 (SUBSTANCE.md R2 · ADR-0040). 소급 면제는 손 안 대는
+    #   재고용인데, 재건 2편(8/17·8/18 폴더)이 대본을 다시 쓰면서도 면제를 받았다 — 대본을
+    #   다시 쓰면 새 편이다. 폴더명은 파이프라인 식별자라 날짜를 못 바꾸므로(위 _episode_date
+    #   주석), 스스로 든 `meta.density` 를 검사 신청으로 읽는다. 든 밀도가 틀렸는데 날짜로
+    #   봐주면 유령 인용·장식 출처가 면제 뒤에 숨는다.
+    if isinstance(meta.get("density"), dict):
+        date_exempt = False
     if str(meta.get("format", "")).strip().upper() == "F3":
         if date_exempt:
             # 🔴 이 스크립트엔 check-slides.py 의 warns/manual 같은 비치명 채널이 없다 —
@@ -1550,6 +1609,80 @@ def check(folder):
                         err.append(f"S54 meta.density.source {src!r} 가 근거 원장이 아니다 — "
                                    f"{' · '.join(DENSITY_LEDGERS)} 아래여야 한다. "
                                    "근거 원장이 아니면 출처가 아니다 (절대룰 7)")
+                # 🔴 badge — 선택 필드 (T3 · 2026-08-21 사용자 확정 «A안 자막 위 눈썹 pill»).
+                #    claim 프레임 위에 연구 배지로 찍힌다(템플릿이 자막 대조로 파생 — 컷 지정
+                #    필드가 없어서 증거 없는 컷에는 물리적으로 못 단다). 여기선 폭만 본다:
+                #    pill 이 nowrap 이라 넘치면 줄바꿈이 아니라 프레임 밖으로 나간다.
+                #    24 = 2.9cqw 폰트 × 안전폭 84% 실측 여유의 바로 안쪽.
+                bdg = str(dens.get("badge", "")).strip()
+                if bdg and cap_width(bdg) > 24:
+                    err.append(f"S54 meta.density.badge 폭 {cap_width(bdg):.1f} — 24 이하다. "
+                               f"배지는 «아이 268명 실험»처럼 짧은 출처 한 조각이다: {bdg!r}")
+
+    # ── S56. 놀라움 선언어 ── SUBSTANCE.md D4 (ADR-0040). SC 는 S55(조크 설명어)가 선행
+    #   권위라 여기서 안 본다 — 두 규칙이 같은 줄을 두 번 꾸짖으면 경고가 소음이 된다.
+    if str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3"):
+        for _c in cuts:
+            for _ln in (_c.get("vo") or []):
+                _hit = next((w for w in SURPRISE_LABELS if w in _ln), None)
+                if _hit:
+                    print(f"   🔺 S56 컷{_c.get('n')} 자막이 놀라움을 선언한다 {_hit!r}: {_ln!r} — "
+                          "놀라움은 낱말이 아니라 내용이 만든다. 예고는 위치·방향만 못박는다 "
+                          "(SUBSTANCE.md D4)")
+
+    # ── S57. 페이오프 자리 = 밀도 항목 ── SUBSTANCE.md D2 (ADR-0040). F3 전용.
+    #   훅(KIND_HOOK)이 못박은 자리(rank=1위 · list=마지막)에 «아는 말»이 오면 열어놓은
+    #   고리를 헛것으로 갚는 것이다 — ①②가 흔해도 되는 이유는 ③이 갚기 때문이다.
+    #   경고(🔺)다 — 배치가 맞는지는 기계가, 그 항목이 정말 «모르는 것»인지는 사람이 본다.
+    if str(meta.get("format", "")).strip().upper() == "F3":
+        _dens = meta.get("density")
+        _ranks = [c.get("rank") for c in cuts if c.get("rank")]
+        if isinstance(_dens, dict) and str(_dens.get("claim", "")).strip() and _ranks:
+            _lk = str(meta.get("listKind") or LIST_KIND_DEFAULT).strip()
+            _payoff = 1 if _lk == "rank" else max(_ranks)
+            _claim_flat = re.sub(r"\s+", "", str(_dens["claim"]))
+            _homes = {c.get("rank") for c in cuts
+                      if any(_claim_flat in re.sub(r"\s+", "", ln) for ln in (c.get("vo") or []))}
+            _homes.discard(None)
+            if _homes and _payoff not in _homes:
+                print(f"   🔺 S57 밀도 항목이 rank {sorted(_homes)} 컷에 있다 — 페이오프 자리는 "
+                      f"rank {_payoff}({'1위' if _lk == 'rank' else '마지막'})다. 훅이 못박은 자리를 "
+                      "«모르는 것»으로 갚아야 ①②도 산다 (SUBSTANCE.md D2)")
+
+    # ── S59. 열린 착지는 의무다 ── (2026-08-21 사용자 재확정 — «모든 릴스에, 부모가
+    #   둘 다 말은 되는 질문에 선택하게». 규칙 18 «토론 없는 편을 내지 않는다»가 문서에만
+    #   있어 실행이 어겼다(거짓말 편 체리나무 재설계 때 resolved 로 닫음) — 기계로 승격.
+    #   근거가 T1 한쪽인 «내용»은 여는 축이 아니다 — 그때는 **대응 방식·타이밍**으로
+    #   축을 바꿔 연다(REEL-GRAMMAR §4 ③의 실제 적용례와 같은 해법).
+    #   SC 는 제외 — 착지를 button 이 겸하고 연재(R5)로 연다(REEL-SITCOM §1).
+    #   신설일 이전 재고는 면제(S54 와 같은 장치).
+    if (str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3")
+            and landing != "open"
+            and (_episode_date(folder) or date(2026, 8, 21)) >= date(2026, 8, 21)):
+        err.append("S59 landing=resolved — 열린 착지(부모 투표)는 모든 릴스의 의무다 "
+                   "(2026-08-21 사용자 재확정). 근거가 한쪽인 주제면 내용이 아니라 "
+                   "**대응 방식·타이밍**으로 축을 바꿔 열어라 (REEL-GRAMMAR §4 ③)")
+
+    # ── S58. 훅 문형 기록 ── HOOK-BANK.md (2026-08-21 사용자 «A안» 확정).
+    #   훅이 어느 문형에서 왔는지 slug 로 기록해야 게시 실측이 열렸을 때 문형별 성적이
+    #   데이터가 된다 — 기록이 없으면 영영 판정 불가다. 경고(🔺)다: 다양성 강제는
+    #   3극 로테이션(A7)이 이미 하고, 문형 로테이션 강제(C안)는 표본 산수로 보류됐다.
+    if str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3", "SC"):
+        _hf = str(meta.get("hookFormula", "")).strip()
+        if not _hf:
+            # 신설일 이전 재고는 조르지 않는다 — S54 소급 면제와 같은 장치·같은 판정.
+            if (_episode_date(folder) or date(2026, 8, 21)) >= date(2026, 8, 21):
+                print("   🔺 S58 meta.hookFormula 가 없다 — 훅이 어느 문형(HOOK-BANK.md slug)"
+                      "에서 왔는지 기록해야 문형별 성적이 데이터가 된다 (A안 · 2026-08-21)")
+        else:
+            try:
+                _bank_txt = open(os.path.join(root, "docs", "HOOK-BANK.md"),
+                                 encoding="utf-8").read()
+            except OSError:
+                _bank_txt = ""
+            if f"`{_hf}`" not in _bank_txt:
+                print(f"   🔺 S58 meta.hookFormula={_hf!r} 가 HOOK-BANK.md 에 없다 — 은행 밖 "
+                      "문형은 성적 판정에서 고아가 된다. 새 문형이면 은행에 먼저 등재하라")
 
     # ── S15·S16. CTA 엔드카드 (ADR-0009) ──
     for k in ("title", "promise", "follow", "soft", "variant"):

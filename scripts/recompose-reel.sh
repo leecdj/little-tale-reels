@@ -60,8 +60,12 @@ fi
 #    아래 사고가 돌아온다.
 python3 scripts/check-storyboard.py "$DIR"
 
-# ⑤ 나레이션 — **바뀐 줄만** 다시 굽는다. voice/ 가 없는 편은 건드리지 않는다(무음 편)
-if [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ]; then
+# ⑤ 나레이션 — voice/ 가 없는 편은 건드리지 않는다(무음 편)
+#    🔴 원테이크 편(원장이 ONETAKE · ADR-0039)은 «바뀐 줄만»이 없다 — 하나라도 바뀌면
+#       편 전체를 다시 굽는다(연속성이 목적). 안 바뀌었으면 스크립트가 알아서 건너뛴다.
+if [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ] && grep -q '"ONETAKE|' "$DIR/voice/.lines.json" 2>/dev/null; then
+  python3 scripts/gen-voice-onetake.py "$DIR"
+elif [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ]; then
   ./scripts/gen-voice.sh "$DIR" --changed
 elif [ "$NO_VOICE" = "0" ]; then
   echo "· voice/ 없음 — 무음 편으로 간다 (나레이션이 필요하면 ./scripts/gen-voice.sh $DIR)"

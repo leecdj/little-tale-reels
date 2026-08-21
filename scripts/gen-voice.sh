@@ -39,7 +39,8 @@ ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위
 [ -f .env ] && set -a && . ./.env && set +a
 KEY="${GEMINI_API_KEY:?GEMINI_API_KEY 가 필요합니다}"
 
-VOICE="${VOICE:-Leda}"          # 2026-08-17 사용자 확정 — Kore·Achernar 와 비교해 골랐다
+VOICE="${VOICE:-Zephyr}"        # --say 단문 모드의 기본값일 뿐 — 실전 릴스는 acting-map `voices`(화자별)가 정한다.
+                                # child=Zephyr (2026-08-20 사용자 확정 — 옛 «Leda 확정(8/17)» 메모는 폐기된 결정이었다)
 # 🔴 속도. Gemini TTS 는 기본이 느긋해서 릴스에 안 맞는다(사용자 판정).
 #    프롬프트로 «빠르게»를 지시하면 발음이 뭉개진다 — **합성 뒤 atempo 로 당긴다.**
 #    atempo 는 피치를 안 바꿔서 목소리 나이가 유지된다(속도만 붙는다).

@@ -141,10 +141,14 @@
      paint-order 로 스트로크를 글자 **뒤에** 깔아 획이 안 갉힌다. 크기도 한 단계 업
      (5 → 5.8cqw · 사용자 지시 「캡션 크기 하나 더 올려」). 위치·중앙·아랫변 규격은 그대로 —
      픽셀 게이트 상수(check-render.py CAP_*)를 같이 갱신했다. SCORECARD T11 표본 리셋. */
-  font-family:var(--font-display);font-size:5.8cqw;line-height:1.34;
+  /* 🔴 T11 v3 — 5.8 → 7.4cqw + 새도우 2겹 (2026-08-21 사용자 확정 «C안», 승인 페이지
+     클릭 저장으로 결정). 한 줄에 들어가는 폭이 ≈14.5 → ≈11.3 으로 줄었다 — 긴 문장은
+     SUBSTANCE D7 «끊어 이어라»로 푼다(자막은 계속 1줄, 문장이 여러 프레임에 흐른다).
+     픽셀 게이트 상수(check-render.py CAP_H1·CAP_H_MAX)를 같이 갱신했다. */
+  font-family:var(--font-display);font-size:7.4cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
-  paint-order:stroke fill;-webkit-text-stroke:0.62cqw var(--reel-cap-bg);
-  text-shadow:0 0.3cqw 1.6cqw rgba(23,19,31,.35)}
+  paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
+  text-shadow:0 0.5cqw 2.8cqw rgba(23,19,31,.65),0 0.2cqw 0.9cqw rgba(23,19,31,.5)}
 
 /* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
    흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.
@@ -348,3 +352,16 @@
   font-size:3.6cqw;color:var(--reel-ink-dim);line-height:1.5;word-break:keep-all}
 .frame.c .soft em{font-style:normal;color:var(--reel-accent)}
 /* 시즌 진행 바는 2026-08-08 폐기 — CTA 에서 첫 시선을 우리 사정이 가져갔다 */
+
+/* ══ 연구 배지 (T3 · 2026-08-21 사용자 확정 «A안 자막 위 눈썹 pill») ═══════════
+   meta.density.badge 에서만 파생된다 — 템플릿이 claim 이 실린 프레임에만 단다.
+   손으로 아무 컷에나 못 달고, 증거(density) 없는 배지는 존재하지 않는다.
+   🔴 자막 1종(T11)의 «2종화»가 아니다 — 자막이 아니라 밀도의 출처 표시이고,
+   편당 프레임 하나에만 나타난다. 숫자만 코랄(<b>)로 강조된다.
+   ⚠️ check-render.py R11 밴드 검사가 새 알파 요소로 잡을 수 있다 — Phase 4 첫 실물
+   렌더에서 확인하고 허용 규격을 같이 갱신한다 (로드맵 T3 잔여 서브태스크). */
+.evbadge{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(23% + 9cqw);z-index:3;
+  width:fit-content;max-width:84%;background:var(--reel-cap-bg);color:var(--reel-cap-ink);
+  opacity:.92;font-family:var(--font-display);font-size:2.9cqw;letter-spacing:.02em;
+  padding:.9cqw 3cqw;border-radius:99px;white-space:nowrap}
+.evbadge b{color:var(--reel-accent);font-weight:normal}

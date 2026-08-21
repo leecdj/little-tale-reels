@@ -55,7 +55,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      그 외  1→N — 서열이 없으므로 위에서부터 차례로 채운다
      방향이 계약(check-storyboard.py S22)과 어긋나면 대본 순서와 화면이 갈린다. */
   const kind = m.listKind || "list";
-  const ranked = (d.cuts || []).filter(c => c.rank).sort((a, b) => a.rank - b.rank);
+  /* 🔴 rank 로 **중복을 지운다** (2026-08-20) — 현행 F3 골격은 한 항목이 2컷(상황+이유 · 아이의 말)이라
+     그대로 쌓으면 판이 「3. / 3. / 2. / 2. / 1. / 1.」 여섯 줄이 된다. 항목의 판 글귀는 첫 컷이 든다. */
+  const _seen = new Set();
+  const ranked = (d.cuts || []).filter(c => c.rank && !_seen.has(c.rank) && _seen.add(c.rank))
+    .sort((a, b) => a.rank - b.rank);
   const fillsDown = kind !== "rank";
   /* 🔴 `full` — **마지막 컷은 판이 다 차 있어야 한다** (2026-08-18 사용자 지적).
      항목 컷은 rank 로 채워지는데 마무리 컷(「이것도 정말 거짓말일까요?」)엔 rank 가 없어서
@@ -74,6 +78,21 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   };
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
+  /* 🔴 연구 배지 (T3 · 2026-08-21) — density.badge 는 claim 이 실린 프레임 «하나»에만
+     붙는다. 어느 프레임인지는 자막 대조로 파생한다(S57 과 같은 판정) — 필드로 컷을
+     지정하게 하면 증거 없는 컷에 달 수 있게 된다. 숫자만 <b>(코랄)로 강조. */
+  const _dens = m.density || {};
+  const _badge = String(_dens.badge || "").trim();
+  const _claimFlat = String(_dens.claim || "").replace(/\s+/g, "");
+  /* 🔴 D7(끊어 잇기) 이후 claim 이 한 컷의 여러 줄에 걸친다 — 줄이 아니라 «컷»으로
+     대조하고, 그 컷의 모든 프레임에 배지를 유지한다(문장이 흐르는 동안 증거가 떠 있다). */
+  const _evHtml = `<div class="evbadge">${esc(_badge).replace(/(\d[\d,.]*)/g, "<b>$1</b>")}</div>`;
+  const evCut = c => {
+    if (!_badge || !_claimFlat) return false;
+    const _ls = (Array.isArray(c.vo) ? c.vo : (c.vo ? [c.vo] : []))
+      .map(v => (typeof v === "string") ? v : (v ? (v.text || "") : ""));
+    return _ls.join("").replace(/\s+/g, "").includes(_claimFlat);
+  };
   d.cuts.forEach(c=>{
     const isLast = c.n === lastN && !c.rank;
     /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
@@ -98,7 +117,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
       frames.push(`<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
-           `${t?`<div class="cap">${cap}</div>`:""}</div>`);
+           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
 

@@ -185,6 +185,35 @@ def check_caption(text: str, kind: str) -> tuple[list[str], list[str]]:
     return (err, warn)
 
 
+# ── 편을 가로지르는 중복 ────────────────────────────────────────────────────────
+# 🔴 2026-08-20: 두 편의 B3 이 거의 같았다 — 서로 베낀 게 아니라 **둘 다 규격 문서의
+#    «✅ 이렇게 쓰세요» 칸을 읽고 썼다.** 본보기가 템플릿이 된다. 문서에 「그대로 쓰지 마라」를
+#    적는 것으로는 안 막힌다(다음 사람은 그 경고도 같이 읽고 또 쓴다). **기계가 본다.**
+#    한 편만 검사하면 절대 안 잡히는 종류라, 폴더를 둘 이상 줄 때만 돈다.
+def _norm(s: str) -> str:
+    """비교용 정규화 — 따옴표·공백·문장부호를 지운다 (겹침은 «표현»이지 «표기»가 아니다)."""
+    return re.sub(r"[\s«»\"“”'’,.!?…·]", "", s)
+
+
+def cross_check(docs: list[tuple[str, str]]) -> list[str]:
+    """docs = [(편이름, 첫댓글 본문)] → 두 편 이상에 나타나는 문장을 보고한다."""
+    where: dict[str, list[str]] = {}
+    text: dict[str, str] = {}
+    for name, body in docs:
+        for s in re.split(r"(?<=[.?!])\s+|\n", body):
+            s = s.strip()
+            if not s or s.startswith("#"):
+                continue
+            k = _norm(s)
+            if len(k) < 14:          # 「저만 알아요」처럼 짧은 건 겹쳐도 상관없다
+                continue
+            text.setdefault(k, s)
+            if name not in where.setdefault(k, []):
+                where[k].append(name)
+    return [f"«{text[k][:44]}…» — {' · '.join(v)}"
+            for k, v in where.items() if len(v) >= 2]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folders", nargs="+")
@@ -196,6 +225,7 @@ def main() -> int:
         folders.extend(sorted(glob.glob(f))) if any(c in f for c in "*?[") else folders.append(f)
 
     bad = 0
+    corpus: list[tuple[str, str]] = []
     for d in folders:
         d = d.rstrip("/")
         if not os.path.isdir(d):
@@ -217,7 +247,9 @@ def main() -> int:
 
         com_p = os.path.join(d, "comment.txt")
         if os.path.exists(com_p):
-            e, w = check_comment(open(com_p, encoding="utf-8").read())
+            _body = open(com_p, encoding="utf-8").read()
+            corpus.append((name, _body))
+            e, w = check_comment(_body)
             errs += [f"comment · {x}" for x in e]
             warns += [f"comment · {x}" for x in w]
         else:
@@ -232,6 +264,15 @@ def main() -> int:
             print(f"✅ {name} ({kind})")
         for x in warns:
             print(f"   ⚠️  {x}")
+
+    # ── 편을 가로질러 본다 — 한 편만 주면 안 돈다 ────────────────────────────
+    dup = cross_check(corpus) if len(corpus) >= 2 else []
+    if dup:
+        bad += 1
+        print(f"\n❌ 편을 가로지르는 중복 문장 {len(dup)}건 — 같은 계정에서 같은 말을 두 번 한다")
+        for x in dup:
+            print(f"   · {x}")
+        print("   → B3 은 «그 편의 장면»에서 나와야 한다. 옆 편에 갖다 붙여도 말이 되면 실패다")
 
     print(f"\n{len(folders)}편 검사 · 실패 {bad}편")
     return 0 if (a.warn_only or bad == 0) else 1
