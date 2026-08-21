@@ -506,6 +506,10 @@ def check_reel(folder):
         emph = on & (np.abs(a[:, :, 0].astype(int) - EMPH_RGB[0]) < EMPH_TOL) \
                   & (np.abs(a[:, :, 1].astype(int) - EMPH_RGB[1]) < EMPH_TOL) \
                   & (np.abs(a[:, :, 2].astype(int) - EMPH_RGB[2]) < EMPH_TOL)
+        # 🔴 리스트 판(.lst)의 «지금 항목»(.now)도 코랄이다 — 판 영역을 빼지 않으면
+        #    F3 프레임 전부가 오탐된다 (2026-08-21 실측: 이 검사와 F3 판이 만난 첫 실전.
+        #    2026-08-18 도입 당시 SC·드라마에서만 굴러 충돌이 안 드러났다).
+        emph[LST_Y[0]:LST_Y[1] + 1, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
