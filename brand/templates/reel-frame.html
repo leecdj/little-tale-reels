@@ -78,6 +78,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   };
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
+  /* 🔴 판의 «다 참»은 마지막 컷이 아니라 **마지막 rank 컷 뒤 전부**다 (2026-08-21 실측:
+     거짓말 편은 되짚는 질문(cut8)과 페이오프(cut9)가 둘 다 항목 뒤인데, isLast 만 보면
+     cut8 판이 «빈 칸»으로 나간다 — 항목 셋을 다 본 시청자에게 빈 판은 거짓말이다). */
+  const lastRankIdx = Math.max(...d.cuts.map((c, i) => c.rank ? i : -1));
   /* 🔴 연구 배지 (T3 · 2026-08-21) — density.badge 는 claim 이 실린 프레임 «하나»에만
      붙는다. 어느 프레임인지는 자막 대조로 파생한다(S57 과 같은 판정) — 필드로 컷을
      지정하게 하면 증거 없는 컷에 달 수 있게 된다. 숫자만 <b>(코랄)로 강조. */
@@ -94,7 +98,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     return _ls.join("").replace(/\s+/g, "").includes(_claimFlat);
   };
   d.cuts.forEach(c=>{
-    const isLast = c.n === lastN && !c.rank;
+    const isLast = !c.rank && d.cuts.indexOf(c) > lastRankIdx;
     /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
        (REEL-GRAMMAR §2 H3 「상황 라벨 금지」· §5 「컷별 다른 스타일 금지」).
        레거시 필드(title·question·board·sub·midCta)는 make-storyboard.sh 계약이 막는다 —

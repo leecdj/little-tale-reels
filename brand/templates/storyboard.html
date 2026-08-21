@@ -133,7 +133,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         onerror="if(this.dataset.f){this.parentNode.classList.add('todo');this.remove()}
                  else{this.dataset.f=1;this.src='${card}'}">
       ${m.title?`<div class="ttl">${esc(m.title)}</div>`:""}
-      ${listPanel(c.rank||0, c.n === (d.cuts[d.cuts.length-1]||{}).n && !c.rank)}
+      ${listPanel(c.rank||0, !c.rank && cuts.indexOf(c) > cuts.reduce((m,x,i)=>x.rank?i:m,-1))}
       ${(m.density&&m.density.badge&&ls.map(txt).join("").replace(/\s+/g,"").includes(String(m.density.claim||"").replace(/\s+/g,"")))
         ?`<div class="evbadge">${esc(m.density.badge).replace(/(\d[\d,.]*)/g,"<b>$1</b>")}</div>`:""}
       ${capText?`<div class="cap">${esc(capText)}</div>`:""}

@@ -360,7 +360,10 @@
    편당 프레임 하나에만 나타난다. 숫자만 코랄(<b>)로 강조된다.
    ⚠️ check-render.py R11 밴드 검사가 새 알파 요소로 잡을 수 있다 — Phase 4 첫 실물
    렌더에서 확인하고 허용 규격을 같이 갱신한다 (로드맵 T3 잔여 서브태스크). */
-.evbadge{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(23% + 9cqw);z-index:3;
+/* 🔴 bottom 9 → 11.5cqw (2026-08-21): 자막이 C안(7.4cqw)으로 커지며 자막 잉크 높이가
+   ≈75→133px 가 됐는데 배지 오프셋은 5.8cqw 시절 값이라 겹쳤다 — R11-3 이 f-9 에서
+   자막+배지를 한 덩어리(133px)로 쟀다. 자막 규격을 바꾸면 이 값도 같이 본다. */
+.evbadge{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(23% + 11.5cqw);z-index:3;
   width:fit-content;max-width:84%;background:var(--reel-cap-bg);color:var(--reel-cap-ink);
   opacity:.92;font-family:var(--font-display);font-size:2.9cqw;letter-spacing:.02em;
   padding:.9cqw 3cqw;border-radius:99px;white-space:nowrap}

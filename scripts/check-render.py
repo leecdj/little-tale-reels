@@ -26,6 +26,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 
 try:
@@ -371,6 +372,28 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
+    # 🔴 연구 배지(T3 · 2026-08-21 A안): density.badge 가 있으면 claim 이 실린 프레임에
+    #    배지 pill 이 하나 더 뜬다 — 그 프레임만 덩어리 want+1 을 허용한다.
+    #    어느 프레임인지는 템플릿과 같은 파생(claim ⊆ 컷 자막)으로 센다.
+    badge_frames = set()
+    if os.path.exists(sj):
+        try:
+            _d = json.load(open(sj, encoding="utf-8"))
+            _dens = (_d.get("meta") or {}).get("density") or {}
+            if str(_dens.get("badge", "")).strip():
+                _cf = re.sub(r"\s+", "", str(_dens.get("claim", "")))
+                _fi = 0
+                for _c in _d.get("cuts", []):
+                    _ls = _c.get("vo") or []
+                    _ls = _ls if isinstance(_ls, list) else [_ls]
+                    _hit = _cf and _cf in re.sub(r"\s+", "", "".join(
+                        v if isinstance(v, str) else (v or {}).get("text", "") for v in _ls))
+                    for _j in range(max(len(_ls), 1)):
+                        if _hit:
+                            badge_frames.add(f"f-{_c.get('n')}-{_j}.png")
+                        _fi += 1
+        except (OSError, ValueError):
+            pass
     # 🔴 F3 는 장면 구도까지 본다 — 판이 얼굴을 덮으면 클립을 태우기 전에 멈춘다
     layout_fails = check_scene_layout(folder) if fmt == "F3" else []
 
@@ -455,7 +478,8 @@ def check_reel(folder):
             else:
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
             continue
-        if len(bands) != want:
+        _want = want + 1 if p in badge_frames else want
+        if len(bands) != _want:
             allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if want == 3
                        else "제목(위) + 자막(아래) 둘뿐")
             extra = ("" if want == 3 else
@@ -467,6 +491,8 @@ def check_reel(folder):
             continue
 
         # ── R11-6. 고정 제목 띠 ─────────────────────────────────────────────
+        if p in badge_frames and len(bands) == want + 1:
+            bands = bands[:-2] + [bands[-1]]   # 배지 덩어리(끝에서 둘째)는 아래 검사에서 뺀다
         if want == 3:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
@@ -542,6 +568,19 @@ def check_reel(folder):
                 continue
 
         # ── 이하 자막 — 아래 덩어리만 본다
+        # 🔴 연구 배지(evbadge · T3 2026-08-21)는 자막 위 pill 인데 갭이 좁아 자막과
+        #    한 덩어리로 병합돼 잡힌다 (첫 실물 렌더 실측: f-9 h=133 오탐 — 배지 상단부터
+        #    쟀다). 덩어리 안을 행 갭(≥4px)으로 나눠 **맨 아래 블록만** 자막으로 잰다.
+        #    배지 자체의 픽셀 규격은 표본이 없어 아직 안 잰다 — 게시 실측 후 정한다.
+        _rows = on[cy0:cy1 + 1].any(axis=1)
+        _i = len(_rows) - 1
+        while _i >= 0 and _rows[_i]:
+            _i -= 1                      # 아래(자막) 블록을 지나
+        _j = _i
+        while _j >= 0 and not _rows[_j]:
+            _j -= 1                      # 갭을 지나
+        if _j >= 0 and (_i - _j) >= 4:   # 갭 위에 다른 블록(배지)이 실제로 있으면
+            cy0 = cy0 + _i + 1
         cxs = np.where(on[cy0:cy1 + 1].any(0))[0]
         y0, y1, x0, x1 = cy0, cy1, int(cxs.min()), int(cxs.max())
 
