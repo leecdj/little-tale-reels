@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# fetch-ref.sh — 벤치마크 URL 하나를 «분석할 수 있는 파일»로 바꾼다
+#
+# 왜: 분해기(analyze-reel.sh)는 파일만 받는다. 그 계약을 깨지 않으려고 취득을 여기
+#     한 칸으로 뺐다. 분해기는 URL 을 계속 몰라도 되고, 취득 정책이 바뀌어도 안 바뀐다.
+#
+# 경계 (ADR-0045):
+#   · 공개·로그아웃만 받는다. 쿠키·로그인·가짜 계정은 이 스크립트에 없다.
+#   · 댓글 «본문»은 안 받는다 — 좋아요·댓글수·참여율만 (ref-meta.py 가 강제).
+#   · 받은 파일은 분석 입력이지 재배포 자산이 아니다 (ADR-0012 §2 유지).
+#
+# 사용법:
+#   ./scripts/fetch-ref.sh <url> [출력디렉터리]
+#   ./scripts/fetch-ref.sh https://www.instagram.com/reel/XXXX/
+#
+# 산출:
+#   meta.json    캡션·계정·좋아요·댓글수·참여율·게시일
+#   source.mp4   영상일 때
+#   01.jpg …     캐러셀일 때 (파일 이름 순서 = 장 순서)
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+die() { echo "❌ $*" >&2; exit 1; }
+
+[ $# -ge 1 ] || die "사용법: $0 <url> [출력디렉터리]"
+URL="$1"
+
+case "$URL" in
+  https://www.instagram.com/*|https://instagram.com/*) ;;
+  *) die "인스타 공개 게시물 URL 만 받는다 (받은 것: $URL)" ;;
+esac
+
+command -v yt-dlp >/dev/null 2>&1 || die "yt-dlp 가 없다 (brew install yt-dlp)"
+
+# 🔴 고정 이름을 쓰지 않는다 — 두 세션이 동시에 돌면 서로의 임시 파일을 덮는다 (CLAUDE.md §5).
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/lt-fetch-$$-XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+echo "▶ 메타데이터 조회"
+yt-dlp --no-warnings --skip-download --ignore-no-formats-error \
+       --dump-single-json "$URL" > "$WORK/ytdlp.json" \
+  || die "메타데이터를 못 받았다 — 비공개이거나 삭제된 게시물일 수 있다: $URL"
+
+python3 scripts/ref-meta.py < "$WORK/ytdlp.json" > "$WORK/meta.json" \
+  || die "메타 정규화 실패"
+
+SHORTCODE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["shortcode"] or "unknown")' "$WORK/meta.json")"
+KIND="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["kind"])' "$WORK/meta.json")"
+
+OUT="${2:-data/inbox/ref/$SHORTCODE}"
+mkdir -p "$OUT"
+
+if [ "$KIND" = "video" ]; then
+  echo "▶ 영상 받는 중"
+  yt-dlp --no-warnings -o "$WORK/source.%(ext)s" "$URL" >/dev/null \
+    || die "영상을 못 받았다. yt-dlp 권한이 열려 있나? (.claude/settings.json 의 Bash(yt-dlp:*))"
+  # 확장자가 mp4 가 아닐 수 있다 — 병합 결과를 찾아 옮긴다
+  SRC="$(ls "$WORK"/source.* 2>/dev/null | head -1)"
+  [ -n "$SRC" ] || die "받은 영상 파일을 못 찾았다"
+  mv "$SRC" "$OUT/source.mp4"
+else
+  echo "▶ 이미지 받는 중 (장 순서 = 파일 이름 순서)"
+  # 🔴 캐러셀 이미지는 «포맷»이 아니라 썸네일로 열린다. --write-thumbnail 이 원본 해상도를 준다.
+  ( cd "$WORK" && yt-dlp --no-warnings --skip-download --ignore-no-formats-error \
+      --write-thumbnail -o "%(playlist_index)02d" "$URL" >/dev/null ) \
+    || die "이미지를 못 받았다: $URL"
+  find "$WORK" -maxdepth 1 -name '*.jpg' -exec mv {} "$OUT/" \;
+fi
+
+mv "$WORK/meta.json" "$OUT/meta.json"
+
+echo "✅ $OUT/"
+python3 - "$OUT/meta.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+print(f"   {m['kind']} · @{m['account']} · {m['posted']}")
+print(f"   좋아요 {m['likes']} · 댓글 {m['comments']} · 참여율 {m['engagement']}")
+print(f"   미디어 {m['media_count']}개" + (f" · {m['duration']}s" if m['kind'] == 'video' else ""))
+PY
