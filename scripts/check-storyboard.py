@@ -49,6 +49,16 @@ CAP_WIDTH_MAX = 19.0
 #
 # `meta.voiced: true` 인 편에만 적용한다. 자막만 나가는 편까지 13 으로 묶으면
 # 정보량이 이유 없이 반토막 난다.
+# 🔴 **읽기 속도를 올렸다** (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게」).
+# 위 회귀는 `SPEED=1.2`(atempo)에서 잰 값이다. 속도를 올리면 발화가 그만큼 짧아진다 —
+# 원 측정값을 그대로 두고 **비율로 환산**한다(측정을 덮어쓰면 근거가 사라진다).
+# 🔴 `scripts/gen-voice-onetake.py` 의 `SPEED` 와 **계약 관계**다 — 한쪽만 고치면
+#    계약이 예상한 길이와 실제 음성이 갈리고, fit-to-voice 뒤에 S47 이 터진다.
+VOICE_SPEED = 1.35
+_A0, _B0 = 0.152, 0.49          # SPEED 1.2 에서 잰 회귀 (거짓말 편 19줄)
+SPEECH_A = _A0 * 1.2 / VOICE_SPEED
+SPEECH_B = _B0 * 1.2 / VOICE_SPEED
+
 CAP_WIDTH_VOICED = 13.0
 CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
 # 🔴 `==강조==` 는 2026-08-18 에 열렸다 (ADR-0034 ④ · T11 부분 개방).
@@ -776,13 +786,16 @@ def check(folder):
         #    버리고 일반론으로 순화하는 사고가 하루에 두 번 났다(2026-08-20 «대사가 완벽하게
         #    재미없다» · «내용도 없다»). 벤치마크(하채은)도 ③ 항목만 제일 길다.
         #    나머지 항목은 그대로 2컷이다 — 거울 몫이라 짧아야 리듬이 산다.
-        _payoff_rank = (1 if kind == "rank" else max(pair)) if pair else None
-        odd = sorted(r for r, g in pair.items()
-                     if not (len(g) == 2 or (r == _payoff_rank and len(g) == 3)))
+        # 🔴 **2026-08-22 개정 — 이제 모든 항목이 3컷이다** (D3-a · 레퍼런스 실측).
+        #    골격이 [호명] [실물] [해석] 로 바뀌었다. 옛 골격([상황+이유][아이의 말] 2컷,
+        #    페이오프만 3컷)은 판과 대사가 **두 벌**이 되는 구조였다 — 사용자 반려
+        #    「보드에 있는 Top3 랑 대사가 달라서 이해가 어렵다」의 원인이 그것이다.
+        #    ADR-0041(페이오프만 3컷)은 여기에 흡수된다 — 이제 전부 3컷이라 «길게 줄 항목»을
+        #    고를 필요가 없다. D6(아는 둘은 짧게)은 **글자 수**로 계속 산다.
+        odd = sorted(r for r, g in pair.items() if len(g) != 3)
         if odd:
-            err.append(f"S22 항목 {odd} 의 컷 수가 틀렸다 — 한 항목은 [상황+이유] [아이의 말] "
-                       f"두 컷이고, **페이오프({_payoff_rank})만** 셋째 컷(구체 한 줄)을 넣을 수 "
-                       f"있다 (스펙 §4-2 · ADR-0041). 지금 컷 수: "
+            err.append(f"S22 항목 {odd} 의 컷 수가 틀렸다 — 한 항목은 [호명] [실물] [해석] "
+                       f"셋이다 (D3-a · ADR-0044). 지금 컷 수: "
                        f"{ {r: len(g) for r, g in sorted(pair.items())} }")
         ranks, _seen = [], set()
         for c in ranked:
@@ -853,8 +866,12 @@ def check(folder):
                 #    인과 표지는 이유 컷들(마지막 인용 컷 제외) 어디에든 하나 있으면 된다.
                 #    첫 컷만 보면 «할 줄 알아도 바로 하진 못해요 / 네 살은 …중이라서» 같은
                 #    정상 배치를 반려한다(2026-08-20 사용자 최종 자막에서 실측).
+                # 🔴 **2026-08-22 개정**: 새 골격에서 이유는 «해석 컷»(마지막)에 있다.
+                #    옛 골격은 [상황+이유][인용] 이라 이유가 앞이었다. 지금은
+                #    [호명][실물][해석] 이라 **뒤**다 — 앞 두 컷은 이름과 실물이라
+                #    인과 표지가 없는 게 정상이다.
                 _item_cuts = pair.get(c.get("rank"), [])
-                _reason_cuts = _item_cuts[:-1] if len(_item_cuts) >= 2 else _item_cuts
+                _reason_cuts = _item_cuts[2:] if len(_item_cuts) >= 3 else _item_cuts[-1:]
                 # 🔴 첫 줄만 보지 않는다 (D7 · 2026-08-21): 문장이 줄에 걸쳐 흐르므로
                 #    인과 표지는 이유 컷들의 «어느 줄»에든 있으면 된다.
                 _reason_lines = [cap_text(x) for rc in _reason_cuts for x in (cap_lines(rc) or [""])]
@@ -862,13 +879,14 @@ def check(folder):
                     err.append(f"S39 항목 {c.get('rank')} 의 이유 컷에 인과 표지가 "
                                f"없다: {_reason_lines!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 "
                                f"있어야 «이유»가 산다. 상황만 남으면 3줄을 2줄로 줄인 뜻이 "
-                               f"사라진다 (스펙 §4-1 · 3컷 페이오프는 이유 두 컷을 합쳐 본다)")
-            # 🔴 인용은 «둘째 컷»이 아니라 **항목의 마지막 컷**이다 (ADR-0041) — 페이오프가
-            #    3컷이면 가운데 컷은 구체(수치·조건) 자리라 인용 검사를 받지 않는다.
+                               f"사라진다 (스펙 §4-1 · 새 골격은 **해석 컷**이 이유다 · D3-a)")
+            # 🔴 인용은 **가운데 컷(② 실물)** 이다 (2026-08-22 개정 · D3-a).
+            #    옛 골격은 인용이 항목의 마지막이었다. 새 골격은 [호명][**실물**][해석] 이라
+            #    가운데다 — 마지막은 «왜 그러는지» 한 문장으로 닫는다(레퍼런스와 같다).
             _n_in_item = len(pair.get(c.get("rank"), []))
-            if (kind == "rank" and _n_in_item >= 2 and _idx == _n_in_item - 1
+            if (kind == "rank" and _n_in_item >= 3 and _idx == 1
                     and ls and not any(q in ls[0] for q in QUOTE_MARKS)):
-                err.append(f"S24 컷{c.get('n')} 항목 마지막 컷 자막이 인용이 아니다: {ls[0]!r} — "
+                err.append(f"S24 컷{c.get('n')} 실물 컷 자막이 인용이 아니다: {ls[0]!r} — "
                            f"**아이가 실제로 하는 말**을 진짜 따옴표로 적어라(\"나 안 했어\"). "
                            f"해설이 오면 부모는 알아보지 못한다 (§6 F3 골격 ③)")
             # 🔴 「N위는」 호명은 **안 쓴다** (2026-08-17). 리스트 판이 순위를 보여주므로
@@ -938,10 +956,37 @@ def check(folder):
                        f"전부 «이유 + 아이의 말»(Q_TAIL)이거나 전부 «행동구»(PLAIN)여야 "
                        f"판만 읽어도 리스트가 이해된다")
         elif labs and shapes[0] == "PLAIN":
+            _last = [l.strip()[-1] for l in labs if l.strip()]
             tails = {l.strip()[-2:] for l in labs if len(l.strip()) >= 2}
-            if len(tails) > 1:
+            # 🔴 **동명사 통일도 통일이다** (2026-08-22 · 레퍼런스 실측).
+            # 마지막 두 글자만 보면 「감추기 · 척하기 · 맞춰주기」가 «섞였다»로 잡힌다.
+            # 레퍼런스(TOP5)도 「쓰기 · 흐리기 · 남발하기 · 반복하기」로 끝 두 글자가
+            # 제각각이지만 **동명사 하나로** 통일돼 판이 목록으로 읽힌다.
+            _nominal = all(c in "기" for c in _last) and len(_last) > 1
+            if len(tails) > 1 and not _nominal:
                 err.append(f"S26 판 글귀 어미가 섞였다: {sorted(tails)} — 「~할 때」·「~하기」처럼 "
-                           f"**하나로 통일**해라. 섞이면 판이 목록으로 안 읽힌다")
+                           f"**하나로 통일**해라(동명사 `~기` 로 끝나면 끝 두 글자가 달라도 된다). "
+                           f"섞이면 판이 목록으로 안 읽힌다")
+
+        # ── S26-b. **호명 컷은 판 글귀를 그대로 말한다** (2026-08-22 · D3-a) ──────
+        # 🔴 사용자 반려 「보드에 있는 Top3 랑 대사가 달라서 이해가 어렵다」에서 생겼다.
+        # 판과 대사가 같은 것을 다른 말로 하면 시청자가 **둘을 맞춰봐야** 한다 —
+        # 문장이 어려운 게 아니라 두 벌이라서 어렵다. 레퍼런스는 항목 첫 마디가
+        # 판 글귀와 한 글자도 다르지 않다(「5위, 극단적인 표현 쓰기」).
+        # 판정: 항목의 **첫 컷** 자막을 이어 붙인 것이 판 글귀와 같아야 한다(공백 무시).
+        _first_of = {}
+        for c in ranked:                      # ranked = rank 를 가진 컷 전부(항목당 여러 컷)
+            _first_of.setdefault(c.get("rank"), c)
+        for rk, c in sorted(_first_of.items()):
+            lab_flat = re.sub(r"\s+", "", str(c.get("label") or ""))
+            vo_flat = re.sub(r"\s+", "", "".join(
+                v if isinstance(v, str) else (v or {}).get("text", "")
+                for v in (c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]) if v))
+            if lab_flat and vo_flat != lab_flat:
+                err.append(f"S26-b 컷{c.get('n')} 호명이 판 글귀와 다르다 — "
+                           f"판 «{c.get('label')}» / 대사 «{' '.join(c.get('vo') or [])}». "
+                           f"항목의 **첫 컷**은 판 글귀를 그대로 말한다(D3-a 호명). "
+                           f"사례·이유는 다음 컷(실물·해석)으로 옮겨라")
 
         # ── S33. 판 글귀는 **혼자 읽혀야 한다** ── 🔴 2026-08-18 사고로 생겼다.
         # 판 글귀를 「라고 부인해요 / 라고 자랑해요」 형태로 바꿔 내보냈더니 판이 이렇게 나갔다:
@@ -1052,6 +1097,13 @@ def check(folder):
         if _a.get("rcard") or _b.get("rcard"):
             continue
         if _a.get("clip", _a.get("n")) != _b.get("clip", _b.get("n")):
+            continue
+        # 🔴 **한 항목 안에서는 이어져도 된다** (2026-08-22 · D3-a).
+        # 새 골격은 한 항목이 [호명][실물][해석] 세 컷인데, 레퍼런스는 그 셋이
+        # **끊기지 않는 한 장면**이다(말하는 사람은 그대로고 자막만 넘어간다).
+        # 항목 안에서 억지로 점프를 넣으면 «세 항목»처럼 보여서 판과 어긋난다.
+        # 점프컷이 필요한 자리는 **항목이 바뀌는 경계**다 — 거기서는 계속 본다.
+        if _a.get("rank") and _a.get("rank") == _b.get("rank"):
             continue
         _end = float(_a.get("clipFrom") or 0) + float(_a.get("sec") or 0)
         _start = float(_b.get("clipFrom") or 0)
@@ -1451,7 +1503,7 @@ def check(folder):
             if meta.get("voiced") and not any(c2.get("voSec") for c2 in cuts):
                 # 아직 음성이 없는 편: 자리는 대본이 정한 `sec / 줄 수` 다 — 이건 순환이 아니다
                 slot = float(c.get("sec") or 0) / max(1, len(cap_lines(c)))
-                soft = min(CAP_WIDTH_MAX, round((slot - 0.49) / 0.152, 1)) if slot > 0.6 \
+                soft = min(CAP_WIDTH_MAX, round((slot - SPEECH_B) / SPEECH_A, 1)) if slot > 0.6 \
                     else CAP_WIDTH_VOICED
                 # 🔴 이건 **경고지 반려가 아니다** (2026-08-18 · 병행 세션이 실물로 잡아준 조임).
                 # 음성이 붙으면 `fit-to-voice` 가 자리를 늘려 해소한다 — 지금 막으면
@@ -1465,7 +1517,7 @@ def check(folder):
                 wmax = CAP_WIDTH_MAX
             if w > wmax:
                 why = ("목소리를 얹는 편이라 «읽는 시간」이 아니라 «말하는 시간»이 기준이다 "
-                       f"(발화 ≈ 폭×0.152+0.49초 → 폭 {wmax:.0f} 이 자리 2.5초다)"
+                       f"(발화 ≈ 폭×{SPEECH_A:.3f}+{SPEECH_B:.2f}초 → 폭 {wmax:.0f} 이 자리 2.5초다)"
                        if meta.get("voiced") else
                        "넘치면 박스가 두 줄이 되거나 화면 밖으로 나간다")
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막 폭 {w:.1f} — {wmax} 이하여야 한다 "

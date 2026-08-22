@@ -8,6 +8,20 @@ FAIL=0
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# 🔴 **픽스처를 만들 파이썬을 먼저 찾는다** (2026-08-22).
+# 이 기계엔 파이썬이 여럿이고 numpy·PIL 은 anaconda 에만 있다. 하네스가 맨 `python3` 로
+# 픽스처를 굽고 있어서 PNG 가 **한 장도 안 생겼고**, 테스트 40개가 «렌더 검수 실패» 로
+# 무더기 실패했다 — 게이트가 깨진 게 아니라 **하네스가 안 돌고 있었다.**
+# check-render.py 본체엔 같은 상황용 재실행 폴백이 있는데 하네스엔 없었다.
+# 🔴 여기서 못 찾으면 «통과»가 아니라 **못 돌린 것**이다 — 조용히 넘기지 않고 멈춘다.
+PY_IMG=""
+for _c in "$(command -v python3)" ~/opt/*conda*/bin/python3 ~/*conda*/bin/python3 \
+          /opt/*conda*/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+  [ -x "$_c" ] || continue
+  if "$_c" -c "import numpy, PIL" >/dev/null 2>&1; then PY_IMG="$_c"; break; fi
+done
+[ -n "$PY_IMG" ] || { echo "❌ numpy·PIL 을 가진 파이썬이 없다 — 테스트를 돌릴 수 없습니다"; exit 1; }
+
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
 
 mk() { # mk <이름> [옵션...] — 정상 3장짜리 초안을 만든다
@@ -15,7 +29,7 @@ mk() { # mk <이름> [옵션...] — 정상 3장짜리 초안을 만든다
   cat > "$d/slides.json" <<'JSON'
 [{"type":"note","bg":"cream"},{"type":"stat","bg":"sky"},{"type":"list","bg":"note"}]
 JSON
-  python3 - "$d" <<'PY'
+  "$PY_IMG" - "$d" <<'PY'
 import sys
 import numpy as np
 from PIL import Image
@@ -32,8 +46,8 @@ PY
   echo "$d"
 }
 
-run() { python3 scripts/check-render.py "$1" 2>&1; }
-code() { python3 scripts/check-render.py "$1" >/dev/null 2>&1; echo $?; }
+run() { "$PY_IMG" scripts/check-render.py "$1" 2>&1; }
+code() { "$PY_IMG" scripts/check-render.py "$1" >/dev/null 2>&1; echo $?; }
 
 echo "▶ check-render.py"
 
@@ -42,32 +56,32 @@ t "정상 초안은 통과"       "$(run "$OK")"  "렌더 검수 통과"
 t "정상 초안 exit 0"       "$(code "$OK")" "^0$"
 
 # R2 — 2026-08-06 실제 사고: 로컬 서버가 죽어 Chrome 에러 페이지가 PNG로 저장됐다
-D="$(mk white)"; python3 -c "
+D="$(mk white)"; "$PY_IMG" -c "
 from PIL import Image; Image.new('RGB',(1080,1080),(255,255,255)).save('$D/slide-1.png')"
 t "순백 = 렌더 실패를 잡는다" "$(run "$D")" "R2 렌더 실패"
 
 # R2-2 — 2026-08-07 최종 리뷰 F10: 순백이 아닌 빈 렌더(템플릿 body 배경 #d9d5cf만 찍힘)는
 # 위 R2(순백 판정)를 그냥 통과했다. 색이 아니라 고유색 다양성으로 판정한다.
-D="$(mk emptynonwhite)"; python3 -c "
+D="$(mk emptynonwhite)"; "$PY_IMG" -c "
 from PIL import Image; Image.new('RGB',(1080,1350),(217,213,207)).save('$D/slide-1.png')"
 t "순백이 아닌 빈 렌더(단색)도 잡는다"  "$(run "$D")" "R2 빈 렌더"
 # 정상 픽스처가 R2 빈 렌더에 안 걸리는 건 맨 위 "정상 초안은 통과"(렌더 검수 통과) 테스트가
 # 이미 덮는다 — 고유색이 부족했으면 그 테스트가 "❌ 렌더 검수 실패"로 나왔을 것이다.
 
-D="$(mk size)"; python3 -c "
+D="$(mk size)"; "$PY_IMG" -c "
 from PIL import Image; Image.new('RGB',(800,600),(226,239,249)).save('$D/slide-1.png')"
 t "치수 이탈을 잡는다"      "$(run "$D")"  "R1 치수"
 
 D="$(mk count)"; rm -f "$D/slide-2.png"
 t "장수 불일치를 잡는다"    "$(run "$D")"  "R3 장수"
 
-D="$(mk noimg)"; python3 -c "
+D="$(mk noimg)"; "$PY_IMG" -c "
 import json;p='$D/slides.json';d=json.load(open(p))
 d[0]['img']='/assets/없는파일.png';json.dump(d,open(p,'w'))"
 t "없는 이미지 참조를 잡는다" "$(run "$D")" "R4 이미지 없음"
 
 # R5 — DESIGN-STANDARD §1-2. 체크리스트엔 있었지만 기계로 잰 적이 없다
-D="$(mk dupbg)"; python3 -c "
+D="$(mk dupbg)"; "$PY_IMG" -c "
 from PIL import Image; Image.new('RGB',(1080,1080),(250,248,245)).save('$D/slide-1.png')"
 t "인접 배경 중복을 잡는다"  "$(run "$D")"  "R5 배경 중복"
 
@@ -77,7 +91,7 @@ t "없는 폴더는 exit 2"     "$(code "$TMP/없음")" "^2$"
 # 사진형 훅은 최빈색 점유율이 낮아 배경 비교에서 빠져야 한다 (오탐 방지)
 # 좌우 34px 테두리는 안전영역이라 크림으로 남긴다 — 실제 사진형 훅도 안전여백은 지킨다.
 # (테두리까지 노이즈로 채우면 R6이 "진짜 잉크"로 잡는다 — 이 테스트의 취지인 R5 제외와는 별개 사안)
-D="$(mk photo)"; python3 -c "
+D="$(mk photo)"; "$PY_IMG" -c "
 import numpy as np
 from PIL import Image
 np.random.seed(0)
@@ -94,33 +108,33 @@ echo "▶ 4:5 규격"
 # (fixture는 slides.json 필요 — 없으면 check()가 R1까지 가지 않고 조기 종료해 단언이 무의미해진다)
 D="$(mktemp -d "$TMP/r1XXX")"
 echo '[{},{},{}]' > "$D/slides.json"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image
 for i in range(3): Image.new('RGB',(1080,1350),(250,248,245)).save('$D/slide-%d.png'%i)"
-t "1080x1350 은 치수 실패를 내지 않는다" "$(python3 scripts/check-render.py "$D" 2>&1 | grep -c 'R1 치수')" "^0$"
+t "1080x1350 은 치수 실패를 내지 않는다" "$("$PY_IMG" scripts/check-render.py "$D" 2>&1 | grep -c 'R1 치수')" "^0$"
 
 D2="$(mktemp -d "$TMP/r1bXXX")"
 echo '[{},{},{}]' > "$D2/slides.json"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image
 for i in range(3): Image.new('RGB',(1080,1080),(250,248,245)).save('$D2/slide-%d.png'%i)"
-t "옛 1080x1080 은 치수 실패" "$(python3 scripts/check-render.py "$D2" 2>&1)" "R1 치수"
+t "옛 1080x1080 은 치수 실패" "$("$PY_IMG" scripts/check-render.py "$D2" 2>&1)" "R1 치수"
 
 # R6: 좌우 34px 안전영역에 잉크가 닿으면 실패
 D3="$(mktemp -d "$TMP/r6XXX")"
 echo '[{},{},{}]' > "$D3/slides.json"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image, ImageDraw
 for i in range(3):
     im=Image.new('RGB',(1080,1350),(250,248,245))
     if i==1:
         ImageDraw.Draw(im).rectangle([0,600,20,700], fill=(20,20,20))   # 좌측 20px 지점에 검은 막대
     im.save('$D3/slide-%d.png'%i)"
-t "안전영역 침범을 잡는다" "$(python3 scripts/check-render.py "$D3" 2>&1)" "R6 안전영역"
+t "안전영역 침범을 잡는다" "$("$PY_IMG" scripts/check-render.py "$D3" 2>&1)" "R6 안전영역"
 # 이 픽스처는 3장 모두 배경색이 같아 R5(배경 중복)도 "2장"을 언급한다.
 # R6 자체가 슬라이드 번호를 정확히 짚는지 보려면 R6 메시지 안에서 "2장"을 찾아야 한다.
 # 이 픽스처는 배경 점유율 99.8%(솔리드) — R6의 "엄격(fails)" 경로를 덮는다.
-t "침범한 장 번호를 알려준다" "$(python3 scripts/check-render.py "$D3" 2>&1)" "R6 안전영역: 2장"
+t "침범한 장 번호를 알려준다" "$("$PY_IMG" scripts/check-render.py "$D3" 2>&1)" "R6 안전영역: 2장"
 
 # R6 — 배경 점유율이 낮은 풀블리드 장은 실패 대신 경고로 낮춘다 (2026-08-07, 리뷰 반영).
 # hook 같은 풀블리드 일러스트는 최빈색 점유율이 한 자릿수라 bg_of 기준 자체가 무의미해진다
@@ -128,15 +142,15 @@ t "침범한 장 번호를 알려준다" "$(python3 scripts/check-render.py "$D3
 # 안 되고(정상 풀블리드까지 매일 게이트를 막는다) 경고로 사람에게 넘겨야 한다.
 D4="$(mktemp -d "$TMP/r6warnXXX")"
 echo '[{}]' > "$D4/slides.json"
-python3 -c "
+"$PY_IMG" -c "
 import numpy as np
 from PIL import Image
 np.random.seed(1)
 Image.fromarray(np.random.randint(0,255,(1350,1080,3),dtype='uint8')).save('$D4/slide-0.png')"
-OUT="$(python3 scripts/check-render.py "$D4" 2>&1)"
+OUT="$("$PY_IMG" scripts/check-render.py "$D4" 2>&1)"
 t "저점유율 배경은 안전영역 실패 대신 경고" "$OUT" "R6 안전영역\(경고\)"
 t "저점유율 경고는 fails 카운트에 안 들어간다 (렌더 검수 통과)" "$OUT" "렌더 검수 통과"
-t "저점유율 경고 exit 0" "$(python3 scripts/check-render.py "$D4" >/dev/null 2>&1; echo $?)" "^0$"
+t "저점유율 경고 exit 0" "$("$PY_IMG" scripts/check-render.py "$D4" >/dev/null 2>&1; echo $?)" "^0$"
 
 # R6 — 캔버스 전체 최빈색 기준이 뒤집히는 실제 사고 재현 (2026-08-07 최종 리뷰 F2).
 # 일러스트 안 평면색이 캔버스의 20%를 넘으면(여기선 44%) 그 색이 캔버스 전체 최빈색이 되고,
@@ -145,7 +159,7 @@ t "저점유율 경고 exit 0" "$(python3 scripts/check-render.py "$D4" >/dev/nu
 # 기준으로 쓰면 이 오판이 사라져야 한다 — 테두리가 여전히 완전 균일하니 정상 통과.
 D5="$(mktemp -d "$TMP/r6flatXXX")"
 echo '[{}]' > "$D5/slides.json"
-python3 -c "
+"$PY_IMG" -c "
 import numpy as np
 from PIL import Image
 np.random.seed(2)
@@ -154,10 +168,10 @@ a[100:900, 200:1000] = (40, 60, 90)   # 800*800=640000 / 1458000 ≈ 43.9% — 2
 cream = (250,248,245)
 a[:, :34] = cream; a[:, -34:] = cream   # 안전영역 띠 자체는 완전 균일 — 잘리는 게 없다
 Image.fromarray(a).save('$D5/slide-0.png')"
-OUT5="$(python3 scripts/check-render.py "$D5" 2>&1)"
+OUT5="$("$PY_IMG" scripts/check-render.py "$D5" 2>&1)"
 t "평면색 20%+ 일러스트도 균일한 테두리는 실패시키지 않는다" "$OUT5" "렌더 검수 통과"
 t "평면색 20%+ 일러스트에서 R6 경고조차 안 낸다(테두리가 균일하므로)" "$(echo "$OUT5" | grep -c 'R6')" "^0$"
-t "평면색 20%+ 일러스트 exit 0" "$(python3 scripts/check-render.py "$D5" >/dev/null 2>&1; echo $?)" "^0$"
+t "평면색 20%+ 일러스트 exit 0" "$("$PY_IMG" scripts/check-render.py "$D5" >/dev/null 2>&1; echo $?)" "^0$"
 
 # ══ 릴스 자막 1종 (T11 · REEL-GRAMMAR §5) ═══════════════════════════════
 # 픽스처는 Chrome 없이 PIL 로 그린다 — 규격 좌표(2026-08-16 실측)를 그대로 재현한다.
@@ -166,21 +180,27 @@ t "평면색 20%+ 일러스트 exit 0" "$(python3 scripts/check-render.py "$D5" 
 #    파싱됐고, 브라우저 에러 복구가 다음 규칙을 **통째로 삼켰다.** 렌더는 성공하고
 #    픽셀 게이트도 통과했다 — 사라진 게 «게이트가 안 보는 요소»였기 때문이다.
 echo "▶ CSS 문법 (삼켜진 규칙 방지)"
-t "brand/ CSS 주석 짝이 맞는다" "$(python3 scripts/check-css.py 2>&1)" "CSS 주석 짝 통과"
+t "brand/ CSS 주석 짝이 맞는다" "$("$PY_IMG" scripts/check-css.py 2>&1)" "CSS 주석 짝 통과"
 printf 'a{b:c}\n' > "$TMP/bad.css"; printf '*' >> "$TMP/bad.css"; printf '/\nd{e:f}\n' >> "$TMP/bad.css"
-t "짝이 안 맞으면 잡는다" "$(python3 scripts/check-css.py "$TMP/bad.css" 2>&1)" "주석 짝이 안 맞습니다"
-t "짝이 안 맞으면 exit 1" "$(python3 scripts/check-css.py "$TMP/bad.css" >/dev/null 2>&1; echo $?)" "^1$"
+t "짝이 안 맞으면 잡는다" "$("$PY_IMG" scripts/check-css.py "$TMP/bad.css" 2>&1)" "주석 짝이 안 맞습니다"
+t "짝이 안 맞으면 exit 1" "$("$PY_IMG" scripts/check-css.py "$TMP/bad.css" >/dev/null 2>&1; echo $?)" "^1$"
 
 echo "▶ --reel · 자막 1종"
 
-# 규격 도형 — 전부 실측값이다 (자막 2026-08-16 · 제목 2026-08-17).
+# 규격 도형 — 전부 실측값이다.
 # 오버레이에 그려지는 건 이 둘뿐이고, 덩어리가 셋이 되면 게이트가 터진다.
-TTL='d.rectangle([0,0,1079,180],fill=(23,19,31,255))'         # 제목 띠 y0~180 · 폭 100% · #17131F
-CAP='d.rounded_rectangle([86,1346,993,1477],radius=28,fill=(0x17,0x13,0x1F,255))'
+# 🔴 **픽스처가 두 번 낡아 있었다** (2026-08-22 발견). 자막이 박스(아랫변 y1477)에서
+#    글자+외곽선(잉크 아랫변 y1459 · 1줄 높이 75)으로 바뀐 게 T11 v2(2026-08-19)·
+#    v3(2026-08-21)인데 픽스처는 옛 박스 좌표 그대로였다. 하네스가 numpy·PIL 없는
+#    파이썬으로 픽스처를 굽고 있어서 **테스트가 한 번도 안 돌았고**, 그래서 규격이
+#    바뀐 날 아무도 몰랐다. 게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다 —
+#    한쪽을 고치면 반드시 같이 고쳐라.
+TTL='d.rectangle([0,0,1079,318],fill=(23,19,31,255))'         # 제목 띠 y0~318 (2026-08-18 안전선)
+CAP='d.rounded_rectangle([300,1384,780,1459],radius=28,fill=(0x17,0x13,0x1F,255))'
 
 mkreel() { # mkreel <이름> — 규격대로 그려진 프레임 2장 + 카드 2장
   local d="$TMP/$1"; mkdir -p "$d/frames"
-  python3 - <<PY
+  "$PY_IMG" - <<PY
 from PIL import Image, ImageDraw
 f = "$d/frames"
 for n in ("f-0-0", "f-1-0"):
@@ -195,10 +215,10 @@ for n in ("f-cta", "f-land"):
 PY
   echo "$d"
 }
-reel() { python3 scripts/check-render.py --reel "$1" 2>&1; }
+reel() { "$PY_IMG" scripts/check-render.py --reel "$1" 2>&1; }
 # 픽스처를 깨는 헬퍼: <폴더> <파이썬 본문> — f-1-0.png 을 다시 그린다.
 # 🔴 제목은 자동으로 안 그린다. 「무엇을 그렸나」가 곧 테스트 대상이라 호출부가 다 적는다.
-break_frame() { python3 - "$1/frames/f-1-0.png" <<PY
+break_frame() { "$PY_IMG" - "$1/frames/f-1-0.png" <<PY
 from PIL import Image, ImageDraw
 im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
 d = ImageDraw.Draw(im)
@@ -209,7 +229,7 @@ PY
 
 R="$(mkreel reelok)"
 t "규격대로 그린 프레임은 통과"  "$(reel "$R")" "릴스 프레임 검수 통과"
-t "통과는 exit 0"               "$(python3 scripts/check-render.py --reel "$R" >/dev/null 2>&1; echo $?)" "^0$"
+t "통과는 exit 0"               "$("$PY_IMG" scripts/check-render.py --reel "$R" >/dev/null 2>&1; echo $?)" "^0$"
 
 # ── 고정 제목 (R11-6 · 2026-08-17) ────────────────────────────────────
 # 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지 못했다.
@@ -279,13 +299,13 @@ t "캐릭터 스티커 부활을 잡는다"  "$(reel "$R")" "R11-5 오버레이 
 R="$(mkreel stickerjoined)"
 break_frame "$R" "$TTL
 $CAP
-d.rectangle([700,1477,1000,1700],fill=(210,160,120,255))"
+d.rectangle([700,1500,1000,1700],fill=(210,160,120,255))"
 t "자막에 붙은 요소는 아랫변으로 잡는다" "$(reel "$R")" "R11-2 자막 위치"
 
 # 두 줄 자막 — 박스 높이가 132 → 205 로 뛴다
 R="$(mkreel twoline)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([86,1273,993,1477],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([200,1274,880,1459],radius=28,fill=(0x17,0x13,0x1F,255))"
 t "두 줄 자막을 잡는다"          "$(reel "$R")" "R11-3 자막 줄바꿈"
 
 # 가로 넘침 — keep-all 은 공백 없는 문자열을 못 자른다. 줄바꿈이 아니라 양옆으로 삐져나간다
@@ -318,29 +338,29 @@ t "자막 색 변형을 잡는다"        "$(reel "$R")" "R11-4 자막 색"
 
 # 빈 프레임 — 렌더가 자막을 통째로 떨어뜨린 경우 (카드뉴스 R2 와 같은 사고 유형)
 R="$(mkreel empty)"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-1-0.png')"
 t "빈 프레임을 잡는다"          "$(reel "$R")" "R11-2 빈 프레임"
 
 # 치수 — 9:16 을 벗어나면 합성에서 늘어난다
 R="$(mkreel size)"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image; Image.new('RGBA',(1080,1350),(0,0,0,0)).save('$R/frames/f-1-0.png')"
 t "릴스 치수 이탈을 잡는다"      "$(reel "$R")" "R11-1 치수"
 
 # CTA 엔드카드는 불투명해야 한다 — 투명하면 클립 없이 검은 화면이 나간다
 R="$(mkreel ctatrans)"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-cta.png')"
 t "투명 CTA 엔드카드를 잡는다"   "$(reel "$R")" "카드 프레임이 불투명하지 않다"
 
 # 착지 카드도 같은 판이다 — 투명하면 「아이 속마음 → 부모 행동」이 검은 화면으로 나간다
 R="$(mkreel landtrans)"
-python3 -c "
+"$PY_IMG" -c "
 from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-land.png')"
 t "투명 착지 카드를 잡는다"      "$(reel "$R")" "카드 프레임이 불투명하지 않다"
 
-t "frames/ 가 없으면 오류"      "$(python3 scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
+t "frames/ 가 없으면 오류"      "$("$PY_IMG" scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
 
 # ══ F3 리스트 판 (R11-7 · 2026-08-17) ═══════════════════════════════════
 # 🔴 형식은 **storyboard.json 에서 읽는다.** 프레임만 보고는 가운데 판이 허용된 리스트인지
@@ -350,7 +370,7 @@ LST='d.rounded_rectangle([86,768,928,1244],radius=28,fill=(23,19,31,209))'
 mkf3() { # mkf3 <이름> <형식> [판 도형] — 판까지 그린 F3 픽스처
   local d="$TMP/$1"; mkdir -p "$d/frames"
   local panel="${3:-$LST}"
-  python3 - <<PY
+  "$PY_IMG" - <<PY
 from PIL import Image, ImageDraw
 f = "$d/frames"
 for n in ("f-0-0", "f-1-0"):
