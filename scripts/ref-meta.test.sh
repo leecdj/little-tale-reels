@@ -58,6 +58,29 @@ cat > "$TMP/zero.json" <<'JSON'
  "like_count": 0, "comment_count": 0, "description": "", "upload_date": "20260801"}
 JSON
 
+# ── 픽스처 4: 🔴 duration 이 없는 진짜 릴스 (2026-08-23 실측 형태) ──────────
+# 실제 instagram.com/reel/RefPost0022 의 --dump-single-json 이 이 모양으로 온다.
+# duration 만 보고 판정하면 이게 image 로 떨어져 릴스 레인이 통째로 안 선다.
+cat > "$TMP/reel-noduration.json" <<'JSON'
+{
+  "_type": "video",
+  "id": "RefPost0022",
+  "description": "훅 한 줄",
+  "channel": "benchmark_l",
+  "uploader": "요즘엄마",
+  "like_count": 1200,
+  "comment_count": 84,
+  "upload_date": "20260801",
+  "duration": null,
+  "width": 1080,
+  "height": 1920,
+  "vcodec": "vp09.00.40.08.00.01.01.01.00",
+  "acodec": "mp4a.40.5",
+  "ext": "mp4",
+  "webpage_url": "https://www.instagram.com/reel/RefPost0022/"
+}
+JSON
+
 run() { python3 scripts/ref-meta.py --fetched 2026-08-23 < "$1"; }
 
 echo "── 캐러셀"
@@ -85,6 +108,13 @@ t "engagement 4자리"      "$OUT" '"engagement": 0.07'
 echo "── 좋아요 0"
 OUT="$(run "$TMP/zero.json")"
 t "engagement null"      "$OUT" '"engagement": null'
+t "kind=image"           "$OUT" '"kind": "image"'
+
+echo "── 🔴 duration 없는 진짜 릴스 — image 로 떨어지면 릴스 레인이 안 선다"
+OUT="$(run "$TMP/reel-noduration.json")"
+t "kind=video (duration 없어도)" "$OUT" '"kind": "video"'
+t "duration 은 null 로 둔다"     "$OUT" '"duration": null'
+t "해상도는 살린다"              "$OUT" '"height": 1920'
 
 echo "── 🔴 댓글 본문은 절대 안 담는다 (ADR-0045 §3)"
 OUT="$(run "$TMP/carousel.json")"

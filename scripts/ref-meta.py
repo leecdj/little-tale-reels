@@ -18,9 +18,15 @@ def normalize(y: dict, fetched: str) -> dict:
     """yt-dlp 의 --dump-single-json 결과 하나를 우리 스키마로 접는다."""
     entries = y.get("entries") or []
 
+    # 🔴 `duration` 하나로 판정하면 안 된다 (2026-08-23 실측). 실제 릴스
+    #    `instagram.com/reel/RefPost0022` 의 --dump-single-json 은 duration 이 **None** 이고
+    #    `_type='video'` · `vcodec='vp09…'` · `ext='mp4'` · formats 11개로 온다.
+    #    duration 만 보면 릴스가 image 로 떨어지고, fetch-ref.sh 가 mp4 대신 썸네일을 받아
+    #    **릴스 레인이 통째로 안 선다.** 셋 중 하나라도 서면 영상으로 본다.
+    vcodec = y.get("vcodec")
     if y.get("_type") == "playlist" or entries:
         kind = "carousel"
-    elif y.get("duration"):
+    elif y.get("_type") == "video" or y.get("duration") or (vcodec and vcodec != "none"):
         kind = "video"
     else:
         kind = "image"
@@ -50,7 +56,10 @@ def normalize(y: dict, fetched: str) -> dict:
     }
 
     if kind == "video":
-        m["duration"] = round(float(y["duration"]), 2)
+        # duration 은 없을 수 있다(위 주석). 없으면 null 로 두고 — 실제 길이는
+        # analyze-reel.sh 가 받은 mp4 에서 ffprobe 로 다시 잰다.
+        d = y.get("duration")
+        m["duration"] = round(float(d), 2) if d else None
         m["width"] = y.get("width")
         m["height"] = y.get("height")
 
