@@ -46,7 +46,8 @@
       "Bash(./scripts/analyze-reel.sh:*)",
       "Bash(python3 scripts/check-storyboard.py:*)",
       "Bash(python3 scripts/edit-texts.py:*)",
-      "Bash(./scripts/recompose-reel.sh:*)"
+      "Bash(./scripts/recompose-reel.sh:*)",
+      "Bash(yt-dlp:*)"
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",
