@@ -115,7 +115,22 @@ def main():
     # 「억지 미소」·「안 무서운 척」 같은 **섞인 감정은 정지 한 장에 존재하지 않는다** —
     # 두 표정의 차이가 감정이므로 볼 것은 그림이 아니라 **전환**이다.
     # 그래서 판정 전에 `face-sheet.sh` 를 강제한다. 지시로 적어두면 또 안 본다.
-    missing_sheet = [c for c in cuts if not os.path.exists(os.path.join(a.folder, "faces", c + ".png"))]
+    # 🔴 단 **클립이 아직 없는 컷은 대조표를 요구할 수 없다** (2026-08-21 신규 제작 실측).
+    #    대조표의 원료가 클립인데 이 검사는 gate-clips(클립을 태우기 **전** 관문)에서 돈다 —
+    #    소급 검수(클립이 이미 있던 편)에서 생긴 강제가 신규 경로를 원리적으로 막고 있었다.
+    #    클립 없는 컷은 정지 판정을 «잠정»으로 받고, 클립이 생기면 face-sheet 재검이
+    #    ship-check 경로에서 돈다. 시끄럽게 알린다 — 조용히 면제하면 재검이 잊힌다.
+    def _clip_missing(c):
+        n = c.replace("cut", "").replace("-a", "")
+        return not os.path.exists(os.path.join(a.folder, "clips", f"v-{n}.mp4"))
+    deferred = [c for c in cuts if _clip_missing(c)
+                and not os.path.exists(os.path.join(a.folder, "faces", c + ".png"))]
+    if deferred:
+        print(f"⏳ 표정 잠정 판정 {len(deferred)}컷 ({', '.join(deferred[:6])}) — 클립이 아직 없어 "
+              f"대조표를 못 굽는다. 클립 생성 후 face-sheet.sh 로 **반드시 재검**한다",
+              file=sys.stderr)
+    missing_sheet = [c for c in cuts if not _clip_missing(c)
+                     and not os.path.exists(os.path.join(a.folder, "faces", c + ".png"))]
     if missing_sheet:
         sys.exit(f"❌ 표정 대조표가 없습니다: {len(missing_sheet)}컷 ({', '.join(missing_sheet[:4])}…)\n"
                  f"   표정은 **정지 그림으로 판정할 수 없습니다** — 섞인 감정은 전환에만 있습니다.\n"

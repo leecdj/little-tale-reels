@@ -298,6 +298,13 @@ def build(folder, only=None):
                 "never solve it by cutting the MOTHER at a side edge or by pulling the camera back."
                 .format("55-65%" if close else "30-45%"))
         if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
+            # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
+            #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
+            #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
+            #    아무리 강조해도 크기 지시가 이긴다. 판과 같이 사는 크기는 20-28% 다.
+            #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
+            frame = frame.replace("head width is about 30-45% of",
+                                  "head width is about 20-28% of")
             frame += "\n" + LIST_PANEL
 
         # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도

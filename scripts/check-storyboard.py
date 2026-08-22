@@ -520,7 +520,10 @@ def check(folder):
     # 🔴 F3 는 컷 수가 다르다 (ADR-0032 · 스펙 §4-2) — 한 항목이 2컷이라
     #    도입 3 + 항목 5×2 + 되짚 1 = 최대 14 다. 드라마는 그대로 5~8 이다.
     #    🔴 `fmt` 는 아직 아래(S12)에서 안 잡혔다 — meta 에서 직접 읽는다
-    lo, hi = (5, 14) if meta.get("format") == "F3" else (5, 8)
+    # 🔴 F3 상한에 «연구 구간»을 더한다 (2026-08-22 · ADR-0043). 도입3 + 항목5×3 + 되짚1 = 19 가
+    #    골격 상한이고, 연구 카드 컷은 그 위에 얹힌다 — 카드는 항목이 아니라 근거 제시 구간이다.
+    _rc = sum(1 for c in cuts if c.get("rcard"))
+    lo, hi = (5, 14 + _rc) if meta.get("format") == "F3" else (5, 8)
     if not (lo <= len(cuts) <= hi):
         err.append(f"S4 장면이 {len(cuts)}개 — {lo}~{hi}개여야 한다"
                    + (" (F3 는 항목당 2컷이라 더 많다 · ADR-0032)"
@@ -805,9 +808,19 @@ def check(folder):
             lab = str(c.get("label") or "").strip()
             if not lab:
                 err.append(f"S22 컷{c.get('n')}.label 누락 — 리스트 판에 찍히는 항목 이름이다")
-            elif cap_width(lab) > LABEL_WIDTH_MAX:
-                err.append(f"S22 컷{c.get('n')}.label 이 {len(lab)}자 — 판 폭(62%)에 들어가려면 "
-                           f"{LABEL_WIDTH_MAX} (폭) 이하다: {lab!r}")
+            else:
+                # 🔴 판 글귀는 **두 줄까지**다 (2026-08-22). 한 줄 15폭만 허용하면
+                # 판에 «요약»밖에 못 싣는데, 판이 실어야 하는 건 «무슨 일이 있었나»다.
+                # 폭은 줄마다 잰다 — 둘째 줄은 작게 나가지만 여유는 안 준다(같은 상한).
+                lns = [x.strip() for x in lab.split("\n") if x.strip()]
+                if len(lns) > 2:
+                    err.append(f"S22 컷{c.get('n')}.label 이 {len(lns)}줄 — 판 글귀는 두 줄까지다 "
+                               f"(세 줄이면 판이 자막을 가린다): {lab!r}")
+                for k, ln in enumerate(lns):
+                    if cap_width(ln) > LABEL_WIDTH_MAX:
+                        err.append(f"S22 컷{c.get('n')}.label {k+1}번째 줄이 {len(ln)}자 — "
+                                   f"판 폭(62%)에 들어가려면 줄마다 {LABEL_WIDTH_MAX} (폭) 이하다. "
+                                   f"«조건 / 결과» 로 끊어라: {ln!r}")
         # ── S24. 항목 자막의 «모양» ── 🔴 2026-08-17 레퍼런스 실측으로 생긴 규칙.
         # 1호 초안이 여기서 틀렸다: 「두 살 반에 시작」·「금방 들통나요」는 한 설명을 네 토막으로
         # 쪼갠 것이라 **순서를 바꿀 수 없었다.** 그건 순위가 아니라 단계다.
@@ -904,12 +917,27 @@ def check(folder):
         # 「완결된 구인가」는 기계가 못 잰다. **형태가 섞였나**는 잴 수 있다 —
         # 전부 인용이거나 전부 아니어야 하고, 인용이 아니면 어미가 같아야 한다.
         labs = [str(c.get("label") or "") for c in ranked]
-        quoted = [any(q in l for q in QUOTE_MARKS) for l in labs]
-        if any(quoted) and not all(quoted):
-            mixed = [ranked[i].get("n") for i, q in enumerate(quoted) if not q]
-            err.append(f"S26 판 글귀 형태가 섞였다 — 컷{mixed} 만 인용이 아니다. "
-                       f"전부 «아이의 말»이거나 전부 «행동구»여야 판만 읽어도 리스트가 이해된다")
-        elif labs and not any(quoted):
+        # 🔴 형태는 «따옴표가 있나»가 아니라 **세 갈래**다 (2026-08-22 수정).
+        # 예전 판정은 따옴표를 품고만 있어도 인용으로 셌고, 그래서
+        #   「장화 신고 우산 가져오랬더니 / 장화만 기억했어요」처럼 지시를 품은 설명이
+        #   «아이의 말»로 분류돼 멀쩡한 판이 반려됐다.
+        # 반대로 «통째로 따옴표»로만 좁히면 이번엔 거짓말 편이 깨진다 —
+        #   「들키기 싫어서 "내가 안 했어"」 셋은 **이유 + 아이의 말**로 이미 나란하다.
+        # 그래서 세 갈래로 나누고 «한 갈래로 통일»만 본다:
+        #   Q_FULL 통째로 발화 · Q_TAIL 설명 + 끝에 발화 · PLAIN 발화 없음
+        _CLOSERS = QUOTE_MARKS + ("”", "»")
+        def _shape(l):
+            s = " ".join(x.strip() for x in str(l).strip().split("\n") if x.strip())
+            if len(s) < 2 or s[-1] not in _CLOSERS:
+                return "PLAIN"
+            return "Q_FULL" if s[0] in QUOTE_MARKS else "Q_TAIL"
+        shapes = [_shape(l) for l in labs]
+        if len(set(shapes)) > 1:
+            _mix = ", ".join(f"컷{ranked[i].get('n')}={s}" for i, s in enumerate(shapes))
+            err.append(f"S26 판 글귀 형태가 섞였다 — {_mix}. 전부 «아이의 말»(Q_FULL)이거나 "
+                       f"전부 «이유 + 아이의 말»(Q_TAIL)이거나 전부 «행동구»(PLAIN)여야 "
+                       f"판만 읽어도 리스트가 이해된다")
+        elif labs and shapes[0] == "PLAIN":
             tails = {l.strip()[-2:] for l in labs if len(l.strip()) >= 2}
             if len(tails) > 1:
                 err.append(f"S26 판 글귀 어미가 섞였다: {sorted(tails)} — 「~할 때」·「~하기」처럼 "
@@ -1019,6 +1047,10 @@ def check(folder):
 
     # ── S42. 같은 클립 인접 컷은 점프컷 ── ADR-0034 ①
     for _a, _b in zip(cuts, cuts[1:]):
+        # 🔴 연구 카드 컷은 클립을 안 쓴다 — 카드가 화면을 채운다 (ADR-0043).
+        #    점프컷은 «같은 클립의 다른 구간»을 가르는 규칙이라 적용 대상이 아니다.
+        if _a.get("rcard") or _b.get("rcard"):
+            continue
         if _a.get("clip", _a.get("n")) != _b.get("clip", _b.get("n")):
             continue
         _end = float(_a.get("clipFrom") or 0) + float(_a.get("sec") or 0)
@@ -1662,6 +1694,21 @@ def check(folder):
         err.append("S59 landing=resolved — 열린 착지(부모 투표)는 모든 릴스의 의무다 "
                    "(2026-08-21 사용자 재확정). 근거가 한쪽인 주제면 내용이 아니라 "
                    "**대응 방식·타이밍**으로 축을 바꿔 열어라 (REEL-GRAMMAR §4 ③)")
+
+    # ── S60. 연구 구간 ── F3 정보성 전용 (2026-08-22 · ADR-0043 · 사용자 «항상 넣는 걸로»).
+    #   자막 한 줄로 «3배 높아졌어요» 하는 것과 표본·조건·출처가 적힌 카드를 보여주는 것은
+    #   신뢰의 종류가 다르다. 드라마(F1·F2·SC)에는 걸지 않는다 — 재현물의 볼 이유는 거울이다.
+    if str(meta.get("format", "")).strip().upper() == "F3":
+        _rcs = [c for c in cuts if c.get("rcard")]
+        _res = meta.get("research")
+        if not _rcs or not isinstance(_res, dict):
+            print("   🔺 S60 연구 구간이 없다 — F3 는 항목 뒤·착지 앞에 «연구 카드» 구간을 둔다 "
+                  "(cuts[].rcard + meta.research · ADR-0043). 근거를 말로만 하면 «진짜»로 안 보인다")
+        else:
+            if not str(_res.get("src", "")).strip():
+                print("   🔺 S60 meta.research.src 가 비었다 — 카드 아래 출처 줄은 이 형식의 신뢰 장치다")
+            if not (_res.get("bars") or _res.get("rows")):
+                print("   🔺 S60 meta.research 에 bars·rows 가 없다 — 비교가 없으면 카드가 «그림»이 아니라 «글»이다")
 
     # ── S58. 훅 문형 기록 ── HOOK-BANK.md (2026-08-21 사용자 «A안» 확정).
     #   훅이 어느 문형에서 왔는지 slug 로 기록해야 게시 실측이 열렸을 때 문형별 성적이

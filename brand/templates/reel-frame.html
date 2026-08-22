@@ -5,6 +5,7 @@
 <!-- 🔴 스토리보드 미리보기와 **같은 CSS**를 쓴다. 승인한 것과 나가는 것이 달라지면 안 된다.
      치수는 전부 cqw 라 265px 미리보기든 1080px 실물이든 같은 비율로 나온다. -->
 <link rel="stylesheet" href="../reel-frame.css">
+<script src="../reel-frame.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 /* 투명 배경 — Chrome 에 --default-background-color=00000000 을 준다.
@@ -66,18 +67,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      판이 **빈 칸 다섯 줄**로 나갔다. 정작 「다섯을 다 봤다」를 보여줘야 할 자리다.
      훅·약속 컷도 rank 가 없지만 거기선 비어 있는 게 맞다(아직 안 봤으니까) — 그래서
      «마지막 컷인가»로 가른다. */
-  const listPanel = (cur, full) => {
-    if (m.format !== "F3" || !ranked.length) return "";
-    return `<ul class="lst">` + ranked.map(it => {
-      const cls = full ? ((fillsDown ? it.rank === ranked.length : it.rank === 1) ? "now" : "on")
-                       : (it.rank === cur ? "now"
-                          : (cur && (fillsDown ? it.rank < cur : it.rank > cur) ? "on" : ""));
-      return `<li class="${cls}"><span class="r">${it.rank}.</span>` +
-             `<span>${cls ? esc(it.label || "") : ""}</span></li>`;
-    }).join("") + `</ul>`;
-  };
+  const listPanel = (cur, full) =>
+    buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
+
+
+  /* 🔴 연구 카드 — F3 정보성 전용 (2026-08-22 · ADR-0043). `meta.research` 에서 조립한다.
+     드라마(F1·F2·SC)에는 없다. 카드 컷(`cuts[].card`)은 리스트 판·보드를 그리지 않는다 —
+     판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다. */
+  const R = m.research || null;
+  /* 🔴 첫 연구 컷에만 선생님 라벨을 붙인다 — 여섯 컷 내내 떠 있으면 잡음이다. */
+  const _rc1 = (d.cuts || []).findIndex(x => x.rcard);
+  const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
+  /* 🔴 판의 «다 참»은 마지막 컷이 아니라 **마지막 rank 컷 뒤 전부**다 (2026-08-21 실측:
+     거짓말 편은 되짚는 질문(cut8)과 페이오프(cut9)가 둘 다 항목 뒤인데, isLast 만 보면
+     cut8 판이 «빈 칸»으로 나간다 — 항목 셋을 다 본 시청자에게 빈 판은 거짓말이다). */
+  const lastRankIdx = Math.max(...d.cuts.map((c, i) => c.rank ? i : -1));
   /* 🔴 연구 배지 (T3 · 2026-08-21) — density.badge 는 claim 이 실린 프레임 «하나»에만
      붙는다. 어느 프레임인지는 자막 대조로 파생한다(S57 과 같은 판정) — 필드로 컷을
      지정하게 하면 증거 없는 컷에 달 수 있게 된다. 숫자만 <b>(코랄)로 강조. */
@@ -94,7 +100,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     return _ls.join("").replace(/\s+/g, "").includes(_claimFlat);
   };
   d.cuts.forEach(c=>{
-    const isLast = c.n === lastN && !c.rank;
+    const isLast = !c.rank && d.cuts.indexOf(c) > lastRankIdx;
     /* 🔴 컷은 전부 상황 프레임이다 — 제목 카드와 해설(칠판) 프레임은 v2에서 폐기됐다
        (REEL-GRAMMAR §2 H3 「상황 라벨 금지」· §5 「컷별 다른 스타일 금지」).
        레거시 필드(title·question·board·sub·midCta)는 make-storyboard.sh 계약이 막는다 —
@@ -116,8 +122,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          🔴 `esc()` 를 **먼저** 걸고 그 결과에서 `==` 를 찾는다 — 순서를 바꾸면 주입이 열린다.
          개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
-      frames.push(`<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
-           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
+      frames.push(c.rcard
+        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
+        : `<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
+          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
 
@@ -201,7 +209,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     </div>`);
   }
 
+  /* 🔴 입 모션용 프레임 (`?tchr=m1|m2` · 2026-08-22 사용자 지시 「입이 움직이는 것처럼」).
+     선생님만 든 **투명 프레임 한 장**을 낸다 — 나머지는 아무것도 안 그린다.
+     합성이 이걸 연구 컷 위에 주기적으로 얹으면 입이 움직인다.
+     🔴 자리를 파이썬에서 계산하지 않는 이유: 그러면 CSS 와 계산식 **두 곳**이 같은 값을
+        들고 있게 되고, CSS 를 고친 날 입만 딴 데 찍힌다(조용히). 브라우저가 같은
+        CSS 로 그리니 자리가 어긋날 수가 없다. 연구 컷 전부에서 선생님 자리는 같으므로
+        편당 두 장이면 끝이다(컷마다 굽지 않는다). */
+  const MOUTH = Q.get("tchr");
+  if (MOUTH) {
+    document.getElementById("stage").innerHTML =
+      `<div class="frame s rc mouthonly">` +
+      `<img class="tchr" src="../assets/character/teacher-bust-${MOUTH}.png" alt=""></div>`;
+    return;
+  }
+
   document.getElementById("stage").innerHTML =
     frames.slice(FROM, FROM + COUNT).join("");
+  fitCards(document.getElementById("stage"));
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

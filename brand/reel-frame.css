@@ -187,6 +187,11 @@
   font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(255,255,255,.34)}
 .lst li .r{font-family:var(--font-display);font-size:4.2cqw;min-width:3.2cqw;
   color:rgba(255,255,255,.5);flex:0 0 auto}
+/* 🔴 판 글귀 두 줄 (2026-08-22) — 첫 줄은 «무슨 일이 있었나», 둘째 줄은 그 결과다.
+   둘째 줄은 작고 흐리게 — 판을 훑을 때 눈이 첫 줄만 타고 내려가야 리스트로 읽힌다. */
+.lst li .tx{display:flex;flex-direction:column;gap:.5cqw}
+.lst li .tx b{font-weight:inherit}
+.lst li .tx .l2{font-size:3.3cqw;opacity:.62}
 /* 이미 나온 항목 — 읽을 수 있게 밝히지만 주인공은 아니다 */
 .lst li.on{color:rgba(255,255,255,.82)}
 .lst li.on .r{color:rgba(255,255,255,.82)}
@@ -360,8 +365,107 @@
    편당 프레임 하나에만 나타난다. 숫자만 코랄(<b>)로 강조된다.
    ⚠️ check-render.py R11 밴드 검사가 새 알파 요소로 잡을 수 있다 — Phase 4 첫 실물
    렌더에서 확인하고 허용 규격을 같이 갱신한다 (로드맵 T3 잔여 서브태스크). */
-.evbadge{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(23% + 9cqw);z-index:3;
+/* 🔴 bottom 9 → 11.5cqw (2026-08-21): 자막이 C안(7.4cqw)으로 커지며 자막 잉크 높이가
+   ≈75→133px 가 됐는데 배지 오프셋은 5.8cqw 시절 값이라 겹쳤다 — R11-3 이 f-9 에서
+   자막+배지를 한 덩어리(133px)로 쟀다. 자막 규격을 바꾸면 이 값도 같이 본다. */
+.evbadge{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(23% + 11.5cqw);z-index:3;
   width:fit-content;max-width:84%;background:var(--reel-cap-bg);color:var(--reel-cap-ink);
   opacity:.92;font-family:var(--font-display);font-size:2.9cqw;letter-spacing:.02em;
   padding:.9cqw 3cqw;border-radius:99px;white-space:nowrap}
 .evbadge b{color:var(--reel-accent);font-weight:normal}
+
+/* ══ 연구 카드 (F3 정보성 전용 · 2026-08-22 · ADR-0043) ═════════════════════
+   🔴 «연구 컨텐츠에는 항상 넣는다»(사용자 확정). 드라마(F1·F2·SC)에는 안 쓴다.
+   장면 그림 대신 카드가 화면을 채우고 리스트 판·보드는 이 구간에서 사라진다 —
+   판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니기 때문이다.
+   내용은 손으로 그리지 않는다: `meta.research` 에서 파생한다(템플릿이 조립).
+   자막 규격(T11 v3)은 그대로라 아랫변·크기·외곽선이 다른 컷과 같다. */
+/* 🔴 연구 컷 배경은 **불투명 판이 아니라 반투명 스크림**이다 (2026-08-22 수정).
+   처음엔 크림색으로 화면을 꽉 덮었는데 실측에서 두 게이트가 동시에 죽었다:
+     ① 정지 예산 — 컷 합의 39%(11.2초)가 완전 정지. 뒤 클립이 한 픽셀도 안 보이니
+        당연하다. 게이트가 옳았다 — 33초 릴스에서 11초가 멈춰 있으면 넘긴다.
+     ② R11-2 — 자막이 영상이 아니라 크림 판 위에 얹혀서 자막 박스 검출이 실패했다.
+   스크림으로 바꾸니 뒤 장면이 살아 움직이면서도 카드·자막이 또렷하다.
+   **불투명도를 올려 «판»으로 되돌리지 마라** — 그 순간 위 둘이 같이 돌아온다. */
+.frame.rc{background:linear-gradient(180deg,rgba(22,16,12,.30) 0%,rgba(22,16,12,.44) 62%,
+  rgba(22,16,12,.52) 100%)}
+.frame.rc .rcard{box-shadow:0 2.4cqw 6.5cqw rgba(0,0,0,.34)}
+/* 🔴 이야기 선생님이 «보드를 보며 알려준다» (2026-08-22 사용자 지시).
+   근거를 자막으로만 말하면 화면에 말하는 사람이 없다 — 판만 떠 있으니 슬라이드가 된다.
+   선생님은 ADR-0010 에서 **해설 프레임 전용 화자**로 이미 정해져 있던 인물이고
+   (이야기 밖에서 부모에게 말한다), 연구 구간이 바로 그 해설 프레임이다.
+   🔴 상황 컷(장면 생성분)에는 절대 안 넣는다 — 밀리와 같은 세계에 있으면 안 된다.
+      그래서 **프레임 오버레이 층**에만 얹는다(그림 재생성 0원).
+   배치: 카드는 왼쪽 보드, 선생님은 오른쪽에 서서 분필 든 손이 카드 쪽을 가리킨다.
+   발끝은 자막 윗변 위에서 끝난다 — 자막과 겹치면 둘 다 안 읽힌다.
+   🔴 **전신이 아니라 상반신**이다 (2026-08-22). 전신으로 놓으니 머리가 100px 이 안 돼
+      «누가 말하는지»가 안 읽혔고, 입은 10px 도 안 됐다 — 입 모션을 넣을 수가 없다.
+   🔴 `height:auto` 를 **반드시 적는다** — `.frame.s > img` 가 height:100% 를 걸어서
+      안 적으면 선생님이 세로로 늘어난다(첫 시도가 그랬다). */
+.frame.rc .rcard{left:4.5%;right:37.5%}
+.frame.rc .tchr{position:absolute;right:0.5%;bottom:29.5%;width:36%;height:auto;
+  object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
+.frame.rc .tlab{position:absolute;right:2.5%;top:43.5%;z-index:4;
+  font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
+  background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
+.rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+  border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
+  padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
+  /* 🔴 한글은 낱말 안에서 끊지 않는다 — 보드가 좁아지자 «말한 / 다» 로 갈라졌다. */
+  word-break:keep-all}
+/* 🔴 내용이 상자를 넘으면 **잘리는 게 아니라 줄어든다** (2026-08-22 사용자 지적:
+   「연구 결과 카드 밑에 짤려」 — DCCS 판은 과제 띠 + 행 둘 + 출처 두 줄이라
+   막대 판보다 높다). 카드 높이는 자막 자리 때문에 못 늘리니 안쪽을 축소한다.
+   `.rcin` 을 상자보다 크게 눕히고 그만큼 scale 로 되돌린다 = 균일 축소.
+   축소율은 `fitCards()`(양 템플릿 공용)가 잰다. 안 넘치면 손대지 않는다(k=1). */
+.rcin{height:100%;display:flex;flex-direction:column;transform-origin:top left}
+.rcard .jr{display:flex;align-items:center;gap:1.6cqw;margin-bottom:2.6cqw}
+.rcard .jr b{width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--reel-accent)}
+.rcard .jr span{font-family:var(--font-display);font-size:2.35cqw;letter-spacing:.12em;color:#9A8F86}
+.rcard .q{font-family:var(--font-display);font-size:4.6cqw;line-height:1.38;color:#26221E;margin-bottom:3.2cqw}
+.rcard .tiles{display:flex;gap:1.8cqw;margin-bottom:4.6cqw}
+.rcard .tile{flex:1;background:#F4EFE7;border-radius:1.8cqw;padding:2.2cqw 1cqw;text-align:center}
+.rcard .tile b{display:block;font-family:var(--font-display);font-size:3.5cqw;color:#3F3730;line-height:1.15}
+.rcard .tile i{font-style:normal;font-size:2.1cqw;color:#9A8F86}
+.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.4cqw}
+/* 막대 비교 */
+.rcard .bar .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5cqw}
+.rcard .bar .nm{font-size:2.9cqw;color:#4A423C}
+.rcard .bar .nm i{font-style:normal;color:#9A8F86;font-size:2.4cqw}
+.rcard .bar .vl{font-family:var(--font-display);font-size:4.4cqw;color:#D65A34}
+.rcard .bar.mute .vl{font-size:3.1cqw;color:#A79C92}
+.rcard .track{height:4.4cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
+.rcard .track em{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#F0855F,#E15A31)}
+.rcard .bar.mute .track em{background:#CFC6BB}
+/* 행 비교 (조건 × 결과) */
+.rcard .rw{display:flex;align-items:center;gap:3cqw;padding:2.8cqw 3.2cqw;border-radius:2.2cqw;background:#F7F2EA}
+.rcard .rw.hi{background:#FDEFE9}
+.rcard .rw .n{font-family:var(--font-display);font-size:5cqw;min-width:13cqw;color:#A79C92}
+.rcard .rw.hi .n{color:#D65A34}
+.rcard .rw .m{flex:1;display:flex;flex-direction:column;gap:1.2cqw;font-size:2.7cqw;color:#4A423C}
+.rcard .rw .m i{font-style:normal;display:flex;align-items:center;gap:1.4cqw}
+.rcard .mk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:2.2cqw;color:#fff;flex:0 0 auto;background:#5FA37C}
+.rcard .mk.no{background:#D08C7A}
+/* 과제 설명 띠 */
+.rcard .task{display:flex;align-items:center;gap:2.2cqw;background:#F4EFE7;border-radius:2cqw;
+  padding:2.4cqw 3cqw;margin-bottom:4cqw}
+.rcard .task .chips{display:flex;gap:1.2cqw}
+.rcard .task .chip{width:5.2cqw;height:6.6cqw;border-radius:1cqw;display:flex;align-items:center;
+  justify-content:center;font-size:3cqw;background:#BBD4E8}
+.rcard .task .chip+.chip{background:#F2B3A2}
+.rcard .task .ar{font-family:var(--font-display);font-size:3.4cqw;color:#B9AEA3}
+.rcard .task p{font-size:2.5cqw;color:#6E665D;line-height:1.45}
+.rcard .task p b{color:#3F3730}
+.rcard .src{margin-top:3.6cqw;padding-top:2.2cqw;border-top:1px solid #EDE6DC;
+  font-size:2.0cqw;color:#AFA69D;line-height:1.45}
+
+/* 🔴 입 모션 프레임 — **입만** 오려낸 투명 프레임이다 (2026-08-22).
+   처음엔 선생님을 통째로 얹었더니 실측 diff 가 얼굴이 아니라 **몸 전체**(635,846~1080,1427)
+   로 나왔다 — 그림자·가장자리 안티에일리어싱이 두 번 합성돼 테두리가 3Hz 로 진동한다.
+   그래서 `clip-path` 로 입 자리만 남긴다. 자리는 **이미지 자기 좌표의 %** 라 선생님을
+   화면 어디에 놓든 따라간다(레이아웃 값을 두 번 적지 않는다).
+   그림자는 끈다 — 오려낸 조각에 그림자가 붙으면 입 둘레가 어두워진다. */
+.frame.rc.mouthonly{background:none}
+.frame.rc.mouthonly .tchr{filter:none;clip-path:inset(43% 38% 48% 45%)}
