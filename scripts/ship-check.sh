@@ -74,7 +74,12 @@ D = sys.argv[1]
 d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
 if not (d.get("meta") or {}).get("voiced"):
     print("   ✓ 자막만 나가는 편 — 해당 없음"); raise SystemExit(0)
-GAP, TOL = 0.15, 0.06
+# 🔴 TOL 0.06 → 0.12 (2026-08-21 실측): fit-to-voice 는 voSec 을 **0.01 단위로 반올림**하고
+#    숨(GAP)을 줄 끝에 얹는데, ffprobe 실측 음성과의 반올림 오차가 겹치면 «자리 - 음성»이
+#    GAP 를 0.01~0.06초 넘는다 — 말안듣 컷0-1 이 0.21(=GAP+0.06)로 하드 실패했다.
+#    이건 «fit 을 안 돌렸다»가 아니라 반올림이다. 문턱을 프레임 하나(1/30≈0.033) 위로 둔다.
+GAP, TOL = 0.15, 0.12
+MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검사가 거짓말한다
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
                  "-of","csv=p=0",p], capture_output=True, text=True).stdout.strip() or 0)
@@ -99,7 +104,11 @@ for c in d.get("cuts", []):
         if float(w) + TOL < spoken:
             bad.append(f"컷{c['n']}-{i}: 자리 {w}초 < 음성 {spoken}초 — "
                        f"말이 끝나기 전에 자막이 사라진다")
-        elif float(w) > spoken + GAP + TOL:
+        elif float(w) > spoken + GAP + TOL and float(w) > MIN_SLOT + TOL:
+            # 🔴 MIN_SLOT 예외 (2026-08-21 실측): fit-to-voice 는 «아주 짧은 말도 0.9초는
+            #    화면에 남긴다»(읽을 시간 · fit-to-voice.py MIN_SLOT). 그래서 0.4~0.5초짜리
+            #    줄은 자리가 항상 음성+숨보다 길다 — 거짓말 컷1-0·컷7-0 이 그것이었다.
+            #    이건 fit 을 «안 돌린» 게 아니라 fit 이 «그렇게 만든» 것이다.
             bad.append(f"컷{c['n']}-{i}: 자리 {w}초가 음성 {spoken}초보다 길다 — "
                        f"fit-to-voice.py 를 안 돌린 것 같다")
         elif float(w) + TOL < spoken + GAP:

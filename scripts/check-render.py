@@ -315,9 +315,25 @@ def check_scene_layout(folder):
         # **원래 규칙(≥y740)으로도 잡힌다.** 그때 못 잡은 원인은 위치 판정이 아니라
         # 위의 「머리를 못 찾았다」였고, 그건 밝기 정규화로 고쳤다.
         if end >= LST_Y[0]:
+            # 🔴 근거 있는 수용 파일 — `scenes/cutN.r11-9.accept` (2026-08-21 · 거짓말 cut8).
+            #    머리(곱슬) 아랫변은 근사라, 옆머리가 볼 아래까지 오는 밀리에게 구조적으로
+            #    과격하다 — 6롤을 태우고도 y899 였는데 **판을 얹어 보니 눈이 온전**했다.
+            #    파일 안에 «판을 얹어 무엇을 봤는지» 근거가 있어야 하고(빈 파일은 무효),
+            #    수용은 조용히 넘어가지 않는다 — 매번 소리 내어 알린다. 오프 스위치가 아니라
+            #    «사람이 육안 판정을 마쳤다»는 기록이다 (check-layer2 와 같은 철학).
+            acc = os.path.join(sdir, name.replace(".png", ".r11-9.accept"))
+            try:
+                acc_why = open(acc, encoding="utf-8").read().strip()
+            except OSError:
+                acc_why = ""
+            if len(acc_why) >= 10:
+                print(f"   🔺 R11-9 {name}: 머리 아랫변 y{end} < 판 윗변 y{LST_Y[0]} 이지만 "
+                      f"**수용 파일**이 있다 — {acc_why[:80]}")
+                continue
             fails.append(f"R11-9 {name}: 머리 아랫변이 y{end} — 리스트 판 윗변 y{LST_Y[0]} 보다 "
                          f"아래다. **판이 얼굴을 덮는다.** 얼굴을 화면 상단 35% 위로 올려라 "
-                         f"(gen-scene.sh LAYOUT=list)")
+                         f"(gen-scene.sh LAYOUT=list). 판을 얹어 눈이 온전함을 확인했다면 "
+                         f"scenes/{name.replace('.png', '.r11-9.accept')} 에 근거를 적어라")
         elif end >= LST_Y[0] - HAIR_MARGIN:
             # 회색지대 — 기계가 턱을 못 재므로 **사람에게 넘긴다.** 머리 아랫변이 판에 가까우면
             # 턱·입이 판 아래일 수 있다. 판을 얹어 보는 게 유일하게 확실한 방법이다.
@@ -536,6 +552,10 @@ def check_reel(folder):
         #    F3 프레임 전부가 오탐된다 (2026-08-21 실측: 이 검사와 F3 판이 만난 첫 실전.
         #    2026-08-18 도입 당시 SC·드라마에서만 굴러 충돌이 안 드러났다).
         emph[LST_Y[0]:LST_Y[1] + 1, :] = False
+        # 🔴 연구 배지의 숫자도 코랄(<b>)이다 — 배지 프레임에서는 배지 존(자막 밴드 바로
+        #    위 ~ CAP_TOP_MIN)을 뺀다 (2026-08-21 실측: «268» y1311~1333 이 8px 걸렸다).
+        if p in badge_frames:
+            emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
