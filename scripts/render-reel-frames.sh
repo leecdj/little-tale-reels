@@ -190,7 +190,7 @@ rm -rf "$UDD"
 #    `|| true` 를 단 이유와 같다. 여기 빠뜨려서 렌더가 조용히 멈췄다).
 MANI="$( { perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
   --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --user-data-dir="$UDD" --virtual-time-budget=12000 --dump-dom \
+  --user-data-dir="$UDD" --virtual-time-budget=4000 --dump-dom \
   "http://localhost:$PORT/$RUN/_rfview.html?manifest=1&css=$CSSH" 2>/dev/null || true; } \
   | sed -n 's/.*<div id="stage">\(\[[^<]*\]\)<\/div>.*/\1/p' || true)"
 SKIP=""
@@ -275,7 +275,17 @@ done
 
 # 🔴 입 모션 프레임 (2026-08-22) — 연구 컷이 있는 편만. 선생님만 든 투명 프레임 두 장이다.
 # 컷마다 굽지 않는다: 연구 컷에서 선생님 자리는 전부 같으므로 편당 두 장이면 끝이다.
-if python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
+# 🔴 이 둘도 «바뀌었을 때만» 굽는다 (2026-08-23). 프레임을 28/28 건너뛰고도 4분이
+#    걸렸는데, 입 모션 2장 + CTA 조각을 무조건 다시 구웠기 때문이다(브라우저 3회).
+#    이들은 대본과 무관하고 **CSS·템플릿에만** 달려 있다 — 그 해시를 파일로 남겨 견준다.
+STAMP="$OUT/.assets-$CSSH"
+if [ -f "$STAMP" ] && [ -f "$OUT/f-mouth-m2.png" ]; then
+  echo "   ♻︎ 입 모션·CTA 조각 그대로 (CSS 안 바뀜)"
+  SKIP_ASSETS=1
+else
+  SKIP_ASSETS=0; rm -f "$OUT"/.assets-* ; : > "$STAMP"
+fi
+if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
   for MV in m1 m2; do
     rm -rf "$UDD"; SHOT="/tmp/lt-mouth-$$-$MV.png"
     perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
@@ -293,6 +303,7 @@ if python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.g
 fi
 
 # 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
+if [ "$SKIP_ASSETS" = "0" ]; then
 rm -rf "$UDD"; SHOT="/tmp/lt-ctap-$$.png"
 perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
   --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
@@ -303,7 +314,8 @@ perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-g
 if [ -f "$SHOT" ] && [ "$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")" = "rgba" ]; then
   mv "$SHOT" "$OUT/f-ctapulse.png"; echo "   ✨ CTA 펄스 조각"
 else
-  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패 — CTA 는 줌만 걸린다"
+  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패"
+fi
 fi
 
  — 폴더 루트로 꺼내 산출물로 만든다
