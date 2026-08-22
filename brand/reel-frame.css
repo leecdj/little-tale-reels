@@ -368,3 +368,55 @@
   opacity:.92;font-family:var(--font-display);font-size:2.9cqw;letter-spacing:.02em;
   padding:.9cqw 3cqw;border-radius:99px;white-space:nowrap}
 .evbadge b{color:var(--reel-accent);font-weight:normal}
+
+/* ══ 연구 카드 (F3 정보성 전용 · 2026-08-22 · ADR-0043) ═════════════════════
+   🔴 «연구 컨텐츠에는 항상 넣는다»(사용자 확정). 드라마(F1·F2·SC)에는 안 쓴다.
+   장면 그림 대신 카드가 화면을 채우고 리스트 판·보드는 이 구간에서 사라진다 —
+   판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니기 때문이다.
+   내용은 손으로 그리지 않는다: `meta.research` 에서 파생한다(템플릿이 조립).
+   자막 규격(T11 v3)은 그대로라 아랫변·크기·외곽선이 다른 컷과 같다. */
+.frame.rc{background:var(--paper, #EFE9E0)}
+.rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+  border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
+  padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr)}
+.rcard .jr{display:flex;align-items:center;gap:1.6cqw;margin-bottom:2.6cqw}
+.rcard .jr b{width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--reel-accent)}
+.rcard .jr span{font-family:var(--font-display);font-size:2.35cqw;letter-spacing:.12em;color:#9A8F86}
+.rcard .q{font-family:var(--font-display);font-size:4.6cqw;line-height:1.38;color:#26221E;margin-bottom:3.2cqw}
+.rcard .tiles{display:flex;gap:1.8cqw;margin-bottom:4.6cqw}
+.rcard .tile{flex:1;background:#F4EFE7;border-radius:1.8cqw;padding:2.2cqw 1cqw;text-align:center}
+.rcard .tile b{display:block;font-family:var(--font-display);font-size:3.5cqw;color:#3F3730;line-height:1.15}
+.rcard .tile i{font-style:normal;font-size:2.1cqw;color:#9A8F86}
+.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.4cqw}
+/* 막대 비교 */
+.rcard .bar .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5cqw}
+.rcard .bar .nm{font-size:2.9cqw;color:#4A423C}
+.rcard .bar .nm i{font-style:normal;color:#9A8F86;font-size:2.4cqw}
+.rcard .bar .vl{font-family:var(--font-display);font-size:4.4cqw;color:#D65A34}
+.rcard .bar.mute .vl{font-size:3.1cqw;color:#A79C92}
+.rcard .track{height:4.4cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
+.rcard .track em{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#F0855F,#E15A31)}
+.rcard .bar.mute .track em{background:#CFC6BB}
+/* 행 비교 (조건 × 결과) */
+.rcard .rw{display:flex;align-items:center;gap:3cqw;padding:2.8cqw 3.2cqw;border-radius:2.2cqw;background:#F7F2EA}
+.rcard .rw.hi{background:#FDEFE9}
+.rcard .rw .n{font-family:var(--font-display);font-size:5cqw;min-width:13cqw;color:#A79C92}
+.rcard .rw.hi .n{color:#D65A34}
+.rcard .rw .m{flex:1;display:flex;flex-direction:column;gap:1.2cqw;font-size:2.7cqw;color:#4A423C}
+.rcard .rw .m i{font-style:normal;display:flex;align-items:center;gap:1.4cqw}
+.rcard .mk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:2.2cqw;color:#fff;flex:0 0 auto;background:#5FA37C}
+.rcard .mk.no{background:#D08C7A}
+/* 과제 설명 띠 */
+.rcard .task{display:flex;align-items:center;gap:2.2cqw;background:#F4EFE7;border-radius:2cqw;
+  padding:2.4cqw 3cqw;margin-bottom:4cqw}
+.rcard .task .chips{display:flex;gap:1.2cqw}
+.rcard .task .chip{width:5.2cqw;height:6.6cqw;border-radius:1cqw;display:flex;align-items:center;
+  justify-content:center;font-size:3cqw;background:#BBD4E8}
+.rcard .task .chip+.chip{background:#F2B3A2}
+.rcard .task .ar{font-family:var(--font-display);font-size:3.4cqw;color:#B9AEA3}
+.rcard .task p{font-size:2.5cqw;color:#6E665D;line-height:1.45}
+.rcard .task p b{color:#3F3730}
+.rcard .src{margin-top:3.6cqw;padding-top:2.2cqw;border-top:1px solid #EDE6DC;
+  font-size:2.0cqw;color:#AFA69D;line-height:1.45}

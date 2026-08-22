@@ -520,7 +520,10 @@ def check(folder):
     # 🔴 F3 는 컷 수가 다르다 (ADR-0032 · 스펙 §4-2) — 한 항목이 2컷이라
     #    도입 3 + 항목 5×2 + 되짚 1 = 최대 14 다. 드라마는 그대로 5~8 이다.
     #    🔴 `fmt` 는 아직 아래(S12)에서 안 잡혔다 — meta 에서 직접 읽는다
-    lo, hi = (5, 14) if meta.get("format") == "F3" else (5, 8)
+    # 🔴 F3 상한에 «연구 구간»을 더한다 (2026-08-22 · ADR-0043). 도입3 + 항목5×3 + 되짚1 = 19 가
+    #    골격 상한이고, 연구 카드 컷은 그 위에 얹힌다 — 카드는 항목이 아니라 근거 제시 구간이다.
+    _rc = sum(1 for c in cuts if c.get("rcard"))
+    lo, hi = (5, 14 + _rc) if meta.get("format") == "F3" else (5, 8)
     if not (lo <= len(cuts) <= hi):
         err.append(f"S4 장면이 {len(cuts)}개 — {lo}~{hi}개여야 한다"
                    + (" (F3 는 항목당 2컷이라 더 많다 · ADR-0032)"
@@ -1019,6 +1022,10 @@ def check(folder):
 
     # ── S42. 같은 클립 인접 컷은 점프컷 ── ADR-0034 ①
     for _a, _b in zip(cuts, cuts[1:]):
+        # 🔴 연구 카드 컷은 클립을 안 쓴다 — 카드가 화면을 채운다 (ADR-0043).
+        #    점프컷은 «같은 클립의 다른 구간»을 가르는 규칙이라 적용 대상이 아니다.
+        if _a.get("rcard") or _b.get("rcard"):
+            continue
         if _a.get("clip", _a.get("n")) != _b.get("clip", _b.get("n")):
             continue
         _end = float(_a.get("clipFrom") or 0) + float(_a.get("sec") or 0)
@@ -1662,6 +1669,21 @@ def check(folder):
         err.append("S59 landing=resolved — 열린 착지(부모 투표)는 모든 릴스의 의무다 "
                    "(2026-08-21 사용자 재확정). 근거가 한쪽인 주제면 내용이 아니라 "
                    "**대응 방식·타이밍**으로 축을 바꿔 열어라 (REEL-GRAMMAR §4 ③)")
+
+    # ── S60. 연구 구간 ── F3 정보성 전용 (2026-08-22 · ADR-0043 · 사용자 «항상 넣는 걸로»).
+    #   자막 한 줄로 «3배 높아졌어요» 하는 것과 표본·조건·출처가 적힌 카드를 보여주는 것은
+    #   신뢰의 종류가 다르다. 드라마(F1·F2·SC)에는 걸지 않는다 — 재현물의 볼 이유는 거울이다.
+    if str(meta.get("format", "")).strip().upper() == "F3":
+        _rcs = [c for c in cuts if c.get("rcard")]
+        _res = meta.get("research")
+        if not _rcs or not isinstance(_res, dict):
+            print("   🔺 S60 연구 구간이 없다 — F3 는 항목 뒤·착지 앞에 «연구 카드» 구간을 둔다 "
+                  "(cuts[].rcard + meta.research · ADR-0043). 근거를 말로만 하면 «진짜»로 안 보인다")
+        else:
+            if not str(_res.get("src", "")).strip():
+                print("   🔺 S60 meta.research.src 가 비었다 — 카드 아래 출처 줄은 이 형식의 신뢰 장치다")
+            if not (_res.get("bars") or _res.get("rows")):
+                print("   🔺 S60 meta.research 에 bars·rows 가 없다 — 비교가 없으면 카드가 «그림»이 아니라 «글»이다")
 
     # ── S58. 훅 문형 기록 ── HOOK-BANK.md (2026-08-21 사용자 «A안» 확정).
     #   훅이 어느 문형에서 왔는지 slug 로 기록해야 게시 실측이 열렸을 때 문형별 성적이

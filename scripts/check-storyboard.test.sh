@@ -757,6 +757,14 @@ d["meta"]["side"] = 0
 d["meta"]["sideWhy"] = "기다리면 서로 어색해져서"' 2026-08-22)")" "계약 통과"
 t "신설일 이전 재고 resolved 는 면제 (S59)" "$(echo "$(run "$(mk s59_old "$DENS" 2026-08-20)")" | grep -c 'S59')" "^0$"
 
+# S60 — 연구 구간 (ADR-0043 · F3 전용 · 경고)
+t "F3 에 연구 구간이 없으면 경고한다 (S60)" "$(run "$(mk s60_none "$DENS")")" "S60 연구 구간이 없다"
+t "연구 구간이 있으면 조용하다 (S60)" "$(echo "$(run "$(mk s60_ok "$DENS"'
+d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
+  "rows":[{"n":"3세","items":[{"ok":True,"t":"말한다"}]}],"src":"출처 (2014)"}
+d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
+d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)')")" | grep -c 'S60')" "^0$"
+
 # R2 — 재건은 신설 규칙을 따른다: 밀도를 «스스로 들면» 옛 날짜(면제 대상)여도 검사한다.
 t "옛 날짜라도 밀도를 들면 검사한다 (R2)" "$(run "$(mk r2_selfdens "$DENS"'
 d["meta"]["density"]["source"] = "README.md"' 2026-08-17)")" "S54 .*근거 원장"
