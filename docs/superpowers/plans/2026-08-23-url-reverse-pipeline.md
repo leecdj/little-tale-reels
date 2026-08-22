@@ -336,6 +336,22 @@ cat > "$TMP/reel-noduration.json" <<'JSON'
 }
 JSON
 
+# ── 픽스처 5·6: 🔴 세 신호를 «따로» 건다 ────────────────────────────────────
+# 픽스처 4 는 _type 과 vcodec 을 «둘 다» 갖고 있어서, vcodec 절을 지워도 _type 절이
+# 대신 걸려 테스트가 통과한다 (2026-08-23 돌연변이 검사에서 실측). 세 신호 중 하나가
+# 조용히 죽어도 안 잡힌다는 뜻이다. 신호마다 단독으로 서는 픽스처를 따로 둔다.
+cat > "$TMP/vcodec-only.json" <<'JSON'
+{"id": "BBB", "webpage_url": "https://www.instagram.com/reel/BBB/",
+ "description": "", "like_count": 10, "comment_count": 1, "upload_date": "20260801",
+ "vcodec": "avc1.640028", "acodec": "mp4a.40.2", "ext": "mp4",
+ "width": 1080, "height": 1920}
+JSON
+cat > "$TMP/vcodec-none.json" <<'JSON'
+{"id": "CCC", "webpage_url": "https://www.instagram.com/p/CCC/",
+ "description": "", "like_count": 10, "comment_count": 1, "upload_date": "20260801",
+ "vcodec": "none", "acodec": "mp4a.40.2"}
+JSON
+
 run() { python3 scripts/ref-meta.py --fetched 2026-08-23 < "$1"; }
 
 echo "── 캐러셀"
@@ -370,6 +386,14 @@ OUT="$(run "$TMP/reel-noduration.json")"
 t "kind=video (duration 없어도)" "$OUT" '"kind": "video"'
 t "duration 은 null 로 둔다"     "$OUT" '"duration": null'
 t "해상도는 살린다"              "$OUT" '"height": 1920'
+
+echo "── 🔴 vcodec «단독»으로도 영상이 서야 한다 (_type·duration 둘 다 없음)"
+OUT="$(run "$TMP/vcodec-only.json")"
+t "vcodec 만으로 kind=video"     "$OUT" '"kind": "video"'
+
+echo "── 🔴 vcodec=none 은 영상이 아니다 (반대 방향)"
+OUT="$(run "$TMP/vcodec-none.json")"
+t "vcodec none 이면 kind=image"  "$OUT" '"kind": "image"'
 
 echo "── 🔴 댓글 본문은 절대 안 담는다 (ADR-0045 §3)"
 OUT="$(run "$TMP/carousel.json")"
