@@ -48,7 +48,7 @@ MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 # 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
-SPEED = float(os.environ.get("SPEED", "1.35"))
+SPEED = float(os.environ.get("SPEED", "1.6"))
 TAKES = int(os.environ.get("TAKES", "3"))
 
 
