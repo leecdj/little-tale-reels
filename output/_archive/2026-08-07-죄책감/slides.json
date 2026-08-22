@@ -3,11 +3,13 @@
   "type": "hook",
   "img": "/assets/guilt-01-hook.png",
   "kicker": "4~8세 부모님께",
-  "headline": "아이 재우고 나면\n못 해준 것만 보셨죠",
+  "headline": "아이 재우고 나면\n못 해준 것만 떠올라요",
   "punch": "안 채워줘도 괜찮아요",
   "sub": "저는 매일 밤 못 해준 걸 셌어요.",
   "imgPrompt": "Flat cartoon illustration, a dim bedroom at night, a child asleep under a blanket, her father sitting on the floor beside the bed in the doorway light, looking at her with a tired thoughtful face, one hand on the mattress, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, and Dad with SHORT DARK BROWN hair and a warm friendly face, wearing a LIGHT BLUE SHIRT with sleeves rolled up and grey trousers, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, TALL VERTICAL PORTRAIT composition, the figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 3:4 · 배경: scene",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H5",
+  "imgPos": "22% 44%"
  },
  {
   "type": "checklist",
@@ -81,8 +83,7 @@
    "“어떻게 하다가 그렇게 됐어?”",
    "==“그거 이야기로 만들어볼까?”=="
   ],
-  "imgPrompt": "Flat cartoon illustration, a living room floor in the evening, a child alone building a tower out of cushions and socks, absorbed and inventive, warm lamp light, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 16:9 · 배경: scene",
-  "foot": "그 집 아이는 혼자 뭘 하고 놀았다고 하나요?"
+  "imgPrompt": "Flat cartoon illustration, a living room floor in the evening, a child alone building a tower out of cushions and socks, absorbed and inventive, warm lamp light, Milli the 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears) wearing a yellow raincoat and red rain boots, warm pastel palette, thick clean outlines, flat cartoon, exactly two arms each, no text, wide horizontal composition\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 16:9 · 배경: scene"
  },
  {
   "type": "cta",

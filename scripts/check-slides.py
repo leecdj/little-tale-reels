@@ -84,6 +84,8 @@ CAPTION_SANCTUARY = [
 #   ⚠️ "1장 스타일 번갈기"는 넣지 않는다. 2026-08-06 폐기됐다(1장은 hook 팝업북 고정,
 #      RECIPES.md 규칙 2). 폐기된 규칙을 코드로 되살리면 문서와 코드가 싸운다.
 HIST_N = 3
+# 유효한 훅 레이아웃. H3(가운데 띠)·H7(대각 분할)은 설계·렌더 뒤 폐기됐고 번호를 재사용하지 않는다.
+LAYOUTS_OK = ("H1", "H2", "H4", "H5", "H6")
 
 
 def load_log(path):
@@ -122,27 +124,66 @@ def load_log(path):
 
 
 def hook_signature(slides):
-    """훅의 (유형, 마지막 줄 끝 2글자)를 뽑는다 — 규칙 A7·A8 과 로그 기록용.
+    """훅의 (유형, 마지막 줄 끝 2글자, 레이아웃)을 뽑는다 — 규칙 A7·A8·A9 와 로그 기록용.
 
     끝 2글자는 **종결 어미의 근사치**다. 형태소 분석기가 없어서 쓰는 대용이고,
     실측(2026-08-16)에서 잡으려던 것 — 재고 11편이 전부 `…셨죠` 로 끝난 것 — 은 이걸로 잡힌다.
     완벽하진 않다는 사실은 `docs/HOOKS.md` §5 에 적어뒀다.
+
+    레이아웃(2026-08-19 추가)은 **워딩 유형과 다른 축이다.** 묶지 않는다 —
+    묶으면 SCORECARD T2(거울형 vs 선언형) 판정이 오염된다(스펙 §7).
     """
     if not slides:
-        return None, None
+        return None, None, None
     h = slides[0]
     if h.get("type") not in ("hook", "cover"):
-        return None, None
+        return None, None, None
     ht = str(h.get("hook_type", "")).strip() or None
+    hl = str(h.get("hook_layout", "")).strip() or None
     raw = str(h.get("headline") or h.get("title") or "")
     lines = [l.strip() for l in raw.split("\n") if l.strip()]
     if not lines:
-        return ht, None
+        return ht, None, hl
     tail = re.sub(r'[^\w가-힣]+$', "", lines[-1])
-    return ht, (tail[-2:] if len(tail) >= 2 else None)
+    return ht, (tail[-2:] if len(tail) >= 2 else None), hl
 
 
-def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
+def log_key(e):
+    """한 편을 식별하는 키.
+
+    `check_history` 의 «자기 제외» 와 `--append-log` 의 «중복 방지» 가 **같은 정의**를
+    써야 한다 — 어긋나면 한쪽은 자기 줄을 빼는데 다른 쪽은 또 쌓아서, 로그에는 같은 편이
+    두 줄인데 판정은 멀쩡해 보인다(그 상태로 viz-coverage 만 2편으로 센다).
+    """
+    return (e.get("date"), e.get("subtopic"), e.get("title"))
+
+
+def log_keys_raw(path):
+    """로그에 이미 실린 편들의 키 집합.
+
+    `load_log()` 와 달리 intro 줄도 **센다** — 여기 목적은 다양성 판정이 아니라
+    "이미 적혔는가" 이므로 계급을 가릴 이유가 없다. 깨진 줄은 load_log 와 같은 방식으로
+    조용히 건너뛴다(그 한 줄 때문에 append 가 멈추면 안 된다).
+    """
+    keys = set()
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(e, dict):
+                    keys.add(log_key(e))
+    except FileNotFoundError:
+        pass
+    return keys
+
+
+def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout=None):
     """최근 편들과 겹치는지 본다. `(실패 목록, 경고 목록)` 을 낸다.
 
     🔴 2026-08-18: 반환이 실패 하나였는데 A7-2(3극 밖 훅 유형)가 «막을 일은 아니지만
@@ -162,9 +203,8 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
     #   한 번 통과해 --append-log 로 기록된 편을 다시 검사하면 **자기 줄과 비교해서** A1·A4·A5·A6
     #   가 전부 실패한다. daily-run.sh:107 은 drafts/ 의 모든 폴더를 매일 검사하므로,
     #   초안이 하루 안에 승인되지 않으면 다음날부터 폰 전송이 끊긴다 — fail-closed 사고다.
-    key = (meta.get("date"), meta.get("subtopic"), meta.get("title"))
-    log = [e for e in log
-           if (e.get("date"), e.get("subtopic"), e.get("title")) != key]
+    key = log_key(meta)
+    log = [e for e in log if log_key(e) != key]
     recent = log[-HIST_N:]
     prev = log[-1] if log else None
 
@@ -247,6 +287,31 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind=""):
         if hook_end and hook_end in prev_ends:
             fails.append(f"A8 훅 어미: 제목 마지막 줄이 «…{hook_end}» 로 끝나는데 최근 {HOOK_N}편 "
                          f"{['…'+e for e in prev_ends]} 와 겹침 — 어미를 돌릴 것 (docs/HOOKS.md §5)")
+
+        # ── A9 훅 레이아웃 (2026-08-19 신설 — 훅 레이아웃 스펙 §5-1) ──
+        #   실측: 재고 훅 9편을 실제 프로필 그리드(3열·칸당 360px·3:4)로 재현하니
+        #   현행 판 6칸의 매스가 픽셀 단위로 같았다. 종이색도 하나로 고정이라 색조까지 같다.
+        #   🔴 창을 3편으로 잡는다 — 5안이므로 3편을 빼도 후보가 2개 남는다.
+        #      A7(훅 유형)이 2편인 건 3극뿐이라 3편 창이면 남는 게 0이 되기 때문이고,
+        #      여기는 안이 5개라 그 문제가 없다.
+        #   🔴 순수 난수를 쓰지 않는다 — 난수는 연속 중복을 낸다.
+        LAYOUT_N = 3
+        if hook_layout:
+            if hook_layout not in LAYOUTS_OK:
+                fails.append(
+                    f"A9 훅 레이아웃: «{hook_layout}» 은 유효한 안이 아닙니다 "
+                    f"(H3·H7 은 폐기됐고 번호는 재사용하지 않습니다). "
+                    f"쓸 수 있는 값: {', '.join(LAYOUTS_OK)}")
+            else:
+                prev_layouts = [e.get("hook_layout") for e in log[-LAYOUT_N:]
+                                if e.get("hook_layout")]
+                if hook_layout in prev_layouts:
+                    left = [x for x in LAYOUTS_OK if x not in prev_layouts]
+                    fails.append(
+                        f"A9 훅 레이아웃: «{hook_layout}» 이 최근 {LAYOUT_N}편 {prev_layouts} 에 "
+                        f"이미 있음 — 남은 후보 {left} 중에서 고를 것. "
+                        f"어느 쪽이 그림에 맞는지는 "
+                        f"`python3 scripts/measure-hook-art.py <훅 그림>` 이 점수로 알려줍니다")
 
     return fails, warns
 
@@ -484,8 +549,8 @@ def check(folder, log_path="data/log.jsonl"):
     # 5. 이력 규칙 — meta.json 이 있어야 판정된다. 없으면 지어내지 말고 사람에게 넘긴다.
     #    🔴 위에서 이미 파싱한 meta_obj 를 재사용한다 — 같은 파일을 다시 열지 않는다.
     if meta_obj is not None:
-        _ht, _he = hook_signature(slides)
-        _hist_f, _hist_w = check_history(meta_obj, load_log(log_path), _ht, _he, kind)
+        _ht, _he, _hl = hook_signature(slides)
+        _hist_f, _hist_w = check_history(meta_obj, load_log(log_path), _ht, _he, kind, _hl)
         fails += _hist_f
         warns += _hist_w
     elif meta_broken:
@@ -982,6 +1047,29 @@ def check(folder, log_path="data/log.jsonl"):
                 fails.append(f"22 라벨: hook_type «{ht}» 가 SWIPE-FILE 후킹 라이브러리에 없습니다 — "
                              "새 유형이면 그 표에 줄을 먼저 추가하세요")
 
+    # 40. 훅 레이아웃 라벨 (2026-08-19 신설 — ADR-0038 뒤 사용자 지적).
+    #   🔴 왜 필수인가: A9(로테이션)는 `if hook_layout:` 가드 안에 있어서 **값이 있을 때만**
+    #   발화한다. 그래서 필드를 그냥 빼면 게이트가 한 마디도 안 하고 템플릿이 조용히 H1 으로
+    #   떨어뜨린다 — 훅이 옛날처럼 하나로 돌아간다. 다양성이 «강제»가 아니라 «성의»에 달리면
+    #   바쁜 날 한 번 빠지고 그다음부터 안 적힌다.
+    #   형제 필드 hook_type 은 규칙 22 가 이미 같은 방식으로 막고 있다 — 그 모양에 맞춘다.
+    #   🔴 `cover` 는 제외한다. 템플릿에서 hook_layout 을 읽는 건 `s.type === "hook"` 분기
+    #      하나뿐이고 cover 분기는 아예 안 읽는다(R7 이 같은 이유로 == "hook" 을 썼다).
+    if hook_slide.get("type") == "hook":
+        hl_label = str(hook_slide.get("hook_layout", "")).strip()
+        if not hl_label:
+            fails.append("40 훅 레이아웃: 1장에 hook_layout 이 없습니다 — "
+                         f"{', '.join(LAYOUTS_OK)} 중 하나를 적으세요. 비워두면 A9 가 안 걸리고 "
+                         "H1 으로 조용히 렌더돼 훅이 매번 같아집니다 "
+                         "(고르는 법: .claude/skills/make-cardnews/SKILL.md Phase 4-1)")
+        elif hl_label == "H5" and " " not in str(hook_slide.get("imgPos", "")).strip():
+            # H5 는 보이는 폭이 460px 뿐이라 가로값이 없으면 밀리가 종이 패널에 가린다.
+            # 템플릿이 trim 먼저 하므로(cardnews.html) 여기서도 trim 뒤에 공백을 본다.
+            fails.append("40 훅 레이아웃: H5 인데 imgPos 에 가로값이 없습니다 — "
+                         "밀리가 종이에 가립니다. "
+                         "`python3 scripts/measure-hook-art.py <훅 그림>` 의 H5 imgPos 값을 "
+                         '"91% 44%" 꼴로 적으세요(가로는 측정값, 세로는 44%)')
+
     # 26. CTA 약속 라벨 (T5) — negative(안 하는 것) | regular(정기성) | none
     cta_slide = next((s for s in slides if s.get("type") == "cta"), None)
     if cta_slide is not None:
@@ -1244,32 +1332,11 @@ def check(folder, log_path="data/log.jsonl"):
                      f"({', '.join(str(x)+'장' for x in q_slides)}) — 되묻기 장이 묻힙니다. "
                      "토론형이라도 질문은 아껴 씁니다")
 
-    # 35. 정보형 편도 **본문에서** 댓글창을 연다 (2026-08-18 신설 · 사용자 확정).
-    #   계정이 부모들의 토론장인데 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션과
-    #   첫 댓글에만 질문이 있고 **8장 안에는 없었다.** 그러면 편마다 계정 성격이 갈린다.
-    #   🔴 토론형처럼 «판정을 미루라»는 게 아니다. 처방은 그대로 주고 **착지 장을 되묻기로
-    #      닫는다** — 정보형 = 처방 + 되묻기 · 토론형 = 갈림길 + 판정 유보.
-    #   자리: `list`·`checklist` 는 `foot`, `note` 는 `text` 가 자연스럽다. 어느 필드든
-    #   착지 장의 산문 하나가 물음표로 끝나면 통과다 — 자리를 못박으면 레시피마다 싸운다.
-    #   🔴 첫 댓글과 **각도를 가른다**: 본문은 «그 집 아이는?», 첫 댓글은 «다른 집은?».
-    #      같은 걸 두 번 물으면 둘 다 흐려진다(규칙 33 과 같은 이유).
-    if recipe and recipe != DEBATE_RECIPE and len(slides) >= 2:
-        land = slides[-2]
-        n = len(slides) - 1
-        prose = [str(v) for k, v in land.items() if k in PROSE_KEYS and isinstance(v, str)]
-        prose += [str(x) for x in land.get("items", []) if isinstance(x, str)]
-        q = [p for p in prose if p.rstrip().endswith("?")]
-        if not q:
-            fails.append(f"35 갈림 질문: {n}장(착지)이 질문으로 안 닫힙니다 — 정보형도 본문에서 "
-                         "댓글창을 엽니다. `list`·`checklist` 는 foot, `note` 는 text 에 답니다")
-        elif not any(x.count("까요") >= 2 for x in q):
-            # 🔴 «질문이면 된다»가 아니다 (2026-08-18 사용자 지적). 계정의 목적이 토론인데
-            #   「그 집 아이는 뭐라고 하나요?」는 **사례 나열**이지 토론이 아니다.
-            #   토론은 **부모가 편을 나눌 수 있는** 질문이어야 한다 — 「A할까요, B할까요?」
-            #   두 갈래가 문장에 보이는지는 기계로 잴 수 있다: 「까요」가 두 번.
-            fails.append(f"35 갈림 질문: {n}장(착지)의 질문에 **두 갈래가 안 보입니다** — "
-                         f"«{q[-1]}». 「A할까요, B할까요?」처럼 부모가 편을 나눌 수 있게 씁니다 "
-                         "(사례를 묻는 질문은 토론이 아닙니다)")
+    # 🔴 규칙 35(착지 되묻기)는 2026-08-19 삭제됐다 — ADR-0036.
+    #   하루 만에 뗀 이유: 규칙이 요구하는 형태(「A할까요, B할까요?」)와 사용자가 읽히는
+    #   형태(짧은 한 박자)가 양립하지 않았다. 재고 11편이 전부 걸렸고, 사용자 판정은
+    #   「7편은 착지 질문이 아예 없는 게 낫다」였다. 되묻기 자체는 폐기가 아니라 «필요할 때만»이다.
+    #   🔴 다시 심으려거든 ADR-0036 의 Alternatives 를 먼저 읽어라 — 셋 다 검토하고 뺀 것이다.
 
     # 32. 배경 토큰이 살아 있는가 (2026-08-18 신설).
     #   `bg` 는 렌더러에서 `.bg-{값}` 클래스가 된다(cardnews.html:46-52). 죽은 이름을 쓰면
@@ -1393,17 +1460,28 @@ def main():
         if str(record.get("kind", "")).strip() == "intro":
             if not a.quiet:
                 print(f"   ⏭️  intro — 다양성 이력에 기록하지 않습니다 (ADR-0024)")
+        # 🔴 멱등 — 같은 편을 두 번 적지 않는다 (2026-08-18).
+        #   Phase 4-9(텍스트 왕복)는 되박기마다 check-slides.py 를 다시 돌린다. 그 재실행이
+        #   --append-log 를 달고 있으면 한 편이 로그에 여러 줄이 된다. 판정 쪽은 자기 줄을
+        #   빼서(check_history) 멀쩡해 보이는데 viz-coverage 만 조용히 2편·3편으로 세는,
+        #   가장 늦게 발견되는 종류의 어긋남이다. 그래서 «절차로 한 번만 부르기»에 기대지
+        #   않고 스크립트가 막는다 (PRINCIPLES P0 — 규율이 아니라 구조).
+        elif log_key(record) in log_keys_raw(a.log):
+            if not a.quiet:
+                print(f"   ⏭️  이미 기록된 편 — 로그를 건드리지 않습니다 ({a.log})")
         else:
             # 🔴 훅 서명을 로그에 같이 싣는다 — A7·A8 이 다음 편에서 이걸 읽는다.
             #    meta.json 에 중복 저장하지 않는 이유: 훅 유형의 원본은 slides.json 이고,
             #    두 곳에 적으면 어긋나는 순간 낡은 쪽으로 판단한다.
             try:
                 _sl = json.load(open(os.path.join(a.folder, "slides.json"), encoding="utf-8"))
-                _ht, _he = hook_signature(_sl)
+                _ht, _he, _hl = hook_signature(_sl)
                 if _ht:
                     record["hook_type"] = _ht
                 if _he:
                     record["hook_ending"] = _he
+                if _hl:
+                    record["hook_layout"] = _hl
             except (OSError, ValueError):
                 pass
             with open(a.log, "a", encoding="utf-8") as f:

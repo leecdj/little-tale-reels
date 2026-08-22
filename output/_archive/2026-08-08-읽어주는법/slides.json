@@ -3,12 +3,13 @@
   "type": "hook",
   "img": "/assets/read-01-hook.png",
   "kicker": "4~8세 부모님께",
-  "headline": "“TV 하나만 더 보자”\n결국 또 틀어주셨죠",
+  "headline": "“TV 한 편만 더!”\n결국 또 틀어주셨나요",
   "punch": "그 영상도 이야기 한 편이에요",
   "sub": "저도 어제는 그냥 하나 더 눌렀어요.",
   "imgPrompt": "Flat cartoon illustration, a living room at night lit only by a soft pale blue-white glow that comes from OFF-FRAME on the left; the screen itself is completely outside the frame and must NOT be drawn, so there is no television, no tablet, no phone and no glowing rectangle anywhere in the picture, only the light it casts. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots, sits cross-legged on a round rug in the foreground facing that off-frame light, her face and the front of her raincoat lit cool blue, mouth slightly open, completely absorbed, exactly two arms and two legs. Behind her and clearly further away, Dad with SHORT DARK BROWN hair, ROUND GLASSES and a LIGHT BLUE KNIT SWEATER stands in the warm yellow kitchen doorway holding a dish towel, his body half turned back toward the kitchen, face seen in three-quarter profile, tired but kind, exactly two arms and two legs. Leave a clear stretch of dark empty floor between the two figures so the distance between them reads at a glance. Warm pastel palette with one cool pool of light on the child's side, thick clean brown outlines, flat cartoon, cel shading. TALL VERTICAL PORTRAIT composition, both figures placed in the upper half, the lower third left as quiet empty floor so a caption can sit there. No text, no letters, no numbers, no logos, no cartoon characters printed on any surface.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene\n\n[2026-08-08 제작 메모 — 실제 출고본은 9:16 생성분을 가로로 넓힌 것이다]\n· 9:16(674x1198) 로 생성했다. 카피의 imgPrompt 원문 그대로, 수정 없음.\n· 9:16 을 4:5 캔버스에 object-fit:cover 로 깔면 세로 30%가 날아간다.\n  그 크롭에서 아빠 정수리가 잘리고, 크롭량을 줄이면 이번엔 밀리 입이 타겟 배지에 가렸다.\n  세로 이동만으로는 둘을 동시에 살릴 수 없다(둘의 간격이 창보다 길다).\n· 그래서 좌우를 각 63px **가장자리 복제**로 넓혀 674x1198 → 800x1198 로 만들었다.\n  이러면 cover 배율이 내려가 세로가 더 들어온다 → 아빠 정수리 여백 43px · 밀리 입이 배지 위 68px.\n  넓힌 띠는 평평한 벽·소파·바닥이라 화면에서 프레임 밖 연장으로 읽힌다(좌우 끝 실측 확인).\n· 원본(넓히기 전, 하단 미절단)은 brand/_versions/read-01-hook.2026-08-08.uncropped.png.\n· 3:4 · 4:5 재생성도 각 1회 했으나 3:4 는 스크립트 센터크롭에 아빠 몸이 잘렸고,\n  4:5 는 잘림은 없었지만 밀리 입이 배지에 가리고 화면이 어두워 기각했다.",
   "imgPos": "20%",
-  "hook_type": "거울-선언 복합형"
+  "hook_type": "거울-선언 복합형",
+  "hook_layout": "H2"
  },
  {
   "type": "quote",
@@ -82,7 +83,7 @@
    "==“나 그거 안 봤는데, 어떻게 됐어?”==",
    "아이 말이 영상이랑 달라도 고치지 않아요"
   ],
-  "foot": "같은 저녁인데, 끝나고 [[말하는 사람]]이 아이가 돼요.\n그 집 아이는 영상 얘기를 어떻게 들려주나요?"
+  "foot": "같은 저녁인데, 끝나고 [[말하는 사람]]이 아이가 돼요."
  },
  {
   "type": "cta",

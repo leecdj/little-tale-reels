@@ -347,15 +347,61 @@ Agent(subagent_type="manuscript-referee")
 - `slide1_style` 필드는 없다 — 1장은 `hook` 고정이다 (RECIPES 규칙 2 폐기). ~~풀블리드~~ 🔴 폐기(2026-08-15)
   — 지금은 그림 960px + 찢어 붙인 종이 453px다
 
+## Phase 4-1: 훅 레이아웃 고르기 (그림 나온 뒤, 렌더 전)
+
+레이아웃은 **훅 그림이 나온 뒤에** 고른다 — 어느 안이 맞는지가 그림 구도에 달렸다.
+H5(좌우 분할)는 밀리가 한쪽에 몰려야 스트립에 들어오고, H4(폴라로이드)는 반대로 가운데
+있어야 정사각 크롭에 들어온다.
+
+1. **후보를 좁힌다** — `data/log.jsonl` 최근 3편에 쓴 안을 뺀다(A9). H1·H2·H4·H5·H6 5안
+   (H3·H7은 폐기됐고 번호를 재사용하지 않는다) 중 2개 이상이 남는다.
+2. **그림을 보고 고른다.** 🔴 기계가 점수로 골라주지 않는다 — 점수는 2026-08-19 폐기했다
+   (ADR-0038). 누운 자세를 못 보고 머리색이 탁하면 검출도 실패해서, 정작 판단이 갈리는
+   자리에서 틀렸다. 사람이 그림을 보면 2초다.
+3. 고른 값을 `slides.json` 1장의 `hook_layout`에 적는다. 비워두면 H1로 떨어진다.
+4. **H5를 골랐을 때만** 가로 크롭값을 잰다 — 이건 손계산이 성가시다:
+   ```
+   python3 scripts/measure-hook-art.py brand/assets/{slug}-01-hook.png
+   ```
+   (Pillow·numpy 필요. 기본 python3엔 없다 — 둘이 있는 python3을 쓰거나 `pip install pillow numpy`.)
+   출력의 `H5 imgPos:` 값을 `"91% 44%"` 꼴로 적는다(가로는 측정값, 세로는 44% 고정).
+   없으면 밀리가 종이에 가린다.
+
+🔴 렌더한 1장을 눈으로 본다. 아니다 싶으면 다른 후보로 바꾼다 — A9만 어기지 않으면 된다.
+
+🔴 `hook_type`(거울형·선언형·거울-선언 복합형)과 묶지 않는다 — 다른 축이다. 묶으면
+`docs/SCORECARD.md` T2 표본 판정이 오염된다.
+
 ## Phase 4-2: 렌더 검수 (픽셀 게이트)
 
 렌더된 PNG를 실제로 검사한다. Phase 3-5는 텍스트만 봐서 **렌더가 통째로 실패해도 몰랐다**
 (2026-08-06: 로컬 서버가 죽어 Chrome 에러 페이지가 `slide-7.png`로 저장됨).
 
 ```bash
-python3 scripts/check-slides.py  output/drafts/{slug}   # 텍스트 (Phase 3-5 재확인)
-python3 scripts/check-render.py  output/drafts/{slug}   # 픽셀
+python3 scripts/check-slides.py --append-log output/drafts/{slug}   # 텍스트 (Phase 3-5 재확인) + 이력 적재
+python3 scripts/check-render.py              output/drafts/{slug}   # 픽셀
 ```
+
+### 🔴 `--append-log` 를 빼지 않는다 — 이게 이력이 쌓이는 **유일한** 지점이다 (2026-08-18)
+
+`data/log.jsonl` 은 다음 편의 판정 근거다. `check-slides.py` 의 **A1**(최근 3편과 다른 레시피)·
+**A5**(서브토픽 중복)·**A6**(직전 편과 다른 질감)·**A7·A8**(훅 로테이션)이 전부 이 파일을 읽고,
+`viz-coverage.py` 의 커버리지 맵도 이 파일만 본다.
+
+**로그에 없는 편은 "만들지 않은 편"이다.** 그래서 다음 편이 같은 레시피·같은 서브토픽을
+그대로 다시 쓰는데 게이트는 통과시킨다 — 규칙이 있는데 안 걸리는, 가장 나쁜 실패다.
+
+> 실제로 났다: `2026-08-18-말이안되는이야기`(P1/이야기 만들기·R3)가 렌더까지 끝났는데
+> 로그에 한 줄도 없었다. **원인은 사람의 실수가 아니라 절차의 구멍이다** — `--append-log`
+> 는 처음부터 있었지만 **어느 단계에서도 부르지 않아서**, 로그는 누가 기억해서 손으로
+> 채워야 하는 파일이었다(PRINCIPLES **P0** 위반 신호 그대로).
+
+- `meta.json` 이 없거나 검수에 **실패하면 적재되지 않는다** — 통과한 편만 다음 편의 기준이 된다.
+- **같은 편은 두 번 안 쌓인다.** Phase 4-9(텍스트 왕복)에서 몇 번을 되돌려 다시 돌려도 안전하다
+  — 스크립트가 `(date, subtopic, title)` 로 막는다. 그래서 재실행 때 플래그를 뺄 필요가 없다.
+- `hook_type`·`hook_ending` 은 **적을 필요 없다.** `slides.json` 1장에서 스크립트가 뽑아 같이 싣는다
+  (원본은 `slides.json` 하나 — `meta.json` 에 또 적으면 어긋나는 순간 낡은 쪽으로 판단한다).
+- `kind:"intro"` 인 편은 일부러 안 쌓는다([ADR-0024](../../../docs/decisions/0024-intro-class-pinned-trio.md)).
 
 `check-render.py`가 보는 것 — R1 치수 1080×1350 · R2 **렌더 실패**(순백 배경 = 에러 페이지) ·
 R3 PNG 장수 = slides.json 장수 · R4 `img`/`art` 참조 파일 실재(404 방지) ·

@@ -264,7 +264,10 @@ _SYNC="
 _seen = set()
 for c in cuts:
     if c.get(\"rank\") and c[\"rank\"] not in _seen:
-        _seen.add(c[\"rank\"]); c[\"vo\"] = c[\"label\"].split(chr(10))
+        _seen.add(c[\"rank\"])
+        _rk = c[\"rank\"]
+        _o = f\"{_rk}위\" if d[\"meta\"].get(\"listKind\") == \"rank\" else {1: \"첫째\", 2: \"둘째\", 3: \"셋째\"}[_rk]
+        _ln = c[\"label\"].split(chr(10)); _ln[0] = _o + \", \" + _ln[0]; c[\"vo\"] = _ln
 "
 F3='d["meta"]["format"] = "F3"
 d["meta"]["listKind"] = "rank"
@@ -273,7 +276,8 @@ del cuts[2:]
 # 🔴 새 골격 — 항목마다 [호명][실물][해석] 세 컷 (ADR-0044).
 _LB = {3: "먼저 감추기", 2: "척하기", 1: "맞춰주기"}
 for i, r in enumerate([3, 2, 1]):
-    cuts.append(dict(_base, n=2 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=[_LB[r]]))
+    cuts.append(dict(_base, n=2 + i * 3, rank=r, label=_LB[r], sec=2.0,
+                     vo=[f"{r}위, " + _LB[r]]))
     cuts.append(dict(_base, n=3 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["\"이렇게 말해\""]))
     cuts.append(dict(_base, n=4 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["이런 마음이라서요"]))
 cuts.append(dict(_base, n=11, sec=2.0, vo=["이것도 정말 반항일까요?"]))
@@ -319,7 +323,8 @@ _base = dict(cuts[2])
 del cuts[2:]
 _LB = {1: "먼저 감추기", 2: "척하기", 3: "맞춰주기"}
 for i, r in enumerate([1, 2, 3]):
-    cuts.append(dict(_base, n=2 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=[_LB[r]]))
+    cuts.append(dict(_base, n=2 + i * 3, rank=r, label=_LB[r], sec=2.0,
+                     vo=[{1: "첫째, ", 2: "둘째, ", 3: "셋째, "}[r] + _LB[r]]))
     cuts.append(dict(_base, n=3 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["\"이렇게 말해\""]))
     cuts.append(dict(_base, n=4 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["이런 마음이라서요"]))
 cuts.append(dict(_base, n=11, sec=2.0, vo=["이것도 정말 반항일까요?"]))
@@ -365,12 +370,16 @@ cuts[6][\"vo\"] = [\"이렇게 말해요\"]")")" \
   "S24 컷6 실물 컷 자막이 인용이 아니다"
 # 🔴 리스트 판이 순위를 보여주므로 자막에 번호를 또 넣으면 중복이다.
 #    레퍼런스는 판이 없어서 말로 불렀다 — 원본의 «보상 장치»를 같이 베끼면 안 된다.
-t "자막의 «N위는» 호명을 잡는다" \
-  "$(run "$(mk f3_hail "$F3
-cuts[5][\"vo\"] = [\"2위는 이런 마음이라서\"]")")" \
-  "순위는 \*\*리스트 판\*\*이 보여준다"
-# 🔴 옛 규칙(「자막이 1줄이면 잡는다」)은 죽었다 — 이제 **1줄이 규격**이다(ITEM_LINES 1,1).
-#    같은 것을 지키는 새 규칙이 S39 다: 융합 줄에 인과 표지가 없으면 이유가 빠진 것이다.
+# 🔴 규칙이 뒤집혔다 (2026-08-23 · S24-c) — 서수는 «쓰지 마라»가 아니라 «반드시 써라».
+# 레퍼런스 실측에서 판을 띄운 채로 「5위, 극단적인 표현 쓰기」라고 **말한다**.
+t "호명에 서수가 없으면 잡는다 (S24-c)" \
+  "$(run "$(mk f3_noord "$F3
+cuts[2][\"vo\"] = [cuts[2][\"label\"]]")")" \
+  "호명이 서수로 시작하지 않는다"
+t "서수가 호명 아닌 컷에 있으면 잡는다 (S24-c)" \
+  "$(run "$(mk f3_ordmid "$F3
+cuts[3][\"vo\"] = [\"2위, 이런 마음이라서\"]")")" \
+  "서수가 호명 컷이 아닌 곳에"
 t "이유가 빠진 항목을 잡는다" \
   "$(run "$(mk f3_noreason "$F3
 cuts[7][\"vo\"] = [\"이럴 때 이런 마음이에요\"]")")" \
@@ -512,13 +521,13 @@ d["meta"]["listKind"] = "list"
 d["cuts"] = [
     {"n": 0, "kind": "scene", "seg": "H", "sec": 2.0, "motion": "옷자락을 꽉 쥔다.", "scene": "현관 앞", "emotion": "이별", "mirror": True, "vo": ["거짓말하는 순간 3가지"]},
     {"n": 1, "kind": "scene", "seg": "P", "sec": 2.0, "motion": "엄마가 몸을 돌린다.", "scene": "현관", "emotion": "좌절", "vo": ["마지막까지 보면 다 알아요"]},
-    {"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["몰래 숨기려 하기"]},
+    {"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["첫째, 몰래 숨기려 하기"]},
     {"n": 3, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["\"나 안 그랬어\""]},
     {"n": 4, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["장난감을 숨기려고요"]},
-    {"n": 5, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["웃어 넘기려 하기"]},
+    {"n": 5, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["둘째, 웃어 넘기려 하기"]},
     {"n": 6, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["\"이건 원래 그래\""]},
     {"n": 7, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["혼날까 봐 웃거든요"]},
-    {"n": 8, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["동생 탓을 하기"]},
+    {"n": 8, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["셋째, 동생 탓을 하기"]},
     {"n": 9, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["\"동생이 그랬어\""]},
     {"n": 10, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["책임지기 싫어서요"]},
     {"n": 11, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "눈을 마주친다.", "scene": "거실", "emotion": "궁금", "vo": ["우리 아이는 언제 그럴까요?"]},

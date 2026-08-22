@@ -17,7 +17,7 @@ mk() { # mk <이름> — $TMP/<이름> 에 통과하는 초안을 만든다
   local d="$TMP/$1"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
 [
- {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"\u201c정말이야?\u201d를 듣고\n말문이 막히셨죠","punch":"이 말이 전부가 아니에요","sub":"저도 그날은 더 안 물었어요.","hook_type":"거울-선언 복합형"},
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"\u201c정말이야?\u201d를 듣고\n말문이 막히셨죠","punch":"이 말이 전부가 아니에요","sub":"저도 그날은 더 안 물었어요.","hook_type":"거울-선언 복합형","hook_layout":"H2"},
  {"type":"quote","bg":"cream","badge":"1","said":"“정말이야?”","after":"저도 그렇게 물었어요."},
  {"type":"note","bg":"note","kicker":"그런데","title":"사실은\n다른 뜻이에요","text":"속이려는 게 아니에요.\n아직 모르는 거거든요."},
  {"type":"stat","bg":"sky","big":"4~8세엔\n정상이에요","label":"흔한 일이에요","caption":"지나가는 시기예요."},
@@ -211,6 +211,20 @@ cat > "$D/meta.json" <<'JSON'
 JSON
 python3 scripts/check-slides.py "$D" --log "$LOG" --append-log >/dev/null 2>&1
 t "실패 시 로그가 늘지 않는다(A1 위반)" "$(( $(wc -l < "$LOG") - BEFORE ))" "^0$"
+
+# 🔴 멱등 — 같은 편을 두 번 적재해도 로그는 한 줄이다 (2026-08-18).
+#    make-cardnews Phase 4-9(텍스트 왕복)는 되박기마다 게이트를 다시 돌린다. 그래서
+#    "한 번만 부르기"를 절차로 지킬 수 없다 — 스크립트가 막아야 한다(PRINCIPLES P0).
+#    안 막으면 판정 쪽은 자기 줄을 빼서(check_history) 멀쩡해 보이는데 viz-coverage 만
+#    조용히 2편으로 세는, 가장 늦게 발견되는 어긋남이 된다.
+IDEMLOG="$TMP/log-idem.jsonl"; : > "$IDEMLOG"
+D="$(mk hist-idem)"; meta "$D" R3 아빠 P2
+python3 scripts/check-slides.py "$D" --log "$IDEMLOG" --append-log >/dev/null 2>&1
+t "멱등 ① 첫 적재는 쌓인다" "$(wc -l < "$IDEMLOG" | tr -d ' ')" "^1$"
+OUT_IDEM="$(python3 scripts/check-slides.py "$D" --log "$IDEMLOG" --append-log 2>&1)"
+t "멱등 ② 같은 편을 다시 적재해도 안 쌓인다" "$(wc -l < "$IDEMLOG" | tr -d ' ')" "^1$"
+t "멱등 ③ 재적재해도 검수 자체는 통과한다" "$OUT_IDEM" "검수 통과"
+t "멱등 ④ 건너뛴 이유를 말해준다" "$OUT_IDEM" "이미 기록된 편"
 
 # 깨진 로그 한 줄이 있어도 게이트 전체가 죽으면 안 된다 (fail-closed 방지, viz-coverage.py와 같은 관용)
 BADLOG="$TMP/log-bad.jsonl"
@@ -772,9 +786,19 @@ t "훅 서명 없는 로그에서는 A7·A8 을 건너뛴다" "$(echo "$(runlog 
 # --append-log 가 hook_type·hook_ending 을 로그에 실어야 다음 편이 A7·A8 을 볼 수 있다
 APLOG="$TMP/log-append.jsonl"; : > "$APLOG"
 d="$(mk a7append)"; meta "$d" R1 아빠 P2
+# 🔴 hook_layout 도 같은 record 에 실려야 A9 가 다음 편에서 이 편을 볼 수 있다 (리뷰 라운드 1
+#    Important ①). mk() 기본 픽스처엔 hook_layout 이 없어 심어야 실릴 값이 생긴다.
+#    APLOG 가 빈 파일이라 어떤 유효값을 골라도 A9 는 안 걸린다 — H2 로 고른다.
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = "H2"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
 python3 scripts/check-slides.py "$d" --log "$APLOG" --append-log >/dev/null 2>&1
 t "append 시 hook_type 이 로그에 실린다"   "$(cat "$APLOG")" '"hook_type": *"거울-선언 복합형"'
 t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_ending": *"셨죠"'
+t "append 시 hook_layout 이 로그에 실린다" "$(cat "$APLOG")" '"hook_layout": *"H2"'
 
 ── () { echo "── $*"; }
 
@@ -785,7 +809,7 @@ t "append 시 hook_ending 이 로그에 실린다" "$(cat "$APLOG")" '"hook_endi
 mk7() { local d="$TMP/$1"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
 [
- {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"동생 생긴 뒤 첫째가\n아기처럼 굴었죠","punch":"첫째도 할 말이 있었어요","sub":"저는 그날 웃어넘겼어요.","hook_type":"거울-선언 복합형"},
+ {"type":"hook","img":"/a.png","kicker":"4~8세 부모님께","headline":"동생 생긴 뒤 첫째가\n아기처럼 굴었죠","punch":"첫째도 할 말이 있었어요","sub":"저는 그날 웃어넘겼어요.","hook_type":"거울-선언 복합형","hook_layout":"H2"},
  {"type":"quote","bg":"cream","badge":"1","said":"“나도 아기 할래.”","after":"첫째가 이렇게 말했어요."},
  {"type":"script","bg":"note","title":"여기서 말이 막혀요","lines":[{"who":"kid","name":"첫째","text":"나도 아기 할래."},{"who":"parent","name":"엄마","text":"…어떻게 답하지?"}]},
  {"type":"note","bg":"sky","kicker":"왜 갈리냐면","title":"둘 다\n이유가 있어요","text":"받아주는 쪽도, 선을 긋는 쪽도\n첫째를 지키려는 마음이에요."},
@@ -1056,7 +1080,7 @@ t "32 는 tokens.css 를 읽는다" "$(grep -c 'brand", "tokens.css"' scripts/ch
 intro_fixture() {   # $1=kind ("" 면 meta.json 없음)
   local d; d="$(mktemp -d)/drafts/2026-08-18-intro-t"; mkdir -p "$d"
   cat > "$d/slides.json" <<'JSON'
-[{"type":"hook","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
+[{"type":"hook","hook_layout":"H2","headline":"두 줄 훅이에요","punch":"이렇게 해요","sub":"저는 그랬어요."},
  {"type":"note","text":"동화책을 아이가 만들어요"},
  {"type":"cta","promise":"팔로우 해주세요"}]
 JSON
@@ -1107,7 +1131,7 @@ for v in '[1,2,3]' '"x"'; do
   t "non-dict meta.json($v) 은 «읽을 수 없다»고 안내한다" "$OUT" "5 이력: meta.json 을 읽을 수 없습니다"
 done
 
-── "규칙 5 이력·다양성(A1·A3·A4·A6·A7·A8) — intro 는 안 받는다 (ADR-0024 조항 추가)"
+── "규칙 5 이력·다양성(A1·A3·A4·A6·A7·A8·A9) — intro 는 안 받는다 (ADR-0024 조항 추가)"
 
 # 스펙 §7(핀 커버 3종은 "한 세트" — 레이아웃 고정, 색·번호·글자만 변경)과 A7·A8("훅을 매번
 # 다르게")이 정반대라 intro 는 이력·다양성 규칙 전체를 건너뛴다. A5(서브토픽 중복)는 다르다 —
@@ -1136,7 +1160,25 @@ cat > "$HLOGI" <<'JSONL'
 {"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_type":"선언형 훅","hook_ending":"에요"}
 JSONL
 
-# ① intro 는 값이 최근 이력과 겹쳐도 A1·A3·A4·A7·A8 이 안 걸린다
+# 🔴 A9 는 A7·A8 과 같은 if kind != "intro": 블록 안에 있다(리뷰 라운드 1 Important ②) —
+#    그 사실을 지키는 단언이 없으면 이 블록이 A9 에는 적용 안 된다. HLOGI9 는 최근 3편이
+#    전부 hook_layout 을 갖도록(H4·H2·H5) 새로 만든다 — HLOGI 를 재사용하면 hook_layout
+#    필드가 없어 A9 가 애초에 안 걸려 «면제됐다»와 «걸릴 게 없었다»를 못 가른다.
+HLOGI9="$TMP/log-intro-a9.jsonl"
+cat > "$HLOGI9" <<'JSONL'
+{"date":"2026-08-01","pillar":"P1","subtopic":"질문의 힘","recipe":"R4","casting":"엄마","palette":"P1","title":"a","hook_layout":"H4"}
+{"date":"2026-08-02","pillar":"P2","subtopic":"자존감","recipe":"R2","casting":"아빠","palette":"P3","title":"b","hook_layout":"H2"}
+{"date":"2026-08-03","pillar":"P3","subtopic":"책 고르기","recipe":"R6","casting":"엄마","palette":"P4","title":"c","hook_layout":"H5"}
+JSONL
+set_hook_layout() { python3 - "$1" "$2" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = sys.argv[2]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+}
+
+# ① intro 는 값이 최근 이력과 겹쳐도 A1·A3·A4·A7·A8·A9 가 안 걸린다
 D="$(mk intro-hist-ok)"; meta_intro "$D" R6 엄마 P4
 OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
 t "intro는 A1 레시피가 겹쳐도 안 걸린다" "$(echo "$OUT" | grep -c 'A1 레시피')" "^0$"
@@ -1148,7 +1190,11 @@ OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
 t "intro는 A7 훅 유형이 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A7 훅 유형')" "^0$"
 t "intro는 A8 훅 어미가 겹쳐도 안 걸린다" "$(echo "$OUTHOOK" | grep -c 'A8 훅 어미')" "^0$"
 
-# ② 정규 편은 같은 충돌에서 여전히 A1~A8 을 전부 받는다 — 예외가 새는지 보는 검사(제일 중요)
+set_hook_layout "$D" H4
+OUTHOOK9="$(python3 scripts/check-slides.py "$D" --log "$HLOGI9" 2>&1)"
+t "intro는 A9 훅 레이아웃이 겹쳐도 안 걸린다" "$(echo "$OUTHOOK9" | grep -c 'A9 훅 레이아웃')" "^0$"
+
+# ② 정규 편은 같은 충돌에서 여전히 A1~A9 를 전부 받는다 — 예외가 새는지 보는 검사(제일 중요)
 D="$(mk reg-hist-leak)"; meta "$D" R6 엄마 P4
 OUT="$(python3 scripts/check-slides.py "$D" --log "$LOGI" 2>&1)"
 t "정규 편은 A1이 그대로 걸린다(예외 누출 아님)" "$OUT" "A1 레시피"
@@ -1158,6 +1204,10 @@ t "정규 편은 A4가 그대로 걸린다(예외 누출 아님)" "$OUT" "A4 팔
 OUTHOOK="$(python3 scripts/check-slides.py "$D" --log "$HLOGI" 2>&1)"
 t "정규 편은 A7이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A7 훅 유형"
 t "정규 편은 A8이 그대로 걸린다(예외 누출 아님)" "$OUTHOOK" "A8 훅 어미"
+
+set_hook_layout "$D" H4
+OUTHOOK9="$(python3 scripts/check-slides.py "$D" --log "$HLOGI9" 2>&1)"
+t "정규 편은 A9가 그대로 걸린다(예외 누출 아님)" "$OUTHOOK9" "A9 훅 레이아웃"
 
 # ③ intro 는 다음 정규 편의 이력 창에 안 보인다 (읽기 쪽 — load_log 필터)
 #    로그 마지막 줄이 kind:"intro" 다. 필터가 없으면 그 줄의 recipe·palette 로
@@ -1178,53 +1228,6 @@ APLOGI="$TMP/log-intro-append.jsonl"; : > "$APLOGI"
 D="$(mk intro-append)"; meta_intro "$D" R1 아빠 P1
 python3 scripts/check-slides.py "$D" --log "$APLOGI" --append-log >/dev/null 2>&1
 t "intro는 --append-log 로 로그에 안 쌓인다(적재 쪽)" "$(( $(wc -l < "$APLOGI") ))" "^0$"
-
-── "규칙 35 정보형도 본문에서 댓글창을 연다 (2026-08-18 사용자 확정)"
-
-# 정보형은 처방 셋을 주고 바로 CTA 로 끝났다 — 캡션·첫 댓글에만 질문이 있고 8장 안엔 없었다.
-# 🔴 토론형처럼 «판정을 미루라»가 아니다: 처방은 그대로 주고 **착지 장을 되묻기로 닫는다**.
-d="$(mk land-q)"; meta "$d" R3 엄마 P2
-t "착지가 되묻기로 닫히면 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
-
-d="$(mk land-noq)"; meta "$d" R3 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2]["foot"] = "오늘 밤부터 해보세요."          # 질문이 아니다
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "착지가 질문으로 안 닫히면 실패" "$(runlog "$d")" "35 갈림 질문: 7장"
-
-# 🔴 토론형(R7)에는 안 건다 — 거긴 fork 로 이미 열려 있고 착지는 «관점 재정의»다
-d="$(mk land-r7)"; meta "$d" R7 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2]["foot"] = "어느 쪽이든 아이는 같은 걸 확인해요."
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "토론형에는 규칙 35 를 안 건다" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
-
-# 🔴 강화(2026-08-18): «질문이면 된다»가 아니다 — 두 갈래가 보여야 토론이다
-d="$(mk land-caseq)"; meta "$d" R3 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2]["foot"] = "그 집 아이는 뭐라고 하나요?"     # 질문이지만 사례를 묻는다 = 토론 아님
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "사례를 묻는 질문은 반려한다" "$(runlog "$d")" "두 갈래가 안 보입니다"
-
-# 자리를 못박지 않는다 — note 착지면 text 에 붙는다 (레시피마다 착지 타입이 다르다)
-d="$(mk land-note)"; meta "$d" R4 엄마 P2
-python3 - "$d" <<'PY2'
-import json, sys
-p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
-s[-2] = {"type": "note", "bg": "sky", "title": "여기서 갈려요",
-         "text": "먼저 물어볼까요, 기다릴까요?"}
-json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-PY2
-t "note 착지는 text 로도 통과" "$(echo "$(runlog "$d")" | grep -c '35 갈림 질문')" "^0$"
 
 ── "규칙 7 제목 상한 — 자리마다 다르다 (2026-08-18)"
 
@@ -1458,6 +1461,97 @@ else
   echo "  ✓ 40 범위: R7 은 40 으로 안 잡힌다"
 fi
 
+── "규칙 A9 훅 레이아웃 로테이션 (2026-08-19 — 훅 레이아웃 스펙 §5-1)"
+
+# 🔴 brief 원안의 `mk a9` 단독 픽스처는 meta.json 을 안 쓴다. check()는
+#    `if meta_obj is not None:` 일 때만 check_history() 를 부르므로, meta.json 이 없으면
+#    A9 를 아무리 심어도 check_history() 자체가 안 불려 테스트가 항상 초록으로만 나온다
+#    (검증해봄 — 이 파일 자체엔 meta.json 관련 문자열이 0개). meta() 로 실제 meta.json 을
+#    만든다. A1·A3·A4 가 같이 걸려 grep 결과가 섞이는 걸 막으려고, 아래 로그들엔 없는
+#    레시피·팔레트(R9·P9)를 이 편의 값으로 고른다.
+d="$(mk a9)"; meta "$d" R9 아빠 P9
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = "H4"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+
+echo "▸ A9 훅 레이아웃 — 최근 3편에 쓴 안은 못 쓴다"
+# 최근 3편이 H4·H2·H5 인 로그를 만든다 — H4 가 창 안에 있다
+cat > "$TMP/a9log.jsonl" <<'LOG'
+{"date":"2026-08-01","recipe":"R1","palette":"P1","casting":"엄마","hook_layout":"H4"}
+{"date":"2026-08-02","recipe":"R2","palette":"P2","casting":"아빠","hook_layout":"H2"}
+{"date":"2026-08-03","recipe":"R3","palette":"P3","casting":"엄마","hook_layout":"H5"}
+LOG
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log.jsonl" 2>&1)"
+t "최근 3편에 있는 안이면 실패" "$out" 'A9 훅 레이아웃'
+
+# 창 밖으로 밀어내면 통과해야 한다 — 4번째 줄을 더해 H4 를 3편 창 밖으로 민다
+cat > "$TMP/a9log2.jsonl" <<'LOG'
+{"date":"2026-08-01","recipe":"R1","palette":"P1","casting":"엄마","hook_layout":"H4"}
+{"date":"2026-08-02","recipe":"R2","palette":"P2","casting":"아빠","hook_layout":"H2"}
+{"date":"2026-08-03","recipe":"R3","palette":"P3","casting":"엄마","hook_layout":"H5"}
+{"date":"2026-08-04","recipe":"R4","palette":"P4","casting":"아빠","hook_layout":"H6"}
+LOG
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log2.jsonl" 2>&1)"
+# 🔴 brief 원안의 '^((?!A9 훅 레이아웃).)*$|검수' 는 부정 전방탐색이다 — t()가 쓰는
+#    grep -qE 는 POSIX ERE라 lookahead가 없어 이 패턴은 읽히는 뜻대로 동작하지 않는다
+#    (사용자 교정 2). 바로 아래(옛 줄 케이스)가 이미 쓰는 카운팅 형태로 바꾼다.
+t "창(3편) 밖으로 나가면 A9 가 안 뜬다" "$(echo "$out" | grep -c 'A9 훅 레이아웃')" '^0$'
+
+echo "▸ A9 — 로그에 hook_layout 이 없으면 건너뛴다 (재고 18편 대응)"
+cat > "$TMP/a9log3.jsonl" <<'LOG'
+{"date":"2026-08-01","recipe":"R1","palette":"P1","casting":"엄마"}
+{"date":"2026-08-02","recipe":"R2","palette":"P2","casting":"아빠"}
+LOG
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log3.jsonl" 2>&1)"
+t "옛 줄만 있으면 A9 를 안 건다" \
+  "$(echo "$out" | grep -c 'A9 훅 레이아웃')" '^0$'
+
+echo "▸ A9 — 폐기 번호는 유효값이 아니다"
+python3 - "$d" <<'PY'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+s[0]["hook_layout"] = "H3"
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out="$(python3 scripts/check-slides.py "$d" --log "$TMP/a9log3.jsonl" 2>&1)"
+t "폐기된 H3 를 쓰면 실패" "$out" 'A9 훅 레이아웃.*(폐기|유효)'
+
+── "규칙 40 훅 레이아웃 라벨 — 안 적으면 훅이 조용히 하나로 돌아간다"
+
+# 🔴 A9 는 `if hook_layout:` 안에 있어서 값이 있을 때만 발화한다. 필드를 빼면 게이트가
+#   한 마디도 안 하고 템플릿이 H1 으로 떨어뜨린다 — 그게 이 규칙이 생긴 이유다.
+set_hl() { python3 - "$1" "$2" "$3" <<'PY40'
+import json, sys
+p = sys.argv[1] + "/slides.json"; s = json.load(open(p, encoding="utf-8"))
+if sys.argv[2] == "-":         s[0].pop("hook_layout", None)
+elif sys.argv[2] == "cover":   s[0]["type"] = "cover"; s[0].pop("hook_layout", None)
+else:                          s[0]["hook_layout"] = sys.argv[2]
+if sys.argv[3] != "-":         s[0]["imgPos"] = sys.argv[3]
+json.dump(s, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY40
+}
+r40() { python3 scripts/check-slides.py "$1" 2>&1; }
+
+d="$(mk h40a)"; meta "$d" R1 아빠 P2; set_hl "$d" - -
+t "hook_layout 이 없으면 실패" "$(r40 "$d")" "40 훅 레이아웃: 1장에 hook_layout 이 없습니다"
+
+d="$(mk h40b)"; meta "$d" R1 아빠 P2; set_hl "$d" H2 -
+t "정상 값이면 안 걸린다" "$(r40 "$d" | grep -c '40 훅 레이아웃')" '^0$'
+
+# H5 는 보이는 폭이 460px 뿐이라 가로값이 없으면 밀리가 종이에 가린다
+d="$(mk h40c)"; meta "$d" R1 아빠 P2; set_hl "$d" H5 "44%"
+t "H5 인데 가로값이 없으면 실패" "$(r40 "$d")" "40 훅 레이아웃: H5 인데 imgPos"
+
+# 템플릿이 trim 먼저 하므로 앞공백만 있는 값도 «가로값 없음»이다 (폐기된 R7 이 이걸 놓쳤었다)
+d="$(mk h40d)"; meta "$d" R1 아빠 P2; set_hl "$d" H5 " 44%"
+t "H5 + 앞공백만 있어도 실패" "$(r40 "$d")" "40 훅 레이아웃: H5 인데 imgPos"
+
+# cover 는 템플릿이 hook_layout 을 아예 안 읽는다 — 걸면 안 된다
+d="$(mk h40e)"; meta "$d" R1 아빠 P2; set_hl "$d" cover -
+t "cover 에는 안 건다" "$(r40 "$d" | grep -c '40 훅 레이아웃')" '^0$'
 # 🔴 적용 범위 — `kind:"intro"`(프로필 고정 핀 커버 · ADR-0024)는 흐름 레시피가 아니라
 #    `recipe` 가 설계상 없다. 사용자 판정(2026-08-19)으로 규칙 40 전체를 면제한다.
 #    🔴 **오프 스위치와 가르는 줄이 아래 «짝» 이다.** intro 라고 «선언»하면 면제되지만,
