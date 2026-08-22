@@ -1,78 +1,40 @@
-# QUEUE — 캡처 대기 중인 URL
+# QUEUE — 벤치마크 접수대
 
-> 사용자가 URL만 던진 벤치마크. 인스타·틱톡은 링크 열람이 막혀 있어 **캡처가 있어야 분석된다.**
-> AI는 여기에 쌓아두고, 캡처 요청을 **묶어서 한 번에** 한다(하나씩 조르지 않는다).
+> URL 한 줄을 칸에 넣으면 파이프라인이 받는다. **칸은 «입력이 뭐냐»가 아니라 «뭘 만들래»다** —
+> 캐러셀 URL 을 릴스 칸에 넣으면 장 순서를 컷으로 편다.
+> 취득은 공개·로그아웃 자동이다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)).
+> 사람이 하는 건 **URL 붙여넣기**와 **대본 승인** 둘뿐이다.
 
-## 대기 중
+## 릴스 칸 — 여기 넣으면 릴스가 나온다
 
-| # | URL | 출처 | 왜 받았나 | 상태 |
-|---|-----|------|----------|------|
-| 1 | https://www.instagram.com/p/RefPost0011/ | Instagram | 사용자가 좋아한 **카드뉴스 UI 스타일** | 캡처 대기 |
-| 2 | https://www.instagram.com/p/RefPost0012/ | Instagram | 좋아한 UI 스타일 | 캡처 대기 |
-| 3 | https://www.instagram.com/p/RefPost0006/ | Instagram | 좋아한 UI 스타일 (캐러셀 9장) | 캡처 대기 |
+| URL | 넣은 날 | 왜 | 상태 |
+|-----|---------|-----|------|
+| https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 대기 |
 
-## B4 — B레인 벤치마크 캡처 묶음 (2026-08-16 요청 · 계정 목록은 AI가 뽑음)
+## 카드뉴스 칸 — 여기 넣으면 카드뉴스가 나온다
 
-> 로드맵 B4. 트랙 B(YouTube)·C(웹)로 뽑을 수 있는 건 이미 뽑았다 →
-> `data/trends/2026-08-16-benchmark-B.md`. **인스타 실물 운영만 캡처가 있어야 채워진다.**
-> 계정군마다 **무엇을 왜** 보는지 아래에 적어 뒀다. 분석·기록은 전부 AI가 한다.
+| URL | 넣은 날 | 왜 | 상태 |
+|-----|---------|-----|------|
+| https://www.instagram.com/p/RefPost0012/ | 2026-08-16 | 좋아한 UI 스타일 | 대기 |
+| https://www.instagram.com/p/RefPost0006/ | 2026-08-16 | 좋아한 UI 스타일 (캐러셀 10장) | 대기 |
 
-### A군 · 캐릭터 IP — 확인할 것: **한 IP가 아이용/부모용을 어떻게 가르나** (이식 `T1`)
+## 상태 값
 
-| 계정 | 왜 이 계정인가 | 무엇을 캡처하나 |
-|---|---|---|
-| [@benchmark_c](https://www.instagram.com/benchmark_c/) · [@benchmark_aw](https://www.instagram.com/benchmark_aw/) | 🔴 **같은 IP의 본계정 + 공식 밈 계정.** `T1`(화자 분리)의 인스타 실물 증거가 여기 있다 | 두 계정 **프로필 상단 9칸 그리드 각 1장** + bio |
-| [@benchmark_ac](https://www.instagram.com/benchmark_ac/) | 유튜브에서 예고편만 반응률 3배였다. 인스타에서도 같은지 | 그리드 9칸 1장 + **릴스 상위 3편의 첫 화면** |
-| [@benchmark_g](https://www.instagram.com/benchmark_g/) | 부모가 사랑하는 캐릭터 IP의 교과서. 캡션이 아이에게 말하나 부모에게 말하나 | 그리드 9칸 1장 + **캡션 전체가 보이는 게시물 2개** |
+`대기` → `취득됨` → `분석됨` → `대본` → `승인` → `제작` · 또는 `버림(North Star)`
 
-### B군 · 아이 창작물 쇼케이스 — 확인할 것: **감탄이 몇 장째에 오나** (이식 `T3`)
+상태는 파이프라인이 갱신한다. 사람은 URL 만 넣는다.
 
-| 계정 | 왜 이 계정인가 | 무엇을 캡처하나 |
-|---|---|---|
-| [@benchmark_f](https://www.instagram.com/benchmark_f/) | 원본↔재해석 병치의 원형 | 그리드 9칸 1장 + **게시물 1개의 전체 캐러셀**(원본→결과 순서를 봐야 한다) + 그 게시물 **댓글 상위 3~5개** |
-| [@benchmark_ab](https://www.instagram.com/benchmark_ab/) | 같은 원본을 여러 아티스트가 다시 그린다 = 병치의 변주 | 그리드 9칸 1장 + 게시물 1개 캐러셀 전체 |
+## 파이프라인이 하는 일
 
-> 🔴 댓글 캡처가 중요하다 — **감탄의 언어**(부모가 실제로 뭐라고 쓰나)가 훅 원재료다.
+    ./scripts/fetch-ref.sh <url>                              # → data/inbox/ref/<shortcode>/
+    ./scripts/analyze-reel.sh <ref>/source.mp4 <ref>          # 영상일 때만
+    python3 scripts/reverse-ref.py <ref> --target reel        # 또는 --target cardnews
+    → analysis.md 의 판정란을 채운다 (훅 유형 · North Star)
+    → 죽지 않았으면 make-reel / make-cardnews 로 대본을 쓴다
+    → 🚧 승인 (기존 게이트 ①에 합류 — 새 게이트를 만들지 않는다)
 
-### C군 · 교육 엔터 브랜드 — 확인할 것: **bio 한 줄의 포지셔닝 언어** (이식 `T4`·`T5`)
+## 하지 않는 것
 
-| 계정 | 왜 이 계정인가 | 무엇을 캡처하나 |
-|---|---|---|
-| [@benchmark_a](https://www.instagram.com/benchmark_a/) | "게임이 아니라 디지털 장난감" — 놀이 축의 정면 | **bio 전문이 보이는 프로필 상단** + 그리드 9칸 |
-| [@benchmark_x](https://www.instagram.com/benchmark_x/) | "아이를 위해, 부모를 위해, 웃음을 위해" — 부모를 수신자에 명시 | 같음 + 부모 대상 게시물 캡션 1개 |
-
-**대조군(선택):** 국내 학습 브랜드 1곳 아무거나(밀크T·눈높이 등) bio + 그리드 1장.
-성과 축 언어가 인스타에서 어떻게 보이는지 대볼 수 있으면 `T4` 판정이 단단해진다. 없어도 진행된다.
-
-### 캡처 방법
-
-- **채팅에 그냥 붙여넣으면 된다.** 파일명·설명·정리 전부 불필요하다.
-- 한 번에 다 못 해도 된다 — **A군만 먼저** 줘도 `T1` 판정은 진행된다.
-- 위쪽 「대기 중」의 UI 스타일 3건도 같이 주시면 그 참에 처리한다.
-
-## 🎬 C2 — 릴스 화면녹화 요청 (2026-08-16)
-
-> **캡처(정지 이미지)로는 안 된다.** 훅은 0.5초에 있고 리듬은 컷 길이에 있다.
-> **화면녹화 mp4**를 주시면 `./scripts/analyze-reel.sh <파일>` 이 훅 타일·컷 밀도·무음 구간을
-> 뽑는다. 링크는 못 받는다([LESSONS](LESSONS.md) K10) — 분석은 전부 자동이다.
-
-| 계정 | 몇 편 | 왜 이 계정인가 |
-|---|---|---|
-| [@benchmark_s](https://www.instagram.com/benchmark_s/) | **2편** | F1(거울 재현)의 원본. 릴스로 상황을 실시간 재현한다 |
-| [@benchmark_be](https://www.instagram.com/benchmark_be/) | **2편** | F2(아이의 논리). 아이가 혼자 노는 걸 어른 설명 없이 보여준다 |
-| [@benchmark_am](https://www.instagram.com/benchmark_am/) | **1편** | 🔴 2.5만 계정 — 우리와 규모가 가장 가깝다 |
-| 🔴 **[@benchmark_bj](https://www.instagram.com/benchmark_bj/)** | **2편** | **국내 육아. 팔로워 N인데 조회가 30배.** 2개월 전 0에서 시작 — 우리 조건 그 자체 |
-| 🔴 **[@benchmark_y](https://www.instagram.com/benchmark_y/)** | **1편** | 팔로워 N / 릴스 **220만**. 육아가 아니지만 **비팔로워 도달 메커니즘**이 극단적으로 보인다 |
-| (선택) [@benchmark_a](https://www.instagram.com/benchmark_a/) | 1편 | 자막 1종 통일의 원본 (`T11`) |
-
-**고르는 기준:** 그 계정에서 **가장 잘 나간 릴스**(조회수 높은 것). 우리는 이긴 걸 봐야 한다.
-
-**무엇을 재나:** 컷 밀도(우리 0.268 컷/초가 높은지 낮은지 기준이 없다) · 훅 0.5초에 뭐가 있나 ·
-자막 규격 · 루프 여부.
-
-## 처리됨
-_(분석 완료 후 여기로 옮기고 `SWIPE-FILE.md`에 패턴 기록)_
-
-## 캡처 요청 방식
-- 한 번에 묶어서: "위 3개 첫 장(+가능하면 전체) 캡처해서 채팅에 붙여주세요"
-- 파일명·메타 불필요. **붙여넣기만 하면 분석은 AI가 전부 한다.**
+- 로그인·쿠키·가짜 계정으로 받지 않는다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2)
+- 댓글 «본문»을 받지 않는다 — 좋아요·댓글수·참여율만 쓴다
+- 받아온 문장·이미지·클립을 산출물에 쓰지 않는다 ([ADR-0012](decisions/0012-benchmark-boundary.md) §2)
