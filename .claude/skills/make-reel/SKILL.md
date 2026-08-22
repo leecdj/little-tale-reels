@@ -466,6 +466,36 @@ storyboard.json (reel-writer)
   대본을 다시 쓰지 않고, 클립도 건드리지 않는다 (`recompose-reel.sh` 한 방)
 - 어느 모드인지 한 줄로 알리고 진행한다.
 
+## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
+
+`docs/QUEUE.md` 의 **릴스 칸**에서 왔다면 **Phase 1(주제 선정)과 Phase 1-5(구성 3안,
+게이트 ⓪)를 건너뛴다** — 사용자가 URL 로 주제와 구조를 동시에 지정한 것이라
+«구성 선택»이 성립하지 않는다. 대신 아래를 먼저 돌린다.
+
+    ./scripts/fetch-ref.sh <url>
+    ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
+
+**그림을 직접 읽어라.** `hook.png`(첫 3초) · `cuts.png`(컷 대표) · `subs-*.png`(자막 전체) 를
+Read 로 열어 **원본 대사를 받아 적는다.** 이게 «대사·글 톤·기획까지 이식한다»(2026-08-23 확정)의
+실물이다 — 스크립트는 형태 지표만 세고, 문장이 무슨 말을 하는지는 네가 읽어야 한다.
+
+그다음 `analysis.md` 의 판정란(훅 문형 뼈대 · 기획 각도 · 대사 리듬 · 낙차 · North Star)을
+**인용과 함께** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 2(대본)** 으로 간다.
+
+🔴 **어미는 이식하지 않는다.** `analysis.md` 말투 절이 원본을 합니다체·반말로 판정하면
+그건 버린다 — 절대룰 1(해요체 하나로)이 벤치마크를 이긴다. 가져오는 건 문장 길이·리듬·호칭·문형이다.
+
+🔴 입력이 캐러셀이었다면 `analysis.md` 에 «펴기» 결과가 들어 있다 — 장 순서를 컷으로
+편 목표 컷 수다. 그 수를 그대로 받는다.
+
+🔴 안전망은 그대로 남는다 — Phase 2-5(reel-referee, 게이트 ① 직전, 비용 0원)가
+벤치마크 구조가 우리 릴스 문법과 맞는지 여전히 본다.
+
+🔴 이식하는 건 구조뿐이다. 원본 문장·프레임을 storyboard 에 넣지 않는다 (ADR-0012 §2).
+
 ## Phase 1: 주제 선정
 🔴 **형식에 따라 은행이 다르다** (2026-08-17):
 | 형식 | 어디서 고르나 | 무엇을 고르나 |

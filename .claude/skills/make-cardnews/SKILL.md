@@ -38,6 +38,38 @@ texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 
    - 있음 + 새 트렌드 입력 → **새 실행** (`_workspace/{slug}`를 `_workspace/{slug}_prev`로 이동 후 재시작)
 2. 어느 모드인지 사용자에게 한 줄로 알리고 진행.
 
+## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
+
+`docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 **Phase 1(수집·분석)과 Phase 2(앵글 기획)를
+건너뛴다** — 사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
+
+    ./scripts/fetch-ref.sh <url>
+    ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target cardnews
+
+**그림을 직접 읽어라.** 캐러셀이면 받은 `01.jpg … NN.jpg` 를, 릴스였으면 `subs-*.png` 를
+Read 로 열어 **원본 문장을 장별로 받아 적는다.** 이게 «대사·글 톤·기획까지 이식한다»
+(2026-08-23 확정)의 실물이다 — 스크립트는 형태 지표만 세고, 뜻은 네가 읽어야 한다.
+
+그다음 `analysis.md` 의 판정란(훅 문형 뼈대 · 기획 각도 · 대사 리듬 · 낙차 · North Star)을
+**인용과 함께** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+
+🔴 **어미는 이식하지 않는다.** `analysis.md` 말투 절이 원본을 합니다체·반말로 판정하면
+그건 버린다 — 절대룰 1(해요체 하나로)이 벤치마크를 이긴다. 가져오는 건 문장 길이·리듬·호칭·문형이다.
+
+🔴 **Phase 2-5(레시피 선택)는 건너뛰지 않는다.** CLAUDE.md 가 «구조 다양성 필수 —
+최근 3건과 다른 흐름»을 절대 요구로 걸어 뒀다. `analysis.md` 의 구조를 `docs/RECIPES.md`
+레시피 하나에 매핑하고, 최근 3건과 겹치면 **벤치마크 구조를 그 제약 안에서 굽힌다.**
+벤치마크가 우리 편성 규칙을 이기지 않는다.
+
+살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 3(카피 작성)** 으로 간다.
+
+🔴 입력이 릴스였다면 `analysis.md` 에 «접기» 결과가 들어 있다 — 컷을 다 살리지 않고
+훅·전환점·착지만 남긴 장 구성이다. 그 장수를 그대로 받는다.
+
+🔴 이식하는 건 구조뿐이다. 원본 문장·이미지를 slides.json 에 넣지 않는다 (ADR-0012 §2).
+
 ## Phase 1: 수집·분석 (trend-scout)
 - 최근 `data/trends/`에 신선한 분석이 있으면 재사용(중복 수집 금지).
 - 없거나 사용자가 새 벤치마크(inbox URL/스샷)를 줬으면 `trend-scout` 호출 → `01_trends.md`.
