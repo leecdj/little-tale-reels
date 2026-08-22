@@ -121,7 +121,10 @@ if bad:
     sys.exit(1)
 PY
 
-OUT="$DIR/frames"; rm -rf "$OUT"; mkdir -p "$OUT"
+# 🔴 **폴더를 통째로 지우지 않는다** (2026-08-23). 아래 지문 비교로 «바뀐 프레임만»
+#    다시 굽기 때문이다. 전부 다시 굽고 싶으면 `FRAME_ALL=1` 을 준다.
+OUT="$DIR/frames"; mkdir -p "$OUT"
+if [ "${FRAME_ALL:-0}" = "1" ]; then rm -f "$OUT"/*.png; echo "   ♻︎ FRAME_ALL=1 — 전부 다시 굽는다"; fi
 
 # 프레임 목록 — **대사 한 줄에 프레임 하나**다. 이름이 곧 파일명이 된다: f-{컷}-{줄}.png
 # 대사가 여러 줄인데 자막 프레임이 하나면 말이 바뀌어도 글자가 안 바뀐다.
@@ -173,10 +176,58 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
   echo "   굽으려는 것: «$WANT»"; echo "   서버가 준 것: «$SERVED»"
   echo "   → 포트($PORT)를 다른 렌더와 공유하고 있다. LT_RENDER_PORT 로 갈라 주세요"; exit 1; }
 
+# 🔴 **지문 비교 — 바뀐 프레임만 굽는다** (2026-08-23 사용자 지적: 「조그만 거 수정하는데도
+#    매번 모든 재렌더 하고 이래야 하나」). 실측: 한 글자 고쳐도 27장 6분이 나갔고, 오늘
+#    속도 변경·CTA 줌 제거처럼 **프레임과 무관한 수정**에도 전부 다시 구웠다.
+#    지문은 브라우저가 만든다(`?manifest=1`) — 파이썬으로 다시 계산하면 두 벌이 되고,
+#    갈라지는 날 «안 바뀐 걸로 착각해 옛 프레임을 내보내는» 조용한 사고가 된다.
+#    CSS·JS·템플릿이 바뀌면 프레임 HTML 이 같아도 그림이 달라지므로 그 해시를 섞는다.
+CSSH="$(cat brand/reel-frame.css brand/reel-frame.js brand/templates/reel-frame.html \
+        brand/tokens.css 2>/dev/null | shasum | cut -c1-12)"
+rm -rf "$UDD"
+# 🔴 `|| true` 를 반드시 단다 — Chrome 은 스크린샷/덤프 뒤 non-zero 로 끝날 때가 있고
+#    이 스크립트는 `pipefail` 이라 그게 그대로 스크립트를 죽인다(아래 배치 루프가
+#    `|| true` 를 단 이유와 같다. 여기 빠뜨려서 렌더가 조용히 멈췄다).
+MANI="$( { perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+  --user-data-dir="$UDD" --virtual-time-budget=12000 --dump-dom \
+  "http://localhost:$PORT/$RUN/_rfview.html?manifest=1&css=$CSSH" 2>/dev/null || true; } \
+  | sed -n 's/.*<div id="stage">\(\[[^<]*\]\)<\/div>.*/\1/p' || true)"
+SKIP=""
+if [ -n "$MANI" ]; then
+  SKIP="$(NAMES="$NAMES" OUT="$OUT" MANI="$MANI" python3 - <<'PYX'
+import json, os, pathlib
+names = os.environ["NAMES"].split()
+out = pathlib.Path(os.environ["OUT"])
+new = json.loads(os.environ["MANI"])
+old = {}
+mf = out / ".manifest.json"
+if mf.exists():
+    try: old = json.loads(mf.read_text())
+    except ValueError: old = {}
+keep = [nm for nm, h in zip(names, new)
+        if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
+mf.write_text(json.dumps(dict(zip(names, new)), ensure_ascii=False))
+print(" ".join(keep))
+PYX
+)"
+  KN=$(echo $SKIP | wc -w | tr -d ' ')
+  if [ "$KN" -gt 0 ]; then echo "   ♻︎ 그대로 두는 프레임 ${KN}/${N}장 — 바뀐 것만 굽는다"; fi
+fi
+
 set -- $NAMES
 i=0
 while [ "$i" -lt "$N" ]; do
   CNT=$(( N - i < BATCH ? N - i : BATCH ))
+  # 이 배치의 프레임이 **전부 그대로**면 통째로 건너뛴다 (배치 단위로만 건너뛴다 —
+  # 스크린샷이 배치 하나를 한 장으로 찍으므로 그 안에서 골라낼 수가 없다)
+  _skipbatch=1; _j=0
+  while [ "$_j" -lt "$CNT" ]; do
+    eval "_nm=\${$(( i + _j + 1 ))}"
+    case " $SKIP " in *" $_nm "*) ;; *) _skipbatch=0 ;; esac
+    _j=$(( _j + 1 ))
+  done
+  if [ "$_skipbatch" = "1" ]; then i=$(( i + CNT )); continue; fi
   BH=$(( 1920 * CNT ))
   SHOT="/tmp/lt-frames-$$-$i.png"
   rm -rf "$UDD" "$SHOT"

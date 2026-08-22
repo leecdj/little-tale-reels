@@ -418,11 +418,23 @@
    여전히 화면 위쪽에 몰려 «중앙»으로 안 읽혔다. 이번엔 **세로**를 가운데로 옮긴다:
    덩어리를 top 15% ~ bottom 22% 에 놓고 자막을 15% 까지 내려 아래를 비운다.
    15% 가 바닥이다 — 인스타 UI 가 하단 약 14% 를 덮는다. */
+/* 🔴 3차 — **실측 좌표로 확정** (2026-08-23 사용자 스크린샷). 2차까지는 % 를 눈대중으로
+   고쳤고 그래서 셋이 동시에 깨져 있었다. 1080×1920 에 대고 픽셀로 계산했다:
+     ⓐ 카드가 **제목 띠에 파묻혔다** — 띠 아랫변이 y318(16.6%)인데 카드 윗변이 y288.
+        띠는 제목 «글자»를 인스타 상단 안전선 아래로 내리느라 y318 까지 내려온다.
+        👉 카드 윗변은 19.5%(y374) 아래여야 한다. 지금 간격 56px.
+     ⓑ 카드가 **너무 좁았다** — 폭 599px(55.5%)이라 두 줄이면 될 글이 네 줄로 꺾였다.
+        👉 오른쪽 여백을 39%→27% 로 줄여 739px(+23%).
+     ⓒ **출처 줄이 자막에 먹혔다** — 카드 아랫변 y1459 인데 두 줄 자막 윗변이 y1472.
+        👉 카드 아랫변을 28%(y1382)로 올려 90px 띄운다.
+   선생님은 카드 «옆»에 서고 겹치지 않는다(간격 16px) — 겹치면 카드 글자를 가린다.
+   🔴 이 넷은 서로 물려 있다: 띠 높이·자막 위치·카드 상하·선생님 폭. 하나를 바꾸면
+      나머지를 **픽셀로 다시 계산**해라. % 만 만지면 또 셋이 같이 깨진다. */
 .frame.rc .cap{bottom:15%}
-.frame.rc .rcard{left:5.5%;right:39%;top:15%;bottom:24%}
-.frame.rc .tchr{position:absolute;right:4.5%;bottom:21%;width:34%;height:auto;
+.frame.rc .rcard{left:4.5%;right:27%;top:19.5%;bottom:28%}
+.frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
-.frame.rc .tlab{position:absolute;right:5.5%;top:39%;z-index:4;
+.frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
 .rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;

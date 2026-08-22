@@ -244,9 +244,14 @@ def main():
         for i in range(n_lines):
             line_cut[f"{c['n']}-{i}"] = c["n"]
         if c.get("kind") == "scene" and n_lines:
-            # 🔴 clipFrom 을 뺀다 — 앞을 잘라 쓴 클립(방향 손질 등)은 가용이 그만큼 짧다.
-            #    첫 배선 때 이걸 빼먹어 컷5(clipFrom 1.42)가 합성 직전 검사에서 죽었다.
-            budget[c["n"]] = cs.CLIP_SEC - float(c.get("clipFrom") or 0) - GAP * (n_lines + 1)
+            # 🔴 **clipFrom 을 더는 빼지 않는다** (2026-08-23 · ADR-0044 이후).
+            # 옛 전제: clipFrom 은 고정이고 그만큼 클립 가용이 줄어든다.
+            # 지금: 한 항목이 3컷으로 늘어 **클립 하나를 나눠 쓰고**, 남은 자리가 모자라면
+            # clipFrom 이 **0 으로 되감긴다**(스토리보드 갱신 · 합성 둘 다 그렇게 잡는다).
+            # 그래서 «앞 컷들이 쓴 만큼 빼는» 계산은 이제 틀렸다 — 실측에서 1.3배 음성이
+            # 항목마다 5초를 넘자(4.9~7.5초) 멀쩡한 테이크가 «예산 초과»로 3연속 버려졌다.
+            # 한 컷이 클립보다 길면 여전히 잘리므로 **컷 하나 기준**으로만 본다.
+            budget[c["n"]] = cs.CLIP_SEC - GAP * (n_lines + 1)
 
     def overflow_of(segs):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
@@ -286,10 +291,19 @@ def main():
                 return None
             target = ((e_i + s_j) / 2 if e_i is not None and s_j is not None
                       else s_j if s_j is not None else e_i)
-            cand = [x for x in sil if (x[0] + x[1]) / 2 > last + 0.2]
+            # 🔴 **경계는 다음 줄이 시작한 뒤로 못 간다** (2026-08-23 실측).
+            # 무음 스냅이 `start_j` 를 지나쳐 잡으면 앞 조각에 **다음 문장이 섞인다** —
+            # 거짓말 7-1 이 「약해 보일까 봐요」인데 실제로는 「약해 보일까 봐요. 1위」가
+            # 들어갔다. 유사도는 0.85 라 정렬 검사도 통과했고(앞부분이 맞으니까)
+            # 사용자가 «문장이 2개 섞인다»로 잡아냈다. 상한을 걸어 원천 차단한다.
+            _cap = s_j if s_j is not None else None
+            cand = [x for x in sil if (x[0] + x[1]) / 2 > last + 0.2
+                    and (_cap is None or x[0] <= _cap + 0.02)]
             pick = min(cand, key=lambda x: abs((x[0] + x[1]) / 2 - target)) if cand else None
             if pick is None or abs((pick[0] + pick[1]) / 2 - target) > SNAP:
                 t = max(target, last + 0.25)
+                if s_j is not None:
+                    t = min(t, s_j)          # 같은 이유 — 다음 줄 시작을 넘지 않는다
                 pick = (max(t - 0.02, 0.0), min(t + 0.02, total))
             bounds.append(pick)
             last = (pick[0] + pick[1]) / 2
@@ -297,7 +311,15 @@ def main():
         return edges_from(bounds, total)[1:]
 
     def verify_take(audio, segs):
-        """세그먼트마다 STT 로 되받아 자막과 대조 — 정렬이 또 밀리면 여기서 걸린다."""
+        """세그먼트마다 STT 로 되받아 자막과 대조 — 정렬이 또 밀리면 여기서 걸린다.
+
+        🔴 **«앞부분만 맞는» 조각을 잡는다** (2026-08-23 사용자 지적 「음성이 문장이 2개
+        섞이고 그래」). 유사도만 보면 「약해 보일까 봐요」 vs 「약해 보일까 봐요. 1위」가
+        0.85 로 통과한다 — 다음 줄이 딸려 들어갔는데도. 그래서 **다음 줄의 첫 낱말이
+        들렸는가**를 따로 본다. 정렬 상한(위 split_of)이 원천 차단이고 이건 그물이다.
+        🔴 길이비(실측/예측)로는 못 가른다 — 짧은 줄은 정상인데도 2.5배가 나온다
+        (「1위는」 예측 0.41초, 실측 1.05초). 실측으로 확인하고 기각한 판정법이다.
+        """
         bad = []
         for i, (lid, text) in enumerate(lines):
             tmp = out / "_seg-verify.mp3"
@@ -308,6 +330,13 @@ def main():
             heard = va.transcribe(stt_key, tmp)
             if va.similarity(text, heard) < va.FAIL:
                 bad.append((lid, text, heard))
+                continue
+            # 🔴 **다음 줄이 딸려 들어왔나** — 유사도로는 안 걸린다(위 주석).
+            #    이 조각을 «자막 + 다음 줄 앞머리» 와 견줘서 그쪽이 더 닮으면 섞인 것이다.
+            if i + 1 < len(lines):
+                nxt = tts_clean(lines[i + 1][1])[:6]
+                if nxt and va.similarity(text + nxt, heard) > va.similarity(text, heard) + 0.05:
+                    bad.append((lid, text + " ⟨+다음 줄⟩", heard))
         (out / "_seg-verify.mp3").unlink(missing_ok=True)
         return bad
 

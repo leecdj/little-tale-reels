@@ -119,8 +119,18 @@ for c in cuts:
         _rc_seen = sum(1 for x in cuts if x.get("rcard") and x["n"] < n)
         _room = max(0.0, (dur(clip) or 5.0) - sec - 0.1)
         c["clipFrom"] = round(min(_room, (_rc_seen % 3) * 1.4), 2)
+    # 🔴 **클립이 없는 컷은 앞 컷 것을 되쓴다** (2026-08-23). 골격이 자라면서 컷 수가
+    # 클립 수를 넘는 자리가 계속 생긴다 — 연구 구간(ADR-0043) · 항목 3컷(ADR-0044) ·
+    # 착지 결론. 그때마다 «클립 없음»으로 죽이면 사람이 매번 파일을 복사해야 하고,
+    # 실제로 오늘 세 번 그걸로 합성이 멈췄다. 클립을 새로 굽는 건 7.5크레딧이고
+    # 되쓰는 건 0원이다 — **화면에 필요한 건 «움직이는 배경»이지 새 그림이 아니다.**
     if not os.path.exists(clip):
-        errs.append(f"컷{n}: {clip} 없음"); continue
+        _back = [p for p in (f"{D}/clips/v-{k}.mp4" for k in range(n - 1, -1, -1))
+                 if os.path.exists(p)]
+        if _back:
+            clip = _back[0]
+        else:
+            errs.append(f"컷{n}: {clip} 없음 (되쓸 앞 클립도 없다)"); continue
 
     # 🔴 «옆에 더 새 클립이 있는데 옛것을 집는» 사고를 막는다 (2026-08-20 실측).
     #    태우는 스크립트가 `cut{n}.mp4` 로 저장했는데 합성은 `v-{n}.mp4` 를 찾았다.
@@ -250,34 +260,10 @@ def still(png, sec, seg, label):
 if LAND:
     still(f"{D}/frames/f-land.png", LAND, "seg-land.mp4", "착지 카드")
 if cta.get("sec"):
-    # 🔴 **CTA 는 정지 화면이 아니다** (2026-08-22 사용자 지시).
-    # ① 카드 전체에 완만한 줌 — 2.5초 동안 1.00 → 1.05. 마지막 화면이 살아 있다.
-    # ② 팔로우 버튼이 뛴다 — `f-ctapulse.png`(버튼만 담은 투명 조각)를 0.7초 주기로 얹는다.
-    #    입 모션과 같은 수법이다: 자리를 계산하지 않고 같은 CSS 로 굽는다.
-    _cta_png, _cta_sec = f"{D}/frames/f-cta.png", float(cta["sec"])
-    _pulse = f"{D}/frames/f-ctapulse.png"
-    if os.path.exists(_cta_png):
-        _n = int(_cta_sec * FPS)
-        _vf = (f"scale={W}:{H},setsar=1,"
-               f"zoompan=z='min(1.05,1+0.05*on/{max(_n-1,1)})':d={_n}:s={W}x{H}:fps={FPS},"
-               f"setsar=1")
-        _ins = ["-loop", "1", "-framerate", str(FPS), "-t", f"{_cta_sec}", "-i", _cta_png]
-        _fg = [f"[0:v]{_vf}[c0]"]
-        _lab = "c0"
-        # 🔴 **버튼 펄스는 뺐다** (2026-08-23 사용자 지시 「팔로우하고 받기 모션 넣은 거
-        #    그냥 없애」). 줌만 남는다 — 카드가 정지 화면이 아니면 그걸로 충분하다.
-        #    조각(f-ctapulse.png)은 계속 굽지만 얹지 않는다: 되살릴 때 렌더부터 다시
-        #    하지 않아도 되고, 안 얹으면 비용도 0이다.
-        _cmd = (["ffmpeg", "-nostdin", "-y"] + _ins +
-                ["-filter_complex", ";".join(_fg), "-map", f"[{_lab}]", "-an",
-                 "-t", f"{_cta_sec}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                 "-preset", "medium", "-crf", "20", f"{WORK}/seg-cta.mp4"])
-        out.append(" ".join(shlex.quote(x) for x in _cmd) +
-                   " >/tmp/lt-ffmpeg.log 2>&1 || { echo '  ✗ CTA 실패'; tail -12 /tmp/lt-ffmpeg.log; exit 1; }")
-        out.append(f"echo '  ✓ CTA ({_cta_sec}초 · 줌"
-                   f")'")
-    else:
-        errs.append(f"{_cta_png} 없음")
+    # 🔴 **CTA 모션 전부 제거** (2026-08-23 사용자 지시 「마지막 CTA 모션 줌도 없애」).
+    # 버튼 펄스에 이어 줌까지 뺀다 — 마지막 화면은 «읽는 자리»지 «보는 자리»가 아니다.
+    # 정지 예산(ship-check ③-2)은 꼬리 5초를 이미 허용하므로 게이트도 안 걸린다.
+    still(f"{D}/frames/f-cta.png", cta["sec"], "seg-cta.mp4", "CTA")
 
 # 🔴 커버는 더 이상 «영상 앞의 정지»가 아니다 (ADR-0032 ④ · 2026-08-18).
 # 2026-08-18 오전에 사용자 지시로 맨 앞에 정지 1.5초를 붙였는데, 같은 날 저녁 실측이
