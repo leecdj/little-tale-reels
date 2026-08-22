@@ -32,8 +32,10 @@
 | `scripts/ref-meta.test.sh` | 위 검증 (픽스처를 그 자리에서 만든다) | 신규 |
 | `scripts/fetch-ref.sh` | URL → `data/inbox/ref/<shortcode>/` 에 미디어 + `meta.json`. yt-dlp 오케스트레이션만 | 신규 |
 | `scripts/fetch-ref.test.sh` | 위 검증 (네트워크 없는 부분 + 스모크) | 신규 |
-| `scripts/reverse-ref.py` | `meta.json` + `report.txt` → `analysis.md`. 교차 변환(펴기·접기) 포함 | 신규 |
+| `scripts/reverse-ref.py` | `meta.json` + `report.txt` → `analysis.md`. 교차 변환(펴기·접기) + 말투 지표 | 신규 |
 | `scripts/reverse-ref.test.sh` | 위 검증 | 신규 |
+| `scripts/ref-subtitles.sh` | mp4 → `subs-NN.png`. **화면에 박힌 대사를 읽으려고** 일정 간격 타일 | 신규 |
+| `scripts/ref-subtitles.test.sh` | 위 검증 (ffmpeg 로 픽스처를 그 자리에서 만든다) | 신규 |
 | `docs/QUEUE.md` | 접수대 — 릴스 칸 / 카드뉴스 칸 두 표 | 전면 개편 |
 | `CLAUDE.md` | 절대룰 4 개정 · 자동화 경계 개정 · 트리거 한 줄 | 부분 수정 |
 | `docs/LESSONS.md` | K10 개정 (전면 금지 → 로그인 금지) | 부분 수정 |
@@ -687,7 +689,9 @@ mkdir -p "$TMP/carousel"
 cat > "$TMP/carousel/meta.json" <<'JSON'
 {"shortcode":"RefPost0006","url":"https://www.instagram.com/p/RefPost0006/",
  "platform":"instagram","kind":"carousel","account":"benchmark_l","account_name":"벤치마크 계정 표시명",
- "posted":"2026-07-16","caption":"아직 관계에 서툰 우리 아이들은","likes":246,"comments":5,
+ "posted":"2026-07-16",
+ "caption":"아직 관계에 서툰 우리 아이들은 거절을 나쁜 행동이라고 오해하기도 합니다. 하지만 싫을 때 분명하게 거절해야 자신을 지킬 수 있습니다. 우리 아이는 어떤가요? 🙂",
+ "likes":246,"comments":5,
  "engagement":0.0203,"media_count":10,"fetched":"2026-08-23"}
 JSON
 
@@ -741,6 +745,22 @@ OUT="$(r "$TMP/carousel" cardnews)"
 t "훅 유형은 빈 칸"         "$OUT" '훅 유형.*(미판정|_+|채울)'
 t "North Star 빈 칸"       "$OUT" 'North Star.*(미판정|_+|채울)'
 t "참여율 판정 보류 명시"    "$OUT" '(기준선|비교하지)'
+
+echo "── 말투 — 형태 지표 (사용자 확정: 글 톤까지 이식한다)"
+OUT="$(r "$TMP/carousel" cardnews)"
+t "문장 수를 센다"          "$OUT" '문장 \*\*4개\*\*'
+t "종결어미 분포"           "$OUT" '합니다체 2'
+t "질문 문장 1개"           "$OUT" '질문 문장 1개'
+t "이모지 1개"              "$OUT" '이모지 1개'
+t "호칭 잡아냄"             "$OUT" '우리 아이'
+t "🔴 합니다체는 이식 금지"  "$OUT" '합니다체다.*이식하지 않는다'
+t "절대룰 1 이 이긴다"       "$OUT" '절대룰 1'
+t "대사는 그림에서 읽으라고 한다" "$OUT" 'subs-.*png'
+
+echo "── 판정란에 대사·기획이 있다"
+t "훅 문형 뼈대 칸"         "$OUT" '훅 문형 뼈대'
+t "기획 각도 칸"            "$OUT" '기획 각도'
+t "대사 리듬 칸"            "$OUT" '대사 리듬'
 
 echo "── 🔴 댓글 본문이 리포트에 새지 않는다"
 tn "댓글 본문 없음"         "$OUT" '(comment_text|top_comments|댓글 본문:)'
@@ -834,6 +854,45 @@ def read_report(path: str) -> dict:
     return out
 
 
+# ── 말투 — 셀 수 있는 것만 센다 ──────────────────────────────────────────────
+# 🔴 «글 톤을 이식한다»는 사용자 확정 요구다(2026-08-23). 다만 톤의 «느낌»은 못 잰다.
+#    여기서 재는 건 형태뿐이다 — 종결어미·문장 길이·질문 비율·호칭. 느낌은 사람이 읽는다.
+RE_SENT = re.compile(r"[^.!?…\n]+[.!?…]?")
+ENDINGS = {
+    "해요체": re.compile(r"(요|죠|네요|까요|세요)\s*[.!?…]?\s*$"),
+    "합니다체": re.compile(r"(습니다|합니다|입니다|됩니다|십시오)\s*[.!?…]?\s*$"),
+    "반말": re.compile(r"(다|야|어|지|네|자|까|래)\s*[.!?…]?\s*$"),
+    "명사형": re.compile(r"[가-힣]{2,}\s*[.!?…]?\s*$"),
+}
+RE_EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
+ADDRESS = ("엄마", "아빠", "부모", "여러분", "우리 아이", "아이가", "너", "당신")
+
+
+def tone(caption: str) -> dict:
+    """캡션의 형태적 말투 지표. 뜻이 아니라 형태만 본다."""
+    sents = [s.strip() for s in RE_SENT.findall(caption) if s.strip()]
+    if not sents:
+        return {"sentences": 0}
+
+    counts = {k: 0 for k in ENDINGS}
+    for s in sents:
+        for name, rx in ENDINGS.items():          # 순서가 곧 우선순위 — 해요체가 반말보다 먼저다
+            if rx.search(s):
+                counts[name] += 1
+                break
+
+    lens = [len(s) for s in sents]
+    return {
+        "sentences": len(sents),
+        "avg_len": round(sum(lens) / len(lens), 1),
+        "max_len": max(lens),
+        "endings": counts,
+        "questions": sum(1 for s in sents if s.rstrip().endswith("?")),
+        "emoji": len(RE_EMOJI.findall(caption)),
+        "address": [w for w in ADDRESS if w in caption],
+    }
+
+
 def render(m: dict, rep: dict, target: str) -> str:
     kind = m["kind"]
     L = []
@@ -860,7 +919,35 @@ def render(m: dict, rep: dict, target: str) -> str:
     a(f"| 참여율 | {m['engagement']} (댓글÷좋아요) |")
     a("")
     a("🔴 참여율은 **적기만 하고 판정하지 않는다.** 이 계정의 평소 값을 모르면 높은지 낮은지"
-      " 말할 수 없다. 표본이 쌓이면 기준선을 정하고 그때 연다.")
+      " 말할 수 없다. 그리고 애초에 판정할 일이 아니다 — **사용자가 «터진 것»만 골라 넣는다**"
+      " (2026-08-23 확정). 수요 판정은 URL 을 고른 순간 이미 끝났다.")
+    a("")
+
+    # ── 말투 ────────────────────────────────────────────────────────────────
+    tn = tone(m["caption"])
+    a("## 말투 — 형태 지표")
+    a("")
+    if not tn["sentences"]:
+        a("- 캡션이 비어 있다. 말투는 `subs-*.png` 의 자막에서 읽어야 한다")
+    else:
+        end = tn["endings"]
+        top = max(end, key=end.get) if any(end.values()) else "판별 불가"
+        a(f"- 문장 **{tn['sentences']}개** · 평균 **{tn['avg_len']}자** · 최장 {tn['max_len']}자")
+        a(f"- 종결어미: " + " · ".join(f"{k} {v}" for k, v in end.items() if v) + f" → **{top}** 우세")
+        a(f"- 질문 문장 {tn['questions']}개 · 이모지 {tn['emoji']}개")
+        a(f"- 호칭: {', '.join(tn['address']) if tn['address'] else '없음'}")
+        a("")
+        if top == "합니다체":
+            a("🔴 **원본이 합니다체다. 이 톤은 이식하지 않는다.** 절대룰 1(해요체 하나로)이"
+              " 벤치마크를 이긴다. 가져올 건 문장 «길이·리듬·호칭»이지 어미가 아니다.")
+        elif top == "반말":
+            a("🔴 **원본이 반말이다. 이 톤은 이식하지 않는다.** 절대룰 1(해요체 하나로)이"
+              " 벤치마크를 이긴다. 가져올 건 문장 «길이·리듬·호칭»이지 어미가 아니다.")
+        else:
+            a("- 어미가 우리 규격(해요체)과 맞는다. 문장 길이·리듬·호칭까지 이식 가능하다")
+    a("")
+    a(f"🔴 **대사 원문은 `subs-*.png` 에서 읽는다** (릴스) 또는 받은 슬라이드 이미지에서 읽는다"
+      f" (캐러셀). 읽어서 **문형 뼈대**를 가져오고, 문장은 새로 쓴다 (ADR-0012 §2).")
     a("")
 
     # ── 구조 ────────────────────────────────────────────────────────────────
@@ -912,10 +999,13 @@ def render(m: dict, rep: dict, target: str) -> str:
     a("| 항목 | 판정 | 근거 |")
     a("|------|------|------|")
     a("| **훅 유형** (`docs/HOOKS.md` 3극) | ⬜ 미판정 | `hook.png` 1~3번 칸에서 인용 |")
+    a("| **훅 문형 뼈대** | ⬜ 미판정 | 훅 한 줄을 «○○이 △△할 때» 꼴로 골라내 적는다 |")
+    a("| **기획 각도** — 무엇을 약속하고 무엇으로 갚나 | ⬜ 미판정 | 첫 줄의 약속 ↔ 착지의 회수 |")
+    a("| **대사 리듬** — 한 컷/장에 몇 문장, 몇 자 | ⬜ 미판정 | `subs-*.png` 또는 슬라이드 이미지 |")
     a("| **어디서 꺾이나** (낙차 지점) | ⬜ 미판정 | `cuts.png` 몇 번째 컷 |")
     a("| **North Star** — 소비↔창작 | ⬜ 미판정 | 버릴 이유가 있나. 있으면 **여기서 죽인다** |")
-    a("| **이식할 것** (구조만) | ⬜ 미판정 | 훅 유형·컷 순서·감정 곡선·문형 뼈대 |")
-    a("| **버릴 것** | ⬜ 미판정 | 문장·이미지·클립 원문은 **무조건** 버린다 |")
+    a("| **이식할 것** (구조·톤) | ⬜ 미판정 | 훅 유형·컷 순서·감정 곡선·문형 뼈대·문장 리듬 |")
+    a("| **버릴 것** | ⬜ 미판정 | 문장·이미지·클립 원문은 **무조건** 버린다. 어미가 우리 규격과 다르면 어미도 |")
     a("")
     a("🔴 North Star 는 «만들 이유»가 아니라 «버릴 이유»다. 여기가 **비용 0원 지점**이다 —"
       " 버릴 편은 대본을 쓰기 전에 버린다.")
@@ -972,7 +1062,192 @@ git commit -m "남의 편을 «이식할 구조»로 접고, 칸이 다르면 �
 
 ---
 
-### Task 5: 접수대 두 칸 — `QUEUE.md` 개편과 스킬 배선
+### Task 5: `ref-subtitles.sh` — 대사를 읽을 수 있게 편다
+
+사용자 확정 2026-08-23: **구조만이 아니라 대사·글 톤·기획 각도까지 이식한다.** 릴스의 대사는
+화면에 박힌 자막에 있는데, 이 환경엔 음성인식(whisper 계열)이 **하나도 설치돼 있지 않다**(실측).
+그래서 자막을 프레임에서 읽는다. 그런데 `cuts.png` 는 컷당 한 장이라 149초 릴스에서 4줄만 나온다 —
+대본을 뽑기엔 턱없다. 일정 간격 타일이 따로 필요하다.
+
+**Files:**
+- Create: `scripts/ref-subtitles.sh`
+- Test: `scripts/ref-subtitles.test.sh`
+
+**Interfaces:**
+- Consumes: Task 3 이 만든 `<ref>/source.mp4`
+- Produces:
+  - CLI: `./scripts/ref-subtitles.sh <입력.mp4> [출력디렉터리]`
+  - 산출: `subs-01.png … subs-NN.png` — 1.2초 간격 프레임을 6열×4행(24칸)씩 타일
+  - stdout 마지막 줄: `covered <초>s of <총초>s in <N> page(s)` — Task 6 문서가 이 형식을 인용한다
+
+- [ ] **Step 1: 실패하는 테스트를 쓴다**
+
+`scripts/ref-subtitles.test.sh`:
+
+```bash
+#!/usr/bin/env bash
+# ref-subtitles.sh 동작 검증
+#
+# 🔴 픽스처는 ffmpeg 로 그 자리에서 만든다 — 외부 영상 파일에 의존하면 테스트가 썩는다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+t()  { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+
+command -v ffmpeg >/dev/null 2>&1 || { echo "⏭  ffmpeg 없음 — 건너뜀"; exit 0; }
+
+echo "── 픽스처 생성 (12초 세로 영상)"
+ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc=size=270x480:rate=10:duration=12" \
+       -pix_fmt yuv420p "$TMP/short.mp4" -y
+# 40초 — 두 페이지(24칸 초과)를 강제한다
+ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc=size=270x480:rate=10:duration=40" \
+       -pix_fmt yuv420p "$TMP/long.mp4" -y
+
+echo "── 인자 계약"
+OUT="$(./scripts/ref-subtitles.sh 2>&1 || true)"
+t "인자 없으면 사용법"     "$OUT" '사용법'
+OUT="$(./scripts/ref-subtitles.sh "$TMP/없다.mp4" 2>&1 || true)"
+t "없는 파일이면 거절"     "$OUT" '없다'
+
+echo "── 12초 → 10칸, 한 페이지"
+OUT="$(./scripts/ref-subtitles.sh "$TMP/short.mp4" "$TMP/o1" 2>&1)"
+t "subs-01.png 생성"       "$(ls "$TMP/o1" 2>/dev/null)" 'subs-01\.png'
+t "두 번째 페이지 없음"     "$(ls "$TMP/o1" 2>/dev/null | grep -c 'subs-02' || true)" '^0$'
+t "커버리지 한 줄"          "$OUT" 'covered .* of .* in 1 page'
+
+echo "── 40초 → 34칸, 두 페이지"
+OUT="$(./scripts/ref-subtitles.sh "$TMP/long.mp4" "$TMP/o2" 2>&1)"
+t "subs-02.png 생성"       "$(ls "$TMP/o2" 2>/dev/null)" 'subs-02\.png'
+t "커버리지 2페이지"        "$OUT" 'in 2 page'
+
+echo "── 🔴 고정 이름 금지 (CLAUDE.md §5)"
+SRC="$(cat scripts/ref-subtitles.sh)"
+t "임시 경로에 \$\$ 를 쓴다" "$SRC" '\$\$'
+t "trap 으로 치운다"        "$SRC" 'trap'
+
+echo "── 셸 문법"
+t "bash -n 통과"           "$(bash -n scripts/ref-subtitles.sh 2>&1 && echo OK)" 'OK'
+
+echo
+[ $FAIL -eq 0 ] && echo "✅ ref-subtitles.sh 전부 통과" || echo "❌ 실패 있음"
+exit $FAIL
+```
+
+- [ ] **Step 2: 실패를 확인한다**
+
+Run: `bash scripts/ref-subtitles.test.sh`
+Expected: FAIL — `./scripts/ref-subtitles.sh: No such file or directory`
+
+- [ ] **Step 3: 최소 구현을 쓴다**
+
+`scripts/ref-subtitles.sh`:
+
+```bash
+#!/usr/bin/env bash
+# ref-subtitles.sh — 화면에 박힌 자막을 «읽을 수 있는 그림»으로 편다
+#
+# 왜: 대사·글 톤을 이식하려면 상대가 뭐라고 썼는지 읽어야 한다. 이 환경엔 음성인식이
+#     설치돼 있지 않고(2026-08-23 실측), 인스타는 자막 트랙을 안 준다. 남는 길은
+#     화면에 박힌 자막뿐이다. analyze-reel.sh 의 cuts.png 는 컷당 한 장이라
+#     149초 릴스에서 4줄만 나온다 — 대본을 뽑기엔 모자라서 이 스크립트가 따로 있다.
+#
+# 경계: 읽으려고 펴는 것이지 옮기려고 펴는 게 아니다. 원본 문장을 산출물에 그대로
+#      쓰지 않는다 (ADR-0012 §2). 이식하는 건 문형 뼈대·톤·기획 각도다.
+#
+# 사용법:
+#   ./scripts/ref-subtitles.sh <입력.mp4> [출력디렉터리]
+#
+# 산출:
+#   subs-01.png …  1.2초 간격 프레임을 6열×4행(24칸)씩 타일. 좌상 → 우하 순서.
+set -euo pipefail
+
+INTERVAL="${INTERVAL:-1.2}"     # 초 — 자막 한 줄이 보통 1.5~3초 머문다
+COLS="${COLS:-6}"
+ROWS="${ROWS:-4}"
+TILE_W="${TILE_W:-270}"
+MAX_PAGES="${MAX_PAGES:-6}"
+
+die() { echo "❌ $*" >&2; exit 1; }
+
+[ $# -ge 1 ] || die "사용법: $0 <입력.mp4> [출력디렉터리]"
+IN="$1"
+[ -f "$IN" ] || die "입력 파일이 없다: $IN"
+
+command -v ffmpeg  >/dev/null 2>&1 || die "ffmpeg 가 없다 (brew install ffmpeg)"
+command -v ffprobe >/dev/null 2>&1 || die "ffprobe 가 없다 (brew install ffmpeg)"
+
+BASE="$(basename "${IN%.*}")"
+OUT="${2:-data/inbox/ref/$BASE}"
+mkdir -p "$OUT"
+
+DUR="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$IN")"
+
+# 🔴 고정 이름을 쓰지 않는다 — 두 세션이 동시에 돌면 서로의 프레임을 덮는다 (CLAUDE.md §5).
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/lt-subs-$$-XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+PER_PAGE=$(( COLS * ROWS ))
+
+ffmpeg -hide_banner -loglevel error -i "$IN" \
+       -vf "fps=1/$INTERVAL,scale=$TILE_W:-1" "$WORK/f%04d.png" -y
+
+TOTAL="$(ls "$WORK"/f*.png 2>/dev/null | wc -l | tr -d ' ')"
+[ "$TOTAL" -gt 0 ] || die "프레임을 하나도 못 뽑았다 — mp4 가 맞나: $IN"
+
+PAGES=$(( (TOTAL + PER_PAGE - 1) / PER_PAGE ))
+TRUNCATED=0
+if [ "$PAGES" -gt "$MAX_PAGES" ]; then
+  PAGES="$MAX_PAGES"
+  TRUNCATED=1
+fi
+
+i=1
+while [ "$i" -le "$PAGES" ]; do
+  START=$(( (i - 1) * PER_PAGE + 1 ))
+  ffmpeg -hide_banner -loglevel error \
+         -start_number "$START" -i "$WORK/f%04d.png" \
+         -frames:v 1 -vf "tile=${COLS}x${ROWS}" \
+         "$OUT/subs-$(printf '%02d' "$i").png" -y
+  i=$(( i + 1 ))
+done
+
+COVERED="$(python3 -c "print(round(min($TOTAL, $PAGES * $PER_PAGE) * $INTERVAL, 1))")"
+
+echo "✅ $OUT/  ($PAGES page 씩 ${COLS}×${ROWS}, ${INTERVAL}초 간격, 좌상 → 우하)"
+# 🔴 잘렸으면 조용히 넘어가지 않는다 — 조용한 절단은 «다 봤다»로 읽힌다.
+[ "$TRUNCATED" = 1 ] && echo "⚠️  ${MAX_PAGES}페이지 상한에 걸려 뒷부분이 잘렸다. MAX_PAGES 를 올려라."
+echo "covered ${COVERED}s of ${DUR%.*}s in $PAGES page(s)"
+```
+
+- [ ] **Step 4: 통과를 확인한다**
+
+Run: `bash scripts/ref-subtitles.test.sh`
+Expected: `✅ ref-subtitles.sh 전부 통과` · 종료코드 0
+
+- [ ] **Step 5: 실제 릴스로 눈으로 확인한다**
+
+Run:
+
+```bash
+./scripts/fetch-ref.sh "https://www.instagram.com/reel/RefPost0022/" /tmp/lt-subs-check-$$ && ./scripts/ref-subtitles.sh /tmp/lt-subs-check-$$/source.mp4 /tmp/lt-subs-check-$$ && ls -la /tmp/lt-subs-check-$$/subs-*.png
+```
+
+Expected: `subs-01.png` 이상이 생기고, **열어 보면 자막 글자가 읽힌다.** 안 읽히면 `TILE_W` 를 올린다(예: `TILE_W=400`). 확인 후 `rm -rf /tmp/lt-subs-check-$$`.
+
+- [ ] **Step 6: 커밋**
+
+```bash
+chmod +x scripts/ref-subtitles.sh scripts/ref-subtitles.test.sh
+git add scripts/ref-subtitles.sh scripts/ref-subtitles.test.sh
+git commit -m "대사를 읽으려고 자막 프레임을 일정 간격으로 편다"
+```
+
+---
+
+### Task 6: 접수대 두 칸 — `QUEUE.md` 개편과 스킬 배선
 
 **Files:**
 - Modify: `docs/QUEUE.md` (전면 개편)
@@ -1062,12 +1337,20 @@ git commit -m "남의 편을 «이식할 구조»로 접고, 칸이 다르면 �
 «구성 선택»이 성립하지 않는다. 대신 아래를 먼저 돌린다.
 
     ./scripts/fetch-ref.sh <url>
-    ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
 
-`analysis.md` 의 판정란(훅 유형 · 낙차 · North Star)을 **`hook.png`·`cuts.png` 를 보고**
-채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+**그림을 직접 읽어라.** `hook.png`(첫 3초) · `cuts.png`(컷 대표) · `subs-*.png`(자막 전체) 를
+Read 로 열어 **원본 대사를 받아 적는다.** 이게 «대사·글 톤·기획까지 이식한다»(2026-08-23 확정)의
+실물이다 — 스크립트는 형태 지표만 세고, 문장이 무슨 말을 하는지는 네가 읽어야 한다.
+
+그다음 `analysis.md` 의 판정란(훅 문형 뼈대 · 기획 각도 · 대사 리듬 · 낙차 · North Star)을
+**인용과 함께** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
 살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 2(대본)** 으로 간다.
+
+🔴 **어미는 이식하지 않는다.** `analysis.md` 말투 절이 원본을 합니다체·반말로 판정하면
+그건 버린다 — 절대룰 1(해요체 하나로)이 벤치마크를 이긴다. 가져오는 건 문장 길이·리듬·호칭·문형이다.
 
 🔴 입력이 캐러셀이었다면 `analysis.md` 에 «펴기» 결과가 들어 있다 — 장 순서를 컷으로
 편 목표 컷 수다. 그 수를 그대로 받는다.
@@ -1087,11 +1370,19 @@ git commit -m "남의 편을 «이식할 구조»로 접고, 칸이 다르면 �
 건너뛴다** — 사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
 
     ./scripts/fetch-ref.sh <url>
-    ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target cardnews
 
-`analysis.md` 의 판정란(훅 유형 · 낙차 · North Star)을 **`hook.png`·`cuts.png` 또는
-받은 슬라이드 이미지를 보고** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+**그림을 직접 읽어라.** 캐러셀이면 받은 `01.jpg … NN.jpg` 를, 릴스였으면 `subs-*.png` 를
+Read 로 열어 **원본 문장을 장별로 받아 적는다.** 이게 «대사·글 톤·기획까지 이식한다»
+(2026-08-23 확정)의 실물이다 — 스크립트는 형태 지표만 세고, 뜻은 네가 읽어야 한다.
+
+그다음 `analysis.md` 의 판정란(훅 문형 뼈대 · 기획 각도 · 대사 리듬 · 낙차 · North Star)을
+**인용과 함께** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+
+🔴 **어미는 이식하지 않는다.** `analysis.md` 말투 절이 원본을 합니다체·반말로 판정하면
+그건 버린다 — 절대룰 1(해요체 하나로)이 벤치마크를 이긴다. 가져오는 건 문장 길이·리듬·호칭·문형이다.
 
 🔴 **Phase 2-5(레시피 선택)는 건너뛰지 않는다.** CLAUDE.md 가 «구조 다양성 필수 —
 최근 3건과 다른 흐름»을 절대 요구로 걸어 뒀다. `analysis.md` 의 구조를 `docs/RECIPES.md`
@@ -1166,10 +1457,10 @@ git commit -m "접수대를 릴스 칸·카드뉴스 칸 두 개로 갈아끼우
 ## 전체 검증 (모든 태스크 완료 후)
 
 ```bash
-bash scripts/ref-meta.test.sh && bash scripts/fetch-ref.test.sh && bash scripts/reverse-ref.test.sh
+bash scripts/ref-meta.test.sh && bash scripts/fetch-ref.test.sh && bash scripts/reverse-ref.test.sh && bash scripts/ref-subtitles.test.sh
 ```
 
-Expected: ✅ 3줄, 종료코드 0.
+Expected: ✅ 4줄, 종료코드 0.
 
 네트워크까지 포함한 전수:
 
