@@ -41,6 +41,60 @@ echo "── 셸 문법"
 OUT="$(bash -n scripts/fetch-ref.sh 2>&1 && echo OK)"
 t "bash -n 통과"              "$OUT" 'OK'
 
+# ══ 🔴 반쪽 취득 (2026-08-23 실측) ═══════════════════════════════════════════
+# @benchmark_bi/RefPost0011 은 20장짜리 캐러셀인데 **10장만** 떨어지고 ✅ 로 끝났다.
+# 인스타가 썸네일을 `.jpg` 10 · `.heic` 10 으로 섞어 주는데 이동이 `-name '*.jpg'`
+# 하나였고, `find` 는 0건이어도 성공이라 `set -e` 에 안 걸렸다. 성공 줄은 파일이 아니라
+# meta 의 media_count 를 찍어서 «20개»라고 **말했다** — 받은 것과 말한 것이 어긋났다.
+#
+# 🔴 소스 grep 만으로는 «통과만 하는 가드»가 된다. 가짜 yt-dlp 를 PATH 앞에 세워
+#    가드가 **실제로 우는지** 네트워크 없이 본다. 스텁은 두 모드를 흉내낸다:
+#    --dump-single-json → $LT_STUB_JSON 을 뱉고, 아니면 $LT_STUB_FILES 를 cwd 에 쓴다.
+echo "── 🔴 반쪽 취득을 잡는다 (스텁 yt-dlp · 네트워크 없음)"
+STUB="$TMP/bin"; mkdir -p "$STUB"
+cat > "$STUB/yt-dlp" <<'STUBEOF'
+#!/usr/bin/env bash
+for a in "$@"; do [ "$a" = "--dump-single-json" ] && { cat "$LT_STUB_JSON"; exit 0; }; done
+for f in $LT_STUB_FILES; do printf 'x' > "$f"; done
+exit 0
+STUBEOF
+chmod +x "$STUB/yt-dlp"
+
+# 캐러셀 4장이라고 «말하는» 픽스처. 실제로 몇 장을 쓸지는 LT_STUB_FILES 가 정한다.
+cat > "$TMP/stub.json" <<'JSONEOF'
+{"_type":"playlist","id":"STUB4","webpage_url":"https://www.instagram.com/p/STUB4/",
+ "channel":"acc","uploader":"이름","upload_date":"20260801","description":"캡션",
+ "like_count":100,"comment_count":10,"playlist_count":4,"entries":[{},{},{},{}]}
+JSONEOF
+
+stub_run() { # $1=받을 파일들  $2=출력디렉터리
+  ( export PATH="$STUB:$PATH" LT_STUB_JSON="$TMP/stub.json" LT_STUB_FILES="$1"
+    ./scripts/fetch-ref.sh "https://www.instagram.com/p/STUB4/" "$2" 2>&1 ) || true
+}
+
+D="$TMP/half"; OUT="$(stub_run "01.jpg 02.jpg" "$D")"
+t "4장이라는데 2장이면 잡는다"   "$OUT" '반쪽 취득 — 4개라는데 2개만'
+t "«받았다»고 조용히 끝내지 않는다" "$OUT" '⚠️'
+# 🔴 종료코드까지 본다 — 화면에만 울고 0 으로 끝나면 스킬이 다음 칸으로 넘어간다.
+( export PATH="$STUB:$PATH" LT_STUB_JSON="$TMP/stub.json" LT_STUB_FILES="01.jpg 02.jpg"
+  ./scripts/fetch-ref.sh "https://www.instagram.com/p/STUB4/" "$TMP/half-rc" >/dev/null 2>&1 )
+t "반쪽이면 종료코드가 0 이 아니다" "$?" '^[1-9]'
+t "받은 건 남겨 둔다"            "$(ls "$TMP/half-rc"/*.jpg 2>/dev/null | wc -l | tr -d ' ')" '^2$'
+
+D="$TMP/full"; OUT="$(stub_run "01.jpg 02.jpg 03.jpg 04.jpg" "$D")"
+t "4장 다 오면 통과"            "$OUT" '✅'
+t "4장이 실제로 남았다"         "$(ls "$D"/*.jpg 2>/dev/null | wc -l | tr -d ' ')" '^4$'
+
+# 🔴 회귀의 핵심 — 확장자가 섞여도 한 장도 안 흘린다.
+D="$TMP/mixed"; OUT="$(stub_run "01.jpg 02.heic 03.webp 04.png" "$D")"
+t "확장자가 섞여도 4장 다 건진다" "$(ls "$D" 2>/dev/null | grep -cv '^meta\.json$' | tr -d ' ')" '^4$'
+tn "섞여도 반쪽 경고는 안 뜬다"   "$OUT" '❌|⚠️'
+
+echo "── 썸네일 포맷 통일 (읽을 수 있어야 한다)"
+# HEIC 는 그대로 두면 사람도 도구도 못 읽는다. yt-dlp 가 ffmpeg 로 jpg 로 접게 한다 —
+# 실측에서 20/20 전부 정상 JPEG 으로 나왔다 (2026-08-23).
+t "썸네일을 jpg 로 통일한다"     "$SRC" '\-\-convert-thumbnails[[:space:]]+jpg'
+
 if [ "${LT_NET:-0}" = "1" ]; then
   echo "── 실제 취득 (LT_NET=1)"
   D="$TMP/ref"
@@ -49,6 +103,15 @@ if [ "${LT_NET:-0}" = "1" ]; then
   t "캐러셀 이미지 생성"       "$(ls "$D" 2>/dev/null)"        '01\.jpg'
   t "kind=carousel"           "$(cat "$D/meta.json" 2>/dev/null)" '"kind": "carousel"'
   tn "댓글 본문 없음"          "$(cat "$D/meta.json" 2>/dev/null)" '(comment_text|top_comments)'
+
+  # 🔴 회귀 원본 — 이 게시물이 `.jpg` 10 · `.heic` 10 으로 와서 반쪽이 났다 (2026-08-23).
+  #    기존 LT_NET 픽스처(RefPost0006)는 전부 jpg 라서 이걸 못 잡았다.
+  echo "── 🔴 확장자가 섞인 실제 캐러셀 (회귀 원본)"
+  DM="$TMP/mixed-net"
+  OUT="$(./scripts/fetch-ref.sh "https://www.instagram.com/p/RefPost0011/" "$DM" 2>&1 || true)"
+  t "20장이 다 떨어졌다"       "$(ls "$DM"/*.jpg 2>/dev/null | wc -l | tr -d ' ')" '^20$'
+  t "heic 가 남아 있지 않다"    "$(ls "$DM" 2>/dev/null | grep -c '\.heic$' | tr -d ' ')" '^0$'
+  tn "반쪽 경고 없음"          "$OUT" '❌|⚠️'
 
   echo "── 🔴 상대 경로로 불러도 부른 자리에 떨어지나 (실제 취득)"
   SCRIPT="$PWD/scripts/fetch-ref.sh"
