@@ -259,22 +259,30 @@ echo "▶ F3 정보성 리스트 (S22)"
 # 🔴 2026-08-18 (ADR-0032 · 스펙 §4-2): **한 항목 = 2컷**이다.
 #    ① 상황+이유 융합(인과 표지 필수 · S39) ② 아이의 말(인용 · S24). 자막은 컷당 1줄이다.
 #    끝에 «되짚는 질문 컷»이 하나 붙는다 — 닫힌 착지라 landQ 가 겸할 수 없다 (S49).
+# 🔴 label 을 바꾸는 픽스처는 **호명 자막도 같이** 바꿔야 한다 (S26-b · ADR-0044).
+_SYNC="
+_seen = set()
+for c in cuts:
+    if c.get(\"rank\") and c[\"rank\"] not in _seen:
+        _seen.add(c[\"rank\"]); c[\"vo\"] = c[\"label\"].split(chr(10))
+"
 F3='d["meta"]["format"] = "F3"
 d["meta"]["listKind"] = "rank"
 _base = dict(cuts[2])
 del cuts[2:]
+# 🔴 새 골격 — 항목마다 [호명][실물][해석] 세 컷 (ADR-0044).
+_LB = {3: "먼저 감추기", 2: "척하기", 1: "맞춰주기"}
 for i, r in enumerate([3, 2, 1]):
-    cuts.append(dict(_base, n=2 + i * 2, rank=r, label="이름표", sec=2.0,
-                     vo=["이럴 때 이런 마음이라서"]))
-    cuts.append(dict(_base, n=3 + i * 2, rank=r, label="이름표", sec=2.0,
-                     vo=["«이렇게 말해»"]))
-cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
+    cuts.append(dict(_base, n=2 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=[_LB[r]]))
+    cuts.append(dict(_base, n=3 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["\"이렇게 말해\""]))
+    cuts.append(dict(_base, n=4 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["이런 마음이라서요"]))
+cuts.append(dict(_base, n=11, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
 cuts[1]["vo"] = ["특히 1위를 다들 몰라요"]
 d["meta"]["density"] = {"kind": "quote", "claim": "특히 1위를 다들 몰라요", "source": "docs/EXTERNAL-FACTS.md"}'
 t "F3 기본형은 통과"            "$(run "$(mk f3_ok "$F3")")" "형식 F3"
 t "순위가 1..N 이 아니면 잡는다"  "$(run "$(mk f3_gap "$F3
-cuts[4][\"rank\"] = 9")")" "S22 순위가 1..N 이 아니다"
+cuts[5][\"rank\"] = 9")")" "S22 순위가 1..N 이 아니다"
 t "컷 순서가 역순이 아니면 잡는다" "$(run "$(mk f3_asc "$F3
 for i, c in enumerate(cuts[2:]): c[\"rank\"] = i + 1")")" "S22 컷 순서가 역순이 아니다"
 t "이름표 누락을 잡는다"          "$(run "$(mk f3_nolab "$F3
@@ -286,7 +294,8 @@ cuts[3][\"label\"] = \"갑자기 조용해지고 말수가 줄어들어요\"")")
 # 「조건 / 결과」 두 줄로 열었다. 줄마다 재고, 세 줄은 막고, 형태 통일은 그대로 본다.
 t "두 줄 판 글귀는 통과한다 (S22)" "$(run "$(mk f3_2line "$F3
 for c in cuts:
-    if c.get(\"rank\"): c[\"label\"] = \"장화 신고 우산 가져오랬더니\\n장화만 기억했어요\"")")" "계약 통과"
+    if c.get(\"rank\"): c[\"label\"] = \"장화 신고 우산 가져오랬더니\\n장화만 기억했어요\"
+$_SYNC")")" "계약 통과"
 t "두 줄이어도 줄이 넘치면 잡는다 (S22)" "$(run "$(mk f3_2long "$F3
 for c in cuts:
     if c.get(\"rank\"): c[\"label\"] = \"갑자기 조용해지고 말수가 줄어들어요\\n짧은 줄\"")")" "1번째 줄이"
@@ -297,7 +306,8 @@ for c in cuts:
 t "이유 + 아이의 말 셋은 나란하다 (S26)" "$(run "$(mk f3_qtail "$F3
 _L = [\"들키기 싫어서 \\\"내가 안 했어\\\"\", \"혼날까 봐 \\\"안 그랬어\\\"\", \"칭찬받고 싶어서 \\\"다 했어\\\"\"]
 for c in cuts:
-    if c.get(\"rank\"): c[\"label\"] = _L[c[\"rank\"] - 1]")")" "계약 통과"
+    if c.get(\"rank\"): c[\"label\"] = _L[c[\"rank\"] - 1]
+$_SYNC")")" "계약 통과"
 t "발화와 행동구가 섞이면 잡는다 (S26)" "$(run "$(mk f3_qmix "$F3
 _L = [\"들키기 싫어서 \\\"내가 안 했어\\\"\", \"어제 됐으니 오늘도 될 줄\", \"칭찬받고 싶어서 \\\"다 했어\\\"\"]
 for c in cuts:
@@ -307,12 +317,12 @@ LST='d["meta"]["format"] = "F3"
 d["meta"]["listKind"] = "list"
 _base = dict(cuts[2])
 del cuts[2:]
+_LB = {1: "먼저 감추기", 2: "척하기", 3: "맞춰주기"}
 for i, r in enumerate([1, 2, 3]):
-    cuts.append(dict(_base, n=2 + i * 2, rank=r, label="이름표", sec=2.0,
-                     vo=["이럴 때 이런 마음이라서"]))
-    cuts.append(dict(_base, n=3 + i * 2, rank=r, label="이름표", sec=2.0,
-                     vo=["그래서 이렇게 해요"]))
-cuts.append(dict(_base, n=8, sec=2.0, vo=["이것도 정말 반항일까요?"]))
+    cuts.append(dict(_base, n=2 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=[_LB[r]]))
+    cuts.append(dict(_base, n=3 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["\"이렇게 말해\""]))
+    cuts.append(dict(_base, n=4 + i * 3, rank=r, label=_LB[r], sec=2.0, vo=["이런 마음이라서요"]))
+cuts.append(dict(_base, n=11, sec=2.0, vo=["이것도 정말 반항일까요?"]))
 cuts[0]["vo"] = ["3가지를 알려드려요"]
 cuts[1]["vo"] = ["마지막 하나가 뜻밖이에요"]
 d["meta"]["density"] = {"kind": "quote", "claim": "마지막 하나가 뜻밖이에요", "source": "docs/EXTERNAL-FACTS.md"}'
@@ -351,19 +361,19 @@ cuts[0][\"vo\"] = [\"세 가지를 알려드려요\"]")")" "계약 통과"
 #    「나란한가」는 기계가 못 잰다. 대신 **모양**을 강제하면 작가가 나란하게 쓴다.
 t "해설로 끝나는 항목을 잡는다" \
   "$(run "$(mk f3_noquote "$F3
-cuts[5][\"vo\"] = [\"이렇게 말해요\"]")")" \
-  "S24 컷5 항목 마지막 컷 자막이 인용이 아니다"
+cuts[6][\"vo\"] = [\"이렇게 말해요\"]")")" \
+  "S24 컷6 실물 컷 자막이 인용이 아니다"
 # 🔴 리스트 판이 순위를 보여주므로 자막에 번호를 또 넣으면 중복이다.
 #    레퍼런스는 판이 없어서 말로 불렀다 — 원본의 «보상 장치»를 같이 베끼면 안 된다.
 t "자막의 «N위는» 호명을 잡는다" \
   "$(run "$(mk f3_hail "$F3
-cuts[4][\"vo\"] = [\"2위는 이런 마음이라서\"]")")" \
+cuts[5][\"vo\"] = [\"2위는 이런 마음이라서\"]")")" \
   "순위는 \*\*리스트 판\*\*이 보여준다"
 # 🔴 옛 규칙(「자막이 1줄이면 잡는다」)은 죽었다 — 이제 **1줄이 규격**이다(ITEM_LINES 1,1).
 #    같은 것을 지키는 새 규칙이 S39 다: 융합 줄에 인과 표지가 없으면 이유가 빠진 것이다.
 t "이유가 빠진 항목을 잡는다" \
   "$(run "$(mk f3_noreason "$F3
-cuts[4][\"vo\"] = [\"이럴 때 이런 마음이에요\"]")")" \
+cuts[7][\"vo\"] = [\"이럴 때 이런 마음이에요\"]")")" \
   "S39 항목 2 의 이유 컷에 인과 표지가 없다"
 # 축약형 인과(돼서·여서·해서)를 인정한다 — «하게 돼서»가 반려됐었다 (2026-08-20 사용자 자막)
 t "축약형 인과 «돼서»는 통과한다" \
@@ -382,7 +392,8 @@ cuts[2][\"label\"] = \"이럴 때\"")")" \
   "S26 판 글귀 어미가 섞였다"
 t "전부 인용이면 통과한다" \
   "$(run "$(mk f3_alllab "$F3
-for c in cuts[2:]: c[\"label\"] = \"«아이 말»\"")")" "계약 통과"
+for c in cuts[2:]: c[\"label\"] = \"«아이 말»\"
+$_SYNC")")" "계약 통과"
 
 t "F1 이 아닌데 rank 가 있으면 잡는다" \
   "$(run "$(mk f1_rank 'cuts[2]["rank"]=3; cuts[2]["label"]="이름표"')")" "리스트 판은 F3 전용이다"
@@ -501,13 +512,16 @@ d["meta"]["listKind"] = "list"
 d["cuts"] = [
     {"n": 0, "kind": "scene", "seg": "H", "sec": 2.0, "motion": "옷자락을 꽉 쥔다.", "scene": "현관 앞", "emotion": "이별", "mirror": True, "vo": ["거짓말하는 순간 3가지"]},
     {"n": 1, "kind": "scene", "seg": "P", "sec": 2.0, "motion": "엄마가 몸을 돌린다.", "scene": "현관", "emotion": "좌절", "vo": ["마지막까지 보면 다 알아요"]},
-    {"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["장난감을 숨겨서 못 찾아서"]},
-    {"n": 3, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손바닥에 하트를 그린다.", "scene": "다음 날 아침", "emotion": "관계", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["«나 안 그랬어»"]},
-    {"n": 4, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손바닥을 가슴에 붙인다.", "scene": "교실 앞", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["혼날까 봐 먼저 웃어서"]},
-    {"n": 5, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["«이건 원래 그래»"]},
-    {"n": 6, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["책임지기 싫어서 동생을 가리켜"]},
-    {"n": 7, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개를 돌린다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["«동생이 그랬어»"]},
-    {"n": 8, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "눈을 마주친다.", "scene": "거실", "emotion": "궁금", "vo": ["우리 아이는 언제 그럴까요?"]},
+    {"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["몰래 숨기려 하기"]},
+    {"n": 3, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["\"나 안 그랬어\""]},
+    {"n": 4, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "고개가 내려간다.", "scene": "복도", "emotion": "좌절", "rank": 1, "label": "몰래 숨기려 하기", "vo": ["장난감을 숨기려고요"]},
+    {"n": 5, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["웃어 넘기려 하기"]},
+    {"n": 6, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["\"이건 원래 그래\""]},
+    {"n": 7, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "손을 흔든다.", "scene": "교실", "emotion": "기쁨", "rank": 2, "label": "웃어 넘기려 하기", "vo": ["혼날까 봐 웃거든요"]},
+    {"n": 8, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["동생 탓을 하기"]},
+    {"n": 9, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["\"동생이 그랬어\""]},
+    {"n": 10, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "친구를 가리킨다.", "scene": "놀이터", "emotion": "관계", "rank": 3, "label": "동생 탓을 하기", "vo": ["책임지기 싫어서요"]},
+    {"n": 11, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "눈을 마주친다.", "scene": "거실", "emotion": "궁금", "vo": ["우리 아이는 언제 그럴까요?"]},
 ]
 '
 DENS="$F3"'
@@ -753,7 +767,7 @@ t "밀도 항목이 페이오프 자리에 없으면 경고한다 (S57)" "$(run 
 d["cuts"][2]["vo"] = ["여덟 살까진 어렵거든"]
 d["meta"]["density"]["claim"] = "여덟 살까진 어렵거든"')")" "S57 밀도 항목이 rank \[1\]"
 t "페이오프 자리의 밀도는 통과한다 (S57 무발동)" "$(echo "$(run "$(mk s57_ok "$DENS"'
-d["cuts"][6]["vo"] = ["여덟 살까진 어렵거든"]
+d["cuts"][10]["vo"] = ["여덟 살까진 어렵거든"]
 d["meta"]["density"]["claim"] = "여덟 살까진 어렵거든"')")" | grep -c 'S57')" "^0$"
 # S58 — 훅 문형 기록 (HOOK-BANK · A안 2026-08-21). 경고 전용 · 신설일 이후 편부터.
 t "신설일 이후 편에 hookFormula 없으면 경고한다 (S58)" \
@@ -791,10 +805,11 @@ d["meta"]["density"]["source"] = "README.md"' 2026-08-17)")" "S54 .*근거 원�
 t "옛 날짜 + 밀도 없음은 여전히 면제다" "$(run "$(mk r2_exempt "$F3" 2026-08-17)")" "S54 밀도\(면제\)"
 # D6 (ADR-0041) — 페이오프 항목만 3컷(사실·구체·아이의 말)을 받는다. «아는 둘은 짧게,
 # 모르는 하나는 길게». 밀도 사실이 폭 13 한 줄에 안 들어가 일반론으로 순화되는 사고 방지.
-t "페이오프 항목의 3컷은 통과한다 (D6)" "$(run "$(mk d6_payoff "$DENS"'
-d["cuts"].insert(7, dict(d["cuts"][6], n=60, vo=["네 살부터 는다니까"]))')")" "계약 통과"
-t "페이오프 아닌 항목의 3컷은 잡는다" "$(run "$(mk d6_other "$DENS"'
-d["cuts"].insert(3, dict(d["cuts"][2], n=61, vo=["그냥 한 줄 더라서"]))')")" "S22 항목 \[1\] 의 컷 수가 틀렸다"
+# 🔴 ADR-0044 로 «모든 항목이 3컷» 이 됐다 — 전에는 페이오프만 3컷이었다(ADR-0041).
+t "항목이 4컷이면 잡는다 (ADR-0044)" "$(run "$(mk d6_four "$DENS"'
+d["cuts"].insert(4, dict(d["cuts"][2], n=61, vo=["그냥 한 줄 더라서"]))')")" "S22 항목 \[1\] 의 컷 수가 틀렸다"
+t "항목이 2컷이면 잡는다 (ADR-0044)" "$(run "$(mk d6_two "$DENS"'
+del d["cuts"][4]')")" "S22 항목 \[1\] 의 컷 수가 틀렸다"
 # T3 — 연구 배지 (density.badge · A안). 폭만 계약이 본다 — pill 은 nowrap 이라 넘치면 밖으로 나간다.
 t "배지가 짧으면 통과한다 (T3)" "$(run "$(mk t3_badge_ok "$DENS"'
 d["meta"]["density"]["badge"] = "아이 268명 실험"')")" "계약 통과"
