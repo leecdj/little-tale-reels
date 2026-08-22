@@ -24,7 +24,7 @@
 | K7 | **4장 텍스트온리 / 6장 카드뉴스** | 2026-08-01 | 반전·근거·실천을 못 담고, 6장이 다 같은 레이아웃이면 넘길 이유가 없다 | [ADR-0002](decisions/0002-cardnews-8-slides-type-rhythm.md) |
 | K8 | **Veo 3.1 종량제 영상** | 2026-08-02 | 편당 $X → 월 15편에 $X. 상한 $X을 넘고 발행 리듬을 못 지킨다 | [ADR-0008](decisions/0008-video-kling-subscription-over-veo.md) |
 | K9 | **합니다체 / 어투 혼용** | 2026-08-01 | 한 게시물 안에서 어투가 갈리면 계정 목소리가 무너진다 | [ADR-0001](decisions/0001-honorific-haeyo-only.md) |
-| K10 | **인스타·틱톡 자동 크롤링·링크 열람** | 2026-08-01 | ToS·정책상 차단. 캡처 붙여넣기만 사람이 하고 **분석은 AI가 전부 한다** | `CLAUDE.md` 절대룰 #4 |
+| K10 | **인스타 로그인 스크래핑·쿠키 주입·가짜 계정** | 2026-08-01 · 2026-08-23 개정 | 공개·로그아웃 취득은 열렸다([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)). 로그인 영역은 판례가 안 덮고 계정 제재 경로가 직접적이라 계속 금지 | [ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2 |
 | K11 | **가격·할인 프로모 언급** | 2026-08-01 | N원 단일가. 폐기된 할인 정책을 마케팅이 되살리면 제품과 어긋난다 | `CLAUDE.md` 절대룰 #5 |
 | K12 | **`gen-illustration.sh`** (독립 일러스트 생성) | 2026-08-02 | 캐릭터 참조를 못 받아 편마다 배우 얼굴이 달라졌다. `gen-scene.sh`로 통합 · `scripts/_archive/`로 은퇴 | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) |
 | K13 | **동화책 페이지 넘김 릴스**(표지→본문→뒷표지, `slideleft`) | 2026-08-07 | 실제로 만들었고 10페이지가 일러스트 4장을 돌려썼다. 정지 이미지 + zoompan 1.06배 = **움직임의 정보량 0** → "카드뉴스에서 스와이프 통제권만 뺏은 물건" | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) (0005를 갈음) |
