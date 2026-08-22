@@ -3,7 +3,7 @@ adr: 0045
 status: accepted
 date: 2026-08-23
 topic: pipeline
-supersedes:
+supersedes: 0012 (§4 취득만)
 superseded-by:
 ---
 
