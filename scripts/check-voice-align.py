@@ -82,12 +82,46 @@ def line_starts(key, path, texts):
     return {int(r["n"]): (float(r["start"]), float(r["end"])) for r in rows}
 
 
+# 🔴 **숫자는 글자로 비교하면 안 된다** (2026-08-22 실측). 자막 「1위는」 을 STT 는
+#    「일위는」 으로 받아쓰는데 글자로 재면 유사도 **0.00** 이다 — 멀쩡한 음성이 하드
+#    실패로 나갔다. F3 리스트 편은 «1위·2위·3위» 를 항상 쓰고 연구 카드 편은 숫자가
+#    많아서(268명·3배) 이 오탐이 계속 난다. 그래서 비교 전에 숫자를 **읽는 대로** 편다.
+_D1 = "영일이삼사오육칠팔구"
+_UNIT = [(10000, "만"), (1000, "천"), (100, "백"), (10, "십")]
+
+
+def _read_num(s):
+    """한자어 수사로 읽는다 — 1→일 · 3→삼 · 268→이백육십팔 · 2026→이천이십육."""
+    v = int(s)
+    if v == 0:
+        return "영"
+    out = ""
+    for base, name in _UNIT:
+        q, v = divmod(v, base)
+        if q:
+            # 십·백·천 앞의 «일» 은 읽지 않는다 (10 = 십, 100 = 백)
+            out += ("" if q == 1 and base <= 1000 else _D1[q]) + name
+    return out + (_D1[v] if v else "")
+
+
 def norm(t):
+    t = re.sub(r"\d+", lambda m: _read_num(m.group()), str(t))
     return re.sub(r"[^0-9a-zA-Z가-힣]", "", t)
 
 
 def similarity(a, b):
     return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
+
+
+def drifted(text, heard, others):
+    """들림이 **옆 줄**과 더 닮았나 — 그래야 «분할 경계가 밀렸다» 다.
+
+    🔴 이 검사가 잡으려는 건 «이 조각에 옆 문장이 들어갔다» 이지 STT 오인식이 아니다
+       (2026-08-22). 「보이거든요」를 「보이셨더냐」로 받아쓴 것은 경계 문제가 아닌데
+       하드 실패로 나갔다. 옆 줄과 더 닮지 않았으면 **경고**로 내린다.
+    """
+    mine = similarity(text, heard)
+    return any(similarity(o, heard) > mine + 0.15 for o in others)
 
 
 def main():
@@ -111,7 +145,14 @@ def main():
         heard = transcribe(key, f)
         r = similarity(text, heard)
         if r < FAIL:
-            print(f"  ✗ {lid} 유사도 {r:.2f} — 자막 「{text}」 ≠ 들림 「{heard}」"); bad += 1
+            # 옆 줄과 더 닮았을 때만 «경계가 밀린» 것이다. 아니면 STT 오인식이다.
+            _others = [ledger[k].split("|")[-1] for k in ledger if k != lid]
+            if drifted(text, heard, _others):
+                print(f"  ✗ {lid} 유사도 {r:.2f} — 자막 「{text}」 ≠ 들림 「{heard}」 "
+                      f"(옆 줄과 더 닮았다 = 분할 경계가 밀렸다)"); bad += 1
+            else:
+                print(f"  ⚠️ {lid} 유사도 {r:.2f} — 자막 「{text}」 · 들림 「{heard}」 "
+                      f"(옆 줄과도 안 닮았다 = STT 오인식으로 본다)"); warn += 1
         elif r < WARN:
             print(f"  ⚠️ {lid} 유사도 {r:.2f} — 자막 「{text}」 · 들림 「{heard}」"); warn += 1
         elif a.show:

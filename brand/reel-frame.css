@@ -109,10 +109,15 @@
    **108px(최소)~200px(권장)** 이다 — 108 기준으로도 글자 위 28px 가 UI 밑이었고
    200 기준이면 글자가 통째로 가려진다. 렌더는 멀쩡하고 **앱에서만** 가려져 안 보였다.
    → 글자를 **y210 아래**로 내린다. 띠가 화면 맨 위에 붙어 있는 건 그대로다(배경만 위까지). */
+/* 🔴 **제목은 훅이다 — 키운다** (2026-08-23 사용자 지시 「상단 제목 크기를 더 키우자,
+   이게 훅처럼 활용되는 말이어야 하거든」). 5.2 → 6.0cqw.
+   상한이 6.0 인 이유: 띠 안쪽이 950px 이고 제목 상한이 18자라 18×6.0cqw×1.08 ≈ 945px 다.
+   더 키우면 18자짜리 제목이 두 줄로 꺾여 띠 높이가 무너진다 —
+   `check-storyboard.py` 의 TITLE_MAX 와 **계약 관계**다(한쪽만 고치면 조용히 깨진다). */
 .ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
   background:var(--reel-ttl-bg);
-  padding:19.4cqw 6cqw 3.4cqw;
-  font-family:var(--font-display);font-size:5.2cqw;line-height:1.3;
+  padding:19.4cqw 5cqw 3.4cqw;
+  font-family:var(--font-display);font-size:6cqw;line-height:1.3;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
@@ -402,10 +407,34 @@
       «누가 말하는지»가 안 읽혔고, 입은 10px 도 안 됐다 — 입 모션을 넣을 수가 없다.
    🔴 `height:auto` 를 **반드시 적는다** — `.frame.s > img` 가 height:100% 를 걸어서
       안 적으면 선생님이 세로로 늘어난다(첫 시도가 그랬다). */
-.frame.rc .rcard{left:4.5%;right:37.5%}
-.frame.rc .tchr{position:absolute;right:0.5%;bottom:29.5%;width:36%;height:auto;
+/* 🔴 **가운데로 모은다** (2026-08-22 사용자 지시 「선생님과 칠판을 중앙으로 보이게 해」).
+   전엔 선생님이 오른쪽 끝(0.5%)에 붙어 화면 밖으로 밀려나 보였다. 칠판+선생님을
+   한 덩어리로 보고 좌우 여백을 같게 준다 — 5.5% ‥ 5.5%.
+   🔴 자막도 이 구간만 내린다 (사용자: 「자막을 더 밑으로 해도 되나」).
+   내릴 수 있는 만큼만이다: 인스타 UI 가 하단 18%를 덮으므로 23% → **19.5%** 가 한계다.
+   그만큼 위가 열려서 칠판과 선생님이 커진다. */
+/* 🔴 2차 조정 (2026-08-23 사용자 재지시 「선생님 말하는 거 저거 중앙에 두고 자막은
+   더 밑에 둬도 된다고 했잖아」). 1차에서 5.5% 여백만 줬는데, 칠판+선생님 덩어리가
+   여전히 화면 위쪽에 몰려 «중앙»으로 안 읽혔다. 이번엔 **세로**를 가운데로 옮긴다:
+   덩어리를 top 15% ~ bottom 22% 에 놓고 자막을 15% 까지 내려 아래를 비운다.
+   15% 가 바닥이다 — 인스타 UI 가 하단 약 14% 를 덮는다. */
+/* 🔴 3차 — **실측 좌표로 확정** (2026-08-23 사용자 스크린샷). 2차까지는 % 를 눈대중으로
+   고쳤고 그래서 셋이 동시에 깨져 있었다. 1080×1920 에 대고 픽셀로 계산했다:
+     ⓐ 카드가 **제목 띠에 파묻혔다** — 띠 아랫변이 y318(16.6%)인데 카드 윗변이 y288.
+        띠는 제목 «글자»를 인스타 상단 안전선 아래로 내리느라 y318 까지 내려온다.
+        👉 카드 윗변은 19.5%(y374) 아래여야 한다. 지금 간격 56px.
+     ⓑ 카드가 **너무 좁았다** — 폭 599px(55.5%)이라 두 줄이면 될 글이 네 줄로 꺾였다.
+        👉 오른쪽 여백을 39%→27% 로 줄여 739px(+23%).
+     ⓒ **출처 줄이 자막에 먹혔다** — 카드 아랫변 y1459 인데 두 줄 자막 윗변이 y1472.
+        👉 카드 아랫변을 28%(y1382)로 올려 90px 띄운다.
+   선생님은 카드 «옆»에 서고 겹치지 않는다(간격 16px) — 겹치면 카드 글자를 가린다.
+   🔴 이 넷은 서로 물려 있다: 띠 높이·자막 위치·카드 상하·선생님 폭. 하나를 바꾸면
+      나머지를 **픽셀로 다시 계산**해라. % 만 만지면 또 셋이 같이 깨진다. */
+.frame.rc .cap{bottom:15%}
+.frame.rc .rcard{left:4.5%;right:27%;top:19.5%;bottom:28%}
+.frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
-.frame.rc .tlab{position:absolute;right:2.5%;top:43.5%;z-index:4;
+.frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
 .rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
@@ -469,3 +498,11 @@
    그림자는 끈다 — 오려낸 조각에 그림자가 붙으면 입 둘레가 어두워진다. */
 .frame.rc.mouthonly{background:none}
 .frame.rc.mouthonly .tchr{filter:none;clip-path:inset(43% 38% 48% 45%)}
+
+/* 🔴 CTA 버튼 펄스 조각 (2026-08-22) — 팔로우 버튼만 남기고 나머지는 투명하게 지운다.
+   합성이 이 조각을 CTA 위에 주기적으로 얹어 버튼이 «뛰게» 만든다. 카드 자체는
+   ffmpeg 가 완만히 줌해서 정지 화면이 아니게 된다.
+   🔴 버튼 «자리»를 코드로 계산하지 않는다 — 같은 CSS 로 그리니 어긋날 수가 없다. */
+.frame.c.ctapulse{background:none}
+.frame.c.ctapulse > *{visibility:hidden}
+.frame.c.ctapulse .fl{visibility:visible;transform:scale(1.06)}

@@ -45,7 +45,10 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
-SPEED = float(os.environ.get("SPEED", "1.2"))
+# 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
+#    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
+#    예상한 길이와 실제 음성이 갈린다.
+SPEED = float(os.environ.get("SPEED", "1.3"))
 TAKES = int(os.environ.get("TAKES", "3"))
 
 
@@ -108,9 +111,15 @@ def synth_onetake(key, note, script, voice, out_mp3):
             continue
         pcm = out_mp3.with_suffix(".pcm")
         pcm.write_bytes(base64.b64decode(b64))
+        # 🔴 **원테이크는 원속도로 둔다** (2026-08-22 · 실측으로 뒤집었다).
+        # 전에는 여기서 atempo 를 걸었는데, 그러면 뒤따르는 **경계 찾기와 받아쓰기가
+        # 당겨진 오디오 위에서** 돌아간다. 1.6 배에서 둘 다 무너졌다 —
+        # 문장 사이 쉼이 0.25→0.16초로 짧아져 경계를 못 찾고, ASR 은 옆 문장을 읽어
+        # 「반항이 아니에요」가 「첫째」로 들렸다. 3테이크 × 2편이 통째로 버려졌다.
+        # 👉 정렬은 **깨끗한 1.0배**에서 하고, 당김은 **줄로 자를 때** 건다.
         subprocess.run(["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1",
-                        "-i", str(pcm), "-filter:a", f"atempo={SPEED}",
-                        "-q:a", "4", str(out_mp3)], check=True, capture_output=True)
+                        "-i", str(pcm), "-q:a", "4", str(out_mp3)],
+                       check=True, capture_output=True)
         pcm.unlink()
         return
     sys.exit(f"❌ 원테이크 {TAKES}회 모두 실패")
@@ -124,6 +133,8 @@ def collect_silences(audio, need):
     """무음 구간 (시작, 끝) 목록. need 개 이상 나올 때까지 문턱을 낮춘다."""
     total = probe(audio)
     sil = []
+    # 🔴 문턱은 **절대값 그대로**다 — 이제 원속도 오디오를 재기 때문이다(위 synth 주석).
+    #    한때 SPEED 로 나눴는데, 그건 «당겨진 오디오를 잰다»는 잘못된 전제 위의 보정이었다.
     for noise, d in [("-35dB", 0.28), ("-35dB", 0.20), ("-30dB", 0.15),
                      ("-27dB", 0.12), ("-25dB", 0.10)]:
         out = subprocess.run(
@@ -183,9 +194,25 @@ def main():
         sys.exit("❌ 자막 줄이 없다")
 
     # 🔴 «빠른 템포» 는 예산 때문이고, «문장 사이 쉼» 은 분할 경계 때문이다 — 빼면 둘 다 깨진다
+    #
+    # 🔴 **모델이 없는 말을 지어 붙인다 — 구조로 막는다** (2026-08-23).
+    # 실측: 거짓말 편이 6테이크 연속으로 첫 줄 앞에 딴 문장을 붙였다
+    # (「어우 이거 너무 아깝지 않냐?」 · 「지금 세대보다 앞으로의 세대가…」 — 매번 다른 말).
+    # 같은 날 말안듣 편은 한 번에 통과했다. **차이는 첫 줄이다**:
+    #     거짓말  「아이가 거짓말하는」   ← 문장이 안 끝난 **조각**
+    #     말안듣  「약속했는데 왜 또 저러지?」 ← 완결된 문장
+    # 조각으로 시작하면 모델은 «앞에 뭔가 있었겠거니» 하고 스스로 도입부를 만든다.
+    # D7(끊어 이어라)을 쓰는 한 조각으로 시작하는 편은 계속 나온다 — 대본을 고칠 게 아니라
+    # **읽히는 방식**을 고쳐야 한다. 두 겹으로 막는다:
+    #   ① 지시문에 «준 줄만, 아무것도 더하지 말고» 를 못박는다
+    #   ② **희생 줄**을 맨 앞에 넣는다. 지어낸 말은 거기 붙고, 그 조각은 버린다.
+    #      재시도로 «운 좋은 테이크»를 기다리는 것과 달리 이건 **항상** 성립한다.
     note = (f"{persona}, 방금 겪은 일을 떠올리며 자연스럽게. 빠른 템포로, "
-            f"문장 사이만 또렷이 쉬고. 인용 대사는 살짝 흉내내듯:")
-    script = "\n".join(tts_clean(t) for _, t in lines)
+            f"문장 사이만 또렷이 쉬고. 인용 대사는 살짝 흉내내듯. "
+            f"아래 줄을 **있는 그대로** 읽어라 — 앞이나 뒤에 없는 말을 붙이지 말고, "
+            f"줄을 합치거나 나누지도 마라:")
+    PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
+    script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
     take_id = hashlib.sha1(
         f"{note}|{script}|{voice}|{SPEED}".encode()).hexdigest()[:10]
 
@@ -217,16 +244,24 @@ def main():
         for i in range(n_lines):
             line_cut[f"{c['n']}-{i}"] = c["n"]
         if c.get("kind") == "scene" and n_lines:
-            # 🔴 clipFrom 을 뺀다 — 앞을 잘라 쓴 클립(방향 손질 등)은 가용이 그만큼 짧다.
-            #    첫 배선 때 이걸 빼먹어 컷5(clipFrom 1.42)가 합성 직전 검사에서 죽었다.
-            budget[c["n"]] = cs.CLIP_SEC - float(c.get("clipFrom") or 0) - GAP * (n_lines + 1)
+            # 🔴 **clipFrom 을 더는 빼지 않는다** (2026-08-23 · ADR-0044 이후).
+            # 옛 전제: clipFrom 은 고정이고 그만큼 클립 가용이 줄어든다.
+            # 지금: 한 항목이 3컷으로 늘어 **클립 하나를 나눠 쓰고**, 남은 자리가 모자라면
+            # clipFrom 이 **0 으로 되감긴다**(스토리보드 갱신 · 합성 둘 다 그렇게 잡는다).
+            # 그래서 «앞 컷들이 쓴 만큼 빼는» 계산은 이제 틀렸다 — 실측에서 1.3배 음성이
+            # 항목마다 5초를 넘자(4.9~7.5초) 멀쩡한 테이크가 «예산 초과»로 3연속 버려졌다.
+            # 한 컷이 클립보다 길면 여전히 잘리므로 **컷 하나 기준**으로만 본다.
+            budget[c["n"]] = cs.CLIP_SEC - GAP * (n_lines + 1)
 
     def overflow_of(segs):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
         per_cut = {}
         for i, (lid, _) in enumerate(lines):
             per_cut.setdefault(line_cut[lid], 0.0)
-            per_cut[line_cut[lid]] += segs[i][1] - segs[i][0]
+            # 🔴 `segs` 는 **원속도** 자리다(위 synth 주석) — 실제로 나갈 길이는 그걸
+            #    SPEED 로 나눈 값이다. 안 나누면 예산 검사가 1.6배 빠른 음성을
+            #    1.0배 길이로 재서 «넘친다»고 멀쩡한 테이크를 버린다.
+            per_cut[line_cut[lid]] += (segs[i][1] - segs[i][0]) / SPEED
         return {n: round(sec - budget[n], 2)
                 for n, sec in per_cut.items() if n in budget and sec > budget[n]}
 
@@ -239,31 +274,52 @@ def main():
         완성본이 컷2부터 자막이 한 문장씩 밀린 채 나갔다(STT 대조: 7/13줄 어긋남, 대본
         이탈은 0). 지금은 STT 강제정렬이 문장 자리(초)를 찍고, 그 자리에서 가장 가까운
         무음에 스냅한다. 근처(SNAP)에 무음이 없으면 STT 시각에서 그대로 자른다."""
-        sil, total = collect_silences(audio, len(lines) - 1)
+        # 🔴 **희생 줄이 맨 앞에 하나 더 있다** — 경계는 그만큼 더 필요하고, 정렬도
+        #    그 줄을 알아야 자리가 안 밀린다. 마지막에 첫 조각을 버린다.
+        _spoken = [PRIME] + [tts_clean(t) for _, t in lines]
+        sil, total = collect_silences(audio, len(_spoken) - 1)
         try:
-            marks = va.line_starts(stt_key, audio, [tts_clean(t) for _, t in lines])
+            marks = va.line_starts(stt_key, audio, _spoken)
         except Exception as exc:
             print(f"  ✗ 강제정렬 실패: {exc}", file=sys.stderr)
             return None
         bounds, last = [], 0.0
-        for i in range(len(lines) - 1):
+        for i in range(len(_spoken) - 1):
             e_i = (marks.get(i) or (None, None))[1]
             s_j = (marks.get(i + 1) or (None, None))[0]
             if e_i is None and s_j is None:
                 return None
             target = ((e_i + s_j) / 2 if e_i is not None and s_j is not None
                       else s_j if s_j is not None else e_i)
-            cand = [x for x in sil if (x[0] + x[1]) / 2 > last + 0.2]
+            # 🔴 **경계는 다음 줄이 시작한 뒤로 못 간다** (2026-08-23 실측).
+            # 무음 스냅이 `start_j` 를 지나쳐 잡으면 앞 조각에 **다음 문장이 섞인다** —
+            # 거짓말 7-1 이 「약해 보일까 봐요」인데 실제로는 「약해 보일까 봐요. 1위」가
+            # 들어갔다. 유사도는 0.85 라 정렬 검사도 통과했고(앞부분이 맞으니까)
+            # 사용자가 «문장이 2개 섞인다»로 잡아냈다. 상한을 걸어 원천 차단한다.
+            _cap = s_j if s_j is not None else None
+            cand = [x for x in sil if (x[0] + x[1]) / 2 > last + 0.2
+                    and (_cap is None or x[0] <= _cap + 0.02)]
             pick = min(cand, key=lambda x: abs((x[0] + x[1]) / 2 - target)) if cand else None
             if pick is None or abs((pick[0] + pick[1]) / 2 - target) > SNAP:
                 t = max(target, last + 0.25)
+                if s_j is not None:
+                    t = min(t, s_j)          # 같은 이유 — 다음 줄 시작을 넘지 않는다
                 pick = (max(t - 0.02, 0.0), min(t + 0.02, total))
             bounds.append(pick)
             last = (pick[0] + pick[1]) / 2
-        return edges_from(bounds, total)
+        # 희생 줄 조각을 버린다 — 지어낸 말이 있었다면 거기 들어 있다
+        return edges_from(bounds, total)[1:]
 
     def verify_take(audio, segs):
-        """세그먼트마다 STT 로 되받아 자막과 대조 — 정렬이 또 밀리면 여기서 걸린다."""
+        """세그먼트마다 STT 로 되받아 자막과 대조 — 정렬이 또 밀리면 여기서 걸린다.
+
+        🔴 **«앞부분만 맞는» 조각을 잡는다** (2026-08-23 사용자 지적 「음성이 문장이 2개
+        섞이고 그래」). 유사도만 보면 「약해 보일까 봐요」 vs 「약해 보일까 봐요. 1위」가
+        0.85 로 통과한다 — 다음 줄이 딸려 들어갔는데도. 그래서 **다음 줄의 첫 낱말이
+        들렸는가**를 따로 본다. 정렬 상한(위 split_of)이 원천 차단이고 이건 그물이다.
+        🔴 길이비(실측/예측)로는 못 가른다 — 짧은 줄은 정상인데도 2.5배가 나온다
+        (「1위는」 예측 0.41초, 실측 1.05초). 실측으로 확인하고 기각한 판정법이다.
+        """
         bad = []
         for i, (lid, text) in enumerate(lines):
             tmp = out / "_seg-verify.mp3"
@@ -274,6 +330,13 @@ def main():
             heard = va.transcribe(stt_key, tmp)
             if va.similarity(text, heard) < va.FAIL:
                 bad.append((lid, text, heard))
+                continue
+            # 🔴 **다음 줄이 딸려 들어왔나** — 유사도로는 안 걸린다(위 주석).
+            #    이 조각을 «자막 + 다음 줄 앞머리» 와 견줘서 그쪽이 더 닮으면 섞인 것이다.
+            if i + 1 < len(lines):
+                nxt = tts_clean(lines[i + 1][1])[:6]
+                if nxt and va.similarity(text + nxt, heard) > va.similarity(text, heard) + 0.05:
+                    bad.append((lid, text + " ⟨+다음 줄⟩", heard))
         (out / "_seg-verify.mp3").unlink(missing_ok=True)
         return bad
 
@@ -332,8 +395,15 @@ def main():
     warn = 0
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
-        subprocess.run(["ffmpeg", "-y", "-i", str(onetake),
-                        "-ss", f"{segs[i][0]:.3f}", "-to", f"{segs[i][1]:.3f}",
+        # 🔴 당김은 **여기서** 건다 (위 synth 주석). 자를 자리는 원속도 기준이고,
+        #    잘라낸 줄만 SPEED 로 압축한다 — 정렬 정확도와 빠른 말투를 둘 다 얻는다.
+        # 🔴 `-ss/-t` 를 **`-i` 앞**에 둔다 = 입력 탐색. 뒤에 두면 «출력» 옵션이라
+        #    atempo 가 먼저 걸리고 그 압축된 타임라인에 자를 자리를 대게 된다 —
+        #    segs 는 원속도 자리라 뒤로 갈수록 어긋나고, 끝쪽 줄은 **빈 파일**이 나온다
+        #    (실측: 말안듣 v-9-0 이 0바이트로 나와 ffprobe 가 죽었다).
+        _a, _b = segs[i]
+        subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
+                        "-i", str(onetake), "-filter:a", f"atempo={SPEED}",
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)

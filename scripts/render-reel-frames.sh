@@ -121,7 +121,10 @@ if bad:
     sys.exit(1)
 PY
 
-OUT="$DIR/frames"; rm -rf "$OUT"; mkdir -p "$OUT"
+# 🔴 **폴더를 통째로 지우지 않는다** (2026-08-23). 아래 지문 비교로 «바뀐 프레임만»
+#    다시 굽기 때문이다. 전부 다시 굽고 싶으면 `FRAME_ALL=1` 을 준다.
+OUT="$DIR/frames"; mkdir -p "$OUT"
+if [ "${FRAME_ALL:-0}" = "1" ]; then rm -f "$OUT"/*.png; echo "   ♻︎ FRAME_ALL=1 — 전부 다시 굽는다"; fi
 
 # 프레임 목록 — **대사 한 줄에 프레임 하나**다. 이름이 곧 파일명이 된다: f-{컷}-{줄}.png
 # 대사가 여러 줄인데 자막 프레임이 하나면 말이 바뀌어도 글자가 안 바뀐다.
@@ -173,10 +176,58 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
   echo "   굽으려는 것: «$WANT»"; echo "   서버가 준 것: «$SERVED»"
   echo "   → 포트($PORT)를 다른 렌더와 공유하고 있다. LT_RENDER_PORT 로 갈라 주세요"; exit 1; }
 
+# 🔴 **지문 비교 — 바뀐 프레임만 굽는다** (2026-08-23 사용자 지적: 「조그만 거 수정하는데도
+#    매번 모든 재렌더 하고 이래야 하나」). 실측: 한 글자 고쳐도 27장 6분이 나갔고, 오늘
+#    속도 변경·CTA 줌 제거처럼 **프레임과 무관한 수정**에도 전부 다시 구웠다.
+#    지문은 브라우저가 만든다(`?manifest=1`) — 파이썬으로 다시 계산하면 두 벌이 되고,
+#    갈라지는 날 «안 바뀐 걸로 착각해 옛 프레임을 내보내는» 조용한 사고가 된다.
+#    CSS·JS·템플릿이 바뀌면 프레임 HTML 이 같아도 그림이 달라지므로 그 해시를 섞는다.
+CSSH="$(cat brand/reel-frame.css brand/reel-frame.js brand/templates/reel-frame.html \
+        brand/tokens.css 2>/dev/null | shasum | cut -c1-12)"
+rm -rf "$UDD"
+# 🔴 `|| true` 를 반드시 단다 — Chrome 은 스크린샷/덤프 뒤 non-zero 로 끝날 때가 있고
+#    이 스크립트는 `pipefail` 이라 그게 그대로 스크립트를 죽인다(아래 배치 루프가
+#    `|| true` 를 단 이유와 같다. 여기 빠뜨려서 렌더가 조용히 멈췄다).
+MANI="$( { perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+  --user-data-dir="$UDD" --virtual-time-budget=4000 --dump-dom \
+  "http://localhost:$PORT/$RUN/_rfview.html?manifest=1&css=$CSSH" 2>/dev/null || true; } \
+  | sed -n 's/.*<div id="stage">\(\[[^<]*\]\)<\/div>.*/\1/p' || true)"
+SKIP=""
+if [ -n "$MANI" ]; then
+  SKIP="$(NAMES="$NAMES" OUT="$OUT" MANI="$MANI" python3 - <<'PYX'
+import json, os, pathlib
+names = os.environ["NAMES"].split()
+out = pathlib.Path(os.environ["OUT"])
+new = json.loads(os.environ["MANI"])
+old = {}
+mf = out / ".manifest.json"
+if mf.exists():
+    try: old = json.loads(mf.read_text())
+    except ValueError: old = {}
+keep = [nm for nm, h in zip(names, new)
+        if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
+mf.write_text(json.dumps(dict(zip(names, new)), ensure_ascii=False))
+print(" ".join(keep))
+PYX
+)"
+  KN=$(echo $SKIP | wc -w | tr -d ' ')
+  if [ "$KN" -gt 0 ]; then echo "   ♻︎ 그대로 두는 프레임 ${KN}/${N}장 — 바뀐 것만 굽는다"; fi
+fi
+
 set -- $NAMES
 i=0
 while [ "$i" -lt "$N" ]; do
   CNT=$(( N - i < BATCH ? N - i : BATCH ))
+  # 이 배치의 프레임이 **전부 그대로**면 통째로 건너뛴다 (배치 단위로만 건너뛴다 —
+  # 스크린샷이 배치 하나를 한 장으로 찍으므로 그 안에서 골라낼 수가 없다)
+  _skipbatch=1; _j=0
+  while [ "$_j" -lt "$CNT" ]; do
+    eval "_nm=\${$(( i + _j + 1 ))}"
+    case " $SKIP " in *" $_nm "*) ;; *) _skipbatch=0 ;; esac
+    _j=$(( _j + 1 ))
+  done
+  if [ "$_skipbatch" = "1" ]; then i=$(( i + CNT )); continue; fi
   BH=$(( 1920 * CNT ))
   SHOT="/tmp/lt-frames-$$-$i.png"
   rm -rf "$UDD" "$SHOT"
@@ -224,7 +275,17 @@ done
 
 # 🔴 입 모션 프레임 (2026-08-22) — 연구 컷이 있는 편만. 선생님만 든 투명 프레임 두 장이다.
 # 컷마다 굽지 않는다: 연구 컷에서 선생님 자리는 전부 같으므로 편당 두 장이면 끝이다.
-if python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
+# 🔴 이 둘도 «바뀌었을 때만» 굽는다 (2026-08-23). 프레임을 28/28 건너뛰고도 4분이
+#    걸렸는데, 입 모션 2장 + CTA 조각을 무조건 다시 구웠기 때문이다(브라우저 3회).
+#    이들은 대본과 무관하고 **CSS·템플릿에만** 달려 있다 — 그 해시를 파일로 남겨 견준다.
+STAMP="$OUT/.assets-$CSSH"
+if [ -f "$STAMP" ] && [ -f "$OUT/f-mouth-m2.png" ]; then
+  echo "   ♻︎ 입 모션·CTA 조각 그대로 (CSS 안 바뀜)"
+  SKIP_ASSETS=1
+else
+  SKIP_ASSETS=0; rm -f "$OUT"/.assets-* ; : > "$STAMP"
+fi
+if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
   for MV in m1 m2; do
     rm -rf "$UDD"; SHOT="/tmp/lt-mouth-$$-$MV.png"
     perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
@@ -241,7 +302,23 @@ if python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.g
   echo "   👄 입 모션 프레임 2장"
 fi
 
-# 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
+# 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
+if [ "$SKIP_ASSETS" = "0" ]; then
+rm -rf "$UDD"; SHOT="/tmp/lt-ctap-$$.png"
+perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+  --default-background-color=00000000 \
+  --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+  --virtual-time-budget=12000 --screenshot="$SHOT" \
+  "http://localhost:$PORT/$RUN/_rfview.html?cta=pulse" >/dev/null 2>&1 || true
+if [ -f "$SHOT" ] && [ "$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")" = "rgba" ]; then
+  mv "$SHOT" "$OUT/f-ctapulse.png"; echo "   ✨ CTA 펄스 조각"
+else
+  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패"
+fi
+fi
+
+ — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"

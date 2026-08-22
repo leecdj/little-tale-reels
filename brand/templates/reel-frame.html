@@ -216,7 +216,34 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         들고 있게 되고, CSS 를 고친 날 입만 딴 데 찍힌다(조용히). 브라우저가 같은
         CSS 로 그리니 자리가 어긋날 수가 없다. 연구 컷 전부에서 선생님 자리는 같으므로
         편당 두 장이면 끝이다(컷마다 굽지 않는다). */
+  /* 🔴 CTA 애니메이션 (`?cta=pulse` · 2026-08-22 사용자 지시 「영상 마지막 CTA도
+     애니메이션처럼 되어 있는데 우리도 저런 식으로 만들자」).
+     팔로우 버튼만 살짝 키운 **투명 조각**을 낸다 — 합성이 CTA 위에 주기적으로 얹으면
+     버튼이 뛴다. 입 모션과 같은 수법이다: 자리를 코드로 계산하지 않고 **같은 CSS 로**
+     브라우저가 그리게 해서 어긋날 자리를 없앤다. */
+  /* 🔴 **프레임별 지문** (`?manifest=1` · 2026-08-23). 렌더 스크립트가 이걸 읽어
+     «바뀐 프레임만» 다시 굽는다. 한 글자 고치고 27장을 6분에 걸쳐 다시 굽던 것을
+     없앤다 — 오늘 그 헛수고를 여섯 번 했다(속도 변경·CTA 줌 제거는 프레임과 무관한데
+     전부 다시 구웠다).
+     🔴 지문은 **브라우저가 만든다.** 파이썬으로 같은 계산을 다시 짜면 그 순간 두 벌이
+     되고, 갈라지는 날 «안 바뀐 걸로 착각해 옛 프레임을 내보내는» 조용한 사고가 된다.
+     CSS·JS 가 바뀌면 프레임 HTML 은 같아도 그림이 달라지므로 스크립트가 그 해시를
+     `?css=` 로 넘겨 섞는다. */
+  const CTAP = Q.get("cta");
   const MOUTH = Q.get("tchr");
+  if (Q.get("manifest")) {
+    const salt = Q.get("css") || "";
+    const h = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
+    document.getElementById("stage").textContent =
+      JSON.stringify(frames.map(f => h(salt + f)));
+    return;
+  }
+  if (CTAP) {
+    const ctaFrame = frames.find(f => f.includes('class="frame c'));
+    document.getElementById("stage").innerHTML =
+      (ctaFrame || "").replace('class="frame c', 'class="frame c ctapulse');
+    return;
+  }
   if (MOUTH) {
     document.getElementById("stage").innerHTML =
       `<div class="frame s rc mouthonly">` +

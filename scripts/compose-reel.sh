@@ -100,6 +100,16 @@ for c in cuts:
     #   · 정지 이미지를 깔면 → 정지 예산이 죽는다 (실측 39%. 첫 시도가 이것이었다)
     # 그래서 **앞 컷의 클립을 되쓴다** — 0원이고, 뒤가 움직인다. 같은 클립이 연달아
     # 나오므로 컷마다 다른 구간을 집어(clipFrom 스태거) 같은 동작이 반복되지 않게 한다.
+    # 🔴 **한 항목은 클립 하나를 나눠 쓴다** (2026-08-23 · ADR-0044).
+    # 골격이 [호명][실물][해석] 3컷이 되면서 컷 번호는 셋인데 클립은 항목당 하나다.
+    # 레퍼런스도 한 항목이 «끊기지 않는 한 장면»이라 이게 맞는 그림이다(S42 가 항목 안
+    # 점프를 면제하는 이유와 같다). 없으면 **그 항목의 첫 컷 클립**을 되쓴다 —
+    # 구간은 이미 clipFrom 으로 갈라져 있어 같은 그림이 반복되지 않는다.
+    if c.get("rank") and not os.path.exists(clip):
+        _first = next((x for x in cuts if x.get("rank") == c["rank"]), None)
+        _fc = f"{D}/clips/v-{_first['n']}.mp4" if _first else ""
+        if _fc and os.path.exists(_fc):
+            clip = _fc
     if c.get("rcard") and not os.path.exists(clip):
         _prev = [p for p in (f"{D}/clips/v-{k}.mp4" for k in range(n - 1, -1, -1))
                  if os.path.exists(p)]
@@ -109,8 +119,18 @@ for c in cuts:
         _rc_seen = sum(1 for x in cuts if x.get("rcard") and x["n"] < n)
         _room = max(0.0, (dur(clip) or 5.0) - sec - 0.1)
         c["clipFrom"] = round(min(_room, (_rc_seen % 3) * 1.4), 2)
+    # 🔴 **클립이 없는 컷은 앞 컷 것을 되쓴다** (2026-08-23). 골격이 자라면서 컷 수가
+    # 클립 수를 넘는 자리가 계속 생긴다 — 연구 구간(ADR-0043) · 항목 3컷(ADR-0044) ·
+    # 착지 결론. 그때마다 «클립 없음»으로 죽이면 사람이 매번 파일을 복사해야 하고,
+    # 실제로 오늘 세 번 그걸로 합성이 멈췄다. 클립을 새로 굽는 건 7.5크레딧이고
+    # 되쓰는 건 0원이다 — **화면에 필요한 건 «움직이는 배경»이지 새 그림이 아니다.**
     if not os.path.exists(clip):
-        errs.append(f"컷{n}: {clip} 없음"); continue
+        _back = [p for p in (f"{D}/clips/v-{k}.mp4" for k in range(n - 1, -1, -1))
+                 if os.path.exists(p)]
+        if _back:
+            clip = _back[0]
+        else:
+            errs.append(f"컷{n}: {clip} 없음 (되쓸 앞 클립도 없다)"); continue
 
     # 🔴 «옆에 더 새 클립이 있는데 옛것을 집는» 사고를 막는다 (2026-08-20 실측).
     #    태우는 스크립트가 `cut{n}.mp4` 로 저장했는데 합성은 `v-{n}.mp4` 를 찾았다.
@@ -240,6 +260,9 @@ def still(png, sec, seg, label):
 if LAND:
     still(f"{D}/frames/f-land.png", LAND, "seg-land.mp4", "착지 카드")
 if cta.get("sec"):
+    # 🔴 **CTA 모션 전부 제거** (2026-08-23 사용자 지시 「마지막 CTA 모션 줌도 없애」).
+    # 버튼 펄스에 이어 줌까지 뺀다 — 마지막 화면은 «읽는 자리»지 «보는 자리»가 아니다.
+    # 정지 예산(ship-check ③-2)은 꼬리 5초를 이미 허용하므로 게이트도 안 걸린다.
     still(f"{D}/frames/f-cta.png", cta["sec"], "seg-cta.mp4", "CTA")
 
 # 🔴 커버는 더 이상 «영상 앞의 정지»가 아니다 (ADR-0032 ④ · 2026-08-18).
