@@ -1112,16 +1112,23 @@ t "인자 없으면 사용법"     "$OUT" '사용법'
 OUT="$(./scripts/ref-subtitles.sh "$TMP/없다.mp4" 2>&1 || true)"
 t "없는 파일이면 거절"     "$OUT" '없다'
 
-echo "── 12초 → 10칸, 한 페이지"
+echo "── 12초 → 10칸(12칸 한 장에 들어감), 한 페이지"
 OUT="$(./scripts/ref-subtitles.sh "$TMP/short.mp4" "$TMP/o1" 2>&1)"
 t "subs-01.png 생성"       "$(ls "$TMP/o1" 2>/dev/null)" 'subs-01\.png'
 t "두 번째 페이지 없음"     "$(ls "$TMP/o1" 2>/dev/null | grep -c 'subs-02' || true)" '^0$'
 t "커버리지 한 줄"          "$OUT" 'covered .* of .* in 1 page'
 
-echo "── 40초 → 34칸, 두 페이지"
+echo "── 40초 → 33칸 안팎, 여러 페이지"
 OUT="$(./scripts/ref-subtitles.sh "$TMP/long.mp4" "$TMP/o2" 2>&1)"
 t "subs-02.png 생성"       "$(ls "$TMP/o2" 2>/dev/null)" 'subs-02\.png'
-t "커버리지 2페이지"        "$OUT" 'in 2 page'
+t "커버리지 2장 이상"       "$OUT" 'in [2-9][0-9]* page'
+
+echo "── 🔴 타일이 실제로 480px 폭인가 (대사 가독성의 근거)"
+t "TILE_W 기본값 480"      "$(grep -E '^TILE_W=' scripts/ref-subtitles.sh)" '480'
+if command -v sips >/dev/null 2>&1; then
+  W="$(sips -g pixelWidth "$TMP/o1/subs-01.png" 2>/dev/null | tail -1 | tr -dc '0-9')"
+  t "subs-01.png 폭 = 480×4열 = 1920" "$W" '^1920$'
+fi
 
 echo "── 🔴 고정 이름 금지 (CLAUDE.md §5)"
 SRC="$(cat scripts/ref-subtitles.sh)"
@@ -1165,10 +1172,14 @@ Expected: FAIL — `./scripts/ref-subtitles.sh: No such file or directory`
 set -euo pipefail
 
 INTERVAL="${INTERVAL:-1.2}"     # 초 — 자막 한 줄이 보통 1.5~3초 머문다
-COLS="${COLS:-6}"
-ROWS="${ROWS:-4}"
-TILE_W="${TILE_W:-270}"
-MAX_PAGES="${MAX_PAGES:-6}"
+COLS="${COLS:-4}"
+ROWS="${ROWS:-3}"
+# 🔴 480 은 실측으로 정한 값이다 (2026-08-23). 270 으로 6×4 를 만들어 실제 릴스를 열어 보니
+#    큰 제목만 읽히고 **대사가 안 읽혔다** — 1080 폭을 4배 줄이면 자막이 10px 남짓이 된다.
+#    480(2.25배 축소)에서 «여보 나도 / 밥하고 설거지하고 / 맨날 누워있는 줄 알겠지?» 가 전부 읽혔다.
+#    타일을 키운 만큼 한 장에 든 칸은 24 → 12 로 줄었다. 읽히지 않는 타일은 0장과 같다.
+TILE_W="${TILE_W:-480}"
+MAX_PAGES="${MAX_PAGES:-12}"    # 12칸 × 12장 = 144칸 ≈ 173초
 
 die() { echo "❌ $*" >&2; exit 1; }
 
@@ -1235,7 +1246,14 @@ Run:
 ./scripts/fetch-ref.sh "https://www.instagram.com/reel/RefPost0022/" /tmp/lt-subs-check-$$ && ./scripts/ref-subtitles.sh /tmp/lt-subs-check-$$/source.mp4 /tmp/lt-subs-check-$$ && ls -la /tmp/lt-subs-check-$$/subs-*.png
 ```
 
-Expected: `subs-01.png` 이상이 생기고, **열어 보면 자막 글자가 읽힌다.** 안 읽히면 `TILE_W` 를 올린다(예: `TILE_W=400`). 확인 후 `rm -rf /tmp/lt-subs-check-$$`.
+Expected: `subs-01.png` 이상이 생기고, **Read 로 열어 보면 대사가 읽힌다.**
+
+🔴 이 확인을 건너뛰지 마라. 계획을 쓰던 중 실제로 이 단계에서 기본값이 틀렸다는 게 드러났다 —
+`TILE_W=270`·6×4 로는 큰 제목만 읽히고 대사가 안 읽혔다. `480`·4×3 으로 바꾸고 나서야
+「여보 나도 / 밥하고 설거지하고 / 맨날 누워있는 줄 알겠지?」가 전부 읽혔다.
+**읽히지 않는 타일은 0장과 같다.** 안 읽히면 `TILE_W=640 COLS=3 ROWS=2` 로 더 키운다.
+
+확인 후 `rm -rf /tmp/lt-subs-check-$$`.
 
 - [ ] **Step 6: 커밋**
 
