@@ -241,7 +241,21 @@ if python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.g
   echo "   👄 입 모션 프레임 2장"
 fi
 
-# 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
+# 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
+rm -rf "$UDD"; SHOT="/tmp/lt-ctap-$$.png"
+perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+  --default-background-color=00000000 \
+  --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+  --virtual-time-budget=12000 --screenshot="$SHOT" \
+  "http://localhost:$PORT/$RUN/_rfview.html?cta=pulse" >/dev/null 2>&1 || true
+if [ -f "$SHOT" ] && [ "$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")" = "rgba" ]; then
+  mv "$SHOT" "$OUT/f-ctapulse.png"; echo "   ✨ CTA 펄스 조각"
+else
+  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패 — CTA 는 줌만 걸린다"
+fi
+
+ — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"

@@ -216,7 +216,19 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         들고 있게 되고, CSS 를 고친 날 입만 딴 데 찍힌다(조용히). 브라우저가 같은
         CSS 로 그리니 자리가 어긋날 수가 없다. 연구 컷 전부에서 선생님 자리는 같으므로
         편당 두 장이면 끝이다(컷마다 굽지 않는다). */
+  /* 🔴 CTA 애니메이션 (`?cta=pulse` · 2026-08-22 사용자 지시 「영상 마지막 CTA도
+     애니메이션처럼 되어 있는데 우리도 저런 식으로 만들자」).
+     팔로우 버튼만 살짝 키운 **투명 조각**을 낸다 — 합성이 CTA 위에 주기적으로 얹으면
+     버튼이 뛴다. 입 모션과 같은 수법이다: 자리를 코드로 계산하지 않고 **같은 CSS 로**
+     브라우저가 그리게 해서 어긋날 자리를 없앤다. */
+  const CTAP = Q.get("cta");
   const MOUTH = Q.get("tchr");
+  if (CTAP) {
+    const ctaFrame = frames.find(f => f.includes('class="frame c'));
+    document.getElementById("stage").innerHTML =
+      (ctaFrame || "").replace('class="frame c', 'class="frame c ctapulse');
+    return;
+  }
   if (MOUTH) {
     document.getElementById("stage").innerHTML =
       `<div class="frame s rc mouthonly">` +
