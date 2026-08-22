@@ -59,7 +59,24 @@ _A0, _B0 = 0.152, 0.49          # SPEED 1.2 에서 잰 회귀 (거짓말 편 19�
 SPEECH_A = _A0 * 1.2 / VOICE_SPEED
 SPEECH_B = _B0 * 1.2 / VOICE_SPEED
 
-CAP_WIDTH_VOICED = 13.0
+# 🔴 항목 호명의 서수 (2026-08-22 · ADR-0044). 골격이 낱말을 정한다:
+#    rank(순위 있음) → «3위» · list(순위 없음) → «첫째». S24-c 가 강제하고 S26-b 는 무시한다.
+ORDINAL_RE = re.compile(r"^(\d+위|첫째|둘째|셋째|넷째|다섯째)[,·]?\s")
+_ORD_LIST = ["첫째", "둘째", "셋째", "넷째", "다섯째"]
+
+
+def ordinal_word(kind, rank, n_items):
+    if kind == "rank":
+        return f"{rank}위"
+    return _ORD_LIST[min(max(int(rank or 1) - 1, 0), len(_ORD_LIST) - 1)]
+
+
+# 🔴 상한을 **회귀에서 파생**한다 (2026-08-22). 13.0 은 SPEED 1.2 에서 «자리 2.5초»가
+#    되는 폭이었다. 속도를 1.35 로 올려놓고 상한만 그대로 두면, 같은 2.5초에 더 많은
+#    글자가 들어가는데도 계약이 옛 폭으로 막는다 — 사용자 문장이 0.2 폭 차이로
+#    반려됐다. 자리 2.5초 기준은 그대로고 폭만 속도를 따라간다.
+CAP_SLOT_SEC = 2.5
+CAP_WIDTH_VOICED = round((CAP_SLOT_SEC - SPEECH_B) / SPEECH_A, 1)
 CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
 # 🔴 `==강조==` 는 2026-08-18 에 열렸다 (ADR-0034 ④ · T11 부분 개방).
 #    `//`(줄바꿈)와 `[[개념]]`(코랄 덩어리)은 자막에서 여전히 금지다 — 그 둘은 CTA 문법이다.
@@ -271,7 +288,13 @@ ITEM_LINES_MIN, ITEM_LINES_MAX = 1, 2
 #    ㅏ/ㅓ+서 가 모음 축약되면 «아서/어서» 부분열이 사라져 목록이 못 잡았다. 표준 국어의
 #    같은 연결어미다 — 목록이 문법을 이기면 안 된다.
 CAUSAL_MARKERS = ("아서", "어서", "라서", "니까", "때문에", "려고", "거든",
-                  "돼서", "여서", "해서")
+                  "돼서", "여서", "해서",
+                  # 🔴 2026-08-22 추가 — 사용자가 쓴 자연스러운 인과가 목록에 없어서
+                  #    멀쩡한 대사 셋이 반려됐다(「~할까 봐」·「~하면」). 규칙이 좁았다.
+                  "까 봐", "까봐")
+# 조건절 «~면» 은 낱말 안에도 흔해서(라면·표면·이면) 부분일치로 못 센다 —
+# **줄 끝**에서만 인과로 센다: 「혼날 것 같으면 / 먼저 아니라고 해요」
+CAUSAL_TAIL_RE = re.compile(r"(으면|하면|되면|보면|나면|가면|오면|기면|르면)$")
 
 # ── F3 골격 넷 (ADR-0021) ──────────────────────────────────────────────
 # 🔴 **고르는 기준은 «그 서열·순서가 실재하는가»** 다. 없는 순서를 매기면 우리가 만든 서열이고
@@ -875,7 +898,9 @@ def check(folder):
                 # 🔴 첫 줄만 보지 않는다 (D7 · 2026-08-21): 문장이 줄에 걸쳐 흐르므로
                 #    인과 표지는 이유 컷들의 «어느 줄»에든 있으면 된다.
                 _reason_lines = [cap_text(x) for rc in _reason_cuts for x in (cap_lines(rc) or [""])]
-                if not any(m in _ln for _ln in _reason_lines for m in CAUSAL_MARKERS):
+                _has = any(mk in _ln for _ln in _reason_lines for mk in CAUSAL_MARKERS) \
+                       or any(CAUSAL_TAIL_RE.search(_ln.strip()) for _ln in _reason_lines)
+                if not _has:
                     err.append(f"S39 항목 {c.get('rank')} 의 이유 컷에 인과 표지가 "
                                f"없다: {_reason_lines!r} — {'·'.join(CAUSAL_MARKERS)} 중 하나가 "
                                f"있어야 «이유»가 산다. 상황만 남으면 3줄을 2줄로 줄인 뜻이 "
@@ -889,13 +914,20 @@ def check(folder):
                 err.append(f"S24 컷{c.get('n')} 실물 컷 자막이 인용이 아니다: {ls[0]!r} — "
                            f"**아이가 실제로 하는 말**을 진짜 따옴표로 적어라(\"나 안 했어\"). "
                            f"해설이 오면 부모는 알아보지 못한다 (§6 F3 골격 ③)")
-            # 🔴 「N위는」 호명은 **안 쓴다** (2026-08-17). 리스트 판이 순위를 보여주므로
-            #    자막에 번호를 또 넣으면 중복이고, 그 글자만큼 내용이 밀린다.
-            #    레퍼런스는 판이 없어서 말로 번호를 불렀다 — 우리는 판이 그 일을 한다.
-            if kind == "rank" and ls[0].startswith(f"{c.get('rank')}위"):
-                err.append(f"S24 컷{c.get('n')} 첫 자막이 «{c.get('rank')}위»로 시작한다: {ls[0]!r} — "
-                           f"순위는 **리스트 판**이 보여준다. 자막의 글자는 내용에 쓴다 "
-                           f"(레퍼런스는 판이 없어서 말로 불렀다)")
+            # 🔴 **뒤집혔다 — 서수는 «말로 부른다»** (2026-08-22 · 사용자 지시 + 실측).
+            # 옛 규칙(2026-08-17)은 「판이 순위를 보여주니 자막에 또 넣지 마라」였고
+            # 근거로 «레퍼런스는 판이 없어서 말로 불렀다»를 들었다. **그 전제가 틀렸다** —
+            # 프레임 실측에서 레퍼런스는 판(「5. 극단적인 표현 쓰기」)을 띄운 채로
+            # 「5위, 극단적인 표현 쓰기」라고 **말한다**. 판은 눈이 보고 서수는 귀가 듣는다.
+            # 사용자 지시(2026-08-22): 「첫째 둘째 셋째도 말로 할 거야」.
+            # 서수 낱말은 골격을 따른다 — rank 는 «N위», list 는 «첫째/둘째/셋째».
+            if _idx == 0 and not ORDINAL_RE.match(ls[0]):
+                err.append(f"S24-c 컷{c.get('n')} 호명이 서수로 시작하지 않는다: {ls[0]!r} — "
+                           f"«{ordinal_word(kind, c.get('rank'), len(pair))}, » 로 열어라. "
+                           f"판은 눈이 보고 서수는 귀가 듣는다 (D3-a · ADR-0044)")
+            elif _idx > 0 and ORDINAL_RE.match(ls[0]):
+                err.append(f"S24-c 컷{c.get('n')} 서수가 호명 컷이 아닌 곳에 있다: {ls[0]!r} — "
+                           f"서수는 항목의 **첫 컷**에서 한 번만 부른다")
 
         # ── S49. 되짚는 질문 컷 ── REEL-GRAMMAR §6 은 F3 에 «항목 뒤 되짚는 질문 컷»을 요구한다.
         # 🔴 열린 착지에서는 `meta.landQ` 가 그 일을 이미 한다 — 「몇 번까지 참아야 할까요?」가
@@ -979,9 +1011,12 @@ def check(folder):
             _first_of.setdefault(c.get("rank"), c)
         for rk, c in sorted(_first_of.items()):
             lab_flat = re.sub(r"\s+", "", str(c.get("label") or ""))
-            vo_flat = re.sub(r"\s+", "", "".join(
+            _vo_raw = "".join(
                 v if isinstance(v, str) else (v or {}).get("text", "")
-                for v in (c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]) if v))
+                for v in (c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]) if v)
+            # 서수 «3위, » ·«첫째, » 는 떼고 본다 — 그건 골격이 붙이는 말이지 판 글귀가 아니다
+            _vo_raw = ORDINAL_RE.sub("", _vo_raw, count=1)
+            vo_flat = re.sub(r"\s+", "", _vo_raw)
             if lab_flat and vo_flat != lab_flat:
                 err.append(f"S26-b 컷{c.get('n')} 호명이 판 글귀와 다르다 — "
                            f"판 «{c.get('label')}» / 대사 «{' '.join(c.get('vo') or [])}». "
