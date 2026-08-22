@@ -313,6 +313,29 @@ cat > "$TMP/zero.json" <<'JSON'
  "like_count": 0, "comment_count": 0, "description": "", "upload_date": "20260801"}
 JSON
 
+# ── 픽스처 4: 🔴 duration 이 없는 진짜 릴스 (2026-08-23 실측 형태) ──────────
+# 실제 instagram.com/reel/RefPost0022 의 --dump-single-json 이 이 모양으로 온다.
+# duration 만 보고 판정하면 이게 image 로 떨어져 릴스 레인이 통째로 안 선다.
+cat > "$TMP/reel-noduration.json" <<'JSON'
+{
+  "_type": "video",
+  "id": "RefPost0022",
+  "description": "훅 한 줄",
+  "channel": "benchmark_l",
+  "uploader": "요즘엄마",
+  "like_count": 1200,
+  "comment_count": 84,
+  "upload_date": "20260801",
+  "duration": null,
+  "width": 1080,
+  "height": 1920,
+  "vcodec": "vp09.00.40.08.00.01.01.01.00",
+  "acodec": "mp4a.40.5",
+  "ext": "mp4",
+  "webpage_url": "https://www.instagram.com/reel/RefPost0022/"
+}
+JSON
+
 run() { python3 scripts/ref-meta.py --fetched 2026-08-23 < "$1"; }
 
 echo "── 캐러셀"
@@ -340,6 +363,13 @@ t "engagement 4자리"      "$OUT" '"engagement": 0.07'
 echo "── 좋아요 N"
 OUT="$(run "$TMP/zero.json")"
 t "engagement null"      "$OUT" '"engagement": null'
+t "kind=image"           "$OUT" '"kind": "image"'
+
+echo "── 🔴 duration 없는 진짜 릴스 — image 로 떨어지면 릴스 레인이 안 선다"
+OUT="$(run "$TMP/reel-noduration.json")"
+t "kind=video (duration 없어도)" "$OUT" '"kind": "video"'
+t "duration 은 null 로 둔다"     "$OUT" '"duration": null'
+t "해상도는 살린다"              "$OUT" '"height": 1920'
 
 echo "── 🔴 댓글 본문은 절대 안 담는다 (ADR-0045 §3)"
 OUT="$(run "$TMP/carousel.json")"
@@ -380,9 +410,15 @@ def normalize(y: dict, fetched: str) -> dict:
     """yt-dlp 의 --dump-single-json 결과 하나를 우리 스키마로 접는다."""
     entries = y.get("entries") or []
 
+    # 🔴 `duration` 하나로 판정하면 안 된다 (2026-08-23 실측). 실제 릴스
+    #    `instagram.com/reel/RefPost0022` 의 --dump-single-json 은 duration 이 **None** 이고
+    #    `_type='video'` · `vcodec='vp09…'` · `ext='mp4'` · formats 11개로 온다.
+    #    duration 만 보면 릴스가 image 로 떨어지고, fetch-ref.sh 가 mp4 대신 썸네일을 받아
+    #    **릴스 레인이 통째로 안 선다.** 셋 중 하나라도 서면 영상으로 본다.
+    vcodec = y.get("vcodec")
     if y.get("_type") == "playlist" or entries:
         kind = "carousel"
-    elif y.get("duration"):
+    elif y.get("_type") == "video" or y.get("duration") or (vcodec and vcodec != "none"):
         kind = "video"
     else:
         kind = "image"
@@ -412,7 +448,10 @@ def normalize(y: dict, fetched: str) -> dict:
     }
 
     if kind == "video":
-        m["duration"] = round(float(y["duration"]), 2)
+        # duration 은 없을 수 있다(위 주석). 없으면 null 로 두고 — 실제 길이는
+        # analyze-reel.sh 가 받은 mp4 에서 ffprobe 로 다시 잰다.
+        d = y.get("duration")
+        m["duration"] = round(float(d), 2) if d else None
         m["width"] = y.get("width")
         m["height"] = y.get("height")
 
