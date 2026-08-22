@@ -1,0 +1,1177 @@
+# URL 역설계 파이프라인 구현 계획
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 인스타 URL 한 줄을 넣으면 그 게시물을 파일로 받고, 구조·훅·수치를 뽑아 Little Tale 대본 초안까지 자동으로 가는 앞단을 만든다.
+
+**Architecture:** 새로 짓는 건 세 조각뿐이다 — 취득(`fetch-ref.sh`), 메타 정규화(`ref-meta.py`), 역설계·교차변환(`reverse-ref.py`). 분해(`analyze-reel.sh`)와 제작(`make-reel`·`make-cardnews`)은 **손대지 않고 재사용**한다. 취득기와 분해기를 분리해서 분해기는 URL 을 계속 모른다.
+
+**Tech Stack:** bash(`set -euo pipefail`) · python3(표준 라이브러리만) · yt-dlp · ffmpeg. 테스트 프레임워크 없음 — 실행 기반 `*.test.sh`.
+
+**Spec:** [docs/superpowers/specs/2026-08-23-url-reverse-pipeline-design.md](../specs/2026-08-23-url-reverse-pipeline-design.md)
+
+## Global Constraints
+
+모든 태스크에 암묵적으로 적용된다.
+
+- **ADR-0012 §2 유지** — 받아온 문장·이미지·클립을 산출물에 그대로 쓰지 않는다. 이식하는 건 구조뿐이다.
+- **로그아웃 취득만** — yt-dlp 에 `--cookies` · `--cookies-from-browser` · `--username` 을 **절대 붙이지 않는다.** 로그인 스크래핑은 이 설계 밖이다.
+- **댓글 본문 금지** — `meta.json` 에도 `analysis.md` 에도 댓글 텍스트를 담지 않는다. 수치만 쓴다.
+- **고정 이름 금지** — 임시 파일·디렉터리는 `$$` 로 가르고 `trap` 으로 치운다. 이 레포는 여러 세션이 동시에 돈다 (CLAUDE.md §5).
+- **커밋 위생** — `git add`는 **그 태스크가 만든 파일 경로만** 명시한다. `git add -A`·`.`·`git commit -a` 금지(deny 로 막혀 있고 hook 이 잡는다).
+- **개조 금지** — `scripts/analyze-reel.sh`(헤더 주석 두 줄 제외) · `.claude/skills/make-reel/` 의 Phase 로직 · `make-cardnews` 의 Phase 로직은 이 계획에서 건드리지 않는다.
+- **못 재는 건 안 잰다** — 스크립트는 «측정 가능한 것»만 낸다. 훅 유형 태깅·North Star 판정처럼 뜻을 읽어야 하는 건 빈 칸과 근거 요구만 찍고 사람/AI 가 채운다 (`check-comment.py` 와 같은 철학).
+- **파이썬은 표준 라이브러리만** — 이 레포는 requirements.txt 가 없다. `pip install` 을 도입하지 않는다.
+
+## File Structure
+
+| 파일 | 책임 | 상태 |
+|------|------|------|
+| `docs/decisions/0045-public-logged-out-fetch-allowed.md` | 취득 금지를 뒤집는 결정 | 신규 |
+| `scripts/ref-meta.py` | yt-dlp JSON → 우리 `meta.json` 정규화. **순수 함수, 네트워크 없음** | 신규 |
+| `scripts/ref-meta.test.sh` | 위 검증 (픽스처를 그 자리에서 만든다) | 신규 |
+| `scripts/fetch-ref.sh` | URL → `data/inbox/ref/<shortcode>/` 에 미디어 + `meta.json`. yt-dlp 오케스트레이션만 | 신규 |
+| `scripts/fetch-ref.test.sh` | 위 검증 (네트워크 없는 부분 + 스모크) | 신규 |
+| `scripts/reverse-ref.py` | `meta.json` + `report.txt` → `analysis.md`. 교차 변환(펴기·접기) 포함 | 신규 |
+| `scripts/reverse-ref.test.sh` | 위 검증 | 신규 |
+| `docs/QUEUE.md` | 접수대 — 릴스 칸 / 카드뉴스 칸 두 표 | 전면 개편 |
+| `CLAUDE.md` | 절대룰 4 개정 · 자동화 경계 개정 · 트리거 한 줄 | 부분 수정 |
+| `docs/LESSONS.md` | K10 개정 (전면 금지 → 로그인 금지) | 부분 수정 |
+| `scripts/analyze-reel.sh` | 헤더 ToS 주석 두 줄만 갱신 | 주석만 |
+| `.claude/skills/make-reel/SKILL.md` | 접수대에서 들어오는 경로 한 절 추가 | 부분 수정 |
+| `.claude/skills/make-cardnews/SKILL.md` | 같음 | 부분 수정 |
+
+`ref-meta.py` 를 `fetch-ref.sh` 에서 떼어낸 이유: 네트워크가 없어야 테스트가 된다. 정규화 로직이 셸 안 히어독에 있으면 검증이 0건이 되고, 이 레포는 그렇게 해서 기각된 규칙이 게이트에 살아남은 적이 있다(`check-storyboard.test.sh` 헤더).
+
+---
+
+### Task 1: ADR-0045 — 취득 금지를 뒤집는다
+
+이 태스크가 먼저다. 이걸 안 하면 뒤의 모든 코드가 **문서로 선언된 금지를 어기는 코드**가 된다.
+
+**Files:**
+- Create: `docs/decisions/0045-public-logged-out-fetch-allowed.md`
+- Modify: `CLAUDE.md` (절대룰 4 · 자동화 경계)
+- Modify: `docs/LESSONS.md` (K10 행)
+- Modify: `scripts/analyze-reel.sh` (헤더 주석 2줄)
+
+**Interfaces:**
+- Consumes: 없음 (첫 태스크)
+- Produces: `ADR-0045` 라는 인용 가능한 근거. 뒤 태스크의 스크립트 헤더가 전부 이걸 가리킨다.
+
+- [ ] **Step 1: ADR 파일을 쓴다**
+
+`docs/decisions/0045-public-logged-out-fetch-allowed.md`:
+
+```markdown
+---
+adr: 0045
+status: accepted
+date: 2026-08-23
+topic: pipeline
+supersedes:
+superseded-by:
+---
+
+# ADR-0045: 공개·로그아웃 취득을 열고, 로그인 스크래핑은 계속 막는다
+
+## Context
+
+[ADR-0012](0012-benchmark-boundary.md) §4 와 [LESSONS K10](../LESSONS.md) 은 «인스타·틱톡
+자동 크롤링·링크 열람»을 통째로 금지했다. 그 결과 벤치마크 URL 은 `QUEUE.md` 에 쌓이기만
+하고, 사람이 화면녹화·캡처를 넣어야 분석이 시작됐다. 실제로 2026-08-23 기준
+`QUEUE.md` 에 3건이 «캡처 대기» 상태로 남아 있었고 아무도 캡처를 넣지 않았다.
+
+2026-08-23 탐침으로 네 층을 실제로 확인했다 (표본: `instagram.com/p/RefPost0006`,
+@benchmark_l 캐러셀 10장):
+
+| 층 | 로그아웃 취득 |
+|----|--------------|
+| 캡션 전문 · 계정 · 좋아요(246) · 댓글수(5) · 게시일 | 된다 |
+| 캐러셀 이미지 원본 (1080×1350 전 슬라이드) | 된다 |
+| 릴스 mp4 (36MB, 영상+음성) | 된다 |
+| **댓글 본문** | **안 된다** — 로그인 벽. 공개 embed 616KB 에 댓글 구조 0건 |
+
+법적 상황은 갈린다. 미국에서 Meta v. Bright Data (N.D. Cal. 2024) 와 hiQ v. LinkedIn 은
+**로그아웃 공개 데이터** 스크래핑을 CFAA 상 방어 가능하다고 봤다. 그 판단은 ToS 위반이
+아니라는 뜻이 아니고, 로그인 스크래핑·가짜 계정·비공개 데이터에는 적용되지 않으며,
+GDPR·국내법은 별개다. 이 결정은 법률 자문이 아니라 **사업 리스크 선택**이다.
+
+## Decision
+
+1. **공개·로그아웃 자동 취득을 허용한다.** yt-dlp 로 인스타 공개 게시물의 미디어와
+   메타데이터를 받는다. 사람의 화면녹화·캡처 투입을 더 이상 요구하지 않는다.
+2. **로그인 스크래핑은 계속 금지한다.** 쿠키 주입(`--cookies`,
+   `--cookies-from-browser`), 계정 로그인(`--username`), 가짜 계정, 비공개 게시물 접근은
+   전부 이 결정 밖이다. 위 판례가 덮지 않는 영역이고 노출이 한 단계 뛴다.
+3. **댓글 «본문»은 취득하지 않는다.** 로그아웃으로 못 받기도 하지만, 받을 수 있게 되어도
+   담지 않는다. 반응은 좋아요·댓글 «수»와 참여율로만 판정한다.
+4. **[ADR-0012](0012-benchmark-boundary.md) §2(문장·이미지·클립 원문 복제 금지)는 그대로
+   산다.** 이 결정은 §4(취득)만 갈음한다. 받아온 파일은 **분석 입력이지 재배포 자산이
+   아니다** — 산출물에 원문 프레임·문장을 싣지 않는다.
+5. `CLAUDE.md` 절대룰 4 의 마지막 문장과 `LESSONS.md` K10 을 위에 맞춰 개정한다.
+
+## Consequences
+
+- 좋음: 벤치마크 한 편의 리드타임이 «사람이 캡처할 때까지»에서 **URL 붙여넣고 즉시**로 바뀐다.
+- 좋음: 분석 품질이 캡처 화질·범위에 의존하지 않는다. 컷 경계·무음 구간은 원본 mp4 가
+  있어야 나오는데, 캡처로는 애초에 안 나왔다.
+- 나쁨(수용한 비용): **ToS 위반 리스크를 상업 계정이 진다.** 계정 제재 가능성은 0이 아니다.
+  게시 계정과 취득 행위가 같은 IP·같은 사람에게 묶여 있다.
+- 나쁨: yt-dlp 가 깨지면 파이프라인 앞단이 통째로 선다. 인스타가 바꿀 때마다 따라가야 한다.
+- 나쁨: 「받을 수 있으니 받자」로 번지기 쉽다. §3(댓글 본문 금지)과 §2(복제 금지)가 그
+  경사면의 브레이크다 — 이 둘을 풀자는 제안은 새 ADR 없이 받지 않는다.
+
+## Alternatives
+
+- **현행 유지(사람이 캡처 투입)**: 리스크 0이지만 실측으로 **작동하지 않았다** — 3건이
+  캡처 대기로 방치됐고, 캡처로는 컷 경계·무음이 애초에 안 나온다. 기각.
+- **유료 스크래퍼 API(Apify·BrightData·Phyllo)**: 댓글 본문까지 구조화 취득되고 ToS
+  책임이 벤더로 일부 넘어간다. 다만 계정·키·월 비용이 1일차에 생기고, 우리가 버리기로 한
+  댓글 본문이 유일한 추가 이득이다. 기각 — 나중에 필요해지면 `fetch-ref.sh` 안에서만
+  갈린다(파이프라인 모양이 안 바뀐다).
+- **인스타를 입력에서 빼고 YouTube Shorts 로 대체**: 공식 API 로 전부 합법 취득 가능.
+  다만 우리가 벤치마킹하려는 «인스타 카드뉴스 UI·캐러셀 리듬»이 유튜브엔 없다. 기각.
+- **로그인 스크래핑까지 허용**: 댓글 본문이 열린다. 판례가 덮지 않는 영역이고 계정 제재
+  경로가 직접적이다. 기각 — 재론 금지.
+```
+
+- [ ] **Step 2: `CLAUDE.md` 절대룰 4 를 고친다**
+
+찾을 것 (절대룰 4의 마지막 문장):
+
+```
+   인스타/틱톡 자동 크롤링은 계속 안 한다(ToS·반자동 큐레이션). ([ADR-0012](docs/decisions/0012-benchmark-boundary.md))
+```
+
+바꿀 것:
+
+```
+   **공개·로그아웃 자동 취득은 한다. 로그인 스크래핑·가짜 계정은 안 한다**
+   ([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](docs/decisions/0012-benchmark-boundary.md) §4 를 갈음).
+```
+
+- [ ] **Step 3: `CLAUDE.md` 자동화 경계를 고친다**
+
+찾을 것:
+
+```
+- ❌ 사람 필요: **인스타·틱톡 캡처 투입** · 최종 승인 · 게시
+  → 차단은 **인스타·틱톡에만** 걸린다(ToS. LESSONS K10). 다른 사이트 열람까지 금지가 아니다.
+```
+
+바꿀 것:
+
+```
+- ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
+  → 인스타 **공개·로그아웃** 취득은 이제 자동이다([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md)).
+    로그인·쿠키·가짜 계정은 여전히 금지고, 댓글 «본문»도 안 받는다(수치만).
+```
+
+- [ ] **Step 4: `docs/LESSONS.md` K10 을 고친다**
+
+찾을 것 (`docs/LESSONS.md:27`):
+
+```
+| K10 | **인스타·틱톡 자동 크롤링·링크 열람** | 2026-08-01 | ToS·정책상 차단. 캡처 붙여넣기만 사람이 하고 **분석은 AI가 전부 한다** | `CLAUDE.md` 절대룰 #4 |
+```
+
+바꿀 것:
+
+```
+| K10 | **인스타 로그인 스크래핑·쿠키 주입·가짜 계정** | 2026-08-01 · 2026-08-23 개정 | 공개·로그아웃 취득은 열렸다([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)). 로그인 영역은 판례가 안 덮고 계정 제재 경로가 직접적이라 계속 금지 | [ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2 |
+```
+
+- [ ] **Step 5: `scripts/analyze-reel.sh` 헤더 주석을 고친다**
+
+찾을 것 (10~11행):
+
+```
+# ToS: 이 스크립트는 **파일만** 받는다. 링크를 받아 내려받지 않는다
+#      (LESSONS K10 — 인스타·틱톡 자동 수집 금지). 화면녹화·다운로드는 사람이 한다.
+```
+
+바꿀 것 — **계약(파일만 받는다)은 그대로 두고 이유만 갱신한다**:
+
+```
+# 경계: 이 스크립트는 **파일만** 받는다. 링크를 받아 내려받지 않는다.
+#      취득은 scripts/fetch-ref.sh 가 한다 (ADR-0045). 분해기가 URL 을 모르는 편이
+#      테스트도 쉽고, 취득 정책이 바뀌어도 여기는 안 바뀐다.
+```
+
+- [ ] **Step 6: 문서가 서로 안 어긋나는지 기계로 확인한다**
+
+Run:
+
+```bash
+bash -c '
+set -e
+grep -q "ADR-0045" CLAUDE.md          && echo "✓ CLAUDE.md 가 0045 를 가리킨다"
+grep -q "ADR-0045" docs/LESSONS.md    && echo "✓ LESSONS K10 이 0045 를 가리킨다"
+grep -q "fetch-ref.sh" scripts/analyze-reel.sh && echo "✓ 분해기가 취득기를 가리킨다"
+! grep -q "인스타/틱톡 자동 크롤링은 계속 안 한다" CLAUDE.md && echo "✓ 옛 문장이 남아있지 않다"
+! grep -qE "^\| K10 \| \*\*인스타·틱톡 자동 크롤링" docs/LESSONS.md && echo "✓ 옛 K10 이 남아있지 않다"
+grep -q "파일만" scripts/analyze-reel.sh && echo "✓ 분해기의 «파일만 받는다» 계약은 살아 있다"
+'
+```
+
+Expected: ✓ 6줄. 하나라도 빠지면 그 문서를 안 고친 것이다.
+
+- [ ] **Step 7: 커밋**
+
+```bash
+git add docs/decisions/0045-public-logged-out-fetch-allowed.md CLAUDE.md docs/LESSONS.md scripts/analyze-reel.sh
+git commit -m "공개·로그아웃 취득을 열고 로그인 스크래핑은 계속 막는다 (ADR-0045)"
+```
+
+---
+
+### Task 2: `ref-meta.py` — yt-dlp JSON 을 우리 규격으로 접는다
+
+**Files:**
+- Create: `scripts/ref-meta.py`
+- Test: `scripts/ref-meta.test.sh`
+
+**Interfaces:**
+- Consumes: ADR-0045 (헤더에서 인용)
+- Produces:
+  - `normalize(y: dict) -> dict` — yt-dlp 의 `--dump-single-json` 결과를 받아 아래 스키마를 낸다
+  - `meta.json` 스키마 (Task 3·4 가 이걸 읽는다):
+    ```
+    shortcode(str) url(str) platform(str="instagram") kind(str="video"|"carousel"|"image")
+    account(str|null) account_name(str|null) posted(str|null "YYYY-MM-DD") caption(str)
+    likes(int|null) comments(int|null) engagement(float|null) media_count(int)
+    fetched(str "YYYY-MM-DD")
+    kind=="video" 일 때만 추가: duration(float) width(int|null) height(int|null)
+    ```
+  - CLI: `yt-dlp --dump-single-json <url> | python3 scripts/ref-meta.py --fetched 2026-08-23 > meta.json`
+
+- [ ] **Step 1: 실패하는 테스트를 쓴다**
+
+`scripts/ref-meta.test.sh`:
+
+```bash
+#!/usr/bin/env bash
+# ref-meta.py 동작 검증 (이 저장소엔 테스트 프레임워크가 없다 — 실행 기반 검증)
+#
+# 🔴 왜 셸이 아니라 파이썬으로 뺐나: 정규화가 fetch-ref.sh 안 히어독에 있으면 네트워크
+#    없이는 검증이 안 되고, 검증 0건인 계약은 이 레포에서 이미 한 번 썩었다
+#    (check-storyboard.test.sh 헤더 참고).
+#
+# 픽스처는 그 자리에서 만든다. yt-dlp 실제 출력에서 우리가 읽는 필드만 남긴 것이다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+tn() { if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — 있으면 안 되는 게 있다: '$2'"; FAIL=1; else echo "  ✓ $1"; fi; }
+
+# ── 픽스처 1: 캐러셀 (실측 @benchmark_l RefPost0006) ───────────────────────────
+cat > "$TMP/carousel.json" <<'JSON'
+{
+  "_type": "playlist",
+  "id": "RefPost0006",
+  "title": "Post by benchmark_l",
+  "description": "아직 관계에 서툰 우리 아이들은\n거절과 부정적인 감정을 표현하는 것이",
+  "channel": "benchmark_l",
+  "uploader_id": "57139580970",
+  "uploader": "벤치마크 계정 표시명 | 육아 정보 계정",
+  "like_count": 246,
+  "comment_count": 5,
+  "upload_date": "20260716",
+  "playlist_count": 10,
+  "webpage_url": "https://www.instagram.com/p/RefPost0006/",
+  "entries": [{"id": "Da2kZ4aBt3Z"}, {"id": "Da2kZ5aBvSF"}]
+}
+JSON
+
+# ── 픽스처 2: 단일 릴스 ─────────────────────────────────────────────────────
+cat > "$TMP/reel.json" <<'JSON'
+{
+  "id": "RefPost0022",
+  "title": "Video by benchmark_l",
+  "description": "훅 한 줄",
+  "channel": "benchmark_l",
+  "uploader": "요즘엄마",
+  "like_count": 1200,
+  "comment_count": 84,
+  "upload_date": "20260801",
+  "duration": 149.733333,
+  "width": 1080,
+  "height": 1920,
+  "webpage_url": "https://www.instagram.com/reel/RefPost0022/"
+}
+JSON
+
+# ── 픽스처 3: 좋아요 N (0으로 나누기 방지) ──────────────────────────────────
+cat > "$TMP/zero.json" <<'JSON'
+{"id": "AAA", "webpage_url": "https://www.instagram.com/p/AAA/",
+ "like_count": 0, "comment_count": 0, "description": "", "upload_date": "20260801"}
+JSON
+
+run() { python3 scripts/ref-meta.py --fetched 2026-08-23 < "$1"; }
+
+echo "── 캐러셀"
+OUT="$(run "$TMP/carousel.json")"
+t "kind=carousel"        "$OUT" '"kind": "carousel"'
+t "shortcode"            "$OUT" '"shortcode": "RefPost0006"'
+t "account"              "$OUT" '"account": "benchmark_l"'
+t "posted 하이픈 형식"    "$OUT" '"posted": "2026-07-16"'
+t "likes"                "$OUT" '"likes": 246'
+t "comments"             "$OUT" '"comments": 5'
+t "engagement 4자리"      "$OUT" '"engagement": 0.0203'
+t "media_count=10"       "$OUT" '"media_count": 10'
+t "fetched"              "$OUT" '"fetched": "2026-08-23"'
+t "캡션 전문"             "$OUT" '아직 관계에 서툰'
+tn "캐러셀엔 duration 없다" "$OUT" '"duration"'
+
+echo "── 릴스"
+OUT="$(run "$TMP/reel.json")"
+t "kind=video"           "$OUT" '"kind": "video"'
+t "duration"             "$OUT" '"duration": 149.73'
+t "width"                "$OUT" '"width": 1080'
+t "media_count=1"        "$OUT" '"media_count": 1'
+t "engagement 4자리"      "$OUT" '"engagement": 0.07'
+
+echo "── 좋아요 N"
+OUT="$(run "$TMP/zero.json")"
+t "engagement null"      "$OUT" '"engagement": null'
+
+echo "── 🔴 댓글 본문은 절대 안 담는다 (ADR-0045 §3)"
+OUT="$(run "$TMP/carousel.json")"
+tn "comment 텍스트 필드 없음" "$OUT" '(comment_text|comments_text|"top_comments")'
+
+echo
+[ $FAIL -eq 0 ] && echo "✅ ref-meta.py 전부 통과" || echo "❌ 실패 있음"
+exit $FAIL
+```
+
+- [ ] **Step 2: 실패를 확인한다**
+
+Run: `bash scripts/ref-meta.test.sh`
+Expected: FAIL — `python3: can't open file '.../scripts/ref-meta.py'` 로 전 항목 ✗
+
+- [ ] **Step 3: 최소 구현을 쓴다**
+
+`scripts/ref-meta.py`:
+
+```python
+#!/usr/bin/env python3
+"""yt-dlp JSON → 우리 meta.json 정규화 (네트워크 없음 · 순수 변환).
+
+    yt-dlp --dump-single-json <url> | python3 scripts/ref-meta.py > meta.json
+    python3 scripts/ref-meta.py --fetched 2026-08-23 < ytdlp.json
+
+🔴 댓글 «본문»은 담지 않는다 ([ADR-0045](../docs/decisions/0045-public-logged-out-fetch-allowed.md) §3).
+   로그아웃으로 못 받기도 하지만, 받을 수 있게 되어도 안 담기로 정했다 — 수치만 쓴다.
+
+🔴 취득에서 떼어낸 이유: 네트워크가 붙은 코드는 검증이 안 된다. 여기는 dict 하나를
+   dict 하나로 바꾸는 것만 하고, yt-dlp 호출은 fetch-ref.sh 가 한다.
+"""
+from __future__ import annotations
+import argparse, datetime, json, sys
+
+
+def normalize(y: dict, fetched: str) -> dict:
+    """yt-dlp 의 --dump-single-json 결과 하나를 우리 스키마로 접는다."""
+    entries = y.get("entries") or []
+
+    if y.get("_type") == "playlist" or entries:
+        kind = "carousel"
+    elif y.get("duration"):
+        kind = "video"
+    else:
+        kind = "image"
+
+    ud = y.get("upload_date") or ""
+    posted = f"{ud[0:4]}-{ud[4:6]}-{ud[6:8]}" if len(ud) == 8 and ud.isdigit() else None
+
+    likes = y.get("like_count")
+    comments = y.get("comment_count")
+    # 🔴 좋아요 N 이면 나누지 않는다. 신규 게시물에서 실제로 0 이 나온다.
+    engagement = round(comments / likes, 4) if likes and comments is not None else None
+
+    m = {
+        "shortcode": y.get("id"),
+        "url": y.get("webpage_url"),
+        "platform": "instagram",
+        "kind": kind,
+        "account": y.get("channel") or y.get("uploader_id"),
+        "account_name": y.get("uploader"),
+        "posted": posted,
+        "caption": y.get("description") or "",
+        "likes": likes,
+        "comments": comments,
+        "engagement": engagement,
+        "media_count": y.get("playlist_count") or len(entries) or 1,
+        "fetched": fetched,
+    }
+
+    if kind == "video":
+        m["duration"] = round(float(y["duration"]), 2)
+        m["width"] = y.get("width")
+        m["height"] = y.get("height")
+
+    return m
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="yt-dlp JSON → meta.json")
+    ap.add_argument("--fetched", default=datetime.date.today().isoformat(),
+                    help="취득일 YYYY-MM-DD (기본: 오늘)")
+    a = ap.parse_args()
+
+    try:
+        y = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        print(f"❌ yt-dlp JSON 을 못 읽었다: {e}", file=sys.stderr)
+        return 1
+
+    json.dump(normalize(y, a.fetched), sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+- [ ] **Step 4: 통과를 확인한다**
+
+Run: `bash scripts/ref-meta.test.sh`
+Expected: `✅ ref-meta.py 전부 통과` · 종료코드 0
+
+- [ ] **Step 5: 커밋**
+
+```bash
+chmod +x scripts/ref-meta.py scripts/ref-meta.test.sh
+git add scripts/ref-meta.py scripts/ref-meta.test.sh
+git commit -m "yt-dlp 출력을 우리 규격으로 접는 정규화기를 심는다 (댓글 본문 없이)"
+```
+
+---
+
+### Task 3: `fetch-ref.sh` — URL 하나를 분석할 수 있는 파일로
+
+**Files:**
+- Create: `scripts/fetch-ref.sh`
+- Test: `scripts/fetch-ref.test.sh`
+
+**Interfaces:**
+- Consumes: `scripts/ref-meta.py` 의 CLI (`--fetched`, stdin JSON → stdout meta.json)
+- Produces:
+  - CLI: `./scripts/fetch-ref.sh <url> [출력디렉터리]`
+  - 기본 출력 디렉터리: `data/inbox/ref/<shortcode>/`
+  - 산출 파일: `meta.json` · (영상이면) `source.mp4` · (캐러셀이면) `01.jpg 02.jpg …`
+  - Task 4 의 `reverse-ref.py` 가 이 디렉터리를 그대로 받는다
+
+- [ ] **Step 1: 실패하는 테스트를 쓴다**
+
+`scripts/fetch-ref.test.sh`:
+
+```bash
+#!/usr/bin/env bash
+# fetch-ref.sh 동작 검증
+#
+# 🔴 네트워크가 필요한 부분은 기본으로 안 돈다. LT_NET=1 을 줘야 실제 취득을 시도한다 —
+#    CI 도 없고 인스타가 언제 바뀔지 모르는데 매번 네트워크를 때리면 «테스트가 빨간 게
+#    정상»이 되어 아무도 안 본다. 계약 검증(인자·경로·금지 플래그)은 항상 돈다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+t()  { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+tn() { if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — 있으면 안 되는 게 있다"; FAIL=1; else echo "  ✓ $1"; fi; }
+
+echo "── 인자 계약"
+OUT="$(./scripts/fetch-ref.sh 2>&1 || true)"
+t "인자 없으면 사용법"        "$OUT" '사용법'
+
+OUT="$(./scripts/fetch-ref.sh "https://example.com/nope" 2>&1 || true)"
+t "인스타 URL 이 아니면 거절"  "$OUT" '인스타'
+
+echo "── 🔴 로그인 취득 금지 (ADR-0045 §2) — 소스에 흔적조차 없어야 한다"
+SRC="$(cat scripts/fetch-ref.sh)"
+tn "쿠키 플래그 없음"          "$SRC" '\-\-cookies'
+tn "브라우저 쿠키 플래그 없음"  "$SRC" '\-\-cookies-from-browser'
+tn "계정 로그인 플래그 없음"    "$SRC" '\-\-username|\-\-password|\-\-netrc'
+
+echo "── 🔴 고정 이름 금지 (CLAUDE.md §5) — 임시 경로가 세션마다 갈려야 한다"
+t "임시 경로에 \$\$ 를 쓴다"    "$SRC" '\$\$'
+t "trap 으로 치운다"           "$SRC" 'trap'
+
+echo "── 셸 문법"
+OUT="$(bash -n scripts/fetch-ref.sh 2>&1 && echo OK)"
+t "bash -n 통과"              "$OUT" 'OK'
+
+if [ "${LT_NET:-0}" = "1" ]; then
+  echo "── 실제 취득 (LT_NET=1)"
+  D="$TMP/ref"
+  OUT="$(./scripts/fetch-ref.sh "https://www.instagram.com/p/RefPost0006/" "$D" 2>&1 || true)"
+  t "meta.json 생성"          "$(ls "$D" 2>/dev/null)"        'meta.json'
+  t "캐러셀 이미지 생성"       "$(ls "$D" 2>/dev/null)"        '01\.jpg'
+  t "kind=carousel"           "$(cat "$D/meta.json" 2>/dev/null)" '"kind": "carousel"'
+  tn "댓글 본문 없음"          "$(cat "$D/meta.json" 2>/dev/null)" '(comment_text|top_comments)'
+else
+  echo "── 실제 취득: 건너뜀 (LT_NET=1 로 켜라)"
+fi
+
+echo
+[ $FAIL -eq 0 ] && echo "✅ fetch-ref.sh 전부 통과" || echo "❌ 실패 있음"
+exit $FAIL
+```
+
+- [ ] **Step 2: 실패를 확인한다**
+
+Run: `bash scripts/fetch-ref.test.sh`
+Expected: FAIL — `./scripts/fetch-ref.sh: No such file or directory`
+
+- [ ] **Step 3: 최소 구현을 쓴다**
+
+`scripts/fetch-ref.sh`:
+
+```bash
+#!/usr/bin/env bash
+# fetch-ref.sh — 벤치마크 URL 하나를 «분석할 수 있는 파일»로 바꾼다
+#
+# 왜: 분해기(analyze-reel.sh)는 파일만 받는다. 그 계약을 깨지 않으려고 취득을 여기
+#     한 칸으로 뺐다. 분해기는 URL 을 계속 몰라도 되고, 취득 정책이 바뀌어도 안 바뀐다.
+#
+# 경계 (ADR-0045):
+#   · 공개·로그아웃만 받는다. 쿠키·로그인·가짜 계정은 이 스크립트에 없다.
+#   · 댓글 «본문»은 안 받는다 — 좋아요·댓글수·참여율만 (ref-meta.py 가 강제).
+#   · 받은 파일은 분석 입력이지 재배포 자산이 아니다 (ADR-0012 §2 유지).
+#
+# 사용법:
+#   ./scripts/fetch-ref.sh <url> [출력디렉터리]
+#   ./scripts/fetch-ref.sh https://www.instagram.com/reel/XXXX/
+#
+# 산출:
+#   meta.json    캡션·계정·좋아요·댓글수·참여율·게시일
+#   source.mp4   영상일 때
+#   01.jpg …     캐러셀일 때 (파일 이름 순서 = 장 순서)
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+die() { echo "❌ $*" >&2; exit 1; }
+
+[ $# -ge 1 ] || die "사용법: $0 <url> [출력디렉터리]"
+URL="$1"
+
+case "$URL" in
+  https://www.instagram.com/*|https://instagram.com/*) ;;
+  *) die "인스타 공개 게시물 URL 만 받는다 (받은 것: $URL)" ;;
+esac
+
+command -v yt-dlp >/dev/null 2>&1 || die "yt-dlp 가 없다 (brew install yt-dlp)"
+
+# 🔴 고정 이름을 쓰지 않는다 — 두 세션이 동시에 돌면 서로의 임시 파일을 덮는다 (CLAUDE.md §5).
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/lt-fetch-$$-XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+echo "▶ 메타데이터 조회"
+yt-dlp --no-warnings --skip-download --ignore-no-formats-error \
+       --dump-single-json "$URL" > "$WORK/ytdlp.json" \
+  || die "메타데이터를 못 받았다 — 비공개이거나 삭제된 게시물일 수 있다: $URL"
+
+python3 scripts/ref-meta.py < "$WORK/ytdlp.json" > "$WORK/meta.json" \
+  || die "메타 정규화 실패"
+
+SHORTCODE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["shortcode"] or "unknown")' "$WORK/meta.json")"
+KIND="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["kind"])' "$WORK/meta.json")"
+
+OUT="${2:-data/inbox/ref/$SHORTCODE}"
+mkdir -p "$OUT"
+
+if [ "$KIND" = "video" ]; then
+  echo "▶ 영상 받는 중"
+  yt-dlp --no-warnings -o "$WORK/source.%(ext)s" "$URL" >/dev/null \
+    || die "영상을 못 받았다. yt-dlp 권한이 열려 있나? (.claude/settings.json 의 Bash(yt-dlp:*))"
+  # 확장자가 mp4 가 아닐 수 있다 — 병합 결과를 찾아 옮긴다
+  SRC="$(ls "$WORK"/source.* 2>/dev/null | head -1)"
+  [ -n "$SRC" ] || die "받은 영상 파일을 못 찾았다"
+  mv "$SRC" "$OUT/source.mp4"
+else
+  echo "▶ 이미지 받는 중 (장 순서 = 파일 이름 순서)"
+  # 🔴 캐러셀 이미지는 «포맷»이 아니라 썸네일로 열린다. --write-thumbnail 이 원본 해상도를 준다.
+  ( cd "$WORK" && yt-dlp --no-warnings --skip-download --ignore-no-formats-error \
+      --write-thumbnail -o "%(playlist_index)02d" "$URL" >/dev/null ) \
+    || die "이미지를 못 받았다: $URL"
+  find "$WORK" -maxdepth 1 -name '*.jpg' -exec mv {} "$OUT/" \;
+fi
+
+mv "$WORK/meta.json" "$OUT/meta.json"
+
+echo "✅ $OUT/"
+python3 - "$OUT/meta.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+print(f"   {m['kind']} · @{m['account']} · {m['posted']}")
+print(f"   좋아요 {m['likes']} · 댓글 {m['comments']} · 참여율 {m['engagement']}")
+print(f"   미디어 {m['media_count']}개" + (f" · {m['duration']}s" if m['kind'] == 'video' else ""))
+PY
+```
+
+- [ ] **Step 4: 통과를 확인한다**
+
+Run: `bash scripts/fetch-ref.test.sh`
+Expected: `✅ fetch-ref.sh 전부 통과`
+
+그다음 실제 네트워크로 한 번 더:
+
+Run: `LT_NET=1 bash scripts/fetch-ref.test.sh`
+Expected: `✅ fetch-ref.sh 전부 통과` — 실제 취득 4항목 포함
+
+- [ ] **Step 5: 릴스 취득이 분해기로 이어지는지 손으로 확인한다**
+
+Run:
+
+```bash
+./scripts/fetch-ref.sh "https://www.instagram.com/reel/RefPost0022/" /tmp/lt-smoke-$$ && ./scripts/analyze-reel.sh /tmp/lt-smoke-$$/source.mp4 /tmp/lt-smoke-$$
+```
+
+Expected: `hook.png` · `cuts.png` · `report.txt` 가 생기고 `report.txt` 에 `컷 수` 줄이 있다.
+확인 후 `rm -rf /tmp/lt-smoke-$$`.
+
+- [ ] **Step 6: 커밋**
+
+```bash
+chmod +x scripts/fetch-ref.sh scripts/fetch-ref.test.sh
+git add scripts/fetch-ref.sh scripts/fetch-ref.test.sh
+git commit -m "URL 한 줄을 분석할 수 있는 파일로 바꾸는 취득기를 심는다"
+```
+
+---
+
+### Task 4: `reverse-ref.py` — 역설계 리포트와 교차 변환
+
+**Files:**
+- Create: `scripts/reverse-ref.py`
+- Test: `scripts/reverse-ref.test.sh`
+
+**Interfaces:**
+- Consumes: Task 2 의 `meta.json` 스키마 · `analyze-reel.sh` 의 `report.txt` 형식
+  (`길이 : <float>s` · `컷 수 : <int> (…)` · `컷 밀도 : <float> 컷/초`)
+- Produces:
+  - CLI: `python3 scripts/reverse-ref.py <ref디렉터리> --target reel|cardnews`
+  - 출력 파일: `<ref디렉터리>/analysis.md`
+  - 함수: `unfold(slides: int) -> dict` · `fold(cuts: int) -> dict` — 키는
+    `source`(int) · `target`(int) · `action`(str "병합"|"분할"|"그대로") · `count`(int)
+
+- [ ] **Step 1: 실패하는 테스트를 쓴다**
+
+`scripts/reverse-ref.test.sh`:
+
+```bash
+#!/usr/bin/env bash
+# reverse-ref.py 동작 검증
+#
+# 🔴 여기서 재는 건 «셀 수 있는 것»뿐이다 — 컷/장 개수, 참여율, 교차 변환 산수.
+#    훅 유형·North Star 판정은 뜻을 읽어야 하므로 스크립트가 «빈 칸»만 찍는지 본다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+t()  { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+tn() { if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — 있으면 안 되는 게 있다"; FAIL=1; else echo "  ✓ $1"; fi; }
+
+# ── 픽스처 A: 캐러셀 10장 ───────────────────────────────────────────────────
+mkdir -p "$TMP/carousel"
+cat > "$TMP/carousel/meta.json" <<'JSON'
+{"shortcode":"RefPost0006","url":"https://www.instagram.com/p/RefPost0006/",
+ "platform":"instagram","kind":"carousel","account":"benchmark_l","account_name":"벤치마크 계정 표시명",
+ "posted":"2026-07-16","caption":"아직 관계에 서툰 우리 아이들은","likes":246,"comments":5,
+ "engagement":0.0203,"media_count":10,"fetched":"2026-08-23"}
+JSON
+
+# ── 픽스처 B: 릴스 4컷 ──────────────────────────────────────────────────────
+mkdir -p "$TMP/reel"
+cat > "$TMP/reel/meta.json" <<'JSON'
+{"shortcode":"RefPost0022","url":"https://www.instagram.com/reel/RefPost0022/",
+ "platform":"instagram","kind":"video","account":"benchmark_l","account_name":"벤치마크 계정 표시명",
+ "posted":"2026-08-01","caption":"훅 한 줄","likes":1200,"comments":84,
+ "engagement":0.07,"media_count":1,"fetched":"2026-08-23","duration":149.73,
+ "width":1080,"height":1920}
+JSON
+cat > "$TMP/reel/report.txt" <<'TXT'
+# 릴스 분석 — reel
+
+길이      : 149.733333s
+해상도    : 1080x1920
+컷 수     : 4 (장면 전환 임계 0.30)
+컷 밀도    : 0.027 컷/초  (초당 시각 변화량)
+TXT
+
+r() { python3 scripts/reverse-ref.py "$1" --target "$2" >/dev/null && cat "$1/analysis.md"; }
+
+echo "── 캐러셀 10장 → 카드뉴스 (직결)"
+OUT="$(r "$TMP/carousel" cardnews)"
+t "원본 수치"              "$OUT" '246'
+t "참여율 표기"            "$OUT" '0\.0203'
+t "장 10 인식"             "$OUT" '10'
+t "직결이라 변환 없음"      "$OUT" '(직결|그대로)'
+
+echo "── 캐러셀 10장 → 릴스 (펴기: 본문 8 → 목표 8컷, 병합 1)"
+OUT="$(r "$TMP/carousel" reel)"
+t "펴기라고 적는다"         "$OUT" '펴기'
+t "목표 8컷"               "$OUT" '8컷'
+t "병합 1건"               "$OUT" '병합.*1'
+
+echo "── 릴스 4컷 → 릴스 (직결)"
+OUT="$(r "$TMP/reel" reel)"
+t "컷 수 4"                "$OUT" '4'
+t "컷 밀도"                "$OUT" '0\.027'
+t "우리 기준선 대조"        "$OUT" '0\.309'
+
+echo "── 릴스 4컷 → 카드뉴스 (접기: 본문 3 → 목표 5, 분할 2)"
+OUT="$(r "$TMP/reel" cardnews)"
+t "접기라고 적는다"         "$OUT" '접기'
+t "분할 2건"               "$OUT" '분할.*2'
+t "1장·8장 고정 명시"       "$OUT" '1장'
+
+echo "── 🔴 못 재는 건 판정하지 않는다"
+OUT="$(r "$TMP/carousel" cardnews)"
+t "훅 유형은 빈 칸"         "$OUT" '훅 유형.*(미판정|_+|채울)'
+t "North Star 빈 칸"       "$OUT" 'North Star.*(미판정|_+|채울)'
+t "참여율 판정 보류 명시"    "$OUT" '(기준선|비교하지)'
+
+echo "── 🔴 댓글 본문이 리포트에 새지 않는다"
+tn "댓글 본문 없음"         "$OUT" '(comment_text|top_comments|댓글 본문:)'
+
+echo "── 인자 계약"
+OUT="$(python3 scripts/reverse-ref.py "$TMP/없는폴더" --target reel 2>&1 || true)"
+t "없는 폴더면 실패"        "$OUT" 'meta.json'
+
+echo
+[ $FAIL -eq 0 ] && echo "✅ reverse-ref.py 전부 통과" || echo "❌ 실패 있음"
+exit $FAIL
+```
+
+- [ ] **Step 2: 실패를 확인한다**
+
+Run: `bash scripts/reverse-ref.test.sh`
+Expected: FAIL — `can't open file '.../scripts/reverse-ref.py'`
+
+- [ ] **Step 3: 최소 구현을 쓴다**
+
+`scripts/reverse-ref.py`:
+
+```python
+#!/usr/bin/env python3
+"""벤치마크 한 편을 «이식할 구조»로 접는다 — meta.json (+report.txt) → analysis.md.
+
+    python3 scripts/reverse-ref.py data/inbox/ref/RefPost0006 --target reel
+    python3 scripts/reverse-ref.py data/inbox/ref/RefPost0006 --target cardnews
+
+🔴 «칸»은 입력이 뭐냐가 아니라 뭘 만들래다. --target 이 출력 포맷이고, meta.json 의
+   kind 가 입력 형태다. 둘이 어긋나면 교차 변환(펴기·접기)이 붙는다.
+
+🔴 못 재는 건 안 잰다 (check-comment.py 와 같은 철학). 여기서 재는 건 개수·비율·산수뿐이고,
+   훅 유형과 North Star 판정은 **빈 칸으로 남긴다** — 그림을 봐야 하는 판단이라
+   기계가 채우면 그럴듯한 거짓말이 된다. 사람 또는 hook.png 를 본 AI 가 채운다.
+
+🔴 참여율은 «적기만 하고 판정하지 않는다». 계정 평균이 없으면 0.02 가 높은지 낮은지
+   말할 수 없다. 표본이 쌓이면 기준선을 정하고 그때 판정을 연다.
+"""
+from __future__ import annotations
+import argparse, json, os, re, sys
+
+# ── 우리 규격 (문서가 진실, 여기는 그 사본이다) ──────────────────────────────
+REEL_CUT_MIN, REEL_CUT_MAX = 5, 8      # .claude/skills/make-reel — 5~8컷
+CARD_BODY_MIN, CARD_BODY_MAX = 5, 7    # DESIGN-STANDARD.md:40 — 1장·8장 고정, 2~7장 변형
+CARD_BODY_TARGET = 6                   # 8장 기본에서 본문 여섯 칸
+OUR_CUT_DENSITY = 0.309                # 실측 기준선 — analyze-reel.sh 헤더의 아카이브 대조값
+
+RE_DUR     = re.compile(r"^\s*길이\s*:\s*([\d.]+)s", re.M)
+RE_CUTS    = re.compile(r"^\s*컷 수\s*:\s*(\d+)", re.M)
+RE_DENSITY = re.compile(r"^\s*컷 밀도\s*:\s*([\d.]+)", re.M)
+
+
+def clamp(n: int, lo: int, hi: int) -> int:
+    return max(lo, min(hi, n))
+
+
+def unfold(slides: int) -> dict:
+    """캐러셀 N장 → 릴스 컷. 첫 장은 훅 컷, 마지막 장(대개 CTA·브랜드)은 버린다."""
+    body = max(slides - 2, 1)          # 훅·CTA 제외한 본문 장수
+    want = body + 1                    # 훅 컷 하나를 더한다
+    target = clamp(want, REEL_CUT_MIN, REEL_CUT_MAX)
+    if want > target:
+        return {"source": slides, "target": target, "action": "병합", "count": want - target}
+    if want < target:
+        return {"source": slides, "target": target, "action": "분할", "count": target - want}
+    return {"source": slides, "target": target, "action": "그대로", "count": 0}
+
+
+def fold(cuts: int) -> dict:
+    """릴스 M컷 → 카드뉴스 본문 장. 훅 컷은 1장으로 빠지고, 8장은 우리 CTA다."""
+    body = max(cuts - 1, 1)
+    target = clamp(body, CARD_BODY_MIN, CARD_BODY_MAX)
+    if body > target:
+        return {"source": cuts, "target": target, "action": "병합", "count": body - target}
+    if body < target:
+        return {"source": cuts, "target": target, "action": "분할", "count": target - body}
+    return {"source": cuts, "target": target, "action": "그대로", "count": 0}
+
+
+def read_report(path: str) -> dict:
+    if not os.path.exists(path):
+        return {}
+    txt = open(path, encoding="utf-8").read()
+    out = {}
+    for key, rx, cast in (("duration", RE_DUR, float), ("cuts", RE_CUTS, int),
+                          ("density", RE_DENSITY, float)):
+        m = rx.search(txt)
+        if m:
+            out[key] = cast(m.group(1))
+    return out
+
+
+def render(m: dict, rep: dict, target: str) -> str:
+    kind = m["kind"]
+    L = []
+    a = L.append
+
+    a(f"# 역설계 — {m['shortcode']} → {'릴스' if target == 'reel' else '카드뉴스'}")
+    a("")
+    a(f"> 원본 {m['url']}")
+    a(f"> 받은 날 {m['fetched']} · 이 문서는 **구조 분석**이다. 원문 문장·이미지는 이식하지 않는다 (ADR-0012 §2).")
+    a("")
+
+    # ── 원본 ────────────────────────────────────────────────────────────────
+    a("## 원본")
+    a("")
+    a("| | |")
+    a("|---|---|")
+    a(f"| 계정 | @{m['account']} ({m['account_name']}) |")
+    a(f"| 게시 | {m['posted']} |")
+    a(f"| 형태 | {kind} · 미디어 {m['media_count']}개 |")
+    if kind == "video" and m.get("duration"):
+        a(f"| 길이 | {m['duration']}s ({m.get('width')}×{m.get('height')}) |")
+    a(f"| 좋아요 | {m['likes']} |")
+    a(f"| 댓글 | {m['comments']} |")
+    a(f"| 참여율 | {m['engagement']} (댓글÷좋아요) |")
+    a("")
+    a("🔴 참여율은 **적기만 하고 판정하지 않는다.** 이 계정의 평소 값을 모르면 높은지 낮은지"
+      " 말할 수 없다. 표본이 쌓이면 기준선을 정하고 그때 연다.")
+    a("")
+
+    # ── 구조 ────────────────────────────────────────────────────────────────
+    a("## 구조")
+    a("")
+    if rep.get("cuts"):
+        d = rep.get("density")
+        a(f"- 컷 **{rep['cuts']}개** · 길이 {rep.get('duration')}s")
+        if d is not None:
+            ratio = round(OUR_CUT_DENSITY / d, 1) if d else None
+            a(f"- 컷 밀도 **{d} 컷/초** — 우리 아카이브 기준선 {OUR_CUT_DENSITY} 대비 "
+              + (f"**{ratio}배 느리다**" if ratio and ratio >= 1 else f"**{round(1/ratio,1)}배 빠르다**" if ratio else "비교 불가"))
+        a("- 훅 첫 3초는 `hook.png` 1~3번 칸에서 읽는다 (0.2초 간격 타일)")
+    else:
+        a(f"- 장 **{m['media_count']}개** — 파일 이름 순서가 장 순서다")
+        a("- 카드뉴스는 장 순서 자체가 흐름 레시피다. `docs/RECIPES.md` 의 어느 흐름에 가까운지 대조한다")
+    a("")
+
+    # ── 교차 변환 ───────────────────────────────────────────────────────────
+    a("## 이 칸으로 옮기기")
+    a("")
+    if target == "reel" and kind != "video":
+        c = unfold(m["media_count"])
+        a(f"**펴기** — 캐러셀 {c['source']}장 → 릴스 **{c['target']}컷**")
+        a("")
+        a("- 첫 장 → 훅 컷. 마지막 장(원본 CTA·브랜드)은 **버린다** — 우리 CTA 는 엔드카드가 따로다")
+        a(f"- 본문 {max(c['source']-2,1)}장을 컷으로 편다 → **{c['action']} {c['count']}건**"
+          if c["action"] != "그대로" else "- 본문 장수가 그대로 컷 수에 맞는다")
+        a("- 장 하나에 문장이 둘이면 컷 둘로 쪼갠다. 컷 길이는 기존 읽기속도 규칙이 정한다")
+    elif target == "cardnews" and kind == "video":
+        c = fold(rep.get("cuts") or 1)
+        a(f"**접기** — 릴스 {c['source']}컷 → 카드뉴스 본문 **{c['target']}장** (총 {c['target']+2}장)")
+        a("")
+        a("- **1장은 훅, 마지막 장은 우리 CTA 로 못 박혀 있다** (DESIGN-STANDARD.md). 원본과 무관하다")
+        a(f"- 훅 컷 → 1장. 나머지 {max(c['source']-1,1)}컷을 본문에 접는다 → **{c['action']} {c['count']}건**"
+          if c["action"] != "그대로" else "- 훅 컷 → 1장. 나머지 컷이 본문 칸에 그대로 맞는다")
+        a("- 컷을 다 살리지 않는다. **훅 · 전환점 · 착지**만 남기고 중간은 병합한다")
+    else:
+        a("**직결** — 입력 형태와 출력 칸이 같다. 구조를 **그대로** 옮긴다.")
+        a("")
+        a("- 순서와 낙차 위치만 이식하고, 문장·그림은 새로 쓴다")
+    a("")
+
+    # ── 판정란 (기계가 못 채운다) ────────────────────────────────────────────
+    a("## 판정 — 여기는 사람/AI 가 채운다")
+    a("")
+    a("기계는 개수와 비율만 안다. 아래는 그림과 문장을 **봐야** 채워진다. 근거 인용 없이 채우지 않는다.")
+    a("")
+    a("| 항목 | 판정 | 근거 |")
+    a("|------|------|------|")
+    a("| **훅 유형** (`docs/HOOKS.md` 3극) | ⬜ 미판정 | `hook.png` 1~3번 칸에서 인용 |")
+    a("| **어디서 꺾이나** (낙차 지점) | ⬜ 미판정 | `cuts.png` 몇 번째 컷 |")
+    a("| **North Star** — 소비↔창작 | ⬜ 미판정 | 버릴 이유가 있나. 있으면 **여기서 죽인다** |")
+    a("| **이식할 것** (구조만) | ⬜ 미판정 | 훅 유형·컷 순서·감정 곡선·문형 뼈대 |")
+    a("| **버릴 것** | ⬜ 미판정 | 문장·이미지·클립 원문은 **무조건** 버린다 |")
+    a("")
+    a("🔴 North Star 는 «만들 이유»가 아니라 «버릴 이유»다. 여기가 **비용 0원 지점**이다 —"
+      " 버릴 편은 대본을 쓰기 전에 버린다.")
+    a("")
+
+    a("## 원본 캡션 (참고 · 이식 금지)")
+    a("")
+    a("```")
+    a(m["caption"].strip() or "(없음)")
+    a("```")
+    a("")
+    return "\n".join(L)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="벤치마크 한 편 → 이식할 구조")
+    ap.add_argument("refdir", help="fetch-ref.sh 가 만든 디렉터리")
+    ap.add_argument("--target", required=True, choices=["reel", "cardnews"],
+                    help="어느 칸에 넣었나 — 만들 포맷")
+    a = ap.parse_args()
+
+    meta_path = os.path.join(a.refdir, "meta.json")
+    if not os.path.exists(meta_path):
+        print(f"❌ meta.json 이 없다: {meta_path} — fetch-ref.sh 를 먼저 돌려라", file=sys.stderr)
+        return 1
+
+    m = json.load(open(meta_path, encoding="utf-8"))
+    rep = read_report(os.path.join(a.refdir, "report.txt"))
+
+    out = os.path.join(a.refdir, "analysis.md")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(render(m, rep, a.target))
+
+    print(f"✅ {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+- [ ] **Step 4: 통과를 확인한다**
+
+Run: `bash scripts/reverse-ref.test.sh`
+Expected: `✅ reverse-ref.py 전부 통과` · 종료코드 0
+
+- [ ] **Step 5: 커밋**
+
+```bash
+chmod +x scripts/reverse-ref.py scripts/reverse-ref.test.sh
+git add scripts/reverse-ref.py scripts/reverse-ref.test.sh
+git commit -m "남의 편을 «이식할 구조»로 접고, 칸이 다르면 펴거나 접는다"
+```
+
+---
+
+### Task 5: 접수대 두 칸 — `QUEUE.md` 개편과 스킬 배선
+
+**Files:**
+- Modify: `docs/QUEUE.md` (전면 개편)
+- Modify: `CLAUDE.md` (트리거 한 줄)
+- Modify: `.claude/skills/make-reel/SKILL.md` (접수 경로 한 절)
+- Modify: `.claude/skills/make-cardnews/SKILL.md` (접수 경로 한 절)
+
+**Interfaces:**
+- Consumes: Task 3 의 `fetch-ref.sh` CLI · Task 4 의 `reverse-ref.py` CLI
+- Produces: 사람이 URL 을 넣는 **유일한 자리**. 다른 접수대를 만들지 않는다.
+
+- [ ] **Step 1: `docs/QUEUE.md` 를 두 칸으로 갈아끼운다**
+
+기존 내용(캡처 대기 3건 + B4 캡처 묶음)은 **ADR-0045 로 용도가 사라졌다.** 전체를 아래로 교체한다 — 다만 기존 URL 3건은 릴스/카드뉴스 칸으로 옮겨 살린다(사용자가 좋아한 UI 스타일이라 버릴 이유가 없다).
+
+```markdown
+# QUEUE — 벤치마크 접수대
+
+> URL 한 줄을 칸에 넣으면 파이프라인이 받는다. **칸은 «입력이 뭐냐»가 아니라 «뭘 만들래»다** —
+> 캐러셀 URL 을 릴스 칸에 넣으면 장 순서를 컷으로 편다.
+> 취득은 공개·로그아웃 자동이다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)).
+> 사람이 하는 건 **URL 붙여넣기**와 **대본 승인** 둘뿐이다.
+
+## 릴스 칸 — 여기 넣으면 릴스가 나온다
+
+| URL | 넣은 날 | 왜 | 상태 |
+|-----|---------|-----|------|
+| https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 대기 |
+
+## 카드뉴스 칸 — 여기 넣으면 카드뉴스가 나온다
+
+| URL | 넣은 날 | 왜 | 상태 |
+|-----|---------|-----|------|
+| https://www.instagram.com/p/RefPost0012/ | 2026-08-16 | 좋아한 UI 스타일 | 대기 |
+| https://www.instagram.com/p/RefPost0006/ | 2026-08-16 | 좋아한 UI 스타일 (캐러셀 10장) | 대기 |
+
+## 상태 값
+
+`대기` → `취득됨` → `분석됨` → `대본` → `승인` → `제작` · 또는 `버림(North Star)`
+
+상태는 파이프라인이 갱신한다. 사람은 URL 만 넣는다.
+
+## 파이프라인이 하는 일
+
+    ./scripts/fetch-ref.sh <url>                              # → data/inbox/ref/<shortcode>/
+    ./scripts/analyze-reel.sh <ref>/source.mp4 <ref>          # 영상일 때만
+    python3 scripts/reverse-ref.py <ref> --target reel        # 또는 --target cardnews
+    → analysis.md 의 판정란을 채운다 (훅 유형 · North Star)
+    → 죽지 않았으면 make-reel / make-cardnews 로 대본을 쓴다
+    → 🚧 승인 (기존 게이트 ①에 합류 — 새 게이트를 만들지 않는다)
+
+## 하지 않는 것
+
+- 로그인·쿠키·가짜 계정으로 받지 않는다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2)
+- 댓글 «본문»을 받지 않는다 — 좋아요·댓글수·참여율만 쓴다
+- 받아온 문장·이미지·클립을 산출물에 쓰지 않는다 ([ADR-0012](decisions/0012-benchmark-boundary.md) §2)
+```
+
+- [ ] **Step 2: `CLAUDE.md` 트리거에 한 줄 넣는다**
+
+찾을 것 (하네스 절의 **트리거:** 단락 첫 줄):
+
+```
+**트리거:** 카드뉴스 제작 요청 시 `make-cardnews`, **릴스/영상 제작 요청 시 `make-reel`**.
+```
+
+바로 뒤에 붙일 것:
+
+```
+**벤치마크 URL 이 오면** `docs/QUEUE.md` 의 칸에 먼저 적고 `scripts/fetch-ref.sh` 로 받는다 —
+칸이 곧 만들 포맷이다(캐러셀 URL 을 릴스 칸에 넣으면 릴스를 만든다).
+```
+
+- [ ] **Step 3: 두 스킬에 접수 경로를 한 절씩 넣는다**
+
+`.claude/skills/make-reel/SKILL.md` 의 Phase 1 앞에 삽입:
+
+```markdown
+## Phase 0 — 벤치마크 URL 로 시작할 때 (선택)
+
+`docs/QUEUE.md` 의 **릴스 칸**에서 왔다면 주제 선정을 건너뛴다 — 사용자가 URL 로
+주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
+
+    ./scripts/fetch-ref.sh <url>
+    ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 영상일 때만
+    python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
+
+`analysis.md` 의 판정란(훅 유형 · 낙차 · North Star)을 **`hook.png`·`cuts.png` 를 보고**
+채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 Phase 2 대본 작성으로 간다.
+
+🔴 이식하는 건 구조뿐이다. 원본 문장·프레임을 storyboard 에 넣지 않는다 (ADR-0012 §2).
+```
+
+`.claude/skills/make-cardnews/SKILL.md` 의 Phase 1 앞에 삽입:
+
+```markdown
+## Phase 0 — 벤치마크 URL 로 시작할 때 (선택)
+
+`docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 트렌드 수집·주제 선정을 건너뛴다 —
+사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
+
+    ./scripts/fetch-ref.sh <url>
+    ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target cardnews
+
+`analysis.md` 의 판정란(훅 유형 · 낙차 · North Star)을 **`hook.png`·`cuts.png` 또는
+받은 슬라이드 이미지를 보고** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
+살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 3(카피 작성)** 으로 간다
+(Phase 1 트렌드 수집·Phase 2 앵글 선정은 건너뛴다).
+
+🔴 입력이 릴스였다면 `analysis.md` 에 «접기» 결과가 들어 있다 — 컷을 다 살리지 않고
+훅·전환점·착지만 남긴 장 구성이다. 그 장수를 그대로 받는다.
+
+🔴 이식하는 건 구조뿐이다. 원본 문장·이미지를 slides.json 에 넣지 않는다 (ADR-0012 §2).
+```
+
+- [ ] **Step 4: 배선이 다 붙었는지 기계로 확인한다**
+
+Run:
+
+```bash
+bash -c '
+set -e
+grep -q "릴스 칸" docs/QUEUE.md                     && echo "✓ 릴스 칸 있다"
+grep -q "카드뉴스 칸" docs/QUEUE.md                 && echo "✓ 카드뉴스 칸 있다"
+! grep -q "캡처 대기" docs/QUEUE.md                 && echo "✓ 옛 캡처 대기 표기가 없다"
+grep -q "fetch-ref.sh" docs/QUEUE.md                && echo "✓ QUEUE 가 취득기를 가리킨다"
+grep -q "fetch-ref.sh" CLAUDE.md                    && echo "✓ CLAUDE.md 트리거가 붙었다"
+grep -q "target reel" .claude/skills/make-reel/SKILL.md         && echo "✓ make-reel Phase 0"
+grep -q "target cardnews" .claude/skills/make-cardnews/SKILL.md && echo "✓ make-cardnews Phase 0"
+'
+```
+
+Expected: ✓ 7줄.
+
+- [ ] **Step 5: 끝에서 끝까지 손으로 한 번 돌린다**
+
+QUEUE 의 카드뉴스 칸 URL 하나로 **양방향**을 다 확인한다 (교차 변환이 이 계획의 유일한 새 로직이다).
+
+Run:
+
+```bash
+./scripts/fetch-ref.sh "https://www.instagram.com/p/RefPost0006/" /tmp/lt-e2e-$$ && python3 scripts/reverse-ref.py /tmp/lt-e2e-$$ --target cardnews && python3 scripts/reverse-ref.py /tmp/lt-e2e-$$ --target reel && grep -E "펴기|직결" /tmp/lt-e2e-$$/analysis.md
+```
+
+Expected: `--target cardnews` 는 «직결», `--target reel` 은 «펴기 … 8컷»이 나온다.
+확인 후 `rm -rf /tmp/lt-e2e-$$`.
+
+- [ ] **Step 6: 동시 실행에서 서로 안 밟는지 확인한다**
+
+CLAUDE.md §5 — 고정 이름 충돌은 **순차 실행으로 못 잡는다.** 두 개를 동시에 돌린다.
+
+Run:
+
+```bash
+( ./scripts/fetch-ref.sh "https://www.instagram.com/p/RefPost0006/" /tmp/lt-a-$$ & ./scripts/fetch-ref.sh "https://www.instagram.com/p/RefPost0012/" /tmp/lt-b-$$ & wait ) && python3 -c "import json;a=json.load(open('/tmp/lt-a-$$/meta.json'));b=json.load(open('/tmp/lt-b-$$/meta.json'));print('OK' if a['shortcode']!=b['shortcode'] else 'CROSSED')"
+```
+
+Expected: `OK`. `CROSSED` 가 나오면 임시 경로가 겹친 것이다 — `$$` 배선을 다시 본다.
+확인 후 `rm -rf /tmp/lt-a-$$ /tmp/lt-b-$$`.
+
+- [ ] **Step 7: 커밋**
+
+```bash
+git add docs/QUEUE.md CLAUDE.md .claude/skills/make-reel/SKILL.md .claude/skills/make-cardnews/SKILL.md
+git commit -m "접수대를 릴스 칸·카드뉴스 칸 두 개로 갈아끼우고 두 스킬에 배선한다"
+```
+
+---
+
+## 전체 검증 (모든 태스크 완료 후)
+
+```bash
+bash scripts/ref-meta.test.sh && bash scripts/fetch-ref.test.sh && bash scripts/reverse-ref.test.sh
+```
+
+Expected: ✅ 3줄, 종료코드 0.
+
+네트워크까지 포함한 전수:
+
+```bash
+LT_NET=1 bash scripts/fetch-ref.test.sh
+```
+
+## 코드로 못 잡는 검증 — 운영으로 확인한다 (스펙 §8)
+
+| 무엇 | 어떻게 | 언제 |
+|------|--------|------|
+| **North Star 킬이 실제로 작동하나** | 첫 **3편**을 파이프라인에 태운다. 한 편도 ④에서 안 죽으면 판정란이 장식이라는 뜻이다 | 3편 소진 시 |
+| 틀렸을 때 되돌리는 법 | 승인선을 **A(④ 뒤)** 로 옮긴다 — `analysis.md` 를 먼저 보여주고 앵글을 고르게 한다. 스펙 D4 를 갈음하는 ADR 을 쓴다 | 위가 실패하면 |
+
+**이미 끝난 선행조건 (다시 하지 말 것):** `.claude/settings.json` 의 `Bash(yt-dlp:*)` 허용
+규칙은 2026-08-23 에 넣고 실제 릴스 36MB 다운로드로 검증까지 마쳤다 (스펙 §9.1 해소).
+
+## 이 계획이 하지 않는 것 (스펙 §7 재확인)
+
+- 댓글 본문 취득 · 유료 스크래퍼 API · 인스타 로그인 · 자동 게시
+- **새 승인 게이트 신설** — 기존 게이트 ①에 합류만 한다
+- `analyze-reel.sh` 개조 (헤더 주석 2줄 제외)
+- 틱톡·유튜브 입력 — 확장은 `fetch-ref.sh` 의 URL 판별 `case` 문 안에서만 갈린다
+- 참여율 «판정» — 표본이 쌓일 때까지 적기만 한다 (스펙 §9.3)
