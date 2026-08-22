@@ -66,16 +66,27 @@ if [ "$KIND" = "video" ]; then
 else
   echo "▶ 이미지 받는 중 (장 순서 = 파일 이름 순서)"
   # 🔴 캐러셀 이미지는 «포맷»이 아니라 썸네일로 열린다. --write-thumbnail 이 원본 해상도를 준다.
+  # 🔴 인스타는 한 게시물 안에서도 포맷을 섞어 준다 — @benchmark_bi/RefPost0011 은 20장이
+  #    `.jpg` 10 · `.heic` 10 으로 왔다 (2026-08-23 실측). HEIC 를 그대로 두면 사람도
+  #    도구도 못 읽으므로 ffmpeg 로 접어 규격을 하나로 만든다.
   ( cd "$WORK" && yt-dlp --no-warnings --skip-download --ignore-no-formats-error \
-      --write-thumbnail -o "%(playlist_index)02d" "$URL" >/dev/null ) \
+      --write-thumbnail --convert-thumbnails jpg -o "%(playlist_index)02d" "$URL" >/dev/null ) \
     || die "이미지를 못 받았다: $URL"
-  find "$WORK" -maxdepth 1 -name '*.jpg' -exec mv {} "$OUT/" \;
+  # 🔴 확장자로 거르지 않는다. `-name '*.jpg'` 하나였을 때 heic 절반이 조용히 사라졌고,
+  #    find 는 0건이어도 성공이라 `set -e` 가 안 잡았다. json 말고는 전부 옮긴다.
+  find "$WORK" -maxdepth 1 -type f ! -name '*.json' -exec mv {} "$OUT/" \;
 fi
 
 mv "$WORK/meta.json" "$OUT/meta.json"
 
+# 🔴 받은 개수를 «파일로» 센다. 예전엔 성공 줄이 meta 의 media_count 를 찍어서, 절반만
+#    떨어져도 «20개»라고 말했다. 말한 것과 받은 것이 어긋나면 그건 실패다 — 반쪽으로
+#    분석하면 장 순서도 낙차 지점도 틀린다. 파일은 남긴다(들여다볼 수 있게), 종료코드로 운다.
+GOT="$(find "$OUT" -maxdepth 1 -type f ! -name 'meta.json' | wc -l | tr -d ' ')"
+WANT="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["media_count"])' "$OUT/meta.json")"
+
 echo "✅ $OUT/"
-python3 - "$OUT/meta.json" <<'PY'
+python3 - "$OUT/meta.json" "$GOT" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1]))
 print(f"   {m['kind']} · @{m['account']} · {m['posted']}")
@@ -83,5 +94,11 @@ print(f"   좋아요 {m['likes']} · 댓글 {m['comments']} · 참여율 {m['eng
 # 🔴 duration 은 영상이어도 null 일 수 있다 (실측 2026-08-23 — 인스타 릴스가 그렇다).
 #    kind 만 보고 이어붙이면 화면에 «Nones» 가 찍힌다. 값이 있을 때만 붙인다.
 dur = f" · {m['duration']}s" if m.get("duration") else ""
-print(f"   미디어 {m['media_count']}개{dur}")
+print(f"   미디어 {m['media_count']}개 · 받은 파일 {sys.argv[2]}개{dur}")
 PY
+
+if [ "$GOT" -ne "$WANT" ]; then
+  echo "⚠️  반쪽 취득 — ${WANT}개라는데 ${GOT}개만 떨어졌다. 받은 건 위 자리에 남겨 뒀다." >&2
+  echo "    이대로 분석하면 장 순서와 낙차 지점이 틀린다. 다시 받아라." >&2
+  exit 1
+fi

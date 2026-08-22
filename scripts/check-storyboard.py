@@ -1814,15 +1814,25 @@ def check(folder):
                    "(2026-08-21 사용자 재확정). 근거가 한쪽인 주제면 내용이 아니라 "
                    "**대응 방식·타이밍**으로 축을 바꿔 열어라 (REEL-GRAMMAR §4 ③)")
 
-    # ── S60. 연구 구간 ── F3 정보성 전용 (2026-08-22 · ADR-0043 · 사용자 «항상 넣는 걸로»).
+    # ── S60. 연구 구간 ── **전 형식** (2026-08-23 · ADR-0046 이 ADR-0043 §1 을 갈음).
     #   자막 한 줄로 «3배 높아졌어요» 하는 것과 표본·조건·출처가 적힌 카드를 보여주는 것은
-    #   신뢰의 종류가 다르다. 드라마(F1·F2·SC)에는 걸지 않는다 — 재현물의 볼 이유는 거울이다.
-    if str(meta.get("format", "")).strip().upper() == "F3":
+    #   신뢰의 종류가 다르다.
+    #   🔴 뒤집힌 자리다. ADR-0043(2026-08-22)은 «드라마(F1·F2·SC)에는 넣지 않는다 —
+    #   재현물의 볼 이유는 거울이지 근거가 아니다»였다. 사용자 확정(2026-08-23):
+    #   «릴스 마지막은 선생님이 나와서 연구 주제에 맞춰서 — 전문성 보여주는 방식».
+    #   즉 연구 구간은 «그 편의 볼 이유»가 아니라 **계정의 전문성 서명**이라 형식과 무관하다.
+    #   드라마는 신설일 이전 재고를 소급 면제한다(S54·S59 와 같은 장치) — F3 는 원래대로 전수.
+    _fmt = str(meta.get("format", "")).strip().upper()
+    _needs_rcard = _fmt == "F3" or (
+        _fmt in ("F1", "F2", "SC")
+        and (_episode_date(folder) or date(2026, 8, 23)) >= date(2026, 8, 23)
+    )
+    if _needs_rcard:
         _rcs = [c for c in cuts if c.get("rcard")]
         _res = meta.get("research")
         if not _rcs or not isinstance(_res, dict):
-            print("   🔺 S60 연구 구간이 없다 — F3 는 항목 뒤·착지 앞에 «연구 카드» 구간을 둔다 "
-                  "(cuts[].rcard + meta.research · ADR-0043). 근거를 말로만 하면 «진짜»로 안 보인다")
+            print("   🔺 S60 연구 구간이 없다 — 릴스는 착지 앞에 «연구 카드» 구간을 둔다 "
+                  "(cuts[].rcard + meta.research · ADR-0046). 근거를 말로만 하면 «진짜»로 안 보인다")
         else:
             if not str(_res.get("src", "")).strip():
                 print("   🔺 S60 meta.research.src 가 비었다 — 카드 아래 출처 줄은 이 형식의 신뢰 장치다")
