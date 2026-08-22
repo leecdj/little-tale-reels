@@ -592,7 +592,20 @@ Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
 - 승인 요청은 **Artifact 표준**(`docs/APPROVAL-ARTIFACT.md`)으로 낸다. ①-A 필수 내용물:
   **자막 전문**(순서대로 — 시청자가 받는 전부) · **훅 두 벌**(고른 쪽+버린 쪽 · HOOKS H2) ·
   **내용 3문 답** · `hookFormula` · **심판 소견**(규칙 밖 재미 포함)
-- 교정 책상(워딩 수정) 왕복은 **여기서** 돈다 — 문장이 확정된 뒤에 판을 그린다
+- 🔴 **교정 책상을 «항상» 같이 낸다** (2026-08-23 사용자 재확정: *«항상 이렇게 대본도
+  artifact 로 내가 수정하도록 만드는 거야»*). 승인 페이지에 편집 칸을 손으로 붙이지 마라 —
+  2026-08-23 에 그렇게 했다가 반려됐다. 책상은 **어댑터가 굽는다**:
+
+  ```bash
+  python3 scripts/make-copydesk-reel.py output/drafts/{슬러그} \
+          "$PWD/output/drafts/{슬러그}/copydesk-spec.json"
+  # 스펙에 design(왜 이 흐름인가)·basis(무엇에 근거했나)·sources 를 채운 뒤
+  python3 ~/.claude/skills/copydesk/build.py \
+          output/drafts/{슬러그}/copydesk-spec.json /tmp/{슬러그}-desk.html
+  ```
+  🔴 스펙은 **편 폴더 안에** 둔다 — `/tmp` 에 두면 `build.py` 가 상대 경로를 못 풀어
+  그림이 통째로 빈다(copydesk 규약). 승인 페이지(판정용)와 교정 책상(교정용)은 **둘 다** 낸다.
+- 돌아온 워딩은 그대로 적용하고 계약을 다시 돌린다. 걸리면 **고치지 말고 알린다**
 - 선택·승인은 페이지에서 **클릭 저장**(LIVE DOC)이다 — 복사·붙여넣기 없음
 
 ## Phase 3: 스토리보드 렌더 (게이트 ①-B)
