@@ -187,6 +187,11 @@
   font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(255,255,255,.34)}
 .lst li .r{font-family:var(--font-display);font-size:4.2cqw;min-width:3.2cqw;
   color:rgba(255,255,255,.5);flex:0 0 auto}
+/* 🔴 판 글귀 두 줄 (2026-08-22) — 첫 줄은 «무슨 일이 있었나», 둘째 줄은 그 결과다.
+   둘째 줄은 작고 흐리게 — 판을 훑을 때 눈이 첫 줄만 타고 내려가야 리스트로 읽힌다. */
+.lst li .tx{display:flex;flex-direction:column;gap:.5cqw}
+.lst li .tx b{font-weight:inherit}
+.lst li .tx .l2{font-size:3.3cqw;opacity:.62}
 /* 이미 나온 항목 — 읽을 수 있게 밝히지만 주인공은 아니다 */
 .lst li.on{color:rgba(255,255,255,.82)}
 .lst li.on .r{color:rgba(255,255,255,.82)}
@@ -379,6 +384,12 @@
 .rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
   padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr)}
+/* 🔴 내용이 상자를 넘으면 **잘리는 게 아니라 줄어든다** (2026-08-22 사용자 지적:
+   「연구 결과 카드 밑에 짤려」 — DCCS 판은 과제 띠 + 행 둘 + 출처 두 줄이라
+   막대 판보다 높다). 카드 높이는 자막 자리 때문에 못 늘리니 안쪽을 축소한다.
+   `.rcin` 을 상자보다 크게 눕히고 그만큼 scale 로 되돌린다 = 균일 축소.
+   축소율은 `fitCards()`(양 템플릿 공용)가 잰다. 안 넘치면 손대지 않는다(k=1). */
+.rcin{height:100%;display:flex;flex-direction:column;transform-origin:top left}
 .rcard .jr{display:flex;align-items:center;gap:1.6cqw;margin-bottom:2.6cqw}
 .rcard .jr b{width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--reel-accent)}
 .rcard .jr span{font-family:var(--font-display);font-size:2.35cqw;letter-spacing:.12em;color:#9A8F86}

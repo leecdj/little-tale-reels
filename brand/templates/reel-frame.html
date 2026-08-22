@@ -5,6 +5,7 @@
 <!-- 🔴 스토리보드 미리보기와 **같은 CSS**를 쓴다. 승인한 것과 나가는 것이 달라지면 안 된다.
      치수는 전부 cqw 라 265px 미리보기든 1080px 실물이든 같은 비율로 나온다. -->
 <link rel="stylesheet" href="../reel-frame.css">
+<script src="../reel-frame.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 /* 투명 배경 — Chrome 에 --default-background-color=00000000 을 준다.
@@ -66,48 +67,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      판이 **빈 칸 다섯 줄**로 나갔다. 정작 「다섯을 다 봤다」를 보여줘야 할 자리다.
      훅·약속 컷도 rank 가 없지만 거기선 비어 있는 게 맞다(아직 안 봤으니까) — 그래서
      «마지막 컷인가»로 가른다. */
-  const listPanel = (cur, full) => {
-    if (m.format !== "F3" || !ranked.length) return "";
-    return `<ul class="lst">` + ranked.map(it => {
-      const cls = full ? ((fillsDown ? it.rank === ranked.length : it.rank === 1) ? "now" : "on")
-                       : (it.rank === cur ? "now"
-                          : (cur && (fillsDown ? it.rank < cur : it.rank > cur) ? "on" : ""));
-      return `<li class="${cls}"><span class="r">${it.rank}.</span>` +
-             `<span>${cls ? esc(it.label || "") : ""}</span></li>`;
-    }).join("") + `</ul>`;
-  };
+  const listPanel = (cur, full) =>
+    buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
 
   /* 🔴 연구 카드 — F3 정보성 전용 (2026-08-22 · ADR-0043). `meta.research` 에서 조립한다.
      드라마(F1·F2·SC)에는 없다. 카드 컷(`cuts[].card`)은 리스트 판·보드를 그리지 않는다 —
      판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다. */
   const R = m.research || null;
-  const rcard = () => {
-    if (!R) return "";
-    const tiles = (R.tiles || []).map(t =>
-      `<div class="tile"><b>${esc(t.v)}</b><i>${esc(t.l)}</i></div>`).join("");
-    const task = R.task
-      ? `<div class="task"><div class="chips"><div class="chip">${esc(R.task.a || "")}</div>` +
-        `<div class="chip">${esc(R.task.b || "")}</div></div><div class="ar">→</div>` +
-        `<p>${esc(R.task.text || "").replace(/\*(.+?)\*/g, "<b>$1</b>").replace(/\n/g, "<br>")}</p></div>`
-      : "";
-    const bars = (R.bars || []).map(b =>
-      `<div class="bar${b.tone === "mute" ? " mute" : ""}"><div class="hd">` +
-      `<span class="nm">${esc(b.name)} <i>${esc(b.note || "")}</i></span>` +
-      `<span class="vl">${esc(b.val)}</span></div>` +
-      `<div class="track"><em style="width:${Number(b.pct) || 0}%"></em></div></div>`).join("");
-    const rws = (R.rows || []).map(r =>
-      `<div class="rw${r.hi ? " hi" : ""}"><div class="n">${esc(r.n)}</div><div class="m">` +
-      (r.items || []).map(it =>
-        `<i><span class="mk${it.ok ? "" : " no"}">${it.ok ? "O" : "X"}</span>${esc(it.t)}</i>`).join("") +
-      `</div></div>`).join("");
-    return `<div class="rcard">` +
-      `<div class="jr"><b></b><span>${esc(R.journal || "")}</span></div>` +
-      `<div class="q">${esc(R.q || "").replace(/\n/g, "<br>")}</div>` +
-      (tiles ? `<div class="tiles">${tiles}</div>` : "") + task +
-      `<div class="body">${bars}${rws}</div>` +
-      `<div class="src">${esc(R.src || "").replace(/\n/g, "<br>")}</div></div>`;
-  };
+  const rcard = () => buildResearchCard(R, esc);   /* 원본 = brand/reel-frame.js */
+
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
   /* 🔴 판의 «다 참»은 마지막 컷이 아니라 **마지막 rank 컷 뒤 전부**다 (2026-08-21 실측:
      거짓말 편은 되짚는 질문(cut8)과 페이오프(cut9)가 둘 다 항목 뒤인데, isLast 만 보면
@@ -240,5 +209,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
 
   document.getElementById("stage").innerHTML =
     frames.slice(FROM, FROM + COUNT).join("");
+  fitCards(document.getElementById("stage"));
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>
