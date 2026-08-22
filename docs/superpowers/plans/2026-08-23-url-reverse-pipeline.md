@@ -840,6 +840,40 @@ t "🔴 합니다체는 이식 금지"  "$OUT" '합니다체다.*이식하지 �
 t "절대룰 1 이 이긴다"       "$OUT" '절대룰 1'
 t "대사는 그림에서 읽으라고 한다" "$OUT" 'subs-.*png'
 
+echo "── 🔴 표 칸에 든 «|» 가 표를 쪼개지 않는다 (계정 표시명에 실제로 있었다)"
+mkdir -p "$TMP/pipe"
+python3 - "$TMP/pipe/meta.json" <<'PY'
+import json, sys
+json.dump({"shortcode":"PIPE","url":"https://www.instagram.com/p/PIPE/","platform":"instagram",
+ "kind":"carousel","account":"benchmark_l","account_name":"벤치마크 계정 표시명 | 육아 정보 계정",
+ "posted":"2026-07-16","caption":"짧아요.","likes":10,"comments":1,"engagement":0.1,
+ "media_count":8,"fetched":"2026-08-23"}, open(sys.argv[1],"w"), ensure_ascii=False)
+PY
+OUT="$(r "$TMP/pipe" cardnews)"
+t "표시명의 | 가 이스케이프됐다" "$OUT" '요즘엄마 \\\\\| 우리아이'
+# 표 구분자로 «살아있는» | 만 센다 — 마크다운 렌더러가 칸을 가르는 것과 같은 기준이다.
+# 계정 줄은 `| 계정 | @acc (…) |` 이므로 살아있는 | 가 정확히 3개여야 한다.
+t "계정 줄의 살아있는 | 는 3개" \
+  "$(python3 -c "
+import re,sys
+row=[l for l in sys.stdin.read().splitlines() if l.startswith('| 계정 ')][0]
+print(len(re.findall(r'(?<!\\\\)\|', row)))
+" <<< "$OUT")" '^3$'
+
+echo "── 🔴 해요체가 아니면 어미를 이식하지 않는다 (명사형 우세도 포함)"
+mkdir -p "$TMP/nouny"
+python3 - "$TMP/nouny/meta.json" <<'PY'
+import json, sys
+json.dump({"shortcode":"NOUN","url":"https://www.instagram.com/p/NOUN/","platform":"instagram",
+ "kind":"carousel","account":"acc","account_name":"acc","posted":"2026-07-16",
+ "caption":"육아 정보. 발달 단계. 놀이 방법. 우리 아이 관찰.",
+ "likes":10,"comments":1,"engagement":0.1,"media_count":8,"fetched":"2026-08-23"}, open(sys.argv[1],"w"), ensure_ascii=False)
+PY
+OUT="$(r "$TMP/nouny" cardnews)"
+t "명사형 우세로 잡는다"        "$OUT" '명사형'
+t "어미 이식 금지라고 말한다"    "$OUT" '어미는 이식하지 않는다'
+tn "«규격과 맞는다»고 말하지 않는다" "$OUT" '어미가 우리 규격\(해요체\)과 맞는다'
+
 echo "── 판정란에 대사·기획이 있다"
 t "훅 문형 뼈대 칸"         "$OUT" '훅 문형 뼈대'
 t "기획 각도 칸"            "$OUT" '기획 각도'
@@ -976,6 +1010,16 @@ def tone(caption: str) -> dict:
     }
 
 
+def cell(v) -> str:
+    """마크다운 표 칸 — 값에 든 `|` 가 칸을 쪼개지 못하게 막는다.
+
+    🔴 실측(2026-08-23): 계정 표시명이 «벤치마크 계정 표시명 | 육아 정보 계정» 였고,
+       그대로 넣으니 표 한 줄이 칸 세 개로 갈려 렌더가 무너졌다. 남의 캡션·계정명은
+       우리가 고른 문자가 아니다 — 항상 막는다.
+    """
+    return str(v).replace("|", "\\|")
+
+
 def render(m: dict, rep: dict, target: str) -> str:
     kind = m["kind"]
     L = []
@@ -992,7 +1036,7 @@ def render(m: dict, rep: dict, target: str) -> str:
     a("")
     a("| | |")
     a("|---|---|")
-    a(f"| 계정 | @{m['account']} ({m['account_name']}) |")
+    a(f"| 계정 | @{cell(m['account'])} ({cell(m['account_name'])}) |")
     a(f"| 게시 | {m['posted']} |")
     a(f"| 형태 | {kind} · 미디어 {m['media_count']}개 |")
     if kind == "video" and m.get("duration"):
@@ -1020,14 +1064,14 @@ def render(m: dict, rep: dict, target: str) -> str:
         a(f"- 질문 문장 {tn['questions']}개 · 이모지 {tn['emoji']}개")
         a(f"- 호칭: {', '.join(tn['address']) if tn['address'] else '없음'}")
         a("")
-        if top == "합니다체":
-            a("🔴 **원본이 합니다체다. 이 톤은 이식하지 않는다.** 절대룰 1(해요체 하나로)이"
-              " 벤치마크를 이긴다. 가져올 건 문장 «길이·리듬·호칭»이지 어미가 아니다.")
-        elif top == "반말":
-            a("🔴 **원본이 반말이다. 이 톤은 이식하지 않는다.** 절대룰 1(해요체 하나로)이"
-              " 벤치마크를 이긴다. 가져올 건 문장 «길이·리듬·호칭»이지 어미가 아니다.")
-        else:
+        # 🔴 «해요체가 아니면 전부 이식 금지»로 가른다. 예전엔 합니다체·반말만 막고 나머지를
+        #    «맞는다»로 흘렸는데, 실측에서 **명사형 우세**인 캡션에 「어미가 우리 규격과 맞는다」가
+        #    찍혔다(2026-08-23). 해시태그·명사 나열이 많으면 명사형이 이긴다 — 그건 우리 어미가 아니다.
+        if top == "해요체":
             a("- 어미가 우리 규격(해요체)과 맞는다. 문장 길이·리듬·호칭까지 이식 가능하다")
+        else:
+            a(f"🔴 **원본은 «{top}» 우세다. 어미는 이식하지 않는다.** 절대룰 1(해요체 하나로)이"
+              " 벤치마크를 이긴다. 가져올 건 문장 «길이·리듬·호칭·문형»이지 어미가 아니다.")
     a("")
     a(f"🔴 **대사 원문은 `subs-*.png` 에서 읽는다** (릴스) 또는 받은 슬라이드 이미지에서 읽는다"
       f" (캐러셀). 읽어서 **문형 뼈대**를 가져오고, 문장은 새로 쓴다 (ADR-0012 §2).")
