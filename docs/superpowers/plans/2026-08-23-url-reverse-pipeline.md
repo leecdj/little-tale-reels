@@ -654,7 +654,10 @@ import json, sys
 m = json.load(open(sys.argv[1]))
 print(f"   {m['kind']} · @{m['account']} · {m['posted']}")
 print(f"   좋아요 {m['likes']} · 댓글 {m['comments']} · 참여율 {m['engagement']}")
-print(f"   미디어 {m['media_count']}개" + (f" · {m['duration']}s" if m['kind'] == 'video' else ""))
+# 🔴 duration 은 영상이어도 null 일 수 있다 (실측 2026-08-23 — 인스타 릴스가 그렇다).
+#    kind 만 보고 이어붙이면 화면에 «Nones» 가 찍힌다. 값이 있을 때만 붙인다.
+dur = f" · {m['duration']}s" if m.get("duration") else ""
+print(f"   미디어 {m['media_count']}개{dur}")
 PY
 ```
 
