@@ -1048,32 +1048,43 @@ git commit -m "남의 편을 «이식할 구조»로 접고, 칸이 다르면 �
 
 - [ ] **Step 3: 두 스킬에 접수 경로를 한 절씩 넣는다**
 
-`.claude/skills/make-reel/SKILL.md` 의 Phase 1 앞에 삽입:
+🔴 **절 이름은 `Phase 0-5` 다.** 두 스킬 모두 `Phase 0: 컨텍스트 확인` 을 이미 갖고 있다
+(`make-reel/SKILL.md:460` · `make-cardnews/SKILL.md:34`). 이 레포는 끼워 넣는 단계에
+`Phase N-M` 표기를 쓴다(`1-5`·`2-5`·`3-6`·`4-9`). 기존 `Phase 0` 바로 **뒤**, `Phase 1` 앞에 넣는다.
+
+`.claude/skills/make-reel/SKILL.md` 의 `## Phase 1: 주제 선정` 바로 앞에 삽입:
 
 ```markdown
-## Phase 0 — 벤치마크 URL 로 시작할 때 (선택)
+## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
 
-`docs/QUEUE.md` 의 **릴스 칸**에서 왔다면 주제 선정을 건너뛴다 — 사용자가 URL 로
-주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
+`docs/QUEUE.md` 의 **릴스 칸**에서 왔다면 **Phase 1(주제 선정)과 Phase 1-5(구성 3안,
+게이트 ⓪)를 건너뛴다** — 사용자가 URL 로 주제와 구조를 동시에 지정한 것이라
+«구성 선택»이 성립하지 않는다. 대신 아래를 먼저 돌린다.
 
     ./scripts/fetch-ref.sh <url>
-    ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 영상일 때만
+    ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
 
 `analysis.md` 의 판정란(훅 유형 · 낙차 · North Star)을 **`hook.png`·`cuts.png` 를 보고**
 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
-살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 Phase 2 대본 작성으로 간다.
+살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 2(대본)** 으로 간다.
+
+🔴 입력이 캐러셀이었다면 `analysis.md` 에 «펴기» 결과가 들어 있다 — 장 순서를 컷으로
+편 목표 컷 수다. 그 수를 그대로 받는다.
+
+🔴 안전망은 그대로 남는다 — Phase 2-5(reel-referee, 게이트 ① 직전, 비용 0원)가
+벤치마크 구조가 우리 릴스 문법과 맞는지 여전히 본다.
 
 🔴 이식하는 건 구조뿐이다. 원본 문장·프레임을 storyboard 에 넣지 않는다 (ADR-0012 §2).
 ```
 
-`.claude/skills/make-cardnews/SKILL.md` 의 Phase 1 앞에 삽입:
+`.claude/skills/make-cardnews/SKILL.md` 의 `## Phase 1: 수집·분석` 바로 앞에 삽입:
 
 ```markdown
-## Phase 0 — 벤치마크 URL 로 시작할 때 (선택)
+## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
 
-`docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 트렌드 수집·주제 선정을 건너뛴다 —
-사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
+`docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 **Phase 1(수집·분석)과 Phase 2(앵글 기획)를
+건너뛴다** — 사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
 
     ./scripts/fetch-ref.sh <url>
     ./scripts/analyze-reel.sh data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
@@ -1081,8 +1092,13 @@ git commit -m "남의 편을 «이식할 구조»로 접고, 칸이 다르면 �
 
 `analysis.md` 의 판정란(훅 유형 · 낙차 · North Star)을 **`hook.png`·`cuts.png` 또는
 받은 슬라이드 이미지를 보고** 채운다. North Star 로 죽으면 여기서 끝낸다 — 비용 0원 지점이다.
-살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 3(카피 작성)** 으로 간다
-(Phase 1 트렌드 수집·Phase 2 앵글 선정은 건너뛴다).
+
+🔴 **Phase 2-5(레시피 선택)는 건너뛰지 않는다.** CLAUDE.md 가 «구조 다양성 필수 —
+최근 3건과 다른 흐름»을 절대 요구로 걸어 뒀다. `analysis.md` 의 구조를 `docs/RECIPES.md`
+레시피 하나에 매핑하고, 최근 3건과 겹치면 **벤치마크 구조를 그 제약 안에서 굽힌다.**
+벤치마크가 우리 편성 규칙을 이기지 않는다.
+
+살아남으면 `analysis.md` 의 «이식할 것»을 제약으로 **Phase 3(카피 작성)** 으로 간다.
 
 🔴 입력이 릴스였다면 `analysis.md` 에 «접기» 결과가 들어 있다 — 컷을 다 살리지 않고
 훅·전환점·착지만 남긴 장 구성이다. 그 장수를 그대로 받는다.
@@ -1102,12 +1118,15 @@ grep -q "카드뉴스 칸" docs/QUEUE.md                 && echo "✓ 카드뉴�
 ! grep -q "캡처 대기" docs/QUEUE.md                 && echo "✓ 옛 캡처 대기 표기가 없다"
 grep -q "fetch-ref.sh" docs/QUEUE.md                && echo "✓ QUEUE 가 취득기를 가리킨다"
 grep -q "fetch-ref.sh" CLAUDE.md                    && echo "✓ CLAUDE.md 트리거가 붙었다"
-grep -q "target reel" .claude/skills/make-reel/SKILL.md         && echo "✓ make-reel Phase 0"
-grep -q "target cardnews" .claude/skills/make-cardnews/SKILL.md && echo "✓ make-cardnews Phase 0"
+grep -q "target reel" .claude/skills/make-reel/SKILL.md         && echo "✓ make-reel Phase 0-5"
+grep -q "target cardnews" .claude/skills/make-cardnews/SKILL.md && echo "✓ make-cardnews Phase 0-5"
+[ "$(grep -cE "^## Phase 0:" .claude/skills/make-reel/SKILL.md)" = 1 ]     && echo "✓ make-reel 에 Phase 0 중복 없음"
+[ "$(grep -cE "^## Phase 0:" .claude/skills/make-cardnews/SKILL.md)" = 1 ] && echo "✓ make-cardnews 에 Phase 0 중복 없음"
+grep -q "Phase 2-5" .claude/skills/make-cardnews/SKILL.md      && echo "✓ 레시피 선택은 살아 있다"
 '
 ```
 
-Expected: ✓ 7줄.
+Expected: ✓ 10줄. 「Phase 0 중복 없음」 두 줄이 특히 중요하다 — 새 절은 `Phase 0-5` 이지 `Phase 0` 이 아니다.
 
 - [ ] **Step 5: 끝에서 끝까지 손으로 한 번 돌린다**
 
