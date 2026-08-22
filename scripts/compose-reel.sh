@@ -94,6 +94,26 @@ for c in cuts:
     clip = f"{D}/clips/v-{n}.mp4"
     if c.get("kind") == "title" and not os.path.exists(clip):
         clip = f"{D}/clips/v-1.mp4"
+    # 🔴 **연구 컷은 클립을 안 쓴다** (2026-08-22 · ADR-0043).
+    # 연구 카드는 화면을 꽉 채우는 불투명 판이라 뒤에 무엇이 있든 한 픽셀도 안 보인다.
+    # 그 자리에 Kling 클립을 굽는 것은 보이지 않는 그림에 7.5크레딧을 쓰는 것이다
+    # (F3 한 편에 연구 컷이 4~6개면 30~45크레딧). 그래서 장면 정지 이미지를 **클립으로
+    # 한 번 구워** 놓고 나머지 경로는 그대로 태운다 — 화면상 차이가 0이고, 아래의
+    # 길이·이름 충돌 검사도 예외 없이 그대로 걸린다(분기를 늘리면 그 분기가 안 밟힌다).
+    # 👉 앞으로 F3 를 구울 때 연구 컷은 클립 생성 대상에서 뺀다.
+    if c.get("rcard") and not os.path.exists(clip):
+        _still = f"{D}/scenes/{os.path.basename(c.get('img') or '')}" if c.get("img") else ""
+        if not (_still and os.path.exists(_still)):
+            errs.append(f"컷{n}: 연구 컷인데 깔 장면 그림이 없다 ({_still or 'img 없음'})"); continue
+        clip = f"{D}/clips/_rcard-{n}.mp4"
+        if not os.path.exists(clip) or os.path.getmtime(clip) < os.path.getmtime(_still):
+            subprocess.run(["ffmpeg", "-nostdin", "-y", "-loop", "1", "-framerate", str(FPS),
+                            "-i", _still, "-t", f"{sec + 1.0:.2f}",
+                            "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,"
+                                   f"crop={W}:{H},fps={FPS},setsar=1",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium",
+                            "-crf", "20", clip],
+                           check=True, capture_output=True)
     if not os.path.exists(clip):
         errs.append(f"컷{n}: {clip} 없음"); continue
 
