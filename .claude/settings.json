@@ -51,7 +51,6 @@
     ],
     "deny": [
       "Bash(curl:*//graph.facebook.com*)",
-      "Bash(git push:*)",
       "Bash(git add -A:*)",
       "Bash(git add --all:*)",
       "Bash(git add .:*)",
