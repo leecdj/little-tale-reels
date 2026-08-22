@@ -9,7 +9,9 @@
 
 | URL | 넣은 날 | 왜 | 상태 |
 |-----|---------|-----|------|
-| https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 대기 |
+| https://www.instagram.com/reel/RefPost0010/ | 2026-08-23 | 파이프라인 실전 검증 · 짜증낸 아이의 속마음 (좋아요 N) | 분석됨 |
+| https://www.instagram.com/reel/RefPost0002/ | 2026-08-23 | 파이프라인 실전 검증 · 등원 거부 «주머니 의식» | 분석됨 |
+| https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 취득됨 (캐러셀 20장) |
 
 ## 카드뉴스 칸 — 여기 넣으면 카드뉴스가 나온다
 
