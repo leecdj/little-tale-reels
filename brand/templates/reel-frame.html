@@ -75,7 +75,9 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      드라마(F1·F2·SC)에는 없다. 카드 컷(`cuts[].card`)은 리스트 판·보드를 그리지 않는다 —
      판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다. */
   const R = m.research || null;
-  const rcard = () => buildResearchCard(R, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 첫 연구 컷에만 선생님 라벨을 붙인다 — 여섯 컷 내내 떠 있으면 잡음이다. */
+  const _rc1 = (d.cuts || []).findIndex(x => x.rcard);
+  const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
   /* 🔴 판의 «다 참»은 마지막 컷이 아니라 **마지막 rank 컷 뒤 전부**다 (2026-08-21 실측:
@@ -121,7 +123,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
       frames.push(c.rcard
-        ? `<div class="frame s rc">${ttl}${rcard()}${t?`<div class="cap">${cap}</div>`:""}</div>`
+        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
         : `<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
@@ -205,6 +207,21 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       <div class="rule"></div>
       <div class="b">Little Tale</div>
     </div>`);
+  }
+
+  /* 🔴 입 모션용 프레임 (`?tchr=m1|m2` · 2026-08-22 사용자 지시 「입이 움직이는 것처럼」).
+     선생님만 든 **투명 프레임 한 장**을 낸다 — 나머지는 아무것도 안 그린다.
+     합성이 이걸 연구 컷 위에 주기적으로 얹으면 입이 움직인다.
+     🔴 자리를 파이썬에서 계산하지 않는 이유: 그러면 CSS 와 계산식 **두 곳**이 같은 값을
+        들고 있게 되고, CSS 를 고친 날 입만 딴 데 찍힌다(조용히). 브라우저가 같은
+        CSS 로 그리니 자리가 어긋날 수가 없다. 연구 컷 전부에서 선생님 자리는 같으므로
+        편당 두 장이면 끝이다(컷마다 굽지 않는다). */
+  const MOUTH = Q.get("tchr");
+  if (MOUTH) {
+    document.getElementById("stage").innerHTML =
+      `<div class="frame s rc mouthonly">` +
+      `<img class="tchr" src="../assets/character/teacher-bust-${MOUTH}.png" alt=""></div>`;
+    return;
   }
 
   document.getElementById("stage").innerHTML =

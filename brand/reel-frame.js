@@ -40,7 +40,7 @@ function buildListPanel(ranked, meta, cur, full, esc) {
    드라마(F1·F2·SC)에는 없다. 카드 컷은 리스트 판·보드를 그리지 않는다 — 판은
    «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다.
    실물·미리보기가 **이 함수 하나**를 부른다(양쪽에 복사본을 두지 않는다). */
-function buildResearchCard(R, esc) {
+function buildResearchCard(R, esc, first) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
     return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
@@ -64,12 +64,18 @@ function buildResearchCard(R, esc) {
                "</span>" + esc(it.t) + "</i>";
       }).join("") + "</div></div>";
   }).join("");
+  /* 🔴 선생님은 카드와 **한 몸**으로 나간다 — 연구 컷에만 있고 다른 컷엔 없다.
+     라벨(「이야기 선생님」)은 **첫 연구 컷에만** 붙인다. 여섯 컷 내내 떠 있으면
+     소개가 아니라 잡음이다. 호칭은 이 한 줄로 고정한다(brand/assets/character/README.md)
+     — 편마다 바뀌면 같은 인물로 안 읽히고, 자격(전문가·상담사)은 쓰지 않는다. */
   return '<div class="rcard"><div class="rcin">' +
     '<div class="jr"><b></b><span>' + esc(R.journal || "") + "</span></div>" +
     '<div class="q">' + esc(R.q || "").replace(/\n/g, "<br>") + "</div>" +
     (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
     '<div class="body">' + bars + rws + "</div>" +
-    '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>";
+    '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
+    '<img class="tchr" src="../assets/character/teacher-bust.png" alt="">' +
+    (first ? '<div class="tlab">이야기 선생님</div>' : "");
 }
 
 /* 연구 카드가 상자를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-22 · ADR-0043).

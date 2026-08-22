@@ -94,26 +94,21 @@ for c in cuts:
     clip = f"{D}/clips/v-{n}.mp4"
     if c.get("kind") == "title" and not os.path.exists(clip):
         clip = f"{D}/clips/v-1.mp4"
-    # 🔴 **연구 컷은 클립을 안 쓴다** (2026-08-22 · ADR-0043).
-    # 연구 카드는 화면을 꽉 채우는 불투명 판이라 뒤에 무엇이 있든 한 픽셀도 안 보인다.
-    # 그 자리에 Kling 클립을 굽는 것은 보이지 않는 그림에 7.5크레딧을 쓰는 것이다
-    # (F3 한 편에 연구 컷이 4~6개면 30~45크레딧). 그래서 장면 정지 이미지를 **클립으로
-    # 한 번 구워** 놓고 나머지 경로는 그대로 태운다 — 화면상 차이가 0이고, 아래의
-    # 길이·이름 충돌 검사도 예외 없이 그대로 걸린다(분기를 늘리면 그 분기가 안 밟힌다).
-    # 👉 앞으로 F3 를 구울 때 연구 컷은 클립 생성 대상에서 뺀다.
+    # 🔴 **연구 컷은 클립을 새로 굽지 않고 앞 컷 것을 되쓴다** (2026-08-22 · ADR-0043).
+    # 연구 카드는 반투명 스크림 위에 뜨는 «창»이라 뒤 장면이 그대로 살아 움직인다.
+    #   · 새로 구우면 → 카드에 가려 거의 안 보이는 그림에 7.5크레딧씩(편당 30~45)
+    #   · 정지 이미지를 깔면 → 정지 예산이 죽는다 (실측 39%. 첫 시도가 이것이었다)
+    # 그래서 **앞 컷의 클립을 되쓴다** — 0원이고, 뒤가 움직인다. 같은 클립이 연달아
+    # 나오므로 컷마다 다른 구간을 집어(clipFrom 스태거) 같은 동작이 반복되지 않게 한다.
     if c.get("rcard") and not os.path.exists(clip):
-        _still = f"{D}/scenes/{os.path.basename(c.get('img') or '')}" if c.get("img") else ""
-        if not (_still and os.path.exists(_still)):
-            errs.append(f"컷{n}: 연구 컷인데 깔 장면 그림이 없다 ({_still or 'img 없음'})"); continue
-        clip = f"{D}/clips/_rcard-{n}.mp4"
-        if not os.path.exists(clip) or os.path.getmtime(clip) < os.path.getmtime(_still):
-            subprocess.run(["ffmpeg", "-nostdin", "-y", "-loop", "1", "-framerate", str(FPS),
-                            "-i", _still, "-t", f"{sec + 1.0:.2f}",
-                            "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,"
-                                   f"crop={W}:{H},fps={FPS},setsar=1",
-                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium",
-                            "-crf", "20", clip],
-                           check=True, capture_output=True)
+        _prev = [p for p in (f"{D}/clips/v-{k}.mp4" for k in range(n - 1, -1, -1))
+                 if os.path.exists(p)]
+        if not _prev:
+            errs.append(f"컷{n}: 연구 컷인데 되쓸 앞 클립이 없다"); continue
+        clip = _prev[0]
+        _rc_seen = sum(1 for x in cuts if x.get("rcard") and x["n"] < n)
+        _room = max(0.0, (dur(clip) or 5.0) - sec - 0.1)
+        c["clipFrom"] = round(min(_room, (_rc_seen % 3) * 1.4), 2)
     if not os.path.exists(clip):
         errs.append(f"컷{n}: {clip} 없음"); continue
 
@@ -198,6 +193,21 @@ for c in cuts:
         ins += ["-i", png]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='between(t,{start:.2f},{min(end, sec):.2f})'[v{idx}]")
         label = f"v{idx}"; idx += 1
+
+    # 🔴 **선생님 입 모션** (2026-08-22 사용자 지시 「입이 움직이는 것처럼 진짜 말하는 것처럼」).
+    # 연구 컷에만 붙는다. `f-mouth-m1|m2.png` 는 선생님만 든 투명 프레임이라, 얹으면
+    # 그 자리의 입만 바뀐다(같은 CSS 로 그렸으니 자리가 어긋날 수가 없다).
+    # 3단 순환: 다문(원본 프레임) → 반쯤(m1) → 활짝(m2) → 반쯤(m1). 한 바퀴 MOUTH_HZ 초.
+    # 🔴 자막이 없는 구간에는 안 붙인다 — 말이 없는데 입이 움직이면 더 이상하다.
+    if c.get("rcard") and ls:
+        _m1, _m2 = f"{D}/frames/f-mouth-m1.png", f"{D}/frames/f-mouth-m2.png"
+        if os.path.exists(_m1) and os.path.exists(_m2):
+            P = 0.30                      # 한 바퀴(초) — 사람 말 속도에 맞춘 값
+            for _mp, _lo, _hi in ((_m1, 0.25, 0.50), (_m2, 0.50, 0.75), (_m1, 0.75, 1.00)):
+                ins += ["-i", _mp]
+                fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='"
+                          f"between(mod(t,{P}),{P*_lo:.3f},{P*_hi:.3f})'[v{idx}]")
+                label = f"v{idx}"; idx += 1
 
     seg = f"{WORK}/seg-{n}.mp4"
     # 🔴 `-t` 는 **출력 쪽**에 둔다. tpad 가 있던 시절 입력 쪽에 두면 결과가 요청보다

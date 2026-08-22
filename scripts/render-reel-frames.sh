@@ -222,6 +222,25 @@ while [ "$i" -lt "$N" ]; do
 done
 # 정리는 trap cleanup 이 한다 (이 실행의 방·프로파일·포트만 지운다)
 
+# 🔴 입 모션 프레임 (2026-08-22) — 연구 컷이 있는 편만. 선생님만 든 투명 프레임 두 장이다.
+# 컷마다 굽지 않는다: 연구 컷에서 선생님 자리는 전부 같으므로 편당 두 장이면 끝이다.
+if python3 -c "import json,sys; d=json.load(open('$SRC')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
+  for MV in m1 m2; do
+    rm -rf "$UDD"; SHOT="/tmp/lt-mouth-$$-$MV.png"
+    perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+      --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+      --default-background-color=00000000 \
+      --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+      --virtual-time-budget=12000 --screenshot="$SHOT" \
+      "http://localhost:$PORT/$RUN/_rfview.html?tchr=$MV" >/dev/null 2>&1 || true
+    [ -f "$SHOT" ] || { echo "❌ 입 모션 프레임 렌더 실패 ($MV)"; exit 1; }
+    PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
+    [ "$PIX" = "rgba" ] || { echo "❌ 입 모션 프레임이 불투명하다 ($MV · $PIX)"; exit 1; }
+    mv "$SHOT" "$OUT/f-mouth-$MV.png"
+  done
+  echo "   👄 입 모션 프레임 2장"
+fi
+
 # 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
