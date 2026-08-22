@@ -132,6 +132,11 @@ TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같
 #    5항목이 y1244 라 여유가 28px 뿐이다. **6항목은 안 된다**(LIST_MAX=5 의 픽셀 근거).
 LST_Y = (740, 1265)
 LST_X = (86, 940)    # 오른쪽 ~14%(x929~) 는 릴스 탭 버튼 열이 덮는다
+# 🔴 연구 프레임(ADR-0043)의 가운데 덩어리 = 연구 카드 + 이야기 선생님.
+#    카드 윗변 19.5%(y374) · 선생님 발끝 bottom 29.5%(y1354). 여유 12px.
+#    선생님은 오른쪽 끝 0.5% 까지 가므로 LST_X 의 x940 상한이 안 맞는다 —
+#    릴스 버튼 열(x929~)과 겹치지만 그 자리는 **몸통**이고 글자가 아니다.
+RC_Y, RC_X_MAX = (362, 1366), 1080
 
 # ══ F3 장면 구도 — 얼굴이 리스트 판 «위»에 있어야 한다 (2026-08-18 신설) ═══════
 # 🔴 왜 생겼나: 판을 58%→78% 로 키우자 판이 밀리 얼굴을 정통으로 덮었다.
@@ -392,6 +397,25 @@ def check_reel(folder):
     #    배지 pill 이 하나 더 뜬다 — 그 프레임만 덩어리 want+1 을 허용한다.
     #    어느 프레임인지는 템플릿과 같은 파생(claim ⊆ 컷 자막)으로 센다.
     badge_frames = set()
+    # 🔴 **연구 프레임은 리스트 판이 아니다** (2026-08-22 · ADR-0043).
+    # 연구 구간(`cuts[].rcard`)의 가운데 덩어리는 진행 판이 아니라 **연구 카드 + 이야기
+    # 선생님**이고, 둘이 세로로 겹쳐 한 덩어리로 읽힌다. 판 규격(y740~1265 · x86~940)에
+    # 대면 당연히 실패한다 — 실측 y374~1353 · 카드가 위로 더 올라가고 선생님이 아래로
+    # 더 내려온다. 그래서 이 프레임들만 **연구 밴드**로 잰다. 덩어리 수(제목+카드+자막)는
+    # 그대로 셋이라 R11-5 는 손대지 않는다.
+    rcard_frames = set()
+    if os.path.exists(sj):
+        try:
+            _d = json.load(open(sj, encoding="utf-8"))
+            for _c in _d.get("cuts", []):
+                if not _c.get("rcard"):
+                    continue
+                _ls = _c.get("vo") or []
+                _ls = _ls if isinstance(_ls, list) else [_ls]
+                for _j in range(max(len(_ls), 1)):
+                    rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+        except (OSError, ValueError):
+            pass
     if os.path.exists(sj):
         try:
             _d = json.load(open(sj, encoding="utf-8"))
@@ -404,6 +428,11 @@ def check_reel(folder):
                     _ls = _ls if isinstance(_ls, list) else [_ls]
                     _hit = _cf and _cf in re.sub(r"\s+", "", "".join(
                         v if isinstance(v, str) else (v or {}).get("text", "") for v in _ls))
+                    # 🔴 연구 컷에는 배지가 **안 그려진다** — 카드가 출처를 들고 있어서
+                    #    템플릿이 배지를 빼기 때문이다. 여기서 기대하면 덩어리 수가
+                    #    하나 모자라 R11-5 가 멀쩡한 프레임을 잡는다(실측 3건).
+                    if _c.get("rcard"):
+                        _hit = False
                     for _j in range(max(len(_ls), 1)):
                         if _hit:
                             badge_frames.add(f"f-{_c.get('n')}-{_j}.png")
@@ -442,6 +471,21 @@ def check_reel(folder):
                              f"스크림이 빠지면 밝은 클립 위에서 커버로 안 읽힌다 (2026-08-19)")
             elif not (a[:, :, :3].max(axis=2) >= 200).any():
                 fails.append(f"R11-12 커버 오버레이에 밝은 글자가 없다: {p} — 제목이 안 그려졌다")
+            continue
+
+        # 🔴 **입 모션 프레임**은 자막도 카드도 아니다 (2026-08-22 · ADR-0043).
+        # `f-mouth-m1|m2.png` 는 선생님 입만 오려 담은 투명 조각이라 «제목+자막» 규격의
+        # 적용 대상이 아니다. 대신 이것만 본다 — ⓐ 투명한가(불투명이면 얹을 때 화면을
+        # 덮는다) ⓑ 그려진 게 입 하나뿐인가(clip-path 가 풀리면 선생님이 통째로 얹혀
+        # 테두리가 진동한다. 실측으로 한 번 겪었다).
+        if p.startswith("f-mouth-"):
+            _on = a[:, :, 3] >= ALPHA_ON
+            if _on.mean() > 0.02:
+                fails.append(f"R11-13 입 모션 조각이 너무 크다: {p} — 그려진 픽셀이 "
+                             f"{_on.mean():.1%}. clip-path 가 풀려 선생님이 통째로 담겼다면 "
+                             f"합성에서 테두리가 3Hz 로 진동한다 (brand/reel-frame.css .mouthonly)")
+            elif not _on.any():
+                fails.append(f"R11-13 입 모션 조각이 비었다: {p} — 입이 안 그려졌다")
             continue
 
         # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
@@ -513,6 +557,17 @@ def check_reel(folder):
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
             lx0, lx1 = int(lxs.min()), int(lxs.max())
+            if p in rcard_frames:
+                # 연구 카드(위)와 선생님(아래·오른쪽)이 한 덩어리다. 위로는 제목 띠를
+                # 침범하지 않고, 아래로는 자막 윗변을 넘지 않는 것만 본다.
+                if ly0 < RC_Y[0] or ly1 > RC_Y[1]:
+                    fails.append(f"R11-7 연구 카드 위치: {p} y{ly0}~{ly1} — 규격은 "
+                                 f"y{RC_Y[0]}~{RC_Y[1]}. 제목 띠·자막과 겹치지 않는 창이다 "
+                                 f"(카드 + 이야기 선생님 · ADR-0043)")
+                elif lx1 > RC_X_MAX:
+                    fails.append(f"R11-7 연구 카드 폭: {p} x{lx0}~{lx1} — 오른쪽 한계는 "
+                                 f"x{RC_X_MAX} 다. 선생님이 릴스 버튼 열로 밀려났다")
+                continue
             if ly0 < LST_Y[0] or ly1 > LST_Y[1]:
                 fails.append(f"R11-7 리스트 판 위치: {p} y{ly0}~{ly1} — 규격은 y{LST_Y[0]}~{LST_Y[1]}. "
                              f"제목·자막과 겹치지 않는 창이다. 항목이 5개를 넘었는지 확인하라 "
