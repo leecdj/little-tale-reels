@@ -60,9 +60,17 @@ const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>")
 
 fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const m=d.meta, cuts=d.cuts, cta=d.cta;
-  /* 착지 카드 — 아이 속마음 + 부모 행동이 **둘 다** 있을 때만 나간다 (reel-frame.html 과 같은 조건) */
-  const land = (m.insight && m.takeaway) ? (Number(m.landSec)||4.5) : 0;
-  const total=cuts.reduce((a,c)=>a+c.sec,0)+land+(cta?cta.sec:0);
+  /* 착지 카드 — 조건은 **reel-frame.html 과 글자 그대로 같아야 한다**.
+     🔴 2026-08-23 실측: 여기만 낡아 있었다. 실물은 ADR-0017(열린 착지)을 따라
+     `landQ`+`landChoices` 를 보는데 미리보기는 `takeaway` 만 봤다. 그래서 열린 착지 편
+     (깜깜한방·마트드러눕기·현관에서)은 **영상엔 착지가 나가는데 승인 화면엔 «안 나갑니다»**
+     라고 떴고 카드도 안 그려졌다 — 승인자가 착지를 못 보고 승인해 왔다. */
+  const landOpen = (m.landing || "resolved") === "open";
+  const landReady = m.insight && (landOpen ? (m.landQ && (m.landChoices||[]).length === 2)
+                                           : m.takeaway);
+  const land = landReady ? (Number(m.landSec)||4.5) : 0;
+  // 부동소수 합이라 그대로 찍으면 «28.5999999998초»가 승인 화면 머리에 나온다
+  const total=Math.round((cuts.reduce((a,c)=>a+c.sec,0)+land+(cta?cta.sec:0))*10)/10;
   const vids=cuts.length;
 
   /* 형식(F1 거울 재현 / F2 아이의 논리)은 이 편이 무엇을 시험하는지다 — REEL-GRAMMAR §6.
@@ -76,8 +84,8 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       🎬 영상 생성 <b>${vids}컷</b> (전부 움직인다 — 정지 프레임 폐기) ·
       💬 자막 <b>${cuts.reduce((a,c)=>a+((Array.isArray(c.vo)?c.vo:(c.vo?[c.vo]:[])).length),0)}장</b> · 1종 고정</p>
     ${land?"":`<p class="note take"><b>⚠️ 착지 카드가 안 나갑니다</b> — meta.insight(아이 속마음)와
-       meta.takeaway(부모 행동)가 <b>둘 다</b> 있어야 화면에 나옵니다. 하나만 있으면 이 편은
-       1호와 같은 상태입니다: 분위기는 있고 가져갈 게 없습니다</p>`}
+       ${landOpen?"meta.landQ + landChoices 2개":"meta.takeaway(부모 행동)"}가 <b>둘 다</b> 있어야
+       화면에 나옵니다. 하나만 있으면 이 편은 1호와 같은 상태입니다: 분위기는 있고 가져갈 게 없습니다</p>`}
     ${m.concept?`<p class="note"><b>구성</b> — ${esc(m.concept)}</p>`:""}
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}<div class="board">`;
 
@@ -165,21 +173,29 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     const lastCard=`../assets/cards/${esc((cuts[cuts.length-1]||{}).card||"")}`;
     h+=`<div class="cut"><div class="bar"><span class="no">K</span>
       <span class="kind c">🎯 착지</span>
-      <span class="kind m">몰랐던 것 → 할 것</span>
+      <span class="kind m">${landOpen?"몰랐던 것 → 부모 투표":"몰랐던 것 → 할 것"}</span>
       <span class="sec">${land}초</span></div>
       <div class="frame k">
         <div class="art"><img src="${lastImg?`./_sbscenes/${esc(lastImg)}`:lastCard}" alt=""
              onerror="this.parentNode.classList.add('todo');this.remove()"></div>
-        <div class="blk"><div class="eb">아이는 이때</div><div class="ln">${esc(m.insight)}</div></div>
+        <div class="blk"><div class="eb">${esc(m.landPre || "아이는 이때")}</div><div class="ln">${esc(m.insight)}</div></div>
         <div class="sep"></div>
-        <div class="blk act"><div class="eb">그래서 오늘 밤</div><div class="ln">${esc(m.takeaway)}</div></div>
+        ${landOpen
+          ? `<div class="q">${esc(m.landQ)}</div>
+             <div class="opts">${(m.landChoices||[]).map(o=>`<div>${esc(o)}</div>`).join("")}</div>`
+          : `<div class="blk act"><div class="eb">그래서 오늘 밤</div><div class="ln">${esc(m.takeaway)}</div></div>`}
       </div>
       <div class="spec">
         <div class="row"><span class="k">속마음</span><b>${esc(m.insight)}</b> · ${m.insight.length}자
           <i>(부모가 몰랐던 것인가?)</i></div>
-        <div class="row"><span class="k">행동</span><b>${esc(m.takeaway)}</b> · ${m.takeaway.length}자
-          <i>(오늘 밤 실제로 할 수 있나?)</i></div>
-        <div class="row"><span class="k">제작</span>정적 프레임 — 마지막 컷 그림 재사용($0)</div>
+        ${landOpen
+          ? `<div class="row"><span class="k">질문</span><b>${esc(m.landQ)}</b> · ${m.landQ.length}자
+               <i>(부모가 자기 쪽을 댓글로 말하겠나?)</i></div>
+             <div class="row"><span class="k">선택</span>${(m.landChoices||[]).map(o=>`<b>${esc(o)}</b>`).join(" / ")}
+               <i>(둘 다 «있을 법한» 답인가?)</i></div>`
+          : `<div class="row"><span class="k">행동</span><b>${esc(m.takeaway)}</b> · ${m.takeaway.length}자
+               <i>(오늘 밤 실제로 할 수 있나?)</i></div>`}
+        <div class="row"><span class="k">제작</span>정적 프레임 — 마지막 컷 그림 재사용($0)${landOpen?" · 열린 착지는 <b>-a</b>(사건 전) 그림을 쓴다":""}</div>
         <div class="asset">${lastImg?esc(lastImg):"참조 카드 (Phase 4 전)"}</div>
       </div></div>`;
   }
