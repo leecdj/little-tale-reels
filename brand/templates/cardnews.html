@@ -354,6 +354,64 @@
      ⚠️ background 를 주지 않는다 — 행마다 다른 색(#7FBF8E·#F0A64E…)이 이미 있고 그게 디자인이다. */
   .listbox .num { width: 92px; height: 92px; font-size: 44px; }
 
+  /* ── top5 : 한 장짜리 리스트 포스터 (2026-08-23 신설 · 같은 날 두 번 반려로 재설계) ──
+   * 반려 두 건을 여기 적어둔다 — 둘 다 다시 밟기 쉬운 종류다.
+   *
+   * 1차 «지저분하다»: 흰 카드 + 번호 원 + 라벨 칩 + 코랄 띠를 5행 반복해 **코랄 덩어리가
+   *   15개**였다. DESIGN-STANDARD §2「세 곳부터는 강조가 사라진다」정면 위반.
+   *   벤치마크가 전문성 있어 보인 건 장식이 많아서가 아니라 **없어서**다.
+   *
+   * 2차 «구조적으로 별로»: 행이 [유형 이름 → 말 → 대신] 순이었다. 그런데 제목은
+   *   「하는 말 TOP 5」다 — **번호가 «말»이 아니라 «분류명»에 붙어 있어서** 읽는 사람이
+   *   1번과 인용을 맞춰봐야 했다. 게다가 부모가 멈추는 지점(「어 나 저 말 했는데」)이
+   *   둘째 줄로 밀렸다. 벤치마크가 1번 자리에 말을 바로 놓은 게 우연이 아니다.
+   *   → **말이 1번이다.** 말 → 왜 문제인가 → 대신. 세 층의 순서가 곧 읽는 순서다.
+   *
+   * 색은 3단만 — 잉크(말) · 회색(왜) · 코랄(대신). 채우는 요소는 하나도 안 쓴다. */
+  .slide.top5 { padding: 50px 68px; justify-content: flex-start; }
+  .slide.top5 .title {
+    font-size: 60px; font-weight: 800; color: var(--ink-900);
+    line-height: 1.22; letter-spacing: -1.6px;
+  }
+  .top5box { margin-top: 34px; }
+  .top5box .row { display: flex; gap: 20px; align-items: baseline; }
+  .top5box .row + .row {
+    margin-top: 26px; padding-top: 26px; border-top: 1.5px solid rgba(58,42,34,.11);
+  }
+  .top5box .num {
+    flex: 0 0 42px; font-family: var(--font-display); font-size: 36px;
+    color: var(--accent); line-height: 1;
+  }
+  .top5box .col { flex: 1 1 auto; min-width: 0; }
+  /* ① 말 — 부모가 «어 나 저 말 했는데» 하고 멈추는 자리. 그래서 제일 크고 제일 위다 */
+  .top5box .said { font-size: 34px; font-weight: 700; color: var(--ink-900); line-height: 1.3; }
+  /* ② 왜 — 이 한 줄이 목록을 «방법»으로 만든다. 없으면 그냥 금지 목록이다 */
+  .top5box .why  { font-size: 29px; color: var(--ink-500); line-height: 1.35; margin-top: 8px; }
+  /* ③ 대신 — 라벨은 알약이 아니라 맨 글자다. 한 낱말이지 장식이 아니다 */
+  .top5box .alt  { display: flex; gap: 12px; align-items: baseline; margin-top: 9px; }
+  .top5box .alt .lb { flex: 0 0 auto; font-size: 26px; font-weight: 700; color: var(--accent); }
+  .top5box .alt .q  { font-size: 33px; font-weight: 700; color: var(--accent-deep); line-height: 1.3; }
+
+  /* 꼬리 — 착지 한 줄 + 밀리. 하단 브랜드마크는 폐기했다(2026-08-23 사용자 지시):
+   * 목록 5행이 이미 화면을 다 쓰는데 로고까지 얹으면 «맨 아래에 또 한 덩어리»가 된다.
+   * 계정 인지는 캡션·첫 댓글이 맡는다. 대신 그 자리에 **밀리가 상황을 연기한다** —
+   * 배우가 고정되면 그 자체가 팔로우 이유가 된다(CLAUDE.md 화풍 전환 2026-08-02). */
+  .slide.top5 .tail { margin-top: auto; padding-top: 18px; }
+  .slide.top5 .foot { max-width: 640px; font-size: 30px; color: var(--ink-700); line-height: 1.45; }
+  /* 🔴 밀리는 «흐름 밖»에 앉힌다. 흐름 안에 두면 착지 줄과 폭을 나눠 갖느라 187px 까지
+   * 쪼그라들어 표정이 안 보였다 — 표정이 안 보이면 배우를 쓸 이유가 없다(ADR-0035).
+   * 목록 4~5행의 오른쪽은 인용이 짧아 비어 있으므로 그 위에 겹친다(벤치마크와 같은 구도).
+   * ⚠️ 겹침은 픽셀 게이트가 못 잡는다 — 4~5행 인용이 길어지면 사람이 눈으로 봐야 한다.
+   * 크롭은 컷마다 «연기가 끝나는 지점»에서 자른다 — 일률 비율로 자르면 머리만 뜬 컷이 된다. */
+  .slide.top5 .art { position: absolute; right: 54px; bottom: 34px; height: 340px; width: auto; }
+  /* 🔴 겹침은 «검사»가 아니라 «구조»로 막는다 (2026-08-23).
+   * 밀리는 흐름 밖이라 브라우저가 글자를 밀어주지 않는다 — 인용이 길어지면 글자가
+   * 밀리 뒤로 들어가 **그냥 사라진다.** 그런데 픽셀로는 그걸 못 잡는다: 이미 덮인 뒤라
+   * 검사기가 보는 건 밀리의 외곽선뿐이다(실측 «여유 1px» = 안티에일리어싱이었다).
+   * → 밀리와 같은 줄에 서는 **마지막 두 행에만 오른쪽 여백**을 준다. 그러면 긴 인용은
+   *   숨는 대신 **줄바꿈**되고, 넘치면 눈에 보인다. 안 보이게 실패하는 쪽을 없앤 것이다. */
+  .slide.top5 .top5box .row:nth-last-child(-n+2) { padding-right: 300px; }
+
   /* ── 6) stat : 큰 숫자/한 마디 (전환점) ──────────── */
   .slide.stat { justify-content: center; align-items: center; text-align: center;
                 padding-top: 150px; }
@@ -804,6 +862,21 @@ function slideHTML(s, i, total) {
       <div class="listbox">${rows}</div>
       ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}
       <div class="spacer"></div>`;
+  } else if (s.type === "top5") {
+    const rows = (s.items || []).map((it, n) => `<div class="row">
+        <div class="num">${n + 1}</div>
+        <div class="col">
+          <div class="said">${fmt(it.said)}</div>
+          <div class="why">${fmt(it.why)}</div>
+          <div class="alt"><span class="lb">대신</span><span class="q">${fmt(it.alt)}</span></div>
+        </div>
+      </div>`).join("");
+    inner = `<div class="title">${fmt(s.title)}</div>
+      <div class="top5box">${rows}</div>
+      <div class="tail">
+        ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}
+        ${s.art ? `<img class="art" src="${esc(s.art)}" alt="">` : ""}
+      </div>`;
   } else if (s.type === "stat") {
     inner = `${BRAND}
       <div class="spacer"></div>
