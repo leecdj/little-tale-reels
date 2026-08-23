@@ -482,6 +482,8 @@ storyboard.json (reel-writer)
     ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     python3 scripts/ref-transcript.py data/inbox/ref/<shortcode>                                    # 🆕 타임스탬프 전사 (영상만)
+    python3 scripts/ref-beats.py      data/inbox/ref/<shortcode>                                    # 🆕 비트 타임라인 (영상만)
+    python3 scripts/ref-cohort.py     data/inbox/ref/* --out data/trends/{날짜}-reel-cohort.md      # 🆕 표본이 쌓이면 분포
     python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
 
 🆕 **전사와 자막은 다른 스트림이다** (2026-08-23 · 남의 분석법 이식 P0).
