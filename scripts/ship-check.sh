@@ -190,7 +190,7 @@ step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
 if [ -z "$LATEST_FRAME" ]; then bad "frames/ 가 없다 — render-reel-frames.sh"
-elif ! newer "$LATEST_FRAME" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
+elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
 else ok "프레임 최신"; fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
@@ -251,9 +251,26 @@ tail_len = land + float(cta.get("sec") or 0)
 tail_from = tot - tail_len
 cuts_len = sum(float(c.get("sec") or 0) for c in d.get("cuts", [])) or max(0.1, tail_from)
 
+# 🔴 **연구 구간은 «정지»가 아니라 «카드»다** (2026-08-23 · ADR-0046).
+#    `rcard` 컷은 카드가 화면을 채우므로(ADR-0043 §2) 클립이 없고 당연히 정지다 —
+#    꼬리(착지·CTA)를 빼는 것과 같은 논리로 뺀다. 이 예산(ADR-0032)은 연구 구간이
+#    F3 에만 있던 때 만들어져서, 드라마에 연구 카드가 들어오자 34% 로 튀어 막았다.
+#    (같은 구멍이 S4 · R11-5 에서도 났다 — 편 단위 규칙이 새 구간을 모른다)
+_acc, _card = 0.0, []
+for _c in d.get("cuts", []):
+    _sec = float(_c.get("sec") or 0)
+    if _c.get("rcard"):
+        _card.append((_acc, _acc + _sec))
+    _acc += _sec
+def _in_card(a):
+    return any(x - 0.05 <= a <= y + 0.05 for x, y in _card)
+
+# 🔴 연구 구간 정지는 **양쪽에서 다 뺀다.** in_cut 에서만 빼면 `tail = still - in_cut` 이라
+#    그만큼 꼬리로 옮겨가서 이번엔 «꼬리 정지 초과»가 난다 (첫 수정에서 실제로 그랬다).
+card_still = round(sum(v for a, v in spans if _in_card(a)), 2)
 still = round(sum(v for _, v in spans), 2)
-in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05), 2)
-tail = round(still - in_cut, 2)
+in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05 and not _in_card(a)), 2)
+tail = round(still - in_cut - card_still, 2)
 ratio = in_cut / cuts_len
 
 bad = []
@@ -263,7 +280,8 @@ if cap and tot > cap + 0.05:
 if tail > TAIL_MAX + 0.05:
     bad.append(f"꼬리 정지 {tail:.2f}초 > {TAIL_MAX}초 (착지 {land} + CTA {cta.get('sec')})")
 if ratio > IN_CUT_RATIO + 0.001:
-    where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans if a < tail_from - 0.05)[:160]
+    where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans
+                      if a < tail_from - 0.05 and not _in_card(a))[:160]
     bad.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} > {IN_CUT_RATIO:.0%} — {where}")
 
 if bad:
