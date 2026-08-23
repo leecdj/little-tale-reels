@@ -159,7 +159,12 @@ HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간
 # 「불투명하게 찍혔나」만 본다 — 투명하면 클립 없이 검은 화면이 나간다.
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
 #   f-land.png  착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17)
+# 🔴 `f-ctapulse.png` 는 CTA 카드의 **펄스 조각**이다 — 카드와 같은 지위라 제목 띠가 없다.
+#    빠져 있어서 R11-6 이 «본문 컷인데 제목이 없다»로 잡았다 (2026-08-23 실측).
 CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+# 🔴 CTA 펄스 조각 — CTA 카드의 **투명 오버레이 조각**이라 제목 띠가 없다.
+#    CARD_FRAMES 에 넣으면 R11-1(꽉 찬 판)이 대신 걸린다. 제목 검사에서만 뺀다.
+TITLELESS_FRAMES = ("f-ctapulse.png",)
 
 # 🔴 커버 **오버레이** — 첫 컷 클립 위에 1초 얹는 **투명** 프레임 (ADR-0032 ④ · 2026-08-18).
 #    자막도 카드도 아니다: 제목 글자만 있고 배경이 없다. 자막 규격(밴드 위치·폭)도
@@ -538,6 +543,8 @@ def check_reel(folder):
 
         if len(bands) == 1:
             b0, b1 = bands[0]
+            if p in TITLELESS_FRAMES:
+                continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
             if b0 >= CAP_TOP_MIN:
                 fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
                              f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 들어온 "
@@ -545,11 +552,16 @@ def check_reel(folder):
             else:
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
             continue
-        _want = want + 1 if p in badge_frames else want
+        # 🔴 **연구 프레임은 형식과 무관하게 셋이다** (2026-08-23 · ADR-0046).
+        #    옛 주석은 «덩어리 수는 그대로 셋이라 R11-5 는 손대지 않는다»였는데,
+        #    그건 연구 카드가 F3 전용이라 want 가 이미 3 이던 때 이야기다. 드라마는
+        #    want=2 라, 카드가 낀 프레임이 «되살아난 말풍선»으로 오인돼 막혔다.
+        _base = 3 if p in rcard_frames else want
+        _want = _base + 1 if p in badge_frames else _base
         if len(bands) != _want:
-            allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if want == 3
+            allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if _base == 3
                        else "제목(위) + 자막(아래) 둘뿐")
-            extra = ("" if want == 3 else
+            extra = ("" if _base == 3 else
                      " 리스트 판은 F3 전용이다 — meta.format 을 확인하라.")
             fails.append(f"R11-5 오버레이 덩어리가 {len(bands)}개: {p} "
                          f"{' · '.join(f'y{b}~{e}' for b, e in bands)} — 허용된 건 "
@@ -558,18 +570,23 @@ def check_reel(folder):
             continue
 
         # ── R11-6. 고정 제목 띠 ─────────────────────────────────────────────
-        if p in badge_frames and len(bands) == want + 1:
+        if p in badge_frames and len(bands) == _base + 1:
             bands = bands[:-2] + [bands[-1]]   # 배지 덩어리(끝에서 둘째)는 아래 검사에서 뺀다
-        if want == 3:
+        if _base == 3:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
             lx0, lx1 = int(lxs.min()), int(lxs.max())
             if p in rcard_frames:
                 # 연구 카드(위)와 선생님(아래·오른쪽)이 한 덩어리다. 위로는 제목 띠를
                 # 침범하지 않고, 아래로는 자막 윗변을 넘지 않는 것만 본다.
-                if ly0 < RC_Y[0] or ly1 > RC_Y[1]:
-                    fails.append(f"R11-7 연구 카드 위치: {p} y{ly0}~{ly1} — 규격은 "
-                                 f"y{RC_Y[0]}~{RC_Y[1]}. 제목 띠·자막과 겹치지 않는 창이다 "
+                # 🔴 아래 한계는 **상수가 아니라 그 프레임의 자막 윗변**이다 (2026-08-23).
+                #    RC_Y[1]=1366 은 선생님·칠판을 가운데로 올리기 전 값이라, CSS 재조정
+                #    (2026-08-23 「선생님 중앙으로, 자막은 더 밑에」)을 안 따라가 있었다.
+                #    실측: 카드 덩어리 y374~1487 · 자막 y1536 — 겹치지 않는데도 막혔다.
+                #    규칙의 뜻은 «겹치지 않는다»이지 «1366 이하»가 아니므로 뜻대로 잰다.
+                if ly0 < RC_Y[0] or ly1 >= cy0:
+                    fails.append(f"R11-7 연구 카드 위치: {p} y{ly0}~{ly1} — 위로는 "
+                                 f"y{RC_Y[0]} 아래, 아래로는 자막 윗변(y{cy0})을 안 넘어야 한다 "
                                  f"(카드 + 이야기 선생님 · ADR-0043)")
                 elif lx1 > RC_X_MAX:
                     fails.append(f"R11-7 연구 카드 폭: {p} x{lx0}~{lx1} — 오른쪽 한계는 "

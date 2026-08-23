@@ -318,7 +318,7 @@ else
 fi
 fi
 
- — 폴더 루트로 꺼내 산출물로 만든다
+# 커버 — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"

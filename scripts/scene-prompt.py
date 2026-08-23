@@ -286,7 +286,12 @@ def build(folder, only=None):
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
         #    카메라를 물리거나(얼굴이 작아져 표정이 안 읽힌다) 엄마를 옆에서 자른다.
         #    컷0 에서 **두 번 다** 났다. 감정의 주인이 엄마면 크기 기준도 엄마다.
-        if speaker == "parent":
+        # 🔴 **컷 단위 예외** (2026-08-23). 위 규칙은 «편»에 걸려서 부모 화자 편의
+        #    **밀리 리액션 컷까지** 엄마를 크게 만든다 — 실측: 「밀리 얼굴 클로즈업」이라고
+        #    쓴 컷1·컷3 이 엄마 중심으로 나왔고, 밀리는 화면 아래 구석에 얼굴만 걸쳐
+        #    **자막 밴드와 겹쳤다.** 감정의 주인(표정·목소리)은 편이 정하지만,
+        #    **누구를 크게 잡을지는 컷이 정한다** — `cuts[].shotOf: "밀리"` 로 되돌린다.
+        if speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
             frame = frame.replace(
                 "· Milli's head is LARGE: head width is about {} of the picture width.".format(
                     "55-65%" if close else "30-45%"),
