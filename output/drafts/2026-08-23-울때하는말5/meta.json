@@ -1,0 +1,18 @@
+{
+  "date": "2026-08-23",
+  "type": "poster",
+  "format": "top5-1p",
+  "pillar": "P2",
+  "subtopic": "떼쓰기·감정폭발",
+  "palette": "P2",
+  "title": "아이가 울 때 나도 모르게 하는 말 5",
+  "density": {
+    "kind": "caveat",
+    "claim": "다섯 개 다 울음을 빨리 끄려는 말이에요.",
+    "source": "data/trends/2026-08-22-ref-top5-listicle.md"
+  },
+  "music": "Ludovico Einaudi — Nuvole Bianche",
+  "benchmark": "_bobo.daily 「하면 안 되는 말 10」 3편 — 포맷만 이식, 문장·이미지 비복제",
+  "casting": "엄마",
+  "cta_variant": "V2"
+}

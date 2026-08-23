@@ -65,7 +65,19 @@ ADDRESS = ("여러분", "부모님들", "부모님은", "어머님", "아버님"
 HASHTAG = re.compile(r"#[^\s#]+")
 
 
-def check_comment(text: str) -> tuple[list[str], list[str]]:
+# 🔴 ADR-0031(2026-08-18) 이후 편은 해시태그가 «캡션 맨 끝»이다. 그 전 편은 첫 댓글에
+#    있고 ADR 이 소급을 면제했다(CAPTION-COMMENT §맺음). 폴더명 앞 날짜로 가른다 —
+#    check-slides.py 의 date_exempt 와 같은 방식이다.
+ADR0031_DATE = "2026-08-19"
+
+
+def _tags_in_caption(name: str) -> bool:
+    """이 편이 «해시태그는 캡션» 규격인가 (폴더명이 날짜로 시작하지 않으면 신규 규격으로 본다)."""
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
+    return not m or m.group(1) >= ADR0031_DATE
+
+
+def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -129,17 +141,20 @@ def check_comment(text: str) -> tuple[list[str], list[str]]:
     # B5 열린 질문 + 보기
     if "?" not in body_wo:
         err.append("B5 열린 질문이 없다 — 첫 댓글은 질문으로 착지한다")
-    elif not CHOICE.search(body_wo):
+    elif not (CHOICE.search(body_wo) or re.search(r"①.*②", body_wo, re.S)):
         warn.append("B5 질문 뒤에 «보기»가 안 보인다 — 「A인지, B인지, C인지」나 답의 본보기를 "
                     "깔아야 답이 온다. 「궁금해요」로만 닫으면 질문이 아니라 인사다 (G3)")
 
-    # B7 해시태그
-    if not (3 <= len(tags) <= 5):
-        err.append(f"B7 해시태그가 {len(tags)}개 — 3~5개다 (ADR-0031 승계)")
-    else:
-        eng = [t for t in tags if re.search(r"[A-Za-z]", t)]
-        if eng:
-            err.append(f"B7 영문 해시태그 {eng} — 한글이다. 영문은 한국어 검색량이 없다")
+    # B7 해시태그 — **자리**는 편의 날짜가 정한다 (ADR-0031 이 ADR-0014 를 뒤집었다)
+    if _tags_in_caption(name):
+        if tags:
+            err.append(f"B7 첫 댓글에 해시태그 {len(tags)}개 — ADR-0031 이후 편은 "
+                       f"**캡션 맨 끝**이다. 첫 댓글에서는 뺀다")
+    elif not (3 <= len(tags) <= 5):
+        err.append(f"B7 해시태그가 {len(tags)}개 — 3~5개다 (ADR-0014 시절 편)")
+    eng = [t for t in tags if re.search(r"[A-Za-z]", t)]
+    if eng:
+        err.append(f"B7 영문 해시태그 {eng} — 한글이다. 영문은 한국어 검색량이 없다")
 
     # 이모지 — 개수만 본다 (주제 무게는 사람이 본다)
     emo = re.findall(r"[\U0001F300-\U0001FAFF☀-➿]", body_wo)
@@ -149,7 +164,7 @@ def check_comment(text: str) -> tuple[list[str], list[str]]:
     return (err, warn)
 
 
-def check_caption(text: str, kind: str) -> tuple[list[str], list[str]]:
+def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list[str]]:
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -161,6 +176,15 @@ def check_caption(text: str, kind: str) -> tuple[list[str], list[str]]:
 
     # 정체성·CTA 앞의 «훅부» 만 본다 (구분자 —)
     hook = re.split(r"^\s*—\s*$", body, maxsplit=1, flags=re.M)[0].strip()
+
+    # B7 — ADR-0031 이후 편은 해시태그가 여기 있어야 한다. 여태 캡션 쪽은 아무 검사도
+    # 없어서, 첫 댓글에서 빼면 **어디에도 없는** 편이 조용히 통과했다.
+    ctags = HASHTAG.findall(body)
+    if _tags_in_caption(name):
+        if not (3 <= len(ctags) <= 5):
+            err.append(f"B7 캡션 해시태그가 {len(ctags)}개 — 맨 끝에 3~5개다 (ADR-0031)")
+        if ctags and ctags[0] in hook:
+            err.append("B7 해시태그가 훅부에 있다 — 구분선 아래 맨 끝 한 줄이다")
 
     if not any(w in hook for w in ADDRESS):
         # 🔴 카드뉴스는 캡션이 질문 1줄뿐이라 호명이 없으면 허공에 던지는 게 된다 → 실패.
@@ -241,7 +265,7 @@ def main() -> int:
 
         cap_p = os.path.join(d, "caption.txt")
         if os.path.exists(cap_p):
-            e, w = check_caption(open(cap_p, encoding="utf-8").read(), kind)
+            e, w = check_caption(open(cap_p, encoding="utf-8").read(), kind, name)
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
 
@@ -249,7 +273,7 @@ def main() -> int:
         if os.path.exists(com_p):
             _body = open(com_p, encoding="utf-8").read()
             corpus.append((name, _body))
-            e, w = check_comment(_body)
+            e, w = check_comment(_body, name)
             errs += [f"comment · {x}" for x in e]
             warns += [f"comment · {x}" for x in w]
         else:

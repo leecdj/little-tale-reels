@@ -14,6 +14,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
+# 🔴 죽은-렌더 검사가 Pillow 를 쓴다. 맨 `python3` 은 이 기계에서 PIL 이 없어
+#    검사가 크래시했고, `|| exit 1` 이 **캡처 루프를 통째로 멈췄다** (2026-08-23 실측:
+#    2장짜리 편에서 2장째가 안 구워졌다). 레포에 이미 있는 해석기를 여기서도 쓴다.
+. "$ROOT/scripts/_resolve-py.sh"   # → $PY
 
 FOLDER="${1:-}"
 [ -z "$FOLDER" ] && { echo "사용법: $0 output/drafts/{슬러그} [--no-apply]"; exit 2; }
@@ -149,7 +153,7 @@ for i in $TARGETS; do
   #    다 굽고 나서다 — 서버·작업본이 어긋난 날은 그 4분이 통째로 버려진다.
   # 🔴 «첫 장»이 아니라 «이번에 처음 구운 장»을 본다 — --only=4 로 돌 때도 지켜야 한다
   if [ "$i" = "${TARGETS%% *}" ] || [ "$i" = "$(echo "$TARGETS" | head -1)" ]; then
-    python3 - "$FOLDER/slide-$i.png" <<'PY' || exit 1
+    "$PY" - "$FOLDER/slide-$i.png" <<'PY' || exit 1
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert("RGB")
