@@ -481,7 +481,15 @@ storyboard.json (reel-writer)
     ./scripts/fetch-ref.sh <url>
     ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    python3 scripts/ref-transcript.py data/inbox/ref/<shortcode>                                    # 🆕 타임스탬프 전사 (영상만)
     python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
+
+🆕 **전사와 자막은 다른 스트림이다** (2026-08-23 · 남의 분석법 이식 P0).
+`ref-transcript.py` 가 «몇 초에 무슨 말»을 텍스트로 뽑는다 — 눈으로 옮겨 적던 단계가 사라진다.
+🔴 다만 **«들린 말» ≠ «화면 자막»** 이다. 남의 릴스는 내레이션 없이 배경음만 깔고 자막으로만
+말하는 경우가 흔하다. 그래서 전사기는 **같은 구간을 두 번 받아쓰고 대조한다** — 결과가
+갈리면 «말 없음»으로 보고 `transcript.md` 의 «못 본 구간»에 남긴다(실측: 배경음만 있는 편에서
+매번 다른 문장을 지어냈다). **둘 다 있으면 둘 다 읽고, 어긋나면 자막 타일이 진실이다.**
 
 **그림을 직접 읽어라.** `hook.png`(첫 3초) · `cuts.png`(컷 대표) · `subs-*.png`(자막 전체) 를
 Read 로 열어 **원본 대사를 받아 적는다.** 이게 «대사·글 톤·기획까지 이식한다»(2026-08-23 확정)의
