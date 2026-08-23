@@ -273,7 +273,52 @@ in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05 and not _in_card(
 tail = round(still - in_cut - card_still, 2)
 ratio = in_cut / cuts_len
 
+# ── 🔴 S63. 훅 3초 — 첫 3초에 «시각 변화»가 있어야 한다 (2026-08-24 신설) ──────
+# 근거 (EXTERNAL-FACTS 2026-08-23):
+#   · 3초 리텐션이 2026 알고리즘 **1순위 신호**다. 첫 3초에서 25% 넘게 빠지면
+#     («Hook Drop Delta») 도달이 눌린다.
+#   · 페이싱 목표는 «1.5~2초마다 시각 변화» — 컷만이 아니라 줌·카메라·텍스트 교체를 다 센다.
+# 실측 대조 (2026-08-23 · 표본 3편):
+#     @benchmark_bs ①  훅 전환 2회 (0.0s부터)   좋아요 N
+#     @benchmark_bs ②  훅 전환 3회 (0.0s부터)   좋아요   N
+#     @benchmark_i 훅 전환 1회 (2.75s)      좋아요 N
+#     우리      훅 전환 **0회**          — 커버 + 미세 동작이 3초를 정지로 만들었다
+# 🔴 우리 계약에는 **3초를 재는 규칙이 아예 없었다.** S4(컷 수)·TOTAL_MAX(길이)는 있는데
+#    제일 중요한 자리가 비어 있었다. 그래서 넣는다.
+#
+# 🔴 **경고(🔺)로 시작한다.** 문턱 «1회 이상»은 표본 3편에서 나온 값이라 하드로 걸 근거가
+#    아직 없다 — 로드맵 P0(표본 12편)이 분포를 주면 그때 하드로 올린다.
+#    ⚠️ 이 값은 «변화»라 0.0초엔 비교 대상이 없다. 화면이 처음부터 있는 것과 별개로,
+#       **3초 동안 아무것도 안 바뀌면** 0회가 된다.
+HOOK_SEC, HOOK_SOFT, HOOK_MIN = 3.0, 0.08, 1
+_hk = subprocess.run(["ffmpeg", "-i", mp4, "-t", str(HOOK_SEC), "-filter:v",
+                      "select='gte(scene,0)',metadata=print:file=-", "-f", "null", "-"],
+                     capture_output=True, text=True).stdout
+_ht, _hn, _hat = None, 0, []
+_last = -1.0
+for _l in _hk.split("\n"):
+    if _l.startswith("frame:") and "pts_time:" in _l:
+        try:
+            _ht = float(_l.split("pts_time:")[1].split()[0])
+        except (IndexError, ValueError):
+            _ht = None
+    elif "lavfi.scene_score=" in _l and _ht is not None:
+        try:
+            _v = float(_l.split("=")[1])
+        except ValueError:
+            continue
+        if _v >= HOOK_SOFT and _ht - _last >= 0.25:
+            _hn += 1; _hat.append(round(_ht, 2)); _last = _ht
+
 bad = []
+if _hn < HOOK_MIN:
+    print(f"   🔺 S63 훅 {HOOK_SEC:.0f}초에 시각 변화가 **{_hn}회** — 표본은 1~3회다. "
+          f"3초 리텐션이 1순위 신호이고 25% 넘게 빠지면 도달이 눌린다(EXTERNAL-FACTS). "
+          f"커버를 줄이거나 첫 컷의 동작을 크게 잡아라")
+else:
+    print(f"   ✓ S63 훅 {HOOK_SEC:.0f}초 시각 변화 {_hn}회 "
+          f"({', '.join('%.1fs' % t for t in _hat)})")
+
 cap = TOTAL_MAX.get(fmt)
 if cap and tot > cap + 0.05:
     bad.append(f"총 길이 {tot:.2f}초 > {fmt} 상한 {cap}초")
