@@ -26,12 +26,24 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import statistics as st
 import subprocess
 import sys
 
 STEP = 1.0          # 표본 간격(초) — 이보다 짧게 일어난 변화는 gap 이다
 OPEN_SEC = 3.0      # «어떻게 여는가» 구간
 CLOSE_SEC = 3.0     # «어떻게 닫는가» 구간
+
+# 🔴 **«전환»은 하드 컷이 아니다** (2026-08-23 · EXTERNAL-FACTS 실측 적재).
+#    업계 페이싱 기준은 «1.5~2초마다 **시각 변화**»이고, 거기서 변화는 컷만이 아니라
+#    **카메라 이동·줌·텍스트 교체·색 전환**을 다 센다. 1.2초 미만은 소음, 2.5초 초과는 이탈.
+#    우리 S4 는 «컷 5~8개»만 세서 **같은 것을 재고 있지 않았다** — @benchmark_i 이 하드컷 0인데
+#    성과가 제일 좋았던 게 그 증거일 수 있다(줌·표정으로 채웠을 가능성).
+FINE = 0.25         # 전환 탐지 표본 — 0.25초보다 짧은 전환은 못 본다
+SOFT = 0.08         # «눈에 띄는 변화» 문턱 (하드 컷은 0.30)
+BAND_LO, BAND_HI = 1.2, 2.5   # 업계 목표 대역(초)
+HOOK_STEP = 0.2     # 훅 구간은 더 촘촘히 본다 — 훅은 0.5초가 전부다
+CAP_BAND = 0.30     # 화면 **아래 30%** = 자막 자리. 여기 변화 = 자막 교체
 
 
 def probe(p, key="format=duration"):
@@ -81,6 +93,50 @@ def frame_diffs(src, step):
     return marks
 
 
+def band_diffs(src, frac=CAP_BAND):
+    """화면 **아래 frac** 만 잘라 변화를 잰다 = **자막이 언제 바뀌나**.
+
+    🔴 OCR 없이 자막 리듬을 재는 법이다. 자막은 하단 밴드에 있고, 글자가 바뀌면
+       그 영역만 크게 달라진다 — 인물이 움직여도 하단은 대개 바닥이라 조용하다.
+       «첫 자막이 몇 초에 뜨나»·«자막을 몇 초마다 넘기나»가 여기서 나온다.
+    """
+    r = subprocess.run(["ffmpeg", "-i", str(src), "-filter:v",
+                        f"crop=iw:ih*{frac}:0:ih*{1 - frac},select='gte(scene,0)',"
+                        "metadata=print:file=-", "-f", "null", "-"],
+                       capture_output=True, text=True).stdout
+    out, t = [], None
+    for line in r.split("\n"):
+        if line.startswith("frame:") and "pts_time:" in line:
+            try:
+                t = float(line.split("pts_time:")[1].split()[0])
+            except (IndexError, ValueError):
+                t = None
+        elif "lavfi.scene_score=" in line and t is not None:
+            try:
+                out.append((t, float(line.split("=")[1])))
+            except ValueError:
+                pass
+    return out
+
+
+def events(marks, step, thr):
+    """표본 격자에서 «변화가 문턱을 넘은 시각» 목록 — 전환 순간들."""
+    grid, t = [], 0.0
+    if not marks:
+        return []
+    end = marks[-1][0]
+    while t < end:
+        seg = [v for ts, v in marks if t <= ts < t + step]
+        if seg and max(seg) >= thr:
+            grid.append(round(t, 2))
+        t += step
+    return grid
+
+
+def intervals(ev):
+    return [round(b - a, 2) for a, b in zip(ev, ev[1:])]
+
+
 def main():
     ap = argparse.ArgumentParser(description="레퍼런스 → 비트 타임라인")
     ap.add_argument("ref")
@@ -95,6 +151,14 @@ def main():
     total = float(probe(src) or 0)
     cuts = cut_times(src)
     marks = frame_diffs(src, a.step)
+    band = band_diffs(src)
+
+    # 🔴 «전환»을 컷이 아니라 **시각 변화**로 센다 (업계 기준 · EXTERNAL-FACTS 2026-08-23)
+    ev = events(marks, FINE, SOFT)
+    iv = intervals(ev)
+    cap_ev = events(band, FINE, SOFT)          # 자막이 바뀐 시각
+    cap_iv = intervals(cap_ev)
+    hook_ev = [t for t in ev if t < OPEN_SEC]  # 훅 안에서 몇 번 바뀌나
 
     # 전사(있으면) — 없으면 «말은 못 봤다»로 남긴다
     tpath = d / "transcript.json"
@@ -133,6 +197,21 @@ def main():
         "change_median": round(sorted(b["change"] for b in beats)[len(beats) // 2], 1) if beats else 0,
         "spoken_lines": len(spoken),
         "silent_beats": sum(1 for b in beats if not b["said"]),
+        # ── 전환 리듬 (컷이 아니라 시각 변화) ──
+        "shift_n": len(ev),
+        "shift_rate": round(len(ev) / total, 3) if total else 0,
+        "shift_med": round(st.median(iv), 2) if iv else None,
+        "shift_in_band": round(sum(1 for x in iv if BAND_LO <= x <= BAND_HI) / len(iv) * 100, 1) if iv else None,
+        "shift_too_fast": round(sum(1 for x in iv if x < BAND_LO) / len(iv) * 100, 1) if iv else None,
+        "shift_too_slow": round(sum(1 for x in iv if x > BAND_HI) / len(iv) * 100, 1) if iv else None,
+        # ── 훅 구성 (0~3초) ──
+        "hook_shifts": len(hook_ev),
+        "hook_first": hook_ev[0] if hook_ev else None,
+        "hook_at": [round(t, 2) for t in hook_ev],
+        # ── 자막 리듬 (하단 밴드 변화 = OCR 없이) ──
+        "cap_n": len(cap_ev),
+        "cap_first": cap_ev[0] if cap_ev else None,
+        "cap_med": round(st.median(cap_iv), 2) if cap_iv else None,
     }
 
     gaps = [f"표본 간격 {a.step}초 — 그 사이에 일어난 변화는 이 표에 없다"]
@@ -162,7 +241,37 @@ def main():
            % (struct["turn_at"], struct["turn_pct"], struct["turn_change"], struct["change_median"]),
            "- **어떻게 닫는가** — 마지막 %.0f초 변화량 %s" % (CLOSE_SEC, _bars(struct["closes"])),
            "- **컷 밀도** %s/초 · **말 없는 비트** %d/%d"
-           % (struct["cut_density"], struct["silent_beats"], len(beats)), "",
+           % (struct["cut_density"], struct["silent_beats"], len(beats)), ""]
+
+    md += ["## 전환 리듬 — 컷이 아니라 «시각 변화»", "",
+           "🔴 업계 목표는 **%.1f~%.1f초마다 한 번**이다(컷·줌·카메라 이동·텍스트 교체를 다 셈)."
+           % (BAND_LO, BAND_HI),
+           "%.1f초 미만은 뇌가 소음으로 처리하고, %.1f초 초과는 자극 밀도가 낮아 이탈한다."
+           % (BAND_LO, BAND_HI), "",
+           "| 무엇 | 값 |", "|---|---|",
+           "| 전환 횟수 | **%d회** (%.3f/초) |" % (struct["shift_n"], struct["shift_rate"]),
+           "| 전환 간격 중앙값 | **%s초** |" % struct["shift_med"],
+           "| 목표 대역 안 | **%s%%** |" % struct["shift_in_band"],
+           "| 너무 빠름 (<%.1fs) | %s%% |" % (BAND_LO, struct["shift_too_fast"]),
+           "| 너무 느림 (>%.1fs) | %s%% |" % (BAND_HI, struct["shift_too_slow"]),
+           "| 하드 컷 | %d개 (전환의 %s%%) |"
+           % (struct["cuts"], round(struct["cuts"] / struct["shift_n"] * 100, 1) if struct["shift_n"] else 0),
+           "",
+           "🔴 **하드 컷 비율이 낮은데 전환이 많으면** 줌·카메라·표정으로 채운 편이다 — "
+           "우리 `S4`(장면 5~8개)는 그걸 못 센다.", "",
+           "## 훅 구성 — 0~%.0f초" % OPEN_SEC, "",
+           "| 무엇 | 값 |", "|---|---|",
+           "| 훅 안 전환 | **%d회** |" % struct["hook_shifts"],
+           "| 첫 전환 시각 | **%s초** |" % struct["hook_first"],
+           "| 전환 시각들 | %s |" % (", ".join("%.1fs" % t for t in struct["hook_at"]) or "—"),
+           "", "## 자막 리듬 — 화면 아래 %.0f%% 변화로 잰다 (OCR 없이)" % (CAP_BAND * 100), "",
+           "| 무엇 | 값 |", "|---|---|",
+           "| 자막 교체 | **%d회** |" % struct["cap_n"],
+           "| 첫 자막 | **%s초** |" % struct["cap_first"],
+           "| 교체 간격 중앙값 | **%s초** |" % struct["cap_med"],
+           "",
+           "🔴 이건 **밴드가 변한 횟수**지 자막 «줄 수»가 아니다. 인물이 하단에 들어오면 "
+           "같이 잡힌다 — 자막 타일(`subs-*.png`)과 대조해서 쓴다.", "",
            "## 못 본 구간", ""]
     md += [f"- {g}" for g in gaps]
     (d / "beats.md").write_text("\n".join(md) + "\n", encoding="utf-8")

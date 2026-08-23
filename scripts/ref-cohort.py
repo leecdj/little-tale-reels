@@ -27,6 +27,12 @@ import sys
 AXES = [
     ("길이(초)",        lambda r: r["dur"]),
     ("컷 밀도(/초)",    lambda r: r["density"]),
+    # 🔴 «전환»은 컷이 아니다 — 줌·카메라·텍스트 교체를 다 센다 (EXTERNAL-FACTS 2026-08-23)
+    ("전환 간격(초)",   lambda r: r["shift_med"]),
+    ("목표대역 안(%)",  lambda r: r["in_band"]),
+    ("훅 전환(회)",     lambda r: r["hook_n"]),
+    ("첫 전환(초)",     lambda r: r["hook_first"]),
+    ("자막 간격(초)",   lambda r: r["cap_med"]),
     ("꺾이는 자리(%)",  lambda r: r["turn_pct"]),
     ("변화량 중앙값",   lambda r: r["change_med"]),
     ("말 없는 비트(%)", lambda r: r["silent_pct"]),
@@ -51,6 +57,9 @@ def load(d: pathlib.Path):
         "dur": bj["duration"], "density": bj["cut_density"],
         "turn_pct": bj["turn_pct"], "change_med": bj["change_median"],
         "silent_pct": round(bj["silent_beats"] / nb * 100, 1),
+        "shift_med": bj.get("shift_med"), "in_band": bj.get("shift_in_band"),
+        "hook_n": bj.get("hook_shifts"), "hook_first": bj.get("hook_first"),
+        "cap_med": bj.get("cap_med"),
         "likes": mj.get("likes") or 0, "comments": mj.get("comments") or 0,
         "eng": mj.get("engagement") or 0, "spoken": spoken,
     }
@@ -103,6 +112,10 @@ def main():
     durs = [r["dur"] for r in rows]
     md.append(f"| `TOTAL_MAX` F1 32초 | ≤32초 | **{st.median(durs):g}초** | "
               f"{'🔴 예' if st.median(durs) > 32 else '아니오'} |")
+    hn = [r["hook_n"] for r in rows if r["hook_n"] is not None]
+    if hn:
+        md.append(f"| (규칙 없음) 훅 3초 안 전환 | 우리 계약에 **없다** | **{st.median(hn):g}회** | "
+                  f"🔴 **재는 규칙 자체가 없다** — 3초 리텐션이 1순위 신호인데 |")
     md += ["", "## 못 본 것", "",
            "- **완주율·공유는 이 표에 없다.** 인스타가 남의 편 지표를 안 준다 — "
            "우리 1·2순위 지표이고, **게시해야만** 안다(로드맵 P5)",
