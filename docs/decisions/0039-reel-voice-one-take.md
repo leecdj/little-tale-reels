@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-20
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0047
 ---
 
 # ADR-0039: 릴스 음성은 원테이크다 — 줄단위 독립 호출 폐지
@@ -32,7 +32,8 @@ Typecast 줄단위(제품 배역). F0 p10–p90 폭: 현행 88% · 원테이크 
 
 ## Decision
 
-1. **릴스 음성은 편 전체를 1회 호출로 굽는다** — `scripts/gen-voice-onetake.py`.
+1. ~~**릴스 음성은 편 전체를 1회 호출로 굽는다**~~ 🔴 **단위가 «편»에서 «화자»로 넓어졌다 — [ADR-0047](0047-one-take-per-speaker.md) (2026-08-23).** 한 화자 구간은 여전히 통짜 1회 호출이고, 화자가 바뀌는 자리에서만 테이크를 가른다(이야기 선생님=Vindemiatrix). 아래 나머지는 그대로 산다.
+   **릴스 음성은 편 전체를 1회 호출로 굽는다** — `scripts/gen-voice-onetake.py`.
    줄 파일(`voice/v-{컷}-{줄}.mp3`)로 쪼개므로 하류(fit-to-voice → compose →
    ship-check)는 무수정으로 그대로 탄다.
    🔴 분할은 **STT 강제정렬**이다 — 문장 자리(초)를 STT 로 찍고 가장 가까운 무음에

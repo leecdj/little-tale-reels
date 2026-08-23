@@ -167,6 +167,34 @@ def edges_from(bounds, total):
     return segs
 
 
+def speaker_of(cut, meta):
+    """이 컷을 누가 말하나 — 연구 카드는 **이야기 선생님**, 나머지는 `meta.speaker`.
+
+    🔴 ADR-0047. 대본에 화자 필드를 새로 만들지 않는다 — «연구 구간 = 선생님 구간»은
+    ADR-0043 §2 가 이미 정해 둔 사실이라 `rcard` 하나로 갈린다.
+    """
+    return "teacher" if cut.get("rcard") else ((meta or {}).get("speaker") or "child")
+
+
+def segments_of(d, vd):
+    """[(화자, [(줄id, 자막)…])] — **화자가 바뀌는 자리에서만** 끊는다 (ADR-0047).
+
+    한 화자가 이어 말하는 동안은 통짜 한 테이크다(ADR-0039 가 고친 병이 그거다).
+    화자가 하나인 편은 구간도 하나 — 기존 편은 아무것도 안 바뀐다.
+    """
+    meta = d.get("meta") or {}
+    out = []
+    for c in d.get("cuts", []):
+        sp = speaker_of(c, meta)
+        for i, t in enumerate(vd.lines_of(c)):
+            lid = f"{c['n']}-{i}"
+            if out and out[-1][0] == sp:
+                out[-1][1].append((lid, t))
+            else:
+                out.append((sp, [(lid, t)]))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -174,24 +202,30 @@ def main():
     a = ap.parse_args()
 
     folder = pathlib.Path(a.folder)
-    src = folder / "storyboard.json"
-    d = json.loads(src.read_text(encoding="utf-8"))
-
+    d = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
     vd = mod("vd", str(ROOT / "scripts/acting-direction.py"))
     vmap = vd.load_map()
-    speaker = (d.get("meta") or {}).get("speaker") or "child"
+
+    segs = segments_of(d, vd)
+    if not segs:
+        sys.exit("❌ 자막 줄이 없다")
+    all_lids = {lid for _, ls in segs for lid, _ in ls}
+    if a.import_audio and len(segs) > 1:
+        sys.exit(f"❌ --import-audio 는 화자가 하나일 때만 쓴다 (지금 {len(segs)}구간) — "
+                 f"구간마다 다른 목소리라 외부 테이크 하나로는 못 가른다")
+    for i, (sp, ls) in enumerate(segs, 1):
+        tag = "" if len(segs) == 1 else f"-{i}{sp}"
+        if len(segs) > 1:
+            print(f"── 구간 {i}/{len(segs)} · 화자={sp} · {len(ls)}줄")
+        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids)
+
+
+def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
+    """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
-
-    # 줄 목록 — gen-voice.sh 와 같은 원천(storyboard × lines_of)
-    lines = []                            # (id, 자막 원문)
-    for c in d.get("cuts", []):
-        for i, t in enumerate(vd.lines_of(c)):
-            lines.append((f"{c['n']}-{i}", t))
-    if not lines:
-        sys.exit("❌ 자막 줄이 없다")
 
     # 🔴 «빠른 템포» 는 예산 때문이고, «문장 사이 쉼» 은 분할 경계 때문이다 — 빼면 둘 다 깨진다
     #
@@ -218,7 +252,7 @@ def main():
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
-    onetake = out / "_onetake.mp3"
+    onetake = out / f"_onetake{tag}.mp3"
 
     # 대본·지시·보이스·속도가 그대로면 다시 안 굽는다 — recompose 가 매번 불러도 안전하게.
     # 원테이크는 «바뀐 줄만»이 없다: 하나라도 바뀌면 편 전체가 다시다 (연속성이 목적이라서).
@@ -360,7 +394,7 @@ def main():
         print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · atempo {SPEED} · 최대 {TAKES}회")
         segs = None
         for k in range(1, TAKES + 1):
-            take_p = out / f"_onetake-try{k}.mp3"
+            take_p = out / f"_onetake{tag}-try{k}.mp3"
             synth_onetake(env_key(), note, script, voice, take_p)
             segs_k = split_of(take_p)
             if segs_k is None:
@@ -381,7 +415,7 @@ def main():
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
             break
-        for p in out.glob("_onetake-try*.mp3"):
+        for p in out.glob(f"_onetake{tag}-try*.mp3"):
             p.unlink()
         if segs is None:
             sys.exit(f"❌ {TAKES}회 안에 «예산+정렬»을 다 만족하는 테이크가 없다 — "
@@ -416,8 +450,10 @@ def main():
         print(f"  · v-{lid:5s} {sec:4.1f}초 (자막폭 기대 ≤{maxsec:.1f}){flag}  「{text[:16]}」")
         # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
         ledger[lid] = f"ONETAKE|{voice}|{SPEED}|0|{take_id}|{text}"
-    # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다
-    keep = {lid for lid, _ in lines}
+    # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다.
+    # 🔴 **편 전체의 줄**로 지운다 (ADR-0047). 구간이 «자기 줄»만 남기면 뒤 구간이
+    #    앞 구간 엔트리를 지워서 원장이 마지막 구간만 남는다 — ship-check 가 무너진다.
+    keep = all_lids
     ledger = {k: v for k, v in ledger.items() if k in keep}
     ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
