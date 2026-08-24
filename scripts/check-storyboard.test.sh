@@ -810,7 +810,10 @@ d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
   "rows":[{"n":"3세","items":[{"ok":True,"t":"말한다"}]}],"src":"출처 (2014)"}
 d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
 d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)
-d["cuts"][-1].pop("motion", None)'
+d["cuts"][-1].pop("motion", None)
+_pk = dict(d["cuts"][0], n=91, seg="H", rcard=True, rpeek=True, vo=["영상 끝까지 보시면"])
+_pk.pop("rank", None); _pk.pop("label", None); _pk.pop("motion", None)
+d["cuts"].insert(1, _pk)'
 t "신설일 이후 resolved 를 잡는다 (S59)" "$(run "$(mk s59_res "$DENS" 2026-08-25)")" "S59 landing=resolved"
 t "신설일 이후 open 도 잡는다 (S59)" "$(run "$(mk s59_open "$DENS$POLL" 2026-08-25)")" "S59 landing=open"
 t "research 면 통과한다 (S59)" "$(run "$(mk s59_ok "$DENS$RESLAND" 2026-08-25)")" "계약 통과"
@@ -842,6 +845,27 @@ d["meta"]["takeaway"] = "손바닥에 표시를 남긴다"' 2026-08-25)")" "S31 
 t "research 인데 연구 구간이 없으면 실패다 (S60)" "$(run "$(mk s60_rnone "$DENS"'
 d["meta"]["landing"] = "research"
 d["meta"].pop("takeaway", None)' 2026-08-25)")" "계약 검사 실패"
+
+# 🔴 S61 — 예고 컷 (2026-08-24 사용자 피드백). 연구 구간이 있으면 훅·약속에 «선생님 예고»가
+#   있어야 한다. «만들 수 있는 것»으로 두면 안 넣는다(삽질방지 ⑬) — 그래서 기계가 요구한다.
+PEEK='
+d["meta"]["landing"] = "research"
+d["meta"].pop("takeaway", None)
+d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
+  "rows":[{"n":"3세","items":[{"ok":True,"t":"말한다"}]}],"src":"출처 (2014)"}
+d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
+d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)
+d["cuts"][-1].pop("motion", None)'
+t "연구가 있는데 예고가 없으면 잡는다 (S61)" "$(run "$(mk s61_none "$DENS$PEEK" 2026-08-25)")" "S61 예고 컷이 없다"
+t "예고가 있으면 통과한다 (S61)" "$(run "$(mk s61_ok "$DENS$PEEK"'
+_p = dict(d["cuts"][0], n=91, seg="H", rcard=True, rpeek=True, vo=["영상 끝까지 보시면"])
+_p.pop("rank", None); _p.pop("label", None); _p.pop("motion", None)
+d["cuts"].insert(1, _p)' 2026-08-25)")" "계약 통과"
+t "예고가 본문에 있으면 잡는다 (S61)" "$(run "$(mk s61_mid "$DENS$PEEK"'
+_p = dict(d["cuts"][0], n=91, seg="B", rcard=True, rpeek=True, vo=["영상 끝까지 보시면"])
+_p.pop("rank", None); _p.pop("label", None); _p.pop("motion", None)
+d["cuts"].insert(3, _p)' 2026-08-25)")" "S61 예고 컷이 본문"
+t "신설일 이전 재고는 면제 (S61)" "$(echo "$(run "$(mk s61_old "$DENS$PEEK" 2026-08-22)")" | grep -c 'S61')" "^0$"
 
 # S60 — 연구 구간 (ADR-0043 · F3 전용 · 경고)
 t "F3 에 연구 구간이 없으면 경고한다 (S60)" "$(run "$(mk s60_none "$DENS")")" "S60 연구 구간이 없다"

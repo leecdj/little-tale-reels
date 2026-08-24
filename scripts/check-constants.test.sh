@@ -123,4 +123,58 @@ else
   ok "임시파일이 전부 세션별(\$\$)"
 fi
 
+
+# ══ CSS ↔ 상수 «계약 관계» ═══════════════════════════════════════════════════
+# 🔴 왜 생겼나 (2026-08-25 사용자 지시 «다음 릴스에도 이런 식으로 되도록»):
+#    2026-08-24 하루에 **같은 형태의 사고가 여섯 번** 났다. 위 SPECS 가 보는 «같은 숫자가
+#    두 파일에» 와는 형태가 다르다 — **CSS 를 바꿨는데 그 값에서 파생된 파이썬 상수가
+#    안 따라간** 것이다. 숫자가 같지 않으니 사본 비교로는 안 잡힌다.
+#
+#      자막 폰트 5.8 → 7.4cqw   → CAP_WIDTH_MAX 19 그대로  → 자막이 조용히 두 줄로 꺾임
+#      연구 카드 top 이동       → RC_Y 상수 그대로         → 멀쩡한 편이 반려
+#      제목 띠 두 줄 열기       → TTL_Y 한 줄 상한 그대로   → 본문 프레임 전부 반려
+#      연구 자막 bottom 15%     → CAP_BOTTOM 하나뿐        → 자막 위치 검사 오탐
+#
+# 🔴 «둘이 같아야 한다»가 아니라 **«한쪽이 바뀌면 다른 쪽을 다시 재야 한다»**이다.
+#    그래서 CSS 선언을 **고정(pin)** 해두고, 달라지면 실패시킨다 — 값이 옳은지는 못 보지만
+#    «짝을 안 보고 지나가는 것»은 완벽하게 막는다. 다시 잰 뒤 여기 값을 갱신하면 통과한다.
+#
+# 한 줄 = `이름|선택자|속성|고정값|다시 재야 할 곳`
+CSSPINS='
+자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(13.5) · check-render.py CAP_H1
+제목 띠 여백|.ttl|padding|19.4cqw 5cqw 3.4cqw|check-render.py TTL_Y(330)·TTL_SAFE_TOP(200)
+두 줄 제목 크기|.ttl.two|font-size|8cqw|check-storyboard.py TITLE_MAX_2(11) · check-render.py TTL_Y2_MAX(490)
+연구 카드 자리|.frame.rc .rcard|top|19.5%|check-render.py RC_Y 윗변(362)
+두 줄 제목일 때 카드|.frame.rc.ttl2 .rcard|top|26.5%|check-render.py RC_Y·RC_GAP_MIN
+연구 자막 자리|.frame.rc .cap|bottom|15%|check-render.py CAP_BOTTOM_RC(1611)
+리스트 판 자리|.lst|top|40%|check-render.py LST_Y(740~1265)
+'
+echo "▶ CSS ↔ 상수 계약 (한쪽을 바꾸면 짝을 다시 잰다)"
+CSSFILE=brand/reel-frame.css
+printf '%s\n' "$CSSPINS" | while IFS='|' read -r name sel prop want mate; do
+  [ -n "${name:-}" ] || continue
+  got="$(SEL="$sel" PROP="$prop" python3 - "$CSSFILE" <<'PYX'
+import os, re, sys
+css = open(sys.argv[1], encoding="utf-8").read()
+css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)          # 주석 제거
+sel, prop = os.environ["SEL"], os.environ["PROP"]
+# 선택자가 «단독으로» 쓰인 규칙 블록을 찾는다 (`.cap` 이 `.rcard .cap` 에 안 걸리게)
+for m in re.finditer(r"(^|\})([^{}]+)\{([^{}]*)\}", css, flags=re.M):
+    if sel not in [x.strip() for x in m.group(2).split(",")]:
+        continue
+    for d in m.group(3).split(";"):
+        k, _, v = d.partition(":")
+        if k.strip() == prop:
+            print(v.strip()); raise SystemExit
+print("(없음)")
+PYX
+)"
+  if [ "$got" = "$want" ]; then
+    ok "$name — $sel{$prop:$got}"
+  else
+    bad "$name — $sel{$prop} 이 «$want» → «$got» 로 바뀌었다. 짝을 다시 재라: $mate"
+    bad "   (다시 잰 뒤 check-constants.test.sh 의 CSSPINS 값을 «$got» 로 갱신한다)"
+  fi
+done
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
