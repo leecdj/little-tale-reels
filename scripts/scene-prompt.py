@@ -116,10 +116,25 @@ def signatures():
 #    파이프라인이 재해석을 세 번 통과한다(시트→장면 · 장면→장면 체인 · 그림→클립) —
 #    텍스트로 잠그지 않은 것은 매번 새로 주사위다. 색은 시트에서 **실측**한 HEX 다
 #    (밀리 머리 #E07850 · 토리 머리 #603830 — brand/assets/character/*-cut.png 상단 표본).
+# 🔴 **2D → 3D** (2026-08-24 · ADR-0050). 캐스팅을 3D 로 옮기면서 참조 시트는
+#    바꿨는데(`gen-scenes.sh`) **이 앵커가 2D 를 명령하고 있었다** — 「flat cartoon,
+#    UNIFORM THIN dark outlines」. 참조와 프롬프트가 정면으로 싸우는 상태였다.
+#    ADR-0050 이 「장면 생성이 2D 시트를 붙이면 3D 가 무의미하다」를 위험으로 적었는데
+#    **참조만 보고 이 상수는 못 봤다** — 딸린 상수를 또 놓쳤다(오늘 네 번째).
+#    🔴 3D 는 외곽선이 없다. 「UNIFORM THIN outlines」를 그대로 두면 3D 위에 선을
+#    덧그린 «셀셰이딩»이 나온다 — 그건 3D 도 2D 도 아니다.
+#    색 잠금(HEX)은 그대로 둔다 — 화풍이 바뀌어도 배우는 같은 사람이어야 한다.
 STYLE_ANCHOR = (
-    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
-    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
-    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
+    "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
+    "the skin shading, the fabric thickness, the lighting and the floor shadow. Render the "
+    "room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. "
+    "STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — "
+    "real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and "
+    "thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle "
+    "contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a "
+    "flat vector illustration and never a sticker. Soft pastel palette. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
     "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
 
