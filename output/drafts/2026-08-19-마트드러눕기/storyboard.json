@@ -9,22 +9,64 @@
     "casting": "엄마",
     "gag": "룰오브쓰리",
     "concept": "마트 드러눕기에 «반대쟁이» 친구가 합류하는 반전 시트콤",
-    "insight": "온몸으로 마지막 협상을 하는 중이에요",
-    "landing": "open",
+    "insight": "바닥에 눕는 건 화의 꼭대기예요",
+    "landing": "research",
     "props": "엄마의 손에는 장보기 메모가 있다. 밀리는 노란 우비에 빨간 장화. 토리는 초록 후드. 마트 카트에는 채소 몇 개만 담겨 있다.",
     "lighting": "bright even supermarket ceiling light, cool white with a slight warm bounce from the shelves, no dramatic shadows",
     "ask": "마트 바닥 신공, 너희 집 최고 기록은 몇 분이에요?",
-    "landSec": 2.5,
-    "landQ": "이럴 땐 어떻게 하세요?",
-    "landChoices": [
-      "옆에 같이 앉는다",
-      "번쩍 안고 나간다"
-    ],
     "coverTitle": "롯데마트 바닥에 누운 내 금쪽이",
     "coverSec": 1.5,
     "side": 0,
     "sideWhy": "일어날 때까지 기다린 게 결국 제일 빨랐어요",
-    "place": "마트"
+    "place": "마트",
+    "research": {
+      "journal": "J DEV BEHAV PEDIATR · 2003",
+      "q": "떼쓰기는\n얼마나 갈까요?",
+      "tiles": [
+        {
+          "v": "335명",
+          "l": "기록한 아이"
+        },
+        {
+          "v": "18~60개월",
+          "l": "연령"
+        },
+        {
+          "v": "부모 서술",
+          "l": "기록 방식"
+        }
+      ],
+      "bars": [
+        {
+          "name": "5분 안에 끝난 떼쓰기",
+          "note": "335명 기록",
+          "val": "넷 중 셋",
+          "pct": 75
+        }
+      ],
+      "rows": [
+        {
+          "n": "가장 흔한 길이",
+          "items": [
+            {
+              "ok": true,
+              "t": "0.5~1분"
+            }
+          ]
+        },
+        {
+          "n": "첫 30초에 드러누우면",
+          "items": [
+            {
+              "ok": true,
+              "t": "더 짧게 끝났어요"
+            }
+          ],
+          "hi": true
+        }
+      ],
+      "src": "부모가 서술한 떼쓰기 기록 · Potegal, Kosorok & Davidson (2003)\nJ Dev Behav Pediatr 24(3), 148–154"
+    }
   },
   "cuts": [
     {
@@ -216,6 +258,78 @@
         "토리": "상자를 안고 위를 보는 신난 얼굴, 입이 벌어져 있다"
       },
       "refExtra": "output/drafts/2026-08-19-마트드러눕기/scenes/cut5.png"
+    },
+    {
+      "n": 8,
+      "kind": "scene",
+      "seg": "B",
+      "sec": 2.0,
+      "emotion": "관계",
+      "vo": [
+        "나중에 찾아봤어"
+      ],
+      "img": "cut7.png",
+      "rcard": true
+    },
+    {
+      "n": 9,
+      "kind": "scene",
+      "seg": "B",
+      "sec": 2.0,
+      "emotion": "관계",
+      "vo": [
+        "아이 335명 떼쓰기를"
+      ],
+      "img": "cut7.png",
+      "rcard": true
+    },
+    {
+      "n": 10,
+      "kind": "scene",
+      "seg": "B",
+      "sec": 2.0,
+      "emotion": "관계",
+      "vo": [
+        "부모가 받아 적었더니"
+      ],
+      "img": "cut7.png",
+      "rcard": true
+    },
+    {
+      "n": 11,
+      "kind": "scene",
+      "seg": "B",
+      "sec": 2.0,
+      "emotion": "관계",
+      "vo": [
+        "넷 중 셋은 5분 안에 끝났어"
+      ],
+      "img": "cut7.png",
+      "rcard": true
+    },
+    {
+      "n": 12,
+      "kind": "scene",
+      "seg": "B",
+      "sec": 2.0,
+      "emotion": "관계",
+      "vo": [
+        "먼저 누운 날이 더 빨랐고"
+      ],
+      "img": "cut7.png",
+      "rcard": true
+    },
+    {
+      "n": 13,
+      "kind": "scene",
+      "seg": "B",
+      "sec": 2.0,
+      "emotion": "관계",
+      "vo": [
+        "화는 처음이 제일 높았어"
+      ],
+      "img": "cut7.png",
+      "rcard": true
     }
   ],
   "cta": {

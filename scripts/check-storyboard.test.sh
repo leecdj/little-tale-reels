@@ -787,18 +787,56 @@ t "은행 slug 는 통과한다 (S58)" "$(echo "$(run "$(mk s58_ok "$DENS"'
 d["meta"]["hookFormula"] = "myth-deny"' 2026-08-22)")" | grep -c 'S58')" "^0$"
 t "은행 밖 slug 를 경고한다 (S58)" "$(run "$(mk s58_orphan "$DENS"'
 d["meta"]["hookFormula"] = "no-such-formula"' 2026-08-22)")" "S58 .*HOOK-BANK.md 에 없다"
-# S59 — 열린 착지 의무 (2026-08-21 하드 · 신설일 이후). 기본 픽스처는 resolved 라
-# 날짜가 신설일 이후면 걸려야 하고, open 으로 바꾸면 통과해야 한다.
-t "신설일 이후 resolved 를 잡는다 (S59)" "$(run "$(mk s59_res "$DENS" 2026-08-22)")" "S59 landing=resolved"
-t "open 이면 통과한다 (S59)" "$(run "$(mk s59_open "$DENS"'
+# S59 — 착지 = 연구 구간 (ADR-0047 · 2026-08-24 신설). 옛 규칙 «열린 착지 의무»를 갈음했다.
+# 🔴 **뒤집힌 자리다** — 사흘 전(2026-08-21)에는 `open` 이 의무였고 지금은 `open` 이 반려다.
+#    그래서 양쪽을 다 못박는다: 신설일 이후엔 resolved 도 open 도 걸리고 research 만 통과한다.
+POLL='
 d["meta"]["landing"] = "open"
 d["meta"]["landQ"] = "먼저 다가갈까요?"
 d["meta"]["landChoices"] = ["먼저 다가간다", "올 때까지 기다린다"]
 d["meta"]["landSec"] = 2.5
 d["meta"].pop("takeaway", None)
 d["meta"]["side"] = 0
-d["meta"]["sideWhy"] = "기다리면 서로 어색해져서"' 2026-08-22)")" "계약 통과"
-t "신설일 이전 재고 resolved 는 면제 (S59)" "$(echo "$(run "$(mk s59_old "$DENS" 2026-08-20)")" | grep -c 'S59')" "^0$"
+d["meta"]["sideWhy"] = "기다리면 서로 어색해져서"'
+RESLAND='
+d["meta"]["landing"] = "research"
+d["meta"].pop("takeaway", None)
+d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
+  "rows":[{"n":"3세","items":[{"ok":True,"t":"말한다"}]}],"src":"출처 (2014)"}
+d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
+d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)
+d["cuts"][-1].pop("motion", None)'
+t "신설일 이후 resolved 를 잡는다 (S59)" "$(run "$(mk s59_res "$DENS" 2026-08-25)")" "S59 landing=resolved"
+t "신설일 이후 open 도 잡는다 (S59)" "$(run "$(mk s59_open "$DENS$POLL" 2026-08-25)")" "S59 landing=open"
+t "research 면 통과한다 (S59)" "$(run "$(mk s59_ok "$DENS$RESLAND" 2026-08-25)")" "계약 통과"
+t "신설일 이전 재고 open 은 면제 (S59)" "$(echo "$(run "$(mk s59_old "$DENS$POLL" 2026-08-22)")" | grep -c 'S59')" "^0$"
+# 🔴 지목 승격 (ADR-0047 §5) — 사용자가 다시 만들라고 한 두 편은 날짜가 신설일 이전이어도
+#    새 골격을 따른다. 폴더명으로 건다(RESEARCH_LANDING_OPTIN · NFC 정규화).
+t "지목한 편은 날짜와 무관하게 승격한다 (S59)" "$(run "$(mk 거짓말 "$DENS$POLL" 2026-08-17)")" "S59 landing=open"
+
+# 🔴 S4·S7 — 연구 구간이 전 형식 의무가 되며 같이 열린 자리 둘 (ADR-0047).
+#    ① 드라마·SC 컷 상한(5~8)에 연구 컷 수를 더한다 — 안 더하면 연구를 넣는 순간 전부 죽는다
+#    ② 연구 컷은 motion 을 안 받는다 — 클립을 안 굽는 컷이라 «굽지도 않을 동작»을 지어내게 된다
+t "SC 도 연구 컷만큼 컷 상한이 는다 (S4)" "$(run "$(mk s4_sc_rc '
+d["meta"]["format"] = "SC"
+d["meta"]["gag"] = "룰오브쓰리"
+for _c, _b in zip(d["cuts"], ["setup", "trigger", "esc", "turn", "button"]):
+    _c["beat"] = _b'"$RESLAND" 2026-08-25)")" "계약 통과"
+t "연구 컷에 motion 이 없어도 통과한다 (S7)" "$(echo "$(run "$(mk s7_rc "$DENS$RESLAND" 2026-08-25)")" | grep -c "S7 ")" "^0$"
+t "연구 컷이 아니면 motion 을 여전히 요구한다 (S7)" "$(run "$(mk s7_plain "$DENS"'
+d["cuts"][3].pop("motion", None)' 2026-08-25)")" "S7 컷.*motion 이 비었다"
+
+# S31 — research 착지는 **카드에 실릴 문구를 하나도 안 들고 있다** (ADR-0047 §2)
+t "research 인데 landQ 가 남으면 잡는다 (S31)" "$(run "$(mk s31_rq "$DENS$RESLAND"'
+d["meta"]["landQ"] = "먼저 다가갈까요?"' 2026-08-25)")" "S31 landing=research 인데 meta.landQ"
+t "research 인데 takeaway 가 남으면 잡는다 (S31)" "$(run "$(mk s31_rt "$DENS$RESLAND"'
+d["meta"]["takeaway"] = "손바닥에 표시를 남긴다"' 2026-08-25)")" "S31 landing=research 인데 meta.takeaway"
+
+# S60 — research 착지면 «연구 구간 없음»이 **경고가 아니라 실패**다 (ADR-0047 §4).
+#   착지를 연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다.
+t "research 인데 연구 구간이 없으면 실패다 (S60)" "$(run "$(mk s60_rnone "$DENS"'
+d["meta"]["landing"] = "research"
+d["meta"].pop("takeaway", None)' 2026-08-25)")" "계약 검사 실패"
 
 # S60 — 연구 구간 (ADR-0043 · F3 전용 · 경고)
 t "F3 에 연구 구간이 없으면 경고한다 (S60)" "$(run "$(mk s60_none "$DENS")")" "S60 연구 구간이 없다"

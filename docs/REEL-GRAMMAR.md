@@ -158,11 +158,24 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 > 🔴 화면에 나가는 문구가 **아니다.** 자막으로 그대로 쓰면 그게 §5가 금지한 설교다 —
 > 가져갈 것은 **장면 안에 있어야** 한다.
 
-### 🔴 착지는 두 종류다 — `meta.landing` (2026-08-18 · [ADR-0017](decisions/0017-open-landing.md))
+### 🔴 착지는 **연구 구간이 겸한다** — `meta.landing: "research"` (2026-08-24 · [ADR-0047](decisions/0047-research-card-is-the-landing.md))
 
-같은 편에서 **마지막 화면 한 장만** 갈린다. 컷·클립·자막은 그대로다.
+🔴 **투표 착지는 폐지됐다.** 사용자 지시(2026-08-24): *«cta 뒤에서 두 번째 장에 토론 투표는
+없애고, 그 자리에서 선생님이 상황에 맞게 연구 가져와서 설명»*. 꼬리는 이제 하나다:
 
-| | `resolved` (현행) | `open` |
+```
+훅 → 약속 → 본문 → 연구 구간(이야기 선생님) → CTA
+```
+
+`research` 편은 `landQ`·`landChoices`·`landSec`·`takeaway` 를 **하나도 안 들고 있다**
+(`S31` 이 반려한다). 착지 문구는 **마지막 연구 컷(`rcard`)의 자막**이고, `meta.insight` 는
+그 줄의 출처이자 캡션·첫 댓글이 읽는 값으로 남는다.
+
+**신설일 2026-08-24 이전 재고는 `open` 인 채로 산다** — 아래 표는 그 재고를 읽을 때의 기록이다.
+
+<details><summary>옛 착지 두 종류 (2026-08-18 · ADR-0017 — 재고 읽을 때만)</summary>
+
+| | `resolved` | `open` (폐지) |
 |---|---|---|
 | ② 자리 | `meta.takeaway` — 오늘 밤 할 행동 | `meta.landQ` + `meta.landChoices` — 질문 + 선택 두 칸 |
 | 눈썹글자 | 「그래서 오늘 밤」 | **없다** — 답을 준다는 예고라서 질문 위에 못 얹는다 |
@@ -180,6 +193,11 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 **배선:** `check-storyboard.py` `S31` · 템플릿 `brand/templates/reel-frame.html` ·
 CSS `.frame.k .q`/`.opts` · 시트 `edit-texts.py` (`landQ`·`choice0`·`choice1`) ·
 캡션 `make-caption.py`. 판정 일정은 [`SCORECARD.md`](SCORECARD.md) `T13`.
+
+</details>
+
+🔴 **템플릿·렌더·합성은 ADR-0047 로 한 줄도 안 바뀌었다** — 셋 다 이미 `landing != "open"`
+에서 착지 카드를 안 그린다(`landReady` · `_open` · `LAND=0.0`). 값 하나가 갈래를 정한다.
 
 #### 열어도 되는 주제인가 — 세 줄 (사람이 판정한다)
 

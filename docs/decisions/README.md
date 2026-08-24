@@ -53,6 +53,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - ~~[ADR-0003](0003-cta-v2-regularity-promise.md)~~ — 0009가 갈음(구성·제품 줄). 정기성이 주인공 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 유효
 
 ### reel
+- 🆕 [ADR-0047](0047-research-card-is-the-landing.md) — **착지 투표 폐지. 연구 카드가 릴스의 마지막 장**(CTA 직전) · `meta.landing: "research"` · `landQ`·`landChoices`·`landSec`·`takeaway` 금지 · 착지 문구는 마지막 연구 컷 자막 · 연구 없으면 **실패**(S60) · 신설일 2026-08-24, 지목 2편만 소급 승격. [ADR-0017](0017-open-landing.md) 을 갈음
 - [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
 - ~~[ADR-0006](0006-reel-no-narration-subtitles-only.md)~~ — **나레이션 없음**, 자막+BGM만.
   [ADR-0033](0033-reel-speaker-axis-one-voice-per-episode.md)이 갈음(§1 나레이션 · §3 컷 길이) ·
@@ -84,4 +85,5 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 | [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
 | [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |
 | [0014](0014-hashtags-first-comment.md) | 해시태그는 첫 댓글에 | [0031](0031-hashtags-in-caption.md) — **자리만** 갈음(캡션 끝). 개수·니치·"라벨"은 유효 |
+| [0017](0017-open-landing.md) | 열린 착지 = 부모 투표 두 칸 | [0047](0047-research-card-is-the-landing.md) — 투표 폐지. **연구 구간이 착지를 겸한다**(CTA 직전). 착지 그림 `-a` 규약도 같이 죽는다 |
 | [0006](0006-reel-no-narration-subtitles-only.md) | 릴스 나레이션 없음 · 컷 길이 = 글자수 | [0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 음성은 `meta.voiced` 로 켜고 컷 길이는 `fit-to-voice.py`(음성 길이)가 정한다. §2 음원 위치는 [0016](0016-reel-handoff-three-outputs-capcut-audio.md)→[0020](0020-no-capcut-publish-as-is.md) |
