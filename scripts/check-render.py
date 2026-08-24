@@ -423,6 +423,11 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
+    # 🔴 **연구 프레임은 형식과 무관하게 덩어리가 셋이다** (2026-08-24 · ADR-0047).
+    #    F3 만 «제목 + 리스트 판 + 자막» 셋이라고 보던 규칙인데, 연구 구간이 전 형식
+    #    의무가 되면서 드라마·SC 의 연구 프레임도 가운데 덩어리(연구 카드 + 선생님)를
+    #    갖는다. 실측: 마트드러눕기(SC) 연구 6프레임이 전부 «리스트 판은 F3 전용이다»로
+    #    반려됐고 합성까지 못 갔다. 아래 `_want` 계산에서 프레임별로 가른다.
     # 🔴 연구 배지(T3 · 2026-08-21 A안): density.badge 가 있으면 claim 이 실린 프레임에
     #    배지 pill 이 하나 더 뜬다 — 그 프레임만 덩어리 want+1 을 허용한다.
     #    어느 프레임인지는 템플릿과 같은 파생(claim ⊆ 컷 자막)으로 센다.
@@ -568,11 +573,17 @@ def check_reel(folder):
             else:
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
             continue
-        _want = want + 1 if p in badge_frames else want
+        # 연구 프레임은 형식과 무관하게 셋(제목 + 연구 카드 + 자막) — ADR-0047.
+        # 🔴 `_mid` 는 **아래 분기 전부**가 쓴다 — 배지 제거·언패킹·규격 검사가 같은
+        #    값을 봐야 한다. 옛 코드는 여기서만 갈라놓고 아래에서 `want` 를 다시 봐서
+        #    SC 연구 프레임이 «덩어리 3개인데 2개로 언패킹»으로 죽었다.
+        _mid = (p in rcard_frames) or want == 3
+        _want = (3 if _mid else 2) + (1 if p in badge_frames else 0)
         if len(bands) != _want:
-            allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if want == 3
+            _midname = "연구 카드" if p in rcard_frames else "리스트 판"
+            allowed = (f"제목(위) + {_midname}(가운데) + 자막(아래) 셋" if _mid
                        else "제목(위) + 자막(아래) 둘뿐")
-            extra = ("" if want == 3 else
+            extra = ("" if _mid else
                      " 리스트 판은 F3 전용이다 — meta.format 을 확인하라.")
             fails.append(f"R11-5 오버레이 덩어리가 {len(bands)}개: {p} "
                          f"{' · '.join(f'y{b}~{e}' for b, e in bands)} — 허용된 건 "
@@ -581,9 +592,9 @@ def check_reel(folder):
             continue
 
         # ── R11-6. 고정 제목 띠 ─────────────────────────────────────────────
-        if p in badge_frames and len(bands) == want + 1:
+        if p in badge_frames and len(bands) == (3 if _mid else 2) + 1:
             bands = bands[:-2] + [bands[-1]]   # 배지 덩어리(끝에서 둘째)는 아래 검사에서 뺀다
-        if want == 3:
+        if _mid:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
             lx0, lx1 = int(lxs.min()), int(lxs.max())
