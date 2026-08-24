@@ -124,7 +124,10 @@ function buildResearchCard(R, esc, first) {
     (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
     '<div class="body">' + bars + rws + "</div>" +
     '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
-    '<img class="tchr" src="../assets/character/teacher-bust.png" alt="">' +
+        /* 🔴 3D 흉상을 쓴다 (2026-08-24 · ADR-0050). 캐스팅을 3D 로 옮겼는데 카드 속
+       선생님만 2D 로 남아 있었다 — 한 화면에 두 화풍이 섞이면 «합성»으로 보인다.
+       ADR-0050 이 위험으로 적어둔 자리인데 정작 이 파일을 안 고쳤다. */
+    '<img class="tchr" src="../assets/character/3d/teacher-bust.png" alt="">' +
     (first ? '<div class="tlab">이야기 선생님</div>' : "");
 }
 

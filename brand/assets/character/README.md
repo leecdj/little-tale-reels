@@ -48,6 +48,7 @@
 | `3d/milli.png` | 밀리 | ✅ |
 | `3d/mom.png` | 엄마 | ✅ |
 | `3d/teacher.png` | 이야기 선생님 | ✅ |
+| `3d/teacher-bust.png` | 이야기 선생님 **흉상** | ✅ 연구 카드 전용 (`buildResearchCard`) |
 | `3d/tori.png` | 토리 | ✅ |
 | — | 아빠 · 오냐 | 🔺 **아직 없다** — 쓰면 `gen-scenes.sh` 가 화풍 혼합을 경고한다 |
 
