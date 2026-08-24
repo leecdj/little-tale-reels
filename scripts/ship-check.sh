@@ -225,6 +225,7 @@ TAIL_MAX, IN_CUT_RATIO = _cs.TAIL_STILL_MAX, 0.15
 # 🔴 «컷 안 정지 0» 은 이 소재로 불가능하다 — 클립 자체가 컷 합의 ~10% 를 저모션으로 채운다.
 #    그래서 상한은 0 이 아니라 15% 다. 병(tpad)은 21%(옛 F3)였고 바닥은 9.8%(새 규격)다.
 N, DMIN = 0.001, 0.4
+warn = []
 mp4 = f"{D}/reel.mp4"
 
 tot = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -324,11 +325,26 @@ if cap and tot > cap + 0.05:
     bad.append(f"총 길이 {tot:.2f}초 > {fmt} 상한 {cap}초")
 if tail > TAIL_MAX + 0.05:
     bad.append(f"꼬리 정지 {tail:.2f}초 > {TAIL_MAX}초 (착지 {land} + CTA {cta.get('sec')})")
+# 🔴 **컷 안 정지는 «경고»로 내린다** (2026-08-24 · 사용자 확정). 반려는 «꼬리 정지»만 한다.
+#    둘은 다른 병이다:
+#      · 꼬리 정지 = 마지막 프레임을 고정해 시간을 때우는 것 — ADR-0032 가 잡으려던 진짜 병
+#        (실측 48~67%). 이건 그대로 **반려**다.
+#      · 컷 안 정지 = **연출로서의 고정 카메라**. 우리가 클립 프롬프트에
+#        「Camera is LOCKED — no pan, no zoom, no dolly」라고 **일부러 시킨 결과**다.
+#    🔴 벤치마크가 정반대를 말한다(data/trends/2026-08-24-reel-cohort.md):
+#      표본 최고 성과 편 `DcHvuIVTDtu`(♡N)는 **83초에 하드컷 1개 · 컷밀도 0.012/초**로
+#      우리(0.29/초)보다 24배 정적이다. 코호트 컷밀도 중앙값도 0.031/초다.
+#    ADR-0048 이 `S4`(장면 5~8개)를 고친 것과 **같은 자리**다 — 실패에서 역산한 규칙이
+#    성공 표본과 어긋난다. 다만 «정말 죽은 화면»은 사람이 봐야 하므로 경고는 남긴다.
 if ratio > IN_CUT_RATIO + 0.001:
     where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans
                       if a < tail_from - 0.05 and not _in_card(a))[:160]
-    bad.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} > {IN_CUT_RATIO:.0%} — {where}")
+    warn.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} (참고선 {IN_CUT_RATIO:.0%}) — "
+                f"고정 카메라는 우리가 시킨 것이고 표본 최고 성과 편은 이보다 24배 정적이다. "
+                f"👤 그래도 **죽은 화면인지는 눈으로** 본다 — {where}")
 
+for w in warn:
+    print("   🔺", w)
 if bad:
     print("   ❌ 길이·정지 예산 초과:")
     for b in bad:
