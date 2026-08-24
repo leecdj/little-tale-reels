@@ -80,7 +80,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다. */
   const R = m.research || null;
   /* 🔴 첫 연구 컷에만 선생님 라벨을 붙인다 — 여섯 컷 내내 떠 있으면 잡음이다. */
-  const _rc1 = (d.cuts || []).findIndex(x => x.rcard);
+  /* 🔴 라벨은 **연구 구간**의 첫 컷에 붙는다 — 예고 컷(`rpeek`)은 아니다 (2026-08-24).
+     예고가 앞으로 오면서 «첫 rcard» 가 예고가 됐고, 라벨이 거기 붙어 **두 줄 자막 위에
+     올라앉았다**(실측). 그리고 의미로도 여기가 맞다: 예고는 «저 사람 누구지»를 남겨두는
+     자리고, 이름을 대는 건 실제로 설명을 시작할 때다. */
+  const _rc1 = (d.cuts || []).findIndex(x => x.rcard && !x.rpeek);
   const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
   /* 🔴 티저는 **첫 연구 컷 앞의 모든 컷**에 붙는다 (2026-08-24 · ADR-0048 §3).
      `_rc1 < 0`(연구 컷이 없는 옛 편)이면 아무 데도 안 붙는다 — 재고가 안 깨진다. */
@@ -135,8 +139,17 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          🔴 `esc()` 를 **먼저** 걸고 그 결과에서 `==` 를 찾는다 — 순서를 바꾸면 주입이 열린다.
          개수 상한(컷당 1 · 편당 3)은 계약 S43 이 본다. */
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
-      frames.push(c.rcard
-        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
+      /* 🔴 **예고 컷** (`rpeek` · 2026-08-24 사용자 지시 «선생님이 먼저 나와서, 뒤에
+         나오는 보드는 흐림 처리해두고, 끝까지 보면 뭘 얻는지 한마디 하고 바로 넘어가도록»).
+         연구 카드를 **흐리게** 깔고 선생님만 선명하게 둔다 — 뒤에 나올 사람을 미리 심고
+         «저게 뭐지»를 열린 고리로 만든다. 훅 다음 3초에 «끝까지 볼 이유»가 생긴다.
+         카드 조립은 연구 컷과 **같은 것**을 쓴다 — 다른 걸 그리면 뒤에 나올 때 딴 판이 된다.
+         🔴 이건 ADR-0052 가 폐기한 «연구 티저»와 **다른 장치**다. 티저는 판에 빈 칸을
+            뚫어 놓는 것이었고(안 읽혀서 폐기), 이건 판 전체를 흐리게 까는 것이다.
+         🔴 2026-08-25 포팅 — `feat/reel-research-landing` 에만 있던 걸 가져왔다.
+            사용자 지적: 「보드는 블러 처리하기로 했잖아 그게 시스템에 없었니?」 */
+      frames.push(c.rcard || c.rpeek
+        ? `<div class="frame s rc${c.rpeek ? " peek" : ""}">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
         : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || 0, isLast)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });

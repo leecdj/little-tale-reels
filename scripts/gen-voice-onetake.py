@@ -56,7 +56,16 @@ SPEED = float(os.environ.get("SPEED", "1.3"))
 #    👉 화자별로 atempo 를 따로 준다. 선생님은 1.5 — 15% 빨라질 뿐이라 사용자가 고른
 #    「차분한 중저음」이 무너지지 않는다.
 #    🔴 이건 2026-08-23 「속도별로 따로 잰다 — 비율 환산은 틀렸다」의 **화자판**이다.
-SPEED_BY_SPEAKER = {"teacher": float(os.environ.get("SPEED_TEACHER", "1.5"))}
+# 🔴 아이 1.3 → 1.45 (2026-08-25 사용자 지적 「아이 목소리가 더 빨라야 해」).
+#    같은 지적의 나머지 반쪽 —「감정이 안 느껴져」— 은 속도가 아니라 **페르소나**에서
+#    고쳤다(acting-map personas.child). 「혼잣말하듯」이 TTS 에게 «평탄하게»로 읽혔다.
+#    엄마의 「속으로 혼잣말하듯」이 소곤거림으로 나갔던 것과 **같은 병**이다 — 톤 지시에
+#    「혼잣말」을 쓰면 감정이 아니라 음량·평탄도로 해석된다.
+# 🔴 페르소나는 짧게 유지한다: 301자에서 Gemini TTS 가 0/7 로 오디오를 못 냈다
+#    (acting-map `_personas_why` 실측). 그리고 **장면을 넣지 않는다** — 「무서운 걸」
+#    같은 말을 박으면 다음 편의 딴 감정 대사에 그대로 실린다.
+SPEED_BY_SPEAKER = {"teacher": float(os.environ.get("SPEED_TEACHER", "1.5")),
+                    "child": float(os.environ.get("SPEED_CHILD", "1.45"))}
 
 
 def speed_of(speaker):
@@ -182,10 +191,18 @@ def edges_from(bounds, total):
 def speaker_of(cut, meta):
     """이 컷을 누가 말하나 — 연구 카드는 **이야기 선생님**, 나머지는 `meta.speaker`.
 
-    🔴 ADR-0047. 대본에 화자 필드를 새로 만들지 않는다 — «연구 구간 = 선생님 구간»은
-    ADR-0043 §2 가 이미 정해 둔 사실이라 `rcard` 하나로 갈린다.
+    🔴 ADR-0047. «연구 구간 = 선생님 구간»은 ADR-0043 §2 가 이미 정해 둔 사실이라
+    `rcard` 하나로 갈린다.
+    🔴 2026-08-25 — `cuts[].speaker` 를 받는다 (사용자 지시 「아이가 하는 대사도 아이가
+    말하도록」). `speaker=parent` 편은 엄마가 아이 말을 **옮겨** 읽는데, 아이가 실제로 한
+    말(인용)까지 엄마 목소리로 나가면 «누가 한 말인지»가 귀로 안 갈린다.
+    🔴 그래도 필드를 «컷»에만 둔다 — 줄 단위로 화자를 섞으면 원테이크가 줄 수만큼
+    쪼개지고, 그러면 ADR-0039 가 원테이크로 얻으려던 «한 사람으로 들리는 연속성»이
+    깨진다. 아이 대사는 컷을 따로 두는 게 대본 쪽에서도 맞다.
     """
-    return "teacher" if cut.get("rcard") else ((meta or {}).get("speaker") or "child")
+    if cut.get("rcard"):
+        return "teacher"
+    return cut.get("speaker") or (meta or {}).get("speaker") or "child"
 
 
 def segments_of(d, vd):
@@ -291,7 +308,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     cs = mod("cs", str(ROOT / "scripts/check-storyboard.py"))
 
     # 컷별 예산 — fit-to-voice 와 같은 산식: 클립 − 줄 사이 숨. scene 컷만 클립에 묶인다
-    GAP = 0.15
+    GAP = 0.12   # 🔴 fit-to-voice.py 와 같은 값이어야 한다 (ADR-0054 · 0.15 → 0.12)
     budget = {}
     line_cut = {}                         # 줄 id → 컷 번호
     for c in d.get("cuts", []):

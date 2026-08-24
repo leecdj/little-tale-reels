@@ -1,3 +1,7 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
+the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
+render with NO outlines and NO cel-shading — never a flat vector illustration.
 Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
@@ -38,5 +42,3 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
-
---- 참조: output/drafts/2026-08-24-친구가안놀아준대/scenes/cut6.png · 비율: 9:16 · 배경: scene

@@ -1,3 +1,5 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+
 ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
@@ -26,7 +28,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead.
 
-SCENE: 이야기 선생님(검은 단발, 민트 가디건, 흰 셔츠, 베이지 팬츠)이 분필을 든 손을 내리고 서 있다.
+SCENE: 식탁. 엄마(노란 가디건, 민트 원피스)가 등받이에 등을 붙이며 눈을 크게 뜬다. 손에 들려 있던 숟가락이 그릇 위에 그대로 멈춰 있다. 밀리는 프레임 앞쪽에 뒤통수만 보인다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 남색 가방, 현관 신발장, 식탁 위 물컵.
 LIGHT SOURCE (same in every cut — never move it): 늦은 오후 창으로 드는 따뜻한 빛
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): neutral temperature, flat even light
@@ -35,10 +37,10 @@ DEPTH — build the frame in three layers so it does not read flat:
 · MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
-🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
-BODY: 선생님이 분필 든 손을 천천히 내린다.
+
+BODY: 엄마가 등받이 쪽으로 몸을 살짝 젖히고 숟가락 든 손이 멈춘다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:
-· the MOTHER: 이야기를 잇는 얼굴 — 눈은 다음 쪽을 향하고 표정은 담담
+· the MOTHER: 화가 아니라 «아» 하고 알아차린, 눈이 커진 얼굴
 · Milli: 이야기를 듣고 있는 얼굴 — 눈은 상대를 따라가고 표정은 담담하다
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
@@ -46,5 +48,3 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
-
---- 참조: brand/assets/character/3d/mom.png,brand/assets/character/3d/milli.png · 비율: 9:16 · 배경: scene

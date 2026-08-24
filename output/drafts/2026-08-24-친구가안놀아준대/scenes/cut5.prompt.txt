@@ -4,7 +4,7 @@ ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across t
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· 🔴 The MOTHER is the subject of this shot. HER head is the large one: head width about 30-45% of the picture width, and her whole upper body from the waist up sits INSIDE the frame with at least 8% of the picture width of empty room between her and the left/right edge. If both people cannot fit at this size, keep the MOTHER at this size and let MILLI be the smaller one — never solve it by cutting the MOTHER at a side edge or by pulling the camera back.
+· Milli's head is LARGE: head width is about 30-45% of the picture width.
 · The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
   Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
@@ -28,20 +28,20 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead.
 
-SCENE: 식탁. 엄마(노란 가디건, 민트 원피스)가 등받이에 등을 붙이며 눈을 크게 뜬다. 손에 들려 있던 숟가락이 그릇 위에 그대로 멈춰 있다. 밀리는 프레임 앞쪽에 뒤통수만 보인다.
+SCENE: 같은 식탁, 밀리 쪽으로 붙은 화면. 밀리(빨간 뽀글머리, 노란 우비)가 컵 테두리를 손가락으로 문지르며 어깨를 한 번 올렸다 내린다. 엄마는 프레임 가장자리에 노란 가디건 소매만 걸친다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 남색 가방, 현관 신발장, 식탁 위 물컵.
 LIGHT SOURCE (same in every cut — never move it): 늦은 오후 창으로 드는 따뜻한 빛
-COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): neutral temperature, flat even light
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the coolest and dimmest point of the episode, saturation at its lowest
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
 · MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 엄마가 등받이 쪽으로 몸을 살짝 젖히고 숟가락 든 손이 멈춘다.
+BODY: 밀리가 어깨를 한 번 으쓱하고 시선을 컵으로 내린다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:
-· the MOTHER: 화가 아니라 «아» 하고 알아차린, 눈이 커진 얼굴
-· Milli: 이야기를 듣고 있는 얼굴 — 눈은 상대를 따라가고 표정은 담담하다
+· the MOTHER: «어?» 하는 얼굴 — 눈이 확 커지고 눈썹이 위로, 입이 살짝 벌어짐
+· Milli: 혼날까 봐가 아니라 정말 무서워서 못 했다는 얼굴
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,

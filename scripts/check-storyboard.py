@@ -26,6 +26,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from datetime import date
 
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
@@ -295,7 +296,12 @@ CUT_SHARE_MAX = 3.0
 # 🔴 **처방을 두 곳에 두지 않는다.** open 편에 `takeaway` 가 남아 있으면 그건 화면에
 #    안 나가는 처방이다 — 1호에서 터진 사고가 정확히 그것이었다(takeaway 가 승인
 #    미리보기에만 있었고 부모는 못 봤다). 그래서 open 은 takeaway 를 **반려**한다.
-LANDINGS = ("resolved", "open")
+# 🔴 `research` 추가 (ADR-0047 · 2026-08-24 사용자 지시 «cta 뒤에서 두 번째 장에 토론
+#    투표는 없애고, 그냥 그 자리에서 선생님이 상황에 맞게 연구 가져와서 설명하도록»).
+#    착지 카드가 **없는** 갈래다 — 꼬리는 `연구 구간 → CTA` 뿐이다.
+#    🔴 2026-08-25 포팅. 이 결정은 `feat/reel-research-landing` 에만 살아 있었고 이 브랜치는
+#       몰랐다 — 그래서 사용자가 **같은 지시를 두 번** 해야 했다(「cta전장 투표는 없애」).
+LANDINGS = ("resolved", "open", "research")
 LANDQ_MAX = 15         # `.frame.k .q` 5.4cqw · 카드 안쪽 907px → 한 줄 15자. **한 줄만** 허용
 CHOICE_MAX = 14        # `.frame.k .opts div` 4.2cqw · 칸 폭 ≈46% → 두 줄까지
 CHOICES_N = 2          # 셋이 되는 순간 갈림이 아니라 객관식이 된다
@@ -527,6 +533,12 @@ DENSITY_CUTOFF = date(2026, 8, 19)
 # 발행 세션 요청 + 규칙 40 밀도와 같은 사용자 판정(옛 재고 면제·규칙은 새 편부터) 적용.
 RUNTIME_CUTOFF = date(2026, 8, 19)
 
+# 🔴 착지 = 연구 구간 (ADR-0047 · 2026-08-24). 신설일 이후 편은 `landing: "research"` 다.
+RESEARCH_CUTOFF = date(2026, 8, 24)
+# 🔴 신설일 «이전» 재고 중 사용자가 지목해 다시 만드는 편 — 날짜로는 면제되지만
+#    새 골격으로 승격한다 (ADR-0047 §5). 여기 없는 옛 편은 `open` 인 채로 통과한다.
+RESEARCH_LANDING_OPTIN = {"2026-08-17-거짓말", "2026-08-19-마트드러눕기"}
+
 
 def _episode_date(folder):
     """폴더명 앞의 YYYY-MM-DD 를 읽는다. 없거나 깨졌으면 None.
@@ -757,8 +769,9 @@ def check(folder):
     #    takeaway 를 들고 있으면 화면에 안 나가는 처방이 남는다. 아래 S31 이 그걸 반려한다.
     landing = str(meta.get("landing") or "resolved").strip()
     land_open = landing == "open"
+    land_research = landing == "research"   # ADR-0047 — 착지 카드가 없는 갈래
     take = str(meta.get("takeaway") or "").strip()
-    if not take and not land_open:
+    if not take and landing == "resolved":
         err.append("S18 meta.takeaway 누락 — **부모가 이 편에서 가져가는 것** 한 줄 (§4). "
                    "이게 없으면 무엇을 겨눴는지 아무도 모르고, 맞았는지도 잴 수 없다")
     elif take:
@@ -819,6 +832,15 @@ def check(folder):
     if landing not in LANDINGS:
         err.append(f"S31 meta.landing={landing!r} — {LANDINGS} 중 하나다. "
                    f"닫으면 resolved(행동을 준다), 열면 open(묻고 만다)")
+    elif land_research:
+        # 🔴 ADR-0047 — 착지 카드가 없으므로 카드에 실릴 문구가 하나도 있으면 안 된다.
+        #    남아 있으면 «화면에 안 나가는 문구»가 대본에 사는 것이고, 그건 1호 사고의
+        #    형태다(takeaway 가 승인 미리보기에만 있었다 · 삽질방지 ⑦).
+        for _f in ("landQ", "landChoices", "landSec", "takeaway"):
+            if meta.get(_f):
+                err.append(f"S31 landing=research 인데 meta.{_f} 가 있다: "
+                           f"{meta.get(_f)!r} — 착지 카드가 없는 갈래다. 착지 문구는 "
+                           f"**마지막 연구 컷(rcard)의 자막**으로 들어간다 (ADR-0047 §2)")
     elif land_open:
         if take:
             err.append(f"S31 열린 착지인데 meta.takeaway 가 있다: {take!r} — "
@@ -1966,12 +1988,25 @@ def check(folder):
     #   축을 바꿔 연다(REEL-GRAMMAR §4 ③의 실제 적용례와 같은 해법).
     #   SC 는 제외 — 착지를 button 이 겸하고 연재(R5)로 연다(REEL-SITCOM §1).
     #   신설일 이전 재고는 면제(S54 와 같은 장치).
-    if (str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3")
-            and landing != "open"
-            and (_episode_date(folder) or date(2026, 8, 21)) >= date(2026, 8, 21)):
-        err.append("S59 landing=resolved — 열린 착지(부모 투표)는 모든 릴스의 의무다 "
-                   "(2026-08-21 사용자 재확정). 근거가 한쪽인 주제면 내용이 아니라 "
-                   "**대응 방식·타이밍**으로 축을 바꿔 열어라 (REEL-GRAMMAR §4 ③)")
+    # 🔴 **뒤집혔다** (ADR-0047 · 2026-08-24). 위 문단은 폐지된 규칙의 근거다 — 남겨 두는 건
+    #   「사흘 만에 뒤집힌 자리」라는 사실 자체가 다음 판단의 재료라서다.
+    #   같은 자리를 놓고 투표와 연구 카드가 경쟁했고, 연구 카드가 이겼다: 연구 구간은
+    #   «이 편의 볼 이유»가 아니라 **계정의 전문성 서명**이고(ADR-0046), 서명은 마지막에 온다.
+    #   투표가 그 뒤에 붙으면 서명 다음에 설문지가 오는 꼴이고 정지 카드가 둘이라
+    #   꼬리가 5초 예산(TAIL_STILL_MAX)을 다 쓴다.
+    #   🔴 형식을 안 가린다 — 옛 S59 가 SC 를 뺐던 이유(착지를 button 이 겸한다)는
+    #   **투표에만** 걸리는 말이었다.
+    #   🔴 이게 이 결정의 진짜 비용이다: 화면에서 댓글을 부르는 장치가 사라진다.
+    #      댓글률이 떨어지면 여기를 먼저 본다 (남는 건 캡션 meta.ask 와 첫 댓글뿐).
+    # 🔴 폴더명은 NFC 로 정규화해서 견준다 — macOS 가 한글 폴더명을 NFD 로 적어서
+    #    그냥 비교하면 「거짓말」이 상수와 안 맞는다(눈으로는 같아 보인다).
+    _slug = unicodedata.normalize("NFC", os.path.basename(os.path.normpath(folder)))
+    _res_land = (_slug in RESEARCH_LANDING_OPTIN
+                 or (_episode_date(folder) or RESEARCH_CUTOFF) >= RESEARCH_CUTOFF)
+    if _res_land and landing != "research":
+        err.append(f"S59 landing={landing} — 착지는 **연구 구간이 겸한다** (ADR-0047). "
+                   f"투표 카드는 폐지됐다. landing 을 research 로 두고 landQ·landChoices·"
+                   f"landSec·takeaway 를 빼라 — 착지 문구는 **마지막 연구 컷 자막**이다")
 
     # ── S60. 연구 구간 ── **전 형식** (2026-08-23 · ADR-0046 이 ADR-0043 §1 을 갈음).
     #   자막 한 줄로 «3배 높아졌어요» 하는 것과 표본·조건·출처가 적힌 카드를 보여주는 것은
@@ -1982,16 +2017,19 @@ def check(folder):
     #   즉 연구 구간은 «그 편의 볼 이유»가 아니라 **계정의 전문성 서명**이라 형식과 무관하다.
     #   드라마는 신설일 이전 재고를 소급 면제한다(S54·S59 와 같은 장치) — F3 는 원래대로 전수.
     _fmt = str(meta.get("format", "")).strip().upper()
-    _needs_rcard = _fmt == "F3" or (
+    _needs_rcard = _fmt == "F3" or land_research or (
         _fmt in ("F1", "F2", "SC")
         and (_episode_date(folder) or date(2026, 8, 23)) >= date(2026, 8, 23)
     )
+    # 🔴 `landing == "research"` 면 경고가 아니라 **실패**다 (ADR-0047 §4) — 착지를
+    #    연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다. 다른 형식에서는 그대로 경고다.
+    _s60 = err.append if land_research else (lambda m: print("   🔺 " + m))
     if _needs_rcard:
         _rcs = [c for c in cuts if c.get("rcard")]
         _res = meta.get("research")
         if not _rcs or not isinstance(_res, dict):
-            print("   🔺 S60 연구 구간이 없다 — 릴스는 착지 앞에 «연구 카드» 구간을 둔다 "
-                  "(cuts[].rcard + meta.research · ADR-0046). 근거를 말로만 하면 «진짜»로 안 보인다")
+            _s60("S60 연구 구간이 없다 — 릴스는 꼬리에 «연구 카드» 구간을 둔다 "
+                 "(cuts[].rcard + meta.research · ADR-0046·0047). 근거를 말로만 하면 «진짜»로 안 보인다")
         else:
             if not str(_res.get("src", "")).strip():
                 print("   🔺 S60 meta.research.src 가 비었다 — 카드 아래 출처 줄은 이 형식의 신뢰 장치다")

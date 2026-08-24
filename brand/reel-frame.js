@@ -124,10 +124,14 @@ function buildResearchCard(R, esc, first) {
     (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
     '<div class="body">' + bars + rws + "</div>" +
     '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
-        /* 🔴 3D 흉상을 쓴다 (2026-08-24 · ADR-0050). 캐스팅을 3D 로 옮겼는데 카드 속
-       선생님만 2D 로 남아 있었다 — 한 화면에 두 화풍이 섞이면 «합성»으로 보인다.
-       ADR-0050 이 위험으로 적어둔 자리인데 정작 이 파일을 안 고쳤다. */
-    '<img class="tchr" src="../assets/character/3d/teacher-bust.png" alt="">' +
+        /* 🔴 **원래 2D 흉상으로 되돌린다** (2026-08-25 사용자 지시 「우리가 쓰던 선생님
+       에셋으로」). ADR-0050 으로 3D 흉상을 만들어 끼웠는데 사용자가 원래 것을 골랐다.
+       근거 둘: ① **입 모션 자산(`teacher-bust-m1|m2.png`)이 이 2D 흉상 것**이라 짝이
+       맞는다 — 3D 로 가려면 입 모양 2장을 새로 만들어야 하고 자리도 다시 맞춰야 한다
+       ② 연구 카드는 **카드 안**이라 장면과 분리돼 있다 — 장면 화풍(3D)과 나란히 놓이는
+       게 아니라 판 위에 얹히므로 «합성»으로 안 읽힌다.
+       3D 흉상은 `3d/teacher-bust.png` 에 남겨 둔다 — 입 모션까지 만들 때 쓴다. */
+    '<img class="tchr" src="../assets/character/teacher-bust.png" alt="">' +
     (first ? '<div class="tlab">이야기 선생님</div>' : "");
 }
 

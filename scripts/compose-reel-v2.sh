@@ -25,7 +25,8 @@ SB="$DIR/storyboard.json"
 
 W="$(mktemp -d "${TMPDIR:-/tmp}/lt-compose-$$-XXXXXX")"   # 🔴 고정 이름 금지 (CLAUDE.md §5)
 trap 'rm -rf "$W"' EXIT
-GAP=0.15
+# 🔴 fit-to-voice.py 의 GAP 과 같은 값이어야 한다 (ADR-0054 · 0.15 → 0.12)
+GAP=0.12
 
 # ── 조각 목록을 대본에서 뽑는다 ────────────────────────────────────────────────
 python3 - "$DIR" "$W" "$GAP" <<'PY'
@@ -51,7 +52,9 @@ for c in sb["cuts"]:
         rows.append({"kind": "rcard" if c.get("rcard") else "scene",
                      "clip": str(clip) if clip.exists() else "",
                      "frame": str(f), "voice": str(v),
-                     "sec": round(dur(v) + gap, 3)})
+                     "sec": round(dur(v) + gap, 3),
+                     # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
+                     "shiftY": int(c.get("shiftY") or 0)})
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -68,22 +71,46 @@ N=$(python3 -c "import json;print(len(json.load(open('$W/rows.json'))))")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'])")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
     # 🔴 클립 **끝에서** SEC 만큼 떼어 쓴다 — 움직임이 뒤에 몰려 있다
+    # 🔴 `cuts[].shiftY` — 그 컷만 화면을 **아래로** 민다 (2026-08-25).
+    #    제목 띠가 커지면서(ADR-0049 · y0~495) 어른 얼굴 윗부분이 띠에 잘리는 컷이 생겼다.
+    #    위 495px 는 띠가 불투명하게 덮으므로 그만큼 밀어도 **보이는 손실이 없다** —
+    #    잘리는 건 아래쪽이고, 그 자리는 대개 가구·바닥이다.
+    #    🔴 클립을 다시 굽지 않고 합성에서 푼다(0원). 재생성은 프레이밍 자체가
+    #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
     SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
     ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v];[v][1:v]overlay=0:0:format=auto[o]" \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1[v];[v][1:v]overlay=0:0:format=auto[o]" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
   else
     # 연구 카드·착지·CTA — 꽉 찬 판을 그대로 세운다
+    # 🔴 **선생님 입 모션** (2026-08-22 사용자 지시 「입이 움직이는 것처럼 진짜 말하는 것처럼」).
+    #    옛 `compose-reel.sh` 에 있던 기능인데 **v2 로 오면서 빠졌다** — 회귀다(2026-08-25 발견).
+    #    `f-mouth-m1|m2.png` 는 선생님만 든 투명 프레임이라 얹으면 그 자리의 입만 바뀐다
+    #    (같은 CSS 로 그렸으니 자리가 어긋날 수 없다).
+    #    3단 순환: 다문(원본) → 반쯤(m1) → 활짝(m2) → 반쯤(m1). 한 바퀴 0.30초.
+    #    🔴 연구 컷에만 붙인다 — 말이 없는데 입이 움직이면 더 이상하다.
+    M1="$DIR/frames/f-mouth-m1.png"; M2="$DIR/frames/f-mouth-m2.png"
+    if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
+      P=0.30
+      ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -loop 1 -t "$SEC" -i "$M1" \
+             -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" -filter_complex \
+        "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[b];\
+[b][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
+[m1][2:v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
+[m2][3:v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
+        -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+    else
     ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
       "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[o]" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+    fi
   fi
   printf "  %s %s %.2fs\n" "$(printf %02d "$i")" "$KIND" "$SEC"
 done

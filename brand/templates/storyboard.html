@@ -117,7 +117,9 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      판은 «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다. */
   const R = m.research || null;
   /* 🔴 첫 연구 컷에만 선생님 라벨을 붙인다 — 여섯 컷 내내 떠 있으면 잡음이다. */
-  const _rc1 = (cuts || []).findIndex(x => x.rcard);
+  /* 🔴 라벨은 예고 컷(`rpeek`)이 아니라 **연구 구간 첫 컷**에 붙는다 — reel-frame 과 같은 판단.
+     둘이 어긋나면 승인 화면이 실물과 다른 걸 보여준다(2026-08-17 1호 사고와 같은 형태). */
+  const _rc1 = (cuts || []).findIndex(x => x.rcard && !x.rpeek);
   const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
   /* 🔴 연구 티저 — 실물(reel-frame.html)과 **같은 파생**이어야 한다 (2026-08-24 · ADR-0048 §3).
      미리보기에만 없으면 「승인한 것과 나가는 것이 다르다」가 된다. */
@@ -148,10 +150,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     const capText = txt(ls[0]);
     /* 🔴 고정 제목은 **본문 컷 전부**에 얹힌다 — 실물과 같아야 한다 (2026-08-17).
        미리보기가 실물에 없는 걸 보여줘서 1호가 잘못 통과했다. 그 반대도 똑같이 사고다. */
-    if(c.rcard){
-      h+=`<div class="frame s rc">${buildTitle(m, esc)}${rcard(cuts.indexOf(c))}
+    if(c.rcard || c.rpeek){
+      h+=`<div class="frame s rc${c.rpeek?" peek":""}">${buildTitle(m, esc)}${rcard(cuts.indexOf(c))}
         ${capText?`<div class="cap">${esc(capText)}</div>`:""}</div>
-      <div class="spec"><div class="row"><span class="k">연구</span>카드 프레임 — 장면 그림 없음</div>
+      <div class="spec"><div class="row"><span class="k">연구</span>${c.rpeek?"예고 컷 — 보드는 흐리고 선생님만 선명":"카드 프레임 — 장면 그림 없음"}</div>
       ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"자막"}</span><b>${esc(txt(v))}</b></div>`).join("")}
       <div class="asset">meta.research 에서 조립</div></div></div>`;
       return;

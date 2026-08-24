@@ -78,7 +78,7 @@ if not (d.get("meta") or {}).get("voiced"):
 #    숨(GAP)을 줄 끝에 얹는데, ffprobe 실측 음성과의 반올림 오차가 겹치면 «자리 - 음성»이
 #    GAP 를 0.01~0.06초 넘는다 — 말안듣 컷0-1 이 0.21(=GAP+0.06)로 하드 실패했다.
 #    이건 «fit 을 안 돌렸다»가 아니라 반올림이다. 문턱을 프레임 하나(1/30≈0.033) 위로 둔다.
-GAP, TOL = 0.15, 0.12
+GAP, TOL = 0.12, 0.12   # 🔴 GAP 은 fit-to-voice.py 와 같은 값 (ADR-0054)
 MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검사가 거짓말한다
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",

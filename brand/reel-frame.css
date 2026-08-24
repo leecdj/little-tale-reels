@@ -460,6 +460,13 @@
    카드가 19.5% 에서 시작해 **겹쳤다** — R11-5 가 제목+카드를 한 덩어리로 읽었다.
    ADR-0049 에서 티저는 29.5% 로 내렸으면서 카드는 안 내렸다(딸린 상수를 또 놓쳤다). */
 .frame.rc .rcard{left:4.5%;right:27%;top:27.5%;bottom:28%}
+/* 🔴 **예고 컷** — 보드는 흐리고 선생님은 선명하다 (2026-08-24 · `cuts[].rpeek`).
+   뒤에 나올 판을 미리 «보이되 안 읽히게» 두는 장치다. 읽히면 페이오프가 먼저 새고,
+   아예 없으면 예고가 안 된다. blur 6px 에서 «판이라는 건 알겠는데 글자는 안 읽힌다».
+   🔴 선생님(.tchr)과 라벨(.tlab)은 형제라 흐림이 안 걸린다 — 카드에만 건다.
+   🔴 2026-08-25 포팅. 이게 없어서 예고 컷이 25.7%·90%·출처까지 **다 읽히게** 나갔다 —
+      「어울리는 방법이 나와요」라고 예고하면서 답을 같이 보여주고 있었다. */
+.frame.rc.peek .rcard{filter:blur(6px) saturate(.9);opacity:.85}
 .frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
