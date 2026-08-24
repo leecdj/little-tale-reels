@@ -205,8 +205,19 @@ mf = out / ".manifest.json"
 if mf.exists():
     try: old = json.loads(mf.read_text())
     except ValueError: old = {}
-keep = [nm for nm, h in zip(names, new)
-        if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
+# 🔴 `FRAME_ONLY` — «이 프레임만 다시 굽는다» (2026-08-24 사용자 «커버만 바꾸는 건데
+#    그렇게 오래 걸릴 일인가»). 지문에 CSS·JS·템플릿 해시가 통째로 섞여 있어서 CSS 를
+#    한 글자만 고쳐도 **모든 프레임이 «바뀐 것»**이 된다 — 안전하지만(규칙이 조용히
+#    삼켜지는 걸 막는 장치다) 커버 두 장만 달라지는 변경에는 과하다.
+#    🔴 이건 **사람이 «무엇이 바뀌는지 안다»고 선언하는 손잡이**다. 잘못 쓰면 옛 프레임이
+#    그대로 나가므로 기본값은 여전히 «전부 검사»다. 지문은 어차피 새로 저장되니
+#    다음 실행에서 나머지가 다시 굽히지도 않는다 — 그래서 쓸 거면 한 번에 정확히 써라.
+only = [x for x in os.environ.get("FRAME_ONLY", "").replace(",", " ").split() if x]
+if only:
+    keep = [nm for nm in names if nm not in only and (out / f"f-{nm}.png").exists()]
+else:
+    keep = [nm for nm, h in zip(names, new)
+            if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
 mf.write_text(json.dumps(dict(zip(names, new)), ensure_ascii=False))
 print(" ".join(keep))
 PYX

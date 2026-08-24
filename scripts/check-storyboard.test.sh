@@ -244,7 +244,12 @@ t "닫힌 착지에는 S31 이 안 돈다" \
 
 t "제목 누락을 잡는다"          "$(run "$(mk t_none 'd["meta"].pop("title")')")"  "S20 meta.title 누락"
 t "한 줄을 넘는 제목을 잡는다"   "$(run "$(mk t_long 'd["meta"]["title"]="엄마는 내가 없을 때 도대체 뭐 하고 있어?"')")" \
-  "S20 meta.title 이"
+  "S20 meta.title 의 한 줄이"
+# 🔴 제목 두 줄 (2026-08-24 · TITLE_LINES · `//`). 줄마다 재고, 상한이 8cqw 기준으로 낮아진다.
+t "두 줄 제목은 통과한다 (S20)"   "$(run "$(mk t_two  'd["meta"]["title"]="엄마는 내가 없을 때//뭐 해?"')")" "계약 통과"
+t "두 줄인데 한 줄이 길면 잡는다"  "$(run "$(mk t_two_long 'd["meta"]["title"]="엄마는 내가 없을 때 도대체//뭐 해?"')")" "S20 meta.title 의 한 줄이"
+t "세 줄 제목을 잡는다"           "$(run "$(mk t_three 'd["meta"]["title"]="엄마는//없을 때//뭐 해?"')")" "S20 meta.title 이 3줄"
+t "강조 표시는 글자수에서 뺀다"    "$(run "$(mk t_emph 'd["meta"]["title"]="엄마는 내가 없을 때 ==뭐 해?=="')")" "계약 통과"
 t "16자 제목은 통과한다"        "$(run "$(mk t_ok   'd["meta"]["title"]="엄마는 내가 없을 때 뭐 해?"')")" "계약 통과"
 
 t "폭로 컷이 없으면 잡는다"      "$(run "$(mk r_none 'for c in cuts: c.pop("reveal", None)')")" "S21 reveal: true 컷이 없다"

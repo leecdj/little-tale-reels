@@ -147,12 +147,21 @@ def export(folder, quiet=False, force=False):
     L.append("#   클립은 손대지 않는다(크레딧 0). 괄호 안이 현재/한계.")
     L.append("")
     L.append("## ① 고정 제목 — 본문 컷 전부 상단 띠 + 커버(썸네일)")
+    # 🔴 제목은 **줄마다** 잰다 (2026-08-24 · S20 TITLE_LINES). `//` 로 두 줄을 만들면
+    #    표시 두 글자까지 세어 「19/18자」처럼 넘친 것처럼 보인다 — 고치는 사람이 멀쩡한
+    #    제목을 깎게 된다. 두 줄이면 상한도 TITLE_MAX_2 로 갈린다(글자가 8cqw 로 커진다).
+    def _tnote(v):
+        _ls = [x.strip() for x in str(v).split("//")]
+        _cap = cs.TITLE_MAX_2 if len(_ls) > 1 else cs.TITLE_MAX
+        _worst = max((len(x) for x in _ls), default=0)
+        _n = f"{len(_ls)}줄 · 가장 긴 줄 " if len(_ls) > 1 else ""
+        return f"({_n}{_worst}/{_cap}자)"
     if "title" in f:
         L.append(f"title = {f['title'][0]}"
-                 f"    # ({len(f['title'][0])}/{cs.TITLE_MAX}자) 본문 컷 상단 띠")
+                 f"    # {_tnote(f['title'][0])} 본문 컷 상단 띠 · `//` 로 줄을 나눈다")
     if "coverTitle" in f:
         L.append(f"coverTitle = {f['coverTitle'][0]}"
-                 f"    # ({len(f['coverTitle'][0])}/{cs.TITLE_MAX}자) 훅 커버·썸네일 — 없으면 title")
+                 f"    # {_tnote(f['coverTitle'][0])} 훅 커버·썸네일 — 없으면 title")
     L.append("")
     L.append("## ② 자막 — 화면에서 «읽히는» 유일한 글. 한계는 글자수가 아니라 폭이다:")
     # 🔴 목소리를 얹는 편은 상한이 다르다 — 3초 자리에 «읽히는» 폭이 아니라 «말해지는» 폭이다

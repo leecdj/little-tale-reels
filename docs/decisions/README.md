@@ -53,6 +53,9 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - ~~[ADR-0003](0003-cta-v2-regularity-promise.md)~~ — 0009가 갈음(구성·제품 줄). 정기성이 주인공 · CTA 최대 2개 · "나중에 꺼내보세요" 금지는 유효
 
 ### reel
+- 🆕 [ADR-0048](0048-motion-card-track.md) — **카드뉴스 모션판 = 제3 트랙.** 같은 `slides.json` 에서 판(`slide-N.png`)과 영상(`reel.mp4`)이 나오고 **영상만 게시한다** · 릴스 계약(S12·S22·S60·T11)은 이 산출물을 안 본다 · 프레임 사이 글자가 안 움직이게 안 나온 행은 지우지 않고 **숨긴다** · 마지막 «꽉 찬 판»이 스크린샷·DM 자리 · 속도 초당 18자 + 가속(약 18초) · 화면 CTA = 팔로우 + 댓글 키워드(**engagement bait 반대 근거를 기록한 채 사용자 확정**, 판정 예약) · 크레딧 0원. 경계: **장면·클립이 필요하면 릴스, 판이 그대로 화면이면 모션판**
+- 🆕 [ADR-0049](0049-pause-comes-from-the-take.md) — **줄 사이 쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»**. 원테이크가 `voice/.gaps.json` 에 줄별 실측 간격을 남기고 `fit-to-voice` 가 상수(0.15) 대신 그걸 쓴다(0.04~0.40 절단). 문장 한가운데를 쪼갠 줄이 끊겨 들리던 원인 — 화자는 안 쉬었는데 기계가 쉼을 넣었다
+- 🆕 [ADR-0048](0048-research-segment-teacher-voice.md) — **연구 구간은 이야기 선생님 목소리**. 원테이크 단위가 «편»에서 **«역할»**로 (ADR-0033 의 «한 편 한 목소리»는 이야기 부분에만 유효). 목소리·페르소나·톤은 `brand/acting-map.json`
 - 🆕 [ADR-0047](0047-research-card-is-the-landing.md) — **착지 투표 폐지. 연구 카드가 릴스의 마지막 장**(CTA 직전) · `meta.landing: "research"` · `landQ`·`landChoices`·`landSec`·`takeaway` 금지 · 착지 문구는 마지막 연구 컷 자막 · 연구 없으면 **실패**(S60) · 신설일 2026-08-24, 지목 2편만 소급 승격. [ADR-0017](0017-open-landing.md) 을 갈음
 - [ADR-0004](0004-reel-separate-topic-from-cardnews.md) — 릴스는 **별도 주제·별도 스크립트**. 카드뉴스=부모 고민(TOPICS) / 릴스=아이 질문(QUESTIONS)
 - ~~[ADR-0006](0006-reel-no-narration-subtitles-only.md)~~ — **나레이션 없음**, 자막+BGM만.

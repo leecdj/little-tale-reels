@@ -36,7 +36,28 @@ from datetime import date
 #    한글은 정폭에 가깝지만 **공백·라틴·숫자는 절반쯤**이다. 실측 한계가 「공백 없이 19자 ·
 #    공백 포함 21자」로 갈렸던 이유가 바로 이것이다. 폭으로 재면 한 기준으로 둘을 다 설명한다.
 #    단위 = «한글 한 자». 한계 19.0 은 공백 없는 19자 실측에서 왔다.
-CAP_WIDTH_MAX = 19.0
+# 🔴 **19.0 → 13.5** (2026-08-24 실측). 19 는 자막 글자가 작던 시절 값이다 —
+#    T11 v3(2026-08-21)가 폰트를 5.8 → 7.4cqw 로 키웠는데 이 상수가 안 따라갔다.
+#    그래서 «화면 한 줄 한계»라고 적힌 값이 실제로는 한 줄에 안 들어갔고, 자막이 조용히
+#    두 줄로 꺾였다(마트편 연구 자막 다섯 줄). 픽셀 게이트도 못 잡았다 — 두 줄 중 첫 줄이
+#    선생님 덩어리에 붙어 «자막은 한 줄»로 보였다.
+#    실측 경계(`.cap` max-width 84% = 907px · 7.4cqw): **13.5 는 한 줄 · 14.7 은 두 줄**.
+#      1줄 ✓  「2위, 약점을 감추려는 거짓말」 13.2 · 「첫 30초 안에 드러누운 아이는」 13.5
+#      2줄 ✗  「떼쓰는 아이 335명을 분석했더니」 14.7 · 「오히려 떼쓰기 시간이 더 짧았어요」 15.4
+#    🔴 `.cap{font-size}` 를 고치면 이 값을 **다시 재라** — 계약 관계다.
+CAP_WIDTH_MAX = 13.5
+CAP_WIDTH_OLD = 19.0     # 실측 전 값 — 신설일 이전 재고에만 쓴다
+# 🔴 **소급 적용 안 한다** (S54·S59·S60 과 같은 장치). 13.5 는 «지금 폰트에서 한 줄»이라
+#    옳지만, 재고 셋(미워 15.9 · 말안듣 13.9 · 현관에서 16.4)은 이미 두 줄로 나가 있다.
+#    그 편들을 반려하면 «못 고칠 실패»가 열 때마다 뜨고, 그러면 경고 전체가 소음이 된다.
+CAP_WIDTH_CUTOFF = date(2026, 8, 24)
+# 🔴 **연구 자막만 두 줄을 허용한다** (2026-08-24 사용자 확정 — 폭 초과 다섯 줄을 보고
+#    «이후 점차 가라앉았어요 이거만 제안대로 하고 나머지는 2줄로 두자»).
+#    왜 여기만 여는가: 연구 구간은 이야기가 아니라 **설명**이고(선생님이 읽는다),
+#    화면에 이미 카드가 서 있어 «지금은 다른 층»이 그림으로 표시된다. 이야기 자막은
+#    한 줄이 리듬이라 그대로 둔다 — 여는 건 «설명하는 자리» 하나다.
+#    상한은 한 줄 한계의 두 배 — 세 줄로 꺾이는 건 여전히 막는다.
+CAP_WIDTH_RCARD = round(CAP_WIDTH_MAX * 2, 1)
 # 🔴 **목소리를 얹는 편은 상한이 다르다** (2026-08-18 · 사용자 확정 「자막 폭 13으로 줄여」).
 # 19 는 **묵음으로 읽는** 속도에서 나온 값이다. 밀리 목소리를 얹으면 기준이 «읽는 시간»이
 # 아니라 «말하는 시간»으로 바뀌고, 그건 훨씬 느리다.
@@ -141,6 +162,10 @@ TITLE_MAX = 18
 #    자막(§5 한 줄)과 다르다: 자막은 1종이라 줄이 늘면 규격이 무너지지만, 제목은 띠라
 #    아래로 자란다. 다만 띠가 자라면 연구 카드 윗변과 부딪히므로 R11-7 간격 검사가 본다.
 TITLE_LINES = 2
+# 🔴 두 줄이면 글자를 키운다(8cqw) — 줄당 상한이 같이 줄어든다 (2026-08-24).
+#    띠 안쪽 950px ÷ (8cqw=86px × 1.08) ≈ 10.2자. 여유를 한 자 두고 11 로 잡는다.
+#    🔴 크기와 글자수는 **계약 관계**다 — `.ttl.two{font-size}` 를 고치면 여기도 고친다.
+TITLE_MAX_2 = 11
 INSIGHT_MAX = 24
 TAKE_MAX = 28
 ASK_MAX = 40           # 첫 댓글 질문 — 화면에 안 나가고 댓글로만 간다(캡션 문법)
@@ -716,6 +741,10 @@ def check(folder):
     #
     # 🔴 열린 착지(S31)에서는 이 줄이 **없어야 한다.** 처방을 안 주는 게 그 편의 설계라
     #    takeaway 를 들고 있으면 화면에 안 나가는 처방이 남는다. 아래 S31 이 그걸 반려한다.
+    # 🔴 NFC 로 맞춰서 한 번만 계산한다 — macOS 파일시스템은 한글을 NFD 로 돌려주고
+    #    (listdir·glob) 소스의 리터럴은 NFC 다. 정규화를 빼면 «같은 글자인데 안 같은»
+    #    조용한 실패가 된다. S13·S59 가 같이 쓴다.
+    _slug = unicodedata.normalize("NFC", os.path.basename(os.path.normpath(folder)))
     landing = str(meta.get("landing") or "resolved").strip()
     land_open = landing == "open"
     land_research = landing == "research"   # ADR-0047 — 착지 카드가 없는 갈래
@@ -839,16 +868,18 @@ def check(folder):
     if not title:
         err.append("S20 meta.title 누락 — 본문 내내 상단에 붙는 고정 제목이다")
     else:
-        _tls = [x.strip() for x in title.split("//")]
+        # 🔴 `==강조==` 표시는 글자수에서 뺀다 (2026-08-24) — 화면에 안 찍히는 기호다.
+        _tls = [re.sub(r"==([^=]+)==", r"\1", x).strip() for x in title.split("//")]
         if len(_tls) > TITLE_LINES:
             err.append(f"S20 meta.title 이 {len(_tls)}줄 — 띠는 {TITLE_LINES}줄까지다. "
                        f"`//` 를 하나만 써라: {title!r}")
         if any(not x for x in _tls):
             err.append(f"S20 meta.title 의 `//` 앞뒤에 빈 줄이 있다: {title!r}")
+        _cap = TITLE_MAX_2 if len(_tls) > 1 else TITLE_MAX
         for _ln in _tls:
-            if len(_ln) > TITLE_MAX:
-                err.append(f"S20 meta.title 의 한 줄이 {len(_ln)}자 — 줄마다 {TITLE_MAX}자 "
-                           f"이하다(6.0cqw · 띠 안쪽 950px): {_ln!r}")
+            if len(_ln) > _cap:
+                err.append(f"S20 meta.title 의 한 줄이 {len(_ln)}자 — 줄마다 {_cap}자 "
+                           f"이하다({'8.0' if len(_tls) > 1 else '6.0'}cqw · 띠 안쪽 950px): {_ln!r}")
 
     # ── S21. 폭로 컷 ── 속마음이 착지 카드에만 있으면 **끝까지 본 사람만** 가져간다.
     # 이야기 안에도 한 번은 나와야 한다 — `mirror` 와 같은 방식으로 컷에 표시한다.
@@ -1123,7 +1154,13 @@ def check(folder):
         #    그게 바로 1호에서 터진 사고다(takeaway 가 미리보기에만 있었다).
         lead = [cap_text(l) for c in cuts if c.get("seg") in ("H", "P") for l in cap_lines(c)]
         toks = KIND_HOOK.get(kind, KIND_HOOK["list"])
-        if not any(any(k in t for k in toks) for t in lead):
+        # 🔴 **예고 컷(`rpeek`)이 있으면 고리는 이미 걸렸다** (2026-08-24 사용자 피드백으로
+        #    생긴 자리). 「1위는 …」은 «페이오프가 몇 번째인가»로 거는 장치고, 예고 컷은
+        #    «끝까지 보면 무엇을 얻나»를 선생님이 직접 말한다 — 같은 일을 더 세게 한다.
+        #    실제로 둘을 같이 두니 자리가 겹쳐서 사용자가 「1위는」 컷을 뺐다.
+        #    🔴 조건: 예고 컷이 훅·약속 구간에 있어야 한다. 본문 한가운데 있으면 고리가 아니다.
+        _peek_lead = any(c.get("rpeek") and c.get("seg") in ("H", "P") for c in cuts)
+        if not _peek_lead and not any(any(k in t for k in toks) for t in lead):
             err.append(f"S22 열린 고리 없음 — 훅·약속 **자막**에 {' 또는 '.join('«%s»' % t for t in toks)} "
                        f"가 나와야 한다. 페이오프가 **어디 있는지** 미리 알려주는 게 F3 의 리텐션 "
                        f"엔진이다. `{kind}` 는 서열이 아니라 **위치**로 건다 (ADR-0021)"
@@ -1388,7 +1425,12 @@ def check(folder):
     #    훅을 일부러 짧게 쪼개면 앞 절반 평균이 떨어져서 «가속했는데 규칙에 걸리는» 일이 난다
     #    (parent 1호에서 실제로 났다: 훅을 2컷으로 쪼개니 앞 3.25 · 뒤 3.82 로 실패).
     #    가속은 «이야기가 조여드는 것»이고 그건 본문의 일이다.
-    _body = [c for c in cuts if c.get("seg") == "B"]
+    # 🔴 **연구 컷은 가속 계산에서 뺀다** (2026-08-24 · ADR-0047·0048). 가속은 «이야기가
+    #    조여드는가»의 축인데 연구 구간은 이야기 밖 해설이고, 설명 문장이라 본래 길다
+    #    (마트편 실측: 이야기 줄 평균 1.4초 · 연구 줄 평균 2.5초). 섞어 재면 연구를 넣는
+    #    편마다 «뒤 절반이 길다»가 뜨고, 그걸 피하려면 근거를 잘라야 한다 — 규칙이
+    #    내용을 깎게 만드는 자리다. S7·S42·S52 를 뺀 것과 같은 판정.
+    _body = [c for c in cuts if c.get("seg") == "B" and not c.get("rcard")]
     if len(_body) >= 4:
         _secs = [float(c.get("sec") or 0) for c in _body]
         _h = (len(_secs) + 1) // 2                 # 앞 절반(홀수면 앞이 하나 더)
@@ -1602,6 +1644,11 @@ def check(folder):
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막이 비었다")
                 continue
             w = cap_width(t)
+            # 연구 컷은 두 줄까지 (CAP_WIDTH_RCARD) — 위 상수 주석 참고
+            _w_new = ((_episode_date(folder) or CAP_WIDTH_CUTOFF) >= CAP_WIDTH_CUTOFF
+                      or _slug in RESEARCH_LANDING_OPTIN)
+            _wmax = (CAP_WIDTH_RCARD if c.get("rcard")
+                     else (CAP_WIDTH_MAX if _w_new else CAP_WIDTH_OLD))
             # 목소리를 얹는 편은 «말하는 시간»이 기준이라 상한이 내려간다 (CAP_WIDTH_VOICED 주석)
             # 🔴 **상한은 «그 줄의 자리»에서 파생한다** (2026-08-18 · 병행 세션 제안).
             # 고정 13 은 «자리 2.5초»에서 역산한 값이라, 자리가 그보다 길면 멀쩡한 문장을 막는다
@@ -1626,17 +1673,17 @@ def check(folder):
                 # 음성이 붙으면 `fit-to-voice` 가 자리를 늘려 해소한다 — 지금 막으면
                 # `S32`(자리 ≤3초)와 함께 폭을 16.5 로 조여 **사용자가 고른 문장을 반려**한다.
                 # 반려는 화면 한 줄 한계(19)만 한다.
-                if soft < w <= CAP_WIDTH_MAX:
+                if soft < w <= _wmax:
                     print(f"   🔺 S13 컷{c.get('n')}.vo[{i}] 폭 {w:.1f} — 지금 자리({slot:.1f}초)엔 "
                           f"{soft} 까지다. 음성을 구우면 자리가 늘어 해소되지만, 그만큼 편이 길어집니다")
-                wmax = CAP_WIDTH_MAX
+                wmax = _wmax
             else:
-                wmax = CAP_WIDTH_MAX
+                wmax = _wmax
             if w > wmax:
-                why = ("목소리를 얹는 편이라 «읽는 시간」이 아니라 «말하는 시간»이 기준이다 "
-                       f"(발화 ≈ 폭×{SPEECH_A:.3f}+{SPEECH_B:.2f}초 → 폭 {wmax:.0f} 이 자리 2.5초다)"
-                       if meta.get("voiced") else
-                       "넘치면 박스가 두 줄이 되거나 화면 밖으로 나간다")
+                why = (f"연구 자막은 두 줄까지다 — 세 줄로 꺾인다 (실측 한 줄 한계 {CAP_WIDTH_MAX})"
+                       if c.get("rcard") else
+                       f"넘치면 자막이 **두 줄로 꺾인다** (실측: {CAP_WIDTH_MAX} 는 한 줄 · "
+                       f"14.7 은 두 줄 · `.cap` 7.4cqw · 상자 907px)")
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막 폭 {w:.1f} — {wmax} 이하여야 한다 "
                            f"(한글 1.0 · 공백 {CAP_W_SPACE} · 라틴 {CAP_W_LATIN} 단위. "
                            f"{why}): {t!r} ({len(t)}자)")
@@ -1860,9 +1907,6 @@ def check(folder):
     #   뺐던 이유(착지를 button 이 겸한다)는 투표에만 걸리는 말이었다.
     #   신설일 이전 재고는 면제(S54 와 같은 장치) — 다만 사용자가 지목한 두 편은
     #   RESEARCH_LANDING_OPTIN 으로 승격한다.
-    # 🔴 NFC 로 맞춰서 비교한다 — macOS 파일시스템은 한글을 NFD 로 돌려주고(listdir·glob),
-    #    소스의 리터럴은 NFC 다. 정규화를 빼면 «같은 글자인데 안 같은» 조용한 실패가 된다.
-    _slug = unicodedata.normalize("NFC", os.path.basename(os.path.normpath(folder)))
     _res_land = (_slug in RESEARCH_LANDING_OPTIN
                  or (_episode_date(folder) or RESEARCH_CUTOFF) >= RESEARCH_CUTOFF)
     if _res_land and landing != "research":

@@ -38,6 +38,11 @@ import subprocess
 import sys
 
 GAP = 0.15          # 줄 사이 숨 — 이게 없으면 다음 자막이 말 끝에 붙어 급하게 들린다
+# 🔴 **쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다** (2026-08-24 · ADR-0049).
+#    `gen-voice-onetake.py` 가 `voice/.gaps.json` 에 줄별 실측 간격을 남긴다.
+#    없으면 GAP 으로 떨어진다(옛 동작). 문장 한가운데서 끊긴 줄은 실측이 0 에 가까워
+#    두 조각이 이어 들리고, 어절 끝에서 끊긴 줄은 화자가 쉰 만큼 그대로 쉰다.
+GAP_MIN, GAP_MAX = 0.04, 0.40   # 너무 붙으면 자막이 깜빡이고, 너무 길면 편이 늘어진다
 MIN_SLOT = 0.9      # 아주 짧은 말도 이만큼은 화면에 남는다 (읽을 시간)
 CLIP_SEC = 5.04     # Kling 실측 (5.0 이 아니다)
 # 🔴 **아래 둘은 폐지된 보정을 가리킨다** (2026-08-18 · ADR-0032 ③).
@@ -77,6 +82,11 @@ def main():
 
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
     squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
+    try:
+        _gaps = json.loads(open(os.path.join(a.folder, "voice", ".gaps.json"),
+                               encoding="utf-8").read())
+    except Exception:
+        _gaps = {}                      # 없으면 옛 동작(상수 GAP)
     for c in d.get("cuts", []):
         ls = lines_of(c)
         slots = []
@@ -86,7 +96,9 @@ def main():
                 missing.append(f"{c['n']}-{i}")
                 slots.append(None)
             else:
-                slots.append(round(max(MIN_SLOT, dur(p) + GAP), 2))
+                _g = _gaps.get(f"{c['n']}-{i}")
+                _g = GAP if _g is None else min(GAP_MAX, max(GAP_MIN, float(_g)))
+                slots.append(round(max(MIN_SLOT, dur(p) + _g), 2))
         # 음성이 없는 줄은 **남은 자리를 나눠 갖는다** — 0 으로 두면 자막이 안 보인다.
         known = [s for s in slots if s is not None]
         fill = round(max(MIN_SLOT, sum(known) / max(1, len(known))), 2) if known else 2.0

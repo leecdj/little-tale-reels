@@ -56,6 +56,17 @@ except ImportError:
             sys.exit(subprocess.run([py] + sys.argv, env=env).returncode)
     sys.exit("❌ Pillow/numpy 를 가진 파이썬을 못 찾았습니다: pip install pillow numpy")
 
+def _is_asset(folder):
+    """meta.json 이 `kind: "asset"` 이면 피드 캐러셀이 아니라 문서다 (ADR-0048)."""
+    import json as _json
+    try:
+        with open(os.path.join(folder, "meta.json"), encoding="utf-8") as fh:
+            m = _json.load(fh)
+        return isinstance(m, dict) and m.get("kind") == "asset"
+    except (OSError, ValueError):
+        return False
+
+
 CANVAS_W = 1080
 CANVAS_H = 1350   # 4:5 — 인스타 피드·그리드 규격 (2026-08-07 전환)
 # 프로필 그리드는 3:4로 자른다. 1350×3/4 = 1012.5 → 좌우 각 (1080-1012.5)/2 ≈ 34px 이 잘린다.
@@ -90,6 +101,11 @@ CAP_X = (86, 993)
 #    박스가 사라져 «잉크»를 잰다: 1줄 잉크 57~61px · 아랫변 1458~1460 (14장 실측).
 #    2줄이면 줄간(5.8cqw×1.34≈84px)이 더해져 ≈145px — 상한 110 이 그 사이를 가른다.
 CAP_BOTTOM = 1459
+# 🔴 **연구 프레임의 자막은 더 아래다** (2026-08-24). `.frame.rc .cap{bottom:15%}` 로
+#    이야기 자막(`bottom:23%`)보다 8%p = 154px 내려간다 — 연구 카드가 차지한 자리를
+#    비켜주려고 그렇게 설계된 것이다(ADR-0043). 실측 잉크 아랫변 1608~1610.
+#    이 검사가 연구 프레임까지 오게 된 건 2026-08-24 부터다(그전엔 `continue` 로 빠졌다).
+CAP_BOTTOM_RC = 1611
 # 🔴 T11 v3 (2026-08-21 C안): 폰트 5.8→7.4cqw — 한 줄 높이 59→75, 1·2줄 경계 110→140.
 CAP_H1 = 75
 CAP_TOL = 8          # 반올림·안티에일리어싱 여유
@@ -118,6 +134,10 @@ ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 
 TTL_Y = (0, 330)   # 🔴 180 → 330 (2026-08-18). 제목 «글자»를 인스타 상단 안전선(200px)
                    #    아래로 내리자 띠가 y318 까지 내려왔다. 렌더는 멀쩡한데 앱에서만
                    #    잘려 안 보이던 문제다 — 사용자 지적 "릴스로 올리니 상단이 잘린다".
+# 🔴 **두 줄 제목은 띠가 더 두껍다** (2026-08-24 · S20 TITLE_LINES · `.ttl.two`).
+#    209(padding) + 2×112(8cqw × 1.3) + 37(padding) ≈ 470. 여유를 두고 490 으로 잡는다.
+#    한 줄 편은 330 그대로다 — 두 줄인지는 `meta.title` 에 `//` 가 있는지로 안다.
+TTL_Y2_MAX = 490
 TTL_SAFE_TOP = 200            # 인스타 릴스 상단 UI 안전선 (실측 출처 2026-08-18: 108 최소·200 권장)
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
@@ -275,7 +295,10 @@ def check(folder):
     solid = [(n, bg) for n, bg, share in bgs if share >= 0.20]
     for (n1, b1), (n2, b2) in zip(solid, solid[1:]):
         if n2 == n1 + 1 and b1 == b2:
-            fails.append(f"R5 배경 중복: {n1}장과 {n2}장이 같은 배경색 {b1}")
+            # 🔴 자산(문서)은 제외한다 (2026-08-24 · ADR-0048). R5 는 «스와이프로 장이 갈리는가»를
+            #   보는 규칙인데, DM·인쇄로 나가는 한 편짜리 문서는 배경이 이어지는 게 정상이다.
+            if not _is_asset(folder):
+                fails.append(f"R5 배경 중복: {n1}장과 {n2}장이 같은 배경색 {b1}")
 
     # 🔴 규칙 R7(훅 레이아웃 일치)은 2026-08-19 삭제됐다 — ADR-0038.
     #   하루도 못 갔다. mtime 휴리스틱이라 «내용이 바뀌었나»가 아니라 «파일이 새로운가»만 본다.
@@ -420,6 +443,23 @@ def check_reel(folder):
     if os.path.exists(sj):
         try:
             fmt = (json.load(open(sj, encoding="utf-8")).get("meta") or {}).get("format")
+        except (OSError, ValueError):
+            pass
+    # 제목이 두 줄인가 — 띠 높이 상한이 갈린다 (R11-6)
+    _ttl2 = False
+    if os.path.exists(sj):
+        try:
+            _ttl2 = "//" in str(((json.load(open(sj, encoding="utf-8")).get("meta") or {})
+                                 .get("title") or ""))
+        except (OSError, ValueError):
+            pass
+    _ttl_max = TTL_Y2_MAX if _ttl2 else TTL_Y[1]
+    # 제목에 `==강조==` 가 있으면 띠 안의 코랄은 정상이다 (R11-11)
+    _ttl_emph = False
+    if os.path.exists(sj):
+        try:
+            _ttl_emph = "==" in str(((json.load(open(sj, encoding="utf-8")).get("meta") or {})
+                                     .get("title") or ""))
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
@@ -619,13 +659,19 @@ def check_reel(folder):
                 elif lx1 > RC_X_MAX:
                     fails.append(f"R11-7 연구 카드 폭: {p} x{lx0}~{lx1} — 오른쪽 한계는 "
                                  f"x{RC_X_MAX} 다. 선생님이 릴스 버튼 열로 밀려났다")
-                continue
-            if ly0 < LST_Y[0] or ly1 > LST_Y[1]:
+                # 🔴 **여기서 `continue` 하지 않는다** (2026-08-24). 옛 코드는 연구 프레임의
+                #    가운데 덩어리만 보고 빠져나가 **자막 검사를 통째로 건너뛰었다** —
+                #    R11-2(자막 없음)·R11-3(두 줄)·R11-4(색)·R11-11(강조) 전부.
+                #    실측: 마트편 연구 자막 다섯 줄이 두 줄로 꺾였는데 게이트가 «통과»를 냈다.
+                #    연구 구간은 설명이라 자막이 제일 긴 자리인데 하필 거기만 안 보고 있었다.
+            # 🔴 연구 프레임은 리스트 판 검사를 안 받는다 — 가운데 덩어리가 판이 아니라
+            #    연구 카드다. 하지만 아래 **제목·자막 검사는 받는다** (위 주석).
+            elif ly0 < LST_Y[0] or ly1 > LST_Y[1]:
                 fails.append(f"R11-7 리스트 판 위치: {p} y{ly0}~{ly1} — 규격은 y{LST_Y[0]}~{LST_Y[1]}. "
                              f"제목·자막과 겹치지 않는 창이다. 항목이 5개를 넘었는지 확인하라 "
                              f"(check-storyboard.py LIST_MAX)")
                 continue
-            if lx0 < LST_X[0] - CAP_TOL or lx1 > LST_X[1] + CAP_TOL:
+            elif lx0 < LST_X[0] - CAP_TOL or lx1 > LST_X[1] + CAP_TOL:
                 fails.append(f"R11-7 리스트 판 폭: {p} x{lx0}~{lx1} — 규격은 x{LST_X[0]}~{LST_X[1]}. "
                              f"오른쪽 ~14%는 인스타 버튼 열이 덮는다")
                 continue
@@ -663,6 +709,18 @@ def check_reel(folder):
         #    위 ~ CAP_TOP_MIN)을 뺀다 (2026-08-21 실측: «268» y1311~1333 이 8px 걸렸다).
         if p in badge_frames:
             emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False
+        # 🔴 **제목 강조도 코랄이다** (2026-08-24 사용자 «3가지는 강조되도록 주황색으로»).
+        #    자막에만 열려 있던 `==강조==` 를 제목 띠에도 열었으므로(brTitle) 띠 안의
+        #    코랄은 정상이다 — 안 빼면 강조를 쓴 편의 **본문 프레임 전부**가 오탐된다
+        #    (거짓말 실측 16장). 리스트 판·연구 배지를 뺀 것과 같은 처리다.
+        #    🔴 띠 «안»만 뺀다 — 띠 밖으로 새어 나온 코랄은 여전히 잡힌다.
+        if _ttl_emph:
+            emph[0:_ttl_max + 1, :] = False
+        # 🔴 **연구 카드에도 코랄이 있다** — 저널 점(`.jr b`)·수치(`.bar .vl` #D65A34)·
+        #    강조 행(`.rw.hi .n`). 카드는 자막 «위»에 통째로 있으므로 자막 밴드 위를
+        #    전부 뺀다 (2026-08-24 실측: y574~584 의 저널 점이 여섯 프레임을 반려시켰다).
+        if p in rcard_frames:
+            emph[0:CAP_BOTTOM_RC - CAP_H_MAX, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
@@ -672,11 +730,12 @@ def check_reel(folder):
                              f"(밴드 y{band_top}~{CAP_BOTTOM}) — 자막이 두 줄이 됐거나 "
                              f"넘쳤다. 폭 상한(check-storyboard CAP_WIDTH_VOICED)을 보라")
 
-        if ty1 > TTL_Y[1]:
-            fails.append(f"R11-6 제목 띠가 규격보다 두껍다: {p} y{ty0}~{ty1} — 한 줄이면 아랫변이 "
-                         f"y180 이다(상한 {TTL_Y[1]}). 원인은 둘 중 하나다: ① 제목이 두 줄이 됐다 "
-                         f"(check-storyboard.py TITLE_MAX 로 글자수를 줄여라) ② 띠에 **닿는** 다른 "
-                         f"요소가 생겼다 — 떨어져 있으면 R11-5 가 잡지만 닿으면 여기로 온다")
+        if ty1 > _ttl_max:
+            fails.append(f"R11-6 제목 띠가 규격보다 두껍다: {p} y{ty0}~{ty1} — 이 편은 제목이 "
+                         f"{'두' if _ttl2 else '한'} 줄이라 상한이 {_ttl_max} 다. 원인은 둘 중 "
+                         f"하나다: ① 제목 줄이 하나 더 꺾였다 (check-storyboard.py "
+                         f"TITLE_MAX{'_2' if _ttl2 else ''} 로 글자수를 줄여라) ② 띠에 **닿는** "
+                         f"다른 요소가 생겼다 — 떨어져 있으면 R11-5 가 잡지만 닿으면 여기로 온다")
             continue
         # 🔴 폭 100% 검사가 「규칙이 조용히 삼켜졌나」를 잡는 자리다. 2026-08-17 에 CSS 주석
         #    오류로 스크림 규칙이 통째로 사라졌는데 게이트가 통과를 냈다 — 그때는 게이트가
@@ -729,9 +788,10 @@ def check_reel(folder):
         #   ③ 중앙 — 폭도 세로도 맞는데 치우쳤다면 그건 위치가 틀린 것이다.
         # 🔴 「윗변이 CAP_TOP_MIN 아래인가」는 이제 R11-5(중간 지대)가 본다 — 여기 남겨두면
         #    같은 위반을 두 곳에서 판정하게 되고, 진단 메시지가 갈린다.
-        if abs(y1 - CAP_BOTTOM) > CAP_TOL:
+        _cap_bottom = CAP_BOTTOM_RC if p in rcard_frames else CAP_BOTTOM
+        if abs(y1 - _cap_bottom) > CAP_TOL:
             fails.append(
-                f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{CAP_BOTTOM} "
+                f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{_cap_bottom} "
                 f"고정이다 (±{CAP_TOL}). 더 내려갔으면 **자막 밑에 다른 게 그려진 것**이다 "
                 f"(캐릭터 스티커·워터마크). 인스타 UI 가 하단 18%를 덮으므로 못 옮긴다 (REEL-GRAMMAR §5)")
             continue
@@ -782,9 +842,21 @@ def main():
     ap.add_argument("--reel", action="store_true",
                     help="릴스 프레임(frames/f-*.png)을 자막 1종 규격으로 검수한다 (T11)")
     ap.add_argument("--quiet", action="store_true")
+    # 🔴 피드에 안 들어가는 판은 규격이 다르다 (2026-08-24 · ADR-0048 · DM 자산 A4).
+    #    상수를 느슨하게 푸는 대신 **부르는 쪽이 기대치를 말하게** 한다 — 기본값은 그대로라
+    #    카드뉴스는 지금까지와 똑같이 1080×1350 으로 판정된다.
+    ap.add_argument("--canvas", metavar="WxH",
+                    help="기대 캔버스 (기본 1080x1350). 예: --canvas 1080x1527")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
         sys.exit(2)
+    if a.canvas:
+        global CANVAS_W, CANVAS_H
+        try:
+            w, h = (int(x) for x in a.canvas.lower().split("x"))
+        except ValueError:
+            sys.exit(f"❌ --canvas 형식은 WxH 다: {a.canvas!r}")
+        CANVAS_W, CANVAS_H = w, h
 
     name = os.path.basename(a.folder.rstrip("/"))
 
