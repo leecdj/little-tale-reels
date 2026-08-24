@@ -370,7 +370,17 @@ def build(folder, only=None):
         starts = "\n".join(
             f"· {EN.get(k, k)}: {v[0]} — and in the clip this face will pass through: {v[1]}"
             for k, v in fs.items())
-        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items())
+        # 🔴 **장면에 없는 배우는 클립 지시에서도 뺀다** (2026-08-24). `faces()` 가
+        #    `speaker=parent` 편에서 엄마를 항상 넣어서, 「어른은 프레임에 넣지 않는다」고
+        #    쓴 컷0 의 shift 에 「the MOTHER: 입이 벌어진다」가 들어가 있었다 —
+        #    그 줄이 Kling 프롬프트로 가면 **없던 엄마를 만들어낸다.** 클립을 태우기
+        #    직전에 잡았다.
+        #    🔴 같은 판정을 오늘 **세 곳**에서 고쳤다: `cast_block`(서명) ·
+        #    `gen-scenes.sh`(참조 시트) · 여기(클립 표정). 한 곳을 고칠 때 나머지를
+        #    안 세면 반드시 남는다 — 판정을 옮길 땐 **그 판정을 쓰는 곳을 전부 센다.**
+        _here = str(c.get("scene", "")) + str(c.get("motion", ""))
+        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items()
+                          if k == "밀리" or k in _here)
 
         # 🔴 **화풍을 맨 앞으로** (2026-08-24 실측). STYLE_ANCHOR 가 50줄 프롬프트의
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
