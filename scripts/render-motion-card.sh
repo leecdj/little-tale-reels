@@ -80,6 +80,13 @@ if not any(s.get("type") == "top5" for s in slides):
 #    읽는 건 **새로 뜬 한 행뿐**이다. 그리고 못 읽어도 마지막 «꽉 찬 판»이 전부 돌려준다.
 #    그래서 초당 18자로 올리고 상한을 2.5초로 내렸다 (25.0 → 약 18초).
 HOOK_SEC, FULL_SEC, CTA_SEC = 1.4, 2.8, 2.6
+# 🔴 커버 — 그리드 썸네일용 정지 한 장. 영상 맨 앞에 **1프레임만** 선다
+#    (0.05초 · 30fps 에서 1~2프레임). 릴스 트랙이 2026-08-19 에 쓴 수법과 같다
+#    (ADR-0032 ④ · compose-reel.sh COVER_FRAMES=1 — 「영상 들어가자마자 재생되도록」).
+#    왜 필요한가: 프로필 그리드는 위아래 20% 를 자르는데(EXTERNAL-FACTS.md:31)
+#    본판 제목이 y=129~275 라 통째로 잘려 나간다. 실측하면 그리드에 나가던 건
+#    「빈 하늘색 사각형 + 머리카락 끝」이었다. 커버만 제목을 안전대 안으로 내린다.
+COVER_SEC = 0.05
 ROW_MIN, ROW_MAX, CPS = 1.5, 2.5, 18.0
 # 🔴 가속 — 뒤로 갈수록 짧아져야 텐션이 오른다 (check-storyboard S50 과 같은 취지).
 #    마지막 행이 제일 길면 완주 직전에 놓친다. 첫 행 1.0 → 끝 행 0.85 로 선형.
@@ -95,6 +102,11 @@ for i, s in enumerate(slides):
         frames.append({"slide": i, "sec": round(CTA_SEC / SPEED, 2), "why": "CTA"})
         continue
     items = s.get("items") or []
+    # 🔴 순서·장수가 템플릿 motionFrames() 와 **같아야** 한다. 커버도 거기서
+    #    `if (!out.length)` 로 첫 top5 판에만 한 번 붙는다 — 한쪽만 고치지 말 것.
+    if not frames:
+        frames.append({"slide": i, "upto": 0, "tail": False, "cover": True,
+                       "sec": COVER_SEC, "why": "커버 (그리드 썸네일 · 1프레임)"})
     frames.append({"slide": i, "upto": 0, "tail": False,
                    "sec": round(HOOK_SEC / SPEED, 2), "why": "제목"})
     last = max(1, len(items) - 1)
@@ -224,7 +236,19 @@ ffmpeg -y -f concat -safe 0 -i "$LIST" -t "$TOT" \
   -vf "fps=30,format=yuv420p,setsar=1" -c:v libx264 -preset medium -crf 20 \
   -movflags +faststart "$MP4" >/dev/null 2>&1 || { echo "❌ ffmpeg 실패"; exit 1; }
 
+# 🔴 커버를 파일로도 남긴다 (2026-08-25). Buffer API 는 프레임 오프셋만 받지만
+#    사람이 인스타 앱에서 올릴 때는 「커버 사진」을 이미지로 고른다 — 그 경로용이다.
+#    릴스 트랙도 같은 걸 한다 (render-reel-frames.sh:363).
+cp "$OUT/f-0.png" "$DIR/cover.png"
+
 DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$MP4" | cut -c1-5)"
 SIZE="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$MP4")"
 echo "✅ $MP4 — ${SIZE} · ${DUR}초 · 프레임 ${N}장 · 크레딧 0원"
+echo "   🖼  $DIR/cover.png — 커버(영상 첫 프레임과 같은 장)"
+
+# ── 6. BGM ────────────────────────────────────────────────────────
+# 🔴 ADR-0020 은 «음원 없이 게시»를 **기각**했다(「무음 릴스는 도달에서 불리하고」).
+#    모션판은 대사가 없어서 compose-reel 의 더킹 경로를 못 타므로 여기서 따로 입힌다.
+#    실패해도 편을 죽이지 않는다 — 무음 mp4 는 이미 나와 있고, BGM 은 뒤에 다시 붙일 수 있다.
+"$ROOT/scripts/add-motion-bgm.sh" "$DIR" || echo "⚠️ BGM 실패 — 무음 상태로 남습니다"
 echo "   👤 픽셀로 못 보는 것 — 행이 채워지는 리듬은 눈으로 봐야 한다"
