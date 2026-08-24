@@ -685,6 +685,13 @@ def check_reel(folder):
         #    읽힌다. 나중에 카드가 같은 코랄로 숫자를 채우는 게 이 장치의 전부다.
         if _tease_band:
             emph[_tease_band[0]:_tease_band[1] + 1, :] = False
+        # 🔴 **제목 띠도 뺀다** (2026-08-24 · ADR-0049). 제목 앞줄이 금색(`#F5C542`)이 되면서
+        #    그 글자의 **안티에일리어싱 가장자리**가 코랄 판정 범위에 들어간다 —
+        #    실측 (192,154,57): R191~255 · G67~157 · B36~126 안이다. 16개 프레임이 그걸로 막혔다.
+        #    리스트 판 `.now` · 연구 배지 · 연구 티저에 이은 **네 번째** 자리다.
+        #    상수가 아니라 **이 프레임에서 실제로 잰 제목 띠**를 뺀다(bands[0]) — CSS 를 옮겨도 안 깨진다.
+        if bands:
+            emph[bands[0][0]:bands[0][1] + 1, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())

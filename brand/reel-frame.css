@@ -456,13 +456,16 @@
    🔴 이 넷은 서로 물려 있다: 띠 높이·자막 위치·카드 상하·선생님 폭. 하나를 바꾸면
       나머지를 **픽셀로 다시 계산**해라. % 만 만지면 또 셋이 같이 깨진다. */
 .frame.rc .cap{bottom:15%}
-.frame.rc .rcard{left:4.5%;right:27%;top:19.5%;bottom:28%}
+/* 🔴 19.5% → 27.5% (2026-08-24 · ADR-0049). 제목 띠가 커져 y495(25.8%)까지 내려왔는데
+   카드가 19.5% 에서 시작해 **겹쳤다** — R11-5 가 제목+카드를 한 덩어리로 읽었다.
+   ADR-0049 에서 티저는 29.5% 로 내렸으면서 카드는 안 내렸다(딸린 상수를 또 놓쳤다). */
+.frame.rc .rcard{left:4.5%;right:27%;top:27.5%;bottom:28%}
 .frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
-.rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
   padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
   /* 🔴 한글은 낱말 안에서 끊지 않는다 — 보드가 좁아지자 «말한 / 다» 로 갈라졌다. */
