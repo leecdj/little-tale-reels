@@ -47,8 +47,24 @@ spec = importlib.util.spec_from_file_location("ad", os.path.join(ROOT, "scripts"
 ad = importlib.util.module_from_spec(spec); spec.loader.exec_module(ad)
 vmap = json.load(open(os.path.join(ROOT, "brand/acting-map.json"), encoding="utf-8"))
 d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8"))
-SHEET = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
-         "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
+# 🔴 화풍이 2D → 3D 로 옮겨졌다 (2026-08-24 · ADR-0050). **참조가 화풍을 지배하므로**
+#    여기서 2D 시트를 붙이면 3D 캐스팅을 만들어 놓고도 장면이 2D 로 나온다.
+#    3D 시트가 있는 배우는 3D 를 쓰고, 아직 없는 배우(아빠·오냐)는 2D 로 폴백한다.
+#    🔴 폴백은 «안전»이 아니라 **화풍이 섞이는 자리**다 — 한 편에 3D 밀리와 2D 아빠가
+#    같이 나오면 합성으로 보인다. 아래 MIXED 경고가 그걸 알린다.
+SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png",
+            "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
+SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
+            "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
+def sheet_of(w):
+    """3D 가 있으면 3D, 없으면 2D. 없는 배우는 None."""
+    if w in SHEET_3D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_3D[w])):
+        return SHEET_3D[w], "3D"
+    if w in SHEET_2D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_2D[w])):
+        return SHEET_2D[w], "2D"
+    return None, None
+SHEET = SHEET_3D
+_styles = set()
 for c in d.get("cuts", []):
     if c.get("kind") != "scene":
         continue
@@ -56,11 +72,15 @@ for c in d.get("cuts", []):
         who = list((ad.faces(vmap, d, c) or {}).keys())
     except Exception:
         who = ["밀리"]
-    refs = [f"brand/assets/character/{SHEET[w]}" for w in who
-            if w in SHEET and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET[w]))]
+    refs = []
+    for w in who:
+        _sh, _st = sheet_of(w)
+        if _sh:
+            refs.append(f"brand/assets/character/{_sh}"); _styles.add(_st)
     # 🔴 참조가 하나도 없으면 밀리라도 붙인다 — «참조 없음»이 이 스크립트가 막는 사고다
     if not refs:
-        refs = ["brand/assets/character/milli-cut.png"]
+        _sh, _st = sheet_of("밀리")
+        refs = [f"brand/assets/character/{_sh}"]; _styles.add(_st)
     # 🔴 `cuts[].refExtra` — **표류한 컷의 구제책**. 캐릭터 시트는 «인물»만 잡는데,
     #    와이드 컷은 시트를 붙여도 눈 스타일·색이 갈린다(마트편 컷7 실측). 그럴 때
     #    **같은 편에서 잘 나온 컷**을 참조에 더하면 그 편의 확정된 화풍이 앵커가 된다.
@@ -68,6 +88,16 @@ for c in d.get("cuts", []):
     if extra and os.path.exists(os.path.join(ROOT, extra)):
         refs.append(extra)
     print(f"{c['n']}\t{','.join(refs)}\t{'·'.join(who)}")
+# 🔴 화풍이 섞였나 (2026-08-24 · ADR-0050). 3D 배우와 2D 배우가 한 편에 같이 나오면
+#    «합성»으로 보인다. 참조가 화풍을 지배하므로 이건 프롬프트로 못 덮는다 —
+#    그 배우의 3D 시트를 먼저 만들어야 한다. stderr 로 낸다(stdout 은 컷 표다).
+if len(_styles - {None}) > 1:
+    print("⚠️  화풍이 섞였다 — 이 편에 3D 배우와 2D 배우가 같이 나온다. "
+          "3D 시트가 없는 배우: " + ", ".join(sorted(
+              w for w in {w for c in d.get("cuts", []) if c.get("kind") == "scene"
+                          for w in ((ad.faces(vmap, d, c) or {}).keys())}
+              if sheet_of(w)[1] == "2D")) +
+          " → brand/assets/character/3d/ 에 만들어라 (ADR-0050 §만드는 법)", file=sys.stderr)
 PYEOF
 )"
 
