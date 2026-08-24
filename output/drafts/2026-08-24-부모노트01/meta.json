@@ -5,5 +5,8 @@
   "keyword": "노트",
   "title": "리틀테일 부모 노트 01 — 아이가 무너질 때 하는 말",
   "note": "ADR-0050 · 모션판 세 편의 댓글 키워드 「노트」 에 보내는 PDF. 🔴 15문장은 세 편 slides.json 의 items[].alt 에서 떠 온다 — 손으로 옮기면 갈린다. 인용은 전부 원문 직접 확인(EXTERNAL-FACTS 2026-08-24 행) 이고 쪽수를 적었다. 한계는 뒤로 몰지 않고 **같은 장에** 둔다.",
-  "kind": "asset"
+  "kind": "asset",
+  "dm_url": "https://pub-78ff13b259aa493f9521e5918d142d1f.r2.dev/note/little-tale-parent-note-01-9d5f8727.pdf",
+  "dm_note": "댓글 키워드 「노트」 에 이 링크를 DM 으로 보낸다. 🔴 URL 에 내용 해시가 박혀 있어 **PDF 를 다시 구우면 링크가 바뀐다** — 재렌더했으면 upload-r2.py 를 다시 돌리고 여기를 갱신할 것. 옛 링크는 옛 판을 계속 내준다.",
+  "artifact_url": "https://claude.ai/code/artifact/b147d5ea-f57e-4b3f-9882-c1c8afd75918"
 }
