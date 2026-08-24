@@ -845,6 +845,24 @@ d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
 d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
 d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)')")" | grep -c 'S60')" "^0$"
 
+echo "▶ S50 가속은 연구 컷을 빼고 잰다 (2026-08-24)"
+# 🔴 연구 카드 길이는 «막대·출처가 몇 줄이냐»가 정하지 이야기 텐션이 아니다.
+#    본문 뒤쪽에 긴 연구 컷을 넣으면, 근거를 성실히 넣을수록 가속 규칙에 걸렸다.
+t "뒤쪽 긴 연구 컷은 가속을 안 깬다 (S50)" \
+  "$(echo "$(run "$(mk s50_rc '
+_b=[c for c in cuts if c["seg"]=="B"]
+for c,v in zip(_b,[3.6,2.8,2.6,3.0]): c["sec"]=v
+cuts.append(dict(_b[-1], n=90, seg="B", sec=4.6, rcard=True, vo=["연구 한 줄이에요"]))
+d["meta"]["research"]={"journal":"J · 2014","q":"질문","bars":[{"name":"가","val":"1%","pct":10}],"src":"출처"}
+')")" | grep -c 'S50')" "^0$"
+# 같은 배치인데 연구 컷이 «보통 컷»이면 여전히 잡아야 한다 — 면제가 너무 넓지 않은지 본다
+t "보통 컷이 뒤에서 길면 여전히 잡는다 (S50)" \
+  "$(run "$(mk s50_plain '
+_b=[c for c in cuts if c["seg"]=="B"]
+for c,v in zip(_b,[3.6,2.8,2.6,3.0]): c["sec"]=v
+cuts.append(dict(_b[-1], n=90, seg="B", sec=4.6, vo=["보통 자막이에요"]))
+')")" "S50 본문 뒤 절반이"
+
 echo "▶ S20 제목 두 줄 · 훅 크기 (2026-08-24 · ADR-0049)"
 # 🔴 앞줄 14자 · 뒷줄 7자 · 한 줄로 쓰면 8자. 레퍼런스 실측(글자 113px)에 맞춘 값이라
 #    글자수를 늘리면 두 줄로 꺾여 띠 높이(TTL_Y 560)가 무너진다 — CSS 와 계약 관계.

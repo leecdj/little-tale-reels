@@ -119,6 +119,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   /* 🔴 첫 연구 컷에만 선생님 라벨을 붙인다 — 여섯 컷 내내 떠 있으면 잡음이다. */
   const _rc1 = (cuts || []).findIndex(x => x.rcard);
   const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 연구 티저 — 실물(reel-frame.html)과 **같은 파생**이어야 한다 (2026-08-24 · ADR-0048 §3).
+     미리보기에만 없으면 「승인한 것과 나가는 것이 다르다」가 된다. */
+  const _tease = (R && _rc1 > 0) ? buildResearchTeaser(R, esc) : "";
+  const tease = (i) => (i < _rc1 ? _tease : "");   /* 원본 = brand/reel-frame.js */
 
   cuts.forEach(c=>{
     h+=`<div class="cut"><div class="bar">
@@ -140,7 +144,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     /* 🔴 고정 제목은 **본문 컷 전부**에 얹힌다 — 실물과 같아야 한다 (2026-08-17).
        미리보기가 실물에 없는 걸 보여줘서 1호가 잘못 통과했다. 그 반대도 똑같이 사고다. */
     if(c.rcard){
-      h+=`<div class="frame s rc">${m.title?`<div class="ttl">${esc(m.title)}</div>`:""}${rcard(cuts.indexOf(c))}
+      h+=`<div class="frame s rc">${buildTitle(m, esc)}${rcard(cuts.indexOf(c))}
         ${capText?`<div class="cap">${esc(capText)}</div>`:""}</div>
       <div class="spec"><div class="row"><span class="k">연구</span>카드 프레임 — 장면 그림 없음</div>
       ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"자막"}</span><b>${esc(txt(v))}</b></div>`).join("")}
@@ -150,7 +154,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     h+=`<div class="frame s"><img src="${src}" alt=""
         onerror="if(this.dataset.f){this.parentNode.classList.add('todo');this.remove()}
                  else{this.dataset.f=1;this.src='${card}'}">
-      ${m.title?`<div class="ttl">${esc(m.title)}</div>`:""}
+      ${buildTitle(m, esc)}${tease(cuts.indexOf(c))}
       ${listPanel(c.rank||0, !c.rank && cuts.indexOf(c) > cuts.reduce((m,x,i)=>x.rank?i:m,-1))}
       ${(m.density&&m.density.badge&&ls.map(txt).join("").replace(/\s+/g,"").includes(String(m.density.claim||"").replace(/\s+/g,"")))
         ?`<div class="evbadge">${esc(m.density.badge).replace(/(\d[\d,.]*)/g,"<b>$1</b>")}</div>`:""}

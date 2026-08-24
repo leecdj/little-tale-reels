@@ -41,12 +41,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색)
      `//` 가 없으면 통째로 뒷줄이 된다 — 재고 편이 안 깨진다.
      🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
-  const ttl = m.title ? (() => {
-    const parts = esc(m.title).split("//").map(s => s.trim()).filter(Boolean);
-    const main = parts.pop();
-    const lead = parts.length ? `<span class="lead">${parts.join(" ")}</span>` : "";
-    return `<div class="ttl">${lead}<span class="main">${main}</span></div>`;
-  })() : "";
+  const ttl = buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
 
   /* 🔴 **커버 제목과 상단 띠 제목은 다른 글이다** (2026-08-19 사용자 지시:
      「이거는 훅 제목만 말하는 거야, 영상 상단은 그대로 둬」).

@@ -36,10 +36,30 @@ function buildListPanel(ranked, meta, cur, full, esc) {
   }).join("") + "</ul>";
 }
 
+/* 🔴 고정 제목 — **두 템플릿의 유일한 원본** (2026-08-24 · ADR-0049).
+   `meta.title` 을 `//` 로 가른다: 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색).
+   `//` 가 없으면 통째로 뒷줄이 된다 — 재고 편이 안 깨진다.
+
+   🔴 왜 여기로 옮겼나: 영상 템플릿(`reel-frame.html`)만 두 줄로 고치고 승인 템플릿
+   (`storyboard.html`)을 안 고쳐서, **승인 화면에 `//` 가 글자 그대로 찍혔다.**
+   이 저장소가 아는 사고다 — 「미리보기가 실물에 없는 걸 보여줘서 1호가 잘못 통과했다」
+   (storyboard.html 주석). 조립을 두 곳에 두면 반드시 갈린다. 한 곳만 둔다.
+
+   🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
+function buildTitle(m, esc) {
+  if (!m || !m.title) return "";
+  var parts = esc(m.title).split("//").map(function (x) { return x.trim(); })
+                          .filter(function (x) { return x; });
+  var main = parts.pop();
+  var lead = parts.length ? '<span class="lead">' + parts.join(" ") + "</span>" : "";
+  return '<div class="ttl">' + lead + '<span class="main">' + main + "</span></div>";
+}
+
 /* 🔴 연구 카드 조립기 — F3 정보성 전용 (ADR-0043). `meta.research` 하나에서 나온다.
    드라마(F1·F2·SC)에는 없다. 카드 컷은 리스트 판·보드를 그리지 않는다 — 판은
    «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다.
    실물·미리보기가 **이 함수 하나**를 부른다(양쪽에 복사본을 두지 않는다). */
+
 /* 🔴 연구 «티저» — 답이 들어갈 **빈 칸**을 첫 프레임부터 걸어둔다
    (2026-08-24 · ADR-0048 §3).
 
