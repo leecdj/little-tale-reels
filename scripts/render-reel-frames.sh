@@ -302,23 +302,40 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
-# 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
-if [ "$SKIP_ASSETS" = "0" ]; then
-rm -rf "$UDD"; SHOT="/tmp/lt-ctap-$$.png"
-perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
-  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --default-background-color=00000000 \
-  --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
-  --virtual-time-budget=12000 --screenshot="$SHOT" \
-  "http://localhost:$PORT/$RUN/_rfview.html?cta=pulse" >/dev/null 2>&1 || true
-if [ -f "$SHOT" ] && [ "$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")" = "rgba" ]; then
-  mv "$SHOT" "$OUT/f-ctapulse.png"; echo "   ✨ CTA 펄스 조각"
-else
-  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패"
+# 🔴 CTA 펄스 조각은 **더 안 굽는다** (2026-08-24 정리).
+#    2026-08-22 에 「영상 마지막 CTA도 애니메이션처럼」으로 생겼는데, 하루 뒤
+#    2026-08-23 사용자 지시로 «CTA 는 움직이지 않는다 — 줌도 버튼 펄스도 뺐다»가
+#    됐다(F3-GOLDEN §6). 그때 **굽는 쪽을 안 껐다** — 합성은 이 파일을 한 번도 안
+#    읽는데(읽는 곳 0) 렌더는 계속 구웠고, 픽셀 게이트가 그 조각을 «제목 띠 없는
+#    본문 컷»으로 읽어 편을 하드 실패시켰다. 재고 두 편이 그걸로 막혀 있었다.
+#    👉 되살리려면 이 자리에 다시 넣는다. 템플릿의 `?cta=pulse` 분기는 그대로 있다.
+
+# 🔴 **이제 안 만드는 프레임을 치운다** (2026-08-24 신설).
+#    증분 렌더(2026-08-23)는 «바뀐 것만» 굽는다 — 그래서 프레임 목록이 **줄어드는**
+#    변경에서는 옛 파일이 폴더에 그대로 남는다. 실측: 거짓말 편의 착지가 투표에서
+#    연구 구간으로 바뀌자(ADR-0047) `f-land.png` 가 고아로 남았다. 합성은 안 읽지만
+#    폴더에 있으면 «있으니까 쓰는 것» 사고가 언제든 난다 — 이 레포가 반복해서 겪은
+#    형태다(cut8.png · f-ctapulse.png 가 같은 날 같은 이유로 편을 막았다).
+#    FRAME_ALL=1 로 전부 다시 굽는 것과 달리 여기는 **안 쓰는 것만** 지운다(0원).
+KEEP=" "
+for n in $NAMES; do KEEP="$KEEP f-$n.png "; done
+if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
+  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png "
 fi
+STALE=0
+for f in "$OUT"/*.png; do
+  [ -e "$f" ] || continue
+  B="$(basename "$f")"
+  case "$KEEP" in
+    *" $B "*) : ;;
+    *) rm -f "$f"; echo "   🧹 고아 프레임 지움: $B"; STALE=$((STALE + 1)) ;;
+  esac
+done
+if [ "$STALE" -gt 0 ]; then
+  echo "   🧹 고아 프레임 $STALE 장 정리 — 대본이 더 이상 안 부르는 프레임이다"
 fi
 
- — 폴더 루트로 꺼내 산출물로 만든다
+# 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"

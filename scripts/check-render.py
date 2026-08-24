@@ -132,11 +132,19 @@ TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같
 #    5항목이 y1244 라 여유가 28px 뿐이다. **6항목은 안 된다**(LIST_MAX=5 의 픽셀 근거).
 LST_Y = (740, 1265)
 LST_X = (86, 940)    # 오른쪽 ~14%(x929~) 는 릴스 탭 버튼 열이 덮는다
-# 🔴 연구 프레임(ADR-0043)의 가운데 덩어리 = 연구 카드 + 이야기 선생님.
-#    카드 윗변 19.5%(y374) · 선생님 발끝 bottom 29.5%(y1354). 여유 12px.
+# 🔴 연구 프레임(ADR-0043)의 가운데 덩어리 = 연구 카드 + 이야기 선생님(+ 첫 컷의 라벨).
 #    선생님은 오른쪽 끝 0.5% 까지 가므로 LST_X 의 x940 상한이 안 맞는다 —
 #    릴스 버튼 열(x929~)과 겹치지만 그 자리는 **몸통**이고 글자가 아니다.
-RC_Y, RC_X_MAX = (362, 1366), 1080
+#
+# 🔴 **아래쪽은 고정 좌표로 안 잰다** (2026-08-24). 이 상수의 옛값 1366 은 2026-08-22 에
+#    잰 것인데, 하루 뒤 CSS 3차(사용자 스크린샷 실측)가 선생님·라벨을 아래로 옮기면서
+#    (`tchr{bottom:25%}`=y1440 · `tlab{bottom:22.5%}`=y1488) 멀쩡한 프레임이 전부 반려됐다.
+#    규격을 만든 전제가 바뀌면 그 규격도 같이 봐야 하는데(make-reel 삽질방지 ⑰) 좌표를
+#    박아두면 그걸 놓친다. 이 검사가 **실제로 지키려는 것**은 좌표가 아니라
+#    «제목 띠·자막과 겹치지 않는다»이므로 그걸 직접 잰다.
+#    실측(거짓말 편 · 2026-08-24): 위 간격 45px · 아래 간격 48px(라벨 있는 첫 컷) ~ 97px.
+RC_Y, RC_X_MAX = (362, 1560), 1080
+RC_GAP_MIN = 24      # 연구 덩어리 ↔ 제목 띠·자막 최소 간격(px). 붙으면 한 덩어리로 읽힌다
 
 # ══ F3 장면 구도 — 얼굴이 리스트 판 «위»에 있어야 한다 (2026-08-18 신설) ═══════
 # 🔴 왜 생겼나: 판을 58%→78% 로 키우자 판이 밀리 얼굴을 정통으로 덮었다.
@@ -289,8 +297,23 @@ def check_scene_layout(folder):
     sdir = os.path.join(folder, "scenes")
     if not os.path.isdir(sdir):
         return fails
+    # 🔴 **대본이 실제로 쓰는 그림만 본다** (2026-08-24). 폴더를 훑으면 옛 번호의 고아
+    #    파일까지 판정한다 — 거짓말 편의 `cut8.png` 가 그랬다. 컷을 다시 매기고 남은
+    #    파일이었는데 게이트가 «판이 얼굴을 덮는다»로 하드 실패를 냈고, 정작 cut8 이
+    #    쓰는 그림(`cut6.png`)은 멀쩡했다. 안 나가는 그림 때문에 편이 막힌 것이다.
+    #    🔴 연구 컷의 그림도 뺀다 — 그 컷은 리스트 판을 안 그리므로 «판이 얼굴을 덮나»가
+    #    성립하지 않는다 (ADR-0043 §2).
+    _used = set()
+    try:
+        _d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        _used = {c["img"] for c in (_d.get("cuts") or [])
+                 if c.get("img") and not c.get("rcard")}
+    except (OSError, ValueError, KeyError):
+        pass          # 대본을 못 읽으면 옛 동작(폴더 전수)으로 떨어진다
     for name in sorted(os.listdir(sdir)):
         if not (name.startswith("cut") and name.endswith(".png")) or "-a." in name:
+            continue
+        if _used and name not in _used:
             continue
         a = np.array(Image.open(os.path.join(sdir, name)).convert("RGB")
                      .resize((REEL_W, REEL_H))).astype(int)
@@ -571,6 +594,17 @@ def check_reel(folder):
                     fails.append(f"R11-7 연구 카드 위치: {p} y{ly0}~{ly1} — 규격은 "
                                  f"y{RC_Y[0]}~{RC_Y[1]}. 제목 띠·자막과 겹치지 않는 창이다 "
                                  f"(카드 + 이야기 선생님 · ADR-0043)")
+                # 🔴 좌표보다 이쪽이 본론이다 — 위아래 이웃과 «떨어져 있나».
+                #    CSS 를 만져도 이 검사는 같이 따라간다.
+                elif ly0 - ty1 < RC_GAP_MIN:
+                    fails.append(f"R11-7 연구 카드가 제목 띠에 붙었다: {p} 띠 아랫변 y{ty1} ↔ "
+                                 f"카드 윗변 y{ly0} = {ly0 - ty1}px — {RC_GAP_MIN}px 이상 띄운다 "
+                                 f"(brand/reel-frame.css `.frame.rc .rcard{{top}}`)")
+                elif cy0 - ly1 < RC_GAP_MIN:
+                    fails.append(f"R11-7 연구 카드가 자막에 붙었다: {p} 덩어리 아랫변 y{ly1} ↔ "
+                                 f"자막 윗변 y{cy0} = {cy0 - ly1}px — {RC_GAP_MIN}px 이상 띄운다. "
+                                 f"덩어리에는 선생님과 «이야기 선생님» 라벨이 포함된다 "
+                                 f"(`.frame.rc .tchr{{bottom}}` · `.tlab{{bottom}}`)")
                 elif lx1 > RC_X_MAX:
                     fails.append(f"R11-7 연구 카드 폭: {p} x{lx0}~{lx1} — 오른쪽 한계는 "
                                  f"x{RC_X_MAX} 다. 선생님이 릴스 버튼 열로 밀려났다")
