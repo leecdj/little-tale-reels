@@ -41,3 +41,5 @@ Nothing else changes — same pose, same shoulders, same background, same framin
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+
+--- 참조: output/drafts/2026-08-24-친구가안놀아준대/scenes/cut8.png · 비율: 9:16 · 배경: scene
