@@ -37,7 +37,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   /* 🔴 고정 제목 — 본문 컷 **전부**에 같은 자리로 얹는다 (2026-08-17).
      1호는 26초 내내 제목이 0초였고, 다 본 부모가 「무슨 말인지」를 답하지 못했다.
      중간에 들어온 시청자에게 이게 유일한 「지금 뭘 보고 있나」다. */
-  const ttl = m.title ? `<div class="ttl">${esc(m.title)}</div>` : "";
+  /* 🔴 제목 줄바꿈 `//` (2026-08-24 사용자 «상단 제목을 2줄로 하는 거야»).
+     자막의 `//` 금지와 헷갈리지 말 것 — 자막은 1종·한 줄이라 줄바꿈이 금지고(§5),
+     제목 «띠»는 두 줄까지 계약이 연다(S20 · TITLE_LINES). 커버도 같은 함수를 쓴다.
+     🔴 `esc()` 를 **먼저** 걸고 그 결과에서 치환한다 — 순서를 바꾸면 주입이 열린다. */
+  const brTitle = (t) => esc(t).replace(/\/\//g, "<br>");
+  const ttl = m.title ? `<div class="ttl">${brTitle(m.title)}</div>` : "";
 
   /* 🔴 **커버 제목과 상단 띠 제목은 다른 글이다** (2026-08-19 사용자 지시:
      「이거는 훅 제목만 말하는 거야, 영상 상단은 그대로 둬」).
@@ -195,7 +200,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        ⚠️ 아래 `.frame v`(인스타 썸네일 카드)에는 **그대로 둔다** — 거긴 불투명 카드라
           읽히고, 피드 그리드에서 브랜드가 보이는 자리는 거기다 (check-brand.sh ②가
           `class="b">Little Tale<` 를 한 곳 이상 요구한다). */
-    frames.push(`<div class="frame ov"><div class="t">${esc(covT)}</div>
+    frames.push(`<div class="frame ov"><div class="t">${brTitle(covT)}</div>
       <div class="rule"></div></div>`);
   }
 
@@ -203,7 +208,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     const cov = ((d.cuts && d.cuts[0]) || {}).img || "";
     frames.push(`<div class="frame v">
       ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-      <div class="t">${esc(covT)}</div>
+      <div class="t">${brTitle(covT)}</div>
       <div class="rule"></div>
       <div class="b">Little Tale</div>
     </div>`);

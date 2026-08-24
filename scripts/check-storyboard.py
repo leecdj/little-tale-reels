@@ -136,6 +136,11 @@ SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면
 #   TAKE_MAX    `.blk.act .ln` 5.4cqw(=58px) · 한 줄 15자. 역시 두 줄까지
 # takeaway 는 원래 40자였다(브리프 필드였으니까). 화면에 찍히기 시작했으므로 줄인다.
 TITLE_MAX = 18
+# 🔴 제목 띠는 **두 줄까지** (2026-08-24 사용자 «상단 제목을 2줄로 하는 거야»).
+#    줄바꿈 표시는 `//` 이고 **줄마다** TITLE_MAX 를 잰다 — 표시 두 글자는 안 센다.
+#    자막(§5 한 줄)과 다르다: 자막은 1종이라 줄이 늘면 규격이 무너지지만, 제목은 띠라
+#    아래로 자란다. 다만 띠가 자라면 연구 카드 윗변과 부딪히므로 R11-7 간격 검사가 본다.
+TITLE_LINES = 2
 INSIGHT_MAX = 24
 TAKE_MAX = 28
 ASK_MAX = 40           # 첫 댓글 질문 — 화면에 안 나가고 댓글로만 간다(캡션 문법)
@@ -833,9 +838,17 @@ def check(folder):
     title = str(meta.get("title") or "").strip()
     if not title:
         err.append("S20 meta.title 누락 — 본문 내내 상단에 붙는 고정 제목이다")
-    elif len(title) > TITLE_MAX:
-        err.append(f"S20 meta.title 이 {len(title)}자 — 한 줄로 앉으려면 {TITLE_MAX}자 이하다 "
-                   f"(4.3cqw · 안전폭 84%): {title!r}")
+    else:
+        _tls = [x.strip() for x in title.split("//")]
+        if len(_tls) > TITLE_LINES:
+            err.append(f"S20 meta.title 이 {len(_tls)}줄 — 띠는 {TITLE_LINES}줄까지다. "
+                       f"`//` 를 하나만 써라: {title!r}")
+        if any(not x for x in _tls):
+            err.append(f"S20 meta.title 의 `//` 앞뒤에 빈 줄이 있다: {title!r}")
+        for _ln in _tls:
+            if len(_ln) > TITLE_MAX:
+                err.append(f"S20 meta.title 의 한 줄이 {len(_ln)}자 — 줄마다 {TITLE_MAX}자 "
+                           f"이하다(6.0cqw · 띠 안쪽 950px): {_ln!r}")
 
     # ── S21. 폭로 컷 ── 속마음이 착지 카드에만 있으면 **끝까지 본 사람만** 가져간다.
     # 이야기 안에도 한 번은 나와야 한다 — `mirror` 와 같은 방식으로 컷에 표시한다.
