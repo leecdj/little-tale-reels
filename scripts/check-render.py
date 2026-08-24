@@ -438,9 +438,15 @@ def check_reel(folder):
                 _ls = _ls if isinstance(_ls, list) else [_ls]
                 for _j in range(max(len(_ls), 1)):
                     rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+            # 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). 템플릿이 티저를 안 그리므로
+            #    게이트도 기대하면 안 된다 — 안 고치면 «덩어리가 2개인데 3개를 기대»해서
+            #    멀쩡한 프레임 14장이 막힌다(실측). 규칙을 폐기할 땐 **그 규칙이 만든
+            #    예외까지** 같이 걷는다.
+            #    분기는 남긴다 — 되살릴 때 다시 짜지 않도록. `_TEASER_ON` 만 켜면 된다.
+            _TEASER_ON = False
             _rc1 = next((_i for _i, _c in enumerate(_cuts) if _c.get("rcard")), -1)
             _res = (_d.get("meta") or {}).get("research")
-            if isinstance(_res, dict) and _rc1 > 0 and (_res.get("q") or _res.get("bars")):
+            if _TEASER_ON and isinstance(_res, dict) and _rc1 > 0 and (_res.get("q") or _res.get("bars")):
                 for _i, _c in enumerate(_cuts[:_rc1]):
                     _ls = _c.get("vo") or []
                     _ls = _ls if isinstance(_ls, list) else [_ls]
