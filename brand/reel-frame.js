@@ -40,6 +40,37 @@ function buildListPanel(ranked, meta, cur, full, esc) {
    드라마(F1·F2·SC)에는 없다. 카드 컷은 리스트 판·보드를 그리지 않는다 — 판은
    «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다.
    실물·미리보기가 **이 함수 하나**를 부른다(양쪽에 복사본을 두지 않는다). */
+/* 🔴 연구 «티저» — 답이 들어갈 **빈 칸**을 첫 프레임부터 걸어둔다
+   (2026-08-24 · ADR-0048 §3).
+
+   왜 생겼나: ADR-0046 은 연구 카드를 **마지막 컷 1회**로 뒀다. 그래서 카드는
+   끝까지 본 사람에게만 보인다 — 리텐션 장치가 아니라 상장이었다.
+   표본에서 이걸 정확히 반대로 쓰는 편을 봤다(`DbJ_R50unyn` @benchmark_d ♡4,906):
+   빈 슬롯 「1. / 2. / 3.」을 **첫 프레임부터** 걸어두고 3번을 39.9초 중 **36.0초
+   (90.2%)** 에 준다. 컷 0개로 40초를 끄는 장치가 그것 하나다.
+   근거: data/trends/2026-08-24-benchmark-4axis.md
+
+   🔴 **스토리보드에 새 필드를 만들지 않는다.** `meta.research` 와 `rcard` 컷은 이미
+   S60 이 요구한다 — 티저는 그 둘에서 **파생**한다. 새 필드를 두면 «적는 걸 잊어서
+   조용히 빠지는» 자리가 하나 더 생긴다.
+
+   🔴 값을 «?» 로 가린다. 이름과 트랙은 보이고 숫자만 없다 — 빈 화면은 궁금하지
+   않지만 **답이 들어갈 칸이 보이는 화면**은 궁금하다. */
+function buildResearchTeaser(R, esc) {
+  if (!R) return "";
+  /* 질문은 카드와 **같은 문장**을 쓴다. 여기서 다른 말을 쓰면 티저가 건 약속과
+     카드가 갚는 답이 어긋난다 — 줄바꿈만 한 줄로 눕힌다. */
+  var q = String(R.q || "").replace(/\n/g, " ").trim();
+  /* 막대가 없으면(rows 형) 트랙을 지어내지 않는다 — 질문만 건다. */
+  var bars = (R.bars || []).map(function (b) {
+    return '<div class="tb"><span>' + esc(b.name) + "</span>" +
+           '<em class="tk"></em><b>?</b></div>';
+  }).join("");
+  if (!q && !bars) return "";
+  return '<div class="tease">' +
+    (q ? '<div class="tq">' + esc(q) + "</div>" : "") + bars + "</div>";
+}
+
 function buildResearchCard(R, esc, first) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {

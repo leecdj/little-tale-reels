@@ -416,16 +416,31 @@ def check_reel(folder):
     # 더 내려온다. 그래서 이 프레임들만 **연구 밴드**로 잰다. 덩어리 수(제목+카드+자막)는
     # 그대로 셋이라 R11-5 는 손대지 않는다.
     rcard_frames = set()
+    # 🔴 연구 «티저» 프레임 (2026-08-24 · ADR-0048 §3). 첫 연구 컷 **앞의 모든 컷**에
+    #    「질문 + 빈 칸」 판이 하나 더 얹힌다 — 제목·자막에 이은 **세 번째 덩어리**다.
+    #    템플릿과 **같은 파생**으로 센다(`meta.research` 있음 + 첫 rcard 앞 · 배열 인덱스
+    #    기준). 파생식이 어긋나면 멀쩡한 프레임이 「되살아난 말풍선」으로 막힌다 —
+    #    R11-5 가 ADR-0046 때 정확히 그렇게 터졌다(위 주석).
+    tease_frames = set()
     if os.path.exists(sj):
         try:
             _d = json.load(open(sj, encoding="utf-8"))
-            for _c in _d.get("cuts", []):
+            _cuts = _d.get("cuts", [])
+            for _c in _cuts:
                 if not _c.get("rcard"):
                     continue
                 _ls = _c.get("vo") or []
                 _ls = _ls if isinstance(_ls, list) else [_ls]
                 for _j in range(max(len(_ls), 1)):
                     rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+            _rc1 = next((_i for _i, _c in enumerate(_cuts) if _c.get("rcard")), -1)
+            _res = (_d.get("meta") or {}).get("research")
+            if isinstance(_res, dict) and _rc1 > 0 and (_res.get("q") or _res.get("bars")):
+                for _i, _c in enumerate(_cuts[:_rc1]):
+                    _ls = _c.get("vo") or []
+                    _ls = _ls if isinstance(_ls, list) else [_ls]
+                    for _j in range(max(len(_ls), 1)):
+                        tease_frames.add(f"f-{_c.get('n')}-{_j}.png")
         except (OSError, ValueError):
             pass
     if os.path.exists(sj):
@@ -556,12 +571,16 @@ def check_reel(folder):
         #    옛 주석은 «덩어리 수는 그대로 셋이라 R11-5 는 손대지 않는다»였는데,
         #    그건 연구 카드가 F3 전용이라 want 가 이미 3 이던 때 이야기다. 드라마는
         #    want=2 라, 카드가 낀 프레임이 «되살아난 말풍선»으로 오인돼 막혔다.
-        _base = 3 if p in rcard_frames else want
+        # 🔴 티저 프레임도 셋이다 (2026-08-24 · ADR-0048 §3) — 제목 + **빈 칸 판** + 자막.
+        #    F3(want=3)에 티저가 겹치면 넷이 된다: 제목 + 티저 + 리스트 판 + 자막.
+        _base = 3 if p in rcard_frames else want + (1 if p in tease_frames else 0)
         _want = _base + 1 if p in badge_frames else _base
         if len(bands) != _want:
-            allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if _base == 3
+            allowed = ("제목(위) + 연구 티저(빈 칸) + 리스트 판 + 자막 넷" if _base == 4
+                       else "제목(위) + 연구 티저(빈 칸) + 자막(아래) 셋" if p in tease_frames
+                       else "제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if _base == 3
                        else "제목(위) + 자막(아래) 둘뿐")
-            extra = ("" if _base == 3 else
+            extra = ("" if _base >= 3 else
                      " 리스트 판은 F3 전용이다 — meta.format 을 확인하라.")
             fails.append(f"R11-5 오버레이 덩어리가 {len(bands)}개: {p} "
                          f"{' · '.join(f'y{b}~{e}' for b, e in bands)} — 허용된 건 "
@@ -570,8 +589,27 @@ def check_reel(folder):
             continue
 
         # ── R11-6. 고정 제목 띠 ─────────────────────────────────────────────
+        _tease_band = None                     # 🔴 프레임마다 리셋 — 안 하면 앞 프레임 값이 샌다
         if p in badge_frames and len(bands) == _base + 1:
             bands = bands[:-2] + [bands[-1]]   # 배지 덩어리(끝에서 둘째)는 아래 검사에서 뺀다
+
+        # ── 연구 티저 (2026-08-24 · ADR-0048 §3) ────────────────────────────
+        # 🔴 **상수 밴드를 새로 만들지 않는다.** 이 파일이 ADR-0046 때 배운 것이 그거다
+        #    (위 R11-7 주석): 규칙의 뜻은 «겹치지 않는다»이지 «y1366 이하»가 아니었고,
+        #    CSS 를 옮기자 멀쩡한 프레임이 막혔다. 티저도 뜻대로 잰다 —
+        #    **제목 띠 아래**에서 시작하고 **자막 윗변**을 안 넘으면 된다.
+        #    CSS(`.tease{top:18.6%}`)를 옮겨도 이 검사는 안 깨진다.
+        if p in tease_frames and len(bands) >= 3:
+            (_ty0, _ty1), (_qy0, _qy1) = bands[0], bands[1]
+            _capy0 = bands[-1][0]
+            if _qy0 <= _ty1 or _qy1 >= _capy0:
+                fails.append(f"R11-7 연구 티저 위치: {p} y{_qy0}~{_qy1} — 제목 띠 아랫변"
+                             f"(y{_ty1})과 자막 윗변(y{_capy0}) 사이에 앉아야 한다. "
+                             f"티저는 «답이 들어갈 빈 칸»이라 화면을 뺏으면 안 된다 (ADR-0048 §3)")
+                continue
+            _tease_band = (_qy0, _qy1)       # R11-11 에서 이 줄만 뺀다 (아래)
+            bands = [bands[0]] + bands[2:]   # 아래 검사는 티저를 뺀 나머지로 본다
+            _base -= 1
         if _base == 3:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
@@ -635,6 +673,13 @@ def check_reel(folder):
         #    위 ~ CAP_TOP_MIN)을 뺀다 (2026-08-21 실측: «268» y1311~1333 이 8px 걸렸다).
         if p in badge_frames:
             emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False
+        # 🔴 연구 티저의 «?» 도 코랄이다 (2026-08-24 · ADR-0048 §3) — 세 번째로 같은 자리다
+        #    (리스트 판 `.now` · 연구 배지 숫자 · 이제 티저). 상수 밴드가 아니라 **이 프레임에서
+        #    실제로 잰 티저 줄**을 뺀다 — CSS 를 옮겨도 안 깨진다.
+        #    «?» 를 다른 색으로 칠해 피하는 길도 있었지만, 코랄이라서 «여기 답이 들어온다»로
+        #    읽힌다. 나중에 카드가 같은 코랄로 숫자를 채우는 게 이 장치의 전부다.
+        if _tease_band:
+            emph[_tease_band[0]:_tease_band[1] + 1, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())

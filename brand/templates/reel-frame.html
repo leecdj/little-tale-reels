@@ -78,6 +78,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   /* 🔴 첫 연구 컷에만 선생님 라벨을 붙인다 — 여섯 컷 내내 떠 있으면 잡음이다. */
   const _rc1 = (d.cuts || []).findIndex(x => x.rcard);
   const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 티저는 **첫 연구 컷 앞의 모든 컷**에 붙는다 (2026-08-24 · ADR-0048 §3).
+     `_rc1 < 0`(연구 컷이 없는 옛 편)이면 아무 데도 안 붙는다 — 재고가 안 깨진다. */
+  const _tease = (R && _rc1 > 0) ? buildResearchTeaser(R, esc) : "";
+  const tease = (i) => (i < _rc1 ? _tease : "");   /* 원본 = brand/reel-frame.js */
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
   /* 🔴 판의 «다 참»은 마지막 컷이 아니라 **마지막 rank 컷 뒤 전부**다 (2026-08-21 실측:
@@ -124,7 +128,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       const cap = esc(t).replace(/==([^=]+)==/g, "<em>$1</em>");
       frames.push(c.rcard
         ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
-        : `<div class="frame s">${ttl}${listPanel(c.rank || 0, isLast)}` +
+        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || 0, isLast)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
