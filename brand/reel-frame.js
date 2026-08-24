@@ -58,17 +58,16 @@ function buildListPanel(ranked, meta, cur, full, esc) {
    않지만 **답이 들어갈 칸이 보이는 화면**은 궁금하다. */
 function buildResearchTeaser(R, esc) {
   if (!R) return "";
-  /* 질문은 카드와 **같은 문장**을 쓴다. 여기서 다른 말을 쓰면 티저가 건 약속과
-     카드가 갚는 답이 어긋난다 — 줄바꿈만 한 줄로 눕힌다. */
-  var q = String(R.q || "").replace(/\n/g, " ").trim();
-  /* 막대가 없으면(rows 형) 트랙을 지어내지 않는다 — 질문만 건다. */
+  /* 🔴 **질문 줄을 넣지 않는다** (2026-08-24 · ADR-0049). 제목 띠가 훅 크기로 커지면서
+     질문은 거기서 걸린다 — 티저까지 물으면 같은 말이 두 번이고 화면을 두 번 뺏는다.
+     레퍼런스(`DbJ_R50unyn`)도 판에는 **빈 슬롯만** 있고 질문은 제목이 한다.
+     막대가 없으면(rows 형) 걸 빈 칸이 없으므로 티저 자체를 안 낸다 — 지어내지 않는다. */
   var bars = (R.bars || []).map(function (b) {
     return '<div class="tb"><span>' + esc(b.name) + "</span>" +
            '<em class="tk"></em><b>?</b></div>';
   }).join("");
-  if (!q && !bars) return "";
-  return '<div class="tease">' +
-    (q ? '<div class="tq">' + esc(q) + "</div>" : "") + bars + "</div>";
+  if (!bars) return "";
+  return '<div class="tease">' + bars + "</div>";
 }
 
 function buildResearchCard(R, esc, first) {

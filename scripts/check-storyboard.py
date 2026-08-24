@@ -135,7 +135,18 @@ SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면
 #   INSIGHT_MAX `.blk .ln`     6.2cqw(=67px) · 카드 안쪽 907px → 한 줄 13자. **두 줄까지** 허용
 #   TAKE_MAX    `.blk.act .ln` 5.4cqw(=58px) · 한 줄 15자. 역시 두 줄까지
 # takeaway 는 원래 40자였다(브리프 필드였으니까). 화면에 찍히기 시작했으므로 줄인다.
-TITLE_MAX = 18
+# 🔴 2026-08-24 (ADR-0049) — 제목이 **두 줄 · 훅 크기**가 됐다. 한 줄 18자가 아니라
+#   `//` 로 가른 **줄별** 상한이다. 산수(띠 안쪽 = 1080 − 2×4cqw = 994px):
+#     앞줄 6.4cqw(69px)  → 994/69  = 14.4 → **14자**
+#     뒷줄 12.6cqw(136px) → 994/136 = 7.3  → **7자**   (한 줄만 쓰면 11.5cqw → 8자)
+#   🔴 12.6 은 **실측 보정값**이다. 11cqw 로 구워보니 글자 높이가 97px 로 레퍼런스
+#      113~130px 에 못 미쳤다 — 이 폰트는 em 대비 글자가 0.82 다. 113/0.82 = 138px = 12.8cqw.
+#   레퍼런스도 줄당 5~6자다(「아이를 망치는」/「위험한 습관」) — **크게 하려면 짧게 쓴다.**
+#   전부 `brand/reel-frame.css` `.ttl .lead`/`.main` 과 계약 관계다.
+TITLE_LEAD_MAX = 14
+TITLE_MAIN_MAX = 7
+TITLE_SOLO_MAX = 8      # `//` 없이 한 줄로 쓸 때 (.main:only-child = 11.5cqw)
+TITLE_MAX = 18          # 🔴 옛 한 줄 상한 — 남겨 둔다(다른 곳이 참조할 수 있다)
 INSIGHT_MAX = 24
 TAKE_MAX = 28
 ASK_MAX = 40           # 첫 댓글 질문 — 화면에 안 나가고 댓글로만 간다(캡션 문법)
@@ -822,9 +833,31 @@ def check(folder):
     title = str(meta.get("title") or "").strip()
     if not title:
         err.append("S20 meta.title 누락 — 본문 내내 상단에 붙는 고정 제목이다")
-    elif len(title) > TITLE_MAX:
-        err.append(f"S20 meta.title 이 {len(title)}자 — 한 줄로 앉으려면 {TITLE_MAX}자 이하다 "
-                   f"(4.3cqw · 안전폭 84%): {title!r}")
+    else:
+        # 🔴 제목은 «//» 로 가른 **두 줄**이다 (2026-08-24 · ADR-0049). 줄별로 센다 —
+        #    합계로 재면 「12자//4자」처럼 뒷줄이 터지는 배분을 통과시킨다.
+        #    소급 면제: 신설일 이전 편은 한 줄 상한(TITLE_MAX)으로 본다.
+        _t_big = (_episode_date(folder) or date(2026, 8, 24)) >= date(2026, 8, 24)
+        _tp = [s.strip() for s in title.split("//") if s.strip()]
+        if not _t_big:
+            if len(title) > TITLE_MAX:
+                err.append(f"S20 meta.title 이 {len(title)}자 — 한 줄로 앉으려면 "
+                           f"{TITLE_MAX}자 이하다: {title!r}")
+        elif len(_tp) == 1:
+            if len(_tp[0]) > TITLE_SOLO_MAX:
+                err.append(f"S20 meta.title 이 {len(_tp[0])}자 — 한 줄로 쓰면 {TITLE_SOLO_MAX}자다 "
+                           f"(10cqw · 띠 안쪽 994px). 「상황//약속」으로 **두 줄로 가르면** "
+                           f"앞줄 {TITLE_LEAD_MAX}자 + 뒷줄 {TITLE_MAIN_MAX}자를 쓴다: {title!r}")
+        elif len(_tp) > 2:
+            err.append(f"S20 meta.title 이 {len(_tp)}줄 — 제목은 **두 줄**이다(앞줄 상황 · "
+                       f"뒷줄 약속). `//` 를 하나만 쓴다: {title!r}")
+        else:
+            if len(_tp[0]) > TITLE_LEAD_MAX:
+                err.append(f"S20 제목 앞줄이 {len(_tp[0])}자 — {TITLE_LEAD_MAX}자 이하다 "
+                           f"(6.4cqw 금색 줄): {_tp[0]!r}")
+            if len(_tp[1]) > TITLE_MAIN_MAX:
+                err.append(f"S20 제목 뒷줄이 {len(_tp[1])}자 — {TITLE_MAIN_MAX}자 이하다 "
+                           f"(11cqw 흰 줄 · 훅의 본체라 여기가 커야 한다): {_tp[1]!r}")
 
     # ── S21. 폭로 컷 ── 속마음이 착지 카드에만 있으면 **끝까지 본 사람만** 가져간다.
     # 이야기 안에도 한 번은 나와야 한다 — `mirror` 와 같은 방식으로 컷에 표시한다.
