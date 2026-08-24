@@ -15,6 +15,16 @@ import os
 import sys
 
 
+def _contract_cap():
+    """`check-storyboard.py` 의 `CAP_WIDTH_MAX` 를 그대로 쓴다 — 복제하지 않는다."""
+    import importlib.util
+    _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check-storyboard.py")
+    _s = importlib.util.spec_from_file_location("_cs", _p)
+    _m = importlib.util.module_from_spec(_s)
+    _s.loader.exec_module(_m)
+    return float(_m.CAP_WIDTH_MAX)
+
+
 def width(t):
     s = 0.0
     for ch in t:
@@ -40,7 +50,11 @@ def main():
     d = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
     prop = json.load(open(a.proposal, encoding="utf-8")) if a.proposal else {}
     m = d["meta"]
-    cap = 13.0 if m.get("voiced") else 19.0
+    # 🔴 폭 한계를 **계약에서 읽는다** (2026-08-24). 여기 13.0/19.0 을 박아두고 있었고
+    #    계약이 15.0 으로 내려간 뒤(ADR-0051) 교정 책상만 옛 값을 보여줬다 —
+    #    사람이 «13 이하로 고쳐야지» 하고 문장을 뭉갠다. copydesk 규약 ②가 못박은 자리다:
+    #    「글자 수 한계는 린터에서 그대로 가져온다. 두 곳에 따로 적으면 반드시 어긋난다.」
+    cap = _contract_cap()
     rows = []
     for c in d["cuts"]:
         n = c["n"]
