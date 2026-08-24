@@ -154,7 +154,12 @@
    고정했는데, `엄마…`(3자)에도 화면을 가로지르는 검은 띠가 생겨 **자막이 아니라 구분선으로**
    읽혔다. @benchmark_a 도 글자를 감싼다. `width:max-content` + 중앙 정렬이고,
    `max-width` 가 안전폭(84%)을 넘지 않게 잡는다. */
-.cap{position:absolute;left:0;right:0;margin-inline:auto;bottom:23%;z-index:3;
+/* 🔴 23% → 28% (2026-08-24 · ADR-0051). 실측: 레퍼런스 자막 아랫변이 화면 아래에서
+   **26~41%** 인데 우리는 23% 로 셋 중 제일 아래였다(@benchmark_k 26~41 · @benchmark_e
+   29·34 · @benchmark_d 41). 인스타 하단 UI(약 18%)를 23% 로도 피하긴 하는데 여유가 없다.
+   🔴 `check-render.py` 의 CAP_BOTTOM·CAP_TOP_MIN 과 **계약 관계**다 — 5%=96px 만큼
+   둘 다 같이 올라갔다. 한쪽만 고치면 멀쩡한 프레임이 막힌다. */
+.cap{position:absolute;left:0;right:0;margin-inline:auto;bottom:28%;z-index:3;
   /* 🔴 `fit-content` + **`left:0;right:0` + `margin auto`** 로 가운데 둔다. 실측으로 배운 것:
      · `max-content` 는 안 끊긴 폭으로 줄을 먼저 짜고 max-width 로 상자만 줄여서,
        공백이 있어도 줄바꿈 대신 오른쪽으로 넘쳤다
