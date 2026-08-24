@@ -72,6 +72,14 @@ for c in d.get("cuts", []):
         who = list((ad.faces(vmap, d, c) or {}).keys())
     except Exception:
         who = ["밀리"]
+    # 🔴 **장면에 안 적힌 배우는 참조도 안 붙인다** (2026-08-24 · scene-prompt.py `cast_block` 과
+    #    같은 판정). `faces()` 는 `speaker=parent` 편에서 엄마를 **항상** 넣는다 — 그래서
+    #    「어린이집 놀이 매트, 아이 셋이…」처럼 어른이 없는 컷에도 엄마 시트가 붙었고
+    #    모델은 붙은 시트를 그린다. 실측: 컷2·8 에 엄마가 서 있었다.
+    #    🔴 서명(cast_block)만 고치고 여기를 안 고쳐서 **한 번 더 났다** — 같은 병의 반쪽이
+    #    두 파일에 나뉘어 있었다. 판정을 옮길 땐 «그 판정을 쓰는 곳»을 전부 센다.
+    _txt = str(c.get("scene", "")) + str(c.get("motion", ""))
+    who = [w for w in who if w == "밀리" or w in _txt] or ["밀리"]
     refs = []
     for w in who:
         _sh, _st = sheet_of(w)

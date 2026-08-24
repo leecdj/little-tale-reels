@@ -71,7 +71,15 @@ LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole 
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene."""
 
-SAME = """Same picture as the reference in every way: same room, same camera distance, same head
+# 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
+#    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
+#    **무엇을 가져올지 말하지 않는다.** 같은 날 캐스팅·장면에서 배운 것과 같다:
+#    참조는 «붙어 있는» 것만으로 안 듣고 «렌더 기법을 가져와라»까지 말해야 듣는다.
+SAME = """🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
+the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
+render with NO outlines and NO cel-shading — never a flat vector illustration.
+Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 {frame}
 
@@ -263,10 +271,21 @@ def cast_block(d, cut, who=None):
       배우»가 화면에 남는다. 그게 이번에 고친 병이다.
     """
     sig = signatures()
+    _text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
     if who is None:
-        text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
-        who = ["밀리"] + [n for n in ("엄마", "아빠", "토리", "오냐") if n in text]
-    lines = "\n".join("· " + sig[n] for n in who if n in sig)
+        # 🔴 `meta.casting` 을 텍스트에 섞지 않는다 (2026-08-24). 그건 «이 편의 상대역이
+        #    누구인가»지 «이 컷에 나오는가»가 아니다 — 섞으면 엄마가 **모든 컷**에 들어간다.
+        who = ["밀리"] + [n for n in ("엄마", "아빠", "토리", "오냐") if n in _text]
+    # 🔴 **장면에 안 적힌 배우는 뺀다** (2026-08-24 실측). `who` 는 `faces()` 가 주는데
+    #    `speaker=parent` 편에서는 엄마가 **항상** 들어간다 — 그래서 「어린이집 놀이 매트,
+    #    아이 셋이 블록을 쌓으며…」처럼 어른이 없는 컷에도 엄마 서명이 붙었고, 모델은
+    #    서명이 붙은 배우를 그린다. 실제로 컷2·8(어린이집)에 엄마가 서 있었다.
+    #    `shotOf` 는 «주체»만 고쳤지 «누가 프레임에 있나»는 안 고쳤다 — 그 짝이 이것이다.
+    #    🔴 장면 설명이 정본이다. 거기 안 쓴 사람은 화면에 없어야 한다.
+    _who = [n for n in who if n == "밀리" or n in _text]
+    if not _who:
+        _who = ["밀리"]
+    lines = "\n".join("· " + sig[n] for n in _who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
 
@@ -286,6 +305,13 @@ def build(folder, only=None):
     for c in d.get("cuts", []):
         n = c.get("n")
         if only is not None and n != only:
+            continue
+        # 🔴 **연구 컷은 장면 그림이 없다** (2026-08-24). `compose-reel-v2.sh:9` 가 명시한다 —
+        #    「clips/cutN.mp4 … 연구 컷(rcard)에는 없다(카드가 화면을 채운다)」. 승인 화면도
+        #    「카드 프레임 — 장면 그림 없음」이라고 쓴다. **생성기만 몰라서** 컷 하나에 두 장을
+        #    낭비로 구웠다(2026-08-24 실측). ADR-0046 이 만든 새 컷 종류를 옛 스크립트가
+        #    모르는 다섯 번째 자리다(R11-5/7/11 · S50 · S9 에 이어).
+        if c.get("rcard"):
             continue
         got = vd.face(vmap, d, c)
         if not got:
@@ -346,12 +372,16 @@ def build(folder, only=None):
             for k, v in fs.items())
         shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items())
 
-        endp = (f"{frame}\n\n"
+        # 🔴 **화풍을 맨 앞으로** (2026-08-24 실측). STYLE_ANCHOR 가 50줄 프롬프트의
+        #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
+        #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
+        #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
+        endp = (STYLE_ANCHOR + "\n\n"
+                f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d, c)
                 + lighting_block(d, c)
-                + DEPTH_BLOCK
-                + STYLE_ANCHOR + "\n"
+                + DEPTH_BLOCK + "\n"
                 + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
                 f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
