@@ -35,6 +35,44 @@
   body.v916 .card, body.v916 .listbox, body.v916 .checkbox-list,
   body.v916 .saidcard, body.v916 .cmp { padding: 64px; }
   body.v916 .slide.cta .art { aspect-ratio: 16/9; }
+  /* 🔴 4:5 배치를 그대로 1920px 에 놓으면 위아래가 텅 빈다 (2026-08-24 실측).
+   *   spacer 가 남는 570px 을 전부 여백으로 돌리기 때문이다 — 글자를 키워 되받는다. */
+  body.v916 .slide.cta { padding-top: 150px; }
+  body.v916 .slide.cta .title { font-size: 44px; }
+  body.v916 .slide.cta .promisebox { margin-top: 52px; }
+  body.v916 .slide.cta .promisebox .lead { font-size: 76px; }
+  body.v916 .slide.cta .followrow { margin-top: 54px; }
+  body.v916 .slide.cta .follow { padding: 26px 54px; font-size: 40px; }
+  body.v916 .slide.cta .ask { margin-top: 34px; padding: 34px 38px; }
+  body.v916 .slide.cta .ask .lead { font-size: 36px; }
+  body.v916 .slide.cta .ask .line { font-size: 46px; }
+  body.v916 .slide.cta .soft { font-size: 36px; margin-top: 44px; padding-top: 32px; }
+
+  /* ── ?motion=1 — 카드뉴스 모션판 (2026-08-24 · ADR-0050) ────────────────
+   * 같은 판을 «채워지는 상태»별로 여러 프레임 찍는다. 🔴 프레임 사이에 글자가
+   * 한 픽셀도 움직이면 안 된다 — 그래서 안 나온 행을 **빼지 않고 숨긴다.**
+   * (지우면 뒤 행이 위로 올라와 영상에서 글자가 덜컹거린다.) */
+  body.motion #stage { padding: 0; gap: 0; background: #fff; }
+  body.motion .slide { border-radius: 0; box-shadow: none; }
+  .top5box .row.pend, .slide.top5 .foot.pend { visibility: hidden; }
+
+  /* ── 9:16 에서의 top5 — v916 일반 규칙(padding 150px)을 덮는다 ──────────
+   * 4:5 에서 1350px 에 우겨넣던 판이 1920px 을 받는다. 남는 570px 은 글자 크기와
+   * 행 간격으로 돌려준다 — 폰 화면에서 다섯 행을 읽어야 하는 판이라 크기가 곧 완주다. */
+  body.v916 .slide.top5 { padding: 118px 72px 132px; }
+  body.v916 .slide.top5 .title { font-size: 68px; }
+  body.v916 .top5box { margin-top: 42px; }
+  body.v916 .top5box .row + .row { margin-top: 26px; padding-top: 26px; }
+  body.v916 .top5box .num { flex: 0 0 52px; font-size: 42px; }
+  body.v916 .top5box .said { font-size: 40px; }
+  body.v916 .top5box .why  { font-size: 34px; margin-top: 8px; }
+  body.v916 .top5box .alt  { margin-top: 10px; }
+  body.v916 .top5box .alt .lb { font-size: 27px; }
+  body.v916 .top5box .alt .q  { font-size: 38px; }
+  body.v916 .slide.top5 .tail { padding-top: 26px; }
+  body.v916 .slide.top5 .foot { font-size: 36px; max-width: 700px; }
+  body.v916 .slide.top5 .art  { height: 430px; right: 56px; bottom: 42px; }
+  body.v916 .slide.top5 .top5box .row:nth-last-child(-n+2) { padding-right: 380px; }
 
   /* ?strip=1 — 전 슬라이드를 여백 없이 세로로 이어붙인다.
    * Chrome을 장당 띄우면 프로파일 충돌로 멈추므로, 한 번에 찍고 ffmpeg로 자른다. */
@@ -368,15 +406,15 @@
    *   → **말이 1번이다.** 말 → 왜 문제인가 → 대신. 세 층의 순서가 곧 읽는 순서다.
    *
    * 색은 3단만 — 잉크(말) · 회색(왜) · 코랄(대신). 채우는 요소는 하나도 안 쓴다. */
-  .slide.top5 { padding: 50px 68px; justify-content: flex-start; }
+  .slide.top5 { padding: 44px 68px; justify-content: flex-start; }
   .slide.top5 .title {
     font-size: 60px; font-weight: 800; color: var(--ink-900);
     line-height: 1.22; letter-spacing: -1.6px;
   }
-  .top5box { margin-top: 34px; }
+  .top5box { margin-top: 26px; }
   .top5box .row { display: flex; gap: 20px; align-items: baseline; }
   .top5box .row + .row {
-    margin-top: 26px; padding-top: 26px; border-top: 1.5px solid rgba(58,42,34,.11);
+    margin-top: 18px; padding-top: 18px; border-top: 1.5px solid rgba(58,42,34,.11);
   }
   .top5box .num {
     flex: 0 0 42px; font-family: var(--font-display); font-size: 36px;
@@ -386,11 +424,17 @@
   /* ① 말 — 부모가 «어 나 저 말 했는데» 하고 멈추는 자리. 그래서 제일 크고 제일 위다 */
   .top5box .said { font-size: 34px; font-weight: 700; color: var(--ink-900); line-height: 1.3; }
   /* ② 왜 — 이 한 줄이 목록을 «방법»으로 만든다. 없으면 그냥 금지 목록이다 */
-  .top5box .why  { font-size: 29px; color: var(--ink-500); line-height: 1.35; margin-top: 8px; }
-  /* ③ 대신 — 라벨은 알약이 아니라 맨 글자다. 한 낱말이지 장식이 아니다 */
-  .top5box .alt  { display: flex; gap: 12px; align-items: baseline; margin-top: 9px; }
-  .top5box .alt .lb { flex: 0 0 auto; font-size: 26px; font-weight: 700; color: var(--accent); }
-  .top5box .alt .q  { font-size: 33px; font-weight: 700; color: var(--accent-deep); line-height: 1.3; }
+  .top5box .why  { font-size: 29px; color: var(--ink-500); line-height: 1.35; margin-top: 6px; }
+  /* ③ 대신 — 라벨은 알약이 아니라 맨 글자다. 장식이 아니다.
+   * 🔴 라벨이 «대신» 한 낱말에서 «대신 이렇게 말해봐요» 로 길어졌다 (2026-08-24 사용자 지시).
+   *   인라인으로 두면 라벨만 260px 를 먹고, 4~5행은 밀리 때문에 오른쪽 300px 이 이미
+   *   비어 있어서 인용이 두 줄로 꺾인다 — 그래서 **제 줄로 내렸다.**
+   *   대가는 행마다 한 줄(≈29px)이라 다섯 행이면 145px 다. 행 간격에서 그만큼 받아냈다. */
+  .top5box .alt  { margin-top: 7px; }
+  .top5box .alt .lb { display: block; font-size: 23px; font-weight: 700; color: var(--accent);
+                      line-height: 1.25; }
+  .top5box .alt .q  { display: block; font-size: 33px; font-weight: 700; color: var(--accent-deep);
+                      line-height: 1.3; margin-top: 1px; }
 
   /* 꼬리 — 착지 한 줄 + 밀리. 하단 브랜드마크는 폐기했다(2026-08-23 사용자 지시):
    * 목록 5행이 이미 화면을 다 쓰는데 로고까지 얹으면 «맨 아래에 또 한 덩어리»가 된다.
@@ -677,6 +721,163 @@
   .slide.cta .soft { font-size: 31px; color: var(--ink-500); line-height: 1.5;
                      margin-top: 34px; padding-top: 24px;
                      border-top: 1px solid rgba(120,95,70,.18); }
+  /* ── paper : 부모 노트 PDF 의 속장 (2026-08-24 · ADR-0050) ────────────────
+   * 🔴 이 판의 값어치는 «연구를 옮겼다»가 아니라 **«어디까지 말했는지도 같이 옮겼다»**다.
+   *   그래서 인용(quote)과 한계(limit)가 **같은 장에** 산다 — 한계를 뒤로 몰면
+   *   본문은 단정하고 각주만 조심하는, 흔한 마케팅 PDF 가 된다.
+   * 🔴 문장은 길어도 된다. 은유 대신 정보를 쓴다 (2026-08-24 사용자 지시). */
+  /* 🔴 치수를 «간격 체계»로 다시 잡았다 (2026-08-24 사용자 «더 고급지게 스페이싱까지»).
+   *   전에는 여백이 자리마다 즉흥값(26·30·22·28…)이라 쪽마다 리듬이 미묘하게 달랐다.
+   *   이제 네 칸(--s1 14 · --s2 26 · --s3 44 · --s4 72)만 쓴다 — 값을 못 고르면 체계가 없는 것이다.
+   *   그리고 **여백을 키웠다**: 76 → 108px (1080의 10%). 문서가 비싸 보이는 가장 큰 지렛대는
+   *   글자 크기가 아니라 여백이고, 글줄이 짧아지면 읽기도 같이 좋아진다(한 줄 ≈ 28자). */
+  .slide.paper { --s1:11px; --s2:22px; --s3:32px; --s4:44px;
+                 padding: 84px 100px 76px; justify-content: flex-start; }
+
+  /* 러닝 헤더 — 떠 있는 쪽번호 대신 «발행처 + 쪽»을 한 줄에 묶는다.
+   * 쪽마다 같은 자리에 같은 선이 지나가는 것이 문서의 격을 만든다. */
+  .slide.paper .runhead {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding-bottom: 12px; border-bottom: 1px solid rgba(58,42,34,.18);
+    font-family: var(--font-kr); font-size: 21px; color: var(--ink-500);
+    letter-spacing: .3px; margin-bottom: var(--s4);
+  }
+  .slide.paper .runhead .pg {
+    font-family: var(--font-display); font-size: 24px; color: var(--accent);
+  }
+
+  .slide.paper .kicker { background: none; padding: 0; border-radius: 0;
+                         font-size: 25px; color: var(--accent); letter-spacing: 1.4px;
+                         margin-bottom: var(--s1); }
+  .slide.paper .title { font-size: 50px; font-weight: 800; color: var(--ink-900);
+                        line-height: 1.28; letter-spacing: -1.3px; margin: 0; }
+  .slide.paper .lead  { font-size: 28px; color: var(--ink-700); line-height: 1.62;
+                        margin-top: var(--s3); }
+  .slide.paper .lead + .lead { margin-top: var(--s2); }
+
+  /* 인용 — 상자를 걷어냈다. 회색 카드 + 코랄 왼쪽 막대는 «카드»로 읽히지 «논문»으로 안 읽힌다.
+   * 문서의 인용은 위아래 가는 선과 들여쓰기로 선다. 따옴표는 여백에 매단다. */
+  .slide.paper .quote { margin-top: var(--s3); padding: var(--s2) 0 var(--s2) 46px;
+                        border-top: 1px solid rgba(58,42,34,.20);
+                        border-bottom: 1px solid rgba(58,42,34,.20);
+                        position: relative; }
+  .slide.paper .quote::before {
+    content: "\201C"; position: absolute; left: -4px; top: 10px;
+    font-family: "Quicksand", var(--font-kr); font-weight: 700;
+    font-size: 58px; line-height: 1; color: var(--accent); opacity: .34;
+  }
+  .slide.paper .quote .en { font-size: 21px; color: var(--ink-500); line-height: 1.56;
+                            font-style: italic; margin: 0; }
+  .slide.paper .quote .ko { font-size: 28px; color: var(--ink-900); line-height: 1.56;
+                            font-weight: 700; margin-top: var(--s1); }
+  .slide.paper .quote .src { font-size: 20px; color: var(--ink-500); line-height: 1.45;
+                             margin-top: var(--s1); letter-spacing: .2px; }
+  .slide.paper .limit { margin-top: var(--s2); padding: 20px 24px; border-radius: var(--radius);
+                        background: rgba(236,112,81,.08);
+                        font-size: 25px; color: var(--ink-700); line-height: 1.5; }
+  .slide.paper .limit b { color: var(--accent); }
+
+  /* 문장 목록 — 번호를 매달아 «찾아 쓰는 자료»로 만든다. 줄글이면 못 찾는다. */
+  .slide.paper .saybox { margin-top: var(--s3); }
+  .slide.paper .saybox .lb { font-size: 24px; font-weight: 800; color: var(--accent);
+                             letter-spacing: 1.2px; }
+  .slide.paper .saybox .ln { font-size: 29px; font-weight: 700; color: var(--ink-900);
+                             line-height: 1.45; margin-top: 9px;
+                             padding-left: 44px; position: relative; }
+  .slide.paper .saybox .ln::before {
+    content: counter(sayn); counter-increment: sayn;
+    position: absolute; left: 0; top: 1px;
+    font-family: var(--font-display); font-size: 24px; color: var(--accent); opacity: .8;
+  }
+  .slide.paper .saybox { counter-reset: sayn; }
+
+  .slide.paper .foot { margin-top: auto; padding-top: var(--s2); font-size: 23px;
+                       color: var(--ink-500); line-height: 1.5; max-width: 760px;
+                       border-top: 1px solid rgba(58,42,34,.12); }
+  /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「리틀테일 부모 노트 01」을
+   *   말하고 있어 두 번 말하는 것이고, 알약이 본문 위로 겹쳐 문장 목록을 가렸다(실측).
+   *   마크는 표지에만 남는다 — 거기엔 러닝 헤더가 없다. */
+  .slide.paper .brandmark { display: none; }
+  .slide.paper.cover .brandmark { display: inline-flex; top: auto; bottom: 76px;
+                                  left: auto; right: 100px; font-size: 23px; padding: 9px 17px; }
+  .slide.paper.cover .brandmark span { font-size: 18px; }
+
+  /* 표지 — 같은 판, 글자만 크고 러닝 헤더가 발행처 자리를 겸한다 */
+  .slide.paper.cover { justify-content: center; }
+  .slide.paper.cover .runhead { display: none; }
+  .slide.paper.cover .title { font-size: 82px; letter-spacing: -2px; margin-top: var(--s2); }
+  .slide.paper.cover .lead { font-size: 29px; }
+  .slide.paper.cover .kicker { font-size: 38px; font-weight: 800; color: var(--ink-900);
+                               letter-spacing: .5px; padding-bottom: 18px;
+                               border-bottom: 3px solid rgba(236,112,81,.4);
+                               margin-bottom: 0; }
+  .slide.paper.cover .kicker b.em { color: var(--accent); }
+  .slide.paper.cover .kicker { margin-top: auto; }
+  .slide.paper.cover .foot { margin-top: auto; border-top: none; }
+
+  /* ── sheet : DM 으로 보내는 «한 장» (2026-08-24 · ADR-0050) ────────────────
+   * 릴스 화면에서 「댓글에 「대신」」이라고 요구한 그 물건이다. 그래서 이 판에는
+   * 훅도 설명도 없다 — **받자마자 쓰는 문장만** 있다. 왜 문제인지는 릴스가 이미 말했다.
+   * 색은 2단만: 상황 이름(코랄) · 문장(잉크). 15줄이라 3단이 되면 못 읽는다. */
+  /* 🔴 치수는 «재서» 정했다 — 첫 판이 76px 패딩·34px 줄이었는데 15줄 + 꼬리가
+   *   1350px 을 121px 넘겨 **마지막 줄과 꼬리가 통째로 잘렸다.** 픽셀 게이트는 못 잡는다
+   *   (잘림은 눈이 보는 층이다 — make-reel 삽질 방지 ①). 15줄은 여유가 없는 판이라
+   *   글자를 키우고 싶으면 줄을 줄여야 한다. */
+  body.a4 .slide { height: 1527px; }        /* 1080 × √2 — 인쇄·DM 용 한 장 */
+  .slide.sheet { padding: 64px 72px; justify-content: flex-start; }
+  .slide.sheet .title { font-size: 50px; font-weight: 800; color: var(--ink-900);
+                        line-height: 1.24; letter-spacing: -1.4px; }
+  .slide.sheet .kicker { font-size: 28px; color: var(--ink-500); margin-bottom: 10px; }
+  .sheetbox { margin-top: 26px; }
+  .sheetbox .grp + .grp { margin-top: 18px; padding-top: 18px;
+                          border-top: 1.5px solid rgba(58,42,34,.11); }
+  .sheetbox .gname { font-size: 32px; font-weight: 800; color: var(--accent); }
+  /* 🔴 단계 번호는 «순서가 있다»를 한눈에 말하는 유일한 장치다 — 지도의 값어치가 여기 있다.
+   *   문장 15개만 있으면 목록이고, 번호가 붙으면 절차가 된다. */
+  .sheetbox .gname .st { margin-right: 12px; font-family: var(--font-display); }
+  .sheetbox .rule { font-size: 26px; color: var(--ink-500); line-height: 1.4;
+                    margin-top: 5px; margin-bottom: 4px; }
+  /* 🔴 브랜드마크가 kicker 와 같은 자리(top 52px)에 앉아 **글자 위에 겹쳐 찍혔다.**
+   *   지도는 남의 손에 넘어가는 판이라 마크를 뺄 수는 없고, 자리를 옮긴다 —
+   *   여기서 마크는 훅이 아니라 **서명**이라 아래가 맞다. */
+  .slide.sheet .brandmark { top: auto; bottom: 56px; left: auto; right: 72px;
+                            font-size: 26px; padding: 11px 20px; }
+  .slide.sheet .brandmark span { font-size: 21px; }
+  .slide.sheet .foot { max-width: 620px; }
+  .sheetbox .ln { font-size: 32px; font-weight: 700; color: var(--ink-900);
+                  line-height: 1.32; margin-top: 6px; }
+  .slide.sheet .foot { margin-top: auto; padding-top: 20px; font-size: 25px;
+                       color: var(--ink-500); line-height: 1.45; }
+
+  /* ── ask — 화면에서 하는 댓글 요청 (2026-08-24 사용자 지시 · ADR-0050) ────────
+   * 🔴 이건 **모션판에만** 쓴다. 카드뉴스(이미지)는 스와이프가 끝이라 댓글 요청이
+   *   붙을 자리가 아니고, 릴스는 화면에 남는 마지막 5초가 있어서 성립한다.
+   * 키워드는 «따옴표 친 한 낱말»이어야 한다 — 문장으로 요청하면 사람마다 다른 말을
+   *   달아서 자동 응답이 못 걸린다(리서치: specific, hard to comment accidentally). */
+  /* 🔴 기본은 «안 보임»이다. slides.json 은 이미지판과 모션판이 **같은 파일**이라,
+   *   여기서 안 끄면 카드뉴스 마지막 장에도 댓글 요청이 찍힌다. */
+  .slide.cta .ask { display: none; margin-top: 34px; padding: 26px 30px;
+                    border-radius: var(--radius); background: rgba(236,112,81,.09); }
+  body.motion .slide.cta .ask { display: block; }
+  /* 그리고 모션판에서는 제품 줄을 뺀다 — 팔로우 + 댓글로 이미 CTA 두 개다(절대룰 3).
+   * 제품 한 줄은 캡션으로 내려간다. */
+  body.motion .slide.cta .soft { display: none; }
+  .slide.cta .ask .lead { font-size: 32px; color: var(--ink-700); line-height: 1.4; }
+  .slide.cta .ask .lead + .lead { margin-top: 14px; }
+  /* 🔴 요청이 설명 «위»에 온다 (2026-08-24 사용자 — 키워드를 강조하려고).
+   *   그래서 `.line` 이 첫 줄이고, 그 아래 «그게 뭐냐면»이 따라붙는다. */
+  .slide.cta .ask .line + .lead { margin-top: 16px; }
+  /* 🔴 순서 (2026-08-24 사용자): 그림 → **댓글 요청** → 팔로우 약속 → 버튼.
+   *   팔로우 덩어리가 제일 아래다. 댓글 박스가 그림 바로 밑으로 올라왔으므로
+   *   위 여백은 줄이고, 아래로 팔로우 제목과의 사이를 벌린다. */
+  .slide.cta .ask + .title { margin-top: 44px; }
+  /* 🔴 강조는 잉크로 준다. 코랄은 이 판에서 **키워드 하나**만 쓴다 —
+   *   두 군데가 코랄이면 눈이 어디로 가야 하는지 안 정해진다. */
+  .slide.cta .ask .lead b.em { color: var(--ink-900); font-weight: 800; }
+  .slide.cta .ask .line { font-size: 38px; font-weight: 800; color: var(--ink-900);
+                          line-height: 1.35; margin-top: 10px; }
+  .slide.cta .ask .kw { color: var(--accent); }
+
   /* 브랜드 슬로건은 헤드라인이 아니라 서명 — 작게 아래에 */
   .slide.cta .sign { font-family: var(--font-display); font-size: 30px; color: var(--accent);
                      margin-top: 22px; opacity: .9; }
@@ -792,11 +993,15 @@ const BRANDMARK = `<div class="brandmark">Little Tale <span>· 동화를 만드�
 function slideHTML(s, i, total) {
   const bg = s.bg || (s.type === "hook" ? "" : "cream");
   const onPhoto = s.type === "hook";
-  let inner = "", cls = `slide ${s.type}` + (bg ? ` bg-${bg}` : "") + (onPhoto ? " on-photo" : "");
+  let inner = "", cls = `slide ${s.type}` + (bg ? ` bg-${bg}` : "") + (onPhoto ? " on-photo" : "")
+                       + (s.cover ? " cover" : "");   /* paper 표지 — 같은 판, 글자만 크다 */
 
   /* 브랜드마크는 2~7장에만. 1장은 타입이 hook이든 cover든 훅이므로 언제나 제외한다
    * (2026-08-06: type==="hook"만 걸러서 타이포형 훅 cover에 마크가 찍히던 버그 수정). */
-  const BRAND = i === 0 ? "" : BRANDMARK;
+  /* 🔴 `sheet` 은 1장이지만 브랜드마크를 **뺄 수 없다** — DM 으로 남의 손에 넘어가
+   *   재전달되는 판이라, 마크가 없으면 우리 것인 줄 모르는 채 돈다. 첫 장에서 마크를
+   *   빼는 규칙은 «스크롤을 멈추는 훅»을 위한 것이고 여기는 훅이 아니다. */
+  const BRAND = (i === 0 && s.type !== "sheet") ? "" : BRANDMARK;
 
   /* 훅에는 브랜드마크를 넣지 않는다 — 첫 장은 스크롤을 멈추는 자리라
    * 광고 신호가 보이면 그 자리에서 넘긴다. 릴스 훅 컷과 같은 규칙(2026-08-02). */
@@ -868,7 +1073,7 @@ function slideHTML(s, i, total) {
         <div class="col">
           <div class="said">${fmt(it.said)}</div>
           <div class="why">${fmt(it.why)}</div>
-          <div class="alt"><span class="lb">대신</span><span class="q">${fmt(it.alt)}</span></div>
+          <div class="alt"><span class="lb">대신 이렇게 말해봐요</span><span class="q">${fmt(it.alt)}</span></div>
         </div>
       </div>`).join("");
     inner = `<div class="title">${fmt(s.title)}</div>
@@ -877,6 +1082,35 @@ function slideHTML(s, i, total) {
         ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}
         ${s.art ? `<img class="art" src="${esc(s.art)}" alt="">` : ""}
       </div>`;
+  } else if (s.type === "paper") {
+    const leads = (s.lead ? (Array.isArray(s.lead) ? s.lead : [s.lead]) : [])
+      .map(t => `<div class="lead">${fmt(t)}</div>`).join("");
+    const says = (s.say || []).map(l => `<div class="ln">${fmt(l)}</div>`).join("");
+    inner = `${BRANDMARK}
+      ${s.no ? `<div class="runhead"><span>리틀테일 부모 노트 01</span>
+                 <span class="pg">${esc(s.no)}</span></div>` : ""}
+      ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
+      <div class="title">${fmt(s.title)}</div>
+      ${leads}
+      ${s.quote ? `<div class="quote">
+        ${s.quote.en ? `<div class="en">“${esc(s.quote.en)}”</div>` : ""}
+        ${s.quote.ko ? `<div class="ko">${fmt(s.quote.ko)}</div>` : ""}
+        ${s.quote.src ? `<div class="src">${fmt(s.quote.src)}</div>` : ""}
+      </div>` : ""}
+      ${s.limit ? `<div class="limit">${fmt(s.limit)}</div>` : ""}
+      ${says ? `<div class="saybox"><div class="lb">${fmt(s.sayLabel || "대신 이렇게 말해봐요")}</div>${says}</div>` : ""}
+      ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}`;
+  } else if (s.type === "sheet") {
+    const grps = (s.groups || []).map(g => `<div class="grp">
+        <div class="gname">${g.step ? `<span class="st">${esc(g.step)}</span>` : ""}${fmt(g.name)}</div>
+        ${g.rule ? `<div class="rule">${fmt(g.rule)}</div>` : ""}
+        ${(g.lines || []).map(l => `<div class="ln">${fmt(l)}</div>`).join("")}
+      </div>`).join("");
+    inner = `${BRAND}
+      ${s.kicker ? `<div class="kicker">${esc(s.kicker)}</div>` : ""}
+      <div class="title">${fmt(s.title)}</div>
+      <div class="sheetbox">${grps}</div>
+      ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}`;
   } else if (s.type === "stat") {
     inner = `${BRAND}
       <div class="spacer"></div>
@@ -1016,6 +1250,11 @@ function slideHTML(s, i, total) {
     inner = `${BRAND}
       <div class="spacer"></div>
       ${s.img ? `<div class="art"><img src="${esc(s.img)}" alt=""></div>` : ""}
+      ${s.ask ? `<div class="ask">
+        <div class="line">댓글에 <span class="kw">「${esc(s.ask.keyword)}」</span> 남겨주세요</div>
+        ${(s.ask.blocks || (s.ask.lead ? [s.ask.lead] : []))
+            .map(b => `<div class="lead">${fmt(b)}</div>`).join("")}
+      </div>` : ""}
       <div class="title">${fmt(s.title)}</div>
       ${s.promise ? `<div class="promisebox"><div class="lead">${fmt(s.promise)}</div></div>` : ""}
       <div class="followrow">
@@ -1039,6 +1278,20 @@ function slideHTML(s, i, total) {
   return { cls, inner };
 }
 
+/* 모션판 프레임 목록. 모션이 아니면 «슬라이드 하나 = 프레임 하나»라 기존과 같다. */
+function motionFrames() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("motion") !== "1") return SLIDES.map((_, i) => ({ slide: i }));
+  const out = [];
+  SLIDES.forEach((s, i) => {
+    if (s.type !== "top5") { out.push({ slide: i }); return; }
+    const n = (s.items || []).length;
+    for (let k = 0; k <= n; k++) out.push({ slide: i, upto: k, tail: false });
+    out.push({ slide: i, upto: n, tail: true });   /* 꽉 찬 판 — 스크린샷 자리 */
+  });
+  return out;
+}
+
 function render() {
   const stage = document.getElementById("stage");
   stage.innerHTML = "";
@@ -1047,22 +1300,36 @@ function render() {
   const only = onlyParam === null ? null : parseInt(onlyParam, 10);
   if (only !== null) document.body.classList.add("only");
   if (qs.get("ratio") === "9x16") document.body.classList.add("v916");
+  if (qs.get("ratio") === "a4") document.body.classList.add("a4");
   if (qs.get("strip") === "1") document.body.classList.add("strip");
+  if (qs.get("motion") === "1") document.body.classList.add("motion");
   // 질감 축 — 편마다 2개. 없으면 아무 질감도 안 붙는다(기존 편 호환).
   qs.get("tx")?.split(",").filter(Boolean)
     .forEach(t => document.body.classList.add("tx-" + t.trim()));
   /* strip 모드에서 구간만 렌더 (?from=2&take=2) — 창 크기 한계 회피용 청크 */
   const from = parseInt(qs.get("from") || "0", 10);
   const take = qs.get("take") ? parseInt(qs.get("take"), 10) : null;
-  SLIDES.forEach((s, i) => {
-    if (only !== null && i !== only) return;
-    if (take !== null && (i < from || i >= from + take)) return;
-    const { cls, inner } = slideHTML(s, i, SLIDES.length);
+  /* 🔴 모션판은 «슬라이드 목록»이 아니라 «프레임 목록»을 돈다 (ADR-0050).
+   * 판 하나가 [제목만] → [1행] → … → [다 찬 판] 여러 프레임이 되기 때문이다.
+   * from/take 는 그대로 쓴다 — 배치로 나눠 찍는 쪽(render-motion-card.sh)이
+   * 슬라이드가 아니라 이 프레임 번호로 자른다. */
+  const FRAMES = motionFrames();
+  FRAMES.forEach((f, fi) => {
+    if (only !== null && fi !== only) return;
+    if (take !== null && (fi < from || fi >= from + take)) return;
+    const s = SLIDES[f.slide];
+    const { cls, inner } = slideHTML(s, f.slide, SLIDES.length);
     const el = document.createElement("div");
     el.className = cls;
-    el.id = `slide-${i}`;
+    el.id = `frame-${fi}`;
     el.innerHTML = inner;
     stage.appendChild(el);
+    if (f.upto !== undefined) {
+      el.querySelectorAll(".top5box .row").forEach((r, ri) => {
+        if (ri >= f.upto) r.classList.add("pend");
+      });
+      if (!f.tail) el.querySelector(".foot")?.classList.add("pend");
+    }
   });
   /* list 타입 번호 원 채우기 */
   document.querySelectorAll(".listbox").forEach(box => {

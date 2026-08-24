@@ -57,7 +57,7 @@ except ImportError:
     sys.exit("❌ Pillow/numpy 를 가진 파이썬을 못 찾았습니다: pip install pillow numpy")
 
 def _is_asset(folder):
-    """meta.json 이 `kind: "asset"` 이면 피드 캐러셀이 아니라 문서다 (ADR-0048)."""
+    """meta.json 이 `kind: "asset"` 이면 피드 캐러셀이 아니라 문서다 (ADR-0050)."""
     import json as _json
     try:
         with open(os.path.join(folder, "meta.json"), encoding="utf-8") as fh:
@@ -295,7 +295,7 @@ def check(folder):
     solid = [(n, bg) for n, bg, share in bgs if share >= 0.20]
     for (n1, b1), (n2, b2) in zip(solid, solid[1:]):
         if n2 == n1 + 1 and b1 == b2:
-            # 🔴 자산(문서)은 제외한다 (2026-08-24 · ADR-0048). R5 는 «스와이프로 장이 갈리는가»를
+            # 🔴 자산(문서)은 제외한다 (2026-08-24 · ADR-0050). R5 는 «스와이프로 장이 갈리는가»를
             #   보는 규칙인데, DM·인쇄로 나가는 한 편짜리 문서는 배경이 이어지는 게 정상이다.
             if not _is_asset(folder):
                 fails.append(f"R5 배경 중복: {n1}장과 {n2}장이 같은 배경색 {b1}")
@@ -842,7 +842,7 @@ def main():
     ap.add_argument("--reel", action="store_true",
                     help="릴스 프레임(frames/f-*.png)을 자막 1종 규격으로 검수한다 (T11)")
     ap.add_argument("--quiet", action="store_true")
-    # 🔴 피드에 안 들어가는 판은 규격이 다르다 (2026-08-24 · ADR-0048 · DM 자산 A4).
+    # 🔴 피드에 안 들어가는 판은 규격이 다르다 (2026-08-24 · ADR-0050 · DM 자산 A4).
     #    상수를 느슨하게 푸는 대신 **부르는 쪽이 기대치를 말하게** 한다 — 기본값은 그대로라
     #    카드뉴스는 지금까지와 똑같이 1080×1350 으로 판정된다.
     ap.add_argument("--canvas", metavar="WxH",
