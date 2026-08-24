@@ -84,7 +84,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
   /* 🔴 티저는 **첫 연구 컷 앞의 모든 컷**에 붙는다 (2026-08-24 · ADR-0048 §3).
      `_rc1 < 0`(연구 컷이 없는 옛 편)이면 아무 데도 안 붙는다 — 재고가 안 깨진다. */
-  const _tease = (R && _rc1 > 0) ? buildResearchTeaser(R, esc) : "";
+  /* 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). ADR-0048 §3 이 채택했던 «첫 프레임
+     빈 칸»은 **즉시 안 읽혔다.** 레퍼런스(`DbJ_R50unyn`)는 「1. / 2. / 3.」이라 빈 칸인 게
+     한눈에 보이는데, 우리는 「선생님이 개입한 반 ▮▮ ?」라 그 말이 앞에서 한 번도 안 나온다 —
+     궁금하게가 아니라 **거슬리게** 만들었다(사용자 판정: 「저 보드는 왜 있는 거야」).
+     🔴 이식은 «형태»가 아니라 «즉시 읽히는가»로 판단해야 했다. */
+  const _tease = "";
   const tease = (i) => (i < _rc1 ? _tease : "");   /* 원본 = brand/reel-frame.js */
 
   const lastN = (d.cuts[d.cuts.length - 1] || {}).n;
