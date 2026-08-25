@@ -40,6 +40,13 @@ brand/_r/
 brand/_sb*
 brand/_rf*
 brand/_mc*
+# 🔴 `_cp-<PID>` — 교정 책상 렌더 작업본 (2026-08-25 추가). 6개가 공용 트리에 쌓여
+#    `branch-finish.sh` 가 다른 세션의 push 를 **두 번 거부**했다(「커밋 안 된 게 있다」).
+#    🔴 만드는 코드가 **어느 브랜치에도 없다** — 미커밋 스크립트나 즉석 명령의 산물이다.
+#       그래서 지금은 `trap` 을 달 자리가 없고, 무시 규칙으로 먼저 막는다.
+#       만드는 쪽을 커밋하는 사람은 `_sb`·`_rf`·`_mc` 처럼 **`trap` 으로 치우는 것**을
+#       같이 넣어라 (CLAUDE.md §커밋 위생 4 — 고정/임시 이름은 전부 충돌 지점이다).
+brand/_cp*
 # 노트 산출물 — PNG 과 같은 이유로 안 담는다. slides.json 에서 다시 굽는다
 #   PDF : rerender-cardnews.sh --ratio=a4 --pdf   ·   note.html : build-note-artifact.py
 output/**/*.pdf
