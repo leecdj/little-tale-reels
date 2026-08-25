@@ -481,7 +481,17 @@ storyboard.json (reel-writer)
     ./scripts/fetch-ref.sh <url>
     ./scripts/analyze-reel.sh   data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
     ./scripts/ref-subtitles.sh  data/inbox/ref/<shortcode>/source.mp4 data/inbox/ref/<shortcode>   # 입력이 영상일 때만
+    python3 scripts/ref-transcript.py data/inbox/ref/<shortcode>                                    # 🆕 타임스탬프 전사 (영상만)
+    python3 scripts/ref-beats.py      data/inbox/ref/<shortcode>                                    # 🆕 비트 타임라인 (영상만)
+    python3 scripts/ref-cohort.py     data/inbox/ref/* --out data/trends/{날짜}-reel-cohort.md      # 🆕 표본이 쌓이면 분포
     python3 scripts/reverse-ref.py data/inbox/ref/<shortcode> --target reel
+
+🆕 **전사와 자막은 다른 스트림이다** (2026-08-23 · 남의 분석법 이식 P0).
+`ref-transcript.py` 가 «몇 초에 무슨 말»을 텍스트로 뽑는다 — 눈으로 옮겨 적던 단계가 사라진다.
+🔴 다만 **«들린 말» ≠ «화면 자막»** 이다. 남의 릴스는 내레이션 없이 배경음만 깔고 자막으로만
+말하는 경우가 흔하다. 그래서 전사기는 **같은 구간을 두 번 받아쓰고 대조한다** — 결과가
+갈리면 «말 없음»으로 보고 `transcript.md` 의 «못 본 구간»에 남긴다(실측: 배경음만 있는 편에서
+매번 다른 문장을 지어냈다). **둘 다 있으면 둘 다 읽고, 어긋나면 자막 타일이 진실이다.**
 
 **그림을 직접 읽어라.** `hook.png`(첫 3초) · `cuts.png`(컷 대표) · `subs-*.png`(자막 전체) 를
 Read 로 열어 **원본 대사를 받아 적는다.** 이게 «대사·글 톤·기획까지 이식한다»(2026-08-23 확정)의
@@ -631,7 +641,26 @@ Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
 - 승인 요청은 **Artifact 표준**(`docs/APPROVAL-ARTIFACT.md`)으로 낸다. ①-A 필수 내용물:
   **자막 전문**(순서대로 — 시청자가 받는 전부) · **훅 두 벌**(고른 쪽+버린 쪽 · HOOKS H2) ·
   **내용 3문 답** · `hookFormula` · **심판 소견**(규칙 밖 재미 포함)
-- 교정 책상(워딩 수정) 왕복은 **여기서** 돈다 — 문장이 확정된 뒤에 판을 그린다
+- 🔴 **교정 책상을 «항상» 같이 낸다** (2026-08-23 사용자 재확정: *«항상 이렇게 대본도
+  artifact 로 내가 수정하도록 만드는 거야»*). 승인 페이지에 편집 칸을 손으로 붙이지 마라 —
+  2026-08-23 에 그렇게 했다가 반려됐다. 책상은 **어댑터가 굽는다**:
+
+  ```bash
+  python3 scripts/make-copydesk-reel.py output/drafts/{슬러그} \
+          "$PWD/output/drafts/{슬러그}/copydesk-spec.json"
+  # 스펙에 design(왜 이 흐름인가)·basis(무엇에 근거했나)·sources 를 채운 뒤
+  python3 ~/.claude/skills/copydesk/build.py \
+          output/drafts/{슬러그}/copydesk-spec.json /tmp/{슬러그}-desk.html
+  ```
+  🔴 스펙은 **편 폴더 안에** 둔다 — `/tmp` 에 두면 `build.py` 가 상대 경로를 못 풀어
+  그림이 통째로 빈다(copydesk 규약). 승인 페이지(판정용)와 교정 책상(교정용)은 **둘 다** 낸다.
+- 🔴 **책상은 `capabilities: {artifact: {}}` 로 게시한다** (2026-08-23 실측). 없이 내면
+  고친 글자가 브라우저 `localStorage` 에만 남아 **나한테 안 온다** — 사용자가 복사를
+  눌러야만 도착하는데 화면은 저장된 것처럼 보인다. 라이브로 내면 `WebFetch` 로 직접 읽는다.
+- 🔴 **책상을 낸 뒤엔 컷 번호를 바꾸지 않는다.** 저장 키가 `{컷번호}.{슬롯}` 이라
+  컷을 늘리면 먼저 고쳐 둔 워딩이 **다른 컷에 얹힌다**(2026-08-23: 연구 구간 1→2컷,
+  착지 6→7). 구조를 더 만질 것 같으면 책상을 아직 내지 마라 — 구조 확정이 먼저다.
+- 돌아온 워딩은 그대로 적용하고 계약을 다시 돌린다. 걸리면 **고치지 말고 알린다**
 - 선택·승인은 페이지에서 **클릭 저장**(LIVE DOC)이다 — 복사·붙여넣기 없음
 
 ## Phase 3: 스토리보드 렌더 (게이트 ①-B)

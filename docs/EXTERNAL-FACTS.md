@@ -24,6 +24,11 @@
 | 🆕 🔴 **Buffer 는 `dueAt` 을 요청한 대로 안 잡는다 — 날짜를 «오늘»로 당기고 시각만 지킨다** · `editPost` 은 `dueAt` 을 **아예 무시**한다(8/26·8/27 을 보내도 저장값이 8/25 로 고정). `SchedulingType` 은 `automatic`·`notification` 둘뿐이라 «커스텀»이 없다. 채널 예약 슬롯(화 17:48·19:16)과도 무관하다 — 저장된 18:00 은 슬롯이 아니다 | 자체 실측 2026-08-25 — `createPost --at 2026-08-26T09:00Z` → 저장 `2026-08-25T09:00Z`. 같은 날 `--at 2026-08-25T06:00Z` 는 정확히 저장됨(=«오늘»이라서). `editPost` 로 옮기기 3회 시도 전부 실패 | 2026-08-25 | 2026-02-25 | `publish-buffer.sh --at` · 🔴 **다음 날 이후 예약은 API 로 못 잡는다** — 사람이 publish.buffer.com 에서 옮겨야 한다 |
 | 🆕 **«감정 코칭»은 다섯 요소로 정의된 구조다 — 우리 3단계가 그걸 셋으로 접은 것이다** — 원문 보고(p.244): *"parents (a) said that they were **aware of low intensity emotions in themselves and in their children**; (b) viewed the child's negative emotion as an opportunity for intimacy or teaching; (c) **validated their child's emotion**; (d) **assisted the child in verbally labeling** the child's emotions; and (e) **problem solved with the child, setting behavioral limits**, and discussing goals and strategies"*. 설계는 *"a longitudinal study beginning when the children were **5 years old** and ending when they were **8 years old**"* (초록). Time 2 실측 연령 *"on average, 8 years old (M = 96.9 months; range = 82–110 months)"* (p.252). 표본은 **56가족**(*"53 out of 56 of the families in the initial sample"* · p.252) | Gottman JM, Katz LF, Hooven C. 「Parental Meta-Emotion Philosophy and the Emotional Life of Families: Theoretical Models and Preliminary Data」 [*Journal of Family Psychology* 10(3), 1996, pp.243–268](https://www.johngottman.net/wp-content/uploads/2011/05/Parental-meta-emotion-philosophy-and-the-emotional-life-of-families-Theoretical-models-and-preliminary-data.pdf) · **PDF 원문 p.243·244·251·252 직접 확인** · 결과 요약은 동료검토 2차 출처로 보강([Katz et al., *Clin Child Fam Psychol Rev*, PMC5355507](https://pmc.ncbi.nlm.nih.gov/articles/PMC5355507/)) | 2026-08-24 | — (동료검토 연구 · 플랫폼 사실 아님) | `2026-08-24-부모노트01` PDF 의 뼈대 — 3단계(①자기 감정 자각 ②인정·이름 붙이기 ③한계 설정)가 각각 (a)·(c)(d)·(e) 다. 🔴 **한계를 PDF 안에 적는다**: 표본이 **56가족뿐**이고 논문 부제가 스스로 *"Preliminary Data"* 다. 단일 연구를 처방으로 옮기지 않는다 |
 | 🆕 **떼쓰기는 대부분 짧고, 바닥에 드러눕는 건 «시작»이 아니라 «꼭대기»다** — 원문 보고: *"Modal tantrum durations were **0.5 to 1 minute**; **75% of the tantrums lasted 5 minutes or less**."* · *"**If the child stamped or dropped to the floor in the first 30 seconds, the tantrum was likely to be shorter** and the likelihood of parental intervention less."* · *"**Anger rises quickly, has its peak at or near the beginning** of the tantrum, and declines thereafter. Crying and comfort-seeking, components of Distress, slowly increase in probability across the tantrum."* | Potegal M, Kosorok MR, Davidson RJ. 「Temper tantrums in young children: 2. Tantrum duration and temporal organization」 [*Journal of Developmental and Behavioral Pediatrics* 24(3), 2003, pp.148–154](https://doi.org/10.1097/00004703-200306000-00003) · 부모 서술 335명 · 18~60개월 · 초록 전문을 저자 소속 기관 리포지터리([UMN Experts](https://experts.umn.edu/en/publications/temper-tantrums-in-young-children-2-tantrum-duration-and-temporal/))에서 직접 확인 | 2026-08-24 | — (동료검토 연구 · 플랫폼 사실 아님) | `2026-08-19-마트드러눕기` 연구 카드 (ADR-0055 — 착지가 연구로 바뀐 첫 편). 🔴 **연령을 카드에 밝힌다** — 18~60개월이라 우리 타겟(4~8세)의 아래쪽만 겹친다 |
+| 🆕 **숏폼 페이싱 목표는 «1.5~2초마다 시각 변화»다** — 컷만이 아니라 카메라 이동·텍스트 교체·줌·색 전환을 다 센다. 1.2초 미만은 뇌가 소음으로 처리해 이탈하고, 2.5초 초과는 자극 밀도가 낮아 리텐션이 떨어진다 | [Aibrify — YouTube Shorts Retention Curve Playbook 2026](https://aibrify.com/blog/youtube-shorts-retention-curve-playbook) · [HypeNest — TikTok Algorithm 2026](https://hypenest.ai/blogs/tiktok-algorithm-2026-video-hooks-retention) (2차 가이드 · 원논문 아님) | 2026-08-23 | 2027-02-23 | 🔴 **`S4`(장면 5~8개)와 대는 자리.** 우리는 «컷»만 세는데 이 기준은 **시각 변화**를 센다 — @benchmark_i 이 하드컷 0개인데도 성과가 제일 좋았던 이유일 수 있다(줌·표정·카메라 이동으로 채움). `ref-beats.py` 의 변화량이 이걸 재는 값이다 |
+| 🆕 **3초 리텐션이 2026 알고리즘의 1순위 신호다** — 첫 3초에서 25% 넘게 빠지면(«Hook Drop Delta») 도달이 눌린다 | [Aibrify](https://aibrify.com/blog/youtube-shorts-retention-curve-playbook) · [TrueFan — AI Video Hooks 2026](https://www.truefan.ai/blogs/trending-hook-formats-2026) (2차 가이드) | 2026-08-23 | 2027-02-23 | `REEL-GRAMMAR` §2 훅 규칙 · 🔴 우리는 **3초 리텐션을 재는 장치가 없다** — 게시해야 안다(로드맵 P5) |
+| 🆕 **첫 자막은 7단어 이하** · 도입 5초 안에 디졸브 전환을 쓰지 않는다 | [Aibrify](https://aibrify.com/blog/youtube-shorts-retention-curve-playbook) (2차 가이드) | 2026-08-23 | 2027-02-23 | `T11` 자막 폭 규칙과 같은 방향 — 우리 13폭이 대략 여기 든다 |
+| 🆕 **AI 영상 제작 상위 조합은 클로드 + 제미나이 + 힉스필드 + 캡컷이다** — YouTube 조회수순 54편(방법론 31편) 제목·설명 실측: 클로드 32 · 제미나이 27 · 힉스필드 13 · 캡컷 9 회 언급 | YouTube Data API 실측 2026-08-23 (`data/youtube/2026-08-23-*.json` · order=viewCount) | 2026-08-23 | 2027-02-23 | 🔴 **우리가 쓰는 조합과 같다** — 도구는 맞고 **방법이 다르다.** 이 줄은 «도구를 바꿀 이유가 없다»의 근거다 |
+| 🆕 **분리불안장애의 발병이 가장 잦은 나이는 7~9세다** — 원문 보고: *"Peak age at onset is in middle childhood, around **7 to 9 years** of age"*. 🔴 흔히 붙는 «50%»는 **8세 수치**라 이 줄과 섞어 쓰면 안 된다 — 두 문장은 다른 값이다 | Hanna GL, Fischer DJ, Fluent TE. [*Pediatrics in Review* N(2), 2006, pp.56–63](https://papers.ucalgary.ca/paediatrics/assets/separation-anxiety-and-school-refusal-pir.pdf) (동료검토 리뷰 · PDF 원문 직접 확인) | 2026-08-23 | — (연구) | `2026-08-23-현관에서` 연구 카드 타일 «7~9세» · 자막 「7살 무렵이 제일 잦대요」 |
 | 🆕 **분리불안 «증상»과 «진단»은 자릿수가 다르다** — 원문 보고: *"prevalence estimates ranging from **3.2% to 4.1%**"*(분리불안장애 SAD) vs *"The prevalence of separation anxiety symptoms without significant interference is much higher, with **up to 50% of 8-year-olds** reporting such symptoms"*. 즉 8세의 최대 절반이 증상을 말하지만 그중 진단 기준을 넘는 건 극소수다 | Hanna GL, Fischer DJ, Fluent TE. 「Separation Anxiety Disorder and School Refusal in Children and Adolescents」 [*Pediatrics in Review* N(2), 2006, pp.56–63](https://papers.ucalgary.ca/paediatrics/assets/separation-anxiety-and-school-refusal-pir.pdf) (동료검토 리뷰 · PDF 원문 직접 확인) | 2026-08-23 | — (연구 · 플랫폼 사실 아님) | `2026-08-23-현관에서` 연구 카드 (ADR-0046 — 드라마 첫 적용) |
 | 🆕 **헤어짐에 «의식·의례»가 들어가면 스트레스가 줄고, 엄마가 남아서 교사와 이야기하면 울음이 는다** — 원문 보고: *"Separation processes initiated by the mother that included repeated patterns of ceremony and ritual were identified as reducing stress"* · *"More crying was observed when mothers remained to talk to the caregiver after separation"* | Klein PS, Kraft RR, Shohet C. 「Behaviour patterns in daily mother–child separations」 [*Early Child Development and Care* 180(3), 2010](https://eric.ed.gov/?id=EJ882832) · 이스라엘 · 어린이집 첫날부터 3개월 관찰 | 2026-08-23 | — (연구) | 🔴 **아직 안 씀** — 관찰 대상이 **6~18개월**이라 우리 타겟(4~8세)에 그대로 못 붙인다. 기전 근거로만 두고, 화면에 쓰려면 연령을 카드에 명시해야 한다 |
 | 🆕 **어린이집 적응기 아이의 코르티솔은 엄마가 떠난 뒤 60분 동안 집보다 75~100% 높아진다** — 원문 보고: *"salivary cortisol rose over the first 60 min following the mothers' departures to levels that were 75% to 100% higher than at home"* | Ahnert L, Gunnar MR, Lamb ME, Barthel M. 「Transition to Child Care」 [*Child Development* 75(3), 2004, pp.639–650](https://doi.org/10.1111/j.1467-8624.2004.00698.x) · 15개월 70명 | 2026-08-23 | — (연구) | 🔴 **아직 안 씀** — 대상이 **15개월**이다. 위와 같은 이유로 연령을 밝히지 않고 쓰면 과대주장이다 |
@@ -86,3 +91,49 @@
 | **커머스·제품 게시물은 같은 계정에서 도달이 폭락한다** (@benchmark_c 콜라보 ♡N vs 커머스 ♡N = **79배**) | 인스타 캡처 실측 · `data/trends/2026-08-16-benchmark-B-instagram.md` ② | 2026-08-16 | `CLAUDE.md` 절대룰 2 | 남의 계정 2건 표본이다. **우리 계정 실측은 아니다** — 절대룰 2를 보강할 뿐 근거로 승격하진 않는다 |
 | **공유/좋아요 비가 감정 종류를 가른다** — 밈·공감 > 1.0, 경이 0.3~0.5 | 인스타 캡처 실측 8건 · 같은 문서 ① | 2026-08-16 | `FUNNEL.md` 1급 지표 · `SCORECARD.md` `T2` | 🔴 표본 8건·계정 5개. **우리 편으로 재현되는지가 `T2` 판정이다** |
 | **인스타 릴스는 계정 안에서도 멱법칙이다** (@benchmark_c 1위/최하 520배 · @benchmark_f 175배) | 같은 문서 ⑤ | 2026-08-16 | `SWIPE-FILE.md` `R5` · `RECIPES.md` 규칙 1 | 릴스 탭 상위 표시분만 본 것이라 **하위 꼬리는 못 봤다** — 실제 배수는 더 클 수 있다 |
+
+## 놀이에 끼는 법 — 어른이 없을 때 (2026-08-25 · 「친구가 안 놀아준대」 편)
+
+🔴 **이 편의 근거는 이것으로 교체됐다.** 아래 「또래 거부」 절의 Molinero-González 는
+어른(교사) 개입 효과라 이야기와 어긋났다 — 자세한 건 `decisions/0053`.
+
+출처: **Corsaro, W. A. (1978)** 「'We're Friends, Right?': Children's Use of Access Rituals
+in a Nursery School」 · Working Papers in Sociolinguistics No. 43 (Southwest Educational
+Development Laboratory) · 뒤에 *Language in Society* 8(3), 1979 로 실림.
+원문 PDF: [ERIC ED155923](https://files.eric.ed.gov/fulltext/ED155923.pdf) ·
+사본 `data/inbox/corsaro-1978-access-rituals.pdf`
+
+표본: 어린이집 두 반 **각 약 25명**(오전·오후) · 3주 비관여 관찰 + 2개월 참여관찰 +
+**5개월 비디오 녹화**.
+
+| 사실 | 확인일 | 쓰는 곳 |
+|---|---|---|
+| 🔴 초록 첫 문장: **「어른이 없거나 도와주지 않는 상황에서** 아이가 어떻게 또래 사이에 끼는지는 거의 알려진 게 없다」 | 2026-08-25 | 이 편의 각도 자체 — **어른 개입이 아니라 아이가 하는 것** |
+| **그냥 다가가 서 있기**(비언어 진입 단독, 1라운드)는 성공률 **25.7%** | 2026-08-25 | 연구 카드 막대 ① |
+| **다가간 뒤 하던 놀이를 따라 하기**(nonverbal entry + producing a variant)는 성공률 **90%** — 가장 흔한 다라운드 전략 | 2026-08-25 | 연구 카드 막대 ② |
+| 「하던 놀이 따라 하기」는 **단독으로도** 긍정 반응을 받을 만한 **유일한** 전략(56%) | 2026-08-25 | 카드 보조 · 왜 그 방법인지 |
+| 아이들은 이 방식을 **「인사·질문·끼워달라는 요청(requests for access)」 같은 더 직접적인 전략보다 선호**한다 | 2026-08-25 | 🔴 **우리 대본을 뒤집은 문장** — 「나도 껴도 돼?」가 바로 그 requests for access 다 |
+| 비언어 진입은 1라운드 시퀀스의 **45.5%** 로 가장 흔한 시작인데 성공은 25.7% — 「아이들은 남이 들어오는 걸 예상하고 막을 준비가 돼 있다」 | 2026-08-25 | 「진짜 이유」의 근거 |
+
+### 🔺 못 본 것 · 주의
+
+- **나이**가 명시적으로 안 적혀 있다 — nursery school 이므로 통상 **3~5세**다. 밀리는 6세라
+  근접하지만 정확히 같지는 않다. 카드 타일에 «어린이집»으로 적고 나이를 단정하지 않는다.
+- **1978년 자료**다. 놀이 진입은 플랫폼·시대를 타는 사실이 아니라 발달 행동이라 만료를
+  두지 않지만, 표본이 미국 한 곳이다.
+- 90% 는 **그 전략이 쓰인 경우** 중 성공 비율이다 — 「누구나 하면 90% 된다」가 아니다.
+
+## 또래 거부 (2026-08-24 · 「친구 사귀는 법」 편)
+
+| 사실 | 출처 | 확인일 | 만료 | 쓰는 곳 |
+|---|---|---|---|---|
+| **어느 교실에나 또래에게 거부당하는 아이가 10~15% 있다** (3~6세) | Molinero-González et al., *Children* 10(11), 2023 · [PMC10670711](https://pmc.ncbi.nlm.nih.gov/articles/PMC10670711/) | 2026-08-24 | 연구 사실(만료 없음) | 연구 카드 · 「우리 아이만 그런 게 아니다」 |
+| **8개월 개입한 반은 9.9% → 7.3%, 그냥 둔 반은 9.5% → 10.2%** — 표본 637명·33개 학급·6개 학교·스페인·35회기 | 같은 출처 | 2026-08-24 | 연구 사실 | 연구 카드 **막대 2개** · 낙차의 근거 |
+| 개입 프로그램 구성요소에 **그림책**이 들어간다 (교사 배포 물품) | 같은 출처 | 2026-08-24 | 연구 사실 | 제품 연결 — 🔴 «우리 책이 효과 있다»로 쓰면 **비약**이다 |
+
+### 🔺 안 씀 — 확인 실패
+
+| 주장 | 왜 안 쓰나 |
+|---|---|
+| 「초등 저학년 거부 아동의 **3분의 2**가 다음 해 새 학급에서는 거부되지 않는다」 | 검색 요약 **두 곳**이 같은 말을 했지만 **원문에서 확인 못 했다.** Frontiers(Martín-Antón 2016)를 열어 보니 오히려 「거부 지위는 **안정적·지속적**」(Coie & Dodge 1983 등)이라고 쓴다. 두 요약이 같은 2차 출처를 베꼈을 수 있다 — **요약 두 개는 검증이 아니다** |
+| 「25%가 한 해 이상 거부당한다」 | 같은 이유. 1차 출처 미확인 |

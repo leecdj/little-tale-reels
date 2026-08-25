@@ -36,10 +36,64 @@ function buildListPanel(ranked, meta, cur, full, esc) {
   }).join("") + "</ul>";
 }
 
+/* 🔴 고정 제목 — **두 템플릿의 유일한 원본** (2026-08-24 · ADR-0049).
+   `meta.title` 을 `//` 로 가른다: 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색).
+   `//` 가 없으면 통째로 뒷줄이 된다 — 재고 편이 안 깨진다.
+
+   🔴 왜 여기로 옮겼나: 영상 템플릿(`reel-frame.html`)만 두 줄로 고치고 승인 템플릿
+   (`storyboard.html`)을 안 고쳐서, **승인 화면에 `//` 가 글자 그대로 찍혔다.**
+   이 저장소가 아는 사고다 — 「미리보기가 실물에 없는 걸 보여줘서 1호가 잘못 통과했다」
+   (storyboard.html 주석). 조립을 두 곳에 두면 반드시 갈린다. 한 곳만 둔다.
+
+   🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
+function buildTitle(m, esc) {
+  if (!m || !m.title) return "";
+  /* 🔴 `==강조==` 를 연다 (2026-08-24 사용자 «3가지는 강조되도록 주황색으로»).
+     자막의 부분 개방(ADR-0034 ④)과 같은 표시·같은 색이고 바뀌는 건 **색 하나**다.
+     `esc()` 를 **먼저** 걸고 나서 치환한다 — 순서를 바꾸면 주입이 열린다. */
+  var parts = esc(m.title).replace(/==([^=]+)==/g, "<em>$1</em>")
+                          .split("//").map(function (x) { return x.trim(); })
+                          .filter(function (x) { return x; });
+  var main = parts.pop();
+  var lead = parts.length ? '<span class="lead">' + parts.join(" ") + "</span>" : "";
+  return '<div class="ttl">' + lead + '<span class="main">' + main + "</span></div>";
+}
+
 /* 🔴 연구 카드 조립기 — F3 정보성 전용 (ADR-0043). `meta.research` 하나에서 나온다.
    드라마(F1·F2·SC)에는 없다. 카드 컷은 리스트 판·보드를 그리지 않는다 — 판은
    «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다.
    실물·미리보기가 **이 함수 하나**를 부른다(양쪽에 복사본을 두지 않는다). */
+
+/* 🔴 연구 «티저» — 답이 들어갈 **빈 칸**을 첫 프레임부터 걸어둔다
+   (2026-08-24 · ADR-0048 §3).
+
+   왜 생겼나: ADR-0046 은 연구 카드를 **마지막 컷 1회**로 뒀다. 그래서 카드는
+   끝까지 본 사람에게만 보인다 — 리텐션 장치가 아니라 상장이었다.
+   표본에서 이걸 정확히 반대로 쓰는 편을 봤다(`DbJ_R50unyn` @benchmark_d ♡4,906):
+   빈 슬롯 「1. / 2. / 3.」을 **첫 프레임부터** 걸어두고 3번을 39.9초 중 **36.0초
+   (90.2%)** 에 준다. 컷 0개로 40초를 끄는 장치가 그것 하나다.
+   근거: data/trends/2026-08-24-benchmark-4axis.md
+
+   🔴 **스토리보드에 새 필드를 만들지 않는다.** `meta.research` 와 `rcard` 컷은 이미
+   S60 이 요구한다 — 티저는 그 둘에서 **파생**한다. 새 필드를 두면 «적는 걸 잊어서
+   조용히 빠지는» 자리가 하나 더 생긴다.
+
+   🔴 값을 «?» 로 가린다. 이름과 트랙은 보이고 숫자만 없다 — 빈 화면은 궁금하지
+   않지만 **답이 들어갈 칸이 보이는 화면**은 궁금하다. */
+function buildResearchTeaser(R, esc) {
+  if (!R) return "";
+  /* 🔴 **질문 줄을 넣지 않는다** (2026-08-24 · ADR-0049). 제목 띠가 훅 크기로 커지면서
+     질문은 거기서 걸린다 — 티저까지 물으면 같은 말이 두 번이고 화면을 두 번 뺏는다.
+     레퍼런스(`DbJ_R50unyn`)도 판에는 **빈 슬롯만** 있고 질문은 제목이 한다.
+     막대가 없으면(rows 형) 걸 빈 칸이 없으므로 티저 자체를 안 낸다 — 지어내지 않는다. */
+  var bars = (R.bars || []).map(function (b) {
+    return '<div class="tb"><span>' + esc(b.name) + "</span>" +
+           '<em class="tk"></em><b>?</b></div>';
+  }).join("");
+  if (!bars) return "";
+  return '<div class="tease">' + bars + "</div>";
+}
+
 function buildResearchCard(R, esc, first, step) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
@@ -74,17 +128,29 @@ function buildResearchCard(R, esc, first, step) {
       }).join("") + "</div></div>";
   }).join("");
   /* 🔴 선생님은 카드와 **한 몸**으로 나간다 — 연구 컷에만 있고 다른 컷엔 없다.
-     라벨(「이야기 선생님」)은 **첫 연구 컷에만** 붙인다. 여섯 컷 내내 떠 있으면
+     라벨(「연구 선생님」)은 **첫 연구 컷에만** 붙인다. 여섯 컷 내내 떠 있으면
      소개가 아니라 잡음이다. 호칭은 이 한 줄로 고정한다(brand/assets/character/README.md)
-     — 편마다 바뀌면 같은 인물로 안 읽히고, 자격(전문가·상담사)은 쓰지 않는다. */
+     — 편마다 바뀌면 같은 인물로 안 읽힌다.
+     🔴 「이야기」가 아니라 「연구」다 (2026-08-25 · ADR-0063). 이 사람이 하는 일은
+     이야기가 아니라 **남이 쓴 연구를 대신 읽어주는 것**이고, 바로 위 카드에 저널명과
+     인용이 떠 있는데 라벨만 「이야기」라고 말하고 있었다.
+     🔴 자격·경력·기관은 여전히 안 쓴다(「전문가·상담사·10년 경력」). 「선생님」은
+     한국어의 존칭 호칭으로 남기고, 권위는 라벨이 아니라 **카드의 출처**가 든다. */
   return '<div class="rcard"><div class="rcin">' +
     '<div class="jr"><b></b><span>' + esc(R.journal || "") + "</span></div>" +
     '<div class="q">' + esc(R.q || "").replace(/\n/g, "<br>") + "</div>" +
     (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
     '<div class="body">' + bars + rws + "</div>" +
     '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
+        /* 🔴 **원래 2D 흉상으로 되돌린다** (2026-08-25 사용자 지시 「우리가 쓰던 선생님
+       에셋으로」). ADR-0050 으로 3D 흉상을 만들어 끼웠는데 사용자가 원래 것을 골랐다.
+       근거 둘: ① **입 모션 자산(`teacher-bust-m1|m2.png`)이 이 2D 흉상 것**이라 짝이
+       맞는다 — 3D 로 가려면 입 모양 2장을 새로 만들어야 하고 자리도 다시 맞춰야 한다
+       ② 연구 카드는 **카드 안**이라 장면과 분리돼 있다 — 장면 화풍(3D)과 나란히 놓이는
+       게 아니라 판 위에 얹히므로 «합성»으로 안 읽힌다.
+       3D 흉상은 `3d/teacher-bust.png` 에 남겨 둔다 — 입 모션까지 만들 때 쓴다. */
     '<img class="tchr" src="../assets/character/teacher-bust.png" alt="">' +
-    (first ? '<div class="tlab">이야기 선생님</div>' : "");
+    (first ? '<div class="tlab">연구 선생님</div>' : "");
 }
 
 /* 연구 카드가 상자를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-22 · ADR-0043).

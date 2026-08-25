@@ -72,7 +72,15 @@ LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whol
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene."""
 
-SAME = """Same picture as the reference in every way: same room, same camera distance, same head
+# 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
+#    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
+#    **무엇을 가져올지 말하지 않는다.** 같은 날 캐스팅·장면에서 배운 것과 같다:
+#    참조는 «붙어 있는» 것만으로 안 듣고 «렌더 기법을 가져와라»까지 말해야 듣는다.
+SAME = """🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
+the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
+render with NO outlines and NO cel-shading — never a flat vector illustration.
+Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 {frame}
 
@@ -117,10 +125,25 @@ def signatures():
 #    파이프라인이 재해석을 세 번 통과한다(시트→장면 · 장면→장면 체인 · 그림→클립) —
 #    텍스트로 잠그지 않은 것은 매번 새로 주사위다. 색은 시트에서 **실측**한 HEX 다
 #    (밀리 머리 #E07850 · 토리 머리 #603830 — brand/assets/character/*-cut.png 상단 표본).
+# 🔴 **2D → 3D** (2026-08-24 · ADR-0050). 캐스팅을 3D 로 옮기면서 참조 시트는
+#    바꿨는데(`gen-scenes.sh`) **이 앵커가 2D 를 명령하고 있었다** — 「flat cartoon,
+#    UNIFORM THIN dark outlines」. 참조와 프롬프트가 정면으로 싸우는 상태였다.
+#    ADR-0050 이 「장면 생성이 2D 시트를 붙이면 3D 가 무의미하다」를 위험으로 적었는데
+#    **참조만 보고 이 상수는 못 봤다** — 딸린 상수를 또 놓쳤다(오늘 네 번째).
+#    🔴 3D 는 외곽선이 없다. 「UNIFORM THIN outlines」를 그대로 두면 3D 위에 선을
+#    덧그린 «셀셰이딩»이 나온다 — 그건 3D 도 2D 도 아니다.
+#    색 잠금(HEX)은 그대로 둔다 — 화풍이 바뀌어도 배우는 같은 사람이어야 한다.
 STYLE_ANCHOR = (
-    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
-    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
-    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
+    "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
+    "the skin shading, the fabric thickness, the lighting and the floor shadow. Render the "
+    "room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. "
+    "STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — "
+    "real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and "
+    "thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle "
+    "contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a "
+    "flat vector illustration and never a sticker. Soft pastel palette. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
     "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
 
@@ -284,12 +307,22 @@ def cast_block(d, cut, who=None):
       배우»가 화면에 남는다. 그게 이번에 고친 병이다.
     """
     sig = signatures()
+    _text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
     if who is None:
-        text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
-        who = ["밀리"] + [n for n in ("엄마", "아빠", "토리", "오냐") if n in text]
-    _sc = str(cut.get("scene", "")) + str(cut.get("motion", ""))
-    lines = "\n".join("· " + (_fit_milli(sig[n], _sc) if n == "밀리" else sig[n])
-                      for n in who if n in sig)
+        # 🔴 `meta.casting` 을 텍스트에 섞지 않는다 (2026-08-24). 그건 «이 편의 상대역이
+        #    누구인가»지 «이 컷에 나오는가»가 아니다 — 섞으면 엄마가 **모든 컷**에 들어간다.
+        who = ["밀리"] + [n for n in ("엄마", "아빠", "토리", "오냐") if n in _text]
+    # 🔴 **장면에 안 적힌 배우는 뺀다** (2026-08-24 실측). `who` 는 `faces()` 가 주는데
+    #    `speaker=parent` 편에서는 엄마가 **항상** 들어간다 — 그래서 「어린이집 놀이 매트,
+    #    아이 셋이 블록을 쌓으며…」처럼 어른이 없는 컷에도 엄마 서명이 붙었고, 모델은
+    #    서명이 붙은 배우를 그린다. 실제로 컷2·8(어린이집)에 엄마가 서 있었다.
+    #    `shotOf` 는 «주체»만 고쳤지 «누가 프레임에 있나»는 안 고쳤다 — 그 짝이 이것이다.
+    #    🔴 장면 설명이 정본이다. 거기 안 쓴 사람은 화면에 없어야 한다.
+    _who = [n for n in who if n == "밀리" or n in _text]
+    if not _who:
+        _who = ["밀리"]
+    lines = "\n".join("· " + (_fit_milli(sig[n], _text) if n == "밀리" else sig[n])
+                      for n in _who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
 
@@ -310,6 +343,13 @@ def build(folder, only=None):
         n = c.get("n")
         if only is not None and n != only:
             continue
+        # 🔴 **연구 컷은 장면 그림이 없다** (2026-08-24). `compose-reel-v2.sh:9` 가 명시한다 —
+        #    「clips/cutN.mp4 … 연구 컷(rcard)에는 없다(카드가 화면을 채운다)」. 승인 화면도
+        #    「카드 프레임 — 장면 그림 없음」이라고 쓴다. **생성기만 몰라서** 컷 하나에 두 장을
+        #    낭비로 구웠다(2026-08-24 실측). ADR-0046 이 만든 새 컷 종류를 옛 스크립트가
+        #    모르는 다섯 번째 자리다(R11-5/7/11 · S50 · S9 에 이어).
+        if c.get("rcard"):
+            continue
         got = vd.face(vmap, d, c)
         if not got:
             sys.exit(f"❌ 컷{n}: 연기 지시를 못 찾았다 — brand/acting-map.json 을 먼저 고쳐라")
@@ -324,6 +364,11 @@ def build(folder, only=None):
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
         #    카메라를 물리거나(얼굴이 작아져 표정이 안 읽힌다) 엄마를 옆에서 자른다.
         #    컷0 에서 **두 번 다** 났다. 감정의 주인이 엄마면 크기 기준도 엄마다.
+        # 🔴 **컷 단위 예외** (2026-08-23). 위 규칙은 «편»에 걸려서 부모 화자 편의
+        #    **밀리 리액션 컷까지** 엄마를 크게 만든다 — 실측: 「밀리 얼굴 클로즈업」이라고
+        #    쓴 컷1·컷3 이 엄마 중심으로 나왔고, 밀리는 화면 아래 구석에 얼굴만 걸쳐
+        #    **자막 밴드와 겹쳤다.** 감정의 주인(표정·목소리)은 편이 정하지만,
+        #    **누구를 크게 잡을지는 컷이 정한다** — `cuts[].shotOf: "밀리"` 로 되돌린다.
         # 🔴 **프레임 주인공을 화자에서 뗀다** (2026-08-25 사용자 지시 「엄마 말고 밀리가
         #    일관성 있어야 해」 · `meta.frameSubject`). 화자(`speaker`)는 **목소리**를 정하고,
         #    프레임 주인공은 **누구를 크게 그리나**를 정한다. 여태 둘이 한 필드에 묶여 있었다.
@@ -342,7 +387,7 @@ def build(folder, only=None):
                 "edge: it is deliberate framing, not a slicing error. Never draw the adult's whole "
                 "body competing with Milli for width, and never place the adult's face as the large "
                 "one. If the scene needs the adult's face, show it small and further back.")
-        elif speaker == "parent":
+        elif speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
             # 🔴 2026-08-25 — 여기가 «엄마»로 박혀 있었다. `meta.casting` 을 안 읽어서
             #    아빠 편(`2026-08-25-울컥하는순간`)이 «The MOTHER is the subject» 를 받았다.
             #    아빠 편이 이번이 처음이라 여태 안 드러난 자리다. 대명사까지 같이 간다 —
@@ -394,14 +439,28 @@ def build(folder, only=None):
         starts = "\n".join(
             f"· {EN.get(k, k)}: {v[0]} — and in the clip this face will pass through: {v[1]}"
             for k, v in fs.items())
-        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items())
+        # 🔴 **장면에 없는 배우는 클립 지시에서도 뺀다** (2026-08-24). `faces()` 가
+        #    `speaker=parent` 편에서 엄마를 항상 넣어서, 「어른은 프레임에 넣지 않는다」고
+        #    쓴 컷0 의 shift 에 「the MOTHER: 입이 벌어진다」가 들어가 있었다 —
+        #    그 줄이 Kling 프롬프트로 가면 **없던 엄마를 만들어낸다.** 클립을 태우기
+        #    직전에 잡았다.
+        #    🔴 같은 판정을 오늘 **세 곳**에서 고쳤다: `cast_block`(서명) ·
+        #    `gen-scenes.sh`(참조 시트) · 여기(클립 표정). 한 곳을 고칠 때 나머지를
+        #    안 세면 반드시 남는다 — 판정을 옮길 땐 **그 판정을 쓰는 곳을 전부 센다.**
+        _here = str(c.get("scene", "")) + str(c.get("motion", ""))
+        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items()
+                          if k == "밀리" or k in _here)
 
-        endp = (f"{frame}\n\n"
+        # 🔴 **화풍을 맨 앞으로** (2026-08-24 실측). STYLE_ANCHOR 가 50줄 프롬프트의
+        #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
+        #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
+        #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
+        endp = (STYLE_ANCHOR + "\n\n"
+                f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d, c)
                 + lighting_block(d, c)
-                + DEPTH_BLOCK
-                + STYLE_ANCHOR + "\n"
+                + DEPTH_BLOCK + "\n"
                 + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
                 f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "

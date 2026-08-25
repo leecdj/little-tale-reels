@@ -61,7 +61,9 @@ step 5 "층 2 검수 (눈으로 본 판정)"          python3 scripts/check-laye
 echo
 if [ "$FAIL" -eq 0 ]; then
   N="$(python3 -c "
-import json; print(len(json.load(open('$DIR/storyboard.json',encoding='utf-8'))['cuts']))" 2>/dev/null || echo '?')"
+import json
+# 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9 — 카드가 화면을 채운다). 견적에서 뺀다.
+print(sum(1 for c in json.load(open('$DIR/storyboard.json',encoding='utf-8'))['cuts'] if not c.get('rcard')))" 2>/dev/null || echo '?')"
   echo "✅ 관문 통과 — 클립을 태워도 됩니다 (컷 ${N}개 ≈ $((${N:-0} * 8)) 크레딧 견적)"
   echo "   🔴 견적은 실청구보다 17% 높게 나옵니다 (실측 2회: 8.75 견적 → 7.5 청구)"
   echo "   🔴 **컷 하나만 먼저** 뽑아 방향을 확인하세요 (삽질 방지 규칙 ④)"

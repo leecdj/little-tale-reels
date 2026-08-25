@@ -144,6 +144,24 @@ if m.get('title'): n.append('covov')   # 커버 오버레이 — 첫 컷 위 (�
 if m.get('title'): n.append('cover')   # 커버 카드 — 인스타 썸네일 (불투명)
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"
+# 🔴 **대본이 더는 안 쓰는 프레임은 지운다** (2026-08-25). `NAMES` 가 «이 대본이 원하는
+#    전부»인데, 안 만든 프레임이 **지난번 것으로 남아** 합성에 그대로 실렸다:
+#    착지 투표를 폐지(ADR-0055)했더니 `f-land.png` 가 디스크에 남아 다음 합성에
+#    다시 들어갈 뻔했다. `compose-reel-v2.sh` 는 «파일이 있으면 쓴다»라서 대본이
+#    무엇을 원하는지 모른다 — 아는 건 여기뿐이라 여기서 끊는다.
+#    🔴 오늘만 여덟 번째 «낡은 산출물이 살아남는» 사고다(장면 파일·클립·층2 원장·이것).
+#    파일이 존재하면 게이트는 전부 통과한다 — 기계가 못 잡는 자리라 규칙으로 막는다.
+#    🔴 나중 단계가 따로 굽는 것(입 모션·CTA 맥박)은 지우지 않는다.
+if [ "${N:-0}" -ge 1 ]; then
+  KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
+          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n')"
+  for f in "$OUT"/f-*.png; do
+    [ -e "$f" ] || continue
+    b="$(basename "$f")"
+    printf '%s\n' "$KEEP" | grep -qxF "$b" || {
+      rm -f "$f"; echo "   🧹 낡은 프레임 삭제: $b — 대본이 더는 안 쓴다"; }
+  done
+fi
 # 🔴 **배치로 찍는다** (2026-08-18). 세로로 다 쌓아 한 번에 찍었더니 23장(=44,160px)에서
 # Chrome 스크린샷이 **조용히 잘렸다** — 16장만 나오고 카드 프레임이 엉뚱한 자리에서 끊겼다.
 # 1호는 8장·F3 픽스처는 10장이라 안 걸렸다. **양이 늘면 통과했던 것이 깨진다.**
@@ -359,7 +377,7 @@ if [ -f "$OUT/.manifest.next.json" ]; then
   mv "$OUT/.manifest.next.json" "$OUT/.manifest.json"
 fi
 
-# 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다
+# 커버 — 폴더 루트로 꺼내 산출물로 만든다
 [ -f "$OUT/f-cover.png" ] && cp "$OUT/f-cover.png" "$DIR/cover.png" && \
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"

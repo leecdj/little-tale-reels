@@ -53,3 +53,9 @@ _versions/
 # 제작 로그 백업본 — 디스크엔 남기고 추적만 안 한다 (2026-08-16)
 data/log.jsonl.bak
 data/log.jsonl.*batch
+
+# 레포 안 워크트리 (2026-08-25). 🔴 **레포 안**에 파는 게 규칙이다 —
+# 밖에 파면 이 레포의 `.claude/settings.json`·훅이 안 걸린다(2026-08-25 에
+# `git add -A` 금지가 그렇게 뚫렸다). 지금까지 `.git/info/exclude` 로만 막혀
+# 있었는데 그건 **커밋이 안 되는 로컬 파일**이라 새 클론엔 없다.
+.claude/worktrees/
