@@ -81,8 +81,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      판이 **빈 칸 다섯 줄**로 나갔다. 정작 「다섯을 다 봤다」를 보여줘야 할 자리다.
      훅·약속 컷도 rank 가 없지만 거기선 비어 있는 게 맞다(아직 안 봤으니까) — 그래서
      «마지막 컷인가»로 가른다. */
-  const listPanel = (cur, full) =>
-    buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 `meta.listPanel: "onCall"` — 판을 **호명 컷에만** 띄운다 (2026-08-25 사용자 확정 A안).
+     왜: 판이 왼쪽 62%를 상시 덮어 그림이 안 보인다는 반려. 항목이 3컷인 `compare` 골격에서는
+     판이 편의 2/3 를 가린다. 호명 컷에만 띄우면 그림 보이는 시간이 3배가 되고, 판이
+     나타났다 사라지는 것 자체가 화면 변화가 된다(정지 구간도 같이 줄어든다).
+     🔴 훅·약속(빈 판 = 「이만큼 남았다」 고리)과 마지막 다 찬 판은 **그대로 둔다** — 그 둘은
+     판이 일을 하는 자리다. 필드가 없으면 전부 띄운다(기존 편 불변). */
+  const _panelOnCall = String(m.listPanel || "") === "onCall";
+  const _callCuts = new Set();   /* 항목마다 «첫 컷»의 n — 호명 컷이다 */
+  {
+    const _seenRank = new Set();
+    (d.cuts || []).forEach(c => {
+      if (c.rank && !_seenRank.has(c.rank)) { _seenRank.add(c.rank); _callCuts.add(c.n); }
+    });
+  }
+  const listPanel = (cur, full, n) =>
+    (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
+      : buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
 
   /* 🔴 연구 카드 — F3 정보성 전용 (2026-08-22 · ADR-0043). `meta.research` 에서 조립한다.
@@ -150,7 +165,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          카드 조립은 연구 컷과 **같은 것**을 쓴다 — 다른 걸 그리면 뒤에 나올 때 딴 판이 된다. */
       frames.push(c.rcard || c.rpeek
         ? `<div class="frame s rc${c.rpeek ? " peek" : ""}${T2}">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
-        : `<div class="frame s${T2}">${ttl}${listPanel(c.rank || 0, isLast)}` +
+        : `<div class="frame s${T2}">${ttl}${listPanel(c.rank || 0, isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });

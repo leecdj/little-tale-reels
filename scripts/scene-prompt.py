@@ -18,6 +18,7 @@
   python3 scripts/scene-prompt.py <폴더> --show 3   # 파일로 안 쓰고 화면에만
 """
 import argparse
+import re
 import importlib.util
 import json
 import os
@@ -64,7 +65,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 #    👉 프롬프트에는 **구도 요구만** 남긴다. 판의 존재·폭·위치는 화면 밖 사정이라
 #    여기(주석)에만 산다: 판은 합성이 얹는다(폭 78% · 40% 라인 아래 · 몸통 가림은 정상 ·
 #    좌우 자유 · 아이 축소 금지 — 근거 실측은 위 문단의 git 이력).
-LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
+LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whole head and face, chin included,
   sit ABOVE the 35% height line. Achieve this by bringing the CAMERA CLOSER (waist-up or
   knee-up shot), never by shrinking her or leaving empty space — she stays LARGE.
   Left-right position is FREE — center or either side, whichever frames the action best.
@@ -182,7 +183,7 @@ DEPTH_BLOCK = (
     "· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.\n"
     "· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate "
     "from it.\n"
-    "COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite "
+    "COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite "
     "(teal, deep blue-green) in the shadows or the background nearest her so she lifts off the "
     "picture. Never let a large area sit at the same colour and brightness as her coat.\n")
 
@@ -240,6 +241,41 @@ def props_block(d, cut=None):
             + props + "\n")
 
 
+# 🔴 2026-08-25 신설 — 서명이 «정체»와 «옷»을 한 덩어리로 묶고 있었다.
+#    ① 나이: 서명이 «a 6-year-old girl» 로 못박혀서 같은 아이의 «다섯 살 ↔ 일곱 살»을
+#       그릴 수 없었다. 대비형(ADR-0059) 편이 처음 그걸 요구했다.
+#    ② 옷: 노란 우비 + 빨간 장화가 모든 컷에 강제돼서 식탁·침대맡·학교 정문에서도
+#       우비를 입었다. 사용자 확정 2026-08-25 「우비는 장면에 맞는 옷으로 하자」.
+#    잠그는 것은 **머리·얼굴·화풍**이다 — 그게 «같은 배우»를 만드는 것이고 옷은 아니다.
+_AGE_KO = {"세": None, "네": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9, "열": 10}
+# 🔴 «비» 한 글자는 못 쓴다 — 「두 사람 사이가 **비**어 있다」가 비 오는 장면으로 잡혔다
+#    (2026-08-25 실측). 낱말 경계가 없는 한국어라 조사까지 붙여 좁힌다.
+_RAIN = ("비가", "비를", "비에", "비 오", "빗물", "빗방울", "빗속", "우산", "장화", "우비", "소나기")
+
+
+def _fit_milli(sig, scene):
+    """밀리 서명을 이 컷에 맞춘다 — 나이는 장면에서, 옷도 장면에서.
+
+    🔴 순서가 중요하다: 옷 교체가 «, wearing » 뒤를 통째로 버리므로 **옷을 먼저** 갈고
+       나이 문장을 그 뒤에 붙인다. 거꾸로 하면 나이 문장이 조용히 사라진다(2026-08-25 실측).
+    """
+    if not any(w in scene for w in _RAIN):
+        head, sep, _tail = sig.partition(", wearing ")
+        if sep:
+            sig = (head + ", wearing clothes that fit THIS scene — ordinary everyday clothes in the "
+                   "soft pastel palette, whatever the SCENE line implies for the place and weather. "
+                   "\U0001F534 NO raincoat and NO rain boots unless the scene actually has rain. "
+                   "Her hair, face and drawing style are the signature — the clothing is not.")
+    m = re.search(r"(네|다섯|여섯|일곱|여덟|아홉|열)\s*살", scene)
+    age = _AGE_KO.get(m.group(1)) if m else None
+    if age:
+        sig = re.sub(r"a \d+-year-old girl", "a %d-year-old girl" % age, sig)
+        sig += (" \U0001F534 SHE IS %d IN THIS CUT — take the age from this line only. Age shows "
+                "ONLY in height and body proportion: a %d-year-old stands taller and is less "
+                "top-heavy than a five-year-old. Face shape, hair colour, hair length and drawing "
+                "style stay IDENTICAL — it must read as the SAME child, older." % (age, age))
+    return sig
+
 def cast_block(d, cut, who=None):
     """이 컷에 나오는 배우의 서명만 붙인다.
 
@@ -251,7 +287,9 @@ def cast_block(d, cut, who=None):
     if who is None:
         text = str(cut.get("scene", "")) + str(cut.get("motion", "")) + str((d.get("meta") or {}).get("casting", ""))
         who = ["밀리"] + [n for n in ("엄마", "아빠", "토리", "오냐") if n in text]
-    lines = "\n".join("· " + sig[n] for n in who if n in sig)
+    _sc = str(cut.get("scene", "")) + str(cut.get("motion", ""))
+    lines = "\n".join("· " + (_fit_milli(sig[n], _sc) if n == "밀리" else sig[n])
+                      for n in who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
 
@@ -286,17 +324,47 @@ def build(folder, only=None):
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
         #    카메라를 물리거나(얼굴이 작아져 표정이 안 읽힌다) 엄마를 옆에서 자른다.
         #    컷0 에서 **두 번 다** 났다. 감정의 주인이 엄마면 크기 기준도 엄마다.
-        if speaker == "parent":
+        # 🔴 **프레임 주인공을 화자에서 뗀다** (2026-08-25 사용자 지시 「엄마 말고 밀리가
+        #    일관성 있어야 해」 · `meta.frameSubject`). 화자(`speaker`)는 **목소리**를 정하고,
+        #    프레임 주인공은 **누구를 크게 그리나**를 정한다. 여태 둘이 한 필드에 묶여 있었다.
+        #    묶여 있으면 «부모 목소리로 아이를 보여주는 편»이 표현 불가능하다 — 이번 편이 그거다:
+        #    자막은 부모의 속말인데 화면에서 볼 것은 아이의 행동이다.
+        #    🔴 그리고 아이를 주인공으로 두는 게 **캐스팅 일관성에도 맞다** — 밀리는 편을
+        #    가로질러 같은 배우여야 하고(참조 시트가 그걸 잡는다), 얼굴이 커야 그게 보인다.
+        _frame_subject = str((d.get("meta") or {}).get("frameSubject") or "").strip()
+        if _frame_subject == "child":
+            # 밀리가 주인공 — FRAME 기본값(밀리 기준)을 그대로 쓰고, 어른은 앞쪽 조각으로 넣는다
+            frame += (
+                "\n· \U0001F534 MILLI is the subject of this shot and is never cut at a side edge.\n"
+                "· \U0001F534 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, "
+                "an upper arm, a hand or a knee entering from the frame edge, closest to us, drawn "
+                "slightly softer and darker than Milli. That fragment IS allowed to be cropped by the "
+                "edge: it is deliberate framing, not a slicing error. Never draw the adult's whole "
+                "body competing with Milli for width, and never place the adult's face as the large "
+                "one. If the scene needs the adult's face, show it small and further back.")
+        elif speaker == "parent":
+            # 🔴 2026-08-25 — 여기가 «엄마»로 박혀 있었다. `meta.casting` 을 안 읽어서
+            #    아빠 편(`2026-08-25-울컥하는순간`)이 «The MOTHER is the subject» 를 받았다.
+            #    아빠 편이 이번이 처음이라 여태 안 드러난 자리다. 대명사까지 같이 간다 —
+            #    프레임 규격 줄들(머리·다리·턱)이 전부 her 로 쓰여 있어 주어만 바꾸면 어긋난다.
+            _cast = str((d.get("meta") or {}).get("casting", ""))
+            _dad = "아빠" in _cast
+            _WHO, _POS, _SUB = ("the FATHER", "HIS", "HE") if _dad else ("the MOTHER", "HER", "SHE")
+            _pos, _sub = ("his", "he") if _dad else ("her", "she")
+            _obj = "him" if _dad else "her"
+            frame = (frame.replace("· The top of her hair", "· The top of %s hair" % _pos)
+                          .replace("Her LEGS and BOOTS", "%s LEGS and SHOES" % _POS.capitalize())
+                          .replace("Her chin ends", "%s chin ends" % _pos.capitalize()))
+            _hw = "55-65%" if close else "30-45%"
             frame = frame.replace(
-                "· Milli's head is LARGE: head width is about {} of the picture width.".format(
-                    "55-65%" if close else "30-45%"),
-                "· 🔴 The MOTHER is the subject of this shot. HER head is the large one: "
-                "head width about {} of the picture width, and her whole upper body from the "
-                "waist up sits INSIDE the frame with at least 8% of the picture width of empty "
-                "room between her and the left/right edge. If both people cannot fit at this "
-                "size, keep the MOTHER at this size and let MILLI be the smaller one — "
-                "never solve it by cutting the MOTHER at a side edge or by pulling the camera back."
-                .format("55-65%" if close else "30-45%"))
+                "· Milli's head is LARGE: head width is about {} of the picture width.".format(_hw),
+                "· \U0001F534 " + _WHO + " is the subject of this shot. " + _POS +
+                " head is the large one: head width about " + _hw + " of the picture width, and " +
+                _pos + " whole upper body from the waist up sits INSIDE the frame with at least 8% "
+                "of the picture width of empty room between " + _obj + " and the left/right edge. "
+                "If both people cannot fit at this size, keep " + _WHO + " at this size and let "
+                "MILLI be the smaller one — never solve it by cutting " + _WHO + " at a side edge "
+                "or by pulling the camera back.")
         if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
             # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
             #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
@@ -305,7 +373,9 @@ def build(folder, only=None):
             #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
             frame = frame.replace("head width is about 30-45% of",
                                   "head width is about 20-28% of")
-            frame += "\n" + LIST_PANEL
+            _lp_pos = "his" if "아빠" in str((d.get("meta") or {}).get("casting", "")) \
+                      else ("her" if speaker == "parent" else "her")
+            frame += "\n" + LIST_PANEL.replace("{POS}", _lp_pos)
 
         # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도
         #    카드뉴스·릴스 상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」).
