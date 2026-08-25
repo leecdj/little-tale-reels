@@ -147,7 +147,11 @@ TTL_Y = (0, 560)   # 🔴 180 → 330 (2026-08-18). 제목 «글자»를 인스�
 #    330 으로 되돌리면 둘째 줄을 못 본다. 브랜치의 «두 줄이냐» 분기(`_ttl2`)는 그대로 두되
 #    같은 값을 가리키게 한다: 한 줄 편이 와도 느슨할 뿐 깨지지 않는다.
 TTL_Y2_MAX = TTL_Y[1]
-TTL_SAFE_TOP = 200            # 인스타 릴스 상단 UI 안전선 (실측 출처 2026-08-18: 108 최소·200 권장)
+# 🔴 200 → 108 (2026-08-25 사용자 확정 「띠 16%」). 같은 원장 행이 108 을 **최소**로 적고
+#    200 은 **권장**이다. 권장선을 지키면 띠가 물리적으로 21% 밑으로 못 내려간다 —
+#    글자 두 줄 + 아래 여백이 200 위에 얹히기 때문이다. 레퍼런스(@benchmark_ag · 좋아요 N)도
+#    제목 글자를 y~90 에 두고 있다. 최소선은 지킨다 — 108 아래는 여전히 반려다.
+TTL_SAFE_TOP = 108            # 인스타 릴스 상단 UI 안전선 (실측 출처 2026-08-18: 108 최소·200 권장)
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
 # ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
@@ -332,6 +336,16 @@ def check_scene_layout(folder):
     멈춘다. 클립은 컷당 7.5크레딧이고 그림은 $X 이다.
     """
     fails = []
+    # 🔴 판을 안 그리는 편(`meta.listPanel: "off"`)은 이 검사 자체가 성립하지 않는다 —
+    #    얼굴이 «판 위»여야 한다는 요구인데 판이 없다 (2026-08-25 사용자 확정 「판 빼고」).
+    _sj = os.path.join(folder, "storyboard.json")
+    if os.path.exists(_sj):
+        try:
+            if str(((json.load(open(_sj, encoding="utf-8")).get("meta") or {})
+                    .get("listPanel") or "")) == "off":
+                return fails
+        except (OSError, ValueError):
+            pass
     sdir = os.path.join(folder, "scenes")
     if not os.path.isdir(sdir):
         return fails
@@ -478,6 +492,17 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
+    # 🔴 `meta.listPanel: "off"` — 판을 안 그리는 편은 F3 여도 덩어리가 둘이다
+    #    (2026-08-25 사용자 확정 「판 빼고」). 연구 프레임은 그대로 셋(rcard_frames 가 잡는다).
+    _panel_off = False
+    if os.path.exists(sj):
+        try:
+            _panel_off = str(((json.load(open(sj, encoding="utf-8")).get("meta") or {})
+                              .get("listPanel") or "")) == "off"
+        except (OSError, ValueError):
+            pass
+    if _panel_off:
+        want = 2
     # 🔴 **연구 프레임은 형식과 무관하게 덩어리가 셋이다** (2026-08-24 · ADR-0055).
     #    F3 만 «제목 + 리스트 판 + 자막» 셋이라고 보던 규칙인데, 연구 구간이 전 형식
     #    의무가 되면서 드라마·SC 의 연구 프레임도 가운데 덩어리(연구 카드 + 선생님)를
@@ -802,6 +827,13 @@ def check_reel(folder):
         #    상수가 아니라 **이 프레임에서 실제로 잰 제목 띠**를 뺀다(bands[0]) — CSS 를 옮겨도 안 깨진다.
         if bands:
             emph[bands[0][0]:bands[0][1] + 1, :] = False
+        # 🔴 **연구 카드에도 코랄이 있다** — 저널 점(`.jr b`)·수치(`.bar .vl` #D65A34)·
+        #    강조 행(`.rw.hi .n`). 카드는 자막 «위»에 통째로 있으므로 자막 밴드 위를
+        #    전부 뺀다 (2026-08-24 실측: y574~584 의 저널 점이 여섯 프레임을 반려시켰다).
+        #    🔴 병합에서 이 블록만 사라졌었다 (2026-08-25 실측 — brTitle·TTL_Y2_MAX 에 이어
+        #    «쓰는 쪽과 정의가 갈라지는» 세 번째 자리. 연구 프레임 11장이 y594 저널 점으로 막혔다).
+        if p in rcard_frames:
+            emph[0:CAP_BOTTOM_RC - CAP_H_MAX, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())

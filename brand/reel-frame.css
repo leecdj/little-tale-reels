@@ -129,14 +129,21 @@
    **짧게 써야 한다.** 계약은 `check-storyboard.py` `S20` 이 줄별로 센다. */
 .ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
   background:var(--reel-ttl-bg);
-  padding:19.4cqw 4cqw 4cqw;
+  /* 🔴 19.4cqw → 10cqw (2026-08-25 사용자 확정 「판 빼고 띠 16%」· 화면 진단).
+     실측: 오버레이가 세로 55% 를 덮었고 그중 띠가 24~27% 였다. 레퍼런스(@benchmark_ag)는 16%.
+     10cqw = 108px = 인스타 상단 안전선의 **최소값**(EXTERNAL-FACTS: 108 최소 · 200 권장).
+     권장선(200)을 지키면 띠가 물리적으로 21% 밑으로 못 내려간다 — 레퍼런스도 최소선이다.
+     글자는 ADR-0049 의 취지(잉크를 키워라)를 지킨다: 아래 lead·main 참조. */
+  padding:10cqw 4cqw 1.2cqw;
   font-family:var(--font-display);
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 /* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
    한 색으로 두 줄을 쓰면 «긴 제목»으로 읽히지 «훅»으로 안 읽힌다. */
-.ttl .lead{display:block;font-size:6.4cqw;line-height:1.24;color:var(--reel-ttl-lead);
+.ttl .lead{display:block;font-size:4.6cqw;line-height:1.24;color:var(--reel-ttl-lead);
   letter-spacing:-.01em}
-.ttl .main{display:block;font-size:12.6cqw;line-height:1.16;letter-spacing:-.025em}
+/* 🔴 12.6 → 9.5cqw (2026-08-25 · 띠 16% 와 같은 결정). 103px — 레퍼런스 본문 글자(113px)
+   바로 아래이고 옛 53px 의 두 배다. ADR-0049 «잉크 4분의 1» 지적은 그대로 살아 있다. */
+.ttl .main{display:block;font-size:9.5cqw;line-height:1.16;letter-spacing:-.025em}
 /* 제목이 한 줄뿐인 편(`//` 없음)은 앞줄이 없으니 그만큼 덜 차지한다 */
 .ttl .main:only-child{font-size:11.5cqw}
 /* 제목 강조 — 자막(.cap em)과 같은 코랄. 색만 바뀐다 (2026-08-24) */

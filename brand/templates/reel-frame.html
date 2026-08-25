@@ -41,6 +41,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색)
      `//` 가 없으면 통째로 뒷줄이 된다 — 재고 편이 안 깨진다.
      🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
+  /* 🔴 **병합에서 정의만 사라졌던 함수** (2026-08-25 실측). ADR-0049 두 줄 제목이
+     띠(.ttl) 조립을 갈음하면서 이 함수 선언이 딸려 나갔는데, **커버 두 곳**(frame ov ·
+     frame v)이 계속 쓰고 있었다. ReferenceError 로 전체 빌드가 죽어 프레임 27장이
+     전부 빈 채 나왔다 — TTL_Y2_MAX 와 같은 «쓰는 자리만 남는» 병합병이다. */
+  const brTitle = (t) => esc(t).replace(/\/\//g, "<br>");
   const ttl = buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
 
   /* 🔴 **커버 제목과 상단 띠 제목은 다른 글이다** (2026-08-19 사용자 지시:
@@ -77,6 +82,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      나타났다 사라지는 것 자체가 화면 변화가 된다(정지 구간도 같이 줄어든다).
      🔴 훅·약속(빈 판 = 「이만큼 남았다」 고리)과 마지막 다 찬 판은 **그대로 둔다** — 그 둘은
      판이 일을 하는 자리다. 필드가 없으면 전부 띄운다(기존 편 불변). */
+  /* 🔴 `meta.listPanel: "off"` — 판을 **아예 그리지 않는다** (2026-08-25 사용자 확정
+     「판 빼고 띠 16%」). 근거: 판 글귀와 호명 자막이 S26-b 로 글자까지 같아서, 판은
+     자막이 방금 말한 문장을 화면 19% 로 되풀이하고 있었다. 번호는 자막(「첫째, …」)이
+     이미 말한다. onCall 과 달리 훅의 빈 판·마지막 다 찬 판까지 뺀다 — 사용자가 그
+     손실(「앞에 뭐가 있었나」)을 알고 골랐다. */
+  const _panelOff = String(m.listPanel || "") === "off";
   const _panelOnCall = String(m.listPanel || "") === "onCall";
   const _callCuts = new Set();   /* 항목마다 «첫 컷»의 n — 호명 컷이다 */
   {
@@ -86,7 +97,8 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     });
   }
   const listPanel = (cur, full, n) =>
-    (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
+    _panelOff ? ""
+      : (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
       : buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
 
