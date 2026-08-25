@@ -197,6 +197,13 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout
     🔴 A5(서브토픽 중복)는 안 건너뛴다 — 이건 로테이션이 아니라 **내용이 겹치는** 문제라
     intro에도 그대로 유효하다(건너뛰는 여섯 개 목록에 A5가 없는 이유).
     """
+    # 🔴 이식편은 레시피 로테이션(A1)을 건너뛴다 (2026-08-25 · ADR-0066 §6, ADR-0062 의
+    #   원리를 카드뉴스로): meta.benchmark 가 있으면 흐름이 원본에서 «주어진 것»이라
+    #   고를 수 있는 축이 아니다. A3~A9(캐스팅·팔레트·질감·훅)는 여전히 우리가 고르므로
+    #   그대로 강제한다. benchmark 는 {ref,url,account,why} — why 가 비면 면제도 없다.
+    _bm = (meta or {}).get("benchmark")
+    skip_recipe_rotation = isinstance(_bm, dict) and bool(str(_bm.get("why", "")).strip())
+
     fails = []
     warns = []
     # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
@@ -220,7 +227,8 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout
         DEBATE = "R7"
         my_recipe = meta.get("recipe")
         recipes = [e.get("recipe") for e in recent if e.get("recipe") != DEBATE]
-        if log and my_recipe and my_recipe != DEBATE and my_recipe in recipes:
+        if log and my_recipe and my_recipe != DEBATE and my_recipe in recipes \
+                and not skip_recipe_rotation:
             fails.append(f"A1 레시피: {my_recipe} 가 최근 {HIST_N}편(토론형 제외) {recipes} 에 이미 있음")
 
         castings = [e.get("casting") for e in recent]

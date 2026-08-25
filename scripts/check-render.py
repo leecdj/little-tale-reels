@@ -261,6 +261,18 @@ def check(folder):
         if shape[1] != CANVAS_W or shape[0] != CANVAS_H:
             fails.append(f"R1 치수: {n}장 {shape[1]}x{shape[0]} (규격 {CANVAS_W}x{CANVAS_H})")
 
+        # R1-2. 위 흰 띠 (2026-08-25 실측): 본문 삽화용 `.scene` 클래스와 슬라이드 타입
+        #   클래스가 겹쳐 margin 이 새자, 슬라이드가 14px 내려앉아 캔버스 위에 «순백» 띠가
+        #   생겼는데 어떤 게이트도 못 잡았다. 크림(≈248)과 순백(≥253)은 다르다 — 전면 장
+        #   맨 윗줄이 거의 다 순백이면 그 병이다. 순백 배경을 일부러 쓰는 편이 나오면
+        #   경고로 낮춘다 (지금 배경 팔레트에 순백은 없다).
+        try:
+            _top = np.array(Image.open(os.path.join(folder, p)).convert("RGB"), dtype=np.uint8)[1, :, :]
+            if (_top.min(axis=1) >= 253).mean() > 0.97:
+                fails.append(f"R1-2 위 흰 띠: {n}장 맨 윗줄이 순백 — 슬라이드가 내려앉았다(.scene margin 충돌 계열)")
+        except Exception:
+            pass
+
         # R6 — 프로필 그리드(3:4) 크롭 밖으로 잉크가 나가면 잘린다.
         #      기준색을 캔버스 전체 최빈색으로 잡으면 풀블리드에서 뒤집힌다(2026-08-07 실측:
         #      일러스트 평면색이 20%를 넘는 순간 크림 테두리 전체가 잉크로 잡혀 정상 편이 fail-closed).

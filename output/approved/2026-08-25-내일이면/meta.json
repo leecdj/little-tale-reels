@@ -1,0 +1,27 @@
+{
+  "date": "2026-08-25",
+  "type": "cardnews",
+  "format": "scene-story",
+  "pillar": "P6",
+  "subtopic": "시간의 유한함",
+  "recipe": "R6",
+  "casting": "엄마",
+  "palette": "P3",
+  "texture": [
+    "grid",
+    "arrow"
+  ],
+  "title": "내일이면",
+  "density": {
+    "kind": "observation",
+    "claim": "내일이면 혼자 울고 싶어 해요.",
+    "source": "data/trends/2026-08-25-ref-phase-ends-tomorrow.md"
+  },
+  "music": "Ludovico Einaudi — Nuvole Bianche",
+  "benchmark": {
+    "ref": "DbYBQYqGEzq",
+    "url": "https://www.instagram.com/p/DbYBQYqGEzq/",
+    "account": "benchmark_m",
+    "why": "상하 분할 5연타(오늘의 지침/내일의 독립)·후렴 문형·폴라로이드 훅이 원본에서 주어졌다 — 사용자 지정 이식 (ADR-0066 §5)"
+  }
+}
