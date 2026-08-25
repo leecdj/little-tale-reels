@@ -27,23 +27,21 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 🔴 공통 프레이밍 — 실측으로 얻은 숫자다. 바꾸려면 파일럿을 다시 태워라.
-# 🔴 머리 창을 4% 내렸다: 정수리 22→26% · 상단 금지 19→24% · 턱 55→59%
-#    (2026-08-25 사용자 확정 「띠가 내려온 만큼 얼굴이 잘릴 수 있으니 밑으로 내리자」).
-#    제목 띠가 그리드 크롭 대응으로 y452(23.5%)까지 내려왔다 — 정수리가 22%(y422)면
-#    띠가 머리를 30px 깎는다. 26% = y499, 띠 아래 여유 ~47px. 창 «크기»는 그대로라
-#    파일럿 실측(머리 폭이 크기를 지배한다)은 유효하다 — 위치만 평행이동했다.
-#    `check-render.py` R11-13(TTL_BAND_BOTTOM=452) 이 픽셀에서 계약을 지킨다.
+# 🔴 머리 창 4% 하향(22→26%)은 **철회됐다** (2026-08-25 심야 사용자 정정 「썸네일용으로만
+#    따로 제작, 영상은 그대로」). 근거였던 24cqw 큰 띠가 철회돼 띠 아랫변이 302 로 복귀 —
+#    정수리 22%(y422)면 띠 아래 여유 120px 로 원래 안전하다. 파일럿 실측값(22/19/55)으로
+#    복귀. `check-render.py` R11-13(TTL_BAND_BOTTOM=302) 이 픽셀에서 계약을 지킨다.
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 26% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 24% of the picture.
+· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
+  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
-· Her chin ends above the 59% height line.
+· Her chin ends above the 55% height line.
 · The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
   furniture or whatever the scene already describes, drawn like any other part of the room.
 · 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
@@ -139,6 +137,16 @@ def signatures():
 #    🔴 3D 는 외곽선이 없다. 「UNIFORM THIN outlines」를 그대로 두면 3D 위에 선을
 #    덧그린 «셀셰이딩»이 나온다 — 그건 3D 도 2D 도 아니다.
 #    색 잠금(HEX)은 그대로 둔다 — 화풍이 바뀌어도 배우는 같은 사람이어야 한다.
+# 🔴 **편 단위 화풍 스위치** (2026-08-25). ADR-0050 이 캐스팅을 3D 로 옮겼지만(그 레인
+#    사용자 승인), 그 전에 2D 로 승인·확정된 편이 있다 — 잘크는신호는 다섯 장면이 2D 로
+#    게이트를 통과한 상태에서 두 장만 다시 굽자 «배우가 딴 사람»이 됐다(층2 실측).
+#    편이 meta.cast:"2d" 를 들면 옛 앵커로 굽는다. 기본은 3D — ADR-0050 을 존중한다.
+STYLE_ANCHOR_2D = (
+    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
+    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "The two children's hair colours must stay clearly different.")
 STYLE_ANCHOR = (
     "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
     "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
@@ -463,7 +471,7 @@ def build(folder, only=None):
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
-        endp = (STYLE_ANCHOR + "\n\n"
+        endp = ((STYLE_ANCHOR_2D if str((d.get('meta') or {}).get('cast') or '') == '2d' else STYLE_ANCHOR) + "\n\n"
                 f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d, c)
