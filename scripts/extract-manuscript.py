@@ -36,6 +36,11 @@ FIELDS = {
     "comic":     ["kicker", "title", "lines"],
     "stat":      ["big", "label", "caption"],
     "big":       ["line", "sub"],
+    # scene 은 전면 장면 + 겹쳐 쓴 대사다 (2026-08-25 벤치마크 이식 편).
+    # lines 는 [{at, who, text}] 라 field_lines 의 dict 갈래(text)로 뽑힌다.
+    # foot(연구 각주)도 독자가 읽는 산문이라 같이 뽑는다 — 심판이 근거 줄까지 이어 읽어야
+    # «위로»가 «근거 있는 위로»인지 판정할 수 있다.
+    "scene":     ["lines", "foot"],
     "cta":       [],
 }
 
