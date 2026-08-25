@@ -291,10 +291,18 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
 
   if(m.title){
     const cov = ((d.cuts && d.cuts[0]) || {}).img || "";
-    frames.push(`<div class="frame v">
+    /* 🔴 **썸네일 = 첫 칸만 찬 보드** (2026-08-25 사용자 «썸네일을 따로 만드는 게 아니라
+       보드에서 첫 칸만 채워져 있는 상태로»). 본문에서 판을 뺐지만(listPanel off — 판이
+       자막을 되풀이했다) **썸네일에서는 판이 정반대로 일한다**: 피드 그리드는 소리도
+       자막 흐름도 없는 정지 한 장이라, «1번은 이것, 2·3·4는?» 이 열린 고리가 된다.
+       조립은 본문 판과 같은 buildListPanel(cur=1)을 쓴다 — 다른 걸 그리면 딴 판이 된다.
+       _panelOff 를 거치지 않고 직접 부른다: off 는 «본문 컷» 결정이지 썸네일 결정이 아니다. */
+    const covBoard = (ranked && ranked.length)
+      ? buildListPanel(ranked, m, 1, false, esc) : "";
+    frames.push(`<div class="frame v${covBoard ? " covb" : ""}">
       ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
       <div class="t">${brTitle(covT)}</div>
-      <div class="rule"></div>
+      ${covBoard || `<div class="rule"></div>`}
       <div class="b">Little Tale</div>
     </div>`);
   }
