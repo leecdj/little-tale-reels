@@ -40,7 +40,7 @@ function buildListPanel(ranked, meta, cur, full, esc) {
    드라마(F1·F2·SC)에는 없다. 카드 컷은 리스트 판·보드를 그리지 않는다 — 판은
    «항목이 몇 개 남았나»를 세는 장치인데 연구 구간은 항목이 아니다.
    실물·미리보기가 **이 함수 하나**를 부른다(양쪽에 복사본을 두지 않는다). */
-function buildResearchCard(R, esc, first) {
+function buildResearchCard(R, esc, first, step) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
     return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
@@ -57,8 +57,17 @@ function buildResearchCard(R, esc, first) {
       '<span class="vl">' + esc(b.val) + "</span></div>" +
       '<div class="track"><em style="width:' + (Number(b.pct) || 0) + '%"></em></div></div>';
   }).join("");
-  var rws = (R.rows || []).map(function (r) {
-    return '<div class="rw' + (r.hi ? " hi" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +
+  /* 🔴 연구 카드가 **컷마다 한 행씩 켜진다** (2026-08-25 · 울컥하는순간 편 사용자 반려
+     「보드가 비워져 있잖아」 → 채운 뒤엔 「8.9초 동안 화면이 안 바뀐다」). 행을 한 번에 다
+     그리면 연구 구간 내내 화면이 정지다 — 자막만 바뀐다. `step` 이 오면 그 수만큼만 켠다.
+     🔴 `step` 이 없으면(undefined) **전부 켠다** — 기존 편은 동작이 안 바뀐다. */
+  var _rows = R.rows || [];
+  var _shown = (typeof step === "number" && step >= 0)
+    ? Math.min(step + 1, _rows.length) : _rows.length;
+  var rws = _rows.map(function (r, ri) {
+    var _off = ri >= _shown;
+    var _hi = _off ? false : (typeof step === "number" ? ri === _shown - 1 : r.hi);
+    return '<div class="rw' + (_hi ? " hi" : "") + (_off ? " off" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +
       (r.items || []).map(function (it) {
         return "<i><span class=\"mk" + (it.ok ? "" : " no") + "\">" + (it.ok ? "O" : "X") +
                "</span>" + esc(it.t) + "</i>";

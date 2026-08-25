@@ -9,6 +9,8 @@
 
 | URL | 넣은 날 | 왜 | 상태 |
 |-----|---------|-----|------|
+| https://www.instagram.com/reel/RefPost0019/ | 2026-08-25 | @benchmark_aa · 편집 효과 튜토리얼 (좋아요 N · 댓글 N · 참여율 1.345) · **모션 어휘 적재용** — 릴스를 만들지 않는다 | 적재됨 → [MOTION-KIT.md](MOTION-KIT.md) |
+| https://www.instagram.com/reels/RefPost0003/ | 2026-08-25 | @benchmark_ag · 「딸 키우는 아빠들 울컥하는 순간 5가지」 (좋아요 N · 참여율 0.0943) · 사용자 지정 재생성 | 분석됨 |
 | https://www.instagram.com/reel/RefPost0010/ | 2026-08-23 | 파이프라인 실전 검증 · 짜증낸 아이의 속마음 (좋아요 N) | 분석됨 |
 | https://www.instagram.com/reel/RefPost0002/ | 2026-08-23 | 파이프라인 실전 검증 · 등원 거부 «주머니 의식» | 분석됨 |
 | https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 취득됨 (캐러셀 20장) |
