@@ -549,11 +549,22 @@ def check(folder, log_path="data/log.jsonl"):
             warns.append(f"3 가격(경고): {n}장 {k} — «무료» 표현 확인 필요")
 
     # 4. 타입 다양성 (DESIGN-STANDARD §1) — 🔴 자산(문서)은 제외한다(위 `is_asset` 주석)
-    dup = [f"{i+1}장" for i in range(1, len(types)) if types[i] == types[i - 1]]
-    if dup and not is_asset:
-        fails.append(f"4 타입: 연속 중복 {', '.join(dup)}")
-    if len(set(types)) < 5 and not is_asset:
-        fails.append(f"4 타입: {len(set(types))}종뿐 (최소 5종)")
+    #   🔴 예외 — meta.format == "scene-story" (2026-08-25 · ADR-0066): 전 장이 전면
+    #   장면(scene) + 겹쳐 쓴 대사 하나로 이어지는 그림책 형식이다. 이 형식의 리듬은
+    #   레이아웃 타입이 아니라 «그림(구도·명암·시점)»에서 나오므로, «연속 중복·최소
+    #   5종»이 구조적으로 성립하지 않는다. top5 포스터가 check-slides 를 못 타는 것과
+    #   같은 병을 라벨 하나로 좁게 연다 — scene-story 가 아니면 그대로 강제한다.
+    #   4-2(무거운 폼)·해요체·가격·훅 로테이션 등 나머지 규칙은 scene-story 도 다 받는다.
+    fmt = str((meta_obj or {}).get("format", "")).strip()
+    if fmt != "scene-story":
+        dup = [f"{i+1}장" for i in range(1, len(types)) if types[i] == types[i - 1]]
+        if dup and not is_asset:
+            fails.append(f"4 타입: 연속 중복 {', '.join(dup)}")
+        if len(set(types)) < 5 and not is_asset:
+            fails.append(f"4 타입: {len(set(types))}종뿐 (최소 5종)")
+    elif not all(t in ("scene", "cta") for t in types):
+        fails.append("4 타입: scene-story 인데 scene·cta 밖 타입이 섞였습니다 — "
+                     "형식 라벨은 전 장이 scene 일 때만 씁니다 (ADR-0066)")
 
     # 4-2. 무거운 폼은 편당 1회 (2026-08-07 신설)
     #   연속 중복만 막으면 2장과 6장이 둘 다 script 여도 통과한다 — 실제로 통과했고,
