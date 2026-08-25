@@ -42,6 +42,11 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+_halt = os.path.join(os.path.dirname(os.path.abspath(__file__)), "halt.sh")
+if os.path.exists(_halt) and subprocess.run([_halt, "check", "voice"]).returncode == 3:
+    sys.exit(3)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")

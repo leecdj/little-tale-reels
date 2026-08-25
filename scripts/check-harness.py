@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""하네스 자체를 검사한다 — «안 터지고 조용히 틀리는» 자리를 기계로 잡는다.
+
+🔴 왜 있나 (2026-08-25):
+   이 레포의 게이트는 «터지는 것»은 잘 잡는다. 못 잡는 건 **침묵**이다.
+   하루에 셋이 났고 셋 다 실패하지 않았다:
+
+   ① `voice/.gaps.json` 을 **읽는 쪽만 남고 쓰는 쪽이 사라졌다.** `fit-to-voice.py` 가
+      예외를 먹고 상수 GAP 으로 떨어졌다. 두 파일은 각각 멀쩡했다 — 깨진 건 «사이»다.
+   ② `for f in $(git ls-files)` 가 한글 경로를 건너뛰고 「0건 ✓」이라고 **거짓 보고**했다.
+   ③ 렌더가 아는 타입과 검사기가 아는 타입이 갈렸다(카드뉴스 `scene` · top5 포스터).
+      검사기는 «실패»가 아니라 **헛돌았다.**
+
+   셋의 공통 성질: **한쪽만 바뀌어도 아무도 안 죽는다.**
+
+무엇을 보나:
+  ① 파일 계약 — 중간 산출물마다 «쓰는 스크립트 ≥1 · 읽는 스크립트 ≥1»
+  ② 목록 계약 — 렌더 템플릿이 아는 타입 ↔ 검사기가 아는 타입
+  ③ 전수 검사 안전성 — `git ls-files` 를 그대로 루프에 쓰는 코드 (①의 원인)
+
+무엇을 안 보나:
+  · 산출물의 내용 — 그건 check-storyboard/check-render/check-slides 몫이다
+  · «읽는 쪽 없는 결정» — 사용자 확정이 코드에 안 박히고 채팅에만 남는 것.
+    ①의 거울상인데 기계로 만들 방법을 아직 못 찾았다. **알고 있는 구멍**이다.
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _repo_files import repo_files, repo_root      # noqa: E402
+
+# ══ ① 파일 계약 ═══════════════════════════════════════════════════════════
+# 🔴 여기 적힌 것만 검사한다. 그리고 **안 적힌 것은 아래 ①-b 가 보고**한다 —
+#    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
+CONTRACTS = [
+    {
+        "art": "voice/.gaps.json",
+        "writers": ["gen-voice-onetake.py"],
+        "readers": ["fit-to-voice.py"],
+        "why": "ADR-0057 쉼=실측. 2026-08-25 병합에서 쓰는 쪽이 사라지자 "
+               "fit-to-voice 가 예외를 먹고 상수로 조용히 떨어졌다 — 이 검사의 계기다.",
+    },
+    {
+        "art": "voice/.lines.json",
+        "writers": ["gen-voice-onetake.py", "gen-voice.sh"],
+        "readers": ["ship-check.sh", "check-voice-align.py", "recompose-reel.sh"],
+        "why": "음성 원장 — «어떤 문장으로 구웠는지». 없으면 자막↔음성 대조가 불가능하다.",
+    },
+    {
+        "art": "frames/.manifest.json",
+        "writers": ["render-reel-frames.sh"],
+        "readers": ["ship-check.sh", "render-reel-frames.sh"],
+        "why": "프레임 지문 — 다시 구울지 판단한다. 2026-08-25 에 «굽기 전에 쓰는» 버그로 "
+               "안 구운 프레임을 «그대로»로 건너뛰어 옛 글귀가 그대로 나갔다.",
+    },
+]
+
+WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
+                r">\s*\"?\$", r"\.write\(")
+READ_TOKENS = (r"\.read_text\(", r"json\.load", r"\bopen\(", r"grep\s", r"-f\s+\"?\$",
+               r"\bcat\s", r"\[\s*-f")
+# 🔴 경로를 **변수에 담아 나중에 쓰는** 패턴을 반드시 본다 — 이 레포가 거의 다 그렇다:
+#      ledger_p = out / ".lines.json"   …  ledger_p.write_text(...)   (파이썬)
+#      LEDGER="$DIR/voice/.lines.json"  …  > "$LEDGER"                (셸)
+#    파일 이름 «근처»만 보면 이런 코드를 «안 쓴다»고 오판한다(첫 판이 그랬다).
+HANDLE_PY = re.compile(r"^\s*(\w+)\s*=\s*[^=].*")
+HANDLE_SH = re.compile(r"^\s*(\w+)=")
+
+
+def _handles(lines, base):
+    """파일 이름 + 그 이름(또는 그 이름을 담은 변수)이 나온 줄에서 대입된 변수들.
+
+    🔴 **전파시킨다.** 셸이 파이썬 히어독에 환경변수로 넘기는 패턴이 흔하다:
+         LEDGER="$DIR/voice/.lines.json"  →  LEDGER="$LEDGER" python3 -c '
+         p = os.environ["LEDGER"]         →  p.write_text(...)
+       한 번만 보면 `p` 를 못 찾아 «안 쓴다»고 오판한다.
+    """
+    hs = {base}
+    for _ in range(3):                      # 3단계면 이 레포의 모든 사례를 덮는다
+        grew = False
+        for l in lines:
+            if not any(h in l for h in hs):
+                continue
+            for rx in (HANDLE_PY, HANDLE_SH):
+                m = rx.match(l)
+                if m and m.group(1) not in ("if", "for", "while", "return") \
+                        and m.group(1) not in hs:
+                    hs.add(m.group(1)); grew = True
+        if not grew:
+            break
+    return hs
+
+
+def _evidence(path, art, tokens):
+    """이 파일이 `art` 를 그 역할로 실제로 다루면 «증거 줄 번호»를 준다.
+
+    `tokens` 가 None 이면 «코드에서 언급하기만 해도» 증거로 친다.
+    🔴 읽는 쪽을 느슨하게 두는 이유: 오늘 사라진 건 **쓰는 쪽**이었다. 읽는 쪽까지
+       토큰으로 조이면 `newer "$F"` 같은 자기 함수마다 오탐이 나서 소음이 된다.
+       읽는 쪽에서 정말 위험한 건 «아무도 안 읽는 죽은 산출물»이고, 그건 언급 0으로 잡힌다.
+    """
+    base = os.path.basename(art)
+    try:
+        lines = open(path, encoding="utf-8", errors="ignore").read().split("\n")
+    except OSError:
+        return None
+    hs = _handles(lines, base)
+    for i, l in enumerate(lines, 1):
+        if l.lstrip().startswith("#"):      # 주석은 증거가 아니다 — 주석만 남고 코드가
+            continue                        # 사라지는 게 정확히 오늘 난 사고다
+        if not any(h in l for h in hs):
+            continue
+        if tokens is None:
+            return i
+        for t in tokens:
+            if re.search(t, l):
+                return i
+    return None
+
+
+def check_file_contracts(root, fails, notes):
+    for c in CONTRACTS:
+        art, base = c["art"], os.path.basename(c["art"])
+        w_ok, r_ok = [], []
+        for name in c["writers"]:
+            p = os.path.join(root, "scripts", name)
+            if not os.path.exists(p):
+                fails.append(f"C1 {art}: 쓰는 스크립트 `{name}` 이 없어졌다 — "
+                             f"표(CONTRACTS)를 고치거나 파일을 되살려라")
+                continue
+            ln = _evidence(p, art, WRITE_TOKENS)
+            (w_ok if ln else fails).append(
+                f"{name}:{ln}" if ln else
+                f"C1 🔴 {art}: `{name}` 이 이 파일을 **더 이상 쓰지 않는다.** "
+                f"읽는 쪽({', '.join(c['readers'])})은 그대로라 «조용히» 깨진다. — {c['why']}")
+        for name in c["readers"]:
+            p = os.path.join(root, "scripts", name)
+            if not os.path.exists(p):
+                fails.append(f"C1 {art}: 읽는 스크립트 `{name}` 이 없어졌다")
+                continue
+            ln = _evidence(p, art, None)
+            (r_ok if ln else fails).append(
+                f"{name}:{ln}" if ln else
+                f"C1 🔴 {art}: `{name}` 이 이 파일을 **더 이상 읽지 않는다.** "
+                f"쓰는 쪽만 남으면 죽은 산출물이다 — 지우든지 읽든지 정해라")
+        if w_ok and r_ok:
+            notes.append(f"  ✓ {art}  쓰기 {', '.join(w_ok)}  ·  읽기 {', '.join(r_ok)}")
+
+    # ①-b 표에 없는 중간 산출물 — 표가 낡는 걸 막는다
+    declared = {os.path.basename(c["art"]) for c in CONTRACTS}
+    seen = {}
+    for p in repo_files(under="scripts"):
+        if not p.endswith((".py", ".sh")):
+            continue
+        txt = open(os.path.join(root, p), encoding="utf-8", errors="ignore").read()
+        for m in re.findall(r"\.[a-z][a-z0-9-]*\.json", txt):
+            if m not in declared and not m.endswith(".next.json"):
+                seen.setdefault(m, set()).add(os.path.basename(p))
+    for art, who in sorted(seen.items()):
+        if len(who) > 1:      # 한 스크립트 안에서만 쓰면 «사이»가 없다 — 계약이 아니다
+            notes.append(f"  🔺 {art} 가 표(CONTRACTS)에 없다 — {len(who)}개 스크립트가 "
+                         f"주고받는다({', '.join(sorted(who))}). 계약이면 표에 적어라")
+
+
+# ══ ② 목록 계약 ═══════════════════════════════════════════════════════════
+# 렌더가 아는 «종류»와 검사기가 아는 «종류»가 갈리면, 검사기는 실패하지 않고 **헛돈다**.
+LIST_CONTRACTS = [
+    {"name": "릴스 착지(landing)",
+     "a": ("scripts/check-storyboard.py", r"LANDINGS\s*=\s*\(([^)]*)\)"),
+     "b": ("brand/templates/reel-frame.html", None),
+     "why": "ADR-0055 가 research 를 더했을 때 한쪽만 알면 조용히 갈린다"},
+]
+
+
+def check_list_contracts(root, fails, notes):
+    for lc in LIST_CONTRACTS:
+        pa, ra = lc["a"]
+        fa = os.path.join(root, pa)
+        if not os.path.exists(fa):
+            fails.append(f"C2 {lc['name']}: `{pa}` 이 없다")
+            continue
+        m = re.search(ra, open(fa, encoding="utf-8", errors="ignore").read())
+        if not m:
+            fails.append(f"C2 {lc['name']}: `{pa}` 에서 목록을 못 찾았다 "
+                         f"(정규식 `{ra}` — 코드가 바뀌었으면 여기도 고쳐라)")
+            continue
+        kinds = [k.strip().strip('"\'') for k in m.group(1).split(",") if k.strip()]
+        pb, _ = lc["b"]
+        fb = os.path.join(root, pb)
+        txt = open(fb, encoding="utf-8", errors="ignore").read() if os.path.exists(fb) else ""
+        missing = [k for k in kinds if k and k not in txt]
+        if missing:
+            notes.append(f"  🔺 {lc['name']}: `{pb}` 에 안 보이는 종류 {missing} — "
+                         f"렌더가 모르는 값이면 화면에서 조용히 빠진다. {lc['why']}")
+        else:
+            notes.append(f"  ✓ {lc['name']}  {kinds}")
+
+
+# ══ ③ 전수 검사 안전성 ════════════════════════════════════════════════════
+SWEEP_BAD = [
+    (r"for\s+\w+\s+in\s+\$\(git\s+ls-files", "`for f in $(git ls-files)` — 한글 경로가 "
+     "이스케이프돼 **조용히 건너뛴다.** `scripts/_repo_files.py` 를 쓰거나 `-z` + `xargs -0`"),
+    (r"git\s+ls-files[^|\n]*\|\s*while\s+read", "`git ls-files | while read` — 같은 병이다. "
+     "`-z` 와 `read -d ''` 를 쓰거나 `_repo_files.py`"),
+]
+SWEEP_SKIP = ("scripts/check-harness.py", "scripts/_repo_files.py")
+
+
+def check_sweeps(root, fails, notes):
+    hit = 0
+    for p in repo_files():
+        if p in SWEEP_SKIP or not p.endswith((".py", ".sh")):
+            continue
+        for i, line in enumerate(
+                open(os.path.join(root, p), encoding="utf-8", errors="ignore").read().split("\n"), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            for pat, why in SWEEP_BAD:
+                if re.search(pat, line):
+                    fails.append(f"C3 {p}:{i} — {why}")
+                    hit += 1
+    if not hit:
+        notes.append("  ✓ 전수 검사가 한글 경로를 건너뛰는 자리 없음")
+
+
+def main():
+    root = repo_root()
+    fails, notes = [], []
+    print("▶ ① 파일 계약 — 쓰는 쪽 ↔ 읽는 쪽")
+    check_file_contracts(root, fails, notes)
+    print("\n".join(n for n in notes if n.startswith(("  ✓ voice", "  ✓ frames", "  🔺"))) or "")
+    notes.clear()
+    print("▶ ② 목록 계약 — 렌더가 아는 종류 ↔ 검사기가 아는 종류")
+    check_list_contracts(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ③ 전수 검사 안전성")
+    check_sweeps(root, fails, notes)
+    print("\n".join(notes))
+    if fails:
+        print("\n❌ 하네스 계약 실패:")
+        for f in fails:
+            print(f"   - {f}")
+        return 1
+    print("\n✅ 하네스 계약 통과")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

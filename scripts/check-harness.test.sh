@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# check-harness.py 동작 검증
+#
+# 🔴 이 테스트가 증명해야 하는 것은 하나다: **2026-08-25 에 실제로 난 사고를 잡는가.**
+#    「쓰는 쪽이 사라지고 주석만 남았는데 읽는 쪽은 그대로」 — 그게 통과하면 이 스크립트는
+#    있으나 마나다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+
+echo "▶ 지금 레포는 통과해야 한다"
+OUT="$(python3 scripts/check-harness.py 2>&1)"; RC=$?
+t "전부 통과" "$OUT" "✅ 하네스 계약 통과"
+t "exit 0" "$RC" "^0$"
+
+echo "▶ 역할 판정 — 2026-08-25 사고 재현"
+OUT="$(python3 - <<'PY'
+import importlib.util, os, tempfile, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+d = tempfile.mkdtemp()
+
+def w(name, body):
+    p = os.path.join(d, name)
+    open(p, "w", encoding="utf-8").write(body)
+    return p
+
+# ① 사고 그대로 — 주석만 남고 쓰는 코드가 사라졌다
+sick = w("sick.py", '''
+# 🔴 쉼 기록(.gaps.json) — fit-to-voice.py 가 읽는다 (ADR-0057).
+def bake():
+    out = folder / "voice"
+    return out
+''')
+print("SICK", ch._evidence(sick, "voice/.gaps.json", ch.WRITE_TOKENS))
+
+# ② 고친 뒤 — 변수에 담아 나중에 쓴다 (이 레포의 흔한 꼴)
+well = w("well.py", '''
+def bake():
+    _gp = out / ".gaps.json"
+    _gp.write_text(json.dumps(_gaps))
+''')
+print("WELL", ch._evidence(well, "voice/.gaps.json", ch.WRITE_TOKENS))
+
+# ③ 셸 → 파이썬 히어독 환경변수 전파 (gen-voice.sh 꼴)
+shell = w("s.sh", '''
+LEDGER="$DIR/voice/.lines.json"
+LEDGER="$LEDGER" python3 -c '
+p = os.environ["LEDGER"]
+p.write(json.dumps(d))
+'
+''')
+print("SHELL", ch._evidence(shell, "voice/.lines.json", ch.WRITE_TOKENS))
+
+# ④ 전수 검사 안전성 — 한글 경로를 건너뛰는 꼴을 잡는가
+import re
+bad = 'for f in $(git ls-files); do echo "$f"; done'
+print("SWEEP", any(re.search(p, bad) for p, _ in ch.SWEEP_BAD))
+PY
+)"
+t "주석만 남으면 «안 쓴다»로 잡는다 (오늘의 사고)" "$OUT" "SICK None"
+t "변수에 담아 쓰면 인정한다"                      "$OUT" "WELL [0-9]+"
+t "셸→파이썬 환경변수 전파도 따라간다"             "$OUT" "SHELL [0-9]+"
+t "git ls-files 루프를 잡는다"                     "$OUT" "SWEEP True"
+
+echo "▶ 전수 목록이 한글 경로를 빠뜨리지 않는다"
+OUT="$(python3 - <<'PY'
+import importlib.util
+spec = importlib.util.spec_from_file_location("rf", "scripts/_repo_files.py")
+rf = importlib.util.module_from_spec(spec); spec.loader.exec_module(rf)
+fs = rf.repo_files()
+ko = [f for f in fs if any("가" <= c <= "힣" for c in f)]
+import os
+missing = [f for f in ko if not os.path.exists(os.path.join(rf.repo_root(), f))]
+print("KO", len(ko), "MISSING", len(missing))
+print("WT", sum(1 for f in fs if f.startswith(".claude/worktrees/")))
+PY
+)"
+t "한글 경로가 목록에 있다"           "$OUT" "KO [1-9][0-9]*"
+t "그 경로가 전부 실제로 존재한다"    "$OUT" "MISSING 0"
+t "워크트리는 빠진다"                 "$OUT" "WT 0"
+
+[ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
