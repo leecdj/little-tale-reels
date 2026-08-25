@@ -1068,6 +1068,17 @@
   /* 흰 지면 위 잉크 대사 — 흰 배경 벤치마크(내 사람 편)용. 그림 위가 아니라 지면 위 글자다 */
   .slide.scene .say.ink { color: #33241C; text-shadow: none; font-weight: 800; }
 
+
+  /* ── 연구 카드 (정본 · 2026-08-25 사용자 확정 — ADR-0066 §7) ─────────
+   * 전면 그림은 원본 그대로, 연구만 라운드 다크 카드로 그림 위에 띄운다.
+   * 문장은 «무엇을 했더니 → 무엇이 나왔다» 두 문장 서사(humanizer·voice.md),
+   * 출처는 (저자, 연도) — 원문 확인된 연구만 싣는다(절대룰 7).
+   * 배지·라벨 없음. footStyle:"card" 로 켠다. */
+  .slide.scene.f-card .scenefoot {
+    left: 44px; right: 44px; bottom: 96px;
+    background: rgba(30,23,17,.93); border-radius: 20px; padding: 26px 44px;
+    text-shadow: none; color: #F3ECE0; font-size: 27px; line-height: 1.58;
+  }
   /* 훅(1장)·CTA(마지막)에는 브랜드마크를 넣지 않는다 — §4 그대로 */
 </style>
 </head>
@@ -1495,7 +1506,8 @@ function slideHTML(s, i, total) {
         <div><span class="follow">${esc(s.follow)}</span></div>
         ${s.soft ? `<div class="soft">${fmt(s.soft)}</div>` : ""}
       </div>` : "";
-    if (s.foot) cls += " has-foot" + (s.footInk ? " footink" : "");
+    if (s.foot) cls += " has-foot" + (s.footInk ? " footink" : "")
+      + (/^(strip|card|glass)$/.test(s.footStyle || "") ? " f-" + s.footStyle : "");
     /* 🔴 scene 은 브랜드마크를 넣지 않는다 (2026-08-25 사용자 확정 — ADR-0066 §5).
      * 그림 한 장이 지면 전부인 형식이라 알약이 그림 위에 뜨면 광고 신호로 읽힌다.
      * §4 의 «2~7장 마크» 규칙은 카드형(배경+카드) 전용이다. */
