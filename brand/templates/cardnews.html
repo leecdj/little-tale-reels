@@ -1048,6 +1048,19 @@
                                  border-top: 1px solid rgba(255,255,255,.24);
                                  text-shadow: 0 2px 6px rgba(8,14,20,.75); }
   .slide.scene .ctablock .soft b.em { color: #FFC9B4; }
+  /* 분할 장면 (2026-08-25 · ADR-0066 확장) — 벤치마크의 «보이는 것/느껴지는 것»(좌우) ·
+   * «오늘/내일»(상하) 대비 컷. 그림 두 장이 각각 반쪽을 가득 채운다. */
+  .slide.scene .halves { position: absolute; inset: 0; display: flex; }
+  .slide.scene .halves.tb { flex-direction: column; }
+  .slide.scene .halves.lr { flex-direction: row; gap: 10px; background: #1c1c1c; }
+  .slide.scene .half { flex: 1; position: relative; overflow: hidden; }
+  .slide.scene .half img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* 반쪽 하단 국소 어둠 — 상하 분할에서 각 반쪽의 자막 자리. 전면 베일 대신 쓴다 */
+  .slide.scene .half .hveil { position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
+    background: linear-gradient(to top, rgba(12,16,22,.62), rgba(12,16,22,0)); pointer-events: none; }
+  /* 흰 지면 위 잉크 대사 — 흰 배경 벤치마크(내 사람 편)용. 그림 위가 아니라 지면 위 글자다 */
+  .slide.scene .say.ink { color: #33241C; text-shadow: none; font-weight: 800; }
+
   /* 훅(1장)·CTA(마지막)에는 브랜드마크를 넣지 않는다 — §4 그대로 */
 </style>
 </head>
@@ -1460,7 +1473,7 @@ function slideHTML(s, i, total) {
       ? (String(s.imgPos).includes(" ") ? s.imgPos : `center ${s.imgPos}`) : null;
     const lines = (s.lines || []).map(l => {
       const at = /^(t|tl|tr|ml|mr|bl|br|b)$/.test(l.at || "") ? l.at : "b";
-      const who = l.who === "kid" ? " kid" : (l.who === "lead" ? " lead" : "");
+      const who = l.who === "kid" ? " kid" : (l.who === "lead" ? " lead" : (l.who === "ink" ? " ink" : ""));
       /* 자리 미세조정 — 그림마다 빈 하늘·풀밭 위치가 달라 8칸만으로는 겹친다.
        * 값은 렌더를 보고 사람이 잰다(픽셀 게이트가 못 보는 자리라 여기서라도 조절 가능해야 한다). */
       const tune = ["top", "bottom", "left", "right", "maxWidth", "fontSize"]
@@ -1479,8 +1492,18 @@ function slideHTML(s, i, total) {
     /* 🔴 scene 은 브랜드마크를 넣지 않는다 (2026-08-25 사용자 확정 — ADR-0066 §5).
      * 그림 한 장이 지면 전부인 형식이라 알약이 그림 위에 뜨면 광고 신호로 읽힌다.
      * §4 의 «2~7장 마크» 규칙은 카드형(배경+카드) 전용이다. */
-    inner = `<img class="bgart" src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>
-      <div class="veil t"></div><div class="veil b"></div>
+    /* imgs: [반쪽1, 반쪽2] — 상하(tb, 기본) 또는 좌우(lr) 분할. imgsPos 로 반쪽별 크롭. */
+    const halves = Array.isArray(s.imgs) && s.imgs.length === 2
+      ? `<div class="halves ${s.split === "lr" ? "lr" : "tb"}">` + s.imgs.map((u, hi) => {
+          const hp = (s.imgsPos || [])[hi];
+          const hpos = /^\d{1,3}%( \d{1,3}%)?$/.test(String(hp || "").trim())
+            ? (String(hp).includes(" ") ? hp : `center ${hp}`) : null;
+          return `<div class="half"><img src="${esc(u)}" alt=""${hpos ? ` style="object-position: ${hpos}"` : ""}>${s.halfVeil ? `<div class="hveil"></div>` : ""}</div>`;
+        }).join("") + `</div>`
+      : `<img class="bgart" src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>`;
+    const veils = s.noveil ? "" : `<div class="veil t"></div><div class="veil b"></div>`;
+    inner = `${halves}
+      ${veils}
       ${lines}${cta}
       ${s.foot ? `<div class="scenefoot">${fmt(s.foot)}</div>` : ""}`;
   } else { /* note */

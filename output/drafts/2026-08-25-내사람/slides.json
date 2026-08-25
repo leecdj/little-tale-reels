@@ -1,0 +1,125 @@
+[
+  {
+    "type": "scene",
+    "split": "lr",
+    "noveil": true,
+    "hook_type": "병치 감탄형",
+    "imgs": [
+      "/assets/person-01a.png",
+      "/assets/person-01b.png"
+    ],
+    "lines": [
+      {
+        "at": "tl",
+        "who": "ink",
+        "maxWidth": "370px",
+        "text": "남들 눈엔\n어른 둘이에요",
+        "top": "56px",
+        "fontSize": "42px"
+      },
+      {
+        "at": "tr",
+        "who": "ink",
+        "maxWidth": "370px",
+        "text": "이 사람 앞에선\n애가 돼요",
+        "top": "56px",
+        "fontSize": "42px"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "split": "lr",
+    "noveil": true,
+    "imgs": [
+      "/assets/person-02a.png",
+      "/assets/person-02b.png"
+    ],
+    "lines": [
+      {
+        "at": "tl",
+        "who": "ink",
+        "maxWidth": "370px",
+        "text": "남들 눈엔\n어른 둘이에요",
+        "top": "56px",
+        "fontSize": "42px"
+      },
+      {
+        "at": "tr",
+        "who": "ink",
+        "maxWidth": "370px",
+        "text": "이 사람 앞에선\n애가 돼요",
+        "top": "56px",
+        "fontSize": "42px"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "noveil": true,
+    "img": "/assets/person-03.png",
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "text": "무슨 얘기든 털어놓을\n사람이 있다는 건\n참 드문 일이에요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "noveil": true,
+    "img": "/assets/person-04.png",
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "text": "다 큰 내가 어린애가 돼도\n괜찮은 사람이 있다는 건\n참 드문 일이에요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "noveil": true,
+    "img": "/assets/person-05.png",
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "fontSize": "40px",
+        "text": "좋은 날에도 힘든 날에도 곁에 있는 사람."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/person-06.png",
+    "lines": [
+      {
+        "at": "t",
+        "text": "힘들 때 제일 먼저 찾는 게\n어디가 아니라 사람인 것도\n참 드문 일이에요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/person-07.png",
+    "lines": [
+      {
+        "at": "t",
+        "text": "우리 둘 사이가 괜찮은 날,\n아이한테도 더 잘하게 되더라고요.\n\n배우자는 우리가 고를 수 있는\n단 한 명의 가족이에요."
+      }
+    ],
+    "foot": "오늘 밤 아이를 재우고, 배우자한테 «오늘 어땠어?» 하고 물어보세요. 부부 사이가 좋으면 아이 정서와 행동도 좋아진다는 연구가 있어요 (Huang 외, 2024)."
+  },
+  {
+    "type": "cta",
+    "img": "/assets/person-08b-cta.png",
+    "title": "아이 재우고 마주 앉은 저녁",
+    "promise": "아이 말에 해줄 대답을\n[[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+    "variant": "V1",
+    "cta_promise": "regular"
+  }
+]

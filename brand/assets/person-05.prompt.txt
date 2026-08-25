@@ -1,0 +1,10 @@
+A 2x2 grid of four equal square panels separated by clean thin white gutters, filling only the LOWER 78% of the picture — the TOP 22% of the picture is completely empty warm white. Same couple in all four panels — Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS in her yellow cardigan and Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers in his light blue knit:
+Panel 1 (top-left): bright sunshine rays behind them, the two hugging cheek to cheek, both beaming.
+Panel 2 (top-right): a gray rain cloud with falling rain above; Mom kneels crying into her hands, Dad kneels beside her wrapping both arms around her shoulders, worried tender face.
+Panel 3 (bottom-left): a dark cloud with two lightning bolts above; Mom stands arms crossed with an angry pout looking away, Dad stands calmly beside her, hands gently on her shoulder, patient soft face.
+Panel 4 (bottom-right): night with a crescent moon and stars; the two asleep in one bed under a soft blanket, Mom's head on Dad's arm, both faces peaceful.
+Each panel has a clean white background plus only that panel's weather element.
+
+KEEP CLEAR (strict): the TOP 22% of the whole picture is only empty white — the grid begins below that line.
+
+--- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene
