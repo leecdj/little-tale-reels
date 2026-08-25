@@ -84,14 +84,17 @@ for c in cuts:
     z0 = 1.0 + zoom * (j / k)
     z1 = 1.0 + zoom * ((j + 1) / k)
     # 🔴 컷이 실제로 쓰는 시간을 같이 낸다 — 램프는 «클립 길이»가 아니라 «컷 길이»를 타야 한다
-    print(f"{n}\t{z0:.5f}\t{z1:.5f}\t{'in' if push else 'out'}\t{float(c.get('sec') or 2.0):.3f}")
+    # 🔴 컷의 img 를 같이 낸다 — 착지처럼 «다른 컷의 그림»을 쓰는 컷이 폴백 스캔으로
+    #    엉뚱한 장면(가까운 번호)을 집는 것을 막는다 (2026-08-25 실측: 컷18 이 마트를 집었다)
+    print(f"{n}\t{z0:.5f}\t{z1:.5f}\t{'in' if push else 'out'}\t{float(c.get('sec') or 2.0):.3f}\t{c.get('img') or ''}")
 PY
 
 made=0
-while IFS=$'\t' read -r n z0 z1 dir csec; do
-    # 그림 고르기: 이 컷 → 같은 항목 첫 컷 → 앞 컷 (없으면 실패)
+while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
+    # 그림 고르기: **컷의 img** → 이 컷 파일 → 앞 컷 (없으면 실패)
     src=""
-    for cand in "$D/scenes/cut$n.png" "$D/scenes/cut$n-a.png"; do
+    [ -n "$cimg" ] && [ -f "$D/scenes/$cimg" ] && src="$D/scenes/$cimg"
+    [ -z "$src" ] && for cand in "$D/scenes/cut$n.png" "$D/scenes/cut$n-a.png"; do
         [ -f "$cand" ] && { src="$cand"; break; }
     done
     if [ -z "$src" ]; then

@@ -65,6 +65,30 @@ else
   printf '%s\n' "$OUT" | grep -E '❌|      ' | sed 's/^ */   /'; bad "워드마크 불일치"
 fi
 
+step "①-3 오디오 베드 (voiced 편 계약 · 2026-08-25)"
+# 🔴 왜 생겼나 — 거짓말편 재렌더 실측: 원테이크 음성도 줄 사이 무음(0.35초+)이 33초에
+#    10곳인데, 베드(BGM·앰비언스) 없이 나가면 그 무음이 «디지털 정적»이라 사용자가
+#    「음성이 끊긴다」로 들었다. 마트편은 bgm.mp3 가 있어 같은 구조가 1곳으로 들렸다 —
+#    같은 파이프라인의 두 편이 소리 질감이 갈린 원인. compose-reel.sh 는 파일이 «있으면
+#    얹는» 선택이라(compose-reel.sh `os.path.exists` 분기) 기계 검사가 0개였다.
+#    베드는 gen-bgm.py($X)·gen-ambience.py 로 굽는다 — 값이 싸고 효과가 실측됐다.
+if python3 - "$DIR" <<'PY'
+import json, sys
+d = sys.argv[1]
+sb = json.load(open(f"{d}/storyboard.json"))
+sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
+PY
+then
+  if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
+    bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  fi
+  if [ -f "$DIR/ambience.mp3" ]; then ok "ambience.mp3 있음"; else
+    note "ambience.mp3 없음 — 방 소리 없이 BGM 만 깔린다 (권장: gen-ambience.py)"
+  fi
+else
+  ok "무성 편 — 베드 계약 해당 없음"
+fi
+
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
 # 🔴 mtime 으로는 못 잡는다 — `fit-to-voice.py` 가 storyboard.json 을 쓰므로 항상 대본이 더 새롭다.
 #    그래서 **내용을 본다**: voSec 이 실제 mp3 길이 + 숨과 같은가.
@@ -80,6 +104,22 @@ if not (d.get("meta") or {}).get("voiced"):
 #    이건 «fit 을 안 돌렸다»가 아니라 반올림이다. 문턱을 프레임 하나(1/30≈0.033) 위로 둔다.
 GAP, TOL = 0.12, 0.12   # 🔴 GAP 은 fit-to-voice.py 와 같은 값 (ADR-0054)
 MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검사가 거짓말한다
+# 🔴 fit-to-voice 는 ADR-0054 부터 **줄마다 .gaps.json 의 실측 숨**(0.04~0.40 캡)을 쓴다 —
+#    이 검사만 상수 GAP(0.12) 를 들고 있어서, 자연 숨 0.26~0.40 인 줄(거짓말 컷0~3 실측)을
+#    «fit 안 돌림»으로 오반려했다(2026-08-25 · fit-to-voice 재실행이 「전부 그대로 ✓」인데
+#    ② 는 실패 — 검사가 거짓말했다). 쓰는 쪽과 같은 원장을 읽는다: 줄별 gap = .gaps.json
+#    값(없으면 GAP), 상한 0.40 은 fit-to-voice.GAP_MAX 와 같은 값이다.
+import pathlib as _pl
+try:
+    _gaps = json.loads((_pl.Path(D) / "voice" / ".gaps.json").read_text())
+except Exception:
+    _gaps = {}
+GAP_MAX = 0.40
+def gap_of(n, i):
+    g = _gaps.get(f"{n}-{i}", _gaps.get(str(n), None)) if isinstance(_gaps, dict) else None
+    try: g = float(g)
+    except (TypeError, ValueError): g = GAP
+    return min(GAP_MAX, max(0.04, g))
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
                  "-of","csv=p=0",p], capture_output=True, text=True).stdout.strip() or 0)
@@ -104,7 +144,7 @@ for c in d.get("cuts", []):
         if float(w) + TOL < spoken:
             bad.append(f"컷{c['n']}-{i}: 자리 {w}초 < 음성 {spoken}초 — "
                        f"말이 끝나기 전에 자막이 사라진다")
-        elif float(w) > spoken + GAP + TOL and float(w) > MIN_SLOT + TOL:
+        elif float(w) > spoken + gap_of(c['n'], i) + TOL and float(w) > MIN_SLOT + TOL:
             # 🔴 MIN_SLOT 예외 (2026-08-21 실측): fit-to-voice 는 «아주 짧은 말도 0.9초는
             #    화면에 남긴다»(읽을 시간 · fit-to-voice.py MIN_SLOT). 그래서 0.4~0.5초짜리
             #    줄은 자리가 항상 음성+숨보다 길다 — 거짓말 컷1-0·컷7-0 이 그것이었다.

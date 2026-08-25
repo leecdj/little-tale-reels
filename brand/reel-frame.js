@@ -101,7 +101,7 @@ function buildResearchTeaser(R, esc) {
    카드는 `rows` 형이거나 `bars` 형이라 한 편에서 둘이 같이 도는 일이 없다.
    🔴 순서를 바꾸지 않는다 — `step` 이 먼저 머지됐고 부르는 쪽이 이미 넷째로 넘긴다
    (CLAUDE.md §커밋 위생 5 「먼저 심은 쪽을 살린다」). */
-function buildResearchCard(R, esc, first, step, fill) {
+function buildResearchCard(R, esc, first, step, fill, teacher) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
     return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
@@ -174,7 +174,10 @@ function buildResearchCard(R, esc, first, step, fill) {
           미세하게 달라 오려 붙인 사각형이 그대로 보인다(실측: 테두리 색차 45~67/765).
           그래서 «원본 + 입 부분만 깃털 블렌딩»으로 구워, **상자 밖 픽셀이 원본과 완전히
           같다.** 그러면 CSS 가 어떤 사각형을 오려도 이음매가 없다. 만드는 법은 ADR-0064. */
-    '<img class="tchr" src="../assets/character/3d/teacher-bust.png" alt="">' +
+    /* 🔴 기본은 **원래(2D) 선생님**이다 (2026-08-25 사용자 «3d 말고 원래 선생님을 쓰자»).
+   3D(ADR-0064)는 편이 meta.teacher:"3d" 로 고를 때만 쓴다 — 같은 날 승인된 두 결정이
+   부딪혀서, 나중 지시를 기본으로 두고 앞 결정을 옵트인으로 남긴다. */
+    `<img class="tchr" src="../assets/character/${teacher === "3d" ? "3d/" : ""}teacher-bust.png" alt="">` +
     (first ? '<div class="tlab">연구 선생님</div>' : "");
 }
 
