@@ -765,8 +765,16 @@
    *   이제 네 칸(--s1 14 · --s2 26 · --s3 44 · --s4 72)만 쓴다 — 값을 못 고르면 체계가 없는 것이다.
    *   그리고 **여백을 키웠다**: 76 → 108px (1080의 10%). 문서가 비싸 보이는 가장 큰 지렛대는
    *   글자 크기가 아니라 여백이고, 글줄이 짧아지면 읽기도 같이 좋아진다(한 줄 ≈ 28자). */
+  /* 🔴 space-between 인 이유 (2026-08-25): 전에는 flex-start + `.foot{margin-top:auto}`
+   *   였다. 그러면 남는 자리가 **전부 꼬리 위 한 군데에 모여** 판 아래쪽이 통째로 빈다 —
+   *   인쇄물에서 그 구멍은 «여유»가 아니라 «미완성»으로 읽힌다. space-between 은 남는
+   *   자리를 블록 사이로 고르게 나누고, **판이 꽉 차면 지금 여백 그대로로 되돌아간다**
+   *   (나눌 자리가 0 이므로). 그래서 넘치는 장은 아무것도 안 바뀐다.
+   *   전제: 머리(kicker+title)와 문단들이 각각 한 덩이여야 한다 — 안 묶으면 제목과
+   *   부제 사이가 절 사이만큼 벌어진다. 그래서 .head · .leads 로 감쌌다. */
   .slide.paper { --s1:11px; --s2:22px; --s3:32px; --s4:44px;
-                 padding: 84px 100px 76px; justify-content: flex-start; }
+                 padding: 84px 100px 76px; justify-content: space-between; }
+  .slide.paper .head, .slide.paper .leads { flex: 0 0 auto; }
 
   /* 러닝 헤더 — 떠 있는 쪽번호 대신 «발행처 + 쪽»을 한 줄에 묶는다.
    * 쪽마다 같은 자리에 같은 선이 지나가는 것이 문서의 격을 만든다. */
@@ -811,6 +819,42 @@
                         font-size: 25px; color: var(--ink-700); line-height: 1.5; }
   .slide.paper .limit b { color: var(--accent); }
 
+  /* ── fig : 논문 «수치»를 우리가 다시 그린 그림 (2026-08-25) ──────────────────
+   * 도판 자체는 못 가져오지만 수치에는 저작권이 없다. 그래서 값만 옮겨 다시 그린다.
+   * 🔴 그래서 캡션이 두 몫을 한다 — 무엇을 그렸는지 + 그 값이 어디서 왔는지.
+   * 🔴 그리고 **수치가 없는 그림에는 눈금을 그리지 않는다.** 눈금은 «쟀다»는 뜻이라
+   *   논문이 말로만 서술한 것에 축을 붙이면 없는 측정을 지어낸 것이 된다 (절대룰 7). */
+  .slide.paper .fig { margin: var(--s3) 0 0; padding: 0; }
+  .slide.paper .fig__art { background: rgba(255,255,255,.5);
+                           border: 1px solid rgba(58,42,34,.15);
+                           border-radius: var(--radius); padding: 24px 26px; }
+  .slide.paper .fig__art svg { display: block; width: 100%; height: auto; }
+  .slide.paper .fig figcaption { margin-top: 12px; font-size: 21px; line-height: 1.5;
+                                 color: var(--ink-500); }
+  .slide.paper .fig__no { font-family: var(--font-display); color: var(--accent);
+                          margin-right: 9px; letter-spacing: .3px; }
+
+  /* ── swap : 했던 말 → 대신 할 말 2단 대조표 (2026-08-25) ──────────────────
+   * 🔴 전에는 «대신 할 말» 5줄만 실었다. 그런데 부모가 PDF 를 여는 이유는
+   *   «내가 방금 한 말이 왜 문제였나»다 — 카드뉴스 원본에는 그 칸(`why`)이 있는데
+   *   PDF 에만 없어서, 자산이 원본보다 못한 판이 됐다. 세 칸을 다 싣는다. */
+  .slide.paper .swapbox { margin-top: var(--s3); }
+  .slide.paper .swaphead { display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
+                           padding-bottom: 10px; border-bottom: 2px solid rgba(58,42,34,.24);
+                           font-size: 22px; font-weight: 800; letter-spacing: 1.1px; }
+  .slide.paper .swaphead span:first-child { color: var(--ink-500); }
+  .slide.paper .swaphead span:last-child  { color: var(--accent); }
+  /* 🔴 행 간격은 «재서» 정했다 — 15px 이었을 때 표가 판의 3/4 에서 끝나 아래가
+   *   200px 넘게 비었다. 표가 짧은 게 아니라 간격이 좁았던 것이다. */
+  .slide.paper .swap { display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
+                       padding: 27px 0; border-bottom: 1px solid rgba(58,42,34,.11);
+                       align-items: start; }
+  .slide.paper .swap .said { font-size: 25px; color: var(--ink-500); line-height: 1.34; }
+  .slide.paper .swap .why  { font-size: 20px; color: var(--accent); line-height: 1.38;
+                             margin-top: 6px; }
+  .slide.paper .swap .alt  { font-size: 27px; font-weight: 700; color: var(--ink-900);
+                             line-height: 1.34; }
+
   /* 문장 목록 — 번호를 매달아 «찾아 쓰는 자료»로 만든다. 줄글이면 못 찾는다. */
   .slide.paper .saybox { margin-top: var(--s3); }
   .slide.paper .saybox .lb { font-size: 24px; font-weight: 800; color: var(--accent);
@@ -825,7 +869,28 @@
   }
   .slide.paper .saybox { counter-reset: sayn; }
 
-  .slide.paper .foot { margin-top: auto; padding-top: var(--s2); font-size: 23px;
+  /* 🔴 이 문서에는 CTA 가 아예 없었다. DM 으로 나가는 9쪽짜리 자산인데 팔로우 자리가
+   *   없으면 읽고 끝난다 (절대룰 3 — CTA 1순위는 팔로우). 제품은 여기 «맨 끝»에서만
+   *   소프트 2순위로 말한다 (절대룰 2). */
+  .slide.paper .close { margin-top: var(--s3); padding: 30px 34px;
+                        border-radius: var(--radius);
+                        border: 2px solid rgba(236,112,81,.34); }
+  .slide.paper .close .f { font-size: 29px; font-weight: 700; color: var(--ink-900);
+                           line-height: 1.42; }
+  .slide.paper .close .s { margin-top: 14px; font-size: 24px; color: var(--ink-500);
+                           line-height: 1.5; }
+  .slide.paper .close .sig { margin-top: 20px; padding-top: 16px;
+                             border-top: 1px solid rgba(58,42,34,.12);
+                             font-family: var(--font-display); font-size: 24px;
+                             color: var(--accent); }
+  .slide.paper .close .sig span { font-size: 20px; color: var(--ink-500); }
+
+  /* 🔴 참고문헌의 저자·연도가 **파랑**(.cn) 으로 나가 링크처럼 읽혔다. 인쇄물에서 파란
+   *   글자는 «누를 수 있다»는 뜻이라 종이 위에서는 거짓 신호다. 이 판에서만 잉크로 돌린다. */
+  .slide.paper .lead b.cn, .slide.paper .limit b.cn,
+  .slide.paper .fig figcaption b.cn { color: var(--ink-900); }
+
+  .slide.paper .foot { margin-top: 0; padding-top: var(--s2); font-size: 23px;
                        color: var(--ink-500); line-height: 1.5; max-width: 760px;
                        border-top: 1px solid rgba(58,42,34,.12); }
   /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「리틀테일 부모 노트 01」을
@@ -846,7 +911,7 @@
                                border-bottom: 3px solid rgba(236,112,81,.4);
                                margin-bottom: 0; }
   .slide.paper.cover .kicker b.em { color: var(--accent); }
-  .slide.paper.cover .kicker { margin-top: auto; }
+  .slide.paper.cover .head { margin-top: auto; }
   .slide.paper.cover .foot { margin-top: auto; border-top: none; }
 
   /* ── sheet : DM 으로 보내는 «한 장» (2026-08-24 · ADR-0050) ────────────────
@@ -1120,12 +1185,28 @@ function slideHTML(s, i, total) {
     const leads = (s.lead ? (Array.isArray(s.lead) ? s.lead : [s.lead]) : [])
       .map(t => `<div class="lead">${fmt(t)}</div>`).join("");
     const says = (s.say || []).map(l => `<div class="ln">${fmt(l)}</div>`).join("");
+    /* 🔴 fig.svg 는 **날것으로** 넣는다 — fmt()/esc() 를 태우면 마크업이 글자로 찍힌다.
+     *   그래서 이 값은 사람이 손으로 적지 않는다. build-note-slides.py 가 굽는다. */
+    const swaps = (s.swap || []).map(r => `<div class="swap">
+        <div class="c1"><div class="said">${fmt(r.said)}</div>${
+          r.why ? `<div class="why">${fmt(r.why)}</div>` : ""}</div>
+        <div class="c2"><div class="alt">${fmt(r.alt)}</div></div>
+      </div>`).join("");
     inner = `${BRANDMARK}
       ${s.no ? `<div class="runhead"><span>리틀테일 부모 노트 01</span>
                  <span class="pg">${esc(s.no)}</span></div>` : ""}
-      ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
-      <div class="title">${fmt(s.title)}</div>
-      ${leads}
+      <div class="head">
+        ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
+        <div class="title">${fmt(s.title)}</div>
+      </div>
+      ${leads ? `<div class="leads">${leads}</div>` : ""}
+      ${s.fig ? `<figure class="fig">
+        <div class="fig__art">${s.fig.svg || ""}</div>
+        ${s.fig.cap ? `<figcaption>${s.fig.no ? `<span class="fig__no">${esc(s.fig.no)}</span>` : ""}${fmt(s.fig.cap)}</figcaption>` : ""}
+      </figure>` : ""}
+      ${swaps ? `<div class="swapbox">
+        <div class="swaphead"><span>${esc(s.swapL || "자주 하는 말")}</span><span>${esc(s.swapR || "대신 이렇게")}</span></div>
+        ${swaps}</div>` : ""}
       ${s.quote ? `<div class="quote">
         ${s.quote.en ? `<div class="en">“${esc(s.quote.en)}”</div>` : ""}
         ${s.quote.ko ? `<div class="ko">${fmt(s.quote.ko)}</div>` : ""}
@@ -1133,6 +1214,11 @@ function slideHTML(s, i, total) {
       </div>` : ""}
       ${s.limit ? `<div class="limit">${fmt(s.limit)}</div>` : ""}
       ${says ? `<div class="saybox"><div class="lb">${fmt(s.sayLabel || "대신 이렇게 말해봐요")}</div>${says}</div>` : ""}
+      ${s.close ? `<div class="close">
+        <div class="f">${fmt(s.close.follow)}</div>
+        ${s.close.soft ? `<div class="s">${fmt(s.close.soft)}</div>` : ""}
+        <div class="sig">Little Tale <span>· 동화를 만드는 아이</span></div>
+      </div>` : ""}
       ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}`;
   } else if (s.type === "sheet") {
     const grps = (s.groups || []).map(g => `<div class="grp">
@@ -1316,15 +1402,20 @@ function slideHTML(s, i, total) {
 function motionFrames() {
   const qs = new URLSearchParams(location.search);
   if (qs.get("motion") !== "1") return SLIDES.map((_, i) => ({ slide: i }));
+  /* 🔴 채움 방식 두 갈래 (2026-08-25 · ADR-0050 §8분의 1).
+   *   rows(기본) = 행이 하나씩 채워진다 — 약 18초.
+   *   once       = 제목 한 박자 뒤에 **다섯 줄이 한꺼번에** 뜬다 — 8초.
+   *   프레임 «순서·장수»가 render-motion-card.sh 의 계획(.plan.json)과 같아야 한다 —
+   *   어긋나면 그쪽 ④ 에서 장수로 걸린다. 한쪽만 고치지 말 것. */
+  const once = qs.get("fill") === "once";
   const out = [];
   SLIDES.forEach((s, i) => {
     if (s.type !== "top5") { out.push({ slide: i }); return; }
     const n = (s.items || []).length;
-    /* 🔴 커버는 맨 앞 1장이다 (2026-08-25 · 위 §커버 프레임 CSS).
-     * 순서·장수가 render-motion-card.sh 의 계획(.plan.json)과 **같아야** 한다 —
-     * 어긋나면 그쪽 ④ 에서 장수로 걸린다. 한쪽만 고치지 말 것. */
+    /* 🔴 커버는 맨 앞 1장이다 (2026-08-25 · 위 §커버 프레임 CSS). 두 갈래 모두 붙는다. */
     if (!out.length) out.push({ slide: i, upto: 0, tail: false, cover: true });
-    for (let k = 0; k <= n; k++) out.push({ slide: i, upto: k, tail: false });
+    if (once) out.push({ slide: i, upto: 0, tail: false });          /* 제목만 */
+    else for (let k = 0; k <= n; k++) out.push({ slide: i, upto: k, tail: false });
     out.push({ slide: i, upto: n, tail: true });   /* 꽉 찬 판 — 스크린샷 자리 */
   });
   return out;

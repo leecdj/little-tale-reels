@@ -4,112 +4,206 @@
     "cover": true,
     "bg": "cream",
     "kicker": "리틀테일 부모 노트 [[01]]",
-    "title": "아이가 무너질 때\n[[하는 말]]",
+    "title": "울 때 · 화날 때 · 떼쓸 때\n[[부모가 하는 말 15개]]",
     "lead": [
-      "울 때, 화가 났을 때, 떼를 쓸 때 — 부모가 실제로 자주 하는 말 15개를 골랐어요.",
-      "그 말이 아이에게 어떻게 들리는지, 그리고 [[앞으로는 뭐라고 말하면 좋을지]]를 연구와 함께 적어놨어요."
+      "부모가 자주 쓰는 말 15개를 골라, 그 말이 아이에게 어떻게 들리는지 한 줄씩 적었어요.",
+      "그리고 같은 상황에서 [[대신 할 말]]을 하나씩 짝지어놨어요. 근거는 연구 두 편이에요."
     ],
-    "foot": "2026년 8월 · 4~8세 아이를 키우는 부모님께"
+    "foot": "4~8세 아이를 키우는 부모님께"
   },
   {
     "type": "paper",
     "bg": "cream",
     "no": "01",
     "kicker": "먼저 알아야 할 것",
-    "title": "떼는 시작하자마자\n[[가장 세요]]",
+    "title": "떼는 생각보다\n[[짧게 끝나요]]",
     "lead": [
-      "떼를 쓰는 아이를 보면 점점 심해진다고 느끼기 쉬운데, 관찰 연구는 반대를 보고했어요. 화는 시작 직후에 가장 높고 그다음부터 내려가요. 뒤에 오는 건 화가 아니라 울음과 안아달라는 요구예요.",
-      "그리고 대부분 짧아요. 가장 흔한 길이는 30초에서 1분 사이였고, 넷 중 셋은 5분 안에 끝났어요."
+      "아이가 떼를 부리기 시작하면 이게 언제 끝나나 싶은데, 부모 335명을 연구해보니 대부분 짧았어요. 가장 흔한 길이는 30초에서 1분 사이였고, 넷 중 셋은 5분 안에 끝났어요."
     ],
-    "quote": {
-      "en": "Modal tantrum durations were 0.5 to 1 minute; 75% of the tantrums lasted 5 minutes or less. Anger rises quickly, has its peak at or near the beginning of the tantrum, and declines thereafter.",
-      "ko": "가장 흔한 떼의 길이는 30초~1분이었고, 75%는 5분 이내에 끝났어요. 화는 빠르게 올라 시작 지점에서 정점을 찍고 그 뒤로 내려가요.",
-      "src": "Potegal, Kosorok & Davidson (2003). J Dev Behav Pediatr 24(3), 148–154 · 부모 보고 335명"
+    "fig": {
+      "no": "그림 1",
+      "svg": "<svg viewBox=\"0 0 780 196\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\"\n     aria-label=\"떼 지속시간: 가장 흔한 길이 30초~1분, 75%가 5분 이내\">\n  <rect x=\"62\" y=\"74\" width=\"340\" height=\"46\"\n        fill=\"#EC7051\" opacity=\".17\" rx=\"4\"/>\n  <rect x=\"402\" y=\"74\" width=\"340\" height=\"46\"\n        fill=\"#3B332B\" opacity=\".06\" rx=\"4\"/>\n  <rect x=\"96.0\" y=\"74\" width=\"34.0\" height=\"46\" fill=\"#EC7051\"/>\n\n  <text x=\"232\" y=\"103\" text-anchor=\"middle\" font-size=\"21\" font-weight=\"700\"\n        fill=\"#EC7051\">75% 가 여기까지</text>\n\n  <path d=\"M 113.0 66 L 113.0 40 L 191 40\"\n        stroke=\"#EC7051\" stroke-width=\"1.6\" fill=\"none\"/>\n  <text x=\"205\" y=\"46\" font-size=\"21\" font-weight=\"700\" fill=\"#3B332B\"\n        >가장 흔한 길이 · 30초~1분</text>\n\n  <line x1=\"62.0\" y1=\"133\" x2=\"742.0\" y2=\"133\"\n        stroke=\"#3B332B\" stroke-opacity=\".28\" stroke-width=\"1.4\"/>\n  <line x1=\"62.0\" y1=\"133\" x2=\"62.0\" y2=\"141\" stroke=\"#3B332B\" stroke-opacity=\".28\" stroke-width=\"1.4\"/><line x1=\"130.0\" y1=\"133\" x2=\"130.0\" y2=\"141\" stroke=\"#3B332B\" stroke-opacity=\".28\" stroke-width=\"1.4\"/><line x1=\"402.0\" y1=\"133\" x2=\"402.0\" y2=\"141\" stroke=\"#3B332B\" stroke-opacity=\".28\" stroke-width=\"1.4\"/><line x1=\"742.0\" y1=\"133\" x2=\"742.0\" y2=\"141\" stroke=\"#3B332B\" stroke-opacity=\".28\" stroke-width=\"1.4\"/>\n  <text x=\"62.0\" y=\"165\" text-anchor=\"middle\" font-size=\"19\" fill=\"#8A7F75\">0</text><text x=\"130.0\" y=\"165\" text-anchor=\"middle\" font-size=\"19\" fill=\"#8A7F75\">1분</text><text x=\"402.0\" y=\"165\" text-anchor=\"middle\" font-size=\"19\" fill=\"#8A7F75\">5분</text><text x=\"742.0\" y=\"165\" text-anchor=\"middle\" font-size=\"19\" fill=\"#8A7F75\">10분</text>\n</svg>",
+      "cap": "떼 하나가 이어진 시간. 두 값(가장 흔한 길이 · 5분 지점의 75%)만 옮겨 그렸어요. Potegal 외 (2003)."
     },
-    "foot": "이 순서를 알면 다음 장의 1단계가 왜 먼저인지 이해가 돼요. 가장 센 구간은 이미 지나가는 중이거든요."
+    "quote": {
+      "en": "Modal tantrum durations were 0.5 to 1 minute; 75% of the tantrums lasted 5 minutes or less.",
+      "ko": "가장 흔한 떼의 길이는 30초~1분이었고, 75%는 5분 이내에 끝났어요.",
+      "src": "Potegal, Kosorok & Davidson (2003). J Dev Behav Pediatr 24(3), 148–154 · 부모 서술 335명 · 18~60개월"
+    },
+    "foot": "그리고 첫 30초에 바닥에 드러누운 떼는 오히려 더 짧게 끝나는 편이었어요."
   },
   {
     "type": "paper",
     "bg": "cream",
     "no": "02",
-    "kicker": "1단계",
+    "kicker": "먼저 알아야 할 것",
+    "title": "떼는 갈수록\n[[심해지지 않아요]]",
+    "lead": [
+      "떼가 길어지면 점점 심해진다고 느끼기 쉬운데, 같은 연구는 반대를 봤어요. 아이의 화는 시작하고 얼마 안 돼 가장 세고, 그 뒤로는 내려가요.",
+      "뒤에 오는 건 화가 아니라 울음과 안아달라는 요구예요. 소리가 계속 커도 제일 센 구간은 이미 지나간 거예요."
+    ],
+    "fig": {
+      "no": "그림 2",
+      "svg": "<svg viewBox=\"0 0 780 214\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\"\n     aria-label=\"떼의 시간 구조: 화는 시작에서 정점 뒤 하강, 울음과 안아달라기는 뒤로 갈수록 증가\">\n  <line x1=\"62\" y1=\"26\" x2=\"104\" y2=\"26\" stroke=\"#EC7051\" stroke-width=\"3.4\"\n        stroke-linecap=\"round\"/>\n  <text x=\"114\" y=\"32\" font-size=\"20\" font-weight=\"700\" fill=\"#EC7051\">화</text>\n  <line x1=\"168\" y1=\"26\" x2=\"210\" y2=\"26\" stroke=\"#5F5349\" stroke-width=\"3.4\"\n        stroke-linecap=\"round\" stroke-dasharray=\"9 7\"/>\n  <text x=\"220\" y=\"32\" font-size=\"20\" font-weight=\"700\" fill=\"#5F5349\">울음 · 안아달라기</text>\n\n  <path d=\"M 62 152 C 78 150 92 78 128 70 C 176 60 236 98 320 124\n           C 424 154 560 161 742 163\" stroke=\"#EC7051\" stroke-width=\"3.4\" fill=\"none\"\n        stroke-linecap=\"round\"/>\n  <path d=\"M 62 169 C 190 168 300 162 402 148 C 520 131 620 106 742 84\"\n        stroke=\"#5F5349\" stroke-width=\"3.4\" fill=\"none\" stroke-linecap=\"round\"\n        stroke-dasharray=\"9 7\"/>\n\n  <circle cx=\"128\" cy=\"70\" r=\"5.5\" fill=\"#EC7051\"/>\n  <text x=\"142\" y=\"60\" font-size=\"20\" font-weight=\"700\" fill=\"#EC7051\">정점</text>\n\n  <line x1=\"62\" y1=\"180\" x2=\"742\" y2=\"180\" stroke=\"#3B332B\" stroke-opacity=\".28\"\n        stroke-width=\"1.4\"/>\n  <text x=\"62\" y=\"204\" font-size=\"19\" fill=\"#8A7F75\">떼의 시작</text>\n  <text x=\"742\" y=\"204\" text-anchor=\"end\" font-size=\"19\" fill=\"#8A7F75\">떼의 끝</text>\n</svg>",
+      "cap": "떼 안에서 화와 울음이 놓이는 순서. **논문이 말로 서술한 순서를 옮긴 것이고 측정된 곡선이 아니에요.** 그래서 세로축에 눈금을 안 그렸어요. Potegal 외 (2003)."
+    },
+    "quote": {
+      "en": "Anger rises quickly, has its peak at or near the beginning of the tantrum, and declines thereafter. Crying and comfort-seeking, components of Distress, slowly increase in probability across the tantrum.",
+      "ko": "화는 빠르게 올라 시작 지점에서 정점을 찍고 그 뒤로 내려가요. 울음과 안아달라는 요구는 떼가 진행될수록 천천히 늘어나요.",
+      "src": "Potegal, Kosorok & Davidson (2003). J Dev Behav Pediatr 24(3), 148–154"
+    },
+    "foot": "그래서 한창일 때 이유를 설명하면 잘 안 들려요. 그 자리는 3단계에 있어요."
+  },
+  {
+    "type": "paper",
+    "bg": "cream",
+    "no": "03",
+    "kicker": "말을 바꾸는 순서",
+    "title": "먼저 나, 그다음 아이,\n[[마지막이 선이에요]]",
+    "lead": [
+      "이 노트가 말을 바꾸는 순서예요. ① 내 화를 아이 탓으로 말하지 않고, ② 아이 감정에 이름을 붙여주고, ③ 그다음에 행동의 선을 지켜요. 셋으로 압축하였지만 실제로는 연구가 다섯 요소를 나열한 순서 그대로를 지키고 있어요."
+    ],
+    "fig": {
+      "no": "그림 3",
+      "svg": "<svg viewBox=\"0 0 780 334\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"감정 코칭 다섯 요소가 이 노트의 세 단계로 접힌 자리\">\n  <text x=\"0\" y=\"22\" font-size=\"19\" font-weight=\"700\" fill=\"#8A7F75\">감정 코칭 다섯 요소 (Gottman 1996, p.244)</text>\n  <text x=\"548\" y=\"22\" font-size=\"19\" font-weight=\"700\" fill=\"#EC7051\">이 노트의 세 단계</text>\n  <text x=\"0\" y=\"66\" font-size=\"26\" font-weight=\"700\" fill=\"#EC7051\">ⓐ</text>\n  <text x=\"38\" y=\"65\" font-size=\"21\" fill=\"#3B332B\">자기와 아이 안의 옅은 감정까지 알아차리기</text>\n  <path d=\"M 452 59 C 494 59 504 70 544 70\" stroke=\"#EC7051\" stroke-opacity=\".55\" stroke-width=\"2\" fill=\"none\"/>\n  <text x=\"0\" y=\"122\" font-size=\"26\" font-weight=\"700\" fill=\"#EC7051\" opacity=\".42\">ⓑ</text>\n  <text x=\"38\" y=\"121\" font-size=\"21\" fill=\"#3B332B\" opacity=\".42\">아이의 부정적 감정을 가까워질 기회로 보기</text>\n  <text x=\"0\" y=\"178\" font-size=\"26\" font-weight=\"700\" fill=\"#EC7051\">ⓒ</text>\n  <text x=\"38\" y=\"177\" font-size=\"21\" fill=\"#3B332B\">아이의 감정을 인정하기</text>\n  <path d=\"M 452 171 C 494 171 504 157 544 157\" stroke=\"#EC7051\" stroke-opacity=\".55\" stroke-width=\"2\" fill=\"none\"/>\n  <text x=\"0\" y=\"234\" font-size=\"26\" font-weight=\"700\" fill=\"#EC7051\">ⓓ</text>\n  <text x=\"38\" y=\"233\" font-size=\"21\" fill=\"#3B332B\">아이가 감정에 말로 이름 붙이게 돕기</text>\n  <path d=\"M 452 227 C 494 227 504 157 544 157\" stroke=\"#EC7051\" stroke-opacity=\".55\" stroke-width=\"2\" fill=\"none\"/>\n  <text x=\"0\" y=\"290\" font-size=\"26\" font-weight=\"700\" fill=\"#EC7051\">ⓔ</text>\n  <text x=\"38\" y=\"289\" font-size=\"21\" fill=\"#3B332B\">아이와 함께 문제 풀고 행동의 한계 정하기</text>\n  <path d=\"M 452 283 C 494 283 504 294 544 294\" stroke=\"#EC7051\" stroke-opacity=\".55\" stroke-width=\"2\" fill=\"none\"/>\n  <rect x=\"548\" y=\"40\" width=\"232\" height=\"60\" rx=\"10\" fill=\"#EC7051\" opacity=\".10\"/>\n  <text x=\"566\" y=\"74\" font-size=\"25\" font-weight=\"700\" fill=\"#EC7051\">①</text>\n  <text x=\"596\" y=\"70\" font-size=\"19\" fill=\"#3B332B\">나 · 내 화를</text>\n  <text x=\"596\" y=\"95\" font-size=\"19\" fill=\"#3B332B\">아이 탓으로 안 해요</text>\n  <rect x=\"548\" y=\"127\" width=\"232\" height=\"92\" rx=\"10\" fill=\"#EC7051\" opacity=\".10\"/>\n  <text x=\"566\" y=\"161\" font-size=\"25\" font-weight=\"700\" fill=\"#EC7051\">②</text>\n  <text x=\"596\" y=\"157\" font-size=\"19\" fill=\"#3B332B\">아이 · 인정하고</text>\n  <text x=\"596\" y=\"182\" font-size=\"19\" fill=\"#3B332B\">이름을 붙이게 도와요</text>\n  <rect x=\"548\" y=\"264\" width=\"232\" height=\"60\" rx=\"10\" fill=\"#EC7051\" opacity=\".10\"/>\n  <text x=\"566\" y=\"298\" font-size=\"25\" font-weight=\"700\" fill=\"#EC7051\">③</text>\n  <text x=\"596\" y=\"294\" font-size=\"19\" fill=\"#3B332B\">선 · 받아주되</text>\n  <text x=\"596\" y=\"319\" font-size=\"19\" fill=\"#3B332B\">행동의 선은 둬요</text>\n</svg>",
+      "cap": "다섯 요소와 이 노트의 세 단계가 이어지는 자리. ⓑ 에는 선이 없어요. 태도에 대한 항목이라 「무슨 말을 할까」로 옮기기 어려워서 넷만 썼어요. Gottman 외 (1996), p.244."
+    },
+    "quote": {
+      "en": "parents (a) said that they were aware of low intensity emotions in themselves and in their children; (b) viewed the child's negative emotion as an opportunity for intimacy or teaching; (c) validated their child's emotion; (d) assisted the child in verbally labeling the child's emotions; and (e) problem solved with the child, setting behavioral limits, and discussing goals and strategies",
+      "ko": "다섯 요소의 우리말은 위 그림에 그대로 옮겨놨어요.",
+      "src": "Gottman, Katz & Hooven (1996). Journal of Family Psychology 10(3), p.244 · 56가족 · 아이 5세에 시작해 8세에 종료"
+    }
+  },
+  {
+    "type": "paper",
+    "bg": "cream",
+    "no": "04",
+    "kicker": "1단계 «나» · 다섯 요소 중 ⓐ",
     "title": "내가 화났다는 걸\n[[아이 탓으로 말하지 않아요]]",
     "lead": [
-      "「너 때문에 화나잖아」와 「엄마가 지금 화가 났어」는 같은 상황을 말하지만 주어가 달라요. 앞 문장은 아이가 내 감정을 만들었다고 말하고, 뒤 문장은 내 감정을 내가 설명해요. 아이가 받는 정보가 완전히 달라져요.",
-      "감정 코칭 연구에서 첫 번째로 나오는 요소는 아이를 다루는 기술이 아니라 부모가 자기 감정을 알아차리는지였어요. 순서가 그렇게 돼 있어요."
+      "「너 때문에 화나잖아」와 「엄마가 지금 화가 났어」는 같은 상황인데 주어가 달라요. 앞은 아이가 내 감정을 만들었다고 말하고, 뒤는 내 감정을 내가 설명해요. 아이는 두 문장에서 서로 다른 걸 들어요."
     ],
-    "quote": {
-      "en": "parents (a) said that they were aware of low intensity emotions in themselves and in their children",
-      "ko": "감정 코칭을 하는 부모는 자기 안에서, 그리고 아이 안에서 세지 않은 감정까지 알아차린다고 답했어요.",
-      "src": "Gottman, Katz & Hooven (1996). Journal of Family Psychology 10(3), p.244 · 56가족 · 5세→8세"
-    },
-    "say": [
-      "“한 번만 더 같이 해보자”",
-      "“이건 안 돼. 그게 다야”",
-      "“오늘 이건 잘 안 됐네”",
-      "“엄마 5분만 있다 올게”",
-      "“엄마가 지금 화가 났어”"
+    "swapL": "자주 하는 말",
+    "swapR": "대신 이렇게",
+    "swap": [
+      {
+        "said": "“내가 몇 번을 말했니?”",
+        "why": "화를 질문 모양으로 감춰요",
+        "alt": "“한 번만 더 같이 해보자”"
+      },
+      {
+        "said": "“한 번만 더 하면 진짜 혼난다”",
+        "why": "화가 난 만큼 벌을 키워요",
+        "alt": "“이건 안 돼. 그게 다야”"
+      },
+      {
+        "said": "“넌 왜 항상 그래?” · “또 시작이네”",
+        "why": "오늘 한 번을 늘 그런 아이로 만들어요",
+        "alt": "“오늘 이건 잘 안 됐네”"
+      },
+      {
+        "said": "“너랑 말 안 해”",
+        "why": "화를 관계 끊기로 집행해요",
+        "alt": "“엄마 5분만 있다 올게”"
+      },
+      {
+        "said": "“너 때문에 화나잖아”",
+        "why": "화의 원인을 아이로 정해요",
+        "alt": "“엄마가 지금 화가 났어”"
+      }
     ],
     "foot": "화가 났다고 말하는 것과 화를 내는 것은 달라요. 앞은 정보를 주는 것이고 뒤는 행동이에요."
   },
   {
     "type": "paper",
     "bg": "cream",
-    "no": "03",
-    "kicker": "2단계",
+    "no": "05",
+    "kicker": "2단계 «아이» · 다섯 요소 중 ⓒ·ⓓ",
     "title": "감정을 인정하고,\n[[이름을 붙이게 도와요]]",
     "lead": [
-      "아이가 울 때 부모가 가장 자주 하는 일은 울음을 빨리 멈추게 하는 거예요. 「울지 마」도, 「괜찮아, 별일 아니야」도, 「울어도 소용없어」도 목적이 같아요.",
-      "감정 코칭의 세 번째와 네 번째 요소는 그 반대예요. 아이가 느끼는 감정이 맞다고 인정하고, 아이가 그 감정을 말로 부를 수 있게 돕는 거예요. 「많이 속상했구나」 한 문장에 두 가지가 같이 들어 있어요."
+      "아이가 울 때 부모가 가장 자주 하는 일은 울음을 빨리 멈추게 하는 거예요. 「울지 마」도, 「괜찮아, 별일 아니야」도, 「울어도 소용없어」도 목적이 같아요. ⓒ·ⓓ 는 그 반대를 말해요. 「많이 속상했구나」 한 문장에 인정과 이름 붙이기가 같이 들어 있어요."
     ],
-    "quote": {
-      "en": "(c) validated their child's emotion; (d) assisted the child in verbally labeling the child's emotions",
-      "ko": "아이의 감정을 인정했고, 아이가 그 감정에 말로 이름을 붙이도록 도왔어요.",
-      "src": "Gottman, Katz & Hooven (1996). Journal of Family Psychology 10(3), p.244 · 56가족 · 5세→8세"
-    },
-    "say": [
-      "“울어도 돼. 다 울면 얘기해”",
-      "“지금은 말 안 해도 돼”",
-      "“많이 속상했구나”",
-      "“우리 저쪽 조용한 데 가자”",
-      "“울고 나서 말해줘. 그때 들을게”"
+    "swapL": "자주 하는 말",
+    "swapR": "대신 이렇게",
+    "swap": [
+      {
+        "said": "“울지 마” · “그만 울어”",
+        "why": "울음을 멈추라는 신호예요",
+        "alt": "“울어도 돼. 다 울면 얘기해”"
+      },
+      {
+        "said": "“왜 우는데?” · “왜 이렇게 예민해?”",
+        "why": "울 자격을 심사하는 말이에요",
+        "alt": "“지금은 말 안 해도 돼”"
+      },
+      {
+        "said": "“괜찮아, 별일 아니야”",
+        "why": "아이 감정을 대신 판단해요",
+        "alt": "“많이 속상했구나”"
+      },
+      {
+        "said": "“사람들이 다 쳐다봐”",
+        "why": "남의 시선으로 아이를 눌러요",
+        "alt": "“우리 저쪽 조용한 데 가자”"
+      },
+      {
+        "said": "“울어도 소용없어”",
+        "why": "도와줄 마음이 없다고 들려요",
+        "alt": "“울고 나서 말해줘. 그때 들을게”"
+      }
     ],
-    "foot": "감정을 인정하는 것과 행동을 허락하는 것은 다른 얘기예요. 그건 다음 장에서 다뤄요."
+    "foot": "감정을 인정하는 것과 행동을 허락하는 것은 달라요."
   },
   {
     "type": "paper",
     "bg": "cream",
-    "no": "04",
-    "kicker": "3단계",
+    "no": "06",
+    "kicker": "3단계 «선» · 다섯 요소 중 ⓔ",
     "title": "감정은 받아주되,\n[[행동의 선은 그대로 둬요]]",
     "lead": [
-      "2단계만 하면 「그럼 다 받아주라는 거냐」는 질문이 남아요. 감정 코칭의 다섯 번째 요소가 그 답이에요. 아이와 함께 문제를 풀되 행동의 한계를 정하는 것이 같은 목록 안에 들어 있어요.",
-      "그래서 3단계 문장들은 두 부분으로 돼 있어요. 앞부분이 마음을 받고, 뒷부분이 선을 유지해요. 「많이 갖고 싶었구나. 그래도 오늘은 안 돼」가 그 형태예요."
+      "2단계만 하면 「그럼 다 받아주라는 거냐」는 질문이 남아요. ⓔ 가 그 답이에요. 아이와 함께 문제를 푸는 것과 행동의 한계를 정하는 것이 같은 항목 안에 들어 있어요. 그래서 이 단계의 문장은 두 부분이에요. 앞이 마음을 받고 뒤가 선을 유지해요."
     ],
-    "quote": {
-      "en": "(e) problem solved with the child, setting behavioral limits, and discussing goals and strategies",
-      "ko": "아이와 함께 문제를 풀었고, 행동의 한계를 정했고, 목표와 방법을 같이 이야기했어요.",
-      "src": "Gottman, Katz & Hooven (1996). Journal of Family Psychology 10(3), p.244 · 56가족 · 5세→8세"
-    },
-    "say": [
-      "“여기서 기다릴게. 다 하면 같이 가자”",
-      "“오늘은 안 사. 대신 목록에 적어두자”",
-      "“많이 갖고 싶었구나. 그래도 오늘은 안 돼”",
-      "“말로 하면 들을게”",
-      "“안 돼. 이유는 이따 알려줄게”"
+    "swapL": "자주 하는 말",
+    "swapR": "대신 이렇게",
+    "swap": [
+      {
+        "said": "“말 안 들으면 두고 간다”",
+        "why": "안전을 협상에 걸어요",
+        "alt": "“여기서 기다릴게. 다 하면 같이 가자”"
+      },
+      {
+        "said": "“울면 안 사줘”",
+        "why": "감정과 물건을 맞바꿔요",
+        "alt": "“오늘은 안 사. 대신 목록에 적어두자”"
+      },
+      {
+        "said": "“아빠 힘들게 좀 하지마”",
+        "why": "부모 기분을 아이 책임으로 둬요",
+        "alt": "“많이 갖고 싶었구나. 그래도 오늘은 안 돼”"
+      },
+      {
+        "said": "“왜 또 그래” · “시끄러워”",
+        "why": "이번 일이 아니라 성격을 말해요",
+        "alt": "“말로 하면 들을게”"
+      },
+      {
+        "said": "“이건 이래서 안 되는 거야”",
+        "why": "한창일 땐 설명이 안 들려요",
+        "alt": "“안 돼. 이유는 이따 알려줄게”"
+      }
     ],
-    "foot": "이유를 설명하는 건 떼가 한창일 때보다 가라앉은 뒤가 나아요. 2번 장에서 본 순서 때문이에요."
+    "foot": "이유를 설명하는 건 가라앉은 뒤가 나아요. 02장에서 본 순서 때문이에요."
   },
   {
     "type": "sheet",
     "bg": "cream",
-    "kicker": "05 · 냉장고에 붙여두는 한 장",
+    "kicker": "냉장고에 붙여두는 한 장",
     "title": "세 단계와 15문장\n[[요약]]",
     "groups": [
       {
         "step": "①",
         "name": "내가 화났다는 걸 아이 탓으로 말하지 않아요",
-        "rule": "감정 코칭 다섯 요소 중 ⓐ — 부모가 자기 감정을 알아차리기",
+        "rule": "다섯 요소 중 ⓐ · 부모가 자기 감정을 알아차리기",
         "lines": [
           "“한 번만 더 같이 해보자”",
           "“이건 안 돼. 그게 다야”",
@@ -143,18 +237,22 @@
         ]
       }
     ],
-    "foot": "근거와 한계는 앞의 01~05장에 있어요."
+    "foot": "왜 그 말이 문제인지와 한계는 앞의 01~06장에 있어요."
   },
   {
     "type": "paper",
     "bg": "cream",
-    "no": "06",
+    "no": "07",
     "kicker": "직접 확인하실 수 있게",
     "title": "이 노트가 쓴 연구",
     "lead": [
-      "**Gottman, J. M., Katz, L. F., & Hooven, C. (1996).** Parental Meta-Emotion Philosophy and the Emotional Life of Families: Theoretical Models and Preliminary Data. Journal of Family Psychology, 10(3), 243–268.\n표본 56가족 · 아이가 5세일 때 시작해 8세에 종료 · 추적 시점 평균 96.9개월(82~110개월)",
-      "**Potegal, M., Kosorok, M. R., & Davidson, R. J. (2003).** Temper tantrums in young children: 2. Tantrum duration and temporal organization. Journal of Developmental and Behavioral Pediatrics, 24(3), 148–154.\n부모 보고 335명 · 18~60개월"
+      "**Gottman, J. M., Katz, L. F., & Hooven, C. (1996).** Parental Meta-Emotion Philosophy and the Emotional Life of Families: Theoretical Models and Preliminary Data. Journal of Family Psychology, 10(3), 243–268.\n표본 56가족 · 아이가 5세일 때 시작해 8세에 종료 · 추적 시점 평균 96.9개월(82~110개월) · 다섯 요소 원문은 p.244",
+      "**Potegal, M., Kosorok, M. R., & Davidson, R. J. (2003).** Temper tantrums in young children: 2. Tantrum duration and temporal organization. Journal of Developmental and Behavioral Pediatrics, 24(3), 148–154.\n부모 서술 335명 · 18~60개월 · 그림 1과 그림 2가 여기서 나왔어요"
     ],
+    "close": {
+      "follow": "아이에게 할 말을 이렇게 한 장씩 정리해서 올려요.\n[[팔로우하고 다음 편 받아보세요.]]",
+      "soft": "아이가 직접 만드는 동화책, 곧 나와요. 프로필 링크에서 먼저 알려드려요."
+    },
     "foot": "인용한 문장은 모두 논문 원문에서 그대로 옮겼고, 쪽수를 같이 적었어요."
   }
 ]

@@ -61,6 +61,16 @@ cleanup() {
 trap cleanup EXIT
 
 SLUG="$(basename "${DIR%/}")"
+
+# 🔴 채움 방식은 **편에 붙어 있어야 한다** (2026-08-25 · ADR-0050 §8분의 1).
+#    환경변수로만 두면 다시 구울 때 조용히 18초 판으로 돌아간다 — 그래서 meta.json 이
+#    권위고 MOTION_FILL 은 그걸 덮는 임시 손잡이다. bgmMood 와 같은 자리다.
+FILL="${MOTION_FILL:-$(python3 -c "
+import json
+try: print(json.load(open('$DIR/meta.json',encoding='utf-8')).get('motionFill') or 'rows')
+except Exception: print('rows')")}"
+case "$FILL" in rows|once) ;; *) echo "❌ motionFill 은 rows|once 다 (받은 값: $FILL)"; exit 2;; esac
+export FILL
 OUT="$DIR/motion"
 mkdir -p "$OUT"
 rm -f "$OUT"/f-*.png
@@ -80,6 +90,14 @@ if not any(s.get("type") == "top5" for s in slides):
 #    읽는 건 **새로 뜬 한 행뿐**이다. 그리고 못 읽어도 마지막 «꽉 찬 판»이 전부 돌려준다.
 #    그래서 초당 18자로 올리고 상한을 2.5초로 내렸다 (25.0 → 약 18초).
 HOOK_SEC, FULL_SEC, CTA_SEC = 1.4, 2.8, 2.6
+# 🔴 fill=once — 다섯 줄을 «한꺼번에» 띄우고 편 전체를 8초로 짠다 (2026-08-25 사용자 지시).
+#    행을 하나씩 세우던 18초 판과 **읽는 방식이 다르다**: 여기선 아무도 다섯 줄을 다 못
+#    읽는다(226자 ÷ 18cps ≈ 12.6초). 대신 8초짜리는 인스타가 **되감아 다시 재생**하고,
+#    이 트랙의 목적은 처음부터 읽히는 게 아니라 «다 찬 판»이 캡처되는 것이다(§4).
+#    제목 한 박자만 남긴다 — 후킹을 다섯 줄과 동시에 던지면 어디도 안 읽힌다.
+ONCE_TOTAL = float(os.environ.get("MOTION_TOTAL", "8.0"))
+ONCE_HOOK, ONCE_CTA = 1.0, 2.4
+FILL = os.environ.get("FILL", "rows")
 # 🔴 커버 — 그리드 썸네일용 정지 한 장. 영상 맨 앞에 **1프레임만** 선다
 #    (0.05초 · 30fps 에서 1~2프레임). 릴스 트랙이 2026-08-19 에 쓴 수법과 같다
 #    (ADR-0032 ④ · compose-reel.sh COVER_FRAMES=1 — 「영상 들어가자마자 재생되도록」).
@@ -99,7 +117,8 @@ def strip(t):
 frames = []
 for i, s in enumerate(slides):
     if s.get("type") != "top5":
-        frames.append({"slide": i, "sec": round(CTA_SEC / SPEED, 2), "why": "CTA"})
+        sec = ONCE_CTA if FILL == "once" else round(CTA_SEC / SPEED, 2)
+        frames.append({"slide": i, "sec": sec, "why": "CTA"})
         continue
     items = s.get("items") or []
     # 🔴 순서·장수가 템플릿 motionFrames() 와 **같아야** 한다. 커버도 거기서
@@ -107,6 +126,16 @@ for i, s in enumerate(slides):
     if not frames:
         frames.append({"slide": i, "upto": 0, "tail": False, "cover": True,
                        "sec": COVER_SEC, "why": "커버 (그리드 썸네일 · 1프레임)"})
+    if FILL == "once":
+        # 커버 + 제목 + 꽉 찬 판. CTA 는 아래 루프 밖에서 붙으므로 여기서 빼둔다.
+        full = round(ONCE_TOTAL - COVER_SEC - ONCE_HOOK - ONCE_CTA, 2)
+        if full < 2.0:
+            sys.exit(f"❌ MOTION_TOTAL={ONCE_TOTAL} 는 너무 짧다 — 꽉 찬 판이 {full}초뿐이다")
+        frames.append({"slide": i, "upto": 0, "tail": False,
+                       "sec": ONCE_HOOK, "why": "제목"})
+        frames.append({"slide": i, "upto": len(items), "tail": True,
+                       "sec": full, "why": f"꽉 찬 판 {len(items)}행 동시 (스크린샷 자리)"})
+        continue
     frames.append({"slide": i, "upto": 0, "tail": False,
                    "sec": round(HOOK_SEC / SPEED, 2), "why": "제목"})
     last = max(1, len(items) - 1)
@@ -176,7 +205,7 @@ while [ "$i" -lt "$N" ]; do
     --no-first-run --no-default-browser-check --disable-extensions --hide-scrollbars \
     --force-device-scale-factor=1 --window-size=1080,$BH --user-data-dir="$UDD" \
     --virtual-time-budget=6000 --screenshot="$SHOT" \
-    "http://localhost:$PORT/$RUN/render.html?motion=1&ratio=9x16&strip=1&from=$i&take=$CNT" \
+    "http://localhost:$PORT/$RUN/render.html?motion=1&ratio=9x16&strip=1&fill=$FILL&from=$i&take=$CNT" \
     >/dev/null 2>&1 || true
   [ -s "$SHOT" ] || { echo "❌ 캡처 실패 (프레임 $i~)"; exit 1; }
   "$PY" - "$SHOT" "$OUT" "$i" "$CNT" <<'PY' || exit 1

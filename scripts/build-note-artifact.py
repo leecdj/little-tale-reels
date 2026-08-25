@@ -14,6 +14,8 @@
     했던 말은 흐리게 위에, 바꿀 말은 코랄로 아래에.
 """
 import html
+import importlib.util
+import re
 import json
 import os
 import sys
@@ -46,45 +48,34 @@ def strip_marks(t):
     return t
 
 
+# 🔴 산문은 **여기서 안 쓴다.** 2026-08-25 실측: 이 파일의 STEPS 가 합니다체였고
+#    PDF 쪽 slides.json 은 해요체라, 같은 노트가 웹과 PDF 로 어투가 갈렸다
+#    (한 절 안에 두 어투 — CLAUDE.md 절대룰 1 이 «최악»이라 부른 그 형태).
+#    이제 두 판이 같은 원본을 읽는다. 문장을 고칠 자리는 build-note-slides.py 하나다.
+_spec = importlib.util.spec_from_file_location(
+    "build_note_slides", os.path.join(ROOT, "scripts/build-note-slides.py"))
+_bns = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_bns)
+
+
+def _plain(t):
+    """카드뉴스 인라인 표기와 줄바꿈을 웹 제목용 한 줄로 편다."""
+    for a in ("==", "[[", "]]", "**"):
+        t = t.replace(a, "")
+    return t.replace("\n", " ")
+
+
 STEPS = [
-    {"n": "①", "key": "anger",
-     "head": "내가 화났다는 걸 아이 탓으로 말하지 않아요",
-     "lead": [
-       "「너 때문에 화나잖아」와 「엄마가 지금 화가 났어」는 같은 상황을 말하지만 주어가 "
-       "다릅니다. 앞 문장은 아이가 내 감정을 만들었다고 말하고, 뒤 문장은 내 감정을 내가 "
-       "설명합니다. 아이가 받는 정보가 완전히 달라집니다.",
-       "감정 코칭 연구에서 첫 번째로 나오는 요소는 아이를 다루는 기술이 아니라 부모가 자기 "
-       "감정을 알아차리는지였습니다. 순서가 그렇게 돼 있어요."],
-     "quote_en": "parents (a) said that they were aware of low intensity emotions "
-                 "in themselves and in their children",
-     "quote_ko": "감정 코칭을 하는 부모는 자기 안에서, 그리고 아이 안에서 세지 않은 감정까지 "
-                 "알아차린다고 답했어요.",
-     "src": "Gottman, Katz &amp; Hooven (1996) · p.244"},
-    {"n": "②", "key": "cry",
-     "head": "감정을 인정하고, 이름을 붙이게 도와요",
-     "lead": [
-       "아이가 울 때 부모가 가장 자주 하는 일은 울음을 빨리 멈추게 하는 것입니다. "
-       "「울지 마」도, 「괜찮아, 별일 아니야」도, 「울어도 소용없어」도 목적이 같아요.",
-       "감정 코칭의 세 번째와 네 번째 요소는 그 반대입니다. 아이가 느끼는 감정이 맞다고 "
-       "인정하고, 아이가 그 감정을 말로 부를 수 있게 돕는 것. 「많이 속상했구나」 한 문장에 "
-       "두 가지가 같이 들어 있습니다."],
-     "quote_en": "(c) validated their child's emotion; (d) assisted the child in "
-                 "verbally labeling the child's emotions",
-     "quote_ko": "아이의 감정을 인정했고, 아이가 그 감정에 말로 이름을 붙이도록 도왔어요.",
-     "src": "Gottman, Katz &amp; Hooven (1996) · p.244"},
-    {"n": "③", "key": "fit",
-     "head": "감정은 받아주되, 행동의 선은 그대로 둬요",
-     "lead": [
-       "②만 하면 「그럼 다 받아주라는 거냐」는 질문이 남습니다. 감정 코칭의 다섯 번째 요소가 "
-       "그 답입니다. 아이와 함께 문제를 풀되 행동의 한계를 정하는 것이 같은 목록 안에 들어 "
-       "있어요.",
-       "그래서 이 단계의 문장들은 두 부분으로 돼 있습니다. 앞부분이 마음을 받고, 뒷부분이 "
-       "선을 유지합니다. 「많이 갖고 싶었구나. 그래도 오늘은 안 돼」가 그 형태예요."],
-     "quote_en": "(e) problem solved with the child, setting behavioral limits, "
-                 "and discussing goals and strategies",
-     "quote_ko": "아이와 함께 문제를 풀었고, 행동의 한계를 정했고, 목표와 방법을 같이 "
-                 "이야기했어요.",
-     "src": "Gottman, Katz &amp; Hooven (1996) · p.244"},
+    {"n": mark, "key": key,
+     "head": _plain(src["title"]),
+     "lead": src["lead"],
+     "quote_en": q["en"], "quote_ko": q["ko"],
+     "src": "Gottman, Katz &amp; Hooven (1996) · p.244"}
+    for mark, key, src, q in zip(
+        ("①", "②", "③"),
+        ("anger", "cry", "fit"),
+        _bns.STEPS,
+        (_bns.Q_FIVE, _bns.Q_FIVE, _bns.Q_FIVE))
 ]
 
 SITUATION = {"anger": "아이한테 화가 났을 때",
@@ -269,6 +260,17 @@ section p{margin:0 0 18px}
 .refs a{color:var(--coral-deep); text-decoration-color:var(--rule)}
 .refs a:focus-visible, .swap:focus-visible{outline:3px solid var(--coral); outline-offset:3px}
 
+.limitnote{
+  margin:18px 0 0; padding:16px 20px; border-radius:14px;
+  background:var(--peach); font-size:15.5px; line-height:1.66; color:var(--ink-2);
+}
+.limitnote b{color:var(--coral-deep); font-weight:700}
+.five{margin:0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+.five li{font-size:16.5px; line-height:1.6; color:var(--ink)}
+.five li.off{color:var(--ink-3)}
+.five li b{font-family:"Quicksand",sans-serif; color:var(--coral); margin-right:7px}
+.five li span{font-family:"Quicksand",sans-serif; font-size:13.5px; color:var(--ink-3)}
+
 .colophon{
   margin-top:60px; padding-top:26px; border-top:2px solid var(--rule);
   font-size:14.5px; color:var(--ink-3);
@@ -283,6 +285,54 @@ section p{margin:0 0 18px}
   .step__no{font-size:28px}
 }
 """
+
+
+
+def _rich(t, br=False):
+    """카드뉴스 인라인 표기를 웹 태그로. 🔴 이스케이프 «뒤»에 바꾼다."""
+    t = e(t)
+    t = t.replace("\n", "<br>" if br else " ")
+    t = re.sub(r"\[\[(.+?)\]\]", r"<b>\1</b>", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    return t
+
+
+def _pages():
+    out = {}
+    for sl in _bns.build():
+        out["cover" if sl.get("cover") else sl.get("no")] = sl
+    return out
+
+
+def _section(sl, ko_html=None):
+    """PDF 한 장 → 웹 한 절. 제목·본문·인용·한계를 그대로 옮긴다.
+    🔴 웹에만 따로 쓰지 않는다 — 그러면 또 갈린다 (2026-08-25)."""
+    leads = "\n    ".join(f"<p>{_rich(x)}</p>" for x in sl.get("lead", []))
+    find = ""
+    if sl.get("quote"):
+        q = sl["quote"]
+        ko = ko_html or f'<p class="finding__ko">{_rich(q["ko"])}</p>'
+        find = ('<div class="finding">\n'
+                f'      <p class="finding__en">{e(q["en"])}</p>\n'
+                f'      {ko}\n'
+                f'      <p class="finding__src">{_rich(q["src"])}</p>\n'
+                '    </div>')
+    lim = f'<p class="limitnote">{_rich(sl["limit"])}</p>' if sl.get("limit") else ""
+    return (f'  <section>\n'
+            f'    <p class="eyebrow">{_rich(sl.get("kicker", ""))}</p>\n'
+            f'    <h2>{_rich(sl["title"], br=True)}</h2>\n'
+            f'    {leads}\n    {find}\n    {lim}\n  </section>')
+
+
+def _five_list():
+    """🔴 웹에는 그림 3 이 없다. 같은 FIVE 를 목록으로 편다 —
+       PDF 의 인용 우리말은 «위 그림에 옮겨놨어요» 라 웹에서는 가리킬 데가 없다."""
+    li = []
+    for mark, label, step in _bns.FIVE:
+        used = f"{step}단계로 썼어요" if step else "이 노트는 안 썼어요"
+        cls = "" if step else ' class="off"'
+        li.append(f'<li{cls}><b>{mark}</b> {e(label)} <span>&rarr; {used}</span></li>')
+    return '<ol class="five">' + "".join(li) + '</ol>'
 
 
 def build():
@@ -309,7 +359,16 @@ def build():
 
     summary = "".join(summary_block(k) for k in ("anger", "cry", "fit"))
 
-    return f"""<title>아이가 무너질 때 하는 말</title>
+    pg = _pages()
+    cov = pg["cover"]
+    research = "\n\n".join([
+        _section(pg["01"]),
+        _section(pg["02"]),
+        _section(pg["03"], ko_html=_five_list()),
+    ])
+    hero_lead = "".join(f"<p>{_rich(x)}</p>" for x in cov["lead"])
+
+    return f"""<title>부모가 하는 말 15개</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Quicksand:wght@400;500;600;700&display=swap">
@@ -319,53 +378,15 @@ def build():
   <header class="mast">
     <span class="mast__name">리틀테일 부모 노트</span>
     <span class="mast__no">01</span>
-    <span class="mast__date">2026년 8월</span>
   </header>
 
   <div class="hero">
-    <h1>아이가 무너질 때<br><em>하는 말</em></h1>
-    <p>울 때, 화가 났을 때, 떼를 쓸 때 — 부모가 실제로 자주 하는 말 15개를 골랐어요.
-       그 말이 아이에게 어떻게 들리는지, 그리고 <b>앞으로는 뭐라고 말하면 좋을지</b>를
-       연구와 함께 적어놨어요.</p>
+    <h1>{_rich(cov["title"], br=True)}</h1>
+    {hero_lead}
   </div>
 
-  <section>
-    <p class="eyebrow">먼저 알아야 할 것</p>
-    <h2>떼는 시작하자마자 가장 셉니다</h2>
-    <p>떼를 쓰는 아이를 보면 점점 심해진다고 느끼기 쉬운데, 관찰 연구는 반대를 보고했습니다.
-       화는 시작 직후에 가장 높고 그다음부터 내려갑니다. 뒤에 오는 건 화가 아니라 울음과
-       안아달라는 요구예요.</p>
-    <p>그리고 대부분 짧습니다. 가장 흔한 길이는 30초에서 1분 사이였고, 넷 중 셋은 5분 안에
-       끝났습니다.</p>
-    <div class="finding">
-      <p class="finding__en">Modal tantrum durations were 0.5 to 1 minute; 75% of the tantrums
-        lasted 5 minutes or less. Anger rises quickly, has its peak at or near the beginning
-        of the tantrum, and declines thereafter.</p>
-      <p class="finding__ko">가장 흔한 떼의 길이는 30초~1분이었고, 75%는 5분 이내에 끝났어요.
-        화는 빠르게 올라 시작 지점에서 정점을 찍고 그 뒤로 내려가요.</p>
-      <p class="finding__src">Potegal, Kosorok &amp; Davidson (2003) · 부모 보고 335명 · 18~60개월</p>
-    </div>
-  </section>
+{research}
 
-  <section>
-    <p class="eyebrow">세 단계</p>
-    <h2>세 단계는 감정 코칭 연구가<br>정의한 다섯 요소를 묶은 것입니다</h2>
-    <p>1996년에 발표된 감정 코칭 연구는 부모의 태도를 다섯 가지 요소로 정의했습니다.
-       아이가 5세일 때 시작해 8세까지 따라간 연구예요. 아래 세 단계가 그중 ⓐ, ⓒⓓ, ⓔ에
-       해당합니다.</p>
-    <div class="finding">
-      <p class="finding__en">parents (a) said that they were aware of low intensity emotions in
-        themselves and in their children; (b) viewed the child's negative emotion as an
-        opportunity for intimacy or teaching; (c) validated their child's emotion;
-        (d) assisted the child in verbally labeling the child's emotions; and (e) problem
-        solved with the child, setting behavioral limits</p>
-      <p class="finding__ko">감정 코칭을 하는 부모는 ⓐ자기 안과 아이 안의 약한 감정까지
-        알아차리고 ⓑ아이의 부정적 감정을 가까워질 기회로 보고 ⓒ아이의 감정을 인정하고
-        ⓓ아이가 그 감정에 말로 이름을 붙이도록 돕고 ⓔ행동의 한계를 정하면서 함께 문제를
-        풀었어요.</p>
-      <p class="finding__src">Gottman, Katz &amp; Hooven (1996) · 56가족 · 5세 → 8세 · p.244</p>
-    </div>
-  </section>
 {''.join(steps_html)}
 
   <section>
@@ -387,7 +408,7 @@ def build():
         <a href="https://doi.org/10.1097/00004703-200306000-00003">J Dev Behav Pediatr, 24(3), 148–154</a>
         <span>부모 보고 335명 · 18~60개월</span></li>
     </ul>
-    <p class="colophon">인용한 문장은 모두 논문 원문에서 그대로 옮겼고 쪽수를 같이 적었습니다.<br>
+    <p class="colophon">인용한 문장은 모두 논문 원문에서 그대로 옮겼고 쪽수를 같이 적었어요.<br>
       <b>Little Tale</b> · 4~8세 아이가 AI와 대화하며 자기 동화책을 만드는 서비스예요.</p>
   </section>
 </div>

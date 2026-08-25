@@ -218,7 +218,15 @@ if only:
 else:
     keep = [nm for nm, h in zip(names, new)
             if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
-mf.write_text(json.dumps(dict(zip(names, new)), ensure_ascii=False))
+# 🔴 **지문은 여기서 안 쓴다** (2026-08-25). 옛 코드는 굽기 «전»에 «전부 최신»으로
+#    적어서, 렌더가 중간에 죽으면 지문만 살아남고 다음 실행이 **안 구운 프레임을
+#    «그대로»로 건너뛴다.** 실측: 10분 타임아웃으로 잘린 실행 뒤 다음 실행이 27/27 을
+#    건너뛰었고, 서수를 첫째·둘째·셋째로 바꿨는데 **판이 옛 글귀 그대로 나갔다.**
+#    영상까지 합성돼서 사람이 눈으로 보고서야 잡혔다.
+#    👉 지문은 **다 굽고 난 뒤**에 쓴다 (아래 렌더 루프 끝). 중간에 죽으면 지문이
+#       안 바뀌므로 다음 실행이 처음부터 다시 본다 — 느리지만 거짓말은 안 한다.
+(out / ".manifest.next.json").write_text(
+    json.dumps(dict(zip(names, new)), ensure_ascii=False))
 print(" ".join(keep))
 PYX
 )"
@@ -344,6 +352,11 @@ for f in "$OUT"/*.png; do
 done
 if [ "$STALE" -gt 0 ]; then
   echo "   🧹 고아 프레임 $STALE 장 정리 — 대본이 더 이상 안 부르는 프레임이다"
+fi
+
+# 🔴 **여기서 지문을 확정한다** — 위 SKIP 계산이 아니라 «다 굽고 난 뒤»다 (2026-08-25).
+if [ -f "$OUT/.manifest.next.json" ]; then
+  mv "$OUT/.manifest.next.json" "$OUT/.manifest.json"
 fi
 
 # 커버는 영상에 안 들어간다 — 폴더 루트로 꺼내 산출물로 만든다

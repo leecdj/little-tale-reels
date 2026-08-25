@@ -9,7 +9,7 @@
     "insight": "지키고 싶은 게 있어서 그래요",
     "ask": "혼내면 거짓말이 줄까요, 늘까요?",
     "landing": "research",
-    "listKind": "rank",
+    "listKind": "list",
     "side": 1,
     "sideWhy": "혼날 걸 알면 더 정교하게 숨겨요",
     "speaker": "child",
@@ -62,7 +62,7 @@
       "n": 0,
       "kind": "scene",
       "seg": "H",
-      "sec": 2.63,
+      "sec": 2.73,
       "emotion": "좌절",
       "card": "family.ep3.obstacle.b.webp",
       "scene": "저녁 거실. 밀리가 화면 오른쪽에서 두 손을 등 뒤로 감추고 정면을 본다. 얼굴은 화면 상단 20~40%. 왼쪽 중간은 소파와 벽만 있는 조용한 배경.",
@@ -75,8 +75,8 @@
       "clipFrom": 0,
       "face": "눈이 살짝 내려가고 입꼬리가 굳는다 — 들킨 아이의 표정",
       "voSec": [
-        1.32,
-        1.31
+        1.3,
+        1.43
       ],
       "rate": 1.1,
       "clip": 0
@@ -103,15 +103,15 @@
       "n": 2,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.23,
-      "rank": 3,
+      "sec": 2.25,
+      "rank": 1,
       "label": "벌을 피하려는 거짓말",
       "emotion": "전개",
       "card": "family.ep2.mid0.b.webp",
       "scene": "거실 오른쪽 밀리가 깨진 조각을 발끝으로 소파 아래로 밀어 넣는다. 왼쪽 중간은 카펫과 벽.",
       "motion": "밀리가 발끝으로 조각을 소파 아래로 밀어 넣는다.",
       "vo": [
-        "3위, 벌을 피하려는 거짓말"
+        "첫째, 벌을 피하려는 거짓말"
       ],
       "source": "T1 — 잘못 감추기(transgression concealment). Talwar & Lee 계열 peeking/denial 패러다임",
       "img": "cut2.png",
@@ -119,15 +119,15 @@
       "clipFrom": 0.0,
       "face": "눈동자가 옆으로 흘러가고 입술을 다문다 — 감추는 표정",
       "voSec": [
-        2.23
+        2.25
       ]
     },
     {
       "n": 3,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.11,
-      "rank": 3,
+      "sec": 1.07,
+      "rank": 1,
       "label": "벌을 피하려는 거짓말",
       "emotion": "전개",
       "card": "family.ep2.mid0.b.webp",
@@ -141,7 +141,7 @@
       "clipFrom": 1.64,
       "face": "눈동자가 옆으로 흘러가고 입술을 다문다 — 감추는 표정",
       "voSec": [
-        1.11
+        1.07
       ]
     },
     {
@@ -149,7 +149,7 @@
       "kind": "scene",
       "seg": "B",
       "sec": 2.36,
-      "rank": 3,
+      "rank": 1,
       "label": "벌을 피하려는 거짓말",
       "emotion": "전개",
       "card": "family.ep2.mid0.b.webp",
@@ -164,23 +164,23 @@
       "clipFrom": 2.68,
       "face": "눈동자가 옆으로 흘러가고 입술을 다문다 — 감추는 표정",
       "voSec": [
-        0.94,
-        1.42
+        0.91,
+        1.45
       ]
     },
     {
       "n": 5,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.28,
+      "sec": 2.34,
       "rank": 2,
-      "label": "약점을 감추려는 거짓말",
+      "label": "약점을 감추는 거짓말",
       "emotion": "이별",
       "card": "family.ep3.bye1.b.webp",
       "scene": "어두운 복도 오른쪽 밀리가 움츠린 어깨를 억지로 편다. 왼쪽 중간은 불 꺼진 방문과 벽.",
       "motion": "밀리가 움츠린 어깨를 억지로 편다.",
       "vo": [
-        "2위, 약점을 감추려는 거짓말"
+        "둘째, 약점을 감추는 거짓말"
       ],
       "source": "🔴 T3 확인 필요 — 감정 숨기기(정서 표현 규칙). 널리 기술되지만 특정 논문을 아직 못 붙였다",
       "img": "cut4.png",
@@ -188,16 +188,16 @@
       "clipFrom": 0.0,
       "face": "눈은 커진 채 겁이 남아 있는데 입만 억지로 다문다 — 안 무서운 척",
       "voSec": [
-        2.28
+        2.34
       ]
     },
     {
       "n": 6,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.39,
+      "sec": 1.24,
       "rank": 2,
-      "label": "약점을 감추려는 거짓말",
+      "label": "약점을 감추는 거짓말",
       "emotion": "이별",
       "card": "family.ep3.bye1.b.webp",
       "scene": "어두운 복도 오른쪽 밀리가 움츠린 어깨를 억지로 편다. 왼쪽 중간은 불 꺼진 방문과 벽.",
@@ -210,16 +210,16 @@
       "clipFrom": 1.76,
       "face": "눈은 커진 채 겁이 남아 있는데 입만 억지로 다문다 — 안 무서운 척",
       "voSec": [
-        1.39
+        1.24
       ]
     },
     {
       "n": 7,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.37,
+      "sec": 2.26,
       "rank": 2,
-      "label": "약점을 감추려는 거짓말",
+      "label": "약점을 감추는 거짓말",
       "emotion": "이별",
       "card": "family.ep3.bye1.b.webp",
       "scene": "어두운 복도 오른쪽 밀리가 움츠린 어깨를 억지로 편다. 왼쪽 중간은 불 꺼진 방문과 벽.",
@@ -233,23 +233,23 @@
       "clipFrom": 0.0,
       "face": "눈은 커진 채 겁이 남아 있는데 입만 억지로 다문다 — 안 무서운 척",
       "voSec": [
-        1.18,
-        1.19
+        1.06,
+        1.2
       ]
     },
     {
       "n": 8,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.11,
-      "rank": 1,
+      "sec": 2.23,
+      "rank": 3,
       "label": "마음을 지키는 거짓말",
       "emotion": "기쁨",
       "card": "family.celebrate.0.webp",
       "scene": "거실 오른쪽 밀리가 포장을 뜯은 선물을 들고 애써 다. 왼쪽 중간은 리본이 멀리 놓인 바닥.",
       "motion": "밀리의 굳은 표정이 억지 미소로 바뀐다.",
       "vo": [
-        "1위, 마음을 지키는 거짓말"
+        "셋째, 마음을 지키는 거짓말"
       ],
       "source": "T1 — 친사회적 거짓말의 **표준 실험 패러다임**(disappointing gift paradigm). Talwar & Lee 계열 · J Exp Child Psychol 2015 «prosocial lie-telling»",
       "img": "cut6.png",
@@ -257,15 +257,15 @@
       "clipFrom": 0.0,
       "face": "눈은 실망이 남아 있는데 입만 위로 당겨진다 — 억지 미소",
       "voSec": [
-        2.11
+        2.23
       ]
     },
     {
       "n": 9,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.08,
-      "rank": 1,
+      "sec": 0.97,
+      "rank": 3,
       "label": "마음을 지키는 거짓말",
       "emotion": "기쁨",
       "card": "family.celebrate.0.webp",
@@ -279,15 +279,15 @@
       "clipFrom": 1.64,
       "face": "눈은 실망이 남아 있는데 입만 위로 당겨진다 — 억지 미소",
       "voSec": [
-        1.08
+        0.97
       ]
     },
     {
       "n": 10,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.42,
-      "rank": 1,
+      "sec": 2.31,
+      "rank": 3,
       "label": "마음을 지키는 거짓말",
       "emotion": "기쁨",
       "card": "family.celebrate.0.webp",
@@ -302,8 +302,8 @@
       "clipFrom": 0,
       "face": "눈은 실망이 남아 있는데 입만 위로 당겨진다 — 억지 미소",
       "voSec": [
-        1.34,
-        1.08
+        1.25,
+        1.06
       ]
     },
     {
