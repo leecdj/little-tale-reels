@@ -196,7 +196,24 @@ echo "▶ --reel · 자막 1종"
 #    바뀐 날 아무도 몰랐다. 게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다 —
 #    한쪽을 고치면 반드시 같이 고쳐라.
 TTL='d.rectangle([0,0,1079,318],fill=(23,19,31,255))'         # 제목 띠 y0~318 (2026-08-18 안전선)
-CAP='d.rounded_rectangle([300,1384,780,1459],radius=28,fill=(0x17,0x13,0x1F,255))'
+# 🔴 **픽스처를 상수에서 파생시킨다** (2026-08-25). 위 주석이 「두 번 낡아 있었다 …
+#    게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다」라고 이미 적어 뒀는데,
+#    좌표를 손으로 박아 둔 탓에 **세 번째로 낡았다** — ADR-0051 이 자막을 23%→28%로
+#    올리며 CAP_BOTTOM 을 1459→1363 으로 옮겼고 여기가 안 따라와 13건이 무더기로
+#    실패했다. 「계약 관계다」라고 적는 것만으로는 안 지켜진다. **읽어 온다.**
+eval "$("$PY_IMG" - <<'PYC'
+import re
+src = open("scripts/check-render.py", encoding="utf-8").read()
+g = lambda n: re.search(rf"^{n}\s*=\s*(\d+)", src, re.M).group(1)
+print("CAP_BOTTOM=%s CAP_H1=%s CAP_H_MAX=%s" % (g("CAP_BOTTOM"), g("CAP_H1"), g("CAP_H_MAX")))
+PYC
+)"
+[ -n "${CAP_BOTTOM:-}" ] || { echo "❌ check-render.py 에서 자막 상수를 못 읽었다"; exit 1; }
+# 🔴 **글자도 그린다** (2026-08-25). R11-4 는 자막 덩어리 안의 «밝은 픽셀 ≥10%»를 요구한다
+#    (흰 글자가 삼켜졌는지 보는 규칙) — 그런데 픽스처는 **어두운 상자만** 그리고 있었다.
+#    R11-4 가 픽스처보다 나중에 생겼고 아무도 픽스처를 안 고쳤다. 위 «세 번째로 낡았다»와
+#    같은 병이다. 흰 막대 하나를 글자 대신 넣는다 — 상자 안이라 덩어리 경계는 안 바뀐다.
+CAP="d.rounded_rectangle([300,$((CAP_BOTTOM - CAP_H1)),780,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255)); d.rectangle([330,$((CAP_BOTTOM - CAP_H1 + 26)),750,$((CAP_BOTTOM - 22))],fill=(255,255,255,255))"
 
 mkreel() { # mkreel <이름> — 규격대로 그려진 프레임 2장 + 카드 2장
   local d="$TMP/$1"; mkdir -p "$d/frames"
@@ -305,7 +322,7 @@ t "자막에 붙은 요소는 아랫변으로 잡는다" "$(reel "$R")" "R11-2 �
 # 두 줄 자막 — 박스 높이가 132 → 205 로 뛴다
 R="$(mkreel twoline)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([200,1274,880,1459],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([200,$((CAP_BOTTOM - CAP_H_MAX - 45)),880,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))\nd.rectangle([240,$((CAP_BOTTOM - CAP_H_MAX - 5)),840,$((CAP_BOTTOM - 25))],fill=(255,255,255,255))"
 t "두 줄 자막을 잡는다"          "$(reel "$R")" "R11-3 자막 줄바꿈"
 
 # 가로 넘침 — keep-all 은 공백 없는 문자열을 못 자른다. 줄바꿈이 아니라 양옆으로 삐져나간다
