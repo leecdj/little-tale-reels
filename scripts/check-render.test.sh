@@ -231,6 +231,11 @@ for n in ("f-0-0", "f-1-0"):
 for n in ("f-cta", "f-land"):
     Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/{n}.png")
 PY
+  # 🔴 **형식을 적어 준다** (2026-08-25). 게이트는 `want = 3 if fmt == "F3" else 2` 로
+  #    가운데 덩어리 허용 여부를 가르는데, `storyboard.json` 이 없으면 그 갈림이 안 선다.
+  #    그래서 「말풍선 부활」·「캐릭터 스티커 부활」처럼 **덩어리가 셋이면 잡아야 하는**
+  #    테스트가 전부 통과해 버렸다 — 게이트가 아니라 픽스처가 눈을 감고 있었다.
+  printf '{"meta":{"format":"F1"}}' > "$d/storyboard.json"
   echo "$d"
 }
 reel() { "$PY_IMG" scripts/check-render.py --reel "$1" 2>&1; }

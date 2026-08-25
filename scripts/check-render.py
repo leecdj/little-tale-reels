@@ -657,9 +657,16 @@ def check_reel(folder):
         #    아니면 (want-1) + 티저, 거기에 배지가 있으면 하나 더.
         _lead = 2 if (p in rcard_frames) else ((want - 1) + (1 if p in tease_frames else 0))
         _lead += 1 if p in badge_frames else 0
-        if len(bands) > _lead + 1:
-            _tail = bands[_lead:]
-            bands = bands[:_lead] + [(_tail[0][0], _tail[-1][1])]
+        # 🔴 **자막 구역 안의 것만 접는다** (2026-08-25 수리). 옛 코드는 «머리 뒤»를
+        #    전부 접어서, 제목과 자막 사이에 되살아난 말풍선·캐릭터 스티커가 **자막에
+        #    흡수돼 안 잡혔다.** 바로 아래 주석이 「위쪽 말풍선을 흡수시키는 사고」를
+        #    경고하는데 그 사고가 여기서 났다 — 문턱이 아니라 «자리»로 접어도 자리를
+        #    안 좁히면 같은 일이 난다. 자막은 `CAP_TOP_MIN` 아래에만 앉는다.
+        _rest = bands[_lead:]
+        _cap = [b for b in _rest if b[0] >= CAP_TOP_MIN]
+        if len(_cap) > 1:
+            bands = bands[:_lead] + [b for b in _rest if b[0] < CAP_TOP_MIN] \
+                    + [(_cap[0][0], _cap[-1][1])]
 
         # 🔴 **자막은 몇 줄로 앉든 한 덩어리다** (2026-08-25 · ADR-0061 §3).
         #    R11-5 는 «자막 한 줄 = 덩어리 하나»를 전제로 셋을 셌다. 자막 폭 상한이
@@ -669,9 +676,11 @@ def check_reel(folder):
         #    흡수시키는 사고를 낸다(이 규칙 주석이 경고하는 바로 그것). 대신 **자리로** 접는다:
         #    자막은 언제나 마지막 덩어리들이므로, 제목·가운데판·배지 뒤의 것을 하나로 본다.
         _head = (2 if ((p in rcard_frames) or want == 3) else 1) + (1 if p in badge_frames else 0)
-        if len(bands) > _head + 1:
-            _tail = bands[_head:]
-            bands = bands[:_head] + [(_tail[0][0], _tail[-1][1])]
+        _rest = bands[_head:]
+        _cap = [b for b in _rest if b[0] >= CAP_TOP_MIN]
+        if len(_cap) > 1:
+            bands = bands[:_head] + [b for b in _rest if b[0] < CAP_TOP_MIN] \
+                    + [(_cap[0][0], _cap[-1][1])]
 
         if len(bands) == 1:
             b0, b1 = bands[0]
