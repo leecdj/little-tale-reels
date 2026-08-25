@@ -818,15 +818,24 @@ def check(folder, log_path="data/log.jsonl"):
             if needle not in cap:
                 fails.append(f"12 캡션 성역: {name} 블록이 없습니다")
 
-        # 12. 캡션에는 해시태그를 쓰지 않는다 — 첫 댓글로 간다 (ADR-0014, 2026-08-15)
-        #   2026-08-07엔 "해시태그를 아예 안 쓴다"였다. 게시 3편의 도달이 0으로 나온 뒤
-        #   해시태그를 첫 댓글에 3~5개 달기로 바꿨다. **캡션 미학은 그대로 지킨다** —
-        #   개수 검사는 규칙 18(reach.json)이 한다.
+        # 12. 해시태그의 «자리» — 편의 날짜가 정한다.
+        #   ADR-0014(2026-08-15) 「첫 댓글에 3~5개」 → **ADR-0031(2026-08-18)이 뒤집었다**:
+        #   「캡션 맨 끝 한 줄. 첫 댓글에서는 뺀다」. 0031 은 옛 편의 소급을 면제했다.
+        #   🔴 2026-08-23 실측: 이 규칙이 **0014 시절 그대로**여서, ADR-0031 대로 만든 편을
+        #      「캡션에 해시태그가 있다」로 **실패시켰다.** 폐기된 결정을 기계가 강제하면
+        #      옳은 산출물이 통과할 수 없다 — 규칙이 없는 것보다 나쁘다.
         #   🔴 브리프 원문은 "규칙 17"이라 적었으나 이 파일엔 이미 규칙 17(부정문 주어,
         #   2026-08-08 신설)이 있다 — 도달 패키지는 18~19로 밀어서 번호 충돌을 피한다.
         tags = cap.count("#")
-        if tags:
-            fails.append(f"12 해시태그: 캡션에 {tags}개 — 해시태그는 첫 댓글(reach.json)로 간다")
+        if _retro_exempt(folder):
+            if tags:
+                fails.append(f"12 해시태그: 캡션에 {tags}개 — 이 편은 옛 규격(ADR-0014)이라 첫 댓글로 간다")
+        else:
+            body_cap = cap.split("\n—\n")[0]
+            if body_cap.count("#"):
+                fails.append("12 해시태그: 캡션 «본문»에 해시태그 — 자리는 구분선 아래 맨 끝 한 줄입니다 (ADR-0031)")
+            elif not tags:
+                fails.append("12 해시태그: 캡션에 0개 — ADR-0031 이후 편은 캡션 맨 끝에 3~5개입니다")
 
     # 18~19. 도달 패키지 (ADR-0014 · 2026-08-15 신설)
     #   게시물이 사람에게 닿을 경로가 하나도 없어 3편의 도달이 0이었다. 그 경로를 여기서 강제한다.
@@ -839,7 +848,7 @@ def check(folder, log_path="data/log.jsonl"):
         reach = json.load(open(rf, encoding="utf-8"))
         n = len(reach.get("hashtags", []))
         if not (3 <= n <= 5):
-            fails.append(f"18 도달: 해시태그 {n}개 — 3~5개입니다 (ADR-0014)")
+            fails.append(f"18 도달: 해시태그 {n}개 — 3~5개입니다 (ADR-0031 이 0014 에서 승계)")
         if not reach.get("alt", "").strip():
             fails.append("18 도달: alt(대체 텍스트)가 비어 있습니다 — 검색 표면이라는 전제는 미확인입니다(EXTERNAL-FACTS.md 미검증)")
         # 19. 키워드가 캡션에 실제로 들어 있는가.
@@ -1283,11 +1292,15 @@ def check(folder, log_path="data/log.jsonl"):
             hits = hapnida(answer)
             if hits:
                 fails.append(f"29 첫 댓글: 합니다체 «{', '.join(hits)}» (절대룰 1)")
-            # comment.txt 는 «붙여넣기용 완제품»이라 해시태그까지 들어간다. 그런데 해시태그의
-            # 권위는 reach.json 하나다(ADR-0014) — 두 곳에 적히는 순간 어긋난다(PRINCIPLES P2).
-            # 그래서 «있어도 되지만 같아야 한다»로 막는다.
+            # 해시태그의 «자리»는 규칙 12 와 같은 근거로 갈린다.
+            #   옛 편(ADR-0014): comment.txt 가 붙여넣기용 완제품이라 해시태그가 들어간다.
+            #     권위는 reach.json 하나이므로 «있어도 되지만 같아야 한다»로 막는다(P2).
+            #   새 편(ADR-0031): 첫 댓글에서 **뺀다.** 있으면 자리가 둘이 된다.
             tag_line = " ".join(ln.strip() for ln in ctxt.splitlines() if ln.strip().startswith("#"))
-            if tag_line and os.path.exists(rf):
+            if not _retro_exempt(folder):
+                if tag_line:
+                    fails.append("29 첫 댓글: 해시태그가 있습니다 — ADR-0031 이후 편은 캡션 맨 끝입니다")
+            elif tag_line and os.path.exists(rf):
                 want = json.load(open(rf, encoding="utf-8")).get("first_comment", "")
                 if tag_line.split() != str(want).split():
                     fails.append(f"29 첫 댓글: 해시태그가 reach.json 과 다릅니다 — "
