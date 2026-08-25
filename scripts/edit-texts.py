@@ -147,15 +147,16 @@ def export(folder, quiet=False, force=False):
     L.append("#   클립은 손대지 않는다(크레딧 0). 괄호 안이 현재/한계.")
     L.append("")
     L.append("## ① 고정 제목 — 본문 컷 전부 상단 띠 + 커버(썸네일)")
-    # 🔴 제목은 **줄마다** 잰다 (2026-08-24 · S20 TITLE_LINES). `//` 로 두 줄을 만들면
-    #    표시 두 글자까지 세어 「19/18자」처럼 넘친 것처럼 보인다 — 고치는 사람이 멀쩡한
-    #    제목을 깎게 된다. 두 줄이면 상한도 TITLE_MAX_2 로 갈린다(글자가 8cqw 로 커진다).
+    # 🔴 제목은 **줄마다** 잰다 (2026-08-24 · ADR-0049 S20). `//` 로 가른 앞줄(상황)과
+    #    뒷줄(약속)은 글자 크기가 달라 상한도 다르다 — 합계로 재면 「12자//4자」처럼 뒷줄이
+    #    터지는 배분을 통과시킨다. `==강조==` 표시는 화면에 안 찍히므로 글자수에서 뺀다.
     def _tnote(v):
-        _ls = [x.strip() for x in str(v).split("//")]
-        _cap = cs.TITLE_MAX_2 if len(_ls) > 1 else cs.TITLE_MAX
-        _worst = max((len(x) for x in _ls), default=0)
-        _n = f"{len(_ls)}줄 · 가장 긴 줄 " if len(_ls) > 1 else ""
-        return f"({_n}{_worst}/{_cap}자)"
+        _ls = [re.sub(r"==([^=]+)==", r"\1", x).strip() for x in str(v).split("//")]
+        _ls = [x for x in _ls if x]
+        if len(_ls) <= 1:
+            return f"({len(_ls[0]) if _ls else 0}/{cs.TITLE_SOLO_MAX}자)"
+        return (f"(앞줄 {len(_ls[0])}/{cs.TITLE_LEAD_MAX}자 · "
+                f"뒷줄 {len(_ls[1])}/{cs.TITLE_MAIN_MAX}자)")
     if "title" in f:
         L.append(f"title = {f['title'][0]}"
                  f"    # {_tnote(f['title'][0])} 본문 컷 상단 띠 · `//` 로 줄을 나눈다")

@@ -58,8 +58,7 @@ SPEED = float(os.environ.get("SPEED", "1.6"))
 #    Kore(엄마)로 잰 값인데 Vindemiatrix(이야기 선생님)는 **1.7~1.8배 느리다** —
 #    연구 자막 4줄 예측 5.4초 vs 실측 9.5~12.5초. 예산 검사가 매번 터졌고, 그때마다
 #    총 길이 상한을 올리는 건 «증상 치료»다(오늘 32→35→36→38 로 밀렸다).
-#    👉 화자별로 atempo 를 따로 준다. 선생님은 1.5 — 15% 빨라질 뿐이라 사용자가 고른
-#    「차분한 중저음」이 무너지지 않는다.
+#    👉 화자별로 atempo 를 따로 준다.
 #    🔴 이건 2026-08-23 「속도별로 따로 잰다 — 비율 환산은 틀렸다」의 **화자판**이다.
 # 🔴 아이 1.3 → 1.45 (2026-08-25 사용자 지적 「아이 목소리가 더 빨라야 해」).
 #    같은 지적의 나머지 반쪽 —「감정이 안 느껴져」— 은 속도가 아니라 **페르소나**에서
@@ -69,12 +68,22 @@ SPEED = float(os.environ.get("SPEED", "1.6"))
 # 🔴 페르소나는 짧게 유지한다: 301자에서 Gemini TTS 가 0/7 로 오디오를 못 냈다
 #    (acting-map `_personas_why` 실측). 그리고 **장면을 넣지 않는다** — 「무서운 걸」
 #    같은 말을 박으면 다음 편의 딴 감정 대사에 그대로 실린다.
-SPEED_BY_SPEAKER = {"teacher": float(os.environ.get("SPEED_TEACHER", "1.5")),
-                    "child": float(os.environ.get("SPEED_CHILD", "1.45"))}
-
-
-def speed_of(speaker):
-    return SPEED_BY_SPEAKER.get(speaker, SPEED)
+# 🔴 **화자별 속도는 «절대값»이 아니라 «기준 × 배수»다** (2026-08-25 병합에서 고침).
+#    옛 코드는 teacher 1.5 · child 1.45 를 **절대값**으로 박았다. 그 값들은 기준이 1.3
+#    이던 때 «기준보다 빠르게»라는 뜻이었는데, 기준이 1.6 으로 오르자(사용자 확정)
+#    선생님·아이가 부모보다 **느려졌다** — 「아이 목소리가 더 빨라야 해」가 정확히
+#    반대로 갔다. **절대값은 기준이 움직이는 순간 조용히 뜻이 뒤집힌다.**
+#    👉 배수로 둔다. 기준을 아무리 올려도 관계가 안 뒤집힌다.
+#    🔴 배수의 권위는 `brand/acting-map.json` 의 `speeds` 다 (ADR-0056) — 코드와 데이터
+#       두 곳에 적으면 반드시 어긋난다. 실제로 어긋났다: 병합 직후 `speeds` 를 읽는 코드가
+#       **0곳**이 되어 죽은 데이터가 됐었다. 지금 값은 teacher 1.2(사용자 «20% 빠르게») ·
+#       child 1.12(main 실측 1.45÷1.3 을 배수로 옮긴 것).
+def speed_of(speaker, vmap=None):
+    _env = os.environ.get("SPEED_" + speaker.upper())
+    if _env:
+        return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
+    _sp = (vmap or {}).get("speeds") or {}
+    return round(SPEED * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
 TAKES = int(os.environ.get("TAKES", "3"))
 
 
@@ -255,7 +264,10 @@ def main():
 
 
 def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
-    SP = speed_of(speaker)   # 🔴 화자별 낭독 속도 (위 SPEED_BY_SPEAKER)
+    SP = speed_of(speaker, vmap)   # 🔴 기준 × 역할 배수 (위 speed_of)
+    if abs(SP - SPEED) > 1e-6:
+        print(f"  · 낭독 속도 {SP} = 기준 {SPEED} × {speaker} 배수 "
+              f"{round(SP / SPEED, 3)} (brand/acting-map.json `speeds`)")
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
@@ -499,6 +511,27 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     keep = all_lids
     ledger = {k: v for k, v in ledger.items() if k in keep}
     ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 🔴 **쉼 기록(.gaps.json)** — `fit-to-voice.py` 가 읽는다 (ADR-0057).
+    #    「쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다」. 줄 사이 무음을 원속도로 재고
+    #    당김(SP)으로 나눠 **최종 타임라인 기준**으로 남긴다.
+    #    🔴 이 블록이 없으면 `fit-to-voice` 는 예외를 먹고 상수 GAP 으로 **조용히**
+    #       떨어진다 — 안 터지고 기능만 죽는다. 2026-08-25 병합에서 실제로 한 번 사라졌다.
+    #    🔴 구간(화자)마다 부르므로 **덮어쓰지 말고 갱신**한다 — 통째로 쓰면 마지막
+    #       구간 줄만 남고 앞 구간 쉼이 사라진다(원장 `keep = all_lids` 와 같은 이유).
+    _gaps = {}
+    for i, (lid, _t) in enumerate(lines):
+        if i + 1 < len(lines):
+            _raw = max(0.0, segs[i + 1][0] - segs[i][1])
+            _gaps[lid] = round(_raw / SP, 3)
+    _gp = out / ".gaps.json"
+    try:
+        _old_g = json.loads(_gp.read_text(encoding="utf-8"))
+    except Exception:
+        _old_g = {}
+    _old_g = {k: v for k, v in _old_g.items() if k in keep}
+    _old_g.update(_gaps)
+    _gp.write_text(json.dumps(_old_g, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
 
 
