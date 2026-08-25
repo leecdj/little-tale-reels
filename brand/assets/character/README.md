@@ -39,6 +39,27 @@
       and a LONG GRAY SKIRT with comfy slippers
 ```
 
+## 🔴 화풍 = 3D (2026-08-24 · ADR-0050)
+
+**정본은 `3d/` 다.** 위 표의 `*-cut.png`(2D)는 **재고 편 재렌더 전용**이다.
+
+| 3D 시트 | 배우 | 새 편에서 쓰는 것 |
+|---|---|---|
+| `3d/milli.png` | 밀리 | ✅ |
+| `3d/mom.png` | 엄마 | ✅ |
+| `3d/teacher.png` | 이야기 선생님 | ✅ |
+| `3d/teacher-bust.png` | 이야기 선생님 **흉상** | ✅ 연구 카드 전용 (`buildResearchCard`) |
+| `3d/tori.png` | 토리 | ✅ |
+| — | 아빠 · 오냐 | 🔺 **아직 없다** — 쓰면 `gen-scenes.sh` 가 화풍 혼합을 경고한다 |
+
+**정체(위 영문 서명)는 안 바뀌었다.** 화풍만 옮겼다.
+
+🔴 **새 배우를 3D 로 만드는 법**: 프롬프트로 화풍을 지정하면 진다(실측 2D 참조 4/4 실패 ·
+참조 없음 1/8). **기존 3D 시트를 참조로 붙이고** *"Render a DIFFERENT character in the
+EXACT SAME 3D rendering style as the attached reference. From the reference take ONLY the
+rendering technique … Do NOT copy the person. WHO TO DRAW: …"* 로 쓴다 (4/4 성공).
+자세한 건 ADR-0050.
+
 > 🔴 **왜 이 절이 생겼나** (2026-08-18): 재고 편들의 아빠 프롬프트가 「하늘색 **셔츠** ·
 > **회색** 바지 · **안경 없음**」이었다 — 위 표(「둥근 안경 · 파란 니트 · 남색 청바지」)와
 > 셋이 어긋난다. 새 편이 그걸 그대로 복사해 쓰다가, 구석 캐릭터컷(`dad-cut.png`, 시트를

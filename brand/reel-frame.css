@@ -70,6 +70,8 @@
   /* 제목 띠 — 자막과 **같은 잉크색, 다른 형태**다. 색까지 다르면 계정이 산만해진다.
      `check-render.py` 의 TTL_BG 가 이 값을 픽셀에서 찾는다(계약 관계). */
   --reel-ttl-bg:  #17131F;
+  /* 제목 앞줄(상황) — 레퍼런스가 쓰는 금색. 검정 띠 위에서 흰색과 대비된다 */
+  --reel-ttl-lead: #F5C542;
 
   position:relative;aspect-ratio:9/16;overflow:hidden;
   container-type:inline-size;   /* ← cqw 의 기준. 이게 없으면 전부 0이 된다 */
@@ -109,16 +111,34 @@
    **108px(최소)~200px(권장)** 이다 — 108 기준으로도 글자 위 28px 가 UI 밑이었고
    200 기준이면 글자가 통째로 가려진다. 렌더는 멀쩡하고 **앱에서만** 가려져 안 보였다.
    → 글자를 **y210 아래**로 내린다. 띠가 화면 맨 위에 붙어 있는 건 그대로다(배경만 위까지). */
-/* 🔴 **제목은 훅이다 — 키운다** (2026-08-23 사용자 지시 「상단 제목 크기를 더 키우자,
+/* 🔴 아래 문단은 **ADR-0049 가 갈음한다**(2026-08-24) — 5.2→6.0cqw 한 줄 시절 기록이다.
+   지금은 두 줄이고 뒷줄이 12.6cqw 다. 남겨두는 건 «왜 한 줄이었나»의 이력이라서다.
+   🔴 **제목은 훅이다 — 키운다** (2026-08-23 사용자 지시 「상단 제목 크기를 더 키우자,
    이게 훅처럼 활용되는 말이어야 하거든」). 5.2 → 6.0cqw.
    상한이 6.0 인 이유: 띠 안쪽이 950px 이고 제목 상한이 18자라 18×6.0cqw×1.08 ≈ 945px 다.
    더 키우면 18자짜리 제목이 두 줄로 꺾여 띠 높이가 무너진다 —
    `check-storyboard.py` 의 TITLE_MAX 와 **계약 관계**다(한쪽만 고치면 조용히 깨진다). */
+/* 🔴 제목 띠를 **훅 크기로** 키웠다 (2026-08-24 · ADR-0049). 실측이 근거다:
+     레퍼런스 제목 «글자 높이» — @benchmark_e 113px · @benchmark_d 130px(2560 기준 5.1%)
+     우리(6cqw)                — **53px · 한 줄**
+   글자가 절반이고 줄이 절반이라 잉크가 4분의 1이었다. 띠는 «있었는데» 훅으로 안 읽혔다.
+   사용자 지적(2026-08-24): 「크고 강하게 훅처럼 보여야 해」.
+
+   🔴 줄당 글자수가 **관건**이다. 띠 안쪽 994px ÷ 12.6cqw(136px) = **7자** (실측 보정: 11cqw 는 글자 97px 로 레퍼런스 113px 에 못 미쳤다).
+   레퍼런스도 줄당 5~6자다(「아이를 망치는」 / 「위험한 습관」) — 크게 만들려면
+   **짧게 써야 한다.** 계약은 `check-storyboard.py` `S20` 이 줄별로 센다. */
 .ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
   background:var(--reel-ttl-bg);
-  padding:19.4cqw 5cqw 3.4cqw;
-  font-family:var(--font-display);font-size:6cqw;line-height:1.3;
+  padding:19.4cqw 4cqw 4cqw;
+  font-family:var(--font-display);
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
+/* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
+   한 색으로 두 줄을 쓰면 «긴 제목»으로 읽히지 «훅»으로 안 읽힌다. */
+.ttl .lead{display:block;font-size:6.4cqw;line-height:1.24;color:var(--reel-ttl-lead);
+  letter-spacing:-.01em}
+.ttl .main{display:block;font-size:12.6cqw;line-height:1.16;letter-spacing:-.025em}
+/* 제목이 한 줄뿐인 편(`//` 없음)은 앞줄이 없으니 그만큼 덜 차지한다 */
+.ttl .main:only-child{font-size:11.5cqw}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
@@ -134,7 +154,12 @@
    고정했는데, `엄마…`(3자)에도 화면을 가로지르는 검은 띠가 생겨 **자막이 아니라 구분선으로**
    읽혔다. @benchmark_a 도 글자를 감싼다. `width:max-content` + 중앙 정렬이고,
    `max-width` 가 안전폭(84%)을 넘지 않게 잡는다. */
-.cap{position:absolute;left:0;right:0;margin-inline:auto;bottom:23%;z-index:3;
+/* 🔴 23% → 28% (2026-08-24 · ADR-0051). 실측: 레퍼런스 자막 아랫변이 화면 아래에서
+   **26~41%** 인데 우리는 23% 로 셋 중 제일 아래였다(@benchmark_k 26~41 · @benchmark_e
+   29·34 · @benchmark_d 41). 인스타 하단 UI(약 18%)를 23% 로도 피하긴 하는데 여유가 없다.
+   🔴 `check-render.py` 의 CAP_BOTTOM·CAP_TOP_MIN 과 **계약 관계**다 — 5%=96px 만큼
+   둘 다 같이 올라갔다. 한쪽만 고치면 멀쩡한 프레임이 막힌다. */
+.cap{position:absolute;left:0;right:0;margin-inline:auto;bottom:28%;z-index:3;
   /* 🔴 `fit-content` + **`left:0;right:0` + `margin auto`** 로 가운데 둔다. 실측으로 배운 것:
      · `max-content` 는 안 끊긴 폭으로 줄을 먼저 짜고 max-width 로 상자만 줄여서,
        공백이 있어도 줄바꿈 대신 오른쪽으로 넘쳤다
@@ -431,13 +456,23 @@
    🔴 이 넷은 서로 물려 있다: 띠 높이·자막 위치·카드 상하·선생님 폭. 하나를 바꾸면
       나머지를 **픽셀로 다시 계산**해라. % 만 만지면 또 셋이 같이 깨진다. */
 .frame.rc .cap{bottom:15%}
-.frame.rc .rcard{left:4.5%;right:27%;top:19.5%;bottom:28%}
+/* 🔴 19.5% → 27.5% (2026-08-24 · ADR-0049). 제목 띠가 커져 y495(25.8%)까지 내려왔는데
+   카드가 19.5% 에서 시작해 **겹쳤다** — R11-5 가 제목+카드를 한 덩어리로 읽었다.
+   ADR-0049 에서 티저는 29.5% 로 내렸으면서 카드는 안 내렸다(딸린 상수를 또 놓쳤다). */
+.frame.rc .rcard{left:4.5%;right:27%;top:27.5%;bottom:28%}
+/* 🔴 **예고 컷** — 보드는 흐리고 선생님은 선명하다 (2026-08-24 · `cuts[].rpeek`).
+   뒤에 나올 판을 미리 «보이되 안 읽히게» 두는 장치다. 읽히면 페이오프가 먼저 새고,
+   아예 없으면 예고가 안 된다. blur 6px 에서 «판이라는 건 알겠는데 글자는 안 읽힌다».
+   🔴 선생님(.tchr)과 라벨(.tlab)은 형제라 흐림이 안 걸린다 — 카드에만 건다.
+   🔴 2026-08-25 포팅. 이게 없어서 예고 컷이 25.7%·90%·출처까지 **다 읽히게** 나갔다 —
+      「어울리는 방법이 나와요」라고 예고하면서 답을 같이 보여주고 있었다. */
+.frame.rc.peek .rcard{filter:blur(6px) saturate(.9);opacity:.85}
 .frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
-.rcard{position:absolute;top:19.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
   padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
   /* 🔴 한글은 낱말 안에서 끊지 않는다 — 보드가 좁아지자 «말한 / 다» 로 갈라졌다. */
@@ -506,3 +541,24 @@
 .frame.c.ctapulse{background:none}
 .frame.c.ctapulse > *{visibility:hidden}
 .frame.c.ctapulse .fl{visibility:visible;transform:scale(1.06)}
+
+/* ── 연구 티저 ── 답이 들어갈 «빈 칸»을 첫 프레임부터 건다 (2026-08-24 · ADR-0048 §3)
+   원본 로직 = brand/reel-frame.js `buildResearchTeaser`
+
+   🔴 자리: 제목 띠(.ttl 은 위 0 부터 약 17%) **바로 아래**, 연구 카드와 같은 좌우 여백.
+      아래로는 자막 밴드(.cap bottom 23%) 를 절대 안 건드린다 — R11-7 이 그 겹침을 본다.
+   🔴 «카드처럼» 보이면 안 된다. 이건 카드가 아니라 **약속**이라 얇고 반투명하다.
+      진짜 카드가 나왔을 때 «드디어 나왔다»가 되려면 티저가 그것보다 작아야 한다. */
+.tease{position:absolute;top:29.5%;left:6.5%;right:6.5%;z-index:3;
+  background:rgba(255,253,250,.93);border-radius:2.6cqw;
+  padding:2.8cqw 3.4cqw;display:flex;flex-direction:column;gap:1.9cqw;
+  box-shadow:0 1.2cqw 3.4cqw rgba(0,0,0,.17)}
+.tease .tq{font-family:var(--font-display);font-size:3.5cqw;line-height:1.35;
+  color:#4A423C;word-break:keep-all}
+.tease .tb{display:flex;align-items:center;gap:2.2cqw;font-size:2.6cqw;color:#8B8079}
+.tease .tb span{white-space:nowrap;max-width:34%;overflow:hidden;text-overflow:ellipsis}
+/* 빈 트랙 — 연구 카드의 .track 과 같은 형태이되 **채움이 없다**. 같은 형태여야
+   나중에 카드가 나왔을 때 «아까 그 칸이 채워졌다»로 읽힌다. */
+.tease .tk{flex:1;height:3.1cqw;background:#F0EAE2;border-radius:99px}
+.tease .tb b{font-family:var(--font-display);font-size:3.8cqw;color:#D65A34;
+  min-width:4cqw;text-align:center}

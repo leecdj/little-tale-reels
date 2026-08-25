@@ -89,7 +89,7 @@ CAP_X = (86, 993)
 # 🔴 T11 v2 실측 (2026-08-19 · 배지 → 텍스트+외곽선 + 크기 5→5.8cqw).
 #    박스가 사라져 «잉크»를 잰다: 1줄 잉크 57~61px · 아랫변 1458~1460 (14장 실측).
 #    2줄이면 줄간(5.8cqw×1.34≈84px)이 더해져 ≈145px — 상한 110 이 그 사이를 가른다.
-CAP_BOTTOM = 1459
+CAP_BOTTOM = 1363   # 🔴 1459 → 1363 (2026-08-24 · ADR-0051). 자막 bottom 23%→28% = 96px 위로
 # 🔴 T11 v3 (2026-08-21 C안): 폰트 5.8→7.4cqw — 한 줄 높이 59→75, 1·2줄 경계 110→140.
 CAP_H1 = 75
 CAP_TOL = 8          # 반올림·안티에일리어싱 여유
@@ -101,7 +101,7 @@ EMPH_RGB = (0xEC, 0x70, 0x51)
 EMPH_TOL = 45
 # 자막은 아랫변이 고정이고 **위로만** 자란다(3줄이어도 y1200). 이 선보다 위에 그려진 것은
 # 자막이 길어진 게 아니라 **다른 요소**다 — 말풍선(상단 9%)·스크림·스티커가 여기서 갈린다.
-CAP_TOP_MIN = 1200
+CAP_TOP_MIN = 1104   # 🔴 1200 → 1104 — CAP_BOTTOM 과 같은 96px 만큼 따라 올라간다
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
 # ══ 제목 띠 — 고정 제목 `.ttl` (2026-08-17) ═════════════════════════════
@@ -115,9 +115,14 @@ ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 
 #    띠는 불투명이라 게이트가 **채움색까지** 본다. 규칙이 삼켜지면 여기서 터진다.
 #
 # 실측(1080×1920 · 제목 11자 · 5.2cqw · padding 6.6/3.4cqw): 띠 y0~180 · x0~1079 · #17131F.
-TTL_Y = (0, 330)   # 🔴 180 → 330 (2026-08-18). 제목 «글자»를 인스타 상단 안전선(200px)
+TTL_Y = (0, 560)   # 🔴 180 → 330 (2026-08-18). 제목 «글자»를 인스타 상단 안전선(200px)
                    #    아래로 내리자 띠가 y318 까지 내려왔다. 렌더는 멀쩡한데 앱에서만
                    #    잘려 안 보이던 문제다 — 사용자 지적 "릴스로 올리니 상단이 잘린다".
+                   # 🔴 330 → 560 (2026-08-24 · ADR-0049). 제목이 **두 줄 · 훅 크기**가 됐다.
+                   #    실측 근거: 레퍼런스 제목 글자 높이 113~130px 인데 우리는 53px 한 줄이라
+                   #    잉크가 4분의 1이었다. 6cqw 한 줄 → 앞줄 6.4cqw + 뒷줄 11cqw.
+                   #    산수: 19.4(위 여백) + 6.4×1.24 + 11×1.16 + 4(아래) ≈ 44.2cqw = 477px.
+                   #    상한 560 은 그 위 여유다. **CSS 와 계약 관계** — 한쪽만 고치면 깨진다.
 TTL_SAFE_TOP = 200            # 인스타 릴스 상단 UI 안전선 (실측 출처 2026-08-18: 108 최소·200 권장)
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
@@ -159,7 +164,12 @@ HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간
 # 「불투명하게 찍혔나」만 본다 — 투명하면 클립 없이 검은 화면이 나간다.
 #   f-cta.png   CTA 엔드카드 (ADR-0009)
 #   f-land.png  착지 카드 — 아이 속마음 → 부모 행동 (2026-08-17)
+# 🔴 `f-ctapulse.png` 는 CTA 카드의 **펄스 조각**이다 — 카드와 같은 지위라 제목 띠가 없다.
+#    빠져 있어서 R11-6 이 «본문 컷인데 제목이 없다»로 잡았다 (2026-08-23 실측).
 CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+# 🔴 CTA 펄스 조각 — CTA 카드의 **투명 오버레이 조각**이라 제목 띠가 없다.
+#    CARD_FRAMES 에 넣으면 R11-1(꽉 찬 판)이 대신 걸린다. 제목 검사에서만 뺀다.
+TITLELESS_FRAMES = ("f-ctapulse.png",)
 
 # 🔴 커버 **오버레이** — 첫 컷 클립 위에 1초 얹는 **투명** 프레임 (ADR-0032 ④ · 2026-08-18).
 #    자막도 카드도 아니다: 제목 글자만 있고 배경이 없다. 자막 규격(밴드 위치·폭)도
@@ -411,16 +421,37 @@ def check_reel(folder):
     # 더 내려온다. 그래서 이 프레임들만 **연구 밴드**로 잰다. 덩어리 수(제목+카드+자막)는
     # 그대로 셋이라 R11-5 는 손대지 않는다.
     rcard_frames = set()
+    # 🔴 연구 «티저» 프레임 (2026-08-24 · ADR-0048 §3). 첫 연구 컷 **앞의 모든 컷**에
+    #    「질문 + 빈 칸」 판이 하나 더 얹힌다 — 제목·자막에 이은 **세 번째 덩어리**다.
+    #    템플릿과 **같은 파생**으로 센다(`meta.research` 있음 + 첫 rcard 앞 · 배열 인덱스
+    #    기준). 파생식이 어긋나면 멀쩡한 프레임이 「되살아난 말풍선」으로 막힌다 —
+    #    R11-5 가 ADR-0046 때 정확히 그렇게 터졌다(위 주석).
+    tease_frames = set()
     if os.path.exists(sj):
         try:
             _d = json.load(open(sj, encoding="utf-8"))
-            for _c in _d.get("cuts", []):
+            _cuts = _d.get("cuts", [])
+            for _c in _cuts:
                 if not _c.get("rcard"):
                     continue
                 _ls = _c.get("vo") or []
                 _ls = _ls if isinstance(_ls, list) else [_ls]
                 for _j in range(max(len(_ls), 1)):
                     rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+            # 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). 템플릿이 티저를 안 그리므로
+            #    게이트도 기대하면 안 된다 — 안 고치면 «덩어리가 2개인데 3개를 기대»해서
+            #    멀쩡한 프레임 14장이 막힌다(실측). 규칙을 폐기할 땐 **그 규칙이 만든
+            #    예외까지** 같이 걷는다.
+            #    분기는 남긴다 — 되살릴 때 다시 짜지 않도록. `_TEASER_ON` 만 켜면 된다.
+            _TEASER_ON = False
+            _rc1 = next((_i for _i, _c in enumerate(_cuts) if _c.get("rcard")), -1)
+            _res = (_d.get("meta") or {}).get("research")
+            if _TEASER_ON and isinstance(_res, dict) and _rc1 > 0 and (_res.get("q") or _res.get("bars")):
+                for _i, _c in enumerate(_cuts[:_rc1]):
+                    _ls = _c.get("vo") or []
+                    _ls = _ls if isinstance(_ls, list) else [_ls]
+                    for _j in range(max(len(_ls), 1)):
+                        tease_frames.add(f"f-{_c.get('n')}-{_j}.png")
         except (OSError, ValueError):
             pass
     if os.path.exists(sj):
@@ -538,6 +569,8 @@ def check_reel(folder):
 
         if len(bands) == 1:
             b0, b1 = bands[0]
+            if p in TITLELESS_FRAMES:
+                continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
             if b0 >= CAP_TOP_MIN:
                 fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
                              f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 들어온 "
@@ -545,11 +578,20 @@ def check_reel(folder):
             else:
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
             continue
-        _want = want + 1 if p in badge_frames else want
+        # 🔴 **연구 프레임은 형식과 무관하게 셋이다** (2026-08-23 · ADR-0046).
+        #    옛 주석은 «덩어리 수는 그대로 셋이라 R11-5 는 손대지 않는다»였는데,
+        #    그건 연구 카드가 F3 전용이라 want 가 이미 3 이던 때 이야기다. 드라마는
+        #    want=2 라, 카드가 낀 프레임이 «되살아난 말풍선»으로 오인돼 막혔다.
+        # 🔴 티저 프레임도 셋이다 (2026-08-24 · ADR-0048 §3) — 제목 + **빈 칸 판** + 자막.
+        #    F3(want=3)에 티저가 겹치면 넷이 된다: 제목 + 티저 + 리스트 판 + 자막.
+        _base = 3 if p in rcard_frames else want + (1 if p in tease_frames else 0)
+        _want = _base + 1 if p in badge_frames else _base
         if len(bands) != _want:
-            allowed = ("제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if want == 3
+            allowed = ("제목(위) + 연구 티저(빈 칸) + 리스트 판 + 자막 넷" if _base == 4
+                       else "제목(위) + 연구 티저(빈 칸) + 자막(아래) 셋" if p in tease_frames
+                       else "제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if _base == 3
                        else "제목(위) + 자막(아래) 둘뿐")
-            extra = ("" if want == 3 else
+            extra = ("" if _base >= 3 else
                      " 리스트 판은 F3 전용이다 — meta.format 을 확인하라.")
             fails.append(f"R11-5 오버레이 덩어리가 {len(bands)}개: {p} "
                          f"{' · '.join(f'y{b}~{e}' for b, e in bands)} — 허용된 건 "
@@ -558,18 +600,42 @@ def check_reel(folder):
             continue
 
         # ── R11-6. 고정 제목 띠 ─────────────────────────────────────────────
-        if p in badge_frames and len(bands) == want + 1:
+        _tease_band = None                     # 🔴 프레임마다 리셋 — 안 하면 앞 프레임 값이 샌다
+        if p in badge_frames and len(bands) == _base + 1:
             bands = bands[:-2] + [bands[-1]]   # 배지 덩어리(끝에서 둘째)는 아래 검사에서 뺀다
-        if want == 3:
+
+        # ── 연구 티저 (2026-08-24 · ADR-0048 §3) ────────────────────────────
+        # 🔴 **상수 밴드를 새로 만들지 않는다.** 이 파일이 ADR-0046 때 배운 것이 그거다
+        #    (위 R11-7 주석): 규칙의 뜻은 «겹치지 않는다»이지 «y1366 이하»가 아니었고,
+        #    CSS 를 옮기자 멀쩡한 프레임이 막혔다. 티저도 뜻대로 잰다 —
+        #    **제목 띠 아래**에서 시작하고 **자막 윗변**을 안 넘으면 된다.
+        #    CSS(`.tease{top:18.6%}`)를 옮겨도 이 검사는 안 깨진다.
+        if p in tease_frames and len(bands) >= 3:
+            (_ty0, _ty1), (_qy0, _qy1) = bands[0], bands[1]
+            _capy0 = bands[-1][0]
+            if _qy0 <= _ty1 or _qy1 >= _capy0:
+                fails.append(f"R11-7 연구 티저 위치: {p} y{_qy0}~{_qy1} — 제목 띠 아랫변"
+                             f"(y{_ty1})과 자막 윗변(y{_capy0}) 사이에 앉아야 한다. "
+                             f"티저는 «답이 들어갈 빈 칸»이라 화면을 뺏으면 안 된다 (ADR-0048 §3)")
+                continue
+            _tease_band = (_qy0, _qy1)       # R11-11 에서 이 줄만 뺀다 (아래)
+            bands = [bands[0]] + bands[2:]   # 아래 검사는 티저를 뺀 나머지로 본다
+            _base -= 1
+        if _base == 3:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
             lx0, lx1 = int(lxs.min()), int(lxs.max())
             if p in rcard_frames:
                 # 연구 카드(위)와 선생님(아래·오른쪽)이 한 덩어리다. 위로는 제목 띠를
                 # 침범하지 않고, 아래로는 자막 윗변을 넘지 않는 것만 본다.
-                if ly0 < RC_Y[0] or ly1 > RC_Y[1]:
-                    fails.append(f"R11-7 연구 카드 위치: {p} y{ly0}~{ly1} — 규격은 "
-                                 f"y{RC_Y[0]}~{RC_Y[1]}. 제목 띠·자막과 겹치지 않는 창이다 "
+                # 🔴 아래 한계는 **상수가 아니라 그 프레임의 자막 윗변**이다 (2026-08-23).
+                #    RC_Y[1]=1366 은 선생님·칠판을 가운데로 올리기 전 값이라, CSS 재조정
+                #    (2026-08-23 「선생님 중앙으로, 자막은 더 밑에」)을 안 따라가 있었다.
+                #    실측: 카드 덩어리 y374~1487 · 자막 y1536 — 겹치지 않는데도 막혔다.
+                #    규칙의 뜻은 «겹치지 않는다»이지 «1366 이하»가 아니므로 뜻대로 잰다.
+                if ly0 < RC_Y[0] or ly1 >= cy0:
+                    fails.append(f"R11-7 연구 카드 위치: {p} y{ly0}~{ly1} — 위로는 "
+                                 f"y{RC_Y[0]} 아래, 아래로는 자막 윗변(y{cy0})을 안 넘어야 한다 "
                                  f"(카드 + 이야기 선생님 · ADR-0043)")
                 elif lx1 > RC_X_MAX:
                     fails.append(f"R11-7 연구 카드 폭: {p} x{lx0}~{lx1} — 오른쪽 한계는 "
@@ -618,6 +684,20 @@ def check_reel(folder):
         #    위 ~ CAP_TOP_MIN)을 뺀다 (2026-08-21 실측: «268» y1311~1333 이 8px 걸렸다).
         if p in badge_frames:
             emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False
+        # 🔴 연구 티저의 «?» 도 코랄이다 (2026-08-24 · ADR-0048 §3) — 세 번째로 같은 자리다
+        #    (리스트 판 `.now` · 연구 배지 숫자 · 이제 티저). 상수 밴드가 아니라 **이 프레임에서
+        #    실제로 잰 티저 줄**을 뺀다 — CSS 를 옮겨도 안 깨진다.
+        #    «?» 를 다른 색으로 칠해 피하는 길도 있었지만, 코랄이라서 «여기 답이 들어온다»로
+        #    읽힌다. 나중에 카드가 같은 코랄로 숫자를 채우는 게 이 장치의 전부다.
+        if _tease_band:
+            emph[_tease_band[0]:_tease_band[1] + 1, :] = False
+        # 🔴 **제목 띠도 뺀다** (2026-08-24 · ADR-0049). 제목 앞줄이 금색(`#F5C542`)이 되면서
+        #    그 글자의 **안티에일리어싱 가장자리**가 코랄 판정 범위에 들어간다 —
+        #    실측 (192,154,57): R191~255 · G67~157 · B36~126 안이다. 16개 프레임이 그걸로 막혔다.
+        #    리스트 판 `.now` · 연구 배지 · 연구 티저에 이은 **네 번째** 자리다.
+        #    상수가 아니라 **이 프레임에서 실제로 잰 제목 띠**를 뺀다(bands[0]) — CSS 를 옮겨도 안 깨진다.
+        if bands:
+            emph[bands[0][0]:bands[0][1] + 1, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())

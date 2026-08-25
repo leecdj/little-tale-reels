@@ -49,6 +49,27 @@ MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
 SPEED = float(os.environ.get("SPEED", "1.3"))
+# 🔴 **화자마다 낭독 속도가 다르다** (2026-08-24 실측). 발화 회귀식(`SPEECH_A/B`)은
+#    Kore(엄마)로 잰 값인데 Vindemiatrix(이야기 선생님)는 **1.7~1.8배 느리다** —
+#    연구 자막 4줄 예측 5.4초 vs 실측 9.5~12.5초. 예산 검사가 매번 터졌고, 그때마다
+#    총 길이 상한을 올리는 건 «증상 치료»다(오늘 32→35→36→38 로 밀렸다).
+#    👉 화자별로 atempo 를 따로 준다. 선생님은 1.5 — 15% 빨라질 뿐이라 사용자가 고른
+#    「차분한 중저음」이 무너지지 않는다.
+#    🔴 이건 2026-08-23 「속도별로 따로 잰다 — 비율 환산은 틀렸다」의 **화자판**이다.
+# 🔴 아이 1.3 → 1.45 (2026-08-25 사용자 지적 「아이 목소리가 더 빨라야 해」).
+#    같은 지적의 나머지 반쪽 —「감정이 안 느껴져」— 은 속도가 아니라 **페르소나**에서
+#    고쳤다(acting-map personas.child). 「혼잣말하듯」이 TTS 에게 «평탄하게»로 읽혔다.
+#    엄마의 「속으로 혼잣말하듯」이 소곤거림으로 나갔던 것과 **같은 병**이다 — 톤 지시에
+#    「혼잣말」을 쓰면 감정이 아니라 음량·평탄도로 해석된다.
+# 🔴 페르소나는 짧게 유지한다: 301자에서 Gemini TTS 가 0/7 로 오디오를 못 냈다
+#    (acting-map `_personas_why` 실측). 그리고 **장면을 넣지 않는다** — 「무서운 걸」
+#    같은 말을 박으면 다음 편의 딴 감정 대사에 그대로 실린다.
+SPEED_BY_SPEAKER = {"teacher": float(os.environ.get("SPEED_TEACHER", "1.5")),
+                    "child": float(os.environ.get("SPEED_CHILD", "1.45"))}
+
+
+def speed_of(speaker):
+    return SPEED_BY_SPEAKER.get(speaker, SPEED)
 TAKES = int(os.environ.get("TAKES", "3"))
 
 
@@ -167,6 +188,42 @@ def edges_from(bounds, total):
     return segs
 
 
+def speaker_of(cut, meta):
+    """이 컷을 누가 말하나 — 연구 카드는 **이야기 선생님**, 나머지는 `meta.speaker`.
+
+    🔴 ADR-0047. «연구 구간 = 선생님 구간»은 ADR-0043 §2 가 이미 정해 둔 사실이라
+    `rcard` 하나로 갈린다.
+    🔴 2026-08-25 — `cuts[].speaker` 를 받는다 (사용자 지시 「아이가 하는 대사도 아이가
+    말하도록」). `speaker=parent` 편은 엄마가 아이 말을 **옮겨** 읽는데, 아이가 실제로 한
+    말(인용)까지 엄마 목소리로 나가면 «누가 한 말인지»가 귀로 안 갈린다.
+    🔴 그래도 필드를 «컷»에만 둔다 — 줄 단위로 화자를 섞으면 원테이크가 줄 수만큼
+    쪼개지고, 그러면 ADR-0039 가 원테이크로 얻으려던 «한 사람으로 들리는 연속성»이
+    깨진다. 아이 대사는 컷을 따로 두는 게 대본 쪽에서도 맞다.
+    """
+    if cut.get("rcard"):
+        return "teacher"
+    return cut.get("speaker") or (meta or {}).get("speaker") or "child"
+
+
+def segments_of(d, vd):
+    """[(화자, [(줄id, 자막)…])] — **화자가 바뀌는 자리에서만** 끊는다 (ADR-0047).
+
+    한 화자가 이어 말하는 동안은 통짜 한 테이크다(ADR-0039 가 고친 병이 그거다).
+    화자가 하나인 편은 구간도 하나 — 기존 편은 아무것도 안 바뀐다.
+    """
+    meta = d.get("meta") or {}
+    out = []
+    for c in d.get("cuts", []):
+        sp = speaker_of(c, meta)
+        for i, t in enumerate(vd.lines_of(c)):
+            lid = f"{c['n']}-{i}"
+            if out and out[-1][0] == sp:
+                out[-1][1].append((lid, t))
+            else:
+                out.append((sp, [(lid, t)]))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -174,24 +231,31 @@ def main():
     a = ap.parse_args()
 
     folder = pathlib.Path(a.folder)
-    src = folder / "storyboard.json"
-    d = json.loads(src.read_text(encoding="utf-8"))
-
+    d = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
     vd = mod("vd", str(ROOT / "scripts/acting-direction.py"))
     vmap = vd.load_map()
-    speaker = (d.get("meta") or {}).get("speaker") or "child"
+
+    segs = segments_of(d, vd)
+    if not segs:
+        sys.exit("❌ 자막 줄이 없다")
+    all_lids = {lid for _, ls in segs for lid, _ in ls}
+    if a.import_audio and len(segs) > 1:
+        sys.exit(f"❌ --import-audio 는 화자가 하나일 때만 쓴다 (지금 {len(segs)}구간) — "
+                 f"구간마다 다른 목소리라 외부 테이크 하나로는 못 가른다")
+    for i, (sp, ls) in enumerate(segs, 1):
+        tag = "" if len(segs) == 1 else f"-{i}{sp}"
+        if len(segs) > 1:
+            print(f"── 구간 {i}/{len(segs)} · 화자={sp} · {len(ls)}줄")
+        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids)
+
+
+def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
+    SP = speed_of(speaker)   # 🔴 화자별 낭독 속도 (위 SPEED_BY_SPEAKER)
+    """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
-
-    # 줄 목록 — gen-voice.sh 와 같은 원천(storyboard × lines_of)
-    lines = []                            # (id, 자막 원문)
-    for c in d.get("cuts", []):
-        for i, t in enumerate(vd.lines_of(c)):
-            lines.append((f"{c['n']}-{i}", t))
-    if not lines:
-        sys.exit("❌ 자막 줄이 없다")
 
     # 🔴 «빠른 템포» 는 예산 때문이고, «문장 사이 쉼» 은 분할 경계 때문이다 — 빼면 둘 다 깨진다
     #
@@ -207,18 +271,26 @@ def main():
     #   ① 지시문에 «준 줄만, 아무것도 더하지 말고» 를 못박는다
     #   ② **희생 줄**을 맨 앞에 넣는다. 지어낸 말은 거기 붙고, 그 조각은 버린다.
     #      재시도로 «운 좋은 테이크»를 기다리는 것과 달리 이건 **항상** 성립한다.
+    # 🔴 «문장 사이만 쉬어라」는 **D7 과 정면으로 싸운다** (2026-08-24 실측 3테이크 연속 실패).
+    #    D7(끊어 이어라)은 한 문장을 여러 줄에 걸친다 — 「다음 날엔 아이들이」/「놀이에
+    #    껴줬나봐요」는 한 문장이라 «문장 사이»가 없고, 그러면 무음도 없다.
+    #    그런데 이 스크립트의 분할은 **무음 경계**로 줄을 자른다. 쉼이 없으면 못 자른다.
+    #    실패한 줄이 전부 조각이었다: 「다음 날엔 아이들이」·「놀이에 껴줬나봐요」·「"나랑 같이 놀기」.
+    #    👉 **줄마다** 쉬게 한다. 낭독이 조금 또박또박해지지만, 그게 D7 이 노린
+    #    «읽어주는 호흡»이기도 하다(SUBSTANCE D7: 한 자막 = 한 호흡).
     note = (f"{persona}, 방금 겪은 일을 떠올리며 자연스럽게. 빠른 템포로, "
-            f"문장 사이만 또렷이 쉬고. 인용 대사는 살짝 흉내내듯. "
+            f"**줄이 바뀔 때마다** 짧게 또렷이 쉬어라 — 한 문장이 여러 줄에 걸쳐 있어도 "
+            f"줄 끝에서 반드시 한 번 쉰다. 인용 대사는 살짝 흉내내듯. "
             f"아래 줄을 **있는 그대로** 읽어라 — 앞이나 뒤에 없는 말을 붙이지 말고, "
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
     take_id = hashlib.sha1(
-        f"{note}|{script}|{voice}|{SPEED}".encode()).hexdigest()[:10]
+        f"{note}|{script}|{voice}|{SP}".encode()).hexdigest()[:10]
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
-    onetake = out / "_onetake.mp3"
+    onetake = out / f"_onetake{tag}.mp3"
 
     # 대본·지시·보이스·속도가 그대로면 다시 안 굽는다 — recompose 가 매번 불러도 안전하게.
     # 원테이크는 «바뀐 줄만»이 없다: 하나라도 바뀌면 편 전체가 다시다 (연속성이 목적이라서).
@@ -226,7 +298,7 @@ def main():
     if not a.import_audio:
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
-            want = {lid: f"ONETAKE|{voice}|{SPEED}|0|{take_id}|{t}" for lid, t in lines}
+            want = {lid: f"ONETAKE|{voice}|{SP}|0|{take_id}|{t}" for lid, t in lines}
             if old == want and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines):
                 print(f"· 원테이크 그대로 (take={take_id} · 대본·지시 안 바뀜)")
                 return
@@ -236,7 +308,7 @@ def main():
     cs = mod("cs", str(ROOT / "scripts/check-storyboard.py"))
 
     # 컷별 예산 — fit-to-voice 와 같은 산식: 클립 − 줄 사이 숨. scene 컷만 클립에 묶인다
-    GAP = 0.15
+    GAP = 0.12   # 🔴 fit-to-voice.py 와 같은 값이어야 한다 (ADR-0054 · 0.15 → 0.12)
     budget = {}
     line_cut = {}                         # 줄 id → 컷 번호
     for c in d.get("cuts", []):
@@ -259,9 +331,9 @@ def main():
         for i, (lid, _) in enumerate(lines):
             per_cut.setdefault(line_cut[lid], 0.0)
             # 🔴 `segs` 는 **원속도** 자리다(위 synth 주석) — 실제로 나갈 길이는 그걸
-            #    SPEED 로 나눈 값이다. 안 나누면 예산 검사가 1.6배 빠른 음성을
+            #    SP 로 나눈 값이다. 안 나누면 예산 검사가 1.6배 빠른 음성을
             #    1.0배 길이로 재서 «넘친다»고 멀쩡한 테이크를 버린다.
-            per_cut[line_cut[lid]] += (segs[i][1] - segs[i][0]) / SPEED
+            per_cut[line_cut[lid]] += (segs[i][1] - segs[i][0]) / SP
         return {n: round(sec - budget[n], 2)
                 for n, sec in per_cut.items() if n in budget and sec > budget[n]}
 
@@ -357,10 +429,10 @@ def main():
     else:
         # 🔴 «예산 통과 + 자막↔음성 1:1» 를 다 만족하는 테이크가 나올 때까지 굴린다 —
         #    줄단위 시절 «짧은 테이크 재굴림»의 편 단위 판. 반쯤 맞는 테이크는 안 쓴다.
-        print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · atempo {SPEED} · 최대 {TAKES}회")
+        print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · atempo {SP} · 최대 {TAKES}회")
         segs = None
         for k in range(1, TAKES + 1):
-            take_p = out / f"_onetake-try{k}.mp3"
+            take_p = out / f"_onetake{tag}-try{k}.mp3"
             synth_onetake(env_key(), note, script, voice, take_p)
             segs_k = split_of(take_p)
             if segs_k is None:
@@ -381,7 +453,7 @@ def main():
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
             break
-        for p in out.glob("_onetake-try*.mp3"):
+        for p in out.glob(f"_onetake{tag}-try*.mp3"):
             p.unlink()
         if segs is None:
             sys.exit(f"❌ {TAKES}회 안에 «예산+정렬»을 다 만족하는 테이크가 없다 — "
@@ -396,14 +468,14 @@ def main():
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
         # 🔴 당김은 **여기서** 건다 (위 synth 주석). 자를 자리는 원속도 기준이고,
-        #    잘라낸 줄만 SPEED 로 압축한다 — 정렬 정확도와 빠른 말투를 둘 다 얻는다.
+        #    잘라낸 줄만 SP 로 압축한다 — 정렬 정확도와 빠른 말투를 둘 다 얻는다.
         # 🔴 `-ss/-t` 를 **`-i` 앞**에 둔다 = 입력 탐색. 뒤에 두면 «출력» 옵션이라
         #    atempo 가 먼저 걸리고 그 압축된 타임라인에 자를 자리를 대게 된다 —
         #    segs 는 원속도 자리라 뒤로 갈수록 어긋나고, 끝쪽 줄은 **빈 파일**이 나온다
         #    (실측: 말안듣 v-9-0 이 0바이트로 나와 ffprobe 가 죽었다).
         _a, _b = segs[i]
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
-                        "-i", str(onetake), "-filter:a", f"atempo={SPEED}",
+                        "-i", str(onetake), "-filter:a", f"atempo={SP}",
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)
@@ -415,9 +487,11 @@ def main():
             warn += 1
         print(f"  · v-{lid:5s} {sec:4.1f}초 (자막폭 기대 ≤{maxsec:.1f}){flag}  「{text[:16]}」")
         # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
-        ledger[lid] = f"ONETAKE|{voice}|{SPEED}|0|{take_id}|{text}"
-    # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다
-    keep = {lid for lid, _ in lines}
+        ledger[lid] = f"ONETAKE|{voice}|{SP}|0|{take_id}|{text}"
+    # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다.
+    # 🔴 **편 전체의 줄**로 지운다 (ADR-0047). 구간이 «자기 줄»만 남기면 뒤 구간이
+    #    앞 구간 엔트리를 지워서 원장이 마지막 구간만 남는다 — ship-check 가 무너진다.
+    keep = all_lids
     ledger = {k: v for k, v in ledger.items() if k in keep}
     ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")

@@ -78,7 +78,7 @@ if not (d.get("meta") or {}).get("voiced"):
 #    숨(GAP)을 줄 끝에 얹는데, ffprobe 실측 음성과의 반올림 오차가 겹치면 «자리 - 음성»이
 #    GAP 를 0.01~0.06초 넘는다 — 말안듣 컷0-1 이 0.21(=GAP+0.06)로 하드 실패했다.
 #    이건 «fit 을 안 돌렸다»가 아니라 반올림이다. 문턱을 프레임 하나(1/30≈0.033) 위로 둔다.
-GAP, TOL = 0.15, 0.12
+GAP, TOL = 0.12, 0.12   # 🔴 GAP 은 fit-to-voice.py 와 같은 값 (ADR-0054)
 MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검사가 거짓말한다
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
@@ -190,7 +190,7 @@ step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
 if [ -z "$LATEST_FRAME" ]; then bad "frames/ 가 없다 — render-reel-frames.sh"
-elif ! newer "$LATEST_FRAME" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
+elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
 else ok "프레임 최신"; fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
@@ -225,6 +225,7 @@ TAIL_MAX, IN_CUT_RATIO = _cs.TAIL_STILL_MAX, 0.15
 # 🔴 «컷 안 정지 0» 은 이 소재로 불가능하다 — 클립 자체가 컷 합의 ~10% 를 저모션으로 채운다.
 #    그래서 상한은 0 이 아니라 15% 다. 병(tpad)은 21%(옛 F3)였고 바닥은 9.8%(새 규격)다.
 N, DMIN = 0.001, 0.4
+warn = []
 mp4 = f"{D}/reel.mp4"
 
 tot = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -251,21 +252,99 @@ tail_len = land + float(cta.get("sec") or 0)
 tail_from = tot - tail_len
 cuts_len = sum(float(c.get("sec") or 0) for c in d.get("cuts", [])) or max(0.1, tail_from)
 
+# 🔴 **연구 구간은 «정지»가 아니라 «카드»다** (2026-08-23 · ADR-0046).
+#    `rcard` 컷은 카드가 화면을 채우므로(ADR-0043 §2) 클립이 없고 당연히 정지다 —
+#    꼬리(착지·CTA)를 빼는 것과 같은 논리로 뺀다. 이 예산(ADR-0032)은 연구 구간이
+#    F3 에만 있던 때 만들어져서, 드라마에 연구 카드가 들어오자 34% 로 튀어 막았다.
+#    (같은 구멍이 S4 · R11-5 에서도 났다 — 편 단위 규칙이 새 구간을 모른다)
+_acc, _card = 0.0, []
+for _c in d.get("cuts", []):
+    _sec = float(_c.get("sec") or 0)
+    if _c.get("rcard"):
+        _card.append((_acc, _acc + _sec))
+    _acc += _sec
+def _in_card(a):
+    return any(x - 0.05 <= a <= y + 0.05 for x, y in _card)
+
+# 🔴 연구 구간 정지는 **양쪽에서 다 뺀다.** in_cut 에서만 빼면 `tail = still - in_cut` 이라
+#    그만큼 꼬리로 옮겨가서 이번엔 «꼬리 정지 초과»가 난다 (첫 수정에서 실제로 그랬다).
+card_still = round(sum(v for a, v in spans if _in_card(a)), 2)
 still = round(sum(v for _, v in spans), 2)
-in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05), 2)
-tail = round(still - in_cut, 2)
+in_cut = round(sum(v for a, v in spans if a < tail_from - 0.05 and not _in_card(a)), 2)
+tail = round(still - in_cut - card_still, 2)
 ratio = in_cut / cuts_len
 
+# ── 🔴 S63. 훅 3초 — 첫 3초에 «시각 변화»가 있어야 한다 (2026-08-24 신설) ──────
+# 근거 (EXTERNAL-FACTS 2026-08-23):
+#   · 3초 리텐션이 2026 알고리즘 **1순위 신호**다. 첫 3초에서 25% 넘게 빠지면
+#     («Hook Drop Delta») 도달이 눌린다.
+#   · 페이싱 목표는 «1.5~2초마다 시각 변화» — 컷만이 아니라 줌·카메라·텍스트 교체를 다 센다.
+# 실측 대조 (2026-08-23 · 표본 3편):
+#     @benchmark_bs ①  훅 전환 2회 (0.0s부터)   좋아요 N
+#     @benchmark_bs ②  훅 전환 3회 (0.0s부터)   좋아요   N
+#     @benchmark_i 훅 전환 1회 (2.75s)      좋아요 N
+#     우리      훅 전환 **0회**          — 커버 + 미세 동작이 3초를 정지로 만들었다
+# 🔴 우리 계약에는 **3초를 재는 규칙이 아예 없었다.** S4(컷 수)·TOTAL_MAX(길이)는 있는데
+#    제일 중요한 자리가 비어 있었다. 그래서 넣는다.
+#
+# 🔴 **경고(🔺)로 시작한다.** 문턱 «1회 이상»은 표본 3편에서 나온 값이라 하드로 걸 근거가
+#    아직 없다 — 로드맵 P0(표본 12편)이 분포를 주면 그때 하드로 올린다.
+#    ⚠️ 이 값은 «변화»라 0.0초엔 비교 대상이 없다. 화면이 처음부터 있는 것과 별개로,
+#       **3초 동안 아무것도 안 바뀌면** 0회가 된다.
+HOOK_SEC, HOOK_SOFT, HOOK_MIN = 3.0, 0.08, 1
+_hk = subprocess.run(["ffmpeg", "-i", mp4, "-t", str(HOOK_SEC), "-filter:v",
+                      "select='gte(scene,0)',metadata=print:file=-", "-f", "null", "-"],
+                     capture_output=True, text=True).stdout
+_ht, _hn, _hat = None, 0, []
+_last = -1.0
+for _l in _hk.split("\n"):
+    if _l.startswith("frame:") and "pts_time:" in _l:
+        try:
+            _ht = float(_l.split("pts_time:")[1].split()[0])
+        except (IndexError, ValueError):
+            _ht = None
+    elif "lavfi.scene_score=" in _l and _ht is not None:
+        try:
+            _v = float(_l.split("=")[1])
+        except ValueError:
+            continue
+        if _v >= HOOK_SOFT and _ht - _last >= 0.25:
+            _hn += 1; _hat.append(round(_ht, 2)); _last = _ht
+
 bad = []
+if _hn < HOOK_MIN:
+    print(f"   🔺 S63 훅 {HOOK_SEC:.0f}초에 시각 변화가 **{_hn}회** — 표본은 1~3회다. "
+          f"3초 리텐션이 1순위 신호이고 25% 넘게 빠지면 도달이 눌린다(EXTERNAL-FACTS). "
+          f"커버를 줄이거나 첫 컷의 동작을 크게 잡아라")
+else:
+    print(f"   ✓ S63 훅 {HOOK_SEC:.0f}초 시각 변화 {_hn}회 "
+          f"({', '.join('%.1fs' % t for t in _hat)})")
+
 cap = TOTAL_MAX.get(fmt)
 if cap and tot > cap + 0.05:
     bad.append(f"총 길이 {tot:.2f}초 > {fmt} 상한 {cap}초")
 if tail > TAIL_MAX + 0.05:
     bad.append(f"꼬리 정지 {tail:.2f}초 > {TAIL_MAX}초 (착지 {land} + CTA {cta.get('sec')})")
+# 🔴 **컷 안 정지는 «경고»로 내린다** (2026-08-24 · 사용자 확정). 반려는 «꼬리 정지»만 한다.
+#    둘은 다른 병이다:
+#      · 꼬리 정지 = 마지막 프레임을 고정해 시간을 때우는 것 — ADR-0032 가 잡으려던 진짜 병
+#        (실측 48~67%). 이건 그대로 **반려**다.
+#      · 컷 안 정지 = **연출로서의 고정 카메라**. 우리가 클립 프롬프트에
+#        「Camera is LOCKED — no pan, no zoom, no dolly」라고 **일부러 시킨 결과**다.
+#    🔴 벤치마크가 정반대를 말한다(data/trends/2026-08-24-reel-cohort.md):
+#      표본 최고 성과 편 `DcHvuIVTDtu`(♡N)는 **83초에 하드컷 1개 · 컷밀도 0.012/초**로
+#      우리(0.29/초)보다 24배 정적이다. 코호트 컷밀도 중앙값도 0.031/초다.
+#    ADR-0048 이 `S4`(장면 5~8개)를 고친 것과 **같은 자리**다 — 실패에서 역산한 규칙이
+#    성공 표본과 어긋난다. 다만 «정말 죽은 화면»은 사람이 봐야 하므로 경고는 남긴다.
 if ratio > IN_CUT_RATIO + 0.001:
-    where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans if a < tail_from - 0.05)[:160]
-    bad.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} > {IN_CUT_RATIO:.0%} — {where}")
+    where = ", ".join(f"{a:.1f}s({v:.1f}초)" for a, v in spans
+                      if a < tail_from - 0.05 and not _in_card(a))[:160]
+    warn.append(f"컷 안 정지 {in_cut:.2f}초 = 컷 합의 {ratio:.0%} (참고선 {IN_CUT_RATIO:.0%}) — "
+                f"고정 카메라는 우리가 시킨 것이고 표본 최고 성과 편은 이보다 24배 정적이다. "
+                f"👤 그래도 **죽은 화면인지는 눈으로** 본다 — {where}")
 
+for w in warn:
+    print("   🔺", w)
 if bad:
     print("   ❌ 길이·정지 예산 초과:")
     for b in bad:
