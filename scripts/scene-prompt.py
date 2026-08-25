@@ -27,17 +27,23 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 🔴 공통 프레이밍 — 실측으로 얻은 숫자다. 바꾸려면 파일럿을 다시 태워라.
+# 🔴 머리 창을 4% 내렸다: 정수리 22→26% · 상단 금지 19→24% · 턱 55→59%
+#    (2026-08-25 사용자 확정 「띠가 내려온 만큼 얼굴이 잘릴 수 있으니 밑으로 내리자」).
+#    제목 띠가 그리드 크롭 대응으로 y452(23.5%)까지 내려왔다 — 정수리가 22%(y422)면
+#    띠가 머리를 30px 깎는다. 26% = y499, 띠 아래 여유 ~47px. 창 «크기»는 그대로라
+#    파일럿 실측(머리 폭이 크기를 지배한다)은 유효하다 — 위치만 평행이동했다.
+#    `check-render.py` R11-13(TTL_BAND_BOTTOM=452) 이 픽셀에서 계약을 지킨다.
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· The top of her hair sits at about the 26% height line, with clear EMPTY space above it.
+  Nothing important — no hair, no raised hand, no prop — may sit in the top 24% of the picture.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
-· Her chin ends above the 55% height line.
+· Her chin ends above the 59% height line.
 · The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
   furniture or whatever the scene already describes, drawn like any other part of the room.
 · 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
@@ -414,6 +420,8 @@ def build(folder, only=None):
             # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
             #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
+            #    (🔴 2026-08-25 정수리가 26% 로 내려가 이 산술도 4% 내려갔다 — F3 판과의
+            #    긴장이 더 세졌다. 실제 겹침은 R11-9 가 컷마다 픽셀로 본다.)
             #    아무리 강조해도 크기 지시가 이긴다. 판과 같이 사는 크기는 20-28% 다.
             #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
             frame = frame.replace("head width is about 30-45% of",
