@@ -136,6 +136,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--stdout", action="store_true", help="파일로 쓰지 않고 출력만")
+    ap.add_argument("--force", action="store_true",
+                    help="이미 있는 caption.txt·comment.txt 를 **덮어쓴다** (기본은 안 덮는다)")
     a = ap.parse_args()
 
     src = os.path.join(a.folder, "storyboard.json")
@@ -155,13 +157,39 @@ def main():
         print("── caption.txt ──\n" + caption + "\n── comment.txt ──\n" + comment, end="")
         return
 
-    # BOM 없이 쓴다 — 인스타 붙여넣기에서 첫 글자가 깨진다
+    # 🔴 **이미 있으면 덮지 않는다** (2026-08-24 사용자 지시 — «처음부터 그냥 생성하고
+    #    나서 지워지지 않도록»). 2026-08-24 하루에 이 파일들이 **다섯 번** 덮였다:
+    #    `recompose-reel.sh` 가 매번 이 스크립트를 부르는데, 첫 댓글은 애초에 «뼈대만 깔고
+    #    사람이 채운다»(위 build 주석)라 덮으면 사람이 쓴 고백이 «(B1 · 장면 …)» 골격으로
+    #    되돌아간다. 실제로 그 골격이 그대로 나갈 뻔했다.
+    #    🔴 더 나쁜 사례: 사용자가 **Buffer 에서 고친 문안**을 파일이 이겨서 되밀어버렸다.
+    #    파일이 «기계가 만든 것»이라고 가정한 게 틀렸다 — 이 두 파일의 주인은 사람이다.
+    #    다시 뽑고 싶으면 `--force` 를 준다 (옛 판은 `_versions/` 에 남긴다).
+    import shutil
+    from datetime import datetime
+    kept, wrote = [], []
     for name, text in (("caption.txt", caption), ("comment.txt", comment)):
-        with open(os.path.join(a.folder, name), "w", encoding="utf-8") as f:
+        dst = os.path.join(a.folder, name)
+        if os.path.exists(dst) and os.path.getsize(dst) > 0 and not a.force:
+            kept.append(name)
+            continue
+        if os.path.exists(dst) and a.force:
+            vd = os.path.join(a.folder, "_versions")
+            os.makedirs(vd, exist_ok=True)
+            shutil.copy2(dst, os.path.join(
+                vd, f"{name}.{datetime.now():%Y%m%d-%H%M%S}.bak"))
+        # BOM 없이 쓴다 — 인스타 붙여넣기에서 첫 글자가 깨진다
+        with open(dst, "w", encoding="utf-8") as f:
             f.write(text)
-    lines = len([x for x in caption.splitlines() if x.strip()])
-    print(f"✅ {a.folder}/caption.txt ({len(caption)}자 · {lines}줄) + comment.txt")
-    print("   👤 게시할 때 캡션 첫 두 줄이 «더 보기» 위에 오는지 확인 — 거기가 한마디 자리다")
+        wrote.append(name)
+    if wrote:
+        lines = len([x for x in caption.splitlines() if x.strip()])
+        print(f"✅ {a.folder}/{' + '.join(wrote)}"
+              + (f" (캡션 {len(caption)}자 · {lines}줄)" if "caption.txt" in wrote else ""))
+        print("   👤 게시할 때 캡션 첫 두 줄이 «더 보기» 위에 오는지 확인 — 거기가 한마디 자리다")
+    if kept:
+        print(f"· {' · '.join(kept)} 는 그대로 둡니다 — **사람이 쓰는 파일**입니다. "
+              f"다시 뽑으려면 --force (옛 판은 _versions/ 에 남습니다)")
 
 
 if __name__ == "__main__":

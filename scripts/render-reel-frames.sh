@@ -223,9 +223,28 @@ mf = out / ".manifest.json"
 if mf.exists():
     try: old = json.loads(mf.read_text())
     except ValueError: old = {}
-keep = [nm for nm, h in zip(names, new)
-        if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
-mf.write_text(json.dumps(dict(zip(names, new)), ensure_ascii=False))
+# 🔴 `FRAME_ONLY` — «이 프레임만 다시 굽는다» (2026-08-24 사용자 «커버만 바꾸는 건데
+#    그렇게 오래 걸릴 일인가»). 지문에 CSS·JS·템플릿 해시가 통째로 섞여 있어서 CSS 를
+#    한 글자만 고쳐도 **모든 프레임이 «바뀐 것»**이 된다 — 안전하지만(규칙이 조용히
+#    삼켜지는 걸 막는 장치다) 커버 두 장만 달라지는 변경에는 과하다.
+#    🔴 이건 **사람이 «무엇이 바뀌는지 안다»고 선언하는 손잡이**다. 잘못 쓰면 옛 프레임이
+#    그대로 나가므로 기본값은 여전히 «전부 검사»다. 지문은 어차피 새로 저장되니
+#    다음 실행에서 나머지가 다시 굽히지도 않는다 — 그래서 쓸 거면 한 번에 정확히 써라.
+only = [x for x in os.environ.get("FRAME_ONLY", "").replace(",", " ").split() if x]
+if only:
+    keep = [nm for nm in names if nm not in only and (out / f"f-{nm}.png").exists()]
+else:
+    keep = [nm for nm, h in zip(names, new)
+            if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
+# 🔴 **지문은 여기서 안 쓴다** (2026-08-25). 옛 코드는 굽기 «전»에 «전부 최신»으로
+#    적어서, 렌더가 중간에 죽으면 지문만 살아남고 다음 실행이 **안 구운 프레임을
+#    «그대로»로 건너뛴다.** 실측: 10분 타임아웃으로 잘린 실행 뒤 다음 실행이 27/27 을
+#    건너뛰었고, 서수를 첫째·둘째·셋째로 바꿨는데 **판이 옛 글귀 그대로 나갔다.**
+#    영상까지 합성돼서 사람이 눈으로 보고서야 잡혔다.
+#    👉 지문은 **다 굽고 난 뒤**에 쓴다 (아래 렌더 루프 끝). 중간에 죽으면 지문이
+#       안 바뀌므로 다음 실행이 처음부터 다시 본다 — 느리지만 거짓말은 안 한다.
+(out / ".manifest.next.json").write_text(
+    json.dumps(dict(zip(names, new)), ensure_ascii=False))
 print(" ".join(keep))
 PYX
 )"
@@ -320,20 +339,42 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
-# 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
-if [ "$SKIP_ASSETS" = "0" ]; then
-rm -rf "$UDD"; SHOT="/tmp/lt-ctap-$$.png"
-perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
-  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --default-background-color=00000000 \
-  --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
-  --virtual-time-budget=12000 --screenshot="$SHOT" \
-  "http://localhost:$PORT/$RUN/_rfview.html?cta=pulse" >/dev/null 2>&1 || true
-if [ -f "$SHOT" ] && [ "$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")" = "rgba" ]; then
-  mv "$SHOT" "$OUT/f-ctapulse.png"; echo "   ✨ CTA 펄스 조각"
-else
-  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패"
+# 🔴 CTA 펄스 조각은 **더 안 굽는다** (2026-08-24 정리).
+#    2026-08-22 에 「영상 마지막 CTA도 애니메이션처럼」으로 생겼는데, 하루 뒤
+#    2026-08-23 사용자 지시로 «CTA 는 움직이지 않는다 — 줌도 버튼 펄스도 뺐다»가
+#    됐다(F3-GOLDEN §6). 그때 **굽는 쪽을 안 껐다** — 합성은 이 파일을 한 번도 안
+#    읽는데(읽는 곳 0) 렌더는 계속 구웠고, 픽셀 게이트가 그 조각을 «제목 띠 없는
+#    본문 컷»으로 읽어 편을 하드 실패시켰다. 재고 두 편이 그걸로 막혀 있었다.
+#    👉 되살리려면 이 자리에 다시 넣는다. 템플릿의 `?cta=pulse` 분기는 그대로 있다.
+
+# 🔴 **이제 안 만드는 프레임을 치운다** (2026-08-24 신설).
+#    증분 렌더(2026-08-23)는 «바뀐 것만» 굽는다 — 그래서 프레임 목록이 **줄어드는**
+#    변경에서는 옛 파일이 폴더에 그대로 남는다. 실측: 거짓말 편의 착지가 투표에서
+#    연구 구간으로 바뀌자(ADR-0055) `f-land.png` 가 고아로 남았다. 합성은 안 읽지만
+#    폴더에 있으면 «있으니까 쓰는 것» 사고가 언제든 난다 — 이 레포가 반복해서 겪은
+#    형태다(cut8.png · f-ctapulse.png 가 같은 날 같은 이유로 편을 막았다).
+#    FRAME_ALL=1 로 전부 다시 굽는 것과 달리 여기는 **안 쓰는 것만** 지운다(0원).
+KEEP=" "
+for n in $NAMES; do KEEP="$KEEP f-$n.png "; done
+if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
+  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png "
 fi
+STALE=0
+for f in "$OUT"/*.png; do
+  [ -e "$f" ] || continue
+  B="$(basename "$f")"
+  case "$KEEP" in
+    *" $B "*) : ;;
+    *) rm -f "$f"; echo "   🧹 고아 프레임 지움: $B"; STALE=$((STALE + 1)) ;;
+  esac
+done
+if [ "$STALE" -gt 0 ]; then
+  echo "   🧹 고아 프레임 $STALE 장 정리 — 대본이 더 이상 안 부르는 프레임이다"
+fi
+
+# 🔴 **여기서 지문을 확정한다** — 위 SKIP 계산이 아니라 «다 굽고 난 뒤»다 (2026-08-25).
+if [ -f "$OUT/.manifest.next.json" ]; then
+  mv "$OUT/.manifest.next.json" "$OUT/.manifest.json"
 fi
 
 # 커버 — 폴더 루트로 꺼내 산출물로 만든다

@@ -39,6 +39,13 @@ brand/_r/
 # 들어가 `output/**/*.png` 무시를 우회한 채 낡은 장면 15장을 붙들고 있었다.
 brand/_sb*
 brand/_rf*
+brand/_mc*
+# 노트 산출물 — PNG 과 같은 이유로 안 담는다. slides.json 에서 다시 굽는다
+#   PDF : rerender-cardnews.sh --ratio=a4 --pdf   ·   note.html : build-note-artifact.py
+output/**/*.pdf
+output/drafts/*/note.html
+# 모션판 중간 프레임 — mp4 를 만들고 나면 쓸모가 없고 편당 2.7MB 다 (ADR-0058)
+output/drafts/*/motion/
 
 # 훅이 만드는 덮어쓰기 스냅샷 (snapshot-before-write.sh)
 _versions/

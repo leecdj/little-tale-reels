@@ -14,5 +14,7 @@
   "music": "Joe Hisaishi — The Wind Forest",
   "benchmark": "_bobo.daily 「하면 안 되는 말 10」 3편 — 포맷만 이식, 문장·이미지 비복제",
   "casting": "아빠",
-  "cta_variant": "V4"
+  "cta_variant": "V4",
+  "bgmMood": "warm",
+  "motionFill": "once"
 }

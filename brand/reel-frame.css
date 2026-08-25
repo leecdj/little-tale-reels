@@ -139,6 +139,15 @@
 .ttl .main{display:block;font-size:12.6cqw;line-height:1.16;letter-spacing:-.025em}
 /* 제목이 한 줄뿐인 편(`//` 없음)은 앞줄이 없으니 그만큼 덜 차지한다 */
 .ttl .main:only-child{font-size:11.5cqw}
+/* 제목 강조 — 자막(.cap em)과 같은 코랄. 색만 바뀐다 (2026-08-24) */
+/* 🔴 강조는 **색 하나만** 바꾼다 — 기울이지 않는다 (2026-08-24 사용자 «금쪽이는 왜
+   이탤릭으로 한 거지? 이탤릭으로 할 필요 없어, 주황색으로 그냥»).
+   `<em>` 은 브라우저 기본이 이탤릭이라 **규칙을 안 걸면 기울어진다** — 띠(.ttl)에만 걸고
+   커버(.frame.ov .t · .frame.v .t)를 빼먹어서 첫 프레임만 기울어 나갔다.
+   자막(.cap em)·CTA 와 같은 처리다: 색만 바뀌고 크기·굵기·폰트·기울기는 그대로. */
+.ttl em,
+.frame.ov .t em,
+.frame.v .t em{color:var(--reel-accent);font-style:normal;font-weight:inherit;font-size:inherit}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
@@ -210,21 +219,31 @@
 
    반투명이다 — 자막(불투명 1종)과 형태가 갈려야 자막 2종이 안 된다. 알파 .82 는
    ALPHA_ON(200) 위라 게이트가 **요소로 센다**(제목 스크림과 반대. 판이니까 세는 게 맞다). */
-.lst{position:absolute;left:8%;top:40%;z-index:3;width:78%;margin:0;
-  background:rgba(23,19,31,.82);border-radius:2.6cqw;padding:3.2cqw 4cqw;
+/* 🔴 **흰 판 · 화면 중앙** (2026-08-24 사용자 «판이 중앙에 있어야 하고, 판을 하얀색으로
+   할까 검정색이라 이상한 것 같은데»). 둘이 같이 바뀐다:
+     ⓐ 색 — 검정 rgba(23,19,31,.82) → 흰색. 화풍이 밝은 파스텔 플랫 카툰이라 검은
+        덩어리가 «남의 것»으로 떴다. 흰 판은 **연구 카드(#FFFDFA)와 같은 계열**이라
+        판과 카드가 한 시리즈로 읽힌다 — 한 편 안에서 두 판이 따로 놀지 않는다.
+     ⓑ 자리 — left 8%/폭 78%(우측 여백 14%) → left 14%/폭 72%. 좌우 여백이 **둘 다 14%**
+        가 되어 화면 중앙에 앉는다. 폭을 줄여 맞춘 이유: 오른쪽 ~14%는 릴스 탭 버튼
+        열이라 그쪽으로 못 넓힌다. left 를 4%로 당기는 «안전영역 중앙» 안도 렌더해 봤는데
+        픽셀 게이트 LST_X(x86~940)에 걸린다 — 규격이 이미 막고 있었다.
+   글자색도 뒤집는다: 안 나온 항목은 옅게 · 나온 항목은 진하게 · 지금 항목은 코랄. */
+.lst{position:absolute;left:14%;top:40%;z-index:3;width:72%;margin:0;
+  background:rgba(255,255,255,.93);border-radius:2.6cqw;padding:3.2cqw 4cqw;
   display:flex;flex-direction:column;gap:1.8cqw}
 .lst li{display:flex;gap:2.2cqw;align-items:baseline;list-style:none;
-  font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(255,255,255,.34)}
+  font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(32,26,44,.32)}
 .lst li .r{font-family:var(--font-display);font-size:4.2cqw;min-width:3.2cqw;
-  color:rgba(255,255,255,.5);flex:0 0 auto}
+  color:rgba(32,26,44,.46);flex:0 0 auto}
 /* 🔴 판 글귀 두 줄 (2026-08-22) — 첫 줄은 «무슨 일이 있었나», 둘째 줄은 그 결과다.
    둘째 줄은 작고 흐리게 — 판을 훑을 때 눈이 첫 줄만 타고 내려가야 리스트로 읽힌다. */
 .lst li .tx{display:flex;flex-direction:column;gap:.5cqw}
 .lst li .tx b{font-weight:inherit}
 .lst li .tx .l2{font-size:3.3cqw;opacity:.62}
 /* 이미 나온 항목 — 읽을 수 있게 밝히지만 주인공은 아니다 */
-.lst li.on{color:rgba(255,255,255,.82)}
-.lst li.on .r{color:rgba(255,255,255,.82)}
+.lst li.on{color:rgba(32,26,44,.88)}
+.lst li.on .r{color:rgba(32,26,44,.88)}
 /* 지금 항목 — 코랄. 시선이 여기 한 곳에만 간다 */
 .lst li.now{color:var(--reel-accent)}
 .lst li.now .r{color:var(--reel-accent)}
@@ -503,14 +522,30 @@
   background:linear-gradient(90deg,#F0855F,#E15A31)}
 .rcard .bar.mute .track em{background:#CFC6BB}
 /* 행 비교 (조건 × 결과) */
-.rcard .rw{display:flex;align-items:center;gap:3cqw;padding:2.8cqw 3.2cqw;border-radius:2.2cqw;background:#F7F2EA}
-.rcard .rw.hi{background:#FDEFE9}
-.rcard .rw .n{font-family:var(--font-display);font-size:5cqw;min-width:13cqw;color:#A79C92}
+/* 🔴 **행은 «조건 → 결과» 두 칸이다** (2026-08-24 재설계 · 사용자 «첫 30초 안에 드러누운
+   아이 … 이 부분 보드에서 너무 오른쪽으로 몰려 있어»).
+   옛 판은 `.n` 이 5cqw 큰 글씨 + `min-width:13cqw` 였다 — «3세»·«0.5~1분» 같은 **짧은
+   라벨**을 전제로 만든 값이다. 문장이 들어오자 라벨이 두 줄로 퍼지고 결과가 좁은 칸에
+   밀려 「떼쓰기 / 시간이 / 더 / 짧았다」 네 줄로 쪼개졌다.
+   → 라벨을 3.5cqw 로 낮추고 두 칸을 **46:54 로 나눠** 각자 제 폭을 갖게 한다.
+     `min-width:0` 이 없으면 flex 아이템이 안 줄어들어 오른쪽으로 계속 밀린다. */
+.rcard .rw{display:flex;align-items:center;gap:2.4cqw;padding:3cqw 3.2cqw;
+  border-radius:2.2cqw;background:#F7F2EA}
+.rcard .rw.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
+/* 🔴 아직 안 켜진 행 — 자리는 잡되 내용은 감춘다 (2026-08-25 · 행 하나씩 켜기).
+   자리를 빼면 카드 높이가 컷마다 달라져 판이 튄다. */
+.rcard .rw.off{opacity:.28;filter:grayscale(1)}
+.rcard .rw.off .n,.rcard .rw.off .m i{color:#B8B0A8}
+.rcard .rw.off .mk{background:#DCD6CF;color:#DCD6CF}
+.rcard .rw .n{font-family:var(--font-display);font-size:3.5cqw;line-height:1.3;
+  flex:1 1 46%;min-width:0;color:#7C726A;word-break:keep-all}
 .rcard .rw.hi .n{color:#D65A34}
-.rcard .rw .m{flex:1;display:flex;flex-direction:column;gap:1.2cqw;font-size:2.7cqw;color:#4A423C}
-.rcard .rw .m i{font-style:normal;display:flex;align-items:center;gap:1.4cqw}
+.rcard .rw .m{flex:1 1 54%;min-width:0;display:flex;flex-direction:column;gap:1.2cqw;
+  font-size:3cqw;line-height:1.3;color:#4A423C;word-break:keep-all}
+.rcard .rw .m i{font-style:normal;display:flex;align-items:flex-start;gap:1.4cqw}
 .rcard .mk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-display);font-size:2.2cqw;color:#fff;flex:0 0 auto;background:#5FA37C}
+  font-family:var(--font-display);font-size:2.2cqw;color:#fff;flex:0 0 auto;background:#5FA37C;
+  margin-top:.35cqw}
 .rcard .mk.no{background:#D08C7A}
 /* 과제 설명 띠 */
 .rcard .task{display:flex;align-items:center;gap:2.2cqw;background:#F4EFE7;border-radius:2cqw;

@@ -20,7 +20,7 @@ superseded-by:
 Corsaro, W. A.*) 라벨만 「이야기」라고 말했다. 이름이 배역보다 낡은 자리였다 —
 [ADR-0010](0010-reel-format-hybrid-storyboard.md) 이 이 인물을 만들 때는 실제로
 «이야기»를 하는 해설자였고, [ADR-0043](0043-research-card-in-f3.md)·
-[ADR-0046](0046-research-card-in-every-reel.md)·[ADR-0048](0048-research-segment-teacher-voice.md)
+[ADR-0046](0046-research-card-in-every-reel.md)·[ADR-0056](0056-research-segment-teacher-voice.md)
 을 거치며 직무가 «연구 낭독»으로 바뀌었는데 호칭만 그대로 남았다.
 
 **② 레포가 자기모순이었다.** `brand/assets/character/README.md` 는 이렇게 적어뒀다:

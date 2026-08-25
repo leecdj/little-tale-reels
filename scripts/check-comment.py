@@ -150,7 +150,12 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
         if tags:
             err.append(f"B7 첫 댓글에 해시태그 {len(tags)}개 — ADR-0031 이후 편은 "
                        f"**캡션 맨 끝**이다. 첫 댓글에서는 뺀다")
-    elif not (3 <= len(tags) <= 5):
+    # 🔴 **해시태그가 아예 없으면 옛 규격을 강요하지 않는다** (2026-08-24 사용자 «해시태그로
+    #    댓글, 첫 댓글이 없는 게 좋은 거고»). 날짜 소급은 «옛 재고를 조르지 않으려고» 있는
+    #    것인데, 그 편을 **오늘 다시 쓰면** 반대로 «신규 규격을 쓰지 마라»가 되어버렸다.
+    #    실측: 거짓말(08-17) 편의 첫 댓글을 새로 쓰자 «해시태그 0개»로 반려됐다 —
+    #    ADR-0031 이 원하는 바로 그 모양인데. 소급 면제는 **면제지 강제가 아니다.**
+    elif tags and not (3 <= len(tags) <= 5):
         err.append(f"B7 해시태그가 {len(tags)}개 — 3~5개다 (ADR-0014 시절 편)")
     eng = [t for t in tags if re.search(r"[A-Za-z]", t)]
     if eng:
