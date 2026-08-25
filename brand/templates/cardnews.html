@@ -1476,9 +1476,12 @@ function slideHTML(s, i, total) {
         ${s.soft ? `<div class="soft">${fmt(s.soft)}</div>` : ""}
       </div>` : "";
     if (s.foot) cls += " has-foot";
+    /* 🔴 scene 은 브랜드마크를 넣지 않는다 (2026-08-25 사용자 확정 — ADR-0066 §5).
+     * 그림 한 장이 지면 전부인 형식이라 알약이 그림 위에 뜨면 광고 신호로 읽힌다.
+     * §4 의 «2~7장 마크» 규칙은 카드형(배경+카드) 전용이다. */
     inner = `<img class="bgart" src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>
       <div class="veil t"></div><div class="veil b"></div>
-      ${BRAND}${lines}${cta}
+      ${lines}${cta}
       ${s.foot ? `<div class="scenefoot">${fmt(s.foot)}</div>` : ""}`;
   } else { /* note */
     inner = `${BRAND}
