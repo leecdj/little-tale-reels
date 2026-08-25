@@ -88,7 +88,11 @@ case "${1:-status}" in
     for f in "$D"/*; do
       [ -f "$f" ] || continue
       br="$(basename "$f" | tr '_' '/')"
+      # 🔴 «자기»는 현재 브랜치만이 아니다 — 남의 PR 을 대신 판정할 때는 그 PR 의
+      #    브랜치가 자기다. `LANE_SELF` 로 넘긴다(auto-merge.sh 가 쓴다).
+      #    안 그러면 PR 이 **자기 자신과 겹친다**고 나온다(첫 판이 그랬다).
       [ "$br" = "$BR" ] && continue
+      [ "$br" = "${LANE_SELF:-}" ] && continue
       who="$(cut -f1 "$f")"
       [ "${who%%@*}" = "${ME%%@*}" ] && continue      # 내 다른 워크트리는 남이 아니다
       owned="$(files_of "$br")"
