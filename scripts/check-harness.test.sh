@@ -7,6 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 FAIL=0
+TMPD="$(mktemp -d)"; trap 'rm -rf "$TMPD"' EXIT
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
 
 echo "▶ 지금 레포는 통과해야 한다"
@@ -80,5 +81,23 @@ PY
 t "한글 경로가 목록에 있다"           "$OUT" "KO [1-9][0-9]*"
 t "그 경로가 전부 실제로 존재한다"    "$OUT" "MISSING 0"
 t "워크트리는 빠진다"                 "$OUT" "WT 0"
+
+echo "▶ ADR 번호 발급 — 커밋 전에도 안 겹치는가"
+# 🔴 2026-08-25 18:00 실측: branch-start.sh 를 만든 **당일**에 두 세션이 둘 다 0066 을
+#    받았다. 둘 다 아직 커밋을 안 했으니 `git log --all` 에 안 보였다. 각자 ADR 파일을
+#    쓴 시각 차이는 41초 — 커밋을 기다리면 이미 늦는다.
+RESV="$(git rev-parse --git-common-dir)/adr-reserved"; mkdir -p "$RESV"
+# 🔴 `source <(...)` 는 bash 에서 함수가 안 잡힌다(zsh 에선 된다) — 임시 파일로 소싱한다
+NA="$TMPD/next_adr.sh"; sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh > "$NA"; . "$NA"
+BEFORE="$(next_adr)"
+printf 'test\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RESV/9998"
+AFTER="$(next_adr)"
+rm -f "$RESV/9998"
+t "예약된 번호를 피한다 (커밋 전이어도)" "$AFTER" "^9999$"
+t "예약을 지우면 되돌아온다"             "$(next_adr)" "^$BEFORE$"
+
+# 다른 워크트리의 **미커밋** ADR 파일도 봐야 한다 — 예약을 안 거친 손 작업이 그렇다
+WTA="$(git worktree list --porcelain | sed -n 's#^worktree ##p' | head -1)"
+t "워크트리 목록을 훑는다" "$(sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh)" "git worktree list"
 
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

@@ -204,7 +204,9 @@ SWEEP_BAD = [
     (r"git\s+ls-files[^|\n]*\|\s*while\s+read", "`git ls-files | while read` — 같은 병이다. "
      "`-z` 와 `read -d ''` 를 쓰거나 `_repo_files.py`"),
 ]
-SWEEP_SKIP = ("scripts/check-harness.py", "scripts/_repo_files.py")
+# 🔴 자기 자신과 **자기 테스트**는 뺀다 — 테스트는 «나쁜 예»를 일부러 문자열로 들고 있다.
+SWEEP_SKIP = ("scripts/check-harness.py", "scripts/_repo_files.py",
+              "scripts/check-harness.test.sh")
 
 
 def check_sweeps(root, fails, notes):
