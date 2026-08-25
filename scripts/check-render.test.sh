@@ -195,7 +195,8 @@ echo "▶ --reel · 자막 1종"
 #    파이썬으로 픽스처를 굽고 있어서 **테스트가 한 번도 안 돌았고**, 그래서 규격이
 #    바뀐 날 아무도 몰랐다. 게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다 —
 #    한쪽을 고치면 반드시 같이 고쳐라.
-TTL='d.rectangle([0,0,1079,318],fill=(23,19,31,255))'         # 제목 띠 y0~318 (2026-08-18 안전선)
+TTL_BAND=318   # 제목 띠 아랫변 — 아래 픽스처들이 이 값 기준으로 자리를 잡는다
+TTL='d.rectangle([0,0,1079,'"$TTL_BAND"'],fill=(23,19,31,255))'         # 제목 띠 y0~318 (2026-08-18 안전선)
 # 🔴 **픽스처를 상수에서 파생시킨다** (2026-08-25). 위 주석이 「두 번 낡아 있었다 …
 #    게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다」라고 이미 적어 뒀는데,
 #    좌표를 손으로 박아 둔 탓에 **세 번째로 낡았다** — ADR-0051 이 자막을 23%→28%로
@@ -296,7 +297,7 @@ t "제목 띠 색 변형을 잡는다"     "$(reel "$R")" "제목 띠 색"
 R="$(mkreel bubble)"
 break_frame "$R" "$TTL
 $CAP
-d.rounded_rectangle([75,260,1004,460],radius=72,fill=(255,255,255,255))"
+d.rounded_rectangle([75,$((TTL_BAND + 60)),1004,$((TTL_BAND + 200))],radius=72,fill=(255,255,255,255))"
 t "말풍선 부활을 잡는다"        "$(reel "$R")" "R11-5 오버레이 덩어리가 3개"
 t "말풍선을 「제목」 문제로 오진하지 않는다" "$(reel "$R" | grep -c 'R11-6')" "^0$"
 
@@ -305,14 +306,14 @@ t "말풍선을 「제목」 문제로 오진하지 않는다" "$(reel "$R" | gr
 R="$(mkreel bubbletouch)"
 break_frame "$R" "$TTL
 $CAP
-d.rounded_rectangle([75,180,1004,460],radius=72,fill=(255,255,255,255))"
+d.rounded_rectangle([75,$((TTL_BAND - 20)),1004,$((TTL_MAX + 80))],radius=72,fill=(23,19,31,255))"
 t "제목에 닿는 말풍선도 잡는다"  "$(reel "$R")" "제목 띠가 규격보다 두껍다"
 
 # 캐릭터 스티커 부활 — 우하단. ADR-0007 위반이기도 하다
 R="$(mkreel sticker)"
 break_frame "$R" "$TTL
 $CAP
-d.ellipse([700,1500,1070,1900],fill=(210,160,120,255))"
+d.ellipse([700,$((TTL_BAND + 200)),1070,$((TTL_BAND + 500))],fill=(210,160,120,255))"
 t "캐릭터 스티커 부활을 잡는다"  "$(reel "$R")" "R11-5 오버레이 덩어리가 3개"
 
 # 자막에 **붙어 있는** 요소는 덩어리가 안 갈린다 — 그때는 아랫변이 밀린 걸로 잡아야 한다
@@ -334,7 +335,7 @@ R="$(mkreel overflow)"
 # 실제 넘침은 **오른쪽으로만** 간다 (실측 2026-08-16: 20자 → x86~1011). 대칭이 아니다.
 break_frame "$R" "$TTL
 $CAP
-d.rectangle([994,1380,1052,1450],fill=(255,255,255,255))"
+d.rectangle([994,$((CAP_BOTTOM - CAP_H1 + 10)),1052,$((CAP_BOTTOM - 10))],fill=(255,255,255,255))"
 t "가로 넘침을 잡는다"          "$(reel "$R")" "R11-2 자막 넘침"
 t "넘침은 「자막 밖 요소」로 오진하지 않는다" "$(reel "$R" | grep -c '자막 밖 요소')" "^0$"
 
@@ -356,7 +357,7 @@ t "짧은 자막(좁은 박스)은 통과"   "$(reel "$R")" "릴스 프레임 �
 # 색 변형 — 편마다 자막 색이 갈리면 그게 「1종」이 아니다
 R="$(mkreel color)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([86,$((CAP_BOTTOM - CAP_H1)),993,$CAP_BOTTOM],radius=28,fill=(255,255,255,255))"
+d.rounded_rectangle([86,$((CAP_BOTTOM - CAP_H1)),993,$CAP_BOTTOM],radius=28,fill=(255,255,255,255),outline=(23,19,31,255),width=6)"
 t "자막 색 변형을 잡는다"        "$(reel "$R")" "R11-4 자막 색"
 
 # 빈 프레임 — 렌더가 자막을 통째로 떨어뜨린 경우 (카드뉴스 R2 와 같은 사고 유형)
@@ -418,7 +419,7 @@ t "F1 에 리스트 판이 있으면 잡는다" "$(reel "$R")" "리스트 판은
 R="$(mkf3 f3nopanel F3 'pass')"
 t "F3 에 판이 없으면 잡는다"      "$(reel "$R")" "R11-5 오버레이 덩어리가 2개"
 # 판이 자막 쪽으로 내려오면 (항목이 너무 많다)
-R="$(mkf3 f3low F3 'd.rounded_rectangle([86,768,928,1300],radius=28,fill=(23,19,31,209))')"
+R="$(mkf3 f3low F3 "d.rounded_rectangle([86,768,928,$((CAP_BOTTOM - CAP_H1 - 13))],radius=28,fill=(23,19,31,209))")"
 t "자막까지 내려온 판을 잡는다"    "$(reel "$R")" "R11-7 리스트 판 위치"
 # 판이 오른쪽 버튼 열까지 넓어지면
 R="$(mkf3 f3wide F3 'd.rounded_rectangle([86,768,1050,1244],radius=28,fill=(23,19,31,209))')"
