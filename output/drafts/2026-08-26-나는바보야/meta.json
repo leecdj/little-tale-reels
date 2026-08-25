@@ -1,0 +1,27 @@
+{
+  "date": "2026-08-26",
+  "type": "cardnews",
+  "format": "scene-story",
+  "pillar": "P2",
+  "subtopic": "자존감",
+  "recipe": "R8",
+  "casting": "엄마",
+  "palette": "P2",
+  "texture": [
+    "rip",
+    "arrow"
+  ],
+  "title": "«나는 바보야»라고 말하는 아이",
+  "density": {
+    "kind": "quote",
+    "claim": "«친구가 그렇게 말하면 너는 뭐라고 해줄 거야?» 하고 물어봐 주세요.",
+    "source": "data/trends/2026-08-26-ref-selftalk-sister.md"
+  },
+  "music": "Ryuichi Sakamoto — Energy Flow",
+  "benchmark": {
+    "ref": "DcazoRlEjEM",
+    "url": "https://www.instagram.com/p/DcazoRlEjEM/",
+    "account": "benchmark_n",
+    "why": "«못하면어떡해»와 같은 원본의 자매편 — 밤 대화·대사 전개·연구 카드 형식이 원본과 1편에서 주어졌다 (ADR-0066 §5)"
+  }
+}
