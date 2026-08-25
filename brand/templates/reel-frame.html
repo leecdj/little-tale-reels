@@ -88,6 +88,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      이미 말한다. onCall 과 달리 훅의 빈 판·마지막 다 찬 판까지 뺀다 — 사용자가 그
      손실(「앞에 뭐가 있었나」)을 알고 골랐다. */
   const _panelOff = String(m.listPanel || "") === "off";
+  /* 🔴 `meta.hookBoard: N` — 훅·약속 컷의 판이 N번까지 찬 채로 시작한다 (2026-08-25
+     사용자 «썸네일 없애고 제일 첫장에서 1번 보드만 채워진 상태로». 커버가 폐지되면서
+     첫 프레임이 곧 썸네일이 됐다 — 빈 판보다 1번이 보이는 판이 «무슨 목록인지»를
+     0.5초에 말해준다). 필드가 없으면 0 = 빈 판(기존 열린 고리 동작 그대로). */
   const _panelOnCall = String(m.listPanel || "") === "onCall";
   const _callCuts = new Set();   /* 항목마다 «첫 컷»의 n — 호명 컷이다 */
   {
@@ -201,7 +205,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
             사용자 지적: 「보드는 블러 처리하기로 했잖아 그게 시스템에 없었니?」 */
       frames.push(c.rcard || c.rpeek
         ? `<div class="frame s rc${c.rpeek ? " peek" : ""}">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
-        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || 0, isLast, c.n)}` +
+        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });

@@ -37,6 +37,14 @@ mkdir -p "$D/clips"
 #    (교대가 어지러움의 주범이었다 — 항목마다 밀었다 뺐다 하면 시선이 계속 방향을 다시 잡는다).
 ZOOM="${ZOOM:-0.07}"
 ALT="${ALT:-1}"
+# 🔴 컷 경계 크로스페이드 (2026-08-25 사용자 «화면 전환이 끊겨, 이미지가 자연스럽게
+#    넘어가도록» — 정지(ZOOM=0)로 가니 하드컷 11번이 그대로 «끊김»으로 읽혔다).
+#    각 클립의 **머리**에 앞 컷 그림→이 컷 그림 페이드를 굽는다 — compose 는 클립을
+#    순서대로 이어 붙일 뿐이라 합성을 한 줄도 안 고치고 전환이 부드러워진다.
+#    같은 그림을 잇는 컷(뜻 컷 등)은 페이드가 없다 — 원래 이음매가 안 보이는 자리다.
+#    xfade 는 offset 계산이 사고 이력이 있으나(VIDEO.md) 여기는 offset=0 고정·정지 입력이라
+#    변수 자체가 없다. CROSSFADE=0 으로 끈다.
+CROSSFADE="${CROSSFADE:-0.25}"
 
 CLIP_SEC=5.04
 FPS=30
@@ -106,11 +114,24 @@ while IFS=$'\t' read -r n z0 z1 dir csec; do
     #    레퍼런스(@benchmark_ag)가 정확히 이 형식이다 — 컷 밀도 0.205, 화면 변화는 컷 전환뿐.
     #    zoompan 자체를 안 거친다: 정수 반올림 흔들림(jitter)이 원천적으로 없다.
     if python3 -c "exit(0 if float('$ZOOM') == 0 else 1)"; then
-        ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
-            -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1" \
-            -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
-            "$D/clips/v-$n.mp4"
-        echo "  ✓ 컷$n  $(basename "$src")  정지"
+        if [ -n "${PREV_SRC:-}" ] && [ "$PREV_SRC" != "$src" ] && \
+           python3 -c "exit(0 if float('$CROSSFADE') > 0 else 1)"; then
+            # 그림이 바뀌는 경계 — 클립 머리 CROSSFADE 초를 앞 그림에서 페이드
+            ffmpeg -nostdin -y -v error \
+                -loop 1 -framerate "$FPS" -t "$CROSSFADE" -i "$PREV_SRC" \
+                -loop 1 -framerate "$FPS" -t "$CLIP_SEC" -i "$src" \
+                -filter_complex "[0:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[a];[1:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[b];[a][b]xfade=transition=fade:duration=$CROSSFADE:offset=0" \
+                -t "$CLIP_SEC" -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
+                -movflags +faststart "$D/clips/v-$n.mp4"
+            echo "  ✓ 컷$n  $(basename "$src")  정지 + 페이드인 ${CROSSFADE}s"
+        else
+            ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+                -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1" \
+                -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
+                "$D/clips/v-$n.mp4"
+            echo "  ✓ 컷$n  $(basename "$src")  정지"
+        fi
+        PREV_SRC="$src"
         made=$((made+1))
         continue
     fi
