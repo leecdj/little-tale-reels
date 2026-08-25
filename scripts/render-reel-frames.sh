@@ -200,8 +200,15 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
 #    지문은 브라우저가 만든다(`?manifest=1`) — 파이썬으로 다시 계산하면 두 벌이 되고,
 #    갈라지는 날 «안 바뀐 걸로 착각해 옛 프레임을 내보내는» 조용한 사고가 된다.
 #    CSS·JS·템플릿이 바뀌면 프레임 HTML 이 같아도 그림이 달라지므로 그 해시를 섞는다.
+#    🔴 **캐릭터 에셋도 지문에 넣는다** (2026-08-25 실측 · ADR-0064). 선생님 흉상을
+#    3D 로 갈아끼우고 다시 굽자 「♻︎ 그대로 두는 프레임 29/29장」으로 **전부 건너뛰었다** —
+#    지문이 CSS·JS·템플릿만 보고 있어서, 그림이 통째로 바뀌었는데 «안 바뀐 걸로» 판정했다.
+#    HTML 이 같아도 그 HTML 이 가리키는 **그림 파일이 바뀌면 프레임이 달라진다.**
+#    (`docs/LESSONS.md` 「낡은 산출물은 게이트를 전부 통과한다」의 또 한 사례다.)
 CSSH="$(cat brand/reel-frame.css brand/reel-frame.js brand/templates/reel-frame.html \
         brand/tokens.css 2>/dev/null | shasum | cut -c1-12)"
+CSSH="$CSSH$(find brand/assets/character -name '*.png' -type f 2>/dev/null | LC_ALL=C sort \
+             | xargs shasum 2>/dev/null | shasum | cut -c1-8)"
 rm -rf "$UDD"
 # 🔴 `|| true` 를 반드시 단다 — Chrome 은 스크린샷/덤프 뒤 non-zero 로 끝날 때가 있고
 #    이 스크립트는 `pipefail` 이라 그게 그대로 스크립트를 죽인다(아래 배치 루프가

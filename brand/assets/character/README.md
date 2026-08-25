@@ -49,6 +49,8 @@
 | `3d/mom.png` | 엄마 | ✅ |
 | `3d/teacher.png` | 연구 선생님 | ✅ |
 | `3d/teacher-bust.png` | 연구 선생님 **흉상** | ✅ 연구 카드 전용 (`buildResearchCard`) |
+| `3d/teacher-bust-m1.png` | 연구 선생님 흉상 · **입 반쯤** | ✅ 입 모션 (2026-08-25 · [ADR-0064](../../../docs/decisions/0064-teacher-3d-and-mouth-motion.md)) |
+| `3d/teacher-bust-m2.png` | 연구 선생님 흉상 · **입 활짝** | ✅ 입 모션 · 🔴 만드는 법은 ADR-0064 §만드는 법 — **생성본을 그대로 쓰지 않는다** |
 | `3d/tori.png` | 토리 | ✅ |
 | — | 아빠 · 오냐 | 🔺 **아직 없다** — 쓰면 `gen-scenes.sh` 가 화풍 혼합을 경고한다 |
 
