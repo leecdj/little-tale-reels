@@ -44,7 +44,7 @@ brand/_mc*
 #   PDF : rerender-cardnews.sh --ratio=a4 --pdf   ·   note.html : build-note-artifact.py
 output/**/*.pdf
 output/drafts/*/note.html
-# 모션판 중간 프레임 — mp4 를 만들고 나면 쓸모가 없고 편당 2.7MB 다 (ADR-0048)
+# 모션판 중간 프레임 — mp4 를 만들고 나면 쓸모가 없고 편당 2.7MB 다 (ADR-0058)
 output/drafts/*/motion/
 
 # 훅이 만드는 덮어쓰기 스냅샷 (snapshot-before-write.sh)

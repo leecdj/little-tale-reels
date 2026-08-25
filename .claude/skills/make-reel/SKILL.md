@@ -568,9 +568,9 @@ Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
   이상하고 재미있는 대본을 규칙으로 걸러내지 않는다.
 - 심판은 리라이트하지 않는다. 고치는 건 작가(reel-writer)다.
 
-## Phase 2-4: 🔴 연구 구간 = **릴스의 마지막 장** (전 형식 · ADR-0046 → **ADR-0047**)
+## Phase 2-4: 🔴 연구 구간 = **릴스의 마지막 장** (전 형식 · ADR-0046 → **ADR-0055**)
 
-🔴 **투표 착지는 폐지됐다** ([ADR-0047](../../../docs/decisions/0047-research-card-is-the-landing.md) ·
+🔴 **투표 착지는 폐지됐다** ([ADR-0055](../../../docs/decisions/0055-research-card-is-the-landing.md) ·
 2026-08-24 사용자 «cta 뒤에서 두 번째 장에 토론 투표는 없애고, 그 자리에서 선생님이 상황에
 맞게 연구 가져와서 설명»). 꼬리는 하나다:
 
@@ -701,7 +701,7 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.$$.json /tmp/{slug}-
 |---|---|
 | 컷 수 · 컷 길이(`sec`) | 컷이 곧 그림 2장 + 클립 1개다 ($X/컷) |
 | 자막 폭 (목소리 편은 **13**) | 나중에 줄이면 컷 길이가 바뀌고, 컷이 바뀌면 클립 구간이 바뀐다 |
-| ~~착지 종류(`landing`)~~ | 🔴 **폐지** — 착지 카드가 없어졌다(ADR-0047). `landing` 은 이제 `research` 하나이고 그림에 영향이 없다 |
+| ~~착지 종류(`landing`)~~ | 🔴 **폐지** — 착지 카드가 없어졌다(ADR-0055). `landing` 은 이제 `research` 하나이고 그림에 영향이 없다 |
 | 커버(`coverSec`) | 커버 프레임이 영상 초입에 들어간다 |
 | 장면 설명(`scene`)·동작(`motion`) | 그림 프롬프트의 본문이다 |
 

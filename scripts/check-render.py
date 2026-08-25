@@ -57,7 +57,7 @@ except ImportError:
     sys.exit("❌ Pillow/numpy 를 가진 파이썬을 못 찾았습니다: pip install pillow numpy")
 
 def _is_asset(folder):
-    """meta.json 이 `kind: "asset"` 이면 피드 캐러셀이 아니라 문서다 (ADR-0050)."""
+    """meta.json 이 `kind: "asset"` 이면 피드 캐러셀이 아니라 문서다 (ADR-0058)."""
     import json as _json
     try:
         with open(os.path.join(folder, "meta.json"), encoding="utf-8") as fh:
@@ -295,7 +295,7 @@ def check(folder):
     solid = [(n, bg) for n, bg, share in bgs if share >= 0.20]
     for (n1, b1), (n2, b2) in zip(solid, solid[1:]):
         if n2 == n1 + 1 and b1 == b2:
-            # 🔴 자산(문서)은 제외한다 (2026-08-24 · ADR-0050). R5 는 «스와이프로 장이 갈리는가»를
+            # 🔴 자산(문서)은 제외한다 (2026-08-24 · ADR-0058). R5 는 «스와이프로 장이 갈리는가»를
             #   보는 규칙인데, DM·인쇄로 나가는 한 편짜리 문서는 배경이 이어지는 게 정상이다.
             if not _is_asset(folder):
                 fails.append(f"R5 배경 중복: {n1}장과 {n2}장이 같은 배경색 {b1}")
@@ -463,7 +463,7 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
-    # 🔴 **연구 프레임은 형식과 무관하게 덩어리가 셋이다** (2026-08-24 · ADR-0047).
+    # 🔴 **연구 프레임은 형식과 무관하게 덩어리가 셋이다** (2026-08-24 · ADR-0055).
     #    F3 만 «제목 + 리스트 판 + 자막» 셋이라고 보던 규칙인데, 연구 구간이 전 형식
     #    의무가 되면서 드라마·SC 의 연구 프레임도 가운데 덩어리(연구 카드 + 선생님)를
     #    갖는다. 실측: 마트드러눕기(SC) 연구 6프레임이 전부 «리스트 판은 F3 전용이다»로
@@ -625,7 +625,7 @@ def check_reel(folder):
             else:
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
             continue
-        # 연구 프레임은 형식과 무관하게 셋(제목 + 연구 카드 + 자막) — ADR-0047.
+        # 연구 프레임은 형식과 무관하게 셋(제목 + 연구 카드 + 자막) — ADR-0055.
         # 🔴 `_mid` 는 **아래 분기 전부**가 쓴다 — 배지 제거·언패킹·규격 검사가 같은
         #    값을 봐야 한다. 옛 코드는 여기서만 갈라놓고 아래에서 `want` 를 다시 봐서
         #    SC 연구 프레임이 «덩어리 3개인데 2개로 언패킹»으로 죽었다.
@@ -854,7 +854,7 @@ def main():
     ap.add_argument("--reel", action="store_true",
                     help="릴스 프레임(frames/f-*.png)을 자막 1종 규격으로 검수한다 (T11)")
     ap.add_argument("--quiet", action="store_true")
-    # 🔴 피드에 안 들어가는 판은 규격이 다르다 (2026-08-24 · ADR-0050 · DM 자산 A4).
+    # 🔴 피드에 안 들어가는 판은 규격이 다르다 (2026-08-24 · ADR-0058 · DM 자산 A4).
     #    상수를 느슨하게 푸는 대신 **부르는 쪽이 기대치를 말하게** 한다 — 기본값은 그대로라
     #    카드뉴스는 지금까지와 똑같이 1080×1350 으로 판정된다.
     ap.add_argument("--canvas", metavar="WxH",

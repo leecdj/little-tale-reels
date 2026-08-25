@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 ---
 
-# ADR-0048: 연구 구간은 **이야기 선생님 목소리**로 읽는다
+# ADR-0056: 연구 구간은 **이야기 선생님 목소리**로 읽는다
 
 ## Context
 

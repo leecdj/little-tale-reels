@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # 카드뉴스 모션판 렌더 — slides.json(top5) → motion.mp4 (1080×1920 · 크레딧 0원).
 #
-# 왜 있나 (2026-08-24 · ADR-0050):
+# 왜 있나 (2026-08-24 · ADR-0058):
 #   TOP 5 판은 «한 화면에 다 있는 대체 문장 다섯 줄»이라 그 자체가 공유물이다
 #   (sends per reach 가 릴스 1순위 신호 · docs/EXTERNAL-FACTS.md:34).
 #   그런데 이미지로만 올리면 릴스 도달을 못 받는다. 그래서 **같은 판을 영상으로** 돌린다:
 #   제목 → 행이 하나씩 채워짐 → 다 찬 판(스크린샷 자리) → CTA.
 #
 #   🔴 이건 릴스(make-reel)가 아니다. 장면·클립·연구 카드가 없고 계약도 다르다
-#      (check-storyboard.py 는 이 산출물을 보지 않는다 — ADR-0050 §3).
+#      (check-storyboard.py 는 이 산출물을 보지 않는다 — ADR-0058 §3).
 #
 #   🔴 Kling·Gemini 를 한 번도 안 부른다. Chrome 렌더 + ffmpeg 뿐이라 **0원**이고,
 #      그래서 몇 번이든 다시 돌린다.
@@ -62,7 +62,7 @@ trap cleanup EXIT
 
 SLUG="$(basename "${DIR%/}")"
 
-# 🔴 채움 방식은 **편에 붙어 있어야 한다** (2026-08-25 · ADR-0050 §8분의 1).
+# 🔴 채움 방식은 **편에 붙어 있어야 한다** (2026-08-25 · ADR-0058 §8분의 1).
 #    환경변수로만 두면 다시 구울 때 조용히 18초 판으로 돌아간다 — 그래서 meta.json 이
 #    권위고 MOTION_FILL 은 그걸 덮는 임시 손잡이다. bgmMood 와 같은 자리다.
 FILL="${MOTION_FILL:-$(python3 -c "

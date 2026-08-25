@@ -158,7 +158,7 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 > 🔴 화면에 나가는 문구가 **아니다.** 자막으로 그대로 쓰면 그게 §5가 금지한 설교다 —
 > 가져갈 것은 **장면 안에 있어야** 한다.
 
-### 🔴 착지는 **연구 구간이 겸한다** — `meta.landing: "research"` (2026-08-24 · [ADR-0047](decisions/0047-research-card-is-the-landing.md))
+### 🔴 착지는 **연구 구간이 겸한다** — `meta.landing: "research"` (2026-08-24 · [ADR-0055](decisions/0055-research-card-is-the-landing.md))
 
 🔴 **투표 착지는 폐지됐다.** 사용자 지시(2026-08-24): *«cta 뒤에서 두 번째 장에 토론 투표는
 없애고, 그 자리에서 선생님이 상황에 맞게 연구 가져와서 설명»*. 꼬리는 이제 하나다:
@@ -196,7 +196,7 @@ CSS `.frame.k .q`/`.opts` · 시트 `edit-texts.py` (`landQ`·`choice0`·`choice
 
 </details>
 
-🔴 **템플릿·렌더·합성은 ADR-0047 로 한 줄도 안 바뀌었다** — 셋 다 이미 `landing != "open"`
+🔴 **템플릿·렌더·합성은 ADR-0055 로 한 줄도 안 바뀌었다** — 셋 다 이미 `landing != "open"`
 에서 착지 카드를 안 그린다(`landReady` · `_open` · `LAND=0.0`). 값 하나가 갈래를 정한다.
 
 #### 열어도 되는 주제인가 — 세 줄 (사람이 판정한다)

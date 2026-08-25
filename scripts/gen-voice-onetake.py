@@ -185,7 +185,7 @@ def main():
     vmap = vd.load_map()
     speaker = (d.get("meta") or {}).get("speaker") or "child"
 
-    # 🔴 **줄을 «역할»로 묶는다** (2026-08-24 · ADR-0048). 연구 컷(`rcard`)은 이야기
+    # 🔴 **줄을 «역할»로 묶는다** (2026-08-24 · ADR-0056). 연구 컷(`rcard`)은 이야기
     #    선생님이 읽고 나머지는 편의 화자가 읽는다. 원테이크의 목적(«컷마다 딴 사람»을
     #    막는 것 · ADR-0039)은 **역할 안에서** 지켜지면 되므로 역할마다 한 번씩 굽는다.
     #    역할이 하나뿐인 편은 파일 이름도 동작도 예전 그대로다.
@@ -237,7 +237,7 @@ def main():
     out = folder / "voice"
     out.mkdir(exist_ok=True)
     ledger_p = out / ".lines.json"
-    # 🔴 원장은 **루프 밖에서 한 번** 읽는다 (2026-08-24 · ADR-0048). 역할마다 다시 읽으면
+    # 🔴 원장은 **루프 밖에서 한 번** 읽는다 (2026-08-24 · ADR-0056). 역할마다 다시 읽으면
     #    두 번째 역할이 파일에서 읽은 옛 내용 위에 자기 줄만 얹고, 첫 역할이 방금 만든
     #    엔트리는 메모리에만 있다가 사라진다 — ship-check ②-2 가 «음성 없음»으로 잡는다.
     try:
@@ -270,7 +270,7 @@ def main():
                               f"|0|{take_id}|{t}") for lid, t in lines}
                 # 🔴 **이 역할의 줄만** 견준다 — 원장에는 다른 역할 줄도 있으므로 전체
                 #    비교(`old == want`)는 역할이 둘인 편에서 **영원히 안 맞는다**.
-                # 🔴 **쉼 기록(.gaps.json)도 있어야 «그대로»다** (2026-08-24 · ADR-0049).
+                # 🔴 **쉼 기록(.gaps.json)도 있어야 «그대로»다** (2026-08-24 · ADR-0057).
                 #    안 걸면 쉼 배선을 새로 넣어도 옛 편은 영원히 스킵되어 옛 리듬으로 남는다
                 #    — 실제로 그렇게 한 번 헛돌았다. 마지막 줄은 다음 줄이 없어 기록이 없다.
                 try:
@@ -515,7 +515,7 @@ def main():
             # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
             ledger[lid] = f"ONETAKE|{voice}|{_sp:.4f}|0|{take_id}|{text}"
         # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다
-    # 🔴 **전 역할**을 센다 — 한 역할만 세면 남의 역할 줄을 지운다 (ADR-0048)
+    # 🔴 **전 역할**을 센다 — 한 역할만 세면 남의 역할 줄을 지운다 (ADR-0056)
     keep = {lid for _s in SEGS for lid, _ in _s[-1]}
     ledger = {k: v for k, v in ledger.items() if k in keep}
     ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
