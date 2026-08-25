@@ -63,7 +63,8 @@
       "why": "5항목 반전 리스티클 — 나열을 담는 형식이 F3 하나뿐이라 형식이 주어진다"
     },
     "frameSubject": "child",
-    "listPanel": "off"
+    "listPanel": "off",
+    "clipMotion": "still"
   },
   "cuts": [
     {

@@ -101,17 +101,27 @@ while IFS=$'\t' read -r n z0 z1 dir csec; do
     #    (실측: 컷11 이 1.000→1.009 에서 끝나고 컷12 가 1.023 에서 시작).
     #    항목 안 연속성이 설계 의도였는데 정반대가 됐다 — 컷마다 점프가 생겼다.
     #    👉 컷 길이에 맞춰 굴리면 컷11 이 1.000→1.023 을 다 지나고 컷12 가 거기서 잇는다.
+    # 🔴 **ZOOM=0 = 진짜 정지** (2026-08-25 사용자 «모션이 움직이는게 어지러워» 2차 판정).
+    #    줌 0.07 교대 → 0.06 한 방향 연속까지 낮췄는데도 어지럽다는 판정이 왔다.
+    #    레퍼런스(@benchmark_ag)가 정확히 이 형식이다 — 컷 밀도 0.205, 화면 변화는 컷 전환뿐.
+    #    zoompan 자체를 안 거친다: 정수 반올림 흔들림(jitter)이 원천적으로 없다.
+    if python3 -c "exit(0 if float('$ZOOM') == 0 else 1)"; then
+        ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+            -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1" \
+            -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
+            "$D/clips/v-$n.mp4"
+        echo "  ✓ 컷$n  $(basename "$src")  정지"
+        made=$((made+1))
+        continue
+    fi
     frames=$(python3 -c "print(max(1,int(${csec:-2.0} * $FPS)))")
-    # 🔴 **램프를 클립 끝까지 굴린다.** 컷 길이에서 멈추면(min/max 클램프) 쓰지 않는 뒷부분이
-    #    통째로 정지가 되고, 정지 검사가 그걸 잡는다. 쓰는 구간은 여전히 정확히 z0→z1 이다 —
-    #    같은 기울기로 계속 갈 뿐이다. 아래 검사도 «쓰는 구간»만 잰다.
     if [ "$dir" = "in" ]; then
         zexpr="$z0+($z1-$z0)*on/$frames"
     else
         zexpr="max($z1-($z1-$z0)*on/$frames,1.0)"
     fi
     ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
-        -vf "scale=$((W*2)):$((H*2)):force_original_aspect_ratio=increase,crop=$((W*2)):$((H*2)),zoompan=z='$zexpr':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=$FPS,setsar=1" \
+        -vf "scale=$((W*2)):$((H*2)):force_original_aspect_ratio=increase,crop=$((W*2)):$((H*2)),zoompan=z='$zexpr':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H},setsar=1" \
         -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
         "$D/clips/v-$n.mp4"
     echo "  ✓ 컷$n  $(basename "$src")  줌 $z0→$z1 ($dir)"
@@ -121,6 +131,10 @@ done < "$TMP"
 echo "✅ $made 개 · $D/clips/  (크레딧 0)"
 
 # 🔴 굽고 나서 **바로 잰다** — 정지 게이트가 ship-check 까지 미뤄지면 그때 전부 다시 굽는다
+if python3 -c "exit(0 if float('$ZOOM') == 0 else 1)"; then
+    echo "▶ 정지 검사 건너뜀 — ZOOM=0 은 정지가 형식이다 (ship-check 는 meta.clipMotion 으로 면제)"
+    exit 0
+fi
 echo "▶ 정지 검사 (ship-check 와 같은 임계 n=0.001 d=0.4)"
 bad=0
 while IFS=$'\t' read -r n _z0 _z1 _d csec; do
