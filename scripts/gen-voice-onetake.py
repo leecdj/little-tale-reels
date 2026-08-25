@@ -189,7 +189,7 @@ def edges_from(bounds, total):
 
 
 def speaker_of(cut, meta):
-    """이 컷을 누가 말하나 — 연구 카드는 **이야기 선생님**, 나머지는 `meta.speaker`.
+    """이 컷을 누가 말하나 — 연구 카드는 **연구 선생님**, 나머지는 `meta.speaker`.
 
     🔴 ADR-0047. «연구 구간 = 선생님 구간»은 ADR-0043 §2 가 이미 정해 둔 사실이라
     `rcard` 하나로 갈린다.
