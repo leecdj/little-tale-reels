@@ -94,7 +94,14 @@ function buildResearchTeaser(R, esc) {
   return '<div class="tease">' + bars + "</div>";
 }
 
-function buildResearchCard(R, esc, first, step) {
+/* 🔴 **인자 넷째·다섯째는 서로 다른 세션이 같은 날 같은 문제에 붙인 답이다** (2026-08-25).
+   둘 다 「연구 카드가 정지 화면이다」를 풀지만 **다루는 데이터가 다르다**:
+     `step` (ADR-0059 계열 · 먼저 심음) — `R.rows` 를 컷마다 한 행씩 켠다
+     `fill` (ADR-0065)                  — `R.bars` 를 0.36초에 차오르게 한다
+   카드는 `rows` 형이거나 `bars` 형이라 한 편에서 둘이 같이 도는 일이 없다.
+   🔴 순서를 바꾸지 않는다 — `step` 이 먼저 머지됐고 부르는 쪽이 이미 넷째로 넘긴다
+   (CLAUDE.md §커밋 위생 5 「먼저 심은 쪽을 살린다」). */
+function buildResearchCard(R, esc, first, step, fill) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
     return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
@@ -105,11 +112,25 @@ function buildResearchCard(R, esc, first, step) {
       "<p>" + esc(R.task.text || "").replace(/\*(.+?)\*/g, "<b>$1</b>").replace(/\n/g, "<br>") +
       "</p></div>"
     : "";
+  /* 🔴 **막대가 차오른다** (2026-08-25 · ADR-0065). `fill` 은 0~1 이고 기본은 1 이다.
+     왜: 연구 컷은 4~5초를 **한 장의 정지 화면**으로 버틴다 — 편에서 제일 안 움직이는
+     자리다. 레퍼런스(@benchmark_v)는 그 시간을 사람의 미세한 움직임으로 메우는데
+     우리에겐 그게 없다. 그래서 «답이 도착하는 순간»을 그림으로 만든다.
+     🔴 장식이 아니라 **의미**다 — 막대가 차는 동안 숫자도 같이 올라간다. 숫자만 있고
+     막대가 멈춰 있으면 둘이 다른 말을 한다.
+     🔴 `val` 이 숫자로 안 읽히면 **건드리지 않는다**(「현장 관찰」 같은 값이 있다). */
+  var _f = (typeof fill === "number" && fill >= 0 && fill < 1) ? fill : 1;
+  var _scale = function (s) {
+    var m = String(s == null ? "" : s).match(/^\s*(\d+(?:\.(\d+))?)/);
+    if (!m || _f === 1) return s;
+    var dec = m[2] ? m[2].length : 0;
+    return String(s).replace(m[1], (parseFloat(m[1]) * _f).toFixed(dec));
+  };
   var bars = (R.bars || []).map(function (b) {
     return '<div class="bar' + (b.tone === "mute" ? " mute" : "") + '"><div class="hd">' +
       '<span class="nm">' + esc(b.name) + " <i>" + esc(b.note || "") + "</i></span>" +
-      '<span class="vl">' + esc(b.val) + "</span></div>" +
-      '<div class="track"><em style="width:' + (Number(b.pct) || 0) + '%"></em></div></div>';
+      '<span class="vl">' + esc(_scale(b.val)) + "</span></div>" +
+      '<div class="track"><em style="width:' + ((Number(b.pct) || 0) * _f) + '%"></em></div></div>';
   }).join("");
   /* 🔴 연구 카드가 **컷마다 한 행씩 켜진다** (2026-08-25 · 울컥하는순간 편 사용자 반려
      「보드가 비워져 있잖아」 → 채운 뒤엔 「8.9초 동안 화면이 안 바뀐다」). 행을 한 번에 다
@@ -142,14 +163,18 @@ function buildResearchCard(R, esc, first, step) {
     (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
     '<div class="body">' + bars + rws + "</div>" +
     '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
-        /* 🔴 **원래 2D 흉상으로 되돌린다** (2026-08-25 사용자 지시 「우리가 쓰던 선생님
-       에셋으로」). ADR-0050 으로 3D 흉상을 만들어 끼웠는데 사용자가 원래 것을 골랐다.
-       근거 둘: ① **입 모션 자산(`teacher-bust-m1|m2.png`)이 이 2D 흉상 것**이라 짝이
-       맞는다 — 3D 로 가려면 입 모양 2장을 새로 만들어야 하고 자리도 다시 맞춰야 한다
-       ② 연구 카드는 **카드 안**이라 장면과 분리돼 있다 — 장면 화풍(3D)과 나란히 놓이는
-       게 아니라 판 위에 얹히므로 «합성»으로 안 읽힌다.
-       3D 흉상은 `3d/teacher-bust.png` 에 남겨 둔다 — 입 모션까지 만들 때 쓴다. */
-    '<img class="tchr" src="../assets/character/teacher-bust.png" alt="">' +
+        /* 🔴 **3D 흉상으로 간다** (2026-08-25 사용자 확정 · ADR-0064).
+       오전에 3D 를 끼웠다가 2D 로 되돌린 적이 있다. 되돌린 이유는 «화풍»이 아니라
+       **그 3D 가 마음에 안 들어서**였다(사용자 정정). 다시 구우면서 세 가지를 고쳤다:
+       ① 안경을 되살렸다 — 2D 원본엔 검은 뿔테가 있는데 3D 판에서 빠져 **인물이 갈려
+          있었다**(3D 를 만들 때 규격 «글자»를 따랐고 실제 에셋은 안경을 쓰고 있었다)
+       ② 표정을 데웠다 — 다문 입·각진 어깨 → 눈웃음·이가 살짝 보이는 미소·내린 어깨
+       ③ 입 모션 2장을 3D 로 새로 만들었다(`3d/teacher-bust-m1|m2.png`)
+       🔴 입 모션은 **오프라인에서 갈아끼운다** — 생성본 두 장을 그대로 쓰면 피부 톤이
+          미세하게 달라 오려 붙인 사각형이 그대로 보인다(실측: 테두리 색차 45~67/765).
+          그래서 «원본 + 입 부분만 깃털 블렌딩»으로 구워, **상자 밖 픽셀이 원본과 완전히
+          같다.** 그러면 CSS 가 어떤 사각형을 오려도 이음매가 없다. 만드는 법은 ADR-0064. */
+    '<img class="tchr" src="../assets/character/3d/teacher-bust.png" alt="">' +
     (first ? '<div class="tlab">연구 선생님</div>' : "");
 }
 

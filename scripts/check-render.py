@@ -511,6 +511,14 @@ def check_reel(folder):
                 _ls = _ls if isinstance(_ls, list) else [_ls]
                 for _j in range(max(len(_ls), 1)):
                     rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+            # 🔴 **막대 차오름 프레임도 연구 프레임이다** (2026-08-25 · ADR-0065).
+            #    `f-bars-1|2|3.png` 는 첫 선명한 연구 컷 첫 줄을 **채움만 바꿔** 구운
+            #    같은 화면이다. 여기 안 넣으면 대본에 없는 이름이라 일반 규칙으로 떨어져
+            #    「덩어리가 3개」로 반려된다(실측 2026-08-25 — 게이트가 제대로 잡았다).
+            #    🔴 건너뛰지 않고 **연구 프레임과 같은 규격으로** 본다 — 본편에 실제로
+            #    얹히는 그림이라 검사를 면제할 이유가 없다.
+            if any(_c.get("rcard") and not _c.get("rpeek") for _c in _cuts):
+                rcard_frames.update({"f-bars-1.png", "f-bars-2.png", "f-bars-3.png"})
             # 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). 템플릿이 티저를 안 그리므로
             #    게이트도 기대하면 안 된다 — 안 고치면 «덩어리가 2개인데 3개를 기대»해서
             #    멀쩡한 프레임 14장이 막힌다(실측). 규칙을 폐기할 땐 **그 규칙이 만든
@@ -802,6 +810,16 @@ def check_reel(folder):
         #    상수가 아니라 **이 프레임에서 실제로 잰 제목 띠**를 뺀다(bands[0]) — CSS 를 옮겨도 안 깨진다.
         if bands:
             emph[bands[0][0]:bands[0][1] + 1, :] = False
+        # 🔴 **연구 카드에도 코랄이 있다** — 저널 점(`.jr b`)·수치(`.bar .vl` #D65A34)·
+        #    강조 행(`.rw.hi .n`). 카드는 자막 «위»에 통째로 있으므로 자막 밴드 위를
+        #    전부 뺀다 (2026-08-24 실측: y574~584 의 저널 점이 여섯 프레임을 반려시켰다).
+        #    🔴 병합에서 이 블록만 사라졌었다 (2026-08-25 실측 — brTitle·TTL_Y2_MAX 에 이어
+        #    «쓰는 쪽과 정의가 갈라지는» 세 번째 자리. 연구 프레임 11장이 y594 저널 점으로 막혔다).
+        #    🔴 원본은 `04` 세션의 `feat/reel-continue` (ab53d77) 다 — 여기로 옮겨 심는다.
+        #    막대 차오름 프레임(ADR-0065)도 `rcard_frames` 에 있어 같이 면제된다:
+        #    막대 자체가 코랄이라 이 블록이 없으면 세 장이 통째로 반려된다(실측).
+        if p in rcard_frames:
+            emph[0:CAP_BOTTOM_RC - CAP_H_MAX, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
