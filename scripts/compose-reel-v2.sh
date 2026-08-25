@@ -40,6 +40,10 @@ def dur(p):
     return float(o.strip() or 0)
 
 rows = []
+# 🔴 «막대가 차오르는» 컷은 **첫 선명한 연구 컷 하나**다 (2026-08-25 · ADR-0065).
+#    예고 컷(rpeek)은 보드가 흐린 자리라 거기서 차오르면 아무도 못 본다.
+#    두 번째 연구 컷부터 또 차오르면 «답이 도착하는 순간»이 반복이 되어 값이 떨어진다.
+_bars_cut = next((c["n"] for c in sb["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
 for c in sb["cuts"]:
     n = c["n"]
     lines = c.get("vo") or []
@@ -54,7 +58,8 @@ for c in sb["cuts"]:
                      "frame": str(f), "voice": str(v),
                      "sec": round(dur(v) + gap, 3),
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
-                     "shiftY": int(c.get("shiftY") or 0)})
+                     "shiftY": int(c.get("shiftY") or 0),
+                     "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -71,9 +76,9 @@ N=$(python3 -c "import json;print(len(json.load(open('$W/rows.json'))))")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0)")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
     # 🔴 클립 **끝에서** SEC 만큼 떼어 쓴다 — 움직임이 뒤에 몰려 있다
@@ -97,12 +102,31 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0)")
     #    3단 순환: 다문(원본) → 반쯤(m1) → 활짝(m2) → 반쯤(m1). 한 바퀴 0.30초.
     #    🔴 연구 컷에만 붙인다 — 말이 없는데 입이 움직이면 더 이상하다.
     M1="$DIR/frames/f-mouth-m1.png"; M2="$DIR/frames/f-mouth-m2.png"
+    # 🔴 **막대가 차오른다** (2026-08-25 · ADR-0065). 첫 선명한 연구 컷 **첫 줄**의
+    #    앞머리 0.36초 동안 채움 0.15 → 0.45 → 0.75 를 얹고 그 뒤는 기준 프레임(=100%)이다.
+    #    `f-bars-*.png` 는 그 프레임을 채움만 바꿔 구운 **같은 화면**이라 다른 데가 안 튄다.
+    #    🔴 입 모션보다 **먼저** 얹는다 — 순서를 바꾸면 막대 프레임이 입을 덮어
+    #    앞머리 0.36초 동안 입이 멈춘다(그 자리가 말이 시작되는 자리다).
+    B1="$DIR/frames/f-bars-1.png"; B2="$DIR/frames/f-bars-2.png"; B3="$DIR/frames/f-bars-3.png"
+    BARSOK=0
+    [ "$BARSIN" = "1" ] && [ -f "$B1" ] && [ -f "$B2" ] && [ -f "$B3" ] && BARSOK=1
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       P=0.30
+      if [ "$BARSOK" = "1" ]; then
+        BIN="-loop 1 -t $SEC -i $B1 -loop 1 -t $SEC -i $B2 -loop 1 -t $SEC -i $B3"
+        BFC="[b][4:v]overlay=0:0:enable='lt(t,0.12)'[bb1];\
+[bb1][5:v]overlay=0:0:enable='between(t,0.12,0.24)'[bb2];\
+[bb2][6:v]overlay=0:0:enable='between(t,0.24,0.36)'[bs];"
+        BSRC="bs"
+      else
+        BIN=""; BFC=""; BSRC="b"
+      fi
+      # shellcheck disable=SC2086
       ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -loop 1 -t "$SEC" -i "$M1" \
-             -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" -filter_complex \
+             -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" $BIN -filter_complex \
         "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[b];\
-[b][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
+$BFC\
+[$BSRC][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
 [m1][2:v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
 [m2][3:v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
         -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1

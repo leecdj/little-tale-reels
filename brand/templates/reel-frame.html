@@ -85,7 +85,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      올라앉았다**(실측). 그리고 의미로도 여기가 맞다: 예고는 «저 사람 누구지»를 남겨두는
      자리고, 이름을 대는 건 실제로 설명을 시작할 때다. */
   const _rc1 = (d.cuts || []).findIndex(x => x.rcard && !x.rpeek);
-  const rcard = (i) => buildResearchCard(R, esc, i === _rc1);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 `?bars=<0~1>` — 막대가 차오르는 중간 프레임을 굽는 스위치 (ADR-0065).
+     새 렌더 경로를 만들지 않는다. 기존 `?from=&count=` 로 그 프레임 하나만 찍고
+     여기서 채움만 바꾼다 — 경로가 둘이 되면 «미리보기와 실물이 갈리는» 그 사고다. */
+  const BARSF = Q.get("bars") === null ? 1 : parseFloat(Q.get("bars"));
+  const rcard = (i) => buildResearchCard(R, esc, i === _rc1, BARSF);   /* 원본 = brand/reel-frame.js */
   /* 🔴 티저는 **첫 연구 컷 앞의 모든 컷**에 붙는다 (2026-08-24 · ADR-0048 §3).
      `_rc1 < 0`(연구 컷이 없는 옛 편)이면 아무 데도 안 붙는다 — 재고가 안 깨진다. */
   /* 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). ADR-0048 §3 이 채택했던 «첫 프레임

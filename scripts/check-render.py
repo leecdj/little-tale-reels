@@ -438,6 +438,14 @@ def check_reel(folder):
                 _ls = _ls if isinstance(_ls, list) else [_ls]
                 for _j in range(max(len(_ls), 1)):
                     rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+            # 🔴 **막대 차오름 프레임도 연구 프레임이다** (2026-08-25 · ADR-0065).
+            #    `f-bars-1|2|3.png` 는 첫 선명한 연구 컷 첫 줄을 **채움만 바꿔** 구운
+            #    같은 화면이다. 여기 안 넣으면 대본에 없는 이름이라 일반 규칙으로 떨어져
+            #    「덩어리가 3개」로 반려된다(실측 2026-08-25 — 게이트가 제대로 잡았다).
+            #    🔴 건너뛰지 않고 **연구 프레임과 같은 규격으로** 본다 — 본편에 실제로
+            #    얹히는 그림이라 검사를 면제할 이유가 없다.
+            if any(_c.get("rcard") and not _c.get("rpeek") for _c in _cuts):
+                rcard_frames.update({"f-bars-1.png", "f-bars-2.png", "f-bars-3.png"})
             # 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). 템플릿이 티저를 안 그리므로
             #    게이트도 기대하면 안 된다 — 안 고치면 «덩어리가 2개인데 3개를 기대»해서
             #    멀쩡한 프레임 14장이 막힌다(실측). 규칙을 폐기할 땐 **그 규칙이 만든

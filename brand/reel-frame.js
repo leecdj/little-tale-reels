@@ -90,7 +90,7 @@ function buildResearchTeaser(R, esc) {
   return '<div class="tease">' + bars + "</div>";
 }
 
-function buildResearchCard(R, esc, first) {
+function buildResearchCard(R, esc, first, fill) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
     return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
@@ -101,11 +101,25 @@ function buildResearchCard(R, esc, first) {
       "<p>" + esc(R.task.text || "").replace(/\*(.+?)\*/g, "<b>$1</b>").replace(/\n/g, "<br>") +
       "</p></div>"
     : "";
+  /* 🔴 **막대가 차오른다** (2026-08-25 · ADR-0065). `fill` 은 0~1 이고 기본은 1 이다.
+     왜: 연구 컷은 4~5초를 **한 장의 정지 화면**으로 버틴다 — 편에서 제일 안 움직이는
+     자리다. 레퍼런스(@benchmark_v)는 그 시간을 사람의 미세한 움직임으로 메우는데
+     우리에겐 그게 없다. 그래서 «답이 도착하는 순간»을 그림으로 만든다.
+     🔴 장식이 아니라 **의미**다 — 막대가 차는 동안 숫자도 같이 올라간다. 숫자만 있고
+     막대가 멈춰 있으면 둘이 다른 말을 한다.
+     🔴 `val` 이 숫자로 안 읽히면 **건드리지 않는다**(「현장 관찰」 같은 값이 있다). */
+  var _f = (typeof fill === "number" && fill >= 0 && fill < 1) ? fill : 1;
+  var _scale = function (s) {
+    var m = String(s == null ? "" : s).match(/^\s*(\d+(?:\.(\d+))?)/);
+    if (!m || _f === 1) return s;
+    var dec = m[2] ? m[2].length : 0;
+    return String(s).replace(m[1], (parseFloat(m[1]) * _f).toFixed(dec));
+  };
   var bars = (R.bars || []).map(function (b) {
     return '<div class="bar' + (b.tone === "mute" ? " mute" : "") + '"><div class="hd">' +
       '<span class="nm">' + esc(b.name) + " <i>" + esc(b.note || "") + "</i></span>" +
-      '<span class="vl">' + esc(b.val) + "</span></div>" +
-      '<div class="track"><em style="width:' + (Number(b.pct) || 0) + '%"></em></div></div>';
+      '<span class="vl">' + esc(_scale(b.val)) + "</span></div>" +
+      '<div class="track"><em style="width:' + ((Number(b.pct) || 0) * _f) + '%"></em></div></div>';
   }).join("");
   var rws = (R.rows || []).map(function (r) {
     return '<div class="rw' + (r.hi ? " hi" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +

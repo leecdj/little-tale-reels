@@ -154,7 +154,8 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 #    🔴 나중 단계가 따로 굽는 것(입 모션·CTA 맥박)은 지우지 않는다.
 if [ "${N:-0}" -ge 1 ]; then
   KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
-          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n')"
+          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n'
+          printf 'f-bars-1.png\nf-bars-2.png\nf-bars-3.png\n')"
   for f in "$OUT"/f-*.png; do
     [ -e "$f" ] || continue
     b="$(basename "$f")"
@@ -325,6 +326,42 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
     mv "$SHOT" "$OUT/f-mouth-$MV.png"
   done
   echo "   👄 입 모션 프레임 2장"
+fi
+
+# 🔴 막대 차오름 프레임 (2026-08-25 · ADR-0065) — 첫 «선명한» 연구 컷 첫 줄을
+#    채움 0.15 / 0.45 / 0.75 로 세 장 더 굽는다. 합성이 그 컷 앞머리 0.36초에 얹는다.
+#    🔴 입 모션·CTA 조각과 달리 이건 **대본에 달려 있다**(카드 내용이 바뀌면 그림이 바뀐다).
+#    그래서 `SKIP_ASSETS`(CSS 해시) 로 가르지 않고 **기준 프레임보다 낡았는지**로 본다 —
+#    낡은 산출물이 게이트를 통과하는 자리를 하나 더 만들지 않는다.
+BIDX="$(NAMES="$NAMES" python3 - "$SRC" <<'PYB'
+import json, os, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+tgt = next((c["n"] for c in d["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
+if tgt is None: sys.exit(0)
+names = os.environ["NAMES"].split()
+key = f"{tgt}-0"
+print(names.index(key) if key in names else "", end="")
+PYB
+)"
+if [ -n "$BIDX" ]; then
+  BASEF="$OUT/f-$(printf '%s' "$NAMES" | tr ' ' '\n' | sed -n "$((BIDX + 1))p").png"
+  if [ ! -f "$OUT/f-bars-3.png" ] || [ "$BASEF" -nt "$OUT/f-bars-1.png" ]; then
+    k=1
+    for BF in 0.15 0.45 0.75; do
+      rm -rf "$UDD"; SHOT="/tmp/lt-bars-$$-$k.png"
+      perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+        --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+        --default-background-color=00000000 \
+        --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+        --virtual-time-budget=12000 --screenshot="$SHOT" \
+        "http://localhost:$PORT/$RUN/_rfview.html?from=$BIDX&count=1&bars=$BF" >/dev/null 2>&1 || true
+      [ -f "$SHOT" ] || { echo "❌ 막대 프레임 렌더 실패 ($BF)"; exit 1; }
+      mv "$SHOT" "$OUT/f-bars-$k.png"; k=$((k + 1))
+    done
+    echo "   📊 막대 차오름 프레임 3장 (기준 $(basename "$BASEF"))"
+  else
+    echo "   ♻︎ 막대 차오름 프레임 그대로"
+  fi
 fi
 
 # 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
