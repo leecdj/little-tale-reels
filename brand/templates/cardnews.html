@@ -987,7 +987,9 @@
    * 읽히는 근거: 어두운 밤 장면 + 흰 글자 + 이중 그림자. 스크림(전면 반투명 막)을 깔지
    * 않는다 — 깔면 그림이 탁해지고, 그러면 이 형식을 쓸 이유가 없어진다. 대신 글자 뒤에만
    * 국소 그라데이션을 둔다. */
-  .slide.scene { padding: 0; }
+  /* 🔴 margin:0 이 필수다 — 본문 그림용 옛 `.scene` 클래스(list·script 장 삽화, margin 14/18px)와
+   * 이름이 겹쳐서, 슬라이드가 14px 내려앉아 캔버스 위에 흰 띠가 생겼다 (2026-08-25 실측). */
+  .slide.scene { padding: 0; margin: 0; }
   .slide.scene .bgart { position: absolute; inset: 0; width: 100%; height: 100%;
                         object-fit: cover; display: block; }
   /* 글자 뒤 국소 어둠 — 위/아래 두 방향만. 그림 한가운데는 건드리지 않는다 */
