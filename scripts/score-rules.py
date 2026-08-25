@@ -33,7 +33,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SCORECARD = ROOT / "docs" / "SCORECARD.md"
 SWIPE_FILE = ROOT / "docs" / "SWIPE-FILE.md"
 
-MAX_TIER1_RULES = 12  # SCORECARD 지속 규칙 2
+# 🔴 12 → 15 (2026-08-25 사용자 확정). 13번째 규칙이 들어오며 상한에 걸렸는데,
+#    「가장 오래된 미판정 규칙을 내려라」로 푸는 대신 **상한을 열기로** 했다.
+# 🔴 이 값은 `docs/SCORECARD.md` 「지속 규칙 2」와 **계약 관계**다 — 한쪽만 고치면
+#    문서와 기계가 다른 말을 하고, 그때 사람은 문서를 믿는다(기계는 조용하니까).
+MAX_TIER1_RULES = 15  # SCORECARD 지속 규칙 2 — 문서와 같이 움직인다
 
 # 상태 어휘 — SCORECARD "상태 어휘" 절과 계약 관계다. 여기를 고치면 문서도 고친다.
 WIRED = "✅배선됨"

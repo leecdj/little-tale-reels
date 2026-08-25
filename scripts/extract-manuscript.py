@@ -36,6 +36,15 @@ FIELDS = {
     "comic":     ["kicker", "title", "lines"],
     "stat":      ["big", "label", "caption"],
     "big":       ["line", "sub"],
+    # 🔴 아래 넷은 2026-08-25 에 등재했다. 렌더 템플릿(cardnews.html)은 16종을 아는데
+    #    여기는 12종만 알아서, 그 타입을 쓴 편 5개가 **원고 게이트에 아예 못 올라갔다**
+    #    (종료 코드 2). 검사기가 «실패»가 아니라 헛돈 게 아니라 아예 멈춰 선 경우다.
+    #    👉 새 장 타입을 만들면 **여기와 렌더 둘 다** 고친다. 한쪽만 고치면 조용히 갈린다
+    #       (scripts/check-harness.py ② 목록 계약이 이 어긋남을 본다).
+    "top5":      ["title", "items", "foot"],
+    "paper":     ["kicker", "title", "lead", "foot"],
+    "screen":    ["kicker", "title"],
+    "sheet":     ["kicker", "title", "groups", "foot"],
     # scene 은 전면 장면 + 겹쳐 쓴 대사다 (2026-08-25 벤치마크 이식 편).
     # lines 는 [{at, who, text}] 라 field_lines 의 dict 갈래(text)로 뽑힌다.
     # foot(연구 각주)도 독자가 읽는 산문이라 같이 뽑는다 — 심판이 근거 줄까지 이어 읽어야
@@ -95,6 +104,17 @@ def field_lines(value):
                 name, text = clean(item.get("name", "")), clean(item.get("text", ""))
                 if text:
                     out.append(f"{name}: {text}" if name else text)
+                    continue
+                # 🔴 `sheet.groups` 는 모양이 다르다 — {step,name,rule,lines} 다 (2026-08-25).
+                #    `text` 가 없어서 위 분기가 **아무것도 안 내보내고 조용히 넘어갔고**,
+                #    그러면 장이 통째로 비어 「뽑힌 원고가 없어요」로 죽는다. 심판이 읽어야
+                #    하는 건 이름·규칙·대사 줄 전부다.
+                for key in ("name", "rule"):
+                    v = clean(item.get(key, ""))
+                    if v:
+                        out.append(v)
+                for key in ("lines", "items"):
+                    out += field_lines(item.get(key, ""))
         return out
     return []
 
