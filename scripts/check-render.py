@@ -810,6 +810,16 @@ def check_reel(folder):
         #    상수가 아니라 **이 프레임에서 실제로 잰 제목 띠**를 뺀다(bands[0]) — CSS 를 옮겨도 안 깨진다.
         if bands:
             emph[bands[0][0]:bands[0][1] + 1, :] = False
+        # 🔴 **연구 카드에도 코랄이 있다** — 저널 점(`.jr b`)·수치(`.bar .vl` #D65A34)·
+        #    강조 행(`.rw.hi .n`). 카드는 자막 «위»에 통째로 있으므로 자막 밴드 위를
+        #    전부 뺀다 (2026-08-24 실측: y574~584 의 저널 점이 여섯 프레임을 반려시켰다).
+        #    🔴 병합에서 이 블록만 사라졌었다 (2026-08-25 실측 — brTitle·TTL_Y2_MAX 에 이어
+        #    «쓰는 쪽과 정의가 갈라지는» 세 번째 자리. 연구 프레임 11장이 y594 저널 점으로 막혔다).
+        #    🔴 원본은 `04` 세션의 `feat/reel-continue` (ab53d77) 다 — 여기로 옮겨 심는다.
+        #    막대 차오름 프레임(ADR-0065)도 `rcard_frames` 에 있어 같이 면제된다:
+        #    막대 자체가 코랄이라 이 블록이 없으면 세 장이 통째로 반려된다(실측).
+        if p in rcard_frames:
+            emph[0:CAP_BOTTOM_RC - CAP_H_MAX, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())

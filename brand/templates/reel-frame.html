@@ -21,6 +21,14 @@ html,body{background:transparent}
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const fmt=s=>esc(s).replace(/\/\//g,"<br>").replace(/==(.+?)==/g,"<em>$1</em>")
                    .replace(/\[\[(.+?)\]\]/g,"<em>$1</em>");
+/* 🔴 커버 제목 — **정의가 사라진 채 호출만 남아 있었다** (2026-08-25 · PR #14 병합 사고).
+   `buildTitle()` 을 공용 파일로 옮기면서 커버가 여전히 부르던 이 헬퍼를 같이 지웠고,
+   `ReferenceError` 로 **커버 프레임이 통째로 빈 채** 나갔다(실측: cover.png 백지).
+   🔴 커버는 게이트 사각지대다 — `f-cover` 는 R11-1(불투명)만 받고 본문 게이트가 안 본다.
+   그런데 커버는 «영상 첫 1초 + 피드 그리드 썸네일»이라 깨지면 제일 크게 보인다.
+   `//` 는 줄바꿈, `==강조==` 는 코랄 — CSS 가 이미 `.frame.ov .t em`·`.frame.v .t em` 을
+   그 색으로 잡아두고 있어서 둘 다 열어야 한다. `esc()` 를 **먼저** 건다(주입 방어). */
+const brTitle=t=>esc(t).replace(/\/\//g,"<br>").replace(/==([^=]+)==/g,"<em>$1</em>");
 
 /* 🔴 프레임을 **구간으로 나눠** 찍는다 (2026-08-18).
    세로로 다 쌓아 한 번에 찍었더니 23장(=44,160px)에서 Chrome 스크린샷이 잘렸다 —
