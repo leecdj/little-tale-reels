@@ -48,7 +48,11 @@ function buildListPanel(ranked, meta, cur, full, esc) {
    🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
 function buildTitle(m, esc) {
   if (!m || !m.title) return "";
-  var parts = esc(m.title).split("//").map(function (x) { return x.trim(); })
+  /* 🔴 `==강조==` 를 연다 (2026-08-24 사용자 «3가지는 강조되도록 주황색으로»).
+     자막의 부분 개방(ADR-0034 ④)과 같은 표시·같은 색이고 바뀌는 건 **색 하나**다.
+     `esc()` 를 **먼저** 걸고 나서 치환한다 — 순서를 바꾸면 주입이 열린다. */
+  var parts = esc(m.title).replace(/==([^=]+)==/g, "<em>$1</em>")
+                          .split("//").map(function (x) { return x.trim(); })
                           .filter(function (x) { return x; });
   var main = parts.pop();
   var lead = parts.length ? '<span class="lead">' + parts.join(" ") + "</span>" : "";
@@ -90,7 +94,14 @@ function buildResearchTeaser(R, esc) {
   return '<div class="tease">' + bars + "</div>";
 }
 
-function buildResearchCard(R, esc, first, fill) {
+/* 🔴 **인자 넷째·다섯째는 서로 다른 세션이 같은 날 같은 문제에 붙인 답이다** (2026-08-25).
+   둘 다 「연구 카드가 정지 화면이다」를 풀지만 **다루는 데이터가 다르다**:
+     `step` (ADR-0059 계열 · 먼저 심음) — `R.rows` 를 컷마다 한 행씩 켠다
+     `fill` (ADR-0065)                  — `R.bars` 를 0.36초에 차오르게 한다
+   카드는 `rows` 형이거나 `bars` 형이라 한 편에서 둘이 같이 도는 일이 없다.
+   🔴 순서를 바꾸지 않는다 — `step` 이 먼저 머지됐고 부르는 쪽이 이미 넷째로 넘긴다
+   (CLAUDE.md §커밋 위생 5 「먼저 심은 쪽을 살린다」). */
+function buildResearchCard(R, esc, first, step, fill) {
   if (!R) return "";
   var tiles = (R.tiles || []).map(function (t) {
     return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
@@ -121,8 +132,17 @@ function buildResearchCard(R, esc, first, fill) {
       '<span class="vl">' + esc(_scale(b.val)) + "</span></div>" +
       '<div class="track"><em style="width:' + ((Number(b.pct) || 0) * _f) + '%"></em></div></div>';
   }).join("");
-  var rws = (R.rows || []).map(function (r) {
-    return '<div class="rw' + (r.hi ? " hi" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +
+  /* 🔴 연구 카드가 **컷마다 한 행씩 켜진다** (2026-08-25 · 울컥하는순간 편 사용자 반려
+     「보드가 비워져 있잖아」 → 채운 뒤엔 「8.9초 동안 화면이 안 바뀐다」). 행을 한 번에 다
+     그리면 연구 구간 내내 화면이 정지다 — 자막만 바뀐다. `step` 이 오면 그 수만큼만 켠다.
+     🔴 `step` 이 없으면(undefined) **전부 켠다** — 기존 편은 동작이 안 바뀐다. */
+  var _rows = R.rows || [];
+  var _shown = (typeof step === "number" && step >= 0)
+    ? Math.min(step + 1, _rows.length) : _rows.length;
+  var rws = _rows.map(function (r, ri) {
+    var _off = ri >= _shown;
+    var _hi = _off ? false : (typeof step === "number" ? ri === _shown - 1 : r.hi);
+    return '<div class="rw' + (_hi ? " hi" : "") + (_off ? " off" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +
       (r.items || []).map(function (it) {
         return "<i><span class=\"mk" + (it.ok ? "" : " no") + "\">" + (it.ok ? "O" : "X") +
                "</span>" + esc(it.t) + "</i>";

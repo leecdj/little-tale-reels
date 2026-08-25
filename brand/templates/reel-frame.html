@@ -71,8 +71,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      판이 **빈 칸 다섯 줄**로 나갔다. 정작 「다섯을 다 봤다」를 보여줘야 할 자리다.
      훅·약속 컷도 rank 가 없지만 거기선 비어 있는 게 맞다(아직 안 봤으니까) — 그래서
      «마지막 컷인가»로 가른다. */
-  const listPanel = (cur, full) =>
-    buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 `meta.listPanel: "onCall"` — 판을 **호명 컷에만** 띄운다 (2026-08-25 사용자 확정 A안).
+     왜: 판이 왼쪽 62%를 상시 덮어 그림이 안 보인다는 반려. 항목이 3컷인 `compare` 골격에서는
+     판이 편의 2/3 를 가린다. 호명 컷에만 띄우면 그림 보이는 시간이 3배가 되고, 판이
+     나타났다 사라지는 것 자체가 화면 변화가 된다(정지 구간도 같이 줄어든다).
+     🔴 훅·약속(빈 판 = 「이만큼 남았다」 고리)과 마지막 다 찬 판은 **그대로 둔다** — 그 둘은
+     판이 일을 하는 자리다. 필드가 없으면 전부 띄운다(기존 편 불변). */
+  const _panelOnCall = String(m.listPanel || "") === "onCall";
+  const _callCuts = new Set();   /* 항목마다 «첫 컷»의 n — 호명 컷이다 */
+  {
+    const _seenRank = new Set();
+    (d.cuts || []).forEach(c => {
+      if (c.rank && !_seenRank.has(c.rank)) { _seenRank.add(c.rank); _callCuts.add(c.n); }
+    });
+  }
+  const listPanel = (cur, full, n) =>
+    (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
+      : buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
 
   /* 🔴 연구 카드 — F3 정보성 전용 (2026-08-22 · ADR-0043). `meta.research` 에서 조립한다.
@@ -85,11 +100,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      올라앉았다**(실측). 그리고 의미로도 여기가 맞다: 예고는 «저 사람 누구지»를 남겨두는
      자리고, 이름을 대는 건 실제로 설명을 시작할 때다. */
   const _rc1 = (d.cuts || []).findIndex(x => x.rcard && !x.rpeek);
+  /* 🔴 연구 컷의 «몇 번째인가»를 넘긴다 — 카드가 행을 하나씩 켠다 (2026-08-25).
+     예고(rpeek)는 세지 않는다: 흐린 판을 미리 보여주는 자리라 행이 켜지면 안 된다. */
+  const _rcSeq = (d.cuts || []).filter(x => x.rcard && !x.rpeek).map(x => d.cuts.indexOf(x));
   /* 🔴 `?bars=<0~1>` — 막대가 차오르는 중간 프레임을 굽는 스위치 (ADR-0065).
      새 렌더 경로를 만들지 않는다. 기존 `?from=&count=` 로 그 프레임 하나만 찍고
-     여기서 채움만 바꾼다 — 경로가 둘이 되면 «미리보기와 실물이 갈리는» 그 사고다. */
+     여기서 채움만 바꾼다 — 경로가 둘이 되면 «미리보기와 실물이 갈리는» 그 사고다.
+     🔴 위 `step`(행 점등)과 **다른 축**이다 — 그건 `R.rows`, 이건 `R.bars` 를 만진다.
+     한 카드가 둘 다 갖지 않으므로 같이 넘겨도 서로 안 밟는다. */
   const BARSF = Q.get("bars") === null ? 1 : parseFloat(Q.get("bars"));
-  const rcard = (i) => buildResearchCard(R, esc, i === _rc1, BARSF);   /* 원본 = brand/reel-frame.js */
+  const rcard = (i) => buildResearchCard(R, esc, i === _rc1, _rcSeq.indexOf(i), BARSF);   /* 원본 = brand/reel-frame.js */
   /* 🔴 티저는 **첫 연구 컷 앞의 모든 컷**에 붙는다 (2026-08-24 · ADR-0048 §3).
      `_rc1 < 0`(연구 컷이 없는 옛 편)이면 아무 데도 안 붙는다 — 재고가 안 깨진다. */
   /* 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). ADR-0048 §3 이 채택했던 «첫 프레임
@@ -154,7 +174,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
             사용자 지적: 「보드는 블러 처리하기로 했잖아 그게 시스템에 없었니?」 */
       frames.push(c.rcard || c.rpeek
         ? `<div class="frame s rc${c.rpeek ? " peek" : ""}">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
-        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || 0, isLast)}` +
+        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || 0, isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
     });
   });
@@ -225,7 +245,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        ⚠️ 아래 `.frame v`(인스타 썸네일 카드)에는 **그대로 둔다** — 거긴 불투명 카드라
           읽히고, 피드 그리드에서 브랜드가 보이는 자리는 거기다 (check-brand.sh ②가
           `class="b">Little Tale<` 를 한 곳 이상 요구한다). */
-    frames.push(`<div class="frame ov"><div class="t">${esc(covT)}</div>
+    frames.push(`<div class="frame ov"><div class="t">${brTitle(covT)}</div>
       <div class="rule"></div></div>`);
   }
 
@@ -233,7 +253,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     const cov = ((d.cuts && d.cuts[0]) || {}).img || "";
     frames.push(`<div class="frame v">
       ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-      <div class="t">${esc(covT)}</div>
+      <div class="t">${brTitle(covT)}</div>
       <div class="rule"></div>
       <div class="b">Little Tale</div>
     </div>`);

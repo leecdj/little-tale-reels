@@ -248,9 +248,19 @@ t "닫힌 착지에는 S31 이 안 돈다" \
   "$(run "$(mk L_off 'd["meta"]["landQ"]="이건 안 읽힌다"')" | grep -c 'S31')" "^0$"
 
 t "제목 누락을 잡는다"          "$(run "$(mk t_none 'd["meta"].pop("title")')")"  "S20 meta.title 누락"
-t "한 줄을 넘는 제목을 잡는다"   "$(run "$(mk t_long 'd["meta"]["title"]="엄마는 내가 없을 때 도대체 뭐 하고 있어?"')")" \
-  "S20 meta.title 이"
-t "16자 제목은 통과한다"        "$(run "$(mk t_ok   'd["meta"]["title"]="엄마는 내가 없을 때 뭐 해?"')")" "계약 통과"
+# 🔴 픽스처 날짜를 **신설일 뒤로** 둔다 (2026-08-25 · ADR-0049). mk() 기본값 2026-08-20 은
+#    S20 소급 면제에 걸려 이 네 건이 «통과»만 하고 아무것도 검사하지 않고 있었다.
+t "한 줄 제목이 길면 잡는다"     "$(run "$(mk t_long 'd["meta"]["title"]="엄마는 내가 없을 때 뭐 해 3가지"' 2026-08-25)")" \
+  "S20 meta.title 이 .*자 — 한 줄로 쓰면"
+# 🔴 제목 두 줄 (2026-08-24 · TITLE_LINES · `//`). 줄마다 재고, 상한이 8cqw 기준으로 낮아진다.
+# 🔴 «계약 통과»로 재지 않는다 — 2026-08-25 픽스처는 S59·S61(연구 착지·예고)도 같이 걸려서
+#    제목과 무관한 실패가 섞인다. S20 이 **안 뜨는가**만 본다 (S31 테스트와 같은 방식).
+t "두 줄 제목은 통과한다 (S20)"   "$(run "$(mk t_two  'd["meta"]["title"]="엄마는 내가 없을 때//몰랐던 3가지"' 2026-08-25)" | grep -c 'S20')" "^0$"
+t "앞줄이 길면 잡는다 (S20)"      "$(run "$(mk t_two_long 'd["meta"]["title"]="엄마는 내가 없을 때 도대체//몰랐던 3가지"' 2026-08-25)")" "S20 제목 앞줄이"
+t "세 줄 제목을 잡는다"           "$(run "$(mk t_three 'd["meta"]["title"]="엄마는//없을 때//몰랐던 3가지"' 2026-08-25)")" "S20 meta.title 이 3줄"
+t "강조 표시는 글자수에서 뺀다"    "$(run "$(mk t_emph 'd["meta"]["title"]="==몰랐던 3가지=="' 2026-08-25)" | grep -c 'S20')" "^0$"
+# 🔴 신설일 이전 재고는 옛 한 줄 상한(TITLE_MAX 18)으로 본다 — 소급 안 한다
+t "신설일 이전 16자 제목은 면제"  "$(run "$(mk t_ok   'd["meta"]["title"]="엄마는 내가 없을 때 뭐 해?"' 2026-08-20)")" "계약 통과"
 
 t "폭로 컷이 없으면 잡는다"      "$(run "$(mk r_none 'for c in cuts: c.pop("reveal", None)')")" "S21 reveal: true 컷이 없다"
 
@@ -427,12 +437,21 @@ t "폭로 누락은 거울과 별개다"    "$(run "$(mk r_only 'for c in cuts: 
 echo "▶ 자막 1종 (S13·S14 — §5)"
 # 🔴 한계는 **글자수가 아니라 글자폭**이다 (2026-08-17). 한글 1.0 · 공백 0.35 · 라틴 0.55.
 #    실측 한계가 「공백 없이 19자 · 공백 포함 21자」로 갈렸던 이유가 이것이었다.
-# 🔴 상한이 19 → 15 로 내려갔다 (2026-08-24 · ADR-0051). 경계값도 같이 내려온다 —
-#    옛 테스트는 «새 상한을 못 지키는» 게 아니라 **옛 상한을 지키고 있었다**(S4 때와 같다).
-t "공백 없는 15자를 잡는다" \
-  "$(run "$(mk c_long 'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정말"')")" "S13 컷2.*자막 폭"
-t "공백 없는 14자는 통과한다" \
-  "$(run "$(mk c_ok   'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정"')")" "계약 통과"
+# 🔴 상한이 19 → 15 → 14 로 내려갔다가 **27 로 열렸다** (2026-08-25 · ADR-0061 §3).
+#    한 줄에 앉는 폭이 13.5 인 건 사실이지만, 넘으면 «두 줄로 꺾인다»는 결과이지 결함이
+#    아니다. 경계값도 같이 올라간다 — 옛 테스트는 «새 상한을 못 지키는» 게 아니라
+#    **옛 상한을 지키고 있었다**(S4 때와 같다).
+# 🔴 mk() 기본 픽스처는 2026-08-20 — **신설일(CAP_WIDTH_CUTOFF) 이전**이라 옛 상한
+#    `CAP_WIDTH_OLD = 19.0` 이 적용된다. 그래서 경계값은 19/20 이다. 새 상한 27 은
+#    2026-08-24 이후 편에만 걸리고, 그건 아래 «신설일 이후» 건이 본다.
+t "공백 없는 20자를 잡는다 (재고 상한 19)" \
+  "$(run "$(mk c_long 'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정말괜찮으니까"')")" "S13 컷2.*자막 폭"
+t "공백 없는 19자는 통과한다 (재고 상한 19)" \
+  "$(run "$(mk c_ok   'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정말괜찮으니"')")" "계약 통과"
+# 🔴 신설일 이후 편은 상한이 27 이다 (2026-08-25 · ADR-0061 §3) — 20자가 이제 통과한다.
+#    제목·연구 규칙이 같이 걸리므로 S13 이 **안 뜨는가**만 본다.
+t "신설일 이후 20자는 통과한다 (상한 27)" \
+  "$(run "$(mk c_new  'cuts[2]["vo"][0]="엄마손여기두고갈게요나는야정말괜찮으니까"' 2026-08-25)" | grep -c 'S13')" "^0$"
 # 🔴 공백·라틴이 섞이면 글자수가 많아도 들어간다 — 사용자가 요청한 20자 문구가 이 경우다
 # 공백·라틴은 폭이 작다(공백 0.35 · 라틴 0.55) — 글자수로만 세면 막혔을 문구가 통과한다
 t "공백·라틴 섞인 17자는 통과한다" \
@@ -553,6 +572,9 @@ d["cuts"] = [
     {"n": 11, "kind": "scene", "seg": "B", "sec": 2.0, "motion": "눈을 마주친다.", "scene": "거실", "emotion": "궁금", "vo": ["우리 아이는 언제 그럴까요?"]},
 ]
 '
+# 🔴 2026-08-24 이후 픽스처는 제목도 새 규칙(ADR-0049 · 앞줄 14 · 뒷줄 7)을 지켜야 한다.
+#    안 그러면 S20·S64 가 같이 터져서 «이 테스트가 무엇을 검사하는지»가 흐려진다.
+TTL='d["meta"]["title"]="엄마는 내가 없을 때//몰랐던 3가지"; '
 DENS="$F3"'
 d["meta"]["density"] = {"kind": "quote", "claim": "거짓말하는 순간 3가지", "source": "docs/EXTERNAL-FACTS.md"}
 '
@@ -807,18 +829,81 @@ t "은행 slug 는 통과한다 (S58)" "$(echo "$(run "$(mk s58_ok "$DENS"'
 d["meta"]["hookFormula"] = "myth-deny"' 2026-08-22)")" | grep -c 'S58')" "^0$"
 t "은행 밖 slug 를 경고한다 (S58)" "$(run "$(mk s58_orphan "$DENS"'
 d["meta"]["hookFormula"] = "no-such-formula"' 2026-08-22)")" "S58 .*HOOK-BANK.md 에 없다"
-# S59 — 열린 착지 의무 (2026-08-21 하드 · 신설일 이후). 기본 픽스처는 resolved 라
-# 날짜가 신설일 이후면 걸려야 하고, open 으로 바꾸면 통과해야 한다.
-t "신설일 이후 resolved 를 잡는다 (S59)" "$(run "$(mk s59_res "$DENS" 2026-08-22)")" "S59 landing=resolved"
-t "open 이면 통과한다 (S59)" "$(run "$(mk s59_open "$DENS"'
+# S59 — 착지 = 연구 구간 (ADR-0055 · 2026-08-24 신설). 옛 규칙 «열린 착지 의무»를 갈음했다.
+# 🔴 **뒤집힌 자리다** — 사흘 전(2026-08-21)에는 `open` 이 의무였고 지금은 `open` 이 반려다.
+#    그래서 양쪽을 다 못박는다: 신설일 이후엔 resolved 도 open 도 걸리고 research 만 통과한다.
+POLL='
 d["meta"]["landing"] = "open"
 d["meta"]["landQ"] = "먼저 다가갈까요?"
 d["meta"]["landChoices"] = ["먼저 다가간다", "올 때까지 기다린다"]
 d["meta"]["landSec"] = 2.5
 d["meta"].pop("takeaway", None)
 d["meta"]["side"] = 0
-d["meta"]["sideWhy"] = "기다리면 서로 어색해져서"' 2026-08-22)")" "계약 통과"
-t "신설일 이전 재고 resolved 는 면제 (S59)" "$(echo "$(run "$(mk s59_old "$DENS" 2026-08-20)")" | grep -c 'S59')" "^0$"
+d["meta"]["sideWhy"] = "기다리면 서로 어색해져서"'
+RESLAND='
+d["meta"]["landing"] = "research"
+d["meta"].pop("takeaway", None)
+d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
+  "rows":[{"n":"3세","items":[{"ok":True,"t":"말한다"}]}],"src":"출처 (2014)"}
+d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
+d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)
+d["cuts"][-1].pop("motion", None)
+_pk = dict(d["cuts"][0], n=91, seg="H", rcard=True, rpeek=True, vo=["영상 끝까지 보시면"])
+_pk.pop("rank", None); _pk.pop("label", None); _pk.pop("motion", None)
+d["cuts"].insert(1, _pk)'
+t "신설일 이후 resolved 를 잡는다 (S59)" "$(run "$(mk s59_res "$DENS" 2026-08-25)")" "S59 landing=resolved"
+t "신설일 이후 open 도 잡는다 (S59)" "$(run "$(mk s59_open "$DENS$POLL" 2026-08-25)")" "S59 landing=open"
+t "research 면 통과한다 (S59)" "$(run "$(mk s59_ok "$TTL$DENS$RESLAND" 2026-08-25)")" "계약 통과"
+t "신설일 이전 재고 open 은 면제 (S59)" "$(echo "$(run "$(mk s59_old "$DENS$POLL" 2026-08-22)")" | grep -c 'S59')" "^0$"
+# 🔴 지목 승격 (ADR-0055 §5) — 사용자가 다시 만들라고 한 두 편은 날짜가 신설일 이전이어도
+#    새 골격을 따른다. 폴더명으로 건다(RESEARCH_LANDING_OPTIN · NFC 정규화).
+t "지목한 편은 날짜와 무관하게 승격한다 (S59)" "$(run "$(mk 거짓말 "$DENS$POLL" 2026-08-17)")" "S59 landing=open"
+
+# 🔴 S4·S7 — 연구 구간이 전 형식 의무가 되며 같이 열린 자리 둘 (ADR-0055).
+#    ① 드라마·SC 컷 상한(5~8)에 연구 컷 수를 더한다 — 안 더하면 연구를 넣는 순간 전부 죽는다
+#    ② 연구 컷은 motion 을 안 받는다 — 클립을 안 굽는 컷이라 «굽지도 않을 동작»을 지어내게 된다
+t "SC 도 연구 컷만큼 컷 상한이 는다 (S4)" "$(run "$(mk s4_sc_rc '
+'"$TTL"'
+d["meta"]["format"] = "SC"
+d["meta"]["gag"] = "룰오브쓰리"
+for _c, _b in zip(d["cuts"], ["setup", "trigger", "esc", "turn", "button"]):
+    _c["beat"] = _b'"$RESLAND" 2026-08-25)")" "계약 통과"
+t "연구 컷에 motion 이 없어도 통과한다 (S7)" "$(echo "$(run "$(mk s7_rc "$DENS$RESLAND" 2026-08-25)")" | grep -c "S7 ")" "^0$"
+t "연구 컷이 아니면 motion 을 여전히 요구한다 (S7)" "$(run "$(mk s7_plain "$DENS"'
+d["cuts"][3].pop("motion", None)' 2026-08-25)")" "S7 컷.*motion 이 비었다"
+
+# S31 — research 착지는 **카드에 실릴 문구를 하나도 안 들고 있다** (ADR-0055 §2)
+t "research 인데 landQ 가 남으면 잡는다 (S31)" "$(run "$(mk s31_rq "$DENS$RESLAND"'
+d["meta"]["landQ"] = "먼저 다가갈까요?"' 2026-08-25)")" "S31 landing=research 인데 meta.landQ"
+t "research 인데 takeaway 가 남으면 잡는다 (S31)" "$(run "$(mk s31_rt "$DENS$RESLAND"'
+d["meta"]["takeaway"] = "손바닥에 표시를 남긴다"' 2026-08-25)")" "S31 landing=research 인데 meta.takeaway"
+
+# S60 — research 착지면 «연구 구간 없음»이 **경고가 아니라 실패**다 (ADR-0055 §4).
+#   착지를 연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다.
+t "research 인데 연구 구간이 없으면 실패다 (S60)" "$(run "$(mk s60_rnone "$DENS"'
+d["meta"]["landing"] = "research"
+d["meta"].pop("takeaway", None)' 2026-08-25)")" "계약 검사 실패"
+
+# 🔴 S61 — 예고 컷 (2026-08-24 사용자 피드백). 연구 구간이 있으면 훅·약속에 «선생님 예고»가
+#   있어야 한다. «만들 수 있는 것»으로 두면 안 넣는다(삽질방지 ⑬) — 그래서 기계가 요구한다.
+PEEK='
+d["meta"]["landing"] = "research"
+d["meta"].pop("takeaway", None)
+d["meta"]["research"] = {"journal":"J · 2014","q":"질문",
+  "rows":[{"n":"3세","items":[{"ok":True,"t":"말한다"}]}],"src":"출처 (2014)"}
+d["cuts"].append(dict(d["cuts"][-1], n=90, rcard=True, vo=["연구 한 줄이에요"]))
+d["cuts"][-1].pop("rank", None); d["cuts"][-1].pop("label", None)
+d["cuts"][-1].pop("motion", None)'
+t "연구가 있는데 예고가 없으면 잡는다 (S61)" "$(run "$(mk s61_none "$DENS$PEEK" 2026-08-25)")" "S61 예고 컷이 없다"
+t "예고가 있으면 통과한다 (S61)" "$(run "$(mk s61_ok "$TTL$DENS$PEEK"'
+_p = dict(d["cuts"][0], n=91, seg="H", rcard=True, rpeek=True, vo=["영상 끝까지 보시면"])
+_p.pop("rank", None); _p.pop("label", None); _p.pop("motion", None)
+d["cuts"].insert(1, _p)' 2026-08-25)")" "계약 통과"
+t "예고가 본문에 있으면 잡는다 (S61)" "$(run "$(mk s61_mid "$DENS$PEEK"'
+_p = dict(d["cuts"][0], n=91, seg="B", rcard=True, rpeek=True, vo=["영상 끝까지 보시면"])
+_p.pop("rank", None); _p.pop("label", None); _p.pop("motion", None)
+d["cuts"].insert(3, _p)' 2026-08-25)")" "S61 예고 컷이 본문"
+t "신설일 이전 재고는 면제 (S61)" "$(echo "$(run "$(mk s61_old "$DENS$PEEK" 2026-08-22)")" | grep -c 'S61')" "^0$"
 
 # S60 — 연구 구간 (ADR-0043 · F3 전용 · 경고)
 t "F3 에 연구 구간이 없으면 경고한다 (S60)" "$(run "$(mk s60_none "$DENS")")" "S60 연구 구간이 없다"

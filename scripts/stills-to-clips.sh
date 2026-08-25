@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# stills-to-clips.sh — 장면 정지 그림을 켄번즈 클립으로 굽는다 (크레딧 0)
+#
+# 왜 있나 (2026-08-25 사용자 확정 「우리도 영상 형식 말고 이미지 형식으로 하자」):
+#   벤치마크 RefPost0017 는 컷 밀도 0.205 로 **사실상 정지 일러스트 + 미세 줌**인데
+#   좋아요 N · 댓글 N 이 나왔다. 클립을 굽지 않으면
+#     · 크레딧 0 (컷당 7.5크레딧 $X 가 통째로 사라진다)
+#     · 그림이 컷당 2장(시작·끝) → **1장**
+#     · Kling 산출물 결함(방향 역전 · 인물 반토막 · 의상 표류)이 **원천적으로 없다**
+#
+# 🔴 합성기를 고치지 않는다. `clips/v-{n}.mp4` 라는 **같은 자리**에 같은 규격으로 넣는다 —
+#    compose-reel.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
+#    실측: 켄번즈 4초 클립이 ship-check 와 같은 임계(freezedetect n=0.001 d=0.4)에서 **정지 0초**.
+#
+# 🔴 한 항목의 컷들은 **줌이 이어진다.** 항목이 2컷이면 앞 컷 1.00→1.035, 뒤 컷 1.035→1.07 이라
+#    두 컷이 «끊기지 않는 한 장면»으로 읽힌다 (ADR-0044 가 클립 하나를 나눠 쓰는 것과 같은 그림).
+#
+# 쓰는 자리 — 음성 편의 고정 순서에 한 칸 끼어든다:
+#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh → compose-reel.sh
+#   (fit-to-voice 가 `sec` 을 다시 쓰므로 반드시 그 뒤다)
+#
+# 사용:  ./scripts/stills-to-clips.sh output/drafts/{slug} [--cut N]
+set -euo pipefail
+
+D="${1:?폴더를 주세요 — 예: output/drafts/2026-08-25-슬러그}"
+ONLY="${3:-}"
+[ "${2:-}" = "--cut" ] || ONLY=""
+
+SB="$D/storyboard.json"
+[ -f "$SB" ] || { echo "❌ $SB 없음"; exit 1; }
+mkdir -p "$D/clips"
+
+# 클립 길이는 Kling 과 같게 둔다 — compose 의 clipFrom 스태거(연구 컷)가 5초를 전제한다
+# 🔴 줌 폭·방향을 밖에서 조절한다 (2026-08-25 · 울컥하는순간 편 사용자 반려 「모션이 어지러워」).
+#    기본값은 **바꾸지 않는다** — 이 스크립트를 만든 편의 결과가 그대로 나와야 한다.
+#    ZOOM=0.03 처럼 낮추면 움직임이 줄고, ALT=0 이면 항목마다 방향이 뒤집히지 않는다
+#    (교대가 어지러움의 주범이었다 — 항목마다 밀었다 뺐다 하면 시선이 계속 방향을 다시 잡는다).
+ZOOM="${ZOOM:-0.07}"
+ALT="${ALT:-1}"
+
+CLIP_SEC=5.04
+FPS=30
+W=1080; H=1920
+
+TMP="/tmp/lt-s2c.$$.txt"
+trap 'rm -f "$TMP"' EXIT
+
+python3 - "$SB" "$ONLY" "$ZOOM" "$ALT" > "$TMP" <<'PY'
+import json, sys, collections
+sb, only = json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2]
+zoom, alt = float(sys.argv[3]), sys.argv[4] != "0"
+cuts = sb["cuts"]
+
+# 항목(rank) 별로 컷을 묶는다 — 같은 항목이면 줌이 이어진다
+by_item = collections.defaultdict(list)
+for c in cuts:
+    if c.get("rcard"):          # 연구 컷은 굽지 않는다. 불투명 판이 뒤를 다 덮는다
+        continue                # (compose 가 앞 클립을 되쓴다 — ADR-0043)
+    by_item[c.get("rank") or f"_{c['n']}"].append(c["n"])
+
+for c in cuts:
+    if c.get("rcard"):
+        continue
+    n = c["n"]
+    if only and str(n) != str(only):
+        continue
+    grp = by_item[c.get("rank") or f"_{n}"]
+    i, k = grp.index(n), len(grp)
+    # 항목마다 미는 방향을 번갈아 — 전부 밀면 34초가 한 방향으로만 흐른다
+    idx = list(by_item).index(c.get("rank") or f"_{n}")
+    push = (idx % 2 == 0) if alt else True
+    # 🔴 항목 안에서 줌이 **이어져야** 한다. 빼기(out)면 구간 배정도 뒤집는다 —
+    #    안 뒤집으면 앞 컷이 1.035→1.00 으로 끝나고 뒤 컷이 1.07 에서 다시 시작해
+    #    항목 한가운데서 그림이 튄다 (2026-08-25 첫 실행에서 실제로 났다).
+    j = i if push else (k - 1 - i)
+    z0 = 1.0 + zoom * (j / k)
+    z1 = 1.0 + zoom * ((j + 1) / k)
+    # 🔴 컷이 실제로 쓰는 시간을 같이 낸다 — 램프는 «클립 길이»가 아니라 «컷 길이»를 타야 한다
+    print(f"{n}\t{z0:.5f}\t{z1:.5f}\t{'in' if push else 'out'}\t{float(c.get('sec') or 2.0):.3f}")
+PY
+
+made=0
+while IFS=$'\t' read -r n z0 z1 dir csec; do
+    # 그림 고르기: 이 컷 → 같은 항목 첫 컷 → 앞 컷 (없으면 실패)
+    src=""
+    for cand in "$D/scenes/cut$n.png" "$D/scenes/cut$n-a.png"; do
+        [ -f "$cand" ] && { src="$cand"; break; }
+    done
+    if [ -z "$src" ]; then
+        for k in $(seq $((n-1)) -1 0); do
+            [ -f "$D/scenes/cut$k.png" ] && { src="$D/scenes/cut$k.png"; break; }
+        done
+    fi
+    [ -n "$src" ] || { echo "  ✗ 컷$n: 쓸 그림이 없다 (scenes/cut$n.png)"; exit 1; }
+
+    # 켄번즈 — zoompan 은 d=1 + on(프레임 번호)으로 굴린다.
+    # 🔴 d=120 처럼 두면 입력 프레임마다 120장을 뱉어 길이가 120배가 된다 (실측 4초 → 480초).
+    # 🔴 **램프는 컷 길이를 탄다** (2026-08-25 사용자 「모션이 너무 어지러워 흔들려서」).
+    #    클립은 5.04초인데 컷은 2초만 쓴다. 5.04초짜리 램프를 깔면 컷이 배정된 줌 구간의
+    #    **앞 40% 만** 지나고, 다음 컷이 자기 구간 시작값에서 열려 **경계에서 줌이 툭 튄다**
+    #    (실측: 컷11 이 1.000→1.009 에서 끝나고 컷12 가 1.023 에서 시작).
+    #    항목 안 연속성이 설계 의도였는데 정반대가 됐다 — 컷마다 점프가 생겼다.
+    #    👉 컷 길이에 맞춰 굴리면 컷11 이 1.000→1.023 을 다 지나고 컷12 가 거기서 잇는다.
+    frames=$(python3 -c "print(max(1,int(${csec:-2.0} * $FPS)))")
+    # 🔴 **램프를 클립 끝까지 굴린다.** 컷 길이에서 멈추면(min/max 클램프) 쓰지 않는 뒷부분이
+    #    통째로 정지가 되고, 정지 검사가 그걸 잡는다. 쓰는 구간은 여전히 정확히 z0→z1 이다 —
+    #    같은 기울기로 계속 갈 뿐이다. 아래 검사도 «쓰는 구간»만 잰다.
+    if [ "$dir" = "in" ]; then
+        zexpr="$z0+($z1-$z0)*on/$frames"
+    else
+        zexpr="max($z1-($z1-$z0)*on/$frames,1.0)"
+    fi
+    ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+        -vf "scale=$((W*2)):$((H*2)):force_original_aspect_ratio=increase,crop=$((W*2)):$((H*2)),zoompan=z='$zexpr':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=$FPS,setsar=1" \
+        -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
+        "$D/clips/v-$n.mp4"
+    echo "  ✓ 컷$n  $(basename "$src")  줌 $z0→$z1 ($dir)"
+    made=$((made+1))
+done < "$TMP"
+
+echo "✅ $made 개 · $D/clips/  (크레딧 0)"
+
+# 🔴 굽고 나서 **바로 잰다** — 정지 게이트가 ship-check 까지 미뤄지면 그때 전부 다시 굽는다
+echo "▶ 정지 검사 (ship-check 와 같은 임계 n=0.001 d=0.4)"
+bad=0
+while IFS=$'\t' read -r n _z0 _z1 _d csec; do
+    f="$D/clips/v-$n.mp4"
+    [ -f "$f" ] || continue
+    # 🔴 컷이 실제로 쓰는 구간만 잰다 — 뒤에 남는 꼬리는 화면에 안 나간다
+    if ffmpeg -hide_banner -nostdin -t "${csec:-2.0}" -i "$f" -vf "freezedetect=n=0.001:d=0.4" \
+         -map 0:v -f null - 2>&1 | grep -qi 'freeze_start'; then
+        echo "  ✗ $(basename "$f") 정지 구간 있음 — 줌 폭을 키우세요"; bad=1
+    fi
+done < "$TMP"
+[ "$bad" = 0 ] && echo "  ✓ 쓰는 구간 전부 정지 0초"
+exit "$bad"

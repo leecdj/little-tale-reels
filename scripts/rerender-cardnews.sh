@@ -23,11 +23,17 @@ FOLDER="${1:-}"
 [ -z "$FOLDER" ] && { echo "사용법: $0 output/drafts/{슬러그} [--no-apply]"; exit 2; }
 [ -d "$FOLDER" ] || { echo "❌ 폴더 없음: $FOLDER"; exit 2; }
 [ -f "$FOLDER/slides.json" ] || { echo "❌ slides.json 없음: $FOLDER"; exit 2; }
-APPLY=1; ONLY=""
+APPLY=1; ONLY=""; RATIO=""; PDF=0
 for a in "${@:2}"; do
   case "$a" in
     --no-apply) APPLY=0 ;;
     --only=*)   ONLY="${a#--only=}" ;;   # 한 장만 다시 굽는다 (0부터)
+    # 🔴 피드에 안 들어가는 판(DM 자산 등)은 비율이 다르다 (2026-08-24 · ADR-0058).
+    #    캔버스 높이는 **템플릿 CSS 와 창 크기 둘 다** 맞춰야 한다 — 하나만 바꾸면
+    #    남는 자리가 잘리거나 흰 띠로 나온다.
+    --ratio=*)  RATIO="${a#--ratio=}" ;;
+    # DM·인쇄로 나가는 판은 PNG 옆에 PDF 도 낸다 (링크 한 줄로 보내려면 PDF 가 편하다)
+    --pdf)      PDF=1 ;;
   esac
 done
 
@@ -127,6 +133,23 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CHROME" ] || { echo "❌ Chrome 없음: $CHROME"; exit 1; }
 # 글자 한 줄만 고쳤을 때 8장을 다 굽는 건 낭비다 — 그 장만 굽는다(장당 ≈30초).
 # 픽셀 검사는 여전히 폴더 전체를 본다(나머지 장은 이미 있으므로 판정이 온전하다).
+case "$RATIO" in
+  "")   CANVAS_H=1350; RATIO_Q="" ;;
+  a4)   CANVAS_H=1527; RATIO_Q="&ratio=a4" ;;
+  9x16) CANVAS_H=1920; RATIO_Q="&ratio=9x16" ;;
+  *)    echo "❌ 모르는 --ratio: $RATIO (a4 · 9x16)"; exit 2 ;;
+esac
+# 🔴 **장수가 줄면 옛 장이 남는다** (2026-08-24 실측: 9장 → 7장으로 줄였는데 `slide-7·8.png`
+#    가 그대로 있어 PDF 가 9장으로 나왔다). 이건 렌더 사고로 안 끝난다 —
+#    `publish-buffer.sh` 는 `slide-*.png` 를 통째로 집으므로 **버린 장이 인스타에 나간다.**
+#    한 장만 다시 굽는 모드(--only)에서는 지우면 안 된다(나머지가 이미 있는 게 정상이다).
+if [ -z "$ONLY" ]; then
+  for _f in "$FOLDER"/slide-*.png; do
+    [ -e "$_f" ] || continue
+    _n="$(basename "$_f" .png)"; _n="${_n#slide-}"
+    if [ "$_n" -ge "$N" ] 2>/dev/null; then rm -f "$_f"; echo "   🧹 옛 장 제거: slide-$_n.png"; fi
+  done
+fi
 if [ -n "$ONLY" ]; then
   TARGETS="$ONLY"; echo "⑤ 캡처 ${ONLY}번 한 장만 (tx=${TX:-없음})"
 else
@@ -143,10 +166,10 @@ for i in $TARGETS; do
   # --virtual-time-budget: 웹폰트(Jua·Gowun Dodum)를 기다린다. 없으면 시스템 폰트로 폴백돼 브랜드가 깨진다.
   perl -e 'alarm 30; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
     --no-first-run --no-default-browser-check --disable-extensions --hide-scrollbars \
-    --force-device-scale-factor=1 --window-size=1080,1350 --user-data-dir="$PROF" \
+    --force-device-scale-factor=1 --window-size=1080,$CANVAS_H --user-data-dir="$PROF" \
     --virtual-time-budget=4000 \
     --screenshot="$FOLDER/slide-$i.png" \
-    "http://localhost:$PORT/_r/$WORK_NAME/render.html?only=$i&tx=$TX" >/dev/null 2>&1
+    "http://localhost:$PORT/_r/$WORK_NAME/render.html?only=$i&tx=$TX$RATIO_Q" >/dev/null 2>&1
   [ -f "$FOLDER/slide-$i.png" ] || { echo "   ❌ slide-$i.png 안 나옴"; }
 
   # 🔴 첫 장에서 죽은 렌더를 바로 잡는다. 끝의 check-render.py 도 잡지만, 그때까진 8장을
@@ -168,7 +191,26 @@ done
 
 # ── 6. 픽셀 검사 ──────────────────────────────────────────────────
 echo "⑥ 픽셀 검사"
-python3 scripts/check-render.py "$FOLDER"
+python3 scripts/check-render.py "$FOLDER" --canvas "1080x$CANVAS_H"
+RENDER_OK=$?
+
+if [ "$PDF" = "1" ]; then
+  # 🔴 PNG 가 진실이고 PDF 는 그 사본이다 — 따로 만들지 않는다. 두 벌이 되면 갈린다.
+  "$PY" - "$FOLDER" "$SLUG" <<'PYX' || exit 1
+import glob, os, re, sys
+from PIL import Image
+folder, slug = sys.argv[1], sys.argv[2]
+pngs = sorted(glob.glob(os.path.join(folder, "slide-*.png")),
+              key=lambda p: int(re.search(r"slide-(\d+)", p).group(1)))
+if not pngs:
+    sys.exit("❌ PDF 로 묶을 slide-*.png 가 없다")
+ims = [Image.open(p).convert("RGB") for p in pngs]
+out = os.path.join(folder, f"{slug}.pdf")
+ims[0].save(out, "PDF", resolution=150.0, save_all=True, append_images=ims[1:])
+print(f"⑦ PDF {out} ({len(ims)}장 · 150dpi)")
+PYX
+fi
+exit $RENDER_OK
 PIX_OK=$?
 
 echo
