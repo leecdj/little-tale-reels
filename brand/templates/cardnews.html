@@ -1025,12 +1025,6 @@
     font-family: var(--font-kr); font-size: 28px; line-height: 1.5; letter-spacing: -.2px;
     text-shadow: 0 2px 6px rgba(8,14,20,.8);
   }
-  .slide.scene .scenefoot .tag {
-    display: inline-block; vertical-align: 2px; margin-right: 12px;
-    padding: 5px 18px 7px; border-radius: 999px;
-    background: var(--accent); color: #fff; font-size: 25px; font-weight: 700;
-    text-shadow: none; letter-spacing: 0;
-  }
   /* 흰 지면 장의 각주 — 흰 글자는 안 읽힌다. 잉크 + 종이띠(그림 위를 지나가도 읽히게) */
   .slide.scene.footink .scenefoot {
     color: #6B5647; text-shadow: none;
@@ -1518,7 +1512,7 @@ function slideHTML(s, i, total) {
     inner = `${halves}
       ${veils}
       ${lines}${cta}
-      ${s.foot ? `<div class="scenefoot"><span class="tag">연구</span>${fmt(s.foot)}</div>` : ""}`;
+      ${s.foot ? `<div class="scenefoot">${fmt(s.foot)}</div>` : ""}`;
   } else { /* note */
     inner = `${BRAND}
       <div class="card">
