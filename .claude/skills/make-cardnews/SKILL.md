@@ -40,6 +40,12 @@ texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 
 
 ## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
 
+> 🔴 **scene-story 이식이면 이 스킬의 장 문법 대신 [ADR-0066](../../../docs/decisions/0066-scene-story-cardnews-format.md) 이 정본이다**
+> (2026-08-26 사용자 best-practice 확정): §5 파이프라인(원문 장별 해부 → SCENE_STYLE 화풍
+> 통째 이식 → scene 재구성) · §6 A1 면제 · §7 연구 카드(훅 제외 · 두 문장 서사 · 검증된
+> 출처만) · 마무리는 copydesk 워딩 왕복 → Buffer. 렌더는 `rerender-cardnews.sh` 그대로.
+
+
 `docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 **Phase 1(수집·분석)과 Phase 2(앵글 기획)를
 건너뛴다** — 사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
 
