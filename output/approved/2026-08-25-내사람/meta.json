@@ -14,7 +14,7 @@
   "title": "내 사람",
   "density": {
     "kind": "quote",
-    "claim": "배우자한테 «오늘 어땠어?» 하고 물어보세요.",
+    "claim": "배우자한테 \"오늘 어땠어?\" 하고 물어보세요.",
     "source": "data/trends/2026-08-25-ref-your-person-couple.md"
   },
   "music": "Yiruma — River Flows in You",

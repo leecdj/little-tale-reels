@@ -10,7 +10,7 @@
         "text": "“아빠, 나 커서\n하고 싶은 거\n못하면 어떡해?”"
       }
     ],
-    "foot": "이런 걱정을 말하는 아이가 우리 집만은 아니에요. 미국에선 3~17세 열에 하나가 불안 진단을 받았어요 (CDC, 2022~2023).",
+    "foot": "이런 걱정을 말하는 아이가 우리 집만은 아니에요. 미국에선 3~17세 아이 열에 하나가 불안 진단을 받았어요. “내가 하고 싶은 걸 못 하면 어떡하지?” 어른에겐 사소해 보여도 아이에겐 진짜 걱정일 수 있어요. (CDC, 2022~2023).",
     "imgPrompt": "A wide night meadow high in the mountains, deep dark navy sky full of faint stars — the moon is only a SMALL dim glow tucked into the FAR UPPER RIGHT corner. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots and her dad lie on their backs side by side in the deep grass, heads close together in the LOWER RIGHT area of the frame, both gazing up with soft wondering smiles; Milli tips her head slightly toward her dad. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS. Low three-quarter angle, tall grass brushing the bottom edge.\n\nKEEP CLEAR: the TOP HALF of the picture on the LEFT and CENTER must be only dark night sky and distant mountain ridges — no moon, no face, no hand, no object there. Both people lie across the lower half.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene",
     "footStyle": "card"
   },
@@ -40,7 +40,7 @@
         "text": "“많지, 지금도 있어.\n그때마다 하나씩 배웠어.\n그래서 지금은 할 줄 아는 게 많아.”"
       }
     ],
-    "foot": "부모와 아이를 함께 조사한 연구가 있어요. 아이의 생각을 만든 건 부모의 조언이 아니라, 부모가 실패를 대하는 «보이는» 모습이었대요 (Haimovitz·Dweck, 2016).",
+    "foot": "부모와 아이를 함께 조사한 연구가 있어요. 부모가 해주는 조언보다 부모가 실패했을 때 보이는 모습이 아이가 실패를 어떻게 받아들이는지와 더 관련 있었어요 (Haimovitz·Dweck, 2016).",
     "imgPrompt": "Same close top-down view: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots and Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS lying side by side in deep moonlit grass. Now Milli props herself up slightly on her elbows, mouth open wide in astonishment, eyebrows shot up, staring at her dad in disbelief. Dad still lies on his side with his head propped on one hand, giving her a gentle, slightly sheepish smile, eyes soft and honest. Their heads are in the LOWER LEFT of the frame. Only grass around them, no sky visible.\n\nKEEP CLEAR: the TOP 40% of the picture must be only dark moonlit grass — no face, no hand, no object there. Both faces stay in the lower half.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene",
     "footStyle": "card"
   },
@@ -114,7 +114,7 @@
         "text": "“아빠가 제일 아쉬운 건\n하고 싶었는데 못한 게 아니라\n무서워서 시작도 안 해 본 거야.\n\n그러니까 제일 잘되는 쪽도\n한 번은 상상해 보자.”"
       }
     ],
-    "foot": "아이가 걱정을 말하면, 제일 잘되는 쪽도 같이 상상해 보세요. 걱정을 다르게 생각해 보는 연습이 불안한 아이들의 마음을 실제로 가라앉혔대요 (Carthy 외, 2010).",
+    "foot": "아이가 걱정을 말하면, “잘되면 어떻게 될까?” 좋은 결과도 같이 상상해 보세요. 걱정을 다른 방향으로 생각해 보는 연습이 불안한 아이들의 불안을 실제로 낮췄어요. (Carthy 외, 2010)",
     "imgPrompt": "Seen fully from behind: Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS sits in the meadow with Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots close at his side, his arm wrapped around her small shoulders, both gazing out at a vast starry night sky over moonlit snow-capped mountains. Only the backs of their heads and shoulders show — Milli's short curly auburn hair and yellow raincoat hood, Dad's dark hair and light blue sweater. The two figures sit in the LOWER CENTER of the frame; tall grass rises around them catching pale moonlight. Quiet, vast, tender.\n\nKEEP CLEAR: the TOP 45% must be only starry sky, faint stars and distant ridges — nothing else there.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene",
     "footStyle": "card"
   },
