@@ -48,7 +48,11 @@ MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 # 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
-SPEED = float(os.environ.get("SPEED", "1.3"))
+# 🔴 1.3 → 1.6 (2026-08-25 사용자 지시 「원테이크로 빠르게 읽어서 속도를 더 빠르게」).
+#    아무 값이나 고른 게 아니다 — `check-storyboard.py` 의 `SPEECH_CAL` 에
+#    **실측 회귀가 있는 두 속도(1.3·1.6)** 중 빠른 쪽이다. 안 잰 속도로 가면
+#    계약이 어림값으로 길이를 예측하고, 그 어림이 틀리면 fit-to-voice 뒤에 S47 이 터진다.
+SPEED = float(os.environ.get("SPEED", "1.6"))
 TAKES = int(os.environ.get("TAKES", "3"))
 
 

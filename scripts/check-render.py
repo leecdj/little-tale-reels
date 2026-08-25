@@ -604,6 +604,18 @@ def check_reel(folder):
                 bands.append((s, int(rows[i - 1]))); s = int(rows[i])
         bands.append((s, int(rows[-1])))
 
+        # 🔴 **자막은 몇 줄로 앉든 한 덩어리다** (2026-08-25 · ADR-0061 §3).
+        #    R11-5 는 «자막 한 줄 = 덩어리 하나»를 전제로 셋을 셌다. 자막 폭 상한이
+        #    13.5 → 27 로 열리면서 그 전제가 깨졌다 — 폭 26 인 줄은 **세 줄**로 앉고,
+        #    잉크가 줄마다 끊겨 연속 행 구간도 셋이 된다(실측 f-10-0: y1167·y1271·y1382).
+        #    🔴 **픽셀 문턱으로 합치지 않는다** — 「가까우면 병합」은 위쪽 말풍선을 제목에
+        #    흡수시키는 사고를 낸다(이 규칙 주석이 경고하는 바로 그것). 대신 **자리로** 접는다:
+        #    자막은 언제나 마지막 덩어리들이므로, 제목·가운데판·배지 뒤의 것을 하나로 본다.
+        _head = (2 if ((p in rcard_frames) or want == 3) else 1) + (1 if p in badge_frames else 0)
+        if len(bands) > _head + 1:
+            _tail = bands[_head:]
+            bands = bands[:_head] + [(_tail[0][0], _tail[-1][1])]
+
         if len(bands) == 1:
             b0, b1 = bands[0]
             if b0 >= CAP_TOP_MIN:
