@@ -226,6 +226,105 @@ def check_sweeps(root, fails, notes):
         notes.append("  ✓ 전수 검사가 한글 경로를 건너뛰는 자리 없음")
 
 
+# ══ ④ 이름 계약 — «호출은 있는데 정의가 없다» ═══════════════════════════
+# 🔴 2026-08-25 에 **세 번** 났다. 전부 병합이 «쓰는 쪽»은 남기고 «정의»만 지운 형태다:
+#    · `brTitle`      (reel-frame.html) → ReferenceError → **커버가 12KB 백지**로 나갔다
+#    · `TTL_Y2_MAX`   (check-render.py) → NameError → 게이트가 통째로 죽었다
+#    · R11-11 면제 블록 (check-render.py) → 연구 프레임 6장이 오반려됐다
+#    셋 다 **문법 검사를 통과한다**(파싱은 멀쩡하다). 픽셀 게이트도 못 잡았다 —
+#    커버는 `f-cover` 가 R11-1(불투명)만 받아서 **백지여도 통과**시킨다. 그런데 커버는
+#    「영상 첫 1초 + 피드 그리드 썸네일」이라 사람에겐 제일 크게 보인다.
+#    🔴 **게이트 사각지대 × 노출 최대**의 조합이고, 실제로 굽고 눈으로 봐야 나왔다.
+#    제보: jueunlee-20 · 04
+#
+# 파이썬은 정적으로 잡힌다 — 모듈 레벨에서 «참조하는 이름 ⊆ 정의 ∪ import ∪ builtins».
+# 템플릿 JS 는 `node --check` 로 **못 잡는다**(문법은 멀쩡하고 실행해야 난다) — 그래서
+# 여기서는 «같은 파일 + 짝 .js 안에 정의가 있나»만 본다. 완전하진 않지만 오늘 셋 중
+# 둘을 잡는다. 나머지 반쪽은 렌더가 콘솔 에러 0 을 확인하는 쪽이다(별건).
+import ast
+import builtins as _bi
+
+PY_TARGETS = ("scripts/check-render.py", "scripts/check-storyboard.py",
+              "scripts/check-slides.py", "scripts/gen-voice-onetake.py",
+              "scripts/fit-to-voice.py", "scripts/scene-prompt.py")
+JS_PAIRS = [("brand/templates/reel-frame.html", "brand/reel-frame.js"),
+            ("brand/templates/storyboard.html", "brand/reel-frame.js")]
+JS_GLOBALS = {"document", "window", "console", "Math", "JSON", "Object", "Array", "String",
+              "Number", "Boolean", "Date", "RegExp", "Promise", "Map", "Set", "parseInt",
+              "parseFloat", "isNaN", "encodeURIComponent", "decodeURIComponent", "fetch",
+              "setTimeout", "requestAnimationFrame", "getComputedStyle", "if", "for",
+              "while", "switch", "catch", "function", "return", "typeof", "new"}
+
+
+def check_names(root, fails, notes):
+    for rel in PY_TARGETS:
+        p = os.path.join(root, rel)
+        if not os.path.exists(p):
+            continue
+        try:
+            tree = ast.parse(open(p, encoding="utf-8").read(), rel)
+        except SyntaxError as e:
+            fails.append(f"C4 {rel}:{e.lineno} 문법 오류 — {e.msg}")
+            continue
+        # 🔴 모듈 던더는 파이썬이 넣어 준다 — AST 에는 «정의»로 안 보인다
+        defined = set(dir(_bi)) | {"__file__", "__name__", "__doc__", "__package__",
+                                   "__spec__", "__loader__", "__builtins__", "__debug__"}
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(n.name)
+            elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                defined.add(n.id)
+            elif isinstance(n, ast.arg):
+                defined.add(n.arg)
+            elif isinstance(n, (ast.Import, ast.ImportFrom)):
+                for a in n.names:
+                    defined.add((a.asname or a.name).split(".")[0])
+            elif isinstance(n, ast.ExceptHandler) and n.name:
+                defined.add(n.name)
+            elif isinstance(n, (ast.comprehension,)):
+                pass
+        bad = {}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in defined:
+                bad.setdefault(n.id, n.lineno)
+        for name, ln in sorted(bad.items()):
+            fails.append(f"C4 🔴 {rel}:{ln} — `{name}` 을 **쓰는데 정의가 없다.** "
+                         f"문법 검사는 통과한다 — 그 줄이 실행될 때 NameError 로 죽는다. "
+                         f"병합이 «쓰는 쪽»만 남기고 정의를 지웠는지 확인하라 (2026-08-25 에 두 번)")
+        if not bad:
+            notes.append(f"  ✓ {rel}  모듈 레벨 이름 전부 정의됨")
+
+    for tpl, js in JS_PAIRS:
+        pt = os.path.join(root, tpl)
+        if not os.path.exists(pt):
+            continue
+        raw = open(pt, encoding="utf-8", errors="ignore").read()
+        # 🔴 **`<script>` 안만 본다.** 옛 판이 `<style>` 까지 훑어 CSS 함수(`var()`·`rgba()`
+        #    ·`repeat()`)를 「정의 없는 호출」로 잡았다 — 가드가 헛짖으면 사람이 가드를 끈다.
+        src = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", raw, re.S | re.I))
+        if not src.strip():
+            continue
+        pj = os.path.join(root, js)
+        lib = open(pj, encoding="utf-8", errors="ignore").read() if os.path.exists(pj) else ""
+        both = src + "\n" + lib
+        # 호출되는 이름 — `foo(` 꼴. 정의는 `function foo` · `const foo =` · `foo:` 를 본다
+        called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", src))
+        bad = []
+        for name in sorted(called):
+            if name in JS_GLOBALS:
+                continue
+            if re.search(rf"(function\s+{name}\b|\b(const|let|var)\s+{name}\s*=|\b{name}\s*[:=]\s*(function|\()|\.{name}\s*\()", both):
+                continue
+            bad.append(name)
+        for name in bad:
+            ln = next((i for i, l in enumerate(src.split("\n"), 1) if name + "(" in l), 0)
+            fails.append(f"C4 🔴 {tpl}:{ln} — `{name}()` 을 **부르는데 정의가 없다.** "
+                         f"`node --check` 는 이걸 통과시킨다(문법은 멀쩡하다) — 실행해야 난다. "
+                         f"2026-08-25 에 `brTitle` 이 이 모양으로 사라져 **커버가 백지**로 나갔다")
+        if not bad:
+            notes.append(f"  ✓ {tpl}  부르는 함수 전부 정의됨 ({js} 포함)")
+
+
 def main():
     root = repo_root()
     fails, notes = [], []
@@ -238,6 +337,9 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ③ 전수 검사 안전성")
     check_sweeps(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ④ 이름 계약 — 호출은 있는데 정의가 없는 자리")
+    check_names(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")

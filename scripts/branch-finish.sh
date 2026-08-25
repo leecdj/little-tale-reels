@@ -87,13 +87,39 @@ if [ "$PUSH_ONLY" = "1" ]; then
   exit 0
 fi
 
-# ── ⑤ PR ───────────────────────────────────────────────────────────
-EXIST="$(gh pr list --head "$BR" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
-if [ -n "$EXIST" ]; then
-  echo "✅ 이미 열린 PR #$EXIST — 커밋만 추가됐습니다"
-  gh pr view "$EXIST" --json url --jq .url
-  exit 0
-fi
+# ── ⑤ PR ─────────────────────────────────────────────────────────────
+# 🔴 **«끝»은 «PR 을 열었다»가 아니라 «main 에 도달할 경로가 있다»다** (2026-08-25 실측).
+#    사고: 커밋 `47edffc`(LESSONS +70줄)가 push 도 됐고 원격 브랜치에도 있었는데
+#    **main 에 없었다.** 원인은 **PR 이 머지된 뒤에 그 브랜치로 push** 한 것이다 —
+#    닫힌 PR 은 새 커밋을 안 실어 간다.
+#    🔴 그런데 이 스크립트는 «성공»이라고 말했다. 옛 코드가 `--state open` 만 봐서
+#       머지·닫힘 PR 을 **못 봤기** 때문이다. 절대룰 8(«끝 = push + PR»)을 둘 다
+#       지켰는데도 안 들어갔고, 사람은 끝난 줄 알고 떠났다. 우연히 발견되지 않았으면
+#       그 70줄은 영영 안 들어갔다.
+#    👉 상태를 **전부** 보고, 갈 길이 없으면 성공이라고 말하지 않는다.
+#    제보: jueunlee-20 (PR #21 로 회수)
+PR_NUM="$(gh pr list --head "$BR" --state all --json number --jq '.[0].number' 2>/dev/null || true)"
+PR_STATE="$(gh pr list --head "$BR" --state all --json state --jq '.[0].state' 2>/dev/null || true)"
+
+case "${PR_STATE:-NONE}" in
+  OPEN)
+    echo "✅ 이미 열린 PR #$PR_NUM — 커밋만 추가됐습니다"
+    gh pr view "$PR_NUM" --json url --jq .url
+    exit 0 ;;
+  MERGED|CLOSED)
+    if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+      echo "✅ PR #$PR_NUM 는 $PR_STATE 이고, 이 커밋들은 이미 origin/main 에 있습니다"
+      exit 0
+    fi
+    echo "🔴 이 브랜치의 PR #$PR_NUM 는 이미 **$PR_STATE** 입니다."
+    echo "   지금 민 커밋 $(git rev-list --count origin/main..HEAD)개는 **아무 PR 도 안 실어 갑니다.**"
+    echo "   닫힌 PR 은 새 커밋을 안 가져갑니다 — push 가 성공해도 main 에는 안 들어갑니다."
+    echo
+    echo "   → origin/main 에서 새 브랜치를 따서 옮겨 심으세요:"
+    echo "       ./scripts/branch-start.sh <새이름>"
+    echo "       git cherry-pick origin/main..$BR"
+    exit 1 ;;
+esac
 
 [ -n "$TITLE" ] || TITLE="$(git log -1 --pretty=%s)"
 if [ -n "$BODY_FILE" ]; then
