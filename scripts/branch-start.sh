@@ -97,4 +97,9 @@ else
 fi
 
 echo "   📄 새 ADR 을 쓴다면 **$ADR** 번입니다 — 레포 전체(git log --all)에서 센 다음 번호"
+# 🔴 레인 등록 — «누가 어느 파일을 잡고 있나»를 물어보지 않고 알게 한다 (2026-08-25).
+#    등록하는 순간 겹침을 알린다: 그날 `brTitle` 한 고장을 두 세션이 각각 고쳤고,
+#    착지 카드도 2026-08-18 에 양쪽이 각각 만들었다. 이 한 줄이면 둘 다 막혔다.
+./scripts/lane.sh sweep 2>/dev/null | grep -v '치울 레인 없음' || true
+./scripts/lane.sh claim 2>/dev/null || true
 echo "   🔴 끝낼 때는 ./scripts/branch-finish.sh 를 돌리세요. 로컬 커밋은 «끝»이 아닙니다"
