@@ -154,7 +154,8 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 #    🔴 나중 단계가 따로 굽는 것(입 모션·CTA 맥박)은 지우지 않는다.
 if [ "${N:-0}" -ge 1 ]; then
   KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
-          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n')"
+          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n'
+          printf 'f-bars-1.png\nf-bars-2.png\nf-bars-3.png\n')"
   for f in "$OUT"/f-*.png; do
     [ -e "$f" ] || continue
     b="$(basename "$f")"
@@ -200,8 +201,15 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
 #    지문은 브라우저가 만든다(`?manifest=1`) — 파이썬으로 다시 계산하면 두 벌이 되고,
 #    갈라지는 날 «안 바뀐 걸로 착각해 옛 프레임을 내보내는» 조용한 사고가 된다.
 #    CSS·JS·템플릿이 바뀌면 프레임 HTML 이 같아도 그림이 달라지므로 그 해시를 섞는다.
+#    🔴 **캐릭터 에셋도 지문에 넣는다** (2026-08-25 실측 · ADR-0064). 선생님 흉상을
+#    3D 로 갈아끼우고 다시 굽자 「♻︎ 그대로 두는 프레임 29/29장」으로 **전부 건너뛰었다** —
+#    지문이 CSS·JS·템플릿만 보고 있어서, 그림이 통째로 바뀌었는데 «안 바뀐 걸로» 판정했다.
+#    HTML 이 같아도 그 HTML 이 가리키는 **그림 파일이 바뀌면 프레임이 달라진다.**
+#    (`docs/LESSONS.md` 「낡은 산출물은 게이트를 전부 통과한다」의 또 한 사례다.)
 CSSH="$(cat brand/reel-frame.css brand/reel-frame.js brand/templates/reel-frame.html \
         brand/tokens.css 2>/dev/null | shasum | cut -c1-12)"
+CSSH="$CSSH$(find brand/assets/character -name '*.png' -type f 2>/dev/null | LC_ALL=C sort \
+             | xargs shasum 2>/dev/null | shasum | cut -c1-8)"
 rm -rf "$UDD"
 # 🔴 `|| true` 를 반드시 단다 — Chrome 은 스크린샷/덤프 뒤 non-zero 로 끝날 때가 있고
 #    이 스크립트는 `pipefail` 이라 그게 그대로 스크립트를 죽인다(아래 배치 루프가
@@ -339,6 +347,42 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
+# 🔴 막대 차오름 프레임 (2026-08-25 · ADR-0065) — 첫 «선명한» 연구 컷 첫 줄을
+#    채움 0.15 / 0.45 / 0.75 로 세 장 더 굽는다. 합성이 그 컷 앞머리 0.36초에 얹는다.
+#    🔴 입 모션·CTA 조각과 달리 이건 **대본에 달려 있다**(카드 내용이 바뀌면 그림이 바뀐다).
+#    그래서 `SKIP_ASSETS`(CSS 해시) 로 가르지 않고 **기준 프레임보다 낡았는지**로 본다 —
+#    낡은 산출물이 게이트를 통과하는 자리를 하나 더 만들지 않는다.
+BIDX="$(NAMES="$NAMES" python3 - "$SRC" <<'PYB'
+import json, os, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+tgt = next((c["n"] for c in d["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
+if tgt is None: sys.exit(0)
+names = os.environ["NAMES"].split()
+key = f"{tgt}-0"
+print(names.index(key) if key in names else "", end="")
+PYB
+)"
+if [ -n "$BIDX" ]; then
+  BASEF="$OUT/f-$(printf '%s' "$NAMES" | tr ' ' '\n' | sed -n "$((BIDX + 1))p").png"
+  if [ ! -f "$OUT/f-bars-3.png" ] || [ "$BASEF" -nt "$OUT/f-bars-1.png" ]; then
+    k=1
+    for BF in 0.15 0.45 0.75; do
+      rm -rf "$UDD"; SHOT="/tmp/lt-bars-$$-$k.png"
+      perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+        --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+        --default-background-color=00000000 \
+        --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+        --virtual-time-budget=12000 --screenshot="$SHOT" \
+        "http://localhost:$PORT/$RUN/_rfview.html?from=$BIDX&count=1&bars=$BF" >/dev/null 2>&1 || true
+      [ -f "$SHOT" ] || { echo "❌ 막대 프레임 렌더 실패 ($BF)"; exit 1; }
+      mv "$SHOT" "$OUT/f-bars-$k.png"; k=$((k + 1))
+    done
+    echo "   📊 막대 차오름 프레임 3장 (기준 $(basename "$BASEF"))"
+  else
+    echo "   ♻︎ 막대 차오름 프레임 그대로"
+  fi
+fi
+
 # 🔴 CTA 펄스 조각은 **더 안 굽는다** (2026-08-24 정리).
 #    2026-08-22 에 「영상 마지막 CTA도 애니메이션처럼」으로 생겼는데, 하루 뒤
 #    2026-08-23 사용자 지시로 «CTA 는 움직이지 않는다 — 줌도 버튼 펄스도 뺐다»가
@@ -357,7 +401,9 @@ fi
 KEEP=" "
 for n in $NAMES; do KEEP="$KEEP f-$n.png "; done
 if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
-  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png "
+  # 🔴 막대 차오름 프레임(ADR-0065)도 여기 들어가야 한다 — 안 넣으면 바로 위에서
+  #    구운 것을 이 청소가 지우고, 다음 실행이 또 굽는다(브라우저 3회가 매번 낭비된다).
+  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png "
 fi
 STALE=0
 for f in "$OUT"/*.png; do
