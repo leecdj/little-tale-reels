@@ -44,11 +44,26 @@ judge() { # judge <PR번호> — 통과면 0, 아니면 이유를 찍고 1
   br="$(gh pr view "$pr" --json headRefName --jq .headRefName 2>/dev/null)"
   [ -n "$br" ] || { echo "  #$pr 🔴 브랜치를 못 읽었다"; return 1; }
 
-  local state mergeable
+  local state mergeable i
   state="$(gh pr view "$pr" --json state --jq .state 2>/dev/null)"
-  mergeable="$(gh pr view "$pr" --json mergeable --jq .mergeable 2>/dev/null)"
   [ "$state" = "OPEN" ] || { echo "  #$pr 🔺 $state — 자동 머지 대상 아님"; return 1; }
-  [ "$mergeable" = "MERGEABLE" ] || { echo "  #$pr 🔴 mergeable=$mergeable — 충돌부터 푼다"; return 1; }
+
+  # 🔴 `UNKNOWN` 은 «충돌»이 아니라 «아직 계산 중»이다 (2026-08-25 첫 실전에서 드러났다).
+  #    GitHub 은 push 직후 병합 가능성을 비동기로 계산하고, 그동안 UNKNOWN 을 준다.
+  #    첫 판은 그걸 «충돌»로 읽고 **멀쩡한 PR 셋을 다 물렸다.** 사람이 다시 부르니 통과했다 —
+  #    즉 자동화가 «사람이 한 번 더 부르는 것»에 기대고 있었다. 그러면 자동이 아니다.
+  #    👉 UNKNOWN 이면 짧게 다시 묻는다. 그래도 모르면 **모른다고 말하고 멈춘다**
+  #       (모르는 걸 «문제 없음»으로 읽지 않는다 — 오늘 그 형태로 두 번 데였다).
+  for i in 1 2 3 4 5; do
+    mergeable="$(gh pr view "$pr" --json mergeable --jq .mergeable 2>/dev/null)"
+    [ "$mergeable" != "UNKNOWN" ] && break
+    sleep 3
+  done
+  case "$mergeable" in
+    MERGEABLE) ;;
+    UNKNOWN) echo "  #$pr 🔺 mergeable 을 15초 안에 못 읽었다 — GitHub 이 아직 계산 중입니다. 잠시 뒤 다시 부르세요"; return 1 ;;
+    *) echo "  #$pr 🔴 mergeable=$mergeable — 충돌부터 푼다"; return 1 ;;
+  esac
 
   files="$(gh pr diff "$pr" --name-only 2>/dev/null)"
   [ -n "$files" ] || { echo "  #$pr 🔴 바뀐 파일을 못 읽었다"; return 1; }
