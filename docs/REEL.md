@@ -19,7 +19,7 @@
 | 길이 | **40초** (프레임 35 + CTA 5) · 허용 34~42초 | ADR-0010 §2 |
 | 음성 | **자막만 + BGM (나레이션 없음)**. BGM은 인스타 앱에서 얹는다 | [ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md) |
 | 영상 생성 | **상황 3컷만** Kling. 해설은 HTML 렌더(비용 0), CTA는 그림 1장 | ADR-0010 §3 · [ADR-0008](decisions/0008-video-kling-subscription-over-veo.md) |
-| 화풍 | **플랫 카툰 + 고정 캐스팅**(밀리·엄마·아빠·이야기 선생님) | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · ADR-0010 §4 |
+| 화풍 | **플랫 카툰 + 고정 캐스팅**(밀리·엄마·아빠·연구 선생님) | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · ADR-0010 §4 |
 | CTA | ADR-0009 네 덩어리 + 중간 CTA 1회 | [REEL-CTA-VARIANTS.md](REEL-CTA-VARIANTS.md) |
 
 > ⚠️ **34~42초는 가설이다.** 2026-08-06 실측(n=144, `out/duration.png`)에서 35~44초 구간 중앙값이
@@ -48,7 +48,7 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
 | | 🎬 상황 | 📋 해설 |
 |---|---|---|
 | 제작 | Kling 3.0 클립 (5초 · 9:16 · 편당 3개) | HTML 렌더 (`storyboard.html`) |
-| 화면 | 밀리·부모가 있는 장면. 얼굴 클로즈업 금지 | 교실 톤 + 칠판 + 이야기 선생님 |
+| 화면 | 밀리·부모가 있는 장면. 얼굴 클로즈업 금지 | 교실 톤 + 칠판 + 연구 선생님 |
 | 글자 | 말풍선(아이 대사) 또는 하단 캡션 | 칠판 판서 + 보조 한 줄 |
 | 수정 비용 | 클립 재생성(크레딧 소모) | **0원 — 재렌더만 하면 된다** |
 
@@ -127,7 +127,7 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
   (`REEL-GRAMMAR` §5) — 얼굴이 그 자리에 오면 가려진다
 - 폰트·색은 `brand/tokens.css`만. 카드뉴스와 동일한 Gowun Dodum·Jua
 - ~~자막 가독성: 어두운 오버레이 + 외곽선~~ → **검은 라운드 박스 1종**으로 대체(2026-08-16)
-- ~~이야기 선생님은 해설 프레임에만~~ → **해설자 삭제**(2026-08-16 · `REEL-GRAMMAR` §1).
+- ~~이야기 선생님(현 연구 선생님)은 해설 프레임에만~~ → **해설자 삭제**(2026-08-16 · `REEL-GRAMMAR` §1).
   그 선생님은 고정 캐스팅 3인에 없는 인물이라 [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 위반이었다
 
 ### 피드 조화 (카드뉴스 + 릴스를 같이 올릴 때)
