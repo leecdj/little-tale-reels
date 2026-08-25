@@ -296,11 +296,18 @@ CUT_SHARE_MAX = 3.0
 # 🔴 **처방을 두 곳에 두지 않는다.** open 편에 `takeaway` 가 남아 있으면 그건 화면에
 #    안 나가는 처방이다 — 1호에서 터진 사고가 정확히 그것이었다(takeaway 가 승인
 #    미리보기에만 있었고 부모는 못 봤다). 그래서 open 은 takeaway 를 **반려**한다.
-# 🔴 `research` 추가 (ADR-0047 · 2026-08-24 사용자 지시 «cta 뒤에서 두 번째 장에 토론
+# 🔴 `research` 추가 (ADR-0055 · 2026-08-24 사용자 지시 «cta 뒤에서 두 번째 장에 토론
 #    투표는 없애고, 그냥 그 자리에서 선생님이 상황에 맞게 연구 가져와서 설명하도록»).
 #    착지 카드가 **없는** 갈래다 — 꼬리는 `연구 구간 → CTA` 뿐이다.
 #    🔴 2026-08-25 포팅. 이 결정은 `feat/reel-research-landing` 에만 살아 있었고 이 브랜치는
 #       몰랐다 — 그래서 사용자가 **같은 지시를 두 번** 해야 했다(「cta전장 투표는 없애」).
+#    🔴 **ADR-0055 파일은 아직 이 브랜치에 없다.** 원본이 저쪽 브랜치(PR #14)에 있고,
+#       거기서 `0047-research-card-is-the-landing.md` → `0055-` 로 옮겨 오면 채워진다.
+#       번호를 저쪽이 옮기는 이유: 0047~0050 을 두 브랜치가 각자 «내 다음 번호»로 세어
+#       넷 다 겹쳤는데, 파일 생성 시각 실측으로 **넷 다 이 브랜치가 먼저**였고
+#       이 브랜치는 이미 PR #12 로 공개됐다(§커밋 위생 5 — 먼저 심은 쪽을 살린다).
+#       👉 0055~0058 은 저쪽 몫으로 **비워 둔다.** 여기서 새 ADR 을 따면 0059 부터다.
+#       👉 번호는 전역 이름이다. 이제 `./scripts/branch-start.sh` 가 `git log --all` 로 발급한다.
 LANDINGS = ("resolved", "open", "research")
 LANDQ_MAX = 15         # `.frame.k .q` 5.4cqw · 카드 안쪽 907px → 한 줄 15자. **한 줄만** 허용
 CHOICE_MAX = 14        # `.frame.k .opts div` 4.2cqw · 칸 폭 ≈46% → 두 줄까지
@@ -533,10 +540,10 @@ DENSITY_CUTOFF = date(2026, 8, 19)
 # 발행 세션 요청 + 규칙 40 밀도와 같은 사용자 판정(옛 재고 면제·규칙은 새 편부터) 적용.
 RUNTIME_CUTOFF = date(2026, 8, 19)
 
-# 🔴 착지 = 연구 구간 (ADR-0047 · 2026-08-24). 신설일 이후 편은 `landing: "research"` 다.
+# 🔴 착지 = 연구 구간 (ADR-0055 · 2026-08-24). 신설일 이후 편은 `landing: "research"` 다.
 RESEARCH_CUTOFF = date(2026, 8, 24)
 # 🔴 신설일 «이전» 재고 중 사용자가 지목해 다시 만드는 편 — 날짜로는 면제되지만
-#    새 골격으로 승격한다 (ADR-0047 §5). 여기 없는 옛 편은 `open` 인 채로 통과한다.
+#    새 골격으로 승격한다 (ADR-0055 §5). 여기 없는 옛 편은 `open` 인 채로 통과한다.
 RESEARCH_LANDING_OPTIN = {"2026-08-17-거짓말", "2026-08-19-마트드러눕기"}
 
 
@@ -769,7 +776,7 @@ def check(folder):
     #    takeaway 를 들고 있으면 화면에 안 나가는 처방이 남는다. 아래 S31 이 그걸 반려한다.
     landing = str(meta.get("landing") or "resolved").strip()
     land_open = landing == "open"
-    land_research = landing == "research"   # ADR-0047 — 착지 카드가 없는 갈래
+    land_research = landing == "research"   # ADR-0055 — 착지 카드가 없는 갈래
     take = str(meta.get("takeaway") or "").strip()
     if not take and landing == "resolved":
         err.append("S18 meta.takeaway 누락 — **부모가 이 편에서 가져가는 것** 한 줄 (§4). "
@@ -833,14 +840,14 @@ def check(folder):
         err.append(f"S31 meta.landing={landing!r} — {LANDINGS} 중 하나다. "
                    f"닫으면 resolved(행동을 준다), 열면 open(묻고 만다)")
     elif land_research:
-        # 🔴 ADR-0047 — 착지 카드가 없으므로 카드에 실릴 문구가 하나도 있으면 안 된다.
+        # 🔴 ADR-0055 — 착지 카드가 없으므로 카드에 실릴 문구가 하나도 있으면 안 된다.
         #    남아 있으면 «화면에 안 나가는 문구»가 대본에 사는 것이고, 그건 1호 사고의
         #    형태다(takeaway 가 승인 미리보기에만 있었다 · 삽질방지 ⑦).
         for _f in ("landQ", "landChoices", "landSec", "takeaway"):
             if meta.get(_f):
                 err.append(f"S31 landing=research 인데 meta.{_f} 가 있다: "
                            f"{meta.get(_f)!r} — 착지 카드가 없는 갈래다. 착지 문구는 "
-                           f"**마지막 연구 컷(rcard)의 자막**으로 들어간다 (ADR-0047 §2)")
+                           f"**마지막 연구 컷(rcard)의 자막**으로 들어간다 (ADR-0055 §2)")
     elif land_open:
         if take:
             err.append(f"S31 열린 착지인데 meta.takeaway 가 있다: {take!r} — "
@@ -1988,7 +1995,7 @@ def check(folder):
     #   축을 바꿔 연다(REEL-GRAMMAR §4 ③의 실제 적용례와 같은 해법).
     #   SC 는 제외 — 착지를 button 이 겸하고 연재(R5)로 연다(REEL-SITCOM §1).
     #   신설일 이전 재고는 면제(S54 와 같은 장치).
-    # 🔴 **뒤집혔다** (ADR-0047 · 2026-08-24). 위 문단은 폐지된 규칙의 근거다 — 남겨 두는 건
+    # 🔴 **뒤집혔다** (ADR-0055 · 2026-08-24). 위 문단은 폐지된 규칙의 근거다 — 남겨 두는 건
     #   「사흘 만에 뒤집힌 자리」라는 사실 자체가 다음 판단의 재료라서다.
     #   같은 자리를 놓고 투표와 연구 카드가 경쟁했고, 연구 카드가 이겼다: 연구 구간은
     #   «이 편의 볼 이유»가 아니라 **계정의 전문성 서명**이고(ADR-0046), 서명은 마지막에 온다.
@@ -2004,7 +2011,7 @@ def check(folder):
     _res_land = (_slug in RESEARCH_LANDING_OPTIN
                  or (_episode_date(folder) or RESEARCH_CUTOFF) >= RESEARCH_CUTOFF)
     if _res_land and landing != "research":
-        err.append(f"S59 landing={landing} — 착지는 **연구 구간이 겸한다** (ADR-0047). "
+        err.append(f"S59 landing={landing} — 착지는 **연구 구간이 겸한다** (ADR-0055). "
                    f"투표 카드는 폐지됐다. landing 을 research 로 두고 landQ·landChoices·"
                    f"landSec·takeaway 를 빼라 — 착지 문구는 **마지막 연구 컷 자막**이다")
 
@@ -2021,7 +2028,7 @@ def check(folder):
         _fmt in ("F1", "F2", "SC")
         and (_episode_date(folder) or date(2026, 8, 23)) >= date(2026, 8, 23)
     )
-    # 🔴 `landing == "research"` 면 경고가 아니라 **실패**다 (ADR-0047 §4) — 착지를
+    # 🔴 `landing == "research"` 면 경고가 아니라 **실패**다 (ADR-0055 §4) — 착지를
     #    연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다. 다른 형식에서는 그대로 경고다.
     _s60 = err.append if land_research else (lambda m: print("   🔺 " + m))
     if _needs_rcard:
