@@ -18,6 +18,9 @@
 #
 # 사용법: ./scripts/compose-reel-v2.sh output/drafts/{슬러그}
 set -euo pipefail
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+"$(dirname "$0")/halt.sh" check render || exit 3
 DIR="${1:?편 폴더가 필요합니다}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 SB="$DIR/storyboard.json"

@@ -100,4 +100,26 @@ t "예약을 지우면 되돌아온다"             "$(next_adr)" "^$BEFORE$"
 WTA="$(git worktree list --porcelain | sed -n 's#^worktree ##p' | head -1)"
 t "워크트리 목록을 훑는다" "$(sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh)" "git worktree list"
 
+echo "▶ 이름 계약 — 오늘의 사고를 재현해 잡는가"
+# 🔴 2026-08-25 실측 재현: 병합이 `brTitle` **정의만** 지우고 호출 2개를 남겼다.
+#    `node --check` 는 통과시켰고 픽셀 게이트는 「빈 프레임」이라고만 했다 —
+#    커버가 12KB 백지로 나갔고, 사람이 굽고 눈으로 봐서야 찾았다.
+CP="$TMPD/tpl.html"
+printf '<style>a{width:var(--x);}</style>\n<script>\nconst ttl = brTitle(t);\n</script>\n' > "$CP"
+OUT="$(python3 - "$CP" <<'PYEOF'
+import importlib.util, re, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+raw = open(sys.argv[1], encoding="utf-8").read()
+src = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", raw, re.S | re.I))
+called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", src))
+missing = [n for n in called if n not in ch.JS_GLOBALS
+           and not re.search(rf"(function\s+{n}\b|\b(const|let|var)\s+{n}\s*=)", src)]
+print("MISSING", ",".join(sorted(missing)) or "none")
+print("CSS", "var" in called)
+PYEOF
+)"
+t "정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
+t "CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
+
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
