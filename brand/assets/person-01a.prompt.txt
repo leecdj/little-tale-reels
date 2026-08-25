@@ -1,5 +1,5 @@
-Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers standing and gently hugging Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS: Mom's head rests on his chest, her eyes closed, a faint tired but peaceful face; Dad's chin rests near her hair, eyes soft, a small tender smile, one hand cradling her shoulder. Waist-up, two adults, centered. Clean warm white background only.
+Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers standing and gently hugging Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS: Mom's head rests on his chest, her eyes closed, a faint tired but peaceful face; Dad's chin rests near her hair, eyes soft, a small tender smile, one hand cradling her shoulder. Two adults, centered.
 
-KEEP CLEAR: the TOP 22% is only clean white background — no head, no hand there.
+KEEP CLEAR (strict): the TOP 30% of the picture is ONLY clean warm white background — no hair, no head, no hand reaches into it. Both figures start below that line and fill the lower 70%, cropped at the waist if needed.
 
 --- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene

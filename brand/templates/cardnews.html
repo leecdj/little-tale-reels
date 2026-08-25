@@ -1017,12 +1017,25 @@
   .slide.scene .at-br { bottom: 104px; right: 88px; max-width: 830px; text-align: right; }
   .slide.scene .at-b  { bottom: 116px; left: 88px; right: 88px; text-align: center; }
 
-  /* 연구 각주 — 벤치마크의 하단 근거 줄. 최소 글자 25px(§1-2) 위 */
+  /* 연구 각주 — 벤치마크의 하단 근거 줄(원본 「Studi:」 칩의 이식). 최소 글자 25px(§1-2) 위.
+   * 2026-08-25 사용자 지시로 키웠다: 「연구 기반으로 전문성 있게 보이는 게 우리」 — 칩이 눈을 세운다 */
   .slide.scene .scenefoot {
     position: absolute; z-index: 3; left: 96px; right: 96px; bottom: 36px;
-    text-align: center; color: rgba(255,255,255,.88);
-    font-family: var(--font-kr); font-size: 26px; line-height: 1.5; letter-spacing: -.2px;
+    text-align: center; color: rgba(255,255,255,.94);
+    font-family: var(--font-kr); font-size: 28px; line-height: 1.5; letter-spacing: -.2px;
     text-shadow: 0 2px 6px rgba(8,14,20,.8);
+  }
+  .slide.scene .scenefoot .tag {
+    display: inline-block; vertical-align: 2px; margin-right: 12px;
+    padding: 5px 18px 7px; border-radius: 999px;
+    background: var(--accent); color: #fff; font-size: 25px; font-weight: 700;
+    text-shadow: none; letter-spacing: 0;
+  }
+  /* 흰 지면 장의 각주 — 흰 글자는 안 읽힌다. 잉크 + 종이띠(그림 위를 지나가도 읽히게) */
+  .slide.scene.footink .scenefoot {
+    color: #6B5647; text-shadow: none;
+    background: rgba(255,252,246,.92); border-radius: 18px;
+    padding: 12px 26px 14px; box-shadow: 0 4px 14px rgba(58,42,34,.10);
   }
   /* 각주가 있는 장은 하단 대사를 그만큼 밀어 올린다 — 겹치면 둘 다 안 읽힌다 */
   .slide.scene.has-foot .at-br { bottom: 148px; }
@@ -1488,7 +1501,7 @@ function slideHTML(s, i, total) {
         <div><span class="follow">${esc(s.follow)}</span></div>
         ${s.soft ? `<div class="soft">${fmt(s.soft)}</div>` : ""}
       </div>` : "";
-    if (s.foot) cls += " has-foot";
+    if (s.foot) cls += " has-foot" + (s.footInk ? " footink" : "");
     /* 🔴 scene 은 브랜드마크를 넣지 않는다 (2026-08-25 사용자 확정 — ADR-0066 §5).
      * 그림 한 장이 지면 전부인 형식이라 알약이 그림 위에 뜨면 광고 신호로 읽힌다.
      * §4 의 «2~7장 마크» 규칙은 카드형(배경+카드) 전용이다. */
@@ -1505,7 +1518,7 @@ function slideHTML(s, i, total) {
     inner = `${halves}
       ${veils}
       ${lines}${cta}
-      ${s.foot ? `<div class="scenefoot">${fmt(s.foot)}</div>` : ""}`;
+      ${s.foot ? `<div class="scenefoot"><span class="tag">연구</span>${fmt(s.foot)}</div>` : ""}`;
   } else { /* note */
     inner = `${BRAND}
       <div class="card">
