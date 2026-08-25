@@ -1508,7 +1508,10 @@ function slideHTML(s, i, total) {
           return `<div class="half"><img src="${esc(u)}" alt=""${hpos ? ` style="object-position: ${hpos}"` : ""}>${s.halfVeil ? `<div class="hveil"></div>` : ""}</div>`;
         }).join("") + `</div>`
       : `<img class="bgart" src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>`;
-    const veils = s.noveil ? "" : `<div class="veil t"></div><div class="veil b"></div>`;
+    /* bveil: 흰 지면인데 하단 각주만 다른 장과 같은 UI(어둠+흰 글자)로 갈 때 — 아래쪽만 깐다 */
+    const veils = s.noveil
+      ? (s.bveil ? `<div class="veil b"></div>` : "")
+      : `<div class="veil t"></div><div class="veil b"></div>`;
     inner = `${halves}
       ${veils}
       ${lines}${cta}
