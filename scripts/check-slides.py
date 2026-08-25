@@ -676,6 +676,12 @@ def check(folder, log_path="data/log.jsonl"):
         # 계약이 아직 안 쓰인 유형 — 공통만 보고 넘긴다. 없는 계약으로 경고하지 않는다.
         pass
 
+    # 6-2. 연구 카드는 1장(훅)에 두지 않는다 (2026-08-26 사용자 확정 · ADR-0066 §7).
+    #   훅은 스크롤을 멈추는 자리다 — 근거는 2장부터가 자리다. scene 편 실측(못하면어떡해)에서
+    #   1장 CDC 통계 카드를 사용자가 2장으로 내렸다.
+    if slides and isinstance(slides[0], dict) and slides[0].get("foot"):
+        fails.append("6-2 연구 위치: 1장(훅)에 연구 카드(foot)가 있음 — 2장부터가 자리 (ADR-0066 §7)")
+
     # 7. 길이 상한 (문장 규칙 2)
     for n, k, v, has_img in fields:
         lines = v.count("\n") + 1
