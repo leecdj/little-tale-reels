@@ -19,6 +19,9 @@
 #   gen-voice.sh --say "문장" --out a.mp3     # 폴더 없이 한 문장만 (보이스 비교용)
 #   VOICE=Leda gen-voice.sh …                 # 보이스 교체
 set -euo pipefail
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+"$(dirname "$0")/halt.sh" check voice || exit 3
 
 # 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
 #    실행이 「line 46: 를: command not found」로 죽었다 — bash 는 스크립트를 통째로 읽지

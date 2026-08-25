@@ -51,19 +51,37 @@ if git rev-parse --verify --quiet "$NAME" >/dev/null; then
   exit 1
 fi
 
-# ── 다음 ADR 번호 — **레포 전체**에서 센다 ─────────────────────────────
+# ── 다음 ADR 번호 — **레포 전체 + 아직 안 커밋된 것까지** 센다 ──────────
 # 🔴 워킹트리만 보면 «다른 브랜치가 이미 쓴 번호»를 못 본다. 그게 겹침의 직접 원인이다.
-#    `git log --all` 은 아직 머지 안 된 브랜치의 파일도 본다.
+#    `git log --all` 은 아직 머지 안 된 브랜치의 «커밋된» 파일도 본다.
+#
+# 🔴 그런데 그것만으로는 부족했다 (2026-08-25 18:00 실측 — 이 도구를 만든 **당일**에 재발):
+#    두 세션이 32분 간격으로 브랜치를 땄는데 **둘 다 0066 을 받았다.** 둘 다 아직
+#    아무것도 커밋 안 했으니 `git log --all` 에 안 보였기 때문이다. 각자 ADR 파일을
+#    쓴 시각 차이는 **41초**였다. 커밋을 기다리면 이미 늦는다.
+#    → ①**발급 순간 예약**한다. 공유 위치(`--git-common-dir`, 워크트리 전부가 본다)에
+#       «이 번호는 나갔다»를 적는다. 커밋 전에도 다음 세션이 피한다.
+#      ②**다른 워크트리의 `docs/decisions/` 도 훑는다.** 예약을 안 거친 손 작업도 잡는다.
+#    (예약 파일은 `.git` 안이라 커밋되지 않는다 — 발급 상태지 레포 내용이 아니다.)
+RESV="$(git rev-parse --git-common-dir)/adr-reserved"
+mkdir -p "$RESV"
+
 next_adr() {
   local mx=0 n
   for n in $(git log --all --name-only --pretty=format: -- 'docs/decisions/*.md' 2>/dev/null \
              | sed -n 's#.*/\([0-9]\{4\}\)-.*#\1#p'; \
-             ls docs/decisions/ 2>/dev/null | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'); do
+             ls docs/decisions/ 2>/dev/null | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'; \
+             git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
+               | while read -r w; do ls "$w/docs/decisions" 2>/dev/null; done \
+               | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'; \
+             ls "$RESV" 2>/dev/null | sed -n 's#^\([0-9]\{4\}\).*#\1#p'); do
     n=$((10#$n)); [ "$n" -gt "$mx" ] && mx=$n
   done
   printf '%04d' $((mx + 1))
 }
 ADR="$(next_adr)"
+# 🔴 **발급과 동시에 예약한다.** 사이에 틈이 있으면 그 틈에서 겹친다 — 오늘 41초였다.
+printf '%s\t%s\n' "$NAME" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RESV/$ADR"
 
 if [ "$MODE" = "--worktree" ]; then
   WT=".claude/worktrees/$(basename "$NAME")"
