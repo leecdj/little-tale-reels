@@ -205,7 +205,7 @@ eval "$("$PY_IMG" - <<'PYC'
 import re
 src = open("scripts/check-render.py", encoding="utf-8").read()
 g = lambda n: re.search(rf"^{n}\s*=\s*(\d+)", src, re.M).group(1)
-print("CAP_BOTTOM=%s CAP_H1=%s CAP_H_MAX=%s" % (g("CAP_BOTTOM"), g("CAP_H1"), g("CAP_H_MAX")))
+print("CAP_BOTTOM=%s CAP_H1=%s CAP_H_MAX=%s TTL_MAX=%s" % (g("CAP_BOTTOM"), g("CAP_H1"), g("CAP_H_MAX"), re.search(r"^TTL_Y\s*=\s*\(\s*\d+\s*,\s*(\d+)", src, re.M).group(1)))
 PYC
 )"
 [ -n "${CAP_BOTTOM:-}" ] || { echo "❌ check-render.py 에서 자막 상수를 못 읽었다"; exit 1; }
@@ -263,7 +263,10 @@ t "제목이 빠진 프레임을 잡는다"  "$(reel "$R")" "R11-6 고정 제목
 #    테스트가 옛 값을 시험해서 **잡아야 할 것을 안 잡는 것처럼** 보였다.
 #    상한을 바꿀 때는 그 상한을 시험하는 픽스처도 같이 본다.
 R="$(mkreel ttl2line)"
-break_frame "$R" "d.rectangle([0,0,1079,380],fill=(23,19,31,255))
+# 🔴 두께를 상수에서 파생시킨다 (2026-08-25) — 380 을 박아 뒀는데 ADR-0049 가 상한을
+#    330→560 으로 열자 380 이 **합법**이 됐고, 테스트는 «잡아야 할 걸 안 잡는다»로 뒤집혔다.
+#    바로 위 주석(262~264)이 이 부류를 이미 적어 뒀다 — 그런데 또 났다. 그래서 읽어 온다.
+break_frame "$R" "d.rectangle([0,0,1079,$((TTL_MAX + 60))],fill=(23,19,31,255))
 $CAP"
 t "두 줄 제목을 잡는다"          "$(reel "$R")" "제목 띠가 규격보다 두껍다"
 
@@ -322,7 +325,8 @@ t "자막에 붙은 요소는 아랫변으로 잡는다" "$(reel "$R")" "R11-2 �
 # 두 줄 자막 — 박스 높이가 132 → 205 로 뛴다
 R="$(mkreel twoline)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([200,$((CAP_BOTTOM - CAP_H_MAX - 45)),880,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))\nd.rectangle([240,$((CAP_BOTTOM - CAP_H_MAX - 5)),840,$((CAP_BOTTOM - 25))],fill=(255,255,255,255))"
+d.rounded_rectangle([200,$((CAP_BOTTOM - CAP_H_MAX - 45)),880,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([240,$((CAP_BOTTOM - CAP_H_MAX - 5)),840,$((CAP_BOTTOM - 25))],fill=(255,255,255,255))"
 t "두 줄 자막을 잡는다"          "$(reel "$R")" "R11-3 자막 줄바꿈"
 
 # 가로 넘침 — keep-all 은 공백 없는 문자열을 못 자른다. 줄바꿈이 아니라 양옆으로 삐져나간다
@@ -339,18 +343,20 @@ t "넘침은 「자막 밖 요소」로 오진하지 않는다" "$(reel "$R" | g
 #    넘침(오른쪽으로만)과 치우침(중심 이동)은 다른 증상이라 메시지도 갈라야 한다.
 R="$(mkreel offcenter)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([120,1346,520,1477],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([120,$((CAP_BOTTOM - CAP_H1)),520,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([150,$((CAP_BOTTOM - CAP_H1 + 26)),490,$((CAP_BOTTOM - 22))],fill=(255,255,255,255))"
 t "왼쪽으로 치우친 자막을 잡는다" "$(reel "$R")" "R11-2 자막 밖 요소"
 # 짧은 자막은 박스가 좁다 — 좁다는 이유로 실패시키면 안 된다(중앙에만 있으면 정상)
 R="$(mkreel narrow)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([400,1346,680,1477],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([400,$((CAP_BOTTOM - CAP_H1)),680,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([425,$((CAP_BOTTOM - CAP_H1 + 26)),655,$((CAP_BOTTOM - 22))],fill=(255,255,255,255))"
 t "짧은 자막(좁은 박스)은 통과"   "$(reel "$R")" "릴스 프레임 검수 통과"
 
 # 색 변형 — 편마다 자막 색이 갈리면 그게 「1종」이 아니다
 R="$(mkreel color)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([86,1346,993,1477],radius=28,fill=(255,255,255,255))"
+d.rounded_rectangle([86,$((CAP_BOTTOM - CAP_H1)),993,$CAP_BOTTOM],radius=28,fill=(255,255,255,255))"
 t "자막 색 변형을 잡는다"        "$(reel "$R")" "R11-4 자막 색"
 
 # 빈 프레임 — 렌더가 자막을 통째로 떨어뜨린 경우 (카드뉴스 R2 와 같은 사고 유형)
