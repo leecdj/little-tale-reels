@@ -1,0 +1,147 @@
+[
+  {
+    "type": "scene",
+    "img": "/assets/phase-01.png",
+    "hook_type": "선언형 훅",
+    "lines": [
+      {
+        "at": "t",
+        "who": "lead",
+        "fontSize": "64px",
+        "text": "지치는 이 시기,\n언젠가 다 끝나더라고요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "split": "tb",
+    "noveil": true,
+    "halfVeil": true,
+    "imgs": [
+      "/assets/phase-02a.png",
+      "/assets/phase-02b.png"
+    ],
+    "lines": [
+      {
+        "at": "t",
+        "top": "37.5%",
+        "text": "오늘은 먹이느라\n지쳤을지도 몰라요."
+      },
+      {
+        "at": "b",
+        "bottom": "88px",
+        "text": "내일이면 혼자서 먹어요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "split": "tb",
+    "noveil": true,
+    "halfVeil": true,
+    "imgs": [
+      "/assets/phase-03a.png",
+      "/assets/phase-03b.png"
+    ],
+    "lines": [
+      {
+        "at": "t",
+        "top": "37.5%",
+        "text": "오늘은 하루 종일 안아 주느라\n팔이 무거웠을지도 몰라요."
+      },
+      {
+        "at": "b",
+        "bottom": "88px",
+        "text": "내일이면 «혼자 갈래»라고 해요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "split": "tb",
+    "noveil": true,
+    "halfVeil": true,
+    "imgs": [
+      "/assets/phase-04a.png",
+      "/assets/phase-04b.png"
+    ],
+    "lines": [
+      {
+        "at": "t",
+        "top": "37.5%",
+        "text": "오늘은 «엄마» 소리를\n백 번쯤 들었을지도 몰라요."
+      },
+      {
+        "at": "b",
+        "bottom": "88px",
+        "text": "내일이면 하루 종일 안 불러요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "split": "tb",
+    "noveil": true,
+    "halfVeil": true,
+    "imgs": [
+      "/assets/phase-05a.png",
+      "/assets/phase-05b.png"
+    ],
+    "lines": [
+      {
+        "at": "t",
+        "top": "37.5%",
+        "text": "오늘은 쫓아다니느라\n숨찼을지도 몰라요."
+      },
+      {
+        "at": "b",
+        "bottom": "88px",
+        "text": "내일이면 멀리서 지켜보게 돼요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "split": "tb",
+    "noveil": true,
+    "halfVeil": true,
+    "imgs": [
+      "/assets/phase-06a.png",
+      "/assets/phase-06b.png"
+    ],
+    "lines": [
+      {
+        "at": "t",
+        "top": "37.5%",
+        "text": "오늘은 우는 아이 달래느라\n밤이 길었을지도 몰라요."
+      },
+      {
+        "at": "b",
+        "bottom": "88px",
+        "text": "내일이면 혼자 울고 싶어 해요."
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/phase-07.png",
+    "lines": [
+      {
+        "at": "t",
+        "text": "힘든 시기는 다 지나가요.\n그런데 붙어 있는 시간도\n같이 지나가요.\n\n오늘 밤은 한 번 더 안아 줘도 돼요.\n«오늘도 많이 컸네» 하면서요."
+      }
+    ],
+    "foot": "아이들의 하루를 순간순간 기록한 연구가 있어요. 가족과 함께 있는 시간은 10살엔 35%였지만, 18살엔 14%로 줄었어요. (Larson 외, 1996)",
+    "footStyle": "card"
+  },
+  {
+    "type": "cta",
+    "img": "/assets/phase-08-cta.png",
+    "title": "빨리 컸으면 했던 밤",
+    "promise": "이 시기가 지나기 전에 할 말을\n[[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+    "variant": "V1",
+    "cta_promise": "regular"
+  }
+]

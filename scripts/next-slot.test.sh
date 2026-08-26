@@ -83,9 +83,13 @@ LINES=(); for i in 1 2 3 4 5 6 7 8 9 10; do
   LINES+=("2026-08-18	e$i	cardnews	p$i	${D}T11:00:00Z")
 done
 L="$(log "${LINES[@]}")"
-OUT="$(slot cardnews "$L" "$NOW")"
-t "큐가 10이면 실패하고 이유를 말한다"  "$OUT" "10|가득|상한"
-python3 scripts/next-slot.py --kind cardnews --log "$L" --now "$NOW" >/dev/null 2>&1
+# 🔴 **상한을 켜고 시험한다** (2026-08-25). `MAX_QUEUE` 는 이제 기본이 «무제한»이고
+#    (Buffer 무료 플랜을 벗어났다) `LT_BUFFER_QUEUE_MAX` 로만 켜진다. 옛 테스트는 그걸
+#    안 켜서 «상한에 걸려야 하는데 슬롯이 나온다»로 실패했다 — 규칙은 멀쩡한데
+#    테스트가 옛 세상(상한이 늘 켜져 있던 때)을 시험하고 있었다.
+OUT="$(LT_BUFFER_QUEUE_MAX=10 slot cardnews "$L" "$NOW")"
+t "상한을 켜면 큐가 가득 찼다고 말한다"  "$OUT" "10|가득|상한"
+LT_BUFFER_QUEUE_MAX=10 python3 scripts/next-slot.py --kind cardnews --log "$L" --now "$NOW" >/dev/null 2>&1
 [ $? -ne 0 ] && echo "  ✓ 큐 상한이면 종료 코드가 0이 아니다" \
              || { echo "  ✗ 큐 상한인데 0으로 끝났다"; FAIL=1; }
 

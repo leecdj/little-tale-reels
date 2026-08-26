@@ -376,7 +376,7 @@ def build():
 
 <div class="wrap">
   <header class="mast">
-    <span class="mast__name">리틀테일 부모 노트</span>
+    <span class="mast__name">Little Tale · 부모 노트</span>
     <span class="mast__no">01</span>
   </header>
 

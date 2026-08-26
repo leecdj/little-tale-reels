@@ -129,11 +129,16 @@ sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_fro
 print(m.subject(dict(meta=dict(speaker='parent',casting='아빠'))), m.subject(dict(meta=dict())))")"  "^아빠 밀리$"
 
 echo "▶ 부모 표정이 비면 조용히 넘기지 않는다"
+# 🔴 규칙 **이름을 박지 않는다** (2026-08-25 수리). 옛 판은 `rules[0]` 이 «훅-알림»이라고
+#    가정했는데, 규칙이 추가되며 순서가 바뀌자 «SC-인용»이 나와 실패했다 — 검사기는 멀쩡한데
+#    **테스트가 거짓말한 것**이다. 지금은 그 자리의 실제 이름을 읽어 대조한다.
 t "face.other 빈칸을 --check 가 잡는다" "$(python3 -c "
 import importlib.util as u
 sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
 v=m.load_map(); v['rules'][0]['face']['other']['end']=''
-print(m.other_holes(v) or '못 본다')")"  "훅-알림 \(end\)"
+holes=m.other_holes(v)
+want=v['rules'][0]['tone'] + ' (end)'
+print('맞음' if holes and want in str(holes) else f'못 본다 (기대 {want} · 받음 {holes})')")"  "맞음"
 t "지금 지도는 빈칸이 없다" "$(python3 -c "
 import importlib.util as u
 sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)

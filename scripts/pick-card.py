@@ -12,10 +12,43 @@ import argparse
 import json
 import os
 import random
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CARDS = os.path.join(ROOT, "brand", "assets", "cards")
+
+
+def _cards_dir():
+    """카드 그림 폴더. 🔴 **워크트리에서 끊기는 상대 심링크**를 되살린다 (2026-08-25).
+
+    `brand/assets/cards` 는 옆 레포로 가는 상대 심링크다:
+        ../../../wonder-words-ai/public/assets/choice-cards
+    본 체크아웃(`~/dev/little-tale-marketing/`)에서는 `../../../` 가 `~/dev/` 라 맞다.
+    그런데 워크트리는 `.claude/worktrees/<이름>/` 이라 **깊이가 3단 더 깊고**, 같은
+    상대 경로가 엉뚱한 곳을 가리켜 **링크가 끊긴다.**
+
+    실측: 이 스위트가 본 체크아웃에서는 통과하고 워크트리에서는 실패했다. 그래서
+    「main 이 빨간불」로 오진됐다 — 빨간 건 main 이 아니라 **워크트리에서 본 것**이었다.
+    CLAUDE.md §커밋 위생 8 이 워크트리를 강제하므로 이 함정은 앞으로 계속 밟힌다.
+    👉 끊겨 있으면 **본 작업 트리 기준**으로 다시 찾는다(`--git-common-dir` 의 부모).
+    """
+    p = os.path.join(ROOT, "brand", "assets", "cards")
+    if os.path.isdir(p):
+        return p
+    try:
+        common = subprocess.run(["git", "-C", ROOT, "rev-parse", "--git-common-dir"],
+                                capture_output=True, text=True, timeout=5).stdout.strip()
+        if common:
+            main_root = os.path.dirname(os.path.abspath(os.path.join(ROOT, common)))
+            q = os.path.join(main_root, "brand", "assets", "cards")
+            if os.path.isdir(q):
+                return q
+    except Exception:
+        pass
+    return p          # 못 찾으면 원래 경로 — 부르는 쪽이 제 에러를 낸다
+
+
+CARDS = _cards_dir()
 MAP = os.path.join(ROOT, "brand", "card-map.json")
 
 

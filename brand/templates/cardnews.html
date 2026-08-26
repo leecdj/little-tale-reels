@@ -893,7 +893,7 @@
   .slide.paper .foot { margin-top: 0; padding-top: var(--s2); font-size: 23px;
                        color: var(--ink-500); line-height: 1.5; max-width: 760px;
                        border-top: 1px solid rgba(58,42,34,.12); }
-  /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「리틀테일 부모 노트 01」을
+  /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「Little Tale · 부모 노트 01」을
    *   말하고 있어 두 번 말하는 것이고, 알약이 본문 위로 겹쳐 문장 목록을 가렸다(실측).
    *   마크는 표지에만 남는다 — 거기엔 러닝 헤더가 없다. */
   .slide.paper .brandmark { display: none; }
@@ -980,6 +980,108 @@
   /* 브랜드 슬로건은 헤드라인이 아니라 서명 — 작게 아래에 */
   .slide.cta .sign { font-family: var(--font-display); font-size: 30px; color: var(--accent);
                      margin-top: 22px; opacity: .9; }
+
+  /* ── 13) scene : 전면 장면 + 겹쳐 쓴 대사 (2026-08-25 신설) ─────────
+   * 벤치마크 이식 — 카드도 종이도 없이 **그림 한 장이 곧 지면**이고, 대사가 그 위에 얹힌다.
+   * 우리 카드형 타입들과 정반대라 같은 편에 섞지 않는다. 편 전체가 이 타입이거나 아니거나다.
+   * 읽히는 근거: 어두운 밤 장면 + 흰 글자 + 이중 그림자. 스크림(전면 반투명 막)을 깔지
+   * 않는다 — 깔면 그림이 탁해지고, 그러면 이 형식을 쓸 이유가 없어진다. 대신 글자 뒤에만
+   * 국소 그라데이션을 둔다. */
+  /* 🔴 margin:0 이 필수다 — 본문 그림용 옛 `.scene` 클래스(list·script 장 삽화, margin 14/18px)와
+   * 이름이 겹쳐서, 슬라이드가 14px 내려앉아 캔버스 위에 흰 띠가 생겼다 (2026-08-25 실측). */
+  .slide.scene { padding: 0; margin: 0; }
+  .slide.scene .bgart { position: absolute; inset: 0; width: 100%; height: 100%;
+                        object-fit: cover; display: block; }
+  /* 글자 뒤 국소 어둠 — 위/아래 두 방향만. 그림 한가운데는 건드리지 않는다 */
+  .slide.scene .veil { position: absolute; left: 0; right: 0; pointer-events: none; }
+  .slide.scene .veil.t { top: 0; height: 46%;
+    background: linear-gradient(to bottom, rgba(10,18,26,.52), rgba(10,18,26,0)); }
+  .slide.scene .veil.b { bottom: 0; height: 44%;
+    background: linear-gradient(to top, rgba(10,18,26,.56), rgba(10,18,26,0)); }
+
+  .slide.scene .say {
+    position: absolute; z-index: 3; color: #fff;
+    font-family: var(--font-kr); font-weight: 700;
+    font-size: 47px; line-height: 1.42; letter-spacing: -.6px;
+    text-shadow: 0 2px 5px rgba(8,14,20,.75), 0 8px 26px rgba(8,14,20,.55);
+  }
+  /* 아이 대사는 한 톤 작게 — 레퍼런스에서 아이의 짧은 되물음이 작다. 하한 25px(§1-2)은 지킨다 */
+  .slide.scene .say.kid { font-size: 42px; }
+  .slide.scene .say.lead { font-size: 74px; line-height: 1.34; letter-spacing: -1.6px; }
+
+  /* 자리 8칸. 좌우는 안전영역(88px) 안쪽에서 시작한다 */
+  .slide.scene .at-t  { top: 108px; left: 88px; right: 88px; text-align: center; }
+  .slide.scene .at-tl { top: 150px; left: 88px; max-width: 760px; text-align: left; }
+  .slide.scene .at-tr { top: 150px; right: 88px; max-width: 800px; text-align: right; }
+  .slide.scene .at-ml { top: 40%; left: 88px; max-width: 560px; text-align: left; }
+  .slide.scene .at-mr { top: 40%; right: 88px; max-width: 640px; text-align: right; }
+  .slide.scene .at-bl { bottom: 258px; left: 88px; max-width: 560px; text-align: left; }
+  .slide.scene .at-br { bottom: 104px; right: 88px; max-width: 830px; text-align: right; }
+  .slide.scene .at-b  { bottom: 116px; left: 88px; right: 88px; text-align: center; }
+
+  /* 연구 각주 — 벤치마크의 하단 근거 줄(원본 「Studi:」 칩의 이식). 최소 글자 25px(§1-2) 위.
+   * 2026-08-25 사용자 지시로 키웠다: 「연구 기반으로 전문성 있게 보이는 게 우리」 — 칩이 눈을 세운다 */
+  .slide.scene .scenefoot {
+    position: absolute; z-index: 3; left: 96px; right: 96px; bottom: 36px;
+    text-align: center; color: rgba(255,255,255,.94);
+    font-family: var(--font-kr); font-size: 28px; line-height: 1.5; letter-spacing: -.2px;
+    text-shadow: 0 2px 6px rgba(8,14,20,.8);
+  }
+  /* 흰 지면 장의 각주 — 흰 글자는 안 읽힌다. 잉크 + 종이띠(그림 위를 지나가도 읽히게) */
+  .slide.scene.footink .scenefoot {
+    color: #6B5647; text-shadow: none;
+    background: rgba(255,252,246,.92); border-radius: 18px;
+    padding: 12px 26px 14px; box-shadow: 0 4px 14px rgba(58,42,34,.10);
+  }
+  /* 각주가 있는 장은 하단 대사를 그만큼 밀어 올린다 — 겹치면 둘 다 안 읽힌다 */
+  .slide.scene.has-foot .at-br { bottom: 148px; }
+  .slide.scene.has-foot .at-b  { bottom: 160px; }
+
+  /* 장면 위 CTA — 카드형 CTA(§5)와 덩어리 구성은 같고 지면만 다르다 */
+  .slide.scene .ctablock { position: absolute; z-index: 3; left: 88px; right: 88px;
+                           bottom: 96px; text-align: center; }
+  .slide.scene .ctablock .title { font-family: var(--font-kr); font-size: 36px; font-weight: 700;
+                                  color: rgba(255,255,255,.9); line-height: 1.35;
+                                  text-shadow: 0 2px 6px rgba(8,14,20,.8); }
+  .slide.scene .ctablock .lead { font-family: var(--font-kr); font-size: 62px; font-weight: 800;
+                                 color: #fff; line-height: 1.24; letter-spacing: -1.5px;
+                                 margin-top: 26px;
+                                 text-shadow: 0 3px 10px rgba(8,14,20,.8); }
+  .slide.scene .ctablock .lead b.em { color: #FFC9B4; }
+  .slide.scene .ctablock .follow { display: inline-block; margin-top: 38px; padding: 20px 42px;
+                                   background: var(--accent); color: #fff;
+                                   font-family: var(--font-display); font-size: 32px;
+                                   border-radius: 999px; box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+  .slide.scene .ctablock .soft { font-family: var(--font-kr); font-size: 30px; line-height: 1.5;
+                                 color: rgba(255,255,255,.85); margin-top: 32px; padding-top: 24px;
+                                 border-top: 1px solid rgba(255,255,255,.24);
+                                 text-shadow: 0 2px 6px rgba(8,14,20,.75); }
+  .slide.scene .ctablock .soft b.em { color: #FFC9B4; }
+  /* 분할 장면 (2026-08-25 · ADR-0066 확장) — 벤치마크의 «보이는 것/느껴지는 것»(좌우) ·
+   * «오늘/내일»(상하) 대비 컷. 그림 두 장이 각각 반쪽을 가득 채운다. */
+  .slide.scene .halves { position: absolute; inset: 0; display: flex; }
+  .slide.scene .halves.tb { flex-direction: column; }
+  .slide.scene .halves.lr { flex-direction: row; gap: 10px; background: #1c1c1c; }
+  .slide.scene .half { flex: 1; position: relative; overflow: hidden; }
+  .slide.scene .half img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* 반쪽 하단 국소 어둠 — 상하 분할에서 각 반쪽의 자막 자리. 전면 베일 대신 쓴다 */
+  .slide.scene .half .hveil { position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
+    background: linear-gradient(to top, rgba(12,16,22,.62), rgba(12,16,22,0)); pointer-events: none; }
+  /* 흰 지면 위 잉크 대사 — 흰 배경 벤치마크(내 사람 편)용. 그림 위가 아니라 지면 위 글자다 */
+  .slide.scene .say.ink { color: #33241C; text-shadow: none; font-weight: 800; }
+
+
+  /* ── 연구 카드 (정본 · 2026-08-25 사용자 확정 — ADR-0066 §7) ─────────
+   * 전면 그림은 원본 그대로, 연구만 라운드 다크 카드로 그림 위에 띄운다.
+   * 문장은 «무엇을 했더니 → 무엇이 나왔다» 두 문장 서사(humanizer·voice.md),
+   * 출처는 (저자, 연도) — 원문 확인된 연구만 싣는다(절대룰 7).
+   * 배지·라벨 없음. footStyle:"card" 로 켠다. */
+  .slide.scene.f-card .scenefoot {
+    left: 44px; right: 44px; bottom: 96px;
+    background: rgba(30,23,17,.93); border-radius: 20px; padding: 26px 44px;
+    text-shadow: none; color: #F3ECE0; font-size: 27px; line-height: 1.58;
+  }
+  /* 훅(1장)·CTA(마지막)에는 브랜드마크를 넣지 않는다 — §4 그대로 */
 </style>
 </head>
 <body>
@@ -1091,7 +1193,7 @@ const BRANDMARK = `<div class="brandmark">Little Tale <span>· 동화를 만드�
 
 function slideHTML(s, i, total) {
   const bg = s.bg || (s.type === "hook" ? "" : "cream");
-  const onPhoto = s.type === "hook";
+  const onPhoto = s.type === "hook" || s.type === "scene";
   let inner = "", cls = `slide ${s.type}` + (bg ? ` bg-${bg}` : "") + (onPhoto ? " on-photo" : "")
                        + (s.cover ? " cover" : "");   /* paper 표지 — 같은 판, 글자만 크다 */
 
@@ -1193,7 +1295,7 @@ function slideHTML(s, i, total) {
         <div class="c2"><div class="alt">${fmt(r.alt)}</div></div>
       </div>`).join("");
     inner = `${BRANDMARK}
-      ${s.no ? `<div class="runhead"><span>리틀테일 부모 노트 01</span>
+      ${s.no ? `<div class="runhead"><span>Little Tale · 부모 노트 01</span>
                  <span class="pg">${esc(s.no)}</span></div>` : ""}
       <div class="head">
         ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
@@ -1384,6 +1486,50 @@ function slideHTML(s, i, total) {
       ${s.soft ? `<div class="soft">${fmt(s.soft)}</div>` : ""}
       ${s.sign ? `<div class="sign">${esc(s.sign)}</div>` : ""}
       <div class="spacer"></div>`;
+  } else if (s.type === "scene") {
+    /* 전면 장면 + 겹쳐 쓴 대사. 브랜드마크는 다른 타입과 같은 규칙(1장·마지막 장 제외)이라
+     * BRAND 를 그대로 쓴다 — 여기서 로고를 매 장 박으면 §4 와 싸운다. */
+    const pos = /^\d{1,3}%( \d{1,3}%)?$/.test(String(s.imgPos || "").trim())
+      ? (String(s.imgPos).includes(" ") ? s.imgPos : `center ${s.imgPos}`) : null;
+    const lines = (s.lines || []).map(l => {
+      const at = /^(t|tl|tr|ml|mr|bl|br|b)$/.test(l.at || "") ? l.at : "b";
+      const who = l.who === "kid" ? " kid" : (l.who === "lead" ? " lead" : (l.who === "ink" ? " ink" : ""));
+      /* 자리 미세조정 — 그림마다 빈 하늘·풀밭 위치가 달라 8칸만으로는 겹친다.
+       * 값은 렌더를 보고 사람이 잰다(픽셀 게이트가 못 보는 자리라 여기서라도 조절 가능해야 한다). */
+      const tune = ["top", "bottom", "left", "right", "maxWidth", "fontSize"]
+        .filter(k => l[k] != null)
+        .map(k => `${k.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}: ${l[k]}`)
+        .join("; ");
+      return `<div class="say at-${at}${who}"${tune ? ` style="${tune}"` : ""}>${fmt(l.text)}</div>`;
+    }).join("");
+    const cta = s.follow ? `<div class="ctablock">
+        ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
+        ${s.promise ? `<div class="lead">${fmt(s.promise)}</div>` : ""}
+        <div><span class="follow">${esc(s.follow)}</span></div>
+        ${s.soft ? `<div class="soft">${fmt(s.soft)}</div>` : ""}
+      </div>` : "";
+    if (s.foot) cls += " has-foot" + (s.footInk ? " footink" : "")
+      + (/^(strip|card|glass)$/.test(s.footStyle || "") ? " f-" + s.footStyle : "");
+    /* 🔴 scene 은 브랜드마크를 넣지 않는다 (2026-08-25 사용자 확정 — ADR-0066 §5).
+     * 그림 한 장이 지면 전부인 형식이라 알약이 그림 위에 뜨면 광고 신호로 읽힌다.
+     * §4 의 «2~7장 마크» 규칙은 카드형(배경+카드) 전용이다. */
+    /* imgs: [반쪽1, 반쪽2] — 상하(tb, 기본) 또는 좌우(lr) 분할. imgsPos 로 반쪽별 크롭. */
+    const halves = Array.isArray(s.imgs) && s.imgs.length === 2
+      ? `<div class="halves ${s.split === "lr" ? "lr" : "tb"}">` + s.imgs.map((u, hi) => {
+          const hp = (s.imgsPos || [])[hi];
+          const hpos = /^\d{1,3}%( \d{1,3}%)?$/.test(String(hp || "").trim())
+            ? (String(hp).includes(" ") ? hp : `center ${hp}`) : null;
+          return `<div class="half"><img src="${esc(u)}" alt=""${hpos ? ` style="object-position: ${hpos}"` : ""}>${s.halfVeil ? `<div class="hveil"></div>` : ""}</div>`;
+        }).join("") + `</div>`
+      : `<img class="bgart" src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>`;
+    /* bveil: 흰 지면인데 하단 각주만 다른 장과 같은 UI(어둠+흰 글자)로 갈 때 — 아래쪽만 깐다 */
+    const veils = s.noveil
+      ? (s.bveil ? `<div class="veil b"></div>` : "")
+      : `<div class="veil t"></div><div class="veil b"></div>`;
+    inner = `${halves}
+      ${veils}
+      ${lines}${cta}
+      ${s.foot ? `<div class="scenefoot">${fmt(s.foot)}</div>` : ""}`;
   } else { /* note */
     inner = `${BRAND}
       <div class="card">

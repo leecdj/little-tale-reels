@@ -74,10 +74,20 @@ CONCEPT_MAX = 2
 # 캡션 본문(구분선 앞) 상한. 질문 하나만 쓴다 — 인스타는 첫 줄만 보이고 나머지는 접힌다.
 CAPTION_MAX = 80
 
+# 🔴 2026-08-26 개정 — 사용자가 Buffer 에서 4편을 직접 고쳐 확정한 블록으로 갈아탄다
+#   (ADR-0074 가 ADR-0009 의 문구를 갈음한다). 바뀐 것 셋:
+#     ① 정기성 약속에 **핸들**이 붙었다 — 릴스는 비팔로워 도달이라 계정 이름이 본문에 있어야 한다
+#     ② 둘째 줄이 「같이 정해요」(토론) → **「해외 아동발달 연구를 기반으로…」**(연구 기반 포지셔닝).
+#        연구 카드(ADR-0066 §7)가 편마다 서면서 캡션도 같은 정체성을 말하게 됐다
+#     ③ 런칭 예고가 **North Star 두 줄**로 바뀌었다 — 「곧 나와요/프로필 링크」 대신
+#        「동화를 읽는 아이에서, / 동화를 만드는 아이로.」
+#   🔴 ③은 CLAUDE.md 의 「North Star 를 말로 집어넣지 않는다」와 겹쳐 보이지만 아니다 —
+#      그 규칙은 **본문·장면**에 대한 것이고, 여기는 계정을 소개하는 CTA 블록이다.
 CAPTION_SANCTUARY = [
     ("구분선", "\n—\n"),
-    ("정기성 약속", "매일 밤 한 장, 리틀테일."),
-    ("런칭 예고", "아이가 직접 만드는 동화책, 곧 나와요."),
+    ("정기성 약속", "매일 밤 한 장, 리틀테일 (@littletale_official)"),
+    ("연구 기반 소개", "해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요."),
+    ("North Star 착지", "동화를 만드는 아이로."),
 ]
 
 # 이력 규칙 — RECIPES.md 규칙 1 · DESIGN-STANDARD §1-2.
@@ -197,6 +207,13 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout
     🔴 A5(서브토픽 중복)는 안 건너뛴다 — 이건 로테이션이 아니라 **내용이 겹치는** 문제라
     intro에도 그대로 유효하다(건너뛰는 여섯 개 목록에 A5가 없는 이유).
     """
+    # 🔴 이식편은 레시피 로테이션(A1)을 건너뛴다 (2026-08-25 · ADR-0066 §6, ADR-0062 의
+    #   원리를 카드뉴스로): meta.benchmark 가 있으면 흐름이 원본에서 «주어진 것»이라
+    #   고를 수 있는 축이 아니다. A3~A9(캐스팅·팔레트·질감·훅)는 여전히 우리가 고르므로
+    #   그대로 강제한다. benchmark 는 {ref,url,account,why} — why 가 비면 면제도 없다.
+    _bm = (meta or {}).get("benchmark")
+    skip_recipe_rotation = isinstance(_bm, dict) and bool(str(_bm.get("why", "")).strip())
+
     fails = []
     warns = []
     # 🔴 자기 자신은 이력에서 뺀다 (2026-08-07).
@@ -220,7 +237,8 @@ def check_history(meta, log, hook_type=None, hook_end=None, kind="", hook_layout
         DEBATE = "R7"
         my_recipe = meta.get("recipe")
         recipes = [e.get("recipe") for e in recent if e.get("recipe") != DEBATE]
-        if log and my_recipe and my_recipe != DEBATE and my_recipe in recipes:
+        if log and my_recipe and my_recipe != DEBATE and my_recipe in recipes \
+                and not skip_recipe_rotation:
             fails.append(f"A1 레시피: {my_recipe} 가 최근 {HIST_N}편(토론형 제외) {recipes} 에 이미 있음")
 
         castings = [e.get("casting") for e in recent]
@@ -549,11 +567,22 @@ def check(folder, log_path="data/log.jsonl"):
             warns.append(f"3 가격(경고): {n}장 {k} — «무료» 표현 확인 필요")
 
     # 4. 타입 다양성 (DESIGN-STANDARD §1) — 🔴 자산(문서)은 제외한다(위 `is_asset` 주석)
-    dup = [f"{i+1}장" for i in range(1, len(types)) if types[i] == types[i - 1]]
-    if dup and not is_asset:
-        fails.append(f"4 타입: 연속 중복 {', '.join(dup)}")
-    if len(set(types)) < 5 and not is_asset:
-        fails.append(f"4 타입: {len(set(types))}종뿐 (최소 5종)")
+    #   🔴 예외 — meta.format == "scene-story" (2026-08-25 · ADR-0066): 전 장이 전면
+    #   장면(scene) + 겹쳐 쓴 대사 하나로 이어지는 그림책 형식이다. 이 형식의 리듬은
+    #   레이아웃 타입이 아니라 «그림(구도·명암·시점)»에서 나오므로, «연속 중복·최소
+    #   5종»이 구조적으로 성립하지 않는다. top5 포스터가 check-slides 를 못 타는 것과
+    #   같은 병을 라벨 하나로 좁게 연다 — scene-story 가 아니면 그대로 강제한다.
+    #   4-2(무거운 폼)·해요체·가격·훅 로테이션 등 나머지 규칙은 scene-story 도 다 받는다.
+    fmt = str((meta_obj or {}).get("format", "")).strip()
+    if fmt != "scene-story":
+        dup = [f"{i+1}장" for i in range(1, len(types)) if types[i] == types[i - 1]]
+        if dup and not is_asset:
+            fails.append(f"4 타입: 연속 중복 {', '.join(dup)}")
+        if len(set(types)) < 5 and not is_asset:
+            fails.append(f"4 타입: {len(set(types))}종뿐 (최소 5종)")
+    elif not all(t in ("scene", "cta") for t in types):
+        fails.append("4 타입: scene-story 인데 scene·cta 밖 타입이 섞였습니다 — "
+                     "형식 라벨은 전 장이 scene 일 때만 씁니다 (ADR-0066)")
 
     # 4-2. 무거운 폼은 편당 1회 (2026-08-07 신설)
     #   연속 중복만 막으면 2장과 6장이 둘 다 script 여도 통과한다 — 실제로 통과했고,
@@ -656,6 +685,12 @@ def check(folder, log_path="data/log.jsonl"):
     elif htype:
         # 계약이 아직 안 쓰인 유형 — 공통만 보고 넘긴다. 없는 계약으로 경고하지 않는다.
         pass
+
+    # 6-2. 연구 카드는 1장(훅)에 두지 않는다 (2026-08-26 사용자 확정 · ADR-0066 §7).
+    #   훅은 스크롤을 멈추는 자리다 — 근거는 2장부터가 자리다. scene 편 실측(못하면어떡해)에서
+    #   1장 CDC 통계 카드를 사용자가 2장으로 내렸다.
+    if slides and isinstance(slides[0], dict) and slides[0].get("foot"):
+        fails.append("6-2 연구 위치: 1장(훅)에 연구 카드(foot)가 있음 — 2장부터가 자리 (ADR-0066 §7)")
 
     # 7. 길이 상한 (문장 규칙 2)
     for n, k, v, has_img in fields:
@@ -829,9 +864,13 @@ def check(folder, log_path="data/log.jsonl"):
         # 🔴 인용된 아이 대사 안의 물음표는 세지 않는다 (2026-08-07 오탐 수정).
         #   «아이가 “왜?”라고 물으면 뭐라고 답하세요?» 는 읽는 사람에게 던지는 질문이 하나다.
         #   우리 목소리는 아이 말을 자주 인용하므로 안 고치면 계속 걸린다.
-        outside = re.sub(r"[“\"'‘][^”\"'’]*[”\"'’]", "", body)
-        if outside.count("?") > 1:
-            fails.append(f"11 캡션: 인용 밖 물음표가 {outside.count('?')}개 — 질문은 하나다")
+        # 🔴 2026-08-26 완화 — 상한을 2개로 올린다. 사용자가 Buffer 에서 확정한 캡션 중 둘이
+        #   갈림을 **물음표로 갈라** 썼다: 「바로 아니라고 하시나요? 먼저 이유를 물어보시나요?」.
+        #   그건 질문이 둘인 게 아니라 **두 갈래를 나란히 세운 하나**다. 세 개부터가 진짜
+        #   «헷갈리게 만드는 것»이라 거기서 막는다.
+        outside = re.sub(r"[“\"'‘«][^”\"'’»]*[”\"'’»]", "", body)
+        if outside.count("?") > 2:
+            fails.append(f"11 캡션: 인용 밖 물음표가 {outside.count('?')}개 — 갈림 하나(최대 2문)로 쓴다")
 
         for name, needle in CAPTION_SANCTUARY:
             if needle not in cap:

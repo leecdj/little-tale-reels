@@ -82,9 +82,14 @@ out="$(run_fixture "$d")"
 if echo "$out" | grep -q "규칙 99 구현이 없다"; then bad "배선대기 줄에 규칙번호 검사가 돌았다"; else ok "배선대기 줄은 규칙번호 검사 안 함"; fi
 rm -rf "$d"
 
-# 7) 상한 초과 — 13줄
+# 7) 상한 초과 — 🔴 **상한을 상수에서 읽어** 그보다 하나 많게 만든다 (2026-08-25).
+#    옛 판은 «13줄»을 박아 뒀는데, 상한이 12→15 로 열리자 13줄이 **합법**이 되어
+#    「상한 초과를 못 잡았다」로 뒤집혔다 — 규칙은 멀쩡한데 테스트가 옛 값을 시험한 것이다.
+#    오늘만 같은 병을 네 스위트에서 봤다(제목 두께·자막 좌표·픽스처 날짜·여기).
+CAP_N="$(sed -n 's/^MAX_TIER1_RULES = \([0-9]*\).*/\1/p' scripts/score-rules.py)"
+[ -n "$CAP_N" ] || { echo "❌ score-rules.py 에서 MAX_TIER1_RULES 를 못 읽었다"; exit 1; }
 rows=""; ids=""
-for i in $(seq 1 13); do
+for i in $(seq 1 $((CAP_N + 1))); do
   rows+="| **T$i** | h | \`scripts/score-rules.py\` R1 | m | b | 3편 | 2026-08-16 | 2027-02-16 | \`✅배선됨\` |"$'\n'
   ids+="T$i "
 done

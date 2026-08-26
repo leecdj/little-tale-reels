@@ -47,6 +47,12 @@ When two people sit or lean close together, keep their bodies clearly separated 
 do NOT merge their limbs, sleeves or clothing into one shape.
 The two people MUST wear clearly contrasting clothing colours so their silhouettes never blend.'
 
+# 🔴 화풍 오버라이드 (2026-08-25 신설 · 옵트인).
+#    기본은 위 플랫 카툰이다 — 안 넘기면 아무것도 안 바뀐다.
+#    벤치마크 편처럼 «편 하나가 통째로 다른 화풍»일 때만 SCENE_STYLE 로 통째 교체한다.
+#    부분 수정이 아니라 통째 교체인 이유: 화풍은 조각으로 섞으면 반드시 어긋난다.
+STYLE="${SCENE_STYLE:-$STYLE}"
+
 if [ "$BGMODE" = "cutout" ]; then
   # ⚠️ 참조 이미지에 배경이 있으면 모델이 그걸 따라간다(엄마·아빠 실측 2026-08-02).
   #    그래서 지시를 강하게, 그리고 프롬프트 **맨 끝**에 둔다.
@@ -150,6 +156,9 @@ CENTER 70% of the frame vertically — the top 15% and the bottom 15% will be
 cropped off. Do not place important subject matter near the top or bottom edge."
     ;;
 esac
+
+# 구도 오버라이드 (같은 근거 · 옵트인). 컷마다 카메라가 다른 편에서 쓴다.
+COMP="${SCENE_COMP:-$COMP}"
 
 # 배경 지시는 맨 끝 — 최신 지시가 참조 이미지의 배경을 이긴다
 PROMPT="$SCENE

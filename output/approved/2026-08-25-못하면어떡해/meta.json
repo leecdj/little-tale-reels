@@ -1,0 +1,21 @@
+{
+  "date": "2026-08-25",
+  "type": "cardnews",
+  "format": "scene-story",
+  "pillar": "P2",
+  "subtopic": "불안·두려움",
+  "recipe": "R8",
+  "casting": "아빠",
+  "palette": "P2",
+  "texture": [
+    "grid",
+    "tape"
+  ],
+  "title": "못하면 어떡하냐고 묻는 아이",
+  "density": {
+    "kind": "quote",
+    "claim": "그럼 질문을 바꿔 보자. 만약에… 네가 해내면?",
+    "source": "data/trends/2026-08-25-ref-dad-failure-dialogue.md"
+  },
+  "music": "Claude Debussy — Clair de Lune"
+}

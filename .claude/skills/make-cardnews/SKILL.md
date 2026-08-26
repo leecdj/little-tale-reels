@@ -40,6 +40,12 @@ texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 
 
 ## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
 
+> 🔴 **scene-story 이식이면 이 스킬의 장 문법 대신 [ADR-0066](../../../docs/decisions/0066-scene-story-cardnews-format.md) 이 정본이다**
+> (2026-08-26 사용자 best-practice 확정): §5 파이프라인(원문 장별 해부 → SCENE_STYLE 화풍
+> 통째 이식 → scene 재구성) · §6 A1 면제 · §7 연구 카드(훅 제외 · 두 문장 서사 · 검증된
+> 출처만) · 마무리는 copydesk 워딩 왕복 → Buffer. 렌더는 `rerender-cardnews.sh` 그대로.
+
+
 `docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 **Phase 1(수집·분석)과 Phase 2(앵글 기획)를
 건너뛴다** — 사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
 
@@ -423,6 +429,13 @@ R6 **좌우 34px 안전영역 침범**(가장자리 띠 자체가 균일할 때�
 > 🔴 **재생성한 그림은 «전부» 연다.** 셋을 다시 만들고 한 장만 보면 나머지 둘이 그대로 나간다.
 
 ## Phase 4-5: 캡션 작성 (게시에 필수)
+
+> 🔴 **골격의 권위는 [ADR-0074](../../../docs/decisions/0074-caption-comment-structure-v2.md) 다**
+> (2026-08-26 · 사용자가 Buffer 에서 확정). 아래 절의 옛 성역 두 블록·「물음표 하나」·
+> 「투표 두 줄」은 **폐기됐다** — 새 골격은 [CAPTION-COMMENT.md §v2](../../../docs/CAPTION-COMMENT.md)
+> 가 정본이고 `check-slides.py`(성역 4블록 · 물음표 ≤2)·`check-comment.py`(문단 2~5)가 본다.
+> 카드뉴스를 릴스로 옮긴 편은 **같은 캡션·첫 댓글·같은 예약 시각**을 쓴다.
+
 `output/drafts/{slug}/caption.txt`를 반드시 함께 만든다. 없으면 자동 게시가 실패한다.
 
 ### 🔴 캡션 = 투표 질문 하나 (2026-08-07 사용자 확정 · **2026-08-18 투표식으로 개정**)

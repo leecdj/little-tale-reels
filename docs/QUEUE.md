@@ -20,6 +20,10 @@
 
 | URL | 넣은 날 | 왜 | 상태 |
 |-----|---------|-----|------|
+| https://www.instagram.com/p/DcazoRlEjEM/ (자매편 2호) | 2026-08-26 | 사용자 지정 · 같은 원본의 자매편 «나는 바보야» (P2 자존감) | 대본 |
+| https://www.instagram.com/p/DcU5xo8ko0A/ | 2026-08-25 | 사용자 지정 · @benchmark_n 「내 사람(부부)」 (좋아요 N) · 화풍·구성 이식 | 제작 |
+| https://www.instagram.com/p/DbYBQYqGEzq/ | 2026-08-25 | 사용자 지정 · @benchmark_m 「오늘의 지침, 내일의 독립」 (좋아요 N) · 화풍·구성 이식 | 제작 |
+| https://www.instagram.com/p/DcazoRlEjEM/ | 2026-08-25 | 사용자 지정 · @benchmark_n 「실패가 무서운 아이와 아빠의 밤 대화」 (좋아요 N · 참여율 0.0078) · 화풍·구성까지 이식 지시 | 제작 |
 | https://www.instagram.com/p/RefPost0012/ | 2026-08-16 | 좋아한 UI 스타일 | 대기 |
 | https://www.instagram.com/p/RefPost0006/ | 2026-08-16 | 좋아한 UI 스타일 (캐러셀 10장) | 대기 |
 
