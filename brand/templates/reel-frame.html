@@ -317,7 +317,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   }
 
   if(m.title){
-    const cov = ((d.cuts && d.cuts[0]) || {}).img || "";
+    /* 🔴 `meta.coverPlain` — 커버에서 **그림을 뺀다** (2026-08-26 사용자 「구조는 «아이가
+       크기 전엔 몰랐던 4가지»의 첫 썸네일과 동일하게」). 그 편은 훅 컷에 그림이 없어서
+       결과적으로 «민무늬 어두운 판 + 제목»이 됐고, 사용자가 그 결과를 규격으로 골랐다.
+       필드가 없으면 예전처럼 첫 컷 그림을 쓴다 — 재고 편이 안 깨진다. */
+    const cov = m.coverPlain ? "" : (((d.cuts && d.cuts[0]) || {}).img || "");
     /* 🔴 **썸네일 = 첫 칸만 찬 보드** (2026-08-25 사용자 «썸네일을 따로 만드는 게 아니라
        보드에서 첫 칸만 채워져 있는 상태로»). 본문에서 판을 뺐지만(listPanel off — 판이
        자막을 되풀이했다) **썸네일에서는 판이 정반대로 일한다**: 피드 그리드는 소리도
@@ -326,11 +330,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        _panelOff 를 거치지 않고 직접 부른다: off 는 «본문 컷» 결정이지 썸네일 결정이 아니다. */
     const covBoard = (ranked && ranked.length)
       ? buildListPanel(ranked, m, 1, false, esc) : "";
-    frames.push(`<div class="frame v${covBoard ? " covb" : ""}">
+    /* 🔴 `meta.coverBig` — 판(F3)이 없는 편의 커버 제목 규격 (2026-08-26 사용자 확정).
+       기본 `.frame.v`(세로 중앙)를 그대로 쓰고 글자만 키운다 — 자세한 이유는 CSS `.bigt`. */
+    frames.push(`<div class="frame v${covBoard ? " covb" : ""}${m.coverBig ? " bigt" : ""}">
       ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
       <div class="t">${brTitle(covT)}</div>
       ${covBoard || `<div class="rule"></div>`}
-      <div class="b">Little Tale</div>
+      ${m.coverBrand === false ? "" : `<div class="b">Little Tale</div>`}
     </div>`);
   }
 
