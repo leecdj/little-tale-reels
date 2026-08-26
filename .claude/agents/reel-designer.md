@@ -128,10 +128,13 @@ fps는 두 모드 다 **24**다(목표 30) — 합성 때 변환한다.
 **비용**: 위 조합으로 **클립 1개 = 7.5크레딧 $X** (`generate cost` 실측).
 
 ```bash
-higgsfield generate cost   kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1.png \
-  --aspect-ratio 9:16 --duration 5 --mode std --sound off     # 먼저 견적
-higgsfield generate create kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1.png \
-  --aspect-ratio 9:16 --duration 5 --mode std --sound off
+# 🔴 `--mode pro` 다. 바로 위 표가 「mode 는 pro 다」라고 정해 놨는데 **이 예시만 std**
+#    였고, 2026-08-27 에 내가 예시를 그대로 따라 716×1284 로 구웠다(규격은 1076×1924).
+#    규격과 예시가 어긋나면 사람은 **예시를 복사한다.** 예시가 규격이다.
+higgsfield generate cost   kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1-a.png \
+  --aspect-ratio 9:16 --duration 5 --mode pro --sound off     # 먼저 견적
+higgsfield generate create kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1-a.png \
+  --aspect-ratio 9:16 --duration 5 --mode pro --sound off
 higgsfield generate wait <job_id>
 ```
 
