@@ -4,7 +4,7 @@ ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across t
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· Milli's head is LARGE: head width is about 20-28% of the picture width.
+· Milli's head is LARGE: head width is about 30-45% of the picture width.
 · 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
   room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
   Anything drawn inside that strip is destroyed later — a head that reaches into it comes
@@ -38,14 +38,9 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   A viewer must recognise the same child in every cut of the episode.
 · 🔴 MILLI is the subject of this shot and is never cut at a side edge.
 · 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm, a hand or a knee entering from the frame edge, closest to us, drawn slightly softer and darker than Milli. That fragment IS allowed to be cropped by the edge: it is deliberate framing, not a slicing error. Never draw the adult's whole body competing with Milli for width, and never place the adult's face as the large one. If the scene needs the adult's face, show it small and further back.
-· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
-  sit ABOVE the 35% height line. Achieve this by bringing the CAMERA CLOSER (waist-up or
-  knee-up shot), never by shrinking her or leaving empty space — she stays LARGE.
-  Left-right position is FREE — center or either side, whichever frames the action best.
-  The middle of the picture below her face should hold only the room itself — her body,
-  furniture, floor — drawn like any other part of the scene.
 
-SCENE: 거실. 밀리가 화면 한가운데 노란 우비와 빨간 장화 차림으로 작은 상자를 두 손으로 들고 서 있다. 상자 안에 스프레이 캔과 접착제 튜브, 세제 캡슐이 담겨 있다. 화면 오른쪽 안쪽에 엄마의 손이 상자 쪽으로 들어와 있다 — 얼굴은 보이지 않는다.
+SCENE: 낮 거실, 천장 조명이 환하게 켜져 있다. 밀리가 화면 한가운데 작은 나무 상자를 두 손으로 들고 서 있다. 상자 안에는 **라벨이 없는 민무늬 파란 스프레이 캔, 민무늬 흰 튜브, 색색의 작은 세제 캡슐**이 담겨 있다 — 어느 물건에도 글자·상표·그림이 전혀 없는 민무늬다. 화면 오른쪽 가장자리에 **엄마의 팔뚝과 손만** 상자 쪽으로 들어와 있다 — 엄마의 머리·목·얼굴·상반신은 화면에 전혀 없다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리는 이 편 내내 같은 옷이다 — 크림색 긴팔 티셔츠와 연한 하늘색 바지, 맨발. 머리는 짧은 곱슬 주황빛.
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): light beginning to return, contrast firm again
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
@@ -62,5 +57,7 @@ Each expression must read clearly at this size — eyebrows and mouth line first
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
+
+--- 참조: brand/assets/character/3d/milli.png,brand/assets/character/3d/mom.png · 비율: 9:16 · 배경: scene

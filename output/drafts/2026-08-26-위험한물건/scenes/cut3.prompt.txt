@@ -25,8 +25,12 @@ FRAMING BY NUMBERS (follow exactly):
   (metal, plastic, paper, glass), real weight, real contact shadow on the surface. It keeps
   its actual shape: do not turn it into a mascot, a plush toy or a rounded cartoon blob.
 · ITS FACE is a FLAT 2D CARTOON drawing sitting ON the body's front surface — large glossy
-  eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
+  ROUND eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
   face is painted on, not modelled: it has no depth of its own.
+· 🔴 The face is painted DIRECTLY onto the body's own surface. There is NO oval patch, NO
+  lighter face-plate, NO mask and NO sticker behind it — the body's own colour and material
+  show between and around the eyes and the mouth. If you have drawn a skin-coloured shape
+  behind the features, delete it and paint the features straight onto the body.
 · TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
 · 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
   wrong, and a photoreal object with a photoreal face is wrong.

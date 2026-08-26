@@ -117,8 +117,12 @@ FRAMING BY NUMBERS (follow exactly):
   (metal, plastic, paper, glass), real weight, real contact shadow on the surface. It keeps
   its actual shape: do not turn it into a mascot, a plush toy or a rounded cartoon blob.
 · ITS FACE is a FLAT 2D CARTOON drawing sitting ON the body's front surface — large glossy
-  eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
+  ROUND eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
   face is painted on, not modelled: it has no depth of its own.
+· 🔴 The face is painted DIRECTLY onto the body's own surface. There is NO oval patch, NO
+  lighter face-plate, NO mask and NO sticker behind it — the body's own colour and material
+  show between and around the eyes and the mouth. If you have drawn a skin-coloured shape
+  behind the features, delete it and paint the features straight onto the body.
 · TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
 · 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
   wrong, and a photoreal object with a photoreal face is wrong."""
@@ -587,7 +591,16 @@ def build(folder, only=None):
                 "or by pulling the camera back.")
         if _prop_cut:
             pass                # 물건 컷 — 머리 크기·리스트 판 규칙은 사람 몫이다
-        elif str((d.get("meta") or {}).get("format", "")).upper() == "F3":
+        elif (str((d.get("meta") or {}).get("format", "")).upper() == "F3"
+              and str((d.get("meta") or {}).get("listPanel") or "").strip() != "off"):
+            # 🔴 **판을 안 그리는 편은 머리를 줄이지 않는다** (2026-08-26 · ADR-0082 ③ 후속).
+            #    아래 블록이 머리 폭을 30-45% → 20-28% 로 줄이는 근거는 오직 「리스트 판
+            #    윗변(38.5%)과의 긴장」이다. `listPanel: "off"` 편에는 그 판이 없으므로
+            #    긴장도 없는데, 규칙만 살아서 **얼굴을 이유 없이 작게 만든다.**
+            #    실측: 위험한물건 컷0 을 두 번 구웠는데 두 번 다 전신이 나오고 턱이 43%
+            #    지점이었다(HEAD HIGH 는 35%). 「카메라를 물리지 마라」고 쓴 프롬프트가
+            #    바로 아래 크기 지시에 지고 있었던 것이다 — 삽질방지 ⑰ 그 자리다.
+            #    S24-c·S26-b 와 **같은 판정**이고 같은 열쇠를 쓴다.
             # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
             #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
@@ -668,7 +681,10 @@ def build(folder, only=None):
         endp = (_anchor + "\n\n"
                 f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
-                + props_block(d, c)
+                # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
+                #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
+                #    프롬프트에 CONTINUITY 로 들어갔다(모델이 사람을 부를 이유가 된다).
+                + ("" if _prop_cut else props_block(d, c))
                 + lighting_block(d, c)
                 + (DEPTH_BLOCK_PROP if _prop_cut else DEPTH_BLOCK) + "\n"
                 + f"BODY: {c.get('motion','')}\n"
