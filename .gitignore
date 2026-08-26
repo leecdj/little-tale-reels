@@ -13,6 +13,12 @@ logs/
 output/**/*.png
 *.mp4
 *.mp3
+# 무자막 편(효과음이 대본인 편)의 소리 중간 산출물 — 2026-08-27 신설.
+# mp3·mp4 와 같은 지위다: 전부 한 명령으로 다시 굽는다
+# (`scripts/gen-foley.py` · `gen-voice.sh --say` · 편 폴더의 `compose.sh`).
+output/**/*.wav
+output/**/*.m4a
+output/drafts/*/clips/concat.txt
 # 🔴 예외: 브랜드 곡 **은행**은 자산이라 추적한다 (2026-08-18).
 #    편 폴더의 bgm.mp3·voice/*.mp3 는 파생물이라 계속 무시하지만, brand/audio/ 는
 #    CTA 그림(brand/assets/cta/*.png)과 같은 지위다 — 없으면 편마다 새로 뽑게 된다.
