@@ -34,11 +34,24 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TPL = os.path.join(ROOT, "brand", "templates", "cardnews.html")
 
-CANVAS_W, CANVAS_H = 1080, 1350
-# 4:5 원본을 정사각(돋보기 타일)으로 자르면 위아래 각 (1350-1080)/2 = 135 가 없어진다.
-GRID_1x1 = (135, CANVAS_H - 135)          # y 135 ~ 1215
-# 3:4 프로필 그리드: 1350×3/4 = 1012.5 → 좌우 각 (1080-1012.5)/2 ≈ 34 (tokens.css --safe-x)
-GRID_3x4_X = (34, CANVAS_W - 34)          # x 34 ~ 1046
+CANVAS_W = 1080
+# 🔴 판 높이는 **읽는다.** 1350(4:5)과 1920(9:16)은 크롭이 걸리는 **방향이 다르다** —
+#    4:5 는 3:4 그리드에서 좌우가 잘리고, 9:16 은 위아래가 잘린다. 한쪽 숫자를 두
+#    판에 쓰면 반대 방향을 아예 안 보게 된다(2026-08-26 9:16 전환 때 걸린 자리).
+DEFAULT_CANVAS_H = 1350
+
+# 인스타 릴스 UI 가 덮는 띠 — 9:16 은 화면을 꽉 채우므로 여기에 걸린다.
+# 4:5 는 레터박스라 프레임 전체가 UI 아래에 와서 해당 없음 (EXTERNAL-FACTS 릴스 안전선).
+REEL_UI_TOP, REEL_UI_BOTTOM = 200, 320
+
+
+def crop_band(w, h, ratio):
+    """가운데를 `ratio`(가로/세로)로 자를 때 남는 (x0, y0, x1, y1)."""
+    if w / h > ratio:                      # 원본이 더 넓다 → 좌우가 잘린다
+        nw = h * ratio
+        return ((w - nw) / 2, 0.0, (w + nw) / 2, float(h))
+    nh = w / ratio                         # 원본이 더 좁다 → 위아래가 잘린다
+    return (0.0, (h - nh) / 2, float(w), (h + nh) / 2)
 
 
 def css(pattern, default=None, cast=float):
@@ -50,26 +63,52 @@ def css(pattern, default=None, cast=float):
     return cast(m.group(1))
 
 
-def at_offsets():
-    """`.slide.scene .at-XX { top: Npx }` / `{ bottom: Npx }` 를 CSS 에서 긁는다."""
+def at_offsets(canvas_h=DEFAULT_CANVAS_H):
+    """`.slide.scene .at-XX { top: Npx }` / `{ bottom: Npx }` 를 CSS 에서 긁는다.
+
+    🔴 9:16 이면 `body.v916 .slide.scene .at-XX` 가 뒤에 와서 **이긴다.** 검사기가
+       기본값만 읽으면 렌더는 240 에 그리는데 검사는 108 로 재는 «헛도는» 상태가
+       된다 (CLAUDE.md §9 ③ 과 같은 병). 그래서 같은 순서로 덮어쓴다.
+    """
     src = open(TPL, encoding="utf-8").read()
     out = {}
-    for m in re.finditer(r"\.slide\.scene \.at-(\w+)\s*\{([^}]*)\}", src):
-        key, body = m.group(1), m.group(2)
-        top = re.search(r"top:\s*([\d.]+)px", body)
-        toppc = re.search(r"top:\s*([\d.]+)%", body)
-        bot = re.search(r"bottom:\s*([\d.]+)px", body)
-        left = re.search(r"left:\s*([\d.]+)px", body)
-        right = re.search(r"right:\s*([\d.]+)px", body)
-        mw = re.search(r"max-width:\s*([\d.]+)px", body)
-        out[key] = {
-            "top": float(top.group(1)) if top else
-                   (float(toppc.group(1)) / 100 * CANVAS_H if toppc else None),
-            "bottom": float(bot.group(1)) if bot else None,
-            "left": float(left.group(1)) if left else None,
-            "right": float(right.group(1)) if right else None,
-            "maxWidth": float(mw.group(1)) if mw else None,
-        }
+    pats = [r"(?<!v916 )\.slide\.scene \.at-(\w+)\s*\{([^}]*)\}"]
+    if canvas_h == 1920:
+        # 한 규칙이 여러 선택자를 묶을 수 있다: `body.v916 … .at-tl,\n body.v916 … .at-tr { … }`
+        pats.append(r"body\.v916 \.slide\.scene \.at-(\w+)(?:,\s*body\.v916 \.slide\.scene \.at-(\w+))?\s*\{([^}]*)\}")
+    for pi, pat in enumerate(pats):
+        for m in re.finditer(pat, src):
+            if pi == 0:
+                keys, body = [m.group(1)], m.group(2)
+            else:
+                keys, body = [g for g in (m.group(1), m.group(2)) if g], m.group(3)
+            for key in keys:
+                _absorb(out, key, body, canvas_h)
+    return out
+
+
+def _absorb(out, key, body, canvas_h):
+    """CSS 캐스케이드처럼 **적힌 속성만** 덮는다.
+
+    🔴 통째로 갈아끼우면 안 된다 — v916 규칙은 `top` 만 적는데, 그걸로 dict 를
+       바꿔치면 기본 규칙의 `left`·`max-width` 가 사라져 가로 판정이 통째로 헛돈다.
+    """
+    slot = out.setdefault(key, {})
+    top = re.search(r"top:\s*([\d.]+)px", body)
+    toppc = re.search(r"top:\s*([\d.]+)%", body)
+    if top or toppc:
+        slot["top"] = float(top.group(1)) if top else float(toppc.group(1)) / 100 * canvas_h
+        slot["bottom"] = None                 # top 이 오면 bottom 은 무효가 된다
+    bot = re.search(r"bottom:\s*([\d.]+)px", body)
+    if bot:
+        slot["bottom"] = float(bot.group(1))
+        slot["top"] = None
+    for name, key2 in (("left", "left"), ("right", "right"), ("max-width", "maxWidth")):
+        m = re.search(rf"{name}:\s*([\d.]+)px", body)
+        if m:
+            slot[key2] = float(m.group(1))
+    for k in ("top", "bottom", "left", "right", "maxWidth"):
+        slot.setdefault(k, None)
     return out
 
 
@@ -80,9 +119,9 @@ def px(v, default=None):
     return float(m.group(1)) if m else default
 
 
-def hook_text_box(slide):
+def hook_text_box(slide, canvas_h=DEFAULT_CANVAS_H):
     """1장 자막 덩어리의 (x0, y0, x1, y1) 을 CSS + slides.json 으로 계산한다."""
-    ats = at_offsets()
+    ats = at_offsets(canvas_h)
     # 글자 크기·행간도 CSS 에서 읽는다
     fs_say = css(r"\.slide\.scene \.say \{[^}]*font-size:\s*([\d.]+)px", 47.0)
     lh_say = css(r"\.slide\.scene \.say \{[^}]*line-height:\s*([\d.]+)", 1.42)
@@ -105,7 +144,7 @@ def hook_text_box(slide):
         if top is not None:
             y0, y1 = top, top + h
         elif bottom is not None:
-            y1, y0 = CANVAS_H - bottom, CANVAS_H - bottom - h
+            y1, y0 = canvas_h - bottom, canvas_h - bottom - h
         else:
             continue
 
@@ -204,18 +243,52 @@ def main():
         return 2
     slides = json.load(open(sp, encoding="utf-8"))
 
-    # ── G1 · G2 — 1장 자막이 두 그리드 크롭 안인가 ────────────────────
-    for (x0, y0, x1, y1) in hook_text_box(slides[0]):
-        if y0 < GRID_1x1[0] or y1 > GRID_1x1[1]:
+    # ── 판 높이를 **실물에서 읽는다** — 4:5(1350)냐 9:16(1920)이냐로 규칙이 갈린다 ──
+    canvas_h = DEFAULT_CANVAS_H
+    s0 = os.path.join(folder, "slide-0.png")
+    if os.path.exists(s0):
+        try:
+            out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                                  "-show_entries", "stream=height", "-of", "csv=p=0", s0],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+            canvas_h = int(out)
+        except Exception:
+            warns.append(f"slide-0.png 높이를 못 읽어 {DEFAULT_CANVAS_H} 로 가정합니다")
+    else:
+        warns.append(f"slide-0.png 이 없어 판 높이를 {DEFAULT_CANVAS_H} 로 가정합니다 — 먼저 렌더하세요")
+
+    # 돋보기 정사각 타일(1:1) · 프로필 그리드(3:4). 어느 방향이 잘리는지는 판이 정한다.
+    tile_1x1 = crop_band(CANVAS_W, canvas_h, 1.0)
+    grid_3x4 = crop_band(CANVAS_W, canvas_h, 0.75)
+
+    # ── G1 · G2 — 1장 자막이 두 크롭 안인가 · G5 — 릴스 UI 안쪽인가 ──────
+    for (x0, y0, x1, y1) in hook_text_box(slides[0], canvas_h):
+        if y0 < tile_1x1[1] or y1 > tile_1x1[3] or x0 < tile_1x1[0] or x1 > tile_1x1[2]:
             fails.append(
-                f"G1 1장 글자가 정사각 타일 밖: y{y0:.0f}~{y1:.0f} — 돋보기 타일은 "
-                f"가운데 1:1(y{GRID_1x1[0]}~{GRID_1x1[1]})로 자릅니다. "
-                f"밖으로 나가면 **첫 줄이 잘린 채** 사람들 앞에 놓입니다 "
-                f"(2026-08-26 실측: 내일이면·내사람 두 편)")
-        if x0 < GRID_3x4_X[0] or x1 > GRID_3x4_X[1]:
+                f"G1 1장 글자가 정사각 타일 밖: x{x0:.0f}~{x1:.0f} y{y0:.0f}~{y1:.0f} — "
+                f"돋보기 타일은 가운데 1:1(x{tile_1x1[0]:.0f}~{tile_1x1[2]:.0f} "
+                f"y{tile_1x1[1]:.0f}~{tile_1x1[3]:.0f})로 자릅니다. 밖으로 나가면 "
+                f"**첫 줄이 잘린 채** 사람들 앞에 놓입니다 (2026-08-26 실측: 내일이면·내사람)")
+        if y0 < grid_3x4[1] or y1 > grid_3x4[3] or x0 < grid_3x4[0] or x1 > grid_3x4[2]:
             fails.append(
-                f"G2 1장 글자가 프로필 그리드 밖: x{x0:.0f}~{x1:.0f} — "
-                f"3:4 크롭은 x{GRID_3x4_X[0]}~{GRID_3x4_X[1]} 만 남깁니다")
+                f"G2 1장 글자가 프로필 그리드 밖: x{x0:.0f}~{x1:.0f} y{y0:.0f}~{y1:.0f} — "
+                f"3:4 크롭은 x{grid_3x4[0]:.0f}~{grid_3x4[2]:.0f} "
+                f"y{grid_3x4[1]:.0f}~{grid_3x4[3]:.0f} 만 남깁니다")
+
+    # 🔴 9:16 은 화면을 꽉 채우므로 인스타 UI 가 프레임을 **직접** 덮는다.
+    #    4:5 는 레터박스라 프레임 전체가 UI 아래에 와서 이 검사가 해당 없다.
+    if canvas_h == 1920:
+        for i, sl in enumerate(slides):
+            if sl.get("type") != "scene":
+                continue
+            for (x0, y0, x1, y1) in hook_text_box(sl, canvas_h):
+                if y0 < REEL_UI_TOP:
+                    fails.append(f"G5 {i+1}장 글자가 릴스 상단 UI 아래: y{y0:.0f} < {REEL_UI_TOP} — "
+                                 f"9:16 은 화면을 꽉 채워 위 {REEL_UI_TOP}px 를 인스타가 덮습니다")
+                if y1 > canvas_h - REEL_UI_BOTTOM:
+                    fails.append(f"G5 {i+1}장 글자가 릴스 하단 UI 아래: y{y1:.0f} > "
+                                 f"{canvas_h - REEL_UI_BOTTOM} — 아래 {REEL_UI_BOTTOM}px 는 "
+                                 f"캡션·버튼이 덮습니다")
 
     # ── G3 · G4 — 계약 파일과 진행 바 ───────────────────────────────
     pp = os.path.join(folder, ".reel-plan.json")

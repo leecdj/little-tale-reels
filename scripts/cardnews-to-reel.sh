@@ -18,8 +18,12 @@
 #   다시 넣자는 제안이 오면 이 줄을 근거로 반려한다.
 #
 # ── 비율 ──────────────────────────────────────────────────────────
-#   4:5 원본 그대로. Buffer 릴스 요건이 4:5~9:16 이라 통과하고, 9:16 으로 늘리면
-#   위아래 여백이 생겨 글자만 작아진다.
+#   🔴 **9:16(1080×1920)** 으로 굽는다 (2026-08-26 · ADR-0075 조항 3).
+#   전에는 4:5 였다. 근거가 「9:16 으로 늘리면 글자가 작아진다」였는데 **그 계산이 틀렸다** —
+#   4:5 는 릴스 화면에서 가로에 맞춰 확대되고 9:16 도 가로를 꽉 채운다. 글자 크기는 같다.
+#   그리고 인스타는 원본이 9:16 이 아니면 **커버를 가운데 9:16 으로 잘라 쓴다**(공식 도움말).
+#   즉 재생 중에 안 잘려도 썸네일에서는 잘린다. 판은 렌더가 정한다 —
+#   `rerender-cardnews.sh --ratio=9x16`. 여기서는 **들어온 PNG 규격을 그대로 따른다.**
 #
 # ── 소리 ──────────────────────────────────────────────────────────
 #   `$DIR/bgm.mp3` 가 있으면 깐다(우리가 만든 곡 — 저작권·표기 0, `gen-bgm.py`).
@@ -50,7 +54,18 @@ case "$MODE" in --plan) ;; --no-bar) MODE="" ;; "") ;; *) OUT="$MODE" ;; esac
 #      진행 바는 글자를 1픽셀도 안 가린다 (docs/LESSONS.md 참조).
 BAR=1
 for a in "$@"; do [ "$a" = "--no-bar" ] && BAR=0; done
-BAR_Y=28; BAR_H=8; BAR_MX=48; BAR_GAP=8
+# 🔴 바의 세로 자리는 **판 비율이 정한다** (2026-08-26 · 9:16 전환).
+#   · 4:5(1350) — 릴스 화면에서 레터박스라 프레임 전체가 인스타 UI 아래에 온다.
+#     맨 위 y=28 이면 되고, 1:1 크롭선(135) 위라 썸네일에는 안 들어간다.
+#   · 9:16(1920) — 화면을 꽉 채우므로 위 200px 를 인스타 UI 가 **직접 덮는다.**
+#     그 아래(210)로 내리되 프로필 그리드 크롭선(240) 위에 둔다 —
+#     그래야 재생 중엔 보이고 그리드 타일에는 안 들어간다. 창이 30px 뿐이라 좁다.
+CANVAS_H_SRC=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$DIR/slide-0.png" 2>/dev/null || echo 1350)
+case "$CANVAS_H_SRC" in
+  1920) BAR_Y=210 ;;
+  *)    BAR_Y=28 ;;
+esac
+BAR_H=8; BAR_MX=48; BAR_GAP=8
 BAR_COLOR="0xEC7051"          # 지나온 칸 = 브랜드 코랄 (tokens.css --primary hsl(12 80% 62%))
 # 🔴 안 지난 칸은 **불투명**이어야 한다 (2026-08-26 실측으로 고침).
 #    처음엔 코랄 28% 반투명이었는데, 「내일이면」의 **노을 배경** 위에서 그 값이
@@ -58,8 +73,6 @@ BAR_COLOR="0xEC7051"          # 지나온 칸 = 브랜드 코랄 (tokens.css --p
 #    애매했고 검사기도 8칸 중 8칸을 «점등»으로 읽었다. 반투명은 배경에 따라 색이
 #    변하니 **바탕이 무엇이든 같은 색**이 되게 불투명 잉크로 깐다.
 BAR_TRACK="0x3B322B"          # ink-900 계열 (tokens.css hsl(28 16% 20%))
-# 🔴 y=28 은 **1:1 그리드 크롭선(y135) 위**다 — 그래서 썸네일에는 바가 안 들어간다.
-#    타일은 깨끗하게 두고 재생 중에만 보이게 하는 게 의도다.
 
 PLAN="$(mktemp "/tmp/lt-c2r-$$-plan-XXXX.json")"   # $$ 로 가른다 (커밋 위생 4)
 WORK="/tmp/lt-c2r-$$-parts"
@@ -169,7 +182,7 @@ plan["bar"] = ({"on": True, "y": y, "h": h, "mx": mx, "gap": gap,
 json.dump(plan, open(f"{d}/.reel-plan.json", "w"), ensure_ascii=False, indent=1)
 MKCONTRACT
 
-echo "▶ 인코딩 (정지 슬라이드 · 4:5 원본 비율)"
+echo "▶ 인코딩 (정지 슬라이드 · 원본 비율 유지 ${CANVAS_H_SRC}p)"
 ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/list.txt" \
   -c:v libx264 -pix_fmt yuv420p -r 30 -preset medium -crf 20 \
   -vf "scale=1080:-2:flags=lanczos,format=yuv420p" -t "$TOTAL" "$WORK/video.mp4"
@@ -198,5 +211,5 @@ python3 -c "
 d=float('$D'); mb=float('$MB')
 assert 3 <= d <= 900, f'❌ 길이 {d}s 가 Buffer 허용(3초~15분) 밖'
 assert mb <= 300, f'❌ {mb}MB 가 300MB 초과'
-print('   ✓ Buffer 릴스 요건 통과 (H.264 · 3초~15분 · 4:5 · 300MB 이하)')
+print('   ✓ Buffer 릴스 요건 통과 (H.264 · 3초~15분 · $S · 300MB 이하)')
 "

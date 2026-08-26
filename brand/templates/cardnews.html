@@ -1037,6 +1037,39 @@
   .slide.scene.has-foot .at-br { bottom: 148px; }
   .slide.scene.has-foot .at-b  { bottom: 160px; }
 
+  /* ── 9:16 장면 — 인스타 릴스 UI 안쪽으로 글자를 들인다 (2026-08-26 · ADR-0075) ──
+   * 🔴 4:5 판에서는 이 값들이 그대로 살아도 됐다. 4:5 는 9:16 화면에서 **레터박스**라
+   *    프레임 전체가 UI 아래에 왔기 때문이다. 9:16 은 화면을 꽉 채우므로 위 200px ·
+   *    아래 320px 를 인스타 UI 가 **직접 덮는다**(EXTERNAL-FACTS 릴스 안전선).
+   *    같은 숫자를 두 판에 쓰면 9:16 에서 첫 줄이 «있는데 안 보이는» 상태가 된다.
+   * 🔴 위쪽은 UI 선(200)이 아니라 **그리드 크롭선**이 더 세다 — 프로필 그리드는
+   *    가운데 3:4(y240~1680)를 쓰고, 돋보기 정사각 타일이면 y420~1500 이다.
+   *    1장(썸네일이 되는 장)은 그래서 CSS 가 아니라 slides.json 에서 더 내린다.
+   *    기계 판정은 `scripts/check-cardnews-reel.py` G1·G2 가 한다. */
+  body.v916 .slide.scene .at-t  { top: 240px; }
+  body.v916 .slide.scene .at-tl,
+  body.v916 .slide.scene .at-tr { top: 280px; }
+  body.v916 .slide.scene .at-ml,
+  body.v916 .slide.scene .at-mr { top: 38%; }
+  body.v916 .slide.scene .at-bl { bottom: 470px; }
+  body.v916 .slide.scene .at-br { bottom: 356px; }
+  body.v916 .slide.scene .at-b  { bottom: 368px; }
+  body.v916 .slide.scene.has-foot .at-br { bottom: 452px; }
+  body.v916 .slide.scene.has-foot .at-b  { bottom: 464px; }
+  body.v916 .slide.scene .scenefoot { bottom: 344px; }
+  body.v916 .slide.scene .ctablock  { bottom: 380px; }
+  /* 글자를 내렸으니 어둠도 같이 내린다 — 안 그러면 그라디언트가 **글자 위에서 끝난다.**
+   * 🔴 4:5 의 두 점 그라디언트(.52 → 0, 높이 46%)를 그대로 쓰면 9:16 에서 글자가 앉는
+   *    y448~721 이 이미 «다 밝아진» 구간이다. 실측: 「내일이면」 1장(노을+폴라로이드)에서
+   *    흰 글자가 밝은 바탕에 얹혀 타일에서 읽기 힘들었다. 중간 점을 하나 더 박아
+   *    **글자 구간까지 어둠을 끌고 간다.** */
+  body.v916 .slide.scene .veil.t {
+    height: 56%;
+    background: linear-gradient(to bottom,
+      rgba(10,18,26,.58) 0%, rgba(10,18,26,.40) 45%, rgba(10,18,26,0) 100%);
+  }
+  body.v916 .slide.scene .veil.b { height: 46%; }
+
   /* 장면 위 CTA — 카드형 CTA(§5)와 덩어리 구성은 같고 지면만 다르다 */
   .slide.scene .ctablock { position: absolute; z-index: 3; left: 88px; right: 88px;
                            bottom: 96px; text-align: center; }
