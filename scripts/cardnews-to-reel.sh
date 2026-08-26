@@ -9,11 +9,11 @@
 #   실측 상향폭: 편당 +3.2~3.7초.
 #   🔴 이 계수는 **가정이지 실측이 아니다.** 게시 후 완주율로 조정한다(SCORECARD).
 #
-# ── 켄번즈: «아무것도 안 더한다»와 안 부딪히는 이유 ──────────────────
-#   `EXTERNAL-FACTS` 「2.5초 넘게 시각 변화가 없으면 자극 밀도가 낮아 리텐션이 떨어진다」.
-#   연구 카드 장은 6초 넘게 선다 — 거기가 정지 구간이다. 줌은 **내용을 더하는 게 아니라
-#   정지를 없애는 것**이라 «추가 없음» 주문을 안 깬다. 5%만 움직이고 장마다 방향을 바꾼다.
-#   지터를 막으려고 원본을 2배로 올린 뒤 줌한다(1080 에서 바로 줌하면 글자가 떤다).
+# ── 🔴 움직임을 넣지 않는다 (2026-08-26 사용자 확정) ────────────────
+#   켄번즈(5% 느린 줌 · 방향 교대)를 한 번 넣어 봤고 **반려됐다**: "오히려 있으니까 어지러워".
+#   `EXTERNAL-FACTS` 의 「2.5초 넘는 무변화는 리텐션 하락」은 **영상 문법 일반론**이고,
+#   우리 화면은 **읽는 화면**이라 글자가 움직이면 읽기를 방해한다. 여기선 정지가 맞다.
+#   다시 넣자는 제안이 오면 이 줄을 근거로 반려한다.
 #
 # ── 비율 ──────────────────────────────────────────────────────────
 #   4:5 원본 그대로. Buffer 릴스 요건이 4:5~9:16 이라 통과하고, 9:16 으로 늘리면
@@ -68,25 +68,22 @@ PY
 
 TOTAL=$(python3 -c "import json;print(json.load(open('$PLAN'))['total'])")
 
-echo "▶ 장별 클립 (켄번즈 5% · 방향 교대)"
-python3 - "$PLAN" "$WORK" <<'PY' > "$WORK/cmds.sh"
+echo "▶ 장별 길이 목록"
+python3 - "$PLAN" "$WORK" <<'MKLIST'
 import json, sys
 plan, work = json.load(open(sys.argv[1])), sys.argv[2]
-for r in plan["rows"]:
-    n = max(2, int(round(r["sec"] * 30)))
-    # 장마다 방향을 바꾼다 — 같은 방향만 반복하면 그것도 «변화 없음»으로 읽힌다
-    z = (f"1+0.05*on/{n-1}" if r["i"] % 2 == 0 else f"1.05-0.05*on/{n-1}")
-    vf = (f"scale=2160:2700:flags=lanczos,"
-          f"zoompan=z='{z}':d={n}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-          f":s=1080x1350:fps=30,format=yuv420p")
-    print(f'ffmpeg -y -loglevel error -i "{r["png"]}" -vf "{vf}" -frames:v {n} '
-          f'-c:v libx264 -preset medium -crf 20 -r 30 "{work}/p{r["i"]:02d}.mp4"')
-    print(f'printf "file \'{work}/p{r["i"]:02d}.mp4\'\\n" >> "{work}/list.txt"')
-PY
-bash "$WORK/cmds.sh"
+with open(f"{work}/list.txt", "w") as f:
+    for r in plan["rows"]:
+        f.write(f"file '{r['png']}'\nduration {r['sec']}\n")
+    # 마지막 장을 한 번 더 적어야 그 duration 이 먹는다 (concat 데먹서 규칙).
+    # 🔴 그 «한 번 더»가 마지막 장을 통째로 다시 재생시킨다 — 아래 -t 로 정확히 자른다.
+    f.write(f"file '{plan['rows'][-1]['png']}'\n")
+MKLIST
 
-echo "▶ 이어붙이기"
-ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/list.txt" -c copy "$WORK/video.mp4"
+echo "▶ 인코딩 (정지 슬라이드 · 4:5 원본 비율)"
+ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/list.txt" \
+  -c:v libx264 -pix_fmt yuv420p -r 30 -preset medium -crf 20 \
+  -vf "scale=1080:-2:flags=lanczos,format=yuv420p" -t "$TOTAL" "$WORK/video.mp4"
 
 if [ -f "$DIR/bgm.mp3" ]; then
   echo "▶ 소리 입히기 (우리 곡 · 페이드 인 1.2s / 아웃 1.8s)"
