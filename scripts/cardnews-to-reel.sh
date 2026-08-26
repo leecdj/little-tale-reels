@@ -8,6 +8,7 @@
 #   BASE 는 두 번 올랐다 — 1.2 → 1.6 → **2.0** (2026-08-26 사용자 "여전히 빠르다" ×2).
 #   하한도 2.2 → 2.6 → **3.0**: 짧은 대사 장이 제일 빨라 보인다는 게 두 번의 공통 지적이었다.
 #   상향폭은 매번 편당 +3~4초로 맞춘다(사용자 주문). 실측: +3.2~3.6초.
+#   🔴 **첫 컷만 예외로 1초 짧다**(HOOK_CUT) — 아래 계산부 주석 참고.
 #   🔴 이 계수는 **가정이지 실측이 아니다.** 게시 후 완주율로 조정한다(SCORECARD).
 #
 # ── 🔴 움직임을 넣지 않는다 (2026-08-26 사용자 확정) ────────────────
@@ -49,6 +50,7 @@ import json, re, sys, os
 d, planfile = sys.argv[1], sys.argv[2]
 PROSE = ("text", "foot", "title", "promise", "soft", "line", "headline")
 BASE, PER, LO, HI = 2.0, 0.035, 3.0, 7.0
+HOOK_CUT = 1.0        # 첫 컷만 이만큼 짧다
 slides = json.load(open(f"{d}/slides.json", encoding="utf-8"))
 rows, total = [], 0.0
 for i, s in enumerate(slides):
@@ -58,6 +60,11 @@ for i, s in enumerate(slides):
     n = sum(len(re.sub(r"\s", "", l.get("text", ""))) for l in s.get("lines", []))
     n += sum(len(re.sub(r"\s", "", s[k])) for k in PROSE if isinstance(s.get(k), str))
     sec = round(min(HI, max(LO, BASE + n * PER)), 2)
+    # 🔴 첫 컷만 1초 짧다 (2026-08-26 사용자 확정). 훅은 대사 한 줄이라 글자가 제일 적은데,
+    #   하한(LO)에 걸려 나머지와 같은 초가 된다 — 그러면 시작이 느리게 느껴진다.
+    #   «3초 리텐션이 1순위»(EXTERNAL-FACTS)라 첫 컷에서 지체하는 게 제일 비싸다.
+    if i == 0:
+        sec = round(max(1.5, sec - HOOK_CUT), 2)
     rows.append({"png": png, "sec": sec, "chars": n, "i": i})
     total += sec
 json.dump({"rows": rows, "total": round(total, 2)}, open(planfile, "w"))
