@@ -42,6 +42,7 @@
 import argparse
 import glob
 import json
+import math
 import os
 import sys
 
@@ -126,14 +127,24 @@ def find_key_quad(im):
     # 🔴 **모서리 순서를 각도로 정렬하면 안 된다** (2026-08-26 2차 실측 — 글자가 또 뒤집혔다).
     #    판의 «위»는 «화면 위»가 아니다 — 기울어진 사각형에선 각도 정렬이 한 칸 밀린다.
     #    글줄은 **긴 변**을 따라 흐르고, 그 긴 변 중 **y 가 작은 쪽**이 위다. 그렇게 못 박는다.
-    long_u = (u1 - u0) >= (v1 - v0)
-    a_vec, b_vec = (u, v) if long_u else (v, u)
-    a0, a1 = (u0, u1) if long_u else (v0, v1)
-    b0, b1 = (v0, v1) if long_u else (u0, u1)
-    if a_vec[0] < 0:                                  # 글줄 방향은 «오른쪽»으로
-        a_vec, a0, a1 = -a_vec, -a1, -a0
-    if b_vec[1] < 0:                                  # 짧은 변은 «아래»로
-        b_vec, b0, b1 = -b_vec, -b1, -b0
+    # 🔴 «긴 변을 따라 쓴다»도 틀렸다 (3차 실측 — 세로로 긴 학습지 판에서 글자가 90도 누웠다).
+    #    판이 세로로 길면 긴 변은 «아래»지 «오른쪽»이 아니다. 판의 모양이 아니라
+    #    **화면의 방향**을 따른다: 글줄 방향은 화면 오른쪽에, 줄 내림 방향은 화면 아래에
+    #    제일 가까운 축을 고른다. 네 조합(축 2 × 부호 2)을 다 재서 제일 잘 맞는 것을 쓴다.
+    best_o = None
+    for swap in (False, True):
+        aa, bb = (v, u) if swap else (u, v)
+        a_lo, a_hi = (v0, v1) if swap else (u0, u1)
+        b_lo, b_hi = (u0, u1) if swap else (v0, v1)
+        for sa in (1, -1):
+            for sb in (1, -1):
+                A, B = aa * sa, bb * sb
+                score = float(A[0]) + float(B[1])      # →오른쪽 + ↓아래 에 가까울수록 크다
+                if best_o is None or score > best_o[0]:
+                    ax0, ax1 = (a_lo, a_hi) if sa > 0 else (-a_hi, -a_lo)
+                    bx0, bx1 = (b_lo, b_hi) if sb > 0 else (-b_hi, -b_lo)
+                    best_o = (score, A, B, ax0, ax1, bx0, bx1)
+    _, a_vec, b_vec, a0, a1, b0, b1 = best_o
     c = np.array([a0 * a_vec + b0 * b_vec,            # 좌상
                   a1 * a_vec + b0 * b_vec,            # 우상
                   a1 * a_vec + b1 * b_vec,            # 우하
@@ -160,8 +171,17 @@ def render_text(kind, text, w, h):
     if kind == "grid":
         # 자모 표 — 칸을 나눠 한 글자씩. 학습지가 «진짜 학습지»로 보이려면 격자가 있어야 한다.
         cells = [t for t in text.split() if t]
-        cols = min(len(cells), 8) or 1
-        rows = (len(cells) + cols - 1) // cols
+        # 🔴 **칸 수를 판의 가로세로비에서 뽑는다** (2026-08-26 실측 — 세로로 긴 판에서
+        #    8열로 깔았더니 글자가 **세로로 흐르는 표**가 됐다). 칸이 정사각형에 가깝도록 고른다.
+        n = max(1, len(cells))
+        best = None
+        for k in range(1, n + 1):
+            r = (n + k - 1) // k
+            ratio = (w / k) / (h / r)
+            score = abs(math.log(ratio)) + 0.05 * abs(k - r)
+            if best is None or score < best[0]:
+                best = (score, k, r)
+        cols, rows = best[1], best[2]
         cw, ch = w / cols, h / rows
         size = int(min(cw, ch) * 0.62)
         f = _font(size)

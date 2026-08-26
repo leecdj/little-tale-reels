@@ -2,7 +2,9 @@
 
 🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of frame entirely, or only a chin/hair edge grazes the border. **Do not apply any head-size rule here** — there is no head to size. The object is the subject and it fills at least half the picture.
 
-SCENE: 식탁 위를 비스듬히 내려다본 화면. 엄마(노란 가디건 소매)의 두 손이 한글 학습지 한 장을 **평평하게** 앞으로 밀어 놓는다 — 종이는 접히거나 구겨지지 않은 빳빳한 낱장이고 전체가 다 보인다. 그 옆으로 밀리의 노란 우비 소매와 손이 식탁에서 물러난다. 🔴 얼굴은 프레임 밖이다 — 손과 종이만 보인다. 저녁 식탁 위 형광등 — 희고 차가운 빛.
+CAMERA: 식탁 바로 위에서 종이를 비스듬히 내려다본다. 상판이 화면을 거의 다 채우고 사람 얼굴은 프레임 밖이다.
+SPACE: 한글 학습지 **낱장 한 장**이 식탁 상판 위에 평평하게 놓여 화면 가운데를 채운다 — 접힌 데도 말린 데도 없다. 종이의 **가운데 인쇄 영역이 종이 넓이의 대부분**을 차지한다. 엄마(갈색 웨이브 어깨길이 머리, 노란 가디건, 민트 원피스)의 두 손이 위쪽에서 들어와 그 종이의 위 모서리를 잡고 앞으로 밀어 놓는다 — 손가락 끝이 종이에 닿아 종이가 살짝 눌린다. 화면 왼쪽 아래로 밀리(빨간 뽀글머리, 노란 우비, 빨간 장화, 맨다리)의 노란 우비 소매와 손이 상판에서 물러난다. 종이 둘레로 나뭇결과 연필 한 자루가 이어져 보인다.
+SCENE: 엄마 손이 종이를 앞으로 한 번 밀고, 밀리 손이 상판에서 뒤로 빠진다. 저녁 식탁 위 형광등 — 희고 차가운 빛.
 🔴 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:
 · Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. Draw the CONTACT: a soft contact shadow where the object meets the surface, and the surface continuing behind and around the object.
 · 🔴 NOTHING FLOATS. No sheet of paper, book, cup or toy hovering in front of the scene as if pasted on. If a thing is near the camera it is still lying on a surface that we can see continuing past it.
@@ -26,7 +28,7 @@ BODY: 엄마가 종이를 한 장 넘기고, 밀리 발이 의자에서 바닥�
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
 
 🔴 THE PRINTED AREA IS A FLAT MAGENTA PLATE — do not write anything in it.
 · Where the printed practice grid on the worksheet would be, paint a PERFECTLY FLAT SOLID MAGENTA (#FF00FF) rectangle.
@@ -34,3 +36,5 @@ hair length or clothing, and never blend two people into one):
 · 🔴 Put NO letters, numbers or marks inside it. The magenta plate is the whole content of that area — real type is printed onto it afterwards, outside this picture.
 · Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.
 · Everything around the plate is drawn normally: the illustration above it, the paper, the binding, the hands.
+
+--- 참조: brand/assets/character/3d/mom.png,brand/assets/character/3d/milli.png · 비율: 9:16 · 배경: scene
