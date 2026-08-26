@@ -632,7 +632,20 @@ def build(folder, only=None):
         #    🔴 그리고 아이를 주인공으로 두는 게 **캐스팅 일관성에도 맞다** — 밀리는 편을
         #    가로질러 같은 배우여야 하고(참조 시트가 그걸 잡는다), 얼굴이 커야 그게 보인다.
         _frame_subject = str((d.get("meta") or {}).get("frameSubject") or "").strip()
-        if _frame_subject == "child":
+        # 🔴 **이 컷에 어른이 있나** — `face` 파생이 준 출연진으로 판정한다 (2026-08-26).
+        #    실측: 둘째 편 13컷 중 **여덟 컷에 어른이 들어왔다.** 대본엔 밀리 혼자인데
+        #    아래 «어른은 앞쪽 조각으로» 문구가 **어른을 불러들이고** 있었다 —
+        #    「어떻게 그릴지」를 말하려던 줄이 「그려도 된다」로 읽힌 것이다.
+        #    한 컷은 어른 손이 **책까지 들고** 있었다(밀리가 드는 컷인데).
+        #    출연진에 어른이 없으면 «조각»도 없다. 안 그리는 게 기본이다.
+        _cast_here = vd.faces(vmap, d, c) or {}
+        _adults = [w for w in _cast_here if w != "밀리"]
+        if _frame_subject == "child" and not _adults:
+            frame += (
+                "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
+                "child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the "
+                "foreground, not at the edge, not blurred in the back. Every hand we see is HERS.")
+        elif _frame_subject == "child":
             # 밀리가 주인공 — FRAME 기본값(밀리 기준)을 그대로 쓰고, 어른은 앞쪽 조각으로 넣는다
             frame += (
                 "\n· \U0001F534 MILLI is the subject of this shot and is never cut at a side edge.\n"
