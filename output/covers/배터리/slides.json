@@ -1,0 +1,29 @@
+[
+  {
+    "type": "scene",
+    "img": "/assets/bat-04.png",
+    "noveil": true,
+    "gauges": [
+      {
+        "pct": 0,
+        "x": "24%",
+        "y": "44%"
+      },
+      {
+        "pct": 0,
+        "x": "77%",
+        "y": "44%"
+      }
+    ],
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "text": "우리 부부의\n에너지 배터리는 몇 %?",
+        "ground": "dark",
+        "fontSize": "88px",
+        "top": "420px"
+      }
+    ]
+  }
+]

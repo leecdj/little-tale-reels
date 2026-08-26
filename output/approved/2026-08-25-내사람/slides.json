@@ -5,10 +5,12 @@
     "noveil": true,
     "lines": [
       {
-        "at": "t",
+        "at": "mr",
         "who": "ink",
-        "top": "420px",
-        "text": "남들 눈엔\n어른 둘이에요"
+        "text": "남들 눈엔\n어른 둘이에요",
+        "ground": "light",
+        "fontSize": "86px",
+        "top": "729px"
       }
     ],
     "hook_type": "병치 감탄형"
@@ -19,12 +21,14 @@
     "noveil": true,
     "lines": [
       {
-        "at": "t",
+        "at": "tr",
         "who": "ink",
-        "top": "420px",
-        "text": "이 사람 앞에선\n애가 돼요"
+        "text": "이 사람 앞에선\n애가 돼요",
+        "ground": "dark",
+        "fontSize": "92px"
       }
-    ]
+    ],
+    "veilFix": "t"
   },
   {
     "type": "scene",
@@ -32,9 +36,11 @@
     "img": "/assets/person-03.png",
     "lines": [
       {
-        "at": "t",
+        "at": "mr",
         "who": "ink",
-        "text": "무슨 얘기든 털어놓을\n사람이 있다는 건\n참 드문 일이에요."
+        "text": "무슨 얘기든 털어놓을\n사람이 있다는 건\n참 드문 일이에요.",
+        "ground": "dark",
+        "fontSize": "62px"
       }
     ],
     "foot": "부부가 나눈 대화를 매일 기록하게 한 연구가 있어요. 속 얘기를 꺼냈을 때 상대가 잘 들어준 날, 부부는 그날 서로를 더 가깝게 느꼈대요 (Laurenceau 외, 1998).",
@@ -48,7 +54,9 @@
       {
         "at": "t",
         "who": "ink",
-        "text": "다 큰 내가 어린애가 돼도\n괜찮은 사람이 있다는 건\n참 드문 일이에요."
+        "text": "다 큰 내가 어린애가 돼도\n괜찮은 사람이 있다는 건\n참 드문 일이에요.",
+        "ground": "light",
+        "fontSize": "80px"
       }
     ]
   },
@@ -58,9 +66,11 @@
     "img": "/assets/person-05.png",
     "lines": [
       {
-        "at": "t",
+        "at": "tr",
         "who": "ink",
-        "text": "좋은 날에도\n힘든 날에도\n곁에 있는 사람."
+        "text": "좋은 날에도\n힘든 날에도\n곁에 있는 사람.",
+        "ground": "light",
+        "fontSize": "92px"
       }
     ]
   },
@@ -71,7 +81,9 @@
       {
         "at": "t",
         "text": "힘들 때 제일 먼저\n찾는 게 사람인 것도\n참 드문 일이에요.",
-        "who": "ink"
+        "who": "ink",
+        "ground": "dark",
+        "fontSize": "92px"
       }
     ]
   },
@@ -80,9 +92,11 @@
     "img": "/assets/person-07.png",
     "lines": [
       {
-        "at": "t",
+        "at": "tr",
         "text": "우리 둘 사이가 괜찮은 날,\n아이한테도 더 잘하게 돼요.\n\n배우자는 우리가 고를 수 있는\n단 한 명의 가족이에요.",
-        "who": "ink"
+        "who": "ink",
+        "ground": "light",
+        "fontSize": "62px"
       }
     ],
     "foot": "오늘 밤 아이를 재우고, 배우자한테 \"오늘 어땠어?\" 하고 물어보세요. 부모 3,258명을 조사했더니 부부 사이가 행복한 집일수록 아이의 마음과 행동이 안정적이었대요 (Huang 외, 2024).",

@@ -5,10 +5,12 @@
     "noveil": true,
     "lines": [
       {
-        "at": "t",
+        "at": "tl",
         "who": "ink",
         "text": "가끔 우리는 이래요.",
-        "top": "440px"
+        "ground": "light",
+        "fontSize": "78px",
+        "top": "420px"
       }
     ],
     "gauges": [
@@ -33,7 +35,9 @@
       {
         "at": "t",
         "who": "ink",
-        "text": "이런 날도 있어요."
+        "text": "이런 날도 있어요.",
+        "ground": "light",
+        "fontSize": "68px"
       }
     ],
     "gauges": [
@@ -55,9 +59,11 @@
     "noveil": true,
     "lines": [
       {
-        "at": "t",
+        "at": "tr",
         "who": "ink",
-        "text": "이럴 때도 있고요."
+        "text": "이럴 때도 있고요.",
+        "ground": "light",
+        "fontSize": "92px"
       }
     ],
     "gauges": [
@@ -81,7 +87,9 @@
       {
         "at": "t",
         "who": "ink",
-        "text": "이런 밤도 있었죠."
+        "text": "이런 밤도 있었죠.",
+        "ground": "dark",
+        "fontSize": "92px"
       }
     ],
     "gauges": [
@@ -105,9 +113,12 @@
       {
         "at": "t",
         "who": "ink",
-        "text": "그런데 그 모든 날에,\n늘 같은 게 하나 있어요."
+        "text": "그런데 그 모든 날에,\n늘 같은 게 하나 있어요.",
+        "ground": "dark",
+        "fontSize": "82px"
       }
-    ]
+    ],
+    "veilFix": "t"
   },
   {
     "type": "scene",
@@ -115,9 +126,11 @@
     "noveil": true,
     "lines": [
       {
-        "at": "t",
+        "at": "tl",
         "who": "ink",
-        "text": "어떤 날은 제가\n당신의 하루를 채워요.\n\n다른 날은 당신이\n제 하루를 채워요."
+        "text": "어떤 날은 제가\n당신의 하루를 채워요.\n\n다른 날은 당신이\n제 하루를 채워요.",
+        "ground": "light",
+        "fontSize": "62px"
       }
     ],
     "gauges": [
