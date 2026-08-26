@@ -23,8 +23,14 @@ BGMODE="${5:-scene}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/scripts/_resolve-py.sh"   # → $PY (PIL 있는 인터프리터)
 ENV_FILE="${GEMINI_ENV_FILE:-$ROOT/.env}"
-KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')}"
-[ -z "$KEY" ] && { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ENV_FILE (docs/USER-TASKS.md U13)"; exit 1; }
+# 🔴 `|| true` 이 없으면 **아래 안내문을 못 찍고 죽는다** (2026-08-26 실측).
+#    `.env` 가 아예 없으면 `grep` 은 **exit 2**(파일 없음)를 내고, `pipefail` 이 그걸
+#    대입문의 종료값으로 올리면 `set -e` 가 여기서 스크립트를 끝낸다.
+#    그래서 워크트리(`.env` 가 gitignore 라 안 따라온다)에서 돌렸을 때
+#    **아무 말도 안 남기고 exit 2** 로 죽었다 — 부르는 쪽은 모델 거부와 구분할 수 없었다.
+#    안내문을 썼으면 그 안내문이 나오는 길도 같이 열어 둔다.
+KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)}"
+[ -z "$KEY" ] && { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ENV_FILE (docs/USER-TASKS.md U13)" >&2; exit 1; }
 MODEL="${GEMINI_IMAGE_MODEL:-gemini-3.1-flash-image}"
 
 # 밀리·선생님이 속한 제품 화풍. 크레용 질감이 아니라 굵은 아웃라인 플랫 카툰이다.

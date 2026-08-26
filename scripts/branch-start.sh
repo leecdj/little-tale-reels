@@ -18,6 +18,9 @@
 #   ./scripts/branch-start.sh feat/무엇을-한다            # 워크트리 없이 현재 체크아웃에서
 #   ./scripts/branch-start.sh feat/무엇을-한다 --worktree # 격리해서 (권장 · 세션이 여럿일 때)
 #
+# 🔴 `--worktree` 는 본 체크아웃의 `.env` 를 새 워크트리에 **링크로 잇는다.**
+#    안 이으면 새 워크트리엔 API 키가 하나도 없다 — 아래 §.env 참고 (2026-08-26).
+#
 # 🔴 워크트리는 **레포 안** `.claude/worktrees/` 에 판다. 밖에 파면 레포의
 #    `.claude/settings.json`·훅이 안 걸린다 — 2026-08-25 에 `git add -A` 금지가 그렇게 뚫렸다.
 set -euo pipefail
@@ -87,6 +90,35 @@ if [ "$MODE" = "--worktree" ]; then
   WT=".claude/worktrees/$(basename "$NAME")"
   if [ -e "$WT" ]; then echo "❌ $WT 가 이미 있습니다"; exit 1; fi
   git worktree add "$WT" -b "$NAME" "$BASE"
+
+  # ── 🔴 `.env` 를 잇는다 (2026-08-26 신설) ────────────────────────────
+  # `.env` 는 gitignore 라 `git worktree add` 가 **안 가져온다.** 그래서 새 워크트리엔
+  # API 키가 **하나도 없다.** 실측(`.claude/worktrees/hangul-reel`): `gen-scenes.sh` 가
+  # 컷마다 `❌` 만 찍고 `✅ 0 장` 으로 끝났다 — 진짜 이유(`❌ 마케팅 GEMINI_API_KEY 없음`)는
+  # `gen-scene.sh` 안에 있었고 부르는 쪽이 삼키고 있었다. «키가 없다»가 «모델이 거부했다»와
+  # 구분이 안 돼 추적으로 찾아야 했다.
+  #
+  # 🔴 CLAUDE.md §「세션이 여럿이다」 8 과 **같은 병**이다 —
+  #    격리하면 설정도 같이 격리된다. 8 은 훅이 안 걸리는 것이었고, 이건 키가 안 오는 것이다.
+  #
+  # 복사가 아니라 **링크**다: 키를 돌리면 워크트리 전부가 같이 따라간다.
+  # 본 체크아웃은 `--git-common-dir` 에서 찾는다 — 이 스크립트를 워크트리 안에서 돌려도
+  # `--show-toplevel` 은 그 워크트리를 가리키기 때문이다.
+  CMN="$(git rev-parse --git-common-dir)"
+  case "$CMN" in /*) ;; *) CMN="$PWD/$CMN" ;; esac
+  MAIN="$(cd "$(dirname "$CMN")" && pwd)"
+  if [ -f "$MAIN/.env" ]; then
+    ln -s "$MAIN/.env" "$WT/.env"
+    # 🔴 «잇고 나서도 무시되나»를 기계로 본다. 시크릿이 추적 대상이 되는 건
+    #    조용히 틀리면 안 되는 자리다 (.gitignore 2번째 줄이 `.env` 다).
+    if git -C "$WT" check-ignore -q .env; then
+      echo "   🔑 .env → $MAIN/.env (링크 · gitignore 라 커밋되지 않습니다)"
+    else
+      echo "   🔴 .env 를 이었는데 **gitignore 가 안 잡습니다** — 커밋되기 전에 .gitignore 를 고치세요"
+    fi
+  fi
+  # 본 체크아웃에 `.env` 가 없으면 조용히 넘어간다 — 이을 것이 없는 것뿐이다.
+
   echo
   echo "✅ 워크트리 $WT · 브랜치 $NAME (base = $BASE)"
   echo "   👤 다음: cd $WT"
