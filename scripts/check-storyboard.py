@@ -1723,6 +1723,16 @@ def check(folder):
     #    컷에서 집을 자리가 없었다. `{"밀리": "…", "엄마": "…"}` 로 배우를 집는다.
     #    파생은 그대로 기본이다 — 이건 여전히 덮어쓰기 자리다.
     CAST = ("밀리", "엄마", "아빠", "토리", "오냐")
+    # 🔴 **말하는 물건은 «편 단위 캐스팅»이다** (2026-08-26 · ADR-0082). 고정 배우 5명은
+    #    `brand/assets/character/README.md` 가 정본이고 편을 가로질러 같아야 한다 — 그게
+    #    피드가 한 계정으로 읽히는 이유다(ADR-0007). 그런데 벤치마크 이식으로 들어온
+    #    «물건이 1인칭으로 말하는» 포맷의 배우는 **편마다 갈린다**(이 편은 곰인형·실내화·
+    #    알림장·간식통, 다음 편은 다른 물건). README 에 넣으면 정본이 편마다 늘어나고,
+    #    안 넣으면 S30 이 물건 얼굴을 통째로 반려한다 — 그래서 편이 자기 배우를 선언한다.
+    #    🔴 `DESIGN-STANDARD §6` 「사물 정물 금지」와 안 부딪힌다: 금지 대상은 **정물**이고
+    #    이 물건들은 눈썹·입·팔을 가지고 연기한다(ADR-0035 가 요구하는 그것이다).
+    _props = tuple(str(p).strip() for p in (meta.get("props") or []) if str(p).strip())
+    CAST = CAST + _props
     for c in cuts:
         motion = str(c.get("motion") or "").strip()
         for key in ("face", "faceStart"):
@@ -2167,6 +2177,17 @@ def check(folder):
                       f"rank {_payoff}({'1위' if _lk == 'rank' else '마지막'})다. 훅이 못박은 자리를 "
                       "«모르는 것»으로 갚아야 ①②도 산다 (SUBSTANCE.md D2)")
 
+    # 🔴 **편 단위 연구 예외** — `meta.noResearch` 에 «왜»를 10자 이상 적으면 그 편만 연구
+    #    구간 없이 간다 (2026-08-26 사용자 지시 「이번꺼는 연구 없애자」 · ADR-0082 ②).
+    #    `meta.overLength`(S47)와 같은 장치·같은 문턱이다. 빈 문자열은 예외가 아니다 —
+    #    이유가 파일에 남아야 한다.
+    #    🔴 정의가 여기 있는 이유: S59(착지)·S60(연구 구간)·S61(예고 컷) **셋이 같이** 이 값을
+    #    본다. S60 자리에 두면 S59 가 아직 없는 이름을 읽는다.
+    #    🔴 규칙을 지우지 않는 이유: 연구 카드는 «그 편의 볼 이유»가 아니라 **계정의 전문성
+    #    서명**이다(ADR-0046). 기본값이 계속 «넣는다»여야 하고, 지우면 다음 편이 소리 없이 빠진다.
+    _no_res = str((meta or {}).get("noResearch") or "").strip()
+    _no_res_ok = len(_no_res) >= 10
+
     # ── S59. 열린 착지는 의무다 ── (2026-08-21 사용자 재확정 — «모든 릴스에, 부모가
     #   둘 다 말은 되는 질문에 선택하게». 규칙 18 «토론 없는 편을 내지 않는다»가 문서에만
     #   있어 실행이 어겼다(거짓말 편 체리나무 재설계 때 resolved 로 닫음) — 기계로 승격.
@@ -2189,6 +2210,15 @@ def check(folder):
     _slug = unicodedata.normalize("NFC", os.path.basename(os.path.normpath(folder)))
     _res_land = (_slug in RESEARCH_LANDING_OPTIN
                  or (_episode_date(folder) or RESEARCH_CUTOFF) >= RESEARCH_CUTOFF)
+    # 🔴 **연구를 뺀 편은 착지도 연구가 겸할 수 없다** (2026-08-26 · ADR-0082 ②). S59 는
+    #    「착지 = 연구 구간」이라 연구가 있다는 전제 위에 서 있다. `meta.noResearch` 로 연구를
+    #    뺀 편에서 이 규칙만 살아 있으면 **어느 landing 도 통과하지 못한다** — research 는
+    #    S60 이 모순으로 잡고, 나머지는 S59 가 잡는다. 규칙을 만든 전제가 바뀌면 그 규칙을
+    #    같이 본다(삽질방지 ⑰). 이때 갈 곳은 `resolved` 다: `compose-reel.sh` 의 `_land()` 가
+    #    open 이 아닌 착지에 0.0 을 줘서 **착지 카드가 안 붙고**, 착지 문구는 마지막 컷 자막이
+    #    흡수한다 — 꼬리에 CTA 만 남는 원본 구조와 같아진다.
+    if _no_res_ok:
+        _res_land = False
     if _res_land and landing != "research":
         err.append(f"S59 landing={landing} — 착지는 **연구 구간이 겸한다** (ADR-0055). "
                    f"투표 카드는 폐지됐다. landing 을 research 로 두고 landQ·landChoices·"
@@ -2207,6 +2237,13 @@ def check(folder):
         _fmt in ("F1", "F2", "SC")
         and (_episode_date(folder) or date(2026, 8, 23)) >= date(2026, 8, 23)
     )
+    # `_no_res` · `_no_res_ok` 는 S59 앞에서 이미 읽었다 (셋이 같이 본다 — 그쪽 주석 참고).
+    if _no_res_ok and land_research:
+        err.append(f"S60 meta.noResearch 가 적혀 있는데 landing=research 다 — 착지를 연구에 "
+                   f"맡기면서 연구를 빼는 건 모순이다. 착지를 resolved·open 으로 바꿔라: {_no_res[:40]}")
+    elif _no_res_ok:
+        print(f"   🔺 S60·S61 연구 구간을 뺍니다 — 편 예외(meta.noResearch): {_no_res[:70]}")
+        _needs_rcard = False
     # 🔴 `landing == "research"` 면 경고가 아니라 **실패**다 (ADR-0055 §4) — 착지를
     #    연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다. 다른 형식에서는 그대로 경고다.
     _s60 = err.append if land_research else (lambda m: print("   🔺 " + m))
