@@ -893,7 +893,7 @@
   .slide.paper .foot { margin-top: 0; padding-top: var(--s2); font-size: 23px;
                        color: var(--ink-500); line-height: 1.5; max-width: 760px;
                        border-top: 1px solid rgba(58,42,34,.12); }
-  /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「리틀테일 부모 노트 01」을
+  /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「Little Tale · 부모 노트 01」을
    *   말하고 있어 두 번 말하는 것이고, 알약이 본문 위로 겹쳐 문장 목록을 가렸다(실측).
    *   마크는 표지에만 남는다 — 거기엔 러닝 헤더가 없다. */
   .slide.paper .brandmark { display: none; }
@@ -1295,7 +1295,7 @@ function slideHTML(s, i, total) {
         <div class="c2"><div class="alt">${fmt(r.alt)}</div></div>
       </div>`).join("");
     inner = `${BRANDMARK}
-      ${s.no ? `<div class="runhead"><span>리틀테일 부모 노트 01</span>
+      ${s.no ? `<div class="runhead"><span>Little Tale · 부모 노트 01</span>
                  <span class="pg">${esc(s.no)}</span></div>` : ""}
       <div class="head">
         ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
