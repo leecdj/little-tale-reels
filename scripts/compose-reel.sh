@@ -85,6 +85,9 @@ def lines_of(c):
 #    1프레임만 남기는 이유: 인스타는 **첫 프레임을 기본 썸네일**로 쓴다. 그러니 제목은
 #    썸네일에만 남고 시청자는 0초부터 움직임을 본다 — 둘 다 얻는다.
 COVER_FRAMES = 1
+# 🔴 썸네일 띠가 덮는 프레임 수 — 0.4초(12f @30fps). publish-buffer 의
+#    BUFFER_THUMBNAIL_MS=200 이 그 한가운데를 가리킨다(둘은 계약 관계다).
+THUMB_FRAMES = 12
 CLIP_SEC = 5.04
 errs, out = [], []
 for c in cuts:
@@ -198,6 +201,14 @@ for c in cuts:
         fg.append(f"[{label}][{idx}:v]overlay=0:0:"
                   f"enable='lt(n,{COVER_FRAMES})'[v{idx}]")
         label = f"v{idx}"; idx += 1
+    # 🔴 **썸네일 띠** — 첫 컷 앞 THUMB_FRAMES 동안 «띠만 높인 같은 프레임»을 얹는다
+    #    (2026-08-26 사용자 「첫장 썸네일만 … 원컷으로 보이게 해서, 영상 진입하면 399px 로
+    #    보이고 그리드에서는 480px 로」). 그리드는 위 240px 을 버려 399px 띠의 금색 앞줄이
+    #    잘리는데, 영상 띠를 키우면 화면 25% 를 늘 덮는다 — 둘을 시간으로 가른다.
+    #    🔴 자막 오버레이 **뒤**에 얹는다: 첫 컷 첫 자막(f-0-0)이 399px 띠를 들고 있어서,
+    #    먼저 얹으면 그 위에 옛 띠가 다시 그려진다. 순서가 이 장치의 전부다.
+    #    🔴 0.4초인 이유는 1프레임(42ms)이 **인스타 재인코딩에 놓인다**는 실측이다
+    #    (2026-08-26 «친구가안놀아준대» 그리드 잘림 — 옛 covov 가 1프레임이었다).
     # 🔴 자막 자리는 **음성 길이**가 정한다 (`voSec` · fit-to-voice.py). 없으면 균등 분할.
     #   균등 분할은 «묵음으로 읽는» 편에서만 맞다. 목소리를 얹으면 줄마다 길이가 달라서
     #   균등하게 자르는 순간 자막이 말과 어긋나고, 그 어긋남은 컷마다 누적된다.
@@ -237,6 +248,12 @@ for c in cuts:
                 fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='"
                           f"between(mod(t,{P}),{P*_lo:.3f},{P*_hi:.3f})'[v{idx}]")
                 label = f"v{idx}"; idx += 1
+
+    if n == cuts[0].get("n") and os.path.exists(f"{D}/frames/f-ttlband.png"):
+        ins += ["-i", f"{D}/frames/f-ttlband.png"]
+        fg.append(f"[{label}][{idx}:v]overlay=0:0:"
+                  f"enable='lt(n,{THUMB_FRAMES})'[v{idx}]")
+        label = f"v{idx}"; idx += 1
 
     seg = f"{WORK}/seg-{n}.mp4"
     # 🔴 `-t` 는 **출력 쪽**에 둔다. tpad 가 있던 시절 입력 쪽에 두면 결과가 요청보다

@@ -159,7 +159,11 @@ JUMPCUT_GAP = 0.5
 #    2026-08-18 에 나레이터 분리를 3시간 만에 뒤집은 사유가 «한 편 안에서 갈리는 것»이었다
 #    (사용자: «화자가 왔다갔다 하니까 주제가 이해가 안 돼»). 그래서 「둘 다」는 없다.
 #    자막이 1종이라(T11) 화면에서 화자를 가를 방법도 없다.
-SPEAKERS = ("child", "parent")
+# 🔴 `dad` 신설 (2026-08-26 사용자 확정 — 아빠 목소리 Algieba 청음 선정).
+#    ADR-0033 의 «한 편에 화자 하나»는 그대로다: dad 는 parent 의 **대체**지 추가가 아니다
+#    (아빠가 화자인 편은 엄마가 안 나온다). 그전까지 meta.casting:"아빠" 편이 그림만
+#    아빠였고 목소리는 parent=Kore(여성)로 나갔다 — 축이 없어서 조용히 어긋나 있었다.
+SPEAKERS = ("child", "parent", "dad")
 SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면 판정이 안 선다
 
 # 🔴 2026-08-17 — 화면에 새로 나가게 된 글들의 상한. 전부 `brand/reel-frame.css` 와 계약 관계다.
@@ -1095,10 +1099,23 @@ def check(folder):
         _want_cuts = KIND_ITEM_CUTS.get(kind, 3)
         _want_shape = KIND_ITEM_SHAPE.get(kind, "[호명] [실물] [해석] 셋 (D3-a · ADR-0044)")
         odd = sorted(r for r, g in pair.items() if len(g) != _want_cuts)
-        if odd:
-            err.append(f"S22 항목 {odd} 의 컷 수가 틀렸다 — `{kind}` 의 한 항목은 "
+        # 🔴 **짧은 항목은 경고로 내린다** (2026-08-26). 사용자가 완성본을 보고 [실물] 줄을
+        #    빼는 일이 실제로 있다(「금방 다시 웃어요」·「"한 번만 더!"」 — 호명 줄이 이미
+        #    한 말이라 되풀이였다). 그때 이 규칙이 **사용자 원고를 반려**했는데, 게이트가
+        #    사용자 판단을 이기면 안 된다. 긴 쪽(_want_cuts 초과)은 여전히 실패다 —
+        #    그건 리듬이 늘어지는 쪽이고 아무도 의도해서 만들지 않는다.
+        short = [r for r in odd if len(pair[r]) < _want_cuts]
+        long_ = [r for r in odd if len(pair[r]) > _want_cuts]
+        if long_:
+            err.append(f"S22 항목 {long_} 의 컷 수가 틀렸다 — `{kind}` 의 한 항목은 "
                        f"{_want_shape} 다. 지금 컷 수: "
                        f"{ {r: len(g) for r, g in sorted(pair.items())} }")
+        if short:
+            # 비치명 채널이 없어 S6 과 같은 관례로 화면에 찍는다(2051행 주석 참조)
+            print(f"   🔺 S22 항목 {short} 이 {_want_cuts}컷보다 짧습니다 — `{kind}` 기본은 "
+                  f"{_want_shape}. 줄을 일부러 뺐다면 그대로 두세요 — 항목마다 박자가 "
+                  f"달라지는 건 압니다. 지금 컷 수: "
+                  f"{ {r: len(g) for r, g in sorted(pair.items())} }")
         ranks, _seen = [], set()
         for c in ranked:
             if c["rank"] not in _seen:

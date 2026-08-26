@@ -72,7 +72,7 @@
       "n": 0,
       "kind": "scene",
       "seg": "H",
-      "sec": 3.7,
+      "sec": 3.96,
       "emotion": "좌절",
       "scene": "저녁 거실, 밤. 바닥에 블록과 인형이 널려 있다. 밀리가 화면 한가운데 어질러진 바닥 위에 서서 두 팔을 활짝 벌린 채 화면 왼쪽 위를 올려다본다. 화면 오른쪽 앞쪽, 우리와 가장 가까운 자리에 엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지 않는다.",
       "motion": "카메라가 아주 천천히 밀려 들어간다.",
@@ -86,15 +86,15 @@
       ],
       "img": "cut0.png",
       "voSec": [
-        1.25,
-        2.45
+        1.38,
+        2.58
       ]
     },
     {
       "n": 1,
       "kind": "scene",
       "seg": "P",
-      "sec": 2.74,
+      "sec": 3.17,
       "emotion": "관계",
       "vo": [
         "그런데 끝까지 보면",
@@ -109,15 +109,15 @@
         "밀리": "눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중"
       },
       "voSec": [
-        1.22,
-        1.52
+        1.37,
+        1.8
       ]
     },
     {
       "n": 2,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.57,
+      "sec": 2.73,
       "rank": 1,
       "label": "하루 종일 \"왜?\"라고 물을 때",
       "emotion": "전개",
@@ -133,14 +133,14 @@
       "img": "cut2.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.57
+        2.73
       ]
     },
     {
       "n": 3,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.89,
+      "sec": 1.71,
       "rank": 1,
       "label": "하루 종일 \"왜?\"라고 물을 때",
       "emotion": "전개",
@@ -156,7 +156,7 @@
       "img": "cut2.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        1.89
+        1.71
       ],
       "speaker": "child"
     },
@@ -164,7 +164,7 @@
       "n": 4,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.41,
+      "sec": 2.46,
       "rank": 1,
       "label": "하루 종일 \"왜?\"라고 물을 때",
       "emotion": "전개",
@@ -180,14 +180,14 @@
       "img": "cut2.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.41
+        2.46
       ]
     },
     {
       "n": 5,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.37,
+      "sec": 2.53,
       "rank": 2,
       "label": "혼났는데도 금방 다시 웃을 때",
       "emotion": "전개",
@@ -203,37 +203,14 @@
       "img": "cut5.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.37
-      ]
-    },
-    {
-      "n": 6,
-      "kind": "scene",
-      "seg": "B",
-      "sec": 1.1,
-      "rank": 2,
-      "label": "혼났는데도 금방 다시 웃을 때",
-      "emotion": "전개",
-      "scene": "낮 거실. 무너진 블록 탑이 바닥에 흩어져 있다. 밀리가 화면 한가운데서 어깨를 편 채 블록 하나를 다시 집어 올린다. 화면 오른쪽 앞쪽, 우리와 가장 가까운 자리에 팔짱을 낀 엄마의 팔과 옆구리만 걸쳐 들어와 있다 — 엄마의 머리와 얼굴은 화면 위쪽 밖으로 나가 한 조각도 보이지 않는다. 보이는 것은 노란 가디건 소매와 팔짱 낀 두 팔뿐이다.",
-      "motion": "카메라가 아주 천천히 뒤로 빠진다.",
-      "face": {
-        "밀리": "눈꼬리가 내려가며 휘고 입꼬리가 양쪽으로 크게 올라간다 — 방금 굳었던 얼굴이 풀린다",
-        "엄마": "눈썹은 아직 모인 채인데 입꼬리만 한쪽이 풀린다"
-      },
-      "vo": [
-        "금방 다시 웃어요"
-      ],
-      "img": "cut5.png",
-      "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
-      "voSec": [
-        1.1
+        2.53
       ]
     },
     {
       "n": 7,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.29,
+      "sec": 2.3,
       "rank": 2,
       "label": "혼났는데도 금방 다시 웃을 때",
       "emotion": "전개",
@@ -249,14 +226,14 @@
       "img": "cut5.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.29
+        2.3
       ]
     },
     {
       "n": 8,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.49,
+      "sec": 2.37,
       "rank": 3,
       "label": "\"조금만 더!\" 하며 안 잘 때",
       "emotion": "전개",
@@ -272,38 +249,14 @@
       "img": "cut8.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.49
+        2.37
       ]
-    },
-    {
-      "n": 9,
-      "kind": "scene",
-      "seg": "B",
-      "sec": 1.03,
-      "rank": 3,
-      "label": "\"조금만 더!\" 하며 안 잘 때",
-      "emotion": "전개",
-      "scene": "불 끈 침실, 밤. 스탠드 불빛만 남았다. 밀리가 화면 한가운데 이불 속에 누워 한 손을 이불 밖으로 내밀고 화면 오른쪽 위를 올려다본다. 화면 오른쪽 앞쪽, 우리와 가장 가까운 자리에 침대맡에 앉은 엄마의 무릎과 손 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지 않는다.",
-      "motion": "카메라가 베개 쪽으로 천천히 밀려 들어간다.",
-      "face": {
-        "엄마": "눈이 문 쪽을 향한 채 눈꺼풀이 내려가고 입은 다물린다 — 지친 얼굴",
-        "밀리": "눈은 크게 뜨인 채 입이 벌어진다 — 잠들 생각이 없는 얼굴"
-      },
-      "vo": [
-        "\"한 번만 더!\""
-      ],
-      "img": "cut8.png",
-      "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
-      "voSec": [
-        1.03
-      ],
-      "speaker": "child"
     },
     {
       "n": 10,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.92,
+      "sec": 2.42,
       "rank": 3,
       "label": "\"조금만 더!\" 하며 안 잘 때",
       "emotion": "전개",
@@ -319,7 +272,7 @@
       "img": "cut8.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.92
+        2.42
       ]
     },
     {
@@ -349,7 +302,7 @@
       "n": 12,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.35,
+      "sec": 1.28,
       "rank": 4,
       "label": "갑자기 노래하고 춤출 때",
       "emotion": "전개",
@@ -365,14 +318,14 @@
       "img": "cut11.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        1.35
+        1.28
       ]
     },
     {
       "n": 13,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.57,
+      "sec": 2.28,
       "rank": 4,
       "label": "갑자기 노래하고 춤출 때",
       "emotion": "전개",
@@ -388,7 +341,7 @@
       "img": "cut11.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.57
+        2.28
       ]
     },
     {
