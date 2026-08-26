@@ -52,13 +52,18 @@ d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8
 #    3D 시트가 있는 배우는 3D 를 쓰고, 아직 없는 배우(아빠·오냐)는 2D 로 폴백한다.
 #    🔴 폴백은 «안전»이 아니라 **화풍이 섞이는 자리**다 — 한 편에 3D 밀리와 2D 아빠가
 #    같이 나오면 합성으로 보인다. 아래 MIXED 경고가 그걸 알린다.
+CAST2D = str((d.get("meta") or {}).get("cast") or "") == "2d"
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png",
             "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
 def sheet_of(w):
     """3D 가 있으면 3D, 없으면 2D. 없는 배우는 None."""
-    if w in SHEET_3D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_3D[w])):
+    # 🔴 편이 meta.cast:"2d" 를 들면 2D 시트를 쓴다 (2026-08-25 · 잘크는신호 — 2D 로
+    #    승인된 편의 부분 재생성이 3D 배우를 데려왔다). 기본은 3D(ADR-0050).
+    if CAST2D:
+        pass
+    elif w in SHEET_3D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_3D[w])):
         return SHEET_3D[w], "3D"
     if w in SHEET_2D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_2D[w])):
         return SHEET_2D[w], "2D"

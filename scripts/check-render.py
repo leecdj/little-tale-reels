@@ -110,7 +110,12 @@ CAP_BOTTOM = 1363   # 🔴 1459 → 1363 (2026-08-24 · ADR-0051). 자막 bottom
 CAP_BOTTOM_RC = 1611
 # 🔴 T11 v3 (2026-08-21 C안): 폰트 5.8→7.4cqw — 한 줄 높이 59→75, 1·2줄 경계 110→140.
 CAP_H1 = 75
-CAP_TOL = 8          # 반올림·안티에일리어싱 여유
+# 🔴 8 → 12 (2026-08-25 실측). 잉크 아랫변은 글리프 받침에 따라 흔들린다 —
+#    같은 편 33프레임에서 1358~1372(14px 폭). ±8 은 「요」 받침류에서 1~9px 차로
+#    멀쩡한 자막을 반려했다(f-8-0 · f-11-0). 박스는 고정이고 잉크만 흔들리는 것이라
+#    문턱을 실측 폭 바로 위로 올린다. «자막 밑 딴 것» 검출은 12px 로도 충분하다 —
+#    스티커·워터마크는 수십 px 아래에 앉는다.
+CAP_TOL = 12          # 반올림·안티에일리어싱 여유
 CAP_H_MAX = 140      # 1줄(≈75) 과 2줄(≈185) 사이 — 넘으면 자막이 줄바꿈됐다 (T11 v3)
 # 🔴 자막 강조 코랄 (ADR-0034 ④ · T11 부분 개방). `--accent` hsl(12 80% 62%) = #EC7051.
 #    R11-11 이 «강조 픽셀이 자막 밴드 안에 있나»를 본다 — 기존 픽셀 게이트는
@@ -147,7 +152,31 @@ TTL_Y = (0, 560)   # 🔴 180 → 330 (2026-08-18). 제목 «글자»를 인스�
 #    330 으로 되돌리면 둘째 줄을 못 본다. 브랜치의 «두 줄이냐» 분기(`_ttl2`)는 그대로 두되
 #    같은 값을 가리키게 한다: 한 줄 편이 와도 느슨할 뿐 깨지지 않는다.
 TTL_Y2_MAX = TTL_Y[1]
-TTL_SAFE_TOP = 200            # 인스타 릴스 상단 UI 안전선 (실측 출처 2026-08-18: 108 최소·200 권장)
+# 🔴 200 → 108 (2026-08-25 사용자 확정 「띠 16%」). 같은 원장 행이 108 을 **최소**로 적고
+#    200 은 **권장**이다. 권장선을 지키면 띠가 물리적으로 21% 밑으로 못 내려간다 —
+#    글자 두 줄 + 아래 여백이 200 위에 얹히기 때문이다. 레퍼런스(@benchmark_ag · 좋아요 N)도
+#    제목 글자를 y~90 에 두고 있다. 최소선은 지킨다 — 108 아래는 여전히 반려다.
+# 🔴 200 → 108 (2026-08-25 사용자 확정 「띠 16%」 · ab53d77). 병합에서 **값이 200 으로
+#    되돌아갔었다** — «정의만 사라짐»의 사촌인 «값 회귀»다. 같은 원장 행이 108 을
+#    최소로, 200 을 권장으로 적는다. 권장선을 지키면 띠가 물리적으로 21% 밑으로 못
+#    내려간다. 레퍼런스(@benchmark_ag)도 제목을 y~90 에 둔다. 108 아래는 여전히 반려다.
+# 🔴 108 → 240 (2026-08-25 저녁 재역전 · 사용자 확정 「영상은 그대로 두되 상단 제목 영역만
+#    높이를 키워라」). 실측: «친구가안놀아준대» 프로필 그리드 타일에서 제목 앞줄이 잘렸다.
+#    그리드는 9:16 의 가운데 3:4 만 보여준다 → 위 240px 이 크롭 밖이다. 240 은 플레이어
+#    안전선(108 최소·200 권장)을 자동으로 덮는다 — 이제 이 상수의 근거는 UI 가 아니라
+#    **그리드 크롭**이다. `reel-frame.css` .ttl padding-top 24cqw(259px) 와 계약 관계.
+#    ⚠️ 같은 날 다른 세션이 이 240 을 위 문단의 «값 회귀»로 오인해 108 로 되돌렸었다 —
+#    숫자만 보면 회귀와 결정이 안 갈린다. 근거 날짜가 더 최신인 쪽이 이긴다.
+# 🔴 240 → **다시 108** (2026-08-25 심야 · 사용자 정정 「썸네일용으로만 따로 제작, 영상은
+#    그대로」). 그리드 크롭(240) 자체는 참이지만 그 책임자가 띠가 아니라 **썸네일**이 됐다 —
+#    f-cover(R11-8, 그리드 1:1 안 검사) + Buffer `thumbnailUrl`. 띠는 플레이어 안전선(108)만
+#    지키면 된다. 하루에 108→240→108 세 번 뒤집힌 상수다 — 위 두 문단이 그 왕복의 이력이고,
+#    이번 값의 근거가 제일 최신이다(23:27 사용자 확정).
+TTL_SAFE_TOP = 108            # 인스타 릴스 상단 UI 안전선 (108 최소 · 200 권장 — 그리드는 썸네일 몫)
+# 🔴 띠 «아랫변» — 불투명 띠가 장면을 여기까지 덮는다 (10cqw 복귀판 산수:
+#    padding-top 10cqw(108) + lead 4.6×1.24(62) + main 9.5×1.16(119) + 1.2cqw(13) ≈ 302).
+#    정수리(R11-13)가 이 위면 띠가 머리를 깎는다 — `scene-prompt.py` 정수리 22% 와 계약 관계.
+TTL_BAND_BOTTOM = 399
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
 # ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
@@ -419,6 +448,16 @@ def check_scene_layout(folder):
     멈춘다. 클립은 컷당 7.5크레딧이고 그림은 $X 이다.
     """
     fails = []
+    # 🔴 판을 안 그리는 편(`meta.listPanel: "off"`)은 이 검사 자체가 성립하지 않는다 —
+    #    얼굴이 «판 위»여야 한다는 요구인데 판이 없다 (2026-08-25 사용자 확정 「판 빼고」).
+    _sj = os.path.join(folder, "storyboard.json")
+    if os.path.exists(_sj):
+        try:
+            if str(((json.load(open(_sj, encoding="utf-8")).get("meta") or {})
+                    .get("listPanel") or "")) == "off":
+                return fails
+        except (OSError, ValueError):
+            pass
     sdir = os.path.join(folder, "scenes")
     if not os.path.isdir(sdir):
         return fails
@@ -435,10 +474,44 @@ def check_scene_layout(folder):
                  if c.get("img") and not c.get("rcard")}
     except (OSError, ValueError, KeyError):
         pass          # 대본을 못 읽으면 옛 동작(폴더 전수)으로 떨어진다
+    # 🔴 onCall(판을 호명 컷에만) 편은 «판이 얼굴을 덮나»도 그 컷들에서만 성립한다
+    #    (2026-08-25 · 울컥하는순간 실측: 판이 안 뜨는 컷 5장이 이 검사로 반려됐다).
+    #    밀리 머리(주황) 검사는 별개 축(고정 캐스팅)이라 판과 무관하게 보되,
+    #    **대본이 그 컷에 밀리를 부를 때만** 본다 — 아빠 단독 클로즈업(울컥 cut13)처럼
+    #    밀리가 «설계상 없는» 장면을 «배우가 바뀌었다»로 오진하지 않는다.
+    _panel_cuts9, _milli_cuts9 = None, set()
+    try:
+        _d9 = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        for _c in _d9.get("cuts") or []:
+            if _c.get("rcard"):
+                continue
+            _txt = str(_c.get("scene", "")) + json.dumps(_c.get("face") or {}, ensure_ascii=False)
+            if "밀리" in _txt:
+                _milli_cuts9.add(int(_c["n"]))
+        if str((_d9.get("meta") or {}).get("listPanel") or "") == "onCall":
+            _panel_cuts9, _sr9 = set(), set()
+            for _c in _d9.get("cuts") or []:
+                if _c.get("rcard"):
+                    continue
+                _r = _c.get("rank")
+                if not _r:
+                    _panel_cuts9.add(int(_c["n"]))
+                elif _r not in _sr9:
+                    _sr9.add(_r); _panel_cuts9.add(int(_c["n"]))
+    except (OSError, ValueError, KeyError):
+        _panel_cuts9, _milli_cuts9 = None, set()
     for name in sorted(os.listdir(sdir)):
         if not (name.startswith("cut") and name.endswith(".png")) or "-a." in name:
             continue
         if _used and name not in _used:
+            continue
+        try:
+            _n9 = int(name[3:name.index(".")])
+        except ValueError:
+            _n9 = None
+        _check_panel = _panel_cuts9 is None or (_n9 is not None and _n9 in _panel_cuts9)
+        _check_milli = not _milli_cuts9 or (_n9 is not None and _n9 in _milli_cuts9)
+        if not _check_panel and not _check_milli:
             continue
         a = np.array(Image.open(os.path.join(sdir, name)).convert("RGB")
                      .resize((REEL_W, REEL_H))).astype(int)
@@ -457,8 +530,9 @@ def check_scene_layout(folder):
                 hair = (nr > HAIR_R) & (ng > HAIR_G[0]) & (ng < HAIR_G[1]) & (nb < HAIR_B)
                 rows = np.where(hair.any(1))[0]
         if not len(rows):
-            fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
-                         f"(고정 캐스팅 ADR-0007)")
+            if _check_milli:
+                fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
+                             f"(고정 캐스팅 ADR-0007)")
             continue
         # 맨 위 덩어리 = 머리. 빨간 장화도 같은 색 범위라 **덩어리로 갈라야** 한다.
         end = int(rows[0])
@@ -466,6 +540,26 @@ def check_scene_layout(folder):
             if rows[i] - rows[i - 1] > HAIR_GAP:
                 break
             end = int(rows[i])
+        # 🔴 R11-13 — 정수리가 **제목 띠 밑**인가 (2026-08-25 사용자 「띠가 내려온 만큼
+        #    얼굴이 잘릴 수 있으니 밑으로 내리자」). 띠는 모든 컷에 얹히는 불투명 판이라
+        #    (y0~TTL_BAND_BOTTOM), 정수리가 그 위면 머리가 띠에 깎여 나간다.
+        #    판(R11-9)과 별개 축이다 — 판 없는 편·onCall 밖 컷에도 띠는 있다.
+        #    수용 파일: scenes/cutN.r11-13.accept (R11-9 와 같은 철학 — 빈 파일 무효).
+        _top = int(rows[0])
+        if _top < TTL_BAND_BOTTOM:
+            _acc13 = os.path.join(sdir, name.replace(".png", ".r11-13.accept"))
+            try:
+                _acc13_why = open(_acc13, encoding="utf-8").read().strip()
+            except OSError:
+                _acc13_why = ""
+            if len(_acc13_why) >= 10:
+                print(f"   🔺 R11-13 {name}: 정수리 y{_top} < 띠 아랫변 y{TTL_BAND_BOTTOM} 이지만 "
+                      f"**수용 파일**이 있다 — {_acc13_why[:80]}")
+            else:
+                fails.append(f"R11-13 {name}: 정수리가 y{_top} — 제목 띠 아랫변 y{TTL_BAND_BOTTOM} 보다 "
+                             f"위다. **띠가 머리를 깎는다.** 장면을 정수리 26% 선으로 다시 뽑아라 "
+                             f"(scene-prompt.py 2026-08-25). 띠를 얹어 머리가 온전함을 확인했다면 "
+                             f"scenes/{name.replace('.png', '.r11-13.accept')} 에 근거를 적어라")
         # 🔴 **턱을 추정하려다 되돌렸다** (2026-08-18). 「턱 ≈ 머리 아랫변 + 머리높이×0.35」로
         # 재보니 통과해야 할 컷1·컷2 까지 반려했다 — 실측 3장에 과적합한 계수였다.
         # 살색으로 턱을 «찾는» 것도 기각: 손·다리가 머리 x범위 바로 아래에 들어와
@@ -474,6 +568,8 @@ def check_scene_layout(folder):
         # 되돌려도 되는 이유: 문제였던 어두운 컷3 은 머리 아랫변이 **y743** 이라
         # **원래 규칙(≥y740)으로도 잡힌다.** 그때 못 잡은 원인은 위치 판정이 아니라
         # 위의 「머리를 못 찾았다」였고, 그건 밝기 정규화로 고쳤다.
+        if not _check_panel:
+            continue        # 이 컷은 판을 안 그린다(onCall) — 겹침이 성립하지 않는다
         if end >= LST_Y[0]:
             # 🔴 근거 있는 수용 파일 — `scenes/cutN.r11-9.accept` (2026-08-21 · 거짓말 cut8).
             #    머리(곱슬) 아랫변은 근사라, 옆머리가 볼 아래까지 오는 밀리에게 구조적으로
@@ -565,6 +661,52 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
+    # 🔴 `meta.listPanel: "off"` — 판을 안 그리는 편은 F3 여도 덩어리가 둘이다
+    #    (2026-08-25 사용자 확정 「판 빼고」). 연구 프레임은 그대로 셋(rcard_frames 가 잡는다).
+    _panel_off = False
+    if os.path.exists(sj):
+        try:
+            _panel_off = str(((json.load(open(sj, encoding="utf-8")).get("meta") or {})
+                              .get("listPanel") or "")) == "off"
+        except (OSError, ValueError):
+            pass
+    if _panel_off:
+        want = 2
+    # 🔴 `meta.listPanel: "onCall"` — 판을 **호명 컷에만** 그리는 편 (2026-08-25 사용자
+    #    확정 A안 · 템플릿 reel-frame.html `_panelOnCall`). «off»가 편 전체 스위치라면
+    #    이건 컷별 스위치다: 판이 있는 프레임(훅의 빈 판 · 항목 첫 컷)만 셋이고
+    #    나머지 이야기 프레임은 둘이다. 규칙이 이 모드를 모르면 멀쩡한 프레임 13장을
+    #    «말풍선이 되살아났다»로 반려한다 — 2026-08-25 울컥하는순간 편에서 실측.
+    _panel_cuts = None            # None = 모든 컷에 판 (기존 동작)
+    if os.path.exists(sj):
+        try:
+            _sb = json.load(open(sj, encoding="utf-8"))
+            if str((_sb.get("meta") or {}).get("listPanel") or "") == "onCall":
+                _panel_cuts, _seen_rank = set(), set()
+                for _c in _sb.get("cuts") or []:
+                    if _c.get("rcard"):
+                        continue
+                    _r = _c.get("rank")
+                    if not _r:
+                        _panel_cuts.add(int(_c["n"]))      # 훅·약속 — 빈 판이 뜬다
+                    elif _r not in _seen_rank:
+                        _seen_rank.add(_r); _panel_cuts.add(int(_c["n"]))
+        except (OSError, ValueError, KeyError):
+            pass
+
+    def _frame_cut(name):
+        """f-{컷}-{줄}.png → 컷 번호. 규격 밖 이름은 None."""
+        try:
+            return int(name.split("-")[1])
+        except (IndexError, ValueError):
+            return None
+
+    def _frame_want(name):
+        """이 프레임의 «가운데 판» 유무를 컷별로 가른다 (onCall 전용)."""
+        if _panel_cuts is None or want != 3:
+            return want
+        _n = _frame_cut(name)
+        return want if (_n is None or _n in _panel_cuts) else 2
     # 🔴 **연구 프레임은 형식과 무관하게 덩어리가 셋이다** (2026-08-24 · ADR-0055).
     #    F3 만 «제목 + 리스트 판 + 자막» 셋이라고 보던 규칙인데, 연구 구간이 전 형식
     #    의무가 되면서 드라마·SC 의 연구 프레임도 가운데 덩어리(연구 카드 + 선생님)를
@@ -731,26 +873,6 @@ def check_reel(folder):
                 bands.append((s, int(rows[i - 1]))); s = int(rows[i])
         bands.append((s, int(rows[-1])))
 
-        # 🔴 **자막은 몇 줄로 앉든 한 덩어리다** (2026-08-25 · ADR-0061 §3 · 브랜치 판본에서 이식).
-        #    R11-5 는 «자막 한 줄 = 덩어리 하나»를 전제로 셋을 셌다. 폭 상한이 13.5 → 27 로
-        #    열리면서 그 전제가 깨졌다 — 폭 26 인 줄은 세 줄로 앉고 잉크가 줄마다 끊긴다.
-        #    🔴 픽셀 문턱으로 합치지 않는다(위쪽 말풍선을 제목에 흡수시키는 사고가 난다).
-        #    **자리로** 접는다: 자막은 언제나 마지막 덩어리들이므로 앞의 것들 뒤를 하나로 본다.
-        #    앞 덩어리 수는 main 의 `_base` 산식과 같은 규약이다 — 연구 프레임은 제목+카드,
-        #    아니면 (want-1) + 티저, 거기에 배지가 있으면 하나 더.
-        _lead = 2 if (p in rcard_frames) else ((want - 1) + (1 if p in tease_frames else 0))
-        _lead += 1 if p in badge_frames else 0
-        # 🔴 **자막 구역 안의 것만 접는다** (2026-08-25 수리). 옛 코드는 «머리 뒤»를
-        #    전부 접어서, 제목과 자막 사이에 되살아난 말풍선·캐릭터 스티커가 **자막에
-        #    흡수돼 안 잡혔다.** 바로 아래 주석이 「위쪽 말풍선을 흡수시키는 사고」를
-        #    경고하는데 그 사고가 여기서 났다 — 문턱이 아니라 «자리»로 접어도 자리를
-        #    안 좁히면 같은 일이 난다. 자막은 `CAP_TOP_MIN` 아래에만 앉는다.
-        _rest = bands[_lead:]
-        _cap = [b for b in _rest if b[0] >= CAP_TOP_MIN]
-        if len(_cap) > 1:
-            bands = bands[:_lead] + [b for b in _rest if b[0] < CAP_TOP_MIN] \
-                    + [(_cap[0][0], _cap[-1][1])]
-
         # 🔴 **자막은 몇 줄로 앉든 한 덩어리다** (2026-08-25 · ADR-0061 §3).
         #    R11-5 는 «자막 한 줄 = 덩어리 하나»를 전제로 셋을 셌다. 자막 폭 상한이
         #    13.5 → 27 로 열리면서 그 전제가 깨졌다 — 폭 26 인 줄은 **세 줄**로 앉고,
@@ -758,7 +880,7 @@ def check_reel(folder):
         #    🔴 **픽셀 문턱으로 합치지 않는다** — 「가까우면 병합」은 위쪽 말풍선을 제목에
         #    흡수시키는 사고를 낸다(이 규칙 주석이 경고하는 바로 그것). 대신 **자리로** 접는다:
         #    자막은 언제나 마지막 덩어리들이므로, 제목·가운데판·배지 뒤의 것을 하나로 본다.
-        _head = (2 if ((p in rcard_frames) or want == 3) else 1) + (1 if p in badge_frames else 0)
+        _head = (2 if ((p in rcard_frames) or _frame_want(p) == 3) else 1) + (1 if p in badge_frames else 0)
         _rest = bands[_head:]
         _cap = [b for b in _rest if b[0] >= CAP_TOP_MIN]
         if len(_cap) > 1:
@@ -782,7 +904,7 @@ def check_reel(folder):
         #    want=2 라, 카드가 낀 프레임이 «되살아난 말풍선»으로 오인돼 막혔다.
         # 🔴 티저 프레임도 셋이다 (2026-08-24 · ADR-0048 §3) — 제목 + **빈 칸 판** + 자막.
         #    F3(want=3)에 티저가 겹치면 넷이 된다: 제목 + 티저 + 리스트 판 + 자막.
-        _base = 3 if p in rcard_frames else want + (1 if p in tease_frames else 0)
+        _base = 3 if p in rcard_frames else _frame_want(p) + (1 if p in tease_frames else 0)
         _want = _base + 1 if p in badge_frames else _base
         if len(bands) != _want:
             allowed = ("제목(위) + 연구 티저(빈 칸) + 리스트 판 + 자막 넷" if _base == 4
@@ -907,9 +1029,9 @@ def check_reel(folder):
         #    전부 뺀다 (2026-08-24 실측: y574~584 의 저널 점이 여섯 프레임을 반려시켰다).
         #    🔴 병합에서 이 블록만 사라졌었다 (2026-08-25 실측 — brTitle·TTL_Y2_MAX 에 이어
         #    «쓰는 쪽과 정의가 갈라지는» 세 번째 자리. 연구 프레임 11장이 y594 저널 점으로 막혔다).
-        #    🔴 원본은 `04` 세션의 `feat/reel-continue` (ab53d77) 다 — 여기로 옮겨 심는다.
-        #    막대 차오름 프레임(ADR-0065)도 `rcard_frames` 에 있어 같이 면제된다:
-        #    막대 자체가 코랄이라 이 블록이 없으면 세 장이 통째로 반려된다(실측).
+        #    🔴 원본은 `04` 세션의 `feat/reel-continue` (ab53d77) 다 — 여기로 옮겨 심었고,
+        #    #16 머지로 main 에 자리잡았다. 막대 차오름 프레임(ADR-0065)도 `rcard_frames`
+        #    에 있어 같이 면제된다: 막대 자체가 코랄이라 없으면 세 장이 통째로 반려된다(실측).
         if p in rcard_frames:
             emph[0:CAP_BOTTOM_RC - CAP_H_MAX, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]

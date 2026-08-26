@@ -27,13 +27,26 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 🔴 공통 프레이밍 — 실측으로 얻은 숫자다. 바꾸려면 파일럿을 다시 태워라.
+# 🔴 머리 창 4% 하향(22→26%)은 **철회됐다** (2026-08-25 심야 사용자 정정 「썸네일용으로만
+#    따로 제작, 영상은 그대로」). 근거였던 24cqw 큰 띠가 철회돼 띠 아랫변이 302 로 복귀 —
+#    정수리 22%(y422)면 띠 아래 여유 120px 로 원래 안전하다. 파일럿 실측값(22/19/55)으로
+#    복귀. `check-render.py` R11-13(TTL_BAND_BOTTOM=302) 이 픽셀에서 계약을 지킨다.
+# 🔴 22 → 24% (2026-08-26 · 띠 표준 399px 확정). 위 문단의 «여유 120px» 은 띠 302 시절
+#    산수다 — 띠가 399 로 서면 정수리 22%(y422)의 여유가 **23px** 밖에 안 남아 반올림
+#    한 번에 머리가 깎인다. 24%(y460)면 여유 61px 다. 위 창(19→22%)도 같이 내려서
+#    «중요한 것이 띠 자리(y399)에 안 들어온다»가 산수로 성립하게 둔다.
+#    🔴 `check-render.py` TTL_BAND_BOTTOM 과 **계약 관계**다 — 한쪽만 고치면 그림이
+#    게이트를 못 넘거나(띠만 키움), 게이트가 헛돈다(창만 내림).
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  Anything drawn inside that strip is destroyed later — a head that reaches into it comes
+  out with the top sliced off. Leave it as bare background.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -55,6 +68,33 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead."""
 
+# 🔴 **«TITLE BAR» 가 그림에 글자로 나왔다** (2026-08-26 실측 · 친구가안놀아준대 cut3).
+#    12b756d 가 상단 금지 문단에 「A solid TITLE BAR is printed over that strip」을 넣었는데,
+#    모델이 그 대문자 낱말을 **그려야 할 물건 이름**으로 읽고 화면 맨 위에 «TITLE BAR» 라고
+#    적었다. 아래 마지막 줄(「이 브리프의 낱말은 지시지 내용이 아니다」)이 이미 막고 있는데도
+#    뚫렸다 — 금지 문장 하나로는 **대문자로 적힌 명사**를 못 막는다.
+#    LESSONS 의 「화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다」의 세 번째 재발이고,
+#    바로 아래 LIST_PANEL 문단이 같은 병으로 두 번 앓았다(2026-08-18 F2 · 2026-08-21 F3).
+#    👉 화면 밖 사정은 **이름을 주지 않고 결과만** 말한다: 「띠가 덮는다」가 아니라
+#    「거기 그린 것은 나중에 없어진다」. 물건 이름이 없으면 그릴 것도 없다.
+
+# 🔴 **얼굴 잠금** (2026-08-26 사용자 확정 「옷은 바껴도 되는데 얼굴 외모는 항상
+#    동일해야 해 · 얼굴 잠금 파이프라인 기본으로 넣자」).
+#    실측이 근거다 — 잘크는신호 다섯 컷에서 밀리 얼굴이 컷마다 갈렸고(머리 길이·얼굴형·
+#    눈 크기), 사용자가 「유일하게 셋째만 일관성 있다」고 집어냈다. 그때 잠금은 반쪽이었다:
+#      참조 시트 자동 부착 ✅ · 머리 **색** HEX 잠금 ✅ · **얼굴** 잠금 ❌ 0곳
+#    색만 잠그니 «머리색은 늘 주황인데 생김새가 갈리는» 상태가 나왔다.
+#    🔴 «참조를 붙였으니 됐다»가 아니다 — 모델은 참조에서 **무엇을 가져올지** 말해야 듣는다
+#    (2026-08-24 SAME 문단이 「same style」만으로 안 들어 3D 지시를 명시한 것과 같은 병).
+#    🔴 물건 이름을 안 쓴다 — 「얼굴형·눈 간격」은 그릴 대상의 성질이라 안전하지만,
+#    화면 밖 사정(띠·판)은 여기 쓰지 않는다(TITLE BAR 누출 · 2026-08-26).
+FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
+  face itself: the same face shape and jawline, the same eye size and the same spacing
+  between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
+  the same place, and hair with the same curl size, the same length and the same volume.
+  Clothes, room, lighting, expression and head angle may all change — the FACE may not.
+  A viewer must recognise the same child in every cut of the episode."""
+
 # 🔴 리스트 판 문단은 **F3 에만** 붙인다 (2026-08-18 실측).
 #    F2 편(깜깜한방)에 그대로 들어가자 모델이 그 판을 **진짜로 그렸다** — 컷3 에 흰 박스,
 #    컷1 에 빈 자막 박스 두 개, 컷4·5 에 반투명 띠. 6장 중 5장이 이 한 문단 때문에 반려됐다.
@@ -71,6 +111,21 @@ LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whol
   Left-right position is FREE — center or either side, whichever frames the action best.
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene."""
+
+# 🔴 호명 컷 전용 (2026-08-26 사용자 확정 «2번 — 호명 컷만 인물을 멀리»).
+#    위 LIST_PANEL 은 「카메라를 당겨라 · 줄이지 마라 · she stays LARGE」라서 판만 피하고
+#    **띠는 안 본다** — 띠가 399(20.8%)로 커진 뒤로는 그 지시를 따르면 정수리가 띠에 깎인다
+#    (실측 2026-08-26: 호명 컷 3개가 크라운 230~249 로 띠 안에 들어갔다).
+#    그래서 호명 컷에는 **두 경계를 같이** 말한다 — 위(띠)와 아래(판) 사이 좁은 띠 안에
+#    머리가 통째로 들어와야 하고, 그러려면 크기를 줄이는 수밖에 없다.
+LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 21%,
+  and a LIST PANEL covering the middle from the 38% line downward.
+  {POS} ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
+  them: the hair starts below the 23% height line and the chin ends above the 37% height line.
+  That strip is short, so the head must be SMALL — stand {OBJ} FURTHER BACK in the room and
+  show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
+  The body below the chin may be hidden by the panel; the face may not."""
 
 # 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
 #    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
@@ -133,6 +188,16 @@ def signatures():
 #    🔴 3D 는 외곽선이 없다. 「UNIFORM THIN outlines」를 그대로 두면 3D 위에 선을
 #    덧그린 «셀셰이딩»이 나온다 — 그건 3D 도 2D 도 아니다.
 #    색 잠금(HEX)은 그대로 둔다 — 화풍이 바뀌어도 배우는 같은 사람이어야 한다.
+# 🔴 **편 단위 화풍 스위치** (2026-08-25). ADR-0050 이 캐스팅을 3D 로 옮겼지만(그 레인
+#    사용자 승인), 그 전에 2D 로 승인·확정된 편이 있다 — 잘크는신호는 다섯 장면이 2D 로
+#    게이트를 통과한 상태에서 두 장만 다시 굽자 «배우가 딴 사람»이 됐다(층2 실측).
+#    편이 meta.cast:"2d" 를 들면 옛 앵커로 굽는다. 기본은 3D — ADR-0050 을 존중한다.
+STYLE_ANCHOR_2D = (
+    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
+    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "The two children's hair colours must stay clearly different.")
 STYLE_ANCHOR = (
     "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
     "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
@@ -203,6 +268,10 @@ DEPTH_BLOCK = (
     "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
     "slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover "
     "any face.\n"
+    "· \U0001F534 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the "
+    "picture. If a person stands in the foreground, that is their only appearance — do not also "
+    "place them in the midground, and never draw a second, darker copy of someone to fill the "
+    "foreground layer. When in doubt, make the foreground an OBJECT, not a person.\n"
     "· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.\n"
     "· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate "
     "from it.\n"
@@ -333,6 +402,26 @@ def mod(name, path):
     return m
 
 
+def _is_call_cut(d, c):
+    """판이 뜨는 컷인가 — 항목의 **첫 컷** + 훅·약속 컷 (2026-08-26).
+
+    🔴 `brand/templates/reel-frame.html` 의 `_callCuts` 와 **같은 산식**이다. 한쪽만 고치면
+       판이 뜨는 컷과 «멀리 세운» 컷이 어긋나서, 판이 없는 컷만 작게 그려진다.
+       판을 아예 안 그리는 편(`meta.listPanel: "off"`)에는 해당 없다.
+    """
+    m = d.get("meta") or {}
+    if m.get("format") != "F3" or str(m.get("listPanel") or "") == "off":
+        return False
+    if c.get("rcard"):
+        return False
+    if not c.get("rank"):
+        return True                      # 훅·약속 — 빈 판 또는 hookBoard 판이 뜬다
+    for x in d.get("cuts", []):          # 같은 rank 의 첫 컷만 호명 컷이다
+        if x.get("rank") == c.get("rank"):
+            return x.get("n") == c.get("n")
+    return False
+
+
 def build(folder, only=None):
     vd = mod("vd", os.path.join(ROOT, "scripts", "acting-direction.py"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
@@ -358,7 +447,21 @@ def build(folder, only=None):
         #    적용된다 (ADR-0018 ②). 문자열이면 «감정의 주인» 몫, 딕셔너리면 배우별이다.
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
         close = "클로즈업" in str(c.get("scene", ""))
-        frame = FRAME.format(hw="55-65%" if close else "30-45%")
+        # 🔴 **호명 컷은 인물을 멀리 세운다** (2026-08-26 사용자 확정 · 띠 399 후속).
+        #    띠 아랫변 399 와 리스트 판 윗변 740 사이가 341px 뿐인데 머리 폭 30~45% 면
+        #    얼굴 세로가 450~550px 이라 **어느 쪽이든 반드시 걸린다** — 위로 올리면 띠가
+        #    정수리를 깎고(R11-13) 아래로 내리면 판이 입을 덮는다(R11-9). 실측: 거짓말 편
+        #    호명 컷 4개 중 2개에서 입이 판 뒤로 들어갔다.
+        #    손잡이 셋(판 내리기·머리 줄이기·띠 낮추기) 중 **머리 줄이기**를 골랐다 —
+        #    띠도 판도 안 건드리고, 호명 컷은 «무슨 상황인지»를 보여주는 자리라 넓은 그림이
+        #    어울린다. 표정은 바로 다음 대사 컷(클로즈업)이 맡는다.
+        #    🔴 판정 기준은 템플릿 `_callCuts`(reel-frame.html)와 **같아야** 한다 —
+        #    갈리면 판이 뜨는 컷과 멀리 세운 컷이 어긋난다.
+        frame = FRAME.format(hw="55-65%" if close else
+                             ("18-24%" if _is_call_cut(d, c) else "30-45%"))
+        # 🔴 얼굴 잠금은 **모든 컷·모든 편**에 붙는다 (2026-08-26 · 위 FACE_LOCK 주석).
+        #    조건을 달지 않는다 — 「이 편은 안 붙여도 되겠지」가 드리프트가 새는 자리다.
+        frame += "\n" + FACE_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -414,13 +517,21 @@ def build(folder, only=None):
             # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
             #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
+            #    (🔴 2026-08-25 정수리가 26% 로 내려가 이 산술도 4% 내려갔다 — F3 판과의
+            #    긴장이 더 세졌다. 실제 겹침은 R11-9 가 컷마다 픽셀로 본다.)
             #    아무리 강조해도 크기 지시가 이긴다. 판과 같이 사는 크기는 20-28% 다.
             #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
             frame = frame.replace("head width is about 30-45% of",
                                   "head width is about 20-28% of")
             _lp_pos = "his" if "아빠" in str((d.get("meta") or {}).get("casting", "")) \
                       else ("her" if speaker == "parent" else "her")
-            frame += "\n" + LIST_PANEL.replace("{POS}", _lp_pos)
+            if _is_call_cut(d, c):
+                # 판이 실제로 뜨는 컷만 «두 경계 사이» 규칙을 받는다. 나머지 컷은 판이 없으니
+                # 얼굴을 크게 잡는 게 맞다 — 표정은 거기서 읽힌다.
+                frame += "\n" + (LIST_PANEL_WIDE.replace("{POS}", _lp_pos.capitalize())
+                                 .replace("{OBJ}", "him" if _lp_pos == "his" else "her"))
+            else:
+                frame += "\n" + LIST_PANEL.replace("{POS}", _lp_pos)
 
         # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도
         #    카드뉴스·릴스 상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」).
@@ -455,7 +566,7 @@ def build(folder, only=None):
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
-        endp = (STYLE_ANCHOR + "\n\n"
+        endp = ((STYLE_ANCHOR_2D if str((d.get('meta') or {}).get('cast') or '') == '2d' else STYLE_ANCHOR) + "\n\n"
                 f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d, c)

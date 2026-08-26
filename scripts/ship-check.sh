@@ -65,6 +65,30 @@ else
   printf '%s\n' "$OUT" | grep -E '❌|      ' | sed 's/^ */   /'; bad "워드마크 불일치"
 fi
 
+step "①-3 오디오 베드 (voiced 편 계약 · 2026-08-25)"
+# 🔴 왜 생겼나 — 거짓말편 재렌더 실측: 원테이크 음성도 줄 사이 무음(0.35초+)이 33초에
+#    10곳인데, 베드(BGM·앰비언스) 없이 나가면 그 무음이 «디지털 정적»이라 사용자가
+#    「음성이 끊긴다」로 들었다. 마트편은 bgm.mp3 가 있어 같은 구조가 1곳으로 들렸다 —
+#    같은 파이프라인의 두 편이 소리 질감이 갈린 원인. compose-reel.sh 는 파일이 «있으면
+#    얹는» 선택이라(compose-reel.sh `os.path.exists` 분기) 기계 검사가 0개였다.
+#    베드는 gen-bgm.py($X)·gen-ambience.py 로 굽는다 — 값이 싸고 효과가 실측됐다.
+if python3 - "$DIR" <<'PY'
+import json, sys
+d = sys.argv[1]
+sb = json.load(open(f"{d}/storyboard.json"))
+sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
+PY
+then
+  if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
+    bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  fi
+  if [ -f "$DIR/ambience.mp3" ]; then ok "ambience.mp3 있음"; else
+    note "ambience.mp3 없음 — 방 소리 없이 BGM 만 깔린다 (권장: gen-ambience.py)"
+  fi
+else
+  ok "무성 편 — 베드 계약 해당 없음"
+fi
+
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
 # 🔴 mtime 으로는 못 잡는다 — `fit-to-voice.py` 가 storyboard.json 을 쓰므로 항상 대본이 더 새롭다.
 #    그래서 **내용을 본다**: voSec 이 실제 mp3 길이 + 숨과 같은가.
@@ -80,6 +104,24 @@ if not (d.get("meta") or {}).get("voiced"):
 #    이건 «fit 을 안 돌렸다»가 아니라 반올림이다. 문턱을 프레임 하나(1/30≈0.033) 위로 둔다.
 GAP, TOL = 0.12, 0.12   # 🔴 GAP 은 fit-to-voice.py 와 같은 값 (ADR-0054)
 MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검사가 거짓말한다
+# 🔴 fit-to-voice 는 ADR-0054 부터 **줄마다 .gaps.json 의 실측 숨**(0.04~0.40 캡)을 쓴다 —
+#    이 검사만 상수 GAP(0.12) 를 들고 있어서, 자연 숨 0.26~0.40 인 줄(거짓말 컷0~3 실측)을
+#    «fit 안 돌림»으로 오반려했다(2026-08-25 · fit-to-voice 재실행이 「전부 그대로 ✓」인데
+#    ② 는 실패 — 검사가 거짓말했다). 쓰는 쪽과 같은 원장을 읽는다: 줄별 gap = .gaps.json
+#    값(없으면 GAP), 상한은 fit-to-voice.GAP_MAX 와 같은 값이다.
+# 🔴 0.40 → 0.18 (2026-08-26 · fit-to-voice 와 같은 커밋). 한쪽만 고치면 이 검사가
+#    «자막 칸이 음성보다 길다»를 정상으로 읽는다 — 그게 오늘 고친 그 증상이다.
+import pathlib as _pl
+try:
+    _gaps = json.loads((_pl.Path(D) / "voice" / ".gaps.json").read_text())
+except Exception:
+    _gaps = {}
+GAP_MAX = 0.18
+def gap_of(n, i):
+    g = _gaps.get(f"{n}-{i}", _gaps.get(str(n), None)) if isinstance(_gaps, dict) else None
+    try: g = float(g)
+    except (TypeError, ValueError): g = GAP
+    return min(GAP_MAX, max(0.04, g))
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
                  "-of","csv=p=0",p], capture_output=True, text=True).stdout.strip() or 0)
@@ -104,7 +146,7 @@ for c in d.get("cuts", []):
         if float(w) + TOL < spoken:
             bad.append(f"컷{c['n']}-{i}: 자리 {w}초 < 음성 {spoken}초 — "
                        f"말이 끝나기 전에 자막이 사라진다")
-        elif float(w) > spoken + GAP + TOL and float(w) > MIN_SLOT + TOL:
+        elif float(w) > spoken + gap_of(c['n'], i) + TOL and float(w) > MIN_SLOT + TOL:
             # 🔴 MIN_SLOT 예외 (2026-08-21 실측): fit-to-voice 는 «아주 짧은 말도 0.9초는
             #    화면에 남긴다»(읽을 시간 · fit-to-voice.py MIN_SLOT). 그래서 0.4~0.5초짜리
             #    줄은 자리가 항상 음성+숨보다 길다 — 거짓말 컷1-0·컷7-0 이 그것이었다.
@@ -354,6 +396,84 @@ if bad:
 print(f"   ✓ 총 {tot:.2f}/{cap}초 · 정지 {still:.2f}초 "
       f"(꼬리 {tail:.2f}/{TAIL_MAX} · 컷 안 {in_cut:.2f} = {ratio:.0%}/{IN_CUT_RATIO:.0%})")
 BUDGET
+
+step "③-3 한 프레임 «번쩍임» — 오버레이가 겹쳤나 (2026-08-26 신설)"
+# 🔴 왜 생겼나: 사용자가 완성본에서 「2개 자막이 섞여 있고 빛의 강도도 다르다 ·
+#    많은 부분에서 이런 현상이 발생 중」을 잡아냈다. 원인은 `compose-reel.sh` 의
+#    `enable='between(t,a,b)'` 였다 — ffmpeg 의 `between` 은 **양끝을 다 포함**하는데
+#    자막 칸이 맞닿아 있어(`voSec` 합 == `sec`) 경계 프레임에서 **두 자막 PNG 가 같이**
+#    얹혔다. 자막 PNG 는 화면 전체 스크림을 품고 있어 겹치면 스크림이 두 번 먹는다.
+# 🔴 **이걸 보는 기계가 하나도 없었다.** `check-render.py` 는 프레임 **PNG** 를 보고,
+#    ③-2 는 길이와 **정지**를 본다 — 「한 프레임만 어둡다」는 둘 다 안 보이는 자리다.
+#    화면은 멀쩡히 나오고 게이트는 전부 통과했다. CLAUDE.md §9 의 그 병이다.
+# 🔴 판정: **앞뒤 두 프레임보다 «둘 다» 어두운** 프레임만 잡는다. 평균과 비교하면
+#    크로스페이드(단조 감소)와 컷 전환(계단)이 전부 걸린다 — 실측으로 확인하고 버린 방법이다.
+#    단조 수열은 «양쪽보다 낮은» 점이 생길 수 없으므로 이 판정은 그것들을 원천 배제한다.
+# 🔴 **전수여야 한다 — 자막 경계만 골라 재면 못 잡는다** (2026-08-26 옆 세션 실측).
+#    `voSec` 으로 경계 시각을 구해 ±0.05초를 뜨는 방식을 먼저 시도했는데 **10곳 전부 0**
+#    이 나왔다. 0.05초는 30fps 에서 1.5프레임이라 **문제의 그 한 프레임을 건너뛴다.**
+#    전 프레임을 훑고 나서야 울컥편 40.43초가 나왔다. 「어디를 볼지 안다」는 가정이
+#    이 병에서는 틀린다 — 한 프레임짜리 사고는 표본으로 못 잡는다.
+# 🔴 **장면 영역까지 어두워지는 것**이 스크림 두 겹의 결정적 증거다 (같은 실측).
+#    울컥편 40.43초: 자막영역 126.1 → 104.9 → 128.4, **장면영역 192.7 → 182.7 → 192.7**.
+#    자막 상자만 바뀐 거라면 장면은 안 움직인다. 여기서는 스크림이 제일 진한 자막 자리만
+#    재도 충분히 잡히므로(실측 -5.2 ~ -24.5) 한 번만 훑는다 — 애매한 건이 나오면
+#    같은 프레임의 장면 영역을 같이 재서 가른다.
+python3 - "$DIR" <<'FLICKER' || FAIL=1
+import json, subprocess, sys
+D = sys.argv[1]
+W, H = 108, 46          # 자막 자리만 축소 회색으로 — 스크림이 제일 진한 곳이다
+CROP = "crop=1080:460:0:1290"
+DROP = 1.0              # 이만큼 어두우면 겹친 것으로 본다 (실측: 겹침 5.8~25.3 · 정상 <1.0)
+# 🔴 fps 는 **실물에서 읽는다.** compose-reel.sh 가 이미 `FPS=30` 을 갖고 있어 여기 30 을
+#    적으면 같은 수치가 두 곳이 된다 — 이 파일 ③-2 가 그 병으로 네 번 앓고 「맞추지 말고
+#    하나를 없앤다」고 적어 둔 자리다. 상한·꼬리값을 계약에서 읽는 것과 같은 이유다.
+_fr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                      "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0",
+                      f"{D}/reel.mp4"], capture_output=True, text=True).stdout.strip()
+try:
+    _num, _den = (_fr.split("/") + ["1"])[:2]
+    FPS = float(_num) / float(_den or 1)
+except Exception:
+    FPS = 30.0
+if not FPS or FPS != FPS:
+    FPS = 30.0
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{D}/reel.mp4",
+                      "-vf", f"{CROP},scale={W}:{H},format=gray", "-f", "rawvideo", "-"],
+                     capture_output=True).stdout
+n = len(raw) // (W * H)
+if n < 3:
+    print("   ⚠️ 프레임을 못 읽었습니다 — 건너뜁니다"); raise SystemExit(0)
+m = [sum(raw[i*W*H:(i+1)*W*H]) / (W*H) for i in range(n)]
+
+# 🔴 **컷이 바뀌는 자리는 뺀다** (실측으로 오탐 2건을 잡고 넣었다). 컷 경계에서는
+#    자막이 바뀌는 **동시에** 클립 크로스페이드(stills-to-clips CROSSFADE=0.25초)가
+#    시작한다 — 두 변화가 겹치면 그 프레임이 앞뒤보다 어두울 수 있다(실측 15.00초:
+#    앞 67.1 / 이 프레임 63.3 / 뒤 71.7). 정상 전환이다.
+#    이 검사가 찾는 것은 **컷 «안»에서 그림이 정지인데 한 프레임만 어두운** 자리다.
+#    자막 첫 칸은 늘 0.7초 이상이라 크로스페이드(0.25초) 안에 자막 경계가 안 들어온다.
+_d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+skip, _t = set(), 0.0
+for _c in _d.get("cuts", []):
+    _f = int(round(_t * FPS))
+    skip.update(range(_f - 2, _f + int(round(0.30 * FPS)) + 1))
+    _t += float(_c.get("sec") or 0)
+skip.update(range(int(round(_t * FPS)) - 2, n))          # CTA 이음매·끝 페이드
+
+bad = [(i/FPS, min(m[i-1], m[i+1]) - m[i])
+       for i in range(1, n-1)
+       if i not in skip and m[i] < m[i-1] - DROP and m[i] < m[i+1] - DROP]
+if bad:
+    print(f"   ❌ 앞뒤보다 어두운 프레임 {len(bad)}개 — 오버레이가 겹쳤습니다")
+    for t, dv in bad[:8]:
+        print(f"      {t:6.2f}초  -{dv:.1f} 밝기")
+    if len(bad) > 8:
+        print(f"      … 외 {len(bad)-8}개")
+    print("      → compose-reel.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
+    print("        끊는지 보세요. `between` 은 양끝을 포함하므로 맞닿은 구간은 반드시 겹칩니다")
+    raise SystemExit(1)
+print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")
+FLICKER
 
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then

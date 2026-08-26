@@ -1,14 +1,18 @@
+🔴 FACE LOCK — the SECOND reference image is the canonical Milli. Copy her FACE from it exactly: the same round face shape, the same large dark-brown eyes with the same eye spacing and eyelid line, the same small nose, the same eyebrow shape, the same round pink cheek blush in the same position, and the same short curly auburn bob with the same volume and the same curl size. Her CLOTHES and the room may differ, her FACE may not — a viewer must recognise the same child in every cut.
+
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+
 ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about 20-28% of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· The top of her hair sits at about the 26% height line, with clear EMPTY space above it.
+  Nothing important — no hair, no raised hand, no prop — may sit in the top 24% of the picture.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
-· Her chin ends above the 55% height line.
+· Her chin ends above the 59% height line.
 · The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
   furniture or whatever the scene already describes, drawn like any other part of the room.
 · 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
@@ -41,7 +45,7 @@ DEPTH — build the frame in three layers so it does not read flat:
 · MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
-STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+
 BODY: 카메라가 통로 안쪽으로 천천히 밀려 들어간다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:
 · the MOTHER: 눈이 주위를 한 바퀴 훑고 입꼬리가 아래로 굳는다
@@ -52,3 +56,7 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+
+--- 참조: brand/assets/character/mom-cut.png,brand/assets/character/milli-cut.png,output/drafts/2026-08-25-잘크는신호/scenes/cut0.png · 비율: 9:16 · 배경: scene
+
+--- 참조: brand/assets/character/milli-cut.png,output/drafts/2026-08-25-잘크는신호/scenes/cut8.png · 비율: 9:16 · 배경: scene

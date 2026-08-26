@@ -307,8 +307,17 @@ def check_names(root, fails, notes):
         pj = os.path.join(root, js)
         lib = open(pj, encoding="utf-8", errors="ignore").read() if os.path.exists(pj) else ""
         both = src + "\n" + lib
+        # 🔴 **주석은 코드가 아니다** (2026-08-26 병합에서 실측). 이 레포 주석은 한글
+        #    산문이라 「판정 기준은 cur(채움 상태)가 아니라」 같은 줄이 `cur()` 호출로
+        #    잡혔다. 양쪽 부모는 각각 통과하는데 **병합본만** 실패해서, 병합이 정의를
+        #    지운 줄 알고 한참 팠다. 바로 위 주석이 「가드가 헛짖으면 사람이 가드를
+        #    끈다」고 적어 둔 바로 그 자리다 — `/* */` 와 줄 주석을 먼저 걷어낸다.
+        #    (URL 의 `//` 를 자르지 않도록 줄 주석은 «줄이 //로 시작할 때»만 본다.)
+        scan = re.sub(r"/\*.*?\*/", " ", src, flags=re.S)
+        scan = "\n".join("" if l.lstrip().startswith("//") else l
+                         for l in scan.split("\n"))
         # 호출되는 이름 — `foo(` 꼴. 정의는 `function foo` · `const foo =` · `foo:` 를 본다
-        called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", src))
+        called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", scan))
         bad = []
         for name in sorted(called):
             if name in JS_GLOBALS:

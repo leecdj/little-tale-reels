@@ -22,11 +22,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="https://api.buffer.com"
 
-DIR=""; AT=""; DRY=0; CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
+DIR=""; AT=""; DRY=0; THUMB=""; CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --at) AT="${2:?--at 에는 ISO8601 UTC 가 필요합니다 (예: 2026-08-19T10:00:00.000Z)}"; shift 2 ;;
     --channel) CHANNEL_ID="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
+    # 🔴 --thumb 는 **막혔다** (2026-08-26 00:1x 실측). 스키마에 VideoAssetInput.thumbnailUrl
+    #    이 «있지만» createPost 가 거절한다: 「social networks do not accept custom video
+    #    thumbnail images … set metadata.thumbnailOffset (IG·TikTok·Pinterest only)」.
+    #    → 커버는 영상 «속» 프레임이어야 한다. 그래서 커버를 영상 머리 0.4초로 붙이고
+    #    BUFFER_THUMBNAIL_MS=200(커버 한가운데)으로 오프셋을 잡는다 (2026-08-26 사용자
+    #    확정 「영상 머리에 커버 0.4초」· EXTERNAL-FACTS 그리드 크롭 행).
+    --thumb) echo "❌ --thumb 는 폐기됐다 — Buffer 가 thumbnailUrl 을 거절한다 (위 주석). 커버는 영상 머리 0.4초 + BUFFER_THUMBNAIL_MS=200 으로 넣어라"; exit 1 ;;
     --dry-run) DRY=1; shift ;;
     -*) echo "❌ 모르는 옵션: $1"; exit 1 ;;
     *) DIR="$1"; shift ;;

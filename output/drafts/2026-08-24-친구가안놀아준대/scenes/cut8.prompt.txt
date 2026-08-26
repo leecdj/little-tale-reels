@@ -4,10 +4,13 @@ ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across t
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· 🔴 The MOTHER is the subject of this shot. HER head is the large one: head width about 30-45% of the picture width, and her whole upper body from the waist up sits INSIDE the frame with at least 8% of the picture width of empty room between her and the left/right edge. If both people cannot fit at this size, keep the MOTHER at this size and let MILLI be the smaller one — never solve it by cutting the MOTHER at a side edge or by pulling the camera back.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
-· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
+· 🔴 the MOTHER is the subject of this shot. HER head is the large one: head width about 30-45% of the picture width, and her whole upper body from the waist up sits INSIDE the frame with at least 8% of the picture width of empty room between her and the left/right edge. If both people cannot fit at this size, keep the MOTHER at this size and let MILLI be the smaller one — never solve it by cutting the MOTHER at a side edge or by pulling the camera back.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  A solid TITLE BAR is printed over that strip afterwards, so anything drawn there is
+  destroyed — a head that reaches into it comes out with the top sliced off.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
+· 🔴 Her LEGS and SHOES are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
 · Her chin ends above the 55% height line.
@@ -36,7 +39,7 @@ DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
 · MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
-COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
+COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
 BODY: 엄마가 블록 하나를 집어 밀리 것 옆에 나란히 놓는다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:

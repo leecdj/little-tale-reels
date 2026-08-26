@@ -157,7 +157,7 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 #    🔴 나중 단계가 따로 굽는 것(입 모션·CTA 맥박)은 지우지 않는다.
 if [ "${N:-0}" -ge 1 ]; then
   KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
-          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n'
+          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\nf-ttlband.png\n'
           printf 'f-bars-1.png\nf-bars-2.png\nf-bars-3.png\n')"
   for f in "$OUT"/f-*.png; do
     [ -e "$f" ] || continue
@@ -350,6 +350,32 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
+# 🔴 **썸네일 띠 프레임** (2026-08-26 · 사용자 「첫장 썸네일만 … 원컷으로」).
+#    띠만 높인 투명 프레임 한 장. 합성이 첫 컷 앞 0.4초에 얹어, 그리드 썸네일에서만
+#    제목 두 줄이 온전히 보이게 한다(영상 본편은 표준 399px 그대로).
+#    🔴 대본과 무관하고 **제목·CSS 에만** 달려 있다 — 그런데 제목은 대본에 있으므로
+#    입 모션·CTA 조각과 달리 SKIP_ASSETS 로 건너뛰지 않는다(제목이 바뀌면 다시 굽는다).
+#    padding 은 meta.thumbBand(cqw) — 없으면 23.6 = 띠 480px.
+# 🔴 **기본은 끔** (2026-08-26 오후 사용자 철회 「그냥 첫 0.4초만 띠가 크고 이거 없애자,
+#    항상 썸네일부터 399px 이도록」). 오전에 넣은 «원컷 썸네일»을 같은 날 뒤집었다 —
+#    그리드에서 앞줄이 잘리는 손실을 알고 고른 것이다(판정 아티팩트로 세 안을 보고 골랐다).
+#    배선은 남긴다: `meta.thumbBand` 에 cqw 를 적은 편만 굽는다. 옛 편 재렌더도 안 깨진다.
+TPAD="$(python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); print((d.get('meta') or {}).get('thumbBand') or '')")"
+if [ -n "$TPAD" ]; then
+  rm -rf "$UDD"; SHOT="/tmp/lt-ttlband-$$.png"
+  perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+    --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+    --default-background-color=00000000 \
+    --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+    --virtual-time-budget=12000 --screenshot="$SHOT" \
+    "http://localhost:$PORT/$RUN/_rfview.html?ttlband=$TPAD" >/dev/null 2>&1 || true
+  [ -f "$SHOT" ] || { echo "❌ 썸네일 띠 프레임 렌더 실패"; exit 1; }
+  PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
+  [ "$PIX" = "rgba" ] || { echo "❌ 썸네일 띠 프레임이 불투명하다 ($PIX)"; exit 1; }
+  mv "$SHOT" "$OUT/f-ttlband.png"
+  echo "   🖼  썸네일 띠 프레임 (padding ${TPAD}cqw)"
+fi
+
 # 🔴 막대 차오름 프레임 (2026-08-25 · ADR-0065) — 첫 «선명한» 연구 컷 첫 줄을
 #    채움 0.15 / 0.45 / 0.75 로 세 장 더 굽는다. 합성이 그 컷 앞머리 0.36초에 얹는다.
 #    🔴 입 모션·CTA 조각과 달리 이건 **대본에 달려 있다**(카드 내용이 바뀌면 그림이 바뀐다).
@@ -406,7 +432,7 @@ for n in $NAMES; do KEEP="$KEEP f-$n.png "; done
 if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
   # 🔴 막대 차오름 프레임(ADR-0065)도 여기 들어가야 한다 — 안 넣으면 바로 위에서
   #    구운 것을 이 청소가 지우고, 다음 실행이 또 굽는다(브라우저 3회가 매번 낭비된다).
-  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png "
+  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png f-ttlband.png "
 fi
 STALE=0
 for f in "$OUT"/*.png; do
