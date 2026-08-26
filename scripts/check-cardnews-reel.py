@@ -306,6 +306,23 @@ def main():
                                  f"{canvas_h - REEL_UI_BOTTOM} — 아래 {REEL_UI_BOTTOM}px 는 "
                                  f"캡션·버튼이 덮습니다")
 
+    # ── G6 — 9:16 자막은 전부 «ink» 여야 한다 ────────────────────────
+    # 🔴 2026-08-26 실측: 내사람 6·7장만 `who` 가 없어서 새 자막 규격
+    #    (62px 흰 글자 + 검정 테두리)이 안 걸리고 옛 `.say`(47px 그림자)로 떨어졌다.
+    #    **렌더는 성공했고 게이트도 통과했다** — 사람이 「마지막 두 장 폰트가 다르다」고
+    #    잡아 줘서 알았다. CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리다.
+    #    한 편 안에서 자막이 두 벌이면 그건 디자인이 아니라 사고다.
+    if canvas_h == 1920:
+        for i, sl in enumerate(slides):
+            if sl.get("type") != "scene":
+                continue
+            for l in sl.get("lines", []):
+                if l.get("who") != "ink":
+                    fails.append(
+                        f"G6 {i+1}장 자막에 who:\"ink\" 가 없습니다 (지금 who={l.get('who')!r}) — "
+                        f"9:16 자막 규격(62px 흰 글자 + 검정 테두리)은 `.say.ink` 에만 걸립니다. "
+                        f"빠지면 그 장만 옛 47px 그림자 자막으로 조용히 떨어집니다")
+
     # ── G3 · G4 — 계약 파일과 진행 바 ───────────────────────────────
     pp = os.path.join(folder, ".reel-plan.json")
     bar_checked = False
