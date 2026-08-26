@@ -1063,11 +1063,25 @@
    *    설계를 그만둔다.** 흰 자막에는 어두운 그림자가 이미 붙어 있는데(.say),
    *    잉크 자막(밝은 지면용)에는 아무것도 없어서 바탕이 조금만 복잡해지면 죽는다.
    *    판을 깔면 연구 카드처럼 «무겁다»는 말이 나오므로, 카드가 아니라 **후광**을 준다. */
+  /* 🔴 «크림 띠» → «흰 글자 + 검정 테두리» (2026-08-26 저녁 사용자 지시).
+   *   띠는 그림 위에 **사각형이 하나 얹히는 것**이라, 배경이 꽉 찬 페인터리 그림에서
+   *   화면에 붙인 스티커처럼 보였다(「하얀색 배경으로 두는 거 별로야」).
+   *   테두리 자막은 판을 안 깔고 **어떤 배경 위에서든** 읽힌다 — 밝은 부엌에서도
+   *   밤 식탁에서도 한 벌로 간다. 그래서 크림 띠가 풀던 문제(그림이 자리를 안 비워
+   *   준다)도 같이 풀린다. **띠를 대체하는 것이지 띠를 빼기만 하는 게 아니다.**
+   * 🔴 `paint-order: stroke fill` 이 있어야 테두리가 **글자 뒤로** 간다.
+   *   없으면 획 안쪽까지 검정이 파고들어 한글 받침이 뭉개진다 — 라틴 문자로 확인하면
+   *   안 보이는 병이다.
+   * 🔴 폭은 x88~992(904px)다. 62px·자간 -1.2 이면 **한 줄에 한글 14자**가 한계 —
+   *   그보다 길면 줄바꿈이 나서 아래 게이지·연구 카드와 겹친다. 대본이 이 폭을 안다. */
   body.v916 .slide.scene .say.ink {
-    background: rgba(255, 252, 246, .90);
-    border-radius: 20px;
-    padding: 14px 28px 16px;
-    text-shadow: none;
+    background: none;
+    padding: 0;
+    color: #fff;
+    font-size: 62px; line-height: 1.34; letter-spacing: -1.2px; font-weight: 800;
+    -webkit-text-stroke: 9px #241B15;
+    paint-order: stroke fill;
+    text-shadow: 0 6px 18px rgba(16, 10, 6, .45);
   }
   /* 🔴 왜 «후광» 이 아니라 «띠» 인가: 후광을 먼저 넣어 봤는데 민트 원피스·네이비 바지
    *    위에서 거의 안 보였다(밝은 픽셀 2.6%). 그리고 실측으로 확인한 것 —
@@ -1082,7 +1096,16 @@
   body.v916 .slide.scene .at-b  { bottom: 368px; }
   body.v916 .slide.scene.has-foot .at-br { bottom: 452px; }
   body.v916 .slide.scene.has-foot .at-b  { bottom: 464px; }
-  body.v916 .slide.scene .scenefoot { bottom: 344px; }
+  /* 🔴 연구 각주는 **릴스 UI 안전대를 일부러 벗어난다** (2026-08-26 사용자 확정).
+   *   처음엔 UI 선(y1600) 위에 딱 붙여 두려고 bottom:324 로 잡았다. 그런데 그러면
+   *   카드가 그림 한가운데를 가로질러 **인물을 가린다** — 사용자 판정:
+   *   「앱이 덮어도 괜찮은데 너무 가려져서, 내용이 좀 더 내리자」.
+   *   즉 이 자리의 교환은 «앱에 일부 먹힘» ↔ «그림을 가림» 이고, 후자가 더 비싸다.
+   *   각주는 **읽으면 좋고 아니어도 되는 층**이라 앞의 손해를 받는 게 맞다.
+   * 🔴 게이트(G5)는 이걸 안 잡는다 — `.say` 자막만 본다. 그건 의도다.
+   *   **자막은 절대 UI 밑에 두지 않는다.** 이 예외는 각주 한 층에만 해당한다.
+   *   실측(slide-5 · 2줄 126px): 전 1449~1575 → 324 에서 1469~1595 → 지금 1594~1720. */
+  body.v916 .slide.scene .scenefoot { bottom: 200px; }
   /* ── 9:16 연구 각주 — «까만 판»에서 «종이 쪽지»로 (2026-08-26 사용자 지시) ──
    * 🔴 4:5 카드뉴스의 정본은 라운드 다크 카드다(ADR-0066 §7). 그건 **그대로 둔다** —
    *    캐러셀에서는 손가락으로 넘기며 읽는 층이라 대비가 셀수록 읽힌다.
@@ -1094,11 +1117,11 @@
   body.v916 .slide.scene.f-card .scenefoot,
   body.v916 .slide.scene .scenefoot {
     left: 56px; right: 56px;
-    background: rgba(255, 252, 246, .95);
-    color: #6B5647; text-shadow: none;
+    background: rgba(255, 252, 246, .985);   /* 그림이 비쳐 보이면 «잘 안 보인다» 가 된다 */
+    color: #5E4A3B; text-shadow: none;
     border-radius: 22px; padding: 22px 34px 24px;
     font-size: 26px; line-height: 1.56;
-    box-shadow: 0 10px 30px rgba(58, 42, 34, .18);
+    box-shadow: 0 12px 34px rgba(58, 42, 34, .30);   /* 그림에서 한 겹 더 떼어 놓는다 */
   }
   body.v916 .slide.scene .ctablock  { bottom: 380px; }
 
@@ -1118,8 +1141,12 @@
   .slide.scene .gauge .gpct {
     font-family: var(--font-kr); font-weight: 700; font-size: 52px;
     color: var(--g); letter-spacing: -1px; line-height: 1;
-    /* 크림 후광 — 그림이 밝든 어둡든 숫자가 뜬다 (띠를 깔면 게이지가 «카드»로 보인다) */
-    text-shadow: 0 0 12px rgba(255,252,246,.95), 0 2px 6px rgba(255,252,246,.9);
+    /* 🔴 자막이 검정 테두리로 바뀌었으니 숫자도 같은 어휘를 쓴다 (2026-08-26).
+     *   전에는 크림 후광이었는데 그건 크림 띠와 한 벌이었다 — 띠가 빠지면 혼자 뜬다.
+     *   색은 잔량을 말해야 하므로 흰색으로 바꾸지 않고 **테두리만** 두른다. */
+    -webkit-text-stroke: 7px #241B15;
+    paint-order: stroke fill;
+    text-shadow: 0 4px 12px rgba(16,10,6,.4);
   }
   .slide.scene .gauge .gbat {
     position: relative; width: 64px; height: 120px;

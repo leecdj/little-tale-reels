@@ -1,0 +1,28 @@
+{
+  "date": "2026-08-26",
+  "type": "cardnews",
+  "format": "scene-story",
+  "pillar": "P6",
+  "subtopic": "배우자 관계",
+  "recipe": "R6",
+  "casting": "부부",
+  "palette": "P1",
+  "texture": [
+    "rip",
+    "hl"
+  ],
+  "title": "배터리",
+  "density": {
+    "kind": "observation",
+    "claim": "힘든 걸 같이 나누는 «함께 대처»가 잘 되는 쪽일수록 부부 만족도가 높았대요",
+    "source": "docs/EXTERNAL-FACTS.md"
+  },
+  "benchmark": {
+    "ref": "RefPost0021",
+    "url": "https://www.instagram.com/p/RefPost0021/",
+    "account": "benchmark_m",
+    "why": "배터리 % 게이지로 부부 상태 4연타 → 전환 → 착지. 사용자 지정: 대사·구성 그대로, 화풍만 우리 것 + 연구 추가"
+  },
+  "bgm_mood": "warm",
+  "reel_pace": 0.85
+}

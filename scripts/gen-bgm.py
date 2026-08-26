@@ -253,8 +253,43 @@ _CN_PALETTE = {
 }
 _CN_PALETTE_DEFAULT = "storybook orchestra — warm strings, glockenspiel, woodwinds"
 
+# 🔴 «따뜻하고 잔잔하게»가 모든 편에 맞는 건 아니다 (2026-08-26 사용자 지시:
+#    「노래도 좀 자극적이게 빠르게 하던가 재밌는 노래로」).
+#    위 3박자는 감정을 내려놓는 편(내사람·내일이면)의 것이다. 상태가 컷마다
+#    **바뀌는 걸 보여 주는** 편(배터리 %)에서는 곡도 같이 움직여야 «넘어간다»가 산다.
+#    고르는 자리: `meta.json` 의 `bgm_mood` 또는 `--mood`. 없으면 예전 그대로다.
+_CN_MOODS = {
+    "warm": {
+        "shape": ("SHAPE: open with one clear question — a single held chord answered by a small "
+                  "motif; keep gentle forward motion through the middle with layers joining one at "
+                  "a time; land warm and resolved, settled rather than triumphant."),
+        "feel": ("🔴 FEELING: hopeful, warm, tender. MAJOR tonality throughout. "
+                 "This must NOT be sad. No melancholy solo-piano ballad, no somber minor-key "
+                 "lament, no funeral pace, no ambient drone."),
+        "craft": ("CRAFT: audible steady pulse from the first bar, light percussion keeping time, "
+                  "staccato articulation, many instruments rather than a thin pad, "
+                  "growing steadily toward the end."),
+        "tempo": "TEMPO: 78-88 BPM.",
+        "extra": "",
+    },
+    "playful": {
+        "shape": ("SHAPE: start immediately with the full groove — no slow intro, no fade-in. "
+                  "Keep one bouncy repeating hook running the whole way through and add a new "
+                  "layer every few bars so it keeps lifting; finish on a bright confident tag."),
+        "feel": ("🔴 FEELING: bright, playful, upbeat, a little cheeky — the feel of a fun explainer "
+                 "clip, not a lullaby. MAJOR tonality throughout. This must NOT be sad, sleepy, "
+                 "tender or ambient. No felt piano ballad, no soft pad, no rubato."),
+        "craft": ("CRAFT: strong danceable backbeat with claps and shaker from bar one, bouncy "
+                  "staccato bassline, plucked and mallet instruments carrying the hook, playful "
+                  "syncopation, short bright stabs. Keep it busy and moving — never a thin pad."),
+        "tempo": "TEMPO: 108-120 BPM.",
+        "extra": ("INSTRUMENT OVERRIDE: marimba, pizzicato strings, ukulele, glockenspiel, "
+                  "hand claps, shaker, light kick and snare, bright synth plucks.\n"),
+    },
+}
 
-def lyria_prompt_cardnews(folder):
+
+def lyria_prompt_cardnews(folder, mood=None):
     """카드뉴스 슬라이드 → 영어 음악 프롬프트. (프롬프트, 초) 를 돌려준다.
 
     대본이 없으니 «컷별 감정 곡선» 대신 이 포맷이 늘 같은 **3박자**를 쓴다:
@@ -266,26 +301,22 @@ def lyria_prompt_cardnews(folder):
         meta = json.load(open(mp, encoding="utf-8"))
     plan_p = os.path.join(folder, ".reel-plan.json")
     if os.path.exists(plan_p):
-        sec = float(json.load(open(plan_p, encoding="utf-8"))["total"])
+        _plan = json.load(open(plan_p, encoding="utf-8"))
+        # 🔴 «total» 은 컷 초의 **합계**고, 실제 영상은 페이지 넘김만큼 짧다.
+        #    total_xf 가 있으면 그게 진짜 길이다 — 합계로 곡을 잡으면 매 편 2~3초 길다.
+        sec = float(_plan.get("total_xf") or _plan["total"])
     else:
         raise FileNotFoundError(".reel-plan.json 이 없습니다 — cardnews-to-reel.sh 를 먼저 도세요")
 
     palette = _CN_PALETTE.get(str(meta.get("casting", "")), _CN_PALETTE_DEFAULT)
     subject = str(meta.get("subtopic") or meta.get("title") or "a parent at the end of the day")
+    m = _CN_MOODS.get(mood or str(meta.get("bgm_mood") or "warm"), _CN_MOODS["warm"])
 
     return ("Instrumental score for a short vertical storybook video about "
             f"{subject}. No vocals, no lyrics, no sound effects, no spoken word.\n"
             f"INSTRUMENTS: {palette}, plus glockenspiel and celesta in the high register.\n"
-            "SHAPE: open with one clear question — a single held chord answered by a small "
-            "motif; keep gentle forward motion through the middle with layers joining one at "
-            "a time; land warm and resolved, settled rather than triumphant.\n"
-            "🔴 FEELING: hopeful, warm, tender. MAJOR tonality throughout. "
-            "This must NOT be sad. No melancholy solo-piano ballad, no somber minor-key "
-            "lament, no funeral pace, no ambient drone.\n"
-            "CRAFT: audible steady pulse from the first bar, light percussion keeping time, "
-            "staccato articulation, many instruments rather than a thin pad, "
-            "growing steadily toward the end.\n"
-            "TEMPO: 78-88 BPM.", round(sec, 1))
+            f"{m['extra']}"
+            f"{m['shape']}\n{m['feel']}\n{m['craft']}\n{m['tempo']}", round(sec, 1))
 
 
 def lyria_model_for(sec):
@@ -530,7 +561,7 @@ def main():
             if os.path.exists(os.path.join(a.folder, "storyboard.json")):
                 prompt, sec = lyria_prompt(a.folder)
             else:
-                prompt, sec = lyria_prompt_cardnews(a.folder)
+                prompt, sec = lyria_prompt_cardnews(a.folder, a.mood)
             sec = a.sec or sec
             model, price = lyria_model_for(sec)
             src, hit = lyria_fetch(prompt, os.path.join(a.folder, ".bgm-cache"), model)
