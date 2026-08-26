@@ -241,7 +241,30 @@ for c in cuts:
         if n == cuts[0].get("n") and i == 0:
             start = max(start, COVER_FRAMES / FPS)
         ins += ["-i", png]
-        fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='between(t,{start:.2f},{min(end, sec):.2f})'[v{idx}]")
+        # 🔴 **자막 두 장이 한 프레임에 같이 얹혔다** (2026-08-26 사용자 판정 「2개 자막이
+        #    섞여 있고 빛의 강도도 다르다 · 많은 부분에서 이런 현상이 발생 중」).
+        #    옛 식: `between(t, start, end)`.
+        #      ① ffmpeg 의 `between` 은 **양끝을 다 포함**한다. 그런데 자막 칸은 맞닿아
+        #         있다(`voSec` 합 == `sec`, 실측 15컷 전부 차이 0.000) — i 번 줄이 [a,b],
+        #         i+1 번 줄이 [b,c] 라 **t=b 인 프레임에서 둘 다 켜진다.**
+        #      ② `:.2f` 반올림이 그걸 더 벌린다. 30fps 는 프레임 간격이 0.0333초라
+        #         0.01 로 끊으면 경계가 최대 한 프레임 더 밀린다.
+        #    자막 PNG 는 **화면 전체 스크림**을 품고 있어서 두 장이 겹치면 스크림이 두 번
+        #    먹는다 — 글자가 둘 다 비치고 **화면이 한 겹 더 어두워진다.** 자막이 바뀌는
+        #    자리마다(이 편은 24곳) 1~2 프레임씩 번쩍인다.
+        #    🔴 이 레포는 **같은 병을 한 번 고쳤다** — 위 237행 주석의 「커버와 자막이
+        #    프레임0 에 같이 얹혀 제목이 두 번 나왔다」가 그것이다. 그때는 커버 쪽만
+        #    고쳤고 **자막↔자막 경계는 그대로 뒀다.**
+        #    👉 시간이 아니라 **프레임 번호**로 끊는다. 반올림이 없고, 경계가 겹칠 수 없다.
+        #       마지막 줄만 위 끝을 안 건다 — 반올림으로 꼬리 한 프레임이 «자막 없음»이
+        #       되면 그것도 같은 번쩍임이다.
+        n0 = int(round(start * FPS))
+        n1 = int(round(min(end, sec) * FPS)) - 1
+        if i == max(1, len(ls)) - 1:
+            _en = f"gte(n,{n0})"
+        else:
+            _en = f"between(n,{n0},{max(n1, n0)})"
+        fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='{_en}'[v{idx}]")
         label = f"v{idx}"; idx += 1
 
     # 🔴 **선생님 입 모션** (2026-08-22 사용자 지시 「입이 움직이는 것처럼 진짜 말하는 것처럼」).
@@ -255,8 +278,11 @@ for c in cuts:
             P = 0.30                      # 한 바퀴(초) — 사람 말 속도에 맞춘 값
             for _mp, _lo, _hi in ((_m1, 0.25, 0.50), (_m2, 0.50, 0.75), (_m1, 0.75, 1.00)):
                 ins += ["-i", _mp]
+                # 🔴 입 모션도 **반열린 구간**이다 (2026-08-26 · 자막과 같은 병).
+                #    옛 식은 (0.25,0.50)·(0.50,0.75) 를 `between` 으로 끊었는데 양끝을
+                #    다 포함해서 mod(t,P)==0.50 인 프레임에 m1·m2 가 **같이** 얹혔다.
                 fg.append(f"[{label}][{idx}:v]overlay=0:0:enable='"
-                          f"between(mod(t,{P}),{P*_lo:.3f},{P*_hi:.3f})'[v{idx}]")
+                          f"gte(mod(t,{P}),{P*_lo:.3f})*lt(mod(t,{P}),{P*_hi:.3f})'[v{idx}]")
                 label = f"v{idx}"; idx += 1
 
     if n == cuts[0].get("n") and os.path.exists(f"{D}/frames/f-ttlband.png"):

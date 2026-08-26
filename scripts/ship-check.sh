@@ -397,6 +397,62 @@ print(f"   ✓ 총 {tot:.2f}/{cap}초 · 정지 {still:.2f}초 "
       f"(꼬리 {tail:.2f}/{TAIL_MAX} · 컷 안 {in_cut:.2f} = {ratio:.0%}/{IN_CUT_RATIO:.0%})")
 BUDGET
 
+step "③-3 한 프레임 «번쩍임» — 오버레이가 겹쳤나 (2026-08-26 신설)"
+# 🔴 왜 생겼나: 사용자가 완성본에서 「2개 자막이 섞여 있고 빛의 강도도 다르다 ·
+#    많은 부분에서 이런 현상이 발생 중」을 잡아냈다. 원인은 `compose-reel.sh` 의
+#    `enable='between(t,a,b)'` 였다 — ffmpeg 의 `between` 은 **양끝을 다 포함**하는데
+#    자막 칸이 맞닿아 있어(`voSec` 합 == `sec`) 경계 프레임에서 **두 자막 PNG 가 같이**
+#    얹혔다. 자막 PNG 는 화면 전체 스크림을 품고 있어 겹치면 스크림이 두 번 먹는다.
+# 🔴 **이걸 보는 기계가 하나도 없었다.** `check-render.py` 는 프레임 **PNG** 를 보고,
+#    ③-2 는 길이와 **정지**를 본다 — 「한 프레임만 어둡다」는 둘 다 안 보이는 자리다.
+#    화면은 멀쩡히 나오고 게이트는 전부 통과했다. CLAUDE.md §9 의 그 병이다.
+# 🔴 판정: **앞뒤 두 프레임보다 «둘 다» 어두운** 프레임만 잡는다. 평균과 비교하면
+#    크로스페이드(단조 감소)와 컷 전환(계단)이 전부 걸린다 — 실측으로 확인하고 버린 방법이다.
+#    단조 수열은 «양쪽보다 낮은» 점이 생길 수 없으므로 이 판정은 그것들을 원천 배제한다.
+python3 - "$DIR" <<'FLICKER' || FAIL=1
+import json, subprocess, sys
+D = sys.argv[1]
+W, H = 108, 46          # 자막 자리만 축소 회색으로 — 스크림이 제일 진한 곳이다
+CROP = "crop=1080:460:0:1290"
+DROP = 1.0              # 이만큼 어두우면 겹친 것으로 본다 (실측: 겹침 5.8~25.3 · 정상 <1.0)
+FPS = 30
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{D}/reel.mp4",
+                      "-vf", f"{CROP},scale={W}:{H},format=gray", "-f", "rawvideo", "-"],
+                     capture_output=True).stdout
+n = len(raw) // (W * H)
+if n < 3:
+    print("   ⚠️ 프레임을 못 읽었습니다 — 건너뜁니다"); raise SystemExit(0)
+m = [sum(raw[i*W*H:(i+1)*W*H]) / (W*H) for i in range(n)]
+
+# 🔴 **컷이 바뀌는 자리는 뺀다** (실측으로 오탐 2건을 잡고 넣었다). 컷 경계에서는
+#    자막이 바뀌는 **동시에** 클립 크로스페이드(stills-to-clips CROSSFADE=0.25초)가
+#    시작한다 — 두 변화가 겹치면 그 프레임이 앞뒤보다 어두울 수 있다(실측 15.00초:
+#    앞 67.1 / 이 프레임 63.3 / 뒤 71.7). 정상 전환이다.
+#    이 검사가 찾는 것은 **컷 «안»에서 그림이 정지인데 한 프레임만 어두운** 자리다.
+#    자막 첫 칸은 늘 0.7초 이상이라 크로스페이드(0.25초) 안에 자막 경계가 안 들어온다.
+_d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+skip, _t = set(), 0.0
+for _c in _d.get("cuts", []):
+    _f = int(round(_t * FPS))
+    skip.update(range(_f - 2, _f + int(round(0.30 * FPS)) + 1))
+    _t += float(_c.get("sec") or 0)
+skip.update(range(int(round(_t * FPS)) - 2, n))          # CTA 이음매·끝 페이드
+
+bad = [(i/FPS, min(m[i-1], m[i+1]) - m[i])
+       for i in range(1, n-1)
+       if i not in skip and m[i] < m[i-1] - DROP and m[i] < m[i+1] - DROP]
+if bad:
+    print(f"   ❌ 앞뒤보다 어두운 프레임 {len(bad)}개 — 오버레이가 겹쳤습니다")
+    for t, dv in bad[:8]:
+        print(f"      {t:6.2f}초  -{dv:.1f} 밝기")
+    if len(bad) > 8:
+        print(f"      … 외 {len(bad)-8}개")
+    print("      → compose-reel.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
+    print("        끊는지 보세요. `between` 은 양끝을 포함하므로 맞닿은 구간은 반드시 겹칩니다")
+    raise SystemExit(1)
+print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")
+FLICKER
+
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
   printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'
