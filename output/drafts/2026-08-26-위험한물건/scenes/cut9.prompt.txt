@@ -35,7 +35,7 @@ FRAMING BY NUMBERS (follow exactly):
 · 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
   wrong, and a photoreal object with a photoreal face is wrong.
 
-SCENE: 낮 주방, 창으로 밝은 빛이 들어온다. 김이 오르는 흰 종이컵 하나가 화면 한가운데 식탁 가장자리에 서 있고, 양옆으로 짧은 팔이 나와 있다. 컵 윗부분이 식탁 밖으로 조금 나와 있다. 사람은 화면에 없다.
+SCENE: 낮 주방, 창으로 밝은 빛이 들어온다. 뜨거운 음료가 담긴 김 오르는 흰 종이컵 하나가 화면 한가운데 식탁 가장자리에 서 있고, 양옆으로 짧은 팔이 나와 있다. 컵 윗부분이 식탁 밖으로 조금 나와 있다. 사람은 화면에 없다.
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): cool and low, long soft shadows
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a doorframe, another object. It must not cover the face.
