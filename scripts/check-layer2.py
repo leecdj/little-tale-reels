@@ -42,6 +42,7 @@ F3 1호에서도 층 2를 건너뛰고 4장을 먼저 보냈다. **두 번 같�
 """
 import argparse
 import glob
+import json
 import os
 import re
 import sys
@@ -155,13 +156,27 @@ def main():
                  f"   해당 컷의 판정을 지우고 다시 보거나, 표를 새로 만드세요:\n"
                  f"     python3 scripts/check-layer2.py {a.folder} --init")
 
+    # 컷별 `shot` — 인서트 면제 판정에 쓴다
+    _shots = {f"cut{c.get('n')}": str(c.get("shot") or "")
+              for c in (json.load(open(os.path.join(a.folder, "storyboard.json"),
+                                       encoding="utf-8")).get("cuts") or [])}
     rows, errs, warns = parse(path), [], []
     for c in cuts:
         if c not in rows:
             errs.append(f"{c}: 행이 없다 — 컷 {len(cuts)}개 전부 판정해야 한다")
             continue
         verdicts, note = rows[c]
+        # 🔴 **`shot: "insert"` 컷은 시선·표정을 판정하지 않는다** (2026-08-27 · ADR-0080 후속).
+        #    인서트는 «손과 물건만»이고 얼굴이 프레임 밖이다 — 볼 얼굴이 없는데 판정을
+        #    요구하면 사람이 «없는 것을 ✅» 로 적게 된다. 그게 라벨을 거짓으로 만든다.
+        #    빈 칸(`—`)만 받는다. `?`(아직 안 봄)는 여전히 실패다.
+        _insert = str((_shots.get(c) or "")) == "insert"
         for col, v in zip(COLS, verdicts):
+            if _insert and col in ("시선", "표정"):
+                if v != "—":
+                    errs.append(f"{c}.{col}={v!r} — 이 컷은 `shot: \"insert\"` 라 얼굴이 "
+                                f"프레임 밖이다. 시선·표정은 «—» 로 비운다")
+                continue
             if v not in VERDICTS:
                 errs.append(f"{c}.{col}={v!r} — {' · '.join(VERDICTS)} 중 하나여야 한다 "
                             f"(«?» 는 아직 안 본 것이다)")

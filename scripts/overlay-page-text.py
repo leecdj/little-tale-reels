@@ -216,7 +216,14 @@ def apply(path, kind, text):
       · 있다 → **새로 구운 그림**이다. 백업을 이걸로 새로 쓰고 여기서 합성한다.
       · 없다 + 백업이 있다 → 이미 합성한 그림이다. **백업에서 다시** 합성한다(멱등).
     """
-    bak = path[:-4] + ".pre-overlay.png"
+    # 🔴 **백업은 `scenes/` 밖에 둔다** (2026-08-27 실측). 처음엔 `cutN.pre-overlay.png` 로
+    #    나란히 뒀는데, `check-layer2.py --init` 이 `scenes/*.png` 를 글로브해서
+    #    **백업을 컷으로 세었다** — 층2 표에 없는 컷 여섯 줄이 생기고 진짜 컷 넷이 빠졌다.
+    #    내가 만든 중간 산출물을 원장에 안 적어서 난 일이다(CLAUDE.md §9).
+    #    숨은 하위 폴더로 내리면 다른 스크립트의 «컷 목록»에 안 섞인다.
+    _bd = os.path.join(os.path.dirname(path), ".pre-overlay")
+    os.makedirs(_bd, exist_ok=True)
+    bak = os.path.join(_bd, os.path.basename(path))
     im = Image.open(path).convert("RGB")
     quad, n = find_key_quad(im)
     if not quad and os.path.exists(bak):
