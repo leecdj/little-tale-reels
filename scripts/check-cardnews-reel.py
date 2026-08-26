@@ -332,9 +332,17 @@ def main():
     else:
         bar_checked = True
         plan = json.load(open(pp, encoding="utf-8"))
-        if len(plan.get("rows", [])) != len(slides):
-            fails.append(f"G3 계약 불일치: .reel-plan.json 은 {len(plan.get('rows', []))}장인데 "
-                         f"slides.json 은 {len(slides)}장 — 슬라이드를 고치고 안 구웠습니다")
+        # 🔴 커버 칸은 slides.json 에 없다 (2026-08-27 신설). 영상 머리에 0.6초 얹는
+        #    훅 썸네일은 **릴스 프레임 규격**(reel-frame.css `.frame.ov`)으로 따로 굽는다 —
+        #    카드뉴스 템플릿이 못 그리는 물건이라 slides.json 에 넣을 수가 없다.
+        #    그래서 계약에는 `cover: true` 로 남기고 장 수 대조에서는 뺀다.
+        #    ⚠️ 이걸 안 빼면 커버 있는 편이 **전부** G3 로 떨어진다(실측: 배터리·내사람).
+        n_rows = len([r for r in plan.get("rows", []) if not r.get("cover")])
+        n_cover = len(plan.get("rows", [])) - n_rows
+        if n_rows != len(slides):
+            fails.append(f"G3 계약 불일치: .reel-plan.json 은 {n_rows}장"
+                         + (f"(+커버 {n_cover})" if n_cover else "")
+                         + f"인데 slides.json 은 {len(slides)}장 — 슬라이드를 고치고 안 구웠습니다")
         else:
             bf = bar_faults(folder, plan)
             if bf is None:
