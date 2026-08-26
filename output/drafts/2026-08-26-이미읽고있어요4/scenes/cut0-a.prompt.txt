@@ -8,7 +8,7 @@ ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across t
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· Milli's head is LARGE: head width is about 18-24% of the picture width.
+· Milli's head is LARGE: head width is about 55-65% of the picture width.
 · 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
   room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
   Anything drawn inside that strip is destroyed later — a head that reaches into it comes
@@ -35,12 +35,14 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead.
+· 🔴 CLOSE-UP. One face fills the frame — from just above the head to roughly mid-chest. The background is a soft blur of the room; no full furniture, no second person competing for width.
 · 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
   face itself: the same face shape and jawline, the same eye size and the same spacing
   between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
   the same place, and hair with the same curl size, the same length and the same volume.
   Clothes, room, lighting, expression and head angle may all change — the FACE may not.
   A viewer must recognise the same child in every cut of the episode.
+· 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
 · 🔴 MILLI is the subject of this shot and is never cut at a side edge.
 · 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm, a hand or a knee entering from the frame edge, closest to us, drawn slightly softer and darker than Milli. That fragment IS allowed to be cropped by the edge: it is deliberate framing, not a slicing error. Never draw the adult's whole body competing with Milli for width, and never place the adult's face as the large one. If the scene needs the adult's face, show it small and further back.
 · 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
@@ -60,6 +62,4 @@ Nothing else changes — same pose, same shoulders, same background, same framin
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
-
---- 참조: output/drafts/2026-08-26-이미읽고있어요4/scenes/cut0.png · 비율: 9:16 · 배경: scene
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.

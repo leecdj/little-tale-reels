@@ -381,7 +381,7 @@ def lighting_block(d, cut=None):
 #    실측: 컷0 의 학습지가 식탁 «위»가 아니라 화면 아래에 **따로 붙은 판**처럼 떴고,
 #    컷3 의 손은 페이지에 **닿지 않고** 위에 얹혀만 있었다. 원근이 하나로 안 잡혔다.
 #    `DEPTH_BLOCK` 은 «앞·중간·뒤»를 말하지만 **«무엇이 무엇 위에 놓였나»는 아무도 안 말했다.**
-#    그래서 모델이 물건을 «배치»하지 않고 «붙였다». (ADR-0082)
+#    그래서 모델이 물건을 «배치»하지 않고 «붙였다». (ADR-0084)
 SPACE_BLOCK = (
     "\U0001F534 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:\n"
     "· Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. "
