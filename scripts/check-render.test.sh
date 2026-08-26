@@ -395,6 +395,52 @@ R="$(mkreel landtrans)"
 from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-land.png')"
 t "투명 착지 카드를 잡는다"      "$(reel "$R")" "카드 프레임이 불투명하지 않다"
 
+# ══ 커버 안전대 (R11-8 세로+가로 · R11-14 오버레이 · 2026-08-26) ═════════════
+# 🔴 왜 생겼나: 릴스 탭 그리드에서 커버 제목이 **가로로 잘려** 나갔는데 렌더는 통과했다.
+#    R11-8 은 `bright.any(1)` 로 행만 쟀고(열은 검사한 적이 없다), 커버 오버레이는
+#    «투명/스크림/밝은 글자» 셋만 보고 `continue` 했다. 그런데 그리드에 실제로 나가는 건
+#    `thumbnailOffset:0` 때문에 **오버레이 합성분**이다 — 검사받는 파일과 나가는 파일이 달랐다.
+mkcover() { # mkcover <폴더> <f-cover 본문> <f-covov 본문>
+  "$PY_IMG" - <<PY
+from PIL import Image, ImageDraw
+# 커버 카드 — 불투명 네이비판(--reel-bg #221C2E) 위 흰 제목
+im = Image.new("RGBA", (1080, 1920), (0x22, 0x1C, 0x2E, 255)); d = ImageDraw.Draw(im)
+$2
+im.save("$1/frames/f-cover.png")
+# 커버 오버레이 — 투명판 + 스크림(.frame.ov::after α=.30 ≈ 77) 위 흰 제목
+im = Image.new("RGBA", (1080, 1920), (23, 19, 31, 77)); d = ImageDraw.Draw(im)
+$3
+im.save("$1/frames/f-covov.png")
+PY
+}
+# 안전대 한가운데 — 세로 y420~1500 안, 좌우 가장자리 24px 밖
+OKT='d.rectangle([200,800,880,1000],fill=(255,255,255,255))'
+# 가로로 넘친 제목 — `.frame{overflow:hidden}` 이 잘라낸 자리(x0 에 닿는다)
+WIDE='d.rectangle([0,800,1079,1000],fill=(255,255,255,255))'
+# 세로로 그리드 밖에 나간 제목 — 상단 y200
+HIGH='d.rectangle([200,200,880,300],fill=(255,255,255,255))'
+
+R="$(mkreel coverok)";   mkcover "$R" "$OKT" "$OKT"
+t "규격대로 그린 커버 두 장은 통과" "$(reel "$R")" "릴스 프레임 검수 통과"
+
+R="$(mkreel coverwide)"; mkcover "$R" "$WIDE" "$OKT"
+t "가로로 넘친 커버 카드를 잡는다"   "$(reel "$R")" "R11-8 커버 제목이 가로로 넘쳤다"
+
+R="$(mkreel coverhigh)"; mkcover "$R" "$HIGH" "$OKT"
+t "그리드 밖 커버 카드를 잡는다"     "$(reel "$R")" "R11-8 커버 제목이 그리드 밖"
+
+R="$(mkreel covovwide)"; mkcover "$R" "$OKT" "$WIDE"
+t "가로로 넘친 커버 오버레이를 잡는다" "$(reel "$R")" "R11-14 커버 제목이 가로로 넘쳤다"
+
+R="$(mkreel covovhigh)"; mkcover "$R" "$OKT" "$HIGH"
+t "그리드 밖 커버 오버레이를 잡는다"   "$(reel "$R")" "R11-14 커버 제목이 그리드 밖"
+
+# 🔴 오버레이는 **투명해야** 한다 — 이 검사가 살아 있어야 R11-14 가 앞을 안 가린다
+R="$(mkreel covovopaque)"
+"$PY_IMG" -c "
+from PIL import Image; Image.new('RGBA',(1080,1920),(34,28,46,255)).save('$R/frames/f-covov.png')"
+t "불투명 커버 오버레이를 잡는다"     "$(reel "$R")" "R11-12 커버 오버레이가 불투명하다"
+
 t "frames/ 가 없으면 오류"      "$("$PY_IMG" scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
 
 # ══ F3 리스트 판 (R11-7 · 2026-08-17) ═══════════════════════════════════

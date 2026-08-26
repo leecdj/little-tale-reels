@@ -68,7 +68,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/dev/little-tale-marketing/.claude/hooks/guard-git-staging.py",
+            "command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/guard-git-staging.py",
             "timeout": 10
           },
           {
