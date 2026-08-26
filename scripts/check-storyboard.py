@@ -563,11 +563,46 @@ COUNT_RE = re.compile(rf"(?:\d+|{_KO_NUM})\s*(?:{_COUNT_UNIT})|TOP\s*\d+|\d+\s*$
 #    편의 대본을 고쳐도 상수가 이기고, 상수를 고치면 재고 7편이 한꺼번에 떨어진다.
 #    👉 재고는 옛 문구로 통과시키고 신작만 새 문구를 요구한다. S54·S58 의 소급 면제와
 #    같은 장치다. **바꾼 날 이후 편은 새 문구로 «전 편 동일»이 계속 성립한다.**
-SOFT_OLD = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
-SOFT = "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
-SOFT_SWITCH = date(2026, 8, 26)   # 첫 새 문구 편 = 2026-08-26-위험한물건. 재고 7편은 전부 8/25 이전이다
-FOLLOW = "팔로우하고 받기"
-PROMISE_PHRASE = "매일 밤 한 장"
+# 🔴 **강제되는 문구는 «이력»으로 둔다** (2026-08-27 · ADR-0088 일반화).
+#
+#    사고: `SOFT` 를 사용자 지시로 바꿨더니 **재고 7편이 한꺼번에 S16 에서 떨어졌다**
+#    (미워·거짓말·깜깜한방·말안듣는게아니에요·친구가안놀아준대·울컥하는순간·잘크는신호).
+#    ADR-0009 §4 의 「전 편 동일」이 구현에서 «영구 동결»이 돼 있었다 — 편을 고치면
+#    상수가 이기고, 상수를 고치면 이미 나간 편이 전부 반려된다.
+#    같은 날 d4 세션이 상수만 고쳐 **한 시간 넘게 그 상태로 밀려 있었다.**
+#
+#    🔴 축이 둘이다: **«문구를 바꾸는 것»과 «이미 나간 편을 반려하는 것»은 다른 일이다.**
+#    「전 편 동일」이 지키려는 건 «피드에서 편마다 다르게 보이지 않는 것»이고, 그건
+#    **앞으로 나갈 편**에 대한 요구다. 지나간 편은 이미 그 자리에서 일관됐다.
+#
+#  👉 문구마다 **[(언제부터, 무엇)]** 목록을 둔다. 아래로 갈수록 옛것이다.
+#     바꿀 때는 맨 위에 한 줄을 더한다 — 재고는 자기 날짜의 값으로 계속 통과한다.
+#     🔴 이 장치는 **내려가는 상한**에도 필요하다(d4 관찰 2026-08-27): 상한을 올리면
+#     재고가 안 떨어져서 아무 일도 안 나지만, **내리는 날** 같은 사고가 난다.
+#     문구가 아닌 규격을 좁힐 때도 여기와 같은 모양을 쓴다.
+def _dated(history, folder):
+    """편 날짜에 맞는 값. history = [(date, value)] · 최신이 위."""
+    d = _episode_date(folder) or history[0][0]
+    for since, value in history:
+        if d >= since:
+            return value
+    return history[-1][1]
+
+
+SOFT_HISTORY = [
+    (date(2026, 8, 26),
+     "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."),
+    (date(2026, 1, 1),
+     "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."),
+]
+FOLLOW_HISTORY = [(date(2026, 1, 1), "팔로우하고 받기")]
+PROMISE_HISTORY = [(date(2026, 1, 1), "매일 밤 한 장")]
+
+# 🔴 아래 셋은 «지금 값»이다 — 검사는 `_dated()` 로 **편 날짜의 값**을 본다.
+#    다른 스크립트가 import 해서 쓰는 이름이라 남긴다(가장 최신 = history[0]).
+SOFT = SOFT_HISTORY[0][1]
+FOLLOW = FOLLOW_HISTORY[0][1]
+PROMISE_PHRASE = PROMISE_HISTORY[0][1]
 
 
 def cap_lines(cut):
@@ -2372,12 +2407,14 @@ def check(folder):
             err.append("S16 R5(연재형)는 SC 시트콤 전용이다 — F1~F3 은 R1~R4 로테이션 (ADR-0037)")
         if "다음 편" not in cta.get("promise", ""):
             err.append("S16 R5 promise 에 «다음 편» 예고가 없다 — 연재형의 정체성 문구다 (REEL-CTA-VARIANTS R5)")
-    elif cta.get("promise", "").count(PROMISE_PHRASE) != 1:
-        err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
-    if cta.get("follow") and cta["follow"] != FOLLOW:
-        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")
+    elif cta.get("promise", "").count(_dated(PROMISE_HISTORY, folder)) != 1:
+        err.append(f"S16 promise에 '{_dated(PROMISE_HISTORY, folder)}'이 정확히 한 번 있어야 한다 "
+                   f"(ADR-0009 §3)")
+    _flw = _dated(FOLLOW_HISTORY, folder)
+    if cta.get("follow") and cta["follow"] != _flw:
+        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {_flw!r}")
     if cta.get("soft"):
-        _want = (SOFT if (_episode_date(folder) or SOFT_SWITCH) >= SOFT_SWITCH else SOFT_OLD)
+        _want = _dated(SOFT_HISTORY, folder)
         if cta["soft"] != _want:
             err.append(f"S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다. "
                        f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: {_want!r}")
