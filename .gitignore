@@ -66,3 +66,7 @@ data/log.jsonl.*batch
 # `git add -A` 금지가 그렇게 뚫렸다). 지금까지 `.git/info/exclude` 로만 막혀
 # 있었는데 그건 **커밋이 안 되는 로컬 파일**이라 새 클론엔 없다.
 .claude/worktrees/
+
+# 카드뉴스→릴스 굽기의 계약 파일 (ADR-0075). reel.mp4 와 한 쌍이라 같이 무시한다 —
+# 구울 때마다 새로 나오고, 없으면 check-cardnews-reel.py 가 «미검사»라고 말한다.
+.reel-plan.json

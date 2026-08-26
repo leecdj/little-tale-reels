@@ -1,31 +1,18 @@
 [
   {
     "type": "scene",
-    "split": "lr",
+    "img": "/assets/person-01a.png",
     "noveil": true,
-    "hook_type": "병치 감탄형",
-    "imgs": [
-      "/assets/person-01a.png",
-      "/assets/person-01b.png"
-    ],
+    "hook_type": "거울형",
     "lines": [
       {
         "at": "tl",
         "who": "ink",
-        "maxWidth": "370px",
-        "text": "남들 눈엔\n어른 둘이에요",
-        "top": "56px",
-        "fontSize": "42px"
-      },
-      {
-        "at": "tr",
-        "who": "ink",
-        "maxWidth": "370px",
-        "text": "이 사람 앞에선\n애가 돼요",
-        "top": "56px",
-        "fontSize": "42px"
+        "fontSize": "64px",
+        "text": "“오늘 어땠어?”\n이 말 마지막으로\n들은 게 언제예요?"
       }
-    ]
+    ],
+    "imgPos": "0%"
   },
   {
     "type": "scene",
