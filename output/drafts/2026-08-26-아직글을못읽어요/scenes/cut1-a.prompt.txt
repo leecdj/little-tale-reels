@@ -9,6 +9,7 @@ size, same clothes, same background, same lighting, same style.
 THE ONLY DIFFERENCE: NO face has arrived yet. Each person wears the EARLIER face below, and the expressions of the finished shot are NOT here yet:
 · the MOTHER: 입이 느슨하고 눈에 아직 힘이 없는 얼굴 — and in the clip this face will pass through: 입술이 다물리는 중간 얼굴
 · Milli: 상대를 살피는 얼굴, 입은 벌어진 채 — and in the clip this face will pass through: 벌어져 있던 입이 다물리기 시작한 얼굴
+🔴 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action is already done: «엄마가 종이를 한 장 넘기고, 밀리 발이 의자에서 바닥으로 내려온다.» — here it is about to begin. Wind the bodies and the objects back to the instant BEFORE it: the hand has not yet arrived, the page is not yet turned, the body has not yet leaned. Their POSITIONS must visibly differ from the reference, not just their faces.
 This is the moment BEFORE the event of the shot.
 Nothing else changes — same pose, same shoulders, same background, same framing.
 
@@ -23,3 +24,5 @@ hair length or clothing, and never blend two people into one):
 · 🔴 Put NO letters, numbers or marks inside it. The magenta plate is the whole content of that area — real type is printed onto it afterwards, outside this picture.
 · Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.
 · Everything around the plate is drawn normally: the illustration above it, the paper, the binding, the hands.
+
+--- 참조: output/drafts/2026-08-26-아직글을못읽어요/scenes/cut1.png · 비율: 9:16 · 배경: scene

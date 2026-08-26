@@ -790,10 +790,22 @@ def build(folder, only=None):
                 + cast_block(d, c, who)
                 # 🔴 펼친 책 한 줄 — 이 컷에만, 이 자리에만 (2026-08-26)
                 + _page_block(c.get('overlay')))
+        # 🔴 **시작 그림이 «표정만» 다르면 클립이 정지처럼 보인다** (2026-08-27 실측).
+        #    `SAME` 이 「모든 게 같고 THE ONLY DIFFERENCE 는 얼굴」이라 구조적으로 그렇게 나온다 —
+        #    여섯 쌍 중 넷이 눈으로 구분이 안 됐다. LESSONS 가 이미 적어 뒀다:
+        #    **「위치·자세·소품 중 하나가 눈에 보이게 달라야」** 5초가 움직임으로 읽힌다.
+        #    대본에 그 «움직임»이 이미 있다 — `cuts[].motion` 이다. 시작은 **그게 아직 안 일어난**
+        #    순간이다. 얼굴과 함께 몸도 되돌린다.
+        _undo = str(c.get("motion") or "").strip()
         startp = SAME.format(frame=frame, diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
-            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who) \
+            + (f"\U0001F534 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action "
+               f"is already done: «{_undo}» — here it is about to begin. Wind the bodies and the "
+               f"objects back to the instant BEFORE it: the hand has not yet arrived, the page is "
+               f"not yet turned, the body has not yet leaned. Their POSITIONS must visibly differ "
+               f"from the reference, not just their faces.\n" if _undo else "")
+            + f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who) \
             + _page_block(c.get('overlay'))
         out.append((n, tone, endp, startp, shift))
     return out
