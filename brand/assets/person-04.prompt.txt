@@ -4,6 +4,6 @@ The TWO ADULTS, the table, chairs and teapot are drawn ONLY as clean thin GRAY-B
 ONLY the TWO SMALL CHILDREN are fully painted in color: on the line-art Mom's lap sits a fully colored 5-year-old girl with SHOULDER-LENGTH WAVY BROWN hair in a tiny YELLOW CARDIGAN hugging a small rag doll, eyes closed and content; on the line-art Dad's lap sits a fully colored 5-year-old boy with SHORT DARK BROWN hair and tiny ROUND GLASSES in a tiny LIGHT BLUE SWEATER hugging a small plush lion, sleepy and safe.
 The colored children are the same little-child versions of each adult. Clean warm white background.
 
-KEEP CLEAR: the TOP 30% is only white background — no line art, no figure there.
+KEEP CLEAR (strict): the TOP 28% of the picture is ONLY clean warm white background — nothing at all reaches into it. A three-line caption sits there.
 
---- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene
+--- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene

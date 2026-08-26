@@ -1,5 +1,7 @@
 A gentle rainy scene, muted gray-green trees and soft rain lines in the background. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers kneels with his arms folded downward in front of him so his arms and chest form the shape of a warm ROOF, his eyes closed, calm sheltering smile — under the roof of his arms glows a warm golden house-shaped light, and inside that glow Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS sits on her knees smiling as she pats the head of a happy toddler girl with SHORT CURLY AUBURN hair. The rain never touches the two inside the glow.
 
-KEEP CLEAR: the TOP 26% is only soft rainy sky and faint trees — no face, no hand there.
+COMPOSITION: tall vertical frame. The kneeling figure and the glowing house sit in the LOWER TWO-THIRDS. The UPPER THIRD is plain quiet sky with soft rain only — no head, no hand, no tree crown.
 
---- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png,brand/assets/character/milli-cut.png · 비율: 4:5 · 배경: scene
+ABSOLUTELY NO TEXT IN THE IMAGE: no words, no letters, no numbers, no captions, no titles, no speech balloons containing writing, no signage, no watermark. Any doodle inside a bubble must be a picture only, never a letter.
+
+--- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene

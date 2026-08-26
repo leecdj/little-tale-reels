@@ -63,7 +63,7 @@ def css(pattern, default=None, cast=float):
     return cast(m.group(1))
 
 
-def at_offsets(canvas_h=DEFAULT_CANVAS_H):
+def at_offsets(canvas_h=DEFAULT_CANVAS_H, split=None):
     """`.slide.scene .at-XX { top: Npx }` / `{ bottom: Npx }` 를 CSS 에서 긁는다.
 
     🔴 9:16 이면 `body.v916 .slide.scene .at-XX` 가 뒤에 와서 **이긴다.** 검사기가
@@ -76,9 +76,13 @@ def at_offsets(canvas_h=DEFAULT_CANVAS_H):
     if canvas_h == 1920:
         # 한 규칙이 여러 선택자를 묶을 수 있다: `body.v916 … .at-tl,\n body.v916 … .at-tr { … }`
         pats.append(r"body\.v916 \.slide\.scene \.at-(\w+)(?:,\s*body\.v916 \.slide\.scene \.at-(\w+))?\s*\{([^}]*)\}")
+    if canvas_h == 1920 and split:
+        # 🔴 분할 장은 더 구체적인 선택자가 이긴다 — 검사기도 같은 순서로 덮어써야
+        #    렌더는 787 에 그리는데 검사는 368 로 재는 «헛도는» 상태를 피한다.
+        pats.append(rf"body\.v916 \.slide\.scene\.split-{split} \.at-(\w+)\s*\{{([^}}]*)\}}")
     for pi, pat in enumerate(pats):
         for m in re.finditer(pat, src):
-            if pi == 0:
+            if pi == 0 or len(m.groups()) == 2:
                 keys, body = [m.group(1)], m.group(2)
             else:
                 keys, body = [g for g in (m.group(1), m.group(2)) if g], m.group(3)
@@ -112,16 +116,26 @@ def _absorb(out, key, body, canvas_h):
     return out
 
 
-def px(v, default=None):
+def px(v, default=None, canvas_h=None):
+    """`"448px"` · `"37.5%"` 를 픽셀로. 🔴 `%` 를 못 읽으면 조용히 기본값으로 떨어져
+    렌더는 720 에 그리는데 검사는 240 으로 재게 된다 (2026-08-26 실측으로 걸린 자리)."""
     if v is None:
         return default
     m = re.match(r"\s*([\d.]+)\s*px\s*$", str(v))
-    return float(m.group(1)) if m else default
+    if m:
+        return float(m.group(1))
+    m = re.match(r"\s*([\d.]+)\s*%\s*$", str(v))
+    if m and canvas_h:
+        return float(m.group(1)) / 100 * canvas_h
+    return default
 
 
 def hook_text_box(slide, canvas_h=DEFAULT_CANVAS_H):
     """1장 자막 덩어리의 (x0, y0, x1, y1) 을 CSS + slides.json 으로 계산한다."""
-    ats = at_offsets(canvas_h)
+    split = None
+    if slide.get("imgs"):
+        split = "lr" if slide.get("split") == "lr" else "tb"
+    ats = at_offsets(canvas_h, split)
     # 글자 크기·행간도 CSS 에서 읽는다
     fs_say = css(r"\.slide\.scene \.say \{[^}]*font-size:\s*([\d.]+)px", 47.0)
     lh_say = css(r"\.slide\.scene \.say \{[^}]*line-height:\s*([\d.]+)", 1.42)
@@ -139,8 +153,8 @@ def hook_text_box(slide, canvas_h=DEFAULT_CANVAS_H):
         n = len(str(ln.get("text", "")).split("\n"))
         h = n * fs * lh
 
-        top = px(ln.get("top"), base.get("top"))
-        bottom = px(ln.get("bottom"), base.get("bottom"))
+        top = px(ln.get("top"), base.get("top"), canvas_h)
+        bottom = px(ln.get("bottom"), base.get("bottom"), canvas_h)
         if top is not None:
             y0, y1 = top, top + h
         elif bottom is not None:
@@ -165,7 +179,9 @@ def bar_faults(folder, plan):
     """G4 — mp4 에서 컷마다 프레임을 뽑아 점등 칸 수를 센다 (전수)."""
     bar = plan.get("bar", {})
     if not bar.get("on"):
-        return ["G4 진행 바가 꺼진 채 구워졌습니다 — `--no-bar` 없이 다시 구우세요"]
+        # 🔴 2026-08-26 저녁부터 **바 없음이 정상**이다(사용자 반려). 없는 걸 실패로
+        #    부르면 게이트가 매번 빨개져서 아무도 안 보게 된다 — 검사 안 함으로 돌린다.
+        return None
     video = os.path.join(folder, "reel.mp4")
     if not os.path.exists(video):
         return [f"G4 영상이 없습니다: {video}"]
@@ -303,7 +319,11 @@ def main():
             fails.append(f"G3 계약 불일치: .reel-plan.json 은 {len(plan.get('rows', []))}장인데 "
                          f"slides.json 은 {len(slides)}장 — 슬라이드를 고치고 안 구웠습니다")
         else:
-            fails.extend(bar_faults(folder, plan))
+            bf = bar_faults(folder, plan)
+            if bf is None:
+                bar_checked = False          # 바가 꺼진 편 — 볼 것이 없다
+            else:
+                fails.extend(bf)
 
     name = os.path.basename(folder)
     for w in warns:
@@ -315,7 +335,7 @@ def main():
         return 1
     # 🔴 «안 본 것»을 «통과»라고 말하지 않는다 — 안전한 척만 하는 가드는 없는 가드보다
     #    나쁘다 (CLAUDE.md §8). 바를 못 봤으면 문장에서 그 대목을 뺀다.
-    bar_note = f" · 진행 바 {len(slides)}컷 전수" if bar_checked else " · 진행 바 **미검사**"
+    bar_note = (f" · 진행 바 {len(slides)}컷 전수" if bar_checked else "")
     print(f"✅ {name} — 첫 컷 그리드 안전대{bar_note} 통과")
     return 0
 

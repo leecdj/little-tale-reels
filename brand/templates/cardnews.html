@@ -1051,13 +1051,90 @@
   body.v916 .slide.scene .at-tr { top: 280px; }
   body.v916 .slide.scene .at-ml,
   body.v916 .slide.scene .at-mr { top: 38%; }
+  /* 🔴 상하 분할은 «두 반쪽»이 한 화면에 있다 (2026-08-26 사용자 지시).
+   * 아래 대사를 프레임 바닥에 붙이면 위 대사는 분할선 바로 위, 아래 대사는 저 멀리
+   * 바닥에 놓여 짝이 안 맞는다. **아래 반쪽의 «위»에** 둬서 분할선을 사이에 두고
+   * 여백이 대칭이 되게 한다:
+   *   위 대사 = 720 시작 · 2줄(47px × 1.42) → 853 끝 → 분할선(960)까지 여백 107
+   *   아래 대사 = 960 + 107 = 1067 시작 · 1줄 → 1133 끝 → bottom = 1920 − 1133 = 787 */
+  /* ── 잉크 자막에 크림 후광 (2026-08-26) ────────────────────────────────
+   * 🔴 그림 모델은 «여기를 비워라»를 자주 안 지킨다 — 오늘 7장 중 5장이 어겼고,
+   *    프롬프트를 두 번 고쳐도 다리·패널이 자막 자리로 올라왔다. **그림에 기대는
+   *    설계를 그만둔다.** 흰 자막에는 어두운 그림자가 이미 붙어 있는데(.say),
+   *    잉크 자막(밝은 지면용)에는 아무것도 없어서 바탕이 조금만 복잡해지면 죽는다.
+   *    판을 깔면 연구 카드처럼 «무겁다»는 말이 나오므로, 카드가 아니라 **후광**을 준다. */
+  body.v916 .slide.scene .say.ink {
+    background: rgba(255, 252, 246, .90);
+    border-radius: 20px;
+    padding: 14px 28px 16px;
+    text-shadow: none;
+  }
+  /* 🔴 왜 «후광» 이 아니라 «띠» 인가: 후광을 먼저 넣어 봤는데 민트 원피스·네이비 바지
+   *    위에서 거의 안 보였다(밝은 픽셀 2.6%). 그리고 실측으로 확인한 것 —
+   *    이 편 1장 위 반쪽에는 **자막 폭(x88~992)을 가로지르는 깨끗한 행이 하나도 없다.**
+   *    인물이 폭을 다 쓰기 때문이다. 그림을 다시 뽑아도 이 성질은 잘 안 바뀐다.
+   *    띠는 «지면이 이미 크림» 인 장에서는 크림 위 크림이라 **안 보이고**, 그림이
+   *    올라온 장에서만 나타난다 — 공짜로 필요한 데서만 일한다. */
+
+  body.v916 .slide.scene.split-tb .at-b { bottom: 787px; }
   body.v916 .slide.scene .at-bl { bottom: 470px; }
   body.v916 .slide.scene .at-br { bottom: 356px; }
   body.v916 .slide.scene .at-b  { bottom: 368px; }
   body.v916 .slide.scene.has-foot .at-br { bottom: 452px; }
   body.v916 .slide.scene.has-foot .at-b  { bottom: 464px; }
   body.v916 .slide.scene .scenefoot { bottom: 344px; }
+  /* ── 9:16 연구 각주 — «까만 판»에서 «종이 쪽지»로 (2026-08-26 사용자 지시) ──
+   * 🔴 4:5 카드뉴스의 정본은 라운드 다크 카드다(ADR-0066 §7). 그건 **그대로 둔다** —
+   *    캐러셀에서는 손가락으로 넘기며 읽는 층이라 대비가 셀수록 읽힌다.
+   *    릴스는 다르다: 3~5초 스쳐 가는 화면에서 near-black 슬래브는 그림 위에 얹힌
+   *    «시스템 알림»처럼 보인다(사용자: 「좀 안 이쁘다, 너무 짙기도 하고」).
+   *    그래서 **릴스 판에서만** 브랜드 크림 종이로 바꾼다 — 동화책에 끼운 쪽지가 된다.
+   * 🔴 밝은 그림(내사람)과 밤 그림(못하면·나는바보야) 양쪽에 같은 종이가 얹힌다.
+   *    반투명이면 바탕에 따라 색이 변해 편마다 달라 보이므로 **거의 불투명**으로 둔다. */
+  body.v916 .slide.scene.f-card .scenefoot,
+  body.v916 .slide.scene .scenefoot {
+    left: 56px; right: 56px;
+    background: rgba(255, 252, 246, .95);
+    color: #6B5647; text-shadow: none;
+    border-radius: 22px; padding: 22px 34px 24px;
+    font-size: 26px; line-height: 1.56;
+    box-shadow: 0 10px 30px rgba(58, 42, 34, .18);
+  }
   body.v916 .slide.scene .ctablock  { bottom: 380px; }
+
+  /* ── 배터리 게이지 (2026-08-26 · 「배터리」 편) ──────────────────────────
+   * 벤치마크(@benchmark_m)의 장치는 «인물 머리 위에 뜬 배터리 %»다.
+   * 컷이 넘어갈 때마다 숫자가 바뀌어 «넘어간다»와 «지금 어떤 상태다»를 한 그림이 같이 말한다.
+   * 🔴 **그림 모델한테 그리게 하지 않는다.** 2026-08-26 에 person-07 프롬프트에
+   *   「세 줄짜리 자막이 여기 앉는다」라고 썼더니 모델이 그 자막을 **영어로 그려 넣었다.**
+   *   숫자·기호는 컷마다 흔들리고, 한 컷만 틀려도 장치 전체가 무너진다(6컷이 한 눈금자다).
+   *   CSS 로 얹으면 여섯 컷이 정확히 같은 모양·같은 색으로 나오고 %는 slides.json 이 정한다.
+   * 색은 잔량이 정한다 — 초록(≥70) · 호박(40~69) · 코랄(1~39) · 붉음(0). 렌더러가 고른다. */
+  .slide.scene .gauge {
+    position: absolute; z-index: 3;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .slide.scene .gauge .gpct {
+    font-family: var(--font-kr); font-weight: 700; font-size: 52px;
+    color: var(--g); letter-spacing: -1px; line-height: 1;
+    /* 크림 후광 — 그림이 밝든 어둡든 숫자가 뜬다 (띠를 깔면 게이지가 «카드»로 보인다) */
+    text-shadow: 0 0 12px rgba(255,252,246,.95), 0 2px 6px rgba(255,252,246,.9);
+  }
+  .slide.scene .gauge .gbat {
+    position: relative; width: 64px; height: 120px;
+    border: 6px solid var(--g); border-radius: 14px; padding: 7px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    background: rgba(255,252,246,.55);
+  }
+  .slide.scene .gauge .gbat::before {   /* 위 꼭지 */
+    content: ""; position: absolute; left: 50%; top: -16px;
+    transform: translateX(-50%); width: 28px; height: 10px;
+    border-radius: 5px 5px 0 0; background: var(--g);
+  }
+  .slide.scene .gauge .gfill {
+    display: block; width: 100%; background: var(--g); border-radius: 6px;
+  }
   /* 글자를 내렸으니 어둠도 같이 내린다 — 안 그러면 그라디언트가 **글자 위에서 끝난다.**
    * 🔴 4:5 의 두 점 그라디언트(.52 → 0, 높이 46%)를 그대로 쓰면 9:16 에서 글자가 앉는
    *    y448~721 이 이미 «다 밝아진» 구간이다. 실측: 「내일이면」 1장(노을+폴라로이드)에서
@@ -1535,6 +1612,17 @@ function slideHTML(s, i, total) {
         .join("; ");
       return `<div class="say at-${at}${who}"${tune ? ` style="${tune}"` : ""}>${fmt(l.text)}</div>`;
     }).join("");
+    /* 배터리 게이지: [{pct, x, y}] — x·y 는 지면 기준 백분율(가운데 기준). 위 CSS 주석 참고. */
+    const gauges = (s.gauges || []).map(g => {
+      const p = Math.max(0, Math.min(100, Number(g.pct) || 0));
+      const col = p >= 70 ? "#79B47C" : p >= 40 ? "#EBA93F" : p > 0 ? "#EC7051" : "#D8574A";
+      /* 0% 도 바닥에 얇게 남긴다 — 빈 통은 «고장»으로 읽히고, 숫자가 0 이라고 이미 말한다 */
+      const h = p === 0 ? 14 : Math.max(10, p);
+      return `<div class="gauge" style="left: ${esc(String(g.x))}; top: ${esc(String(g.y))}; --g: ${col}">
+        <div class="gpct">${p}%</div>
+        <div class="gbat"><span class="gfill" style="height: ${h}%"></span></div>
+      </div>`;
+    }).join("");
     const cta = s.follow ? `<div class="ctablock">
         ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
         ${s.promise ? `<div class="lead">${fmt(s.promise)}</div>` : ""}
@@ -1543,6 +1631,9 @@ function slideHTML(s, i, total) {
       </div>` : "";
     if (s.foot) cls += " has-foot" + (s.footInk ? " footink" : "")
       + (/^(strip|card|glass)$/.test(s.footStyle || "") ? " f-" + s.footStyle : "");
+    /* 🔴 분할 종류를 **클래스로 남긴다** (2026-08-26). CSS 가 `:has()` 로 더듬으면
+     * `check-cardnews-reel.py` 가 그 규칙을 못 읽어 렌더와 검사가 갈린다(§9 ③). */
+    if (s.imgs && s.imgs.length) cls += s.split === "lr" ? " split-lr" : " split-tb";
     /* 🔴 scene 은 브랜드마크를 넣지 않는다 (2026-08-25 사용자 확정 — ADR-0066 §5).
      * 그림 한 장이 지면 전부인 형식이라 알약이 그림 위에 뜨면 광고 신호로 읽힌다.
      * §4 의 «2~7장 마크» 규칙은 카드형(배경+카드) 전용이다. */
@@ -1561,6 +1652,7 @@ function slideHTML(s, i, total) {
       : `<div class="veil t"></div><div class="veil b"></div>`;
     inner = `${halves}
       ${veils}
+      ${gauges}
       ${lines}${cta}
       ${s.foot ? `<div class="scenefoot">${fmt(s.foot)}</div>` : ""}`;
   } else { /* note */

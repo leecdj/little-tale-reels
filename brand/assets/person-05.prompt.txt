@@ -1,10 +1,11 @@
-A 2x2 grid of four equal square panels separated by clean thin white gutters, filling only the LOWER 78% of the picture — the TOP 22% of the picture is completely empty warm white. Same couple in all four panels — Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS in her yellow cardigan and Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers in his light blue knit:
-Panel 1 (top-left): bright sunshine rays behind them, the two hugging cheek to cheek, both beaming.
-Panel 2 (top-right): a gray rain cloud with falling rain above; Mom kneels crying into her hands, Dad kneels beside her wrapping both arms around her shoulders, worried tender face.
-Panel 3 (bottom-left): a dark cloud with two lightning bolts above; Mom stands arms crossed with an angry pout looking away, Dad stands calmly beside her, hands gently on her shoulder, patient soft face.
-Panel 4 (bottom-right): night with a crescent moon and stars; the two asleep in one bed under a soft blanket, Mom's head on Dad's arm, both faces peaceful.
-Each panel has a clean white background plus only that panel's weather element.
+Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and Dad with SHORT DARK BROWN side-parted hair wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER and NAVY trousers. They stand close together, shoulder to shoulder, at the very bottom of the picture. Dad holds up one wide open umbrella over the two of them with his right hand, tilting it slightly toward Mom so she is fully covered; his left arm is around her shoulders. Mom leans into his side, her eyes softly closed with a small contented smile. Dad looks down toward her with warm relaxed eyebrows and a gentle closed-mouth smile.
 
-KEEP CLEAR (strict): the TOP 22% of the whole picture is only empty white — the grid begins below that line.
+Floating in the empty background to the LEFT of them, at about their head height, a small warm golden sun with short simple rays. Floating to the RIGHT of them at the same height, a small soft gray rain cloud with a few pale blue raindrops falling from it onto the umbrella. Nothing else in the background at all.
 
---- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene
+COMPOSITION: tall vertical frame. The two figures stand in the LOWER 55% of the picture and the top of the umbrella reaches no higher than the middle line of the picture. Everything above the middle line is completely empty warm cream background, like a wide blank wall above them. Think of a small figure group placed at the bottom of a very tall poster.
+
+STYLE: flat cartoon with clean thin brown outlines and soft pastel fills on a plain warm cream background. No painterly shading, no photographic texture, no scenery, no floor, no furniture, no room.
+
+ABSOLUTELY NO TEXT IN THE IMAGE: no words, no letters, no numbers, no percent signs, no captions, no titles, no speech balloons, no signage, no watermark.
+
+--- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene

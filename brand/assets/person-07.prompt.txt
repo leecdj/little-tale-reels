@@ -9,6 +9,8 @@ Do NOT let one pyjama leg branch or split into extra limbs. Do NOT repeat a foot
 Her yellow pyjamas must read as ONE single continuous body with one clear dark outline,
 clearly separated from the father's navy trousers underneath her.
 
-KEEP CLEAR: the TOP 38% is only soft dim wall with faint lamp glow — no head, no frame, no shelf there.
+COMPOSITION: tall vertical frame. The sofa and everyone on it sit in the LOWER TWO-THIRDS. The UPPER THIRD is plain quiet wall and ceiling only — no head, no lamp, no picture frame, no shelf.
 
---- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png,brand/assets/character/milli-cut.png · 비율: 4:5 · 배경: scene
+ABSOLUTELY NO TEXT IN THE IMAGE: no words, no letters, no numbers, no captions, no titles, no speech balloons containing writing, no signage, no watermark. Any doodle inside a bubble must be a picture only, never a letter.
+
+--- 참조: brand/assets/character/mom-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene
