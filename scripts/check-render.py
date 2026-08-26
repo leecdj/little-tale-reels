@@ -462,12 +462,23 @@ def check_scene_layout(folder):
     fails = []
     # 🔴 판을 안 그리는 편(`meta.listPanel: "off"`)은 이 검사 자체가 성립하지 않는다 —
     #    얼굴이 «판 위»여야 한다는 요구인데 판이 없다 (2026-08-25 사용자 확정 「판 빼고」).
+    # 🔴 **2026-08-27 정정 — 통째로 반환하면 R11-13 이 조용히 안 돈다.**
+    #    위 문단은 맞다: 판이 없으면 «얼굴이 판 위여야 한다»(R11-9)가 성립하지 않는다.
+    #    그런데 여기서 `return` 하면 **띠 검사(R11-13)까지 같이 죽는다** — R11-13 은 자기
+    #    주석에 「판(R11-9)과 **별개 축**이다 — 판 없는 편·onCall 밖 컷에도 띠는 있다」고
+    #    적혀 있다. 규칙의 말과 코드가 갈려 있었던 것이다(CLAUDE.md §9 — 실패가 아니라 헛돌기).
+    #    🔴 실측으로 잡혔다: `2026-08-26-위험한물건`(listPanel off · 띠를 481px 로 키운 편)에서
+    #    엄마 머리 1,838픽셀이 y381 로 띠 아랫변 위에 있는데 검사가 **통과**라고 했다.
+    #    띠를 키우는 편이 생기면서 위험이 커진 자리라 더 위험하다.
+    #    → 반환하지 않고 **판 검사만** 끈다. 빈 집합이면 `_n9 in set()` 이 항상 False 라
+    #      `_check_panel` 이 꺼지고, `_check_milli` 로 도는 R11-9(배우)·R11-13(띠)은 산다.
+    _panel_off = False
     _sj = os.path.join(folder, "storyboard.json")
     if os.path.exists(_sj):
         try:
             if str(((json.load(open(_sj, encoding="utf-8")).get("meta") or {})
                     .get("listPanel") or "")) == "off":
-                return fails
+                _panel_off = True
         except (OSError, ValueError):
             pass
     sdir = os.path.join(folder, "scenes")
@@ -513,6 +524,8 @@ def check_scene_layout(folder):
                     _sr9.add(_r); _panel_cuts9.add(int(_c["n"]))
     except (OSError, ValueError, KeyError):
         _panel_cuts9, _milli_cuts9 = None, set()
+    if _panel_off:
+        _panel_cuts9 = set()      # 판 검사만 끈다 — 위 주석 참고
     for name in sorted(os.listdir(sdir)):
         if not (name.startswith("cut") and name.endswith(".png")) or "-a." in name:
             continue
