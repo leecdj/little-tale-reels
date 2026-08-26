@@ -68,6 +68,35 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead."""
 
+# 🔴 **한 자리만 글자를 허용한다 — 펼친 그림책 안** (2026-08-26 사용자 「글 읽는 장면할 때
+#    한국어로 실제 동화책 한 줄과 그림이 있도록 진짜 책처럼 보이게 해」).
+#
+#    위 금지는 사고에서 나왔다: 프롬프트의 한국어 표정 설명이 화면 왼쪽 아래에 **캡션처럼
+#    그려졌다**(LESSONS §2). 그래서 「이 브리프의 낱말은 지시지 내용이 아니다」까지 붙였다.
+#    그런데 이 편은 «아이가 책을 읽는다»가 주제라, 페이지가 백지면 **책으로 안 읽힌다.**
+#
+#    🔴 그래서 금지를 풀지 않고 **자리를 못 박는다**: 글자가 허용되는 곳은 «펼친 책의
+#    오른쪽 페이지 한 줄» 하나이고, 그 문장은 `cuts[].pageText` 에 적힌 것뿐이다.
+#    브리프의 다른 한국어(자막·표정·장면 설명)는 여전히 그리면 안 된다.
+#
+#    ⚠️ **모델이 한글을 제대로 못 쓸 수 있다.** 그래서 이 자리는 Phase 4 의 «한 컷 먼저»로
+#    확인한다 — 글씨가 깨지면 페이지를 그림만으로 돌리고 이 필드를 뺀다(그림값 1장).
+def _page_block(page_text):
+    if not page_text:
+        return ""
+    return (
+        "\n\n🔴 ONE EXCEPTION TO THE NO-TEXT RULE — and only here.\n"
+        "· The book in this shot is OPEN and we see the page. The page is a real Korean\n"
+        "  picture-book page: a large illustration fills the upper part, and UNDER it sits\n"
+        "  ONE short line of Korean text, printed in a clean rounded children's book face,\n"
+        "  centred, dark grey on cream paper.\n"
+        f"· That line reads exactly: 「{page_text}」 — this exact sentence, correct Hangul,\n"
+        "  nothing added, no second line, no page numbers.\n"
+        "· The illustration above it is a simple storybook drawing that matches that line.\n"
+        "· 🔴 This is the ONLY text in the entire frame. Every other Korean sentence in this\n"
+        "  brief is still an instruction, not something to draw."
+    )
+
 # 🔴 **«TITLE BAR» 가 그림에 글자로 나왔다** (2026-08-26 실측 · 친구가안놀아준대 cut3).
 #    12b756d 가 상단 금지 문단에 「A solid TITLE BAR is printed over that strip」을 넣었는데,
 #    모델이 그 대문자 낱말을 **그려야 할 물건 이름**으로 읽고 화면 맨 위에 «TITLE BAR» 라고
@@ -583,11 +612,14 @@ def build(folder, only=None):
                 f"If you are unsure between a restrained version and a strong one, draw the strong one. "
                 f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
                 f"that is not written above, you are drawing the wrong shot."
-                + cast_block(d, c, who))
+                + cast_block(d, c, who)
+                # 🔴 펼친 책 한 줄 — 이 컷에만, 이 자리에만 (2026-08-26)
+                + _page_block(str(c.get('pageText') or '').strip()))
         startp = SAME.format(frame=frame, diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
-            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who)
+            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who) \
+            + _page_block(str(c.get('pageText') or '').strip())
         out.append((n, tone, endp, startp, shift))
     return out
 

@@ -148,6 +148,25 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
                "</span>" + esc(it.t) + "</i>";
       }).join("") + "</div></div>";
   }).join("");
+  /* 🔴 **사다리(`steps`)** — 「단계가 순서대로 있다」를 보여주는 카드 (2026-08-26 사용자
+     「연구 보드 사이징이 이상해 … 직관적으로 개선해」).
+     `rows`(조건 → 결과 두 칸)로 사다리를 그렸더니 같은 세 항목이 행마다 반복돼
+     4행 × 3줄 = **12줄**이 되고 카드 밖으로 넘쳤다. 표가 아니라 **계단**인 자료다.
+     🔴 `rows`·`bars` 는 손대지 않는다 — 이미 나간 편 셋이 그 모양으로 서 있다.
+     행 하나씩 켜기(`step`)는 `rows` 와 같은 규칙을 쓴다. */
+  var _steps = R.steps || [];
+  var _sshown = (typeof step === "number" && step >= 0)
+    ? Math.min(step + 1, _steps.length) : _steps.length;
+  var stp = _steps.map(function (s, si) {
+    var _off = si >= _sshown;
+    var _hi = _off ? false : (typeof step === "number" ? si === _sshown - 1 : s.hi);
+    return '<div class="st' + (_hi ? " hi" : "") + (_off ? " off" : "") + '">' +
+      '<span class="sn">' + (si + 1) + "</span>" +
+      '<span class="sl">' + esc(s.t) + "</span>" +
+      (s.tag ? '<span class="sg">' + esc(s.tag) + "</span>" : "") + "</div>";
+  }).join("");
+  if (stp) stp = '<div class="steps">' + stp + "</div>";
+
   /* 🔴 선생님은 카드와 **한 몸**으로 나간다 — 연구 컷에만 있고 다른 컷엔 없다.
      라벨(「연구 선생님」)은 **첫 연구 컷에만** 붙인다. 여섯 컷 내내 떠 있으면
      소개가 아니라 잡음이다. 호칭은 이 한 줄로 고정한다(brand/assets/character/README.md)
@@ -161,7 +180,7 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
     '<div class="jr"><b></b><span>' + esc(R.journal || "") + "</span></div>" +
     '<div class="q">' + esc(R.q || "").replace(/\n/g, "<br>") + "</div>" +
     (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
-    '<div class="body">' + bars + rws + "</div>" +
+    '<div class="body">' + bars + rws + stp + "</div>" +
     '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
         /* 🔴 **3D 흉상으로 간다** (2026-08-25 사용자 확정 · ADR-0064).
        오전에 3D 를 끼웠다가 2D 로 되돌린 적이 있다. 되돌린 이유는 «화풍»이 아니라

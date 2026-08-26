@@ -2223,8 +2223,10 @@ def check(folder):
         else:
             if not str(_res.get("src", "")).strip():
                 _s60("S60 meta.research.src 가 비었다 — 카드 아래 출처 줄은 이 형식의 신뢰 장치다")
-            if not (_res.get("bars") or _res.get("rows")):
-                _s60("S60 meta.research 에 bars·rows 가 없다 — 비교가 없으면 카드가 «그림»이 아니라 «글»이다")
+            # 🔴 `steps`(사다리)도 «비교»다 (2026-08-26). 표가 아니라 계단인 자료에서
+            #    `rows` 를 쓰면 같은 항목이 행마다 반복돼 카드 밖으로 넘친다.
+            if not (_res.get("bars") or _res.get("rows") or _res.get("steps")):
+                _s60("S60 meta.research 에 bars·rows·steps 가 없다 — 비교가 없으면 카드가 «그림»이 아니라 «글»이다")
 
     # ── S61. 예고 컷 ── 🔴 2026-08-24 사용자 피드백으로 생겼다:
     #   *«후반 선생님 나오는 게 좋은데 바로 이야기로 넘어가는 게 아니라, 선생님이 먼저

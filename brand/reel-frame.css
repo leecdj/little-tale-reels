@@ -602,6 +602,27 @@
 .rcard .track em{display:block;height:100%;border-radius:99px;
   background:linear-gradient(90deg,#F0855F,#E15A31)}
 .rcard .bar.mute .track em{background:#CFC6BB}
+/* 🔴 **사다리 (`steps`)** — 2026-08-26. 「칸이 순서대로 있고 우리는 여기쯤」을 한눈에.
+   왼쪽에 세로 레일을 긋고 칸마다 번호를 매긴다 — 번호가 «순서가 있다»를 말하고,
+   강조 칸이 «지금 여기»를 말한다. `rows` 와 달리 **한 칸이 한 줄**이라 넷을 넣어도 안 넘친다. */
+.rcard .steps{display:flex;flex-direction:column;gap:1.9cqw;position:relative;padding-left:1.2cqw}
+.rcard .steps::before{content:"";position:absolute;left:3.4cqw;top:2.6cqw;bottom:2.6cqw;
+  width:.45cqw;background:#E8DFD4;border-radius:99px}
+.rcard .st{display:flex;align-items:center;gap:2.4cqw;padding:2.5cqw 3cqw;
+  border-radius:2.2cqw;background:#F7F2EA;position:relative}
+.rcard .st .sn{flex:0 0 auto;width:4.4cqw;height:4.4cqw;border-radius:50%;
+  background:#E5DCD1;color:#7C726A;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:2.6cqw;z-index:1}
+.rcard .st .sl{flex:1 1 auto;min-width:0;font-family:var(--font-display);font-size:3.6cqw;
+  line-height:1.28;color:#4A423C;word-break:keep-all}
+.rcard .st .sg{flex:0 0 auto;font-size:2.4cqw;color:#9A8F86;white-space:nowrap}
+.rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
+.rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
+.rcard .st.hi .sl{color:#D65A34}
+.rcard .st.hi .sg{color:#D65A34}
+/* 아직 안 켜진 칸 — 자리는 잡되 내용은 감춘다 (rows 와 같은 규율) */
+.rcard .st.off{opacity:.28;filter:grayscale(1)}
+
 /* 행 비교 (조건 × 결과) */
 /* 🔴 **행은 «조건 → 결과» 두 칸이다** (2026-08-24 재설계 · 사용자 «첫 30초 안에 드러누운
    아이 … 이 부분 보드에서 너무 오른쪽으로 몰려 있어»).
