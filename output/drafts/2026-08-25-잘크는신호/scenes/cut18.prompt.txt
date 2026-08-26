@@ -1,14 +1,16 @@
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+
 ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about 20-28% of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· The top of her hair sits at about the 26% height line, with clear EMPTY space above it.
+  Nothing important — no hair, no raised hand, no prop — may sit in the top 24% of the picture.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
-· Her chin ends above the 55% height line.
+· Her chin ends above the 59% height line.
 · The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
   furniture or whatever the scene already describes, drawn like any other part of the room.
 · 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
@@ -34,18 +36,18 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene.
 
-SCENE: 저녁 거실, 밤. 바닥에 블록과 인형이 널려 있다. 밀리가 화면 한가운데 어질러진 바닥 위에 서서 두 팔을 활짝 벌린 채 화면 왼쪽 위를 올려다본다. 화면 오른쪽 앞쪽, 우리와 가장 가까운 자리에 엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지 않는다.
+SCENE: 저녁 거실. 바닥에 블록과 인형이 널려 있다. 밀리가 화면 한가운데 어질러진 바닥 위에 서서 두 팔을 활짝 벌린 채 화면 왼쪽 위를 올려다본다. 화면 오른쪽 앞쪽, 우리와 가장 가까운 자리에 엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지 않는다.
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the warmest light of the episode, colours full and glowing
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
 · MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
-STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
-BODY: 
+
+BODY: 카메라가 아주 천천히 밀려 들어간다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:
-· the MOTHER: 눈썹 안쪽이 올라가고 입은 다물린 채 굳는다 — 혼낼까 말까 망설이는 얼굴, 웃지 않는다(NO smile)
-· Milli: 눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중
+· the MOTHER: 눈매가 부드럽게 풀리고 입꼬리가 살짝 올라간다 — 알아차린 뒤의 얼굴
+· Milli: 참았던 숨을 놓은 얼굴 — 눈을 잠깐 감고 입꼬리가 풀린다
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,

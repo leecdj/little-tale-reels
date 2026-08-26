@@ -63,16 +63,18 @@
       "why": "5항목 반전 리스티클 — 나열을 담는 형식이 F3 하나뿐이라 형식이 주어진다"
     },
     "frameSubject": "child",
-    "listPanel": "off",
+    "listPanel": "onCall",
     "clipMotion": "still",
-    "cast": "2d"
+    "cast": "2d",
+    "hookBoard": 1,
+    "overLength": "2026-08-26 사용자 확정 「줄 빼지 말고 그냥 길게 이번 거만 유지하자」 — 낭독 압축을 1.6→1.25 로 내려 또렷하게 만든 대가로 같은 대본이 1.7초 길어졌다. 사용자가 이미 컷6·9 두 줄을 뺀 뒤라 더 빼면 항목 골격이 무너진다."
   },
   "cuts": [
     {
       "n": 0,
       "kind": "scene",
       "seg": "H",
-      "sec": 3.96,
+      "sec": 4.7,
       "emotion": "좌절",
       "scene": "저녁 거실, 밤. 바닥에 블록과 인형이 널려 있다. 밀리가 화면 한가운데 어질러진 바닥 위에 서서 두 팔을 활짝 벌린 채 화면 왼쪽 위를 올려다본다. 화면 오른쪽 앞쪽, 우리와 가장 가까운 자리에 엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지 않는다.",
       "motion": "카메라가 아주 천천히 밀려 들어간다.",
@@ -86,15 +88,15 @@
       ],
       "img": "cut0.png",
       "voSec": [
-        1.38,
-        2.58
+        1.31,
+        3.39
       ]
     },
     {
       "n": 1,
       "kind": "scene",
       "seg": "P",
-      "sec": 3.17,
+      "sec": 3.47,
       "emotion": "관계",
       "vo": [
         "그런데 끝까지 보면",
@@ -109,15 +111,15 @@
         "밀리": "눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중"
       },
       "voSec": [
-        1.37,
-        1.8
+        1.41,
+        2.06
       ]
     },
     {
       "n": 2,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.73,
+      "sec": 2.48,
       "rank": 1,
       "label": "하루 종일 \"왜?\"라고 물을 때",
       "emotion": "전개",
@@ -133,14 +135,14 @@
       "img": "cut2.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.73
+        2.48
       ]
     },
     {
       "n": 3,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.71,
+      "sec": 2.07,
       "rank": 1,
       "label": "하루 종일 \"왜?\"라고 물을 때",
       "emotion": "전개",
@@ -156,7 +158,7 @@
       "img": "cut2.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        1.71
+        2.07
       ],
       "speaker": "child"
     },
@@ -164,7 +166,7 @@
       "n": 4,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.46,
+      "sec": 2.64,
       "rank": 1,
       "label": "하루 종일 \"왜?\"라고 물을 때",
       "emotion": "전개",
@@ -180,14 +182,14 @@
       "img": "cut2.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.46
+        2.64
       ]
     },
     {
       "n": 5,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.53,
+      "sec": 2.38,
       "rank": 2,
       "label": "혼났는데도 금방 다시 웃을 때",
       "emotion": "전개",
@@ -203,14 +205,14 @@
       "img": "cut5.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.53
+        2.38
       ]
     },
     {
       "n": 7,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.3,
+      "sec": 2.51,
       "rank": 2,
       "label": "혼났는데도 금방 다시 웃을 때",
       "emotion": "전개",
@@ -226,14 +228,14 @@
       "img": "cut5.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.3
+        2.51
       ]
     },
     {
       "n": 8,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.37,
+      "sec": 2.09,
       "rank": 3,
       "label": "\"조금만 더!\" 하며 안 잘 때",
       "emotion": "전개",
@@ -249,14 +251,14 @@
       "img": "cut8.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.37
+        2.09
       ]
     },
     {
       "n": 10,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.42,
+      "sec": 2.79,
       "rank": 3,
       "label": "\"조금만 더!\" 하며 안 잘 때",
       "emotion": "전개",
@@ -272,14 +274,14 @@
       "img": "cut8.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.42
+        2.79
       ]
     },
     {
       "n": 11,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.19,
+      "sec": 2.01,
       "rank": 4,
       "label": "갑자기 노래하고 춤출 때",
       "emotion": "전개",
@@ -295,14 +297,14 @@
       "img": "cut11.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.19
+        2.01
       ]
     },
     {
       "n": 12,
       "kind": "scene",
       "seg": "B",
-      "sec": 1.28,
+      "sec": 1.18,
       "rank": 4,
       "label": "갑자기 노래하고 춤출 때",
       "emotion": "전개",
@@ -318,14 +320,14 @@
       "img": "cut11.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        1.28
+        1.18
       ]
     },
     {
       "n": 13,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.28,
+      "sec": 2.72,
       "rank": 4,
       "label": "갑자기 노래하고 춤출 때",
       "emotion": "전개",
@@ -341,14 +343,14 @@
       "img": "cut11.png",
       "refExtra": "output/drafts/2026-08-25-잘크는신호/scenes/cut0.png",
       "voSec": [
-        2.28
+        2.72
       ]
     },
     {
       "n": 14,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.41,
+      "sec": 3.17,
       "emotion": "관계",
       "vo": [
         "아이들이 \"왜?\"라고 물었을 때",
@@ -362,15 +364,15 @@
         "밀리": "눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중"
       },
       "voSec": [
-        1.38,
-        1.03
+        1.76,
+        1.41
       ]
     },
     {
       "n": 15,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.27,
+      "sec": 3.24,
       "emotion": "관계",
       "vo": [
         "다시 같은 질문을 한 아이는",
@@ -384,15 +386,15 @@
         "밀리": "눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중"
       },
       "voSec": [
-        1.09,
-        1.18
+        1.55,
+        1.69
       ]
     },
     {
       "n": 16,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.62,
+      "sec": 3.56,
       "emotion": "관계",
       "vo": [
         "그냥 답만 해준 경우에는",
@@ -406,15 +408,15 @@
         "밀리": "눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중"
       },
       "voSec": [
-        1.19,
-        1.43
+        1.53,
+        2.03
       ]
     },
     {
       "n": 17,
       "kind": "scene",
       "seg": "B",
-      "sec": 2.61,
+      "sec": 3.48,
       "emotion": "관계",
       "vo": [
         "즉, 아이의 \"왜?\"는",
@@ -428,15 +430,15 @@
         "밀리": "눈이 크게 열리고 입이 벌어진다 — 신이 나서 소리를 내는 중"
       },
       "voSec": [
-        0.95,
-        1.66
+        1.41,
+        2.07
       ]
     },
     {
       "n": 18,
       "kind": "scene",
       "seg": "B",
-      "sec": 4.98,
+      "sec": 4.72,
       "emotion": "관계",
       "vo": [
         "앞으로는 이유부터 설명해 주세요",
@@ -448,8 +450,8 @@
       "face": "눈매가 부드럽게 풀리고 입꼬리가 살짝 올라간다 — 알아차린 뒤의 얼굴",
       "motion": "카메라가 아주 천천히 밀려 들어간다.",
       "voSec": [
-        1.86,
-        1.28,
+        1.64,
+        1.24,
         1.84
       ]
     }
