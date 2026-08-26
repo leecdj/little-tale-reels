@@ -37,10 +37,9 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   Clothes, room, lighting, expression and head angle may all change — the FACE may not.
   A viewer must recognise the same child in every cut of the episode.
 
-SCENE: 같은 식탁. 엄마가 학습지를 한 장 더 넘겨 밀리 앞으로 밀어 놓는다. 밀리는 의자에서 발을 빼 바닥으로 내려서고 있다.
+SCENE: 밤. 아이 방 침대. 엄마(갈색 웨이브 어깨길이 머리, 노란 가디건, 민트 원피스)가 그림책을 **펼쳐** 들고 있고 밀리(빨간 뽀글머리, 노란 우비, 빨간 장화, 맨다리)가 두 손으로 그 책을 자기 쪽으로 가져간다. 🔴 펼친 오른쪽 페이지가 우리 쪽을 향해 기울어 있어 **페이지 안이 보인다** — 위쪽에 삽화, 그 아래 한 줄. 스탠드 불빛이 따뜻하다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 한글 학습지, 연필, 침대 옆 그림책, 스탠드.
 LIGHT SOURCE (same in every cut — never move it): 저녁 식탁의 형광등, 잠자리 장면은 따뜻한 스탠드 빛
-COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): light beginning to return, contrast firm again
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
 · 🔴 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the picture. If a person stands in the foreground, that is their only appearance — do not also place them in the midground, and never draw a second, darker copy of someone to fill the foreground layer. When in doubt, make the foreground an OBJECT, not a person.
@@ -48,13 +47,24 @@ DEPTH — build the frame in three layers so it does not read flat:
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 엄마가 종이를 한 장 넘기고, 밀리 발이 의자에서 바닥으로 내려온다.
+BODY: 밀리가 책을 자기 무릎 위로 끌어당긴다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:
-· the MOTHER: 초조함을 누르고 한 번 더 해보는, 입이 일자로 굳은 얼굴
-· Milli: 고개를 돌려 식탁에서 시선을 떼는 얼굴
+· the MOTHER: 책을 놓으며 눈썹이 살짝 올라간 얼굴
+· Milli: 눈이 커지고 입꼬리가 올라간, 신이 난 얼굴
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+
+🔴 ONE EXCEPTION TO THE NO-TEXT RULE — and only here.
+· The book in this shot is OPEN and we see the page. The page is a real Korean
+  picture-book page: a large illustration fills the upper part, and UNDER it sits
+  ONE short line of Korean text, printed in a clean rounded children's book face,
+  centred, dark grey on cream paper.
+· That line reads exactly: 「곰이 숲으로 걸어갔어요」 — this exact sentence, correct Hangul,
+  nothing added, no second line, no page numbers.
+· The illustration above it is a simple storybook drawing that matches that line.
+· 🔴 This is the ONLY text in the entire frame. Every other Korean sentence in this
+  brief is still an instruction, not something to draw.

@@ -58,7 +58,11 @@ d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8
 #    3D 시트가 있는 배우는 3D 를 쓰고, 아직 없는 배우(아빠·오냐)는 2D 로 폴백한다.
 #    🔴 폴백은 «안전»이 아니라 **화풍이 섞이는 자리**다 — 한 편에 3D 밀리와 2D 아빠가
 #    같이 나오면 합성으로 보인다. 아래 MIXED 경고가 그걸 알린다.
-CAST2D = str((d.get("meta") or {}).get("cast") or "") == "2d"
+# 🔴 `paint` 도 **2D 시트**를 쓴다 (2026-08-26). 화풍은 프롬프트 앵커가 정하고
+#    시트는 «누구인가»를 정한다 — `못하면어떡해` 가 정확히 그 조합이었다:
+#    플랫 2D 컷시트를 붙였는데 산출물은 외곽선 없는 그림책 채색으로 나왔다.
+#    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
+CAST2D = str((d.get("meta") or {}).get("cast") or "") in ("2d", "paint")
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
             "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",

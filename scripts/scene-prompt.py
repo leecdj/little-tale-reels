@@ -221,6 +221,28 @@ def signatures():
 #    사용자 승인), 그 전에 2D 로 승인·확정된 편이 있다 — 잘크는신호는 다섯 장면이 2D 로
 #    게이트를 통과한 상태에서 두 장만 다시 굽자 «배우가 딴 사람»이 됐다(층2 실측).
 #    편이 meta.cast:"2d" 를 들면 옛 앵커로 굽는다. 기본은 3D — ADR-0050 을 존중한다.
+# 🔴 **세 번째 화풍 — 그림책 채색(`cast: "paint"`)** (2026-08-26 사용자 지시:
+#    「2d 이미지컷은 «못하면어떡해» 영상의 화풍을 따라」).
+#    그 편(`output/approved/2026-08-25-못하면어떡해` · `brand/assets/dream-*.png`)의 실물을
+#    **열어 보고** 적은 것이다 — 프롬프트에는 화풍 문장이 없었고 참조 시트와 팔레트만으로
+#    나온 그림이라, 말로 옮기려면 그림을 봐야 했다.
+#    🔴 `STYLE_ANCHOR_2D`(플랫 카툰 · 얇은 검정 외곽선)와 **다른 물건이다.** 저 그림에는
+#    외곽선이 아예 없다 — 형태가 선이 아니라 명암과 색으로 서 있다. 그래서 2d 를
+#    재활용하지 않고 값을 새로 만든다(거짓말·잘크는신호가 2d 로 굳어 있다).
+STYLE_ANCHOR_PAINT = (
+    "🔴 PAINTED PICTURE-BOOK ILLUSTRATION — this is a painting, not a vector drawing.\n"
+    "STYLE LOCK (identical in every cut of every episode): soft gouache / digital-painting "
+    "children's book art. **NO outlines at all** — never a dark contour line around a person, "
+    "a prop or a garment; every form is separated by VALUE and COLOUR, the way paint does it. "
+    "Visible soft brush texture in hair, fabric, foliage and floor. Airbrushed shading with "
+    "gentle gradients, a warm rim light, and round rosy blush patches on the cheeks. "
+    "Eyes are large and glossy with a clear white catch-light. Palette is rich but muted — "
+    "deep saturated backgrounds with the characters warmer and lighter than the ground behind "
+    "them. Everything reads storybook-warm, never flat, never sticker-like, never 3D-rendered. "
+    "COLOUR LOCK: Milli's short curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — "
+    "NEVER dark brown.")
+
+
 STYLE_ANCHOR_2D = (
     "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
     "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
@@ -595,7 +617,11 @@ def build(folder, only=None):
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
-        endp = ((STYLE_ANCHOR_2D if str((d.get('meta') or {}).get('cast') or '') == '2d' else STYLE_ANCHOR) + "\n\n"
+        _cast_style = str((d.get('meta') or {}).get('cast') or '')
+        _anchor = (STYLE_ANCHOR_2D if _cast_style == '2d'
+                   else STYLE_ANCHOR_PAINT if _cast_style == 'paint'
+                   else STYLE_ANCHOR)
+        endp = (_anchor + "\n\n"
                 f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
                 + props_block(d, c)
