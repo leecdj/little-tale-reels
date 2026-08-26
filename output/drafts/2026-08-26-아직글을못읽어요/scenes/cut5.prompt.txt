@@ -49,6 +49,11 @@ SCENE: 엄마가 몸을 뒤로 젖히고 학습지 든 손에서 힘이 풀린�
 · A hand that touches something is really touching it — fingertips press slightly into the page or the paper, not hovering a centimetre above it.
 · ONE perspective for the whole picture: one eye height, one vanishing direction. The table, the floor, the paper and the people are all seen from the SAME camera. A surface seen from above cannot hold an object drawn from the front.
 · People sit or stand IN the room, at a believable distance from each other — not lined up flat against the back wall.
+🔴 COUNT THE BODY PARTS BEFORE YOU FINISH:
+· Each person has EXACTLY TWO legs and EXACTLY TWO feet. Count the shoes in the picture — if Milli wears red boots, there are exactly TWO red boots and they belong to her two legs. No third boot, no spare leg lying beside her, not even behind or under something.
+· Each person has EXACTLY TWO arms and TWO hands. Every visible hand is attached to a visible arm, and every visible arm to a visible shoulder.
+· 🔴 EACH PERSON APPEARS EXACTLY ONCE, AND HAS EXACTLY ONE HEAD. Never a second face floating above, beside or behind the body — no extra head, no reflection of a face, no smaller duplicate of the same child anywhere in the frame.
+· 🔴 NO BANDS ACROSS THE PICTURE. No translucent stripe, bar, banner, letterbox or panel laid over the scene — the room fills the frame edge to edge with nothing on top of it.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 한글 학습지, 연필, 침대 옆 그림책, 스탠드.
 LIGHT SOURCE (same in every cut — never move it): 저녁 식탁의 형광등, 잠자리 장면은 따뜻한 스탠드 빛
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): neutral temperature, flat even light
@@ -69,5 +74,3 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
-
---- 참조: brand/assets/character/3d/mom.png,brand/assets/character/3d/milli.png · 비율: 9:16 · 배경: scene

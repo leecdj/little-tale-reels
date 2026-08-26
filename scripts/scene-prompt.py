@@ -382,6 +382,30 @@ def lighting_block(d, cut=None):
 #    컷3 의 손은 페이지에 **닿지 않고** 위에 얹혀만 있었다. 원근이 하나로 안 잡혔다.
 #    `DEPTH_BLOCK` 은 «앞·중간·뒤»를 말하지만 **«무엇이 무엇 위에 놓였나»는 아무도 안 말했다.**
 #    그래서 모델이 물건을 «배치»하지 않고 «붙였다». (ADR-0084)
+# 🔴 **해부·중복 블록** (2026-08-27 실측 · 둘째 편 13컷에서 셋이 났다).
+#    ① 컷10 — 밀리에게 **빨간 장화가 셋**이었다(왼쪽 하나 · 오른쪽 둘)
+#    ② 컷1  — **얼굴이 둘**. 위에 얼굴만 떠 있고 아래에 전신이 있었다
+#    ③ 컷0  — 화면 위쪽을 가로지르는 **반투명 가로 띠 두 개**
+#    셋 다 «기계가 원리상 못 잡는» 자리다(`check-render.py` 는 치수·순백·안전영역만 본다).
+#    🔴 LESSONS 가 이미 처방을 적어 뒀다: 「exactly two arms」로는 부족하고
+#    **「세라 · 제3의 것이 없어야 한다 · 보이는 것은 전부 보이는 몸에 붙어 있어야 한다」**
+#    까지 써야 잡혔다. 팔에 대해 배운 것을 **다리·얼굴**에 그대로 옮긴다.
+ANATOMY_BLOCK = (
+    "\U0001F534 COUNT THE BODY PARTS BEFORE YOU FINISH:\n"
+    "\u00b7 Each person has EXACTLY TWO legs and EXACTLY TWO feet. Count the shoes in the "
+    "picture — if Milli wears red boots, there are exactly TWO red boots and they belong to "
+    "her two legs. No third boot, no spare leg lying beside her, not even behind or under "
+    "something.\n"
+    "\u00b7 Each person has EXACTLY TWO arms and TWO hands. Every visible hand is attached to "
+    "a visible arm, and every visible arm to a visible shoulder.\n"
+    "\u00b7 \U0001F534 EACH PERSON APPEARS EXACTLY ONCE, AND HAS EXACTLY ONE HEAD. Never a "
+    "second face floating above, beside or behind the body — no extra head, no reflection of a "
+    "face, no smaller duplicate of the same child anywhere in the frame.\n"
+    "\u00b7 \U0001F534 NO BANDS ACROSS THE PICTURE. No translucent stripe, bar, banner, letterbox "
+    "or panel laid over the scene — the room fills the frame edge to edge with nothing on top of it.\n"
+)
+
+
 SPACE_BLOCK = (
     "\U0001F534 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:\n"
     "· Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. "
@@ -741,6 +765,7 @@ def build(folder, only=None):
                 + ("SPACE: %s\n" % c["where"] if c.get("where") else "")
                 + f"SCENE: {c.get('scene','')}\n"
                 + SPACE_BLOCK
+                + ANATOMY_BLOCK
                 + props_block(d, c)
                 + lighting_block(d, c)
                 + DEPTH_BLOCK + "\n"
