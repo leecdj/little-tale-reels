@@ -722,3 +722,23 @@
 .frame.covttl .ttl .lead{font-size:6.6cqw}
 .frame.covttl .ttl .main{font-size:13.2cqw;letter-spacing:-.03em}
 .frame.covttl .ttl .main:only-child{font-size:13.8cqw}
+
+
+/* ── 🔴 커버: 띠 없이 장면 위에 제목 (`meta.coverStyle:"free"` · 2026-08-27) ──────
+   사용자 정정: 「우리 릴스 보통 제목 구조처럼 · **상단 저거 없이** · 제목 위치는 옮겨도 되 ·
+   아이 얼굴과 물건이 보이게 하고 **물건 박스에 제목**을 두면 되잖아」.
+   `band` 커버는 불투명 띠가 상단을 먹어 장면을 잘랐다. 여기서는 띠를 없애고 글자를
+   `--cover-ttl-top` 자리로 옮긴다 — 얼굴은 위, 물건은 글자 뒤/아래로 다 보인다.
+   🔴 배경은 «판»이 아니라 **국부 그라디언트**다. 위아래로 완전히 흐려져 경계가 없고,
+   사진을 죽이지 않으면서 글자만 뜬다. 전면 스크림은 이미 `coverScrim:0` 으로 껐다. */
+.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,44%);left:0;right:0;
+  padding:0 4cqw;background:none;transform:translateY(-50%)}
+.frame.covfree .ttl::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:50%;transform:translateX(-50%);width:100cqw;top:-9cqw;bottom:-9cqw;
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.52) 26%,
+                             rgba(23,19,31,.52) 74%,rgba(23,19,31,0) 100%)}
+/* 글자 자체를 두껍게 세운다 — 그라디언트가 얇으니 테두리가 일을 한다 */
+.frame.covfree .ttl .lead{text-shadow:0 .25cqw 1.1cqw rgba(23,19,31,.85),
+                                      0 0 .5cqw rgba(23,19,31,.7)}
+.frame.covfree .ttl .main{text-shadow:0 .35cqw 1.6cqw rgba(23,19,31,.9),
+                                      0 0 .6cqw rgba(23,19,31,.75)}

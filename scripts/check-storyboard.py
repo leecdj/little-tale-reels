@@ -1769,7 +1769,13 @@ def check(folder):
     #    안 넣으면 S30 이 물건 얼굴을 통째로 반려한다 — 그래서 편이 자기 배우를 선언한다.
     #    🔴 `DESIGN-STANDARD §6` 「사물 정물 금지」와 안 부딪힌다: 금지 대상은 **정물**이고
     #    이 물건들은 눈썹·입·팔을 가지고 연기한다(ADR-0035 가 요구하는 그것이다).
-    _props = tuple(str(p).strip() for p in (meta.get("props") or []) if str(p).strip())
+    #    🔴 **이름이 `props` 가 아니라 `propCast` 인 이유** (2026-08-26 · 굽기 직전에 잡았다):
+    #    `scene-prompt.py` 의 `props_block()` 이 **이미 `meta.props` 를 쓴다** — 뜻이 다르다
+    #    (「밀리는 장화 한 짝만 신었다」처럼 편을 관통하는 **연속 소품·상태 문자열**).
+    #    같은 열쇠에 리스트를 넣으면 `str([...])` 이 되어 **모든 그림 프롬프트에
+    #    「['스프레이', '순간접착제', …]」가 조용히 박힌다.** 안 터지고 틀리는 자리라
+    #    (CLAUDE.md §9) 먼저 심은 뜻을 살리고 새 것에 다른 이름을 준다.
+    _props = tuple(str(p).strip() for p in (meta.get("propCast") or []) if str(p).strip())
     CAST = CAST + _props
     for c in cuts:
         motion = str(c.get("motion") or "").strip()

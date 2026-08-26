@@ -282,6 +282,11 @@ COVER_OVERLAY = "f-covov.png"
 #    릴스 탭 실측(눈금 커버 1장 게시)이 끝나면 여기에 그 값이 추가된다.
 COVER_SAFE_Y = (420, 1500)
 COVER_EDGE = 24   # 잉크가 좌우 이 안쪽에 닿으면 이미 프레임 밖으로 넘쳐 잘린 것이다
+# 🔴 제목 «잉크»는 밝기가 아니라 **브랜드 색**으로 찾는다 (2026-08-27 · 아래 cover_ink).
+TTL_LEAD_RGB = (0xF5, 0xC5, 0x42)   # brand/reel-frame.css --reel-ttl-lead (앞줄 금색)
+TTL_EM_RGB = (0xEC, 0x70, 0x51)     # brand/tokens.css --accent 코랄 (==강조==)
+TTL_INK_TOL = 12                    # 좁게 — 넓히면 살색·나무색이 걸린다(±26 실측)
+TTL_INK_ROW = 30                    # 한 줄에 이만큼 모여야 «획»이다
 
 
 def bg_of(path):
@@ -311,7 +316,30 @@ def cover_ink(a):
     """
     if a.shape[2] == 4 and int(a[:, :, 3].min()) < 250:
         return a[:, :, 3] >= ALPHA_ON
-    return a[:, :, :3].max(axis=2) >= 200
+    # 🔴 **밝기 대신 브랜드 색** (2026-08-27 · 위 문단이 «쓸 수 없다»고 적어 둔 자리를 고친다).
+    #    사용자가 커버를 «띠 없이 장면 위에 제목»(`coverStyle:"free"` · `coverScrim:0` —
+    #    「커버 사진 흐리게 하지마」)으로 바꾸자 이 마스크가 **사진의 밝은 벽·창을 글자로
+    #    읽어** bbox 가 y0~1919 로 나왔고, **그리드 안에 있는 제목을 밖이라고 반려했다**
+    #    (실측: 실제 제목 잉크 y1285~1491). 위 docstring 이 예고한 그 병이 실제로 났다.
+    # 👉 제목 색으로 찾는다 — 앞줄 금색 `--reel-ttl-lead` · 강조 코랄 `--accent`.
+    #    허용 ±12 로 좁게 잡는다(±26 에서 살색·나무색이 걸렸다). 한 행에 30화소 이상
+    #    모여야 «획»으로 세어 사진 잡음 한두 점을 버린다.
+    #    색이 하나도 없는 제목(앞줄·강조 없는 흰 한 줄)만 옛 밝기 자로 되돌아간다 —
+    #    그 경우는 배경이 불투명 네이비 띠라 밝기로도 안 헷갈린다.
+    rgb = a[:, :, :3]
+
+    def _near(c):
+        return ((np.abs(rgb[:, :, 0] - c[0]) <= TTL_INK_TOL)
+                & (np.abs(rgb[:, :, 1] - c[1]) <= TTL_INK_TOL)
+                & (np.abs(rgb[:, :, 2] - c[2]) <= TTL_INK_TOL))
+
+    ink = _near(TTL_LEAD_RGB) | _near(TTL_EM_RGB)
+    if ink.sum() < TTL_INK_ROW:
+        return rgb.max(axis=2) >= 200
+    # 획 문턱 — 행·열 양쪽에 걸어야 가로 검사(COVER_EDGE)도 잡음에 안 흔들린다
+    keep_r = ink.sum(axis=1) >= TTL_INK_ROW
+    keep_c = ink.sum(axis=0) >= TTL_INK_ROW
+    return ink & keep_r[:, None] & keep_c[None, :]
 
 
 def cover_faults(a, name):
