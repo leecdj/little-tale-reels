@@ -288,6 +288,22 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
+    # 🔴 **물건 화자에게는 페르소나가 없었다** (2026-08-27 실측 · 사용자 「스프레이 목소리가
+    #    너무 낮아 너무 소곤소곤해」). `personas` 는 child·parent·teacher·dad 넷뿐이라
+    #    `meta.propVoices` 로 들어온 화자(spray·glue·pod·drink)는 `persona` 가 **빈 문자열**로
+    #    떨어졌다. 그러면 지시문이 「, 방금 겪은 일을 떠올리며 자연스럽게…」로 시작한다 —
+    #    쉼표로 시작하는 문장이고 «누가 말하나»가 한 글자도 없다. 게다가 「방금 겪은 일을
+    #    떠올리며」는 물건에게 **틀린 말**이다(스프레이는 겪은 사람이 아니다).
+    #    실측 결과: 스프레이 테이크가 RMS −32.4dB · 유성 프레임 111개로 나왔고
+    #    같은 편의 다른 다섯 테이크는 −15.6~−19.4dB · 452~595개였다. **13~17dB 작고
+    #    유성이 4분의 1** — 즉 정말로 속삭였다. 음높이는 오히려 제일 높았다(중앙 356Hz).
+    #    「낮다」는 귀의 표현이고 계기로는 **작다**였다.
+    # 👉 물건 화자는 `personas.prop` 을 쓴다. 사람 화자의 지시문은 **한 글자도 안 바뀐다** —
+    #    take 해시가 지시문을 물어서, 안 바뀌면 이미 구운 아이 테이크를 다시 굽지 않는다.
+    _prop_speakers = set((d.get("meta") or {}).get("propVoices") or {})
+    _is_prop = speaker in _prop_speakers
+    if _is_prop and not persona:
+        persona = (vmap.get("personas") or {}).get("prop", "")
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
 
@@ -312,7 +328,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     #    실패한 줄이 전부 조각이었다: 「다음 날엔 아이들이」·「놀이에 껴줬나봐요」·「"나랑 같이 놀기」.
     #    👉 **줄마다** 쉬게 한다. 낭독이 조금 또박또박해지지만, 그게 D7 이 노린
     #    «읽어주는 호흡»이기도 하다(SUBSTANCE D7: 한 자막 = 한 호흡).
-    note = (f"{persona}, 방금 겪은 일을 떠올리며 자연스럽게. 🔴 처음부터 끝까지 **또렷하고 "
+    # 🔴 물건은 «겪은 일을 떠올리는» 화자가 아니다 — 그 절만 바꿔 낀다
+    _recall = ("자기를 치워 달라고 부탁하듯" if _is_prop
+               else "방금 겪은 일을 떠올리며 자연스럽게")
+    note = (f"{persona}, {_recall}. 🔴 처음부터 끝까지 **또렷하고 "
             f"고른 목소리로** — 소곤거리거나 목소리를 낮추지 마라(2026-08-26 사용자 「첫째 "
             f"말할 때 음성이 소근소근거린다」). 빠른 템포로, "
             f"**줄이 바뀔 때마다** 짧게 또렷이 쉬어라 — 한 문장이 여러 줄에 걸쳐 있어도 "

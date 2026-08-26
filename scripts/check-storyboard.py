@@ -557,7 +557,15 @@ _COUNT_UNIT = "가지|개|번|단계|마디|줄|문장|말"
 COUNT_RE = re.compile(rf"(?:\d+|{_KO_NUM})\s*(?:{_COUNT_UNIT})|TOP\s*\d+|\d+\s*$", re.I)
 
 # CTA 는 이야기 밖 엔드카드다 — 권위는 ADR-0009 이고 §5 자막 1종의 대상이 아니다.
-SOFT = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+# 🔴 **soft 문구가 갈렸다 — 날짜로 가른다** (2026-08-27 · ADR-0088 · 사용자 지시).
+#    ADR-0009 §4 는 «전 편 동일»을 요구하므로 한 편만 고치면 여기서 반려된다. 실제로
+#    사용자가 이 문구 변경을 두 번 지시했는데 두 번 다 안 남았고, 원인이 그것이었다 —
+#    편의 대본을 고쳐도 상수가 이기고, 상수를 고치면 재고 7편이 한꺼번에 떨어진다.
+#    👉 재고는 옛 문구로 통과시키고 신작만 새 문구를 요구한다. S54·S58 의 소급 면제와
+#    같은 장치다. **바꾼 날 이후 편은 새 문구로 «전 편 동일»이 계속 성립한다.**
+SOFT_OLD = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+SOFT = "동화를 읽는 아이에서, 동화를 만드는 아이로.//[[프로필 링크]]에서 먼저 알려드려요."
+SOFT_SWITCH = date(2026, 8, 26)   # 첫 새 문구 편 = 2026-08-26-위험한물건. 재고 7편은 전부 8/25 이전이다
 FOLLOW = "팔로우하고 받기"
 PROMISE_PHRASE = "매일 밤 한 장"
 
@@ -2368,8 +2376,11 @@ def check(folder):
         err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
     if cta.get("follow") and cta["follow"] != FOLLOW:
         err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")
-    if cta.get("soft") and cta["soft"] != SOFT:
-        err.append("S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다")
+    if cta.get("soft"):
+        _want = (SOFT if (_episode_date(folder) or SOFT_SWITCH) >= SOFT_SWITCH else SOFT_OLD)
+        if cta["soft"] != _want:
+            err.append(f"S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다. "
+                       f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: {_want!r}")
     for k in ("title", "promise", "follow", "soft"):
         for hit in hapnida(cta.get(k)):
             err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")

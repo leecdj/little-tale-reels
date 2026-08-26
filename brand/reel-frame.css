@@ -719,9 +719,13 @@
    타일에서도 제목이 위에 서서 크롭을 견딘다.
    🔴 글자만 키운다 — 본문 띠(11.05cqw)보다 한 단 위로. 커버는 «정지 한 장»이라
    본문보다 커도 리듬을 안 깨고, 피드에서 0.5초에 읽혀야 한다. */
-.frame.covttl .ttl .lead{font-size:6.6cqw}
-.frame.covttl .ttl .main{font-size:13.2cqw;letter-spacing:-.03em}
-.frame.covttl .ttl .main:only-child{font-size:13.8cqw}
+/* 🔴 커버 제목을 한 단 더 키운다 (2026-08-27 사용자 「제목을 폰트를 키우고 1cm 올린다」).
+   6.6/13.2 → 7.6/15.2cqw (+15%). 폭 여유는 실측으로 확인했다 — 「위험한 4가지」의
+   코랄 잉크가 13.2cqw 에서 688px 이었고 쓸 수 있는 폭이 994px(1080 − 좌우 4cqw)이라
+   ×1.152 = 793px 로 들어간다. 이 이상 키우면 줄이 넘친다. */
+.frame.covttl .ttl .lead{font-size:7.6cqw}
+.frame.covttl .ttl .main{font-size:15.2cqw;letter-spacing:-.03em}
+.frame.covttl .ttl .main:only-child{font-size:15.9cqw}
 
 
 /* ── 🔴 커버: 띠 없이 장면 위에 제목 (`meta.coverStyle:"free"` · 2026-08-27) ──────

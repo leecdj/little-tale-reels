@@ -47,6 +47,15 @@ CONTRACTS = [
                "성립하기 때문이다.",
     },
     {
+        "art": "scenes/.cta-src",
+        "writers": ["use-cta.sh"],
+        "readers": ["ship-check.sh"],
+        "why": "CTA 그림을 «어느 화풍으로» 꺼냈나. 2026-08-27 신설 — 3D 편에 은행의 평면 2D "
+               "CTA 가 나갔는데 길이·자막·픽셀 게이트가 전부 통과했다. 화풍은 «틀린 픽셀»이 "
+               "아니라 «다른 픽셀»이라 규격으로 안 걸린다. 쓰는 쪽이 사라지면 읽는 쪽이 "
+               "«스탬프 없음»으로 하드 실패하므로 조용히 틀릴 자리는 없다.",
+    },
+    {
         "art": "voice/.gaps.json",
         "writers": ["gen-voice-onetake.py"],
         "readers": ["fit-to-voice.py"],
