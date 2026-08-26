@@ -15,12 +15,6 @@
   "speaker": "child",
   "voiced": true,
   "hookFormula": "open-knowq",
-  "props": [
-   "스프레이",
-   "순간접착제",
-   "세탁세제 캡슐",
-   "뜨거운 음료"
-  ],
   "propVoices": {
    "spray": "스프레이",
    "glue": "순간접착제",
@@ -42,7 +36,13 @@
   },
   "frameSubject": "child",
   "cast": "3d",
-  "hookBoard": 1
+  "hookBoard": 1,
+  "propCast": [
+   "스프레이",
+   "순간접착제",
+   "세탁세제 캡슐",
+   "뜨거운 음료"
+  ]
  },
  "cuts": [
   {

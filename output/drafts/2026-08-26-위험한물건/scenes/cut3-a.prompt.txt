@@ -1,0 +1,41 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
+the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
+render with NO outlines and NO cel-shading — never a flat vector illustration.
+Same picture as the reference in every way: same room, same camera distance, same head
+size, same clothes, same background, same lighting, same style.
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+🔴 THE SUBJECT OF THIS SHOT IS AN OBJECT, NOT A PERSON. NO people at all — no child, no
+adult, not even a hand or a shoulder entering the frame. If you are about to draw a person,
+you are drawing the wrong shot.
+
+FRAMING BY NUMBERS (follow exactly):
+· The 스프레이 stands UPRIGHT in the middle of the picture and is LARGE: its body fills about
+  40-55% of the picture height.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
+  room. NOTHING enters that strip. Anything drawn inside it is destroyed later.
+· The object's face (eyes and mouth) sits between the 32% and 60% height lines.
+· The bottom 25% of the frame holds no face — fill it with the surface it stands on and the
+  room, drawn like any other part of the scene.
+· 🔴 The object is NEVER cut by the left or right edge. It stands whole, with room on both sides.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+
+🔴 THE OBJECT IS AN ACTOR, drawn in two layers that must NOT be blended:
+· ITS BODY is the real thing, rendered photoreally in the 3D technique above — real material
+  (metal, plastic, paper, glass), real weight, real contact shadow on the surface. It keeps
+  its actual shape: do not turn it into a mascot, a plush toy or a rounded cartoon blob.
+· ITS FACE is a FLAT 2D CARTOON drawing sitting ON the body's front surface — large glossy
+  eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
+  face is painted on, not modelled: it has no depth of its own.
+· TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
+· 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
+  wrong, and a photoreal object with a photoreal face is wrong.
+
+THE ONLY DIFFERENCE: NO face has arrived yet. Each person wears the EARLIER face below, and the expressions of the finished shot are NOT here yet:
+· 스프레이: 입을 다물고 아직 말하지 않은 얼굴 — 눈은 뜬 채 — and in the clip this face will pass through: 입이 벌어지기 시작하는 중간 얼굴
+This is the moment BEFORE the event of the shot.
+Nothing else changes — same pose, same shoulders, same background, same framing.
