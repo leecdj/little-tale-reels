@@ -1083,6 +1083,19 @@
     paint-order: stroke fill;
     text-shadow: 0 6px 18px rgba(16, 10, 6, .45);
   }
+  /* 🔴 «밝은 지면»에서는 같은 자막을 **뒤집는다** (2026-08-27 실측).
+   *   흰 글자+검정 테두리는 어두운 그림에서만 성립한다 — 나는바보야(밤) 8.27:1 ↔
+   *   내사람(연한 하늘) 1.69:1 · 배터리(크림 벽) 1.41:1. 큰 글자 기준은 3:1 이다.
+   *   글자 «속»이 배경과 같은 밝기면 얇은 테두리만 남고, 그게 «작아 보인다»의 정체다.
+   *   판을 깔지 않는다는 원칙(사용자: 「하얀색 배경으로 두는 거 별로야」)은 그대로다 —
+   *   테두리 어휘를 유지한 채 **명암만 맞바꾼다.** 어느 쪽이든 «글자+테두리» 한 벌이다.
+   *   지면 판정은 `scripts/plan-scene-subtitle.py` 가 그림을 재서 한다. */
+  body.v916 .slide.scene .say.ink.on-light {
+    color: #2A1F18;
+    -webkit-text-stroke: 9px rgba(255, 251, 244, .97);
+    paint-order: stroke fill;
+    text-shadow: 0 5px 16px rgba(70, 52, 38, .30);
+  }
   /* 🔴 왜 «후광» 이 아니라 «띠» 인가: 후광을 먼저 넣어 봤는데 민트 원피스·네이비 바지
    *    위에서 거의 안 보였다(밝은 픽셀 2.6%). 그리고 실측으로 확인한 것 —
    *    이 편 1장 위 반쪽에는 **자막 폭(x88~992)을 가로지르는 깨끗한 행이 하나도 없다.**
@@ -1139,25 +1152,35 @@
     display: flex; flex-direction: column; align-items: center; gap: 12px;
   }
   .slide.scene .gauge .gpct {
-    font-family: var(--font-kr); font-weight: 700; font-size: 52px;
+    /* 🔴 52px → 72px (2026-08-27 사용자 지시: 「첫 후킹이 되어야 하는데 안 보여」).
+     *   훅 컷에서 제일 먼저 읽혀야 하는 게 «100% / 30%» 라는 숫자다. */
+    font-family: var(--font-kr); font-weight: 700; font-size: 72px;
     color: var(--g); letter-spacing: -1px; line-height: 1;
     /* 🔴 자막이 검정 테두리로 바뀌었으니 숫자도 같은 어휘를 쓴다 (2026-08-26).
      *   전에는 크림 후광이었는데 그건 크림 띠와 한 벌이었다 — 띠가 빠지면 혼자 뜬다.
      *   색은 잔량을 말해야 하므로 흰색으로 바꾸지 않고 **테두리만** 두른다. */
-    -webkit-text-stroke: 7px #241B15;
+    /* 🔴 테두리를 «검정»에서 «크림»으로 뒤집었다 (2026-08-27). 잔량 색을 진하게
+     *   내렸으므로 검정 테두리를 두르면 어두운 장면에서 어둠 위 어둠이 된다.
+     *   크림 테두리면 밝은 벽에서는 (진한 글자가 이기고) 어두운 밤에서는 (테두리가
+     *   이기고) — 한 벌로 두 지면을 다 건넌다. 자막의 on-light 규칙과 같은 어휘다. */
+    -webkit-text-stroke: 8px rgba(255, 251, 244, .96);
     paint-order: stroke fill;
-    text-shadow: 0 4px 12px rgba(16,10,6,.4);
+    text-shadow: 0 4px 14px rgba(16,10,6,.35);
   }
   .slide.scene .gauge .gbat {
-    position: relative; width: 64px; height: 120px;
-    border: 6px solid var(--g); border-radius: 14px; padding: 7px;
+    /* 64x120 → 86x160 (2026-08-27). 통 속은 **거의 불투명한 크림**으로 올렸다 —
+     * 반투명이면 통 안 색이 배경에 따라 변해서 잔량 막대의 대비가 장마다 달라진다.
+     * 크림 위에 진한 잔량색이면 어떤 그림 위에서든 막대가 같은 세기로 보인다. */
+    position: relative; width: 86px; height: 160px;
+    border: 8px solid var(--g); border-radius: 18px; padding: 9px;
     display: flex; flex-direction: column; justify-content: flex-end;
-    background: rgba(255,252,246,.55);
+    background: rgba(255,252,246,.93);
+    box-shadow: 0 4px 16px rgba(16,10,6,.22);
   }
   .slide.scene .gauge .gbat::before {   /* 위 꼭지 */
-    content: ""; position: absolute; left: 50%; top: -16px;
-    transform: translateX(-50%); width: 28px; height: 10px;
-    border-radius: 5px 5px 0 0; background: var(--g);
+    content: ""; position: absolute; left: 50%; top: -20px;
+    transform: translateX(-50%); width: 38px; height: 14px;
+    border-radius: 7px 7px 0 0; background: var(--g);
   }
   .slide.scene .gauge .gfill {
     display: block; width: 100%; background: var(--g); border-radius: 6px;
@@ -1631,18 +1654,26 @@ function slideHTML(s, i, total) {
     const lines = (s.lines || []).map(l => {
       const at = /^(t|tl|tr|ml|mr|bl|br|b)$/.test(l.at || "") ? l.at : "b";
       const who = l.who === "kid" ? " kid" : (l.who === "lead" ? " lead" : (l.who === "ink" ? " ink" : ""));
+      /* 🔴 지면 밝기가 글자 색을 정한다 (2026-08-27). `scripts/plan-scene-subtitle.py` 가
+       * 그림을 재서 ground 를 적어 준다 — 밝은 지면에서 흰 글자는 «속»이 배경에 녹아
+       * 얇은 테두리만 남는다(실측: 내사람 1.69:1 · 배터리 1.41:1, 기준 3:1). */
+      const gnd = l.ground === "light" ? " on-light" : "";
       /* 자리 미세조정 — 그림마다 빈 하늘·풀밭 위치가 달라 8칸만으로는 겹친다.
        * 값은 렌더를 보고 사람이 잰다(픽셀 게이트가 못 보는 자리라 여기서라도 조절 가능해야 한다). */
       const tune = ["top", "bottom", "left", "right", "maxWidth", "fontSize"]
         .filter(k => l[k] != null)
         .map(k => `${k.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}: ${l[k]}`)
         .join("; ");
-      return `<div class="say at-${at}${who}"${tune ? ` style="${tune}"` : ""}>${fmt(l.text)}</div>`;
+      return `<div class="say at-${at}${who}${gnd}"${tune ? ` style="${tune}"` : ""}>${fmt(l.text)}</div>`;
     }).join("");
     /* 배터리 게이지: [{pct, x, y}] — x·y 는 지면 기준 백분율(가운데 기준). 위 CSS 주석 참고. */
     const gauges = (s.gauges || []).map(g => {
       const p = Math.max(0, Math.min(100, Number(g.pct) || 0));
-      const col = p >= 70 ? "#79B47C" : p >= 40 ? "#EBA93F" : p > 0 ? "#EC7051" : "#D8574A";
+      /* 🔴 2026-08-27 실측으로 진하게 바꿨다. 옛 값(#79B47C 등)은 크림 벽(226,200,168)
+       * 위에서 통이 **1.48:1** · 숫자가 2.37:1 이었다 — 「초록이 진해서 안 보인다」는
+       * 사용자 지적의 실체는 «진해서»가 아니라 **벽과 밝기가 같아서**였다.
+       * 잔량 색조(초록·호박·코랄·붉음)는 그대로 두고 명도만 내린다. */
+      const col = p >= 70 ? "#2F7D4F" : p >= 40 ? "#B26A12" : p > 0 ? "#C2452A" : "#9E2A20";
       /* 0% 도 바닥에 얇게 남긴다 — 빈 통은 «고장»으로 읽히고, 숫자가 0 이라고 이미 말한다 */
       const h = p === 0 ? 14 : Math.max(10, p);
       return `<div class="gauge" style="left: ${esc(String(g.x))}; top: ${esc(String(g.y))}; --g: ${col}">
@@ -1674,8 +1705,11 @@ function slideHTML(s, i, total) {
         }).join("") + `</div>`
       : `<img class="bgart" src="${esc(s.img)}" alt=""${pos ? ` style="object-position: ${pos}"` : ""}>`;
     /* bveil: 흰 지면인데 하단 각주만 다른 장과 같은 UI(어둠+흰 글자)로 갈 때 — 아래쪽만 깐다 */
+    /* veilFix: 지면이 «어중간한» 장(뒤집어도 3:1 을 못 넘는 밝기)에서만 그 방향 어둠막을
+     * 되살린다. noveil 은 사람이 끄는 스위치인데, 끈 편이 정확히 «안 보이는» 편이었다. */
+    const vfix = /^(t|b)$/.test(s.veilFix || "") ? `<div class="veil ${s.veilFix}"></div>` : "";
     const veils = s.noveil
-      ? (s.bveil ? `<div class="veil b"></div>` : "")
+      ? (s.bveil ? `<div class="veil b"></div>` : "") + vfix
       : `<div class="veil t"></div><div class="veil b"></div>`;
     inner = `${halves}
       ${veils}
