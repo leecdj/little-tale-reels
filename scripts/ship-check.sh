@@ -82,6 +82,21 @@ then
   if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
     bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
   fi
+  # 🔴 **더킹이 되살아났나** (ADR-0076 · 2026-08-26). BGM 구조를 «본문 고정 → CTA 에서
+  #    한 번 커짐» 으로 바꿨는데, 이건 **코드 한 줄이면 조용히 되돌아간다** —
+  #    `sidechaincompress` 를 다시 넣으면 본문 음량이 다시 오르내리고 사용자는 또
+  #    「음성과 노래가 섞인다」를 듣는다. 그런데 완성본만 봐서는 안 보인다(길이·정지·
+  #    자막 게이트 전부 통과한다). 그래서 **믹서 소스**를 직접 본다.
+  #    산출물이 아니라 코드를 보는 검사라 편마다 같은 답이 나온다 — 그게 목적이다.
+  #    🔴 **주석은 세지 않는다.** 첫 판이 낱말만 보고 잡아서 «이력을 적어 둔 주석»에
+  #    걸렸다 — 이력은 지우면 안 되는 것이라 검사가 틀린 쪽이었다. 필터 문자열이
+  #    실제로 그래프에 들어가는 자리는 `parts.append(` 안이므로 그 줄만 본다.
+  if grep -n "sidechaincompress" "$ROOT/scripts/compose-reel.sh" 2>/dev/null \
+     | grep -v ":[[:space:]]*#" | grep -q "parts.append"; then
+    bad "compose-reel.sh 에 sidechaincompress 가 있다 — ADR-0076 이 더킹을 걷었다(본문 고정 → CTA 램프). 되살리려면 ADR 을 먼저 뒤집어라"
+  else
+    ok "BGM 구조 = 본문 고정 → CTA 램프 (ADR-0076)"
+  fi
   if [ -f "$DIR/ambience.mp3" ]; then ok "ambience.mp3 있음"; else
     note "ambience.mp3 없음 — 방 소리 없이 BGM 만 깔린다 (권장: gen-ambience.py)"
   fi

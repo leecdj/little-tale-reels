@@ -18,6 +18,7 @@
 | **형식** | **상황↔해설 교차 6프레임 + CTA** | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) |
 | 길이 | **40초** (프레임 35 + CTA 5) · 허용 34~42초 | ADR-0010 §2 |
 | 음성 | **자막만 + BGM (나레이션 없음)**. BGM은 인스타 앱에서 얹는다 | [ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md) |
+| 음악 구조 | **본문 고정 잔잔 → CTA 에서 한 번 커짐**(0.35초 램프). 더킹 금지 — 말이 멈출 때마다 음악이 되올라오면 «섞인다»로 들린다 | [ADR-0076](decisions/0076-bgm-static-bed-cta-swell.md) |
 | 영상 생성 | **상황 3컷만** Kling. 해설은 HTML 렌더(비용 0), CTA는 그림 1장 | ADR-0010 §3 · [ADR-0008](decisions/0008-video-kling-subscription-over-veo.md) |
 | 화풍 | **플랫 카툰 + 고정 캐스팅**(밀리·엄마·아빠·연구 선생님) | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · ADR-0010 §4 |
 | CTA | ADR-0009 네 덩어리 + 중간 CTA 1회 | [REEL-CTA-VARIANTS.md](REEL-CTA-VARIANTS.md) |
