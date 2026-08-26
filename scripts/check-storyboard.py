@@ -59,6 +59,8 @@ CAP_WIDTH_OLD = 19.0     # 실측 전 값 — 신설일 이전 재고에만 쓴�
 #    옳지만, 재고 셋(미워 15.9 · 말안듣 13.9 · 현관에서 16.4)은 이미 두 줄로 나가 있다.
 #    그 편들을 반려하면 «못 고칠 실패»가 열 때마다 뜨고, 그러면 경고 전체가 소음이 된다.
 CAP_WIDTH_CUTOFF = date(2026, 8, 24)
+# 🔴 샷 축(S67 · ADR-0080) 신설일 — 이 날짜 이후 폴더만 «전부 같은 샷»을 검사한다.
+SHOT_CUTOFF = date(2026, 8, 26)
 # 🔴 **연구 자막만 두 줄을 허용한다** (2026-08-24 사용자 확정 — 폭 초과 다섯 줄을 보고
 #    «이후 점차 가라앉았어요 이거만 제안대로 하고 나머지는 2줄로 두자»).
 #    왜 여기만 여는가: 연구 구간은 이야기가 아니라 **설명**이고(선생님이 읽는다),
@@ -1864,6 +1866,30 @@ def check(folder):
     if fmt not in FORMATS:
         err.append(f"S11 meta.format={fmt!r} — {'·'.join(FORMATS)} 중 하나여야 한다 "
                    f"(F1 거울 재현 · F2 아이의 논리 · F3 정보성 리스트 — §6)")
+
+    # ── S67. 샷 축 ── **같은 그림이 반복되는 것을 기계가 본다** (2026-08-26 · ADR-0080)
+    # 🔴 왜 생겼나: 사용자 반려 「너무 비슷해. 드라마 같지 않고 재미가 없잖아」.
+    #    실측으로 세니 첫 편 6컷이 **6컷 다 투샷**, 둘째 편 12컷이 **12컷 다 미디엄 단독샷**
+    #    이었다. 아무도 안 세고 있었다 — 계약에 샷이라는 낱말 자체가 없었다.
+    #    형식(자막 폭·길이)은 기계가 다 보는데 «화면이 같아 보이나»는 사람 눈에만 있었고,
+    #    사람 눈은 편을 만드는 동안엔 그걸 못 본다(컷을 하나씩 보니까).
+    _SHOTS = ("close", "two", "wide", "insert")
+    _shot_cuts = [c for c in cuts if c.get("kind") == "scene" and not c.get("rcard")]
+    for c in _shot_cuts:
+        _sv = c.get("shot")
+        if _sv is not None and str(_sv) not in _SHOTS:
+            err.append(f"S67 컷{c.get('n')}.shot={_sv!r} — {'·'.join(_SHOTS)} 중 하나다 "
+                       f"(close 얼굴 · two 투샷 · wide 방 전체 · insert 손과 물건만)")
+    # 🔴 **소급 적용 안 한다** (ADR-0080 · S54·S59·S60 과 같은 장치). 재고는 `shot` 이
+    #    없어 «전부 미지정»이고, 소급하면 이미 나간 편과 **모든 테스트 픽스처**가 터진다.
+    #    신설일 이후 편만 본다 — 새 편이 축을 통째로 빠뜨리는 건 이걸로 잡힌다.
+    _shot_new = (_episode_date(folder) or SHOT_CUTOFF) >= SHOT_CUTOFF
+    _kinds = {str(c.get("shot") or "") for c in _shot_cuts}
+    if _shot_new and len(_shot_cuts) >= 4 and len(_kinds) == 1:
+        err.append(f"S67 장면 {len(_shot_cuts)}컷이 **전부 같은 샷**이다 "
+                   f"({sorted(_kinds)[0] or '미지정'}) — 크기가 안 바뀌면 드라마가 아니라 "
+                   f"슬라이드쇼로 읽힌다. `cuts[].shot` 으로 얼굴·손·방을 갈라라 "
+                   f"(2026-08-26 사용자 반려 「너무 비슷해」 · ADR-0080)")
 
     # ── S13·S14. 자막 1종 (§5) ──
     # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.

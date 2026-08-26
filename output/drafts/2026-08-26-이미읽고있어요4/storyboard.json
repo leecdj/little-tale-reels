@@ -109,7 +109,8 @@
         "한글 못 뗐다고 걱정되시죠?",
         "이미 4가지를 하고 있어요"
       ],
-      "img": "cut0.png"
+      "img": "cut0.png",
+      "shot": "close"
     },
     {
       "n": 1,
@@ -127,7 +128,8 @@
       "vo": [
         "첫째, 책 순서를 기억해요"
       ],
-      "img": "cut1.png"
+      "img": "cut1.png",
+      "shot": "wide"
     },
     {
       "n": 2,
@@ -146,7 +148,8 @@
         "그림만 봐도",
         "다음 장면을 알아요"
       ],
-      "img": "cut2.png"
+      "img": "cut2.png",
+      "shot": "insert"
     },
     {
       "n": 3,
@@ -164,7 +167,8 @@
       "vo": [
         "이야기 순서를 아는 거예요"
       ],
-      "img": "cut3.png"
+      "img": "cut3.png",
+      "shot": "close"
     },
     {
       "n": 4,
@@ -182,7 +186,8 @@
       "vo": [
         "둘째, 책을 외워서 말해요"
       ],
-      "img": "cut4.png"
+      "img": "cut4.png",
+      "shot": "wide"
     },
     {
       "n": 5,
@@ -201,7 +206,8 @@
         "책을 덮어도",
         "문장이 술술 나와요"
       ],
-      "img": "cut5.png"
+      "img": "cut5.png",
+      "shot": "close"
     },
     {
       "n": 6,
@@ -219,7 +225,8 @@
       "vo": [
         "이야기를 기억하고 있는 거예요"
       ],
-      "img": "cut6.png"
+      "img": "cut6.png",
+      "shot": "insert"
     },
     {
       "n": 7,
@@ -237,7 +244,8 @@
       "vo": [
         "셋째, 책만 읽으면 말투가 달라져요"
       ],
-      "img": "cut7.png"
+      "img": "cut7.png",
+      "shot": "wide"
     },
     {
       "n": 8,
@@ -256,7 +264,8 @@
         "평소와 다르게",
         "책 읽는 목소리를 내요"
       ],
-      "img": "cut8.png"
+      "img": "cut8.png",
+      "shot": "insert"
     },
     {
       "n": 9,
@@ -274,7 +283,8 @@
       "vo": [
         "책 말투가 따로 있는 걸 아는 거예요"
       ],
-      "img": "cut9.png"
+      "img": "cut9.png",
+      "shot": "close"
     },
     {
       "n": 10,
@@ -292,7 +302,8 @@
       "vo": [
         "넷째, 책에 없는 이야기도 만들어요"
       ],
-      "img": "cut10.png"
+      "img": "cut10.png",
+      "shot": "wide"
     },
     {
       "n": 11,
@@ -311,7 +322,8 @@
         "그림을 보면서",
         "자기 이야기를 붙여요"
       ],
-      "img": "cut11.png"
+      "img": "cut11.png",
+      "shot": "close"
     },
     {
       "n": 12,
@@ -330,7 +342,8 @@
         "글자보다 이야기가 먼저인 거예요"
       ],
       "img": "cut12.png",
-      "reveal": true
+      "reveal": true,
+      "shot": "insert"
     },
     {
       "n": 13,

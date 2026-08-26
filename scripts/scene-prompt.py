@@ -18,6 +18,7 @@
   python3 scripts/scene-prompt.py <폴더> --show 3   # 파일로 안 쓰고 화면에만
 """
 import argparse
+import glob
 import re
 import importlib.util
 import json
@@ -230,6 +231,35 @@ def signatures():
 #    🔴 `STYLE_ANCHOR_2D`(플랫 카툰 · 얇은 검정 외곽선)와 **다른 물건이다.** 저 그림에는
 #    외곽선이 아예 없다 — 형태가 선이 아니라 명암과 색으로 서 있다. 그래서 2d 를
 #    재활용하지 않고 값을 새로 만든다(거짓말·잘크는신호가 2d 로 굳어 있다).
+# 🔴 **샷 축 (`cuts[].shot`)** — 2026-08-26 사용자 지적 「너무 비슷해. 드라마 같지 않고
+#    재미가 없잖아」에서 났다.
+#
+#    실측: 첫 편 6컷이 **6컷 다 투샷**이었고 크기는 미디엄/와이드 두 종뿐 —
+#    클로즈업 0 · 인서트 0 · 오버숄더 0. 둘째 편은 12컷이 **전부 «밀리 혼자 앉아서
+#    책 보는 미디엄»** 이었다. 편 하나의 결함이 아니라 **재고 전체의 특징**이다.
+#
+#    원인: 파이프라인에 샷 크기 축이 **없었다.** 레버가 「장면 설명에 «클로즈업»이라는
+#    낱말이 있나」 하나뿐이었고(아래 `close`), 게다가 `FRAME` 이 「머리 폭 30~45%」를
+#    **항상** 요구해서 «손과 책만 나오는 인서트»는 원리적으로 만들 수 없었다.
+#
+#    그래서 축을 만든다. 값은 넷이고, `insert` 만 머리 폭 규칙에서 **빠진다**.
+SHOTS = {
+    "close":  ("55-65%", "🔴 CLOSE-UP. One face fills the frame — from just above the head to "
+                         "roughly mid-chest. The background is a soft blur of the room; no full "
+                         "furniture, no second person competing for width."),
+    "two":    ("30-45%", "🔴 TWO-SHOT. Both people from about the waist up, close enough that "
+                         "both faces read clearly. No ceiling, no empty wall above them."),
+    "wide":   ("12-20%", "🔴 WIDE. The whole room and the time of day are the subject — we see "
+                         "where this happens. People are small in the frame; faces do not have to "
+                         "read. Use this to show that the place or the hour has changed."),
+    "insert": (None,     "🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: "
+                         "fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of "
+                         "frame entirely, or only a chin/hair edge grazes the border. **Do not apply "
+                         "any head-size rule here** — there is no head to size. The object is the "
+                         "subject and it fills at least half the picture."),
+}
+
+
 STYLE_ANCHOR_PAINT = (
     "🔴 PAINTED PICTURE-BOOK ILLUSTRATION — this is a painting, not a vector drawing.\n"
     "STYLE LOCK (identical in every cut of every episode): soft gouache / digital-painting "
@@ -498,6 +528,9 @@ def build(folder, only=None):
         # 🔴 덮어쓰기(`cuts[].face`·`cuts[].faceStart`)는 `acting-direction.faces()` 안에서
         #    적용된다 (ADR-0018 ②). 문자열이면 «감정의 주인» 몫, 딕셔너리면 배우별이다.
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
+        # 🔴 `cuts[].shot` 이 있으면 그게 이긴다 (2026-08-26 · 위 SHOTS).
+        #    없으면 옛 판정(장면에 «클로즈업»이 들어 있나)을 그대로 쓴다 — 기존 편이 안 바뀐다.
+        _shot = str(c.get("shot") or "").strip()
         close = "클로즈업" in str(c.get("scene", ""))
         # 🔴 **호명 컷은 인물을 멀리 세운다** (2026-08-26 사용자 확정 · 띠 399 후속).
         #    띠 아랫변 399 와 리스트 판 윗변 740 사이가 341px 뿐인데 머리 폭 30~45% 면
@@ -509,11 +542,23 @@ def build(folder, only=None):
         #    어울린다. 표정은 바로 다음 대사 컷(클로즈업)이 맡는다.
         #    🔴 판정 기준은 템플릿 `_callCuts`(reel-frame.html)와 **같아야** 한다 —
         #    갈리면 판이 뜨는 컷과 멀리 세운 컷이 어긋난다.
-        frame = FRAME.format(hw="55-65%" if close else
-                             ("18-24%" if _is_call_cut(d, c) else "30-45%"))
+        if _shot in SHOTS:
+            _hw, _shot_line = SHOTS[_shot]
+            if _hw is None:
+                # 인서트 — 머리 폭 규칙 자체를 뺀다. FRAME 을 통째로 쓰지 않는다.
+                frame = _shot_line
+            else:
+                frame = FRAME.format(hw=_hw) + "\n· " + _shot_line
+        else:
+            frame = FRAME.format(hw="55-65%" if close else
+                                 ("18-24%" if _is_call_cut(d, c) else "30-45%"))
         # 🔴 얼굴 잠금은 **모든 컷·모든 편**에 붙는다 (2026-08-26 · 위 FACE_LOCK 주석).
         #    조건을 달지 않는다 — 「이 편은 안 붙여도 되겠지」가 드리프트가 새는 자리다.
-        frame += "\n" + FACE_LOCK
+        #    🔴 **딱 하나 예외 — `shot: "insert"`** (2026-08-26). 얼굴이 프레임 밖인 컷에
+        #    「이 얼굴을 시트에서 베껴라」를 붙이면 모델이 **얼굴을 넣으려고** 한다.
+        #    잠글 얼굴이 없는 자리다. 배우 일관성은 손·소매·의상 색이 대신 진다.
+        if _shot != "insert":
+            frame += "\n" + FACE_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -629,16 +674,23 @@ def build(folder, only=None):
                 + lighting_block(d, c)
                 + DEPTH_BLOCK + "\n"
                 + f"BODY: {c.get('motion','')}\n"
-                f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
-                f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
-                f"nobody in this room is furniture:\n{ends}\n"
+                + ("🔴 NO FACES IN THIS SHOT — the heads are outside the frame. Do not draw a "
+                   "face, not even small or blurred at the edge. What carries the feeling here "
+                   "is the HANDS: how they hold, push, hesitate or land on the object. "
+                   "Give the hands the tension the moment calls for.\n"
+                   if _shot == "insert" else "")
+                + ("" if _shot == "insert" else
+                   f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
+                   f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
+                   f"nobody in this room is furniture:\n{ends}\n")
+                + ("" if _shot == "insert" else
                 f"Each expression must read clearly at this size — eyebrows and mouth line first. "
                 f"🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a "
                 f"documentary — a face that is merely 'a bit' anything reads as nothing on a "
                 f"phone. Teeth may show, brows may go all the way, eyes may go wide. "
                 f"If you are unsure between a restrained version and a strong one, draw the strong one. "
                 f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
-                f"that is not written above, you are drawing the wrong shot."
+                f"that is not written above, you are drawing the wrong shot.")
                 + cast_block(d, c, who)
                 # 🔴 펼친 책 한 줄 — 이 컷에만, 이 자리에만 (2026-08-26)
                 + _page_block(str(c.get('pageText') or '').strip()))
@@ -670,6 +722,18 @@ def main():
         open(os.path.join(sc, f"cut{n}-a.prompt.txt"), "w", encoding="utf-8").write(startp + "\n")
         open(os.path.join(sc, f"cut{n}.shift.txt"), "w", encoding="utf-8").write(shift + "\n")
         print(f"  ✓ 컷{n} ({tone}) — cut{n}.prompt.txt · cut{n}-a.prompt.txt · cut{n}.shift.txt")
+    # 🔴 **고아 프롬프트를 지운다** (2026-08-26 실측 · 크레딧 $X 을 태웠다).
+    #    컷을 빼면 번호가 당겨지는데 옛 `cutN.prompt.txt` 는 그대로 남는다. 그리고
+    #    `gen-scenes.sh` 는 대본이 아니라 **프롬프트 파일**을 보고 굽는다 — 그래서
+    #    연구 컷이 된 자리(그림이 없어야 하는 자리)의 옛 프롬프트로 두 장을 구웠다.
+    #    「A 를 고쳤는데 A 에서 파생된 B 가 옛것」 — 이 레포가 제일 자주 겪는 형태다(§9).
+    _live = {n for n, _t, _e, _s, _sh in rows}
+    for _f in sorted(glob.glob(os.path.join(sc, "cut*.prompt.txt"))
+                     + glob.glob(os.path.join(sc, "cut*.shift.txt"))):
+        _m = re.match(r"cut(\d+)(?:-a)?\.(?:prompt|shift)\.txt$", os.path.basename(_f))
+        if _m and int(_m.group(1)) not in _live:
+            os.remove(_f)
+            print(f"   \U0001F534 고아 프롬프트 삭제: {os.path.basename(_f)} — 이 컷은 대본에 없다")
     print(f"✅ {sc}/ · 컷 {len(rows)}개")
     print("   👤 클립 프롬프트에는 BODY 와 **다른 줄**로 cut{n}.shift.txt 를 넣는다 (ADR-0019)")
     return 0
