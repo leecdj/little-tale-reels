@@ -350,7 +350,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        흐리게 하지마, 더 진하게 그대로 둬 · 대신 제목이 잘 보이게 강조하자」).
        기본 .58 은 사진을 확실히 죽인다 — 0 으로 두면 사진이 그대로 살고 제목은
        `.t::before`(제목 뒤 한 겹)와 글자 테두리가 지킨다. 안 적으면 기본값이다. */
-    const _cs = (m.coverScrim === undefined) ? null : parseFloat(m.coverScrim);
+    /* 🔴 기본값을 **0** 으로 올린다 (2026-08-27 · 위 «free 가 기본» 과 같은 근거).
+       전에는 안 적으면 CSS 기본 .58 이 걸려 사진이 죽었다 — 편마다 0 을 적어야 했고
+       그래서 «적은 편만» 사진이 살았다. */
+    const _cs = (m.coverScrim === undefined) ? 0 : parseFloat(m.coverScrim);
     const _csv = (_cs === null) ? "" :
       ` style="--cover-scrim:rgba(23,19,31,${_cs});--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _cs) * 0.45)})"`;
     /* 🔴 `meta.coverStyle: "band"` — 커버를 **본문 프레임 구조**로 만든다 (2026-08-27
@@ -364,8 +367,19 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        위치는 옮겨도 되 · 아이 얼굴과 물건이 보이게 하고 물건 박스에 제목을 두면 되잖아」).
        `band` 와 다른 점: 불투명 띠가 없다. 글자는 `--cover-ttl-top` 자리에 서고 뒤에는
        띠가 아니라 **부드러운 국부 그라디언트**만 깐다 — 얼굴도 물건도 안 가린다. */
-    if (m.coverStyle === "free") {
-      const _top = parseFloat(m.coverTitleTop === undefined ? 44 : m.coverTitleTop);
+    /* 🔴 **`free` 가 기본이다** (2026-08-27 사용자 확정 — 「그 영상이 best practice 니까
+       다 통일되도록」 · 「앞으로 어떤 새로운 세션을 열던 새로운 릴스를 만들던 구조적으로
+       이것들이 앞으로 규칙으로 다 되는지」).
+       그전까지 이 셋(`free`·`band`·기본 세로중앙)은 **편이 골라야 하는 것**이었고, 그래서
+       위험한물건 편에만 있고 다음 편은 안 따라왔다. 정본이 정해졌으므로 기본값으로 올린다:
+         · 스타일 free — 불투명 띠 없음. 장면이 온전히 보이고 글자 뒤에만 국부 그라디언트
+         · 제목 자리 63% — 실측(1080×1920)으로 잉크 y1075~1311, 프로필 그리드 1:1
+           (y420~1500) 안에 아래 여유 187px. 44% 는 주인공을 덮었고 73% 는 여유가 9px 였다
+         · 스크림 0 — 사진을 안 죽인다(사용자 「커버 사진 흐리게 하지마」)
+         · 판 없음 — 커버는 «제목 하나»다(사용자 「제목 크게 딱 뛰게」)
+       옛 모양이 필요한 편은 `coverStyle:"band"` 또는 `"center"` 를 **명시**한다. */
+    if (m.coverStyle === undefined || m.coverStyle === "free") {
+      const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
       frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${ttl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
