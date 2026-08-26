@@ -1075,6 +1075,19 @@ def check(folder):
 
     # ── S22. F3 정보성 리스트 ── 순위·이름표·열린 고리 (§6 F3 · 2026-08-17) ────────
     if fmt == "F3":
+        # 🔴 **판을 안 그리는 편은 «판과 맞추는» 규칙이 성립하지 않는다** (2026-08-26 · ADR-0082 ③).
+        #    `meta.listPanel: "off"` 는 이미 `check-render.py`·`scene-prompt.py` 가 아는 값인데
+        #    이 계약만 몰랐다 — CLAUDE.md §9 ③ 「렌더가 아는 종류와 검사기가 아는 종류가 갈려
+        #    검사기가 헛돈다」의 그 자리다. 두 규칙의 근거가 둘 다 판이다:
+        #      · S24-c(서수) — 「판은 눈이 보고 서수는 귀가 듣는다」
+        #      · S26-b(호명=판 글귀) — 「판과 대사가 두 벌이면 맞춰봐야 해서 어렵다」
+        #    판이 없으면 볼 눈도, 맞출 두 벌도 없다. 규칙을 만든 전제가 바뀌면 그 규칙을
+        #    같이 본다(삽질방지 ⑰).
+        #    🔴 실측 근거: 벤치마크 RefPost0005 는 리스트 판이 **없고** 서수도 **말하지 않는다** —
+        #    항목이 바뀌는 신호가 «말하는 물건이 바뀌는 것» 자체다(「저 향수인데요」→「저 물티슈인데요」).
+        #    서수를 억지로 끼우면 그 신호가 서수와 겹쳐 두 벌이 된다.
+        #    `label` 은 그대로 요구한다 — 판에 안 그려도 항목 식별·S22 순서 판정이 쓴다.
+        _panel_off = str(meta.get("listPanel") or "").strip() == "off"
         kind = meta.get("listKind") or LIST_KIND_DEFAULT
         if kind not in LIST_KINDS:
             err.append(f"S22 meta.listKind={kind!r} — {LIST_KINDS} 중 하나다 (ADR-0021). "
@@ -1245,7 +1258,9 @@ def check(folder):
             # 「5위, 극단적인 표현 쓰기」라고 **말한다**. 판은 눈이 보고 서수는 귀가 듣는다.
             # 사용자 지시(2026-08-22): 「첫째 둘째 셋째도 말로 할 거야」.
             # 서수 낱말은 골격을 따른다 — rank 는 «N위», list 는 «첫째/둘째/셋째».
-            if _idx == 0 and not ORDINAL_RE.match(ls[0]):
+            if _panel_off:
+                pass            # 판이 없는 편 — 서수를 요구하지 않는다 (위 _panel_off 주석)
+            elif _idx == 0 and not ORDINAL_RE.match(ls[0]):
                 err.append(f"S24-c 컷{c.get('n')} 호명이 서수로 시작하지 않는다: {ls[0]!r} — "
                            f"«{ordinal_word(kind, c.get('rank'), len(pair))}, » 로 열어라. "
                            f"판은 눈이 보고 서수는 귀가 듣는다 (D3-a · ADR-0044)")
@@ -1339,7 +1354,7 @@ def check(folder):
         _first_of = {}
         for c in ranked:                      # ranked = rank 를 가진 컷 전부(항목당 여러 컷)
             _first_of.setdefault(c.get("rank"), c)
-        for rk, c in sorted(_first_of.items()):
+        for rk, c in sorted(_first_of.items() if not _panel_off else []):
             lab_flat = re.sub(r"\s+", "", str(c.get("label") or ""))
             _vo_raw = "".join(
                 v if isinstance(v, str) else (v or {}).get("text", "")

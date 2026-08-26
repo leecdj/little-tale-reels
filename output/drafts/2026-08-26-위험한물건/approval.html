@@ -1,0 +1,384 @@
+<title>우리 집 위험한 5가지</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#F1F4F0; --surface:#FFFFFF; --sunk:#E7EBE6;
+  --ink:#1A211C; --ink2:#4C574F; --muted:#79857D; --hair:#D3DAD2;
+  --thread:#2F6F5E;      /* 이름표 자수 실 */
+  --zip:#B4552B;         /* 지퍼 주황 — 과금·주의 */
+  --free:#3C7A4B;        /* 0원 */
+  --navy:#2B4667;        /* 사용자 결정 */
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#121714; --surface:#1B221E; --sunk:#232B26;
+    --ink:#E7EDE8; --ink2:#B6C1B9; --muted:#8B978F; --hair:#2E3832;
+    --thread:#63B69C; --zip:#E08356; --free:#68B87C; --navy:#8FB0DA;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#121714; --surface:#1B221E; --sunk:#232B26;
+  --ink:#E7EDE8; --ink2:#B6C1B9; --muted:#8B978F; --hair:#2E3832;
+  --thread:#63B69C; --zip:#E08356; --free:#68B87C; --navy:#8FB0DA;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"IBM Plex Sans KR",-apple-system,system-ui,sans-serif;
+  font-weight:400; line-height:1.72; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:52rem; margin:0 auto; padding:3rem 1.5rem 6rem}
+h1,h2,h3{font-family:"Gowun Batang",serif; text-wrap:balance; margin:0}
+h1{font-size:clamp(1.9rem,5.2vw,2.9rem); font-weight:700; letter-spacing:-.01em; line-height:1.28}
+h2{font-size:1.42rem; font-weight:700; margin:0 0 .2rem}
+h3{font-size:1.06rem; font-weight:700; margin:0 0 .45rem}
+.lab{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.17em;
+     text-transform:uppercase; color:var(--muted); display:block; margin-bottom:.7rem}
+p{margin:0 0 .85rem}
+a{color:var(--thread)}
+
+/* 머리 */
+header{border-bottom:1px solid var(--hair); padding-bottom:1.6rem; margin-bottom:2.6rem}
+.sub{color:var(--ink2); font-size:1.02rem; margin-top:.7rem; max-width:38rem}
+.facts{display:flex; flex-wrap:wrap; gap:.4rem; margin-top:1.2rem}
+.chip{font-family:"IBM Plex Mono",monospace; font-size:.73rem; padding:.24rem .6rem;
+      border:1px solid var(--hair); border-radius:2px; color:var(--ink2); background:var(--surface)}
+.chip.on{border-color:var(--thread); color:var(--thread)}
+.chip.free{border-color:var(--free); color:var(--free)}
+
+/* 블록 */
+section{margin:0 0 3.2rem}
+.card{background:var(--surface); border:1px solid var(--hair); border-radius:3px; padding:1.4rem 1.5rem}
+.note{border-left:3px solid var(--zip); background:var(--sunk); padding:.95rem 1.15rem;
+      border-radius:0 3px 3px 0; font-size:.93rem; color:var(--ink2); margin:1rem 0}
+.note b{color:var(--ink)}
+.note.f{border-left-color:var(--free)}
+
+/* 자막 전문 — 가방에 매달린 이름표 */
+ol.subs{list-style:none; margin:0; padding:0 0 0 1.35rem; border-left:1px solid var(--hair)}
+li.cut{position:relative; padding:.55rem 0 1.15rem}
+li.cut::before{content:""; position:absolute; left:-1.6rem; top:1.05rem;
+  width:.5rem; height:.5rem; border-radius:50%; background:var(--hair)}
+li.cut.item::before{background:var(--thread)}
+.cmeta{display:flex; flex-wrap:wrap; gap:.55rem; align-items:baseline; margin-bottom:.3rem}
+.cn{font-family:"IBM Plex Mono",monospace; font-size:.72rem; color:var(--muted)}
+.ctag{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.08em;
+      color:var(--thread); border:1px solid var(--hair); padding:.05rem .38rem; border-radius:2px}
+.ctime{font-family:"IBM Plex Mono",monospace; font-size:.7rem; color:var(--muted);
+       font-variant-numeric:tabular-nums}
+.cwho{font-size:.72rem; color:var(--muted); margin-left:auto}
+.clines{display:flex; flex-direction:column; gap:.22rem}
+p.ln{margin:0; font-size:1.04rem; color:var(--ink); font-weight:500}
+p.ln::before{content:"「"; color:var(--muted); font-weight:400}
+p.ln::after{content:"」"; color:var(--muted); font-weight:400}
+
+/* 리스트 판 */
+ol.board{list-style:none; margin:.5rem 0 0; padding:0; display:flex; flex-direction:column; gap:.4rem}
+ol.board li{display:flex; gap:.7rem; align-items:baseline; font-size:.98rem}
+.bn{font-family:"IBM Plex Mono",monospace; font-size:.78rem; color:var(--thread);
+    border:1px solid var(--thread); border-radius:2px; min-width:1.35rem; text-align:center;
+    line-height:1.4; flex:none}
+
+/* 표 */
+.tblwrap{overflow-x:auto; margin:.6rem 0 0}
+table{border-collapse:collapse; width:100%; font-size:.92rem; min-width:32rem}
+th,td{text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--hair); vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.1em;
+   text-transform:uppercase; color:var(--muted); font-weight:500}
+td.q{color:var(--muted); white-space:nowrap; font-family:"IBM Plex Mono",monospace; font-size:.75rem}
+
+/* 훅 두 벌 */
+.hooks{display:grid; gap:.9rem; grid-template-columns:1fr}
+@media(min-width:44rem){.hooks{grid-template-columns:1fr 1fr}}
+.hook{border:1px solid var(--hair); border-radius:3px; padding:1rem 1.1rem; background:var(--surface)}
+.hook.kept{border-color:var(--thread)}
+.hook .st{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.14em;
+          text-transform:uppercase; margin-bottom:.55rem; display:block}
+.hook.kept .st{color:var(--thread)} .hook.cut .st{color:var(--muted)}
+.hook .why{font-size:.88rem; color:var(--ink2); margin:.6rem 0 0}
+
+/* 선택지 */
+.opts{display:flex; flex-direction:column; gap:.7rem; margin-top:.9rem}
+label.opt{display:flex; gap:.85rem; align-items:flex-start; background:var(--surface);
+  border:1px solid var(--hair); border-radius:3px; padding:1rem 1.15rem; cursor:pointer;
+  transition:border-color .14s, background .14s}
+label.opt:hover{border-color:var(--navy)}
+label.opt:focus-within{outline:2px solid var(--navy); outline-offset:2px}
+label.opt input{margin:.35rem 0 0; accent-color:var(--navy); flex:none; width:1rem; height:1rem}
+label.opt.sel{border-color:var(--navy); background:var(--sunk)}
+.opt .t{font-weight:600; font-size:1.02rem; display:block}
+.opt .d{font-size:.88rem; color:var(--ink2); margin-top:.25rem}
+.opt .c{font-family:"IBM Plex Mono",monospace; font-size:.7rem; margin-top:.4rem; display:block}
+.opt .c.free{color:var(--free)} .opt .c.pay{color:var(--zip)}
+#status{margin-top:1.1rem; font-family:"IBM Plex Mono",monospace; font-size:.8rem;
+        color:var(--muted); min-height:1.4rem}
+#status.ok{color:var(--free)}
+
+ul.plain{margin:.3rem 0 0; padding-left:1.15rem}
+ul.plain li{margin-bottom:.35rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="lab">게이트 ①-A · 대본 승인</span>
+  <h1>우리 집 위험한 5가지</h1>
+  <p class="sub">위험한 물건 다섯이 1인칭으로 «저를 이렇게 두지 마세요»라고 부탁합니다.
+     원본의 <b>구조와 대사 골격을 그대로</b> 두고, 신생아 용품 다섯을 <b>4~8세 위험 물건 다섯</b>으로 갈았습니다.
+     길이도 43.58초 그대로입니다.</p>
+  <div class="facts">
+    <span class="chip on">F3 · 벤치마크 이식</span>
+    <span class="chip">43.58초 / 상한 50초</span>
+    <span class="chip">컷 13 · 자막 25줄</span>
+    <span class="chip">서수 없음 · 판 없음</span>
+    <span class="chip free">여기까지 0원</span>
+  </div>
+</header>
+
+<section>
+  <span class="lab">① 과녁</span>
+  <h2>지금 정하는 것은 «물건 다섯과 그 대사»입니다</h2>
+  <p>구조는 원본이 정했습니다. 이 자리에서 정할 것은 <b>어떤 물건 다섯을 세울지</b>와
+     <b>물건이 뭐라고 말할지</b>입니다.</p>
+  <div class="note f"><b>비용 경계.</b> 지금 고치면 <b>0원</b>입니다. 승인 뒤에는 항목당 그림 1장(총 6장)을 사고,
+     거기서 물건이 바뀌면 그림을 다시 삽니다 — 지난 재고에서 반려 34건 중 <b>12건(35%)</b>이
+     «대본이 그림 뒤에 바뀐 것»이었습니다.</div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 자막 전문</span>
+  <h2>시청자가 받는 전부</h2>
+  <p>릴스는 무음으로 재생됩니다. 아래 25줄이 <b>화면에 나가는 글 전부</b>입니다.
+     원본과 같은 4문 뼈대입니다 — <b>자기소개 → 금지 → 이유 → 대안</b>.</p>
+  <ol class="subs"><li class="cut"><div class="cmeta"><span class="cn">컷 0</span><span class="ctag">훅</span><span class="ctime">0.0s · 4.56초</span><span class="cwho">밀리 · 엄마</span></div><div class="clines"><p class="ln">그거 아세요? 저 여섯 살인데요</p><p class="ln">우리 집에 위험한 게 5가지 있어요</p></div></li><li class="cut"><div class="cmeta"><span class="cn">컷 1</span><span class="ctag">약속</span><span class="ctime">4.6s · 2.41초</span><span class="cwho">밀리</span></div><div class="clines"><p class="ln">마지막 다섯째는 지금 거실에 있어요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 2</span><span class="ctag">본문 · 물건 1</span><span class="ctime">7.0s · 3.04초</span><span class="cwho">미니컵 젤리</span></div><div class="clines"><p class="ln">저 미니컵 젤리인데요</p><p class="ln">저를 통째로 주지 마세요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 3</span><span class="ctag">본문 · 물건 1</span><span class="ctime">10.0s · 2.92초</span><span class="cwho">미니컵 젤리</span></div><div class="clines"><p class="ln">밑이 좁아서 쑥 넘어가요</p><p class="ln">위쪽이 목에 걸려요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 4</span><span class="ctag">본문 · 물건 2</span><span class="ctime">12.9s · 2.92초</span><span class="cwho">개구리알</span></div><div class="clines"><p class="ln">저 개구리알인데요</p><p class="ln">저를 물놀이에 주지 마세요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 5</span><span class="ctag">본문 · 물건 2</span><span class="ctime">15.8s · 3.3초</span><span class="cwho">개구리알</span></div><div class="clines"><p class="ln">물을 먹으면 백 배로 커지니까</p><p class="ln">몸속에서도 부풀어요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 6</span><span class="ctag">본문 · 물건 3</span><span class="ctime">19.1s · 3.04초</span><span class="cwho">세제 캡슐</span></div><div class="clines"><p class="ln">저 세제 캡슐인데요</p><p class="ln">저를 눈높이에 두지 마세요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 7</span><span class="ctag">본문 · 물건 3</span><span class="ctime">22.2s · 3.55초</span><span class="cwho">세제 캡슐</span></div><div class="clines"><p class="ln">사탕처럼 생겨서 만지거든요</p><p class="ln">터지면 눈이 화상을 입어요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 8</span><span class="ctag">본문 · 물건 4</span><span class="ctime">25.7s · 3.17초</span><span class="cwho">자석 블록</span></div><div class="clines"><p class="ln">저 자석 블록인데요</p><p class="ln">깨진 저를 그냥 두지 마세요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 9</span><span class="ctag">본문 · 물건 4</span><span class="ctime">28.9s · 2.41초</span><span class="cwho">자석 블록</span></div><div class="clines"><p class="ln">자석 둘이 붙으니까</p><p class="ln">장을 끼고 뚫어요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 10</span><span class="ctag">본문 · 물건 5</span><span class="ctime">31.3s · 3.17초</span><span class="cwho">동전 배터리</span></div><div class="clines"><p class="ln">저 동전 배터리인데요</p><p class="ln">저를 손 닿게 두지 마세요</p></div></li><li class="cut item"><div class="cmeta"><span class="cn">컷 11</span><span class="ctag">본문 · 물건 5</span><span class="ctime">34.5s · 3.93초</span><span class="cwho">동전 배터리</span></div><div class="clines"><p class="ln">침에 닿아서 2시간이면 식도가 녹아요</p><p class="ln">칸을 꼭 잠가 주세요</p></div></li><li class="cut"><div class="cmeta"><span class="cn">컷 12</span><span class="ctag">본문</span><span class="ctime">38.4s · 2.66초</span><span class="cwho">밀리 · 엄마</span></div><div class="clines"><p class="ln">몇 개가 집에 있어요?</p><p class="ln">오늘 밤 찾으세요</p></div></li></ol>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 물건 다섯</span>
+  <h2>약한 것에서 센 것으로 올립니다</h2>
+  <div class="tblwrap"><table>
+    <tr><th>#</th><th>물건</th><th>왜 이 물건인가 (근거는 원장에 적재)</th></tr>
+    <tr><td class="q">1</td><td>미니컵 젤리</td>
+        <td>밑이 좁아 쉽게 넘어가고 위쪽이 걸린다. 한국소비자원 CISS 이물질 삼킴 4,113건 중
+            <b>67.6%가 7세 이하</b>.</td></tr>
+    <tr><td class="q">2</td><td>개구리알 (워터비즈)</td>
+        <td>물을 먹으면 부피가 <b>백 배 이상</b> 커진다. 2017~2023 미국 응급실 1만 2천 명 이상,
+            2023-09 리콜(10개월 아이 사망 1건).</td></tr>
+    <tr><td class="q">3</td><td>액상 세제 캡슐</td>
+        <td>3~4세의 «눈» 화학화상이 2012년 12건 → 2015년 <b>480건</b>(40배). 그 나이대 화학성 눈 부상의 26%.
+            사탕처럼 보이는 게 원인으로 지목된다.</td></tr>
+    <tr><td class="q">4</td><td>깨진 자석 블록</td>
+        <td><b>둘 이상</b>이면 장을 사이에 끼고 붙어 천공·염전. CPSC 가 아는 사망 7건(2005년 이후).</td></tr>
+    <tr><td class="q">5</td><td>동전 배터리 <span class="ctime">페이오프</span></td>
+        <td>침이 전류를 만들어 <b>2시간 안에</b> 조직이 녹는다. 미국 응급실은 <b>75분마다</b>
+            배터리 관련 소아 환자를 받는다.</td></tr>
+  </table></div>
+  <div class="note"><b>다섯 줄 전부 <code>docs/EXTERNAL-FACTS.md</code> 에 적재했습니다</b> —
+     출처·확인일·만료일과 함께요. 연구 카드는 없지만 근거는 있습니다(절대룰 7).</div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 조심한 자리</span>
+  <h2>자극적으로 가되, 과장은 안 했습니다</h2>
+  <div class="card">
+    <ul class="plain">
+      <li><b>자석은 «둘 이상»이 조건입니다.</b> 한 개는 대개 지나갑니다 —
+          「자석을 삼키면 장을 뚫어요」로 줄이면 과장이라, 자막을 「자석 둘이 붙으니까」로 썼습니다.</li>
+      <li><b>연령 수치를 자막에 넣지 않았습니다.</b> 배터리 84%(5세 이하)·세제 캡슐(3~4세)·젤리 삼킴
+          상위 연령(1세·0세·2세)은 전부 우리 타겟의 <b>아래쪽만</b> 겹칩니다. 그래서 화면에서는
+          <b>기전만</b> 말합니다 — 「4~8세가 제일 위험하다」는 말은 <b>틀립니다.</b></li>
+      <li><b>다섯 항목 모두 «대안»으로 닫습니다.</b> 원본과 같은 4문 뼈대이고, 이게 공포 마케팅과
+          안전 정보를 가르는 선입니다 — 겁만 주고 끝내지 않습니다.</li>
+      <li>🔴 이 편은 <b>공포 프레이밍을 씁니다.</b> 앞선 편들에서는 버리던 장치인데, 이번엔 원본의
+          장치이고 「자극적으로 바이럴」이 지시라서 그대로 가져왔습니다. 알고 넘기는 자리입니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 훅 두 벌</span>
+  <h2>고른 쪽과 버린 쪽</h2>
+  <div class="hooks">
+    <div class="hook kept">
+      <span class="st">고른 쪽 · open-knowq</span>
+      <p class="ln">그거 아세요? 저 여섯 살인데요</p>
+      <p class="ln">우리 집에 위험한 게 5가지 있어요</p>
+      <p class="why">원본의 훅 문형 그대로입니다(「그거 아세요? / 저 신생아인데요」 0.0~2.4s).
+         당사자가 자기를 소개하고 곧바로 개수를 걸어, 뒤에 물건 다섯이 같은 문형을 이어받습니다.</p>
+    </div>
+    <div class="hook cut">
+      <span class="st">버린 쪽 · absolute-list</span>
+      <p class="ln">4살 넘으면 괜찮다고 생각한 물건</p>
+      <p class="ln">절대 아닌 게 5가지 있어요</p>
+      <p class="why">통념 꺾기로 열면 낙차는 더 큽니다. 다만 <b>화자가 해설자로 굳습니다</b> —
+         컷 2에서 젤리가 「저 미니컵 젤리인데요」로 말할 때 목소리가 갈립니다.
+         원본이 아기로 열고 물건으로 잇는 이유가 그것입니다.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 내용 3문</span>
+  <h2>«볼 이유»는 기계가 못 봅니다</h2>
+  <div class="tblwrap"><table>
+    <tr><th>#</th><th>질문</th><th>이 편의 답</th></tr>
+    <tr><td class="q">Q1</td><td>부모가 새로 알게 되는 것 한 줄</td>
+        <td>동전 배터리는 삼킨 뒤 <b>2시간</b> 안에 식도가 녹기 시작한다 — 증상이 없어도 응급이다.</td></tr>
+    <tr><td class="q">Q2</td><td>그 줄이 몇 번 컷 자막에 있나</td>
+        <td>컷 11 — 「침에 닿아서 2시간이면 식도가 녹아요」. 근거표에만 있는 게 아니라 <b>화면에 나갑니다.</b></td></tr>
+    <tr><td class="q">Q3</td><td>배우자에게 보내는 이유 — 거울인가 밀도인가</td>
+        <td><b>밀도</b>입니다. 「우리 집에 저거 있다」를 확인시키려고 보냅니다 —
+            거실 탁자·물놀이 통·세탁실 선반이 전부 실제 자리입니다.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 소견</span>
+  <h2>규칙 밖에서 제일 센 자리</h2>
+  <div class="card">
+    <h3>동전 배터리가 «차분하게» 위협합니다</h3>
+    <p>원본은 마지막 항목(꿀)을 <b>화난 눈썹</b>으로 연기합니다. 우리는 뒤집었습니다 —
+       가장 작은 물건이 <b>눈을 가늘게 뜨고 한 팔을 천천히 들어</b> 화면 밖을 가리킵니다.
+       다섯 중 넷이 놀라거나 울먹이는데 마지막 하나만 조용합니다. 그 온도 차이가 마지막 3초를 잡습니다.</p>
+    <ul class="plain">
+      <li><b>누구나 테스트(H1)</b> — 통과. 고유명 없이 성립합니다.</li>
+      <li><b>이동성 테스트(D5)</b> — 통과. 물건 1인칭 + 밀리가 계정 서명입니다.</li>
+      <li><b>낙차</b> — 세제 캡슐의 「사탕처럼 생겨서 만지거든요」. 부모가 아는 모양과 결과 사이가 벌어집니다.</li>
+      <li>🔴 이 소견은 <b>제가 쓴 것</b>입니다 — 이 세션에서는 심판 서브에이전트를 부르지 않았습니다.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 원본 대조</span>
+  <h2>구조는 손대지 않았습니다</h2>
+  <div class="tblwrap"><table>
+    <tr><th>원본 (43.58초 · ♡N)</th><th>우리</th></tr>
+    <tr><td>아기 → 향수 → 물티슈 → 베개 → 꿀 → 아기</td>
+        <td>밀리 → 젤리 → 개구리알 → 세제 캡슐 → 자석 → 배터리 → 밀리</td></tr>
+    <tr><td>「저 향수인데요! / 아기 옆에서 저 뿌리지 마세요! / 호흡기 자극해서 천식 올 수 있어요! /
+            엄마 아빠도 금지예요!」</td>
+        <td>「저 세제 캡슐인데요 / 저를 눈높이에 두지 마세요 / 사탕처럼 생겨서 만지거든요 /
+            터지면 눈이 화상을 입어요」</td></tr>
+    <tr><td>리스트 판 없음 · 서수 안 부름 <span class="ctime">항목 구분 = 물건이 바뀌는 것</span></td>
+        <td>같음 — <code>listPanel: off</code>. 서수를 끼우면 신호가 두 벌이 됩니다.</td></tr>
+    <tr><td>컷 밀도 0.138/초 — 항목당 장면 하나, 카메라만 움직임</td>
+        <td>같음 — <code>clipMotion: still</code></td></tr>
+    <tr><td>「이런 꿀팁 매일 받고 싶으면 / 구독 눌러 주세요」 <span class="ctime">21s 중간 CTA</span></td>
+        <td><b>버림</b> — CTA는 맨 끝 2개까지(절대룰 3)</td></tr>
+    <tr><td>명사형 종결 우세 · 「구독」</td>
+        <td><b>버림</b> — 해요체 하나로 · 「팔로우」</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 — 계약</span>
+  <h2>기계는 통과했습니다</h2>
+  <p><code>✓ 계약 통과 · 43.58 / 50.0초 · 장면 13컷 · 자막 25장(1종) · 형식 F3 · 화자 child · CTA R1</code></p>
+  <div class="note"><b>게이트 넘김 1건 — S6 훅 3초.</b>
+     훅 컷이 <b>4.56초</b>입니다(기준 3초 · 음성판이라 계약은 경고만 냅니다).<br>
+     · <b>넘는 것</b> — S6(훅 3초 상한)<br>
+     · <b>장점</b> — 원본의 입구 문형이 살아 있습니다. 원본도 훅 구간이 0~8.4초입니다.<br>
+     · <b>되돌리기</b> — 둘째 줄을 빼면 약 2.3초. <b>0원</b>, 계약 재실행 한 번.</div>
+  <div class="note"><b>계약을 세 자리 열었습니다</b>(ADR-0082).
+     <code>meta.props</code> — 말하는 물건은 편 단위 캐스팅(S30이 고정 배우 5인만 받았습니다).
+     <code>meta.noResearch</code> — 연구 구간 편 단위 예외.
+     <code>listPanel: off</code> — 판이 없으면 «판과 맞추는» 규칙(서수·호명=판 글귀)이 성립하지 않습니다.
+     세 자리 다 기본값은 그대로입니다 — 규칙을 지우면 다음 편이 소리 없이 빠집니다.</div>
+</section>
+
+<section>
+  <span class="lab">③ 선택지</span>
+  <h2>어떻게 갈까요</h2>
+  <p>클릭하면 바로 저장됩니다. 워딩만 고치실 거면 <b>교정 책상</b>에서 칸을 직접 고쳐 주세요.</p>
+  <div class="opts" id="opts">
+    <label class="opt"><input type="radio" name="go" value="as-is">
+      <span><span class="t">이대로 간다 — 그림을 굽는다</span>
+      <span class="d">항목당 그림 1장(총 6장) + 정지 클립. 물건은 참조 시트가 없어 항목 안에서만 쓰입니다.</span>
+      <span class="c pay">여기서부터 과금 — 그림 ≈ 6장</span></span></label>
+
+    <label class="opt"><input type="radio" name="go" value="copydesk">
+      <span><span class="t">워딩을 고친 뒤에 간다</span>
+      <span class="d">교정 책상에서 칸을 고치시면 그대로 적용하고 계약을 다시 돌립니다.</span>
+      <span class="c free">0원 · 왕복은 몇 번이어도 됩니다</span></span></label>
+
+    <label class="opt"><input type="radio" name="go" value="items">
+      <span><span class="t">물건을 바꾼다</span>
+      <span class="d">다섯 중 갈아치울 것을 알려 주세요. 후보로 킥보드 헬멧·트램폴린·블라인드 줄·전동 킥보드가 있습니다.</span>
+      <span class="c free">0원 · 근거부터 다시 찾습니다</span></span></label>
+
+    <label class="opt"><input type="radio" name="go" value="hook3">
+      <span><span class="t">훅을 3초로 줄인다</span>
+      <span class="d">S6을 지킵니다. 둘째 줄을 빼면 2.3초 — 다만 개수 예고(«5가지»)가 자막에서 사라집니다.</span>
+      <span class="c free">0원 · 계약 재실행</span></span></label>
+  </div>
+  <div id="status">아직 고르지 않으셨습니다.</div>
+</section>
+
+<section>
+  <span class="lab">④ 다음 일</span>
+  <h2>고르시면 이어지는 것</h2>
+  <ul class="plain">
+    <li><b>이대로 간다</b> → 스토리보드 렌더(게이트 ①-B) → 물건 <b>한 장 먼저</b> 굽고 확인 → 나머지 →
+        클립 관문 → 음성 원테이크 → 합성 → mp4.</li>
+    <li><b>워딩 고치기</b> → 고친 칸을 적용 → 계약 재실행 → 이 페이지를 같은 링크로 다시 올립니다.</li>
+    <li><b>물건 바꾸기</b> → 근거를 먼저 찾아 원장에 적재하고, 그다음 대사를 씁니다.</li>
+    <li>어느 쪽이든 <b>그림을 굽기 전에</b> 연기 스크립트(<code>actscript.md</code>)를 같이 보내 드립니다 —
+        물건마다 눈썹·입·팔이 무엇을 하는지 적혀 있습니다.</li>
+  </ul>
+</section>
+</div>
+
+<script type="application/json" id="lt-state">{"choice":null}</script>
+<script>
+(function(){
+  var DEFAULT_STATUS = "아직 고르지 않으셨습니다.";
+  var NAMES = {"as-is":"이대로 간다 — 그림을 굽는다","copydesk":"워딩을 고친 뒤에 간다",
+               "items":"물건을 바꾼다","hook3":"훅을 3초로 줄인다"};
+  function readState(){
+    try { return JSON.parse(document.getElementById("lt-state").textContent) || {}; }
+    catch(e){ return {}; }
+  }
+  function paint(st){
+    var s = document.getElementById("status");
+    document.querySelectorAll("#opts input").forEach(function(i){
+      var on = i.value === st.choice;
+      i.checked = on;
+      i.closest("label").classList.toggle("sel", on);
+    });
+    if (st.choice && NAMES[st.choice]) {
+      s.textContent = "저장됨 ✓ — 선택: " + NAMES[st.choice];
+      s.classList.add("ok");
+    } else {
+      s.textContent = DEFAULT_STATUS;
+      s.classList.remove("ok");
+    }
+  }
+  // 게시할 문서를 «다시 만든다» — 살아 있는 DOM 을 그대로 굽지 않는다.
+  // 바뀔 수 있는 자리(선택 표시·상태 줄)를 원본 상태로 되돌린 사본에 새 상태만 심는다.
+  function docFor(st){
+    var c = document.documentElement.cloneNode(true);
+    c.querySelectorAll("#opts input").forEach(function(i){
+      i.removeAttribute("checked");
+      i.closest("label").classList.remove("sel");
+    });
+    var s = c.querySelector("#status");
+    if (s){ s.textContent = DEFAULT_STATUS; s.classList.remove("ok"); }
+    var j = c.querySelector("#lt-state");
+    if (j) j.textContent = JSON.stringify(st);
+    return "<!doctype html>" + c.outerHTML;
+  }
+  paint(readState());
+  var api = null;
+  if (window.claude && window.claude.use) {
+    window.claude.use("artifact").then(function(a){ api = a; }).catch(function(){});
+  }
+  document.getElementById("opts").addEventListener("change", function(e){
+    if (!e.target.name) return;
+    var st = { choice: e.target.value };
+    document.getElementById("lt-state").textContent = JSON.stringify(st);
+    paint(st);
+    if (api) api.publish(docFor(st)).catch(function(){});
+  });
+})();
+</script>
