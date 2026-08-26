@@ -1,0 +1,99 @@
+{
+ "slots": {
+  "t": {
+   "x0": 88,
+   "x1": 992,
+   "edge": 240,
+   "anchor": "t"
+  },
+  "tl": {
+   "x0": 88,
+   "x1": 848,
+   "edge": 280,
+   "anchor": "t"
+  },
+  "tr": {
+   "x0": 232,
+   "x1": 992,
+   "edge": 280,
+   "anchor": "t"
+  },
+  "ml": {
+   "x0": 88,
+   "x1": 648,
+   "edge": 729,
+   "anchor": "t"
+  },
+  "mr": {
+   "x0": 440,
+   "x1": 992,
+   "edge": 729,
+   "anchor": "t"
+  },
+  "bl": {
+   "x0": 88,
+   "x1": 648,
+   "edge": 470,
+   "anchor": "b"
+  },
+  "br": {
+   "x0": 162,
+   "x1": 992,
+   "edge": 356,
+   "anchor": "b"
+  },
+  "b": {
+   "x0": 88,
+   "x1": 992,
+   "edge": 368,
+   "anchor": "b"
+  }
+ },
+ "rows": [
+  {
+   "i": 0,
+   "at": "tr",
+   "ground": "light",
+   "veil": null,
+   "mean": 0.4233,
+   "busy": 0.0062,
+   "px": 92,
+   "top": 420,
+   "contrast": 7.4,
+   "boxW": 760,
+   "face": 0.0038,
+   "considered": [
+    {
+     "at": "tr",
+     "busy": 0.0062,
+     "mean": 0.4233,
+     "px": 92,
+     "face": 0.0038
+    },
+    {
+     "at": "t",
+     "busy": 0.0065,
+     "mean": 0.4181,
+     "px": 92,
+     "face": 0.0047
+    },
+    {
+     "at": "tl",
+     "busy": 0.0065,
+     "mean": 0.4168,
+     "px": 92,
+     "face": 0.0052
+    }
+   ],
+   "fontSizes": [
+    "92px"
+   ]
+  }
+ ],
+ "thresholds": {
+  "dark": 0.22,
+  "light": 0.42,
+  "minPx": 62,
+  "maxPx": 92
+ }
+}
