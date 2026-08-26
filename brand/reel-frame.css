@@ -330,6 +330,20 @@
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
   text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
+/* 🔴 **제목 뒤에만 한 겹 더 깐다** (2026-08-26 사용자 「훅 섬네일에서 글자 뒤에 배경이
+   너무 흐려, 더 짙게 해 더 잘 보이도록」).
+   전면 스크림(.58)은 화면 전체에 같은 두께라 **밝은 자리에서 진다** — 이 편은 코랄
+   «진짜 이유» 가 하필 노란 우비 위에 앉아 커버에서 대비가 제일 약한 칸이었다.
+   전면 스크림을 올려서 풀면 안 된다: 그러면 그림 전체가 죽고, 그건 이미 한 번
+   되돌아온 길이다(위 `.ov` 의 .58 → .30 — 「너무 흐려서 그림이 안 보여」).
+   그래서 **글자가 있는 띠만** 더 어둡게 한다. 얼굴·소품은 .58 그대로 남는다.
+   `.t` 에 붙였으므로 제목이 어디에 앉든 따라간다 — `.covb` 는 위(top:40cqw),
+   `.bigt` 는 세로 중앙이다. 띠는 화면 폭을 꽉 채우고(100cqw) 위아래로만 흐려져서
+   «네모 판을 덧댄» 티가 안 난다. 판(`.lst` z3)은 이 띠 위에 있어 안 어두워진다. */
+.frame.v .t::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:50%;transform:translateX(-50%);width:100cqw;top:-12cqw;bottom:-12cqw;
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.62) 24%,
+                             rgba(23,19,31,.62) 76%,rgba(23,19,31,0) 100%)}
 .frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
 .frame.v .b{position:relative;z-index:2;margin-top:4cqw;

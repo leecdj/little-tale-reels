@@ -18,11 +18,15 @@
 #   ./scripts/branch-start.sh feat/무엇을-한다            # 워크트리 없이 현재 체크아웃에서
 #   ./scripts/branch-start.sh feat/무엇을-한다 --worktree # 격리해서 (권장 · 세션이 여럿일 때)
 #
+# 🔴 `--worktree` 는 본 체크아웃의 `.env` 를 새 워크트리에 **링크로 잇는다.**
+#    안 이으면 새 워크트리엔 API 키가 하나도 없다 — 아래 §.env 참고 (2026-08-26).
+#
 # 🔴 워크트리는 **레포 안** `.claude/worktrees/` 에 판다. 밖에 파면 레포의
 #    `.claude/settings.json`·훅이 안 걸린다 — 2026-08-25 에 `git add -A` 금지가 그렇게 뚫렸다.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
+ROOT_DIR="$PWD"
 
 NAME="${1:-}"
 MODE="${2:-}"
@@ -87,6 +91,12 @@ if [ "$MODE" = "--worktree" ]; then
   WT=".claude/worktrees/$(basename "$NAME")"
   if [ -e "$WT" ]; then echo "❌ $WT 가 이미 있습니다"; exit 1; fi
   git worktree add "$WT" -b "$NAME" "$BASE"
+
+  # 🔴 `.env` 를 잇는다 — 안 이으면 새 워크트리엔 API 키가 하나도 없다 (2026-08-26).
+  #    판정은 `_link-env.sh` 한 곳에만 있다 (`worktree-attach.sh` 도 같은 걸 쓴다).
+  . "$ROOT_DIR/scripts/_link-env.sh"
+  lt_link_env "$WT"
+
   echo
   echo "✅ 워크트리 $WT · 브랜치 $NAME (base = $BASE)"
   echo "   👤 다음: cd $WT"

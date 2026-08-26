@@ -14,13 +14,15 @@
 """
 import json
 import os
-import shlex
 import subprocess
 import sys
 
-SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n", ";;"}
-# git 전역 옵션 중 «값을 하나 더 먹는» 것들 — 서브커맨드를 찾을 때 건너뛴다
-GLOBAL_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+# 🔴 셸 명령 읽기는 `_git_cmd.py` 한 곳에만 있다 (2026-08-26 에 뺐다).
+#    `guard-worktree-add.py` 가 같은 파서를 필요로 했는데, 복사하면 한쪽만 고치는
+#    사고가 난다 — §「세션이 여럿이다」 9 가 적어 둔 병이다.
+#    같이 얻은 것: `walk()` 는 `cd <워크트리> && git ...` 도 따라간다(§8 실측 함정).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _git_cmd import walk  # noqa: E402
 
 
 def allow():
@@ -36,48 +38,6 @@ def deny(reason):
         }
     }, ensure_ascii=False))
     sys.exit(0)
-
-
-def tokenize(command):
-    """`;` `&&` `|` 를 독립 토큰으로 끊어서 돌려준다. 못 읽으면 None."""
-    try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        return list(lexer)
-    except ValueError:
-        return None
-
-
-def segments(tokens):
-    """구분자 기준으로 «명령 하나»씩 자른다."""
-    out, cur = [], []
-    for tok in tokens:
-        if tok in SEPARATORS or (tok and set(tok) <= {";", "&", "|"}):
-            out.append(cur)
-            cur = []
-        else:
-            cur.append(tok)
-    out.append(cur)
-    return [s for s in out if s]
-
-
-def parse_git(segment):
-    """(서브커맨드, 뒤 인자들, -C 로 지정된 디렉터리) — git 명령이 아니면 (None, [], None)."""
-    if not segment or os.path.basename(segment[0]) != "git":
-        return None, [], None
-    chdir, i = None, 1
-    while i < len(segment):
-        tok = segment[i]
-        if tok in GLOBAL_OPTS_WITH_VALUE:
-            if tok == "-C" and i + 1 < len(segment):
-                chdir = segment[i + 1]
-            i += 2
-            continue
-        if tok.startswith("-"):
-            i += 1
-            continue
-        return tok, segment[i + 1:], chdir
-    return None, [], chdir
 
 
 def add_pathspecs(args):
@@ -116,16 +76,8 @@ def main():
         allow()
 
     base_cwd = payload.get("cwd") or os.getcwd()
-    tokens = tokenize(command)
-    if tokens is None:
-        allow()
 
-    for segment in segments(tokens):
-        sub, args, chdir = parse_git(segment)
-        if sub is None:
-            continue
-        cwd = os.path.join(base_cwd, chdir) if chdir else base_cwd
-
+    for sub, args, cwd in walk(command, base_cwd):
         if sub == "add":
             dirs = []
             for spec in add_pathspecs(args):
