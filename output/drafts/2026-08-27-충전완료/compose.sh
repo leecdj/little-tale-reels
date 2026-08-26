@@ -87,7 +87,7 @@ ffmpeg -y -v error \
 [4:a]volume=0.80,adelay=4750|4750[s4];\
 [5:a]volume=0.85,adelay=7350|7350[s5];\
 [6:a]volume=0.70,adelay=8450|8450[s6];\
-[7:a]volume=0.85,adelay=8600|8600[s7];\
+[7:a]volume=1.15,adelay=8600|8600[s7];\
 [8:a]volume=0.75,adelay=9000|9000[s8];\
 [bgm][s1][s2][s3][s4][s5][s6][s7][s8]amix=inputs=9:normalize=0:dropout_transition=0,\
 alimiter=limit=0.95,aresample=48000[a]" \

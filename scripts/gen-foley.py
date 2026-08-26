@@ -122,6 +122,11 @@ def charge(out):
     """충전 차임 — 낮은 펄스 4번(«차오른다») 뒤 5음 상승 + 반짝임.
 
     🔴 상승이 이 편의 페이오프다. 마지막 음을 제일 밝고 길게 두고 잔향을 남긴다.
+
+    🔴 볼륨을 한 번 올렸다 (2026-08-27). 첫 판은 최대 −22.7dB 로 **효과음 중 제일 조용했고**,
+       같은 구간에 아빠 웃음(−1.1dB)과 배경음악이 겹쳐서 페이오프가 묻힐 값이었다.
+       사인파 합성은 «귀로 크게 들리는 정도»가 파형 진폭과 안 맞는다 — 순음이라 같은 dB 에서
+       노이즈·목소리보다 작게 들린다. 잴 때 다른 효과음과 **나란히 놓고** 본다.
     """
     pulses = [(0.00, 180), (0.16, 200), (0.32, 220), (0.48, 245)]
     notes = [(0.62, 523.25), (0.74, 659.25), (0.86, 783.99),
@@ -130,7 +135,7 @@ def charge(out):
     for i, (at, f) in enumerate(pulses):
         srcs.append(_sine(f, 0.13))
         parts.append(f"[{i}:a]afade=t=out:st=0.02:d=0.11,"
-                     f"adelay={int(at*1000)},volume=0.30[p{i}]")
+                     f"adelay={int(at*1000)},volume=0.45[p{i}]")
         labels.append(f"[p{i}]")
     off = len(pulses)
     for i, (at, f) in enumerate(notes):
@@ -138,13 +143,13 @@ def charge(out):
         d = 0.85 if last else 0.32
         srcs.append(_sine(f, d))
         parts.append(f"[{off+i}:a]afade=t=out:st=0.05:d={d-0.05:.2f},"
-                     f"adelay={int(at*1000)},volume={0.42 if last else 0.30}[n{i}]")
+                     f"adelay={int(at*1000)},volume={0.80 if last else 0.58}[n{i}]")
         labels.append(f"[n{i}]")
     # 반짝임 — 마지막 음 위에 얹는 아주 짧은 고역 알갱이들
     srcs.append(_noise(0.60))
     parts.append(f"[{len(srcs)-1}:a]highpass=f=6000,"
                  f"afade=t=in:st=0:d=0.05,afade=t=out:st=0.20:d=0.40,"
-                 f"adelay={int(1.10*1000)},volume=0.10[shimmer]")
+                 f"adelay={int(1.10*1000)},volume=0.20[shimmer]")
     labels.append("[shimmer]")
     _make(out, srcs,
           ";".join(parts) + ";" + "".join(labels)
