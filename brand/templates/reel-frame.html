@@ -372,7 +372,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   if (MOUTH) {
     document.getElementById("stage").innerHTML =
       `<div class="frame s rc mouthonly">` +
-      `<img class="tchr" src="../assets/character/${TCHR === "3d" ? "3d/" : ""}teacher-bust-${MOUTH}.png" alt=""></div>`;
+      `<img class="tchr${TCHR === "3d" ? " t3d" : ""}" src="../assets/character/${TCHR === "3d" ? "3d/" : ""}teacher-bust-${MOUTH}.png" alt=""></div>`;
     return;
   }
 
