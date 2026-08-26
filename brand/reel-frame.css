@@ -335,7 +335,10 @@
   align-items:center;justify-content:center;padding:0}
 .frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* 어두운 판 — 그림 위에서 흰 글씨가 어떤 장면에서도 읽히게 한다(제목 띠와 같은 이유) */
-.frame.v::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.58)}
+/* 🔴 편 단위 손잡이 (2026-08-27 · `meta.coverScrim`) — 기본값 .58 그대로다.
+   0 으로 주면 커버 사진이 안 죽고, 제목은 아래 `.t::before` 한 겹과 테두리가 지킨다. */
+.frame.v::after{content:"";position:absolute;inset:0;
+  background:var(--cover-scrim,rgba(23,19,31,.58))}
 .frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
@@ -352,8 +355,8 @@
    «네모 판을 덧댄» 티가 안 난다. 판(`.lst` z3)은 이 띠 위에 있어 안 어두워진다. */
 .frame.v .t::before{content:"";position:absolute;z-index:-1;pointer-events:none;
   left:50%;transform:translateX(-50%);width:100cqw;top:-12cqw;bottom:-12cqw;
-  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.62) 24%,
-                             rgba(23,19,31,.62) 76%,rgba(23,19,31,0) 100%)}
+  background:linear-gradient(rgba(23,19,31,0) 0%,var(--cover-tband,rgba(23,19,31,.62)) 24%,
+                             var(--cover-tband,rgba(23,19,31,.62)) 76%,rgba(23,19,31,0) 100%)}
 .frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
 .frame.v .b{position:relative;z-index:2;margin-top:4cqw;
@@ -707,3 +710,15 @@
 .tease .tk{flex:1;height:3.1cqw;background:#F0EAE2;border-radius:99px}
 .tease .tb b{font-family:var(--font-display);font-size:3.8cqw;color:#D65A34;
   min-width:4cqw;text-align:center}
+
+
+/* ── 🔴 커버를 «띠 구조»로 (`meta.coverStyle:"band"` · 2026-08-27) ──────────────
+   사용자 확정: 「cover hook 은 첨부의 장면으로 해서 **제목 크게 딱 뛰게**」.
+   기본 커버(`.frame.v`)는 제목이 세로 중앙이라 장면의 주인공을 덮는다 — 이 편에서
+   상자(치워야 할 물건들)가 가려졌다. 띠로 올리면 장면이 온전하고, 프로필 그리드
+   타일에서도 제목이 위에 서서 크롭을 견딘다.
+   🔴 글자만 키운다 — 본문 띠(11.05cqw)보다 한 단 위로. 커버는 «정지 한 장»이라
+   본문보다 커도 리듬을 안 깨고, 피드에서 0.5초에 읽혀야 한다. */
+.frame.covttl .ttl .lead{font-size:6.6cqw}
+.frame.covttl .ttl .main{font-size:13.2cqw;letter-spacing:-.03em}
+.frame.covttl .ttl .main:only-child{font-size:13.8cqw}
