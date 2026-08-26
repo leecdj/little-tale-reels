@@ -1052,7 +1052,17 @@ def check(folder):
             _run += float(c.get("sec") or 0); _best = max(_best, _run)
         else:
             _run = 0.0
-    if _best > RCARD_RUN_MAX:
+    # 🔴 `meta.overLength` 예외가 여기도 걸린다 (2026-08-26). S47(총 길이)과 **원인이 같기**
+    #    때문이다: 낭독 압축을 1.6 → 1.25 로 내리면 같은 대본의 모든 구간이 길어지고,
+    #    연구 구간은 줄이 몰려 있어 제일 크게 는다. 사용자가 「줄 빼지 말고 길게」를 고르면
+    #    이 구간도 같이 길어질 수밖에 없다 — 둘을 따로 물으면 같은 결정을 두 번 묻는 셈이다.
+    #    🔴 다만 위험은 다르다: S47 은 «편이 길다», 이건 «한 화면이 오래 멈춰 있다»다.
+    #    그래서 통과시키되 **초를 찍어 남긴다** — 다음 편에서 판단할 근거가 된다.
+    _over_rc = str((meta or {}).get("overLength") or "").strip()
+    if _best > RCARD_RUN_MAX and len(_over_rc) >= 10:
+        print(f"   🔺 S66 연구 카드 연속 구간 {_best:.1f}초 — 상한 {RCARD_RUN_MAX}초. "
+              f"편 예외(meta.overLength)가 적혀 있어 통과합니다. 한 화면이 그만큼 멈춰 있습니다")
+    elif _best > RCARD_RUN_MAX:
         err.append(f"S66 연구 카드 연속 구간이 {_best:.1f}초 — {RCARD_RUN_MAX}초 이하다. "
                    f"카드 행이 이미 보여주는 자막을 빼서 줄인다 (마트드러눕기 13.0초 실측 반려)")
 
@@ -1650,9 +1660,21 @@ def check(folder):
         err.append(f"S47 꼬리 정지가 {tail}초 — 상한 {TAIL_STILL_MAX}초다 (ADR-0032 ②)")
     total = round(COVER_STILL + sum(float(c.get("sec") or 0) for c in cuts) + tail, 2)
     cap_total = TOTAL_MAX.get(fmt)
-    if cap_total and total > cap_total + 0.001:
+    # 🔴 **편 단위 예외** — `meta.overLength` 에 «왜»를 적으면 그 편만 상한을 넘긴다
+    #    (2026-08-26 사용자 확정 「줄 빼지 말고 그냥 길게 이번 거만 유지하자」).
+    #    왜 필요한가: 낭독 압축을 1.6 → 1.25 로 내리자(또렷함을 위해) 같은 대본이
+    #    1.7초 길어져 상한을 넘었다. 상한은 완주율 근거가 있고(ADR-0061 · 전문가 실측
+    #    26~61초) 대본도 사용자가 확정한 것이라, **둘 중 하나를 꺾는 대신 편에 표시**한다.
+    #    🔴 상한을 올리지 않는 이유: 올리면 다음 편이 소리 없이 길어진다. 예외는 편마다
+    #    사람이 적어야 하고, 적은 이유가 파일에 남아야 한다(빈 문자열은 예외가 아니다).
+    _over = str((meta or {}).get("overLength") or "").strip()
+    if cap_total and total > cap_total + 0.001 and len(_over) >= 10:
+        print(f"   🔺 S47 총 길이 {total}초 — {fmt} 상한 {cap_total}초를 "
+              f"{round(total - cap_total, 2)}초 넘습니다. 편 예외가 적혀 있어 통과: {_over[:60]}")
+    elif cap_total and total > cap_total + 0.001:
         err.append(f"S47 예상 총 길이 {total}초 > {fmt} 상한 {cap_total}초 "
-                   f"(컷 {round(total - tail, 2)} + 꼬리 {tail}). 자막을 줄이거나 컷을 빼라")
+                   f"(컷 {round(total - tail, 2)} + 꼬리 {tail}). 자막을 줄이거나 컷을 빼라. "
+                   f"길이를 유지하기로 정했다면 meta.overLength 에 그 이유를 적어라")
 
     # ── S32. 한 화면이 머무는 시간 상한 ── 🔴 ADR-0018 ③ (사용자 확정 2026-08-18):
     #   *"장면을 2초로 다 컷팅하고 싶다 — 릴스는 빠를수록 집중한다."*
