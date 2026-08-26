@@ -57,17 +57,39 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 #   ③ `/tmp/lt-frames-$i.png`  ④ `--user-data-dir=/tmp/lt-rf`
 # 특히 ④ 는 아래 `pkill -f "user-data-dir=/tmp/lt-rf"` 와 짝이 되어 **남의 Chrome 을
 # 렌더 도중에 죽였다.** 전부 `$$`(PID)로 가른다.
+# 🔴 **포트가 동나면 죽지 말고 «커널이 주는 포트»로 간다** (2026-08-27 실측).
+#    이 자리에서 렌더가 통째로 멈춰 있었다: 4600~4899 **300개 중 299개**를 죽은
+#    `python3 -m http.server` 가 잡고 있었고(전부 PPID 1 = 고아 · 오래된 건 8/19 것),
+#    스크립트는 「빈 포트를 못 찾았습니다」로 죽었다. 원인은 위 trap 이 **SIGKILL 을 못
+#    받는** 것이다 — 세션이 강제 종료되면 정리가 안 돌고 서버만 남는다. 한 주 쌓였다.
+#    고정 범위를 고집할 이유가 없다. 못 찾으면 `bind(0)` 으로 커널에게 받는다 —
+#    범위는 «사람이 알아보기 쉬우라고» 있는 것이지 계약이 아니다.
+#    🔴 고아를 여기서 **죽이지는 않는다.** 남의 렌더가 돌고 있을 수 있고, 이 레포는
+#    청소용 `pkill` 이 남의 Chrome 을 렌더 도중에 죽인 사고를 이미 겪었다(위 ④).
+#    대신 몇 개나 새고 있는지 **말해준다** — 치우는 건 사람이 판단한다.
 PORT="${LT_RENDER_PORT:-$(python3 -c "
 import random, socket
-for _ in range(200):
-    p = random.randint(4600, 4899)
+
+def free(p):
     s = socket.socket()
     try:
-        s.bind(('127.0.0.1', p)); s.close(); print(p); break
+        s.bind(('127.0.0.1', p)); return True
     except OSError:
+        return False
+    finally:
         s.close()
+
+for _ in range(200):
+    p = random.randint(4600, 4899)
+    if free(p):
+        print(p); break
 else:
-    raise SystemExit('빈 포트를 못 찾았습니다')")}"
+    s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close()
+    import sys
+    print('⚠️ 4600~4899 가 동났다 — 커널이 준 포트 %d 로 간다.' % p, file=sys.stderr)
+    print('   죽은 렌더 서버가 남아 있을 수 있다. 세어 보려면:', file=sys.stderr)
+    print('   scripts/reap-render-servers.sh --count', file=sys.stderr)
+    print(p)")}"
 RUN="_rf-$$"                       # brand/ 아래 이 실행만의 방
 UDD="/tmp/lt-rf-$$"                # Chrome 프로파일
 SRVPID=""
@@ -362,11 +384,28 @@ fi
 #    제목 두 줄이 온전히 보이게 한다(영상 본편은 표준 399px 그대로).
 #    🔴 대본과 무관하고 **제목·CSS 에만** 달려 있다 — 그런데 제목은 대본에 있으므로
 #    입 모션·CTA 조각과 달리 SKIP_ASSETS 로 건너뛰지 않는다(제목이 바뀌면 다시 굽는다).
-#    padding 은 meta.thumbBand(cqw) — 없으면 23.6 = 띠 480px.
+#    padding 은 meta.thumbBand(cqw). 🔴 **없으면 «23.6 으로 떨어지는» 게 아니라 아예 안 굽는다** —
+#    아래 `[ -n "$TPAD" ]` 가 진실이고 이 줄에 적혀 있던 「없으면 23.6」은 2026-08-26 오후
+#    철회 때 같이 안 고쳐진 낡은 문장이었다(2026-08-27 다른 세션 실측으로 발견).
 # 🔴 **기본은 끔** (2026-08-26 오후 사용자 철회 「그냥 첫 0.4초만 띠가 크고 이거 없애자,
 #    항상 썸네일부터 399px 이도록」). 오전에 넣은 «원컷 썸네일»을 같은 날 뒤집었다 —
 #    그리드에서 앞줄이 잘리는 손실을 알고 고른 것이다(판정 아티팩트로 세 안을 보고 골랐다).
 #    배선은 남긴다: `meta.thumbBand` 에 cqw 를 적은 편만 굽는다. 옛 편 재렌더도 안 깨진다.
+# 🔴 **표준값 = 30cqw (띠 549px)** — 켜는 편은 이 값을 쓴다 (2026-08-27).
+#    🔴 처음엔 44(700px)로 합의했다가 **사용자가 「너무 큰 것 아닌가, 다른 영상들 보면
+#    이정도로 안 크던데」로 되돌렸다.** 맞는 지적이었다 — 700 은 «돋보기가 1:1 일지도
+#    모른다»는 **안 잰 가정**에 든 보험이었고, 잰 값(프로필 그리드 3:4 · 240)이 요구하는
+#    건 465px 이다. 안 잰 것에 화면 36% 를 거는 건 값이 안 맞는다.
+#    30 이 커버하는 것: 3:4(240) 여유 84px · 4:5(285) 여유 39px. **1:1(420)은 못 막는다** —
+#    돋보기가 정말 1:1 이면 제목이 전멸한다. 그때 44 로 올린다(한 글자다).
+#    기본은 여전히 «끔»이다. 오후 철회는 **커버(f-cover)가 있던 전제**에서 나왔다 —
+#    그때는 그리드 크롭의 책임자가 커버였다. 커버를 뺀 편은 그 전제가 사라지므로
+#    (썸네일 = 영상 프레임) 띠가 다시 책임자가 된다. 전제가 바뀌면 규칙을 다시 본다.
+#    44 를 고른 산수 (1cqw=10.8px · 잉크 상단 = 띠높이 − 225):
+#      프로필 그리드 3:4 위 크롭 240 (원장 실측) · 돋보기 4:5 가정 285 · 1:1 가정 420
+#      → 최악(1:1)에 여유 55px 를 두면 잉크 상단 475 → 띠 700px = 44cqw.
+#      돋보기 타일 기하는 **원장에 없다**(EXTERNAL-FACTS). 재면 이 값을 내린다.
+#    🔴 `meta.thumbBand: 0` 은 «명시적으로 끔»이다 — 기본이 켜지는 날에도 0 은 안 붙는다.
 TPAD="$(python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); print((d.get('meta') or {}).get('thumbBand') or '')")"
 if [ -n "$TPAD" ]; then
   rm -rf "$UDD"; SHOT="/tmp/lt-ttlband-$$.png"
