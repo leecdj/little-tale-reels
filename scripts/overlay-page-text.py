@@ -123,17 +123,21 @@ def find_key_quad(im):
         if best is None or area < best[0]:
             best = (area, u, v, pu.min(), pu.max(), pv.min(), pv.max())
     _, u, v, u0, u1, v0, v1 = best
-    corners = [u0 * u + v0 * v, u1 * u + v0 * v, u1 * u + v1 * v, u0 * u + v1 * v]
-    # 좌상 → 우상 → 우하 → 좌하 로 돌려세운다
-    c = np.array(corners)
-    ctr = c.mean(axis=0)
-    ang = np.arctan2(c[:, 1] - ctr[1], c[:, 0] - ctr[0])
-    order = np.argsort(ang)                       # 반시계 · 좌상이 어디인지는 아래서 맞춘다
-    c = c[order]
-    start = int(np.argmin(c[:, 0] + c[:, 1]))     # 좌상
-    c = np.roll(c, -start, axis=0)
-    if c[1][1] > c[3][1]:                         # 시계 방향이 되게
-        c = c[[0, 3, 2, 1]]
+    # 🔴 **모서리 순서를 각도로 정렬하면 안 된다** (2026-08-26 2차 실측 — 글자가 또 뒤집혔다).
+    #    판의 «위»는 «화면 위»가 아니다 — 기울어진 사각형에선 각도 정렬이 한 칸 밀린다.
+    #    글줄은 **긴 변**을 따라 흐르고, 그 긴 변 중 **y 가 작은 쪽**이 위다. 그렇게 못 박는다.
+    long_u = (u1 - u0) >= (v1 - v0)
+    a_vec, b_vec = (u, v) if long_u else (v, u)
+    a0, a1 = (u0, u1) if long_u else (v0, v1)
+    b0, b1 = (v0, v1) if long_u else (u0, u1)
+    if a_vec[0] < 0:                                  # 글줄 방향은 «오른쪽»으로
+        a_vec, a0, a1 = -a_vec, -a1, -a0
+    if b_vec[1] < 0:                                  # 짧은 변은 «아래»로
+        b_vec, b0, b1 = -b_vec, -b1, -b0
+    c = np.array([a0 * a_vec + b0 * b_vec,            # 좌상
+                  a1 * a_vec + b0 * b_vec,            # 우상
+                  a1 * a_vec + b1 * b_vec,            # 우하
+                  a0 * a_vec + b1 * b_vec])           # 좌하
     return [(int(round(x)), int(round(y))) for x, y in c], len(xs)
 
 
@@ -183,8 +187,23 @@ def render_text(kind, text, w, h):
 
 
 def apply(path, kind, text):
+    """🔴 **몇 번을 돌려도 같은 결과여야 한다** (2026-08-26 실측 — 안 그래서 새로 구운 두 장을 날렸다).
+
+    처음엔 «백업이 없을 때만 만든다»로 짰다. 그래서 ①다시 구운 그림의 원본은 백업이 안 되고
+    ②사람이 백업에서 되살리면 **새로 구운 것을 옛것으로 덮는다.** 실제로 그렇게 두 장을 잃었다.
+
+    판정은 «지금 파일에 마젠타가 있나»로 한다:
+      · 있다 → **새로 구운 그림**이다. 백업을 이걸로 새로 쓰고 여기서 합성한다.
+      · 없다 + 백업이 있다 → 이미 합성한 그림이다. **백업에서 다시** 합성한다(멱등).
+    """
+    bak = path[:-4] + ".pre-overlay.png"
     im = Image.open(path).convert("RGB")
     quad, n = find_key_quad(im)
+    if not quad and os.path.exists(bak):
+        im = Image.open(bak).convert("RGB")
+        quad, n = find_key_quad(im)
+    elif quad:
+        im.save(bak)                       # 새 굽기 — 백업을 갈아 쓴다
     if not quad:
         return False, f"마젠타 면을 못 찾음 (픽셀 {n}개)"
     xs = [p[0] for p in quad]
@@ -231,9 +250,6 @@ def apply(path, kind, text):
     base = (base.astype(float) * (1 - soft) + fill.astype(float) * soft).astype(np.uint8)
     out = Image.fromarray(base)
     out.paste(warped, (0, 0), warped)
-    bak = path[:-4] + ".pre-overlay.png"
-    if not os.path.exists(bak):
-        Image.open(path).save(bak)
     out.save(path)
     return True, f"마젠타 {n}px → {kind} · 네 모서리 {quad}"
 

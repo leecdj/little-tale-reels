@@ -134,6 +134,23 @@ def _page_block(spec):
 #    (2026-08-24 SAME 문단이 「same style」만으로 안 들어 3D 지시를 명시한 것과 같은 병).
 #    🔴 물건 이름을 안 쓴다 — 「얼굴형·눈 간격」은 그릴 대상의 성질이라 안전하지만,
 #    화면 밖 사정(띠·판)은 여기 쓰지 않는다(TITLE BAR 누출 · 2026-08-26).
+# 🔴 **의상 잠금** (2026-08-26 · 같은 편에서 **세 번** 났다).
+#    실측: 밀리가 «분홍 티 + 청바지»(1차) → «노란 원피스»(2차) → «흰 티 + 청 멜빵바지»(3차)로
+#    나왔다. 참조 시트에도 노란 우비가 있고 `CAST` 블록에도 적혀 있는데 안 잡혔다 —
+#    `CAST` 는 프롬프트 **맨 끝**이라 긴 브리프에서 묻힌다(LESSONS 「뒤쪽 지시가 앞쪽에 묻힌다」).
+#    그래서 `FACE_LOCK` 과 **같은 자리**(FRAME 바로 뒤)에 둔다. 얼굴을 잠그듯 옷을 잠근다.
+#    🔴 실내·잠자리 컷에서 특히 샌다 — 모델이 «집에서는 우비를 안 입지»로 «고쳐» 준다.
+#    그래서 이유까지 적는다: 이건 옷이 아니라 **배우의 서명**이다.
+COSTUME_LOCK = (
+    "\u00b7 \U0001F534 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: "
+    "a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. "
+    "This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at "
+    "the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a "
+    "jumper, not even when the scene is inside the house. If only her upper body is in frame, "
+    "the yellow raincoat is still what we see."
+)
+
+
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
   face itself: the same face shape and jawline, the same eye size and the same spacing
   between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
@@ -360,6 +377,29 @@ def lighting_block(d, cut=None):
 #    «중경의 인물이 흐린 배경 앞에 선다». 우리 프롬프트에는 이 지시가 **0건**이었다(실측).
 # 🔴 **보색** — 한 프레임 안에서 색이 부딪혀야 눈이 붙는다. 밀리의 노란 우비가 기준색이라
 #    그 반대편(청록·남색)을 그림자·배경에 놓으면 인물이 저절로 떠오른다.
+# 🔴 **공간 블록 — 물건이 «놓여» 있게 한다** (2026-08-26 사용자 반려 「그림 자체가 이상해」).
+#    실측: 컷0 의 학습지가 식탁 «위»가 아니라 화면 아래에 **따로 붙은 판**처럼 떴고,
+#    컷3 의 손은 페이지에 **닿지 않고** 위에 얹혀만 있었다. 원근이 하나로 안 잡혔다.
+#    `DEPTH_BLOCK` 은 «앞·중간·뒤»를 말하지만 **«무엇이 무엇 위에 놓였나»는 아무도 안 말했다.**
+#    그래서 모델이 물건을 «배치»하지 않고 «붙였다». (ADR-0082)
+SPACE_BLOCK = (
+    "\U0001F534 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:\n"
+    "· Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. "
+    "Draw the CONTACT: a soft contact shadow where the object meets the surface, and the "
+    "surface continuing behind and around the object.\n"
+    "· \U0001F534 NOTHING FLOATS. No sheet of paper, book, cup or toy hovering in front of the "
+    "scene as if pasted on. If a thing is near the camera it is still lying on a surface that "
+    "we can see continuing past it.\n"
+    "· A hand that touches something is really touching it — fingertips press slightly into the "
+    "page or the paper, not hovering a centimetre above it.\n"
+    "· ONE perspective for the whole picture: one eye height, one vanishing direction. The table, "
+    "the floor, the paper and the people are all seen from the SAME camera. A surface seen "
+    "from above cannot hold an object drawn from the front.\n"
+    "· People sit or stand IN the room, at a believable distance from each other — not lined up "
+    "flat against the back wall.\n"
+)
+
+
 DEPTH_BLOCK = (
     "DEPTH — build the frame in three layers so it does not read flat:\n"
     "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
@@ -573,7 +613,7 @@ def build(folder, only=None):
         #    「이 얼굴을 시트에서 베껴라」를 붙이면 모델이 **얼굴을 넣으려고** 한다.
         #    잠글 얼굴이 없는 자리다. 배우 일관성은 손·소매·의상 색이 대신 진다.
         if _shot != "insert":
-            frame += "\n" + FACE_LOCK
+            frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -684,7 +724,10 @@ def build(folder, only=None):
                    else STYLE_ANCHOR)
         endp = (_anchor + "\n\n"
                 f"{frame}\n\n"
-                f"SCENE: {c.get('scene','')}\n"
+                + ("CAMERA: %s\n" % c["camera"] if c.get("camera") else "")
+                + ("SPACE: %s\n" % c["where"] if c.get("where") else "")
+                + f"SCENE: {c.get('scene','')}\n"
+                + SPACE_BLOCK
                 + props_block(d, c)
                 + lighting_block(d, c)
                 + DEPTH_BLOCK + "\n"

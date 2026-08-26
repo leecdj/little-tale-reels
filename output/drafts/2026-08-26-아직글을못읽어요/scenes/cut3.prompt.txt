@@ -2,7 +2,15 @@
 
 🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of frame entirely, or only a chin/hair edge grazes the border. **Do not apply any head-size rule here** — there is no head to size. The object is the subject and it fills at least half the picture.
 
-SCENE: 카메라는 **밀리의 어깨 너머**에 있다. 무릎 위에 펼쳐진 그림책이 화면을 채우고 페이지가 우리 쪽으로 기울어 있다. 🔴 오른쪽 페이지 위쪽에 **숲길을 걷는 갈색 곰** 삽화가 크게 있고, 그 **아래**가 인쇄 글줄 자리다. 밀리의 작은 손가락이 그 곰 위에 내려앉아 있고 노란 우비 소매가 손목까지 걸친다. 🔴 얼굴은 프레임 밖이다. 스탠드 하나만 켜진 밤 — 따뜻하고 어두운 빛.
+CAMERA: 밀리의 왼쪽 어깨 너머, 책보다 조금 높은 곳에서 무릎 쪽으로 비스듬히 내려다본다.
+SPACE: 펼친 그림책이 **밀리의 두 무릎 위에** 얹혀 있고 무릎이 책의 아래쪽을 받친다. 오른쪽 페이지 위쪽에 숲길을 걷는 갈색 곰 삽화가 있고 그 아래가 인쇄 글줄 자리다. 밀리의 오른손 검지와 중지가 **그 곰 위에 닿아** 종이를 살짝 눌러 페이지가 손가락 밑에서 조금 들어간다. 노란 우비 소매가 손목까지 걸치고, 화면 왼쪽 아래로 침대 이불이 이어진다.
+SCENE: 밀리 손가락이 그림 위를 한 번 미끄러지다 곰에서 멈춘다. 스탠드 하나만 켜진 밤 — 따뜻하고 어두운 빛. 얼굴은 프레임 밖이다.
+🔴 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:
+· Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. Draw the CONTACT: a soft contact shadow where the object meets the surface, and the surface continuing behind and around the object.
+· 🔴 NOTHING FLOATS. No sheet of paper, book, cup or toy hovering in front of the scene as if pasted on. If a thing is near the camera it is still lying on a surface that we can see continuing past it.
+· A hand that touches something is really touching it — fingertips press slightly into the page or the paper, not hovering a centimetre above it.
+· ONE perspective for the whole picture: one eye height, one vanishing direction. The table, the floor, the paper and the people are all seen from the SAME camera. A surface seen from above cannot hold an object drawn from the front.
+· People sit or stand IN the room, at a believable distance from each other — not lined up flat against the back wall.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 한글 학습지, 연필, 침대 옆 그림책, 스탠드.
 LIGHT SOURCE (same in every cut — never move it): 저녁 식탁의 형광등, 잠자리 장면은 따뜻한 스탠드 빛
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the warmest light of the episode, colours full and glowing
@@ -19,7 +27,7 @@ BODY: 밀리 손가락이 그림 위를 한 번 미끄러지고 입이 움직인
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
 
 🔴 THE PRINTED AREA IS A FLAT MAGENTA PLATE — do not write anything in it.
 · Where the printed line of text under the illustration would be, paint a PERFECTLY FLAT SOLID MAGENTA (#FF00FF) rectangle.
@@ -27,5 +35,3 @@ hair length or clothing, and never blend two people into one):
 · 🔴 Put NO letters, numbers or marks inside it. The magenta plate is the whole content of that area — real type is printed onto it afterwards, outside this picture.
 · Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.
 · Everything around the plate is drawn normally: the illustration above it, the paper, the binding, the hands.
-
---- 참조: brand/assets/character/3d/milli.png · 비율: 9:16 · 배경: scene
