@@ -18,8 +18,12 @@
 #   다시 넣자는 제안이 오면 이 줄을 근거로 반려한다.
 #
 # ── 비율 ──────────────────────────────────────────────────────────
-#   4:5 원본 그대로. Buffer 릴스 요건이 4:5~9:16 이라 통과하고, 9:16 으로 늘리면
-#   위아래 여백이 생겨 글자만 작아진다.
+#   🔴 **9:16(1080×1920)** 으로 굽는다 (2026-08-26 · ADR-0075 조항 3).
+#   전에는 4:5 였다. 근거가 「9:16 으로 늘리면 글자가 작아진다」였는데 **그 계산이 틀렸다** —
+#   4:5 는 릴스 화면에서 가로에 맞춰 확대되고 9:16 도 가로를 꽉 채운다. 글자 크기는 같다.
+#   그리고 인스타는 원본이 9:16 이 아니면 **커버를 가운데 9:16 으로 잘라 쓴다**(공식 도움말).
+#   즉 재생 중에 안 잘려도 썸네일에서는 잘린다. 판은 렌더가 정한다 —
+#   `rerender-cardnews.sh --ratio=9x16`. 여기서는 **들어온 PNG 규격을 그대로 따른다.**
 #
 # ── 소리 ──────────────────────────────────────────────────────────
 #   `$DIR/bgm.mp3` 가 있으면 깐다(우리가 만든 곡 — 저작권·표기 0, `gen-bgm.py`).
@@ -38,7 +42,37 @@ DIR="$1"
 [ -f "$DIR/slides.json" ] || { echo "❌ slides.json 없음"; exit 2; }
 MODE="${2:-}"
 OUT="$DIR/reel.mp4"
-case "$MODE" in --plan) ;; "") ;; *) OUT="$MODE" ;; esac
+case "$MODE" in --plan) ;; --no-bar) MODE="" ;; "") ;; *) OUT="$MODE" ;; esac
+
+# ── 진행 바 (2026-08-26 사용자 확정) ────────────────────────────────
+#   피드백: 「카드뉴스를 영상화해서 보는 사람 입장에선 **다음 장이 있는지가 안 느껴진다**.
+#   넘어가는 것이고 언제 끝나는지도 느낄 수 있게 해야 한다」.
+#   정지 슬라이드는 «읽는 화면»이라 안에서 움직일 수 없다(켄번즈 반려 · 위 주석).
+#   그래서 **읽는 영역 밖**에 스토리 문법을 빌려온다 — 장 수만큼 칸을 나누고 지나온 칸을 채운다.
+#   칸 분할이라 «넘어간다»와 «몇 장 남았다»를 한 장치가 같이 답한다.
+#   🔴 이건 켄번즈의 재론이 아니다. 켄번즈는 **그림이** 움직여 글자를 방해한 것이고,
+#      진행 바는 글자를 1픽셀도 안 가린다 (docs/LESSONS.md 참조).
+BAR=1
+for a in "$@"; do [ "$a" = "--no-bar" ] && BAR=0; done
+# 🔴 바의 세로 자리는 **판 비율이 정한다** (2026-08-26 · 9:16 전환).
+#   · 4:5(1350) — 릴스 화면에서 레터박스라 프레임 전체가 인스타 UI 아래에 온다.
+#     맨 위 y=28 이면 되고, 1:1 크롭선(135) 위라 썸네일에는 안 들어간다.
+#   · 9:16(1920) — 화면을 꽉 채우므로 위 200px 를 인스타 UI 가 **직접 덮는다.**
+#     그 아래(210)로 내리되 프로필 그리드 크롭선(240) 위에 둔다 —
+#     그래야 재생 중엔 보이고 그리드 타일에는 안 들어간다. 창이 30px 뿐이라 좁다.
+CANVAS_H_SRC=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$DIR/slide-0.png" 2>/dev/null || echo 1350)
+case "$CANVAS_H_SRC" in
+  1920) BAR_Y=210 ;;
+  *)    BAR_Y=28 ;;
+esac
+BAR_H=8; BAR_MX=48; BAR_GAP=8
+BAR_COLOR="0xEC7051"          # 지나온 칸 = 브랜드 코랄 (tokens.css --primary hsl(12 80% 62%))
+# 🔴 안 지난 칸은 **불투명**이어야 한다 (2026-08-26 실측으로 고침).
+#    처음엔 코랄 28% 반투명이었는데, 「내일이면」의 **노을 배경** 위에서 그 값이
+#    (210,139,95) 로 섞여 **꽉 찬 칸과 구분이 안 됐다**(코랄과 거리 40). 화면으로도
+#    애매했고 검사기도 8칸 중 8칸을 «점등»으로 읽었다. 반투명은 배경에 따라 색이
+#    변하니 **바탕이 무엇이든 같은 색**이 되게 불투명 잉크로 깐다.
+BAR_TRACK="0x3B322B"          # ink-900 계열 (tokens.css hsl(28 16% 20%))
 
 PLAN="$(mktemp "/tmp/lt-c2r-$$-plan-XXXX.json")"   # $$ 로 가른다 (커밋 위생 4)
 WORK="/tmp/lt-c2r-$$-parts"
@@ -76,6 +110,48 @@ PY
 
 TOTAL=$(python3 -c "import json;print(json.load(open('$PLAN'))['total'])")
 
+if [ "$BAR" = "1" ]; then
+  echo "▶ 진행 바 굽기 (칸 분할 · 지나온 칸 점등)"
+  # 칸마다 drawbox 하나. 장 수가 8~9라 필터 체인이 짧다.
+  python3 - "$PLAN" "$WORK" "$BAR_Y" "$BAR_H" "$BAR_MX" "$BAR_GAP" "$BAR_COLOR" "$BAR_TRACK" <<'MKBAR' > "$WORK/bar.sh"
+import json, shlex, sys
+# 🔴 `json.dumps` 로 셸 인자를 감싸지 않는다 — 한글 경로가 `\uXXXX` 로 이스케이프돼
+#    ffmpeg 이 「No such file or directory」로 죽는다(실측 2026-08-26). 이 레포는 편
+#    폴더가 전부 한글이라 «가끔»이 아니라 **항상** 걸린다 (CLAUDE.md §9 와 같은 계열).
+plan, work = json.load(open(sys.argv[1])), sys.argv[2]
+y, h, mx, gap = (int(sys.argv[i]) for i in (3, 4, 5, 6))
+color, track = sys.argv[7], sys.argv[8]
+rows = plan["rows"]
+n = len(rows)
+W = 1080
+seg = (W - 2 * mx - gap * (n - 1)) / n
+for i, r in enumerate(rows):
+    boxes = []
+    for k in range(n):
+        x = mx + k * (seg + gap)
+        # 지나온 칸 + 지금 칸 = 코랄, 나머지는 잉크 트랙. 둘 다 **불투명**이라
+        # 바탕 그림이 무엇이든 같은 색으로 나온다 (위 주석 참고).
+        c = color if k <= i else track
+        boxes.append(f"drawbox=x={x:.0f}:y={y}:w={seg:.0f}:h={h}:color={c}@1:t=fill")
+    out = f"{work}/p-{i:02d}.png"
+    print("ffmpeg -y -loglevel error -i %s -vf %s %s"
+          % (shlex.quote(r["png"]), shlex.quote(",".join(boxes)), shlex.quote(out)))
+    r["png"] = out
+json.dump(plan, open(sys.argv[1], "w"))
+MKBAR
+  sh "$WORK/bar.sh"
+  # 🔴 전수로 확인한다 — 한 장이라도 안 구워지면 concat 이 «없는 파일»에서 멈추거나
+  #    (더 나쁘게) 바가 없는 장이 섞인다. 「거의 다 됐다」는 통과가 아니다.
+  python3 - "$PLAN" <<'CHKBAR'
+import json, os, sys
+rows = json.load(open(sys.argv[1]))["rows"]
+missing = [r["png"] for r in rows if not os.path.exists(r["png"])]
+if missing:
+    sys.exit(f"❌ 진행 바가 안 구워진 장이 있습니다: {missing}")
+print(f"   ✓ {len(rows)}장 전부 바가 얹혔습니다")
+CHKBAR
+fi
+
 echo "▶ 장별 길이 목록"
 python3 - "$PLAN" "$WORK" <<'MKLIST'
 import json, sys
@@ -88,7 +164,25 @@ with open(f"{work}/list.txt", "w") as f:
     f.write(f"file '{plan['rows'][-1]['png']}'\n")
 MKLIST
 
-echo "▶ 인코딩 (정지 슬라이드 · 4:5 원본 비율)"
+# ── 계약 파일 — 검사기가 «내가 뭘 구웠는지» 를 추측하지 않게 한다 ────────
+#   CLAUDE.md §9: 새 중간 산출물은 CONTRACTS 표에 적는다. 쓰는 쪽이 여기고
+#   읽는 쪽이 `scripts/check-cardnews-reel.py` 다.
+python3 - "$PLAN" "$DIR" "$BAR" "$BAR_Y" "$BAR_H" "$BAR_MX" "$BAR_GAP" "$BAR_COLOR" "$BAR_TRACK" <<'MKCONTRACT'
+import json, sys
+plan = json.load(open(sys.argv[1]))
+d, bar = sys.argv[2], sys.argv[3] == "1"
+y, h, mx, gap = (int(sys.argv[i]) for i in (4, 5, 6, 7))
+t = 0.0
+for r in plan["rows"]:
+    r["start"] = round(t, 3)
+    t += r["sec"]
+plan["bar"] = ({"on": True, "y": y, "h": h, "mx": mx, "gap": gap,
+                "color": sys.argv[8], "track": sys.argv[9],
+                "n": len(plan["rows"])} if bar else {"on": False})
+json.dump(plan, open(f"{d}/.reel-plan.json", "w"), ensure_ascii=False, indent=1)
+MKCONTRACT
+
+echo "▶ 인코딩 (정지 슬라이드 · 원본 비율 유지 ${CANVAS_H_SRC}p)"
 ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/list.txt" \
   -c:v libx264 -pix_fmt yuv420p -r 30 -preset medium -crf 20 \
   -vf "scale=1080:-2:flags=lanczos,format=yuv420p" -t "$TOTAL" "$WORK/video.mp4"
@@ -117,5 +211,5 @@ python3 -c "
 d=float('$D'); mb=float('$MB')
 assert 3 <= d <= 900, f'❌ 길이 {d}s 가 Buffer 허용(3초~15분) 밖'
 assert mb <= 300, f'❌ {mb}MB 가 300MB 초과'
-print('   ✓ Buffer 릴스 요건 통과 (H.264 · 3초~15분 · 4:5 · 300MB 이하)')
+print('   ✓ Buffer 릴스 요건 통과 (H.264 · 3초~15분 · $S · 300MB 이하)')
 "

@@ -54,6 +54,13 @@ CONTRACTS = [
         "why": "프레임 지문 — 다시 구울지 판단한다. 2026-08-25 에 «굽기 전에 쓰는» 버그로 "
                "안 구운 프레임을 «그대로»로 건너뛰어 옛 글귀가 그대로 나갔다.",
     },
+    {
+        "art": ".reel-plan.json",
+        "writers": ["cardnews-to-reel.sh"],
+        "readers": ["check-cardnews-reel.py"],
+        "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
+               "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
+    },
 ]
 
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
