@@ -83,20 +83,35 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 #
 #    ⚠️ **모델이 한글을 제대로 못 쓸 수 있다.** 그래서 이 자리는 Phase 4 의 «한 컷 먼저»로
 #    확인한다 — 글씨가 깨지면 페이지를 그림만으로 돌리고 이 필드를 뺀다(그림값 1장).
-def _page_block(page_text):
-    if not page_text:
+def _page_block(spec):
+    """글자 자리를 **평평한 마젠타 판**으로 그리게 한다 (2026-08-26 · overlay-page-text.py).
+
+    🔴 전에는 여기서 모델에게 한국어를 «쓰라»고 시켰다. 세 번 다 틀렸다 — 배경 소품으로
+    새고(1차), 페이지 글자가 **180도 뒤집히고**(2차), 「가나다라」가 가나다라가 아니었다(3차).
+    **이미지 모델은 한글 자소를 정확히 못 쓴다.** 더 세게 쓰는 건 도박이고 매번 돈이다.
+
+    이 레포는 이미 답을 알고 있었다 — 자막·리스트 판·연구 카드·CTA 가 전부 «글자는 폰트가,
+    그림은 모델이»로 갈라져 있다. 장면 **안**의 글자만 그 예외였다. 예외를 없앤다:
+    모델은 **색 면**만 그리고(잘하는 일), 글자는 `overlay-page-text.py` 가 진짜 폰트로
+    원근 변환해 얹는다(확실한 일).
+    """
+    if not spec:
         return ""
+    kind = str((spec or {}).get("kind") or "line")
+    where = ("the printed line of text under the illustration"
+             if kind == "line" else "the printed practice grid on the worksheet")
     return (
-        "\n\n🔴 ONE EXCEPTION TO THE NO-TEXT RULE — and only here.\n"
-        "· The book in this shot is OPEN and we see the page. The page is a real Korean\n"
-        "  picture-book page: a large illustration fills the upper part, and UNDER it sits\n"
-        "  ONE short line of Korean text, printed in a clean rounded children's book face,\n"
-        "  centred, dark grey on cream paper.\n"
-        f"· That line reads exactly: 「{page_text}」 — this exact sentence, correct Hangul,\n"
-        "  nothing added, no second line, no page numbers.\n"
-        "· The illustration above it is a simple storybook drawing that matches that line.\n"
-        "· 🔴 This is the ONLY text in the entire frame. Every other Korean sentence in this\n"
-        "  brief is still an instruction, not something to draw."
+        "\n\n\U0001F534 THE PRINTED AREA IS A FLAT MAGENTA PLATE — do not write anything in it.\n"
+        "\u00b7 Where " + where + " would be, paint a PERFECTLY FLAT SOLID MAGENTA (#FF00FF) "
+        "rectangle.\n"
+        "\u00b7 It is a clean four-cornered rectangle lying ON the paper, following the paper's "
+        "own tilt and perspective exactly, with crisp straight edges and NO texture, NO shading, "
+        "NO gradient, NO shadow and NO highlight across it.\n"
+        "\u00b7 \U0001F534 Put NO letters, numbers or marks inside it. The magenta plate is the "
+        "whole content of that area — real type is printed onto it afterwards, outside this picture.\n"
+        "\u00b7 Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.\n"
+        "\u00b7 Everything around the plate is drawn normally: the illustration above it, the "
+        "paper, the binding, the hands."
     )
 
 # 🔴 **«TITLE BAR» 가 그림에 글자로 나왔다** (2026-08-26 실측 · 친구가안놀아준대 cut3).
@@ -693,12 +708,12 @@ def build(folder, only=None):
                 f"that is not written above, you are drawing the wrong shot.")
                 + cast_block(d, c, who)
                 # 🔴 펼친 책 한 줄 — 이 컷에만, 이 자리에만 (2026-08-26)
-                + _page_block(str(c.get('pageText') or '').strip()))
+                + _page_block(c.get('overlay')))
         startp = SAME.format(frame=frame, diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
             f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who) \
-            + _page_block(str(c.get('pageText') or '').strip())
+            + _page_block(c.get('overlay'))
         out.append((n, tone, endp, startp, shift))
     return out
 

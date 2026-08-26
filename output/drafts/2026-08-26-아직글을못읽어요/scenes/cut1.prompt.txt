@@ -2,7 +2,7 @@
 
 🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of frame entirely, or only a chin/hair edge grazes the border. **Do not apply any head-size rule here** — there is no head to size. The object is the subject and it fills at least half the picture.
 
-SCENE: 식탁 위. 엄마(갈색 웨이브 어깨길이 머리, **노란 가디건**, **민트 원피스**)의 두 손이 한글 학습지를 한 장 넘겨 앞으로 밀어 놓는다. 그 옆으로 밀리(빨간 뽀글머리, **노란 우비**, **빨간 장화**, 우비 밑단과 장화 사이는 맨다리)의 노란 우비 소매와 손이 식탁에서 물러난다. 🔴 얼굴은 프레임 밖이다 — 손과 종이만 보인다. 저녁 식탁 위 형광등 — 희고 차가운 빛.
+SCENE: 식탁 위를 비스듬히 내려다본 화면. 엄마(노란 가디건 소매)의 두 손이 한글 학습지 한 장을 **평평하게** 앞으로 밀어 놓는다 — 종이는 접히거나 구겨지지 않은 빳빳한 낱장이고 전체가 다 보인다. 그 옆으로 밀리의 노란 우비 소매와 손이 식탁에서 물러난다. 🔴 얼굴은 프레임 밖이다 — 손과 종이만 보인다. 저녁 식탁 위 형광등 — 희고 차가운 빛.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 한글 학습지, 연필, 침대 옆 그림책, 스탠드.
 LIGHT SOURCE (same in every cut — never move it): 저녁 식탁의 형광등, 잠자리 장면은 따뜻한 스탠드 빛
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): light beginning to return, contrast firm again
@@ -21,3 +21,12 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+
+🔴 THE PRINTED AREA IS A FLAT MAGENTA PLATE — do not write anything in it.
+· Where the printed practice grid on the worksheet would be, paint a PERFECTLY FLAT SOLID MAGENTA (#FF00FF) rectangle.
+· It is a clean four-cornered rectangle lying ON the paper, following the paper's own tilt and perspective exactly, with crisp straight edges and NO texture, NO shading, NO gradient, NO shadow and NO highlight across it.
+· 🔴 Put NO letters, numbers or marks inside it. The magenta plate is the whole content of that area — real type is printed onto it afterwards, outside this picture.
+· Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.
+· Everything around the plate is drawn normally: the illustration above it, the paper, the binding, the hands.
+
+--- 참조: brand/assets/character/3d/mom.png,brand/assets/character/3d/milli.png · 비율: 9:16 · 배경: scene

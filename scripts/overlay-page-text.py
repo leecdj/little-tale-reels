@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""장면 그림 속 «글자»를 생성이 아니라 **합성**으로 넣는다.
+
+🔴 왜 생겼나 (2026-08-26 · 사용자 반려 세 번):
+「글 읽는 장면을 진짜 책처럼」을 하려고 프롬프트에 한국어 한 줄을 넣었다. 결과:
+  · 1차 — 페이지 글자는 나왔는데 배경 책등·가방에 **깨진 한글·엉뚱한 영문**이 샜다
+  · 2차 — 페이지 글자가 **180도 뒤집혀** 인쇄됐다 (카메라 위치를 못 박아도 그대로)
+  · 3차 — 학습지의 «가나다라»가 가나다라가 아니었다 (사용자: 「이거 진짜 실사처럼 해야 돼」)
+
+세 번 다 같은 벽이다 — **이미지 모델은 한글 자소를 정확히 못 쓴다.** 프롬프트를 더
+세게 쓰는 건 도박이고, 도박은 매번 돈이다(삽질 방지 규칙 ②).
+
+🔴 그런데 이 레포는 **이미 답을 알고 있었다.** 자막·리스트 판·연구 카드·CTA 는 전부
+   «글자는 HTML/폰트가 굽고 그림은 모델이 굽는다»로 갈라져 있다. 장면 **안**의 글자만
+   그 원칙에서 빠져 모델에게 맡겨져 있었다. 그 예외를 없앤다.
+
+## 어떻게 도나
+
+1. `scene-prompt.py` 가 글자 자리를 **평평한 마젠타(#FF00FF) 판**으로 그리라고 시킨다.
+   마젠타는 이 레포가 이미 키 색으로 쓰는 색이다(`gen-scene.sh` cutout — 「눈·분필에
+   마젠타가 없어서 안전」). 모델은 «색 면»은 잘 그린다 — 못 하는 건 자소다.
+2. 이 스크립트가 그 마젠타 면을 찾아 **네 모서리**를 잡고,
+3. 진짜 한글 폰트로 글자를 그린 뒤 **원근 변환**으로 그 사각형에 정확히 얹는다.
+
+그래서 글자는 **항상 옳고, 항상 정방향**이다. 페이지가 기울어 있어도 네 모서리를
+따라가므로 «책 위에 인쇄된» 것으로 보인다.
+
+## 대본 필드
+
+    "overlay": {"kind": "line",  "text": "곰이 숲으로 걸어갔어요"}   # 그림책 한 줄
+    "overlay": {"kind": "grid",  "text": "가 나 다 라 마 바 사 아"}  # 한글 학습지 자모 표
+
+`kind` 가 결정하는 건 **글자를 어떻게 배치하나**뿐이다 — 찾는 법·얹는 법은 같다.
+
+사용법 (🔴 numpy·PIL 이 있는 인터프리터로 — `. scripts/_resolve-py.sh` 의 $PY):
+    bash -c '. scripts/_resolve-py.sh; "$PY" scripts/overlay-page-text.py output/drafts/{슬러그}'
+    옵션: --cut N
+
+원본은 `cutN.pre-overlay.png` 로 남긴다 — 잘못 얹으면 되돌리기가 0원이어야 한다.
+종료 코드: 0 = 성공(얹을 게 없어도 0) · 1 = 마젠타를 못 찾음 · 2 = 입력 오류
+"""
+import argparse
+import glob
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+# 🔴 폰트는 **시스템 한글 폰트**를 쓴다. 브랜드 폰트(Jua·Gowun Dodum)는 웹폰트라
+#    로컬에 TTF 가 없다 — 그건 HTML 렌더(자막·판)가 쓰는 경로고 여기는 PIL 이다.
+#    장면 «안»의 인쇄물은 브랜드 서체가 아니라 «책에 인쇄된 글씨»여야 하므로
+#    본문용 고딕이 오히려 맞다.
+FONT_CANDIDATES = [
+    ("/System/Library/Fonts/AppleSDGothicNeo.ttc", 2),   # Regular
+    ("/System/Library/Fonts/Supplemental/AppleGothic.ttf", 0),
+]
+INK = (58, 48, 40)          # 책 인쇄 잉크 — 순검정은 그림 위에서 튄다
+KEY = (255, 0, 255)         # 마젠타 키
+TOL = 70                    # 키 색 허용 오차 (그림자·블러가 섞인다)
+
+
+def _font(size):
+    for path, idx in FONT_CANDIDATES:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size, index=idx)
+            except OSError:
+                continue
+    sys.exit("❌ 한글 폰트를 못 찾았습니다 — FONT_CANDIDATES 를 고치세요")
+
+
+def _hull(pts):
+    """볼록 껍질 (monotone chain) — cv2 없이."""
+    pts = sorted(set(map(tuple, pts)))
+    if len(pts) <= 2:
+        return pts
+
+    def half(ps):
+        out = []
+        for p in ps:
+            while len(out) >= 2:
+                (x1, y1), (x2, y2) = out[-2], out[-1]
+                if (x2 - x1) * (p[1] - y1) - (y2 - y1) * (p[0] - x1) <= 0:
+                    out.pop()
+                else:
+                    break
+            out.append(p)
+        return out
+    return half(pts)[:-1] + half(pts[::-1])[:-1]
+
+
+def find_key_quad(im):
+    """마젠타 면의 네 모서리를 (좌상, 우상, 우하, 좌하) 순으로 돌려준다.
+
+    🔴 **극점 네 개로 잡으면 안 된다** (2026-08-26 실측). 처음엔 x+y·x−y 의 극점을 썼는데,
+    조금 기울어진 판에서 «우상»과 «우하»가 **같은 픽셀**로 잡혀 행렬이 특이해졌다
+    (cut1: (593,576) 이 두 번). 볼록 껍질에서 **최소 넓이 회전 사각형**을 찾는다 —
+    회전 각도를 껍질 변마다 대 보는 표준 방법이고, 결과가 절대 퇴화하지 않는다.
+    """
+    a = np.asarray(im.convert("RGB")).astype(int)
+    d = ((np.abs(a[:, :, 0] - KEY[0]) < TOL) & (a[:, :, 1] < TOL)
+         & (np.abs(a[:, :, 2] - KEY[2]) < TOL))
+    ys, xs = np.nonzero(d)
+    if len(xs) < 400:                      # 자잘한 얼룩은 키가 아니다
+        return None, len(xs)
+    hull = _hull(list(zip(xs.tolist(), ys.tolist())))
+    if len(hull) < 3:
+        return None, len(xs)
+    H = np.array(hull, dtype=float)
+    best = None
+    for k in range(len(hull)):
+        p0, p1 = H[k], H[(k + 1) % len(hull)]
+        e = p1 - p0
+        L = float(np.hypot(*e))
+        if L < 1e-6:
+            continue
+        u = e / L
+        v = np.array([-u[1], u[0]])
+        pu, pv = H @ u, H @ v
+        area = (pu.max() - pu.min()) * (pv.max() - pv.min())
+        if best is None or area < best[0]:
+            best = (area, u, v, pu.min(), pu.max(), pv.min(), pv.max())
+    _, u, v, u0, u1, v0, v1 = best
+    corners = [u0 * u + v0 * v, u1 * u + v0 * v, u1 * u + v1 * v, u0 * u + v1 * v]
+    # 좌상 → 우상 → 우하 → 좌하 로 돌려세운다
+    c = np.array(corners)
+    ctr = c.mean(axis=0)
+    ang = np.arctan2(c[:, 1] - ctr[1], c[:, 0] - ctr[0])
+    order = np.argsort(ang)                       # 반시계 · 좌상이 어디인지는 아래서 맞춘다
+    c = c[order]
+    start = int(np.argmin(c[:, 0] + c[:, 1]))     # 좌상
+    c = np.roll(c, -start, axis=0)
+    if c[1][1] > c[3][1]:                         # 시계 방향이 되게
+        c = c[[0, 3, 2, 1]]
+    return [(int(round(x)), int(round(y))) for x, y in c], len(xs)
+
+
+def _coeffs(dst, src):
+    """PIL PERSPECTIVE 계수 — dst(출력) 네 점이 src(입력) 네 점에서 오도록."""
+    m = []
+    for (x, y), (u, v) in zip(dst, src):
+        m.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
+        m.append([0, 0, 0, x, y, 1, -v * x, -v * y])
+    # 8식 8미지수 — 정확해가 있다. `np.matrix` 를 쓰면 (1,8)/(8,1) 이 헷갈려 터진다.
+    A = np.array(m, dtype=float)
+    B = np.array(src, dtype=float).reshape(8)
+    return np.linalg.solve(A, B)
+
+
+def render_text(kind, text, w, h):
+    """평평한 직사각형(w×h)에 글자를 그려 RGBA 로 돌려준다."""
+    card = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(card)
+    if kind == "grid":
+        # 자모 표 — 칸을 나눠 한 글자씩. 학습지가 «진짜 학습지»로 보이려면 격자가 있어야 한다.
+        cells = [t for t in text.split() if t]
+        cols = min(len(cells), 8) or 1
+        rows = (len(cells) + cols - 1) // cols
+        cw, ch = w / cols, h / rows
+        size = int(min(cw, ch) * 0.62)
+        f = _font(size)
+        for i, ch_ in enumerate(cells):
+            cx = (i % cols) * cw + cw / 2
+            cy = (i // cols) * ch + ch / 2
+            dr.text((cx, cy), ch_, font=f, fill=INK + (255,), anchor="mm")
+        for c in range(1, cols):
+            dr.line([(c * cw, 0), (c * cw, h)], fill=(150, 140, 130, 90), width=max(1, h // 90))
+        for r in range(1, rows):
+            dr.line([(0, r * ch), (w, r * ch)], fill=(150, 140, 130, 90), width=max(1, h // 90))
+    else:
+        # 한 줄 — 폭에 맞춰 크기를 낮춰가며 채운다
+        size = int(h * 0.72)
+        while size > 8:
+            f = _font(size)
+            if dr.textlength(text, font=f) <= w * 0.94:
+                break
+            size -= 2
+        f = _font(size)
+        dr.text((w / 2, h / 2), text, font=f, fill=INK + (255,), anchor="mm")
+    return card
+
+
+def apply(path, kind, text):
+    im = Image.open(path).convert("RGB")
+    quad, n = find_key_quad(im)
+    if not quad:
+        return False, f"마젠타 면을 못 찾음 (픽셀 {n}개)"
+    xs = [p[0] for p in quad]
+    ys = [p[1] for p in quad]
+    w = max(8, int(max(xs) - min(xs)))
+    h = max(8, int(max(ys) - min(ys)))
+    card = render_text(kind, text, w, h)
+    # 카드의 네 모서리 → 그림 속 네 모서리
+    src = [(0, 0), (w, 0), (w, h), (0, h)]
+    warped = card.transform(im.size, Image.PERSPECTIVE, _coeffs(quad, src), Image.BICUBIC)
+    # 🔴 마젠타를 먼저 «종이색»으로 덮는다. 안 덮으면 글자 사이로 형광 분홍이 비친다.
+    #    두 가지를 실측으로 고쳤다 (2026-08-26 · 1차 합성본에서 눈으로 보고):
+    #    ① **테두리에 분홍이 남았다** — 판 경계는 안티에일리어싱이라 순수 마젠타가 아니다.
+    #       느슨한 문턱으로 한 번 더 잡고 마스크를 **팽창**시켜 경계까지 먹는다.
+    #    ② **하얀 직사각형이 떠 보였다** — 고정 크림색으로 칠했더니 주변 종이보다 밝았다.
+    #       판 **둘레의 실제 색**을 중앙값으로 떠서 그 색으로 채운다.
+    a = np.asarray(im).astype(int)
+    loose = ((a[:, :, 0] - a[:, :, 1] > 40) & (a[:, :, 2] - a[:, :, 1] > 40))
+    mask = Image.fromarray((loose * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+    d = np.asarray(mask) > 0
+    ring = np.asarray(Image.fromarray((d * 255).astype(np.uint8))
+                      .filter(ImageFilter.MaxFilter(15))) > 0
+    ring &= ~d
+    base = np.asarray(im).copy()
+    #    🔴 링 전체의 중앙값을 쓰면 **회갈색**이 나온다 — 링에 삽화·손·책 그림자가 섞이기
+    #       때문이다(1차 실측: 판이 회색 스티커처럼 떴다). 종이는 그 주변에서 **밝은 쪽**이라
+    #       링 픽셀 중 밝기 상위 40%만 골라 중앙값을 뜬다.
+    #    🔴 «밝은 쪽»만으로도 부족했다 (2차 실측: 판이 회색 스티커로 남았다) — 링에 곰 삽화와
+    #       어두운 담요가 섞여 있었다. 종이는 밝고 **채도가 낮다**(R≈G≈B). 둘을 같이 건다.
+    if ring.any():
+        rp = base[ring].astype(float)
+        lum = rp @ np.array([0.299, 0.587, 0.114])
+        sat = rp.max(axis=1) - rp.min(axis=1)
+        sel = (sat < 45) & (lum >= np.percentile(lum, 55))
+        keep = rp[sel] if sel.sum() >= 30 else rp[lum >= np.percentile(lum, 75)]
+        fill = np.median(keep, axis=0).astype(np.uint8)
+    else:
+        fill = np.array([250, 245, 235], dtype=np.uint8)
+    #    🔴 **가장자리를 부드럽게 문다** — 딱 잘라 칠하면 종이 위에 «스티커»가 붙은 것처럼
+    #       직사각형 경계가 보인다. 마스크를 흐려서 몇 px 에 걸쳐 섞는다.
+    soft = np.asarray(Image.fromarray((d * 255).astype(np.uint8))
+                      .filter(ImageFilter.GaussianBlur(2.5))).astype(float) / 255.0
+    soft = soft[:, :, None]
+    base = (base.astype(float) * (1 - soft) + fill.astype(float) * soft).astype(np.uint8)
+    out = Image.fromarray(base)
+    out.paste(warped, (0, 0), warped)
+    bak = path[:-4] + ".pre-overlay.png"
+    if not os.path.exists(bak):
+        Image.open(path).save(bak)
+    out.save(path)
+    return True, f"마젠타 {n}px → {kind} · 네 모서리 {quad}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--cut", type=int)
+    a = ap.parse_args()
+    src = os.path.join(a.folder, "storyboard.json")
+    if not os.path.exists(src):
+        sys.exit(f"❌ storyboard.json 없음: {src}")
+    d = json.load(open(src, encoding="utf-8"))
+    todo = [c for c in d.get("cuts", [])
+            if (c.get("overlay") or {}).get("text")
+            and (a.cut is None or c.get("n") == a.cut)]
+    if not todo:
+        print("   얹을 글자가 없습니다 (cuts[].overlay 미지정)")
+        return 0
+    bad = 0
+    for c in todo:
+        ov = c["overlay"]
+        for suffix in ("", "-a"):
+            p = os.path.join(a.folder, "scenes", f"cut{c['n']}{suffix}.png")
+            if not os.path.exists(p):
+                continue
+            ok, msg = apply(p, ov.get("kind", "line"), ov["text"])
+            print(f"  {'✓' if ok else '❌'} cut{c['n']}{suffix}  {msg}")
+            bad += 0 if ok else 1
+    print(f"✅ {a.folder}/scenes/ · 원본은 *.pre-overlay.png")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
