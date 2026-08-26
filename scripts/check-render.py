@@ -177,6 +177,18 @@ TTL_SAFE_TOP = 108            # 인스타 릴스 상단 UI 안전선 (108 최소
 #    padding-top 10cqw(108) + lead 4.6×1.24(62) + main 9.5×1.16(119) + 1.2cqw(13) ≈ 302).
 #    정수리(R11-13)가 이 위면 띠가 머리를 깎는다 — `scene-prompt.py` 정수리 22% 와 계약 관계.
 TTL_BAND_BOTTOM = 399
+# 🔴 **편이 띠를 키우면 이 값도 같이 움직인다** (2026-08-27 · `meta.ttlBand`).
+#    한쪽만 고치면 R11-13(정수리가 띠 밑인가)이 **헛돈다** — 띠는 내려왔는데 검사는
+#    옛 아랫변을 본다. `brand/reel-frame.css` 의 `--ttl-pad` 와 계약 관계다.
+#    산식: 띠높이 = padding_top(cqw × 10.8) + 225  ← 잉크 아래 고정분(lead+main+pad)
+CQW = 1080 / 100.0
+
+
+def ttl_band_bottom(meta):
+    v = (meta or {}).get("ttlBand")
+    if not v:
+        return TTL_BAND_BOTTOM
+    return int(round(float(v) * CQW + 225))
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
 # ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
@@ -480,6 +492,7 @@ def check_scene_layout(folder):
     #    **대본이 그 컷에 밀리를 부를 때만** 본다 — 아빠 단독 클로즈업(울컥 cut13)처럼
     #    밀리가 «설계상 없는» 장면을 «배우가 바뀌었다»로 오진하지 않는다.
     _panel_cuts9, _milli_cuts9 = None, set()
+    _d9 = {}          # 🔴 try 안에서만 두면 로드 실패 시 아래 R11-13 이 NameError 로 죽는다
     try:
         _d9 = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
         for _c in _d9.get("cuts") or []:
@@ -546,17 +559,19 @@ def check_scene_layout(folder):
         #    판(R11-9)과 별개 축이다 — 판 없는 편·onCall 밖 컷에도 띠는 있다.
         #    수용 파일: scenes/cutN.r11-13.accept (R11-9 와 같은 철학 — 빈 파일 무효).
         _top = int(rows[0])
-        if _top < TTL_BAND_BOTTOM:
+        # 🔴 편이 `meta.ttlBand` 로 띠를 키웠으면 아랫변도 같이 내려간다 (2026-08-27)
+        _band = ttl_band_bottom((_d9 or {}).get("meta") or {})
+        if _top < _band:
             _acc13 = os.path.join(sdir, name.replace(".png", ".r11-13.accept"))
             try:
                 _acc13_why = open(_acc13, encoding="utf-8").read().strip()
             except OSError:
                 _acc13_why = ""
             if len(_acc13_why) >= 10:
-                print(f"   🔺 R11-13 {name}: 정수리 y{_top} < 띠 아랫변 y{TTL_BAND_BOTTOM} 이지만 "
+                print(f"   🔺 R11-13 {name}: 정수리 y{_top} < 띠 아랫변 y{_band} 이지만 "
                       f"**수용 파일**이 있다 — {_acc13_why[:80]}")
             else:
-                fails.append(f"R11-13 {name}: 정수리가 y{_top} — 제목 띠 아랫변 y{TTL_BAND_BOTTOM} 보다 "
+                fails.append(f"R11-13 {name}: 정수리가 y{_top} — 제목 띠 아랫변 y{_band} 보다 "
                              f"위다. **띠가 머리를 깎는다.** 장면을 정수리 26% 선으로 다시 뽑아라 "
                              f"(scene-prompt.py 2026-08-25). 띠를 얹어 머리가 온전함을 확인했다면 "
                              f"scenes/{name.replace('.png', '.r11-13.accept')} 에 근거를 적어라")
