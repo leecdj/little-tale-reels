@@ -24,9 +24,9 @@ cd "$TMP/main"
 git config user.email t@example.invalid; git config user.name 테스트
 git config commit.gpgsign false
 mkdir -p scripts
-cp "$ROOT/scripts/branch-start.sh" scripts/
+cp "$ROOT/scripts/branch-start.sh" "$ROOT/scripts/_link-env.sh" scripts/
 cp "$ROOT/.gitignore" .            # 🔴 진짜 .gitignore 로 본다 — 검증 대상이다
-git add .gitignore scripts/branch-start.sh
+git add .gitignore scripts/branch-start.sh scripts/_link-env.sh
 git commit -qm init
 git remote add origin "$TMP/origin.git"
 git push -q origin HEAD:main
