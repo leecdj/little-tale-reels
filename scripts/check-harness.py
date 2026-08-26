@@ -344,6 +344,15 @@ def check_names(root, fails, notes):
         scan = re.sub(r"/\*.*?\*/", " ", src, flags=re.S)
         scan = "\n".join("" if l.lstrip().startswith("//") else l
                          for l in scan.split("\n"))
+        # 🔴 **템플릿 문자열 안의 CSS 도 코드가 아니다** (2026-08-27 실측).
+        #    위 주석이 «`<style>` 안만 본다» 로 CSS 를 걸렀는데, 이 템플릿은 CSS 를
+        #    **JS 템플릿 문자열**로도 만든다: ` style="--cover-scrim:rgba(23,19,31,${_cs})"`.
+        #    그러면 `rgba(` 가 `<script>` 안에 있으므로 「정의 없는 호출」로 잡힌다 —
+        #    실제로 커버 스크림 손잡이를 넣자 C4 가 헛짖었다. 바로 위 주석이 「가드가
+        #    헛짖으면 사람이 가드를 끈다」고 적어 둔 그 자리라 여기서 막는다.
+        #    `style="…"` 안만 지운다 — 통째로 지우면 템플릿 안의 **진짜 호출**
+        #    (`${esc(x)}`·`${brTitle(t)}`)을 못 봐서 가드가 죽는다.
+        scan = re.sub(r'style="[^"]*"', ' ', scan)
         # 호출되는 이름 — `foo(` 꼴. 정의는 `function foo` · `const foo =` · `foo:` 를 본다
         called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", scan))
         bad = []
