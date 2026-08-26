@@ -42,7 +42,7 @@ DIR="$1"
 [ -f "$DIR/slides.json" ] || { echo "❌ slides.json 없음"; exit 2; }
 MODE="${2:-}"
 OUT="$DIR/reel.mp4"
-case "$MODE" in --plan) ;; --no-bar) MODE="" ;; "") ;; *) OUT="$MODE" ;; esac
+case "$MODE" in --plan) ;; --bar|--no-bar|--pace=*) MODE="" ;; "") ;; *) OUT="$MODE" ;; esac
 
 # ── 진행 바 (2026-08-26 사용자 확정) ────────────────────────────────
 #   피드백: 「카드뉴스를 영상화해서 보는 사람 입장에선 **다음 장이 있는지가 안 느껴진다**.
@@ -52,8 +52,23 @@ case "$MODE" in --plan) ;; --no-bar) MODE="" ;; "") ;; *) OUT="$MODE" ;; esac
 #   칸 분할이라 «넘어간다»와 «몇 장 남았다»를 한 장치가 같이 답한다.
 #   🔴 이건 켄번즈의 재론이 아니다. 켄번즈는 **그림이** 움직여 글자를 방해한 것이고,
 #      진행 바는 글자를 1픽셀도 안 가린다 (docs/LESSONS.md 참조).
-BAR=1
-for a in "$@"; do [ "$a" = "--no-bar" ] && BAR=0; done
+# 🔴 **기본은 «없음»이다** (2026-08-26 18:05 사용자 반려: 「프로그래스 바는 없애자」).
+#    같은 날 오후에 넣었다가 저녁에 빠졌다. 기계는 남기고 스위치만 껐다 —
+#    다시 넣자는 말이 나오면 `--bar` 로 한 편만 구워 보고 판정하면 된다.
+#    코드를 지우지 않은 이유: G4 게이트까지 음성 시험으로 검증해 둔 것이라
+#    다시 만들면 그 검증을 처음부터 다시 해야 한다.
+# ── 편별 «속도 배수» (2026-08-26 신설) ──────────────────────────────
+#   피드백은 편마다 다르게 온다 — 「내사람 이거 좀 더 짧게」처럼 **한 편만** 빠르게 하라는
+#   주문이 있다. 계수(BASE·PER·LO·HI)를 내리면 **이미 승인된 다른 편까지 같이 움직인다.**
+#   그래서 계수는 두고 편별 배수만 곱한다. 하한(LO)에도 걸리지 않게 **맨 마지막에** 곱한다.
+#   자리: `meta.json` 의 `reel_pace` (없으면 1.0) · 한 번 굽는 동안만 바꾸려면 `--pace=0.85`.
+#   🔴 meta.json 에 적어야 **다시 구워도 같은 길이가 나온다.** 플래그만 쓰면 다음 번에 되돌아간다.
+PACE=""
+BAR=0
+for a in "$@"; do
+  [ "$a" = "--bar" ] && BAR=1
+  case "$a" in --pace=*) PACE="${a#--pace=}" ;; esac
+done
 # 🔴 바의 세로 자리는 **판 비율이 정한다** (2026-08-26 · 9:16 전환).
 #   · 4:5(1350) — 릴스 화면에서 레터박스라 프레임 전체가 인스타 UI 아래에 온다.
 #     맨 위 y=28 이면 되고, 1:1 크롭선(135) 위라 썸네일에는 안 들어간다.
@@ -79,34 +94,78 @@ WORK="/tmp/lt-c2r-$$-parts"
 trap 'rm -rf "$PLAN" "$WORK"' EXIT
 mkdir -p "$WORK"
 
-python3 - "$DIR" "$PLAN" <<'PY'
+python3 - "$DIR" "$PLAN" "${PACE:-}" <<'PY'
 import json, re, sys, os
 d, planfile = sys.argv[1], sys.argv[2]
+pace_arg = sys.argv[3] if len(sys.argv) > 3 else ""
 PROSE = ("text", "foot", "title", "promise", "soft", "line", "headline")
-BASE, PER, LO, HI = 2.0, 0.035, 3.0, 7.0
+BASE, PER, LO, HI = 2.1, 0.036, 3.0, 6.6
 HOOK_CUT = 1.0        # 첫 컷만 이만큼 짧다
+# 🔴 **연구 각주는 글자 수를 다 세지 않는다** (2026-08-26 사용자 지시).
+#    「유저들은 연구 있는 장을 그렇게 오래 안 볼 거라 연구가 있다고 해서 너무 길 필요는 없어」.
+#    각주는 «읽으면 좋고 아니어도 되는» 층이라 대사와 같은 무게로 초를 먹으면 안 된다.
+#    실측: 각주가 60~90자여서 그 장 혼자 2~3초를 더 먹고 있었다.
+FOOT_W = 0.45
 slides = json.load(open(f"{d}/slides.json", encoding="utf-8"))
+# 편별 속도 배수: 플래그 > meta.json > 1.0
+PACE = 1.0
+try:
+    PACE = float(json.load(open(f"{d}/meta.json", encoding="utf-8")).get("reel_pace", 1.0))
+except Exception:
+    pass
+if pace_arg:
+    PACE = float(pace_arg)
 rows, total = [], 0.0
 for i, s in enumerate(slides):
     png = os.path.abspath(f"{d}/slide-{i}.png")
     if not os.path.exists(png):
         sys.exit(f"❌ {png} 없음 — 먼저 렌더하세요")
     n = sum(len(re.sub(r"\s", "", l.get("text", ""))) for l in s.get("lines", []))
-    n += sum(len(re.sub(r"\s", "", s[k])) for k in PROSE if isinstance(s.get(k), str))
+    n += sum(len(re.sub(r"\s", "", s[k])) for k in PROSE
+             if k != "foot" and isinstance(s.get(k), str))
+    n += FOOT_W * len(re.sub(r"\s", "", s["foot"])) if isinstance(s.get("foot"), str) else 0
     sec = round(min(HI, max(LO, BASE + n * PER)), 2)
     # 🔴 첫 컷만 1초 짧다 (2026-08-26 사용자 확정). 훅은 대사 한 줄이라 글자가 제일 적은데,
     #   하한(LO)에 걸려 나머지와 같은 초가 된다 — 그러면 시작이 느리게 느껴진다.
     #   «3초 리텐션이 1순위»(EXTERNAL-FACTS)라 첫 컷에서 지체하는 게 제일 비싸다.
     if i == 0:
         sec = round(max(1.5, sec - HOOK_CUT), 2)
+    # 🔴 배수는 **하한 뒤에** 곱한다 — 앞에 곱하면 LO 가 도로 끌어올려 아무것도 안 짧아진다.
+    if PACE != 1.0:
+        sec = round(max(1.5, sec * PACE), 2)
     rows.append({"png": png, "sec": sec, "chars": n, "i": i})
     total += sec
 json.dump({"rows": rows, "total": round(total, 2)}, open(planfile, "w"))
 print("  " + " · ".join(f"{r['i']+1}장 {r['sec']}s({r['chars']}자)" for r in rows))
-print(f"  총 {round(total,1)}초 · {len(rows)}장")
+print(f"  총 {round(total,1)}초 · {len(rows)}장" + (f" · 속도 배수 {PACE}" if PACE != 1.0 else ""))
 PY
 
-[ "$MODE" = "--plan" ] && exit 0
+# ── --plan 도 계약 파일을 남긴다 (2026-08-26) ──────────────────────────
+#   🔴 «계산했다»와 «읽는 쪽이 볼 수 있다»는 다르다 (CLAUDE.md §9).
+#   전에는 --plan 이 `mktemp` 임시파일에만 쓰고 끝났다. 그런데 `gen-bgm.py --from` 은
+#   `$DIR/.reel-plan.json` 의 길이로 곡을 잡는다 — 그래서 새 편에서 --plan 을 돌려도
+#   그 파일이 안 생겼고, **곡이 반려된 사인파 폴백으로 떨어졌다.**
+#   실패한 게 아니라 «순서를 두 번 돌아야 하는» 상태였다(굽기 → 곡 → 다시 굽기).
+#   total 의 뜻은 굽기 경로와 **같게 둔다**(합계). 전환 반영 길이는 total_xf 다.
+XFADE_PLAN=0.40
+if [ "$MODE" = "--plan" ]; then
+  python3 - "$PLAN" "$DIR" "$XFADE_PLAN" <<'MKPLAN'
+import json, sys
+plan = json.load(open(sys.argv[1]))
+d, xf = sys.argv[2], float(sys.argv[3])
+rows, n = plan["rows"], len(plan["rows"])
+t = 0.0
+for i, r in enumerate(rows):
+    r["start"] = round(t, 3)
+    t += r["sec"] - (xf if i < n - 1 else 0)
+plan["total_xf"] = round(t, 3)
+plan["xfade"] = xf
+plan["bar"] = {"on": False}
+plan["planned_only"] = True      # 아직 안 구웠다 — 영상이 없으니 픽셀 검사는 못 돈다
+json.dump(plan, open(f"{d}/.reel-plan.json", "w"), ensure_ascii=False, indent=1)
+MKPLAN
+  exit 0
+fi
 
 TOTAL=$(python3 -c "import json;print(json.load(open('$PLAN'))['total'])")
 
@@ -152,17 +211,51 @@ print(f"   ✓ {len(rows)}장 전부 바가 얹혔습니다")
 CHKBAR
 fi
 
-echo "▶ 장별 길이 목록"
-python3 - "$PLAN" "$WORK" <<'MKLIST'
-import json, sys
-plan, work = json.load(open(sys.argv[1])), sys.argv[2]
-with open(f"{work}/list.txt", "w") as f:
-    for r in plan["rows"]:
-        f.write(f"file '{r['png']}'\nduration {r['sec']}\n")
-    # 마지막 장을 한 번 더 적어야 그 duration 이 먹는다 (concat 데먹서 규칙).
-    # 🔴 그 «한 번 더»가 마지막 장을 통째로 다시 재생시킨다 — 아래 -t 로 정확히 자른다.
-    f.write(f"file '{plan['rows'][-1]['png']}'\n")
-MKLIST
+# ── 페이지 넘김 (2026-08-26 사용자 지시: 「책이 넘어가는 것처럼」) ──────────
+#   전에는 concat 데먹서로 «툭툭» 갈아끼웠다. 그래서 「다음 장이 있는지 안 느껴진다」는
+#   피드백이 나왔고, 처음 답이 진행 바였는데 그건 반려됐다(위 주석). 두 번째 답이 이것이다 —
+#   **장이 옆으로 밀려 들어온다.** 카드뉴스를 넘기는 손짓이라 포맷과도 맞는다.
+#   🔴 켄번즈 반려와 다른 건이다: 켄번즈는 **한 장 안에서 그림이** 계속 움직여 읽기를
+#      방해했고, 이건 **장과 장 사이**에서만 일어나 읽는 동안은 완전히 정지다.
+#   🔴 전환 한 번이 XFADE 초를 «먹는다» — 총 길이 = 합 − (장수−1)×XFADE.
+#      계약 파일의 컷 시작 시각도 그만큼 당겨야 검사기가 엉뚱한 프레임을 본다.
+XFADE="$XFADE_PLAN"   # 위 --plan 분기와 같은 값을 쓴다 (두 곳에 적으면 갈린다)
+echo "▶ 페이지 넘김 체인 (${XFADE}s · slideleft)"
+python3 - "$PLAN" "$WORK" "$XFADE" "$CANVAS_H_SRC" <<'MKXF' > "$WORK/enc.sh"
+import json, shlex, sys
+plan, work, xf, ch = json.load(open(sys.argv[1])), sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
+rows = plan["rows"]
+n = len(rows)
+args, fc, prev = [], [], None
+for i, r in enumerate(rows):
+    args += ["-loop", "1", "-t", f"{r['sec']:.3f}", "-i", r["png"]]
+    fc.append(f"[{i}:v]fps=30,scale=1080:{ch}:flags=lanczos,setsar=1,format=yuv420p[s{i}]")
+acc = 0.0
+for i, r in enumerate(rows):
+    if i == 0:
+        prev = "s0"; acc = r["sec"]; continue
+    off = acc - xf                      # 지금까지의 «전환 반영» 길이에서 한 번 겹친다
+    out = f"v{i}"
+    fc.append(f"[{prev}][s{i}]xfade=transition=slideleft:duration={xf}:offset={off:.3f}[{out}]")
+    prev = out
+    acc = acc + r["sec"] - xf
+total = round(acc, 2)
+cmd = (["ffmpeg", "-y", "-loglevel", "error"] + args
+       + ["-filter_complex", ";".join(fc), "-map", f"[{prev}]" if n > 1 else "[s0]",
+          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-preset", "medium",
+          "-crf", "20", "-t", f"{total:.3f}", f"{work}/video.mp4"])
+print(" ".join(shlex.quote(c) for c in cmd))
+# 계약 파일이 쓸 «전환 반영» 시작 시각
+t = 0.0
+for i, r in enumerate(rows):
+    r["start"] = round(t, 3)
+    t += r["sec"] - (xf if i < n - 1 else 0)
+plan["total_xf"] = total
+plan["xfade"] = xf
+json.dump(plan, open(sys.argv[1], "w"))
+MKXF
+sh "$WORK/enc.sh"
+TOTAL=$(python3 -c "import json;print(json.load(open('$PLAN'))['total_xf'])")
 
 # ── 계약 파일 — 검사기가 «내가 뭘 구웠는지» 를 추측하지 않게 한다 ────────
 #   CLAUDE.md §9: 새 중간 산출물은 CONTRACTS 표에 적는다. 쓰는 쪽이 여기고
@@ -172,20 +265,13 @@ import json, sys
 plan = json.load(open(sys.argv[1]))
 d, bar = sys.argv[2], sys.argv[3] == "1"
 y, h, mx, gap = (int(sys.argv[i]) for i in (4, 5, 6, 7))
-t = 0.0
-for r in plan["rows"]:
-    r["start"] = round(t, 3)
-    t += r["sec"]
+# 🔴 start 는 위 MKXF 가 **전환을 반영해** 이미 넣었다. 여기서 다시 세면
+#    검사기가 컷마다 0.4초씩 밀린 프레임을 보게 된다.
 plan["bar"] = ({"on": True, "y": y, "h": h, "mx": mx, "gap": gap,
                 "color": sys.argv[8], "track": sys.argv[9],
                 "n": len(plan["rows"])} if bar else {"on": False})
 json.dump(plan, open(f"{d}/.reel-plan.json", "w"), ensure_ascii=False, indent=1)
 MKCONTRACT
-
-echo "▶ 인코딩 (정지 슬라이드 · 원본 비율 유지 ${CANVAS_H_SRC}p)"
-ffmpeg -y -loglevel error -f concat -safe 0 -i "$WORK/list.txt" \
-  -c:v libx264 -pix_fmt yuv420p -r 30 -preset medium -crf 20 \
-  -vf "scale=1080:-2:flags=lanczos,format=yuv420p" -t "$TOTAL" "$WORK/video.mp4"
 
 if [ -f "$DIR/bgm.mp3" ]; then
   echo "▶ 소리 입히기 (우리 곡 · 페이드 인 1.2s / 아웃 1.8s)"

@@ -1,0 +1,17 @@
+[
+  {
+    "type": "scene",
+    "img": "/assets/person-01b.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "tr",
+        "who": "ink",
+        "text": "이 사람 앞에선\n애가 돼요",
+        "ground": "light",
+        "fontSize": "92px",
+        "top": "420px"
+      }
+    ]
+  }
+]

@@ -23,5 +23,6 @@
     "url": "https://www.instagram.com/p/DcU5xo8ko0A/",
     "account": "benchmark_n",
     "why": "좌우 분할(보이는 것/느껴지는 것)·후렴 4연타·흰 지면 형식이 원본에서 주어졌다 — 사용자 지정 이식 (ADR-0066 §5)"
-  }
+  },
+  "reel_pace": 0.73
 }

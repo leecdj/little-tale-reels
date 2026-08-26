@@ -63,7 +63,7 @@ def css(pattern, default=None, cast=float):
     return cast(m.group(1))
 
 
-def at_offsets(canvas_h=DEFAULT_CANVAS_H):
+def at_offsets(canvas_h=DEFAULT_CANVAS_H, split=None):
     """`.slide.scene .at-XX { top: Npx }` / `{ bottom: Npx }` 를 CSS 에서 긁는다.
 
     🔴 9:16 이면 `body.v916 .slide.scene .at-XX` 가 뒤에 와서 **이긴다.** 검사기가
@@ -76,9 +76,13 @@ def at_offsets(canvas_h=DEFAULT_CANVAS_H):
     if canvas_h == 1920:
         # 한 규칙이 여러 선택자를 묶을 수 있다: `body.v916 … .at-tl,\n body.v916 … .at-tr { … }`
         pats.append(r"body\.v916 \.slide\.scene \.at-(\w+)(?:,\s*body\.v916 \.slide\.scene \.at-(\w+))?\s*\{([^}]*)\}")
+    if canvas_h == 1920 and split:
+        # 🔴 분할 장은 더 구체적인 선택자가 이긴다 — 검사기도 같은 순서로 덮어써야
+        #    렌더는 787 에 그리는데 검사는 368 로 재는 «헛도는» 상태를 피한다.
+        pats.append(rf"body\.v916 \.slide\.scene\.split-{split} \.at-(\w+)\s*\{{([^}}]*)\}}")
     for pi, pat in enumerate(pats):
         for m in re.finditer(pat, src):
-            if pi == 0:
+            if pi == 0 or len(m.groups()) == 2:
                 keys, body = [m.group(1)], m.group(2)
             else:
                 keys, body = [g for g in (m.group(1), m.group(2)) if g], m.group(3)
@@ -112,16 +116,26 @@ def _absorb(out, key, body, canvas_h):
     return out
 
 
-def px(v, default=None):
+def px(v, default=None, canvas_h=None):
+    """`"448px"` · `"37.5%"` 를 픽셀로. 🔴 `%` 를 못 읽으면 조용히 기본값으로 떨어져
+    렌더는 720 에 그리는데 검사는 240 으로 재게 된다 (2026-08-26 실측으로 걸린 자리)."""
     if v is None:
         return default
     m = re.match(r"\s*([\d.]+)\s*px\s*$", str(v))
-    return float(m.group(1)) if m else default
+    if m:
+        return float(m.group(1))
+    m = re.match(r"\s*([\d.]+)\s*%\s*$", str(v))
+    if m and canvas_h:
+        return float(m.group(1)) / 100 * canvas_h
+    return default
 
 
 def hook_text_box(slide, canvas_h=DEFAULT_CANVAS_H):
     """1장 자막 덩어리의 (x0, y0, x1, y1) 을 CSS + slides.json 으로 계산한다."""
-    ats = at_offsets(canvas_h)
+    split = None
+    if slide.get("imgs"):
+        split = "lr" if slide.get("split") == "lr" else "tb"
+    ats = at_offsets(canvas_h, split)
     # 글자 크기·행간도 CSS 에서 읽는다
     fs_say = css(r"\.slide\.scene \.say \{[^}]*font-size:\s*([\d.]+)px", 47.0)
     lh_say = css(r"\.slide\.scene \.say \{[^}]*line-height:\s*([\d.]+)", 1.42)
@@ -139,8 +153,8 @@ def hook_text_box(slide, canvas_h=DEFAULT_CANVAS_H):
         n = len(str(ln.get("text", "")).split("\n"))
         h = n * fs * lh
 
-        top = px(ln.get("top"), base.get("top"))
-        bottom = px(ln.get("bottom"), base.get("bottom"))
+        top = px(ln.get("top"), base.get("top"), canvas_h)
+        bottom = px(ln.get("bottom"), base.get("bottom"), canvas_h)
         if top is not None:
             y0, y1 = top, top + h
         elif bottom is not None:
@@ -165,7 +179,9 @@ def bar_faults(folder, plan):
     """G4 — mp4 에서 컷마다 프레임을 뽑아 점등 칸 수를 센다 (전수)."""
     bar = plan.get("bar", {})
     if not bar.get("on"):
-        return ["G4 진행 바가 꺼진 채 구워졌습니다 — `--no-bar` 없이 다시 구우세요"]
+        # 🔴 2026-08-26 저녁부터 **바 없음이 정상**이다(사용자 반려). 없는 걸 실패로
+        #    부르면 게이트가 매번 빨개져서 아무도 안 보게 된다 — 검사 안 함으로 돌린다.
+        return None
     video = os.path.join(folder, "reel.mp4")
     if not os.path.exists(video):
         return [f"G4 영상이 없습니다: {video}"]
@@ -290,6 +306,23 @@ def main():
                                  f"{canvas_h - REEL_UI_BOTTOM} — 아래 {REEL_UI_BOTTOM}px 는 "
                                  f"캡션·버튼이 덮습니다")
 
+    # ── G6 — 9:16 자막은 전부 «ink» 여야 한다 ────────────────────────
+    # 🔴 2026-08-26 실측: 내사람 6·7장만 `who` 가 없어서 새 자막 규격
+    #    (62px 흰 글자 + 검정 테두리)이 안 걸리고 옛 `.say`(47px 그림자)로 떨어졌다.
+    #    **렌더는 성공했고 게이트도 통과했다** — 사람이 「마지막 두 장 폰트가 다르다」고
+    #    잡아 줘서 알았다. CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리다.
+    #    한 편 안에서 자막이 두 벌이면 그건 디자인이 아니라 사고다.
+    if canvas_h == 1920:
+        for i, sl in enumerate(slides):
+            if sl.get("type") != "scene":
+                continue
+            for l in sl.get("lines", []):
+                if l.get("who") != "ink":
+                    fails.append(
+                        f"G6 {i+1}장 자막에 who:\"ink\" 가 없습니다 (지금 who={l.get('who')!r}) — "
+                        f"9:16 자막 규격(62px 흰 글자 + 검정 테두리)은 `.say.ink` 에만 걸립니다. "
+                        f"빠지면 그 장만 옛 47px 그림자 자막으로 조용히 떨어집니다")
+
     # ── G3 · G4 — 계약 파일과 진행 바 ───────────────────────────────
     pp = os.path.join(folder, ".reel-plan.json")
     bar_checked = False
@@ -299,11 +332,23 @@ def main():
     else:
         bar_checked = True
         plan = json.load(open(pp, encoding="utf-8"))
-        if len(plan.get("rows", [])) != len(slides):
-            fails.append(f"G3 계약 불일치: .reel-plan.json 은 {len(plan.get('rows', []))}장인데 "
-                         f"slides.json 은 {len(slides)}장 — 슬라이드를 고치고 안 구웠습니다")
+        # 🔴 커버 칸은 slides.json 에 없다 (2026-08-27 신설). 영상 머리에 0.6초 얹는
+        #    훅 썸네일은 **릴스 프레임 규격**(reel-frame.css `.frame.ov`)으로 따로 굽는다 —
+        #    카드뉴스 템플릿이 못 그리는 물건이라 slides.json 에 넣을 수가 없다.
+        #    그래서 계약에는 `cover: true` 로 남기고 장 수 대조에서는 뺀다.
+        #    ⚠️ 이걸 안 빼면 커버 있는 편이 **전부** G3 로 떨어진다(실측: 배터리·내사람).
+        n_rows = len([r for r in plan.get("rows", []) if not r.get("cover")])
+        n_cover = len(plan.get("rows", [])) - n_rows
+        if n_rows != len(slides):
+            fails.append(f"G3 계약 불일치: .reel-plan.json 은 {n_rows}장"
+                         + (f"(+커버 {n_cover})" if n_cover else "")
+                         + f"인데 slides.json 은 {len(slides)}장 — 슬라이드를 고치고 안 구웠습니다")
         else:
-            fails.extend(bar_faults(folder, plan))
+            bf = bar_faults(folder, plan)
+            if bf is None:
+                bar_checked = False          # 바가 꺼진 편 — 볼 것이 없다
+            else:
+                fails.extend(bf)
 
     name = os.path.basename(folder)
     for w in warns:
@@ -315,7 +360,7 @@ def main():
         return 1
     # 🔴 «안 본 것»을 «통과»라고 말하지 않는다 — 안전한 척만 하는 가드는 없는 가드보다
     #    나쁘다 (CLAUDE.md §8). 바를 못 봤으면 문장에서 그 대목을 뺀다.
-    bar_note = f" · 진행 바 {len(slides)}컷 전수" if bar_checked else " · 진행 바 **미검사**"
+    bar_note = (f" · 진행 바 {len(slides)}컷 전수" if bar_checked else "")
     print(f"✅ {name} — 첫 컷 그리드 안전대{bar_note} 통과")
     return 0
 

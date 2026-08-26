@@ -1,43 +1,34 @@
 [
   {
     "type": "scene",
-    "img": "/assets/person-04.png",
+    "img": "/assets/person-01a.png",
     "noveil": true,
-    "hook_type": "거울형",
     "lines": [
       {
-        "at": "tl",
+        "at": "mr",
         "who": "ink",
-        "fontSize": "64px",
-        "text": "“오늘 어땠어?”\n마지막이 언제였나요?",
-        "top": "448px"
+        "text": "남들 눈엔\n어른 둘이에요",
+        "ground": "light",
+        "fontSize": "86px",
+        "top": "729px"
       }
-    ]
+    ],
+    "hook_type": "병치 감탄형"
   },
   {
     "type": "scene",
-    "split": "lr",
+    "img": "/assets/person-01b.png",
     "noveil": true,
-    "imgs": [
-      "/assets/person-02a.png",
-      "/assets/person-02b.png"
-    ],
     "lines": [
-      {
-        "at": "tl",
-        "who": "ink",
-        "maxWidth": "370px",
-        "text": "남들 눈엔\n어른 둘이에요",
-        "fontSize": "42px"
-      },
       {
         "at": "tr",
         "who": "ink",
-        "maxWidth": "370px",
         "text": "이 사람 앞에선\n애가 돼요",
-        "fontSize": "42px"
+        "ground": "dark",
+        "fontSize": "92px"
       }
-    ]
+    ],
+    "veilFix": "t"
   },
   {
     "type": "scene",
@@ -45,9 +36,11 @@
     "img": "/assets/person-03.png",
     "lines": [
       {
-        "at": "t",
+        "at": "mr",
         "who": "ink",
-        "text": "무슨 얘기든 털어놓을\n사람이 있다는 건\n참 드문 일이에요."
+        "text": "무슨 얘기든 털어놓을\n사람이 있다는 건\n참 드문 일이에요.",
+        "ground": "dark",
+        "fontSize": "62px"
       }
     ],
     "foot": "부부가 나눈 대화를 매일 기록하게 한 연구가 있어요. 속 얘기를 꺼냈을 때 상대가 잘 들어준 날, 부부는 그날 서로를 더 가깝게 느꼈대요 (Laurenceau 외, 1998).",
@@ -56,12 +49,14 @@
   {
     "type": "scene",
     "noveil": true,
-    "img": "/assets/person-01a.png",
+    "img": "/assets/person-04.png",
     "lines": [
       {
         "at": "t",
         "who": "ink",
-        "text": "다 큰 내가 어린애가 돼도\n괜찮은 사람이 있다는 건\n참 드문 일이에요."
+        "text": "다 큰 내가 어린애가 돼도\n괜찮은 사람이 있다는 건\n참 드문 일이에요.",
+        "ground": "light",
+        "fontSize": "80px"
       }
     ]
   },
@@ -71,10 +66,11 @@
     "img": "/assets/person-05.png",
     "lines": [
       {
-        "at": "t",
+        "at": "tr",
         "who": "ink",
-        "fontSize": "40px",
-        "text": "좋은 날에도 힘든 날에도 곁에 있는 사람."
+        "text": "좋은 날에도\n힘든 날에도\n곁에 있는 사람.",
+        "ground": "light",
+        "fontSize": "92px"
       }
     ]
   },
@@ -84,19 +80,23 @@
     "lines": [
       {
         "at": "t",
-        "text": "힘들 때 제일 먼저 찾는 게\n어디가 아니라 사람인 것도\n참 드문 일이에요."
+        "text": "힘들 때 제일 먼저\n찾는 게 사람인 것도\n참 드문 일이에요.",
+        "who": "ink",
+        "ground": "dark",
+        "fontSize": "92px"
       }
-    ],
-    "foot": "커플 93쌍을 모아, 한 사람이 자기 고민을 상대에게 말하게 한 실험이 있어요. 상대가 끝까지 들어주고 받아 준 경우, 말한 사람은 마음이 풀리고 기분이 실제로 좋아졌대요 (Collins·Feeney, 2000).",
-    "footStyle": "card"
+    ]
   },
   {
     "type": "scene",
     "img": "/assets/person-07.png",
     "lines": [
       {
-        "at": "t",
-        "text": "우리 둘 사이가 괜찮은 날,\n아이한테도 더 잘하게 되더라고요.\n\n배우자는 우리가 고를 수 있는\n단 한 명의 가족이에요."
+        "at": "tr",
+        "text": "우리 둘 사이가 괜찮은 날,\n아이한테도 더 잘하게 돼요.\n\n배우자는 우리가 고를 수 있는\n단 한 명의 가족이에요.",
+        "who": "ink",
+        "ground": "light",
+        "fontSize": "62px"
       }
     ],
     "foot": "오늘 밤 아이를 재우고, 배우자한테 \"오늘 어땠어?\" 하고 물어보세요. 부모 3,258명을 조사했더니 부부 사이가 행복한 집일수록 아이의 마음과 행동이 안정적이었대요 (Huang 외, 2024).",
@@ -106,9 +106,9 @@
     "type": "cta",
     "img": "/assets/person-08b-cta.png",
     "title": "아이 재우고 마주 앉은 저녁",
-    "promise": "아이 말에 해줄 대답을\n[[매일 밤 한 장]]씩 올려요.",
+    "promise": "부모 마음에 필요한 말을\n[[매일 밤 한 장]]씩 올려요.",
     "follow": "팔로우하고 받기",
-    "soft": "아이가 직접 만드는 동화책, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+    "soft": "동화를 읽는 아이에서 만드는 아이로, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
     "variant": "V1",
     "cta_promise": "regular"
   }
