@@ -108,13 +108,15 @@ MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검
 #    이 검사만 상수 GAP(0.12) 를 들고 있어서, 자연 숨 0.26~0.40 인 줄(거짓말 컷0~3 실측)을
 #    «fit 안 돌림»으로 오반려했다(2026-08-25 · fit-to-voice 재실행이 「전부 그대로 ✓」인데
 #    ② 는 실패 — 검사가 거짓말했다). 쓰는 쪽과 같은 원장을 읽는다: 줄별 gap = .gaps.json
-#    값(없으면 GAP), 상한 0.40 은 fit-to-voice.GAP_MAX 와 같은 값이다.
+#    값(없으면 GAP), 상한은 fit-to-voice.GAP_MAX 와 같은 값이다.
+# 🔴 0.40 → 0.18 (2026-08-26 · fit-to-voice 와 같은 커밋). 한쪽만 고치면 이 검사가
+#    «자막 칸이 음성보다 길다»를 정상으로 읽는다 — 그게 오늘 고친 그 증상이다.
 import pathlib as _pl
 try:
     _gaps = json.loads((_pl.Path(D) / "voice" / ".gaps.json").read_text())
 except Exception:
     _gaps = {}
-GAP_MAX = 0.40
+GAP_MAX = 0.18
 def gap_of(n, i):
     g = _gaps.get(f"{n}-{i}", _gaps.get(str(n), None)) if isinstance(_gaps, dict) else None
     try: g = float(g)

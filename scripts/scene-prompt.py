@@ -44,8 +44,8 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · Milli's head is LARGE: head width is about {hw} of the picture width.
 · 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
   room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
-  A solid TITLE BAR is printed over that strip afterwards, so anything drawn there is
-  destroyed — a head that reaches into it comes out with the top sliced off.
+  Anything drawn inside that strip is destroyed later — a head that reaches into it comes
+  out with the top sliced off. Leave it as bare background.
 · Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
@@ -67,6 +67,16 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead."""
+
+# 🔴 **«TITLE BAR» 가 그림에 글자로 나왔다** (2026-08-26 실측 · 친구가안놀아준대 cut3).
+#    12b756d 가 상단 금지 문단에 「A solid TITLE BAR is printed over that strip」을 넣었는데,
+#    모델이 그 대문자 낱말을 **그려야 할 물건 이름**으로 읽고 화면 맨 위에 «TITLE BAR» 라고
+#    적었다. 아래 마지막 줄(「이 브리프의 낱말은 지시지 내용이 아니다」)이 이미 막고 있는데도
+#    뚫렸다 — 금지 문장 하나로는 **대문자로 적힌 명사**를 못 막는다.
+#    LESSONS 의 「화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다」의 세 번째 재발이고,
+#    바로 아래 LIST_PANEL 문단이 같은 병으로 두 번 앓았다(2026-08-18 F2 · 2026-08-21 F3).
+#    👉 화면 밖 사정은 **이름을 주지 않고 결과만** 말한다: 「띠가 덮는다」가 아니라
+#    「거기 그린 것은 나중에 없어진다」. 물건 이름이 없으면 그릴 것도 없다.
 
 # 🔴 리스트 판 문단은 **F3 에만** 붙인다 (2026-08-18 실측).
 #    F2 편(깜깜한방)에 그대로 들어가자 모델이 그 판을 **진짜로 그렸다** — 컷3 에 흰 박스,
@@ -241,6 +251,10 @@ DEPTH_BLOCK = (
     "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
     "slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover "
     "any face.\n"
+    "· \U0001F534 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the "
+    "picture. If a person stands in the foreground, that is their only appearance — do not also "
+    "place them in the midground, and never draw a second, darker copy of someone to fill the "
+    "foreground layer. When in doubt, make the foreground an OBJECT, not a person.\n"
     "· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.\n"
     "· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate "
     "from it.\n"

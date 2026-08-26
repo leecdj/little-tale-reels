@@ -353,7 +353,11 @@ fi
 #    🔴 대본과 무관하고 **제목·CSS 에만** 달려 있다 — 그런데 제목은 대본에 있으므로
 #    입 모션·CTA 조각과 달리 SKIP_ASSETS 로 건너뛰지 않는다(제목이 바뀌면 다시 굽는다).
 #    padding 은 meta.thumbBand(cqw) — 없으면 23.6 = 띠 480px.
-TPAD="$(python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); print((d.get('meta') or {}).get('thumbBand') or 23.6)")"
+# 🔴 **기본은 끔** (2026-08-26 오후 사용자 철회 「그냥 첫 0.4초만 띠가 크고 이거 없애자,
+#    항상 썸네일부터 399px 이도록」). 오전에 넣은 «원컷 썸네일»을 같은 날 뒤집었다 —
+#    그리드에서 앞줄이 잘리는 손실을 알고 고른 것이다(판정 아티팩트로 세 안을 보고 골랐다).
+#    배선은 남긴다: `meta.thumbBand` 에 cqw 를 적은 편만 굽는다. 옛 편 재렌더도 안 깨진다.
+TPAD="$(python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); print((d.get('meta') or {}).get('thumbBand') or '')")"
 if [ -n "$TPAD" ]; then
   rm -rf "$UDD"; SHOT="/tmp/lt-ttlband-$$.png"
   perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
