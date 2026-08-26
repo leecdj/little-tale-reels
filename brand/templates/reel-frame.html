@@ -354,16 +354,53 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        자막 흐름도 없는 정지 한 장이라, «1번은 이것, 2·3·4는?» 이 열린 고리가 된다.
        조립은 본문 판과 같은 buildListPanel(cur=1)을 쓴다 — 다른 걸 그리면 딴 판이 된다.
        _panelOff 를 거치지 않고 직접 부른다: off 는 «본문 컷» 결정이지 썸네일 결정이 아니다. */
-    const covBoard = (ranked && ranked.length)
-      ? buildListPanel(ranked, m, 1, false, esc) : "";
-    /* 🔴 `meta.coverBig` — 판(F3)이 없는 편의 커버 제목 규격 (2026-08-26 사용자 확정).
-       기본 `.frame.v`(세로 중앙)를 그대로 쓰고 글자만 키운다 — 자세한 이유는 CSS `.bigt`. */
-    frames.push(`<div class="frame v${covBoard ? " covb" : ""}${m.coverBig ? " bigt" : ""}">
-      ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-      <div class="t">${brTitle(covT)}</div>
-      ${covBoard || `<div class="rule"></div>`}
-      ${m.coverBrand === false ? "" : `<div class="b">Little Tale</div>`}
-    </div>`);
+    /* 🔴 `meta.coverBoard: false` — 커버에서 **판을 뺀다** (2026-08-27).
+       판(첫 칸만 찬 보드)은 2026-08-25 사용자 결정이고 그 자체는 좋은 장치인데,
+       판이 있으면 `.covb` 가 제목을 **위(top:40cqw)로** 밀어 올린다. 그 자리는
+       그때 그 커버의 얼굴 위치(y643~870)에 맞춘 값이라, 인물이 다른 자리에 있는
+       커버에서는 제목이 정통으로 얼굴을 덮는다 — 이미읽고있어요 커버에서 실측했다.
+       판과 제목이 같은 화면을 놓고 싸우면, 사용자가 지정한 쪽(제목·얼굴)이 이긴다. */
+    /* 🔴 **커버 규격은 «위험한물건» 편이 정본이다** (2026-08-27 사용자 「그 영상이
+       best practice 니까 다 통일되도록 … 앞으로 어떤 새로운 세션을 열던 새로운 릴스를
+       만들던 구조적으로 규칙이 되는지 확인」).
+       그래서 **정본을 기본값으로** 올린다 — 필드를 하나도 안 적은 새 편이 정본으로 나온다.
+       계약 필수로 안 하는 이유: 사람이 매번 고르는 것은 결국 안 고른다(make-reel ⑬).
+         coverStyle  기본 "free"  — 띠·판 없이 장면 위 제목
+         coverScrim  기본 0       — 사진을 안 죽인다
+         coverBoard  기본 false   — 판이 제목과 글자 자리를 다툰다
+         coverBrand  기본 false   — 커버에서 워드마크를 뺀다
+       예전 커버(세로 중앙 + 스크림 .58 + 판 + 워드마크)로 돌아가려면 편에서 되돌린다. */
+    const _style = m.coverStyle === undefined ? "free" : m.coverStyle;
+    const _scrim = m.coverScrim === undefined ? 0 : parseFloat(m.coverScrim);
+    const _csv = ` style="--cover-scrim:rgba(23,19,31,${_scrim});` +
+      `--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _scrim) * 0.45)})"`;
+    /* 🔴 커버 제목은 `coverTitle` 이 있으면 그것, 없으면 `title` 이다. 정본 편은 둘이
+       같아서 `title` 하나로 섰는데, 커버와 띠에 **다른 문장**을 쓰는 편이 있다
+       (사용자가 이미읽고있어요에 그렇게 지정했다). `buildTitle` 을 그 문장으로 부른다. */
+    const covTtl = buildTitle(m.coverTitle ? Object.assign({}, m, {title: m.coverTitle}) : m, esc);
+    const covInner = covTtl.replace(/^<div class="ttl">|<\/div>$/g, "");
+    if (_style === "free") {
+      const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
+      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%">
+        ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
+        <div class="ttl">${covInner}</div>
+      </div>`);
+    } else if (_style === "band") {
+      const _pad = parseFloat(m.coverBandPad || m.ttlBand || 23.7);
+      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw">
+        ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
+        <div class="ttl">${covInner}</div>
+      </div>`);
+    } else {
+      const covBoard = (m.coverBoard === true && ranked && ranked.length)
+        ? buildListPanel(ranked, m, 1, false, esc) : "";
+      frames.push(`<div class="frame v${covBoard ? " covb" : ""}${m.coverBig ? " bigt" : ""}"${_csv}>
+        ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
+        <div class="t">${brTitle(covT)}</div>
+        ${covBoard || `<div class="rule"></div>`}
+        ${m.coverBrand === true ? `<div class="b">Little Tale</div>` : ""}
+      </div>`);
+    }
   }
 
   /* 🔴 입 모션용 프레임 (`?tchr=m1|m2` · 2026-08-22 사용자 지시 「입이 움직이는 것처럼」).
@@ -428,6 +465,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
 
   document.getElementById("stage").innerHTML =
     frames.slice(FROM, FROM + COUNT).join("");
+  /* 🔴 본문 띠 높이는 `meta.ttlBand`(cqw) 다 — 무대에 한 번 걸면 모든 프레임의 `.ttl`
+     이 그걸 쓴다(CSS `var(--ttl-pad, 23.7cqw)`). 프레임마다 인라인으로 박으면 썸네일 띠
+     프레임(`?ttlband=`)이 자기 값을 못 덮는다. */
+  if (m.ttlBand) document.getElementById("stage").style.setProperty("--ttl-pad", parseFloat(m.ttlBand) + "cqw");
   fitCards(document.getElementById("stage"));
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

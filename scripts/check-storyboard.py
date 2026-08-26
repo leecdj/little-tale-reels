@@ -603,7 +603,17 @@ COUNT_RE = re.compile(rf"(?:\d+|{_KO_NUM})\s*(?:{_COUNT_UNIT})|TOP\s*\d+|\d+\s*$
 #    바꾼 이유는 ADR-0074 와 같다: **링크 유도보다 North Star 각인을 먼저 둔다.**
 #    🔴 CLAUDE.md 의 「North Star 를 말로 집어넣지 않는다」와 안 부딪힌다 — 그건
 #    **본문·장면**의 규칙이고 여기는 이야기 밖 엔드카드다(ADR-0074 가 같은 판단을 적었다).
-SOFT = "동화를 읽는 아이에서,//동화를 만드는 아이로.//Little Tale, 곧 만나요. 🌙"
+# 🔴 **정본은 «위험한물건» 편이다** (2026-08-27 사용자 「그 영상이 best practice 니까
+#    다 통일되도록」). 같은 날 두 세션이 이 상수를 **따로** 바꿨다 — 내 판은
+#    「…동화를 만드는 아이로.//Little Tale, 곧 만나요. 🌙」였다. 둘 다 사용자
+#    확정이었지만 정본이 이긴다. 링크 유도를 지키면서 North Star 를 앞에 두는 형태다.
+SOFT_OLD = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+SOFT = "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+# 🔴 **날짜로 가른다** (정본에서 가져옴). 상수만 바꾸면 재고 **7편이 한꺼번에** S16 에서
+#    떨어진다 — 실측으로 확인했다(미워·거짓말·깜깜한방·말안듣는게·친구가안놀아준대·
+#    울컥하는순간·잘크는신호). 문구를 바꾸는 것과 **이미 나간 편을 반려하는 것**은 다른
+#    일이다. 첫 새 문구 편이 2026-08-26-위험한물건이고 재고는 전부 8/25 이전이다.
+SOFT_SWITCH = date(2026, 8, 26)
 FOLLOW = "팔로우하고 받기"
 PROMISE_PHRASE = "매일 밤 한 장"
 
@@ -2375,8 +2385,11 @@ def check(folder):
         err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
     if cta.get("follow") and cta["follow"] != FOLLOW:
         err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")
-    if cta.get("soft") and cta["soft"] != SOFT:
-        err.append("S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다")
+    if cta.get("soft"):
+        _want = (SOFT if (_episode_date(folder) or SOFT_SWITCH) >= SOFT_SWITCH else SOFT_OLD)
+        if cta["soft"] != _want:
+            err.append(f"S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다. "
+                       f"이 편이 써야 할 것: {_want!r}")
     for k in ("title", "promise", "follow", "soft"):
         for hit in hapnida(cta.get(k)):
             err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
