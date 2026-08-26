@@ -116,7 +116,7 @@ d = {"meta": {"title": os.environ["TITLE"], "pillar": "P2 정서·공감", "them
      # 🔴 S47 — CTA 는 2.5초 고정이다 (ADR-0032 ④). 네 덩어리는 그대로 두고 초만 줄였다.
      "cta": {"sec": 2.5, "variant": "R1", "img": "cta.png", "title": os.environ["CTATITLE"],
              "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.", "follow": "팔로우하고 받기",
-             "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."}}
+             "soft": "동화를 읽는 아이에서,//동화를 만드는 아이로.//Little Tale, 곧 만나요. 🌙"}}
 json.dump(d, open(os.path.join(sys.argv[1], "storyboard.json"), "w", encoding="utf-8"),
           ensure_ascii=False)
 PY

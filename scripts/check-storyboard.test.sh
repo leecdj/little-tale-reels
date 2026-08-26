@@ -67,7 +67,7 @@ d = {
           "title": "이런 질문은 늘 갑자기 와요",
           "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
           "follow": "팔로우하고 받기",
-          "soft": "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."},
+          "soft": "동화를 읽는 아이에서,//동화를 만드는 아이로.//Little Tale, 곧 만나요. 🌙"},
 }
 meta, cuts, cta = d["meta"], d["cuts"], d["cta"]
 mut = os.environ.get("MUT", "")

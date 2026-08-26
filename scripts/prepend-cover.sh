@@ -13,10 +13,21 @@
 #
 # 사용법: ./scripts/prepend-cover.sh output/drafts/{슬러그} [커버.png]
 #   기본 커버 = {폴더}/cover.png. 산출 = {폴더}/reel.mp4 (제자리 교체 · 원본은 .pre-cover 백업)
+#
+# 🔴 **길이는 `meta.coverSec` 이 정한다** (2026-08-27 사용자 「0.6초로 지정해서 넣는 게
+#    규칙으로 되어야 한다」). 전에는 0.4 가 이 파일에 박혀 있어서, 대본에 `coverSec` 을
+#    적어도 **아무 일도 안 일어났다** — 읽는 쪽이 없는 필드였다(CLAUDE.md §9 계약 구멍).
+#    지금은 대본이 진실이고 필드가 없으면 0.4(옛 기본값)로 간다.
+#    🔴 하한 0.4 — 그 밑은 인스타 재인코딩이 오프셋을 놓친다(아래 실측).
 set -euo pipefail
 D="${1:?폴더 경로가 필요합니다}"
 COVER="${2:-$D/cover.png}"
 V="$D/reel.mp4"
+SEC="$(python3 -c "
+import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(max(0.4, float(m.get('coverSec') or 0.4)))" "$D")"
 [ -f "$V" ] || { echo "❌ $V 없음"; exit 1; }
 [ -f "$COVER" ] || { echo "❌ 커버 없음: $COVER"; exit 1; }
 
@@ -28,8 +39,8 @@ TMP="${TMPDIR:-/tmp}/lt-cover-$$"
 mkdir -p "$TMP"; trap 'rm -rf "$TMP"' EXIT
 
 # 커버 0.4초 세그먼트 (무음 오디오 — 없으면 concat 에서 음성 트랙이 어긋난다)
-ffmpeg -y -v error -loop 1 -t 0.4 -i "$COVER" \
-  -f lavfi -t 0.4 -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
+ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
+  -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
   -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
   -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
   "$TMP/cover-seg.mp4"
@@ -42,4 +53,4 @@ ffmpeg -y -v error -f concat -safe 0 -i "$TMP/list.txt" \
   -movflags +faststart "$TMP/out.mp4"
 mv "$TMP/out.mp4" "$V"
 ffprobe -v error -select_streams v:0 -show_entries format=duration -of csv=p=0 "$V" \
-  | awk -v s="$D" '{printf "✅ %s/reel.mp4 · %.2f초 (커버 0.4초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1}'
+  | awk -v s="$D" -v c="$SEC" '{printf "✅ %s/reel.mp4 · %.2f초 (커버 %s초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1, c}'

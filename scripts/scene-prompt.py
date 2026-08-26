@@ -303,7 +303,15 @@ STYLE_ANCHOR_PAINT = (
     "deep saturated backgrounds with the characters warmer and lighter than the ground behind "
     "them. Everything reads storybook-warm, never flat, never sticker-like, never 3D-rendered. "
     "COLOUR LOCK: Milli's short curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — "
-    "NEVER dark brown.")
+    "NEVER dark brown.\n"
+    # 🔴 참조 시트는 **플랫 카툰**이다 (paint 도 2D 시트를 쓴다 — gen-scenes.sh §55).
+    #    3D 앵커는 「시트에서 정체성과 화풍을 **둘 다** 가져와라」라고 말하는데, 이 앵커는
+    #    시트를 어떻게 다루라는 말이 **한 줄도 없었다.** 그래서 모델이 시트 쪽 화풍(외곽선
+    #    있는 플랫)으로 돌아가는 일이 생긴다 — 2026-08-27 CTA 그림에서 실측했다.
+    #    가져올 것과 버릴 것을 나눠서 못박는다.
+    "🔴 The attached character sheets are FLAT CARTOON drawings with outlines. Take ONLY the "
+    "IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy their "
+    "rendering: repaint every one of them in the gouache style above, with no outlines.")
 
 
 STYLE_ANCHOR_2D = (

@@ -103,8 +103,14 @@ function buildResearchTeaser(R, esc) {
    (CLAUDE.md §커밋 위생 5 「먼저 심은 쪽을 살린다」). */
 function buildResearchCard(R, esc, first, step, fill, teacher) {
   if (!R) return "";
+  /* 🔴 라벨 키가 **둘로 갈려 있었다** (2026-08-27 사용자 「뭐가 168명이고 뭘 5년 했는지
+     보드에 정보가 더 보여야 해」). 읽는 쪽은 `t.l` 인데 최근 세 편이 `t.k` 로 썼고,
+     그래서 **숫자만 뜨고 라벨이 통째로 비어 있었다** — 「168명」이 무엇의 168명인지
+     화면에 없었다. 터지지도 않고 게이트도 통과했다(CLAUDE.md §9 그 자리다).
+     리더가 둘 다 받게 한다. 계약(check-storyboard S60-t)이 «라벨이 아예 없는» 칸을 막는다. */
   var tiles = (R.tiles || []).map(function (t) {
-    return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
+    var lab = (t.l != null && t.l !== "") ? t.l : (t.k != null ? t.k : "");
+    return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(lab) + "</i></div>";
   }).join("");
   var task = R.task
     ? '<div class="task"><div class="chips"><div class="chip">' + esc(R.task.a || "") +
