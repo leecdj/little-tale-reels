@@ -531,6 +531,32 @@ def is_action(text):
 #    둘은 같은 부정이고 종결에서는 「않」 쪽이 오히려 흔하다. 규칙을 연 게 아니라
 #    규칙이 자기가 재려던 것을 못 재고 있었다 (ADR-0061 — 게이트가 사용자 원고를
 #    반려하면 틀린 건 게이트다).
+# 🔴 **편 단위 예외** — `meta.waive` (2026-08-26 · ADR-0079).
+#    `meta.overLength` 가 길이 하나에 대해 한 것을 **작법 규칙**으로 넓힌 것이다:
+#    규칙을 폐기하지 않고 **그 편에만** 이유를 적어 통과시킨다.
+#
+#    🔴 **여는 목록이 닫혀 있다.** 아래 여섯은 전부 «한 가지 작법을 전제한 규칙»이다
+#    (ADR-0061 의 가름). **실측 게이트는 여기 없다** — 자막 폭(S13)·총 길이(S47)·
+#    연구 카드 시간(S66)·픽셀은 화면에서 실제로 깨지는 자리라 원고가 진다.
+#    새 규칙을 이 목록에 넣으려면 «이게 실측이 아니라 작법인가»를 먼저 답해야 한다.
+#
+#    🔴 이유는 **10자 이상**이다 — 필드만 달아 통과시키는 길을 막는다
+#    (ADR-0062 가 `benchmark.why` 에서 쓴 장치).
+#
+#    🔴 **거르는 자리는 «검사 끝»이다.** 규칙마다 호출 자리를 감싸는 쪽을 먼저 해봤고
+#    들여쓰기를 두 번 틀렸다(2026-08-26 실측: `else` 가 바깥 `if` 에 붙어 멀쩡한 편이
+#    반려됐다). 규칙이 늘어도 안 깨지는 자리는 한 곳뿐이다.
+WAIVABLE = ("S5", "S22", "S26", "S35", "S39", "S61")
+
+
+def waived(meta, rule):
+    """그 편이 이 규칙을 면제받았나 — 받았으면 «이유»를, 아니면 빈 문자열."""
+    if rule not in WAIVABLE:
+        return ""
+    r = str(((meta or {}).get("waive") or {}).get(rule) or "").strip()
+    return r if len(r) >= 10 else ""
+
+
 RESOLVE_RE = re.compile(r"(안 |않|안돼|아니|이제|괜찮|덜 |더는|더 이상|풀렸|나았)")
 # 실제로 한 말 — 큰따옴표·겹화살괄호·한글 인용부호를 다 받는다 (S61).
 QUOTE_RE = re.compile(r'["“”«»]')
@@ -824,7 +850,15 @@ def check(folder):
                 #    형식»을 드라마 안에 들여온 것이다.
                 #    🔴 **`PREACH` 는 면제하지 않는다** — 선생님이 「~하세요」·「중요해요」라고
                 #    하면 그건 여전히 훈계고, 우리 선생님은 가르치지 않고 **보여준다**.
-                _bad = PREACH_WORDS if c.get("rcard") else PREACH_WORDS + NOT_MILLI
+                # 🔴 **부모 화자 편도 `NOT_MILLI` 를 면제한다** (2026-08-26 사용자 「규칙을 열자」 · ADR-0079).
+                #    목록 이름이 이유를 말한다 — `NOT_MILLI` = «**밀리가** 쓸 수 없는 3인칭».
+                #    화자가 부모면 「아이는 그림을 짚었어요」는 일반론이 아니라 **자기 아이 서술**이다.
+                #    🔴 대가: 부모 화자 편에서 「아이는 ~해요」 **일반론**도 같이 통과한다 —
+                #    그게 원래 막으려던 v1 선생님 자막(「아이는 시계를 못 봐요」)이다.
+                #    남는 방벽은 `PREACH_WORDS`·`…세요` 뿐이고, 일반론인지 서술인지는
+                #    **사람이 승인 자리에서 본다.**
+                _bad = (PREACH_WORDS if (c.get("rcard") or meta.get("speaker") == "parent")
+                        else PREACH_WORDS + NOT_MILLI)
                 for w in _bad:
                     if w in t:
                         err.append(f"{where}: {t!r} 에 {w!r} — 밀리의 목소리가 아니라 **훈계**다. "
@@ -2268,6 +2302,19 @@ def check(folder):
     secs = round(COVER_STILL + sum(c.get("sec", 0) for c in cuts)
                  + (LAND_STILL if landing == "open" else 0.0) + cta.get("sec", 0), 2)
     caps = sum(len(cap_lines(c)) for c in cuts)
+    # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
+    #    호출 자리는 들여쓰기가 제각각이라 감싸다가 멀쩡한 편을 반려시켰다(2026-08-26 실측).
+    #    면제는 **조용하지 않다**: 이유를 화면에 같이 찍어 승인자가 못 보고 지나칠 수 없게 한다.
+    _kept = []
+    for _e in err:
+        _rule = _e.split(" ", 1)[0] if _e else ""
+        _w = waived(meta, _rule)
+        if _w:
+            print(f"   \U0001F53A {_rule} 편 예외 — {_w}")
+        else:
+            _kept.append(_e)
+    err = _kept
+
     return err, {"secs": secs, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
                  "format": fmt, "speaker": speaker, "variant": cta.get("variant")}
 
