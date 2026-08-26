@@ -496,9 +496,12 @@ else:
         #    `[vo1p]` 를 더킹 두 곳에 그냥 썼더니 «matches no streams» 로 합성이 죽었다 —
         #    위 335행이 같은 규칙을 이미 적어뒀는데 새 소비자를 붙이며 어겼다.
         #    👉 라벨을 새로 소비할 때마다 «이 라벨을 이미 누가 먹었나»를 본다.
-        _ctl = 2 if amb_idx is not None else 1
-        parts.append(f"[vo1]apad=whole_dur={total:.2f}"
-                     + (f",asplit=2[vo1p][vo1q]" if _ctl == 2 else "[vo1p]"))
+        # 🔴 제어 신호(`[vo1p]`·`[vo1q]`)는 **더킹을 걷으며 소비자가 사라졌다** (2026-08-26).
+        #    라벨을 만들어 두고 안 쓰면 ffmpeg 가 «Output pad not connected» 로 죽는다 —
+        #    335행이 적어 둔 규칙(«라벨을 새로 소비할 때마다 누가 먹었나 본다»)의 반대편이다:
+        #    소비자가 없어지면 **라벨도 같이 지운다.** `[vo1]` 은 asplit 의 한쪽이라
+        #    여기서 버려야 하고, anullsink 가 그 일을 한다.
+        parts.append("[vo1]anullsink")
         # 🔴 **회복은 «줄 사이 쉼»보다 짧아야 한다** (2026-08-26 · 사용자 「화면이
         #    끊겼다가 나온다」). 옛 값 release=350ms 는 쉼이 **0.40초**이던 시절 값이다.
         #    오늘 `fit-to-voice` GAP_MAX 가 0.40 → **0.18** 로 줄면서(사용자 「자막과
@@ -512,7 +515,28 @@ else:
         #    👉 release 350 → 100ms. 쉼 0.18초 안에 다 올라온다.
         #    🔴 threshold·ratio·volume 은 **안 건드린다** — 청음으로 고른 값이다(438~447행).
         #       고친 것은 «시간»뿐이고, 시간은 GAP_MAX 와 **계약 관계**다.
-        parts.append("[bg][vo1p]sidechaincompress=threshold=0.02:ratio=12:attack=5:release=100[bgd]")
+        # 🔴 **더킹을 걷고 «본문 잔잔 → CTA 에서 커짐»으로 바꾼다** (2026-08-26 사용자 확정:
+        #    「음성과 노래가 섞이는데 … 그냥 CTA 까지는 노래가 잔잔하게 깔리고 CTA 때만
+        #    노래가 커지는 구조는 어때?」).
+        #    🔴 더킹이 «섞인다»의 원인이었다 — 사이드체인은 말이 멈출 때마다 음악을
+        #    **되올린다.** 줄 사이 0.18초마다 음량이 오르내리니 배경이 아니라 «움직이는
+        #    소리»가 되고, 그게 말과 겹쳐 들린다. 회복 시간을 아무리 맞춰도(오늘 350→100ms)
+        #    오르내림 자체는 남는다 — 손잡이가 틀린 자리였다.
+        #    👉 본문에서는 **고정 레벨**로 깔고(오르내림 0), CTA 에서 한 번만 올린다.
+        #    말이 없는 CTA 는 음악이 커져도 안 겹치고, «끝났다»를 소리로 알리는 자리다.
+        #    🔴 사이드체인이 사라지면서 딸린 문제 하나가 같이 사라진다: 제어 신호가 끊기면
+        #    출력도 끊기던 것(495행) — 이제 BGM 이 제 길이로 혼자 간다.
+        _cta_sec = float(cta.get("sec") or 0)
+        _cta_at = total - _cta_sec
+        _cta_gain = float(os.environ.get("LT_BGM_CTA_GAIN", "3.2"))   # 본문 대비 배수
+        if _cta_sec > 0.1:
+            # 0.35초에 걸쳐 올린다 — 계단으로 올리면 «툭» 소리가 난다
+            _ramp = (f"volume='if(lt(t,{_cta_at:.2f}),1,"
+                     f"if(lt(t,{_cta_at + 0.35:.2f}),"
+                     f"1+({_cta_gain}-1)*(t-{_cta_at:.2f})/0.35,{_cta_gain}))':eval=frame")
+            parts.append(f"[bg]{_ramp}[bgd]")
+        else:
+            parts.append("[bg]anull[bgd]")
         if amb_idx is not None:
             # 🔴 레벨 0.12 — BGM(0.25)의 절반 아래. «있는 줄 모르게 있는» 자리다.
             #    앰비언스도 대사 밑으로 눌러야 한다 — 안 누르면 말소리 대역이 두 겹이 된다.
@@ -530,8 +554,10 @@ else:
             #    🔴 다만 **바닥을 메우는 건 이쪽이 아니다.** `volume=0.12` 를 먹이면
             #    더킹 이전에 이미 -52.8dB 라(원본 중앙값 -34.4dB) 무음과 구분이 안 된다.
             #    레벨은 안 올린다 — 「있는 줄 모르게 있는」이 이 트랙의 설계 의도다(위 467행).
-            parts.append("[ambv][vo1q]sidechaincompress="
-                         "threshold=0.03:ratio=8:attack=8:release=150[ambd]")
+            # 🔴 앰비언스도 더킹을 걷는다 (BGM 과 같은 이유 · 2026-08-26).
+            #    레벨이 이미 0.12 로 «있는 줄 모르게 있는» 자리라 안 눌러도 말을 안 가린다.
+            #    오히려 더킹이 이 트랙을 오르내리게 만들어 «바닥이 숨 쉬는» 소리를 냈다.
+            parts.append("[ambv]anull[ambd]")
             parts.append(f"[bgd][ambd][vo2]amix=inputs=3:normalize=0,"
                          f"afade=t=out:st={total-1.5:.2f}:d=1.5[a]")
         else:

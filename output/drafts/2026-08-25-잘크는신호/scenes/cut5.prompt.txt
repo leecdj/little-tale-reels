@@ -1,3 +1,7 @@
+🔴 COMPOSITION — no straight line may run all the way across the picture from edge to edge. Break any floor line, shelf or table edge: angle it, or let the child's body, a chair or a toy cross it, so the frame never reads as two stacked halves.
+
+🔴 EXPRESSION — Milli is **openly SMILING**: her eyes are curved into happy crescents and the corners of her mouth are pulled up wide so her teeth show. This cut exists to show that she has already bounced back from being scolded — a neutral, sulky or blank face makes the cut meaningless. The mother behind her is still frowning; only Milli is bright.
+
 🔴 FACE LOCK — the SECOND reference image is the canonical Milli. Copy her FACE from it exactly: the same round face shape, the same large dark-brown eyes with the same eye spacing and eyelid line, the same small nose, the same eyebrow shape, the same round pink cheek blush in the same position, and the same short curly auburn bob with the same volume and the same curl size. Her CLOTHES and the room may differ, her FACE may not — a viewer must recognise the same child in every cut.
 
 STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
@@ -56,5 +60,9 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+
+--- 참조: brand/assets/character/milli-cut.png,output/drafts/2026-08-25-잘크는신호/scenes/cut8.png · 비율: 9:16 · 배경: scene
+
+--- 참조: brand/assets/character/milli-cut.png,output/drafts/2026-08-25-잘크는신호/scenes/cut8.png · 비율: 9:16 · 배경: scene
 
 --- 참조: brand/assets/character/milli-cut.png,output/drafts/2026-08-25-잘크는신호/scenes/cut8.png · 비율: 9:16 · 배경: scene
