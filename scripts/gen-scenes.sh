@@ -38,6 +38,12 @@ cd "$ROOT"
 PY="${LT_PY:-python3}"
 command -v "$PY" >/dev/null || PY=python3
 
+# 🔴 자식(`gen-scene.sh`)의 말을 받아 둘 곳. 실행마다 `$$` 로 가르고 `trap` 으로 치운다 —
+#    고정 이름을 쓰면 두 세션이 동시에 구울 때 서로의 실패 이유를 덮는다
+#    (CLAUDE.md §「세션이 여럿이다」 4).
+LOG="$(mktemp "${TMPDIR:-/tmp}/gen-scenes.$$.XXXXXX")"
+trap 'rm -f "$LOG"' EXIT
+
 # 컷마다 «누가 나오나»를 대본에서 읽어 시트 경로로 바꾼다.
 # 배우→시트는 brand/assets/character/README.md 가 정본이다.
 MAP="$($PY - "$DIR" <<'PYEOF'
@@ -115,7 +121,7 @@ PYEOF
 )"
 
 echo "▶ 장면 생성 · $(basename "$DIR")"
-N=0
+N=0; FAILED=0
 while IFS=$'\t' read -r n refs who; do
   [ -z "$n" ] && continue
   [ -n "$ONLY" ] && [ "$n" != "$ONLY" ] && continue
@@ -134,13 +140,25 @@ while IFS=$'\t' read -r n refs who; do
     fi
     printf "  컷%s%s  ← %s  " "$n" "$kind" "$([ "$kind" = "-a" ] && echo "끝 그림" || echo "$who")"
     prompt="$(sed '/^--- 참조/,$d' "$pf")"
-    if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >/dev/null 2>&1; then
+    # 🔴 자식의 실패 이유를 삼키지 않는다 (2026-08-26 실측).
+    #    여기가 `>/dev/null 2>&1` 이라 **«키가 없다»와 «모델이 거부했다»가 같은 `❌` 로 보였다.**
+    #    워크트리에 `.env` 가 없어 `gen-scene.sh` 가 27줄(`❌ 마케팅 GEMINI_API_KEY 없음`)에서
+    #    멈춘 것이었는데, 컷 표만 보고는 알 방법이 없어 추적으로 찾았다.
+    #    → stdout 은 컷 표니 그대로 조용히 두고, **이유는 stderr 로** 낸다.
+    #    🔴 `gen-scene.sh` 는 오류도 stdout 에 쓴다(27·188·232줄) — 두 스트림을 같이 받는 이유다.
+    if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >"$LOG" 2>&1; then
       echo "✓"; N=$((N+1))
     else
-      echo "❌"
+      echo "❌"; FAILED=$((FAILED+1))
+      { grep -v '^▶ 생성' "$LOG" | head -12 | sed 's/^/      /' >&2; } || true
     fi
   done
 done <<< "$MAP"
 
+# 🔴 실패하고도 `✅ 0 장` 이라고 말하지 않는다 — exit 0 ≠ 성공이다.
+if [ "$FAILED" -gt 0 ]; then
+  echo "❌ $FAILED 장 실패 · $N 장 성공 — 이유는 위 stderr 에 있습니다"
+  exit 1
+fi
 echo "✅ $N 장 · $DIR/scenes/"
 echo "   👤 다음: python3 scripts/check-scene.py $DIR  →  눈으로 층2 검수  →  gate-clips.sh"
