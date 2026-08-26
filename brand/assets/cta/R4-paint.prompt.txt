@@ -1,0 +1,12 @@
+🔴 PAINTED PICTURE-BOOK ILLUSTRATION — this is a painting, not a vector drawing.
+STYLE LOCK (identical in every cut of every episode): soft gouache / digital-painting children's book art. **NO outlines at all** — never a dark contour line around a person, a prop or a garment; every form is separated by VALUE and COLOUR, the way paint does it. Visible soft brush texture in hair, fabric, foliage and floor. Airbrushed shading with gentle gradients, a warm rim light, and round rosy blush patches on the cheeks. Eyes are large and glossy with a clear white catch-light. Palette is rich but muted — deep saturated backgrounds with the characters warmer and lighter than the ground behind them. Everything reads storybook-warm, never flat, never sticker-like, never 3D-rendered. COLOUR LOCK: Milli's short curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown.
+🔴 The attached character sheets are FLAT CARTOON drawings with outlines. Take ONLY the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy their rendering: repaint every one of them in the gouache style above, with no outlines.
+
+따뜻한 저녁 아이 방. 침대 옆 스탠드 불빛이 방을 노랗게 채운다 — 이 장면은 어둡지 않고 포근하다. 밀리가 침대에 앉아 엄마를 올려다보며 입을 벌리고 무언가 묻고 있고, 엄마는 침대 옆에 무릎을 굽혀 **같은 눈높이**로 앉아 듣는다. 둘 다 편안하게 웃는다. 두 얼굴은 화면 중앙 높이(45% 선 부근)에 나란히 있고 머리 크기가 서로 비슷하다. 어느 편에도 붙일 수 있는 **일반적인 장면**이다 — 특정 사건·소품을 그리지 않는다. 화면 위 25% 는 비운다(글자가 얹힌다).
+
+CAST (fixed actors — draw them EXACTLY like this):
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a YELLOW RAINCOAT and RED RAIN BOOTS
+· Mom with SHOULDER-LENGTH WAVY BROWN hair wearing a YELLOW CARDIGAN over a MINT DRESS
+· Every person has EXACTLY two arms, two hands, two legs and two feet, all connected. Nothing floating, no spare limb.
+
+--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 4:3 · 배경: scene
