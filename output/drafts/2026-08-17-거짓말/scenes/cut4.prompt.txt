@@ -1,3 +1,55 @@
-Same scene as the reference. THE ONLY DIFFERENCE is her posture and her face: her SHOULDERS ARE FORCED BACK AND STRAIGHT and her CHIN IS PUSHED UP, arms lowered to her sides — she is bracing herself to look brave. 🔴 HER FACE: her MOUTH IS PRESSED INTO A FLAT, TIGHT, STRAIGHT LINE — she is NOT smiling, there is NO grin, NO happy face. Her EYES STAY WIDE and the INNER ENDS OF HER EYEBROWS ARE LIFTED, so she still looks frightened underneath. KEEP EVERYTHING ELSE IDENTICAL to the reference: same room, same door, same furniture, same light and brightness, same camera angle and framing, same position and size of the girl, same yellow raincoat and red boots.
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
 
---- 참조: output/drafts/2026-08-17-거짓말/scenes/cut3-a.png · 비율: 9:16 · 배경: scene
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· Milli's head is LARGE: head width is about 20-28% of the picture width.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  A solid TITLE BAR is printed over that strip afterwards, so anything drawn there is
+  destroyed — a head that reaches into it comes out with the top sliced off.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
+  If anything covers her lap or legs, draw it following their shape so a viewer still reads
+  two legs — never let the legs dissolve into a shapeless drape.
+· Her chin ends above the 55% height line.
+· The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
+  furniture or whatever the scene already describes, drawn like any other part of the room.
+· 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
+  run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
+  below the waist. If an adult does not fit, move them further INTO the frame and show them
+  from the waist up — do not push them half out of the side.
+· 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
+  floating, no leg or arm ending in mid-air where the frame does not cut it.
+· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead.
+· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
+  sit ABOVE the 35% height line. Achieve this by bringing the CAMERA CLOSER (waist-up or
+  knee-up shot), never by shrinking her or leaving empty space — she stays LARGE.
+  Left-right position is FREE — center or either side, whichever frames the action best.
+  The middle of the picture below her face should hold only the room itself — her body,
+  furniture, floor — drawn like any other part of the scene.
+
+SCENE: 밀리는 연보라 니트 스웨터에 회색 치마, 분홍 양말 차림이다. 같은 거실. 밀리가 두 손을 등 뒤로 모은 채 발끝으로 깨진 컵 조각을 소파 아래로 밀어 넣는다. 조각 몇 개가 아직 카펫 위에 남아 있다.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): cooler light, shadows deepening, contrast rising
+DEPTH — build the frame in three layers so it does not read flat:
+· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
+· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
+· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
+COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
+
+BODY: 밀리의 발끝이 조각을 소파 아래로 민다.
+🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
+· Milli: 눈썹 안쪽이 올라가고 입꼬리가 아래로 내려간다 — 들킬까 봐 굳은 얼굴
+Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.

@@ -31,13 +31,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #    따로 제작, 영상은 그대로」). 근거였던 24cqw 큰 띠가 철회돼 띠 아랫변이 302 로 복귀 —
 #    정수리 22%(y422)면 띠 아래 여유 120px 로 원래 안전하다. 파일럿 실측값(22/19/55)으로
 #    복귀. `check-render.py` R11-13(TTL_BAND_BOTTOM=302) 이 픽셀에서 계약을 지킨다.
+# 🔴 22 → 24% (2026-08-26 · 띠 표준 399px 확정). 위 문단의 «여유 120px» 은 띠 302 시절
+#    산수다 — 띠가 399 로 서면 정수리 22%(y422)의 여유가 **23px** 밖에 안 남아 반올림
+#    한 번에 머리가 깎인다. 24%(y460)면 여유 61px 다. 위 창(19→22%)도 같이 내려서
+#    «중요한 것이 띠 자리(y399)에 안 들어온다»가 산수로 성립하게 둔다.
+#    🔴 `check-render.py` TTL_BAND_BOTTOM 과 **계약 관계**다 — 한쪽만 고치면 그림이
+#    게이트를 못 넘거나(띠만 키움), 게이트가 헛돈다(창만 내림).
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  A solid TITLE BAR is printed over that strip afterwards, so anything drawn there is
+  destroyed — a head that reaches into it comes out with the top sliced off.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -75,6 +84,21 @@ LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whol
   Left-right position is FREE — center or either side, whichever frames the action best.
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene."""
+
+# 🔴 호명 컷 전용 (2026-08-26 사용자 확정 «2번 — 호명 컷만 인물을 멀리»).
+#    위 LIST_PANEL 은 「카메라를 당겨라 · 줄이지 마라 · she stays LARGE」라서 판만 피하고
+#    **띠는 안 본다** — 띠가 399(20.8%)로 커진 뒤로는 그 지시를 따르면 정수리가 띠에 깎인다
+#    (실측 2026-08-26: 호명 컷 3개가 크라운 230~249 로 띠 안에 들어갔다).
+#    그래서 호명 컷에는 **두 경계를 같이** 말한다 — 위(띠)와 아래(판) 사이 좁은 띠 안에
+#    머리가 통째로 들어와야 하고, 그러려면 크기를 줄이는 수밖에 없다.
+LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 21%,
+  and a LIST PANEL covering the middle from the 38% line downward.
+  {POS} ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
+  them: the hair starts below the 23% height line and the chin ends above the 37% height line.
+  That strip is short, so the head must be SMALL — stand {OBJ} FURTHER BACK in the room and
+  show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
+  The body below the chin may be hidden by the panel; the face may not."""
 
 # 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
 #    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
@@ -347,6 +371,26 @@ def mod(name, path):
     return m
 
 
+def _is_call_cut(d, c):
+    """판이 뜨는 컷인가 — 항목의 **첫 컷** + 훅·약속 컷 (2026-08-26).
+
+    🔴 `brand/templates/reel-frame.html` 의 `_callCuts` 와 **같은 산식**이다. 한쪽만 고치면
+       판이 뜨는 컷과 «멀리 세운» 컷이 어긋나서, 판이 없는 컷만 작게 그려진다.
+       판을 아예 안 그리는 편(`meta.listPanel: "off"`)에는 해당 없다.
+    """
+    m = d.get("meta") or {}
+    if m.get("format") != "F3" or str(m.get("listPanel") or "") == "off":
+        return False
+    if c.get("rcard"):
+        return False
+    if not c.get("rank"):
+        return True                      # 훅·약속 — 빈 판 또는 hookBoard 판이 뜬다
+    for x in d.get("cuts", []):          # 같은 rank 의 첫 컷만 호명 컷이다
+        if x.get("rank") == c.get("rank"):
+            return x.get("n") == c.get("n")
+    return False
+
+
 def build(folder, only=None):
     vd = mod("vd", os.path.join(ROOT, "scripts", "acting-direction.py"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
@@ -372,7 +416,18 @@ def build(folder, only=None):
         #    적용된다 (ADR-0018 ②). 문자열이면 «감정의 주인» 몫, 딕셔너리면 배우별이다.
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
         close = "클로즈업" in str(c.get("scene", ""))
-        frame = FRAME.format(hw="55-65%" if close else "30-45%")
+        # 🔴 **호명 컷은 인물을 멀리 세운다** (2026-08-26 사용자 확정 · 띠 399 후속).
+        #    띠 아랫변 399 와 리스트 판 윗변 740 사이가 341px 뿐인데 머리 폭 30~45% 면
+        #    얼굴 세로가 450~550px 이라 **어느 쪽이든 반드시 걸린다** — 위로 올리면 띠가
+        #    정수리를 깎고(R11-13) 아래로 내리면 판이 입을 덮는다(R11-9). 실측: 거짓말 편
+        #    호명 컷 4개 중 2개에서 입이 판 뒤로 들어갔다.
+        #    손잡이 셋(판 내리기·머리 줄이기·띠 낮추기) 중 **머리 줄이기**를 골랐다 —
+        #    띠도 판도 안 건드리고, 호명 컷은 «무슨 상황인지»를 보여주는 자리라 넓은 그림이
+        #    어울린다. 표정은 바로 다음 대사 컷(클로즈업)이 맡는다.
+        #    🔴 판정 기준은 템플릿 `_callCuts`(reel-frame.html)와 **같아야** 한다 —
+        #    갈리면 판이 뜨는 컷과 멀리 세운 컷이 어긋난다.
+        frame = FRAME.format(hw="55-65%" if close else
+                             ("18-24%" if _is_call_cut(d, c) else "30-45%"))
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -436,7 +491,13 @@ def build(folder, only=None):
                                   "head width is about 20-28% of")
             _lp_pos = "his" if "아빠" in str((d.get("meta") or {}).get("casting", "")) \
                       else ("her" if speaker == "parent" else "her")
-            frame += "\n" + LIST_PANEL.replace("{POS}", _lp_pos)
+            if _is_call_cut(d, c):
+                # 판이 실제로 뜨는 컷만 «두 경계 사이» 규칙을 받는다. 나머지 컷은 판이 없으니
+                # 얼굴을 크게 잡는 게 맞다 — 표정은 거기서 읽힌다.
+                frame += "\n" + (LIST_PANEL_WIDE.replace("{POS}", _lp_pos.capitalize())
+                                 .replace("{OBJ}", "him" if _lp_pos == "his" else "her"))
+            else:
+                frame += "\n" + LIST_PANEL.replace("{POS}", _lp_pos)
 
         # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도
         #    카드뉴스·릴스 상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」).
