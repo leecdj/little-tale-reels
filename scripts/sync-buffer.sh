@@ -4,7 +4,14 @@
 # 사용법:
 #   ./scripts/sync-buffer.sh <post_id> <폴더>            # 갱신하고 되읽어 대조
 #   ./scripts/sync-buffer.sh <post_id> <폴더> --dry-run  # 안 보내고 차이만 보여준다
+#   ./scripts/sync-buffer.sh <post_id> <폴더> --media    # 그림·영상까지 새로 올려 갈아끼운다
 #   ./scripts/sync-buffer.sh --all                       # queued.log 전부, 차이 있는 것만
+#
+# 🔴 `--media` 는 왜 필요한가 (2026-08-26 신설): 그림 한 장을 다시 뽑으면 R2 키가 바뀐다
+#    (`upload-r2.py` 가 내용 sha256 을 키에 넣는다). 그래서 예약본은 **옛 URL 을 계속
+#    가리키고**, 캡션만 동기화하면 고친 그림이 영영 안 올라간다. 전에는 이럴 때 지우고
+#    새로 만들었는데(2026-08-26 릴스 4건) 그러면 post_id 와 큐 자리를 잃는다.
+#    `--media` 는 **같은 게시물의 에셋만 갈아끼운다** — id·예약 시각·첫 댓글이 그대로 산다.
 #
 # 🔴 왜 `publish-buffer.sh` 가 아니라 이건가: 저건 **새 게시물을 만든다**. 이미 예약된 편의
 #    문안만 고치려고 다시 올리면 큐에 두 개가 생긴다.
@@ -37,8 +44,22 @@ gql() {
 }
 q() { printf '%s' "$1" | jq -Rs .; }
 
-sync_one() { # sync_one <post_id> <폴더> <dry:0|1>
-  local pid="$1" dir="$2" dry="$3" slug; slug="$(basename "$dir")"
+media_files() { # media_files <폴더> <kind> → 올릴 파일 경로를 한 줄씩
+  # 🔴 «폴더에 reel.mp4 가 있으면 릴스»(publish-buffer.sh 규칙)를 여기서 쓰면 안 된다 —
+  #    카드뉴스에서 구운 릴스는 **같은 폴더**에 slide-*.png 와 reel.mp4 가 같이 산다.
+  #    그래서 카드뉴스 예약본을 갱신하는데 mp4 한 개를 올려 8장을 1개로 만들 뻔했다
+  #    (2026-08-26 dry-run 에서 잡았다). 무엇을 올릴지는 **예약본의 에셋 종류**가 정한다.
+  local dir="$1" kind="$2"
+  if [ "$kind" = "VideoAsset" ]; then
+    [ -f "$dir/reel.mp4" ] || return 0
+    printf '%s\n' "$dir/reel.mp4"; return 0
+  fi
+  # slide-10 이 생기면 사전순이 뒤집힌다 → sort -V. 인스타 캐러셀 상한 10장.
+  ls "$dir"/slide-*.png 2>/dev/null | sort -V | head -10
+}
+
+sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1]
+  local pid="$1" dir="$2" dry="$3" media="${4:-0}" slug; slug="$(basename "$dir")"
   [ -d "$dir" ] || { echo "❌ 폴더 없음: $dir"; return 1; }
   [ -f "$dir/caption.txt" ] || { echo "❌ caption.txt 없음: $dir"; return 1; }
 
@@ -64,29 +85,58 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1>
     echo "❌ $slug 에 에셋이 0개입니다 — 갱신하면 빈 채로 굳습니다."
     echo "   먼저 미디어를 복구하세요 (upload-r2.py → editPost assets)."; return 1; }
 
+  local cur_urls; cur_urls="$(printf '%s' "$cur" | jq -r '.data.post.assets[].source')"
+
+  # ── --media 일 때만 파일을 다시 올려 URL 을 새로 받는다 ───────────────────────
+  # 🔴 R2 키에 내용 해시가 들어가므로 **안 바뀐 파일은 같은 URL 이 나온다** — 그래서
+  #    아래 비교가 「그림 한 장만 바뀌었다」를 정확히 잡는다. dry-run 이면 안 올리고 URL 만 센다.
+  local new_urls="" n_new=0 media_same=1
+  if [ "$media" -eq 1 ]; then
+    local files=()
+    while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(media_files "$dir" "$kind")
+    [ "${#files[@]}" -gt 0 ] || { echo "❌ $slug 에 올릴 미디어가 없습니다"; return 1; }
+    local up_flag=""; [ "$dry" -eq 1 ] && up_flag="--dry-run"
+    new_urls="$(python3 "$ROOT/scripts/upload-r2.py" "$slug" "${files[@]}" ${up_flag:+"$up_flag"} | cut -f2)"
+    n_new="$(printf '%s\n' "$new_urls" | grep -c . || true)"
+    [ "$n_new" -eq "${#files[@]}" ] || {
+      echo "❌ $slug 업로드 결과 수가 안 맞습니다 ($n_new/${#files[@]})"; return 1; }
+    [ "$new_urls" = "$cur_urls" ] || media_same=0
+  fi
+
   # 차이 없으면 건너뛴다 — mtime 이 아니라 **내용**으로 본다 (파일이 늘 더 새롭다)
   local cur_cap cur_com
   cur_cap="$(printf '%s' "$cur" | jq -r '.data.post.text // ""')"
   cur_com="$(printf '%s' "$cur" | jq -r '.data.post.metadata.firstComment // ""')"
-  if [ "$cur_cap" = "$cap" ] && [ "$cur_com" = "$com" ]; then
+  if [ "$cur_cap" = "$cap" ] && [ "$cur_com" = "$com" ] && [ "$media_same" -eq 1 ]; then
     echo "⏭  $slug — 이미 같습니다"; return 0
   fi
 
   echo "▶ $slug · $kind ${n_assets}개 · type=$ig_type"
   [ "$cur_cap" = "$cap" ] || echo "   캡션 ${#cur_cap}자 → ${#cap}자"
   [ "$cur_com" = "$com" ] || echo "   첫댓글 ${#cur_com}자 → ${#com}자"
+  if [ "$media_same" -eq 0 ]; then
+    local changed=0 i=1
+    while IFS= read -r u; do
+      printf '%s\n' "$cur_urls" | grep -qxF "$u" || { changed=$((changed+1)); echo "   미디어 $i번 교체"; }
+      i=$((i+1))
+    done <<< "$new_urls"
+    echo "   미디어 ${n_new}개 중 ${changed}개가 새 파일입니다"
+  fi
   [ "$dry" -eq 0 ] || { echo "   (dry-run — 안 보냅니다)"; return 0; }
 
-  # ── 에셋 되돌리기 ────────────────────────────────────────────────────────────
-  local assets=""
+  # ── 에셋 — --media 면 새 URL, 아니면 지금 붙어 있는 것을 그대로 되돌린다 ───────
+  local assets="" src_urls exp_n
+  if [ "$media" -eq 1 ]; then src_urls="$new_urls"; exp_n="$n_new"
+  else                        src_urls="$cur_urls"; exp_n="$n_assets"; fi
   if [ "$kind" = "VideoAsset" ]; then
-    local u; u="$(printf '%s' "$cur" | jq -r '.data.post.assets[0].source')"
+    local u; u="$(printf '%s\n' "$src_urls" | head -1)"
     assets="{ video: { url: $(q "$u"), metadata: { thumbnailOffset: ${BUFFER_THUMBNAIL_MS:-0} } } }"
   else
     while IFS= read -r u; do
+      [ -n "$u" ] || continue
       [ -n "$assets" ] && assets="$assets, "
       assets="$assets{ image: { url: $(q "$u") } }"
-    done < <(printf '%s' "$cur" | jq -r '.data.post.assets[].source')
+    done <<< "$src_urls"
   fi
 
   local fc=""; [ -n "$com" ] && fc="
@@ -101,7 +151,8 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1>
       metadata: { instagram: { type: $ig_type, shouldShareToFeed: $share$fc } }
       assets: [$assets]
     }) {
-      ... on PostActionSuccess { post { id text assets { __typename }
+      ... on PostActionSuccess { post { id text
+          assets { __typename ... on ImageAsset { source } ... on VideoAsset { source } }
           metadata { ... on InstagramPostMetadata { firstComment } } } }
       ... on MutationError { message }
     } }")"
@@ -116,12 +167,25 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1>
   local ok=1
   [ "$got_cap" = "$cap" ] || { echo "   ❌ 캡션이 다르게 저장됐습니다"; ok=0; }
   [ "$got_com" = "$com" ] || { echo "   ❌ 첫 댓글이 다르게 저장됐습니다"; ok=0; }
-  [ "$got_n" = "$n_assets" ] || { echo "   ❌ 에셋이 ${n_assets}개 → ${got_n}개"; ok=0; }
+  [ "$got_n" = "$exp_n" ] || { echo "   ❌ 에셋이 ${exp_n}개여야 하는데 ${got_n}개입니다"; ok=0; }
+  # 🔴 개수만 세면 «옛 URL 이 그대로»인 것을 못 잡는다 — 미디어 교체의 실패 모드가 바로 그거다
+  local got_urls; got_urls="$(printf '%s' "$res" | jq -r '.data.editPost.post.assets[].source')"
+  [ "$got_urls" = "$src_urls" ] || { echo "   ❌ 에셋 URL 이 보낸 것과 다릅니다"; ok=0; }
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
 }
 
-if [ "${1:-}" = "--all" ]; then
-  DRY=0; [ "${2:-}" = "--dry-run" ] && DRY=1
+DRY=0; MEDIA=0; ARGS=()
+for a in "$@"; do
+  case "$a" in
+    --dry-run) DRY=1 ;;
+    --media)   MEDIA=1 ;;
+    --all)     ARGS+=("$a") ;;
+    -*)        echo "❌ 모르는 옵션: $a"; exit 1 ;;
+    *)         ARGS+=("$a") ;;
+  esac
+done
+
+if [ "${ARGS[0]:-}" = "--all" ]; then
   fail=0
   while IFS=$'\t' read -r _d slug _kind pid _at; do
     # 🔴 `|| true` 가 있어야 한다 — 셋 중 둘은 늘 없으므로 `ls` 가 실패하고,
@@ -129,11 +193,10 @@ if [ "${1:-}" = "--all" ]; then
     dir="$(ls -d "$ROOT"/output/drafts/"$slug" "$ROOT"/output/approved/"$slug" \
               "$ROOT"/output/_archive/"$slug" 2>/dev/null | head -1 || true)"
     [ -n "$dir" ] || { echo "❌ $slug 폴더를 못 찾았습니다"; fail=$((fail+1)); continue; }
-    sync_one "$pid" "$dir" "$DRY" || fail=$((fail+1))
+    sync_one "$pid" "$dir" "$DRY" "$MEDIA" || fail=$((fail+1))
   done < "$ROOT/output/queued.log"
   echo; [ "$fail" -eq 0 ] && echo "✅ 전부 반영" || { echo "❌ 실패 $fail 건"; exit 1; }
 else
-  PID="${1:?post_id 가 필요합니다}"; DIR="${2:?폴더가 필요합니다}"
-  DRY=0; [ "${3:-}" = "--dry-run" ] && DRY=1
-  sync_one "$PID" "$DIR" "$DRY"
+  PID="${ARGS[0]:?post_id 가 필요합니다}"; DIR="${ARGS[1]:?폴더가 필요합니다}"
+  sync_one "$PID" "$DIR" "$DRY" "$MEDIA"
 fi

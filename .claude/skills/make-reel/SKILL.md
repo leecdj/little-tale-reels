@@ -957,3 +957,17 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
 - **정상**: "릴스 만들어줘" → 질문 제안 → storyboard.json → 계약 통과 → storyboard.png → 승인 →
   장면 생성 → 클립 → 자막 게이트 → mp4 → drafts
 - **에러**: 직전 편과 같은 `format` 으로 `make-storyboard.sh` 실행 → `S12 직전 편도 F1` 로 **렌더 전 차단**
+
+## 🔴 카드뉴스를 릴스로 옮길 때 (2026-08-26 신설 · ADR-0074 §4)
+
+카드뉴스 PNG 를 그대로 넘어가는 릴스로 굽는다 — **새 대본을 쓰지 않는다.**
+
+    ./scripts/cardnews-to-reel.sh output/approved/<슬러그>
+    ./scripts/publish-buffer.sh   output/approved/<슬러그> --at <카드뉴스와 같은 dueAt>
+
+- 컷 길이는 **장별 글자수**로 잰다(초 = 1.6 + 글자수×0.035 · 2.6~6.5). 한 값으로 주면
+  대사 장은 늘어지고 연구 카드 장은 못 읽는다 — 한 편 안에서 글자수가 8배 벌어진다.
+- 🔴 **움직임(켄번즈)을 넣지 않는다** — 2026-08-26 반려: *"오히려 있으니까 어지러워"*.
+  읽는 화면이라 글자가 움직이면 읽기를 방해한다.
+- 곡은 `gen-bgm.py` 의 Lyria 로 **편마다 다르게** 만든다(저작권·표기 0).
+- 캡션·첫 댓글·예약 시각은 **매핑되는 카드뉴스와 같다**.
