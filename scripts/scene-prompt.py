@@ -78,6 +78,23 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 #    👉 화면 밖 사정은 **이름을 주지 않고 결과만** 말한다: 「띠가 덮는다」가 아니라
 #    「거기 그린 것은 나중에 없어진다」. 물건 이름이 없으면 그릴 것도 없다.
 
+# 🔴 **얼굴 잠금** (2026-08-26 사용자 확정 「옷은 바껴도 되는데 얼굴 외모는 항상
+#    동일해야 해 · 얼굴 잠금 파이프라인 기본으로 넣자」).
+#    실측이 근거다 — 잘크는신호 다섯 컷에서 밀리 얼굴이 컷마다 갈렸고(머리 길이·얼굴형·
+#    눈 크기), 사용자가 「유일하게 셋째만 일관성 있다」고 집어냈다. 그때 잠금은 반쪽이었다:
+#      참조 시트 자동 부착 ✅ · 머리 **색** HEX 잠금 ✅ · **얼굴** 잠금 ❌ 0곳
+#    색만 잠그니 «머리색은 늘 주황인데 생김새가 갈리는» 상태가 나왔다.
+#    🔴 «참조를 붙였으니 됐다»가 아니다 — 모델은 참조에서 **무엇을 가져올지** 말해야 듣는다
+#    (2026-08-24 SAME 문단이 「same style」만으로 안 들어 3D 지시를 명시한 것과 같은 병).
+#    🔴 물건 이름을 안 쓴다 — 「얼굴형·눈 간격」은 그릴 대상의 성질이라 안전하지만,
+#    화면 밖 사정(띠·판)은 여기 쓰지 않는다(TITLE BAR 누출 · 2026-08-26).
+FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
+  face itself: the same face shape and jawline, the same eye size and the same spacing
+  between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
+  the same place, and hair with the same curl size, the same length and the same volume.
+  Clothes, room, lighting, expression and head angle may all change — the FACE may not.
+  A viewer must recognise the same child in every cut of the episode."""
+
 # 🔴 리스트 판 문단은 **F3 에만** 붙인다 (2026-08-18 실측).
 #    F2 편(깜깜한방)에 그대로 들어가자 모델이 그 판을 **진짜로 그렸다** — 컷3 에 흰 박스,
 #    컷1 에 빈 자막 박스 두 개, 컷4·5 에 반투명 띠. 6장 중 5장이 이 한 문단 때문에 반려됐다.
@@ -442,6 +459,9 @@ def build(folder, only=None):
         #    갈리면 판이 뜨는 컷과 멀리 세운 컷이 어긋난다.
         frame = FRAME.format(hw="55-65%" if close else
                              ("18-24%" if _is_call_cut(d, c) else "30-45%"))
+        # 🔴 얼굴 잠금은 **모든 컷·모든 편**에 붙는다 (2026-08-26 · 위 FACE_LOCK 주석).
+        #    조건을 달지 않는다 — 「이 편은 안 붙여도 되겠지」가 드리프트가 새는 자리다.
+        frame += "\n" + FACE_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
