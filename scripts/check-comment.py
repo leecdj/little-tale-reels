@@ -72,6 +72,20 @@ ADDRESS_RE = re.compile(r"(시나요|세요\s*\?|십니까|하시죠|보시나�
 
 HASHTAG = re.compile(r"#[^\s#]+")
 
+# ── A2 «묻는 물음표»만 센다 — 따옴표 안은 장면이지 질문이 아니다 ─────────────────
+# 🔴 생짜로 `?` 를 세면 「"이것도 혼내야 하나?" 하루에 몇 번씩 고민하게 되죠」 같은 **인용된
+#    장면**이 질문으로 잡힌다 (잘크는신호 편 실측: 생짜 3개 · 실제로 묻는 건 1개).
+QUOTED = re.compile(r"""["“”«»'][^"“”«»'\n]*["“”«»']""")
+
+# ── 서명 블록 — 구분선 «—» 한 줄 아래의 고정 꼬리 (ADR-0031) ────────────────────
+SEPARATOR = re.compile(r"^\s*—\s*$", re.M)
+IDENTITY = "리틀테일"
+
+
+def _asking_marks(hook: str) -> int:
+    """실제로 «묻는» 물음표 수 — 따옴표로 묶인 인용은 빼고 센다."""
+    return QUOTED.sub("", hook).count("?")
+
 
 # 🔴 ADR-0031(2026-08-18) 이후 편은 해시태그가 «캡션 맨 끝»이다. 그 전 편은 첫 댓글에
 #    있고 ADR 이 소급을 면제했다(CAPTION-COMMENT §맺음). 폴더명 앞 날짜로 가른다 —
@@ -179,7 +193,10 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
     return (err, warn)
 
 
-def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list[str]]:
+def check_caption(text: str, kind: str, name: str = "",
+                  has_comment: bool = False) -> tuple[list[str], list[str]]:
+    """캡션 규격. `has_comment` 는 이 편에 첫 댓글이 «아직» 있는가 —
+    ADR-0087 이후 편은 없고, 그때 고백을 지는 건 캡션이다."""
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -190,7 +207,10 @@ def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list
         err.append("절대룰 1 — 합니다체가 섞였다")
 
     # 정체성·CTA 앞의 «훅부» 만 본다 (구분자 —)
-    hook = re.split(r"^\s*—\s*$", body, maxsplit=1, flags=re.M)[0].strip()
+    parts = SEPARATOR.split(body, maxsplit=1)
+    hook = parts[0].strip()
+    tail = parts[1] if len(parts) > 1 else ""
+    paras = [x for x in re.split(r"\n\s*\n", hook) if x.strip()]
 
     # B7 — ADR-0031 이후 편은 해시태그가 여기 있어야 한다. 여태 캡션 쪽은 아무 검사도
     # 없어서, 첫 댓글에서 빼면 **어디에도 없는** 편이 조용히 통과했다.
@@ -202,7 +222,7 @@ def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list
             err.append("B7 해시태그가 훅부에 있다 — 구분선 아래 맨 끝 한 줄이다")
 
     if not any(w in hook for w in ADDRESS) and not ADDRESS_RE.search(hook):
-        # 🔴 카드뉴스는 캡션이 질문 1줄뿐이라 호명이 없으면 허공에 던지는 게 된다 → 실패.
+        # 🔴 카드뉴스는 질문이 훅부의 착지라 호명이 없으면 허공에 던지는 게 된다 → 실패.
         #    릴스는 훅부가 상황·아이 머릿속·선택지까지 지고 있어 호명 없이도 대상이 선다
         #    (사용자 최종본 미워 편이 그렇다) → 경고.
         (err if kind == "cardnews" else warn).append(
@@ -214,12 +234,40 @@ def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list
         warn.append(f"A1 첫 줄이 {len(first)}자 — 압축 헤드라인체일 수 있다. "
                     f"주어·연결어가 살아 있는지 본다")
 
-    if kind == "cardnews":
-        # A2 는 릴스 전용 — 카드뉴스 훅부는 질문 1줄이다 (2026-08-20 사용자 확정)
-        qs = [l for l in hook.splitlines() if l.strip()]
-        if len(qs) > 2:
-            err.append(f"A2 카드뉴스 캡션 훅부가 {len(qs)}줄 — 질문 1줄이다. "
-                       f"«아이 머릿속» 한 줄은 릴스 전용이고, 카드뉴스는 1장과 겹친다")
+    # ── A2 · 훅부는 «고백»이다 — 줄 수로 세지 않는다 (2026-08-27 · ADR-0087) ────────
+    # 🔴 옛 A2 는 「카드뉴스 훅부는 질문 1줄」이었다(2026-08-20 확정). ADR-0087 이 첫 댓글을
+    #    폐지하면서 7층 고백이 **캡션 안으로 들어왔는데** 그 줄 수 규칙이 카드뉴스에만 남아,
+    #    **사용자가 Buffer 에 직접 쓴 원고를 반려했다.**
+    #    실측(2026-08-27): 내사람 카드뉴스 = post 6a8f0c3633bdae0f299c5d25 ·
+    #    ImageAsset 8개 · firstComment **빈칸** · 캡션 802바이트(장면 고백 → 실토 → 질문 →
+    #    서명). ADR-0087 의 근거표가 릴스 두 편만 실어서 카드뉴스 칸이 안 지워진 것이다.
+    #    🔴 게이트가 사용자 확정본을 떨어뜨리면 틀린 건 게이트다 (ADR-0061 · `user-rewrite-is-the-spec`).
+    #
+    # 🔴 **그냥 지우지 않는다.** 줄 수 대신 «고백이 실제로 있는가»를 본다 — 첫 댓글이 사라진
+    #    편에서 캡션마저 질문 한 줄이면 7층이 통째로 증발하는데, 검사기는 «실패»가 아니라
+    #    **헛돈다**. CLAUDE.md §9 가 세 번 겪은 «조용히 죽는 게이트»가 정확히 이 모양이다.
+    if _tags_in_caption(name):
+        if not has_comment and len(paras) < 2:
+            err.append(
+                f"A2 캡션 훅부가 {len(paras)}덩어리 — 첫 댓글이 폐지됐으니(ADR-0087) "
+                f"고백은 캡션이 진다. «장면 → 실토 → (연구) → 질문»을 빈 줄로 나눠 놓는다")
+
+        # 물음표 1~2개 — 「묻는」 것만 센다 (따옴표 안의 인용은 장면이다)
+        n_ask = _asking_marks(hook)
+        if n_ask == 0:
+            err.append("A2 캡션이 질문으로 착지하지 않는다 — 훅부는 "
+                       "「부모님들은 ~하시나요, ~하시나요?」로 닫는다 (물음표 1~2개)")
+        elif n_ask > 2:
+            err.append(f"A2 묻는 물음표가 {n_ask}개 — 1~2개다. 묻는 게 셋이면 "
+                       f"어디에 답할지 몰라서 아무도 답을 안 단다")
+
+        # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
+        if len(parts) < 2:
+            err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
+                       "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
+        elif IDENTITY not in tail:
+            err.append(f"서명 블록에 «{IDENTITY}»가 없다 — 구분선 아래는 "
+                       f"편마다 안 바뀌는 고정 꼬리다")
 
     return (err, warn)
 
@@ -240,11 +288,17 @@ def cross_check(docs: list[tuple[str, str, str]]) -> list[str]:
     «어느 면»은 caption | comment 다 — 첫 댓글이 폐지되면서(ADR-0087) 고백이 캡션으로
     옮겨 갔고, 옛 편은 아직 첫 댓글에 있다. 둘을 한 통에 넣고 본다: 같은 말을 옛 편의
     첫 댓글과 새 편의 캡션에서 두 번 하는 것도 똑같이 중복이다.
+
+    🔴 **겹침은 «편 사이»에만 있다 — 한 편 안에서는 아니다** (2026-08-27 고침).
+       ADR-0087 이 먹이에 캡션을 더하면서 세는 단위를 `편(면)` 으로 뒀더니, **한 편의
+       캡션과 첫 댓글이 서로를 중복으로 신고**했다. 그런데 ADR-0074 는 정반대를 시킨다 —
+       *«캡션 질문과 착지 질문의 갈림이 같아야 한다»*. 실측으로 내사람·배터리 두 편이
+       규격대로 썼다는 이유로 실패했다. 고칠 수 없는 실패는 사람이 검사기를 안 믿게 만든다.
+       → 센다: **몇 «편»에 나왔나.** 보여준다: 그 편의 어느 면이었나.
     """
-    where: dict[str, list[str]] = {}
+    where: dict[str, dict[str, list[str]]] = {}
     text: dict[str, str] = {}
     for name, surface, body in docs:
-        name = f"{name}({surface})"
         for s in re.split(r"(?<=[.?!])\s+|\n", body):
             s = s.strip()
             if not s or s.startswith("#"):
@@ -253,9 +307,11 @@ def cross_check(docs: list[tuple[str, str, str]]) -> list[str]:
             if len(k) < 14:          # 「저만 알아요」처럼 짧은 건 겹쳐도 상관없다
                 continue
             text.setdefault(k, s)
-            if name not in where.setdefault(k, []):
-                where[k].append(name)
-    return [f"«{text[k][:44]}…» — {' · '.join(v)}"
+            surfaces = where.setdefault(k, {}).setdefault(name, [])
+            if surface not in surfaces:
+                surfaces.append(surface)
+    return [f"«{text[k][:44]}…» — "
+            + " · ".join(f"{n}({'·'.join(sfs)})" for n, sfs in v.items())
             for k, v in where.items() if len(v) >= 2]
 
 
@@ -296,10 +352,16 @@ def main() -> int:
         errs: list[str] = []
         warns: list[str] = []
 
+        # 🔴 **첫 댓글의 «유무»를 캡션 검사가 먼저 알아야 한다** (ADR-0087). 첫 댓글이
+        #    있는 옛 편은 고백이 거기 있고, 없는 새 편은 캡션이 진다 — 같은 캡션이라도
+        #    합격선이 다르다. 비어 있는 파일은 «없는 것»으로 본다(publish-buffer.sh 와 같다).
+        com_p = os.path.join(d, "comment.txt")
+        has_comment = os.path.exists(com_p) and os.path.getsize(com_p) > 0
+
         cap_p = os.path.join(d, "caption.txt")
         if os.path.exists(cap_p):
             _cap = open(cap_p, encoding="utf-8").read()
-            e, w = check_caption(_cap, kind, name)
+            e, w = check_caption(_cap, kind, name, has_comment)
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
             # 🔴 **중복 검사가 조용히 죽는 걸 막는다** (2026-08-27 · ADR-0087).
@@ -308,14 +370,13 @@ def main() -> int:
             #    (CLAUDE.md §9 가 세 번 겪은 병이다). 고백이 캡션으로 옮겼으니 먹이도 옮긴다.
             #    🔴 서명 블록(구분선 «—» 아래)은 편마다 **글자까지 같으므로** 반드시 뺀다.
             #    안 빼면 모든 편 쌍이 중복으로 잡혀 검사가 통째로 쓸모없어진다.
-            _hook = re.split(r"^\s*—\s*$", _cap.strip(), maxsplit=1, flags=re.M)[0].strip()
+            _hook = SEPARATOR.split(_cap.strip(), maxsplit=1)[0].strip()
             if _hook:
                 corpus.append((name, "caption", _hook))
 
         # 🔴 **첫 댓글은 폐지됐다** (2026-08-27 사용자 확정 · ADR-0087 이 ADR-0038 을 갈음).
         #    없는 게 정상이다. 옛 편에는 남아 있으므로 있으면 여전히 검사하되,
         #    새로 쓰지 말라고 경고한다 — 규격이 바뀐 걸 모르고 또 쓰는 걸 막는다.
-        com_p = os.path.join(d, "comment.txt")
         if os.path.exists(com_p):
             _body = open(com_p, encoding="utf-8").read()
             corpus.append((name, "comment", _body))
