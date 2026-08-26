@@ -26,7 +26,7 @@
    "kind": "observation",
    "claim": "뜨거운 물에 데일 수 있어요",
    "source": "docs/EXTERNAL-FACTS.md",
-   "badge": "열탕화상 78%"
+   "note": "🔴 badge(«열탕화상 78%») 를 뺐다 (2026-08-27). 템플릿은 배지를 DOM 에 넣는데 `.evbadge` 가 bottom:calc(23% + 11.5cqw) ≈ y1354 로 앉아 **자막 박스(y1285~1359)와 겹쳐 화면에서 안 보인다.** 그런데 `check-render.py` 는 badge 가 있으면 덩어리 3개를 기대해서 R11-5 가 멀쩡한 프레임을 반려했다(f-9-0·f-9-1). 렌더가 아는 것과 검사기가 아는 것이 갈린 자리다(CLAUDE.md §9 ③). 배지는 선택 필드(T3)이고 화면에 안 나가므로 «있다»고 적어 둘 이유가 없다 — 삽질방지 ⑦(화면에 있는 것 ≠ 읽히는 것)."
   },
   "benchmark": {
    "ref": "RefPost0005",
