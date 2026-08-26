@@ -35,6 +35,18 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        # 🔴 이름을 «prompt.txt» 로 둔다 — 실제 파일은 `cut{n}.prompt.txt` 이고,
+        #    이 검사는 basename 을 스크립트에서 grep 하므로 glob(`*`)이나
+        #    f-string 자리(`cutN`)를 쓰면 못 찾는다.
+        "art": "scenes/prompt.txt",
+        "writers": ["scene-prompt.py"],
+        "readers": ["gen-scenes.sh", "check-prompts.py"],
+        "why": "장면 그림 프롬프트. 2026-08-27 신설 — 대본을 고치고 scene-prompt.py 를 "
+               "안 돌리면 **낡은 프롬프트로 굽는다**(P5 가 그걸 잡는다). 읽는 쪽이 둘인 "
+               "이유는 관문(check-prompts.py)이 굽는 쪽과 같은 파일을 봐야 «굽기 전»이 "
+               "성립하기 때문이다.",
+    },
+    {
         "art": "voice/.gaps.json",
         "writers": ["gen-voice-onetake.py"],
         "readers": ["fit-to-voice.py"],
