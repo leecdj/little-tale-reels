@@ -8,7 +8,12 @@
 #     · 그림이 컷당 2장(시작·끝) → **1장**
 #     · Kling 산출물 결함(방향 역전 · 인물 반토막 · 의상 표류)이 **원천적으로 없다**
 #
-# 🔴 합성기를 고치지 않는다. `clips/v-{n}.mp4` 라는 **같은 자리**에 같은 규격으로 넣는다 —
+# 🔴 합성기를 고치지 않는다. `clips/cut{n}.mp4` 라는 **같은 자리**에 같은 규격으로 넣는다 —
+#    🔴 **이름이 갈려 있었다** (2026-08-27 실측). 여기는 `v-{n}.mp4` 로 쓰고
+#    `compose-reel-v2.sh` 는 `cut{n}.mp4` 를 읽는다. 합성기는 클립이 없으면 **조용히**
+#    검은 화면으로 넘어가서, 둘째 편 36초가 통째로 «제목 띠 + 리스트 판 + 자막»만
+#    나왔다 — 그림이 한 장도 안 들어갔는데 합성은 exit 0 이었다.
+#    파일 이름은 두 스크립트의 **계약**이다. `check-harness.py` CONTRACTS 에 적었다(§9).
 #    compose-reel.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
 #    실측: 켄번즈 4초 클립이 ship-check 와 같은 임계(freezedetect n=0.001 d=0.4)에서 **정지 0초**.
 #
@@ -125,13 +130,13 @@ while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
                 -loop 1 -framerate "$FPS" -t "$CLIP_SEC" -i "$src" \
                 -filter_complex "[0:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[a];[1:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[b];[a][b]xfade=transition=fade:duration=$CROSSFADE:offset=0" \
                 -t "$CLIP_SEC" -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
-                -movflags +faststart "$D/clips/v-$n.mp4"
+                -movflags +faststart "$D/clips/cut$n.mp4"
             echo "  ✓ 컷$n  $(basename "$src")  정지 + 페이드인 ${CROSSFADE}s"
         else
             ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
                 -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1" \
                 -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
-                "$D/clips/v-$n.mp4"
+                "$D/clips/cut$n.mp4"
             echo "  ✓ 컷$n  $(basename "$src")  정지"
         fi
         PREV_SRC="$src"
@@ -147,7 +152,7 @@ while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
     ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
         -vf "scale=$((W*2)):$((H*2)):force_original_aspect_ratio=increase,crop=$((W*2)):$((H*2)),zoompan=z='$zexpr':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H},setsar=1" \
         -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
-        "$D/clips/v-$n.mp4"
+        "$D/clips/cut$n.mp4"
     echo "  ✓ 컷$n  $(basename "$src")  줌 $z0→$z1 ($dir)"
     made=$((made+1))
 done < "$TMP"
@@ -162,7 +167,7 @@ fi
 echo "▶ 정지 검사 (ship-check 와 같은 임계 n=0.001 d=0.4)"
 bad=0
 while IFS=$'\t' read -r n _z0 _z1 _d csec; do
-    f="$D/clips/v-$n.mp4"
+    f="$D/clips/cut$n.mp4"
     [ -f "$f" ] || continue
     # 🔴 컷이 실제로 쓰는 구간만 잰다 — 뒤에 남는 꼬리는 화면에 안 나간다
     if ffmpeg -hide_banner -nostdin -t "${csec:-2.0}" -i "$f" -vf "freezedetect=n=0.001:d=0.4" \
