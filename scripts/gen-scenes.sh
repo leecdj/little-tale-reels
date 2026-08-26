@@ -59,7 +59,7 @@ d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8
 #    🔴 폴백은 «안전»이 아니라 **화풍이 섞이는 자리**다 — 한 편에 3D 밀리와 2D 아빠가
 #    같이 나오면 합성으로 보인다. 아래 MIXED 경고가 그걸 알린다.
 CAST2D = str((d.get("meta") or {}).get("cast") or "") == "2d"
-SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png",
+SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
             "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}

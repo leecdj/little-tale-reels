@@ -226,9 +226,15 @@ json.dump({"contents": [{"parts": parts}],
           open(os.environ["TMP"], "w"))
 PY
 
-RESP="$(curl -s -X POST \
+# 🔴 **타임아웃을 반드시 건다** (2026-08-27 실측). 이 curl 에 시간 제한이 없어서 한 요청이
+#    **15분 넘게 매달렸고**, 그동안 스크립트는 죽지도 끝나지도 않았다 — 로그는 「생성 중」에서
+#    멈춰 있고 파일은 안 생기니 «실패»인지 «느린 것»인지 구분이 안 갔다. 매달리는 것은
+#    실패보다 나쁘다(CLAUDE.md §9 — 안 터지고 조용히 틀리는 자리).
+#    `--retry` 는 연결·5xx 만 다시 걸고, `--retry-all-errors` 없이 두어 400 은 그대로 올린다.
+RESP="$(curl -s -X POST --max-time 180 --connect-timeout 20 --retry 2 --retry-delay 5 \
   "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}" \
-  -H 'Content-Type: application/json' --data @"$TMP")"
+  -H 'Content-Type: application/json' --data @"$TMP")" || {
+  rm -f "$TMP"; echo "❌ Gemini 응답 없음 (타임아웃 180초) — 다시 도세요"; exit 1; }
 rm -f "$TMP"
 
 B64="$(printf '%s' "$RESP" | jq -r '
