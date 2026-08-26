@@ -40,9 +40,9 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   A viewer must recognise the same child in every cut of the episode.
 · 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
 
-CAMERA: 엄마의 얼굴 높이에서 옆으로 조금 비껴 본다. 얼굴이 화면을 채우고 책은 프레임 아래 모서리에만 걸친다.
-SPACE: 엄마(갈색 웨이브 어깨길이 머리, 노란 가디건, 민트 원피스)가 침대 가장자리에 앉아 상체를 앞으로 기울이고 있다. 얼굴이 화면 가운데에서 제일 큰 것이다. 프레임 아래 가장자리에 펼친 그림책의 위쪽 모서리와 종이 결이 걸친다. 🔴 **화면에 사람은 엄마 한 명뿐이다** — 밀리는 이 컷에 넣지 않는다. 뒤로 스탠드 불빛과 어두운 방이 흐리게 보인다.
-SCENE: 엄마가 고개를 페이지 쪽으로 조금 더 기울이다 눈이 한 곳에서 멈춘다. 스탠드 하나만 켜진 밤 — 따뜻하고 어두운 빛. 카메라를 보지 않는다.
+CAMERA: 밀리의 얼굴 높이에서 살짝 아래로. 얼굴이 화면을 채우고 책은 프레임 아래 모서리에만 걸친다.
+SPACE: 밀리(빨간 뽀글머리, 노란 우비, 빨간 장화, 맨다리)가 침대에 앉아 무릎의 그림책을 내려다보다 입을 연다. 프레임 아래 가장자리에 펼친 페이지의 위쪽 모서리와 곰 삽화의 윗부분만 걸친다. 뒤로 스탠드 불빛과 어두운 방이 흐리게 보인다.
+SCENE: 밀리의 입이 벌어지고 눈이 그림 밖 어딘가를 본다 — 책에 없는 말을 지어내는 순간이다. 스탠드 하나만 켜진 밤 — 따뜻하고 어두운 빛. 카메라를 보지 않는다.
 🔴 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:
 · Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. Draw the CONTACT: a soft contact shadow where the object meets the surface, and the surface continuing behind and around the object.
 · 🔴 NOTHING FLOATS. No sheet of paper, book, cup or toy hovering in front of the scene as if pasted on. If a thing is near the camera it is still lying on a surface that we can see continuing past it.
@@ -56,6 +56,7 @@ SCENE: 엄마가 고개를 페이지 쪽으로 조금 더 기울이다 눈이 �
 · 🔴 NO BANDS ACROSS THE PICTURE. No translucent stripe, bar, banner, letterbox or panel laid over the scene — the room fills the frame edge to edge with nothing on top of it.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 한글 학습지, 연필, 침대 옆 그림책, 스탠드.
 LIGHT SOURCE (same in every cut — never move it): 저녁 식탁의 형광등, 잠자리 장면은 따뜻한 스탠드 빛
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): bright and saturated, light bouncing
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
 · 🔴 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the picture. If a person stands in the foreground, that is their only appearance — do not also place them in the midground, and never draw a second, darker copy of someone to fill the foreground layer. When in doubt, make the foreground an OBJECT, not a person.
@@ -63,13 +64,14 @@ DEPTH — build the frame in three layers so it does not read flat:
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 엄마가 고개를 페이지 쪽으로 기울이고 눈이 글줄을 따라 움직인다.
+BODY: 밀리가 고개를 살짝 들며 입을 연다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. the MOTHER is the emotional subject, but nobody in this room is furniture:
-· the MOTHER: 확인하다 멈추는, 눈이 한 곳에 고정된 얼굴
-· Milli: 대답을 고르며 눈썹 안쪽이 올라간 얼굴 — 입이 살짝 벌어짐
+· the MOTHER: 신나서 웃는 얼굴 — 눈은 반달이고 이가 보이게 웃음
+· Milli: 이야기를 지어내는, 눈이 반짝 뜨이고 입이 크게 벌어진 얼굴
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-· Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+
+--- 참조: brand/assets/character/3d/milli.png · 비율: 9:16 · 배경: scene
