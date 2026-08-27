@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "title": "우리 부부의 에너지 배터리는//==몇 %?==",
+    "coverImg": "cover.png",
+    "coverWhy": "카드뉴스→릴스 편의 훅 썸네일(머리 프레임)만 굽는다. 규격은 2026-08-27 템플릿 기본값(free · 63% · 스크림 0 · 판 없음)이라 아무것도 안 적는다 — 「아이 손에 닿으면 위험한 4가지」와 같은 코드 경로다.",
+    "note": "본편 = output/approved/2026-08-26-배터리 (카드뉴스 PNG 를 구운 릴스). 이 방은 **머리 커버 한 장**만 굽는다. scenes/cover.png 는 추적 안 한다(output/**/*.png) — 다시 굽기 전에 `cp brand/assets/bat-04.png output/covers/배터리/scenes/cover.png` 하고 `./scripts/render-reel-frames.sh output/covers/배터리` 을 돌린다. 나온 cover.png 를 마스터에 갈아끼우는 것은 ADR-0099 §3 이다.",
+    "coverSrc": "brand/assets/bat-04.png",
+    "coverTitle": "우리 부부의//에너지 배터리는//==몇 %?==",
+    "coverTitleScale": 1.2,
+    "coverTitleTop": 39,
+    "coverTitleWhy": "사용자 정정 2026-08-27: 「두 줄로 · 원래 기존처럼 · 그래서 폰트를 더 키우고 · 제목이 여자·남자 얼굴 **위**에 있어야 돼」 → 이어서 「1.5cm 더 위로」. 앞줄을 두 줄(`//` 조각 셋)로 쓰면 줄이 짧아져 배율 1.2 가 폭 994px 안에 들어간다. 자리는 63%(잉크가 얼굴 높이) → 48%(머리 위) → **39%**(1.5cm ≈ 174px 더 위). 잉크 y526~936 · 프로필 그리드 1:1(420~1500) 안 여유 위 106px. `meta.title`(본문 띠)은 두 줄 계약(S20)이라 안 건드린다."
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "img": "cover.png",
+      "vo": [
+        "커버 렌더 전용"
+      ],
+      "kind": "scene"
+    }
+  ]
+}

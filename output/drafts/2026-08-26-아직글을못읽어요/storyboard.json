@@ -69,8 +69,8 @@
     "coverBig": true,
     "ttlBand": 23.7,
     "coverTitleTop": 63,
-    "coverTitleSize": 12.5,
-    "coverLeadInk": "#FFFFFF"
+    "coverLeadInk": "#FFFFFF",
+    "coverTitleScale": 0.822
   },
   "cuts": [
     {

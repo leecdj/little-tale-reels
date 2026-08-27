@@ -61,7 +61,13 @@ function buildTitle(m, esc) {
                           .split("//").map(function (x) { return x.trim(); })
                           .filter(function (x) { return x; });
   var main = parts.pop();
-  var lead = parts.length ? '<span class="lead">' + parts.join(" ") + "</span>" : "";
+  /* 🔴 앞줄이 **두 줄일 수 있다** (2026-08-27 · 배터리 커버). `//` 조각이 셋이면
+     앞의 둘이 앞줄 두 줄이 된다. 본문 띠에서는 이런 일이 없다 — `S20` 이 «제목은
+     두 줄»을 기계로 강제하므로 조각이 항상 둘이고, 그때 이 join 은 아무것도 안 한다.
+     🔴 즉 **재고 편은 1픽셀도 안 움직인다.** 셋으로 쓸 수 있는 자리는 계약이 없는
+     `meta.coverTitle`(커버 전용)뿐이다 — 커버는 피드에서 «정지 한 장»이라 본문 띠의
+     높이 계약(399/481px)을 안 진다. */
+  var lead = parts.length ? '<span class="lead">' + parts.join("<br>") + "</span>" : "";
   return '<div class="ttl">' + lead + '<span class="main">' + main + "</span></div>";
 }
 

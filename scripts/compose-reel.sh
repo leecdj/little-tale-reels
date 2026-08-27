@@ -84,7 +84,16 @@ def lines_of(c):
 #    커버가 정면으로 깨고 있었다.
 #    1프레임만 남기는 이유: 인스타는 **첫 프레임을 기본 썸네일**로 쓴다. 그러니 제목은
 #    썸네일에만 남고 시청자는 0초부터 움직임을 본다 — 둘 다 얻는다.
-COVER_FRAMES = 1
+# 🔴 **1 → 0** (2026-08-27 사용자 「썸네일과 실제 릴스 사이에 예전 제목이 살짝 프레임으로
+#    보이는데, 그거 프레임 컷 없애야지」 · ADR-0097).
+#    위 문단의 근거가 죽었다: 2026-08-26 부터 커버는 `scripts/prepend-cover.sh` 가
+#    **영상 머리 0.4초**로 굽는다(Buffer 가 커스텀 썸네일을 거절해서 · EXTERNAL-FACTS).
+#    그래서 「첫 프레임이 썸네일」을 covov 가 맡을 일이 없어졌는데 **1프레임이 남아 있었고**,
+#    그 1프레임은 `.frame.ov`(옛 세로중앙·흰 앞줄)라 새 커버 규격(`free` · 금색 앞줄)과
+#    **디자인이 다르다.** 실측: 커버(f0~11) → **f12 옛 제목 한 장** → 본문(f13~).
+#    33ms 라 «깜빡»으로 보이고, 사용자가 그걸 잡았다.
+#    🔴 0 이면 오버레이도 자막 밀기(아래 `start = max(...)`)도 자동으로 없다.
+COVER_FRAMES = 0
 # 🔴 썸네일 띠가 덮는 프레임 수 — 0.4초(12f @30fps). publish-buffer 의
 #    BUFFER_THUMBNAIL_MS=200 이 그 한가운데를 가리킨다(둘은 계약 관계다).
 THUMB_FRAMES = 12
@@ -206,7 +215,7 @@ for c in cuts:
     label, idx = "v0", 1
     # 🔴 커버(제목)를 **첫 컷 위에** 얹는다 (ADR-0032 ④). 앞에 정지로 붙이지 않는다 —
     #    정지가 훅 맨 앞에 오면 「0.5초에 화면이 바뀐다」가 원천적으로 불가능하다.
-    if n == cuts[0]["n"] and os.path.exists(f"{D}/frames/f-covov.png"):
+    if COVER_FRAMES > 0 and n == cuts[0]["n"] and os.path.exists(f"{D}/frames/f-covov.png"):
         ins += ["-i", f"{D}/frames/f-covov.png"]
         fg.append(f"[{label}][{idx}:v]overlay=0:0:"
                   f"enable='lt(n,{COVER_FRAMES})'[v{idx}]")

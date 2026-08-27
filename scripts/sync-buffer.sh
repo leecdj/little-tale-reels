@@ -5,7 +5,17 @@
 #   ./scripts/sync-buffer.sh <post_id> <폴더>            # 갱신하고 되읽어 대조
 #   ./scripts/sync-buffer.sh <post_id> <폴더> --dry-run  # 안 보내고 차이만 보여준다
 #   ./scripts/sync-buffer.sh <post_id> <폴더> --media    # 그림·영상까지 새로 올려 갈아끼운다
+#   ./scripts/sync-buffer.sh <post_id> <폴더> --media-only  # **미디어만** — 문안은 예약본 것을 그대로
 #   ./scripts/sync-buffer.sh --all                       # queued.log 전부, 차이 있는 것만
+#
+# 🔴 `--media-only` 는 왜 따로 있나 (2026-08-27 신설): 이 스크립트는 «폴더가 진실»을 전제한다.
+#    그런데 **예약본이 폴더보다 앞서 있는** 경우가 있다 — 캡션을 다른 브랜치에서 고쳐
+#    올렸거나(내사람 릴스: 연구 문단이 붙은 캡션이 예약본에만 있었다), 첫 댓글을 사람이
+#    Buffer 에서 지운 경우다. 그때 `--media` 로 영상만 갈아끼우려 하면 **캡션이 폴더의
+#    옛 문안으로 되돌아가고 첫 댓글이 되살아난다** — 미디어를 고치러 들어가서 문안을
+#    조용히 되돌리는 것이 이 스크립트의 가장 비싼 실패 모드다.
+#    `--media-only` 는 지금 올라가 있는 text·firstComment 를 **읽어서 그대로 되돌려 보낸다.**
+#    (`--media` 없이 쓸 때 에셋을 되돌려 보내는 것과 정확히 대칭이다.)
 #
 # 🔴 `--media` 는 왜 필요한가 (2026-08-26 신설): 그림 한 장을 다시 뽑으면 R2 키가 바뀐다
 #    (`upload-r2.py` 가 내용 sha256 을 키에 넣는다). 그래서 예약본은 **옛 URL 을 계속
@@ -58,13 +68,17 @@ media_files() { # media_files <폴더> <kind> → 올릴 파일 경로를 한 �
   ls "$dir"/slide-*.png 2>/dev/null | sort -V | head -10
 }
 
-sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1]
-  local pid="$1" dir="$2" dry="$3" media="${4:-0}" slug; slug="$(basename "$dir")"
+sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1]
+  local pid="$1" dir="$2" dry="$3" media="${4:-0}" mediaonly="${5:-0}" slug; slug="$(basename "$dir")"
+  [ "$mediaonly" -eq 0 ] || media=1
   [ -d "$dir" ] || { echo "❌ 폴더 없음: $dir"; return 1; }
-  [ -f "$dir/caption.txt" ] || { echo "❌ caption.txt 없음: $dir"; return 1; }
 
-  local cap com; cap="$(cat "$dir/caption.txt")"
-  com=""; [ -s "$dir/comment.txt" ] && com="$(cat "$dir/comment.txt")"
+  local cap com; cap=""; com=""
+  if [ "$mediaonly" -eq 0 ]; then
+    [ -f "$dir/caption.txt" ] || { echo "❌ caption.txt 없음: $dir"; return 1; }
+    cap="$(cat "$dir/caption.txt")"
+    [ -s "$dir/comment.txt" ] && com="$(cat "$dir/comment.txt")"
+  fi
 
   # ── 현재 상태 — 에셋 URL 과 인스타 type 을 그대로 되돌려 보내려고 읽는다 ──────
   local cur
@@ -107,6 +121,9 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1]
   local cur_cap cur_com
   cur_cap="$(printf '%s' "$cur" | jq -r '.data.post.text // ""')"
   cur_com="$(printf '%s' "$cur" | jq -r '.data.post.metadata.firstComment // ""')"
+  # 🔴 `--media-only` — 문안은 **예약본이 진실**이다. 읽은 것을 그대로 되돌려 보낸다.
+  #    아래 되읽기 대조(`got_cap = cap`)도 이 값으로 걸리므로 «안 바뀌었나»를 실제로 잰다.
+  if [ "$mediaonly" -eq 1 ]; then cap="$cur_cap"; com="$cur_com"; fi
   if [ "$cur_cap" = "$cap" ] && [ "$cur_com" = "$com" ] && [ "$media_same" -eq 1 ]; then
     echo "⏭  $slug — 이미 같습니다"; return 0
   fi
@@ -174,11 +191,12 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1]
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
 }
 
-DRY=0; MEDIA=0; ARGS=()
+DRY=0; MEDIA=0; MEDIAONLY=0; ARGS=()
 for a in "$@"; do
   case "$a" in
-    --dry-run) DRY=1 ;;
-    --media)   MEDIA=1 ;;
+    --dry-run)   DRY=1 ;;
+    --media)     MEDIA=1 ;;
+    --media-only) MEDIAONLY=1; MEDIA=1 ;;
     --all)     ARGS+=("$a") ;;
     -*)        echo "❌ 모르는 옵션: $a"; exit 1 ;;
     *)         ARGS+=("$a") ;;
@@ -193,10 +211,10 @@ if [ "${ARGS[0]:-}" = "--all" ]; then
     dir="$(ls -d "$ROOT"/output/drafts/"$slug" "$ROOT"/output/approved/"$slug" \
               "$ROOT"/output/_archive/"$slug" 2>/dev/null | head -1 || true)"
     [ -n "$dir" ] || { echo "❌ $slug 폴더를 못 찾았습니다"; fail=$((fail+1)); continue; }
-    sync_one "$pid" "$dir" "$DRY" "$MEDIA" || fail=$((fail+1))
+    sync_one "$pid" "$dir" "$DRY" "$MEDIA" "$MEDIAONLY" || fail=$((fail+1))
   done < "$ROOT/output/queued.log"
   echo; [ "$fail" -eq 0 ] && echo "✅ 전부 반영" || { echo "❌ 실패 $fail 건"; exit 1; }
 else
   PID="${ARGS[0]:?post_id 가 필요합니다}"; DIR="${ARGS[1]:?폴더가 필요합니다}"
-  sync_one "$PID" "$DIR" "$DRY" "$MEDIA"
+  sync_one "$PID" "$DIR" "$DRY" "$MEDIA" "$MEDIAONLY"
 fi

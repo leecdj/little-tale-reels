@@ -705,19 +705,6 @@
    본문 띠(5.5/11.05cqw)보다 크다 — 커버는 **피드 정지 한 장**이라 잉크가 일이다.
    폭 여유는 재서 올린 값이다: 13.2cqw 에서 코랄 잉크 688px, 쓸 수 있는 폭 994px
    (1080 − 좌우 4cqw) → ×1.152 = 793px. */
-/* 🔴 커버 제목 글자 — **기본은 정본(금색 앞줄 · 7.6 / 15.2cqw)** 이고 편이 덮어쓴다.
-   한 번 이 값을 8.4/12.5·흰색으로 **기본값에 박았다가 되돌렸다** (정본 세션 지적 · 사용자
-   13:16 「금색 유지하자」). 12:46 지시는 제 두 편의 제목이 **길어서 두 줄로 꺾이는 문제**에
-   대한 판정이었다 — 재 보면 그 말이 맞다: 15.2cqw 에서 「그냥 둬도 될까요?」가 1080px
-   (두 줄)인데 정본 제목 「위험한 4가지」는 그 크기에서 이미 한 줄이다.
-   **한 편의 «글자 길이» 문제를 계정 전체 규격으로 올리면 짧은 제목 편은 작아진 제목만
-   얻고 얻는 게 없다.** 통일의 대상은 **구조**(띠 없음·제목 자리·스크림 0)이고
-   색·절대 크기는 제목 길이에 딸린 값이다.
-     `meta.coverTitleSize`  뒷줄 cqw (앞줄은 그 비율로 따라간다)
-     `meta.coverLeadInk`    앞줄 색 — 사진 위 글자라 어느 색이 사는지는 그 사진이 정한다 */
-.frame.covttl .ttl .lead{font-size:var(--cov-lead,7.6cqw);color:var(--cover-lead-ink,var(--reel-ttl-lead))}
-.frame.covttl .ttl .main{font-size:var(--cov-main,15.2cqw);letter-spacing:-.03em}
-.frame.covttl .ttl .main:only-child{font-size:calc(var(--cov-main,15.2cqw) * 1.046)}
 
 /* ── 커버 «free» (2026-08-27 세션 통일 · 정본 = 위험한물건 편) ─────────────
    띠 없이 **표준 제목 구조**를 장면 위에 놓는다. 사용자 정정이 근거다:
@@ -795,9 +782,19 @@
    6.6/13.2 → 7.6/15.2cqw (+15%). 폭 여유는 실측으로 확인했다 — 「위험한 4가지」의
    코랄 잉크가 13.2cqw 에서 688px 이었고 쓸 수 있는 폭이 994px(1080 − 좌우 4cqw)이라
    ×1.152 = 793px 로 들어간다. 이 이상 키우면 줄이 넘친다. */
-.frame.covttl .ttl .lead{font-size:7.6cqw}
-.frame.covttl .ttl .main{font-size:15.2cqw;letter-spacing:-.03em}
-.frame.covttl .ttl .main:only-child{font-size:15.9cqw}
+/* 🔴 **편 단위 배율** (`meta.coverTitleScale` · 2026-08-27 사용자 「폰트 크기를 더 키우고」).
+   기본 1 이라 안 적은 편은 안 움직인다. 앞줄·뒷줄에 **같이** 걸린다 — 손잡이를 둘로 두면
+   다음 사람이 한쪽만 만져서 앞뒤 비율이 깨진다.
+   🔴 언제 키울 수 있나: 앞줄을 `//` 로 **두 줄**로 쓴 편이다. 한 줄일 때의 상한은
+   위 문단대로 폭이 정한다(994px). 두 줄이면 제일 긴 줄만 그 폭을 지키면 된다 —
+   배터리 실측: 「에너지 배터리는」 7자가 9.1cqw(98px)에서 715px 이라 ×1.2 가 들어간다. */
+/* 🔴 앞줄 «색»은 편이 정한다 (`meta.coverLeadInk` · 2026-08-27 사용자 「주황색이나
+   하얀색 섞어서, 상황에 따라 유동적으로 바꿀게」). 사진 위 글자라 어느 색이 사는지는
+   그 사진이 정한다 — 규칙으로 못 박을 자리다. 안 적으면 금색(정본). */
+.frame.covttl .ttl .lead{font-size:calc(7.6cqw * var(--cover-ttl-scale,1));
+  color:var(--cover-lead-ink,var(--reel-ttl-lead))}
+.frame.covttl .ttl .main{font-size:calc(15.2cqw * var(--cover-ttl-scale,1));letter-spacing:-.03em}
+.frame.covttl .ttl .main:only-child{font-size:calc(15.9cqw * var(--cover-ttl-scale,1))}
 
 
 /* ── 🔴 커버: 띠 없이 장면 위에 제목 (`meta.coverStyle:"free"` · 2026-08-27) ──────
@@ -809,10 +806,15 @@
    사진을 죽이지 않으면서 글자만 뜬다. 전면 스크림은 이미 `coverScrim:0` 으로 껐다. */
 .frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,44%);left:0;right:0;
   padding:0 4cqw;background:none;transform:translateY(-50%)}
+/* 🔴 **편 단위로 끌 수 있다** (`meta.coverTitleVeil` 0~1 · 2026-08-27 사용자
+   「뒤에 검은 색깔 배경 채워져 있는 거 없애」). 기본 .52 는 그대로다.
+   왜 필요한가: 이 한 겹은 어둡고 복잡한 그림에서는 «안 보이는 도움»인데, 밝고 조용한
+   그림(내사람 — 크림색 현관 벽)에서는 **가로로 뜬 검은 띠**로 읽힌다. 커버는 정지
+   한 장이라 그 띠가 그대로 인상이 된다. 0 이면 가독은 글자 테두리가 진다(아래 두 줄). */
 .frame.covfree .ttl::before{content:"";position:absolute;z-index:-1;pointer-events:none;
   left:50%;transform:translateX(-50%);width:100cqw;top:-9cqw;bottom:-9cqw;
-  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.52) 26%,
-                             rgba(23,19,31,.52) 74%,rgba(23,19,31,0) 100%)}
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,var(--cover-ttl-veil,.52)) 26%,
+                             rgba(23,19,31,var(--cover-ttl-veil,.52)) 74%,rgba(23,19,31,0) 100%)}
 /* 글자 자체를 두껍게 세운다 — 그라디언트가 얇으니 테두리가 일을 한다 */
 .frame.covfree .ttl .lead{text-shadow:0 .25cqw 1.1cqw rgba(23,19,31,.85),
                                       0 0 .5cqw rgba(23,19,31,.7)}
