@@ -16,14 +16,24 @@
    통째로 복사한 뒤 아는 필드(경로·길이·자리)만 갈아끼운다. 모르는 필드는 그대로 둔다.
 
 🔴 원안은 2026-08-27 「충전 완료」 편이 편 폴더 안에 만든 것이다 (다른 세션).
-   여기서는 컷을 하드코딩하지 않고 **폴더에서 읽도록** 옮겼다 — 영상은 완성본 한 덩어리,
-   소리는 `capcut/3-소리/*.wav` 전부. 소리 스템에는 지연이 이미 구워져 있어 **전부 0초**에 둔다.
+   여기서는 컷을 하드코딩하지 않고 **폴더에서 읽도록** 옮겼다.
+
+🔴 **영상은 컷별로 깐다** (2026-08-27 사용자 지적: *「영상이 컷별로 따로 되어 있는 게 아니라
+   전부 다 붙여져서 있는데, 이렇게 되면 내가 수정을 못하니까」*). 완성본 한 덩어리로 깔면
+   CapCut 에서 컷 하나를 못 바꾼다 — 손으로 잘라야 하고, 자른 자리는 우리가 잰 자리와
+   미세하게 어긋난다. `clips/cutN.cut.mp4`(이미 컷 자리에 맞춰 잘라 둔 것)를 그대로
+   세그먼트로 놓으면 **경계가 우리가 정한 그 프레임**이다.
+   🔴 자리는 `cuts.json` 의 계획값이 아니라 **파일에서 실제로 잰 길이**로 쌓는다 —
+   프레임 반올림 때문에 계획값으로 쌓으면 컷마다 몇 ms 씩 틈이나 겹침이 생긴다.
+
+   소리 스템에는 지연이 이미 구워져 있어 **전부 0초**에 둔다.
 
 되돌리기: 만들어진 프로젝트 폴더를 지우면 끝이다 (원본 파일은 안 건드린다).
 
 사용법:
   python3 scripts/make-capcut-draft.py output/drafts/<슬러그>
   python3 scripts/make-capcut-draft.py output/drafts/<슬러그> --name 여권사진 --template 0827
+  python3 scripts/make-capcut-draft.py output/drafts/<슬러그> --single   # 완성본 한 덩어리로
 """
 import argparse
 import copy
@@ -80,7 +90,10 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--name")
     ap.add_argument("--template")
-    ap.add_argument("--video", default="reel.mp4", help="영상 트랙에 얹을 파일 (기본 무음본)")
+    ap.add_argument("--video", default="reel.mp4",
+                    help="--single 일 때 영상 트랙에 얹을 파일 (기본 무음본)")
+    ap.add_argument("--single", action="store_true",
+                    help="컷별로 안 나누고 완성본 한 덩어리로 깐다")
     a = ap.parse_args()
 
     folder = os.path.abspath(a.folder)
@@ -128,7 +141,32 @@ def main():
         shutil.copy2(src, dst)
         return dst
 
-    total = dur_of(video)
+    # ── 영상 세그먼트 목록 ──────────────────────────────────────
+    #    기본은 «컷별». 컷 파일이 하나도 없으면 한 덩어리로 떨어진다.
+    vids = []            # (파일경로, 타임라인 시작초, 길이초)
+    if not a.single:
+        vdir = os.path.join(folder, "capcut", "1-영상")
+        if os.path.isdir(vdir):
+            shutil.rmtree(vdir)          # 옛 번호가 남으면 CapCut 이 유령 컷을 문다
+        os.makedirs(vdir, exist_ok=True)
+        at = 0.0
+        for c in cuts["cuts"]:
+            src = os.path.join(folder, "clips", "cut%d.cut.mp4" % c["n"])
+            if not os.path.exists(src):
+                vids = []
+                print("  ⚠️  컷 파일이 없어 한 덩어리로 깝니다: %s" % os.path.basename(src))
+                break
+            length = dur_of(src)
+            beat = "".join(ch for ch in (c.get("beat") or "") if ch not in '/\\:*?"<>|«»—·').strip()
+            beat = beat.replace(" ", "")[:12] or "컷"
+            dst = os.path.join(vdir, "%d_%s_%.2f초.mp4" % (c["n"], beat, length))
+            shutil.copy2(src, dst)
+            vids.append((dst, at, length))
+            at += length
+    if not vids:
+        vids = [(video, 0.0, dur_of(video))]
+    total = round(sum(l for _, _, l in vids), 6)
+
     d = copy.deepcopy(tpl)
     d["id"] = uid()
     d["duration"] = int(total * US)
@@ -149,21 +187,24 @@ def main():
             refs.append(o["id"])
         return refs
 
-    # ── 트랙 0: 완성본 영상 한 덩어리 ────────────────────────────
-    vpath = bring(video)
-    vmat = copy.deepcopy(t_vid_mat)
-    vmat.update({"id": uid(), "path": vpath, "material_name": os.path.basename(vpath),
-                 "local_material_id": "", "width": 1080, "height": 1920,
-                 "type": "video", "has_audio": False, "duration": int(total * US)})
-    d["materials"]["videos"].append(vmat)
-    vseg = copy.deepcopy(t_vid_seg)
-    vseg.update({"id": uid(), "material_id": vmat["id"], "volume": 1.0,
-                 "render_index": 0, "track_render_index": 0,
-                 "target_timerange": {"start": 0, "duration": int(total * US)},
-                 "source_timerange": {"start": 0, "duration": int(total * US)},
-                 "extra_material_refs": aux_refs()})
+    # ── 트랙 0: 영상 (컷마다 세그먼트 하나) ──────────────────────
+    vsegs = []
+    for src, at, length in vids:
+        vpath = bring(src)
+        vmat = copy.deepcopy(t_vid_mat)
+        vmat.update({"id": uid(), "path": vpath, "material_name": os.path.basename(vpath),
+                     "local_material_id": "", "width": 1080, "height": 1920,
+                     "type": "video", "has_audio": False, "duration": int(length * US)})
+        d["materials"]["videos"].append(vmat)
+        vseg = copy.deepcopy(t_vid_seg)
+        vseg.update({"id": uid(), "material_id": vmat["id"], "volume": 1.0,
+                     "render_index": 0, "track_render_index": 0,
+                     "target_timerange": {"start": int(at * US), "duration": int(length * US)},
+                     "source_timerange": {"start": 0, "duration": int(length * US)},
+                     "extra_material_refs": aux_refs()})
+        vsegs.append(vseg)
     d["tracks"].append({"attribute": 0, "flag": 0, "id": uid(), "is_default_name": True,
-                        "name": "", "type": "video", "segments": [vseg]})
+                        "name": "", "type": "video", "segments": vsegs})
 
     # ── 트랙 1~N: 소리 스템 (지연이 구워져 있어 전부 0초) ─────────
     for i, src in enumerate(stems):
@@ -223,7 +264,7 @@ def main():
             print("  ⚠️  목록 원형을 못 찾아 등록을 건너뜁니다 — CapCut 에서 «프로젝트 열기»로 여세요")
 
     print("✅ CapCut 프로젝트 «%s»" % name)
-    print("   영상 1 트랙 + 소리 %d 트랙 · %.2f초" % (len(stems), total))
+    print("   영상 %d컷 + 소리 %d트랙 · %.2f초" % (len(vids), len(stems), total))
     print("   %s" % out_dir)
     print("   🔴 CapCut 이 켜져 있으면 완전히 껐다가 다시 여세요 (목록을 시작할 때 읽습니다)")
 
