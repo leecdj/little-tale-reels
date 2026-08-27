@@ -30,6 +30,9 @@ import pathlib
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from _ref_video import ref_video, missing_msg    # noqa: E402  (경로를 세운 뒤에 부른다)
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SEG_MAX = 12.0          # 한 조각 상한(초) — 길면 STT 가 앞부분만 받아쓴다
 SIL_DB = "-32dB"        # 무음 판정 — 배경음악이 깔린 릴스라 -50 은 안 잡힌다
@@ -88,9 +91,9 @@ def main():
     a = ap.parse_args()
 
     d = pathlib.Path(a.ref)
-    src = d / "source.mp4"
-    if not src.exists():
-        sys.exit(f"❌ {src} 가 없다 — 영상 레퍼런스에만 쓴다 (캐러셀은 자막이 그림 안에 있다)")
+    src = ref_video(d)          # 🔴 이름 규칙이 둘이다 — scripts/_ref_video.py 참고
+    if src is None:
+        sys.exit(missing_msg(d))
 
     va = mod("va", str(ROOT / "scripts/check-voice-align.py"))
     key = os.environ.get("GEMINI_API_KEY") or ""
@@ -153,7 +156,7 @@ def main():
                    ensure_ascii=False, indent=2), encoding="utf-8")
 
     md = ["# 타임스탬프 전사", "",
-          f"> `source.mp4` {total:.1f}초 · 말 구간 {len(spans)}개 · 받아쓴 줄 {len(rows)}개",
+          f"> `{src.name}` {total:.1f}초 · 말 구간 {len(spans)}개 · 받아쓴 줄 {len(rows)}개",
           "> 🔴 이건 **들린 것**이다 — 화면에 뜬 자막(`subs-*.png`)과 **다른 내용일 수 있다.**",
           "> 남의 릴스는 내레이션 없이 배경음만 깔고 자막으로만 말하는 경우가 흔하다.", ""]
     if low_conf:

@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""컷이 «정지한 구간»에 앉아 있지 않은가 — 클립 창을 재서 본다.
+
+🔴 왜 있나 (2026-08-27 실측 · 사용자 「스프레이 왜 계속 멈추는거야 다른거는 잘 움직이는데」를
+   **두 번** 받았다). Kling 은 5초 안에 움직임을 자기 마음대로 배치하므로 클립마다 죽은
+   구간이 생긴다. 위험한물건 편 실측(프레임 간 차이 · 0.5초 구간):
+
+       v-2 스프레이  1.5s 0.18 · 2.0s 0.18   ← 1.0초가 죽었다
+       v-4 접착제    4.5s 0.13               ← 1.5초
+       v-6 캡슐      5.0s 0.20               ← 0.5초
+       v-8 음료      최저 0.47               ← 0초
+
+   그런데 `cuts[].clipFrom` 은 **사람이 고르는 숫자**였다. 첫 판은 0 이라 죽은 1.0초를
+   컷 한가운데 놓았고, 고친 판은 0.5초를 컷 «맨 앞»에 놓았다 — 내가 「자막 뜨는 자리라
+   괜찮다」고 판단했고 **사용자는 또 멈춤으로 봤다.** 사람의 판단이 두 번 틀린 자리다.
+
+   🔴 그리고 이 사고는 어느 게이트도 안 잡는다. `gate-clips.sh` 는 **클립을 굽기 전**에
+   도니 클립을 볼 수가 없고, 그 뒤로는 길이·자막·픽셀만 본다. 「화면이 멈췄다」는
+   규격 위반이 아니라서다.
+
+👉 컷마다 **실제로 쓰는 창**(`clipFrom` ~ `clipFrom+sec`)을 재고, 죽은 구간이 문턱을
+   넘으면 반려한다. 그리고 **대안 clipFrom 을 계산해서 알려준다** — 고칠 수 있으면
+   숫자 하나이고, 어느 창으로도 안 되면 «클립을 다시 구워라»가 답이다(그건 유료라
+   사람이 결정한다).
+
+사용법:
+    python3 scripts/check-clip-motion.py output/drafts/{슬러그}
+    python3 scripts/check-clip-motion.py output/drafts/{슬러그} --cut 2   # 한 컷만
+"""
+import argparse
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+FPS = 10          # 재는 눈금
+DEAD = 1.2        # 얼굴칸 기준 (실측: 말할 때 3~19 · 멈췄을 때 0.19~0.74).
+#                 🔴 옛 값 0.30 은 «화면 전체» 자의 값이다 — 자를 바꾸면 문턱도 바꾼다.
+#                 smooth-clip.py 와 같은 값을 쓴다(두 도구가 갈리면 서로 고치려 든다).
+MAX_RUN = 0.40    # 정지가 이보다 길게 이어지면 반려. 사용자가 0.5초를 잡아냈다
+# 🔴 **컷 «머리»의 정지는 더 나쁘다** (2026-08-27 · 사용자 「저 스프레인 데요 할때 또
+#    안움직인다」). 나는 죽은 0.5초를 컷 맨 앞으로 옮기고 「자막이 뜨는 자리라 멈춤으로
+#    안 읽힌다」고 판단했는데 **사용자는 바로 그 자리를 지적했다.** 컷이 시작하는 순간
+#    화면이 정지해 있으면 시선이 «움직이지 않는 그림»에 먼저 닿는다. 가운데 정지는
+#    이미 보던 것이 잠깐 서는 것이라 덜 걸린다.
+HEAD = 0.60       # 컷 앞 이만큼을 «머리»로 본다
+HEAD_RUN = 0.20   # 머리 안에서는 이 정도만 허용한다 (MAX_RUN 의 절반)
+SLIDE = 0.05      # 대안 창을 미는 간격
+
+
+def _reexec_if_needed():
+    try:
+        import numpy  # noqa: F401
+        from PIL import Image  # noqa: F401
+        return
+    except ImportError:
+        pass
+    if os.environ.get("_LT_REEXEC") == "1":
+        sys.exit("❌ numpy/PIL 을 가진 파이썬을 못 찾았습니다")
+    cands = [q for pat in ("~/*conda*/bin/python3", "~/opt/*conda*/bin/python3",
+                           "/opt/*conda*/bin/python3")
+             for q in sorted(glob.glob(os.path.expanduser(pat)))] + \
+            ["/opt/homebrew/bin/python3", "/usr/local/bin/python3"]
+    for py in cands:
+        if not os.path.exists(py) or os.path.realpath(py) == os.path.realpath(sys.executable):
+            continue
+        if subprocess.run([py, "-c", "import numpy, PIL"], capture_output=True).returncode:
+            continue
+        sys.exit(subprocess.run([py] + sys.argv,
+                                env=dict(os.environ, _LT_REEXEC="1")).returncode)
+    sys.exit("❌ numpy/PIL 을 가진 파이썬을 못 찾았습니다")
+
+
+_reexec_if_needed()
+import numpy as np                                     # noqa: E402
+from PIL import Image                                  # noqa: E402
+
+
+# 🔴 **화면 전체가 아니라 «얼굴칸»으로 잰다** (2026-08-27 · 사용자 두 번째 지적 뒤 정정).
+#    첫 판은 프레임 전체의 차이를 썼는데, 그러면 «팔이 멈춘 것»과 «입이 멈춘 것»이 안
+#    갈리고 배경이 넓어서 얼굴 신호가 희석된다. 실측(v-2 스프레이):
+#        전체로 재면   멈춘 구간 1.0초
+#        얼굴칸으로 재면 멈춘 구간 **1.6초** (0.19~0.74 vs 말할 때 3~19)
+#    시청자가 보는 건 얼굴이다. `smooth-clip.py` 와 **같은 함수**를 쓴다 — 두 도구가
+#    다른 자를 쓰면 한쪽이 «통과»라고 한 것을 다른 쪽이 고치려 든다(실제로 그랬다).
+def _face_curve(clip):
+    import importlib.util
+    _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "smooth-clip.py")
+    _s = importlib.util.spec_from_file_location("_smoothclip", _p)
+    _m = importlib.util.module_from_spec(_s)
+    _s.loader.exec_module(_m)
+    return _m.face_curve(clip)[0]
+
+
+def motion_curve(clip):
+    """컷이 쓰는 «얼굴칸»의 프레임 간 차이 곡선 — [(초, 값)]."""
+    return _face_curve(clip)
+
+
+def _motion_curve_whole(clip):
+    """(옛 방식 · 참고용) 클립 전체의 «프레임 간 차이» 곡선."""
+    tmp = tempfile.mkdtemp(prefix="lt-motion-")
+    try:
+        subprocess.run(["ffmpeg", "-v", "error", "-i", clip, "-vf",
+                        f"fps={FPS},scale=160:-1", os.path.join(tmp, "%04d.png")],
+                       check=True, capture_output=True)
+        fs = sorted(glob.glob(os.path.join(tmp, "*.png")))
+        prev, out = None, []
+        for i, f in enumerate(fs):
+            a = np.asarray(Image.open(f).convert("L")).astype(float)
+            if prev is not None:
+                out.append((i / FPS, float(np.abs(a - prev).mean())))
+            prev = a
+        return out
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def worst_run(curve, start, length):
+    """창 안에서 가장 긴 «정지» 구간의 길이(초)와 그 시작점."""
+    pts = [(t, v) for t, v in curve if start - 1e-6 <= t < start + length]
+    run, best, run_at, best_at = 0, 0, None, None
+    for t, v in pts:
+        if v < DEAD:
+            if run_at is None:
+                run_at = t
+            run += 1
+            if run > best:
+                best, best_at = run, run_at
+        else:
+            run, run_at = 0, None
+    return best / FPS, best_at
+
+
+def mean_of(curve, start, length):
+    pts = [v for t, v in curve if start - 1e-6 <= t < start + length]
+    return sum(pts) / len(pts) if pts else 0.0
+
+
+def best_offset(curve, length, clip_len):
+    """죽은 구간이 가장 짧은 창. 머리 정지에 벌점을 크게 주고, 같으면 평균이 큰 쪽."""
+    best = None
+    off = 0.0
+    while off + length <= clip_len + 1e-6:
+        run, _ = worst_run(curve, off, length)
+        hrun, _ = worst_run(curve, off, min(HEAD, length))
+        # 머리 정지는 2배로 센다 — 위 HEAD 주석의 실측 근거
+        key = (-(run + hrun), mean_of(curve, off, length))
+        if best is None or key > best[0]:
+            best = (key, off, run, hrun)
+        off += SLIDE
+    return best[1], best[2], best[3]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--cut", type=int)
+    a = ap.parse_args()
+    folder = a.folder.rstrip("/")
+    d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+    # 🔴 **마스터에서 도려낸 컷은 안 본다** (`excise: true` · 2026-08-27).
+    #    그 구간은 완성본에 한 프레임도 안 들어가므로 «정지»가 시청자에게 도달하지 않는다.
+    #    안 걸러내면 게이트가 **나가지도 않는 화면**을 근거로 재굽기를 권한다 —
+    #    실제로 컷1 을 그렇게 두 번 보고했다(도려낸 건 같은 세션에서 내가 한 것이다).
+    cuts = [c for c in (d.get("cuts") or [])
+            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
+
+    fails, seen = [], {}
+    for c in cuts:
+        n = c.get("n")
+        if a.cut is not None and n != a.cut:
+            continue
+        clip = os.path.join(folder, "clips", f"v-{n}.mp4")
+        if not os.path.exists(clip):
+            continue
+        if clip not in seen:
+            seen[clip] = motion_curve(clip)
+        curve = seen[clip]
+        if not curve:
+            continue
+        clip_len = curve[-1][0] + 1 / FPS
+        cf = float(c.get("clipFrom") or 0)
+        sec = float(c.get("sec") or 0)
+        run, at = worst_run(curve, cf, sec)
+        hrun, _ = worst_run(curve, cf, min(HEAD, sec))
+        avg = mean_of(curve, cf, sec)
+        bad = run >= MAX_RUN or hrun >= HEAD_RUN
+        tag = "🔴" if bad else "✅"
+        print(f"  {tag} 컷{n:<2} 창 {cf:.2f}~{min(cf + sec, clip_len):.2f}초 · "
+              f"평균 움직임 {avg:.2f} · 가장 긴 정지 {run:.1f}초"
+              + (f" ({at:.1f}초 지점)" if at is not None else "")
+              + (f" · 머리 정지 {hrun:.1f}초" if hrun >= HEAD_RUN else ""))
+        if not bad:
+            continue
+        bo, br, bh = best_offset(curve, sec, clip_len)
+        if br < MAX_RUN and bh < HEAD_RUN:
+            fails.append(f"컷{n} 이 정지 구간에 앉아 있다 — {run:.1f}초 멈춘다"
+                         f"{f' (머리 {hrun:.1f}초)' if hrun >= HEAD_RUN else ''}. "
+                         f"👉 `clipFrom: {bo:.2f}` 로 바꾸면 {br:.1f}초로 줄어든다 "
+                         f"(이건 0원이다)")
+        else:
+            fails.append(f"컷{n} 은 **어느 창으로도** 안 된다 — 가장 좋은 창"
+                         f"(clipFrom {bo:.2f})도 {br:.1f}초 멈춘다"
+                         f"{f' (머리 {bh:.1f}초)' if bh >= HEAD_RUN else ''}. 컷 자리가 {sec:.2f}초인데 "
+                         f"이 클립의 살아 있는 구간이 그보다 짧다. 클립을 다시 굽거나"
+                         f"(7.5크레딧 $X) 대사를 나눠 컷을 짧게 하세요 — 유료이므로 "
+                         f"사람이 결정합니다")
+
+    if fails:
+        print("❌ 클립 정지 검사 실패:")
+        for f in fails:
+            print("   - " + f)
+        sys.exit(1)
+    print("✅ 클립 정지 검사 통과 — 모든 컷이 살아 있는 창을 쓴다")
+
+
+if __name__ == "__main__":
+    main()

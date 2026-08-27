@@ -151,7 +151,17 @@
      main 12.6↔9.5 → 11.05. 렌더 실측으로 399px 를 맞춘 값이다(계산만으로는 384였다).
      🔴 `check-render.py` TTL_BAND_BOTTOM=399 · `check-storyboard.py` 줄당 자수와
      **계약 관계**다 — 글자가 커졌으니 한 줄에 들어가는 자수가 줄어든다. */
-  padding:16.1cqw 4cqw 1.2cqw;
+  /* 🔴 **편 단위 손잡이** (2026-08-27 · `meta.ttlBand`). 기본값 16.1cqw = 띠 399px 는
+     그대로다 — 안 적은 편은 아무것도 안 바뀐다. 왜 필요한가: 훅 썸네일(머리 프레임)을
+     빼는 편은 **프로필 그리드 타일이 곧 영상 첫 프레임**이라, 그리드가 위에서 240px 를
+     잘라내면 제목이 그만큼 깎인다(실측: 글자 y181 시작 → 59px 잘림 = 글자 높이의 34%).
+     🔴 제목 잉크는 띠 **아래**에 붙는다: `잉크위 = 띠높이 − 225px`(세 점 실측으로 확인 —
+     399→181 · 480→255 · 700→475). 그래서 padding 만 키우면 글자가 그만큼 내려간다.
+     🔴 **글자 크기는 안 건드린다** — `.lead`·`.main` 은 그대로다. 그래서
+     `check-storyboard.py` 의 «줄당 자수» 계약과는 무관하다(그건 font-size 의 함수다).
+     🔴 상한은 **23.7cqw(=481px)** 다. 그림 프롬프트가 「상단 25%(480px)는 빈 배경」을
+     보장하므로 그 위로 내려오면 그려진 내용을 덮는다. */
+  padding:var(--ttl-pad,16.1cqw) 4cqw 1.2cqw;
   font-family:var(--font-display);
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 /* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
@@ -325,7 +335,10 @@
   align-items:center;justify-content:center;padding:0}
 .frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* 어두운 판 — 그림 위에서 흰 글씨가 어떤 장면에서도 읽히게 한다(제목 띠와 같은 이유) */
-.frame.v::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.58)}
+/* 🔴 편 단위 손잡이 (2026-08-27 · `meta.coverScrim`) — 기본값 .58 그대로다.
+   0 으로 주면 커버 사진이 안 죽고, 제목은 아래 `.t::before` 한 겹과 테두리가 지킨다. */
+.frame.v::after{content:"";position:absolute;inset:0;
+  background:var(--cover-scrim,rgba(23,19,31,.58))}
 .frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
@@ -342,8 +355,8 @@
    «네모 판을 덧댄» 티가 안 난다. 판(`.lst` z3)은 이 띠 위에 있어 안 어두워진다. */
 .frame.v .t::before{content:"";position:absolute;z-index:-1;pointer-events:none;
   left:50%;transform:translateX(-50%);width:100cqw;top:-12cqw;bottom:-12cqw;
-  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.62) 24%,
-                             rgba(23,19,31,.62) 76%,rgba(23,19,31,0) 100%)}
+  background:linear-gradient(rgba(23,19,31,0) 0%,var(--cover-tband,rgba(23,19,31,.62)) 24%,
+                             var(--cover-tband,rgba(23,19,31,.62)) 76%,rgba(23,19,31,0) 100%)}
 .frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
 .frame.v .b{position:relative;z-index:2;margin-top:4cqw;
@@ -697,3 +710,39 @@
 .tease .tk{flex:1;height:3.1cqw;background:#F0EAE2;border-radius:99px}
 .tease .tb b{font-family:var(--font-display);font-size:3.8cqw;color:#D65A34;
   min-width:4cqw;text-align:center}
+
+
+/* ── 🔴 커버를 «띠 구조»로 (`meta.coverStyle:"band"` · 2026-08-27) ──────────────
+   사용자 확정: 「cover hook 은 첨부의 장면으로 해서 **제목 크게 딱 뛰게**」.
+   기본 커버(`.frame.v`)는 제목이 세로 중앙이라 장면의 주인공을 덮는다 — 이 편에서
+   상자(치워야 할 물건들)가 가려졌다. 띠로 올리면 장면이 온전하고, 프로필 그리드
+   타일에서도 제목이 위에 서서 크롭을 견딘다.
+   🔴 글자만 키운다 — 본문 띠(11.05cqw)보다 한 단 위로. 커버는 «정지 한 장»이라
+   본문보다 커도 리듬을 안 깨고, 피드에서 0.5초에 읽혀야 한다. */
+/* 🔴 커버 제목을 한 단 더 키운다 (2026-08-27 사용자 「제목을 폰트를 키우고 1cm 올린다」).
+   6.6/13.2 → 7.6/15.2cqw (+15%). 폭 여유는 실측으로 확인했다 — 「위험한 4가지」의
+   코랄 잉크가 13.2cqw 에서 688px 이었고 쓸 수 있는 폭이 994px(1080 − 좌우 4cqw)이라
+   ×1.152 = 793px 로 들어간다. 이 이상 키우면 줄이 넘친다. */
+.frame.covttl .ttl .lead{font-size:7.6cqw}
+.frame.covttl .ttl .main{font-size:15.2cqw;letter-spacing:-.03em}
+.frame.covttl .ttl .main:only-child{font-size:15.9cqw}
+
+
+/* ── 🔴 커버: 띠 없이 장면 위에 제목 (`meta.coverStyle:"free"` · 2026-08-27) ──────
+   사용자 정정: 「우리 릴스 보통 제목 구조처럼 · **상단 저거 없이** · 제목 위치는 옮겨도 되 ·
+   아이 얼굴과 물건이 보이게 하고 **물건 박스에 제목**을 두면 되잖아」.
+   `band` 커버는 불투명 띠가 상단을 먹어 장면을 잘랐다. 여기서는 띠를 없애고 글자를
+   `--cover-ttl-top` 자리로 옮긴다 — 얼굴은 위, 물건은 글자 뒤/아래로 다 보인다.
+   🔴 배경은 «판»이 아니라 **국부 그라디언트**다. 위아래로 완전히 흐려져 경계가 없고,
+   사진을 죽이지 않으면서 글자만 뜬다. 전면 스크림은 이미 `coverScrim:0` 으로 껐다. */
+.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,44%);left:0;right:0;
+  padding:0 4cqw;background:none;transform:translateY(-50%)}
+.frame.covfree .ttl::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:50%;transform:translateX(-50%);width:100cqw;top:-9cqw;bottom:-9cqw;
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.52) 26%,
+                             rgba(23,19,31,.52) 74%,rgba(23,19,31,0) 100%)}
+/* 글자 자체를 두껍게 세운다 — 그라디언트가 얇으니 테두리가 일을 한다 */
+.frame.covfree .ttl .lead{text-shadow:0 .25cqw 1.1cqw rgba(23,19,31,.85),
+                                      0 0 .5cqw rgba(23,19,31,.7)}
+.frame.covfree .ttl .main{text-shadow:0 .35cqw 1.6cqw rgba(23,19,31,.9),
+                                      0 0 .6cqw rgba(23,19,31,.75)}

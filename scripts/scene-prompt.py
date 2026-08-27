@@ -88,6 +88,45 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 #    (2026-08-24 SAME 문단이 「same style」만으로 안 들어 3D 지시를 명시한 것과 같은 병).
 #    🔴 물건 이름을 안 쓴다 — 「얼굴형·눈 간격」은 그릴 대상의 성질이라 안전하지만,
 #    화면 밖 사정(띠·판)은 여기 쓰지 않는다(TITLE BAR 누출 · 2026-08-26).
+# 🔴 **말하는 물건 컷의 프레임** (2026-08-26 · ADR-0082 ⑥). 벤치마크 RefPost0005 실측에서
+#    떠낸 규격이다: 물건이 화면 가운데를 채우고, 얼굴(눈·입)이 상단 자막 띠와 하단 자막
+#    사이에 앉고, 사람은 한 명도 없다. 얼굴은 **실사 몸 위에 얹힌 2D 만화 얼굴**이다 —
+#    원본이 그렇게 생겼고(유리병은 굴절까지 실사인데 눈·입만 그림), 그 대비가 이 포맷의 얼굴이다.
+PROP_FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+🔴 THE SUBJECT OF THIS SHOT IS AN OBJECT, NOT A PERSON. NO people at all — no child, no
+adult, not even a hand or a shoulder entering the frame. If you are about to draw a person,
+you are drawing the wrong shot.
+
+FRAMING BY NUMBERS (follow exactly):
+· The {prop} stands UPRIGHT in the middle of the picture and is LARGE: its body fills about
+  40-55% of the picture height.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
+  room. NOTHING enters that strip. Anything drawn inside it is destroyed later.
+· The object's face (eyes and mouth) sits between the 32% and 60% height lines.
+· The bottom 25% of the frame holds no face — fill it with the surface it stands on and the
+  room, drawn like any other part of the scene.
+· 🔴 The object is NEVER cut by the left or right edge. It stands whole, with room on both sides.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+
+🔴 THE OBJECT IS AN ACTOR, drawn in two layers that must NOT be blended:
+· ITS BODY is the real thing, rendered photoreally in the 3D technique above — real material
+  (metal, plastic, paper, glass), real weight, real contact shadow on the surface. It keeps
+  its actual shape: do not turn it into a mascot, a plush toy or a rounded cartoon blob.
+· ITS FACE is a FLAT 2D CARTOON drawing sitting ON the body's front surface — large glossy
+  ROUND eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
+  face is painted on, not modelled: it has no depth of its own.
+· 🔴 The face is painted DIRECTLY onto the body's own surface. There is NO oval patch, NO
+  lighter face-plate, NO mask and NO sticker behind it — the body's own colour and material
+  show between and around the eyes and the mouth. If you have drawn a skin-coloured shape
+  behind the features, delete it and paint the features straight onto the body.
+· TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
+· 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
+  wrong, and a photoreal object with a photoreal face is wrong."""
+
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
   face itself: the same face shape and jawline, the same eye size and the same spacing
   between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
@@ -279,6 +318,23 @@ DEPTH_BLOCK = (
     "(teal, deep blue-green) in the shadows or the background nearest her so she lifts off the "
     "picture. Never let a large area sit at the same colour and brightness as her coat.\n")
 
+# 🔴 **말하는 물건 컷의 깊이 블록** (2026-08-26 · ADR-0082 ⑥). 위 블록은 «사람»과 «밀리의
+#    옷»으로 쓰여 있어서, 사람이 없어야 할 컷에 사람을 부르고 없는 코트를 기준색으로 삼는다.
+DEPTH_BLOCK_PROP = (
+    "DEPTH — build the frame in three layers so it does not read flat:\n"
+    "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
+    "slightly softer and darker — a shelf corner, a doorframe, another object. It must not "
+    "cover the face.\n"
+    "· MIDGROUND: the talking object. This is the sharpest, most saturated layer — the eye "
+    "lands here.\n"
+    "· BACKGROUND: the rest of the room, lighter and lower in contrast so the object separates "
+    "from it.\n"
+    "· \U0001F534 THE OBJECT APPEARS EXACTLY ONCE. No second copy, no reflection of it holding "
+    "a different pose, no row of identical objects.\n"
+    "COLOUR CONTRAST: the object's own body colour is the anchor. Put its opposite in the "
+    "shadows or the background nearest it so it lifts off the picture. Never let a large area "
+    "sit at the same colour and brightness as the object.\n")
+
 
 CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "오냐", "선생님")
 
@@ -457,11 +513,29 @@ def build(folder, only=None):
         #    어울린다. 표정은 바로 다음 대사 컷(클로즈업)이 맡는다.
         #    🔴 판정 기준은 템플릿 `_callCuts`(reel-frame.html)와 **같아야** 한다 —
         #    갈리면 판이 뜨는 컷과 멀리 세운 컷이 어긋난다.
-        frame = FRAME.format(hw="55-65%" if close else
-                             ("18-24%" if _is_call_cut(d, c) else "30-45%"))
+        # 🔴 **말하는 물건 컷** (2026-08-26 · ADR-0082 ⑥). `cuts[].face` 가 딕셔너리이고 그 키가
+        #    전부 `meta.propCast` 면 이 컷의 주인공은 사람이 아니라 **물건**이다.
+        #    왜 이 갈래가 필요한가: 아래 FRAME·FACE_LOCK·CAST 는 전부 «밀리가 주인공»으로
+        #    쓰여 있다. 물건 컷에 그대로 붙이면 장면이 「사람은 화면에 없다」인데 프롬프트가
+        #    「MILLI is the subject / FACE LOCK to the attached sheet / CAST: Milli, a
+        #    6-year-old girl」을 요구한다 — **밀리가 스프레이를 든 그림**이 나온다.
+        #    실측으로 잡았다: 위험한물건 편 컷2 프롬프트를 굽기 전에 읽어서 발견했다.
+        _propcast = tuple(str(x).strip() for x in ((d.get("meta") or {}).get("propCast") or []))
+        _fov = c.get("face")
+        _prop_cut = (isinstance(_fov, dict) and bool(_fov) and bool(_propcast)
+                     and all(k in _propcast for k in _fov))
+        if _prop_cut:
+            _pnames = list(_fov)
+            frame = PROP_FRAME.format(prop=_pnames[0])
+        else:
+            frame = FRAME.format(hw="55-65%" if close else
+                                 ("18-24%" if _is_call_cut(d, c) else "30-45%"))
         # 🔴 얼굴 잠금은 **모든 컷·모든 편**에 붙는다 (2026-08-26 · 위 FACE_LOCK 주석).
         #    조건을 달지 않는다 — 「이 편은 안 붙여도 되겠지」가 드리프트가 새는 자리다.
-        frame += "\n" + FACE_LOCK
+        #    🔴 예외는 물건 컷 하나다 — FACE_LOCK 은 «첨부된 캐릭터 시트와 같은 얼굴»을
+        #    요구하는데, 물건에는 시트가 없고 얼굴을 시트에 맞추면 물건이 아이가 된다.
+        if not _prop_cut:
+            frame += "\n" + FACE_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -480,7 +554,9 @@ def build(folder, only=None):
         #    🔴 그리고 아이를 주인공으로 두는 게 **캐스팅 일관성에도 맞다** — 밀리는 편을
         #    가로질러 같은 배우여야 하고(참조 시트가 그걸 잡는다), 얼굴이 커야 그게 보인다.
         _frame_subject = str((d.get("meta") or {}).get("frameSubject") or "").strip()
-        if _frame_subject == "child":
+        if _prop_cut:
+            pass                # 물건 컷 — 주인공은 물건이고 PROP_FRAME 이 이미 다 말했다
+        elif _frame_subject == "child":
             # 밀리가 주인공 — FRAME 기본값(밀리 기준)을 그대로 쓰고, 어른은 앞쪽 조각으로 넣는다
             frame += (
                 "\n· \U0001F534 MILLI is the subject of this shot and is never cut at a side edge.\n"
@@ -513,7 +589,18 @@ def build(folder, only=None):
                 "If both people cannot fit at this size, keep " + _WHO + " at this size and let "
                 "MILLI be the smaller one — never solve it by cutting " + _WHO + " at a side edge "
                 "or by pulling the camera back.")
-        if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
+        if _prop_cut:
+            pass                # 물건 컷 — 머리 크기·리스트 판 규칙은 사람 몫이다
+        elif (str((d.get("meta") or {}).get("format", "")).upper() == "F3"
+              and str((d.get("meta") or {}).get("listPanel") or "").strip() != "off"):
+            # 🔴 **판을 안 그리는 편은 머리를 줄이지 않는다** (2026-08-26 · ADR-0082 ③ 후속).
+            #    아래 블록이 머리 폭을 30-45% → 20-28% 로 줄이는 근거는 오직 「리스트 판
+            #    윗변(38.5%)과의 긴장」이다. `listPanel: "off"` 편에는 그 판이 없으므로
+            #    긴장도 없는데, 규칙만 살아서 **얼굴을 이유 없이 작게 만든다.**
+            #    실측: 위험한물건 컷0 을 두 번 구웠는데 두 번 다 전신이 나오고 턱이 43%
+            #    지점이었다(HEAD HIGH 는 35%). 「카메라를 물리지 마라」고 쓴 프롬프트가
+            #    바로 아래 크기 지시에 지고 있었던 것이다 — 삽질방지 ⑰ 그 자리다.
+            #    S24-c·S26-b 와 **같은 판정**이고 같은 열쇠를 쓴다.
             # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
             #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
@@ -540,6 +627,19 @@ def build(folder, only=None):
         #    빈칸으로 바꾼 셈이고, 재고 5편 33컷 중 22컷이 그 상태였다.
         #    이제 상대역도 3단(시작·전환·끝)을 `acting-map.json` 의 `face.other` 에서 받는다.
         fs = vd.faces(vmap, d, c)
+        # 🔴 **물건 컷은 파생이 모른다** (2026-08-26 · ADR-0082 ⑥). `faces()` 는 고정 배우만
+        #    아는데, 물건 컷의 출연진은 `cuts[].face` 딕셔너리 그 자체다. 안 갈아주면
+        #    파생이 준 «밀리» 얼굴이 물건 컷 프롬프트에 들어간다 — `make-actscript.py` 에서
+        #    같은 버그를 같은 날 잡았다(그쪽은 연기 스크립트, 여기는 그림 프롬프트).
+        #    시작·전환은 물건에 파생값이 없으므로 «말하기 전 / 말하기 시작»으로 채운다.
+        #    네 번째 원소는 **클립 전환**(shift)이다 — 물건 컷의 전환이 이 포맷의 핵심이라
+        #    여기서 「입이 열닫힌다」를 명시한다. 벤치마크가 실제로 하는 그것이다.
+        if _prop_cut:
+            fs = {k: ("입을 다물고 아직 말하지 않은 얼굴 — 눈은 뜬 채",
+                      "입이 벌어지기 시작하는 중간 얼굴",
+                      str(_fov[k] or "").strip(),
+                      "입이 말하듯 벌어지고 닫히기를 여러 번 반복하고, 중간에 한 번 눈을 감았다 뜬다")
+                  for k in _fov}
         if not fs:
             sys.exit(f"❌ 컷{n}: 상대역 표정(face.other)이 비었다 — "
                      f"brand/acting-map.json 을 먼저 고쳐라 "
@@ -566,12 +666,27 @@ def build(folder, only=None):
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
-        endp = ((STYLE_ANCHOR_2D if str((d.get('meta') or {}).get('cast') or '') == '2d' else STYLE_ANCHOR) + "\n\n"
+        _anchor = (STYLE_ANCHOR_2D if str((d.get('meta') or {}).get('cast') or '') == '2d'
+                   else STYLE_ANCHOR)
+        # 🔴 물건 컷은 시트에서 «기법»만 가져온다 — «신원»까지 가져오면 물건이 아이가 된다
+        #    (ADR-0082 ⑥). 첨부 시트는 3D 렌더링 기법의 기준으로만 쓴다.
+        if _prop_cut:
+            _anchor = _anchor.replace(
+                'From those sheets take BOTH the identity AND the rendering technique',
+                'From those sheets take ONLY the rendering technique — this shot has no '
+                'person in it, so take nothing about identity')
+            # COLOUR LOCK 은 아이들 머리색 계약이다. 사람이 없는 컷에 남기면 모델이
+            # «그럼 아이를 넣으라는 건가»로 읽는다 — 실측 전 예방이지만 값이 0이다.
+            _anchor = re.sub(r'COLOUR LOCK:.*$', '', _anchor).strip()
+        endp = (_anchor + "\n\n"
                 f"{frame}\n\n"
                 f"SCENE: {c.get('scene','')}\n"
-                + props_block(d, c)
+                # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
+                #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
+                #    프롬프트에 CONTINUITY 로 들어갔다(모델이 사람을 부를 이유가 된다).
+                + ("" if _prop_cut else props_block(d, c))
                 + lighting_block(d, c)
-                + DEPTH_BLOCK + "\n"
+                + (DEPTH_BLOCK_PROP if _prop_cut else DEPTH_BLOCK) + "\n"
                 + f"BODY: {c.get('motion','')}\n"
                 f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
                 f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
@@ -583,11 +698,14 @@ def build(folder, only=None):
                 f"If you are unsure between a restrained version and a strong one, draw the strong one. "
                 f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
                 f"that is not written above, you are drawing the wrong shot."
-                + cast_block(d, c, who))
+                # 🔴 물건 컷에는 CAST 블록을 붙이지 않는다 — 그 블록은 「Milli, a 6-year-old
+                #    girl …」을 요구해서 사람이 없어야 할 컷에 사람을 만든다 (ADR-0082 ⑥).
+                + ("" if _prop_cut else cast_block(d, c, who)))
         startp = SAME.format(frame=frame, diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
-            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who)
+            f"This is the moment BEFORE the event of the shot.")) \
+            + ("" if _prop_cut else cast_block(d, c, who))
         out.append((n, tone, endp, startp, shift))
     return out
 

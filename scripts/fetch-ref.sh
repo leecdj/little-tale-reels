@@ -14,9 +14,12 @@
 #   ./scripts/fetch-ref.sh https://www.instagram.com/reel/XXXX/
 #
 # 산출:
-#   meta.json    캡션·계정·좋아요·댓글수·참여율·게시일
-#   source.mp4   영상일 때
-#   01.jpg …     캐러셀일 때 (파일 이름 순서 = 장 순서)
+#   meta.json         캡션·계정·좋아요·댓글수·참여율·게시일
+#   <shortcode>.mp4   영상일 때 — 고정 이름(source.mp4)을 쓰지 않는다. 분해기(analyze-reel.sh·
+#                     ref-subtitles.sh)의 기본 출력 경로가 입력 파일 이름에서 나오는데, 모든
+#                     영상이 같은 이름이면 서로 다른 벤치마크가 한 기본 경로에서 섞인다
+#                     (2026-08-23 리뷰 실측 — CLAUDE.md §4).
+#   01.jpg …          캐러셀일 때 (파일 이름 순서 = 장 순서)
 set -euo pipefail
 
 # 🔴 cd 하지 않는다. `cd` 한 뒤에 상대 출력 경로를 받으면 **부른 사람 자리가 아니라
@@ -37,7 +40,7 @@ esac
 
 command -v yt-dlp >/dev/null 2>&1 || die "yt-dlp 가 없다 (brew install yt-dlp)"
 
-# 🔴 고정 이름을 쓰지 않는다 — 두 세션이 동시에 돌면 서로의 임시 파일을 덮는다 (CLAUDE.md §5).
+# 🔴 고정 이름을 쓰지 않는다 — 두 세션이 동시에 돌면 서로의 임시 파일을 덮는다 (CLAUDE.md §4).
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/lt-fetch-$$-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -62,7 +65,10 @@ if [ "$KIND" = "video" ]; then
   # 확장자가 mp4 가 아닐 수 있다 — 병합 결과를 찾아 옮긴다
   SRC="$(ls "$WORK"/source.* 2>/dev/null | head -1)"
   [ -n "$SRC" ] || die "받은 영상 파일을 못 찾았다"
-  mv "$SRC" "$OUT/source.mp4"
+  # 🔴 고정 이름 source.mp4 를 쓰지 않는다 — analyze-reel.sh·ref-subtitles.sh 가 입력
+  #    파일 이름에서 기본 출력 경로를 뽑는데, 전부 source 면 서로 다른 벤치마크가
+  #    같은 기본 경로(data/inbox/reels/source)에서 섞인다 (CLAUDE.md §4).
+  mv "$SRC" "$OUT/$SHORTCODE.mp4"
 else
   echo "▶ 이미지 받는 중 (장 순서 = 파일 이름 순서)"
   # 🔴 캐러셀 이미지는 «포맷»이 아니라 썸네일로 열린다. --write-thumbnail 이 원본 해상도를 준다.
