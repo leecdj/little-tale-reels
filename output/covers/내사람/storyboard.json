@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "title": "이 사람 앞에선//==애가 돼요==",
+    "coverImg": "cover.png",
+    "coverWhy": "카드뉴스→릴스 편의 훅 썸네일(머리 프레임)만 굽는다. 규격은 2026-08-27 템플릿 기본값(free · 63% · 스크림 0 · 판 없음)이라 아무것도 안 적는다 — 「아이 손에 닿으면 위험한 4가지」와 같은 코드 경로다.",
+    "note": "본편 = output/approved/2026-08-25-내사람 (카드뉴스 PNG 를 구운 릴스). 이 방은 **머리 커버 한 장**만 굽는다. scenes/cover.png 는 추적 안 한다(output/**/*.png) — 다시 굽기 전에 `cp brand/assets/person-01b.png output/covers/내사람/scenes/cover.png` 하고 `./scripts/render-reel-frames.sh output/covers/내사람` 을 돌린다. 나온 cover.png 를 마스터에 갈아끼우는 것은 ADR-0099 §3 이다.",
+    "coverTitleTop": 33,
+    "coverTitleTopWhy": "기본 63% 는 «애가 된 어른»의 얼굴을 통째로 덮었다 — 이 편의 훅은 그 얼굴이다. 실측: 엄마 머리가 y750 에서 시작해 두 얼굴 사이(y1050~1176)에 제목 잉크(236px)가 못 들어간다. 머리 위 벽(y400~740)이 유일하게 빈 띠라 33% 로 올렸다 — 잉크 y500~736, 프로필 그리드 1:1(420~1500) 안 여유 80px.",
+    "coverSrc": "brand/assets/person-01b.png"
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "img": "cover.png",
+      "vo": [
+        "커버 렌더 전용"
+      ],
+      "kind": "scene"
+    }
+  ]
+}
