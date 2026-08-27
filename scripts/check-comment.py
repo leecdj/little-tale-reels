@@ -14,7 +14,9 @@
    여기서 재는 건 형태뿐이고, 뜻은 사람이 본다. 형태를 통과했다고 좋은 고백이 아니다.
 """
 from __future__ import annotations
+import json
 import argparse, glob, os, re, sys
+from datetime import date
 
 # ── 해요체 (절대룰 1) ─────────────────────────────────────────────────────────
 # 「합니다체」는 종결에서만 잡는다 — 「생각합니다만」 같은 연결형까지 잡으면 오탐이 난다.
@@ -224,6 +226,89 @@ def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list
     return (err, warn)
 
 
+# ── 캡션이 지는 연구 ──────────────────────────────────────────────────────────
+# 🔴 왜 생겼나 (2026-08-27 사용자 지시 「캡션을 쓸 때 **무조건** 연구 내용이 들어가야
+#    되거든 … 이번 영상에서는 특히나 연구가 없으니까 관련된 연구를 넣어서」).
+#
+#    ADR-0087 §2 는 「자막이 있는 편은 연구를 **연구 컷**이 지므로 캡션에 또 쓰지 않는다」
+#    고 쓴다. 그런데 `meta.noResearch` 편은 **연구 컷 자체가 없어서** 그 문장이 이 편에서는
+#    「연구가 아무 데도 없다」로 떨어진다. 실제로 위험한물건 편이 그 상태로 완성됐고,
+#    사용자가 게시 직전에 잡았다. 규격의 빈틈이라 지시가 아니라 **기계로 메운다.**
+#
+#    🔴 `meta.density` 에 넣으면 안 된다 — S54 는 «claim 이 어느 컷 **자막**에 있나»를
+#    보는 화면 규격이라 캡션 연구를 거기 넣으면 «자막에 없다»로 반려되고 그건 검사기가
+#    맞다(실측: 실제로 그렇게 반려됐다). 자리를 따로 둔다: `meta.captionResearch`.
+CITE_RE = re.compile(r"\((?=[^)]*(?:19|20)\d\d)[^)]{6,120}\)")
+# 🔴 **소급 면제** — 규칙이 생긴 날 이후 편에만 건다 (S54·S58·ADR-0088 과 같은 장치).
+#    실측: 이 검사를 처음 켜자 재고 2편(미워 08-16 · 깜깜한방 08-18)이 떨어졌다.
+#    그 편들은 이 규격이 없을 때 승인된 것이고, 이미 나간 편을 반려하는 것은
+#    «문구를 바꾸는 것»과 다른 일이다(ADR-0088 이 같은 자리에서 배운 것).
+RESEARCH_SINCE = date(2026, 8, 26)   # 🔴 첫 적용 편 = 2026-08-26-위험한물건.
+#    27 로 두면 그 편이 **면제에 들어가 검사가 헛돈다** — 「픽스처가 소급 면제일 이전이면
+#    그 스위트는 아무것도 검사하지 않는다, 초록불인 채로」(LESSONS). 실제로 한 번 그랬다.
+
+
+def _ep_date(folder: str):
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", os.path.basename(folder.rstrip("/")))
+    if not m:
+        return None
+    try:
+        return date(*(int(x) for x in m.groups()))
+    except ValueError:
+        return None
+
+
+def check_caption_research(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """연구 컷이 없는 편은 캡션이 연구를 진다 — 인용이 있나, 그 출처가 레포에 있나."""
+    err: list[str] = []
+    warn: list[str] = []
+    sb_p = os.path.join(folder, "storyboard.json")
+    if not os.path.exists(sb_p):
+        return (err, warn)
+    try:
+        sb = json.loads(open(sb_p, encoding="utf-8").read())
+    except (OSError, ValueError):
+        return (err, warn)
+    if (_ep_date(folder) or RESEARCH_SINCE) < RESEARCH_SINCE:
+        return (err, warn)          # 규격 신설일 이전 편 — 소급 적용하지 않는다
+    meta = sb.get("meta") or {}
+    cuts = sb.get("cuts") or []
+    has_rcard = any(c.get("rcard") for c in cuts)
+    if has_rcard:
+        # 연구 «컷»이 있으면 화면이 진다 — 캡션에 또 쓰지 않는다 (ADR-0087 §2)
+        return (err, warn)
+
+    cr = meta.get("captionResearch") or {}
+    hook = re.split(r"^\s*—\s*$", text.strip(), maxsplit=1, flags=re.M)[0]
+    if not CITE_RE.search(hook):
+        err.append("R1 연구 컷이 없는 편인데 캡션에 **연구 인용이 없다** — 「(저자, 저널, "
+                   "연도)」 꼴로 한 문단을 넣는다. 연구 컷도 없고 캡션에도 없으면 "
+                   "이 편은 근거가 **아무 데도 없다** (ADR-0087 §2 의 빈틈 · 2026-08-27)")
+        return (err, warn)
+    if not cr.get("cite"):
+        err.append("R2 캡션에 인용이 있는데 `meta.captionResearch.cite` 가 없다 — "
+                   "무엇을 인용했는지 대본에 안 적으면 다음 사람이 못 찾는다")
+        return (err, warn)
+    # 🔴 절대룰 7 — 출처가 레포 원장에 있어야 한다. 문장이 아니라 **저자 이름**으로 찾는다
+    #    (원장 문구와 캡션 문구는 같을 필요가 없고, 같기를 요구하면 둘이 붙어버린다).
+    who = re.split(r"[,·(]", str(cr["cite"]))[0].strip()
+    led = cr.get("ledger") or "docs/EXTERNAL-FACTS.md"
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    led_p = led if os.path.isabs(led) else os.path.join(root, led)
+    try:
+        txt = open(led_p, encoding="utf-8").read()
+    except OSError:
+        err.append(f"R3 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
+        return (err, warn)
+    if who and who not in txt:
+        err.append(f"R3 인용 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
+                   f"(확인일·만료일 포함). 출처 없는 연구는 절대룰 7 위반이다")
+    if who and who not in text:
+        warn.append(f"R4 `captionResearch.cite` 의 «{who}» 가 캡션 본문에 안 보인다 — "
+                    f"대본과 캡션이 다른 연구를 가리키고 있을 수 있다")
+    return (err, warn)
+
+
 # ── 편을 가로지르는 중복 ────────────────────────────────────────────────────────
 # 🔴 2026-08-20: 두 편의 B3 이 거의 같았다 — 서로 베낀 게 아니라 **둘 다 규격 문서의
 #    «✅ 이렇게 쓰세요» 칸을 읽고 썼다.** 본보기가 템플릿이 된다. 문서에 「그대로 쓰지 마라」를
@@ -300,6 +385,9 @@ def main() -> int:
         if os.path.exists(cap_p):
             _cap = open(cap_p, encoding="utf-8").read()
             e, w = check_caption(_cap, kind, name)
+            e2, w2 = check_caption_research(_cap, d)
+            e += e2
+            w += w2
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
             # 🔴 **중복 검사가 조용히 죽는 걸 막는다** (2026-08-27 · ADR-0087).
