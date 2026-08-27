@@ -113,6 +113,12 @@ if [ "${LT_NET:-0}" = "1" ]; then
   t "heic 가 남아 있지 않다"    "$(ls "$DM" 2>/dev/null | grep -c '\.heic$' | tr -d ' ')" '^0$'
   tn "반쪽 경고 없음"          "$OUT" '❌|⚠️'
 
+  echo "── 🔴 영상 파일 이름이 고정 이름(source)이 아니라 shortcode 다 (I2 · CLAUDE.md §4)"
+  DV="$TMP/ref-video"
+  OUTV="$(./scripts/fetch-ref.sh "https://www.instagram.com/reel/RefPost0022/" "$DV" 2>&1 || true)"
+  t "shortcode.mp4 로 저장된다"   "$(ls "$DV" 2>/dev/null)"   '^RefPost0022\.mp4$'
+  tn "고정 이름 source.mp4 는 없다" "$(ls "$DV" 2>/dev/null)" '^source\.mp4$'
+
   echo "── 🔴 상대 경로로 불러도 부른 자리에 떨어지나 (실제 취득)"
   SCRIPT="$PWD/scripts/fetch-ref.sh"
   ( cd "$TMP" && "$SCRIPT" "https://www.instagram.com/p/RefPost0006/" "여기로" >/dev/null 2>&1 || true )
