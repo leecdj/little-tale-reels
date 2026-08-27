@@ -153,7 +153,7 @@
       "end": 9.71,
       "dur": 2.67,
       "beat": "어린아이",
-      "scene": "어린 엄마 클로즈업. 양갈래 머리, 활짝 웃으며 카메라 쪽으로 달려온다. 배경에 별빛 보케",
+      "scene": "어린 엄마 익스트림 클로즈업. 🔴 복도가 없다 — 어두운 남색 + 금빛 별빛뿐이라 방향이 안 읽힌다. 빛은 카메라 쪽(문 쪽)에서 온다",
       "emotion": "기쁨",
       "sfx": [
         {
@@ -177,9 +177,9 @@
       ],
       "motion": "A little girl with two brown pigtails runs happily TOWARD the camera through warm golden bokeh, getting closer and larger, her hair bouncing and her fists pumping, and her grin opens wider into a full laugh. She comes closer the whole time — she never retreats and never turns around. Camera completely still, no zoom, no pan. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
       "clip": {
-        "ss": 1.8,
+        "ss": 1.2,
         "rate": 1,
-        "why": "활짝 웃는 클로즈업이 3.5초 이후다. 앞부터 쓰면 멀리서 달려오는 것만 나온다"
+        "why": "다시 구운 판(복도 없는 어두운 배경). 1.2~3.9초에 «가까워지며 웃음이 커지는» 구간이 다 들어온다. 4초 뒤엔 다시 작아진다"
       }
     },
     {

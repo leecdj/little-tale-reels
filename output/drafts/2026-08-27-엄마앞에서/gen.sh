@@ -70,6 +70,18 @@ IFS='' read -r -d '' CONT <<'EOF' || true
   low and golden, pooling on the wood floor. Cool navy night pressing in from the windows.
 · MAGIC — when the transformation happens it is made of small GOLDEN SPARKLES that rise from the
   floor around her feet. Warm gold only, never blue, never smoke.
+
+🔴 SCREEN DIRECTION — the whole film moves ONE WAY: away from the kitchen, down the hallway,
+  toward the front door and the warm light behind it. She never runs back.
+  🔴 A cut whose job is HER FACE is the exception, and it is handled by DELETING the geography,
+  not by turning her around: in a face cut the hallway is gone — no walls, no framed photos, no
+  floor perspective, nothing that tells the eye which way is which. Only her, a dark ground and
+  floating sparkles. A background that can be read as a direction WILL be read as one, and then
+  it argues with the cut before it.
+  🔴 And the LIGHT carries the direction instead: in every shot the warm golden light lives
+  AHEAD of her (at the door). If we see her face, that light falls on her face FROM THE CAMERA
+  SIDE and the space behind her is dark. Warm light behind her would read as running away from
+  the door.
 EOF
 
 gen () { # gen <출력> <참조> <프롬프트본문(stdin)>
@@ -186,16 +198,27 @@ fi
 if want 4; then
 startonly || gen $S/cut4.png "$S/cut3.png,$MOM" <<'EOF'
 🔴 The attached references fix WHO SHE IS: the child from the hallway, who is the grown woman made
-young again. Same child, same hair, same dress. The framing is new and much closer.
+young again. Same face, same hair, same dress. 🔴 Take ONLY the character from them — the
+FRAMING AND THE BACKGROUND ARE COMPLETELY NEW.
+
+🔴 THERE IS NO HALLWAY IN THIS PICTURE. No walls, no framed photos, no doorframes, no ceiling,
+no floor, no perspective lines, nothing straight and nothing receding. Anything that would tell a
+viewer which way she is heading must be gone. The camera is so close and the lens so open that the
+world behind her has collapsed into a soft DARK NAVY-BLACK haze with warm golden STAR-SPARKLES
+floating in it, like fireflies at night. That is the entire background.
 
 SCENE (END FRAME — the moment after the event):
-A CLOSE shot of LITTLE MOM from the chest up, running TOWARD the camera, her face filling most of
-the frame, camera at her eye level. She is whole and well inside the frame.
-BROWN STRAIGHT HAIR IN TWO LOW PIGTAILS with small mint ribbons, flying up with the run. A
-MINT-GREEN dress with short puffed sleeves. Both small fists are up by her chest, pumping.
-Behind her the hallway has dissolved into deep warm bokeh scattered with tiny GOLDEN SPARKLES like
-soft stars.
+An EXTREME CLOSE-UP. Her head alone fills nearly HALF the height of the picture — we see her from
+the middle of her chest up and nothing more, and the camera is at her eye level, right in front of
+her as she runs at it.
+BROWN STRAIGHT HAIR IN TWO LOW PIGTAILS with small mint ribbons, both flying outward and upward
+with the run. A MINT-GREEN dress with short puffed sleeves. Both small fists are up by her chest.
 🔴 She has straight brown pigtails, NOT curly auburn hair.
+
+🔴 LIGHT (this is what tells the story here): the WARM GOLDEN LIGHT COMES FROM THE CAMERA SIDE,
+low and in front of her — it is the open doorway she is running toward, just past us. It lands
+bright and warm on her forehead, her cheeks and the front of her dress, and it puts a warm rim
+along her pigtails. The space BEHIND her is DARK. There is no glow behind her at all.
 
 FACE (this is the acting — pure uncomplicated joy, the kind only a child has):
 Her EYES ARE STRETCHED WIDE OPEN and shining, aimed straight past the camera at something ahead of
@@ -208,11 +231,14 @@ endonly || gen $S/cut4-a.png "$S/cut4.png" <<'EOF'
 short film clip whose LAST frame is that reference. Keep the camera, the framing, the bokeh
 background, the sparkles, the hair, the ribbons, the dress and the light IDENTICAL to the reference.
 
-THE ONLY DIFFERENCE IS: she is FURTHER AWAY and therefore SMALLER in the frame — we see her from the
-waist up instead of the chest up, with more room around her — and she is a fraction of a second
-earlier in her stride, the other foot forward, her fists lower. Her MOUTH IS ONLY HALF-OPEN in a
-smaller grin, her cheeks not yet fully bunched, her eyes a little less wide. The laugh is arriving,
-not arrived. Nothing else changes.
+🔴 Still NO hallway, NO walls, NO floor, NO perspective — the same dark navy haze with floating
+golden sparkles. The warm light still comes from the camera side and the space behind her is dark.
+
+THE ONLY DIFFERENCE IS: she is FURTHER AWAY and therefore SMALLER in the frame — we see her from
+the waist up instead of the chest up, with more dark space around her — and the warm light on her
+is DIMMER because she has not reached it yet. She is a fraction of a second earlier in her stride,
+the other foot forward, her fists lower. Her MOUTH IS ONLY HALF-OPEN in a smaller grin, her cheeks
+not yet fully bunched, her eyes a little less wide. The laugh is arriving, not arrived.
 EOF
 fi
 
