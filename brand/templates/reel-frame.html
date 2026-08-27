@@ -65,6 +65,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      한 필드로 묶여 있어서 한쪽을 고치면 다른 쪽이 같이 바뀌었다.
      `coverTitle` 이 없으면 예전처럼 `title` 을 쓴다 — 재고 편이 안 깨진다. */
   const covT = m.coverTitle || m.title || "";
+  /* 🔴 `free`·`band` 커버도 **커버 제목을 쓴다** (2026-08-27 고침). 이 둘은 나중에
+     붙었는데 본문 띠의 `ttl`(=`meta.title`)을 그대로 얹고 있었다 — 위 문단이 「커버와
+     띠는 다른 글」이라고 정해 둔 자리를 새 갈래가 **말없이 되돌린 것**이다. 옛
+     `.frame.v` 갈래는 처음부터 `covT` 를 썼으니 커버 모양에 따라 제목이 갈렸다.
+     🔴 `coverTitle` 을 적어 둔 재고 편(친구가안놀아준대)은 **다시 구우면 커버 글이
+     바뀐다** — 옛 커버가 필요하면 그 편에서 `coverTitle` 을 지운다. */
+  const covTtl = buildTitle({ title: covT }, esc);
 
   /* 🔴 리스트 판 — F3 정보성 리스트 전용 (§6 F3). 아래에서부터 채워지는 진행 바다.
      항목은 rank 1..N 로 위에서 아래로 놓이고, **채워지는 순서는 N → 1** 이다:
@@ -378,17 +385,35 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          · 스크림 0 — 사진을 안 죽인다(사용자 「커버 사진 흐리게 하지마」)
          · 판 없음 — 커버는 «제목 하나»다(사용자 「제목 크게 딱 뛰게」)
        옛 모양이 필요한 편은 `coverStyle:"band"` 또는 `"center"` 를 **명시**한다. */
+    /* 🔴 커버 제목의 **크기**와 **뒤 한 겹**을 편에서 끌 수 있다 (2026-08-27 사용자 지시).
+       · `coverTitleScale` — 앞줄·뒷줄을 **같은 비율로** 키운다. 손잡이를 둘로 두면
+         (앞줄 크기 · 뒷줄 크기) 다음 사람이 한쪽만 만져서 비율이 깨진다.
+         앞줄을 두 줄로 쓰는 편은 줄이 짧아지므로 그만큼 키울 자리가 생긴다.
+       · `coverTitleVeil` (0~1) — `covfree` 의 국부 그라디언트 진하기. 밝고 조용한
+         그림에서는 이 한 겹이 «검은 띠»로 보인다(사용자 「뒤에 검은 배경 없애」).
+         0 이면 완전히 투명해지고 가독은 글자 테두리(text-shadow)가 진다.
+       둘 다 안 적으면 CSS 기본값이라 재고 편은 안 움직인다. */
+    /* 🔴 veil 은 **알파 «숫자»만** 넘긴다 — 색을 통째로 넘기지 않는다. CSS 쪽에서
+       `rgba(23,19,31,var(--cover-ttl-veil,.52))` 로 받는다. 이유가 둘이다:
+       ① 색을 여기서 조립하면 잉크 색(#17131F 계열)이 **두 곳**에 적히고, 브랜드 색을
+          고치는 날 한쪽만 고쳐진다 ② 하네스 검사 `C4` 가 템플릿 문자열 안의 `rgba(…)` 를
+          「정의 없는 호출」로 잡는다 — 위 `_csv` 는 `style="…"` 안이라 통과하지만
+          여기는 아니다. 가드를 헐겁게 하는 것보다 조립을 CSS 로 미는 쪽이 낫다. */
+    const _covVars = (m.coverTitleScale === undefined ? "" :
+                        `--cover-ttl-scale:${parseFloat(m.coverTitleScale)};`)
+                   + (m.coverTitleVeil === undefined ? "" :
+                        `--cover-ttl-veil:${parseFloat(m.coverTitleVeil)};`);
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
-      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%">
+      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-        <div class="ttl">${ttl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
+        <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);
     } else if (m.coverStyle === "band") {
       const _pad = parseFloat(m.coverBandPad || m.ttlBand || 16.1);
-      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw">
+      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw;${_covVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-        <div class="ttl">${ttl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
+        <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);
     } else
     frames.push(`<div class="frame v${covBoard ? " covb" : ""}${m.coverBig ? " bigt" : ""}"${_csv}>
