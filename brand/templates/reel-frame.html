@@ -371,13 +371,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     /* 🔴 기본값을 **0** 으로 올린다 (2026-08-27 · 위 «free 가 기본» 과 같은 근거).
        전에는 안 적으면 CSS 기본 .58 이 걸려 사진이 죽었다 — 편마다 0 을 적어야 했고
        그래서 «적은 편만» 사진이 살았다. */
-    /* 🔴 기본값을 **0.30** 으로 재확정 (2026-08-27 심야 사용자 확정 · ADR-0115):
-       「친구가(.58 시절)엔 검은 흐림이 있고 위험한4가지(0)엔 없다 — 둘의 **중간 단계**
-       흐림을 항상 모든 섬네일에 적용하자」. 0 과 .58 의 중간 = .30 .
-       편이 meta.coverScrim 으로 여전히 덮어쓸 수 있다 — 기본만 바뀐다. */
-    const _cs = (m.coverScrim === undefined) ? 0.30 : parseFloat(m.coverScrim);
-    const _csv = (_cs === null) ? "" :
-      ` style="--cover-scrim:rgba(23,19,31,${_cs});--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _cs) * 0.45)})"`;
+    /* 🔴 기본값 **0.38** (2026-08-28 사용자 청취·시각 택1 · ADR-0115): 「친구가(.58)와
+       위험한4가지(0)의 중간 흐림을 모든 섬네일에」→ 3단 실렌더(.38/.46/.54 · 평균 밝기
+       89.9/82.1/73.1)에서 **.38 확정**. 편이 meta.coverScrim 으로 덮어쓸 수 있다. */
+    const _cs = (m.coverScrim === undefined) ? 0.38 : parseFloat(m.coverScrim);
+    /* 🔴 스크림 변수를 «조각»으로 둔다 (2026-08-27 실측 정정 · ADR-0115): 전에는 완성된
+       style 속성(_csv)이라 옛 `.frame.v` 커버에만 붙었고, **정본 free·band 커버는
+       스크림이 영영 0이었다** — .38/.46/.54 를 렌더해도 평균 밝기가 소수점까지 같았다.
+       이제 세 커버 갈래가 전부 이 조각을 style 안에 받는다. */
+    const _scrimVars = `--cover-scrim:rgba(23,19,31,${_cs});--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _cs) * 0.45)});`;
+    const _csv = ` style="${_scrimVars}"`;
     /* 🔴 `meta.coverStyle: "band"` — 커버를 **본문 프레임 구조**로 만든다 (2026-08-27
        사용자 확정 「cover hook 은 첨부의 장면으로 해서 제목 크게 딱 뛰게」 + 첨부가
        «상단 띠에 제목 · 그 아래 장면 그대로»였다).
@@ -427,13 +430,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
                         `--cover-lead-ink:${String(m.coverLeadInk)};`);
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
-      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}">
+      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);
     } else if (m.coverStyle === "band") {
       const _pad = parseFloat(m.coverBandPad || m.ttlBand || 16.1);
-      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw;${_covVars}">
+      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw;${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);

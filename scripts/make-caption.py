@@ -10,7 +10,7 @@
 집 문법은 카드뉴스 캡션과 같다 (`output/drafts/*/caption.txt` 실측):
     훅 한 줄
     —
-    매일 밤 한 장, 리틀테일.
+    매일 밤 한 편, 리틀테일.
     정기성 약속
     (빈 줄)
     제품 예고 2줄
@@ -65,7 +65,7 @@ def build(d):
             head.append(" · ".join(ch))
     else:
         head = [x for x in (m.get("insight"), m.get("takeaway")) if x]
-    body = ["매일 밤 한 장, 리틀테일."]
+    body = ["매일 밤 한 편, 리틀테일."]
     if cta.get("promise"):
         body.append(plain(cta["promise"]))
 

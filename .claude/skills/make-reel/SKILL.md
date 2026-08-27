@@ -600,6 +600,10 @@ Gemini 가 제목(앞줄/뒷줄)·훅 자막·대사 후보 N세트를 내고 �
 찍는다. **사람이 고른 세트만** 대본에 들어간다 — 자동 주입 금지. 표면 어구
 («진짜 이유»·«머릿속») 반복은 기본 회피 목록이 막는다.
 
+🔴 **화풍도 대본 전에 정한다** ([ADR-0116](../../../docs/decisions/0116-style-roulette-and-promise-word.md)):
+사용자가 «플랫/3D/그림책»으로 시켰으면 그 값, 아니면 `python3 scripts/pick-cast.py <슬러그>`.
+결과를 `meta.cast` 에 박는다 — `S70` 이 강제한다. 화풍 사전은 `DESIGN-STANDARD §6`.
+
 - 입력: **택1된 구성 1개.** 3안을 다 들고 가지 않는다
 - 출력: `output/drafts/{slug}/storyboard.json` — `REEL-SCRIPT.md §1` 스키마
 - **장면 5~8컷 + CTA 엔드카드.** 구간은 `seg`: H(훅) → P(약속) → B(본문)
