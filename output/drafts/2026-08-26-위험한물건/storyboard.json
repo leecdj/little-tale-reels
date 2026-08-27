@@ -23,10 +23,11 @@
     },
     "noResearch": "2026-08-26 사용자 지시 「이번꺼는 연구없이 자극적으로 바이럴성으로 가는거거든」. 원본(RefPost0005)도 항목 뒤에 바로 CTA 다(38.5s). ADR-0082 ②.",
     "density": {
-      "kind": "observation",
-      "claim": "뜨거운 물에 데일 수 있어요",
-      "source": "docs/EXTERNAL-FACTS.md",
-      "note": "🔴 badge(«열탕화상 78%») 를 뺐다 (2026-08-27). 템플릿은 배지를 DOM 에 넣는데 `.evbadge` 가 bottom:calc(23% + 11.5cqw) ≈ y1354 로 앉아 **자막 박스(y1285~1359)와 겹쳐 화면에서 안 보인다.** 그런데 `check-render.py` 는 badge 가 있으면 덩어리 3개를 기대해서 R11-5 가 멀쩡한 프레임을 반려했다(f-9-0·f-9-1). 렌더가 아는 것과 검사기가 아는 것이 갈린 자리다(CLAUDE.md §9 ③). 배지는 선택 필드(T3)이고 화면에 안 나가므로 «있다»고 적어 둘 이유가 없다 — 삽질방지 ⑦(화면에 있는 것 ≠ 읽히는 것)."
+      "kind": "study",
+      "claim": "약하게 «만지면 안 돼»라고 말한 아이들이 그 장난감을 더 많이 덜 좋아하게 됐다 — 무섭게 겁준 쪽은 그대로였다",
+      "source": "Aronson & Carlsmith, Journal of Abnormal and Social Psychology 66(6) 584–588 (1963) · 22명 · 3.8~4.6세",
+      "where": "캡션",
+      "note": "🔴 이 편은 `meta.noResearch` 라 연구 «컷»이 없다. ADR-0087 §2 는 «자막이 있는 편은 연구를 연구 컷이 진다»고 쓰는데, 연구 컷 자체가 없는 편은 그 문장이 «연구가 아무 데도 없다»로 떨어진다. 2026-08-27 사용자 지시로 **캡션이 진다** — 「이번 영상에서는 특히나 연구가 없으니까 관련된 연구를 넣어서 캡션을 만들어」. 원장: docs/EXTERNAL-FACTS.md"
     },
     "benchmark": {
       "ref": "RefPost0005",
