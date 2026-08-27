@@ -150,8 +150,8 @@
         1.07,
         1.71
       ],
-      "clipFrom": 2.24,
-      "clipFromNote": "같은 실측. 2.24 부터는 죽은 구간이 없다(최저 0.44 · 평균 1.12)."
+      "clipFrom": 0.25,
+      "clipFromNote": "2026-08-27 · `check-clip-motion.py` 가 계산해 준 값. 얼굴 얹기(fill-dead-motion.py) 뒤에 다시 재서 정지 0.4초 → 0.2초."
     },
     {
       "n": 4,
@@ -176,7 +176,8 @@
         1.83,
         1.52
       ],
-      "clipFrom": 1.2
+      "clipFrom": 0.25,
+      "clipFromNote": "같은 검사가 계산한 최선 창."
     },
     {
       "n": 5,

@@ -139,7 +139,12 @@ def main():
     a = ap.parse_args()
     folder = a.folder.rstrip("/")
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
-    cuts = [c for c in (d.get("cuts") or []) if c.get("kind") == "scene" and not c.get("rcard")]
+    # 🔴 **마스터에서 도려낸 컷은 안 본다** (`excise: true` · 2026-08-27).
+    #    그 구간은 완성본에 한 프레임도 안 들어가므로 «정지»가 시청자에게 도달하지 않는다.
+    #    안 걸러내면 게이트가 **나가지도 않는 화면**을 근거로 재굽기를 권한다 —
+    #    실제로 컷1 을 그렇게 두 번 보고했다(도려낸 건 같은 세션에서 내가 한 것이다).
+    cuts = [c for c in (d.get("cuts") or [])
+            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
 
     fails, seen = [], {}
     for c in cuts:
