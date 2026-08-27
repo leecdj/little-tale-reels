@@ -339,7 +339,18 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        첨부의 장면으로」). 기본은 첫 컷 그림이라 안 적은 편은 그대로다. 훅 컷이 커버로
        제일 좋은 그림이라는 보장이 없다 — 이 편은 착지 컷(아이가 상자를 건네는 장면)이
        제목과 같이 서면 «무엇을 치워야 하나»가 한 장에 들어온다. */
-    const cov = m.coverPlain ? "" : (m.coverImg || ((d.cuts && d.cuts[0]) || {}).img || "");
+    /* 🔴 `meta.coverImg` 는 **컷 번호도 받는다** (2026-08-27 · 병합에서 한 번 유실됐다가
+       다른 세션이 잡아 줬다). 파일 이름만 받으면 편마다 `cut4.png` 를 손으로 적어야 하고,
+       컷을 하나 끼워 넣어 번호가 밀리는 날 **커버가 조용히 딴 그림이 된다** — 이 편에서
+       실제로 컷을 끼운 적이 있다. 번호로 적으면 `cuts[]` 를 따라간다. */
+    const _byN = (v) => {
+      const c = (d.cuts || []).find(x => String(x.n) === String(v));
+      return c ? (c.img || "") : "";
+    };
+    const cov = m.coverPlain ? ""
+      : (m.coverImg != null && m.coverImg !== "")
+        ? (String(m.coverImg).endsWith(".png") ? String(m.coverImg) : _byN(m.coverImg))
+        : (((d.cuts && d.cuts[0]) || {}).img || "");
     /* 🔴 **썸네일 = 첫 칸만 찬 보드** (2026-08-25 사용자 «썸네일을 따로 만드는 게 아니라
        보드에서 첫 칸만 채워져 있는 상태로»). 본문에서 판을 뺐지만(listPanel off — 판이
        자막을 되풀이했다) **썸네일에서는 판이 정반대로 일한다**: 피드 그리드는 소리도
@@ -399,10 +410,17 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
           고치는 날 한쪽만 고쳐진다 ② 하네스 검사 `C4` 가 템플릿 문자열 안의 `rgba(…)` 를
           「정의 없는 호출」로 잡는다 — 위 `_csv` 는 `style="…"` 안이라 통과하지만
           여기는 아니다. 가드를 헐겁게 하는 것보다 조립을 CSS 로 미는 쪽이 낫다. */
+    /* 🔴 `meta.coverLeadInk` — 커버 **앞줄 색**을 편이 정한다 (2026-08-27 사용자
+       「이거는 주황색이나 하얀색 섞어서 하는 거야. 이거는 내가 상황에 따라서 유동적으로
+       바꿀게」). 사진 위 글자라 어느 색이 사는지는 **그 사진**이 정한다 — 밝은 창가면
+       주황(#EC7051)이 뜨고 어두운 방이면 흰색이 뜬다. 규칙으로 못 박을 자리가 아니라
+       손잡이로 둔다. 안 적으면 CSS 기본(금색)이다. 띠(`.ttl`)의 금색은 안 바뀐다. */
     const _covVars = (m.coverTitleScale === undefined ? "" :
                         `--cover-ttl-scale:${parseFloat(m.coverTitleScale)};`)
                    + (m.coverTitleVeil === undefined ? "" :
-                        `--cover-ttl-veil:${parseFloat(m.coverTitleVeil)};`);
+                        `--cover-ttl-veil:${parseFloat(m.coverTitleVeil)};`)
+                   + (m.coverLeadInk === undefined ? "" :
+                        `--cover-lead-ink:${String(m.coverLeadInk)};`);
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
       frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}">

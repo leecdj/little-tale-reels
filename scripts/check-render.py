@@ -530,7 +530,7 @@ def check_scene_layout(folder):
     #    밀리 머리(주황) 검사는 별개 축(고정 캐스팅)이라 판과 무관하게 보되,
     #    **대본이 그 컷에 밀리를 부를 때만** 본다 — 아빠 단독 클로즈업(울컥 cut13)처럼
     #    밀리가 «설계상 없는» 장면을 «배우가 바뀌었다»로 오진하지 않는다.
-    _panel_cuts9, _milli_cuts9 = None, set()
+    _panel_cuts9, _milli_cuts9, _insert_cuts9 = None, set(), set()
     _d9 = {}          # 🔴 try 안에서만 두면 로드 실패 시 아래 R11-13 이 NameError 로 죽는다
     try:
         _d9 = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
@@ -540,6 +540,19 @@ def check_scene_layout(folder):
             _txt = str(_c.get("scene", "")) + json.dumps(_c.get("face") or {}, ensure_ascii=False)
             if "밀리" in _txt:
                 _milli_cuts9.add(int(_c["n"]))
+            # 🔴 `shot: "insert"` 는 **머리가 없는 컷**이다 (ADR-0080 — 인서트에는 머리
+            #    크기 규칙도 FACE_LOCK 도 안 건다). 그런데 R11-9·R11-13 은 «머리색»을
+            #    픽셀로 찾는데, 밀리 머리(주황)와 **마룻바닥·황마 러그·책 표지·살색**이
+            #    같은 대역이다. 2026-08-27 실측: 인서트 넷이 전부 「띠가 머리를 깎는다」로
+            #    반려됐고 그 픽셀 평균색이 (205,140,85) — 러그와 마루였다. 머리가 아니라
+            #    바닥을 보고 머리라 한 것이다. 있지도 않은 머리를 지키느라 멀쩡한 컷을
+            #    막으면, 다음 사람은 이 규칙 전체를 안 믿게 된다.
+            if str(_c.get("shot") or "") == "insert":
+                _insert_cuts9.add(int(_c["n"]))
+        # 🔴 `meta.hookPanel: false` 면 rank 없는 컷(훅·약속)에는 판이 **안 그려진다**
+        #    (2026-08-27 · 템플릿 `_rankless` 와 같은 산식이어야 한다 — 갈리면 게이트가
+        #    «판이 얼굴을 덮는다»를 판 없는 컷에서 보고한다).
+        _hook_panel9 = (_d9.get("meta") or {}).get("hookPanel") is not False
         if str((_d9.get("meta") or {}).get("listPanel") or "") == "onCall":
             _panel_cuts9, _sr9 = set(), set()
             for _c in _d9.get("cuts") or []:
@@ -547,11 +560,16 @@ def check_scene_layout(folder):
                     continue
                 _r = _c.get("rank")
                 if not _r:
-                    _panel_cuts9.add(int(_c["n"]))
+                    if _hook_panel9:
+                        _panel_cuts9.add(int(_c["n"]))
                 elif _r not in _sr9:
                     _sr9.add(_r); _panel_cuts9.add(int(_c["n"]))
+        elif not _hook_panel9:
+            # 판을 늘 그리는 편이라도 훅만 뺀 경우 — 훅을 검사에서 제외한다
+            _panel_cuts9 = {int(_c["n"]) for _c in (_d9.get("cuts") or [])
+                            if not _c.get("rcard") and _c.get("rank")}
     except (OSError, ValueError, KeyError):
-        _panel_cuts9, _milli_cuts9 = None, set()
+        _panel_cuts9, _milli_cuts9, _insert_cuts9 = None, set(), set()
     if _panel_off:
         _panel_cuts9 = set()      # 판 검사만 끈다 — 위 주석 참고
     for name in sorted(os.listdir(sdir)):
@@ -563,6 +581,9 @@ def check_scene_layout(folder):
             _n9 = int(name[3:name.index(".")])
         except ValueError:
             _n9 = None
+        # 머리를 보는 두 규칙(R11-9 판 · R11-13 띠)은 인서트 컷에 안 건다 — 위 주석 참조
+        if _n9 is not None and _n9 in _insert_cuts9:
+            continue
         _check_panel = _panel_cuts9 is None or (_n9 is not None and _n9 in _panel_cuts9)
         _check_milli = not _milli_cuts9 or (_n9 is not None and _n9 in _milli_cuts9)
         if not _check_panel and not _check_milli:
@@ -737,14 +758,24 @@ def check_reel(folder):
     if os.path.exists(sj):
         try:
             _sb = json.load(open(sj, encoding="utf-8"))
-            if str((_sb.get("meta") or {}).get("listPanel") or "") == "onCall":
+            # 🔴 `meta.hookPanel: false` — 훅·약속 컷에는 판이 **안 뜬다** (2026-08-27).
+            #    이 산식은 템플릿 `_rankless`/`_callCuts` 와 **같아야 한다.** 지금 같은
+            #    파생이 세 곳에 있다(템플릿 · 여기 R11-5 · 아래 R11-9 `_panel_cuts9`) —
+            #    hookPanel 을 넣으며 셋을 다 고쳤고, 하나만 고쳤을 때 실제로 게이트가
+            #    멀쩡한 훅 프레임을 «말풍선이 되살아났다»로 반려했다.
+            _hook_panel = (_sb.get("meta") or {}).get("hookPanel") is not False
+            if str((_sb.get("meta") or {}).get("listPanel") or "") == "onCall" or not _hook_panel:
                 _panel_cuts, _seen_rank = set(), set()
+                _on_call = str((_sb.get("meta") or {}).get("listPanel") or "") == "onCall"
                 for _c in _sb.get("cuts") or []:
                     if _c.get("rcard"):
                         continue
                     _r = _c.get("rank")
                     if not _r:
-                        _panel_cuts.add(int(_c["n"]))      # 훅·약속 — 빈 판이 뜬다
+                        if _hook_panel:
+                            _panel_cuts.add(int(_c["n"]))  # 훅·약속 — 빈 판이 뜬다
+                    elif not _on_call:
+                        _panel_cuts.add(int(_c["n"]))      # onCall 이 아니면 항목 컷은 전부
                     elif _r not in _seen_rank:
                         _seen_rank.add(_r); _panel_cuts.add(int(_c["n"]))
         except (OSError, ValueError, KeyError):
@@ -887,6 +918,24 @@ def check_reel(folder):
         # 적용 대상이 아니다. 대신 이것만 본다 — ⓐ 투명한가(불투명이면 얹을 때 화면을
         # 덮는다) ⓑ 그려진 게 입 하나뿐인가(clip-path 가 풀리면 선생님이 통째로 얹혀
         # 테두리가 진동한다. 실측으로 한 번 겪었다).
+        # 🔴 `f-ttlband.png` 는 **띠만 든 투명 조각**이다 (2026-08-26 · 썸네일 띠).
+        #    합성이 첫 컷 머리 0.4초에 얹는 오버레이라 자막이 없는 게 정상이다 —
+        #    규격을 대면 R11-2(자막 없음)로 **멀쩡한 조각을 반려한다**(2026-08-27 실측).
+        #    입 모션 조각(f-mouth-*)·CTA 펄스와 같은 지위다.
+        #    검사할 게 없지 않다: 띠 높이가 `meta.thumbBand` 와 맞는지는 아래에서 본다.
+        if p == "f-ttlband.png":
+            _dark = ((a[:, :, 3] >= ALPHA_ON) &
+                     (a[:, :, :3].max(axis=2) < 80)).sum(axis=1)
+            _rows = np.where(_dark > REEL_W * 0.85)[0]
+            if not len(_rows) or _rows.min() != 0:
+                fails.append(f"R11-15 썸네일 띠가 화면 맨 위에 안 붙었다: {p} — "
+                             f"띠는 y0 에서 시작해야 영상 띠(399px)를 덮는다")
+            elif _rows.max() + 1 <= TTL_BAND_BOTTOM:
+                fails.append(f"R11-15 썸네일 띠가 {_rows.max()+1}px — 영상 띠"
+                             f"({TTL_BAND_BOTTOM}px)보다 크지 않다. 얹어도 아래 띠가 "
+                             f"비어져 나온다 (meta.thumbBand 를 올려라)")
+            continue
+
         if p.startswith("f-mouth-"):
             _on = a[:, :, 3] >= ALPHA_ON
             if _on.mean() > 0.02:

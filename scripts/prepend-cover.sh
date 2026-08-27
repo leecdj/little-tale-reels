@@ -13,10 +13,21 @@
 #
 # 사용법: ./scripts/prepend-cover.sh output/drafts/{슬러그} [커버.png]
 #   기본 커버 = {폴더}/cover.png. 산출 = {폴더}/reel.mp4 (제자리 교체 · 원본은 .pre-cover 백업)
+#
+# 🔴 **길이는 `meta.coverSec` 이 정한다** (2026-08-27 사용자 「0.6초로 지정해서 넣는 게
+#    규칙으로 되어야 한다」). 전에는 0.4 가 이 파일에 박혀 있어서, 대본에 `coverSec` 을
+#    적어도 **아무 일도 안 일어났다** — 읽는 쪽이 없는 필드였다(CLAUDE.md §9 계약 구멍).
+#    지금은 대본이 진실이고 필드가 없으면 0.4(옛 기본값)로 간다.
+#    🔴 하한 0.4 — 그 밑은 인스타 재인코딩이 오프셋을 놓친다(아래 실측).
 set -euo pipefail
 D="${1:?폴더 경로가 필요합니다}"
 COVER="${2:-$D/cover.png}"
 V="$D/reel.mp4"
+SEC="$(python3 -c "
+import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(max(0.4, float(m.get('coverSec') or 0.4)))" "$D")"
 [ -f "$V" ] || { echo "❌ $V 없음"; exit 1; }
 [ -f "$COVER" ] || { echo "❌ 커버 없음: $COVER"; exit 1; }
 
@@ -27,35 +38,34 @@ CH=$(ffprobe -v error -select_streams a:0 -show_entries stream=channels -of csv=
 TMP="${TMPDIR:-/tmp}/lt-cover-$$"
 mkdir -p "$TMP"; trap 'rm -rf "$TMP"' EXIT
 
-# 커버 0.4초 세그먼트.
-# 🔴 **오디오를 무음으로 두지 않는다** (2026-08-27 · 사용자 「앞에서 좀 버벅거리는거같아서
-#    소리가」). 실측: 마스터 0.0~0.5초가 −33.9dB 인데 0.5초부터 −15.9dB —
-#    **18dB 계단**이다. 영상이 시작하고 0.4초 소리가 없다가 «툭» 들어오니 앱에서
-#    자동재생될 때 끊긴 것처럼 들린다. 그런데 오디오 스트림은 있으니(무음도 스트림이다)
-#    ①-3 오디오 베드 검사도, 길이·정지 검사도 아무것도 안 걸렸다.
-# 👉 커버 밑에 **BGM 을 같은 레벨로 깐다.** 본편이 쓰는 시작점(`meta.bgmFrom`)의 0.4초
-#    앞부터 떠서 음악이 커버→본편으로 **이어진다**. 레벨은 compose-reel 의 `LT_BGM_VOL`
-#    기본값과 같은 상수를 쓴다 — 여기서 다른 값을 쓰면 경계에 또 계단이 생긴다.
-#    BGM 이 없는 편은 예전처럼 무음이다(계단이 나지만 그 편은 애초에 베드가 없다).
+# 커버 세그먼트 — 길이는 `meta.coverSec`($SEC).
+# 🔴 **오디오를 무음으로 두지 않는다** (정본 세션 실측 2026-08-27 · 사용자 「앞에서 좀
+#    버벅거리는거같아서 소리가」). 마스터 앞 구간이 −33.9dB 인데 그 뒤가 −15.9dB —
+#    **18dB 계단**이다. 소리가 없다가 «툭» 들어오니 자동재생에서 끊긴 것처럼 들린다.
+#    🔴 무음도 «오디오 스트림»이라 길이·베드·정지 검사가 **하나도 안 걸린다.**
+#    내 편에서도 실측했다: 커버 구간 −inf dB · 본편 −17.6dB.
+# 👉 커버 밑에 **BGM 을 본편과 같은 레벨로** 깐다. 본편이 뜨는 자리(`meta.bgmFrom`)의
+#    $SEC 앞부터 떠서 음악이 커버→본편으로 **이어진다.** 레벨은 compose 와 같은 상수다 —
+#    여기서 다른 값을 쓰면 경계에 또 계단이 생긴다.
 BGV="${LT_BGM_VOL:-0.25}"
 BGMF=$(python3 -c "import json,sys;print(float((json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}).get('bgmFrom') or 0))" "$D")
 if [ -f "$D/bgm.mp3" ]; then
-  # 0.4초 앞에서 뜨되 음원 앞으로는 못 간다 — 그 경우 시작점 그 자리에서 뜬다
-  BSS=$(python3 -c "print(f'{max(0.0, $BGMF - 0.4):.2f}')")
-  ffmpeg -y -v error -loop 1 -t 0.4 -i "$COVER" \
-    -ss "$BSS" -t 0.4 -i "$D/bgm.mp3" \
+  # $SEC 앞에서 뜨되 음원 앞으로는 못 간다 — 그 경우 시작점 그 자리에서 뜬다
+  BSS=$(python3 -c "print(f'{max(0.0, $BGMF - $SEC):.2f}')")
+  ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
+    -ss "$BSS" -t "$SEC" -i "$D/bgm.mp3" \
     -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
     -af "volume=${BGV},aresample=${SR}" -ac "$CH" \
     -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
     -shortest "$TMP/cover-seg.mp4"
-  echo "   · 커버 밑에 BGM ${BSS}초부터 0.4초 (레벨 ${BGV}) — 무음 계단을 없앤다"
+  echo "   · 커버 밑에 BGM ${BSS}초부터 ${SEC}초 (레벨 ${BGV}) — 무음 계단을 없앤다"
 else
-  ffmpeg -y -v error -loop 1 -t 0.4 -i "$COVER" \
-    -f lavfi -t 0.4 -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
+  ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
+    -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
     -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
     -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
     "$TMP/cover-seg.mp4"
-  echo "   🔺 bgm.mp3 가 없어 커버가 무음입니다 — 0.4초 뒤에 소리 계단이 납니다"
+  echo "   🔺 bgm.mp3 가 없어 커버가 무음입니다 — ${SEC}초 뒤에 소리 계단이 납니다"
 fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다
@@ -66,4 +76,4 @@ ffmpeg -y -v error -f concat -safe 0 -i "$TMP/list.txt" \
   -movflags +faststart "$TMP/out.mp4"
 mv "$TMP/out.mp4" "$V"
 ffprobe -v error -select_streams v:0 -show_entries format=duration -of csv=p=0 "$V" \
-  | awk -v s="$D" '{printf "✅ %s/reel.mp4 · %.2f초 (커버 0.4초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1}'
+  | awk -v s="$D" -v c="$SEC" '{printf "✅ %s/reel.mp4 · %.2f초 (커버 %s초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1, c}'

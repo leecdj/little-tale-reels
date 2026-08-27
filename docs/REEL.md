@@ -169,11 +169,14 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
 ## 9. 발행 후 기록
 
 > 🔴 **다음 편의 중복 판정 근거는 로그가 아니다** (2026-08-18 정정).
-> 형식 로테이션(**S12** — F3 → F1 → F3 → F2 …)의 권위는 **재고 폴더**다.
-> `check-storyboard.py` 의 `format_history()` 가 `output/drafts/*` 와 `output/approved/*` 의
-> `storyboard.json` → `meta.format` 을 직접 읽는다. **`data/log.jsonl` 을 열지 않는다.**
-> 릴스는 게시 0편이라 로그에 `type:"reel"` 줄이 **하나도 없는데** S12 는 정상 작동해 왔다 —
-> 그게 로그가 근거가 아니라는 증거다.
+> 릴스 이력의 권위는 **재고 폴더**다 — `format_history()` 가 `output/drafts/*` 와
+> `output/approved/*` 의 `storyboard.json` → `meta` 를 직접 읽는다.
+> **`data/log.jsonl` 을 열지 않는다.** 릴스는 게시 0편이라 로그에 `type:"reel"` 줄이
+> **하나도 없는데** 이력 판정은 정상 작동해 왔다 — 그게 로그가 근거가 아니라는 증거다.
+>
+> ⛔ 이 문단이 원래 가리키던 **형식 로테이션(S12)은 폐기됐다**
+> ([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md) · 형식은 주제가 고른다).
+> 출처 규율은 남는다 — `recent-reels.py`·주제 중복 확인이 같은 자리를 읽는다.
 >
 > **이관 조건**(그 전엔 옮기지 않는다): 릴스 게시가 시작돼 `output/approved/` 가 진실이 되는
 > 시점. 그때 `format_history()` 를 로그 기반으로 바꾸고 이 문단을 지운다.

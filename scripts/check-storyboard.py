@@ -27,6 +27,10 @@ import os
 import subprocess
 import re
 import sys
+
+# 🔴 같은 폴더의 helper — 맨 python3 로 도는 검사라 의존성 없이 읽는다
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _display_font  # noqa: E402
 import unicodedata
 from datetime import date
 
@@ -60,6 +64,8 @@ CAP_WIDTH_OLD = 19.0     # 실측 전 값 — 신설일 이전 재고에만 쓴�
 #    옳지만, 재고 셋(미워 15.9 · 말안듣 13.9 · 현관에서 16.4)은 이미 두 줄로 나가 있다.
 #    그 편들을 반려하면 «못 고칠 실패»가 열 때마다 뜨고, 그러면 경고 전체가 소음이 된다.
 CAP_WIDTH_CUTOFF = date(2026, 8, 24)
+# 🔴 샷 축(S67 · ADR-0080) 신설일 — 이 날짜 이후 폴더만 «전부 같은 샷»을 검사한다.
+SHOT_CUTOFF = date(2026, 8, 26)
 # 🔴 **연구 자막만 두 줄을 허용한다** (2026-08-24 사용자 확정 — 폭 초과 다섯 줄을 보고
 #    «이후 점차 가라앉았어요 이거만 제안대로 하고 나머지는 2줄로 두자»).
 #    왜 여기만 여는가: 연구 구간은 이야기가 아니라 **설명**이고(선생님이 읽는다),
@@ -205,8 +211,19 @@ SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면
 #        옛 ×1.08 계수는 둘 다 안 봤다).
 #   🔴 산수보다 렌더가 이긴다 — 계수로 막으면 멀쩡한 제목이 반려된다(실제로 8 로 뒀다가
 #      「아이 행동 4가지」가 반려됐고, 그 제목은 렌더에서 한 줄이었다).
+# 🔴 **9 → 10 (2026-08-27).** 같은 병이 또 났다 — 「그냥 둬도 될까요?」(10자)가 반려됐는데
+#   실제 폭은 **791px** 이고 상한은 **993.6px** 이다(여유 20%). 이번엔 세지 말고 **재서** 정했다:
+#   실제 폰트 파일(Jua-Regular.ttf)로 11.05cqw(119px) + letter-spacing −.025em 를 물려 잰 값이다.
+#     아이 행동 4가지 (9자·계산의 근거였던 문자열)  702px   ← 상한의 71% 밖에 안 썼다
+#     그냥 둬도 될까요? (10자)                      791px
+#     가나다라마바사아자차 (10자 · **공백 없는 최악**)  967px  ← 여기가 진짜 경계다
+#     11자 전부 한글이면 ≈1064px 로 넘친다 → **10 이 맞는 상한**이다.
+#   🔴 픽셀로 재는 규칙으로 못 바꾼 이유: 이 검사는 맨 python3 로 도는데 거기엔 PIL 이 없다.
+#      «있으면 재고 없으면 세는» 검사는 환경 따라 판정이 갈린다 — 조용히 틀리는 자리다(§9).
+#      그래서 **자수 상한을 실측으로 보정**하는 방식을 유지한다. CSS 글자 크기를 바꾸면
+#      위 세 줄을 다시 재라(`.ttl .main` 과 계약 관계).
 TITLE_LEAD_MAX = 16
-TITLE_MAIN_MAX = 9
+TITLE_MAIN_MAX = 10
 TITLE_SOLO_MAX = 8      # `//` 없이 한 줄로 쓸 때 (.main:only-child = 11.5cqw)
 TITLE_MAX = 18          # 🔴 옛 한 줄 상한 — 남겨 둔다(다른 곳이 참조할 수 있다)
 INSIGHT_MAX = 24
@@ -537,7 +554,42 @@ def is_action(text):
             return True
     return False
 # 마지막 줄 = 결론. 상태가 **바뀌었다**는 표지가 있어야 한다.
-RESOLVE_RE = re.compile(r"(안 |안돼|아니|이제|괜찮|덜 |더는|더 이상|풀렸|나았)")
+# 🔴 「않」을 더한다 (2026-08-26). 「안 」은 **공백까지** 요구해서 «않아도·않아요» 를 통째로
+#    놓쳤다 — 사용자 원고의 착지 「그러니 글자만 재촉하지 않아도 돼요」가 그래서 반려됐다.
+#    둘은 같은 부정이고 종결에서는 「않」 쪽이 오히려 흔하다. 규칙을 연 게 아니라
+#    규칙이 자기가 재려던 것을 못 재고 있었다 (ADR-0061 — 게이트가 사용자 원고를
+#    반려하면 틀린 건 게이트다).
+# 🔴 **편 단위 예외** — `meta.waive` (2026-08-26 · ADR-0079).
+#    `meta.overLength` 가 길이 하나에 대해 한 것을 **작법 규칙**으로 넓힌 것이다:
+#    규칙을 폐기하지 않고 **그 편에만** 이유를 적어 통과시킨다.
+#
+#    🔴 **여는 목록이 닫혀 있다.** 아래 여섯은 전부 «한 가지 작법을 전제한 규칙»이다
+#    (ADR-0061 의 가름). **실측 게이트는 여기 없다** — 자막 폭(S13)·총 길이(S47)·
+#    연구 카드 시간(S66)·픽셀은 화면에서 실제로 깨지는 자리라 원고가 진다.
+#    새 규칙을 이 목록에 넣으려면 «이게 실측이 아니라 작법인가»를 먼저 답해야 한다.
+#
+#    🔴 이유는 **10자 이상**이다 — 필드만 달아 통과시키는 길을 막는다
+#    (ADR-0062 가 `benchmark.why` 에서 쓴 장치).
+#
+#    🔴 **거르는 자리는 «검사 끝»이다.** 규칙마다 호출 자리를 감싸는 쪽을 먼저 해봤고
+#    들여쓰기를 두 번 틀렸다(2026-08-26 실측: `else` 가 바깥 `if` 에 붙어 멀쩡한 편이
+#    반려됐다). 규칙이 늘어도 안 깨지는 자리는 한 곳뿐이다.
+#    🔴 `S50` 을 더한다 (2026-08-26). 「본문 뒤 절반이 앞보다 짧아야 텐션이 오른다」는
+#    **작법 믿음**이지 화면에서 깨지는 자리가 아니다 — 목록에 넣는 기준(위)에 답이 된다.
+#    드러난 계기: 대사를 줄이자 앞쪽 연결어가 먼저 잘려 **무게가 뒤로 갔고**, 뒤는
+#    낙차·착지라 더 못 줄인다. 규칙과 «낙차는 뒤에 둔다»가 정면으로 싸우는 자리다.
+WAIVABLE = ("S5", "S22", "S26", "S35", "S39", "S50", "S61")
+
+
+def waived(meta, rule):
+    """그 편이 이 규칙을 면제받았나 — 받았으면 «이유»를, 아니면 빈 문자열."""
+    if rule not in WAIVABLE:
+        return ""
+    r = str(((meta or {}).get("waive") or {}).get(rule) or "").strip()
+    return r if len(r) >= 10 else ""
+
+
+RESOLVE_RE = re.compile(r"(안 |않|안돼|아니|이제|괜찮|덜 |더는|더 이상|풀렸|나았)")
 # 실제로 한 말 — 큰따옴표·겹화살괄호·한글 인용부호를 다 받는다 (S61).
 QUOTE_RE = re.compile(r'["“”«»]')
 # 어미를 잘라 글자수를 맞추는 것 — 「«아무것도 없어» 해」. 길이는 기계가 재는데
@@ -693,6 +745,11 @@ def _episode_date(folder):
 def format_history(folder):
     """지난 릴스 편들의 `meta.format` — 오래된 것부터.
 
+    🔴 **이제 아무 검사도 이걸로 막지 않는다** (ADR-0077 이 `S12` 로테이션을 폐기했다).
+    남긴 이유는 정의 하나다 — 「릴스 이력의 진실은 `data/log.jsonl` 이 아니라 재고 폴더」.
+    `recent-reels.py` 가 그 판단을 그대로 따르고 있어 여기를 지우면 그쪽 근거가 끊긴다
+    (PRINCIPLES P7 — 지우지 않고 보류로 표시한다).
+
     `data/log.jsonl` 이 아니라 **재고 폴더**를 본다 — 릴스는 게시 0편이라 로그에 줄이 없다.
     게시가 시작되면 로그로 옮겨도 된다(그때는 승인본이 진실이 된다).
 
@@ -722,12 +779,6 @@ def format_history(folder):
     # 「F3 연속」이라고 반려했다. 통과하던 편이 **다른 세션이 새 폴더를 만들자 깨졌다.**
     mine = os.path.basename(here)
     return [f for n, f in sorted(found) if n < mine]
-
-
-def previous_format(folder):
-    """직전 릴스 편의 `meta.format`. 없으면 None."""
-    h = format_history(folder)
-    return h[-1] if h else None
 
 
 def check(folder):
@@ -768,7 +819,7 @@ def check(folder):
     # ── S4. 컷 수 ──
     # 🔴 F3 는 컷 수가 다르다 (ADR-0032 · 스펙 §4-2) — 한 항목이 2컷이라
     #    도입 3 + 항목 5×2 + 되짚 1 = 최대 14 다. 드라마는 그대로 5~8 이다.
-    #    🔴 `fmt` 는 아직 아래(S12)에서 안 잡혔다 — meta 에서 직접 읽는다
+    #    🔴 `fmt` 는 아직 아래(S11)에서 안 잡혔다 — meta 에서 직접 읽는다
     # 🔴 F3 상한에 «연구 구간»을 더한다 (2026-08-22 · ADR-0043). 도입3 + 항목5×3 + 되짚1 = 19 가
     #    골격 상한이고, 연구 카드 컷은 그 위에 얹힌다 — 카드는 항목이 아니라 근거 제시 구간이다.
     # 🔴 드라마도 같다 (2026-08-23 · ADR-0046 이 연구 구간을 전 형식으로 넓혔다).
@@ -883,7 +934,15 @@ def check(folder):
                 #    형식»을 드라마 안에 들여온 것이다.
                 #    🔴 **`PREACH` 는 면제하지 않는다** — 선생님이 「~하세요」·「중요해요」라고
                 #    하면 그건 여전히 훈계고, 우리 선생님은 가르치지 않고 **보여준다**.
-                _bad = PREACH_WORDS if c.get("rcard") else PREACH_WORDS + NOT_MILLI
+                # 🔴 **부모 화자 편도 `NOT_MILLI` 를 면제한다** (2026-08-26 사용자 「규칙을 열자」 · ADR-0079).
+                #    목록 이름이 이유를 말한다 — `NOT_MILLI` = «**밀리가** 쓸 수 없는 3인칭».
+                #    화자가 부모면 「아이는 그림을 짚었어요」는 일반론이 아니라 **자기 아이 서술**이다.
+                #    🔴 대가: 부모 화자 편에서 「아이는 ~해요」 **일반론**도 같이 통과한다 —
+                #    그게 원래 막으려던 v1 선생님 자막(「아이는 시계를 못 봐요」)이다.
+                #    남는 방벽은 `PREACH_WORDS`·`…세요` 뿐이고, 일반론인지 서술인지는
+                #    **사람이 승인 자리에서 본다.**
+                _bad = (PREACH_WORDS if (c.get("rcard") or meta.get("speaker") == "parent")
+                        else PREACH_WORDS + NOT_MILLI)
                 for w in _bad:
                     if w in t:
                         err.append(f"{where}: {t!r} 에 {w!r} — 밀리의 목소리가 아니라 **훈계**다. "
@@ -1951,52 +2010,42 @@ def check(folder):
         if not ask.rstrip().endswith("?"):
             err.append(f"S23 meta.ask 가 물음표로 끝나지 않는다 — 댓글을 부르는 건 질문이다: {ask!r}")
 
-    # ── S11·S12. 형식 탐색 (§6) ── fmt 는 S9 앞에서 이미 읽었다
+    # ── S11. 형식 (§6) ── fmt 는 S9 앞에서 이미 읽었다
+    #
+    # 🔴 **S12(형식 로테이션)는 폐기됐다** — ADR-0077 (2026-08-26 사용자 확정
+    #    「이거 규칙은 없애줘 … 주제가 더 알맞는걸 택하는거야」).
+    #    앞 편의 `meta.format` 을 읽어 `F3 → F1 → F3 → F2 → …` 를 강제하던 자리다.
+    #    여드레에 세 번 막았고 세 번 다 편이 틀린 게 아니었다 — 면제 ADR 이 둘 붙었고
+    #    (0023 · 0062), 자란 예외 목록이 규칙이 틀렸다는 증거였다 (ADR-0060 의 판정 기준).
+    #    형식은 이제 **그 편의 주제가 어느 그릇에 담기냐**가 정한다. 기계는 안 본다.
+    #    🔴 여기에 로테이션을 다시 심으려면 ADR-0077 을 먼저 갈음해라.
     if fmt not in FORMATS:
         err.append(f"S11 meta.format={fmt!r} — {'·'.join(FORMATS)} 중 하나여야 한다 "
                    f"(F1 거울 재현 · F2 아이의 논리 · F3 정보성 리스트 — §6)")
-    else:
-        # ── S12. 로테이션 ── 🔴 2026-08-17 «F3 주력 + F1·F2 교대» 로 바뀌었다 (사용자 확정).
-        #
-        # 왜: 목적이 「부모가 정보성 있게 배우는 것」인데 편당 정보량이 F1·F2 는 1개
-        # (`insight` 하나), F3 는 5개다. 셋을 균등하게 돌리면 정보 축이 1/3 밖에 안 된다.
-        #
-        # 순서:  F3 → F1 → F3 → F2 → F3 → F1 → …
-        #   · F3 는 **한 편 걸러** 나온다 (주력)
-        #   · 사이에 들어가는 드라마는 F1·F2 를 **번갈아** 쓴다 (대조군을 계속 만든다)
-        #
-        # 대가: F1·F2 표본이 절반 속도로 쌓인다 — 판정이 늦어진다. 사용자가 알고 택했다.
-        # 🔴 SC(시트콤)는 **별도 파일럿 트랙**이다 (ADR-0037) — F-로테이션의 대상도,
-        #    이력도 아니다. SC 를 이력에 섞으면 «직전이 F3 가 아니다 → F3 를 내라»가
-        #    파일럿 때문에 오발한다.
-        hist = [f for f in format_history(folder) if f != "SC"]
-        prev = hist[-1] if hist else None
-        prev_drama = next((f for f in reversed(hist) if f in ("F1", "F2")), None)
-        if fmt == "SC":
-            prev = None                # 파일럿 트랙 — 로테이션 검사를 통째로 건너뛴다
-        # 🔴 **이식편은 형식을 «고르지» 않는다** (2026-08-25 사용자 확정 · ADR-0062).
-        #    S12 의 논지는 「형식은 *어떻게 만드나*라 돌려도 편이 안 죽는다」인데, 원본이
-        #    5항목 리스티클이면 그 나열을 담는 형식은 F3 하나뿐이라 F1·F2 로 돌리는 순간
-        #    «이식할 것»이 통째로 없어진다 — 편이 죽는다. 진짜 기준은 축의 종류가 아니라
-        #    **«그 축이 주어진 것이냐 고른 것이냐»**다 (ADR-0052 §51–65 · 다른 세션이 일반화).
-        #    🔴 범위를 **`meta.benchmark` 가 있는 편**으로 좁힌다 — 로테이션이 통째로
-        #    열리면 대조군이 사라지고, 그건 S12 를 폐기하는 것이지 예외를 두는 게 아니다.
-        if meta.get("benchmark"):
-            prev = None
-        if prev is None:
-            pass                       # 첫 편 — 무엇이든 된다
-        elif prev != "F3":
-            if fmt != "F3":
-                err.append(f"S12 직전 편이 {prev} 였다 — 이번은 **F3** 다. F3 는 한 편 걸러 "
-                           f"나오는 주력 형식이다 (§6 · 2026-08-17). 정보성이 목적이라면 "
-                           f"드라마 두 편을 연속으로 내면 안 된다")
-        elif fmt == "F3":
-            err.append("S12 F3 가 연속이다 — 사이에 F1(거울 재현) 또는 F2(아이의 논리)를 "
-                       "한 편 넣는다. 드라마가 끊기면 대조군이 안 생겨 «어떤 형식이 이기나»를 "
-                       "영영 판정할 수 없다 (§6)")
-        elif prev_drama and fmt == prev_drama:
-            err.append(f"S12 직전 드라마 편도 {fmt} 였다 — F1·F2 는 번갈아 쓴다. "
-                       f"이번엔 {'F2' if fmt == 'F1' else 'F1'} 이다 (§6)")
+
+    # ── S67. 샷 축 ── **같은 그림이 반복되는 것을 기계가 본다** (2026-08-26 · ADR-0080)
+    # 🔴 왜 생겼나: 사용자 반려 「너무 비슷해. 드라마 같지 않고 재미가 없잖아」.
+    #    실측으로 세니 첫 편 6컷이 **6컷 다 투샷**, 둘째 편 12컷이 **12컷 다 미디엄 단독샷**
+    #    이었다. 아무도 안 세고 있었다 — 계약에 샷이라는 낱말 자체가 없었다.
+    #    형식(자막 폭·길이)은 기계가 다 보는데 «화면이 같아 보이나»는 사람 눈에만 있었고,
+    #    사람 눈은 편을 만드는 동안엔 그걸 못 본다(컷을 하나씩 보니까).
+    _SHOTS = ("close", "two", "wide", "insert")
+    _shot_cuts = [c for c in cuts if c.get("kind") == "scene" and not c.get("rcard")]
+    for c in _shot_cuts:
+        _sv = c.get("shot")
+        if _sv is not None and str(_sv) not in _SHOTS:
+            err.append(f"S67 컷{c.get('n')}.shot={_sv!r} — {'·'.join(_SHOTS)} 중 하나다 "
+                       f"(close 얼굴 · two 투샷 · wide 방 전체 · insert 손과 물건만)")
+    # 🔴 **소급 적용 안 한다** (ADR-0080 · S54·S59·S60 과 같은 장치). 재고는 `shot` 이
+    #    없어 «전부 미지정»이고, 소급하면 이미 나간 편과 **모든 테스트 픽스처**가 터진다.
+    #    신설일 이후 편만 본다 — 새 편이 축을 통째로 빠뜨리는 건 이걸로 잡힌다.
+    _shot_new = (_episode_date(folder) or SHOT_CUTOFF) >= SHOT_CUTOFF
+    _kinds = {str(c.get("shot") or "") for c in _shot_cuts}
+    if _shot_new and len(_shot_cuts) >= 4 and len(_kinds) == 1:
+        err.append(f"S67 장면 {len(_shot_cuts)}컷이 **전부 같은 샷**이다 "
+                   f"({sorted(_kinds)[0] or '미지정'}) — 크기가 안 바뀌면 드라마가 아니라 "
+                   f"슬라이드쇼로 읽힌다. `cuts[].shot` 으로 얼굴·손·방을 갈라라 "
+                   f"(2026-08-26 사용자 반려 「너무 비슷해」 · ADR-0080)")
 
     # ── S13·S14. 자막 1종 (§5) ──
     # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.
@@ -2082,6 +2131,50 @@ def check(folder):
                        f"최소 한 줄, 되도록 절반에 명시한다 "
                        f"(쓸 수 있는 말: {'·'.join(peers)}) {hint}")
 
+    # ── S68. 화면 글자가 **표시 폰트 안에 있는가** ── 🔴 2026-08-27 신설
+    #   사용자: 「이거 왜 중간에 폰트가 바껴, 지난번에도 이런 실수 했던데, 앞으로 절대
+    #   이런 실수 하지 않도록 **다음 세션 새로운 세션에서도**」.
+    #   왜 기계가 봐야 하나: 브라우저는 글리프가 없으면 **에러 없이 다른 폰트로 바꿔
+    #   그린다.** 한 줄 안에서 서체가 갈리는데 렌더는 성공이고 픽셀 게이트도 통과한다.
+    #   실측: `2026-08-25-울컥하는순간` 컷13 자막의 «»(U+00AB·U+00BB)가 Jua 에 없다 —
+    #   그 편은 이미 그렇게 나갔고 아무도 못 봤다.
+    #   🔴 두 갈래로 본다:
+    #     ① **없는 글자** — 하드 실패. 브라우저가 딴 폰트로 그린다
+    #     ② **있지만 튀는 글자**(따옴표류) — 제목에서만 막는다. Jua 의 `'`·`"`·`“`·`”` 는
+    #        전부 폭 17~48px 의 **얇은 막대**라, 둥근 한글 옆에서 «폰트가 바뀐 것»으로
+    #        읽힌다(실측: 한글 «이» 폭 111px · 잉크 7847 ↔ `'` 폭 19px · 잉크 660).
+    #        자막은 작아서 티가 덜 나지만 커버·띠 제목은 글자가 커서 정통으로 보인다.
+    #        대신 브랜드 장치를 쓴다 — `==강조==` 가 코랄로 그 낱말만 띄운다.
+    _screen = []
+    for _k in ("title", "coverTitle", "insight", "takeaway"):
+        if meta.get(_k):
+            _screen.append((f"meta.{_k}", str(meta[_k])))
+    for _c in cuts:
+        for _i, _v in enumerate(_c.get("vo") or []):
+            _t = _v if isinstance(_v, str) else (_v or {}).get("text", "")
+            if _t:
+                _screen.append((f"컷{_c.get('n')}.vo[{_i}]", _t))
+        if _c.get("label"):
+            _screen.append((f"컷{_c.get('n')}.label", str(_c["label"])))
+    for _k, _v in (cta or {}).items():
+        if _k in ("title", "promise", "follow", "soft") and isinstance(_v, str):
+            _screen.append((f"cta.{_k}", _v))
+    for _where, _t in _screen:
+        _miss = _display_font.missing(_t)
+        if _miss:
+            err.append(f"S68 {_where} 에 **표시 폰트에 없는 글자**가 있다: "
+                       f"{' '.join(repr(c) for c in _miss)} — 브라우저가 조용히 다른 폰트로 "
+                       f"그려서 한 줄 안에서 서체가 갈린다(렌더는 성공한다). 한글·숫자·"
+                       f"«!?.,()» 로 바꿔라")
+    for _k in ("title", "coverTitle"):
+        _t = str(meta.get(_k) or "")
+        _q = sorted({c for c in _t if c in "'\"\u201c\u201d\u2018\u2019"})
+        if _q:
+            err.append(f"S68 meta.{_k} 에 따옴표 {' '.join(repr(c) for c in _q)} 가 있다 — "
+                       f"Jua 의 따옴표는 폭 17~48px 의 **얇은 막대**라 둥근 한글 옆에서 "
+                       f"«폰트가 바뀐 것»으로 읽힌다(한글 «이»는 폭 111px). 제목은 글자가 "
+                       f"커서 정통으로 보인다. 강조는 `==낱말==` 로 해라 — 코랄로 뜬다")
+
     # ── S64. 제목이 약속을 **거는가** ── 🔴 2026-08-24 신설 (ADR-0048 §1)
     #   🔴 왜 생겼나: `S34` 는 제목이 약속어를 담고 **있으면** 갚으라고 요구한다.
     #      그런데 「현관에서 안 떨어지는 아이」처럼 **아무 약속도 안 건 제목**은
@@ -2104,6 +2197,28 @@ def check(folder):
         if fmt == "F3" and not _has_count:
             err.append(f"S64 F3 제목에 **개수가 없다**: {title!r} — 리스트 편은 «몇 개를 받는지»가 "
                        f"제목에 있어야 한다(표본 6/8). 「…하는 말 3가지」·「TOP3」 꼴로 고쳐라")
+        # 🔴 **묻는 제목**은 약속을 «낱말»이 아니라 **문장 꼴**로 건다 (2026-08-27 신설).
+        #    사용자 확정 제목 「아직 글자 못 읽는 아이 // 그냥 둬도 될까요?」가 S64 에
+        #    반려됐는데, 이 규칙이 잡으려던 건 「현관에서 안 떨어지는 아이」 같은 **상황
+        #    라벨**이다(위 §왜 생겼나). 묻는 제목은 라벨이 아니다 — 시청자가 «내 아이
+        #    얘긴데 답이 뭐지»로 들어오므로 고리가 제목 안에서 이미 열린다. 검출기에
+        #    그 꼴이 없었을 뿐이다.
+        #    🔴 다만 **공짜로 열어주지 않는다.** S34 가 「약속어를 쓰면 갚는 컷을 요구」하는
+        #    것과 같은 짝을 건다 — 물었으면 **본문 마지막이 답해야** 한다. 안 그러면
+        #    「…일까요?」를 붙이는 것만으로 아무 제목이나 통과하는 뒷문이 된다.
+        _is_q = title.rstrip().endswith("?")
+        if _t_new and title and _is_q:
+            _last_vo = " ".join(
+                v if isinstance(v, str) else (v or {}).get("text", "")
+                for c in cuts[::-1] if not c.get("rcard")
+                for v in (c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo") or ""])
+            ) if cuts else ""
+            _tail = " ".join(_last_vo.split()[-40:])
+            if not RESOLVE_RE.search(_tail):
+                err.append(f"S64 제목이 묻는데 **본문이 답을 안 한다**: {title!r} — 「…될까요?」로 "
+                           f"고리를 열었으면 마지막 컷이 닫아야 한다(S34 가 약속어에 갚는 컷을 "
+                           f"요구하는 것과 같은 짝이다). 착지 자막에 «안 …해도 돼요 / 아니에요» "
+                           f"꼴의 해소를 넣어라")
         elif fmt in ("F1", "F2", "SC") and not (_has_count or _has_promise):
             err.append(f"S64 제목이 **아무 약속도 안 건다**: {title!r} — 상황 라벨이라 "
                        f"3초 안에 볼 이유가 안 읽힌다. 개수({_COUNT_UNIT.replace('|', '·')}) 를 넣거나 "
@@ -2387,8 +2502,21 @@ def check(folder):
         else:
             if not str(_res.get("src", "")).strip():
                 _s60("S60 meta.research.src 가 비었다 — 카드 아래 출처 줄은 이 형식의 신뢰 장치다")
-            if not (_res.get("bars") or _res.get("rows")):
-                _s60("S60 meta.research 에 bars·rows 가 없다 — 비교가 없으면 카드가 «그림»이 아니라 «글»이다")
+            # 🔴 `steps`(사다리)도 «비교»다 (2026-08-26). 표가 아니라 계단인 자료에서
+            #    `rows` 를 쓰면 같은 항목이 행마다 반복돼 카드 밖으로 넘친다.
+            if not (_res.get("bars") or _res.get("rows") or _res.get("steps")):
+                _s60("S60 meta.research 에 bars·rows·steps 가 없다 — 비교가 없으면 카드가 «그림»이 아니라 «글»이다")
+            # 🔴 **칸에 라벨이 있는가** (2026-08-27 신설). 사용자 반려: 「뭐가 168명이고
+            #    뭘 5년 했는지 보드에 정보가 더 보여야 해」. 정보를 안 적은 게 아니라
+            #    **라벨이 화면에 안 그려지고 있었다** — 쓰는 쪽은 `k`, 읽는 쪽(reel-frame.js)은
+            #    `l` 이었고 최근 세 편이 `k` 로 썼다. 숫자만 뜨고 「무엇의 168명」이 없었다.
+            #    리더가 이제 둘 다 받지만, **라벨이 아예 없는 칸**은 여기서 막는다 —
+            #    숫자 혼자 뜨는 칸은 화면에서 아무 말도 안 한다.
+            for _i, _t in enumerate(_res.get("tiles") or []):
+                if not str(_t.get("l") or _t.get("k") or "").strip():
+                    _s60(f"S60 meta.research.tiles[{_i}] 에 라벨이 없다 — 값 "
+                         f"{_t.get('v')!r} 만 있으면 «무엇의 숫자인지»가 화면에 안 뜬다 "
+                         f"(키는 `l` 이 정본이고 `k` 도 받는다)")
 
     # ── S61. 예고 컷 ── 🔴 2026-08-24 사용자 피드백으로 생겼다:
     #   *«후반 선생님 나오는 게 좋은데 바로 이야기로 넘어가는 게 아니라, 선생님이 먼저
@@ -2478,6 +2606,19 @@ def check(folder):
     secs = round(COVER_STILL + sum(c.get("sec", 0) for c in cuts)
                  + (LAND_STILL if landing == "open" else 0.0) + cta.get("sec", 0), 2)
     caps = sum(len(cap_lines(c)) for c in cuts)
+    # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
+    #    호출 자리는 들여쓰기가 제각각이라 감싸다가 멀쩡한 편을 반려시켰다(2026-08-26 실측).
+    #    면제는 **조용하지 않다**: 이유를 화면에 같이 찍어 승인자가 못 보고 지나칠 수 없게 한다.
+    _kept = []
+    for _e in err:
+        _rule = _e.split(" ", 1)[0] if _e else ""
+        _w = waived(meta, _rule)
+        if _w:
+            print(f"   \U0001F53A {_rule} 편 예외 — {_w}")
+        else:
+            _kept.append(_e)
+    err = _kept
+
     return err, {"secs": secs, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
                  "format": fmt, "speaker": speaker, "variant": cta.get("variant")}
 

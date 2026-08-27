@@ -64,6 +64,15 @@ def people(d, cut):
     어긋남이 생기면 화면에 지시 없는 얼굴이 남는다.
     """
     subj = subject(d)
+    # 🔴 **`meta.frameSubject: "child"` 면 화면의 주인은 밀리다** (2026-08-26 실측).
+    #    `subject(d)` 는 «감정의 주인»(목소리)이고, 부모 화자 편에서는 엄마다. 그런데 이
+    #    함수는 «화면에 선 배우»를 말한다 — 둘을 같은 값으로 쓰면 **부모가 안 나오는 편에서도
+    #    엄마가 전 컷에 서 있다**고 파생된다. 실제로 그렇게 됐다: 둘째 편 13컷 중 여덟 컷에
+    #    어른이 그려졌고, 한 컷은 어른 손이 밀리가 들어야 할 책을 들고 있었다.
+    #    `frameSubject` 는 바로 그 둘을 가르려고 만든 필드다(scene-prompt.py 주석 참고).
+    #    🔴 그래도 «이름이 적히면» 들어온다 — 아래 `text` 검사가 그대로 산다.
+    if str((d.get("meta") or {}).get("frameSubject") or "") == "child":
+        subj = "밀리"
     text = (str(cut.get("scene", "")) + str(cut.get("motion", ""))
             + str((d.get("meta") or {}).get("casting", "")))
     who = [subj] + [n for n in CAST if n != subj and n in text]

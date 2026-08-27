@@ -72,7 +72,8 @@
 
 ## 6. 편성 (ADR-0037)
 
-- SC 는 **별도 파일럿 트랙**이다 — F-로테이션(S12)·화자 로테이션(S46)에서 제외된다.
+- SC 는 **별도 파일럿 트랙**이다 — 편성 로테이션에 안 들어간다.
+  (F-로테이션 `S12`·화자 로테이션 `S46` 은 둘 다 폐기됐다 — [ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md)·[ADR-0060](decisions/0060-speaker-rotation-retired.md). 이 줄은 이제 «비중을 안 센다»는 뜻만 남는다.)
   파일럿 3편의 완주·공유 실측이 나오기 전에는 편성 비중을 정하지 않는다.
 - CTA 는 **R5 연재형** 고정 — «다음 편: …» 예고. `REEL-CTA-VARIANTS.md` 참고.
 

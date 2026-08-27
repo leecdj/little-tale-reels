@@ -20,7 +20,12 @@
 set -euo pipefail
 # 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
 #    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
-"$(dirname "$0")/halt.sh" check render || exit 3
+# 🔴 **경로를 `$0` 에서 뽑으면 안 된다** (2026-08-27 실측 — 렌더가 이것 때문에 죽었다).
+#    아래 «실행 중 편집 방어»가 자기를 `$TMPDIR` 로 복사해 `exec` 하므로, 두 번째 패스에서는
+#    `$0` 가 임시본이고 `dirname "$0"` 는 `$TMPDIR` 다 — `halt.sh` 가 거기 있을 리 없다.
+#    그러면 `|| exit 3` 이 물려 **정지 신호와 무관하게 항상 exit 3** 이 된다.
+#    CLAUDE.md §8: 「안전한 척만 하는 가드는 없는 가드보다 나쁘다」 — 정확히 그 상태였다.
+"${LT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}/scripts/halt.sh" check render || exit 3
 DIR="${1:?편 폴더가 필요합니다}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 SB="$DIR/storyboard.json"
@@ -76,6 +81,24 @@ print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
 PY
 
 N=$(python3 -c "import json;print(len(json.load(open('$W/rows.json'))))")
+# 🔴 썸네일 띠를 얹는 프레임 수 (30fps · 0.4초). v1 THUMB_FRAMES 와 **같은 값이어야 한다** —
+#    갈리면 편마다 썸네일 오프셋이 달라진다(publish-buffer 는 BUFFER_THUMBNAIL_MS=200 고정).
+THUMB_FRAMES=12
+# 🔴 **`LT_CLIP_PUSH` — 클립에만 거는 아주 느린 카메라 밀기** (2026-08-27 사용자 비교 요청).
+#    왜 클립에만 거나: 제목 띠·자막은 **뒤에** 얹히므로 여기서 밀어도 글자는 안 움직인다.
+#    합성본 전체에 걸면 띠까지 같이 커져서 규격이 무너진다(띠 481px 이 계약이다).
+#    값은 «구간 전체에 걸친 배율»이다 — 0.02 면 2% 커진다. 기본 0 = 안 건다.
+#    ⚠️ 이 편 사용자는 정지 이미지 편에서 「모션이 어지럽다」로 한 번 반려했다 —
+#    클립은 이미 움직이므로 다른 자리지만, 값을 올릴 때 그 이력을 본다.
+PUSH="${LT_CLIP_PUSH:-0}"
+# 🔴 **대본이 스위치다 — 파일이 아니다** (2026-08-27 실측). 전에는 «f-ttlband.png 가
+#    있으면 얹는다»였는데, `meta.thumbBand` 를 뺀 뒤에도 낡은 파일이 남아 첫 0.4초에
+#    큰 띠가 얹혔다 — 사용자가 「띠가 켜졌다가 작아진다」로 잡았다. 파일 존재를
+#    스위치로 쓰면 «지워야 산다»가 되고, 안 지워지는 날 조용히 틀린다.
+WANT_TB=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
@@ -93,8 +116,33 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
     SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
-    ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1[v];[v][1:v]overlay=0:0:format=auto[o]" \
+    # 🔴 **썸네일 띠** — 맨 앞 조각의 첫 THUMB_FRAMES 프레임에 «띠만 높인 같은 화면»을 얹는다.
+    #    v1(compose-reel.sh)에 있던 걸 **v2 로 포팅**한다 (2026-08-27). 그 전까지 v2 로
+    #    합성한 편은 `f-ttlband.png` 를 굽고도 아무도 안 얹어 **조용히 빠져 있었다** —
+    #    렌더도 합성도 통과하고 산출물만 틀린 자리다(CLAUDE.md §9). 입 모션이 v2 로
+    #    오면서 빠졌던 것과 같은 종류의 회귀다(위 주석 참조).
+    #    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(prepend-cover.sh 실측).
+    # 밀기 — 2배로 키워 zoompan 을 돌리고 다시 1080x1920 으로 낸다(계단 방지)
+    PUSHFC=""
+    if python3 -c "exit(0 if float('$PUSH') > 0 else 1)"; then
+      PZ=$(python3 -c "
+import math
+sec=float('$SEC'); n=max(1,int(round(sec*30)))
+print(f\"{float('$PUSH')/n:.6f}\")")
+      PMAX=$(python3 -c "print(f\"{1+float('$PUSH'):.4f}\")")
+      PUSHFC=",scale=2160:3840,zoompan=z='min(zoom+${PZ},${PMAX})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920,setsar=1"
+    fi
+    TBFC=";[oa]null[o]"
+    TBIN=()
+    if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
+      TBIN=(-loop 1 -t "$SEC" -i "$DIR/frames/f-ttlband.png")
+      TBFC=";[oa][2:v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
+    fi
+    # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
+    #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
+    #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
+    ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
   else
     # 연구 카드·착지·CTA — 꽉 찬 판을 그대로 세운다

@@ -283,6 +283,12 @@ JS_GLOBALS = {"document", "window", "console", "Math", "JSON", "Object", "Array"
               "setTimeout", "requestAnimationFrame", "getComputedStyle", "if", "for",
               "while", "switch", "catch", "function", "return", "typeof", "new"}
 
+# CSS 함수 — 인라인 스타일을 템플릿 문자열로 조립할 때 `<script>` 안에 나타난다.
+# JS 정의가 있을 리 없으므로 «호출»에서 뺀다 (위 C4 주석 참조).
+CSS_FUNCS = {"rgba", "rgb", "hsl", "hsla", "var", "calc", "clamp",
+             "translatex", "translatey", "translate", "scale", "rotate",
+             "url", "blur", "inset", "repeat", "attr"}
+
 
 def check_names(root, fails, notes):
     for rel in PY_TARGETS:
@@ -355,6 +361,12 @@ def check_names(root, fails, notes):
         scan = re.sub(r'style="[^"]*"', ' ', scan)
         # 호출되는 이름 — `foo(` 꼴. 정의는 `function foo` · `const foo =` · `foo:` 를 본다
         called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", scan))
+        # 🔴 **CSS 함수는 `<style>` 밖에도 있다** (2026-08-27 실측). 위 주석이 `<style>` 만
+        #    걷어냈는데, 이 템플릿은 인라인 스타일을 **템플릿 문자열**로 조립한다:
+        #      style="--cover-scrim:rgba(23,19,31,${_scrim})"
+        #    그건 `<script>` 안이라 스캐너가 `rgba()` 를 「정의 없는 JS 호출」로 잡았다.
+        #    같은 자리에 적힌 교훈이 그대로 적용된다 — 가드가 헛짖으면 사람이 가드를 끈다.
+        called -= CSS_FUNCS
         bad = []
         for name in sorted(called):
             if name in JS_GLOBALS:

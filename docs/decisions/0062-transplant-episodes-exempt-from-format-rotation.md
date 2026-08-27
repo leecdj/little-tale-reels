@@ -1,13 +1,18 @@
 ---
 adr: 0062
-status: accepted
+status: superseded
 date: 2026-08-25
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0077
 ---
 
 # ADR-0062: 이식편은 형식 로테이션(S12)에서 빠진다
+
+> ⛔ **갈음됨 — [ADR-0077](0077-format-chosen-by-topic-not-rotation.md) (2026-08-26).**
+> `S12` 자체가 폐기됐다. 로테이션이 없으면 「로테이션 면제」도 없다.
+> `meta.benchmark` 필드는 이식 출처 기록용으로 계속 산다 — 검사를 피하는 용도가 없어질 뿐이다.
+> 아래 본문은 **왜 그 규칙이 틀렸는지의 두 번째 증거**로 남긴다 (PRINCIPLES P7).
 
 ## Context
 
