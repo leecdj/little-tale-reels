@@ -914,8 +914,37 @@ def build(folder, only=None):
             # COLOUR LOCK 은 아이들 머리색 계약이다. 사람이 없는 컷에 남기면 모델이
             # «그럼 아이를 넣으라는 건가»로 읽는다 — 실측 전 예방이지만 값이 0이다.
             _anchor = re.sub(r'COLOUR LOCK:.*$', '', _anchor).strip()
+        # 🔴 **스토리라인 블록** (2026-08-28 사용자 «전체 스토리라인 흐름에 알맞게 이야기가
+        #    이어지게 프롬프트도 구조적으로»). 컷을 하나씩 그리면 모델은 «독립 삽화»를
+        #    그린다 — 앞뒤를 모르니 무대·시간·소품이 컷마다 리셋된다. 그래서 컷마다
+        #    ①편의 한 줄 ②직전 장면(이미 일어난 일) ③이 컷의 자리(i/N) ④다음 장면
+        #    (곧 일어날 일)을 프롬프트에 박는다 — 연출가가 콘티를 넘기듯. 실측 사례:
+        #    의상 고정(«편 내내 같다»)만 믿다가 밤 침대 컷에 노란 우비가 들어갔다 —
+        #    연속성은 «같음»이 아니라 **«이야기에 맞게 이어짐»**이다.
+        #    물건 컷은 뺀다(ADR-0082 ⑥ — 사람 이야기를 주면 사람을 만든다).
+        _live_cuts = [x for x in d["cuts"]
+                      if x.get("kind") == "scene" and not x.get("rcard")]
+        _pos = next((i for i, x in enumerate(_live_cuts) if x.get("n") == n), 0)
+        _prevc = _live_cuts[_pos - 1] if _pos > 0 else None
+        _nextc = _live_cuts[_pos + 1] if _pos + 1 < len(_live_cuts) else None
+        _story = ("" if _prop_cut else (
+            f"STORYLINE — this is ONE continuous film; this shot is scene "
+            f"{_pos + 1} of {len(_live_cuts)}.\n"
+            f"· The episode in one line: {str((d.get('meta') or {}).get('concept', ''))}\n"
+            + (f"· JUST HAPPENED (previous shot): {str(_prevc.get('scene', ''))[:150]}\n"
+               if _prevc is not None else
+               "· This is the OPENING shot — the event must read in under a second.\n")
+            + (f"· ABOUT TO HAPPEN (next shot): {str(_nextc.get('scene', ''))[:150]}\n"
+               if _nextc is not None else
+               "· This is the LAST live shot — the story lands here.\n")
+            + "🔴 CONTINUITY: unless the SCENE line below says the place or the time of day "
+              "changed, this happens in the SAME home, at the SAME hour, with the SAME props "
+              "and clothes as the previous shot. Compose so the previous shot could cut INTO "
+              "this one and the next shot could cut OUT of it — one film, not separate "
+              "illustrations.\n\n"))
         endp = (_anchor + "\n\n"
                 f"{frame}\n\n"
+                + _story +
                 f"SCENE: {c.get('scene','')}\n"
                 # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
                 #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
