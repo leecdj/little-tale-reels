@@ -288,6 +288,22 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
+    # 🔴 **물건 화자에게는 페르소나가 없었다** (2026-08-27 실측 · 사용자 「스프레이 목소리가
+    #    너무 낮아 너무 소곤소곤해」). `personas` 는 child·parent·teacher·dad 넷뿐이라
+    #    `meta.propVoices` 로 들어온 화자(spray·glue·pod·drink)는 `persona` 가 **빈 문자열**로
+    #    떨어졌다. 그러면 지시문이 「, 방금 겪은 일을 떠올리며 자연스럽게…」로 시작한다 —
+    #    쉼표로 시작하는 문장이고 «누가 말하나»가 한 글자도 없다. 게다가 「방금 겪은 일을
+    #    떠올리며」는 물건에게 **틀린 말**이다(스프레이는 겪은 사람이 아니다).
+    #    실측 결과: 스프레이 테이크가 RMS −32.4dB · 유성 프레임 111개로 나왔고
+    #    같은 편의 다른 다섯 테이크는 −15.6~−19.4dB · 452~595개였다. **13~17dB 작고
+    #    유성이 4분의 1** — 즉 정말로 속삭였다. 음높이는 오히려 제일 높았다(중앙 356Hz).
+    #    「낮다」는 귀의 표현이고 계기로는 **작다**였다.
+    # 👉 물건 화자는 `personas.prop` 을 쓴다. 사람 화자의 지시문은 **한 글자도 안 바뀐다** —
+    #    take 해시가 지시문을 물어서, 안 바뀌면 이미 구운 아이 테이크를 다시 굽지 않는다.
+    _prop_speakers = set((d.get("meta") or {}).get("propVoices") or {})
+    _is_prop = speaker in _prop_speakers
+    if _is_prop and not persona:
+        persona = (vmap.get("personas") or {}).get("prop", "")
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
 
@@ -312,7 +328,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     #    실패한 줄이 전부 조각이었다: 「다음 날엔 아이들이」·「놀이에 껴줬나봐요」·「"나랑 같이 놀기」.
     #    👉 **줄마다** 쉬게 한다. 낭독이 조금 또박또박해지지만, 그게 D7 이 노린
     #    «읽어주는 호흡»이기도 하다(SUBSTANCE D7: 한 자막 = 한 호흡).
-    note = (f"{persona}, 방금 겪은 일을 떠올리며 자연스럽게. 🔴 처음부터 끝까지 **또렷하고 "
+    # 🔴 물건은 «겪은 일을 떠올리는» 화자가 아니다 — 그 절만 바꿔 낀다
+    _recall = ("자기를 치워 달라고 부탁하듯" if _is_prop
+               else "방금 겪은 일을 떠올리며 자연스럽게")
+    note = (f"{persona}, {_recall}. 🔴 처음부터 끝까지 **또렷하고 "
             f"고른 목소리로** — 소곤거리거나 목소리를 낮추지 마라(2026-08-26 사용자 「첫째 "
             f"말할 때 음성이 소근소근거린다」). 빠른 템포로, "
             f"**줄이 바뀔 때마다** 짧게 또렷이 쉬어라 — 한 문장이 여러 줄에 걸쳐 있어도 "
@@ -500,6 +519,37 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         ledger = json.loads(ledger_p.read_text(encoding="utf-8"))
     except Exception:
         ledger = {}
+
+    # 🔴 **속도를 «배수»가 아니라 «목표»로 정한다** (2026-08-27 · `meta.speechRate`).
+    #
+    #    사고: 같은 편 안에서 물건마다 낭독 속도가 갈렸다 — 실측 글자/초
+    #        스프레이 7.33 · 접착제 7.46 · 캡슐 5.94 · 음료 5.74
+    #    뒤 두 개가 앞 두 개보다 **22% 느려서** 편 후반이 늘어졌고, 사용자는 그걸
+    #    「전체적으로 속도가 어때? 더 빠르게 할수잇나」로 물었다. 실제로는 편 평균이
+    #    벤치마크 원본(5.96)보다 이미 빨랐다(6.16) — **평균이 아니라 편차가 문제였다.**
+    #
+    #    편마다 손으로 배수를 적는 방식(`speeds`)으로는 못 잡는다. TTS 는 테이크마다
+    #    낭독 속도를 다시 굴리므로(하루 안에 5.74~7.46) 사람이 한 번 고른 배수는 다음
+    #    테이크에서 또 어긋난다. 「측정값은 표본이 늘면 다시 재라」와 같은 자리다.
+    #
+    # 👉 **구운 테이크를 재서 배수를 파생한다.** 테이크는 그대로 쓰므로 **재굽기 0원**.
+    #    `meta.speechRate` 가 없으면 예전 그대로다(재고 편 무영향).
+    _rate = float((d.get("meta") or {}).get("speechRate") or 0)
+    SP_EFF = SP
+    if _rate:
+        _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+        _speech = sum(b - a for a, b in segs)
+        if _speech > 0.1 and _chars:
+            _at1 = _chars / _speech
+            _want = _rate / _at1
+            # atempo 는 0.5~2.0 만 받고, 1.8 위는 «기계 소리»가 들리기 시작한다(안전선)
+            SP_EFF = round(max(0.6, min(1.8, _want)), 3)
+            print(f"  · 목표 {_rate:.2f} 글자/초 · 이 테이크는 원속도에서 {_at1:.2f} "
+                  f"→ atempo **{SP_EFF}** (역할 배수 {SP} 를 갈음)")
+            if _want > 1.8 + 1e-9 or _want < 0.6 - 1e-9:
+                print(f"    🔺 상·하한(0.6~1.8)에 걸렸습니다 — 목표({_want:.3f})를 "
+                      f"그대로 못 맞춥니다")
+
     warn = 0
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
@@ -522,7 +572,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         _trim = ("silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
                  ":stop_periods=-1:stop_duration=0.18:stop_threshold=-32dB:detection=peak")
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
-                        "-i", str(onetake), "-filter:a", f"{_trim},atempo={SP}",
+                        "-i", str(onetake), "-filter:a", f"{_trim},atempo={SP_EFF}",
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)
@@ -534,7 +584,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             warn += 1
         print(f"  · v-{lid:5s} {sec:4.1f}초 (자막폭 기대 ≤{maxsec:.1f}){flag}  「{text[:16]}」")
         # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
-        ledger[lid] = f"ONETAKE|{voice}|{SP}|0|{take_id}|{text}"
+        ledger[lid] = f"ONETAKE|{voice}|{SP_EFF}|0|{take_id}|{text}"
     # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다.
     # 🔴 **편 전체의 줄**로 지운다 (ADR-0047). 구간이 «자기 줄»만 남기면 뒤 구간이
     #    앞 구간 엔트리를 지워서 원장이 마지막 구간만 남는다 — ship-check 가 무너진다.
@@ -553,7 +603,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     for i, (lid, _t) in enumerate(lines):
         if i + 1 < len(lines):
             _raw = max(0.0, segs[i + 1][0] - segs[i][1])
-            _gaps[lid] = round(_raw / SP, 3)
+            _gaps[lid] = round(_raw / SP_EFF, 3)
     _gp = out / ".gaps.json"
     try:
         _old_g = json.loads(_gp.read_text(encoding="utf-8"))
@@ -562,6 +612,31 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     _old_g = {k: v for k, v in _old_g.items() if k in keep}
     _old_g.update(_gaps)
     _gp.write_text(json.dumps(_old_g, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 🔴 **재서 한 번 보정한다** (2026-08-27). 위 `_at1` 은 조각을 «다듬기 전» 길이로
+    #    잰 값인데, 실제 줄 파일은 앞뒤 무음을 깎으므로 최종 속도가 그보다 빠르다.
+    #    실측: 목표 7.25 로 걸었더니 결과가 **7.56**(4% 초과)이었다. 사용자는 견본을
+    #    «다듬은 파일»로 들었으므로 그 자가 진실이다 — 결과를 재서 줄 파일을 한 번 더 민다.
+    #    두 번째 atempo 는 1.0 근처(±5%)라 소리에 자국이 안 남는다.
+    if _rate:
+        _c = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+        _d = sum(probe(out / f"v-{lid}.mp3") for lid, _ in lines)
+        _got = (_c / _d) if _d > 0.1 else 0.0
+        if _got and abs(_got - _rate) / _rate > 0.02:
+            _fix = round(max(0.9, min(1.1, _got / _rate)), 4)   # 느리게(=나누기) 또는 빠르게
+            print(f"  · 실측 {_got:.2f} 글자/초 → 목표 {_rate:.2f} 로 {1/_fix:.3f} 배 보정")
+            for lid, _t in lines:
+                _p = out / f"v-{lid}.mp3"
+                _tmp = out / f".fix-{lid}.mp3"
+                subprocess.run(["ffmpeg", "-y", "-i", str(_p), "-filter:a",
+                                f"atempo={1/_fix:.4f}", "-c:a", "libmp3lame", "-q:a", "4",
+                                str(_tmp)], check=True, capture_output=True)
+                os.replace(_tmp, _p)
+                ledger[lid] = ledger[lid].replace(f"|{SP_EFF}|", f"|{round(SP_EFF/_fix,3)}|", 1)
+            _d2 = sum(probe(out / f"v-{lid}.mp3") for lid, _ in lines)
+            print(f"    → {_c/_d2:.2f} 글자/초")
+        elif _got:
+            print(f"  · 실측 {_got:.2f} 글자/초 — 목표 {_rate:.2f} 의 2% 안입니다")
+
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
 
 

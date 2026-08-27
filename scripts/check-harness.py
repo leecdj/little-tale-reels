@@ -35,6 +35,27 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        # 🔴 이름을 «prompt.txt» 로 둔다 — 실제 파일은 `cut{n}.prompt.txt` 이고,
+        #    이 검사는 basename 을 스크립트에서 grep 하므로 glob(`*`)이나
+        #    f-string 자리(`cutN`)를 쓰면 못 찾는다.
+        "art": "scenes/prompt.txt",
+        "writers": ["scene-prompt.py"],
+        "readers": ["gen-scenes.sh", "check-prompts.py"],
+        "why": "장면 그림 프롬프트. 2026-08-27 신설 — 대본을 고치고 scene-prompt.py 를 "
+               "안 돌리면 **낡은 프롬프트로 굽는다**(P5 가 그걸 잡는다). 읽는 쪽이 둘인 "
+               "이유는 관문(check-prompts.py)이 굽는 쪽과 같은 파일을 봐야 «굽기 전»이 "
+               "성립하기 때문이다.",
+    },
+    {
+        "art": "scenes/.cta-src",
+        "writers": ["use-cta.sh"],
+        "readers": ["ship-check.sh"],
+        "why": "CTA 그림을 «어느 화풍으로» 꺼냈나. 2026-08-27 신설 — 3D 편에 은행의 평면 2D "
+               "CTA 가 나갔는데 길이·자막·픽셀 게이트가 전부 통과했다. 화풍은 «틀린 픽셀»이 "
+               "아니라 «다른 픽셀»이라 규격으로 안 걸린다. 쓰는 쪽이 사라지면 읽는 쪽이 "
+               "«스탬프 없음»으로 하드 실패하므로 조용히 틀릴 자리는 없다.",
+    },
+    {
         "art": "voice/.gaps.json",
         "writers": ["gen-voice-onetake.py"],
         "readers": ["fit-to-voice.py"],
@@ -323,6 +344,15 @@ def check_names(root, fails, notes):
         scan = re.sub(r"/\*.*?\*/", " ", src, flags=re.S)
         scan = "\n".join("" if l.lstrip().startswith("//") else l
                          for l in scan.split("\n"))
+        # 🔴 **템플릿 문자열 안의 CSS 도 코드가 아니다** (2026-08-27 실측).
+        #    위 주석이 «`<style>` 안만 본다» 로 CSS 를 걸렀는데, 이 템플릿은 CSS 를
+        #    **JS 템플릿 문자열**로도 만든다: ` style="--cover-scrim:rgba(23,19,31,${_cs})"`.
+        #    그러면 `rgba(` 가 `<script>` 안에 있으므로 「정의 없는 호출」로 잡힌다 —
+        #    실제로 커버 스크림 손잡이를 넣자 C4 가 헛짖었다. 바로 위 주석이 「가드가
+        #    헛짖으면 사람이 가드를 끈다」고 적어 둔 그 자리라 여기서 막는다.
+        #    `style="…"` 안만 지운다 — 통째로 지우면 템플릿 안의 **진짜 호출**
+        #    (`${esc(x)}`·`${brTitle(t)}`)을 못 봐서 가드가 죽는다.
+        scan = re.sub(r'style="[^"]*"', ' ', scan)
         # 호출되는 이름 — `foo(` 꼴. 정의는 `function foo` · `const foo =` · `foo:` 를 본다
         called = set(re.findall(r"\b([a-z_]\w{2,})\s*\(", scan))
         bad = []

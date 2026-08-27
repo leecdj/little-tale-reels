@@ -34,6 +34,21 @@ done
 [ -f "$DIR/storyboard.json" ] || { echo "❌ storyboard.json 없음: $DIR"; exit 1; }
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# ── 🔴 프롬프트 관문 — 굽기 전에 «읽어서 찾을 것»을 기계가 찾는다 (2026-08-27) ──
+#   왜 여기냐: 위험한물건 편이 최종 7장에 15장을 구웠고(배수 2.1 · $X) 그중 **4장이
+#   프롬프트를 읽었으면 0원에 막혔을 것**이었다 — 비 없는 장면의 우비·장화(프롬프트가
+#   자기와 싸웠다), 고정 안 된 의상(컷마다 세 벌).
+#   🔴 «읽어라»를 지시로 두면 안 읽는다. 이 레포가 규칙 ⑨·⑯에서 두 번 배웠다.
+#   그래서 **굽는 명령 안에 묶는다** — 한 명령으로 안 묶이면 건너뛴다(삽질방지 ④ 각주).
+#   빠져나갈 문은 하나만 둔다: `LT_SKIP_PROMPT_GATE=1`. 쓸 이유를 말할 수 있을 때만 쓴다.
+if [ "${LT_SKIP_PROMPT_GATE:-0}" != "1" ]; then
+  if ! python3 "$ROOT/scripts/check-prompts.py" "$DIR" ${ONLY:+--cut "$ONLY"}; then
+    echo "   🔴 그림을 굽지 않았습니다 — 위를 고치고 다시 부르세요."
+    echo "      (정말 넘겨야 하면 LT_SKIP_PROMPT_GATE=1 ./scripts/gen-scenes.sh …)"
+    exit 1
+  fi
+fi
 cd "$ROOT"
 PY="${LT_PY:-python3}"
 command -v "$PY" >/dev/null || PY=python3
