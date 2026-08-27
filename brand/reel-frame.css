@@ -613,22 +613,37 @@
    `.rcin` 을 상자보다 크게 눕히고 그만큼 scale 로 되돌린다 = 균일 축소.
    축소율은 `fitCards()`(양 템플릿 공용)가 잰다. 안 넘치면 손대지 않는다(k=1). */
 .rcin{height:100%;display:flex;flex-direction:column;transform-origin:top left}
-.rcard .jr{display:flex;align-items:center;gap:1.6cqw;margin-bottom:2.6cqw}
-.rcard .jr b{width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--reel-accent)}
-.rcard .jr span{font-family:var(--font-display);font-size:2.35cqw;letter-spacing:.12em;color:#9A8F86}
-.rcard .q{font-family:var(--font-display);font-size:4.6cqw;line-height:1.38;color:#26221E;margin-bottom:3.2cqw}
-.rcard .tiles{display:flex;gap:1.8cqw;margin-bottom:4.6cqw}
-.rcard .tile{flex:1;background:#F4EFE7;border-radius:1.8cqw;padding:2.2cqw 1cqw;text-align:center}
-.rcard .tile b{display:block;font-family:var(--font-display);font-size:3.5cqw;color:#3F3730;line-height:1.15}
-.rcard .tile i{font-style:normal;font-size:2.1cqw;color:#9A8F86}
-.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.4cqw}
+/* 🔴 연구보드 v2 (2026-08-28 사용자 «연구보드 더 구조적으로 시각적으로 이쁘게»).
+   위계를 셋으로 가른다 — ①머리(저널 칩 + 질문 + 코랄 밑줄) ②데이터(타일·막대)
+   ③출처(푸터). 실측 결함도 같이 고쳤다: 막대 라벨의 낱말 중간 줄바꿈(«여덟/살»),
+   값 «최대 50%» 두 줄 꺾임, 출처 잘림 여지. */
+.rcard .jr{display:inline-flex;align-items:center;gap:1.4cqw;margin-bottom:2.8cqw;
+  background:#F7F1E8;border:.22cqw solid #EDE3D6;border-radius:99px;
+  padding:1cqw 2.4cqw;align-self:flex-start}
+.rcard .jr b{width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--reel-accent)}
+.rcard .jr span{font-family:var(--font-display);font-size:2.25cqw;letter-spacing:.12em;color:#8E837A}
+.rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;margin-bottom:1.8cqw}
+.rcard .q::after{content:"";display:block;width:13cqw;height:.85cqw;border-radius:99px;
+  background:linear-gradient(90deg,#F0855F,#E15A31);margin-top:1.9cqw}
+.rcard .tiles{display:flex;gap:2cqw;margin:2.6cqw 0 4.2cqw}
+.rcard .tile{flex:1;background:#F8F2E9;border:.22cqw solid #EFE5D8;border-radius:2.4cqw;
+  padding:2.5cqw 1.1cqw;text-align:center}
+.rcard .tile b{display:block;font-family:var(--font-display);font-size:4.1cqw;color:#33291F;line-height:1.12}
+.rcard .tile i{display:block;font-style:normal;font-size:2.15cqw;line-height:1.3;color:#9A8F86;margin-top:.8cqw}
+/* 🔴 min-height:0 을 넣지 마라 — fitCards 는 «내용이 상자를 넘치면» 축소한다.
+   min-height:0 은 body 를 접어 겹침(위아래 스필)을 만들고 축소 신호를 끊는다 (2026-08-28 실측). */
+.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw}
 /* 막대 비교 */
-.rcard .bar .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5cqw}
-.rcard .bar .nm{font-size:2.9cqw;color:#4A423C}
-.rcard .bar .nm i{font-style:normal;color:#9A8F86;font-size:2.4cqw}
-.rcard .bar .vl{font-family:var(--font-display);font-size:4.4cqw;color:#D65A34}
-.rcard .bar.mute .vl{font-size:3.1cqw;color:#A79C92}
-.rcard .track{height:4.4cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
+/* 🔴 라벨은 왼쪽 열(주 이름 + 아랫줄 주석), 값은 오른쪽 한 줄 고정 — 실측에서
+   nm 이 인라인 랩으로 «여덟/살» 을 갈랐고 «최대 50%» 가 두 줄로 꺾였다. */
+.rcard .bar .hd{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:2.4cqw;margin-bottom:1.6cqw}
+.rcard .bar .nm{flex:1 1 auto;min-width:0;font-size:3cqw;color:#4A423C;line-height:1.3}
+.rcard .bar .nm i{display:block;font-style:normal;color:#9A8F86;font-size:2.3cqw;margin-top:.4cqw}
+.rcard .bar .vl{flex:0 0 auto;white-space:nowrap;font-family:var(--font-display);
+  font-size:4.6cqw;color:#D65A34;line-height:1.05}
+.rcard .bar.mute .vl{font-size:3.2cqw;color:#A79C92}
+.rcard .track{height:5cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
 .rcard .track em{display:block;height:100%;border-radius:99px;
   background:linear-gradient(90deg,#F0855F,#E15A31)}
 .rcard .bar.mute .track em{background:#CFC6BB}
@@ -689,8 +704,11 @@
 .rcard .task .ar{font-family:var(--font-display);font-size:3.4cqw;color:#B9AEA3}
 .rcard .task p{font-size:2.5cqw;color:#6E665D;line-height:1.45}
 .rcard .task p b{color:#3F3730}
-.rcard .src{margin-top:3.6cqw;padding-top:2.2cqw;border-top:1px solid #EDE6DC;
-  font-size:2.0cqw;color:#AFA69D;line-height:1.45}
+.rcard .src{flex-shrink:0;margin-top:3.2cqw;padding-top:2cqw;border-top:1px solid #EDE6DC;
+  font-size:1.95cqw;color:#AFA69D;line-height:1.45;
+  /* 🔴 선생님(.tchr)이 카드 오른쪽 아래 모서리에 겹친다 — 출처가 그 밑에 깔리지
+     않게 오른쪽을 비워 둔다 (2026-08-28 실측: 마지막 줄이 선생님·카드 변에 잘림) */
+  padding-right:16%}
 
 /* 🔴 입 모션 프레임 — **입만** 오려낸 투명 프레임이다 (2026-08-22).
    처음엔 선생님을 통째로 얹었더니 실측 diff 가 얼굴이 아니라 **몸 전체**(635,846~1080,1427)
