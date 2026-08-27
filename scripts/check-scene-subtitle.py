@@ -24,10 +24,23 @@ from PIL import Image
 
 MIN_RATIO = 3.0
 UI_TOP = 200
-# 글자를 찾는 값들 — «심 + 반대극 테두리» 한 벌을 잡는다 (아래 S2 주석 참고).
-BRIGHT, DARK = 0.90, 0.05      # 두 극단. 채움·테두리 색이 둘 다 이 밖으로 안 나간다
-RING_R, RING_K = 12, 40        # 반대극이 반지름 12px 안에 40화소 이상이면 «테두리가 있다»
-ENC_D = 14                     # 네 방향 모두 이 거리 안에 반대극이 있으면 «감싸였다» = 채움
+# 글자를 찾는 값들 — 전부 템플릿의 계약색에서 나온다. 🔴 **눈대중으로 잡지 않는다.**
+#   흰 채움 #fff              L = 1.0000   불투명
+#   크림 테두리 rgba(…,.97)   L = 0.9679   **97% 불투명 + 그림자 + 안티에일리어싱**
+#   잉크 채움 #2A1F18         L = 0.0154   불투명
+#   검정 테두리 #241B15       L = 0.0121   불투명
+# 🔴 넷 중 **크림 테두리만 불투명이 아니다.** 그래서 그것만 배경 따라 흔들린다 —
+#    실측 공원 0.95 ↔ 따뜻한 거실 0.88. 나머지 셋은 렌더에서 계약색 그대로 나온다.
+#    그러니 «크림을 찾는 문턱»만 느슨하게 잡고, 나머지는 조이는 게 맞다.
+DARK = 0.05          # 잉크 채움·검정 테두리 (둘 다 불투명 → 믿을 수 있다)
+FILL_WHITE = 0.90    # 흰 채움
+RING_CREAM = 0.78    # 크림 테두리 — **여기만 느슨하다.** 지면 밝기(≤0.42~0.67)보다는 위다
+# 🔴 채움이 «흰»인지 «잉크»인지는 **순백 화소가 있느냐**로 가른다. 계약색 넷 중
+#    L≈1.0 인 것은 `#fff` 하나뿐이고 크림은 0.968 에서 멈춘다 — 색이 둘을 갈라 준다.
+#    실측 간격이 100배다: 잉크 채움 장 0.000~0.002 ↔ 흰 채움 장 0.251~1.453.
+PURE_WHITE = 0.985   # 이 위는 `#fff` 뿐이다 (크림은 여기 못 온다)
+WHITE_FILL_RATIO = 0.10   # 순백/잉크 화소 비가 이 위면 «흰 채움»
+RING_R, RING_K = 12, 40   # 반대극이 반지름 12px 안에 40화소 이상이면 «테두리가 있다»
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TPL = os.path.join(ROOT, "brand", "templates", "cardnews.html")
 
@@ -53,21 +66,6 @@ def near(mask, r):
     x0, x1 = np.clip(np.arange(w) - r, 0, w), np.clip(np.arange(w) + r + 1, 0, w)
     return (ii[np.ix_(y1, x1)] - ii[np.ix_(y0, x1)]
             - ii[np.ix_(y1, x0)] + ii[np.ix_(y0, x0)])
-
-
-def ringed(other, d):
-    """네 방향(상·하·좌·우) **모두** 거리 d 안에 반대극이 있는 화소.
-    테두리는 채움을 감싸므로 채움만 이 조건을 만족한다 — 테두리 자신은 안쪽 한 면만 반대극이다."""
-    h, w = other.shape
-    a = other.astype(np.int32)
-    cx = np.zeros((h, w + 1), np.int32); cx[:, 1:] = a.cumsum(1)
-    cy = np.zeros((h + 1, w), np.int32); cy[1:, :] = a.cumsum(0)
-    xs, ys = np.arange(w), np.arange(h)
-    right = cx[:, np.clip(xs + 1 + d, 0, w)] - cx[:, np.clip(xs + 1, 0, w)] > 0
-    left = cx[:, np.clip(xs, 0, w)] - cx[:, np.clip(xs - d, 0, w)] > 0
-    down = cy[np.clip(ys + 1 + d, 0, h), :] - cy[np.clip(ys + 1, 0, h), :] > 0
-    up = cy[np.clip(ys, 0, h), :] - cy[np.clip(ys - d, 0, h), :] > 0
-    return right & left & down & up
 
 
 def css_slots():
@@ -133,9 +131,9 @@ def main():
         #      `.say.ink` = 흰 심 + 9px 검정 테두리 · `.on-light` = 잉크 심 + 9px 크림 테두리.
         #      그래서 «반대극에 둘러싸인 극단 화소»만 글자다 — 지면이 뭐든 규칙이 하나다.
         #      (같은 밤 그림에서 1,447,456 → 20,379 로 걸러진다.)
-        bright, dark = L > BRIGHT, L < DARK
-        core_b = bright & (near(dark, RING_R) >= RING_K)     # 밝은 심 + 어두운 테두리
-        core_d = dark & (near(bright, RING_R) >= RING_K)     # 어두운 심 + 밝은 테두리
+        dark = L < DARK
+        core_b = (L > FILL_WHITE) & (near(dark, RING_R) >= RING_K)      # 흰 심 + 검정 테두리
+        core_d = dark & (near(L > RING_CREAM, RING_R) >= RING_K)        # 잉크 심 + 크림 테두리
         ink = core_b | core_d
         ink[:UI_TOP] = False
         ink[H - 260:] = False                    # 연구 각주·CTA 는 자막이 아니다
@@ -154,19 +152,21 @@ def main():
         y0, y1 = max(segs, key=lambda t: t[1] - t[0])
         cols = np.where(ink[y0:y1 + 1].sum(axis=0) > 2)[0]
         x0, x1 = int(cols.min()), int(cols.max()) + 1
-        # 어느 극단이 «채움»인가 — 테두리가 채움을 **감싼다**(`paint-order: stroke fill`).
-        # 그래서 네 방향 모두 반대극이 있는 화소가 채움이고, 테두리는 안쪽 한 면만 반대극이다.
-        # 🔴 면적·침식으로는 안 갈린다(실측): 밤 그림에서 검정 테두리가 흰 채움보다 넓고
-        #    침식에도 더 버틴다 — 배경 밤하늘이 «밝은 이웃을 가진 어두운 화소»로 섞여들기 때문.
+        # 어느 극단이 «채움»인가 — **색이 가른다.** 계약색 넷 중 L≈1.0 인 것은 `#fff`
+        # 하나뿐이고, 크림 테두리는 0.968 에서 멈춘다. 그래서 덩어리 안에 순백 화소가
+        # 무더기로 있으면 «흰 채움 + 검정 테두리» 판이고, 없으면 «잉크 채움 + 크림 테두리» 판이다.
+        # 🔴 모양(감싸임·면적·침식)으로 가르려던 앞 판은 **실렌더에서 깨졌다** (ADR-0105 후속
+        #    실측): 획이 두꺼우면(86·92px) 획 «속»이 테두리에서 멀어져 거리 문턱을 못 넘고,
+        #    그 문턱을 글자 크기에 비례시키는 건 결국 **표본에 값을 맞추는 짓**이다.
+        #    색은 계약이 정한 값이라 글자 크기·배경과 무관하다 — 실측 간격이 100배다.
         # 🔴 계획의 ground 로 정하지 않는다. 계획과 렌더가 갈린 것을 잡는 게 이 검사기다.
-        fill_b = core_b & ringed(dark, ENC_D)
-        fill_d = core_d & ringed(bright, ENC_D)
-        nb = int(fill_b[y0:y1 + 1, x0:x1].sum())
-        nd = int(fill_d[y0:y1 + 1, x0:x1].sum())
-        if max(nb, nd) < 40:
+        blk_l = L[y0:y1 + 1, x0:x1]
+        n_pure = int((blk_l > PURE_WHITE).sum())
+        n_dark = int((blk_l < DARK).sum())
+        if n_pure + n_dark < 40:
             err.append(f"S2 {i+1}장: 자막 채움을 못 찾았습니다 — 테두리만 있고 심이 없습니다")
             continue
-        white_fill = nb >= nd
+        white_fill = n_pure >= WHITE_FILL_RATIO * max(n_dark, 1)
         drew = "흰" if white_fill else "잉크"
         # S5 — 계획한 지면과 렌더가 실제로 그린 글자색이 갈렸는가.
         #      이게 갈리면 대비는 거의 항상 무너진다(내사람 1장 옛 판이 바로 이 경우다).
@@ -174,8 +174,9 @@ def main():
         if drew != want:
             err.append(f"S5 {i+1}장: 계획은 지면 «{r['ground']}» → «{want} 글자» 인데 "
                        f"렌더는 «{drew} 글자» 를 그렸습니다 — 계획과 렌더가 갈렸습니다")
-        blk = (fill_b if white_fill else fill_d)[y0:y1 + 1, x0:x1]
-        fg = float(L[y0:y1 + 1, x0:x1][blk].mean())
+        # 채움이 정해졌으면 마스크는 그냥 그쪽 극단이다 — 반대극은 테두리라 안 섞인다.
+        blk = (blk_l > FILL_WHITE) if white_fill else (blk_l < DARK)
+        fg = float(blk_l[blk].mean())
         # 배경 = 글자 덩어리를 **감싸는 띠**에서 획·테두리를 뺀 것
         py0, py1 = max(0, y0 - 46), min(H, y1 + 46)
         px0, px1 = max(0, x0 - 60), min(W, x1 + 60)
