@@ -359,6 +359,45 @@ STYLE_ANCHOR_2D = (
     "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
     "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
+# 🔴 **플랫 v2 (`cast: "flat"`)** — 2026-08-27 사용자 판정 «플랫은 너무 플랫해서 (선이
+#    너무 강하고 edge 선이) flat 하되 좀 더 이쁘게». STYLE_ANCHOR_2D(검정 외곽선)는
+#    재고 편 재생성 전용으로 **은퇴**하고(잘크는신호류가 그 값으로 굳어 있다 — 건드리면
+#    배우가 딴 사람이 된다), 새 편의 플랫은 이 값이다: 외곽선을 죽이고 형태·명암을 부드럽게.
+STYLE_ANCHOR_FLAT = (
+    "🔴 SOFT FLAT ILLUSTRATION — flat colour shapes, but gentle, never harsh.\n"
+    "STYLE LOCK (identical in every cut of every episode): modern soft flat cartoon. "
+    "**NO dark contour lines** — if an edge needs separating, use a slightly darker tone of the "
+    "same colour, never black, never a heavy stroke. Rounded, chunky, friendly geometry. "
+    "Exactly TWO values per surface: the base colour plus one soft cel-shadow a step darker, "
+    "with soft (not razor-sharp) shadow edges. Warm pastel palette, a hint of warm ambient "
+    "light, very subtle grain. Never sticker-like hard vector edges, never 3D-rendered, "
+    "never painterly brush texture. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
+    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "🔴 The attached character sheets are FLAT CARTOON drawings WITH dark outlines. Take ONLY "
+    "the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy "
+    "their outlines: redraw every one of them in the soft no-outline flat style above.")
+
+
+# 🔴 **네 번째 화풍 — 클레이 (`cast: "clay"`)** (2026-08-27 사용자 «화풍 1개 더 추가»).
+#    스톱모션 클레이 — 실루엣이 확실히 달라 다양성 축이 서고, 아동 콘텐츠에서 검증된 룩.
+#    ⚠️ K1(크레용 파스텔)의 재론이 아니다 — K1 은 «제품 마스코트와 갈린 선화»가 사인이었고,
+#    클레이는 색·형태 잠금(아래 HEX)으로 같은 배우를 유지한다.
+STYLE_ANCHOR_CLAY = (
+    "🔴 STOP-MOTION CLAY DIORAMA — everything is modelled from soft polymer clay.\n"
+    "STYLE LOCK (identical in every cut of every episode): handcrafted claymation look. "
+    "Every character and prop reads as matte modelling clay — softly rounded forms, tiny "
+    "hand-made imperfections, gentle visible seams where colours meet, NO outlines. The room "
+    "is a miniature diorama set with real depth, lit like a studio miniature: one soft warm "
+    "key light, gentle contact shadows, shallow depth of field. Fingerprint-subtle surface "
+    "texture, never glossy plastic, never a 3D game render, never a flat drawing. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
+    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "🔴 The attached character sheets are FLAT CARTOON drawings. Take ONLY the IDENTITY from "
+    "them — face shape, hair colour and cut, garment colours. Re-sculpt every one of them "
+    "as the clay figures described above.")
+
+
 STYLE_ANCHOR = (
     "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
     "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
@@ -860,8 +899,10 @@ def build(folder, only=None):
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
         _cast_style = str((d.get('meta') or {}).get('cast') or '')
-        _anchor = (STYLE_ANCHOR_2D if _cast_style == '2d'
+        _anchor = (STYLE_ANCHOR_2D if _cast_style == '2d'        # 재고 전용 (ADR-0118 은퇴)
+                   else STYLE_ANCHOR_FLAT if _cast_style == 'flat'
                    else STYLE_ANCHOR_PAINT if _cast_style == 'paint'
+                   else STYLE_ANCHOR_CLAY if _cast_style == 'clay'
                    else STYLE_ANCHOR)
         # 🔴 물건 컷은 시트에서 «기법»만 가져온다 — «신원»까지 가져오면 물건이 아이가 된다
         #    (ADR-0082 ⑥). 첨부 시트는 3D 렌더링 기법의 기준으로만 쓴다.

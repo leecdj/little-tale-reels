@@ -350,7 +350,12 @@
 /* 🔴 `meta.coverScrim`(0~1) 로 편이 덮어쓴다 — **기본은 0**(2026-08-27 세션 통일).
    .58 은 사진을 확실히 죽인다. 정본은 사진을 살리고 제목은 뒤 한 겹과 테두리가 지킨다. */
 .frame.v::after{content:"";position:absolute;inset:0;
-  background:var(--cover-scrim,rgba(23,19,31,.30))}  /* 기본 .30 — ADR-0115 (템플릿 기본과 계약) */
+  background:var(--cover-scrim,rgba(23,19,31,.38))}  /* 기본 .38 — ADR-0115 (템플릿 기본과 계약) */
+/* 🔴 free·band 커버(.covttl)의 전면 스크림 — 2026-08-27 실측 정정 (ADR-0115): 스크림이
+   옛 `.frame.v` 에만 있어서 정본 커버는 값과 무관하게 밝기가 같았다. 제목(.ttl z3)은
+   스크림(z1) 위라 안 어두워진다 — 어두워지는 건 사진(z0)뿐이다. */
+.frame.covttl::after{content:"";position:absolute;inset:0;z-index:1;
+  background:var(--cover-scrim,rgba(23,19,31,.38))}
 .frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
