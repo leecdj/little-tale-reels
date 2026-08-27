@@ -37,7 +37,9 @@ import sys
 import tempfile
 
 FPS = 10          # 재는 눈금
-DEAD = 0.30       # 이 아래는 «정지» (실측: 정상 구간 0.7~1.9 · 사고 구간 0.13~0.20)
+DEAD = 1.2        # 얼굴칸 기준 (실측: 말할 때 3~19 · 멈췄을 때 0.19~0.74).
+#                 🔴 옛 값 0.30 은 «화면 전체» 자의 값이다 — 자를 바꾸면 문턱도 바꾼다.
+#                 smooth-clip.py 와 같은 값을 쓴다(두 도구가 갈리면 서로 고치려 든다).
 MAX_RUN = 0.40    # 정지가 이보다 길게 이어지면 반려. 사용자가 0.5초를 잡아냈다
 # 🔴 **컷 «머리»의 정지는 더 나쁘다** (2026-08-27 · 사용자 「저 스프레인 데요 할때 또
 #    안움직인다」). 나는 죽은 0.5초를 컷 맨 앞으로 옮기고 「자막이 뜨는 자리라 멈춤으로
@@ -77,8 +79,29 @@ import numpy as np                                     # noqa: E402
 from PIL import Image                                  # noqa: E402
 
 
+# 🔴 **화면 전체가 아니라 «얼굴칸»으로 잰다** (2026-08-27 · 사용자 두 번째 지적 뒤 정정).
+#    첫 판은 프레임 전체의 차이를 썼는데, 그러면 «팔이 멈춘 것»과 «입이 멈춘 것»이 안
+#    갈리고 배경이 넓어서 얼굴 신호가 희석된다. 실측(v-2 스프레이):
+#        전체로 재면   멈춘 구간 1.0초
+#        얼굴칸으로 재면 멈춘 구간 **1.6초** (0.19~0.74 vs 말할 때 3~19)
+#    시청자가 보는 건 얼굴이다. `smooth-clip.py` 와 **같은 함수**를 쓴다 — 두 도구가
+#    다른 자를 쓰면 한쪽이 «통과»라고 한 것을 다른 쪽이 고치려 든다(실제로 그랬다).
+def _face_curve(clip):
+    import importlib.util
+    _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "smooth-clip.py")
+    _s = importlib.util.spec_from_file_location("_smoothclip", _p)
+    _m = importlib.util.module_from_spec(_s)
+    _s.loader.exec_module(_m)
+    return _m.face_curve(clip)[0]
+
+
 def motion_curve(clip):
-    """클립 전체의 «프레임 간 차이» 곡선 — [(초, 값)]."""
+    """컷이 쓰는 «얼굴칸»의 프레임 간 차이 곡선 — [(초, 값)]."""
+    return _face_curve(clip)
+
+
+def _motion_curve_whole(clip):
+    """(옛 방식 · 참고용) 클립 전체의 «프레임 간 차이» 곡선."""
     tmp = tempfile.mkdtemp(prefix="lt-motion-")
     try:
         subprocess.run(["ffmpeg", "-v", "error", "-i", clip, "-vf",
