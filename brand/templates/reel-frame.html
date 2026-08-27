@@ -367,8 +367,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        계약 필수로 안 하는 이유: 사람이 매번 고르는 것은 결국 안 고른다(make-reel ⑬).
          coverStyle  기본 "free"  — 띠·판 없이 장면 위 제목
          coverScrim  기본 0       — 사진을 안 죽인다
-         coverBoard  기본 false   — 판이 제목과 글자 자리를 다툰다
-         coverBrand  기본 false   — 커버에서 워드마크를 뺀다
+       🔴 `coverBoard`·`coverBrand` 는 **기본값으로 안 올린다** (정본 세션 지적 2026-08-27).
+       내가 한 번 올렸다가 되돌렸다 — 근거가 「제목 크게 딱 뛰게」 한마디였는데, 그건
+       **그 커버의 글자 자리 다툼**에 대한 판정이지 「계정 커버에 브랜드 마크를 안 붙인다」는
+       브랜드 결정이 아니다(ADR-0030 은 마크의 «언어»만 정했고 «존재»는 안 정했다).
+       판도 같다 — 판이 있는 F3 편에서는 커버 판이 «1번은 이것, 2·3·4는?» 열린 고리로
+       여전히 일한다. **기본값을 되돌리는 게 편 필드를 지우는 것보다 비싸다.**
        예전 커버(세로 중앙 + 스크림 .58 + 판 + 워드마크)로 돌아가려면 편에서 되돌린다. */
     const _style = m.coverStyle === undefined ? "free" : m.coverStyle;
     const _scrim = m.coverScrim === undefined ? 0 : parseFloat(m.coverScrim);
@@ -379,9 +383,15 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        (사용자가 이미읽고있어요에 그렇게 지정했다). `buildTitle` 을 그 문장으로 부른다. */
     const covTtl = buildTitle(m.coverTitle ? Object.assign({}, m, {title: m.coverTitle}) : m, esc);
     const covInner = covTtl.replace(/^<div class="ttl">|<\/div>$/g, "");
+    /* 🔴 `meta.coverLeadInk` — 커버 앞줄 색을 **편이 정한다** (2026-08-27 사용자
+       「이거는 검은색이나 하얀색 섞어서 하는 거야. 이거는 내가 상황에 따라서 유동적으로
+       바꿀게」). 사진 위 글자라 어느 색이 사는지는 **그 사진**이 정한다 — 밝은 창가면
+       검정, 어두운 방이면 흰색이다. 규칙으로 못 박을 수 없는 자리라 손잡이로 둔다.
+       기본은 흰색(같은 지시의 「2개 다 첫줄은 하얀색」). 띠(`.ttl`)의 금색은 안 바뀐다. */
+    const _lead = m.coverLeadInk ? `;--cover-lead-ink:${String(m.coverLeadInk)}` : "";
     if (_style === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
-      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%">
+      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%${_lead}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${covInner}</div>
       </div>`);
@@ -392,13 +402,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         <div class="ttl">${covInner}</div>
       </div>`);
     } else {
-      const covBoard = (m.coverBoard === true && ranked && ranked.length)
+      const covBoard = (m.coverBoard !== false && ranked && ranked.length)
         ? buildListPanel(ranked, m, 1, false, esc) : "";
       frames.push(`<div class="frame v${covBoard ? " covb" : ""}${m.coverBig ? " bigt" : ""}"${_csv}>
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="t">${brTitle(covT)}</div>
         ${covBoard || `<div class="rule"></div>`}
-        ${m.coverBrand === true ? `<div class="b">Little Tale</div>` : ""}
+        ${m.coverBrand === false ? "" : `<div class="b">Little Tale</div>`}
       </div>`);
     }
   }
@@ -469,6 +479,9 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      이 그걸 쓴다(CSS `var(--ttl-pad, 23.7cqw)`). 프레임마다 인라인으로 박으면 썸네일 띠
      프레임(`?ttlband=`)이 자기 값을 못 덮는다. */
   if (m.ttlBand) document.getElementById("stage").style.setProperty("--ttl-pad", parseFloat(m.ttlBand) + "cqw");
+  /* 🔴 `meta.boardAlpha` — 리스트 판 불투명도. 판 뒤 그림이 얼마나 비칠지는
+     **그 그림**이 정한다(밝고 단순하면 낮춰도 글자가 살고, 어둡고 복잡하면 못 낮춘다). */
+  if (m.boardAlpha) document.getElementById("stage").style.setProperty("--board-a", String(parseFloat(m.boardAlpha)));
   fitCards(document.getElementById("stage"));
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

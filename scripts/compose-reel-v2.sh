@@ -84,6 +84,14 @@ N=$(python3 -c "import json;print(len(json.load(open('$W/rows.json'))))")
 # 🔴 썸네일 띠를 얹는 프레임 수 (30fps · 0.4초). v1 THUMB_FRAMES 와 **같은 값이어야 한다** —
 #    갈리면 편마다 썸네일 오프셋이 달라진다(publish-buffer 는 BUFFER_THUMBNAIL_MS=200 고정).
 THUMB_FRAMES=12
+# 🔴 **대본이 스위치다 — 파일이 아니다** (2026-08-27 실측). 전에는 «f-ttlband.png 가
+#    있으면 얹는다»였는데, `meta.thumbBand` 를 뺀 뒤에도 낡은 파일이 남아 첫 0.4초에
+#    큰 띠가 얹혔다 — 사용자가 「띠가 켜졌다가 작아진다」로 잡았다. 파일 존재를
+#    스위치로 쓰면 «지워야 산다»가 되고, 안 지워지는 날 조용히 틀린다.
+WANT_TB=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
@@ -109,7 +117,7 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(prepend-cover.sh 실측).
     TBFC=";[oa]null[o]"
     TBIN=()
-    if [ "$i" = "0" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
+    if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
       TBIN=(-loop 1 -t "$SEC" -i "$DIR/frames/f-ttlband.png")
       TBFC=";[oa][2:v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
     fi

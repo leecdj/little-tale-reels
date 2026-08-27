@@ -407,6 +407,13 @@ fi
 #      돋보기 타일 기하는 **원장에 없다**(EXTERNAL-FACTS). 재면 이 값을 내린다.
 #    🔴 `meta.thumbBand: 0` 은 «명시적으로 끔»이다 — 기본이 켜지는 날에도 0 은 안 붙는다.
 TPAD="$(python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); print((d.get('meta') or {}).get('thumbBand') or '')")"
+# 🔴 **`thumbBand` 를 뺀 편의 낡은 프레임을 지운다** (2026-08-27 사용자 「두 번째 영상
+#    보면 상단 띠가 한 번 바뀌었다가 켜졌다가 작아졌다」).
+#    실측: 이미읽고있어요 편에 06:29 에 구운 549px `f-ttlband.png` 가 남아 있었고,
+#    대본에서 `thumbBand` 를 뺀 뒤에도 **합성기가 «파일이 있으면 얹는다»** 라서 첫 0.4초에
+#    549px 띠가 얹혔다가 481px 로 줄었다. 렌더도 합성도 통과했고 산출물만 틀렸다(§9).
+#    🔴 원인은 «낡은 파일»이 아니라 **파일 존재를 스위치로 쓴 것**이다. 대본이 진실이다.
+if [ -z "$TPAD" ]; then rm -f "$OUT/f-ttlband.png"; fi
 if [ -n "$TPAD" ]; then
   rm -rf "$UDD"; SHOT="/tmp/lt-ttlband-$$.png"
   perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
@@ -478,7 +485,10 @@ for n in $NAMES; do KEEP="$KEEP f-$n.png "; done
 if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
   # 🔴 막대 차오름 프레임(ADR-0065)도 여기 들어가야 한다 — 안 넣으면 바로 위에서
   #    구운 것을 이 청소가 지우고, 다음 실행이 또 굽는다(브라우저 3회가 매번 낭비된다).
-  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png f-ttlband.png "
+  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png "
+  # 🔴 `f-ttlband.png` 는 **`thumbBand` 를 적은 편만** 지킨다 — 안 적은 편에서
+  #    지켜 주면 낡은 띠가 영원히 남아 첫 0.4초에 얹힌다(위 주석 실측).
+  [ -n "$TPAD" ] && KEEP="$KEEP f-ttlband.png "
 fi
 STALE=0
 for f in "$OUT"/*.png; do

@@ -38,12 +38,35 @@ CH=$(ffprobe -v error -select_streams a:0 -show_entries stream=channels -of csv=
 TMP="${TMPDIR:-/tmp}/lt-cover-$$"
 mkdir -p "$TMP"; trap 'rm -rf "$TMP"' EXIT
 
-# 커버 0.4초 세그먼트 (무음 오디오 — 없으면 concat 에서 음성 트랙이 어긋난다)
-ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
-  -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
-  -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
-  -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
-  "$TMP/cover-seg.mp4"
+# 커버 세그먼트 — 길이는 `meta.coverSec`($SEC).
+# 🔴 **오디오를 무음으로 두지 않는다** (정본 세션 실측 2026-08-27 · 사용자 「앞에서 좀
+#    버벅거리는거같아서 소리가」). 마스터 앞 구간이 −33.9dB 인데 그 뒤가 −15.9dB —
+#    **18dB 계단**이다. 소리가 없다가 «툭» 들어오니 자동재생에서 끊긴 것처럼 들린다.
+#    🔴 무음도 «오디오 스트림»이라 길이·베드·정지 검사가 **하나도 안 걸린다.**
+#    내 편에서도 실측했다: 커버 구간 −inf dB · 본편 −17.6dB.
+# 👉 커버 밑에 **BGM 을 본편과 같은 레벨로** 깐다. 본편이 뜨는 자리(`meta.bgmFrom`)의
+#    $SEC 앞부터 떠서 음악이 커버→본편으로 **이어진다.** 레벨은 compose 와 같은 상수다 —
+#    여기서 다른 값을 쓰면 경계에 또 계단이 생긴다.
+BGV="${LT_BGM_VOL:-0.25}"
+BGMF=$(python3 -c "import json,sys;print(float((json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}).get('bgmFrom') or 0))" "$D")
+if [ -f "$D/bgm.mp3" ]; then
+  # $SEC 앞에서 뜨되 음원 앞으로는 못 간다 — 그 경우 시작점 그 자리에서 뜬다
+  BSS=$(python3 -c "print(f'{max(0.0, $BGMF - $SEC):.2f}')")
+  ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
+    -ss "$BSS" -t "$SEC" -i "$D/bgm.mp3" \
+    -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
+    -af "volume=${BGV},aresample=${SR}" -ac "$CH" \
+    -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
+    -shortest "$TMP/cover-seg.mp4"
+  echo "   · 커버 밑에 BGM ${BSS}초부터 ${SEC}초 (레벨 ${BGV}) — 무음 계단을 없앤다"
+else
+  ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
+    -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
+    -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
+    -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
+    "$TMP/cover-seg.mp4"
+  echo "   🔺 bgm.mp3 가 없어 커버가 무음입니다 — ${SEC}초 뒤에 소리 계단이 납니다"
+fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다
 cp "$V" "$D/.reel.pre-cover.mp4"
