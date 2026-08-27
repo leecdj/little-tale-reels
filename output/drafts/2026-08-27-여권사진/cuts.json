@@ -290,7 +290,7 @@
       "end": 18.03,
       "dur": 2.86,
       "beat": "인정",
-      "scene": "심사관 이중 확인 → 눈이 커진다 → 피식 웃는다 → 여권을 내민다",
+      "scene": "심사관 클로즈업. 뒤에는 익명 승객만. 이중 확인 → 눈이 커진다 → 피식 웃는다 → 여권을 내민다",
       "emotion": "항복",
       "sfx": [
         {
@@ -317,9 +317,9 @@
       ],
       "motion": "An officer looks up from a passport: his eyes open wide, both eyebrows lift, and a small crooked closed-lip smile breaks across his face as he extends his arm and holds the closed passport out toward the camera. His body stays behind the counter and he does NOT stand up or turn around. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
       "clip": {
-        "ss": 1.2,
+        "ss": 0.9,
         "rate": 1,
-        "why": "눈이 커지고 웃는 게 1.5초 이후다"
+        "why": "다시 구운 판(엄마 없는 배경). 내려다봄→고개 듦→눈 커짐→미소→내밂 이 0.9~3.8초에 다 들어온다"
       }
     },
     {
