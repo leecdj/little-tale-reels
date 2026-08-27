@@ -353,11 +353,14 @@ def main():
         print("  (--dry-run — 아무것도 안 썼습니다)")
         return
     json.dump(slides, open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    # 🔴 경로를 변수에 담고 나서 쓴다 — 읽는 쪽(check-scene-subtitle.py)과 같은 꼴이고,
+    #    `check-harness.py` 의 «쓰는 쪽» 증거 찾기가 이 꼴을 본다. 안쪽 괄호가 있는
+    #    `open(os.path.join(...), "w")` 는 그 검사가 못 읽어서 계약이 표에 못 올라간다.
+    planp = os.path.join(d, ".subtitle-plan.json")
     json.dump({"slots": SLOTS, "rows": rows,
                "thresholds": {"dark": GROUND_DARK, "light": GROUND_LIGHT,
                               "minPx": MIN_PX, "maxPx": MAX_PX}},
-              open(os.path.join(d, ".subtitle-plan.json"), "w", encoding="utf-8"),
-              ensure_ascii=False, indent=1)
+              open(planp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"✅ slides.json · .subtitle-plan.json 갱신 — {sum(1 for r in rows if r.get('at'))}장")
 
 

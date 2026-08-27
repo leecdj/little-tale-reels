@@ -56,6 +56,16 @@ CONTRACTS = [
                "«스탬프 없음»으로 하드 실패하므로 조용히 틀릴 자리는 없다.",
     },
     {
+        "art": ".subtitle-plan.json",
+        "writers": ["plan-scene-subtitle.py"],
+        "readers": ["check-scene-subtitle.py"],
+        "why": "장면 자막의 «자리·지면·크기» 계약. 쓰는 쪽이 그림을 재서 정하고 읽는 쪽이 "
+               "렌더본에서 확인한다. 🔴 여기 `ground` 는 **계획**이지 렌더가 실제로 그린 "
+               "색이 아니다 — 검사기가 그걸 믿고 그쪽 극단만 글자로 찾다가 «계획은 잉크인데 "
+               "렌더는 흰 글자»를 통째로 못 봤다(ADR-0105). 쓰는 쪽이 사라지면 읽는 쪽은 "
+               "«.subtitle-plan.json 없음» 으로 하드 실패한다.",
+    },
+    {
         "art": "voice/.gaps.json",
         "writers": ["gen-voice-onetake.py"],
         "readers": ["fit-to-voice.py"],
