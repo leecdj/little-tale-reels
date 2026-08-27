@@ -79,7 +79,7 @@ d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8
 #    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
 CAST2D = str((d.get("meta") or {}).get("cast") or "") in ("2d", "paint")
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
-            "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
+            "토리": "3d/tori.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
 def sheet_of(w):

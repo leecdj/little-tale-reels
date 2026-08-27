@@ -1,0 +1,18 @@
+Render a DIFFERENT character in the EXACT SAME 3D rendering style as the attached
+reference. From the reference take ONLY the rendering technique — the volumetric geometry, the
+skin shading, the fabric thickness, the lighting and the floor shadow. Do NOT copy the person.
+
+WHO TO DRAW: Grandma Onya — a warm Korean grandmother in her early 70s, standing full body,
+facing the camera, gentle closed-mouth smile, arms relaxed at her sides.
+GRAY HAIR gathered in a NEAT LOW BUN at the nape of her neck, soft silver-gray, a few loose
+strands at the temples. ROUND GLASSES with thin gold rims. Kind eyes with warm laugh lines.
+She stands slightly hunched forward, the way a small grandmother stands.
+She wears a PLUM-PURPLE KNIT CARDIGAN, open, over a MUSTARD-YELLOW blouse buttoned to the
+collar, a LONG GRAY SKIRT that reaches mid-calf, and soft beige house slippers.
+She is an adult of normal adult proportions — NOT a child, NOT chibi. She is SHORTER and
+ROUNDER than a young adult woman, small and soft.
+Plain neutral light background, soft contact shadow on the floor.
+Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.
+
+--- 참조: brand/assets/character/3d/mom.png · 비율: 9:16 · 배경: scene
+--- 2026-08-27 「엄마 앞에서」 편에서 처음 필요해져 만들었다. ADR-0050 §만드는 법 3단계로 1/1 성공.
