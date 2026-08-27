@@ -147,14 +147,26 @@ def main():
     by_clip = {}
     for c in cuts:
         n = c.get("n")
-        cand = os.path.join(folder, "clips", f"v-{n}.mp4")
-        if os.path.exists(cand):
+        # 🔴 클립 이름이 **두 가지**다 — `v-{n}.mp4`(정본 파이프라인)와 `cut{n}.mp4`
+        #    (`compose-reel-v2.sh`·`stills-to-clips.sh` 계열). 한 쪽만 찾으면 다른 편에서
+        #    **조용히 0건**으로 끝난다(2026-08-27 실측: 아직글을못읽어요 에 `--dry` 를
+        #    돌렸더니 아무 말 없이 exit 0 이었다). 같은 병을 이 레포가 이미 한 번 겪었다 —
+        #    합성기가 클립을 못 찾고 «검은 화면»을 냈던 그 자리다(LESSONS).
+        #    👉 둘 다 본다. 이름이 갈린 것을 고치는 건 별건이고, 그때까지 도구가 죽지 않는다.
+        def _clip(i):
+            for pat in (f"v-{i}.mp4", f"cut{i}.mp4"):
+                q = os.path.join(folder, "clips", pat)
+                if os.path.exists(q):
+                    return q
+            return None
+        cand = _clip(n)
+        if cand:
             by_clip.setdefault(cand, []).append(c)
         else:
             # 앞선 컷의 클립을 물려 쓰는 경우 — 가장 가까운 앞 번호를 찾는다
             for m in range(n - 1, -1, -1):
-                pv = os.path.join(folder, "clips", f"v-{m}.mp4")
-                if os.path.exists(pv):
+                pv = _clip(m)
+                if pv:
                     by_clip.setdefault(pv, []).append(c)
                     break
 

@@ -1,3 +1,9 @@
+/* 🔴 화면에 그리는 글에서 **따옴표를 뺀다** (2026-08-27). 표시 폰트(Jua)의 따옴표는
+   얇고 곧은 막대라 둥근 한글 옆에서 «서체가 바뀐 것»으로 읽힌다. 대본에는 남는다 —
+   계약(S61)이 «실제로 한 말인가»를 따옴표로 보기 때문이다. 표시할 때만 뺀다. */
+function noQuotes(t) { return String(t == null ? "" : t)
+  .replace(/[\u201c\u201d\u2018\u2019"'\u00ab\u00bb]/g, ""); }
+
 /* 🔴 프레임 템플릿 **공용** 스크립트 — brand/templates/reel-frame.html(실물)과
    storyboard.html(미리보기)이 **같은 파일**을 읽는다.
 
@@ -148,10 +154,10 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
   var rws = _rows.map(function (r, ri) {
     var _off = ri >= _shown;
     var _hi = _off ? false : (typeof step === "number" ? ri === _shown - 1 : r.hi);
-    return '<div class="rw' + (_hi ? " hi" : "") + (_off ? " off" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +
+    return '<div class="rw' + (_hi ? " hi" : "") + (_off ? " off" : "") + '"><div class="n">' + esc(noQuotes(r.n)) + '</div><div class="m">' +
       (r.items || []).map(function (it) {
         return "<i><span class=\"mk" + (it.ok ? "" : " no") + "\">" + (it.ok ? "O" : "X") +
-               "</span>" + esc(it.t) + "</i>";
+               "</span>" + esc(noQuotes(it.t)) + "</i>";
       }).join("") + "</div></div>";
   }).join("");
   /* 🔴 **사다리(`steps`)** — 「단계가 순서대로 있다」를 보여주는 카드 (2026-08-26 사용자

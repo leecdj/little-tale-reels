@@ -11,20 +11,7 @@ STYLE LOCK (identical in every cut of every episode): soft gouache / digital-pai
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene.
 
-CAMERA: 덮인 책 바로 위에서 내려다본다. 얼굴은 프레임 밖이다.
-SPACE: 덮인 그림책이 밀리(빨간 뽀글머리, 노란 우비)의 무릎 위에 놓여 화면을 채우고, 표지 위에 밀리의 두 손이 나란히 얹혀 있다 — 손바닥이 표지에 닿아 있다. 노란 우비 소매가 손목까지 온다. 책 옆으로 러그의 결이 이어진다. 🔴 **다리는 프레임 밖이다** — 화면에는 책과 두 손과 러그만 보이고, 무릎 아래·종아리·장화가 하나도 안 보인다. 꺾인 다리를 그릴 자리를 아예 없앤다. 🔴 표지에도 **글자가 없다** — 그림만 있는 표지다.
 SCENE: 밀리의 손가락이 표지 위에서 한 번 톡 하고 멈춘다. 낮 거실의 부드러운 자연광 — 창으로 든 빛이 왼쪽에서 떨어진다.
-🔴 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:
-· Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. Draw the CONTACT: a soft contact shadow where the object meets the surface, and the surface continuing behind and around the object.
-· 🔴 NOTHING FLOATS. No sheet of paper, book, cup or toy hovering in front of the scene as if pasted on. If a thing is near the camera it is still lying on a surface that we can see continuing past it.
-· A hand that touches something is really touching it — fingertips press slightly into the page or the paper, not hovering a centimetre above it.
-· ONE perspective for the whole picture: one eye height, one vanishing direction. The table, the floor, the paper and the people are all seen from the SAME camera. A surface seen from above cannot hold an object drawn from the front.
-· People sit or stand IN the room, at a believable distance from each other — not lined up flat against the back wall.
-🔴 COUNT THE BODY PARTS BEFORE YOU FINISH:
-· Each person has EXACTLY TWO legs and EXACTLY TWO feet. Count the shoes in the picture — if Milli wears red boots, there are exactly TWO red boots and they belong to her two legs. No third boot, no spare leg lying beside her, not even behind or under something.
-· Each person has EXACTLY TWO arms and TWO hands. Every visible hand is attached to a visible arm, and every visible arm to a visible shoulder.
-· 🔴 EACH PERSON APPEARS EXACTLY ONCE, AND HAS EXACTLY ONE HEAD. Never a second face floating above, beside or behind the body — no extra head, no reflection of a face, no smaller duplicate of the same child anywhere in the frame.
-· 🔴 NO BANDS ACROSS THE PICTURE. No translucent stripe, bar, banner, letterbox or panel laid over the scene — the room fills the frame edge to edge with nothing on top of it.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 그림책, 소파 쿠션, 이름표가 붙은 가방.
 LIGHT SOURCE (same in every cut — never move it): 낮 거실의 부드러운 자연광
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the warmest light of the episode, colours full and glowing
@@ -42,5 +29,3 @@ BODY: 밀리가 책을 펴고 한 페이지를 짚는다.
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
-
---- 참조: brand/assets/character/milli-cut.png · 비율: 9:16 · 배경: scene
