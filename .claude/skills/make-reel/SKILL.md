@@ -628,6 +628,27 @@ Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
   이상하고 재미있는 대본을 규칙으로 걸러내지 않는다.
 - 심판은 리라이트하지 않는다. 고치는 건 작가(reel-writer)다.
 
+## Phase 2-6: 🔴 교정 책상 — 게이트 ① 은 «사용자 최종 수정» 이다 (2026-08-28 복원)
+
+🔴 **게이트 ① 승인은 «보고 승인»이 아니라 «고치고 승인»이다** — 사용자가 아티팩트에서
+대사를 직접 최종 수정한 뒤에 승인한다(2026-08-28 사용자 재확정 «대본은 내가 최종 수정
+이후 승인하기로 했잖아»). 이 배선은 옛 SKILL 에 있다가 편집 중 소실됐었다 —
+`_versions/*.bak` 에만 남아 게이트 ① 두 번이 책상 없이 나갔다.
+
+```bash
+python3 scripts/make-copydesk-reel.py output/drafts/{slug} /tmp/{slug}-spec.json
+python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.json /tmp/{slug}-desk.html
+# → Artifact 로 게시하고 링크를 게이트 ① 요청에 첨부한다
+```
+
+- 사용자는 칸을 고치고 **하단 «근거 + 수정본 복사»** 를 눌러 붙여넣는다.
+  🔴 복사를 안 누르면 아무것도 안 돌아온다 — 게시 캡션에 그 사실을 적는다(LESSONS §교정 책상).
+- 돌아온 블록 처리(copydesk 스킬 §되돌려받은 뒤): ① `//` 를 줄바꿈으로 풀어 storyboard 에
+  적용 ② **check-storyboard 를 다시 돌린다** ③ 걸리면 고치지 말고 알린다 —
+  사용자 리라이트가 규격이다(게이트가 사용자 원고를 반려하면 틀린 건 게이트다).
+- 🔴 책상을 낸 뒤에는 **컷 번호를 바꾸지 않는다** — 저장 키가 밀린다. 구조를 더 만질
+  것 같으면 책상을 아직 내지 않는다(LESSONS §교정 책상 ②).
+
 ## Phase 2-4: 🔴 연구 구간 = **릴스의 마지막 장** (전 형식 · ADR-0046 → **ADR-0055**)
 
 🔴 **투표 착지는 폐지됐다** ([ADR-0055](../../../docs/decisions/0055-research-card-is-the-landing.md) ·
