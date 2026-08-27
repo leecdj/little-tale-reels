@@ -866,7 +866,7 @@ python3 scripts/make-caption.py output/drafts/{slug}
 | `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
 | `caption.txt` | 게시 캡션 | **첫 두 줄이 한마디**다 (2026-08-17 신설) |
-| `comment.txt` | 첫 댓글 질문 | 게시 직후 본인이 첫 댓글로 단다 |
+| ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. 그 내용(고백·질문)은 **캡션 안**으로 들어간다. 🔴 자막이 없는 편은 **연구도 캡션이 진다** |
 
 ⚠️ SRT 타이밍은 **대본 계획값**이다 — 실제 클립 길이와 다를 수 있으니 CapCut에서 맞춘다.
 

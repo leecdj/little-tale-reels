@@ -27,7 +27,7 @@ description: Little Tale 인스타 카드뉴스를 트렌드 벤치마킹부터 
 ```
 slide-*.png · slides.json · meta.json · caption.txt · reach.json · music.txt
 manuscript.txt · manuscript-verdict.md
-comment.txt      (토론형 R7 전용 — 첫 댓글에 달 우리 답, Phase 4-6-2)
+comment.txt      🔴 폐지 (ADR-0087) — 만들지 않는다. 토론형의 «우리 답»은 캡션 안으로
 texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 때만)
 ```
 
@@ -537,7 +537,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 
 
 **계정 자체가 부모들의 토론장이다** — 「아이 말에 뭐라고 답할지 같이 정해요」.
-그러니 **모든 편이 첫 댓글로 댓글창을 연다.** `output/drafts/{slug}/comment.txt` 를 만든다.
+🔴 **2026-08-27 폐지** ([ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) — 첫 댓글을 안 단다. 아래 7층은 버려진 게 아니라 **캡션 안으로 옮겼다**: `장면 고백 → 실토 → 질문` 을 `caption.txt` 에 쓰고 `comment.txt` 는 만들지 않는다. 옛 편에 남아 있는 것은 그대로 둔다.
 없으면 규칙 29가 실패한다.
 
 > 🔴 **처음엔 토론형(R7)에만 걸었는데 그게 틀렸다** (2026-08-18 사용자 지적).
@@ -601,7 +601,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 
 | | 규칙 | 코드 |
 |---|---|---|
-| 1 | R7이면 `comment.txt` 가 있어야 한다 | 29 |
+| 1 | ~~R7이면 `comment.txt` 가 있어야 한다~~ — 🔴 **폐지** (ADR-0087). 토론형의 «우리 답»도 캡션에 넣는다 | 29 |
 | 2 | 답 본문(해시태그 줄 제외)이 **20자 이상** — 해시태그만 있는 첫 댓글 금지 | 29 |
 | 3 | 답도 **해요체** (절대룰 1) | 29 |
 | 4 | 🔴 **해시태그가 없어야 한다** — 캡션 맨 끝이 자리다 (ADR-0031) | 29 |
