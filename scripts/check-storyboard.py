@@ -26,6 +26,10 @@ import json
 import os
 import re
 import sys
+
+# 🔴 같은 폴더의 helper — 맨 python3 로 도는 검사라 의존성 없이 읽는다
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _display_font  # noqa: E402
 import unicodedata
 from datetime import date
 
@@ -2003,6 +2007,50 @@ def check(folder):
                        f"안 보이면 «누구와의 일»이 자막만 읽는 사람에게 전달되지 않는다. "
                        f"최소 한 줄, 되도록 절반에 명시한다 "
                        f"(쓸 수 있는 말: {'·'.join(peers)}) {hint}")
+
+    # ── S68. 화면 글자가 **표시 폰트 안에 있는가** ── 🔴 2026-08-27 신설
+    #   사용자: 「이거 왜 중간에 폰트가 바껴, 지난번에도 이런 실수 했던데, 앞으로 절대
+    #   이런 실수 하지 않도록 **다음 세션 새로운 세션에서도**」.
+    #   왜 기계가 봐야 하나: 브라우저는 글리프가 없으면 **에러 없이 다른 폰트로 바꿔
+    #   그린다.** 한 줄 안에서 서체가 갈리는데 렌더는 성공이고 픽셀 게이트도 통과한다.
+    #   실측: `2026-08-25-울컥하는순간` 컷13 자막의 «»(U+00AB·U+00BB)가 Jua 에 없다 —
+    #   그 편은 이미 그렇게 나갔고 아무도 못 봤다.
+    #   🔴 두 갈래로 본다:
+    #     ① **없는 글자** — 하드 실패. 브라우저가 딴 폰트로 그린다
+    #     ② **있지만 튀는 글자**(따옴표류) — 제목에서만 막는다. Jua 의 `'`·`"`·`“`·`”` 는
+    #        전부 폭 17~48px 의 **얇은 막대**라, 둥근 한글 옆에서 «폰트가 바뀐 것»으로
+    #        읽힌다(실측: 한글 «이» 폭 111px · 잉크 7847 ↔ `'` 폭 19px · 잉크 660).
+    #        자막은 작아서 티가 덜 나지만 커버·띠 제목은 글자가 커서 정통으로 보인다.
+    #        대신 브랜드 장치를 쓴다 — `==강조==` 가 코랄로 그 낱말만 띄운다.
+    _screen = []
+    for _k in ("title", "coverTitle", "insight", "takeaway"):
+        if meta.get(_k):
+            _screen.append((f"meta.{_k}", str(meta[_k])))
+    for _c in cuts:
+        for _i, _v in enumerate(_c.get("vo") or []):
+            _t = _v if isinstance(_v, str) else (_v or {}).get("text", "")
+            if _t:
+                _screen.append((f"컷{_c.get('n')}.vo[{_i}]", _t))
+        if _c.get("label"):
+            _screen.append((f"컷{_c.get('n')}.label", str(_c["label"])))
+    for _k, _v in (cta or {}).items():
+        if _k in ("title", "promise", "follow", "soft") and isinstance(_v, str):
+            _screen.append((f"cta.{_k}", _v))
+    for _where, _t in _screen:
+        _miss = _display_font.missing(_t)
+        if _miss:
+            err.append(f"S68 {_where} 에 **표시 폰트에 없는 글자**가 있다: "
+                       f"{' '.join(repr(c) for c in _miss)} — 브라우저가 조용히 다른 폰트로 "
+                       f"그려서 한 줄 안에서 서체가 갈린다(렌더는 성공한다). 한글·숫자·"
+                       f"«!?.,()» 로 바꿔라")
+    for _k in ("title", "coverTitle"):
+        _t = str(meta.get(_k) or "")
+        _q = sorted({c for c in _t if c in "'\"\u201c\u201d\u2018\u2019"})
+        if _q:
+            err.append(f"S68 meta.{_k} 에 따옴표 {' '.join(repr(c) for c in _q)} 가 있다 — "
+                       f"Jua 의 따옴표는 폭 17~48px 의 **얇은 막대**라 둥근 한글 옆에서 "
+                       f"«폰트가 바뀐 것»으로 읽힌다(한글 «이»는 폭 111px). 제목은 글자가 "
+                       f"커서 정통으로 보인다. 강조는 `==낱말==` 로 해라 — 코랄로 뜬다")
 
     # ── S64. 제목이 약속을 **거는가** ── 🔴 2026-08-24 신설 (ADR-0048 §1)
     #   🔴 왜 생겼나: `S34` 는 제목이 약속어를 담고 **있으면** 갚으라고 요구한다.

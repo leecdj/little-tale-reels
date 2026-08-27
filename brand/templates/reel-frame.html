@@ -388,7 +388,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        바꿀게」). 사진 위 글자라 어느 색이 사는지는 **그 사진**이 정한다 — 밝은 창가면
        검정, 어두운 방이면 흰색이다. 규칙으로 못 박을 수 없는 자리라 손잡이로 둔다.
        기본은 흰색(같은 지시의 「2개 다 첫줄은 하얀색」). 띠(`.ttl`)의 금색은 안 바뀐다. */
-    const _lead = m.coverLeadInk ? `;--cover-lead-ink:${String(m.coverLeadInk)}` : "";
+    /* 🔴 `meta.coverTitleSize` — 뒷줄 cqw. 앞줄은 **비율로 따라간다**(0.672 = 8.4/12.5,
+       사용자가 고른 그 짝이다) — 둘을 따로 적게 하면 한쪽만 고치는 날이 온다. */
+    const _ts = m.coverTitleSize ? parseFloat(m.coverTitleSize) : null;
+    const _lead = (m.coverLeadInk ? `;--cover-lead-ink:${String(m.coverLeadInk)}` : "")
+      + (_ts ? `;--cov-main:${_ts}cqw;--cov-lead:${(_ts * 0.672).toFixed(2)}cqw` : "");
     if (_style === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
       frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%${_lead}">
