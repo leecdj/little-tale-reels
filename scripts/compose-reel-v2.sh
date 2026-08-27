@@ -106,6 +106,14 @@ for i in $(seq 0 $((N - 1))); do
 import json;r=json.load(open('$W/rows.json'))[$i]
 print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
+  # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
+  #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
+  #    검정으로 나갔고 3점 표본에서야 잡혔다. gen-clips 는 cutN.raw.mp4 를 내므로
+  #    자르기 전이면 clips/cutN.mp4 로 이어 두는 것까지가 클립 단계다.
+  if [ "$KIND" = "scene" ] && [ "$CLIP" = "-" ]; then
+    echo "❌ 조각 $i(scene) 에 클립이 없다 — clips/cut{n}.mp4 를 만들어라 (raw 를 자르거나 복사)" >&2
+    exit 1
+  fi
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
     # 🔴 클립 **끝에서** SEC 만큼 떼어 쓴다 — 움직임이 뒤에 몰려 있다
     # 🔴 `cuts[].shiftY` — 그 컷만 화면을 **아래로** 민다 (2026-08-25).
@@ -214,9 +222,53 @@ for i in $(seq 0 $((N - 1))); do
 done
 ffmpeg -y -f concat -safe 0 -i "$W/vlist.txt" -c copy "$W/video.mp4" >/dev/null 2>&1
 ffmpeg -y -f concat -safe 0 -i "$W/alist.txt" -c copy "$W/audio.wav" >/dev/null 2>&1
+
+# ── 전환음 — BGM 대신, 편당 1종을 컷 경계마다 (2026-08-28 · ADR-0117) ──────────
+# 🔴 BGM 은 폐지됐다(사용자 확정 «배경음악 없애자, 화면 전환음으로 몰입»). 은행은
+#    brand/assets/sfx/ — 기본 sfx-pluck-soft(청취 택1), 밝은 편은 meta.sfx 로 덮는다.
+#    경계 = 조각 누적 시각(마지막 끝 제외) — 소리가 컷이 바뀌는 그 순간에 떨어진다.
+SFXNAME=$(python3 -c "
+import json
+try: m=json.load(open('$DIR/storyboard.json')).get('meta') or {}
+except Exception: m={}
+print(m.get('sfx') or 'sfx-pluck-soft')")
+SFXF="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXNAME}.wav"
+AMIX="$W/audio.wav"
+if [ -f "$SFXF" ]; then
+  # 🔴 경계는 **컷**이 바뀔 때만이다 — 조각(rows)은 자막 «줄» 단위라 그대로 쓰면
+  #    줄 바뀔 때마다 울린다(첫 합성 실측 22곳 — 1.8초마다 띵). 프레임 이름의 컷 번호
+  #    (f-N-i)로 가른다. 사용자 규격: «화면 전환 시» 1종 (ADR-0117).
+  DELAYS=$(python3 -c "
+import json, re
+rows=json.load(open('$W/rows.json'))
+def cid(r):
+    m=re.search(r'f-(\d+)-', str(r.get('frame','')))
+    return m.group(1) if m else str(r.get('frame',''))
+t=0.0; out=[]
+for i, r in enumerate(rows[:-1]):
+    t+=float(r['sec'])
+    if cid(rows[i+1]) != cid(r):
+        out.append(str(int(round(t*1000))))
+print(' '.join(out))")
+  if [ -n "$DELAYS" ]; then
+    NB=0; FC=""; MIXIN="[0:a]"
+    for ms in $DELAYS; do
+      FC="${FC}[1:a]adelay=${ms}|${ms}[s$NB];"
+      MIXIN="${MIXIN}[s$NB]"; NB=$((NB+1))
+    done
+    # normalize=0 — 목소리 레벨을 안 건드린다. 전환음은 짧고 조용해서 얹기만 하면 된다.
+    ffmpeg -y -i "$W/audio.wav" -i "$SFXF" -filter_complex \
+      "${FC}${MIXIN}amix=inputs=$((NB+1)):duration=first:normalize=0[a]" \
+      -map "[a]" -c:a pcm_s16le "$W/audio-sfx.wav" >/dev/null 2>&1 && AMIX="$W/audio-sfx.wav"
+    echo "  ♪ 전환음 ${SFXNAME} × ${NB}곳"
+  fi
+else
+  echo "  ⚠️ 전환음 없음: $SFXF — 무음 경계로 나간다 (ADR-0117)"
+fi
+
 # 🔴 소리를 **영상 길이에 맞춰 채운 뒤** 자른다. apad 없이 -shortest 만 쓰면 소리가 짧을 때
 #    영상이 잘려 착지·CTA 가 통째로 사라진다 (실측 2026-08-23).
-ffmpeg -y -i "$W/video.mp4" -i "$W/audio.wav" -filter_complex "[1:a]apad[a]" \
+ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
   -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -shortest "$DIR/reel.mp4" >/dev/null 2>&1
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
