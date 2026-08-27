@@ -30,6 +30,9 @@ import statistics as st
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from _ref_video import ref_video, missing_msg    # noqa: E402  (경로를 세운 뒤에 부른다)
+
 STEP = 1.0          # 표본 간격(초) — 이보다 짧게 일어난 변화는 gap 이다
 OPEN_SEC = 3.0      # «어떻게 여는가» 구간
 CLOSE_SEC = 3.0     # «어떻게 닫는가» 구간
@@ -151,9 +154,9 @@ def main():
     a = ap.parse_args()
 
     d = pathlib.Path(a.ref)
-    src = d / "source.mp4"
-    if not src.exists():
-        sys.exit(f"❌ {src} 가 없다 — 영상 레퍼런스에만 쓴다")
+    src = ref_video(d)          # 🔴 이름 규칙이 둘이다 — scripts/_ref_video.py 참고
+    if src is None:
+        sys.exit(missing_msg(d))
 
     total = float(probe(src) or 0)
     cuts = cut_times(src)
@@ -232,7 +235,7 @@ def main():
         encoding="utf-8")
 
     md = ["# 비트 타임라인", "",
-          f"> `source.mp4` {total:.1f}초 · 표본 {a.step}초 간격 {len(beats)}개 · 하드 컷 {len(cuts)}개",
+          f"> `{src.name}` {total:.1f}초 · 표본 {a.step}초 간격 {len(beats)}개 · 하드 컷 {len(cuts)}개",
           "> 🔴 이 문서는 **잰 것만** 담는다. 「훅이 세다」 류 판정은 한 줄도 없다 —",
           "> 해석은 `analysis.md` 판정란에서 하고 거기엔 `[본 것]`/`[추론]` 라벨을 붙인다.", "",
           "| 초 | 컷 | 변화 | 들린 말 |", "|---|---|---|---|"]

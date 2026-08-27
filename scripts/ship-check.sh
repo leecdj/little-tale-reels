@@ -100,9 +100,78 @@ then
   if [ -f "$DIR/ambience.mp3" ]; then ok "ambience.mp3 있음"; else
     note "ambience.mp3 없음 — 방 소리 없이 BGM 만 깔린다 (권장: gen-ambience.py)"
   fi
+  # 🔴 **한 화자 구간만 속삭이고 나갔다** (2026-08-27 실측 · 사용자 「스프레이 목소리가
+  #    너무 낮아 너무 소곤소곤해」). TTS 는 테이크마다 낭독을 다시 굴리므로 **한 구간만**
+  #    작게 나오는 일이 생기는데, 그 편은 길이·자막·픽셀·1:1 게이트를 **전부 통과했다** —
+  #    귀로만 잡히는 자리였다. 실측: 스프레이 −32.4dB vs 나머지 다섯 −15.6~−19.4dB.
+  #    👉 구간별 RMS 를 재서 **가장 큰 구간과 9dB 이상 벌어지면 반려**한다. 9dB 는
+  #    실측 정상 구간들의 폭(3.8dB)의 두 배 위이자, 사고 사례(13.1dB)의 아래다.
+  #    사람 화자 하나뿐인 편은 구간이 하나라 이 검사가 조용히 통과한다 — 그게 맞다.
+  python3 - "$DIR" <<'PYA' || FAIL=1
+import glob, os, subprocess, sys
+D = sys.argv[1]
+takes = sorted(glob.glob(os.path.join(D, "voice", "_onetake*.mp3")))
+if len(takes) < 2:
+    print(f"   ✓ 화자 구간 {len(takes)}개 — 구간 간 음량 비교 해당 없음"); raise SystemExit(0)
+
+
+def rms_db(p):
+    # volumedetect 로 잰다 — mean_volume 을 stderr 로 준다
+    out = subprocess.run(["ffmpeg", "-v", "info", "-i", p, "-af", "volumedetect",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    for ln in out.splitlines():
+        if "mean_volume:" in ln:
+            return float(ln.split("mean_volume:")[1].split("dB")[0].strip())
+    return None
+
+
+rows = [(os.path.basename(t).replace("_onetake-", "").replace("_onetake", "전체")[:-4],
+         rms_db(t)) for t in takes]
+rows = [(n, v) for n, v in rows if v is not None]
+if len(rows) < 2:
+    print("   🔺 음량을 못 쟀습니다 — ffmpeg volumedetect 출력이 없습니다"); raise SystemExit(0)
+top = max(v for _, v in rows)
+worst = min(rows, key=lambda r: r[1])
+spread = top - worst[1]
+detail = " · ".join(f"{n} {v:.1f}dB" for n, v in rows)
+if spread >= 9.0:
+    print(f"   ❌ 화자 구간 음량이 {spread:.1f}dB 벌어졌습니다 — 「{worst[0]}」 구간만 "
+          f"속삭이고 나갑니다 ({worst[1]:.1f}dB vs 최대 {top:.1f}dB). {detail}")
+    print(f"      → 그 구간을 다시 구우세요: python3 scripts/gen-voice-onetake.py {D}")
+    print(f"      (물건 화자면 brand/acting-map.json `personas.prop` 이 «크게 또렷하게»를 "
+          f"박아 둡니다 — 그게 빠지면 이 자리가 다시 납니다)")
+    raise SystemExit(1)
+print(f"   ✓ 화자 구간 음량 폭 {spread:.1f}dB (< 9dB) — {detail}")
+PYA
 else
   ok "무성 편 — 베드 계약 해당 없음"
 fi
+
+step "①-4 CTA 화풍이 편과 같나 (2026-08-27 신설)"
+# 🔴 왜 생겼나 — 이 편은 `meta.cast:"3d"` 인데 CTA 만 은행의 **평면 2D** 그림이 나갔다.
+#    본문 열 컷이 실사 3D 인데 마지막 2.5초가 그림책 삽화라 «다른 계정»으로 읽히고,
+#    그 그림은 우비·장화까지 입고 있었다(비 편 잔재). 길이·자막·픽셀 게이트는 전부
+#    통과했다 — 화풍은 «틀린 픽셀»이 아니라 «다른 픽셀»이라 규격으로는 안 걸린다.
+#    👉 `use-cta.sh` 가 남기는 `scenes/.cta-src` 를 읽어 meta.cast 와 맞춰 본다.
+python3 - "$DIR" <<'PYC' || FAIL=1
+import json, os, sys
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+if not (d.get("cta") or {}).get("sec"):
+    print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
+cast = (d.get("meta") or {}).get("cast") or "3d"
+stamp = os.path.join(D, "scenes", ".cta-src")
+if not os.path.exists(stamp):
+    print(f"   ❌ scenes/.cta-src 가 없습니다 — CTA 그림을 은행에서 꺼내지 않았습니다. "
+          f"./scripts/use-cta.sh {D}")
+    raise SystemExit(1)
+got = open(stamp, encoding="utf-8").read().strip().split("\t")
+if got[0] != cast:
+    print(f"   ❌ CTA 화풍이 편과 다릅니다 — 편은 {cast} 인데 꺼낸 그림은 {got[0]} "
+          f"({got[1] if len(got) > 1 else '?'}). ./scripts/use-cta.sh {D} 를 다시 도세요")
+    raise SystemExit(1)
+print(f"   ✓ CTA 화풍 {cast} = 편 화풍 ({got[1] if len(got) > 1 else '?'})")
+PYC
 
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
 # 🔴 mtime 으로는 못 잡는다 — `fit-to-voice.py` 가 storyboard.json 을 쓰므로 항상 대본이 더 새롭다.
@@ -182,6 +251,18 @@ for t in tight:
     print("   🔺", t)
 print("   ✓ 자막 자리와 음성 길이가 일치한다")
 PY
+
+step "①-5 서체가 한 편 안에서 갈리지 않았나 (2026-08-27 신설 · ADR-0089)"
+# 🔴 렌더가 컷마다 헤드리스 크롬을 새로 띄우는데 `document.fonts.ready` 를 안 기다린다.
+#    폰트를 원격에서 `display=swap` 으로 받으면 늦은 프레임만 **대체 서체로 굳는다.**
+#    위험한물건 편 실측: 자막 21장 중 6장이 시스템 고딕이었고 픽셀 게이트는 통과했다.
+python3 "$ROOT/scripts/check-fonts.py" "$DIR" || FAIL=1
+
+step "①-6 컷이 «정지한 구간»에 앉아 있지 않나 (2026-08-27 신설)"
+# 🔴 Kling 은 5초 안에 움직임을 자기 마음대로 배치한다 — 클립마다 죽은 구간이 생기고
+#    `clipFrom` 은 사람이 고르는 숫자였다. 사용자가 같은 편에서 **두 번** 잡아냈다.
+#    `gate-clips.sh` 는 클립을 굽기 전에 도니 볼 수가 없고, 그 뒤로는 아무도 안 잰다.
+python3 "$ROOT/scripts/check-clip-motion.py" "$DIR" || FAIL=1
 
 step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
 # 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,

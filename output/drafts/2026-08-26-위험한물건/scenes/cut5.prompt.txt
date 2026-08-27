@@ -1,0 +1,50 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take ONLY the rendering technique — this shot has no person in it, so take nothing about identity — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette.
+
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+🔴 THE SUBJECT OF THIS SHOT IS AN OBJECT, NOT A PERSON. NO people at all — no child, no
+adult, not even a hand or a shoulder entering the frame. If you are about to draw a person,
+you are drawing the wrong shot.
+
+FRAMING BY NUMBERS (follow exactly):
+· The 순간접착제 stands UPRIGHT in the middle of the picture and is LARGE: its body fills about
+  40-55% of the picture height.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
+  room. NOTHING enters that strip. Anything drawn inside it is destroyed later.
+· The object's face (eyes and mouth) sits between the 32% and 60% height lines.
+· The bottom 25% of the frame holds no face — fill it with the surface it stands on and the
+  room, drawn like any other part of the scene.
+· 🔴 The object is NEVER cut by the left or right edge. It stands whole, with room on both sides.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+
+🔴 THE OBJECT IS AN ACTOR, drawn in two layers that must NOT be blended:
+· ITS BODY is the real thing, rendered photoreally in the 3D technique above — real material
+  (metal, plastic, paper, glass), real weight, real contact shadow on the surface. It keeps
+  its actual shape: do not turn it into a mascot, a plush toy or a rounded cartoon blob.
+· ITS FACE is a FLAT 2D CARTOON drawing sitting ON the body's front surface — large glossy
+  ROUND eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
+  face is painted on, not modelled: it has no depth of its own.
+· 🔴 The face is painted DIRECTLY onto the body's own surface. There is NO oval patch, NO
+  lighter face-plate, NO mask and NO sticker behind it — the body's own colour and material
+  show between and around the eyes and the mouth. If you have drawn a skin-coloured shape
+  behind the features, delete it and paint the features straight onto the body.
+· TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
+· 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
+  wrong, and a photoreal object with a photoreal face is wrong.
+
+SCENE: 낮 책상 위, 창으로 밝은 빛이 들어온다. 흰 라벨이 붙은 작은 순간접착제 튜브 하나가 화면 한가운데 서 있고, 양옆으로 짧은 팔이 나와 있다. 옆에 부러진 나무 장난감 조각 두 개가 놓여 있다. 사람은 화면에 없다.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): cooler light, shadows deepening, contrast rising
+DEPTH — build the frame in three layers so it does not read flat:
+· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a doorframe, another object. It must not cover the face.
+· MIDGROUND: the talking object. This is the sharpest, most saturated layer — the eye lands here.
+· BACKGROUND: the rest of the room, lighter and lower in contrast so the object separates from it.
+· 🔴 THE OBJECT APPEARS EXACTLY ONCE. No second copy, no reflection of it holding a different pose, no row of identical objects.
+COLOUR CONTRAST: the object's own body colour is the anchor. Put its opposite in the shadows or the background nearest it so it lifts off the picture. Never let a large area sit at the same colour and brightness as the object.
+
+BODY: 카메라는 고정이다. 접착제 튜브의 입만 말하듯 벌어지고 닫히기를 반복하고, 중간에 한 번 눈을 깜빡인다. 몸통과 배경은 움직이지 않는다.
+🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. 순간접착제 is the emotional subject, but nobody in this room is furniture:
+· 순간접착제: 눈썹 안쪽이 올라가고 입은 일자로 굳는다 — 두 팔을 서로 떼려는 듯 벌린다
+Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
