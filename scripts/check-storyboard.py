@@ -24,6 +24,7 @@ import argparse
 import glob
 import json
 import os
+import subprocess
 import re
 import sys
 import unicodedata
@@ -801,8 +802,17 @@ def check(folder):
     if bad_seg:
         err.append(f"S5 seg 값이 틀렸다 {bad_seg} — H(훅)·P(약속)·B(본문) 중 하나여야 한다 (§2)")
     elif not SEG_ORDER.match("".join(segs)):
-        err.append(f"S5 구간 순서가 H…→P→B… 가 아니다: {''.join(segs)} "
-                   f"— 훅으로 열고, 약속 한 컷으로 «뭘 보여줄지» 말하고, 본문으로 갚는다 (§2)")
+        # 🔴 **편 단위 예외** — `meta.noPeek` (2026-08-27 · ADR-0097). 이 편들은 약속(P)
+        #    구간이 곧 «연구 예고 컷»이라, 예고를 빼면 P 가 같이 사라진다. 사용자가 예고를
+        #    빼기로 정하면 S5·S22·S61 셋이 한꺼번에 걸리는데 **원인이 하나**다 —
+        #    셋을 따로 물으면 같은 결정을 세 번 묻는 셈이다 (`meta.overLength` 와 같은 장치).
+        #    🔴 P 가 있는데 순서만 틀린 경우는 예외가 아니다 — 그건 진짜 구조 오류다.
+        _np5 = str((meta or {}).get("noPeek") or "").strip()
+        if len(_np5) >= 10 and "P" not in segs:
+            print(f"   🔺 S5 약속(P) 구간이 없습니다 — 편 예외(meta.noPeek): {_np5[:70]}")
+        else:
+            err.append(f"S5 구간 순서가 H…→P→B… 가 아니다: {''.join(segs)} "
+                       f"— 훅으로 열고, 약속 한 컷으로 «뭘 보여줄지» 말하고, 본문으로 갚는다 (§2)")
 
     if cuts:
         h0 = cuts[0]
@@ -1450,7 +1460,14 @@ def check(folder):
         #    실제로 둘을 같이 두니 자리가 겹쳐서 사용자가 「1위는」 컷을 뺐다.
         #    🔴 조건: 예고 컷이 훅·약속 구간에 있어야 한다. 본문 한가운데 있으면 고리가 아니다.
         _peek_lead = any(c.get("rpeek") and c.get("seg") in ("H", "P") for c in cuts)
-        if not _peek_lead and not any(any(k in t for k in toks) for t in lead):
+        # 🔴 `meta.noPeek` 예외 — 위 S5 와 **원인이 같다**(ADR-0097). 고리를 걸던 줄이
+        #    예고 컷의 자막이었으므로 예고를 빼면 고리도 같이 빠진다. 통과시키되 찍어 남긴다:
+        #    리텐션 엔진 하나를 뺀 편이라 다음 편에서 완주율을 볼 근거가 된다.
+        _np22 = str((meta or {}).get("noPeek") or "").strip()
+        _no_loop = not _peek_lead and not any(any(k in t for k in toks) for t in lead)
+        if _no_loop and len(_np22) >= 10:
+            print(f"   🔺 S22 열린 고리가 없습니다 — 편 예외(meta.noPeek): {_np22[:70]}")
+        elif _no_loop:
             err.append(f"S22 열린 고리 없음 — 훅·약속 **자막**에 {' 또는 '.join('«%s»' % t for t in toks)} "
                        f"가 나와야 한다. 페이오프가 **어디 있는지** 미리 알려주는 게 F3 의 리텐션 "
                        f"엔진이다. `{kind}` 는 서열이 아니라 **위치**로 건다 (ADR-0021)"
@@ -1496,8 +1513,20 @@ def check(folder):
         if c.get("rcard"):
             continue
         if _sec > _cut_cap + 0.001:
-            _s40s50.append(f"S40 컷{c.get('n')} 이 {_sec}초 — 컷 상한 {_cut_cap}초다. "
-                       f"컷을 쪼개라 (ADR-0032)")
+            # 🔴 `meta.overLength` 예외 — `S47`·`S66` 과 **같은 장치·같은 문턱**이다
+            #    (2026-08-27 · ADR-0097). 상한 5.04 의 근거는 «Kling 클립 하나가 화면에
+            #    머무는 시간»인데, 정지 그림 편은 클립을 우리가 굽고 길이도 우리가 정한다 —
+            #    그 전제가 없다. 그래도 «한 화면이 오래 멈춰 있다»는 위험은 남으므로
+            #    **초를 찍어 남긴다.**
+            _ovl = str((meta or {}).get("overLength") or "").strip()
+            if len(_ovl) >= 10:
+                print(f"   🔺 S40 컷{c.get('n')} 이 {_sec}초 — 상한 {_cut_cap}초. "
+                      f"편 예외(meta.overLength)가 적혀 있어 통과합니다. "
+                      f"한 화면이 그만큼 멈춰 있습니다")
+            else:
+                _s40s50.append(f"S40 컷{c.get('n')} 이 {_sec}초 — 컷 상한 {_cut_cap}초다. "
+                               f"컷을 쪼개라 (ADR-0032). 길이를 유지하기로 정했다면 "
+                               f"meta.overLength 에 그 이유를 적어라")
         # 🔴 줄 상한은 **자막만 나가는 편에만** 건다. 음성판은 한 줄이 머무는 시간이
         #    «그 줄을 말하는 시간»으로 고정돼서, 상한을 걸면 말이 끝나기 전에 자막이 넘어간다
         #    — S32 가 같은 이유로 음성판을 이미 뺐다(ADR-0018 ③).
@@ -1515,10 +1544,25 @@ def check(folder):
         if c.get("rcard"):      # 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9)
             continue
         cf = float(c.get("clipFrom") or 0)
-        avail = round(CLIP_SEC - cf, 2)
+        # 🔴 **상수가 아니라 파일을 잰다** (2026-08-27 · ADR-0097). `CLIP_SEC` 은 Kling
+        #    산출물 길이인데, 정지 그림 편(`stills-to-clips.sh`)은 클립을 우리가 굽고
+        #    길이도 우리가 정한다(`CLIP_SEC=7.0 … --cut N`). 상수만 보면 **7초짜리 클립을
+        #    두고 「가용 5.04초」라고 반려한다** — 검사기가 거짓말을 한다.
+        #    파일이 없거나 못 재면 옛 동작(상수)으로 떨어진다.
+        _cp = os.path.join(folder, "clips", f"v-{c.get('n')}.mp4")
+        _clip = CLIP_SEC
+        if os.path.exists(_cp):
+            try:
+                _clip = float(subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                     "-of", "csv=p=0", _cp],
+                    capture_output=True, text=True).stdout.strip() or CLIP_SEC)
+            except Exception:
+                _clip = CLIP_SEC
+        avail = round(_clip - cf, 2)
         if float(c.get("sec") or 0) > avail + 0.001:
             err.append(f"S38 컷{c.get('n')}: {c.get('sec')}초인데 클립 가용은 {avail}초 "
-                       f"(클립 {CLIP_SEC}초 − clipFrom {cf}). 슬로모·정지 보정은 폐지됐다 "
+                       f"(클립 {round(_clip, 2)}초 − clipFrom {cf}). 슬로모·정지 보정은 폐지됐다 "
                        f"(ADR-0032 ③) — 자막을 줄이거나 클립을 새로 구워라")
 
     # ── S41. 훅 강도 ── ADR-0034 ②
@@ -2359,7 +2403,14 @@ def check(folder):
     #   자리: 훅(H)·약속(P) 구간. 본문 한가운데 있으면 예고가 아니다.
     #   신설일 이전 재고는 면제(S54·S59·S60 과 같은 장치).
     if _needs_rcard and not any(c.get("rpeek") for c in cuts):
-        if (_episode_date(folder) or PEEK_CUTOFF) >= PEEK_CUTOFF or _slug in RESEARCH_LANDING_OPTIN:
+        # 🔴 `meta.noPeek` — **연구는 두고 예고만 뺀다** (2026-08-27 · ADR-0097).
+        #    `meta.noResearch` 로는 못 한다: 그건 S60 까지 같이 꺼서 «연구 구간이 없는 편»이
+        #    되고, landing=research 와 부딪혀 S60 이 따로 반려한다. 예고만 빼는 손잡이가
+        #    없어서 사용자 결정이 기계에 안 적히던 자리였다.
+        _np61 = str((meta or {}).get("noPeek") or "").strip()
+        if len(_np61) >= 10:
+            print(f"   🔺 S61 예고 컷을 뺍니다 — 편 예외(meta.noPeek): {_np61[:70]}")
+        elif (_episode_date(folder) or PEEK_CUTOFF) >= PEEK_CUTOFF or _slug in RESEARCH_LANDING_OPTIN:
             err.append("S61 예고 컷이 없다 — 연구 구간이 있는 편은 훅·약속에 «선생님 예고» "
                        "컷을 둔다 (`cuts[].rpeek: true` + `rcard: true`). 연구 카드를 흐리게 "
                        "깔고 «영상 끝까지 보시면 …» 한 줄로 무엇을 얻는지 말한다. 연구는 "
