@@ -78,6 +78,14 @@ def main():
         fields = []
         vo = list(c.get("vo") or [])
         keys = [f"컷{n}.vo[{i}]" for i in range(len(vo))]
+        # 🎙 대사별 화자 (2026-08-28 사용자 «각 대사별 누가 말하는지도 나와야지» · ADR-0119 배선).
+        #    음성은 원테이크 한 목소리(ADR-0033·0039)지만 «극 중 화자»는 갈린다:
+        #    연구 컷 = 선생님 · 인용부호 줄 = 인용된 쪽 · 나머지 = 편의 기본 화자.
+        #    귀속은 기계가 확정 못 하므로(S45 사유) 표시용이다 — 틀리면 사람이 책상에서 본다.
+        _base_spk = {"child": "밀리", "parent": str(m.get("casting") or "엄마"),
+                     "dad": "아빠"}.get(str(m.get("speaker") or ""), "밀리")
+        _quote_spk = (str(m.get("casting") or "엄마") if m.get("speaker") == "child"
+                      else "밀리") + " (인용)"
         # 제안이 줄을 늘리면 그 수만큼 칸을 만든다
         extra = [k for k in prop if k.startswith(f"컷{n}.vo[") and k not in keys]
         for k in keys + sorted(extra):
@@ -87,7 +95,11 @@ def main():
             note = f"폭 {width(val)}/{cap}"
             if val != cur:
                 note += f" · 현행: {cur}" if cur else " · 🆕 늘린 줄"
-            fields.append({"key": f"vo[{i}]", "value": val, "max": None, "note": note})
+            _spk = ("선생님" if c.get("rcard")
+                    else _quote_spk if any(q in str(val) for q in '"“”«»')
+                    else _base_spk)
+            fields.append({"key": f"vo[{i}]", "value": val, "max": None,
+                           "note": note, "speaker": _spk})
         # 🔴 연구 컷은 «그림/움직임»이 없다 — 클립을 안 굽고 화면은 연구 카드가 채운다
         #    (ADR-0043·0047). 빈 «그림: … / 움직임: »을 그대로 내보내면 고치는 사람이
         #    «왜 이 자리인지»를 못 읽는다 — copydesk 규약이 요구하는 바로 그 값이다.

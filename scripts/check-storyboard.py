@@ -2588,17 +2588,18 @@ def check(folder):
         #    `meta.noResearch` 로는 못 한다: 그건 S60 까지 같이 꺼서 «연구 구간이 없는 편»이
         #    되고, landing=research 와 부딪혀 S60 이 따로 반려한다. 예고만 빼는 손잡이가
         #    없어서 사용자 결정이 기계에 안 적히던 자리였다.
-        _np61 = str((meta or {}).get("noPeek") or "").strip()
-        if len(_np61) >= 10:
-            print(f"   🔺 S61 예고 컷을 뺍니다 — 편 예외(meta.noPeek): {_np61[:70]}")
-        elif (_episode_date(folder) or PEEK_CUTOFF) >= PEEK_CUTOFF or _slug in RESEARCH_LANDING_OPTIN:
-            err.append("S61 예고 컷이 없다 — 연구 구간이 있는 편은 훅·약속에 «선생님 예고» "
-                       "컷을 둔다 (`cuts[].rpeek: true` + `rcard: true`). 연구 카드를 흐리게 "
-                       "깔고 «영상 끝까지 보시면 …» 한 줄로 무엇을 얻는지 말한다. 연구는 "
-                       "끝에 있는데 3초 시점 시청자는 그게 있다는 걸 모른다 (2026-08-24)")
-    elif any(c.get("rpeek") and c.get("seg") not in ("H", "P") for c in cuts):
-        err.append("S61 예고 컷이 본문(B)에 있다 — 훅·약속 구간에 둬야 «끝까지 볼 이유»가 "
-                   "된다. 본문 한가운데면 그건 예고가 아니라 중간 삽입이다")
+        # ⛔ **예고 요구는 폐지됐다** (2026-08-28 사용자 «연구 예고는 아예 삭제하자» ·
+        #    ADR-0119). 2026-08-24 에 «만들 수 있는 것으로 두면 안 넣는다»로 기계 요구가
+        #    됐지만 실측이 반대로 갔다 — 게시 1위(친구가안놀아준대)가 noPeek 편이었고
+        #    («도입 3.3초를 되찾는다» · 2026-08-26 사용자), 심판도 예고 컷을 «계정 운영자
+        #    어투로 튄다»고 짚었다. 이제 예고는 기본이 아니라 **금지**다(신설일 이후 편).
+        #    🔴 meta.noPeek 는 은퇴가 아니다 — S5(약속 구간 없음)의 편 예외 손잡이로 남는다.
+        for _c61 in cuts:
+            if _c61.get("rpeek") and (_episode_date(folder) or date(2026, 8, 28)) >= date(2026, 8, 28):
+                err.append(f"S61 컷{_c61.get('n')} 이 예고 컷(rpeek)이다 — 연구 예고는 "
+                           f"폐지됐다 (2026-08-28 사용자 확정 · ADR-0119). 훅에서 바로 "
+                           f"사건으로 들어간다. 이 컷을 지우고 번호를 당겨라")
+                break
 
     # ── S58. 훅 문형 기록 ── HOOK-BANK.md (2026-08-21 사용자 «A안» 확정).
     #   훅이 어느 문형에서 왔는지 slug 로 기록해야 게시 실측이 열렸을 때 문형별 성적이
