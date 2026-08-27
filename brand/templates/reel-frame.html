@@ -420,7 +420,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
                    + (m.coverTitleVeil === undefined ? "" :
                         `--cover-ttl-veil:${parseFloat(m.coverTitleVeil)};`)
                    + (m.coverLeadInk === undefined ? "" :
-                        `--cover-lead-ink:${String(m.coverLeadInk)};`);
+                        `--cover-lead-ink:${String(m.coverLeadInk)};`)
+    /* 🔴 `meta.coverLeadScale` — 앞줄«만» 키운다. 뒷줄이 이미 폭 상한에 붙은 편은
+       `coverTitleScale` 로는 못 키운다(넘친다) — 남는 여유가 앞줄에만 있다. */
+                   + (m.coverLeadScale === undefined ? "" :
+                        `--cover-lead-scale:${parseFloat(m.coverLeadScale)};`);
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
       frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}">
