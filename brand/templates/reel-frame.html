@@ -371,7 +371,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     /* 🔴 기본값을 **0** 으로 올린다 (2026-08-27 · 위 «free 가 기본» 과 같은 근거).
        전에는 안 적으면 CSS 기본 .58 이 걸려 사진이 죽었다 — 편마다 0 을 적어야 했고
        그래서 «적은 편만» 사진이 살았다. */
-    const _cs = (m.coverScrim === undefined) ? 0 : parseFloat(m.coverScrim);
+    /* 🔴 기본값을 **0.30** 으로 재확정 (2026-08-27 심야 사용자 확정 · ADR-0115):
+       「친구가(.58 시절)엔 검은 흐림이 있고 위험한4가지(0)엔 없다 — 둘의 **중간 단계**
+       흐림을 항상 모든 섬네일에 적용하자」. 0 과 .58 의 중간 = .30 .
+       편이 meta.coverScrim 으로 여전히 덮어쓸 수 있다 — 기본만 바뀐다. */
+    const _cs = (m.coverScrim === undefined) ? 0.30 : parseFloat(m.coverScrim);
     const _csv = (_cs === null) ? "" :
       ` style="--cover-scrim:rgba(23,19,31,${_cs});--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _cs) * 0.45)})"`;
     /* 🔴 `meta.coverStyle: "band"` — 커버를 **본문 프레임 구조**로 만든다 (2026-08-27
