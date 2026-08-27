@@ -1,0 +1,278 @@
+{
+  "slug": "2026-08-27-여권사진",
+  "title": "여권 사진",
+  "ref": {
+    "url": "https://www.instagram.com/reel/RefPost0014/",
+    "shortcode": "RefPost0014",
+    "account": "benchmark_w",
+    "likes": null,
+    "comments": null,
+    "engagement": null,
+    "duration": 21.617,
+    "caption": "When your passport photo LOOKS nothing like you"
+  },
+  "meta": {
+    "silent": true,
+    "subtitles": 0,
+    "dialogue": 0,
+    "cta": 0,
+    "research": 0,
+    "style": "3D",
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "note": "1:1 실측 이식 — 컷 경계는 scripts/analyze-reel.sh 값 그대로다. 표준 릴스 파이프라인(storyboard.json)을 타지 않는다."
+  },
+  "cast": {
+    "엄마": "주인공. 현실 = 헝클어진 쪽머리 + 구겨진 노란 가디건. 여권 사진 = 정갈한 갈색 웨이브 + 여민 노란 가디건 + 민트 원피스 (= 우리 캐릭터 시트 그대로)",
+    "아기 밀리": "생후 10개월. 적갈색 곱슬 + 노란 우비 + 빨간 부츠 (시그니처 유지 · 2026-08-27 사용자 확정)",
+    "심사관": "우리 캐스팅이 아니다. 30대 남성 출입국 심사관, 파란 제복. 아빠와 닮게 그리지 않는다"
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "start": 0.0,
+      "end": 1.43,
+      "dur": 1.43,
+      "beat": "훅 — 하품",
+      "scene": "심사대 와이드. 지친 엄마가 아기 밀리를 안고 다가온다. 크게 하품한다",
+      "emotion": "탈진",
+      "sfx": [
+        {
+          "t": 0.1,
+          "what": "공항 앰비언스 (안내방송 · 웅성거림)"
+        },
+        {
+          "t": 0.35,
+          "what": "하품 숨소리"
+        }
+      ],
+      "motion": "A tired mother stands at an airport counter holding her baby. ONLY her mouth opens slowly into one huge yawn while her eyes squeeze shut, and her free hand drifts up toward her mouth too late. Her feet and shoulders stay planted. She does NOT walk away, does NOT turn around. The baby on her hip stays still and awake. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 2.0,
+        "rate": 1,
+        "why": "하품이 2.0~3.4초에 있다. 앞부터 쓰면 «하품 직전»만 나온다"
+      }
+    },
+    {
+      "n": 2,
+      "start": 1.43,
+      "end": 3.13,
+      "dur": 1.7,
+      "beat": "장치 공개",
+      "scene": "카운터 위 손 클로즈업. 여권을 놓고 펼친다 → 사진면에 «공식 엄마»가 나타난다",
+      "emotion": "낙차",
+      "sfx": [
+        {
+          "t": 1.5,
+          "what": "여권이 카운터에 놓이는 툭"
+        },
+        {
+          "t": 2.05,
+          "what": "종이 넘김"
+        },
+        {
+          "t": 2.25,
+          "what": "🔴 반짝 — 사진 리빌 강조음"
+        }
+      ],
+      "motion": "Two hands on a counter open a closed navy passport booklet, and the page turns over to reveal a portrait photograph on the right page. The motion is only the cover and page opening. No faces enter the frame. The passport does NOT slide or spin. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 2.6,
+        "rate": 1,
+        "why": "여권이 2.5초에 열리기 시작해 3.5초에 사진이 보인다. 앞부터 쓰면 «닫힌 여권»만 나온다 — 이 편의 장치가 화면에서 사라진다"
+      }
+    },
+    {
+      "n": 3,
+      "start": 3.13,
+      "end": 6.17,
+      "dur": 3.04,
+      "beat": "의심",
+      "scene": "심사관 클로즈업. 여권 ↔ 엄마를 번갈아 본다. 한쪽 눈썹이 올라간다",
+      "emotion": "의심",
+      "sfx": [
+        {
+          "t": 3.2,
+          "what": "시선 이동 «휙» ×2 (3.20 · 3.95)"
+        },
+        {
+          "t": 4.8,
+          "what": "정적 — 앰비언스만"
+        }
+      ],
+      "motion": "A uniformed officer holding an open passport slowly raises ONLY his eyes from the page to look straight ahead, and one eyebrow pushes up while the other pulls down. His head barely moves and his body, shoulders and hands stay planted. He does NOT turn around and does NOT lower the passport. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 0.6,
+        "rate": 1,
+        "why": "시선이 1.0~2.5초에 올라온다. 살짝 뒤로 밀어 낙차를 컷 가운데 둔다"
+      }
+    },
+    {
+      "n": 4,
+      "start": 6.17,
+      "end": 7.67,
+      "dur": 1.5,
+      "beat": "들켰다",
+      "scene": "엄마 클로즈업. 입을 오므리고 눈이 커진다. 아기 밀리는 카메라를 보고 방긋",
+      "emotion": "민망",
+      "sfx": [
+        {
+          "t": 6.25,
+          "what": "🔴 «띵» 얼어붙는 포인트음"
+        },
+        {
+          "t": 7.1,
+          "what": "아기 옹알이 한 음절"
+        }
+      ],
+      "motion": "A mother holding a baby reacts: her eyes stretch wide open and slide sideways, her lips squeeze into a small tight pout, and her shoulders lift toward her ears. At the same time the baby's mouth opens into a big delighted grin and both little fists come up. Neither of them moves from the spot. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 1.6,
+        "rate": 1,
+        "why": "입 오므림·아기 웃음이 1.5초 이후다"
+      }
+    },
+    {
+      "n": 5,
+      "start": 7.67,
+      "end": 9.37,
+      "dur": 1.7,
+      "beat": "정적",
+      "scene": "와이드 대치. 둘 다 안 움직인다. 엄마가 시선을 피한다",
+      "emotion": "어색",
+      "sfx": [
+        {
+          "t": 7.7,
+          "what": "귀뚜라미 / 정적 강조 (한 번만)"
+        },
+        {
+          "t": 8.9,
+          "what": "벽시계 초침"
+        }
+      ],
+      "motion": "A mother and an officer face each other across a counter and almost nothing happens. She slowly turns her face away and down, and one hand comes up to touch the loose hair at her temple. ONLY her head and that one hand move. The officer stays completely motionless. Nobody walks. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 1.8,
+        "rate": 1,
+        "why": "고개를 돌려 머리를 만지는 게 2.0초 이후다. 앞은 아직 마주 보고 있다"
+      }
+    },
+    {
+      "n": 6,
+      "start": 9.37,
+      "end": 14.43,
+      "dur": 5.06,
+      "beat": "반격 — 현장 화장",
+      "scene": "엄마가 가방을 뒤진다 → 립스틱 → 마스카라 → 머리를 푼다. 아기 밀리는 어깨에서 잠들었다",
+      "emotion": "결심",
+      "sfx": [
+        {
+          "t": 9.4,
+          "what": "가방 지퍼 · 뒤지는 소리"
+        },
+        {
+          "t": 9.9,
+          "what": "🔴 여기서 비트 있는 음악 시작 (~120BPM)"
+        },
+        {
+          "t": 10.4,
+          "what": "립스틱 뚜껑 «딸깍»"
+        },
+        {
+          "t": 11.9,
+          "what": "마스카라 «싹싹»"
+        },
+        {
+          "t": 13.4,
+          "what": "머리 푸는 «후욱»"
+        }
+      ],
+      "motion": "A mother pulls her arm out of an open handbag and does her make-up at the counter without putting the sleeping baby down: she brings a lipstick up to her mouth and paints her lips, then lifts a mascara wand to her lashes, then reaches up and shakes her hair loose from its bun so it falls around her shoulders. Continuous, purposeful, one action flowing into the next. Her feet stay planted and she never turns around. The baby stays asleep on her shoulder the whole time. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 0.0,
+        "rate": 0.9881,
+        "why": "화장 전 구간이 통째로 쓰인다. 5.06초 자리에 5.0초를 맞춘다"
+      }
+    },
+    {
+      "n": 7,
+      "start": 14.43,
+      "end": 15.17,
+      "dur": 0.74,
+      "beat": "변신 완료",
+      "scene": "리빌. 정갈한 웨이브 + 여민 노란 가디건. 여권 사진과 똑같은 미소",
+      "emotion": "당당",
+      "sfx": [
+        {
+          "t": 14.43,
+          "what": "🔴 «샤랄랑» 반짝임 + 음악 뚝 (한 박 정적)"
+        }
+      ],
+      "motion": "A woman with her hair down slowly lifts her chin and a bright closed-lip smile spreads across her face, her eyes coming up to look straight forward. ONLY her head and her expression move. The sleeping baby against her does not move. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 3.2,
+        "rate": 1,
+        "why": "미소가 3.0~3.5초에 온다. 리빌 컷이라 여기를 놓치면 변신이 안 보인다"
+      }
+    },
+    {
+      "n": 8,
+      "start": 15.17,
+      "end": 18.03,
+      "dur": 2.86,
+      "beat": "인정",
+      "scene": "심사관 이중 확인 → 눈이 커진다 → 피식 웃는다 → 여권을 내민다",
+      "emotion": "항복",
+      "sfx": [
+        {
+          "t": 15.25,
+          "what": "«휙» 이중 확인"
+        },
+        {
+          "t": 16.45,
+          "what": "🔴 «띵» 납득음"
+        },
+        {
+          "t": 17.25,
+          "what": "여권 도장 «쿵»"
+        }
+      ],
+      "motion": "An officer looks up from a passport: his eyes open wide, both eyebrows lift, and a small crooked closed-lip smile breaks across his face as he extends his arm and holds the closed passport out toward the camera. His body stays behind the counter and he does NOT stand up or turn around. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 1.2,
+        "rate": 1,
+        "why": "눈이 커지고 웃는 게 1.5초 이후다"
+      }
+    },
+    {
+      "n": 9,
+      "start": 18.03,
+      "end": 21.6,
+      "dur": 3.57,
+      "beat": "퇴장",
+      "scene": "여권을 받고 만족한 미소. 아기 밀리를 안고 걸어 나가며 살짝 돌아본다",
+      "emotion": "승리",
+      "sfx": [
+        {
+          "t": 18.1,
+          "what": "여권 받는 «사락»"
+        },
+        {
+          "t": 18.6,
+          "what": "캐리어 바퀴 구르는 소리 (끝까지)"
+        },
+        {
+          "t": 20.65,
+          "what": "🔴 마무리 «톡» + 음악 페이드아웃"
+        }
+      ],
+      "motion": "A woman wheeling a suitcase with a sleeping baby on her shoulder walks slowly away from the camera deeper into the hall, and as she goes she turns her head back over her shoulder and a small smug closed-lip smile appears. She keeps walking away the whole time — she never comes back toward the camera and never stops. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
+      "clip": {
+        "ss": 2.25,
+        "rate": 0.7815,
+        "why": "클립 앞 2초에 머리가 다시 묶여 있다(모델이 «머리 푸는» 동작을 넣었다). 이미 푼 상태인 뒤 구간만 쓰고, 2.79초를 3.57초로 늘린다"
+      }
+    }
+  ]
+}
