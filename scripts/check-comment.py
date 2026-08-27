@@ -234,11 +234,17 @@ def _norm(s: str) -> str:
     return re.sub(r"[\s«»\"“”'’,.!?…·]", "", s)
 
 
-def cross_check(docs: list[tuple[str, str]]) -> list[str]:
-    """docs = [(편이름, 첫댓글 본문)] → 두 편 이상에 나타나는 문장을 보고한다."""
+def cross_check(docs: list[tuple[str, str, str]]) -> list[str]:
+    """docs = [(편이름, 어느 면, 본문)] → 두 편 이상에 나타나는 문장을 보고한다.
+
+    «어느 면»은 caption | comment 다 — 첫 댓글이 폐지되면서(ADR-0087) 고백이 캡션으로
+    옮겨 갔고, 옛 편은 아직 첫 댓글에 있다. 둘을 한 통에 넣고 본다: 같은 말을 옛 편의
+    첫 댓글과 새 편의 캡션에서 두 번 하는 것도 똑같이 중복이다.
+    """
     where: dict[str, list[str]] = {}
     text: dict[str, str] = {}
-    for name, body in docs:
+    for name, surface, body in docs:
+        name = f"{name}({surface})"
         for s in re.split(r"(?<=[.?!])\s+|\n", body):
             s = s.strip()
             if not s or s.startswith("#"):
@@ -264,7 +270,7 @@ def main() -> int:
         folders.extend(sorted(glob.glob(f))) if any(c in f for c in "*?[") else folders.append(f)
 
     bad = 0
-    corpus: list[tuple[str, str]] = []
+    corpus: list[tuple[str, str, str]] = []
     for d in folders:
         d = d.rstrip("/")
         if not os.path.isdir(d):
@@ -273,26 +279,51 @@ def main() -> int:
         #    릴스가 전부 카드뉴스로 잡힌다**(2026-08-20 병합 검증 중 발견). 카드뉴스 규칙 A2 가
         #    릴스 캡션에 잘못 걸려서 멀쩡한 편이 실패로 뜬다.
         #    커밋되는 대본 파일로 가른다: 릴스=storyboard.json · 카드뉴스=slides.json
-        kind = "reel" if os.path.exists(os.path.join(d, "storyboard.json")) else "cardnews"
+        # 🔴 **모르면 «카드뉴스»로 떨어뜨리지 않는다** (2026-08-27 · ADR-0087).
+        #    옛 판은 `storyboard.json` 이 없으면 무조건 카드뉴스였다. 그래서 대본 파일이
+        #    없는 편(무자막 릴스 — 자막이 0줄이라 storyboard 를 안 쓴다)이 카드뉴스로 잡혀
+        #    **A2(「훅부는 질문 1줄」)가 릴스 캡션에 걸렸다.** 멀쩡한 원고가 반려됐다.
+        #    2026-08-20 에 같은 병을 한 번 고쳤는데(그때는 `reel.mp4` 로 갈랐다) 판정을
+        #    «둘 중 하나»로 둔 채 고쳐서 반쪽만 나았다. 셋째 칸을 만든다.
+        if os.path.exists(os.path.join(d, "storyboard.json")) \
+                or os.path.exists(os.path.join(d, "compose.sh")):
+            kind = "reel"
+        elif os.path.exists(os.path.join(d, "slides.json")):
+            kind = "cardnews"
+        else:
+            kind = "unknown"      # 형식 전용 규칙을 안 건다 — 추측하느니 안 본다
         name = os.path.basename(d)
         errs: list[str] = []
         warns: list[str] = []
 
         cap_p = os.path.join(d, "caption.txt")
         if os.path.exists(cap_p):
-            e, w = check_caption(open(cap_p, encoding="utf-8").read(), kind, name)
+            _cap = open(cap_p, encoding="utf-8").read()
+            e, w = check_caption(_cap, kind, name)
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
+            # 🔴 **중복 검사가 조용히 죽는 걸 막는다** (2026-08-27 · ADR-0087).
+            #    B3 중복 검사는 `comment.txt` 만 먹었다. 첫 댓글이 폐지되면 먹이가 0이 되고,
+            #    검사는 «실패»가 아니라 **헛돈다** — 게이트가 사라진 걸 아무도 모른다
+            #    (CLAUDE.md §9 가 세 번 겪은 병이다). 고백이 캡션으로 옮겼으니 먹이도 옮긴다.
+            #    🔴 서명 블록(구분선 «—» 아래)은 편마다 **글자까지 같으므로** 반드시 뺀다.
+            #    안 빼면 모든 편 쌍이 중복으로 잡혀 검사가 통째로 쓸모없어진다.
+            _hook = re.split(r"^\s*—\s*$", _cap.strip(), maxsplit=1, flags=re.M)[0].strip()
+            if _hook:
+                corpus.append((name, "caption", _hook))
 
+        # 🔴 **첫 댓글은 폐지됐다** (2026-08-27 사용자 확정 · ADR-0087 이 ADR-0038 을 갈음).
+        #    없는 게 정상이다. 옛 편에는 남아 있으므로 있으면 여전히 검사하되,
+        #    새로 쓰지 말라고 경고한다 — 규격이 바뀐 걸 모르고 또 쓰는 걸 막는다.
         com_p = os.path.join(d, "comment.txt")
         if os.path.exists(com_p):
             _body = open(com_p, encoding="utf-8").read()
-            corpus.append((name, _body))
+            corpus.append((name, "comment", _body))
             e, w = check_comment(_body, name)
             errs += [f"comment · {x}" for x in e]
             warns += [f"comment · {x}" for x in w]
-        else:
-            errs.append("comment.txt 가 없다 — 첫 댓글은 선택이 아니다 (ADR-0038)")
+            warns.append("comment.txt 가 있다 — 첫 댓글은 2026-08-27 에 폐지됐다 "
+                         "(ADR-0087). 옛 편이면 그대로 두고, 새 편이면 내용을 캡션으로 옮긴다")
 
         if errs:
             bad += 1

@@ -315,10 +315,27 @@ BGM 더킹을 확인하며 앞 구간만 쟀다(−30.5 / −20.4dB). 「대사�
 ### ① 그림은 `gen-scenes.sh` 로만 굽는다 — 참조를 손으로 넣지 않는다
 
 ```bash
-python3 scripts/scene-prompt.py output/drafts/{slug}     # 프롬프트
-./scripts/gen-scenes.sh        output/drafts/{slug}      # 그림 (참조 자동 부착)
-./scripts/gen-scenes.sh        output/drafts/{slug} --cut 4 --end-only   # 한 장 먼저
+python3 scripts/scene-prompt.py  output/drafts/{slug}    # 프롬프트
+python3 scripts/check-prompts.py output/drafts/{slug}    # 🔴 관문 (gen-scenes 가 자동으로도 부른다)
+./scripts/gen-scenes.sh          output/drafts/{slug}    # 그림 (참조 자동 부착)
+./scripts/gen-scenes.sh          output/drafts/{slug} --cut 4 --end-only   # 한 장 먼저
 ```
+
+🔴 **`check-prompts.py` 는 굽는 명령 안에 묶여 있다** (2026-08-27 신설). 「굽기 전에
+프롬프트를 읽어라」를 지시로 두면 안 읽는다 — 위험한물건 편이 최종 7장에 **15장**을 구웠고
+(배수 2.1 · $X) 그중 **4장이 읽었으면 0원에 막혔을 것**이었다. 관문이 보는 것:
+
+| | 무엇을 잡나 | 실측 사고 |
+|---|---|---|
+| **P1** | «사람 없음» 장면에 사람 지시(`MILLI is the subject`·`CAST`) | 물건 컷 프롬프트가 밀리를 요구했다 — 구웠으면 7장 전부 버렸다 |
+| **P2** | 비 없는 장면의 우비·장화 | 프롬프트가 자기와 싸웠다(CAST 가 「비 올 때만」) — 2장 버림 |
+| **P3** | 2컷 이상 나오는 배우가 `meta.props` 에 없다 | 밀리 옷이 세 컷 세 벌 — 2장 버림 |
+| **P4** 🔺 | 상품 셋 이상인데 「민무늬」가 없다 | 세제 캡슐에 「hesive」 글자가 박혔다 |
+| **P5** | 프롬프트가 대본보다 낡았다 | 파생이 옛것 (CLAUDE.md §9) |
+| **P6** 🔺 | `face` 가 감정 이름이다(부위가 없다) | 삽질방지 ⑩ |
+
+🔴 **편을 관통하는 것은 첫 장 굽기 전에 `meta.props` 에 박는다** — 의상·머리·소품 상태.
+`scene-prompt.props_block()` 이 모든 컷에 `CONTINUITY` 로 주입한다. P3 이 기계로 요구한다.
 
 🔴 재고 4편 58장 중 **40장(69%)이 참조 없이** 그려져 있었다. 마트편은 16장 중 10장이 0이라
 밀리와 엄마가 **다른 배우가 됐다.** 프롬프트의 CAST 는 «글»이고 참조는 «그림»이다 —
@@ -855,7 +872,7 @@ python3 scripts/make-caption.py output/drafts/{slug}
 | `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
 | `caption.txt` | 게시 캡션 | **첫 두 줄이 한마디**다 (2026-08-17 신설) |
-| `comment.txt` | 첫 댓글 질문 | 게시 직후 본인이 첫 댓글로 단다 |
+| ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. 그 내용(고백·질문)은 **캡션 안**으로 들어간다. 🔴 자막이 없는 편은 **연구도 캡션이 진다** |
 
 ⚠️ SRT 타이밍은 **대본 계획값**이다 — 실제 클립 길이와 다를 수 있으니 CapCut에서 맞춘다.
 

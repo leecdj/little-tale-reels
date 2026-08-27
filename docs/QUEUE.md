@@ -11,6 +11,7 @@
 |-----|---------|-----|------|
 | https://www.instagram.com/reels/RefPost0008/ | 2026-08-27 | 사용자 지정 · @benchmark_af 「아빠 배터리가 0%에서 100%로」 (좋아요 N) · 🔴 **구조만이 아니라 편 전체를 1:1 이식**하라는 지시(«완전히 동일하게 100% 동일하게 우리 캐릭터를 넣어서») · 자막 0줄 · 대사 0줄 · CTA 0장 — **효과음이 대본인 무자막 편** | 제작됨 → `output/drafts/2026-08-27-충전완료` |
 | https://www.instagram.com/p/RefPost0021/ | 2026-08-26 | 사용자 지정 · @benchmark_m 「부부 배터리 %」 캐러셀 6장 (좋아요 N · 참여율 0.0075) · **릴스 칸** — 대사·구성 그대로 가되 화풍은 우리 것 + 연구 카드 추가 (사용자 지시) | 제작 |
+| https://www.instagram.com/reel/RefPost0005/ | 2026-08-26 | 사용자 지정 · @benchmark_r 「신생아한테 절대 하면 안 되는 행동 5가지」 (좋아요 N · 참여율 0.0261) · **물건이 1인칭으로 말하는 장치** 이식 · 내용은 4~8세로 교체 | 제작됨 → `output/drafts/2026-08-26-위험한물건` |
 | https://www.instagram.com/reels/RefPost0017/ | 2026-08-25 | 사용자 지정 · 「찐으로 행복한 아이가 하는 행동 5가지」 반전 프레이밍 (좋아요 N · 댓글 N) | 분석됨 |
 | https://www.instagram.com/reel/RefPost0019/ | 2026-08-25 | @benchmark_aa · 편집 효과 튜토리얼 (좋아요 N · 댓글 N · 참여율 1.345) · **모션 어휘 적재용** — 릴스를 만들지 않는다 | 적재됨 → [MOTION-KIT.md](MOTION-KIT.md) |
 | https://www.instagram.com/reels/RefPost0003/ | 2026-08-25 | @benchmark_ag · 「딸 키우는 아빠들 울컥하는 순간 5가지」 (좋아요 N · 참여율 0.0943) · 사용자 지정 재생성 | 분석됨 |

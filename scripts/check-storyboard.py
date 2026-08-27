@@ -443,7 +443,17 @@ CAUSAL_MARKERS = ("아서", "어서", "라서", "니까", "때문에", "려고",
 # **줄 끝**에서만 인과로 센다: 「혼날 것 같으면 / 먼저 아니라고 해요」
 # 🔴 «~이면» 과 양보 «~고도/~어도» 도 인과다 (2026-08-22). 「어제 됐던 방법이면」·
 #    「멈추라는 말을 듣고도」 가 목록에 없어 사용자 문장이 반려됐다.
-CAUSAL_TAIL_RE = re.compile(r"(으면|하면|되면|보면|나면|가면|오면|기면|르면|이면|고도|어도|아도)$")
+# 🔴 2026-08-26 — **꼬리 고정(`$`)을 걷고 «지면·와서» 를 넣었다.** 사용자가 다시 쓴 자막
+#    셋이 전부 이 규칙에 반려됐는데, 셋 다 인과가 **있었다**:
+#      · 「얼굴에 뿌려지면」          → 「지면」이 목록에 없었다(「기면」만 있었다)
+#      · 「눈에 들어가면 위험해요」     → 「가면」은 목록에 있지만 **줄 끝이 아니라** 못 잡았다
+#      · 「터지면 세제가 나와서」       → 「지면」 + 「와서」(ㅗ+ㅏ 축약) 둘 다 없었다
+#    2026-08-22 에 「까 봐」를 넣은 것과 **같은 이유**다 — 목록이 문법을 이기면 안 된다.
+#    게이트가 사용자 원고를 반려하면 틀린 건 게이트다.
+#    대가: 꼬리 고정을 걷으면 「~하면 안 돼요」 같은 금지문도 통과한다. 다만 S39 는
+#    **이유 컷만** 보므로(금지는 호명 컷에 있다) 실제 노출은 좁다. 넓힌 걸 적어 둔다.
+CAUSAL_TAIL_RE = re.compile(r"(으면|하면|되면|보면|나면|가면|오면|기면|지면|르면|이면"
+                            r"|와서|고도|어도|아도)")
 
 # ── F3 골격 넷 (ADR-0021) ──────────────────────────────────────────────
 # 🔴 **고르는 기준은 «그 서열·순서가 실재하는가»** 다. 없는 순서를 매기면 우리가 만든 서열이고
@@ -599,27 +609,52 @@ _COUNT_UNIT = "가지|개|번|단계|마디|줄|문장|말"
 COUNT_RE = re.compile(rf"(?:\d+|{_KO_NUM})\s*(?:{_COUNT_UNIT})|TOP\s*\d+|\d+\s*$", re.I)
 
 # CTA 는 이야기 밖 엔드카드다 — 권위는 ADR-0009 이고 §5 자막 1종의 대상이 아니다.
-# 🔴 **착지가 North Star 로 바뀌었다** (2026-08-27 사용자 「cta문구 바꿨잖아 … 규칙이
-#    적용이 안 된 건가?」). 안 된 게 맞다 — ADR-0074 가 **캡션·첫 댓글의 착지**를
-#    바꾸면서 「ADR-0009 의 두 블록을 갈음한다」고 적었는데, **릴스 CTA 카드의 이 상수는
-#    그대로 남아 있었다.** 게다가 S16 이 «토씨 변경 금지»로 잠그고 있어서, 사용자가
-#    고쳐도 계약이 되돌렸다. 한 결정이 두 산출물 중 하나에만 닿은 자리다.
-#    바꾼 이유는 ADR-0074 와 같다: **링크 유도보다 North Star 각인을 먼저 둔다.**
-#    🔴 CLAUDE.md 의 「North Star 를 말로 집어넣지 않는다」와 안 부딪힌다 — 그건
-#    **본문·장면**의 규칙이고 여기는 이야기 밖 엔드카드다(ADR-0074 가 같은 판단을 적었다).
-# 🔴 **정본은 «위험한물건» 편이다** (2026-08-27 사용자 「그 영상이 best practice 니까
-#    다 통일되도록」). 같은 날 두 세션이 이 상수를 **따로** 바꿨다 — 내 판은
-#    「…동화를 만드는 아이로.//Little Tale, 곧 만나요. 🌙」였다. 둘 다 사용자
-#    확정이었지만 정본이 이긴다. 링크 유도를 지키면서 North Star 를 앞에 두는 형태다.
-SOFT_OLD = "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
-SOFT = "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
-# 🔴 **날짜로 가른다** (정본에서 가져옴). 상수만 바꾸면 재고 **7편이 한꺼번에** S16 에서
-#    떨어진다 — 실측으로 확인했다(미워·거짓말·깜깜한방·말안듣는게·친구가안놀아준대·
-#    울컥하는순간·잘크는신호). 문구를 바꾸는 것과 **이미 나간 편을 반려하는 것**은 다른
-#    일이다. 첫 새 문구 편이 2026-08-26-위험한물건이고 재고는 전부 8/25 이전이다.
-SOFT_SWITCH = date(2026, 8, 26)
-FOLLOW = "팔로우하고 받기"
-PROMISE_PHRASE = "매일 밤 한 장"
+# 🔴 **soft 문구가 갈렸다 — 날짜로 가른다** (2026-08-27 · ADR-0088 · 사용자 지시).
+#    ADR-0009 §4 는 «전 편 동일»을 요구하므로 한 편만 고치면 여기서 반려된다. 실제로
+#    사용자가 이 문구 변경을 두 번 지시했는데 두 번 다 안 남았고, 원인이 그것이었다 —
+#    편의 대본을 고쳐도 상수가 이기고, 상수를 고치면 재고 7편이 한꺼번에 떨어진다.
+#    👉 재고는 옛 문구로 통과시키고 신작만 새 문구를 요구한다. S54·S58 의 소급 면제와
+#    같은 장치다. **바꾼 날 이후 편은 새 문구로 «전 편 동일»이 계속 성립한다.**
+# 🔴 **강제되는 문구는 «이력»으로 둔다** (2026-08-27 · ADR-0088 일반화).
+#
+#    사고: `SOFT` 를 사용자 지시로 바꿨더니 **재고 7편이 한꺼번에 S16 에서 떨어졌다**
+#    (미워·거짓말·깜깜한방·말안듣는게아니에요·친구가안놀아준대·울컥하는순간·잘크는신호).
+#    ADR-0009 §4 의 「전 편 동일」이 구현에서 «영구 동결»이 돼 있었다 — 편을 고치면
+#    상수가 이기고, 상수를 고치면 이미 나간 편이 전부 반려된다.
+#    같은 날 d4 세션이 상수만 고쳐 **한 시간 넘게 그 상태로 밀려 있었다.**
+#
+#    🔴 축이 둘이다: **«문구를 바꾸는 것»과 «이미 나간 편을 반려하는 것»은 다른 일이다.**
+#    「전 편 동일」이 지키려는 건 «피드에서 편마다 다르게 보이지 않는 것»이고, 그건
+#    **앞으로 나갈 편**에 대한 요구다. 지나간 편은 이미 그 자리에서 일관됐다.
+#
+#  👉 문구마다 **[(언제부터, 무엇)]** 목록을 둔다. 아래로 갈수록 옛것이다.
+#     바꿀 때는 맨 위에 한 줄을 더한다 — 재고는 자기 날짜의 값으로 계속 통과한다.
+#     🔴 이 장치는 **내려가는 상한**에도 필요하다(d4 관찰 2026-08-27): 상한을 올리면
+#     재고가 안 떨어져서 아무 일도 안 나지만, **내리는 날** 같은 사고가 난다.
+#     문구가 아닌 규격을 좁힐 때도 여기와 같은 모양을 쓴다.
+def _dated(history, folder):
+    """편 날짜에 맞는 값. history = [(date, value)] · 최신이 위."""
+    d = _episode_date(folder) or history[0][0]
+    for since, value in history:
+        if d >= since:
+            return value
+    return history[-1][1]
+
+
+SOFT_HISTORY = [
+    (date(2026, 8, 26),
+     "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."),
+    (date(2026, 1, 1),
+     "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."),
+]
+FOLLOW_HISTORY = [(date(2026, 1, 1), "팔로우하고 받기")]
+PROMISE_HISTORY = [(date(2026, 1, 1), "매일 밤 한 장")]
+
+# 🔴 아래 셋은 «지금 값»이다 — 검사는 `_dated()` 로 **편 날짜의 값**을 본다.
+#    다른 스크립트가 import 해서 쓰는 이름이라 남긴다(가장 최신 = history[0]).
+SOFT = SOFT_HISTORY[0][1]
+FOLLOW = FOLLOW_HISTORY[0][1]
+PROMISE_PHRASE = PROMISE_HISTORY[0][1]
 
 
 def cap_lines(cut):
@@ -1152,6 +1187,19 @@ def check(folder):
 
     # ── S22. F3 정보성 리스트 ── 순위·이름표·열린 고리 (§6 F3 · 2026-08-17) ────────
     if fmt == "F3":
+        # 🔴 **판을 안 그리는 편은 «판과 맞추는» 규칙이 성립하지 않는다** (2026-08-26 · ADR-0082 ③).
+        #    `meta.listPanel: "off"` 는 이미 `check-render.py`·`scene-prompt.py` 가 아는 값인데
+        #    이 계약만 몰랐다 — CLAUDE.md §9 ③ 「렌더가 아는 종류와 검사기가 아는 종류가 갈려
+        #    검사기가 헛돈다」의 그 자리다. 두 규칙의 근거가 둘 다 판이다:
+        #      · S24-c(서수) — 「판은 눈이 보고 서수는 귀가 듣는다」
+        #      · S26-b(호명=판 글귀) — 「판과 대사가 두 벌이면 맞춰봐야 해서 어렵다」
+        #    판이 없으면 볼 눈도, 맞출 두 벌도 없다. 규칙을 만든 전제가 바뀌면 그 규칙을
+        #    같이 본다(삽질방지 ⑰).
+        #    🔴 실측 근거: 벤치마크 RefPost0005 는 리스트 판이 **없고** 서수도 **말하지 않는다** —
+        #    항목이 바뀌는 신호가 «말하는 물건이 바뀌는 것» 자체다(「저 향수인데요」→「저 물티슈인데요」).
+        #    서수를 억지로 끼우면 그 신호가 서수와 겹쳐 두 벌이 된다.
+        #    `label` 은 그대로 요구한다 — 판에 안 그려도 항목 식별·S22 순서 판정이 쓴다.
+        _panel_off = str(meta.get("listPanel") or "").strip() == "off"
         kind = meta.get("listKind") or LIST_KIND_DEFAULT
         if kind not in LIST_KINDS:
             err.append(f"S22 meta.listKind={kind!r} — {LIST_KINDS} 중 하나다 (ADR-0021). "
@@ -1322,7 +1370,9 @@ def check(folder):
             # 「5위, 극단적인 표현 쓰기」라고 **말한다**. 판은 눈이 보고 서수는 귀가 듣는다.
             # 사용자 지시(2026-08-22): 「첫째 둘째 셋째도 말로 할 거야」.
             # 서수 낱말은 골격을 따른다 — rank 는 «N위», list 는 «첫째/둘째/셋째».
-            if _idx == 0 and not ORDINAL_RE.match(ls[0]):
+            if _panel_off:
+                pass            # 판이 없는 편 — 서수를 요구하지 않는다 (위 _panel_off 주석)
+            elif _idx == 0 and not ORDINAL_RE.match(ls[0]):
                 err.append(f"S24-c 컷{c.get('n')} 호명이 서수로 시작하지 않는다: {ls[0]!r} — "
                            f"«{ordinal_word(kind, c.get('rank'), len(pair))}, » 로 열어라. "
                            f"판은 눈이 보고 서수는 귀가 듣는다 (D3-a · ADR-0044)")
@@ -1416,7 +1466,7 @@ def check(folder):
         _first_of = {}
         for c in ranked:                      # ranked = rank 를 가진 컷 전부(항목당 여러 컷)
             _first_of.setdefault(c.get("rank"), c)
-        for rk, c in sorted(_first_of.items()):
+        for rk, c in sorted(_first_of.items() if not _panel_off else []):
             lab_flat = re.sub(r"\s+", "", str(c.get("label") or ""))
             _vo_raw = "".join(
                 v if isinstance(v, str) else (v or {}).get("text", "")
@@ -1714,7 +1764,20 @@ def check(folder):
         _h = (len(_secs) + 1) // 2                 # 앞 절반(홀수면 앞이 하나 더)
         _front = sum(_secs[:_h]) / _h
         _back = sum(_secs[_h:]) / max(1, len(_secs) - _h)
-        if _back > _front + 0.001:
+        # 🔴 **이식편은 리듬도 «주어진 것»이라 안 덮는다** (2026-08-26 · ADR-0082 ④).
+        #    S50 의 전제는 「뒤로 갈수록 짧아져야 텐션이 오른다」인데, 벤치마크
+        #    RefPost0005 의 항목 길이를 재니 **5.07 → 8.40 → 8.40 → 8.23초**로
+        #    뒤가 오히려 **길다**(컷 경계 실측: 8.40/13.47/21.87/30.27/38.50).
+        #    그 편은 좋아요 N 로 «터진 것»이고 사용자가 「구조도 대사도 완전히 동일」을
+        #    지시했다 — 우리 가속 규칙으로 덮으면 이식할 것이 남지 않는다.
+        #    🔴 범위를 `meta.benchmark` 가 있는 편으로 좁힌다 — S12 가 쓰는 것과 같은 열쇠고
+        #    같은 논지다(ADR-0062 · 「형식은 고른 게 아니라 주어졌다」). 통째로 열면
+        #    가속 규칙을 폐기하는 것이지 예외를 두는 게 아니다.
+        #    실패가 아니라 **경고**로 남긴다 — 안 보이게 만들면 다음 편이 조용히 늘어진다.
+        if _back > _front + 0.001 and meta.get("benchmark"):
+            print(f"   🔺 S50 본문 뒤 절반이 앞보다 깁니다 (앞 {_front:.2f}초 · 뒤 {_back:.2f}초) — "
+                  f"이식편이라 통과합니다. 원본도 뒤가 길었습니다(5.07→8.40→8.40→8.23초)")
+        elif _back > _front + 0.001:
             _s40s50.append(f"S50 본문 뒤 절반이 앞보다 길다 (앞 {_front:.2f}초 · 뒤 {_back:.2f}초) — "
                        f"뒤로 갈수록 짧아져야 텐션이 오른다. 뒤쪽 자막을 줄여라 "
                        f"(훅·약속은 안 센다 — 여는 자리라 리듬이 다르다)")
@@ -1800,6 +1863,22 @@ def check(folder):
     #    컷에서 집을 자리가 없었다. `{"밀리": "…", "엄마": "…"}` 로 배우를 집는다.
     #    파생은 그대로 기본이다 — 이건 여전히 덮어쓰기 자리다.
     CAST = ("밀리", "엄마", "아빠", "토리", "오냐")
+    # 🔴 **말하는 물건은 «편 단위 캐스팅»이다** (2026-08-26 · ADR-0082). 고정 배우 5명은
+    #    `brand/assets/character/README.md` 가 정본이고 편을 가로질러 같아야 한다 — 그게
+    #    피드가 한 계정으로 읽히는 이유다(ADR-0007). 그런데 벤치마크 이식으로 들어온
+    #    «물건이 1인칭으로 말하는» 포맷의 배우는 **편마다 갈린다**(이 편은 곰인형·실내화·
+    #    알림장·간식통, 다음 편은 다른 물건). README 에 넣으면 정본이 편마다 늘어나고,
+    #    안 넣으면 S30 이 물건 얼굴을 통째로 반려한다 — 그래서 편이 자기 배우를 선언한다.
+    #    🔴 `DESIGN-STANDARD §6` 「사물 정물 금지」와 안 부딪힌다: 금지 대상은 **정물**이고
+    #    이 물건들은 눈썹·입·팔을 가지고 연기한다(ADR-0035 가 요구하는 그것이다).
+    #    🔴 **이름이 `props` 가 아니라 `propCast` 인 이유** (2026-08-26 · 굽기 직전에 잡았다):
+    #    `scene-prompt.py` 의 `props_block()` 이 **이미 `meta.props` 를 쓴다** — 뜻이 다르다
+    #    (「밀리는 장화 한 짝만 신었다」처럼 편을 관통하는 **연속 소품·상태 문자열**).
+    #    같은 열쇠에 리스트를 넣으면 `str([...])` 이 되어 **모든 그림 프롬프트에
+    #    「['스프레이', '순간접착제', …]」가 조용히 박힌다.** 안 터지고 틀리는 자리라
+    #    (CLAUDE.md §9) 먼저 심은 뜻을 살리고 새 것에 다른 이름을 준다.
+    _props = tuple(str(p).strip() for p in (meta.get("propCast") or []) if str(p).strip())
+    CAST = CAST + _props
     for c in cuts:
         motion = str(c.get("motion") or "").strip()
         for key in ("face", "faceStart"):
@@ -2300,6 +2379,17 @@ def check(folder):
                       f"rank {_payoff}({'1위' if _lk == 'rank' else '마지막'})다. 훅이 못박은 자리를 "
                       "«모르는 것»으로 갚아야 ①②도 산다 (SUBSTANCE.md D2)")
 
+    # 🔴 **편 단위 연구 예외** — `meta.noResearch` 에 «왜»를 10자 이상 적으면 그 편만 연구
+    #    구간 없이 간다 (2026-08-26 사용자 지시 「이번꺼는 연구 없애자」 · ADR-0082 ②).
+    #    `meta.overLength`(S47)와 같은 장치·같은 문턱이다. 빈 문자열은 예외가 아니다 —
+    #    이유가 파일에 남아야 한다.
+    #    🔴 정의가 여기 있는 이유: S59(착지)·S60(연구 구간)·S61(예고 컷) **셋이 같이** 이 값을
+    #    본다. S60 자리에 두면 S59 가 아직 없는 이름을 읽는다.
+    #    🔴 규칙을 지우지 않는 이유: 연구 카드는 «그 편의 볼 이유»가 아니라 **계정의 전문성
+    #    서명**이다(ADR-0046). 기본값이 계속 «넣는다»여야 하고, 지우면 다음 편이 소리 없이 빠진다.
+    _no_res = str((meta or {}).get("noResearch") or "").strip()
+    _no_res_ok = len(_no_res) >= 10
+
     # ── S59. 열린 착지는 의무다 ── (2026-08-21 사용자 재확정 — «모든 릴스에, 부모가
     #   둘 다 말은 되는 질문에 선택하게». 규칙 18 «토론 없는 편을 내지 않는다»가 문서에만
     #   있어 실행이 어겼다(거짓말 편 체리나무 재설계 때 resolved 로 닫음) — 기계로 승격.
@@ -2322,6 +2412,15 @@ def check(folder):
     _slug = unicodedata.normalize("NFC", os.path.basename(os.path.normpath(folder)))
     _res_land = (_slug in RESEARCH_LANDING_OPTIN
                  or (_episode_date(folder) or RESEARCH_CUTOFF) >= RESEARCH_CUTOFF)
+    # 🔴 **연구를 뺀 편은 착지도 연구가 겸할 수 없다** (2026-08-26 · ADR-0082 ②). S59 는
+    #    「착지 = 연구 구간」이라 연구가 있다는 전제 위에 서 있다. `meta.noResearch` 로 연구를
+    #    뺀 편에서 이 규칙만 살아 있으면 **어느 landing 도 통과하지 못한다** — research 는
+    #    S60 이 모순으로 잡고, 나머지는 S59 가 잡는다. 규칙을 만든 전제가 바뀌면 그 규칙을
+    #    같이 본다(삽질방지 ⑰). 이때 갈 곳은 `resolved` 다: `compose-reel.sh` 의 `_land()` 가
+    #    open 이 아닌 착지에 0.0 을 줘서 **착지 카드가 안 붙고**, 착지 문구는 마지막 컷 자막이
+    #    흡수한다 — 꼬리에 CTA 만 남는 원본 구조와 같아진다.
+    if _no_res_ok:
+        _res_land = False
     if _res_land and landing != "research":
         err.append(f"S59 landing={landing} — 착지는 **연구 구간이 겸한다** (ADR-0055). "
                    f"투표 카드는 폐지됐다. landing 을 research 로 두고 landQ·landChoices·"
@@ -2340,6 +2439,13 @@ def check(folder):
         _fmt in ("F1", "F2", "SC")
         and (_episode_date(folder) or date(2026, 8, 23)) >= date(2026, 8, 23)
     )
+    # `_no_res` · `_no_res_ok` 는 S59 앞에서 이미 읽었다 (셋이 같이 본다 — 그쪽 주석 참고).
+    if _no_res_ok and land_research:
+        err.append(f"S60 meta.noResearch 가 적혀 있는데 landing=research 다 — 착지를 연구에 "
+                   f"맡기면서 연구를 빼는 건 모순이다. 착지를 resolved·open 으로 바꿔라: {_no_res[:40]}")
+    elif _no_res_ok:
+        print(f"   🔺 S60·S61 연구 구간을 뺍니다 — 편 예외(meta.noResearch): {_no_res[:70]}")
+        _needs_rcard = False
     # 🔴 `landing == "research"` 면 경고가 아니라 **실패**다 (ADR-0055 §4) — 착지를
     #    연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다. 다른 형식에서는 그대로 경고다.
     _s60 = err.append if land_research else (lambda m: print("   🔺 " + m))
@@ -2429,15 +2535,17 @@ def check(folder):
             err.append("S16 R5(연재형)는 SC 시트콤 전용이다 — F1~F3 은 R1~R4 로테이션 (ADR-0037)")
         if "다음 편" not in cta.get("promise", ""):
             err.append("S16 R5 promise 에 «다음 편» 예고가 없다 — 연재형의 정체성 문구다 (REEL-CTA-VARIANTS R5)")
-    elif cta.get("promise", "").count(PROMISE_PHRASE) != 1:
-        err.append(f"S16 promise에 '{PROMISE_PHRASE}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
-    if cta.get("follow") and cta["follow"] != FOLLOW:
-        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {FOLLOW!r}")
+    elif cta.get("promise", "").count(_dated(PROMISE_HISTORY, folder)) != 1:
+        err.append(f"S16 promise에 '{_dated(PROMISE_HISTORY, folder)}'이 정확히 한 번 있어야 한다 "
+                   f"(ADR-0009 §3)")
+    _flw = _dated(FOLLOW_HISTORY, folder)
+    if cta.get("follow") and cta["follow"] != _flw:
+        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {_flw!r}")
     if cta.get("soft"):
-        _want = (SOFT if (_episode_date(folder) or SOFT_SWITCH) >= SOFT_SWITCH else SOFT_OLD)
+        _want = _dated(SOFT_HISTORY, folder)
         if cta["soft"] != _want:
             err.append(f"S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다. "
-                       f"이 편이 써야 할 것: {_want!r}")
+                       f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: {_want!r}")
     for k in ("title", "promise", "follow", "soft"):
         for hit in hapnida(cta.get(k)):
             err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")

@@ -50,6 +50,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      `//` 가 없으면 통째로 뒷줄이 된다 — 재고 편이 안 깨진다.
      🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
   const ttl = buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
+     쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
+     일도 안 일어난다(CSS 기본 16.1cqw = 399px). 상한 23.7cqw — 그 위는 그림을 덮는다. */
+  if (m.ttlBand) {
+    document.getElementById("stage").style.setProperty(
+      "--ttl-pad", parseFloat(m.ttlBand) + "cqw");
+  }
 
   /* 🔴 **커버 제목과 상단 띠 제목은 다른 글이다** (2026-08-19 사용자 지시:
      「이거는 훅 제목만 말하는 거야, 영상 상단은 그대로 둬」).

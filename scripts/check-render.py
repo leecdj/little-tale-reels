@@ -177,6 +177,18 @@ TTL_SAFE_TOP = 108            # 인스타 릴스 상단 UI 안전선 (108 최소
 #    padding-top 10cqw(108) + lead 4.6×1.24(62) + main 9.5×1.16(119) + 1.2cqw(13) ≈ 302).
 #    정수리(R11-13)가 이 위면 띠가 머리를 깎는다 — `scene-prompt.py` 정수리 22% 와 계약 관계.
 TTL_BAND_BOTTOM = 399
+# 🔴 **편이 띠를 키우면 이 값도 같이 움직인다** (2026-08-27 · `meta.ttlBand`).
+#    한쪽만 고치면 R11-13(정수리가 띠 밑인가)이 **헛돈다** — 띠는 내려왔는데 검사는
+#    옛 아랫변을 본다. `brand/reel-frame.css` 의 `--ttl-pad` 와 계약 관계다.
+#    산식: 띠높이 = padding_top(cqw × 10.8) + 225  ← 잉크 아래 고정분(lead+main+pad)
+CQW = 1080 / 100.0
+
+
+def ttl_band_bottom(meta):
+    v = (meta or {}).get("ttlBand")
+    if not v:
+        return TTL_BAND_BOTTOM
+    return int(round(float(v) * CQW + 225))
 TTL_BG = (0x17, 0x13, 0x1F)   # `--reel-ttl-bg` 와 계약 관계. 자막과 같은 잉크색, 다른 형태다
 
 # ══ 리스트 판 — F3 정보성 리스트 전용 (2026-08-17 · REEL-GRAMMAR §6 F3) ═════
@@ -270,6 +282,11 @@ COVER_OVERLAY = "f-covov.png"
 #    릴스 탭 실측(눈금 커버 1장 게시)이 끝나면 여기에 그 값이 추가된다.
 COVER_SAFE_Y = (420, 1500)
 COVER_EDGE = 24   # 잉크가 좌우 이 안쪽에 닿으면 이미 프레임 밖으로 넘쳐 잘린 것이다
+# 🔴 제목 «잉크»는 밝기가 아니라 **브랜드 색**으로 찾는다 (2026-08-27 · 아래 cover_ink).
+TTL_LEAD_RGB = (0xF5, 0xC5, 0x42)   # brand/reel-frame.css --reel-ttl-lead (앞줄 금색)
+TTL_EM_RGB = (0xEC, 0x70, 0x51)     # brand/tokens.css --accent 코랄 (==강조==)
+TTL_INK_TOL = 12                    # 좁게 — 넓히면 살색·나무색이 걸린다(±26 실측)
+TTL_INK_ROW = 30                    # 한 줄에 이만큼 모여야 «획»이다
 
 
 def bg_of(path):
@@ -299,7 +316,30 @@ def cover_ink(a):
     """
     if a.shape[2] == 4 and int(a[:, :, 3].min()) < 250:
         return a[:, :, 3] >= ALPHA_ON
-    return a[:, :, :3].max(axis=2) >= 200
+    # 🔴 **밝기 대신 브랜드 색** (2026-08-27 · 위 문단이 «쓸 수 없다»고 적어 둔 자리를 고친다).
+    #    사용자가 커버를 «띠 없이 장면 위에 제목»(`coverStyle:"free"` · `coverScrim:0` —
+    #    「커버 사진 흐리게 하지마」)으로 바꾸자 이 마스크가 **사진의 밝은 벽·창을 글자로
+    #    읽어** bbox 가 y0~1919 로 나왔고, **그리드 안에 있는 제목을 밖이라고 반려했다**
+    #    (실측: 실제 제목 잉크 y1285~1491). 위 docstring 이 예고한 그 병이 실제로 났다.
+    # 👉 제목 색으로 찾는다 — 앞줄 금색 `--reel-ttl-lead` · 강조 코랄 `--accent`.
+    #    허용 ±12 로 좁게 잡는다(±26 에서 살색·나무색이 걸렸다). 한 행에 30화소 이상
+    #    모여야 «획»으로 세어 사진 잡음 한두 점을 버린다.
+    #    색이 하나도 없는 제목(앞줄·강조 없는 흰 한 줄)만 옛 밝기 자로 되돌아간다 —
+    #    그 경우는 배경이 불투명 네이비 띠라 밝기로도 안 헷갈린다.
+    rgb = a[:, :, :3]
+
+    def _near(c):
+        return ((np.abs(rgb[:, :, 0] - c[0]) <= TTL_INK_TOL)
+                & (np.abs(rgb[:, :, 1] - c[1]) <= TTL_INK_TOL)
+                & (np.abs(rgb[:, :, 2] - c[2]) <= TTL_INK_TOL))
+
+    ink = _near(TTL_LEAD_RGB) | _near(TTL_EM_RGB)
+    if ink.sum() < TTL_INK_ROW:
+        return rgb.max(axis=2) >= 200
+    # 획 문턱 — 행·열 양쪽에 걸어야 가로 검사(COVER_EDGE)도 잡음에 안 흔들린다
+    keep_r = ink.sum(axis=1) >= TTL_INK_ROW
+    keep_c = ink.sum(axis=0) >= TTL_INK_ROW
+    return ink & keep_r[:, None] & keep_c[None, :]
 
 
 def cover_faults(a, name):
@@ -450,12 +490,23 @@ def check_scene_layout(folder):
     fails = []
     # 🔴 판을 안 그리는 편(`meta.listPanel: "off"`)은 이 검사 자체가 성립하지 않는다 —
     #    얼굴이 «판 위»여야 한다는 요구인데 판이 없다 (2026-08-25 사용자 확정 「판 빼고」).
+    # 🔴 **2026-08-27 정정 — 통째로 반환하면 R11-13 이 조용히 안 돈다.**
+    #    위 문단은 맞다: 판이 없으면 «얼굴이 판 위여야 한다»(R11-9)가 성립하지 않는다.
+    #    그런데 여기서 `return` 하면 **띠 검사(R11-13)까지 같이 죽는다** — R11-13 은 자기
+    #    주석에 「판(R11-9)과 **별개 축**이다 — 판 없는 편·onCall 밖 컷에도 띠는 있다」고
+    #    적혀 있다. 규칙의 말과 코드가 갈려 있었던 것이다(CLAUDE.md §9 — 실패가 아니라 헛돌기).
+    #    🔴 실측으로 잡혔다: `2026-08-26-위험한물건`(listPanel off · 띠를 481px 로 키운 편)에서
+    #    엄마 머리 1,838픽셀이 y381 로 띠 아랫변 위에 있는데 검사가 **통과**라고 했다.
+    #    띠를 키우는 편이 생기면서 위험이 커진 자리라 더 위험하다.
+    #    → 반환하지 않고 **판 검사만** 끈다. 빈 집합이면 `_n9 in set()` 이 항상 False 라
+    #      `_check_panel` 이 꺼지고, `_check_milli` 로 도는 R11-9(배우)·R11-13(띠)은 산다.
+    _panel_off = False
     _sj = os.path.join(folder, "storyboard.json")
     if os.path.exists(_sj):
         try:
             if str(((json.load(open(_sj, encoding="utf-8")).get("meta") or {})
                     .get("listPanel") or "")) == "off":
-                return fails
+                _panel_off = True
         except (OSError, ValueError):
             pass
     sdir = os.path.join(folder, "scenes")
@@ -480,6 +531,7 @@ def check_scene_layout(folder):
     #    **대본이 그 컷에 밀리를 부를 때만** 본다 — 아빠 단독 클로즈업(울컥 cut13)처럼
     #    밀리가 «설계상 없는» 장면을 «배우가 바뀌었다»로 오진하지 않는다.
     _panel_cuts9, _milli_cuts9, _insert_cuts9 = None, set(), set()
+    _d9 = {}          # 🔴 try 안에서만 두면 로드 실패 시 아래 R11-13 이 NameError 로 죽는다
     try:
         _d9 = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
         for _c in _d9.get("cuts") or []:
@@ -518,6 +570,8 @@ def check_scene_layout(folder):
                             if not _c.get("rcard") and _c.get("rank")}
     except (OSError, ValueError, KeyError):
         _panel_cuts9, _milli_cuts9, _insert_cuts9 = None, set(), set()
+    if _panel_off:
+        _panel_cuts9 = set()      # 판 검사만 끈다 — 위 주석 참고
     for name in sorted(os.listdir(sdir)):
         if not (name.startswith("cut") and name.endswith(".png")) or "-a." in name:
             continue
@@ -567,17 +621,19 @@ def check_scene_layout(folder):
         #    판(R11-9)과 별개 축이다 — 판 없는 편·onCall 밖 컷에도 띠는 있다.
         #    수용 파일: scenes/cutN.r11-13.accept (R11-9 와 같은 철학 — 빈 파일 무효).
         _top = int(rows[0])
-        if _top < TTL_BAND_BOTTOM:
+        # 🔴 편이 `meta.ttlBand` 로 띠를 키웠으면 아랫변도 같이 내려간다 (2026-08-27)
+        _band = ttl_band_bottom((_d9 or {}).get("meta") or {})
+        if _top < _band:
             _acc13 = os.path.join(sdir, name.replace(".png", ".r11-13.accept"))
             try:
                 _acc13_why = open(_acc13, encoding="utf-8").read().strip()
             except OSError:
                 _acc13_why = ""
             if len(_acc13_why) >= 10:
-                print(f"   🔺 R11-13 {name}: 정수리 y{_top} < 띠 아랫변 y{TTL_BAND_BOTTOM} 이지만 "
+                print(f"   🔺 R11-13 {name}: 정수리 y{_top} < 띠 아랫변 y{_band} 이지만 "
                       f"**수용 파일**이 있다 — {_acc13_why[:80]}")
             else:
-                fails.append(f"R11-13 {name}: 정수리가 y{_top} — 제목 띠 아랫변 y{TTL_BAND_BOTTOM} 보다 "
+                fails.append(f"R11-13 {name}: 정수리가 y{_top} — 제목 띠 아랫변 y{_band} 보다 "
                              f"위다. **띠가 머리를 깎는다.** 장면을 정수리 26% 선으로 다시 뽑아라 "
                              f"(scene-prompt.py 2026-08-25). 띠를 얹어 머리가 온전함을 확인했다면 "
                              f"scenes/{name.replace('.png', '.r11-13.accept')} 에 근거를 적어라")
