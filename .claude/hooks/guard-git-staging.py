@@ -9,6 +9,14 @@
      내 파일만 짚어 add 해도 남이 스테이징해 둔 것까지 같이 커밋된다(재현 확인).
      `git commit -- <파일들>` 은 인덱스를 건드리지 않고 그 경로만 커밋한다.
 
+🔴 **병합·체리픽·되돌리기 중에는 커밋을 안 막는다** (2026-08-27 실측):
+  그 상태의 커밋은 **인덱스 전체를 담는 것이 정의**다 — git 이 `git commit -- <경로>` 를
+  아예 거부한다(`fatal: cannot do a partial commit during a merge`). 그래서 옛 판에서는
+  훅이 `git commit` 을 막고, 훅이 시킨 대안은 git 이 막아 **길이 둘 다 없었다.**
+  세션은 훅이 안 보는 `git merge --continue` 로 돌아갔다 — 즉 막지도 못하면서 길만
+  없앤 가드였다. «쓸어담기»는 여기서 일어나지 않는다(병합 인덱스는 내가 고른 게 아니라
+  병합 결과다). 대신 그 자리는 `warn-merge-owner.py` 가 «이게 네 병합이 맞나»로 본다.
+
 판정 불가(따옴표 미종결·jq 실패 등)는 통과시킨다 — 이건 보안 경계가 아니라 위생 가드라
 세션을 벽돌로 만드는 쪽이 더 나쁘다.
 """
@@ -51,6 +59,32 @@ def add_pathspecs(args):
             continue
         paths.append(tok)
     return paths
+
+
+# 🔴 병합 계열 상태 — 여기서는 «부분 커밋»이라는 선택지가 없다.
+#    `rebase-merge`/`rebase-apply` 도 같이 본다: `git rebase --continue` 로 가는 중간
+#    커밋도 경로를 못 준다.
+_MERGE_MARKS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD",
+                "rebase-merge", "rebase-apply")
+
+
+def in_merge(cwd):
+    """이 체크아웃이 병합·체리픽·되돌리기·리베이스 중인가. 판정 불가면 False."""
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "--git-dir"],
+            cwd=cwd, capture_output=True, text=True, timeout=5,
+        )
+    except Exception:
+        return False
+    if proc.returncode != 0:
+        return False
+    gitdir = proc.stdout.strip()
+    if not gitdir:
+        return False
+    if not os.path.isabs(gitdir):
+        gitdir = os.path.join(cwd, gitdir)
+    return any(os.path.exists(os.path.join(gitdir, m)) for m in _MERGE_MARKS)
 
 
 def staged_files(cwd):
@@ -97,6 +131,8 @@ def main():
         elif sub == "commit":
             if any(tok == "--" for tok in args):
                 continue                      # 경로를 명시한 형태 — 이게 권장형이다
+            if in_merge(cwd):
+                continue                      # 병합 계열 — 부분 커밋이 애초에 불가능하다
             staged = staged_files(cwd)
             if not staged:
                 continue                      # 인덱스가 비었으면 쓸어담을 게 없다
