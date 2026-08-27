@@ -194,12 +194,16 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
      인용이 떠 있는데 라벨만 「이야기」라고 말하고 있었다.
      🔴 자격·경력·기관은 여전히 안 쓴다(「전문가·상담사·10년 경력」). 「선생님」은
      한국어의 존칭 호칭으로 남기고, 권위는 라벨이 아니라 **카드의 출처**가 든다. */
+  /* 🔴 학술 지면의 문법 (2026-08-28 사용자 «지어내진 않더라도 더 연구처럼 보이게» ·
+     ADR-0120): FIGURE 라벨과 REF. 표기는 «우리 지면의 번호 매김»이라 지어내는 값이
+     아니다 — 수치·표본은 여전히 meta.research(EXTERNAL-FACTS 적재분)만 쓴다. */
+  var fig = (bars || rws || stp) ? '<div class="fig"><span>FIGURE 1</span></div>' : "";
   return '<div class="rcard"><div class="rcin">' +
     '<div class="jr"><b></b><span>' + esc(R.journal || "") + "</span></div>" +
     '<div class="q">' + esc(R.q || "").replace(/\n/g, "<br>") + "</div>" +
-    (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
+    (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task + fig +
     '<div class="body">' + bars + rws + stp + "</div>" +
-    '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
+    '<div class="src"><span class="rl">REF.</span>' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
         /* 🔴 **3D 흉상으로 간다** (2026-08-25 사용자 확정 · ADR-0064).
        오전에 3D 를 끼웠다가 2D 로 되돌린 적이 있다. 되돌린 이유는 «화풍»이 아니라
        **그 3D 가 마음에 안 들어서**였다(사용자 정정). 다시 구우면서 세 가지를 고쳤다:

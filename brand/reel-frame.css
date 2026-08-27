@@ -602,7 +602,7 @@
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
-.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFFFF;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
   padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
   /* 🔴 한글은 낱말 안에서 끊지 않는다 — 보드가 좁아지자 «말한 / 다» 로 갈라졌다. */
@@ -622,7 +622,9 @@
   padding:1cqw 2.4cqw;align-self:flex-start}
 .rcard .jr b{width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--reel-accent)}
 .rcard .jr span{font-family:var(--font-display);font-size:2.25cqw;letter-spacing:.12em;color:#8E837A}
-.rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;margin-bottom:1.8cqw}
+/* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
+.rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
+  margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
 .rcard .q::after{content:"";display:block;width:13cqw;height:.85cqw;border-radius:99px;
   background:linear-gradient(90deg,#F0855F,#E15A31);margin-top:1.9cqw}
 .rcard .tiles{display:flex;gap:2cqw;margin:2.6cqw 0 4.2cqw}
@@ -643,7 +645,14 @@
 .rcard .bar .vl{flex:0 0 auto;white-space:nowrap;font-family:var(--font-display);
   font-size:4.6cqw;color:#D65A34;line-height:1.05}
 .rcard .bar.mute .vl{font-size:3.2cqw;color:#A79C92}
-.rcard .track{height:5cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
+/* FIGURE 라벨 — 번호 매김은 우리 지면의 것, 수치는 원장의 것 (ADR-0120) */
+.rcard .fig{display:flex;align-items:center;gap:2.2cqw;margin-bottom:-1cqw}
+.rcard .fig span{font-family:var(--font-display);font-size:2.1cqw;letter-spacing:.22em;
+  color:#B9AEA2}
+.rcard .fig::after{content:"";flex:1;height:.22cqw;background:#EDE4D8}
+/* 트랙에 25% 눈금 — 축이 있으면 그래프가 «그림»이 아니라 «측정»으로 읽힌다 */
+.rcard .track{height:5cqw;border-radius:99px;overflow:hidden;
+  background:linear-gradient(90deg,#E7DFD4 0 .35cqw,transparent .35cqw) 0 0/25% 100% repeat-x,#F0EAE2}
 .rcard .track em{display:block;height:100%;border-radius:99px;
   background:linear-gradient(90deg,#F0855F,#E15A31)}
 .rcard .bar.mute .track em{background:#CFC6BB}
@@ -706,9 +715,12 @@
 .rcard .task p b{color:#3F3730}
 .rcard .src{flex-shrink:0;margin-top:3.2cqw;padding-top:2cqw;border-top:1px solid #EDE6DC;
   font-size:1.95cqw;color:#AFA69D;line-height:1.45;
+
   /* 🔴 선생님(.tchr)이 카드 오른쪽 아래 모서리에 겹친다 — 출처가 그 밑에 깔리지
      않게 오른쪽을 비워 둔다 (2026-08-28 실측: 마지막 줄이 선생님·카드 변에 잘림) */
   padding-right:16%}
+.rcard .src .rl{font-family:var(--font-display);letter-spacing:.18em;color:#C4BAAE;
+  margin-right:1.4cqw}
 
 /* 🔴 입 모션 프레임 — **입만** 오려낸 투명 프레임이다 (2026-08-22).
    처음엔 선생님을 통째로 얹었더니 실측 diff 가 얼굴이 아니라 **몸 전체**(635,846~1080,1427)
