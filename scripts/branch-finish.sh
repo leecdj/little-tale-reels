@@ -37,17 +37,66 @@ if [ "$BR" = "main" ] || [ "$BR" = "HEAD" ]; then
   echo "❌ 지금 브랜치가 $BR 입니다 — main 에 직접 올리지 않습니다"; exit 1
 fi
 
-# ── ① 안 커밋된 것부터 ──────────────────────────────────────────────
-if [ -n "$(git status --porcelain)" ]; then
-  echo "🔺 커밋 안 된 변경이 있습니다:"
-  git status --short | head -12
+# ── ⓪ origin 을 먼저 당긴다 ────────────────────────────────────────
+#    ① 이 «내 범위»를 재려면 origin/main 이 최신이어야 한다. fetch 는 읽기 전용이라
+#    되돌릴 것이 없다 — 되돌리기 어려운 일(push)은 여전히 판정 «뒤»(⑤)다.
+echo "▶ origin 을 당깁니다"
+git fetch origin --prune
+
+# ── ① 안 커밋된 것 — **이 브랜치가 만진 범위만 본다** ───────────────
+# 🔴 왜 좁혔나 (2026-08-27 실측):
+#    예전 코드는 `git status --porcelain` **전체**가 비어야 통과시켰다. 그런데 이
+#    레포는 세션이 여럿이라 워킹 트리가 **늘 더럽다**(§커밋 위생 1·2). 내 4파일을
+#    전부 커밋하고 불렀는데 **남의 untracked 20개**(`brand/assets/fonts/`,
+#    `data/shorts/*.json`, `data/youtube/*.json`) 때문에 멈췄고, 안내는
+#    「커밋하고 다시 부르세요」였다 — 그건 §커밋 위생 1 이 **금지한** 짓이다.
+#    그래서 사람이 fetch→PR 상태→push→도달 검증→PR 을 손으로 밟았다(PR #60).
+#    **규칙 8(«끝» = push + PR)을 기계로 세우려던 가드가 규칙 8 을 지키려는 사람을 막았다.**
+#    👉 되돌릴 수 있는 상태(커밋 안 됨)를 되돌릴 수 없는 상태(PR 못 엶)로 바꾸지 않는다.
+#
+# «내 것»의 정의 둘 — 이 둘만 막는다:
+#   ⓐ 이 브랜치가 만진 경로(`origin/main...HEAD`)의 미커밋 변경 → 원래 의도가 이것이다
+#   ⓑ **staged** 된 것 전부 — 이 인덱스에 올린 건 누가 봐도 이 세션이 올린 것이다
+#      (§커밋 위생 1 이 «남의 파일은 add 하지 마라»니까, staged 면 내 것이다)
+# 나머지는 **보여만 주고 지나간다** — 남의 것을 내가 커밋할 수도, 지울 수도 없다.
+LT_TMP="$(mktemp -d "${TMPDIR:-/tmp}/lt-finish-$$-XXXXXX")"
+trap 'rm -rf "$LT_TMP"' EXIT
+
+SCOPE=()
+if git rev-parse --verify -q origin/main >/dev/null; then
+  # 🔴 NUL 로 읽는다 — 이 레포는 편 폴더가 전부 한글이라 공백/따옴표 사고가 «항상»이다(§9)
+  while IFS= read -r -d '' f; do SCOPE+=("$f"); done \
+    < <(git -c core.quotePath=false diff -z --name-only origin/main...HEAD)
+else
+  echo "🔺 origin/main 을 모릅니다 — 범위를 못 재서 staged 된 것만 봅니다"
+fi
+
+git -c core.quotePath=false status --porcelain | LC_ALL=C sort -u > "$LT_TMP/all"
+: > "$LT_TMP/mine"
+if [ ${#SCOPE[@]} -gt 0 ]; then
+  git -c core.quotePath=false status --porcelain -- "${SCOPE[@]}" >> "$LT_TMP/mine"
+fi
+grep '^[MADRCU]' "$LT_TMP/all" >> "$LT_TMP/mine" || true          # ⓑ staged
+LC_ALL=C sort -u "$LT_TMP/mine" -o "$LT_TMP/mine"
+LC_ALL=C comm -23 "$LT_TMP/all" "$LT_TMP/mine" > "$LT_TMP/others"
+
+if [ -s "$LT_TMP/mine" ]; then
+  echo "❌ **이 브랜치가 만진 파일**에 안 커밋된 변경이 있습니다:"
+  head -12 "$LT_TMP/mine" | sed 's/^/   /'
   echo "   🔴 이대로 밀면 **이 변경은 안 올라갑니다.** 커밋하고 다시 부르세요."
   echo "      (자기가 만진 파일만 add 합니다 — CLAUDE.md §커밋 위생 1)"
   exit 1
 fi
 
-echo "▶ origin 을 당깁니다"
-git fetch origin --prune
+if [ -s "$LT_TMP/others" ]; then
+  echo "🔺 이 브랜치 밖의 미커밋 파일이 $(wc -l < "$LT_TMP/others" | tr -d ' ')개 있습니다 — **다른 세션 것일 수 있어 막지 않습니다.**"
+  head -5 "$LT_TMP/others" | sed 's/^/     /'
+  # 🔴 «남의 것일 수 있다»로 끝내면 사람이 **자기 것**을 못 알아본다. 범위 밖이라도
+  #    이 브랜치가 아직 커밋 안 한 새 파일이면 그건 내 것이고, 밀어도 안 올라간다.
+  #    막을 근거는 없고(누구 것인지 기계가 모른다) 알릴 의무는 있다 — 그래서 여기 적는다.
+  echo "     🔴 이 중에 **내가 만진 게 있으면** 그 파일만 골라 커밋한 뒤 다시 부르세요."
+  echo "        (남의 것은 add 하지 않습니다 — CLAUDE.md §커밋 위생 1·2)"
+fi
 
 # ── ② base 가 낡았나 ────────────────────────────────────────────────
 BEHIND="$(git rev-list --count HEAD..origin/main)"
