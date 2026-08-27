@@ -589,6 +589,17 @@ python3 scripts/rank-performance.py     # 우리 게시 실측 정렬 — 주제
 - 여기서 되돌아가면 **질문 선정(Phase 1)까지** 갈 수도 있다. 비용 0원
 
 ## Phase 2: 대본 (reel-writer)
+
+🔴 **대본 전에 카피 후보를 뽑는다** (2026-08-27 · [ADR-0115](../../../docs/decisions/0115-cover-scrim-mid-and-gemini-copy.md) D3):
+
+```bash
+python3 scripts/gen-copy.py --topic "<주제>" --insight "<속마음 번역>" --question "<아이의 한 줄>"
+```
+
+Gemini 가 제목(앞줄/뒷줄)·훅 자막·대사 후보 N세트를 내고 계약 사전검사(S20·S68·폭)까지
+찍는다. **사람이 고른 세트만** 대본에 들어간다 — 자동 주입 금지. 표면 어구
+(«진짜 이유»·«머릿속») 반복은 기본 회피 목록이 막는다.
+
 - 입력: **택1된 구성 1개.** 3안을 다 들고 가지 않는다
 - 출력: `output/drafts/{slug}/storyboard.json` — `REEL-SCRIPT.md §1` 스키마
 - **장면 5~8컷 + CTA 엔드카드.** 구간은 `seg`: H(훅) → P(약속) → B(본문)
