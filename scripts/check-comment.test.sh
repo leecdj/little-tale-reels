@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# 캡션·첫 댓글 검사기를 검사한다 — 「답을 아는 표본」에 대 본다 (2026-08-27 신설).
+#
+# 🔴 왜 있나: 이 검사기는 **사용자가 직접 쓴 원고를 세 번 반려했다.** 세 번 다 원인이
+#   검사기 쪽이었다 — ①「A인가요, B인가요」를 B5 보기로 못 알아봄(2026-08-26)
+#   ②「부모님에게는」·존대 종결을 A3 호명으로 못 알아봄(2026-08-26)
+#   ③ ADR-0087 이 고백을 캡션으로 옮겼는데 A2「카드뉴스 훅부는 질문 1줄」이 남아
+#     사용자가 Buffer 에 직접 쓴 카드뉴스 캡션을 반려함(2026-08-27 · 이 시험의 계기).
+#   셋 다 «규격이 바뀐 걸 검사기만 몰랐다»이고, 셋 다 **다음 편을 쓸 때야** 드러났다.
+#   답을 모르는 채로 재는 도구를 고치면 도구가 틀렸는지 원고가 틀렸는지 알 수 없다.
+#   그래서 답이 정해진 표본을 박아 두고 검사기가 그 답을 내는지 먼저 본다.
+#
+# 표본은 `tests/fixtures/caption/` 에 있다 — **본보기가 아니라 시험지다**(그 폴더의 README).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FIX="tests/fixtures/caption"
+PASS=0; FAIL=0
+ok(){ echo "  ✓ $1"; PASS=$((PASS+1)); }
+ng(){ echo "  ✗ $1"; FAIL=$((FAIL+1)); }
+
+# run <pass|fail> <기대 문구 또는 -> <폴더…>
+run(){
+  local want="$1" needle="$2"; shift 2
+  local d out rc got
+  for d in "$@"; do
+    [ -d "$d" ] || { ng "표본이 없습니다: $d"; return; }
+  done
+  out="$(python3 scripts/check-comment.py "$@" 2>&1)"; rc=$?
+  got=pass; [ "$rc" -ne 0 ] && got=fail
+  local label; label="$(basename "$1")"; [ "$#" -gt 1 ] && label="$label + $(basename "$2")"
+  if [ "$got" != "$want" ]; then
+    ng "$label — $want 이어야 하는데 $got 로 판정했습니다. 검사기가 틀렸습니다"
+    printf '%s\n' "$out" | sed 's/^/      /'
+    return
+  fi
+  # 🔴 «실패했다»만 보면 **엉뚱한 이유로 실패한 것**을 통과로 센다. 규칙을 못 박는다.
+  if [ "$needle" != "-" ] && ! printf '%s' "$out" | grep -qF -- "$needle"; then
+    ng "$label — $got 은 맞는데 이유가 다릅니다 (기대: «$needle»)"
+    printf '%s\n' "$out" | sed 's/^/      /'
+    return
+  fi
+  ok "$label → $got"
+}
+
+[ -d "$FIX" ] || { echo "❌ 표본 폴더가 없습니다: $FIX"; exit 1; }
+
+echo "── 합격이어야 하는 것"
+# 🔴 이게 이 시험의 이유다 — 사용자가 Buffer 에 직접 쓴 카드뉴스 캡션(ADR-0087 고백 골격).
+#    2026-08-27 실측: post 6a8f0c3633bdae0f299c5d25 · ImageAsset 8개 · firstComment 빈칸.
+run pass - "$FIX/pass-고백캡션"
+# 옛 편은 첫 댓글이 아직 있다. 소급해서 조르지 않는다 (ADR-0087 조항 3).
+# 🔴 이 표본은 캡션 질문과 착지 질문이 **글자까지 같다** — ADR-0074 가 시키는 그대로다.
+#    한 편의 두 면이 서로를 «중복»으로 신고하면 안 된다.
+run pass - "$FIX/pass-옛편-첫댓글있음"
+
+echo "── 불합격이어야 하는 것"
+# 첫 댓글도 없고 캡션도 질문 한 줄 = 7층 고백이 통째로 증발했다.
+run fail "A2 캡션 훅부가 1덩어리" "$FIX/fail-고백이없다"
+run fail "A2 묻는 물음표가 3개"   "$FIX/fail-물음표셋"
+run fail "서명 블록이 없다"        "$FIX/fail-서명없음"
+# B3 중복 — **폴더를 둘 이상 줘야만 돈다.** 한 편만 주면 절대 안 잡히는 종류다.
+run fail "편을 가로지르는 중복"    "$FIX/dup-편ㄱ" "$FIX/dup-편ㄴ"
+
+echo "── $PASS 통과 · $FAIL 실패"
+[ "$FAIL" -eq 0 ]
