@@ -72,6 +72,33 @@ ADDRESS_RE = re.compile(r"(시나요|세요\s*\?|십니까|하시죠|보시나�
 
 HASHTAG = re.compile(r"#[^\s#]+")
 
+# ── A7 연구 한 문단 (2026-08-27 · ADR-0093) ───────────────────────────────────
+# 🔴 «항상»이다. ADR-0087 §2 는 «자막 있는 편은 캡션에 또 쓰지 않는다»였는데 전제가 틀렸다 —
+#    연구 컷은 항목 뒤·착지 앞이라 **완주자만 본다**(평균 시청 3~7초). 훅에서 이탈한 사람에게
+#    근거는 존재하지 않는다. 그리고 고정 서명의 「해외 아동발달 연구를 기반으로」가 매 편
+#    값을 안 치르고 있었다.
+# 재는 건 **자리와 개수**뿐이다. «되받기»(앞 문단의 구절을 받는가)는 뜻이라 사람이 본다.
+CITE = re.compile(r"\(([^()\n]{2,70}?)(1[89]\d{2}|20\d{2})\s*\)")
+NEWSY = re.compile(r"(연구에\s*따르면|조사에\s*따르면|연구\s*결과에\s*따르면"
+                   r"|연구가\s*있습니다|연구\s*결과가\s*있습니다)")
+A7_DATE = "2026-08-27"
+
+
+def _a7_required(name: str) -> bool:
+    """이 편이 A7(연구 한 문단) 강제 대상인가 — 폴더명 날짜로 가른다.
+
+    🔴 소급은 **면제지 강제가 아니다.** 옛 편도 연구 문단이 «있으면» 규격대로 검사한다
+    (SUBSTANCE R2 — 대본을 다시 쓰면 새 편이다). 해시태그에서 한 번 배운 조항이다.
+    """
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
+    return not m or m.group(1) >= A7_DATE
+
+
+def _latin_authors(cite_inner: str) -> list[str]:
+    """출처 표기에서 저자로 볼 만한 라틴 토큰만 뽑는다 (저널명·연도는 뒤에 오므로 앞부분만)."""
+    head = re.split(r"[,，]", cite_inner)[0]
+    return [t for t in re.findall(r"[A-Za-z]{3,}", head)]
+
 
 # 🔴 ADR-0031(2026-08-18) 이후 편은 해시태그가 «캡션 맨 끝»이다. 그 전 편은 첫 댓글에
 #    있고 ADR 이 소급을 면제했다(CAPTION-COMMENT §맺음). 폴더명 앞 날짜로 가른다 —
@@ -179,7 +206,7 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
     return (err, warn)
 
 
-def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list[str]]:
+def check_caption(text: str, kind: str, name: str = "", script: str = "") -> tuple[list[str], list[str]]:
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -216,10 +243,59 @@ def check_caption(text: str, kind: str, name: str = "") -> tuple[list[str], list
 
     if kind == "cardnews":
         # A2 는 릴스 전용 — 카드뉴스 훅부는 질문 1줄이다 (2026-08-20 사용자 확정)
+        # 🔴 v2 골격(ADR-0074)·첫 댓글 폐지(ADR-0087) 이후 카드뉴스 캡션도 고백부를 진다.
+        #    A7 연구 문단이 있는 편은 훅부가 여러 줄인 게 정상이라 이 검사를 안 건다.
         qs = [l for l in hook.splitlines() if l.strip()]
-        if len(qs) > 2:
+        if len(qs) > 2 and not CITE.search(hook):
             err.append(f"A2 카드뉴스 캡션 훅부가 {len(qs)}줄 — 질문 1줄이다. "
                        f"«아이 머릿속» 한 줄은 릴스 전용이고, 카드뉴스는 1장과 겹친다")
+
+    err_a7, warn_a7 = _check_a7(hook, name, script)
+    return (err + err_a7, warn + warn_a7)
+
+
+def _check_a7(hook: str, name: str, script: str) -> tuple[list[str], list[str]]:
+    """A7 — 캡션의 연구 한 문단 (ADR-0093). 자리·개수·도입만 잰다."""
+    err: list[str] = []
+    warn: list[str] = []
+    paras = [p for p in re.split(r"\n\s*\n", hook.strip()) if p.strip()]
+    cites = CITE.findall(hook)
+
+    if not cites:
+        msg = ("A7 연구 한 문단이 없다 — 캡션은 **항상** 연구를 진다 (ADR-0093). "
+               "연구 컷은 완주자만 보고, 서명의 「해외 아동발달 연구를 기반으로」가 "
+               "값을 치르는 자리가 여기다")
+        (err if _a7_required(name) else warn).append(
+            msg if _a7_required(name) else msg + " · 2026-08-27 이전 편이라 경고만 한다")
+        return (err, warn)
+
+    if len(cites) > 1:
+        err.append(f"A7 출처 표기가 {len(cites)}개 — **편당 하나**다. 둘을 넣으면 캡션이 "
+                   f"영상 요약이 된다. «내가 한 게 왜 안 먹혔나»를 설명하는 쪽만 남기고 "
+                   f"«어떻게 하면 되나»는 영상에 둔다")
+
+    # 자리 — 실토 다음 · 질문 바로 앞
+    ci = next((i for i, p in enumerate(paras) if CITE.search(p)), None)
+    qi = next((i for i in range(len(paras) - 1, -1, -1) if "?" in paras[i]), None)
+    if ci is not None and qi is not None and ci > qi:
+        err.append("A7 연구 문단이 **질문 뒤**에 있다 — 질문 바로 앞이다. "
+                   "뒤로 가면 착지가 둘이 된다 (ADR-0093 §2)")
+    if ci == 0 and len(paras) >= 3:
+        err.append("A7 연구 문단이 캡션 **첫 문단**이다 — 자리는 «실토 다음»이다. "
+                   "첫 줄이 논문이면 훅이 죽는다 (ADR-0093 §2)")
+
+    m = NEWSY.search(hook)
+    if m:
+        err.append(f"A7 «{m.group(0).strip()}» — 뉴스체·합니다체 도입 금지. "
+                   f"「{{표본}}에게 {{무엇}}을 해 본 실험이 있어요」처럼 **절차**로 연다 "
+                   f"(SUBSTANCE R3)")
+
+    # 캡션에만 있는 연구는 지어낸 것일 수 있다 — 대본에 같은 저자가 있는지 본다 (경고)
+    if script and cites:
+        authors = _latin_authors(cites[0][0])
+        if authors and not any(a in script for a in authors):
+            warn.append(f"A7 출처 «{authors[0]}» 가 이 편 대본에 안 보인다 — 캡션에만 있는 "
+                        f"연구는 원장(EXTERNAL-FACTS.md)에 행이 있는지 눈으로 확인한다")
 
     return (err, warn)
 
@@ -244,7 +320,13 @@ def cross_check(docs: list[tuple[str, str, str]]) -> list[str]:
     where: dict[str, list[str]] = {}
     text: dict[str, str] = {}
     for name, surface, body in docs:
-        name = f"{name}({surface})"
+        # 🔴 **묶음은 «편»이지 «면»이 아니다** (2026-08-27 · ADR-0093).
+        #    옛 판은 키를 `편이름(면)` 으로 잡아서 **한 편의 caption 과 comment 가 서로 다른
+        #    두 편으로 세어졌다.** 그런데 첫 댓글 폐지(ADR-0087 §3)의 정상 경로가 바로
+        #    «고백을 캡션으로 옮기고 옛 comment.txt 는 그대로 둔다» 다 — 그 상태의 편이
+        #    **전부 자기 자신과 중복**으로 반려된다. 나는바보야를 옮기자마자 재현됐다.
+        #    표시에만 면을 붙이고, 셈은 편 이름으로 한다.
+        label = f"{name}({surface})"
         for s in re.split(r"(?<=[.?!])\s+|\n", body):
             s = s.strip()
             if not s or s.startswith("#"):
@@ -253,8 +335,9 @@ def cross_check(docs: list[tuple[str, str, str]]) -> list[str]:
             if len(k) < 14:          # 「저만 알아요」처럼 짧은 건 겹쳐도 상관없다
                 continue
             text.setdefault(k, s)
-            if name not in where.setdefault(k, []):
-                where[k].append(name)
+            seen = where.setdefault(k, [])
+            if not any(x.startswith(f"{name}(") for x in seen):
+                seen.append(label)
     return [f"«{text[k][:44]}…» — {' · '.join(v)}"
             for k, v in where.items() if len(v) >= 2]
 
@@ -296,10 +379,17 @@ def main() -> int:
         errs: list[str] = []
         warns: list[str] = []
 
+        # A7-4 용 대본 — 캡션에만 있는 연구(=지어냈을 수 있는 것)를 잡는 먹이다
+        _script = ""
+        for f in ("manuscript.txt", "slides.json", "storyboard.json", "meta.json"):
+            fp = os.path.join(d, f)
+            if os.path.exists(fp):
+                _script += open(fp, encoding="utf-8").read()
+
         cap_p = os.path.join(d, "caption.txt")
         if os.path.exists(cap_p):
             _cap = open(cap_p, encoding="utf-8").read()
-            e, w = check_caption(_cap, kind, name)
+            e, w = check_caption(_cap, kind, name, _script)
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
             # 🔴 **중복 검사가 조용히 죽는 걸 막는다** (2026-08-27 · ADR-0087).
