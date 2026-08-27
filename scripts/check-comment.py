@@ -92,6 +92,54 @@ NEWSY = re.compile(r"(연구에\s*따르면|조사에\s*따르면|연구\s*결�
                    r"|연구가\s*있습니다|연구\s*결과가\s*있습니다)")
 A7_DATE = "2026-08-27"
 
+# ── A8 · 대사는 «인용부호»가 아니라 «간접화법»으로 (2026-08-27 · ADR-0113) ──────
+# 🔴 사용자 판정: *「이렇게 quote 가 있으면 AI 가 쓴 거 같고 실제 상황 같지가 않아」*.
+#    실측 자리 — 2026-08-26-위험한물건 캡션의 「저는 «그거 위험해!» 하고 크게 소리쳤어요」.
+#    인용부호가 박히는 순간 그 줄은 «겪은 일»이 아니라 **«받아 적은 대본»**으로 읽힌다.
+#    고백부는 부모가 자기 밤을 떠올리는 자리라 그 한 칸이 전부를 무르게 만든다.
+#    → 대사는 간접화법으로 푼다: 「위험하다고 크게 소리를 쳤어요」.
+HARD_QUOTES = "«»“”\"「」『』《》"
+# ASCII 홑따옴표는 「O'Brien」 같은 출처 표기와 겹친다 — **한 줄에 둘 이상**일 때만 인용으로 본다.
+SOFT_QUOTE = re.compile(r"['‘’]")
+
+# ── A9 · 문장이 끝나면 줄을 바꾼다 (2026-08-27 · ADR-0113) ─────────────────────
+# 인스타는 줄 길이가 곧 «벽»이다. 한 줄에 문장을 둘 넣으면 「더 보기」 안에서 덩어리로 보인다.
+# 🔴 재는 건 **«문장이 줄을 나눠 쓰는가»**지 «줄이 한 문장인가»가 아니다 — 사용자 원고는
+#    긴 문장을 쉼표에서 끊어 두 줄로 쓴다(「…돌리고 있길래,」 / 「순간 너무 놀라서 …」).
+#    그건 통과다. 막는 건 「그때 알았어요. 저는 …」처럼 **한 줄이 두 문장을 무는 것**이다.
+SENT_END = re.compile(r"(?<![.…])[.!?](?=\s+\S)")
+CITE_ONLY = re.compile(r"\([^()]*\)")
+# 🔴 소급 면제 — 이미 나간 편을 새 규격으로 반려하지 않는다(A7·ADR-0088 과 같은 장치).
+#    2026-08-25 로 잡은 이유: 그날부터의 편이 전부 v2 고백 골격이고, **오늘 그 편들을
+#    전부 새 규격으로 다시 써서 통과를 확인한 뒤** 걸었다. 날짜가 없는 폴더는 신규로 본다.
+V3_DATE = "2026-08-25"
+
+
+def _v3_required(name: str) -> bool:
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
+    return not m or m.group(1) >= V3_DATE
+
+
+def _sentence_tail_ok(rest: str) -> bool:
+    """문장 끝 뒤에 남은 게 «출처 표기» 나 «문단 끝 이모지» 뿐인가 — 그건 새 문장이 아니다."""
+    r = rest.strip()
+    if not r:
+        return True
+    if CITE_ONLY.fullmatch(r):
+        return True
+    return bool(EMOJI.fullmatch(r))
+
+
+def _packed_lines(hook: str) -> list[str]:
+    """한 줄이 문장을 둘 이상 물고 있는 줄들."""
+    out: list[str] = []
+    for line in hook.splitlines():
+        for m in SENT_END.finditer(line):
+            if not _sentence_tail_ok(line[m.end():]):
+                out.append(line.strip())
+                break
+    return out
+
 
 def _a7_required(name: str) -> bool:
     """이 편이 A7(연구 한 문단) 강제 대상인가 — 폴더명 날짜로 가른다.
@@ -309,17 +357,38 @@ def check_caption(text: str, kind: str, name: str = "",
             err.append(f"서명 블록에 «{IDENTITY}»가 없다 — 구분선 아래는 "
                        f"편마다 안 바뀌는 고정 꼬리다")
 
-    # 이모지 — 🔴 캡션은 **2~4개**다 (2026-08-27 사용자 확정). 첫 댓글의 옛 규칙
-    #   («아픈 주제엔 0개 · 최대 2개»)과 방향이 반대다. 서명의 🌙 가 1개로 세어진다.
-    # 🔴 소급은 A7 과 **같은 날짜**로 면제한다. 안 걸면 옛 편 11개가 한꺼번에 반려된다 —
-    #    그 편들은 서명 블록(🌙)이 생기기 전이라 이모지가 구조적으로 0개다. 옛 재고를
-    #    조르려고 만든 규칙이 아니다(SUBSTANCE R2 · 해시태그에서 배운 조항).
-    emo = EMOJI.findall(body)
-    if not (2 <= len(emo) <= 4):
-        msg = (f"이모지가 {len(emo)}개 — 캡션은 **2~4개**다. 서명의 🌙 가 1개로 "
-               f"세어지니 고백부에 최소 하나를 더 놓는다. 무거운 편은 개수를 줄이는 게 "
-               f"아니라 😂 대신 🌙·🤍 처럼 숨 쉬는 쪽을 쓴다")
-        (err if (_a7_required(name) and not has_comment) else warn).append(msg)
+    # ── A8 · 인용부호 금지 — 대사는 간접화법으로 (2026-08-27 · ADR-0113) ──────────
+    if _tags_in_caption(name):
+        hard = sorted({c for c in HARD_QUOTES if c in hook})
+        soft = [l.strip() for l in hook.splitlines() if len(SOFT_QUOTE.findall(l)) >= 2]
+        if hard or soft:
+            shown = "".join(hard) if hard else soft[0][:28] + "…"
+            msg = (f"A8 고백부에 인용부호가 있다 ({shown}) — 대사는 **간접화법**으로 푼다. "
+                   f"「«그거 위험해!» 하고 소리쳤어요」→「위험하다고 크게 소리를 쳤어요」. "
+                   f"따옴표가 박히면 겪은 일이 아니라 받아 적은 대본으로 읽힌다 (ADR-0113)")
+            (err if _v3_required(name) else warn).append(msg)
+
+        # ── A9 · 문장이 끝나면 줄을 바꾼다 ────────────────────────────────────────
+        packed = _packed_lines(hook)
+        if packed:
+            msg = (f"A9 한 줄이 문장을 둘 이상 물고 있다 ({len(packed)}줄) — 예: "
+                   f"«{packed[0][:36]}…». 문장이 끝나면 줄을 바꾼다. 긴 문장을 쉼표에서 "
+                   f"끊어 두 줄로 쓰는 건 통과다 (ADR-0113)")
+            (err if _v3_required(name) else warn).append(msg)
+
+    # 이모지 — 🔴 **고백부에 3~4개**다 (2026-08-27 사용자 확정 · ADR-0113).
+    #   옛 판은 «캡션 전체 2~4개»였고 서명의 🌙 를 같이 셌다 — 그러면 실제로 장면에 붙는
+    #   이모지가 1~2개로 떨어졌고, 사용자 판정이 *「이모지도 다 상황에 적합한 게 아닌 경우가
+    #   많아, 근데 상황 적합하게 3~4개는 있어야 해」* 였다. 그래서 세는 자리를 **고백부**로
+    #   옮겼다 — 🌙 는 편마다 안 바뀌는 서명이라 «상황»을 지지 않는다.
+    # 🔴 소급은 V3_DATE 로 면제한다. 안 걸면 옛 편이 한꺼번에 반려된다 — 그 편들은 서명
+    #    블록(🌙)이 생기기 전이라 이모지가 구조적으로 0개다 (SUBSTANCE R2).
+    emo = EMOJI.findall(hook)
+    if not (3 <= len(emo) <= 4):
+        msg = (f"이모지가 고백부에 {len(emo)}개 — **3~4개**다 (서명의 🌙 는 안 센다). "
+               f"자리는 문단 끝, 한 문단에 하나, 연구 문단은 비운다. 무거운 편은 개수를 "
+               f"줄이는 게 아니라 😂 대신 😮‍💨·🤍·🥹 처럼 숨 쉬는 쪽을 쓴다 (ADR-0113)")
+        (err if (_v3_required(name) and not has_comment) else warn).append(msg)
 
     err_a7, warn_a7 = _check_a7(hook, name, script, has_comment)
     return (err + err_a7, warn + warn_a7)
@@ -511,6 +580,14 @@ def cross_check(docs: list[tuple[str, str, str]]) -> list[str]:
         for s in re.split(r"(?<=[.?!])\s+|\n", body):
             s = s.strip()
             if not s or s.startswith("#"):
+                continue
+            # 🔴 **출처 표기는 겹쳐도 된다** (2026-08-27 · ADR-0113). 두 편이 같은
+            #    연구를 지면 「(Sénéchal·LeFevre, Child Development, 2002)」는 **글자까지
+            #    같아야 맞다** — 겹치지 않으려고 서지를 비틀면 절대룰 7 을 어긴다.
+            #    실측: 아직글을못읽어요·이미읽고있어요4 가 같은 연구를 각각 다른 문장으로
+            #    썼는데 **인용 줄 하나 때문에** 중복으로 반려됐다. 겹침은 «표현»의 문제고
+            #    서지는 표현이 아니다.
+            if CITE_ONLY.fullmatch(s.strip()):
                 continue
             k = _norm(s)
             if len(k) < 14:          # 「저만 알아요」처럼 짧은 건 겹쳐도 상관없다
