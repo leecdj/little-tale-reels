@@ -39,7 +39,7 @@
 ## 파이프라인이 하는 일
 
     ./scripts/fetch-ref.sh <url>                              # → data/inbox/ref/<shortcode>/
-    ./scripts/analyze-reel.sh <ref>/source.mp4 <ref>          # 영상일 때만
+    ./scripts/analyze-reel.sh <ref>/<shortcode>.mp4 <ref>     # 영상일 때만
     python3 scripts/reverse-ref.py <ref> --target reel        # 또는 --target cardnews
     → analysis.md 의 판정란을 채운다 (훅 유형 · North Star)
     → 죽지 않았으면 make-reel / make-cardnews 로 대본을 쓴다
