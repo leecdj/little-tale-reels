@@ -398,6 +398,20 @@ STYLE_ANCHOR_CLAY = (
     "as the clay figures described above.")
 
 
+# 🔴 상시 배경 잠금 (2026-08-28 사용자 «상단에 배경 없이 잘려 있어 — 항상 발생하지
+#    않도록 구조적 개선» · ADR-0120). 오솔길·거실 컷 상단에 빈 흰/회색 띠가 반복됐다.
+BG_LOCK = (
+    "🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or "
+    "grey band — especially across the TOP of the frame. Outdoors, foliage or textured "
+    "sky continues to the very top edge; indoors, the wall or ceiling continues. A flat "
+    "empty strip reads as a broken render, not as air.\n")
+# 🔴 앵커 이미지 우선권 (ADR-0120 — gen-scenes.sh 가 화풍 정본·편 앵커를 자동 부착한다)
+ANCHOR_NOTE = (
+    "🔴 Among the attached references there may be a FINISHED FRAME of this episode or "
+    "of this art style (a 'style anchor'). Match its rendering technique, line treatment, "
+    "palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any "
+    "written style description below.\n")
+
 STYLE_ANCHOR = (
     "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
     "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
@@ -942,7 +956,8 @@ def build(folder, only=None):
               "and clothes as the previous shot. Compose so the previous shot could cut INTO "
               "this one and the next shot could cut OUT of it — one film, not separate "
               "illustrations.\n\n"))
-        endp = (_anchor + "\n\n"
+        endp = (_anchor + "\n"
+                + ANCHOR_NOTE + BG_LOCK + "\n"
                 f"{frame}\n\n"
                 + _story +
                 f"SCENE: {c.get('scene','')}\n"
