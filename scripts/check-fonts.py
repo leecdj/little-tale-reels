@@ -126,11 +126,27 @@ def check_frames(folder):
         txt = (a[:, :, 3] >= 200) & (a[:, :, :3].max(axis=2) >= 200)
         if not txt.any():
             continue
+        # 🔴 **자막만 잰다 — 화면 전체가 아니다** (2026-08-27 실측 오탐).
+        #    옛 판은 흰 글자 전체의 bbox 를 썼는데, 그 상자는 **제목 띠 글자부터 자막까지**를
+        #    한 덩어리로 감싼다(실측: 어느 프레임이든 상자 높이가 1091px 로 같았다).
+        #    그러면 밀도가 «그 프레임에 글자가 얼마나 많나»가 되고, 리스트 판이 뜨는 컷은
+        #    0.42, 짧은 자막만 있는 컷은 0.063 이 나온다 — **6.7배**다. 서체와 무관하다.
+        #    실제로 이미읽고있어요 편에서 짧은 자막 4장이 「다른 서체」로 반려됐다.
+        #    👉 흰 글자 행을 덩어리로 끊고 **맨 아래 덩어리(=자막)** 만 잰다.
         rs = np.where(txt.any(1))[0]
-        cs = np.where(txt.any(0))[0]
-        h = int(rs.max() - rs.min() + 1)
+        segs, s0 = [], rs[0]
+        for k in range(1, len(rs)):
+            if rs[k] - rs[k - 1] > 12:
+                segs.append((s0, rs[k - 1])); s0 = rs[k]
+        segs.append((s0, rs[-1]))
+        y0, y1 = segs[-1]
+        band = txt[y0:y1 + 1]
+        if not band.any():
+            continue
+        cs = np.where(band.any(0))[0]
+        h = int(y1 - y0 + 1)
         w = int(cs.max() - cs.min() + 1)
-        rows.append((os.path.basename(p), int(txt.sum()) / (h * w)))
+        rows.append((os.path.basename(p), int(band.sum()) / (h * w)))
     if len(rows) < 3:
         return []
     vals = sorted(v for _, v in rows)

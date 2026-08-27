@@ -50,7 +50,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   furniture, floor — drawn like any other part of the scene.
 
 SCENE: 밀리의 입이 평소보다 크게 벌어지고 턱이 살짝 들린다 — 읽어 주는 목소리다. 낮 거실의 부드러운 자연광 — 창으로 든 빛이 왼쪽에서 떨어진다. 카메라를 보지 않는다.
-🔴 CONTINUITY (identical in every cut of this episode — never drift): 그림책, 소파 쿠션, 이름표가 붙은 가방.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리: 노란 우비(소매 끝에 흰 물방울 무늬) · 빨간 장화 · 우비 밑단과 장화 사이는 맨다리 · 짧은 밝은 적갈색 곱슬 단발. 편 내내 같다. 소품: 그림책(글자 없이 그림만) · 소파 쿠션 · 이름표가 붙은 가방 · 토끼 인형.
 LIGHT SOURCE (same in every cut — never move it): 낮 거실의 부드러운 자연광
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
