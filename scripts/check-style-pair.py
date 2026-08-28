@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""클립을 태우기 전에 **시작·끝 프레임이 같은 화풍인지** 기계로 본다 (ADR-0129).
+"""클립을 태우기 전에 **시작·끝 프레임의 화풍과 의상**을 기계로 본다 (ADR-0129).
 
 🔴 왜 생겼나 (2026-08-28 사용자 실측 「영상 화풍이 달라져 첫 2개 이미지봐봐」):
   안가면안돼(cast=flat)의 시작 프레임 3장(cut0-a·1-a·3-a)이 3D 로 생성됐는데
@@ -58,11 +58,20 @@ def img_part(p):
 
 PROMPT = (
     "Image C is the style reference for an animated episode. Images A (start frame) and B "
-    "(end frame) belong to one shot of that episode. Judge ONLY the rendering style — "
-    "flat 2D vector art vs 3D CGI render vs painterly vs claymation. Differences in pose, "
-    "expression, framing, background content or lighting direction do NOT count. "
+    "(end frame) are the two ends of ONE 5-second shot — the same instant of story, before "
+    "and after a small action.\n"
+    "Judge TWO things separately.\n"
+    "(1) STYLE: does each of A and B use the same rendering style as C — flat 2D vector art "
+    "vs 3D CGI render vs painterly vs claymation? Differences in pose, expression, framing, "
+    "background content or lighting direction do NOT count.\n"
+    "(2) WARDROBE: do A and B show the SAME characters wearing the SAME outfit — same "
+    "garment type and colour, same footwear (or bare feet), same hair? Within one shot only "
+    "a few seconds pass, so clothing CANNOT change. Report a mismatch only when you can name "
+    "the garment that differs. A person visible in one image and absent (out of frame) in the "
+    "other is NOT a mismatch; neither are pose, expression, camera angle or lighting.\n"
     "Answer with STRICT JSON only, no markdown: "
-    '{"a_matches_c": true|false, "b_matches_c": true|false, "why": "<one short sentence>"}'
+    '{"a_matches_c": true|false, "b_matches_c": true|false, "why": "<one short sentence>", '
+    '"wardrobe_same": true|false, "wardrobe_why": "<name the differing garment, or \"same\">"}'
 )
 
 
@@ -115,17 +124,32 @@ def main():
             except Exception as e:
                 print(f"  ❌ 컷{n}: 판정 호출 실패 — {e}"); bad += 1; continue
             ok_a, ok_b = bool(v.get("a_matches_c")), bool(v.get("b_matches_c"))
-            if ok_a and ok_b:
-                print(f"  ✓ 컷{n}: 화풍 일치")
+            # 🔴 **의상 일치** (2026-08-28 신설 · ADR-0129). 왜 생겼나: 또읽어줘 컷9 의
+            #    시작 그림이 «낮 우비+빨간 장화», 끝 그림이 «밤 잠옷»이었다. Kling 은 두
+            #    그림을 잇는 게 일이라 **5초 안에 옷을 갈아입혔고**, 사용자가 완성본에서
+            #    잡았다(「이미지 보면 옷이 바뀌잖아」). 그때 급한 대로 클립 꼬리만 써서
+            #    가렸지만(`cuts[].clipTail`) 그건 증상 처리다 — 그림을 다시 뽑는 게 답이고,
+            #    그러려면 **클립 태우기 전에** 알아야 한다.
+            #    화풍 판정과 같은 호출에 얹는다(추가 비용 0).
+            ok_w = v.get("wardrobe_same")
+            ok_w = True if ok_w is None else bool(ok_w)   # 옛 응답 호환 — 없으면 안 막는다
+            if ok_a and ok_b and ok_w:
+                print(f"  ✓ 컷{n}: 화풍·의상 일치")
             else:
-                which = " ".join(w for w, ok in (("시작(cut%d-a)" % n, ok_a),
-                                                 ("끝(cut%d)" % n, ok_b)) if not ok)
-                print(f"  ❌ 컷{n}: {which} 이(가) 앵커와 화풍이 다르다 — {v.get('why','')}")
+                if not (ok_a and ok_b):
+                    which = " ".join(w for w, ok in (("시작(cut%d-a)" % n, ok_a),
+                                                     ("끝(cut%d)" % n, ok_b)) if not ok)
+                    print(f"  ❌ 컷{n}: {which} 이(가) 앵커와 화풍이 다르다 — {v.get('why','')}")
+                if not ok_w:
+                    print(f"  ❌ 컷{n}: 시작과 끝의 **의상이 다르다** — "
+                          f"{v.get('wardrobe_why','')} · 한 컷은 몇 초라 옷이 바뀔 수 없다. "
+                          f"클립을 태우면 Kling 이 그 사이에서 갈아입힌다")
                 bad += 1
     if bad:
-        print(f"❌ 화풍 어긋난 컷 {bad}개 — 그 그림을 다시 생성한 뒤에 클립을 태워라")
+        print(f"❌ 어긋난 컷 {bad}개 — 그 그림을 다시 생성한 뒤에 클립을 태워라 "
+              f"(의상이면 `scene-prompt.py` 의 장면 글·`meta.props` 부터 본다)")
         sys.exit(1)
-    print("✅ 전 컷 화풍 일치")
+    print("✅ 전 컷 화풍·의상 일치")
 
 
 if __name__ == "__main__":
