@@ -65,6 +65,13 @@ for c in sb["cuts"]:
                      "clip": str(clip) if clip.exists() else "",
                      "frame": str(f), "voice": str(v),
                      "sec": round(dur(v) + gap, 3),
+                     # 🔴 **한 컷의 줄들은 클립을 나눠 쓴다** (2026-08-28 · ADR-0129).
+                     #    전에는 줄마다 «클립 끝에서 자기 길이만큼»을 떼서, 두 줄짜리 컷은
+                     #    같은 꼬리를 **두 번** 틀었다 — 사용자 「같은 장면이 2번 반복되는데」.
+                     #    실측(또읽 컷5): 줄1시작↔줄2시작 화면차 4.19(=같은 프레임)인데
+                     #    줄1끝↔줄2시작은 11.61 이었다. 줄 경계에서 영상이 되감긴 것이다.
+                     #    👉 컷 전체 길이를 알면 «컷의 창»을 잡고 줄마다 이어 붙일 수 있다.
+                     "cutSpan": 0.0, "cutOff": 0.0,
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
                      "shiftY": int(c.get("shiftY") or 0),
                      "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
@@ -75,6 +82,22 @@ for name, key in (("land", "landSec"), ("cta", None)):
         continue
     sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
     rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3)})
+
+# 🔴 컷마다 «그 컷의 줄들이 쓰는 총 길이»와 «각 줄의 시작 오프셋»을 채운다.
+#    프레임 이름(f-{컷}-{줄})이 컷의 주소다 — rows 는 컷 경계를 안 들고 있다.
+import re as _re
+_byc = {}
+for _r in rows:
+    _m = _re.search(r"f-(\d+)-", str(_r.get("frame", "")))
+    if _m and _r.get("clip"):
+        _byc.setdefault(_m.group(1), []).append(_r)
+for _rs in _byc.values():
+    _tot = sum(float(x["sec"]) for x in _rs)
+    _acc = 0.0
+    for x in _rs:
+        x["cutSpan"] = round(_tot, 3)
+        x["cutOff"] = round(_acc, 3)
+        _acc += float(x["sec"])
 
 (w / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
 print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
@@ -111,9 +134,10 @@ print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
+      1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
   # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
   #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
@@ -132,7 +156,11 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    🔴 클립을 다시 굽지 않고 합성에서 푼다(0원). 재생성은 프레이밍 자체가
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
-    SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
+    # 컷의 창 = 클립 끝에서 «컷 전체»만큼 (끝이 클립 끝에 붙는다 — «사건 후» 프레임이
+    # 컷의 마지막이어야 한다는 규약 그대로). 그 안에서 이 줄의 자리로 이어 간다.
+    SS=$(python3 -c "
+span = float('$CUTSPAN') or float('$SEC')
+print(max(0.0, $CLEN - span + float('$CUTOFF')))")
     # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
     #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
     #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —
