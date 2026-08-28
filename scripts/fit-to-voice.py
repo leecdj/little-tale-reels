@@ -41,8 +41,11 @@ import sys
 # 🔴 0.15 → 0.12 (2026-08-25 사용자 확정 · ADR-0054). 26줄짜리 편에서 0.78초가 나온다.
 #    고른 이유가 «길이가 모자라서»가 아니다 — 아래 「숨은 먼저 내준다」가 **이미 이 파일에
 #    쓰여 있던 우선순위**고, 벤치마크 8편이 우리보다 빨랐다는 실측과 방향이 같다.
-# 🔴 이 값을 고치면 **네 곳이 같이** 움직인다: 여기 · gen-voice-onetake.py ·
-#    compose-reel-v2.sh · ship-check.sh. 한쪽만 고치면 검사가 거짓말한다.
+# 🔴 이 값을 고치면 **세 곳이 같이** 움직인다: 여기 · gen-voice-onetake.py · ship-check.sh.
+#    한쪽만 고치면 검사가 거짓말한다.
+# 🔴 `compose-reel-v2.sh` 는 2026-08-28 부터 이 값을 **사본으로 안 든다** — 줄 자리를
+#    `slot_seconds()` 로 물어보거나 `cuts[].voSec` 을 그대로 쓴다(ADR-0132). 사본이
+#    다시 생기면 `check-constants.test.sh` 가 잡는다.
 GAP = 0.12
 # 🔴 **쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다** (2026-08-24 · ADR-0057).
 #    `gen-voice-onetake.py` 가 `voice/.gaps.json` 에 줄별 실측 간격을 남긴다.
@@ -82,6 +85,47 @@ def lines_of(cut):
     return [vo] if vo else []
 
 
+def gaps_of(folder):
+    """줄별 실측 쉼 (ADR-0057). 파일이 없으면(아직 안 구웠으면) 빈 표로 조용히
+    상수 GAP 에 떨어진다 — 정상 동작이다.
+
+    🔴 **파일이 있는데 못 읽으면 조용히 넘어가지 않는다** (2026-08-28).
+       CLAUDE.md §9 가 이름 붙인 사고(①)가 바로 이 자리였다 — 쓰는 쪽이 사라져
+       읽는 쪽이 예외를 먹고 상수로 떨어졌는데 아무도 몰랐다. 깨진 원장은 삼키지
+       않는다: 파일이 있는데 파싱이 안 되면 stderr 에 적는다. 안 그러면 컷 길이가
+       **말없이** 바뀐다."""
+    p = os.path.join(folder, "voice", ".gaps.json")
+    if not os.path.exists(p):
+        return {}
+    try:
+        return json.loads(open(p, encoding="utf-8").read())
+    except Exception as e:
+        print(f"   🔴 {p} 를 못 읽었습니다({e}) — 이 컷들의 쉼이 전부 상수 GAP={GAP}로 "
+              f"떨어집니다. 원장이 깨졌다면 고치고 다시 돌리세요", file=sys.stderr)
+        return {}
+
+
+def slot_seconds(folder, n, i, gaps=None):
+    """컷 `n` 의 `i` 번째 줄이 화면에 머무는 초.
+
+    🔴 **이 함수가 «줄 자리»의 유일한 원본이다** (2026-08-28 · ADR-0132).
+       전에는 여기와 `compose-reel-v2.sh` 가 각각 계산했는데 식이 갈려 있었다 —
+       여기는 `.gaps.json` 의 줄별 실측 쉼(0.04~0.18)과 MIN_SLOT 을 쓰고 클립이
+       짧으면 숨을 줄였는데(squeeze), 합성은 상수 0.12 만 더했다. 컷 하나가 그만큼
+       어긋나고, 필요한 초에 딱 맞춰 구운 클립에서는 그 차이가 **잘려 나간다**.
+       계산은 한 곳에 둔다.
+
+    음성 파일이 없으면 `None` 을 돌려준다 — 부르는 쪽이 «옆 줄 평균»으로 채운다."""
+    if gaps is None:
+        gaps = gaps_of(folder)
+    p = os.path.join(folder, "voice", f"v-{n}-{i}.mp3")
+    if not os.path.exists(p):
+        return None
+    g = gaps.get(f"{n}-{i}")
+    g = GAP if g is None else min(GAP_MAX, max(GAP_MIN, float(g)))
+    return round(max(MIN_SLOT, dur(p) + g), 2)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -95,23 +139,15 @@ def main():
 
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
     squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
-    try:
-        _gaps = json.loads(open(os.path.join(a.folder, "voice", ".gaps.json"),
-                               encoding="utf-8").read())
-    except Exception:
-        _gaps = {}                      # 없으면 옛 동작(상수 GAP)
+    _gaps = gaps_of(a.folder)
     for c in d.get("cuts", []):
         ls = lines_of(c)
         slots = []
         for i, _ in enumerate(ls):
-            p = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
-            if not os.path.exists(p):
+            s = slot_seconds(a.folder, c["n"], i, _gaps)
+            if s is None:
                 missing.append(f"{c['n']}-{i}")
-                slots.append(None)
-            else:
-                _g = _gaps.get(f"{c['n']}-{i}")
-                _g = GAP if _g is None else min(GAP_MAX, max(GAP_MIN, float(_g)))
-                slots.append(round(max(MIN_SLOT, dur(p) + _g), 2))
+            slots.append(s)
         # 음성이 없는 줄은 **남은 자리를 나눠 갖는다** — 0 으로 두면 자막이 안 보인다.
         known = [s for s in slots if s is not None]
         fill = round(max(MIN_SLOT, sum(known) / max(1, len(known))), 2) if known else 2.0

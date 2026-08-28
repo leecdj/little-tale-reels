@@ -103,12 +103,18 @@ else
   bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
 fi
 
+# 🔴 v2 도 같은 병을 앓았다 (2026-08-28 · ADR-0132). v1 에서 2026-08-19 에 지운 GAP 이
+#    v2 에는 `GAP=0.12` 로 되살아나 있었고, 그래서 합성이 `dur(mp3)+GAP` 로 줄 자리를
+#    **다시 쟀다** — fit-to-voice 의 실측 쉼·MIN_SLOT·squeeze 가 전부 빠진 값이다.
+#    규칙은 v1 에만 기계가 있었다. 둘 다 본다.
 echo "▶ 지운 상수가 되살아나지 않았나"
-if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"
-else
-  ok "compose 에 GAP 없음 (voSec 이 유일한 권위)"
-fi
+for _f in scripts/compose-reel.sh scripts/compose-reel-v2.sh; do
+  if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' "$_f"; then
+    bad "$_f 에 GAP 이 되살아났다 — 줄 자리는 voSec·fit-to-voice.slot_seconds 가 정한다"
+  else
+    ok "$(basename "$_f") 에 GAP 없음 (voSec 이 유일한 권위)"
+  fi
+done
 
 
 # 🔴 세션이 여럿이다 — **고정 이름 임시파일**은 전부 오염 경로다 (CLAUDE.md ④).
