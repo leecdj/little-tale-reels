@@ -47,14 +47,17 @@
 ### Task 1: 로케일 로더 — `meta.lang` 이 언어를 정한다
 
 **Files:**
-- Create: `scripts/_locale.py`
+- Create: `scripts/_locale_loader.py`
 - Create: `scripts/_locale_ko.py`
 - Create: `scripts/_locale_en.py`
 - Test: `scripts/_locale.test.sh`
 
 **Interfaces:**
 - Consumes: 없음 (첫 태스크)
-- Produces:
+- Produces — 🔴 **파일 이름은 `_locale_loader.py` 다.** `_locale` 은 CPython **빌트인 C 모듈**이라
+  (`import _locale` → `<module '_locale' (built-in)>`) `BuiltinImporter` 가 `PathFinder` 를 항상
+  이기고 `scripts/_locale.py` 는 **영원히 안 실린다.** 쓰는 쪽은 전부
+  `import _locale_loader as _locale` 로 별칭을 준다 — 아래 이름은 그대로 쓴다:
   - `_locale.resolve(meta: dict|None, override: str|None = None) -> str` — `"ko"` | `"en"`. 모르는 값이면 `ValueError("모르는 언어: …")`.
   - `_locale.load(lang: str) -> module` — `_locale_ko` 또는 `_locale_en` 모듈.
   - `_locale.for_storyboard(sb: dict, override=None) -> (str, module)` — 대본 dict 하나로 둘 다 준다.
@@ -73,7 +76,7 @@ FAIL=0
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
 py() { python3 -c "
 import sys; sys.path.insert(0, 'scripts')
-import _locale
+import _locale_loader as _locale
 $1" 2>&1; }
 
 echo "▶ _locale.py"
@@ -111,7 +114,7 @@ chmod +x scripts/_locale.test.sh && ./scripts/run-tests.sh _locale
 
 - [ ] **Step 3: 최소 구현**
 
-`scripts/_locale.py`:
+`scripts/_locale_loader.py`:
 
 ```python
 #!/usr/bin/env python3
@@ -187,7 +190,7 @@ NAME = "en"
 - [ ] **Step 5: 커밋**
 
 ```bash
-git add scripts/_locale.py scripts/_locale_ko.py scripts/_locale_en.py scripts/_locale.test.sh
+git add scripts/_locale_loader.py scripts/_locale_ko.py scripts/_locale_en.py scripts/_locale.test.sh
 git commit -m "언어의 진실은 플래그가 아니라 meta.lang 이다 — 로케일 로더"
 ```
 
@@ -213,14 +216,14 @@ git commit -m "언어의 진실은 플래그가 아니라 meta.lang 이다 — �
 
 - [ ] **Step 1: 회귀 baseline 을 뜬다 (코드 수정 전)**
 
+🔴 Step 2 의 검사 스크립트를 **먼저 쓰고**(그 안의 `--record` 모드), 코드를 고치기 **전에** 기준을 뜬다:
+
 ```bash
-mkdir -p /tmp/en-loc-$$ && for d in output/drafts/*/ output/approved/*/; do
-  [ -f "$d/storyboard.json" ] || continue
-  echo "=== $d"; python3 scripts/check-storyboard.py "$d" 2>&1
-done > /tmp/en-loc-$$/baseline.txt; wc -l /tmp/en-loc-$$/baseline.txt
+chmod +x scripts/check-storyboard.regress.test.sh
+./scripts/check-storyboard.regress.test.sh --record .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 ```
 
-이 파일 경로를 적어 둔다. **0줄이면 실패다** — 편을 하나도 못 찾은 것이고, 그건 회귀 검사가 아니라 헛돈 것이다(CLAUDE.md §9 ②).
+기준 파일 경로를 리포트에 적는다. **편 0개면 스크립트가 스스로 실패한다** — 편을 못 찾은 기준은 기준이 아니다(CLAUDE.md §9 ②).
 
 - [ ] **Step 2: 실패하는 테스트를 쓴다**
 
@@ -229,35 +232,49 @@ done > /tmp/en-loc-$$/baseline.txt; wc -l /tmp/en-loc-$$/baseline.txt
 ```bash
 #!/usr/bin/env bash
 # 🔴 로케일 분리가 한국어 편의 판정을 **한 글자도** 안 바꿨는지 본다.
-#    baseline 은 분리 «전» 커밋에서 뜬다: BASE=<커밋> ./scripts/check-storyboard.regress.test.sh
+#
+# 🔴 `git worktree add` 를 쓰지 않는다 (CLAUDE.md §8). 생짜 worktree add 는 훅이 막고,
+#    레포 밖에 파면 이 레포의 settings.json·훅이 통째로 격리된다. 그리고 «기준 출력»만
+#    있으면 워크트리가 애초에 필요 없다.
+#
+#   기록:  ./scripts/check-storyboard.regress.test.sh --record <파일>   ← 코드 고치기 «전»
+#   비교:  ./scripts/check-storyboard.regress.test.sh --compare <파일>  ← 고친 «뒤»
+#   인자 없음(=run-tests.sh 전수): 기준이 없으므로 건너뛴다고 «말하고» 0 으로 끝낸다.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 FAIL=0
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-BASE="${BASE:-HEAD~1}"
 
-run_all() { # run_all <워크트리경로>
-  local root="$1" d
-  for d in "$root"/output/drafts/*/ "$root"/output/approved/*/; do
+run_all() {
+  local d
+  for d in output/drafts/*/ output/approved/*/; do
     [ -f "$d/storyboard.json" ] || continue
     echo "=== $(basename "$d")"
-    (cd "$root" && python3 scripts/check-storyboard.py "$d" 2>&1)
+    python3 scripts/check-storyboard.py "$d" 2>&1
   done
 }
 
+MODE="${1:-}"; REF="${2:-}"
+case "$MODE" in
+  --record)
+    [ -n "$REF" ] || { echo "❌ --record 에는 파일 경로가 필요합니다"; exit 2; }
+    run_all > "$REF"
+    N="$(grep -c '^=== ' "$REF" || true)"
+    # 🔴 «0건 통과»를 못 하게 한다 — 편을 못 찾은 기준은 기준이 아니다 (CLAUDE.md §9 ②)
+    [ "${N:-0}" -ge 1 ] || { echo "❌ 편을 하나도 못 찾았다 — 기준이 헛돌았다"; exit 1; }
+    echo "✅ 기준 $N 편 기록: $REF"; exit 0 ;;
+  --compare)
+    [ -f "$REF" ] || { echo "❌ 기준 파일이 없습니다: $REF"; exit 2; } ;;
+  "")
+    echo "⏭ 기준 파일이 없어 건너뜁니다 — 코드 고치기 전에 --record 로 뜨세요"; exit 0 ;;
+  *) echo "❌ 모르는 옵션: $MODE"; exit 2 ;;
+esac
+
 echo "▶ check-storyboard 한국어 회귀"
-git worktree add -q --detach "$TMP/base" "$BASE" 2>/dev/null || \
-  { echo "  ✗ baseline 워크트리를 못 만들었다 ($BASE)"; exit 1; }
-# 편 폴더는 gitignore 일 수 있다 — 현재 트리의 output/ 을 baseline 코드에 물린다
-ln -sfn "$PWD/output" "$TMP/base/output"
-
-run_all "$TMP/base" > "$TMP/before.txt"
-run_all "$PWD"      > "$TMP/after.txt"
-git worktree remove --force "$TMP/base" 2>/dev/null || true
-
-N="$(grep -c '^=== ' "$TMP/before.txt" || true)"
-if [ "${N:-0}" -lt 1 ]; then echo "  ✗ 편을 하나도 못 찾았다 — 검사가 헛돌았다"; FAIL=1; fi
-if diff -u "$TMP/before.txt" "$TMP/after.txt" > "$TMP/d.txt"; then
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+run_all > "$TMP/after.txt"
+N="$(grep -c '^=== ' "$REF" || true)"
+if [ "${N:-0}" -lt 1 ]; then echo "  ✗ 기준에 편이 0개다 — 검사가 헛돌았다"; FAIL=1; fi
+if diff -u "$REF" "$TMP/after.txt" > "$TMP/d.txt"; then
   echo "  ✓ $N 편 판정이 동일하다"
 else
   echo "  ✗ 판정이 달라졌다:"; head -40 "$TMP/d.txt"; FAIL=1
@@ -405,7 +422,7 @@ def style_violations(text):
 
 ```bash
 ./scripts/run-tests.sh _locale
-BASE=HEAD ./scripts/check-storyboard.regress.test.sh
+./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 ```
 
 기대: `✅ _locale` (26개 ✓) · `✅ 한국어 회귀 0` (편 수 ≥ 1).
@@ -413,7 +430,7 @@ BASE=HEAD ./scripts/check-storyboard.regress.test.sh
 - [ ] **Step 7: 커밋**
 
 ```bash
-git add scripts/_locale_ko.py scripts/_locale_en.py scripts/_locale.py \
+git add scripts/_locale_ko.py scripts/_locale_en.py \
         scripts/check-storyboard.py scripts/_locale.test.sh \
         scripts/check-storyboard.regress.test.sh
 git commit -m "검사기를 포크하지 않고 표만 갈아끼운다 — 언어 상수 분리"
@@ -684,7 +701,7 @@ exit "$FAIL"
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import _locale                                            # noqa: E402
+import _locale_loader as _locale                           # noqa: E402
 
 view, sb_path = sys.argv[1], sys.argv[2]
 lang = _locale.resolve(json.load(open(sb_path, encoding="utf-8")).get("meta"))
@@ -728,7 +745,7 @@ html[lang="en"] .frame.k .q, html[lang="en"] .lst li {
 /* 글자 크기는 T6 캘리브레이션이 실측으로 채운다 — 여기 추측값을 넣지 않는다. */
 ```
 
-- [ ] **Step 4: 통과 확인** — `./scripts/run-tests.sh render-reel-frames.en` · 기대 `✅ 영문 뷰` (9개 ✓). 이어서 한국어 회귀: `./scripts/run-tests.sh render-reel-frames` (기존 테스트가 있으면) + `BASE=HEAD ./scripts/check-storyboard.regress.test.sh`.
+- [ ] **Step 4: 통과 확인** — `./scripts/run-tests.sh render-reel-frames.en` · 기대 `✅ 영문 뷰` (9개 ✓). 이어서 한국어 회귀: `./scripts/run-tests.sh render-reel-frames` (기존 테스트가 있으면) + `./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt`.
 
 - [ ] **Step 5: 커밋**
 
@@ -868,7 +885,7 @@ exit "$FAIL"
 # 🔴 언어는 폴더와 대본이 **둘 다** 말해야 한다. 하나만 보면 «영문 폴더에 든 한국어
 #    대본»을 못 잡는다. 그리고 못 잡으면 영문 편이 한국 계정 큐에 꽂히고 에러가 안 난다.
 SB_LANG="$(python3 -c "
-import json,os,sys; sys.path.insert(0,'$ROOT/scripts'); import _locale
+import json,os,sys; sys.path.insert(0,'$ROOT/scripts'); import _locale_loader as _locale
 p=os.path.join('$DIR','storyboard.json')
 print(_locale.resolve(json.load(open(p,encoding='utf-8')).get('meta')) if os.path.exists(p) else 'ko')")"
 case "$DIR" in */output/en/*|output/en/*) DIR_LANG=en ;; *) DIR_LANG=ko ;; esac
@@ -878,6 +895,12 @@ if [ "$SB_LANG" != "$DIR_LANG" ]; then
   exit 1
 fi
 LANG_CODE="${LANG_OVERRIDE:-$SB_LANG}"
+# 🔴 `source.json` 을 읽어 «어느 편의 영문판인가»를 사람이 보는 자리에 찍는다.
+#    T8 의 CONTRACTS 가 이 스크립트를 source.json 의 «읽는 쪽»으로 선언한다 — 실제로
+#    안 읽으면 그 계약이 거짓이 되고 check-harness 가 «죽은 산출물»로 잡는다.
+if [ -f "$DIR/source.json" ]; then
+  echo "  · 원본 $(python3 -c "import json;print(json.load(open('$DIR/source.json'))['ko_folder'])")"
+fi
 if [ "$LANG_CODE" = "en" ]; then
   CHANNEL_ID="${CHANNEL_ID:-${BUFFER_CHANNEL_ID_EN:-}}"
   if [ -z "$CHANNEL_ID" ]; then
@@ -933,8 +956,6 @@ t "en 독자 호명이 있다"    "$(py 'print(len(_locale.load("en").READER_ADD
 
 echo "▶ 파일 계약"
 t "source.json 이 표에 있다"        "$(grep -c 'source.json' scripts/check-harness.py)"        "^[1-9]"
-t "brief.skeleton.json 이 표에 있다" "$(grep -c 'brief.skeleton.json' scripts/check-harness.py)" "^[1-9]"
-t "brief.en.md 가 표에 있다"        "$(grep -c 'brief.en.md' scripts/check-harness.py)"        "^[1-9]"
 ```
 
 - [ ] **Step 2: 실패 확인** — `./scripts/run-tests.sh _locale` · 기대: 8개 새 항목 ✗.
@@ -959,21 +980,21 @@ HASHTAGS_ALLOWED = False        # 🔴 한국 규칙을 물려받는다. 뒤집�
      "readers": ["publish-buffer.sh"],
      "why": "영문판이 어느 한국어 편에서 나왔나. 쓰는 쪽이 사라지면 영문 편의 출처를 "
             "잃고, 원본이 바뀌었는지도 못 본다."},
-    {"art": "brief.skeleton.json", "writers": ["en-brief.py"],
-     "readers": ["en-brief"],
-     "why": "영문 작가에게 주는 «슬롯 예산». 여기가 클립 5초 상한을 들고 있어서, "
-            "빠지면 작가가 5초 넘는 줄을 쓰고 합성에서야 드러난다."},
-    {"art": "brief.en.md", "writers": ["en-brief"], "readers": ["en-writer"],
-     "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
-            "보게 되고, 보면 직역이 된다 (설계 §4)."},
 ```
+
+🔴 **`brief.skeleton.json`·`brief.en.md` 는 여기서 등록하지 않는다 — T10 으로 미룬다.**
+`check_file_contracts` 는 `writers`/`readers` 이름을 `scripts/<이름>` **파일**로 찾는다
+(`check-harness.py:177`·`:180`). 그 둘의 상대는 스크립트가 아니라 **에이전트**(`en-brief`·
+`en-writer`)라, 지금 적으면 Phase 1 의 `check-harness.py` 가 「읽는 스크립트가 없어졌다」로
+**하드 실패**한다. 계약의 취지는 에이전트에도 그대로 적용되므로 표에서 빼는 게 아니라
+**에이전트가 생기는 T10 에서** `.claude/agents/<이름>.md` 도 찾도록 확장하며 같이 등록한다.
 
 - [ ] **Step 4: 통과 확인**
 
 ```bash
 ./scripts/run-tests.sh _locale
 python3 scripts/check-harness.py
-BASE=HEAD ./scripts/check-storyboard.regress.test.sh
+./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 ```
 
 - [ ] **Step 5: 커밋**
@@ -1000,7 +1021,7 @@ git commit -m "캡션 문법도 표로 가른다 + 새 중간 산출물 3종을 
 - [ ] **Step 2: 한국어 회귀 0 을 다시 증명한다**
 
 ```bash
-BASE=origin/main ./scripts/check-storyboard.regress.test.sh
+./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 python3 scripts/check-harness.py
 ```
 
@@ -1031,7 +1052,7 @@ python3 scripts/check-harness.py
 
 ```bash
 python3 -c "
-import sys; sys.path.insert(0,'scripts'); import _locale
+import sys; sys.path.insert(0,'scripts'); import _locale_loader as _locale
 en = _locale.load('en')
 doc = open('docs/EN-VOICE.md', encoding='utf-8').read()
 missing = [p for p in en.FORBIDDEN_OPENERS + en.FORBIDDEN_PHRASES if p not in doc]
@@ -1064,10 +1085,45 @@ git commit -m "해요체의 빈자리를 문서로 메운다 — EN-VOICE"
 - [ ] **Step 2: `en-writer` 를 쓴다** — 🔴 **금지 목록에 한국어 원본 경로를 명시**한다: `output/drafts/**`, `_storyboard.pre-rewrite.json`, `texts.edit.txt`. 슬롯 예산(줄 수·초·5초 상한·폭)을 지킨다. 다 쓴 뒤 `humanizer` 스킬로 자기 원고를 한 번 돌린다(Pass C).
 - [ ] **Step 3: `en-referee` 를 쓴다** — 스펙 §4 의 4문. 인용 없는 실패는 무효, 리라이트 금지. 🔴 **역번역 대조를 쓰지 말라고 명시**한다 — 직역일수록 잘 맞아서 신호가 뒤집힌다.
 - [ ] **Step 4: 격리가 실제로 걸리는지 본다** — `en-writer` 를 픽스처로 한 번 돌리고, 그 세션의 도구 호출 로그에 `output/drafts/` 읽기가 **0건**인지 확인한다.
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: 브리프 두 파일을 계약에 올린다** (T8 에서 미뤄 온 것)
+
+`scripts/check-harness.py` 의 `check_file_contracts` 가 이름을 **스크립트 또는 에이전트**로
+찾게 넓힌다 (지금은 `os.path.join(root, "scripts", name)` 하나만 본다):
+
+```python
+def _actor_path(root, name):
+    """쓰는/읽는 쪽은 스크립트일 수도, 에이전트일 수도 있다.
+
+    🔴 계약의 취지(쓰는 쪽이 사라지면 읽는 쪽이 조용히 깨진다)는 에이전트에도 그대로
+       적용된다 — brief.en.md 를 쓰는 쪽이 사라지면 en-writer 가 한국어 원본을 보게 되고,
+       보면 직역이 된다. 그런데 옛 판은 scripts/ 아래 파일만 찾아서 에이전트 이름을 적으면
+       «없어졌다»로 하드 실패했다."""
+    for p in (os.path.join(root, "scripts", name),
+              os.path.join(root, ".claude", "agents", f"{name}.md")):
+        if os.path.exists(p):
+            return p
+    return None
+```
+
+`CONTRACTS` 에 두 줄 추가:
+
+```python
+    {"art": "brief.skeleton.json", "writers": ["en-brief.py"],
+     "readers": ["en-brief"],
+     "why": "영문 작가에게 주는 «슬롯 예산». 여기가 클립 5초 상한을 들고 있어서, "
+            "빠지면 작가가 5초 넘는 줄을 쓰고 합성에서야 드러난다."},
+    {"art": "brief.en.md", "writers": ["en-brief"], "readers": ["en-writer"],
+     "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
+            "보게 되고, 보면 직역이 된다 (설계 §4)."},
+```
+
+확인: `python3 scripts/check-harness.py` 가 통과해야 한다.
+
+- [ ] **Step 6: 커밋**
 
 ```bash
-git add .claude/agents/en-brief.md .claude/agents/en-writer.md .claude/agents/en-referee.md
+git add .claude/agents/en-brief.md .claude/agents/en-writer.md .claude/agents/en-referee.md \
+        scripts/check-harness.py
 git commit -m "작가와 심판이 한국어를 아예 안 본다 — 영문 3패스 에이전트"
 ```
 
@@ -1114,7 +1170,7 @@ python3 - <<'PY'
 import glob, json, subprocess, sys
 rows = []
 sb = json.load(open("output/en/<슬러그>/storyboard.json", encoding="utf-8"))
-sys.path.insert(0, "scripts"); import _locale
+sys.path.insert(0, "scripts"); import _locale_loader as _locale
 LC = _locale.load("en")
 for n, cut in enumerate(sb["cuts"]):
     for i, line in enumerate(cut.get("vo") or []):
