@@ -201,7 +201,7 @@ git commit -m "언어의 진실은 플래그가 아니라 meta.lang 이다 — �
 **Files:**
 - Modify: `scripts/_locale_ko.py` · `scripts/_locale_en.py`
 - Modify: `scripts/check-storyboard.py:61` (`CAP_WIDTH_MAX`) · `:113` (`VOICE_SPEED`) · `:129-136` (`SPEECH_CAL`) · `:145-155` (`ORDINAL_RE`·`_ORD_LIST`·`ordinal_word`) · `:164` (`CAP_W_SPACE`·`CAP_W_LATIN`) · `:692` (`cap_width`) · `:719` (`hapnida`) · `:2700` (`main`)
-- Test: `scripts/_locale.test.sh` (항목 추가) · `scripts/check-storyboard.regress.test.sh` (신규)
+- Test: `scripts/_locale.test.sh` (항목 추가) · `scripts/check-storyboard-regress.sh` (신규)
 
 **Interfaces:**
 - Consumes: `_locale.for_storyboard`, `_locale.load` (Task 1)
@@ -219,26 +219,31 @@ git commit -m "언어의 진실은 플래그가 아니라 meta.lang 이다 — �
 🔴 Step 2 의 검사 스크립트를 **먼저 쓰고**(그 안의 `--record` 모드), 코드를 고치기 **전에** 기준을 뜬다:
 
 ```bash
-chmod +x scripts/check-storyboard.regress.test.sh
-./scripts/check-storyboard.regress.test.sh --record .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
+chmod +x scripts/check-storyboard-regress.sh
+./scripts/check-storyboard-regress.sh --record .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 ```
 
 기준 파일 경로를 리포트에 적는다. **편 0개면 스크립트가 스스로 실패한다** — 편을 못 찾은 기준은 기준이 아니다(CLAUDE.md §9 ②).
 
 - [ ] **Step 2: 실패하는 테스트를 쓴다**
 
-`scripts/check-storyboard.regress.test.sh`:
+`scripts/check-storyboard-regress.sh`:
 
 ```bash
 #!/usr/bin/env bash
 # 🔴 로케일 분리가 한국어 편의 판정을 **한 글자도** 안 바꿨는지 본다.
 #
+# 🔴 **이름에 `.test.sh` 를 안 붙인다 — `run-tests.sh` 가 집으면 안 된다.**
+#    이건 자족 테스트가 아니라 «전후 비교 도구»라, 기준 파일 없이 전수에서 돌면
+#    항상 rc=0 으로 건너뛴다. 그러면 사람이 그 ✓ 를 «회귀 확인함»으로 읽는다 —
+#    이 레포의 대표 사고인 «가만히 통과하는 게이트»다 (CLAUDE.md §9 ②).
+#
 # 🔴 `git worktree add` 를 쓰지 않는다 (CLAUDE.md §8). 생짜 worktree add 는 훅이 막고,
 #    레포 밖에 파면 이 레포의 settings.json·훅이 통째로 격리된다. 그리고 «기준 출력»만
 #    있으면 워크트리가 애초에 필요 없다.
 #
-#   기록:  ./scripts/check-storyboard.regress.test.sh --record <파일>   ← 코드 고치기 «전»
-#   비교:  ./scripts/check-storyboard.regress.test.sh --compare <파일>  ← 고친 «뒤»
+#   기록:  ./scripts/check-storyboard-regress.sh --record <파일>   ← 코드 고치기 «전»
+#   비교:  ./scripts/check-storyboard-regress.sh --compare <파일>  ← 고친 «뒤»
 #   인자 없음(=run-tests.sh 전수): 기준이 없으므로 건너뛴다고 «말하고» 0 으로 끝낸다.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -297,6 +302,7 @@ t "ko 합니다체를 잡는다"     "$(py 'print(_locale.load("ko").style_viola
 t "ko 해요체는 통과"        "$(py 'print(_locale.load("ko").style_violations("아이가 웃어요"))')"   "^\[\]$"
 # 🔴 en 폭은 아직 «안 잰 값»이다 — 그럴듯한 기본값으로 조용히 통과하면 안 된다
 t "en 폭 상한은 아직 None"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)')"        "^None$"
+t "en 라벨 폭도 아직 None"  "$(py 'print(_locale.load("en").LABEL_WIDTH_MAX)')"      "^None$"
 t "en 서수 «First»"        "$(py 'print(_locale.load("en").ordinal_word("list", 1))')" "^First$"
 t "en 서수 «#3»"           "$(py 'print(_locale.load("en").ordinal_word("rank", 3))')" "^#3$"
 t "en 금지 오프너를 잡는다"  "$(py 'print(_locale.load("en").style_violations("As a parent, you know this"))')" "As a parent,"
@@ -308,7 +314,7 @@ t "en 정상 문장은 통과"     "$(py 'print(_locale.load("en").style_violati
 - [ ] **Step 3: 실패를 확인한다**
 
 ```bash
-chmod +x scripts/check-storyboard.regress.test.sh
+chmod +x scripts/check-storyboard-regress.sh
 ./scripts/run-tests.sh _locale        # 새 항목 ✗ (AttributeError)
 ```
 
@@ -424,7 +430,7 @@ def style_violations(text):
 
 ```bash
 ./scripts/run-tests.sh _locale
-./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
+./scripts/check-storyboard-regress.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 ```
 
 기대: `✅ _locale` (26개 ✓) · `✅ 한국어 회귀 0` (편 수 ≥ 1).
@@ -434,7 +440,7 @@ def style_violations(text):
 ```bash
 git add scripts/_locale_ko.py scripts/_locale_en.py \
         scripts/check-storyboard.py scripts/_locale.test.sh \
-        scripts/check-storyboard.regress.test.sh
+        scripts/check-storyboard-regress.sh
 git commit -m "검사기를 포크하지 않고 표만 갈아끼운다 — 언어 상수 분리"
 ```
 
@@ -747,7 +753,7 @@ html[lang="en"] .frame.k .q, html[lang="en"] .lst li {
 /* 글자 크기는 T6 캘리브레이션이 실측으로 채운다 — 여기 추측값을 넣지 않는다. */
 ```
 
-- [ ] **Step 4: 통과 확인** — `./scripts/run-tests.sh render-reel-frames.en` · 기대 `✅ 영문 뷰` (9개 ✓). 이어서 한국어 회귀: `./scripts/run-tests.sh render-reel-frames` (기존 테스트가 있으면) + `./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt`.
+- [ ] **Step 4: 통과 확인** — `./scripts/run-tests.sh render-reel-frames.en` · 기대 `✅ 영문 뷰` (9개 ✓). 이어서 한국어 회귀: `./scripts/run-tests.sh render-reel-frames` (기존 테스트가 있으면) + `./scripts/check-storyboard-regress.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt`.
 
 - [ ] **Step 5: 커밋**
 
@@ -771,6 +777,12 @@ git commit -m "영문 조판은 뷰 사본에만 얹는다 — 공유 템플릿 
 - Produces: `_locale_en.CAP_WIDTH_MAX: float` (더 이상 `None` 이 아니다)
 
 **왜 실측인가:** `CAP_WIDTH_MAX=27.0` 은 **Gowun Dodum/Jua 의 라틴 비율**(`CAP_W_LATIN=0.55`) 기준 픽셀 실측이다. 서체가 Quicksand 로 바뀌면 무효다. 추측하면 절대룰 7 위반이고, 넘치는 자막은 픽셀 게이트가 잡기 전에 이미 나간다.
+
+🔴 **잴 것이 넷이다.** T2 리뷰가 찾았다 — `CAP_WIDTH_MAX` 만 «`None` 이면 큰 소리로 실패»
+대접을 받았고, 같은 성격의 한국어 픽셀 실측 셋이 공유 코드에 그냥 박혀 있었다:
+`LABEL_WIDTH_MAX`(항목 호명 라벨) · `BADGE_WIDTH_MAX`(리스트 판 배지) ·
+`CAP_WIDTH_OLD`(목소리 없는 편의 옛 상한). T2 가 셋도 표에 올리고 en 은 `None` 으로 뒀다.
+**하나만 채우면 나머지에서 죽고, «그럴듯한 값»으로 채우면 조용히 틀린다.**
 
 - [ ] **Step 1: 계단 대본을 만든다**
 
@@ -796,6 +808,9 @@ python3 scripts/check-render.py --reel /tmp/en-cal
 #    «한 줄 → 두 줄» 전이 직전 단계의 폭이다. 서체나 글자 크기를 바꾸면 다시 잰다.
 CAP_W_SPACE, CAP_W_LATIN = <실측>, <실측>
 CAP_WIDTH_MAX = <실측>
+LABEL_WIDTH_MAX = <실측>      # 항목 호명 라벨
+BADGE_WIDTH_MAX = <실측>      # 리스트 판 배지
+CAP_WIDTH_OLD = <실측>        # 목소리 없는 편의 옛 상한
 ```
 
 🔴 `<실측>` 자리에 **잰 숫자를 쓴다.** 안 재고 넘어가면 T7 이후가 전부 조용히 틀린다.
@@ -996,7 +1011,7 @@ HASHTAGS_ALLOWED = False        # 🔴 한국 규칙을 물려받는다. 뒤집�
 ```bash
 ./scripts/run-tests.sh _locale
 python3 scripts/check-harness.py
-./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
+./scripts/check-storyboard-regress.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 ```
 
 - [ ] **Step 5: 커밋**
@@ -1023,7 +1038,7 @@ git commit -m "캡션 문법도 표로 가른다 + 새 중간 산출물 3종을 
 - [ ] **Step 2: 한국어 회귀 0 을 다시 증명한다**
 
 ```bash
-./scripts/check-storyboard.regress.test.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
+./scripts/check-storyboard-regress.sh --compare .superpowers/sdd/2026-08-29-en-localization/cs-baseline.txt
 python3 scripts/check-harness.py
 ```
 
