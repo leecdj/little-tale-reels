@@ -91,6 +91,15 @@ THUMB_FRAMES=12
 #    ⚠️ 이 편 사용자는 정지 이미지 편에서 「모션이 어지럽다」로 한 번 반려했다 —
 #    클립은 이미 움직이므로 다른 자리지만, 값을 올릴 때 그 이력을 본다.
 PUSH="${LT_CLIP_PUSH:-0}"
+# 🔴 움직임 측정에는 **numpy/PIL 있는 파이썬**이 필요하다. 기본 python3 에는 없어서
+#    처음 판에서 측정이 조용히 «0» 으로 떨어졌다 — 안 터지고 기능만 죽는 그 자리다
+#    (CLAUDE.md §9). 못 찾으면 측정을 건너뛰되 **말은 한다.**
+MPY=""
+for _c in ~/opt/anaconda3/bin/python3 /opt/homebrew/bin/python3 python3; do
+  command -v "$_c" >/dev/null 2>&1 || [ -x "$_c" ] || continue
+  "$_c" -c 'import numpy, PIL' >/dev/null 2>&1 && { MPY="$_c"; break; }
+done
+[ -n "$MPY" ] || echo "  ⚠️ numpy/PIL 파이썬이 없어 «정지 클립» 측정을 건너뜁니다"
 # 🔴 **대본이 스위치다 — 파일이 아니다** (2026-08-27 실측). 전에는 «f-ttlband.png 가
 #    있으면 얹는다»였는데, `meta.thumbBand` 를 뺀 뒤에도 낡은 파일이 남아 첫 0.4초에
 #    큰 띠가 얹혔다 — 사용자가 「띠가 켜졌다가 작아진다」로 잡았다. 파일 존재를
@@ -124,6 +133,61 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
     SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
+    # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
+    #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
+    #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —
+    #    다른 컷은 2.4~7.7 이었다. 즉 «느낌»이 아니라 계기로도 제일 안 움직였다.
+    #    🔴 재생성이 정답이지만 클립 1개가 7.5크레딧이고 잔액이 0.23 이었다. 그리고
+    #    재생성해도 **다음 편에서 또 난다** — Kling 은 컷마다 움직임 양을 다시 굴린다.
+    #    👉 우리가 쓰는 «그 구간»을 재서, 문턱 아래면 아주 느린 푸시인을 건다.
+    #    전역 손잡이(LT_CLIP_PUSH)와 대본(cuts[].push)이 있으면 그쪽이 이긴다.
+    #    ⚠️ 값은 일부러 작다(3.5%) — 이 사용자는 정지 이미지 편에서 「모션이 어지럽다」로
+    #    한 번 반려했다. 목적은 «연출»이 아니라 «얼어붙지 않게» 하는 것이다.
+    CUTPUSH="$PUSH"
+    if python3 -c "exit(0 if float('$PUSH') <= 0 else 1)"; then
+      CUTPUSH=$([ -n "$MPY" ] && W="$W" "$MPY" - "$CLIP" "$SS" "$SEC" "$DIR" "$i" <<'PYMOTION'
+import json, subprocess, sys, glob, os, tempfile, re
+clip, ss, sec, d, idx = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4], int(sys.argv[5])
+# 대본이 이 컷에 값을 적어 뒀으면 그게 이긴다
+try:
+    rows = json.load(open(f"{os.environ.get('W','')}/rows.json", encoding="utf-8"))
+except Exception:
+    rows = []
+cutn = None
+if idx < len(rows):
+    m = re.search(r"f-(\d+)-", str(rows[idx].get("frame", "")))
+    cutn = int(m.group(1)) if m else None
+try:
+    sb = json.load(open(f"{d}/storyboard.json", encoding="utf-8"))
+    for c in sb.get("cuts", []):
+        if c.get("n") == cutn and c.get("push") is not None:
+            print(f"{float(c['push']):.4f}"); raise SystemExit
+except SystemExit:
+    raise
+except Exception:
+    pass
+STILL, PUSH_FOR_STILL = 2.2, 0.035      # 문턱·기본값 — 위 실측에서 나왔다
+try:
+    import numpy as np
+    from PIL import Image
+except Exception:
+    print("0"); raise SystemExit
+with tempfile.TemporaryDirectory() as td:
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ss:.3f}", "-t", f"{sec:.3f}",
+                    "-i", clip, "-vf", "fps=4,scale=240:-2", f"{td}/%03d.png"], check=True)
+    fs = sorted(glob.glob(f"{td}/*.png"))
+    if len(fs) < 3:
+        print("0"); raise SystemExit
+    a = [np.asarray(Image.open(f).convert("L"), dtype=float) for f in fs]
+    mv = float(np.mean([np.abs(a[i] - a[i - 1]).mean() for i in range(1, len(a))]))
+print(f"{PUSH_FOR_STILL:.4f}" if mv < STILL else "0")
+PYMOTION
+)
+      CUTPUSH="${CUTPUSH:-0}"
+      if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
+        echo "  · 조각 $i: 움직임이 적어 푸시인 $(python3 -c "print(f'{float(\"$CUTPUSH\")*100:.1f}%')") 를 겁니다"
+      fi
+    fi
     # 🔴 **썸네일 띠** — 맨 앞 조각의 첫 THUMB_FRAMES 프레임에 «띠만 높인 같은 화면»을 얹는다.
     #    v1(compose-reel.sh)에 있던 걸 **v2 로 포팅**한다 (2026-08-27). 그 전까지 v2 로
     #    합성한 편은 `f-ttlband.png` 를 굽고도 아무도 안 얹어 **조용히 빠져 있었다** —
@@ -132,12 +196,12 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(prepend-cover.sh 실측).
     # 밀기 — 2배로 키워 zoompan 을 돌리고 다시 1080x1920 으로 낸다(계단 방지)
     PUSHFC=""
-    if python3 -c "exit(0 if float('$PUSH') > 0 else 1)"; then
+    if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
       PZ=$(python3 -c "
 import math
 sec=float('$SEC'); n=max(1,int(round(sec*30)))
-print(f\"{float('$PUSH')/n:.6f}\")")
-      PMAX=$(python3 -c "print(f\"{1+float('$PUSH'):.4f}\")")
+print(f\"{float('$CUTPUSH')/n:.6f}\")")
+      PMAX=$(python3 -c "print(f\"{1+float('$CUTPUSH'):.4f}\")")
       PUSHFC=",scale=2160:3840,zoompan=z='min(zoom+${PZ},${PMAX})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920,setsar=1"
     fi
     TBFC=";[oa]null[o]"
@@ -242,17 +306,33 @@ if [ -f "$SFXF" ]; then
   # 🔴 경계는 **컷**이 바뀔 때만이다 — 조각(rows)은 자막 «줄» 단위라 그대로 쓰면
   #    줄 바뀔 때마다 울린다(첫 합성 실측 22곳 — 1.8초마다 띵). 프레임 이름의 컷 번호
   #    (f-N-i)로 가른다. 사용자 규격: «화면 전환 시» 1종 (ADR-0117).
+  # 🔴 **전환음이 안 나는 자리 셋** (2026-08-28 사용자 확정 · ADR-0129):
+  #      ① 훅 썸네일 다음 — 커버→본편 경계는 `prepend-cover.sh` 가 이미 깐다.
+  #         여기서 또 깔면 0.4초 사이에 두 번 울린다(커버 끝 + 본편 첫 경계).
+  #         👉 첫 경계는 건너뛴다.
+  #      ② CTA 바로 전 — 착지·CTA 는 «여운»이라 타격음이 그 위에 얹히면 끊긴다.
+  #      ③ 연구 선생님 낭독 «중» — 연구 구간은 카드 하나를 여러 줄로 읽는 한 호흡이다.
+  #         구간 안쪽 컷 경계에서 울리면 선생님 말이 토막 난다. 들어가는 경계
+  #         (장면→연구)는 화면이 실제로 바뀌므로 **남긴다**.
   DELAYS=$(python3 -c "
 import json, re
 rows=json.load(open('$W/rows.json'))
 def cid(r):
     m=re.search(r'f-(\d+)-', str(r.get('frame','')))
     return m.group(1) if m else str(r.get('frame',''))
-t=0.0; out=[]
+t=0.0; out=[]; first=True
 for i, r in enumerate(rows[:-1]):
     t+=float(r['sec'])
-    if cid(rows[i+1]) != cid(r):
-        out.append(str(int(round(t*1000))))
+    nxt=rows[i+1]
+    if cid(nxt) == cid(r):
+        continue                      # 같은 컷 안 — 줄만 바뀐다
+    if first:
+        first=False; continue         # ① 훅 다음 (커버 전환음과 겹친다)
+    if nxt.get('kind') == 'card':
+        continue                      # ② CTA·착지 바로 전
+    if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
+        continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
+    out.append(str(int(round(t*1000))))
 print(' '.join(out))")
   if [ -n "$DELAYS" ]; then
     NB=0; FC=""; MIXIN="[0:a]"
