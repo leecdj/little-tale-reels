@@ -822,11 +822,20 @@ def slots_measured(folder, cut):
     """음성 실측에서 줄 자리를 낸다 — `fit-to-voice.py` 가 이미 `voSec` 에 써 뒀다.
     없으면 그 자리에서 같은 함수로 다시 잰다(순서를 어겼을 때도 답이 갈리지 않게)."""
     vs = cut.get("voSec")
-    n_lines = len(lines_of(cut))
+    n_lines = max(1, len(lines_of(cut)))
     if isinstance(vs, list) and len(vs) == n_lines and all(
             isinstance(x, (int, float)) for x in vs):
         return [round(float(x), 2) for x in vs]
-    return [_ftv.slot_seconds(folder, cut["n"], i) for i in range(n_lines)]
+    slots = [_ftv.slot_seconds(folder, cut["n"], i) for i in range(n_lines)]
+    if all(s is not None for s in slots):
+        return slots
+    # 🔴 음성도 voSec 도 없다 — 대본의 `sec` 을 줄 수로 나눠 쓴다. 이게 «조용히»
+    #    되면 안 되므로 말한다. gen-clips 는 어차피 `--check` 의 voiceHash 로 막히고,
+    #    음성을 구운 뒤 fit-to-voice → plan-clips 를 다시 돌리면 정확한 값이 들어온다.
+    even = round(max(_ftv.MIN_SLOT, float(cut.get("sec") or 0) / n_lines), 2)
+    print(f"   🔺 컷{cut['n']}: 음성이 없어 대본 sec 을 {n_lines}줄로 나눠 씁니다 "
+          f"({even}초/줄) — 음성을 구운 뒤 다시 돌리세요", file=sys.stderr)
+    return [s if s is not None else even for s in slots]
 
 
 def slots_predicted(folder, cut, meta):
@@ -1574,6 +1583,9 @@ fi
 PLANF="$D/clips/.plan.json"
 ```
 
+🔴 루프에는 이미 `csec`(그 컷의 `sec`) 이라는 **소문자** 변수가 있다 — 새로 넣는 것은
+대문자 `CSEC`(굽을 초)다. 셸은 대소문자를 가리므로 충돌하지 않지만, 헷갈리면 안 된다.
+
 컷 루프 안에서 `-t "$CLIP_SEC"` 를 쓰는 네 곳(147·149·153·169행)을 `-t "$CSEC"` 로 바꾸고,
 루프 머리(`while IFS=$'\t' read -r n z0 z1 dir csec cimg; do` 바로 다음)에 넣는다.
 
@@ -1590,7 +1602,9 @@ print(next((c['dur'] for c in p['cuts'] if c['n']==n), sys.argv[3]))" \
 그리고 `CLIP_SEC="${CLIP_SEC:-5.04}"` 위에 «밖에서 줬는지»를 기억하는 줄을 넣는다.
 
 ```bash
-[ -n "${CLIP_SEC:-}" ] && CLIP_SEC_SET=1
+# 🔴 `[ -n ... ] && VAR=1` 로 쓰면 안 된다 — 이 스크립트는 `set -e` 라
+#    조건이 거짓일 때 **스크립트가 그 줄에서 죽는다**.
+if [ -n "${CLIP_SEC:-}" ]; then CLIP_SEC_SET=1; else CLIP_SEC_SET=""; fi
 ```
 
 - [ ] **Step 5: 하네스 검사를 통과시킨다**
