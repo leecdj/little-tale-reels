@@ -118,12 +118,12 @@ O=$(python3 scripts/plan-clips.py "$D" --check 2>&1; echo "rc=$?")
 t "script-sec 계획은 --check 가 낡음(3)으로 본다" "$O" 'rc=3'
 t "거부 사유가 predicted·script-sec 는 못 굽는다는 것이다" "$O" 'predicted|script-sec'
 
-# F4 후단 — reviewer 가 지적한 구멍: predicted 계획을 손으로 clips/.plan.json 에
+# F4 후단 — reviewer 가 지적한 구멍: predicted 계획을 손으로 clips/.clip-plan.json 에
 # 놓아도(voiceHash 가 None 이라 예전엔 그걸로 --check 를 통과했다) 이제는 from 이
 # "measured" 가 아니면 무조건 낡음이다.
 python3 - "$D" <<'PY'
 import json,sys
-p=sys.argv[1]+"/clips/.plan.json"
+p=sys.argv[1]+"/clips/.clip-plan.json"
 json.dump({"v":1,"from":"predicted","voiceHash":None,"scriptHash":"x",
            "totals":{"dur":0,"estCr":0}}, open(p,"w",encoding="utf-8"))
 PY

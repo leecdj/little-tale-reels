@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""컷마다 **몇 초짜리 클립을 굽나**를 정한다 — `clips/.plan.json`.
+"""컷마다 **몇 초짜리 클립을 굽나**를 정한다 — `clips/.clip-plan.json`.
 
 🔴 왜 생겼나 (2026-08-28 실측 · ADR-0132):
    음성판 10편 90컷에서 **구운 초의 53.4%를 버리고 있었다**(451.8초 중 241.4초).
@@ -16,7 +16,7 @@
   · `--predict` — 음성 전, 자막 글자수에서 예측한다. **게이트 ① 승인표용이고 굽지 않는다.**
 
 사용법:
-  plan-clips.py <편 폴더>              # clips/.plan.json 을 쓴다
+  plan-clips.py <편 폴더>              # clips/.clip-plan.json 을 쓴다
   plan-clips.py <편 폴더> --predict     # 음성 전 예측표 (파일 안 씀)
   plan-clips.py <편 폴더> --check       # 계획이 신선한지만 본다
   plan-clips.py <편 폴더> --json        # 표 대신 계획 JSON 을 stdout 으로
@@ -56,7 +56,18 @@ CREDITS_PER_SEC_ACTUAL = 1.5
 #    실측 p95 가 3.80초라 평소엔 안 걸리고, 착지·반전에 한 호흡을 준다.
 #    넘기려면 `meta.overLength` 에 이유를 적는다 (S47·S66 과 같은 장치).
 STAGE_MAX = 6.0
-PLAN = "clips/.plan.json"
+# 🔴 **이름이 `.plan.json` 이 아니다** — 겹친다 (2026-08-28 · 리뷰 F-소음).
+#    `render-motion-card.sh:81` 이 이미 `motion/.plan.json` 을 쓴다. 디스크 경로는
+#    갈려서(`clips/` vs `motion/`) 실제로 부딪히진 않지만, `check-harness.py` 의
+#    CONTRACTS 검사는 스크립트 소스에서 **베이스네임만** grep 한다(그 파일의
+#    `scenes/prompt.txt` 항목 주석이 이미 그렇게 적어 뒀다) — 그러면 두 무관한
+#    산출물이 같은 이름으로 잡혀 계약이 어느 쪽을 말하는지 구분을 못 한다.
+#    그래서 여기만 `.clip-plan.json` 으로 바꾼다. `render-motion-card.sh` 는 먼저
+#    있던 쪽이라 그대로 둔다(CLAUDE.md §5 「먼저 심은 쪽을 살린다」). CONTRACTS
+#    표 등록은 Task 8 몫 — 여기서 같이 손대지 않는다.
+#    ⚠️ 「어차피 폴더가 다른데 왜 이름까지 바꾸나」 — 이 주석이 그 질문에 대한
+#       답이다. 지우고 `.plan.json` 으로 되돌리면 이 문단이 막던 문제가 돌아온다.
+PLAN = "clips/.clip-plan.json"
 
 
 def ladder(need):
@@ -278,7 +289,7 @@ def build(folder, sb, predict=False):
     tot_need = round(sum(c["need"] for c in cuts), 2)
     tot_dur = sum(c["dur"] for c in cuts)
     # 🔴 **degraded 인 계획은 "measured" 라고 부르지 않는다** (2026-08-28 · 리뷰 F4).
-    #    stderr 경고는 스크롤에 묻힌다 — 산출물(clips/.plan.json) 자체에 남겨야
+    #    stderr 경고는 스크롤에 묻힌다 — 산출물(clips/.clip-plan.json) 자체에 남겨야
     #    `stills-to-clips.sh`(Task 5) 와 `gen-clips.sh` 가 이 계획으로 굽는 걸 막을 수 있다.
     frm = "predicted" if predict else ("script-sec" if degraded_cuts else "measured")
     plan = {
