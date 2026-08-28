@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# 스토리보드 릴스 클립 생성 — storyboard.json 의 장면 컷을 Kling 으로 굽는다.
+#
+# 🔴 gen-silent-clips.sh(무자막 레인)의 검증된 드라이버를 본떴다 (2026-08-28 · ADR-0117 시대).
+#    다른 것 둘뿐: ① cuts.json 이 아니라 storyboard.json — rcard(연구)·CTA 는 걸러진다
+#    (연구 컷 클립은 보이지 않는 그림에 7.5크레딧 — ADR-0043 이 이미 금지)
+#    ② 프롬프트를 motion 그대로가 아니라 **clip-prompt.py 로 조립**한다
+#    (자세 고정 + 움직일 것 — 손으로 쓰면 열 번 다르게 쓴다).
+# 🔴 크레딧: 컷 1개 = 7.5 $X. **한 컷 먼저 굽고 눈으로**(make-reel 삽질방지 ④).
+#
+# 쓰는 법:
+#   ./scripts/gen-clips.sh <폴더>                 # 아직 없는 장면 컷 전부
+#   ./scripts/gen-clips.sh <폴더> --cut 1         # 컷 1 만
+#   ./scripts/gen-clips.sh <폴더> --cost          # 태우지 않고 견적만
+#   ./scripts/gen-clips.sh <폴더> --cut 1 --force # 이미 있어도 다시
+#
+# 출력: <폴더>/clips/cut<N>.raw.mp4  (자르기 전 원본 — 🔴 지우지 않는다)
+set -euo pipefail
+DIR="${1:?편 폴더가 필요합니다}"; shift || true
+ONLY=""; COST=0; FORCE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --cut)   ONLY="${2:?--cut 뒤에 번호}"; shift 2 ;;
+    --cost)  COST=1; shift ;;
+    --force) FORCE=1; shift ;;
+    *) echo "❌ 모르는 인자: $1" >&2; exit 1 ;;
+  esac
+done
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIR="$(cd "$DIR" && pwd)"          # 🔴 절대경로 — 한글 폴더에서 상대경로는 조용히 어긋난다
+SB="$DIR/storyboard.json"
+HF="${HIGGSFIELD_BIN:-/opt/homebrew/bin/higgsfield}"
+[ -f "$SB" ] || { echo "❌ storyboard.json 없음: $SB" >&2; exit 1; }
+[ -x "$HF" ] || { echo "❌ higgsfield CLI 없음: $HF" >&2; exit 1; }
+mkdir -p "$DIR/clips"
+. "$ROOT/scripts/_resolve-py.sh"   # → $PY
+"$ROOT/scripts/halt.sh" check clips 2>/dev/null || exit 3
+echo "▶ 잔액: $("$HF" account status 2>&1 | tail -1)"
+# 장면 컷만 — rcard·CTA·정지 종류는 클립을 안 굽는다
+NS=$("$PY" -c "import json,sys
+d=json.load(open(sys.argv[1]))
+print(' '.join(str(c['n']) for c in d['cuts']
+      if c.get('kind') == 'scene' and not c.get('rcard')))" "$SB")
+for n in $NS; do
+  [ -z "$ONLY" ] || [ "$ONLY" = "$n" ] || continue
+  OUT="$DIR/clips/cut$n.raw.mp4"
+  if [ -f "$OUT" ] && [ "$FORCE" = 0 ]; then echo "  ⏭  컷$n (있음)"; continue; fi
+  A="$DIR/scenes/cut$n-a.png"; B="$DIR/scenes/cut$n.png"
+  [ -f "$A" ] || { echo "❌ 시작 그림 없음: $A" >&2; exit 1; }
+  [ -f "$B" ] || { echo "❌ 끝 그림 없음: $B" >&2; exit 1; }
+  P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
+  [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py)" >&2; exit 1; }
+  if [ "$COST" = 1 ]; then
+    printf "  컷%-2s 견적: " "$n"
+    "$HF" generate cost kling3_0 --prompt "$P" --start-image "$A" --end-image "$B" \
+        --aspect-ratio 9:16 --duration 5 --mode pro --sound off 2>&1 | tail -1
+    continue
+  fi
+  echo "▶ 컷$n 굽는 중 (7.5크레딧)"
+  RES=$("$HF" generate create kling3_0 --prompt "$P" --start-image "$A" --end-image "$B" \
+        --aspect-ratio 9:16 --duration 5 --mode pro --sound off \
+        --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
+    echo "❌ 컷$n 생성 실패"; echo "$RES" | tail -20; exit 1; }
+  URL=$(printf %s "$RES" | "$PY" "$ROOT/scripts/_hf-result-url.py")
+  [ -n "$URL" ] || { echo "❌ 컷$n 결과 URL 을 못 찾았습니다"; echo "$RES" | tail -30; exit 1; }
+  curl -fsSL --max-time 300 -o "$OUT" "$URL" || { echo "❌ 컷$n 내려받기 실패: $URL"; exit 1; }
+  D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" 2>/dev/null || echo 0)
+  AUD=$(ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$OUT" 2>/dev/null | head -1)
+  WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$OUT" 2>/dev/null)
+  printf "  ✓ 컷%-2s %.2fs · %s · 오디오 %s\n" "$n" "$D" "$WH" "${AUD:-없음 ✓}"
+  awk -v d="$D" 'BEGIN{exit (d>1)?0:1}' || { echo "❌ 컷$n 이 영상이 아닙니다"; exit 1; }
+  [ -z "$AUD" ] || echo "  ⚠️  컷$n 에 오디오가 있습니다 — --sound off 가 안 먹었습니다"
+done
+echo "✅ 완료 · 잔액: $("$HF" account status 2>&1 | tail -1)"

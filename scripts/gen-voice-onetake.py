@@ -101,6 +101,20 @@ def speed_of(speaker, vmap=None):
         return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
     _sp = (vmap or {}).get("speeds") or {}
     return round(SPEED * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
+
+
+# 🔴 **화자별 피치** (2026-08-28 · ADR-0129). 사용자 「전체적으로 아이 목소리가 어른
+#    목소리야」— 실측이 근거다: 옛 테이크 중앙 235Hz, 페르소나를 미워(혼난뒤) 판으로
+#    되돌린 새 테이크도 216~276Hz 로 **음역이 그대로**였다. Zephyr 는 지시로 음역이 안
+#    움직인다(「모델의 발화 속도는 지시로 잘 안 바뀐다」의 음높이판). 👉 결정적 레버는
+#    신호처리다: asetrate 로 피치를 올리고 atempo 로 길이를 되돌린다(길이 불변이라
+#    예산·계약 무영향). 권위는 speeds 와 같은 brand/acting-map.json `pitches` 다.
+def pitch_of(speaker, vmap=None):
+    _env = os.environ.get("PITCH_" + speaker.upper())
+    if _env:
+        return float(_env)
+    _p = (vmap or {}).get("pitches") or {}
+    return float(_p.get(speaker, 1.0))
 TAKES = int(os.environ.get("TAKES", "3"))
 
 
@@ -236,23 +250,50 @@ def speaker_of(cut, meta):
     return cut.get("speaker") or (meta or {}).get("speaker") or "child"
 
 
-def segments_of(d, vd):
-    """[(화자, [(줄id, 자막)…])] — **화자가 바뀌는 자리에서만** 끊는다 (ADR-0047).
+# 🔴 **인용은 아이가 읽는다** (2026-08-28 사용자 지시 「""으로 나오는 아이 목소리는 아이
+#    목소리로 읽어야 해」 · ADR-0129). 부모 화자 편에서 아이가 실제로 한 말(따옴표)까지
+#    엄마 목소리로 나가면 «누가 한 말인지»가 귀로 안 갈린다.
+#
+#    🔴 옛 코드는 이걸 «컷 단위»로만 할 수 있었고, 주석에 그 이유가 적혀 있었다 —
+#    「줄 단위로 화자를 섞으면 원테이크가 줄 수만큼 쪼개지고 ADR-0039 의 연속성이
+#    깨진다」. 그 전제는 **구간이 «화자가 바뀌는 자리»에서 끊기던 때** 것이다.
+#    같은 날 구간을 «화자별 통짜»로 바꿨으므로(위 segments_of) 줄마다 화자가 달라도
+#    테이크는 여전히 **화자당 하나**다. 전제가 사라져 금지도 사라진다.
+#
+#    판정은 «줄 전체가 따옴표»일 때만이다 — 문장 중간의 인용부호는 낭독 대상이 갈리지
+#    않는다. 아이 화자 편은 아무 일도 안 일어난다(이미 아이가 읽는다).
+_QUOTED = re.compile(r'^\s*["“][^"”]*["”]\s*$')
 
-    한 화자가 이어 말하는 동안은 통짜 한 테이크다(ADR-0039 가 고친 병이 그거다).
-    화자가 하나인 편은 구간도 하나 — 기존 편은 아무것도 안 바뀐다.
+
+def line_speaker(cut, meta, text, base):
+    if base in ("child", "teacher"):
+        return base
+    return "child" if _QUOTED.match(str(text or "")) else base
+
+
+def segments_of(d, vd):
+    """[(화자, [(줄id, 자막)…])] — **화자마다 편 전체를 한 테이크로** 굽는다 (ADR-0129).
+
+    🔴 2026-08-28 사용자 실측 「연구선생님 발언 후에 나오는 엄마 목소리가 발언 전
+    엄마 목소리와 달라」. 옛 규칙(«화자가 바뀌는 자리에서만 끊는다»)은 연구 구간이
+    끼면 같은 엄마를 **두 구간으로 갈라 두 번 따로** 구웠고, TTS 는 호출마다 낭독을
+    리롤하므로(ADR-0039 가 잡은 그 병) 한 편 안에서 엄마가 두 사람으로 들렸다.
+    👉 테이크는 «자를 원천»이지 타임라인이 아니다 — 줄 파일(v-{lid}.mp3)로 쪼개
+    합성이 제자리에 놓으므로, 한 화자의 모든 줄을 등장 순서대로 이어 **1회 호출**로
+    구워도 성립한다. 화자당 테이크 하나 = 편 안에서 그 화자는 항상 한 사람이다.
     """
     meta = d.get("meta") or {}
-    out = []
+    order, groups = [], {}
     for c in d.get("cuts", []):
-        sp = speaker_of(c, meta)
+        base = speaker_of(c, meta)
         for i, t in enumerate(vd.lines_of(c)):
             lid = f"{c['n']}-{i}"
-            if out and out[-1][0] == sp:
-                out[-1][1].append((lid, t))
-            else:
-                out.append((sp, [(lid, t)]))
-    return out
+            sp = line_speaker(c, meta, t, base)   # 인용 줄은 아이가 읽는다 (ADR-0129)
+            if sp not in groups:
+                groups[sp] = []
+                order.append(sp)
+            groups[sp].append((lid, t))
+    return [(sp, groups[sp]) for sp in order]
 
 
 def main():
@@ -340,8 +381,13 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
+    # 🔴 피치는 «자를 때» 걸리지만 해시에 넣는다 — 안 넣으면 피치만 바꿔도 아래
+    #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
+    #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
+    PS = pitch_of(speaker, vmap)
     take_id = hashlib.sha1(
-        f"{note}|{script}|{voice}|{SP}".encode()).hexdigest()[:10]
+        (f"{note}|{script}|{voice}|{SP}"
+         + (f"|p{PS}" if PS != 1.0 else "")).encode()).hexdigest()[:10]
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
@@ -354,7 +400,11 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
             want = {lid: f"ONETAKE|{voice}|{SP}|0|{take_id}|{t}" for lid, t in lines}
-            if old == want and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines):
+            # 🔴 **자기 구간의 줄만** 견준다 (2026-08-28 고침). 전체 원장(old)과 통째로
+            #    비교하면 화자가 둘 이상인 편에서 남의 화자 줄 때문에 항상 불일치 →
+            #    부를 때마다 전 화자가 리롤됐다. 원테이크의 «그대로» 약속이 죽어 있었다.
+            if ({k: old.get(k) for k in want} == want
+                    and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines)):
                 print(f"· 원테이크 그대로 (take={take_id} · 대본·지시 안 바뀜)")
                 return
         except Exception:
@@ -571,8 +621,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         _a, _b = segs[i]
         _trim = ("silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
                  ":stop_periods=-1:stop_duration=0.18:stop_threshold=-32dB:detection=peak")
+        # 🔴 피치 시프트 (pitch_of · ADR-0129): asetrate 가 피치×PS 와 함께 속도도 ×PS
+        #    하므로 atempo 를 PS 로 나눠 **길이를 되돌린다** — 자막 칸·예산·계약이 안 움직인다.
+        if PS != 1.0:
+            _spd = f"asetrate={int(24000 * PS)},aresample=24000,atempo={SP_EFF / PS:.4f}"
+        else:
+            _spd = f"atempo={SP_EFF}"
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
-                        "-i", str(onetake), "-filter:a", f"{_trim},atempo={SP_EFF}",
+                        "-i", str(onetake), "-filter:a", f"{_trim},{_spd}",
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)

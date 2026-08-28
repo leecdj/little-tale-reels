@@ -152,7 +152,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        미리보기가 실물에 없는 걸 보여줘서 1호가 잘못 통과했다. 그 반대도 똑같이 사고다. */
     if(c.rcard || c.rpeek){
       h+=`<div class="frame s rc${c.rpeek?" peek":""}">${buildTitle(m, esc)}${rcard(cuts.indexOf(c))}
-        ${capText?`<div class="cap">${esc(capText)}</div>`:""}</div>
+        ${capText?`<div class="cap"><span class="ci">${esc(capText)}</span></div>`:""}</div>
       <div class="spec"><div class="row"><span class="k">연구</span>${c.rpeek?"예고 컷 — 보드는 흐리고 선생님만 선명":"카드 프레임 — 장면 그림 없음"}</div>
       ${ls.map((v,i)=>`<div class="row"><span class="k">${i?"":"자막"}</span><b>${esc(txt(v))}</b></div>`).join("")}
       <div class="asset">meta.research 에서 조립</div></div></div>`;
@@ -165,7 +165,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       ${listPanel(c.rank||0, !c.rank && cuts.indexOf(c) > cuts.reduce((m,x,i)=>x.rank?i:m,-1))}
       ${(m.density&&m.density.badge&&ls.map(txt).join("").replace(/\s+/g,"").includes(String(m.density.claim||"").replace(/\s+/g,"")))
         ?`<div class="evbadge">${esc(m.density.badge).replace(/(\d[\d,.]*)/g,"<b>$1</b>")}</div>`:""}
-      ${capText?`<div class="cap">${esc(capText)}</div>`:""}
+      ${capText?`<div class="cap"><span class="ci">${esc(capText)}</span></div>`:""}
     </div>
     <div class="spec">
       <div class="row"><span class="k">장면</span>${esc(c.scene)}</div>

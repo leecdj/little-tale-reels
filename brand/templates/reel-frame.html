@@ -110,6 +110,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      첫 프레임이 곧 썸네일이 됐다 — 빈 판보다 1번이 보이는 판이 «무슨 목록인지»를
      0.5초에 말해준다). 필드가 없으면 0 = 빈 판(기존 열린 고리 동작 그대로). */
   const _panelOnCall = String(m.listPanel || "") === "onCall";
+  /* 🔴 `meta.hookPanel: false` — rank 없는 컷(훅·약속)의 판을 끈다 (2026-08-27 사용자
+     확정 「훅에 판이 없어야 한다」· 이미읽고있어요4). 게이트(check-render `_hook_panel9`)는
+     이 필드를 계속 읽는데 템플릿이 리팩터에서 잃어버려 **렌더러만 판을 그렸다** —
+     2026-08-28 재렌더에서 게이트가 잡았다(CLAUDE.md §9). 산식은 게이트와 같다:
+     hookPanel !== false 면 기존 그대로다(재고 불변). */
+  const _hookPanelOff = m.hookPanel === false;
+  const _ranklessCuts = new Set((d.cuts || []).filter(c => !c.rcard && !c.rank).map(c => c.n));
   const _callCuts = new Set();   /* 판이 뜨는 컷 — 호명 컷 + 훅·약속(빈 판/hookBoard 판) */
   {
     const _seenRank = new Set();
@@ -119,12 +126,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          cur 를 1 로 만들자 아래 필터가 «cur 있음 = 항목 컷»으로 오인해 훅의 판을
          지웠다 — 판정 기준은 cur(채움 상태)가 아니라 «어느 컷이냐»다.
          check-render 의 _panel_cuts 산식과 같아야 게이트와 렌더가 같은 걸 본다. */
-      if (!c.rank) { _callCuts.add(c.n); return; }
+      if (!c.rank) { if (!_hookPanelOff) _callCuts.add(c.n); return; }
       if (!_seenRank.has(c.rank)) { _seenRank.add(c.rank); _callCuts.add(c.n); }
     });
   }
   const listPanel = (cur, full, n) =>
     _panelOff ? ""
+      : (_hookPanelOff && _ranklessCuts.has(n) && !full) ? ""
       : (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
       : buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
@@ -252,11 +260,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          카드 조립은 연구 컷과 같은 rcard() — CSS .peek 가 카드만 흐린다(blur 6px,
          선생님·라벨은 형제라 안 걸린다). 하루 왕복 두 번째 상수다 — 인용까지 남긴다. */
       frames.push(c.rpeek
-        ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
+        ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
-        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
+        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
-          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
+          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`);
     });
   });
 
@@ -371,9 +379,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     /* 🔴 기본값을 **0** 으로 올린다 (2026-08-27 · 위 «free 가 기본» 과 같은 근거).
        전에는 안 적으면 CSS 기본 .58 이 걸려 사진이 죽었다 — 편마다 0 을 적어야 했고
        그래서 «적은 편만» 사진이 살았다. */
-    const _cs = (m.coverScrim === undefined) ? 0 : parseFloat(m.coverScrim);
-    const _csv = (_cs === null) ? "" :
-      ` style="--cover-scrim:rgba(23,19,31,${_cs});--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _cs) * 0.45)})"`;
+    /* 🔴 기본값 **0.38** (2026-08-28 사용자 청취·시각 택1 · ADR-0115): 「친구가(.58)와
+       위험한4가지(0)의 중간 흐림을 모든 섬네일에」→ 3단 실렌더(.38/.46/.54 · 평균 밝기
+       89.9/82.1/73.1)에서 **.38 확정**. 편이 meta.coverScrim 으로 덮어쓸 수 있다. */
+    const _cs = (m.coverScrim === undefined) ? 0.38 : parseFloat(m.coverScrim);
+    /* 🔴 스크림 변수를 «조각»으로 둔다 (2026-08-27 실측 정정 · ADR-0115): 전에는 완성된
+       style 속성(_csv)이라 옛 `.frame.v` 커버에만 붙었고, **정본 free·band 커버는
+       스크림이 영영 0이었다** — .38/.46/.54 를 렌더해도 평균 밝기가 소수점까지 같았다.
+       이제 세 커버 갈래가 전부 이 조각을 style 안에 받는다. */
+    const _scrimVars = `--cover-scrim:rgba(23,19,31,${_cs});--cover-tband:rgba(23,19,31,${Math.min(0.88, 0.62 + (0.58 - _cs) * 0.45)});`;
+    const _csv = ` style="${_scrimVars}"`;
     /* 🔴 `meta.coverStyle: "band"` — 커버를 **본문 프레임 구조**로 만든다 (2026-08-27
        사용자 확정 「cover hook 은 첨부의 장면으로 해서 제목 크게 딱 뛰게」 + 첨부가
        «상단 띠에 제목 · 그 아래 장면 그대로»였다).
@@ -427,13 +442,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
                         `--cover-lead-scale:${parseFloat(m.coverLeadScale)};`);
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
-      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}">
+      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);
     } else if (m.coverStyle === "band") {
       const _pad = parseFloat(m.coverBandPad || m.ttlBand || 16.1);
-      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw;${_covVars}">
+      frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw;${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);
@@ -509,5 +524,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   document.getElementById("stage").innerHTML =
     frames.slice(FROM, FROM + COUNT).join("");
   fitCards(document.getElementById("stage"));
+  fitTitle(document.getElementById("stage"));   /* 제목 줄 자동 축소 (ADR-0129) */
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

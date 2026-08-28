@@ -37,6 +37,17 @@ for a in "${@:2}"; do
   esac
 done
 
+# 🔴 비율은 **쓰기 전에** 검증한다. 전에는 이 case 가 ⑤ 캡처 직전(작업본보다 아래)에
+#    있었는데, 그러면 «비율을 보고 갈리는» 아래 ②-b 가 이 case 의 부작용(오타면 뒤에서
+#    죽는다)에 기대게 된다. 게이트가 다른 게이트의 부작용에 기대면 그 case 를 완화하거나
+#    옮기는 순간 조용히 뚫린다 — `--ratio=9X16`(대문자) 하나면 자막 계획이 통째로 안 돈다.
+case "$RATIO" in
+  "")   CANVAS_H=1350; RATIO_Q="" ;;
+  a4)   CANVAS_H=1527; RATIO_Q="&ratio=a4" ;;
+  9x16) CANVAS_H=1920; RATIO_Q="&ratio=9x16" ;;
+  *)    echo "❌ 모르는 --ratio: $RATIO (a4 · 9x16)"; exit 2 ;;
+esac
+
 SLUG="$(basename "${FOLDER%/}")"
 # 🔴 작업본 이름은 **두 번 갈라야 한다** (2026-08-18, 이 스크립트가 첫날 두 번 다 밟았다):
 #   ① 남과 안 겹치게 — `brand/_r/{슬러그}` 에는 cardnews-designer 작업본이 편별로 살아 있다
@@ -87,8 +98,61 @@ echo "② 텍스트 검사"
 #    빈 로그를 주면 이력 규칙만 자연히 꺼진다(recent 가 비어 조건이 성립 안 한다) —
 #    폭·자수·해요체·표정 같은 **편 자체의 규격은 그대로 검사한다.**
 #    새로 만드는 흐름은 `make-cardnews` 이고 거기서는 로그를 제대로 본다.
+# 🔴 결과를 **종료코드에 싣지 않는다** (사용자 확정 2026-08-27). 여기 목적은 굽기 전에
+#    «보여주는» 것이다 — 재고 편이 이 검사에 걸리는 건 알려진 상태고(내사람 캡션 342자 ·
+#    배터리 훅 경고), 그걸로 재렌더를 막지 않는다. 막으려면 그때 여기에 실으면 된다.
 python3 scripts/check-slides.py "$FOLDER" --log "${LT_HISTORY_LOG:-/dev/null}"
-TEXT_OK=$?
+
+# ── 2-b. 자막 계획 (9:16 장면 자막) ────────────────────────────────
+# 🔴 **이 단계가 없어서 자막 자리·색·크기를 아무도 안 정하고 있었다** (2026-08-27 실측).
+#    9:16 장면 자막은 지면 밝기가 글자 색을 정한다(`.say.ink` ↔ `.on-light`). 그 판정을
+#    하는 게 `plan-scene-subtitle.py` 인데 조리법(`make-reel/SKILL.md`)에도 여기에도
+#    **아무 데도 없었다.** 그래서 조리법대로 구우면 연한 지면에도 흰 글자가 그대로 나갔다 —
+#    실측 나는바보야(밤) 8.27:1 ↔ 내사람(연한 하늘) 1.69:1 · 배터리(크림 벽) 1.41:1.
+#    큰 글자 기준이 3:1 이다. 사용자 판정은 「자막이 작고 안 보인다」로 왔는데
+#    **작게 그린 게 아니라 대비가 없었다.** 근거 = ADR-0105.
+#    재고 두 편에 계획 파일이 있는 건 **사람이 손으로 돌려서**다.
+# 🔴 조리법 줄이 아니라 **여기**에 두는 이유: 9:16 을 굽는 경로가 이 스크립트 하나뿐이라
+#    (`cardnews-to-reel.sh` 는 들어온 PNG 규격을 그대로 따른다 — 렌더를 안 한다)
+#    여기 두면 건너뛸 수가 없다. 조리법 줄은 건너뛸 수 있고 **이 건이 그렇게 샜다.**
+# 🔴 ③ «앞»이어야 한다 — ③ 이 `slides.json` 을 읽어 `render.html` 에 박는다.
+#    뒤에 돌리면 계획은 새 값인데 렌더는 옛 값으로 굽는다.
+#    ② 와의 순서는 무관하다 — `check-slides.py` 는 `at`·`ground`·`fontSize` 를 안 본다.
+# 🔴 `--only` 여도 **건너뛰지 않는다.** 건너뛰면 지금 굽는 그 한 장이 옛 계획으로 구워지고,
+#    그게 이 배선이 없애려는 상태 그대로다 — **확실한 결함**이다. 반대로 돌리면 계획기가
+#    전장을 다시 계산하는데, 실측상 **멱등**이라(같은 입력 → 같은 출력 · 내사람 7장 확인)
+#    보통은 아무것도 안 움직인다. 움직이는 건 좁은 경우다 — 계획기 상수를 바꿨거나, 고친
+#    장의 칸이 바뀌어 `prev_slots` 벌점 연쇄가 뒷장을 민 때. 즉 **조건부 결함**이다.
+#    그래서 돌리고, **실제로 갈렸을 때만** 알린다. 🔴 «언제나 경고»는 안 한다 — 늘 뜨는
+#    경고는 사람이 안 읽게 되고, 그러면 진짜 갈린 날도 같이 묻힌다.
+if [ "$RATIO" = "9x16" ]; then
+  echo "②-b 자막 계획 (9:16)"
+  _PLAN_WAS=""
+  if [ -n "$ONLY" ] && [ -f "$FOLDER/.subtitle-plan.json" ]; then
+    _PLAN_WAS="$(mktemp)"; cp "$FOLDER/.subtitle-plan.json" "$_PLAN_WAS"
+  fi
+  python3 scripts/plan-scene-subtitle.py "$FOLDER" || exit 1
+  # --only 인데 «안 굽는 장»의 계획이 움직였으면, 그 장들의 PNG 는 옛 모양인 채로
+  # slides.json 만 새 자리를 말하게 된다. 조용히 갈리는 자리라 여기서 잡아 알린다.
+  if [ -n "$_PLAN_WAS" ]; then
+    "$PY" - "$_PLAN_WAS" "$FOLDER/.subtitle-plan.json" "$ONLY" <<'PLANDIFF' || true
+import json, sys
+old = json.load(open(sys.argv[1], encoding="utf-8"))
+new = json.load(open(sys.argv[2], encoding="utf-8"))
+only = int(sys.argv[3])
+key = lambda r: (r.get("at"), r.get("ground"), r.get("px"))
+o = {r["i"]: key(r) for r in old.get("rows", []) if r.get("at")}
+n = {r["i"]: key(r) for r in new.get("rows", []) if r.get("at")}
+moved = sorted(i for i in set(o) & set(n) if o[i] != n[i] and i != only)
+if moved:
+    print(f"   🔺 --only={only} 로 굽는데 **안 굽는 장의 자막 계획이 움직였습니다**: "
+          + ", ".join(f"{i+1}장" for i in moved))
+    print("      그 장들의 PNG 는 옛 자리로 그려져 있는데 slides.json 은 새 자리를 말합니다.")
+    print("      → --only 없이 전장을 한 번 구우세요.")
+PLANDIFF
+    rm -f "$_PLAN_WAS"
+  fi
+fi
 
 # ── 3. 작업본 만들기 ──────────────────────────────────────────────
 # 🔴 두 지뢰를 코드로 막는다 (cardnews-design SKILL.md):
@@ -140,12 +204,6 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CHROME" ] || { echo "❌ Chrome 없음: $CHROME"; exit 1; }
 # 글자 한 줄만 고쳤을 때 8장을 다 굽는 건 낭비다 — 그 장만 굽는다(장당 ≈30초).
 # 픽셀 검사는 여전히 폴더 전체를 본다(나머지 장은 이미 있으므로 판정이 온전하다).
-case "$RATIO" in
-  "")   CANVAS_H=1350; RATIO_Q="" ;;
-  a4)   CANVAS_H=1527; RATIO_Q="&ratio=a4" ;;
-  9x16) CANVAS_H=1920; RATIO_Q="&ratio=9x16" ;;
-  *)    echo "❌ 모르는 --ratio: $RATIO (a4 · 9x16)"; exit 2 ;;
-esac
 # 🔴 **장수가 줄면 옛 장이 남는다** (2026-08-24 실측: 9장 → 7장으로 줄였는데 `slide-7·8.png`
 #    가 그대로 있어 PDF 가 9장으로 나왔다). 이건 렌더 사고로 안 끝난다 —
 #    `publish-buffer.sh` 는 `slide-*.png` 를 통째로 집으므로 **버린 장이 인스타에 나간다.**
@@ -201,6 +259,20 @@ echo "⑥ 픽셀 검사"
 python3 scripts/check-render.py "$FOLDER" --canvas "1080x$CANVAS_H"
 RENDER_OK=$?
 
+# ── 6-b. 자막 대비 (9:16 장면 자막) ────────────────────────────────
+# ②-b 가 «자막 자리·색·크기를 정한 것»이라면 여기는 «정한 대로 실제로 읽히는지» 본다.
+# 큰 글자 최소 기준 3:1 — 그 아래면 글자 «속»이 배경에 녹아 얇은 테두리만 남는다.
+# 사용자 판정은 「자막이 작고 안 보인다」로 오는데 **작게 그린 게 아니라 대비가 없는 것**이다.
+# 근거 = ADR-0105. 계획한 지면과 렌더가 실제로 그린 글자색이 갈린 것도 여기서 잡는다(S5).
+# 🔴 ⑥ «뒤»여야 한다 — 구운 `slide-N.png` 를 읽는다.
+# 🔴 9:16 에만 건다 — 4:5 캐러셀엔 `body.v916` 자막 규격 자체가 없다.
+# 🔴 `RENDER_OK` 에 접는다. 종료코드에 안 실으면 **판정이 화면에만 찍히고 아무도 안 본다** —
+#    이 게이트는 2026-08-27 까지 부르는 곳이 아예 없었고, 그게 §9 가 겨눈 자리였다.
+if [ "$RATIO" = "9x16" ]; then
+  echo "⑥-b 자막 대비"
+  python3 scripts/check-scene-subtitle.py "$FOLDER" || RENDER_OK=1
+fi
+
 if [ "$PDF" = "1" ]; then
   # 🔴 PNG 가 진실이고 PDF 는 그 사본이다 — 따로 만들지 않는다. 두 벌이 되면 갈린다.
   "$PY" - "$FOLDER" "$SLUG" <<'PYX' || exit 1
@@ -217,14 +289,14 @@ ims[0].save(out, "PDF", resolution=150.0, save_all=True, append_images=ims[1:])
 print(f"⑦ PDF {out} ({len(ims)}장 · 150dpi)")
 PYX
 fi
-exit $RENDER_OK
-PIX_OK=$?
-
 echo
-if [ "$TEXT_OK" -eq 0 ] && [ "$PIX_OK" -eq 0 ]; then
+if [ "$RENDER_OK" -eq 0 ]; then
   echo "✅ 재렌더 완료 — $FOLDER"
   echo "   👤 PNG 를 눈으로 본다: 글자 잘림·사라짐은 기계가 원리상 못 잡는다"
 else
   echo "❌ 검사 실패 — 위 항목을 고치고 다시 돌린다 (렌더는 0원이다)"
-  exit 1
 fi
+# 🔴 여기 `exit` 가 **요약보다 위에 있었다** (2026-08-27 발견). 그래서 요약 블록 전체가
+#    도달 못 했고, 거기서 읽던 `TEXT_OK` 는 아무 데도 안 쓰이는 값이었다.
+#    지금은 **실제로 종료코드를 정하는 것만** 본다 — ⑥ 픽셀 + ⑥-b 자막 대비.
+exit $RENDER_OK

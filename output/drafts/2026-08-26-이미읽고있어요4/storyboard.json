@@ -1,7 +1,6 @@
 {
   "meta": {
-    "title": "글자 모르는 아이의//숨겨둔 비밀 4가지",
-    "coverTitle": "한글 못 뗐다고 걱정 마세요!//이미 ==이것== 하고 있다면 성공",
+    "title": "글자 모르는 우리 아이의//숨겨둔 비밀 4가지",
     "pillar": "P3 읽기·문해력",
     "theme": "밀리의 책 읽는 시간",
     "place": "거실 소파와 아이 방",
@@ -94,17 +93,17 @@
     "hookPanel": false,
     "clipMotion": "still",
     "coverImg": "cut8.png",
-    "coverSec": 0.6,
+    "coverSec": 0.4,
     "coverBoard": false,
     "coverStyle": "free",
-    "coverScrim": 0,
     "coverBrand": false,
     "coverBig": true,
     "ttlBand": 16.1,
     "coverTitleTop": 63,
     "coverLeadInk": "#FFFFFF",
-    "ttlBandWhy": "🔴 이 편은 **커버가 있다**(coverSec 0.6 · prepend-cover). 그러면 그리드·돋보기 타일이 커버 프레임이라 «띠가 제목을 지켜야 하는» 이유가 없다 — 481px 은 커버를 뺀 편의 값이다. 여기서는 그 81px 이 값을 못 하고 **머리만 깎는다**: 실측으로 컷3·5·8 정수리가 y300·y421·y467 로 481 아래였다(R11-13 3건). 399 로 내리면 둘이 살고 컷3 은 다시 뽑는다. 기본값(23.7)은 그대로 둔다 — 커버 없는 편에는 그 값이 맞다.",
-    "coverTitleScale": 0.822
+    "ttlBandWhy": "🔴 이 편은 **커버가 있다**(coverSec 0.4 · prepend-cover). 그러면 그리드·돋보기 타일이 커버 프레임이라 «띠가 제목을 지켜야 하는» 이유가 없다 — 481px 은 커버를 뺀 편의 값이다. 여기서는 그 81px 이 값을 못 하고 **머리만 깎는다**: 실측으로 컷3·5·8 정수리가 y300·y421·y467 로 481 아래였다(R11-13 3건). 399 로 내리면 둘이 살고 컷3 은 다시 뽑는다. 기본값(23.7)은 그대로 둔다 — 커버 없는 편에는 그 값이 맞다.",
+    "coverTitleScale": 0.822,
+    "coverWhy": "🔴 사용자 확정 2026-08-28: ①훅 썸네일 제목을 영상 제목과 «통일» — coverTitle 오버라이드(「한글 못 뗐다고…」)를 지워 meta.title(「글자 모르는 우리 아이의//숨겨둔 비밀 4가지」) 폴백으로 간다. 제목에도 「우리」를 넣는다(사용자 문안 그대로). ②커버 머리 0.4초(coverSec 0.6→0.4 · prepend-cover 하한과 같다). ③배경 흐림은 규격(ADR-0115 · 템플릿 기본 스크림 .38)을 따른다 — 편 오버라이드(coverScrim 0)를 지워 기본이 흐르게 한다."
   },
   "cuts": [
     {

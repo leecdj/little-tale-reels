@@ -234,15 +234,33 @@ LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — TH
 #    **무엇을 가져올지 말하지 않는다.** 같은 날 캐스팅·장면에서 배운 것과 같다:
 #    참조는 «붙어 있는» 것만으로 안 듣고 «렌더 기법을 가져와라»까지 말해야 듣는다.
 SAME = """🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
-BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
-the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
-render with NO outlines and NO cel-shading — never a flat vector illustration.
+BOTH the identity AND the rendering technique — {style}
 Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 {frame}
 
 THE ONLY DIFFERENCE: {diff}
 Nothing else changes — same pose, same shoulders, same background, same framing."""
+
+# 🔴 시작 그림의 «기법» 문장은 **화풍마다 다르다** (2026-08-28 · ADR-0129). 위 SAME 이
+#    8/24(전부 3D 시절)에 «Pixar 3D»를 하드코딩했고, 화풍 4종(ADR-0118)이 생길 때
+#    끝 그림 갈래(_anchor 분기)만 고쳐졌다 — 그래서 flat 편의 시작 프레임이 **체계적으로**
+#    3D 로 나왔다(안가면안돼 실측: 재생성 3/3 이 또 3D). 끝↔시작이 같은 분기를 타야 한다.
+START_STYLE = {
+    "3d": ("the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting "
+           "and the floor shadow. This is a Pixar-quality 3D animation render with NO outlines "
+           "and NO cel-shading — never a flat vector illustration."),
+    "flat": ("the FLAT colour shapes, the soft two-value cel shadows, the tone-on-tone edges "
+             "with NO dark contour lines. This is a soft FLAT 2D cartoon illustration — never "
+             "a 3D render, never CGI, never painterly."),
+    "paint": ("the painterly storybook brushwork, the soft watercolor-like edges and textured "
+              "fills. This is a hand-painted picture-book illustration — never a 3D render, "
+              "never flat vector art."),
+    "clay": ("the matte clay texture, the handmade rounded forms and subtle fingerprints. "
+             "This is a claymation-style render — never a smooth 3D CGI render, never flat 2D."),
+    "2d": ("the flat 2D cartoon drawing with clean outlines. This is a flat 2D illustration — "
+           "never a 3D render."),
+}
 
 
 
@@ -359,6 +377,59 @@ STYLE_ANCHOR_2D = (
     "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
     "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
+# 🔴 **플랫 v2 (`cast: "flat"`)** — 2026-08-27 사용자 판정 «플랫은 너무 플랫해서 (선이
+#    너무 강하고 edge 선이) flat 하되 좀 더 이쁘게». STYLE_ANCHOR_2D(검정 외곽선)는
+#    재고 편 재생성 전용으로 **은퇴**하고(잘크는신호류가 그 값으로 굳어 있다 — 건드리면
+#    배우가 딴 사람이 된다), 새 편의 플랫은 이 값이다: 외곽선을 죽이고 형태·명암을 부드럽게.
+STYLE_ANCHOR_FLAT = (
+    "🔴 SOFT FLAT ILLUSTRATION — flat colour shapes, but gentle, never harsh.\n"
+    "STYLE LOCK (identical in every cut of every episode): modern soft flat cartoon. "
+    "**NO dark contour lines** — if an edge needs separating, use a slightly darker tone of the "
+    "same colour, never black, never a heavy stroke. Rounded, chunky, friendly geometry. "
+    "Exactly TWO values per surface: the base colour plus one soft cel-shadow a step darker, "
+    "with soft (not razor-sharp) shadow edges. Warm pastel palette, a hint of warm ambient "
+    "light, very subtle grain. Never sticker-like hard vector edges, never 3D-rendered, "
+    "never painterly brush texture. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
+    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "🔴 The attached character sheets are FLAT CARTOON drawings WITH dark outlines. Take ONLY "
+    "the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy "
+    "their outlines: redraw every one of them in the soft no-outline flat style above.")
+
+
+# 🔴 **네 번째 화풍 — 클레이 (`cast: "clay"`)** (2026-08-27 사용자 «화풍 1개 더 추가»).
+#    스톱모션 클레이 — 실루엣이 확실히 달라 다양성 축이 서고, 아동 콘텐츠에서 검증된 룩.
+#    ⚠️ K1(크레용 파스텔)의 재론이 아니다 — K1 은 «제품 마스코트와 갈린 선화»가 사인이었고,
+#    클레이는 색·형태 잠금(아래 HEX)으로 같은 배우를 유지한다.
+STYLE_ANCHOR_CLAY = (
+    "🔴 STOP-MOTION CLAY DIORAMA — everything is modelled from soft polymer clay.\n"
+    "STYLE LOCK (identical in every cut of every episode): handcrafted claymation look. "
+    "Every character and prop reads as matte modelling clay — softly rounded forms, tiny "
+    "hand-made imperfections, gentle visible seams where colours meet, NO outlines. The room "
+    "is a miniature diorama set with real depth, lit like a studio miniature: one soft warm "
+    "key light, gentle contact shadows, shallow depth of field. Fingerprint-subtle surface "
+    "texture, never glossy plastic, never a 3D game render, never a flat drawing. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
+    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "🔴 The attached character sheets are FLAT CARTOON drawings. Take ONLY the IDENTITY from "
+    "them — face shape, hair colour and cut, garment colours. Re-sculpt every one of them "
+    "as the clay figures described above.")
+
+
+# 🔴 상시 배경 잠금 (2026-08-28 사용자 «상단에 배경 없이 잘려 있어 — 항상 발생하지
+#    않도록 구조적 개선» · ADR-0120). 오솔길·거실 컷 상단에 빈 흰/회색 띠가 반복됐다.
+BG_LOCK = (
+    "🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or "
+    "grey band — especially across the TOP of the frame. Outdoors, foliage or textured "
+    "sky continues to the very top edge; indoors, the wall or ceiling continues. A flat "
+    "empty strip reads as a broken render, not as air.\n")
+# 🔴 앵커 이미지 우선권 (ADR-0120 — gen-scenes.sh 가 화풍 정본·편 앵커를 자동 부착한다)
+ANCHOR_NOTE = (
+    "🔴 Among the attached references there may be a FINISHED FRAME of this episode or "
+    "of this art style (a 'style anchor'). Match its rendering technique, line treatment, "
+    "palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any "
+    "written style description below.\n")
+
 STYLE_ANCHOR = (
     "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
     "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
@@ -860,8 +931,10 @@ def build(folder, only=None):
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
         _cast_style = str((d.get('meta') or {}).get('cast') or '')
-        _anchor = (STYLE_ANCHOR_2D if _cast_style == '2d'
+        _anchor = (STYLE_ANCHOR_2D if _cast_style == '2d'        # 재고 전용 (ADR-0118 은퇴)
+                   else STYLE_ANCHOR_FLAT if _cast_style == 'flat'
                    else STYLE_ANCHOR_PAINT if _cast_style == 'paint'
+                   else STYLE_ANCHOR_CLAY if _cast_style == 'clay'
                    else STYLE_ANCHOR)
         # 🔴 물건 컷은 시트에서 «기법»만 가져온다 — «신원»까지 가져오면 물건이 아이가 된다
         #    (ADR-0082 ⑥). 첨부 시트는 3D 렌더링 기법의 기준으로만 쓴다.
@@ -873,8 +946,38 @@ def build(folder, only=None):
             # COLOUR LOCK 은 아이들 머리색 계약이다. 사람이 없는 컷에 남기면 모델이
             # «그럼 아이를 넣으라는 건가»로 읽는다 — 실측 전 예방이지만 값이 0이다.
             _anchor = re.sub(r'COLOUR LOCK:.*$', '', _anchor).strip()
-        endp = (_anchor + "\n\n"
+        # 🔴 **스토리라인 블록** (2026-08-28 사용자 «전체 스토리라인 흐름에 알맞게 이야기가
+        #    이어지게 프롬프트도 구조적으로»). 컷을 하나씩 그리면 모델은 «독립 삽화»를
+        #    그린다 — 앞뒤를 모르니 무대·시간·소품이 컷마다 리셋된다. 그래서 컷마다
+        #    ①편의 한 줄 ②직전 장면(이미 일어난 일) ③이 컷의 자리(i/N) ④다음 장면
+        #    (곧 일어날 일)을 프롬프트에 박는다 — 연출가가 콘티를 넘기듯. 실측 사례:
+        #    의상 고정(«편 내내 같다»)만 믿다가 밤 침대 컷에 노란 우비가 들어갔다 —
+        #    연속성은 «같음»이 아니라 **«이야기에 맞게 이어짐»**이다.
+        #    물건 컷은 뺀다(ADR-0082 ⑥ — 사람 이야기를 주면 사람을 만든다).
+        _live_cuts = [x for x in d["cuts"]
+                      if x.get("kind") == "scene" and not x.get("rcard")]
+        _pos = next((i for i, x in enumerate(_live_cuts) if x.get("n") == n), 0)
+        _prevc = _live_cuts[_pos - 1] if _pos > 0 else None
+        _nextc = _live_cuts[_pos + 1] if _pos + 1 < len(_live_cuts) else None
+        _story = ("" if _prop_cut else (
+            f"STORYLINE — this is ONE continuous film; this shot is scene "
+            f"{_pos + 1} of {len(_live_cuts)}.\n"
+            f"· The episode in one line: {str((d.get('meta') or {}).get('concept', ''))}\n"
+            + (f"· JUST HAPPENED (previous shot): {str(_prevc.get('scene', ''))[:150]}\n"
+               if _prevc is not None else
+               "· This is the OPENING shot — the event must read in under a second.\n")
+            + (f"· ABOUT TO HAPPEN (next shot): {str(_nextc.get('scene', ''))[:150]}\n"
+               if _nextc is not None else
+               "· This is the LAST live shot — the story lands here.\n")
+            + "🔴 CONTINUITY: unless the SCENE line below says the place or the time of day "
+              "changed, this happens in the SAME home, at the SAME hour, with the SAME props "
+              "and clothes as the previous shot. Compose so the previous shot could cut INTO "
+              "this one and the next shot could cut OUT of it — one film, not separate "
+              "illustrations.\n\n"))
+        endp = (_anchor + "\n"
+                + ANCHOR_NOTE + BG_LOCK + "\n"
                 f"{frame}\n\n"
+                + _story +
                 f"SCENE: {c.get('scene','')}\n"
                 # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
                 #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
@@ -911,7 +1014,8 @@ def build(folder, only=None):
         #    대본에 그 «움직임»이 이미 있다 — `cuts[].motion` 이다. 시작은 **그게 아직 안 일어난**
         #    순간이다. 얼굴과 함께 몸도 되돌린다.
         _undo = str(c.get("motion") or "").strip()
-        startp = SAME.format(frame=frame, diff=(
+        startp = SAME.format(frame=frame,
+                             style=START_STYLE.get(_cast_style, START_STYLE["3d"]), diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
             + (f"\U0001F534 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action "

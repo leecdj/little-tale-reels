@@ -91,6 +91,15 @@ THUMB_FRAMES=12
 #    ⚠️ 이 편 사용자는 정지 이미지 편에서 「모션이 어지럽다」로 한 번 반려했다 —
 #    클립은 이미 움직이므로 다른 자리지만, 값을 올릴 때 그 이력을 본다.
 PUSH="${LT_CLIP_PUSH:-0}"
+# 🔴 움직임 측정에는 **numpy/PIL 있는 파이썬**이 필요하다. 기본 python3 에는 없어서
+#    처음 판에서 측정이 조용히 «0» 으로 떨어졌다 — 안 터지고 기능만 죽는 그 자리다
+#    (CLAUDE.md §9). 못 찾으면 측정을 건너뛰되 **말은 한다.**
+MPY=""
+for _c in ~/opt/anaconda3/bin/python3 /opt/homebrew/bin/python3 python3; do
+  command -v "$_c" >/dev/null 2>&1 || [ -x "$_c" ] || continue
+  "$_c" -c 'import numpy, PIL' >/dev/null 2>&1 && { MPY="$_c"; break; }
+done
+[ -n "$MPY" ] || echo "  ⚠️ numpy/PIL 파이썬이 없어 «정지 클립» 측정을 건너뜁니다"
 # 🔴 **대본이 스위치다 — 파일이 아니다** (2026-08-27 실측). 전에는 «f-ttlband.png 가
 #    있으면 얹는다»였는데, `meta.thumbBand` 를 뺀 뒤에도 낡은 파일이 남아 첫 0.4초에
 #    큰 띠가 얹혔다 — 사용자가 「띠가 켜졌다가 작아진다」로 잡았다. 파일 존재를
@@ -106,6 +115,14 @@ for i in $(seq 0 $((N - 1))); do
 import json;r=json.load(open('$W/rows.json'))[$i]
 print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
+  # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
+  #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
+  #    검정으로 나갔고 3점 표본에서야 잡혔다. gen-clips 는 cutN.raw.mp4 를 내므로
+  #    자르기 전이면 clips/cutN.mp4 로 이어 두는 것까지가 클립 단계다.
+  if [ "$KIND" = "scene" ] && [ "$CLIP" = "-" ]; then
+    echo "❌ 조각 $i(scene) 에 클립이 없다 — clips/cut{n}.mp4 를 만들어라 (raw 를 자르거나 복사)" >&2
+    exit 1
+  fi
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
     # 🔴 클립 **끝에서** SEC 만큼 떼어 쓴다 — 움직임이 뒤에 몰려 있다
     # 🔴 `cuts[].shiftY` — 그 컷만 화면을 **아래로** 민다 (2026-08-25).
@@ -116,6 +133,61 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
     SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
+    # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
+    #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
+    #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —
+    #    다른 컷은 2.4~7.7 이었다. 즉 «느낌»이 아니라 계기로도 제일 안 움직였다.
+    #    🔴 재생성이 정답이지만 클립 1개가 7.5크레딧이고 잔액이 0.23 이었다. 그리고
+    #    재생성해도 **다음 편에서 또 난다** — Kling 은 컷마다 움직임 양을 다시 굴린다.
+    #    👉 우리가 쓰는 «그 구간»을 재서, 문턱 아래면 아주 느린 푸시인을 건다.
+    #    전역 손잡이(LT_CLIP_PUSH)와 대본(cuts[].push)이 있으면 그쪽이 이긴다.
+    #    ⚠️ 값은 일부러 작다(3.5%) — 이 사용자는 정지 이미지 편에서 「모션이 어지럽다」로
+    #    한 번 반려했다. 목적은 «연출»이 아니라 «얼어붙지 않게» 하는 것이다.
+    CUTPUSH="$PUSH"
+    if python3 -c "exit(0 if float('$PUSH') <= 0 else 1)"; then
+      CUTPUSH=$([ -n "$MPY" ] && W="$W" "$MPY" - "$CLIP" "$SS" "$SEC" "$DIR" "$i" <<'PYMOTION'
+import json, subprocess, sys, glob, os, tempfile, re
+clip, ss, sec, d, idx = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4], int(sys.argv[5])
+# 대본이 이 컷에 값을 적어 뒀으면 그게 이긴다
+try:
+    rows = json.load(open(f"{os.environ.get('W','')}/rows.json", encoding="utf-8"))
+except Exception:
+    rows = []
+cutn = None
+if idx < len(rows):
+    m = re.search(r"f-(\d+)-", str(rows[idx].get("frame", "")))
+    cutn = int(m.group(1)) if m else None
+try:
+    sb = json.load(open(f"{d}/storyboard.json", encoding="utf-8"))
+    for c in sb.get("cuts", []):
+        if c.get("n") == cutn and c.get("push") is not None:
+            print(f"{float(c['push']):.4f}"); raise SystemExit
+except SystemExit:
+    raise
+except Exception:
+    pass
+STILL, PUSH_FOR_STILL = 2.2, 0.035      # 문턱·기본값 — 위 실측에서 나왔다
+try:
+    import numpy as np
+    from PIL import Image
+except Exception:
+    print("0"); raise SystemExit
+with tempfile.TemporaryDirectory() as td:
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ss:.3f}", "-t", f"{sec:.3f}",
+                    "-i", clip, "-vf", "fps=4,scale=240:-2", f"{td}/%03d.png"], check=True)
+    fs = sorted(glob.glob(f"{td}/*.png"))
+    if len(fs) < 3:
+        print("0"); raise SystemExit
+    a = [np.asarray(Image.open(f).convert("L"), dtype=float) for f in fs]
+    mv = float(np.mean([np.abs(a[i] - a[i - 1]).mean() for i in range(1, len(a))]))
+print(f"{PUSH_FOR_STILL:.4f}" if mv < STILL else "0")
+PYMOTION
+)
+      CUTPUSH="${CUTPUSH:-0}"
+      if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
+        echo "  · 조각 $i: 움직임이 적어 푸시인 $(python3 -c "print(f'{float(\"$CUTPUSH\")*100:.1f}%')") 를 겁니다"
+      fi
+    fi
     # 🔴 **썸네일 띠** — 맨 앞 조각의 첫 THUMB_FRAMES 프레임에 «띠만 높인 같은 화면»을 얹는다.
     #    v1(compose-reel.sh)에 있던 걸 **v2 로 포팅**한다 (2026-08-27). 그 전까지 v2 로
     #    합성한 편은 `f-ttlband.png` 를 굽고도 아무도 안 얹어 **조용히 빠져 있었다** —
@@ -124,12 +196,12 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(prepend-cover.sh 실측).
     # 밀기 — 2배로 키워 zoompan 을 돌리고 다시 1080x1920 으로 낸다(계단 방지)
     PUSHFC=""
-    if python3 -c "exit(0 if float('$PUSH') > 0 else 1)"; then
+    if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
       PZ=$(python3 -c "
 import math
 sec=float('$SEC'); n=max(1,int(round(sec*30)))
-print(f\"{float('$PUSH')/n:.6f}\")")
-      PMAX=$(python3 -c "print(f\"{1+float('$PUSH'):.4f}\")")
+print(f\"{float('$CUTPUSH')/n:.6f}\")")
+      PMAX=$(python3 -c "print(f\"{1+float('$CUTPUSH'):.4f}\")")
       PUSHFC=",scale=2160:3840,zoompan=z='min(zoom+${PZ},${PMAX})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920,setsar=1"
     fi
     TBFC=";[oa]null[o]"
@@ -214,9 +286,73 @@ for i in $(seq 0 $((N - 1))); do
 done
 ffmpeg -y -f concat -safe 0 -i "$W/vlist.txt" -c copy "$W/video.mp4" >/dev/null 2>&1
 ffmpeg -y -f concat -safe 0 -i "$W/alist.txt" -c copy "$W/audio.wav" >/dev/null 2>&1
+
+# ── 전환음 — BGM 대신, 편당 1종을 컷 경계마다 (2026-08-28 · ADR-0117) ──────────
+# 🔴 BGM 은 폐지됐다(사용자 확정 «배경음악 없애자, 화면 전환음으로 몰입»). 은행은
+#    brand/assets/sfx/ — 특수한 편만 meta.sfx 로 덮는다.
+#    경계 = 조각 누적 시각(마지막 끝 제외) — 소리가 컷이 바뀌는 그 순간에 떨어진다.
+# 🔴 기본은 sfx-tick (2026-08-28 사용자 «"혼난 뒤 아이 머릿속"에 활용했던 화면 전환
+#    소리로 대체하자» · ADR-0129). 혼난뒤(=미워)는 compose-reel.sh 구판의 brand/sfx/
+#    은행에서 경계 5곳 중 4곳이 tick 이었다 — 그 파일을 sfx-tick.wav 로 승격했다.
+#    합성 청취로 고른 sfx-pluck-soft 는 은행에 남긴다(meta.sfx 로 선택 가능).
+SFXNAME=$(python3 -c "
+import json
+try: m=json.load(open('$DIR/storyboard.json')).get('meta') or {}
+except Exception: m={}
+print(m.get('sfx') or 'sfx-tick')")
+SFXF="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXNAME}.wav"
+AMIX="$W/audio.wav"
+if [ -f "$SFXF" ]; then
+  # 🔴 경계는 **컷**이 바뀔 때만이다 — 조각(rows)은 자막 «줄» 단위라 그대로 쓰면
+  #    줄 바뀔 때마다 울린다(첫 합성 실측 22곳 — 1.8초마다 띵). 프레임 이름의 컷 번호
+  #    (f-N-i)로 가른다. 사용자 규격: «화면 전환 시» 1종 (ADR-0117).
+  # 🔴 **전환음이 안 나는 자리 셋** (2026-08-28 사용자 확정 · ADR-0129):
+  #      ① 훅 썸네일 다음 — 커버→본편 경계는 `prepend-cover.sh` 가 이미 깐다.
+  #         여기서 또 깔면 0.4초 사이에 두 번 울린다(커버 끝 + 본편 첫 경계).
+  #         👉 첫 경계는 건너뛴다.
+  #      ② CTA 바로 전 — 착지·CTA 는 «여운»이라 타격음이 그 위에 얹히면 끊긴다.
+  #      ③ 연구 선생님 낭독 «중» — 연구 구간은 카드 하나를 여러 줄로 읽는 한 호흡이다.
+  #         구간 안쪽 컷 경계에서 울리면 선생님 말이 토막 난다. 들어가는 경계
+  #         (장면→연구)는 화면이 실제로 바뀌므로 **남긴다**.
+  DELAYS=$(python3 -c "
+import json, re
+rows=json.load(open('$W/rows.json'))
+def cid(r):
+    m=re.search(r'f-(\d+)-', str(r.get('frame','')))
+    return m.group(1) if m else str(r.get('frame',''))
+t=0.0; out=[]; first=True
+for i, r in enumerate(rows[:-1]):
+    t+=float(r['sec'])
+    nxt=rows[i+1]
+    if cid(nxt) == cid(r):
+        continue                      # 같은 컷 안 — 줄만 바뀐다
+    if first:
+        first=False; continue         # ① 훅 다음 (커버 전환음과 겹친다)
+    if nxt.get('kind') == 'card':
+        continue                      # ② CTA·착지 바로 전
+    if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
+        continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
+    out.append(str(int(round(t*1000))))
+print(' '.join(out))")
+  if [ -n "$DELAYS" ]; then
+    NB=0; FC=""; MIXIN="[0:a]"
+    for ms in $DELAYS; do
+      FC="${FC}[1:a]adelay=${ms}|${ms}[s$NB];"
+      MIXIN="${MIXIN}[s$NB]"; NB=$((NB+1))
+    done
+    # normalize=0 — 목소리 레벨을 안 건드린다. 전환음은 짧고 조용해서 얹기만 하면 된다.
+    ffmpeg -y -i "$W/audio.wav" -i "$SFXF" -filter_complex \
+      "${FC}${MIXIN}amix=inputs=$((NB+1)):duration=first:normalize=0[a]" \
+      -map "[a]" -c:a pcm_s16le "$W/audio-sfx.wav" >/dev/null 2>&1 && AMIX="$W/audio-sfx.wav"
+    echo "  ♪ 전환음 ${SFXNAME} × ${NB}곳"
+  fi
+else
+  echo "  ⚠️ 전환음 없음: $SFXF — 무음 경계로 나간다 (ADR-0117)"
+fi
+
 # 🔴 소리를 **영상 길이에 맞춰 채운 뒤** 자른다. apad 없이 -shortest 만 쓰면 소리가 짧을 때
 #    영상이 잘려 착지·CTA 가 통째로 사라진다 (실측 2026-08-23).
-ffmpeg -y -i "$W/video.mp4" -i "$W/audio.wav" -filter_complex "[1:a]apad[a]" \
+ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
   -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -shortest "$DIR/reel.mp4" >/dev/null 2>&1
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")

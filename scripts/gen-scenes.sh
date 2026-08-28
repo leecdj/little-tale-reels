@@ -79,7 +79,7 @@ d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8
 #    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
 CAST2D = str((d.get("meta") or {}).get("cast") or "") in ("2d", "paint")
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
-            "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
+            "토리": "3d/tori.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
 def sheet_of(w):
@@ -139,6 +139,22 @@ if len(_styles - {None}) > 1:
 PYEOF
 )"
 
+# 🔴 **2중 앵커** (2026-08-28 사용자 «프롬프트만이 아니라 앵커 이미지든 뭐든 구조적으로
+#    항상 일관되게» · ADR-0120). 시트는 «누구»를 잡지만 화풍·마감은 컷마다 표류했다
+#    (실측: 안가면안돼 컷10 이 같은 편 안에서 다른 화풍으로 나왔다). 그래서 끝 그림마다
+#    ①화풍 정본(brand/assets/style-anchors/{cast}.png — 승인된 통과본에서 채택)과
+#    ②같은 편 첫 통과본(scenes/.anchor.png — 첫 성공 컷을 자동 채택, 사람이 더 좋은
+#    컷으로 갈아끼울 수 있다)을 참조로 **자동 부착**한다. 잊을 자리를 없앤다 — 이
+#    스크립트가 시트에서 이미 배운 그 처방이다.
+CAST="$(python3 -c "
+import json
+try: print((json.load(open('$DIR/storyboard.json',encoding='utf-8')).get('meta') or {}).get('cast') or '')
+except Exception: print('')")"
+STYLE_ANCHOR="$ROOT/brand/assets/style-anchors/${CAST}.png"
+EP_ANCHOR="$DIR/scenes/.anchor.png"
+[ -n "$CAST" ] && [ ! -f "$STYLE_ANCHOR" ] && \
+  echo "⚠️  화풍 정본이 없다: brand/assets/style-anchors/${CAST}.png — 이 화풍의 첫 승인 컷을 넣어라 (ADR-0120)" >&2
+
 echo "▶ 장면 생성 · $(basename "$DIR")"
 N=0; FAILED=0
 while IFS=$'\t' read -r n refs who; do
@@ -156,6 +172,9 @@ while IFS=$'\t' read -r n refs who; do
       [ -f "$use" ] || { echo "  ⚠️ 컷$n 끝 그림이 없어 시작을 건너뜁니다"; continue; }
     else
       use="$refs"
+      # 2중 앵커 부착 (끝 그림에만 — 시작 그림은 끝 그림 자체가 앵커다)
+      [ -n "$CAST" ] && [ -f "$STYLE_ANCHOR" ] && use="$use,$STYLE_ANCHOR"
+      [ -f "$EP_ANCHOR" ] && use="$use,$EP_ANCHOR"
     fi
     printf "  컷%s%s  ← %s  " "$n" "$kind" "$([ "$kind" = "-a" ] && echo "끝 그림" || echo "$who")"
     prompt="$(sed '/^--- 참조/,$d' "$pf")"
@@ -167,6 +186,8 @@ while IFS=$'\t' read -r n refs who; do
     #    🔴 `gen-scene.sh` 는 오류도 stdout 에 쓴다(27·188·232줄) — 두 스트림을 같이 받는 이유다.
     if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >"$LOG" 2>&1; then
       echo "✓"; N=$((N+1))
+      # 편 앵커 자동 채택 — 첫 성공 끝 그림. 더 좋은 컷이 나오면 사람이 갈아끼운다.
+      if [ -z "$kind" ] && [ ! -f "$EP_ANCHOR" ]; then cp "$out" "$EP_ANCHOR"; fi
     else
       echo "❌"; FAILED=$((FAILED+1))
       { grep -v '^▶ 생성' "$LOG" | head -12 | sed 's/^/      /' >&2; } || true

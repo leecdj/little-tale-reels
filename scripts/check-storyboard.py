@@ -66,6 +66,15 @@ CAP_WIDTH_OLD = 19.0     # 실측 전 값 — 신설일 이전 재고에만 쓴�
 CAP_WIDTH_CUTOFF = date(2026, 8, 24)
 # 🔴 샷 축(S67 · ADR-0080) 신설일 — 이 날짜 이후 폴더만 «전부 같은 샷»을 검사한다.
 SHOT_CUTOFF = date(2026, 8, 26)
+# 🔴 캐스트 2형(S69 · ADR-0114) 신설일 — 이 날짜 이후 폴더만 «화자=child»를 강제한다.
+#    재고 parent 편의 재합성(«완성본은 잘라 쓴다» 경로)을 막으면 안 되니 소급하지 않는다.
+CAST_CUTOFF = date(2026, 8, 28)
+# 🔴 화풍 명시(S70 · ADR-0116) 신설일. ⚠️ 용어 주의 — 레포에서 `meta.cast` 는 **화풍**
+#    (2d·3d·paint)이고, ADR-0114 의 «캐스트 2형»은 **인물 구성**이다. 같은 낱말이 두 뜻.
+STYLE_CUTOFF = date(2026, 8, 28)
+# 🔴 새 편의 화풍 4종 (ADR-0118). 옛 «2d»(검정 외곽선 플랫)는 재고 재생성 전용이라
+#    여기 없다 — 재고는 STYLE_CUTOFF 이전이라 S70 을 안 지난다. 사전: DESIGN-STANDARD §6.
+CASTS = ("flat", "3d", "paint", "clay")
 # 🔴 **연구 자막만 두 줄을 허용한다** (2026-08-24 사용자 확정 — 폭 초과 다섯 줄을 보고
 #    «이후 점차 가라앉았어요 이거만 제안대로 하고 나머지는 2줄로 두자»).
 #    왜 여기만 여는가: 연구 구간은 이야기가 아니라 **설명**이고(선생님이 읽는다),
@@ -224,6 +233,15 @@ SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면
 #      위 세 줄을 다시 재라(`.ttl .main` 과 계약 관계).
 TITLE_LEAD_MAX = 16
 TITLE_MAIN_MAX = 10
+# 🔴 뒷줄 «하드» 상한 (2026-08-28 · ADR-0129). 렌더러에 fitTitle 이 생겨 뒷줄이 넘치면
+#    **자르는 게 아니라 줄어든다**(하한 55% = 6.1cqw ≈ 66px/자 → 994px ÷ 66 ≈ 15자,
+#    띄어쓰기는 ~1/3 폭이라 원문 17자까지 앉는다). 사용자 확정 제목이 14~16자로 들어온
+#    실측(「"유치원 가기 싫어!" // 떼쓰는 아이의 진짜 속마음」)이 계기다 — 사용자 원고가
+#    규격이다. MAIN_MAX(10) 초과 ~ HARD 이하는 경고(작아진다)로 강등, HARD 초과만 막는다.
+#    🔴 하한 55%→50% · HARD 17→20 (같은 날 · 0038 세션 «잘크는신호» 사용자 확정 제목이
+#    앞줄 17자·뒷줄 19자 — 두 세션이 같은 날 같은 벽에 닿았다. 앞줄도 같은 규칙을 탄다).
+TITLE_MAIN_HARD = 20   # fitTitle 하한 0.5 (5.5cqw ≈ 59px/자 · 띄어쓰기 ~1/3폭) 실측
+TITLE_LEAD_HARD = 20   # 앞줄도 같은 fitTitle 을 탄다 — 같은 하한
 TITLE_SOLO_MAX = 8      # `//` 없이 한 줄로 쓸 때 (.main:only-child = 11.5cqw)
 TITLE_MAX = 18          # 🔴 옛 한 줄 상한 — 남겨 둔다(다른 곳이 참조할 수 있다)
 INSIGHT_MAX = 24
@@ -578,7 +596,7 @@ def is_action(text):
 #    **작법 믿음**이지 화면에서 깨지는 자리가 아니다 — 목록에 넣는 기준(위)에 답이 된다.
 #    드러난 계기: 대사를 줄이자 앞쪽 연결어가 먼저 잘려 **무게가 뒤로 갔고**, 뒤는
 #    낙차·착지라 더 못 줄인다. 규칙과 «낙차는 뒤에 둔다»가 정면으로 싸우는 자리다.
-WAIVABLE = ("S5", "S22", "S26", "S35", "S39", "S50", "S61")
+WAIVABLE = ("S5", "S22", "S26", "S35", "S39", "S50", "S61", "S69")
 
 
 def waived(meta, rule):
@@ -649,7 +667,12 @@ SOFT_HISTORY = [
      "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."),
 ]
 FOLLOW_HISTORY = [(date(2026, 1, 1), "팔로우하고 받기")]
-PROMISE_HISTORY = [(date(2026, 1, 1), "매일 밤 한 장")]
+PROMISE_HISTORY = [
+    # 🔴 «한 장 → 한 편» (2026-08-27 사용자 확정 · ADR-0116) — 발행 단위가 카드 «장»이
+    #    아니라 릴스 «편»이 됐다. 옛 편·픽스처는 날짜로 갈려 그대로 통과한다.
+    (date(2026, 8, 28), "매일 밤 한 편"),
+    (date(2026, 1, 1), "매일 밤 한 장"),
+]
 
 # 🔴 아래 셋은 «지금 값»이다 — 검사는 `_dated()` 로 **편 날짜의 값**을 본다.
 #    다른 스크립트가 import 해서 쓰는 이름이라 남긴다(가장 최신 = history[0]).
@@ -1129,12 +1152,19 @@ def check(folder):
             err.append(f"S20 meta.title 이 {len(_tp)}줄 — 제목은 **두 줄**이다(앞줄 상황 · "
                        f"뒷줄 약속). `//` 를 하나만 쓴다: {title!r}")
         else:
-            if len(_tp[0]) > TITLE_LEAD_MAX:
-                err.append(f"S20 제목 앞줄이 {len(_tp[0])}자 — {TITLE_LEAD_MAX}자 이하다 "
-                           f"(6.4cqw 금색 줄): {_tp[0]!r}")
-            if len(_tp[1]) > TITLE_MAIN_MAX:
-                err.append(f"S20 제목 뒷줄이 {len(_tp[1])}자 — {TITLE_MAIN_MAX}자 이하다 "
-                           f"(11cqw 흰 줄 · 훅의 본체라 여기가 커야 한다): {_tp[1]!r}")
+            if len(_tp[0]) > TITLE_LEAD_HARD:
+                err.append(f"S20 제목 앞줄이 {len(_tp[0])}자 — fitTitle 하한(50%)에서도 "
+                           f"{TITLE_LEAD_HARD}자를 넘으면 잘린다: {_tp[0]!r}")
+            elif len(_tp[0]) > TITLE_LEAD_MAX:
+                print(f"   🔺 S20 제목 앞줄이 {len(_tp[0])}자 — {TITLE_LEAD_MAX}자를 넘어 "
+                      f"자동 축소로 작게 그려집니다: {_tp[0]!r}")
+            if len(_tp[1]) > TITLE_MAIN_HARD:
+                err.append(f"S20 제목 뒷줄이 {len(_tp[1])}자 — fitTitle 하한(55%)에서도 "
+                           f"{TITLE_MAIN_HARD}자를 넘으면 잘린다: {_tp[1]!r}")
+            elif len(_tp[1]) > TITLE_MAIN_MAX:
+                # 🔴 렌더러 fitTitle 이 자동 축소한다 (ADR-0129) — 막지 않고 알린다
+                print(f"   🔺 S20 제목 뒷줄이 {len(_tp[1])}자 — {TITLE_MAIN_MAX}자를 넘어 "
+                      f"자동 축소로 작게 그려집니다(11.05cqw → 비율 축소): {_tp[1]!r}")
 
     # ── S65. 실존 상호 · 타 프로그램 유래어 ── 남의 이름을 화면에 태우지 않는다
     # (2026-08-25 신설). 마트드러눕기 편이 meta.title 에 «롯데마트»(실존 상호)와
@@ -1697,6 +1727,45 @@ def check(folder):
     #    (REEL-GRAMMAR §5 가 원래 그렇게 한다 — "판정 못 하는 것도 있다"). 규칙 자체는 살아 있다:
     #    parent 편에서 **아이가** 자막으로 말하지 않는다. 그건 `REEL-SCRIPT` §4 사람 반려 목록에 있다.
 
+    # ── S69. 캐스트 2형 — «아이의 대사»가 있어야 한다 (2026-08-27 · ADR-0114)
+    # 🔴 처음엔 «화자=child 강제»로 짰다가 재고에 돌려보고 버렸다 — **실측 1위**
+    #    (친구가안놀아준대 N · 팔로워 +15)가 speaker=parent 다. 그대로 갔으면
+    #    최고 성과 편을 막는 가드였다(LESSONS «새 가드는 잘된 기존 편에 먼저» 그대로).
+    #    캐스트 2형의 본질은 화자 제한이 아니라 **구성**이다 — A(아이+부모+선생님) ·
+    #    B(아이+선생님). child 화자면 자막 자체가 아이 목소리라 자동 충족이고,
+    #    parent·dad 화자면 아이의 말이 **인용**으로 서야 한다. 기계는 인용의 «귀속»을
+    #    못 보므로(S45 를 걷어낸 사유) 존재만 센다. 선생님 축은 S60(연구 구간)·S61(예고)이
+    #    이미 본다. 부모 단독·무대사 포스터는 이 검사기 밖의 경로다 — ADR-0114 D3 이
+    #    경로 자체를 중단했다.
+    # 🔴 소급 적용 안 한다 (S54·S59·S60·S67 과 같은 장치). 신설일 이전 재고는
+    #    같은 신호를 보는 기존 🔺 경고(S61 재현물판 · parent 한정)가 그대로 맡는다.
+    _cast_new = (_episode_date(folder) or CAST_CUTOFF) >= CAST_CUTOFF
+    if _cast_new and speaker in ("parent", "dad"):
+        _all_caps69 = [cap_text(l) for c in cuts for l in cap_lines(c)]
+        if not any(QUOTE_RE.search(t) for t in _all_caps69):
+            _w69 = waived(meta, "S69")
+            if _w69:
+                print(f"   🔺 S69 인용 0 — 편 예외(meta.waive.S69): {_w69[:70]}")
+            else:
+                err.append(f"S69 화자가 {speaker} 인데 자막 어디에도 인용이 없다 — 캐스트 2형"
+                           f"(ADR-0114)은 «아이의 대사»를 요구한다. 어른이 전달하는 편이면 "
+                           f"아이가 실제로 한 말이 한 줄은 인용으로 서야 한다(실측 1위 편의 "
+                           f"훅이 그것이다). 탐색 실험으로 정말 필요하면 meta.waive.S69 에 "
+                           f"이유를 적는다")
+
+    # ── S70. 화풍(meta.cast) 명시 ── **랜덤 배정 시스템의 전제** (2026-08-27 · ADR-0116)
+    # 🔴 cast 가 없으면 굽는 쪽마다 기본이 다르다 — scene-prompt 는 3D(ADR-0050) 폴백,
+    #    use-cta.sh 도 '3d' 폴백, 옛 편은 2d 시절 산출물. «조용히 다른 화풍»이 나는 자리다.
+    #    사용자 확정 2026-08-27: 지정이 없으면 화풍은 랜덤(pick-cast.py · 슬러그 해시)이되,
+    #    그 결과가 반드시 meta.cast 로 박혀야 장면·CTA·클립이 같은 값을 본다.
+    # 🔴 소급 적용 안 한다 — 재고의 cast 미기재는 «그 시절 기본»의 기록이다.
+    _style_new = (_episode_date(folder) or STYLE_CUTOFF) >= STYLE_CUTOFF
+    _cast_val = str(meta.get("cast") or "").strip()
+    if _style_new and _cast_val not in CASTS:
+        err.append(f"S70 meta.cast={_cast_val!r} — {'·'.join(CASTS)} 중 하나를 명시한다 "
+                   f"(ADR-0116 · 화풍 사전은 DESIGN-STANDARD §6). 지정할 화풍이 없으면 "
+                   f"`python3 scripts/pick-cast.py <슬러그>` 가 정해 준다")
+
     # ── S46. 화자 로테이션 ── 🔴 **폐기됐다** (2026-08-25 · ADR-0060 가 ADR-0033 ⑦ 을 갈음).
     #    사용자 확정: *「항상 부모 무조건 다음편에 child 이런 규칙은 없애. 상관없어.」*
     #    규칙이 실제로 막은 것은 편성 쏠림이 아니라 **편의 각도**였다 —
@@ -2168,12 +2237,16 @@ def check(folder):
                        f"«!?.,()» 로 바꿔라")
     for _k in ("title", "coverTitle"):
         _t = str(meta.get(_k) or "")
-        _q = sorted({c for c in _t if c in "'\"\u201c\u201d\u2018\u2019"})
+        # 🔴 **큰따옴표는 이제 허용** (2026-08-28 · ADR-0129). 사용자 확정 제목이
+        #    「"유치원 가기 싫어!"」로 들어왔다 — 원고가 규격이다. 렌더러(buildTitle)가
+        #    "…" 를 “…” 로 바꿔 그 글자만 Gowun Dodum(.qg)으로 그리므로, S68 이 실측한
+        #    «Jua 얇은 막대» 문제 자체가 사라졌다. 작은따옴표는 치환 경로가 없어 여전히 막는다.
+        _q = sorted({c for c in _t if c in "'\u2018\u2019"})
         if _q:
-            err.append(f"S68 meta.{_k} 에 따옴표 {' '.join(repr(c) for c in _q)} 가 있다 — "
+            err.append(f"S68 meta.{_k} 에 작은따옴표 {' '.join(repr(c) for c in _q)} 가 있다 — "
                        f"Jua 의 따옴표는 폭 17~48px 의 **얇은 막대**라 둥근 한글 옆에서 "
-                       f"«폰트가 바뀐 것»으로 읽힌다(한글 «이»는 폭 111px). 제목은 글자가 "
-                       f"커서 정통으로 보인다. 강조는 `==낱말==` 로 해라 — 코랄로 뜬다")
+                       f"«폰트가 바뀐 것»으로 읽힌다. 큰따옴표(\")는 렌더러가 둥근 폰트로 "
+                       f"갈아 끼우므로 그걸 쓰거나, 강조는 `==낱말==` 로 해라")
 
     # ── S64. 제목이 약속을 **거는가** ── 🔴 2026-08-24 신설 (ADR-0048 §1)
     #   🔴 왜 생겼나: `S34` 는 제목이 약속어를 담고 **있으면** 갚으라고 요구한다.
@@ -2535,17 +2608,18 @@ def check(folder):
         #    `meta.noResearch` 로는 못 한다: 그건 S60 까지 같이 꺼서 «연구 구간이 없는 편»이
         #    되고, landing=research 와 부딪혀 S60 이 따로 반려한다. 예고만 빼는 손잡이가
         #    없어서 사용자 결정이 기계에 안 적히던 자리였다.
-        _np61 = str((meta or {}).get("noPeek") or "").strip()
-        if len(_np61) >= 10:
-            print(f"   🔺 S61 예고 컷을 뺍니다 — 편 예외(meta.noPeek): {_np61[:70]}")
-        elif (_episode_date(folder) or PEEK_CUTOFF) >= PEEK_CUTOFF or _slug in RESEARCH_LANDING_OPTIN:
-            err.append("S61 예고 컷이 없다 — 연구 구간이 있는 편은 훅·약속에 «선생님 예고» "
-                       "컷을 둔다 (`cuts[].rpeek: true` + `rcard: true`). 연구 카드를 흐리게 "
-                       "깔고 «영상 끝까지 보시면 …» 한 줄로 무엇을 얻는지 말한다. 연구는 "
-                       "끝에 있는데 3초 시점 시청자는 그게 있다는 걸 모른다 (2026-08-24)")
-    elif any(c.get("rpeek") and c.get("seg") not in ("H", "P") for c in cuts):
-        err.append("S61 예고 컷이 본문(B)에 있다 — 훅·약속 구간에 둬야 «끝까지 볼 이유»가 "
-                   "된다. 본문 한가운데면 그건 예고가 아니라 중간 삽입이다")
+        # ⛔ **예고 요구는 폐지됐다** (2026-08-28 사용자 «연구 예고는 아예 삭제하자» ·
+        #    ADR-0119). 2026-08-24 에 «만들 수 있는 것으로 두면 안 넣는다»로 기계 요구가
+        #    됐지만 실측이 반대로 갔다 — 게시 1위(친구가안놀아준대)가 noPeek 편이었고
+        #    («도입 3.3초를 되찾는다» · 2026-08-26 사용자), 심판도 예고 컷을 «계정 운영자
+        #    어투로 튄다»고 짚었다. 이제 예고는 기본이 아니라 **금지**다(신설일 이후 편).
+        #    🔴 meta.noPeek 는 은퇴가 아니다 — S5(약속 구간 없음)의 편 예외 손잡이로 남는다.
+        for _c61 in cuts:
+            if _c61.get("rpeek") and (_episode_date(folder) or date(2026, 8, 28)) >= date(2026, 8, 28):
+                err.append(f"S61 컷{_c61.get('n')} 이 예고 컷(rpeek)이다 — 연구 예고는 "
+                           f"폐지됐다 (2026-08-28 사용자 확정 · ADR-0119). 훅에서 바로 "
+                           f"사건으로 들어간다. 이 컷을 지우고 번호를 당겨라")
+                break
 
     # ── S58. 훅 문형 기록 ── HOOK-BANK.md (2026-08-21 사용자 «A안» 확정).
     #   훅이 어느 문형에서 왔는지 slug 로 기록해야 게시 실측이 열렸을 때 문형별 성적이

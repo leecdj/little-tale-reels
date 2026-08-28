@@ -60,12 +60,36 @@ if [ -f "$D/bgm.mp3" ]; then
     -shortest "$TMP/cover-seg.mp4"
   echo "   · 커버 밑에 BGM ${BSS}초부터 ${SEC}초 (레벨 ${BGV}) — 무음 계단을 없앤다"
 else
-  ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
-    -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
-    -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
-    -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
-    "$TMP/cover-seg.mp4"
-  echo "   🔺 bgm.mp3 가 없어 커버가 무음입니다 — ${SEC}초 뒤에 소리 계단이 납니다"
+  # 🔴 **BGM 이 폐지된 뒤(ADR-0117)의 커버 소리** — 2026-08-28 · ADR-0129.
+  #    옛 코드는 여기서 무음을 깔고 「소리 계단이 난다」고 **경고만** 했다. BGM 이
+  #    있던 시절엔 「bgm.mp3 를 넣어라」가 답이었지만 지금은 넣을 BGM 이 없다 —
+  #    경고가 영구히 켜져 있고 아무도 못 고치는 자리가 됐다.
+  # 👉 편의 **전환음**을 커버 끝(=커버→본편 경계)에 깐다. 커버에서 본편으로 넘어가는
+  #    것도 컷 전환이라 문법이 같고(compose-reel-v2 는 컷 경계마다 이 소리를 깐다),
+  #    첫 소리가 0.4초 자리에 생겨 «툭» 들어오는 계단이 사라진다.
+  SFXN=$(python3 -c "
+import json
+try: m=json.load(open('$D/storyboard.json')).get('meta') or {}
+except Exception: m={}
+print(m.get('sfx') or 'sfx-tick')")
+  SFXP="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXN}.wav"
+  if [ -f "$SFXP" ]; then
+    # 소리를 커버 «끝»에 붙인다 — 경계 그 자리다. adelay 는 ms.
+    DMS=$(python3 -c "print(int(max(0.0, $SEC - 0.10) * 1000))")
+    ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" -i "$SFXP" \
+      -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
+      -af "adelay=${DMS}|${DMS},apad,aresample=${SR}" -ac "$CH" -t "$SEC" \
+      -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
+      "$TMP/cover-seg.mp4"
+    echo "   ♪ 커버 끝에 전환음 ${SFXN} — 본편으로 넘어가는 경계 (무음 계단 제거)"
+  else
+    ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
+      -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
+      -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
+      -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
+      "$TMP/cover-seg.mp4"
+    echo "   🔺 전환음 파일이 없어 커버가 무음입니다: $SFXP"
+  fi
 fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다

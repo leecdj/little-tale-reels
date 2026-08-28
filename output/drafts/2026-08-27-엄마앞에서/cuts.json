@@ -1,0 +1,249 @@
+{
+  "slug": "2026-08-27-엄마앞에서",
+  "title": "엄마 앞에서",
+  "ref": {
+    "url": "https://www.instagram.com/reel/RefPost0023/",
+    "shortcode": "RefPost0023",
+    "account": "benchmark_w",
+    "likes": null,
+    "comments": null,
+    "engagement": null,
+    "duration": 14.047,
+    "caption": "No matter how old you grow, in front of your mother, you'll always become her little girl."
+  },
+  "meta": {
+    "silent": true,
+    "subtitles": 0,
+    "dialogue": 0,
+    "cta": 0,
+    "research": 0,
+    "style": "3D",
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "note": "1:1 실측 이식. 원본은 거실에 아이가 둘인데 우리는 밀리 하나로 간다 — 밤 거실에 이웃 아이(토리)가 있으면 설정이 어긋난다. 컷 기능은 그대로다.",
+    "sound": {
+      "design": "여권 사진 편과 정반대다. 음악 한 곡이 몸통이고 효과음은 그림자다. 3.10초에 물소리를 뚝 끊고 0.35초 정적을 둔 뒤 3.45초에 음악이 부풀어 오른다 — 이 편에서 제일 중요한 소리 연출이다.",
+      "music": {
+        "in": 0.0,
+        "out": 14.03,
+        "gain": -13.0,
+        "src_ss": 0.0,
+        "fade_in": 0.6,
+        "fade_out": 1.4,
+        "prompt": "Instrumental only, no vocals, no lyrics, no voices. A quiet, nostalgic solo piano that slowly opens into warm strings — the feeling of a grown woman remembering her own mother while doing the dishes at night. Slow, around 68 BPM. Begins sparse and close: single felt-piano notes with room around them. A gentle swell of warm strings arrives about a third of the way in and lifts, then settles back and fades into stillness at the end. Tender, never sad, never sentimental. Soft, intimate, unhurried. No percussion, no drums, no beat."
+      }
+    }
+  },
+  "cast": {
+    "엄마": "주인공. 지친 어른 → 어린 여자아이로 변신. 갈색 웨이브 어깨길이 + 노란 가디건 + 민트 원피스",
+    "어린 엄마": "변신 후. 🔴 밀리와 헷갈리면 안 된다 — 갈색 생머리 양갈래 + 민트 원피스 + 맨발. 적갈색 곱슬도 노란 우비도 아니다",
+    "밀리": "거실에서 노는 아이. 적갈색 곱슬 + 노란 우비 + 빨간 부츠",
+    "오냐 할머니": "문 여는 할머니. 회색 낮은 쪽머리 + 둥근 안경 + 자주 가디건 + 겨자 블라우스 + 긴 회색 치마. 🔴 3D 시트를 이 편에서 처음 만든다"
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "start": 0.0,
+      "end": 1.79,
+      "dur": 1.79,
+      "beat": "지금의 자리",
+      "scene": "밤 거실 와이드. TV가 켜져 있고 밀리가 러그에서 논다. 카메라가 오른쪽으로 흘러 부엌 싱크대의 엄마를 잡는다",
+      "emotion": "일상",
+      "sfx": [
+        {
+          "t": 0.05,
+          "what": "🔴 잔잔한 피아노 시작 (끝까지 깔린다)"
+        },
+        {
+          "t": 0.2,
+          "what": "TV 소리 작게",
+          "stem": "tv-murmur",
+          "gain": -30.0,
+          "label": "TV웅얼"
+        },
+        {
+          "t": 0.75,
+          "what": "블록 부딪는 소리",
+          "stem": "blocks",
+          "gain": -21.0,
+          "label": "나무블록"
+        }
+      ],
+      "motion": "A warm living room at night. The camera drifts very slowly to the right, so that the lit kitchen doorway with the mother at the sink comes toward the centre of the frame. The little girl on the rug in the foreground keeps quietly stacking her wooden blocks. The mother keeps washing. Nobody looks up, nobody speaks, nobody walks. Only that slow gentle drift. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
+      "clip": {
+        "ss": 0.0,
+        "rate": 1,
+        "why": "카메라 드리프트뿐이라 어디를 써도 같다. 앞부터 쓴다"
+      }
+    },
+    {
+      "n": 2,
+      "start": 1.79,
+      "end": 4.33,
+      "dur": 2.54,
+      "beat": "문득",
+      "scene": "엄마 클로즈업. 거품 묻은 손이 멈춘다 → 눈이 커진다 → 그리운 미소",
+      "emotion": "그리움",
+      "sfx": [
+        {
+          "t": 1.8,
+          "what": "설거지 물소리",
+          "stem": "water-run",
+          "gain": -22.0,
+          "label": "설거지물소리",
+          "trim": [
+            0.0,
+            1.3
+          ]
+        },
+        {
+          "t": 3.1,
+          "what": "물소리 뚝 — 손이 멈춘다"
+        },
+        {
+          "t": 3.45,
+          "what": "🔴 현악 스웰 (여기가 원본 최대 볼륨 −8dB)",
+          "stem": "strings-swell",
+          "gain": -15.0,
+          "label": "현악스웰"
+        }
+      ],
+      "motion": "A tired mother washing up at a kitchen sink slowly stops. Her soapy hands rise a little and go still, her head lifts, her eyes open wide and look up past the camera, and a small soft smile spreads across her face. A memory has just reached her. Her body stays at the sink — she does NOT turn around and does NOT walk away. Camera completely still, no zoom, no pan. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
+      "clip": {
+        "ss": 1.5,
+        "rate": 1,
+        "why": "손이 멈추고 미소가 오는 게 3.0초 이후다. 앞부터 쓰면 설거지만 나오고 «문득»이 없다"
+      }
+    },
+    {
+      "n": 3,
+      "start": 4.33,
+      "end": 7.04,
+      "dur": 2.71,
+      "beat": "변신",
+      "scene": "뒷모습. 엄마가 맨발로 복도를 달린다. 발밑에서 금빛 반짝임이 올라오고 달리는 동안 몸이 작아진다 → 민트 원피스의 어린 여자아이",
+      "emotion": "해방",
+      "sfx": [
+        {
+          "t": 4.5,
+          "what": "🔴 맨발 마루 «타닥» (걸음마다)",
+          "stem": "barefoot-run",
+          "gain": -16.0,
+          "label": "맨발달리기"
+        },
+        {
+          "t": 5.85,
+          "what": "🔴 «샤랄랑» 마법 반짝임 — 변신 지점",
+          "stem": "sparkle",
+          "gain": -13.0,
+          "label": "변신샤랄랑"
+        }
+      ],
+      "motion": "Seen from behind, a barefoot grown woman runs away from the camera down a warm hallway. As she runs, golden sparkles rise around her feet and swirl up her body, and she TRANSFORMS — she becomes smaller and smaller until she is a little girl in a mint dress with two brown pigtails, still running away down the same hallway. The change is smooth and magical, one continuous run. She always moves AWAY from the camera and never turns back, never stops, never comes closer. Camera completely still, no zoom, no pan. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
+      "clip": {
+        "ss": 0.8,
+        "rate": 1,
+        "why": "금빛 고리(변신)가 2.5~3.5초에 있다. 어른→고리→아이가 다 들어오게 민다"
+      }
+    },
+    {
+      "n": 4,
+      "start": 7.04,
+      "end": 9.71,
+      "dur": 2.67,
+      "beat": "어린아이",
+      "scene": "어린 엄마 익스트림 클로즈업. 🔴 복도가 없다 — 어두운 남색 + 금빛 별빛뿐이라 방향이 안 읽힌다. 빛은 카메라 쪽(문 쪽)에서 온다",
+      "emotion": "기쁨",
+      "sfx": [
+        {
+          "t": 7.05,
+          "what": "맨발 걸음 계속",
+          "stem": "barefoot-run",
+          "gain": -19.0,
+          "label": "맨발계속"
+        },
+        {
+          "t": 7.6,
+          "what": "반짝임 잔향",
+          "stem": "sparkle",
+          "gain": -23.0,
+          "label": "반짝잔향"
+        },
+        {
+          "t": 8.25,
+          "what": "음악 고조"
+        }
+      ],
+      "motion": "A little girl with two brown pigtails runs happily TOWARD the camera through warm golden bokeh, getting closer and larger, her hair bouncing and her fists pumping, and her grin opens wider into a full laugh. She comes closer the whole time — she never retreats and never turns around. Camera completely still, no zoom, no pan. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
+      "clip": {
+        "ss": 1.2,
+        "rate": 1,
+        "why": "다시 구운 판(복도 없는 어두운 배경). 1.2~3.9초에 «가까워지며 웃음이 커지는» 구간이 다 들어온다. 4초 뒤엔 다시 작아진다"
+      }
+    },
+    {
+      "n": 5,
+      "start": 9.71,
+      "end": 12.54,
+      "dur": 2.83,
+      "beat": "문",
+      "scene": "어두운 현관문 앞 뒷모습 → 문이 열리고 따뜻한 빛 → 오냐 할머니가 몸을 숙여 팔을 벌린다",
+      "emotion": "기다림",
+      "sfx": [
+        {
+          "t": 9.75,
+          "what": "걸음이 멈춘다"
+        },
+        {
+          "t": 10.3,
+          "what": "🔴 문 열리는 «끼익»",
+          "stem": "door-open",
+          "gain": -16.0,
+          "label": "문열림"
+        },
+        {
+          "t": 10.6,
+          "what": "빛이 쏟아지는 «화아» (부드러운 라이저)",
+          "stem": "riser-warm",
+          "gain": -17.0,
+          "label": "빛이쏟아짐"
+        }
+      ],
+      "motion": "A dark closed front door at the end of a hallway, with a small girl standing in front of it seen from behind. The door SWINGS OPEN inward and warm golden light floods out across the floor, and a grandmother appears in the lit doorway and bends down, opening both arms wide toward the child. The door opens WIDER over time and never closes. The child stays where she is, facing away from us. Camera completely still, no zoom, no pan. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
+      "clip": {
+        "ss": 1.0,
+        "rate": 1,
+        "why": "문이 2초에 열리고 할머니가 3초에 팔을 벌린다"
+      }
+    },
+    {
+      "n": 6,
+      "start": 12.54,
+      "end": 14.05,
+      "dur": 1.51,
+      "beat": "품",
+      "scene": "포옹 클로즈업. 할머니는 눈을 감고 미소, 아이 얼굴이 가슴에 묻힌다",
+      "emotion": "안도",
+      "sfx": [
+        {
+          "t": 12.55,
+          "what": "포옹 «폭»",
+          "stem": "hug",
+          "gain": -16.0,
+          "label": "포옹"
+        },
+        {
+          "t": 13.0,
+          "what": "🔴 음악 페이드아웃 시작 — 마지막 1초는 거의 무음"
+        }
+      ],
+      "motion": "A grandmother and a small girl close into a full embrace: the grandmother's arms come around the child and gather her in, the child's face presses into her cardigan, and both of them slowly close their eyes as a soft quiet smile settles on the grandmother's face. The hug gets tighter and closer over time — they never pull apart. Camera completely still, no zoom, no pan. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody turns around to face the camera unless told to. No text appears anywhere.",
+      "clip": {
+        "ss": 2.5,
+        "rate": 1,
+        "why": "품에 완전히 안겨 눈을 감는 게 2.5초 이후다. 이 편의 착지라 여기를 놓치면 안 된다"
+      }
+    }
+  ]
+}

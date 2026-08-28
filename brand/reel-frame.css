@@ -168,6 +168,10 @@
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 /* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
    한 색으로 두 줄을 쓰면 «긴 제목»으로 읽히지 «훅»으로 안 읽힌다. */
+/* 🔴 nowrap — fitTitle(ADR-0129)은 scrollWidth 초과를 보고 줄이는데, 공백 있는 긴 줄은
+   nowrap 이 없으면 «넘치는 게 아니라 줄바꿈»되어 축소가 안 걸린다(0038 세션 제보).
+   의도된 두 줄 앞줄은 <br> 로 오므로 nowrap 과 안 싸운다. */
+.ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
   letter-spacing:-.01em}
 /* 🔴 12.6 → 9.5cqw (2026-08-25 · 띠 16% 와 같은 결정). 103px — 레퍼런스 본문 글자(113px)
@@ -184,6 +188,11 @@
 .ttl em,
 .frame.ov .t em,
 .frame.v .t em{color:var(--reel-accent);font-style:normal;font-weight:inherit;font-size:inherit}
+
+/* 🔴 제목 속 따옴표 — Jua 는 따옴표가 폭 17~48px 얇은 막대라 큰 한글 옆에서 «폰트
+   깨짐»으로 읽힌다(S68 실측). 그 글자만 본문 폰트로 갈아 끼운다 (ADR-0129).
+   크기를 92%로 살짝 낮추는 건 Gowun 의 따옴표가 Jua 한글보다 높이 떠 보여서다. */
+.ttl .qg{font-family:var(--font-kr);font-weight:700;font-size:.92em}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
@@ -224,6 +233,33 @@
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
   paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
   text-shadow:0 0.5cqw 2.8cqw rgba(23,19,31,.65),0 0.2cqw 0.9cqw rgba(23,19,31,.5)}
+
+/* 🔴 **연기 자막 = 흰 형광펜** (2026-08-28 사용자 확정 «B안» · ADR-0129).
+   왜 바뀌었나: 실제 폰으로 보니 외곽선 자막이 그림 디테일과 겹쳐 **지저분했다**
+   (사용자 「대사가 뒤에 이미지랑 겹쳐서 너무 지저분해」). 외곽선은 «글자를 살리는»
+   장치지 «배경을 끊는» 장치가 아니라, 배경이 복잡하면 획 주위가 계속 시끄럽다.
+   형광펜은 배경을 **줄 단위로 끊어** 그 문제 자체를 없앤다.
+
+   🔴 `display:inline` + `box-decoration-break:clone` — 이게 형광펜의 핵심이다.
+   블록에 배경을 주면 **가장 긴 줄 기준 사각형 하나**가 되어 짧은 줄 옆에 빈 흰 칸이
+   남는다. 인라인 클론은 **줄마다** 상자를 만들어 글자를 꼭 감싼다.
+   밑단(box-shadow 0 .35cqw 0)은 마커로 그은 자국 — 사용자가 A 대신 B 를 고른 이유다.
+
+   🔴 **선생님 자막은 손대지 않는다** (같은 지시: 「선생님 자막은 그대로」). 그래서
+   `:not(.rc)` 로 가른다 — 연구 프레임(.frame.s.rc)은 위치·형태가 예전 그대로다.
+   픽셀 게이트도 이미 둘을 가른다(check-render.py CAP_BOTTOM ↔ CAP_BOTTOM_RC). */
+.frame.s:not(.rc) .cap{
+  bottom:19%;                    /* 🔴 28% → 19% (사용자 「자막이 좀더 아래에 · 구조적으로
+                                    항상」). 인스타 하단 UI 가 ~18% 를 덮으므로 19% 가 최저선 */
+  color:var(--reel-cap-ink);
+  paint-order:normal;-webkit-text-stroke:0;text-shadow:none}
+.frame.s:not(.rc) .cap .ci{
+  display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  background:rgba(255,255,255,.92);color:var(--reel-cap-bg);
+  padding:0.4cqw 2.2cqw;border-radius:0.8cqw;
+  box-shadow:0 0.35cqw 0 rgba(255,255,255,.92)}
+/* 강조는 형광펜 위에서도 코랄 하나다 (ADR-0034 ④) — 흰 바탕이라 그대로 읽힌다 */
+.frame.s:not(.rc) .cap .ci em{color:var(--reel-accent)}
 
 /* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
    흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.
@@ -350,7 +386,12 @@
 /* 🔴 `meta.coverScrim`(0~1) 로 편이 덮어쓴다 — **기본은 0**(2026-08-27 세션 통일).
    .58 은 사진을 확실히 죽인다. 정본은 사진을 살리고 제목은 뒤 한 겹과 테두리가 지킨다. */
 .frame.v::after{content:"";position:absolute;inset:0;
-  background:var(--cover-scrim,rgba(23,19,31,0))}
+  background:var(--cover-scrim,rgba(23,19,31,.38))}  /* 기본 .38 — ADR-0115 (템플릿 기본과 계약) */
+/* 🔴 free·band 커버(.covttl)의 전면 스크림 — 2026-08-27 실측 정정 (ADR-0115): 스크림이
+   옛 `.frame.v` 에만 있어서 정본 커버는 값과 무관하게 밝기가 같았다. 제목(.ttl z3)은
+   스크림(z1) 위라 안 어두워진다 — 어두워지는 건 사진(z0)뿐이다. */
+.frame.covttl::after{content:"";position:absolute;inset:0;z-index:1;
+  background:var(--cover-scrim,rgba(23,19,31,.38))}
 .frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
@@ -597,9 +638,9 @@
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
-.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFFFF;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
-  padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
+  padding:5cqw 5.6cqw 4.6cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
   /* 🔴 한글은 낱말 안에서 끊지 않는다 — 보드가 좁아지자 «말한 / 다» 로 갈라졌다. */
   word-break:keep-all}
 /* 🔴 내용이 상자를 넘으면 **잘리는 게 아니라 줄어든다** (2026-08-22 사용자 지적:
@@ -608,22 +649,46 @@
    `.rcin` 을 상자보다 크게 눕히고 그만큼 scale 로 되돌린다 = 균일 축소.
    축소율은 `fitCards()`(양 템플릿 공용)가 잰다. 안 넘치면 손대지 않는다(k=1). */
 .rcin{height:100%;display:flex;flex-direction:column;transform-origin:top left}
-.rcard .jr{display:flex;align-items:center;gap:1.6cqw;margin-bottom:2.6cqw}
-.rcard .jr b{width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--reel-accent)}
-.rcard .jr span{font-family:var(--font-display);font-size:2.35cqw;letter-spacing:.12em;color:#9A8F86}
-.rcard .q{font-family:var(--font-display);font-size:4.6cqw;line-height:1.38;color:#26221E;margin-bottom:3.2cqw}
-.rcard .tiles{display:flex;gap:1.8cqw;margin-bottom:4.6cqw}
-.rcard .tile{flex:1;background:#F4EFE7;border-radius:1.8cqw;padding:2.2cqw 1cqw;text-align:center}
-.rcard .tile b{display:block;font-family:var(--font-display);font-size:3.5cqw;color:#3F3730;line-height:1.15}
-.rcard .tile i{font-style:normal;font-size:2.1cqw;color:#9A8F86}
-.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.4cqw}
+/* 🔴 연구보드 v2 (2026-08-28 사용자 «연구보드 더 구조적으로 시각적으로 이쁘게»).
+   위계를 셋으로 가른다 — ①머리(저널 칩 + 질문 + 코랄 밑줄) ②데이터(타일·막대)
+   ③출처(푸터). 실측 결함도 같이 고쳤다: 막대 라벨의 낱말 중간 줄바꿈(«여덟/살»),
+   값 «최대 50%» 두 줄 꺾임, 출처 잘림 여지. */
+.rcard .jr{display:inline-flex;align-items:center;gap:1.4cqw;margin-bottom:2.8cqw;
+  background:#F7F1E8;border:.22cqw solid #EDE3D6;border-radius:99px;
+  padding:1cqw 2.4cqw;align-self:flex-start}
+.rcard .jr b{width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--reel-accent)}
+.rcard .jr span{font-family:var(--font-display);font-size:2.4cqw;letter-spacing:.12em;color:#8E837A}
+/* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
+.rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
+  margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
+.rcard .q::after{content:"";display:block;width:13cqw;height:.85cqw;border-radius:99px;
+  background:linear-gradient(90deg,#F0855F,#E15A31);margin-top:1.9cqw}
+.rcard .tiles{display:flex;gap:2cqw;margin:2.6cqw 0 4.2cqw}
+.rcard .tile{flex:1;background:#F8F2E9;border:.22cqw solid #EFE5D8;border-radius:2.4cqw;
+  padding:3.1cqw 1.2cqw;text-align:center}
+.rcard .tile b{display:block;font-family:var(--font-display);font-size:4.5cqw;color:#33291F;line-height:1.12}
+.rcard .tile i{display:block;font-style:normal;font-size:2.25cqw;line-height:1.3;color:#9A8F86;margin-top:.9cqw}
+/* 🔴 min-height:0 을 넣지 마라 — fitCards 는 «내용이 상자를 넘치면» 축소한다.
+   min-height:0 은 body 를 접어 겹침(위아래 스필)을 만들고 축소 신호를 끊는다 (2026-08-28 실측). */
+.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw}
 /* 막대 비교 */
-.rcard .bar .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5cqw}
-.rcard .bar .nm{font-size:2.9cqw;color:#4A423C}
-.rcard .bar .nm i{font-style:normal;color:#9A8F86;font-size:2.4cqw}
-.rcard .bar .vl{font-family:var(--font-display);font-size:4.4cqw;color:#D65A34}
-.rcard .bar.mute .vl{font-size:3.1cqw;color:#A79C92}
-.rcard .track{height:4.4cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
+/* 🔴 라벨은 왼쪽 열(주 이름 + 아랫줄 주석), 값은 오른쪽 한 줄 고정 — 실측에서
+   nm 이 인라인 랩으로 «여덟/살» 을 갈랐고 «최대 50%» 가 두 줄로 꺾였다. */
+.rcard .bar .hd{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:2.4cqw;margin-bottom:1.6cqw}
+.rcard .bar .nm{flex:1 1 auto;min-width:0;font-size:3cqw;color:#4A423C;line-height:1.3}
+.rcard .bar .nm i{display:block;font-style:normal;color:#9A8F86;font-size:2.3cqw;margin-top:.4cqw}
+.rcard .bar .vl{flex:0 0 auto;white-space:nowrap;font-family:var(--font-display);
+  font-size:4.6cqw;color:#D65A34;line-height:1.05}
+.rcard .bar.mute .vl{font-size:3.2cqw;color:#A79C92}
+/* FIGURE 라벨 — 번호 매김은 우리 지면의 것, 수치는 원장의 것 (ADR-0120) */
+.rcard .fig{display:flex;align-items:center;gap:2.2cqw;margin-bottom:.4cqw}
+.rcard .fig span{font-family:var(--font-display);font-size:2.1cqw;letter-spacing:.22em;
+  color:#B9AEA2}
+.rcard .fig::after{content:"";flex:1;height:.22cqw;background:#EDE4D8}
+/* 트랙에 25% 눈금 — 축이 있으면 그래프가 «그림»이 아니라 «측정»으로 읽힌다 */
+.rcard .track{height:5.4cqw;border-radius:99px;overflow:hidden;
+  background:linear-gradient(90deg,#E7DFD4 0 .35cqw,transparent .35cqw) 0 0/25% 100% repeat-x,#F0EAE2}
 .rcard .track em{display:block;height:100%;border-radius:99px;
   background:linear-gradient(90deg,#F0855F,#E15A31)}
 .rcard .bar.mute .track em{background:#CFC6BB}
@@ -633,14 +698,14 @@
 .rcard .steps{display:flex;flex-direction:column;gap:1.9cqw;position:relative;padding-left:1.2cqw}
 .rcard .steps::before{content:"";position:absolute;left:3.4cqw;top:2.6cqw;bottom:2.6cqw;
   width:.45cqw;background:#E8DFD4;border-radius:99px}
-.rcard .st{display:flex;align-items:center;gap:2.4cqw;padding:2.5cqw 3cqw;
-  border-radius:2.2cqw;background:#F7F2EA;position:relative}
-.rcard .st .sn{flex:0 0 auto;width:4.4cqw;height:4.4cqw;border-radius:50%;
+.rcard .st{display:flex;align-items:center;gap:2.4cqw;padding:3.2cqw 3.4cqw;
+  border-radius:2.4cqw;background:#F7F2EA;position:relative}
+.rcard .st .sn{flex:0 0 auto;width:5cqw;height:5cqw;border-radius:50%;
   background:#E5DCD1;color:#7C726A;display:flex;align-items:center;justify-content:center;
   font-family:var(--font-display);font-size:2.6cqw;z-index:1}
-.rcard .st .sl{flex:1 1 auto;min-width:0;font-family:var(--font-display);font-size:3.6cqw;
+.rcard .st .sl{flex:1 1 auto;min-width:0;font-family:var(--font-display);font-size:3.95cqw;
   line-height:1.28;color:#4A423C;word-break:keep-all}
-.rcard .st .sg{flex:0 0 auto;font-size:2.4cqw;color:#9A8F86;white-space:nowrap}
+.rcard .st .sg{flex:0 0 auto;font-size:2.5cqw;color:#9A8F86;white-space:nowrap}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
 .rcard .st.hi .sl{color:#D65A34}
@@ -684,8 +749,14 @@
 .rcard .task .ar{font-family:var(--font-display);font-size:3.4cqw;color:#B9AEA3}
 .rcard .task p{font-size:2.5cqw;color:#6E665D;line-height:1.45}
 .rcard .task p b{color:#3F3730}
-.rcard .src{margin-top:3.6cqw;padding-top:2.2cqw;border-top:1px solid #EDE6DC;
-  font-size:2.0cqw;color:#AFA69D;line-height:1.45}
+.rcard .src{flex-shrink:0;margin-top:3.2cqw;padding-top:2cqw;border-top:1px solid #EDE6DC;
+  font-size:2.05cqw;color:#AFA69D;line-height:1.45;
+
+  /* 🔴 선생님(.tchr)이 카드 오른쪽 아래 모서리에 겹친다 — 출처가 그 밑에 깔리지
+     않게 오른쪽을 비워 둔다 (2026-08-28 실측: 마지막 줄이 선생님·카드 변에 잘림) */
+  padding-right:16%}
+.rcard .src .rl{font-family:var(--font-display);letter-spacing:.18em;color:#C4BAAE;
+  margin-right:1.4cqw}
 
 /* 🔴 입 모션 프레임 — **입만** 오려낸 투명 프레임이다 (2026-08-22).
    처음엔 선생님을 통째로 얹었더니 실측 diff 가 얼굴이 아니라 **몸 전체**(635,846~1080,1427)
@@ -796,7 +867,8 @@
    위 `coverTitleScale` 은 앞뒤를 같이 키우는데, 그게 **못 쓰이는 자리가 있다**:
    「말썽인 줄 알았던//아이 행동 ==4가지==」는 뒷줄이 이미 폭 상한(994px)에 붙어 있어
    같이 키우면 줄이 넘친다. 앞줄만 남는 여유(525px)를 쓰는 게 유일한 길이다.
-   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭). 안 적으면 1 이라 재고 편은 안 움직인다. */
+   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭). 안 적으면 1 이라 재고 편은 안 움직인다.
+   (PR #67 · fix/cover-lead-ink-scale 과 동일 내용 — 같은 줄 같은 변경이라 머지에서 안 겹친다) */
 .frame.covttl .ttl .lead{
   font-size:calc(7.6cqw * var(--cover-ttl-scale,1) * var(--cover-lead-scale,1));
   color:var(--cover-lead-ink,var(--reel-ttl-lead))}

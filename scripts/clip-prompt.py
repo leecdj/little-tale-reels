@@ -43,9 +43,53 @@ PERSON = (
     "shapes — this is the whole point of the shot. {shift} "
     "Her shoulders may shift by a few pixels and she may blink once; nothing else about her "
     "body changes. "
-    "🔴 Any adult in this frame stays a FRAGMENT — whatever part of them the first frame shows "
+    # 🔴 «다른 입은 닫는다»를 명시한다 (2026-08-28 사용자 실측 「아이가 말하는 장면에서
+    #    엄마 입모양이 움직여 — 아이 입만 움직여야해」). «{who}의 입만»이라고 써도 Kling 은
+    #    프레임에 얼굴이 둘이면 둘 다 움직였다 — 허용만 쓰고 금지를 안 쓰면 안 지킨다.
+    "🔴 Every OTHER person in the frame keeps their mouth COMPLETELY CLOSED for the entire "
+    "5 seconds — they are listening, not speaking; their lips never part, not even once."
+)
+
+# 🔴 어른이 «조각»(팔·손만)으로 잡힌 컷에서만 얹는다 — 얼굴이 멀쩡히 보이는 편(3d 정면
+#    투샷 등)에 이 절이 가면 «조각이어야 한다»는 전제가 틀려서 모델이 헛돈다.
+ADULT_FRAGMENT = (
+    " 🔴 Any adult in this frame stays a FRAGMENT — whatever part of them the first frame shows "
     "(an arm, a hand, a shoulder) is all that may ever be visible. Their face, head and torso "
     "must never come into frame, not even partly, not at the end."
+)
+
+# 🔴 **화풍 잠금** (2026-08-28 사용자 실측 「영상 화풍이 달라져」· ADR-0129).
+#    시작·끝 그림이 같은 화풍이어도 Kling 은 중간에서 질감을 «업그레이드»하려 든다 —
+#    특히 flat 을 3D 렌더로. 그림 프롬프트의 화풍 앵커(scene-prompt.py)와 같은 역할을
+#    클립 프롬프트에도 둔다. meta.cast 에서 파생한다(ADR-0118 화풍 4종).
+STYLE_HOLD = {
+    "flat": ("🔴 STYLE LOCK — every frame stays in the exact soft FLAT 2D vector-cartoon "
+             "style of the first frame: flat color fills, minimal tone-on-tone shading, no 3D "
+             "volume, no CGI render, no realistic lighting or texture. The drawing style must "
+             "not change or 'improve' mid-clip."),
+    "3d":   ("🔴 STYLE LOCK — every frame stays in the exact soft 3D rendered cartoon style "
+             "of the first frame: rounded 3D forms, soft global illumination. It must never "
+             "flatten into 2D line art and never become photoreal."),
+    "paint": ("🔴 STYLE LOCK — every frame stays in the exact painterly storybook style of "
+              "the first frame: soft brush textures, watercolor-like edges. It must never "
+              "become a 3D render or flat vector art."),
+    "clay": ("🔴 STYLE LOCK — every frame stays in the exact handmade claymation style of "
+             "the first frame: matte clay texture, subtle fingerprints. It must never become "
+             "a smooth 3D render or flat 2D art."),
+    "2d":   ("🔴 STYLE LOCK — every frame stays in the exact flat 2D cartoon style of the "
+             "first frame. It must never become a 3D render."),
+}
+
+# 🔴 **인서트 컷은 입이 없다** (2026-08-28 실측 · ADR-0129). 컷3(`shot:"insert"`,
+#    face 없음)은 발 클로즈업인데 PERSON 템플릿이 «입이 열리고 닫힌다»를 요구했다 —
+#    프레임에 입이 없으니 Kling 이 **카메라를 넓혀 얼굴을 만들어 넣었다**(아이 상반신이
+#    들어와 시작 그림과 다른 컷이 됐다). 화자는 화면 밖이다: 손·사물만 움직인다.
+INSERT = (
+    "🔴 This is an INSERT shot — a close-up of hands/feet/objects. NOBODY SPEAKS ON SCREEN and "
+    "NO FACE is visible: the camera must NOT widen, pull back or tilt up, and no head, face or "
+    "torso may enter the frame at any point. ONLY the following happens: {motion_en} "
+    "Everything else — the framing, the floor, the background and every other object — stays "
+    "perfectly still."
 )
 
 PROP = (
@@ -79,6 +123,16 @@ def main():
         names = list(f) if isinstance(f, dict) else []
         is_prop = bool(names) and bool(propcast) and all(k in propcast for k in names)
         who = names[0] if names else (meta.get("casting") or "밀리")
+        # 🔴 **입의 주인은 «들리는 말»의 주인이다** (2026-08-28 · ADR-0129). 인용(«"…"»)이
+        #    있는 컷은 화면에서 그 인용을 말한 사람 — 이 문법에선 아이 — 의 입이 움직인다.
+        #    face 사전의 첫 키가 어른이면(컷 구도 때문에) who 가 어른으로 잡혀서, 아이가
+        #    말하는 장면에서 어른 입이 움직이는 프롬프트가 나갔다.
+        _vo = " ".join(c.get("vo") or [])
+        # 🔴 아이 배우는 브랜드 고정 «밀리»다 — meta.casting 은 **상대역 어른**이라
+        #    (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
+        _kid = "밀리"
+        if '"' in _vo and _kid in names:
+            who = _kid
 
         # 🔴 전환(shift)은 «클립 안에서 얼굴이 지나가는 길»이다 (ADR-0019). 대본이 아니라
         #    파생이라 파일에서 읽는다 — 없으면 조용히 빠지므로 없으면 말한다.
@@ -98,14 +152,28 @@ def main():
         #    얼굴을 만들어낸다** — 컷0 에서 실제로 갈색 머리가 프레임에 들어왔다.
         #    판정은 장면 글로 한다: 「얼굴」과 「없다」가 같이 있으면 조각 프레이밍이다.
         _sc = str(c.get("scene") or "")
-        if "얼굴" in _sc and ("없다" in _sc or "밖이다" in _sc):
+        _frag = "얼굴" in _sc and ("없다" in _sc or "밖이다" in _sc)
+        if _frag:
             shift = " ".join(l for l in _lines
                              if not any(w in l for w in ("MOTHER", "FATHER", "엄마", "아빠")))
 
-        body = (PROP if is_prop else PERSON).format(who=who, shift=shift)
+        # 🔴 인서트 판정: 대본이 `shot:"insert"` 라고 했고 얼굴이 없다 — 둘 다여야 한다
+        #    (얼굴이 있는 인서트는 «손 클로즈업 + 표정»이라 사람 갈래가 맞다).
+        _insert = str(c.get("shot") or "") == "insert" and not names
+        if _insert:
+            # 🔴 얼굴 파생(shift)은 인서트에서 **통째로 버린다** — 「눈동자만 움직인다」가
+            #    «얼굴이 없다»와 정면으로 싸운다(모순된 지시는 모델이 얼굴 쪽을 택한다).
+            #    움직임의 권위는 대본 `motion` 이고, 그건 아래에서 한 번 더 얹힌다.
+            body = INSERT.format(motion_en="the hands and objects complete the small action "
+                                           "described in the director's note below")
+        else:
+            body = (PROP if is_prop else PERSON).format(who=who, shift=shift)
+        if _frag and not is_prop and not _insert:
+            body += ADULT_FRAGMENT
+        _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
-        out = f"{POSE_LOCK} {body}"
+        out = f"{POSE_LOCK} {_style} {body}" if _style else f"{POSE_LOCK} {body}"
         if motion:
             out += f" Director's note (Korean, follow it): {motion}"
 
