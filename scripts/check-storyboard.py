@@ -22,6 +22,7 @@
 """
 import argparse
 import glob
+import importlib.util
 import json
 import os
 import subprocess
@@ -110,38 +111,16 @@ CAP_WIDTH_RCARD = round(CAP_WIDTH_MAX * 2, 1)
 #    같은 대사 청음 비교: A 현행 1.6배 11.0초 / B 압축없음 11.7초 / C 무음깎기+1.15배 10.2초.
 #    🔴 SPEECH_CAL 에 1.15 실측이 아직 없다 — 첫 편을 굽고 추가한다(아래 fallback 이 경고한다).
 VOICE_SPEED = 1.25
-# 🔴 **실측으로 다시 쟀다** (2026-08-23 · 두 편 46줄, 실제 mp3 길이 회귀).
-#    옛 값 0.152/0.49 는 SPEED 1.2 시절 19줄에서 나왔는데 **상수항이 3배 부풀려져**
-#    있었다 — 줄마다 0.33초씩 과대평가하니 46줄짜리 편에서 15초가 허수였다.
-#    그래서 1.6배 편의 예측이 38.4초인데 실측은 27.2초였고, 계약이 «45초 초과»라며
-#    멀쩡한 대본을 반려했다. 사용자가 그 상한 때문에 문장을 줄여야 했다.
-#    새 값: 46줄 평균오차 0.14초 · 최대 0.71초.
-# 🔴 **속도별로 따로 잰다 — 비율 환산은 틀렸다** (2026-08-23 실측으로 뒤집음).
-# 처음엔 «1.0배 기준값 하나를 재서 SPEED 로 나눈다»고 짰다. 그런데 `take_id` 에 SPEED 가
-# 들어가서 **속도를 바꾸면 녹음 자체가 새로 나온다** — atempo 로 같은 소리를 늘였다
-# 줄였다 하는 게 아니다. 그래서 상수항이 비례하지 않는다:
-#     1.6배 실측 0.098  → 1.0 환산 0.156
-#     1.3배 실측 0.291  → 1.0 환산 0.379   ← 2.4배 차이
-# 비율 환산을 믿고 1.3 을 예측했더니 거짓말 편이 **예측 25.3초 vs 실측 31.7초**였다.
-# 👉 쓰는 속도에서 **직접 잰 값**만 쓴다. 새 속도로 옮기면 첫 편을 굽고 나서
-#    아래 표에 한 줄을 추가한다(음성 파일이 이미 있으므로 재측정은 0원이다).
-SPEECH_CAL = {                  # SPEED: (기울기, 상수항) — 실측 회귀
-    1.3: (0.1097, 0.2914),      # 2026-08-23 · 46줄 · 평균오차 0.26초
-    1.6: (0.0799, 0.2550),      # 🔴 2026-08-25 재측정 · 44줄 · 평균오차 0.20초 · 최대 0.84초
-                                #    옛 값 (0.0917, 0.0980) 은 짧은 줄만 있는 편에서 나와
-                                #    이 편 합계를 2.2초 과소평가했다. 코드 주석이 시키는 대로
-                                #    «쓰는 속도에서 직접 잰 값»으로 갈음한다 (재측정 0원).
-}
-if VOICE_SPEED in SPEECH_CAL:
-    SPEECH_A, SPEECH_B = SPEECH_CAL[VOICE_SPEED]
-else:
-    # 안 잰 속도 — 가장 가까운 값에서 «기울기만» 환산한다. 상수항은 비례하지 않으므로
-    # 그대로 쓰고, 첫 편을 구운 뒤 반드시 위 표에 실측을 추가한다.
-    _near = min(SPEECH_CAL, key=lambda k: abs(k - VOICE_SPEED))
-    _a, _b = SPEECH_CAL[_near]
-    SPEECH_A, SPEECH_B = _a * _near / VOICE_SPEED, _b
-    sys.stderr.write(f"⚠️ SPEED {VOICE_SPEED} 는 실측이 없다 — {_near} 에서 어림한다. "
-                     f"첫 편을 굽고 SPEECH_CAL 에 실측을 추가하라\n")
+# 🔴 **회귀표는 `scripts/speech-rate.py` 가 유일한 원장이다** (2026-08-28 · ADR-0132).
+#    전에는 이 파일이 `SPEECH_CAL` 을 들고 있었는데, 같은 표가 `plan-clips.py` 에도
+#    필요해지면서 둘로 갈릴 자리가 됐다(CLAUDE.md §5). 그리고 그 표엔 **지금 쓰는
+#    속도(1.25)의 실측이 없어** 자기가 「틀렸다」고 적어 둔 비율 환산으로 돌고 있었다.
+#    옮기면서 원장에서 재측정했다 — 1.25 는 n=48 · 평균오차 0.137초다.
+_sr_spec = importlib.util.spec_from_file_location(
+    "_speech_rate", os.path.join(os.path.dirname(os.path.abspath(__file__)), "speech-rate.py"))
+_sr = importlib.util.module_from_spec(_sr_spec)
+_sr_spec.loader.exec_module(_sr)
+SPEECH_A, SPEECH_B = _sr.base(VOICE_SPEED)
 
 # 🔴 항목 호명의 서수 (2026-08-22 · ADR-0044). 골격이 낱말을 정한다:
 #    rank(순위 있음) → «3위» · list(순위 없음) → «첫째». S24-c 가 강제하고 S26-b 는 무시한다.
