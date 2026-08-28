@@ -110,6 +110,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      첫 프레임이 곧 썸네일이 됐다 — 빈 판보다 1번이 보이는 판이 «무슨 목록인지»를
      0.5초에 말해준다). 필드가 없으면 0 = 빈 판(기존 열린 고리 동작 그대로). */
   const _panelOnCall = String(m.listPanel || "") === "onCall";
+  /* 🔴 `meta.hookPanel: false` — rank 없는 컷(훅·약속)의 판을 끈다 (2026-08-27 사용자
+     확정 「훅에 판이 없어야 한다」· 이미읽고있어요4). 게이트(check-render `_hook_panel9`)는
+     이 필드를 계속 읽는데 템플릿이 리팩터에서 잃어버려 **렌더러만 판을 그렸다** —
+     2026-08-28 재렌더에서 게이트가 잡았다(CLAUDE.md §9). 산식은 게이트와 같다:
+     hookPanel !== false 면 기존 그대로다(재고 불변). */
+  const _hookPanelOff = m.hookPanel === false;
+  const _ranklessCuts = new Set((d.cuts || []).filter(c => !c.rcard && !c.rank).map(c => c.n));
   const _callCuts = new Set();   /* 판이 뜨는 컷 — 호명 컷 + 훅·약속(빈 판/hookBoard 판) */
   {
     const _seenRank = new Set();
@@ -119,12 +126,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          cur 를 1 로 만들자 아래 필터가 «cur 있음 = 항목 컷»으로 오인해 훅의 판을
          지웠다 — 판정 기준은 cur(채움 상태)가 아니라 «어느 컷이냐»다.
          check-render 의 _panel_cuts 산식과 같아야 게이트와 렌더가 같은 걸 본다. */
-      if (!c.rank) { _callCuts.add(c.n); return; }
+      if (!c.rank) { if (!_hookPanelOff) _callCuts.add(c.n); return; }
       if (!_seenRank.has(c.rank)) { _seenRank.add(c.rank); _callCuts.add(c.n); }
     });
   }
   const listPanel = (cur, full, n) =>
     _panelOff ? ""
+      : (_hookPanelOff && _ranklessCuts.has(n) && !full) ? ""
       : (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
       : buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
@@ -427,7 +435,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
                    + (m.coverTitleVeil === undefined ? "" :
                         `--cover-ttl-veil:${parseFloat(m.coverTitleVeil)};`)
                    + (m.coverLeadInk === undefined ? "" :
-                        `--cover-lead-ink:${String(m.coverLeadInk)};`);
+                        `--cover-lead-ink:${String(m.coverLeadInk)};`)
+    /* 🔴 `meta.coverLeadScale` — 앞줄«만» 키운다. 뒷줄이 이미 폭 상한에 붙은 편은
+       `coverTitleScale` 로는 못 키운다(넘친다) — 남는 여유가 앞줄에만 있다. */
+                   + (m.coverLeadScale === undefined ? "" :
+                        `--cover-lead-scale:${parseFloat(m.coverLeadScale)};`);
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
       frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}${_scrimVars}">
@@ -512,5 +524,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   document.getElementById("stage").innerHTML =
     frames.slice(FROM, FROM + COUNT).join("");
   fitCards(document.getElementById("stage"));
+  fitTitle(document.getElementById("stage"));   /* 제목 줄 자동 축소 (ADR-0129) */
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

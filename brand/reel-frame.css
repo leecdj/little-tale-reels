@@ -168,6 +168,10 @@
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 /* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
    한 색으로 두 줄을 쓰면 «긴 제목»으로 읽히지 «훅»으로 안 읽힌다. */
+/* 🔴 nowrap — fitTitle(ADR-0129)은 scrollWidth 초과를 보고 줄이는데, 공백 있는 긴 줄은
+   nowrap 이 없으면 «넘치는 게 아니라 줄바꿈»되어 축소가 안 걸린다(0038 세션 제보).
+   의도된 두 줄 앞줄은 <br> 로 오므로 nowrap 과 안 싸운다. */
+.ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
   letter-spacing:-.01em}
 /* 🔴 12.6 → 9.5cqw (2026-08-25 · 띠 16% 와 같은 결정). 103px — 레퍼런스 본문 글자(113px)
@@ -184,6 +188,11 @@
 .ttl em,
 .frame.ov .t em,
 .frame.v .t em{color:var(--reel-accent);font-style:normal;font-weight:inherit;font-size:inherit}
+
+/* 🔴 제목 속 따옴표 — Jua 는 따옴표가 폭 17~48px 얇은 막대라 큰 한글 옆에서 «폰트
+   깨짐»으로 읽힌다(S68 실측). 그 글자만 본문 폰트로 갈아 끼운다 (ADR-0129).
+   크기를 92%로 살짝 낮추는 건 Gowun 의 따옴표가 Jua 한글보다 높이 떠 보여서다. */
+.ttl .qg{font-family:var(--font-kr);font-weight:700;font-size:.92em}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
@@ -826,7 +835,15 @@
 /* 🔴 앞줄 «색»은 편이 정한다 (`meta.coverLeadInk` · 2026-08-27 사용자 「주황색이나
    하얀색 섞어서, 상황에 따라 유동적으로 바꿀게」). 사진 위 글자라 어느 색이 사는지는
    그 사진이 정한다 — 규칙으로 못 박을 자리다. 안 적으면 금색(정본). */
-.frame.covttl .ttl .lead{font-size:calc(7.6cqw * var(--cover-ttl-scale,1));
+/* 🔴 **앞줄만 키우는 손잡이** (`meta.coverLeadScale` · 2026-08-27 사용자 「앞줄을
+   하얀색으로 바꾸고 폰트 사이즈 하나만 더 키워줘」 — 두 편 다 앞줄만 지목했다).
+   위 `coverTitleScale` 은 앞뒤를 같이 키우는데, 그게 **못 쓰이는 자리가 있다**:
+   「말썽인 줄 알았던//아이 행동 ==4가지==」는 뒷줄이 이미 폭 상한(994px)에 붙어 있어
+   같이 키우면 줄이 넘친다. 앞줄만 남는 여유(525px)를 쓰는 게 유일한 길이다.
+   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭). 안 적으면 1 이라 재고 편은 안 움직인다.
+   (PR #67 · fix/cover-lead-ink-scale 과 동일 내용 — 같은 줄 같은 변경이라 머지에서 안 겹친다) */
+.frame.covttl .ttl .lead{
+  font-size:calc(7.6cqw * var(--cover-ttl-scale,1) * var(--cover-lead-scale,1));
   color:var(--cover-lead-ink,var(--reel-ttl-lead))}
 .frame.covttl .ttl .main{font-size:calc(15.2cqw * var(--cover-ttl-scale,1));letter-spacing:-.03em}
 .frame.covttl .ttl .main:only-child{font-size:calc(15.9cqw * var(--cover-ttl-scale,1))}

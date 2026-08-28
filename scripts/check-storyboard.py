@@ -233,6 +233,15 @@ SPEAKER_WINDOW = 3     # 편성 아이 2 : 부모 1 — 창이 3보다 좁으면
 #      위 세 줄을 다시 재라(`.ttl .main` 과 계약 관계).
 TITLE_LEAD_MAX = 16
 TITLE_MAIN_MAX = 10
+# 🔴 뒷줄 «하드» 상한 (2026-08-28 · ADR-0129). 렌더러에 fitTitle 이 생겨 뒷줄이 넘치면
+#    **자르는 게 아니라 줄어든다**(하한 55% = 6.1cqw ≈ 66px/자 → 994px ÷ 66 ≈ 15자,
+#    띄어쓰기는 ~1/3 폭이라 원문 17자까지 앉는다). 사용자 확정 제목이 14~16자로 들어온
+#    실측(「"유치원 가기 싫어!" // 떼쓰는 아이의 진짜 속마음」)이 계기다 — 사용자 원고가
+#    규격이다. MAIN_MAX(10) 초과 ~ HARD 이하는 경고(작아진다)로 강등, HARD 초과만 막는다.
+#    🔴 하한 55%→50% · HARD 17→20 (같은 날 · 0038 세션 «잘크는신호» 사용자 확정 제목이
+#    앞줄 17자·뒷줄 19자 — 두 세션이 같은 날 같은 벽에 닿았다. 앞줄도 같은 규칙을 탄다).
+TITLE_MAIN_HARD = 20   # fitTitle 하한 0.5 (5.5cqw ≈ 59px/자 · 띄어쓰기 ~1/3폭) 실측
+TITLE_LEAD_HARD = 20   # 앞줄도 같은 fitTitle 을 탄다 — 같은 하한
 TITLE_SOLO_MAX = 8      # `//` 없이 한 줄로 쓸 때 (.main:only-child = 11.5cqw)
 TITLE_MAX = 18          # 🔴 옛 한 줄 상한 — 남겨 둔다(다른 곳이 참조할 수 있다)
 INSIGHT_MAX = 24
@@ -1143,12 +1152,19 @@ def check(folder):
             err.append(f"S20 meta.title 이 {len(_tp)}줄 — 제목은 **두 줄**이다(앞줄 상황 · "
                        f"뒷줄 약속). `//` 를 하나만 쓴다: {title!r}")
         else:
-            if len(_tp[0]) > TITLE_LEAD_MAX:
-                err.append(f"S20 제목 앞줄이 {len(_tp[0])}자 — {TITLE_LEAD_MAX}자 이하다 "
-                           f"(6.4cqw 금색 줄): {_tp[0]!r}")
-            if len(_tp[1]) > TITLE_MAIN_MAX:
-                err.append(f"S20 제목 뒷줄이 {len(_tp[1])}자 — {TITLE_MAIN_MAX}자 이하다 "
-                           f"(11cqw 흰 줄 · 훅의 본체라 여기가 커야 한다): {_tp[1]!r}")
+            if len(_tp[0]) > TITLE_LEAD_HARD:
+                err.append(f"S20 제목 앞줄이 {len(_tp[0])}자 — fitTitle 하한(50%)에서도 "
+                           f"{TITLE_LEAD_HARD}자를 넘으면 잘린다: {_tp[0]!r}")
+            elif len(_tp[0]) > TITLE_LEAD_MAX:
+                print(f"   🔺 S20 제목 앞줄이 {len(_tp[0])}자 — {TITLE_LEAD_MAX}자를 넘어 "
+                      f"자동 축소로 작게 그려집니다: {_tp[0]!r}")
+            if len(_tp[1]) > TITLE_MAIN_HARD:
+                err.append(f"S20 제목 뒷줄이 {len(_tp[1])}자 — fitTitle 하한(55%)에서도 "
+                           f"{TITLE_MAIN_HARD}자를 넘으면 잘린다: {_tp[1]!r}")
+            elif len(_tp[1]) > TITLE_MAIN_MAX:
+                # 🔴 렌더러 fitTitle 이 자동 축소한다 (ADR-0129) — 막지 않고 알린다
+                print(f"   🔺 S20 제목 뒷줄이 {len(_tp[1])}자 — {TITLE_MAIN_MAX}자를 넘어 "
+                      f"자동 축소로 작게 그려집니다(11.05cqw → 비율 축소): {_tp[1]!r}")
 
     # ── S65. 실존 상호 · 타 프로그램 유래어 ── 남의 이름을 화면에 태우지 않는다
     # (2026-08-25 신설). 마트드러눕기 편이 meta.title 에 «롯데마트»(실존 상호)와
@@ -2221,12 +2237,16 @@ def check(folder):
                        f"«!?.,()» 로 바꿔라")
     for _k in ("title", "coverTitle"):
         _t = str(meta.get(_k) or "")
-        _q = sorted({c for c in _t if c in "'\"\u201c\u201d\u2018\u2019"})
+        # 🔴 **큰따옴표는 이제 허용** (2026-08-28 · ADR-0129). 사용자 확정 제목이
+        #    「"유치원 가기 싫어!"」로 들어왔다 — 원고가 규격이다. 렌더러(buildTitle)가
+        #    "…" 를 “…” 로 바꿔 그 글자만 Gowun Dodum(.qg)으로 그리므로, S68 이 실측한
+        #    «Jua 얇은 막대» 문제 자체가 사라졌다. 작은따옴표는 치환 경로가 없어 여전히 막는다.
+        _q = sorted({c for c in _t if c in "'\u2018\u2019"})
         if _q:
-            err.append(f"S68 meta.{_k} 에 따옴표 {' '.join(repr(c) for c in _q)} 가 있다 — "
+            err.append(f"S68 meta.{_k} 에 작은따옴표 {' '.join(repr(c) for c in _q)} 가 있다 — "
                        f"Jua 의 따옴표는 폭 17~48px 의 **얇은 막대**라 둥근 한글 옆에서 "
-                       f"«폰트가 바뀐 것»으로 읽힌다(한글 «이»는 폭 111px). 제목은 글자가 "
-                       f"커서 정통으로 보인다. 강조는 `==낱말==` 로 해라 — 코랄로 뜬다")
+                       f"«폰트가 바뀐 것»으로 읽힌다. 큰따옴표(\")는 렌더러가 둥근 폰트로 "
+                       f"갈아 끼우므로 그걸 쓰거나, 강조는 `==낱말==` 로 해라")
 
     # ── S64. 제목이 약속을 **거는가** ── 🔴 2026-08-24 신설 (ADR-0048 §1)
     #   🔴 왜 생겼나: `S34` 는 제목이 약속어를 담고 **있으면** 갚으라고 요구한다.

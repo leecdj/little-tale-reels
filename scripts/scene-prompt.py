@@ -234,15 +234,33 @@ LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — TH
 #    **무엇을 가져올지 말하지 않는다.** 같은 날 캐스팅·장면에서 배운 것과 같다:
 #    참조는 «붙어 있는» 것만으로 안 듣고 «렌더 기법을 가져와라»까지 말해야 듣는다.
 SAME = """🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
-BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
-the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
-render with NO outlines and NO cel-shading — never a flat vector illustration.
+BOTH the identity AND the rendering technique — {style}
 Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 {frame}
 
 THE ONLY DIFFERENCE: {diff}
 Nothing else changes — same pose, same shoulders, same background, same framing."""
+
+# 🔴 시작 그림의 «기법» 문장은 **화풍마다 다르다** (2026-08-28 · ADR-0129). 위 SAME 이
+#    8/24(전부 3D 시절)에 «Pixar 3D»를 하드코딩했고, 화풍 4종(ADR-0118)이 생길 때
+#    끝 그림 갈래(_anchor 분기)만 고쳐졌다 — 그래서 flat 편의 시작 프레임이 **체계적으로**
+#    3D 로 나왔다(안가면안돼 실측: 재생성 3/3 이 또 3D). 끝↔시작이 같은 분기를 타야 한다.
+START_STYLE = {
+    "3d": ("the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting "
+           "and the floor shadow. This is a Pixar-quality 3D animation render with NO outlines "
+           "and NO cel-shading — never a flat vector illustration."),
+    "flat": ("the FLAT colour shapes, the soft two-value cel shadows, the tone-on-tone edges "
+             "with NO dark contour lines. This is a soft FLAT 2D cartoon illustration — never "
+             "a 3D render, never CGI, never painterly."),
+    "paint": ("the painterly storybook brushwork, the soft watercolor-like edges and textured "
+              "fills. This is a hand-painted picture-book illustration — never a 3D render, "
+              "never flat vector art."),
+    "clay": ("the matte clay texture, the handmade rounded forms and subtle fingerprints. "
+             "This is a claymation-style render — never a smooth 3D CGI render, never flat 2D."),
+    "2d": ("the flat 2D cartoon drawing with clean outlines. This is a flat 2D illustration — "
+           "never a 3D render."),
+}
 
 
 
@@ -996,7 +1014,8 @@ def build(folder, only=None):
         #    대본에 그 «움직임»이 이미 있다 — `cuts[].motion` 이다. 시작은 **그게 아직 안 일어난**
         #    순간이다. 얼굴과 함께 몸도 되돌린다.
         _undo = str(c.get("motion") or "").strip()
-        startp = SAME.format(frame=frame, diff=(
+        startp = SAME.format(frame=frame,
+                             style=START_STYLE.get(_cast_style, START_STYLE["3d"]), diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
             + (f"\U0001F534 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action "

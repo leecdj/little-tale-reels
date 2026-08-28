@@ -225,13 +225,17 @@ ffmpeg -y -f concat -safe 0 -i "$W/alist.txt" -c copy "$W/audio.wav" >/dev/null 
 
 # ── 전환음 — BGM 대신, 편당 1종을 컷 경계마다 (2026-08-28 · ADR-0117) ──────────
 # 🔴 BGM 은 폐지됐다(사용자 확정 «배경음악 없애자, 화면 전환음으로 몰입»). 은행은
-#    brand/assets/sfx/ — 기본 sfx-pluck-soft(청취 택1), 밝은 편은 meta.sfx 로 덮는다.
+#    brand/assets/sfx/ — 특수한 편만 meta.sfx 로 덮는다.
 #    경계 = 조각 누적 시각(마지막 끝 제외) — 소리가 컷이 바뀌는 그 순간에 떨어진다.
+# 🔴 기본은 sfx-tick (2026-08-28 사용자 «"혼난 뒤 아이 머릿속"에 활용했던 화면 전환
+#    소리로 대체하자» · ADR-0129). 혼난뒤(=미워)는 compose-reel.sh 구판의 brand/sfx/
+#    은행에서 경계 5곳 중 4곳이 tick 이었다 — 그 파일을 sfx-tick.wav 로 승격했다.
+#    합성 청취로 고른 sfx-pluck-soft 는 은행에 남긴다(meta.sfx 로 선택 가능).
 SFXNAME=$(python3 -c "
 import json
 try: m=json.load(open('$DIR/storyboard.json')).get('meta') or {}
 except Exception: m={}
-print(m.get('sfx') or 'sfx-pluck-soft')")
+print(m.get('sfx') or 'sfx-tick')")
 SFXF="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXNAME}.wav"
 AMIX="$W/audio.wav"
 if [ -f "$SFXF" ]; then

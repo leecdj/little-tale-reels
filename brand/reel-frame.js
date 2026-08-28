@@ -57,9 +57,16 @@ function buildTitle(m, esc) {
   /* 🔴 `==강조==` 를 연다 (2026-08-24 사용자 «3가지는 강조되도록 주황색으로»).
      자막의 부분 개방(ADR-0034 ④)과 같은 표시·같은 색이고 바뀌는 건 **색 하나**다.
      `esc()` 를 **먼저** 걸고 나서 치환한다 — 순서를 바꾸면 주입이 열린다. */
-  var parts = esc(m.title).replace(/==([^=]+)==/g, "<em>$1</em>")
-                          .split("//").map(function (x) { return x.trim(); })
-                          .filter(function (x) { return x; });
+  var t = esc(m.title).replace(/==([^=]+)==/g, "<em>$1</em>");
+  /* 🔴 제목 속 따옴표는 **둥근 폰트로 갈아 끼운다** (2026-08-28 · ADR-0129).
+     사용자 확정 제목(「"유치원 가기 싫어!"」)에 따옴표가 들어왔는데, Jua 의 따옴표는
+     폭 17~48px 얇은 막대라 큰 글자 옆에서 «폰트가 깨진 것»으로 읽힌다(S68 실측).
+     글자를 빼는 게 아니라 **그 글자만** Gowun Dodum(본문 폰트)으로 그린다 —
+     짝은 “ ” 로 바꿔 여닫이가 보이게 한다. esc() 뒤라 주입은 안 열린다. */
+  t = t.replace(/"([^"]*)"/g, "“$1”")
+       .replace(/[“”]/g, '<span class="qg">$&</span>');
+  var parts = t.split("//").map(function (x) { return x.trim(); })
+               .filter(function (x) { return x; });
   var main = parts.pop();
   /* 🔴 앞줄이 **두 줄일 수 있다** (2026-08-27 · 배터리 커버). `//` 조각이 셋이면
      앞의 둘이 앞줄 두 줄이 된다. 본문 띠에서는 이런 일이 없다 — `S20` 이 «제목은
@@ -241,5 +248,23 @@ function fitCards(root) {
       inner.style.transform = "scale(" + k + ")";
     }
     if (k < 1) card.setAttribute("data-fit", k.toFixed(2));
+  });
+}
+
+/* 🔴 제목 줄이 띠를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-28 · ADR-0129).
+   사용자 확정 제목이 뒷줄 14~16자로 들어왔다 — 고정 11.05cqw 는 10자 상한의 값이라
+   그대로 두면 줄바꿈·잘림이 난다. fitCards 와 같은 사상: 넘치는 동안만 줄이고,
+   안 넘치면 1픽셀도 안 움직인다(재고 편 불변). 줄 단위로 재므로 앞줄·뒷줄이
+   따로 줄어든다. 하한 50% — 그 밑은 «크고 흰 훅»이 아니다(S20 이 그 앞에서 막는다). */
+function fitTitle(root) {
+  (root || document).querySelectorAll(".ttl .lead, .ttl .main").forEach(function (el) {
+    var base = parseFloat(getComputedStyle(el).fontSize);
+    if (!base) return;
+    var k = 1;
+    for (var i = 0; i < 20 && el.scrollWidth > el.clientWidth + 1 && k > 0.50; i++) {
+      k -= 0.03;
+      el.style.fontSize = (base * k) + "px";
+    }
+    if (k < 1) el.setAttribute("data-fit", k.toFixed(2));
   });
 }
