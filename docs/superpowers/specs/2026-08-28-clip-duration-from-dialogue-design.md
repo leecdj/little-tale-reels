@@ -2,8 +2,12 @@
 
 > 작성 2026-08-28 · 브랜치 `feat/clip-duration-from-dialogue` · 상태: **스펙 검토 대기**
 > 결정 권위는 ADR 이다. 이 문서는 «무엇을 어떻게 지을지»이고,
-> [ADR-0032](../../decisions/0032-reel-runtime-budget-measured-on-mp4.md) ③ 과
-> [ADR-0097](../../decisions/0097-peek-off-research-stays.md) 의 전제를 갈음하는 **ADR-0132** 가 같이 나간다.
+> [ADR-0032](../../decisions/0032-reel-runtime-budget-measured-on-mp4.md) ③ 의 전제를
+> 갈음하는 **ADR-0132** 가 같이 나간다.
+> 🔴 **정정** (Task 9 리뷰 · 2026-08-29): 초판은 여기에 ADR-0097 도 같이 적었는데,
+> 그 문서(`meta.noPeek` — 연구 «예고» 컷만 빼는 손잡이)는 이 설계와 무관하다.
+> 자세한 경위는 [ADR-0132](../../decisions/0132-clip-duration-from-dialogue.md) 의
+> 「인용 정정」참고.
 
 ## 1. 무엇을 만드나
 
@@ -58,7 +62,13 @@
 [`check-storyboard.py:1612`](../../../scripts/check-storyboard.py) 은 클립을
 `clips/v-{n}.mp4` 에서 찾는데, 굽는 쪽은 `clips/cut{n}.raw.mp4` · 합성은 `clips/cut{n}.mp4` 다.
 **파일이 없으니 두 곳 다 항상 상수 5.04 로 조용히 떨어진다.**
-ADR-0097 이 「상수가 아니라 파일을 잰다」로 심은 장치가 실제로는 죽어 있었다
+🔴 **정정** (Task 9 리뷰 · 2026-08-29): 초판은 이 장치를 ADR-0097 이 심었다고
+적었는데 틀렸다 — `docs/decisions/0097-peek-off-research-stays.md` 는 `meta.noPeek`
+하나만 결정하고 Kling·5.04·«파일을 잰다»는 언급하지 않는다. 실제로는 **어느 ADR
+도 결정한 적 없이** 커밋 `b30b69f`(2026-08-27)의 번호 없는 항목 ②로 들어갔을 뿐이고,
+그 커밋의 다른 항목(④)만 번호(ADR-0097)를 받아 코드 주석이 둘을 헷갈렸다. 「상수가
+아니라 파일을 잰다」는 이 장치는 **ADR-0132** 가 처음 formalize 한다(자세한 경위는
+그 ADR 의 「인용 정정」). 실제로 죽어 있었다는 진단 자체는 맞다
 (CLAUDE.md §9 — 안 터지고 조용히 틀리는 자리).
 
 ### 2-6. 🔴 발화 회귀표에 **지금 쓰는 속도의 실측이 없다**
