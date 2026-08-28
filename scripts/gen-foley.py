@@ -371,6 +371,29 @@ def strings_swell(out):
           "[a][b][c]amix=inputs=3:normalize=0,aecho=0.8:0.85:130:0.25,volume=0.95[out]", 1.65)
 
 
+def cricket(out):
+    """정적 강조 — 귀뚜라미 한 마리. 짧은 트릴 3회."""
+    srcs, parts, labels = [], [], []
+    for i, at in enumerate((0.00, 0.42, 0.84)):
+        srcs.append(_sine(4400, 0.16))
+        parts.append(f"[{i}:a]tremolo=f=42:d=0.95,"
+                     f"afade=t=in:st=0:d=0.03,afade=t=out:st=0.09:d=0.07,"
+                     f"adelay={int(at*1000)},volume=0.30[c{i}]")
+        labels.append(f"[c{i}]")
+    _make(out, srcs, ";".join(parts) + ";" + "".join(labels)
+          + f"amix=inputs={len(labels)}:normalize=0,volume=0.9[out]", 1.10)
+
+
+def clock_tick(out):
+    """벽시계 초침 두 번 — 마르고 짧은 «틱»."""
+    _make(out, [_noise(0.04), _sine(1800, 0.05), _noise(0.04), _sine(1600, 0.05)],
+          "[0:a]highpass=f=3000,afade=t=out:st=0.004:d=0.035,volume=0.55[a1];"
+          "[1:a]afade=t=out:st=0.005:d=0.045,volume=0.20[a2];"
+          "[2:a]highpass=f=3000,afade=t=out:st=0.004:d=0.035,adelay=1000,volume=0.50[b1];"
+          "[3:a]afade=t=out:st=0.005:d=0.045,adelay=1000,volume=0.18[b2];"
+          "[a1][a2][b1][b2]amix=inputs=4:normalize=0,volume=0.9[out]", 1.20)
+
+
 # ── 🔴 라우드니스 정규화 (2026-08-27 신설) ──────────────────────────
 # 왜 생겼나: 새로 만든 효과음 6종이 **−49 ~ −69dB** 로 나왔다. 안 터졌고, 파일도 멀쩡했고,
 # 「✓」도 찍혔다 — 그냥 **안 들렸다.** 원인은 `bandpass=f=X:w=W` 다. 대역을 좁게 잡을수록
@@ -390,6 +413,7 @@ PEAK = {
     # 배경에 까는 것 — 낮게. 있는 줄 모를 만큼이 목표다
     "airport-amb": -24.0, "tv-murmur": -26.0, "water-run": -20.0,
     "suitcase-roll": -22.0,
+    "cricket": -18.0, "clock-tick": -18.0,
 }
 
 
@@ -445,6 +469,8 @@ FOLEY = {
     "barefoot-run": barefoot_run,
     "riser-warm": riser_warm,
     "strings-swell": strings_swell,
+    "cricket": cricket,
+    "clock-tick": clock_tick,
 }
 
 
