@@ -64,7 +64,12 @@ for c in sb["cuts"]:
         rows.append({"kind": "rcard" if c.get("rcard") else "scene",
                      "clip": str(clip) if clip.exists() else "",
                      "frame": str(f), "voice": str(v),
-                     "sec": round(dur(v) + gap, 3),
+                     # 🔴 **길이를 프레임 격자에 맞춘다** (2026-08-28 · ADR-0129).
+                     #    영상 조각은 30fps 라 `-t` 가 **프레임 단위로 올림**되는데 소리
+                     #    조각은 정확한 초다. 줄마다 최대 0.033초씩 영상이 길어져 누적
+                     #    되고, 끝에 가면 자막이 음성보다 **0.23초 늦게** 뜬다(실측).
+                     #    같은 격자에 올리면 그 드리프트가 원천적으로 0 이 된다.
+                     "sec": round(round((dur(v) + gap) * 30) / 30, 3),
                      # 🔴 **한 컷의 줄들은 클립을 나눠 쓴다** (2026-08-28 · ADR-0129).
                      #    전에는 줄마다 «클립 끝에서 자기 길이만큼»을 떼서, 두 줄짜리 컷은
                      #    같은 꼬리를 **두 번** 틀었다 — 사용자 「같은 장면이 2번 반복되는데」.
@@ -163,6 +168,12 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
       1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
       r.get('clipTail') or 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
+  # 🔴 **프레임 수를 못박는다** (2026-08-28 · ADR-0129). `-t $SEC` 만으로는 길이가 안
+  #    맞는다 — **클립이 24fps 인데 출력은 30fps** 라 소스에서 읽히는 프레임 수가
+  #    1/24 격자로 반올림되고, 30fps 로 펴면서 조각마다 반 프레임쯤 길어진다.
+  #    소리는 정확한 초라서 그 차이가 그대로 쌓인다 — 실측 끝에서 **+0.37초**.
+  #    출력 프레임 수를 직접 주면 조각 길이가 계약값과 1프레임도 안 어긋난다.
+  NFR=$(python3 -c "print(max(1, round(float('$SEC')*30)))")
   # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
   #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
   #    검정으로 나갔고 3점 표본에서야 잡혔다. gen-clips 는 cutN.raw.mp4 를 내므로
@@ -256,12 +267,14 @@ PYMOTION
     # 밀기 — 2배로 키워 zoompan 을 돌리고 다시 1080x1920 으로 낸다(계단 방지)
     PUSHFC=""
     if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
-      PZ=$(python3 -c "
-import math
-sec=float('$SEC'); n=max(1,int(round(sec*30)))
-print(f\"{float('$CUTPUSH')/n:.6f}\")")
-      PMAX=$(python3 -c "print(f\"{1+float('$CUTPUSH'):.4f}\")")
-      PUSHFC=",scale=2160:3840,zoompan=z='min(zoom+${PZ},${PMAX})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920,setsar=1"
+      # 🔴 **zoompan 을 쓰지 않는다** (2026-08-28 실측 · 사용자 「자막과 영상이 매핑이
+      #    안 되는 경우가 있어」). zoompan 은 기본 25fps 로 **다시 타이밍을 잡는다** —
+      #    30fps 소스 2.633초가 **2.466초**로 나왔다(6% 손실). 푸시가 걸린 컷마다 영상이
+      #    짧아져 뒤가 통째로 앞당겨졌고, 자막(영상에 구워진다)이 음성과 어긋났다.
+      #    `fps=30` 을 줘도 2.067초로 더 나빠졌다 — 이 필터는 길이를 보존하지 않는다.
+      #    👉 **crop 으로 민다.** 프레임을 새로 만들지 않고 매 프레임을 잘라 들어가므로
+      #    길이가 1프레임도 안 변한다(같은 조건 실측 2.633초 = 입력 그대로).
+      PUSHFC=",scale=2160:3840,crop=w='floor(2160/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':h='floor(3840/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':x='(in_w-out_w)/2':y='(in_h-out_h)/2',scale=1080:1920,setsar=1"
     fi
     TBFC=";[oa]null[o]"
     TBIN=()
@@ -274,7 +287,20 @@ print(f\"{float('$CUTPUSH')/n:.6f}\")")
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
     ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
       "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${SLOWFC}${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
-      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
+    # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
+    #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
+    #    실제로 났다(zoompan 6% 손실). 안 터지고 조용히 틀리던 자리라 여기서 잡는다.
+    GOT=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" 2>/dev/null || echo 0)
+    # 🔴 **프레임으로 잰다** — 30fps 에서 길이는 1/30(0.033초) 단위로 양자화된다.
+    #    초로 ±2% 를 걸었더니 2.216초 기대에 2.266초(=68프레임)가 걸렸다 — 결함이 아니라
+    #    반올림이다. 잡으려는 건 zoompan 이 낸 6%(5프레임 이상) 급 어긋남이다.
+    python3 -c "
+import sys
+got, want = float('$GOT'), float('$SEC')
+sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
+      echo "❌ 조각 $i 길이가 어긋납니다: ${GOT}초 (기대 ${SEC}초) — 자막과 음성이 밀립니다" >&2
+      exit 1; }
   else
     # 연구 카드·착지·CTA — 꽉 찬 판을 그대로 세운다
     # 🔴 **선생님 입 모션** (2026-08-22 사용자 지시 「입이 움직이는 것처럼 진짜 말하는 것처럼」).
@@ -311,11 +337,11 @@ $BFC\
 [$BSRC][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
 [m1][2:v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
 [m2][3:v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
-        -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+        -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     else
     ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
       "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[o]" \
-      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     fi
   fi
   printf "  %s %s %.2fs\n" "$(printf %02d "$i")" "$KIND" "$SEC"
