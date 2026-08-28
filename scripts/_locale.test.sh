@@ -30,5 +30,25 @@ k = {n for n in dir(ko) if n.isupper()}
 e = {n for n in dir(en) if n.isupper()}
 print("같음" if k == e else f"다름 ko만={sorted(k-e)} en만={sorted(e-k)}")')" "^같음$"
 
+echo "▶ 로케일 표"
+t "ko 폭 상한 27.0"        "$(py 'print(_locale.load("ko").CAP_WIDTH_MAX)')"        "^27\.0$"
+t "ko 라틴 가중치 0.55"     "$(py 'print(_locale.load("ko").CAP_W_LATIN)')"          "^0\.55$"
+t "ko 속도 1.25"           "$(py 'print(_locale.load("ko").VOICE_SPEED)')"          "^1\.25$"
+t "ko 서수 «첫째»"          "$(py 'print(_locale.load("ko").ordinal_word("list", 1))')" "^첫째$"
+t "ko 서수 «3위»"           "$(py 'print(_locale.load("ko").ordinal_word("rank", 3))')" "^3위$"
+# 🔴 기대값이 «웃습니다» 가 아니라 «습니다» 다 — 브리프의 기대값이 틀렸다.
+#    판정은 «받침 ㅂ + 니다» 조각이라(_locale_ko.style_violations 주석) 잡히는 건 「습니다」다.
+#    「웃습니다」로 두면 구현 전 AttributeError 역추적에 그 글자가 찍혀 **거짓 통과**한다.
+t "ko 합니다체를 잡는다"     "$(py 'print(_locale.load("ko").style_violations("아이가 웃습니다"))')" "^\\['습니다'\\]$"
+t "ko 해요체는 통과"        "$(py 'print(_locale.load("ko").style_violations("아이가 웃어요"))')"   "^\[\]$"
+# 🔴 en 폭은 아직 «안 잰 값»이다 — 그럴듯한 기본값으로 조용히 통과하면 안 된다
+t "en 폭 상한은 아직 None"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)')"        "^None$"
+t "en 서수 «First»"        "$(py 'print(_locale.load("en").ordinal_word("list", 1))')" "^First$"
+t "en 서수 «#3»"           "$(py 'print(_locale.load("en").ordinal_word("rank", 3))')" "^#3$"
+t "en 금지 오프너를 잡는다"  "$(py 'print(_locale.load("en").style_violations("As a parent, you know this"))')" "As a parent,"
+t "en 훈계형을 잡는다"      "$(py 'print(_locale.load("en").style_violations("You should stay calm"))')"       "You should"
+t "en 축약 안 한 형태를 잡는다" "$(py 'print(_locale.load("en").style_violations("It is not a big deal"))')"   "It is"
+t "en 정상 문장은 통과"     "$(py 'print(_locale.load("en").style_violations("She is not being difficult."))')" "^\[\]$"
+
 [ "$FAIL" -eq 0 ] && echo "✅ _locale" || echo "❌ _locale"
 exit "$FAIL"

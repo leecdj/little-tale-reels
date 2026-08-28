@@ -4,4 +4,42 @@
 🔴 안 잰 값은 `None` 으로 둔다 (절대룰 7). 소비자가 큰 소리로 실패해야 하고,
    «그럴듯한 기본값»으로 조용히 통과하면 안 된다.
 """
+import re
+
 NAME = "en"
+
+# 🔴 라틴 전용이라 «한글 한 자» 단위가 그대로는 안 맞는다. 서체도 Gowun Dodum →
+#    Quicksand 로 바뀐다. T6 캘리브레이션이 이 셋을 실측으로 채운다.
+CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55   # 🔴 잠정 — T6 가 덮어쓴다
+CAP_WIDTH_MAX = None                    # 🔴 안 쟀다. 소비자가 큰 소리로 실패한다
+VOICE_SPEED = 1.25                      # 🔴 잠정 — T12 가 청음·실측으로 확정한다
+SPEECH_CAL = {}                         # 🔴 영어 회귀 없음. T12 가 첫 편을 굽고 채운다
+
+ORDINAL_RE = re.compile(r"^(#\d+|First|Second|Third|Fourth|Fifth)[,.]?\s")
+ORDINAL_WORDS = ["First", "Second", "Third", "Fourth", "Fifth"]
+
+# docs/EN-VOICE.md 가 권위다. 여기는 그 기계 강제분이다.
+# 🔴 **이름이 소문자인 이유** — 로케일 «표»의 계약은 `_locale.test.sh` 가 보는
+#    «두 모듈의 대문자 이름 집합이 같다»이다. 아래 셋은 표가 아니라 en 쪽
+#    `style_violations` 의 재료라 ko 에 짝이 없다. 대문자로 두면 그 검사가
+#    ko 에 빈 껍데기 세 개를 심으라고 요구하게 된다 — 표에 «안 쓰는 이름»이
+#    늘어나는 건 이 레포가 §9 에서 경계하는 «헛도는 계약»의 시작이다.
+_forbidden_openers = ("As a parent,", "In today's world,", "It's important to", "Studies show")
+_forbidden_phrases = ("You should",)
+# 축약을 안 하면 즉시 stiff 하다 — 영어 어투 규격의 1번
+_uncontracted = ("It is ", "you are ", "do not ", "does not ", "did not ",
+                 "cannot ", "will not ", "they are ", "that is ")
+
+
+def ordinal_word(kind, rank):
+    if kind == "rank":
+        return f"#{rank}"
+    return ORDINAL_WORDS[min(max(int(rank or 1) - 1, 0), len(ORDINAL_WORDS) - 1)]
+
+
+def style_violations(text):
+    t = text or ""
+    hits = [p for p in _forbidden_openers if t.startswith(p)]
+    hits += [p for p in _forbidden_phrases if p in t]
+    hits += [p.strip() for p in _uncontracted if p in t or t.startswith(p.capitalize())]
+    return hits
