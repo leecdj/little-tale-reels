@@ -14,14 +14,15 @@
 #    검은 화면으로 넘어가서, 둘째 편 36초가 통째로 «제목 띠 + 리스트 판 + 자막»만
 #    나왔다 — 그림이 한 장도 안 들어갔는데 합성은 exit 0 이었다.
 #    파일 이름은 두 스크립트의 **계약**이다. `check-harness.py` CONTRACTS 에 적었다(§9).
-#    compose-reel.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
+#    compose-reel-v2.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
 #    실측: 켄번즈 4초 클립이 ship-check 와 같은 임계(freezedetect n=0.001 d=0.4)에서 **정지 0초**.
 #
 # 🔴 한 항목의 컷들은 **줌이 이어진다.** 항목이 2컷이면 앞 컷 1.00→1.035, 뒤 컷 1.035→1.07 이라
 #    두 컷이 «끊기지 않는 한 장면»으로 읽힌다 (ADR-0044 가 클립 하나를 나눠 쓰는 것과 같은 그림).
 #
 # 쓰는 자리 — 음성 편의 고정 순서에 한 칸 끼어든다:
-#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh → compose-reel.sh
+#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh
+#   → compose-reel-v2.sh → prepend-cover.sh
 #   (fit-to-voice 가 `sec` 을 다시 쓰므로 반드시 그 뒤다)
 #
 # 사용:  ./scripts/stills-to-clips.sh output/drafts/{slug} [--cut N]

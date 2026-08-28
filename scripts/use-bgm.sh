@@ -40,4 +40,4 @@ print(round(s+1.0,2))" "$SRC_JSON")"
 ffmpeg -v error -y -stream_loop -1 -i "$SRC" -t "$SEC" \
   -af "afade=t=out:st=$(python3 -c "print(max(0,$SEC-1.5))"):d=1.5" -b:a 192k "$DIR/bgm.mp3"
 echo "✅ «$M» 을 은행에서 꺼내 썼다 · ${SEC}초 · 생성 0곡 (\$0)"
-echo "   👤 합성이 대사 구간에서 자동으로 눌러 깝니다(더킹) — ./scripts/compose-reel.sh $DIR"
+echo "   👤 합성: ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"

@@ -30,9 +30,12 @@ bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 # 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`  🔴 주석을 SPECS **안에** 넣지 마라 — 행으로 파싱된다
 # (gen-voice.sh 는 cs.CLIP_SEC 을 import 로 읽는다 — 사본이 아니라 파생이라 목록에 없다)
 # 심볼이 파일마다 다를 수 있다(STRETCH_MAX ↔ SLOW_MAX) — 그래서 파일:심볼 쌍으로 적는다.
+# 🔴 2026-08-29 (ADR-0138): v1(compose-reel.sh)이 `_archive/` 로 갔다. 그 파일의 사본
+#    두 개(CLIP_SEC·LAND_STILL)는 여기서 빠지고, **v2 가 든 사본**이 대신 들어온다 —
+#    `GAP` 이다. v2 는 클립 길이를 상수로 안 쓰고 ffprobe 로 재므로 CLIP_SEC 사본이 없다.
 SPECS='
-클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC,scripts/compose-reel.sh:CLIP_SEC
-열린 착지 카드 초|scripts/check-storyboard.py:LAND_STILL,scripts/compose-reel.sh:LAND_STILL
+클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC
+줄 사이 숨(GAP)|scripts/fit-to-voice.py:GAP,scripts/compose-reel-v2.sh:GAP
 '
 
 val() { # val <파일> <심볼> — `심볼 = 값` 의 값(숫자)만 뽑는다
@@ -63,13 +66,31 @@ while IFS='|' read -r name pairs; do
   fi
 done <<< "$SPECS"
 
-# 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 슬로모·tpad 를 없앴다.
-#    합성에 이게 다시 들어오면 «정지로 때우기»가 조용히 돌아온다.
+# 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 «컷이 클립보다 길 때 마지막
+#    프레임을 얼려 때우기»(tpad)를 없앴다. 다시 들어오면 정지가 조용히 돌아온다.
+# 🔴 **`setpts` 는 이제 안 본다** (2026-08-29 · ADR-0138). ADR-0129 가 `cuts[].clipTail`
+#    을 들이면서 «고른 꼬리를 컷 길이로 늘이는» setpts 를 **일부러** 되살렸다 —
+#    ADR-0032 가 막은 «부족분 때우기»와 다른 용도다. 여기서 계속 막으면 채택된 결정을
+#    테스트가 반려하게 되고, 그러면 사람이 테스트를 끈다.
 echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③)"
-if grep -qE 'tpad=|setpts=PTS' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③)"
+if grep -qE 'tpad=' scripts/compose-reel-v2.sh; then
+  bad "compose-reel-v2.sh 에 tpad 가 있다 — 마지막 프레임 정지로 때우기는 폐지됐다(ADR-0032 ③)"
 else
-  ok "합성에 tpad·setpts 없음"
+  ok "합성에 tpad 없음"
+fi
+
+# 🔴 열린 착지 카드 초 — 계약이 권위이고 합성기는 **폴백**으로 같은 값을 들고 있다.
+#    v2 는 `sb["meta"].get("landSec", 2.5)` 로 읽는다. 그 2.5 가 계약의 LAND_STILL 과
+#    갈리면, meta.landSec 을 안 적은 편에서 카드 길이가 조용히 달라진다.
+echo "▶ 열린 착지 카드 초 — 계약 ↔ 합성기 폴백"
+LS_C="$(val scripts/check-storyboard.py LAND_STILL)"
+LS_V="$(grep -oE '"landSec", *[0-9]+(\.[0-9]+)?' scripts/compose-reel-v2.sh | grep -oE '[0-9]+(\.[0-9]+)?$' | head -1)"
+if [ -z "$LS_C" ] || [ -z "$LS_V" ]; then
+  bad "열린 착지 카드 초를 못 찾음 — check-storyboard.py:LAND_STILL='$LS_C' / compose-reel-v2.sh 폴백='$LS_V' (코드가 바뀌었으면 이 파일도 같이 고쳐라)"
+elif [ "$LS_C" != "$LS_V" ]; then
+  bad "열린 착지 카드 초 — 계약 $LS_C 인데 compose-reel-v2.sh 폴백은 $LS_V"
+else
+  ok "열린 착지 카드 초 = $LS_C (계약 ↔ 합성기 폴백 일치)"
 fi
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
@@ -103,11 +124,15 @@ else
   bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
 fi
 
+# 🔴 2026-08-19 의 「compose 에 GAP 이 없어야 한다」는 v1 규칙이었다(음성 자리를 GAP 으로
+#    쌓다가 fit-to-voice 와 0.30초씩 어긋났다). v2 는 자리를 voSec 이 아니라 **조각 길이**로
+#    잡고 GAP 을 «줄 끝의 숨»으로만 쓴다 — 그래서 «없어야 한다»가 아니라 «fit-to-voice 와
+#    같아야 한다»이고, 그건 위 SPECS 가 본다. (v1 은 _archive/ 로 갔다 · ADR-0138)
 echo "▶ 지운 상수가 되살아나지 않았나"
-if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"
+if grep -qE '^[[:space:]]*SLOW_MAX[[:space:]]*=|^[[:space:]]*STRETCH_MAX[[:space:]]*=' scripts/compose-reel-v2.sh; then
+  bad "compose-reel-v2.sh 에 SLOW_MAX/STRETCH_MAX 가 되살아났다 — 늘림 상한 보정은 폐지됐다(ADR-0032 ③)"
 else
-  ok "compose 에 GAP 없음 (voSec 이 유일한 권위)"
+  ok "합성에 늘림 상한 상수 없음"
 fi
 
 

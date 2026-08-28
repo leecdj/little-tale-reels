@@ -89,11 +89,17 @@ then
   #    자막 게이트 전부 통과한다). 그래서 **믹서 소스**를 직접 본다.
   #    산출물이 아니라 코드를 보는 검사라 편마다 같은 답이 나온다 — 그게 목적이다.
   #    🔴 **주석은 세지 않는다.** 첫 판이 낱말만 보고 잡아서 «이력을 적어 둔 주석»에
-  #    걸렸다 — 이력은 지우면 안 되는 것이라 검사가 틀린 쪽이었다. 필터 문자열이
-  #    실제로 그래프에 들어가는 자리는 `parts.append(` 안이므로 그 줄만 본다.
-  if grep -n "sidechaincompress" "$ROOT/scripts/compose-reel.sh" 2>/dev/null \
-     | grep -v ":[[:space:]]*#" | grep -q "parts.append"; then
-    bad "compose-reel.sh 에 sidechaincompress 가 있다 — ADR-0076 이 더킹을 걷었다(본문 고정 → CTA 램프). 되살리려면 ADR 을 먼저 뒤집어라"
+  #    걸렸다 — 이력은 지우면 안 되는 것이라 검사가 틀린 쪽이었다.
+  #    🔴 **보는 파일은 v2 다** (2026-08-29 · ADR-0138). 전에는 v1(`compose-reel.sh`)을
+  #    봤는데 편은 전부 v2 로 굽는다 — 가드가 «아무도 안 부르는 파일»을 지키고 있었다.
+  #    v1 은 `_archive/` 로 갔고, 그 파일을 계속 봤다면 grep 이 빈손으로 끝나 **가드가
+  #    조용히 통과**했을 것이다(CLAUDE.md §8 「안전한 척만 하는 가드」).
+  #    v2 는 필터 문자열을 `-filter_complex` 인자에 직접 쓰므로 «주석 아닌 줄»만 본다.
+  # 🔴 마지막 단을 **긍정 패턴**으로 둔다 — `grep -qv` 는 구현마다 exit 코드가 갈린다
+  #    (이 맥의 `grep` 은 ugrep 이고, 빈 입력에 0 을 준다 → 없는데 «있다»로 읽힌다).
+  if grep -n "sidechaincompress" "$ROOT/scripts/compose-reel-v2.sh" 2>/dev/null \
+     | grep -v ":[[:space:]]*#" | grep -q "sidechaincompress"; then
+    bad "compose-reel-v2.sh 에 sidechaincompress 가 있다 — ADR-0076 이 더킹을 걷었다(본문 고정 → CTA 램프). 되살리려면 ADR 을 먼저 뒤집어라"
   else
     ok "BGM 구조 = 본문 고정 → CTA 램프 (ADR-0076)"
   fi
@@ -332,7 +338,7 @@ elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"
 else ok "프레임 최신"; fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
-  bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel.sh $DIR"
+  bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"
 else ok "reel.mp4 최신"; fi
 
 step "③-2 실물 길이·정지 (ADR-0032)"
@@ -565,7 +571,7 @@ if bad:
         print(f"      {t:6.2f}초  -{dv:.1f} 밝기")
     if len(bad) > 8:
         print(f"      … 외 {len(bad)-8}개")
-    print("      → compose-reel.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
+    print("      → compose-reel-v2.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
     print("        끊는지 보세요. `between` 은 양끝을 포함하므로 맞닿은 구간은 반드시 겹칩니다")
     raise SystemExit(1)
 print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")

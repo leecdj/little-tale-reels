@@ -122,4 +122,60 @@ PYEOF
 t "정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
 t "CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
 
+echo "▶ ⑤ 합성 경로 계약 — 2026-08-29 사고를 재현해 잡는가"
+# 🔴 재현할 사고: `recompose-reel.sh` ⑦ 이 v1(compose-reel.sh)을 불렀다. v1 은
+#    `cuts[].clipTail` 을 모르므로 «피하려던 구간»이 다시 화면에 나왔고 **스크립트는
+#    성공으로 끝났다.** 이 검사가 그걸 못 잡으면 있으나 마나다 (ADR-0138).
+#    진짜 파일을 얕게 복제한 모래상자에 «사고»만 심는다 — 경로 구조가 그대로여야 성립한다.
+OUT="$(python3 - <<'CHAIN'
+import importlib.util, os, shutil, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+
+def sandbox():
+    d = tempfile.mkdtemp()
+    os.makedirs(d + "/scripts")
+    os.makedirs(d + "/.claude/skills/make-reel")
+    for f in set(ch.COMPOSE_CHAIN["steps"]) | {"recompose-reel.sh"}:
+        shutil.copy("scripts/" + f, d + "/scripts/" + f)
+    shutil.copy(".claude/skills/make-reel/SKILL.md",
+                d + "/.claude/skills/make-reel/SKILL.md")
+    return d
+
+def run(d):
+    f, n = [], []
+    ch.check_compose_chain(d, f, n)
+    return " ".join(f)
+
+print("CLEAN", run(sandbox()) or "none")
+
+# ① 옛 합성기가 경로로 돌아온다 = 대본을 굽는 합성기가 둘이 된다
+d = sandbox()
+open(d + "/scripts/compose-reel.sh", "w").write('SRC="$DIR/storyboard.json"')
+print("TWO", "합성기가" in run(d))
+
+# ② 재합성이 커버를 안 붙인다 (2026-08-29 까지의 실제 상태)
+d = sandbox()
+p = d + "/scripts/recompose-reel.sh"
+open(p, "w").write(open(p, encoding="utf-8").read().replace("prepend-cover.sh", "cover-x.sh"))
+print("NOCOVER", "prepend-cover.sh" in run(d))
+
+# ③ 합성 전용 필드를 합성기가 더 이상 안 읽는다 (clipTail 이 사라진 자리)
+d = sandbox()
+p = d + "/scripts/compose-reel-v2.sh"
+open(p, "w").write(open(p, encoding="utf-8").read().replace("clipTail", "tailOfClip"))
+print("FIELD", "clipTail(" in run(d))
+
+# ④ 무자막 합성기(cuts.json)는 «둘째 합성기»로 안 세어진다 — 다른 포맷이다
+d = sandbox()
+shutil.copy("scripts/compose-silent-reel.sh", d + "/scripts/compose-silent-reel.sh")
+print("SILENT", run(d) or "none")
+CHAIN
+)"
+t "지금 체인은 통과한다"                          "$OUT" "CLEAN none"
+t "합성기가 둘이 되면 잡는다 (v1 이 돌아온 자리)" "$OUT" "TWO True"
+t "재합성이 커버를 빠뜨리면 잡는다"               "$OUT" "NOCOVER True"
+t "합성 전용 필드가 안 읽히면 잡는다 (clipTail)"  "$OUT" "FIELD True"
+t "무자막 합성기는 둘째로 안 센다 (cuts.json)"    "$OUT" "SILENT none"
+
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

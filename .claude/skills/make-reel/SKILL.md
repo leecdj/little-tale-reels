@@ -222,7 +222,8 @@ F3 1호는 **주제 선언이 제목 띠에만** 있었다. 둘 다 「무슨 �
 > *"음성 읽을 때는 그 장면이 무조건 나와야 해. 더 길어지더라도."*
 
 ```
-대본 → gen-voice-onetake.py → fit-to-voice.py → render-reel-frames.sh → compose-reel.sh
+대본 → gen-voice-onetake.py → fit-to-voice.py → render-reel-frames.sh
+     → compose-reel-v2.sh → prepend-cover.sh
 ```
 
 🔴 **음성은 원테이크다** ([ADR-0039](../../../docs/decisions/0039-reel-voice-one-take.md) ·
@@ -1052,8 +1053,15 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}
 python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 뽑아 사용자에게 보낸다
 #                                        👤 사용자가 texts.edit.txt 를 고친다 (채팅으로 줘도 된다)
 ./scripts/recompose-reel.sh output/drafts/{slug}              # ② 여기부터 전자동
-#   되박기 → 계약(S28 포함) → 프레임 재렌더 → 픽셀 게이트 → 바뀐 줄만 음성 → SRT·캡션 → 합성
+#   되박기 → 계약(S28) → 바뀐 줄만 음성 → fit-to-voice → 계약 2차 → 프레임 재렌더
+#   → 픽셀 게이트 → SRT·캡션 → compose-reel-v2.sh → prepend-cover.sh
 ```
+
+🔴 **재합성은 Phase 5 와 «같은 체인»으로 굽는다** (2026-08-29 · [ADR-0138](../../../docs/decisions/0138-one-compose-chain-for-make-and-fix.md)).
+2026-08-29 까지 이 자리는 옛 합성기(v1)를 부르고 커버를 안 붙였다 — 또읽어줘 컷9 의
+`cuts[].clipTail`(클립 꼬리만 쓴다)을 v1 이 모르는 필드로 무시해서 피하려던 구간이 다시
+나왔고, **스크립트는 성공으로 끝났다.** 지금은 두 자리가 갈리면
+`python3 scripts/check-harness.py` ⑤ 가 잡는다. **여기 명령을 고치면 그쪽도 같이 고친다.**
 
 - 🔴 **사용자가 채팅으로 수정문을 주면** 시트에 반영해서 `--apply` 로 돌린다.
   storyboard.json 을 손으로 고치지 않는다 — 되박기가 «빠진 KEY·모르는 KEY»를 거부해서

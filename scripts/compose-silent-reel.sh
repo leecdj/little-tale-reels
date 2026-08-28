@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 무자막 릴스 합성 — 클립을 컷 자리에 맞춰 자르고 잇는다. **소리는 넣지 않는다.**
 #
-# 🔴 왜 표준 경로(compose-reel.sh)가 아닌가:
+# 🔴 왜 표준 경로(compose-reel-v2.sh)가 아닌가:
 #    무자막 편은 자막 0줄·대사 0줄·CTA 0장이라 storyboard.json → check-storyboard.py →
 #    render-reel-frames.sh 가 통째로 성립하지 않는다. 그쪽은 전부 «자막이 있다» 위에 서 있다.
 #
