@@ -13,7 +13,11 @@
 #    `compose-reel-v2.sh` 는 `cut{n}.mp4` 를 읽는다. 합성기는 클립이 없으면 **조용히**
 #    검은 화면으로 넘어가서, 둘째 편 36초가 통째로 «제목 띠 + 리스트 판 + 자막»만
 #    나왔다 — 그림이 한 장도 안 들어갔는데 합성은 exit 0 이었다.
-#    파일 이름은 두 스크립트의 **계약**이다. `check-harness.py` CONTRACTS 에 적었다(§9).
+#    파일 이름은 두 스크립트의 **계약**이다. 🔴 이 주석이 「CONTRACTS 에 적었다」고
+#    말해 왔는데 **거기 없었다** — `check-harness.py` 는 산출물 이름을 문자열로 찾아서
+#    만들어지는 이름(`f"cut{n}.mp4"`)을 못 잡는다(LESSONS 2026-08-27 이 이미 진단했다).
+#    이름을 고르는 자리는 `scripts/_clip_path.py` 이고 강제는 `_clip_path.test.sh` ⑦ 이다
+#    (ADR-0135). 여기를 또 옮기면 그 테스트가 잡는다.
 #    compose-reel.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
 #    실측: 켄번즈 4초 클립이 ship-check 와 같은 임계(freezedetect n=0.001 d=0.4)에서 **정지 0초**.
 #

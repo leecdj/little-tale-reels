@@ -5,6 +5,8 @@
    **두 번** 받았다). Kling 은 5초 안에 움직임을 자기 마음대로 배치하므로 클립마다 죽은
    구간이 생긴다. 위험한물건 편 실측(프레임 간 차이 · 0.5초 구간):
 
+       (⚠️ 아래 `v-N` 은 **옛 이름**이다 — 지금 굽는 이름은 `cut{n}.mp4` 다. 이 표를 잰
+        2026-08-27 당시엔 사람이 손으로 복사해 둔 `v-*.mp4` 가 있었다 · ADR-0135)
        v-2 스프레이  1.5s 0.18 · 2.0s 0.18   ← 1.0초가 죽었다
        v-4 접착제    4.5s 0.13               ← 1.5초
        v-6 캡슐      5.0s 0.20               ← 0.5초
@@ -35,6 +37,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _clip_path import clip_names, clip_path      # noqa: E402  — 이름은 한 곳에서만 고른다
 
 FPS = 10          # 재는 눈금
 DEAD = 1.2        # 얼굴칸 기준 (실측: 말할 때 3~19 · 멈췄을 때 0.19~0.74).
@@ -169,19 +174,29 @@ def main():
     cuts = [c for c in (d.get("cuts") or [])
             if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
 
-    fails, seen = [], {}
+    # 🔴 **잰 컷을 센다** (2026-08-28). 전에는 파일이 없으면 그냥 `continue` 였고,
+    #    이름이 `v-{n}.mp4` 로 낡아 있어서(2026-08-27 `d7ebcb8` 이 `cut{n}.mp4` 로 옮겼다)
+    #    **한 컷도 안 열고 «✅ 모든 컷이 살아 있는 창을 쓴다»** 를 찍었다. 위 docstring 의
+    #    실측표(`v-2 스프레이` …)가 이 이름으로 적혀 있는데, 그건 사람이 `cut*.mp4` 를
+    #    `v-*.mp4` 로 손으로 복사해 둔 편에서 잰 것이다 — 복사가 없으면 게이트가 눈을 감는다.
+    #    👉 «못 잰 것»을 조용히 넘기지 않는다. 하나도 못 쟀으면 그건 통과가 아니다
+    #    (CLAUDE.md §9 ② «0건 ✓» 거짓 보고).
+    fails, seen, skipped, measured = [], {}, [], 0
     for c in cuts:
         n = c.get("n")
         if a.cut is not None and n != a.cut:
             continue
-        clip = os.path.join(folder, "clips", f"v-{n}.mp4")
-        if not os.path.exists(clip):
+        clip = clip_path(folder, n)
+        if clip is None:
+            skipped.append((n, "클립 파일이 없다"))
             continue
         if clip not in seen:
             seen[clip] = motion_curve(clip)
         curve = seen[clip]
         if not curve:
+            skipped.append((n, f"움직임을 못 쟀다 ({os.path.basename(clip)})"))
             continue
+        measured += 1
         clip_len = curve[-1][0] + 1 / FPS
         cf = float(c.get("clipFrom") or 0)
         sec = float(c.get("sec") or 0)
@@ -210,12 +225,30 @@ def main():
                          f"(7.5크레딧 $X) 대사를 나눠 컷을 짧게 하세요 — 유료이므로 "
                          f"사람이 결정합니다")
 
+    # 🔴 **못 본 컷을 먼저 말한다.** 정지가 0건이어도 «안 본 것»이 있으면 그건 부분 통과다.
+    for n, why in skipped:
+        print(f"  ⏭ 컷{n:<2} 안 쟀다 — {why}")
+
     if fails:
         print("❌ 클립 정지 검사 실패:")
         for f in fails:
             print("   - " + f)
         sys.exit(1)
-    print("✅ 클립 정지 검사 통과 — 모든 컷이 살아 있는 창을 쓴다")
+
+    # 🔴 **하나도 못 쟀으면 통과가 아니다** (2026-08-28). 이 게이트는 2026-08-27 에
+    #    `v-{n}.mp4` 라는 이름으로 태어났는데 **같은 날** `d7ebcb8` 이 굽는 쪽을
+    #    `cut{n}.mp4` 로 옮겼다 — 그래서 사람이 옛 이름으로 복사해 둔 편에서만 돌았고
+    #    나머지는 «실패»가 아니라 **헛돌았다.**
+    if measured == 0:
+        want = [c.get("n") for c in cuts] if a.cut is None else [a.cut]
+        print(f"❌ 클립 정지 검사를 **한 컷도 못 돌렸다** — 잰 컷 0 / 대상 {len(want)}")
+        print(f"   찾은 이름: {' · '.join(clip_names('N'))}  (폴더: {folder}/clips/)")
+        print( "   클립을 먼저 만드세요 — ./scripts/gen-clips.sh 또는 ./scripts/stills-to-clips.sh")
+        print( "   👤 «검사할 게 없었다»는 «통과»가 아닙니다 (CLAUDE.md §9)")
+        sys.exit(2)
+
+    print(f"✅ 클립 정지 검사 통과 — 잰 컷 {measured}개가 살아 있는 창을 쓴다"
+          + (f" (안 잰 컷 {len(skipped)}개는 위에 있다)" if skipped else ""))
 
 
 if __name__ == "__main__":
