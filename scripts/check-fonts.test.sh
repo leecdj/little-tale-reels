@@ -42,10 +42,12 @@ t()  { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 �
 # 🔴 «나오면 안 되는 것»도 본다 — 이게 2026-08-29 의 헛돎을 잡는 자다.
 nt() { if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — 받음: '$2'"; FAIL=1; else echo "  ✓ $1"; fi; }
 
-# mk <이름> <프레임수> <대체서체로구울장수> <판:0|1> <잔글씨:0|1> <종류:act|rc|mix>
-#   act = 연기 자막 (형광펜: 흰 상자 + 네이비 글자 · ADR-0129) — 검사기가 «어두운» 화소를 잰다
-#   rc  = 선생님 자막 (흰 글자 + 외곽선, 예전 그대로)          — 검사기가 «흰» 화소를 잰다
-#   mix = 한 편에 둘이 섞인 실제 편 모양 (홀수 컷이 선생님)
+# mk <이름> <프레임수> <대체서체로구울장수> <판:0|1> <잔글씨:0|1> <종류:act|rc|peek|mix>
+#   act  = 연기 자막 (형광펜: 흰 상자 + 네이비 글자 · ADR-0129) — 검사기가 «어두운» 화소를 잰다
+#   rc   = 선생님 자막 (흰 글자 + 외곽선, 예전 그대로)          — 검사기가 «흰» 화소를 잰다
+#   peek = **예고 컷** — 픽셀은 rc 와 똑같은데 대본엔 `rpeek` 만 있고 `rcard` 가 없다
+#          (2026-08-29 신설 · 아래 «예고 컷» 절 참고)
+#   mix  = 한 편에 둘이 섞인 실제 편 모양 (홀수 컷이 선생님)
 mk() {
   local d="$TMP/$1"; mkdir -p "$d/frames"
   "$PY_IMG" - "$d/frames" "$2" "$3" "$4" "$5" "$6" "$KFONT" <<'PY'
@@ -82,7 +84,7 @@ def hl(d, txt, font, bottom):
 
 rcs = []
 for i in range(n):
-    is_rc = kind == "rc" or (kind == "mix" and i % 2)
+    is_rc = kind in ("rc", "peek") or (kind == "mix" and i % 2)
     face = LIGHT if i < bad else BOLD    # 앞의 몇 장을 «대체 서체»로 굽는다
     f = ImageFont.truetype(kf, 80, index=face)
     two = bool(i % 3)                    # 두 줄로 앉는 프레임 — 줄 수가 섞이게
@@ -117,11 +119,16 @@ for i in range(n):
                    font=ImageFont.truetype(kf, 26, index=BOLD), fill=INK)
     im.save(f"{out}/f-{i}-0.png")
 
-# 🔴 검사기는 `storyboard.json` 의 `rcard` 로 종류를 가른다 — 없으면 전부 «연기»다
+# 🔴 검사기는 `storyboard.json` 으로 종류를 가른다 — 없으면 전부 «연기»다.
+# 🔴 `peek` 는 **`rcard` 없이 `rpeek` 만** 적는다. 템플릿은 그래도 `.frame.s.rc` 를 그리므로
+#    (reel-frame.html — `.peek` 는 보드만 흐린다) 픽셀은 위 `rc` 와 한 자도 안 다르다.
+#    다른 건 대본 한 칸뿐이고, 검사기가 `rcard` 만 세면 그 한 칸에 12장이 통째로 «연기»로
+#    분류돼 표본에서 빠진다 — 이 픽스처가 그걸 잡는다 (`scripts/_reel_cuts.py`).
+_key = "rpeek" if kind == "peek" else "rcard"
 if rcs:
     with open(os.path.join(os.path.dirname(out), "storyboard.json"), "w",
               encoding="utf-8") as fh:
-        json.dump({"cuts": [{"n": i, "rcard": True} for i in rcs]}, fh)
+        json.dump({"cuts": [{"n": i, _key: True} for i in rcs]}, fh)
 PY
   echo "$d"
 }
@@ -175,6 +182,21 @@ t "선생님 라벨(작은 흰 글씨)이 껴도 통과"     "$(run "$RCS")" "�
 RCB="$(mk rcbad 12 4 0 0 rc)"
 t "선생님 자막의 대체 서체 4장을 잡는다" "$(run "$RCB")" "F2 선생님 자막 4장이 다른 서체로 보입니다"
 t "선생님 반려도 exit 1"                 "$(code "$RCB")" "^1$"
+
+# ── F2 예고 컷 (`rpeek` · 2026-08-29) ──────────────────────────────────
+# 🔴 렌더는 `rpeek` 도 `rcard` 도 **같은 `.frame.s.rc`** 를 그린다(예고는 `.peek` 가
+#    보드만 흐릴 뿐 자막은 흰 글자 그대로). 그런데 검사기는 `rcard` 만 세고 있었다 —
+#    `rpeek` 만 있는 컷은 «연기»로 분류돼 **어두운 화소**를 재고, 흰 글자엔 한 톨도
+#    없으니 `txt.any()` 가 거짓이 되어 그 프레임이 **표본에서 조용히 빠진다.**
+#    PR #103 이 고친 것과 같은 병이고(반려가 아니라 헛돎), 재고 18편 181컷에선
+#    `rpeek` 셋이 전부 `rcard` 를 같이 달고 있어 **잠복**이었다.
+#    아래 넷은 옛 산식(`rcard` 만)으로 되돌리면 전부 빨개진다 — 변이로 확인했다.
+PEEK="$(mk peek 12 0 0 0 peek)"
+t "예고 컷: 선생님 자막으로 분류한다"     "$(run "$PEEK")"  "선생님 자막 12장 서체 일관"
+nt "예고 컷이 표본에서 빠지지 않는다"      "$(run "$PEEK")"  "비교할 표본이 아닙니다"
+PKB="$(mk peekbad 12 4 0 0 peek)"
+t "예고 컷의 대체 서체 4장을 잡는다" "$(run "$PKB")"  "F2 선생님 자막 4장이 다른 서체로 보입니다"
+t "예고 컷 반려도 exit 1"            "$(code "$PKB")" "^1$"
 
 # 🔴 한 편에 둘이 섞여도 «종류 안에서만» 비교한다 — 한 통에 넣으면 상자가 획으로 세어져
 #    한 글자도 안 바뀐 선생님 자막 6장이 반려됐다(2026-08-28 실측 · ADR-0129).

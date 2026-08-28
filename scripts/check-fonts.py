@@ -54,6 +54,10 @@ except ImportError:
                                     env=dict(os.environ, _LT_REEXEC="1")).returncode)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+# 🔴 «이 컷이 `.rc` 로 그려지나»는 **한 곳**에서만 센다 — 검사기마다 세면 갈린다.
+#    (2026-08-29 · 여기가 `rcard` 만 보는 바람에 `rpeek` 만 있는 컷이 표본에서 빠졌다)
+from _reel_cuts import rc_cut_numbers          # noqa: E402
 REMOTE = re.compile(r"fonts\.(googleapis|gstatic)\.com")
 # 🔴 **밀도가 아니라 «획 두께»를 잰다** (2026-08-27 고침 · 사용자 실측 보고).
 #    첫 판은 밀도 = 흰 화소 / **흰 글자 전체의 bounding box** 였다. 그 상자는 제목 띠부터
@@ -213,10 +217,14 @@ def check_frames(folder):
     #    자막이 0.65배로 떨어져 «다른 서체»로 반려된다(실측 6장). 오탐이지 발견이 아니다.
     #    👉 ①종류마다 **재는 화소가 다르다**(형광펜은 어두운 글자, 나머지는 흰 글자)
     #       ②비교도 **종류 안에서만** 한다. 서체가 갈리는 사고는 종류 안에서 잡힌다.
+    #    🔴 종류는 **템플릿과 같은 산식**으로 가른다 (2026-08-29 · `_reel_cuts.py`).
+    #       예고 컷(`rpeek`)도 `.frame.s.rc` 로 그려져 **흰 글자** 자막이다 — 여기서
+    #       `rcard` 만 보면 그 프레임을 «연기»로 보고 어두운 화소를 재고, 한 톨도 없으니
+    #       `txt.any()` 가 거짓이 되어 **표본에서 조용히 빠진다**(반려가 아니라 헛돎).
     _rc = set()
     try:
         _sb = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
-        _rc = {c["n"] for c in _sb.get("cuts", []) if c.get("rcard")}
+        _rc = rc_cut_numbers(_sb.get("cuts"))
     except Exception:
         pass
 
