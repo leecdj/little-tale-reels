@@ -196,12 +196,26 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
     SS=$(python3 -c "
 span = float('$CUTSPAN') or float('$SEC')
 print(max(0.0, $CLEN - span + float('$CUTOFF')))")
-    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 늘인다** — 앞부분(옷이 다른 구간)을 안 쓴다
-    SLOWFC=""
+    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
+    #    앞부분(옷이 다른 구간)을 안 쓴다.
+    #    🔴 처음 판은 `setpts` 로 **늘였다**. 사용자 반려(2026-08-29 「슬로우 모션 이상해,
+    #    차라리 그냥 반복으로 바꾸자」) — 또읽어줘 컷9 는 1.0초를 2.31초로 폈으니
+    #    **2.31배 슬로모**였다. 늘림비는 «꼬리가 짧을수록» 커지는데, 꼬리를 짧게 떼는
+    #    이유가 바로 «쓸 수 있는 구간이 적어서»다. 즉 이 손잡이는 **제일 필요한 자리에서
+    #    제일 이상해진다** — 늘림은 이 손잡이와 궁합이 안 맞는다.
+    #    👉 꼬리를 파일로 떠서 `-stream_loop` 으로 반복한다. 재생 속도가 원본 그대로라
+    #    움직임의 결이 안 변한다. 이음매(꼬리 끝→꼬리 처음)가 한 번 보이는 게 값이므로
+    #    **꼬리는 쓸 수 있는 만큼 길게 잡는다**(이음매 수 = ceil(SEC/CLIPTAIL) − 1).
+    LOOPIN=()
     if python3 -c "exit(0 if float('$CLIPTAIL') > 0 else 1)"; then
       SS=$(python3 -c "print(max(0.0, $CLEN - float('$CLIPTAIL')))")
-      SLOWFC=",setpts=PTS*$(python3 -c "print(f\"{float('$SEC')/float('$CLIPTAIL'):.4f}\")")"
-      echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초만 써서 ${SEC}초로 늘입니다"
+      TAILMP4="$W/tail-$(printf %02d "$i").mp4"
+      # 🔴 꼬리를 **30fps 로 정규화해서** 뜬다 — 클립이 24fps 라 그냥 이어 붙이면
+      #    반복 경계마다 프레임 격자가 어긋난다(ADR-0129 와 같은 병).
+      ffmpeg -y -v error -ss "$SS" -i "$CLIP" -an -r 30 \
+             -c:v libx264 -crf 16 -pix_fmt yuv420p -preset veryfast "$TAILMP4"
+      CLIP="$TAILMP4"; SS=0; LOOPIN=(-stream_loop -1)
+      echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초를 ${SEC}초가 찰 때까지 반복합니다"
     fi
     # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
     #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
@@ -285,8 +299,8 @@ PYMOTION
     # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
-    ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${SLOWFC}${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
+    ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
