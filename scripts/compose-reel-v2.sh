@@ -65,6 +65,21 @@ for c in sb["cuts"]:
                      "clip": str(clip) if clip.exists() else "",
                      "frame": str(f), "voice": str(v),
                      "sec": round(dur(v) + gap, 3),
+                     # 🔴 **한 컷의 줄들은 클립을 나눠 쓴다** (2026-08-28 · ADR-0129).
+                     #    전에는 줄마다 «클립 끝에서 자기 길이만큼»을 떼서, 두 줄짜리 컷은
+                     #    같은 꼬리를 **두 번** 틀었다 — 사용자 「같은 장면이 2번 반복되는데」.
+                     #    실측(또읽 컷5): 줄1시작↔줄2시작 화면차 4.19(=같은 프레임)인데
+                     #    줄1끝↔줄2시작은 11.61 이었다. 줄 경계에서 영상이 되감긴 것이다.
+                     #    👉 컷 전체 길이를 알면 «컷의 창»을 잡고 줄마다 이어 붙일 수 있다.
+                     "cutSpan": 0.0, "cutOff": 0.0,
+                     # 🔴 `cuts[].clipTail` — **클립의 마지막 N초만** 쓰고 컷 길이에 맞춰
+                     #    늘인다 (2026-08-28 · ADR-0129). 왜 필요한가: 또읽어줘 컷9 는
+                     #    시작 그림이 «낮 우비+장화», 끝 그림이 «밤 잠옷»이라 Kling 이 그
+                     #    사이에서 **옷을 갈아입힌다**. 실측으로 모프는 4.0초쯤 끝난다 —
+                     #    그 뒤(잠옷 구간)만 쓰면 어긋남이 화면에 안 나온다.
+                     #    (근본 원인은 시작·끝 그림의 의상 불일치다. 화풍 짝 게이트는
+                     #     «렌더링 기법»만 보므로 이건 못 잡는다 — LESSONS 감이다.)
+                     "clipTail": float(c.get("clipTail") or 0),
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
                      "shiftY": int(c.get("shiftY") or 0),
                      "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
@@ -75,6 +90,37 @@ for name, key in (("land", "landSec"), ("cta", None)):
         continue
     sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
     rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3)})
+
+# 🔴 컷마다 «그 컷의 줄들이 쓰는 총 길이»와 «각 줄의 시작 오프셋»을 채운다.
+#    프레임 이름(f-{컷}-{줄})이 컷의 주소다 — rows 는 컷 경계를 안 들고 있다.
+import re as _re
+_byc = {}
+for _r in rows:
+    _m = _re.search(r"f-(\d+)-", str(_r.get("frame", "")))
+    if _m and _r.get("clip"):
+        _byc.setdefault(_m.group(1), []).append(_r)
+# 🔴 **편에 따라 되감김이 더 나은 경우가 있다** (2026-08-28 사용자 판정).
+#    또읽어줘 컷5(엄마가 놀라 돌아보는 컷)는 이어 붙이는 쪽이 맞았지만, 안가면안돼는
+#    「오히려 더 이상해져서」 옛 동작을 유지하기로 했다. 편마다 컷 길이·움직임 배치가
+#    달라 한쪽이 항상 옳지 않다 — **기본은 이어 붙이기**(새 동작)이고,
+#    `meta.lineClip: "tail"` 이면 줄마다 클립 꼬리를 다시 쓴다(옛 동작).
+#    🔴 **컷 단위가 먼저다** (`cuts[].lineClip`). 또읽어줘 컷9 는 이어 붙이자 아이 옷이
+#    바뀌는 게 드러났다(앞부분 노란 우비+빨간 장화 → 뒤 잠옷). 되감기면 앞 절반이 안
+#    보여서 그 어긋남이 가려진다 — 사용자 판정: 「빨강 장화 입은 부분 안 보이도록
+#    여기서는 되감기 허용할게」. 컷5(이어 붙이는 쪽이 나은 컷)는 그대로 둔다.
+_flow = str((sb.get("meta") or {}).get("lineClip") or "").strip()
+_cut_flow = {str(c.get("n")): str(c.get("lineClip") or "").strip()
+             for c in sb.get("cuts", [])}
+for _cn, _rs in _byc.items():
+    _f = _cut_flow.get(_cn) or _flow          # 컷이 안 적었으면 편의 값
+    if _f == "tail":
+        continue                              # 옛 동작 — 줄마다 클립 꼬리를 다시 쓴다
+    _tot = sum(float(x["sec"]) for x in _rs)
+    _acc = 0.0
+    for x in _rs:
+        x["cutSpan"] = round(_tot, 3)
+        x["cutOff"] = round(_acc, 3)
+        _acc += float(x["sec"])
 
 (w / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
 print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
@@ -111,9 +157,11 @@ print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
+      1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
+      r.get('clipTail') or 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
   # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
   #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
@@ -132,7 +180,18 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    🔴 클립을 다시 굽지 않고 합성에서 푼다(0원). 재생성은 프레이밍 자체가
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
-    SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
+    # 컷의 창 = 클립 끝에서 «컷 전체»만큼 (끝이 클립 끝에 붙는다 — «사건 후» 프레임이
+    # 컷의 마지막이어야 한다는 규약 그대로). 그 안에서 이 줄의 자리로 이어 간다.
+    SS=$(python3 -c "
+span = float('$CUTSPAN') or float('$SEC')
+print(max(0.0, $CLEN - span + float('$CUTOFF')))")
+    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 늘인다** — 앞부분(옷이 다른 구간)을 안 쓴다
+    SLOWFC=""
+    if python3 -c "exit(0 if float('$CLIPTAIL') > 0 else 1)"; then
+      SS=$(python3 -c "print(max(0.0, $CLEN - float('$CLIPTAIL')))")
+      SLOWFC=",setpts=PTS*$(python3 -c "print(f\"{float('$SEC')/float('$CLIPTAIL'):.4f}\")")"
+      echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초만 써서 ${SEC}초로 늘입니다"
+    fi
     # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
     #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
     #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —
@@ -214,7 +273,7 @@ print(f\"{float('$CUTPUSH')/n:.6f}\")")
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
     ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${SLOWFC}${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
   else
     # 연구 카드·착지·CTA — 꽉 찬 판을 그대로 세운다
