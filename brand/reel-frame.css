@@ -835,7 +835,15 @@
 /* 🔴 앞줄 «색»은 편이 정한다 (`meta.coverLeadInk` · 2026-08-27 사용자 「주황색이나
    하얀색 섞어서, 상황에 따라 유동적으로 바꿀게」). 사진 위 글자라 어느 색이 사는지는
    그 사진이 정한다 — 규칙으로 못 박을 자리다. 안 적으면 금색(정본). */
-.frame.covttl .ttl .lead{font-size:calc(7.6cqw * var(--cover-ttl-scale,1));
+/* 🔴 **앞줄만 키우는 손잡이** (`meta.coverLeadScale` · 2026-08-27 사용자 「앞줄을
+   하얀색으로 바꾸고 폰트 사이즈 하나만 더 키워줘」 — 두 편 다 앞줄만 지목했다).
+   위 `coverTitleScale` 은 앞뒤를 같이 키우는데, 그게 **못 쓰이는 자리가 있다**:
+   「말썽인 줄 알았던//아이 행동 ==4가지==」는 뒷줄이 이미 폭 상한(994px)에 붙어 있어
+   같이 키우면 줄이 넘친다. 앞줄만 남는 여유(525px)를 쓰는 게 유일한 길이다.
+   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭). 안 적으면 1 이라 재고 편은 안 움직인다.
+   (PR #67 · fix/cover-lead-ink-scale 과 동일 내용 — 같은 줄 같은 변경이라 머지에서 안 겹친다) */
+.frame.covttl .ttl .lead{
+  font-size:calc(7.6cqw * var(--cover-ttl-scale,1) * var(--cover-lead-scale,1));
   color:var(--cover-lead-ink,var(--reel-ttl-lead))}
 .frame.covttl .ttl .main{font-size:calc(15.2cqw * var(--cover-ttl-scale,1));letter-spacing:-.03em}
 .frame.covttl .ttl .main:only-child{font-size:calc(15.9cqw * var(--cover-ttl-scale,1))}
