@@ -512,5 +512,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   document.getElementById("stage").innerHTML =
     frames.slice(FROM, FROM + COUNT).join("");
   fitCards(document.getElementById("stage"));
+  fitTitle(document.getElementById("stage"));   /* 제목 줄 자동 축소 (ADR-0129) */
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

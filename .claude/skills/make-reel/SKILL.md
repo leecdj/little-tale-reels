@@ -896,7 +896,10 @@ F1 마스터에서 대본을 **그림 생성 뒤에 두 번** 바꿨다(자막 �
 ./scripts/gate-clips.sh output/drafts/{slug}
 ```
 
-계약 → 프레임 렌더 → 픽셀 게이트 → **층 2 검수**를 한 번에 돌린다. 통과 못 하면 클립 금지.
+계약 → 원고 심판 → 프레임 렌더 → 픽셀 게이트 → 층 2 검수 → **화풍 짝**(시작↔끝 프레임이
+같은 화풍인가 · ADR-0129)을 한 번에 돌린다. 통과 못 하면 클립 금지.
+🔴 화풍 짝이 왜 있나: 안가면안돼(flat)의 시작 프레임 3장이 3D 로 생성됐는데 아무 게이트도
+안 걸렸고, Kling 이 그 사이를 보간해 **클립이 화풍 모핑**이 됐다(사용자 시청에서 발각).
 
 🔴 **왜 한 명령으로 묶었나:** 검사가 스크립트 넷에 흩어져 있어서 **순서를 두 번 어겼다** —
 1호는 컷0을 규격만 보고 「통과」라고 보고했고, F3 1호는 층 2를 건너뛰고 그림 4장을 먼저 보냈다
@@ -936,8 +939,17 @@ python3 scripts/check-layer2.py output/drafts/{slug} --init
   ⑤ 카메라 정지 ⑥ 의도 밖 동작(몸통 회전·프레임 이탈) ⑦ **층 2 5줄**
 - 자막 오버레이는 `./scripts/render-reel-frames.sh output/drafts/{slug}` 로 뽑는다
   (투명 PNG 1080×1920 · 대사 한 줄에 프레임 하나)
-- ⚠️ **합성 스크립트는 아직 없다** — `scripts/_archive/`의 옛 파이프라인은 폐기됐다.
-  1편은 수동 합성하고, 반복되는 단계가 드러나면 그때 스크립트로 굳힌다
+- 🔴 **합성 시퀀스 (2026-08-28 확정 · ADR-0129).** 클립은 `gen-clips.sh` 가 굽는다
+  (스토리보드에서 장면 컷만 · clip-prompt.py 조립 — 입의 주인·화풍 잠금 포함).
+  ```bash
+  ./scripts/gen-clips.sh output/drafts/{slug}          # cutN.raw.mp4
+  # 합성기는 cutN.mp4 를 읽는다 — raw 를 살려 두고 복사한다 (검은 화면 사고의 원인)
+  for f in output/drafts/{slug}/clips/cut*.raw.mp4; do cp "$f" "${f%.raw.mp4}.mp4"; done
+  ./scripts/compose-reel-v2.sh output/drafts/{slug}    # 전환음 = 기본 sfx-tick
+  ./scripts/prepend-cover.sh  output/drafts/{slug}     # 🔴 필수 — 훅 썸네일 0.4초(coverSec)
+  ```
+  🔴 `prepend-cover.sh` 는 **건너뛰는 단계가 아니다** — 1·2호가 커버 없이 나갔다
+  (사용자 「훅썸네일도 생성해서 최종 영상으로」). 커버가 곧 그리드 썸네일이다.
 
 ## Phase 5-1: 🔴 자막 게이트 (기계 · 합성 전)
 ```bash

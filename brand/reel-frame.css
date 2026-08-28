@@ -168,6 +168,10 @@
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 /* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
    한 색으로 두 줄을 쓰면 «긴 제목»으로 읽히지 «훅»으로 안 읽힌다. */
+/* 🔴 nowrap — fitTitle(ADR-0129)은 scrollWidth 초과를 보고 줄이는데, 공백 있는 긴 줄은
+   nowrap 이 없으면 «넘치는 게 아니라 줄바꿈»되어 축소가 안 걸린다(0038 세션 제보).
+   의도된 두 줄 앞줄은 <br> 로 오므로 nowrap 과 안 싸운다. */
+.ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
   letter-spacing:-.01em}
 /* 🔴 12.6 → 9.5cqw (2026-08-25 · 띠 16% 와 같은 결정). 103px — 레퍼런스 본문 글자(113px)
@@ -184,6 +188,11 @@
 .ttl em,
 .frame.ov .t em,
 .frame.v .t em{color:var(--reel-accent);font-style:normal;font-weight:inherit;font-size:inherit}
+
+/* 🔴 제목 속 따옴표 — Jua 는 따옴표가 폭 17~48px 얇은 막대라 큰 한글 옆에서 «폰트
+   깨짐»으로 읽힌다(S68 실측). 그 글자만 본문 폰트로 갈아 끼운다 (ADR-0129).
+   크기를 92%로 살짝 낮추는 건 Gowun 의 따옴표가 Jua 한글보다 높이 떠 보여서다. */
+.ttl .qg{font-family:var(--font-kr);font-weight:700;font-size:.92em}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다

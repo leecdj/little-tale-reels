@@ -39,7 +39,9 @@ _sb = importlib.util.module_from_spec(_spec)
 with contextlib.redirect_stdout(io.StringIO()):
     _spec.loader.exec_module(_sb)
 
-QUOTE_BAD = re.compile(r'["“”«»]')          # S68 — 커버·띠 제목의 따옴표 금지
+# 🔴 큰따옴표는 2026-08-28(ADR-0129)부터 제목에 허용 — 렌더러가 “…” 로 바꿔 .qg(Gowun)로
+#    그린다. 사용자 확정 제목(「"유치원 가기 싫어!"」)이 계기. «» 는 여전히 화면 밖 기호다.
+QUOTE_BAD = re.compile(r'[«»]')          # S68 — 제목의 «» 금지 (작은따옴표는 검사기가 본다)
 CAP_MAX_WIDTH = 18                            # 자막 한 줄 상한 (REEL-GRAMMAR §5 · T11)
 
 
@@ -84,7 +86,7 @@ def build_prompt(a):
 
 규칙 (어기면 그 세트는 버려진다):
 - title_lead ≤ 16자 · title_main ≤ 10자 (공백 포함). 뒷줄이 큰 글씨라 **짧을수록 세다**
-- 따옴표 문자(" “ ” « ») 절대 금지 — 강조는 ==낱말== 로 감싼다 (코랄색으로 뜬다)
+- 인용이 필요하면 큰따옴표(")만 쓴다 (« » 금지) — 강조는 ==낱말== 로 감싼다 (코랄색으로 뜬다)
 - 다음 어구를 제목에 쓰지 마라: {', '.join(avoid) if avoid else '(없음)'} — 이미 쓴 문형이라 반복하면 피드가 비슷해진다
 - 프레임은 유지하라: 부모가 아는 장면 → 몰랐던 아이 관점. 호기심 격차가 있어야 한다
 - hook_sub 와 lines 는 각각 한 줄 ≤ 18자. 아이의 말은 아이답게(반말), 해설은 해요체
