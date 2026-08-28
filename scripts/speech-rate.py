@@ -146,11 +146,20 @@ def _fit(points):
 def measure(root):
     """`output/*/*/voice/.lines.json` 원장 + 실제 mp3 로 표를 다시 뽑는다."""
     by_v, by_s = collections.defaultdict(list), collections.defaultdict(list)
+    bad_ledgers = []   # 파싱 자체가 안 된 원장 — 표에서 통째로 빠진다
+    missing_mp3 = 0    # 줄은 읽었는데 mp3 가 없는 경우 — 갓 판 워크트리면 흔하다
     for led in glob.glob(os.path.join(root, "output", "*", "*", "voice", ".lines.json")):
         vd = os.path.dirname(led)
+        # 🔴 여기서 조용히 `continue` 만 하면 CLAUDE.md §9 가 이름 붙인 이 저장소의
+        #    대표 사고("안 터지고 조용히 틀리는 자리")가 된다: 원장 40개 중 1개가
+        #    깨져도 나머지 39개로 만든 표가 «정상»처럼 나오고, «0건이면 실패» 가드는
+        #    행이 1개라도 나오면 통과라 이 누락을 못 잡는다. 그래서 깨진 원장은
+        #    하드 실패로 만들지 않되(사람이 볼 문제라 판단은 사람 몫) 개수·경로를
+        #    모아 뒀다가 아래에서 stderr 에 이름까지 남긴다.
         try:
             ledger = json.load(open(led, encoding="utf-8"))
         except Exception:
+            bad_ledgers.append(led)
             continue
         for lid, val in ledger.items():
             parts = str(val).split("|")
@@ -159,11 +168,22 @@ def measure(root):
             voice, speed, text = parts[1], round(float(parts[2]), 3), "|".join(parts[5:])
             mp3 = os.path.join(vd, f"v-{lid}.mp3")
             if not os.path.exists(mp3):
+                missing_mp3 += 1
                 continue
             sec, w = _dur(mp3), cap_width(text)
             if sec > 0.2 and w > 0:
                 by_v[(voice, speed)].append((w, sec))
                 by_s[speed].append((w, sec))
+    if bad_ledgers:
+        sys.stderr.write(f"❌ 원장 {len(bad_ledgers)}개를 못 읽었다(JSON 파싱 실패) — "
+                         f"이만큼 표에서 빠졌다:\n")
+        for p in bad_ledgers[:5]:
+            sys.stderr.write(f"   · {p}\n")
+        if len(bad_ledgers) > 5:
+            sys.stderr.write(f"   · ... 외 {len(bad_ledgers) - 5}개 더\n")
+    if missing_mp3:
+        sys.stderr.write(f"🔺 mp3 없는 줄 {missing_mp3}개 — 새 워크트리라면 흔하다"
+                         f"(*.mp3 는 gitignore 라 안 따라온다)\n")
     return by_v, by_s
 
 
