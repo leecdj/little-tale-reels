@@ -260,11 +260,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          카드 조립은 연구 컷과 같은 rcard() — CSS .peek 가 카드만 흐린다(blur 6px,
          선생님·라벨은 형제라 안 걸린다). 하루 왕복 두 번째 상수다 — 인용까지 남긴다. */
       frames.push(c.rpeek
-        ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
+        ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
-        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap">${cap}</div>`:""}</div>`
+        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
-          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap">${cap}</div>`:""}</div>`);
+          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`);
     });
   });
 

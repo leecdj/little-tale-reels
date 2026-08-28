@@ -250,6 +250,27 @@ def speaker_of(cut, meta):
     return cut.get("speaker") or (meta or {}).get("speaker") or "child"
 
 
+# 🔴 **인용은 아이가 읽는다** (2026-08-28 사용자 지시 「""으로 나오는 아이 목소리는 아이
+#    목소리로 읽어야 해」 · ADR-0129). 부모 화자 편에서 아이가 실제로 한 말(따옴표)까지
+#    엄마 목소리로 나가면 «누가 한 말인지»가 귀로 안 갈린다.
+#
+#    🔴 옛 코드는 이걸 «컷 단위»로만 할 수 있었고, 주석에 그 이유가 적혀 있었다 —
+#    「줄 단위로 화자를 섞으면 원테이크가 줄 수만큼 쪼개지고 ADR-0039 의 연속성이
+#    깨진다」. 그 전제는 **구간이 «화자가 바뀌는 자리»에서 끊기던 때** 것이다.
+#    같은 날 구간을 «화자별 통짜»로 바꿨으므로(위 segments_of) 줄마다 화자가 달라도
+#    테이크는 여전히 **화자당 하나**다. 전제가 사라져 금지도 사라진다.
+#
+#    판정은 «줄 전체가 따옴표»일 때만이다 — 문장 중간의 인용부호는 낭독 대상이 갈리지
+#    않는다. 아이 화자 편은 아무 일도 안 일어난다(이미 아이가 읽는다).
+_QUOTED = re.compile(r'^\s*["“][^"”]*["”]\s*$')
+
+
+def line_speaker(cut, meta, text, base):
+    if base in ("child", "teacher"):
+        return base
+    return "child" if _QUOTED.match(str(text or "")) else base
+
+
 def segments_of(d, vd):
     """[(화자, [(줄id, 자막)…])] — **화자마다 편 전체를 한 테이크로** 굽는다 (ADR-0129).
 
@@ -264,9 +285,10 @@ def segments_of(d, vd):
     meta = d.get("meta") or {}
     order, groups = [], {}
     for c in d.get("cuts", []):
-        sp = speaker_of(c, meta)
+        base = speaker_of(c, meta)
         for i, t in enumerate(vd.lines_of(c)):
             lid = f"{c['n']}-{i}"
+            sp = line_speaker(c, meta, t, base)   # 인용 줄은 아이가 읽는다 (ADR-0129)
             if sp not in groups:
                 groups[sp] = []
                 order.append(sp)

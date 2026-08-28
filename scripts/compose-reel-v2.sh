@@ -242,17 +242,33 @@ if [ -f "$SFXF" ]; then
   # 🔴 경계는 **컷**이 바뀔 때만이다 — 조각(rows)은 자막 «줄» 단위라 그대로 쓰면
   #    줄 바뀔 때마다 울린다(첫 합성 실측 22곳 — 1.8초마다 띵). 프레임 이름의 컷 번호
   #    (f-N-i)로 가른다. 사용자 규격: «화면 전환 시» 1종 (ADR-0117).
+  # 🔴 **전환음이 안 나는 자리 셋** (2026-08-28 사용자 확정 · ADR-0129):
+  #      ① 훅 썸네일 다음 — 커버→본편 경계는 `prepend-cover.sh` 가 이미 깐다.
+  #         여기서 또 깔면 0.4초 사이에 두 번 울린다(커버 끝 + 본편 첫 경계).
+  #         👉 첫 경계는 건너뛴다.
+  #      ② CTA 바로 전 — 착지·CTA 는 «여운»이라 타격음이 그 위에 얹히면 끊긴다.
+  #      ③ 연구 선생님 낭독 «중» — 연구 구간은 카드 하나를 여러 줄로 읽는 한 호흡이다.
+  #         구간 안쪽 컷 경계에서 울리면 선생님 말이 토막 난다. 들어가는 경계
+  #         (장면→연구)는 화면이 실제로 바뀌므로 **남긴다**.
   DELAYS=$(python3 -c "
 import json, re
 rows=json.load(open('$W/rows.json'))
 def cid(r):
     m=re.search(r'f-(\d+)-', str(r.get('frame','')))
     return m.group(1) if m else str(r.get('frame',''))
-t=0.0; out=[]
+t=0.0; out=[]; first=True
 for i, r in enumerate(rows[:-1]):
     t+=float(r['sec'])
-    if cid(rows[i+1]) != cid(r):
-        out.append(str(int(round(t*1000))))
+    nxt=rows[i+1]
+    if cid(nxt) == cid(r):
+        continue                      # 같은 컷 안 — 줄만 바뀐다
+    if first:
+        first=False; continue         # ① 훅 다음 (커버 전환음과 겹친다)
+    if nxt.get('kind') == 'card':
+        continue                      # ② CTA·착지 바로 전
+    if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
+        continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
+    out.append(str(int(round(t*1000))))
 print(' '.join(out))")
   if [ -n "$DELAYS" ]; then
     NB=0; FC=""; MIXIN="[0:a]"
