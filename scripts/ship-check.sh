@@ -65,6 +65,114 @@ else
   printf '%s\n' "$OUT" | grep -E '❌|      ' | sed 's/^ */   /'; bad "워드마크 불일치"
 fi
 
+step "①-3 오디오 베드 (voiced 편 계약 · 2026-08-25)"
+# 🔴 왜 생겼나 — 거짓말편 재렌더 실측: 원테이크 음성도 줄 사이 무음(0.35초+)이 33초에
+#    10곳인데, 베드(BGM·앰비언스) 없이 나가면 그 무음이 «디지털 정적»이라 사용자가
+#    「음성이 끊긴다」로 들었다. 마트편은 bgm.mp3 가 있어 같은 구조가 1곳으로 들렸다 —
+#    같은 파이프라인의 두 편이 소리 질감이 갈린 원인. compose-reel.sh 는 파일이 «있으면
+#    얹는» 선택이라(compose-reel.sh `os.path.exists` 분기) 기계 검사가 0개였다.
+#    베드는 gen-bgm.py($X)·gen-ambience.py 로 굽는다 — 값이 싸고 효과가 실측됐다.
+if python3 - "$DIR" <<'PY'
+import json, sys
+d = sys.argv[1]
+sb = json.load(open(f"{d}/storyboard.json"))
+sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
+PY
+then
+  if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
+    bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  fi
+  # 🔴 **더킹이 되살아났나** (ADR-0076 · 2026-08-26). BGM 구조를 «본문 고정 → CTA 에서
+  #    한 번 커짐» 으로 바꿨는데, 이건 **코드 한 줄이면 조용히 되돌아간다** —
+  #    `sidechaincompress` 를 다시 넣으면 본문 음량이 다시 오르내리고 사용자는 또
+  #    「음성과 노래가 섞인다」를 듣는다. 그런데 완성본만 봐서는 안 보인다(길이·정지·
+  #    자막 게이트 전부 통과한다). 그래서 **믹서 소스**를 직접 본다.
+  #    산출물이 아니라 코드를 보는 검사라 편마다 같은 답이 나온다 — 그게 목적이다.
+  #    🔴 **주석은 세지 않는다.** 첫 판이 낱말만 보고 잡아서 «이력을 적어 둔 주석»에
+  #    걸렸다 — 이력은 지우면 안 되는 것이라 검사가 틀린 쪽이었다. 필터 문자열이
+  #    실제로 그래프에 들어가는 자리는 `parts.append(` 안이므로 그 줄만 본다.
+  if grep -n "sidechaincompress" "$ROOT/scripts/compose-reel.sh" 2>/dev/null \
+     | grep -v ":[[:space:]]*#" | grep -q "parts.append"; then
+    bad "compose-reel.sh 에 sidechaincompress 가 있다 — ADR-0076 이 더킹을 걷었다(본문 고정 → CTA 램프). 되살리려면 ADR 을 먼저 뒤집어라"
+  else
+    ok "BGM 구조 = 본문 고정 → CTA 램프 (ADR-0076)"
+  fi
+  if [ -f "$DIR/ambience.mp3" ]; then ok "ambience.mp3 있음"; else
+    note "ambience.mp3 없음 — 방 소리 없이 BGM 만 깔린다 (권장: gen-ambience.py)"
+  fi
+  # 🔴 **한 화자 구간만 속삭이고 나갔다** (2026-08-27 실측 · 사용자 「스프레이 목소리가
+  #    너무 낮아 너무 소곤소곤해」). TTS 는 테이크마다 낭독을 다시 굴리므로 **한 구간만**
+  #    작게 나오는 일이 생기는데, 그 편은 길이·자막·픽셀·1:1 게이트를 **전부 통과했다** —
+  #    귀로만 잡히는 자리였다. 실측: 스프레이 −32.4dB vs 나머지 다섯 −15.6~−19.4dB.
+  #    👉 구간별 RMS 를 재서 **가장 큰 구간과 9dB 이상 벌어지면 반려**한다. 9dB 는
+  #    실측 정상 구간들의 폭(3.8dB)의 두 배 위이자, 사고 사례(13.1dB)의 아래다.
+  #    사람 화자 하나뿐인 편은 구간이 하나라 이 검사가 조용히 통과한다 — 그게 맞다.
+  python3 - "$DIR" <<'PYA' || FAIL=1
+import glob, os, subprocess, sys
+D = sys.argv[1]
+takes = sorted(glob.glob(os.path.join(D, "voice", "_onetake*.mp3")))
+if len(takes) < 2:
+    print(f"   ✓ 화자 구간 {len(takes)}개 — 구간 간 음량 비교 해당 없음"); raise SystemExit(0)
+
+
+def rms_db(p):
+    # volumedetect 로 잰다 — mean_volume 을 stderr 로 준다
+    out = subprocess.run(["ffmpeg", "-v", "info", "-i", p, "-af", "volumedetect",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    for ln in out.splitlines():
+        if "mean_volume:" in ln:
+            return float(ln.split("mean_volume:")[1].split("dB")[0].strip())
+    return None
+
+
+rows = [(os.path.basename(t).replace("_onetake-", "").replace("_onetake", "전체")[:-4],
+         rms_db(t)) for t in takes]
+rows = [(n, v) for n, v in rows if v is not None]
+if len(rows) < 2:
+    print("   🔺 음량을 못 쟀습니다 — ffmpeg volumedetect 출력이 없습니다"); raise SystemExit(0)
+top = max(v for _, v in rows)
+worst = min(rows, key=lambda r: r[1])
+spread = top - worst[1]
+detail = " · ".join(f"{n} {v:.1f}dB" for n, v in rows)
+if spread >= 9.0:
+    print(f"   ❌ 화자 구간 음량이 {spread:.1f}dB 벌어졌습니다 — 「{worst[0]}」 구간만 "
+          f"속삭이고 나갑니다 ({worst[1]:.1f}dB vs 최대 {top:.1f}dB). {detail}")
+    print(f"      → 그 구간을 다시 구우세요: python3 scripts/gen-voice-onetake.py {D}")
+    print(f"      (물건 화자면 brand/acting-map.json `personas.prop` 이 «크게 또렷하게»를 "
+          f"박아 둡니다 — 그게 빠지면 이 자리가 다시 납니다)")
+    raise SystemExit(1)
+print(f"   ✓ 화자 구간 음량 폭 {spread:.1f}dB (< 9dB) — {detail}")
+PYA
+else
+  ok "무성 편 — 베드 계약 해당 없음"
+fi
+
+step "①-4 CTA 화풍이 편과 같나 (2026-08-27 신설)"
+# 🔴 왜 생겼나 — 이 편은 `meta.cast:"3d"` 인데 CTA 만 은행의 **평면 2D** 그림이 나갔다.
+#    본문 열 컷이 실사 3D 인데 마지막 2.5초가 그림책 삽화라 «다른 계정»으로 읽히고,
+#    그 그림은 우비·장화까지 입고 있었다(비 편 잔재). 길이·자막·픽셀 게이트는 전부
+#    통과했다 — 화풍은 «틀린 픽셀»이 아니라 «다른 픽셀»이라 규격으로는 안 걸린다.
+#    👉 `use-cta.sh` 가 남기는 `scenes/.cta-src` 를 읽어 meta.cast 와 맞춰 본다.
+python3 - "$DIR" <<'PYC' || FAIL=1
+import json, os, sys
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+if not (d.get("cta") or {}).get("sec"):
+    print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
+cast = (d.get("meta") or {}).get("cast") or "3d"
+stamp = os.path.join(D, "scenes", ".cta-src")
+if not os.path.exists(stamp):
+    print(f"   ❌ scenes/.cta-src 가 없습니다 — CTA 그림을 은행에서 꺼내지 않았습니다. "
+          f"./scripts/use-cta.sh {D}")
+    raise SystemExit(1)
+got = open(stamp, encoding="utf-8").read().strip().split("\t")
+if got[0] != cast:
+    print(f"   ❌ CTA 화풍이 편과 다릅니다 — 편은 {cast} 인데 꺼낸 그림은 {got[0]} "
+          f"({got[1] if len(got) > 1 else '?'}). ./scripts/use-cta.sh {D} 를 다시 도세요")
+    raise SystemExit(1)
+print(f"   ✓ CTA 화풍 {cast} = 편 화풍 ({got[1] if len(got) > 1 else '?'})")
+PYC
+
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
 # 🔴 mtime 으로는 못 잡는다 — `fit-to-voice.py` 가 storyboard.json 을 쓰므로 항상 대본이 더 새롭다.
 #    그래서 **내용을 본다**: voSec 이 실제 mp3 길이 + 숨과 같은가.
@@ -80,6 +188,24 @@ if not (d.get("meta") or {}).get("voiced"):
 #    이건 «fit 을 안 돌렸다»가 아니라 반올림이다. 문턱을 프레임 하나(1/30≈0.033) 위로 둔다.
 GAP, TOL = 0.12, 0.12   # 🔴 GAP 은 fit-to-voice.py 와 같은 값 (ADR-0054)
 MIN_SLOT = 0.9   # fit-to-voice.py 와 계약 관계 — 한쪽만 고치면 검사가 거짓말한다
+# 🔴 fit-to-voice 는 ADR-0054 부터 **줄마다 .gaps.json 의 실측 숨**(0.04~0.40 캡)을 쓴다 —
+#    이 검사만 상수 GAP(0.12) 를 들고 있어서, 자연 숨 0.26~0.40 인 줄(거짓말 컷0~3 실측)을
+#    «fit 안 돌림»으로 오반려했다(2026-08-25 · fit-to-voice 재실행이 「전부 그대로 ✓」인데
+#    ② 는 실패 — 검사가 거짓말했다). 쓰는 쪽과 같은 원장을 읽는다: 줄별 gap = .gaps.json
+#    값(없으면 GAP), 상한은 fit-to-voice.GAP_MAX 와 같은 값이다.
+# 🔴 0.40 → 0.18 (2026-08-26 · fit-to-voice 와 같은 커밋). 한쪽만 고치면 이 검사가
+#    «자막 칸이 음성보다 길다»를 정상으로 읽는다 — 그게 오늘 고친 그 증상이다.
+import pathlib as _pl
+try:
+    _gaps = json.loads((_pl.Path(D) / "voice" / ".gaps.json").read_text())
+except Exception:
+    _gaps = {}
+GAP_MAX = 0.18
+def gap_of(n, i):
+    g = _gaps.get(f"{n}-{i}", _gaps.get(str(n), None)) if isinstance(_gaps, dict) else None
+    try: g = float(g)
+    except (TypeError, ValueError): g = GAP
+    return min(GAP_MAX, max(0.04, g))
 def dur(p):
     return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
                  "-of","csv=p=0",p], capture_output=True, text=True).stdout.strip() or 0)
@@ -104,7 +230,7 @@ for c in d.get("cuts", []):
         if float(w) + TOL < spoken:
             bad.append(f"컷{c['n']}-{i}: 자리 {w}초 < 음성 {spoken}초 — "
                        f"말이 끝나기 전에 자막이 사라진다")
-        elif float(w) > spoken + GAP + TOL and float(w) > MIN_SLOT + TOL:
+        elif float(w) > spoken + gap_of(c['n'], i) + TOL and float(w) > MIN_SLOT + TOL:
             # 🔴 MIN_SLOT 예외 (2026-08-21 실측): fit-to-voice 는 «아주 짧은 말도 0.9초는
             #    화면에 남긴다»(읽을 시간 · fit-to-voice.py MIN_SLOT). 그래서 0.4~0.5초짜리
             #    줄은 자리가 항상 음성+숨보다 길다 — 거짓말 컷1-0·컷7-0 이 그것이었다.
@@ -125,6 +251,18 @@ for t in tight:
     print("   🔺", t)
 print("   ✓ 자막 자리와 음성 길이가 일치한다")
 PY
+
+step "①-5 서체가 한 편 안에서 갈리지 않았나 (2026-08-27 신설 · ADR-0089)"
+# 🔴 렌더가 컷마다 헤드리스 크롬을 새로 띄우는데 `document.fonts.ready` 를 안 기다린다.
+#    폰트를 원격에서 `display=swap` 으로 받으면 늦은 프레임만 **대체 서체로 굳는다.**
+#    위험한물건 편 실측: 자막 21장 중 6장이 시스템 고딕이었고 픽셀 게이트는 통과했다.
+python3 "$ROOT/scripts/check-fonts.py" "$DIR" || FAIL=1
+
+step "①-6 컷이 «정지한 구간»에 앉아 있지 않나 (2026-08-27 신설)"
+# 🔴 Kling 은 5초 안에 움직임을 자기 마음대로 배치한다 — 클립마다 죽은 구간이 생기고
+#    `clipFrom` 은 사람이 고르는 숫자였다. 사용자가 같은 편에서 **두 번** 잡아냈다.
+#    `gate-clips.sh` 는 클립을 굽기 전에 도니 볼 수가 없고, 그 뒤로는 아무도 안 잰다.
+python3 "$ROOT/scripts/check-clip-motion.py" "$DIR" || FAIL=1
 
 step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
 # 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,
@@ -354,6 +492,103 @@ if bad:
 print(f"   ✓ 총 {tot:.2f}/{cap}초 · 정지 {still:.2f}초 "
       f"(꼬리 {tail:.2f}/{TAIL_MAX} · 컷 안 {in_cut:.2f} = {ratio:.0%}/{IN_CUT_RATIO:.0%})")
 BUDGET
+
+step "③-3 한 프레임 «번쩍임» — 오버레이가 겹쳤나 (2026-08-26 신설)"
+# 🔴 왜 생겼나: 사용자가 완성본에서 「2개 자막이 섞여 있고 빛의 강도도 다르다 ·
+#    많은 부분에서 이런 현상이 발생 중」을 잡아냈다. 원인은 `compose-reel.sh` 의
+#    `enable='between(t,a,b)'` 였다 — ffmpeg 의 `between` 은 **양끝을 다 포함**하는데
+#    자막 칸이 맞닿아 있어(`voSec` 합 == `sec`) 경계 프레임에서 **두 자막 PNG 가 같이**
+#    얹혔다. 자막 PNG 는 화면 전체 스크림을 품고 있어 겹치면 스크림이 두 번 먹는다.
+# 🔴 **이걸 보는 기계가 하나도 없었다.** `check-render.py` 는 프레임 **PNG** 를 보고,
+#    ③-2 는 길이와 **정지**를 본다 — 「한 프레임만 어둡다」는 둘 다 안 보이는 자리다.
+#    화면은 멀쩡히 나오고 게이트는 전부 통과했다. CLAUDE.md §9 의 그 병이다.
+# 🔴 판정: **앞뒤 두 프레임보다 «둘 다» 어두운** 프레임만 잡는다. 평균과 비교하면
+#    크로스페이드(단조 감소)와 컷 전환(계단)이 전부 걸린다 — 실측으로 확인하고 버린 방법이다.
+#    단조 수열은 «양쪽보다 낮은» 점이 생길 수 없으므로 이 판정은 그것들을 원천 배제한다.
+# 🔴 **전수여야 한다 — 자막 경계만 골라 재면 못 잡는다** (2026-08-26 옆 세션 실측).
+#    `voSec` 으로 경계 시각을 구해 ±0.05초를 뜨는 방식을 먼저 시도했는데 **10곳 전부 0**
+#    이 나왔다. 0.05초는 30fps 에서 1.5프레임이라 **문제의 그 한 프레임을 건너뛴다.**
+#    전 프레임을 훑고 나서야 울컥편 40.43초가 나왔다. 「어디를 볼지 안다」는 가정이
+#    이 병에서는 틀린다 — 한 프레임짜리 사고는 표본으로 못 잡는다.
+# 🔴 **장면 영역까지 어두워지는 것**이 스크림 두 겹의 결정적 증거다 (같은 실측).
+#    울컥편 40.43초: 자막영역 126.1 → 104.9 → 128.4, **장면영역 192.7 → 182.7 → 192.7**.
+#    자막 상자만 바뀐 거라면 장면은 안 움직인다. 여기서는 스크림이 제일 진한 자막 자리만
+#    재도 충분히 잡히므로(실측 -5.2 ~ -24.5) 한 번만 훑는다 — 애매한 건이 나오면
+#    같은 프레임의 장면 영역을 같이 재서 가른다.
+python3 - "$DIR" <<'FLICKER' || FAIL=1
+import json, subprocess, sys
+D = sys.argv[1]
+W, H = 108, 46          # 자막 자리만 축소 회색으로 — 스크림이 제일 진한 곳이다
+CROP = "crop=1080:460:0:1290"
+DROP = 1.0              # 이만큼 어두우면 겹친 것으로 본다 (실측: 겹침 5.8~25.3 · 정상 <1.0)
+# 🔴 fps 는 **실물에서 읽는다.** compose-reel.sh 가 이미 `FPS=30` 을 갖고 있어 여기 30 을
+#    적으면 같은 수치가 두 곳이 된다 — 이 파일 ③-2 가 그 병으로 네 번 앓고 「맞추지 말고
+#    하나를 없앤다」고 적어 둔 자리다. 상한·꼬리값을 계약에서 읽는 것과 같은 이유다.
+_fr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                      "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0",
+                      f"{D}/reel.mp4"], capture_output=True, text=True).stdout.strip()
+try:
+    _num, _den = (_fr.split("/") + ["1"])[:2]
+    FPS = float(_num) / float(_den or 1)
+except Exception:
+    FPS = 30.0
+if not FPS or FPS != FPS:
+    FPS = 30.0
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{D}/reel.mp4",
+                      "-vf", f"{CROP},scale={W}:{H},format=gray", "-f", "rawvideo", "-"],
+                     capture_output=True).stdout
+n = len(raw) // (W * H)
+if n < 3:
+    print("   ⚠️ 프레임을 못 읽었습니다 — 건너뜁니다"); raise SystemExit(0)
+m = [sum(raw[i*W*H:(i+1)*W*H]) / (W*H) for i in range(n)]
+
+# 🔴 **컷이 바뀌는 자리는 뺀다** (실측으로 오탐 2건을 잡고 넣었다). 컷 경계에서는
+#    자막이 바뀌는 **동시에** 클립 크로스페이드(stills-to-clips CROSSFADE=0.25초)가
+#    시작한다 — 두 변화가 겹치면 그 프레임이 앞뒤보다 어두울 수 있다(실측 15.00초:
+#    앞 67.1 / 이 프레임 63.3 / 뒤 71.7). 정상 전환이다.
+#    이 검사가 찾는 것은 **컷 «안»에서 그림이 정지인데 한 프레임만 어두운** 자리다.
+#    자막 첫 칸은 늘 0.7초 이상이라 크로스페이드(0.25초) 안에 자막 경계가 안 들어온다.
+_d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+skip, _t = set(), 0.0
+for _c in _d.get("cuts", []):
+    _f = int(round(_t * FPS))
+    skip.update(range(_f - 2, _f + int(round(0.30 * FPS)) + 1))
+    _t += float(_c.get("sec") or 0)
+skip.update(range(int(round(_t * FPS)) - 2, n))          # CTA 이음매·끝 페이드
+
+bad = [(i/FPS, min(m[i-1], m[i+1]) - m[i])
+       for i in range(1, n-1)
+       if i not in skip and m[i] < m[i-1] - DROP and m[i] < m[i+1] - DROP]
+if bad:
+    print(f"   ❌ 앞뒤보다 어두운 프레임 {len(bad)}개 — 오버레이가 겹쳤습니다")
+    for t, dv in bad[:8]:
+        print(f"      {t:6.2f}초  -{dv:.1f} 밝기")
+    if len(bad) > 8:
+        print(f"      … 외 {len(bad)-8}개")
+    print("      → compose-reel.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
+    print("        끊는지 보세요. `between` 은 양끝을 포함하므로 맞닿은 구간은 반드시 겹칩니다")
+    raise SystemExit(1)
+print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")
+FLICKER
+
+step "③-4 지우라고 한 것이 «실물»에서 없어졌나 (2026-08-27 신설 · ADR-0100)"
+# 🔴 왜 생겼나: 사용자가 완성본에서 「저 옛날 훅 섬네일이 0.1초 컷 프레임으로 나온다 …
+#    계속 이런 식으로 내가 삭제하라는 거를 제대로 삭제 안 하는 경우가 있다」를 잡아냈다.
+#    실측(위험한물건): 커버(f0~11) → **f12 옛 covov 제목 한 장** → 본문(f13~).
+# 🔴 원인이 «못 고쳤다»가 아니다 — **이미 고쳐져 있었다.** `compose-reel.sh` 는
+#    `COVER_FRAMES = 0` 이었고(커밋 b30b69f · ADR-0097) 주석에 그 지시와 실측까지
+#    적혀 있었다. 소스를 고치고 **마스터를 다시 안 구운 채 내보낸 것**이다.
+# 🔴 위 ③ 이 이 자리를 못 본다. ③ 의 파생 사슬은 «대본 → 프레임 → mp4» 뿐이라
+#    **스크립트를 고쳤다는 사실이 사슬에 없다** — 스크립트가 바뀌어도 프레임도 mp4 도
+#    낡아지지 않으므로 ③ 은 초록불을 켠다. ③-3 은 «앞뒤보다 어두운» 프레임만 잡는데
+#    제목판은 밝고, ③-2 는 길이·정지를 보는데 한 장은 33ms 다. 전부 통과했다.
+# 👉 그래서 여기서는 **파생이 아니라 결과**를 본다 — 지우라고 한 판이 마스터 어느
+#    프레임에도 없다는 것을 픽셀로 증명한다. CLAUDE.md §9.
+if OUT="$(python3 scripts/check-deleted.py "$DIR" 2>&1)"; then
+  printf '%s\n' "$OUT" | sed 's/^ */   /'
+else
+  printf '%s\n' "$OUT" | sed 's/^ */   /'; bad "지우라고 한 것이 마스터에 남아 있다"
+fi
 
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then

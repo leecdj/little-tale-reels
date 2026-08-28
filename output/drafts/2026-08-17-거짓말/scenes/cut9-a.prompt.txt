@@ -1,12 +1,19 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
+the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
+render with NO outlines and NO cel-shading — never a flat vector illustration.
 Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· Milli's head is LARGE: head width is about 30-45% of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· Milli's head is LARGE: head width is about 20-28% of the picture width.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  A solid TITLE BAR is printed over that strip afterwards, so anything drawn there is
+  destroyed — a head that reaches into it comes out with the top sliced off.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -35,14 +42,12 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   furniture, floor — drawn like any other part of the scene.
 
 THE ONLY DIFFERENCE: NO face has arrived yet. Each person wears the EARLIER face below, and the expressions of the finished shot are NOT here yet:
-· Milli: 책을 향해 눈이 열려 있는 얼굴 — and in the clip this face will pass through: 눈썹이 내려오기 시작한 얼굴
-· the MOTHER: 책장을 보던 눈, 입은 다물려 있다 — and in the clip this face will pass through: 눈썹이 내려오기 시작한 얼굴
+· Milli: 상자를 내려다보던 실망한 눈 — and in the clip this face will pass through: 항목을 짚으려 입이 벌어지는 중간 얼굴
+· the MOTHER: 정면을 보는 담담한 얼굴, 고개는 아직 그대로 — and in the clip this face will pass through: 고개가 상대 쪽으로 기울기 시작한 얼굴
 This is the moment BEFORE the event of the shot.
 Nothing else changes — same pose, same shoulders, same background, same framing.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
-
---- 참조: output/drafts/2026-08-17-거짓말/scenes/cut9.png · 비율: 9:16 · 배경: scene

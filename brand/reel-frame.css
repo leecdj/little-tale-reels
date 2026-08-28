@@ -129,16 +129,70 @@
    **짧게 써야 한다.** 계약은 `check-storyboard.py` `S20` 이 줄별로 센다. */
 .ttl{position:absolute;left:0;right:0;top:0;z-index:3;width:100%;
   background:var(--reel-ttl-bg);
-  padding:19.4cqw 4cqw 4cqw;
+  /* 🔴 19.4cqw → 10cqw (2026-08-25 사용자 확정 「판 빼고 띠 16%」· 화면 진단).
+     실측: 오버레이가 세로 55% 를 덮었고 그중 띠가 24~27% 였다. 레퍼런스(@benchmark_ag)는 16%.
+     10cqw = 108px = 인스타 상단 안전선의 **최소값**(EXTERNAL-FACTS: 108 최소 · 200 권장).
+     권장선(200)을 지키면 띠가 물리적으로 21% 밑으로 못 내려간다 — 레퍼런스도 최소선이다.
+     글자는 ADR-0049 의 취지(잉크를 키워라)를 지킨다: 아래 lead·main 참조. */
+  /* 🔴 10cqw → 24cqw → **다시 10cqw** (2026-08-25 하루 안 왕복 · 심야 사용자 확정).
+     낮에 「상단 제목 영역만 높이를 키워라」를 «영상 띠를 키워라»로 읽고 24cqw 로 올렸는데,
+     심야 정정: 「**썸네일용으로만 따로 제작**한 다음 영상은 그대로 다 둔다」— 그리드에서
+     제목이 잘리는 문제의 주인은 띠가 아니라 **썸네일 산출물**이다(f-cover 중앙 제목,
+     R11-8 이 그리드 1:1 안을 검사 + Buffer `thumbnailUrl` 로 지정).
+     띠는 «판 빼고 띠 16%」(위 문단)로 복귀한다. 교훈: 같은 «잘림» 증상에 손잡이가 둘
+     (띠 vs 썸네일)이면 어느 쪽을 잡을지 먼저 물어라 — 세 편 재작업이 왕복 비용이었다. */
+  /* 🔴 **띠 표준 = 399px (20.8%)** — 두 규격의 중간값 (2026-08-26 사용자 확정
+     「2편의 중간 height 를 우리의 standard 로 지정하고 싶은데」). 실측이 근거다:
+       친구가안놀아준대(8/24 렌더 · ADR-0049 «훅 크기»)  띠 496px · 제목 잉크 296px
+       울컥·잘크는(8/25 되돌린 «띠 16%»)                띠 302px · 제목 잉크 148px
+     두 편은 띠만이 아니라 **글자가 정확히 2배** 갈려 있었다 — 같은 계정 피드에서
+     편마다 제목 크기가 달랐다. 중간 (496+302)/2 = 399 를 표준으로 못박는다.
+     세 손잡이를 같은 비율로 중간에 둔다: padding 19.4↔10 → 16.1 · lead 6.4↔4.6 → 5.5 ·
+     main 12.6↔9.5 → 11.05. 렌더 실측으로 399px 를 맞춘 값이다(계산만으로는 384였다).
+     🔴 `check-render.py` TTL_BAND_BOTTOM=399 · `check-storyboard.py` 줄당 자수와
+     **계약 관계**다 — 글자가 커졌으니 한 줄에 들어가는 자수가 줄어든다. */
+  /* 🔴 **편 단위 손잡이** (2026-08-27 · `meta.ttlBand`). 왜 필요한가: 왜 필요한가: 훅 썸네일(머리 프레임)을
+     빼는 편은 **프로필 그리드 타일이 곧 영상 첫 프레임**이라, 그리드가 위에서 240px 를
+     잘라내면 제목이 그만큼 깎인다(실측: 글자 y181 시작 → 59px 잘림 = 글자 높이의 34%).
+     🔴 제목 잉크는 띠 **아래**에 붙는다: `잉크위 = 띠높이 − 225px`(세 점 실측으로 확인 —
+     399→181 · 480→255 · 700→475). 그래서 padding 만 키우면 글자가 그만큼 내려간다.
+     🔴 **글자 크기는 안 건드린다** — `.lead`·`.main` 은 그대로다. 그래서
+     `check-storyboard.py` 의 «줄당 자수» 계약과는 무관하다(그건 font-size 의 함수다).
+     🔴 상한은 **23.7cqw(=481px)** 다. 그림 프롬프트가 「상단 25%(480px)는 빈 배경」을
+     보장하므로 그 위로 내려오면 그려진 내용을 덮는다. */
+    /* 🔴 **기본값을 23.7 로 올렸다** (2026-08-27 세션 합의 · f1 이 §5 로 양보).
+     편 필드로 두면 안 적은 다음 편이 399px 로 나가고 그리드에서 앞줄이 반토막 난다 —
+     «규칙이 되게 하라»는 지시의 핵심이 이 한 줄이다. */
+  padding:var(--ttl-pad,23.7cqw) 4cqw 1.2cqw;
   font-family:var(--font-display);
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all}
 /* 앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색). 레퍼런스가 색으로 둘을 가른다 —
    한 색으로 두 줄을 쓰면 «긴 제목»으로 읽히지 «훅»으로 안 읽힌다. */
-.ttl .lead{display:block;font-size:6.4cqw;line-height:1.24;color:var(--reel-ttl-lead);
+/* 🔴 nowrap — fitTitle(ADR-0129)은 scrollWidth 초과를 보고 줄이는데, 공백 있는 긴 줄은
+   nowrap 이 없으면 «넘치는 게 아니라 줄바꿈»되어 축소가 안 걸린다(0038 세션 제보).
+   의도된 두 줄 앞줄은 <br> 로 오므로 nowrap 과 안 싸운다. */
+.ttl .lead,.ttl .main{white-space:nowrap}
+.ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
   letter-spacing:-.01em}
-.ttl .main{display:block;font-size:12.6cqw;line-height:1.16;letter-spacing:-.025em}
+/* 🔴 12.6 → 9.5cqw (2026-08-25 · 띠 16% 와 같은 결정). 103px — 레퍼런스 본문 글자(113px)
+   바로 아래이고 옛 53px 의 두 배다. ADR-0049 «잉크 4분의 1» 지적은 그대로 살아 있다. */
+.ttl .main{display:block;font-size:11.05cqw;line-height:1.16;letter-spacing:-.025em}
 /* 제목이 한 줄뿐인 편(`//` 없음)은 앞줄이 없으니 그만큼 덜 차지한다 */
 .ttl .main:only-child{font-size:11.5cqw}
+/* 제목 강조 — 자막(.cap em)과 같은 코랄. 색만 바뀐다 (2026-08-24) */
+/* 🔴 강조는 **색 하나만** 바꾼다 — 기울이지 않는다 (2026-08-24 사용자 «금쪽이는 왜
+   이탤릭으로 한 거지? 이탤릭으로 할 필요 없어, 주황색으로 그냥»).
+   `<em>` 은 브라우저 기본이 이탤릭이라 **규칙을 안 걸면 기울어진다** — 띠(.ttl)에만 걸고
+   커버(.frame.ov .t · .frame.v .t)를 빼먹어서 첫 프레임만 기울어 나갔다.
+   자막(.cap em)·CTA 와 같은 처리다: 색만 바뀌고 크기·굵기·폰트·기울기는 그대로. */
+.ttl em,
+.frame.ov .t em,
+.frame.v .t em{color:var(--reel-accent);font-style:normal;font-weight:inherit;font-size:inherit}
+
+/* 🔴 제목 속 따옴표 — Jua 는 따옴표가 폭 17~48px 얇은 막대라 큰 한글 옆에서 «폰트
+   깨짐»으로 읽힌다(S68 실측). 그 글자만 본문 폰트로 갈아 끼운다 (ADR-0129).
+   크기를 92%로 살짝 낮추는 건 Gowun 의 따옴표가 Jua 한글보다 높이 떠 보여서다. */
+.ttl .qg{font-family:var(--font-kr);font-weight:700;font-size:.92em}
 
 /* ── 자막 1종 (`T11` · REEL-GRAMMAR §5) ─────────────────────
    검은 라운드 박스 · 흰 글씨 · 한 줄 · 하단 고정. 화자를 형태로 구분하지 않는다
@@ -180,6 +234,33 @@
   paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
   text-shadow:0 0.5cqw 2.8cqw rgba(23,19,31,.65),0 0.2cqw 0.9cqw rgba(23,19,31,.5)}
 
+/* 🔴 **연기 자막 = 흰 형광펜** (2026-08-28 사용자 확정 «B안» · ADR-0129).
+   왜 바뀌었나: 실제 폰으로 보니 외곽선 자막이 그림 디테일과 겹쳐 **지저분했다**
+   (사용자 「대사가 뒤에 이미지랑 겹쳐서 너무 지저분해」). 외곽선은 «글자를 살리는»
+   장치지 «배경을 끊는» 장치가 아니라, 배경이 복잡하면 획 주위가 계속 시끄럽다.
+   형광펜은 배경을 **줄 단위로 끊어** 그 문제 자체를 없앤다.
+
+   🔴 `display:inline` + `box-decoration-break:clone` — 이게 형광펜의 핵심이다.
+   블록에 배경을 주면 **가장 긴 줄 기준 사각형 하나**가 되어 짧은 줄 옆에 빈 흰 칸이
+   남는다. 인라인 클론은 **줄마다** 상자를 만들어 글자를 꼭 감싼다.
+   밑단(box-shadow 0 .35cqw 0)은 마커로 그은 자국 — 사용자가 A 대신 B 를 고른 이유다.
+
+   🔴 **선생님 자막은 손대지 않는다** (같은 지시: 「선생님 자막은 그대로」). 그래서
+   `:not(.rc)` 로 가른다 — 연구 프레임(.frame.s.rc)은 위치·형태가 예전 그대로다.
+   픽셀 게이트도 이미 둘을 가른다(check-render.py CAP_BOTTOM ↔ CAP_BOTTOM_RC). */
+.frame.s:not(.rc) .cap{
+  bottom:19%;                    /* 🔴 28% → 19% (사용자 「자막이 좀더 아래에 · 구조적으로
+                                    항상」). 인스타 하단 UI 가 ~18% 를 덮으므로 19% 가 최저선 */
+  color:var(--reel-cap-ink);
+  paint-order:normal;-webkit-text-stroke:0;text-shadow:none}
+.frame.s:not(.rc) .cap .ci{
+  display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  background:rgba(255,255,255,.92);color:var(--reel-cap-bg);
+  padding:0.4cqw 2.2cqw;border-radius:0.8cqw;
+  box-shadow:0 0.35cqw 0 rgba(255,255,255,.92)}
+/* 강조는 형광펜 위에서도 코랄 하나다 (ADR-0034 ④) — 흰 바탕이라 그대로 읽힌다 */
+.frame.s:not(.rc) .cap .ci em{color:var(--reel-accent)}
+
 /* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
    흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.
    font-style:normal 인 이유: <em> 의 기본 이탤릭이 Jua 에서 가짜 기울임(합성 이탤릭)이 된다. */
@@ -210,21 +291,41 @@
 
    반투명이다 — 자막(불투명 1종)과 형태가 갈려야 자막 2종이 안 된다. 알파 .82 는
    ALPHA_ON(200) 위라 게이트가 **요소로 센다**(제목 스크림과 반대. 판이니까 세는 게 맞다). */
-.lst{position:absolute;left:8%;top:40%;z-index:3;width:78%;margin:0;
-  background:rgba(23,19,31,.82);border-radius:2.6cqw;padding:3.2cqw 4cqw;
+/* 🔴 **흰 판 · 화면 중앙** (2026-08-24 사용자 «판이 중앙에 있어야 하고, 판을 하얀색으로
+   할까 검정색이라 이상한 것 같은데»). 둘이 같이 바뀐다:
+     ⓐ 색 — 검정 rgba(23,19,31,.82) → 흰색. 화풍이 밝은 파스텔 플랫 카툰이라 검은
+        덩어리가 «남의 것»으로 떴다. 흰 판은 **연구 카드(#FFFDFA)와 같은 계열**이라
+        판과 카드가 한 시리즈로 읽힌다 — 한 편 안에서 두 판이 따로 놀지 않는다.
+     ⓑ 자리 — left 8%/폭 78%(우측 여백 14%) → left 14%/폭 72%. 좌우 여백이 **둘 다 14%**
+        가 되어 화면 중앙에 앉는다. 폭을 줄여 맞춘 이유: 오른쪽 ~14%는 릴스 탭 버튼
+        열이라 그쪽으로 못 넓힌다. left 를 4%로 당기는 «안전영역 중앙» 안도 렌더해 봤는데
+        픽셀 게이트 LST_X(x86~940)에 걸린다 — 규격이 이미 막고 있었다.
+   글자색도 뒤집는다: 안 나온 항목은 옅게 · 나온 항목은 진하게 · 지금 항목은 코랄. */
+.lst{position:absolute;left:14%;top:40%;z-index:3;width:72%;margin:0;
+  /* 🔴 **.93 → .80** (2026-08-27 사용자 「보드가 너무 하얀 게 찐해가지고 그림이 잘 안
+     보이거든? 그림이 좀 더 잘 보이게 트랜스피런트하게」). 재서 고른 값이다:
+       판 뒤 그림의 밝기 표준편차가 47~56 인데 .93 에서는 그 대비의 **7%** 만 남는다.
+       .80 이면 20% — 세 배다. 판 자리(y740~1265 · x151~929)에서 실측했다.
+     🔴 글자는 견딘다: `.on` 잉크 대비 15.8:1 → **13.8:1** (기준 3:1 한참 위).
+     🔴 그런데 재다가 하나 나왔다 — **코랄(`.now`)은 .93 에서도 이미 2.81:1 로 3:1 미만**
+        이다. 흰 판 위 코랄은 원래 대비가 낮았고, 이 변경이 만든 문제가 아니다(2.81→2.45).
+        코랄을 판에서만 어둡게 하는 건 브랜드 색을 건드리는 일이라 여기서 안 한다 —
+        원장에 남기고 판정을 받는다.
+     `meta.boardAlpha` 로 편이 덮어쓴다 — 어느 값이 맞는지는 **그 그림**이 정한다. */
+  background:rgba(255,255,255,var(--board-a,.80));border-radius:2.6cqw;padding:3.2cqw 4cqw;
   display:flex;flex-direction:column;gap:1.8cqw}
 .lst li{display:flex;gap:2.2cqw;align-items:baseline;list-style:none;
-  font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(255,255,255,.34)}
+  font-family:var(--font-kr);font-size:4.2cqw;line-height:1.3;color:rgba(32,26,44,.32)}
 .lst li .r{font-family:var(--font-display);font-size:4.2cqw;min-width:3.2cqw;
-  color:rgba(255,255,255,.5);flex:0 0 auto}
+  color:rgba(32,26,44,.46);flex:0 0 auto}
 /* 🔴 판 글귀 두 줄 (2026-08-22) — 첫 줄은 «무슨 일이 있었나», 둘째 줄은 그 결과다.
    둘째 줄은 작고 흐리게 — 판을 훑을 때 눈이 첫 줄만 타고 내려가야 리스트로 읽힌다. */
 .lst li .tx{display:flex;flex-direction:column;gap:.5cqw}
 .lst li .tx b{font-weight:inherit}
 .lst li .tx .l2{font-size:3.3cqw;opacity:.62}
 /* 이미 나온 항목 — 읽을 수 있게 밝히지만 주인공은 아니다 */
-.lst li.on{color:rgba(255,255,255,.82)}
-.lst li.on .r{color:rgba(255,255,255,.82)}
+.lst li.on{color:rgba(32,26,44,.88)}
+.lst li.on .r{color:rgba(32,26,44,.88)}
 /* 지금 항목 — 코랄. 시선이 여기 한 곳에만 간다 */
 .lst li.now{color:var(--reel-accent)}
 .lst li.now .r{color:var(--reel-accent)}
@@ -234,9 +335,19 @@
    산출물에 아예 없었다. 릴스 커버는 프로필 그리드에서 **계정의 얼굴**이 되는데,
    커버가 없으면 인스타가 임의 프레임을 골라 자막 중간이 표지가 된다.
 
-   🔴 **프로필 그리드는 1:1 로 자른다.** 1080×1920 의 가운데 1:1 = y420~1500.
+   🔴 **프로필 그리드는 커버를 잘라서 보여준다** — 세로 y420~1500 만 남는다.
    제목이 그 밖에 있으면 그리드에서 잘려 나간다 — 그래서 제목을 세로 중앙에 둔다.
-   `check-render.py` 가 제목 잉크가 y420~1500 안에 있는지 픽셀에서 검사한다.
+   `check-render.py` 의 `COVER_SAFE_Y` 가 제목 잉크를 픽셀에서 검사한다(R11-8).
+   (옛 주석은 «가운데 1:1» 이라고 적었는데 원장 값은 «위아래 20%»(y384~1536)다 —
+    EXTERNAL-FACTS.md:42. 둘이 36px 어긋나 있어서 좁은 쪽을 남기고 이름만 고쳤다.)
+
+   🔴 **가로도 본다** (2026-08-26). 아래 `.frame.ov .t`·`.frame.v .t` 는 `word-break:keep-all`
+   이고 `.frame` 은 `overflow:hidden` 이라 **긴 제목이 줄바꿈 대신 옆으로 넘쳐 잘린 채
+   구워진다.** 렌더는 «성공»이고 앱 그리드에서만 잘려 보인다 — 사용자 릴스 탭 스크린샷에서
+   실제로 그렇게 나갔다. 자막은 같은 병으로 R11-2 를 이미 갖고 있었는데 커버만 없었다.
+   → `cover_faults()` 가 두 커버를 **같은 규격**으로 본다(R11-8 카드 · R11-14 오버레이).
+   🔴 `meta.coverTitle` 에는 **글자수 계약이 없다**(`check-storyboard.py` 가 안 본다).
+      상한은 첫 실물 렌더의 x 좌표에서 파생해야 한다 — 지금은 픽셀 게이트가 유일한 방어다.
 
    자막(§5 1종)의 적용 대상이 아니다. 영상에 들어가지 않는 **별도 산출물**이다
    (`compose-reel.sh` 의 concat 목록에 없다). */
@@ -272,16 +383,68 @@
   align-items:center;justify-content:center;padding:0}
 .frame.v > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* 어두운 판 — 그림 위에서 흰 글씨가 어떤 장면에서도 읽히게 한다(제목 띠와 같은 이유) */
-.frame.v::after{content:"";position:absolute;inset:0;background:rgba(23,19,31,.58)}
+/* 🔴 `meta.coverScrim`(0~1) 로 편이 덮어쓴다 — **기본은 0**(2026-08-27 세션 통일).
+   .58 은 사진을 확실히 죽인다. 정본은 사진을 살리고 제목은 뒤 한 겹과 테두리가 지킨다. */
+.frame.v::after{content:"";position:absolute;inset:0;
+  background:var(--cover-scrim,rgba(23,19,31,.38))}  /* 기본 .38 — ADR-0115 (템플릿 기본과 계약) */
+/* 🔴 free·band 커버(.covttl)의 전면 스크림 — 2026-08-27 실측 정정 (ADR-0115): 스크림이
+   옛 `.frame.v` 에만 있어서 정본 커버는 값과 무관하게 밝기가 같았다. 제목(.ttl z3)은
+   스크림(z1) 위라 안 어두워진다 — 어두워지는 건 사진(z0)뿐이다. */
+.frame.covttl::after{content:"";position:absolute;inset:0;z-index:1;
+  background:var(--cover-scrim,rgba(23,19,31,.38))}
 .frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
   text-shadow:0 .4cqw 2cqw rgba(23,19,31,.6)}
+/* 🔴 **제목 뒤에만 한 겹 더 깐다** (2026-08-26 사용자 「훅 섬네일에서 글자 뒤에 배경이
+   너무 흐려, 더 짙게 해 더 잘 보이도록」).
+   전면 스크림(.58)은 화면 전체에 같은 두께라 **밝은 자리에서 진다** — 이 편은 코랄
+   «진짜 이유» 가 하필 노란 우비 위에 앉아 커버에서 대비가 제일 약한 칸이었다.
+   전면 스크림을 올려서 풀면 안 된다: 그러면 그림 전체가 죽고, 그건 이미 한 번
+   되돌아온 길이다(위 `.ov` 의 .58 → .30 — 「너무 흐려서 그림이 안 보여」).
+   그래서 **글자가 있는 띠만** 더 어둡게 한다. 얼굴·소품은 .58 그대로 남는다.
+   `.t` 에 붙였으므로 제목이 어디에 앉든 따라간다 — `.covb` 는 위(top:40cqw),
+   `.bigt` 는 세로 중앙이다. 띠는 화면 폭을 꽉 채우고(100cqw) 위아래로만 흐려져서
+   «네모 판을 덧댄» 티가 안 난다. 판(`.lst` z3)은 이 띠 위에 있어 안 어두워진다. */
+.frame.v .t::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:50%;transform:translateX(-50%);width:100cqw;top:-12cqw;bottom:-12cqw;
+  background:linear-gradient(rgba(23,19,31,0) 0%,var(--cover-tband,rgba(23,19,31,.88)) 24%,
+                             var(--cover-tband,rgba(23,19,31,.88)) 76%,rgba(23,19,31,0) 100%)}
 .frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
 .frame.v .b{position:relative;z-index:2;margin-top:4cqw;
   font-family:var(--font-display);font-size:4cqw;color:var(--reel-ink-dim);
   letter-spacing:.3cqw}
+
+/* 🔴 **첫 칸만 찬 보드 커버** (`.frame.v.covb` · 2026-08-25 사용자 «썸네일을 따로 만드는 게
+   아니라 보드에서 첫 칸만 채워져 있는 상태로»). 본문에서 뺀 판이 썸네일에서는 정반대로
+   일한다 — 피드 정지 한 장에서 «2·3·4는?» 이 열린 고리다. 판(.lst)은 자기 절대 위치
+   (top 40%)를 그대로 쓰므로 제목만 위로 올리고 브랜드를 바닥에 앉힌다. */
+.frame.v.covb{justify-content:flex-start}
+/* 🔴 top 9 → 22.5cqw (2026-08-25 · R11-8). 프로필 그리드는 가운데 1:1(y420~1500)로
+   자른다 — 제목이 y110 에 있으면 그리드에서 목이 잘린다. 판을 54% 로 내리면서 생긴
+   위 공간으로 제목을 그리드 안(y486~)에 앉힌다. 얼굴은 제목과 판 사이에 남는다. */
+/* 🔴 22.5 → 40cqw (2026-08-25). 22.5cqw = 243px 로 여전히 그리드(y420~) 밖이었다 —
+   cqw 는 폭 기준(1cqw=10.8px)이라 «세로 위치»를 잴 때 머리로 반을 접으면 틀린다.
+   40cqw = 432px: 그리드 안이고, 제목 두 줄이 y432~678 에 앉아 얼굴(y643~870)과는
+   머리카락 윗단만 스친다. 판(54%=1037~)까지 얼굴이 온전히 보인다. */
+.frame.v.covb .t{position:absolute;top:40cqw;left:9%;width:82%;z-index:2}
+.frame.v.covb .b{position:absolute;bottom:7cqw;left:0;right:0;margin:0;text-align:center}
+/* 🔴 커버에서는 판을 아래로 내린다 (2026-08-25 사용자 «판 아래로 내려서 얼굴 보이게»).
+   이 장면(cut0)의 밀리 얼굴이 화면 40~55% 라 본문 판 자리(top 40%)가 얼굴을 덮었다.
+   본문 .lst(top 40%)는 다른 편이 쓰므로 커버 변형에서만 좁혀 내린다. */
+.frame.v.covb .lst{top:54%}
+/* 🔴 «큰 제목» 커버 (`.frame.v.bigt` · 2026-08-26 사용자 확정 「little tale 없애고 ·
+   제목 다 주황 · 폰트 더 키우고 · 제목을 더 밑으로 내려 중앙에」).
+   판(F3)이 없는 편의 커버다 — 제목이 유일한 글자라 기본 `.frame.v`(세로 중앙)를 그대로
+   쓰고 글자만 키운다. 9.2 → 10.8cqw, 폭 82 → 94%. 세로 중앙이라 첫 컷 그림을 깔면
+   제목이 아이 **가슴께**에 앉는다 — 얼굴은 제목 위에 온전히 남는다(위쪽 `.covb` 는
+   반대로 제목이 얼굴을 덮었다).
+   🔴 폭을 같이 안 넓히면 글자만 키운 순간 제목이 **세 줄로 접힌다** — 이 편 1행
+   («"친구가 나 안 놀아줘"» ≈ 8.2em)이 10.8cqw 에서 956px 라 82%(886px)를 넘는다. */
+.frame.v.bigt .t{font-size:10.8cqw;width:94%}
+/* 스크림은 판 «아래»에 깔린다(.lst 가 z3) — 판은 제 색으로, 그림은 어둡게. 제목 대비용
+   스크림(.58)이 판까지 어둡게 하면 첫 칸이 안 읽히므로 판 z-index 가 이 설계의 전부다. */
 
 /* ── 착지 카드 (`.frame.k`) — 2026-08-17 신설 ───────────────
    본문 끝 ↔ CTA 사이에 들어간다. 두 덩어리이고 **순서가 곧 논리**다:
@@ -420,7 +583,7 @@
 .frame.rc{background:linear-gradient(180deg,rgba(22,16,12,.30) 0%,rgba(22,16,12,.44) 62%,
   rgba(22,16,12,.52) 100%)}
 .frame.rc .rcard{box-shadow:0 2.4cqw 6.5cqw rgba(0,0,0,.34)}
-/* 🔴 이야기 선생님이 «보드를 보며 알려준다» (2026-08-22 사용자 지시).
+/* 🔴 연구 선생님이 «보드를 보며 알려준다» (2026-08-22 사용자 지시).
    근거를 자막으로만 말하면 화면에 말하는 사람이 없다 — 판만 떠 있으니 슬라이드가 된다.
    선생님은 ADR-0010 에서 **해설 프레임 전용 화자**로 이미 정해져 있던 인물이고
    (이야기 밖에서 부모에게 말한다), 연구 구간이 바로 그 해설 프레임이다.
@@ -466,15 +629,18 @@
    🔴 선생님(.tchr)과 라벨(.tlab)은 형제라 흐림이 안 걸린다 — 카드에만 건다.
    🔴 2026-08-25 포팅. 이게 없어서 예고 컷이 25.7%·90%·출처까지 **다 읽히게** 나갔다 —
       「어울리는 방법이 나와요」라고 예고하면서 답을 같이 보여주고 있었다. */
+/* 🔴 2026-08-25 저녁 — 예고 컷에서 보드 자체가 빠졌다(«선생님 나오기전에는 보드가
+   안나와야지»). 아래 블러 규칙은 그 전 설계(흐린 보드)의 잔재인데, 템플릿이 peek 에
+   .rcard 를 더는 안 넣으므로 죽은 규칙이다 — 옛 편 재렌더 호환으로만 남긴다. */
 .frame.rc.peek .rcard{filter:blur(6px) saturate(.9);opacity:.85}
 .frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
-.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFDFA;
+.rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFFFF;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
-  padding:5.4cqw 5.6cqw 4.2cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
+  padding:5cqw 5.6cqw 4.6cqw;display:flex;flex-direction:column;font-family:var(--font-kr);
   /* 🔴 한글은 낱말 안에서 끊지 않는다 — 보드가 좁아지자 «말한 / 다» 로 갈라졌다. */
   word-break:keep-all}
 /* 🔴 내용이 상자를 넘으면 **잘리는 게 아니라 줄어든다** (2026-08-22 사용자 지적:
@@ -483,34 +649,95 @@
    `.rcin` 을 상자보다 크게 눕히고 그만큼 scale 로 되돌린다 = 균일 축소.
    축소율은 `fitCards()`(양 템플릿 공용)가 잰다. 안 넘치면 손대지 않는다(k=1). */
 .rcin{height:100%;display:flex;flex-direction:column;transform-origin:top left}
-.rcard .jr{display:flex;align-items:center;gap:1.6cqw;margin-bottom:2.6cqw}
-.rcard .jr b{width:1.5cqw;height:1.5cqw;border-radius:50%;background:var(--reel-accent)}
-.rcard .jr span{font-family:var(--font-display);font-size:2.35cqw;letter-spacing:.12em;color:#9A8F86}
-.rcard .q{font-family:var(--font-display);font-size:4.6cqw;line-height:1.38;color:#26221E;margin-bottom:3.2cqw}
-.rcard .tiles{display:flex;gap:1.8cqw;margin-bottom:4.6cqw}
-.rcard .tile{flex:1;background:#F4EFE7;border-radius:1.8cqw;padding:2.2cqw 1cqw;text-align:center}
-.rcard .tile b{display:block;font-family:var(--font-display);font-size:3.5cqw;color:#3F3730;line-height:1.15}
-.rcard .tile i{font-style:normal;font-size:2.1cqw;color:#9A8F86}
-.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.4cqw}
+/* 🔴 연구보드 v2 (2026-08-28 사용자 «연구보드 더 구조적으로 시각적으로 이쁘게»).
+   위계를 셋으로 가른다 — ①머리(저널 칩 + 질문 + 코랄 밑줄) ②데이터(타일·막대)
+   ③출처(푸터). 실측 결함도 같이 고쳤다: 막대 라벨의 낱말 중간 줄바꿈(«여덟/살»),
+   값 «최대 50%» 두 줄 꺾임, 출처 잘림 여지. */
+.rcard .jr{display:inline-flex;align-items:center;gap:1.4cqw;margin-bottom:2.8cqw;
+  background:#F7F1E8;border:.22cqw solid #EDE3D6;border-radius:99px;
+  padding:1cqw 2.4cqw;align-self:flex-start}
+.rcard .jr b{width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--reel-accent)}
+.rcard .jr span{font-family:var(--font-display);font-size:2.4cqw;letter-spacing:.12em;color:#8E837A}
+/* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
+.rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
+  margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
+.rcard .q::after{content:"";display:block;width:13cqw;height:.85cqw;border-radius:99px;
+  background:linear-gradient(90deg,#F0855F,#E15A31);margin-top:1.9cqw}
+.rcard .tiles{display:flex;gap:2cqw;margin:2.6cqw 0 4.2cqw}
+.rcard .tile{flex:1;background:#F8F2E9;border:.22cqw solid #EFE5D8;border-radius:2.4cqw;
+  padding:3.1cqw 1.2cqw;text-align:center}
+.rcard .tile b{display:block;font-family:var(--font-display);font-size:4.5cqw;color:#33291F;line-height:1.12}
+.rcard .tile i{display:block;font-style:normal;font-size:2.25cqw;line-height:1.3;color:#9A8F86;margin-top:.9cqw}
+/* 🔴 min-height:0 을 넣지 마라 — fitCards 는 «내용이 상자를 넘치면» 축소한다.
+   min-height:0 은 body 를 접어 겹침(위아래 스필)을 만들고 축소 신호를 끊는다 (2026-08-28 실측). */
+.rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw}
 /* 막대 비교 */
-.rcard .bar .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5cqw}
-.rcard .bar .nm{font-size:2.9cqw;color:#4A423C}
-.rcard .bar .nm i{font-style:normal;color:#9A8F86;font-size:2.4cqw}
-.rcard .bar .vl{font-family:var(--font-display);font-size:4.4cqw;color:#D65A34}
-.rcard .bar.mute .vl{font-size:3.1cqw;color:#A79C92}
-.rcard .track{height:4.4cqw;background:#F0EAE2;border-radius:99px;overflow:hidden}
+/* 🔴 라벨은 왼쪽 열(주 이름 + 아랫줄 주석), 값은 오른쪽 한 줄 고정 — 실측에서
+   nm 이 인라인 랩으로 «여덟/살» 을 갈랐고 «최대 50%» 가 두 줄로 꺾였다. */
+.rcard .bar .hd{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:2.4cqw;margin-bottom:1.6cqw}
+.rcard .bar .nm{flex:1 1 auto;min-width:0;font-size:3cqw;color:#4A423C;line-height:1.3}
+.rcard .bar .nm i{display:block;font-style:normal;color:#9A8F86;font-size:2.3cqw;margin-top:.4cqw}
+.rcard .bar .vl{flex:0 0 auto;white-space:nowrap;font-family:var(--font-display);
+  font-size:4.6cqw;color:#D65A34;line-height:1.05}
+.rcard .bar.mute .vl{font-size:3.2cqw;color:#A79C92}
+/* FIGURE 라벨 — 번호 매김은 우리 지면의 것, 수치는 원장의 것 (ADR-0120) */
+.rcard .fig{display:flex;align-items:center;gap:2.2cqw;margin-bottom:.4cqw}
+.rcard .fig span{font-family:var(--font-display);font-size:2.1cqw;letter-spacing:.22em;
+  color:#B9AEA2}
+.rcard .fig::after{content:"";flex:1;height:.22cqw;background:#EDE4D8}
+/* 트랙에 25% 눈금 — 축이 있으면 그래프가 «그림»이 아니라 «측정»으로 읽힌다 */
+.rcard .track{height:5.4cqw;border-radius:99px;overflow:hidden;
+  background:linear-gradient(90deg,#E7DFD4 0 .35cqw,transparent .35cqw) 0 0/25% 100% repeat-x,#F0EAE2}
 .rcard .track em{display:block;height:100%;border-radius:99px;
   background:linear-gradient(90deg,#F0855F,#E15A31)}
 .rcard .bar.mute .track em{background:#CFC6BB}
+/* 🔴 **사다리 (`steps`)** — 2026-08-26. 「칸이 순서대로 있고 우리는 여기쯤」을 한눈에.
+   왼쪽에 세로 레일을 긋고 칸마다 번호를 매긴다 — 번호가 «순서가 있다»를 말하고,
+   강조 칸이 «지금 여기»를 말한다. `rows` 와 달리 **한 칸이 한 줄**이라 넷을 넣어도 안 넘친다. */
+.rcard .steps{display:flex;flex-direction:column;gap:1.9cqw;position:relative;padding-left:1.2cqw}
+.rcard .steps::before{content:"";position:absolute;left:3.4cqw;top:2.6cqw;bottom:2.6cqw;
+  width:.45cqw;background:#E8DFD4;border-radius:99px}
+.rcard .st{display:flex;align-items:center;gap:2.4cqw;padding:3.2cqw 3.4cqw;
+  border-radius:2.4cqw;background:#F7F2EA;position:relative}
+.rcard .st .sn{flex:0 0 auto;width:5cqw;height:5cqw;border-radius:50%;
+  background:#E5DCD1;color:#7C726A;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:2.6cqw;z-index:1}
+.rcard .st .sl{flex:1 1 auto;min-width:0;font-family:var(--font-display);font-size:3.95cqw;
+  line-height:1.28;color:#4A423C;word-break:keep-all}
+.rcard .st .sg{flex:0 0 auto;font-size:2.5cqw;color:#9A8F86;white-space:nowrap}
+.rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
+.rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
+.rcard .st.hi .sl{color:#D65A34}
+.rcard .st.hi .sg{color:#D65A34}
+/* 아직 안 켜진 칸 — 자리는 잡되 내용은 감춘다 (rows 와 같은 규율) */
+.rcard .st.off{opacity:.28;filter:grayscale(1)}
+
 /* 행 비교 (조건 × 결과) */
-.rcard .rw{display:flex;align-items:center;gap:3cqw;padding:2.8cqw 3.2cqw;border-radius:2.2cqw;background:#F7F2EA}
-.rcard .rw.hi{background:#FDEFE9}
-.rcard .rw .n{font-family:var(--font-display);font-size:5cqw;min-width:13cqw;color:#A79C92}
+/* 🔴 **행은 «조건 → 결과» 두 칸이다** (2026-08-24 재설계 · 사용자 «첫 30초 안에 드러누운
+   아이 … 이 부분 보드에서 너무 오른쪽으로 몰려 있어»).
+   옛 판은 `.n` 이 5cqw 큰 글씨 + `min-width:13cqw` 였다 — «3세»·«0.5~1분» 같은 **짧은
+   라벨**을 전제로 만든 값이다. 문장이 들어오자 라벨이 두 줄로 퍼지고 결과가 좁은 칸에
+   밀려 「떼쓰기 / 시간이 / 더 / 짧았다」 네 줄로 쪼개졌다.
+   → 라벨을 3.5cqw 로 낮추고 두 칸을 **46:54 로 나눠** 각자 제 폭을 갖게 한다.
+     `min-width:0` 이 없으면 flex 아이템이 안 줄어들어 오른쪽으로 계속 밀린다. */
+.rcard .rw{display:flex;align-items:center;gap:2.4cqw;padding:3cqw 3.2cqw;
+  border-radius:2.2cqw;background:#F7F2EA}
+.rcard .rw.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
+/* 🔴 아직 안 켜진 행 — 자리는 잡되 내용은 감춘다 (2026-08-25 · 행 하나씩 켜기).
+   자리를 빼면 카드 높이가 컷마다 달라져 판이 튄다. */
+.rcard .rw.off{opacity:.28;filter:grayscale(1)}
+.rcard .rw.off .n,.rcard .rw.off .m i{color:#B8B0A8}
+.rcard .rw.off .mk{background:#DCD6CF;color:#DCD6CF}
+.rcard .rw .n{font-family:var(--font-display);font-size:3.5cqw;line-height:1.3;
+  flex:1 1 46%;min-width:0;color:#7C726A;word-break:keep-all}
 .rcard .rw.hi .n{color:#D65A34}
-.rcard .rw .m{flex:1;display:flex;flex-direction:column;gap:1.2cqw;font-size:2.7cqw;color:#4A423C}
-.rcard .rw .m i{font-style:normal;display:flex;align-items:center;gap:1.4cqw}
+.rcard .rw .m{flex:1 1 54%;min-width:0;display:flex;flex-direction:column;gap:1.2cqw;
+  font-size:3cqw;line-height:1.3;color:#4A423C;word-break:keep-all}
+.rcard .rw .m i{font-style:normal;display:flex;align-items:flex-start;gap:1.4cqw}
 .rcard .mk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-display);font-size:2.2cqw;color:#fff;flex:0 0 auto;background:#5FA37C}
+  font-family:var(--font-display);font-size:2.2cqw;color:#fff;flex:0 0 auto;background:#5FA37C;
+  margin-top:.35cqw}
 .rcard .mk.no{background:#D08C7A}
 /* 과제 설명 띠 */
 .rcard .task{display:flex;align-items:center;gap:2.2cqw;background:#F4EFE7;border-radius:2cqw;
@@ -522,8 +749,14 @@
 .rcard .task .ar{font-family:var(--font-display);font-size:3.4cqw;color:#B9AEA3}
 .rcard .task p{font-size:2.5cqw;color:#6E665D;line-height:1.45}
 .rcard .task p b{color:#3F3730}
-.rcard .src{margin-top:3.6cqw;padding-top:2.2cqw;border-top:1px solid #EDE6DC;
-  font-size:2.0cqw;color:#AFA69D;line-height:1.45}
+.rcard .src{flex-shrink:0;margin-top:3.2cqw;padding-top:2cqw;border-top:1px solid #EDE6DC;
+  font-size:2.05cqw;color:#AFA69D;line-height:1.45;
+
+  /* 🔴 선생님(.tchr)이 카드 오른쪽 아래 모서리에 겹친다 — 출처가 그 밑에 깔리지
+     않게 오른쪽을 비워 둔다 (2026-08-28 실측: 마지막 줄이 선생님·카드 변에 잘림) */
+  padding-right:16%}
+.rcard .src .rl{font-family:var(--font-display);letter-spacing:.18em;color:#C4BAAE;
+  margin-right:1.4cqw}
 
 /* 🔴 입 모션 프레임 — **입만** 오려낸 투명 프레임이다 (2026-08-22).
    처음엔 선생님을 통째로 얹었더니 실측 diff 가 얼굴이 아니라 **몸 전체**(635,846~1080,1427)
@@ -531,8 +764,53 @@
    그래서 `clip-path` 로 입 자리만 남긴다. 자리는 **이미지 자기 좌표의 %** 라 선생님을
    화면 어디에 놓든 따라간다(레이아웃 값을 두 번 적지 않는다).
    그림자는 끈다 — 오려낸 조각에 그림자가 붙으면 입 둘레가 어두워진다. */
+/* 🔴 3D 흉상으로 바뀌면서 좌표를 다시 잡았다 (2026-08-25 · ADR-0064).
+   옛 값 `inset(43% 38% 48% 45%)` 은 2D 흉상(472×577) 것이다 — 3D 는 785×1197 로
+   프레이밍이 달라 그대로 두면 입이 아니라 턱 아래가 오려진다.
+   지금 값은 **입 블렌딩 타원(중심 388,382 · 반지름 74×54 · 깃털 14px)이 통째로 들어가는**
+   상자다. 상자가 깃털보다 작으면 깃털 바깥 테두리가 잘려 이음매가 다시 생긴다. */
+/* 🔴 썸네일 띠 프레임 (`?ttlband=<cqw>`) — 띠만 남기고 아래는 투명하다.
+   합성이 첫 컷 앞 0.4초에 얹어 «그리드에서만 보이는 큰 띠»를 만든다(템플릿 주석 참조). */
+
+/* 🔴 커버 제목 글자 (`covttl` · 정본 = 위험한물건 편 · 2026-08-27 세션 통일).
+   본문 띠(5.5/11.05cqw)보다 크다 — 커버는 **피드 정지 한 장**이라 잉크가 일이다.
+   폭 여유는 재서 올린 값이다: 13.2cqw 에서 코랄 잉크 688px, 쓸 수 있는 폭 994px
+   (1080 − 좌우 4cqw) → ×1.152 = 793px. */
+
+/* ── 커버 «free» (2026-08-27 세션 통일 · 정본 = 위험한물건 편) ─────────────
+   띠 없이 **표준 제목 구조**를 장면 위에 놓는다. 사용자 정정이 근거다:
+   「우리 릴스 보통 제목 구조처럼 · 상단 저거 없이 · 제목 위치는 옮겨도 되 ·
+    아이 얼굴과 물건이 보이게」.
+   🔴 배경은 «판»이 아니라 **국부 그라디언트**다 — 위아래로 완전히 흐려져 경계가 없고
+   사진을 안 죽이면서 글자만 뜬다. 전면 스크림은 `coverScrim:0`(기본)으로 이미 껐다.
+   🔴 이 편에서 «세로 중앙»을 안 쓰는 이유: 인물도 대개 중앙에 있어 제목과 자리를
+   다툰다. `--cover-ttl-top` 으로 편마다 비켜 앉힌다. */
+.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,44%);left:0;right:0;
+  padding:0 4cqw;background:none;transform:translateY(-50%)}
+.frame.covfree .ttl::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:50%;transform:translateX(-50%);width:100cqw;top:-9cqw;bottom:-9cqw;
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,.52) 26%,
+                             rgba(23,19,31,.52) 74%,rgba(23,19,31,0) 100%)}
+/* 글자 자체를 두껍게 세운다 — 그라디언트가 얇으니 테두리가 일을 한다 */
+.frame.covfree .ttl .lead{text-shadow:0 .25cqw 1.1cqw rgba(23,19,31,.85),
+                                      0 0 .5cqw rgba(23,19,31,.7)}
+.frame.covfree .ttl .main{text-shadow:0 .35cqw 1.6cqw rgba(23,19,31,.9),
+                                      0 0 .6cqw rgba(23,19,31,.75)}
+
+.frame.ttlband{background:none}
+.frame.ttlband .ttl{padding-top:var(--ttl-pad)}
+
 .frame.rc.mouthonly{background:none}
+/* 🔴 입 상자는 **흉상마다 다르다** (2026-08-26 실측 · 사용자 「선생님 입이 안움직이네」).
+   옛 한 줄은 3D 흉상(783×1196) 좌표였는데, 8/25 에 기본이 2D(472×577)로 되돌아가면서
+   그 상자가 입이 아니라 **안경·눈**을 오려냈다. 그래서 m1·m2 가 바이트까지 같게 구워졌고
+   (md5 동일 · 두 편 4장 전부) 오버레이는 정상인데 바뀔 게 없어 입이 멈춰 있었다 —
+   렌더도 게이트도 통과하는 «조용한 실패»다(CLAUDE.md §9).
+   🔴 에셋은 멀쩡했다. 2D teacher-bust-m1/m2 는 x230~276 y262~283 에서 제대로 다르다 —
+      없는 걸 만들 뻔했다가 실측으로 잡았다. 고장난 건 그림이 아니라 **좌표**였다.
+   2D 기본값은 그 실측 영역을 여유 있게 덮는다. 3D 는 `.t3d` 로 옛 값을 유지한다. */
 .frame.rc.mouthonly .tchr{filter:none;clip-path:inset(43% 38% 48% 45%)}
+.frame.rc.mouthonly .tchr.t3d{clip-path:inset(23.2% 34.8% 59.4% 33.9%)}
 
 /* 🔴 CTA 버튼 펄스 조각 (2026-08-22) — 팔로우 버튼만 남기고 나머지는 투명하게 지운다.
    합성이 이 조각을 CTA 위에 주기적으로 얹어 버튼이 «뛰게» 만든다. 카드 자체는
@@ -562,3 +840,62 @@
 .tease .tk{flex:1;height:3.1cqw;background:#F0EAE2;border-radius:99px}
 .tease .tb b{font-family:var(--font-display);font-size:3.8cqw;color:#D65A34;
   min-width:4cqw;text-align:center}
+
+
+/* ── 🔴 커버를 «띠 구조»로 (`meta.coverStyle:"band"` · 2026-08-27) ──────────────
+   사용자 확정: 「cover hook 은 첨부의 장면으로 해서 **제목 크게 딱 뛰게**」.
+   기본 커버(`.frame.v`)는 제목이 세로 중앙이라 장면의 주인공을 덮는다 — 이 편에서
+   상자(치워야 할 물건들)가 가려졌다. 띠로 올리면 장면이 온전하고, 프로필 그리드
+   타일에서도 제목이 위에 서서 크롭을 견딘다.
+   🔴 글자만 키운다 — 본문 띠(11.05cqw)보다 한 단 위로. 커버는 «정지 한 장»이라
+   본문보다 커도 리듬을 안 깨고, 피드에서 0.5초에 읽혀야 한다. */
+/* 🔴 커버 제목을 한 단 더 키운다 (2026-08-27 사용자 「제목을 폰트를 키우고 1cm 올린다」).
+   6.6/13.2 → 7.6/15.2cqw (+15%). 폭 여유는 실측으로 확인했다 — 「위험한 4가지」의
+   코랄 잉크가 13.2cqw 에서 688px 이었고 쓸 수 있는 폭이 994px(1080 − 좌우 4cqw)이라
+   ×1.152 = 793px 로 들어간다. 이 이상 키우면 줄이 넘친다. */
+/* 🔴 **편 단위 배율** (`meta.coverTitleScale` · 2026-08-27 사용자 「폰트 크기를 더 키우고」).
+   기본 1 이라 안 적은 편은 안 움직인다. 앞줄·뒷줄에 **같이** 걸린다 — 손잡이를 둘로 두면
+   다음 사람이 한쪽만 만져서 앞뒤 비율이 깨진다.
+   🔴 언제 키울 수 있나: 앞줄을 `//` 로 **두 줄**로 쓴 편이다. 한 줄일 때의 상한은
+   위 문단대로 폭이 정한다(994px). 두 줄이면 제일 긴 줄만 그 폭을 지키면 된다 —
+   배터리 실측: 「에너지 배터리는」 7자가 9.1cqw(98px)에서 715px 이라 ×1.2 가 들어간다. */
+/* 🔴 앞줄 «색»은 편이 정한다 (`meta.coverLeadInk` · 2026-08-27 사용자 「주황색이나
+   하얀색 섞어서, 상황에 따라 유동적으로 바꿀게」). 사진 위 글자라 어느 색이 사는지는
+   그 사진이 정한다 — 규칙으로 못 박을 자리다. 안 적으면 금색(정본). */
+/* 🔴 **앞줄만 키우는 손잡이** (`meta.coverLeadScale` · 2026-08-27 사용자 「앞줄을
+   하얀색으로 바꾸고 폰트 사이즈 하나만 더 키워줘」 — 두 편 다 앞줄만 지목했다).
+   위 `coverTitleScale` 은 앞뒤를 같이 키우는데, 그게 **못 쓰이는 자리가 있다**:
+   「말썽인 줄 알았던//아이 행동 ==4가지==」는 뒷줄이 이미 폭 상한(994px)에 붙어 있어
+   같이 키우면 줄이 넘친다. 앞줄만 남는 여유(525px)를 쓰는 게 유일한 길이다.
+   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭). 안 적으면 1 이라 재고 편은 안 움직인다.
+   (PR #67 · fix/cover-lead-ink-scale 과 동일 내용 — 같은 줄 같은 변경이라 머지에서 안 겹친다) */
+.frame.covttl .ttl .lead{
+  font-size:calc(7.6cqw * var(--cover-ttl-scale,1) * var(--cover-lead-scale,1));
+  color:var(--cover-lead-ink,var(--reel-ttl-lead))}
+.frame.covttl .ttl .main{font-size:calc(15.2cqw * var(--cover-ttl-scale,1));letter-spacing:-.03em}
+.frame.covttl .ttl .main:only-child{font-size:calc(15.9cqw * var(--cover-ttl-scale,1))}
+
+
+/* ── 🔴 커버: 띠 없이 장면 위에 제목 (`meta.coverStyle:"free"` · 2026-08-27) ──────
+   사용자 정정: 「우리 릴스 보통 제목 구조처럼 · **상단 저거 없이** · 제목 위치는 옮겨도 되 ·
+   아이 얼굴과 물건이 보이게 하고 **물건 박스에 제목**을 두면 되잖아」.
+   `band` 커버는 불투명 띠가 상단을 먹어 장면을 잘랐다. 여기서는 띠를 없애고 글자를
+   `--cover-ttl-top` 자리로 옮긴다 — 얼굴은 위, 물건은 글자 뒤/아래로 다 보인다.
+   🔴 배경은 «판»이 아니라 **국부 그라디언트**다. 위아래로 완전히 흐려져 경계가 없고,
+   사진을 죽이지 않으면서 글자만 뜬다. 전면 스크림은 이미 `coverScrim:0` 으로 껐다. */
+.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,44%);left:0;right:0;
+  padding:0 4cqw;background:none;transform:translateY(-50%)}
+/* 🔴 **편 단위로 끌 수 있다** (`meta.coverTitleVeil` 0~1 · 2026-08-27 사용자
+   「뒤에 검은 색깔 배경 채워져 있는 거 없애」). 기본 .52 는 그대로다.
+   왜 필요한가: 이 한 겹은 어둡고 복잡한 그림에서는 «안 보이는 도움»인데, 밝고 조용한
+   그림(내사람 — 크림색 현관 벽)에서는 **가로로 뜬 검은 띠**로 읽힌다. 커버는 정지
+   한 장이라 그 띠가 그대로 인상이 된다. 0 이면 가독은 글자 테두리가 진다(아래 두 줄). */
+.frame.covfree .ttl::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:50%;transform:translateX(-50%);width:100cqw;top:-9cqw;bottom:-9cqw;
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,var(--cover-ttl-veil,.52)) 26%,
+                             rgba(23,19,31,var(--cover-ttl-veil,.52)) 74%,rgba(23,19,31,0) 100%)}
+/* 글자 자체를 두껍게 세운다 — 그라디언트가 얇으니 테두리가 일을 한다 */
+.frame.covfree .ttl .lead{text-shadow:0 .25cqw 1.1cqw rgba(23,19,31,.85),
+                                      0 0 .5cqw rgba(23,19,31,.7)}
+.frame.covfree .ttl .main{text-shadow:0 .35cqw 1.6cqw rgba(23,19,31,.9),
+                                      0 0 .6cqw rgba(23,19,31,.75)}

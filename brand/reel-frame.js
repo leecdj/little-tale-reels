@@ -1,3 +1,9 @@
+/* 🔴 화면에 그리는 글에서 **따옴표를 뺀다** (2026-08-27). 표시 폰트(Jua)의 따옴표는
+   얇고 곧은 막대라 둥근 한글 옆에서 «서체가 바뀐 것»으로 읽힌다. 대본에는 남는다 —
+   계약(S61)이 «실제로 한 말인가»를 따옴표로 보기 때문이다. 표시할 때만 뺀다. */
+function noQuotes(t) { return String(t == null ? "" : t)
+  .replace(/[\u201c\u201d\u2018\u2019"'\u00ab\u00bb]/g, ""); }
+
 /* 🔴 프레임 템플릿 **공용** 스크립트 — brand/templates/reel-frame.html(실물)과
    storyboard.html(미리보기)이 **같은 파일**을 읽는다.
 
@@ -48,10 +54,27 @@ function buildListPanel(ranked, meta, cur, full, esc) {
    🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
 function buildTitle(m, esc) {
   if (!m || !m.title) return "";
-  var parts = esc(m.title).split("//").map(function (x) { return x.trim(); })
-                          .filter(function (x) { return x; });
+  /* 🔴 `==강조==` 를 연다 (2026-08-24 사용자 «3가지는 강조되도록 주황색으로»).
+     자막의 부분 개방(ADR-0034 ④)과 같은 표시·같은 색이고 바뀌는 건 **색 하나**다.
+     `esc()` 를 **먼저** 걸고 나서 치환한다 — 순서를 바꾸면 주입이 열린다. */
+  var t = esc(m.title).replace(/==([^=]+)==/g, "<em>$1</em>");
+  /* 🔴 제목 속 따옴표는 **둥근 폰트로 갈아 끼운다** (2026-08-28 · ADR-0129).
+     사용자 확정 제목(「"유치원 가기 싫어!"」)에 따옴표가 들어왔는데, Jua 의 따옴표는
+     폭 17~48px 얇은 막대라 큰 글자 옆에서 «폰트가 깨진 것»으로 읽힌다(S68 실측).
+     글자를 빼는 게 아니라 **그 글자만** Gowun Dodum(본문 폰트)으로 그린다 —
+     짝은 “ ” 로 바꿔 여닫이가 보이게 한다. esc() 뒤라 주입은 안 열린다. */
+  t = t.replace(/"([^"]*)"/g, "“$1”")
+       .replace(/[“”]/g, '<span class="qg">$&</span>');
+  var parts = t.split("//").map(function (x) { return x.trim(); })
+               .filter(function (x) { return x; });
   var main = parts.pop();
-  var lead = parts.length ? '<span class="lead">' + parts.join(" ") + "</span>" : "";
+  /* 🔴 앞줄이 **두 줄일 수 있다** (2026-08-27 · 배터리 커버). `//` 조각이 셋이면
+     앞의 둘이 앞줄 두 줄이 된다. 본문 띠에서는 이런 일이 없다 — `S20` 이 «제목은
+     두 줄»을 기계로 강제하므로 조각이 항상 둘이고, 그때 이 join 은 아무것도 안 한다.
+     🔴 즉 **재고 편은 1픽셀도 안 움직인다.** 셋으로 쓸 수 있는 자리는 계약이 없는
+     `meta.coverTitle`(커버 전용)뿐이다 — 커버는 피드에서 «정지 한 장»이라 본문 띠의
+     높이 계약(399/481px)을 안 진다. */
+  var lead = parts.length ? '<span class="lead">' + parts.join("<br>") + "</span>" : "";
   return '<div class="ttl">' + lead + '<span class="main">' + main + "</span></div>";
 }
 
@@ -90,10 +113,23 @@ function buildResearchTeaser(R, esc) {
   return '<div class="tease">' + bars + "</div>";
 }
 
-function buildResearchCard(R, esc, first) {
+/* 🔴 **인자 넷째·다섯째는 서로 다른 세션이 같은 날 같은 문제에 붙인 답이다** (2026-08-25).
+   둘 다 「연구 카드가 정지 화면이다」를 풀지만 **다루는 데이터가 다르다**:
+     `step` (ADR-0059 계열 · 먼저 심음) — `R.rows` 를 컷마다 한 행씩 켠다
+     `fill` (ADR-0065)                  — `R.bars` 를 0.36초에 차오르게 한다
+   카드는 `rows` 형이거나 `bars` 형이라 한 편에서 둘이 같이 도는 일이 없다.
+   🔴 순서를 바꾸지 않는다 — `step` 이 먼저 머지됐고 부르는 쪽이 이미 넷째로 넘긴다
+   (CLAUDE.md §커밋 위생 5 「먼저 심은 쪽을 살린다」). */
+function buildResearchCard(R, esc, first, step, fill, teacher) {
   if (!R) return "";
+  /* 🔴 라벨 키가 **둘로 갈려 있었다** (2026-08-27 사용자 「뭐가 168명이고 뭘 5년 했는지
+     보드에 정보가 더 보여야 해」). 읽는 쪽은 `t.l` 인데 최근 세 편이 `t.k` 로 썼고,
+     그래서 **숫자만 뜨고 라벨이 통째로 비어 있었다** — 「168명」이 무엇의 168명인지
+     화면에 없었다. 터지지도 않고 게이트도 통과했다(CLAUDE.md §9 그 자리다).
+     리더가 둘 다 받게 한다. 계약(check-storyboard S60-t)이 «라벨이 아예 없는» 칸을 막는다. */
   var tiles = (R.tiles || []).map(function (t) {
-    return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(t.l) + "</i></div>";
+    var lab = (t.l != null && t.l !== "") ? t.l : (t.k != null ? t.k : "");
+    return '<div class="tile"><b>' + esc(t.v) + "</b><i>" + esc(lab) + "</i></div>";
   }).join("");
   var task = R.task
     ? '<div class="task"><div class="chips"><div class="chip">' + esc(R.task.a || "") +
@@ -101,38 +137,96 @@ function buildResearchCard(R, esc, first) {
       "<p>" + esc(R.task.text || "").replace(/\*(.+?)\*/g, "<b>$1</b>").replace(/\n/g, "<br>") +
       "</p></div>"
     : "";
+  /* 🔴 **막대가 차오른다** (2026-08-25 · ADR-0065). `fill` 은 0~1 이고 기본은 1 이다.
+     왜: 연구 컷은 4~5초를 **한 장의 정지 화면**으로 버틴다 — 편에서 제일 안 움직이는
+     자리다. 레퍼런스(@benchmark_v)는 그 시간을 사람의 미세한 움직임으로 메우는데
+     우리에겐 그게 없다. 그래서 «답이 도착하는 순간»을 그림으로 만든다.
+     🔴 장식이 아니라 **의미**다 — 막대가 차는 동안 숫자도 같이 올라간다. 숫자만 있고
+     막대가 멈춰 있으면 둘이 다른 말을 한다.
+     🔴 `val` 이 숫자로 안 읽히면 **건드리지 않는다**(「현장 관찰」 같은 값이 있다). */
+  var _f = (typeof fill === "number" && fill >= 0 && fill < 1) ? fill : 1;
+  var _scale = function (s) {
+    var m = String(s == null ? "" : s).match(/^\s*(\d+(?:\.(\d+))?)/);
+    if (!m || _f === 1) return s;
+    var dec = m[2] ? m[2].length : 0;
+    return String(s).replace(m[1], (parseFloat(m[1]) * _f).toFixed(dec));
+  };
   var bars = (R.bars || []).map(function (b) {
     return '<div class="bar' + (b.tone === "mute" ? " mute" : "") + '"><div class="hd">' +
       '<span class="nm">' + esc(b.name) + " <i>" + esc(b.note || "") + "</i></span>" +
-      '<span class="vl">' + esc(b.val) + "</span></div>" +
-      '<div class="track"><em style="width:' + (Number(b.pct) || 0) + '%"></em></div></div>';
+      '<span class="vl">' + esc(_scale(b.val)) + "</span></div>" +
+      '<div class="track"><em style="width:' + ((Number(b.pct) || 0) * _f) + '%"></em></div></div>';
   }).join("");
-  var rws = (R.rows || []).map(function (r) {
-    return '<div class="rw' + (r.hi ? " hi" : "") + '"><div class="n">' + esc(r.n) + '</div><div class="m">' +
+  /* 🔴 연구 카드가 **컷마다 한 행씩 켜진다** (2026-08-25 · 울컥하는순간 편 사용자 반려
+     「보드가 비워져 있잖아」 → 채운 뒤엔 「8.9초 동안 화면이 안 바뀐다」). 행을 한 번에 다
+     그리면 연구 구간 내내 화면이 정지다 — 자막만 바뀐다. `step` 이 오면 그 수만큼만 켠다.
+     🔴 `step` 이 없으면(undefined) **전부 켠다** — 기존 편은 동작이 안 바뀐다. */
+  var _rows = R.rows || [];
+  var _shown = (typeof step === "number" && step >= 0)
+    ? Math.min(step + 1, _rows.length) : _rows.length;
+  var rws = _rows.map(function (r, ri) {
+    var _off = ri >= _shown;
+    var _hi = _off ? false : (typeof step === "number" ? ri === _shown - 1 : r.hi);
+    return '<div class="rw' + (_hi ? " hi" : "") + (_off ? " off" : "") + '"><div class="n">' + esc(noQuotes(r.n)) + '</div><div class="m">' +
       (r.items || []).map(function (it) {
         return "<i><span class=\"mk" + (it.ok ? "" : " no") + "\">" + (it.ok ? "O" : "X") +
-               "</span>" + esc(it.t) + "</i>";
+               "</span>" + esc(noQuotes(it.t)) + "</i>";
       }).join("") + "</div></div>";
   }).join("");
+  /* 🔴 **사다리(`steps`)** — 「단계가 순서대로 있다」를 보여주는 카드 (2026-08-26 사용자
+     「연구 보드 사이징이 이상해 … 직관적으로 개선해」).
+     `rows`(조건 → 결과 두 칸)로 사다리를 그렸더니 같은 세 항목이 행마다 반복돼
+     4행 × 3줄 = **12줄**이 되고 카드 밖으로 넘쳤다. 표가 아니라 **계단**인 자료다.
+     🔴 `rows`·`bars` 는 손대지 않는다 — 이미 나간 편 셋이 그 모양으로 서 있다.
+     행 하나씩 켜기(`step`)는 `rows` 와 같은 규칙을 쓴다. */
+  var _steps = R.steps || [];
+  var _sshown = (typeof step === "number" && step >= 0)
+    ? Math.min(step + 1, _steps.length) : _steps.length;
+  var stp = _steps.map(function (s, si) {
+    var _off = si >= _sshown;
+    var _hi = _off ? false : (typeof step === "number" ? si === _sshown - 1 : s.hi);
+    return '<div class="st' + (_hi ? " hi" : "") + (_off ? " off" : "") + '">' +
+      '<span class="sn">' + (si + 1) + "</span>" +
+      '<span class="sl">' + esc(s.t) + "</span>" +
+      (s.tag ? '<span class="sg">' + esc(s.tag) + "</span>" : "") + "</div>";
+  }).join("");
+  if (stp) stp = '<div class="steps">' + stp + "</div>";
+
   /* 🔴 선생님은 카드와 **한 몸**으로 나간다 — 연구 컷에만 있고 다른 컷엔 없다.
-     라벨(「이야기 선생님」)은 **첫 연구 컷에만** 붙인다. 여섯 컷 내내 떠 있으면
+     라벨(「연구 선생님」)은 **첫 연구 컷에만** 붙인다. 여섯 컷 내내 떠 있으면
      소개가 아니라 잡음이다. 호칭은 이 한 줄로 고정한다(brand/assets/character/README.md)
-     — 편마다 바뀌면 같은 인물로 안 읽히고, 자격(전문가·상담사)은 쓰지 않는다. */
+     — 편마다 바뀌면 같은 인물로 안 읽힌다.
+     🔴 「이야기」가 아니라 「연구」다 (2026-08-25 · ADR-0063). 이 사람이 하는 일은
+     이야기가 아니라 **남이 쓴 연구를 대신 읽어주는 것**이고, 바로 위 카드에 저널명과
+     인용이 떠 있는데 라벨만 「이야기」라고 말하고 있었다.
+     🔴 자격·경력·기관은 여전히 안 쓴다(「전문가·상담사·10년 경력」). 「선생님」은
+     한국어의 존칭 호칭으로 남기고, 권위는 라벨이 아니라 **카드의 출처**가 든다. */
+  /* 🔴 학술 지면의 문법 (2026-08-28 사용자 «지어내진 않더라도 더 연구처럼 보이게» ·
+     ADR-0120): FIGURE 라벨과 REF. 표기는 «우리 지면의 번호 매김»이라 지어내는 값이
+     아니다 — 수치·표본은 여전히 meta.research(EXTERNAL-FACTS 적재분)만 쓴다. */
+  var fig = (bars || rws || stp) ? '<div class="fig"><span>FIGURE 1</span></div>' : "";
   return '<div class="rcard"><div class="rcin">' +
     '<div class="jr"><b></b><span>' + esc(R.journal || "") + "</span></div>" +
     '<div class="q">' + esc(R.q || "").replace(/\n/g, "<br>") + "</div>" +
-    (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task +
-    '<div class="body">' + bars + rws + "</div>" +
-    '<div class="src">' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
-        /* 🔴 **원래 2D 흉상으로 되돌린다** (2026-08-25 사용자 지시 「우리가 쓰던 선생님
-       에셋으로」). ADR-0050 으로 3D 흉상을 만들어 끼웠는데 사용자가 원래 것을 골랐다.
-       근거 둘: ① **입 모션 자산(`teacher-bust-m1|m2.png`)이 이 2D 흉상 것**이라 짝이
-       맞는다 — 3D 로 가려면 입 모양 2장을 새로 만들어야 하고 자리도 다시 맞춰야 한다
-       ② 연구 카드는 **카드 안**이라 장면과 분리돼 있다 — 장면 화풍(3D)과 나란히 놓이는
-       게 아니라 판 위에 얹히므로 «합성»으로 안 읽힌다.
-       3D 흉상은 `3d/teacher-bust.png` 에 남겨 둔다 — 입 모션까지 만들 때 쓴다. */
-    '<img class="tchr" src="../assets/character/teacher-bust.png" alt="">' +
-    (first ? '<div class="tlab">이야기 선생님</div>' : "");
+    (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task + fig +
+    '<div class="body">' + bars + rws + stp + "</div>" +
+    '<div class="src"><span class="rl">REF.</span>' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
+        /* 🔴 **3D 흉상으로 간다** (2026-08-25 사용자 확정 · ADR-0064).
+       오전에 3D 를 끼웠다가 2D 로 되돌린 적이 있다. 되돌린 이유는 «화풍»이 아니라
+       **그 3D 가 마음에 안 들어서**였다(사용자 정정). 다시 구우면서 세 가지를 고쳤다:
+       ① 안경을 되살렸다 — 2D 원본엔 검은 뿔테가 있는데 3D 판에서 빠져 **인물이 갈려
+          있었다**(3D 를 만들 때 규격 «글자»를 따랐고 실제 에셋은 안경을 쓰고 있었다)
+       ② 표정을 데웠다 — 다문 입·각진 어깨 → 눈웃음·이가 살짝 보이는 미소·내린 어깨
+       ③ 입 모션 2장을 3D 로 새로 만들었다(`3d/teacher-bust-m1|m2.png`)
+       🔴 입 모션은 **오프라인에서 갈아끼운다** — 생성본 두 장을 그대로 쓰면 피부 톤이
+          미세하게 달라 오려 붙인 사각형이 그대로 보인다(실측: 테두리 색차 45~67/765).
+          그래서 «원본 + 입 부분만 깃털 블렌딩»으로 구워, **상자 밖 픽셀이 원본과 완전히
+          같다.** 그러면 CSS 가 어떤 사각형을 오려도 이음매가 없다. 만드는 법은 ADR-0064. */
+    /* 🔴 기본은 **원래(2D) 선생님**이다 (2026-08-25 사용자 «3d 말고 원래 선생님을 쓰자»).
+   3D(ADR-0064)는 편이 meta.teacher:"3d" 로 고를 때만 쓴다 — 같은 날 승인된 두 결정이
+   부딪혀서, 나중 지시를 기본으로 두고 앞 결정을 옵트인으로 남긴다. */
+    `<img class="tchr" src="../assets/character/${teacher === "3d" ? "3d/" : ""}teacher-bust.png" alt="">` +
+    (first ? '<div class="tlab">연구 선생님</div>' : "");
 }
 
 /* 연구 카드가 상자를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-22 · ADR-0043).
@@ -154,5 +248,23 @@ function fitCards(root) {
       inner.style.transform = "scale(" + k + ")";
     }
     if (k < 1) card.setAttribute("data-fit", k.toFixed(2));
+  });
+}
+
+/* 🔴 제목 줄이 띠를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-28 · ADR-0129).
+   사용자 확정 제목이 뒷줄 14~16자로 들어왔다 — 고정 11.05cqw 는 10자 상한의 값이라
+   그대로 두면 줄바꿈·잘림이 난다. fitCards 와 같은 사상: 넘치는 동안만 줄이고,
+   안 넘치면 1픽셀도 안 움직인다(재고 편 불변). 줄 단위로 재므로 앞줄·뒷줄이
+   따로 줄어든다. 하한 50% — 그 밑은 «크고 흰 훅»이 아니다(S20 이 그 앞에서 막는다). */
+function fitTitle(root) {
+  (root || document).querySelectorAll(".ttl .lead, .ttl .main").forEach(function (el) {
+    var base = parseFloat(getComputedStyle(el).fontSize);
+    if (!base) return;
+    var k = 1;
+    for (var i = 0; i < 20 && el.scrollWidth > el.clientWidth + 1 && k > 0.50; i++) {
+      k -= 0.03;
+      el.style.fontSize = (base * k) + "px";
+    }
+    if (k < 1) el.setAttribute("data-fit", k.toFixed(2));
   });
 }

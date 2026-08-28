@@ -15,15 +15,30 @@
 #
 # 전제(.env): BUFFER_API_KEY, R2_* 5종. 채널은 BUFFER_CHANNEL_ID 로 고정하거나 자동 조회.
 set -euo pipefail
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+# 🔴 **경로를 `$0` 에서 뽑으면 안 된다** (2026-08-27 실측 — 렌더가 이것 때문에 죽었다).
+#    아래 «실행 중 편집 방어»가 자기를 `$TMPDIR` 로 복사해 `exec` 하므로, 두 번째 패스에서는
+#    `$0` 가 임시본이고 `dirname "$0"` 는 `$TMPDIR` 다 — `halt.sh` 가 거기 있을 리 없다.
+#    그러면 `|| exit 3` 이 물려 **정지 신호와 무관하게 항상 exit 3** 이 된다.
+#    CLAUDE.md §8: 「안전한 척만 하는 가드는 없는 가드보다 나쁘다」 — 정확히 그 상태였다.
+"${LT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}/scripts/halt.sh" check publish || exit 3
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="https://api.buffer.com"
 
-DIR=""; AT=""; DRY=0; CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
+DIR=""; AT=""; DRY=0; THUMB=""; CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --at) AT="${2:?--at 에는 ISO8601 UTC 가 필요합니다 (예: 2026-08-19T10:00:00.000Z)}"; shift 2 ;;
     --channel) CHANNEL_ID="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
+    # 🔴 --thumb 는 **막혔다** (2026-08-26 00:1x 실측). 스키마에 VideoAssetInput.thumbnailUrl
+    #    이 «있지만» createPost 가 거절한다: 「social networks do not accept custom video
+    #    thumbnail images … set metadata.thumbnailOffset (IG·TikTok·Pinterest only)」.
+    #    → 커버는 영상 «속» 프레임이어야 한다. 그래서 커버를 영상 머리 0.4초로 붙이고
+    #    BUFFER_THUMBNAIL_MS=200(커버 한가운데)으로 오프셋을 잡는다 (2026-08-26 사용자
+    #    확정 「영상 머리에 커버 0.4초」· EXTERNAL-FACTS 그리드 크롭 행).
+    --thumb) echo "❌ --thumb 는 폐기됐다 — Buffer 가 thumbnailUrl 을 거절한다 (위 주석). 커버는 영상 머리 0.4초 + BUFFER_THUMBNAIL_MS=200 으로 넣어라"; exit 1 ;;
     --dry-run) DRY=1; shift ;;
     -*) echo "❌ 모르는 옵션: $1"; exit 1 ;;
     *) DIR="$1"; shift ;;

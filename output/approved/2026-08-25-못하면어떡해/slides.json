@@ -1,0 +1,131 @@
+[
+  {
+    "type": "scene",
+    "img": "/assets/dream-01.png",
+    "hook_type": "대사 인용형",
+    "lines": [
+      {
+        "at": "tl",
+        "who": "lead",
+        "text": "“아빠, 나 커서\n하고 싶은 거\n못하면 어떡해?”",
+        "top": "448px"
+      }
+    ],
+    "imgPrompt": "A wide night meadow high in the mountains, deep dark navy sky full of faint stars — the moon is only a SMALL dim glow tucked into the FAR UPPER RIGHT corner. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots and her dad lie on their backs side by side in the deep grass, heads close together in the LOWER RIGHT area of the frame, both gazing up with soft wondering smiles; Milli tips her head slightly toward her dad. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS. Low three-quarter angle, tall grass brushing the bottom edge.\n\nKEEP CLEAR: the TOP HALF of the picture on the LEFT and CENTER must be only dark night sky and distant mountain ridges — no moon, no face, no hand, no object there. Both people lie across the lower half.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-02.png",
+    "lines": [
+      {
+        "at": "tl",
+        "text": "“진짜 못하는 날도 있을 거야.\n한 번이 아니라 여러 번.\n아빠도 그랬거든.”"
+      }
+    ],
+    "imgPrompt": "Close top-down view of Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots and Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS lying side by side in deep moonlit grass, seen from above at a three-quarter angle. Dad lies on his side with his head propped on one hand, turned toward Milli, speaking gently with a soft reassuring smile and warm eyes. Milli lies on her back beside him, looking up into his face, listening with a small unsure smile, eyebrows slightly raised with worry. Their heads are close together in the LOWER LEFT of the frame, bodies angled toward the lower right corner. Only grass around them, no sky visible.\n\nKEEP CLEAR: the TOP 35% of the picture and the RIGHT third must be only dark moonlit grass — no face, no hand, no object there. Both faces stay in the lower-left half.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-03.png",
+    "lines": [
+      {
+        "at": "ml",
+        "who": "kid",
+        "top": "34%",
+        "text": "“아빠도?\n진짜로?”"
+      },
+      {
+        "at": "t",
+        "text": "“많지, 지금도 있어.\n그때마다 하나씩 배웠어.\n그래서 지금은 할 줄 아는 게 많아.”"
+      }
+    ],
+    "foot": "부모와 아이를 함께 조사한 연구가 있어요. 부모가 해주는 조언보다 부모가 실패했을 때 보이는 모습이 아이가 실패를 어떻게 받아들이는지와 더 관련 있었어요 (Haimovitz·Dweck, 2016).",
+    "imgPrompt": "Same close top-down view: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots and Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS lying side by side in deep moonlit grass. Now Milli props herself up slightly on her elbows, mouth open wide in astonishment, eyebrows shot up, staring at her dad in disbelief. Dad still lies on his side with his head propped on one hand, giving her a gentle, slightly sheepish smile, eyes soft and honest. Their heads are in the LOWER LEFT of the frame. Only grass around them, no sky visible.\n\nKEEP CLEAR: the TOP 40% of the picture must be only dark moonlit grass — no face, no hand, no object there. Both faces stay in the lower half.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene",
+    "footStyle": "card"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-04.png",
+    "lines": [
+      {
+        "at": "tl",
+        "who": "kid",
+        "text": "“그래도 무서워…\n계속 계속 못하면?”"
+      },
+      {
+        "at": "br",
+        "text": "“그럼 질문을 바꿔 보자.\n만약에… 네가 해내면?”"
+      }
+    ],
+    "imgPrompt": "A wide night valley: snow-capped mountains, a glowing moon behind thin clouds, a luminous green meadow. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots sits in the grass hugging her knees to her chest, chin tucked, looking down and to the side with a worried, scared face — eyebrows tilted up, small tight mouth. Beside her Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS lies back in the grass propped on one elbow, head tilted up to the sky, speaking calmly with a quiet knowing smile. The two figures sit in the CENTER of the frame at mid-height, small enough that the valley feels vast.\n\nKEEP CLEAR: the TOP LEFT quarter must be only sky and distant ridges, and the BOTTOM 20% must be only foreground grass — no face, no hand, no object in those areas.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-05.png",
+    "lines": [
+      {
+        "at": "ml",
+        "who": "kid",
+        "text": "“…그건 왜 물어봐?”",
+        "top": "58%"
+      },
+      {
+        "at": "bl",
+        "maxWidth": "720px",
+        "text": "“아까부터 못하는 것만 상상했잖아.\n제일 잘되는 쪽은\n아직 상상 안 해 봤어.”"
+      }
+    ],
+    "imgPrompt": "Seen from behind: Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots and Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS sit together in the night meadow in the BOTTOM RIGHT CORNER of the frame, backs to us, small — every part of them fully inside the frame with margin below. Dad points up at the sky; Milli looks up amazed, her open-mouth smile showing in profile. The starry sky holds a glowing dreamlike montage swirling out of stardust: the SAME girl imagined as grown versions of herself — a firefighter in a red helmet, an astronaut floating near a ringed planet, a doctor in a white coat with a stethoscope, a scientist holding a glowing green flask, a pilot in a captain cap, a musician strumming a guitar. Each dream version keeps her SHORT CURLY AUBURN hair and rosy cheeks, painted in silvery moonlit tones inside the cloud of stars.\n\nKEEP CLEAR (strict): the TOP 8% of the picture is only sky and stardust — no face there. The ENTIRE montage sits between 8% and 42% of the height, complete with every head fully visible. From 45% down, the LEFT two-thirds is only quiet sky, distant ridge and empty moonlit grass — no dream figure, no star cluster, no face, no hand there. The two seated figures stay entirely inside the bottom-right quarter, fully visible.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-06.png",
+    "lines": [
+      {
+        "at": "b",
+        "text": "“못하는 것도 아직 상상이고\n해내는 것도 아직 상상이야.”"
+      }
+    ],
+    "imgPrompt": "The night meadow with snow-capped mountains and a glowing full moon high in the upper right sky. Two small shooting stars streak down the upper left sky side by side leaving golden sparkling trails. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots sits cross-legged in the grass on the left, hands on her ankles, beaming up at the sky with a bright hopeful smile. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS sits on the right facing her, one knee up with his arm resting on it, looking up at the shooting stars with a calm happy smile. Both figures are SMALL and sit HIGH in the frame: every part of both bodies — boots, hands, knees — stays completely ABOVE the 62% height line.\n\nKEEP CLEAR (strict): the BOTTOM 35% of the picture is ONLY empty moonlit meadow grass fading darker toward the bottom edge — no person, no boot, no hand, no object below the 65% line.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 9:16 · 배경: scene"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-07.png",
+    "lines": [
+      {
+        "at": "bl",
+        "who": "kid",
+        "text": "“해내다가 중간에\n넘어지면?”"
+      },
+      {
+        "at": "br",
+        "text": "“일어나서 또 하면 되지.\n멋진 건 안 넘어지는 게 아니라\n무서워도 해 보는 거야.”"
+      }
+    ],
+    "imgPrompt": "Night meadow under the glowing moon; two small golden shooting stars fall close overhead with sparkling trails. Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots leaps into the air with both arms stretched high toward the falling stars, mouth open in a joyful laugh, eyes shining, red rain boots kicking mid-air. Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS sits in the grass just behind her, leaning forward with both arms open wide, ready to catch her, laughing warmly up at her. Both figures in the CENTER of the frame at mid-height.\n\nKEEP CLEAR: the BOTTOM 22% must be only foreground grass — no face, no boot, no hand there.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/dream-08.png",
+    "lines": [
+      {
+        "at": "t",
+        "text": "“아빠가 제일 아쉬운 건\n하고 싶었는데 못한 게 아니라\n무서워서 시작도 안 해 본 거야.\n\n그러니까 제일 잘되는 쪽도\n한 번은 상상해 보자.”"
+      }
+    ],
+    "foot": "아이가 걱정을 말하면, “잘되면 어떻게 될까?” 좋은 결과도 같이 상상해 보세요. 걱정을 다른 방향으로 생각해 보는 연습이 불안한 아이들의 불안을 실제로 낮췄어요. (Carthy 외, 2010)",
+    "imgPrompt": "Seen fully from behind: Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS sits in the meadow with Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots close at his side, his arm wrapped around her small shoulders, both gazing out at a vast starry night sky over moonlit snow-capped mountains. Only the backs of their heads and shoulders show — Milli's short curly auburn hair and yellow raincoat hood, Dad's dark hair and light blue sweater. The two figures sit in the LOWER CENTER of the frame; tall grass rises around them catching pale moonlight. Quiet, vast, tender.\n\nKEEP CLEAR: the TOP 45% must be only starry sky, faint stars and distant ridges — nothing else there.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 4:5 · 배경: scene",
+    "footStyle": "card"
+  },
+  {
+    "type": "cta",
+    "img": "/assets/dream-09-cta.png",
+    "title": "못하면 어떡하냐고 묻던 밤",
+    "promise": "그럴 때 해줄 대답을\n[[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "동화를 읽는 아이에서 만드는 아이로, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+    "variant": "V1",
+    "cta_promise": "regular",
+    "imgPrompt": "Side view, night meadow path under a starry sky and glowing moon: Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and BROWN LOAFERS and Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots walk home together through the tall grass holding hands. Milli skips a little mid-step, looking up at her dad with a huge happy grin; in her other hand she holds up one small glowing golden star like a lantern, its light warming both faces. Dad looks down at her with a proud tender smile. Both full figures visible, walking toward the right, placed across the middle of the frame with clear margin above their heads.\n\n--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/dad-cut.png · 비율: 16:9 · 배경: scene"
+  }
+]

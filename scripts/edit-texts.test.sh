@@ -48,7 +48,12 @@ echo "▶ edit-texts.py — 텍스트 시트 왕복"
 D="$(mk basic)"
 t "시트를 뽑는다"          "$(ex "$D")"                          "texts.edit.txt · 항목"
 t "자막 KEY 가 들어간다"    "$(cat "$D/texts.edit.txt")"          "^cut0 *= 나 아까 엄마한테"
-t "폭을 같이 찍는다"        "$(cat "$D/texts.edit.txt")"          "폭 13.4/19.0"
+# 🔴 한계를 **계약에서 읽는다** (2026-08-25). 「19.0」이 박혀 있었는데 ADR-0061 §3 이
+#    자막 폭 상한을 13.5→27 로 열자 이 기대값만 옛 숫자로 남아 실패했다. 이 파일은
+#    `edit-texts.py` 가 `cs.CAP_WIDTH_MAX` 를 찍는 걸 확인하는 자리지 숫자를 외우는 자리가 아니다.
+CAPW="$(sed -n 's/^CAP_WIDTH_MAX = \([0-9.]*\).*/\1/p' scripts/check-storyboard.py)"
+[ -n "$CAPW" ] || { echo "❌ check-storyboard.py 에서 CAP_WIDTH_MAX 를 못 읽었다"; exit 1; }
+t "폭을 같이 찍는다"        "$(cat "$D/texts.edit.txt")"          "폭 13.4/$CAPW"
 t "착지·CTA 도 들어간다"    "$(cat "$D/texts.edit.txt")"          "^takeaway = 혼낸 뒤"
 t "첫 댓글 질문도 들어간다" "$(cat "$D/texts.edit.txt")"          "^ask = 혼난 뒤"
 

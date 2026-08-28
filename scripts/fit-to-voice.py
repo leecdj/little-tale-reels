@@ -44,6 +44,18 @@ import sys
 # 🔴 이 값을 고치면 **네 곳이 같이** 움직인다: 여기 · gen-voice-onetake.py ·
 #    compose-reel-v2.sh · ship-check.sh. 한쪽만 고치면 검사가 거짓말한다.
 GAP = 0.12
+# 🔴 **쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다** (2026-08-24 · ADR-0057).
+#    `gen-voice-onetake.py` 가 `voice/.gaps.json` 에 줄별 실측 간격을 남긴다.
+#    없으면 GAP 으로 떨어진다(옛 동작). 문장 한가운데서 끊긴 줄은 실측이 0 에 가까워
+#    두 조각이 이어 들리고, 어절 끝에서 끊긴 줄은 화자가 쉰 만큼 그대로 쉰다.
+# 🔴 상한 0.40 → 0.18 (2026-08-26 · 사용자 「자막과 실제 음성이 동시에 넘어가지 않아」).
+#    실측: 울컥편 26개 간격 중 **9개가 상한 0.40 에 붙어** 있었고, 자막 칸 합이 실제 음성보다
+#    6.35초 길었다. ADR-0057 의 취지(«화자가 실제로 쉰 만큼»)는 살아 있다 — 다만 그 «실측»이
+#    화자의 자연스러운 호흡이 아니라 **우리가 프롬프트로 시킨 인위적 쉼**이었다는 게 문제였다
+#    (무음 경계로 줄을 잘라야 해서 「줄이 바뀔 때마다 반드시 쉬어라」를 넣는다).
+#    이제 그 꼬리 무음은 gen-voice-onetake 가 조각에서 깎아내므로, 여기 상한도 «자막이
+#    안 깜빡일 만큼»으로 낮춘다. 0.18 은 30fps 에서 5~6프레임 — 눈에 보이는 최소 간격이다.
+GAP_MIN, GAP_MAX = 0.04, 0.18   # 너무 붙으면 자막이 깜빡이고, 너무 길면 «음성이 끊긴» 느낌이 난다
 MIN_SLOT = 0.9      # 아주 짧은 말도 이만큼은 화면에 남는다 (읽을 시간)
 CLIP_SEC = 5.04     # Kling 실측 (5.0 이 아니다)
 # 🔴 **아래 둘은 폐지된 보정을 가리킨다** (2026-08-18 · ADR-0032 ③).
@@ -83,6 +95,11 @@ def main():
 
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
     squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
+    try:
+        _gaps = json.loads(open(os.path.join(a.folder, "voice", ".gaps.json"),
+                               encoding="utf-8").read())
+    except Exception:
+        _gaps = {}                      # 없으면 옛 동작(상수 GAP)
     for c in d.get("cuts", []):
         ls = lines_of(c)
         slots = []
@@ -92,7 +109,9 @@ def main():
                 missing.append(f"{c['n']}-{i}")
                 slots.append(None)
             else:
-                slots.append(round(max(MIN_SLOT, dur(p) + GAP), 2))
+                _g = _gaps.get(f"{c['n']}-{i}")
+                _g = GAP if _g is None else min(GAP_MAX, max(GAP_MIN, float(_g)))
+                slots.append(round(max(MIN_SLOT, dur(p) + _g), 2))
         # 음성이 없는 줄은 **남은 자리를 나눠 갖는다** — 0 으로 두면 자막이 안 보인다.
         known = [s for s in slots if s is not None]
         fill = round(max(MIN_SLOT, sum(known) / max(1, len(known))), 2) if known else 2.0

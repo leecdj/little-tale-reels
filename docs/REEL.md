@@ -18,8 +18,9 @@
 | **형식** | **상황↔해설 교차 6프레임 + CTA** | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) |
 | 길이 | **40초** (프레임 35 + CTA 5) · 허용 34~42초 | ADR-0010 §2 |
 | 음성 | **자막만 + BGM (나레이션 없음)**. BGM은 인스타 앱에서 얹는다 | [ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md) |
+| 음악 구조 | **본문 고정 잔잔 → CTA 에서 한 번 커짐**(0.35초 램프). 더킹 금지 — 말이 멈출 때마다 음악이 되올라오면 «섞인다»로 들린다 | [ADR-0076](decisions/0076-bgm-static-bed-cta-swell.md) |
 | 영상 생성 | **상황 3컷만** Kling. 해설은 HTML 렌더(비용 0), CTA는 그림 1장 | ADR-0010 §3 · [ADR-0008](decisions/0008-video-kling-subscription-over-veo.md) |
-| 화풍 | **플랫 카툰 + 고정 캐스팅**(밀리·엄마·아빠·이야기 선생님) | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · ADR-0010 §4 |
+| 화풍 | **플랫 카툰 + 고정 캐스팅**(밀리·엄마·아빠·연구 선생님) | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · ADR-0010 §4 |
 | CTA | ADR-0009 네 덩어리 + 중간 CTA 1회 | [REEL-CTA-VARIANTS.md](REEL-CTA-VARIANTS.md) |
 
 > ⚠️ **34~42초는 가설이다.** 2026-08-06 실측(n=144, `out/duration.png`)에서 35~44초 구간 중앙값이
@@ -48,7 +49,7 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
 | | 🎬 상황 | 📋 해설 |
 |---|---|---|
 | 제작 | Kling 3.0 클립 (5초 · 9:16 · 편당 3개) | HTML 렌더 (`storyboard.html`) |
-| 화면 | 밀리·부모가 있는 장면. 얼굴 클로즈업 금지 | 교실 톤 + 칠판 + 이야기 선생님 |
+| 화면 | 밀리·부모가 있는 장면. 얼굴 클로즈업 금지 | 교실 톤 + 칠판 + 연구 선생님 |
 | 글자 | 말풍선(아이 대사) 또는 하단 캡션 | 칠판 판서 + 보조 한 줄 |
 | 수정 비용 | 클립 재생성(크레딧 소모) | **0원 — 재렌더만 하면 된다** |
 
@@ -127,7 +128,7 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
   (`REEL-GRAMMAR` §5) — 얼굴이 그 자리에 오면 가려진다
 - 폰트·색은 `brand/tokens.css`만. 카드뉴스와 동일한 Gowun Dodum·Jua
 - ~~자막 가독성: 어두운 오버레이 + 외곽선~~ → **검은 라운드 박스 1종**으로 대체(2026-08-16)
-- ~~이야기 선생님은 해설 프레임에만~~ → **해설자 삭제**(2026-08-16 · `REEL-GRAMMAR` §1).
+- ~~이야기 선생님(현 연구 선생님)은 해설 프레임에만~~ → **해설자 삭제**(2026-08-16 · `REEL-GRAMMAR` §1).
   그 선생님은 고정 캐스팅 3인에 없는 인물이라 [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 위반이었다
 
 ### 피드 조화 (카드뉴스 + 릴스를 같이 올릴 때)
@@ -168,11 +169,14 @@ C  ⬛ CTA   35~40초  장면 그림 → 호명 → 정기성 약속 → 팔로�
 ## 9. 발행 후 기록
 
 > 🔴 **다음 편의 중복 판정 근거는 로그가 아니다** (2026-08-18 정정).
-> 형식 로테이션(**S12** — F3 → F1 → F3 → F2 …)의 권위는 **재고 폴더**다.
-> `check-storyboard.py` 의 `format_history()` 가 `output/drafts/*` 와 `output/approved/*` 의
-> `storyboard.json` → `meta.format` 을 직접 읽는다. **`data/log.jsonl` 을 열지 않는다.**
-> 릴스는 게시 0편이라 로그에 `type:"reel"` 줄이 **하나도 없는데** S12 는 정상 작동해 왔다 —
-> 그게 로그가 근거가 아니라는 증거다.
+> 릴스 이력의 권위는 **재고 폴더**다 — `format_history()` 가 `output/drafts/*` 와
+> `output/approved/*` 의 `storyboard.json` → `meta` 를 직접 읽는다.
+> **`data/log.jsonl` 을 열지 않는다.** 릴스는 게시 0편이라 로그에 `type:"reel"` 줄이
+> **하나도 없는데** 이력 판정은 정상 작동해 왔다 — 그게 로그가 근거가 아니라는 증거다.
+>
+> ⛔ 이 문단이 원래 가리키던 **형식 로테이션(S12)은 폐기됐다**
+> ([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md) · 형식은 주제가 고른다).
+> 출처 규율은 남는다 — `recent-reels.py`·주제 중복 확인이 같은 자리를 읽는다.
 >
 > **이관 조건**(그 전엔 옮기지 않는다): 릴스 게시가 시작돼 `output/approved/` 가 진실이 되는
 > 시점. 그때 `format_history()` 를 로그 기반으로 바꾸고 이 문단을 지운다.

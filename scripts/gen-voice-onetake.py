@@ -42,19 +42,40 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+_halt = os.path.join(os.path.dirname(os.path.abspath(__file__)), "halt.sh")
+if os.path.exists(_halt) and subprocess.run([_halt, "check", "voice"]).returncode == 3:
+    sys.exit(3)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 # 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
-SPEED = float(os.environ.get("SPEED", "1.3"))
+# 🔴 1.3 → 1.6 (2026-08-25 사용자 지시 「원테이크로 빠르게 읽어서 속도를 더 빠르게」).
+#    아무 값이나 고른 게 아니다 — `check-storyboard.py` 의 `SPEECH_CAL` 에 **실측 회귀가
+#    있는 두 속도(1.3·1.6)** 중 빠른 쪽이다. 안 잰 속도로 가면 계약이 어림으로 길이를
+#    예측하고, 그 어림이 틀리면 fit-to-voice 뒤에 S47 이 터진다.
+#    🔴 이건 **기준 속도**다 — 화자별 배수(SPEED_BY_SPEAKER)는 아래에서 이걸 덮어쓴다.
+# 🔴 1.6 → 1.15 (2026-08-26 사용자 청음 확정 «C안»). 실측이 근거다: 원테이크의 **46%가
+#    무음**이었다(17.6초 중 8.1초 · 무음 11개 · 최대 1.36초). 그 무음을 그대로 둔 채
+#    전체를 1.6배로 시간압축하니, 압축 비용은 말소리만 치르고 이득의 절반은 무음이 먹었다 —
+#    사용자 판정 「원테이크 목소리가 clear 하지 않다」(「먼 먼저 찾아봐요」)의 기술적 원인이다.
+#    「더 빠르게 말해라」로 풀어보려 했지만 **3% 밖에 안 먹었다**(17.6 → 17.1초) — 모델의
+#    발화 속도는 지시로 잘 안 바뀐다. 그래서 손잡이를 바꾼다: **무음을 깎고 압축을 줄인다**.
+#    청음 비교(같은 원본): A 현행 1.6배 11.0초 / B 압축없음 11.7초 / C 무음깎기+1.15배 10.2초.
+#    🔴 1.15 → 1.25 (같은 날 예산으로 재조정). 사용자가 귀로 고른 값은 1.15 인데, 그 값으로
+#    구우니 두 편이 52.7·53.3초로 **F3 상한 50 을 넘었다**. 무음은 이미 8%까지 깎여 있어
+#    (줄 파일 45.7초 중 3.5초) 더 깎아 메울 여지가 없다. 1.25 는 상한에 맞는 **최소 압축**이다
+#    (1.20 은 50.8초로 넘는다). 1.6 → 1.25 만으로도 압축이 절반 이하로 줄어든다.
+#    🔴 `check-storyboard.py` VOICE_SPEED 와 계약 관계다 — 한쪽만 고치면 길이 예측이 어긋난다.
+SPEED = float(os.environ.get("SPEED", "1.25"))
 # 🔴 **화자마다 낭독 속도가 다르다** (2026-08-24 실측). 발화 회귀식(`SPEECH_A/B`)은
 #    Kore(엄마)로 잰 값인데 Vindemiatrix(이야기 선생님)는 **1.7~1.8배 느리다** —
 #    연구 자막 4줄 예측 5.4초 vs 실측 9.5~12.5초. 예산 검사가 매번 터졌고, 그때마다
 #    총 길이 상한을 올리는 건 «증상 치료»다(오늘 32→35→36→38 로 밀렸다).
-#    👉 화자별로 atempo 를 따로 준다. 선생님은 1.5 — 15% 빨라질 뿐이라 사용자가 고른
-#    「차분한 중저음」이 무너지지 않는다.
+#    👉 화자별로 atempo 를 따로 준다.
 #    🔴 이건 2026-08-23 「속도별로 따로 잰다 — 비율 환산은 틀렸다」의 **화자판**이다.
 # 🔴 아이 1.3 → 1.45 (2026-08-25 사용자 지적 「아이 목소리가 더 빨라야 해」).
 #    같은 지적의 나머지 반쪽 —「감정이 안 느껴져」— 은 속도가 아니라 **페르소나**에서
@@ -64,12 +85,36 @@ SPEED = float(os.environ.get("SPEED", "1.3"))
 # 🔴 페르소나는 짧게 유지한다: 301자에서 Gemini TTS 가 0/7 로 오디오를 못 냈다
 #    (acting-map `_personas_why` 실측). 그리고 **장면을 넣지 않는다** — 「무서운 걸」
 #    같은 말을 박으면 다음 편의 딴 감정 대사에 그대로 실린다.
-SPEED_BY_SPEAKER = {"teacher": float(os.environ.get("SPEED_TEACHER", "1.5")),
-                    "child": float(os.environ.get("SPEED_CHILD", "1.45"))}
+# 🔴 **화자별 속도는 «절대값»이 아니라 «기준 × 배수»다** (2026-08-25 병합에서 고침).
+#    옛 코드는 teacher 1.5 · child 1.45 를 **절대값**으로 박았다. 그 값들은 기준이 1.3
+#    이던 때 «기준보다 빠르게»라는 뜻이었는데, 기준이 1.6 으로 오르자(사용자 확정)
+#    선생님·아이가 부모보다 **느려졌다** — 「아이 목소리가 더 빨라야 해」가 정확히
+#    반대로 갔다. **절대값은 기준이 움직이는 순간 조용히 뜻이 뒤집힌다.**
+#    👉 배수로 둔다. 기준을 아무리 올려도 관계가 안 뒤집힌다.
+#    🔴 배수의 권위는 `brand/acting-map.json` 의 `speeds` 다 (ADR-0056) — 코드와 데이터
+#       두 곳에 적으면 반드시 어긋난다. 실제로 어긋났다: 병합 직후 `speeds` 를 읽는 코드가
+#       **0곳**이 되어 죽은 데이터가 됐었다. 지금 값은 teacher 1.2(사용자 «20% 빠르게») ·
+#       child 1.12(main 실측 1.45÷1.3 을 배수로 옮긴 것).
+def speed_of(speaker, vmap=None):
+    _env = os.environ.get("SPEED_" + speaker.upper())
+    if _env:
+        return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
+    _sp = (vmap or {}).get("speeds") or {}
+    return round(SPEED * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
 
 
-def speed_of(speaker):
-    return SPEED_BY_SPEAKER.get(speaker, SPEED)
+# 🔴 **화자별 피치** (2026-08-28 · ADR-0129). 사용자 「전체적으로 아이 목소리가 어른
+#    목소리야」— 실측이 근거다: 옛 테이크 중앙 235Hz, 페르소나를 미워(혼난뒤) 판으로
+#    되돌린 새 테이크도 216~276Hz 로 **음역이 그대로**였다. Zephyr 는 지시로 음역이 안
+#    움직인다(「모델의 발화 속도는 지시로 잘 안 바뀐다」의 음높이판). 👉 결정적 레버는
+#    신호처리다: asetrate 로 피치를 올리고 atempo 로 길이를 되돌린다(길이 불변이라
+#    예산·계약 무영향). 권위는 speeds 와 같은 brand/acting-map.json `pitches` 다.
+def pitch_of(speaker, vmap=None):
+    _env = os.environ.get("PITCH_" + speaker.upper())
+    if _env:
+        return float(_env)
+    _p = (vmap or {}).get("pitches") or {}
+    return float(_p.get(speaker, 1.0))
 TAKES = int(os.environ.get("TAKES", "3"))
 
 
@@ -189,7 +234,7 @@ def edges_from(bounds, total):
 
 
 def speaker_of(cut, meta):
-    """이 컷을 누가 말하나 — 연구 카드는 **이야기 선생님**, 나머지는 `meta.speaker`.
+    """이 컷을 누가 말하나 — 연구 카드는 **연구 선생님**, 나머지는 `meta.speaker`.
 
     🔴 ADR-0047. «연구 구간 = 선생님 구간»은 ADR-0043 §2 가 이미 정해 둔 사실이라
     `rcard` 하나로 갈린다.
@@ -205,23 +250,50 @@ def speaker_of(cut, meta):
     return cut.get("speaker") or (meta or {}).get("speaker") or "child"
 
 
-def segments_of(d, vd):
-    """[(화자, [(줄id, 자막)…])] — **화자가 바뀌는 자리에서만** 끊는다 (ADR-0047).
+# 🔴 **인용은 아이가 읽는다** (2026-08-28 사용자 지시 「""으로 나오는 아이 목소리는 아이
+#    목소리로 읽어야 해」 · ADR-0129). 부모 화자 편에서 아이가 실제로 한 말(따옴표)까지
+#    엄마 목소리로 나가면 «누가 한 말인지»가 귀로 안 갈린다.
+#
+#    🔴 옛 코드는 이걸 «컷 단위»로만 할 수 있었고, 주석에 그 이유가 적혀 있었다 —
+#    「줄 단위로 화자를 섞으면 원테이크가 줄 수만큼 쪼개지고 ADR-0039 의 연속성이
+#    깨진다」. 그 전제는 **구간이 «화자가 바뀌는 자리»에서 끊기던 때** 것이다.
+#    같은 날 구간을 «화자별 통짜»로 바꿨으므로(위 segments_of) 줄마다 화자가 달라도
+#    테이크는 여전히 **화자당 하나**다. 전제가 사라져 금지도 사라진다.
+#
+#    판정은 «줄 전체가 따옴표»일 때만이다 — 문장 중간의 인용부호는 낭독 대상이 갈리지
+#    않는다. 아이 화자 편은 아무 일도 안 일어난다(이미 아이가 읽는다).
+_QUOTED = re.compile(r'^\s*["“][^"”]*["”]\s*$')
 
-    한 화자가 이어 말하는 동안은 통짜 한 테이크다(ADR-0039 가 고친 병이 그거다).
-    화자가 하나인 편은 구간도 하나 — 기존 편은 아무것도 안 바뀐다.
+
+def line_speaker(cut, meta, text, base):
+    if base in ("child", "teacher"):
+        return base
+    return "child" if _QUOTED.match(str(text or "")) else base
+
+
+def segments_of(d, vd):
+    """[(화자, [(줄id, 자막)…])] — **화자마다 편 전체를 한 테이크로** 굽는다 (ADR-0129).
+
+    🔴 2026-08-28 사용자 실측 「연구선생님 발언 후에 나오는 엄마 목소리가 발언 전
+    엄마 목소리와 달라」. 옛 규칙(«화자가 바뀌는 자리에서만 끊는다»)은 연구 구간이
+    끼면 같은 엄마를 **두 구간으로 갈라 두 번 따로** 구웠고, TTS 는 호출마다 낭독을
+    리롤하므로(ADR-0039 가 잡은 그 병) 한 편 안에서 엄마가 두 사람으로 들렸다.
+    👉 테이크는 «자를 원천»이지 타임라인이 아니다 — 줄 파일(v-{lid}.mp3)로 쪼개
+    합성이 제자리에 놓으므로, 한 화자의 모든 줄을 등장 순서대로 이어 **1회 호출**로
+    구워도 성립한다. 화자당 테이크 하나 = 편 안에서 그 화자는 항상 한 사람이다.
     """
     meta = d.get("meta") or {}
-    out = []
+    order, groups = [], {}
     for c in d.get("cuts", []):
-        sp = speaker_of(c, meta)
+        base = speaker_of(c, meta)
         for i, t in enumerate(vd.lines_of(c)):
             lid = f"{c['n']}-{i}"
-            if out and out[-1][0] == sp:
-                out[-1][1].append((lid, t))
-            else:
-                out.append((sp, [(lid, t)]))
-    return out
+            sp = line_speaker(c, meta, t, base)   # 인용 줄은 아이가 읽는다 (ADR-0129)
+            if sp not in groups:
+                groups[sp] = []
+                order.append(sp)
+            groups[sp].append((lid, t))
+    return [(sp, groups[sp]) for sp in order]
 
 
 def main():
@@ -250,10 +322,29 @@ def main():
 
 
 def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
-    SP = speed_of(speaker)   # 🔴 화자별 낭독 속도 (위 SPEED_BY_SPEAKER)
+    SP = speed_of(speaker, vmap)   # 🔴 기준 × 역할 배수 (위 speed_of)
+    if abs(SP - SPEED) > 1e-6:
+        print(f"  · 낭독 속도 {SP} = 기준 {SPEED} × {speaker} 배수 "
+              f"{round(SP / SPEED, 3)} (brand/acting-map.json `speeds`)")
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
+    # 🔴 **물건 화자에게는 페르소나가 없었다** (2026-08-27 실측 · 사용자 「스프레이 목소리가
+    #    너무 낮아 너무 소곤소곤해」). `personas` 는 child·parent·teacher·dad 넷뿐이라
+    #    `meta.propVoices` 로 들어온 화자(spray·glue·pod·drink)는 `persona` 가 **빈 문자열**로
+    #    떨어졌다. 그러면 지시문이 「, 방금 겪은 일을 떠올리며 자연스럽게…」로 시작한다 —
+    #    쉼표로 시작하는 문장이고 «누가 말하나»가 한 글자도 없다. 게다가 「방금 겪은 일을
+    #    떠올리며」는 물건에게 **틀린 말**이다(스프레이는 겪은 사람이 아니다).
+    #    실측 결과: 스프레이 테이크가 RMS −32.4dB · 유성 프레임 111개로 나왔고
+    #    같은 편의 다른 다섯 테이크는 −15.6~−19.4dB · 452~595개였다. **13~17dB 작고
+    #    유성이 4분의 1** — 즉 정말로 속삭였다. 음높이는 오히려 제일 높았다(중앙 356Hz).
+    #    「낮다」는 귀의 표현이고 계기로는 **작다**였다.
+    # 👉 물건 화자는 `personas.prop` 을 쓴다. 사람 화자의 지시문은 **한 글자도 안 바뀐다** —
+    #    take 해시가 지시문을 물어서, 안 바뀌면 이미 구운 아이 테이크를 다시 굽지 않는다.
+    _prop_speakers = set((d.get("meta") or {}).get("propVoices") or {})
+    _is_prop = speaker in _prop_speakers
+    if _is_prop and not persona:
+        persona = (vmap.get("personas") or {}).get("prop", "")
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
 
@@ -278,15 +369,25 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     #    실패한 줄이 전부 조각이었다: 「다음 날엔 아이들이」·「놀이에 껴줬나봐요」·「"나랑 같이 놀기」.
     #    👉 **줄마다** 쉬게 한다. 낭독이 조금 또박또박해지지만, 그게 D7 이 노린
     #    «읽어주는 호흡»이기도 하다(SUBSTANCE D7: 한 자막 = 한 호흡).
-    note = (f"{persona}, 방금 겪은 일을 떠올리며 자연스럽게. 빠른 템포로, "
+    # 🔴 물건은 «겪은 일을 떠올리는» 화자가 아니다 — 그 절만 바꿔 낀다
+    _recall = ("자기를 치워 달라고 부탁하듯" if _is_prop
+               else "방금 겪은 일을 떠올리며 자연스럽게")
+    note = (f"{persona}, {_recall}. 🔴 처음부터 끝까지 **또렷하고 "
+            f"고른 목소리로** — 소곤거리거나 목소리를 낮추지 마라(2026-08-26 사용자 「첫째 "
+            f"말할 때 음성이 소근소근거린다」). 빠른 템포로, "
             f"**줄이 바뀔 때마다** 짧게 또렷이 쉬어라 — 한 문장이 여러 줄에 걸쳐 있어도 "
             f"줄 끝에서 반드시 한 번 쉰다. 인용 대사는 살짝 흉내내듯. "
             f"아래 줄을 **있는 그대로** 읽어라 — 앞이나 뒤에 없는 말을 붙이지 말고, "
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
+    # 🔴 피치는 «자를 때» 걸리지만 해시에 넣는다 — 안 넣으면 피치만 바꿔도 아래
+    #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
+    #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
+    PS = pitch_of(speaker, vmap)
     take_id = hashlib.sha1(
-        f"{note}|{script}|{voice}|{SP}".encode()).hexdigest()[:10]
+        (f"{note}|{script}|{voice}|{SP}"
+         + (f"|p{PS}" if PS != 1.0 else "")).encode()).hexdigest()[:10]
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
@@ -299,7 +400,11 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
             want = {lid: f"ONETAKE|{voice}|{SP}|0|{take_id}|{t}" for lid, t in lines}
-            if old == want and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines):
+            # 🔴 **자기 구간의 줄만** 견준다 (2026-08-28 고침). 전체 원장(old)과 통째로
+            #    비교하면 화자가 둘 이상인 편에서 남의 화자 줄 때문에 항상 불일치 →
+            #    부를 때마다 전 화자가 리롤됐다. 원테이크의 «그대로» 약속이 죽어 있었다.
+            if ({k: old.get(k) for k in want} == want
+                    and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines)):
                 print(f"· 원테이크 그대로 (take={take_id} · 대본·지시 안 바뀜)")
                 return
         except Exception:
@@ -464,6 +569,37 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         ledger = json.loads(ledger_p.read_text(encoding="utf-8"))
     except Exception:
         ledger = {}
+
+    # 🔴 **속도를 «배수»가 아니라 «목표»로 정한다** (2026-08-27 · `meta.speechRate`).
+    #
+    #    사고: 같은 편 안에서 물건마다 낭독 속도가 갈렸다 — 실측 글자/초
+    #        스프레이 7.33 · 접착제 7.46 · 캡슐 5.94 · 음료 5.74
+    #    뒤 두 개가 앞 두 개보다 **22% 느려서** 편 후반이 늘어졌고, 사용자는 그걸
+    #    「전체적으로 속도가 어때? 더 빠르게 할수잇나」로 물었다. 실제로는 편 평균이
+    #    벤치마크 원본(5.96)보다 이미 빨랐다(6.16) — **평균이 아니라 편차가 문제였다.**
+    #
+    #    편마다 손으로 배수를 적는 방식(`speeds`)으로는 못 잡는다. TTS 는 테이크마다
+    #    낭독 속도를 다시 굴리므로(하루 안에 5.74~7.46) 사람이 한 번 고른 배수는 다음
+    #    테이크에서 또 어긋난다. 「측정값은 표본이 늘면 다시 재라」와 같은 자리다.
+    #
+    # 👉 **구운 테이크를 재서 배수를 파생한다.** 테이크는 그대로 쓰므로 **재굽기 0원**.
+    #    `meta.speechRate` 가 없으면 예전 그대로다(재고 편 무영향).
+    _rate = float((d.get("meta") or {}).get("speechRate") or 0)
+    SP_EFF = SP
+    if _rate:
+        _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+        _speech = sum(b - a for a, b in segs)
+        if _speech > 0.1 and _chars:
+            _at1 = _chars / _speech
+            _want = _rate / _at1
+            # atempo 는 0.5~2.0 만 받고, 1.8 위는 «기계 소리»가 들리기 시작한다(안전선)
+            SP_EFF = round(max(0.6, min(1.8, _want)), 3)
+            print(f"  · 목표 {_rate:.2f} 글자/초 · 이 테이크는 원속도에서 {_at1:.2f} "
+                  f"→ atempo **{SP_EFF}** (역할 배수 {SP} 를 갈음)")
+            if _want > 1.8 + 1e-9 or _want < 0.6 - 1e-9:
+                print(f"    🔺 상·하한(0.6~1.8)에 걸렸습니다 — 목표({_want:.3f})를 "
+                      f"그대로 못 맞춥니다")
+
     warn = 0
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
@@ -473,9 +609,26 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         #    atempo 가 먼저 걸리고 그 압축된 타임라인에 자를 자리를 대게 된다 —
         #    segs 는 원속도 자리라 뒤로 갈수록 어긋나고, 끝쪽 줄은 **빈 파일**이 나온다
         #    (실측: 말안듣 v-9-0 이 0바이트로 나와 ffprobe 가 죽었다).
+        # 🔴 **줄 끝 죽은 시간을 잘라낸다** (2026-08-26 · 사용자 「자막과 실제 음성이 동시에
+        #    넘어가지 않아」). 실측이 근거다: 울컥편 자막 칸(voSec)이 실제 mp3 보다 매 줄
+        #    최대 0.40초 길었고(26개 간격 중 9개가 상한 0.40 에 붙어 있었다) 합이 6.35초였다.
+        #    말이 끝나고도 자막이 0.4초 더 떠 있으니 «음성이 끊긴다»로 들린다.
+        #    원인: 우리가 프롬프트로 「줄이 바뀔 때마다 반드시 쉬어라」를 시킨다(무음 경계로
+        #    잘라야 하니까). 그 무음이 줄 조각의 **꼬리로 따라 들어오고**, fit-to-voice 가
+        #    그걸 실측해 자막 칸으로 삼는다. 자기가 만든 무음을 자기가 칸으로 재는 셈이다.
+        #    👉 조각을 자른 뒤 **앞뒤 무음만** 깎는다. 말소리는 손대지 않는다 —
+        #    가운데 쉼(문장 안 호흡)은 남겨야 낭독이 안 뭉개진다.
         _a, _b = segs[i]
+        _trim = ("silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
+                 ":stop_periods=-1:stop_duration=0.18:stop_threshold=-32dB:detection=peak")
+        # 🔴 피치 시프트 (pitch_of · ADR-0129): asetrate 가 피치×PS 와 함께 속도도 ×PS
+        #    하므로 atempo 를 PS 로 나눠 **길이를 되돌린다** — 자막 칸·예산·계약이 안 움직인다.
+        if PS != 1.0:
+            _spd = f"asetrate={int(24000 * PS)},aresample=24000,atempo={SP_EFF / PS:.4f}"
+        else:
+            _spd = f"atempo={SP_EFF}"
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
-                        "-i", str(onetake), "-filter:a", f"atempo={SP}",
+                        "-i", str(onetake), "-filter:a", f"{_trim},{_spd}",
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)
@@ -487,13 +640,59 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             warn += 1
         print(f"  · v-{lid:5s} {sec:4.1f}초 (자막폭 기대 ≤{maxsec:.1f}){flag}  「{text[:16]}」")
         # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
-        ledger[lid] = f"ONETAKE|{voice}|{SP}|0|{take_id}|{text}"
+        ledger[lid] = f"ONETAKE|{voice}|{SP_EFF}|0|{take_id}|{text}"
     # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다.
     # 🔴 **편 전체의 줄**로 지운다 (ADR-0047). 구간이 «자기 줄»만 남기면 뒤 구간이
     #    앞 구간 엔트리를 지워서 원장이 마지막 구간만 남는다 — ship-check 가 무너진다.
     keep = all_lids
     ledger = {k: v for k, v in ledger.items() if k in keep}
     ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 🔴 **쉼 기록(.gaps.json)** — `fit-to-voice.py` 가 읽는다 (ADR-0057).
+    #    「쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다」. 줄 사이 무음을 원속도로 재고
+    #    당김(SP)으로 나눠 **최종 타임라인 기준**으로 남긴다.
+    #    🔴 이 블록이 없으면 `fit-to-voice` 는 예외를 먹고 상수 GAP 으로 **조용히**
+    #       떨어진다 — 안 터지고 기능만 죽는다. 2026-08-25 병합에서 실제로 한 번 사라졌다.
+    #    🔴 구간(화자)마다 부르므로 **덮어쓰지 말고 갱신**한다 — 통째로 쓰면 마지막
+    #       구간 줄만 남고 앞 구간 쉼이 사라진다(원장 `keep = all_lids` 와 같은 이유).
+    _gaps = {}
+    for i, (lid, _t) in enumerate(lines):
+        if i + 1 < len(lines):
+            _raw = max(0.0, segs[i + 1][0] - segs[i][1])
+            _gaps[lid] = round(_raw / SP_EFF, 3)
+    _gp = out / ".gaps.json"
+    try:
+        _old_g = json.loads(_gp.read_text(encoding="utf-8"))
+    except Exception:
+        _old_g = {}
+    _old_g = {k: v for k, v in _old_g.items() if k in keep}
+    _old_g.update(_gaps)
+    _gp.write_text(json.dumps(_old_g, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 🔴 **재서 한 번 보정한다** (2026-08-27). 위 `_at1` 은 조각을 «다듬기 전» 길이로
+    #    잰 값인데, 실제 줄 파일은 앞뒤 무음을 깎으므로 최종 속도가 그보다 빠르다.
+    #    실측: 목표 7.25 로 걸었더니 결과가 **7.56**(4% 초과)이었다. 사용자는 견본을
+    #    «다듬은 파일»로 들었으므로 그 자가 진실이다 — 결과를 재서 줄 파일을 한 번 더 민다.
+    #    두 번째 atempo 는 1.0 근처(±5%)라 소리에 자국이 안 남는다.
+    if _rate:
+        _c = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+        _d = sum(probe(out / f"v-{lid}.mp3") for lid, _ in lines)
+        _got = (_c / _d) if _d > 0.1 else 0.0
+        if _got and abs(_got - _rate) / _rate > 0.02:
+            _fix = round(max(0.9, min(1.1, _got / _rate)), 4)   # 느리게(=나누기) 또는 빠르게
+            print(f"  · 실측 {_got:.2f} 글자/초 → 목표 {_rate:.2f} 로 {1/_fix:.3f} 배 보정")
+            for lid, _t in lines:
+                _p = out / f"v-{lid}.mp3"
+                _tmp = out / f".fix-{lid}.mp3"
+                subprocess.run(["ffmpeg", "-y", "-i", str(_p), "-filter:a",
+                                f"atempo={1/_fix:.4f}", "-c:a", "libmp3lame", "-q:a", "4",
+                                str(_tmp)], check=True, capture_output=True)
+                os.replace(_tmp, _p)
+                ledger[lid] = ledger[lid].replace(f"|{SP_EFF}|", f"|{round(SP_EFF/_fix,3)}|", 1)
+            _d2 = sum(probe(out / f"v-{lid}.mp3") for lid, _ in lines)
+            print(f"    → {_c/_d2:.2f} 글자/초")
+        elif _got:
+            print(f"  · 실측 {_got:.2f} 글자/초 — 목표 {_rate:.2f} 의 2% 안입니다")
+
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
 
 

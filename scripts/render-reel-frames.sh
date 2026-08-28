@@ -13,6 +13,16 @@
 # 사용법: ./scripts/render-reel-frames.sh output/drafts/{슬러그}
 # 필요:   {폴더}/storyboard.json · {폴더}/scenes/
 set -euo pipefail
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+# 🔴 정지 신호를 **레포 루트에서** 찾는다 (2026-08-27 실측 버그).
+#    바로 아래 «실행 중 편집 방어»가 자기를 `$TMPDIR` 로 복사해 exec 하는데, 그 사본에서는
+#    `dirname "$0"` 이 임시 폴더라 `halt.sh` 를 못 찾는다 → `|| exit 3`. 그래서 정지가
+#    안 걸려 있는데도 **정지 코드로 죽었다** — 「halt.sh: No such file or directory」 한 줄
+#    뒤에 exit 3 이라 «다른 세션이 멈춰뒀나»로 읽힌다. 없는 가드보다 나쁜, 엉뚱한 것을
+#    가리키는 가드다(CLAUDE.md §8 의 `-C` 사고와 같은 계열).
+_lt_halt_dir="${LT_ROOT:+$LT_ROOT/scripts}"; _lt_halt_dir="${_lt_halt_dir:-$(dirname "$0")}"
+"$_lt_halt_dir/halt.sh" check render || exit 3
 
 # 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
 #    실행이 「line 46: 를: command not found」로 죽었다 — bash 는 스크립트를 통째로 읽지
@@ -47,17 +57,39 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 #   ③ `/tmp/lt-frames-$i.png`  ④ `--user-data-dir=/tmp/lt-rf`
 # 특히 ④ 는 아래 `pkill -f "user-data-dir=/tmp/lt-rf"` 와 짝이 되어 **남의 Chrome 을
 # 렌더 도중에 죽였다.** 전부 `$$`(PID)로 가른다.
+# 🔴 **포트가 동나면 죽지 말고 «커널이 주는 포트»로 간다** (2026-08-27 실측).
+#    이 자리에서 렌더가 통째로 멈춰 있었다: 4600~4899 **300개 중 299개**를 죽은
+#    `python3 -m http.server` 가 잡고 있었고(전부 PPID 1 = 고아 · 오래된 건 8/19 것),
+#    스크립트는 「빈 포트를 못 찾았습니다」로 죽었다. 원인은 위 trap 이 **SIGKILL 을 못
+#    받는** 것이다 — 세션이 강제 종료되면 정리가 안 돌고 서버만 남는다. 한 주 쌓였다.
+#    고정 범위를 고집할 이유가 없다. 못 찾으면 `bind(0)` 으로 커널에게 받는다 —
+#    범위는 «사람이 알아보기 쉬우라고» 있는 것이지 계약이 아니다.
+#    🔴 고아를 여기서 **죽이지는 않는다.** 남의 렌더가 돌고 있을 수 있고, 이 레포는
+#    청소용 `pkill` 이 남의 Chrome 을 렌더 도중에 죽인 사고를 이미 겪었다(위 ④).
+#    대신 몇 개나 새고 있는지 **말해준다** — 치우는 건 사람이 판단한다.
 PORT="${LT_RENDER_PORT:-$(python3 -c "
 import random, socket
-for _ in range(200):
-    p = random.randint(4600, 4899)
+
+def free(p):
     s = socket.socket()
     try:
-        s.bind(('127.0.0.1', p)); s.close(); print(p); break
+        s.bind(('127.0.0.1', p)); return True
     except OSError:
+        return False
+    finally:
         s.close()
+
+for _ in range(200):
+    p = random.randint(4600, 4899)
+    if free(p):
+        print(p); break
 else:
-    raise SystemExit('빈 포트를 못 찾았습니다')")}"
+    s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close()
+    import sys
+    print('⚠️ 4600~4899 가 동났다 — 커널이 준 포트 %d 로 간다.' % p, file=sys.stderr)
+    print('   죽은 렌더 서버가 남아 있을 수 있다. 세어 보려면:', file=sys.stderr)
+    print('   scripts/reap-render-servers.sh --count', file=sys.stderr)
+    print(p)")}"
 RUN="_rf-$$"                       # brand/ 아래 이 실행만의 방
 UDD="/tmp/lt-rf-$$"                # Chrome 프로파일
 SRVPID=""
@@ -154,7 +186,8 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 #    🔴 나중 단계가 따로 굽는 것(입 모션·CTA 맥박)은 지우지 않는다.
 if [ "${N:-0}" -ge 1 ]; then
   KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
-          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\n')"
+          printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\nf-ttlband.png\n'
+          printf 'f-bars-1.png\nf-bars-2.png\nf-bars-3.png\n')"
   for f in "$OUT"/f-*.png; do
     [ -e "$f" ] || continue
     b="$(basename "$f")"
@@ -200,8 +233,15 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
 #    지문은 브라우저가 만든다(`?manifest=1`) — 파이썬으로 다시 계산하면 두 벌이 되고,
 #    갈라지는 날 «안 바뀐 걸로 착각해 옛 프레임을 내보내는» 조용한 사고가 된다.
 #    CSS·JS·템플릿이 바뀌면 프레임 HTML 이 같아도 그림이 달라지므로 그 해시를 섞는다.
+#    🔴 **캐릭터 에셋도 지문에 넣는다** (2026-08-25 실측 · ADR-0064). 선생님 흉상을
+#    3D 로 갈아끼우고 다시 굽자 「♻︎ 그대로 두는 프레임 29/29장」으로 **전부 건너뛰었다** —
+#    지문이 CSS·JS·템플릿만 보고 있어서, 그림이 통째로 바뀌었는데 «안 바뀐 걸로» 판정했다.
+#    HTML 이 같아도 그 HTML 이 가리키는 **그림 파일이 바뀌면 프레임이 달라진다.**
+#    (`docs/LESSONS.md` 「낡은 산출물은 게이트를 전부 통과한다」의 또 한 사례다.)
 CSSH="$(cat brand/reel-frame.css brand/reel-frame.js brand/templates/reel-frame.html \
         brand/tokens.css 2>/dev/null | shasum | cut -c1-12)"
+CSSH="$CSSH$(find brand/assets/character -name '*.png' -type f 2>/dev/null | LC_ALL=C sort \
+             | xargs shasum 2>/dev/null | shasum | cut -c1-8)"
 rm -rf "$UDD"
 # 🔴 `|| true` 를 반드시 단다 — Chrome 은 스크린샷/덤프 뒤 non-zero 로 끝날 때가 있고
 #    이 스크립트는 `pipefail` 이라 그게 그대로 스크립트를 죽인다(아래 배치 루프가
@@ -223,9 +263,28 @@ mf = out / ".manifest.json"
 if mf.exists():
     try: old = json.loads(mf.read_text())
     except ValueError: old = {}
-keep = [nm for nm, h in zip(names, new)
-        if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
-mf.write_text(json.dumps(dict(zip(names, new)), ensure_ascii=False))
+# 🔴 `FRAME_ONLY` — «이 프레임만 다시 굽는다» (2026-08-24 사용자 «커버만 바꾸는 건데
+#    그렇게 오래 걸릴 일인가»). 지문에 CSS·JS·템플릿 해시가 통째로 섞여 있어서 CSS 를
+#    한 글자만 고쳐도 **모든 프레임이 «바뀐 것»**이 된다 — 안전하지만(규칙이 조용히
+#    삼켜지는 걸 막는 장치다) 커버 두 장만 달라지는 변경에는 과하다.
+#    🔴 이건 **사람이 «무엇이 바뀌는지 안다»고 선언하는 손잡이**다. 잘못 쓰면 옛 프레임이
+#    그대로 나가므로 기본값은 여전히 «전부 검사»다. 지문은 어차피 새로 저장되니
+#    다음 실행에서 나머지가 다시 굽히지도 않는다 — 그래서 쓸 거면 한 번에 정확히 써라.
+only = [x for x in os.environ.get("FRAME_ONLY", "").replace(",", " ").split() if x]
+if only:
+    keep = [nm for nm in names if nm not in only and (out / f"f-{nm}.png").exists()]
+else:
+    keep = [nm for nm, h in zip(names, new)
+            if old.get(nm) == h and (out / f"f-{nm}.png").exists()]
+# 🔴 **지문은 여기서 안 쓴다** (2026-08-25). 옛 코드는 굽기 «전»에 «전부 최신»으로
+#    적어서, 렌더가 중간에 죽으면 지문만 살아남고 다음 실행이 **안 구운 프레임을
+#    «그대로»로 건너뛴다.** 실측: 10분 타임아웃으로 잘린 실행 뒤 다음 실행이 27/27 을
+#    건너뛰었고, 서수를 첫째·둘째·셋째로 바꿨는데 **판이 옛 글귀 그대로 나갔다.**
+#    영상까지 합성돼서 사람이 눈으로 보고서야 잡혔다.
+#    👉 지문은 **다 굽고 난 뒤**에 쓴다 (아래 렌더 루프 끝). 중간에 죽으면 지문이
+#       안 바뀌므로 다음 실행이 처음부터 다시 본다 — 느리지만 거짓말은 안 한다.
+(out / ".manifest.next.json").write_text(
+    json.dumps(dict(zip(names, new)), ensure_ascii=False))
 print(" ".join(keep))
 PYX
 )"
@@ -320,20 +379,133 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
-# 🔴 CTA 펄스 조각 (2026-08-22) — 팔로우 버튼만 담은 투명 프레임 한 장.
-if [ "$SKIP_ASSETS" = "0" ]; then
-rm -rf "$UDD"; SHOT="/tmp/lt-ctap-$$.png"
-perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
-  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --default-background-color=00000000 \
-  --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
-  --virtual-time-budget=12000 --screenshot="$SHOT" \
-  "http://localhost:$PORT/$RUN/_rfview.html?cta=pulse" >/dev/null 2>&1 || true
-if [ -f "$SHOT" ] && [ "$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")" = "rgba" ]; then
-  mv "$SHOT" "$OUT/f-ctapulse.png"; echo "   ✨ CTA 펄스 조각"
-else
-  rm -f "$SHOT"; echo "   ⚠️ CTA 펄스 조각 실패"
+# 🔴 **썸네일 띠 프레임** (2026-08-26 · 사용자 「첫장 썸네일만 … 원컷으로」).
+#    띠만 높인 투명 프레임 한 장. 합성이 첫 컷 앞 0.4초에 얹어, 그리드 썸네일에서만
+#    제목 두 줄이 온전히 보이게 한다(영상 본편은 표준 399px 그대로).
+#    🔴 대본과 무관하고 **제목·CSS 에만** 달려 있다 — 그런데 제목은 대본에 있으므로
+#    입 모션·CTA 조각과 달리 SKIP_ASSETS 로 건너뛰지 않는다(제목이 바뀌면 다시 굽는다).
+#    padding 은 meta.thumbBand(cqw). 🔴 **없으면 «23.6 으로 떨어지는» 게 아니라 아예 안 굽는다** —
+#    아래 `[ -n "$TPAD" ]` 가 진실이고 이 줄에 적혀 있던 「없으면 23.6」은 2026-08-26 오후
+#    철회 때 같이 안 고쳐진 낡은 문장이었다(2026-08-27 다른 세션 실측으로 발견).
+# 🔴 **기본은 끔** (2026-08-26 오후 사용자 철회 「그냥 첫 0.4초만 띠가 크고 이거 없애자,
+#    항상 썸네일부터 399px 이도록」). 오전에 넣은 «원컷 썸네일»을 같은 날 뒤집었다 —
+#    그리드에서 앞줄이 잘리는 손실을 알고 고른 것이다(판정 아티팩트로 세 안을 보고 골랐다).
+#    배선은 남긴다: `meta.thumbBand` 에 cqw 를 적은 편만 굽는다. 옛 편 재렌더도 안 깨진다.
+# 🔴 **표준값 = 30cqw (띠 549px)** — 켜는 편은 이 값을 쓴다 (2026-08-27).
+#    🔴 처음엔 44(700px)로 합의했다가 **사용자가 「너무 큰 것 아닌가, 다른 영상들 보면
+#    이정도로 안 크던데」로 되돌렸다.** 맞는 지적이었다 — 700 은 «돋보기가 1:1 일지도
+#    모른다»는 **안 잰 가정**에 든 보험이었고, 잰 값(프로필 그리드 3:4 · 240)이 요구하는
+#    건 465px 이다. 안 잰 것에 화면 36% 를 거는 건 값이 안 맞는다.
+#    30 이 커버하는 것: 3:4(240) 여유 84px · 4:5(285) 여유 39px. **1:1(420)은 못 막는다** —
+#    돋보기가 정말 1:1 이면 제목이 전멸한다. 그때 44 로 올린다(한 글자다).
+#    기본은 여전히 «끔»이다. 오후 철회는 **커버(f-cover)가 있던 전제**에서 나왔다 —
+#    그때는 그리드 크롭의 책임자가 커버였다. 커버를 뺀 편은 그 전제가 사라지므로
+#    (썸네일 = 영상 프레임) 띠가 다시 책임자가 된다. 전제가 바뀌면 규칙을 다시 본다.
+#    44 를 고른 산수 (1cqw=10.8px · 잉크 상단 = 띠높이 − 225):
+#      프로필 그리드 3:4 위 크롭 240 (원장 실측) · 돋보기 4:5 가정 285 · 1:1 가정 420
+#      → 최악(1:1)에 여유 55px 를 두면 잉크 상단 475 → 띠 700px = 44cqw.
+#      돋보기 타일 기하는 **원장에 없다**(EXTERNAL-FACTS). 재면 이 값을 내린다.
+#    🔴 `meta.thumbBand: 0` 은 «명시적으로 끔»이다 — 기본이 켜지는 날에도 0 은 안 붙는다.
+TPAD="$(python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); print((d.get('meta') or {}).get('thumbBand') or '')")"
+# 🔴 **`thumbBand` 를 뺀 편의 낡은 프레임을 지운다** (2026-08-27 사용자 「두 번째 영상
+#    보면 상단 띠가 한 번 바뀌었다가 켜졌다가 작아졌다」).
+#    실측: 이미읽고있어요 편에 06:29 에 구운 549px `f-ttlband.png` 가 남아 있었고,
+#    대본에서 `thumbBand` 를 뺀 뒤에도 **합성기가 «파일이 있으면 얹는다»** 라서 첫 0.4초에
+#    549px 띠가 얹혔다가 481px 로 줄었다. 렌더도 합성도 통과했고 산출물만 틀렸다(§9).
+#    🔴 원인은 «낡은 파일»이 아니라 **파일 존재를 스위치로 쓴 것**이다. 대본이 진실이다.
+if [ -z "$TPAD" ]; then rm -f "$OUT/f-ttlband.png"; fi
+if [ -n "$TPAD" ]; then
+  rm -rf "$UDD"; SHOT="/tmp/lt-ttlband-$$.png"
+  perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+    --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+    --default-background-color=00000000 \
+    --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+    --virtual-time-budget=12000 --screenshot="$SHOT" \
+    "http://localhost:$PORT/$RUN/_rfview.html?ttlband=$TPAD" >/dev/null 2>&1 || true
+  [ -f "$SHOT" ] || { echo "❌ 썸네일 띠 프레임 렌더 실패"; exit 1; }
+  PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
+  [ "$PIX" = "rgba" ] || { echo "❌ 썸네일 띠 프레임이 불투명하다 ($PIX)"; exit 1; }
+  mv "$SHOT" "$OUT/f-ttlband.png"
+  echo "   🖼  썸네일 띠 프레임 (padding ${TPAD}cqw)"
 fi
+
+# 🔴 막대 차오름 프레임 (2026-08-25 · ADR-0065) — 첫 «선명한» 연구 컷 첫 줄을
+#    채움 0.15 / 0.45 / 0.75 로 세 장 더 굽는다. 합성이 그 컷 앞머리 0.36초에 얹는다.
+#    🔴 입 모션·CTA 조각과 달리 이건 **대본에 달려 있다**(카드 내용이 바뀌면 그림이 바뀐다).
+#    그래서 `SKIP_ASSETS`(CSS 해시) 로 가르지 않고 **기준 프레임보다 낡았는지**로 본다 —
+#    낡은 산출물이 게이트를 통과하는 자리를 하나 더 만들지 않는다.
+BIDX="$(NAMES="$NAMES" python3 - "$SRC" <<'PYB'
+import json, os, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+tgt = next((c["n"] for c in d["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
+if tgt is None: sys.exit(0)
+names = os.environ["NAMES"].split()
+key = f"{tgt}-0"
+print(names.index(key) if key in names else "", end="")
+PYB
+)"
+if [ -n "$BIDX" ]; then
+  BASEF="$OUT/f-$(printf '%s' "$NAMES" | tr ' ' '\n' | sed -n "$((BIDX + 1))p").png"
+  if [ ! -f "$OUT/f-bars-3.png" ] || [ "$BASEF" -nt "$OUT/f-bars-1.png" ]; then
+    k=1
+    for BF in 0.15 0.45 0.75; do
+      rm -rf "$UDD"; SHOT="/tmp/lt-bars-$$-$k.png"
+      perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+        --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+        --default-background-color=00000000 \
+        --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+        --virtual-time-budget=12000 --screenshot="$SHOT" \
+        "http://localhost:$PORT/$RUN/_rfview.html?from=$BIDX&count=1&bars=$BF" >/dev/null 2>&1 || true
+      [ -f "$SHOT" ] || { echo "❌ 막대 프레임 렌더 실패 ($BF)"; exit 1; }
+      mv "$SHOT" "$OUT/f-bars-$k.png"; k=$((k + 1))
+    done
+    echo "   📊 막대 차오름 프레임 3장 (기준 $(basename "$BASEF"))"
+  else
+    echo "   ♻︎ 막대 차오름 프레임 그대로"
+  fi
+fi
+
+# 🔴 CTA 펄스 조각은 **더 안 굽는다** (2026-08-24 정리).
+#    2026-08-22 에 「영상 마지막 CTA도 애니메이션처럼」으로 생겼는데, 하루 뒤
+#    2026-08-23 사용자 지시로 «CTA 는 움직이지 않는다 — 줌도 버튼 펄스도 뺐다»가
+#    됐다(F3-GOLDEN §6). 그때 **굽는 쪽을 안 껐다** — 합성은 이 파일을 한 번도 안
+#    읽는데(읽는 곳 0) 렌더는 계속 구웠고, 픽셀 게이트가 그 조각을 «제목 띠 없는
+#    본문 컷»으로 읽어 편을 하드 실패시켰다. 재고 두 편이 그걸로 막혀 있었다.
+#    👉 되살리려면 이 자리에 다시 넣는다. 템플릿의 `?cta=pulse` 분기는 그대로 있다.
+
+# 🔴 **이제 안 만드는 프레임을 치운다** (2026-08-24 신설).
+#    증분 렌더(2026-08-23)는 «바뀐 것만» 굽는다 — 그래서 프레임 목록이 **줄어드는**
+#    변경에서는 옛 파일이 폴더에 그대로 남는다. 실측: 거짓말 편의 착지가 투표에서
+#    연구 구간으로 바뀌자(ADR-0055) `f-land.png` 가 고아로 남았다. 합성은 안 읽지만
+#    폴더에 있으면 «있으니까 쓰는 것» 사고가 언제든 난다 — 이 레포가 반복해서 겪은
+#    형태다(cut8.png · f-ctapulse.png 가 같은 날 같은 이유로 편을 막았다).
+#    FRAME_ALL=1 로 전부 다시 굽는 것과 달리 여기는 **안 쓰는 것만** 지운다(0원).
+KEEP=" "
+for n in $NAMES; do KEEP="$KEEP f-$n.png "; done
+if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.exit(0 if any(c.get('rcard') for c in d['cuts']) else 1)"; then
+  # 🔴 막대 차오름 프레임(ADR-0065)도 여기 들어가야 한다 — 안 넣으면 바로 위에서
+  #    구운 것을 이 청소가 지우고, 다음 실행이 또 굽는다(브라우저 3회가 매번 낭비된다).
+  KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png "
+  # 🔴 `f-ttlband.png` 는 **`thumbBand` 를 적은 편만** 지킨다 — 안 적은 편에서
+  #    지켜 주면 낡은 띠가 영원히 남아 첫 0.4초에 얹힌다(위 주석 실측).
+  [ -n "$TPAD" ] && KEEP="$KEEP f-ttlband.png "
+fi
+STALE=0
+for f in "$OUT"/*.png; do
+  [ -e "$f" ] || continue
+  B="$(basename "$f")"
+  case "$KEEP" in
+    *" $B "*) : ;;
+    *) rm -f "$f"; echo "   🧹 고아 프레임 지움: $B"; STALE=$((STALE + 1)) ;;
+  esac
+done
+if [ "$STALE" -gt 0 ]; then
+  echo "   🧹 고아 프레임 $STALE 장 정리 — 대본이 더 이상 안 부르는 프레임이다"
+fi
+
+# 🔴 **여기서 지문을 확정한다** — 위 SKIP 계산이 아니라 «다 굽고 난 뒤»다 (2026-08-25).
+if [ -f "$OUT/.manifest.next.json" ]; then
+  mv "$OUT/.manifest.next.json" "$OUT/.manifest.json"
 fi
 
 # 커버 — 폴더 루트로 꺼내 산출물로 만든다
@@ -341,3 +513,14 @@ fi
   echo "🖼  $DIR/cover.png (릴스 썸네일 · 영상엔 안 들어감)"
 echo "✅ $OUT/ · $(ls "$OUT" | wc -l | tr -d ' ')장"
 ls "$OUT" | sed 's/^/   /'
+
+# 🔴 **구운 프레임이 «같은 서체»인가** (2026-08-27 · ADR-0089 · 사용자 「폰트가 중간에
+#    바꼇다가 다시 원래대로 돌아가」). 렌더는 컷마다 크롬을 새로 띄우므로 서체가
+#    늦게 오면 그 프레임만 대체 서체로 굳는다. 렌더가 «성공»으로 끝나고 픽셀 게이트도
+#    통과하니, 여기서 안 보면 아무도 안 본다.
+if [ "${LT_SKIP_FONT_GATE:-0}" != "1" ] && [ -d "$DIR/frames" ]; then
+  python3 "$ROOT/scripts/check-fonts.py" "$DIR" || {
+    echo "   🔴 프레임 서체가 갈렸습니다 — 다시 렌더하세요 (원격 폰트면 F1 이 원인을 짚습니다)"
+    exit 1
+  }
+fi

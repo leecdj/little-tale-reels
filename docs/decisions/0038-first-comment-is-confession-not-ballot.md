@@ -1,11 +1,15 @@
 ---
 adr: 0038
-status: accepted
+status: superseded
 date: 2026-08-20
 topic: funnel
 supersedes:
-superseded-by:
+superseded-by: 0087
 ---
+
+> 🔴 **2026-08-27 · [ADR-0087](0087-first-comment-abolished-caption-carries-it.md) 이 갈음했다.**
+> 첫 댓글 자체가 폐지됐다. 아래 7층 고백 서사는 **죽지 않았고 캡션 안으로 옮겼다** —
+> 골격을 읽을 때는 「첫 댓글」을 「캡션 고백부」로 바꿔 읽는다.
 
 # ADR-0038: 첫 댓글은 투표용지가 아니라 «고백»이다
 

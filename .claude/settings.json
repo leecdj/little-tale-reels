@@ -68,8 +68,43 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/dev/little-tale-marketing/.claude/hooks/guard-git-staging.py",
+            "command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/guard-git-staging.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/guard-worktree-add.py",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/warn-merge-owner.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/warn-lane-overlap.py",
+            "timeout": 25
+          },
+          {
+            "type": "command",
+            "command": "python3 $CLAUDE_PROJECT_DIR/.claude/hooks/warn-stale-file.py"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $CLAUDE_PROJECT_DIR/.claude/hooks/session-lanes.sh",
+            "timeout": 30
           }
         ]
       }

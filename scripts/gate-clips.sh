@@ -57,6 +57,10 @@ step 4 "픽셀 게이트 (규격대로 그려졌나)"     python3 scripts/check-
 # 배우 대조 몽타주 — 드리프트는 컷 하나에선 안 보이고 나란히 놓아야 보인다 (2026-08-19)
 step 4-5 "배우 대조 몽타주 (cast-check.png)"  python3 scripts/cast-sheet.py "$DIR"
 step 5 "층 2 검수 (눈으로 본 판정)"          python3 scripts/check-layer2.py "$DIR"
+# 🔴 6 — 시작·끝 프레임 화풍 짝 (2026-08-28 · ADR-0129). 짝이 다른 화풍이면 Kling 이
+#    그 사이를 보간해 **클립이 화풍 모핑**이 된다(안가면안돼 실측 — 컷0 이 3D→플랫).
+#    기존 4단계는 전부 구도·자막 검사라 이걸 못 봤다. 클립 앞이 100배 싼 자리다.
+step 6 "화풍 짝 (시작↔끝이 같은 화풍인가)"   python3 scripts/check-style-pair.py "$DIR"
 
 echo
 if [ "$FAIL" -eq 0 ]; then

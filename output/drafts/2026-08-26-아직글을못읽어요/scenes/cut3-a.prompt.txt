@@ -1,0 +1,25 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
+the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
+render with NO outlines and NO cel-shading — never a flat vector illustration.
+Same picture as the reference in every way: same room, same camera distance, same head
+size, same clothes, same background, same lighting, same style.
+🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of frame entirely, or only a chin/hair edge grazes the border. **Do not apply any head-size rule here** — there is no head to size. The object is the subject and it fills at least half the picture.
+
+THE ONLY DIFFERENCE: NO face has arrived yet. Each person wears the EARLIER face below, and the expressions of the finished shot are NOT here yet:
+· the MOTHER: 아직 모르는 무표정, 눈은 한 곳을 향함 — and in the clip this face will pass through: 눈이 커지기 직전 멈춘 얼굴
+· Milli: 평소대로 굳어 있는 얼굴, 하려던 말이 입에 있다 — and in the clip this face will pass through: 표정이 풀리기 시작하고 눈이 상대에게 고정된 얼굴
+🔴 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action is already done: «밀리 손가락이 그림 위를 한 번 미끄러지고 입이 움직인다.» — here it is about to begin. Wind the bodies and the objects back to the instant BEFORE it: the hand has not yet arrived, the page is not yet turned, the body has not yet leaned. Their POSITIONS must visibly differ from the reference, not just their faces.
+This is the moment BEFORE the event of the shot.
+Nothing else changes — same pose, same shoulders, same background, same framing.
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+
+🔴 THE PRINTED AREA IS A FLAT MAGENTA PLATE — do not write anything in it.
+· Where the printed line of text under the illustration would be, paint a PERFECTLY FLAT SOLID MAGENTA (#FF00FF) rectangle.
+· It is a clean four-cornered rectangle lying ON the paper, following the paper's own tilt and perspective exactly, with crisp straight edges and NO texture, NO shading, NO gradient, NO shadow and NO highlight across it.
+· 🔴 Put NO letters, numbers or marks inside it. The magenta plate is the whole content of that area — real type is printed onto it afterwards, outside this picture.
+· Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.
+· Everything around the plate is drawn normally: the illustration above it, the paper, the binding, the hands.

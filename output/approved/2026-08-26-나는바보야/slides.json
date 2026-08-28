@@ -1,0 +1,102 @@
+[
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-01.png",
+    "hook_type": "대사 인용형",
+    "lines": [
+      {
+        "at": "tl",
+        "who": "lead",
+        "text": "“엄마, 나는 왜\n하는 것마다\n다 안 돼?”",
+        "top": "448px"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-02.png",
+    "lines": [
+      {
+        "at": "tl",
+        "text": "“오늘 뭐가 안 되는 날이었구나.\n뭐가 제일 속상했어?”"
+      }
+    ],
+    "footStyle": "card",
+    "foot": "다섯·여섯 살 아이들에게 “넌 참 착한 아이야”라고 칭찬했더니, 실수했을 때 “내가 나쁜 아이라서 그런가 봐”라고 생각했어요. 그래서 아이 자체보다 행동을 칭찬하는 게 중요해요. (Kamins·Dweck, 1999)"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-03.png",
+    "lines": [
+      {
+        "at": "tl",
+        "who": "kid",
+        "text": "“종이비행기도 안 날고\n그림도 망치고…\n나는 바보야.”"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-04.png",
+    "lines": [
+      {
+        "at": "t",
+        "text": "“하나만 물어보자.\n네 친구가 «나는 바보야» 하면\n너는 뭐라고 해줄 거야?”"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-05.png",
+    "lines": [
+      {
+        "at": "t",
+        "who": "kid",
+        "text": "“…너 바보 아니야,\n아직 연습하는 거야,\n라고 할 거야.”"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-06.png",
+    "lines": [
+      {
+        "at": "b",
+        "text": "“밀리야, 그 말\n너한테도 해 주자.\n친구한테 해줄 수 있는 말은\n너한테도 해줄 수 있어.”"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-07.png",
+    "lines": [
+      {
+        "at": "t",
+        "who": "kid",
+        "text": "“밀리야,\n아직 연습하는 거야.”"
+      }
+    ],
+    "footStyle": "card",
+    "foot": "네 살·여섯 살 아이 180명에게 지루한 일을 오래 하게 했어요. 아이가 자기 이름을 부르며 “○○야, 조금만 더 해보자”라고 말하게 했더니 “나”라고 말한 아이들보다 오래 버텼대요. (White 외, 2017)."
+  },
+  {
+    "type": "scene",
+    "img": "/assets/selftalk-08.png",
+    "lines": [
+      {
+        "at": "t",
+        "text": "아이가 «나는 바보야» 하는 밤엔\n«친구가 그렇게 말하면\n너는 뭐라고 해줄 거야?» 하고 물어봐 주세요.\n\n아이가 친구에게 해줄 그 말,\n이번엔 자기 자신에게 해주는 거예요."
+      }
+    ]
+  },
+  {
+    "type": "cta",
+    "img": "/assets/selftalk-09-cta.png",
+    "title": "«나는 바보야» 하던 밤",
+    "promise": "그 말에 해줄 대답을\n[[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "동화를 읽는 아이에서 만드는 아이로, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+    "variant": "V1",
+    "cta_promise": "regular"
+  }
+]

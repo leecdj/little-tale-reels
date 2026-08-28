@@ -9,6 +9,14 @@
 
 | URL | 넣은 날 | 왜 | 상태 |
 |-----|---------|-----|------|
+| https://www.instagram.com/reel/RefPost0014/ | 2026-08-27 | 사용자 지정 · @benchmark_w 「여권 사진이 나랑 하나도 안 닮았을 때」 (좋아요 N · 참여율 0.0051) · 🔴 **「충전 완료」와 동일한 무자막 1:1 이식** — 컷 경계 9개를 실측해 옮긴다 · 자막 0줄 · 대사 0줄 · CTA 0장 · 소리는 사용자가 CapCut 에서 붙인다 | 제작 → `output/drafts/2026-08-27-여권사진` |
+| https://www.instagram.com/reel/RefPost0023/ | 2026-08-27 | 사용자 지정 · @benchmark_w 「엄마 앞에서는 늘 어린 딸」 (좋아요 N · 참여율 0.0109) · 위와 같은 무자막 1:1 이식 · 컷 6개 실측 · 🔴 3D 오냐 할머니 시트를 이 편에서 처음 만들었다 | 제작 → `output/drafts/2026-08-27-엄마앞에서` |
+| https://www.instagram.com/reels/RefPost0008/ | 2026-08-27 | 사용자 지정 · @benchmark_af 「아빠 배터리가 0%에서 100%로」 (좋아요 N) · 🔴 **구조만이 아니라 편 전체를 1:1 이식**하라는 지시(«완전히 동일하게 100% 동일하게 우리 캐릭터를 넣어서») · 자막 0줄 · 대사 0줄 · CTA 0장 — **효과음이 대본인 무자막 편** | 제작됨 → `output/drafts/2026-08-27-충전완료` |
+| https://www.instagram.com/p/RefPost0021/ | 2026-08-26 | 사용자 지정 · @benchmark_m 「부부 배터리 %」 캐러셀 6장 (좋아요 N · 참여율 0.0075) · **릴스 칸** — 대사·구성 그대로 가되 화풍은 우리 것 + 연구 카드 추가 (사용자 지시) | 제작 |
+| https://www.instagram.com/reel/RefPost0005/ | 2026-08-26 | 사용자 지정 · @benchmark_r 「신생아한테 절대 하면 안 되는 행동 5가지」 (좋아요 N · 참여율 0.0261) · **물건이 1인칭으로 말하는 장치** 이식 · 내용은 4~8세로 교체 | 제작됨 → `output/drafts/2026-08-26-위험한물건` |
+| https://www.instagram.com/reels/RefPost0017/ | 2026-08-25 | 사용자 지정 · 「찐으로 행복한 아이가 하는 행동 5가지」 반전 프레이밍 (좋아요 N · 댓글 N) | 분석됨 |
+| https://www.instagram.com/reel/RefPost0019/ | 2026-08-25 | @benchmark_aa · 편집 효과 튜토리얼 (좋아요 N · 댓글 N · 참여율 1.345) · **모션 어휘 적재용** — 릴스를 만들지 않는다 | 적재됨 → [MOTION-KIT.md](MOTION-KIT.md) |
+| https://www.instagram.com/reels/RefPost0003/ | 2026-08-25 | @benchmark_ag · 「딸 키우는 아빠들 울컥하는 순간 5가지」 (좋아요 N · 참여율 0.0943) · 사용자 지정 재생성 | 분석됨 |
 | https://www.instagram.com/reel/RefPost0010/ | 2026-08-23 | 파이프라인 실전 검증 · 짜증낸 아이의 속마음 (좋아요 N) | 분석됨 |
 | https://www.instagram.com/reel/RefPost0002/ | 2026-08-23 | 파이프라인 실전 검증 · 등원 거부 «주머니 의식» | 분석됨 |
 | https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 취득됨 (캐러셀 20장) |
@@ -17,6 +25,10 @@
 
 | URL | 넣은 날 | 왜 | 상태 |
 |-----|---------|-----|------|
+| https://www.instagram.com/p/DcazoRlEjEM/ (자매편 2호) | 2026-08-26 | 사용자 지정 · 같은 원본의 자매편 «나는 바보야» (P2 자존감) | 대본 |
+| https://www.instagram.com/p/DcU5xo8ko0A/ | 2026-08-25 | 사용자 지정 · @benchmark_n 「내 사람(부부)」 (좋아요 N) · 화풍·구성 이식 | 제작 |
+| https://www.instagram.com/p/DbYBQYqGEzq/ | 2026-08-25 | 사용자 지정 · @benchmark_m 「오늘의 지침, 내일의 독립」 (좋아요 N) · 화풍·구성 이식 | 제작 |
+| https://www.instagram.com/p/DcazoRlEjEM/ | 2026-08-25 | 사용자 지정 · @benchmark_n 「실패가 무서운 아이와 아빠의 밤 대화」 (좋아요 N · 참여율 0.0078) · 화풍·구성까지 이식 지시 | 제작 |
 | https://www.instagram.com/p/RefPost0012/ | 2026-08-16 | 좋아한 UI 스타일 | 대기 |
 | https://www.instagram.com/p/RefPost0006/ | 2026-08-16 | 좋아한 UI 스타일 (캐러셀 10장) | 대기 |
 
@@ -29,7 +41,7 @@
 ## 파이프라인이 하는 일
 
     ./scripts/fetch-ref.sh <url>                              # → data/inbox/ref/<shortcode>/
-    ./scripts/analyze-reel.sh <ref>/source.mp4 <ref>          # 영상일 때만
+    ./scripts/analyze-reel.sh <ref>/<shortcode>.mp4 <ref>     # 영상일 때만
     python3 scripts/reverse-ref.py <ref> --target reel        # 또는 --target cardnews
     → analysis.md 의 판정란을 채운다 (훅 유형 · North Star)
     → 죽지 않았으면 make-reel / make-cardnews 로 대본을 쓴다

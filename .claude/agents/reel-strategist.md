@@ -97,8 +97,9 @@ python3 scripts/rank-questions.py --top 20
 
 ## 원칙
 
-- 🔴 **직전 편과 다른 `format`** 을 최소 하나는 포함한다 — 계약이 로테이션을 강제하므로,
-  직전 편과 같은 형식뿐인 3안은 전부 못 쓴다. 먼저 확인한다:
+- 🔴 **`format` 은 주제가 고른다** (ADR-0077 — 로테이션 폐기). 직전 편과 같아도 된다.
+  3안이 **다 같은 형식이면** 그건 계약 위반이 아니라 **구성이 하나뿐이라는 신호**다 —
+  그때만 다른 그릇을 하나 섞어 본다. 재고를 보고 싶으면:
   ```bash
   for f in output/drafts/*/storyboard.json output/approved/*/storyboard.json; do
     [ -f "$f" ] && echo "$f $(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['meta'].get('format'))" "$f")"

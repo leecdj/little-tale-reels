@@ -23,8 +23,14 @@ BGMODE="${5:-scene}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/scripts/_resolve-py.sh"   # → $PY (PIL 있는 인터프리터)
 ENV_FILE="${GEMINI_ENV_FILE:-$ROOT/.env}"
-KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')}"
-[ -z "$KEY" ] && { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ENV_FILE (docs/USER-TASKS.md U13)"; exit 1; }
+# 🔴 `|| true` 이 없으면 **아래 안내문을 못 찍고 죽는다** (2026-08-26 실측).
+#    `.env` 가 아예 없으면 `grep` 은 **exit 2**(파일 없음)를 내고, `pipefail` 이 그걸
+#    대입문의 종료값으로 올리면 `set -e` 가 여기서 스크립트를 끝낸다.
+#    그래서 워크트리(`.env` 가 gitignore 라 안 따라온다)에서 돌렸을 때
+#    **아무 말도 안 남기고 exit 2** 로 죽었다 — 부르는 쪽은 모델 거부와 구분할 수 없었다.
+#    안내문을 썼으면 그 안내문이 나오는 길도 같이 열어 둔다.
+KEY="${GEMINI_API_KEY:-$(grep -E '^GEMINI_API_KEY=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)}"
+[ -z "$KEY" ] && { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ENV_FILE (docs/USER-TASKS.md U13)" >&2; exit 1; }
 MODEL="${GEMINI_IMAGE_MODEL:-gemini-3.1-flash-image}"
 
 # 밀리·선생님이 속한 제품 화풍. 크레용 질감이 아니라 굵은 아웃라인 플랫 카툰이다.
@@ -46,6 +52,12 @@ Every person has EXACTLY two arms, two hands, and two legs. Never draw a third a
 When two people sit or lean close together, keep their bodies clearly separated by visible outlines —
 do NOT merge their limbs, sleeves or clothing into one shape.
 The two people MUST wear clearly contrasting clothing colours so their silhouettes never blend.'
+
+# 🔴 화풍 오버라이드 (2026-08-25 신설 · 옵트인).
+#    기본은 위 플랫 카툰이다 — 안 넘기면 아무것도 안 바뀐다.
+#    벤치마크 편처럼 «편 하나가 통째로 다른 화풍»일 때만 SCENE_STYLE 로 통째 교체한다.
+#    부분 수정이 아니라 통째 교체인 이유: 화풍은 조각으로 섞으면 반드시 어긋난다.
+STYLE="${SCENE_STYLE:-$STYLE}"
 
 if [ "$BGMODE" = "cutout" ]; then
   # ⚠️ 참조 이미지에 배경이 있으면 모델이 그걸 따라간다(엄마·아빠 실측 2026-08-02).
@@ -151,6 +163,9 @@ cropped off. Do not place important subject matter near the top or bottom edge."
     ;;
 esac
 
+# 구도 오버라이드 (같은 근거 · 옵트인). 컷마다 카메라가 다른 편에서 쓴다.
+COMP="${SCENE_COMP:-$COMP}"
+
 # 배경 지시는 맨 끝 — 최신 지시가 참조 이미지의 배경을 이긴다
 PROMPT="$SCENE
 
@@ -211,9 +226,15 @@ json.dump({"contents": [{"parts": parts}],
           open(os.environ["TMP"], "w"))
 PY
 
-RESP="$(curl -s -X POST \
+# 🔴 **타임아웃을 반드시 건다** (2026-08-27 실측). 이 curl 에 시간 제한이 없어서 한 요청이
+#    **15분 넘게 매달렸고**, 그동안 스크립트는 죽지도 끝나지도 않았다 — 로그는 「생성 중」에서
+#    멈춰 있고 파일은 안 생기니 «실패»인지 «느린 것»인지 구분이 안 갔다. 매달리는 것은
+#    실패보다 나쁘다(CLAUDE.md §9 — 안 터지고 조용히 틀리는 자리).
+#    `--retry` 는 연결·5xx 만 다시 걸고, `--retry-all-errors` 없이 두어 400 은 그대로 올린다.
+RESP="$(curl -s -X POST --max-time 180 --connect-timeout 20 --retry 2 --retry-delay 5 \
   "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${KEY}" \
-  -H 'Content-Type: application/json' --data @"$TMP")"
+  -H 'Content-Type: application/json' --data @"$TMP")" || {
+  rm -f "$TMP"; echo "❌ Gemini 응답 없음 (타임아웃 180초) — 다시 도세요"; exit 1; }
 rm -f "$TMP"
 
 B64="$(printf '%s' "$RESP" | jq -r '

@@ -1,10 +1,15 @@
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+
 ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· Milli's head is LARGE: head width is about 20-28% of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· Milli's head is LARGE: head width is about 18-24% of the picture width.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  A solid TITLE BAR is printed over that strip afterwards, so anything drawn there is
+  destroyed — a head that reaches into it comes out with the top sliced off.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -25,29 +30,30 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead.
-· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
-  sit ABOVE the 35% height line. Achieve this by bringing the CAMERA CLOSER (waist-up or
-  knee-up shot), never by shrinking her or leaving empty space — she stays LARGE.
-  Left-right position is FREE — center or either side, whichever frames the action best.
-  The middle of the picture below her face should hold only the room itself — her body,
-  furniture, floor — drawn like any other part of the scene.
+· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 21%,
+  and a LIST PANEL covering the middle from the 38% line downward.
+  Her ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
+  them: the hair starts below the 23% height line and the chin ends above the 37% height line.
+  That strip is short, so the head must be SMALL — stand her FURTHER BACK in the room and
+  show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
+  The body below the chin may be hidden by the panel; the face may not.
 
-SCENE: 거실, 저녁. 밀리가 화면 왼쪽에서 전신으로 서서 고개를 한쪽으로 기울이고 보는 사람을 향해 묻는 자세다 — 멀리서 잡혀 몸 전체가 화면 세로의 절반 안에 들어온다. 오른쪽 소파에 엄마가 앉아 무릎의 그림책 표지를 내려다본다. 바닥과 카펫이 화면 아래쪽을 채운다.
+SCENE: 밀리는 크림색 줄무늬 파자마 차림이다. 거실. 밀리가 화면 오른쪽 안쪽에서 포장을 막 뜯은 선물 상자를 두 손으로 들고 안을 내려다본다. 뜯긴 리본이 바닥에 떨어져 있다. 왼쪽 중간은 바닥과 벽만 있는 빈 자리.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the warmest light of the episode, colours full and glowing
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
 · MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
-COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
-STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
-BODY: 밀리의 고개가 반대쪽으로 기울고, 엄마의 손이 그림책 표지를 쓸어내린다.
+COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
+
+BODY: 밀리가 상자 안을 들여다본다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
-· Milli: 한쪽 눈썹이 올라가고 입술 한쪽이 비뚤게 오므라든 얼굴
-· the MOTHER: 눈이 아이 쪽으로 돌아오고 눈썹 안쪽이 살짝 올라간 얼굴
+· Milli: 눈이 상자 안으로 내려가고 입꼬리가 잠깐 아래로 내려간다 — 실망, 웃지 않음
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
-· Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
 
---- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 9:16 · 배경: scene
+--- 참조: brand/assets/character/milli-cut.png · 비율: 9:16 · 배경: scene

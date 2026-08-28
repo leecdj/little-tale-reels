@@ -46,6 +46,10 @@ CONTENT_TYPES = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
+    # 🔴 PDF 를 안 적어두면 `application/octet-stream` 으로 올라가고, 그러면 브라우저가
+    #    **미리보기 대신 내려받기**를 한다 (2026-08-25 실측). DM 으로 링크를 보내는
+    #    리드 마그넷은 폰에서 바로 열려야 하므로 타입을 박아준다.
+    ".pdf": "application/pdf",
 }
 
 ENV_KEYS = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",

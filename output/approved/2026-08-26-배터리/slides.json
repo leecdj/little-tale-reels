@@ -1,0 +1,161 @@
+[
+  {
+    "type": "scene",
+    "img": "/assets/bat-01.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "tl",
+        "who": "ink",
+        "text": "가끔 우리는 이래요.",
+        "ground": "light",
+        "fontSize": "78px",
+        "top": "420px"
+      }
+    ],
+    "gauges": [
+      {
+        "pct": 100,
+        "x": "36%",
+        "y": "37%"
+      },
+      {
+        "pct": 100,
+        "x": "66%",
+        "y": "35%"
+      }
+    ],
+    "hook_type": "거울형"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/bat-02.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "text": "이런 날도 있어요.",
+        "ground": "light",
+        "fontSize": "68px"
+      }
+    ],
+    "gauges": [
+      {
+        "pct": 70,
+        "x": "27%",
+        "y": "27%"
+      },
+      {
+        "pct": 30,
+        "x": "71%",
+        "y": "25%"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/bat-03.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "tr",
+        "who": "ink",
+        "text": "이럴 때도 있고요.",
+        "ground": "light",
+        "fontSize": "92px"
+      }
+    ],
+    "gauges": [
+      {
+        "pct": 80,
+        "x": "29%",
+        "y": "30%"
+      },
+      {
+        "pct": 20,
+        "x": "60%",
+        "y": "33%"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/bat-04.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "text": "이런 밤도 있었죠.",
+        "ground": "dark",
+        "fontSize": "92px"
+      }
+    ],
+    "gauges": [
+      {
+        "pct": 0,
+        "x": "24%",
+        "y": "36%"
+      },
+      {
+        "pct": 0,
+        "x": "77%",
+        "y": "36%"
+      }
+    ]
+  },
+  {
+    "type": "scene",
+    "img": "/assets/bat-05.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "t",
+        "who": "ink",
+        "text": "그런데 그 모든 날에,\n늘 같은 게 하나 있어요.",
+        "ground": "dark",
+        "fontSize": "82px"
+      }
+    ],
+    "veilFix": "t"
+  },
+  {
+    "type": "scene",
+    "img": "/assets/bat-06.png",
+    "noveil": true,
+    "lines": [
+      {
+        "at": "tl",
+        "who": "ink",
+        "text": "어떤 날은 제가\n당신의 하루를 채워요.\n\n다른 날은 당신이\n제 하루를 채워요.",
+        "ground": "light",
+        "fontSize": "62px"
+      }
+    ],
+    "gauges": [
+      {
+        "pct": 100,
+        "x": "33%",
+        "y": "44%"
+      },
+      {
+        "pct": 100,
+        "x": "70%",
+        "y": "44%"
+      }
+    ],
+    "foot": "부부 연구 57편·17,856명을 모아 분석해 보니, 힘든 걸 같이 나누는 «함께 대처»가 잘 되는 쪽일수록 부부 만족도가 높았대요 (Falconier 외, 2015).",
+    "footStyle": "card"
+  },
+  {
+    "type": "cta",
+    "img": "/assets/person-08b-cta.png",
+    "title": "서로의 배터리를 아는 밤",
+    "promise": "부모 마음에 필요한 말을\n[[매일 밤 한 장]]씩 올려요.",
+    "follow": "팔로우하고 받기",
+    "soft": "동화를 읽는 아이에서 만드는 아이로, 곧 나와요.\n[[프로필 링크]]에서 먼저 알려드려요.",
+    "variant": "V1",
+    "cta_promise": "regular"
+  }
+]

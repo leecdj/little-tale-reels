@@ -50,6 +50,18 @@ def main():
     d = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
     prop = json.load(open(a.proposal, encoding="utf-8")) if a.proposal else {}
     m = d["meta"]
+    # 🔴 «왜 이 흐름인가» — copydesk 규약이 요구한다. 사람이 워딩을 고치려면
+    #    그 자리가 무엇을 하는 자리인지 알아야 한다.
+    design = [
+        {"label": "형식", "value": str(m.get("format", "")),
+         "why": str(m.get("concept", ""))},
+        {"label": "화자", "value": "아이" if m.get("speaker") == "child" else "부모",
+         "why": "한 편에 한 목소리 (ADR-0033) — 연구 구간도 같은 목소리로 읽는다"},
+        {"label": "꼬리", "value": "훅 → 약속 → 본문 → 연구 구간 → CTA",
+         "why": "착지 투표는 폐지됐다 (ADR-0055). 마지막 연구 컷 자막이 착지를 겸한다"},
+        {"label": "아이 쪽 한 줄", "value": str(m.get("insight", "")),
+         "why": "연구 주제가 여기서 나온다 (ADR-0046 §4) · 캡션·첫 댓글도 이 줄을 읽는다"},
+    ]
     # 🔴 폭 한계를 **계약에서 읽는다** (2026-08-24). 여기 13.0/19.0 을 박아두고 있었고
     #    계약이 15.0 으로 내려간 뒤(ADR-0051) 교정 책상만 옛 값을 보여줬다 —
     #    사람이 «13 이하로 고쳐야지» 하고 문장을 뭉갠다. copydesk 규약 ②가 못박은 자리다:
@@ -58,10 +70,22 @@ def main():
     rows = []
     for c in d["cuts"]:
         n = c["n"]
-        img = os.path.abspath(os.path.join(a.folder, "scenes", f"cut{n}.png"))
+        # 🔴 그림은 «컷 번호»가 아니라 `cuts[].img` 로 집는다. 한 그림을 여러 컷이 나눠
+        #    쓰는 골격(항목 3컷 · 연구 구간)에서 번호로 집으면 빈칸이 되거나 옛 번호의
+        #    고아 파일이 붙는다 — 고치는 사람이 딴 그림을 보고 워딩을 고치게 된다.
+        img = os.path.abspath(os.path.join(
+            a.folder, "scenes", c.get("img") or f"cut{n}.png"))
         fields = []
         vo = list(c.get("vo") or [])
         keys = [f"컷{n}.vo[{i}]" for i in range(len(vo))]
+        # 🎙 대사별 화자 (2026-08-28 사용자 «각 대사별 누가 말하는지도 나와야지» · ADR-0119 배선).
+        #    음성은 원테이크 한 목소리(ADR-0033·0039)지만 «극 중 화자»는 갈린다:
+        #    연구 컷 = 선생님 · 인용부호 줄 = 인용된 쪽 · 나머지 = 편의 기본 화자.
+        #    귀속은 기계가 확정 못 하므로(S45 사유) 표시용이다 — 틀리면 사람이 책상에서 본다.
+        _base_spk = {"child": "밀리", "parent": str(m.get("casting") or "엄마"),
+                     "dad": "아빠"}.get(str(m.get("speaker") or ""), "밀리")
+        _quote_spk = (str(m.get("casting") or "엄마") if m.get("speaker") == "child"
+                      else "밀리") + " (인용)"
         # 제안이 줄을 늘리면 그 수만큼 칸을 만든다
         extra = [k for k in prop if k.startswith(f"컷{n}.vo[") and k not in keys]
         for k in keys + sorted(extra):
@@ -71,18 +95,37 @@ def main():
             note = f"폭 {width(val)}/{cap}"
             if val != cur:
                 note += f" · 현행: {cur}" if cur else " · 🆕 늘린 줄"
-            fields.append({"key": f"vo[{i}]", "value": val, "max": None, "note": note})
+            _spk = ("선생님" if c.get("rcard")
+                    else _quote_spk if any(q in str(val) for q in '"“”«»')
+                    else _base_spk)
+            fields.append({"key": f"vo[{i}]", "value": val, "max": None,
+                           "note": note, "speaker": _spk})
+        # 🔴 연구 컷은 «그림/움직임»이 없다 — 클립을 안 굽고 화면은 연구 카드가 채운다
+        #    (ADR-0043·0047). 빈 «그림: … / 움직임: »을 그대로 내보내면 고치는 사람이
+        #    «왜 이 자리인지»를 못 읽는다 — copydesk 규약이 요구하는 바로 그 값이다.
+        if c.get("rcard"):
+            _rc_all = [x["n"] for x in d["cuts"] if x.get("rcard")]
+            _pos, _tot = _rc_all.index(n) + 1, len(_rc_all)
+            _role = f"연구 {_pos}/{_tot}" + (" — 착지" if n == _rc_all[-1] else "")
+            _why = ("이야기 선생님이 보드로 설명하는 구간. 결론이 아니라 **절차**를 말한다"
+                    "(«268명에게 / 실험했더니»). 화면은 연구 카드가 채우므로 그림 지시가 없다")
+            if n == _rc_all[-1]:
+                _why = ("🔴 **이 편의 마지막 자막**이다 — 착지 카드가 폐지돼(ADR-0055) "
+                        "이 줄이 착지를 겸한다. 앞 줄들이 쌓아 온 근거의 결론이어야 한다")
+        else:
+            _role = BEAT_KO.get(c.get("beat", ""), c.get("beat", ""))
+            _why = (f"그림: {str(c.get('scene',''))[:90]}… / "
+                    f"움직임: {str(c.get('motion',''))[:70]}")
         rows.append({
-            "n": n, "kind": c.get("beat") or c.get("seg", ""),
+            "n": n, "kind": "연구" if c.get("rcard") else (c.get("beat") or c.get("seg", "")),
             "img": img if os.path.exists(img) else "",
-            "role": BEAT_KO.get(c.get("beat", ""), c.get("beat", "")),
-            "why": f"그림: {str(c.get('scene',''))[:90]}… / 움직임: {str(c.get('motion',''))[:70]}",
+            "role": _role, "why": _why,
             "fields": fields,
         })
     spec = {"slug": os.path.basename(a.folder.rstrip("/")),
             "title": m.get("title", ""), "kicker": "릴스 자막 — 워딩 고치기",
             "hint": "칸을 직접 고치세요. 되돌리기를 누르면 제안(B안)으로 돌아갑니다 — 현행(A안)은 칸 아래 회색 글씨입니다.",
-            "rows": rows}
+            "design": design, "rows": rows}
     json.dump(spec, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"✅ {a.out} · 컷 {len(rows)}개 · 칸 {sum(len(r['fields']) for r in rows)}개")
 

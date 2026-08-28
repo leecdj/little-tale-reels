@@ -82,14 +82,38 @@ def build(folder):
             pass
 
         # `faces()` 는 {배우: [시작, 중간, 끝, 전환]} 을 준다 (표정 3단 + 전환 문장)
+        #
+        # 🔴 **`face` 가 딕셔너리면 그게 이 컷의 출연진이다** (2026-08-26 · ADR-0082).
+        #    전에는 파생(`ad.faces`)이 준 배우만 찍었다. 그래서 두 가지가 조용히 틀렸다:
+        #    ① 말하는 물건(`meta.props` — 곰인형·실내화…)은 파생이 모르므로 **얼굴 지시가
+        #       통째로 사라졌다.** 등원가방 편 컷5 의 「곰인형」이 그랬다.
+        #    ② 반대로 파생은 `casting` 을 항상 넣으므로, 화면에 사람이 없는 컷(scene 에
+        #       「사람은 화면에 없다」)에도 **「밀리」를 지시했다.** 없는 배우에게 표정을 주는
+        #       스크립트는 게이트에서 사람을 속인다 — 이 뷰의 존재 이유가 그 반대다(삽질방지 ②).
+        #    작가가 딕셔너리로 배우를 적었으면 그게 화면이다. 문자열·없음이면 파생을 그대로 쓴다.
+        #    🔴 순서는 **파생 순서를 그대로 둔다** — 딕셔너리 키 순으로 바꾸면 기존 편의
+        #       출력이 배우 순서만 뒤집힌다(잘크는신호에서 실측). 파생이 아는 배우를 먼저
+        #       그 순서로 찍고, 파생이 모르는 배우(물건)만 뒤에 붙인다.
+        ov = c.get("face")
+        if isinstance(ov, dict) and ov:
+            _order = [(w, st) for w, st in (faces or {}).items() if w in ov]
+            _order += [(w, None) for w in ov if w not in (faces or {})]
+        else:
+            _order = list((faces or {}).items())
+
         seen = {}
-        for who, st in (faces or {}).items():
-            a, mid, b, shift = (list(st) + [None] * 4)[:4] if isinstance(st, (list, tuple)) \
-                else (None, None, st, None)
+        for who, st in _order:
+            if isinstance(st, (list, tuple)):
+                a, mid, b, shift = (list(st) + [None] * 4)[:4]
+            elif st:
+                a, mid, b, shift = None, None, st, None
+            else:
+                # 파생이 모르는 배우(물건) — 작가가 적은 줄이 곧 «끝» 상태다
+                a, mid, b, shift = None, None, None, None
             over = ""
-            ov = c.get("face")
             if isinstance(ov, dict) and who in ov:
                 over = "  ✍️직접 지정"
+                b = str(ov[who] or "").strip() or b
             elif isinstance(ov, str) and ov.strip() and who == (m.get("casting") or "밀리"):
                 over = "  ✍️직접 지정"
             # 🔴 파생이 두 배우에게 **같은 얼굴**을 주는 일이 있다 (상대역 규칙 하나를

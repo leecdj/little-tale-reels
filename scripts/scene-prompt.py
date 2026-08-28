@@ -18,6 +18,8 @@
   python3 scripts/scene-prompt.py <폴더> --show 3   # 파일로 안 쓰고 화면에만
 """
 import argparse
+import glob
+import re
 import importlib.util
 import json
 import os
@@ -26,13 +28,26 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 🔴 공통 프레이밍 — 실측으로 얻은 숫자다. 바꾸려면 파일럿을 다시 태워라.
+# 🔴 머리 창 4% 하향(22→26%)은 **철회됐다** (2026-08-25 심야 사용자 정정 「썸네일용으로만
+#    따로 제작, 영상은 그대로」). 근거였던 24cqw 큰 띠가 철회돼 띠 아랫변이 302 로 복귀 —
+#    정수리 22%(y422)면 띠 아래 여유 120px 로 원래 안전하다. 파일럿 실측값(22/19/55)으로
+#    복귀. `check-render.py` R11-13(TTL_BAND_BOTTOM=302) 이 픽셀에서 계약을 지킨다.
+# 🔴 22 → 24% (2026-08-26 · 띠 표준 399px 확정). 위 문단의 «여유 120px» 은 띠 302 시절
+#    산수다 — 띠가 399 로 서면 정수리 22%(y422)의 여유가 **23px** 밖에 안 남아 반올림
+#    한 번에 머리가 깎인다. 24%(y460)면 여유 61px 다. 위 창(19→22%)도 같이 내려서
+#    «중요한 것이 띠 자리(y399)에 안 들어온다»가 산수로 성립하게 둔다.
+#    🔴 `check-render.py` TTL_BAND_BOTTOM 과 **계약 관계**다 — 한쪽만 고치면 그림이
+#    게이트를 못 넘거나(띠만 키움), 게이트가 헛돈다(창만 내림).
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· The top of her hair sits at about the 22% height line, with clear EMPTY space above it.
-  Nothing important — no hair, no raised hand, no prop — may sit in the top 19% of the picture.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  Anything drawn inside that strip is destroyed later — a head that reaches into it comes
+  out with the top sliced off. Leave it as bare background.
+· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -50,9 +65,137 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
   someone addressing us.
 · No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead."""
+
+# 🔴 **한 자리만 글자를 허용한다 — 펼친 그림책 안** (2026-08-26 사용자 「글 읽는 장면할 때
+#    한국어로 실제 동화책 한 줄과 그림이 있도록 진짜 책처럼 보이게 해」).
+#
+#    위 금지는 사고에서 나왔다: 프롬프트의 한국어 표정 설명이 화면 왼쪽 아래에 **캡션처럼
+#    그려졌다**(LESSONS §2). 그래서 「이 브리프의 낱말은 지시지 내용이 아니다」까지 붙였다.
+#    그런데 이 편은 «아이가 책을 읽는다»가 주제라, 페이지가 백지면 **책으로 안 읽힌다.**
+#
+#    🔴 그래서 금지를 풀지 않고 **자리를 못 박는다**: 글자가 허용되는 곳은 «펼친 책의
+#    오른쪽 페이지 한 줄» 하나이고, 그 문장은 `cuts[].pageText` 에 적힌 것뿐이다.
+#    브리프의 다른 한국어(자막·표정·장면 설명)는 여전히 그리면 안 된다.
+#
+#    ⚠️ **모델이 한글을 제대로 못 쓸 수 있다.** 그래서 이 자리는 Phase 4 의 «한 컷 먼저»로
+#    확인한다 — 글씨가 깨지면 페이지를 그림만으로 돌리고 이 필드를 뺀다(그림값 1장).
+def _page_block(spec):
+    """글자 자리를 **평평한 마젠타 판**으로 그리게 한다 (2026-08-26 · overlay-page-text.py).
+
+    🔴 전에는 여기서 모델에게 한국어를 «쓰라»고 시켰다. 세 번 다 틀렸다 — 배경 소품으로
+    새고(1차), 페이지 글자가 **180도 뒤집히고**(2차), 「가나다라」가 가나다라가 아니었다(3차).
+    **이미지 모델은 한글 자소를 정확히 못 쓴다.** 더 세게 쓰는 건 도박이고 매번 돈이다.
+
+    이 레포는 이미 답을 알고 있었다 — 자막·리스트 판·연구 카드·CTA 가 전부 «글자는 폰트가,
+    그림은 모델이»로 갈라져 있다. 장면 **안**의 글자만 그 예외였다. 예외를 없앤다:
+    모델은 **색 면**만 그리고(잘하는 일), 글자는 `overlay-page-text.py` 가 진짜 폰트로
+    원근 변환해 얹는다(확실한 일).
+    """
+    if not spec:
+        return ""
+    kind = str((spec or {}).get("kind") or "line")
+    where = ("the printed line of text under the illustration"
+             if kind == "line" else "the printed practice grid on the worksheet")
+    return (
+        "\n\n\U0001F534 THE PRINTED AREA IS A FLAT MAGENTA PLATE — do not write anything in it.\n"
+        "\u00b7 Where " + where + " would be, paint a PERFECTLY FLAT SOLID MAGENTA (#FF00FF) "
+        "rectangle.\n"
+        "\u00b7 It is a clean four-cornered rectangle lying ON the paper, following the paper's "
+        "own tilt and perspective exactly, with crisp straight edges and NO texture, NO shading, "
+        "NO gradient, NO shadow and NO highlight across it.\n"
+        "\u00b7 \U0001F534 Put NO letters, numbers or marks inside it. The magenta plate is the "
+        "whole content of that area — real type is printed onto it afterwards, outside this picture.\n"
+        "\u00b7 Magenta appears NOWHERE else in the frame — not on clothes, toys, walls or bedding.\n"
+        "\u00b7 Everything around the plate is drawn normally: the illustration above it, the "
+        "paper, the binding, the hands."
+    )
+
+# 🔴 **«TITLE BAR» 가 그림에 글자로 나왔다** (2026-08-26 실측 · 친구가안놀아준대 cut3).
+#    12b756d 가 상단 금지 문단에 「A solid TITLE BAR is printed over that strip」을 넣었는데,
+#    모델이 그 대문자 낱말을 **그려야 할 물건 이름**으로 읽고 화면 맨 위에 «TITLE BAR» 라고
+#    적었다. 아래 마지막 줄(「이 브리프의 낱말은 지시지 내용이 아니다」)이 이미 막고 있는데도
+#    뚫렸다 — 금지 문장 하나로는 **대문자로 적힌 명사**를 못 막는다.
+#    LESSONS 의 「화면 밖 사정을 프롬프트에 쓰면 모델이 화면 안에 그린다」의 세 번째 재발이고,
+#    바로 아래 LIST_PANEL 문단이 같은 병으로 두 번 앓았다(2026-08-18 F2 · 2026-08-21 F3).
+#    👉 화면 밖 사정은 **이름을 주지 않고 결과만** 말한다: 「띠가 덮는다」가 아니라
+#    「거기 그린 것은 나중에 없어진다」. 물건 이름이 없으면 그릴 것도 없다.
+
+# 🔴 **얼굴 잠금** (2026-08-26 사용자 확정 「옷은 바껴도 되는데 얼굴 외모는 항상
+#    동일해야 해 · 얼굴 잠금 파이프라인 기본으로 넣자」).
+#    실측이 근거다 — 잘크는신호 다섯 컷에서 밀리 얼굴이 컷마다 갈렸고(머리 길이·얼굴형·
+#    눈 크기), 사용자가 「유일하게 셋째만 일관성 있다」고 집어냈다. 그때 잠금은 반쪽이었다:
+#      참조 시트 자동 부착 ✅ · 머리 **색** HEX 잠금 ✅ · **얼굴** 잠금 ❌ 0곳
+#    색만 잠그니 «머리색은 늘 주황인데 생김새가 갈리는» 상태가 나왔다.
+#    🔴 «참조를 붙였으니 됐다»가 아니다 — 모델은 참조에서 **무엇을 가져올지** 말해야 듣는다
+#    (2026-08-24 SAME 문단이 「same style」만으로 안 들어 3D 지시를 명시한 것과 같은 병).
+#    🔴 물건 이름을 안 쓴다 — 「얼굴형·눈 간격」은 그릴 대상의 성질이라 안전하지만,
+#    화면 밖 사정(띠·판)은 여기 쓰지 않는다(TITLE BAR 누출 · 2026-08-26).
+# 🔴 **말하는 물건 컷의 프레임** (2026-08-26 · ADR-0082 ⑥). 벤치마크 RefPost0005 실측에서
+#    떠낸 규격이다: 물건이 화면 가운데를 채우고, 얼굴(눈·입)이 상단 자막 띠와 하단 자막
+#    사이에 앉고, 사람은 한 명도 없다. 얼굴은 **실사 몸 위에 얹힌 2D 만화 얼굴**이다 —
+#    원본이 그렇게 생겼고(유리병은 굴절까지 실사인데 눈·입만 그림), 그 대비가 이 포맷의 얼굴이다.
+PROP_FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+🔴 THE SUBJECT OF THIS SHOT IS AN OBJECT, NOT A PERSON. NO people at all — no child, no
+adult, not even a hand or a shoulder entering the frame. If you are about to draw a person,
+you are drawing the wrong shot.
+
+FRAMING BY NUMBERS (follow exactly):
+· The {prop} stands UPRIGHT in the middle of the picture and is LARGE: its body fills about
+  40-55% of the picture height.
+· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
+  room. NOTHING enters that strip. Anything drawn inside it is destroyed later.
+· The object's face (eyes and mouth) sits between the 32% and 60% height lines.
+· The bottom 25% of the frame holds no face — fill it with the surface it stands on and the
+  room, drawn like any other part of the scene.
+· 🔴 The object is NEVER cut by the left or right edge. It stands whole, with room on both sides.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+
+🔴 THE OBJECT IS AN ACTOR, drawn in two layers that must NOT be blended:
+· ITS BODY is the real thing, rendered photoreally in the 3D technique above — real material
+  (metal, plastic, paper, glass), real weight, real contact shadow on the surface. It keeps
+  its actual shape: do not turn it into a mascot, a plush toy or a rounded cartoon blob.
+· ITS FACE is a FLAT 2D CARTOON drawing sitting ON the body's front surface — large glossy
+  ROUND eyes with a white highlight, drawn eyebrows, a drawn mouth, two round cheek blushes. The
+  face is painted on, not modelled: it has no depth of its own.
+· 🔴 The face is painted DIRECTLY onto the body's own surface. There is NO oval patch, NO
+  lighter face-plate, NO mask and NO sticker behind it — the body's own colour and material
+  show between and around the eyes and the mouth. If you have drawn a skin-coloured shape
+  behind the features, delete it and paint the features straight onto the body.
+· TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
+· 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
+  wrong, and a photoreal object with a photoreal face is wrong."""
+
+# 🔴 **의상 잠금** (2026-08-26 · 같은 편에서 **세 번** 났다).
+#    실측: 밀리가 «분홍 티 + 청바지»(1차) → «노란 원피스»(2차) → «흰 티 + 청 멜빵바지»(3차)로
+#    나왔다. 참조 시트에도 노란 우비가 있고 `CAST` 블록에도 적혀 있는데 안 잡혔다 —
+#    `CAST` 는 프롬프트 **맨 끝**이라 긴 브리프에서 묻힌다(LESSONS 「뒤쪽 지시가 앞쪽에 묻힌다」).
+#    그래서 `FACE_LOCK` 과 **같은 자리**(FRAME 바로 뒤)에 둔다. 얼굴을 잠그듯 옷을 잠근다.
+#    🔴 실내·잠자리 컷에서 특히 샌다 — 모델이 «집에서는 우비를 안 입지»로 «고쳐» 준다.
+#    그래서 이유까지 적는다: 이건 옷이 아니라 **배우의 서명**이다.
+COSTUME_LOCK = (
+    "\u00b7 \U0001F534 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: "
+    "a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. "
+    "This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at "
+    "the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a "
+    "jumper, not even when the scene is inside the house. If only her upper body is in frame, "
+    "the yellow raincoat is still what we see."
+)
+
+
+FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
+  face itself: the same face shape and jawline, the same eye size and the same spacing
+  between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
+  the same place, and hair with the same curl size, the same length and the same volume.
+  Clothes, room, lighting, expression and head angle may all change — the FACE may not.
+  A viewer must recognise the same child in every cut of the episode."""
 
 # 🔴 리스트 판 문단은 **F3 에만** 붙인다 (2026-08-18 실측).
 #    F2 편(깜깜한방)에 그대로 들어가자 모델이 그 판을 **진짜로 그렸다** — 컷3 에 흰 박스,
@@ -64,27 +207,60 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 #    👉 프롬프트에는 **구도 요구만** 남긴다. 판의 존재·폭·위치는 화면 밖 사정이라
 #    여기(주석)에만 산다: 판은 합성이 얹는다(폭 78% · 40% 라인 아래 · 몸통 가림은 정상 ·
 #    좌우 자유 · 아이 축소 금지 — 근거 실측은 위 문단의 git 이력).
-LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: her whole head and face, chin included,
+LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whole head and face, chin included,
   sit ABOVE the 35% height line. Achieve this by bringing the CAMERA CLOSER (waist-up or
   knee-up shot), never by shrinking her or leaving empty space — she stays LARGE.
   Left-right position is FREE — center or either side, whichever frames the action best.
   The middle of the picture below her face should hold only the room itself — her body,
   furniture, floor — drawn like any other part of the scene."""
 
+# 🔴 호명 컷 전용 (2026-08-26 사용자 확정 «2번 — 호명 컷만 인물을 멀리»).
+#    위 LIST_PANEL 은 「카메라를 당겨라 · 줄이지 마라 · she stays LARGE」라서 판만 피하고
+#    **띠는 안 본다** — 띠가 399(20.8%)로 커진 뒤로는 그 지시를 따르면 정수리가 띠에 깎인다
+#    (실측 2026-08-26: 호명 컷 3개가 크라운 230~249 로 띠 안에 들어갔다).
+#    그래서 호명 컷에는 **두 경계를 같이** 말한다 — 위(띠)와 아래(판) 사이 좁은 띠 안에
+#    머리가 통째로 들어와야 하고, 그러려면 크기를 줄이는 수밖에 없다.
+LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 21%,
+  and a LIST PANEL covering the middle from the 38% line downward.
+  {POS} ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
+  them: the hair starts below the 23% height line and the chin ends above the 37% height line.
+  That strip is short, so the head must be SMALL — stand {OBJ} FURTHER BACK in the room and
+  show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
+  The body below the chin may be hidden by the panel; the face may not."""
+
 # 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
 #    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
 #    **무엇을 가져올지 말하지 않는다.** 같은 날 캐스팅·장면에서 배운 것과 같다:
 #    참조는 «붙어 있는» 것만으로 안 듣고 «렌더 기법을 가져와라»까지 말해야 듣는다.
 SAME = """🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
-BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading,
-the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation
-render with NO outlines and NO cel-shading — never a flat vector illustration.
+BOTH the identity AND the rendering technique — {style}
 Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
 {frame}
 
 THE ONLY DIFFERENCE: {diff}
 Nothing else changes — same pose, same shoulders, same background, same framing."""
+
+# 🔴 시작 그림의 «기법» 문장은 **화풍마다 다르다** (2026-08-28 · ADR-0129). 위 SAME 이
+#    8/24(전부 3D 시절)에 «Pixar 3D»를 하드코딩했고, 화풍 4종(ADR-0118)이 생길 때
+#    끝 그림 갈래(_anchor 분기)만 고쳐졌다 — 그래서 flat 편의 시작 프레임이 **체계적으로**
+#    3D 로 나왔다(안가면안돼 실측: 재생성 3/3 이 또 3D). 끝↔시작이 같은 분기를 타야 한다.
+START_STYLE = {
+    "3d": ("the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting "
+           "and the floor shadow. This is a Pixar-quality 3D animation render with NO outlines "
+           "and NO cel-shading — never a flat vector illustration."),
+    "flat": ("the FLAT colour shapes, the soft two-value cel shadows, the tone-on-tone edges "
+             "with NO dark contour lines. This is a soft FLAT 2D cartoon illustration — never "
+             "a 3D render, never CGI, never painterly."),
+    "paint": ("the painterly storybook brushwork, the soft watercolor-like edges and textured "
+              "fills. This is a hand-painted picture-book illustration — never a 3D render, "
+              "never flat vector art."),
+    "clay": ("the matte clay texture, the handmade rounded forms and subtle fingerprints. "
+             "This is a claymation-style render — never a smooth 3D CGI render, never flat 2D."),
+    "2d": ("the flat 2D cartoon drawing with clean outlines. This is a flat 2D illustration — "
+           "never a 3D render."),
+}
 
 
 
@@ -132,6 +308,128 @@ def signatures():
 #    🔴 3D 는 외곽선이 없다. 「UNIFORM THIN outlines」를 그대로 두면 3D 위에 선을
 #    덧그린 «셀셰이딩»이 나온다 — 그건 3D 도 2D 도 아니다.
 #    색 잠금(HEX)은 그대로 둔다 — 화풍이 바뀌어도 배우는 같은 사람이어야 한다.
+# 🔴 **편 단위 화풍 스위치** (2026-08-25). ADR-0050 이 캐스팅을 3D 로 옮겼지만(그 레인
+#    사용자 승인), 그 전에 2D 로 승인·확정된 편이 있다 — 잘크는신호는 다섯 장면이 2D 로
+#    게이트를 통과한 상태에서 두 장만 다시 굽자 «배우가 딴 사람»이 됐다(층2 실측).
+#    편이 meta.cast:"2d" 를 들면 옛 앵커로 굽는다. 기본은 3D — ADR-0050 을 존중한다.
+# 🔴 **세 번째 화풍 — 그림책 채색(`cast: "paint"`)** (2026-08-26 사용자 지시:
+#    「2d 이미지컷은 «못하면어떡해» 영상의 화풍을 따라」).
+#    그 편(`output/approved/2026-08-25-못하면어떡해` · `brand/assets/dream-*.png`)의 실물을
+#    **열어 보고** 적은 것이다 — 프롬프트에는 화풍 문장이 없었고 참조 시트와 팔레트만으로
+#    나온 그림이라, 말로 옮기려면 그림을 봐야 했다.
+#    🔴 `STYLE_ANCHOR_2D`(플랫 카툰 · 얇은 검정 외곽선)와 **다른 물건이다.** 저 그림에는
+#    외곽선이 아예 없다 — 형태가 선이 아니라 명암과 색으로 서 있다. 그래서 2d 를
+#    재활용하지 않고 값을 새로 만든다(거짓말·잘크는신호가 2d 로 굳어 있다).
+# 🔴 **샷 축 (`cuts[].shot`)** — 2026-08-26 사용자 지적 「너무 비슷해. 드라마 같지 않고
+#    재미가 없잖아」에서 났다.
+#
+#    실측: 첫 편 6컷이 **6컷 다 투샷**이었고 크기는 미디엄/와이드 두 종뿐 —
+#    클로즈업 0 · 인서트 0 · 오버숄더 0. 둘째 편은 12컷이 **전부 «밀리 혼자 앉아서
+#    책 보는 미디엄»** 이었다. 편 하나의 결함이 아니라 **재고 전체의 특징**이다.
+#
+#    원인: 파이프라인에 샷 크기 축이 **없었다.** 레버가 「장면 설명에 «클로즈업»이라는
+#    낱말이 있나」 하나뿐이었고(아래 `close`), 게다가 `FRAME` 이 「머리 폭 30~45%」를
+#    **항상** 요구해서 «손과 책만 나오는 인서트»는 원리적으로 만들 수 없었다.
+#
+#    그래서 축을 만든다. 값은 넷이고, `insert` 만 머리 폭 규칙에서 **빠진다**.
+SHOTS = {
+    "close":  ("55-65%", "🔴 CLOSE-UP. One face fills the frame — from just above the head to "
+                         "roughly mid-chest. The background is a soft blur of the room; no full "
+                         "furniture, no second person competing for width."),
+    "two":    ("30-45%", "🔴 TWO-SHOT. Both people from about the waist up, close enough that "
+                         "both faces read clearly. No ceiling, no empty wall above them."),
+    "wide":   ("12-20%", "🔴 WIDE. The whole room and the time of day are the subject — we see "
+                         "where this happens. People are small in the frame; faces do not have to "
+                         "read. Use this to show that the place or the hour has changed."),
+    "insert": (None,     "🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: "
+                         "fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of "
+                         "frame entirely, or only a chin/hair edge grazes the border. **Do not apply "
+                         "any head-size rule here** — there is no head to size. The object is the "
+                         "subject and it fills at least half the picture."),
+}
+
+
+STYLE_ANCHOR_PAINT = (
+    "🔴 PAINTED PICTURE-BOOK ILLUSTRATION — this is a painting, not a vector drawing.\n"
+    "STYLE LOCK (identical in every cut of every episode): soft gouache / digital-painting "
+    "children's book art. **NO outlines at all** — never a dark contour line around a person, "
+    "a prop or a garment; every form is separated by VALUE and COLOUR, the way paint does it. "
+    "Visible soft brush texture in hair, fabric, foliage and floor. Airbrushed shading with "
+    "gentle gradients, a warm rim light, and round rosy blush patches on the cheeks. "
+    "Eyes are large and glossy with a clear white catch-light. Palette is rich but muted — "
+    "deep saturated backgrounds with the characters warmer and lighter than the ground behind "
+    "them. Everything reads storybook-warm, never flat, never sticker-like, never 3D-rendered. "
+    "COLOUR LOCK: Milli's short curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — "
+    "NEVER dark brown.\n"
+    # 🔴 참조 시트는 **플랫 카툰**이다 (paint 도 2D 시트를 쓴다 — gen-scenes.sh §55).
+    #    3D 앵커는 「시트에서 정체성과 화풍을 **둘 다** 가져와라」라고 말하는데, 이 앵커는
+    #    시트를 어떻게 다루라는 말이 **한 줄도 없었다.** 그래서 모델이 시트 쪽 화풍(외곽선
+    #    있는 플랫)으로 돌아가는 일이 생긴다 — 2026-08-27 CTA 그림에서 실측했다.
+    #    가져올 것과 버릴 것을 나눠서 못박는다.
+    "🔴 The attached character sheets are FLAT CARTOON drawings with outlines. Take ONLY the "
+    "IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy their "
+    "rendering: repaint every one of them in the gouache style above, with no outlines.")
+
+
+STYLE_ANCHOR_2D = (
+    "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
+    "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
+    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "The two children's hair colours must stay clearly different.")
+# 🔴 **플랫 v2 (`cast: "flat"`)** — 2026-08-27 사용자 판정 «플랫은 너무 플랫해서 (선이
+#    너무 강하고 edge 선이) flat 하되 좀 더 이쁘게». STYLE_ANCHOR_2D(검정 외곽선)는
+#    재고 편 재생성 전용으로 **은퇴**하고(잘크는신호류가 그 값으로 굳어 있다 — 건드리면
+#    배우가 딴 사람이 된다), 새 편의 플랫은 이 값이다: 외곽선을 죽이고 형태·명암을 부드럽게.
+STYLE_ANCHOR_FLAT = (
+    "🔴 SOFT FLAT ILLUSTRATION — flat colour shapes, but gentle, never harsh.\n"
+    "STYLE LOCK (identical in every cut of every episode): modern soft flat cartoon. "
+    "**NO dark contour lines** — if an edge needs separating, use a slightly darker tone of the "
+    "same colour, never black, never a heavy stroke. Rounded, chunky, friendly geometry. "
+    "Exactly TWO values per surface: the base colour plus one soft cel-shadow a step darker, "
+    "with soft (not razor-sharp) shadow edges. Warm pastel palette, a hint of warm ambient "
+    "light, very subtle grain. Never sticker-like hard vector edges, never 3D-rendered, "
+    "never painterly brush texture. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
+    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "🔴 The attached character sheets are FLAT CARTOON drawings WITH dark outlines. Take ONLY "
+    "the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy "
+    "their outlines: redraw every one of them in the soft no-outline flat style above.")
+
+
+# 🔴 **네 번째 화풍 — 클레이 (`cast: "clay"`)** (2026-08-27 사용자 «화풍 1개 더 추가»).
+#    스톱모션 클레이 — 실루엣이 확실히 달라 다양성 축이 서고, 아동 콘텐츠에서 검증된 룩.
+#    ⚠️ K1(크레용 파스텔)의 재론이 아니다 — K1 은 «제품 마스코트와 갈린 선화»가 사인이었고,
+#    클레이는 색·형태 잠금(아래 HEX)으로 같은 배우를 유지한다.
+STYLE_ANCHOR_CLAY = (
+    "🔴 STOP-MOTION CLAY DIORAMA — everything is modelled from soft polymer clay.\n"
+    "STYLE LOCK (identical in every cut of every episode): handcrafted claymation look. "
+    "Every character and prop reads as matte modelling clay — softly rounded forms, tiny "
+    "hand-made imperfections, gentle visible seams where colours meet, NO outlines. The room "
+    "is a miniature diorama set with real depth, lit like a studio miniature: one soft warm "
+    "key light, gentle contact shadows, shallow depth of field. Fingerprint-subtle surface "
+    "texture, never glossy plastic, never a 3D game render, never a flat drawing. "
+    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
+    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "🔴 The attached character sheets are FLAT CARTOON drawings. Take ONLY the IDENTITY from "
+    "them — face shape, hair colour and cut, garment colours. Re-sculpt every one of them "
+    "as the clay figures described above.")
+
+
+# 🔴 상시 배경 잠금 (2026-08-28 사용자 «상단에 배경 없이 잘려 있어 — 항상 발생하지
+#    않도록 구조적 개선» · ADR-0120). 오솔길·거실 컷 상단에 빈 흰/회색 띠가 반복됐다.
+BG_LOCK = (
+    "🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or "
+    "grey band — especially across the TOP of the frame. Outdoors, foliage or textured "
+    "sky continues to the very top edge; indoors, the wall or ceiling continues. A flat "
+    "empty strip reads as a broken render, not as air.\n")
+# 🔴 앵커 이미지 우선권 (ADR-0120 — gen-scenes.sh 가 화풍 정본·편 앵커를 자동 부착한다)
+ANCHOR_NOTE = (
+    "🔴 Among the attached references there may be a FINISHED FRAME of this episode or "
+    "of this art style (a 'style anchor'). Match its rendering technique, line treatment, "
+    "palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any "
+    "written style description below.\n")
+
 STYLE_ANCHOR = (
     "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those "
     "sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, "
@@ -197,17 +495,85 @@ def lighting_block(d, cut=None):
 #    «중경의 인물이 흐린 배경 앞에 선다». 우리 프롬프트에는 이 지시가 **0건**이었다(실측).
 # 🔴 **보색** — 한 프레임 안에서 색이 부딪혀야 눈이 붙는다. 밀리의 노란 우비가 기준색이라
 #    그 반대편(청록·남색)을 그림자·배경에 놓으면 인물이 저절로 떠오른다.
+# 🔴 **공간 블록 — 물건이 «놓여» 있게 한다** (2026-08-26 사용자 반려 「그림 자체가 이상해」).
+#    실측: 컷0 의 학습지가 식탁 «위»가 아니라 화면 아래에 **따로 붙은 판**처럼 떴고,
+#    컷3 의 손은 페이지에 **닿지 않고** 위에 얹혀만 있었다. 원근이 하나로 안 잡혔다.
+#    `DEPTH_BLOCK` 은 «앞·중간·뒤»를 말하지만 **«무엇이 무엇 위에 놓였나»는 아무도 안 말했다.**
+#    그래서 모델이 물건을 «배치»하지 않고 «붙였다». (ADR-0084)
+# 🔴 **해부·중복 블록** (2026-08-27 실측 · 둘째 편 13컷에서 셋이 났다).
+#    ① 컷10 — 밀리에게 **빨간 장화가 셋**이었다(왼쪽 하나 · 오른쪽 둘)
+#    ② 컷1  — **얼굴이 둘**. 위에 얼굴만 떠 있고 아래에 전신이 있었다
+#    ③ 컷0  — 화면 위쪽을 가로지르는 **반투명 가로 띠 두 개**
+#    셋 다 «기계가 원리상 못 잡는» 자리다(`check-render.py` 는 치수·순백·안전영역만 본다).
+#    🔴 LESSONS 가 이미 처방을 적어 뒀다: 「exactly two arms」로는 부족하고
+#    **「세라 · 제3의 것이 없어야 한다 · 보이는 것은 전부 보이는 몸에 붙어 있어야 한다」**
+#    까지 써야 잡혔다. 팔에 대해 배운 것을 **다리·얼굴**에 그대로 옮긴다.
+ANATOMY_BLOCK = (
+    "\U0001F534 COUNT THE BODY PARTS BEFORE YOU FINISH:\n"
+    "\u00b7 Each person has EXACTLY TWO legs and EXACTLY TWO feet. Count the shoes in the "
+    "picture — if Milli wears red boots, there are exactly TWO red boots and they belong to "
+    "her two legs. No third boot, no spare leg lying beside her, not even behind or under "
+    "something.\n"
+    "\u00b7 Each person has EXACTLY TWO arms and TWO hands. Every visible hand is attached to "
+    "a visible arm, and every visible arm to a visible shoulder.\n"
+    "\u00b7 \U0001F534 EACH PERSON APPEARS EXACTLY ONCE, AND HAS EXACTLY ONE HEAD. Never a "
+    "second face floating above, beside or behind the body — no extra head, no reflection of a "
+    "face, no smaller duplicate of the same child anywhere in the frame.\n"
+    "\u00b7 \U0001F534 NO BANDS ACROSS THE PICTURE. No translucent stripe, bar, banner, letterbox "
+    "or panel laid over the scene — the room fills the frame edge to edge with nothing on top of it.\n"
+)
+
+
+SPACE_BLOCK = (
+    "\U0001F534 EVERYTHING RESTS ON SOMETHING — this is one real room, not a collage:\n"
+    "· Every object sits ON a named surface (table top, floor, lap, bed, shelf) and touches it. "
+    "Draw the CONTACT: a soft contact shadow where the object meets the surface, and the "
+    "surface continuing behind and around the object.\n"
+    "· \U0001F534 NOTHING FLOATS. No sheet of paper, book, cup or toy hovering in front of the "
+    "scene as if pasted on. If a thing is near the camera it is still lying on a surface that "
+    "we can see continuing past it.\n"
+    "· A hand that touches something is really touching it — fingertips press slightly into the "
+    "page or the paper, not hovering a centimetre above it.\n"
+    "· ONE perspective for the whole picture: one eye height, one vanishing direction. The table, "
+    "the floor, the paper and the people are all seen from the SAME camera. A surface seen "
+    "from above cannot hold an object drawn from the front.\n"
+    "· People sit or stand IN the room, at a believable distance from each other — not lined up "
+    "flat against the back wall.\n"
+)
+
+
 DEPTH_BLOCK = (
     "DEPTH — build the frame in three layers so it does not read flat:\n"
     "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
     "slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover "
     "any face.\n"
+    "· \U0001F534 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the "
+    "picture. If a person stands in the foreground, that is their only appearance — do not also "
+    "place them in the midground, and never draw a second, darker copy of someone to fill the "
+    "foreground layer. When in doubt, make the foreground an OBJECT, not a person.\n"
     "· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.\n"
     "· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate "
     "from it.\n"
-    "COLOUR CONTRAST: Milli's yellow raincoat is the anchor colour. Put its opposite "
+    "COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite "
     "(teal, deep blue-green) in the shadows or the background nearest her so she lifts off the "
     "picture. Never let a large area sit at the same colour and brightness as her coat.\n")
+
+# 🔴 **말하는 물건 컷의 깊이 블록** (2026-08-26 · ADR-0082 ⑥). 위 블록은 «사람»과 «밀리의
+#    옷»으로 쓰여 있어서, 사람이 없어야 할 컷에 사람을 부르고 없는 코트를 기준색으로 삼는다.
+DEPTH_BLOCK_PROP = (
+    "DEPTH — build the frame in three layers so it does not read flat:\n"
+    "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
+    "slightly softer and darker — a shelf corner, a doorframe, another object. It must not "
+    "cover the face.\n"
+    "· MIDGROUND: the talking object. This is the sharpest, most saturated layer — the eye "
+    "lands here.\n"
+    "· BACKGROUND: the rest of the room, lighter and lower in contrast so the object separates "
+    "from it.\n"
+    "· \U0001F534 THE OBJECT APPEARS EXACTLY ONCE. No second copy, no reflection of it holding "
+    "a different pose, no row of identical objects.\n"
+    "COLOUR CONTRAST: the object's own body colour is the anchor. Put its opposite in the "
+    "shadows or the background nearest it so it lifts off the picture. Never let a large area "
+    "sit at the same colour and brightness as the object.\n")
 
 
 CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "오냐", "선생님")
@@ -263,6 +629,41 @@ def props_block(d, cut=None):
             + props + "\n")
 
 
+# 🔴 2026-08-25 신설 — 서명이 «정체»와 «옷»을 한 덩어리로 묶고 있었다.
+#    ① 나이: 서명이 «a 6-year-old girl» 로 못박혀서 같은 아이의 «다섯 살 ↔ 일곱 살»을
+#       그릴 수 없었다. 대비형(ADR-0059) 편이 처음 그걸 요구했다.
+#    ② 옷: 노란 우비 + 빨간 장화가 모든 컷에 강제돼서 식탁·침대맡·학교 정문에서도
+#       우비를 입었다. 사용자 확정 2026-08-25 「우비는 장면에 맞는 옷으로 하자」.
+#    잠그는 것은 **머리·얼굴·화풍**이다 — 그게 «같은 배우»를 만드는 것이고 옷은 아니다.
+_AGE_KO = {"세": None, "네": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9, "열": 10}
+# 🔴 «비» 한 글자는 못 쓴다 — 「두 사람 사이가 **비**어 있다」가 비 오는 장면으로 잡혔다
+#    (2026-08-25 실측). 낱말 경계가 없는 한국어라 조사까지 붙여 좁힌다.
+_RAIN = ("비가", "비를", "비에", "비 오", "빗물", "빗방울", "빗속", "우산", "장화", "우비", "소나기")
+
+
+def _fit_milli(sig, scene):
+    """밀리 서명을 이 컷에 맞춘다 — 나이는 장면에서, 옷도 장면에서.
+
+    🔴 순서가 중요하다: 옷 교체가 «, wearing » 뒤를 통째로 버리므로 **옷을 먼저** 갈고
+       나이 문장을 그 뒤에 붙인다. 거꾸로 하면 나이 문장이 조용히 사라진다(2026-08-25 실측).
+    """
+    if not any(w in scene for w in _RAIN):
+        head, sep, _tail = sig.partition(", wearing ")
+        if sep:
+            sig = (head + ", wearing clothes that fit THIS scene — ordinary everyday clothes in the "
+                   "soft pastel palette, whatever the SCENE line implies for the place and weather. "
+                   "\U0001F534 NO raincoat and NO rain boots unless the scene actually has rain. "
+                   "Her hair, face and drawing style are the signature — the clothing is not.")
+    m = re.search(r"(네|다섯|여섯|일곱|여덟|아홉|열)\s*살", scene)
+    age = _AGE_KO.get(m.group(1)) if m else None
+    if age:
+        sig = re.sub(r"a \d+-year-old girl", "a %d-year-old girl" % age, sig)
+        sig += (" \U0001F534 SHE IS %d IN THIS CUT — take the age from this line only. Age shows "
+                "ONLY in height and body proportion: a %d-year-old stands taller and is less "
+                "top-heavy than a five-year-old. Face shape, hair colour, hair length and drawing "
+                "style stay IDENTICAL — it must read as the SAME child, older." % (age, age))
+    return sig
+
 def cast_block(d, cut, who=None):
     """이 컷에 나오는 배우의 서명만 붙인다.
 
@@ -285,7 +686,8 @@ def cast_block(d, cut, who=None):
     _who = [n for n in who if n == "밀리" or n in _text]
     if not _who:
         _who = ["밀리"]
-    lines = "\n".join("· " + sig[n] for n in _who if n in sig)
+    lines = "\n".join("· " + (_fit_milli(sig[n], _text) if n == "밀리" else sig[n])
+                      for n in _who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n" + lines)
 
@@ -294,6 +696,26 @@ def mod(name, path):
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
+
+
+def _is_call_cut(d, c):
+    """판이 뜨는 컷인가 — 항목의 **첫 컷** + 훅·약속 컷 (2026-08-26).
+
+    🔴 `brand/templates/reel-frame.html` 의 `_callCuts` 와 **같은 산식**이다. 한쪽만 고치면
+       판이 뜨는 컷과 «멀리 세운» 컷이 어긋나서, 판이 없는 컷만 작게 그려진다.
+       판을 아예 안 그리는 편(`meta.listPanel: "off"`)에는 해당 없다.
+    """
+    m = d.get("meta") or {}
+    if m.get("format") != "F3" or str(m.get("listPanel") or "") == "off":
+        return False
+    if c.get("rcard"):
+        return False
+    if not c.get("rank"):
+        return True                      # 훅·약속 — 빈 판 또는 hookBoard 판이 뜬다
+    for x in d.get("cuts", []):          # 같은 rank 의 첫 컷만 호명 컷이다
+        if x.get("rank") == c.get("rank"):
+            return x.get("n") == c.get("n")
+    return False
 
 
 def build(folder, only=None):
@@ -320,8 +742,51 @@ def build(folder, only=None):
         # 🔴 덮어쓰기(`cuts[].face`·`cuts[].faceStart`)는 `acting-direction.faces()` 안에서
         #    적용된다 (ADR-0018 ②). 문자열이면 «감정의 주인» 몫, 딕셔너리면 배우별이다.
         # 클로즈업이면 머리를 더 크게 — 대본 장면에 «클로즈업»이 있으면 잡는다
+        # 🔴 `cuts[].shot` 이 있으면 그게 이긴다 (2026-08-26 · 위 SHOTS).
+        #    없으면 옛 판정(장면에 «클로즈업»이 들어 있나)을 그대로 쓴다 — 기존 편이 안 바뀐다.
+        _shot = str(c.get("shot") or "").strip()
         close = "클로즈업" in str(c.get("scene", ""))
-        frame = FRAME.format(hw="55-65%" if close else "30-45%")
+        # 🔴 **호명 컷은 인물을 멀리 세운다** (2026-08-26 사용자 확정 · 띠 399 후속).
+        #    띠 아랫변 399 와 리스트 판 윗변 740 사이가 341px 뿐인데 머리 폭 30~45% 면
+        #    얼굴 세로가 450~550px 이라 **어느 쪽이든 반드시 걸린다** — 위로 올리면 띠가
+        #    정수리를 깎고(R11-13) 아래로 내리면 판이 입을 덮는다(R11-9). 실측: 거짓말 편
+        #    호명 컷 4개 중 2개에서 입이 판 뒤로 들어갔다.
+        #    손잡이 셋(판 내리기·머리 줄이기·띠 낮추기) 중 **머리 줄이기**를 골랐다 —
+        #    띠도 판도 안 건드리고, 호명 컷은 «무슨 상황인지»를 보여주는 자리라 넓은 그림이
+        #    어울린다. 표정은 바로 다음 대사 컷(클로즈업)이 맡는다.
+        #    🔴 판정 기준은 템플릿 `_callCuts`(reel-frame.html)와 **같아야** 한다 —
+        #    갈리면 판이 뜨는 컷과 멀리 세운 컷이 어긋난다.
+        # 🔴 **말하는 물건 컷** (2026-08-26 · ADR-0082 ⑥). `cuts[].face` 가 딕셔너리이고 그 키가
+        #    전부 `meta.propCast` 면 이 컷의 주인공은 사람이 아니라 **물건**이다.
+        #    왜 이 갈래가 필요한가: 아래 FRAME·FACE_LOCK·CAST 는 전부 «밀리가 주인공»으로
+        #    쓰여 있다. 물건 컷에 그대로 붙이면 장면이 「사람은 화면에 없다」인데 프롬프트가
+        #    「MILLI is the subject / FACE LOCK to the attached sheet / CAST: Milli, a
+        #    6-year-old girl」을 요구한다 — **밀리가 스프레이를 든 그림**이 나온다.
+        #    실측으로 잡았다: 위험한물건 편 컷2 프롬프트를 굽기 전에 읽어서 발견했다.
+        _propcast = tuple(str(x).strip() for x in ((d.get("meta") or {}).get("propCast") or []))
+        _fov = c.get("face")
+        _prop_cut = (isinstance(_fov, dict) and bool(_fov) and bool(_propcast)
+                     and all(k in _propcast for k in _fov))
+        if _prop_cut:
+            _pnames = list(_fov)
+            frame = PROP_FRAME.format(prop=_pnames[0])
+        elif _shot in SHOTS:
+            # 🔴 샷 축(ADR-0080) — 물건 컷이 아닐 때만 탄다. 물건 컷엔 지킬 머리가 없다
+            _hw, _shot_line = SHOTS[_shot]
+            if _hw is None:
+                frame = _shot_line          # 인서트 — 머리 폭 규칙 자체를 뺀다
+            else:
+                frame = FRAME.format(hw=_hw) + "\n\u00b7 " + _shot_line
+        else:
+            frame = FRAME.format(hw="55-65%" if close else
+                                 ("18-24%" if _is_call_cut(d, c) else "30-45%"))
+        # 🔴 얼굴 잠금은 **모든 컷·모든 편**에 붙는다 (2026-08-26 · 위 FACE_LOCK 주석).
+        #    조건을 달지 않는다 — 「이 편은 안 붙여도 되겠지」가 드리프트가 새는 자리다.
+        #    🔴 예외는 **둘**이다 — 둘 다 «잠글 얼굴이 없는 컷»이라는 같은 이유다.
+        #    ① 물건 컷 — 물건에는 시트가 없고, 얼굴을 시트에 맞추면 물건이 아이가 된다(ADR-0082 ⑥).
+        #    ② `shot: "insert"` — 얼굴이 프레임 밖인데 「시트에서 베껴라」를 붙이면 얼굴을 넣으려 한다(ADR-0080).
+        if not _prop_cut and _shot != "insert":
+            frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -332,26 +797,92 @@ def build(folder, only=None):
         #    쓴 컷1·컷3 이 엄마 중심으로 나왔고, 밀리는 화면 아래 구석에 얼굴만 걸쳐
         #    **자막 밴드와 겹쳤다.** 감정의 주인(표정·목소리)은 편이 정하지만,
         #    **누구를 크게 잡을지는 컷이 정한다** — `cuts[].shotOf: "밀리"` 로 되돌린다.
-        if speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
+        # 🔴 **프레임 주인공을 화자에서 뗀다** (2026-08-25 사용자 지시 「엄마 말고 밀리가
+        #    일관성 있어야 해」 · `meta.frameSubject`). 화자(`speaker`)는 **목소리**를 정하고,
+        #    프레임 주인공은 **누구를 크게 그리나**를 정한다. 여태 둘이 한 필드에 묶여 있었다.
+        #    묶여 있으면 «부모 목소리로 아이를 보여주는 편»이 표현 불가능하다 — 이번 편이 그거다:
+        #    자막은 부모의 속말인데 화면에서 볼 것은 아이의 행동이다.
+        #    🔴 그리고 아이를 주인공으로 두는 게 **캐스팅 일관성에도 맞다** — 밀리는 편을
+        #    가로질러 같은 배우여야 하고(참조 시트가 그걸 잡는다), 얼굴이 커야 그게 보인다.
+        _frame_subject = str((d.get("meta") or {}).get("frameSubject") or "").strip()
+        if _prop_cut:
+            pass                # 물건 컷 — 주인공은 물건이고 PROP_FRAME 이 이미 다 말했다
+        # 🔴 **이 컷에 어른이 있나** — `face` 파생이 준 출연진으로 판정한다 (2026-08-26).
+        #    실측: 둘째 편 13컷 중 **여덟 컷에 어른이 들어왔다.** 대본엔 밀리 혼자인데
+        #    아래 «어른은 앞쪽 조각으로» 문구가 **어른을 불러들이고** 있었다 —
+        #    「어떻게 그릴지」를 말하려던 줄이 「그려도 된다」로 읽힌 것이다.
+        #    한 컷은 어른 손이 **책까지 들고** 있었다(밀리가 드는 컷인데).
+        #    출연진에 어른이 없으면 «조각»도 없다. 안 그리는 게 기본이다.
+        _cast_here = vd.faces(vmap, d, c) or {}
+        _adults = [w for w in _cast_here if w != "밀리"]
+        if _frame_subject == "child" and not _adults:
+            frame += (
+                "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
+                "child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the "
+                "foreground, not at the edge, not blurred in the back. Every hand we see is HERS.")
+        elif _frame_subject == "child":
+            # 밀리가 주인공 — FRAME 기본값(밀리 기준)을 그대로 쓰고, 어른은 앞쪽 조각으로 넣는다
+            frame += (
+                "\n· \U0001F534 MILLI is the subject of this shot and is never cut at a side edge.\n"
+                "· \U0001F534 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, "
+                "an upper arm, a hand or a knee entering from the frame edge, closest to us, drawn "
+                "slightly softer and darker than Milli. That fragment IS allowed to be cropped by the "
+                "edge: it is deliberate framing, not a slicing error. Never draw the adult's whole "
+                "body competing with Milli for width, and never place the adult's face as the large "
+                "one. If the scene needs the adult's face, show it small and further back.")
+        elif speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
+            # 🔴 2026-08-25 — 여기가 «엄마»로 박혀 있었다. `meta.casting` 을 안 읽어서
+            #    아빠 편(`2026-08-25-울컥하는순간`)이 «The MOTHER is the subject» 를 받았다.
+            #    아빠 편이 이번이 처음이라 여태 안 드러난 자리다. 대명사까지 같이 간다 —
+            #    프레임 규격 줄들(머리·다리·턱)이 전부 her 로 쓰여 있어 주어만 바꾸면 어긋난다.
+            _cast = str((d.get("meta") or {}).get("casting", ""))
+            _dad = "아빠" in _cast
+            _WHO, _POS, _SUB = ("the FATHER", "HIS", "HE") if _dad else ("the MOTHER", "HER", "SHE")
+            _pos, _sub = ("his", "he") if _dad else ("her", "she")
+            _obj = "him" if _dad else "her"
+            frame = (frame.replace("· The top of her hair", "· The top of %s hair" % _pos)
+                          .replace("Her LEGS and BOOTS", "%s LEGS and SHOES" % _POS.capitalize())
+                          .replace("Her chin ends", "%s chin ends" % _pos.capitalize()))
+            _hw = "55-65%" if close else "30-45%"
             frame = frame.replace(
-                "· Milli's head is LARGE: head width is about {} of the picture width.".format(
-                    "55-65%" if close else "30-45%"),
-                "· 🔴 The MOTHER is the subject of this shot. HER head is the large one: "
-                "head width about {} of the picture width, and her whole upper body from the "
-                "waist up sits INSIDE the frame with at least 8% of the picture width of empty "
-                "room between her and the left/right edge. If both people cannot fit at this "
-                "size, keep the MOTHER at this size and let MILLI be the smaller one — "
-                "never solve it by cutting the MOTHER at a side edge or by pulling the camera back."
-                .format("55-65%" if close else "30-45%"))
-        if str((d.get("meta") or {}).get("format", "")).upper() == "F3":
+                "· Milli's head is LARGE: head width is about {} of the picture width.".format(_hw),
+                "· \U0001F534 " + _WHO + " is the subject of this shot. " + _POS +
+                " head is the large one: head width about " + _hw + " of the picture width, and " +
+                _pos + " whole upper body from the waist up sits INSIDE the frame with at least 8% "
+                "of the picture width of empty room between " + _obj + " and the left/right edge. "
+                "If both people cannot fit at this size, keep " + _WHO + " at this size and let "
+                "MILLI be the smaller one — never solve it by cutting " + _WHO + " at a side edge "
+                "or by pulling the camera back.")
+        if _prop_cut:
+            pass                # 물건 컷 — 머리 크기·리스트 판 규칙은 사람 몫이다
+        elif (str((d.get("meta") or {}).get("format", "")).upper() == "F3"
+              and str((d.get("meta") or {}).get("listPanel") or "").strip() != "off"):
+            # 🔴 **판을 안 그리는 편은 머리를 줄이지 않는다** (2026-08-26 · ADR-0082 ③ 후속).
+            #    아래 블록이 머리 폭을 30-45% → 20-28% 로 줄이는 근거는 오직 「리스트 판
+            #    윗변(38.5%)과의 긴장」이다. `listPanel: "off"` 편에는 그 판이 없으므로
+            #    긴장도 없는데, 규칙만 살아서 **얼굴을 이유 없이 작게 만든다.**
+            #    실측: 위험한물건 컷0 을 두 번 구웠는데 두 번 다 전신이 나오고 턱이 43%
+            #    지점이었다(HEAD HIGH 는 35%). 「카메라를 물리지 마라」고 쓴 프롬프트가
+            #    바로 아래 크기 지시에 지고 있었던 것이다 — 삽질방지 ⑰ 그 자리다.
+            #    S24-c·S26-b 와 **같은 판정**이고 같은 열쇠를 쓴다.
             # 🔴 F3 는 머리 크기부터 줄인다 (2026-08-21 · 거짓말 cut8 5롤 실측으로 확정).
             #    기본 hw 30-45% 면 정수리 22% 라인에서 시작해도 머리 아랫변이 산술적으로
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
+            #    (🔴 2026-08-25 정수리가 26% 로 내려가 이 산술도 4% 내려갔다 — F3 판과의
+            #    긴장이 더 세졌다. 실제 겹침은 R11-9 가 컷마다 픽셀로 본다.)
             #    아무리 강조해도 크기 지시가 이긴다. 판과 같이 사는 크기는 20-28% 다.
             #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
             frame = frame.replace("head width is about 30-45% of",
                                   "head width is about 20-28% of")
-            frame += "\n" + LIST_PANEL
+            _lp_pos = "his" if "아빠" in str((d.get("meta") or {}).get("casting", "")) \
+                      else ("her" if speaker == "parent" else "her")
+            if _is_call_cut(d, c):
+                # 판이 실제로 뜨는 컷만 «두 경계 사이» 규칙을 받는다. 나머지 컷은 판이 없으니
+                # 얼굴을 크게 잡는 게 맞다 — 표정은 거기서 읽힌다.
+                frame += "\n" + (LIST_PANEL_WIDE.replace("{POS}", _lp_pos.capitalize())
+                                 .replace("{OBJ}", "him" if _lp_pos == "his" else "her"))
+            else:
+                frame += "\n" + LIST_PANEL.replace("{POS}", _lp_pos)
 
         # 🔴 **화면에 선 사람은 전부 얼굴을 받는다** (2026-08-19 사용자 지시 「엄마 아빠 표정도
         #    카드뉴스·릴스 상황을 잘 반영하게 — 표정연기가 제일 중요하다, 일순위로」).
@@ -360,6 +891,19 @@ def build(folder, only=None):
         #    빈칸으로 바꾼 셈이고, 재고 5편 33컷 중 22컷이 그 상태였다.
         #    이제 상대역도 3단(시작·전환·끝)을 `acting-map.json` 의 `face.other` 에서 받는다.
         fs = vd.faces(vmap, d, c)
+        # 🔴 **물건 컷은 파생이 모른다** (2026-08-26 · ADR-0082 ⑥). `faces()` 는 고정 배우만
+        #    아는데, 물건 컷의 출연진은 `cuts[].face` 딕셔너리 그 자체다. 안 갈아주면
+        #    파생이 준 «밀리» 얼굴이 물건 컷 프롬프트에 들어간다 — `make-actscript.py` 에서
+        #    같은 버그를 같은 날 잡았다(그쪽은 연기 스크립트, 여기는 그림 프롬프트).
+        #    시작·전환은 물건에 파생값이 없으므로 «말하기 전 / 말하기 시작»으로 채운다.
+        #    네 번째 원소는 **클립 전환**(shift)이다 — 물건 컷의 전환이 이 포맷의 핵심이라
+        #    여기서 「입이 열닫힌다」를 명시한다. 벤치마크가 실제로 하는 그것이다.
+        if _prop_cut:
+            fs = {k: ("입을 다물고 아직 말하지 않은 얼굴 — 눈은 뜬 채",
+                      "입이 벌어지기 시작하는 중간 얼굴",
+                      str(_fov[k] or "").strip(),
+                      "입이 말하듯 벌어지고 닫히기를 여러 번 반복하고, 중간에 한 번 눈을 감았다 뜬다")
+                  for k in _fov}
         if not fs:
             sys.exit(f"❌ 컷{n}: 상대역 표정(face.other)이 비었다 — "
                      f"brand/acting-map.json 을 먼저 고쳐라 "
@@ -386,28 +930,102 @@ def build(folder, only=None):
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
         #    (컷2 는 3롤 중 2롤이 2D). 성공한 캐스팅 시트 프롬프트는 **첫 문장이 화풍**이었다.
         #    길고 구조적인 프롬프트에서는 뒤쪽 지시가 앞쪽 구성 지시에 묻힌다.
-        endp = (STYLE_ANCHOR + "\n\n"
+        _cast_style = str((d.get('meta') or {}).get('cast') or '')
+        _anchor = (STYLE_ANCHOR_2D if _cast_style == '2d'        # 재고 전용 (ADR-0118 은퇴)
+                   else STYLE_ANCHOR_FLAT if _cast_style == 'flat'
+                   else STYLE_ANCHOR_PAINT if _cast_style == 'paint'
+                   else STYLE_ANCHOR_CLAY if _cast_style == 'clay'
+                   else STYLE_ANCHOR)
+        # 🔴 물건 컷은 시트에서 «기법»만 가져온다 — «신원»까지 가져오면 물건이 아이가 된다
+        #    (ADR-0082 ⑥). 첨부 시트는 3D 렌더링 기법의 기준으로만 쓴다.
+        if _prop_cut:
+            _anchor = _anchor.replace(
+                'From those sheets take BOTH the identity AND the rendering technique',
+                'From those sheets take ONLY the rendering technique — this shot has no '
+                'person in it, so take nothing about identity')
+            # COLOUR LOCK 은 아이들 머리색 계약이다. 사람이 없는 컷에 남기면 모델이
+            # «그럼 아이를 넣으라는 건가»로 읽는다 — 실측 전 예방이지만 값이 0이다.
+            _anchor = re.sub(r'COLOUR LOCK:.*$', '', _anchor).strip()
+        # 🔴 **스토리라인 블록** (2026-08-28 사용자 «전체 스토리라인 흐름에 알맞게 이야기가
+        #    이어지게 프롬프트도 구조적으로»). 컷을 하나씩 그리면 모델은 «독립 삽화»를
+        #    그린다 — 앞뒤를 모르니 무대·시간·소품이 컷마다 리셋된다. 그래서 컷마다
+        #    ①편의 한 줄 ②직전 장면(이미 일어난 일) ③이 컷의 자리(i/N) ④다음 장면
+        #    (곧 일어날 일)을 프롬프트에 박는다 — 연출가가 콘티를 넘기듯. 실측 사례:
+        #    의상 고정(«편 내내 같다»)만 믿다가 밤 침대 컷에 노란 우비가 들어갔다 —
+        #    연속성은 «같음»이 아니라 **«이야기에 맞게 이어짐»**이다.
+        #    물건 컷은 뺀다(ADR-0082 ⑥ — 사람 이야기를 주면 사람을 만든다).
+        _live_cuts = [x for x in d["cuts"]
+                      if x.get("kind") == "scene" and not x.get("rcard")]
+        _pos = next((i for i, x in enumerate(_live_cuts) if x.get("n") == n), 0)
+        _prevc = _live_cuts[_pos - 1] if _pos > 0 else None
+        _nextc = _live_cuts[_pos + 1] if _pos + 1 < len(_live_cuts) else None
+        _story = ("" if _prop_cut else (
+            f"STORYLINE — this is ONE continuous film; this shot is scene "
+            f"{_pos + 1} of {len(_live_cuts)}.\n"
+            f"· The episode in one line: {str((d.get('meta') or {}).get('concept', ''))}\n"
+            + (f"· JUST HAPPENED (previous shot): {str(_prevc.get('scene', ''))[:150]}\n"
+               if _prevc is not None else
+               "· This is the OPENING shot — the event must read in under a second.\n")
+            + (f"· ABOUT TO HAPPEN (next shot): {str(_nextc.get('scene', ''))[:150]}\n"
+               if _nextc is not None else
+               "· This is the LAST live shot — the story lands here.\n")
+            + "🔴 CONTINUITY: unless the SCENE line below says the place or the time of day "
+              "changed, this happens in the SAME home, at the SAME hour, with the SAME props "
+              "and clothes as the previous shot. Compose so the previous shot could cut INTO "
+              "this one and the next shot could cut OUT of it — one film, not separate "
+              "illustrations.\n\n"))
+        endp = (_anchor + "\n"
+                + ANCHOR_NOTE + BG_LOCK + "\n"
                 f"{frame}\n\n"
+                + _story +
                 f"SCENE: {c.get('scene','')}\n"
-                + props_block(d, c)
+                # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
+                #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
+                #    프롬프트에 CONTINUITY 로 들어갔다(모델이 사람을 부를 이유가 된다).
+                + ("" if _prop_cut else props_block(d, c))
                 + lighting_block(d, c)
-                + DEPTH_BLOCK + "\n"
+                + (DEPTH_BLOCK_PROP if _prop_cut else DEPTH_BLOCK) + "\n"
                 + f"BODY: {c.get('motion','')}\n"
-                f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
-                f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
-                f"nobody in this room is furniture:\n{ends}\n"
+                + ("🔴 NO FACES IN THIS SHOT — the heads are outside the frame. Do not draw a "
+                   "face, not even small or blurred at the edge. What carries the feeling here "
+                   "is the HANDS: how they hold, push, hesitate or land on the object. "
+                   "Give the hands the tension the moment calls for.\n"
+                   if _shot == "insert" else "")
+                + ("" if _shot == "insert" else
+                   f"🔴 FACES — this is the point of the shot. Draw EVERY face on this list, "
+                   f"not just the first one. {EN.get(subj, subj)} is the emotional subject, but "
+                   f"nobody in this room is furniture:\n{ends}\n")
+                + ("" if _shot == "insert" else
                 f"Each expression must read clearly at this size — eyebrows and mouth line first. "
                 f"🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a "
                 f"documentary — a face that is merely 'a bit' anything reads as nothing on a "
                 f"phone. Teeth may show, brows may go all the way, eyes may go wide. "
                 f"If you are unsure between a restrained version and a strong one, draw the strong one. "
                 f"🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile "
-                f"that is not written above, you are drawing the wrong shot."
-                + cast_block(d, c, who))
-        startp = SAME.format(frame=frame, diff=(
+                f"that is not written above, you are drawing the wrong shot.")
+                # 🔴 물건 컷엔 CAST 블록을 안 붙인다 — 사람이 없어야 할 컷에 사람을 만든다(ADR-0082 ⑥)
+                + ("" if _prop_cut else cast_block(d, c, who))
+                # 🔴 펼친 책 한 줄 — 이 컷에만, 이 자리에만 (2026-08-26)
+                + _page_block(c.get('overlay')))
+        # 🔴 **시작 그림이 «표정만» 다르면 클립이 정지처럼 보인다** (2026-08-27 실측).
+        #    `SAME` 이 「모든 게 같고 THE ONLY DIFFERENCE 는 얼굴」이라 구조적으로 그렇게 나온다 —
+        #    여섯 쌍 중 넷이 눈으로 구분이 안 됐다. LESSONS 가 이미 적어 뒀다:
+        #    **「위치·자세·소품 중 하나가 눈에 보이게 달라야」** 5초가 움직임으로 읽힌다.
+        #    대본에 그 «움직임»이 이미 있다 — `cuts[].motion` 이다. 시작은 **그게 아직 안 일어난**
+        #    순간이다. 얼굴과 함께 몸도 되돌린다.
+        _undo = str(c.get("motion") or "").strip()
+        startp = SAME.format(frame=frame,
+                             style=START_STYLE.get(_cast_style, START_STYLE["3d"]), diff=(
             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
             f"expressions of the finished shot are NOT here yet:\n{starts}\n"
-            f"This is the moment BEFORE the event of the shot.")) + cast_block(d, c, who)
+            + (f"\U0001F534 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action "
+               f"is already done: «{_undo}» — here it is about to begin. Wind the bodies and the "
+               f"objects back to the instant BEFORE it: the hand has not yet arrived, the page is "
+               f"not yet turned, the body has not yet leaned. Their POSITIONS must visibly differ "
+               f"from the reference, not just their faces.\n" if _undo else "")
+            + f"This is the moment BEFORE the event of the shot.")) \
+            + ("" if _prop_cut else cast_block(d, c, who)) \
+            + _page_block(c.get('overlay'))
         out.append((n, tone, endp, startp, shift))
     return out
 
@@ -431,6 +1049,18 @@ def main():
         open(os.path.join(sc, f"cut{n}-a.prompt.txt"), "w", encoding="utf-8").write(startp + "\n")
         open(os.path.join(sc, f"cut{n}.shift.txt"), "w", encoding="utf-8").write(shift + "\n")
         print(f"  ✓ 컷{n} ({tone}) — cut{n}.prompt.txt · cut{n}-a.prompt.txt · cut{n}.shift.txt")
+    # 🔴 **고아 프롬프트를 지운다** (2026-08-26 실측 · 크레딧 $X 을 태웠다).
+    #    컷을 빼면 번호가 당겨지는데 옛 `cutN.prompt.txt` 는 그대로 남는다. 그리고
+    #    `gen-scenes.sh` 는 대본이 아니라 **프롬프트 파일**을 보고 굽는다 — 그래서
+    #    연구 컷이 된 자리(그림이 없어야 하는 자리)의 옛 프롬프트로 두 장을 구웠다.
+    #    「A 를 고쳤는데 A 에서 파생된 B 가 옛것」 — 이 레포가 제일 자주 겪는 형태다(§9).
+    _live = {n for n, _t, _e, _s, _sh in rows}
+    for _f in sorted(glob.glob(os.path.join(sc, "cut*.prompt.txt"))
+                     + glob.glob(os.path.join(sc, "cut*.shift.txt"))):
+        _m = re.match(r"cut(\d+)(?:-a)?\.(?:prompt|shift)\.txt$", os.path.basename(_f))
+        if _m and int(_m.group(1)) not in _live:
+            os.remove(_f)
+            print(f"   \U0001F534 고아 프롬프트 삭제: {os.path.basename(_f)} — 이 컷은 대본에 없다")
     print(f"✅ {sc}/ · 컷 {len(rows)}개")
     print("   👤 클립 프롬프트에는 BODY 와 **다른 줄**로 cut{n}.shift.txt 를 넣는다 (ADR-0019)")
     return 0

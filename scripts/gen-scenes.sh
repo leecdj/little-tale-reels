@@ -34,9 +34,30 @@ done
 [ -f "$DIR/storyboard.json" ] || { echo "❌ storyboard.json 없음: $DIR"; exit 1; }
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# ── 🔴 프롬프트 관문 — 굽기 전에 «읽어서 찾을 것»을 기계가 찾는다 (2026-08-27) ──
+#   왜 여기냐: 위험한물건 편이 최종 7장에 15장을 구웠고(배수 2.1 · $X) 그중 **4장이
+#   프롬프트를 읽었으면 0원에 막혔을 것**이었다 — 비 없는 장면의 우비·장화(프롬프트가
+#   자기와 싸웠다), 고정 안 된 의상(컷마다 세 벌).
+#   🔴 «읽어라»를 지시로 두면 안 읽는다. 이 레포가 규칙 ⑨·⑯에서 두 번 배웠다.
+#   그래서 **굽는 명령 안에 묶는다** — 한 명령으로 안 묶이면 건너뛴다(삽질방지 ④ 각주).
+#   빠져나갈 문은 하나만 둔다: `LT_SKIP_PROMPT_GATE=1`. 쓸 이유를 말할 수 있을 때만 쓴다.
+if [ "${LT_SKIP_PROMPT_GATE:-0}" != "1" ]; then
+  if ! python3 "$ROOT/scripts/check-prompts.py" "$DIR" ${ONLY:+--cut "$ONLY"}; then
+    echo "   🔴 그림을 굽지 않았습니다 — 위를 고치고 다시 부르세요."
+    echo "      (정말 넘겨야 하면 LT_SKIP_PROMPT_GATE=1 ./scripts/gen-scenes.sh …)"
+    exit 1
+  fi
+fi
 cd "$ROOT"
 PY="${LT_PY:-python3}"
 command -v "$PY" >/dev/null || PY=python3
+
+# 🔴 자식(`gen-scene.sh`)의 말을 받아 둘 곳. 실행마다 `$$` 로 가르고 `trap` 으로 치운다 —
+#    고정 이름을 쓰면 두 세션이 동시에 구울 때 서로의 실패 이유를 덮는다
+#    (CLAUDE.md §「세션이 여럿이다」 4).
+LOG="$(mktemp "${TMPDIR:-/tmp}/gen-scenes.$$.XXXXXX")"
+trap 'rm -f "$LOG"' EXIT
 
 # 컷마다 «누가 나오나»를 대본에서 읽어 시트 경로로 바꾼다.
 # 배우→시트는 brand/assets/character/README.md 가 정본이다.
@@ -52,13 +73,22 @@ d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8
 #    3D 시트가 있는 배우는 3D 를 쓰고, 아직 없는 배우(아빠·오냐)는 2D 로 폴백한다.
 #    🔴 폴백은 «안전»이 아니라 **화풍이 섞이는 자리**다 — 한 편에 3D 밀리와 2D 아빠가
 #    같이 나오면 합성으로 보인다. 아래 MIXED 경고가 그걸 알린다.
-SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png",
-            "토리": "3d/tori.png", "선생님": "3d/teacher.png"}
+# 🔴 `paint` 도 **2D 시트**를 쓴다 (2026-08-26). 화풍은 프롬프트 앵커가 정하고
+#    시트는 «누구인가»를 정한다 — `못하면어떡해` 가 정확히 그 조합이었다:
+#    플랫 2D 컷시트를 붙였는데 산출물은 외곽선 없는 그림책 채색으로 나왔다.
+#    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
+CAST2D = str((d.get("meta") or {}).get("cast") or "") in ("2d", "paint")
+SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
+            "토리": "3d/tori.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
 def sheet_of(w):
     """3D 가 있으면 3D, 없으면 2D. 없는 배우는 None."""
-    if w in SHEET_3D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_3D[w])):
+    # 🔴 편이 meta.cast:"2d" 를 들면 2D 시트를 쓴다 (2026-08-25 · 잘크는신호 — 2D 로
+    #    승인된 편의 부분 재생성이 3D 배우를 데려왔다). 기본은 3D(ADR-0050).
+    if CAST2D:
+        pass
+    elif w in SHEET_3D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_3D[w])):
         return SHEET_3D[w], "3D"
     if w in SHEET_2D and os.path.exists(os.path.join(ROOT, "brand/assets/character", SHEET_2D[w])):
         return SHEET_2D[w], "2D"
@@ -109,8 +139,24 @@ if len(_styles - {None}) > 1:
 PYEOF
 )"
 
+# 🔴 **2중 앵커** (2026-08-28 사용자 «프롬프트만이 아니라 앵커 이미지든 뭐든 구조적으로
+#    항상 일관되게» · ADR-0120). 시트는 «누구»를 잡지만 화풍·마감은 컷마다 표류했다
+#    (실측: 안가면안돼 컷10 이 같은 편 안에서 다른 화풍으로 나왔다). 그래서 끝 그림마다
+#    ①화풍 정본(brand/assets/style-anchors/{cast}.png — 승인된 통과본에서 채택)과
+#    ②같은 편 첫 통과본(scenes/.anchor.png — 첫 성공 컷을 자동 채택, 사람이 더 좋은
+#    컷으로 갈아끼울 수 있다)을 참조로 **자동 부착**한다. 잊을 자리를 없앤다 — 이
+#    스크립트가 시트에서 이미 배운 그 처방이다.
+CAST="$(python3 -c "
+import json
+try: print((json.load(open('$DIR/storyboard.json',encoding='utf-8')).get('meta') or {}).get('cast') or '')
+except Exception: print('')")"
+STYLE_ANCHOR="$ROOT/brand/assets/style-anchors/${CAST}.png"
+EP_ANCHOR="$DIR/scenes/.anchor.png"
+[ -n "$CAST" ] && [ ! -f "$STYLE_ANCHOR" ] && \
+  echo "⚠️  화풍 정본이 없다: brand/assets/style-anchors/${CAST}.png — 이 화풍의 첫 승인 컷을 넣어라 (ADR-0120)" >&2
+
 echo "▶ 장면 생성 · $(basename "$DIR")"
-N=0
+N=0; FAILED=0
 while IFS=$'\t' read -r n refs who; do
   [ -z "$n" ] && continue
   [ -n "$ONLY" ] && [ "$n" != "$ONLY" ] && continue
@@ -126,16 +172,33 @@ while IFS=$'\t' read -r n refs who; do
       [ -f "$use" ] || { echo "  ⚠️ 컷$n 끝 그림이 없어 시작을 건너뜁니다"; continue; }
     else
       use="$refs"
+      # 2중 앵커 부착 (끝 그림에만 — 시작 그림은 끝 그림 자체가 앵커다)
+      [ -n "$CAST" ] && [ -f "$STYLE_ANCHOR" ] && use="$use,$STYLE_ANCHOR"
+      [ -f "$EP_ANCHOR" ] && use="$use,$EP_ANCHOR"
     fi
     printf "  컷%s%s  ← %s  " "$n" "$kind" "$([ "$kind" = "-a" ] && echo "끝 그림" || echo "$who")"
     prompt="$(sed '/^--- 참조/,$d' "$pf")"
-    if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >/dev/null 2>&1; then
+    # 🔴 자식의 실패 이유를 삼키지 않는다 (2026-08-26 실측).
+    #    여기가 `>/dev/null 2>&1` 이라 **«키가 없다»와 «모델이 거부했다»가 같은 `❌` 로 보였다.**
+    #    워크트리에 `.env` 가 없어 `gen-scene.sh` 가 27줄(`❌ 마케팅 GEMINI_API_KEY 없음`)에서
+    #    멈춘 것이었는데, 컷 표만 보고는 알 방법이 없어 추적으로 찾았다.
+    #    → stdout 은 컷 표니 그대로 조용히 두고, **이유는 stderr 로** 낸다.
+    #    🔴 `gen-scene.sh` 는 오류도 stdout 에 쓴다(27·188·232줄) — 두 스트림을 같이 받는 이유다.
+    if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >"$LOG" 2>&1; then
       echo "✓"; N=$((N+1))
+      # 편 앵커 자동 채택 — 첫 성공 끝 그림. 더 좋은 컷이 나오면 사람이 갈아끼운다.
+      if [ -z "$kind" ] && [ ! -f "$EP_ANCHOR" ]; then cp "$out" "$EP_ANCHOR"; fi
     else
-      echo "❌"
+      echo "❌"; FAILED=$((FAILED+1))
+      { grep -v '^▶ 생성' "$LOG" | head -12 | sed 's/^/      /' >&2; } || true
     fi
   done
 done <<< "$MAP"
 
+# 🔴 실패하고도 `✅ 0 장` 이라고 말하지 않는다 — exit 0 ≠ 성공이다.
+if [ "$FAILED" -gt 0 ]; then
+  echo "❌ $FAILED 장 실패 · $N 장 성공 — 이유는 위 stderr 에 있습니다"
+  exit 1
+fi
 echo "✅ $N 장 · $DIR/scenes/"
 echo "   👤 다음: python3 scripts/check-scene.py $DIR  →  눈으로 층2 검수  →  gate-clips.sh"

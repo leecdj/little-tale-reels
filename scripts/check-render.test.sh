@@ -195,8 +195,26 @@ echo "▶ --reel · 자막 1종"
 #    파이썬으로 픽스처를 굽고 있어서 **테스트가 한 번도 안 돌았고**, 그래서 규격이
 #    바뀐 날 아무도 몰랐다. 게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다 —
 #    한쪽을 고치면 반드시 같이 고쳐라.
-TTL='d.rectangle([0,0,1079,318],fill=(23,19,31,255))'         # 제목 띠 y0~318 (2026-08-18 안전선)
-CAP='d.rounded_rectangle([300,1384,780,1459],radius=28,fill=(0x17,0x13,0x1F,255))'
+TTL_BAND=318   # 제목 띠 아랫변 — 아래 픽스처들이 이 값 기준으로 자리를 잡는다
+TTL='d.rectangle([0,0,1079,'"$TTL_BAND"'],fill=(23,19,31,255))'         # 제목 띠 y0~318 (2026-08-18 안전선)
+# 🔴 **픽스처를 상수에서 파생시킨다** (2026-08-25). 위 주석이 「두 번 낡아 있었다 …
+#    게이트 상수(CAP_BOTTOM·CAP_H1)와 여기는 계약 관계다」라고 이미 적어 뒀는데,
+#    좌표를 손으로 박아 둔 탓에 **세 번째로 낡았다** — ADR-0051 이 자막을 23%→28%로
+#    올리며 CAP_BOTTOM 을 1459→1363 으로 옮겼고 여기가 안 따라와 13건이 무더기로
+#    실패했다. 「계약 관계다」라고 적는 것만으로는 안 지켜진다. **읽어 온다.**
+eval "$("$PY_IMG" - <<'PYC'
+import re
+src = open("scripts/check-render.py", encoding="utf-8").read()
+g = lambda n: re.search(rf"^{n}\s*=\s*(\d+)", src, re.M).group(1)
+print("CAP_BOTTOM=%s CAP_H1=%s CAP_H_MAX=%s TTL_MAX=%s" % (g("CAP_BOTTOM"), g("CAP_H1"), g("CAP_H_MAX"), re.search(r"^TTL_Y\s*=\s*\(\s*\d+\s*,\s*(\d+)", src, re.M).group(1)))
+PYC
+)"
+[ -n "${CAP_BOTTOM:-}" ] || { echo "❌ check-render.py 에서 자막 상수를 못 읽었다"; exit 1; }
+# 🔴 **글자도 그린다** (2026-08-25). R11-4 는 자막 덩어리 안의 «밝은 픽셀 ≥10%»를 요구한다
+#    (흰 글자가 삼켜졌는지 보는 규칙) — 그런데 픽스처는 **어두운 상자만** 그리고 있었다.
+#    R11-4 가 픽스처보다 나중에 생겼고 아무도 픽스처를 안 고쳤다. 위 «세 번째로 낡았다»와
+#    같은 병이다. 흰 막대 하나를 글자 대신 넣는다 — 상자 안이라 덩어리 경계는 안 바뀐다.
+CAP="d.rounded_rectangle([300,$((CAP_BOTTOM - CAP_H1)),780,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255)); d.rectangle([330,$((CAP_BOTTOM - CAP_H1 + 26)),750,$((CAP_BOTTOM - 22))],fill=(255,255,255,255))"
 
 mkreel() { # mkreel <이름> — 규격대로 그려진 프레임 2장 + 카드 2장
   local d="$TMP/$1"; mkdir -p "$d/frames"
@@ -213,6 +231,11 @@ for n in ("f-0-0", "f-1-0"):
 for n in ("f-cta", "f-land"):
     Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/{n}.png")
 PY
+  # 🔴 **형식을 적어 준다** (2026-08-25). 게이트는 `want = 3 if fmt == "F3" else 2` 로
+  #    가운데 덩어리 허용 여부를 가르는데, `storyboard.json` 이 없으면 그 갈림이 안 선다.
+  #    그래서 「말풍선 부활」·「캐릭터 스티커 부활」처럼 **덩어리가 셋이면 잡아야 하는**
+  #    테스트가 전부 통과해 버렸다 — 게이트가 아니라 픽스처가 눈을 감고 있었다.
+  printf '{"meta":{"format":"F1"}}' > "$d/storyboard.json"
   echo "$d"
 }
 reel() { "$PY_IMG" scripts/check-render.py --reel "$1" 2>&1; }
@@ -246,7 +269,10 @@ t "제목이 빠진 프레임을 잡는다"  "$(reel "$R")" "R11-6 고정 제목
 #    테스트가 옛 값을 시험해서 **잡아야 할 것을 안 잡는 것처럼** 보였다.
 #    상한을 바꿀 때는 그 상한을 시험하는 픽스처도 같이 본다.
 R="$(mkreel ttl2line)"
-break_frame "$R" "d.rectangle([0,0,1079,380],fill=(23,19,31,255))
+# 🔴 두께를 상수에서 파생시킨다 (2026-08-25) — 380 을 박아 뒀는데 ADR-0049 가 상한을
+#    330→560 으로 열자 380 이 **합법**이 됐고, 테스트는 «잡아야 할 걸 안 잡는다»로 뒤집혔다.
+#    바로 위 주석(262~264)이 이 부류를 이미 적어 뒀다 — 그런데 또 났다. 그래서 읽어 온다.
+break_frame "$R" "d.rectangle([0,0,1079,$((TTL_MAX + 60))],fill=(23,19,31,255))
 $CAP"
 t "두 줄 제목을 잡는다"          "$(reel "$R")" "제목 띠가 규격보다 두껍다"
 
@@ -276,7 +302,7 @@ t "제목 띠 색 변형을 잡는다"     "$(reel "$R")" "제목 띠 색"
 R="$(mkreel bubble)"
 break_frame "$R" "$TTL
 $CAP
-d.rounded_rectangle([75,260,1004,460],radius=72,fill=(255,255,255,255))"
+d.rounded_rectangle([75,$((TTL_BAND + 60)),1004,$((TTL_BAND + 200))],radius=72,fill=(255,255,255,255))"
 t "말풍선 부활을 잡는다"        "$(reel "$R")" "R11-5 오버레이 덩어리가 3개"
 t "말풍선을 「제목」 문제로 오진하지 않는다" "$(reel "$R" | grep -c 'R11-6')" "^0$"
 
@@ -285,14 +311,14 @@ t "말풍선을 「제목」 문제로 오진하지 않는다" "$(reel "$R" | gr
 R="$(mkreel bubbletouch)"
 break_frame "$R" "$TTL
 $CAP
-d.rounded_rectangle([75,180,1004,460],radius=72,fill=(255,255,255,255))"
+d.rounded_rectangle([75,$((TTL_BAND - 20)),1004,$((TTL_MAX + 80))],radius=72,fill=(23,19,31,255))"
 t "제목에 닿는 말풍선도 잡는다"  "$(reel "$R")" "제목 띠가 규격보다 두껍다"
 
 # 캐릭터 스티커 부활 — 우하단. ADR-0007 위반이기도 하다
 R="$(mkreel sticker)"
 break_frame "$R" "$TTL
 $CAP
-d.ellipse([700,1500,1070,1900],fill=(210,160,120,255))"
+d.ellipse([700,$((TTL_BAND + 200)),1070,$((TTL_BAND + 500))],fill=(210,160,120,255))"
 t "캐릭터 스티커 부활을 잡는다"  "$(reel "$R")" "R11-5 오버레이 덩어리가 3개"
 
 # 자막에 **붙어 있는** 요소는 덩어리가 안 갈린다 — 그때는 아랫변이 밀린 걸로 잡아야 한다
@@ -305,7 +331,8 @@ t "자막에 붙은 요소는 아랫변으로 잡는다" "$(reel "$R")" "R11-2 �
 # 두 줄 자막 — 박스 높이가 132 → 205 로 뛴다
 R="$(mkreel twoline)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([200,1274,880,1459],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([200,$((CAP_BOTTOM - CAP_H_MAX - 45)),880,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([240,$((CAP_BOTTOM - CAP_H_MAX - 5)),840,$((CAP_BOTTOM - 25))],fill=(255,255,255,255))"
 t "두 줄 자막을 잡는다"          "$(reel "$R")" "R11-3 자막 줄바꿈"
 
 # 가로 넘침 — keep-all 은 공백 없는 문자열을 못 자른다. 줄바꿈이 아니라 양옆으로 삐져나간다
@@ -313,7 +340,7 @@ R="$(mkreel overflow)"
 # 실제 넘침은 **오른쪽으로만** 간다 (실측 2026-08-16: 20자 → x86~1011). 대칭이 아니다.
 break_frame "$R" "$TTL
 $CAP
-d.rectangle([994,1380,1052,1450],fill=(255,255,255,255))"
+d.rectangle([994,$((CAP_BOTTOM - CAP_H1 + 10)),1052,$((CAP_BOTTOM - 10))],fill=(255,255,255,255))"
 t "가로 넘침을 잡는다"          "$(reel "$R")" "R11-2 자막 넘침"
 t "넘침은 「자막 밖 요소」로 오진하지 않는다" "$(reel "$R" | grep -c '자막 밖 요소')" "^0$"
 
@@ -322,19 +349,27 @@ t "넘침은 「자막 밖 요소」로 오진하지 않는다" "$(reel "$R" | g
 #    넘침(오른쪽으로만)과 치우침(중심 이동)은 다른 증상이라 메시지도 갈라야 한다.
 R="$(mkreel offcenter)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([120,1346,520,1477],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([120,$((CAP_BOTTOM - CAP_H1)),520,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([150,$((CAP_BOTTOM - CAP_H1 + 26)),490,$((CAP_BOTTOM - 22))],fill=(255,255,255,255))"
 t "왼쪽으로 치우친 자막을 잡는다" "$(reel "$R")" "R11-2 자막 밖 요소"
 # 짧은 자막은 박스가 좁다 — 좁다는 이유로 실패시키면 안 된다(중앙에만 있으면 정상)
 R="$(mkreel narrow)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([400,1346,680,1477],radius=28,fill=(0x17,0x13,0x1F,255))"
+d.rounded_rectangle([400,$((CAP_BOTTOM - CAP_H1)),680,$CAP_BOTTOM],radius=28,fill=(0x17,0x13,0x1F,255))
+d.rectangle([425,$((CAP_BOTTOM - CAP_H1 + 26)),655,$((CAP_BOTTOM - 22))],fill=(255,255,255,255))"
 t "짧은 자막(좁은 박스)은 통과"   "$(reel "$R")" "릴스 프레임 검수 통과"
 
 # 색 변형 — 편마다 자막 색이 갈리면 그게 「1종」이 아니다
 R="$(mkreel color)"
 break_frame "$R" "$TTL
-d.rounded_rectangle([86,1346,993,1477],radius=28,fill=(255,255,255,255))"
-t "자막 색 변형을 잡는다"        "$(reel "$R")" "R11-4 자막 색"
+d.rounded_rectangle([86,$((CAP_BOTTOM - CAP_H1)),993,$CAP_BOTTOM],radius=28,fill=(255,255,255,255))"
+# 🔴 기대 문구가 **게이트에 없는 문자열**이었다 (2026-08-25). `R11-4 자막 색` 은
+#    `check-render.py` 어디에도 없다 — 규칙이 이름을 바꾼 뒤 테스트만 옛 문구를 들고
+#    있었다. 지금 이 사고를 잡는 문구는 「외곽선이 없다」다: 자막 색이 갈리면
+#    `-webkit-text-stroke` 잉크가 사라지고, 그게 밝은 장면에서 자막을 못 읽게 만든다.
+#    🔴 나는 처음에 이 실패를 «오탐»으로 보고 픽스처에 잉크 외곽선을 넣었다 —
+#       그게 틀렸다. 게이트는 **옳게 짖고 있었고 기대값이 죽어 있었다.**
+t "자막 색 변형을 잡는다"        "$(reel "$R")" "R11-4 자막 외곽선이 없다"
 
 # 빈 프레임 — 렌더가 자막을 통째로 떨어뜨린 경우 (카드뉴스 R2 와 같은 사고 유형)
 R="$(mkreel empty)"
@@ -359,6 +394,52 @@ R="$(mkreel landtrans)"
 "$PY_IMG" -c "
 from PIL import Image; Image.new('RGBA',(1080,1920),(0,0,0,0)).save('$R/frames/f-land.png')"
 t "투명 착지 카드를 잡는다"      "$(reel "$R")" "카드 프레임이 불투명하지 않다"
+
+# ══ 커버 안전대 (R11-8 세로+가로 · R11-14 오버레이 · 2026-08-26) ═════════════
+# 🔴 왜 생겼나: 릴스 탭 그리드에서 커버 제목이 **가로로 잘려** 나갔는데 렌더는 통과했다.
+#    R11-8 은 `bright.any(1)` 로 행만 쟀고(열은 검사한 적이 없다), 커버 오버레이는
+#    «투명/스크림/밝은 글자» 셋만 보고 `continue` 했다. 그런데 그리드에 실제로 나가는 건
+#    `thumbnailOffset:0` 때문에 **오버레이 합성분**이다 — 검사받는 파일과 나가는 파일이 달랐다.
+mkcover() { # mkcover <폴더> <f-cover 본문> <f-covov 본문>
+  "$PY_IMG" - <<PY
+from PIL import Image, ImageDraw
+# 커버 카드 — 불투명 네이비판(--reel-bg #221C2E) 위 흰 제목
+im = Image.new("RGBA", (1080, 1920), (0x22, 0x1C, 0x2E, 255)); d = ImageDraw.Draw(im)
+$2
+im.save("$1/frames/f-cover.png")
+# 커버 오버레이 — 투명판 + 스크림(.frame.ov::after α=.30 ≈ 77) 위 흰 제목
+im = Image.new("RGBA", (1080, 1920), (23, 19, 31, 77)); d = ImageDraw.Draw(im)
+$3
+im.save("$1/frames/f-covov.png")
+PY
+}
+# 안전대 한가운데 — 세로 y420~1500 안, 좌우 가장자리 24px 밖
+OKT='d.rectangle([200,800,880,1000],fill=(255,255,255,255))'
+# 가로로 넘친 제목 — `.frame{overflow:hidden}` 이 잘라낸 자리(x0 에 닿는다)
+WIDE='d.rectangle([0,800,1079,1000],fill=(255,255,255,255))'
+# 세로로 그리드 밖에 나간 제목 — 상단 y200
+HIGH='d.rectangle([200,200,880,300],fill=(255,255,255,255))'
+
+R="$(mkreel coverok)";   mkcover "$R" "$OKT" "$OKT"
+t "규격대로 그린 커버 두 장은 통과" "$(reel "$R")" "릴스 프레임 검수 통과"
+
+R="$(mkreel coverwide)"; mkcover "$R" "$WIDE" "$OKT"
+t "가로로 넘친 커버 카드를 잡는다"   "$(reel "$R")" "R11-8 커버 제목이 가로로 넘쳤다"
+
+R="$(mkreel coverhigh)"; mkcover "$R" "$HIGH" "$OKT"
+t "그리드 밖 커버 카드를 잡는다"     "$(reel "$R")" "R11-8 커버 제목이 그리드 밖"
+
+R="$(mkreel covovwide)"; mkcover "$R" "$OKT" "$WIDE"
+t "가로로 넘친 커버 오버레이를 잡는다" "$(reel "$R")" "R11-14 커버 제목이 가로로 넘쳤다"
+
+R="$(mkreel covovhigh)"; mkcover "$R" "$OKT" "$HIGH"
+t "그리드 밖 커버 오버레이를 잡는다"   "$(reel "$R")" "R11-14 커버 제목이 그리드 밖"
+
+# 🔴 오버레이는 **투명해야** 한다 — 이 검사가 살아 있어야 R11-14 가 앞을 안 가린다
+R="$(mkreel covovopaque)"
+"$PY_IMG" -c "
+from PIL import Image; Image.new('RGBA',(1080,1920),(34,28,46,255)).save('$R/frames/f-covov.png')"
+t "불투명 커버 오버레이를 잡는다"     "$(reel "$R")" "R11-12 커버 오버레이가 불투명하다"
 
 t "frames/ 가 없으면 오류"      "$("$PY_IMG" scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
 
@@ -395,7 +476,7 @@ t "F1 에 리스트 판이 있으면 잡는다" "$(reel "$R")" "리스트 판은
 R="$(mkf3 f3nopanel F3 'pass')"
 t "F3 에 판이 없으면 잡는다"      "$(reel "$R")" "R11-5 오버레이 덩어리가 2개"
 # 판이 자막 쪽으로 내려오면 (항목이 너무 많다)
-R="$(mkf3 f3low F3 'd.rounded_rectangle([86,768,928,1300],radius=28,fill=(23,19,31,209))')"
+R="$(mkf3 f3low F3 "d.rounded_rectangle([86,768,928,$((CAP_BOTTOM - CAP_H1 - 13))],radius=28,fill=(23,19,31,209))")"
 t "자막까지 내려온 판을 잡는다"    "$(reel "$R")" "R11-7 리스트 판 위치"
 # 판이 오른쪽 버튼 열까지 넓어지면
 R="$(mkf3 f3wide F3 'd.rounded_rectangle([86,768,1050,1244],radius=28,fill=(23,19,31,209))')"

@@ -19,6 +19,16 @@
 #   gen-voice.sh --say "문장" --out a.mp3     # 폴더 없이 한 문장만 (보이스 비교용)
 #   VOICE=Leda gen-voice.sh …                 # 보이스 교체
 set -euo pipefail
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+# 🔴 정지 신호를 **레포 루트에서** 찾는다 (2026-08-27 실측 버그).
+#    바로 아래 «실행 중 편집 방어»가 자기를 `$TMPDIR` 로 복사해 exec 하는데, 그 사본에서는
+#    `dirname "$0"` 이 임시 폴더라 `halt.sh` 를 못 찾는다 → `|| exit 3`. 그래서 정지가
+#    안 걸려 있는데도 **정지 코드로 죽었다** — 「halt.sh: No such file or directory」 한 줄
+#    뒤에 exit 3 이라 «다른 세션이 멈춰뒀나»로 읽힌다. 없는 가드보다 나쁜, 엉뚱한 것을
+#    가리키는 가드다(CLAUDE.md §8 의 `-C` 사고와 같은 계열).
+_lt_halt_dir="${LT_ROOT:+$LT_ROOT/scripts}"; _lt_halt_dir="${_lt_halt_dir:-$(dirname "$0")}"
+"$_lt_halt_dir/halt.sh" check voice || exit 3
 
 # 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
 #    실행이 「line 46: 를: command not found」로 죽었다 — bash 는 스크립트를 통째로 읽지

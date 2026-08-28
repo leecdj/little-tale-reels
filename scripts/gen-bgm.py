@@ -235,6 +235,90 @@ LYRIA_MODELS = [("lyria-3-clip-preview", 30.7, 0.04),
                 ("lyria-3-pro-preview", 65.4, 0.08)]
 
 
+# ── 카드뉴스에서 구운 릴스 (2026-08-26 · ADR-0075) ─────────────────────────
+# 🔴 이 경로는 **Lyria 를 한 번도 못 쓰고 있었다.** `lyria_prompt()` 가 `storyboard.json`
+#    을 읽는데 카드뉴스 편에는 그 파일이 없다 — 그래서 조용히 사인파 폴백으로 떨어졌고,
+#    그 폴백은 **2026-08-19 에 이미 반려된 소리**다(「사건이 안 일어난다」).
+#    게다가 `build()` 는 코드 4개를 **편 길이 전체에** 늘여서 40초 편이면 코드 하나가
+#    10초다. 사용자 판정: 「4편 다 노래들이 우울하다」(2026-08-26). 원인이 이것이다.
+#
+# 🔴 그리고 «우울»의 절반은 **레퍼런스 선택**이었다 — meta.json 의 `music` 이 네 편 다
+#    느린 단조 피아노였다(Clair de Lune · Nuvole Bianche · River Flows in You ·
+#    Energy Flow). 그래서 여기서는 그 이름을 프롬프트에 **안 태운다.**
+_CN_PALETTE = {
+    "부부":   "warm strings, felt piano, gentle horn, soft mallets",
+    "엄마":   "felt piano, glockenspiel, warm strings, light woodwind",
+    "아빠":   "acoustic guitar, felt piano, warm strings, soft brush percussion",
+    "가족":   "storybook orchestra — warm strings, glockenspiel, woodwinds, hand percussion",
+}
+_CN_PALETTE_DEFAULT = "storybook orchestra — warm strings, glockenspiel, woodwinds"
+
+# 🔴 «따뜻하고 잔잔하게»가 모든 편에 맞는 건 아니다 (2026-08-26 사용자 지시:
+#    「노래도 좀 자극적이게 빠르게 하던가 재밌는 노래로」).
+#    위 3박자는 감정을 내려놓는 편(내사람·내일이면)의 것이다. 상태가 컷마다
+#    **바뀌는 걸 보여 주는** 편(배터리 %)에서는 곡도 같이 움직여야 «넘어간다»가 산다.
+#    고르는 자리: `meta.json` 의 `bgm_mood` 또는 `--mood`. 없으면 예전 그대로다.
+_CN_MOODS = {
+    "warm": {
+        "shape": ("SHAPE: open with one clear question — a single held chord answered by a small "
+                  "motif; keep gentle forward motion through the middle with layers joining one at "
+                  "a time; land warm and resolved, settled rather than triumphant."),
+        "feel": ("🔴 FEELING: hopeful, warm, tender. MAJOR tonality throughout. "
+                 "This must NOT be sad. No melancholy solo-piano ballad, no somber minor-key "
+                 "lament, no funeral pace, no ambient drone."),
+        "craft": ("CRAFT: audible steady pulse from the first bar, light percussion keeping time, "
+                  "staccato articulation, many instruments rather than a thin pad, "
+                  "growing steadily toward the end."),
+        "tempo": "TEMPO: 78-88 BPM.",
+        "extra": "",
+    },
+    "playful": {
+        "shape": ("SHAPE: start immediately with the full groove — no slow intro, no fade-in. "
+                  "Keep one bouncy repeating hook running the whole way through and add a new "
+                  "layer every few bars so it keeps lifting; finish on a bright confident tag."),
+        "feel": ("🔴 FEELING: bright, playful, upbeat, a little cheeky — the feel of a fun explainer "
+                 "clip, not a lullaby. MAJOR tonality throughout. This must NOT be sad, sleepy, "
+                 "tender or ambient. No felt piano ballad, no soft pad, no rubato."),
+        "craft": ("CRAFT: strong danceable backbeat with claps and shaker from bar one, bouncy "
+                  "staccato bassline, plucked and mallet instruments carrying the hook, playful "
+                  "syncopation, short bright stabs. Keep it busy and moving — never a thin pad."),
+        "tempo": "TEMPO: 108-120 BPM.",
+        "extra": ("INSTRUMENT OVERRIDE: marimba, pizzicato strings, ukulele, glockenspiel, "
+                  "hand claps, shaker, light kick and snare, bright synth plucks.\n"),
+    },
+}
+
+
+def lyria_prompt_cardnews(folder, mood=None):
+    """카드뉴스 슬라이드 → 영어 음악 프롬프트. (프롬프트, 초) 를 돌려준다.
+
+    대본이 없으니 «컷별 감정 곡선» 대신 이 포맷이 늘 같은 **3박자**를 쓴다:
+    질문을 던지고 → 부모 옆에 앉아 같이 걷고 → 따뜻하게 내려놓는다.
+    """
+    meta = {}
+    mp = os.path.join(folder, "meta.json")
+    if os.path.exists(mp):
+        meta = json.load(open(mp, encoding="utf-8"))
+    plan_p = os.path.join(folder, ".reel-plan.json")
+    if os.path.exists(plan_p):
+        _plan = json.load(open(plan_p, encoding="utf-8"))
+        # 🔴 «total» 은 컷 초의 **합계**고, 실제 영상은 페이지 넘김만큼 짧다.
+        #    total_xf 가 있으면 그게 진짜 길이다 — 합계로 곡을 잡으면 매 편 2~3초 길다.
+        sec = float(_plan.get("total_xf") or _plan["total"])
+    else:
+        raise FileNotFoundError(".reel-plan.json 이 없습니다 — cardnews-to-reel.sh 를 먼저 도세요")
+
+    palette = _CN_PALETTE.get(str(meta.get("casting", "")), _CN_PALETTE_DEFAULT)
+    subject = str(meta.get("subtopic") or meta.get("title") or "a parent at the end of the day")
+    m = _CN_MOODS.get(mood or str(meta.get("bgm_mood") or "warm"), _CN_MOODS["warm"])
+
+    return ("Instrumental score for a short vertical storybook video about "
+            f"{subject}. No vocals, no lyrics, no sound effects, no spoken word.\n"
+            f"INSTRUMENTS: {palette}, plus glockenspiel and celesta in the high register.\n"
+            f"{m['extra']}"
+            f"{m['shape']}\n{m['feel']}\n{m['craft']}\n{m['tempo']}", round(sec, 1))
+
+
 def lyria_model_for(sec):
     """(모델, 단가) — 편 길이를 담을 수 있는 **가장 싼** 모델."""
     for name, cap, price in LYRIA_MODELS:
@@ -473,7 +557,11 @@ def main():
     #    실패해도 절대 예외로 죽이지 않는다: BGM 은 릴스의 필수 부품이 아니다.
     if a.folder and not a.no_lyria:
         try:
-            prompt, sec = lyria_prompt(a.folder)
+            # 대본이 있으면 대본에서, 없으면 카드뉴스 슬라이드에서 (2026-08-26)
+            if os.path.exists(os.path.join(a.folder, "storyboard.json")):
+                prompt, sec = lyria_prompt(a.folder)
+            else:
+                prompt, sec = lyria_prompt_cardnews(a.folder, a.mood)
             sec = a.sec or sec
             model, price = lyria_model_for(sec)
             src, hit = lyria_fetch(prompt, os.path.join(a.folder, ".bgm-cache"), model)
@@ -485,9 +573,13 @@ def main():
             print("   👤 편 폴더에 두면 합성이 대사 구간에서 자동으로 눌러 깝니다(더킹)")
             return 0
         except Exception as e:
-            print(f"⚠️ Lyria 실패 — 사인파 합성으로 갑니다: {e}", file=sys.stderr)
+            # 🔴 이 폴백은 **2026-08-19 에 반려된 소리**다(「사건이 안 일어난다」).
+            #    2026-08-26 에 카드뉴스 릴스 4편이 여기로 조용히 떨어져 나갔고
+            #    사용자가 「노래들이 우울하다」로 잡았다. 이제 크게 알린다.
+            print(f"🔴 Lyria 실패 — **반려된 사인파 폴백**으로 갑니다: {e}", file=sys.stderr)
+            print("   👤 이 소리로 발행하지 마세요. 원인을 고치고 다시 도세요.", file=sys.stderr)
 
-    if a.folder:
+    if a.folder and os.path.exists(os.path.join(a.folder, "storyboard.json")):
         _d = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
         if (_d.get("meta") or {}).get("format") == "SC":
             secs, total = sections_of(a.folder)

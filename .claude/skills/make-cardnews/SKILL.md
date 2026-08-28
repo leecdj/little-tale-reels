@@ -27,7 +27,7 @@ description: Little Tale 인스타 카드뉴스를 트렌드 벤치마킹부터 
 ```
 slide-*.png · slides.json · meta.json · caption.txt · reach.json · music.txt
 manuscript.txt · manuscript-verdict.md
-comment.txt      (토론형 R7 전용 — 첫 댓글에 달 우리 답, Phase 4-6-2)
+comment.txt      🔴 폐지 (ADR-0087) — 만들지 않는다. 토론형의 «우리 답»은 캡션 안으로
 texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 때만)
 ```
 
@@ -39,6 +39,12 @@ texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 
 2. 어느 모드인지 사용자에게 한 줄로 알리고 진행.
 
 ## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
+
+> 🔴 **scene-story 이식이면 이 스킬의 장 문법 대신 [ADR-0066](../../../docs/decisions/0066-scene-story-cardnews-format.md) 이 정본이다**
+> (2026-08-26 사용자 best-practice 확정): §5 파이프라인(원문 장별 해부 → SCENE_STYLE 화풍
+> 통째 이식 → scene 재구성) · §6 A1 면제 · §7 연구 카드(훅 제외 · 두 문장 서사 · 검증된
+> 출처만) · 마무리는 copydesk 워딩 왕복 → Buffer. 렌더는 `rerender-cardnews.sh` 그대로.
+
 
 `docs/QUEUE.md` 의 **카드뉴스 칸**에서 왔다면 **Phase 1(수집·분석)과 Phase 2(앵글 기획)를
 건너뛴다** — 사용자가 URL 로 주제를 이미 지정한 것이다. 대신 아래를 먼저 돌린다.
@@ -423,6 +429,24 @@ R6 **좌우 34px 안전영역 침범**(가장자리 띠 자체가 균일할 때�
 > 🔴 **재생성한 그림은 «전부» 연다.** 셋을 다시 만들고 한 장만 보면 나머지 둘이 그대로 나간다.
 
 ## Phase 4-5: 캡션 작성 (게시에 필수)
+
+> 🔴 **골격의 권위는 [ADR-0074](../../../docs/decisions/0074-caption-comment-structure-v2.md) 다**
+> (2026-08-26 · 사용자가 Buffer 에서 확정). 아래 절의 옛 성역 두 블록·「물음표 하나」·
+> 「투표 두 줄」은 **폐기됐다** — 새 골격은 [CAPTION-COMMENT.md §v2](../../../docs/CAPTION-COMMENT.md)
+> 가 정본이고 `check-slides.py`(성역 4블록 · 물음표 ≤2)·`check-comment.py`(문단 2~5)가 본다.
+> 카드뉴스를 릴스로 옮긴 편은 **같은 캡션·첫 댓글·같은 예약 시각**을 쓴다.
+
+> 🔴 **v3 — 문장 자체의 규격** ([ADR-0113](../../../docs/decisions/0113-caption-reads-as-told-not-transcribed.md) · 2026-08-27 사용자 확정).
+> 골격은 그대로고 **쓰는 법**이 셋 붙었다. `check-comment.py` 가 기계로 본다:
+> - **A8 인용부호 금지** — 대사는 간접화법. 「저는 «그거 위험해!» 하고 소리쳤어요」→
+>   「순간 너무 놀라서 **위험하다고** 크게 소리를 쳤어요」. 막는 글자: `« » “ ” " 「 」 『 』 《 》`.
+>   🔴 따옴표만 지우면 반만 고친 것이다 — 사실을 마침표로 끊어 나열하지 말고
+>   `~있길래` · `~놀라서` · `~놨죠` 로 **잇는다**(사용자 원고의 이음매).
+> - **A9 한 줄에 문장 하나** — 문장이 끝나면 줄바꿈. 긴 문장을 쉼표에서 끊어 두 줄로 쓰는 건 통과.
+>   🔴 **연구 문단을 한 덩어리로 붙이지 않는다** — 「더 보기」 안에서 회색 벽이 된다.
+> - **이모지 고백부 3~4개** — 서명의 🌙 는 안 센다. 문단 끝에 하나씩, **연구 문단은 비운다**.
+>   상황 팔레트는 [CAPTION-COMMENT §v3](../../../docs/CAPTION-COMMENT.md) 에 있다.
+
 `output/drafts/{slug}/caption.txt`를 반드시 함께 만든다. 없으면 자동 게시가 실패한다.
 
 ### 🔴 캡션 = 투표 질문 하나 (2026-08-07 사용자 확정 · **2026-08-18 투표식으로 개정**)
@@ -524,7 +548,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 
 
 **계정 자체가 부모들의 토론장이다** — 「아이 말에 뭐라고 답할지 같이 정해요」.
-그러니 **모든 편이 첫 댓글로 댓글창을 연다.** `output/drafts/{slug}/comment.txt` 를 만든다.
+🔴 **2026-08-27 폐지** ([ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) — 첫 댓글을 안 단다. 아래 7층은 버려진 게 아니라 **캡션 안으로 옮겼다**: `장면 고백 → 실토 → 질문` 을 `caption.txt` 에 쓰고 `comment.txt` 는 만들지 않는다. 옛 편에 남아 있는 것은 그대로 둔다.
 없으면 규칙 29가 실패한다.
 
 > 🔴 **처음엔 토론형(R7)에만 걸었는데 그게 틀렸다** (2026-08-18 사용자 지적).
@@ -588,7 +612,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 
 | | 규칙 | 코드 |
 |---|---|---|
-| 1 | R7이면 `comment.txt` 가 있어야 한다 | 29 |
+| 1 | ~~R7이면 `comment.txt` 가 있어야 한다~~ — 🔴 **폐지** (ADR-0087). 토론형의 «우리 답»도 캡션에 넣는다 | 29 |
 | 2 | 답 본문(해시태그 줄 제외)이 **20자 이상** — 해시태그만 있는 첫 댓글 금지 | 29 |
 | 3 | 답도 **해요체** (절대룰 1) | 29 |
 | 4 | 🔴 **해시태그가 없어야 한다** — 캡션 맨 끝이 자리다 (ADR-0031) | 29 |

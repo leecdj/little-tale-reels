@@ -43,7 +43,7 @@ model: opus
    컷마다 크기가 제각각이면 "폰트가 다 다르다"는 인상을 준다
 3. **세로 9:16만.** 16:9를 쓰면 좌우가 잘린다
 4. **참조 이미지 없이 장면을 생성하지 않는다.** 고정 캐스팅이 무의미해진다
-5. 🔴 **해설자(이야기 선생님)는 삭제됐다** — 어느 컷에도 넣지 않는다.
+5. 🔴 **해설자(연구 선생님)는 삭제됐다** — 어느 컷에도 넣지 않는다.
    고정 캐스팅 3인(밀리·엄마·아빠)에 없는 인물이라 ADR-0007 위반이었다 (REEL-GRAMMAR §1)
 6. **증거 = 실제 파일.** 길이·치수·첫 프레임을 직접 확인한다.
    "코드가 맞아 보임"은 증거가 아니다
@@ -128,10 +128,13 @@ fps는 두 모드 다 **24**다(목표 30) — 합성 때 변환한다.
 **비용**: 위 조합으로 **클립 1개 = 7.5크레딧 $X** (`generate cost` 실측).
 
 ```bash
-higgsfield generate cost   kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1.png \
-  --aspect-ratio 9:16 --duration 5 --mode std --sound off     # 먼저 견적
-higgsfield generate create kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1.png \
-  --aspect-ratio 9:16 --duration 5 --mode std --sound off
+# 🔴 `--mode pro` 다. 바로 위 표가 「mode 는 pro 다」라고 정해 놨는데 **이 예시만 std**
+#    였고, 2026-08-27 에 내가 예시를 그대로 따라 716×1284 로 구웠다(규격은 1076×1924).
+#    규격과 예시가 어긋나면 사람은 **예시를 복사한다.** 예시가 규격이다.
+higgsfield generate cost   kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1-a.png \
+  --aspect-ratio 9:16 --duration 5 --mode pro --sound off     # 먼저 견적
+higgsfield generate create kling3_0 --prompt "..." --start-image {DIR}/scenes/cut1-a.png \
+  --aspect-ratio 9:16 --duration 5 --mode pro --sound off
 higgsfield generate wait <job_id>
 ```
 

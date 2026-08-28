@@ -18,6 +18,14 @@
 #
 # 사용법: ./scripts/compose-reel-v2.sh output/drafts/{슬러그}
 set -euo pipefail
+# 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
+#    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
+# 🔴 **경로를 `$0` 에서 뽑으면 안 된다** (2026-08-27 실측 — 렌더가 이것 때문에 죽었다).
+#    아래 «실행 중 편집 방어»가 자기를 `$TMPDIR` 로 복사해 `exec` 하므로, 두 번째 패스에서는
+#    `$0` 가 임시본이고 `dirname "$0"` 는 `$TMPDIR` 다 — `halt.sh` 가 거기 있을 리 없다.
+#    그러면 `|| exit 3` 이 물려 **정지 신호와 무관하게 항상 exit 3** 이 된다.
+#    CLAUDE.md §8: 「안전한 척만 하는 가드는 없는 가드보다 나쁘다」 — 정확히 그 상태였다.
+"${LT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}/scripts/halt.sh" check render || exit 3
 DIR="${1:?편 폴더가 필요합니다}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 SB="$DIR/storyboard.json"
@@ -40,6 +48,10 @@ def dur(p):
     return float(o.strip() or 0)
 
 rows = []
+# 🔴 «막대가 차오르는» 컷은 **첫 선명한 연구 컷 하나**다 (2026-08-25 · ADR-0065).
+#    예고 컷(rpeek)은 보드가 흐린 자리라 거기서 차오르면 아무도 못 본다.
+#    두 번째 연구 컷부터 또 차오르면 «답이 도착하는 순간»이 반복이 되어 값이 떨어진다.
+_bars_cut = next((c["n"] for c in sb["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
 for c in sb["cuts"]:
     n = c["n"]
     lines = c.get("vo") or []
@@ -54,7 +66,8 @@ for c in sb["cuts"]:
                      "frame": str(f), "voice": str(v),
                      "sec": round(dur(v) + gap, 3),
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
-                     "shiftY": int(c.get("shiftY") or 0)})
+                     "shiftY": int(c.get("shiftY") or 0),
+                     "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -68,13 +81,48 @@ print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
 PY
 
 N=$(python3 -c "import json;print(len(json.load(open('$W/rows.json'))))")
+# 🔴 썸네일 띠를 얹는 프레임 수 (30fps · 0.4초). v1 THUMB_FRAMES 와 **같은 값이어야 한다** —
+#    갈리면 편마다 썸네일 오프셋이 달라진다(publish-buffer 는 BUFFER_THUMBNAIL_MS=200 고정).
+THUMB_FRAMES=12
+# 🔴 **`LT_CLIP_PUSH` — 클립에만 거는 아주 느린 카메라 밀기** (2026-08-27 사용자 비교 요청).
+#    왜 클립에만 거나: 제목 띠·자막은 **뒤에** 얹히므로 여기서 밀어도 글자는 안 움직인다.
+#    합성본 전체에 걸면 띠까지 같이 커져서 규격이 무너진다(띠 481px 이 계약이다).
+#    값은 «구간 전체에 걸친 배율»이다 — 0.02 면 2% 커진다. 기본 0 = 안 건다.
+#    ⚠️ 이 편 사용자는 정지 이미지 편에서 「모션이 어지럽다」로 한 번 반려했다 —
+#    클립은 이미 움직이므로 다른 자리지만, 값을 올릴 때 그 이력을 본다.
+PUSH="${LT_CLIP_PUSH:-0}"
+# 🔴 움직임 측정에는 **numpy/PIL 있는 파이썬**이 필요하다. 기본 python3 에는 없어서
+#    처음 판에서 측정이 조용히 «0» 으로 떨어졌다 — 안 터지고 기능만 죽는 그 자리다
+#    (CLAUDE.md §9). 못 찾으면 측정을 건너뛰되 **말은 한다.**
+MPY=""
+for _c in ~/opt/anaconda3/bin/python3 /opt/homebrew/bin/python3 python3; do
+  command -v "$_c" >/dev/null 2>&1 || [ -x "$_c" ] || continue
+  "$_c" -c 'import numpy, PIL' >/dev/null 2>&1 && { MPY="$_c"; break; }
+done
+[ -n "$MPY" ] || echo "  ⚠️ numpy/PIL 파이썬이 없어 «정지 클립» 측정을 건너뜁니다"
+# 🔴 **대본이 스위치다 — 파일이 아니다** (2026-08-27 실측). 전에는 «f-ttlband.png 가
+#    있으면 얹는다»였는데, `meta.thumbBand` 를 뺀 뒤에도 낡은 파일이 남아 첫 0.4초에
+#    큰 띠가 얹혔다 — 사용자가 「띠가 켜졌다가 작아진다」로 잡았다. 파일 존재를
+#    스위치로 쓰면 «지워야 산다»가 되고, 안 지워지는 날 조용히 틀린다.
+WANT_TB=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0)")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
+  # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
+  #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
+  #    검정으로 나갔고 3점 표본에서야 잡혔다. gen-clips 는 cutN.raw.mp4 를 내므로
+  #    자르기 전이면 clips/cutN.mp4 로 이어 두는 것까지가 클립 단계다.
+  if [ "$KIND" = "scene" ] && [ "$CLIP" = "-" ]; then
+    echo "❌ 조각 $i(scene) 에 클립이 없다 — clips/cut{n}.mp4 를 만들어라 (raw 를 자르거나 복사)" >&2
+    exit 1
+  fi
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
     # 🔴 클립 **끝에서** SEC 만큼 떼어 쓴다 — 움직임이 뒤에 몰려 있다
     # 🔴 `cuts[].shiftY` — 그 컷만 화면을 **아래로** 민다 (2026-08-25).
@@ -85,8 +133,88 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0)")
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
     SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
-    ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1[v];[v][1:v]overlay=0:0:format=auto[o]" \
+    # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
+    #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
+    #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —
+    #    다른 컷은 2.4~7.7 이었다. 즉 «느낌»이 아니라 계기로도 제일 안 움직였다.
+    #    🔴 재생성이 정답이지만 클립 1개가 7.5크레딧이고 잔액이 0.23 이었다. 그리고
+    #    재생성해도 **다음 편에서 또 난다** — Kling 은 컷마다 움직임 양을 다시 굴린다.
+    #    👉 우리가 쓰는 «그 구간»을 재서, 문턱 아래면 아주 느린 푸시인을 건다.
+    #    전역 손잡이(LT_CLIP_PUSH)와 대본(cuts[].push)이 있으면 그쪽이 이긴다.
+    #    ⚠️ 값은 일부러 작다(3.5%) — 이 사용자는 정지 이미지 편에서 「모션이 어지럽다」로
+    #    한 번 반려했다. 목적은 «연출»이 아니라 «얼어붙지 않게» 하는 것이다.
+    CUTPUSH="$PUSH"
+    if python3 -c "exit(0 if float('$PUSH') <= 0 else 1)"; then
+      CUTPUSH=$([ -n "$MPY" ] && W="$W" "$MPY" - "$CLIP" "$SS" "$SEC" "$DIR" "$i" <<'PYMOTION'
+import json, subprocess, sys, glob, os, tempfile, re
+clip, ss, sec, d, idx = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4], int(sys.argv[5])
+# 대본이 이 컷에 값을 적어 뒀으면 그게 이긴다
+try:
+    rows = json.load(open(f"{os.environ.get('W','')}/rows.json", encoding="utf-8"))
+except Exception:
+    rows = []
+cutn = None
+if idx < len(rows):
+    m = re.search(r"f-(\d+)-", str(rows[idx].get("frame", "")))
+    cutn = int(m.group(1)) if m else None
+try:
+    sb = json.load(open(f"{d}/storyboard.json", encoding="utf-8"))
+    for c in sb.get("cuts", []):
+        if c.get("n") == cutn and c.get("push") is not None:
+            print(f"{float(c['push']):.4f}"); raise SystemExit
+except SystemExit:
+    raise
+except Exception:
+    pass
+STILL, PUSH_FOR_STILL = 2.2, 0.035      # 문턱·기본값 — 위 실측에서 나왔다
+try:
+    import numpy as np
+    from PIL import Image
+except Exception:
+    print("0"); raise SystemExit
+with tempfile.TemporaryDirectory() as td:
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ss:.3f}", "-t", f"{sec:.3f}",
+                    "-i", clip, "-vf", "fps=4,scale=240:-2", f"{td}/%03d.png"], check=True)
+    fs = sorted(glob.glob(f"{td}/*.png"))
+    if len(fs) < 3:
+        print("0"); raise SystemExit
+    a = [np.asarray(Image.open(f).convert("L"), dtype=float) for f in fs]
+    mv = float(np.mean([np.abs(a[i] - a[i - 1]).mean() for i in range(1, len(a))]))
+print(f"{PUSH_FOR_STILL:.4f}" if mv < STILL else "0")
+PYMOTION
+)
+      CUTPUSH="${CUTPUSH:-0}"
+      if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
+        echo "  · 조각 $i: 움직임이 적어 푸시인 $(python3 -c "print(f'{float(\"$CUTPUSH\")*100:.1f}%')") 를 겁니다"
+      fi
+    fi
+    # 🔴 **썸네일 띠** — 맨 앞 조각의 첫 THUMB_FRAMES 프레임에 «띠만 높인 같은 화면»을 얹는다.
+    #    v1(compose-reel.sh)에 있던 걸 **v2 로 포팅**한다 (2026-08-27). 그 전까지 v2 로
+    #    합성한 편은 `f-ttlband.png` 를 굽고도 아무도 안 얹어 **조용히 빠져 있었다** —
+    #    렌더도 합성도 통과하고 산출물만 틀린 자리다(CLAUDE.md §9). 입 모션이 v2 로
+    #    오면서 빠졌던 것과 같은 종류의 회귀다(위 주석 참조).
+    #    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(prepend-cover.sh 실측).
+    # 밀기 — 2배로 키워 zoompan 을 돌리고 다시 1080x1920 으로 낸다(계단 방지)
+    PUSHFC=""
+    if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
+      PZ=$(python3 -c "
+import math
+sec=float('$SEC'); n=max(1,int(round(sec*30)))
+print(f\"{float('$CUTPUSH')/n:.6f}\")")
+      PMAX=$(python3 -c "print(f\"{1+float('$CUTPUSH'):.4f}\")")
+      PUSHFC=",scale=2160:3840,zoompan=z='min(zoom+${PZ},${PMAX})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920,setsar=1"
+    fi
+    TBFC=";[oa]null[o]"
+    TBIN=()
+    if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
+      TBIN=(-loop 1 -t "$SEC" -i "$DIR/frames/f-ttlband.png")
+      TBFC=";[oa][2:v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
+    fi
+    # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
+    #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
+    #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
+    ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
   else
     # 연구 카드·착지·CTA — 꽉 찬 판을 그대로 세운다
@@ -97,12 +225,31 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0)")
     #    3단 순환: 다문(원본) → 반쯤(m1) → 활짝(m2) → 반쯤(m1). 한 바퀴 0.30초.
     #    🔴 연구 컷에만 붙인다 — 말이 없는데 입이 움직이면 더 이상하다.
     M1="$DIR/frames/f-mouth-m1.png"; M2="$DIR/frames/f-mouth-m2.png"
+    # 🔴 **막대가 차오른다** (2026-08-25 · ADR-0065). 첫 선명한 연구 컷 **첫 줄**의
+    #    앞머리 0.36초 동안 채움 0.15 → 0.45 → 0.75 를 얹고 그 뒤는 기준 프레임(=100%)이다.
+    #    `f-bars-*.png` 는 그 프레임을 채움만 바꿔 구운 **같은 화면**이라 다른 데가 안 튄다.
+    #    🔴 입 모션보다 **먼저** 얹는다 — 순서를 바꾸면 막대 프레임이 입을 덮어
+    #    앞머리 0.36초 동안 입이 멈춘다(그 자리가 말이 시작되는 자리다).
+    B1="$DIR/frames/f-bars-1.png"; B2="$DIR/frames/f-bars-2.png"; B3="$DIR/frames/f-bars-3.png"
+    BARSOK=0
+    [ "$BARSIN" = "1" ] && [ -f "$B1" ] && [ -f "$B2" ] && [ -f "$B3" ] && BARSOK=1
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       P=0.30
+      if [ "$BARSOK" = "1" ]; then
+        BIN="-loop 1 -t $SEC -i $B1 -loop 1 -t $SEC -i $B2 -loop 1 -t $SEC -i $B3"
+        BFC="[b][4:v]overlay=0:0:enable='lt(t,0.12)'[bb1];\
+[bb1][5:v]overlay=0:0:enable='between(t,0.12,0.24)'[bb2];\
+[bb2][6:v]overlay=0:0:enable='between(t,0.24,0.36)'[bs];"
+        BSRC="bs"
+      else
+        BIN=""; BFC=""; BSRC="b"
+      fi
+      # shellcheck disable=SC2086
       ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -loop 1 -t "$SEC" -i "$M1" \
-             -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" -filter_complex \
+             -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" $BIN -filter_complex \
         "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[b];\
-[b][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
+$BFC\
+[$BSRC][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
 [m1][2:v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
 [m2][3:v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
         -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
@@ -139,9 +286,73 @@ for i in $(seq 0 $((N - 1))); do
 done
 ffmpeg -y -f concat -safe 0 -i "$W/vlist.txt" -c copy "$W/video.mp4" >/dev/null 2>&1
 ffmpeg -y -f concat -safe 0 -i "$W/alist.txt" -c copy "$W/audio.wav" >/dev/null 2>&1
+
+# ── 전환음 — BGM 대신, 편당 1종을 컷 경계마다 (2026-08-28 · ADR-0117) ──────────
+# 🔴 BGM 은 폐지됐다(사용자 확정 «배경음악 없애자, 화면 전환음으로 몰입»). 은행은
+#    brand/assets/sfx/ — 특수한 편만 meta.sfx 로 덮는다.
+#    경계 = 조각 누적 시각(마지막 끝 제외) — 소리가 컷이 바뀌는 그 순간에 떨어진다.
+# 🔴 기본은 sfx-tick (2026-08-28 사용자 «"혼난 뒤 아이 머릿속"에 활용했던 화면 전환
+#    소리로 대체하자» · ADR-0129). 혼난뒤(=미워)는 compose-reel.sh 구판의 brand/sfx/
+#    은행에서 경계 5곳 중 4곳이 tick 이었다 — 그 파일을 sfx-tick.wav 로 승격했다.
+#    합성 청취로 고른 sfx-pluck-soft 는 은행에 남긴다(meta.sfx 로 선택 가능).
+SFXNAME=$(python3 -c "
+import json
+try: m=json.load(open('$DIR/storyboard.json')).get('meta') or {}
+except Exception: m={}
+print(m.get('sfx') or 'sfx-tick')")
+SFXF="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXNAME}.wav"
+AMIX="$W/audio.wav"
+if [ -f "$SFXF" ]; then
+  # 🔴 경계는 **컷**이 바뀔 때만이다 — 조각(rows)은 자막 «줄» 단위라 그대로 쓰면
+  #    줄 바뀔 때마다 울린다(첫 합성 실측 22곳 — 1.8초마다 띵). 프레임 이름의 컷 번호
+  #    (f-N-i)로 가른다. 사용자 규격: «화면 전환 시» 1종 (ADR-0117).
+  # 🔴 **전환음이 안 나는 자리 셋** (2026-08-28 사용자 확정 · ADR-0129):
+  #      ① 훅 썸네일 다음 — 커버→본편 경계는 `prepend-cover.sh` 가 이미 깐다.
+  #         여기서 또 깔면 0.4초 사이에 두 번 울린다(커버 끝 + 본편 첫 경계).
+  #         👉 첫 경계는 건너뛴다.
+  #      ② CTA 바로 전 — 착지·CTA 는 «여운»이라 타격음이 그 위에 얹히면 끊긴다.
+  #      ③ 연구 선생님 낭독 «중» — 연구 구간은 카드 하나를 여러 줄로 읽는 한 호흡이다.
+  #         구간 안쪽 컷 경계에서 울리면 선생님 말이 토막 난다. 들어가는 경계
+  #         (장면→연구)는 화면이 실제로 바뀌므로 **남긴다**.
+  DELAYS=$(python3 -c "
+import json, re
+rows=json.load(open('$W/rows.json'))
+def cid(r):
+    m=re.search(r'f-(\d+)-', str(r.get('frame','')))
+    return m.group(1) if m else str(r.get('frame',''))
+t=0.0; out=[]; first=True
+for i, r in enumerate(rows[:-1]):
+    t+=float(r['sec'])
+    nxt=rows[i+1]
+    if cid(nxt) == cid(r):
+        continue                      # 같은 컷 안 — 줄만 바뀐다
+    if first:
+        first=False; continue         # ① 훅 다음 (커버 전환음과 겹친다)
+    if nxt.get('kind') == 'card':
+        continue                      # ② CTA·착지 바로 전
+    if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
+        continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
+    out.append(str(int(round(t*1000))))
+print(' '.join(out))")
+  if [ -n "$DELAYS" ]; then
+    NB=0; FC=""; MIXIN="[0:a]"
+    for ms in $DELAYS; do
+      FC="${FC}[1:a]adelay=${ms}|${ms}[s$NB];"
+      MIXIN="${MIXIN}[s$NB]"; NB=$((NB+1))
+    done
+    # normalize=0 — 목소리 레벨을 안 건드린다. 전환음은 짧고 조용해서 얹기만 하면 된다.
+    ffmpeg -y -i "$W/audio.wav" -i "$SFXF" -filter_complex \
+      "${FC}${MIXIN}amix=inputs=$((NB+1)):duration=first:normalize=0[a]" \
+      -map "[a]" -c:a pcm_s16le "$W/audio-sfx.wav" >/dev/null 2>&1 && AMIX="$W/audio-sfx.wav"
+    echo "  ♪ 전환음 ${SFXNAME} × ${NB}곳"
+  fi
+else
+  echo "  ⚠️ 전환음 없음: $SFXF — 무음 경계로 나간다 (ADR-0117)"
+fi
+
 # 🔴 소리를 **영상 길이에 맞춰 채운 뒤** 자른다. apad 없이 -shortest 만 쓰면 소리가 짧을 때
 #    영상이 잘려 착지·CTA 가 통째로 사라진다 (실측 2026-08-23).
-ffmpeg -y -i "$W/video.mp4" -i "$W/audio.wav" -filter_complex "[1:a]apad[a]" \
+ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
   -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -shortest "$DIR/reel.mp4" >/dev/null 2>&1
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
