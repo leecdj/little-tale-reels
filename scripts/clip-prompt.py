@@ -116,7 +116,9 @@ def main():
         #    face 사전의 첫 키가 어른이면(컷 구도 때문에) who 가 어른으로 잡혀서, 아이가
         #    말하는 장면에서 어른 입이 움직이는 프롬프트가 나갔다.
         _vo = " ".join(c.get("vo") or [])
-        _kid = str(meta.get("casting") or "밀리")
+        # 🔴 아이 배우는 브랜드 고정 «밀리»다 — meta.casting 은 **상대역 어른**이라
+        #    (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
+        _kid = "밀리"
         if '"' in _vo and _kid in names:
             who = _kid
 
