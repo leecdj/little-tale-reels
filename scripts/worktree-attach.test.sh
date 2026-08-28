@@ -23,9 +23,9 @@ cd "$TMP/main"
 git config user.email t@example.invalid; git config user.name 테스트
 git config commit.gpgsign false
 mkdir -p scripts
-cp "$ROOT/scripts/worktree-attach.sh" "$ROOT/scripts/_link-env.sh" scripts/
+cp "$ROOT/scripts/worktree-attach.sh" "$ROOT/scripts/_link-env.sh" "$ROOT/scripts/_link-worktree.sh" scripts/
 cp "$ROOT/.gitignore" .
-git add .gitignore scripts/worktree-attach.sh scripts/_link-env.sh
+git add .gitignore scripts/worktree-attach.sh scripts/_link-env.sh scripts/_link-worktree.sh
 git commit -qm init
 git remote add origin "$TMP/origin.git"
 git push -q origin HEAD:main
