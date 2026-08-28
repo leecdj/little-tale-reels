@@ -92,6 +92,21 @@ CONTRACTS = [
         "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
                "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
     },
+    {
+        # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
+        #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
+        #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
+        "art": "clips/.clip-plan.json",
+        "writers": ["plan-clips.py"],
+        "readers": ["gen-clips.sh", "check-storyboard.py", "ship-check.sh",
+                    "stills-to-clips.sh"],
+        "why": "컷마다 «몇 초를 굽나»의 계약 (ADR-0132). 2026-08-28 신설 — 전에는 "
+               "`--duration 5` 하드코딩이라 구운 초의 53.4%를 버렸다. 쓰는 쪽이 "
+               "사라지면 `gen-clips.sh` 가 «계획 없음»으로 크레딧을 안 태우고 죽으므로 "
+               "조용히 틀릴 자리는 없다. 🔴 합성(compose-reel-v2.sh)은 **읽는 쪽이 "
+               "아니다** — 창은 storyboard 와 클립 파일에서 나온다(ADR-0129, PR #94 가 "
+               "그 경로를 이미 없앴다).",
+    },
 ]
 
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",

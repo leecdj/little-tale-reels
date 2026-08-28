@@ -335,6 +335,41 @@ elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
   bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel.sh $DIR"
 else ok "reel.mp4 최신"; fi
 
+step "③-1 클립 길이 ↔ 계획 (ADR-0132)"
+# 🔴 **굽은 게 계획과 같은지** — plan-clips.py 가 정한 초와 실물 mp4 를 대조한다.
+#    계획 신설일 이전 편(clips/.clip-plan.json 이 없는 편)은 이 검사 대상이 아니다 — 하드
+#    실패가 아니라 ⏭ 로 눈에 띄게 건너뛴다 (계획을 소급해서 만들 방법이 없다).
+if [ -f "$DIR/clips/.clip-plan.json" ]; then
+  python3 - "$DIR" <<'CLIPLEN' || FAIL=1
+import json, os, subprocess, sys
+
+d = sys.argv[1]
+plan = json.load(open(os.path.join(d, "clips", ".clip-plan.json"), encoding="utf-8"))
+bad = []
+for c in plan["cuts"]:
+    p = next((q for q in (os.path.join(d, "clips", f"cut{c['n']}.mp4"),
+                          os.path.join(d, "clips", f"cut{c['n']}.raw.mp4"))
+              if os.path.exists(q)), None)
+    if not p:
+        bad.append(f"컷{c['n']}: 클립이 없다 — clips/cut{c['n']}.mp4|.raw.mp4")
+        continue
+    got = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                                "format=duration", "-of", "csv=p=0", p],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    if abs(got - c["dur"]) > 0.2:
+        bad.append(f"컷{c['n']}: 계획 {c['dur']}초인데 실물 {got:.2f}초")
+    if got + 0.05 < c["need"]:
+        bad.append(f"컷{c['n']}: 클립 {got:.2f}초 < 필요 {c['need']}초 — 끝이 잘린다")
+if bad:
+    for b in bad:
+        print(f"   ❌ {b}")
+    sys.exit(1)
+print(f"   ✓ 컷 {len(plan['cuts'])}개 — 실물이 계획과 일치")
+CLIPLEN
+else
+  echo "   ⏭ 클립 계획이 없는 편입니다 (계획 신설일 이전)"
+fi
+
 step "③-2 실물 길이·정지 (ADR-0032)"
 # 🔴 **대본 합계로 재면 안 된다.** 계약이 보던 Σcuts[].sec 가 실물보다 10초 짧았고
 #    (깜깜한방 19.0 vs 29.0) 넉 달 동안 아무도 몰랐다. 여기서는 다 만든 mp4 를 다시 잰다.

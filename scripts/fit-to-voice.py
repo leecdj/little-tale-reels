@@ -158,7 +158,18 @@ def main():
         #    잘린 컷5 는 3.62초인데 여기서 3.73초를 잡아 합성이 하드 실패했다.
         #    두 규칙 다 옳은데 서로를 몰랐다(규칙 ⑰: 전제가 바뀌면 규칙을 같이 본다).
         #    👉 줄 사이 숨(GAP)은 «있으면 좋은 것»이라 먼저 내준다. 말 자체는 못 줄인다.
-        clip = os.path.join(a.folder, "clips", f"v-{c['n']}.mp4")
+        # 🔴 이름이 틀려 있었다 (2026-08-28) — 굽는 쪽은 `cut{n}.raw.mp4`, 합성은
+        #    `cut{n}.mp4` 다. `v-{n}.mp4` 는 어디에도 없어서 위 «클립이 짧으면 숨을
+        #    줄인다»가 한 번도 안 돌았다.
+        # 🔴 `scripts/_clip_path.py`(ADR-0135, `claude/gallant-shirley-7cad54` · 미병합)가
+        #    바로 이 판단을 **다른 여섯 자리**에 대해 이미 내렸다 — 같은 결정을 여기서
+        #    독립적으로 또 내린 것이다(그 커밋도 이 줄은 «이 브랜치 소관」이라 일부러 안
+        #    건드렸다). 그 브랜치가 들어오면 이 인라인 폴백은 `clip_path(a.folder, c['n'])`
+        #    호출로 접어야 한다 — 안 그러면 «클립 파일이 뭐냐»의 답이 세 곳(여기·
+        #    _clip_path.py·다른 다섯 읽는 쪽)으로 갈린다.
+        clip = next((p for p in (os.path.join(a.folder, "clips", f"cut{c['n']}.mp4"),
+                                 os.path.join(a.folder, "clips", f"cut{c['n']}.raw.mp4"))
+                     if os.path.exists(p)), os.path.join(a.folder, "clips", "__none__"))
         avail_real = dur(clip) - float(c.get("clipFrom") or 0) if os.path.exists(clip) else None
         if avail_real and after > avail_real:
             bare = sum(dur(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3"))

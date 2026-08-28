@@ -68,7 +68,15 @@ ALT="${ALT:-1}"
 #    변수 자체가 없다. CROSSFADE=0 으로 끈다.
 CROSSFADE="${CROSSFADE:-0.25}"
 
+# 🔴 **컷마다 길이가 다르다** (2026-08-28 · ADR-0132). 전에는 `CLIP_SEC` 이 환경변수라
+#    **편 전체에 하나**였다 — 컷마다 다른 길이를 줄 방법이 없었다. 계획이 있으면
+#    컷별 값을 쓰고, 밖에서 준 `CLIP_SEC` 은 그대로 이긴다(손잡이를 안 막는다).
+#    🔴 «밖에서 줬는지»는 기본값을 넣기 **전에** 잡아야 한다 — 넣고 나면 항상 값이
+#    있어서 구분이 안 된다. `[ -n ... ] && VAR=1` 로 쓰면 안 된다 — 이 스크립트는
+#    `set -e` 라 조건이 거짓일 때 **스크립트가 그 줄에서 죽는다**.
+if [ -n "${CLIP_SEC:-}" ]; then CLIP_SEC_SET=1; else CLIP_SEC_SET=""; fi
 CLIP_SEC="${CLIP_SEC:-5.04}"
+PLANF="$D/clips/.clip-plan.json"
 FPS=30
 W=1080; H=1920
 
@@ -113,6 +121,15 @@ PY
 
 made=0
 while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
+    # 🔴 굽을 초(CSEC · 대문자) — 컷 자리(csec · 소문자, 줌 램프가 타는 값)와는 다른
+    #    변수다. 셸은 대소문자를 가리므로 안 겹치지만 헷갈리면 안 된다.
+    CSEC="$CLIP_SEC"
+    if [ -z "${CLIP_SEC_SET:-}" ] && [ -f "$PLANF" ]; then
+      CSEC=$(python3 -c "import json,sys
+p=json.load(open(sys.argv[1])); n=int(sys.argv[2])
+print(next((c['dur'] for c in p['cuts'] if c['n']==n), sys.argv[3]))" \
+        "$PLANF" "$n" "$CLIP_SEC")
+    fi
     # 그림 고르기: **컷의 img** → 이 컷 파일 → 앞 컷 (없으면 실패)
     src=""
     [ -n "$cimg" ] && [ -f "$D/scenes/$cimg" ] && src="$D/scenes/$cimg"
@@ -144,13 +161,13 @@ while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
             # 그림이 바뀌는 경계 — 클립 머리 CROSSFADE 초를 앞 그림에서 페이드
             ffmpeg -nostdin -y -v error \
                 -loop 1 -framerate "$FPS" -t "$CROSSFADE" -i "$PREV_SRC" \
-                -loop 1 -framerate "$FPS" -t "$CLIP_SEC" -i "$src" \
+                -loop 1 -framerate "$FPS" -t "$CSEC" -i "$src" \
                 -filter_complex "[0:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[a];[1:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[b];[a][b]xfade=transition=fade:duration=$CROSSFADE:offset=0" \
-                -t "$CLIP_SEC" -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
+                -t "$CSEC" -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
                 -movflags +faststart "$D/clips/cut$n.mp4"
             echo "  ✓ 컷$n  $(basename "$src")  정지 + 페이드인 ${CROSSFADE}s"
         else
-            ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+            ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CSEC" \
                 -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1" \
                 -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
                 "$D/clips/cut$n.mp4"
@@ -166,7 +183,7 @@ while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
     else
         zexpr="max($z1-($z1-$z0)*on/$frames,1.0)"
     fi
-    ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+    ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CSEC" \
         -vf "scale=$((W*2)):$((H*2)):force_original_aspect_ratio=increase,crop=$((W*2)):$((H*2)),zoompan=z='$zexpr':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H},setsar=1" \
         -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
         "$D/clips/cut$n.mp4"
