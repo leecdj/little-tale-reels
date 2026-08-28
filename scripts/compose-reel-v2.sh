@@ -33,41 +33,58 @@ SB="$DIR/storyboard.json"
 
 W="$(mktemp -d "${TMPDIR:-/tmp}/lt-compose-$$-XXXXXX")"   # 🔴 고정 이름 금지 (CLAUDE.md §5)
 trap 'rm -rf "$W"' EXIT
-# 🔴 fit-to-voice.py 의 GAP 과 같은 값이어야 한다 (ADR-0054 · 0.15 → 0.12)
-GAP=0.12
+# 🔴 줄 사이 숨(GAP)은 이제 `fit-to-voice.py` 가 유일한 원본이다 (2026-08-28 · ADR-0132).
+#    여기서 상수로 다시 잡지 않는다 — 그러면 두 계산이 갈린다(실제로 갈려 있었다).
 
 # ── 조각 목록을 대본에서 뽑는다 ────────────────────────────────────────────────
-python3 - "$DIR" "$W" "$GAP" <<'PY'
-import json, pathlib, subprocess, sys
-d_ = pathlib.Path(sys.argv[1]); w = pathlib.Path(sys.argv[2]); gap = float(sys.argv[3])
+python3 - "$DIR" "$W" <<'PY'
+import json, pathlib, sys
+d_ = pathlib.Path(sys.argv[1]); w = pathlib.Path(sys.argv[2])
 sb = json.loads((d_ / "storyboard.json").read_text(encoding="utf-8"))
-
-def dur(p):
-    o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                        "-of", "csv=p=0", str(p)], capture_output=True, text=True).stdout
-    return float(o.strip() or 0)
 
 rows = []
 # 🔴 «막대가 차오르는» 컷은 **첫 선명한 연구 컷 하나**다 (2026-08-25 · ADR-0065).
 #    예고 컷(rpeek)은 보드가 흐린 자리라 거기서 차오르면 아무도 못 본다.
 #    두 번째 연구 컷부터 또 차오르면 «답이 도착하는 순간»이 반복이 되어 값이 떨어진다.
 _bars_cut = next((c["n"] for c in sb["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
+
+# 🔴 **줄 자리는 fit-to-voice 가 원본이다** (2026-08-28 · ADR-0132). 전에는 여기서
+#    `dur(mp3) + 0.12` 로 따로 쟀는데, fit-to-voice 는 `.gaps.json` 의 줄별 실측 쉼과
+#    MIN_SLOT 을 쓴다 — 컷 하나가 최대 0.24초 어긋났다. 사다리로 딱 맞게 구운 클립에서
+#    그만큼이 **잘린다**. 같은 함수를 부른다.
+import importlib.util
+_s = importlib.util.spec_from_file_location(
+    "_ftv", "scripts/fit-to-voice.py")   # 🔴 힙독이라 __file__ 이 없다.
+                                        #    compose-reel-v2.sh 는 앞에서 cd "$ROOT" 한다
+_ftv = importlib.util.module_from_spec(_s); _s.loader.exec_module(_ftv)
+_gaps = _ftv.gaps_of(str(d_))
+
 for c in sb["cuts"]:
     n = c["n"]
     lines = c.get("vo") or []
     clip = d_ / "clips" / f"cut{n}.mp4"
+    slots = []
     for i, _ in enumerate(lines):
+        s = _ftv.slot_seconds(str(d_), n, i, _gaps)
         v = d_ / "voice" / f"v-{n}-{i}.mp3"
         f = d_ / "frames" / f"f-{n}-{i}.png"
         if not v.exists() or not f.exists():
             sys.exit(f"❌ 조각 없음: {v.name if not v.exists() else f.name}")
+        slots.append(s if s is not None else _ftv.MIN_SLOT)
+    need = round(sum(slots), 3)
+    acc = 0.0
+    for i, s in enumerate(slots):
         rows.append({"kind": "rcard" if c.get("rcard") else "scene",
                      "clip": str(clip) if clip.exists() else "",
-                     "frame": str(f), "voice": str(v),
-                     "sec": round(dur(v) + gap, 3),
+                     "frame": str(d_ / "frames" / f"f-{n}-{i}.png"),
+                     "voice": str(d_ / "voice" / f"v-{n}-{i}.mp3"),
+                     "sec": round(s, 3),
+                     # 🔴 컷 안 «누적» 오프셋 — 꼬리 되감기가 아니다
+                     "off": round(acc, 3), "need": need,
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
                      "shiftY": int(c.get("shiftY") or 0),
                      "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
+        acc += s
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -102,9 +119,10 @@ print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN OFF NEED <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
+      1 if r.get('barsIn') else 0, r.get('off') or 0, r.get('need') or r['sec'])")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
   # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
   #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
@@ -123,7 +141,14 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    🔴 클립을 다시 굽지 않고 합성에서 푼다(0원). 재생성은 프레이밍 자체가
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
-    SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
+    # 🔴 **컷 하나를 클립 하나가 앞에서 뒤로 «한 번» 지나간다** (2026-08-28 · ADR-0132).
+    #    전에는 줄마다 `CLEN − 그 줄 길이` 라 3줄이면 **같은 꼬리를 세 번** 틀었다
+    #    (실측 42/90 컷). 이제 컷의 총 필요초로 시작점을 한 번 잡고 줄은 누적으로 민다.
+    #    꼬리를 쓴다는 연출은 그대로다 — Kling 은 움직임을 뒤에 몰아 넣는다.
+    SS=$(python3 -c "print(round(max(0.0, $CLEN - $NEED) + $OFF, 3))")
+    if python3 -c "exit(0 if $SS + $SEC > $CLEN + 0.05 else 1)"; then
+      echo "  ⚠️  조각 $i: 클립이 모자랍니다 (클립 ${CLEN}초 · 필요 ${NEED}초) — 끝이 잘립니다" >&2
+    fi
     # 🔴 **썸네일 띠** — 맨 앞 조각의 첫 THUMB_FRAMES 프레임에 «띠만 높인 같은 화면»을 얹는다.
     #    v1(compose-reel.sh)에 있던 걸 **v2 로 포팅**한다 (2026-08-27). 그 전까지 v2 로
     #    합성한 편은 `f-ttlband.png` 를 굽고도 아무도 안 얹어 **조용히 빠져 있었다** —
