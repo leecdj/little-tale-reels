@@ -82,6 +82,35 @@ def lines_of(cut):
     return [vo] if vo else []
 
 
+def gaps_of(folder):
+    """줄별 실측 쉼 (ADR-0057). 없으면 빈 표 — 그러면 상수 GAP 으로 떨어진다."""
+    try:
+        return json.loads(open(os.path.join(folder, "voice", ".gaps.json"),
+                               encoding="utf-8").read())
+    except Exception:
+        return {}
+
+
+def slot_seconds(folder, n, i, gaps=None):
+    """컷 `n` 의 `i` 번째 줄이 화면에 머무는 초.
+
+    🔴 **이 함수가 «줄 자리»의 유일한 원본이다** (2026-08-28 · ADR-0132).
+       전에는 여기와 `compose-reel-v2.sh` 가 각각 계산했는데 식이 갈려 있었다 —
+       여기는 `.gaps.json` 의 줄별 실측 쉼(0.04~0.18)과 MIN_SLOT 을 쓰고, 합성은
+       상수 0.12 만 썼다. 컷 하나가 최대 0.24초 어긋나고, 사다리로 딱 맞게 구운
+       클립에서는 그만큼이 **잘린다**. 계산은 한 곳에 둔다.
+
+    음성 파일이 없으면 `None` 을 돌려준다 — 부르는 쪽이 «옆 줄 평균»으로 채운다."""
+    if gaps is None:
+        gaps = gaps_of(folder)
+    p = os.path.join(folder, "voice", f"v-{n}-{i}.mp3")
+    if not os.path.exists(p):
+        return None
+    g = gaps.get(f"{n}-{i}")
+    g = GAP if g is None else min(GAP_MAX, max(GAP_MIN, float(g)))
+    return round(max(MIN_SLOT, dur(p) + g), 2)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -95,23 +124,15 @@ def main():
 
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
     squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
-    try:
-        _gaps = json.loads(open(os.path.join(a.folder, "voice", ".gaps.json"),
-                               encoding="utf-8").read())
-    except Exception:
-        _gaps = {}                      # 없으면 옛 동작(상수 GAP)
+    _gaps = gaps_of(a.folder)
     for c in d.get("cuts", []):
         ls = lines_of(c)
         slots = []
         for i, _ in enumerate(ls):
-            p = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
-            if not os.path.exists(p):
+            s = slot_seconds(a.folder, c["n"], i, _gaps)
+            if s is None:
                 missing.append(f"{c['n']}-{i}")
-                slots.append(None)
-            else:
-                _g = _gaps.get(f"{c['n']}-{i}")
-                _g = GAP if _g is None else min(GAP_MAX, max(GAP_MIN, float(_g)))
-                slots.append(round(max(MIN_SLOT, dur(p) + _g), 2))
+            slots.append(s)
         # 음성이 없는 줄은 **남은 자리를 나눠 갖는다** — 0 으로 두면 자막이 안 보인다.
         known = [s for s in slots if s is not None]
         fill = round(max(MIN_SLOT, sum(known) / max(1, len(known))), 2) if known else 2.0
