@@ -4,7 +4,7 @@
 
 **Goal:** 컷마다 필요한 초를 대사에서 먼저 정하고, Kling 을 그 초로만 굽고, 합성이 그 초를 그대로 쓴다.
 
-**Architecture:** 계획 파일 `clips/.plan.json` 하나가 «컷마다 몇 초를 굽나»의 단일 진실이다. `plan-clips.py` 가 음성 실측(또는 대본 예측)에서 그 계획을 만들고, `gen-clips.sh` 는 `--duration` 을 거기서 읽으며, 게이트(S38·ship-check)는 상수 5.04 대신 계획을 본다. 합성은 계획을 안 읽고 «자막 줄마다 클립 꼬리를 되감던» 계산식만 «클립을 앞에서 뒤로 한 번 지나가는» 식으로 바꾼다.
+**Architecture:** 계획 파일 `clips/.clip-plan.json` 하나가 «컷마다 몇 초를 굽나»의 단일 진실이다. `plan-clips.py` 가 음성 실측(또는 대본 예측)에서 그 계획을 만들고, `gen-clips.sh` 는 `--duration` 을 거기서 읽으며, 게이트(S38·ship-check)는 상수 5.04 대신 계획을 본다. 합성은 계획을 안 읽고 «자막 줄마다 클립 꼬리를 되감던» 계산식만 «클립을 앞에서 뒤로 한 번 지나가는» 식으로 바꾼다.
 
 **Tech Stack:** Python 3 (표준 라이브러리만) · bash · ffmpeg/ffprobe · Higgsfield CLI(`/opt/homebrew/bin/higgsfield`) · 실행 기반 `*.test.sh` (테스트 프레임워크 없음)
 
@@ -47,7 +47,7 @@
 | 파일 | 책임 |
 |---|---|
 | `scripts/speech-rate.py` (신설) | «자막 폭 → 낭독 초» 회귀표의 **유일한** 원장. 조회(`rate`/`base`/`predict`) + 재측정(`--measure`) |
-| `scripts/plan-clips.py` (신설) | `storyboard.json`(+음성) → `clips/.plan.json`. 사다리·줄 오프셋·견적·낭비 회계·신선도 해시 |
+| `scripts/plan-clips.py` (신설) | `storyboard.json`(+음성) → `clips/.clip-plan.json`. 사다리·줄 오프셋·견적·낭비 회계·신선도 해시 |
 | `scripts/fit-to-voice.py` | 줄 자리 계산의 **원본 함수**(`slot_seconds`)를 여기 둔다. 나머지는 그대로 |
 | `scripts/gen-clips.sh` | 계획의 `dur` 로 굽는다. 계획 없으면 거부 |
 | `scripts/compose-reel-v2.sh` | 창 계산식 교체 + `slot_seconds` 재사용 |
@@ -578,7 +578,7 @@ git commit -m "$(printf 'check-storyboard 가 speech-rate.py 를 읽는다 (표�
 **Interfaces:**
 - Consumes: Task 2 의 `predict`/`cap_width` · `fit-to-voice.py` 의 `GAP`·`GAP_MIN`·`GAP_MAX`·`MIN_SLOT`
 - Produces:
-  - 파일 `{편}/clips/.plan.json` (스펙 §4-1 스키마)
+  - 파일 `{편}/clips/.clip-plan.json` (스펙 §4-1 스키마)
   - `ladder(need: float) -> int` — `max(CLIP_MIN, ceil(need))`, `CLIP_MAX` 초과면 `ValueError`
   - `offsets(slots: list[float]) -> list[float]` — 누적 오프셋
   - `voice_hash(folder: str) -> str` — 음성 조각들의 내용 해시
@@ -705,7 +705,7 @@ chmod +x scripts/plan-clips.test.sh && ./scripts/plan-clips.test.sh
 
 ```python
 #!/usr/bin/env python3
-"""컷마다 **몇 초짜리 클립을 굽나**를 정한다 — `clips/.plan.json`.
+"""컷마다 **몇 초짜리 클립을 굽나**를 정한다 — `clips/.clip-plan.json`.
 
 🔴 왜 생겼나 (2026-08-28 실측 · ADR-0132):
    음성판 10편 90컷에서 **구운 초의 53.4%를 버리고 있었다**(451.8초 중 241.4초).
@@ -722,7 +722,7 @@ chmod +x scripts/plan-clips.test.sh && ./scripts/plan-clips.test.sh
   · `--predict` — 음성 전, 자막 글자수에서 예측한다. **게이트 ① 승인표용이고 굽지 않는다.**
 
 사용법:
-  plan-clips.py <편 폴더>              # clips/.plan.json 을 쓴다
+  plan-clips.py <편 폴더>              # clips/.clip-plan.json 을 쓴다
   plan-clips.py <편 폴더> --predict     # 음성 전 예측표 (파일 안 씀)
   plan-clips.py <편 폴더> --check       # 계획이 신선한지만 본다
   plan-clips.py <편 폴더> --json        # 표 대신 계획 JSON 을 stdout 으로
@@ -762,7 +762,7 @@ CREDITS_PER_SEC_ACTUAL = 1.5
 #    실측 p95 가 3.80초라 평소엔 안 걸리고, 착지·반전에 한 호흡을 준다.
 #    넘기려면 `meta.overLength` 에 이유를 적는다 (S47·S66 과 같은 장치).
 STAGE_MAX = 6.0
-PLAN = "clips/.plan.json"
+PLAN = "clips/.clip-plan.json"
 
 
 def ladder(need):
@@ -1074,7 +1074,7 @@ git commit -m "$(printf 'plan-clips.py — 컷마다 몇 초를 구울지 대사
 - Modify: `scripts/gen-clips.sh` (컷 목록 산출 · `--duration` · 견적 출력)
 
 **Interfaces:**
-- Consumes: Task 4 의 `clips/.plan.json` (`cuts[].dur`) · 종료 코드 3(낡음)
+- Consumes: Task 4 의 `clips/.clip-plan.json` (`cuts[].dur`) · 종료 코드 3(낡음)
 - Produces: `clips/cut{n}.raw.mp4` — 길이가 계획의 `dur`(±0.2) 인 무음 클립
 
 - [ ] **Step 1: 계획을 요구하고 컷별 초를 읽는다**
@@ -1083,14 +1083,14 @@ git commit -m "$(printf 'plan-clips.py — 컷마다 몇 초를 구울지 대사
 
 ```bash
 # 🔴 **계획 없이 굽지 않는다** (2026-08-28 · ADR-0132). 컷마다 몇 초를 굽나는
-#    `clips/.plan.json` 이 정한다 — 전에는 여기서 `--duration 5` 를 하드코딩했고,
+#    `clips/.clip-plan.json` 이 정한다 — 전에는 여기서 `--duration 5` 를 하드코딩했고,
 #    그래서 구운 초의 53.4%를 버렸다(실측 10편 90컷).
 #    낡은 계획으로 굽는 것도 막는다 — 음성이 바뀌었는데 옛 초로 구우면 조용히 어긋난다.
 "$PY" "$ROOT/scripts/plan-clips.py" "$DIR" --check || {
   echo "❌ 계획이 없거나 낡았습니다 — 크레딧을 태우지 않습니다." >&2
   echo "   순서: gen-voice-onetake.py → fit-to-voice.py → plan-clips.py → (여기)" >&2
   exit 1; }
-PLANF="$DIR/clips/.plan.json"
+PLANF="$DIR/clips/.clip-plan.json"
 NS=$("$PY" -c "import json,sys
 print(' '.join(str(c['n']) for c in json.load(open(sys.argv[1]))['cuts']))" "$PLANF")
 [ -n "$NS" ] || { echo "❌ 계획에 장면 컷이 하나도 없습니다: $PLANF" >&2; exit 1; }
@@ -1362,7 +1362,7 @@ git commit -m "$(printf '합성이 클립을 앞에서 뒤로 한 번만 지나�
 - Modify: `scripts/check-storyboard.py:292` (`CLIP_SEC`) · `:335` (`CUT_MAX_SEC_VOICED`) · `:1599-1655` (S38) · `:2051-2065` (`clipFrom`)
 
 **Interfaces:**
-- Consumes: `clips/.plan.json` (`cuts[].dur`)
+- Consumes: `clips/.clip-plan.json` (`cuts[].dur`)
 - Produces: 없음 (게이트다)
 
 - [ ] **Step 1: 상수를 고친다**
@@ -1428,7 +1428,7 @@ CUT_MAX_SEC, CUT_MAX_SEC_VOICED = 4.5, 6.0
     # 🔴 계획은 편마다 하나다 — 컷 루프 안에서 매번 열지 않는다
     _plan_dur = {}
     try:
-        _pl = json.load(open(os.path.join(folder, "clips", ".plan.json"), encoding="utf-8"))
+        _pl = json.load(open(os.path.join(folder, "clips", ".clip-plan.json"), encoding="utf-8"))
         _plan_dur = {c["n"]: float(c["dur"]) for c in _pl.get("cuts", [])}
     except Exception:
         _plan_dur = {}
@@ -1501,7 +1501,7 @@ git commit -m "$(printf 'S38 가용길이는 계획·파일에서 · S40 연출 
 - Modify: `scripts/fit-to-voice.py:129` (클립 이름) · `scripts/ship-check.sh` (새 항목) · `scripts/check-harness.py` (CONTRACTS) · `scripts/stills-to-clips.sh:71,147,149,153,169`
 
 **Interfaces:**
-- Consumes: `clips/.plan.json`
+- Consumes: `clips/.clip-plan.json`
 - Produces: 없음
 
 - [ ] **Step 1: `fit-to-voice.py` 의 낡은 클립 이름을 고친다**
@@ -1523,11 +1523,11 @@ git commit -m "$(printf 'S38 가용길이는 계획·파일에서 · S40 연출 
 
 ```bash
 step "③-1 클립 길이 ↔ 계획 (ADR-0132)"
-if [ -f "$DIR/clips/.plan.json" ]; then
+if [ -f "$DIR/clips/.clip-plan.json" ]; then
   python3 - "$DIR" <<'PY' || FAIL=1
 import json, os, subprocess, sys
 d = sys.argv[1]
-plan = json.load(open(os.path.join(d, "clips", ".plan.json"), encoding="utf-8"))
+plan = json.load(open(os.path.join(d, "clips", ".clip-plan.json"), encoding="utf-8"))
 bad = []
 for c in plan["cuts"]:
     p = next((q for q in (os.path.join(d, "clips", f"cut{c['n']}.mp4"),
@@ -1560,7 +1560,7 @@ fi
 
 ```python
     {
-        "art": "clips/.plan.json",
+        "art": "clips/.clip-plan.json",
         "writers": ["plan-clips.py"],
         "readers": ["gen-clips.sh", "check-storyboard.py", "ship-check.sh",
                     "stills-to-clips.sh"],
@@ -1580,7 +1580,7 @@ fi
 # 🔴 **컷마다 길이가 다르다** (2026-08-28 · ADR-0132). 전에는 `CLIP_SEC` 이 환경변수라
 #    **편 전체에 하나**였다 — 컷마다 다른 길이를 줄 방법이 없었다. 계획이 있으면
 #    컷별 값을 쓰고, 밖에서 준 `CLIP_SEC` 은 그대로 이긴다(손잡이를 안 막는다).
-PLANF="$D/clips/.plan.json"
+PLANF="$D/clips/.clip-plan.json"
 ```
 
 🔴 루프에는 이미 `csec`(그 컷의 `sec`) 이라는 **소문자** 변수가 있다 — 새로 넣는 것은
@@ -1613,7 +1613,7 @@ if [ -n "${CLIP_SEC:-}" ]; then CLIP_SEC_SET=1; else CLIP_SEC_SET=""; fi
 python3 scripts/check-harness.py
 ```
 
-기대: PASS. 🔴 `C1 clips/.plan.json: ... 이 파일을 더 이상 쓰지 않는다` 가 나오면
+기대: PASS. 🔴 `C1 clips/.clip-plan.json: ... 이 파일을 더 이상 쓰지 않는다` 가 나오면
 읽는 쪽 스크립트에 그 문자열이 실제로 없는 것이다 — 위 편집이 빠진 파일을 찾는다.
 
 - [ ] **Step 6: 정지 그림 편이 안 깨졌는지 본다**
@@ -1675,7 +1675,7 @@ git commit -m "$(printf '실물 대조 게이트 + 계약 표 + 정지 그림 �
 
 ```markdown
 🔴 **음성이 그림보다 앞이다** (2026-08-28 · ADR-0132). 컷마다 몇 초짜리 클립을 굽나는
-`clips/.plan.json` 이 정하고, 그 값은 **음성 실측**에서 나온다. 필요초를 모르는 채
+`clips/.clip-plan.json` 이 정하고, 그 값은 **음성 실측**에서 나온다. 필요초를 모르는 채
 굽던 시절엔 컷마다 5초를 굽고 **절반 이상을 버렸다**(실측 53.4%). 음성은 그림에
 의존하지 않으므로 순서를 바꿔도 잃는 게 없다.
 ```
@@ -1779,7 +1779,7 @@ done
 python3 -c "
 import json
 for k in 'AB':
-    p = json.load(open('$T/'+k+'/clips/.plan.json'))
+    p = json.load(open('$T/'+k+'/clips/.clip-plan.json'))
     print(k, p['cuts'][0]['dur'], p['totals']['need'])"
 rm -rf "$T"
 ```
@@ -1882,7 +1882,7 @@ python3 scripts/plan-clips.py output/drafts/{slug}
 ```bash
 python3 -c "
 import json,sys
-p=json.load(open('output/drafts/{slug}/clips/.plan.json'))
+p=json.load(open('output/drafts/{slug}/clips/.clip-plan.json'))
 t=p['totals']
 print(f\"굽는 초 {t['dur']} · 쓴 초 {t['need']} · 낭비 {t['waste']}초({t['wastePct']}%) · 실청구 ≈{t['actualCr']}cr\")
 print(f\"옛 방식이면: 굽는 초 {len(p['cuts'])*5.04:.1f} · 낭비 {len(p['cuts'])*5.04-t['need']:.1f}초\")"

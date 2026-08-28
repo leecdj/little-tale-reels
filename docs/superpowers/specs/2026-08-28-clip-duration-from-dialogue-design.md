@@ -9,7 +9,7 @@
 
 **컷마다 필요한 초를 대사에서 먼저 정하고, Kling 을 그 초로만 굽고, 합성이 그 초를 그대로 쓴다.**
 
-새로 짓는 것은 **계획 파일 하나(`clips/.plan.json`)와 그걸 만드는 스크립트 하나**뿐이다.
+새로 짓는 것은 **계획 파일 하나(`clips/.clip-plan.json`)와 그걸 만드는 스크립트 하나**뿐이다.
 굽기(`gen-clips.sh`)·합성(`compose-reel-v2.sh`)·게이트는 **자기가 들고 있던 상수 5.04 를
 계획으로 바꿔 읽을 뿐** 구조는 그대로다.
 
@@ -86,7 +86,7 @@ ADR-0097 이 「상수가 아니라 파일을 잰다」로 심은 장치가 실�
 | **D1** | **클립 길이는 컷마다 다르다.** `dur = clamp(ceil(need), 3, 15)` 정수초 | §2-1 실측. 사다리로 −36.7% |
 | **D2** | **기술 상한과 연출 상한을 분리한다.** 기술 = Kling 15초 · **연출 = 6.0초 하드 + `meta.overLength` 예외** | 사용자 확정 2026-08-28. p95 3.80초의 1.6배 — 평소엔 안 걸리고 착지·반전에 한 호흡을 준다 |
 | **D3** | **한 컷의 여러 줄은 한 클립을 앞에서 뒤로 «한 번만» 지나간다** | §2-3. 42/90 컷이 꼬리를 되감고 있었다. 0원 |
-| **D4** | **계획은 파일 하나(`clips/.plan.json`)가 단일 진실**이고 굽기·합성·게이트가 전부 그걸 읽는다 | 집 방식(`voice/.gaps.json`)과 같다. 승인 전 견적을 낼 자리 + 사후 대조 원장이 한 번에 생긴다 |
+| **D4** | **계획은 파일 하나(`clips/.clip-plan.json`)가 단일 진실**이고 굽기·합성·게이트가 전부 그걸 읽는다 | 집 방식(`voice/.gaps.json`)과 같다. 승인 전 견적을 낼 자리 + 사후 대조 원장이 한 번에 생긴다 |
 | **D5** | **크레딧이 나가는 지점을 계획 뒤로 옮긴다** — 음성 → fit → 계획 → 그림 → 클립 | 지금은 «필요초»를 모르는 채로 굽는다 |
 | **D6** | **예측은 승인표용, 굽는 값은 항상 실측** | 예측 오차가 크레딧을 못 태우게 한다 |
 | **D7** | **발화 회귀표는 한 곳으로 모은다** (`scripts/speech-rate.py`). `check-storyboard.py` 도 거기서 읽는다 | 표를 둘로 만들면 CLAUDE.md §5(중복 구현)다. 모으는 김에 §2-6 의 1.25 실측을 채운다 |
@@ -94,7 +94,13 @@ ADR-0097 이 「상수가 아니라 파일을 잰다」로 심은 장치가 실�
 
 ## 4. 아키텍처
 
-### 4-1. 계획 파일 — `clips/.plan.json`
+### 4-1. 계획 파일 — `clips/.clip-plan.json`
+
+🔴 **이름이 처음엔 `clips/.plan.json` 이었다가 개명됐다** (Task 4 구현 중 실측).
+`scripts/render-motion-card.sh` 가 이미 `motion/.plan.json` 을 쓰는데, `check-harness.py` 의
+계약 검사는 **basename 만 grep** 해서 폴더가 달라도 둘을 구분하지 못한다 — 그대로 뒀으면
+계약 표가 «어느 산출물을 말하는지» 조용히 헷갈렸을 자리다. 지금 고치는 게 싼 이유는
+소비자가 `plan-clips.py` 하나뿐일 때이기 때문이다(ADR-0132 참고).
 
 ```json
 {
@@ -164,7 +170,7 @@ sec_pred_i = max(MIN_SLOT, A·cap_width(줄) + B + GAP)
 게이트 ① 승인 (사람)
  ├─ gen-voice-onetake.py           음성 원테이크
  ├─ fit-to-voice.py                voSec·sec 실측 확정
- ├─ plan-clips.py                  ★ 클립 초 확정 → clips/.plan.json
+ ├─ plan-clips.py                  ★ 클립 초 확정 → clips/.clip-plan.json
  ├─ gen-scenes.sh                  그림 (시작·끝)
  ├─ gate-clips.sh                  관문 (계약·렌더·픽셀·층2)
  ├─ gen-clips.sh                   ★ --duration 을 계획에서 읽는다 ← 크레딧은 여기서만
@@ -198,7 +204,7 @@ sec_pred_i = max(MIN_SLOT, A·cap_width(줄) + B + GAP)
 | `scripts/check-storyboard.py` | S38 가용길이 출처 · S40 → 연출 상한 6.0 · `clipFrom` 검사 · `SPEECH_CAL` → `speech-rate.py` |
 | `scripts/ship-check.sh` | 새 항목: 구운 클립 길이 ↔ 계획 `dur` 대조 (±0.2) |
 | `scripts/stills-to-clips.sh` | 편 단위 `CLIP_SEC` → 컷별 계획값 (D8) |
-| `scripts/check-harness.py` | `CONTRACTS` 에 `clips/.plan.json` 한 줄 |
+| `scripts/check-harness.py` | `CONTRACTS` 에 `clips/.clip-plan.json` 한 줄 |
 | `.claude/skills/make-reel/SKILL.md` | 고정 순서(§4-4) · 게이트 ① 승인표에 계획 표 · Phase 5 길이 규칙 |
 | `docs/COST.md` | Kling 길이별 단가 행 (§2-1) |
 
