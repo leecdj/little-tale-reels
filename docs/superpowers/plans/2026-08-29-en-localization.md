@@ -363,11 +363,13 @@ ORDINAL_RE = re.compile(r"^(#\d+|First|Second|Third|Fourth|Fifth)[,.]?\s")
 ORDINAL_WORDS = ["First", "Second", "Third", "Fourth", "Fifth"]
 
 # docs/EN-VOICE.md 가 권위다. 여기는 그 기계 강제분이다.
-FORBIDDEN_OPENERS = ("As a parent,", "In today's world,", "It's important to", "Studies show")
-FORBIDDEN_PHRASES = ("You should",)
+# 🔴 **소문자다.** 대문자로 두면 Task 1 의 «두 로케일의 이름 집합이 같다» 검사가 깨진다 —
+# 이 셋은 en 전용 개념이고, ko 에 빈 껍데기를 심는 건 표를 거짓말하게 만든다.
+_forbidden_openers = ("As a parent,", "In today's world,", "It's important to", "Studies show")
+_forbidden_phrases = ("You should",)
 # 축약을 안 하면 즉시 stiff 하다 — 영어 어투 규격의 1번
-UNCONTRACTED = ("It is ", "you are ", "do not ", "does not ", "did not ",
-                "cannot ", "will not ", "they are ", "that is ")
+_uncontracted = ("It is ", "you are ", "do not ", "does not ", "did not ",
+                 "cannot ", "will not ", "they are ", "that is ")
 
 
 def ordinal_word(kind, rank):
@@ -378,9 +380,9 @@ def ordinal_word(kind, rank):
 
 def style_violations(text):
     t = text or ""
-    hits = [p for p in FORBIDDEN_OPENERS if t.startswith(p)]
-    hits += [p for p in FORBIDDEN_PHRASES if p in t]
-    hits += [p.strip() for p in UNCONTRACTED if p in t or t.startswith(p.capitalize())]
+    hits = [p for p in _forbidden_openers if t.startswith(p)]
+    hits += [p for p in _forbidden_phrases if p in t]
+    hits += [p.strip() for p in _uncontracted if p in t or t.startswith(p.capitalize())]
     return hits
 ```
 
@@ -1055,7 +1057,7 @@ python3 -c "
 import sys; sys.path.insert(0,'scripts'); import _locale_loader as _locale
 en = _locale.load('en')
 doc = open('docs/EN-VOICE.md', encoding='utf-8').read()
-missing = [p for p in en.FORBIDDEN_OPENERS + en.FORBIDDEN_PHRASES if p not in doc]
+missing = [p for p in en._forbidden_openers + en._forbidden_phrases if p not in doc]
 print('❌ 문서에 없는 규칙:', missing) if missing else print('✓ 문서와 기계가 같다')"
 ```
 
