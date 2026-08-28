@@ -28,6 +28,9 @@ import sys
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# 🔴 수사 표는 `_korean_num.py` 하나가 안다 — `check-storyboard.py`(S71) 와 같은 표다 (ADR-0137)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import _korean_num  # noqa: E402
 # 🔴 고정 버전명이 아니라 별칭 — gemini-2.5-flash 는 2026-08 시점 «신규 사용자 불가» 404 를 냈다
 STT_MODEL = os.environ.get("GEMINI_STT_MODEL", "gemini-flash-latest")
 FAIL = 0.60    # 정규화 유사도 이 미만 = 어긋남 (짧은 한국어 문장 STT 는 보통 0.9+)
@@ -86,31 +89,50 @@ def line_starts(key, path, texts):
 #    「일위는」 으로 받아쓰는데 글자로 재면 유사도 **0.00** 이다 — 멀쩡한 음성이 하드
 #    실패로 나갔다. F3 리스트 편은 «1위·2위·3위» 를 항상 쓰고 연구 카드 편은 숫자가
 #    많아서(268명·3배) 이 오탐이 계속 난다. 그래서 비교 전에 숫자를 **읽는 대로** 편다.
-_D1 = "영일이삼사오육칠팔구"
-_UNIT = [(10000, "만"), (1000, "천"), (100, "백"), (10, "십")]
+#
+# 🔴 **한자어 한 갈래로만 펴면 감도가 뒤집힌다** (2026-08-29 실측 · ADR-0137).
+#    옛 `norm()` 은 `3` 을 언제나 「삼」으로 폈다. 그런데 한국어는 단위에 따라 고유어로
+#    읽는다(3살 = **세** 살). 그래서 같은 오디오에 대해:
+#      · 틀리게 읽힌 「삼 살」  → 자막 「3살」과 **정확히 겹친다** (유사도 1.00) — 못 잡는다
+#      · 바르게 읽힌 「여섯 살」 → 자막 「6살」과 어긋난다 (0.84) — 멀쩡한데 깎인다
+#    **틀리면 만점, 맞으면 감점**이었다. 받아쓰기 지시를 «들린 음절 그대로»로 바꿔도
+#    안 낫는다 — 그 실측이 위 1.00 이다(리터럴 전사 「삼 살 아이 열여섯 명에게」).
+#    👉 여기서는 **두 읽기를 다 받는다**(오탐만 없앤다). «어느 쪽으로 읽혔나»는 이 검사가
+#       못 재는 것이라, 원천에서 `check-storyboard.py` **S71** 이 자막에서 숫자를 없앤다.
+#       한 검사가 못 하는 일을 억지로 시키지 않고, 할 수 있는 검사로 옮긴 것이다.
+_NUM_RE = re.compile(r"\d+")
+MAX_NUM_SPOTS = 3    # 숫자 뭉치가 이보다 많으면 두 갈래를 안 편다 (조합이 2^n 로 는다)
 
 
-def _read_num(s):
-    """한자어 수사로 읽는다 — 1→일 · 3→삼 · 268→이백육십팔 · 2026→이천이십육."""
-    v = int(s)
-    if v == 0:
-        return "영"
-    out = ""
-    for base, name in _UNIT:
-        q, v = divmod(v, base)
-        if q:
-            # 십·백·천 앞의 «일» 은 읽지 않는다 (10 = 십, 100 = 백)
-            out += ("" if q == 1 and base <= 1000 else _D1[q]) + name
-    return out + (_D1[v] if v else "")
+def _strip(t):
+    return re.sub(r"[^0-9a-zA-Z가-힣]", "", str(t))
 
 
 def norm(t):
-    t = re.sub(r"\d+", lambda m: _read_num(m.group()), str(t))
-    return re.sub(r"[^0-9a-zA-Z가-힣]", "", t)
+    """한자어 한 갈래로 편 꼴 — 표시·뒤 호환용. **견주기는 `norm_variants`** 를 쓴다."""
+    return _strip(_NUM_RE.sub(lambda m: _korean_num.sino(m.group()), str(t)))
+
+
+def norm_variants(t):
+    """숫자를 **두 읽기 다**로 편 꼴들. 「3살」은 「삼 살」일 수도 「세 살」일 수도 있다."""
+    t = str(t)
+    spots = _NUM_RE.findall(t)
+    if not spots or len(spots) > MAX_NUM_SPOTS:
+        return [norm(t)]
+    parts = _NUM_RE.split(t)
+    outs = [""]
+    for i, num in enumerate(spots):
+        reads = [_korean_num.sino(num)]
+        nat = _korean_num.native(num)
+        if nat and nat not in reads:
+            reads.append(nat)
+        outs = [o + parts[i] + r for o in outs for r in reads]
+    return [_strip(o + parts[-1]) for o in outs]
 
 
 def similarity(a, b):
-    return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
+    return max(difflib.SequenceMatcher(None, x, y).ratio()
+               for x in norm_variants(a) for y in norm_variants(b))
 
 
 def drifted(text, heard, others):

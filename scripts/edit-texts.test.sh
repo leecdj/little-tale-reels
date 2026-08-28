@@ -131,4 +131,22 @@ echo "▶ 종료 코드"
 python3 scripts/edit-texts.py --apply "$E" >/dev/null 2>&1; t "거부는 exit 1 이상" "$?" "^[1-9]"
 python3 scripts/edit-texts.py --export "$TMP/없음" >/dev/null 2>&1; t "없는 폴더도 실패" "$?" "^[1-9]"
 
+# ── 숫자 낭독 (S71 · ADR-0137) — 고치는 사람이 **칸 옆에서** 본다
+D71="$(mk s71)"
+python3 - "$D71" <<'S71'
+import json, sys
+p = sys.argv[1] + "/storyboard.json"
+d = json.load(open(p, encoding="utf-8"))
+d["cuts"][0]["vo"] = ["3살 때부터 그랬어"]
+d["cuts"][1]["vo"] = ["3세부터 그랬대"]        # 한자어 자리 — 조용해야 한다
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+S71
+ex "$D71" >/dev/null
+t "S71 힌트가 자막 칸 옆에 붙는다" \
+  "$(grep -c 'S71' "$D71/texts.edit.txt")" "^1$"
+t "S71 힌트가 풀어 쓴 말을 보여준다" \
+  "$(grep -o '「세 살」' "$D71/texts.edit.txt" | head -1)" "세 살"
+t "한자어 자리에는 안 붙는다 (3세)" \
+  "$(grep -c '3세부터.*S71' "$D71/texts.edit.txt")" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

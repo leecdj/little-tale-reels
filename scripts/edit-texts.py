@@ -175,6 +175,11 @@ def export(folder, quiet=False, force=False):
         for i, t in enumerate(ls):
             key = f"cut{n}" if len(ls) == 1 else f"cut{n}.{i}"
             note = f"{c.get('sec')}초 · 폭 {cs.cap_width(t):.1f}/{lim}"
+            # 🔴 고치는 사람이 **여기서** 보게 한다 (S71 · ADR-0137). 숫자는 두 가지로
+            #    읽혀서(3살 = 세 살 · 3세 = 삼 세) 자막↔음성 검사가 못 가른다 —
+            #    되박은 뒤 계약에서 터지는 것보다 칸 옆에서 알려주는 게 싸다.
+            for _raw, _sug in cs.native_num_hits(t):
+                note += f" · 🔴 «{_raw}» → 「{_sug}」 로 풀어 쓴다 (S71)"
             L.append(f"{key:9} = {t}    # {note}")
         if c.get("label"):
             L.append(f"{'label'+str(n):9} = {c['label']}"
