@@ -345,6 +345,15 @@ import json, os, subprocess, sys
 
 d = sys.argv[1]
 plan = json.load(open(os.path.join(d, "clips", ".clip-plan.json"), encoding="utf-8"))
+# 🔴 **0건 통과 금지** (CLAUDE.md §9 · plan-clips.py:279-286 와 같은 병). 계획이
+#    파싱은 되는데 cuts 가 비어 있으면 아래 for 가 그냥 안 돌고 bad=[] 인 채
+#    「✓ 컷 0개 — 일치」를 찍는다 — «틀렸다»가 아니라 **잰 게 없다**인데 통과로
+#    보인다. 이 게이트가 plan-clips.py 의 보장(0건이면 안 쓴다)에 기대면 안
+#    된다 — ship-check 는 **마지막 독립 관문**이라 쓰는 쪽 약속이 깨져도 혼자
+#    잡아야 한다(gen-clips.sh:56 이 같은 이유로 같은 것을 본다).
+if not plan.get("cuts"):
+    print("   ❌ 계획에 장면 컷이 하나도 없다 — plan-clips.py 를 다시 돌리세요")
+    sys.exit(1)
 bad = []
 for c in plan["cuts"]:
     p = next((q for q in (os.path.join(d, "clips", f"cut{c['n']}.mp4"),
