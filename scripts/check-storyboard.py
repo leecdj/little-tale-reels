@@ -270,6 +270,7 @@ PROMISE_BY_SEC = 5    # §2: 약속은 1.5~5초 자리다
 #    둘 다 5.04 를 쓴다. 계약만 5 라서 **실제보다 0.04초 엄격**했고, 5.06초짜리 컷이
 #    「클립보다 길다」로 반려됐다 — 클립은 실제로 5.04 라 0.02 만 넘는 값이었다.
 #    상수가 세 파일에 있고 하나만 옛값이면 그 하나가 조용히 다른 판정을 낸다.
+# 🔴 이제 **폴백일 뿐이다** (ADR-0132). 실제 가용 길이는 클립 파일 → 계획 → 이 값 순으로 찾는다.
 CLIP_SEC = 5.04
 
 # ── 🔴 길이·정지 예산 (ADR-0032) ─────────────────────────────────────────
@@ -331,7 +332,12 @@ TOTAL_MAX = {"F1": 38.0, "F2": 38.0, "F3": 50.0,
 #    S38(컷 ≤ 클립 가용 5.04초)이 이미 잡는다». 5.0 은 그 실질값의 어림이었고, 착지
 #    3줄 컷(5.01초)을 0.01 차로 반려해 컷을 쪼개게 했다 — 쪼개면 줄바닥·숨이 다시 붙어
 #    편이 0.7초 길어진다(실측 5.01 → 5.72). 상수를 자기 근거에 맞춘다.
-CUT_MAX_SEC, CUT_MAX_SEC_VOICED = 4.5, 5.04
+# 🔴 **기술 상한과 연출 상한을 갈랐다** (2026-08-28 · 사용자 확정 · ADR-0132).
+#    5.04 는 «Kling 클립이 5초짜리 하나뿐»이라는 **기술** 전제였는데, 그 전제가 틀렸다 —
+#    Kling 은 3~15초를 준다(실측). 그래도 «한 화면이 오래 멈춰 있다»는 리텐션 위험은
+#    남으므로 그쪽만 규칙으로 남긴다. 실측 p95 가 3.80초라 6.0 은 평소에 안 걸린다.
+#    넘기려면 `meta.overLength` 에 이유를 적는다 (S47·S66 과 같은 장치).
+CUT_MAX_SEC, CUT_MAX_SEC_VOICED = 4.5, 6.0
 # 자막 한 줄이 화면에 머무는 상한. ADR-0018 ③ 의 원래 취지가 이것이었다
 # (「한 자막이 머무는 시간」 — 컷이 아니라). 2.2 는 사용자 대본 실측 최대(2.01초) 위다.
 LINE_MAX_SEC = 2.2
@@ -717,6 +723,7 @@ DENSITY_CUTOFF = date(2026, 8, 19)
 import unicodedata
 
 RUNTIME_CUTOFF = date(2026, 8, 19)
+PLAN_CUTOFF = date(2026, 8, 28)   # 🔴 이 날짜 이후 편만 클립 계획을 강제한다 (ADR-0132)
 
 # 🔴 착지 = 연구 구간 (ADR-0055 · 2026-08-24). 신설일 이후 편은 `landing: "research"` 다.
 RESEARCH_CUTOFF = date(2026, 8, 24)
@@ -1610,25 +1617,50 @@ def check(folder):
     # ── S38. 컷이 «클립 가용 길이»를 넘지 않는다 ──
     # 🔴 전에는 넘으면 슬로모(1.25배) + 마지막 프레임 정지로 때웠다. ADR-0032 ③ 이 그 길을
     #    없앴으므로 이제 여기서 죽어야 한다. 고칠 곳은 자막(짧게)이나 클립(새로 굽기)이다.
+    # 🔴 계획은 편마다 하나다 — 컷 루프 안에서 매번 열지 않는다. S27 도 같은 사전에서 읽는다.
+    _plan_dur = {}
+    try:
+        _pl = json.load(open(os.path.join(folder, "clips", ".clip-plan.json"), encoding="utf-8"))
+        _plan_dur = {c["n"]: float(c["dur"]) for c in _pl.get("cuts", [])}
+    except Exception:
+        _plan_dur = {}
+    # 🔴 **소급 적용 안 함** — 재고 편은 계획이 없다. RUNTIME_CUTOFF 와 같은 장치다.
+    _plan_exempt = (_episode_date(folder) or PLAN_CUTOFF) < PLAN_CUTOFF
+    if _plan_exempt and not _plan_dur:
+        print(f"   ⏭ S38 — 이 편은 계획 신설일({PLAN_CUTOFF}) 이전이라 상수 {CLIP_SEC}초로 봅니다")
     for c in cuts:
         if c.get("rcard"):      # 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9)
             continue
         cf = float(c.get("clipFrom") or 0)
-        # 🔴 **상수가 아니라 파일을 잰다** (2026-08-27 · ADR-0097). `CLIP_SEC` 은 Kling
-        #    산출물 길이인데, 정지 그림 편(`stills-to-clips.sh`)은 클립을 우리가 굽고
-        #    길이도 우리가 정한다(`CLIP_SEC=7.0 … --cut N`). 상수만 보면 **7초짜리 클립을
-        #    두고 「가용 5.04초」라고 반려한다** — 검사기가 거짓말을 한다.
-        #    파일이 없거나 못 재면 옛 동작(상수)으로 떨어진다.
-        _cp = os.path.join(folder, "clips", f"v-{c.get('n')}.mp4")
-        _clip = CLIP_SEC
-        if os.path.exists(_cp):
-            try:
-                _clip = float(subprocess.run(
-                    ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                     "-of", "csv=p=0", _cp],
-                    capture_output=True, text=True).stdout.strip() or CLIP_SEC)
-            except Exception:
-                _clip = CLIP_SEC
+        # 🔴 **이름이 틀려 이 검사가 한 번도 안 돌았다** (2026-08-28 실측).
+        #    여기는 `v-{n}.mp4` 를 찾는데 굽는 쪽은 `cut{n}.raw.mp4` · 합성은
+        #    `cut{n}.mp4` 다. 파일이 없으니 늘 상수로 조용히 떨어졌다 — ADR-0097 이
+        #    「상수가 아니라 파일을 잰다」로 심은 장치가 죽어 있었다 (CLAUDE.md §9).
+        #    순서: 합성이 쓰는 파일 → 원본 → 계획 → 상수.
+        _clip = None
+        for _name in (f"cut{c.get('n')}.mp4", f"cut{c.get('n')}.raw.mp4"):
+            _cp = os.path.join(folder, "clips", _name)
+            if os.path.exists(_cp):
+                try:
+                    _clip = float(subprocess.run(
+                        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                         "-of", "csv=p=0", _cp],
+                        capture_output=True, text=True).stdout.strip())
+                    break
+                except Exception:
+                    _clip = None
+        if _clip is None:
+            _clip = _plan_dur.get(c.get("n"))
+            if _clip is not None:
+                _clip += 0.04      # Kling 은 5 를 요청하면 5.04 를 준다 (실측)
+        if _clip is None:
+            # 계획도 클립도 없다 — 신설일 이후 편이면 반려한다
+            if not _plan_exempt:
+                err.append(f"S38 컷{c.get('n')}: 클립 계획이 없다 — "
+                           f"`python3 scripts/plan-clips.py {folder}` 를 먼저 돌려라 "
+                           f"(ADR-0132: 계획 없이 굽지 않는다)")
+                continue
+            _clip = CLIP_SEC
         avail = round(_clip - cf, 2)
         if float(c.get("sec") or 0) > avail + 0.001:
             err.append(f"S38 컷{c.get('n')}: {c.get('sec')}초인데 클립 가용은 {avail}초 "
@@ -2040,10 +2072,13 @@ def check(folder):
             continue
         if not isinstance(cf, (int, float)) or cf < 0:
             err.append(f"S27 컷{c.get('n')}.clipFrom={cf!r} — 0 이상의 초여야 한다")
-        elif cf + float(c.get("sec", 0) or 0) > CLIP_SEC + 0.05:
+        # 🔴 상수가 아니라 **계획**을 본다 (2026-08-28 · ADR-0132) — 클립은 이제 컷마다
+        #    길이가 다르다. 계획이 없는 컷(재고·면제)은 CLIP_SEC 폴백으로 떨어진다.
+        elif cf + float(c.get("sec", 0) or 0) > _plan_dur.get(c.get("n"), CLIP_SEC) + 0.09:
             err.append(f"S27 컷{c.get('n')}: clipFrom {cf} + sec {c.get('sec')} = "
-                       f"{cf + float(c.get('sec', 0) or 0)}초 > 클립 {CLIP_SEC}초 — "
-                       f"합성에서 **조용히** 짧아진다. clipFrom 을 줄여라")
+                       f"{cf + float(c.get('sec', 0) or 0)}초 > 클립 "
+                       f"{_plan_dur.get(c.get('n'), CLIP_SEC)}초 — "
+                       f"clipFrom 을 줄이거나 계획을 다시 내라")
 
     # ── S23. 첫 댓글 질문 ── 2026-08-17 신설. 릴스에는 캡션이 아예 없었다(카드뉴스엔 있다).
     # 인스타 릴스는 기본 무음으로 재생되고 우리 릴스는 아예 무음이라, 캡션이 「무슨 말인지」를
