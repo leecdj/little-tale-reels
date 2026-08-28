@@ -2086,6 +2086,10 @@ def check(folder):
             err.append(f"S27 컷{c.get('n')}.clipFrom={cf!r} — 0 이상의 초여야 한다")
         # 🔴 상수가 아니라 **계획**을 본다 (2026-08-28 · ADR-0132) — 클립은 이제 컷마다
         #    길이가 다르다. 계획이 없는 컷(재고·면제)은 CLIP_SEC 폴백으로 떨어진다.
+        # 🔴 여유 0.09 = 옛 여유 0.05(반올림 오차) + Kling 이 계획보다 실제로 더 주는
+        #    오차 0.04(S38 이 `_clip += 0.04` 로 보정하는 것과 같은 수). 계획값 자체엔
+        #    이미 실측 오차가 안 실렸으니 여기서 더해 준다 — 매직넘버가 아니라 두 알려진
+        #    오차의 합이다.
         elif cf + float(c.get("sec", 0) or 0) > _plan_dur.get(c.get("n"), CLIP_SEC) + 0.09:
             err.append(f"S27 컷{c.get('n')}: clipFrom {cf} + sec {c.get('sec')} = "
                        f"{cf + float(c.get('sec', 0) or 0)}초 > 클립 "
