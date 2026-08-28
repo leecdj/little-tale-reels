@@ -26,6 +26,7 @@
     python3 scripts/check-fonts.py output/drafts/{슬러그}            # F1 + F2
 """
 import glob
+import json
 import os
 import re
 import subprocess
@@ -186,7 +187,7 @@ def _line_height(per):
        잉크로 가중하면 자막이 30배 무거워 흔들리지 않는다.
     🔴 절대 픽셀 상수로 못 박지 않는다 — 편마다 자막 크기가 다르다(재고 실측 획 8.2 vs 10.2).
     """
-    hs = sorted((y1 - y0 + 1, ink) for _, _, bs in per for y0, y1, ink in bs)
+    hs = sorted((y1 - y0 + 1, ink) for _, _, bs, *_ in per for y0, y1, ink in bs)
     half = sum(i for _, i in hs) / 2.0
     acc = 0
     for h, i in hs:
@@ -206,26 +207,48 @@ def check_frames(folder):
     if len(ps) < 3:
         print(f"   ✓ 자막 프레임 {len(ps)}장 — 비교할 표본이 아닙니다")
         return []
+    # 🔴 **자막이 두 종류가 됐다** (2026-08-28 · ADR-0129). 연기 자막은 «흰 형광펜 상자
+    #    + 네이비 글자», 선생님 자막은 예전 «흰 글자 + 외곽선» 그대로다. 둘을 한 통에
+    #    넣고 중앙값을 내면 **상자가 획으로 세어져** 중앙값이 15.7 로 뛰고, 멀쩡한 선생님
+    #    자막이 0.65배로 떨어져 «다른 서체»로 반려된다(실측 6장). 오탐이지 발견이 아니다.
+    #    👉 ①종류마다 **재는 화소가 다르다**(형광펜은 어두운 글자, 나머지는 흰 글자)
+    #       ②비교도 **종류 안에서만** 한다. 서체가 갈리는 사고는 종류 안에서 잡힌다.
+    _rc = set()
+    try:
+        _sb = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        _rc = {c["n"] for c in _sb.get("cuts", []) if c.get("rcard")}
+    except Exception:
+        pass
+
+    def _is_rc(path):
+        m = re.match(r"f-(\d+)-\d+\.png$", os.path.basename(path))
+        return bool(m) and int(m.group(1)) in _rc
+
     per = []
     for p in ps:
         a = np.asarray(Image.open(p).convert("RGBA"))
         # 자막 «흰 글자» = 알파도 밝기도 높은 화소. 검은 외곽선(-webkit-text-stroke)은
         # 글자 **뒤에** 깔리므로(paint-order:stroke fill) 여기 안 들어온다 — 재는 것은
         # 서체가 그린 획 그 자체다.
-        txt = (a[:, :, 3] >= 200) & (a[:, :, :3].max(axis=2) >= 200)
+        # 🔴 형광펜 자막은 반대다 — 흰 것은 «상자»고 글자는 어둡다. 그래서 어두운 화소를 잰다.
+        if _is_rc(p):
+            txt = (a[:, :, 3] >= 200) & (a[:, :, :3].max(axis=2) >= 200)
+        else:
+            txt = (a[:, :, 3] >= 200) & (a[:, :, :3].max(axis=2) < 110)
         if not txt.any():
             continue
         cb = _cap_bands(txt)
         if not cb:
             continue
         per.append((os.path.basename(p), txt,
-                    [(y0, y1, int(txt[y0:y1 + 1].sum())) for y0, y1 in cb]))
+                    [(y0, y1, int(txt[y0:y1 + 1].sum())) for y0, y1 in cb],
+                    "선생님" if _is_rc(p) else "연기"))
     if len(per) < 3:
         print(f"   ✓ 자막 프레임 {len(per)}장 — 비교할 표본이 아닙니다")
         return []
     href = _line_height(per)
     rows = []
-    for name, txt, bs in per:
+    for name, txt, bs, kind in per:
         keep = [(y0, y1) for y0, y1, _ in bs
                 if 0.6 * href <= (y1 - y0 + 1) <= 1.6 * href]
         if not keep:
@@ -235,23 +258,31 @@ def check_frames(folder):
             m[y0:y1 + 1] = txt[y0:y1 + 1]
         if int(m.sum()) < 1000:      # 글자 한 톨 수준 — 재도 뜻이 없다
             continue
-        rows.append((name, _stroke(m)))
+        rows.append((name, _stroke(m), kind))
     if len(rows) < 3:
         print(f"   ✓ 자막 프레임 {len(rows)}장 — 비교할 표본이 아닙니다")
         return []
-    vals = sorted(v for _, v in rows)
-    med = vals[len(vals) // 2]
-    off = [(n, v) for n, v in rows if not (med * SW_FLOOR <= v <= med * SW_CEIL)]
-    if off:
-        lst = " · ".join(f"{n} 획 {v:.2f}({v / med:.2f}배)" for n, v in off)
-        return [f"F2 자막 {len(off)}장이 다른 서체로 보입니다 (획 두께 중앙값 {med:.2f} · "
-                f"허용 {SW_FLOOR:.2f}~{SW_CEIL:.2f}배): {lst} — 프레임을 다시 렌더하세요. "
-                f"대체 서체는 중앙값의 **0.5배쯤**으로 떨어집니다(양성 대조: Apple SD 고딕 "
-                f"0.536 · AppleGothic 0.513). 원인이 원격 폰트면 F1 이 같이 잡습니다 "
-                f"(ADR-0089)"]
-    print(f"   ✓ 자막 {len(rows)}장 서체 일관 (획 두께 중앙값 {med:.2f} · "
-          f"폭 {vals[0] / med:.2f}~{vals[-1] / med:.2f}배 · 한 줄 {href}px)")
-    return []
+    out = []
+    for kind in ("연기", "선생님"):
+        grp = [(n, v) for n, v, k in rows if k == kind]
+        if len(grp) < 3:
+            if grp:
+                print(f"   ✓ {kind} 자막 {len(grp)}장 — 비교할 표본이 아닙니다")
+            continue
+        vals = sorted(v for _, v in grp)
+        med = vals[len(vals) // 2]
+        off = [(n, v) for n, v in grp if not (med * SW_FLOOR <= v <= med * SW_CEIL)]
+        if off:
+            lst = " · ".join(f"{n} 획 {v:.2f}({v / med:.2f}배)" for n, v in off)
+            out.append(f"F2 {kind} 자막 {len(off)}장이 다른 서체로 보입니다 (획 두께 "
+                       f"중앙값 {med:.2f} · 허용 {SW_FLOOR:.2f}~{SW_CEIL:.2f}배): {lst} — "
+                       f"프레임을 다시 렌더하세요. 대체 서체는 중앙값의 **0.5배쯤**으로 "
+                       f"떨어집니다(양성 대조: Apple SD 고딕 0.536 · AppleGothic 0.513). "
+                       f"원인이 원격 폰트면 F1 이 같이 잡습니다 (ADR-0089)")
+        else:
+            print(f"   ✓ {kind} 자막 {len(grp)}장 서체 일관 (획 두께 중앙값 {med:.2f} · "
+                  f"폭 {vals[0] / med:.2f}~{vals[-1] / med:.2f}배 · 한 줄 {href}px)")
+    return out
 
 
 def main():

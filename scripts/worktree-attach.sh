@@ -51,9 +51,10 @@ else
   git worktree add "$WT" -b "$BR" "$REF"
 fi
 
-# 판정은 `_link-env.sh` 한 곳에만 있다 (`branch-start.sh` 도 같은 걸 쓴다)
-. "$ROOT_DIR/scripts/_link-env.sh"
-lt_link_env "$WT"
+# `.env` + 본 체크아웃의 gitignore 산출물(`voice/*.mp3`·`scenes/*.png`)을 같이 잇는다.
+# 판정은 `_link-worktree.sh` 한 곳에만 있다 (`branch-start.sh` 도 같은 걸 쓴다)
+. "$ROOT_DIR/scripts/_link-worktree.sh"
+lt_link_worktree "$WT"
 
 echo
 echo "✅ 워크트리 $WT · 브랜치 $BR"

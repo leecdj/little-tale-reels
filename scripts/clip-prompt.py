@@ -80,6 +80,18 @@ STYLE_HOLD = {
              "first frame. It must never become a 3D render."),
 }
 
+# 🔴 **인서트 컷은 입이 없다** (2026-08-28 실측 · ADR-0129). 컷3(`shot:"insert"`,
+#    face 없음)은 발 클로즈업인데 PERSON 템플릿이 «입이 열리고 닫힌다»를 요구했다 —
+#    프레임에 입이 없으니 Kling 이 **카메라를 넓혀 얼굴을 만들어 넣었다**(아이 상반신이
+#    들어와 시작 그림과 다른 컷이 됐다). 화자는 화면 밖이다: 손·사물만 움직인다.
+INSERT = (
+    "🔴 This is an INSERT shot — a close-up of hands/feet/objects. NOBODY SPEAKS ON SCREEN and "
+    "NO FACE is visible: the camera must NOT widen, pull back or tilt up, and no head, face or "
+    "torso may enter the frame at any point. ONLY the following happens: {motion_en} "
+    "Everything else — the framing, the floor, the background and every other object — stays "
+    "perfectly still."
+)
+
 PROP = (
     "ONLY the drawn cartoon face on the {who} animates: the painted mouth opens and closes "
     "repeatedly as if speaking, and the eyes blink shut and open once. {shift} "
@@ -116,7 +128,9 @@ def main():
         #    face 사전의 첫 키가 어른이면(컷 구도 때문에) who 가 어른으로 잡혀서, 아이가
         #    말하는 장면에서 어른 입이 움직이는 프롬프트가 나갔다.
         _vo = " ".join(c.get("vo") or [])
-        _kid = str(meta.get("casting") or "밀리")
+        # 🔴 아이 배우는 브랜드 고정 «밀리»다 — meta.casting 은 **상대역 어른**이라
+        #    (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
+        _kid = "밀리"
         if '"' in _vo and _kid in names:
             who = _kid
 
@@ -143,8 +157,18 @@ def main():
             shift = " ".join(l for l in _lines
                              if not any(w in l for w in ("MOTHER", "FATHER", "엄마", "아빠")))
 
-        body = (PROP if is_prop else PERSON).format(who=who, shift=shift)
-        if _frag and not is_prop:
+        # 🔴 인서트 판정: 대본이 `shot:"insert"` 라고 했고 얼굴이 없다 — 둘 다여야 한다
+        #    (얼굴이 있는 인서트는 «손 클로즈업 + 표정»이라 사람 갈래가 맞다).
+        _insert = str(c.get("shot") or "") == "insert" and not names
+        if _insert:
+            # 🔴 얼굴 파생(shift)은 인서트에서 **통째로 버린다** — 「눈동자만 움직인다」가
+            #    «얼굴이 없다»와 정면으로 싸운다(모순된 지시는 모델이 얼굴 쪽을 택한다).
+            #    움직임의 권위는 대본 `motion` 이고, 그건 아래에서 한 번 더 얹힌다.
+            body = INSERT.format(motion_en="the hands and objects complete the small action "
+                                           "described in the director's note below")
+        else:
+            body = (PROP if is_prop else PERSON).format(who=who, shift=shift)
+        if _frag and not is_prop and not _insert:
             body += ADULT_FRAGMENT
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다

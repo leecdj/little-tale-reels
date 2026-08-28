@@ -234,6 +234,33 @@
   paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
   text-shadow:0 0.5cqw 2.8cqw rgba(23,19,31,.65),0 0.2cqw 0.9cqw rgba(23,19,31,.5)}
 
+/* 🔴 **연기 자막 = 흰 형광펜** (2026-08-28 사용자 확정 «B안» · ADR-0129).
+   왜 바뀌었나: 실제 폰으로 보니 외곽선 자막이 그림 디테일과 겹쳐 **지저분했다**
+   (사용자 「대사가 뒤에 이미지랑 겹쳐서 너무 지저분해」). 외곽선은 «글자를 살리는»
+   장치지 «배경을 끊는» 장치가 아니라, 배경이 복잡하면 획 주위가 계속 시끄럽다.
+   형광펜은 배경을 **줄 단위로 끊어** 그 문제 자체를 없앤다.
+
+   🔴 `display:inline` + `box-decoration-break:clone` — 이게 형광펜의 핵심이다.
+   블록에 배경을 주면 **가장 긴 줄 기준 사각형 하나**가 되어 짧은 줄 옆에 빈 흰 칸이
+   남는다. 인라인 클론은 **줄마다** 상자를 만들어 글자를 꼭 감싼다.
+   밑단(box-shadow 0 .35cqw 0)은 마커로 그은 자국 — 사용자가 A 대신 B 를 고른 이유다.
+
+   🔴 **선생님 자막은 손대지 않는다** (같은 지시: 「선생님 자막은 그대로」). 그래서
+   `:not(.rc)` 로 가른다 — 연구 프레임(.frame.s.rc)은 위치·형태가 예전 그대로다.
+   픽셀 게이트도 이미 둘을 가른다(check-render.py CAP_BOTTOM ↔ CAP_BOTTOM_RC). */
+.frame.s:not(.rc) .cap{
+  bottom:19%;                    /* 🔴 28% → 19% (사용자 「자막이 좀더 아래에 · 구조적으로
+                                    항상」). 인스타 하단 UI 가 ~18% 를 덮으므로 19% 가 최저선 */
+  color:var(--reel-cap-ink);
+  paint-order:normal;-webkit-text-stroke:0;text-shadow:none}
+.frame.s:not(.rc) .cap .ci{
+  display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  background:rgba(255,255,255,.92);color:var(--reel-cap-bg);
+  padding:0.4cqw 2.2cqw;border-radius:0.8cqw;
+  box-shadow:0 0.35cqw 0 rgba(255,255,255,.92)}
+/* 강조는 형광펜 위에서도 코랄 하나다 (ADR-0034 ④) — 흰 바탕이라 그대로 읽힌다 */
+.frame.s:not(.rc) .cap .ci em{color:var(--reel-accent)}
+
 /* 🔴 자막 강조 — **색 하나**다 (ADR-0034 ④). 크기·굵기·기울기를 바꾸면 자막 높이가
    흔들려 픽셀 게이트(밴드 위치·높이)가 지키는 값이 깨진다 — 그게 T11 이 지키는 바로 그 값이다.
    font-style:normal 인 이유: <em> 의 기본 이탤릭이 Jua 에서 가짜 기울임(합성 이탤릭)이 된다. */

@@ -64,7 +64,27 @@ for c in sb["cuts"]:
         rows.append({"kind": "rcard" if c.get("rcard") else "scene",
                      "clip": str(clip) if clip.exists() else "",
                      "frame": str(f), "voice": str(v),
-                     "sec": round(dur(v) + gap, 3),
+                     # 🔴 **길이를 프레임 격자에 맞춘다** (2026-08-28 · ADR-0129).
+                     #    영상 조각은 30fps 라 `-t` 가 **프레임 단위로 올림**되는데 소리
+                     #    조각은 정확한 초다. 줄마다 최대 0.033초씩 영상이 길어져 누적
+                     #    되고, 끝에 가면 자막이 음성보다 **0.23초 늦게** 뜬다(실측).
+                     #    같은 격자에 올리면 그 드리프트가 원천적으로 0 이 된다.
+                     "sec": round(round((dur(v) + gap) * 30) / 30, 3),
+                     # 🔴 **한 컷의 줄들은 클립을 나눠 쓴다** (2026-08-28 · ADR-0129).
+                     #    전에는 줄마다 «클립 끝에서 자기 길이만큼»을 떼서, 두 줄짜리 컷은
+                     #    같은 꼬리를 **두 번** 틀었다 — 사용자 「같은 장면이 2번 반복되는데」.
+                     #    실측(또읽 컷5): 줄1시작↔줄2시작 화면차 4.19(=같은 프레임)인데
+                     #    줄1끝↔줄2시작은 11.61 이었다. 줄 경계에서 영상이 되감긴 것이다.
+                     #    👉 컷 전체 길이를 알면 «컷의 창»을 잡고 줄마다 이어 붙일 수 있다.
+                     "cutSpan": 0.0, "cutOff": 0.0,
+                     # 🔴 `cuts[].clipTail` — **클립의 마지막 N초만** 쓰고 컷 길이에 맞춰
+                     #    늘인다 (2026-08-28 · ADR-0129). 왜 필요한가: 또읽어줘 컷9 는
+                     #    시작 그림이 «낮 우비+장화», 끝 그림이 «밤 잠옷»이라 Kling 이 그
+                     #    사이에서 **옷을 갈아입힌다**. 실측으로 모프는 4.0초쯤 끝난다 —
+                     #    그 뒤(잠옷 구간)만 쓰면 어긋남이 화면에 안 나온다.
+                     #    (근본 원인은 시작·끝 그림의 의상 불일치다. 화풍 짝 게이트는
+                     #     «렌더링 기법»만 보므로 이건 못 잡는다 — LESSONS 감이다.)
+                     "clipTail": float(c.get("clipTail") or 0),
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
                      "shiftY": int(c.get("shiftY") or 0),
                      "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
@@ -75,6 +95,37 @@ for name, key in (("land", "landSec"), ("cta", None)):
         continue
     sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
     rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3)})
+
+# 🔴 컷마다 «그 컷의 줄들이 쓰는 총 길이»와 «각 줄의 시작 오프셋»을 채운다.
+#    프레임 이름(f-{컷}-{줄})이 컷의 주소다 — rows 는 컷 경계를 안 들고 있다.
+import re as _re
+_byc = {}
+for _r in rows:
+    _m = _re.search(r"f-(\d+)-", str(_r.get("frame", "")))
+    if _m and _r.get("clip"):
+        _byc.setdefault(_m.group(1), []).append(_r)
+# 🔴 **편에 따라 되감김이 더 나은 경우가 있다** (2026-08-28 사용자 판정).
+#    또읽어줘 컷5(엄마가 놀라 돌아보는 컷)는 이어 붙이는 쪽이 맞았지만, 안가면안돼는
+#    「오히려 더 이상해져서」 옛 동작을 유지하기로 했다. 편마다 컷 길이·움직임 배치가
+#    달라 한쪽이 항상 옳지 않다 — **기본은 이어 붙이기**(새 동작)이고,
+#    `meta.lineClip: "tail"` 이면 줄마다 클립 꼬리를 다시 쓴다(옛 동작).
+#    🔴 **컷 단위가 먼저다** (`cuts[].lineClip`). 또읽어줘 컷9 는 이어 붙이자 아이 옷이
+#    바뀌는 게 드러났다(앞부분 노란 우비+빨간 장화 → 뒤 잠옷). 되감기면 앞 절반이 안
+#    보여서 그 어긋남이 가려진다 — 사용자 판정: 「빨강 장화 입은 부분 안 보이도록
+#    여기서는 되감기 허용할게」. 컷5(이어 붙이는 쪽이 나은 컷)는 그대로 둔다.
+_flow = str((sb.get("meta") or {}).get("lineClip") or "").strip()
+_cut_flow = {str(c.get("n")): str(c.get("lineClip") or "").strip()
+             for c in sb.get("cuts", [])}
+for _cn, _rs in _byc.items():
+    _f = _cut_flow.get(_cn) or _flow          # 컷이 안 적었으면 편의 값
+    if _f == "tail":
+        continue                              # 옛 동작 — 줄마다 클립 꼬리를 다시 쓴다
+    _tot = sum(float(x["sec"]) for x in _rs)
+    _acc = 0.0
+    for x in _rs:
+        x["cutSpan"] = round(_tot, 3)
+        x["cutOff"] = round(_acc, 3)
+        _acc += float(x["sec"])
 
 (w / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
 print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
@@ -91,6 +142,15 @@ THUMB_FRAMES=12
 #    ⚠️ 이 편 사용자는 정지 이미지 편에서 「모션이 어지럽다」로 한 번 반려했다 —
 #    클립은 이미 움직이므로 다른 자리지만, 값을 올릴 때 그 이력을 본다.
 PUSH="${LT_CLIP_PUSH:-0}"
+# 🔴 움직임 측정에는 **numpy/PIL 있는 파이썬**이 필요하다. 기본 python3 에는 없어서
+#    처음 판에서 측정이 조용히 «0» 으로 떨어졌다 — 안 터지고 기능만 죽는 그 자리다
+#    (CLAUDE.md §9). 못 찾으면 측정을 건너뛰되 **말은 한다.**
+MPY=""
+for _c in ~/opt/anaconda3/bin/python3 /opt/homebrew/bin/python3 python3; do
+  command -v "$_c" >/dev/null 2>&1 || [ -x "$_c" ] || continue
+  "$_c" -c 'import numpy, PIL' >/dev/null 2>&1 && { MPY="$_c"; break; }
+done
+[ -n "$MPY" ] || echo "  ⚠️ numpy/PIL 파이썬이 없어 «정지 클립» 측정을 건너뜁니다"
 # 🔴 **대본이 스위치다 — 파일이 아니다** (2026-08-27 실측). 전에는 «f-ttlband.png 가
 #    있으면 얹는다»였는데, `meta.thumbBand` 를 뺀 뒤에도 낡은 파일이 남아 첫 0.4초에
 #    큰 띠가 얹혔다 — 사용자가 「띠가 켜졌다가 작아진다」로 잡았다. 파일 존재를
@@ -102,10 +162,18 @@ print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1 if r.get('barsIn') else 0)")"
+print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
+      1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
+      r.get('clipTail') or 0)")"
   OUT="$W/seg-$(printf %02d "$i").mp4"
+  # 🔴 **프레임 수를 못박는다** (2026-08-28 · ADR-0129). `-t $SEC` 만으로는 길이가 안
+  #    맞는다 — **클립이 24fps 인데 출력은 30fps** 라 소스에서 읽히는 프레임 수가
+  #    1/24 격자로 반올림되고, 30fps 로 펴면서 조각마다 반 프레임쯤 길어진다.
+  #    소리는 정확한 초라서 그 차이가 그대로 쌓인다 — 실측 끝에서 **+0.37초**.
+  #    출력 프레임 수를 직접 주면 조각 길이가 계약값과 1프레임도 안 어긋난다.
+  NFR=$(python3 -c "print(max(1, round(float('$SEC')*30)))")
   # 🔴 장면 컷에 클립이 없으면 **소리 내고 죽는다** (2026-08-28 실측 · CLAUDE.md §9).
   #    전에는 조용히 검은 화면으로 넘어가 exit 0 이었다 — 두 편이 자막만 뜬 채 40초
   #    검정으로 나갔고 3점 표본에서야 잡혔다. gen-clips 는 cutN.raw.mp4 를 내므로
@@ -123,7 +191,73 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    🔴 클립을 다시 굽지 않고 합성에서 푼다(0원). 재생성은 프레이밍 자체가
     #    틀렸을 때만 한다.
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
-    SS=$(python3 -c "print(max(0.0, $CLEN - $SEC))")
+    # 컷의 창 = 클립 끝에서 «컷 전체»만큼 (끝이 클립 끝에 붙는다 — «사건 후» 프레임이
+    # 컷의 마지막이어야 한다는 규약 그대로). 그 안에서 이 줄의 자리로 이어 간다.
+    SS=$(python3 -c "
+span = float('$CUTSPAN') or float('$SEC')
+print(max(0.0, $CLEN - span + float('$CUTOFF')))")
+    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 늘인다** — 앞부분(옷이 다른 구간)을 안 쓴다
+    SLOWFC=""
+    if python3 -c "exit(0 if float('$CLIPTAIL') > 0 else 1)"; then
+      SS=$(python3 -c "print(max(0.0, $CLEN - float('$CLIPTAIL')))")
+      SLOWFC=",setpts=PTS*$(python3 -c "print(f\"{float('$SEC')/float('$CLIPTAIL'):.4f}\")")"
+      echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초만 써서 ${SEC}초로 늘입니다"
+    fi
+    # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
+    #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
+    #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —
+    #    다른 컷은 2.4~7.7 이었다. 즉 «느낌»이 아니라 계기로도 제일 안 움직였다.
+    #    🔴 재생성이 정답이지만 클립 1개가 7.5크레딧이고 잔액이 0.23 이었다. 그리고
+    #    재생성해도 **다음 편에서 또 난다** — Kling 은 컷마다 움직임 양을 다시 굴린다.
+    #    👉 우리가 쓰는 «그 구간»을 재서, 문턱 아래면 아주 느린 푸시인을 건다.
+    #    전역 손잡이(LT_CLIP_PUSH)와 대본(cuts[].push)이 있으면 그쪽이 이긴다.
+    #    ⚠️ 값은 일부러 작다(3.5%) — 이 사용자는 정지 이미지 편에서 「모션이 어지럽다」로
+    #    한 번 반려했다. 목적은 «연출»이 아니라 «얼어붙지 않게» 하는 것이다.
+    CUTPUSH="$PUSH"
+    if python3 -c "exit(0 if float('$PUSH') <= 0 else 1)"; then
+      CUTPUSH=$([ -n "$MPY" ] && W="$W" "$MPY" - "$CLIP" "$SS" "$SEC" "$DIR" "$i" <<'PYMOTION'
+import json, subprocess, sys, glob, os, tempfile, re
+clip, ss, sec, d, idx = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4], int(sys.argv[5])
+# 대본이 이 컷에 값을 적어 뒀으면 그게 이긴다
+try:
+    rows = json.load(open(f"{os.environ.get('W','')}/rows.json", encoding="utf-8"))
+except Exception:
+    rows = []
+cutn = None
+if idx < len(rows):
+    m = re.search(r"f-(\d+)-", str(rows[idx].get("frame", "")))
+    cutn = int(m.group(1)) if m else None
+try:
+    sb = json.load(open(f"{d}/storyboard.json", encoding="utf-8"))
+    for c in sb.get("cuts", []):
+        if c.get("n") == cutn and c.get("push") is not None:
+            print(f"{float(c['push']):.4f}"); raise SystemExit
+except SystemExit:
+    raise
+except Exception:
+    pass
+STILL, PUSH_FOR_STILL = 2.2, 0.035      # 문턱·기본값 — 위 실측에서 나왔다
+try:
+    import numpy as np
+    from PIL import Image
+except Exception:
+    print("0"); raise SystemExit
+with tempfile.TemporaryDirectory() as td:
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ss:.3f}", "-t", f"{sec:.3f}",
+                    "-i", clip, "-vf", "fps=4,scale=240:-2", f"{td}/%03d.png"], check=True)
+    fs = sorted(glob.glob(f"{td}/*.png"))
+    if len(fs) < 3:
+        print("0"); raise SystemExit
+    a = [np.asarray(Image.open(f).convert("L"), dtype=float) for f in fs]
+    mv = float(np.mean([np.abs(a[i] - a[i - 1]).mean() for i in range(1, len(a))]))
+print(f"{PUSH_FOR_STILL:.4f}" if mv < STILL else "0")
+PYMOTION
+)
+      CUTPUSH="${CUTPUSH:-0}"
+      if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
+        echo "  · 조각 $i: 움직임이 적어 푸시인 $(python3 -c "print(f'{float(\"$CUTPUSH\")*100:.1f}%')") 를 겁니다"
+      fi
+    fi
     # 🔴 **썸네일 띠** — 맨 앞 조각의 첫 THUMB_FRAMES 프레임에 «띠만 높인 같은 화면»을 얹는다.
     #    v1(compose-reel.sh)에 있던 걸 **v2 로 포팅**한다 (2026-08-27). 그 전까지 v2 로
     #    합성한 편은 `f-ttlband.png` 를 굽고도 아무도 안 얹어 **조용히 빠져 있었다** —
@@ -132,13 +266,15 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0, 1
     #    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(prepend-cover.sh 실측).
     # 밀기 — 2배로 키워 zoompan 을 돌리고 다시 1080x1920 으로 낸다(계단 방지)
     PUSHFC=""
-    if python3 -c "exit(0 if float('$PUSH') > 0 else 1)"; then
-      PZ=$(python3 -c "
-import math
-sec=float('$SEC'); n=max(1,int(round(sec*30)))
-print(f\"{float('$PUSH')/n:.6f}\")")
-      PMAX=$(python3 -c "print(f\"{1+float('$PUSH'):.4f}\")")
-      PUSHFC=",scale=2160:3840,zoompan=z='min(zoom+${PZ},${PMAX})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920,setsar=1"
+    if python3 -c "exit(0 if float('$CUTPUSH') > 0 else 1)"; then
+      # 🔴 **zoompan 을 쓰지 않는다** (2026-08-28 실측 · 사용자 「자막과 영상이 매핑이
+      #    안 되는 경우가 있어」). zoompan 은 기본 25fps 로 **다시 타이밍을 잡는다** —
+      #    30fps 소스 2.633초가 **2.466초**로 나왔다(6% 손실). 푸시가 걸린 컷마다 영상이
+      #    짧아져 뒤가 통째로 앞당겨졌고, 자막(영상에 구워진다)이 음성과 어긋났다.
+      #    `fps=30` 을 줘도 2.067초로 더 나빠졌다 — 이 필터는 길이를 보존하지 않는다.
+      #    👉 **crop 으로 민다.** 프레임을 새로 만들지 않고 매 프레임을 잘라 들어가므로
+      #    길이가 1프레임도 안 변한다(같은 조건 실측 2.633초 = 입력 그대로).
+      PUSHFC=",scale=2160:3840,crop=w='floor(2160/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':h='floor(3840/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':x='(in_w-out_w)/2':y='(in_h-out_h)/2',scale=1080:1920,setsar=1"
     fi
     TBFC=";[oa]null[o]"
     TBIN=()
@@ -150,8 +286,21 @@ print(f\"{float('$PUSH')/n:.6f}\")")
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
     ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
-      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${SLOWFC}${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
+      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
+    # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
+    #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
+    #    실제로 났다(zoompan 6% 손실). 안 터지고 조용히 틀리던 자리라 여기서 잡는다.
+    GOT=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" 2>/dev/null || echo 0)
+    # 🔴 **프레임으로 잰다** — 30fps 에서 길이는 1/30(0.033초) 단위로 양자화된다.
+    #    초로 ±2% 를 걸었더니 2.216초 기대에 2.266초(=68프레임)가 걸렸다 — 결함이 아니라
+    #    반올림이다. 잡으려는 건 zoompan 이 낸 6%(5프레임 이상) 급 어긋남이다.
+    python3 -c "
+import sys
+got, want = float('$GOT'), float('$SEC')
+sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
+      echo "❌ 조각 $i 길이가 어긋납니다: ${GOT}초 (기대 ${SEC}초) — 자막과 음성이 밀립니다" >&2
+      exit 1; }
   else
     # 연구 카드·착지·CTA — 꽉 찬 판을 그대로 세운다
     # 🔴 **선생님 입 모션** (2026-08-22 사용자 지시 「입이 움직이는 것처럼 진짜 말하는 것처럼」).
@@ -188,11 +337,11 @@ $BFC\
 [$BSRC][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
 [m1][2:v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
 [m2][3:v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
-        -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+        -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     else
     ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
       "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[o]" \
-      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$OUT" >/dev/null 2>&1
+      -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     fi
   fi
   printf "  %s %s %.2fs\n" "$(printf %02d "$i")" "$KIND" "$SEC"
@@ -242,17 +391,33 @@ if [ -f "$SFXF" ]; then
   # 🔴 경계는 **컷**이 바뀔 때만이다 — 조각(rows)은 자막 «줄» 단위라 그대로 쓰면
   #    줄 바뀔 때마다 울린다(첫 합성 실측 22곳 — 1.8초마다 띵). 프레임 이름의 컷 번호
   #    (f-N-i)로 가른다. 사용자 규격: «화면 전환 시» 1종 (ADR-0117).
+  # 🔴 **전환음이 안 나는 자리 셋** (2026-08-28 사용자 확정 · ADR-0129):
+  #      ① 훅 썸네일 다음 — 커버→본편 경계는 `prepend-cover.sh` 가 이미 깐다.
+  #         여기서 또 깔면 0.4초 사이에 두 번 울린다(커버 끝 + 본편 첫 경계).
+  #         👉 첫 경계는 건너뛴다.
+  #      ② CTA 바로 전 — 착지·CTA 는 «여운»이라 타격음이 그 위에 얹히면 끊긴다.
+  #      ③ 연구 선생님 낭독 «중» — 연구 구간은 카드 하나를 여러 줄로 읽는 한 호흡이다.
+  #         구간 안쪽 컷 경계에서 울리면 선생님 말이 토막 난다. 들어가는 경계
+  #         (장면→연구)는 화면이 실제로 바뀌므로 **남긴다**.
   DELAYS=$(python3 -c "
 import json, re
 rows=json.load(open('$W/rows.json'))
 def cid(r):
     m=re.search(r'f-(\d+)-', str(r.get('frame','')))
     return m.group(1) if m else str(r.get('frame',''))
-t=0.0; out=[]
+t=0.0; out=[]; first=True
 for i, r in enumerate(rows[:-1]):
     t+=float(r['sec'])
-    if cid(rows[i+1]) != cid(r):
-        out.append(str(int(round(t*1000))))
+    nxt=rows[i+1]
+    if cid(nxt) == cid(r):
+        continue                      # 같은 컷 안 — 줄만 바뀐다
+    if first:
+        first=False; continue         # ① 훅 다음 (커버 전환음과 겹친다)
+    if nxt.get('kind') == 'card':
+        continue                      # ② CTA·착지 바로 전
+    if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
+        continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
+    out.append(str(int(round(t*1000))))
 print(' '.join(out))")
   if [ -n "$DELAYS" ]; then
     NB=0; FC=""; MIXIN="[0:a]"

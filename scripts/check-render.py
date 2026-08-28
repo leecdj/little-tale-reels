@@ -100,7 +100,13 @@ CAP_X = (86, 993)
 # 🔴 T11 v2 실측 (2026-08-19 · 배지 → 텍스트+외곽선 + 크기 5→5.8cqw).
 #    박스가 사라져 «잉크»를 잰다: 1줄 잉크 57~61px · 아랫변 1458~1460 (14장 실측).
 #    2줄이면 줄간(5.8cqw×1.34≈84px)이 더해져 ≈145px — 상한 110 이 그 사이를 가른다.
-CAP_BOTTOM = 1363   # 🔴 1459 → 1363 (2026-08-24 · ADR-0051). 자막 bottom 23%→28% = 96px 위로
+# 🔴 **연기 자막이 «형광펜»으로 바뀌었다** (2026-08-28 사용자 확정 B안 · ADR-0129).
+#    `.frame.s:not(.rc) .cap` = 흰 상자 + 네이비 글자 + bottom 19%. 재는 대상이
+#    «잉크»에서 **«상자»**로 바뀌었고 자리도 내려갔다 — 상수 넷이 같이 움직인다.
+#    실측(안가면안돼 16장): 아랫변 **1547 고정** · 1줄 91px · 2줄 198~199px · x 113~966.
+#    🔴 **선생님 자막(.rc)은 한 글자도 안 바뀌었다** (같은 지시: 「선생님 자막은 그대로」).
+#    그래서 상수를 종류별로 가른다 — 옛 값은 전부 `_RC` 쪽에 그대로 남는다.
+CAP_BOTTOM = 1547   # 연기 자막 (형광펜 · bottom 19%)
 # 🔴 **연구 프레임의 자막은 더 아래다** — 병합 해결 (2026-08-25).
 #    main 이 `.cap{bottom:23%→28%}` 로 이야기 자막을 올리면서 CAP_BOTTOM 을 1459→1363 으로
 #    내렸는데, 브랜치에만 있던 이 상수를 같이 안 가져갔다.
@@ -109,14 +115,16 @@ CAP_BOTTOM = 1363   # 🔴 1459 → 1363 (2026-08-24 · ADR-0051). 자막 bottom
 #    브랜치 값 1611 과 맞는다. 연구 카드가 차지한 자리를 비켜주려고 그렇게 설계됐다(ADR-0043).
 CAP_BOTTOM_RC = 1611
 # 🔴 T11 v3 (2026-08-21 C안): 폰트 5.8→7.4cqw — 한 줄 높이 59→75, 1·2줄 경계 110→140.
-CAP_H1 = 75
+CAP_H1 = 91          # 연기 자막 — 형광펜 상자 높이(실측 91). 잉크만 재던 시절은 75 였다
+CAP_H1_RC = 75       # 선생님 자막 — 예전 그대로(잉크)
 # 🔴 8 → 12 (2026-08-25 실측). 잉크 아랫변은 글리프 받침에 따라 흔들린다 —
 #    같은 편 33프레임에서 1358~1372(14px 폭). ±8 은 「요」 받침류에서 1~9px 차로
 #    멀쩡한 자막을 반려했다(f-8-0 · f-11-0). 박스는 고정이고 잉크만 흔들리는 것이라
 #    문턱을 실측 폭 바로 위로 올린다. «자막 밑 딴 것» 검출은 12px 로도 충분하다 —
 #    스티커·워터마크는 수십 px 아래에 앉는다.
 CAP_TOL = 12          # 반올림·안티에일리어싱 여유
-CAP_H_MAX = 140      # 1줄(≈75) 과 2줄(≈185) 사이 — 넘으면 자막이 줄바꿈됐다 (T11 v3)
+CAP_H_MAX = 145      # 연기: 1줄(91) 과 2줄(199) 사이 — 넘으면 세 줄이다
+CAP_H_MAX_RC = 140   # 선생님: 1줄(75) 과 2줄(≈185) 사이 (T11 v3 · 그대로)
 # 🔴 자막 강조 코랄 (ADR-0034 ④ · T11 부분 개방). `--accent` hsl(12 80% 62%) = #EC7051.
 #    R11-11 이 «강조 픽셀이 자막 밴드 안에 있나»를 본다 — 기존 픽셀 게이트는
 #    「알파가 밴드 밖으로 나가나」만 봐서 **색 변화는 안 걸린다**.
@@ -124,7 +132,11 @@ EMPH_RGB = (0xEC, 0x70, 0x51)
 EMPH_TOL = 45
 # 자막은 아랫변이 고정이고 **위로만** 자란다(3줄이어도 y1200). 이 선보다 위에 그려진 것은
 # 자막이 길어진 게 아니라 **다른 요소**다 — 말풍선(상단 9%)·스크림·스티커가 여기서 갈린다.
-CAP_TOP_MIN = 1104   # 🔴 1200 → 1104 — CAP_BOTTOM 과 같은 96px 만큼 따라 올라간다
+# 🔴 아랫변이 184px 내려갔으므로 이 선도 같이 내려간다 (2026-08-28). 안 내리면 y1200
+#    근처에 뜬 딴 요소가 «자막»으로 접혀 검출이 죽는다. 2줄 자막 윗변 실측 1350 이라
+#    1288 은 62px 여유다. 3줄이면 이 선 위로 올라가지만, 3줄은 CAP_H_MAX 가 먼저 막는다.
+CAP_TOP_MIN = 1288      # 연기 자막
+CAP_TOP_MIN_RC = 1104   # 선생님 자막 — 예전 그대로
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
 # ══ 제목 띠 — 고정 제목 `.ttl` (2026-08-17) ═════════════════════════════
@@ -987,16 +999,18 @@ def check_reel(folder):
         #    자막은 언제나 마지막 덩어리들이므로, 제목·가운데판·배지 뒤의 것을 하나로 본다.
         _head = (2 if ((p in rcard_frames) or _frame_want(p) == 3) else 1) + (1 if p in badge_frames else 0)
         _rest = bands[_head:]
-        _cap = [b for b in _rest if b[0] >= CAP_TOP_MIN]
+        # 🔴 자막 종류마다 선이 다르다 (ADR-0129) — 연기 자막은 형광펜으로 184px 내려갔다
+        _top_min = CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN
+        _cap = [b for b in _rest if b[0] >= _top_min]
         if len(_cap) > 1:
-            bands = bands[:_head] + [b for b in _rest if b[0] < CAP_TOP_MIN] \
+            bands = bands[:_head] + [b for b in _rest if b[0] < _top_min] \
                     + [(_cap[0][0], _cap[-1][1])]
 
         if len(bands) == 1:
             b0, b1 = bands[0]
             if p in TITLELESS_FRAMES:
                 continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
-            if b0 >= CAP_TOP_MIN:
+            if b0 >= (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN):
                 fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
                              f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 들어온 "
                              f"시청자에게 이게 유일한 「지금 뭘 보나」다 (2026-08-17)")
@@ -1114,7 +1128,7 @@ def check_reel(folder):
         # 🔴 연구 배지의 숫자도 코랄(<b>)이다 — 배지 프레임에서는 배지 존(자막 밴드 바로
         #    위 ~ CAP_TOP_MIN)을 뺀다 (2026-08-21 실측: «268» y1311~1333 이 8px 걸렸다).
         if p in badge_frames:
-            emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False
+            emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False   # 연기 자막 밴드 위
         # 🔴 연구 티저의 «?» 도 코랄이다 (2026-08-24 · ADR-0048 §3) — 세 번째로 같은 자리다
         #    (리스트 판 `.now` · 연구 배지 숫자 · 이제 티저). 상수 밴드가 아니라 **이 프레임에서
         #    실제로 잰 티저 줄**을 뺀다 — CSS 를 옮겨도 안 깨진다.
@@ -1138,7 +1152,7 @@ def check_reel(folder):
         #    #16 머지로 main 에 자리잡았다. 막대 차오름 프레임(ADR-0065)도 `rcard_frames`
         #    에 있어 같이 면제된다: 막대 자체가 코랄이라 없으면 세 장이 통째로 반려된다(실측).
         if p in rcard_frames:
-            emph[0:CAP_BOTTOM_RC - CAP_H_MAX, :] = False
+            emph[0:CAP_BOTTOM_RC - CAP_H_MAX_RC, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
@@ -1225,11 +1239,13 @@ def check_reel(folder):
             continue
 
         # R11-3. 위치·폭은 맞다 — 이제 두 줄로 자랐는지 본다 (공백이 있으면 이쪽으로 터진다)
-        if h > CAP_H_MAX:
-            fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {CAP_H1}px 다 "
+        _h1 = CAP_H1_RC if p in rcard_frames else CAP_H1
+        _hmax = CAP_H_MAX_RC if p in rcard_frames else CAP_H_MAX
+        if h > _hmax:
+            fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {_h1}px 다 "
                          f"(글자수를 줄여라 · check-storyboard.py CAP_MAX)")
-        elif abs(h - CAP_H1) > CAP_TOL:
-            warns.append(f"R11-3 박스 높이 {h}px ({p}) — 규격 {CAP_H1}px 와 다르다. "
+        elif abs(h - _h1) > CAP_TOL:
+            warns.append(f"R11-3 박스 높이 {h}px ({p}) — 규격 {_h1}px 와 다르다. "
                          f"reel-frame.css 의 .cap 을 고쳤다면 이 스크립트 상수도 같이 고칠 것")
 
         # R11-4. T11 v2 — 잉크가 «흰 채움 + 잉크색 외곽선» 두 색인가 (2026-08-19).

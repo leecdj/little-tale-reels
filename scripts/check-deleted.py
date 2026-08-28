@@ -242,11 +242,34 @@ def main():
         return 0
 
     fails, checked = [], 0
+    live_seen = live_found = 0                       # 앵커 — 아래 🔴 참고
+    verdicts = []
     for pl, per_win in zip(plates, hit_lists):
         best = min(per_win, key=len)                 # 가장 «적게 맞는» 창이 판을 가른다
         if len(best) > n * GIVE_UP:
             skipped.append(pl["label"])              # 못 가르는 판 — 모른다고 말한다
             continue
+        if not pl["gone"]:
+            live_seen += 1
+            live_found += 1 if best else 0
+        verdicts.append((pl, best))
+
+    # 🔴 **앵커 — «없음»이 «지웠다»라는 보장은 판이 이 마스터의 것일 때만 성립한다**
+    #    (2026-08-27 실측 · 친구가안놀아준대). 그 편은 살린 컷 9개가 **전부** 마스터에
+    #    없다고 나왔다 — 최소 MAD 가 68~107 로 «닮은 구석이 없는» 수준이었다. 원인은
+    #    삭제가 아니라 **frames/ 와 reel.mp4 가 서로 다른 판**이라는 것이다(마스터의
+    #    제목이 판보다 크고 낮다 — 커버 제목 규격이 바뀐 뒤 한쪽만 다시 구웠다).
+    #    그런데 그 상태에서 covov 도 «없음 ✓» 으로 나왔다. **거짓 통과다** — 이 검사가
+    #    낼 수 있는 제일 나쁜 답이다. 삭제 게이트가 «안 지웠는데 지웠다»고 말하는 것.
+    # 👉 살린 컷이 하나도 안 잡히면 이 폴더의 판은 이 마스터의 것이 아니다.
+    #    그때는 «없음»을 통과로 읽지 않는다 — 판정 자체를 무효로 돌린다.
+    #    표본이 **둘 이상**일 때만 이 판정을 낸다 — 살린 컷이 하나뿐인데 그게 없으면
+    #    «과삭제»와 «판이 다르다»가 구분이 안 된다. 그때는 아래 과삭제 문구가
+    #    두 가능성을 다 말하므로 그쪽이 정직하다.
+    incoherent = live_seen >= 2 and live_found == 0
+    for pl, best in verdicts:
+        if incoherent and pl["gone"]:
+            continue                                 # 무효 — 아래에서 통째로 보고한다
         checked += 1
         if pl["gone"] and best:
             at = ", ".join(f"{f}({f/fps:.2f}초)" for f in best[:6])
@@ -261,6 +284,15 @@ def main():
     if skipped:
         print(f"   🔺 대조 불가 {len(skipped)}건 (판을 가를 창이 없음) — "
               f"{', '.join(skipped[:3])}{' 외' if len(skipped) > 3 else ''}")
+    if incoherent:
+        print(f"   ❌ **frames/ 와 reel.mp4 가 서로 다른 판입니다** — 살린 컷 {live_seen}개가 "
+              f"마스터에 하나도 없습니다")
+        print("      한쪽만 다시 구운 폴더입니다. 이 상태에서는 «지웠나»를 판정할 수 없어 "
+              "삭제 판정을 **무효로 돌렸습니다**")
+        print("      («없음»이 «지웠다»가 되려면 판이 이 마스터의 것이어야 합니다)")
+        print(f"      → 어느 쪽이 최신인지 먼저 가르세요: ls -la {D}/frames | head · "
+              f"ffprobe {D}/reel.mp4")
+        return 1
     if fails:
         print(f"   ❌ 삭제가 실물에 반영되지 않았습니다 ({len(fails)}건)")
         for label, what, why in fails:

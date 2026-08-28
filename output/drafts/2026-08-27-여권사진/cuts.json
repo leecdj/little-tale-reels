@@ -21,7 +21,19 @@
     "fps": 30,
     "w": 1080,
     "h": 1920,
-    "note": "1:1 실측 이식 — 컷 경계는 scripts/analyze-reel.sh 값 그대로다. 표준 릴스 파이프라인(storyboard.json)을 타지 않는다."
+    "note": "1:1 실측 이식 — 컷 경계는 scripts/analyze-reel.sh 값 그대로다. 표준 릴스 파이프라인(storyboard.json)을 타지 않는다.",
+    "sound": {
+      "design": "앞은 «현실의 소음», 뒤는 «반격의 비트». 9.80초에 음악이 들어오는 그 순간이 전환점이다. 그 전에는 음악을 깔지 않는다 — 원본 스펙트로그램이 정확히 그렇게 되어 있다.",
+      "music": {
+        "in": 9.8,
+        "out": 15.1,
+        "gain": -14.0,
+        "src_ss": 9.0,
+        "fade_in": 0.25,
+        "fade_out": 0.35,
+        "prompt": "Instrumental only, no vocals, no lyrics, no voices. A short confident strut — the sound of someone fixing their face and walking back in like they own the place. Upbeat 118 BPM. Finger-snaps and a tight kick-and-clap groove, muted funk guitar stabs, a warm walking bassline, glossy marimba on the offbeats. Playful and self-assured, never smug, never dramatic. Bright and clean, mixed light in the midrange. Starts already in the groove — no long intro, no build-up."
+      }
+    }
   },
   "cast": {
     "엄마": "주인공. 현실 = 헝클어진 쪽머리 + 구겨진 노란 가디건. 여권 사진 = 정갈한 갈색 웨이브 + 여민 노란 가디건 + 민트 원피스 (= 우리 캐릭터 시트 그대로)",
@@ -40,11 +52,21 @@
       "sfx": [
         {
           "t": 0.1,
-          "what": "공항 앰비언스 (안내방송 · 웅성거림)"
+          "what": "공항 앰비언스 (안내방송 · 웅성거림)",
+          "stem": "airport-amb",
+          "gain": -28.0,
+          "label": "공항앰비언스"
         },
         {
           "t": 0.35,
-          "what": "하품 숨소리"
+          "what": "하품 숨소리",
+          "stem": "yawn-tts.mp3",
+          "gain": -10.0,
+          "label": "하품",
+          "trim": [
+            0.2,
+            1.7
+          ]
         }
       ],
       "motion": "A tired mother stands at an airport counter holding her baby. ONLY her mouth opens slowly into one huge yawn while her eyes squeeze shut, and her free hand drifts up toward her mouth too late. Her feet and shoulders stay planted. She does NOT walk away, does NOT turn around. The baby on her hip stays still and awake. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
@@ -65,15 +87,24 @@
       "sfx": [
         {
           "t": 1.5,
-          "what": "여권이 카운터에 놓이는 툭"
+          "what": "여권이 카운터에 놓이는 툭",
+          "stem": "book-drop",
+          "gain": -12.0,
+          "label": "여권놓음"
         },
         {
           "t": 2.05,
-          "what": "종이 넘김"
+          "what": "종이 넘김",
+          "stem": "paper-flip",
+          "gain": -13.0,
+          "label": "종이넘김"
         },
         {
           "t": 2.25,
-          "what": "🔴 반짝 — 사진 리빌 강조음"
+          "what": "🔴 반짝 — 사진 리빌 강조음",
+          "stem": "sparkle",
+          "gain": -11.0,
+          "label": "사진리빌반짝"
         }
       ],
       "motion": "Two hands on a counter open a closed navy passport booklet, and the page turns over to reveal a portrait photograph on the right page. The motion is only the cover and page opening. No faces enter the frame. The passport does NOT slide or spin. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
@@ -93,11 +124,21 @@
       "emotion": "의심",
       "sfx": [
         {
-          "t": 3.2,
-          "what": "시선 이동 «휙» ×2 (3.20 · 3.95)"
+          "t": 3.17,
+          "what": "시선 이동 «휙» 첫 번째 — 사진을 본다",
+          "stem": "whoosh",
+          "gain": -15.0,
+          "label": "시선휙1"
         },
         {
-          "t": 4.8,
+          "t": 3.92,
+          "what": "시선 이동 «휙» 두 번째 — 고개를 든다",
+          "stem": "whoosh",
+          "gain": -17.0,
+          "label": "시선휙2"
+        },
+        {
+          "t": 4.77,
           "what": "정적 — 앰비언스만"
         }
       ],
@@ -118,12 +159,18 @@
       "emotion": "민망",
       "sfx": [
         {
-          "t": 6.25,
-          "what": "🔴 «띵» 얼어붙는 포인트음"
+          "t": 6.21,
+          "what": "🔴 «띵» 얼어붙는 포인트음",
+          "stem": "ding",
+          "gain": -12.0,
+          "label": "얼어붙는띵"
         },
         {
-          "t": 7.1,
-          "what": "아기 옹알이 한 음절"
+          "t": 7.06,
+          "what": "아기 옹알이 한 음절",
+          "stem": "babble-tts.mp3",
+          "gain": -15.0,
+          "label": "아기옹알이"
         }
       ],
       "motion": "A mother holding a baby reacts: her eyes stretch wide open and slide sideways, her lips squeeze into a small tight pout, and her shoulders lift toward her ears. At the same time the baby's mouth opens into a big delighted grin and both little fists come up. Neither of them moves from the spot. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
@@ -143,12 +190,18 @@
       "emotion": "어색",
       "sfx": [
         {
-          "t": 7.7,
-          "what": "귀뚜라미 / 정적 강조 (한 번만)"
+          "t": 7.63,
+          "what": "귀뚜라미 / 정적 강조 (한 번만)",
+          "stem": "cricket",
+          "gain": -20.0,
+          "label": "정적귀뚜라미"
         },
         {
-          "t": 8.9,
-          "what": "벽시계 초침"
+          "t": 8.83,
+          "what": "벽시계 초침",
+          "stem": "clock-tick",
+          "gain": -21.0,
+          "label": "시계초침"
         }
       ],
       "motion": "A mother and an officer face each other across a counter and almost nothing happens. She slowly turns her face away and down, and one hand comes up to touch the loose hair at her temple. ONLY her head and that one hand move. The officer stays completely motionless. Nobody walks. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
@@ -168,24 +221,36 @@
       "emotion": "결심",
       "sfx": [
         {
-          "t": 9.4,
-          "what": "가방 지퍼 · 뒤지는 소리"
+          "t": 9.3,
+          "what": "가방 지퍼 · 뒤지는 소리",
+          "stem": "rummage",
+          "gain": -15.0,
+          "label": "가방뒤짐"
         },
         {
-          "t": 9.9,
+          "t": 9.8,
           "what": "🔴 여기서 비트 있는 음악 시작 (~120BPM)"
         },
         {
-          "t": 10.4,
-          "what": "립스틱 뚜껑 «딸깍»"
+          "t": 10.3,
+          "what": "립스틱 뚜껑 «딸깍»",
+          "stem": "cap-click",
+          "gain": -13.0,
+          "label": "립스틱딸깍"
         },
         {
-          "t": 11.9,
-          "what": "마스카라 «싹싹»"
+          "t": 11.8,
+          "what": "마스카라 «싹싹»",
+          "stem": "brush",
+          "gain": -15.0,
+          "label": "마스카라"
         },
         {
-          "t": 13.4,
-          "what": "머리 푸는 «후욱»"
+          "t": 13.3,
+          "what": "머리 푸는 «후욱»",
+          "stem": "hair-swish",
+          "gain": -14.0,
+          "label": "머리푸는소리"
         }
       ],
       "motion": "A mother pulls her arm out of an open handbag and does her make-up at the counter without putting the sleeping baby down: she brings a lipstick up to her mouth and paints her lips, then lifts a mascara wand to her lashes, then reaches up and shakes her hair loose from its bun so it falls around her shoulders. Continuous, purposeful, one action flowing into the next. Her feet stay planted and she never turns around. The baby stays asleep on her shoulder the whole time. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
@@ -205,8 +270,11 @@
       "emotion": "당당",
       "sfx": [
         {
-          "t": 14.43,
-          "what": "🔴 «샤랄랑» 반짝임 + 음악 뚝 (한 박 정적)"
+          "t": 14.33,
+          "what": "🔴 «샤랄랑» 반짝임 + 음악 뚝 (한 박 정적)",
+          "stem": "sparkle",
+          "gain": -10.0,
+          "label": "변신샤랄랑"
         }
       ],
       "motion": "A woman with her hair down slowly lifts her chin and a bright closed-lip smile spreads across her face, her eyes coming up to look straight forward. ONLY her head and her expression move. The sleeping baby against her does not move. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
@@ -222,27 +290,36 @@
       "end": 18.03,
       "dur": 2.86,
       "beat": "인정",
-      "scene": "심사관 이중 확인 → 눈이 커진다 → 피식 웃는다 → 여권을 내민다",
+      "scene": "심사관 클로즈업. 뒤에는 익명 승객만. 이중 확인 → 눈이 커진다 → 피식 웃는다 → 여권을 내민다",
       "emotion": "항복",
       "sfx": [
         {
-          "t": 15.25,
-          "what": "«휙» 이중 확인"
+          "t": 15.1,
+          "what": "«휙» 이중 확인",
+          "stem": "whoosh",
+          "gain": -16.0,
+          "label": "이중확인휙"
         },
         {
-          "t": 16.45,
-          "what": "🔴 «띵» 납득음"
+          "t": 16.35,
+          "what": "🔴 «띵» 납득음",
+          "stem": "ding",
+          "gain": -12.0,
+          "label": "납득띵"
         },
         {
-          "t": 17.25,
-          "what": "여권 도장 «쿵»"
+          "t": 17.15,
+          "what": "여권 도장 «쿵»",
+          "stem": "stamp",
+          "gain": -10.0,
+          "label": "여권도장"
         }
       ],
       "motion": "An officer looks up from a passport: his eyes open wide, both eyebrows lift, and a small crooked closed-lip smile breaks across his face as he extends his arm and holds the closed passport out toward the camera. His body stays behind the counter and he does NOT stand up or turn around. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",
       "clip": {
-        "ss": 1.2,
+        "ss": 0.9,
         "rate": 1,
-        "why": "눈이 커지고 웃는 게 1.5초 이후다"
+        "why": "다시 구운 판(엄마 없는 배경). 내려다봄→고개 듦→눈 커짐→미소→내밂 이 0.9~3.8초에 다 들어온다"
       }
     },
     {
@@ -255,16 +332,25 @@
       "emotion": "승리",
       "sfx": [
         {
-          "t": 18.1,
-          "what": "여권 받는 «사락»"
+          "t": 18.0,
+          "what": "여권 받는 «사락»",
+          "stem": "paper-flip",
+          "gain": -15.0,
+          "label": "여권받음"
         },
         {
-          "t": 18.6,
-          "what": "캐리어 바퀴 구르는 소리 (끝까지)"
+          "t": 18.5,
+          "what": "캐리어 바퀴 구르는 소리 (끝까지)",
+          "stem": "suitcase-roll",
+          "gain": -14.0,
+          "label": "캐리어바퀴"
         },
         {
-          "t": 20.65,
-          "what": "🔴 마무리 «톡» + 음악 페이드아웃"
+          "t": 20.55,
+          "what": "🔴 마무리 «톡» + 음악 페이드아웃",
+          "stem": "pop",
+          "gain": -11.0,
+          "label": "마무리톡"
         }
       ],
       "motion": "A woman wheeling a suitcase with a sleeping baby on her shoulder walks slowly away from the camera deeper into the hall, and as she goes she turns her head back over her shoulder and a small smug closed-lip smile appears. She keeps walking away the whole time — she never comes back toward the camera and never stops. Camera completely still, no zoom, no pan, no dolly, no shake. Very subtle motion. The room, the light and the framing do not change. Keep every person exactly as in the reference images — same face, same hair, same clothes. Nobody spins, nobody turns around, nobody walks out of frame unless told to. No text appears.",

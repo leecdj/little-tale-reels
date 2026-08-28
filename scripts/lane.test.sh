@@ -18,8 +18,16 @@ echo "▶ 겹침 판정"
 # 지금 열린 브랜치 둘을 레인으로 세우고, 실제 겹치는 파일이 잡히는지 본다
 # 🔴 **diff 가 있는 브랜치만 고른다** — 커밋 0개인 브랜치를 고르면 핵심 검사(로케일)가
 #    조용히 건너뛰어진다. 「검사가 안 도는데 초록불」이 오늘 8건을 만든 그 모양이다.
+# 🔴 **현재 브랜치는 «남»이 될 수 없다.** `lane.sh check` 는 자기 레인을 일부러
+#    건너뛴다(lane.sh `check` 의 `[ "$br" = "$BR" ] && continue`). 표본에 섞이면 아래
+#    「남의 레인 파일이면 exit 4」가 rc=0 을 받는데, 그건 lane.sh 고장이 아니라
+#    **이 시험의 표본 고장**이다 — 가드를 못 믿게 만드는 쪽이라 더 나쁘다.
+#    실측 2026-08-28: 세션 브랜치(`claude/…`)가 커밋을 하나 갖는 순간 정렬상 맨 앞이라
+#    BRS[0] 이 됐고, 자기 파일을 「남의 레인」으로 물어 세 줄이 한꺼번에 깨졌다.
+CUR="$(git rev-parse --abbrev-ref HEAD)"
 BRS=()
 for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -v '^main$'); do
+  [ "$b" = "$CUR" ] && continue
   [ -n "$(git diff --name-only "origin/main...$b" 2>/dev/null | head -1)" ] && BRS+=("$b")
   [ "${#BRS[@]}" -ge 3 ] && break
 done
