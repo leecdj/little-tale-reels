@@ -83,11 +83,22 @@ def lines_of(cut):
 
 
 def gaps_of(folder):
-    """줄별 실측 쉼 (ADR-0057). 없으면 빈 표 — 그러면 상수 GAP 으로 떨어진다."""
+    """줄별 실측 쉼 (ADR-0057). 파일이 없으면(아직 안 구웠으면) 빈 표로 조용히
+    상수 GAP 에 떨어진다 — 정상 동작이다.
+
+    🔴 **파일이 있는데 못 읽으면 조용히 넘어가지 않는다** (2026-08-28 · 리뷰 F-작음).
+       CLAUDE.md §9 가 이름 붙인 사고(①) 가 바로 이 자리였다 — 쓰는 쪽이 사라져
+       읽는 쪽이 예외를 먹고 상수로 떨어졌는데 아무도 몰랐다. 이제 «깨진 원장을
+       삼키지 않는다»(speech-rate.py 의 measure() 와 같은 태도) — 파일이 있는데
+       파싱이 안 되면 stderr 에 적는다. 안 그러면 사다리가 **말없이** 바뀐다."""
+    p = os.path.join(folder, "voice", ".gaps.json")
+    if not os.path.exists(p):
+        return {}
     try:
-        return json.loads(open(os.path.join(folder, "voice", ".gaps.json"),
-                               encoding="utf-8").read())
-    except Exception:
+        return json.loads(open(p, encoding="utf-8").read())
+    except Exception as e:
+        print(f"   🔴 {p} 를 못 읽었습니다({e}) — 이 컷들의 쉼이 전부 상수 GAP={GAP}로 "
+              f"떨어집니다. 원장이 깨졌다면 고치고 다시 돌리세요", file=sys.stderr)
         return {}
 
 

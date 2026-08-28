@@ -60,7 +60,12 @@ PLAN = "clips/.plan.json"
 
 
 def ladder(need):
-    """필요초 → 굽을 정수초. 바닥 3(Kling 제약) · 천장 15(Kling 제약)."""
+    """필요초 → 굽을 정수초. 바닥 3(Kling 제약) · 천장 15(Kling 제약).
+
+    🔴 `round(need, 6)` 가 부동소수 오차를 이미 지운다 — 뒤의 `- 1e-9` 는 그 위에
+       얹은 여분일 뿐, 추가로 막아 주는 경계 사례가 없다(2026-08-28 리뷰 확인 ·
+       provable no-op). 그래도 최초 구현의 동작을 그대로 재현하려고 지우지 않았다 —
+       지워도 이 함수의 반환값은 한 값도 안 바뀐다."""
     d = max(CLIP_MIN, math.ceil(round(float(need), 6) - 1e-9))
     if d > CLIP_MAX:
         raise ValueError(f"{need}초는 Kling 상한 {CLIP_MAX}초를 넘는다 — 컷을 쪼개라")
@@ -97,44 +102,83 @@ def _speaker(cut, meta):
     return cut.get("speaker") or (meta or {}).get("speaker") or "child"
 
 
-def _voice_and_speed(speaker, folder):
+def _voice_and_speed(speaker, rate=1.0):
     """`brand/acting-map.json` 에서 보이스와 **실효속도**를 푼다.
-    실효속도 = 기준 SPEED × 역할 배수. `gen-voice-onetake.py` 의 `speed_of` 와 같은 식이다."""
+    실효속도 = 기준 SPEED × 역할 배수 × `cuts[].rate` — `speech-rate.py` 가 회귀표의
+    키로 쓰는 것과 같은 식이다(그 파일 48행 «키는 «실효속도»다» 참고).
+
+    🔴 `rate` 를 빼먹으면 예측이 어긋난다 (2026-08-28 · 리뷰 소음 항목). 실제 편
+       하나가 `cuts[].rate: 1.1` 을 쓴다 — 그 컷만 10% 빠르게 읽으라는 연출이고,
+       speech-rate.py 의 표는 그 배수까지 곱한 값을 키로 삼는다."""
+    base_speed = float(os.environ.get("SPEED", "1.25")) * float(rate or 1.0)
     try:
         vmap = json.load(open(os.path.join(os.path.dirname(ROOT), "brand", "acting-map.json"),
                               encoding="utf-8"))
     except Exception:
-        return None, float(os.environ.get("SPEED", "1.25"))
+        return None, round(base_speed, 4)
     voice = (vmap.get("voices") or {}).get(speaker)
     speeds = vmap.get("speeds") or {}
     mult = float(speeds.get(speaker, speeds.get("_default", 1.0)))
-    base_speed = float(os.environ.get("SPEED", "1.25"))
     return voice, round(base_speed * mult, 4)
 
 
-def slots_measured(folder, cut):
+class StaleVoiceError(Exception):
+    """voSec 이 지금 음성과 안 맞는다 — 음성을 다시 굽고 fit-to-voice 를 건너뛴 자리다
+    (2026-08-28 · 리뷰 F2). 돈이 나가는 자리라 build() 가 이걸 하드 실패로 바꾼다."""
+
+
+def slots_measured(folder, cut, gaps):
     """음성 실측에서 줄 자리를 낸다 — `fit-to-voice.py` 가 이미 `voSec` 에 써 뒀다.
-    없으면 그 자리에서 같은 함수로 다시 잰다(순서를 어겼을 때도 답이 갈리지 않게)."""
+
+    🔴 **voSec 을 무조건 믿지 않는다** (2026-08-28 · 리뷰 F2). mp3 가 있는 줄은
+       **항상 재실측**해서 voSec 과 대조한다. 안 그러면: 계획 → 음성 재녹음 →
+       `--check` 가 낡음(3)을 정확히 잡아도 → 사람이 `fit-to-voice.py` 를 건너뛰고
+       `plan-clips.py` 만 다시 돌리면 → 옛 voSec 이 그대로 살아남은 채 **새
+       voiceHash 가 찍혀** --check 가 «신선하다»고 거짓말한다. 구운 길이는 영영
+       옛 음성 것으로 남는다. 그래서 0.05초 넘게 갈리면 여기서 예외를 던져
+       build() 가 하드 실패시킨다 — 이 값은 조용히 넘어가면 안 된다.
+
+    `gaps` 는 `fit-to-voice.gaps_of(folder)` 를 **build() 가 컷 루프 밖에서 한 번만
+    읽어** 넘겨준다 — 안 그러면 컷마다·줄마다 `.gaps.json` 을 다시 읽는다."""
+    ls = lines_of(cut)
+    n_lines = max(1, len(ls))
     vs = cut.get("voSec")
-    n_lines = max(1, len(lines_of(cut)))
-    if isinstance(vs, list) and len(vs) == n_lines and all(
-            isinstance(x, (int, float)) for x in vs):
-        return [round(float(x), 2) for x in vs]
-    slots = [_ftv.slot_seconds(folder, cut["n"], i) for i in range(n_lines)]
-    if all(s is not None for s in slots):
-        return slots
-    # 🔴 음성도 voSec 도 없다 — 대본의 `sec` 을 줄 수로 나눠 쓴다. 이게 «조용히»
-    #    되면 안 되므로 말한다. gen-clips 는 어차피 `--check` 의 voiceHash 로 막히고,
-    #    음성을 구운 뒤 fit-to-voice → plan-clips 를 다시 돌리면 정확한 값이 들어온다.
-    even = round(max(_ftv.MIN_SLOT, float(cut.get("sec") or 0) / n_lines), 2)
-    print(f"   🔺 컷{cut['n']}: 음성이 없어 대본 sec 을 {n_lines}줄로 나눠 씁니다 "
-          f"({even}초/줄) — 음성을 구운 뒤 다시 돌리세요", file=sys.stderr)
-    return [s if s is not None else even for s in slots]
+    has_voSec = isinstance(vs, list) and len(vs) == n_lines and all(
+        isinstance(x, (int, float)) for x in vs)
+    measured = [_ftv.slot_seconds(folder, cut["n"], i, gaps) for i in range(n_lines)]
+
+    if has_voSec:
+        for i, (v, m) in enumerate(zip(vs, measured)):
+            if m is not None and abs(float(v) - m) > 0.05:
+                raise StaleVoiceError(
+                    f"컷{cut['n']}-{i}: 대본 voSec={float(v):.2f}초인데 지금 음성을 "
+                    f"재면 {m:.2f}초다 — 음성을 다시 구운 뒤 plan-clips 만 돌렸다. "
+                    f"`fit-to-voice.py {folder}` 를 먼저 돌리고 다시 시도하세요")
+        return [round(float(x), 2) for x in vs], False
+
+    if all(s is not None for s in measured):
+        return measured, False
+
+    # 🔴 음성이 없는 줄이 있다 — **형제 줄 평균**으로 채운다. `fit-to-voice.py` 와
+    #    같은 식이다(전에는 여기가 «대본 sec ÷ 줄수»를 따로 써서 같은 상황에 두
+    #    답이 나왔다 — 이 태스크가 없애려던 그 병이다). 형제도 하나도 없으면
+    #    (컷 전체가 무음) 대본 sec 을 줄 수로 나눈다. 어느 쪽이든 «조용히»
+    #    넘어가면 안 되므로 말한다 — gen-clips 는 --check 의 from/해시로 막힌다.
+    known = [s for s in measured if s is not None]
+    if known:
+        fill = round(max(_ftv.MIN_SLOT, sum(known) / len(known)), 2)
+        how = "형제 줄 평균"
+    else:
+        fill = round(max(_ftv.MIN_SLOT, float(cut.get("sec") or 0) / n_lines), 2)
+        how = "대본 sec 균등분할"
+    print(f"   🔺 컷{cut['n']}: 음성이 없는 줄이 있어 {how}({fill}초/줄)을 씁니다 "
+          f"— 음성을 구운 뒤 다시 돌리세요", file=sys.stderr)
+    return [s if s is not None else fill for s in measured], True
 
 
 def slots_predicted(folder, cut, meta):
     """음성 전 — 자막 폭에서 예측한다. `--predict` 전용."""
-    voice, speed = _voice_and_speed(_speaker(cut, meta), folder)
+    voice, speed = _voice_and_speed(_speaker(cut, meta), cut.get("rate"))
     out = []
     for line in lines_of(cut):
         sec = _sr.predict(line, voice, speed) + _ftv.GAP
@@ -143,7 +187,12 @@ def slots_predicted(folder, cut, meta):
 
 
 def voice_hash(folder):
-    """계획이 어떤 음성 위에서 만들어졌나. 음성을 다시 구우면 값이 바뀐다."""
+    """계획이 어떤 음성 위에서 만들어졌나. 음성을 다시 구우면 값이 바뀐다.
+
+    🔴 `.gaps.json` 도 재료다 (2026-08-28 · 리뷰 F1). voSec 이 없는 줄은
+       `slot_seconds` 가 이 파일의 줄별 실측 쉼을 읽어 need 를 만든다 — mp3 는
+       그대로인데 이 파일만 고치면 굽는 초가 바뀌는데, 예전엔 해시가 그 변화를
+       못 봤다(mp3 만 훑고 지나갔다)."""
     h = hashlib.sha256()
     vdir = os.path.join(folder, "voice")
     if os.path.isdir(vdir):
@@ -153,23 +202,47 @@ def voice_hash(folder):
             h.update(name.encode())
             with open(os.path.join(vdir, name), "rb") as f:
                 h.update(f.read())
+        gaps_path = os.path.join(vdir, ".gaps.json")
+        if os.path.exists(gaps_path):
+            h.update(b".gaps.json")
+            with open(gaps_path, "rb") as f:
+                h.update(f.read())
     return "sha256:" + h.hexdigest()[:32]
 
 
 def script_hash(sb):
-    """계획이 어떤 자리 위에서 만들어졌나 — 컷마다 (n, sec, voSec)."""
-    payload = [[c.get("n"), c.get("sec"), c.get("voSec")] for c in scene_cuts(sb)]
+    """계획이 어떤 자리 위에서 만들어졌나 — 컷마다 (n, sec, voSec, vo).
+
+    🔴 자막 줄(`vo`)도 재료다 (2026-08-28 · 리뷰 F1). 줄 하나를 둘로 쪼개면
+       `lines[]` 개수가 바뀌는데, fit-to-voice 를 다시 안 돌리면 `sec`·`voSec` 은
+       그대로라 예전엔 해시가 그 변화를 못 봤다 — 저장된 계획의 `lines[]` 가
+       바뀐 대본과 어긋난 채로 «신선하다»고 통과했다."""
+    payload = [[c.get("n"), c.get("sec"), c.get("voSec"), lines_of(c)]
+               for c in scene_cuts(sb)]
     return "sha256:" + hashlib.sha256(
         json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:32]
 
 
-def build(folder, predict=False):
-    sb = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+def build(folder, sb, predict=False):
+    """`sb` 는 main() 이 이미 파싱해 준 storyboard — 여기서 다시 읽지 않는다
+    (같은 파일을 두 번 열면 그 사이 손이 타도 안 잡힌다는 잔실수가 하나 더 있었다)."""
     meta = sb.get("meta") or {}
     over = str(meta.get("overLength") or "").strip()
-    cuts, errs = [], []
+    # 🔴 `.gaps.json` 은 **편 하나에 한 번만** 읽는다 (2026-08-28 · 리뷰 소음 항목).
+    #    이전엔 `slot_seconds` 를 줄마다 gaps=None 으로 불러 컷×줄 수만큼 파일을
+    #    다시 열었다 — fit-to-voice.py 의 main() 은 이미 이렇게 하고 있었는데
+    #    여기만 놓쳤다.
+    gaps = None if predict else _ftv.gaps_of(folder)
+    cuts, errs, degraded_cuts = [], [], []
     for c in scene_cuts(sb):
-        slots = slots_predicted(folder, c, meta) if predict else slots_measured(folder, c)
+        try:
+            if predict:
+                slots, degraded = slots_predicted(folder, c, meta), False
+            else:
+                slots, degraded = slots_measured(folder, c, gaps)
+        except StaleVoiceError as e:
+            errs.append(str(e))
+            continue
         need = round(sum(slots), 2)
         if need > STAGE_MAX + 0.001 and len(over) < 10:
             errs.append(f"컷{c['n']} 이 {need}초 — 연출 상한 {STAGE_MAX}초다. 컷을 쪼개거나 "
@@ -187,15 +260,30 @@ def build(folder, predict=False):
             "lines": [{"i": i, "sec": s, "off": o}
                       for i, (s, o) in enumerate(zip(slots, offsets(slots)))],
         })
+        if degraded:
+            degraded_cuts.append(c["n"])
     if errs:
         for e in errs:
             print(f"   🔴 {e}", file=sys.stderr)
         return None
+    # 🔴 **0건 통과 금지** (2026-08-28 · 리뷰 F3 · CLAUDE.md §9). `scene_cuts()` 가
+    #    `kind == "scene"` 을 요구하는데, 그 키가 없거나 오타면 조용히 빈 목록이
+    #    되고 여기까지 `errs` 도 안 쌓인다 — 그러면 `totals.dur = 0` 인 계획이
+    #    exit 0 으로 써지고 `--check` 는 «0초 · 0.0크레딧»을 «신선하다»고 부른다.
+    if not cuts:
+        print("   🔴 장면 컷이 하나도 없습니다 — storyboard.json 의 컷에 "
+              "kind:\"scene\" 이 있는지 확인하세요(오타·누락이면 계획이 0초로 "
+              "«통과»해 버립니다)", file=sys.stderr)
+        return None
     tot_need = round(sum(c["need"] for c in cuts), 2)
     tot_dur = sum(c["dur"] for c in cuts)
-    return {
+    # 🔴 **degraded 인 계획은 "measured" 라고 부르지 않는다** (2026-08-28 · 리뷰 F4).
+    #    stderr 경고는 스크롤에 묻힌다 — 산출물(clips/.plan.json) 자체에 남겨야
+    #    `stills-to-clips.sh`(Task 5) 와 `gen-clips.sh` 가 이 계획으로 굽는 걸 막을 수 있다.
+    frm = "predicted" if predict else ("script-sec" if degraded_cuts else "measured")
+    plan = {
         "v": 1,
-        "from": "predicted" if predict else "measured",
+        "from": frm,
         "voiceHash": None if predict else voice_hash(folder),
         "scriptHash": script_hash(sb),
         "clipMin": CLIP_MIN, "clipMax": CLIP_MAX, "stageMax": STAGE_MAX,
@@ -209,6 +297,9 @@ def build(folder, predict=False):
             "actualCr": round(tot_dur * CREDITS_PER_SEC_ACTUAL, 2),
         },
     }
+    if degraded_cuts:
+        plan["degraded"] = degraded_cuts
+    return plan
 
 
 def table(plan, sb):
@@ -227,6 +318,10 @@ def table(plan, sb):
           f"견적 {t['estCr']:.1f}크레딧 (실청구 ≈{t['actualCr']:.1f})")
     if plan["from"] == "predicted":
         print("  · 예측이다 — 굽는 값은 음성 실측으로 다시 낸다 (오차 ±0.3초/줄)")
+    elif plan["from"] == "script-sec":
+        print(f"  · 🔴 음성 없는 줄이 있어 대본 sec 으로 대신 채웠다 — "
+              f"degraded 컷: {plan.get('degraded')}. 이 계획으로는 못 굽는다 "
+              f"(음성을 갖추고 다시 돌리세요)")
 
 
 def main():
@@ -241,7 +336,13 @@ def main():
     if not os.path.exists(src):
         print(f"❌ storyboard.json 이 없습니다: {src}", file=sys.stderr)
         return 2
-    sb = json.load(open(src, encoding="utf-8"))
+    # 🔴 깨진 storyboard.json 은 "계획 불가"(1)가 아니라 "입력 오류"(2)다
+    #    (2026-08-28 · 리뷰 소음 항목 — 문서화된 종료 코드와 실제가 갈려 있었다).
+    try:
+        sb = json.load(open(src, encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as e:
+        print(f"❌ storyboard.json 을 못 읽습니다: {src} ({e})", file=sys.stderr)
+        return 2
     out = os.path.join(folder, PLAN)
 
     if a.check:
@@ -249,7 +350,20 @@ def main():
             print(f"❌ 계획이 없습니다: {out} — `plan-clips.py {folder}` 를 먼저 돌리세요",
                   file=sys.stderr)
             return 3
-        saved = json.load(open(out, encoding="utf-8"))
+        try:
+            saved = json.load(open(out, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"❌ {out} 을 못 읽습니다({e}) — `plan-clips.py {folder}` 를 다시 돌리세요",
+                  file=sys.stderr)
+            return 2
+        # 🔴 F4 — «measured» 가 아닌 계획은 신선해도 신선한 게 아니다 (2026-08-28 리뷰).
+        #    predicted·script-sec 계획은 실측 음성을 안 담고 있다 — voiceHash 가
+        #    predicted 에서는 None 이라 예전엔 이 검사를 그냥 통과했다.
+        if saved.get("from") != "measured":
+            print(f"❌ 계획이 «{saved.get('from')}» 다 — predicted·script-sec 계획은 "
+                  f"굽기에 못 씁니다. 음성을 갖추고 `plan-clips.py {folder}` 를 "
+                  f"(--predict 없이) 다시 돌리세요", file=sys.stderr)
+            return 3
         if saved.get("scriptHash") != script_hash(sb):
             print("❌ 계획이 낡았습니다 — 대본의 컷 자리가 바뀌었습니다. "
                   "`plan-clips.py <폴더>` 를 다시 돌리세요", file=sys.stderr)
@@ -262,7 +376,7 @@ def main():
               f"{saved['totals']['estCr']}크레딧 견적)")
         return 0
 
-    plan = build(folder, predict=a.predict)
+    plan = build(folder, sb, predict=a.predict)
     if plan is None:
         return 1
     if a.json:
