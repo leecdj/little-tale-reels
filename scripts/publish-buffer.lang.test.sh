@@ -67,5 +67,29 @@ t "파이썬 트레이스백이 안 새어 나간다" \
   "$(echo "$OUT" | grep -c 'Traceback (most recent call last)')" "^0$"
 mkc "$TMP/output/en/편" en   # 다음 실행을 위해 되돌린다
 
+# 🔴 F4 (심판 지적, 2026-08-29): F1 이 en 쪽 «첫 인스타 채널 폴백»을 막았는데, ko 쪽
+#    자동조회(publish-buffer.sh:236 부근)는 아직 `[.data.channels[]|select(instagram)][0]`
+#    다 — 인스타 계정이 둘이 되면 그 «첫 번째»가 영문 계정일 수 있다. 거울상 사고다.
+#    실 Buffer API 를 안 부르고 응답을 주입하는 시험 전용 손잡이 `LT_FAKE_CHANNELS`
+#    (JSON 배열)로 0개·1개·2개 세 경우를 본다. ko 폴더 + 채널 미지정이어야 이 블록을 탄다.
+echo "▶ ko 채널 자동조회 — 계정 수 (F4)"
+IG1='[{"id":"ig_only","name":"ig","displayName":"우리집","service":"instagram","isQueuePaused":false}]'
+IG0='[{"id":"fb_only","name":"fb","displayName":"페북","service":"facebook","isQueuePaused":false}]'
+IG2='[{"id":"ig_ko","name":"ig","displayName":"한국","service":"instagram","isQueuePaused":false},
+      {"id":"ig_en","name":"ig","displayName":"영문","service":"instagram","isQueuePaused":false}]'
+
+t "인스타 0개 — 기존 거절 그대로" \
+  "$(LT_FAKE_CHANNELS="$IG0" run ./scripts/publish-buffer.sh "$TMP/output/drafts/편" --dry-run)" "인스타 채널을 못 찾았습니다"
+t "인스타 1개 — 회귀 0, 그대로 집는다" \
+  "$(LT_FAKE_CHANNELS="$IG1" run ./scripts/publish-buffer.sh "$TMP/output/drafts/편" --dry-run)" "ig_only"
+t "인스타 2개 — 첫 번째를 안 집고 거절한다" \
+  "$(LT_FAKE_CHANNELS="$IG2" run ./scripts/publish-buffer.sh "$TMP/output/drafts/편" --dry-run)" "2개라 자동으로 못 고릅니다"
+OUT2="$(LT_FAKE_CHANNELS="$IG2" run ./scripts/publish-buffer.sh "$TMP/output/drafts/편" --dry-run)"
+t "2개 거절 메시지가 둘 다 나열한다 (한국)" "$OUT2" "한국 → ig_ko"
+t "2개 거절 메시지가 둘 다 나열한다 (영문)" "$OUT2" "영문 → ig_en"
+t "시험 손잡이를 탔다는 걸 사람이 본다" "$OUT2" "LT_FAKE_CHANNELS 로 채널 목록을 주입"
+t "LT_FAKE_CHANNELS 없으면 이 손잡이는 안 켜진다(일반 dry-run 은 DRY_RUN_CHANNEL)" \
+  "$(run ./scripts/publish-buffer.sh "$TMP/output/drafts/편" --dry-run)" "DRY_RUN_CHANNEL"
+
 [ "$FAIL" -eq 0 ] && echo "✅ buffer 언어 가드" || echo "❌ buffer 언어 가드"
 exit "$FAIL"

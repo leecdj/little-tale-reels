@@ -233,21 +233,42 @@ gql_check() { # gql_check <응답> <어디서> — GraphQL 은 200 으로 실패
   [ -z "$msg" ] || { echo "❌ $2 실패: $msg"; exit 1; }
 }
 
-if [ -z "$CHANNEL_ID" ] && [ "$DRY" -eq 0 ] && [ "$LANG_CODE" = "ko" ]; then
-  ORG_RES="$(gql 'query GetOrganizations { account { organizations { id } } }')"
-  gql_check "$ORG_RES" "조직 조회"
-  ORG="$(printf '%s' "$ORG_RES" | jq -r '.data.account.organizations[0].id // empty')"
-  [ -n "$ORG" ] || { echo "❌ 조직을 못 찾았습니다: $ORG_RES"; exit 1; }
+# 🔴 F4 (심판 지적, 2026-08-29): 이 블록은 «ko 인데 채널 미지정»일 때만 돈다.
+#    F1 이 en 쪽 «첫 인스타 채널 폴백»을 막았는데, 여기 ko 쪽 자동조회도 똑같은
+#    거울상 사고를 안고 있었다 — 인스타 계정이 둘 이상이면 `[0]` 이 어느 쪽을
+#    집을지 모른다. 계정이 하나일 땐 모호하지 않았지만 **영문 계정을 붙이는
+#    순간** 그 «첫 번째»가 영문 계정일 수 있고, 그러면 한국 편이 영문 계정
+#    큐에 꽂혀도 에러가 안 난다(절대룰 7 — 모르면 추측하지 않는다).
+#    아래 `LT_FAKE_CHANNELS`(🧪 시험 전용) 는 값이 있을 때만 타고, 없으면
+#    실제 Buffer 조회로 간다 — 탈 때는 반드시 한 줄 찍어 사람이 알아보게 한다.
+if [ -z "$CHANNEL_ID" ] && [ "$LANG_CODE" = "ko" ] \
+   && { [ "$DRY" -eq 0 ] || [ -n "${LT_FAKE_CHANNELS:-}" ]; }; then
+  if [ -n "${LT_FAKE_CHANNELS:-}" ]; then
+    echo "  🧪 LT_FAKE_CHANNELS 로 채널 목록을 주입했습니다 (시험 전용 — 실제 조회 안 함)"
+    CH_RES="$(printf '{"data":{"channels":%s}}' "$LT_FAKE_CHANNELS")"
+  else
+    ORG_RES="$(gql 'query GetOrganizations { account { organizations { id } } }')"
+    gql_check "$ORG_RES" "조직 조회"
+    ORG="$(printf '%s' "$ORG_RES" | jq -r '.data.account.organizations[0].id // empty')"
+    [ -n "$ORG" ] || { echo "❌ 조직을 못 찾았습니다: $ORG_RES"; exit 1; }
 
-  CH_RES="$(gql "query GetChannels { channels(input: { organizationId: $(q "$ORG") }) { id name displayName service isQueuePaused } }")"
-  gql_check "$CH_RES" "채널 조회"
-  CHANNEL_ID="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][0].id // empty')"
-  if [ -z "$CHANNEL_ID" ]; then
+    CH_RES="$(gql "query GetChannels { channels(input: { organizationId: $(q "$ORG") }) { id name displayName service isQueuePaused } }")"
+    gql_check "$CH_RES" "채널 조회"
+  fi
+
+  IG_COUNT="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))] | length')"
+  if [ "$IG_COUNT" -eq 0 ]; then
     echo "❌ 인스타 채널을 못 찾았습니다. 연결된 채널:"
     printf '%s' "$CH_RES" | jq -r '.data.channels[]? | "  · \(.service) \(.displayName // .name) → \(.id)"'
     echo "   → .env 에 BUFFER_CHANNEL_ID 를 직접 넣거나 --channel 로 주세요."
     exit 1
+  elif [ "$IG_COUNT" -gt 1 ]; then
+    echo "❌ 인스타 채널이 ${IG_COUNT}개라 자동으로 못 고릅니다. 연결된 인스타 채널:"
+    printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][] | "  · \(.service) \(.displayName // .name) → \(.id)"'
+    echo "   → .env 에 BUFFER_CHANNEL_ID 를 못 박거나 --channel 로 주세요."
+    exit 1
   fi
+  CHANNEL_ID="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][0].id // empty')"
   echo "  ✓ 채널 $CHANNEL_ID"
 fi
 [ -n "$CHANNEL_ID" ] || CHANNEL_ID="DRY_RUN_CHANNEL"
