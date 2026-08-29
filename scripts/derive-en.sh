@@ -99,6 +99,29 @@ for name in scenes clips bgm.mp3 ambience.mp3; do
   }
 done
 
+# ── 그림 존재 확인 — 디렉터리 존재는 증거가 아니다 ──────────────────
+# 🔴 2026-08-29 실측: scenes 심볼릭 링크는 위에서 "닿는다"까지만 확인했다 — 링크가
+#    닿아도 가리키는 폴더가 텅 비어 있을 수 있다. output/**/*.png 는 .gitignore 라
+#    `git worktree add` 는 이 워크트리에 그림을 아예 안 물려준다(실측: 본 체크아웃
+#    scenes 84개 vs 이 워크트리 70개, git 추적 71개 — 빠진 건 전부 그림이다). 그런데
+#    "그림이 아직 안 나왔다"(진짜 미렌더)도 겉보기 증상이 똑같다 — CLAUDE.md §8 이
+#    `.env` 로 적어둔 그 병("키 없음과 모델 거부가 구분이 안 됐다")과 같은 자리다.
+#    그래서 원인을 짐작하지 않고 `--git-common-dir`/`--git-dir` 로 기계로 가른다.
+if [ -e "$EN/scenes" ] && ! ls "$EN/scenes"/*.png >/dev/null 2>&1; then
+  GIT_COMMON="$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null || echo "")"
+  GIT_DIR="$(git -C "$ROOT" rev-parse --git-dir 2>/dev/null || echo "")"
+  echo "❌ 장면 그림(.png)이 하나도 없습니다: $EN/scenes"
+  if [ -n "$GIT_COMMON" ] && [ "$GIT_COMMON" != "$GIT_DIR" ]; then
+    echo "   이 체크아웃은 git worktree 입니다 — output/**/*.png 는 .gitignore 라"
+    echo "   git worktree add 가 그림을 안 물려줍니다. 그림이 있는 체크아웃(본 레포)에서"
+    echo "   돌리거나, scripts/_link-worktree.sh 로 산출물부터 이으세요."
+  else
+    echo "   워크트리가 아닙니다 — 이 편은 장면 렌더가 아직 없는 것 같습니다"
+    echo "   (scripts/gen-scene.sh 로 먼저 렌더하세요)."
+  fi
+  exit 1
+fi
+
 # ── clips 지문 ──────────────────────────────────────────────────────
 CLIPS_SHA=""
 if [ -d "$KO/clips" ]; then

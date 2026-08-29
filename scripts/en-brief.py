@@ -27,6 +27,7 @@ import ast
 import json
 import os
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -77,6 +78,35 @@ def build_line(i, cut, width_max):
     return {"i": i, "sec_budget": budget, "width_max": width_max}
 
 
+def _in_git_worktree():
+    """**이 스크립트를 돌리는 체크아웃**이 git worktree 인지 기계로 가른다.
+
+    🔴 `en_dir`(처리 대상 폴더) 이 아니라 `HERE`(이 스크립트 자신의 위치)를 기준으로
+    묻는다 — `scripts/derive-en.sh` 도 같은 판정을 `$ROOT`(스크립트 자기 위치)로
+    한다. `en_dir` 을 기준으로 물으면 테스트 픽스처(레포 밖 임시 폴더)에서 "레포가
+    아니다 → git 실패 → 워크트리 아님"으로 항상 조용히 거짓 판정이 난다 — 우리가
+    실제로 알고 싶은 건 "산출물 폴더가 어디 있나"가 아니라 "지금 이 실행이 워크트리
+    체크아웃에서 도나"다.
+
+    🔴 `scripts/derive-en.sh` 가 같은 판정을 셸로 한다(그 스크립트가 scenes 를 링크할
+    때 이미 이 병을 겪는다). 여기서 다시 짜는 이유: 이건 셸/파이썬이 값 하나를
+    복사해 들고 있는 게 아니라 **둘 다 `git rev-parse` 를 직접 부르는** 것뿐이다 —
+    `check-storyboard.py:73-76` 의 드리프트 가드는 카피한 *상수*가 표에서 갈리는 걸
+    잡는 장치이지, 언어마다 같은 시스템 호출을 자기 문법으로 표현하는 것까지 잡을
+    일은 아니다(공유 모듈을 새로 만들면 이 자리 하나 때문에 그게 더 무겁다).
+    git 이 없거나 실패하면 조용히 "워크트리 아님"으로 접는다 — 이 판정이 깨져도
+    원래의 "그림이 없다" 실패는 그대로 나가야 한다(이건 부가 정보일 뿐이다).
+    """
+    try:
+        common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=HERE,
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        gitdir = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=HERE,
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        return bool(common) and common != gitdir
+    except Exception:
+        return False
+
+
 def resolve_scene_img(cut, en_dir):
     """장면 컷의 그림 파일명을 정하고, 실제로 있는지 확인한다.
 
@@ -84,14 +114,24 @@ def resolve_scene_img(cut, en_dir):
     유도한다 — 실측(output/drafts/*/scenes) 으로 확인한 이름이다. 유도했든 `img` 를
     그대로 썼든, 최종 경로가 **영문 폴더의 `scenes/`(심볼릭 링크) 아래 실제로 있는지**
     확인한다. 없으면 컷 번호를 찍어 큰 소리로 실패한다 — 조용한 생략은 안 된다.
+
+    🔴 2026-08-29 실측: "그림이 아직 안 나왔다"(진짜 미렌더)와 "이 워크트리엔
+    gitignore 라 그림이 애초에 안 왔다"가 이 메시지 하나로는 안 갈렸다 —
+    CLAUDE.md §8 이 `.env` 로 적어둔 «키 없음과 모델 거부가 구분이 안 됐다»와
+    같은 병이다. 그래서 원인을 짐작하지 않고 `_in_git_worktree()` 로 가른다.
     """
     n = cut.get("n")
     img = cut.get("img") or f"cut{n}.png"
     rel = f"scenes/{img}"
     if not os.path.exists(os.path.join(en_dir, rel)):
+        if _in_git_worktree():
+            cause = ("이 체크아웃은 git worktree 입니다 — output/**/*.png 는 .gitignore 라 "
+                      "git worktree add 가 그림을 안 물려줍니다. 그림이 있는 체크아웃(본 레포)"
+                      "에서 돌리거나, scripts/_link-worktree.sh 로 산출물부터 이으세요.")
+        else:
+            cause = "워크트리가 아닙니다 — 실제 렌더가 아직 없는 것 같습니다."
         print(f"❌ 컷 {n} 의 장면 그림을 못 찾습니다: {rel} "
-              f"(storyboard.img={cut.get('img')!r} — 관례로 유도했다면 실제 렌더가 "
-              f"아직 없는 것입니다)")
+              f"(storyboard.img={cut.get('img')!r}) — {cause}")
         sys.exit(1)
     return rel
 

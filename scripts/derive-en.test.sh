@@ -70,6 +70,31 @@ PY
 OUT2="$(LT_OUTPUT_ROOT="$TMP/output" ./scripts/derive-en.sh "$KO2" 2>&1)"
 t "drafts 밖 원본은 깨진 링크를 거절한다" "$OUT2" "닿지 않습니다"
 
+# 🔴 F5 — scenes 디렉터리가 있고 링크도 원본에 닿아도, 그 안에 그림(.png)이 하나도
+#    없으면 실패해야 한다. "디렉터리가 있다"만 보고 통과시키는 게 바로 워크트리에서
+#    (output/**/*.png 가 gitignore 라) 그림이 통째로 빠진 채 조용히 넘어갔던 자리다.
+#    같은 증상(그림 0개)이 "진짜 미렌더"에서도 나므로, 메시지가 둘 중 **지금 이
+#    체크아웃에 맞는 원인**을 짚는지까지 본다 — 기계로 가른 값과 같은 값이어야 한다.
+echo "▶ derive-en.sh — scenes 에 그림이 없으면 거절하고 원인을 짚는다"
+KO3="$TMP/output/drafts/2026-01-03-그림없음"
+mkdir -p "$KO3/scenes"
+: > "$KO3/scenes/.gitkeep"   # 디렉터리는 있다 — 그림(.png)만 없다
+python3 - "$KO3" <<'PY'
+import json, sys
+json.dump({"meta": {"format": "F1"}, "cuts": [{"n": 0, "kind": "scene", "seg": "H", "sec": 2.0, "vo": ["가"]}]},
+          open(sys.argv[1] + "/storyboard.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+OUT3="$(LT_OUTPUT_ROOT="$TMP/output" ./scripts/derive-en.sh "$KO3" 2>&1)"; RC3=$?
+t "그림 없는 scenes 는 실패한다"     "$RC3" "^1$"
+t "그림이 없다고 짚는다"            "$OUT3" "그림.*없습니다"
+GIT_COMMON="$(git rev-parse --git-common-dir 2>/dev/null || echo "")"
+GIT_DIR="$(git rev-parse --git-dir 2>/dev/null || echo "")"
+if [ -n "$GIT_COMMON" ] && [ "$GIT_COMMON" != "$GIT_DIR" ]; then
+  t "이 체크아웃(워크트리)에선 메시지가 워크트리를 짚는다" "$OUT3" "git worktree"
+else
+  t "이 체크아웃(본 레포)에선 메시지가 미렌더를 짚는다"   "$OUT3" "아직 없는 것 같습니다"
+fi
+
 # 🔴 F2 — 픽스처만으론 증거가 안 된다. 레포의 실제 편을 찾아서(이름을 박지 않는다 —
 #    편은 사라진다) 임시 위치에 파생하고 같은 불변식을 본다. 하나도 못 찾으면
 #    건너뛰지 말고 실패한다(CLAUDE.md §9 ②의 "가만히 통과" 방지).
