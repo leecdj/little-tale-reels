@@ -64,6 +64,37 @@ BUFFER_API_KEY="${BUFFER_API_KEY:-}"
 CHANNEL_ID="${CHANNEL_ID:-${BUFFER_CHANNEL_ID:-}}"
 THUMB_MS="${BUFFER_THUMBNAIL_MS:-0}"
 
+# ── 언어 가드 (2026-08-29) ───────────────────────────────────────────────────
+# 🔴 언어는 폴더와 대본이 **둘 다** 말해야 한다. 하나만 보면 «영문 폴더에 든 한국어
+#    대본»을 못 잡는다. 그리고 못 잡으면 영문 편이 한국 계정 큐에 꽂히고 에러가 안 난다.
+SB_LANG="$(python3 -c "
+import json,os,sys; sys.path.insert(0,'$ROOT/scripts'); import _locale_loader as _locale
+p=os.path.join('$DIR','storyboard.json')
+print(_locale.resolve(json.load(open(p,encoding='utf-8')).get('meta')) if os.path.exists(p) else 'ko')")"
+case "$DIR" in */output/en/*|output/en/*) DIR_LANG=en ;; *) DIR_LANG=ko ;; esac
+if [ "$SB_LANG" != "$DIR_LANG" ]; then
+  echo "❌ 언어가 어긋납니다 — 폴더=$DIR_LANG · 대본 meta.lang=$SB_LANG"
+  echo "   둘이 같아야 합니다. 대본을 고치거나 폴더를 옮기세요."
+  exit 1
+fi
+LANG_CODE="${LANG_OVERRIDE:-$SB_LANG}"
+# 🔴 `source.json` 을 읽어 «어느 편의 영문판인가»를 사람이 보는 자리에 찍는다.
+#    T8 의 CONTRACTS 가 이 스크립트를 source.json 의 «읽는 쪽»으로 선언한다 — 실제로
+#    안 읽으면 그 계약이 거짓이 되고 check-harness 가 «죽은 산출물»로 잡는다.
+if [ -f "$DIR/source.json" ]; then
+  echo "  · 원본 $(python3 -c "import json;print(json.load(open('$DIR/source.json'))['ko_folder'])")"
+fi
+if [ "$LANG_CODE" = "en" ]; then
+  CHANNEL_ID="${CHANNEL_ID:-${BUFFER_CHANNEL_ID_EN:-}}"
+  if [ -z "$CHANNEL_ID" ]; then
+    echo "❌ 영문 편인데 BUFFER_CHANNEL_ID_EN 이 없습니다."
+    echo "   🔴 자동조회로 폴백하지 않습니다 — 자동조회는 «첫 인스타 채널»을 집어서"
+    echo "      영문 편이 한국 계정 큐에 꽂히고 **에러가 안 납니다.**"
+    echo "   → .env 에 BUFFER_CHANNEL_ID_EN 을 넣거나 --channel 로 주세요."
+    exit 1
+  fi
+fi
+
 if [ -z "$BUFFER_API_KEY" ] && [ "$DRY" -eq 0 ]; then
   cat <<'EOF'
 ❌ Buffer 자격증명이 없습니다 (.env 의 BUFFER_API_KEY).
@@ -165,7 +196,7 @@ gql_check() { # gql_check <응답> <어디서> — GraphQL 은 200 으로 실패
   [ -z "$msg" ] || { echo "❌ $2 실패: $msg"; exit 1; }
 }
 
-if [ -z "$CHANNEL_ID" ] && [ "$DRY" -eq 0 ]; then
+if [ -z "$CHANNEL_ID" ] && [ "$DRY" -eq 0 ] && [ "$LANG_CODE" = "ko" ]; then
   ORG_RES="$(gql 'query GetOrganizations { account { organizations { id } } }')"
   gql_check "$ORG_RES" "조직 조회"
   ORG="$(printf '%s' "$ORG_RES" | jq -r '.data.account.organizations[0].id // empty')"
@@ -183,6 +214,7 @@ if [ -z "$CHANNEL_ID" ] && [ "$DRY" -eq 0 ]; then
   echo "  ✓ 채널 $CHANNEL_ID"
 fi
 [ -n "$CHANNEL_ID" ] || CHANNEL_ID="DRY_RUN_CHANNEL"
+echo "  · 언어 $LANG_CODE · 채널 $CHANNEL_ID"
 
 # ── 4) createPost ──────────────────────────────────────────────────────────────
 MUTATION="mutation CreatePost {
