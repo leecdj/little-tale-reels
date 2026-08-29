@@ -1,0 +1,37 @@
+/* 영문 릴스 프레임 — reel-frame.css 뒤에 얹힌다. 한국어 규칙은 손대지 않는다.
+   🔴 `word-break: keep-all` 은 영어에서 **틀린 규칙**이다 — 한글은 낱말 중간을 안 끊는
+      규칙이지만 영어는 단어 «사이»에서 끊어야 한다. 안 풀면 긴 문장이 한 줄로 넘친다.
+   🔴 서체는 Quicksand — brand/tokens.css 에 이미 있는 브랜드 라틴이다. 새 폰트를
+      들이면 두 계정이 같은 브랜드로 안 읽힌다.
+
+   🔴 선택자는 brand/reel-frame.css 를 실측해서 골랐다 — 짐작하지 않았다. 그 파일에
+      `word-break:keep-all` 이 실제 선언(주석 제외)으로 박힌 자리는 15곳이고, 아래
+      선택자 목록이 그 15곳과 정확히 겹친다(자막 `.cap` · 제목 `.ttl`·`.frame.ov .t`·
+      `.frame.v .t`·`.frame.c .title` · 판 `.frame.k .blk .ln`·`.frame.k .q`·
+      `.frame.k .opts div`·`.rcard`(연구판)·`.rcard .st .sl`·`.rcard .rw .n`·
+      `.rcard .rw .m`·`.tease .tq`(예고판) · 착지 `.frame.c .promise`·`.frame.c .soft`).
+      `.lst li`(정보 리스트판)는 그 자리에 keep-all 선언은 없지만 자체 폰트가
+      `--font-kr`(한글 우선)이라 라틴이 Quicksand 로 곧장 읽히도록 같이 얹는다. */
+html[lang="en"] .cap,
+html[lang="en"] .ttl,
+html[lang="en"] .frame.ov .t,
+html[lang="en"] .frame.v .t,
+html[lang="en"] .frame.c .title,
+html[lang="en"] .frame.k .blk .ln,
+html[lang="en"] .frame.k .q,
+html[lang="en"] .frame.k .opts div,
+html[lang="en"] .rcard,
+html[lang="en"] .rcard .st .sl,
+html[lang="en"] .rcard .rw .n,
+html[lang="en"] .rcard .rw .m,
+html[lang="en"] .tease .tq,
+html[lang="en"] .frame.c .promise,
+html[lang="en"] .frame.c .soft,
+html[lang="en"] .lst li {
+  font-family: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+  letter-spacing: 0;
+}
+/* 글자 크기는 T6 캘리브레이션이 실측으로 채운다 — 여기 추측값을 넣지 않는다. */
