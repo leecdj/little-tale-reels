@@ -512,6 +512,20 @@ t "같은 폴더에 두 번 돌리면 거절" "$(LT_OUTPUT_ROOT="$TMP/output" ./
 t "--force 면 다시 판다"      "$(LT_OUTPUT_ROOT="$TMP/output" ./scripts/derive-en.sh "$KO" --force 2>&1)" "✅"
 t "없는 폴더는 거절"          "$(LT_OUTPUT_ROOT="$TMP/output" ./scripts/derive-en.sh "$TMP/없음" 2>&1)"   "폴더가 없습니다"
 
+# 🔴 **실제 편으로도 돈다.** 인공 픽스처만 보면 «가만히 통과하는 게이트»가 된다 —
+#    브리프의 첫 픽스처엔 emotion·pillar 필드가 아예 없어서, 통과가 «한국어가 안 샌다»를
+#    전혀 증명하지 못했다(실제 편에선 27자가 샜다). 편 이름을 박지 않고 **찾는다** —
+#    편은 사라진다. 하나도 못 찾으면 건너뛰지 말고 **실패**한다 (CLAUDE.md §9 ②).
+REAL="$(ls -d output/drafts/*/ 2>/dev/null | while read -r d; do
+          [ -f "$d/storyboard.json" ] && echo "$d" && break; done)"
+if [ -n "$REAL" ]; then
+  LT_OUTPUT_ROOT="$TMP/real" ./scripts/derive-en.sh "$REAL" >/dev/null 2>&1
+  RS="$TMP/real/en/$(basename "$REAL")/storyboard.json"
+  t "실제 편에도 한국어가 0"  "$(grep -c '[가-힣]' "$RS" 2>&1)"  "^0$"
+else
+  echo "  ✗ output/drafts 에서 편을 하나도 못 찾았다 — 검사가 헛돌았다"; FAIL=1
+fi
+
 [ "$FAIL" -eq 0 ] && echo "✅ derive-en" || echo "❌ derive-en"
 exit "$FAIL"
 ```
@@ -532,8 +546,18 @@ chmod +x scripts/derive-en.test.sh && ./scripts/run-tests.sh derive-en
 - `clips_sha` = `find <clips> -type f | LC_ALL=C sort | xargs shasum | shasum | cut -c1-12`.
 - 뼈대 대본은 파이썬으로 만든다 — **텍스트 필드를 지우고 구조만 남긴다**:
   - 지운다: `meta.title` · `insight` · `ask` · `concept` · `sideWhy` · `note` · `take` · 컷의 `vo`(길이만 유지해 빈 문자열) · `label` · `scene` · `motion` · `face` · `overlay.text` · `cta` 의 문구
-  - 남긴다: `n` · `kind` · `seg` · `sec` · `rank` · `emotion` · `img` · `voSec` · `refExtra` · `meta.format` · `pillar` · `speaker` · `voiced` · `listKind` · `landing` · `hookFormula`
-  - 넣는다: `meta.lang = "en"` · `meta.source = "<ko 슬러그>"`
+  - 남긴다: `n` · `kind` · `seg` · `sec` · `rank` · `img` · `voSec` · `meta.format` · `speaker` · `voiced` · `listKind` · `landing` · `hookFormula`
+  - 넣는다: `meta.lang = "en"` (그게 전부다)
+  - 🔴 **`emotion` · `pillar` · `refExtra` · `meta.source` 는 남기지 않는다.** 처음엔 남기라고
+    적었는데 **실제 데이터에서 전부 한국어였다** — 최근 8편 전수: `emotion` 8/8 한국어
+    (`좌절`·`전개`·`관계`), `pillar` 8/8 한국어(`P1 발달·이해`), `refExtra` 는 한글 슬러그가
+    든 경로를 통째로 박는다. 실제 편으로 돌리면 `grep -c '[가-힣]'` 가 0 이 아니라 **27** 이다.
+    · `pillar` — 영문판이 어차피 다시 정하는 편성 메타
+    · `refExtra` — 한국어 폴더로 가는 경로라 영문 쪽엔 무의미(T4 가 `scene_png` 를 따로 준다)
+    · `emotion` — 기계가 쓰지만 **영문판에서 다시 정해야 하는 값**이다. 원본 감정을 물려주면
+      한국어가 새는 동시에 영문 작가가 바꿀 수 있는 박자를 미리 못 박는다 → **T10 의 Pass B 가
+      `brand/acting-map.json` 의 열거값에서 골라 채운다.**
+    · `meta.source` — 슬러그가 한글이라 넣는 순간 불변식이 깨진다. 원본 추적은 `source.json` 몫.
 - `set -euo pipefail` · halt 가드 · 실행 중 편집 방어는 **넣지 않는다** (짧고 렌더를 안 한다).
 
 - [ ] **Step 4: 통과를 확인한다**
@@ -1099,6 +1123,11 @@ git commit -m "해요체의 빈자리를 문서로 메운다 — EN-VOICE"
 - `en-referee`: 입력 = 영문 `storyboard.json` 만 → 출력 = 이진 판정 + 인용
 
 - [ ] **Step 1: `en-brief` 를 쓴다** — 규율: 컷마다 «이 줄이 **하는 일**»만 영어로 적는다(`hook declaration` / `item call` / `reversal` / `landing`). **문장을 옮기지 않는다.** 전제가 미국 부모에게 안 서면(한글 떼기·유치원 적응·한국 나이) **멈추고 보고한다.**
+- [ ] **Step 1-b: `en-writer` 가 `emotion` 을 채운다는 걸 못 박는다** — T3 이 스켈레톤에서
+  `emotion` 을 뺐다(원본 값이 한국어라 샜고, 영문판은 박자를 다시 정해야 한다). Pass B 는
+  컷마다 `emotion` 을 **`brand/acting-map.json` 의 열거값에서 골라** 넣는다. 안 넣으면
+  음성·연기 기계가 기본값으로 떨어지고 그건 조용히 밋밋해진다.
+
 - [ ] **Step 2: `en-writer` 를 쓴다** — 🔴 **금지 목록에 한국어 원본 경로를 명시**한다: `output/drafts/**`, `_storyboard.pre-rewrite.json`, `texts.edit.txt`. 슬롯 예산(줄 수·초·5초 상한·폭)을 지킨다. 다 쓴 뒤 `humanizer` 스킬로 자기 원고를 한 번 돌린다(Pass C).
 - [ ] **Step 3: `en-referee` 를 쓴다** — 스펙 §4 의 4문. 인용 없는 실패는 무효, 리라이트 금지. 🔴 **역번역 대조를 쓰지 말라고 명시**한다 — 직역일수록 잘 맞아서 신호가 뒤집힌다.
 - [ ] **Step 4: 격리가 실제로 걸리는지 본다** — `en-writer` 를 픽스처로 한 번 돌리고, 그 세션의 도구 호출 로그에 `output/drafts/` 읽기가 **0건**인지 확인한다.
