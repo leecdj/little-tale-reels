@@ -43,21 +43,30 @@ tn "--duration 5 가 코드로 쓰이지 않는다 (주석의 옛 이력 언급�
 t  "--duration \"\$SEC\" 로 계획의 초를 넘긴다"  "$SRC" '\-\-duration "\$SEC"'
 t  "길이 대조 허용치가 0.2초다"                  "$SRC" '> 0\.2'
 
-# ══ 픽스처 준비 — 실측(measured) 계획을 만든다 (fit-to-voice 없이도 voSec 만으로 된다) ══
+# ══ 픽스처 준비 — 실측(measured) 계획을 만든다 ══
+# 🔴 «fit-to-voice 없이도 voSec 만으로 된다」는 전제가 이제 틀렸다 (2026-08-29 · 최종
+#    리뷰 · Critical 1). voSec 만 있고 음성이 하나도 없으면 plan-clips.py 가 이제
+#    `MissingVoiceError` 로 하드 실패한다 — «측정」이라 부르려면 진짜 mp3 가 있어야
+#    한다. 그래서 여기 voSec 값(GAP=0.12 를 뺀 길이)에 맞춘 무음 더미 mp3 를
+#    깔아 **진짜로 측정**되게 한다(값 자체는 그대로 — 사다리 계산 기대값이 안 바뀐다).
 D1="$TMP/ep1"   # 1컷 · 필요 2.4초 → 사다리로 3초
-mkdir -p "$D1/clips" "$D1/scenes"
+mkdir -p "$D1/clips" "$D1/scenes" "$D1/voice"
 cat > "$D1/storyboard.json" <<'JSON'
 { "meta": { "voiced": true, "speaker": "child" },
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
 JSON
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D1/voice/v-0-0.mp3"
 
 D2="$TMP/ep2"   # 2컷 · 서로 다른 초 (3 · 6) — 컷마다 다른 값이 넘어가는지 보려고
-mkdir -p "$D2/clips" "$D2/scenes"
+mkdir -p "$D2/clips" "$D2/scenes" "$D2/voice"
 cat > "$D2/storyboard.json" <<'JSON'
 { "meta": { "voiced": true, "speaker": "child" },
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] },
             { "n": 1, "kind": "scene", "sec": 5.6, "voSec": [3.0, 2.6], "vo": ["한 줄", "두 줄"] } ] }
 JSON
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D2/voice/v-0-0.mp3"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.88 -q:a 9 "$D2/voice/v-1-0.mp3"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.48 -q:a 9 "$D2/voice/v-1-1.mp3"
 
 echo
 echo "── 픽스처: plan-clips.py 기대값 (브리프 Step 4 재확인)"
@@ -149,11 +158,12 @@ t "컷0=3초 · 컷1=6초 순서로 견적을 물었다" "$CALLS" '^--duration 3
 echo
 echo "── ⑥ 실물 길이가 계획과 맞으면 통과 · 갈리면 그 자리에서 실패한다 (진짜로 굽는 경로)"
 # 🔴 D1 을 재사용하지 않는다 — ③에서 이미 대본을 고쳐 낡게 만들어 뒀다. 새 폴더로 깨끗하게.
-D4="$TMP/ep4-realclip"; mkdir -p "$D4/clips" "$D4/scenes"
+D4="$TMP/ep4-realclip"; mkdir -p "$D4/clips" "$D4/scenes" "$D4/voice"
 cat > "$D4/storyboard.json" <<'JSON'
 { "meta": { "voiced": true, "speaker": "child" },
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
 JSON
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D4/voice/v-0-0.mp3"
 touch "$D4/scenes/cut0-a.png" "$D4/scenes/cut0.png"
 python3 scripts/plan-clips.py "$D4" --json >/dev/null
 mkdir -p "$TMP/http"
