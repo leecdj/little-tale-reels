@@ -612,8 +612,7 @@ EN="$TMP/output/en/2026-01-01-테스트편"; mkdir -p "$EN/scenes"
 : > "$EN/scenes/cut0.png"
 python3 - "$EN" <<'PY'
 import json, sys
-json.dump({"meta": {"lang": "en", "format": "F3", "speaker": "parent", "voiced": True,
-                    "source": "2026-01-01-테스트편"},
+json.dump({"meta": {"lang": "en", "format": "F3", "speaker": "parent", "voiced": True},
            "cuts": [{"n": 0, "kind": "scene", "seg": "H", "sec": 4.0, "vo": ["", ""],
                      "voSec": [1.13, 2.87], "img": "cut0.png"},
                     {"n": 1, "kind": "rcard", "seg": "B", "sec": 3.0, "vo": [""]}],
