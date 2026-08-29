@@ -27,11 +27,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="https://api.buffer.com"
 
-DIR=""; AT=""; DRY=0; THUMB=""; CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
+DIR=""; AT=""; DRY=0; THUMB=""
+# 🔴 F1 (심판 재현, 2026-08-29): 채널 값을 언어 판정 전에 미리 안 채운다. 예전엔 여기서
+#    바로 `CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"` 로 채웠는데, 그러면 아래 en 가드의
+#    `${CHANNEL_ID:-${BUFFER_CHANNEL_ID_EN:-}}` 폴백이 «이미 안 비어 있어» 절대 안 뜬다
+#    — `BUFFER_CHANNEL_ID`(docs/AUTOMATION.md 가 한국 채널 고정용으로 안내하는 값,
+#    즉 실 .env 에 이미 들어있을 값)가 그대로 영문 편에 새 버린다. `--channel` 만
+#    별도 변수(CHANNEL_FLAG)로 받아두고, 실제 CHANNEL_ID 는 언어를 정한 뒤
+#    "언어에 맞는 출처"에서만 채운다(아래 «채널 출처 구분» 절).
+CHANNEL_FLAG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --at) AT="${2:?--at 에는 ISO8601 UTC 가 필요합니다 (예: 2026-08-19T10:00:00.000Z)}"; shift 2 ;;
-    --channel) CHANNEL_ID="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
+    --channel) CHANNEL_FLAG="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
     # 🔴 --thumb 는 **막혔다** (2026-08-26 00:1x 실측). 스키마에 VideoAssetInput.thumbnailUrl
     #    이 «있지만» createPost 가 거절한다: 「social networks do not accept custom video
     #    thumbnail images … set metadata.thumbnailOffset (IG·TikTok·Pinterest only)」.
@@ -61,38 +69,67 @@ if [ -f "$ROOT/.env" ] && [ -z "${LT_IGNORE_ENV_FILE:-}" ]; then
   done < "$ROOT/.env"
 fi
 BUFFER_API_KEY="${BUFFER_API_KEY:-}"
-CHANNEL_ID="${CHANNEL_ID:-${BUFFER_CHANNEL_ID:-}}"
 THUMB_MS="${BUFFER_THUMBNAIL_MS:-0}"
 
-# ── 언어 가드 (2026-08-29) ───────────────────────────────────────────────────
+# ── 언어 가드 (2026-08-29 · F1 수정 2026-08-29) ─────────────────────────────
 # 🔴 언어는 폴더와 대본이 **둘 다** 말해야 한다. 하나만 보면 «영문 폴더에 든 한국어
 #    대본»을 못 잡는다. 그리고 못 잡으면 영문 편이 한국 계정 큐에 꽂히고 에러가 안 난다.
+# 🔴 `meta.lang` 오타(예: "kr")는 `_locale_loader.resolve()` 가 ValueError 를 던진다.
+#    생 파이썬 트레이스백 대신 이 스크립트 형식의 에러로 잡아 사람이 읽게 한다(F3).
 SB_LANG="$(python3 -c "
-import json,os,sys; sys.path.insert(0,'$ROOT/scripts'); import _locale_loader as _locale
+import json,os,sys
+sys.path.insert(0,'$ROOT/scripts'); import _locale_loader as _locale
 p=os.path.join('$DIR','storyboard.json')
-print(_locale.resolve(json.load(open(p,encoding='utf-8')).get('meta')) if os.path.exists(p) else 'ko')")"
+try:
+    print(_locale.resolve(json.load(open(p,encoding='utf-8')).get('meta')) if os.path.exists(p) else 'ko')
+except ValueError as e:
+    print('ERR:' + str(e))
+")"
+case "$SB_LANG" in
+  ERR:*)
+    echo "❌ 대본 meta.lang 이 이상합니다 — ${SB_LANG#ERR:}"
+    echo "   meta.lang 은 ko 또는 en 이어야 합니다."
+    exit 1 ;;
+esac
 case "$DIR" in */output/en/*|output/en/*) DIR_LANG=en ;; *) DIR_LANG=ko ;; esac
 if [ "$SB_LANG" != "$DIR_LANG" ]; then
   echo "❌ 언어가 어긋납니다 — 폴더=$DIR_LANG · 대본 meta.lang=$SB_LANG"
   echo "   둘이 같아야 합니다. 대본을 고치거나 폴더를 옮기세요."
   exit 1
 fi
-LANG_CODE="${LANG_OVERRIDE:-$SB_LANG}"
+LANG_CODE="$SB_LANG"
 # 🔴 `source.json` 을 읽어 «어느 편의 영문판인가»를 사람이 보는 자리에 찍는다.
 #    T8 의 CONTRACTS 가 이 스크립트를 source.json 의 «읽는 쪽»으로 선언한다 — 실제로
 #    안 읽으면 그 계약이 거짓이 되고 check-harness 가 «죽은 산출물»로 잡는다.
 if [ -f "$DIR/source.json" ]; then
   echo "  · 원본 $(python3 -c "import json;print(json.load(open('$DIR/source.json'))['ko_folder'])")"
 fi
-if [ "$LANG_CODE" = "en" ]; then
-  CHANNEL_ID="${CHANNEL_ID:-${BUFFER_CHANNEL_ID_EN:-}}"
+
+# ── 채널 출처 구분 (F1) ──────────────────────────────────────────────────────
+# 🔴 심판 재현: `BUFFER_CHANNEL_ID` 는 docs/AUTOMATION.md 가 «한국 채널 고정용»으로
+#    안내하는 값이다 — 즉 실 .env 에 이미 들어있을 값. 언어를 안 가리고 아무 채널
+#    변수나 집으면, 이 값이 그대로 영문 편에 새서 이 태스크가 막으려던 사고가 그대로
+#    난다. 그래서 채널은 **언어를 정한 뒤, 언어에 맞는 출처에서만** 채운다:
+#    · `--channel`(CHANNEL_FLAG) — 사람이 명시한 탈출구. 언어 무관 최우선.
+#    · en → `BUFFER_CHANNEL_ID_EN` 만. `BUFFER_CHANNEL_ID` 는 안 본다.
+#    · ko → `BUFFER_CHANNEL_ID` 만(지금까지 동작 그대로). `BUFFER_CHANNEL_ID_EN` 은
+#      안 본다 — 비어 있으면 아래 자동조회 블록이 그대로 이어받는다(회귀 0).
+if [ -n "$CHANNEL_FLAG" ]; then
+  CHANNEL_ID="$CHANNEL_FLAG"
+elif [ "$LANG_CODE" = "en" ]; then
+  CHANNEL_ID="${BUFFER_CHANNEL_ID_EN:-}"
   if [ -z "$CHANNEL_ID" ]; then
     echo "❌ 영문 편인데 BUFFER_CHANNEL_ID_EN 이 없습니다."
+    if [ -n "${BUFFER_CHANNEL_ID:-}" ]; then
+      echo "   BUFFER_CHANNEL_ID 는 한국 채널 고정용이라 영문 편에는 안 씁니다."
+    fi
     echo "   🔴 자동조회로 폴백하지 않습니다 — 자동조회는 «첫 인스타 채널»을 집어서"
     echo "      영문 편이 한국 계정 큐에 꽂히고 **에러가 안 납니다.**"
     echo "   → .env 에 BUFFER_CHANNEL_ID_EN 을 넣거나 --channel 로 주세요."
     exit 1
   fi
+else
+  CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
 fi
 
 if [ -z "$BUFFER_API_KEY" ] && [ "$DRY" -eq 0 ]; then
