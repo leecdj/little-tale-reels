@@ -33,6 +33,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _display_font  # noqa: E402
 import _korean_num  # noqa: E402  (수사 표는 한 군데 — ADR-0137)
+from _clip_path import clip_path  # noqa: E402  (클립 파일 이름 — ADR-0135, S38 이 쓴다)
 import unicodedata
 from datetime import date
 
@@ -1676,22 +1677,25 @@ def check(folder):
             continue
         cf = float(c.get("clipFrom") or 0)
         # 🔴 **이름이 틀려 이 검사가 한 번도 안 돌았다** (2026-08-28 실측).
-        #    여기는 `v-{n}.mp4` 를 찾는데 굽는 쪽은 `cut{n}.raw.mp4` · 합성은
-        #    `cut{n}.mp4` 다. 파일이 없으니 늘 상수로 조용히 떨어졌다 — ADR-0097 이
-        #    「상수가 아니라 파일을 잰다」로 심은 장치가 죽어 있었다 (CLAUDE.md §9).
-        #    순서: 합성이 쓰는 파일 → 원본 → 계획 → 상수.
+        #    옛 코드는 `v-{n}.mp4` 를 찾았는데 굽는 쪽은 `cut{n}.raw.mp4` · 합성은
+        #    `cut{n}.mp4` 다. 파일이 없으니 늘 상수로 조용히 떨어졌다 — «상수가 아니라
+        #    파일을 잰다»는 설계는 ADR-0097 이 아니라 **ADR-0132** 가 처음 formalize 했다
+        #    (ADR-0132 §인용 정정 — 이 줄이 초판에서 ADR-0097 로 잘못 인용됐던 그 자리다.
+        #    옆의 879·1552·2639 행 ADR-0097 인용은 `meta.noPeek` 를 가리키는 것이라 맞다 —
+        #    거기는 손대지 않는다).
+        #    순서: 합성이 쓰는 파일 → 원본 → (재고 전용 `v-{n}.mp4`) → 계획 → 상수.
+        #    🔴 2026-08-29 fold-in — `_clip_path.py`(ADR-0135)가 이 이름 우선순위를 이미
+        #    정해 뒀다. 여기서 다시 안 내린다.
+        _cp = clip_path(folder, c.get("n"))
         _clip = None
-        for _name in (f"cut{c.get('n')}.mp4", f"cut{c.get('n')}.raw.mp4"):
-            _cp = os.path.join(folder, "clips", _name)
-            if os.path.exists(_cp):
-                try:
-                    _clip = float(subprocess.run(
-                        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                         "-of", "csv=p=0", _cp],
-                        capture_output=True, text=True).stdout.strip())
-                    break
-                except Exception:
-                    _clip = None
+        if _cp:
+            try:
+                _clip = float(subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                     "-of", "csv=p=0", _cp],
+                    capture_output=True, text=True).stdout.strip())
+            except Exception:
+                _clip = None
         if _clip is None:
             _clip = _plan_dur.get(c.get("n"))
             if _clip is not None:

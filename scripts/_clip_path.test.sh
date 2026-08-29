@@ -119,12 +119,12 @@ echo "⑦ 🔴 클립 이름을 **직접 조립하는 코드가 없다** (갈리
 # 🔴 **비대칭으로 본다.** 새 자리가 늘면 실패(그게 이 병의 재발이다), 알려진 자리가
 #    없어지면 «지워라» 알림만 한다 — 줄어드는 건 좋은 소식인데 그걸로 남의 머지를
 #    막으면 사람이 이 테스트를 끄게 된다.
-# 아직 남은 자리 — **다른 브랜치 소관**이라 여기서 고치지 않는다 (CLAUDE.md §커밋 위생 3):
-#   fit-to-voice.py      `feat/clip-duration-from-dialogue` Task 8 이 고치는 중
-#   check-storyboard.py  같은 브랜치가 S38 을 이미 고쳤다 — 머지되면 이 목록에서 빠진다
+# 아직 남은 자리:
 #   smooth-clip.py       🔴 **일부러 안 옮겼다** — 고른 파일을 제자리에서 덮는 코드라
 #                        `.raw` 를 받으면 원본을 뭉갠다 (_clip_path.py 머리말 참고)
-KNOWN="scripts/fit-to-voice.py scripts/check-storyboard.py scripts/smooth-clip.py"
+# 🔴 fit-to-voice.py · check-storyboard.py 는 2026-08-29 에 `clip_path()` 로 접었다
+#    (`feat/clip-duration-from-dialogue` Task 8) — 예고했던 대로 여기서 뺀다.
+KNOWN="scripts/smooth-clip.py"
 HITS="$(grep -rn 'clips/v-\|clips", *f"v-\|f"v-{[a-z]*}\.mp4"' scripts/*.py scripts/*.sh 2>/dev/null \
         | grep -v '^scripts/_clip_path' \
         | grep -vE '^[^:]+:[0-9]+: *#' || true)"
