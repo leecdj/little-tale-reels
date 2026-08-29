@@ -180,6 +180,18 @@ print("STALE", "|".join(sorted(pat for _, pat, _ in stale)) or "none")
 print("NSTALE", len(stale))
 print("EMITTED", ",".join(sorted(ch.emitted_rules(py))))
 print("UNTESTED", ",".join(sorted(ch.untested_rules(py, [sh]))))
+
+# 🔴 짝 시험이 **아예 없는** 검사기 — 「어느 .test.sh 도 안 잰다」만 보면 이게 안 보인다.
+#    규칙 번호는 검사기끼리 겹치므로(G1 이 score-rules.test.sh 에도 있다) 남의 파일이
+#    내 규칙을 재는 것처럼 보인다. 실측: check-cardnews-reel.py 는 짝 시험이 없는데
+#    G1~G3 이 그 겹침에 가려 3개만 보고됐다.
+open(os.path.join(d, "orphan.py"), "w", encoding="utf-8").write(
+    'def go(err):\n'
+    '    err.append("Y1 짝 시험이 없는 규칙이다")\n'
+    '    err.append("Y2 이것도 마찬가지다")\n')
+orph = ch.unpaired_rule_checkers([os.path.join(d, "orphan.py"), py])
+print("ORPHAN", ",".join(sorted(os.path.basename(k) for k in orph)))
+print("ORPHANRULES", ",".join(sorted(orph.get(os.path.join(d, "orphan.py"), {}))))
 RC_EOF
 )"
 t "①반전된 규칙(S61 꼴)을 잡는다"        "$OUT" "STALE.*Z9 예고 컷이 없다"
@@ -189,6 +201,8 @@ t "⑦따옴표로 이어진 줄(S61 꼴)도 잡는다"  "$OUT" "STALE.*Z9 이�
 t "③④맞는 단언과 ⑧히어독 값은 안 잡는다" "$OUT" "^NSTALE 4$"
 t "검사기가 내는 규칙을 전부 센다"        "$OUT" "EMITTED Z7,Z8,Z9"
 t "아무 시험도 안 재는 규칙을 잡는다"      "$OUT" "UNTESTED Z7"
+t "짝 시험이 아예 없는 검사기를 잡는다"    "$OUT" "^ORPHAN orphan.py$"
+t "그 검사기의 규칙을 전부 센다"          "$OUT" "ORPHANRULES Y1,Y2"
 
 echo "▶ ⑤ 지금 레포 — 절이 실제로 돌고 있는가 (헛돌면 이 절도 위 셋과 같은 병이다)"
 OUT="$(python3 scripts/check-harness.py 2>&1)"

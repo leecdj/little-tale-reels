@@ -683,6 +683,25 @@ def untested_rules(checker_path, test_paths):
     return {r: ln for r, ln in emitted_rules(checker_path).items() if r not in seen}
 
 
+def unpaired_rule_checkers(py_paths):
+    """규칙을 내는데 **짝 시험 파일이 아예 없는** 검사기 → {경로: {규칙: 줄번호}}.
+
+    🔴 ⑤-b 의 「어느 .test.sh 도 안 잰다」만으로는 이게 안 보인다 — 규칙 번호가
+       검사기끼리 겹치기 때문이다. `G1` 은 score-rules.test.sh 에도 `B1` 은
+       make-caption.test.sh 에도 있는데, 그건 check-cardnews-reel 을 재는 게 아니다.
+       그 겹침에 가려 「6개 중 3개만 무검증」으로 보고됐다 (2026-08-29 실측).
+       짝이 없다는 건 겹침과 무관하게 **통째로 무검증**이라는 뜻이다.
+    """
+    out = {}
+    for p in py_paths:
+        if os.path.exists(p[:-len(".py")] + ".test.sh"):
+            continue
+        rules = emitted_rules(p)
+        if len(rules) >= 2:
+            out[p] = rules
+    return out
+
+
 def check_rule_contracts(root, fails, notes):
     tests = sorted(p for p in repo_files(under="scripts") if p.endswith(".test.sh"))
     tpaths = [os.path.join(root, p) for p in tests]
@@ -712,8 +731,18 @@ def check_rule_contracts(root, fails, notes):
         fails.append(f"C5 규칙 단언을 {measured}건밖에 못 읽었다 — 시험 문법이 바뀌었는지 "
                      f"`test_expectations()` 를 확인하라. 이 절이 헛돌고 있다")
 
-    for c in sorted(p for p in repo_files(under="scripts") if p.endswith(".py")):
-        cp = os.path.join(root, c)                           # ⑤-b 검사기 → 시험
+    pys = [os.path.join(root, p) for p in
+           sorted(p for p in repo_files(under="scripts") if p.endswith(".py"))]
+    orphan = unpaired_rule_checkers(pys)
+    for cp, rules in sorted(orphan.items()):
+        rel = os.path.relpath(cp, root)
+        notes.append(f"  🔺 C5 {rel} — 규칙 {len(rules)}개인데 **짝 시험이 아예 없다** "
+                     f"({os.path.basename(cp)[:-3]}.test.sh): {', '.join(sorted(rules))}. "
+                     f"다른 .test.sh 에 같은 번호가 있어도 그건 이 검사기를 재는 게 아니다")
+    for cp in pys:                                           # ⑤-b 검사기 → 시험
+        c = os.path.relpath(cp, root)
+        if cp in orphan:
+            continue                  # 위에서 통째로 보고했다
         emitted = emitted_rules(cp)
         if len(emitted) < 2:          # 규칙 체계가 아닌 파일 — 우연히 걸린 문자열이다
             continue
