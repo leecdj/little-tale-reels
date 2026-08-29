@@ -864,7 +864,7 @@ git commit -m "영문 자막 폭은 재서 넣는다 — Quicksand 계단 실측
 
 **Interfaces:**
 - Consumes: `_locale.resolve` (Task 1) · `source.json` (Task 3)
-- Produces: `--lang {ko|en}` · `.env` 의 `BUFFER_CHANNEL_ID_EN`
+- Produces: `.env` 의 `BUFFER_CHANNEL_ID_EN` · 폴더↔`meta.lang` 이중 대조 가드 (🔴 CLI 플래그는 **안 만든다** — 언어의 단일 진실은 `meta.lang` 이고, 손잡이를 열면 사람이 어긋남을 만들 수 있게 된다. 그 어긋남을 막는 게 이 태스크다)
 
 **막는 사고:** `publish-buffer.sh:176` 이 채널 자동조회에서 **첫 인스타그램 채널**을 집는다. 계정이 둘이 되면 영문 편이 한국 계정 큐에 꽂히고 **에러가 안 난다.**
 
