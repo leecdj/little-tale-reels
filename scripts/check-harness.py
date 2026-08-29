@@ -92,7 +92,20 @@ CONTRACTS = [
         "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
                "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
     },
+    {
+        "art": "source.json", "writers": ["derive-en.sh"],
+        "readers": ["publish-buffer.sh"],
+        "why": "영문판이 어느 한국어 편에서 나왔나. 쓰는 쪽이 사라지면 영문 편의 출처를 "
+               "잃고, 원본이 바뀌었는지도 못 본다.",
+    },
 ]
+# 🔴 `brief.skeleton.json` · `brief.en.md` 는 **여기서 등록하지 않는다** (T8 계획 진행표
+#    Ruling 2). 이 둘의 «읽는 쪽»은 스크립트가 아니라 아직 없는 에이전트(`en-brief` ·
+#    `en-writer`)다 — `check_file_contracts` 는 `writers`/`readers` 이름을 `scripts/<이름>`
+#    **파일**로만 찾으므로(바로 아래 함수), 지금 적으면 이 검사기가 «읽는 스크립트가
+#    없어졌다»로 하드 실패한다. 계약의 취지는 에이전트에도 그대로 적용되므로 표에서
+#    빼는 게 아니라 **미룬다** — 그 두 에이전트가 생기는 태스크에서 `check_file_contracts`
+#    가 `.claude/agents/<이름>.md` 도 찾도록 넓히며 같이 등록한다.
 
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
                 r">\s*\"?\$", r"\.write\(")

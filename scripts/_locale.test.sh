@@ -66,5 +66,24 @@ print("같음" if got == want else "다름: " + repr(got))')" "^같음$"
 t "en 어투 문구는 EN-VOICE" "$(py 'print(_locale.load("en").STYLE_RULE_NOTE.format(hit="You should"))')" "EN-VOICE"
 t "en 어투 문구에 «합니다체» 가 없다" "$(py 'print("있음" if "합니다체" in _locale.load("en").STYLE_RULE_NOTE else "없음")')" "^없음$"
 
+echo "▶ 캡션 로케일"
+# 🔴 브리프 초안은 "2 4" 를 기대했지만 틀렸다 — check-comment.py 의 지금 규칙은
+#    「고백부에 3~4개」다(2026-08-27 · ADR-0113 · check_caption() 의
+#    `if not (3 <= len(emo) <= 4)`). 「최대 2개」는 ADR-0087 로 폐지된 옛 comment.txt
+#    규칙의 잔상이다. 실측 표본(tests/fixtures/caption/pass-고백캡션)도 고백부 이모지가
+#    정확히 3개라 「2~4」로 두면 이 표본부터 반려된다 — ko 값은 다시 정하지 않고
+#    «지금 도는 것»을 그대로 옮긴다는 지시를 따른 결과다.
+t "ko 이모지 범위 3~4"     "$(py 'l=_locale.load("ko");print(l.EMOJI_RANGE_MIN, l.EMOJI_RANGE_MAX)')" "^3 4$"
+t "en 이모지 범위 2~4"     "$(py 'l=_locale.load("en");print(l.EMOJI_RANGE_MIN, l.EMOJI_RANGE_MAX)')" "^2 4$"
+t "ko 해시태그 금지"       "$(py 'print(_locale.load("ko").HASHTAGS_ALLOWED)')" "^False$"
+t "en 해시태그도 금지"     "$(py 'print(_locale.load("en").HASHTAGS_ALLOWED)')" "^False$"
+t "en 독자 호명이 있다"    "$(py 'print(len(_locale.load("en").READER_ADDRESS) > 0)')" "^True$"
+# ko 는 check-comment.py:77 의 ADDRESS 튜플을 그대로 옮긴 값이다 — 글자까지 같아야 한다
+t "ko 독자 호명이 ADDRESS 그대로다" "$(py 'print(_locale.load("ko").READER_ADDRESS)')" "^\('여러분', '부모님', '어머님', '아버님', '다들'\)\$"
+t "ko B5 구분자가 있다"    "$(py 'print(len(_locale.load("ko").ASK_SPLIT) > 0)')" "^True$"
+
+echo "▶ 파일 계약"
+t "source.json 이 표에 있다"        "$(grep -c 'source.json' scripts/check-harness.py)"        "^[1-9]"
+
 [ "$FAIL" -eq 0 ] && echo "✅ _locale" || echo "❌ _locale"
 exit "$FAIL"

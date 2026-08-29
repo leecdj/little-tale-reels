@@ -30,6 +30,15 @@ import json
 import os
 import sys
 
+# 🔴 언어의 단일 진실은 `storyboard.meta.lang` 이다(없으면 ko) — `--lang` 은 덮어쓰기용.
+#    이름이 `_locale.py` 가 아닌 이유는 `_locale_loader.py` 머리 주석 참고(CPython 빌트인).
+#    🔴 T8 시점엔 이 스크립트의 캡션 문구가 **아직 전부 한국어 리터럴**이다(예: 「매일 밤
+#    한 편, 리틀테일.」) — en 표에 그 문구의 짝이 없다. 그래서 지금 `--lang` 은 값을
+#    검증만 한다(모르는 언어를 조용히 통과시키지 않는다 · 절대룰 7); 실제 en 카피
+#    치환은 이 문안 자체를 영어로 쓰는 후속 태스크(Phase 2) 몫이다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _locale_loader as _locale  # noqa: E402
+
 # `[[강조]]`·`==강조==`·`//`(줄바꿈) 은 렌더 템플릿용 마크업이다 — 캡션은 평문이다.
 MARKUP = (("[[", ""), ("]]", ""), ("==", ""))
 
@@ -138,6 +147,10 @@ def main():
     ap.add_argument("--stdout", action="store_true", help="파일로 쓰지 않고 출력만")
     ap.add_argument("--force", action="store_true",
                     help="이미 있는 caption.txt·comment.txt 를 **덮어쓴다** (기본은 안 덮는다)")
+    # 🔴 기본값 `None` — 기본은 언제나 storyboard.meta.lang(없으면 ko)이고 이 플래그는
+    #    덮어쓰기다(check-storyboard.py 와 같은 관용구).
+    ap.add_argument("--lang", choices=["ko", "en"], default=None,
+                    help="기본값은 storyboard.meta.lang (없으면 ko)")
     a = ap.parse_args()
 
     src = os.path.join(a.folder, "storyboard.json")
@@ -147,6 +160,10 @@ def main():
         d = json.load(open(src, encoding="utf-8"))
     except ValueError as e:
         sys.exit(f"❌ storyboard.json 파싱 실패: {e}")
+    try:
+        lang = _locale.resolve(d.get("meta"), a.lang)
+    except ValueError as e:
+        sys.exit(f"❌ {e}")
 
     caption, comment = build(d)
     if not comment:
@@ -187,6 +204,11 @@ def main():
         print(f"✅ {a.folder}/{' + '.join(wrote)}"
               + (f" (캡션 {len(caption)}자 · {lines}줄)" if "caption.txt" in wrote else ""))
         print("   👤 게시할 때 캡션 첫 두 줄이 «더 보기» 위에 오는지 확인 — 거기가 한마디 자리다")
+        # 🔴 T8 시점엔 이 스크립트의 문구가 전부 한국어 리터럴이다 — en 편이면 알린다.
+        #    ko 는(지금 재고 전부) 이 줄이 아예 안 찍힌다 — 회귀 0.
+        if lang == "en":
+            print("   🌐 lang=en — 이 골격의 고정 문구(예: 「매일 밤 한 편, 리틀테일.」)는 "
+                  "아직 한국어다. caption.txt·comment.txt 를 손으로 영어로 옮겨 쓴다")
     if kept:
         print(f"· {' · '.join(kept)} 는 그대로 둡니다 — **사람이 쓰는 파일**입니다. "
               f"다시 뽑으려면 --force (옛 판은 _versions/ 에 남습니다)")

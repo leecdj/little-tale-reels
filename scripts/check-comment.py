@@ -18,6 +18,14 @@ import json
 import argparse, glob, os, re, sys
 from datetime import date
 
+# 🔴 언어별 «표». 이름이 `_locale.py` 가 아닌 이유: `_locale` 은 CPython 빌트인
+#    C 확장 모듈이라 `sys.path.insert` 뒤에도 절대 안 실린다(근거: `_locale_loader.py`
+#    머리 주석). 언어의 단일 진실은 `storyboard.meta.lang` 이고, `--lang` 은 덮어쓰기용이다
+#    (check-storyboard.py 와 같은 자리 — T8 은 그 관용구를 캡션 검사기로 옮긴다).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _locale_loader as _locale  # noqa: E402
+_LC_KO = _locale.load("ko")   # 폴더에 storyboard.json 이 없을 때(카드뉴스)의 기본값 — 회귀 0
+
 # ── 해요체 (절대룰 1) ─────────────────────────────────────────────────────────
 # 「합니다체」는 종결에서만 잡는다 — 「생각합니다만」 같은 연결형까지 잡으면 오탐이 난다.
 # 🔴 **줄 끝만 보면 놓친다** (2026-08-27 실측). 옛 판은 `$`(줄 끝)를 요구해서
@@ -74,7 +82,10 @@ BANNED = [
 #   읽는 사람을 세우는 꼴(「…하시나요?」·「…물어보시나요?」)을 받는다. 사용자가 Buffer 에서
 #   고친 4편 중 둘이 이 꼴인데 옛 목록이 「부모님은」만 봐서 정상 캡션을 반려했다.
 #   호명의 목적은 «자기 얘기로 읽히는 것»이고, 존대 종결이 그 일을 한다.
-ADDRESS = ("여러분", "부모님", "어머님", "아버님", "다들")
+# 🔴 T8 — 호명 낱말 자체는 표로 옮겼다(`_locale_<lang>.READER_ADDRESS`). 검사기를
+#    포크하지 않고 표만 갈아끼운다 — 아래 `check_caption()` 이 `LC.READER_ADDRESS` 로 쓴다.
+#    `ADDRESS_RE`(존대 종결 정규식)는 그대로 둔다 — 한국어 어미 전용이고 이 태스크가
+#    받은 인터페이스에 영문 짝이 없다(en 은 A3 를 `READER_ADDRESS` 낱말로만 받는다).
 ADDRESS_RE = re.compile(r"(시나요|세요\s*\?|십니까|하시죠|보시나요|이신가요)")
 
 HASHTAG = re.compile(r"#[^\s#]+")
@@ -297,13 +308,16 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
 
 
 def check_caption(text: str, kind: str, name: str = "",
-                  has_comment: bool = False, script: str = "") -> tuple[list[str], list[str]]:
+                  has_comment: bool = False, script: str = "",
+                  LC=None) -> tuple[list[str], list[str]]:
     """캡션 규격.
 
     `has_comment` = 이 편에 첫 댓글이 «아직» 있는가 — ADR-0087 이후 편은 없고,
     그때 고백을 지는 건 캡션이다.
     `script` = 이 편의 대본 — A7 이 «캡션에만 있는 연구»를 잡는 먹이다 (ADR-0093).
+    `LC` = 이 편의 언어 표(`_locale_ko`/`_locale_en`, T8) — 기본은 ko(회귀 0).
     """
+    LC = LC or _LC_KO
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -328,7 +342,7 @@ def check_caption(text: str, kind: str, name: str = "",
         if ctags and ctags[0] in hook:
             err.append("B7 해시태그가 훅부에 있다 — 구분선 아래 맨 끝 한 줄이다")
 
-    if not any(w in hook for w in ADDRESS) and not ADDRESS_RE.search(hook):
+    if not any(w in hook for w in LC.READER_ADDRESS) and not ADDRESS_RE.search(hook):
         # 🔴 카드뉴스는 질문이 훅부의 착지라 호명이 없으면 허공에 던지는 게 된다 → 실패.
         #    릴스는 훅부가 상황·아이 머릿속·선택지까지 지고 있어 호명 없이도 대상이 선다
         #    (사용자 최종본 미워 편이 그렇다) → 경고.
@@ -409,9 +423,12 @@ def check_caption(text: str, kind: str, name: str = "",
     #   옮겼다 — 🌙 는 편마다 안 바뀌는 서명이라 «상황»을 지지 않는다.
     # 🔴 소급은 V3_DATE 로 면제한다. 안 걸면 옛 편이 한꺼번에 반려된다 — 그 편들은 서명
     #    블록(🌙)이 생기기 전이라 이모지가 구조적으로 0개다 (SUBSTANCE R2).
+    # 🔴 T8 — 상한·하한을 표로 옮겼다(`LC.EMOJI_RANGE_MIN/MAX`). ko 는 여전히 3~4다
+    #    (실측: check-comment.py 가 지금 강제하는 값 그대로, 회귀 0).
     emo = EMOJI.findall(hook)
-    if not (3 <= len(emo) <= 4):
-        msg = (f"이모지가 고백부에 {len(emo)}개 — **3~4개**다 (서명의 🌙 는 안 센다). "
+    if not (LC.EMOJI_RANGE_MIN <= len(emo) <= LC.EMOJI_RANGE_MAX):
+        msg = (f"이모지가 고백부에 {len(emo)}개 — **{LC.EMOJI_RANGE_MIN}~{LC.EMOJI_RANGE_MAX}개**다 "
+               f"(서명의 🌙 는 안 센다). "
                f"자리는 문단 끝, 한 문단에 하나, 연구 문단은 비운다. 무거운 편은 개수를 "
                f"줄이는 게 아니라 😂 대신 😮‍💨·🤍·🥹 처럼 숨 쉬는 쪽을 쓴다 (ADR-0113)")
         (err if (_v3_required(name) and not has_comment) else warn).append(msg)
@@ -631,6 +648,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folders", nargs="+")
     ap.add_argument("--warn-only", action="store_true")
+    # 🔴 기본값이 `None` 인 게 핵심이다 (check-storyboard.py 와 같은 관용구) — 기본은
+    #    언제나 이 편의 `storyboard.json` 의 `meta.lang`(없으면 ko)이고, 이 플래그는
+    #    **덮어쓰기**다. 여러 폴더를 한 번에 줄 수 있으므로(각기 다른 편) 여기서 한
+    #    언어로 못박지 않는다 — 편마다 자기 storyboard.json 을 다시 본다.
+    ap.add_argument("--lang", choices=["ko", "en"], default=None,
+                    help="기본값은 각 편의 storyboard.json 의 meta.lang (없으면 ko)")
     a = ap.parse_args()
 
     folders: list[str] = []
@@ -664,6 +687,19 @@ def main() -> int:
         errs: list[str] = []
         warns: list[str] = []
 
+        # 🔴 언어의 단일 진실은 **이 편의 storyboard.json 의 meta.lang** 이다(없으면 ko).
+        #    `--lang` 은 덮어쓰기다. storyboard.json 이 없는 편(카드뉴스)은 늘 ko —
+        #    지금 영문 카드뉴스 파이프라인이 없으므로 그게 곧 현재 동작이기도 하다(회귀 0).
+        sb_meta = None
+        sb_p = os.path.join(d, "storyboard.json")
+        if os.path.exists(sb_p):
+            try:
+                sb_meta = (json.loads(open(sb_p, encoding="utf-8").read()).get("meta")) or {}
+            except (OSError, ValueError):
+                sb_meta = {}
+        lang = _locale.resolve(sb_meta, a.lang)
+        LC = _locale.load(lang)
+
         # 🔴 **첫 댓글의 «유무»를 캡션 검사가 먼저 알아야 한다** (ADR-0087). 첫 댓글이
         #    있는 옛 편은 고백이 거기 있고, 없는 새 편은 캡션이 진다 — 같은 캡션이라도
         #    합격선이 다르다. 비어 있는 파일은 «없는 것»으로 본다(publish-buffer.sh 와 같다).
@@ -690,7 +726,7 @@ def main() -> int:
             #    소급 면제일도 다르다(A7=08-27 · R=08-26). 겹치는 자리는
             #    「인용이 아예 없다」 하나뿐이고, 그때 08-26 편은 R 만 · 08-27 편은 둘 다
             #    뜬다. 하나로 합치려면 면제일부터 정해야 하므로 병합에서 하지 않는다.
-            e, w = check_caption(_cap, kind, name, has_comment, _script)
+            e, w = check_caption(_cap, kind, name, has_comment, _script, LC)
             e2, w2 = check_caption_research(_cap, d)
             e += e2
             w += w2

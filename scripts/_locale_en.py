@@ -54,3 +54,13 @@ def style_violations(text):
     hits += [p for p in _forbidden_phrases if p in t]
     hits += [p.strip() for p in _uncontracted if p in t or t.startswith(p.capitalize())]
     return hits
+
+
+# ── 캡션·첫 댓글 문법 (T8) — 계획 문서가 준 en 값 그대로 (한국어는 실측·이 값은 설계) ──
+# 🔴 이 넷은 `CAP_WIDTH_MAX` 류(픽셀 실측)와 다르다 — 화면에 대고 잰 값이 아니라
+#    어휘·문법 설계값이라 계획 단계에서 정할 수 있다. 그래도 **실측이 아니므로**
+#    Phase 2 파일럿에서 실제 영문 캡션을 몇 편 굽고 나면 다시 볼 값들이다.
+EMOJI_RANGE_MIN, EMOJI_RANGE_MAX = 2, 4
+READER_ADDRESS = ("do you", "have you", "does your", "how do you", "what do you")
+ASK_SPLIT = (", or ", "? Or ", " or do you ")
+HASHTAGS_ALLOWED = False        # 🔴 한국 규칙을 물려받는다. 뒤집으려면 실측 근거로 ADR (스펙 §8)
