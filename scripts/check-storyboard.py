@@ -83,7 +83,7 @@ CAP_WIDTH_MAX = 27.0            # = _locale_ko.CAP_WIDTH_MAX (아래 계약 검�
 if CAP_WIDTH_MAX != _KO.CAP_WIDTH_MAX:
     raise SystemExit(f"❌ CAP_WIDTH_MAX 사본이 표와 다르다: check-storyboard {CAP_WIDTH_MAX} "
                      f"≠ _locale_ko {_KO.CAP_WIDTH_MAX} — **표가 진실이다**")
-CAP_WIDTH_OLD = 19.0     # 실측 전 값 — 신설일 이전 재고에만 쓴다
+CAP_WIDTH_OLD = _KO.CAP_WIDTH_OLD   # 실측 전 값 — 신설일 이전 재고에만 쓴다 (표: _locale_ko)
 # 🔴 **소급 적용 안 한다** (S54·S59·S60 과 같은 장치). 13.5 는 «지금 폰트에서 한 줄»이라
 #    옳지만, 재고 셋(미워 15.9 · 말안듣 13.9 · 현관에서 16.4)은 이미 두 줄로 나가 있다.
 #    그 편들을 반려하면 «못 고칠 실패»가 열 때마다 뜨고, 그러면 경고 전체가 소음이 된다.
@@ -199,16 +199,59 @@ def voiced_cap_width(LC):
     return round((CAP_SLOT_SEC - b) / a, 1)
 
 
-def cap_width_max(LC):
-    """화면 한 줄 폭 상한. 🔴 **안 잰 값(None)이면 조용히 통과시키지 않는다** (절대룰 7)."""
-    if LC.CAP_WIDTH_MAX is None:
-        raise SystemExit(f"❌ {LC.NAME} 자막 폭 상한이 안 잰 값(None)이다 — 계획 T6 을 먼저 돌려라")
-    return LC.CAP_WIDTH_MAX
+def measured(LC, name):
+    """표에서 **픽셀 실측값**을 꺼낸다. 🔴 안 잰 값(`None`)이면 조용히 통과시키지 않는다.
+
+    `CAP_WIDTH_MAX` · `LABEL_WIDTH_MAX` · `BADGE_WIDTH_MAX` · `CAP_WIDTH_OLD` 는 전부
+    **한국어 화면에서 픽셀로 잰 값**이다. 라틴 자면(Gowun Dodum → Quicksand)에서는
+    글자 폭이 달라 그대로 못 쓴다 — 그럴듯한 기본값으로 통과시키면 자막이 조용히
+    두 줄로 꺾이고, 그건 «실패»가 아니라 헛도는 검사다 (절대룰 7 · CLAUDE.md §9 ③)."""
+    v = getattr(LC, name)
+    if v is None:
+        raise SystemExit(f"❌ {LC.NAME} 의 {name} 이 안 잰 값(None)이다 — "
+                         f"_locale_{LC.NAME}.py 에 실측을 넣어라 (계획 T6 을 먼저 돌려라)")
+    return v
 
 
-# 레거시 호환 이름 — 값은 전부 ko 표에서 온다 (위 `_KO` 주석의 스크립트 넷이 읽는다).
+# 레거시 호환 이름 — 값은 전부 ko 표에서 온다 (위 `_KO` 주석의 스크립트들이 읽는다).
 CAP_WIDTH_VOICED = voiced_cap_width(_KO)
 CAP_W_SPACE, CAP_W_LATIN = _KO.CAP_W_SPACE, _KO.CAP_W_LATIN
+
+_WEIGHTS_SHARED = False
+# 🔴 LC 없이 `cap_width()` 를 부르거나 폭 상수를 직접 읽어가는 자리 — **전부 한국어
+#    전용 경로**이고 이 태스크의 파일 목록 밖이다. T6 이 여기를 갈라놓는다.
+_LEGACY_WIDTH_CALLERS = (
+    "scripts/edit-texts.py:177,182        cs.cap_width(t)",
+    "scripts/gen-voice.sh:190,191         cs.cap_width(t)",
+    "scripts/gen-voice-onetake.py:636     cs.cap_width(text)",
+    "scripts/gen-copy.py:98               _sb.cap_width(t)",
+    "scripts/make-copydesk-reel.py:19,29  _m.CAP_WIDTH_MAX + 자체 사본 width()(0.35/1.0/0.55 하드코딩)",
+    "scripts/make-copydesk-ref.py:59      _cs.CAP_WIDTH_MAX · _cs.CAP_WIDTH_RCARD",
+)
+
+
+def _shared_weights_or_die():
+    """🔴 **지금은 안전하고, 위험해지는 정확히 그 순간에 터진다.**
+
+    `cap_width(text)` 를 `LC` 없이 부르면 한국어 가중치로 잰다. 지금은 ko 와 en 의
+    `CAP_W_SPACE`·`CAP_W_LATIN` 이 같아서(둘 다 0.35 / 0.55) 결과가 안 갈린다.
+    **T6 이 Quicksand 실측을 `_locale_en.py` 에 넣는 순간** 갈라지고, 그때 아래 여섯이
+    영문 자막을 한국어 자로 재게 된다 — 터지지 않고 조용히 틀린다(CLAUDE.md §9 ③).
+    기계가 하나도 안 막으므로 **여기가 그 기계다.**"""
+    global _WEIGHTS_SHARED
+    if _WEIGHTS_SHARED:
+        return
+    _en = _locale.load("en")
+    _diff = [n for n in ("CAP_W_SPACE", "CAP_W_LATIN")
+             if getattr(_KO, n) != getattr(_en, n)]
+    if _diff:
+        raise SystemExit(
+            "❌ ko 와 en 의 폭 가중치가 갈렸다 ({}) — 이제 `cap_width()` 의 ko 기본값을 "
+            "믿을 수 없다.\n   아래 여섯이 언어를 안 넘기고 부른다. 각각에 언어를 "
+            "물려라(대본의 meta.lang):\n     · {}".format(
+                " · ".join(f"{n}: ko={getattr(_KO, n)} / en={getattr(_en, n)}" for n in _diff),
+                "\n     · ".join(_LEGACY_WIDTH_CALLERS)))
+    _WEIGHTS_SHARED = True
 # 🔴 `==강조==` 는 2026-08-18 에 열렸다 (ADR-0034 ④ · T11 부분 개방).
 #    `//`(줄바꿈)와 `[[개념]]`(코랄 덩어리)은 자막에서 여전히 금지다 — 그 둘은 CTA 문법이다.
 CAP_MARKUP = ("//", "[[")
@@ -565,7 +608,7 @@ QUOTE_MARKS = ('"', "\u201c", "'", "«")
 # 🔴 판 글귀도 **글자수가 아니라 폭**으로 잰다 (2026-08-18 · 자막에서 겪은 것과 같은 병).
 # 실측 한 줄 한계가 «한글 15.4자»인데 이걸 `len()` 으로 재면 공백과 «» 를 한글과 같게 세서
 # 실제로 들어가는 글귀를 반려한다 — 「들키기 싫어서 «내가 안 했어»」는 17자지만 폭은 13.5 다.
-LABEL_WIDTH_MAX = 15.0
+LABEL_WIDTH_MAX = _KO.LABEL_WIDTH_MAX   # 레거시 호환 이름 (edit-texts.py:182 가 읽는다)
 
 # v1 잔재 필드 — 렌더 경로가 사라졌다. 조용히 무시하면 승인본과 영상이 갈린다.
 DEAD_FIELDS = {
@@ -746,7 +789,11 @@ def cap_width(text, LC=None):
     🔴 `LC` 를 안 주면 **한국어 표**로 잰다. 이 모듈을 상수 창고로 읽는 레거시 호출부
     (edit-texts.py · gen-voice.sh · gen-voice-onetake.py)가 한 인자로 부르고 셋 다 한국어
     전용 경로라서다. **`check()` 안에서는 언제나 `LC` 를 넘긴다** — 안 넘기면 영문 대본을
-    한국어 자로 재고, 그건 «실패»가 아니라 헛도는 검사다(CLAUDE.md §9 ③)."""
+    한국어 자로 재고, 그건 «실패»가 아니라 헛도는 검사다(CLAUDE.md §9 ③).
+    그래서 기본값 경로는 `_shared_weights_or_die()` 가 지킨다 — 두 표의 가중치가
+    갈리는 순간 큰 소리로 죽고, 메시지가 고쳐야 할 여섯 자리를 이름으로 부른다."""
+    if LC is None:
+        _shared_weights_or_die()
     LC = LC or _KO
     text = EMPH_RE.sub(r"\1", str(text or ""))
     w = 0.0
@@ -1383,10 +1430,11 @@ def check(folder, lang=None):
                 if len(lns) > 2:
                     err.append(f"S22 컷{c.get('n')}.label 이 {len(lns)}줄 — 판 글귀는 두 줄까지다 "
                                f"(세 줄이면 판이 자막을 가린다): {lab!r}")
+                _label_max = measured(LC, "LABEL_WIDTH_MAX")
                 for k, ln in enumerate(lns):
-                    if cap_width(ln, LC) > LABEL_WIDTH_MAX:
+                    if cap_width(ln, LC) > _label_max:
                         err.append(f"S22 컷{c.get('n')}.label {k+1}번째 줄이 {len(ln)}자 — "
-                                   f"판 폭(62%)에 들어가려면 줄마다 {LABEL_WIDTH_MAX} (폭) 이하다. "
+                                   f"판 폭(62%)에 들어가려면 줄마다 {_label_max} (폭) 이하다. "
                                    f"«조건 / 결과» 로 끊어라: {ln!r}")
         # ── S24. 항목 자막의 «모양» ── 🔴 2026-08-17 레퍼런스 실측으로 생긴 규칙.
         # 1호 초안이 여기서 틀렸다: 「두 살 반에 시작」·「금방 들통나요」는 한 설명을 네 토막으로
@@ -2171,9 +2219,9 @@ def check(folder, lang=None):
 
     # ── S13·S14. 자막 1종 (§5) ──
     # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.
-    # 🔴 폭 상한을 **여기서 한 번** 표에서 받는다. 안 잰 언어(en · `None`)면 `cap_width_max`
+    # 🔴 폭 상한을 **여기서 한 번** 표에서 받는다. 안 잰 언어(en · `None`)면 `measured()`
     #    가 큰 소리로 죽는다 — 그럴듯한 기본값으로 조용히 통과시키지 않는다(절대룰 7).
-    _cap_max = cap_width_max(LC)
+    _cap_max = measured(LC, "CAP_WIDTH_MAX")
     _cap_rcard = round(_cap_max * 2, 1)      # 연구 자막은 두 줄까지 (CAP_WIDTH_RCARD 주석)
     for c in cuts:
         for i, line in enumerate(cap_lines(c)):
@@ -2186,7 +2234,7 @@ def check(folder, lang=None):
             _w_new = ((_episode_date(folder) or CAP_WIDTH_CUTOFF) >= CAP_WIDTH_CUTOFF
                       or _slug in RESEARCH_LANDING_OPTIN)
             _wmax = (_cap_rcard if c.get("rcard")
-                     else (_cap_max if _w_new else CAP_WIDTH_OLD))
+                     else (_cap_max if _w_new else measured(LC, "CAP_WIDTH_OLD")))
             # 목소리를 얹는 편은 «말하는 시간»이 기준이라 상한이 내려간다 (CAP_WIDTH_VOICED 주석)
             # 🔴 **상한은 «그 줄의 자리»에서 파생한다** (2026-08-18 · 병행 세션 제안).
             # 고정 13 은 «자리 2.5초»에서 역산한 값이라, 자리가 그보다 길면 멀쩡한 문장을 막는다
@@ -2230,8 +2278,9 @@ def check(folder, lang=None):
                 if mk in t:
                     err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막에 {mk!r} — 자막은 순수 텍스트 한 줄이다 "
                                f"(강조·줄바꿈이 붙으면 자막이 2종이 된다)")
+            # 🔴 규칙 «이름»은 언어가 든다 — 영문 편에 「합니다체」라고 찍으면 안 된다.
             for hit in LC.style_violations(t):
-                err.append(f"S14 컷{c.get('n')}.vo[{i}]: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+                err.append(f"S14 컷{c.get('n')}.vo[{i}]: " + LC.STYLE_RULE_NOTE.format(hit=hit))
 
     # ── S28. 자막에 상대가 보이나 (2026-08-18 신설 · 사용자 수정 ①) ──
     # 🔴 **회귀를 잡는 규칙이다.** 릴스 1편(엄마는없을때)은 자막 9줄 중 5줄에 「엄마」가 있었는데
@@ -2520,9 +2569,12 @@ def check(folder, lang=None):
                 #    pill 이 nowrap 이라 넘치면 줄바꿈이 아니라 프레임 밖으로 나간다.
                 #    24 = 2.9cqw 폰트 × 안전폭 84% 실측 여유의 바로 안쪽.
                 bdg = str(dens.get("badge", "")).strip()
-                if bdg and cap_width(bdg, LC) > 24:
-                    err.append(f"S54 meta.density.badge 폭 {cap_width(bdg, LC):.1f} — 24 이하다. "
-                               f"배지는 «아이 268명 실험»처럼 짧은 출처 한 조각이다: {bdg!r}")
+                if bdg:
+                    _badge_max = measured(LC, "BADGE_WIDTH_MAX")
+                    if cap_width(bdg, LC) > _badge_max:
+                        err.append(f"S54 meta.density.badge 폭 {cap_width(bdg, LC):.1f} — "
+                                   f"{_badge_max} 이하다. 배지는 «아이 268명 실험»처럼 "
+                                   f"짧은 출처 한 조각이다: {bdg!r}")
 
     # ── S56. 놀라움 선언어 ── SUBSTANCE.md D4 (ADR-0040). SC 는 S55(조크 설명어)가 선행
     #   권위라 여기서 안 본다 — 두 규칙이 같은 줄을 두 번 꾸짖으면 경고가 소음이 된다.
@@ -2731,7 +2783,7 @@ def check(folder, lang=None):
                        f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: {_want!r}")
     for k in ("title", "promise", "follow", "soft"):
         for hit in LC.style_violations(cta.get(k)):
-            err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+            err.append(f"S14 cta.{k}: " + LC.STYLE_RULE_NOTE.format(hit=hit))
 
     # 🔴 요약도 **예상 총 길이**로 낸다 (S47 과 같은 식). 전에는 커버·착지를 빼고 세서
     #    요약이 실물보다 짧았고, 그 차이를 아무도 못 봤다.

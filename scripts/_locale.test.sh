@@ -50,5 +50,21 @@ t "en 훈계형을 잡는다"      "$(py 'print(_locale.load("en").style_violati
 t "en 축약 안 한 형태를 잡는다" "$(py 'print(_locale.load("en").style_violations("It is not a big deal"))')"   "It is"
 t "en 정상 문장은 통과"     "$(py 'print(_locale.load("en").style_violations("She is not being difficult."))')" "^\[\]$"
 
+# 🔴 한국어 화면에서 **픽셀로 잰** 값 넷. en 은 전부 «안 잰 값»이라 None 이어야 하고,
+#    소비 지점(check-storyboard.measured)이 큰 소리로 죽어야 한다 (절대룰 7).
+t "ko 판 글귀 폭 15.0"      "$(py 'print(_locale.load("ko").LABEL_WIDTH_MAX)')"       "^15\.0$"
+t "ko 배지 폭은 정수 24"    "$(py 'print(repr(_locale.load("ko").BADGE_WIDTH_MAX))')" "^24$"
+t "ko 옛 폭 19.0"          "$(py 'print(_locale.load("ko").CAP_WIDTH_OLD)')"         "^19\.0$"
+t "en 판 글귀 폭은 아직 None" "$(py 'print(_locale.load("en").LABEL_WIDTH_MAX)')"      "^None$"
+t "en 배지 폭도 아직 None"   "$(py 'print(_locale.load("en").BADGE_WIDTH_MAX)')"      "^None$"
+t "en 옛 폭도 아직 None"     "$(py 'print(_locale.load("en").CAP_WIDTH_OLD)')"        "^None$"
+# 🔴 어투 «규칙 이름»도 언어가 든다 — 영문 편에 「합니다체」가 찍히면 안 된다
+t "ko 어투 문구는 지금 문구 그대로" "$(py '
+want = "합니다체 " + chr(39) + "습니다" + chr(39) + " — 해요체 하나 (절대룰 1)"
+got = _locale.load("ko").STYLE_RULE_NOTE.format(hit="습니다")
+print("같음" if got == want else "다름: " + repr(got))')" "^같음$"
+t "en 어투 문구는 EN-VOICE" "$(py 'print(_locale.load("en").STYLE_RULE_NOTE.format(hit="You should"))')" "EN-VOICE"
+t "en 어투 문구에 «합니다체» 가 없다" "$(py 'print("있음" if "합니다체" in _locale.load("en").STYLE_RULE_NOTE else "없음")')" "^없음$"
+
 [ "$FAIL" -eq 0 ] && echo "✅ _locale" || echo "❌ _locale"
 exit "$FAIL"

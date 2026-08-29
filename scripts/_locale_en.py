@@ -15,6 +15,13 @@ CAP_WIDTH_MAX = None                    # 🔴 안 쟀다. 소비자가 큰 소�
 VOICE_SPEED = 1.25                      # 🔴 잠정 — T12 가 청음·실측으로 확정한다
 SPEECH_CAL = {}                         # 🔴 영어 회귀 없음. T12 가 첫 편을 굽고 채운다
 
+# 🔴 한국어 화면에서 픽셀로 잰 값들이다 — 라틴 자면에서 그대로 쓸 수 없다.
+#    `None` 으로 둔다: 소비자가 큰 소리로 실패해야 하고, 그럴듯한 기본값으로
+#    조용히 통과하면 안 된다 (절대룰 7). T6 캘리브레이션이 채운다.
+LABEL_WIDTH_MAX = None                  # 🔴 안 쟀다
+BADGE_WIDTH_MAX = None                  # 🔴 안 쟀다
+CAP_WIDTH_OLD = None                    # 🔴 영어 재고가 없다 — 소급 상한이라는 게 아직 없다
+
 ORDINAL_RE = re.compile(r"^(#\d+|First|Second|Third|Fourth|Fifth)[,.]?\s")
 ORDINAL_WORDS = ["First", "Second", "Third", "Fourth", "Fifth"]
 
@@ -29,6 +36,10 @@ _forbidden_phrases = ("You should",)
 # 축약을 안 하면 즉시 stiff 하다 — 영어 어투 규격의 1번
 _uncontracted = ("It is ", "you are ", "do not ", "does not ", "did not ",
                  "cannot ", "will not ", "they are ", "that is ")
+
+
+# 🔴 「합니다체」는 한국어에만 있는 말이다 — 영문 편에는 영문 규격 이름을 찍는다.
+STYLE_RULE_NOTE = "어투 위반 '{hit}' — docs/EN-VOICE.md 규격이다 (금지 오프너 · 훈계형 · 축약 안 함)"
 
 
 def ordinal_word(kind, rank):
