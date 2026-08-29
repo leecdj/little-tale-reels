@@ -92,6 +92,33 @@ CONTRACTS = [
         "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
                "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
     },
+    {
+        # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
+        #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
+        #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
+        "art": "clips/.clip-plan.json",
+        "writers": ["plan-clips.py"],
+        "readers": ["gen-clips.sh", "check-storyboard.py", "ship-check.sh",
+                    "stills-to-clips.sh"],
+        "why": "컷마다 «몇 초를 굽나»의 계약 (ADR-0132). 2026-08-28 신설 — 전에는 "
+               "`--duration 5` 하드코딩이라 구운 초의 53.4%를 버렸다. 쓰는 쪽이 "
+               "사라지면 `gen-clips.sh` 가 «계획 없음»으로 크레딧을 안 태우고 죽으므로 "
+               "조용히 틀릴 자리는 없다. 🔴 합성(compose-reel-v2.sh)은 **읽는 쪽이 "
+               "아니다** — 창은 storyboard 와 클립 파일에서 나온다(ADR-0129, PR #94 가 "
+               "그 경로를 이미 없앴다).",
+    },
+    {
+        # 🔴 이름이 «.plan.json» 이 아니라 «motion/.plan.json» — 위 `clips/.clip-plan.json`
+        #    항목 주석이 겹침을 피하려고 스스로 이름을 바꾼 바로 그 산출물이다.
+        #    여기 등록 안 하면 basename 검사가 «표에 없다」로 매번 🔺 를 찍는다
+        #    (2026-08-28 이 branch 가 그 경고를 냈다 — Task 8 몫으로 미뤄 뒀던 것).
+        "art": "motion/.plan.json",
+        "writers": ["render-motion-card.sh"],
+        "readers": ["render-motion-card.sh"],
+        "why": "모션판(top5 트랙) 프레임 계획 — 몇 장을 몇 초씩 보여줄지. 같은 스크립트가 "
+               "①에서 쓰고 ②(작업본)를 거쳐 곧바로 다시 읽는다(자기완결형 계약). "
+               "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
+    },
 ]
 
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
@@ -400,7 +427,14 @@ def main():
     fails, notes = [], []
     print("▶ ① 파일 계약 — 쓰는 쪽 ↔ 읽는 쪽")
     check_file_contracts(root, fails, notes)
-    print("\n".join(n for n in notes if n.startswith(("  ✓ voice", "  ✓ frames", "  🔺"))) or "")
+    # 🔴 예전엔 여기가 `startswith(("  ✓ voice", "  ✓ frames", "  🔺"))` 로 좁게 걸러
+    #    출력했다 — CONTRACTS 가 voice/frames 둘뿐이던 시절의 화이트리스트가 그대로
+    #    남아, 그 뒤 늘어난 계약(scenes/prompt.txt · .subtitle-plan.json · .reel-plan.json ·
+    #    clips/.clip-plan.json · motion/.plan.json)의 «✓» 성공 줄이 전부 조용히
+    #    삼켜졌다(2026-08-29 실측 — 이 브랜치가 clips 계약을 새로 달았는데 그
+    #    긍정 증거가 한 번도 안 찍혔다). notes 는 check_file_contracts() 가 만든
+    #    ✓/🔺 줄만 담으므로 거를 이유가 없다 — 전부 찍는다.
+    print("\n".join(notes) or "")
     notes.clear()
     print("▶ ② 목록 계약 — 렌더가 아는 종류 ↔ 검사기가 아는 종류")
     check_list_contracts(root, fails, notes)

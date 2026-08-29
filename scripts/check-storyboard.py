@@ -22,6 +22,7 @@
 """
 import argparse
 import glob
+import importlib.util
 import json
 import os
 import subprocess
@@ -32,6 +33,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _display_font  # noqa: E402
 import _korean_num  # noqa: E402  (수사 표는 한 군데 — ADR-0137)
+from _clip_path import clip_path  # noqa: E402  (클립 파일 이름 — ADR-0135, S38 이 쓴다)
 import unicodedata
 from datetime import date
 
@@ -100,7 +102,8 @@ CAP_WIDTH_RCARD = round(CAP_WIDTH_MAX * 2, 1)
 # 원 측정값을 그대로 두고 **비율로 환산**한다(측정을 덮어쓰면 근거가 사라진다).
 # 🔴 `scripts/gen-voice-onetake.py` 의 `SPEED` 와 **계약 관계**다 — 한쪽만 고치면
 #    계약이 예상한 길이와 실제 음성이 갈리고, fit-to-voice 뒤에 S47 이 터진다.
-# 🔴 1.3 → 1.6 (2026-08-25 사용자 지시). `SPEECH_CAL` 에 실측이 있는 속도다.
+# 🔴 1.3 → 1.6 (2026-08-25 사용자 지시). `scripts/speech-rate.py` 의 `BY_SPEED` 에
+#    실측이 있는 속도다(2026-08-28 이전엔 이 파일의 `SPEECH_CAL` 이 들고 있었다).
 #    자막 폭 상한이 회귀에서 파생되므로 13.5 → 26.2 로 같이 올라간다 —
 #    폭을 손으로 푼 게 아니라 «같은 2.5초에 더 많은 글자가 들어간다»의 결과다.
 # 🔴 1.6 → 1.15 (2026-08-26 사용자 청음 확정 «C안»). 근거는 실측이다: 원테이크의 **46%가
@@ -109,40 +112,19 @@ CAP_WIDTH_RCARD = round(CAP_WIDTH_MAX * 2, 1)
 #    사용자 판정 「원테이크 목소리가 clear 하지 않다」의 기술적 원인이 이것이다.
 #    이제 조각에서 무음을 깎고(gen-voice-onetake `_trim`) 압축은 1.15 만 건다.
 #    같은 대사 청음 비교: A 현행 1.6배 11.0초 / B 압축없음 11.7초 / C 무음깎기+1.15배 10.2초.
-#    🔴 SPEECH_CAL 에 1.15 실측이 아직 없다 — 첫 편을 굽고 추가한다(아래 fallback 이 경고한다).
+#    🔴 `speech-rate.py` 의 `BY_SPEED` 에 1.15 실측이 아직 없다 — 첫 편을 굽고
+#       그 표에 추가한다(그 모듈의 `base()` fallback 이 경고한다 — 이 파일이 아니다).
 VOICE_SPEED = 1.25
-# 🔴 **실측으로 다시 쟀다** (2026-08-23 · 두 편 46줄, 실제 mp3 길이 회귀).
-#    옛 값 0.152/0.49 는 SPEED 1.2 시절 19줄에서 나왔는데 **상수항이 3배 부풀려져**
-#    있었다 — 줄마다 0.33초씩 과대평가하니 46줄짜리 편에서 15초가 허수였다.
-#    그래서 1.6배 편의 예측이 38.4초인데 실측은 27.2초였고, 계약이 «45초 초과»라며
-#    멀쩡한 대본을 반려했다. 사용자가 그 상한 때문에 문장을 줄여야 했다.
-#    새 값: 46줄 평균오차 0.14초 · 최대 0.71초.
-# 🔴 **속도별로 따로 잰다 — 비율 환산은 틀렸다** (2026-08-23 실측으로 뒤집음).
-# 처음엔 «1.0배 기준값 하나를 재서 SPEED 로 나눈다»고 짰다. 그런데 `take_id` 에 SPEED 가
-# 들어가서 **속도를 바꾸면 녹음 자체가 새로 나온다** — atempo 로 같은 소리를 늘였다
-# 줄였다 하는 게 아니다. 그래서 상수항이 비례하지 않는다:
-#     1.6배 실측 0.098  → 1.0 환산 0.156
-#     1.3배 실측 0.291  → 1.0 환산 0.379   ← 2.4배 차이
-# 비율 환산을 믿고 1.3 을 예측했더니 거짓말 편이 **예측 25.3초 vs 실측 31.7초**였다.
-# 👉 쓰는 속도에서 **직접 잰 값**만 쓴다. 새 속도로 옮기면 첫 편을 굽고 나서
-#    아래 표에 한 줄을 추가한다(음성 파일이 이미 있으므로 재측정은 0원이다).
-SPEECH_CAL = {                  # SPEED: (기울기, 상수항) — 실측 회귀
-    1.3: (0.1097, 0.2914),      # 2026-08-23 · 46줄 · 평균오차 0.26초
-    1.6: (0.0799, 0.2550),      # 🔴 2026-08-25 재측정 · 44줄 · 평균오차 0.20초 · 최대 0.84초
-                                #    옛 값 (0.0917, 0.0980) 은 짧은 줄만 있는 편에서 나와
-                                #    이 편 합계를 2.2초 과소평가했다. 코드 주석이 시키는 대로
-                                #    «쓰는 속도에서 직접 잰 값»으로 갈음한다 (재측정 0원).
-}
-if VOICE_SPEED in SPEECH_CAL:
-    SPEECH_A, SPEECH_B = SPEECH_CAL[VOICE_SPEED]
-else:
-    # 안 잰 속도 — 가장 가까운 값에서 «기울기만» 환산한다. 상수항은 비례하지 않으므로
-    # 그대로 쓰고, 첫 편을 구운 뒤 반드시 위 표에 실측을 추가한다.
-    _near = min(SPEECH_CAL, key=lambda k: abs(k - VOICE_SPEED))
-    _a, _b = SPEECH_CAL[_near]
-    SPEECH_A, SPEECH_B = _a * _near / VOICE_SPEED, _b
-    sys.stderr.write(f"⚠️ SPEED {VOICE_SPEED} 는 실측이 없다 — {_near} 에서 어림한다. "
-                     f"첫 편을 굽고 SPEECH_CAL 에 실측을 추가하라\n")
+# 🔴 **회귀표는 `scripts/speech-rate.py` 가 유일한 원장이다** (2026-08-28 · ADR-0132).
+#    전에는 이 파일이 `SPEECH_CAL` 을 들고 있었는데, 같은 표가 `plan-clips.py` 에도
+#    필요해지면서 둘로 갈릴 자리가 됐다(CLAUDE.md §5). 그리고 그 표엔 **지금 쓰는
+#    속도(1.25)의 실측이 없어** 자기가 「틀렸다」고 적어 둔 비율 환산으로 돌고 있었다.
+#    옮기면서 원장에서 재측정했다 — 1.25 는 n=48 · 평균오차 0.137초다.
+_sr_spec = importlib.util.spec_from_file_location(
+    "_speech_rate", os.path.join(os.path.dirname(os.path.abspath(__file__)), "speech-rate.py"))
+_sr = importlib.util.module_from_spec(_sr_spec)
+_sr_spec.loader.exec_module(_sr)
+SPEECH_A, SPEECH_B = _sr.base(VOICE_SPEED)
 
 # 🔴 항목 호명의 서수 (2026-08-22 · ADR-0044). 골격이 낱말을 정한다:
 #    rank(순위 있음) → «3위» · list(순위 없음) → «첫째». S24-c 가 강제하고 S26-b 는 무시한다.
@@ -290,6 +272,7 @@ PROMISE_BY_SEC = 5    # §2: 약속은 1.5~5초 자리다
 #    둘 다 5.04 를 쓴다. 계약만 5 라서 **실제보다 0.04초 엄격**했고, 5.06초짜리 컷이
 #    「클립보다 길다」로 반려됐다 — 클립은 실제로 5.04 라 0.02 만 넘는 값이었다.
 #    상수가 세 파일에 있고 하나만 옛값이면 그 하나가 조용히 다른 판정을 낸다.
+# 🔴 이제 **폴백일 뿐이다** (ADR-0132). 실제 가용 길이는 클립 파일 → 계획 → 이 값 순으로 찾는다.
 CLIP_SEC = 5.04
 
 # ── 🔴 길이·정지 예산 (ADR-0032) ─────────────────────────────────────────
@@ -351,7 +334,12 @@ TOTAL_MAX = {"F1": 38.0, "F2": 38.0, "F3": 50.0,
 #    S38(컷 ≤ 클립 가용 5.04초)이 이미 잡는다». 5.0 은 그 실질값의 어림이었고, 착지
 #    3줄 컷(5.01초)을 0.01 차로 반려해 컷을 쪼개게 했다 — 쪼개면 줄바닥·숨이 다시 붙어
 #    편이 0.7초 길어진다(실측 5.01 → 5.72). 상수를 자기 근거에 맞춘다.
-CUT_MAX_SEC, CUT_MAX_SEC_VOICED = 4.5, 5.04
+# 🔴 **기술 상한과 연출 상한을 갈랐다** (2026-08-28 · 사용자 확정 · ADR-0132).
+#    5.04 는 «Kling 클립이 5초짜리 하나뿐»이라는 **기술** 전제였는데, 그 전제가 틀렸다 —
+#    Kling 은 3~15초를 준다(실측). 그래도 «한 화면이 오래 멈춰 있다»는 리텐션 위험은
+#    남으므로 그쪽만 규칙으로 남긴다. 실측 p95 가 3.80초라 6.0 은 평소에 안 걸린다.
+#    넘기려면 `meta.overLength` 에 이유를 적는다 (S47·S66 과 같은 장치).
+CUT_MAX_SEC, CUT_MAX_SEC_VOICED = 4.5, 6.0
 # 자막 한 줄이 화면에 머무는 상한. ADR-0018 ③ 의 원래 취지가 이것이었다
 # (「한 자막이 머무는 시간」 — 컷이 아니라). 2.2 는 사용자 대본 실측 최대(2.01초) 위다.
 LINE_MAX_SEC = 2.2
@@ -765,6 +753,19 @@ DENSITY_CUTOFF = date(2026, 8, 19)
 import unicodedata
 
 RUNTIME_CUTOFF = date(2026, 8, 19)
+# 🔴 28 → **29** (2026-08-28 · 컨트롤러 판정 · ADR-0132). 이 면제의 목적은 «계획기가
+#    생기기 전에 쓰인 편»을 소급으로 반려하지 않는 것이다 — 오늘(28일) 날짜를 그대로
+#    쓰면 **날짜가 같다는 우연**만으로 그 목적과 반대로 걸린다: 실측으로
+#    `output/drafts/2026-08-28-또읽어줘`·`output/drafts/2026-08-28-안가면안돼` 둘 다
+#    오늘 다른 세션이 `plan-clips.py`(이 브랜치 신설, 그때 main 에는 없었다)를 모른 채
+#    작업한 편인데, 컷오프를 28일로 두면 「계획기 존재 이후에 시작」한 것으로 오판해
+#    반려해 버렸다. 하루를 밀어 **신설일 다음 날부터**로 잡는다.
+#    🔴 지갑은 이 규칙이 안 지킨다 — `gen-clips.sh` 가 컷 루프 **앞에서** 신선한 계획
+#    없이는 크레딧을 한 개도 안 쓴다(플래그로 못 건너뛴다). S38 은 **두 번째 그물**이다:
+#    작성자에게 «계획을 내라»고 일찍 말해 주는 것이지, 돈을 지키는 게 이 규칙의 일이
+#    아니다. 그러니 이 날짜를 만지려면 위 목적(소급 반려 방지)에 맞는지만 따진다 —
+#    지갑 걱정으로 당기지 마라(누군가 «정리»하려 들 것에 대비해 적어 둔다).
+PLAN_CUTOFF = date(2026, 8, 29)   # 🔴 이 날짜 이후 편만 클립 계획을 강제한다 (ADR-0132)
 
 # 🔴 착지 = 연구 구간 (ADR-0055 · 2026-08-24). 신설일 이후 편은 `landing: "research"` 다.
 RESEARCH_CUTOFF = date(2026, 8, 24)
@@ -1660,25 +1661,53 @@ def check(folder):
     # ── S38. 컷이 «클립 가용 길이»를 넘지 않는다 ──
     # 🔴 전에는 넘으면 슬로모(1.25배) + 마지막 프레임 정지로 때웠다. ADR-0032 ③ 이 그 길을
     #    없앴으므로 이제 여기서 죽어야 한다. 고칠 곳은 자막(짧게)이나 클립(새로 굽기)이다.
+    # 🔴 계획은 편마다 하나다 — 컷 루프 안에서 매번 열지 않는다. S27 도 같은 사전에서 읽는다.
+    _plan_dur = {}
+    try:
+        _pl = json.load(open(os.path.join(folder, "clips", ".clip-plan.json"), encoding="utf-8"))
+        _plan_dur = {c["n"]: float(c["dur"]) for c in _pl.get("cuts", [])}
+    except Exception:
+        _plan_dur = {}
+    # 🔴 **소급 적용 안 함** — 재고 편은 계획이 없다. RUNTIME_CUTOFF 와 같은 장치다.
+    _plan_exempt = (_episode_date(folder) or PLAN_CUTOFF) < PLAN_CUTOFF
+    if _plan_exempt and not _plan_dur:
+        print(f"   ⏭ S38 — 이 편은 계획 신설일({PLAN_CUTOFF}) 이전이라 상수 {CLIP_SEC}초로 봅니다")
     for c in cuts:
         if c.get("rcard"):      # 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9)
             continue
         cf = float(c.get("clipFrom") or 0)
-        # 🔴 **상수가 아니라 파일을 잰다** (2026-08-27 · ADR-0097). `CLIP_SEC` 은 Kling
-        #    산출물 길이인데, 정지 그림 편(`stills-to-clips.sh`)은 클립을 우리가 굽고
-        #    길이도 우리가 정한다(`CLIP_SEC=7.0 … --cut N`). 상수만 보면 **7초짜리 클립을
-        #    두고 「가용 5.04초」라고 반려한다** — 검사기가 거짓말을 한다.
-        #    파일이 없거나 못 재면 옛 동작(상수)으로 떨어진다.
-        _cp = os.path.join(folder, "clips", f"v-{c.get('n')}.mp4")
-        _clip = CLIP_SEC
-        if os.path.exists(_cp):
+        # 🔴 **이름이 틀려 이 검사가 한 번도 안 돌았다** (2026-08-28 실측).
+        #    옛 코드는 `v-{n}.mp4` 를 찾았는데 굽는 쪽은 `cut{n}.raw.mp4` · 합성은
+        #    `cut{n}.mp4` 다. 파일이 없으니 늘 상수로 조용히 떨어졌다 — «상수가 아니라
+        #    파일을 잰다»는 설계는 ADR-0097 이 아니라 **ADR-0132** 가 처음 formalize 했다
+        #    (ADR-0132 §인용 정정 — 이 줄이 초판에서 ADR-0097 로 잘못 인용됐던 그 자리다.
+        #    옆의 879·1552·2639 행 ADR-0097 인용은 `meta.noPeek` 를 가리키는 것이라 맞다 —
+        #    거기는 손대지 않는다).
+        #    순서: 합성이 쓰는 파일 → 원본 → (재고 전용 `v-{n}.mp4`) → 계획 → 상수.
+        #    🔴 2026-08-29 fold-in — `_clip_path.py`(ADR-0135)가 이 이름 우선순위를 이미
+        #    정해 뒀다. 여기서 다시 안 내린다.
+        _cp = clip_path(folder, c.get("n"))
+        _clip = None
+        if _cp:
             try:
                 _clip = float(subprocess.run(
                     ["ffprobe", "-v", "error", "-show_entries", "format=duration",
                      "-of", "csv=p=0", _cp],
-                    capture_output=True, text=True).stdout.strip() or CLIP_SEC)
+                    capture_output=True, text=True).stdout.strip())
             except Exception:
-                _clip = CLIP_SEC
+                _clip = None
+        if _clip is None:
+            _clip = _plan_dur.get(c.get("n"))
+            if _clip is not None:
+                _clip += 0.04      # Kling 은 5 를 요청하면 5.04 를 준다 (실측)
+        if _clip is None:
+            # 계획도 클립도 없다 — 신설일 이후 편이면 반려한다
+            if not _plan_exempt:
+                err.append(f"S38 컷{c.get('n')}: 클립 계획이 없다 — "
+                           f"`python3 scripts/plan-clips.py {folder}` 를 먼저 돌려라 "
+                           f"(ADR-0132: 계획 없이 굽지 않는다)")
+                continue
+            _clip = CLIP_SEC
         avail = round(_clip - cf, 2)
         if float(c.get("sec") or 0) > avail + 0.001:
             err.append(f"S38 컷{c.get('n')}: {c.get('sec')}초인데 클립 가용은 {avail}초 "
@@ -2090,10 +2119,17 @@ def check(folder):
             continue
         if not isinstance(cf, (int, float)) or cf < 0:
             err.append(f"S27 컷{c.get('n')}.clipFrom={cf!r} — 0 이상의 초여야 한다")
-        elif cf + float(c.get("sec", 0) or 0) > CLIP_SEC + 0.05:
+        # 🔴 상수가 아니라 **계획**을 본다 (2026-08-28 · ADR-0132) — 클립은 이제 컷마다
+        #    길이가 다르다. 계획이 없는 컷(재고·면제)은 CLIP_SEC 폴백으로 떨어진다.
+        # 🔴 여유 0.09 = 옛 여유 0.05(반올림 오차) + Kling 이 계획보다 실제로 더 주는
+        #    오차 0.04(S38 이 `_clip += 0.04` 로 보정하는 것과 같은 수). 계획값 자체엔
+        #    이미 실측 오차가 안 실렸으니 여기서 더해 준다 — 매직넘버가 아니라 두 알려진
+        #    오차의 합이다.
+        elif cf + float(c.get("sec", 0) or 0) > _plan_dur.get(c.get("n"), CLIP_SEC) + 0.09:
             err.append(f"S27 컷{c.get('n')}: clipFrom {cf} + sec {c.get('sec')} = "
-                       f"{cf + float(c.get('sec', 0) or 0)}초 > 클립 {CLIP_SEC}초 — "
-                       f"합성에서 **조용히** 짧아진다. clipFrom 을 줄여라")
+                       f"{cf + float(c.get('sec', 0) or 0)}초 > 클립 "
+                       f"{_plan_dur.get(c.get('n'), CLIP_SEC)}초 — "
+                       f"clipFrom 을 줄이거나 계획을 다시 내라")
 
     # ── S23. 첫 댓글 질문 ── 2026-08-17 신설. 릴스에는 캡션이 아예 없었다(카드뉴스엔 있다).
     # 인스타 릴스는 기본 무음으로 재생되고 우리 릴스는 아예 무음이라, 캡션이 「무슨 말인지」를
