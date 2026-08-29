@@ -109,14 +109,96 @@ O=$(python3 scripts/plan-clips.py "$D" --json 2>&1; echo "rc=$?")
 t "overLength 가 있으면 통과" "$O" 'rc=0'
 t "긴 컷은 7초를 굽는다" "$O" '"dur": 7'
 
-# F4 — $D 는 음성이 하나도 없어 방금 쓴 계획이 "script-sec"(degraded) 다.
-#      degraded 계획은 --check 가 신선해도 신선하다고 하면 안 된다.
-O=$(python3 scripts/plan-clips.py "$D" --json 2>&1)
-t "음성 없이 만든 계획은 from:\"script-sec\" 로 찍힌다" "$O" '"from": "script-sec"'
-t "degraded 컷 번호가 계획에 남는다" "$O" '"degraded":'
-O=$(python3 scripts/plan-clips.py "$D" --check 2>&1; echo "rc=$?")
-t "script-sec 계획은 --check 가 낡음(3)으로 본다" "$O" 'rc=3'
-t "거부 사유가 predicted·script-sec 는 못 굽는다는 것이다" "$O" 'predicted|script-sec'
+# 🔴 Critical 1 (2026-08-29 · 최종 리뷰) — 위 $D 는 voSec 자체가 없다. 그건 실제
+# 파이프라인이 plan-clips 를 부르는 시점엔 **일어나지 않는 상태**다(순서가 대본 →
+# 음성 → fit-to-voice → plan-clips 라 fit-to-voice 가 늘 먼저 voSec 을 써 둔다).
+# 진짜로 일어나는 건 «voSec 은 있는데 음성이 없다」다 — `git worktree add` 는
+# gitignore 된 voice/*.mp3 를 안 가져오는데 storyboard.json 의 voSec 은 커밋돼
+# 있어서, **모든 새 워크트리의 모든 기존 편**이 이 상태로 시작한다. 예전 코드는
+# 이 경우 `m is None` 이라 교차검증이 스킵돼 옛 voSec 을 그대로 «measured»로
+# 찍었다 — --check 가 «신선합니다」라 하고 gen-clips.sh 가 진짜 크레딧을 썼다.
+D7="$TMP/2026-08-29-오디오없는편"
+mkdir -p "$D7/clips"
+cat > "$D7/storyboard.json" <<'JSON'
+{ "meta": { "title": "오디오없는편", "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 6.50, "voSec": [6.50],
+              "vo": ["아주 긴 대사가 여기에 들어갑니다 정말로 길어요"] } ] }
+JSON
+O=$(python3 scripts/plan-clips.py "$D7" --json 2>&1; echo "rc=$?")
+t "voSec 있고 음성이 통째로 없으면 계획이 하드 실패한다" "$O" 'rc=1'
+t "사유가 음성이 하나도 없다는 것이다" "$O" '음성이 하나도 없'
+if printf '%s' "$O" | grep -q '"from": "measured"'; then
+  echo "  ✗ voSec + 음성 0개가 «measured» 로 찍히면 안 된다 — 받음:"
+  printf '%s\n' "$O" | sed 's/^/      /'; FAIL=1
+else
+  echo "  ✓ voSec + 음성 0개는 «measured」 로 찍히지 않는다"
+fi
+if [ -f "$D7/clips/.clip-plan.json" ]; then
+  echo "  ✗ 하드 실패인데 계획 파일을 남겼다"; FAIL=1
+else
+  echo "  ✓ 하드 실패는 계획 파일을 안 남긴다"
+fi
+
+# 부분 오디오 — voSec 두 줄인데 mp3 는 한 줄만 있다. 있는 줄까지 버릴 이유는 없으니
+# 하드 실패가 아니라 (형제-평균 경로와 같은 취급으로) degrade 한다.
+D8="$TMP/2026-08-29-부분오디오편"
+mkdir -p "$D8/voice" "$D8/clips"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 1.30 -q:a 9 "$D8/voice/v-0-0.mp3"
+cat > "$D8/voice/.gaps.json" <<'JSON'
+{ "0-0": 0.10 }
+JSON
+python3 - "$D8" <<'PY'
+import sys, os, json, importlib.util
+d8 = sys.argv[1]
+spec = importlib.util.spec_from_file_location('ftv', 'scripts/fit-to-voice.py')
+ftv = importlib.util.module_from_spec(spec); spec.loader.exec_module(ftv)
+s0 = ftv.slot_seconds(d8, 0, 0, ftv.gaps_of(d8))
+sb = {"meta": {"title": "부분오디오편", "voiced": True, "speaker": "child"},
+      "cuts": [{"n": 0, "kind": "scene", "sec": round(s0 + 1.50, 2),
+                "vo": ["첫 줄은 음성이 있다", "둘째 줄은 음성이 없다"],
+                "voSec": [s0, 1.50]}]}
+json.dump(sb, open(os.path.join(d8, "storyboard.json"), "w", encoding="utf-8"), ensure_ascii=False)
+PY
+O=$(python3 scripts/plan-clips.py "$D8" --json 2>&1; echo "rc=$?")
+t "voSec 일부만 음성이 없으면 하드 실패가 아니라 통과한다" "$O" 'rc=0'
+t "부분 오디오는 script-sec 로 degrade 한다" "$O" '"from": "script-sec"'
+J8=$(python3 scripts/plan-clips.py "$D8" --json 2>/dev/null | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+print('OK' if d.get('degraded')==[0] else f'BAD:{d.get(\"degraded\")}')")
+t "degraded 컷 번호(0)가 남는다" "$J8" '^OK$'
+
+# Important 2 — 스퀴즈 교착 재현 + 해소. fit-to-voice 는 클립이 필요초보다 짧으면
+# 줄 사이 숨을 균일하게 줄이고(squeeze) 그 축소값을 voSec 에 쓴다. plan-clips 가
+# voSec 을 재측정(slot_seconds, 원본값)과 그대로 대조하면 스퀴즈된 편은 매번
+# «음성을 다시 구웠다»는 오진(StaleVoiceError)을 받고, 클립이 그대로인 한 몇 번을
+# 다시 돌려도 값이 똑같아 **영영 계획을 못 세운다**(클립을 지우는 것만이 문서
+# 없는 탈출구였다). fit-to-voice 가 배율(voSqueeze)을 storyboard 에 남기고
+# plan-clips 가 그 배율을 반영해 기대값을 다시 만들면 이 교착이 풀린다.
+D9="$TMP/2026-08-29-스퀴즈편"
+mkdir -p "$D9/voice" "$D9/clips"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 1.40 -q:a 9 "$D9/voice/v-0-0.mp3"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 1.40 -q:a 9 "$D9/voice/v-0-1.mp3"
+# 클립이 이미 짧게 구워져 있다(3초) — 두 줄(각 1.40+GAP≈1.52초, 합 3.04초)이
+# 안 들어가 squeeze 를 유발한다. bare(2.80) ≤ avail(3.0) 이라 too_short 이 아니다.
+ffmpeg -v error -y -f lavfi -i color=c=black:s=64x64:d=3.0:r=25 -pix_fmt yuv420p "$D9/clips/cut0.raw.mp4"
+cat > "$D9/storyboard.json" <<'JSON'
+{ "meta": { "title": "스퀴즈편", "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 3.5,
+              "vo": ["첫 줄이 여기 있다", "둘째 줄도 여기 있다"] } ] }
+JSON
+O=$(python3 scripts/fit-to-voice.py "$D9" 2>&1)
+t "fit-to-voice 가 스퀴즈를 알린다(교착 재현 조건)" "$O" '줄 사이 숨을 줄여'
+HAS_SQ=$(python3 -c "
+import json
+d = json.load(open('$D9/storyboard.json', encoding='utf-8'))
+print('voSqueeze' in d['cuts'][0])")
+t "voSqueeze 배율이 storyboard 에 남는다" "$HAS_SQ" '^True$'
+O=$(python3 scripts/plan-clips.py "$D9" --json 2>&1; echo "rc=$?")
+t "스퀴즈된 voSec 도 재측정과 맞아 계획이 선다(교착 해소)" "$O" 'rc=0'
+t "스퀴즈된 계획도 from:\"measured\" 다" "$O" '"from": "measured"'
+O=$(python3 scripts/plan-clips.py "$D9" --check 2>&1; echo "rc=$?")
+t "스퀴즈 계획도 --check 가 신선하다고 본다(StaleVoiceError 오진 없음)" "$O" 'rc=0'
 
 # F4 후단 — reviewer 가 지적한 구멍: predicted 계획을 손으로 clips/.clip-plan.json 에
 # 놓아도(voiceHash 가 None 이라 예전엔 그걸로 --check 를 통과했다) 이제는 from 이

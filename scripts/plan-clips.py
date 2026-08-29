@@ -45,6 +45,14 @@ def _load(name, mod):
 #    회귀표는 speech-rate 가 원본이다 (CLAUDE.md §5 · LESSONS 「딸린 상수」).
 _ftv = _load("fit-to-voice.py", "_fit_to_voice")
 _sr = _load("speech-rate.py", "_speech_rate")
+# 🔴 **컷 상한도 다시 적지 않는다** (2026-08-29 · 리뷰 「smaller ones」). check-storyboard.py
+#    S40 이 이미 `CUT_MAX_SEC_VOICED = 6.0` 을 갖고 있다 — 여기서 `STAGE_MAX = 6.0` 을
+#    따로 적으면 같은 수가 두 곳에 있는 자리다(canon: dev-same-number-in-two-places-drifts).
+#    ⚠️ S40 은 자막만 나가는 편(caption-only)엔 `CUT_MAX_SEC = 4.5` 를 쓰는데, 이 컷 상한은
+#       그 구분을 안 한다(항상 6.0) — 음성판(이 파이프라인이 다루는 유일한 대상: 클립을
+#       사는 건 늘 「음성이 있다」는 뜻이다) 기준으로는 값이 같으므로 지금 당장은 안전하지만,
+#       구분을 일부러 안 지켰다는 걸 여기 남겨 둔다(다음에 손대는 사람이 또 놀라지 않게).
+_cs = _load("check-storyboard.py", "_check_storyboard")
 
 # 🔴 실측 (2026-08-28 · higgsfield generate cost kling3_0):
 #    duration 1·2 거부 · 3~15 정수 · 20 거부 · 견적 1.75cr/초 선형.
@@ -55,7 +63,7 @@ CREDITS_PER_SEC_ACTUAL = 1.5
 # 🔴 **연출 상한** — 기술 상한(Kling 15초)과 다른 것이다 (사용자 확정 2026-08-28).
 #    실측 p95 가 3.80초라 평소엔 안 걸리고, 착지·반전에 한 호흡을 준다.
 #    넘기려면 `meta.overLength` 에 이유를 적는다 (S47·S66 과 같은 장치).
-STAGE_MAX = 6.0
+STAGE_MAX = _cs.CUT_MAX_SEC_VOICED
 # 🔴 **이름이 `.plan.json` 이 아니다** — 겹친다 (2026-08-28 · 리뷰 F-소음).
 #    `render-motion-card.sh:81` 이 이미 `motion/.plan.json` 을 쓴다. 디스크 경로는
 #    갈려서(`clips/` vs `motion/`) 실제로 부딪히진 않지만, `check-harness.py` 의
@@ -133,9 +141,26 @@ def _voice_and_speed(speaker, rate=1.0):
     return voice, round(base_speed * mult, 4)
 
 
-class StaleVoiceError(Exception):
+class PlanError(Exception):
+    """계획을 못 세워 build() 가 하드 실패해야 하는 자리들의 공통 타입 —
+    돈이 나가기 전에 죽는다 (StaleVoiceError · MissingVoiceError 가 상속한다)."""
+
+
+class StaleVoiceError(PlanError):
     """voSec 이 지금 음성과 안 맞는다 — 음성을 다시 굽고 fit-to-voice 를 건너뛴 자리다
     (2026-08-28 · 리뷰 F2). 돈이 나가는 자리라 build() 가 이걸 하드 실패로 바꾼다."""
+
+
+class MissingVoiceError(PlanError):
+    """voSec 은 있는데 음성이 통째로 없다 (2026-08-29 · Critical 1 · 리뷰 재검토).
+
+    🔴 **`git worktree add` 는 `voice/*.mp3` 를 안 가져온다**(gitignore) — 그런데
+       `storyboard.json` 의 `voSec` 은 커밋돼 있다. 그래서 **모든 새 워크트리의 모든
+       기존 편**이 이 상태로 시작한다: voSec 있음 + 음성 0개. 예전엔 이 경우
+       `slots_measured()` 의 교차검증이 `m is None` 이라 그냥 통과했고(비교 자체가
+       스킵됐다), `--check` 가 «신선합니다»를 찍었고, `gen-clips.sh` 가 진짜 크레딧을
+       썼다 — «측정」이 아니라 대본에 적힌 옛 숫자를 그대로 베낀 것이었는데도.
+       그래서 **줄이 전부** 없으면 degrade 하지 않고 여기서 죽는다."""
 
 
 def slots_measured(folder, cut, gaps):
@@ -149,6 +174,23 @@ def slots_measured(folder, cut, gaps):
        옛 음성 것으로 남는다. 그래서 0.05초 넘게 갈리면 여기서 예외를 던져
        build() 가 하드 실패시킨다 — 이 값은 조용히 넘어가면 안 된다.
 
+    🔴 **음성이 아예 없는 줄도 조용히 넘어가면 안 된다** (2026-08-29 · Critical 1).
+       예전엔 `m is None` 인 줄은 교차검증 루프가 그냥 지나쳤다(`if m is not None and
+       ...`) — mp3 가 하나도 없어도 대조가 통째로 스킵되고 `has_voSec` 이 그대로
+       «measured·미degrade」로 반환됐다. 이제: **일부**만 없으면 degrade(다른 경로와
+       같은 취급) · **전부** 없으면 `MissingVoiceError` 로 하드 실패한다(있던 걸
+       degrade 로 두면 대본의 옛 voSec 을 «측정값」으로 속여 파는 셈이라 더 나쁘다).
+
+    🔴 **스퀴즈된 voSec 도 «낡음」이 아니다** (2026-08-29 · Important 2 · 스퀴즈 교착).
+       `fit-to-voice.py` 는 클립이 필요초보다 짧으면 줄 사이 숨을 균일하게 줄여
+       (`k = avail_real / after`) `voSec` 에 그 축소값을 쓰고, 배율을 `cuts[].voSqueeze`
+       에 같이 남긴다. 여기서 재는 `slot_seconds()` 는 그 축소를 모르는 **원본**
+       값이라, 배율을 안 곱하고 비교하면 스퀴즈된 편은 매번 «음성을 다시 구웠다»는
+       오진을 받고 — 클립이 그대로인 한 `fit-to-voice` 를 몇 번을 다시 돌려도 값이
+       똑같아서 **영영 계획을 못 세운다**(클립을 지워야만 풀리는 문서 없는 탈출구뿐이었다).
+       배율을 곱해 기대값을 다시 만들면 스퀴즈는 스퀴즈로, 진짜 재녹음은 재녹음으로
+       갈린다.
+
     `gaps` 는 `fit-to-voice.gaps_of(folder)` 를 **build() 가 컷 루프 밖에서 한 번만
     읽어** 넘겨준다 — 안 그러면 컷마다·줄마다 `.gaps.json` 을 다시 읽는다."""
     ls = lines_of(cut)
@@ -159,13 +201,29 @@ def slots_measured(folder, cut, gaps):
     measured = [_ftv.slot_seconds(folder, cut["n"], i, gaps) for i in range(n_lines)]
 
     if has_voSec:
+        missing = [i for i, m in enumerate(measured) if m is None]
+        if missing and len(missing) == n_lines:
+            raise MissingVoiceError(
+                f"컷{cut['n']}: voSec 은 있는데 음성이 하나도 없습니다 — «측정」이 "
+                f"아니라 대본에 적힌 옛 값을 그대로 베낀 것일 수 있습니다. 신선한 "
+                f"워크트리라면 음성(voice/*.mp3)을 갖추고(`_link-worktree.sh` 등) "
+                f"다시 시도하세요")
+        sq = float(cut.get("voSqueeze") or 1.0)
         for i, (v, m) in enumerate(zip(vs, measured)):
-            if m is not None and abs(float(v) - m) > 0.05:
+            if m is None:
+                continue
+            expected = round(m * sq, 2)
+            if abs(float(v) - expected) > 0.05:
                 raise StaleVoiceError(
                     f"컷{cut['n']}-{i}: 대본 voSec={float(v):.2f}초인데 지금 음성을 "
-                    f"재면 {m:.2f}초다 — 음성을 다시 구운 뒤 plan-clips 만 돌렸다. "
+                    f"재면 {expected:.2f}초다"
+                    + ("" if sq == 1.0 else f"(스퀴즈 {sq:.4f}× 반영값)")
+                    + f" — 음성을 다시 구운 뒤 plan-clips 만 돌렸다. "
                     f"`fit-to-voice.py {folder}` 를 먼저 돌리고 다시 시도하세요")
-        return [round(float(x), 2) for x in vs], False
+        if missing:
+            print(f"   🔺 컷{cut['n']}: 음성이 없는 줄이 있어({', '.join(str(i) for i in missing)}) "
+                  f"대본 voSec 을 그대로 씁니다 — 음성을 구운 뒤 다시 돌리세요", file=sys.stderr)
+        return [round(float(x), 2) for x in vs], bool(missing)
 
     if all(s is not None for s in measured):
         return measured, False
@@ -251,7 +309,7 @@ def build(folder, sb, predict=False):
                 slots, degraded = slots_predicted(folder, c, meta), False
             else:
                 slots, degraded = slots_measured(folder, c, gaps)
-        except StaleVoiceError as e:
+        except PlanError as e:
             errs.append(str(e))
             continue
         need = round(sum(slots), 2)

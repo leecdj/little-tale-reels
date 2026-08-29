@@ -37,6 +37,12 @@ import os
 import subprocess
 import sys
 
+# 🔴 클립 파일 이름을 고르는 자리 — `_clip_path.py`(ADR-0135) 하나로 접는다
+#    (2026-08-29 · 리뷰 「fold-in, now possible」). 그 파일이 병합되기 전엔 여기가
+#    독립적으로 `cut{n}.mp4`/`cut{n}.raw.mp4` 두 이름만 인라인으로 찾았다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _clip_path import clip_path  # noqa: E402
+
 # 줄 사이 숨 — 이게 없으면 다음 자막이 말 끝에 붙어 급하게 들린다.
 # 🔴 0.15 → 0.12 (2026-08-25 사용자 확정 · ADR-0054). 26줄짜리 편에서 0.78초가 나온다.
 #    고른 이유가 «길이가 모자라서»가 아니다 — 아래 「숨은 먼저 내준다」가 **이미 이 파일에
@@ -163,18 +169,16 @@ def main():
         #    두 규칙 다 옳은데 서로를 몰랐다(규칙 ⑰: 전제가 바뀌면 규칙을 같이 본다).
         #    👉 줄 사이 숨(GAP)은 «있으면 좋은 것»이라 먼저 내준다. 말 자체는 못 줄인다.
         # 🔴 이름이 틀려 있었다 (2026-08-28) — 굽는 쪽은 `cut{n}.raw.mp4`, 합성은
-        #    `cut{n}.mp4` 다. `v-{n}.mp4` 는 어디에도 없어서 위 «클립이 짧으면 숨을
-        #    줄인다»가 한 번도 안 돌았다.
-        # 🔴 `scripts/_clip_path.py`(ADR-0135, `claude/gallant-shirley-7cad54` · 미병합)가
-        #    바로 이 판단을 **다른 여섯 자리**에 대해 이미 내렸다 — 같은 결정을 여기서
-        #    독립적으로 또 내린 것이다(그 커밋도 이 줄은 «이 브랜치 소관」이라 일부러 안
-        #    건드렸다). 그 브랜치가 들어오면 이 인라인 폴백은 `clip_path(a.folder, c['n'])`
-        #    호출로 접어야 한다 — 안 그러면 «클립 파일이 뭐냐»의 답이 세 곳(여기·
-        #    _clip_path.py·다른 다섯 읽는 쪽)으로 갈린다.
-        clip = next((p for p in (os.path.join(a.folder, "clips", f"cut{c['n']}.mp4"),
-                                 os.path.join(a.folder, "clips", f"cut{c['n']}.raw.mp4"))
-                     if os.path.exists(p)), os.path.join(a.folder, "clips", "__none__"))
-        avail_real = dur(clip) - float(c.get("clipFrom") or 0) if os.path.exists(clip) else None
+        #    `cut{n}.mp4` 다. `v-{n}.mp4` 는 재고 전용이라 쓰는 쪽이 없었지만, 읽는
+        #    쪽으로는 살아 있다(2026-08-27 이전 11편이 그 이름뿐이다).
+        # 🔴 `scripts/_clip_path.py`(ADR-0135)가 병합됐다 — 이 판단(어느 이름이 진짜
+        #    클립인가)을 **여기서 다시 내리지 않는다.** 이제 `clip_path()` 하나로 접는다
+        #    (2026-08-29 · fold-in). 세 이름(`cut{n}.mp4` → `.raw.mp4` → `v-{n}.mp4`)
+        #    전부를 그 모듈이 우선순위대로 찾는다.
+        clip = clip_path(a.folder, c["n"])
+        avail_real = dur(clip) - float(c.get("clipFrom") or 0) if clip else None
+        # 이번 판단으로 새로 정한다 — 스퀴즈가 더는 안 걸리면 옛 배율이 안 남는다.
+        c.pop("voSqueeze", None)
         if avail_real and after > avail_real:
             bare = sum(dur(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3"))
                        for i in range(len(ls))
@@ -184,6 +188,12 @@ def main():
                 slots = [round(s * k, 2) for s in slots]
                 after = round(sum(slots), 2)
                 squeezed.append((c["n"], avail_real))
+                # 🔴 배율을 적어 둔다 (2026-08-29 · Important 2 · 스퀴즈 교착).
+                #    `plan-clips.py` 는 `voSec` 을 다시 재는데(F2 세탁 방지) `slot_seconds()`
+                #    는 이 축소를 모른다 — 여기 안 적으면 재측정값이 늘 스퀴즈 전 값으로
+                #    나와 매번 «음성을 다시 구웠다»는 오진을 낸다(실은 클립이 짧아 숨만
+                #    줄인 것). ADR-0132 가 남긴 미결이었다.
+                c["voSqueeze"] = round(k, 6)
             else:
                 too_short.append((c["n"], avail_real, round(bare, 2)))
 
