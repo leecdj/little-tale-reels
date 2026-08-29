@@ -4,15 +4,32 @@
 # 그대로 잇는다. 새로 만드는 건 **텍스트 레이어**뿐이다 — storyboard.json 은 구조만
 # 남기고 문구를 지운 뼈대로 다시 쓴다(Pass B 영문 작가가 여기 영어를 채운다).
 #
-# 🔴 뼈대에 한국어가 한 글자도 남으면 안 된다. Pass B 가 한국어를 보면 직역이 나온다
-#    (요구사항 원문). 그래서 텍스트 필드는 지우고, 구조 필드(n·kind·seg·sec·rank·
-#    emotion·img·voSec·refExtra, meta 의 format·pillar·speaker·voiced·listKind·
-#    landing·hookFormula)만 남긴다. `meta.lang = "en"` 이 이 폴더가 영문임을 밝히는
-#    단일 진실이다(scripts/_locale_loader.py 가 여기를 본다).
+# 🔴 뼈대에 한국어가 한 글자도 남으면 안 된다 — en-writer 는 한국어 원본에 접근
+#    금지가 이 파이프라인의 존재 이유다. Pass B 가 한국어를 보면 직역이 나온다.
+#    그래서 구조 필드(n·kind·seg·sec·rank·img·voSec, meta 의 format·speaker·voiced·
+#    listKind·landing·hookFormula)만 남기고 나머지는 지운다. `meta.lang = "en"` 이
+#    이 폴더가 영문임을 밝히는 단일 진실이다(scripts/_locale_loader.py 가 여기를 본다).
+#
+# 🔴 실제 편(2026-08-25 기준 8/8) 을 전수로 보니 브리프가 "구조"로 분류했던 셋이
+#    실은 **한국어 낱말/경로였다** — 픽스처엔 없던 필드라 처음엔 안 잡혔다:
+#    · `emotion` — enum 코드가 아니라 "좌절"·"전개" 같은 한국어 낱말이다(gen-voice.py·
+#      gen-bgm.py·scene-prompt.py·brand/acting-map.json 이 이 문자열을 키로 쓴다).
+#      **뺀다.** 영문판 감정 박자는 Pass B 가 `brand/acting-map.json` 의 열거값에서
+#      새로 골라 채운다 — 원본 감정을 물려주면 한국어가 새는 동시에 영문 작가가
+#      바꿀 수 있어야 할 박자를 미리 못박는 셈이다.
+#    · `pillar` — "P1 발달·이해"처럼 한국어가 섞인 편성 메타다. **뺀다.** 영문판은
+#      어차피 편성을 다시 정한다.
+#    · `refExtra` — `output/drafts/<한글슬러그>/scenes/...` 같은, 한국어 폴더로 가는
+#      경로를 통째로 담는다. **뺀다.** 영문 쪽 장면 참조는 T4 브리프가 주는
+#      `scene_png` 로 따로 푼다.
 #
 # 쓰는 법:
 #   ./scripts/derive-en.sh <ko 편 폴더>            # output/en/<슬러그>/ 를 판다
-#   ./scripts/derive-en.sh <ko 편 폴더> --force     # 이미 있어도 지우고 다시 판다
+#   ./scripts/derive-en.sh <ko 편 폴더> --force     # 링크·source.json·뼈대만 다시 판다
+#
+# 🔴 --force 는 이 스크립트가 만든 것만 갈아끼운다. 뒤 단계(Pass B~렌더)가 같은
+#    폴더에 쌓는 voice/·frames/·reel.mp4·caption.txt·brief.en.md 중 하나라도 있으면
+#    --force 라도 거절한다 — 그건 이 스크립트 소관이 아니라 되돌릴 수 없는 손실이다.
 #
 # 환경변수: LT_OUTPUT_ROOT (기본 <레포>/output) — 테스트가 임시 폴더로 갈아끼운다.
 #
@@ -41,12 +58,28 @@ SB_KO="$KO/storyboard.json"
 OUT_ROOT="${LT_OUTPUT_ROOT:-$ROOT/output}"
 EN="$OUT_ROOT/en/$SLUG"
 
+# 🔴 --force 라도 뒤 단계 산출물은 안 건드린다 — 이것들은 이 스크립트 소관이 아니고
+#    되돌릴 수 없다(링크·source.json·뼈대는 몇 초면 다시 파지만 이건 아니다).
+PROTECTED="voice frames reel.mp4 caption.txt brief.en.md"
+# 이 스크립트가 만들고, --force 가 갈아끼워도 되는 것들만.
+MANAGED="scenes clips bgm.mp3 ambience.mp3 source.json storyboard.json"
+
 if [ -e "$EN" ]; then
   if [ "$FORCE" != "1" ]; then
     echo "❌ 이미 있습니다: $EN — 다시 파려면 --force"
     exit 1
   fi
-  rm -rf "$EN"
+  FOUND=""
+  for p in $PROTECTED; do
+    [ -e "$EN/$p" ] && FOUND="$FOUND $p"
+  done
+  if [ -n "$FOUND" ]; then
+    echo "❌ 뒤 단계 산출물이 있어 --force 를 거절합니다:$FOUND (지우려면 손으로 지워라)"
+    exit 1
+  fi
+  for m in $MANAGED; do
+    if [ -e "$EN/$m" ] || [ -L "$EN/$m" ]; then rm -rf "$EN/$m"; fi
+  done
 fi
 mkdir -p "$EN"
 
@@ -54,9 +87,16 @@ mkdir -p "$EN"
 # 🔴 절대경로로 링크를 걸지 않는다 — 워크트리나 레포 경로가 옮겨지면 깨진다.
 #    en/<슬러그>/ 와 drafts/<슬러그>/ 는 항상 같은 LT_OUTPUT_ROOT 밑의 형제 폴더라
 #    상대경로는 늘 "../../drafts/<슬러그>/<이름>" 로 고정된다.
+# 🔴 원본이 실제로 drafts/<슬러그>/ 가 아닌 곳(_archive 등)에 있으면 이 상대경로는
+#    조용히 깨진다 — 링크를 건 뒤 실제로 닿는지 확인하고, 안 닿으면 실패한다.
 for name in scenes clips bgm.mp3 ambience.mp3; do
   [ -e "$KO/$name" ] || continue
   ln -s "../../drafts/$SLUG/$name" "$EN/$name"
+  [ -e "$EN/$name" ] || {
+    echo "❌ 링크가 원본에 닿지 않습니다: $EN/$name → ../../drafts/$SLUG/$name"
+    echo "   원본이 output/drafts/ 가 아닌 다른 곳(예: _archive/)에 있는 것 같습니다."
+    exit 1
+  }
 done
 
 # ── clips 지문 ──────────────────────────────────────────────────────
@@ -84,10 +124,14 @@ json.dump(
 # storyboard.json 뼈대 — 구조만 남기고 텍스트는 지운다.
 sb = json.load(open(sb_ko_path, encoding="utf-8"))
 
-# 컷 하나에 남기는 구조 필드 (요구사항 원문 그대로).
-CUT_KEEP = {"n", "kind", "seg", "sec", "rank", "emotion", "img", "voSec", "refExtra"}
+# 컷 하나에 남기는 구조 필드.
+# 🔴 브리프 원문은 emotion·refExtra 도 "구조"로 남기라 했지만, 실제 편 전수(8/8)로
+#    보니 emotion 은 한국어 낱말("좌절" 등)이고 refExtra 는 한국어 폴더로 가는
+#    경로였다 — 둘 다 뺀다(스크립트 머리 주석 참고).
+CUT_KEEP = {"n", "kind", "seg", "sec", "rank", "img", "voSec"}
 # meta 에 남기는 필드 — title·insight·ask·concept·sideWhy·note·take 는 지운다.
-META_KEEP = {"format", "pillar", "speaker", "voiced", "listKind", "landing", "hookFormula"}
+# 🔴 pillar 도 브리프는 "구조"였지만 "P1 발달·이해"처럼 한국어가 섞여 있어 뺀다.
+META_KEEP = {"format", "speaker", "voiced", "listKind", "landing", "hookFormula"}
 
 
 def strip_cut(c):
