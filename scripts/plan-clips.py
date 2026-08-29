@@ -188,8 +188,20 @@ def slots_measured(folder, cut, gaps):
        값이라, 배율을 안 곱하고 비교하면 스퀴즈된 편은 매번 «음성을 다시 구웠다»는
        오진을 받고 — 클립이 그대로인 한 `fit-to-voice` 를 몇 번을 다시 돌려도 값이
        똑같아서 **영영 계획을 못 세운다**(클립을 지워야만 풀리는 문서 없는 탈출구뿐이었다).
-       배율을 곱해 기대값을 다시 만들면 스퀴즈는 스퀴즈로, 진짜 재녹음은 재녹음으로
-       갈린다.
+
+    🔴 **배율을 비교값에 곱하면 tol 도 같이 늘어난다** (2026-08-29 · 재검토 · 2차 버그).
+       처음 고친 방식은 «재측정값 × voSqueeze» 를 voSec 과 tol=0.05초로 비교했다 —
+       그런데 이러면 raw 기준 민감도가 **0.05 ÷ voSqueeze** 로 벌어진다. 세게
+       스퀴즈할수록(voSqueeze 가 작을수록) 사각이 커진다: 무음에 가까운 필러 줄
+       3개(0.1초, MIN_SLOT=0.9 로 바닥)를 1초 클립에 스퀴즈하면 voSqueeze≈0.37 인데,
+       그중 한 줄이 0.1초 무음 → 0.85초 실제 음성으로(fit-to-voice 를 건너뛰고)
+       재녹음돼도 raw 차 0.07초가 배율을 곱한 뒤엔 0.03초로 졸아들어 tol 을
+       통과했다 — «신선하다»고 속아 넘어간 것이다. 그래서 이제 `fit-to-voice.py` 가
+       스퀴즈 **전** 원본 슬롯을 `cuts[].voRaw` 에 같이 남기고(그 파일의 정의부 주석
+       참고), 여기서는 **raw(voRaw) 대 raw(재측정)를 고정 tol 로** 비교한다 —
+       voSqueeze 는 그 비교를 통과한 뒤 «voSec 이 이래야 한다»를 복원하는 용도로만
+       쓴다. 배율을 곱해 기대값을 다시 만드는 자리는 이제 `voRaw` 가 없는(옛 데이터·
+       스퀴즈가 안 걸린) 경우의 대체 경로뿐이다.
 
     `gaps` 는 `fit-to-voice.gaps_of(folder)` 를 **build() 가 컷 루프 밖에서 한 번만
     읽어** 넘겨준다 — 안 그러면 컷마다·줄마다 `.gaps.json` 을 다시 읽는다."""
@@ -209,15 +221,24 @@ def slots_measured(folder, cut, gaps):
                 f"워크트리라면 음성(voice/*.mp3)을 갖추고(`_link-worktree.sh` 등) "
                 f"다시 시도하세요")
         sq = float(cut.get("voSqueeze") or 1.0)
+        raw = cut.get("voRaw")
+        has_raw = isinstance(raw, list) and len(raw) == n_lines and all(
+            isinstance(x, (int, float)) for x in raw)
         for i, (v, m) in enumerate(zip(vs, measured)):
             if m is None:
                 continue
-            expected = round(m * sq, 2)
-            if abs(float(v) - expected) > 0.05:
+            if has_raw:
+                # 🔴 raw 대 raw — 고정 tol (2026-08-29 재검토). sq 로 스케일한 값끼리
+                #    비교하면 tol 도 같이 늘어난다(raw 기준 0.05/sq) — fit-to-voice.py
+                #    의 voRaw 정의부 주석·위 docstring 참고. 여기서는 배율을 아예
+                #    쓰지 않는다.
+                base, cur, label = float(raw[i]), m, f"원본 {float(raw[i]):.2f}초"
+            else:
+                base, cur, label = float(v), round(m * sq, 2), f"voSec={float(v):.2f}초"
+            if abs(base - cur) > 0.05:
                 raise StaleVoiceError(
-                    f"컷{cut['n']}-{i}: 대본 voSec={float(v):.2f}초인데 지금 음성을 "
-                    f"재면 {expected:.2f}초다"
-                    + ("" if sq == 1.0 else f"(스퀴즈 {sq:.4f}× 반영값)")
+                    f"컷{cut['n']}-{i}: 대본 {label}인데 지금 음성을 재면 {cur:.2f}초다"
+                    + ("" if sq == 1.0 else f"(스퀴즈 {sq:.4f}×)")
                     + f" — 음성을 다시 구운 뒤 plan-clips 만 돌렸다. "
                     f"`fit-to-voice.py {folder}` 를 먼저 돌리고 다시 시도하세요")
         if missing:

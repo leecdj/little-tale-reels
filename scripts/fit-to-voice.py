@@ -177,22 +177,37 @@ def main():
         #    전부를 그 모듈이 우선순위대로 찾는다.
         clip = clip_path(a.folder, c["n"])
         avail_real = dur(clip) - float(c.get("clipFrom") or 0) if clip else None
-        # 이번 판단으로 새로 정한다 — 스퀴즈가 더는 안 걸리면 옛 배율이 안 남는다.
+        # 이번 판단으로 새로 정한다 — 스퀴즈가 더는 안 걸리면 옛 배율·원본이 안 남는다.
         c.pop("voSqueeze", None)
+        c.pop("voRaw", None)
         if avail_real and after > avail_real:
             bare = sum(dur(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3"))
                        for i in range(len(ls))
                        if os.path.exists(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")))
             if bare and bare <= avail_real:
                 k = avail_real / after
+                # 🔴 배율(voSqueeze) **과 함께 스퀴즈 전 원본 슬롯(voRaw)도** 적어 둔다
+                #    (2026-08-29 · Important 2 스퀴즈 교착 해소 + 재검토로 드러난 2차
+                #    버그를 같이 막는다). 처음엔 voSqueeze 만 적었다 — `plan-clips.py`
+                #    가 재측정값에 이 배율을 곱해 «voSec 이 됐어야 할 값」을 만들고
+                #    그걸 voSec 과 tol=0.05초로 비교했다. 문제: **tol 도 배율만큼 같이
+                #    늘어난다** — raw 기준으로는 0.05/voSqueeze 초까지 눈감아 준다.
+                #    세게 스퀴즈할수록(voSqueeze 가 작을수록) 사각이 커진다. 실측:
+                #    거의 무음인 필러 줄 3개(0.1초, MIN_SLOT=0.9 로 바닥)를 1초 클립에
+                #    스퀴즈하면 voSqueeze≈0.37 인데, 그중 한 줄이 0.1초 무음 → 0.85초
+                #    실제 음성으로(fit-to-voice 를 건너뛰고) 재녹음돼도 raw 차 0.07초가
+                #    배율을 곱한 뒤엔 0.03초로 졸아들어 tol 을 통과했다 — «신선하다»고
+                #    속아 넘어간 것이다. 그래서 이제 plan-clips 는 **raw(voRaw) 대
+                #    raw(재측정)를 고정 tol 로** 비교하고(스퀴즈 배율과 무관하게 항상
+                #    0.05초), voSqueeze 는 그 비교를 통과한 뒤 «voSec 이 이래야 한다»를
+                #    복원하는 용도로만 쓴다.
+                #    ⚠️ voRaw 를 voSqueeze 옆의 «중복 필드»로 보고 지우면 이 사각이
+                #    돌아온다 — 하나는 낡음 판정(원본), 하나는 voSec 복원(배율)이라
+                #    역할이 다르다.
+                c["voRaw"] = [round(s, 2) for s in slots]
                 slots = [round(s * k, 2) for s in slots]
                 after = round(sum(slots), 2)
                 squeezed.append((c["n"], avail_real))
-                # 🔴 배율을 적어 둔다 (2026-08-29 · Important 2 · 스퀴즈 교착).
-                #    `plan-clips.py` 는 `voSec` 을 다시 재는데(F2 세탁 방지) `slot_seconds()`
-                #    는 이 축소를 모른다 — 여기 안 적으면 재측정값이 늘 스퀴즈 전 값으로
-                #    나와 매번 «음성을 다시 구웠다»는 오진을 낸다(실은 클립이 짧아 숨만
-                #    줄인 것). ADR-0132 가 남긴 미결이었다.
                 c["voSqueeze"] = round(k, 6)
             else:
                 too_short.append((c["n"], avail_real, round(bare, 2)))

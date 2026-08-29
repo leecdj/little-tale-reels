@@ -200,6 +200,41 @@ t "스퀴즈된 계획도 from:\"measured\" 다" "$O" '"from": "measured"'
 O=$(python3 scripts/plan-clips.py "$D9" --check 2>&1; echo "rc=$?")
 t "스퀴즈 계획도 --check 가 신선하다고 본다(StaleVoiceError 오진 없음)" "$O" 'rc=0'
 
+# 재검토 2차 버그 재현 + 해소 — 배율(voSqueeze)로 기대값을 스케일하면 tol=0.05초도
+# 같이 늘어나 raw 기준 0.05/voSqueeze 가 된다. 세게 스퀴즈할수록(voSqueeze 가
+# 작을수록) 사각이 커진다: 거의 무음인 필러 줄 3개(0.1초, MIN_SLOT=0.9 로 바닥)를
+# 1초 클립에 스퀴즈하면 voSqueeze≈0.37 인데, 그중 한 줄만 0.1초 무음 → 0.85초
+# 실제 음성으로 재녹음해도(fit-to-voice 는 건너뜀) raw 차 0.07초가 배율을 곱하면
+# 0.03초로 졸아들어 예전 코드에선 tol 을 통과했다 — StaleVoiceError 도 안 뜨고
+# --check 도 «신선하다»고 했다. 이 블록은 그 재현이고, 고친 코드(raw 대 raw 고정
+# tol)에서는 두 검사 다 실패(음성 다시 구움)로 잡혀야 한다.
+D11="$TMP/2026-08-29-스퀴즈재녹음편"
+mkdir -p "$D11/voice" "$D11/clips"
+for i in 0 1 2; do
+  ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 0.10 -q:a 9 "$D11/voice/v-0-$i.mp3"
+done
+ffmpeg -v error -y -f lavfi -i color=c=black:s=64x64:d=1.0:r=25 -pix_fmt yuv420p "$D11/clips/cut0.raw.mp4"
+cat > "$D11/storyboard.json" <<'JSON'
+{ "meta": { "title": "스퀴즈재녹음편", "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 3.0,
+              "vo": ["첫 줄", "둘째 줄", "셋째 줄"] } ] }
+JSON
+python3 scripts/fit-to-voice.py "$D11" >/dev/null 2>&1
+SQ_OK=$(python3 -c "
+import json
+d = json.load(open('$D11/storyboard.json', encoding='utf-8'))
+sq = d['cuts'][0].get('voSqueeze')
+print('True' if sq and 0.2 < sq < 0.6 else f'False:{sq}')")
+t "재현 조건: 세게 스퀴즈된다(voSqueeze 가 작을수록 이 버그가 세진다)" "$SQ_OK" '^True$'
+python3 scripts/plan-clips.py "$D11" >/dev/null 2>&1   # 재녹음 전 baseline 계획을 남긴다
+# 재녹음(무음 0.1초 → 실제 음성 0.85초, fit-to-voice 는 건너뛴다)
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 0.85 -q:a 9 "$D11/voice/v-0-1.mp3"
+O=$(python3 scripts/plan-clips.py "$D11" --json 2>&1; echo "rc=$?")
+t "raw 기준 재녹음(0.07초 차)은 스퀴즈와 무관하게 하드 실패한다" "$O" 'rc=1'
+t "사유가 음성을 다시 굽고 fit-to-voice 를 건너뛰었다는 것이다" "$O" '다시 구운|fit-to-voice'
+O=$(python3 scripts/plan-clips.py "$D11" --check 2>&1; echo "rc=$?")
+t "재녹음 뒤에는 --check 도 신선하다고 하면 안 된다" "$O" 'rc=[1-9]'
+
 # F4 후단 — reviewer 가 지적한 구멍: predicted 계획을 손으로 clips/.clip-plan.json 에
 # 놓아도(voiceHash 가 None 이라 예전엔 그걸로 --check 를 통과했다) 이제는 from 이
 # "measured" 가 아니면 무조건 낡음이다.
