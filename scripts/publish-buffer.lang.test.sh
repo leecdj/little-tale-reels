@@ -91,5 +91,22 @@ t "시험 손잡이를 탔다는 걸 사람이 본다" "$OUT2" "LT_FAKE_CHANNELS
 t "LT_FAKE_CHANNELS 없으면 이 손잡이는 안 켜진다(일반 dry-run 은 DRY_RUN_CHANNEL)" \
   "$(run ./scripts/publish-buffer.sh "$TMP/output/drafts/편" --dry-run)" "DRY_RUN_CHANNEL"
 
+# 🔴 F4 후속(심판 지적, 2026-08-29): 안내 한 줄만으로는 방어선이 못 된다 — 시험
+#    손잡이가 실전(--dry-run 없음)에 켜져 있으면 **거절**해야 한다(조용히 무시하면
+#    사람이 시험한 줄 알고 실전을 돌린 게 된다). BUFFER_API_KEY 를 일부러 안 줘서,
+#    이 거절이 진짜 API 호출(R2·Buffer 어느 쪽도) 전에 난다는 걸 같이 확인한다 —
+#    키가 없는데도 "키가 없다"(exit 2)가 아니라 이 거절(exit 1)이 먼저 뜨면
+#    호출 전 배치가 맞다는 뜻이다.
+echo "▶ LT_FAKE_CHANNELS 실전 차단 (F4 후속)"
+OUT3="$(LT_FAKE_CHANNELS="$IG1" run ./scripts/publish-buffer.sh "$TMP/output/drafts/편")"; RC3=$?
+t "DRY=0 + LT_FAKE_CHANNELS → 실행 자체를 거절한다" "$OUT3" "실전 실행에 켜져"
+[ "$RC3" -ne 0 ] && echo "  ✓ 실패 코드로 끝난다" || { echo "  ✗ 거절인데 exit 0"; FAIL=1; }
+# grep -E(ERE)는 부정 전방탐색이 없어 t() 로는 «안 들어있다»를 못 본다 — 직접 판정한다
+if echo "$OUT3" | grep -q "BUFFER_API_KEY"; then
+  echo "  ✗ 거절 사유에 BUFFER_API_KEY 가 섞여 있다(API 호출 전 배치가 아닐 수 있음) — 받음: '$OUT3'"; FAIL=1
+else
+  echo "  ✓ 거절 사유가 BUFFER_API_KEY 없음이 아니라 시험 손잡이다(API 호출 전 배치 확인)"
+fi
+
 [ "$FAIL" -eq 0 ] && echo "✅ buffer 언어 가드" || echo "❌ buffer 언어 가드"
 exit "$FAIL"
