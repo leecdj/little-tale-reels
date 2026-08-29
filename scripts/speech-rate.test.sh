@@ -45,13 +45,14 @@ m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
 m.base(1.77)" 2>&1 >/dev/null)
 t "안 잰 속도는 경고를 찍는다" "$E" '실측이 없다'
 
-# ④ 보이스별 — Zephyr 1.40 은 Zephyr 안에서 어림한다 (다른 보이스로 안 샌다)
+# ④ 보이스별 — Zephyr 1.40 은 이제 실측이 있어 exact 다(2026-08-29 추가).
+#    1.50 은 여전히 안 잰 속도라 Zephyr 안에서 어림한다(다른 보이스로 안 샌다).
 O=$(python3 -c "
 import importlib.util
 s=importlib.util.spec_from_file_location('sr','scripts/speech-rate.py')
 m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
-print(m.rate('Zephyr', 1.40)[2], m.rate('Kore', 1.25)[2])" 2>/dev/null)
-t "보이스 안에서 어림한다" "$O" '^voice-approx exact$'
+print(m.rate('Zephyr', 1.40)[2], m.rate('Zephyr', 1.50)[2], m.rate('Kore', 1.25)[2])" 2>/dev/null)
+t "Zephyr 1.40 은 exact, 1.50 은 보이스 안에서 어림한다" "$O" '^exact voice-approx exact$'
 
 # ⑤ --measure 가 0건을 통과시키지 않는다
 O=$($P --measure 2>&1 || true)
