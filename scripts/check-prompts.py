@@ -24,12 +24,23 @@
     python3 scripts/check-prompts.py output/drafts/{슬러그} --cut 4
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _sibling(name):
+    """옆 스크립트를 모듈로 불러온다 (파일명에 `-` 가 있어 import 문을 못 쓴다)."""
+    path = os.path.join(ROOT, "scripts", name)
+    spec = importlib.util.spec_from_file_location(name[:-3].replace("-", "_"), path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
 
 # 프롬프트가 «사람이 주인공»이라고 말하는 표지들 — 사람 없는 장면에 오면 모순이다
 HUMAN_MARKERS = ("MILLI is the subject", "CAST (fixed actors", "FACE LOCK",
@@ -166,8 +177,18 @@ def main():
                 warn.append(f"P6 컷{n}.face[{who}] 에 부위가 없다: {t[:34]!r} — 표정은 "
                             f"«감정 이름»이 아니라 «부위 상태»로 쓴다(삽질방지 ⑩)")
 
+    # ── P7. 그림을 구운 뒤로 «자막만» 바뀌었나 ──────────────────────────
+    # 🔴 P5(위)는 **시각**을 본다 — 대본을 고치고 `scene-prompt.py` 를 다시 돌리면
+    #    «최신»이 되어 통과한다. 낡은 건 파일 시각이 아니라 **뜻**이었다.
+    #    그 자리를 `check-scene-sync.py` 가 본다. **경고 전용이라 굽기를 막지 않는다** —
+    #    자막을 고쳐도 그림이 그대로 맞는 경우가 훨씬 많다(그 파일 머리말에 실측이 있다).
+    #    🔴 파일이 사라지면 여기서 **하드 실패**한다 — 조용히 건너뛰지 않는다(§9).
+    sync_warn, sync_note = _sibling("check-scene-sync.py").audit(folder, a.cut)
+    warn.extend(sync_warn)
+
     for w in warn:
         print("   🔺 " + w)
+    print("   " + sync_note)
     if err:
         print("❌ 프롬프트 관문 실패:")
         for e in err:
