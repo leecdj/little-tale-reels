@@ -299,7 +299,9 @@ import builtins as _bi
 
 PY_TARGETS = ("scripts/check-render.py", "scripts/check-storyboard.py",
               "scripts/check-slides.py", "scripts/gen-voice-onetake.py",
-              "scripts/fit-to-voice.py", "scripts/scene-prompt.py")
+              "scripts/fit-to-voice.py", "scripts/scene-prompt.py",
+              # 수사 표 — `check-storyboard.py`(S71)·`check-voice-align.py` 가 같이 쓴다 (ADR-0137)
+              "scripts/_korean_num.py", "scripts/check-voice-align.py")
 JS_PAIRS = [("brand/templates/reel-frame.html", "brand/reel-frame.js"),
             ("brand/templates/storyboard.html", "brand/reel-frame.js")]
 JS_GLOBALS = {"document", "window", "console", "Math", "JSON", "Object", "Array", "String",

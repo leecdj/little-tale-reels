@@ -47,6 +47,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _clip_path import clip_path      # noqa: E402  — 클립 이름은 한 곳에서만 고른다
+
 COLS = ("채움", "온전", "의상", "시선", "표정", "사건")
 OK, WARN, BAD = "✅", "🔺", "🔴"
 VERDICTS = (OK, WARN, BAD)
@@ -121,9 +124,15 @@ def main():
     #    소급 검수(클립이 이미 있던 편)에서 생긴 강제가 신규 경로를 원리적으로 막고 있었다.
     #    클립 없는 컷은 정지 판정을 «잠정»으로 받고, 클립이 생기면 face-sheet 재검이
     #    ship-check 경로에서 돈다. 시끄럽게 알린다 — 조용히 면제하면 재검이 잊힌다.
+    # 🔴 **이 술어가 늘 «없다»로 굳어 있었다** (2026-08-28 실측). 여기는 `v-{n}.mp4` 를
+    #    찾는데 2026-08-27(`d7ebcb8`)부터 굽는 쪽은 `cut{n}.mp4` 를 쓴다. 그래서 새 편은
+    #    컷마다 클립이 **버젓이 있는데** «아직 없다»로 읽혀 위 잠정 경로로 전부 샜고,
+    #    아래 대조표 강제(`missing_sheet`)는 **영영 빈 목록**이었다 —
+    #    2026-08-18 에 «표정은 정지 그림으로 판정할 수 없다»로 세운 관문이
+    #    새 편에서는 한 번도 안 걸렸다. 이름은 `_clip_path` 가 고른다(거기가 유일한 자리).
     def _clip_missing(c):
         n = c.replace("cut", "").replace("-a", "")
-        return not os.path.exists(os.path.join(a.folder, "clips", f"v-{n}.mp4"))
+        return clip_path(a.folder, n) is None
     deferred = [c for c in cuts if _clip_missing(c)
                 and not os.path.exists(os.path.join(a.folder, "faces", c + ".png"))]
     if deferred:

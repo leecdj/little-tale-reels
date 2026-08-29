@@ -65,12 +65,17 @@ done <<< "$SPECS"
 
 # 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 슬로모·tpad 를 없앴다.
 #    합성에 이게 다시 들어오면 «정지로 때우기»가 조용히 돌아온다.
-echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③)"
-if grep -qE 'tpad=|setpts=PTS' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③)"
-else
-  ok "합성에 tpad·setpts 없음"
-fi
+echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③ · ADR-0136)"
+# 🔴 v2 도 같이 본다 (2026-08-29 · ADR-0136). `clipTail` 이 setpts 로 꼬리를 **늘이고**
+#    있었고 — 또읽어줘 컷9 는 1.0초를 2.31초로 폈으니 2.31배 슬로모였다 — 사용자가
+#    「슬로우 모션 이상해」로 반려했다. v1 만 보는 가드는 v2 가 쓰이는 지금 헛돈다.
+for _f in scripts/compose-reel.sh scripts/compose-reel-v2.sh; do
+  if grep -qE 'tpad=|setpts=PTS' "$_f"; then
+    bad "$(basename "$_f") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
+  else
+    ok "$(basename "$_f") 에 tpad·setpts 없음"
+  fi
+done
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
 #    compose 에 GAP 이 다시 생기면 fit-to-voice(0.15)와 어긋나 줄마다 벌어진다(실제로 났던 사고).
@@ -103,12 +108,18 @@ else
   bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
 fi
 
+# 🔴 v2 도 같은 병을 앓았다 (2026-08-28 · ADR-0132). v1 에서 2026-08-19 에 지운 GAP 이
+#    v2 에는 `GAP=0.12` 로 되살아나 있었고, 그래서 합성이 `dur(mp3)+GAP` 로 줄 자리를
+#    **다시 쟀다** — fit-to-voice 의 실측 쉼·MIN_SLOT·squeeze 가 전부 빠진 값이다.
+#    규칙은 v1 에만 기계가 있었다. 둘 다 본다.
 echo "▶ 지운 상수가 되살아나지 않았나"
-if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"
-else
-  ok "compose 에 GAP 없음 (voSec 이 유일한 권위)"
-fi
+for _f in scripts/compose-reel.sh scripts/compose-reel-v2.sh; do
+  if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' "$_f"; then
+    bad "$_f 에 GAP 이 되살아났다 — 줄 자리는 voSec·fit-to-voice.slot_seconds 가 정한다"
+  else
+    ok "$(basename "$_f") 에 GAP 없음 (voSec 이 유일한 권위)"
+  fi
+done
 
 
 # 🔴 세션이 여럿이다 — **고정 이름 임시파일**은 전부 오염 경로다 (CLAUDE.md ④).

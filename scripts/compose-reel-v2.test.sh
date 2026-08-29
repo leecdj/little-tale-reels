@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# compose-reel-v2.sh 검증 (이 저장소엔 테스트 프레임워크가 없다 — 실행 기반 검증)
+#
+# 여기서 못 박는 것 둘 — 둘 다 «사는 초 = 쓰는 초» 계약이다 (ADR-0132):
+#
+#   ① **줄 자리는 한 곳에서만 계산한다.** 합성은 `cuts[].voSec` 을 그대로 쓰고,
+#      없을 때만 `fit-to-voice.slot_seconds` 를 부른다. 옛 동작(`dur(mp3)+GAP`)은
+#      `.gaps.json` 의 줄별 실측 쉼·MIN_SLOT·squeeze 를 전부 못 봤다.
+#   ② **클립이 컷보다 짧으면 하드 실패한다.** 옛 동작은 둘째 줄부터 `-ss` 가 안 잡혀
+#      조각이 짧게 나오고, 소리는 정확히 채워지므로 편이 점점 밀리다가 `-shortest` 가
+#      착지·CTA 를 잘랐다. `tpad`·정지 프레임으로 메우는 길은 ADR-0032 ③ 이 닫았다.
+#
+# 픽스처는 그 자리에서 굽는다 — mp3 는 무음, 클립은 testsrc, 프레임은 단색 PNG다.
+# 길이만 맞으면 되는 검사라 내용은 상관없다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/lt-composev2-$$-XXXXXX")"   # 🔴 고정 이름 금지 (CLAUDE.md §5)
+trap 'rm -rf "$TMP"' EXIT
+
+command -v ffmpeg >/dev/null 2>&1 || { echo "❌ ffmpeg 이 없어 이 테스트를 못 돌립니다"; exit 1; }
+
+t()  { if printf '%s' "$2" | grep -qE "$3"; then echo "  ✓ $1"
+       else echo "  ✗ $1 — 기대 '/$3/' · 받음:"; printf '%s\n' "$2" | sed 's/^/      /'; FAIL=1; fi; }
+tn() { if printf '%s' "$2" | grep -qE "$3"; then echo "  ✗ $1 — '/$3/' 가 나오면 안 됩니다:"
+         printf '%s\n' "$2" | sed 's/^/      /'; FAIL=1
+       else echo "  ✓ $1"; fi; }
+
+# fix <이름> — storyboard 를 stdin 으로 받아 편 폴더를 굽고 그 경로를 찍는다.
+#   컷의 `_mp3`(줄별 초)·`_clip`(클립 초)은 픽스처 전용이라 굽고 나서 지운다.
+fix() {
+  local d="$TMP/$1"; mkdir -p "$d/voice" "$d/frames" "$d/clips"
+  cat > "$d/storyboard.json"
+  python3 - "$d" <<'PY'
+import json, pathlib, subprocess, sys
+d = pathlib.Path(sys.argv[1])
+sb = json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
+def ff(*a):
+    subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *a], check=True)
+for c in sb["cuts"]:
+    n = c["n"]
+    for i, sec in enumerate(c.pop("_mp3", [])):
+        ff("-f", "lavfi", "-t", str(sec), "-i", "anullsrc=r=44100:cl=mono",
+           "-c:a", "libmp3lame", str(d / "voice" / f"v-{n}-{i}.mp3"))
+        ff("-f", "lavfi", "-i", "color=c=black@0.0:s=108x192,format=rgba",
+           "-frames:v", "1", str(d / "frames" / f"f-{n}-{i}.png"))
+    cl = c.pop("_clip", 0)
+    if cl:
+        ff("-f", "lavfi", "-t", str(cl), "-i", "testsrc=size=108x192:rate=30",
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", str(d / "clips" / f"cut{n}.mp4"))
+(d / "storyboard.json").write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+PY
+  echo "$d"
+}
+run()  { ./scripts/compose-reel-v2.sh "$1" 2>&1; }
+errs() { ./scripts/compose-reel-v2.sh "$1" 2>&1 >/dev/null; }   # stderr 만
+code() { ./scripts/compose-reel-v2.sh "$1" >/dev/null 2>&1; echo $?; }
+
+echo "▶ ② 클립이 컷보다 짧으면 하드 실패 (ADR-0032 ③ — 정지로 안 때운다)"
+
+D="$(fix short <<'JSON'
+{ "meta": { "title": "짧은클립" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 3.0, "voSec": [1.5, 1.5],
+              "vo": ["첫 줄이에요", "둘째 줄이에요"], "_mp3": [1.4, 1.4], "_clip": 1.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+t  "컷 번호·클립 길이·필요 초·부족분을 다 찍는다" "$O" '컷0: 클립 1\.0[0-9]초 < 필요 3\.0[0-9]초 \(부족 2\.0[0-9]초'
+t  "몇 줄이 이어 붙는지 말한다"                   "$O" '2줄이 이어 붙는다'
+t  "고칠 곳을 적는다 — 자막을 줄이거나 클립을 다시 굽는다" "$O" 'plan-clips\.py'
+t  "정지 프레임으로 메우지 않는다고 못 박는다"    "$O" 'ADR-0032'
+t  "메시지가 stderr 로 나간다"                     "$(errs "$D")" '컷0: 클립 1\.0[0-9]초'
+t  "exit 1 로 죽는다"                             "$(code "$D")" '^1$'
+tn "굽기 전에 죽는다 (조각을 하나도 안 만든다)"   "$O" '^  00 scene'
+# 🔴 옛 동작은 여기까지 갔다 — 조각을 굽고 나서 «조각 0 길이가 어긋납니다»로 죽었다.
+#    같은 exit 1 이라도 그 메시지로는 «클립이 모자라다»를 알 수 없다(자막 밀림처럼 읽힌다).
+tn "조각 길이 게이트까지 안 간다 (옛 동작은 거기서 죽었다)" "$O" '조각 [0-9]+ 길이가 어긋납니다'
+tn "reel.mp4 를 안 남긴다"                        "$(ls "$D")" 'reel\.mp4'
+
+echo "▶ ② 클립이 충분하면 그대로 지나간다"
+
+D="$(fix enough <<'JSON'
+{ "meta": { "title": "충분한클립" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 3.0, "voSec": [1.5, 1.5],
+              "vo": ["첫 줄이에요", "둘째 줄이에요"], "_mp3": [1.4, 1.4], "_clip": 4.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+tn "짧다고 안 죽는다"        "$O" '클립이 컷보다 짧습니다'
+t  "끝까지 합성한다"         "$O" 'reel\.mp4'
+t  "exit 0"                  "$(code "$D")" '^0$'
+
+echo "▶ ② 되감기 흐름(lineClip:tail)은 «가장 긴 줄»로 잰다"
+
+D="$(fix tailflow <<'JSON'
+{ "meta": { "title": "되감기", "lineClip": "tail" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 3.0, "voSec": [1.5, 1.5],
+              "vo": ["첫 줄이에요", "둘째 줄이에요"], "_mp3": [1.4, 1.4], "_clip": 2.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+tn "줄 합(3.0)이 아니라 가장 긴 줄(1.5)로 재므로 안 죽는다" "$O" '클립이 컷보다 짧습니다'
+
+echo "▶ ② clipTail 은 «꼬리 길이»로 잰다"
+
+D="$(fix tailshort <<'JSON'
+{ "meta": { "title": "꼬리부족" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 1.5, "voSec": [1.5], "clipTail": 3.0,
+              "vo": ["한 줄이에요"], "_mp3": [1.4], "_clip": 2.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+t "꼬리가 클립보다 길면 죽는다" "$O" '컷0: 클립 2\.0[0-9]초 < 필요 3\.0[0-9]초.*clipTail 3초'
+
+D="$(fix tailok <<'JSON'
+{ "meta": { "title": "꼬리충분" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 3.0, "voSec": [3.0], "clipTail": 1.0,
+              "vo": ["한 줄이에요"], "_mp3": [1.4], "_clip": 2.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+tn "줄이 클립보다 길어도 꼬리만 쓰면 안 죽는다" "$O" '클립이 컷보다 짧습니다'
+
+echo "▶ ② 연구 컷(rcard)은 클립을 안 쓰므로 «짧다»로 안 죽는다"
+
+D="$(fix rcard <<'JSON'
+{ "meta": { "title": "연구컷" },
+  "cuts": [ { "n": 0, "kind": "scene", "rcard": true, "sec": 3.0, "voSec": [1.5, 1.5],
+              "vo": ["첫 줄이에요", "둘째 줄이에요"], "_mp3": [1.4, 1.4], "_clip": 1.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+tn "카드 판을 세우는 컷은 클립 길이를 안 본다" "$O" '클립이 컷보다 짧습니다'
+
+echo "▶ ① 줄 자리는 voSec 이 정한다 (dur(mp3)+GAP 로 다시 안 잰다)"
+
+D="$(fix usevosec <<'JSON'
+{ "meta": { "title": "voSec우선" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 1.2, "voSec": [1.2],
+              "vo": ["한 줄이에요"], "_mp3": [2.0], "_clip": 4.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+t  "mp3 가 2.0초여도 voSec 1.2 를 쓴다 (옛 동작이면 2.1초다)" "$O" '조각 1개 · 총 1\.2초'
+tn "voSec 이 있으면 다시 재지 않는다"                          "$O" '다시 쟀습니다'
+
+echo "▶ ① squeeze 가 살아남는다 — 옛 동작이면 클립을 넘겼다"
+# mp3 1.4 × 2 → 옛 계산은 (1.4+0.12)×2 ≈ 3.05초로 3.0초 클립을 넘긴다.
+# fit-to-voice 가 숨을 줄여 적어 둔 voSec(1.4×2 = 2.8)을 쓰면 딱 들어간다.
+
+D="$(fix squeeze <<'JSON'
+{ "meta": { "title": "숨줄임" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 2.8, "voSec": [1.4, 1.4],
+              "vo": ["첫 줄이에요", "둘째 줄이에요"], "_mp3": [1.4, 1.4], "_clip": 3.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+t  "squeeze 된 2.8초를 그대로 쓴다" "$O" '조각 2개 · 총 2\.8초'
+tn "그래서 클립 3.0초 안에 들어간다" "$O" '클립이 컷보다 짧습니다'
+
+echo "▶ ① voSec 이 없거나 줄 수가 안 맞으면 fit-to-voice.slot_seconds 로 잰다"
+# mp3 0.30초 → 옛 동작은 0.42초. slot_seconds 는 MIN_SLOT(0.9)이 이겨 0.9초다.
+
+D="$(fix novosec <<'JSON'
+{ "meta": { "title": "voSec없음" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 0.9,
+              "vo": ["짧아요"], "_mp3": [0.30], "_clip": 4.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+t "MIN_SLOT 이 걸려 0.9초다 (옛 동작이면 0.4초다)" "$O" '조각 1개 · 총 0\.9초'
+t "다시 쟀다고 말한다"                              "$O" '컷 0 은 음성을 다시 쟀습니다'
+
+D="$(fix badvosec <<'JSON'
+{ "meta": { "title": "voSec줄수틀림" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 1.8, "voSec": [1.8],
+              "vo": ["짧아요", "이것도 짧아요"], "_mp3": [0.30, 0.30], "_clip": 4.0 } ] }
+JSON
+)"
+O="$(run "$D")"
+t "줄 수가 안 맞는 voSec 은 안 믿는다 (0.9 × 2 = 1.8초)" "$O" '조각 2개 · 총 1\.8초'
+t "다시 쟀다고 말한다"                                    "$O" '컷 0 은 음성을 다시 쟀습니다'
+
+[ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

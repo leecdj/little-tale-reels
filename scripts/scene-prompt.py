@@ -237,6 +237,10 @@ SAME = """🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY
 BOTH the identity AND the rendering technique — {style}
 Same picture as the reference in every way: same room, same camera distance, same head
 size, same clothes, same background, same lighting, same style.
+🔴 WARDROBE LOCK — every person wears EXACTLY the same garments, the same colours and
+the same footwear (or bare feet) as in the reference. Do not add, remove or swap a single
+clothing item — no coat appearing, no shoes vanishing, no change of top. Only a few seconds
+separate these two frames, so nobody can have changed clothes.
 {frame}
 
 THE ONLY DIFFERENCE: {diff}

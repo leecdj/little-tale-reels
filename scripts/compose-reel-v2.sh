@@ -33,34 +33,83 @@ SB="$DIR/storyboard.json"
 
 W="$(mktemp -d "${TMPDIR:-/tmp}/lt-compose-$$-XXXXXX")"   # 🔴 고정 이름 금지 (CLAUDE.md §5)
 trap 'rm -rf "$W"' EXIT
-# 🔴 fit-to-voice.py 의 GAP 과 같은 값이어야 한다 (ADR-0054 · 0.15 → 0.12)
-GAP=0.12
+# 🔴 **GAP 사본은 여기 없다** (2026-08-28 · ADR-0132). 전에는 `GAP=0.12` 를 들고
+#    `dur(mp3) + GAP` 로 줄 자리를 **따로 쟀다** — 그런데 fit-to-voice 는 `.gaps.json`
+#    의 줄별 실측 쉼(0.04~0.18)과 MIN_SLOT 을 쓰고, 클립이 짧으면 숨을 줄여(squeeze)
+#    그 결과를 `cuts[].voSec` 에 적는다. 두 식이 갈리면 **«사는 초»와 «쓰는 초»가 다르다** —
+#    필요한 만큼만 구운 클립(plan-clips.py)에서는 그 차이가 그대로 잘린다.
+#    👉 줄 자리는 `cuts[].voSec` 이 있으면 그걸 쓰고, 없으면 `fit-to-voice.slot_seconds`
+#       를 부른다. 계산은 그 파일 한 곳에만 있다(compose-reel.sh 가 2026-08-19 에 먼저
+#       간 길이고, `check-constants.test.sh` 가 사본 부활을 막는다).
 
 # ── 조각 목록을 대본에서 뽑는다 ────────────────────────────────────────────────
-python3 - "$DIR" "$W" "$GAP" <<'PY'
-import json, pathlib, subprocess, sys
-d_ = pathlib.Path(sys.argv[1]); w = pathlib.Path(sys.argv[2]); gap = float(sys.argv[3])
+python3 - "$DIR" "$W" "$ROOT" <<'PY'
+import importlib.util, json, pathlib, subprocess, sys
+d_ = pathlib.Path(sys.argv[1]); w = pathlib.Path(sys.argv[2]); root = pathlib.Path(sys.argv[3])
 sb = json.loads((d_ / "storyboard.json").read_text(encoding="utf-8"))
+
+# 🔴 이름에 하이픈이 있어 평범한 import 가 안 된다 — `check-cast.py:87` 이 쓰는 방식 그대로.
+#    그 파일은 `__main__` 가드가 있어 불러와도 아무것도 실행되지 않는다.
+def _load(name, mod):
+    spec = importlib.util.spec_from_file_location(mod, str(root / "scripts" / name))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+_ftv = _load("fit-to-voice.py", "_fit_to_voice")
+_gaps = _ftv.gaps_of(str(d_))          # 컷 루프 밖에서 한 번만 읽는다
+
+FPS = 30
 
 def dur(p):
     o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                         "-of", "csv=p=0", str(p)], capture_output=True, text=True).stdout
     return float(o.strip() or 0)
 
+def grid(sec):
+    """길이를 프레임 격자에 올린다 (아래 «격자» 주석 참고 · ADR-0129)."""
+    return round(round(float(sec) * FPS) / FPS, 3)
+
+def vosec_of(cut, n_lines):
+    """`cuts[].voSec` — fit-to-voice 가 적어 둔 줄 자리. **squeeze 까지 반영된 값**이다.
+
+    길이나 타입이 안 맞으면 `None` 을 돌려준다 — 부르는 쪽이 `slot_seconds` 로 다시 잰다.
+    (대본을 손으로 고치다 줄이 늘고 voSec 은 그대로인 자리가 실제로 있다.)"""
+    vs = cut.get("voSec")
+    if not isinstance(vs, list) or len(vs) != n_lines:
+        return None
+    out = []
+    for x in vs:
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not float(x) > 0:
+            return None
+        out.append(float(x))
+    return out
+
 rows = []
 # 🔴 «막대가 차오르는» 컷은 **첫 선명한 연구 컷 하나**다 (2026-08-25 · ADR-0065).
 #    예고 컷(rpeek)은 보드가 흐린 자리라 거기서 차오르면 아무도 못 본다.
 #    두 번째 연구 컷부터 또 차오르면 «답이 도착하는 순간»이 반복이 되어 값이 떨어진다.
 _bars_cut = next((c["n"] for c in sb["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
+_refit = []                            # voSec 이 없어 다시 잰 컷 (아래에서 한 줄로 알린다)
 for c in sb["cuts"]:
     n = c["n"]
     lines = c.get("vo") or []
     clip = d_ / "clips" / f"cut{n}.mp4"
+    # 🔴 **줄 자리는 대본이 정한다** (2026-08-28 · ADR-0132). `voSec` 은 fit-to-voice 가
+    #    음성을 재서 적은 값이고 **클립이 짧을 때의 squeeze 까지 들어 있다** — 합성이
+    #    `dur(mp3)+GAP` 로 다시 재면 그 조정이 통째로 사라진다.
+    _vos = vosec_of(c, len(lines))
+    if lines and _vos is None:
+        _refit.append(str(n))
     for i, _ in enumerate(lines):
         v = d_ / "voice" / f"v-{n}-{i}.mp3"
         f = d_ / "frames" / f"f-{n}-{i}.png"
         if not v.exists() or not f.exists():
             sys.exit(f"❌ 조각 없음: {v.name if not v.exists() else f.name}")
+        # voSec 이 없으면 **같은 함수**로 다시 잰다 — 식을 여기 다시 적지 않는다.
+        _sec = _vos[i] if _vos else _ftv.slot_seconds(str(d_), n, i, _gaps)
+        if _sec is None:                  # 위에서 존재를 확인했으므로 여기 오면 진짜 이상하다
+            sys.exit(f"❌ 컷{n} 줄{i}: 줄 자리를 못 쟀습니다 ({v})")
         rows.append({"kind": "rcard" if c.get("rcard") else "scene",
                      "clip": str(clip) if clip.exists() else "",
                      "frame": str(f), "voice": str(v),
@@ -69,7 +118,7 @@ for c in sb["cuts"]:
                      #    조각은 정확한 초다. 줄마다 최대 0.033초씩 영상이 길어져 누적
                      #    되고, 끝에 가면 자막이 음성보다 **0.23초 늦게** 뜬다(실측).
                      #    같은 격자에 올리면 그 드리프트가 원천적으로 0 이 된다.
-                     "sec": round(round((dur(v) + gap) * 30) / 30, 3),
+                     "sec": grid(_sec),
                      # 🔴 **한 컷의 줄들은 클립을 나눠 쓴다** (2026-08-28 · ADR-0129).
                      #    전에는 줄마다 «클립 끝에서 자기 길이만큼»을 떼서, 두 줄짜리 컷은
                      #    같은 꼬리를 **두 번** 틀었다 — 사용자 「같은 장면이 2번 반복되는데」.
@@ -102,7 +151,9 @@ import re as _re
 _byc = {}
 for _r in rows:
     _m = _re.search(r"f-(\d+)-", str(_r.get("frame", "")))
-    if _m and _r.get("clip"):
+    # 🔴 `scene` 만 본다. 연구 컷(rcard)은 클립이 있어도 **카드 판을 세우고** 클립을 안
+    #    쓴다 — 여기 섞으면 아래 «클립이 짧다» 검사가 없는 죄로 편을 죽인다.
+    if _m and _r.get("clip") and _r.get("kind") == "scene":
         _byc.setdefault(_m.group(1), []).append(_r)
 # 🔴 **편에 따라 되감김이 더 나은 경우가 있다** (2026-08-28 사용자 판정).
 #    또읽어줘 컷5(엄마가 놀라 돌아보는 컷)는 이어 붙이는 쪽이 맞았지만, 안가면안돼는
@@ -116,8 +167,31 @@ for _r in rows:
 _flow = str((sb.get("meta") or {}).get("lineClip") or "").strip()
 _cut_flow = {str(c.get("n")): str(c.get("lineClip") or "").strip()
              for c in sb.get("cuts", [])}
-for _cn, _rs in _byc.items():
+# 🔴 **클립이 컷보다 짧으면 여기서 죽는다** (2026-08-28 · ADR-0132).
+#    왜 하드 실패인가: 다줄 컷에서 클립이 모자라면 둘째 줄부터 `-ss` 가 안 잡혀 **영상
+#    조각이 `-t` 보다 짧게** 나온다. 소리는 따로 정확히 채워지므로 그 뒤 편 전체가
+#    **점점** 어긋나고, 맨 끝에서 `-shortest` 가 착지·CTA 를 조용히 잘라낸다.
+#    🔴 `tpad`·정지 프레임으로 메우는 길은 **이미 폐기됐다** — [ADR-0032](
+#    ../docs/decisions/0032-reel-runtime-budget-measured-on-mp4.md) ③ 이 실측으로 닫았다
+#    (그 보정 때문에 편의 절반 안팎이 정지 화면이었다). 그래서 조용히 때우지 않고 멈춘다.
+#    👉 «사는 초 = 쓰는 초» 가 계약이다 — `plan-clips.py` 가 컷마다 필요한 초를 재서
+#       Kling 에 딱 그만큼만 산다. 여기서 걸린다는 건 그 계약이 깨졌다는 뜻이다.
+#    허용치는 3프레임(0.1초)이다 — 아래 «조각 길이가 계약이다» 검사와 **같은 문턱**이라
+#    여기서 통과한 것이 거기서 죽는 일이 없다.
+_SHORT_TOL = 3 / FPS
+_short = []
+for _cn, _rs in sorted(_byc.items(), key=lambda kv: int(kv[0])):
     _f = _cut_flow.get(_cn) or _flow          # 컷이 안 적었으면 편의 값
+    _tail = float(_rs[0].get("clipTail") or 0)
+    _clen = dur(_rs[0]["clip"])
+    if _tail > 0:
+        _need, _why = _tail, f"clipTail {_tail:g}초"          # 꼬리만 떼어 늘인다
+    elif _f == "tail":
+        _need, _why = max(float(x["sec"]) for x in _rs), "가장 긴 줄(되감기 흐름)"
+    else:
+        _need, _why = sum(float(x["sec"]) for x in _rs), f"{len(_rs)}줄이 이어 붙는다"
+    if _clen + _SHORT_TOL < _need:
+        _short.append((int(_cn), _clen, _need, _why))
     if _f == "tail":
         continue                              # 옛 동작 — 줄마다 클립 꼬리를 다시 쓴다
     _tot = sum(float(x["sec"]) for x in _rs)
@@ -127,8 +201,25 @@ for _cn, _rs in _byc.items():
         x["cutOff"] = round(_acc, 3)
         _acc += float(x["sec"])
 
+if _short:
+    print("❌ 클립이 컷보다 짧습니다 — 자막이 음성보다 밀리고 착지·CTA 가 잘립니다",
+          file=sys.stderr)
+    for _n, _clen, _need, _why in _short:
+        print(f"   · 컷{_n}: 클립 {_clen:.2f}초 < 필요 {_need:.2f}초 "
+              f"(부족 {_need - _clen:.2f}초 · {_why})", file=sys.stderr)
+    print("   👉 고칠 곳은 둘입니다 (정지 프레임으로 메우지 않습니다 — ADR-0032 ③):",
+          file=sys.stderr)
+    print("      ① 자막을 줄여 컷을 짧게 하고 `fit-to-voice.py` 를 다시 돌린다",
+          file=sys.stderr)
+    print("      ② 클립을 필요한 초로 다시 굽는다 — `plan-clips.py` 가 컷마다 필요한 "
+          "초를 재서 그만큼만 산다", file=sys.stderr)
+    sys.exit(1)
+
 (w / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
 print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
+if _refit:
+    print(f"  · voSec 이 없어 컷 {', '.join(_refit)} 은 음성을 다시 쟀습니다 "
+          f"(fit-to-voice.slot_seconds) — 대본이 최신이면 `fit-to-voice.py` 를 먼저 돌리세요")
 PY
 
 N=$(python3 -c "import json;print(len(json.load(open('$W/rows.json'))))")
@@ -196,12 +287,26 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
     SS=$(python3 -c "
 span = float('$CUTSPAN') or float('$SEC')
 print(max(0.0, $CLEN - span + float('$CUTOFF')))")
-    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 늘인다** — 앞부분(옷이 다른 구간)을 안 쓴다
-    SLOWFC=""
+    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
+    #    앞부분(옷이 다른 구간)을 안 쓴다.
+    #    🔴 처음 판은 `setpts` 로 **늘였다**. 사용자 반려(2026-08-29 「슬로우 모션 이상해,
+    #    차라리 그냥 반복으로 바꾸자」) — 또읽어줘 컷9 는 1.0초를 2.31초로 폈으니
+    #    **2.31배 슬로모**였다. 늘림비는 «꼬리가 짧을수록» 커지는데, 꼬리를 짧게 떼는
+    #    이유가 바로 «쓸 수 있는 구간이 적어서»다. 즉 이 손잡이는 **제일 필요한 자리에서
+    #    제일 이상해진다** — 늘림은 이 손잡이와 궁합이 안 맞는다.
+    #    👉 꼬리를 파일로 떠서 `-stream_loop` 으로 반복한다. 재생 속도가 원본 그대로라
+    #    움직임의 결이 안 변한다. 이음매(꼬리 끝→꼬리 처음)가 한 번 보이는 게 값이므로
+    #    **꼬리는 쓸 수 있는 만큼 길게 잡는다**(이음매 수 = ceil(SEC/CLIPTAIL) − 1).
+    LOOPIN=()
     if python3 -c "exit(0 if float('$CLIPTAIL') > 0 else 1)"; then
       SS=$(python3 -c "print(max(0.0, $CLEN - float('$CLIPTAIL')))")
-      SLOWFC=",setpts=PTS*$(python3 -c "print(f\"{float('$SEC')/float('$CLIPTAIL'):.4f}\")")"
-      echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초만 써서 ${SEC}초로 늘입니다"
+      TAILMP4="$W/tail-$(printf %02d "$i").mp4"
+      # 🔴 꼬리를 **30fps 로 정규화해서** 뜬다 — 클립이 24fps 라 그냥 이어 붙이면
+      #    반복 경계마다 프레임 격자가 어긋난다(ADR-0129 와 같은 병).
+      ffmpeg -y -v error -ss "$SS" -i "$CLIP" -an -r 30 \
+             -c:v libx264 -crf 16 -pix_fmt yuv420p -preset veryfast "$TAILMP4"
+      CLIP="$TAILMP4"; SS=0; LOOPIN=(-stream_loop -1)
+      echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초를 ${SEC}초가 찰 때까지 반복합니다"
     fi
     # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
     #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
@@ -285,8 +390,8 @@ PYMOTION
     # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
-    ffmpeg -y -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${SLOWFC}${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
+    ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**

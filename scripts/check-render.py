@@ -29,6 +29,11 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# 🔴 «이 컷이 `.rc` 로 그려지나»는 **한 곳**에서만 센다 — 검사기마다 세면 갈린다
+#    (2026-08-29 · `rpeek` 만 있는 컷을 여기가 통째로 놓치고 있었다).
+from _reel_cuts import is_rc_cut                 # noqa: E402
+
 try:
     import numpy as np
     from PIL import Image
@@ -534,7 +539,7 @@ def check_scene_layout(folder):
     try:
         _d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
         _used = {c["img"] for c in (_d.get("cuts") or [])
-                 if c.get("img") and not c.get("rcard")}
+                 if c.get("img") and not is_rc_cut(c)}
     except (OSError, ValueError, KeyError):
         pass          # 대본을 못 읽으면 옛 동작(폴더 전수)으로 떨어진다
     # 🔴 onCall(판을 호명 컷에만) 편은 «판이 얼굴을 덮나»도 그 컷들에서만 성립한다
@@ -547,7 +552,7 @@ def check_scene_layout(folder):
     try:
         _d9 = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
         for _c in _d9.get("cuts") or []:
-            if _c.get("rcard"):
+            if is_rc_cut(_c):
                 continue
             _txt = str(_c.get("scene", "")) + json.dumps(_c.get("face") or {}, ensure_ascii=False)
             if "밀리" in _txt:
@@ -568,7 +573,7 @@ def check_scene_layout(folder):
         if str((_d9.get("meta") or {}).get("listPanel") or "") == "onCall":
             _panel_cuts9, _sr9 = set(), set()
             for _c in _d9.get("cuts") or []:
-                if _c.get("rcard"):
+                if is_rc_cut(_c):
                     continue
                 _r = _c.get("rank")
                 if not _r:
@@ -579,7 +584,7 @@ def check_scene_layout(folder):
         elif not _hook_panel9:
             # 판을 늘 그리는 편이라도 훅만 뺀 경우 — 훅을 검사에서 제외한다
             _panel_cuts9 = {int(_c["n"]) for _c in (_d9.get("cuts") or [])
-                            if not _c.get("rcard") and _c.get("rank")}
+                            if not is_rc_cut(_c) and _c.get("rank")}
     except (OSError, ValueError, KeyError):
         _panel_cuts9, _milli_cuts9, _insert_cuts9 = None, set(), set()
     if _panel_off:
@@ -780,7 +785,7 @@ def check_reel(folder):
                 _panel_cuts, _seen_rank = set(), set()
                 _on_call = str((_sb.get("meta") or {}).get("listPanel") or "") == "onCall"
                 for _c in _sb.get("cuts") or []:
-                    if _c.get("rcard"):
+                    if is_rc_cut(_c):
                         continue
                     _r = _c.get("rank")
                     if not _r:
@@ -832,8 +837,12 @@ def check_reel(folder):
         try:
             _d = json.load(open(sj, encoding="utf-8"))
             _cuts = _d.get("cuts", [])
+            # 🔴 예고 컷(`rpeek`)도 `.frame.s.rc` 로 그려진다 — 템플릿이 `.peek` 를 하나
+            #    더 얹어 보드만 흐릴 뿐 자막 자리(`.frame.rc .cap{bottom:15%}`)도 덩어리
+            #    수도 연구 컷과 같다. `rcard` 만 보면 그 프레임을 일반 규격(CAP_BOTTOM ·
+            #    CAP_TOP_MIN)으로 재서 멀쩡한 프레임을 반려한다 (2026-08-29).
             for _c in _cuts:
-                if not _c.get("rcard"):
+                if not is_rc_cut(_c):
                     continue
                 _ls = _c.get("vo") or []
                 _ls = _ls if isinstance(_ls, list) else [_ls]
@@ -845,6 +854,10 @@ def check_reel(folder):
             #    「덩어리가 3개」로 반려된다(실측 2026-08-25 — 게이트가 제대로 잡았다).
             #    🔴 건너뛰지 않고 **연구 프레임과 같은 규격으로** 본다 — 본편에 실제로
             #    얹히는 그림이라 검사를 면제할 이유가 없다.
+            #    🔴 여기만 `is_rc_cut` 이 **아니다** — 묻는 게 다르다. 위는 「이 컷이 `.rc`
+            #    로 그려지나」고, 여기는 「**선명한** 연구 컷이 있나」다(템플릿 `_rc1` 과
+            #    같은 산식 `rcard && !rpeek`). 흐린 예고 컷만 있는 편엔 막대 프레임이
+            #    안 구워진다. 뭉치면 라벨이 예고 컷에 붙던 2026-08-24 사고가 돌아온다.
             if any(_c.get("rcard") and not _c.get("rpeek") for _c in _cuts):
                 rcard_frames.update({"f-bars-1.png", "f-bars-2.png", "f-bars-3.png"})
             # 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). 템플릿이 티저를 안 그리므로
@@ -878,7 +891,7 @@ def check_reel(folder):
                     # 🔴 연구 컷에는 배지가 **안 그려진다** — 카드가 출처를 들고 있어서
                     #    템플릿이 배지를 빼기 때문이다. 여기서 기대하면 덩어리 수가
                     #    하나 모자라 R11-5 가 멀쩡한 프레임을 잡는다(실측 3건).
-                    if _c.get("rcard"):
+                    if is_rc_cut(_c):
                         _hit = False
                     for _j in range(max(len(_ls), 1)):
                         if _hit:
