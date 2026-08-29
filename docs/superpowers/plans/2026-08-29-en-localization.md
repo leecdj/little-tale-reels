@@ -1279,7 +1279,7 @@ python3 scripts/check-comment.py output/en/<슬러그>
 
 - [ ] **Step 1: 전수 테스트** — `./scripts/run-tests.sh`
 - [ ] **Step 2: 하네스 계약** — `python3 scripts/check-harness.py`
-- [ ] **Step 3: ADR-0137 을 쓴다** — 스펙 §12 의 셋(폴더 위치 · `--lang` 분기 · Quicksand). 실제 번호는 `./scripts/branch-start.sh` 가 알려준 **0137** 이지만, 오래 걸렸으면 `git log --all` 로 다시 센다.
+- [ ] **Step 3: ADR-0137 을 쓴다** — 스펙 §12 의 셋(폴더 위치 · `--lang` 분기 · Quicksand). 🔴 **번호를 반드시 `git log --all` 로 다시 센다.** branch-start.sh 가 알려준 0137 은 그 뒤 다른 세션이 가져갔다 — 지역 발급 번호는 겹친다(CLAUDE.md §6).
 - [ ] **Step 4: `docs/LESSONS.md` 에 배운 것을 적는다** — 특히 실측이 예상과 어긋난 자리(T6 폭 · T12 회귀).
 - [ ] **Step 5: PR** — `./scripts/branch-finish.sh`
 
