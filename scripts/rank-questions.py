@@ -23,6 +23,7 @@
   rank-questions.py                        # data/ 전체에서 상위 20
   rank-questions.py --top 40 --min 2       # 2회 이상 나온 것만 40개
   rank-questions.py --out data/trends/2026-08-17-questions.md
+  rank-questions.py --corpus-root <경로>   # 시험용 — 표본 코퍼스에 대 본다
 
 종료 코드: 0 = 성공 · 2 = 읽을 자료가 없다
 """
@@ -36,9 +37,12 @@ from collections import Counter
 
 # 🔴 필터·사전은 `_parent_questions.py` 로 옮겼다 (2026-08-31) — mine-questions.py 와 나눠 쓴다.
 #    값을 고치려면 거기서 고친다. 두 벌이 되는 순간 한쪽만 고치는 사고가 난다.
+# 🔴 `TOPICS` 를 «다음 태스크의 공개 계약»이라며 안 쓰고 들고 있었다 — 사실이 아니었다
+#    (이월 #1). `mine-questions.py` 는 `_parent_questions` 에서 **직접** 가져온다.
+#    안 쓰는 import 는 「여기가 정본」이라는 거짓 신호다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _parent_questions import (          # noqa: E402
-    AGE_MAX, AGE_MIN, TOPICS,
+    AGE_MAX, AGE_MIN,
     age_out_of_range, in_context, is_ad, looks_like_question, topic_of,
 )
 
@@ -115,9 +119,17 @@ def main():
     ap.add_argument("--out", help="마크다운으로 저장할 경로")
     ap.add_argument("--include-comments", action="store_true",
                     help="유튜브 댓글도 읽는다 (기본 꺼짐 — 수율 0.16%%에 노이즈가 순위를 뒤집는다)")
+    # 🔴 왜 손잡이가 필요한가 (2026-08-31 전체 리뷰 I5): 코퍼스 루트를 `__file__` 로
+    #    고정해 놓으니 ① 골든이 **워크트리에서 돌지 않았다**(`data/naver` 는 gitignore 라
+    #    없다 → 「⏭ 건너뜁니다」). CLAUDE.md §8 은 작업을 워크트리에서 하라고 하는데,
+    #    리팩터링의 유일한 안전망이 **작업 장소에서 안 도는** 셈이었다.
+    #    ② 골든이 **gitignore 된 가변 로컬 상태의 스냅숏**이라, `mine-questions.py` 의
+    #    자동 수집이 그 상태를 늘리면 다음 골든이 「순위가 바뀌었습니다」로 **거짓 고발**한다.
+    #    → 손잡이 이름·뜻을 `mine-questions.py` 와 같게 맞췄다.
+    ap.add_argument("--corpus-root", help="시험용 — 레포 루트 대신 이 경로의 data/ 를 읽는다")
     a = ap.parse_args()
 
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = a.corpus_root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     rows = harvest(root, include_comments=a.include_comments)
     if not rows:
         sys.exit("❌ 읽을 자료가 없습니다. 먼저 수집하세요:\n"
