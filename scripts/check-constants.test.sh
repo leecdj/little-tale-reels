@@ -30,9 +30,12 @@ bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 # 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`  🔴 주석을 SPECS **안에** 넣지 마라 — 행으로 파싱된다
 # (gen-voice.sh 는 cs.CLIP_SEC 을 import 로 읽는다 — 사본이 아니라 파생이라 목록에 없다)
 # 심볼이 파일마다 다를 수 있다(STRETCH_MAX ↔ SLOW_MAX) — 그래서 파일:심볼 쌍으로 적는다.
+# 🔴 2026-08-29 (ADR-0138): v1(compose-reel.sh)이 `_archive/` 로 갔다. 그 파일의 사본
+#    두 개(CLIP_SEC·LAND_STILL)는 여기서 빠지고, **v2 가 든 사본**이 대신 들어온다 —
+#    `GAP` 이다. v2 는 클립 길이를 상수로 안 쓰고 ffprobe 로 재므로 CLIP_SEC 사본이 없다.
 SPECS='
-클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC,scripts/compose-reel.sh:CLIP_SEC
-열린 착지 카드 초|scripts/check-storyboard.py:LAND_STILL,scripts/compose-reel.sh:LAND_STILL
+클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC
+줄 사이 숨(GAP)|scripts/fit-to-voice.py:GAP,scripts/compose-reel-v2.sh:GAP
 '
 
 val() { # val <파일> <심볼> — `심볼 = 값` 의 값(숫자)만 뽑는다
@@ -64,18 +67,27 @@ while IFS='|' read -r name pairs; do
 done <<< "$SPECS"
 
 # 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 슬로모·tpad 를 없앴다.
-#    합성에 이게 다시 들어오면 «정지로 때우기»가 조용히 돌아온다.
+#    합성에 이게 다시 들어오면 «정지·슬로모로 때우기»가 조용히 돌아온다.
+#
+# 🔴 병합 판정 (2026-08-29 · PR #99 ↔ main). 이 자리에서 채택된 결정 둘이 정면으로 부딪혔다:
+#    · ADR-0138(#99) — 「`clipTail` 이 setpts 를 **일부러** 되살렸으니 setpts 는 이제 안 본다」
+#    · ADR-0136(main · **사용자 반려**) — 그 setpts 가 바로 그 사고였다:
+#      「슬로우 모션 이상해. 차라리 그냥 반복으로 바꾸자.」 (1.0초를 2.31초로 편 것 = 2.31배)
+#    → **ADR-0136 이 이긴다.** 사용자 판정이고 더 나중이다. 지금 v2 는 `-stream_loop` 으로
+#      **반복**하고 setpts 를 안 쓴다(실측 확인). 그래서 setpts 를 다시 막는다.
+#
+# 🔴 보는 파일은 **v2 하나**다 — #99 가 v1 을 `_archive/` 로 치웠다(ADR-0138).
+#    그리고 **없는 파일을 grep 하면 조용히 통과한다** — 이 편의 LESSONS 가 바로 그 함정을
+#    적어 뒀다(더킹 가드가 옮겨진 파일을 grep 해 초록이 될 뻔했다). 그래서 존재부터 본다.
 echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③ · ADR-0136)"
-# 🔴 v2 도 같이 본다 (2026-08-29 · ADR-0136). `clipTail` 이 setpts 로 꼬리를 **늘이고**
-#    있었고 — 또읽어줘 컷9 는 1.0초를 2.31초로 폈으니 2.31배 슬로모였다 — 사용자가
-#    「슬로우 모션 이상해」로 반려했다. v1 만 보는 가드는 v2 가 쓰이는 지금 헛돈다.
-for _f in scripts/compose-reel.sh scripts/compose-reel-v2.sh; do
-  if grep -qE 'tpad=|setpts=PTS' "$_f"; then
-    bad "$(basename "$_f") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
-  else
-    ok "$(basename "$_f") 에 tpad·setpts 없음"
-  fi
-done
+COMPOSER=scripts/compose-reel-v2.sh
+if [ ! -f "$COMPOSER" ]; then
+  bad "$COMPOSER 가 없다 — 합성기를 옮겼으면 이 가드도 같이 옮겨라 (없는 파일 grep 은 조용히 통과한다)"
+elif grep -qE 'tpad=|setpts=PTS' "$COMPOSER"; then
+  bad "$(basename "$COMPOSER") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
+else
+  ok "$(basename "$COMPOSER") 에 tpad·setpts 없음"
+fi
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
 #    compose 에 GAP 이 다시 생기면 fit-to-voice(0.15)와 어긋나 줄마다 벌어진다(실제로 났던 사고).
@@ -111,15 +123,24 @@ fi
 # 🔴 v2 도 같은 병을 앓았다 (2026-08-28 · ADR-0132). v1 에서 2026-08-19 에 지운 GAP 이
 #    v2 에는 `GAP=0.12` 로 되살아나 있었고, 그래서 합성이 `dur(mp3)+GAP` 로 줄 자리를
 #    **다시 쟀다** — fit-to-voice 의 실측 쉼·MIN_SLOT·squeeze 가 전부 빠진 값이다.
-#    규칙은 v1 에만 기계가 있었다. 둘 다 본다.
+#    (#99 는 「v2 의 GAP 은 «줄 끝의 숨»이라 정당하다」고 적었지만 ADR-0132 가 그걸 뒤집고
+#     v2 에서 GAP 을 지웠다 — 지금 v2 엔 없다. 그래서 main 쪽 규칙을 남긴다.)
 echo "▶ 지운 상수가 되살아나지 않았나"
-for _f in scripts/compose-reel.sh scripts/compose-reel-v2.sh; do
-  if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' "$_f"; then
-    bad "$_f 에 GAP 이 되살아났다 — 줄 자리는 voSec·fit-to-voice.slot_seconds 가 정한다"
+if [ ! -f "$COMPOSER" ]; then
+  bad "$COMPOSER 가 없다 — 위와 같은 이유로 여기서 멈춘다"
+else
+  if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' "$COMPOSER"; then
+    bad "$(basename "$COMPOSER") 에 GAP 이 되살아났다 — 줄 자리는 voSec·fit-to-voice.slot_seconds 가 정한다"
   else
-    ok "$(basename "$_f") 에 GAP 없음 (voSec 이 유일한 권위)"
+    ok "$(basename "$COMPOSER") 에 GAP 없음 (voSec 이 유일한 권위)"
   fi
-done
+  # 🔴 #99 가 새로 심은 가드 — 늘림 상한 상수(ADR-0032 ③). main 엔 없어서 같이 남긴다.
+  if grep -qE '^[[:space:]]*SLOW_MAX[[:space:]]*=|^[[:space:]]*STRETCH_MAX[[:space:]]*=' "$COMPOSER"; then
+    bad "$(basename "$COMPOSER") 에 SLOW_MAX/STRETCH_MAX 가 되살아났다 — 늘림 상한 보정은 폐지됐다(ADR-0032 ③)"
+  else
+    ok "$(basename "$COMPOSER") 에 늘림 상한 상수 없음"
+  fi
+fi
 
 
 # 🔴 세션이 여럿이다 — **고정 이름 임시파일**은 전부 오염 경로다 (CLAUDE.md ④).

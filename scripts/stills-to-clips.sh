@@ -18,14 +18,15 @@
 #    만들어지는 이름(`f"cut{n}.mp4"`)을 못 잡는다(LESSONS 2026-08-27 이 이미 진단했다).
 #    이름을 고르는 자리는 `scripts/_clip_path.py` 이고 강제는 `_clip_path.test.sh` ⑦ 이다
 #    (ADR-0135). 여기를 또 옮기면 그 테스트가 잡는다.
-#    compose-reel.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
+#    compose-reel-v2.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
 #    실측: 켄번즈 4초 클립이 ship-check 와 같은 임계(freezedetect n=0.001 d=0.4)에서 **정지 0초**.
 #
 # 🔴 한 항목의 컷들은 **줌이 이어진다.** 항목이 2컷이면 앞 컷 1.00→1.035, 뒤 컷 1.035→1.07 이라
 #    두 컷이 «끊기지 않는 한 장면»으로 읽힌다 (ADR-0044 가 클립 하나를 나눠 쓰는 것과 같은 그림).
 #
 # 쓰는 자리 — 음성 편의 고정 순서에 한 칸 끼어든다:
-#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh → compose-reel.sh
+#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh
+#   → compose-reel-v2.sh → prepend-cover.sh
 #   (fit-to-voice 가 `sec` 을 다시 쓰므로 반드시 그 뒤다)
 #
 # 사용:  ./scripts/stills-to-clips.sh output/drafts/{slug} [--cut N]
