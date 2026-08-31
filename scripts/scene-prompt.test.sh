@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# scene-prompt.py 테스트 — **부부싸움 편(2026-08-29)에서 실측된 시작 그림 결함**을 픽스처로 되살린다.
+#
+# 🔴 왜 이 형태냐 (ADR-0145). 그 편은 시작 그림 7장 중 **6장이 결함**이었다:
+#    대본에 없는 어른 5장(여럿은 화면 끝에 잘린 채) · 의상 오류 2장. 원인은 «지시가 약해서»가
+#    아니라 시작 프롬프트에 **장면이 한 줄도 없어서**였다 — CAST·FRAME 의 무조건문
+#    (「어른은 앞쪽 조각으로」·「밀리는 언제나 노란 우비」)에 반대할 것이 없었다.
+#    그래서 여기 assert 는 전부 **«그 말이 프롬프트에 있으면 안 된다»** 꼴이다.
+#    (전부 수정 전 코드에서 실패하는 것을 확인하고 넣었다.)
+#
+# 🔴 그림을 굽지 않는다 — 이 테스트는 **텍스트만** 본다. 비용 0원.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+PASS=0; FAIL=0
+# 🔴 고정 이름을 쓰지 않는다 — 세션이 여럿이다 (CLAUDE.md §5)
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/lt-sp-test-$$-XXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+# 픽스처: 컷0 = 시험 대상, 컷1 = «장면에 엄마가 있는» 대조군.
+# 🔴 `meta.casting: "엄마"` 가 핵심이다 — `acting-direction.people()` 이 casting 을 텍스트에
+#    섞으므로 엄마가 **모든 컷**의 파생 출연진에 들어온다. 그게 유령 어른이 새던 통로다.
+mk() {  # $1 이름  $2 컷0 scene  $3 컷0 motion
+  local d="$WORK/$1"; mkdir -p "$d"
+  python3 - "$d" "$2" "$3" <<'PY'
+import json, io, sys
+d, s0, m0 = sys.argv[1], sys.argv[2], sys.argv[3]
+sb = {"meta": {"title": "테스트//픽스처", "format": "F2", "casting": "엄마",
+               "speaker": "child", "cast": "3d", "frameSubject": "child",
+               "theme": "밤", "place": "밤 아이 방",
+               "concept": "밀리는 문 앞에서 소리를 센다",
+               "props": "밀리: 짧은 빨간 곱슬머리 · 연노랑 잠옷 · 맨발.",
+               "lighting": "밤 — 머리맡 등 하나."},
+      "cuts": [
+          {"n": 0, "kind": "scene", "seg": "hook", "emotion": "호기심", "shot": "close",
+           "scene": s0, "motion": m0, "vo": ["문이 닫혀 있어요"]},
+          {"n": 1, "kind": "scene", "seg": "body", "emotion": "폭로", "shot": "two",
+           "scene": "밤 복도. 엄마(노란 가디건)가 문 손잡이를 잡고 서 있고 밀리가 앞쪽에 앉아 있다.",
+           "motion": "엄마가 고개를 돌린다.", "vo": ["엄마가 문을 닫았어요"]}]}
+io.open(d + "/storyboard.json", "w", encoding="utf-8").write(json.dumps(sb, ensure_ascii=False))
+PY
+  python3 scripts/scene-prompt.py "$d" >/dev/null 2>&1 \
+    || { echo "  ✗ 픽스처 생성 실패: $1"; FAIL=$((FAIL+1)); }
+  echo "$d"
+}
+
+has() {   # 파일에 이 말이 **있어야** 한다
+  local name="$1" f="$2" pat="$3"
+  if grep -qF -- "$pat" "$f"; then echo "  ✓ $name"; PASS=$((PASS+1))
+  else echo "  ✗ $name — «$pat» 가 없다: $(basename "$f")"; FAIL=$((FAIL+1)); fi
+}
+hasnt() { # 파일에 이 말이 **있으면 안 된다**
+  local name="$1" f="$2" pat="$3"
+  if grep -qF -- "$pat" "$f"; then
+    echo "  ✗ $name — «$pat» 가 아직 있다: $(basename "$f")"; FAIL=$((FAIL+1))
+  else echo "  ✓ $name"; PASS=$((PASS+1)); fi
+}
+
+# ── ① 어른이 없는 장면 ────────────────────────────────────────────────
+echo "▶ 대본에 어른이 없는 컷 — 시작 그림 5/7 에 유령 어른이 섰던 자리"
+A="$(mk dry "밤 아이 방. 밀리(연노랑 잠옷, 맨발)가 닫힌 방문 앞에 혼자 앉아 있다. 어른은 화면에 없다." "밀리가 귀를 문판에 가져다 댄다.")"
+A="$(echo "$A" | tail -1)"
+S="$A/scenes/cut0-a.prompt.txt"; E="$A/scenes/cut0.prompt.txt"
+
+has   "시작 프롬프트가 SCENE 을 든다"            "$S" "SCENE:"
+has   "시작 프롬프트가 CONTINUITY 를 든다"       "$S" "🔴 CONTINUITY"
+has   "시작 프롬프트가 LIGHT SOURCE 를 든다"     "$S" "LIGHT SOURCE"
+hasnt "시작 — 어른을 «앞쪽 조각»으로 허가하지 않는다"  "$S" "FOREGROUND FRAGMENT"
+hasnt "시작 — 장면에 없는 엄마를 부르지 않는다"        "$S" "the MOTHER"
+has   "시작 — 밀리 단독을 못 박는다"                   "$S" "MILLI IS THE ONLY PERSON"
+has   "시작 — 명단을 «이게 전부»로 준다"               "$S" "ARE EXACTLY: Milli — and NOBODY ELSE"
+# 🔴 끝 그림도 같은 병이었다 — 장면이 우연히 반대말을 해서 «대개» 이겼을 뿐이다
+hasnt "끝 — 어른 허가가 없다 (거울상 결함)"            "$E" "FOREGROUND FRAGMENT"
+hasnt "끝 — 표정표가 없는 엄마를 부르지 않는다"        "$E" "the MOTHER"
+
+echo "▶ 비가 없는 컷 — 시작 그림 2/7 에 우비·신발이 그려진 자리"
+hasnt "시작 — 노란 우비를 강제하지 않는다"       "$S" "YELLOW RAINCOAT"
+hasnt "시작 — 빨간 장화를 강제하지 않는다"       "$S" "RED RAIN BOOTS"
+hasnt "시작 — 프레임 규격도 장화를 전제하지 않는다" "$S" "Her LEGS and BOOTS"
+has   "시작 — 옷은 장면에서 온다고 말한다"       "$S" "There is NO rain in this cut"
+hasnt "끝 — 같은 잠금이 끝에도 없다"             "$E" "COSTUME LOCK"
+
+echo "▶ 되감기 장치(THE ONLY DIFFERENCE)는 그대로 산다"
+has "시작 — THE ONLY DIFFERENCE 가 남아 있다"    "$S" "THE ONLY DIFFERENCE:"
+has "시작 — 참조를 베끼라는 말이 남아 있다"      "$S" "MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE"
+has "시작 — 동작을 되감으라고 말한다"            "$S" "THE MOVEMENT HAS NOT HAPPENED YET"
+has "시작 — 장면을 «무대»로만 읽으라고 못 박는다" "$S" "Do NOT read it for the ACTION"
+
+# ── ② 대조군: 장면에 어른이 있으면 들어와야 한다 ─────────────────────
+echo "▶ 대조군 — 장면에 엄마가 적힌 컷은 엄마가 들어온다 (지우기가 아니라 «장면대로»)"
+S1="$A/scenes/cut1-a.prompt.txt"
+has "시작 — 엄마가 명단에 있다"                  "$S1" "ARE EXACTLY: Milli, the MOTHER"
+has "시작 — 엄마 서명이 붙는다"                  "$S1" "the MOTHER"
+
+# ── ③ 대조군: 비가 오면 의상 잠금이 살아난다 ─────────────────────────
+echo "▶ 대조군 — 비 오는 컷은 우비 잠금이 그대로다 (조건을 없앤 게 아니라 «걸었다»)"
+B="$(mk rain "비가 내리는 골목. 밀리가 노란 우비를 입고 빨간 장화를 신은 채 서 있다. 어른은 화면에 없다." "밀리가 웅덩이를 밟는다.")"
+B="$(echo "$B" | tail -1)"
+has "비 오는 컷은 COSTUME LOCK 을 받는다"        "$B/scenes/cut0-a.prompt.txt" "COSTUME LOCK"
+has "비 오는 컷은 장화 규격을 유지한다"          "$B/scenes/cut0-a.prompt.txt" "Her LEGS and BOOTS"
+
+# ── ④ 명단 판정이 한 곳인가 ──────────────────────────────────────────
+# 🔴 이 결함은 «같은 판정이 네 곳에 흩어져» 생겼다 (서명·프레임 지시·표정표·클립 표정).
+#    하나로 모았으니 **모은 자리를 쓰는지**를 본다 — 다시 흩어지면 여기서 걸린다.
+echo "▶ 화면 명단은 cast_here() 한 곳에서 나온다"
+python3 - <<'PY'
+import importlib.util, sys, os
+spec = importlib.util.spec_from_file_location("sp", os.path.join(os.getcwd(), "scripts", "scene-prompt.py"))
+sp = importlib.util.module_from_spec(spec); spec.loader.exec_module(sp)
+bad = 0
+cases = [
+    ({"scene": "밀리가 혼자 앉아 있다.", "motion": ""}, ["밀리", "엄마"], ["밀리"]),
+    ({"scene": "엄마가 문을 연다.", "motion": ""},      ["밀리", "엄마"], ["밀리", "엄마"]),
+    ({"scene": "밀리와 토리가 논다.", "motion": ""},    ["밀리", "토리"], ["밀리", "토리"]),
+    ({"scene": "빈 방.", "motion": ""},                 ["엄마"],         ["밀리"]),
+    ({"scene": "복도.", "motion": "엄마가 뒤를 본다."},  ["밀리", "엄마"], ["밀리", "엄마"]),
+]
+for cut, who, want in cases:
+    got = sp.cast_here(cut, who)
+    if got != want:
+        print("  ✗ cast_here(%r, %r) = %r (기대 %r)" % (cut["scene"], who, got, want)); bad += 1
+if bad == 0:
+    print("  ✓ cast_here 가 장면·동작만 보고 명단을 낸다 (5케이스)")
+sys.exit(1 if bad else 0)
+PY
+if [ "$?" = "0" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
+
+# 🔴 네 자리가 정말 같은 명단을 쓰는지 — 소스에서 센다. 새로 흩어지면 여기서 보인다.
+echo "▶ 흩어진 사본이 남아 있지 않나"
+if grep -n 'for w in _cast_here if w != "밀리"' scripts/scene-prompt.py >/dev/null; then
+  echo "  ✗ 프레임 지시가 아직 faces() 를 직접 읽는다 (ADR-0145 이전 판)"; FAIL=$((FAIL+1))
+else
+  echo "  ✓ 프레임 지시가 파생 출연진을 직접 읽지 않는다"; PASS=$((PASS+1))
+fi
+if grep -n 'if k == "밀리" or k in _here' scripts/scene-prompt.py >/dev/null; then
+  echo "  ✗ 클립 표정이 아직 자기만의 거르기를 한다 (ADR-0145 이전 판)"; FAIL=$((FAIL+1))
+else
+  echo "  ✓ 클립 표정이 별도 거르기를 하지 않는다"; PASS=$((PASS+1))
+fi
+
+echo
+echo "합계: 통과 $PASS · 실패 $FAIL"
+[ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }
+echo "✅ 전부 통과"
