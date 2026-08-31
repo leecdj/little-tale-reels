@@ -54,6 +54,20 @@ case "$T" in
   *)          ok "닫힌형을 버렸다" ;;
 esac
 
+# 🔴 위 다섯은 "그 말이 후보에 없다"만 본다 — 엉뚱한 이유로 버려져도 통과한다
+# (예: 「되나요」 행이 닫힌형이 아니라 다른 필터에 먼저 걸려 있어도 이 검사는 못 잡는다).
+# 각 사유별 계수가 실제로 1 이상인지 덧붙여 본다 — «버려졌다»와 «올바른 이유로
+# 버려졌다»는 다른 말이다.
+D(){ python3 - "$Q" "$1" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1], encoding="utf-8"))["corpus"]["dropped"][sys.argv[2]])
+PY
+}
+for r in context ad age clinical closed; do
+  [ "$(D $r)" -ge 1 ] && ok "«$r» 로 버린 게 있다 ($(D $r)개)" \
+                      || ng "«$r» 계수가 0 — 그 필터가 헛돌고 있다"
+done
+
 echo "── 점수 순서"
 TOP="$(python3 - "$Q" <<'PY'
 import json,sys
@@ -62,7 +76,7 @@ print(c[0]["text"] if c else "")
 PY
 )"
 case "$TOP" in
-  *"다들 어떻게 하고 계신지"*) ok "cafe·열린형·«다들»이 1위다 ($TOP)" ;;
+  *"다들 어떻게 하고 계세요"*) ok "cafe·열린형·«다들»이 1위다 ($TOP)" ;;
   *) ng "1위가 «$TOP» 이다 — cafe 열린형 «다들» 이어야 한다" ;;
 esac
 
