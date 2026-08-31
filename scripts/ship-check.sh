@@ -656,6 +656,30 @@ else
   printf '%s\n' "$OUT" | sed 's/^ */   /'; bad "지우라고 한 것이 마스터에 남아 있다"
 fi
 
+step "③-5 캡션 · 착지 질문 (2026-08-31 신설 · ADR-0144)"
+# 🔴 왜 생겼나 — 2026-08-31 까지 이 게이트는 **인계 전 한 명령에 없었다**(실측:
+#    ship-check.sh 가 check-comment.py 를 부른 적이 0회). docs/CAPTION-COMMENT.md 에
+#    규격이 적혀 있고 check-comment.py 도 있었지만, 그걸 부르는 자리가 파이프라인
+#    어디에도 없어서 **규칙은 있는데 기계가 한 줄도 없는** 상태였다 — CLAUDE.md §6·§8 이
+#    두 번 경고한 바로 그 모양이다. Q1~Q3(캡션 착지 질문이 맘카페 실측 근거를 가지는가·
+#    두 갈래가 아닌가)는 이 브랜치(feat/caption-question-mining)가 새로 세운 조항이다.
+# 🔴 **하드 게이트가 아니라 `--warn-only` 다.** 실측(전수, 2026-08-31): 실제 편
+#    output/drafts/* 19편 중 10편이 이미 실패한다. 그런데 그 10편의 실패는 전부
+#    Q1~Q3 이 아니라 **기존 캡션 규칙**(A3 독자호명·A8 인용부호·A9 줄바꿈·B5 열린질문·
+#    B6 문단수·G5 투표골격·이모지 개수·편 교차 중복) 위반이다 — 이 브랜치가 만든 회귀가
+#    아니라 원래 있던 밀린 빚이다. 지금 하드로 걸면 큐의 절반이 인계 단계에서 막힌다.
+#    남은 위반은 docs/audits/2026-08-31-caption-gate-baseline.md 에 감사로 남겼다
+#    (편 이름·위반 이유만 — 감사는 파일을 고치지 않는다, PRINCIPLES P8).
+# 🔴 `--warn-only` 는 **항상 종료코드 0** 이라(`check-comment.py:842`) 성공·실패로
+#    못 가른다 — 출력에 `❌` 헤더 줄이 있는지로 가른다.
+OUT="$(python3 "$ROOT/scripts/check-comment.py" --warn-only "$DIR" 2>&1)"
+if printf '%s\n' "$OUT" | grep -q '^❌'; then
+  note "캡션 규격 경고 — 고치는 건 별건입니다 (docs/audits/2026-08-31-caption-gate-baseline.md)"
+  printf '%s\n' "$OUT" | sed 's/^/      /'
+else
+  ok "캡션 규격"
+fi
+
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
   printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'
