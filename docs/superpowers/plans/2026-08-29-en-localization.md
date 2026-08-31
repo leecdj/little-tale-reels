@@ -33,7 +33,7 @@
 
 | # | 무엇 | 막는 태스크 |
 |---|------|-----------|
-| **U2** | 「매일 밤 한 장, 리틀테일」의 영문판 | T10 · T13 |
+| ~~U2~~ | ✅ **확정 (2026-08-31 사용자)** — 두 줄: `Turning what's on your kid's mind into stories.` / `One insight every night.` (포지셔닝 → 약속) | 해제됨 |
 | ~~U3~~ | ✅ **확정 (2026-08-31 사용자)** — 밀리=**Millie** · 엄마=**Mom** · 아빠=**Dad**. 미국 영어 결정과 일관된다(mum 아님). | 해제됨 |
 | **U4** | 배역 3종 영어 보이스 (청음) | T11 · T13 |
 | U1 | 영문 계정 핸들 · 프로필 링크 | T13 (자리표시자로 진행 가능) |
@@ -1077,7 +1077,7 @@ python3 scripts/check-harness.py
 
 # Phase 2 — 작문·파일럿
 
-> 🔴 **시작 전에 U2·U3·U4 를 사용자에게 묻는다.** 나중에 바꾸면 대본·프레임·음성을 통째로 다시 굽는다.
+> ✅ U2·U3 는 2026-08-31 에 확정됐다. **U4(영어 보이스 3종)만 남았고 T11·T13 을 막는다** — 청음이 필요하다.
 
 ### Task 8-b: 🔴 영문 자막 크기 — 게이트 상수를 언어별로 가른다 (T6 실측이 드러낸 것)
 
@@ -1145,7 +1145,7 @@ git commit -m "해요체의 빈자리를 문서로 메운다 — EN-VOICE"
 **Files:**
 - Create: `.claude/agents/en-brief.md` · `.claude/agents/en-writer.md` · `.claude/agents/en-referee.md`
 
-**Blocked on:** U2 (U3 는 확정 — Millie / Mom / Dad)
+**Blocked on:** 없음 (U2·U3 모두 2026-08-31 확정)
 
 **Interfaces:**
 - `en-brief`: 입력 = 한국어 `storyboard.json` + `brief.skeleton.json` → 출력 = `brief.en.md`
@@ -1287,7 +1287,7 @@ git commit -m "영어 음성 회귀를 첫 편에서 재서 넣는다"
 
 **Files:** `output/en/<슬러그>/` 일체
 
-**Blocked on:** U1 · U2 · U4 · Task 6 · Task 12 (U3 확정)
+**Blocked on:** U1 · U4 · Task 12 (U2·U3 확정 · Task 6 완료)
 
 **편 선정:** 🔴 **정지 그림 + 켄번즈 편**에서 고른다 (후보: `output/drafts/2026-08-25-잘크는신호`). Kling 클립 편은 한 줄이 5초를 못 넘어서, 첫 편에서 «번역 품질»과 «타이밍 초과» 두 문제를 동시에 만난다.
 
