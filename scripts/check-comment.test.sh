@@ -88,10 +88,10 @@ echo "── 언어 배선 회귀 (T8 리뷰 F1)"
 #   (ko=3 / en=2) — 그래서 고백부 이모지 **정확히 2개**가 ko 에서만 떨어진다.
 #   같은 값(예: MAX=4)을 축으로 고르면 이 검사는 언제나 통과해 «가만히 도는 게이트»가
 #   된다 — 그게 바로 지금 고치는 병이라 일부러 피했다.
-lang_run() { # lang_run <lang|-> <want=pass|fail> <폴더>
+lang_run() { # lang_run <lang|-> <want=pass|fail> <폴더> [기대 문구 | !없어야 하는 문구]
   # 🔴 macOS 기본 bash(3.2)는 빈 배열 `"${extra[@]}"` 를 `set -u` 아래서 "unbound
   #    variable" 로 문지른다(4.4+에서 고쳐진 결함) — 배열 대신 분기로 피한다.
-  local lc="$1" want="$2" d="$3" out rc got
+  local lc="$1" want="$2" d="$3" needle="${4:-}" out rc got
   if [ "$lc" = "-" ]; then
     out="$(python3 scripts/check-comment.py "$d" 2>&1)"; rc=$?
   else
@@ -102,9 +102,27 @@ lang_run() { # lang_run <lang|-> <want=pass|fail> <폴더>
   if [ "$got" != "$want" ]; then
     ng "$label — $want 이어야 하는데 $got 로 판정했습니다"
     printf '%s\n' "$out" | sed 's/^/      /'
-  else
-    ok "$label → $got"
+    return
   fi
+  # 🔴 위 `run` 과 같은 이유다 — «판정»만 보면 **엉뚱한 이유로 그렇게 된 것**을 통과로 센다.
+  #    `!` 로 시작하면 «그 문구가 나오면 안 된다»다(회귀 축을 그렇게 못 박는다).
+  if [ -n "$needle" ]; then
+    case "$needle" in
+      "!"*)
+        if printf '%s' "$out" | grep -qF -- "${needle#!}"; then
+          ng "$label — 나오면 안 되는 문구가 나왔습니다 («${needle#!}»)"
+          printf '%s\n' "$out" | sed 's/^/      /'
+          return
+        fi ;;
+      *)
+        if ! printf '%s' "$out" | grep -qF -- "$needle"; then
+          ng "$label — $got 은 맞는데 이유가 다릅니다 (기대: «$needle»)"
+          printf '%s\n' "$out" | sed 's/^/      /'
+          return
+        fi ;;
+    esac
+  fi
+  ok "$label → $got"
 }
 # 축 1 — EMOJI_RANGE (하한이 갈린다: ko=3 / en=2). 같은 캡션, 이모지 정확히 2개.
 lang_run -  fail "$FIX/lang-이모지경계"
@@ -112,6 +130,40 @@ lang_run en pass "$FIX/lang-이모지경계"
 # 축 2 — READER_ADDRESS (어휘 자체가 다르다). 같은 캡션, en 호명("do you")만 있다.
 lang_run -  fail "$FIX/lang-호명경계"
 lang_run en pass "$FIX/lang-호명경계"
+
+echo "── 영문 어투 (T9 · docs/EN-VOICE.md)"
+# 🔴 왜 있나: 절대룰 1(해요체)은 **한국어에만** 걸린다. 그래서 영문 캡션에는 어투를 보는
+#   게이트가 **한 줄도 없었다** — `_locale_en.style_violations` 는 `check-storyboard.py`
+#   (자막 `cuts[].vo`)에서만 돌고 `caption.txt`·`comment.txt` 는 아무도 안 봤다.
+#   규격이 문서에만 있으면 다음 편이 옛 어투로 돌아간다(이 검사기가 생긴 이유 그대로).
+# 🔴 **축이 실제로 갈린다**: 같은 영문 캡션 한 장을 두 번 돌린다. `--lang en` 은 축약 안 한
+#   「do not」을 반려하고, ko 에는 그런 규칙이 아예 없어서 그 문구가 **안 나온다**
+#   (ko 의 어투는 HAPNIDA 가 보고, 영문 문장에는 안 걸린다). 배선을 빼면 en 쪽이
+#   fail→pass 로 뒤집혀 이 단언이 죽는다 — 실측으로 확인했다(T9 리포트).
+lang_run en fail "$FIX/lang-어투경계" "어투 위반 'do not'"
+lang_run -  fail "$FIX/lang-어투경계" '!어투 위반'
+# «깨끗한 영문은 통과한다» — 통째로 반려하는 게이트가 아니라는 쪽 (위 축 2 표본을 겸용한다)
+lang_run en pass "$FIX/lang-호명경계" '!어투 위반'
+
+# 🔴 문서와 기계가 갈리는 걸 막는다 (CLAUDE.md §9 ③). 금지 패턴의 **값**은 표에만 살고
+#   `docs/EN-VOICE.md` 는 «왜»를 진다 — 그런데 표에 패턴을 더하고 문서를 안 고치면
+#   사람이 읽는 규격과 기계가 거는 규격이 갈린다. 갈려도 안 터지므로 여기서 본다.
+drift="$(python3 - <<'PY'
+import sys
+sys.path.insert(0, "scripts")
+import _locale_loader as _locale
+en = _locale.load("en")
+doc = open("docs/EN-VOICE.md", encoding="utf-8").read()
+missing = [p for p in en._forbidden_openers + en._forbidden_phrases + en._uncontracted
+           if p.strip() not in doc]
+print("갈림: " + ", ".join(missing) if missing else "같음")
+PY
+)"
+if [ "$drift" = "같음" ]; then
+  ok "docs/EN-VOICE.md 가 표의 금지 패턴을 전부 담고 있다"
+else
+  ng "docs/EN-VOICE.md 와 _locale_en.py 가 갈렸다 — $drift"
+fi
 
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]

@@ -35,6 +35,33 @@ _LC_KO = _locale.load("ko")   # 폴더에 storyboard.json 이 없을 때(카드�
 #    종결 부호를 요구해서 연결형(「합니다만」·「합니다라고」)은 계속 안 잡는다.
 HAPNIDA = re.compile(r"(습니다|합니다|입니다|됩니다|립니다|십니다|랍니다|십시오)\s*[.!?]")
 
+# ── 어투 — **한국어 밖** (T9 · `docs/EN-VOICE.md`) ────────────────────────────
+# 🔴 왜 생겼나: 절대룰 1(해요체 하나)은 **한국어에만 걸린다.** 영문 편에는 캡션·첫 댓글의
+#    어투를 보는 게이트가 **한 줄도 없었다** — `_locale_en.style_violations` 는
+#    `check-storyboard.py`(자막 `cuts[].vo` · `cta`)에서만 돌고, `caption.txt`·
+#    `comment.txt` 는 아무도 안 봤다. 규격을 문서에만 두면 다음 편이 옛 어투로 돌아간다는
+#    게 이 검사기가 애초에 생긴 이유고(머리 주석), 영문 캡션이 정확히 그 상태였다.
+#
+# 🔴 **한국어 몫은 위 HAPNIDA 가 계속 든다 — 표로 갈아끼우지 않는다.** 둘은 판정이 다르다:
+#    HAPNIDA 는 종결 부호를 요구해 연결형(「합니다만」)을 일부러 놓치고,
+#    `_locale_ko.style_violations` 는 «받침 ㅂ + 니다» 조각을 전부 잡는다. 바꾸면 한국어
+#    판정이 넓어지고 문구도 달라진다 = 회귀다. 그래서 표 쪽 검사는 **HAPNIDA 가 볼 수 없는
+#    언어**에만 건다. 같은 위반을 두 줄로 찍지도 않는다.
+#    (`check-storyboard.py` 는 반대 관용구다 — 거기엔 HAPNIDA 가 없어서 두 언어 다 표가 든다.)
+_STYLE_BY_HAPNIDA = ("ko",)
+
+
+def _style_errs(body: str, LC) -> list[str]:
+    """표(`_locale_<lang>.py`)가 정의한 어투 위반 — 영문의 권위는 `docs/EN-VOICE.md` 다.
+
+    🔴 **값은 여기에 없다.** 금지 오프너·훈계형·축약 안 한 형태의 목록은 표에만 산다
+       (`_locale_en._forbidden_openers` · `_forbidden_phrases` · `_uncontracted`).
+       검사기가 사본을 두면 둘이 갈리고, 갈려도 안 터진다(CLAUDE.md §9 ③).
+    """
+    if getattr(LC, "NAME", "ko") in _STYLE_BY_HAPNIDA:
+        return []
+    return [LC.STYLE_RULE_NOTE.format(hit=h) for h in LC.style_violations(body)]
+
 # ── B2 안 되는 것 — **한 문단 안의 «막힌 시도» 나열** ─────────────────────────
 # 🔴 어휘로 잡으려다 실패했다(2026-08-20). 「안 되고」만 찾으면 「못 읽어줬고 / 폰만 봤고 /
 #    밀어냈고」 같은 정상 B2 가 통째로 빠진다. 나열은 **어휘가 아니라 형태**다 — 그래서
@@ -213,7 +240,7 @@ def _tags_in_caption(name: str) -> bool:
     return not m or m.group(1) >= ADR0031_DATE
 
 
-def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
+def check_comment(text: str, name: str = "", LC=None) -> tuple[list[str], list[str]]:
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -222,6 +249,7 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
 
     if HAPNIDA.search(body):
         err.append("절대룰 1 — 합니다체가 섞였다. 해요체 하나다")
+    err += _style_errs(body, LC or _LC_KO)      # 한국어는 위 줄이 이미 봤다 — 여기선 빈 목록
 
     for rx, code, why in BANNED:
         m = rx.search(body)
@@ -316,6 +344,7 @@ def check_caption(text: str, kind: str, name: str = "",
     그때 고백을 지는 건 캡션이다.
     `script` = 이 편의 대본 — A7 이 «캡션에만 있는 연구»를 잡는 먹이다 (ADR-0093).
     `LC` = 이 편의 언어 표(`_locale_ko`/`_locale_en`, T8) — 기본은 ko(회귀 0).
+    어투 규격도 여기서 갈린다 (ko = 절대룰 1 해요체 · en = `docs/EN-VOICE.md`, T9).
     """
     LC = LC or _LC_KO
     err: list[str] = []
@@ -326,6 +355,8 @@ def check_caption(text: str, kind: str, name: str = "",
 
     if HAPNIDA.search(body):
         err.append("절대룰 1 — 합니다체가 섞였다")
+    # 🔴 영문 편의 어투는 여기서 선다 (T9 · docs/EN-VOICE.md). 한국어는 위 줄이 이미 봤다.
+    err += _style_errs(body, LC)
 
     # 정체성·CTA 앞의 «훅부» 만 본다 (구분자 —)
     parts = SEPARATOR.split(body, maxsplit=1)
@@ -748,7 +779,7 @@ def main() -> int:
         if os.path.exists(com_p):
             _body = open(com_p, encoding="utf-8").read()
             corpus.append((name, "comment", _body))
-            e, w = check_comment(_body, name)
+            e, w = check_comment(_body, name, LC)
             errs += [f"comment · {x}" for x in e]
             warns += [f"comment · {x}" for x in w]
             warns.append("comment.txt 가 있다 — 첫 댓글은 2026-08-27 에 폐지됐다 "
