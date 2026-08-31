@@ -670,10 +670,20 @@ step "③-5 캡션 · 착지 질문 (2026-08-31 신설 · ADR-0144)"
 #    아니라 원래 있던 밀린 빚이다. 지금 하드로 걸면 큐의 절반이 인계 단계에서 막힌다.
 #    남은 위반은 docs/audits/2026-08-31-caption-gate-baseline.md 에 감사로 남겼다
 #    (편 이름·위반 이유만 — 감사는 파일을 고치지 않는다, PRINCIPLES P8).
-# 🔴 `--warn-only` 는 **항상 종료코드 0** 이라(`check-comment.py:842`) 성공·실패로
-#    못 가른다 — 출력에 `❌` 헤더 줄이 있는지로 가른다.
-OUT="$(python3 "$ROOT/scripts/check-comment.py" --warn-only "$DIR" 2>&1)"
-if printf '%s\n' "$OUT" | grep -q '^❌'; then
+# 🔴 `--warn-only` 는 **규격 위반이 있어도** 종료코드 0 이다(`check-comment.py:842`) —
+#    그래서 성공·경고는 출력에 `❌` 헤더 줄이 있는지로 가른다. 🔴 **그런데 종료코드
+#    자체가 0 이 아닐 수 있다** — 캡션에 깨진 UTF-8 바이트가 있으면 `check-comment.py`
+#    가 `open(...).read()` 에서 `UnicodeDecodeError` 로 죽고, `--warn-only` 의
+#    `return 0` 에 닿기도 전에 그냥 죽는다(2026-09-01 리뷰 1라운드 실증). 첫 판은 이걸
+#    안 보고 grep 결과로만 갈랐다 — 크래시는 출력에 `❌` 가 없으니 **`ok` 를 찍었다.**
+#    이 배선이 막으려던 바로 그 병(CLAUDE.md §9 「실패가 아니라 헛돌았다」)을 배선
+#    자신이 다시 만든 것이다. **규격 위반(경고 대상)과 검사기가 못 돈 것(하드 실패
+#    대상)은 다른 사건**이므로 종료코드를 먼저 본다 — 이 파일의 다른 다섯 곳(①·②-3·
+#    ③-4·④·⑥)과 같은 `if OUT="$(...)"; then` 꼴이다.
+if ! OUT="$(python3 "$ROOT/scripts/check-comment.py" --warn-only "$DIR" 2>&1)"; then
+  bad "캡션 검사기 자체가 죽었다 — 규격 위반이 아니라 검사가 못 돌았다"
+  printf '%s\n' "$OUT" | sed 's/^/      /'
+elif printf '%s' "$OUT" | grep -q '^❌'; then
   note "캡션 규격 경고 — 고치는 건 별건입니다 (docs/audits/2026-08-31-caption-gate-baseline.md)"
   printf '%s\n' "$OUT" | sed 's/^/      /'
 else
