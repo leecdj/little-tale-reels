@@ -83,6 +83,12 @@ CAPTION_FILE="$DIR/caption.txt"
 [ -f "$CAPTION_FILE" ] || { echo "❌ caption.txt 가 없습니다: $CAPTION_FILE"; exit 1; }
 CAPTION="$(cat "$CAPTION_FILE")"
 
+# ── 폐기된 산출물이 인스타에 닿지 못하게 (ADR-0087 · 2026-08-31 신설) ──────────
+# 🔴 R2 업로드보다 **앞**에 둔다. 뒤에 두면 거절해도 업로드는 이미 돌아 있다
+#    (2026-08-20 에 12편이 거절당하면서 R2 만 12번 돈 전례가 아래 §메타데이터에 적혀 있다).
+. "$ROOT/scripts/_retired-comment.sh"
+lt_comment_guard "$DIR" "$SLUG" || exit 1
+
 # 문자열 → GraphQL 문자열 리터럴. GraphQL 의 이스케이프는 JSON 과 같아서 jq -Rs 로 안전하다
 # (캡션에는 개행·따옴표·이모지가 들어간다 — 손으로 감싸면 반드시 깨진다).
 q() { printf '%s' "$1" | jq -Rs .; }
@@ -141,14 +147,13 @@ fi
 #    (2026-08-20 실측 — enum 에 있다고 그 채널이 받는다는 뜻이 아니다)
 if [ "$KIND" = "reel" ]; then IG_TYPE="reel"; else IG_TYPE="post"; fi
 
-# 🔴 **첫 댓글이 API 에 있다** — `metadata.instagram.firstComment`.
-#    유료 플랜 UI 기능으로만 알고 있었는데 스키마에 필드가 있다(2026-08-20 인트로스펙션).
-#    `comment.txt` 가 있으면 같이 보낸다. 우리 릴스는 착지 투표를 첫 댓글로 받는다.
-IG_COMMENT=""
-if [ -f "$DIR/comment.txt" ] && [ -s "$DIR/comment.txt" ]; then
-  IG_COMMENT="
-      firstComment: $(jq -Rs . < "$DIR/comment.txt")"
-fi
+# 🔴 **`firstComment` 는 이제 안 싣는다** (ADR-0087 · 2026-08-31 반영).
+#    2026-08-20 에 스키마에서 `metadata.instagram.firstComment` 를 찾아 `comment.txt`
+#    를 실어 보내게 만들었다. 그런데 2026-08-27 에 첫 댓글이 폐지됐고(고백은 캡션이
+#    진다), 그 ADR 은 「없으면 안 보내니 고칠 게 없다」로 닫혔다 — **있을 때**를 안 봤다.
+#    실제로 남아 있었고, 그것도 **안 채운 골격**이었다(2026-08-29-부부싸움).
+#    폐기된 통로는 «비어 있을 때 조용한» 게 아니라 **닫혀 있어야** 한다.
+#    폴더에 comment.txt 가 남아 있는 경우는 위 `lt_comment_guard` 가 판정한다.
 
 if [ -n "$AT" ]; then SCHED="mode: customScheduled
     dueAt: $(q "$AT")"; else SCHED="mode: addToQueue"; fi
@@ -193,7 +198,7 @@ MUTATION="mutation CreatePost {
     $SCHED
     metadata: { instagram: {
       type: $IG_TYPE
-      shouldShareToFeed: true$IG_COMMENT
+      shouldShareToFeed: true
     } }
     assets: [$ASSETS]
   }) {
@@ -227,23 +232,9 @@ fi
 printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "${AT:--}" \
   >> "$ROOT/output/queued.log"
 
-# ── 5) 첫 댓글 — **자동 등록된다** (2026-08-20 실측으로 정정) ─────────────────
-# 🔴 여기 「우리는 무료라 손으로 단다」고 적혀 있었는데 **둘 다 틀렸다**:
-#    계정은 유료고(사용자 정정), `metadata.instagram.firstComment` 가 실제로 등록된다.
-#    되읽어 확인했다 — post 6a862014e5065537ab48ce30 에 252자가 올라가 있었다.
-#    안내문이 틀리면 사람이 **이미 달린 댓글을 또 단다.** 그래서 되읽어서 말한다.
-if [ -f "$DIR/comment.txt" ] && [ -n "${POST_ID:-}" ]; then
-  FC_LEN="$(gql "query { post(input:{id:\"$POST_ID\"}) {
-      metadata { ... on InstagramPostMetadata { firstComment } } } }" \
-    | jq -r '.data.post.metadata.firstComment // "" | length')"
-  echo
-  if [ "${FC_LEN:-0}" -gt 0 ]; then
-    echo "✅ 첫 댓글이 예약본에 등록됐습니다 (${FC_LEN}자) — 손으로 달지 마세요"
-  else
-    echo "📝 첫 댓글이 안 올라갔습니다 — 발행 직후 손으로 답니다:"
-    echo "────────────────────────────────────────"
-    cat "$DIR/comment.txt"
-    echo "────────────────────────────────────────"
-  fi
-fi
+# ── 5) 첫 댓글 되읽기 — **삭제됨** (ADR-0087 · 2026-08-31) ────────────────────
+# 여기 있던 블록은 firstComment 를 되읽어 「안 올라갔으면 발행 직후 손으로 다세요」와
+# 함께 `comment.txt` 를 통째로 찍었다. 🔴 안 싣기로 한 뒤에도 그 안내가 남으면
+# **매번** 「손으로 다세요」가 뜨고, 안 채운 골격이 그 화면에서 복사돼 나간다 —
+# 자동 경로를 막고 손 경로를 열어 두는 셈이다. 그래서 같이 지웠다.
 echo "→ https://publish.buffer.com/ 에서 확인하고 발행하세요."

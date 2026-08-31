@@ -53,6 +53,7 @@ tn "한글이 날것으로 안 나간다" "$Q" "r2.dev/2026-08-16-미워"
 tf "기본은 큐 다음 자리"      "$Q" "mode: addToQueue"
 tf "썸네일 프레임을 지정한다" "$Q" "thumbnailOffset: 0"
 tn "이미지 에셋은 없다"       "$Q" "image: {"
+tn "첫 댓글은 안 실린다"      "$Q" "firstComment"
 
 echo "▶ 카드뉴스 페이로드"
 D="$(mkcard 2026-08-17-거짓말 3)"
@@ -99,6 +100,64 @@ printf 'FAKE-MP4-재렌더' > "$D/reel.mp4"
 U3="$(python3 scripts/upload-r2.py 2026-08-18-해시 "$D/reel.mp4" --dry-run | cut -f2)"
 if [ "$U1" != "$U3" ]; then echo "  ✓ 내용이 바뀌면 URL 이 바뀐다 (예약본이 안 덮인다)"
 else echo "  ✗ 재렌더했는데 URL 이 같다 — 예약해둔 영상이 바뀔 수 있다"; FAIL=1; fi
+
+echo "▶ 폐기된 첫 댓글 (ADR-0087)"
+# 🔴 왜 생겼나 (2026-08-31 실측): 2026-08-29-부부싸움 의 comment.txt 가 **안 채운
+#    골격 그대로**였고 — 「(B1 · 장면 — 언제·어디서. 1인칭으로 두 줄)」 —
+#    publish-buffer.sh 는 `[ -f ] && [ -s ]` 만 보고 그걸 firstComment 로 실었다.
+#    파이프라인에 막는 게 하나도 없었다. 사람이 손으로 열어 보고 잡았다.
+#    `check-comment.py` 는 통과시켰다(폐지 뒤로 comment.txt 를 안 요구한다).
+TEMPLATE='(B1 · 장면 — 언제·어디서. 1인칭으로 두 줄)
+
+(B2 · 안 되는 것 — 막힌 시도를 2줄 이상 나열한다)
+
+(B3 · 🔴 남한테 못 한 말 한 줄 — 「솔직히…」. 이게 없으면 그냥 긴 성공담이다)
+'
+mkcomment() { # mkcomment <슬러그> <첫댓글 본문> → 폴더 경로
+  local d; d="$(mkreel "$1")"; printf '%s' "$2" > "$d/comment.txt"; echo "$d"
+}
+
+# ① 실측 사고 그대로 — 폐지 이후 편 + 안 채운 골격
+D="$(mkcomment 2026-08-29-부부싸움 "$TEMPLATE")"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"; RC=$?
+t  "안 채운 골격을 거절한다"      "$OUT" "안 채운 골격"
+tf "걸린 줄을 보여준다"           "$OUT" "(B1 · 장면"
+tf "지우라고 알려준다"            "$OUT" "rm "
+[ "$RC" -ne 0 ] && echo "  ✓ 실패 코드로 끝난다" || { echo "  ✗ 골격인데 0 으로 끝났다"; FAIL=1; }
+tn "페이로드를 안 만든다"         "$OUT" "createPost"
+
+# ② 폐지 이후 편은 «채워져 있어도» 찌꺼기다 — 캡션이 고백을 진다
+D="$(mkcomment 2026-08-29-채운편 '어젯밤 아이를 재우고 나서야 남편 얼굴을 봤어요.')"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"; RC=$?
+t  "폐지 이후 편의 comment.txt 를 거절한다" "$OUT" "폐지"
+[ "$RC" -ne 0 ] && echo "  ✓ 실패 코드로 끝난다" || { echo "  ✗ 폐지 이후 편인데 0 으로 끝났다"; FAIL=1; }
+
+# ③ 폐지 **당일**도 이후다 (경계 — 2026-08-27 부터 안 쓴다)
+D="$(mkcomment 2026-08-27-폐지당일 '채워진 고백이에요.')"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"; RC=$?
+[ "$RC" -ne 0 ] && echo "  ✓ 폐지 당일(2026-08-27)도 거절한다" \
+                || { echo "  ✗ 폐지 당일이 통과했다"; FAIL=1; }
+
+# ④ 골격은 **날짜와 무관하게** 거절한다 — 옛 편이라도 자리표시자는 이력이 아니다
+D="$(mkcomment 2026-08-16-옛편골격 "$TEMPLATE")"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"; RC=$?
+t "폐지 전 편이어도 골격이면 거절" "$OUT" "안 채운 골격"
+[ "$RC" -ne 0 ] && echo "  ✓ 실패 코드로 끝난다" || { echo "  ✗ 옛 편 골격이 통과했다"; FAIL=1; }
+
+# ⑤ 날짜를 못 읽는 슬러그는 «옛 편»이 아니다 — 새 편은 전부 날짜가 붙는다
+D="$(mkcomment 날짜없는폴더 '채워진 고백이에요.')"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"; RC=$?
+t  "날짜 없는 슬러그는 폐지 이후로 본다" "$OUT" "편 날짜를 못 읽었습니다"
+[ "$RC" -ne 0 ] && echo "  ✓ 실패 코드로 끝난다" || { echo "  ✗ 날짜 없는 폴더가 통과했다"; FAIL=1; }
+
+# ⑥ 폐지 **전** 편은 그대로 둔다 (ADR-0087 §3) — 다만 안 싣고, 안 싣는다고 말한다
+D="$(mkcomment 2026-08-16-옛편 '저희는 그냥 뒀어요. 첫 장으로 돌리면 책을 덮더라고요.')"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && echo "  ✓ 폐지 전 편은 통과한다" || { echo "  ✗ 옛 편이 거절됐다 — $OUT"; FAIL=1; }
+t  "안 보낸다고 말한다"       "$OUT" "안 보냅니다"
+Q="$(printf '%s' "$OUT" | sed -n '/^{/,$p' | jq -r .query)"
+tn "firstComment 가 안 나간다" "$Q" "firstComment"
+tf "그래도 게시물은 만든다"    "$Q" "createPost"
 
 echo "▶ 거절해야 하는 입력"
 mkdir -p "$TMP/빈폴더"

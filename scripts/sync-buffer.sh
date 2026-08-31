@@ -33,6 +33,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$ROOT/scripts/_retired-comment.sh"   # 폐기된 첫 댓글 판정 (ADR-0087)
 API="https://api.buffer.com"
 
 if [ -f "$ROOT/.env" ] && [ -z "${LT_IGNORE_ENV_FILE:-}" ]; then
@@ -77,6 +78,18 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   if [ "$mediaonly" -eq 0 ]; then
     [ -f "$dir/caption.txt" ] || { echo "❌ caption.txt 없음: $dir"; return 1; }
     cap="$(cat "$dir/caption.txt")"
+    # 🔴 안 채운 골격이 예약본에 실리는 것을 막는다 (ADR-0087 · 2026-08-31).
+    #    `publish-buffer.sh` 만 막으면 반쪽이다 — 이쪽도 `firstComment` 로 가는 문이고,
+    #    `--all` 은 queued.log 전부를 훑으므로 **사람이 안 보는 사이**에 지나간다.
+    #    여기서는 «안 보낸다»로 바꾸지 않는다 — editPost 는 병합이 아니라 교체라
+    #    비우면 이미 승인돼 올라가 있는 옛 편의 첫 댓글이 **지워진다**(위 --media-only 주석).
+    #    폐기 판정은 사람 몫으로 두고, 골격만 거절한다.
+    if lt_comment_is_template "$dir/comment.txt"; then
+      echo "❌ $slug · comment.txt 가 **안 채운 골격**입니다 — 예약본에 실을 수 없습니다."
+      grep -nE "$LT_COMMENT_TEMPLATE_RE" "$dir/comment.txt" | head -5 | sed 's/^/     /'
+      echo "   → 첫 댓글은 폐지됐습니다 (ADR-0087). 지우세요:  rm $dir/comment.txt"
+      return 1
+    fi
     [ -s "$dir/comment.txt" ] && com="$(cat "$dir/comment.txt")"
   fi
 
