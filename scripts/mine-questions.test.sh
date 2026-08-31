@@ -159,5 +159,57 @@ python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 --line "
 python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 --line "?" >/dev/null 2>&1
 [ $? -eq 2 ] && ok "캡션의 조각(«?»)은 거부된다" || ng "조각이 한 줄 행세로 통과했다"
 
+# 🔴 2026-08-31 전체 리뷰 — 여기서 실패한 것들이다. 셋 다 «조용히 틀린» 종류다.
+echo "── 재채굴이 채택을 지우지 않는다 (전체 리뷰 C1)"
+cp -R "$FIX/편-storyboard있음" "$TMP/2026-09-01-재채굴편"
+printf '어제 밤에 책을 폈어요.\n\n부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?\n' \
+  > "$TMP/2026-09-01-재채굴편/caption.txt"
+RQ="$TMP/2026-09-01-재채굴편/caption-question.json"
+python3 scripts/mine-questions.py "$TMP/2026-09-01-재채굴편" --corpus-root "$CORPUS" >/dev/null 2>&1
+python3 scripts/mine-questions.py "$TMP/2026-09-01-재채굴편" --adopt 0 \
+        --line "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?" >/dev/null 2>&1
+# 🔴 채택은 «후보 원문»도 같이 적는다 — `index` 만으론 순위가 바뀌면 다른 문장을 뜻한다
+if python3 - "$RQ" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1], encoding="utf-8"))["chosen"]
+sys.exit(0 if c and c.get("text") else 1)
+PY
+then ok "채택이 후보 원문(text)을 같이 적는다"; else ng "chosen.text 가 없다 — index 가 유일한 연결고리다"; fi
+
+# 🔴 이게 C1 본체다 — SKILL 이 시키는 재실행이 사람의 채택을 지우고 있었다
+python3 scripts/mine-questions.py "$TMP/2026-09-01-재채굴편" --corpus-root "$CORPUS" >/dev/null 2>&1
+if python3 - "$RQ" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1], encoding="utf-8"))["chosen"]
+sys.exit(0 if c and c.get("line") else 1)
+PY
+then ok "재채굴 뒤에도 chosen 이 살아 있다"; else ng "재채굴이 채택을 지웠다 — 게이트 Q1 이 반려한다"; fi
+
+# 후보가 바뀌면 사람이 알아야 한다 (이어받은 index 가 다른 문장을 가리킬 수 있다)
+mkdir -p "$TMP/다른코퍼스/data/naver"
+cat > "$TMP/다른코퍼스/data/naver/2026-08-19-cafe-글자.json" <<'EOF'
+[
+  {"title": "6세 아이 글자공부 다들 어떻게 하고 계세요?", "description": ""},
+  {"title": "6세 아이 글자 언제부터 시작하셨어요?", "description": ""},
+  {"title": "5세 아이 그림책 어떻게 읽어주시나요", "description": ""}
+]
+EOF
+OUT="$(python3 scripts/mine-questions.py "$TMP/2026-09-01-재채굴편" \
+       --corpus-root "$TMP/다른코퍼스" --no-collect 2>&1)"
+case "$OUT" in
+  *"후보 목록이 바뀌었습니다"*) ok "후보가 바뀌면 출력에 찍는다" ;;
+  *) ng "후보가 바뀌었는데 조용하다" ;;
+esac
+
+echo "── 채택 플래그 없는 --line 은 조용히 무시되지 않는다 (전체 리뷰 C1b)"
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" \
+        --line "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?" >/dev/null 2>&1
+[ $? -eq 2 ] && ok "--line 단독은 거부된다" || ng "--line 단독이 재채굴로 빠졌다 — 채택한 줄 알고 넘어간다"
+
+echo "── --adopt 와 --adopt-off-corpus 를 같이 주면 거부한다 (이월 #9)"
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 \
+        --adopt-off-corpus "이유" --line "x" >/dev/null 2>&1
+[ $? -eq 2 ] && ok "상호배타 — 종료코드 2" || ng "둘을 같이 줬는데 조용히 하나를 골랐다"
+
 echo; echo "합격 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]

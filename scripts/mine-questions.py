@@ -16,7 +16,11 @@
   mine-questions.py <편폴더> --adopt-off-corpus "이유" --line "…"
   mine-questions.py <편폴더> --corpus-root <경로>     # 시험용
 
-종료 코드: 0 = 성공 · 2 = 코퍼스·키 없음 (🔴 3 은 halt.sh 의 «정지 신호»다)
+🔴 **다시 돌려도 채택은 살아 있다.** SKILL 이 「릴스 다시」·「카드뉴스 재실행」을 시키고
+그 Phase 안에 이 스크립트가 있다 — 재채굴이 사람의 채택을 지우면 문서가 기능을
+무력화한다(2026-08-31 전체 리뷰 실측). 후보 순위가 바뀌면 그 사실을 찍는다.
+
+종료 코드: 0 = 성공 · 2 = 코퍼스·키 없음 · 입력 오류 (🔴 3 은 halt.sh 의 «정지 신호»다)
 """
 import argparse
 import glob
@@ -257,6 +261,59 @@ def collect(root: str, kws: list[str]) -> bool:
     return ok
 
 
+def prev_chosen(p: str) -> dict | None:
+    """이미 있는 `caption-question.json` 의 «사람이 고른 것»을 읽는다.
+
+    🔴 왜 있나 (2026-08-31 · 전체 리뷰): `main()` 이 채굴 결과를 무조건 덮어써서
+    **재채굴 한 번이 사람의 채택을 조용히 지웠다.** 실측:
+      채택 후   chosen: {'index': 0, 'line': '부모님들은 … 어떻게 하세요? 🤍'}
+      재채굴 후 chosen: None   → 게이트 Q1 「`chosen` 이 비었다」
+    `make-reel`·`make-cardnews` SKILL 은 「다시/재실행/수정」을 명시적으로 지원하고
+    그 Phase 안에 이 스크립트가 있다 — **문서가 시키는 재실행이 기능을 무력화했다.**
+    게다가 지워지는 건 이 파이프라인의 **유일한 사람 단계**(반자동)의 산출물이다.
+
+    🔴 깨진 파일에 죽지 않는다. 재채굴은 «고쳐 쓰는» 동작이라 여기서 예외를 던지면
+    사람이 파일을 손으로 지워야 빠져나온다 — 못 읽으면 알리고 새로 쓴다.
+    """
+    if not os.path.exists(p):
+        return None
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"⚠️  기존 {os.path.basename(p)} 를 못 읽어 채택을 이어받지 못합니다 — {e}")
+        return None
+    if not isinstance(d, dict) or not isinstance(d.get("chosen"), dict):
+        return None
+    return {"chosen": d["chosen"],
+            "candidates": [c.get("text") for c in (d.get("candidates") or [])
+                           if isinstance(c, dict)]}
+
+
+def carry_over(out: dict, prev: dict) -> None:
+    """채택을 이어받고, **후보가 바뀌었으면 그 사실을 찍는다.**
+
+    🔴 `index` 만으로는 이어받을 수 없다. 코퍼스가 늘면 순위가 바뀌고, 같은 `0` 이
+    어제와 **다른 문장**을 뜻한다. 그래서 `adopt()` 가 `text`(후보 원문)를 같이 적고
+    여기서 그 원문이 여전히 그 자리에 있는지 대 본다 — 어긋나면 사람이 알아야 한다.
+    """
+    ch = out["chosen"] = prev["chosen"]
+    print(f"♻️  기존 채택을 이어받았습니다: «{str(ch.get('line') or '')[:40]}»")
+    new = [c["text"] for c in out["candidates"]]
+    if prev["candidates"] != new:
+        print("   🔴 후보 목록이 바뀌었습니다 — 채택 당시와 순위가 다릅니다.")
+    i, txt = ch.get("index"), ch.get("text")
+    if i is None:
+        return                        # 탈출구(offCorpus) — 대 볼 후보가 없다
+    now = new[i] if 0 <= i < len(new) else None
+    if txt and txt != now:
+        print(f"   🔴 채택한 후보 [{i}] 가 다른 문장을 가리킵니다 — 다시 고르세요.")
+        print(f"      채택 당시: «{txt[:40]}»")
+        print(f"      지금  [{i}]: «{str(now or '(없음)')[:40]}»")
+    elif not txt:
+        print(f"   ⚠️  옛 기록이라 후보 원문(`text`)이 없습니다 — [{i}] 가 같은 문장인지 "
+              f"눈으로 확인하세요: «{str(now or '(없음)')[:40]}»")
+
+
 def adopt(folder: str, a) -> int:
     """채택을 기계로 적는다 — 사람이 JSON 을 손으로 고치게 하지 않는다.
 
@@ -284,14 +341,21 @@ def adopt(folder: str, a) -> int:
         print("   → 캡션에 실제로 들어간 **한 줄**을 글자까지 그대로 주세요")
         return 2
     d = json.load(open(p, encoding="utf-8"))
+    cands = d.get("candidates") or []
     if a.adopt_off_corpus:
-        d["chosen"] = {"index": None, "offCorpus": a.adopt_off_corpus,
-                       "line": line}
+        # 🔴 `text` 를 `None` 으로 **적는다**(빼지 않는다) — 탈출구는 대 볼 후보가
+        #    없다는 뜻이고, 키가 없는 것과 「없음이 답」인 것은 다르다.
+        d["chosen"] = {"index": None, "text": None,
+                       "offCorpus": a.adopt_off_corpus, "line": line}
     else:
-        if not (0 <= a.adopt < len(d.get("candidates") or [])):
+        if not (0 <= a.adopt < len(cands)):
             print(f"❌ 후보 번호가 범위 밖입니다: {a.adopt}")
             return 2
-        d["chosen"] = {"index": a.adopt, "line": line}
+        # 🔴 `index` 만 남기면 재채굴로 순위가 바뀌었을 때 같은 번호가 **다른 문장**을
+        #    뜻한다(2026-08-31 전체 리뷰). 후보 «원문»을 같이 적어 `carry_over` 가
+        #    어긋남을 사람에게 알린다. `index` 는 그대로 둔다 — 번호로 되짚는 손이 있다.
+        d["chosen"] = {"index": a.adopt, "text": cands[a.adopt].get("text"),
+                       "line": line}
     json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"✅ 채택 기록: {p}")
     return 0
@@ -305,9 +369,13 @@ def main() -> int:
     #    argparse 는 같은 플래그를 두 번 받으면 예외를 던진다.
     ap.add_argument("--no-collect", action="store_true",
                     help="후보가 부족해도 수집하지 않는다 (오프라인·시험용)")
-    ap.add_argument("--adopt", type=int, metavar="N", help="후보 N 번을 채택한다")
-    ap.add_argument("--adopt-off-corpus", metavar="이유",
-                    help="후보 밖에서 쓴 질문을 채택한다 — 이유를 남긴다")
+    # 🔴 둘을 같이 주면 조용히 뒤쪽(`--adopt-off-corpus`)이 이겼다 — 사람은 번호로
+    #    채택한 줄 알고, 파일에는 「후보 밖」이 적힌다. argparse 가 거부하게 한다
+    #    (종료코드 2 — 이 스크립트의 «입력 오류»와 같은 번호다).
+    adopt_g = ap.add_mutually_exclusive_group()
+    adopt_g.add_argument("--adopt", type=int, metavar="N", help="후보 N 번을 채택한다")
+    adopt_g.add_argument("--adopt-off-corpus", metavar="이유",
+                         help="후보 밖에서 쓴 질문을 채택한다 — 이유를 남긴다")
     ap.add_argument("--line", help="캡션에 실제로 들어간 질문 한 줄")
     a = ap.parse_args()
 
@@ -317,12 +385,20 @@ def main() -> int:
         return 2
     if a.adopt is not None or a.adopt_off_corpus:
         return adopt(folder, a)
+    # 🔴 `--line` 만 주면 옛 판은 **채택 분기를 안 타고 그대로 재채굴로 빠졌다** —
+    #    사람은 채택했다고 믿는데 파일의 `chosen` 은 그대로다. 조용히 무시하지 않는다.
+    if a.line:
+        print("❌ --line 만으로는 채택이 안 됩니다 — `--adopt <번호>` 나 "
+              "`--adopt-off-corpus \"<이유>\"` 를 같이 주세요")
+        return 2
     root = a.corpus_root or corpus_root()
     if not os.path.isdir(os.path.join(root, "data", "naver")):
         print(f"❌ 코퍼스가 없습니다: {root}/data/naver")
         print("   → 본 체크아웃에서 돌리거나 `bash scripts/collect-naver.sh` 로 먼저 모으세요")
         return 2
 
+    p = os.path.join(folder, "caption-question.json")
+    prev = prev_chosen(p)             # 🔴 덮어쓰기 전에 사람의 채택을 집어 둔다
     out = mine(folder, root)
     if not enough(out) and not a.no_collect:
         print(f"🔎 후보가 부족합니다 (후보 {len(out['candidates'])}개 · "
@@ -332,7 +408,8 @@ def main() -> int:
         out = mine(folder, root)          # 🔴 한 번만 — 재귀하지 않는다
         out["collected"] = True
 
-    p = os.path.join(folder, "caption-question.json")
+    if prev:
+        carry_over(out, prev)
     json.dump(out, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"▶ 키워드 {' · '.join(out['keywords'])}")
     print(f"   {out['corpus']['rows']}행 중 후보 {out['corpus']['kept']}개 "
@@ -341,8 +418,11 @@ def main() -> int:
         print(f"  [{i}] {c['score']:2}점 ({c['source']}) {c['text']}")
         print(f"       {' · '.join(c['why'])}")
     print(f"✅ {p}")
-    print("   👤 후보 하나를 해요체 한 줄로 다듬어 캡션에 넣고, "
-          "`--adopt <번호> --line \"<그 줄>\"` 로 기록하세요")
+    # 🔴 이어받은 채택이 있으면 「고르세요」를 다시 시키지 않는다 — 재실행마다 같은
+    #    지시가 뜨면 사람이 이미 한 일을 또 한다.
+    if not out["chosen"]:
+        print("   👤 후보 하나를 해요체 한 줄로 다듬어 캡션에 넣고, "
+              "`--adopt <번호> --line \"<그 줄>\"` 로 기록하세요")
     return 0
 
 
