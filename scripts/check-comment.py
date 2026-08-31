@@ -194,6 +194,15 @@ def _last_question(hook: str) -> str:
     return qs[-1] if qs else ""
 
 
+# ── Q3 «갈림 꼴» — 캡션 착지 전용 (2026-08-31 · ADR-0144) ─────────────────────
+# 🔴 `CHOICE` 를 뒤집어 쓰지 않는다. 그건 첫 댓글에서 «있어야 하는» 것을 재는 자라
+#    오탐 비용이 0이었다. err 로 극성을 뒤집으면 관용도까지 뒤집힌다 — 실측으로
+#    「…어떻게 버티시는지, 저도 배워도 될까요?」(갈림 아님)가 걸렸다.
+#    갈림은 «나란한 어미 두 개»다. 하나로는 갈림이 아니다.
+FORK = re.compile(r"(나요|가요|까요|세요)\s*[,·?]\s*[^?]{0,40}?(나요|가요|까요|세요)"
+                  r"|(인지|시는지|으신지)\s*[,·]\s*[^?]{0,40}?(인지|시는지|으신지)")
+
+
 def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]]:
     """착지 질문이 «맘카페 실측 단일 열린 질문»인가 (ADR-0144)."""
     err: list[str] = []
@@ -205,13 +214,20 @@ def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]
     hook = SEPARATOR.split(text.strip(), maxsplit=1)[0].strip()
     qline = _last_question(hook)
 
-    # Q3 — 갈림 꼴 금지. 🔴 `CHOICE` 를 **극성만 뒤집어** 쓴다: 첫 댓글에서는 «있어야»
-    #      하던 것이(B5 보기) 캡션 착지에서는 «없어야» 한다. 정규식을 새로 짜지 않는다 —
-    #      「A하시나요, B하시나요」를 알아보는 자는 이미 실측으로 넷까지 늘려 놨다.
-    if qline and CHOICE.search(qline):
+    # Q3 — 갈림 꼴 금지. 🔴 인용을 먼저 벗긴다(`_asking_marks` 와 같은 자, `QUOTED`) —
+    #      안 벗기면 인용부호가 든 장면이 갈림으로 오탐한다.
+    if qline and FORK.search(QUOTED.sub("", qline)):
         err.append("Q3 착지 질문이 아직 «두 갈래»다 — 갈림을 우리가 만들지 않는다. "
                    "맘카페에서 이미 갈리는 질문 하나로 닫는다 (ADR-0144). "
                    f"«{qline[:36]}»")
+
+    # Q2 — 🔴 `chosen.line` 이 아니라 **캡션의 실제 착지 줄(`qline`)**을 본다
+    #      (스펙 §8-2: 「마지막 질문에 열린형 표지가 있다」). 근거 파일이 갈리면 Q1 이
+    #      이미 잡으므로 Q2 가 다시 볼 이유가 없고, `caption-question.json` 이 아예
+    #      없는 편에서도 이 검사가 뜻을 갖도록 **Q1 의 파일 존재 확인보다 앞**에 둔다.
+    if qline and not any(m in qline for m in ("어떻게", "언제", "어디까지", "어떤", "무엇", "뭘")):
+        warn.append(f"Q2 착지 질문이 열린형이 아니다 — 「어떻게/언제」로 물어야 답이 "
+                    f"「네」로 안 닫힌다. «{qline[:36]}»")
 
     p = os.path.join(folder, "caption-question.json")
     if not os.path.exists(p):
@@ -244,9 +260,6 @@ def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]
         warn.append(f"Q1 후보 밖에서 쓴 질문이다 ({why}) — 통과시키되 기록으로 남긴다. "
                     f"자주 뜨면 채굴 쪽(키워드·점수)이 편을 못 따라가고 있다는 뜻이다")
 
-    if line and not any(m in line for m in ("어떻게", "언제", "어디까지", "어떤", "무엇", "뭘")):
-        warn.append(f"Q2 착지 질문이 열린형이 아니다 — 「어떻게/언제」로 물어야 답이 "
-                    f"「네」로 안 닫힌다. «{line[:36]}»")
     return (err, warn)
 
 
@@ -448,8 +461,10 @@ def check_caption(text: str, kind: str, name: str = "",
             err.append("A2 캡션이 질문으로 착지하지 않는다 — 훅부는 "
                        "「부모님들은 ~ 어떻게 하세요?」로 닫는다")
         elif n_ask > cap_ask:
+            # 🔴 설명 절을 `cap_ask` 에 안 맞추면 자기모순이 난다 — 면제 편(`cap_ask==2`)
+            #    에서는 둘이 «허용»인데 고정 문구가 「둘이면 안 된다」고 말하게 된다.
             err.append(f"A2 묻는 물음표가 {n_ask}개 — {cap_ask}개다. "
-                       f"묻는 게 둘이면 어디에 답할지 몰라서 아무도 답을 안 단다")
+                       f"묻는 게 여러 개면 어디에 답할지 몰라서 아무도 답을 안 단다")
 
         # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
         if len(parts) < 2:
