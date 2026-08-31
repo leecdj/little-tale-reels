@@ -34,7 +34,7 @@
 | # | 무엇 | 막는 태스크 |
 |---|------|-----------|
 | **U2** | 「매일 밤 한 장, 리틀테일」의 영문판 | T10 · T13 |
-| **U3** | 배우 이름 표기 (Millie / Mom / Dad?) | T9 · T10 · T13 |
+| ~~U3~~ | ✅ **확정 (2026-08-31 사용자)** — 밀리=**Millie** · 엄마=**Mom** · 아빠=**Dad**. 미국 영어 결정과 일관된다(mum 아님). | 해제됨 |
 | **U4** | 배역 3종 영어 보이스 (청음) | T11 · T13 |
 | U1 | 영문 계정 핸들 · 프로필 링크 | T13 (자리표시자로 진행 가능) |
 
@@ -1079,13 +1079,44 @@ python3 scripts/check-harness.py
 
 > 🔴 **시작 전에 U2·U3·U4 를 사용자에게 묻는다.** 나중에 바꾸면 대본·프레임·음성을 통째로 다시 굽는다.
 
+### Task 8-b: 🔴 영문 자막 크기 — 게이트 상수를 언어별로 가른다 (T6 실측이 드러낸 것)
+
+**Files:**
+- Modify: `scripts/check-render.py` (`CAP_H1` · `CAP_BOTTOM`)
+- Modify: `brand/reel-frame-en.css` (`.cap` 글자 크기)
+- Create: `docs/decisions/XXXX-en-caption-size.md` (번호는 `git log --all` 로 센다)
+- Re-run: `scripts/calibrate-en-width.sh` → `scripts/_locale_en.py` 세 상수 갱신
+
+**왜 생겼나 (T6 실측 · 2026-08-31):** 폭을 재고 나니 **현재 크기(7.4cqw)에서 영문 한 줄
+예산이 ≈20자**다. 계획이 예시로 쓴 `"She is not being difficult."`(27자)조차 한 줄에 안 들어간다.
+그리고 더 중요한 것 — **영문 프레임은 지금 이미 픽셀 게이트에서 경고를 낸다**: 자막 상자가
+111px 인데 `CAP_H1` 규격은 91±12 다. 원인은 `check-render.py` 에 **언어 구분이 한 줄도 없다는
+것**이다(`grep -c lang` = 0. 유일한 갈래는 프레임 종류별 `rcard_frames` 뿐).
+
+🔴 **처음엔 「크기를 못 내린다」로 적었는데 거꾸로였다.** 상자 높이는 `F×1.25 + 12.42px` 이고
+(`.ci` 패딩·그림자는 cqw 라 폰트와 무관) 6.0cqw 면 93.4px 로 **규격 안에 들어온다.**
+`CAP_BOTTOM` 도 1557.7 로 안쪽이고, 두 줄은 여전히 `CAP_H_MAX`=145 가 막고, 예시 문장이
+723.8px 로 **들어간다.** 줄이는 건 규격에서 멀어지는 게 아니라 가까워지는 방향이다.
+
+**순서 (이 순서를 지켜야 한다):**
+- [ ] ① `check-render.py` 의 `CAP_H1`·`CAP_BOTTOM` 을 언어별로 가른다. 🔴 `CAP_H_MAX`=145 는
+      **공유로 둔다** — 두 줄 자막은 언어와 무관하게 계속 막아야 한다. (영문이 오늘 경고를 내고
+      `CAP_BOTTOM` 여유가 2px 뿐이라 크기를 안 바꿔도 어차피 필요한 일이다.)
+- [ ] ② 영문 `.cap` 글자 크기를 **ADR 로** 정한다 (≈6.0cqw 가 실측이 가리키는 값).
+      브랜드 표면이라 되돌리기가 비싸므로 결정으로 남긴다.
+- [ ] ③ `./scripts/calibrate-en-width.sh` 를 **다시 돌려** `CAP_WIDTH_MAX`·`LABEL_WIDTH_MAX`·
+      `BADGE_WIDTH_MAX` 를 새로 채운다. 크기를 바꾸면 옛 값은 무효다 — 스크립트가 이미 그 계약을 적어 뒀다.
+- [ ] ④ `./scripts/run-tests.sh _locale` · `render-reel-frames.en` · 회귀 `--compare` 로 ko 회귀 0 확인
+
+---
+
 ### Task 9: `docs/EN-VOICE.md` — 영문 어투의 유일한 권위
 
 **Files:**
 - Create: `docs/EN-VOICE.md`
 - Modify: `CLAUDE.md` (지식 배선 표에 한 줄)
 
-**Blocked on:** U3 (배우 이름 표기)
+**Blocked on:** 없음 (U3 는 2026-08-31 확정 — Millie / Mom / Dad)
 
 - [ ] **Step 1: 문서를 쓴다** — 스펙 §5-1 의 축을 본문으로 펴고, 각 규칙마다 **통과 예 / 반려 예**를 한 쌍씩 붙인다. 기계 강제분은 `_locale_en.py` 의 `style_violations` 를 가리킨다(중복 정의 금지 — 문서가 값을 또 적으면 갈린다).
 - [ ] **Step 2: 기계와 문서가 안 갈렸는지 본다**
@@ -1114,7 +1145,7 @@ git commit -m "해요체의 빈자리를 문서로 메운다 — EN-VOICE"
 **Files:**
 - Create: `.claude/agents/en-brief.md` · `.claude/agents/en-writer.md` · `.claude/agents/en-referee.md`
 
-**Blocked on:** U2 · U3
+**Blocked on:** U2 (U3 는 확정 — Millie / Mom / Dad)
 
 **Interfaces:**
 - `en-brief`: 입력 = 한국어 `storyboard.json` + `brief.skeleton.json` → 출력 = `brief.en.md`
@@ -1256,7 +1287,7 @@ git commit -m "영어 음성 회귀를 첫 편에서 재서 넣는다"
 
 **Files:** `output/en/<슬러그>/` 일체
 
-**Blocked on:** U1 · U2 · U3 · U4 · Task 6 · Task 12
+**Blocked on:** U1 · U2 · U4 · Task 6 · Task 12 (U3 확정)
 
 **편 선정:** 🔴 **정지 그림 + 켄번즈 편**에서 고른다 (후보: `output/drafts/2026-08-25-잘크는신호`). Kling 클립 편은 한 줄이 5초를 못 넘어서, 첫 편에서 «번역 품질»과 «타이밍 초과» 두 문제를 동시에 만난다.
 
