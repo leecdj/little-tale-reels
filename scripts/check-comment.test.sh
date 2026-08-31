@@ -145,6 +145,41 @@ lang_run -  fail "$FIX/lang-어투경계" '!어투 위반'
 # «깨끗한 영문은 통과한다» — 통째로 반려하는 게이트가 아니라는 쪽 (위 축 2 표본을 겸용한다)
 lang_run en pass "$FIX/lang-호명경계" '!어투 위반'
 
+echo "── 서명 블록 (T9 F1 · 확정 두 줄)"
+# 🔴 왜 있나: `IDENTITY`·`FOLLOW` 가 `check-comment.py` 의 **모듈 상수**였다. 그래서 영문 편
+#   캡션 끝에 **한국어 서명이 그대로 붙어도 검사가 통과했다** — 아무도 안 막는 자리였다.
+#   2026-08-31 사용자가 확정한 영문 두 줄(포지셔닝 → 약속)이 정확히 그 칸을 채우려고 나온 것이다.
+# 🔴 **축이 실제로 갈린다**: 같은 영문 캡션에 **한국어 서명**을 붙여 두 번 돌린다.
+#   ko 는 그 서명이 규격이라 서명 지적이 **안 나오고**(A3 호명으로만 떨어진다),
+#   en 은 확정 두 줄이 없다고 반려한다. 표에 이름만 있는 걸론 이 단언이 안 선다 —
+#   `LC.IDENTITY` 를 ko 리터럴로 되돌리는 사보타주에서 실제로 죽는 것을 확인했다(T9 리포트).
+lang_run en fail "$FIX/lang-서명경계" "서명 블록에 «Turning what's on your kid's mind into stories.»가 없다"
+lang_run -  fail "$FIX/lang-서명경계" '!서명 블록에'
+# 확정 두 줄을 단 영문 캡션은 통과한다 (반대쪽 — 통째로 반려하는 게이트가 아니다)
+lang_run en pass "$FIX/lang-호명경계" '!서명 블록에'
+
+# 🔴 영문 서명에 한국어가 **한 글자도** 없어야 한다. 「en 이 통과한다」만 보면 표 값이
+#   한국어여도 초록이다 — 그게 지금 고치는 병이라 글자로 본다(표 값 + 실제 픽스처 꼬리).
+sig_ko="$(python3 - <<'PY2'
+import re, sys, os
+sys.path.insert(0, "scripts")
+import _locale_loader as _locale
+en = _locale.load("en")
+bad = [n for n in ("IDENTITY", "FOLLOW") if re.search(r"[가-힣]", getattr(en, n))]
+for d in ("lang-호명경계", "lang-어투경계", "lang-이모지경계"):
+    p = os.path.join("tests/fixtures/caption", d, "caption.txt")
+    tail = re.split(r"^\s*—\s*$", open(p, encoding="utf-8").read(), maxsplit=1, flags=re.M)
+    if len(tail) > 1 and re.search(r"[가-힣]", tail[1]):
+        bad.append(d + "/서명")
+print("섞임: " + ", ".join(bad) if bad else "없음")
+PY2
+)"
+if [ "$sig_ko" = "없음" ]; then
+  ok "영문 서명에 한국어가 한 글자도 없다 (표 값 + 픽스처 꼬리)"
+else
+  ng "영문 서명에 한국어가 섞였다 — $sig_ko"
+fi
+
 # 🔴 문서와 기계가 갈리는 걸 막는다 (CLAUDE.md §9 ③). 금지 패턴의 **값**은 표에만 살고
 #   `docs/EN-VOICE.md` 는 «왜»를 진다 — 그런데 표에 패턴을 더하고 문서를 안 고치면
 #   사람이 읽는 규격과 기계가 거는 규격이 갈린다. 갈려도 안 터지므로 여기서 본다.

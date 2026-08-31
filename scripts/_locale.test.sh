@@ -100,6 +100,32 @@ t "en 독자 호명이 있다"    "$(py 'print(len(_locale.load("en").READER_ADD
 t "ko 독자 호명이 ADDRESS 그대로다" "$(py 'print(_locale.load("ko").READER_ADDRESS)')" "^\('여러분', '부모님', '어머님', '아버님', '다들'\)\$"
 t "ko B5 구분자가 있다"    "$(py 'print(len(_locale.load("ko").ASK_SPLIT) > 0)')" "^True$"
 
+# ── 서명 블록 (T9 F1) — 상수였던 것이 표로 왔다 ──────────────────────────────────
+# 🔴 ko 는 `check-comment.py` 의 모듈 상수를 **글자까지** 옮긴 값이다(회귀 0). 여기가
+#    한 글자라도 달라지면 한국어 편 판정 문구가 달라진다.
+t "ko 정체성 표지가 상수 그대로" "$(py 'print(_locale.load("ko").IDENTITY)')" "^리틀테일$"
+t "ko 팔로우 한 줄이 상수 그대로" "$(py 'print(_locale.load("ko").FOLLOW)')" "^내일 밤 편이 궁금하면 팔로우해 두세요\.$"
+# 🔴 en 은 2026-08-31 사용자 확정 두 줄이다 — 포지셔닝 → 약속.
+t "en 정체성이 확정 1줄" "$(py 'print(_locale.load("en").IDENTITY)')" "^Turning what's on your kid's mind into stories\.$"
+t "en 약속이 확정 2줄"   "$(py 'print(_locale.load("en").FOLLOW)')"   "^One insight every night\.$"
+# 🔴 «영문인가»를 글자로 본다 — 표 값이 한국어면 영문 캡션에 한국어 서명이 붙는다(고치는 병 그 자체)
+t "en 서명에 한글이 없다" "$(py '
+import re
+m = _locale.load("en")
+print("있음" if re.search(r"[가-힣]", m.IDENTITY + m.FOLLOW) else "없음")')" "^없음$"
+# 🔴 판정 «문구»도 언어가 든다 — 영문 편에 「팔로우 한 줄」이 찍히면 안 된다(STYLE_RULE_NOTE 와 같은 조항)
+t "ko 서명 문구는 지금 문구 그대로" "$(py '
+ko = _locale.load("ko")
+want = "서명 블록에 «리틀테일»가 없다 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다"
+print("같음" if ko.IDENTITY_NOTE.format(sig=ko.IDENTITY) == want else "다름: " + repr(ko.IDENTITY_NOTE))')" "^같음$"
+t "ko A6 문구는 지금 문구 그대로" "$(py '
+ko = _locale.load("ko")
+want = ("A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «내일 밤 편이 궁금하면 팔로우해 두세요.» "
+        "(ADR-0067 D3). 엔드카드의 팔로우 버튼은 완주자만 보는데 캡션은 "
+        "훅에서 이탈한 사람도 읽는다. 전 편 **같은 문구**다")
+print("같음" if ko.FOLLOW_NOTE.format(follow=ko.FOLLOW) == want else "다름: " + repr(ko.FOLLOW_NOTE))')" "^같음$"
+t "en A6 문구에 «팔로우 한 줄» 이 없다" "$(py 'print("있음" if "팔로우 한 줄" in _locale.load("en").FOLLOW_NOTE else "없음")')" "^없음$"
+
 echo "▶ 파일 계약"
 t "source.json 이 표에 있다"        "$(grep -c 'source.json' scripts/check-harness.py)"        "^[1-9]"
 

@@ -123,3 +123,22 @@ EMOJI_RANGE_MIN, EMOJI_RANGE_MAX = 2, 4
 READER_ADDRESS = ("do you", "have you", "does your", "how do you", "what do you")
 ASK_SPLIT = (", or ", "? Or ", " or do you ")
 HASHTAGS_ALLOWED = False        # 🔴 한국 규칙을 물려받는다. 뒤집으려면 실측 근거로 ADR (스펙 §8)
+
+# ── 서명 블록 — 구분선 «—» 아래의 고정 꼬리 (T9 F1) ─────────────────────────────
+# 🔴 **2026-08-31 사용자 확정 두 줄.** 포지셔닝 → 약속 순서다. 한국어는 한 문장에 넷
+#    (정기성·시간대·부담없음·브랜드)을 욱여넣었는데 영어는 나누는 편이 자연스럽다는 판정이었다.
+#    프로필·엔드카드·캡션 서명이 전부 여기서 파생된다 — 편마다 다시 쓰지 않는다.
+#    문서 권위는 `docs/EN-VOICE.md` E8.
+IDENTITY = "Turning what's on your kid's mind into stories."   # 1줄 · 포지셔닝
+FOLLOW = "One insight every night."                            # 2줄 · 약속
+# 🔴 **영문 «팔로우 유도» 한 줄은 아직 확정이 아니다.** 한국어 A6 의 자리는 팔로우 CTA 인데
+#    사용자가 확정한 영문 두 줄에는 그 문장이 없다(핸들·링크 U1 도 미정). 그래서 여기 값은
+#    «약속 한 줄»이고, 없는 문구를 지어내지 않는다 (절대룰 7). 확정되면 이 값을 바꾼다.
+
+# 🔴 「팔로우 한 줄」은 한국어 규격의 이름이다 — 영문 편에는 영문 규격 이름을 찍는다
+#    (`STYLE_RULE_NOTE` 와 같은 이유).
+IDENTITY_NOTE = ("서명 블록에 «{sig}»가 없다 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 "
+                 "(docs/EN-VOICE.md E8 · 2026-08-31 사용자 확정 두 줄)")
+FOLLOW_NOTE = ("A6 약속 한 줄이 없다 — 정체성 줄 바로 뒤에 «{follow}» "
+               "(docs/EN-VOICE.md E8). 확정된 두 줄은 편마다 안 바뀐다 — "
+               "영문 «팔로우» 문구는 아직 확정 전이라 이 자리가 약속 줄을 든다")

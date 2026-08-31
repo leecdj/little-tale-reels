@@ -158,7 +158,9 @@ V3_DATE = "2026-08-25"
 #    CLAUDE.md §6 이 적어 둔 병과 같다: *규칙이 틀린 게 아니라 규칙에 기계가 없었다.*
 #    엔드카드의 팔로우 버튼은 완주자만 보는데(평균 시청 3~7초) **캡션은 훅에서 이탈한
 #    사람도 읽는다** — 그래서 이 한 줄이 두 번째 팔로우 경로다.
-FOLLOW = "내일 밤 편이 궁금하면 팔로우해 두세요."
+# 🔴 **문구 자체는 표로 갔다** (T9 F1) — `_locale_<lang>.FOLLOW`. 상수로 두면 영문 편
+#    캡션에 한국어 팔로우 줄이 그대로 붙고 **검사도 통과한다.** 위 «기계가 없었다»와
+#    같은 병이 언어 축에서 되풀이되는 자리였다.
 # 🔴 면제일이 규칙일(08-25)이 아니라 **기계가 생긴 다음 날**인 이유: 08-25~08-27 편은
 #    이미 나갔거나 오늘 나가는 중이라 못 고친다. **고칠 수 없는 실패로 게이트를 붉게 두면
 #    사람이 검사기를 안 믿게 된다**(`cross_check` 주석과 같은 조항). 그날까지의 큐 15편은
@@ -220,7 +222,8 @@ QUOTED = re.compile(r"""["“”«»'][^"“”«»'\n]*["“”«»']""")
 
 # ── 서명 블록 — 구분선 «—» 한 줄 아래의 고정 꼬리 (ADR-0031) ────────────────────
 SEPARATOR = re.compile(r"^\s*—\s*$", re.M)
-IDENTITY = "리틀테일"
+# 🔴 표지 문구는 표가 든다 (T9 F1) — `_locale_<lang>.IDENTITY`.
+#    ko="리틀테일" · en=2026-08-31 확정 두 줄의 첫 줄 (docs/EN-VOICE.md E8)
 
 
 def _asking_marks(hook: str) -> int:
@@ -417,15 +420,12 @@ def check_caption(text: str, kind: str, name: str = "",
         if len(parts) < 2:
             err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
                        "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
-        elif IDENTITY not in tail:
-            err.append(f"서명 블록에 «{IDENTITY}»가 없다 — 구분선 아래는 "
-                       f"편마다 안 바뀌는 고정 꼬리다")
+        elif LC.IDENTITY not in tail:
+            err.append(LC.IDENTITY_NOTE.format(sig=LC.IDENTITY))
 
-        # A6 · 팔로우 한 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
-        if len(parts) >= 2 and IDENTITY in tail and FOLLOW not in tail:
-            msg = (f"A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «{FOLLOW}» "
-                   f"(ADR-0067 D3). 엔드카드의 팔로우 버튼은 완주자만 보는데 캡션은 "
-                   f"훅에서 이탈한 사람도 읽는다. 전 편 **같은 문구**다")
+        # A6 · 고정 꼬리 둘째 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
+        if len(parts) >= 2 and LC.IDENTITY in tail and LC.FOLLOW not in tail:
+            msg = LC.FOLLOW_NOTE.format(follow=LC.FOLLOW)
             (err if _a6_required(name) else warn).append(msg)
 
     # ── A8 · 인용부호 금지 — 대사는 간접화법으로 (2026-08-27 · ADR-0113) ──────────
