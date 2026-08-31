@@ -41,8 +41,10 @@ t "ko 서수 «3위»"           "$(py 'print(_locale.load("ko").ordinal_word("r
 #    「웃습니다」로 두면 구현 전 AttributeError 역추적에 그 글자가 찍혀 **거짓 통과**한다.
 t "ko 합니다체를 잡는다"     "$(py 'print(_locale.load("ko").style_violations("아이가 웃습니다"))')" "^\\['습니다'\\]$"
 t "ko 해요체는 통과"        "$(py 'print(_locale.load("ko").style_violations("아이가 웃어요"))')"   "^\[\]$"
-# 🔴 en 폭은 아직 «안 잰 값»이다 — 그럴듯한 기본값으로 조용히 통과하면 안 된다
-t "en 폭 상한은 아직 None"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)')"        "^None$"
+# 🔴 en 폭은 **2026-08-31 실측**이다 (T6 · scripts/calibrate-en-width.sh · Quicksand 400 ·
+#    1080px 렌더). 「한 줄 → 두 줄」 전이를 픽셀에서 찾은 값이라, 여기 숫자가 바뀌면
+#    `.cap` 글자 크기나 상자 폭이 바뀐 것이다 — 다시 재라.
+t "en 폭 상한 10.2 (실측)"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)')"        "^10\.2$"
 t "en 서수 «First»"        "$(py 'print(_locale.load("en").ordinal_word("list", 1))')" "^First$"
 t "en 서수 «#3»"           "$(py 'print(_locale.load("en").ordinal_word("rank", 3))')" "^#3$"
 t "en 금지 오프너를 잡는다"  "$(py 'print(_locale.load("en").style_violations("As a parent, you know this"))')" "As a parent,"
@@ -50,14 +52,30 @@ t "en 훈계형을 잡는다"      "$(py 'print(_locale.load("en").style_violati
 t "en 축약 안 한 형태를 잡는다" "$(py 'print(_locale.load("en").style_violations("It is not a big deal"))')"   "It is"
 t "en 정상 문장은 통과"     "$(py 'print(_locale.load("en").style_violations("She is not being difficult."))')" "^\[\]$"
 
-# 🔴 한국어 화면에서 **픽셀로 잰** 값 넷. en 은 전부 «안 잰 값»이라 None 이어야 하고,
-#    소비 지점(check-storyboard.measured)이 큰 소리로 죽어야 한다 (절대룰 7).
+# 🔴 화면에서 **픽셀로 잰** 값 넷. ko 는 Gowun Dodum/Jua 자면, en 은 Quicksand 자면이라
+#    값이 다르다 — 같으면 한쪽이 남의 서체로 잰 것이다 (절대룰 7 · T6).
 t "ko 판 글귀 폭 15.0"      "$(py 'print(_locale.load("ko").LABEL_WIDTH_MAX)')"       "^15\.0$"
 t "ko 배지 폭은 정수 24"    "$(py 'print(repr(_locale.load("ko").BADGE_WIDTH_MAX))')" "^24$"
 t "ko 옛 폭 19.0"          "$(py 'print(_locale.load("ko").CAP_WIDTH_OLD)')"         "^19\.0$"
-t "en 판 글귀 폭은 아직 None" "$(py 'print(_locale.load("en").LABEL_WIDTH_MAX)')"      "^None$"
-t "en 배지 폭도 아직 None"   "$(py 'print(_locale.load("en").BADGE_WIDTH_MAX)')"      "^None$"
-t "en 옛 폭도 아직 None"     "$(py 'print(_locale.load("en").CAP_WIDTH_OLD)')"        "^None$"
+t "en 판 글귀 폭 13.1 (실측)" "$(py 'print(_locale.load("en").LABEL_WIDTH_MAX)')"      "^13\.1$"
+t "en 배지 폭 25.7 (실측)"   "$(py 'print(_locale.load("en").BADGE_WIDTH_MAX)')"      "^25\.7$"
+# 🔴 셋 다 «소수 한 자리»여야 한다 — 정수나 None 으로 돌아가면 잰 값이 아니다
+t "en 픽셀 실측 셋은 소수 한 자리" "$(py '
+m = _locale.load("en")
+import re
+print("맞음" if all(re.fullmatch(r"[0-9]+\.[0-9]", str(getattr(m, n)))
+                  for n in ("CAP_WIDTH_MAX", "LABEL_WIDTH_MAX", "BADGE_WIDTH_MAX")) else "틀림")')" "^맞음$"
+# 🔴 `CAP_WIDTH_OLD` **만** None 으로 남는다 — «안 쟀다»가 아니라 **«잴 것이 없다»**다.
+#    소급 유예는 상한 신설일(2026-08-24) 이전 폴더에만 쓰는데 영문 편은 그 뒤에만 생긴다.
+#    닿을 수 없는 가지라 화면도 재고도 없다 — 닿는 날이 오면 큰 소리로 죽는 게 맞다.
+t "en 옛 폭은 None 그대로"   "$(py 'print(_locale.load("en").CAP_WIDTH_OLD)')"        "^None$"
+# 🔴 **가중치는 두 표가 같아야 한다.** Quicksand 실측은 0.3289/0.6048 이지만 넣지 않았다 —
+#    갈리는 순간 `check-storyboard._shared_weights_or_die()` 가 터지고, `cap_width()` 를
+#    언어 없이 부르는 **한국어 전용 호출부 일곱**이 죽는다(한국어 회귀 0 위반).
+#    이 줄이 그 결합을 기계로 잡아 둔다 — 일곱에 언어를 물린 뒤에야 여기를 고쳐라.
+t "en·ko 가중치가 아직 같다" "$(py '
+ko, en = _locale.load("ko"), _locale.load("en")
+print("같음" if (ko.CAP_W_SPACE, ko.CAP_W_LATIN) == (en.CAP_W_SPACE, en.CAP_W_LATIN) else "갈림")')" "^같음$"
 # 🔴 어투 «규칙 이름»도 언어가 든다 — 영문 편에 「합니다체」가 찍히면 안 된다
 t "ko 어투 문구는 지금 문구 그대로" "$(py '
 want = "합니다체 " + chr(39) + "습니다" + chr(39) + " — 해요체 하나 (절대룰 1)"

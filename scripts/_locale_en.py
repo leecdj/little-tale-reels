@@ -8,19 +8,61 @@ import re
 
 NAME = "en"
 
-# 🔴 라틴 전용이라 «한글 한 자» 단위가 그대로는 안 맞는다. 서체도 Gowun Dodum →
-#    Quicksand 로 바뀐다. T6 캘리브레이션이 이 셋을 실측으로 채운다.
-CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55   # 🔴 잠정 — T6 가 덮어쓴다
-CAP_WIDTH_MAX = None                    # 🔴 안 쟀다. 소비자가 큰 소리로 실패한다
+# ══ 폭 상한 — 🔴 2026-08-31 실측 (계획 T6 · `scripts/calibrate-en-width.sh`) ═══════
+#
+# 어떻게 쟀나: 영문 계단 대본(`meta.lang="en"` · `voiced:false` · 24컷)을 **실제 렌더
+#   경로**(`render-reel-frames.sh` · 1080×1920)로 굽고, 나온 PNG 의 알파 픽셀에서
+#   «자막 상자가 한 줄에서 두 줄로 넘어가는 지점»을 찾았다. 글자수로 유추하지 않았다.
+# 자면: **Quicksand 400** (`brand/fonts/Quicksand-400.woff2`) — `.cap` 은 font-weight 를
+#   안 정하므로 400 이다(브리프의 «600» 은 실물과 다르다).
+# 영문 경로였다는 증거 (넷 다 통과해야 스크립트가 숫자를 내놓는다):
+#   ① 렌더 서버 로그 — en 실행만 Quicksand woff2 를 받아갔고 ko 실행은 안 받아갔다
+#   ② 36자 한 낱말(예측 1259px · 상자 907px) — en 2줄 / ko 1줄.
+#      낱말을 쪼개는 `overflow-wrap:break-word` 는 `brand/reel-frame-en.css` 에만 있다
+#   ③ 같은 자막의 en·ko 프레임이 픽셀에서 다르다
+#   ④ **양성 확인** — 잰 상자 폭이 woff2 의 hmtx 전진폭과 맞는다:
+#      en↔Quicksand 평균 2.82px / en↔Jua 30.57px · ko↔Jua 9.39px / ko↔Quicksand 33.10px.
+#      낱자 단위로도 맞았다(l·n·o·m 한 글자 차이, 최대 오차 1.3px).
+#      «ko 와 다르다»만 보면 Quicksand 가 404 로 떨어져 시스템 폰트가 그려져도 통과한다.
+#
+# 🔴 **다시 재야 하는 때**: `.cap`·`.lst li`·`.evbadge` 의 `font-size` 나 상자 폭(84%·72%)이
+#    바뀔 때, 서체가 바뀔 때, 렌더 폭 1080px 이 바뀔 때. 계약 관계다.
+#
+# 🔴 **가중치는 안 바꾼다 — 그런데 이유가 «안 쟀다»가 아니다.**
+#    쟀다: 단위를 한국어 표와 같은 물리량(«한글 한 자» = Jua 한글 전진폭 0.83em)으로 두면
+#    Quicksand 실측은 **공백 0.3289 · 라틴 0.6048** 이다(코퍼스 라틴 평균 0.5020em).
+#    그런데 이 값을 넣는 순간 `check-storyboard._shared_weights_or_die()` 가 터진다 —
+#    `cap_width()` 를 언어 없이 부르는 **한국어 전용 호출부 일곱**(edit-texts · gen-voice ·
+#    gen-voice-onetake · gen-copy · make-copydesk-reel · make-copydesk-ref)이 죽고,
+#    그건 «한국어 경로 회귀 0» 위반이다. 그 일곱에 언어를 물리는 건 이 태스크 파일 목록 밖이다.
+#    **기능 손실은 없다**: 가중치를 바꿔도 아래 상한이 같은 비율로 커질 뿐 판정은 그대로다
+#    (상한을 «코퍼스 최대 비율»로 잡기 때문이다 — 바로 아래).
+CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55   # ko 와 **같게 유지**. 실측치는 0.3289 / 0.6048 (위 주석)
+
+# 🔴 상한은 «평균»이 아니라 «가장 넓게 나오는 쪽»이다. 라틴 낱자 폭이 0.21~0.93em 로
+#    흩어져서, **가중폭이 같아도 실제 픽셀이 코퍼스 안에서 −35%~+16% 흔들린다**
+#    (한글은 0.83em 정폭이라 한국어 표에는 없던 문제다). 실측 예: 「Mom, look what I
+#    made.」(11.30)은 두 줄로 꺾이는데 「The story is the point.」(11.85)는 한 줄이다 —
+#    저울이 둘을 구별 못 한다. 그래서 코퍼스 24줄의 최대 비율(em/가중폭 = 1.0394)로 나눈다:
+#    가중폭이 이 값 이하면 **어떤 글자 조합이라도** 한 줄에 앉는다.
+#    평균 기준으로 잡으면 각각 11.96 / 15.30 / 29.96 이지만, 넘친 자막은 렌더까지 가서야
+#    `check-render.py` R11-3 에 걸린다 — 계약이 먼저 막는 게 싸다.
+CAP_WIDTH_MAX = 10.2        # 자막 `.cap` — 7.4cqw(79.92px) · 상자 84%(907.2px) − .ci 패딩 47.5px
+                            #   한 줄 가용폭 실측 A ∈ (854.5, 867.7] px  (CSS 기하 859.7)
+LABEL_WIDTH_MAX = 13.1      # 판 글귀 `.lst li .tx` — 4.2cqw(45.36px) · 판 72% − 패딩 − 순번 칸
+                            #   한 줄 가용폭 실측 A ∈ (620.5, 652.0] px  (CSS 기하 632.9)
+BADGE_WIDTH_MAX = 25.7      # 연구 배지 `.evbadge` — 2.9cqw(31.32px) · nowrap 이라 «꺾임»이
+                            #   아니라 «상자 밖으로 나감»으로 쟀다. 글자 830px 은 들어가고
+                            #   898px 은 넘쳤다 · 가용 839.2px (상자 907.2 − 잰 패딩 68.0)
+# 🔴 **이건 «못 쟀다»가 아니라 «잴 것이 없다»다.** `CAP_WIDTH_OLD` 는 상한 신설일
+#    (`check-storyboard.CAP_WIDTH_CUTOFF` = 2026-08-24) **이전** 폴더에만 쓰는 소급 유예다.
+#    영문 편은 2026-08-29 이후에만 생기므로 `_episode_date(folder) >= CUTOFF` 가 언제나
+#    참이고, 이 값을 읽는 가지에 **닿을 수가 없다**. 유예할 재고도, 잴 화면도 없다.
+#    그래서 그럴듯한 숫자를 넣지 않는다 — 닿는 날이 오면 큰 소리로 죽는 게 맞다 (절대룰 7).
+CAP_WIDTH_OLD = None
+
 VOICE_SPEED = 1.25                      # 🔴 잠정 — T12 가 청음·실측으로 확정한다
 SPEECH_CAL = {}                         # 🔴 영어 회귀 없음. T12 가 첫 편을 굽고 채운다
-
-# 🔴 한국어 화면에서 픽셀로 잰 값들이다 — 라틴 자면에서 그대로 쓸 수 없다.
-#    `None` 으로 둔다: 소비자가 큰 소리로 실패해야 하고, 그럴듯한 기본값으로
-#    조용히 통과하면 안 된다 (절대룰 7). T6 캘리브레이션이 채운다.
-LABEL_WIDTH_MAX = None                  # 🔴 안 쟀다
-BADGE_WIDTH_MAX = None                  # 🔴 안 쟀다
-CAP_WIDTH_OLD = None                    # 🔴 영어 재고가 없다 — 소급 상한이라는 게 아직 없다
 
 ORDINAL_RE = re.compile(r"^(#\d+|First|Second|Third|Fourth|Fifth)[,.]?\s")
 ORDINAL_WORDS = ["First", "Second", "Third", "Fourth", "Fifth"]

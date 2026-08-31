@@ -11,7 +11,15 @@
       `.frame.k .opts div`·`.rcard`(연구판)·`.rcard .st .sl`·`.rcard .rw .n`·
       `.rcard .rw .m`·`.tease .tq`(예고판) · 착지 `.frame.c .promise`·`.frame.c .soft`).
       `.lst li`(정보 리스트판)는 그 자리에 keep-all 선언은 없지만 자체 폰트가
-      `--font-kr`(한글 우선)이라 라틴이 Quicksand 로 곧장 읽히도록 같이 얹는다. */
+      `--font-kr`(한글 우선)이라 라틴이 Quicksand 로 곧장 읽히도록 같이 얹는다.
+
+   🔴 **`.evbadge` 를 T6 이 뒤늦게 넣었다** (2026-08-31 · 캘리브레이션 실측).
+      keep-all 스캔으로 목록을 만든 게 옳았지만, 그 스캔은 **구조적으로 `nowrap` 요소를
+      못 찾는다** — `.evbadge`(연구 배지 pill)는 `white-space:nowrap` 이라 keep-all 선언이
+      아예 없고, 폰트는 `var(--font-display)` = **"Jua", "Quicksand"** 순이다. Jua 에는
+      라틴 글리프가 있어서(소문자 평균 0.4802em) 영문 배지가 **조용히 Jua 로 그려졌다.**
+      한 프레임 안에 라틴 자면이 둘이 되고, 무엇보다 `BADGE_WIDTH_MAX` 를 그 상태로 재면
+      **한국어 서체로 잰 값이 영문 표에 박힌다** — 이 태스크가 막으려는 바로 그 사고다. */
 html[lang="en"] .cap,
 html[lang="en"] .ttl,
 html[lang="en"] .frame.ov .t,
@@ -27,11 +35,18 @@ html[lang="en"] .rcard .rw .m,
 html[lang="en"] .tease .tq,
 html[lang="en"] .frame.c .promise,
 html[lang="en"] .frame.c .soft,
-html[lang="en"] .lst li {
+html[lang="en"] .lst li,
+html[lang="en"] .evbadge {
   font-family: "Quicksand", ui-sans-serif, system-ui, sans-serif;
   word-break: normal;
   overflow-wrap: break-word;
   hyphens: none;
   letter-spacing: 0;
 }
-/* 글자 크기는 T6 캘리브레이션이 실측으로 채운다 — 여기 추측값을 넣지 않는다. */
+/* 🔴 **글자 크기는 안 바꾼다** (2026-08-31 T6 실측 결론 — 추측이 아니라 잰 결과다).
+   `.cap` 7.4cqw 에서 영문 한 줄 예산이 아주 좁다는 건 쟀다(`scripts/_locale_en.py` 표).
+   그런데 **줄이면 픽셀 게이트가 통째로 깨진다**: `scripts/check-render.py` 의
+   `CAP_H1`(91) · `CAP_H_MAX`(145) · `CAP_BOTTOM`(1547) · `CAP_TOP_MIN`(1288) 은
+   **언어 구분이 없다** — 영문만 글자를 줄이면 모든 영문 프레임이 R11-3 «박스 높이»에서
+   떨어진다. 크기를 내리려면 그 상수들을 언어별로 가르는 게 먼저다(별도 태스크 · ADR).
+   그때까지 여기 `font-size` 를 넣지 않는다. */
