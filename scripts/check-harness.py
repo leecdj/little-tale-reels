@@ -17,8 +17,9 @@
   ① 파일 계약 — 중간 산출물마다 «쓰는 스크립트 ≥1 · 읽는 스크립트 ≥1»
   ② 목록 계약 — 렌더 템플릿이 아는 타입 ↔ 검사기가 아는 타입
   ③ 전수 검사 안전성 — `git ls-files` 를 그대로 루프에 쓰는 코드 (①의 원인)
-  ④ 이름 계약 — 부르는데 정의가 없는 함수·변수 (병합이 «정의»만 지운 자리)
-  ⑤ 합성 경로 계약 — 대본을 굽는 체인이 «만들 때»와 «고칠 때» 한 벌인가 (③의 변종)
+  ④ 이름 계약 — «부르는데 정의가 없는» 이름 (파이썬 모듈 레벨 · 템플릿 JS)
+  ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구 (양방향)
+  ⑥ 합성 경로 계약 — 대본을 굽는 체인이 «만들 때»와 «고칠 때» 한 벌인가 (③의 변종)
 
 무엇을 안 보나:
   · 산출물의 내용 — 그건 check-storyboard/check-render/check-slides 몫이다
@@ -93,6 +94,33 @@ CONTRACTS = [
         "readers": ["check-cardnews-reel.py"],
         "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
                "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
+    },
+    {
+        # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
+        #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
+        #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
+        "art": "clips/.clip-plan.json",
+        "writers": ["plan-clips.py"],
+        "readers": ["gen-clips.sh", "check-storyboard.py", "ship-check.sh",
+                    "stills-to-clips.sh"],
+        "why": "컷마다 «몇 초를 굽나»의 계약 (ADR-0132). 2026-08-28 신설 — 전에는 "
+               "`--duration 5` 하드코딩이라 구운 초의 53.4%를 버렸다. 쓰는 쪽이 "
+               "사라지면 `gen-clips.sh` 가 «계획 없음»으로 크레딧을 안 태우고 죽으므로 "
+               "조용히 틀릴 자리는 없다. 🔴 합성(compose-reel-v2.sh)은 **읽는 쪽이 "
+               "아니다** — 창은 storyboard 와 클립 파일에서 나온다(ADR-0129, PR #94 가 "
+               "그 경로를 이미 없앴다).",
+    },
+    {
+        # 🔴 이름이 «.plan.json» 이 아니라 «motion/.plan.json» — 위 `clips/.clip-plan.json`
+        #    항목 주석이 겹침을 피하려고 스스로 이름을 바꾼 바로 그 산출물이다.
+        #    여기 등록 안 하면 basename 검사가 «표에 없다」로 매번 🔺 를 찍는다
+        #    (2026-08-28 이 branch 가 그 경고를 냈다 — Task 8 몫으로 미뤄 뒀던 것).
+        "art": "motion/.plan.json",
+        "writers": ["render-motion-card.sh"],
+        "readers": ["render-motion-card.sh"],
+        "why": "모션판(top5 트랙) 프레임 계획 — 몇 장을 몇 초씩 보여줄지. 같은 스크립트가 "
+               "①에서 쓰고 ②(작업본)를 거쳐 곧바로 다시 읽는다(자기완결형 계약). "
+               "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
     },
 ]
 
@@ -286,7 +314,9 @@ import builtins as _bi
 
 PY_TARGETS = ("scripts/check-render.py", "scripts/check-storyboard.py",
               "scripts/check-slides.py", "scripts/gen-voice-onetake.py",
-              "scripts/fit-to-voice.py", "scripts/scene-prompt.py")
+              "scripts/fit-to-voice.py", "scripts/scene-prompt.py",
+              # 수사 표 — `check-storyboard.py`(S71)·`check-voice-align.py` 가 같이 쓴다 (ADR-0137)
+              "scripts/_korean_num.py", "scripts/check-voice-align.py")
 JS_PAIRS = [("brand/templates/reel-frame.html", "brand/reel-frame.js"),
             ("brand/templates/storyboard.html", "brand/reel-frame.js")]
 JS_GLOBALS = {"document", "window", "console", "Math", "JSON", "Object", "Array", "String",
@@ -395,7 +425,362 @@ def check_names(root, fails, notes):
             notes.append(f"  ✓ {tpl}  부르는 함수 전부 정의됨 ({js} 포함)")
 
 
-# ══ ⑤ 합성 경로 계약 ═════════════════════════════════════════════════════
+
+# ══ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구 ═══════════════
+# 🔴 2026-08-27~29 사흘에 **세 번** 났다. 병 이름은 하나다 —
+#    «규칙을 바꾸면서 그 규칙의 시험을 안 옮긴다.» 셋 다 **사람이 빨간 줄을 보고서야**
+#    알았고, 하나는 낡은 픽스처가 진짜 원인을 가려서 오진하기까지 했다.
+#
+#    ① ADR-0119 — S61 을 「예고 요구」에서 「예고 금지」로 **반전**하면서 그 규칙을
+#       단언하던 시험을 안 옮겼다. 덤으로 새 금지 루프를 옛 요구 가지 안에 그대로 둬서
+#       (rpeek 이 하나도 없을 때만 도는 가지가 rpeek 을 찾았다) **나흘간 한 번도 안 돌았다.**
+#
+#    ② ADR-0129 — 같은 검사기의 S68 문구를 「따옴표」에서 「작은따옴표」로 좁히면서
+#       시험을 안 만졌다.
+#
+#    ③ 커밋 0628760 — check-fonts.py 를 자막 종류별로 가르면서 그 시험을 안 만졌다.
+#       F2 문구가 「자막 N장」에서 「연기 자막 N장」으로 바뀌었는데 단언은 그대로였다.
+#
+#    ④와 성질이 같다: 한쪽만 바뀌어도 **아무도 안 죽는다.** 시험은 «검사기에 없는 문구»를
+#    기다리다 조용히 빨개지거나(①②③), 아예 아무도 안 재는 규칙이 생긴다
+#    (2026-08-27 에 S65·S67·S68 이 그 상태였다 — 시험 0건).
+#
+# 두 방향을 본다:
+#   ⑤-a 시험 → 검사기 : `t "…" "…" "<기대 패턴>"` 의 기대 패턴이 **규칙 번호로 시작하는데**
+#                        짝인 검사기가 낼 수 있는 문구에 없다
+#   ⑤-b 검사기 → 시험 : 검사기가 `err.append("<규칙번호> …")` 로 내는데
+#                        **어느 .test.sh 도** 그 규칙 번호를 안 건드린다
+#
+# 🔴 **경고(🔺)만 낸다 — 반려하지 않는다.** 신설 시점에 재고가 이미 어긋나 있고, 규칙마다
+#    「시험이 낡았나 / 검사기가 낡았나」 판정이 갈려서 사람이 봐야 한다. 재고를 치운 뒤
+#    `fails` 로 올리는 게 다음 걸음이다. 대신 «절이 헛돌면» 그건 반려한다(아래 C5 fails).
+#
+# 🔴 정확한 정규식 대조는 못 한다 — f-string 자리에 무엇이 들어올지 모른다. 그래서
+#    **오탐이 적은 쪽**으로 짰다. 못 잡는 건 있어도 헛짖지는 않게:
+#      ⓐ 기대 패턴이 **규칙 번호로 시작하고 그 뒤에 한글이 있을 때만** 본다.
+#         「계약 통과」·「^0$」·「^P3$」(값 단언)는 규칙 문구가 아니다.
+#      ⓑ **첫 와일드카드(`.*`·`[`·`(`…)에서 자른다** — 그 뒤는 픽스처 값이 섞인다
+#         (`"S30 컷.*할머니.*배우가 아니다"` 의 «할머니»는 검사기에 없는 게 정상이다).
+#         맨 `.` 은 자르지 않고 **점 글자**로 본다 — 이 레포에선 `meta.title` 꼴이다.
+#      ⓒ **문구 중간의** f-string 자리는 «공백 없는 한 덩이»만 먹는다. 통째로 먹게 두면
+#         「F2 §」의 § 가 뒷문장을 전부 삼켜 ③이 통과한다.
+#      ⓓ **문구 끝의** f-string 자리(`f"R11-8 {v}"`)는 무엇이든 먹는다 — 뒤에 올 글자를
+#         알 방법이 없다. 실제로 check-render.py 가 이 꼴로 낸다.
+#      ⓔ `nt`(안 나와야 한다)는 안 본다 — 폐지된 규칙이 안 되살아나는지 재는 게 정상이라
+#         전부 오탐이 된다.
+#    독스트링은 **안 본다** — 폐지된 규칙을 설명만 남겨 둔 검사기가 전부 초록이 된다.
+RULE_RX = r"[A-Z]{1,3}[0-9]{1,3}(?:-[a-z][a-z0-9]*)?"
+_HOLE, _TAIL, _SEP = "\x00", "\x01", "\x02"   # 문구 중간 자리 · 문구 끝 자리 · 문구 경계
+_RULE_HEAD = re.compile(r"^[\s🔴🔺✓✗▶·]*(" + RULE_RX + r")[ :]")
+_HANGUL = re.compile(r"[가-힣]")
+_CUT_META = set("*+?|()[]{}")                 # 여기서 자른다 (맨 `.` 은 뺀다 — ⓑ)
+
+
+def _py_messages(path):
+    """비-독스트링 문자열 리터럴 → [(조각 리스트, 줄번호)].
+
+    f-string 은 «고정 부분»만 조각으로 남긴다 — 조각 사이가 곧 자리(hole)다.
+    """
+    try:
+        tree = ast.parse(open(path, encoding="utf-8").read(), path)
+    except (OSError, SyntaxError, ValueError):
+        return []
+    docs = set()
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            b = n.body[0] if n.body else None
+            if isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant) \
+                    and isinstance(b.value.value, str):
+                docs.add(id(b.value))
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs:
+            out.append(([n.value], n.lineno))
+        elif isinstance(n, ast.JoinedStr):
+            frags, cur = [], ""
+            for v in n.values:
+                if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                    cur += v.value
+                else:
+                    frags.append(cur); cur = ""
+            frags.append(cur)
+            out.append((frags, n.lineno))
+    return out
+
+
+def emitted_rules(path):
+    """검사기가 «규칙 번호로 시작하는 문구»로 내는 규칙 → 첫 줄 번호."""
+    rules = {}
+    for frags, ln in _py_messages(path):
+        m = _RULE_HEAD.match(frags[0])
+        if m:
+            rules.setdefault(m.group(1), ln)
+    return rules
+
+
+def _haystack(path):
+    """검사기가 낼 수 있는 문구 전부를 한 줄로 — 자리와 경계를 sentinel 로 남긴다."""
+    out = []
+    for frags, _ in _py_messages(path):
+        if len(frags) > 1 and frags[-1] == "":      # 문구가 자리로 끝난다 (ⓓ)
+            out.append(_HOLE.join(frags[:-1]) + _TAIL)
+        else:
+            out.append(_HOLE.join(frags))
+    return _SEP.join(out)
+
+
+def rule_greps(path):
+    r"""시험이 **grep 으로 재는** 문구를 전부 뽑는다 → [(줄번호, 문구)].
+
+    🔴 `t` 의 셋째 인자만 보면 부족하다 (2026-08-29 실측). 이 레포의 시험은 규칙 문구를
+       세 자리에 넣는다:
+         ① `t "이름" "$(…)" "S61 예고 컷이 없다"`            — 셋째 인자
+         ② `t "이름" "$(cnt 'S68 meta.title 에 따옴표' …)" "^1$"`
+            — **헬퍼의 grep 패턴**. 셋째 인자는 `^1$` 라 규칙이 안 보인다.
+            ADR-0129 의 S68 이 정확히 이 자리에서 낡았다.
+         ③ 줄바꿈이 `\` 가 아니라 **열린 따옴표**로 이어지는 `t` — 마지막 물리 줄에
+            패턴만 남는다. ADR-0119 의 「S61 예고 컷이 본문」이 그 꼴이었다.
+       그래서 «따옴표로 묶인 덩이»를 전부 훑고 **규칙 번호로 시작하는 것만** 남긴다.
+
+    안 보는 것: 주석 줄 · `echo`/`printf` 줄(구역 제목이 규칙 번호로 시작한다) ·
+    `t`/`nt` 의 **첫 큰따옴표 덩이**(그건 시험 «이름»이지 패턴이 아니다) ·
+    `nt` 줄 전체(«안 나와야 한다»는 폐지 확인이라 전부 오탐이 된다).
+    """
+    try:
+        raw = open(path, encoding="utf-8").read().split("\n")
+    except OSError:
+        return []
+    # 🔴 **히어독 본문은 셸이 아니다.** 이 레포의 시험은 픽스처를 파이썬 히어독으로 굽는데,
+    #    거기엔 `"pillar": "P2 정서·공감"` 처럼 규칙 번호 꼴로 시작하는 **값**이 들어 있다.
+    #    안 걷어내면 그게 전부 「검사기가 못 내는 문구」로 잡힌다 (2026-08-29 실측 3건).
+    body, delim = [False] * len(raw), None
+    for k, l in enumerate(raw):
+        if delim is not None:
+            body[k] = True
+            if l.strip() == delim:
+                body[k] = True; delim = None
+            continue
+        m = re.search(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1", l)
+        if m:
+            delim = m.group(2)
+    joined, i = [], 0
+    while i < len(raw):
+        if body[i]:
+            i += 1; continue
+        ln, cur = i + 1, raw[i]
+        while cur.rstrip().endswith("\\") and i + 1 < len(raw) and not body[i + 1]:
+            i += 1
+            cur = cur.rstrip()[:-1] + " " + raw[i]
+        joined.append((ln, cur))
+        i += 1
+
+    out = []
+    for ln, s in joined:
+        st = s.lstrip()
+        if st.startswith("#") or re.match(r"(echo|printf)\b", st):
+            continue
+        head = re.match(r"(n?t)\s+\"", st)
+        if head and head.group(1) == "nt":
+            continue
+        # 🔴 큰따옴표는 **차례로 짝을 짓는다**(정규식으로 «$ 없는 덩이»만 찾으면 `"$o"` 를
+        #    건너뛰면서 짝이 어긋나 그 뒤 덩이를 통째로 놓친다 — 2026-08-29 실측).
+        #    작은따옴표는 따로 훑는다: `"$(cnt 'S68 …' …)"` 처럼 `$( )` 안에서 따옴표가
+        #    새로 열리는 꼴이 흔한데, 차례 짝짓기는 그 안쪽을 못 본다.
+        spans, i2 = [], 0
+        while i2 < len(s):
+            if s[i2] == "\\":
+                i2 += 2; continue
+            if s[i2] == '"':
+                j2, buf = i2 + 1, ""
+                while j2 < len(s):
+                    if s[j2] == "\\":
+                        buf += s[j2 + 1:j2 + 2]; j2 += 2; continue
+                    if s[j2] == '"':
+                        break
+                    buf += s[j2]; j2 += 1
+                spans.append((i2, True, buf)); i2 = j2 + 1
+                continue
+            i2 += 1
+        spans += [(m.start(1), False, m.group(1)) for m in re.finditer(r"'([^'\n]*)'", s)]
+        spans.sort()
+        if head:                       # 첫 큰따옴표 덩이 = 시험 이름
+            for k, (_, dq, _t) in enumerate(spans):
+                if dq:
+                    spans.pop(k); break
+        out += [(ln, txt) for _, _, txt in spans]
+    return out
+
+def rule_phrase(pattern):
+    """기대 패턴 → (규칙 번호, 첫 와일드카드 앞까지의 고정 문구). 규칙 단언이 아니면 (None, None)."""
+    p = pattern[1:] if pattern.startswith("^") else pattern
+    m = re.match(r"(" + RULE_RX + r")(?![0-9A-Za-z])", p)
+    if not m:
+        return None, None
+    buf, i = "", 0
+    while i < len(p):
+        c = p[i]
+        if c == "\\" and i + 1 < len(p):
+            nx = p[i + 1]
+            if nx in "sdwSDWbB<>":            # \s \d \w … 는 와일드카드다
+                break
+            buf += nx; i += 2; continue
+        if c == "." and p[i + 1:i + 2] in ("*", "+", "?"):
+            break
+        if c == "$" and i == len(p) - 1:      # 끝 앵커
+            break
+        if c in _CUT_META:
+            break
+        buf += c; i += 1
+    tail = buf[len(m.group(1)):]
+    if not _HANGUL.search(tail):              # ⓐ — 값 단언(`^P3$`·`P2`)은 규칙 문구가 아니다
+        return None, None
+    return m.group(1), buf
+
+
+def _lit_ends(s, si, H, hi, memo):
+    """고정 문구 `s[si:]` 를 `H[hi:]` 에 맞춰 본다 → 가능한 끝 위치들.
+
+    · `_HOLE`(문구 중간 자리)은 **공백 없는 0글자 이상**을 먹는다 (값 하나가 들어간다)
+    · `_TAIL`(문구 끝 자리)은 **무엇이든** 먹는다 — 뒤에 올 글자를 알 방법이 없다
+    · `_SEP` 은 못 넘는다 — 서로 다른 append 를 이어 붙인 문구는 화면에 안 나온다
+    """
+    key = (si, hi)
+    if key in memo:
+        return memo[key]
+    memo[key] = res = set()
+    while True:
+        if si == len(s):
+            res.add(hi); break
+        if hi == len(H) or H[hi] == _SEP:
+            break
+        hc = H[hi]
+        if hc == _TAIL:
+            res.add(hi); break                 # 나머지를 통째로 먹는다
+        if hc == _HOLE:
+            res |= _lit_ends(s, si, H, hi + 1, memo)        # 0글자를 먹고 끝난다
+            k = si
+            while k < len(s) and not s[k].isspace():
+                k += 1
+                res |= _lit_ends(s, k, H, hi + 1, memo)     # 한 덩이를 먹고 이어 맞춘다
+            break
+        if s[si] != hc:
+            break
+        si += 1; hi += 1
+    memo[key] = res
+    return res
+
+
+def _fits(phrase, rule, H):
+    """`phrase` 가 `H` 에 앉는가 — **규칙 번호가 고정 부분으로 박힌 자리**에서만 시작한다."""
+    for m in re.finditer(re.escape(rule) + r"(?![0-9A-Za-z])", H):
+        i = m.start()
+        if i and (H[i - 1].isalnum() or H[i - 1] == "-"):
+            continue
+        if _lit_ends(phrase, 0, H, i, {}):
+            return True
+    return False
+
+
+def stale_assertions(test_path, checker_path):
+    """시험이 단언하는데 검사기가 낼 수 없는 문구 → [(줄번호, 패턴, 규칙)]."""
+    H = _haystack(checker_path)
+    out = []
+    for ln, pat in rule_greps(test_path):
+        rule, phrase = rule_phrase(pat)
+        if rule and not _fits(phrase, rule, H):
+            out.append((ln, pat, rule))
+    return out
+
+
+def asserted_rules(test_path):
+    """이 시험이 건드리는 규칙 번호 — 주석 줄은 뺀다."""
+    try:
+        raw = open(test_path, encoding="utf-8").read().split("\n")
+    except OSError:
+        return set()
+    body = "\n".join("" if l.lstrip().startswith("#") else l for l in raw)
+    return {m.group(0) for m in re.finditer(
+        r"(?<![0-9A-Za-z])" + RULE_RX + r"(?![0-9A-Za-z])", body)}
+
+
+def untested_rules(checker_path, test_paths):
+    """검사기가 내는데 **어느 시험도** 안 건드리는 규칙 → {규칙: 줄번호}."""
+    seen = set()
+    for tp in test_paths:
+        seen |= asserted_rules(tp)
+    return {r: ln for r, ln in emitted_rules(checker_path).items() if r not in seen}
+
+
+def unpaired_rule_checkers(py_paths):
+    """규칙을 내는데 **짝 시험 파일이 아예 없는** 검사기 → {경로: {규칙: 줄번호}}.
+
+    🔴 ⑤-b 의 「어느 .test.sh 도 안 잰다」만으로는 이게 안 보인다 — 규칙 번호가
+       검사기끼리 겹치기 때문이다. `G1` 은 score-rules.test.sh 에도 `B1` 은
+       make-caption.test.sh 에도 있는데, 그건 check-cardnews-reel 을 재는 게 아니다.
+       그 겹침에 가려 「6개 중 3개만 무검증」으로 보고됐다 (2026-08-29 실측).
+       짝이 없다는 건 겹침과 무관하게 **통째로 무검증**이라는 뜻이다.
+    """
+    out = {}
+    for p in py_paths:
+        if os.path.exists(p[:-len(".py")] + ".test.sh"):
+            continue
+        rules = emitted_rules(p)
+        if len(rules) >= 2:
+            out[p] = rules
+    return out
+
+
+def check_rule_contracts(root, fails, notes):
+    tests = sorted(p for p in repo_files(under="scripts") if p.endswith(".test.sh"))
+    tpaths = [os.path.join(root, p) for p in tests]
+
+    measured = 0
+    for t in tests:                                          # ⑤-a 시험 → 검사기
+        c = t[:-len(".test.sh")] + ".py"
+        cp = os.path.join(root, c)
+        if not os.path.exists(cp):
+            continue
+        tp = os.path.join(root, t)
+        n_rule = sum(1 for _, p in rule_greps(tp) if rule_phrase(p)[0])
+        if not n_rule:
+            continue
+        measured += n_rule
+        stale = stale_assertions(tp, cp)
+        for ln, pat, rule in stale:
+            notes.append(f"  🔺 C5 {t}:{ln} — {rule} 단언 {pat!r} 을 "
+                         f"`{os.path.basename(c)}` 가 **낼 수 없다.** 규칙을 바꾸고 시험을 "
+                         f"안 옮겼거나(2026-08-27~29 에 세 번), 검사기 쪽이 죽었다")
+        if not stale:
+            notes.append(f"  ✓ {os.path.basename(c)} ↔ {os.path.basename(t)}  "
+                         f"규칙 단언 {n_rule}건 전부 검사기에 있다")
+
+    # 🔴 이 절이 **헛돌면** 위 셋과 같은 병이다 — 그건 경고가 아니라 반려다.
+    if measured < 50:
+        fails.append(f"C5 규칙 단언을 {measured}건밖에 못 읽었다 — 시험 문법이 바뀌었는지 "
+                     f"`test_expectations()` 를 확인하라. 이 절이 헛돌고 있다")
+
+    pys = [os.path.join(root, p) for p in
+           sorted(p for p in repo_files(under="scripts") if p.endswith(".py"))]
+    orphan = unpaired_rule_checkers(pys)
+    for cp, rules in sorted(orphan.items()):
+        rel = os.path.relpath(cp, root)
+        notes.append(f"  🔺 C5 {rel} — 규칙 {len(rules)}개인데 **짝 시험이 아예 없다** "
+                     f"({os.path.basename(cp)[:-3]}.test.sh): {', '.join(sorted(rules))}. "
+                     f"다른 .test.sh 에 같은 번호가 있어도 그건 이 검사기를 재는 게 아니다")
+    for cp in pys:                                           # ⑤-b 검사기 → 시험
+        c = os.path.relpath(cp, root)
+        if cp in orphan:
+            continue                  # 위에서 통째로 보고했다
+        emitted = emitted_rules(cp)
+        if len(emitted) < 2:          # 규칙 체계가 아닌 파일 — 우연히 걸린 문자열이다
+            continue
+        gap = untested_rules(cp, tpaths)
+        if gap:
+            notes.append(f"  🔺 C5 {c} — 규칙 {len(gap)}/{len(emitted)}개를 **어느 .test.sh 도 "
+                         f"안 잰다**: " + ", ".join(f"{r}(:{ln})" for r, ln in sorted(gap.items())))
+
+
+# ══ ⑥ 합성 경로 계약 ═════════════════════════════════════════════════════
 # 🔴 2026-08-29 실측 (ADR-0138). `recompose-reel.sh` ⑦ 이 **v1**(`compose-reel.sh`)을
 #    부르고 있었다. 편은 전부 v2 로 굽는데(음성·전환음·연구 카드 입 모션·막대·썸네일 띠가
 #    v2 에만 있다) 텍스트 수정 루프만 v1 로 돌아갔고, 커버(`prepend-cover.sh`)는 그 체인에
@@ -458,7 +843,7 @@ def check_compose_chain(root, fails, notes):
             live.append(f)
     want = [s for s in steps if s.startswith(COMPOSER_PREFIX)]
     if live != want:
-        fails.append(f"C5 🔴 대본을 굽는 합성기가 {live} 다 — 표(COMPOSE_CHAIN)가 아는 건 "
+        fails.append(f"C6 🔴 대본을 굽는 합성기가 {live} 다 — 표(COMPOSE_CHAIN)가 아는 건 "
                      f"{want}. 둘 이상이면 **아는 필드 집합이 갈린다**: 한쪽만 아는 필드는 "
                      f"다른 쪽이 불릴 때 조용히 무시된다(2026-08-29 `clipTail`). 하나로 "
                      f"모으든지, 어느 편이 어느 쪽으로 가는지 조건을 명시적으로 가르고 "
@@ -470,12 +855,12 @@ def check_compose_chain(root, fails, notes):
     for caller in COMPOSE_CHAIN["callers"]:
         p = os.path.join(root, caller)
         if not os.path.exists(p):
-            fails.append(f"C5 {caller} 이 없다 — 표(COMPOSE_CHAIN)를 고쳐라")
+            fails.append(f"C6 {caller} 이 없다 — 표(COMPOSE_CHAIN)를 고쳐라")
             continue
         body = _code_lines(p)
         missing = [s for s in steps if not any(s in l for _, l in body)]
         if missing:
-            fails.append(f"C5 🔴 {caller} 이 합성 체인의 {missing} 를 안 부른다. "
+            fails.append(f"C6 🔴 {caller} 이 합성 체인의 {missing} 를 안 부른다. "
                          f"«만들 때»와 «고칠 때»가 갈리면 산출물이 갈린다 — 실제로 났다: "
                          f"재합성에 prepend-cover 가 없어서 글자를 한 번 고칠 때마다 "
                          f"커버가 사라졌고(합성기가 reel.mp4 를 통째로 새로 쓴다) 아무도 "
@@ -490,7 +875,7 @@ def check_compose_chain(root, fails, notes):
         if not os.path.exists(p) or not any(field in l for _, l in _code_lines(p)):
             dead.append(f"{field}({owner})")
     if dead:
-        fails.append(f"C5 🔴 합성 전용 필드를 담당 스크립트가 **더 이상 안 읽는다**: "
+        fails.append(f"C6 🔴 합성 전용 필드를 담당 스크립트가 **더 이상 안 읽는다**: "
                      f"{', '.join(dead)}. 대본에 그 필드를 적어도 아무 일도 안 일어난다 — "
                      f"게이트는 전부 통과하고 화면만 틀리다(`prepend-cover.sh` 의 "
                      f"`coverSec` 이 정확히 그랬다: 대본에 적어도 0.4 가 박혀 있었다). "
@@ -505,7 +890,14 @@ def main():
     fails, notes = [], []
     print("▶ ① 파일 계약 — 쓰는 쪽 ↔ 읽는 쪽")
     check_file_contracts(root, fails, notes)
-    print("\n".join(n for n in notes if n.startswith(("  ✓ voice", "  ✓ frames", "  🔺"))) or "")
+    # 🔴 예전엔 여기가 `startswith(("  ✓ voice", "  ✓ frames", "  🔺"))` 로 좁게 걸러
+    #    출력했다 — CONTRACTS 가 voice/frames 둘뿐이던 시절의 화이트리스트가 그대로
+    #    남아, 그 뒤 늘어난 계약(scenes/prompt.txt · .subtitle-plan.json · .reel-plan.json ·
+    #    clips/.clip-plan.json · motion/.plan.json)의 «✓» 성공 줄이 전부 조용히
+    #    삼켜졌다(2026-08-29 실측 — 이 브랜치가 clips 계약을 새로 달았는데 그
+    #    긍정 증거가 한 번도 안 찍혔다). notes 는 check_file_contracts() 가 만든
+    #    ✓/🔺 줄만 담으므로 거를 이유가 없다 — 전부 찍는다.
+    print("\n".join(notes) or "")
     notes.clear()
     print("▶ ② 목록 계약 — 렌더가 아는 종류 ↔ 검사기가 아는 종류")
     check_list_contracts(root, fails, notes)
@@ -516,7 +908,9 @@ def main():
     print("▶ ④ 이름 계약 — 호출은 있는데 정의가 없는 자리")
     check_names(root, fails, notes)
     print("\n".join(notes)); notes.clear()
-    print("▶ ⑤ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
+    print("▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구")
+    check_rule_contracts(root, fails, notes)
+    print("▶ ⑥ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
     check_compose_chain(root, fails, notes)
     print("\n".join(notes))
     if fails:

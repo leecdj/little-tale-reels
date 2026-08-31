@@ -122,7 +122,95 @@ PYEOF
 t "정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
 t "CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
 
-echo "▶ ⑤ 합성 경로 계약 — 2026-08-29 사고를 재현해 잡는가"
+echo "▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구"
+# 🔴 2026-08-27~29 에 **세 번** 난 병을 재현한다. 셋 다 «규칙을 바꾸면서 그 규칙의 시험을
+#    안 옮긴» 것이고, 셋 다 사람이 빨간 줄을 보고서야 알았다. 아래 픽스처는 그 셋의
+#    **모양**을 그대로 베낀다 — 규칙 번호만 Z 로 바꿨다.
+#
+#    · ADR-0119 — S61 을 「예고 요구」에서 「예고 금지」로 반전, 시험은 그대로
+#
+#    · ADR-0129 — S68 문구를 「따옴표」에서 「작은따옴표」로 좁힘, 시험은 그대로
+#
+#    · 커밋 0628760 — check-fonts.py 를 갈랐는데 check-fonts.test.sh 를 안 만짐
+#
+# 🔴 픽스처를 `$( … )` **밖**에서 굽는다. 안에서 구우면 bash 가 닫는 괄호를 찾느라
+#    히어독 본문의 괄호까지 세다가 파일 전체가 파스 에러로 죽는다(2026-08-29 실측).
+
+# 🔴 독스트링에 낡은 문구를 **일부러** 심는다 — 독스트링은 «내는 문구»가 아니다.
+#    여기를 세면 폐지된 규칙을 설명만 남겨 둔 검사기가 전부 초록이 된다.
+cat > "$TMPD/fake.py" <<'FAKE_PY'
+"""가짜 검사기.
+
+   Z9 예고 컷이 없다 — 옛 규칙 설명이 독스트링에 남아 있다.
+"""
+def go(err, n, kind, off):
+    err.append(f"Z9 컷{n} 이 예고 컷(rpeek)이다 — 연구 예고는 뺀다")
+    err.append(f"Z8 {kind} 자막 {off}장이 다른 서체로 보입니다")
+    err.append("Z7 아무도 안 재는 규칙이다")
+FAKE_PY
+
+# 🔴 자리마다 한 줄씩 — 규칙 문구가 **셋째 인자에만 있는 게 아니다.** ⑥⑦이 그 자리고,
+#    둘 다 2026-08-29 에 첫 판이 놓쳤다. ⑧은 반대 방향 — 픽스처 «값»은 문구가 아니다.
+#
+#    · ⑥ 은 S68 단언이 서 있던 자리다 (헬퍼의 grep 패턴)
+#
+#    · ⑦ 은 두 번째 S61 단언이 서 있던 자리다 (따옴표로 이어진 줄의 끝)
+cat > "$TMPD/fake.test.sh" <<'FAKE_SH'
+t "①반전된 규칙을 안 따라감"   "$o" "Z9 예고 컷이 없다"
+t "②좁아진 문구를 안 따라감"   "$o" "Z8 자막 4장이 다른 서체로 보입니다"
+t "③맞는 단언"                 "$o" "Z9 컷3 이 예고 컷"
+t "④홀을 건너뛰는 맞는 단언"   "$o" "Z8 연기 자막 4장이 다른 서체로 보입니다"
+t "⑤규칙번호로 안 시작하면 안 본다" "$o" "계약 통과"
+t "⑥헬퍼의 grep 패턴도 본다" "$(cnt 'Z9 헬퍼가 재는 없는 문구' "$o")" "^1$"
+t "⑦따옴표로 이어지는 줄" "$(run "$(mk x 'y=1
+z=2' )")" "Z9 이어진 줄의 없는 문구"
+python3 - <<'PY'
+d = {"pillar": "Z9 히어독 값은 문구가 아니다"}
+PY
+FAKE_SH
+
+OUT="$(python3 - "$TMPD" <<'RC_EOF'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+d = sys.argv[1]
+py, sh = os.path.join(d, "fake.py"), os.path.join(d, "fake.test.sh")
+stale = ch.stale_assertions(sh, py)
+print("STALE", "|".join(sorted(pat for _, pat, _ in stale)) or "none")
+print("NSTALE", len(stale))
+print("EMITTED", ",".join(sorted(ch.emitted_rules(py))))
+print("UNTESTED", ",".join(sorted(ch.untested_rules(py, [sh]))))
+
+# 🔴 짝 시험이 **아예 없는** 검사기 — 「어느 .test.sh 도 안 잰다」만 보면 이게 안 보인다.
+#    규칙 번호는 검사기끼리 겹치므로(G1 이 score-rules.test.sh 에도 있다) 남의 파일이
+#    내 규칙을 재는 것처럼 보인다. 실측: check-cardnews-reel.py 는 짝 시험이 없는데
+#    G1~G3 이 그 겹침에 가려 3개만 보고됐다.
+open(os.path.join(d, "orphan.py"), "w", encoding="utf-8").write(
+    'def go(err):\n'
+    '    err.append("Y1 짝 시험이 없는 규칙이다")\n'
+    '    err.append("Y2 이것도 마찬가지다")\n')
+orph = ch.unpaired_rule_checkers([os.path.join(d, "orphan.py"), py])
+print("ORPHAN", ",".join(sorted(os.path.basename(k) for k in orph)))
+print("ORPHANRULES", ",".join(sorted(orph.get(os.path.join(d, "orphan.py"), {}))))
+RC_EOF
+)"
+t "①반전된 규칙(S61 꼴)을 잡는다"        "$OUT" "STALE.*Z9 예고 컷이 없다"
+t "②좁아진 문구(F2 꼴)를 잡는다"          "$OUT" "STALE.*Z8 자막 4장이 다른 서체로"
+t "⑥헬퍼의 grep 패턴(S68 꼴)도 잡는다"    "$OUT" "STALE.*Z9 헬퍼가 재는 없는 문구"
+t "⑦따옴표로 이어진 줄(S61 꼴)도 잡는다"  "$OUT" "STALE.*Z9 이어진 줄의 없는 문구"
+t "③④맞는 단언과 ⑧히어독 값은 안 잡는다" "$OUT" "^NSTALE 4$"
+t "검사기가 내는 규칙을 전부 센다"        "$OUT" "EMITTED Z7,Z8,Z9"
+t "아무 시험도 안 재는 규칙을 잡는다"      "$OUT" "UNTESTED Z7"
+t "짝 시험이 아예 없는 검사기를 잡는다"    "$OUT" "^ORPHAN orphan.py$"
+t "그 검사기의 규칙을 전부 센다"          "$OUT" "ORPHANRULES Y1,Y2"
+
+echo "▶ ⑤ 지금 레포 — 절이 실제로 돌고 있는가 (헛돌면 이 절도 위 셋과 같은 병이다)"
+OUT="$(python3 scripts/check-harness.py 2>&1)"
+t "절이 출력에 있다"        "$OUT" "⑤ 규칙 계약"
+t "한 짝이라도 실제로 쟀다"  "$OUT" "규칙 단언 [0-9]+건 전부 검사기에 있다"
+t "⑥ 절도 출력에 있다"     "$OUT" "⑥ 합성 경로 계약"
+
+echo "▶ ⑥ 합성 경로 계약 — 2026-08-29 사고를 재현해 잡는가"
 # 🔴 재현할 사고: `recompose-reel.sh` ⑦ 이 v1(compose-reel.sh)을 불렀다. v1 은
 #    `cuts[].clipTail` 을 모르므로 «피하려던 구간»이 다시 화면에 나왔고 **스크립트는
 #    성공으로 끝났다.** 이 검사가 그걸 못 잡으면 있으나 마나다 (ADR-0138).

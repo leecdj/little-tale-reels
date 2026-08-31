@@ -32,7 +32,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 #    그래서 표정 문제를 **크레딧을 태운 뒤에야** 발견했고 그때마다 그림·클립을 다시 만들었다
 #    (사용자 지적: "표정이랑 이런거 다 다시 생성하잖아 — 그래서 스토리보드 단계가 중요한 거야").
 #    2단으로는 «섞인 감정»을 못 보지만 «시작이 이미 도착해 있다»·«둘이 똑같다»·«방향이 반대다»는 잡힌다.
-if [ ! -d "$DIR/clips" ] || ! ls "$DIR"/clips/v-*.mp4 >/dev/null 2>&1; then
+# 🔴 클립 목록은 `_clip_path.py` 가 준다 — 여기서 glob 을 박으면 또 갈린다 (2026-08-28).
+#    전에는 `clips/v-*.mp4` 만 봤는데 2026-08-27(`d7ebcb8`)부터 굽는 쪽은 `cut{n}.mp4` 다.
+#    그래서 새 편은 클립이 있는데도 **늘 «없다»** 로 읽혀 4단 대조표를 영영 못 굽고
+#    2단으로만 떨어졌다 — `check-layer2.py` 가 요구하는 그 표를 만들 길이 없었다.
+CLIPS="$(python3 "$ROOT/scripts/_clip_path.py" "$DIR" 2>/dev/null || true)"
+if [ ! -d "$DIR/clips" ] || [ -z "$CLIPS" ]; then
   echo "⚠️ 클립이 아직 없습니다 — **정지 2단**(시작→끝)으로 굽습니다. 클립이 나오면 다시 돌려 4단으로 덮으세요."
   DIR="$DIR" CROP_H="${CROP_H:-720}" "$PY" - <<'PY2'
 import os, glob, re
@@ -84,9 +89,8 @@ CROP_H="${CROP_H:-720}"      # 잘라낼 높이 — 얼굴이 화면을 채울 �
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 N=0
 
-for CLIP in "$DIR"/clips/v-*.mp4; do
-  [ -f "$CLIP" ] || continue
-  ID="$(basename "$CLIP" .mp4)"; ID="${ID#v-}"
+while IFS=$'\t' read -r ID CLIP; do
+  [ -n "${CLIP:-}" ] && [ -f "$CLIP" ] || continue
   # 🔴 클립 길이를 **읽어서** 나눈다. 5초로 가정하면 안 된다 — Kling 은 5.04초를 준다.
   D="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP" | tr -d '\n')"
   [ -n "$D" ] || { echo "  ⚠️ cut$ID: 길이를 못 읽었다 — 건너뛴다"; continue; }
@@ -132,7 +136,9 @@ PY
   ffmpeg -v error -y $SH -filter_complex "hstack=inputs=$STEPS" "$OUT/cut$ID.png"
   echo "  ✓ cut$ID  ${D%.*}초를 ${STEPS}단 (얼굴 확대)"
   N=$((N+1))
-done
+# 🔴 `<<<` 로 먹인다 — 파이프로 넘기면 루프가 서브셸에서 돌아 `N` 이 밖에서 늘 0 이고,
+#    아래 「하나도 못 만들었습니다」가 **성공했는데도** 뜬다.
+done <<< "$CLIPS"
 
 [ "$N" -gt 0 ] || { echo "❌ 대조표를 하나도 못 만들었습니다"; exit 1; }
 echo "✅ $OUT/ · ${N}컷"

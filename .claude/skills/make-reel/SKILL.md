@@ -222,9 +222,15 @@ F3 1호는 **주제 선언이 제목 띠에만** 있었다. 둘 다 「무슨 �
 > *"음성 읽을 때는 그 장면이 무조건 나와야 해. 더 길어지더라도."*
 
 ```
-대본 → gen-voice-onetake.py → fit-to-voice.py → render-reel-frames.sh
-     → compose-reel-v2.sh → prepend-cover.sh
+대본 → gen-voice-onetake.py → fit-to-voice.py → plan-clips.py → 그림(gen-scenes.sh)
+     → gate-clips.sh → gen-clips.sh → render-reel-frames.sh → compose-reel-v2.sh
+     → prepend-cover.sh
 ```
+
+🔴 **음성이 그림보다 앞이다** (2026-08-28 · [ADR-0132](../../../docs/decisions/0132-clip-duration-from-dialogue.md)).
+컷마다 몇 초짜리 클립을 굽나는 `clips/.clip-plan.json` 이 정하고, 그 값은 **음성 실측**에서
+나온다. 필요초를 모르는 채 굽던 시절엔 컷마다 5초를 굽고 **절반 이상을 버렸다**
+(실측 53.4%). 음성은 그림에 의존하지 않으므로 순서를 바꿔도 잃는 게 없다.
 
 🔴 **음성은 원테이크다** ([ADR-0039](../../../docs/decisions/0039-reel-voice-one-take.md) ·
 2026-08-20 사용자 확정 «앞으로 전부 이 방식»). 편 전체를 1회 호출로 굽고 무음 경계에서
@@ -237,7 +243,6 @@ F3 1호는 **주제 선언이 제목 띠에만** 있었다. 둘 다 「무슨 �
 **음성을 다시 구우면 이 뒤가 전부 낡는다** — 건너뛰면 자막과 말이 어긋난다.
 
 · `meta.voiced: true` 를 켠다 → 계약 자막 폭 상한이 **19 → 13**
-· 컷이 클립(5초)보다 길어진다 → 합성이 1.25배까지 느리게 + 그 위는 마지막 프레임 정지
 · `S27`·`S32` 는 음성판에서 빠지고, `S6`(훅 3초)는 **막지 않고 경고만** 한다 —
   훅이 길어지는 리텐션 위험은 그대로다
 · 🔴 폭 13 은 «자리 2.5초» 값이다. **그 편의 실제 자리부터 계산하라** —
@@ -789,6 +794,16 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.json /tmp/{slug}-des
 - 🔴 **책상을 낸 뒤엔 컷 번호를 바꾸지 않는다.** 저장 키가 `{컷번호}.{슬롯}` 이라
   컷을 늘리면 먼저 고쳐 둔 워딩이 **다른 컷에 얹힌다**(2026-08-23: 연구 구간 1→2컷,
   착지 6→7). 구조를 더 만질 것 같으면 책상을 아직 내지 마라 — 구조 확정이 먼저다.
+- 🔴 **클립 계획 표를 같이 낸다** (2026-08-28 · [ADR-0132](../../../docs/decisions/0132-clip-duration-from-dialogue.md))
+  — 승인자가 «이 대본이 얼마나 드는지»를 승인 전에 본다. 크레딧이 나가기 전 마지막
+  0원 지점이다.
+
+  ```bash
+  python3 scripts/plan-clips.py output/drafts/{slug} --predict
+  ```
+
+  컷이 연출 상한 6.0초를 넘으면 여기서 반려된다 — **대사를 줄이거나 컷을 쪼개는 건
+  지금이 제일 싸다**(그림·클립을 굽기 전이다).
 - 돌아온 워딩은 그대로 적용하고 계약을 다시 돌린다. 걸리면 **고치지 말고 알린다**
 - 선택·승인은 페이지에서 **클릭 저장**(LIVE DOC)이다 — 복사·붙여넣기 없음
 
@@ -840,6 +855,13 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.$$.json /tmp/{slug}-
   걸리면 **고치지 말고 알린다** — 사용자가 고른 워딩이다 (폭 초과는 경고면 그대로 산다)
 - 🔴 대사가 바뀌면 그림 프롬프트(`scene`·`motion`)도 같이 본다 — **대사의 대상이
   그림에 보여야 한다** (파일럿 1화 컷4: «반대야»의 대상이 그림에 없어 반전이 안 섰다)
+  🔴 **이 줄은 2026-08-29 까지 지시뿐이었고, 그래서 안 지켜졌다** — 부부싸움 컷5 에서
+  자막이 「아빠가 물 따르는 소리가 났어」→「미안하다는 말만 들렸어」로 바뀌었는데
+  `scene` 은 그대로 「…부엌 쪽으로 멀어지고」(물 따르러 가는 그림)였다. 계약은 통과했고
+  사람이 읽어서 잡았다. 이제 **기계가 본다**: `scripts/check-scene-sync.py` (P7) 가
+  «그림을 구운 뒤로 자막만 바뀐 컷»을 굽기 직전에 짚어 준다 — `gen-scenes.sh` 가
+  `check-prompts.py` 를 부를 때 같이 돈다. **경고일 뿐 막지 않는다**: 자막을 고쳐도
+  그림이 그대로 맞는 경우가 훨씬 많아서, 판정은 사람이 한다.
 - 왕복은 몇 번이어도 된다. 사용자가 «이대로 가자»를 주면 그때 Phase 4 로 간다
 
 🔴 **내용 3문을 «항상» 같이 낸다** (2026-08-20 · `docs/SUBSTANCE.md` §5 · ADR-0040).
@@ -936,7 +958,7 @@ python3 scripts/check-layer2.py output/drafts/{slug} --init
 | **프레임 렌더가 조용히 잘림** — 23장 중 16장만 나왔다 | 자막 없는 프레임으로 합성했다 |
 
 ## Phase 5: 클립 + 합성 (reel-designer)
-- **Higgsfield CLI**(`/opt/homebrew/bin/higgsfield`)로 컷마다 5초·9:16 클립을 만든다.
+- **Higgsfield CLI**(`/opt/homebrew/bin/higgsfield`)로 컷마다 **계획한 초**(3~15)로 9:16 클립을 만든다.
   🔴 MCP가 아니다 — 커넥터 인증이 안 붙어 `.mcp.json`을 비웠다(2026-08-07).
   `higgsfield auth login`은 **사람이 1회** 해야 한다
 - 모델 이름·파라미터는 로그인 뒤 `model list`로 실측한다. `reel-designer.md §2`의
@@ -944,10 +966,11 @@ python3 scripts/check-layer2.py output/drafts/{slug} --init
 - **태우기 전에 `generate cost`로 확인.** 상한 월 $X, 누계는 `docs/COST.md`
 - 🔴 클립은 **시작·끝 두 장**으로 만든다. 프롬프트에 **방향**을 못박는다:
   `OPENS WIDER · EMERGES · becomes MORE visible over time · never narrows · does NOT retreat`
-- 🔴 **컷 `sec` 이 5초보다 짧으면 클립의 «어느 구간»을 쓸지가 연출이다.**
-  Kling 은 5초에 움직임을 균등 배분한다 — 앞 2초만 쓰면 움직임의 40%만 들어온다.
-  훅처럼 «0.5초에 사건»이 필요한 컷은 **뒷구간을 잘라 쓰거나**(`-ss`)
-  **시작 그림을 이미 움직이는 자세로** 그린다 ([LESSONS](../../../docs/LESSONS.md) §2)
+- 🔴 **클립 길이 = 컷 길이다** ([ADR-0132](../../../docs/decisions/0132-clip-duration-from-dialogue.md)).
+  어느 구간을 쓸지 고민하던 자리가 사라졌다 — `plan-clips.py` 가 컷마다 `ceil(필요초)`
+  를 굽고, 합성은 클립을 **앞에서 뒤로 한 번** 지나간다. 훅처럼 «0.5초에 사건»이
+  필요한 컷은 여전히 **시작 그림을 이미 움직이는 자세로** 그린다
+  ([LESSONS](../../../docs/LESSONS.md) §2).
 - 🔴 **한 컷 먼저 태우고 확인한다** (「삽질 방지 규칙 ④」). 클립 검사 항목:
   ① 자막 구워짐 없음(하단 밴드 확대) ② 오디오 스트림 없음 ③ 치수 ④ **방향이 대본대로**
   ⑤ 카메라 정지 ⑥ 의도 밖 동작(몸통 회전·프레임 이탈) ⑦ **층 2 5줄**

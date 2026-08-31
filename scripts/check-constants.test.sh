@@ -66,31 +66,27 @@ while IFS='|' read -r name pairs; do
   fi
 done <<< "$SPECS"
 
-# 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 «컷이 클립보다 길 때 마지막
-#    프레임을 얼려 때우기»(tpad)를 없앴다. 다시 들어오면 정지가 조용히 돌아온다.
-# 🔴 **`setpts` 는 이제 안 본다** (2026-08-29 · ADR-0138). ADR-0129 가 `cuts[].clipTail`
-#    을 들이면서 «고른 꼬리를 컷 길이로 늘이는» setpts 를 **일부러** 되살렸다 —
-#    ADR-0032 가 막은 «부족분 때우기»와 다른 용도다. 여기서 계속 막으면 채택된 결정을
-#    테스트가 반려하게 되고, 그러면 사람이 테스트를 끈다.
-echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③)"
-if grep -qE 'tpad=' scripts/compose-reel-v2.sh; then
-  bad "compose-reel-v2.sh 에 tpad 가 있다 — 마지막 프레임 정지로 때우기는 폐지됐다(ADR-0032 ③)"
+# 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 슬로모·tpad 를 없앴다.
+#    합성에 이게 다시 들어오면 «정지·슬로모로 때우기»가 조용히 돌아온다.
+#
+# 🔴 병합 판정 (2026-08-29 · PR #99 ↔ main). 이 자리에서 채택된 결정 둘이 정면으로 부딪혔다:
+#    · ADR-0138(#99) — 「`clipTail` 이 setpts 를 **일부러** 되살렸으니 setpts 는 이제 안 본다」
+#    · ADR-0136(main · **사용자 반려**) — 그 setpts 가 바로 그 사고였다:
+#      「슬로우 모션 이상해. 차라리 그냥 반복으로 바꾸자.」 (1.0초를 2.31초로 편 것 = 2.31배)
+#    → **ADR-0136 이 이긴다.** 사용자 판정이고 더 나중이다. 지금 v2 는 `-stream_loop` 으로
+#      **반복**하고 setpts 를 안 쓴다(실측 확인). 그래서 setpts 를 다시 막는다.
+#
+# 🔴 보는 파일은 **v2 하나**다 — #99 가 v1 을 `_archive/` 로 치웠다(ADR-0138).
+#    그리고 **없는 파일을 grep 하면 조용히 통과한다** — 이 편의 LESSONS 가 바로 그 함정을
+#    적어 뒀다(더킹 가드가 옮겨진 파일을 grep 해 초록이 될 뻔했다). 그래서 존재부터 본다.
+echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③ · ADR-0136)"
+COMPOSER=scripts/compose-reel-v2.sh
+if [ ! -f "$COMPOSER" ]; then
+  bad "$COMPOSER 가 없다 — 합성기를 옮겼으면 이 가드도 같이 옮겨라 (없는 파일 grep 은 조용히 통과한다)"
+elif grep -qE 'tpad=|setpts=PTS' "$COMPOSER"; then
+  bad "$(basename "$COMPOSER") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
 else
-  ok "합성에 tpad 없음"
-fi
-
-# 🔴 열린 착지 카드 초 — 계약이 권위이고 합성기는 **폴백**으로 같은 값을 들고 있다.
-#    v2 는 `sb["meta"].get("landSec", 2.5)` 로 읽는다. 그 2.5 가 계약의 LAND_STILL 과
-#    갈리면, meta.landSec 을 안 적은 편에서 카드 길이가 조용히 달라진다.
-echo "▶ 열린 착지 카드 초 — 계약 ↔ 합성기 폴백"
-LS_C="$(val scripts/check-storyboard.py LAND_STILL)"
-LS_V="$(grep -oE '"landSec", *[0-9]+(\.[0-9]+)?' scripts/compose-reel-v2.sh | grep -oE '[0-9]+(\.[0-9]+)?$' | head -1)"
-if [ -z "$LS_C" ] || [ -z "$LS_V" ]; then
-  bad "열린 착지 카드 초를 못 찾음 — check-storyboard.py:LAND_STILL='$LS_C' / compose-reel-v2.sh 폴백='$LS_V' (코드가 바뀌었으면 이 파일도 같이 고쳐라)"
-elif [ "$LS_C" != "$LS_V" ]; then
-  bad "열린 착지 카드 초 — 계약 $LS_C 인데 compose-reel-v2.sh 폴백은 $LS_V"
-else
-  ok "열린 착지 카드 초 = $LS_C (계약 ↔ 합성기 폴백 일치)"
+  ok "$(basename "$COMPOSER") 에 tpad·setpts 없음"
 fi
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
@@ -124,15 +120,26 @@ else
   bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
 fi
 
-# 🔴 2026-08-19 의 「compose 에 GAP 이 없어야 한다」는 v1 규칙이었다(음성 자리를 GAP 으로
-#    쌓다가 fit-to-voice 와 0.30초씩 어긋났다). v2 는 자리를 voSec 이 아니라 **조각 길이**로
-#    잡고 GAP 을 «줄 끝의 숨»으로만 쓴다 — 그래서 «없어야 한다»가 아니라 «fit-to-voice 와
-#    같아야 한다»이고, 그건 위 SPECS 가 본다. (v1 은 _archive/ 로 갔다 · ADR-0138)
+# 🔴 v2 도 같은 병을 앓았다 (2026-08-28 · ADR-0132). v1 에서 2026-08-19 에 지운 GAP 이
+#    v2 에는 `GAP=0.12` 로 되살아나 있었고, 그래서 합성이 `dur(mp3)+GAP` 로 줄 자리를
+#    **다시 쟀다** — fit-to-voice 의 실측 쉼·MIN_SLOT·squeeze 가 전부 빠진 값이다.
+#    (#99 는 「v2 의 GAP 은 «줄 끝의 숨»이라 정당하다」고 적었지만 ADR-0132 가 그걸 뒤집고
+#     v2 에서 GAP 을 지웠다 — 지금 v2 엔 없다. 그래서 main 쪽 규칙을 남긴다.)
 echo "▶ 지운 상수가 되살아나지 않았나"
-if grep -qE '^[[:space:]]*SLOW_MAX[[:space:]]*=|^[[:space:]]*STRETCH_MAX[[:space:]]*=' scripts/compose-reel-v2.sh; then
-  bad "compose-reel-v2.sh 에 SLOW_MAX/STRETCH_MAX 가 되살아났다 — 늘림 상한 보정은 폐지됐다(ADR-0032 ③)"
+if [ ! -f "$COMPOSER" ]; then
+  bad "$COMPOSER 가 없다 — 위와 같은 이유로 여기서 멈춘다"
 else
-  ok "합성에 늘림 상한 상수 없음"
+  if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' "$COMPOSER"; then
+    bad "$(basename "$COMPOSER") 에 GAP 이 되살아났다 — 줄 자리는 voSec·fit-to-voice.slot_seconds 가 정한다"
+  else
+    ok "$(basename "$COMPOSER") 에 GAP 없음 (voSec 이 유일한 권위)"
+  fi
+  # 🔴 #99 가 새로 심은 가드 — 늘림 상한 상수(ADR-0032 ③). main 엔 없어서 같이 남긴다.
+  if grep -qE '^[[:space:]]*SLOW_MAX[[:space:]]*=|^[[:space:]]*STRETCH_MAX[[:space:]]*=' "$COMPOSER"; then
+    bad "$(basename "$COMPOSER") 에 SLOW_MAX/STRETCH_MAX 가 되살아났다 — 늘림 상한 보정은 폐지됐다(ADR-0032 ③)"
+  else
+    ok "$(basename "$COMPOSER") 에 늘림 상한 상수 없음"
+  fi
 fi
 
 

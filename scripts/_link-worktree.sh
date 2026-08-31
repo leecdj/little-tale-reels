@@ -59,7 +59,11 @@ lt__copy_artifact() {
   if [ "$LT_COPY_MODE" != "copy" ] && cp -c "$src" "$dst" 2>/dev/null; then
     LT_COPY_MODE="clone"; return 0
   fi
-  if cp "$src" "$dst" 2>/dev/null; then LT_COPY_MODE="copy"; return 0; fi
+  # 🔴 `-p` 로 **시각을 지킨다** (2026-08-29 · P7 이 생기면서 mtime 이 판정에 쓰인다).
+  #    `check-scene-sync.py` 는 «그림을 언제 구웠나»를 `scenes/*.png` 의 mtime 으로 읽는다.
+  #    맨 `cp` 는 그 시각을 «지금»으로 갈아엎어서, 워크트리에서는 이 검사가 과거를 통째로
+  #    잃고 **조용히 아무것도 못 보게** 된다. `cp -c`(위 갈래)는 원래 시각을 지킨다 — 실측.
+  if cp -p "$src" "$dst" 2>/dev/null; then LT_COPY_MODE="copy"; return 0; fi
   return 1
 }
 

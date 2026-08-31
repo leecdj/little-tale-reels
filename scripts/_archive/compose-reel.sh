@@ -10,7 +10,8 @@
 #    원천적으로 피한다(VIDEO.md 함정 1).
 #
 # 사용법: ./scripts/compose-reel.sh output/drafts/{슬러그}
-# 필요:   storyboard.json · clips/v-{n}.mp4 · frames/f-{n}-{i}.png
+# 필요:   storyboard.json · clips/cut{n}.mp4 · frames/f-{n}-{i}.png
+#         (이름은 `scripts/_clip_path.py` 가 고른다 — cut{n} → cut{n}.raw → v-{n}(재고))
 #         🔴 나레이션·BGM 은 없다 — reel.mp4 는 **무음**이고 음원은 CapCut 에서 넣는다
 #         (ADR-0006 §1 나레이션 없음 · ADR-0016 음원은 CapCut)
 set -euo pipefail
@@ -39,6 +40,11 @@ WORK="$DIR/_seg"; rm -rf "$WORK"; mkdir -p "$WORK"
 
 python3 - "$SRC" "$DIR" "$WORK" > "$WORK/build.sh" <<'PY'
 import json, os, shlex, subprocess, sys
+
+# 🔴 클립 이름은 `_clip_path` 가 고른다 — 이 파일이 직접 조립하면 또 갈린다 (2026-08-28).
+#    이 히어독은 `cd "$ROOT"` 뒤에 돌므로 `scripts/` 가 cwd 아래에 있다.
+sys.path.insert(0, os.path.abspath("scripts"))
+from _clip_path import clip_all, clip_names, clip_path
 
 src, D, WORK = sys.argv[1], sys.argv[2], sys.argv[3]
 W, H, FPS = 1080, 1920, 30
@@ -110,11 +116,16 @@ for c in cuts:
     #    «책 읽어주기» 클립**이 깔렸다. 자막은 1위를 말하는데 화면은 딴 이야기였다.
     #    사용자가 영상을 보고 잡았다 — 기계 게이트는 전부 통과했다(길이·치수·오디오만 본다).
     #    👉 대본이 «어느 클립인가»를 이미 알고 있으면 그걸 읽는다. 없으면 옛 동작 그대로다.
-    clip = f"{D}/clips/v-{c.get('clip', n)}.mp4"
+    # 🔴 **이름을 여기서 조립하지 않는다** (2026-08-28). 전에는 `v-{n}.mp4` 를 박아
+    #    뒀는데, 2026-08-27(`d7ebcb8`)부터 굽는 쪽이 `cut{n}.mp4` 로 옮겨서 **새 편은
+    #    컷마다 «없음»으로 반려**됐다 — `recompose-reel.sh`(글자만 고쳐 다시 굽는 길)가
+    #    통째로 막혀 있었다. 재고가 돌아간 건 사람이 `cut*` 를 `v-*` 로 손으로 복사해
+    #    뒀기 때문이다. 이제 `_clip_path` 가 cut{n} → cut{n}.raw → v-{n}(재고) 순으로 준다.
+    clip = clip_path(D, c.get('clip', n))
     # 제목 카드는 자기 클립이 없다 — **첫 장면 클립을 배경으로 쓴다.**
     # 정지 이미지로 깔면 오프닝부터 화면이 멈춘다(드라마 구조의 전제가 깨진다).
-    if c.get("kind") == "title" and not os.path.exists(clip):
-        clip = f"{D}/clips/v-1.mp4"
+    if clip is None and c.get("kind") == "title":
+        clip = clip_path(D, 1)
     # 🔴 **연구 컷은 클립을 새로 굽지 않고 앞 컷 것을 되쓴다** (2026-08-22 · ADR-0043).
     # 연구 카드는 반투명 스크림 위에 뜨는 «창»이라 뒤 장면이 그대로 살아 움직인다.
     #   · 새로 구우면 → 카드에 가려 거의 안 보이는 그림에 7.5크레딧씩(편당 30~45)
@@ -126,14 +137,12 @@ for c in cuts:
     # 레퍼런스도 한 항목이 «끊기지 않는 한 장면»이라 이게 맞는 그림이다(S42 가 항목 안
     # 점프를 면제하는 이유와 같다). 없으면 **그 항목의 첫 컷 클립**을 되쓴다 —
     # 구간은 이미 clipFrom 으로 갈라져 있어 같은 그림이 반복되지 않는다.
-    if c.get("rank") and not os.path.exists(clip):
+    if clip is None and c.get("rank"):
         _first = next((x for x in cuts if x.get("rank") == c["rank"]), None)
-        _fc = f"{D}/clips/v-{_first['n']}.mp4" if _first else ""
-        if _fc and os.path.exists(_fc):
-            clip = _fc
-    if c.get("rcard") and not os.path.exists(clip):
-        _prev = [p for p in (f"{D}/clips/v-{k}.mp4" for k in range(n - 1, -1, -1))
-                 if os.path.exists(p)]
+        if _first:
+            clip = clip_path(D, _first["n"])
+    if clip is None and c.get("rcard"):
+        _prev = [p for p in (clip_path(D, k) for k in range(n - 1, -1, -1)) if p]
         if not _prev:
             errs.append(f"컷{n}: 연구 컷인데 되쓸 앞 클립이 없다"); continue
         clip = _prev[0]
@@ -155,23 +164,30 @@ for c in cuts:
     # 착지 결론. 그때마다 «클립 없음»으로 죽이면 사람이 매번 파일을 복사해야 하고,
     # 실제로 오늘 세 번 그걸로 합성이 멈췄다. 클립을 새로 굽는 건 7.5크레딧이고
     # 되쓰는 건 0원이다 — **화면에 필요한 건 «움직이는 배경»이지 새 그림이 아니다.**
-    if not os.path.exists(clip):
-        _back = [p for p in (f"{D}/clips/v-{k}.mp4" for k in range(n - 1, -1, -1))
-                 if os.path.exists(p)]
+    if clip is None:
+        _back = [p for p in (clip_path(D, k) for k in range(n - 1, -1, -1)) if p]
         if _back:
             clip = _back[0]
         else:
-            errs.append(f"컷{n}: {clip} 없음 (되쓸 앞 클립도 없다)"); continue
+            errs.append(f"컷{n}: 클립 없음 — {D}/clips/ 에서 "
+                        f"{' · '.join(clip_names(n))} 를 찾았다 (되쓸 앞 클립도 없다)")
+            continue
 
     # 🔴 «옆에 더 새 클립이 있는데 옛것을 집는» 사고를 막는다 (2026-08-20 실측).
     #    태우는 스크립트가 `cut{n}.mp4` 로 저장했는데 합성은 `v-{n}.mp4` 를 찾았다.
     #    둘 다 **있어서** 합성이 성공했고, 옛 그림으로 만든 클립이 그대로 나갔다 —
     #    길이·해상도·오디오 검사를 **전부 통과**해서 필름스트립을 뜨기 전엔 안 보였다.
     #    👉 이름이 갈리는 자리는 «없음»이 아니라 «둘 다 있음»이 위험하다.
-    _alt = f"{D}/clips/cut{n}.mp4"
-    if os.path.exists(_alt) and os.path.getmtime(_alt) > os.path.getmtime(clip) + 1:
-        errs.append(f"컷{n}: clips/cut{n}.mp4 가 v-{n}.mp4 보다 새롭다 — "
-                    f"어느 쪽이 진짜인지 정하고 v-{n}.mp4 로 놓으세요")
+    # 🔴 이제 «없음»이 아니라 **«둘 다 있음»** 만 남았다 — 위 resolver 가 순서대로 고르므로
+    #    못 찾는 일은 없고, 위험한 건 옆에 더 새 파일이 갈린 이름으로 앉아 있는 경우다.
+    #    (2026-08-28: 비교 대상이 늘 없어서 이 검사도 뜻이 없었다 — 한쪽이 영영 없었다.)
+    _mine = clip_all(D, n)
+    _newer = ([p for p in _mine[1:] if os.path.getmtime(p) > os.path.getmtime(clip) + 1]
+              if clip in _mine else [])
+    if _newer:
+        errs.append(f"컷{n}: clips/{os.path.basename(_newer[0])} 가 "
+                    f"{os.path.basename(clip)} 보다 새롭다 — 어느 쪽이 진짜인지 정하고 "
+                    f"{os.path.basename(clip)} 로 놓으세요")
         continue
 
     # 🔴 컷 길이가 클립보다 길면 ffmpeg 는 **조용히 클립 길이만큼만** 낸다.
