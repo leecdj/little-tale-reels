@@ -176,6 +176,49 @@ CAST (fixed actors — draw them EXACTLY like this):
 · Milli, a 6-year-old girl")
 run "끝은 깨끗해도 시작이 사람을 요구하면 잡는다" "$d" "P1"
 
+# ── P9 프레임 밖 얼굴 (2026-08-31 · ADR-0149) ────────────────────────────
+# 🔴 P8 ① 의 거울상이다. 저기는 「장면에 **없는** 배우를 부른다」, 여기는 「장면이 **얼굴을
+#    프레임 밖에 둔** 배우의 표정을 주문한다」 — 사람은 화면에 있으니(다리·그림자·어깨)
+#    P8 이 안 운다. 부부싸움 컷4 에서 그 틈으로 2롤이 나갔다.
+#    명단(ROSTER)은 생성기의 `cast_here` 결과라 P9 가 거기서 배우를 읽는다.
+frag_scene='밤 아이 방. 화면 오른쪽 앞쪽에 엄마의 팔과 손만 걸쳐 들어와 있고 엄마의 얼굴과 머리는 프레임 밖이다. 밀리가 바닥에 앉아 문을 본다.'
+frag_cut="\"scene\":\"$frag_scene\",\"motion\":\"밀리가 고개를 든다.\",\"face\":{\"밀리\":\"눈이 크게 열린다\"}"
+roster='🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli, the MOTHER — and NOBODY ELSE.'
+
+echo "▶ P9 얼굴이 프레임 밖인 배우의 표정을 주문한다 — 부부싸움 컷4 (2롤을 버린 자리)"
+d=$(mk2 p9 "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$frag_cut}]}" \
+  "SCENE: $frag_scene
+$roster
+· Milli: 눈이 크게 열린다
+· the MOTHER: 눈이 상대 쪽으로 옮겨간다" \
+  "SCENE: $frag_scene
+$roster
+· Milli: 아직 모르는 무표정")
+run "프레임 밖 얼굴을 주문하면 잡는다" "$d" "P9"
+
+echo "▶ P9 대조군 ① — 사람은 명단에 남고 얼굴 줄만 없으면 통과한다"
+d=$(mk2 p9ok "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$frag_cut}]}" \
+  "SCENE: $frag_scene
+$roster
+· Milli: 눈이 크게 열린다
+· 🔴 the MOTHER: THE FACE IS OUT OF FRAME in this shot." \
+  "SCENE: $frag_scene
+$roster
+· Milli: 아직 모르는 무표정")
+run "명단에 남아 있어도 얼굴 줄이 없으면 통과한다" "$d" ""
+
+echo "▶ P9 대조군 ② — 얼굴이 보이는 어른의 표정은 주문해야 한다 (지우기가 아니다)"
+seen_scene='밤 복도. 엄마가 문 손잡이를 잡고 서 있고 밀리가 앞쪽에 앉아 있다.'
+d=$(mk2 p9ok2 "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"$seen_scene\",\"face\":{\"밀리\":\"눈이 크게 열린다\"}}]}" \
+  "SCENE: $seen_scene
+$roster
+· Milli: 눈이 크게 열린다
+· the MOTHER: 눈이 상대 쪽으로 옮겨간다" \
+  "SCENE: $seen_scene
+$roster
+· the MOTHER: 굳어 있는 얼굴")
+run "얼굴이 보이는 엄마의 표정은 통과한다" "$d" ""
+
 echo "▶ 굽는 명령에 묶여 있나 — 관문을 건너뛸 수 없어야 한다"
 if grep -q "check-prompts.py" scripts/gen-scenes.sh; then
   echo "  ✓ gen-scenes.sh 가 관문을 부른다"; PASS=$((PASS+1))

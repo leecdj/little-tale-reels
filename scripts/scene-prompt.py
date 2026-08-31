@@ -734,6 +734,85 @@ def cast_here(cut, who=None):
     return [n for n in who if n == "밀리" or n in _text] or ["밀리"]
 
 
+# 🔴 **«화면에 있나»와 «얼굴이 보이나»는 다른 질문이다** (2026-08-31 · ADR-0149).
+#    장면은 사람을 «프레임에 두되 얼굴은 빼는» 구도를 일부러 짠다 — 벽 저쪽 문틈으로 들어온
+#    다리와 그림자, 앞쪽에 걸친 어깨 하나, 카메라 위로 나간 머리. 그런 컷에서 그 사람은
+#    `cast_here` 명단에 **남아야 한다**(다리가 그림의 요점이다). 빼면 프롬프트가 바로
+#    「MILLI IS THE ONLY PERSON … no hand, arm, shoulder, knee or lap belonging to anyone
+#    else」로 그 다리를 금지한다. 사라져야 하는 것은 **얼굴 주문**뿐이다.
+#    🔴 실측(`output/drafts/2026-08-29-부부싸움` 컷4): 장면이 「카메라가 카펫 바닥에 있어서 …
+#    두 사람의 얼굴과 몸통은 그보다 위, 벽 저쪽에 있다」라고 쓰는데 같은 브리프가
+#    「🔴 FACES — Draw EVERY face on this list … · the MOTHER: 말문이 막힌 얼굴」을 주문했다.
+#    모델은 그 모순을 **얼굴을 그리는 쪽으로** 풀었다 — 두 롤 다 어른이 아이 방 안에 섰다.
+#    `cuts[].face` 를 지워도 안 없어진다. 저 줄은 파생이라 다시 생긴다.
+#
+#    🔴 `clip-prompt.py` 의 판정을 그대로 옮기지 않았다. 거기는 「장면에 «얼굴»과
+#    («없다»|«밖이다»)가 같이 있나」인데 ① **컷 단위**라 누구의 얼굴인지 못 가르고
+#    ② 부부싸움 컷4 에서는 「말풍선·글자는 화면에 없다」때문에 **우연히** 맞는다.
+#    그림 프롬프트는 사람마다 줄이 따로 나가므로 판정도 사람마다 해야 한다.
+_FACE_OFF_RE = re.compile(
+    r"(?:얼굴|머리)[^.\n]{0,30}?"
+    r"(?:보이지 않|안 보인|프레임 밖|화면 밖|밖으로 나|밖이다|벽 저쪽|너머에 있)")
+# 사람이 통째로 프레임 밖 — 「밀리는 프레임 밖이다」. **서술어(«밖이-»)까지** 봐야 한다:
+# 「화면 밖 엄마 쪽을 본다」·「놀란 눈이 프레임 밖 아래를 향한다」는 시선이지 부재가 아니다.
+_GONE_RE = r"[는은이가]?[^.\n]{0,10}?(?:프레임|화면)\s*밖이"
+# 얼굴이 «보인다»고 말하는 낱말. 이름을 안 부른 부재 문장을 누구에게 물릴지 가를 때만 쓴다.
+# «입»·«머리»는 뺐다 — 「잠옷을 입고」·「곱슬머리」가 의상 서명에 늘 있어서 전부 걸린다.
+_FACE_SEEN = ("얼굴", "표정", "시선", "눈", "고개", "눈썹", "입술", "뺨", "턱")
+
+
+def face_here(cut, who):
+    """이 컷에서 **얼굴이 보이는** 배우 — `cast_here` 의 짝이다 (ADR-0149).
+
+    🔴 ADR-0145 가 「이 컷 화면에 누가 있나」를 네 자리에서 모아 `cast_here` 로 만들었다.
+      이건 **다섯 번째 자리**고 질문이 다르다 — 「누구의 얼굴이 보이나」. 그래서 함수를
+      나눈다: 명단(CAST·ROSTER)은 `cast_here`, 표정표(FACES·EARLIER face·클립 전환)는 여기.
+
+    판정은 **장면 글**이 한다(`cast_here` 와 같은 정본):
+      ① 「…얼굴/머리 … 보이지 않는다 / 프레임 밖이다 / 벽 저쪽에 있다」 — 그 **문장이 부른
+         이름**이 얼굴을 잃는다. 「엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지
+         않는다」처럼 한 문장 안에 주인과 부재가 같이 있는 게 이 대본들의 표준 표기다.
+      ② 「밀리는 프레임 밖이다」 — 사람이 통째로 밖이면 얼굴도 밖이다.
+      ③ 이름을 안 부른 부재 문장(「**두 사람의** 얼굴과 몸통은 벽 저쪽에 있다」)은
+         **얼굴이 따로 그려진 사람만 빼고** 이 컷 전원에게 문다. 부부싸움 컷4 에서
+         밀리는 「오른쪽을 향한 옆얼굴이고 두 눈은 문틈 안쪽을 향해」로 살고,
+         엄마·아빠는 다리·신발·바짓단으로만 적혀 있어 떨어진다.
+    """
+    text = str(cut.get("scene", "")) + " " + str(cut.get("motion", ""))
+    sents = [s for s in re.split(r"[.\n]", text) if s.strip()]
+    hidden, floating = set(), False
+    for s in sents:
+        if not _FACE_OFF_RE.search(s):
+            continue
+        named = [n for n in who if n in s]
+        if named:
+            hidden.update(named)
+        else:
+            floating = True
+    for n in who:
+        if re.search(re.escape(n) + _GONE_RE, text):
+            hidden.add(n)
+    if floating:
+        for n in who:
+            if any(n in s and not _FACE_OFF_RE.search(s)
+                   and any(w in s for w in _FACE_SEEN) for s in sents):
+                continue
+            hidden.add(n)
+    return [n for n in who if n not in hidden]
+
+
+# 🔴 **없앤 자리에 «없다»를 적는다** (ADR-0149 · ADR-0145 ③ 과 같은 논지).
+#    표정 줄만 지우면 프롬프트는 그 얼굴에 대해 **침묵**하는데, 바로 위 명단(ROSTER)은
+#    그 사람이 그림 안에 있다고 말하고 FRAME 은 어른을 앞쪽 조각으로 그리라고 말한다 —
+#    침묵은 «얼굴을 그려도 된다»로 읽힌다. 그래서 부재를 양수로 적는다.
+FACE_OFF = ("· \U0001F534 {names}: THE FACE IS OUT OF FRAME in this shot — the SCENE line puts "
+            "the head where this camera cannot see it. Draw NO face and NO head for them: not "
+            "small, not blurred, not grazing the edge — and never widen, pull back or tilt the "
+            "camera to fit one in. Only the part the SCENE actually names (a leg, a foot, a "
+            "hand, a shoulder, a shadow) is drawn, and it still has to read as a real person "
+            "standing there.\n")
+
+
 def cast_block(d, cut, who=None):
     """이 컷에 나오는 배우의 서명만 붙인다.
 
@@ -885,7 +964,17 @@ def build(folder, only=None):
         #    허락하는» 유령 어른이 남았다 — 부부싸움 편 시작 그림 7장 중 5장(여럿은 화면
         #    끝에 잘린 채). 두 자리가 **같은 명단**(`cast_here`)을 봐야 한다.
         _derived = vd.faces(vmap, d, c) or {}
-        _adults = [w for w in cast_here(c, list(_derived)) if w != "밀리"]
+        _here = cast_here(c, list(_derived))
+        _adults = [w for w in _here if w != "밀리"]
+        # 🔴 **«있다»와 «얼굴이 보인다»를 여기서 가른다** (2026-08-31 · ADR-0149 · 위 `face_here`).
+        #    명단(`_here`)은 그대로 두고 얼굴만 뗀다 — 벽 저쪽 다리·앞쪽 어깨는 그림의 요점이라
+        #    사람은 남아야 하고, 그 얼굴만 프롬프트에서 사라져야 한다.
+        _seen = face_here(c, _here)
+        # 🔴 **얼굴이 하나도 안 남으면 아무것도 안 한다.** 표정표가 비면 「이 컷의 요점은
+        #    얼굴이다」가 빈 목록을 들고 나가고, 그 자리의 정본은 `cuts[].shot: "insert"`
+        #    (「NO FACES IN THIS SHOT」)다 — ADR-0080. 판정을 **한 줄에서** 끄므로
+        #    아래 셋(표정표 거르기 · FACE_OFF · 어른 꼬리)이 같이 꺼진다. 갈리면 그게 병이다.
+        _hidden = [w for w in _here if w not in _seen] if _seen else []
         if _frame_subject == "child" and not _adults:
             frame += (
                 "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
@@ -900,7 +989,12 @@ def build(folder, only=None):
                 "slightly softer and darker than Milli. That fragment IS allowed to be cropped by the "
                 "edge: it is deliberate framing, not a slicing error. Never draw the adult's whole "
                 "body competing with Milli for width, and never place the adult's face as the large "
-                "one. If the scene needs the adult's face, show it small and further back.")
+                "one."
+                # 🔴 얼굴이 프레임 밖인 어른뿐이면 이 꼬리를 **떼고 나간다** (ADR-0149).
+                #    「필요하면 작게 보여줘라」는 「얼굴을 넣어도 된다」로 읽힌다 — 아래
+                #    FACE_OFF 와 정면으로 싸운다. 모순은 «한 쪽만 내보낸다»(ADR-0145 ④).
+                + (" If the scene needs the adult's face, show it small and further back."
+                   if [w for w in _adults if w not in _hidden] else ""))
         elif speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
             # 🔴 2026-08-25 — 여기가 «엄마»로 박혀 있었다. `meta.casting` 을 안 읽어서
             #    아빠 편(`2026-08-25-울컥하는순간`)이 «The MOTHER is the subject» 를 받았다.
@@ -924,6 +1018,14 @@ def build(folder, only=None):
                 "If both people cannot fit at this size, keep " + _WHO + " at this size and let "
                 "MILLI be the smaller one — never solve it by cutting " + _WHO + " at a side edge "
                 "or by pulling the camera back.")
+        # 🔴 **얼굴이 없는 자리를 «없다»로 적는다** (2026-08-31 · ADR-0149).
+        #    프레임 블록에 둔다 — 이건 연기가 아니라 **프레이밍 사실**이고, 여기 두면
+        #    끝·시작 두 브리프가 `frame` 을 같이 쓰므로 한 번 쓰고 둘 다 잠근다.
+        #    · 인서트 컷은 이미 「NO FACES IN THIS SHOT」을 받는다 — 두 번 말하지 않는다.
+        #    · 얼굴이 하나도 안 남는 컷은 위에서 `_hidden` 이 비므로 여기도 안 걸린다.
+        if _hidden and not _prop_cut and _shot != "insert":
+            frame += "\n" + FACE_OFF.format(
+                names=", ".join(EN.get(w, w) for w in _hidden)).rstrip("\n")
         # 🔴 FRAME 도 장화를 전제한다 — 「Her LEGS and BOOTS are fully drawn」. 비가 없으면
         #    그 줄이 **없는 장화를 그리라는 말**이 된다(부부싸움 cut2-a: 맨발에 신발).
         #    부모가 주인공인 갈래는 위에서 이미 «SHOES» 로 바뀌었으니 여기 안 걸린다.
@@ -996,8 +1098,14 @@ def build(folder, only=None):
         if not _prop_cut:
             _on = cast_here(c, who)
             fs = {k: v for k, v in fs.items() if k in _on} or fs
-            who = list(fs)
-        subj = who[0]
+            who = list(fs)          # ← CAST·ROSTER 명단. 여기까지가 «누가 화면에 있나»
+            # 🔴 **표정표만 한 번 더 거른다** (2026-08-31 · ADR-0149). `who` 는 손대지
+            #    않는다 — 얼굴이 프레임 밖인 사람도 **그림 안에는 있다**(다리·그림자·어깨).
+            #    명단에서 빼면 「MILLI IS THE ONLY PERSON … no knee belonging to anyone
+            #    else」가 켜져서 그 다리를 금지한다. 없어져야 하는 건 얼굴 주문뿐이다.
+            #    `or fs` — 얼굴이 하나도 안 남으면 거르지 않는다(위 FACE_OFF 와 같은 조건).
+            fs = {k: v for k, v in fs.items() if k not in _hidden} or fs
+        subj = list(fs)[0]
         ends = "\n".join(f"· {EN.get(k, k)}: {v[2]}" for k, v in fs.items())
         starts = "\n".join(
             f"· {EN.get(k, k)}: {v[0]} — and in the clip this face will pass through: {v[1]}"

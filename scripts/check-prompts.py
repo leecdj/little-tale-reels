@@ -111,7 +111,8 @@ def main():
     #    낱말표(`scene-prompt._RAIN`, 의상 낱말을 **포함**한다)를 그대로 빌려야 한다.
     #    따로 두면 두 규칙이 같은 대본을 두 번 울고, P8 이 «생성기 결함»이 아니라
     #    «작가 결함»을 재보고한다 — 실측: 재고 9편에서 52건이 전부 그 중복이었다.
-    _RAIN_GEN = _sibling("scene-prompt.py")._RAIN
+    _SP = _sibling("scene-prompt.py")
+    _RAIN_GEN = _SP._RAIN
     propcast = {str(x).strip() for x in (meta.get("propCast") or [])}
     props_txt = str(meta.get("props") or "")
 
@@ -241,6 +242,37 @@ def main():
                            f"(「언제나 노란 우비·빨간 장화」)을 건다. 같은 프롬프트의 CAST "
                            f"서명은 「NO raincoat unless the scene actually has rain」이라 "
                            f"**프롬프트가 자기와 싸운다**(P2 의 거울상 · ADR-0145)")
+
+        # ── P9. 프롬프트가 «프레임 밖 얼굴»을 주문하나 ──────────────────
+        # 🔴 P8 ① 의 **거울상**이다 (2026-08-31 · ADR-0149). 저기는 「장면에 없는 배우를
+        #    프롬프트가 부른다」, 여기는 「장면이 **얼굴을 프레임 밖에 둔** 배우의 얼굴을
+        #    프롬프트가 주문한다」. 사람은 화면에 있다 — 벽 저쪽 다리와 그림자로 —
+        #    그래서 P8 이 안 운다. 실측(부부싸움 컷4): 장면이 「두 사람의 얼굴과 몸통은
+        #    벽 저쪽에 있다」인데 브리프가 「Draw EVERY face … the MOTHER: …」였고,
+        #    두 롤 다 어른이 아이 방 안에 섰다.
+        # 🔴 명단은 **브리프의 ROSTER 에서 읽는다** — 생성기의 `cast_here` 결과가 거기
+        #    그대로 박혀 있다(ADR-0145 ③). 여기서 명단을 다시 파생하면 두 판정이 갈리고,
+        #    한 사람만 넘겨 물으면 「그 사람 이름이 없는 부재 문장」이 전부 그에게 물려
+        #    **멀쩡한 브리프가 걸린다**(재고에서 실측으로 확인했다). 명단이 없는 브리프는
+        #    ADR-0145 이전 판이라 P5·P8 이 이미 잡는다 — 여기서는 건너뛴다.
+        for tag, txt in briefs:
+            m = re.search(r"ARE EXACTLY: (.+?) — and NOBODY ELSE", txt)
+            if not m:
+                continue
+            _ko = {v: k for k, v in _SP.EN.items()}
+            roster = [_ko[x.strip()] for x in m.group(1).split(",") if x.strip() in _ko]
+            seen = _SP.face_here(c, roster) if roster else []
+            gone = [w for w in roster if w not in seen] if seen else []
+            demand = [w for w in gone
+                      if re.search(r"(?m)^\u00b7 *" + re.escape(_SP.EN[w]) + r":", txt)]
+            if demand:
+                err.append(f"P9 컷{n} {tag} 그림 — 장면이 얼굴을 프레임 밖에 둔 배우의 "
+                           f"표정을 프롬프트가 주문한다: {demand}. 그 사람은 명단에 "
+                           f"남아야 하지만(다리·그림자가 그림의 요점이다) **얼굴 줄은 "
+                           f"나가면 안 된다** — 모델은 그 모순을 «얼굴을 그리는» 쪽으로 "
+                           f"푼다(부부싸움 컷4 실측 2롤). "
+                           f"`python3 scripts/scene-prompt.py {folder}` 로 다시 조립해라 "
+                           f"(ADR-0149)")
 
         # ── P6. 표정이 부위 상태로 쓰였나 ───────────────────────────────
         # 🔴 삽질방지 ⑩ — 감정 이름을 주면 모델이 미소로 그린다. 「pretending to be brave」가
