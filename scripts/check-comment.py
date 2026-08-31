@@ -170,6 +170,86 @@ def _a7_required(name: str) -> bool:
     return not m or m.group(1) >= A7_DATE
 
 
+# ── Q · 착지 질문 (2026-08-31 · ADR-0144) ─────────────────────────────────────
+# 캡션은 두 갈래로 닫고 있었다 —「그냥 또 읽어주시나요, 짚어가며 가르치시나요?」.
+# 갈림을 우리가 만들어 주면 부모가 고를 수는 있어도 자기 말을 꺼낼 자리가 좁다.
+# 맘카페에는 **이미 갈려 있는 질문**이 있고, 그걸 가져온 근거가 caption-question.json 이다.
+Q_DATE = "2026-08-31"
+
+
+def _q_required(name: str) -> bool:
+    """🔴 `_a7_required` 와 **반대로** 판정한다 — 날짜가 없으면 «면제»다.
+
+    A7 은 캡션 본문만 보면 되지만 Q1 은 **옆에 파일이 있어야** 성립하고, 그 파일은
+    파이프라인(`mine-questions.py`)만 만든다. 날짜 없는 표본·임시 폴더까지 조르면
+    정상 폴더가 반려된다. 실제 편은 전부 `YYYY-MM-DD-` 로 시작하므로 손실이 없다.
+    """
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
+    return bool(m) and m.group(1) >= Q_DATE
+
+
+def _last_question(hook: str) -> str:
+    """훅부의 **마지막 질문 줄**. 착지가 거기다."""
+    qs = [l.strip() for l in hook.splitlines() if "?" in l]
+    return qs[-1] if qs else ""
+
+
+def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """착지 질문이 «맘카페 실측 단일 열린 질문»인가 (ADR-0144)."""
+    err: list[str] = []
+    warn: list[str] = []
+    name = os.path.basename(folder.rstrip("/"))
+    if not _q_required(name):
+        return (err, warn)
+
+    hook = SEPARATOR.split(text.strip(), maxsplit=1)[0].strip()
+    qline = _last_question(hook)
+
+    # Q3 — 갈림 꼴 금지. 🔴 `CHOICE` 를 **극성만 뒤집어** 쓴다: 첫 댓글에서는 «있어야»
+    #      하던 것이(B5 보기) 캡션 착지에서는 «없어야» 한다. 정규식을 새로 짜지 않는다 —
+    #      「A하시나요, B하시나요」를 알아보는 자는 이미 실측으로 넷까지 늘려 놨다.
+    if qline and CHOICE.search(qline):
+        err.append("Q3 착지 질문이 아직 «두 갈래»다 — 갈림을 우리가 만들지 않는다. "
+                   "맘카페에서 이미 갈리는 질문 하나로 닫는다 (ADR-0144). "
+                   f"«{qline[:36]}»")
+
+    p = os.path.join(folder, "caption-question.json")
+    if not os.path.exists(p):
+        err.append("Q1 caption-question.json 이 없다 — 착지 질문의 근거가 없다. "
+                   "`python3 scripts/mine-questions.py <편폴더>` 로 후보를 뽑고 "
+                   "`--adopt` 로 기록한다 (ADR-0144)")
+        return (err, warn)
+    try:
+        d = json.loads(open(p, encoding="utf-8").read())
+    except (OSError, ValueError) as e:
+        err.append(f"Q1 caption-question.json 을 읽을 수 없다 — {e}")
+        return (err, warn)
+
+    chosen = d.get("chosen")
+    if not chosen or not chosen.get("line"):
+        err.append("Q1 caption-question.json 의 `chosen` 이 비었다 — 후보만 뽑고 "
+                   "고르지 않았다. `--adopt <번호> --line \"<그 줄>\"`")
+        return (err, warn)
+
+    line = str(chosen["line"]).strip()
+    # 🔴 부분 문자열로 보면 「?」 같은 조각도 통과한다 (2026-08-31 실측 — `--adopt` 쪽에서
+    #    같은 구멍을 확인했다). 착지 질문 «줄»과 문자 그대로 같아야 한다.
+    if line != qline:
+        err.append(f"Q1 `chosen.line` 이 캡션의 착지 질문 줄과 다르다 — 캡션을 고치고 "
+                   f"근거를 안 고쳤다. 근거: «{line[:36]}» / 캡션: «{qline[:36]}» "
+                   f"(`mine-questions.py <편폴더> --adopt <번호> --line \"<그 줄>\"`)")
+
+    if chosen.get("index") is None:
+        why = chosen.get("offCorpus") or "이유 없음"
+        warn.append(f"Q1 후보 밖에서 쓴 질문이다 ({why}) — 통과시키되 기록으로 남긴다. "
+                    f"자주 뜨면 채굴 쪽(키워드·점수)이 편을 못 따라가고 있다는 뜻이다")
+
+    if line and not any(m in line for m in ("어떻게", "언제", "어디까지", "어떤", "무엇", "뭘")):
+        warn.append(f"Q2 착지 질문이 열린형이 아니다 — 「어떻게/언제」로 물어야 답이 "
+                    f"「네」로 안 닫힌다. «{line[:36]}»")
+    return (err, warn)
+
+
 def _latin_authors(cite_inner: str) -> list[str]:
     """출처 표기에서 저자로 볼 만한 라틴 토큰만 뽑는다 (저널명·연도는 뒤에 오므로 앞부분만)."""
     head = re.split(r"[,，]", cite_inner)[0]
@@ -359,14 +439,17 @@ def check_caption(text: str, kind: str, name: str = "",
                 f"A2 캡션 훅부가 {len(paras)}덩어리 — 첫 댓글이 폐지됐으니(ADR-0087) "
                 f"고백은 캡션이 진다. «장면 → 실토 → (연구) → 질문»을 빈 줄로 나눠 놓는다")
 
-        # 물음표 1~2개 — 「묻는」 것만 센다 (따옴표 안의 인용은 장면이다)
+        # 물음표 — 「묻는」 것만 센다 (따옴표 안의 인용은 장면이다)
+        # 🔴 2026-08-31 (ADR-0144): 착지가 **단일 열린 질문**이 되면서 1~2개 → 1개다.
+        #    옛 편·날짜 없는 표본은 그대로 1~2개로 본다 (소급 면제).
         n_ask = _asking_marks(hook)
+        cap_ask = 1 if _q_required(name) else 2
         if n_ask == 0:
             err.append("A2 캡션이 질문으로 착지하지 않는다 — 훅부는 "
-                       "「부모님들은 ~하시나요, ~하시나요?」로 닫는다 (물음표 1~2개)")
-        elif n_ask > 2:
-            err.append(f"A2 묻는 물음표가 {n_ask}개 — 1~2개다. 묻는 게 셋이면 "
-                       f"어디에 답할지 몰라서 아무도 답을 안 단다")
+                       "「부모님들은 ~ 어떻게 하세요?」로 닫는다")
+        elif n_ask > cap_ask:
+            err.append(f"A2 묻는 물음표가 {n_ask}개 — {cap_ask}개다. "
+                       f"묻는 게 둘이면 어디에 답할지 몰라서 아무도 답을 안 단다")
 
         # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
         if len(parts) < 2:
@@ -694,6 +777,9 @@ def main() -> int:
             e2, w2 = check_caption_research(_cap, d)
             e += e2
             w += w2
+            e3, w3 = check_caption_question(_cap, d)
+            e += e3
+            w += w3
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
             # 🔴 **중복 검사가 조용히 죽는 걸 막는다** (2026-08-27 · ADR-0087).

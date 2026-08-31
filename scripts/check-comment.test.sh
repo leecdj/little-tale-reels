@@ -76,5 +76,13 @@ run fail "A6 팔로우 한 줄이 없다"             "$FIX/fail-팔로우없음
 #    이미읽고있어요4 — 문장은 전부 달랐다). 겹침은 «표현»의 문제고 서지는 표현이 아니다.
 run pass - "$FIX/cite-편ㄱ" "$FIX/cite-편ㄴ"
 
+echo "── 착지 질문 근거 (ADR-0144 · Q_DATE 2026-08-31)"
+run pass - "$FIX/2026-09-01-pass-질문근거있음"
+run pass - "$FIX/2026-09-01-pass-탈출구"
+run fail "Q1 caption-question.json 이 없다" "$FIX/2026-09-01-fail-근거없음"
+run fail "Q3 착지 질문이 아직 «두 갈래»다" "$FIX/2026-09-01-fail-두갈래"
+# 🔴 소급 면제 — 날짜 없는 옛 표본은 Q 규칙을 안 받는다. 이게 깨지면 기존 편이 전부 반려된다.
+run pass - "$FIX/pass-고백캡션"
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]

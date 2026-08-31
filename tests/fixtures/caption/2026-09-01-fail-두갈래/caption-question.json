@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "keywords": ["한글"],
+  "corpus": {"root": ".", "files": 1, "rows": 7, "kept": 1,
+   "dropped": {"context": 0, "ad": 0, "age": 0, "closed": 0, "clinical": 0}},
+  "collected": false,
+  "candidates": [{"text": "6세 한글공부 다들 어떻게 하고 계신지 궁금해서요", "source": "cafe",
+   "file": "data/naver/x.json", "score": 9, "why": ["열린형+3", "또래비교+2", "cafe+2", "키워드2+2"],
+   "repeat": 2}],
+  "chosen": {"index": 0, "line": "부모님들은 그냥 또 읽어주시나요, 짚어가며 가르치시나요? 🥹"}
+}
