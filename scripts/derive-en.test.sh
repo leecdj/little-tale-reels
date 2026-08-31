@@ -8,7 +8,14 @@ t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 �
 # 한글 슬러그로 만든다 — 이 레포는 편 폴더가 전부 한글이다 (CLAUDE.md §9)
 KO="$TMP/output/drafts/2026-01-01-테스트편"
 mkdir -p "$KO/scenes" "$KO/clips"
-: > "$KO/scenes/cut0.png"; : > "$KO/clips/v-0.mp4"
+# 🔴 클립 파일 이름은 `_clip_path.py` 가 정한다 (ADR-0135) — 픽스처도 손으로 조립하지
+#    않는다. ①`cut{n}.mp4` 가 «새로 만드는» 이름이고 `v-{n}.mp4` 는 **재고 전용**이라
+#    새로 만들면 안 된다(그 파일 머리말). 이름을 물어서 쓰면 CLIP_NAMES 가 바뀌어도
+#    픽스처가 저절로 따라오고, `_clip_path.test.sh` ⑦(직접 조립 금지)과 같은 말을 한다.
+#    derive-en 은 clips/ 를 «통째로» 링크하고 지문만 뜨므로 이름 자체엔 안 걸린다.
+CLIP0="$(python3 -c "import sys; sys.path.insert(0, 'scripts'); from _clip_path import clip_names; print(clip_names(0)[0])")"
+[ -n "$CLIP0" ] || { echo "  ✗ _clip_path 에서 클립 이름을 못 받았다"; exit 1; }
+: > "$KO/scenes/cut0.png"; : > "$KO/clips/$CLIP0"
 printf 'bgm' > "$KO/bgm.mp3"; printf 'amb' > "$KO/ambience.mp3"
 # 🔴 F2 — emotion·pillar·refExtra 를 픽스처에도 넣는다. 브리프의 픽스처엔 이 셋이
 #    없어서 "한국어가 한 글자도 없다"가 아무것도 증명하지 못했다(실제 편은 27자 샜다).
