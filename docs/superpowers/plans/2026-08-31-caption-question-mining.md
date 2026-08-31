@@ -237,6 +237,8 @@ mkdir -p tests/fixtures/mine/편-storyboard있음 tests/fixtures/mine/편-storyb
 ```json
 [
   {"title": "6세 한글공부 다들 어떻게 하고 계신지 궁금해서요", "description": ""},
+  {"title": "5세 아이 그림책 어떻게 읽어주시나요", "description": ""},
+  {"title": "6세 아이 책 어떤 순서로 보여주시나요", "description": ""},
   {"title": "6세 한글 이렇게 알려줘도 되나요?", "description": ""},
   {"title": "아이 한글 언제부터 시작하셨어요?", "description": ""},
   {"title": "탈모약 진료 처방전 비용 이렇게 내는 게 맞나요?", "description": ""},
@@ -280,7 +282,7 @@ cp -R "$FIX/편-storyboard있음" "$TMP/2026-09-01-한글편"
 python3 scripts/mine-questions.py "$TMP/2026-09-01-한글편" --corpus-root "$CORPUS" >/dev/null 2>&1
 Q="$TMP/2026-09-01-한글편/caption-question.json"
 [ -f "$Q" ] && ok "caption-question.json 이 생겼다" || ng "caption-question.json 이 없다"
-if J "['keywords']" "$Q" | grep -q "한글"; then ok "storyboard 에서 «한글» 을 뽑았다"
+if J "['keywords']" "$Q" | grep -q "글자"; then ok "storyboard 에서 «글자» 를 뽑았다"
 else ng "storyboard 키워드 실패: $(J "['keywords']" "$Q")"; fi
 
 cp -R "$FIX/편-storyboard없음" "$TMP/2026-09-01-퇴근편"
@@ -382,9 +384,12 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _parent_questions import age_out_of_range, in_context, is_ad, TOPICS  # noqa: E402
+from _parent_questions import (                                          # noqa: E402
+    age_out_of_range, in_context, is_ad, looks_like_question, TOPICS,
+)
 
 TOP_N = 5
 MIN_CANDIDATES = 3          # 이보다 적으면 «부족»
@@ -406,9 +411,15 @@ SRC_WEIGHT = {"cafe": 2, "kin": 1, "blog": 0}
 # 조사·어미는 **한 번만** 벗긴다. 형태소 분석기를 쓰지 않는다(새 의존성 없음).
 JOSA = ("에서", "으로", "에게", "까지", "부터", "이나", "라도", "해요", "했어요",
         "하다", "은", "는", "이", "가", "을", "를", "에", "로", "도", "의", "와", "과", "만")
+# 🔴 활용 어미로 끝나는 토큰은 검색어가 못 된다 — 「읽어주나요」·「있었어요」·「지어낸다」.
+#    안 버리면 **길다는 이유로 명사를 밀어내고** 상위를 차지한다.
+TAIL = ("요", "다", "죠", "까", "며", "고", "서", "면", "는", "은")
 # 코퍼스 전체가 육아라 이 말들은 변별력이 없다 — 검색어로 쓰면 전부가 걸린다.
+# 🔴 부사·연결어도 버린다. 「어떻게」는 **열린형 표지로는 신호**지만 «검색어»로는 노이즈다 —
+#    코퍼스 절반에 들어 있어서 `hits` 점수를 통째로 부풀린다. 역할이 다르면 취급도 다르다.
 STOP = {"아이", "아기", "엄마", "아빠", "우리", "그냥", "정말", "오늘", "어제", "이제",
-        "때문", "사람", "생각", "이야기", "리틀테일", "육아", "부모"}
+        "때문", "사람", "생각", "이야기", "리틀테일", "육아", "부모",
+        "어떻게", "아니라", "아직", "다시", "너무", "자꾸", "계속", "진짜"}
 MARKUP = ("[[", "]]", "==")
 
 
@@ -463,10 +474,13 @@ def keywords(folder: str) -> list[str]:
             if len(w) > 2 and w.endswith(j):
                 w = w[: -len(j)]
                 break
-        if len(w) >= 2 and w not in STOP:
-            words.append(w)
-    # 긴 것부터 — 「한글떼기」가 「한글」보다 좁아서 먼저 걸려야 한다
-    return sorted(set(words), key=lambda x: (-len(x), x))[:6]
+        if len(w) < 2 or w in STOP or w.endswith(TAIL):
+            continue
+        words.append(w)
+    # 🔴 **빈도 먼저, 길이 나중.** 여러 칸(title·insight·concept·ask)에 거듭 나온 말이
+    #    그 편의 주제다. 길이만 보면 활용형이 명사를 이긴다(그래서 TAIL 로 한 번 걸렀다).
+    freq = Counter(words)
+    return sorted(freq, key=lambda x: (-freq[x], -len(x), x))[:6]
 
 
 def expand(kws: list[str]) -> list[str]:
@@ -507,7 +521,8 @@ def mine(folder: str, root: str) -> dict:
     kws = keywords(folder)
     search = expand(kws)
     files = sorted(glob.glob(os.path.join(root, "data", "naver", "*.json")))
-    dropped = {"context": 0, "ad": 0, "age": 0, "closed": 0, "clinical": 0, "length": 0}
+    dropped = {"context": 0, "ad": 0, "age": 0, "closed": 0, "clinical": 0,
+               "length": 0, "notq": 0}
     rows, seen, where = [], {}, {}
     n_rows = 0
     for p in files:
@@ -525,6 +540,11 @@ def mine(folder: str, root: str) -> dict:
                 n_rows += 1
                 if not (6 <= len(t) <= 60):
                     dropped["length"] += 1; continue
+                # 🔴 «질문처럼 생겼나». 지식iN 은 건너뛴다 — 구조적으로 전부 질문인데
+                #    제목이 「…는데요」 사연형이라 어미 검사가 진짜 질문을 버린다.
+                #    `rank-questions.py` 의 `always_question` 예외와 같은 자리다(실측).
+                if src != "kin" and not looks_like_question(t):
+                    dropped["notq"] += 1; continue
                 if not in_context(t):
                     dropped["context"] += 1; continue
                 if is_ad(t):
@@ -573,6 +593,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--corpus-root", help="시험용 — 본 체크아웃 대신 이 경로를 읽는다")
+    # 🔴 여기서 미리 받는다. Task 3 이 수집 폴백을 넣을 때 **다시 추가하지 않는다** —
+    #    argparse 는 같은 플래그를 두 번 받으면 예외를 던진다.
+    ap.add_argument("--no-collect", action="store_true",
+                    help="후보가 부족해도 수집하지 않는다 (오프라인·시험용)")
     a = ap.parse_args()
 
     folder = a.folder.rstrip("/")
@@ -738,12 +762,8 @@ def collect(root: str, kws: list[str]) -> bool:
         out["collected"] = True
 ```
 
-`argparse` 에 더한다:
-
-```python
-    ap.add_argument("--no-collect", action="store_true",
-                    help="후보가 부족해도 수집하지 않는다 (오프라인·시험용)")
-```
+🔴 **`--no-collect` 는 Task 2 에서 이미 받았다. 다시 추가하지 않는다** — `argparse` 는
+같은 플래그를 두 번 받으면 `ArgumentError` 를 던진다. 여기서는 **쓰기만** 한다.
 
 - [ ] **Step 4: 시험을 돌린다**
 
