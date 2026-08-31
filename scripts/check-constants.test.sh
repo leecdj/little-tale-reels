@@ -187,18 +187,39 @@ fi
 #    «짝을 안 보고 지나가는 것»은 완벽하게 막는다. 다시 잰 뒤 여기 값을 갱신하면 통과한다.
 #
 # 한 줄 = `이름|선택자|속성|고정값|다시 재야 할 곳`
+# 🔴 **다시 잰 판** (2026-08-31). 아래 값은 «CSS 를 읽어서 옮겨 적은 것»이 아니라
+#    1080×1920 컨테이너에 실제 렌더해 `getBoundingClientRect()` 로 잰 것이다
+#    (폰트 로드 완료 후). 잰 값: 띠 y0~481 · 앞줄 59.4px · 본줄 119.34px ·
+#    연구 카드 top 528(=27.5%) · 자막 top 1524.9.
+#
+# 🔴 낡아 있던 것 넷을 여기서 고쳤다 — 넷 다 «선택자가 사라졌거나 값이 옮겨간» 자리다:
+#      · `.ttl.two`          — 없어졌다. 두 줄 제목은 이제 `.lead`+`.main` 구조와
+#                              `fitTitle()` 자동 축소가 맡는다(ADR-0129). 그래서 그 둘을 핀으로 건다.
+#      · `.frame.rc.ttl2`    — 없어졌다. 두 줄 제목이라고 카드를 내리지 않는다(제목이 줄어든다).
+#      · `TITLE_MAX_2`       — 짝으로 적혀 있었는데 **그 상수가 이제 없다.**
+#      · `CAP_WIDTH_MAX`     — 13.5 로 적혀 있었는데 실제는 27.0 이다.
+#
+# 🔴🔴 «제목 띠 여백» 핀 — **이 핀이 초록이라고 짝이 맞는다는 뜻은 아니다** (2026-08-31).
+#    핀은 «CSS 가 바뀌었나»만 본다. 지금 CSS(23.7cqw → 띠 아랫변 481px 실측)와
+#    `check-render.py TTL_BAND_BOTTOM(399)` 은 **안 맞는 채로 남아 있다** — 사용자 판단으로
+#    보류한 빚이고, 근거·선택지는 그 상수 옆에 적어 뒀다. 그 상수를 고치는 사람이
+#    여기 핀도 같이 본다.
 CSSPINS='
-자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(13.5) · check-render.py CAP_H1
-제목 띠 여백|.ttl|padding|19.4cqw 5cqw 3.4cqw|check-render.py TTL_Y(330)·TTL_SAFE_TOP(200)
-두 줄 제목 크기|.ttl.two|font-size|8cqw|check-storyboard.py TITLE_MAX_2(11) · check-render.py TTL_Y2_MAX(490)
-연구 카드 자리|.frame.rc .rcard|top|19.5%|check-render.py RC_Y 윗변(362)
-두 줄 제목일 때 카드|.frame.rc.ttl2 .rcard|top|26.5%|check-render.py RC_Y·RC_GAP_MIN
+자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
+제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
+제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
+제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
+연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
 연구 자막 자리|.frame.rc .cap|bottom|15%|check-render.py CAP_BOTTOM_RC(1611)
 리스트 판 자리|.lst|top|40%|check-render.py LST_Y(740~1265)
 '
 echo "▶ CSS ↔ 상수 계약 (한쪽을 바꾸면 짝을 다시 잰다)"
 CSSFILE=brand/reel-frame.css
-printf '%s\n' "$CSSPINS" | while IFS='|' read -r name sel prop want mate; do
+# 🔴 파이프가 아니라 **히어스트링**으로 돈다 (2026-08-31). 파이프로 넣으면 `while` 이
+#    서브셸에서 돌아 그 안의 `bad` 가 올린 FAIL 이 **부모로 안 돌아온다** — 그래서 이 절은
+#    ✗ 를 여러 줄 찍고도 종료 코드 0 으로 끝났다(§9 의 «조용히 통과»). 위 SPECS 루프는
+#    처음부터 `<<<` 를 쓰고 있었다 — 같은 파일 안에서 두 루프가 갈려 있었다.
+while IFS='|' read -r name sel prop want mate; do
   [ -n "${name:-}" ] || continue
   got="$(SEL="$sel" PROP="$prop" python3 - "$CSSFILE" <<'PYX'
 import os, re, sys
@@ -222,6 +243,6 @@ PYX
     bad "$name — $sel{$prop} 이 «$want» → «$got» 로 바뀌었다. 짝을 다시 재라: $mate"
     bad "   (다시 잰 뒤 check-constants.test.sh 의 CSSPINS 값을 «$got» 로 갱신한다)"
   fi
-done
+done <<< "$CSSPINS"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
