@@ -35,7 +35,7 @@
 |---|------|-----------|
 | ~~U2~~ | ✅ **확정 (2026-08-31 사용자)** — 두 줄: `Turning what's on your kid's mind into stories.` / `One insight every night.` (포지셔닝 → 약속) | 해제됨 |
 | ~~U3~~ | ✅ **확정 (2026-08-31 사용자)** — 밀리=**Millie** · 엄마=**Mom** · 아빠=**Dad**. 미국 영어 결정과 일관된다(mum 아님). | 해제됨 |
-| **U4** | 배역 3종 영어 보이스 (청음) | T11 · T13 |
+| ~~U4~~ | ✅ **확정 (2026-08-31 청음)** — child=**Leda** · parent=**Vindemiatrix** · teacher=**Erinome** | 해제됨 |
 | U1 | 영문 계정 핸들 · 프로필 링크 | T13 (자리표시자로 진행 가능) |
 
 **Phase 1(T1~T8)은 U1~U5 없이 전부 진행된다.** Phase 2 시작 전에 묻는다.
@@ -1077,7 +1077,7 @@ python3 scripts/check-harness.py
 
 # Phase 2 — 작문·파일럿
 
-> ✅ U2·U3 는 2026-08-31 에 확정됐다. **U4(영어 보이스 3종)만 남았고 T11·T13 을 막는다** — 청음이 필요하다.
+> ✅ U2·U3·U4 모두 2026-08-31 확정. **Phase 2 를 막는 사용자 결정은 없다.** U1(핸들·링크)만 남았고 그건 파일럿을 안 막는다(서명 한 줄이 자리표시자로 남는다).
 
 ### Task 8-b: 🔴 영문 자막 크기 — 게이트 상수를 언어별로 가른다 (T6 실측이 드러낸 것)
 
@@ -1211,7 +1211,7 @@ git commit -m "작가와 심판이 한국어를 아예 안 본다 — 영문 3�
 - Create: `brand/acting-map.en.json`
 - Modify: `scripts/gen-voice-onetake.py:73` (`SPEED`) · 페르소나 로드부
 
-**Blocked on:** U4 (배역 3종 영어 보이스)
+**Blocked on:** 없음 (U4 는 2026-08-31 확정 — child=Leda · parent=Vindemiatrix · teacher=Erinome)
 
 - [ ] **Step 1: 청음 후보를 굽는다** — 같은 문장 하나를 Gemini TTS 영어 보이스 여러 개로 굽고 사용자에게 **파일로 보낸다**(승인 게이트는 말로 설명하면 성립하지 않는다).
 - [ ] **Step 2: 확정된 보이스로 `brand/acting-map.en.json` 을 쓴다** — `personas` 를 **영어로** 쓴다. 🔴 한국어 스타일 프롬프트를 영어 TTS 에 주면 톤이 안 붙는다.
@@ -1287,7 +1287,7 @@ git commit -m "영어 음성 회귀를 첫 편에서 재서 넣는다"
 
 **Files:** `output/en/<슬러그>/` 일체
 
-**Blocked on:** U1 · U4 · Task 12 (U2·U3 확정 · Task 6 완료)
+**Blocked on:** U1(파일럿을 안 막음) · Task 12 (U2·U3·U4 확정 · Task 6 완료)
 
 **편 선정:** 🔴 **정지 그림 + 켄번즈 편**에서 고른다 (후보: `output/drafts/2026-08-25-잘크는신호`). Kling 클립 편은 한 줄이 5초를 못 넘어서, 첫 편에서 «번역 품질»과 «타이밍 초과» 두 문제를 동시에 만난다.
 
