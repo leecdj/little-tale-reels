@@ -10,7 +10,7 @@
 #    그래서 `imageio-ffmpeg`(정적 ffmpeg 를 통째로 담은 휠)로 받는다 — 7.0.2 정적 빌드가
 #    붙는 것을 이 저장소에서 실제로 확인했다.
 #
-# 🔴 심볼릭 링크가 핵심이다. 우리 스크립트들(`compose-reel.sh`·`ship-check.sh`·
+# 🔴 심볼릭 링크가 핵심이다. 우리 스크립트들(`compose-reel-v2.sh`·`ship-check.sh`·
 #    `analyze-reel.sh`)은 ffmpeg·ffprobe 를 **이름으로** 부른다. 휠 안에만 있으면
 #    「설치했는데 왜 안 되지」가 된다.
 #

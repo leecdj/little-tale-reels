@@ -19,6 +19,7 @@
   ③ 전수 검사 안전성 — `git ls-files` 를 그대로 루프에 쓰는 코드 (①의 원인)
   ④ 이름 계약 — «부르는데 정의가 없는» 이름 (파이썬 모듈 레벨 · 템플릿 JS)
   ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구 (양방향)
+  ⑥ 합성 경로 계약 — 대본을 굽는 체인이 «만들 때»와 «고칠 때» 한 벌인가 (③의 변종)
 
 무엇을 안 보나:
   · 산출물의 내용 — 그건 check-storyboard/check-render/check-slides 몫이다
@@ -46,7 +47,9 @@ CONTRACTS = [
         "why": "장면 그림 프롬프트. 2026-08-27 신설 — 대본을 고치고 scene-prompt.py 를 "
                "안 돌리면 **낡은 프롬프트로 굽는다**(P5 가 그걸 잡는다). 읽는 쪽이 둘인 "
                "이유는 관문(check-prompts.py)이 굽는 쪽과 같은 파일을 봐야 «굽기 전»이 "
-               "성립하기 때문이다.",
+               "성립하기 때문이다. 🔴 컷당 파일은 **둘**이다 — `cut{n}.prompt.txt`(끝)와 "
+               "`cut{n}-a.prompt.txt`(시작). 2026-08-31 까지 관문이 끝만 읽어서 굽는 것의 "
+               "절반이 무검사로 지나갔다(ADR-0145).",
     },
     {
         "art": "scenes/.cta-src",
@@ -787,6 +790,111 @@ def check_rule_contracts(root, fails, notes):
                          f"안 잰다**: " + ", ".join(f"{r}(:{ln})" for r, ln in sorted(gap.items())))
 
 
+# ══ ⑥ 합성 경로 계약 ═════════════════════════════════════════════════════
+# 🔴 2026-08-29 실측 (ADR-0138). `recompose-reel.sh` ⑦ 이 **v1**(`compose-reel.sh`)을
+#    부르고 있었다. 편은 전부 v2 로 굽는데(음성·전환음·연구 카드 입 모션·막대·썸네일 띠가
+#    v2 에만 있다) 텍스트 수정 루프만 v1 로 돌아갔고, 커버(`prepend-cover.sh`)는 그 체인에
+#    아예 없었다. 또읽어줘 컷9 는 `cuts[].clipTail` 로 클립 꼬리만 쓴다 — 시작 그림의
+#    «빨간 장화» 구간을 피하려고. 그 필드를 **아는 건 v2 뿐**이라, 글자만 고쳐 재합성을
+#    돌리면 v1 이 필드를 무시하고 장화 구간이 다시 화면에 나왔다.
+#    **스크립트는 성공으로 끝나고 아무도 안 터진다** — §9 ③ 「렌더가 아는 타입과 검사기가
+#    아는 타입이 갈려 검사기가 헛돌았다」와 같은 병이고, 이번엔 «렌더»가 둘이었다.
+#
+# 그래서 여기 **배선을 적는다**. 셋을 본다:
+#   ⓐ 대본을 굽는 합성기는 **하나**다 (둘이면 아는 필드 집합이 갈린다)
+#   ⓑ 체인을 부르는 자리가 **전부 같은 체인**을 부른다 (만들 때 ↔ 고칠 때)
+#   ⓒ «합성 때만» 효과가 있는 대본 필드를 담당 스크립트가 **실제로 읽는다**
+COMPOSE_CHAIN = {
+    # 대본(storyboard.json)을 굽는 체인 — 이 **순서 그대로** 불려야 한다
+    "steps": ["compose-reel-v2.sh", "prepend-cover.sh"],
+    # 체인을 부르는 자리. 하나라도 빠뜨리면 «만들 때»와 «고칠 때»의 산출물이 갈린다
+    "callers": ["scripts/recompose-reel.sh", ".claude/skills/make-reel/SKILL.md"],
+    # 🔴 **합성 «때만» 듣는 대본 필드.** 계약(check-storyboard)·렌더·픽셀 게이트는 이 값을
+    #    안 본다 — 그래서 합성기가 갈리면 지시가 «조용히» 무시된다. 새 필드를 심으면 여기
+    #    적어라. 안 적으면 다음 사람이 합성기를 바꿀 때 무엇이 사라지는지 알 길이 없다.
+    "fields": {
+        "clipTail":  "compose-reel-v2.sh",   # 클립 꼬리만 쓴다 (ADR-0129 · 이 사고의 필드)
+        "lineClip":  "compose-reel-v2.sh",   # 줄마다 되감을지 이어 붙일지 (ADR-0129)
+        "shiftY":    "compose-reel-v2.sh",   # 그 컷만 화면을 아래로 민다
+        "push":      "compose-reel-v2.sh",   # 정지처럼 보이는 클립에 느린 푸시인
+        "thumbBand": "compose-reel-v2.sh",   # 첫 0.4초 썸네일 띠
+        "sfx":       "compose-reel-v2.sh",   # 컷 전환음 (ADR-0117)
+        "coverSec":  "prepend-cover.sh",     # 커버 머리 몇 초 (ADR-0097)
+        "bgmFrom":   "prepend-cover.sh",     # 커버 밑 음악이 뜨는 자리
+    },
+}
+# 합성기를 «세는» 자리 — `scripts/compose-*.sh` 중 storyboard.json 을 읽는 것.
+# (`compose-silent-reel.sh` 는 cuts.json 을 읽는 **다른 포맷**이라 여기 안 걸린다 —
+#  무자막 편은 자막 0줄이라 storyboard 경로가 통째로 성립하지 않는다.)
+COMPOSER_PREFIX = "compose-"
+COMPOSER_INPUT = "storyboard.json"
+
+
+def _code_lines(path):
+    """주석이 아닌 줄만 «(줄번호, 내용)» 으로. 주석은 증거가 아니다 —
+    주석만 남고 코드가 사라지는 게 이 파일이 잡으려는 병이다(위 ① 참조)."""
+    try:
+        lines = open(path, encoding="utf-8", errors="ignore").read().split("\n")
+    except OSError:
+        return []
+    return [(i, l) for i, l in enumerate(lines, 1) if not l.lstrip().startswith("#")]
+
+
+def check_compose_chain(root, fails, notes):
+    sdir = os.path.join(root, "scripts")
+    steps = COMPOSE_CHAIN["steps"]
+
+    # ⓐ 대본을 굽는 합성기는 하나다
+    live = []
+    for f in sorted(os.listdir(sdir)):
+        if not f.startswith(COMPOSER_PREFIX) or not f.endswith(".sh") or f.endswith(".test.sh"):
+            continue
+        if any(COMPOSER_INPUT in l for _, l in _code_lines(os.path.join(sdir, f))):
+            live.append(f)
+    want = [s for s in steps if s.startswith(COMPOSER_PREFIX)]
+    if live != want:
+        fails.append(f"C6 🔴 대본을 굽는 합성기가 {live} 다 — 표(COMPOSE_CHAIN)가 아는 건 "
+                     f"{want}. 둘 이상이면 **아는 필드 집합이 갈린다**: 한쪽만 아는 필드는 "
+                     f"다른 쪽이 불릴 때 조용히 무시된다(2026-08-29 `clipTail`). 하나로 "
+                     f"모으든지, 어느 편이 어느 쪽으로 가는지 조건을 명시적으로 가르고 "
+                     f"이 표에 적어라")
+    else:
+        notes.append(f"  ✓ 대본 합성기 하나 — {', '.join(live)}")
+
+    # ⓑ 부르는 자리가 체인을 전부 부른다
+    for caller in COMPOSE_CHAIN["callers"]:
+        p = os.path.join(root, caller)
+        if not os.path.exists(p):
+            fails.append(f"C6 {caller} 이 없다 — 표(COMPOSE_CHAIN)를 고쳐라")
+            continue
+        body = _code_lines(p)
+        missing = [s for s in steps if not any(s in l for _, l in body)]
+        if missing:
+            fails.append(f"C6 🔴 {caller} 이 합성 체인의 {missing} 를 안 부른다. "
+                         f"«만들 때»와 «고칠 때»가 갈리면 산출물이 갈린다 — 실제로 났다: "
+                         f"재합성에 prepend-cover 가 없어서 글자를 한 번 고칠 때마다 "
+                         f"커버가 사라졌고(합성기가 reel.mp4 를 통째로 새로 쓴다) 아무도 "
+                         f"안 터졌다")
+        else:
+            notes.append(f"  ✓ {caller}  체인 {' → '.join(steps)}")
+
+    # ⓒ 합성 전용 필드를 담당 스크립트가 실제로 읽는다
+    dead = []
+    for field, owner in sorted(COMPOSE_CHAIN["fields"].items()):
+        p = os.path.join(sdir, owner)
+        if not os.path.exists(p) or not any(field in l for _, l in _code_lines(p)):
+            dead.append(f"{field}({owner})")
+    if dead:
+        fails.append(f"C6 🔴 합성 전용 필드를 담당 스크립트가 **더 이상 안 읽는다**: "
+                     f"{', '.join(dead)}. 대본에 그 필드를 적어도 아무 일도 안 일어난다 — "
+                     f"게이트는 전부 통과하고 화면만 틀리다(`prepend-cover.sh` 의 "
+                     f"`coverSec` 이 정확히 그랬다: 대본에 적어도 0.4 가 박혀 있었다). "
+                     f"읽든지, 표(COMPOSE_CHAIN)에서 지워라")
+    else:
+        notes.append(f"  ✓ 합성 전용 필드 {len(COMPOSE_CHAIN['fields'])}개 전부 읽힌다 — "
+                     f"{', '.join(sorted(COMPOSE_CHAIN['fields']))}")
+
+
 def main():
     root = repo_root()
     fails, notes = [], []
@@ -812,6 +920,8 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구")
     check_rule_contracts(root, fails, notes)
+    print("▶ ⑥ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
+    check_compose_chain(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")
