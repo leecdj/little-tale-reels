@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """한국어 표. 🔴 값은 전부 «지금 돌고 있는 것»에서 그대로 옮긴다 — 회귀 0."""
+import importlib.util
+import os
 import re
 
 NAME = "ko"
@@ -9,10 +11,19 @@ NAME = "ko"
 CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
 CAP_WIDTH_MAX = 27.0
 VOICE_SPEED = 1.25
-SPEECH_CAL = {                  # SPEED: (기울기, 상수항) — 실측 회귀
-    1.3: (0.1097, 0.2914),      # 2026-08-23 · 46줄 · 평균오차 0.26초
-    1.6: (0.0799, 0.2550),      # 2026-08-25 재측정 · 44줄 · 평균오차 0.20초 · 최대 0.84초
-}
+# 🔴 **회귀 숫자는 이 파일에 없다** (2026-08-31 병합 · ADR-0132).
+#    `scripts/speech-rate.py` 의 `BY_SPEED` 가 «자막 폭 → 낭독 초»의 **유일한 원장**이다 —
+#    같은 표를 `plan-clips.py` 도 읽으므로 사본을 만들면 갈린다 (CLAUDE.md §5).
+#    여기 옛 사본({1.3, 1.6})은 그 원장이 «옛 SPEECH_CAL 그대로»라고 적고 이미 품고 있고,
+#    원장엔 지금 쓰는 1.25 의 실측(n=48 · 평균오차 0.137초)까지 있다.
+#    🔴 그러니 이 이름이 하는 일은 **언어 갈래 하나**다: ko 는 원장을 그대로 가리키고,
+#       en 은 `{}` 라 `check-storyboard.speech_ab()` 가 큰 소리로 죽는다 (절대룰 7).
+#    새 속도를 재면 **원장에** 줄을 넣는다 — 여기가 아니다.
+_sr_spec = importlib.util.spec_from_file_location(
+    "_speech_rate", os.path.join(os.path.dirname(os.path.abspath(__file__)), "speech-rate.py"))
+_sr = importlib.util.module_from_spec(_sr_spec)
+_sr_spec.loader.exec_module(_sr)
+SPEECH_CAL = _sr.BY_SPEED       # 실효속도: (기울기, 상수항) — 사본이 아니라 원장 그 자체
 # 🔴 아래 셋도 `CAP_WIDTH_MAX` 와 **같은 성격**이다 — 한국어 화면에서 픽셀로 잰 값이라
 #    라틴 자면(Quicksand)에서는 다시 재야 한다. 그래서 en 표에서는 `None` 이고,
 #    소비 지점(`check-storyboard.measured()`)이 큰 소리로 죽는다.

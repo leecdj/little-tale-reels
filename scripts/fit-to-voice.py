@@ -37,12 +37,21 @@ import os
 import subprocess
 import sys
 
+# 🔴 클립 파일 이름을 고르는 자리 — `_clip_path.py`(ADR-0135) 하나로 접는다
+#    (2026-08-29 · 리뷰 「fold-in, now possible」). 그 파일이 병합되기 전엔 여기가
+#    독립적으로 `cut{n}.mp4`/`cut{n}.raw.mp4` 두 이름만 인라인으로 찾았다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _clip_path import clip_path  # noqa: E402
+
 # 줄 사이 숨 — 이게 없으면 다음 자막이 말 끝에 붙어 급하게 들린다.
 # 🔴 0.15 → 0.12 (2026-08-25 사용자 확정 · ADR-0054). 26줄짜리 편에서 0.78초가 나온다.
 #    고른 이유가 «길이가 모자라서»가 아니다 — 아래 「숨은 먼저 내준다」가 **이미 이 파일에
 #    쓰여 있던 우선순위**고, 벤치마크 8편이 우리보다 빨랐다는 실측과 방향이 같다.
-# 🔴 이 값을 고치면 **네 곳이 같이** 움직인다: 여기 · gen-voice-onetake.py ·
-#    compose-reel-v2.sh · ship-check.sh. 한쪽만 고치면 검사가 거짓말한다.
+# 🔴 이 값을 고치면 **세 곳이 같이** 움직인다: 여기 · gen-voice-onetake.py · ship-check.sh.
+#    한쪽만 고치면 검사가 거짓말한다.
+# 🔴 `compose-reel-v2.sh` 는 2026-08-28 부터 이 값을 **사본으로 안 든다** — 줄 자리를
+#    `slot_seconds()` 로 물어보거나 `cuts[].voSec` 을 그대로 쓴다(ADR-0132). 사본이
+#    다시 생기면 `check-constants.test.sh` 가 잡는다.
 GAP = 0.12
 # 🔴 **쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다** (2026-08-24 · ADR-0057).
 #    `gen-voice-onetake.py` 가 `voice/.gaps.json` 에 줄별 실측 간격을 남긴다.
@@ -82,6 +91,47 @@ def lines_of(cut):
     return [vo] if vo else []
 
 
+def gaps_of(folder):
+    """줄별 실측 쉼 (ADR-0057). 파일이 없으면(아직 안 구웠으면) 빈 표로 조용히
+    상수 GAP 에 떨어진다 — 정상 동작이다.
+
+    🔴 **파일이 있는데 못 읽으면 조용히 넘어가지 않는다** (2026-08-28).
+       CLAUDE.md §9 가 이름 붙인 사고(①)가 바로 이 자리였다 — 쓰는 쪽이 사라져
+       읽는 쪽이 예외를 먹고 상수로 떨어졌는데 아무도 몰랐다. 깨진 원장은 삼키지
+       않는다: 파일이 있는데 파싱이 안 되면 stderr 에 적는다. 안 그러면 컷 길이가
+       **말없이** 바뀐다."""
+    p = os.path.join(folder, "voice", ".gaps.json")
+    if not os.path.exists(p):
+        return {}
+    try:
+        return json.loads(open(p, encoding="utf-8").read())
+    except Exception as e:
+        print(f"   🔴 {p} 를 못 읽었습니다({e}) — 이 컷들의 쉼이 전부 상수 GAP={GAP}로 "
+              f"떨어집니다. 원장이 깨졌다면 고치고 다시 돌리세요", file=sys.stderr)
+        return {}
+
+
+def slot_seconds(folder, n, i, gaps=None):
+    """컷 `n` 의 `i` 번째 줄이 화면에 머무는 초.
+
+    🔴 **이 함수가 «줄 자리»의 유일한 원본이다** (2026-08-28 · ADR-0132).
+       전에는 여기와 `compose-reel-v2.sh` 가 각각 계산했는데 식이 갈려 있었다 —
+       여기는 `.gaps.json` 의 줄별 실측 쉼(0.04~0.18)과 MIN_SLOT 을 쓰고 클립이
+       짧으면 숨을 줄였는데(squeeze), 합성은 상수 0.12 만 더했다. 컷 하나가 그만큼
+       어긋나고, 필요한 초에 딱 맞춰 구운 클립에서는 그 차이가 **잘려 나간다**.
+       계산은 한 곳에 둔다.
+
+    음성 파일이 없으면 `None` 을 돌려준다 — 부르는 쪽이 «옆 줄 평균»으로 채운다."""
+    if gaps is None:
+        gaps = gaps_of(folder)
+    p = os.path.join(folder, "voice", f"v-{n}-{i}.mp3")
+    if not os.path.exists(p):
+        return None
+    g = gaps.get(f"{n}-{i}")
+    g = GAP if g is None else min(GAP_MAX, max(GAP_MIN, float(g)))
+    return round(max(MIN_SLOT, dur(p) + g), 2)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -95,23 +145,15 @@ def main():
 
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
     squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
-    try:
-        _gaps = json.loads(open(os.path.join(a.folder, "voice", ".gaps.json"),
-                               encoding="utf-8").read())
-    except Exception:
-        _gaps = {}                      # 없으면 옛 동작(상수 GAP)
+    _gaps = gaps_of(a.folder)
     for c in d.get("cuts", []):
         ls = lines_of(c)
         slots = []
         for i, _ in enumerate(ls):
-            p = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
-            if not os.path.exists(p):
+            s = slot_seconds(a.folder, c["n"], i, _gaps)
+            if s is None:
                 missing.append(f"{c['n']}-{i}")
-                slots.append(None)
-            else:
-                _g = _gaps.get(f"{c['n']}-{i}")
-                _g = GAP if _g is None else min(GAP_MAX, max(GAP_MIN, float(_g)))
-                slots.append(round(max(MIN_SLOT, dur(p) + _g), 2))
+            slots.append(s)
         # 음성이 없는 줄은 **남은 자리를 나눠 갖는다** — 0 으로 두면 자막이 안 보인다.
         known = [s for s in slots if s is not None]
         fill = round(max(MIN_SLOT, sum(known) / max(1, len(known))), 2) if known else 2.0
@@ -126,17 +168,47 @@ def main():
         #    잘린 컷5 는 3.62초인데 여기서 3.73초를 잡아 합성이 하드 실패했다.
         #    두 규칙 다 옳은데 서로를 몰랐다(규칙 ⑰: 전제가 바뀌면 규칙을 같이 본다).
         #    👉 줄 사이 숨(GAP)은 «있으면 좋은 것»이라 먼저 내준다. 말 자체는 못 줄인다.
-        clip = os.path.join(a.folder, "clips", f"v-{c['n']}.mp4")
-        avail_real = dur(clip) - float(c.get("clipFrom") or 0) if os.path.exists(clip) else None
+        # 🔴 이름이 틀려 있었다 (2026-08-28) — 굽는 쪽은 `cut{n}.raw.mp4`, 합성은
+        #    `cut{n}.mp4` 다. `v-{n}.mp4` 는 재고 전용이라 쓰는 쪽이 없었지만, 읽는
+        #    쪽으로는 살아 있다(2026-08-27 이전 11편이 그 이름뿐이다).
+        # 🔴 `scripts/_clip_path.py`(ADR-0135)가 병합됐다 — 이 판단(어느 이름이 진짜
+        #    클립인가)을 **여기서 다시 내리지 않는다.** 이제 `clip_path()` 하나로 접는다
+        #    (2026-08-29 · fold-in). 세 이름(`cut{n}.mp4` → `.raw.mp4` → `v-{n}.mp4`)
+        #    전부를 그 모듈이 우선순위대로 찾는다.
+        clip = clip_path(a.folder, c["n"])
+        avail_real = dur(clip) - float(c.get("clipFrom") or 0) if clip else None
+        # 이번 판단으로 새로 정한다 — 스퀴즈가 더는 안 걸리면 옛 배율·원본이 안 남는다.
+        c.pop("voSqueeze", None)
+        c.pop("voRaw", None)
         if avail_real and after > avail_real:
             bare = sum(dur(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3"))
                        for i in range(len(ls))
                        if os.path.exists(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")))
             if bare and bare <= avail_real:
                 k = avail_real / after
+                # 🔴 배율(voSqueeze) **과 함께 스퀴즈 전 원본 슬롯(voRaw)도** 적어 둔다
+                #    (2026-08-29 · Important 2 스퀴즈 교착 해소 + 재검토로 드러난 2차
+                #    버그를 같이 막는다). 처음엔 voSqueeze 만 적었다 — `plan-clips.py`
+                #    가 재측정값에 이 배율을 곱해 «voSec 이 됐어야 할 값」을 만들고
+                #    그걸 voSec 과 tol=0.05초로 비교했다. 문제: **tol 도 배율만큼 같이
+                #    늘어난다** — raw 기준으로는 0.05/voSqueeze 초까지 눈감아 준다.
+                #    세게 스퀴즈할수록(voSqueeze 가 작을수록) 사각이 커진다. 실측:
+                #    거의 무음인 필러 줄 3개(0.1초, MIN_SLOT=0.9 로 바닥)를 1초 클립에
+                #    스퀴즈하면 voSqueeze≈0.37 인데, 그중 한 줄이 0.1초 무음 → 0.85초
+                #    실제 음성으로(fit-to-voice 를 건너뛰고) 재녹음돼도 raw 차 0.07초가
+                #    배율을 곱한 뒤엔 0.03초로 졸아들어 tol 을 통과했다 — «신선하다»고
+                #    속아 넘어간 것이다. 그래서 이제 plan-clips 는 **raw(voRaw) 대
+                #    raw(재측정)를 고정 tol 로** 비교하고(스퀴즈 배율과 무관하게 항상
+                #    0.05초), voSqueeze 는 그 비교를 통과한 뒤 «voSec 이 이래야 한다»를
+                #    복원하는 용도로만 쓴다.
+                #    ⚠️ voRaw 를 voSqueeze 옆의 «중복 필드»로 보고 지우면 이 사각이
+                #    돌아온다 — 하나는 낡음 판정(원본), 하나는 voSec 복원(배율)이라
+                #    역할이 다르다.
+                c["voRaw"] = [round(s, 2) for s in slots]
                 slots = [round(s * k, 2) for s in slots]
                 after = round(sum(slots), 2)
                 squeezed.append((c["n"], avail_real))
+                c["voSqueeze"] = round(k, 6)
             else:
                 too_short.append((c["n"], avail_real, round(bare, 2)))
 

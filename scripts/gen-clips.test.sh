@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# gen-clips.sh 동작 검증 (실행 기반) — 2026-08-28 · Task 5 (ADR-0132).
+#
+# 무엇을 잡나:
+#   ① 계획이 없거나 낡았거나 실측(measured)이 아니면 굽지 않는다 (크레딧 0)
+#   ② 계획이 신선하면 «그림 없음» 까지는 간다 — 계획 검사가 원인으로 잘못 잡히면 안 된다
+#   ③ 컷마다 계획의 dur 를 그대로 `--duration` 에 넘긴다 (하드코딩 5 가 아니다)
+#   ④ 구운 실물 길이가 계획과 0.2초 넘게 갈리면 그 자리에서 실패한다
+#
+# 🔴 크레딧 0원으로 돈다 — 잔액이 0.23이라 실burn은 실패할 뿐더러 시도하지도 않는다.
+#    진짜 Higgsfield 를 부르는 자리는 스크립트 안에 `account status` 하나뿐이고
+#    (읽기 전용·무료), `generate cost`·`generate create` 는 전부 **스텁 CLI**로
+#    갈아 끼운다(`HIGGSFIELD_BIN` 이 이미 그 자리를 지원한다). 클립 다운로드도
+#    **로컬 HTTP 서버**(ffmpeg 로 미리 구운 더미 mp4)를 쓴다 — 외부 네트워크·
+#    크레딧이 전혀 안 나간다. 포트는 0(OS 가 배정)으로 고정 이름을 피한다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$(pwd)"
+FAIL=0
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/lt-genclips-test-$$-XXXXXX")"
+HPID=""
+cleanup() { [ -n "$HPID" ] && kill "$HPID" 2>/dev/null; rm -rf "$TMP"; }
+trap cleanup EXIT
+
+t()  { if printf '%s' "$2" | grep -qE -- "$3"; then echo "  ✓ $1"
+       else echo "  ✗ $1 — 기대 '/$3/' · 받음:"; printf '%s\n' "$2" | sed 's/^/      /'; FAIL=1; fi; }
+tn() { if printf '%s' "$2" | grep -qE -- "$3"; then echo "  ✗ $1 — 있으면 안 되는 게 있다: $3"; FAIL=1
+       else echo "  ✓ $1"; fi; }
+
+SRC="$(cat scripts/gen-clips.sh)"
+
+echo "── 셸 문법"
+OUT="$(bash -n scripts/gen-clips.sh 2>&1 && echo OK)"
+t "bash -n 통과" "$OUT" 'OK'
+
+echo "── 소스 계약"
+t  "clips/.clip-plan.json 를 쓴다 (이름이 .plan.json 이 아니다 — render-motion-card.sh 의 motion/.plan.json 과 겹치지 않게)" \
+   "$SRC" 'clips/\.clip-plan\.json'
+tn "옛 이름 clips/\.plan\.json 흔적이 없다"      "$SRC" 'clips/\.plan\.json[^-]'
+t  "plan-clips.py --check 로 계획을 요구한다"    "$SRC" 'plan-clips\.py" "\$DIR" --check'
+tn "--duration 5 가 코드로 쓰이지 않는다 (주석의 옛 이력 언급은 예외)" \
+   "$SRC" '\-\-duration 5 \-\-mode'
+t  "--duration \"\$SEC\" 로 계획의 초를 넘긴다"  "$SRC" '\-\-duration "\$SEC"'
+t  "길이 대조 허용치가 0.2초다"                  "$SRC" '> 0\.2'
+
+# ══ 픽스처 준비 — 실측(measured) 계획을 만든다 ══
+# 🔴 «fit-to-voice 없이도 voSec 만으로 된다」는 전제가 이제 틀렸다 (2026-08-29 · 최종
+#    리뷰 · Critical 1). voSec 만 있고 음성이 하나도 없으면 plan-clips.py 가 이제
+#    `MissingVoiceError` 로 하드 실패한다 — «측정」이라 부르려면 진짜 mp3 가 있어야
+#    한다. 그래서 여기 voSec 값(GAP=0.12 를 뺀 길이)에 맞춘 무음 더미 mp3 를
+#    깔아 **진짜로 측정**되게 한다(값 자체는 그대로 — 사다리 계산 기대값이 안 바뀐다).
+D1="$TMP/ep1"   # 1컷 · 필요 2.4초 → 사다리로 3초
+mkdir -p "$D1/clips" "$D1/scenes" "$D1/voice"
+cat > "$D1/storyboard.json" <<'JSON'
+{ "meta": { "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
+JSON
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D1/voice/v-0-0.mp3"
+
+D2="$TMP/ep2"   # 2컷 · 서로 다른 초 (3 · 6) — 컷마다 다른 값이 넘어가는지 보려고
+mkdir -p "$D2/clips" "$D2/scenes" "$D2/voice"
+cat > "$D2/storyboard.json" <<'JSON'
+{ "meta": { "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] },
+            { "n": 1, "kind": "scene", "sec": 5.6, "voSec": [3.0, 2.6], "vo": ["한 줄", "두 줄"] } ] }
+JSON
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D2/voice/v-0-0.mp3"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.88 -q:a 9 "$D2/voice/v-1-0.mp3"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.48 -q:a 9 "$D2/voice/v-1-1.mp3"
+
+echo
+echo "── 픽스처: plan-clips.py 기대값 (브리프 Step 4 재확인)"
+DUR=$(cd "$D2" && python3 "$ROOT/scripts/plan-clips.py" . --json | python3 -c \
+  "import json,sys; print([(c['n'],c['dur']) for c in json.load(sys.stdin)['cuts']])")
+t "컷별 dur 가 기대대로 [(0, 3), (1, 6)]" "$DUR" '^\[\(0, 3\), \(1, 6\)\]$'
+python3 scripts/plan-clips.py "$D1" --json >/dev/null   # ep1 의 clips/.clip-plan.json 도 만들어 둔다
+
+# 스텁 higgsfield — 진짜 CLI 대신 넣는다. HIGGSFIELD_BIN 이 gen-clips.sh 에 이미 있는 자리다.
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/higgsfield" <<'STUBEOF'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "account status") echo "stub@example.com — plus plan, 0.23 credits"; exit 0 ;;
+  "generate cost")
+    echo "$*" >> "${LT_STUB_LOG:-/dev/null}"
+    echo "견적: 0.00cr (stub)"; exit 0 ;;
+  "generate create")
+    echo "$*" >> "${LT_STUB_LOG:-/dev/null}"
+    printf '{"url": "%s"}\n' "${LT_STUB_URL:?LT_STUB_URL not set}"
+    exit 0 ;;
+  *) echo "stub: 모르는 인자: $*" >&2; exit 1 ;;
+esac
+STUBEOF
+chmod +x "$TMP/bin/higgsfield"
+export HIGGSFIELD_BIN="$TMP/bin/higgsfield"
+
+echo
+echo "── ① 계획이 없으면 굽지 않는다 (크레딧 0)"
+D0="$TMP/ep0-no-plan"; mkdir -p "$D0/clips" "$D0/scenes"
+cat > "$D0/storyboard.json" <<'JSON'
+{ "meta": { "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
+JSON
+OUT="$(./scripts/gen-clips.sh "$D0" --cost 2>&1)"; RC=$?
+t "계획 없으면 거부 문구"     "$OUT" '계획이 없거나 낡았거나 실측이 아닙니다'
+t "종료 코드 1"              "$RC"  '^1$'
+tn "계획 없는데 견적(generate cost)까지 가지 않는다" "$OUT" '견적: 0\.00cr \(stub\)'
+
+echo
+echo "── ② 계획이 신선하면 «그림 없음»까지 간다 (계획 검사가 원인이 아니어야 한다)"
+OUT="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"; RC=$?
+t "계획 신선 문구가 먼저 뜬다"   "$OUT" '계획이 신선합니다'
+t "그림 없음으로 실패한다"       "$OUT" '시작 그림 없음'
+tn "«계획이 없거나 낡았거나» 문구가 안 뜬다 (그림 문제지 계획 문제가 아니다)" \
+   "$OUT" '계획이 없거나 낡았거나'
+t "종료 코드 1"                  "$RC"  '^1$'
+
+echo
+echo "── ③ 계획이 낡으면(대본 자리 변경) 거부한다"
+python3 - "$D1" <<'PY'
+import json
+p = __import__("sys").argv[1] + "/storyboard.json"
+d = json.load(open(p, encoding="utf-8"))
+d["cuts"][0]["sec"] = 9.0
+d["cuts"][0]["voSec"] = [9.0]
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+OUT="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"; RC=$?
+t "plan-clips.py 의 낡음 사유가 보인다"   "$OUT" '계획이 낡았습니다'
+t "gen-clips.sh 자체 거부 문구도 뜬다"    "$OUT" '계획이 없거나 낡았거나 실측이 아닙니다'
+t "종료 코드 1"                          "$RC"  '^1$'
+
+echo
+echo "── ④ predicted 계획(실측 아님)은 계획 파일이 신선해도 거부한다"
+D3="$TMP/ep3-predicted"; mkdir -p "$D3/clips" "$D3/scenes"
+cat > "$D3/storyboard.json" <<'JSON'
+{ "meta": { "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "vo": ["짧은 줄"] } ] }
+JSON
+python3 scripts/plan-clips.py "$D3" --predict --json > "$D3/clips/.clip-plan.json"
+FROM=$(python3 -c "import json; print(json.load(open('$D3/clips/.clip-plan.json'))['from'])")
+t "저장한 계획의 from 이 predicted 다" "$FROM" '^predicted$'
+OUT="$(./scripts/gen-clips.sh "$D3" --cost 2>&1)"; RC=$?
+t "predicted 라는 사유가 보인다"          "$OUT" 'predicted'
+t "gen-clips.sh 자체 거부 문구가 뜬다"     "$OUT" '계획이 없거나 낡았거나 실측이 아닙니다'
+t "억지로 넘기지 말라는 안내가 있다"       "$OUT" '억지로 통과시키지'
+t "종료 코드 1"                           "$RC"  '^1$'
+
+echo
+echo "── ⑤ 컷마다 계획의 초가 --duration 으로 그대로 넘어간다 (하드코딩 5 아님)"
+touch "$D2/scenes/cut0-a.png" "$D2/scenes/cut0.png" "$D2/scenes/cut1-a.png" "$D2/scenes/cut1.png"
+LOG="$TMP/calls.log"
+OUT="$(LT_STUB_LOG="$LOG" ./scripts/gen-clips.sh "$D2" --cost 2>&1)"; RC=$?
+t "종료 코드 0"  "$RC" '^0$'
+CALLS=$(grep -oE -- '--duration [0-9]+' "$LOG" | paste -sd, -)
+t "컷0=3초 · 컷1=6초 순서로 견적을 물었다" "$CALLS" '^--duration 3,--duration 6$'
+
+echo
+echo "── ⑥ 실물 길이가 계획과 맞으면 통과 · 갈리면 그 자리에서 실패한다 (진짜로 굽는 경로)"
+# 🔴 D1 을 재사용하지 않는다 — ③에서 이미 대본을 고쳐 낡게 만들어 뒀다. 새 폴더로 깨끗하게.
+D4="$TMP/ep4-realclip"; mkdir -p "$D4/clips" "$D4/scenes" "$D4/voice"
+cat > "$D4/storyboard.json" <<'JSON'
+{ "meta": { "voiced": true, "speaker": "child" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
+JSON
+ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D4/voice/v-0-0.mp3"
+touch "$D4/scenes/cut0-a.png" "$D4/scenes/cut0.png"
+python3 scripts/plan-clips.py "$D4" --json >/dev/null
+mkdir -p "$TMP/http"
+ffmpeg -y -loglevel error -f lavfi -i color=c=black:s=64x64:d=3 -c:v libx264 -pix_fmt yuv420p "$TMP/http/ok.mp4"
+ffmpeg -y -loglevel error -f lavfi -i color=c=black:s=64x64:d=5 -c:v libx264 -pix_fmt yuv420p "$TMP/http/bad.mp4"
+python3 -u -m http.server -d "$TMP/http" -b 127.0.0.1 0 > "$TMP/http.log" 2>&1 &
+HPID=$!
+for i in $(seq 1 30); do grep -q "Serving HTTP" "$TMP/http.log" 2>/dev/null && break; sleep 0.2; done
+PORT=$(grep -oE 'port [0-9]+' "$TMP/http.log" | grep -oE '[0-9]+' | head -1)
+if [ -z "$PORT" ]; then
+  echo "  ✗ 로컬 HTTP 서버가 안 떴다 — ⑥을 건너뜁니다"; FAIL=1
+else
+  OUT="$(LT_STUB_URL="http://127.0.0.1:$PORT/ok.mp4" ./scripts/gen-clips.sh "$D4" --force 2>&1)"; RC=$?
+  t "실물이 계획과 맞으면 통과 문구"     "$OUT" '✓ 컷0'
+  tn "맞는 케이스에 길이 불일치 문구가 없다" "$OUT" '컷 길이가 계획과 다릅니다'
+  t "종료 코드 0"                       "$RC"  '^0$'
+
+  OUT="$(LT_STUB_URL="http://127.0.0.1:$PORT/bad.mp4" ./scripts/gen-clips.sh "$D4" --force 2>&1)"; RC=$?
+  t "실물이 계획과 갈리면 그 자리에서 실패" "$OUT" '❌ 컷 길이가 계획과 다릅니다 — 요청 3\.0초, 실물 5\.00초'
+  t "종료 코드 1"                          "$RC"  '^1$'
+fi
+
+echo
+[ "$FAIL" = 0 ] && { echo "✅ gen-clips.sh 전부 통과"; exit 0; }
+echo "❌ 실패한 항목이 있습니다"; exit 1

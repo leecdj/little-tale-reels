@@ -89,11 +89,17 @@ then
   #    자막 게이트 전부 통과한다). 그래서 **믹서 소스**를 직접 본다.
   #    산출물이 아니라 코드를 보는 검사라 편마다 같은 답이 나온다 — 그게 목적이다.
   #    🔴 **주석은 세지 않는다.** 첫 판이 낱말만 보고 잡아서 «이력을 적어 둔 주석»에
-  #    걸렸다 — 이력은 지우면 안 되는 것이라 검사가 틀린 쪽이었다. 필터 문자열이
-  #    실제로 그래프에 들어가는 자리는 `parts.append(` 안이므로 그 줄만 본다.
-  if grep -n "sidechaincompress" "$ROOT/scripts/compose-reel.sh" 2>/dev/null \
-     | grep -v ":[[:space:]]*#" | grep -q "parts.append"; then
-    bad "compose-reel.sh 에 sidechaincompress 가 있다 — ADR-0076 이 더킹을 걷었다(본문 고정 → CTA 램프). 되살리려면 ADR 을 먼저 뒤집어라"
+  #    걸렸다 — 이력은 지우면 안 되는 것이라 검사가 틀린 쪽이었다.
+  #    🔴 **보는 파일은 v2 다** (2026-08-29 · ADR-0138). 전에는 v1(`compose-reel.sh`)을
+  #    봤는데 편은 전부 v2 로 굽는다 — 가드가 «아무도 안 부르는 파일»을 지키고 있었다.
+  #    v1 은 `_archive/` 로 갔고, 그 파일을 계속 봤다면 grep 이 빈손으로 끝나 **가드가
+  #    조용히 통과**했을 것이다(CLAUDE.md §8 「안전한 척만 하는 가드」).
+  #    v2 는 필터 문자열을 `-filter_complex` 인자에 직접 쓰므로 «주석 아닌 줄»만 본다.
+  # 🔴 마지막 단을 **긍정 패턴**으로 둔다 — `grep -qv` 는 구현마다 exit 코드가 갈린다
+  #    (이 맥의 `grep` 은 ugrep 이고, 빈 입력에 0 을 준다 → 없는데 «있다»로 읽힌다).
+  if grep -n "sidechaincompress" "$ROOT/scripts/compose-reel-v2.sh" 2>/dev/null \
+     | grep -v ":[[:space:]]*#" | grep -q "sidechaincompress"; then
+    bad "compose-reel-v2.sh 에 sidechaincompress 가 있다 — ADR-0076 이 더킹을 걷었다(본문 고정 → CTA 램프). 되살리려면 ADR 을 먼저 뒤집어라"
   else
     ok "BGM 구조 = 본문 고정 → CTA 램프 (ADR-0076)"
   fi
@@ -332,8 +338,74 @@ elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"
 else ok "프레임 최신"; fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
-  bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel.sh $DIR"
+  bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"
 else ok "reel.mp4 최신"; fi
+
+step "③-1 클립 길이 ↔ 계획 (ADR-0132)"
+# 🔴 **굽은 게 계획과 같은지** — plan-clips.py 가 정한 초와 실물 mp4 를 대조한다.
+#    계획 신설일 이전 편은 이 검사 대상이 아니다 — **S38 과 같은 날짜 판정**으로
+#    면제한다(2026-08-29 · Important 3-a). 예전엔 날짜를 안 보고 «계획 파일이
+#    있나 없나»만 봤다 — 그래서 계획 신설일 **이후** 편이 plan-clips.py 를 안 돌리고
+#    (버그로든 실수로든) 넘어오면 「계획 신설일 이전이라 건너뜁니다」라는 **거짓
+#    사유**를 찍고 조용히 통과했다. 마지막 관문이 아무것도 안 재고 성공을 보고한 것.
+python3 - "$DIR" <<'CLIPLEN' || FAIL=1
+import json, os, subprocess, sys
+import importlib.util as _il
+
+sys.path.insert(0, "scripts")
+from _clip_path import clip_path
+_sp = _il.spec_from_file_location("_cs", os.path.join("scripts", "check-storyboard.py"))
+_cs = _il.module_from_spec(_sp); _sp.loader.exec_module(_cs)
+
+d = sys.argv[1]
+plan_path = os.path.join(d, "clips", ".clip-plan.json")
+exempt = (_cs._episode_date(d) or _cs.PLAN_CUTOFF) < _cs.PLAN_CUTOFF
+if not os.path.exists(plan_path):
+    if exempt:
+        print(f"   ⏭ 클립 계획이 없는 편입니다 (계획 신설일 {_cs.PLAN_CUTOFF} 이전)")
+        sys.exit(0)
+    print(f"   ❌ 계획이 없다 — 이 편은 계획 신설일({_cs.PLAN_CUTOFF}) 이후다. "
+          f"`python3 scripts/plan-clips.py {d}` 를 먼저 돌리세요 (ADR-0132: 계획 없이 굽지 않는다)")
+    sys.exit(1)
+
+plan = json.load(open(plan_path, encoding="utf-8"))
+# 🔴 **0건 통과 금지** (CLAUDE.md §9 · plan-clips.py:279-286 와 같은 병). 계획이
+#    파싱은 되는데 cuts 가 비어 있으면 아래 for 가 그냥 안 돌고 bad=[] 인 채
+#    「✓ 컷 0개 — 일치」를 찍는다 — «틀렸다»가 아니라 **잰 게 없다**인데 통과로
+#    보인다. 이 게이트가 plan-clips.py 의 보장(0건이면 안 쓴다)에 기대면 안
+#    된다 — ship-check 는 **마지막 독립 관문**이라 쓰는 쪽 약속이 깨져도 혼자
+#    잡아야 한다(gen-clips.sh:56 이 같은 이유로 같은 것을 본다).
+if not plan.get("cuts"):
+    print("   ❌ 계획에 장면 컷이 하나도 없다 — plan-clips.py 를 다시 돌리세요")
+    sys.exit(1)
+bad, notes = [], []
+for c in plan["cuts"]:
+    p = clip_path(d, c["n"])
+    if not p:
+        bad.append(f"컷{c['n']}: 클립이 없다 — clips/cut{c['n']}.mp4|.raw.mp4 (재고편: v-{c['n']}.mp4)")
+        continue
+    got = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                                "format=duration", "-of", "csv=p=0", p],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    # 🔴 Important 3-b (2026-08-29): **더 길다**는 무해하다 — 합성이 꼬리를 잘라 쓴다.
+    #    옛 abs() 검사는 낡은 5.04초 재고 클립이 새로 계산된 3초 계획과 «불일치»라며
+    #    하드 반려했다(길다고 반려 → 다시 구우라는 요구인데, 다시 구워도 credit 만 태우고
+    #    똑같이 «길다»가 나온다 — 고칠 수 없는 반려였다). 진짜 실패는 «필요초를 못
+    #    채운다» 하나뿐이라 그것만 하드 실패로 남긴다.
+    if got + 0.05 < c["need"]:
+        bad.append(f"컷{c['n']}: 클립 {got:.2f}초 < 필요 {c['need']}초 — 끝이 잘린다")
+    elif abs(got - c["dur"]) > 0.2:
+        tag = ("더 길다(무해 — 합성이 꼬리를 잘라 쓴다)" if got > c["dur"]
+               else "더 짧다(그래도 필요초는 채운다)")
+        notes.append(f"컷{c['n']}: 계획 {c['dur']}초인데 실물 {got:.2f}초 — {tag}")
+if bad:
+    for b in bad:
+        print(f"   ❌ {b}")
+    sys.exit(1)
+for n in notes:
+    print(f"   🔺 {n}")
+print(f"   ✓ 컷 {len(plan['cuts'])}개 — 실물이 필요초를 채운다")
+CLIPLEN
 
 step "③-2 실물 길이·정지 (ADR-0032)"
 # 🔴 **대본 합계로 재면 안 된다.** 계약이 보던 Σcuts[].sec 가 실물보다 10초 짧았고
@@ -565,7 +637,7 @@ if bad:
         print(f"      {t:6.2f}초  -{dv:.1f} 밝기")
     if len(bad) > 8:
         print(f"      … 외 {len(bad)-8}개")
-    print("      → compose-reel.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
+    print("      → compose-reel-v2.sh 의 overlay `enable` 이 시간이 아니라 «프레임 번호»로")
     print("        끊는지 보세요. `between` 은 양끝을 포함하므로 맞닿은 구간은 반드시 겹칩니다")
     raise SystemExit(1)
 print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")

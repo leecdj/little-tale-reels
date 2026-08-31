@@ -15,8 +15,17 @@
 #   (사용자가 texts.edit.txt 를 고친다)                        # ②
 #   ./scripts/recompose-reel.sh output/drafts/{슬러그}         # ③ 여기부터 전자동
 #
-#   --no-voice  나레이션을 만들지 않는다(무음 편 · ADR-0006 원안)
+#   --no-voice  바뀐 줄의 TTS 를 다시 굽지 않는다 (voice/ 는 있는 그대로 쓴다)
 #   --keep      texts.edit.txt 를 되박지 않고 storyboard.json 그대로 다시 굽는다
+#
+# 🔴 **합성은 «만들 때와 같은 체인»이다** (2026-08-29 · ADR-0138):
+#       ./scripts/compose-reel-v2.sh  →  ./scripts/prepend-cover.sh
+#    make-reel Phase 5 와 **같은 두 줄**이다. 2026-08-29 까지 이 자리는 v1(`compose-reel.sh`)
+#    을 부르고 커버는 아예 안 붙였다. v1 은 `cuts[].clipTail` 을 모른다 — 또읽어줘 컷9 가
+#    그 필드로 «옷이 바뀌는 구간»을 피하는데, 재합성을 돌리면 v1 이 필드를 무시해서
+#    빨간 장화 구간이 다시 화면에 나왔다. **스크립트는 성공으로 끝나고 아무도 안 터진다**
+#    (CLAUDE.md §9). 이제 v1 은 `scripts/_archive/` 로 갔고, 두 자리의 체인이 갈리면
+#    `python3 scripts/check-harness.py` ⑤ 가 잡는다.
 set -euo pipefail
 
 # 🔴 실행 중 편집 방어 (2026-08-19 · 발행 세션 실측: 내가 이 파일을 고치는 사이 그쪽
@@ -47,6 +56,18 @@ for a in "$@"; do
 done
 [ -f "$DIR/storyboard.json" ] || { echo "❌ storyboard.json 없음: $DIR"; exit 1; }
 
+# 🔴 **무음 편은 이 경로가 아니다** (2026-08-29 · ADR-0138). 지금 합성기(v2)는 줄마다
+#    `voice/v-{컷}-{줄}.mp3` 를 **요구**한다. 옛 v1 은 목소리가 없어도 굽던 시절의 분기
+#    (「voice/ 없음 — 무음 편으로 간다」)를 이 파일이 갖고 있었는데, v2 로 갈아탄 지금
+#    그 말은 거짓이다 — 합성기가 조각 목록을 만들다 「조각 없음」으로 죽는다.
+#    여기서 먼저 멈추고 **무엇을 하라고까지** 말한다.
+if [ ! -d "$DIR/voice" ]; then
+  echo "❌ $DIR/voice 가 없습니다 — 지금 합성기는 줄마다 voice/v-{컷}-{줄}.mp3 를 요구합니다"
+  echo "   · 목소리가 있어야 하는 편이면:  ./scripts/gen-voice.sh $DIR"
+  echo "   · 무자막·무음 편이면 이 경로가 아닙니다 — cuts.json + ./scripts/compose-silent-reel.sh"
+  exit 1
+fi
+
 echo "▶ 텍스트 재합성 · $DIR"
 
 # ① 시트 되박기 — 바뀐 항목을 화면에 찍는다(무엇이 바뀌어 다시 굽는지 남아야 한다)
@@ -60,15 +81,13 @@ fi
 #    아래 사고가 돌아온다.
 python3 scripts/check-storyboard.py "$DIR"
 
-# ⑤ 나레이션 — voice/ 가 없는 편은 건드리지 않는다(무음 편)
+# ⑤ 나레이션 — voice/ 는 위에서 이미 확인했다(없으면 여기 못 온다)
 #    🔴 원테이크 편(원장이 ONETAKE · ADR-0039)은 «바뀐 줄만»이 없다 — 하나라도 바뀌면
 #       편 전체를 다시 굽는다(연속성이 목적). 안 바뀌었으면 스크립트가 알아서 건너뛴다.
-if [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ] && grep -q '"ONETAKE|' "$DIR/voice/.lines.json" 2>/dev/null; then
+if [ "$NO_VOICE" = "0" ] && grep -q '"ONETAKE|' "$DIR/voice/.lines.json" 2>/dev/null; then
   python3 scripts/gen-voice-onetake.py "$DIR"
-elif [ "$NO_VOICE" = "0" ] && [ -d "$DIR/voice" ]; then
-  ./scripts/gen-voice.sh "$DIR" --changed
 elif [ "$NO_VOICE" = "0" ]; then
-  echo "· voice/ 없음 — 무음 편으로 간다 (나레이션이 필요하면 ./scripts/gen-voice.sh $DIR)"
+  ./scripts/gen-voice.sh "$DIR" --changed
 fi
 
 # ⑤-1 🔴 음성이 다시 구워졌으면 **자리를 다시 잰다** (2026-08-18 · 병행 세션 지적).
@@ -95,10 +114,22 @@ python3 scripts/make-caption.py "$DIR" | head -1
 #      (마지막 컷 감정 → warm·tense·bright). 사람이 매번 고르지 않는다.
 [ -f scripts/gen-bgm.py ] && [ -f "$DIR/bgm.mp3" ] && python3 scripts/gen-bgm.py "$DIR/bgm.mp3" --from "$DIR" | tail -1
 
-# ⑦ 합성
-./scripts/compose-reel.sh "$DIR" | tail -3
+# ⑦ 합성 — **make-reel Phase 5 와 같은 체인이다** (ADR-0138). 여기서 다른 합성기를
+#    부르면 «만들 때»와 «고칠 때»의 산출물이 갈린다. 두 자리는 check-harness.py ⑤ 가 대조한다.
+./scripts/compose-reel-v2.sh "$DIR" | tail -3
 
-# ⑧ 시트를 새 값으로 다시 뽑는다 — 다음 수정 때 폭·자수가 갱신돼 있어야 한다
+# ⑧ 커버 0.4초 — **건너뛰는 단계가 아니다** (make-reel Phase 5 · ADR-0097).
+#    커버가 곧 그리드 썸네일이다. 2026-08-29 까지 재합성에는 이 단계가 아예 없었고,
+#    합성기는 reel.mp4 를 통째로 새로 쓰므로 **글자를 한 번 고칠 때마다 커버가 사라졌다.**
+if [ -f "$DIR/cover.png" ]; then
+  ./scripts/prepend-cover.sh "$DIR" | tail -1
+else
+  echo "❌ $DIR/cover.png 가 없습니다 — 커버 없이 내보내지 않습니다"
+  echo "   커버는 render-reel-frames.sh 가 meta.title 이 있을 때 f-cover.png 로 굽습니다"
+  exit 1
+fi
+
+# ⑨ 시트를 새 값으로 다시 뽑는다 — 다음 수정 때 폭·자수가 갱신돼 있어야 한다
 python3 scripts/edit-texts.py --export "$DIR" --quiet
 echo "🔁 $DIR/texts.edit.txt 갱신 (다음 수정용)"
 echo "👤 reel.mp4 · cover.png 를 보고 판정하세요 — 또 고칠 게 있으면 시트를 다시 고치면 됩니다"

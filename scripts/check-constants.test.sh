@@ -30,9 +30,11 @@ bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 # 한 줄 = 한 상수. `이름|파일:심볼[,파일:심볼…]`  🔴 주석을 SPECS **안에** 넣지 마라 — 행으로 파싱된다
 # (gen-voice.sh 는 cs.CLIP_SEC 을 import 로 읽는다 — 사본이 아니라 파생이라 목록에 없다)
 # 심볼이 파일마다 다를 수 있다(STRETCH_MAX ↔ SLOW_MAX) — 그래서 파일:심볼 쌍으로 적는다.
+# 🔴 2026-08-29 (ADR-0138): v1(compose-reel.sh)이 `_archive/` 로 갔다. 그 파일의 사본
+#    두 개(CLIP_SEC·LAND_STILL)는 여기서 빠지고, **v2 가 든 사본**이 대신 들어온다 —
+#    `GAP` 이다. v2 는 클립 길이를 상수로 안 쓰고 ffprobe 로 재므로 CLIP_SEC 사본이 없다.
 SPECS='
-클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC,scripts/compose-reel.sh:CLIP_SEC
-열린 착지 카드 초|scripts/check-storyboard.py:LAND_STILL,scripts/compose-reel.sh:LAND_STILL
+클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC
 '
 
 val() { # val <파일> <심볼> — `심볼 = 값` 의 값(숫자)만 뽑는다
@@ -64,12 +66,42 @@ while IFS='|' read -r name pairs; do
 done <<< "$SPECS"
 
 # 🔴 폐기한 보정이 되살아나지 않았나 — ADR-0032 ③ 은 슬로모·tpad 를 없앴다.
-#    합성에 이게 다시 들어오면 «정지로 때우기»가 조용히 돌아온다.
-echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③)"
-if grep -qE 'tpad=|setpts=PTS' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③)"
+#    합성에 이게 다시 들어오면 «정지·슬로모로 때우기»가 조용히 돌아온다.
+#
+# 🔴 병합 판정 (2026-08-29 · PR #99 ↔ main). 이 자리에서 채택된 결정 둘이 정면으로 부딪혔다:
+#    · ADR-0138(#99) — 「`clipTail` 이 setpts 를 **일부러** 되살렸으니 setpts 는 이제 안 본다」
+#    · ADR-0136(main · **사용자 반려**) — 그 setpts 가 바로 그 사고였다:
+#      「슬로우 모션 이상해. 차라리 그냥 반복으로 바꾸자.」 (1.0초를 2.31초로 편 것 = 2.31배)
+#    → **ADR-0136 이 이긴다.** 사용자 판정이고 더 나중이다. 지금 v2 는 `-stream_loop` 으로
+#      **반복**하고 setpts 를 안 쓴다(실측 확인). 그래서 setpts 를 다시 막는다.
+#
+# 🔴 보는 파일은 **v2 하나**다 — #99 가 v1 을 `_archive/` 로 치웠다(ADR-0138).
+#    그리고 **없는 파일을 grep 하면 조용히 통과한다** — 이 편의 LESSONS 가 바로 그 함정을
+#    적어 뒀다(더킹 가드가 옮겨진 파일을 grep 해 초록이 될 뻔했다). 그래서 존재부터 본다.
+echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③ · ADR-0136)"
+COMPOSER=scripts/compose-reel-v2.sh
+if [ ! -f "$COMPOSER" ]; then
+  bad "$COMPOSER 가 없다 — 합성기를 옮겼으면 이 가드도 같이 옮겨라 (없는 파일 grep 은 조용히 통과한다)"
+elif grep -qE 'tpad=|setpts=PTS' "$COMPOSER"; then
+  bad "$(basename "$COMPOSER") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
 else
-  ok "합성에 tpad·setpts 없음"
+  ok "$(basename "$COMPOSER") 에 tpad·setpts 없음"
+fi
+
+# 🔴 열린 착지 카드 초 — 계약이 권위이고 합성기는 **폴백**으로 같은 값을 들고 있다.
+#    v2 는 `sb["meta"].get("landSec", 2.5)` 로 읽는다. 그 2.5 가 계약의 LAND_STILL 과
+#    갈리면, meta.landSec 을 안 적은 편에서 카드 길이가 조용히 달라진다.
+#    (#99 가 SPECS 의 `compose-reel.sh:LAND_STILL` 행을 빼면서 대신 넣은 검사다 —
+#     v1 이 보관으로 갔으니 짝을 v2 폴백에서 직접 잰다.)
+echo "▶ 열린 착지 카드 초 — 계약 ↔ 합성기 폴백"
+LS_C="$(val scripts/check-storyboard.py LAND_STILL)"
+LS_V="$(grep -oE '"landSec", *[0-9]+(\.[0-9]+)?' "$COMPOSER" | grep -oE '[0-9]+(\.[0-9]+)?$' | head -1)"
+if [ -z "$LS_C" ] || [ -z "$LS_V" ]; then
+  bad "열린 착지 카드 초를 못 찾음 — check-storyboard.py:LAND_STILL='$LS_C' / $(basename "$COMPOSER") 폴백='$LS_V' (코드가 바뀌었으면 이 파일도 같이 고쳐라)"
+elif [ "$LS_C" != "$LS_V" ]; then
+  bad "열린 착지 카드 초 — 계약 $LS_C 인데 $(basename "$COMPOSER") 폴백은 $LS_V"
+else
+  ok "열린 착지 카드 초 = $LS_C (계약 ↔ 합성기 폴백 일치)"
 fi
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
@@ -103,11 +135,26 @@ else
   bad "CAST 가 다르다 — acting-direction: $C1 / check-storyboard: $C2"
 fi
 
+# 🔴 v2 도 같은 병을 앓았다 (2026-08-28 · ADR-0132). v1 에서 2026-08-19 에 지운 GAP 이
+#    v2 에는 `GAP=0.12` 로 되살아나 있었고, 그래서 합성이 `dur(mp3)+GAP` 로 줄 자리를
+#    **다시 쟀다** — fit-to-voice 의 실측 쉼·MIN_SLOT·squeeze 가 전부 빠진 값이다.
+#    (#99 는 「v2 의 GAP 은 «줄 끝의 숨»이라 정당하다」고 적었지만 ADR-0132 가 그걸 뒤집고
+#     v2 에서 GAP 을 지웠다 — 지금 v2 엔 없다. 그래서 main 쪽 규칙을 남긴다.)
 echo "▶ 지운 상수가 되살아나지 않았나"
-if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' scripts/compose-reel.sh; then
-  bad "compose-reel.sh 에 GAP 이 되살아났다 — 음성 위치는 voSec 이 정한다(2026-08-19 삭제)"
+if [ ! -f "$COMPOSER" ]; then
+  bad "$COMPOSER 가 없다 — 위와 같은 이유로 여기서 멈춘다"
 else
-  ok "compose 에 GAP 없음 (voSec 이 유일한 권위)"
+  if grep -qE '^[[:space:]]*(W, H, FPS, )?GAP[[:space:]]*=' "$COMPOSER"; then
+    bad "$(basename "$COMPOSER") 에 GAP 이 되살아났다 — 줄 자리는 voSec·fit-to-voice.slot_seconds 가 정한다"
+  else
+    ok "$(basename "$COMPOSER") 에 GAP 없음 (voSec 이 유일한 권위)"
+  fi
+  # 🔴 #99 가 새로 심은 가드 — 늘림 상한 상수(ADR-0032 ③). main 엔 없어서 같이 남긴다.
+  if grep -qE '^[[:space:]]*SLOW_MAX[[:space:]]*=|^[[:space:]]*STRETCH_MAX[[:space:]]*=' "$COMPOSER"; then
+    bad "$(basename "$COMPOSER") 에 SLOW_MAX/STRETCH_MAX 가 되살아났다 — 늘림 상한 보정은 폐지됐다(ADR-0032 ③)"
+  else
+    ok "$(basename "$COMPOSER") 에 늘림 상한 상수 없음"
+  fi
 fi
 
 
@@ -140,18 +187,39 @@ fi
 #    «짝을 안 보고 지나가는 것»은 완벽하게 막는다. 다시 잰 뒤 여기 값을 갱신하면 통과한다.
 #
 # 한 줄 = `이름|선택자|속성|고정값|다시 재야 할 곳`
+# 🔴 **다시 잰 판** (2026-08-31). 아래 값은 «CSS 를 읽어서 옮겨 적은 것»이 아니라
+#    1080×1920 컨테이너에 실제 렌더해 `getBoundingClientRect()` 로 잰 것이다
+#    (폰트 로드 완료 후). 잰 값: 띠 y0~481 · 앞줄 59.4px · 본줄 119.34px ·
+#    연구 카드 top 528(=27.5%) · 자막 top 1524.9.
+#
+# 🔴 낡아 있던 것 넷을 여기서 고쳤다 — 넷 다 «선택자가 사라졌거나 값이 옮겨간» 자리다:
+#      · `.ttl.two`          — 없어졌다. 두 줄 제목은 이제 `.lead`+`.main` 구조와
+#                              `fitTitle()` 자동 축소가 맡는다(ADR-0129). 그래서 그 둘을 핀으로 건다.
+#      · `.frame.rc.ttl2`    — 없어졌다. 두 줄 제목이라고 카드를 내리지 않는다(제목이 줄어든다).
+#      · `TITLE_MAX_2`       — 짝으로 적혀 있었는데 **그 상수가 이제 없다.**
+#      · `CAP_WIDTH_MAX`     — 13.5 로 적혀 있었는데 실제는 27.0 이다.
+#
+# 🔴🔴 «제목 띠 여백» 핀 — **이 핀이 초록이라고 짝이 맞는다는 뜻은 아니다** (2026-08-31).
+#    핀은 «CSS 가 바뀌었나»만 본다. 지금 CSS(23.7cqw → 띠 아랫변 481px 실측)와
+#    `check-render.py TTL_BAND_BOTTOM(399)` 은 **안 맞는 채로 남아 있다** — 사용자 판단으로
+#    보류한 빚이고, 근거·선택지는 그 상수 옆에 적어 뒀다. 그 상수를 고치는 사람이
+#    여기 핀도 같이 본다.
 CSSPINS='
-자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(13.5) · check-render.py CAP_H1
-제목 띠 여백|.ttl|padding|19.4cqw 5cqw 3.4cqw|check-render.py TTL_Y(330)·TTL_SAFE_TOP(200)
-두 줄 제목 크기|.ttl.two|font-size|8cqw|check-storyboard.py TITLE_MAX_2(11) · check-render.py TTL_Y2_MAX(490)
-연구 카드 자리|.frame.rc .rcard|top|19.5%|check-render.py RC_Y 윗변(362)
-두 줄 제목일 때 카드|.frame.rc.ttl2 .rcard|top|26.5%|check-render.py RC_Y·RC_GAP_MIN
+자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
+제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
+제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
+제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
+연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
 연구 자막 자리|.frame.rc .cap|bottom|15%|check-render.py CAP_BOTTOM_RC(1611)
 리스트 판 자리|.lst|top|40%|check-render.py LST_Y(740~1265)
 '
 echo "▶ CSS ↔ 상수 계약 (한쪽을 바꾸면 짝을 다시 잰다)"
 CSSFILE=brand/reel-frame.css
-printf '%s\n' "$CSSPINS" | while IFS='|' read -r name sel prop want mate; do
+# 🔴 파이프가 아니라 **히어스트링**으로 돈다 (2026-08-31). 파이프로 넣으면 `while` 이
+#    서브셸에서 돌아 그 안의 `bad` 가 올린 FAIL 이 **부모로 안 돌아온다** — 그래서 이 절은
+#    ✗ 를 여러 줄 찍고도 종료 코드 0 으로 끝났다(§9 의 «조용히 통과»). 위 SPECS 루프는
+#    처음부터 `<<<` 를 쓰고 있었다 — 같은 파일 안에서 두 루프가 갈려 있었다.
+while IFS='|' read -r name sel prop want mate; do
   [ -n "${name:-}" ] || continue
   got="$(SEL="$sel" PROP="$prop" python3 - "$CSSFILE" <<'PYX'
 import os, re, sys
@@ -175,6 +243,6 @@ PYX
     bad "$name — $sel{$prop} 이 «$want» → «$got» 로 바뀌었다. 짝을 다시 재라: $mate"
     bad "   (다시 잰 뒤 check-constants.test.sh 의 CSSPINS 값을 «$got» 로 갱신한다)"
   fi
-done
+done <<< "$CSSPINS"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

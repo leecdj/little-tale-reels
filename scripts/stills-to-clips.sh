@@ -13,15 +13,20 @@
 #    `compose-reel-v2.sh` 는 `cut{n}.mp4` 를 읽는다. 합성기는 클립이 없으면 **조용히**
 #    검은 화면으로 넘어가서, 둘째 편 36초가 통째로 «제목 띠 + 리스트 판 + 자막»만
 #    나왔다 — 그림이 한 장도 안 들어갔는데 합성은 exit 0 이었다.
-#    파일 이름은 두 스크립트의 **계약**이다. `check-harness.py` CONTRACTS 에 적었다(§9).
-#    compose-reel.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
+#    파일 이름은 두 스크립트의 **계약**이다. 🔴 이 주석이 「CONTRACTS 에 적었다」고
+#    말해 왔는데 **거기 없었다** — `check-harness.py` 는 산출물 이름을 문자열로 찾아서
+#    만들어지는 이름(`f"cut{n}.mp4"`)을 못 잡는다(LESSONS 2026-08-27 이 이미 진단했다).
+#    이름을 고르는 자리는 `scripts/_clip_path.py` 이고 강제는 `_clip_path.test.sh` ⑦ 이다
+#    (ADR-0135). 여기를 또 옮기면 그 테스트가 잡는다.
+#    compose-reel-v2.sh · render-reel-frames.sh · check-render.py · ship-check.sh 가 전부 그대로 돈다.
 #    실측: 켄번즈 4초 클립이 ship-check 와 같은 임계(freezedetect n=0.001 d=0.4)에서 **정지 0초**.
 #
 # 🔴 한 항목의 컷들은 **줌이 이어진다.** 항목이 2컷이면 앞 컷 1.00→1.035, 뒤 컷 1.035→1.07 이라
 #    두 컷이 «끊기지 않는 한 장면»으로 읽힌다 (ADR-0044 가 클립 하나를 나눠 쓰는 것과 같은 그림).
 #
 # 쓰는 자리 — 음성 편의 고정 순서에 한 칸 끼어든다:
-#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh → compose-reel.sh
+#   gen-voice-onetake.py → fit-to-voice.py → **stills-to-clips.sh** → render-reel-frames.sh
+#   → compose-reel-v2.sh → prepend-cover.sh
 #   (fit-to-voice 가 `sec` 을 다시 쓰므로 반드시 그 뒤다)
 #
 # 사용:  ./scripts/stills-to-clips.sh output/drafts/{slug} [--cut N]
@@ -68,7 +73,15 @@ ALT="${ALT:-1}"
 #    변수 자체가 없다. CROSSFADE=0 으로 끈다.
 CROSSFADE="${CROSSFADE:-0.25}"
 
+# 🔴 **컷마다 길이가 다르다** (2026-08-28 · ADR-0132). 전에는 `CLIP_SEC` 이 환경변수라
+#    **편 전체에 하나**였다 — 컷마다 다른 길이를 줄 방법이 없었다. 계획이 있으면
+#    컷별 값을 쓰고, 밖에서 준 `CLIP_SEC` 은 그대로 이긴다(손잡이를 안 막는다).
+#    🔴 «밖에서 줬는지»는 기본값을 넣기 **전에** 잡아야 한다 — 넣고 나면 항상 값이
+#    있어서 구분이 안 된다. `[ -n ... ] && VAR=1` 로 쓰면 안 된다 — 이 스크립트는
+#    `set -e` 라 조건이 거짓일 때 **스크립트가 그 줄에서 죽는다**.
+if [ -n "${CLIP_SEC:-}" ]; then CLIP_SEC_SET=1; else CLIP_SEC_SET=""; fi
 CLIP_SEC="${CLIP_SEC:-5.04}"
+PLANF="$D/clips/.clip-plan.json"
 FPS=30
 W=1080; H=1920
 
@@ -113,6 +126,15 @@ PY
 
 made=0
 while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
+    # 🔴 굽을 초(CSEC · 대문자) — 컷 자리(csec · 소문자, 줌 램프가 타는 값)와는 다른
+    #    변수다. 셸은 대소문자를 가리므로 안 겹치지만 헷갈리면 안 된다.
+    CSEC="$CLIP_SEC"
+    if [ -z "${CLIP_SEC_SET:-}" ] && [ -f "$PLANF" ]; then
+      CSEC=$(python3 -c "import json,sys
+p=json.load(open(sys.argv[1])); n=int(sys.argv[2])
+print(next((c['dur'] for c in p['cuts'] if c['n']==n), sys.argv[3]))" \
+        "$PLANF" "$n" "$CLIP_SEC")
+    fi
     # 그림 고르기: **컷의 img** → 이 컷 파일 → 앞 컷 (없으면 실패)
     src=""
     [ -n "$cimg" ] && [ -f "$D/scenes/$cimg" ] && src="$D/scenes/$cimg"
@@ -144,13 +166,13 @@ while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
             # 그림이 바뀌는 경계 — 클립 머리 CROSSFADE 초를 앞 그림에서 페이드
             ffmpeg -nostdin -y -v error \
                 -loop 1 -framerate "$FPS" -t "$CROSSFADE" -i "$PREV_SRC" \
-                -loop 1 -framerate "$FPS" -t "$CLIP_SEC" -i "$src" \
+                -loop 1 -framerate "$FPS" -t "$CSEC" -i "$src" \
                 -filter_complex "[0:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[a];[1:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1[b];[a][b]xfade=transition=fade:duration=$CROSSFADE:offset=0" \
-                -t "$CLIP_SEC" -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
+                -t "$CSEC" -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
                 -movflags +faststart "$D/clips/cut$n.mp4"
             echo "  ✓ 컷$n  $(basename "$src")  정지 + 페이드인 ${CROSSFADE}s"
         else
-            ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+            ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CSEC" \
                 -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,setsar=1" \
                 -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
                 "$D/clips/cut$n.mp4"
@@ -166,7 +188,7 @@ while IFS=$'\t' read -r n z0 z1 dir csec cimg; do
     else
         zexpr="max($z1-($z1-$z0)*on/$frames,1.0)"
     fi
-    ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CLIP_SEC" \
+    ffmpeg -nostdin -y -v error -loop 1 -framerate "$FPS" -i "$src" -t "$CSEC" \
         -vf "scale=$((W*2)):$((H*2)):force_original_aspect_ratio=increase,crop=$((W*2)):$((H*2)),zoompan=z='$zexpr':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H},setsar=1" \
         -an -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -movflags +faststart \
         "$D/clips/cut$n.mp4"

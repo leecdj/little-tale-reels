@@ -71,8 +71,23 @@ if [ "$FAIL" -eq 0 ]; then
 import json
 # 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9 — 카드가 화면을 채운다). 견적에서 뺀다.
 print(sum(1 for c in json.load(open('$DIR/storyboard.json',encoding='utf-8'))['cuts'] if not c.get('rcard')))" 2>/dev/null || echo '?')"
-  echo "✅ 관문 통과 — 클립을 태워도 됩니다 (컷 ${N}개 ≈ $((${N:-0} * 8)) 크레딧 견적)"
-  echo "   🔴 견적은 실청구보다 17% 높게 나옵니다 (실측 2회: 8.75 견적 → 7.5 청구)"
+  echo "✅ 관문 통과 — 클립을 태워도 됩니다 (컷 ${N}개)"
+  # 🔴 «고정 5초·8크레딧» 시절 어림값을 마지막 화면(돈 나가기 직전)에서 안 보여준다
+  #    (2026-08-29 · smaller ones). `plan-clips.py` 가 이미 실측 초에서 견적을
+  #    냈으면(clips/.clip-plan.json) 그 값을 그대로 읽는다 — 계획이 없을 때만
+  #    옛 어림 문구로 떨어진다(신설일 이전 재고편 등).
+  PLAN="$DIR/clips/.clip-plan.json"
+  EST="$(python3 -c "
+import json
+t = json.load(open('$PLAN', encoding='utf-8')).get('totals') or {}
+print(f\"{t['estCr']}|{t['actualCr']}\")" 2>/dev/null || true)"
+  if [ -n "$EST" ]; then
+    EST_CR="${EST%%|*}"; ACT_CR="${EST##*|}"
+    echo "   ≈ ${EST_CR}크레딧 견적 (실청구 ≈${ACT_CR}) — plan-clips.py 실측(ADR-0132)"
+  else
+    echo "   ≈ $((${N:-0} * 8)) 크레딧 견적 (계획 없음 — 고정 5초 시절 어림값)"
+    echo "   🔴 견적은 실청구보다 17% 높게 나옵니다 (실측 2회: 8.75 견적 → 7.5 청구)"
+  fi
   echo "   🔴 **컷 하나만 먼저** 뽑아 방향을 확인하세요 (삽질 방지 규칙 ④)"
 else
   echo "❌ 관문 실패 — 클립을 태우지 마세요. 위 실패를 먼저 고칩니다."
