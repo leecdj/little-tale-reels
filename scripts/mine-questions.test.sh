@@ -65,7 +65,12 @@ import json, sys
 print(json.load(open(sys.argv[1], encoding="utf-8"))["corpus"]["dropped"][sys.argv[2]])
 PY
 }
-for r in context ad age clinical closed; do
+# 🔴 `norelevance` 는 2026-08-31 전체 리뷰에서 들어왔다 — **제일 큰 손실에 칸이 없었다.**
+#    실측으로 필터를 다 통과한 375행이 `kept` 30개가 되는데(≈345개가 «편과 무관»으로
+#    사라진다) 계수가 없어서 「후보 0개」의 원인을 사람이 구분할 수 없었다.
+#    표본의 「5세 아이 잠투정 다들 어떻게 하세요?」가 그 자리다 — 필터는 다 통과하고
+#    이 편(한글·그림책) 키워드에는 하나도 안 걸린다.
+for r in context ad age clinical closed norelevance; do
   [ "$(D $r)" -ge 1 ] && ok "«$r» 로 버린 게 있다 ($(D $r)개)" \
                       || ng "«$r» 계수가 0 — 그 필터가 헛돌고 있다"
 done
@@ -210,6 +215,69 @@ echo "── --adopt 와 --adopt-off-corpus 를 같이 주면 거부한다 (이�
 python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 \
         --adopt-off-corpus "이유" --line "x" >/dev/null 2>&1
 [ $? -eq 2 ] && ok "상호배타 — 종료코드 2" || ng "둘을 같이 줬는데 조용히 하나를 골랐다"
+
+echo "── 쓰는 쪽이 읽는 쪽보다 넓지 않다 (전체 리뷰 I9)"
+# 🔴 옛 판은 `--line` 이 캡션의 **어느 줄이든**(서명 블록 포함) 맞으면 받았고, 게이트 Q1 은
+#    «훅부의 마지막 질문 줄»과 같아야 했다. 실측으로 서명 줄이 ✅ 를 받고 게이트가 반려했다.
+cp -R "$FIX/편-storyboard있음" "$TMP/2026-09-01-자맞추기편"
+cat > "$TMP/2026-09-01-자맞추기편/caption.txt" <<'EOF'
+어제 밤에 책을 폈어요.
+
+부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?
+
+—
+매일 밤 한 편, 리틀테일 (@littletale_official)
+
+동화를 읽는 아이에서,
+동화를 만드는 아이로.
+EOF
+python3 scripts/mine-questions.py "$TMP/2026-09-01-자맞추기편" --corpus-root "$CORPUS" >/dev/null 2>&1
+python3 scripts/mine-questions.py "$TMP/2026-09-01-자맞추기편" --adopt 0 \
+        --line "동화를 만드는 아이로." >/dev/null 2>&1
+[ $? -eq 2 ] && ok "서명 블록의 줄은 채택되지 않는다" || ng "게이트가 반려할 줄을 쓰는 쪽이 받았다"
+python3 scripts/mine-questions.py "$TMP/2026-09-01-자맞추기편" --adopt 0 \
+        --line "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?" >/dev/null 2>&1
+[ $? -eq 0 ] && ok "훅부의 착지 질문 줄은 채택된다" || ng "정상 착지 질문이 거부됐다"
+
+echo "── 채굴기가 남의 브랜치 스크립트를 실행하지 않는다 (전체 리뷰 I6)"
+# 🔴 `collect()` 가 `root`(=본 체크아웃 · **다른 브랜치** · 항상 더러운 트리)의
+#    `scripts/collect-naver.sh` 를 불렀다. 코퍼스만 공유하려던 결정이 코드까지 공유했고
+#    CLAUDE.md §2 가 금지한 「남의 미커밋 변경」을 코드가 대신 밟았다.
+#    🔴 실제로 API 를 때리지 않도록 `subprocess.run` 을 바꿔 끼고 «무엇을 부르는가»만 본다.
+if python3 - <<'PY'
+import importlib.util, os, sys, tempfile
+spec = importlib.util.spec_from_file_location("mq", "scripts/mine-questions.py")
+mq = importlib.util.module_from_spec(spec); spec.loader.exec_module(mq)
+calls = []
+
+
+class R:
+    returncode, stdout, stderr = 0, "", ""
+
+
+mq.subprocess.run = lambda cmd, **kw: (calls.append((cmd, kw)), R())[1]
+here = os.path.dirname(os.path.abspath("scripts/mine-questions.py"))
+bad = []
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(os.path.join(d, "scripts"))
+    decoy = os.path.join(d, "scripts", "collect-naver.sh")
+    open(decoy, "w").write("#!/bin/sh\n")            # 남의 체크아웃에 놓인 미끼
+    mq.collect(d, ["한글"])
+    if not calls:
+        bad.append("수집기를 아예 안 불렀다")
+    for cmd, kw in calls:
+        if decoy in cmd:
+            bad.append(f"남의 체크아웃 스크립트를 불렀다: {decoy}")
+        if os.path.join(here, "collect-naver.sh") not in cmd:
+            bad.append(f"내 체크아웃의 수집기가 아니다: {cmd}")
+        if kw.get("cwd") != d:
+            bad.append(f"출력이 코퍼스 쪽(cwd)에 안 간다: {kw.get('cwd')}")
+for b in bad:
+    print("      " + b)
+sys.exit(1 if bad else 0)
+PY
+then ok "실행 파일은 내 체크아웃 · 출력만 코퍼스(cwd)"
+else ng "수집기 경로가 남의 체크아웃을 가리킨다"; fi
 
 echo; echo "합격 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]

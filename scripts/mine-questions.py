@@ -36,15 +36,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _parent_questions import (                                          # noqa: E402
     age_out_of_range, in_context, is_ad, looks_like_question, TOPICS,
 )
+# 🔴 캡션 «구조»를 재는 자는 `_caption_shape.py` 한 곳에 있다 (2026-08-31 전체 리뷰).
+#    옛 판은 `OPEN_MARK` 를 여기 두고 `check-comment.py` 가 **인라인 리터럴로 복사**해
+#    갖고 있었다 — 채굴기는 하드 드롭 필터, 게이트는 warn 이라 갈리면
+#    「후보로는 안 나오는데 게이트는 통과」가 된다. `--adopt` 가 «착지 질문 줄»을
+#    게이트와 **같은 자**로 재는 것도 여기서 온다(I9).
+from _caption_shape import OPEN_MARK, hook_of, last_question             # noqa: E402
 
 TOP_N = 5
 MIN_CANDIDATES = 3          # 이보다 적으면 «부족»
 MIN_TOP_SCORE = 6           # 1위가 이보다 낮으면 «부족»
 
 # ── 열린형 ────────────────────────────────────────────────────────────────────
-# 🔴 «표지»(버리는 자)와 «어미»(점수 주는 자)는 다르다. 표지는 넓고 어미는 좁다.
-#    「어떤 책 보여주세요?」는 후보로 남지만 +3 은 못 받는다.
-OPEN_MARK = ("어떻게", "언제", "어디까지", "어떤", "무엇", "뭘")
+# 🔴 «표지»(버리는 자 · `OPEN_MARK`)와 «어미»(점수 주는 자 · 아래)는 다르다.
+#    표지는 넓고 어미는 좁다 — 「어떤 책 보여주세요?」는 후보로 남지만 +3 은 못 받는다.
 OPEN_SCORE = re.compile(r"어떻게\s*(하세요|하시나요|하고\s*계|하시는지|해야|하나요|시키)")
 DEGREE = re.compile(r"언제\s*(부터)?|어디까지")
 PEER = re.compile(r"다들|남들|보통\s")
@@ -107,8 +112,10 @@ def keywords(folder: str) -> list[str]:
         try:
             meta = (json.load(open(sb_p, encoding="utf-8")).get("meta") or {})
             src += [meta.get(k) for k in ("title", "insight", "concept", "ask", "pillar")]
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as e:
+            # 🔴 이월 #3 — 삼키면 「storyboard 없음」과 「storyboard 깨짐」이 구분이 안 된다.
+            #    키워드가 slug 하나로 쪼그라들어도 사람은 «편이 원래 그런 줄» 안다.
+            print(f"⚠️  storyboard.json 을 못 읽어 키워드에서 뺐습니다 — {e}")
     cap_p = os.path.join(folder, "caption.txt")
     if os.path.exists(cap_p):
         src += [t.lstrip("#") for t in
@@ -168,10 +175,15 @@ def mine(folder: str, root: str) -> dict:
     kws = keywords(folder)
     search = expand(kws)
     files = sorted(glob.glob(os.path.join(root, "data", "naver", "*.json")))
+    # 🔴 `norelevance` 는 2026-08-31 전체 리뷰에서 들어왔다 — **제일 큰 손실에 칸이
+    #    없었다.** 실측으로 필터를 다 통과한 375행이 `kept` 30개가 되는데(≈345개가
+    #    «편과 무관»으로 사라진다) 계수가 없어서, 사람이 「후보 0개」를 보고
+    #    「코퍼스가 없다 / 필터가 못 본다 / 편 키워드가 코퍼스와 안 겹친다」를 구분할
+    #    수 없었다. 스펙 §6-6 이 계수를 요구한 이유가 정확히 이 구분이다.
     dropped = {"context": 0, "ad": 0, "age": 0, "closed": 0, "clinical": 0,
-               "length": 0, "notq": 0}
+               "length": 0, "notq": 0, "norelevance": 0}
     rows, seen, where = [], {}, {}
-    n_rows = 0
+    n_rows = 0    # 🔴 «행»이 아니라 검사한 **필드 수**다 (title·description 둘) — 아래 참고
     for p in files:
         src = _source_of(p)
         try:
@@ -216,7 +228,9 @@ def mine(folder: str, root: str) -> dict:
     cands = []
     for r in rows:
         if r["_hits"] == 0:
-            continue                       # 편과 무관한 질문은 후보가 아니다
+            # 편과 무관한 질문은 후보가 아니다 — **여기가 제일 크게 버리는 자리다.**
+            dropped["norelevance"] += 1
+            continue
         rep = len(where.get(r["_key"], ()))
         sc, why = score(r["text"], r["source"], r["_hits"], rep)
         cands.append({"text": r["text"], "source": r["source"], "file": r["file"],
@@ -226,7 +240,10 @@ def mine(folder: str, root: str) -> dict:
         "version": 1,
         "minedAt": date.today().isoformat(),
         "keywords": kws,
-        "corpus": {"root": root, "files": len(files), "rows": n_rows,
+        # 🔴 `fields` 다 — 옛 이름은 `rows` 였는데 세는 건 행이 아니라 행마다 두 칸
+        #    (`title`·`description`)이었다. 실측: 코퍼스 8,100행에 「16,198행」으로
+        #    찍혀서, 읽는 사람이 코퍼스를 두 배로 알았다(이월 #4).
+        "corpus": {"root": root, "files": len(files), "fields": n_rows,
                    "kept": len(cands), "dropped": dropped},
         "collected": False,
         "candidates": cands[:TOP_N],
@@ -245,8 +262,17 @@ def collect(root: str, kws: list[str]) -> bool:
     🔴 키가 없거나 수집이 실패하면 **조용히 넘어가지 않는다.** CLAUDE.md §8 의
     실측 사고가 「키 없음과 모델 거부가 구분이 안 돼 ❌만 찍고 ✅ 0장으로 끝난 것」이다.
     """
-    sh = os.environ.get("LT_COLLECT_SH") or os.path.join(root, "scripts", "collect-naver.sh")
-    if not os.path.exists(sh) and sh != "/bin/false":
+    # 🔴 **실행 파일은 내 체크아웃에서 찾고, 출력만 본 체크아웃에 쓴다** (2026-08-31 전체 리뷰).
+    #    옛 판은 `root`(=본 체크아웃)의 `scripts/collect-naver.sh` 를 불렀다. 본 체크아웃은
+    #    **다른 브랜치**이고 이 레포에서 워킹 트리는 **항상 더럽다** — 코퍼스만 공유하려던
+    #    결정이 코드까지 공유했고, CLAUDE.md §2 가 금지한 「남의 미커밋 변경」을 코드가
+    #    대신 밟았다. 코퍼스는 로컬 캐시라 계속 공유하고(`cwd=root`), 스크립트는 안 공유한다.
+    here = os.path.dirname(os.path.abspath(__file__))
+    sh = os.environ.get("LT_COLLECT_SH") or os.path.join(here, "collect-naver.sh")
+    # 🔴 이월 #6 — 옛 판의 `and sh != "/bin/false"` 는 도달 불가였다(`/bin/false` 는
+    #    존재하므로 앞 항이 이미 False). 시험이 `LT_COLLECT_SH=/bin/false` 로 «수집이
+    #    실패하면 종료코드 2» 를 재는데, 그 길은 아래 `returncode != 0` 이 받는다.
+    if not os.path.exists(sh):
         print(f"❌ 수집기가 없습니다: {sh}")
         return False
     ok = True
@@ -333,12 +359,21 @@ def adopt(folder: str, a) -> int:
         print(f"❌ {cap_p} 가 없습니다 — 캡션을 먼저 쓰세요")
         return 2
     cap = open(cap_p, encoding="utf-8").read()
-    # 🔴 부분 문자열로 보면 「?」 같은 조각도 통과한다. 근거는 «질문 한 줄»이어야 하므로
-    #    캡션의 줄 하나와 **정확히** 같아야 한다.
-    cap_lines = {l.strip() for l in cap.splitlines() if l.strip()}
-    if line not in cap_lines:
-        print(f"❌ 그 줄이 캡션에 없습니다: «{line[:40]}»")
-        print("   → 캡션에 실제로 들어간 **한 줄**을 글자까지 그대로 주세요")
+    # 🔴 **쓰는 쪽과 읽는 쪽이 같은 자로 잰다** (2026-08-31 전체 리뷰 I9).
+    #    옛 판은 `--line` 이 캡션의 **어느 줄이든**(서명 블록 포함) 맞으면 받았는데
+    #    게이트 Q1 은 «훅부의 마지막 질문 줄»과 같아야 한다 — 실측으로
+    #    `--adopt … --line "동화를 만드는 아이로."` 가 ✅ 를 받고 게이트가 반려했다.
+    #    쓰는 쪽이 읽는 쪽보다 넓으면 그 차이만큼이 **나중에 터지는 반려**다.
+    #    자는 `_caption_shape.py` 한 곳에서 온다(사전을 두 벌 두지 않는다).
+    qline = last_question(hook_of(cap))
+    if not qline:
+        print("❌ 캡션 훅부에 질문 줄이 없습니다 — 착지를 물음표로 닫으세요")
+        print("   (따옴표 안의 «?» 는 장면이지 질문이 아닙니다)")
+        return 2
+    if line != qline:
+        print(f"❌ 그 줄은 캡션의 착지 질문이 아닙니다: «{line[:40]}»")
+        print(f"   → 훅부의 마지막 질문 줄은 이겁니다: «{qline[:40]}»")
+        print("   → 게이트(Q1)가 보는 줄과 같아야 합니다 — 글자까지 그대로 주세요")
         return 2
     d = json.load(open(p, encoding="utf-8"))
     cands = d.get("candidates") or []
@@ -412,8 +447,9 @@ def main() -> int:
         carry_over(out, prev)
     json.dump(out, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"▶ 키워드 {' · '.join(out['keywords'])}")
-    print(f"   {out['corpus']['rows']}행 중 후보 {out['corpus']['kept']}개 "
-          f"· 버림 {out['corpus']['dropped']}")
+    print(f"   파일 {out['corpus']['files']}개 · 검사한 칸 {out['corpus']['fields']}개 "
+          f"(행마다 title·description 둘) 중 후보 {out['corpus']['kept']}개")
+    print(f"   버림 {out['corpus']['dropped']}")
     for i, c in enumerate(out["candidates"]):
         print(f"  [{i}] {c['score']:2}점 ({c['source']}) {c['text']}")
         print(f"       {' · '.join(c['why'])}")
