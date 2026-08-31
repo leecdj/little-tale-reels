@@ -22,7 +22,9 @@ if J "['keywords']" "$Q" | grep -q "글자"; then ok "storyboard 에서 «글자
 else ng "storyboard 키워드 실패: $(J "['keywords']" "$Q")"; fi
 
 cp -R "$FIX/편-storyboard없음" "$TMP/2026-09-01-퇴근편"
-python3 scripts/mine-questions.py "$TMP/2026-09-01-퇴근편" --corpus-root "$CORPUS" >/dev/null 2>&1
+# 🔴 --no-collect: 이 표본은 코퍼스와 안 겹쳐 후보가 0개다 — 여기서 보는 건
+#    「storyboard 없이도 도나」이지 「부족하면 수집하나」가 아니다(그건 아래 별도 절).
+python3 scripts/mine-questions.py "$TMP/2026-09-01-퇴근편" --corpus-root "$CORPUS" --no-collect >/dev/null 2>&1
 if [ -f "$TMP/2026-09-01-퇴근편/caption-question.json" ]; then
   ok "storyboard 없는 편도 돈다 (해시태그·slug 로)"
 else ng "storyboard 없는 편에서 죽었다"; fi
@@ -97,6 +99,36 @@ cp "$FIX/편-storyboard있음/storyboard.json" "$TMP/한글 경로/2026-09-01-�
 python3 scripts/mine-questions.py "$TMP/한글 경로/2026-09-01-띄어쓰기편" --corpus-root "$CORPUS" >/dev/null 2>&1
 [ -f "$TMP/한글 경로/2026-09-01-띄어쓰기편/caption-question.json" ] \
   && ok "한글·공백 경로에서 돈다" || ng "한글·공백 경로에서 죽었다"
+
+echo "── 부족하면 수집한다"
+mkdir -p "$TMP/빈코퍼스/data/naver"
+cp -R "$FIX/편-storyboard있음" "$TMP/2026-09-01-빈편"
+cat > "$TMP/fake-collect.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "COLLECT_CALLED $*" >> "$LT_COLLECT_LOG"
+EOF
+chmod +x "$TMP/fake-collect.sh"
+LT_COLLECT_LOG="$TMP/collect.log" LT_COLLECT_SH="$TMP/fake-collect.sh" \
+  python3 scripts/mine-questions.py "$TMP/2026-09-01-빈편" \
+          --corpus-root "$TMP/빈코퍼스" >/dev/null 2>&1
+if [ -f "$TMP/collect.log" ]; then ok "후보가 부족하니 수집을 불렀다"
+else ng "후보가 0인데 수집을 안 불렀다"; fi
+# 🔴 재귀 금지 — 수집해도 여전히 0이면 **한 번만** 부른다
+N="$(grep -c COLLECT_CALLED "$TMP/collect.log" 2>/dev/null || echo 0)"
+[ "$N" -le 2 ] && ok "수집을 한 번만 불렀다 (kin+cafe = 2회)" \
+               || ng "수집을 $N 회 불렀다 — 재귀하고 있다"
+
+echo "── 키가 없으면 조용히 0건이 아니다"
+LT_COLLECT_LOG="$TMP/c2.log" LT_COLLECT_SH="/bin/false" \
+  python3 scripts/mine-questions.py "$TMP/2026-09-01-빈편" \
+          --corpus-root "$TMP/빈코퍼스" >/dev/null 2>&1
+[ $? -eq 2 ] && ok "수집이 실패하면 종료코드 2" || ng "수집 실패인데 0 으로 끝났다"
+
+echo "── --no-collect 는 수집을 안 부른다"
+LT_COLLECT_LOG="$TMP/c3.log" LT_COLLECT_SH="$TMP/fake-collect.sh" \
+  python3 scripts/mine-questions.py "$TMP/2026-09-01-빈편" \
+          --corpus-root "$TMP/빈코퍼스" --no-collect >/dev/null 2>&1
+[ ! -f "$TMP/c3.log" ] && ok "--no-collect 가 먹는다" || ng "--no-collect 인데 수집했다"
 
 echo; echo "합격 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]

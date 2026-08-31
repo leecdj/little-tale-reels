@@ -230,6 +230,33 @@ def mine(folder: str, root: str) -> dict:
     }
 
 
+def enough(out: dict) -> bool:
+    c = out["candidates"]
+    return len(c) >= MIN_CANDIDATES and c[0]["score"] >= MIN_TOP_SCORE
+
+
+def collect(root: str, kws: list[str]) -> bool:
+    """부족할 때만 부른다. 🔴 한 번만 — 재귀하지 않는다.
+
+    🔴 키가 없거나 수집이 실패하면 **조용히 넘어가지 않는다.** CLAUDE.md §8 의
+    실측 사고가 「키 없음과 모델 거부가 구분이 안 돼 ❌만 찍고 ✅ 0장으로 끝난 것」이다.
+    """
+    sh = os.environ.get("LT_COLLECT_SH") or os.path.join(root, "scripts", "collect-naver.sh")
+    if not os.path.exists(sh) and sh != "/bin/false":
+        print(f"❌ 수집기가 없습니다: {sh}")
+        return False
+    ok = True
+    for kind in ("kin", "cafe"):
+        r = subprocess.run(["bash", sh, "--keywords", *kws[:3], "--type", kind],
+                           cwd=root, capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"❌ 수집 실패 ({kind}) — {(r.stderr or r.stdout).strip()[:200]}")
+            print("   → NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 가 .env 에 있는지 보세요.")
+            print("     워크트리라면 `.env` 링크가 끊겼을 수 있습니다 (CLAUDE.md §8).")
+            ok = False
+    return ok
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -251,6 +278,14 @@ def main() -> int:
         return 2
 
     out = mine(folder, root)
+    if not enough(out) and not a.no_collect:
+        print(f"🔎 후보가 부족합니다 (후보 {len(out['candidates'])}개 · "
+              f"1위 {out['candidates'][0]['score'] if out['candidates'] else 0}점) — 수집합니다")
+        if not collect(root, out["keywords"]):
+            return 2                      # 🔴 «조용히 0건»으로 끝내지 않는다
+        out = mine(folder, root)          # 🔴 한 번만 — 재귀하지 않는다
+        out["collected"] = True
+
     p = os.path.join(folder, "caption-question.json")
     json.dump(out, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"▶ 키워드 {' · '.join(out['keywords'])}")
