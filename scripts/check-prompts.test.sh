@@ -110,6 +110,72 @@ out="$(python3 scripts/check-prompts.py "$d" 2>&1)"
 if echo "$out" | grep -q "🔺 P6"; then echo "  ✓ 부위가 없으면 경고한다"; PASS=$((PASS+1))
 else echo "  ✗ P6 경고를 기대했는데: $(echo "$out" | head -2 | tr '\n' ' ')"; FAIL=$((FAIL+1)); fi
 
+# ── 시작 프롬프트 (2026-08-31 · ADR-0145) ────────────────────────────────
+# 🔴 왜 늘었나: `gen-scenes.sh` 는 컷마다 **두 장**을 굽는다(끝 cutN.png · 시작 cutN-a.png).
+#    그런데 이 관문은 끝 파일만 읽어서 **굽는 것의 절반이 무검사로 지나갔다.**
+#    부부싸움 편에서 시작 그림 7장 중 6장이 결함이었는데 관문은 통과였다.
+mk2() {   # mk 와 같되 **시작 프롬프트까지** 만든다: <이름> <storyboard> <끝> <시작>
+  local d="$WORK/$1"; mkdir -p "$d/scenes"
+  printf '%s' "$2" > "$d/storyboard.json"
+  printf '%s' "$3" > "$d/scenes/cut0.prompt.txt"
+  printf '%s' "$4" > "$d/scenes/cut0-a.prompt.txt"
+  touch "$d/scenes/cut0.prompt.txt" "$d/scenes/cut0-a.prompt.txt"
+  echo "$d"
+}
+solo='"scene":"밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.","motion":"밀리가 귀를 문에 댄다.","face":{"밀리":"눈이 크게 열린다"}'
+good_end='SCENE: 밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.
+CAST (fixed actors — draw them EXACTLY like this):
+· Milli, a 6-year-old girl'
+good_start="$good_end"
+
+echo "▶ P8-① 시작 프롬프트에 장면이 없다 — 부부싸움 편 7/7 (이 결함의 본체)"
+d=$(mk2 p8a "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_end" \
+  "🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY.
+THE ONLY DIFFERENCE: NO face has arrived yet.
+CAST (fixed actors — draw them EXACTLY like this):
+· Milli, a 6-year-old girl")
+run "시작 프롬프트에 SCENE 이 없으면 잡는다" "$d" "P8"
+
+echo "▶ P8-② 장면에 없는 배우를 프롬프트가 부른다 — 유령 어른 5/7"
+d=$(mk2 p8b "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_end" \
+  "SCENE: 밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.
+🔴 FACES — draw EVERY face on this list:
+· Milli: 눈이 크게 열린다
+· the MOTHER: 눈이 상대 쪽으로 옮겨간다")
+run "장면에 없는 엄마를 부르면 잡는다" "$d" "P8"
+
+echo "▶ P8-③ 어른이 없는 장면에 «어른은 앞쪽 조각으로» 허가"
+d=$(mk2 p8c "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_end" \
+  "SCENE: 밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.
+· 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm.")
+run "어른 없는 장면의 어른 허가를 잡는다" "$d" "P8"
+
+echo "▶ P8-④ 비 없는 장면에 COSTUME LOCK — P2 의 거울상 (대본이 아니라 프롬프트가 범인)"
+d=$(mk2 p8d "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" \
+  "SCENE: 밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.
+· 🔴 COSTUME LOCK — Milli wears a YELLOW RAINCOAT and RED RAIN BOOTS in every cut." "$good_start")
+run "비 없는 장면에 우비 잠금이 걸리면 잡는다" "$d" "P8"
+
+echo "▶ P8-⑤ 제대로 된 한 쌍은 통과한다"
+d=$(mk2 p8ok "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_end" "$good_start")
+run "장면을 든 시작 프롬프트는 통과한다" "$d" ""
+
+echo "▶ P8-⑥ 장면에 적힌 배우는 통과한다 (지우기가 아니라 «장면대로»)"
+d=$(mk2 p8ok2 "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"밤 복도. 엄마가 문 손잡이를 잡고 서 있다.\",\"face\":{\"밀리\":\"눈이 크게 열린다\"}}]}" \
+  "SCENE: 밤 복도. 엄마가 문 손잡이를 잡고 서 있다." \
+  "SCENE: 밤 복도. 엄마가 문 손잡이를 잡고 서 있다.
+· the MOTHER: 눈이 상대 쪽으로 옮겨간다")
+run "장면에 엄마가 적혔으면 통과한다" "$d" ""
+
+echo "▶ P1 이 시작 프롬프트도 읽나 — 끝만 읽던 자리 (한 줄 구멍)"
+d=$(mk2 p1a "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"거실. 스프레이 캔 하나가 서 있다. 사람은 화면에 없다.\",\"face\":{\"스프레이\":\"눈이 크게 열린다\"}}]}" \
+  "SCENE: ...
+🔴 THE SUBJECT OF THIS SHOT IS AN OBJECT, NOT A PERSON." \
+  "SCENE: ...
+CAST (fixed actors — draw them EXACTLY like this):
+· Milli, a 6-year-old girl")
+run "끝은 깨끗해도 시작이 사람을 요구하면 잡는다" "$d" "P1"
+
 echo "▶ 굽는 명령에 묶여 있나 — 관문을 건너뛸 수 없어야 한다"
 if grep -q "check-prompts.py" scripts/gen-scenes.sh; then
   echo "  ✓ gen-scenes.sh 가 관문을 부른다"; PASS=$((PASS+1))

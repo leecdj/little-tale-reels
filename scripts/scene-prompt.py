@@ -189,6 +189,21 @@ COSTUME_LOCK = (
     "the yellow raincoat is still what we see."
 )
 
+# 🔴 **위 잠금은 «비 오는 편»에만 참이다** (2026-08-31 · ADR-0145).
+#    `_fit_milli` 가 2026-08-25 에 「비가 없으면 장면에 맞는 옷」으로 뒤집혔는데 이 상수는
+#    안 뒤집혔다. 그래서 한 프롬프트 안에서 COSTUME LOCK(「언제나 노란 우비·빨간 장화」)과
+#    CAST 서명(「NO raincoat and NO rain boots」)이 **서로 반대말**을 하고 있었다.
+#    끝 그림은 SCENE·CONTINUITY 가 같은 편에 서서 대개 이겼고, **시작 그림은 그 두 줄이
+#    없어서** 잠금이 이겼다 — 부부싸움 편 cut1-a 는 잠옷 위에 우비를, cut2-a 는 맨발에
+#    신발을 그렸다. 모순을 «둘 중 하나가 이기게» 두지 않고 **한 쪽만 내보낸다.**
+COSTUME_SCENE = (
+    "\u00b7 \U0001F534 COSTUME — Milli's clothes come from the SCENE line and the CONTINUITY "
+    "line, and from nowhere else. \U0001F534 There is NO rain in this cut, so she wears NO "
+    "yellow raincoat and NO red rain boots: if the scene says pyjamas she is in pyjamas, and "
+    "if it says bare feet then no boots, no shoes and no socks are drawn on her. Her hair and "
+    "her face are the signature — the coat is not."
+)
+
 
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
   face itself: the same face shape and jawline, the same eye size and the same spacing
@@ -243,8 +258,26 @@ clothing item — no coat appearing, no shoes vanishing, no change of top. Only 
 separate these two frames, so nobody can have changed clothes.
 {frame}
 
+{stage}
 THE ONLY DIFFERENCE: {diff}
 Nothing else changes — same pose, same shoulders, same background, same framing."""
+
+# 🔴 **시작 그림의 «무대»** (2026-08-31 · ADR-0145). 여태 시작 프롬프트에는 장면이 한 줄도
+#    없었다(실측 123/123). 그래서 CAST·FRAME 의 **무조건문**(「어른은 앞쪽 조각으로 넣어라」·
+#    「밀리는 언제나 노란 우비다」)에 **반대할 것이 아무것도 없었고** 모델이 곧이곧대로 그렸다.
+#    끝 그림은 같은 무조건문을 SCENE·CONTINUITY·LIGHT 세 줄이 눌러 대개 이겼다 —
+#    즉 시작 그림은 «지시가 약한» 게 아니라 **반대편이 통째로 없는** 프롬프트였다.
+#    🔴 그렇다고 장면을 그냥 붙이면 안 된다. 장면은 «사건이 끝난 뒤»를 쓴 글이라 붙이는
+#    순간 시작 그림이 사건을 이미 그린다 — 그게 `THE ONLY DIFFERENCE` 가 생긴 이유다.
+#    그래서 장면을 **«무대»로 낮춰서** 준다: 누가 있고 · 무엇을 입었고 · 어디인가만 읽고,
+#    **동작은 읽지 마라.** 동작은 바로 아래 `THE ONLY DIFFERENCE` 가 되감는다.
+STAGE = (
+    "STAGE — the SAME room, the SAME people, one moment earlier. Everything in this block is\n"
+    "ALREADY TRUE in the reference image: it is here so you KEEP it, not so you change it.\n"
+    "\U0001F534 Read it for WHO is in the picture, WHAT they are wearing and WHERE they are.\n"
+    "\U0001F534 Do NOT read it for the ACTION — the action has not happened yet, and THE ONLY\n"
+    "DIFFERENCE below says how far back to wind it.\n"
+)
 
 # 🔴 시작 그림의 «기법» 문장은 **화풍마다 다르다** (2026-08-28 · ADR-0129). 위 SAME 이
 #    8/24(전부 3D 시절)에 «Pixar 3D»를 하드코딩했고, 화풍 4종(ADR-0118)이 생길 때
@@ -668,14 +701,25 @@ def _fit_milli(sig, scene):
                 "style stay IDENTICAL — it must read as the SAME child, older." % (age, age))
     return sig
 
-def cast_block(d, cut, who=None):
-    """이 컷에 나오는 배우의 서명만 붙인다.
+# 🔴 **명단은 «있다»가 아니라 «이게 전부다»로 준다** (2026-08-31 · ADR-0145).
+#    CAST 는 서명만 나열해서 «이 사람들을 이렇게 그려라»만 말했고 «다른 사람은 없다»는
+#    아무 데도 없었다. 그 빈칸을 FRAME 의 「어른은 앞쪽 조각으로」가 채웠다 —
+#    부부싸움 편 시작 그림 7장 중 5장에 대본에 없는 어른이 섰다(여럿은 화면 끝에 잘린 채).
+#    그래서 **양수(陽數) 명단**을 서명 바로 위에 박는다: 세어서 맞지 않으면 틀린 그림이다.
+ROSTER = ("\U0001F534 THE PEOPLE IN THIS PICTURE ARE EXACTLY: {names} — and NOBODY ELSE. No "
+          "extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to "
+          "anyone who is not on that list: not in the foreground, not sliced by the frame edge, "
+          "not blurred in the background. Count the people before you finish.\n")
 
-    🔴 `who` 는 `acting-direction.people()` 이 준다 — 표정 목록과 **같은 판정**이어야 한다.
-      각자 텍스트를 훑으면 언젠가 어긋나고, 어긋나면 «서명은 붙었는데 얼굴엔 지시가 없는
-      배우»가 화면에 남는다. 그게 이번에 고친 병이다.
+
+def cast_here(cut, who=None):
+    """이 컷에서 **화면에 서는** 배우 — `scene`·`motion` 이 정본이다.
+
+    🔴 `cast_block` 안에 있던 판정을 밖으로 뺀다 (2026-08-31 · ADR-0145). 서명은 이 판정으로
+      걸렀는데 **프레임 지시(어른 조각·단독 컷)는 `faces()` 를 그대로 읽어서** 두 자리가
+      갈려 있었다 — 「서명엔 없는데 프레임은 허락하는」 유령 어른이 그 틈이다.
+      명단을 쓰는 곳이 늘면 여기를 부른다(CLAUDE.md §9 «판정을 옮길 땐 쓰는 곳을 전부 센다»).
     """
-    sig = signatures()
     _text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
     if who is None:
         # 🔴 `meta.casting` 을 텍스트에 섞지 않는다 (2026-08-24). 그건 «이 편의 상대역이
@@ -687,13 +731,25 @@ def cast_block(d, cut, who=None):
     #    서명이 붙은 배우를 그린다. 실제로 컷2·8(어린이집)에 엄마가 서 있었다.
     #    `shotOf` 는 «주체»만 고쳤지 «누가 프레임에 있나»는 안 고쳤다 — 그 짝이 이것이다.
     #    🔴 장면 설명이 정본이다. 거기 안 쓴 사람은 화면에 없어야 한다.
-    _who = [n for n in who if n == "밀리" or n in _text]
-    if not _who:
-        _who = ["밀리"]
+    return [n for n in who if n == "밀리" or n in _text] or ["밀리"]
+
+
+def cast_block(d, cut, who=None):
+    """이 컷에 나오는 배우의 서명만 붙인다.
+
+    🔴 `who` 는 `acting-direction.people()` 이 준다 — 표정 목록과 **같은 판정**이어야 한다.
+      각자 텍스트를 훑으면 언젠가 어긋나고, 어긋나면 «서명은 붙었는데 얼굴엔 지시가 없는
+      배우»가 화면에 남는다. 그게 이번에 고친 병이다.
+    """
+    sig = signatures()
+    _text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
+    _who = cast_here(cut, who)
     lines = "\n".join("· " + (_fit_milli(sig[n], _text) if n == "밀리" else sig[n])
                       for n in _who if n in sig)
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
-            "hair length or clothing, and never blend two people into one):\n" + lines)
+            "hair length or clothing, and never blend two people into one):\n"
+            + ROSTER.format(names=", ".join(EN.get(n, n) for n in _who))
+            + lines)
 
 def mod(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -789,8 +845,13 @@ def build(folder, only=None):
         #    🔴 예외는 **둘**이다 — 둘 다 «잠글 얼굴이 없는 컷»이라는 같은 이유다.
         #    ① 물건 컷 — 물건에는 시트가 없고, 얼굴을 시트에 맞추면 물건이 아이가 된다(ADR-0082 ⑥).
         #    ② `shot: "insert"` — 얼굴이 프레임 밖인데 「시트에서 베껴라」를 붙이면 얼굴을 넣으려 한다(ADR-0080).
+        # 🔴 **의상 잠금은 «비 오는 편»에만 붙인다** (2026-08-31 · ADR-0145). 판정은
+        #    `_fit_milli`(CAST 서명)와 **같은 낱말표**(`_RAIN`)를 쓴다 — 두 자리가 갈리면
+        #    한 프롬프트가 자기와 싸운다(그게 여태 있던 상태다).
+        _scene_txt = str(c.get("scene", "")) + str(c.get("motion", ""))
+        _rainy = any(w in _scene_txt for w in _RAIN)
         if not _prop_cut and _shot != "insert":
-            frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
+            frame += "\n" + FACE_LOCK + "\n" + (COSTUME_LOCK if _rainy else COSTUME_SCENE)
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -817,8 +878,14 @@ def build(folder, only=None):
         #    「어떻게 그릴지」를 말하려던 줄이 「그려도 된다」로 읽힌 것이다.
         #    한 컷은 어른 손이 **책까지 들고** 있었다(밀리가 드는 컷인데).
         #    출연진에 어른이 없으면 «조각»도 없다. 안 그리는 게 기본이다.
-        _cast_here = vd.faces(vmap, d, c) or {}
-        _adults = [w for w in _cast_here if w != "밀리"]
+        # 🔴 **«어른이 있나»는 대본이 정한다** (2026-08-31 · ADR-0145). 여기가 `faces()` 를
+        #    그대로 읽어서, `speaker`·`face.other` 파생이 넣은 엄마가 **장면에 안 적힌 컷에도**
+        #    아래 «어른은 앞쪽 조각으로» 허가를 켰다. 서명(`cast_block`)은 2026-08-24 에
+        #    이미 장면으로 걸렀는데 프레임 지시만 안 걸러져, «서명엔 없는데 프레임은
+        #    허락하는» 유령 어른이 남았다 — 부부싸움 편 시작 그림 7장 중 5장(여럿은 화면
+        #    끝에 잘린 채). 두 자리가 **같은 명단**(`cast_here`)을 봐야 한다.
+        _derived = vd.faces(vmap, d, c) or {}
+        _adults = [w for w in cast_here(c, list(_derived)) if w != "밀리"]
         if _frame_subject == "child" and not _adults:
             frame += (
                 "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
@@ -857,6 +924,11 @@ def build(folder, only=None):
                 "If both people cannot fit at this size, keep " + _WHO + " at this size and let "
                 "MILLI be the smaller one — never solve it by cutting " + _WHO + " at a side edge "
                 "or by pulling the camera back.")
+        # 🔴 FRAME 도 장화를 전제한다 — 「Her LEGS and BOOTS are fully drawn」. 비가 없으면
+        #    그 줄이 **없는 장화를 그리라는 말**이 된다(부부싸움 cut2-a: 맨발에 신발).
+        #    부모가 주인공인 갈래는 위에서 이미 «SHOES» 로 바뀌었으니 여기 안 걸린다.
+        if not _rainy:
+            frame = frame.replace("Her LEGS and BOOTS", "Her LEGS and FEET")
         if _prop_cut:
             pass                # 물건 컷 — 머리 크기·리스트 판 규칙은 사람 몫이다
         elif (str((d.get("meta") or {}).get("format", "")).upper() == "F3"
@@ -913,6 +985,18 @@ def build(folder, only=None):
                      f"brand/acting-map.json 을 먼저 고쳐라 "
                      f"(python3 scripts/acting-direction.py {folder} --check)")
         who = list(fs)
+        # 🔴 **표정 목록도 장면으로 거른다** (2026-08-31 · ADR-0145). 2026-08-24 에 같은
+        #    판정을 세 곳(CAST 서명 · `gen-scenes.sh` 참조 시트 · 클립 표정)에서 고치면서
+        #    **여기만 빠졌다.** 그래서 「어른은 화면에 없다」고 쓴 컷의 프롬프트가 바로
+        #    아래에서 「Draw EVERY face on this list … the MOTHER: …」 로 어른을 **주문**했다.
+        #    명단(CAST)이 «밀리뿐»이라고 말하는데 표정표가 엄마를 부르면 프롬프트가 또
+        #    자기와 싸우고, 그 싸움은 참조 이미지가 없는 시작 그림에서 어른 쪽이 이긴다.
+        #    네 번째 자리다 — CLAUDE.md §9 「판정을 옮길 땐 쓰는 곳을 전부 센다」.
+        #    물건 컷은 거르지 않는다 — 거기 키는 사람이 아니라 `meta.propCast` 다.
+        if not _prop_cut:
+            _on = cast_here(c, who)
+            fs = {k: v for k, v in fs.items() if k in _on} or fs
+            who = list(fs)
         subj = who[0]
         ends = "\n".join(f"· {EN.get(k, k)}: {v[2]}" for k, v in fs.items())
         starts = "\n".join(
@@ -926,9 +1010,9 @@ def build(folder, only=None):
         #    🔴 같은 판정을 오늘 **세 곳**에서 고쳤다: `cast_block`(서명) ·
         #    `gen-scenes.sh`(참조 시트) · 여기(클립 표정). 한 곳을 고칠 때 나머지를
         #    안 세면 반드시 남는다 — 판정을 옮길 땐 **그 판정을 쓰는 곳을 전부 센다.**
-        _here = str(c.get("scene", "")) + str(c.get("motion", ""))
-        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items()
-                          if k == "밀리" or k in _here)
+        #    🔴 2026-08-31 — 거르기가 위 `fs` 로 올라갔다(ADR-0145). 여기서만 걸러서
+        #    «클립엔 없는데 그림엔 있는» 어른이 남았다. 한 명단으로 셋(끝·시작·클립)이 산다.
+        shift = "\n".join(f"{EN.get(k, k)}: {v[3]}" for k, v in fs.items())
 
         # 🔴 **화풍을 맨 앞으로** (2026-08-24 실측). STYLE_ANCHOR 가 50줄 프롬프트의
         #    38번째 줄에 묻혀 있었고, 3D 로 바꿔도 결과가 3D·2D 로 **섞여 나왔다**
@@ -1018,10 +1102,27 @@ def build(folder, only=None):
         #    대본에 그 «움직임»이 이미 있다 — `cuts[].motion` 이다. 시작은 **그게 아직 안 일어난**
         #    순간이다. 얼굴과 함께 몸도 되돌린다.
         _undo = str(c.get("motion") or "").strip()
-        startp = SAME.format(frame=frame,
+        # 🔴 **시작 프롬프트에도 무대를 준다** (2026-08-31 · ADR-0145 · 위 STAGE 주석).
+        #    끝 프롬프트와 **같은 세 줄**(SCENE · CONTINUITY · LIGHT)을 준다 — 그래야
+        #    「누가·무엇을 입고·어디에」가 양쪽에서 똑같이 잠긴다.
+        #    🔴 일부러 **안** 주는 것 둘:
+        #      · `BODY`(motion) — 시작은 그게 **안 일어난** 순간이다. 아래 diff 가 인용한다.
+        #      · `STORYLINE` — 「직전 컷 / 다음 컷」은 이 컷의 «끝»을 기준으로 쓴 글이라,
+        #        한 프레임 앞을 그리는 자리에 주면 시점이 하나 밀린다.
+        _stage = (STAGE
+                  + f"SCENE: {c.get('scene','')}\n"
+                  + ("" if _prop_cut else props_block(d, c))
+                  + lighting_block(d, c))
+        # 🔴 인서트 컷은 **얼굴 이야기를 안 한다** (2026-08-31 · ADR-0145). 끝 프롬프트는
+        #    「NO FACES IN THIS SHOT」이라고 못 박는데 시작 프롬프트만 「각자 이 얼굴을
+        #    하고 있어라」로 얼굴 목록을 줬다 — 프레임 밖에 있어야 할 머리를 불러들이는 줄이다.
+        #    되감을 것은 손이지 표정이 아니다.
+        startp = SAME.format(frame=frame, stage=_stage,
                              style=START_STYLE.get(_cast_style, START_STYLE["3d"]), diff=(
-            f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
-            f"expressions of the finished shot are NOT here yet:\n{starts}\n"
+            ("\U0001F534 The heads stay OUT of frame here, exactly as in the reference — do "
+             "not bring a face in. What changes is the HANDS.\n" if _shot == "insert" else
+             f"NO face has arrived yet. Each person wears the EARLIER face below, and the "
+             f"expressions of the finished shot are NOT here yet:\n{starts}\n")
             + (f"\U0001F534 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action "
                f"is already done: «{_undo}» — here it is about to begin. Wind the bodies and the "
                f"objects back to the instant BEFORE it: the hand has not yet arrived, the page is "

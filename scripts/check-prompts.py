@@ -60,6 +60,25 @@ RAIN_WORDS = ("비가", "비를", "비 오", "비에", "빗물", "빗방울", "�
 #    여럿 모인** 자리다(컷10 의 「상자 안에 스프레이·튜브·캡슐」). 문턱을 3으로 둔다.
 PRODUCT = ("세제", "스프레이", "튜브", "캡슐", "음료", "접착제", "배터리", "약", "젤리")
 PLAIN = ("민무늬", "라벨이 없", "라벨 없", "글자", "상표", "무지")
+# 🔴 P8 용 — 프롬프트는 영어라 배우를 영문 이름으로 부른다(`scene-prompt.EN`).
+#    「대본에 없는 배우를 프롬프트가 부르나」를 보려면 두 이름을 이어야 한다.
+ACTORS_EN = {"엄마": "the MOTHER", "아빠": "the FATHER",
+             "토리": "Tori", "오냐": "Grandma Onya"}
+# 프롬프트가 **어른을 허가**하는 문구 / **비옷을 강제**하는 문구
+ADULT_OK = "FOREGROUND FRAGMENT"
+COAT_LOCK = "COSTUME LOCK"
+
+
+def _summons(txt, en):
+    """프롬프트가 이 배우를 **불러내나** — 이름이 «나오나»가 아니다.
+
+    🔴 첫 판이 `en in txt` 였는데 화풍 앵커의 COLOUR LOCK 이 「Tori's spiky hair is …」로
+      머리색 계약을 말한다. 그건 «이 컷에 토리가 있다»가 아니라 «토리를 그리면 이 색»이다 —
+      전 컷이 토리 유령으로 걸렸다. 배우를 실제로 세우는 자리는 셋뿐이다:
+      CAST 서명 줄(`· Tori, …`) · 표정표 줄(`· the MOTHER: …`) · 프레임 주인공 선언.
+    """
+    return (bool(re.search(r"(?m)^\u00b7 *" + re.escape(en) + r"[,:]", txt))
+            or (en + " is the subject") in txt)
 
 
 def cap_lines(c):
@@ -86,6 +105,13 @@ def main():
         cuts = [c for c in cuts if c.get("n") == a.cut]
 
     err, warn = [], []
+    # 🔴 «이 컷에 비가 오나»는 **생성기와 같은 질문**이어야 한다 (ADR-0145).
+    #    P2 는 «작가가 비 없이 우비를 썼나»를 보므로 의상 낱말을 일부러 지우고 찾는다.
+    #    P8 은 «생성기가 자기 판정과 어긋난 잠금을 걸었나»를 본다 — 그러니 생성기의
+    #    낱말표(`scene-prompt._RAIN`, 의상 낱말을 **포함**한다)를 그대로 빌려야 한다.
+    #    따로 두면 두 규칙이 같은 대본을 두 번 울고, P8 이 «생성기 결함»이 아니라
+    #    «작가 결함»을 재보고한다 — 실측: 재고 9편에서 52건이 전부 그 중복이었다.
+    _RAIN_GEN = _sibling("scene-prompt.py")._RAIN
     propcast = {str(x).strip() for x in (meta.get("propCast") or [])}
     props_txt = str(meta.get("props") or "")
 
@@ -93,14 +119,21 @@ def main():
     # 🔴 대본을 고치고 scene-prompt.py 를 안 돌리면 **낡은 프롬프트로 굽는다.**
     #    CLAUDE.md §9 의 그 병이다 — 「A 를 고쳤는데 A 에서 파생된 B 가 옛것」.
     #    파일은 멀쩡히 있고 스크립트도 성공으로 끝나서 사람 눈에 안 보인다.
+    # 🔴 **한 컷은 두 장을 굽는다** (2026-08-31 · ADR-0145). `gen-scenes.sh` 는
+    #    `cut{n}.prompt.txt`(끝)와 `cut{n}-a.prompt.txt`(시작) **둘 다** 읽어서 굽는데
+    #    이 관문은 여태 끝 파일만 봤다 — 굽는 것의 절반이 무검사로 지나갔다.
+    #    시작 파일은 **있을 때만** 본다(끝만 다시 굽는 `--end-only` 경로가 정상이다).
     sb_m = os.path.getmtime(sb_path)
     stale = []
     for c in cuts:
         pf = os.path.join(folder, "scenes", f"cut{c.get('n')}.prompt.txt")
+        af = os.path.join(folder, "scenes", f"cut{c.get('n')}-a.prompt.txt")
         if not os.path.exists(pf):
             err.append(f"P5 컷{c.get('n')} 프롬프트가 없다 — "
                        f"`python3 scripts/scene-prompt.py {folder}` 를 먼저 돌려라")
         elif os.path.getmtime(pf) < sb_m - 1:
+            stale.append(c.get("n"))
+        elif os.path.exists(af) and os.path.getmtime(af) < sb_m - 1:
             stale.append(c.get("n"))
     if stale:
         err.append(f"P5 프롬프트가 대본보다 낡았다: 컷 {stale} — 대본을 고친 뒤 "
@@ -130,20 +163,28 @@ def main():
     for c in cuts:
         n = c.get("n")
         scene = str(c.get("scene") or "")
+        # 🔴 배우 판정은 `scene-prompt.cast_here()` 와 **같은 재료**를 봐야 한다 —
+        #    거기가 `scene + motion` 이다. 여기만 scene 만 보면 게이트가 헛돈다.
+        scene_motion = scene + str(c.get("motion") or "")
         pf = os.path.join(folder, "scenes", f"cut{n}.prompt.txt")
+        af = os.path.join(folder, "scenes", f"cut{n}-a.prompt.txt")
         prompt = open(pf, encoding="utf-8").read() if os.path.exists(pf) else ""
+        startp = open(af, encoding="utf-8").read() if os.path.exists(af) else ""
+        # 🔴 아래 규칙은 «굽기 전 브리프»에 대한 것이다. 브리프는 컷당 둘이다(ADR-0145).
+        briefs = [("끝", prompt)] + ([("시작", startp)] if startp else [])
 
         # ── P1. «사람 없음» 장면에 사람 지시 ────────────────────────────
         # 🔴 이게 위험한물건 편에서 7장을 살린 그 모순이다. 장면은 「사람은 화면에 없다」인데
         #    프롬프트가 「MILLI is the subject / CAST: Milli, a 6-year-old girl」 를 요구했다.
         #    그대로 구우면 **밀리가 스프레이를 든 그림**이 나온다.
         if any(k in scene for k in NO_PERSON):
-            hit = [m for m in HUMAN_MARKERS if m in prompt]
-            if hit:
-                err.append(f"P1 컷{n} 장면은 «사람 없음»인데 프롬프트가 사람을 요구한다: "
-                           f"{hit} — 이대로 구우면 사람이 그려진다. 물건 컷이면 "
-                           f"`cuts[].face` 를 딕셔너리로 두고 키를 `meta.propCast` 에 "
-                           f"등록해라 (ADR-0082 ⑥)")
+            for tag, txt in briefs:          # 🔴 끝·시작 둘 다 (ADR-0145)
+                hit = [m for m in HUMAN_MARKERS if m in txt]
+                if hit:
+                    err.append(f"P1 컷{n} {tag} 그림 — 장면은 «사람 없음»인데 프롬프트가 "
+                               f"사람을 요구한다: {hit} — 이대로 구우면 사람이 그려진다. "
+                               f"물건 컷이면 `cuts[].face` 를 딕셔너리로 두고 키를 "
+                               f"`meta.propCast` 에 등록해라 (ADR-0082 ⑥)")
 
         # ── P2. 비 없는 장면의 우비·장화 ────────────────────────────────
         # 🔴 CAST 블록이 「NO raincoat and NO rain boots unless the scene actually has
@@ -166,6 +207,40 @@ def main():
             warn.append(f"P4 컷{n} 장면에 상품이 여럿이다({prods}) — 실물엔 상표가 있어 "
                         f"모델이 **글자를 그린다**. 「라벨이 없는 민무늬」를 장면에 "
                         f"적어라(FRAME 의 글자 금지만으로는 뚫렸다 · 컷10 실측)")
+
+        # ── P8. 프롬프트가 «자기 장면»과 싸우나 ─────────────────────────
+        # 🔴 왜 새 규칙인가 (2026-08-31 · ADR-0145). 위 P1~P3 은 이 계열을 잡으라고
+        #    만들어졌는데 **부부싸움 편 시작 그림 7장 중 6장의 결함을 하나도 못 잡았다.**
+        #    이유가 둘이고 둘 다 구조적이다:
+        #      · P1·P5 만 프롬프트 파일을 읽는데 **끝 파일만** 읽었다(위에서 고쳤다).
+        #      · P2·P3 은 프롬프트를 아예 안 본다 — 대본만 본다. 즉 **«생성기가 만든
+        #        브리프»가 «그 브리프가 나온 장면»과 맞는지 보는 규칙이 하나도 없었다.**
+        #    그래서 그 자리를 만든다. 셋 다 실제로 그림을 버린 자리다.
+        if startp and "SCENE:" not in startp:
+            err.append(f"P8 컷{n} 시작 프롬프트에 SCENE 이 없다 — 무대(누가·무엇을 입고·"
+                       f"어디에)가 없으면 CAST·FRAME 의 무조건문에 **반대할 것이 없어** "
+                       f"모델이 그대로 그린다(부부싸움 편 실측: 유령 어른 5/7 · 의상 2/7). "
+                       f"`scene-prompt.py` 를 다시 돌려라 (ADR-0145)")
+        for tag, txt in briefs:
+            # ① 대본에 없는 배우를 프롬프트가 부른다
+            ghost = sorted(ko for ko, en in ACTORS_EN.items()
+                           if _summons(txt, en) and ko not in scene_motion)
+            if ghost:
+                err.append(f"P8 컷{n} {tag} 그림 — 장면에 없는 배우를 프롬프트가 부른다: "
+                           f"{ghost}. 서명·표정표·프레임 지시는 **장면이 정본**이다"
+                           f"(`scene-prompt.cast_here()`). 그 배우가 나와야 하면 장면에 "
+                           f"쓰고, 아니면 `brand/acting-map.json` 파생을 고쳐라")
+            # ② 어른이 없는 장면에 «어른은 앞쪽 조각으로» 허가가 붙었다
+            if ADULT_OK in txt and not any(k in scene_motion for k in ACTORS_EN):
+                err.append(f"P8 컷{n} {tag} 그림 — 장면에 어른이 없는데 프롬프트가 «어른은 "
+                           f"앞쪽 조각으로»를 허가한다. 「어떻게 그릴지」가 「그려도 된다」로 "
+                           f"읽혀 **없던 어른이 화면 끝에 잘린 채** 선다(실측 5/7)")
+            # ③ 비 없는 장면에 우비·장화 강제
+            if COAT_LOCK in txt and not any(r in scene_motion for r in _RAIN_GEN):
+                err.append(f"P8 컷{n} {tag} 그림 — 비가 없는데 프롬프트가 COSTUME LOCK"
+                           f"(「언제나 노란 우비·빨간 장화」)을 건다. 같은 프롬프트의 CAST "
+                           f"서명은 「NO raincoat unless the scene actually has rain」이라 "
+                           f"**프롬프트가 자기와 싸운다**(P2 의 거울상 · ADR-0145)")
 
         # ── P6. 표정이 부위 상태로 쓰였나 ───────────────────────────────
         # 🔴 삽질방지 ⑩ — 감정 이름을 주면 모델이 미소로 그린다. 「pretending to be brave」가
