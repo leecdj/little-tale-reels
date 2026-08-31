@@ -4,6 +4,9 @@ cd "$(dirname "$0")/.."
 FAIL=0
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+# 🔴 task-4b 픽스처(스틸 추출)가 진짜 클립을 구우므로 ffmpeg 가 있어야 돈다
+#    (_clip_path.test.sh 와 같은 관용구).
+command -v ffmpeg >/dev/null || { echo "❌ ffmpeg 이 없다 — 테스트를 돌릴 수 없습니다"; exit 1; }
 
 EN="$TMP/output/en/2026-01-01-테스트편"; mkdir -p "$EN/scenes"
 : > "$EN/scenes/cut0.png"
@@ -83,6 +86,63 @@ if [ -n "$GIT_COMMON" ] && [ "$GIT_COMMON" != "$GIT_DIR" ]; then
 else
   t "이 체크아웃(본 레포)에선 메시지가 미렌더를 짚는다"         "$OUT3" "실제 렌더가 아직 없는 것 같습니다"
 fi
+
+# 🔴 task-4b(2026-08-29) — F1 게이트가 너무 넓었다. rcard(연구 카드) 컷은 kind 가
+#    여전히 "scene" 인데 그림이 필요 없다(렌더러가 정지 카드를 통째로 그린다). 전수
+#    6편 13컷이 전부 img=None 인 정상 컷이었는데 옛 게이트는 이 컷이 있는 편은 전부
+#    반려했다 — 결함편이 하나도 아닌데 막혔다.
+echo "▶ en-brief.py — rcard 컷은 그림이 없어도 통과한다(면제)"
+EN4="$TMP/output/en/2026-01-04-연구카드편"; mkdir -p "$EN4"
+python3 - "$EN4" <<'PY'
+import json, sys
+json.dump({"meta": {"lang": "en", "format": "F1", "speaker": "parent", "voiced": True},
+           "cuts": [{"n": 0, "kind": "scene", "seg": "B", "sec": 4.0, "rcard": True,
+                     "vo": ["a", "b"]}]},
+          open(sys.argv[1] + "/storyboard.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+OUT4="$(python3 scripts/en-brief.py "$EN4" 2>&1)"; RC4=$?
+B4="$EN4/brief.skeleton.json"
+t "rcard 컷은 그림 없어도 통과한다(exit 0)" "$RC4" "^0$"
+t "rcard 컷엔 scene_png 가 없다"   "$(python3 -c "import json;c=json.load(open('$B4'))['cuts'][0];print('scene_png' in c)" 2>/dev/null)"   "^False$"
+t "rcard 컷엔 clip_sec_max 도 없다" "$(python3 -c "import json;c=json.load(open('$B4'))['cuts'][0];print('clip_sec_max' in c)" 2>/dev/null)" "^False$"
+
+# 🔴 task-4b — PNG 가 한 번도 안 구워진 컷도 있다(2026-08-24-친구가안놀아준대 컷5:
+#    img="cut5.png" 는 있는데 파일이 없다). 그런데 clips/ 에 클립은 실재하고 한국어
+#    마스터가 그 클립을 실제로 썼다 — 그림이 "없는" 게 아니라 정지 이미지로만 안
+#    구워진 것이다. PNG 대신 클립 중간 프레임을 무료로 뽑아 쓴다.
+echo "▶ en-brief.py — PNG 없어도 클립이 있으면 스틸을 뽑는다"
+EN5="$TMP/output/en/2026-01-05-스틸편"; mkdir -p "$EN5/scenes" "$EN5/clips"
+CLIP5_NAME="$(python3 -c "import sys; sys.path.insert(0, 'scripts'); from _clip_path import clip_names; print(clip_names(5)[0])")"
+ffmpeg -v error -y -f lavfi -i "color=c=navy:s=240x426:d=2" -c:v libx264 -pix_fmt yuv420p \
+  "$EN5/clips/$CLIP5_NAME" 2>/dev/null
+python3 - "$EN5" <<'PY'
+import json, sys
+json.dump({"meta": {"lang": "en", "format": "F1", "speaker": "parent", "voiced": True},
+           "cuts": [{"n": 5, "kind": "scene", "seg": "B", "sec": 2.0, "vo": ["a"],
+                     "img": "cut5.png"}]},
+          open(sys.argv[1] + "/storyboard.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+OUT5="$(python3 scripts/en-brief.py "$EN5" 2>&1)"; RC5=$?
+B5="$EN5/brief.skeleton.json"
+SCENE_PNG5="$(python3 -c "import json;print(json.load(open('$B5'))['cuts'][0]['scene_png'])" 2>/dev/null)"
+t "PNG 없고 클립만 있어도 통과한다(exit 0)"     "$RC5"       "^0$"
+t "scene_png 가 scenes/ 아니라 뽑은 스틸을 가리킨다" "$SCENE_PNG5" "^stills/"
+t "가리키는 스틸 파일이 실제로 있다"            "$([ -n "$SCENE_PNG5" ] && [ -f "$EN5/$SCENE_PNG5" ] && echo ok)" "^ok$"
+
+# 🔴 task-4b — 셋 다 없을 때만 실패해야 한다. 이 실패는 줄이면 안 된다(2026-08-29
+#    지시 "do not weaken the loud failure in case 4").
+echo "▶ en-brief.py — PNG 도 클립도 없으면 여전히 큰 소리로 실패한다"
+EN6="$TMP/output/en/2026-01-06-둘다없음편"; mkdir -p "$EN6/scenes"
+python3 - "$EN6" <<'PY'
+import json, sys
+json.dump({"meta": {"lang": "en", "format": "F1", "speaker": "parent", "voiced": True},
+           "cuts": [{"n": 2, "kind": "scene", "seg": "B", "sec": 2.0, "vo": ["a"]}]},
+          open(sys.argv[1] + "/storyboard.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+OUT6="$(python3 scripts/en-brief.py "$EN6" 2>&1)"; RC6=$?
+t "PNG 도 클립도 없으면 종료코드 1"    "$RC6"  "^1$"
+t "실패 메시지에 컷 번호(2)가 찍힌다"  "$OUT6" "컷 2"
+t "이럴 때도 브리프 파일을 안 만든다"  "$([ -f "$EN6/brief.skeleton.json" ] && echo yes || echo no)" "^no$"
 
 # 🔴 T3 의 교훈 — 픽스처는 실측 데이터가 새는 필드를 놓쳤었다(27자 누출, task-3-report.md
 #    F2). 픽스처만 보는 "한국어 0" 단언은 증거가 아니다. 그래서 여기서도 실제 편을

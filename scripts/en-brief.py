@@ -18,6 +18,19 @@
    실패한다 — 실측(task-4-report.md F1)으로 실제 편 12편 중 상당수가 이 자리에서
    조용히 비어 있었다.
 
+🔴 **2026-08-29 task-4b — 위 게이트가 너무 넓었다.** 실측 파일럿 편(`친구가안놀아준대`)이
+   이 게이트에 걸려 반려됐는데 결함편이 아니었다. 둘을 고쳤다(`resolve_scene_img`):
+   ① `rcard`(연구 카드) 컷은 `kind` 가 `"scene"` 이어도 그림이 필요 없다 — 렌더러가
+      정지 카드(교사+칠판)를 통째로 그린다(`check-storyboard.py` 의 관용구와 같다:
+      `kind == "scene" and not rcard`). 전수 6편 13컷 전부 `img=None` 이 정상이었다.
+   ② PNG 가 없어도 **클립(`clips/cut{n}.mp4` 등, `_clip_path.py` 가 이름을 고른다)이
+      있으면 그 중간 프레임을 스틸로 뽑는다**(ffmpeg, 무료) — 한국어 마스터가 실제로
+      그 클립을 쓴 것이므로 그림은 이미 "있다", 정지 이미지로 안 구워졌을 뿐이다.
+      뽑은 스틸은 `scenes/`(한국어 폴더로 가는 심볼릭 링크) 가 아니라 `stills/`
+      (이 en 폴더 자신 소유)에 둔다 — 캐시하지 않고 **매번 다시 뽑아 덮어쓴다**,
+      그래서 클립이 바뀌어도 스틸이 조용히 낡은 채 남을 자리가 없다.
+   ③ 셋 다 없을 때만(PNG 도 클립도 없음) 큰 소리로 실패한다 — 이 실패는 안 줄였다.
+
 Consumes: <en 폴더>/storyboard.json (Task 3 뼈대 · meta.lang 이 언어의 단일 진실)
 Produces: <en 폴더>/brief.skeleton.json
 
@@ -32,6 +45,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _locale_loader as _locale  # noqa: E402
+import _clip_path  # noqa: E402 — 컷 번호 → 클립 파일. 이름이 세 갈래(cut{n}.mp4 등)라
+                    # 여기서 손으로 조립하지 않는다("이름을 고르는 자리를 여기 하나로 둔다").
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -107,13 +122,54 @@ def _in_git_worktree():
         return False
 
 
-def resolve_scene_img(cut, en_dir):
-    """장면 컷의 그림 파일명을 정하고, 실제로 있는지 확인한다.
+def _extract_clip_still(clip_abs, out_abs):
+    """클립 `clip_abs` 의 **중간 프레임**을 `out_abs` 에 정지 이미지로 뽑는다(ffmpeg).
 
-    `img` 가 있으면 그걸 쓴다. 없으면 관례(`cut{n}.png`, `n` 은 이 컷 고유 번호)로
-    유도한다 — 실측(output/drafts/*/scenes) 으로 확인한 이름이다. 유도했든 `img` 를
-    그대로 썼든, 최종 경로가 **영문 폴더의 `scenes/`(심볼릭 링크) 아래 실제로 있는지**
-    확인한다. 없으면 컷 번호를 찍어 큰 소리로 실패한다 — 조용한 생략은 안 된다.
+    🔴 **캐시하지 않는다** — `out_abs` 가 이미 있어도 매번 다시 뽑아 덮어쓴다
+    (`-y`). 그래서 이 함수엔 "예전에 뽑아 둔 스틸을 믿는" 경로가 아예 없다: 같은
+    컷을 다시 굽거나(smooth-clip 등) 클립 내용이 바뀌면, 다음 `en-brief.py` 실행이
+    곧바로 새 프레임을 낸다 — 스틸이 조용히 낡은 채 남을 자리를 원천에서 없앤 것이다
+    (task-4b 지시: "stale still cannot silently survive a clip change"). 같은 클립을
+    다시 돌리면 같은 프레임이 결정적으로 나오므로 반복 실행은 idempotent 하다.
+
+    실패(ffprobe/ffmpeg 없음·손상된 클립 등)는 예외로 올린다 — 부르는 쪽이
+    "그림 없음"과 같은 급으로 큰 소리로 실패시킨다.
+    """
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", clip_abs],
+        capture_output=True, text=True)
+    dur = None
+    if probe.returncode == 0 and probe.stdout.strip():
+        try:
+            dur = float(probe.stdout.strip())
+        except ValueError:
+            dur = None
+    mid = (dur / 2.0) if dur else 0.0
+    os.makedirs(os.path.dirname(out_abs), exist_ok=True)
+    ff = subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-ss", f"{mid:.3f}", "-i", clip_abs,
+         "-frames:v", "1", "-q:v", "2", out_abs],
+        capture_output=True, text=True)
+    if ff.returncode != 0 or not os.path.isfile(out_abs):
+        raise RuntimeError((ff.stderr or "").strip()[-400:] or "알 수 없는 ffmpeg 실패")
+
+
+def resolve_scene_img(cut, en_dir):
+    """장면 컷의 그림을 **셋 중 하나**로 정한다 — 셋 다 안 될 때만 실패한다.
+
+    순서 (task-4b — 2026-08-29 게이트 수정):
+    1. `img` 가 있으면 그걸, 없으면 관례(`cut{n}.png`)로 유도한 이름이 `scenes/`
+       (한국어 원본으로 가는 심볼릭 링크) 아래 실제로 있으면 그걸 쓴다.
+    2. PNG 는 없지만 `clips/`(`_clip_path.py` 가 이름을 고른다)에 클립이 있으면,
+       그 중간 프레임을 스틸로 뽑아(`_extract_clip_still`) **`stills/`**(en 폴더
+       자신 소유 — `scenes/` 심볼릭 링크에 쓰지 않는다. 거긴 한국어 원본 폴더고,
+       스틸은 영문 파이프라인에서만 필요한 파생물이다) 아래 둔다.
+    3. 둘 다 없으면 컷 번호를 찍어 큰 소리로 실패한다 — 조용한 생략은 안 된다.
+
+    🔴 이 함수는 **연구 카드(`rcard`) 컷을 부르는 쪽이 걸러낸 뒤에만** 불린다
+    (`build_cut` 참고) — 연구 카드는 그림도 클립도 필요 없는 게 정상이라 여기까지
+    오면 안 된다.
 
     🔴 2026-08-29 실측: "그림이 아직 안 나왔다"(진짜 미렌더)와 "이 워크트리엔
     gitignore 라 그림이 애초에 안 왔다"가 이 메시지 하나로는 안 갈렸다 —
@@ -123,17 +179,29 @@ def resolve_scene_img(cut, en_dir):
     n = cut.get("n")
     img = cut.get("img") or f"cut{n}.png"
     rel = f"scenes/{img}"
-    if not os.path.exists(os.path.join(en_dir, rel)):
-        if _in_git_worktree():
-            cause = ("이 체크아웃은 git worktree 입니다 — output/**/*.png 는 .gitignore 라 "
-                      "git worktree add 가 그림을 안 물려줍니다. 그림이 있는 체크아웃(본 레포)"
-                      "에서 돌리거나, scripts/_link-worktree.sh 로 산출물부터 이으세요.")
-        else:
-            cause = "워크트리가 아닙니다 — 실제 렌더가 아직 없는 것 같습니다."
-        print(f"❌ 컷 {n} 의 장면 그림을 못 찾습니다: {rel} "
-              f"(storyboard.img={cut.get('img')!r}) — {cause}")
-        sys.exit(1)
-    return rel
+    if os.path.exists(os.path.join(en_dir, rel)):
+        return rel
+
+    clip_abs = _clip_path.clip_path(en_dir, n)
+    if clip_abs:
+        still_rel = f"stills/cut{n}.png"
+        try:
+            _extract_clip_still(clip_abs, os.path.join(en_dir, still_rel))
+        except Exception as exc:  # noqa: BLE001 — ffmpeg 실패 사유를 그대로 보여준다
+            print(f"❌ 컷 {n} 의 클립({clip_abs})에서 스틸 추출을 실패했습니다: {exc}")
+            sys.exit(1)
+        return still_rel
+
+    if _in_git_worktree():
+        cause = ("이 체크아웃은 git worktree 입니다 — output/**/*.png·*.mp4 는 .gitignore 라 "
+                  "git worktree add 가 그림·클립을 안 물려줍니다. 그림이 있는 체크아웃(본 레포)"
+                  "에서 돌리거나, scripts/_link-worktree.sh 로 산출물부터 이으세요.")
+    else:
+        cause = "워크트리가 아닙니다 — 실제 렌더가 아직 없는 것 같습니다."
+    cand = " · ".join(_clip_path.clip_names(n))
+    print(f"❌ 컷 {n} 의 장면 그림을 못 찾습니다: {rel} 도, 클립({cand})도 없습니다 "
+          f"(storyboard.img={cut.get('img')!r}) — {cause}")
+    sys.exit(1)
 
 
 def build_cut(cut, width_max, en_dir):
@@ -145,7 +213,11 @@ def build_cut(cut, width_max, en_dir):
         "sec": cut.get("sec"),
         "lines": [build_line(i, cut, width_max) for i in range(n_lines)],
     }
-    if cut.get("kind") == "scene":
+    # 🔴 연구 카드(`rcard`)는 `kind` 가 여전히 `"scene"` 이다 — `check-storyboard.py`
+    #    의 관용구(`kind == "scene" and not rcard`)와 같은 기준으로 "진짜 촬영 장면"만
+    #    가른다. rcard 컷은 렌더러가 정지 카드를 통째로 그리므로 그림도(`scene_png`)
+    #    클립 상한도 필요 없다 — 키 자체를 안 만든다(조용히 None 을 넣지 않는다).
+    if cut.get("kind") == "scene" and not cut.get("rcard"):
         out["scene_png"] = resolve_scene_img(cut, en_dir)
         out["clip_sec_max"] = CLIP_SEC_MAX
     return out

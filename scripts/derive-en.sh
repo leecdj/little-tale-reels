@@ -151,7 +151,13 @@ sb = json.load(open(sb_ko_path, encoding="utf-8"))
 # 🔴 브리프 원문은 emotion·refExtra 도 "구조"로 남기라 했지만, 실제 편 전수(8/8)로
 #    보니 emotion 은 한국어 낱말("좌절" 등)이고 refExtra 는 한국어 폴더로 가는
 #    경로였다 — 둘 다 뺀다(스크립트 머리 주석 참고).
-CUT_KEEP = {"n", "kind", "seg", "sec", "rank", "img", "voSec"}
+# 🔴 `rcard`(연구 카드 여부 · bool)는 2026-08-29 T4b 에서 추가했다 — 언어와 무관한
+#    순수 구조 플래그(값은 `true`/`false`뿐, 한국어 낱말이 아니다)인데 처음엔 빠져
+#    있었다. `check-storyboard.py` 의 실제 관용구는 `kind == "scene" and not rcard`
+#    로 "진짜 촬영 장면"과 "정지 연구 카드"를 가른다(둘 다 kind="scene") — 이 플래그가
+#    없으면 `en-brief.py` 가 연구 카드에도 장면 그림을 요구하게 된다(전수: 6편 13컷
+#    전부가 이 자리에서 걸렸다 — task-4b-report.md).
+CUT_KEEP = {"n", "kind", "seg", "sec", "rank", "img", "voSec", "rcard"}
 # meta 에 남기는 필드 — title·insight·ask·concept·sideWhy·note·take 는 지운다.
 # 🔴 pillar 도 브리프는 "구조"였지만 "P1 발달·이해"처럼 한국어가 섞여 있어 뺀다.
 META_KEEP = {"format", "speaker", "voiced", "listKind", "landing", "hookFormula"}
