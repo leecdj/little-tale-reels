@@ -71,7 +71,17 @@ MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 #    (줄 파일 45.7초 중 3.5초) 더 깎아 메울 여지가 없다. 1.25 는 상한에 맞는 **최소 압축**이다
 #    (1.20 은 50.8초로 넘는다). 1.6 → 1.25 만으로도 압축이 절반 이하로 줄어든다.
 #    🔴 `check-storyboard.py` VOICE_SPEED 와 계약 관계다 — 한쪽만 고치면 길이 예측이 어긋난다.
-SPEED = float(os.environ.get("SPEED", "1.25"))
+#    🔴 **값의 자리를 맵으로 옮겼다** (2026-08-31 · 계획 T11). 여기 박힌 `1.25` 는
+#    `brand/acting-map.json` `base.speed` 의 **사본**이었다 — `speeds`·`pitches` 가
+#    이미 맵으로 간 마당에 기준만 코드에 남으면 언젠가 한쪽이 옛것이 된다. 그리고
+#    영문 맵에는 이 값이 **없다**(안 쟀다): 사본이 코드에 있으면 영문 편이 한국어 수치
+#    1.25 를 **조용히** 물려받는다. 이제 맵이 권위고, 안 잰 언어는 큰 소리로 죽는다.
+#    한국어 숫자는 한 글자도 안 바뀐다 — 맵의 `base.speed` 가 그대로 1.25 다.
+def base_speed(vd, vmap):
+    _env = os.environ.get("SPEED")
+    if _env:
+        return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
+    return vd.base_speed(vmap)
 # 🔴 **화자마다 낭독 속도가 다르다** (2026-08-24 실측). 발화 회귀식(`SPEECH_A/B`)은
 #    Kore(엄마)로 잰 값인데 Vindemiatrix(이야기 선생님)는 **1.7~1.8배 느리다** —
 #    연구 자막 4줄 예측 5.4초 vs 실측 9.5~12.5초. 예산 검사가 매번 터졌고, 그때마다
@@ -96,12 +106,14 @@ SPEED = float(os.environ.get("SPEED", "1.25"))
 #       두 곳에 적으면 반드시 어긋난다. 실제로 어긋났다: 병합 직후 `speeds` 를 읽는 코드가
 #       **0곳**이 되어 죽은 데이터가 됐었다. 지금 값은 teacher 1.2(사용자 «20% 빠르게») ·
 #       child 1.12(main 실측 1.45÷1.3 을 배수로 옮긴 것).
-def speed_of(speaker, vmap=None):
+def speed_of(speaker, vd, vmap, base):
     _env = os.environ.get("SPEED_" + speaker.upper())
     if _env:
         return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
-    _sp = (vmap or {}).get("speeds") or {}
-    return round(SPEED * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
+    # 🔴 `or {}` 로 눌러쓰지 않는다 — 그러면 «안 쟀다»(null)가 «배수 없음»(1.0)으로
+    #    조용히 바뀐다. 안 잰 언어는 여기서 죽는다.
+    _sp = vd.role_speeds(vmap)
+    return round(base * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
 
 
 # 🔴 **화자별 피치** (2026-08-28 · ADR-0129). 사용자 「전체적으로 아이 목소리가 어른
@@ -110,11 +122,11 @@ def speed_of(speaker, vmap=None):
 #    움직인다(「모델의 발화 속도는 지시로 잘 안 바뀐다」의 음높이판). 👉 결정적 레버는
 #    신호처리다: asetrate 로 피치를 올리고 atempo 로 길이를 되돌린다(길이 불변이라
 #    예산·계약 무영향). 권위는 speeds 와 같은 brand/acting-map.json `pitches` 다.
-def pitch_of(speaker, vmap=None):
+def pitch_of(speaker, vd, vmap):
     _env = os.environ.get("PITCH_" + speaker.upper())
     if _env:
         return float(_env)
-    _p = (vmap or {}).get("pitches") or {}
+    _p = vd.pitches(vmap)     # 🔴 null(안 쟀다)이면 큰 소리로 죽는다 — 위 speed_of 와 같은 이유
     return float(_p.get(speaker, 1.0))
 TAKES = int(os.environ.get("TAKES", "3"))
 
@@ -301,16 +313,51 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--import-audio", help="이미 승인된 원테이크 mp3 를 분할만 한다")
+    # 🔴 **굽지 않고 «무엇으로 구울지»만 찍는다.** 배선(어느 연기맵·어느 보이스·어느
+    #    속도)이 맞는지 확인하는 데 TTS 크레딧을 태울 이유가 없다. 시험이 이 길로
+    #    «영문 대본 → 영문 맵 → 확정 보이스 셋»을 **실제 소비자**에서 증명한다.
+    ap.add_argument("--plan", action="store_true",
+                    help="굽지 않고 고른 연기맵·화자·보이스·속도만 찍는다 (TTS 호출 0회)")
     a = ap.parse_args()
 
     folder = pathlib.Path(a.folder)
     d = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
     vd = mod("vd", str(ROOT / "scripts/acting-direction.py"))
-    vmap = vd.load_map()
+    # 🔴 **맵은 대본의 언어가 고른다** (2026-08-31 · 계획 T11). `load_map()` 을 그냥
+    #    부르면 영문 편이 한국어 페르소나·한국어 청음으로 고른 보이스로 구워진다 —
+    #    소리는 나므로 렌더도 게이트도 통과한다. 언어 판정은 `_locale_loader` 하나다.
+    vmap = vd.load_map_for(d)
+    print(f"· 연기맵 {vmap.get('_src')} (meta.lang={(d.get('meta') or {}).get('lang') or 'ko(기본)'})")
+
+    # 🔴 **쓸 수 없는 감정은 여기서 막는다** (T11 · 9/11 함정). 연기맵 규칙에는 «궁금»·
+    #    «안심» 도 있는데 `card-map.json` 에는 없다 — 그 둘은 `pick-card.py` 에서 죽거나
+    #    `gen-voice.py` 에서 normal 로 **조용히** 눌린다. 영문 작가(en-writer)가 이제
+    #    `emotion` 을 직접 채우므로 살아 있는 함정이다.
+    #    🔴 한국어 편에는 안 건다 — 재고에 이미 «궁금» 을 쓴 편이 있어서(규칙 «궁금-묻기»
+    #    가 2026-08-21 그 편 때문에 생겼다) 지금 막으면 한국어 회귀다. 언어를 안 가리는
+    #    판정 자리는 대본 관문(`check-storyboard.py`)이고 이 태스크의 파일 목록 밖이다.
+    if vd._locale.resolve(d.get("meta")) != "ko":
+        bads = vd.bad_emotions(d)
+        if bads:
+            sys.exit("❌ 대본이 «쓸 수 없는» 감정을 썼다 (brand/card-map.json 의 아홉 밖):\n"
+                     + "\n".join(f"   - 컷{n}: {e!r}" for n, e in bads)
+                     + f"\n   가능: {', '.join(sorted(vd.usable_emotions()))}")
 
     segs = segments_of(d, vd)
     if not segs:
         sys.exit("❌ 자막 줄이 없다")
+    if a.plan:
+        # 🔴 속도는 «안 잰 언어»면 죽는 값이라, 계획 표에서는 죽이지 말고 **그 사실을 찍는다**
+        #    (배선 확인이 속도 실측을 기다릴 이유가 없다). 진짜 굽기는 아래에서 죽는다.
+        for sp, ls in segs:
+            try:
+                spd = f"{speed_of(sp, vd, vmap, base_speed(vd, vmap))}배"
+            except SystemExit:
+                spd = "❌ 미실측(T12)"
+            print(f"  {sp}\t보이스={(vmap.get('voices') or {}).get(sp) or '❌ 없음'}"
+                  f"\t속도={spd}\t{len(ls)}줄")
+        return
+    base = base_speed(vd, vmap)   # 🔴 안 잰 언어면 여기서 큰 소리로 죽는다 (T12)
     all_lids = {lid for _, ls in segs for lid, _ in ls}
     if a.import_audio and len(segs) > 1:
         sys.exit(f"❌ --import-audio 는 화자가 하나일 때만 쓴다 (지금 {len(segs)}구간) — "
@@ -319,14 +366,14 @@ def main():
         tag = "" if len(segs) == 1 else f"-{i}{sp}"
         if len(segs) > 1:
             print(f"── 구간 {i}/{len(segs)} · 화자={sp} · {len(ls)}줄")
-        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids)
+        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids, base)
 
 
-def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
-    SP = speed_of(speaker, vmap)   # 🔴 기준 × 역할 배수 (위 speed_of)
-    if abs(SP - SPEED) > 1e-6:
-        print(f"  · 낭독 속도 {SP} = 기준 {SPEED} × {speaker} 배수 "
-              f"{round(SP / SPEED, 3)} (brand/acting-map.json `speeds`)")
+def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
+    SP = speed_of(speaker, vd, vmap, base)   # 🔴 기준 × 역할 배수 (위 speed_of)
+    if abs(SP - base) > 1e-6:
+        print(f"  · 낭독 속도 {SP} = 기준 {base} × {speaker} 배수 "
+              f"{round(SP / base, 3)} ({vmap.get('_src')} `speeds`)")
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
@@ -385,7 +432,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     # 🔴 피치는 «자를 때» 걸리지만 해시에 넣는다 — 안 넣으면 피치만 바꿔도 아래
     #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
     #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
-    PS = pitch_of(speaker, vmap)
+    PS = pitch_of(speaker, vd, vmap)
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
          + (f"|p{PS}" if PS != 1.0 else "")).encode()).hexdigest()[:10]
