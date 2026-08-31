@@ -25,7 +25,7 @@ description: Little Tale 인스타 카드뉴스를 트렌드 벤치마킹부터 
 ```
 최종 산출은 `output/drafts/{주제-slug}/`로 복사. 중간 `_workspace/`는 보존(감사용).
 ```
-slide-*.png · slides.json · meta.json · caption.txt · reach.json · music.txt
+slide-*.png · slides.json · meta.json · caption.txt · caption-question.json · reach.json · music.txt
 manuscript.txt · manuscript-verdict.md
 comment.txt      🔴 폐지 (ADR-0087) — 만들지 않는다. 토론형의 «우리 답»은 캡션 안으로
 texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 때만)
@@ -448,6 +448,13 @@ R6 **좌우 34px 안전영역 침범**(가장자리 띠 자체가 균일할 때�
 >   상황 팔레트는 [CAPTION-COMMENT §v3](../../../docs/CAPTION-COMMENT.md) 에 있다.
 
 `output/drafts/{slug}/caption.txt`를 반드시 함께 만든다. 없으면 자동 게시가 실패한다.
+
+```bash
+python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 후보 (ADR-0144)
+```
+| 파일 | 무엇 | 쓰는 곳 |
+|---|---|---|
+| `caption-question.json` | 착지 질문 후보 + 채택 근거 | 🔴 후보 하나를 **해요체 한 줄로 다듬어** 캡션에 넣고 `--adopt <번호> --line "<그 줄>"` 로 기록한다 (ADR-0144). 근거 없이 쓰면 `check-comment.py` Q1 이 반려한다 |
 
 ### 🔴 캡션 = 투표 질문 하나 (2026-08-07 사용자 확정 · **2026-08-18 투표식으로 개정**)
 

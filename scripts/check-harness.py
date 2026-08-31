@@ -121,6 +121,14 @@ CONTRACTS = [
                "①에서 쓰고 ②(작업본)를 거쳐 곧바로 다시 읽는다(자기완결형 계약). "
                "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
     },
+    {
+        "art": "caption-question.json",
+        "writers": ["mine-questions.py"],
+        "readers": ["check-comment.py"],
+        "why": "캡션 착지 질문의 근거 — 맘카페 실측 후보와 채택 기록 (ADR-0144). "
+               "쓰는 쪽이 사라지면 게이트(Q1)가 «실패»가 아니라 **모든 편을 반려**하고, "
+               "읽는 쪽이 사라지면 근거 없는 질문이 조용히 통과한다.",
+    },
 ]
 
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
