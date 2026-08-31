@@ -7,8 +7,14 @@
 #      · 「아이」 가 「아이폰」·「아이패드」를 육아 맥락으로 통과시켰다 (미디어·영상 1위)
 #      · 나이 검사가 없어 「돌 지난 아기」·「초3」이 4~8세 표본에 섞였다
 #    네 번째는 다른 종류다 — 원천이 질문판이면 어미 검사를 걸면 안 된다(지식iN).
+#
+# 🔴 골든 파트(2026-08-31 추가): 공통 필터를 `_parent_questions.py` 로 빼는
+#    리팩터링이 주제 순위를 바꾸지 않았음을 고정한다. 골든은 **본 체크아웃**에서
+#    떠야 한다 — `data/naver` 는 gitignore 라 워크트리엔 없고, 코퍼스가 0이면
+#    이 파트는 «둘 다 빈손»으로 통과해 버린다(조용히 헛도는 게이트).
 set -uo pipefail
 cd "$(dirname "$0")/.."
+FAIL=0
 
 python3 - <<'PY'
 import importlib.util, json, os, sys, tempfile
@@ -78,3 +84,26 @@ with tempfile.TemporaryDirectory() as d:
 print(f"\n{'❌ 실패 ' + str(fail) + '건' if fail else '✅ 전부 통과'}")
 sys.exit(1 if fail else 0)
 PY
+[ $? -ne 0 ] && FAIL=1
+
+echo
+echo "▶ 골든 — 리팩터링 전후 rank-questions.py 출력이 같은가"
+G=tests/golden/rank-questions.txt
+if [ ! -f "$G" ]; then
+  echo "  ❌ 골든이 없습니다: $G"; FAIL=1
+elif ! grep -q "회  " "$G"; then
+  echo "  ❌ 골든에 주제 줄이 없습니다 — 코퍼스가 안 보이는 곳에서 떴습니다"; FAIL=1
+else
+  OUT="$(python3 scripts/rank-questions.py --top 40 --min 1 2>&1)"
+  if ! printf '%s' "$OUT" | grep -q "회  "; then
+    echo "  ⏭  코퍼스가 없어 건너뜁니다 (본 체크아웃에서 돌리세요)"
+  elif diff -u "$G" <(printf '%s\n' "$OUT") > /tmp/rankdiff.$$ 2>&1; then
+    echo "  ✓ 리팩터링 전후 출력이 같습니다"; rm -f /tmp/rankdiff.$$
+  else
+    echo "  ✗ 출력이 달라졌습니다 — 리팩터링이 순위를 바꿨습니다"
+    sed 's/^/      /' /tmp/rankdiff.$$; rm -f /tmp/rankdiff.$$
+    FAIL=1
+  fi
+fi
+
+exit $FAIL
