@@ -35,7 +35,6 @@ bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 #    `GAP` 이다. v2 는 클립 길이를 상수로 안 쓰고 ffprobe 로 재므로 CLIP_SEC 사본이 없다.
 SPECS='
 클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC
-줄 사이 숨(GAP)|scripts/fit-to-voice.py:GAP,scripts/compose-reel-v2.sh:GAP
 '
 
 val() { # val <파일> <심볼> — `심볼 = 값` 의 값(숫자)만 뽑는다
@@ -87,6 +86,22 @@ elif grep -qE 'tpad=|setpts=PTS' "$COMPOSER"; then
   bad "$(basename "$COMPOSER") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
 else
   ok "$(basename "$COMPOSER") 에 tpad·setpts 없음"
+fi
+
+# 🔴 열린 착지 카드 초 — 계약이 권위이고 합성기는 **폴백**으로 같은 값을 들고 있다.
+#    v2 는 `sb["meta"].get("landSec", 2.5)` 로 읽는다. 그 2.5 가 계약의 LAND_STILL 과
+#    갈리면, meta.landSec 을 안 적은 편에서 카드 길이가 조용히 달라진다.
+#    (#99 가 SPECS 의 `compose-reel.sh:LAND_STILL` 행을 빼면서 대신 넣은 검사다 —
+#     v1 이 보관으로 갔으니 짝을 v2 폴백에서 직접 잰다.)
+echo "▶ 열린 착지 카드 초 — 계약 ↔ 합성기 폴백"
+LS_C="$(val scripts/check-storyboard.py LAND_STILL)"
+LS_V="$(grep -oE '"landSec", *[0-9]+(\.[0-9]+)?' "$COMPOSER" | grep -oE '[0-9]+(\.[0-9]+)?$' | head -1)"
+if [ -z "$LS_C" ] || [ -z "$LS_V" ]; then
+  bad "열린 착지 카드 초를 못 찾음 — check-storyboard.py:LAND_STILL='$LS_C' / $(basename "$COMPOSER") 폴백='$LS_V' (코드가 바뀌었으면 이 파일도 같이 고쳐라)"
+elif [ "$LS_C" != "$LS_V" ]; then
+  bad "열린 착지 카드 초 — 계약 $LS_C 인데 $(basename "$COMPOSER") 폴백은 $LS_V"
+else
+  ok "열린 착지 카드 초 = $LS_C (계약 ↔ 합성기 폴백 일치)"
 fi
 
 # 🔴 죽은 상수가 «다른 값»으로 되살아나지 않았나. 음성 위치는 voSec 하나가 정한다 —
