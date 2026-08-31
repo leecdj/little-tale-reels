@@ -84,6 +84,13 @@ echo "── 환경 오류는 조용히 넘어가지 않는다"
 python3 scripts/mine-questions.py "$TMP/2026-09-01-한글편" --corpus-root "$TMP/없는곳" >/dev/null 2>&1
 [ $? -eq 2 ] && ok "코퍼스 없음 → 종료코드 2" || ng "코퍼스가 없는데 2 가 아니다"
 
+echo "── git 저장소가 아닌 곳"
+ROOT="$PWD"
+mkdir -p "$TMP/밖/2026-09-01-편"
+cp "$FIX/편-storyboard있음/storyboard.json" "$TMP/밖/2026-09-01-편/"
+( cd "$TMP/밖" && python3 "$ROOT/scripts/mine-questions.py" "2026-09-01-편" ) >/dev/null 2>&1
+[ $? -eq 2 ] && ok "git 저장소 밖 → 종료코드 2" || ng "git 저장소 밖인데 2 가 아니다"
+
 echo "── 한글 경로"
 mkdir -p "$TMP/한글 경로/2026-09-01-띄어쓰기편"
 cp "$FIX/편-storyboard있음/storyboard.json" "$TMP/한글 경로/2026-09-01-띄어쓰기편/"

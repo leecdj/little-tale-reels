@@ -26,6 +26,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _parent_questions import (                                          # noqa: E402
@@ -79,7 +80,8 @@ def corpus_root() -> str:
         r = subprocess.run(["git", "rev-parse", "--git-common-dir"],
                            capture_output=True, text=True, check=True)
     except (OSError, subprocess.CalledProcessError):
-        sys.exit("❌ git 저장소가 아닙니다 — 코퍼스를 찾을 수 없습니다")
+        print("❌ git 저장소가 아닙니다 — 코퍼스를 찾을 수 없습니다", file=sys.stderr)
+        sys.exit(2)
     cmn = r.stdout.strip()
     if not os.path.isabs(cmn):
         cmn = os.path.join(os.getcwd(), cmn)
@@ -218,6 +220,7 @@ def mine(folder: str, root: str) -> dict:
     cands.sort(key=lambda c: (-c["score"], -SRC_WEIGHT.get(c["source"], 0), len(c["text"])))
     return {
         "version": 1,
+        "minedAt": date.today().isoformat(),
         "keywords": kws,
         "corpus": {"root": root, "files": len(files), "rows": n_rows,
                    "kept": len(cands), "dropped": dropped},
