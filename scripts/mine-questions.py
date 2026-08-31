@@ -267,7 +267,8 @@ def adopt(folder: str, a) -> int:
     if not os.path.exists(p):
         print(f"❌ {p} 가 없습니다 — 먼저 후보를 뽑으세요")
         return 2
-    if not a.line:
+    line = (a.line or "").strip()
+    if not line:
         print("❌ --line 이 필요합니다 — 캡션에 실제로 넣은 질문 한 줄")
         return 2
     cap_p = os.path.join(folder, "caption.txt")
@@ -275,19 +276,22 @@ def adopt(folder: str, a) -> int:
         print(f"❌ {cap_p} 가 없습니다 — 캡션을 먼저 쓰세요")
         return 2
     cap = open(cap_p, encoding="utf-8").read()
-    if a.line.strip() not in cap:
-        print(f"❌ 그 줄이 캡션에 없습니다: «{a.line.strip()[:40]}»")
-        print("   → 캡션에 실제로 들어간 문장을 글자까지 그대로 주세요")
+    # 🔴 부분 문자열로 보면 「?」 같은 조각도 통과한다. 근거는 «질문 한 줄»이어야 하므로
+    #    캡션의 줄 하나와 **정확히** 같아야 한다.
+    cap_lines = {l.strip() for l in cap.splitlines() if l.strip()}
+    if line not in cap_lines:
+        print(f"❌ 그 줄이 캡션에 없습니다: «{line[:40]}»")
+        print("   → 캡션에 실제로 들어간 **한 줄**을 글자까지 그대로 주세요")
         return 2
     d = json.load(open(p, encoding="utf-8"))
     if a.adopt_off_corpus:
         d["chosen"] = {"index": None, "offCorpus": a.adopt_off_corpus,
-                       "line": a.line.strip()}
+                       "line": line}
     else:
         if not (0 <= a.adopt < len(d.get("candidates") or [])):
             print(f"❌ 후보 번호가 범위 밖입니다: {a.adopt}")
             return 2
-        d["chosen"] = {"index": a.adopt, "line": a.line.strip()}
+        d["chosen"] = {"index": a.adopt, "line": line}
     json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"✅ 채택 기록: {p}")
     return 0

@@ -153,5 +153,11 @@ sys.exit(0 if c and c["index"] is None and c.get("offCorpus") else 1)
 PY
 then ok "탈출구(offCorpus)가 기록된다"; else ng "offCorpus 가 기록 안 됐다"; fi
 
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 --line "   " >/dev/null 2>&1
+[ $? -eq 2 ] && ok "공백만 준 --line 은 거부된다" || ng "공백만 준 --line 이 통과했다"
+
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 --line "?" >/dev/null 2>&1
+[ $? -eq 2 ] && ok "캡션의 조각(«?»)은 거부된다" || ng "조각이 한 줄 행세로 통과했다"
+
 echo; echo "합격 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]
