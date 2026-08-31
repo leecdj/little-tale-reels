@@ -76,5 +76,42 @@ run fail "A6 팔로우 한 줄이 없다"             "$FIX/fail-팔로우없음
 #    이미읽고있어요4 — 문장은 전부 달랐다). 겹침은 «표현»의 문제고 서지는 표현이 아니다.
 run pass - "$FIX/cite-편ㄱ" "$FIX/cite-편ㄴ"
 
+echo "── 언어 배선 회귀 (T8 리뷰 F1)"
+# 🔴 왜 있나: 위의 8단언(_locale.test.sh)은 표에 이름이 «있다»만 본다 — 표가
+#   `check-comment.py` 안에서 실제로 **읽히는지**는 증명하지 못한다. 심판이
+#   check_caption() 안에서 LC.EMOJI_RANGE_MIN/MAX · LC.READER_ADDRESS 를 옛 한국어
+#   하드코딩으로 되돌리는 사보타주로 이걸 실측했다 — `_locale.test.sh`도
+#   `check-comment.test.sh`(당시 판)도 전부 초록이었다. 이 자리가 이 계획에서 같은
+#   병의 네 번째다(T3 emotion·pillar / T4 img / T7 채널 출처 / 지금).
+# 🔴 **축은 두 표의 값이 실제로 다른 것만 고른다.** READER_ADDRESS 는 어휘 자체가
+#   완전히 다르고(ko="여러분"류 / en="do you"류), EMOJI_RANGE 는 하한이 다르다
+#   (ko=3 / en=2) — 그래서 고백부 이모지 **정확히 2개**가 ko 에서만 떨어진다.
+#   같은 값(예: MAX=4)을 축으로 고르면 이 검사는 언제나 통과해 «가만히 도는 게이트»가
+#   된다 — 그게 바로 지금 고치는 병이라 일부러 피했다.
+lang_run() { # lang_run <lang|-> <want=pass|fail> <폴더>
+  # 🔴 macOS 기본 bash(3.2)는 빈 배열 `"${extra[@]}"` 를 `set -u` 아래서 "unbound
+  #    variable" 로 문지른다(4.4+에서 고쳐진 결함) — 배열 대신 분기로 피한다.
+  local lc="$1" want="$2" d="$3" out rc got
+  if [ "$lc" = "-" ]; then
+    out="$(python3 scripts/check-comment.py "$d" 2>&1)"; rc=$?
+  else
+    out="$(python3 scripts/check-comment.py "$d" --lang "$lc" 2>&1)"; rc=$?
+  fi
+  got=pass; [ "$rc" -ne 0 ] && got=fail
+  local label="$(basename "$d") --lang ${lc}"
+  if [ "$got" != "$want" ]; then
+    ng "$label — $want 이어야 하는데 $got 로 판정했습니다"
+    printf '%s\n' "$out" | sed 's/^/      /'
+  else
+    ok "$label → $got"
+  fi
+}
+# 축 1 — EMOJI_RANGE (하한이 갈린다: ko=3 / en=2). 같은 캡션, 이모지 정확히 2개.
+lang_run -  fail "$FIX/lang-이모지경계"
+lang_run en pass "$FIX/lang-이모지경계"
+# 축 2 — READER_ADDRESS (어휘 자체가 다르다). 같은 캡션, en 호명("do you")만 있다.
+lang_run -  fail "$FIX/lang-호명경계"
+lang_run en pass "$FIX/lang-호명경계"
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]
