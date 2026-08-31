@@ -130,5 +130,28 @@ LT_COLLECT_LOG="$TMP/c3.log" LT_COLLECT_SH="$TMP/fake-collect.sh" \
           --corpus-root "$TMP/빈코퍼스" --no-collect >/dev/null 2>&1
 [ ! -f "$TMP/c3.log" ] && ok "--no-collect 가 먹는다" || ng "--no-collect 인데 수집했다"
 
+echo "── 채택"
+cp -R "$FIX/편-storyboard있음" "$TMP/2026-09-01-채택편"
+printf '어제 밤에 책을 폈어요.\n\n부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?\n' \
+  > "$TMP/2026-09-01-채택편/caption.txt"
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --corpus-root "$CORPUS" >/dev/null 2>&1
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 \
+        --line "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?" >/dev/null 2>&1
+[ $? -eq 0 ] && ok "캡션에 있는 줄은 채택된다" || ng "정상 채택이 거부됐다"
+
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" --adopt 0 \
+        --line "캡션에 없는 문장이에요?" >/dev/null 2>&1
+[ $? -eq 2 ] && ok "캡션에 없는 줄은 거부된다" || ng "캡션에 없는 줄이 통과했다"
+
+python3 scripts/mine-questions.py "$TMP/2026-09-01-채택편" \
+        --adopt-off-corpus "사용자 리라이트" \
+        --line "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?" >/dev/null 2>&1
+if [ $? -eq 0 ] && python3 - "$TMP/2026-09-01-채택편/caption-question.json" <<'PY'
+import json,sys
+c=json.load(open(sys.argv[1],encoding="utf-8"))["chosen"]
+sys.exit(0 if c and c["index"] is None and c.get("offCorpus") else 1)
+PY
+then ok "탈출구(offCorpus)가 기록된다"; else ng "offCorpus 가 기록 안 됐다"; fi
+
 echo; echo "합격 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]

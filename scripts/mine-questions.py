@@ -257,6 +257,42 @@ def collect(root: str, kws: list[str]) -> bool:
     return ok
 
 
+def adopt(folder: str, a) -> int:
+    """채택을 기계로 적는다 — 사람이 JSON 을 손으로 고치게 하지 않는다.
+
+    🔴 `--line` 이 `caption.txt` 안에 **실제로 있는지** 확인하고 쓴다. 손으로 적는
+    계약은 낡는다 — 캡션을 고치고 여기를 안 고치면 게이트가 «맞다»고 거짓말한다.
+    """
+    p = os.path.join(folder, "caption-question.json")
+    if not os.path.exists(p):
+        print(f"❌ {p} 가 없습니다 — 먼저 후보를 뽑으세요")
+        return 2
+    if not a.line:
+        print("❌ --line 이 필요합니다 — 캡션에 실제로 넣은 질문 한 줄")
+        return 2
+    cap_p = os.path.join(folder, "caption.txt")
+    if not os.path.exists(cap_p):
+        print(f"❌ {cap_p} 가 없습니다 — 캡션을 먼저 쓰세요")
+        return 2
+    cap = open(cap_p, encoding="utf-8").read()
+    if a.line.strip() not in cap:
+        print(f"❌ 그 줄이 캡션에 없습니다: «{a.line.strip()[:40]}»")
+        print("   → 캡션에 실제로 들어간 문장을 글자까지 그대로 주세요")
+        return 2
+    d = json.load(open(p, encoding="utf-8"))
+    if a.adopt_off_corpus:
+        d["chosen"] = {"index": None, "offCorpus": a.adopt_off_corpus,
+                       "line": a.line.strip()}
+    else:
+        if not (0 <= a.adopt < len(d.get("candidates") or [])):
+            print(f"❌ 후보 번호가 범위 밖입니다: {a.adopt}")
+            return 2
+        d["chosen"] = {"index": a.adopt, "line": a.line.strip()}
+    json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(f"✅ 채택 기록: {p}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -265,12 +301,18 @@ def main() -> int:
     #    argparse 는 같은 플래그를 두 번 받으면 예외를 던진다.
     ap.add_argument("--no-collect", action="store_true",
                     help="후보가 부족해도 수집하지 않는다 (오프라인·시험용)")
+    ap.add_argument("--adopt", type=int, metavar="N", help="후보 N 번을 채택한다")
+    ap.add_argument("--adopt-off-corpus", metavar="이유",
+                    help="후보 밖에서 쓴 질문을 채택한다 — 이유를 남긴다")
+    ap.add_argument("--line", help="캡션에 실제로 들어간 질문 한 줄")
     a = ap.parse_args()
 
     folder = a.folder.rstrip("/")
     if not os.path.isdir(folder):
         print(f"❌ 편 폴더가 없습니다: {folder}")
         return 2
+    if a.adopt is not None or a.adopt_off_corpus:
+        return adopt(folder, a)
     root = a.corpus_root or corpus_root()
     if not os.path.isdir(os.path.join(root, "data", "naver")):
         print(f"❌ 코퍼스가 없습니다: {root}/data/naver")
