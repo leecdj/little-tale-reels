@@ -662,6 +662,44 @@ else
   printf '%s\n' "$OUT" | sed 's/^ */   /'; bad "지우라고 한 것이 마스터에 남아 있다"
 fi
 
+step "③-5 캡션 · 착지 질문 (2026-08-31 신설 · ADR-0144)"
+# 🔴 왜 생겼나 — 2026-08-31 까지 이 게이트는 **인계 전 한 명령에 없었다**(실측:
+#    ship-check.sh 가 check-comment.py 를 부른 적이 0회). docs/CAPTION-COMMENT.md 에
+#    규격이 적혀 있고 check-comment.py 도 있었지만, 그걸 부르는 자리가 파이프라인
+#    어디에도 없어서 **규칙은 있는데 기계가 한 줄도 없는** 상태였다 — CLAUDE.md §6·§8 이
+#    두 번 경고한 바로 그 모양이다. Q1~Q3(캡션 착지 질문이 맘카페 실측 근거를 가지는가·
+#    두 갈래가 아닌가)는 이 브랜치(feat/caption-question-mining)가 새로 세운 조항이다.
+# 🔴 **하드 게이트가 아니라 `--warn-only` 다.** 실측(전수 · 2026-08-31 · **이 브랜치
+#    워크트리** `.claude/worktrees/caption-question-mining`): `output/drafts/*` **22편 중
+#    7편**이 이미 실패한다. 🔴 첫 판의 「19편 중 10편」은 **본 체크아웃**(다른 브랜치)
+#    값이었다 — 편이 4개 적고 몇 편은 캡션 내용도 달랐다(전체 리뷰 I8 에서 정정.
+#    결정 기록에 남는 수는 그 결정을 담은 트리에서 잰다 — 절대룰 7).
+#    그런데 그 7편의 실패는 전부 Q1~Q3 이 아니라 **기존 캡션 규칙**(A3 독자호명·A6 팔로우·
+#    A8 인용부호·A9 줄바꿈·B5 열린질문·B6 문단수·G5 투표골격·이모지 개수·편 교차 중복)
+#    위반이다 — 이 브랜치가 만든 회귀가 아니라 원래 있던 밀린 빚이다.
+#    지금 하드로 걸면 큐의 3분의 1이 인계 단계에서 막힌다.
+#    남은 위반은 docs/audits/2026-08-31-caption-gate-baseline.md 에 감사로 남겼다
+#    (편 이름·위반 이유만 — 감사는 파일을 고치지 않는다, PRINCIPLES P8).
+# 🔴 `--warn-only` 는 **규격 위반이 있어도** 종료코드 0 이다(`check-comment.py:842`) —
+#    그래서 성공·경고는 출력에 `❌` 헤더 줄이 있는지로 가른다. 🔴 **그런데 종료코드
+#    자체가 0 이 아닐 수 있다** — 캡션에 깨진 UTF-8 바이트가 있으면 `check-comment.py`
+#    가 `open(...).read()` 에서 `UnicodeDecodeError` 로 죽고, `--warn-only` 의
+#    `return 0` 에 닿기도 전에 그냥 죽는다(2026-09-01 리뷰 1라운드 실증). 첫 판은 이걸
+#    안 보고 grep 결과로만 갈랐다 — 크래시는 출력에 `❌` 가 없으니 **`ok` 를 찍었다.**
+#    이 배선이 막으려던 바로 그 병(CLAUDE.md §9 「실패가 아니라 헛돌았다」)을 배선
+#    자신이 다시 만든 것이다. **규격 위반(경고 대상)과 검사기가 못 돈 것(하드 실패
+#    대상)은 다른 사건**이므로 종료코드를 먼저 본다 — 이 파일의 다른 다섯 곳(①·②-3·
+#    ③-4·④·⑥)과 같은 `if OUT="$(...)"; then` 꼴이다.
+if ! OUT="$(python3 "$ROOT/scripts/check-comment.py" --warn-only "$DIR" 2>&1)"; then
+  bad "캡션 검사기 자체가 죽었다 — 규격 위반이 아니라 검사가 못 돌았다"
+  printf '%s\n' "$OUT" | sed 's/^/      /'
+elif printf '%s' "$OUT" | grep -q '^❌'; then
+  note "캡션 규격 경고 — 고치는 건 별건입니다 (docs/audits/2026-08-31-caption-gate-baseline.md)"
+  printf '%s\n' "$OUT" | sed 's/^/      /'
+else
+  ok "캡션 규격"
+fi
+
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
   printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'

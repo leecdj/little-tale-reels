@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "keywords": ["한글"],
+  "corpus": {"root": ".", "files": 1, "rows": 7, "kept": 1,
+   "dropped": {"context": 0, "ad": 0, "age": 0, "closed": 0, "clinical": 0}},
+  "collected": false,
+  "candidates": [{"text": "한글 늦되는 애들 부모님들은 이런 날 어떻게 버티시는지 궁금해요", "source": "cafe",
+   "file": "data/naver/x.json", "score": 9, "why": ["열린형+3", "또래비교+2", "cafe+2", "키워드2+2"],
+   "repeat": 2}],
+  "chosen": {"index": 0, "line": "부모님들은 이런 날 어떻게 버티시는지, 저도 좀 배워도 될까요? 🥹"}
+}

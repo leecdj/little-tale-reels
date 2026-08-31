@@ -1005,16 +1005,18 @@ python3 scripts/check-render.py --reel output/drafts/{slug}
 
 ## Phase 6-5: 편집 팩 + 게시 문안 (ADR-0016)
 ```bash
-python3 scripts/make-srt.py     output/drafts/{slug}
-python3 scripts/make-caption.py output/drafts/{slug}
+python3 scripts/make-srt.py         output/drafts/{slug}
+python3 scripts/mine-questions.py   output/drafts/{slug}    # ← 착지 질문 후보 (ADR-0144)
+python3 scripts/make-caption.py     output/drafts/{slug}
 ```
-`output/drafts/{slug}/` 에 **다섯 개** 다 남긴다:
+`output/drafts/{slug}/` 에 **여섯 개** 다 남긴다:
 | 파일 | 무엇 | 쓰는 곳 |
 |---|---|---|
 | `reel.mp4` | 자막 박힌 완성본 | 그대로 올릴 수 있다 |
 | `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
 | `caption.txt` | 게시 캡션 | **첫 두 줄이 한마디**다 (2026-08-17 신설) |
+| `caption-question.json` | 착지 질문 후보 + 채택 근거 | 🔴 후보 하나를 **해요체 한 줄로 다듬어** 캡션에 넣고 `--adopt <번호> --line "<그 줄>"` 로 기록한다 (ADR-0144) |
 | ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. 그 내용(고백·질문)은 **캡션 안**으로 들어간다. 🔴 자막이 없는 편은 **연구도 캡션이 진다** |
 
 ⚠️ SRT 타이밍은 **대본 계획값**이다 — 실제 클립 길이와 다를 수 있으니 CapCut에서 맞춘다.

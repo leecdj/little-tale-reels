@@ -76,5 +76,100 @@ run fail "A6 팔로우 한 줄이 없다"             "$FIX/fail-팔로우없음
 #    이미읽고있어요4 — 문장은 전부 달랐다). 겹침은 «표현»의 문제고 서지는 표현이 아니다.
 run pass - "$FIX/cite-편ㄱ" "$FIX/cite-편ㄴ"
 
+echo "── 착지 질문 근거 (ADR-0144 · Q_DATE 2026-08-31)"
+run pass - "$FIX/2026-09-01-pass-질문근거있음"
+run pass - "$FIX/2026-09-01-pass-탈출구"
+run fail "Q1 caption-question.json 이 없다" "$FIX/2026-09-01-fail-근거없음"
+run fail "Q3 착지 질문이 아직 «두 갈래»다" "$FIX/2026-09-01-fail-두갈래"
+# 🔴 리뷰 1라운드 회귀 — Q3 를 `CHOICE` 로 재면 이 줄이 «두 갈래»로 오탐한다.
+#    「A인지, B인지」 정규식이 「어떻게 버티시는지,」 하나에 걸리기 때문이다. 갈림은
+#    «나란한 어미 두 개»고, 이 줄은 하나뿐이다 — `FORK` 는 안 걸려야 한다.
+run pass - "$FIX/2026-09-01-pass-갈림아님"
+# 🔴 소급 면제 — 날짜 없는 옛 표본은 Q 규칙을 안 받는다. 이게 깨지면 기존 편이 전부 반려된다.
+run pass - "$FIX/pass-고백캡션"
+
+# 🔴 2026-08-31 전체 리뷰 — 아래는 태스크 경계를 넘어서야 보이던 결함들이다.
+echo "── 공백으로 가른 갈림도 갈림이다 (전체 리뷰 I1)"
+# 옛 `FORK` 는 구분자가 `[,·?]` 뿐이라 **쉼표 없이 공백으로 가른** 갈림을 놓쳤다.
+# 큐 실측: 질문줄 21편 중 갈림 12개인데 7개만 잡혔다(재현율 58%).
+run fail "Q3 착지 질문이 아직 «두 갈래»다" "$FIX/2026-09-01-fail-공백갈림"
+
+echo "── 면제여도 근거 파일이 있으면 검사한다 (전체 리뷰 I3)"
+# 🔴 소급 면제는 **면제지 강제가 아니다**(스펙 §8-3). 옛 판은 파일 존재를 안 보고 통째로
+#    면제해서, 옛 편을 소급 채굴해 근거가 생겨도 아무도 안 읽었다.
+run fail "Q1 caption-question.json 의 \`chosen\` 이 비었다" "$FIX/2026-08-30-fail-면제인데근거있음"
+
+echo "── 깨진 근거 파일 하나가 검사기 전체를 죽이지 않는다 (전체 리뷰 I4)"
+# 🔴 옛 판은 `json.loads` 예외만 잡고 꼴은 안 봐서 아래 다섯이 전부 `AttributeError`
+#    트레이스백으로 **실행을 중단**시켰다 — 그 편 하나가 아니라 뒤 편이 전부 안 검사됐다.
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT      # 🔴 고정 이름을 안 쓴다 (CLAUDE.md §4)
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-02-깨진근거"
+cp -R "$FIX/2026-09-01-pass-탈출구"       "$TMP/2026-09-03-뒤에오는편"
+i=0
+for BROKEN in 'null' '[]' '"x"' '{"chosen":"abc"}' '{"chosen":[1]}'; do
+  i=$((i+1))
+  printf '%s' "$BROKEN" > "$TMP/2026-09-02-깨진근거/caption-question.json"
+  OUT="$(python3 scripts/check-comment.py "$TMP/2026-09-02-깨진근거" \
+         "$TMP/2026-09-03-뒤에오는편" 2>&1)"; RC=$?
+  if printf '%s' "$OUT" | grep -q "Traceback"; then
+    ng "깨진 근거 ⑤$i «$BROKEN» — 트레이스백으로 죽었다"
+    printf '%s\n' "$OUT" | sed 's/^/      /'
+  elif [ "$RC" -eq 0 ]; then
+    ng "깨진 근거 ⑤$i «$BROKEN» — 조용히 통과했다"
+  elif ! printf '%s' "$OUT" | grep -q "2026-09-03-뒤에오는편"; then
+    ng "깨진 근거 ⑤$i «$BROKEN» — 뒤 편이 검사되지 않았다 (실행이 중단됐다)"
+  else
+    ok "깨진 근거 ⑤$i «$BROKEN» — 그 편만 실패하고 뒤 편은 검사된다"
+  fi
+done
+
+echo "── 닫힌형 착지는 Q2 경고를 받는다 (warn — 사람 원고를 막지 않는다)"
+# 🔴 Q2 는 «뜻»을 재는 자라 `warn` 이다(스펙 §8-2). 그래서 실패로는 안 잡히고 —
+#    이 단언이 없으면 Q2 가 통째로 사라져도 시험이 초록불이다(CLAUDE.md §9).
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-닫힌형착지"
+CLOSED="부모님들은 아이가 글자를 못 읽을 때 그냥 두시나요? 🥹"
+python3 - "$TMP/2026-09-04-닫힌형착지" "$CLOSED" <<'PY'
+import json, os, sys
+d, closed = sys.argv[1], sys.argv[2]
+cap = os.path.join(d, "caption.txt")
+t = open(cap, encoding="utf-8").read().replace(
+    "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요? 🥹", closed)
+open(cap, "w", encoding="utf-8").write(t)
+p = os.path.join(d, "caption-question.json")
+j = json.load(open(p, encoding="utf-8"))
+j["chosen"]["line"] = closed
+json.dump(j, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+run pass "Q2 착지 질문이 열린형이 아니다" "$TMP/2026-09-04-닫힌형착지"
+
+echo "── 열린형 표지·착지 질문 자는 한 곳에 있다 (전체 리뷰 I2·I9·이월 #12)"
+if python3 - <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("cs", "scripts/_caption_shape.py")
+cs = importlib.util.module_from_spec(spec); spec.loader.exec_module(cs)
+bad = []
+# 🔴 우리 캡션 착지 질문 55줄 중 12줄이 이 꼴이다 — 옛 6개 목록으로는 하나도 안 걸렸다
+for q in ("부모님들은 뭐라고 해주시나요?", "책 넘기기 전에 무슨 질문을 하세요?"):
+    if not cs.is_open(q):
+        bad.append(f"열린형인데 닫힌형으로 봤다: {q}")
+if cs.is_open("이런 경우, 부모도 사과해야 할까요?"):
+    bad.append("닫힌형인데 열린형으로 봤다")
+# 이월 #12 — 따옴표 안의 «?» 는 장면이지 질문이 아니다 (`_asking_marks` 와 같은 자)
+hook = '어젯밤에 아이가 "엄마, 나 못해?" 하고 물었어요.\n\n부모님들은 어떻게 하세요?'
+if cs.last_question(hook) != "부모님들은 어떻게 하세요?":
+    bad.append(f"착지 질문을 잘못 골랐다: {cs.last_question(hook)!r}")
+if cs.last_question('아이가 "왜?" 하고 물었어요.') != "":
+    bad.append("인용만 있는 줄을 착지 질문으로 봤다")
+# 게이트가 자기 목록을 안 갖는다 (사전 두 벌 금지)
+src = open("scripts/check-comment.py", encoding="utf-8").read()
+if '"어디까지"' in src:
+    bad.append("check-comment.py 가 열린형 표지 목록을 또 들고 있다")
+for b in bad:
+    print("      " + b)
+sys.exit(1 if bad else 0)
+PY
+then ok "OPEN_MARK·last_question 이 «_caption_shape.py» 한 곳에서 나온다"
+else ng "공유 모듈이 갈렸다 — 사전을 두 벌 두면 한쪽만 고치는 사고가 난다"; fi
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]
