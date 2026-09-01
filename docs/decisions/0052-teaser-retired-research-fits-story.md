@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-25
 topic: reel
 supersedes: 0048
-superseded-by:
+superseded-by: 0053 (근거 배치 원칙 보강)
 ---
 
 # ADR-0052: 연구 티저를 폐기하고, 연구가 이야기를 지지하게 고친다

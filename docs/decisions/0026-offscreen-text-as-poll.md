@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-18
 topic: cardnews
 supersedes:
-superseded-by:
+superseded-by: 0074
 ---
 
 # ADR-0026: 화면 밖 텍스트(캡션·첫 댓글)는 전 편 투표식으로 쓴다

@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-24
 topic: reel
 supersedes: 0046
-superseded-by:
+superseded-by: 0052 (§3 티저만)
 ---
 
 # ADR-0048: 벤치마크 8편에서 역산한 계약 재정렬 — 5건 채택 · 1건 보류

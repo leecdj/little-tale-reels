@@ -1,4 +1,18 @@
+---
+adr: 0037
+status: superseded
+date: 2026-08-19
+topic: reel
+supersedes:
+superseded-by: 0114
+---
+
 # ADR-0037 — 릴스를 «짧은 시트콤»으로: 밀리네 동네 파일럿 3편
+
+> 🔴 **갈음됨 (2026-08-27):** [ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md)가
+> 캐스트 2형 + 통역 프레임 밖 릴스 **제작 전면 중단**을 확정했고, «SC·top5-1p·부모 화자 편
+> 재론 없음»으로 못 박았다(하위 5편에 부모 화자 SC 167 실측 포함). 재개하려면 «무엇이
+> 달라졌는지»부터. 아래 «상태: 승인»은 당시 기록이다.
 
 - 상태: 승인 (2026-08-19 · 사용자 4결정)
 - 관련: [스펙](../superpowers/specs/2026-08-19-reel-sitcom-universe-design.md) ·

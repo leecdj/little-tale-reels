@@ -59,7 +59,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0030](0030-wordmark-english-only.md) — **시각 워드마크는 영문 `Little Tale` 하나**(카드뉴스 알약 = 릴스 커버). 해시태그 `#리틀테일` 은 **한글 예외**(영문은 검색량 0) · CTA 문구는 미정 · `check-brand.sh` 가 기계로 강제
 
 ### funnel
-- [ADR-0038](0038-first-comment-is-confession-not-ballot.md) — **첫 댓글은 투표용지가 아니라 «고백»이다**. 7층 서사(장면·안 되는 것·**남한테 못 한 말**·교육관·질문+보기·호흡·해시태그) · 카드뉴스·릴스 공통 · 투표 골격(1️⃣/2️⃣)과 「어떻게 하세요」 금지를 폐지 · 규격은 `docs/CAPTION-COMMENT.md`
+- [ADR-0154](0154-first-comment-is-confession-not-ballot.md) — **첫 댓글은 투표용지가 아니라 «고백»이다**. 7층 서사(장면·안 되는 것·**남한테 못 한 말**·교육관·질문+보기·호흡·해시태그) · 카드뉴스·릴스 공통 · 투표 골격(1️⃣/2️⃣)과 「어떻게 하세요」 금지를 폐지 · 규격은 `docs/CAPTION-COMMENT.md`
 
 ### cardnews
 - 🆕 [ADR-0113](0113-caption-reads-as-told-not-transcribed.md) — **캡션은 «받아 적은 대본»이 아니라 «들려주는 말»이다.** 사용자 판정 *「quote 가 있으면 AI 가 쓴 거 같고 실제 상황 같지가 않아」* — **A8 고백부 인용부호 금지**(대사는 간접화법 · 따옴표만 지우면 반만 고친 것이다, 사실을 마침표로 끊어 나열하지 말고 `~있길래`·`~놀라서` 로 잇는다) · **A9 문장이 끝나면 줄바꿈**(긴 문장을 쉼표에서 끊어 두 줄은 통과 · 연구 문단이 한 덩어리로 붙어 「더 보기」 안에서 벽이 되고 있었다) · **이모지는 고백부 3~4개**(서명의 🌙 는 안 셈 — 그걸 세는 바람에 상황 이모지가 실측 평균 1.4개였다 · 연구 문단은 비운다). 같이 고침: `cross_check` 가 **출처 표기 줄을 중복으로 안 센다**(같은 연구를 지면 서지는 글자까지 같아야 맞다). 예약 14편 전부 다시 씀. 같은 커밋에서 **[ADR-0067](0067-reel-two-bottlenecks-follow-conversion.md) D3(캡션 팔로우 한 줄)에 기계를 달았다** — 규칙만 있고 검사가 없어서 이틀 만에 12편에서 사라져 있었다
@@ -121,5 +121,5 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 | [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
 | [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |
 | [0014](0014-hashtags-first-comment.md) | 해시태그는 첫 댓글에 | [0031](0031-hashtags-in-caption.md) — **자리만** 갈음(캡션 끝). 개수·니치·"라벨"은 유효 |
-| [0017](0017-open-landing.md) | 열린 착지 = 부모 투표 두 칸 | [0047](0055-research-card-is-the-landing.md) — 투표 폐지. **연구 구간이 착지를 겸한다**(CTA 직전). 착지 그림 `-a` 규약도 같이 죽는다 |
+| [0017](0017-open-landing.md) | 열린 착지 = 부모 투표 두 칸 | [0055](0055-research-card-is-the-landing.md) — 투표 폐지. **연구 구간이 착지를 겸한다**(CTA 직전). 착지 그림 `-a` 규약도 같이 죽는다 |
 | [0006](0006-reel-no-narration-subtitles-only.md) | 릴스 나레이션 없음 · 컷 길이 = 글자수 | [0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 음성은 `meta.voiced` 로 켜고 컷 길이는 `fit-to-voice.py`(음성 길이)가 정한다. §2 음원 위치는 [0016](0016-reel-handoff-three-outputs-capcut-audio.md)→[0020](0020-no-capcut-publish-as-is.md) |

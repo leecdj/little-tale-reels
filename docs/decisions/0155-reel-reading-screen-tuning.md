@@ -1,13 +1,22 @@
 ---
-adr: 0080
-status: accepted
+adr: 0155
+status: superseded
 date: 2026-08-26
 topic: reel
 supersedes: 0075
-superseded-by:
+superseded-by: 0114, 0116
 ---
 
-# ADR-0080: 릴스는 «읽는 화면»이다 — 진행 바를 걷고, 넘김·속도·연구 카드로 진행감을 만든다
+> 🔴 **개번 (2026-09-01):** 원래 번호 0080 이
+> [0080-shot-size-is-an-axis.md](0080-shot-size-is-an-axis.md)(같은 날 먼저 커밋)와
+> 겹쳐 있었다 — 늦게 난 이쪽이 **0155** 로 옮긴다.
+
+> 🔴 **갈음됨 (2026-08-27):** 이 결정의 대상은 전부 **카드뉴스에서 구운 릴스 4편**의 튜닝인데,
+> [ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) D3 가 «부모 단독 편·무대사 포스터·
+> cardnews-to-reel 경로는 제작 중단»을 확정했고 [ADR-0116](0116-style-roulette-and-promise-word.md)이
+> «포스터 경로 자체가 죽었다»로 재확인했다. 경로가 죽었으므로 튜닝 결정도 함께 내려간다.
+
+# ADR-0155: 릴스는 «읽는 화면»이다 — 진행 바를 걷고, 넘김·속도·연구 카드로 진행감을 만든다
 
 ## Context
 

@@ -1,13 +1,17 @@
 ---
 adr: 0076
-status: accepted
+status: superseded
 date: 2026-08-26
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0117
 ---
 
 # ADR-0076: BGM 은 «본문 고정 잔잔 → CTA 에서 한 번 커짐» 이다 — 더킹을 걷는다
+
+> 🔴 **갈음됨 (2026-08-27, 다음 날):** [ADR-0117](0117-no-bgm-one-transition-sound.md)이
+> **BGM 자체를 폐지**했다 — 신규 편은 `gen-bgm.py` 경로를 부르지 않는다. 이 결정은
+> 재고 편 재합성 경로(소급 없음)에만 잔존한다.
 
 ## Context
 

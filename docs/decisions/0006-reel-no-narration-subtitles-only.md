@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-02
 topic: reel
 supersedes:
-superseded-by: 0016 (§2 음원 위치만 — §1 나레이션 없음은 유효)
+superseded-by: 0016 (§2 음원 위치만), 0033 (§1 나레이션 없음)
 ---
 
 # ADR-0006: 릴스에 나레이션을 넣지 않는다 — 자막 + BGM만

@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-15
 topic: brand
 supersedes:
-superseded-by:
+superseded-by: 0045 (§4 취득만)
 ---
 
 # ADR-0012: 벤치마크는 구조를 이식하고 산출물은 복제하지 않는다

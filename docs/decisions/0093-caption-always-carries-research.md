@@ -3,7 +3,7 @@ adr: 0093
 status: accepted
 date: 2026-08-27
 topic: caption
-supersedes: 0087
+supersedes: 0087 (§2 만)
 superseded-by:
 ---
 

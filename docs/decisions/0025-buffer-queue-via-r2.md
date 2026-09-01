@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-18
 topic: pipeline
 supersedes:
-superseded-by:
+superseded-by: 0029 (부분 — 릴스 발행 주체 조항만)
 ---
 
 # ADR-0025: 게시 경로를 «R2 공개 URL → Buffer 큐»로 연다 — 인스타 앱 검수를 안 기다린다
