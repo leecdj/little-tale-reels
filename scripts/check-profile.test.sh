@@ -54,7 +54,7 @@ variant "이름칸 30자 초과 (P1)"   fail "P1 이름칸이" "d['name']='리'*
 variant "소개글 3줄 (P2)"         fail "P2 소개글이" "d['bio']=d['bio'][:3]; d['bio_roles']=d['bio_roles'][:3]"
 variant "한 줄 30자 초과 (P2)"    fail "P2 소개글" "d['bio'][1]='아'*31"
 variant "roles 짝 안 맞음 (P2)"   fail "P2 bio_roles 가" "d['bio_roles']=d['bio_roles'][:2]"
-variant "합니다체 (P3)"           fail "P3" "d['bio'][1]='아이 말을 부모 말로 통역합니다.'"
+variant "합니다체 (P3)"           fail "P3" "d['bio'][1]='아이 말 읽는 법을 알려드립니다.'"
 variant "가격 (P4)"               fail "P4" "d['bio'][3]='지금 9,900원에 시작해요'"
 variant "할인 (P4)"               fail "P4" "d['bio'][3]='이번 주만 할인해요'"
 variant "AI (P5)"                 fail "P5" "d['name']='리틀테일 · AI 동화책'"

@@ -53,6 +53,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 ## 살아있는 결정 (accepted · 주제별)
 
 ### brand
+- 🆕 [ADR-0157](0157-brand-axis-coach-milly-voice.md) — **브랜드 축은 «읽는 법»이고, 화자는 밀리다.** 통역가가 아니라 코치 — 판정은 「부모가 다음에 혼자 할 수 있게 되는가」 · 브랜드 한 줄 = **「아이 생각이 보이는 시간」**(간판 밖 다섯 자리에 선다, 소개글 4줄 자리를 안 뺏는다) · 화자 셋(밀리=불러오는 글 · **엄마=믿게 만드는 글** · 선생님=근거), 간판은 브랜드 목소리 · AI 는 「어떻게 하나요」 자리에서만 · 핀 2칸은 재고에 없어 비우고 엄마 화자 1편이 다음 제작 1순위 · 캡션 성역 둘째 줄 갈음
 - 🆕 [ADR-0156](0156-positioning-canon-and-profile-shopfront.md) — **포지셔닝은 실측이 이미 골랐다 — 없는 것은 «간판»이다.** 상위 4편(N~N)의 공통 프레임 = 속마음 번역이고 캡션 성역이 이미 같은 말을 한다 · `docs/POSITIONING.md` 가 포지셔닝·간판의 **유일한 권위**(정의 틀은 Dunford·Ehrenberg-Bass·메시지 3층 셋만) · 간판 실물은 `brand/profile.json` 이고 `check-profile.py` 가 형태 9종을 본다 · **이름칸은 한글**(검색 필드라 ADR-0030 해시태그 논리가 그대로 적용) · **AI 는 간판에 안 건다** · 핀 3칸은 게시 릴스에서 고르고 제품 칸은 비운다 · 링크는 없으므로 비우고 넷째 줄은 팔로우
 - [ADR-0001](0001-honorific-haeyo-only.md) — 모든 산출물 **해요체 하나**, 합니다체 금지. 한 문단 두 어투 금지
 - [ADR-0011](0011-brand-tone-high-arousal.md) — 릴스 각성원은 안도가 아니라 **경이·놀람·웃음**. 착지는 그대로 안도, 불안 증폭 금지는 유지
@@ -121,6 +122,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 |---|---|---|
 | [0003](0003-cta-v2-regularity-promise.md) | CTA 6덩어리 · 정기성이 주인공 | [0009](0009-cta-v3-three-blocks-launch-teaser.md) — 구성·제품 줄만 갈음(나머지 유효) |
 | [0005](0005-reel-format-storybook-page-turn.md) | 릴스 형식 = 동화책 페이지 넘김 | [0010](0010-reel-format-hybrid-storyboard.md) — 상황↔해설 교차 7프레임 |
+| [0074](0074-caption-comment-structure-v2.md) | 캡션 둘째 줄 = 「아이 말을 부모 말로 통역해요」 | [0157](0157-brand-axis-coach-milly-voice.md) — **둘째 줄만** 갈음(「아이 말 읽는 법을 알려드려요」). 캡션 골격·물음표·첫 댓글·릴스 공용은 그대로 유효 |
 | [0014](0014-hashtags-first-comment.md) | 해시태그는 첫 댓글에 | [0031](0031-hashtags-in-caption.md) — **자리만** 갈음(캡션 끝). 개수·니치·"라벨"은 유효 |
 | [0017](0017-open-landing.md) | 열린 착지 = 부모 투표 두 칸 | [0055](0055-research-card-is-the-landing.md) — 투표 폐지. **연구 구간이 착지를 겸한다**(CTA 직전). 착지 그림 `-a` 규약도 같이 죽는다 |
 | [0006](0006-reel-no-narration-subtitles-only.md) | 릴스 나레이션 없음 · 컷 길이 = 글자수 | [0033](0033-reel-speaker-axis-one-voice-per-episode.md) — 음성은 `meta.voiced` 로 켜고 컷 길이는 `fit-to-voice.py`(음성 길이)가 정한다. §2 음원 위치는 [0016](0016-reel-handoff-three-outputs-capcut-audio.md)→[0020](0020-no-capcut-publish-as-is.md) |

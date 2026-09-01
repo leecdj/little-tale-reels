@@ -12,7 +12,7 @@
 
 🔴 **못 재는 건 안 잰다.** 「1줄이 상태로 썼나」·「3줄 숫자가 설득력 있나」는 뜻이라
    어휘로 못 가른다. 여기서 재는 건 형태뿐이다 — 형태를 통과했다고 좋은 간판이 아니다.
-   뜻은 사람이 3초 테스트로 본다(POSITIONING §5-6).
+   뜻은 사람이 3초 테스트로 본다(POSITIONING §9-7).
 
 🔴 이 파일은 **실물의 사본이 아니다.** 사람이 앱에서 다르게 적으면 레포는 모른다
    (인스타 프로필을 읽는 경로가 없다). 그래서 `applied` 를 숨기지 않고 남긴다.
@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME_MAX = 30       # 이름칸
 BIO_MAX = 150       # 소개글 전체
 BIO_LINE_MAX = 30   # 한 줄 — 좁은 화면에서 접히지 않는 선. 우리 규칙이지 인스타 제한이 아니다
-BIO_LINES = 4       # POSITIONING §5-2
+BIO_LINES = 4       # POSITIONING §9-2
 
 # ── 해요체 (절대룰 1) ─────────────────────────────────────────────────────────
 # 🔴 종결 부호를 요구해 연결형(「합니다만」)은 안 잡는다. 자의 원본은 `check-comment.py`
@@ -69,7 +69,7 @@ def check(path):
 
     # P1 이름칸 — 검색되는 유일한 칸
     if not name:
-        fails.append("P1 이름칸이 비었다 — 검색에 걸리는 유일한 칸이다 (POSITIONING §5-1)")
+        fails.append("P1 이름칸이 비었다 — 검색에 걸리는 유일한 칸이다 (POSITIONING §9-1)")
     elif len(name) > NAME_MAX:
         fails.append(f"P1 이름칸이 {len(name)}자 — 상한 {NAME_MAX}자")
     elif "·" not in name and " " not in name:
@@ -170,7 +170,7 @@ def main():
             print("  🔴 이 문안은 «적용» 으로 표시돼 있다 — 실물 프로필도 같이 틀렸을 수 있다")
         return 0 if a.warn_only else 1
     print(f"\n✅ 간판 검사 통과 — {a.path}")
-    print("   🔴 형태만 봤다. 3초 테스트는 사람이 한다 (POSITIONING §5-6)")
+    print("   🔴 형태만 봤다. 3초 테스트는 사람이 한다 (POSITIONING §9-7)")
     return 0
 
 
