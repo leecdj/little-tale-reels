@@ -138,6 +138,76 @@ else
   echo "  ✓ 클립 표정이 별도 거르기를 하지 않는다"; PASS=$((PASS+1))
 fi
 
+# ── ⑤ 얼굴이 프레임 밖인 배우 (2026-08-31 · ADR-0149) ────────────────
+# 🔴 픽스처는 **부부싸움 편 컷4 의 장면 글 그대로**다. 그 컷은 카메라를 카펫 바닥에 두고
+#    문틈으로 «부모의 다리와 그림자»만 들여보낸다 — 얼굴은 벽 저쪽이다. 그런데 같은
+#    브리프가 「🔴 FACES … Draw EVERY face … · the MOTHER: 말문이 막힌 얼굴」을 주문했고,
+#    두 롤 다 어른이 아이 방 안에 섰다. `cuts[].face` 를 지워도 안 없어진다(파생이다).
+# 🔴 **사람은 명단에 남아야 한다** — 다리와 그림자가 이 그림의 요점이다. 명단에서 빼면
+#    「MILLI IS THE ONLY PERSON … no knee belonging to anyone else」가 그 다리를 금지한다.
+echo "▶ 얼굴이 프레임 밖인 어른 — 부부싸움 컷4 (2롤을 버린 자리 · ADR-0149)"
+C="$(mk faceoff "같은 밤. 밀리 방 안, 카펫 바닥 높이에 놓인 카메라가 방문 쪽을 본다. 밀리(짧은 빨간 곱슬머리, 연노랑 잠옷, 맨발)가 프레임 왼쪽 앞 카펫에 무릎을 세우고 앉아 문틈 옆에 얼굴을 붙이고 있다. 밀리는 오른쪽을 향한 옆얼굴이고 두 눈은 문틈 안쪽을 향해 오른쪽으로 간다. 엄마와 아빠는 이 벽 저쪽 거실에 두 걸음 떨어져 서 있다. 카메라가 카펫 바닥에 있어서 문틈으로 들어오는 것은 바닥 가까운 높이뿐이고, 두 사람의 얼굴과 몸통은 그보다 위, 벽 저쪽에 있다. 문틈 안에 들어오는 것은 셋이다 — 저쪽 거실의 노란 마룻바닥, 그 바닥을 밟고 선 두 사람의 다리 아랫부분(엄마는 맨발과 민트 원피스 자락, 아빠는 회색 실내화와 남색 바짓단), 그리고 그 발에서 이쪽으로 길게 뻗은 두 개의 검은 그림자." "밀리 손끝이 문 가장자리에 닿아 문을 반 뼘 더 밀어 열고, 카펫 위 빛 쐐기가 그만큼 넓어지면서 그 안에 누운 두 그림자가 함께 길어진다.")"
+C="$(echo "$C" | tail -1)"
+CE="$C/scenes/cut0.prompt.txt"; CS="$C/scenes/cut0-a.prompt.txt"; CF="$C/scenes/cut0.shift.txt"
+
+hasnt "끝 — 프레임 밖인 엄마 얼굴을 주문하지 않는다"   "$CE" "· the MOTHER:"
+hasnt "끝 — 아빠도 같다"                              "$CE" "· the FATHER:"
+has   "끝 — 밀리 얼굴은 살아남는다 (요점이다)"         "$CE" "· Milli:"
+has   "끝 — 어른은 «그림 속 사람»으로 남는다"          "$CE" "ARE EXACTLY: Milli, the MOTHER, the FATHER"
+has   "끝 — 얼굴이 프레임 밖임을 «말한다»"             "$CE" "the MOTHER, the FATHER: THE FACE IS OUT OF FRAME"
+hasnt "끝 — «필요하면 얼굴을 작게» 꼬리가 빠진다"      "$CE" "show it small and further back"
+hasnt "시작 — 시작 그림도 어른 얼굴을 안 부른다"       "$CS" "· the MOTHER:"
+has   "시작 — 시작 그림에도 밀리 얼굴은 있다"          "$CS" "· Milli:"
+has   "시작 — 시작 그림도 부재를 말한다"               "$CS" "THE FACE IS OUT OF FRAME"
+hasnt "클립 전환 — 없는 얼굴의 전환은 안 나간다"       "$CF" "the MOTHER:"
+has   "클립 전환 — 밀리 전환은 남는다"                 "$CF" "Milli:"
+
+echo "▶ 대조군 — 얼굴이 보이는 어른은 그대로 표정을 받는다 (지우기가 아니다)"
+C1="$C/scenes/cut1.prompt.txt"
+has   "대조군 — 엄마가 표정표에 있다"                  "$C1" "· the MOTHER:"
+hasnt "대조군 — 부재 선언이 안 붙는다"                 "$C1" "THE FACE IS OUT OF FRAME"
+has   "대조군 — «필요하면 작게» 꼬리가 남는다"         "$C1" "show it small and further back"
+
+# 🔴 판정 자체를 케이스로 잡는다 — `cast_here` 와 **다른 질문**을 묻는 함수다.
+echo "▶ 얼굴 명단은 face_here() 가 낸다 (cast_here 의 짝)"
+python3 - <<'PY'
+import importlib.util, sys, os
+spec = importlib.util.spec_from_file_location("sp", os.path.join(os.getcwd(), "scripts", "scene-prompt.py"))
+sp = importlib.util.module_from_spec(spec); spec.loader.exec_module(sp)
+bad = 0
+cases = [
+    # 부부싸움 컷4 — 이름을 안 부른 부재 문장(«두 사람의 얼굴»)이 어른만 무는가
+    ({"scene": "밀리는 오른쪽을 향한 옆얼굴이고 두 눈은 문틈 안쪽을 향해 간다. "
+               "두 사람의 얼굴과 몸통은 그보다 위, 벽 저쪽에 있다. "
+               "엄마는 맨발과 민트 원피스 자락, 아빠는 회색 실내화와 남색 바짓단.",
+      "motion": ""}, ["밀리", "엄마", "아빠"], ["밀리"]),
+    # 잘크는신호 — 한 문장 안에 주인과 부재가 같이 있는 표준 표기
+    ({"scene": "화면 오른쪽 앞쪽에 엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지 않는다. "
+               "밀리가 화면 한가운데 서서 두 팔을 벌린다.", "motion": ""},
+     ["밀리", "엄마"], ["밀리"]),
+    # 또읽어줘 컷5 — 사람이 통째로 밖이면 얼굴도 밖이다 (아이도 예외가 아니다)
+    ({"scene": "엄마 단독 클로즈업 — 밀리는 프레임 밖이다.", "motion": ""},
+     ["밀리", "엄마"], ["엄마"]),
+    # 대조군 ① 시선은 부재가 아니다 — 「프레임 밖을 본다」로 얼굴을 지우면 안 된다
+    ({"scene": "엄마가 걸음을 멈추고 놀란 눈이 프레임 밖 아래를 향한다. 밀리가 옆에 선다.",
+      "motion": ""}, ["밀리", "엄마"], ["밀리", "엄마"]),
+    # 대조군 ② 부재는 «그 문장이 부른 사람»만 문다 — 옆에 선 어른은 얼굴을 지킨다
+    ({"scene": "엄마의 얼굴과 머리는 프레임 밖이다. 아빠는 문가에서 웃는 얼굴로 서 있다.",
+      "motion": ""}, ["밀리", "엄마", "아빠"], ["밀리", "아빠"]),
+    # 대조군 ③ 아무 말이 없으면 전원이 얼굴을 받는다 (기본값을 안 뒤집는다)
+    ({"scene": "밤 복도. 엄마가 문 손잡이를 잡고 서 있고 밀리가 앞쪽에 앉아 있다.",
+      "motion": ""}, ["밀리", "엄마"], ["밀리", "엄마"]),
+]
+for cut, who, want in cases:
+    got = sp.face_here(cut, who)
+    if got != want:
+        print("  ✗ face_here(%r…, %r) = %r (기대 %r)" % (cut["scene"][:20], who, got, want)); bad += 1
+if bad == 0:
+    print("  ✓ face_here 가 사람마다 «얼굴이 보이나»를 가른다 (6케이스)")
+sys.exit(1 if bad else 0)
+PY
+if [ "$?" = "0" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
+
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }
