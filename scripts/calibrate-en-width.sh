@@ -43,7 +43,30 @@ WORK, ROOT = sys.argv[1], sys.argv[2]
 # ── 화면 기하 (brand/reel-frame.css 에서 그대로 옮긴다 · 1cqw = 1080/100 px) ──────────
 CQW = 1080 / 100.0
 px = lambda c: c * CQW
-CAP_FS, CAP_BOX, CAP_CIPAD = px(7.4), 1080 * 0.84, 2 * px(2.2)   # .cap · max-width 84% · .ci 패딩(clone)
+# 🔴 **자면 크기를 CSS 에서 읽는다 — 베껴 적지 않는다** (2026-09-01 · ADR-0159).
+#    영문 연기 자막은 `brand/reel-frame-en.css` 가 7.4 → 5.6cqw 로 덮는다. 여기 7.4 를
+#    상수로 박아 두면 «잰 폭»과 «예측 폭»이 통째로 어긋나고, 아래 자면 대조(④)가
+#    「폰트가 폴백일 수 있다」로 **엉뚱하게** 죽는다 (2026-09-01 에 실제로 그렇게 죽었다).
+def _cap_cqw():
+    import re as _re
+    css = open(os.path.join(ROOT, "brand/reel-frame-en.css"), encoding="utf-8").read()
+    css = _re.sub(r"/\*.*?\*/", "", css, flags=_re.S)          # 주석 안 중괄호에 안 걸리게
+    m = _re.search(r'html\[lang="en"\][^{}]*\.cap\s*\{[^}]*font-size:\s*([0-9.]+)cqw', css)
+    return float(m.group(1)) if m else 7.4                     # 덮는 규칙이 없으면 공유 N
+def _ko_cap_cqw():
+    import re as _re
+    css = open(os.path.join(ROOT, "brand/reel-frame.css"), encoding="utf-8").read()
+    css = _re.sub(r"/\*.*?\*/", "", css, flags=_re.S)
+    m = _re.search(r"\.cap\s*\{[^}]*font-size:\s*([0-9.]+)cqw", css)
+    if not m:
+        raise SystemExit("❌ brand/reel-frame.css 에서 `.cap` 자면 크기를 못 찾았다")
+    return float(m.group(1))
+CAP_CQW, KO_CAP_CQW = _cap_cqw(), _ko_cap_cqw()
+CAP_FS, CAP_BOX, CAP_CIPAD = px(CAP_CQW), 1080 * 0.84, 2 * px(2.2)   # .cap · max-width 84% · .ci 패딩(clone)
+# 🔴 **대조판(ko)은 자면 크기가 다르다** — 영문 CSS 만 `.cap` 을 덮으므로 한국어 프레임은
+#    공유 Ncqw 로 그려진다. 예측 폭을 en 자면으로 계산하면 «ko 가 Jua 와 안 맞는다» 라는
+#    거짓 실패가 난다 (2026-09-01 실측). 자면마다 자기 크기로 잰다.
+KO_CAP_FS = px(KO_CAP_CQW)
 LST_FS, LST_W, LST_HPAD    = px(4.2), 1080 * 0.72, px(4.0)       # .lst li · 판 폭 72% · 좌우 패딩
 LST_RMIN, LST_LIGAP        = px(3.2), px(2.2)                    # .r min-width · li gap
 LST_LH, LST_VPAD, LST_VGAP = LST_FS * 1.3, px(3.2), px(1.8)      # 행 높이 · 판 상하 패딩 · 행 간격
@@ -101,12 +124,33 @@ def ruler(base, target_px, fs, adv_em):
             return s
         s = best
 
-RULER_BASE_CAP = "The room was full of "
 CAP_AVAIL = CAP_BOX - CAP_CIPAD          # 예측값 — 렌더가 확정한다
+# 🔴 **눈금자를 «넓은 글자»로 짠다** (2026-09-01 · ADR-0159). 자면이 작아질수록 같은
+#    픽셀을 채우는 데 드는 «가중 폭»이 커진다 — 5.6cqw 에서 좁은 글자로 상자(859.7px)를
+#    채우려면 가중 폭 16 이 넘고, 그러면 `brCap` 이 13.5 에서 먼저 <br> 를 박는다.
+#    그 순간 재고 있는 것이 «CSS 줄바꿈»이 아니라 «템플릿이 넣은 줄바꿈»으로 바뀌는데
+#    **픽셀만 보면 구분이 안 된다** (CLAUDE.md §9 ③). m·w 는 전진폭이 가중치(0.55)보다
+#    훨씬 넓어서 같은 픽셀을 훨씬 적은 가중 폭으로 채운다 — 그래서 눈금자가 성립한다.
+# 🔴 **끝에 공백을 둔다.** HTML 이 끝 공백을 없애므로 기준 칸은 공백 없이 그려지고,
+#    한 글자를 붙이면 «공백 + 그 글자»가 늘어난다 — 아래 낱자 검산이 그 전제로 잰다.
+def wide_base(target_px):
+    b = "mm"
+    while emq(b + "m") * CAP_FS <= target_px:
+        b += "m" if len(b.replace(" ", "")) % 5 else " m"
+    return b + " "
+RULER_BASE_CAP = wide_base(CAP_AVAIL - 95)
 cap_steps = []
 for i, s in enumerate(CORPUS[:12]):
     cap_steps.append({"kind": "corpus", "text": s})
-for d in (-70, -52, -36, -24, -14, -5, 4, 14, 28, 52):
+# ① 낱자 눈금 — 기준 칸 + 한 글자씩 (자면 확인용). 예전엔 계단이 «우연히» 한 글자
+#    차이가 되기를 기대했는데, 자면이 바뀌면 그 우연이 깨진다. 명시적으로 놓는다.
+cap_steps.append({"kind": "ruler", "text": RULER_BASE_CAP,
+                  "target_px": emq(RULER_BASE_CAP) * CAP_FS})
+for c in RULER_CH:
+    t = RULER_BASE_CAP + c
+    cap_steps.append({"kind": "ruler", "text": t, "target_px": emq(t) * CAP_FS})
+# ② 꺾임 계단 — 상자 가용폭 언저리
+for d in (-40, -22, -10, -2, 6, 18, 40):
     t = ruler(RULER_BASE_CAP, CAP_AVAIL + d, CAP_FS, emq)
     cap_steps.append({"kind": "ruler", "text": t, "target_px": CAP_AVAIL + d})
 # 🔴 탐침 둘 — 이게 «영문 경로로 구워졌나»를 판정한다
@@ -118,12 +162,20 @@ while emq(longword) * CAP_FS < CAP_BOX * 1.35:
     longword += "expialidocious"[len(longword) % 14]
 cap_steps.append({"kind": "probe-longword", "text": longword})
 cap_steps.append({"kind": "probe-ref", "text": "Nobody taught him that."})   # ko/en 픽셀 대조
-assert len(cap_steps) == 24, len(cap_steps)
+assert len(cap_steps) == 27, len(cap_steps)
+# 🔴 **계단 전부가 `brCap` 아래여야 한다** — 넘으면 템플릿이 <br> 를 박아 측정이 무효다.
+#    긴 낱말 탐침은 공백이 없어 예외다: brCap 은 어절 경계에서만 끊으므로 낱말 하나는
+#    손대지 못하고 그대로 돌려준다(템플릿 실측 — `words.length === 1` 이면 best 가 null).
+for st in cap_steps:
+    if " " in st["text"]:
+        assert kow(st["text"]) <= BRCAP_LIMIT - 0.1, ("brCap 이 먼저 끊는다", st["text"], kow(st["text"]))
 
 for st in cap_steps:
     st["ko_model"] = round(kow(st["text"]), 3)
-    st["px_quicksand"] = round(emq(st["text"]) * CAP_FS, 2)
-    st["px_jua"] = round(emj(st["text"]) * CAP_FS, 2)
+    st["px_quicksand"] = round(emq(st["text"]) * CAP_FS, 2)        # en 프레임 자면
+    st["px_jua"] = round(emj(st["text"]) * CAP_FS, 2)              # en 프레임 자면 (대조군)
+    st["px_jua_ko"] = round(emj(st["text"]) * KO_CAP_FS, 2)        # ko 프레임 자면
+    st["px_quicksand_ko"] = round(emq(st["text"]) * KO_CAP_FS, 2)  # ko 프레임 자면 (대조군)
     st["brcap_fires"] = kow(st["text"]) > BRCAP_LIMIT
 
 # ── 판 글귀 계단 (.lst li .tx) ────────────────────────────────────────────────────
@@ -174,7 +226,7 @@ write(os.path.join(WORK, "cap-en"), {"meta": meta("en"), "cuts": cap_cuts})
 scenes(os.path.join(WORK, "cap-en"), len(cap_cuts))
 
 # 🔴 대조판 — **같은 `n`** 을 써야 f-{n}-0.png 끼리 곧장 견줄 수 있다.
-KO_NS = [0, 1, 2, 3, 22, 23]
+KO_NS = [0, 1, 2, 3, len(cap_steps) - 2, len(cap_steps) - 1]
 write(os.path.join(WORK, "cap-ko"),
       {"meta": meta("ko"), "cuts": [cut(n, cap_steps[n]["text"]) for n in KO_NS]})
 scenes(os.path.join(WORK, "cap-ko"), len(cap_steps))
@@ -197,7 +249,8 @@ for i, st in enumerate(bdg_steps):
     scenes(f, 1)
 
 json.dump({
-    "geom": {"cap_fs": CAP_FS, "cap_box": CAP_BOX, "cap_cipad": CAP_CIPAD, "cap_avail": CAP_AVAIL,
+    "geom": {"cap_cqw": CAP_CQW, "ko_cap_cqw": KO_CAP_CQW, "ko_cap_fs": KO_CAP_FS,
+             "cap_fs": CAP_FS, "cap_box": CAP_BOX, "cap_cipad": CAP_CIPAD, "cap_avail": CAP_AVAIL,
              "lst_fs": LST_FS, "lst_avail": LST_AVAIL, "lst_r_w": r_w,
              "lst_hpad": LST_HPAD, "lst_ligap": LST_LIGAP,
              "lst_lh": LST_LH, "lst_vpad": LST_VPAD, "lst_vgap": LST_VGAP,
@@ -241,6 +294,7 @@ P = json.load(open(os.path.join(WORK, "plan.json"), encoding="utf-8"))
 G = P["geom"]
 ALPHA_ON = 200                       # = check-render.py ALPHA_ON
 CAP_STEP = G["cap_fs"] * 1.34        # .cap line-height (reel-frame.css)
+KO_CAP_STEP = G["ko_cap_fs"] * 1.34  # 🔴 대조판은 자면이 다르다 — 줄 눈금도 다르다
 LST_STEP = G["lst_lh"]               # .lst li line-height
 FAIL = []
 
@@ -289,7 +343,7 @@ idx_ruler = [i for i, st in enumerate(steps) if st["kind"] == "ruler"]
 # 한 줄 기준 높이 h1 = «제일 짧은 단계»의 상자 높이 (한 줄인 게 확실한 자리)
 i_min_en = min(idx_corpus, key=lambda i: steps[i]["px_quicksand"])
 H1_EN = cap_box("cap-en", i_min_en)["h"]
-i_min_ko = min(P["ko_ns"][:4], key=lambda i: steps[i]["px_jua"])
+i_min_ko = min(P["ko_ns"][:4], key=lambda i: steps[i]["px_jua_ko"])
 H1_KO = cap_box("cap-ko", i_min_ko)["h"]
 
 # ══ ① 영문 경로 증명 ══════════════════════════════════════════════════════════════
@@ -306,7 +360,7 @@ if q_ko:
 
 bl_en, bl_ko = cap_box("cap-en", i_long), cap_box("cap-ko", i_long)
 n_en, _ = line_count(bl_en["h"], H1_EN, CAP_STEP)
-n_ko, _ = line_count(bl_ko["h"], H1_KO, CAP_STEP)
+n_ko, _ = line_count(bl_ko["h"], H1_KO, KO_CAP_STEP)
 print(f"   ② 긴 낱말 {len(steps[i_long]['text'])}자 (Quicksand 예측 {steps[i_long]['px_quicksand']:.0f}px · "
       f"상자 {G['cap_box']:.0f}px) — en {n_en}줄 / ko {n_ko}줄  "
       f"[en 폭 {bl_en['w']} · ko 폭 {bl_ko['w']}]")
@@ -323,17 +377,18 @@ if h_en == h_ko:
 
 # 🔴 **양성 확인.** «다르다»만 보면 Quicksand 가 404 로 떨어져 시스템 폰트가 그려져도
 #    통과한다. 잰 상자 폭을 woff2 의 hmtx 전진폭과 맞춘다 — 남는 오차는 커닝(GPOS)뿐이다.
-def face_err(folder, idxs, h1, key):
+def face_err(folder, idxs, h1, key, step=None):
     d = []
     for i in idxs:
         b = cap_box(folder, i)
-        n, _ = line_count(b["h"], h1, CAP_STEP)
+        n, _ = line_count(b["h"], h1, step or CAP_STEP)
         if n == 1:
             d.append(b["w"] - (steps[i][key] + G["cap_cipad"]))
     return d
 mad = lambda v: (sum(abs(x) for x in v) / len(v)) if v else 9e9
 eq, ej = face_err("cap-en", idx_corpus, H1_EN, "px_quicksand"), face_err("cap-en", idx_corpus, H1_EN, "px_jua")
-kq, kj = face_err("cap-ko", P["ko_ns"][:4], H1_KO, "px_quicksand"), face_err("cap-ko", P["ko_ns"][:4], H1_KO, "px_jua")
+kq = face_err("cap-ko", P["ko_ns"][:4], H1_KO, "px_quicksand_ko", KO_CAP_STEP)
+kj = face_err("cap-ko", P["ko_ns"][:4], H1_KO, "px_jua_ko", KO_CAP_STEP)
 print(f"   ④ 자면 대조 — en: Quicksand {mad(eq):.2f}px / Jua {mad(ej):.2f}px"
       f"   ·   ko: Quicksand {mad(kq):.2f}px / Jua {mad(kj):.2f}px   (남는 오차 = 커닝)")
 if not (mad(eq) < 12 and mad(eq) * 2 < mad(ej)):
@@ -353,8 +408,8 @@ if FAIL:
 print("   ✅ 영문 프레임은 Quicksand-400 · lang=en · overflow-wrap 해제 상태에서 나왔다")
 
 # ══ ② 자막 `.cap` — 한 줄 → 두 줄 전이 ════════════════════════════════════════════
-print("\n▶ 자막 `.cap` 계단 (7.4cqw = %.2fpx · 상자 84%% = %.1fpx · .ci 패딩 %.2fpx · 줄높이 %.1fpx)"
-      % (G["cap_fs"], G["cap_box"], G["cap_cipad"], CAP_STEP))
+print("\n▶ 자막 `.cap` 계단 (%.1fcqw = %.2fpx · 상자 84%% = %.1fpx · .ci 패딩 %.2fpx · 줄높이 %.1fpx)"
+      % (G["cap_cqw"], G["cap_fs"], G["cap_box"], G["cap_cipad"], CAP_STEP))
 rows = []
 for i in idx_corpus + idx_ruler:
     st, b = steps[i], cap_box("cap-en", i)
@@ -435,7 +490,21 @@ def cap_from(avail_px, fs, label):
     print(f"   → {label}(안전) {safe:.1f}   [평균 기준 {mean:.2f} · 가용 {avail_px:.1f}px · 자면 {fs:.2f}px]")
     return {"safe": float(safe), "mean": round(float(mean), 2), "avail_px": round(float(avail_px), 1)}
 
-CAPW = cap_from(CAP_A_LO, G["cap_fs"], "CAP_WIDTH_MAX")
+CAPW = cap_from(CAP_A_LO, G["cap_fs"], "CAP_WIDTH_MAX(CSS 줄바꿈 기준)")
+# 🔴 **자막에는 상한이 둘이고, 작은 쪽이 진짜다** (2026-09-01 · ADR-0159).
+#    위 값은 «CSS 가 어디서 꺾나»다. 그런데 그보다 먼저 **템플릿 `brCap`** 이 가중 폭
+#    13.5 에서 <br> 를 박는다(한국어 상수 · brand/templates/reel-frame.html:228 ·
+#    언어 구분이 없다). 자면을 줄여 CSS 여유를 아무리 벌어도 이 선은 안 움직인다.
+#    부동소수 여유 0.1 을 뺀다 — 같은 덧셈이 JS 에서 13.500000000000004 가 된다.
+BRCAP_CEIL = round(P["brcap_limit"] - 0.1, 1)
+CAPW["brcap_ceiling"] = BRCAP_CEIL
+CAPW["css_safe"] = CAPW["safe"]
+CAPW["safe"] = min(CAPW["safe"], BRCAP_CEIL)
+print(f"   → 템플릿 brCap 천장 {BRCAP_CEIL}  ·  **CAP_WIDTH_MAX = {CAPW['safe']}** "
+      f"(둘 중 작은 쪽 — {'템플릿' if BRCAP_CEIL <= CAPW['css_safe'] else 'CSS'} 이 먼저 끊는다)")
+if CAPW["css_safe"] < BRCAP_CEIL:
+    print(f"   🔺 자면이 아직 제약이다 — CSS 상한({CAPW['css_safe']})이 템플릿 천장({BRCAP_CEIL})보다 "
+          f"낮다. `.cap` 을 더 줄이면 천장까지 쓸 수 있다 (ADR-0159 의 판단 기준)")
 
 # ══ ④ 판 글귀 `.lst li .tx` ═══════════════════════════════════════════════════════
 # 🔴 판 «전체 높이»의 산수로 꺾인 행을 세지 않는다 (1차 시도에서 잔차 12.3px 이 남았다 —

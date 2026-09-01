@@ -33,6 +33,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # 🔴 «이 컷이 `.rc` 로 그려지나»는 **한 곳**에서만 센다 — 검사기마다 세면 갈린다
 #    (2026-08-29 · `rpeek` 만 있는 컷을 여기가 통째로 놓치고 있었다).
 from _reel_cuts import is_rc_cut                 # noqa: E402
+# 🔴 «자막 규격»은 언어마다 다르다 — 권위는 `storyboard.meta.lang` 하나다 (T8b · ADR-0159).
+#    `_locale` 이 아니라 `_locale_loader` 인 이유는 그 파일 머리 주석에 있다(CPython 빌트인 충돌).
+import _locale_loader as _locale                    # noqa: E402
 
 try:
     import numpy as np
@@ -143,6 +146,23 @@ EMPH_TOL = 45
 CAP_TOP_MIN = 1288      # 연기 자막
 CAP_TOP_MIN_RC = 1104   # 선생님 자막 — 예전 그대로
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
+
+# 🔴 **자막 좌표 셋은 언어별 표가 진실이다** (2026-09-01 · T8b · ADR-0159).
+#    `CAP_H1`·`CAP_BOTTOM`·`CAP_BOTTOM_RC` 는 **Gowun Dodum/Jua 자면에서 잰 픽셀**인데
+#    이 파일엔 언어 구분이 한 줄도 없었다(`grep -c lang` = 0). 영문 프레임은 자면이
+#    Quicksand 라 상자가 111px·아랫변 y1557/y1627 로 나왔고, 게이트는 «실패»가 아니라
+#    **엉뚱한 자로 재고** 있었다 — 전 프레임 R11-3 경고 + 연구 프레임 반려 (CLAUDE.md §9 ③).
+#    위 값은 한국어 사본으로 남기고(밖에서 읽어가는 쪽 호환), 실제 판정은 `check_reel()`
+#    안에서 `meta.lang` 이 고른 표를 쓴다.
+# 🔴 `CAP_H_MAX`·`CAP_H_MAX_RC` 는 **공유로 둔다** — 두 줄 자막은 두 언어 다 막아야 한다.
+#    영문 자막 크기(5.2cqw)는 그 145 가 2줄(157px)을 계속 막도록 **역산해서** 골랐다(ADR-0159).
+_KO_TABLE = _locale.load("ko")
+if (CAP_H1, CAP_BOTTOM, CAP_BOTTOM_RC) != (
+        _KO_TABLE.CAP_H1, _KO_TABLE.CAP_BOTTOM, _KO_TABLE.CAP_BOTTOM_RC):
+    sys.exit(f"❌ 자막 좌표 사본이 한국어 표와 다르다: check-render "
+             f"{(CAP_H1, CAP_BOTTOM, CAP_BOTTOM_RC)} ≠ _locale_ko "
+             f"{(_KO_TABLE.CAP_H1, _KO_TABLE.CAP_BOTTOM, _KO_TABLE.CAP_BOTTOM_RC)} "
+             f"— **표가 진실이다**")
 
 # ══ 제목 띠 — 고정 제목 `.ttl` (2026-08-17) ═════════════════════════════
 # 왜 생겼나: 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지
@@ -724,6 +744,17 @@ def check_reel(folder):
     if not pngs:
         sys.exit(f"❌ frames/ 에 f-*.png 가 없습니다: {frames_dir}")
 
+    # 🔴 **자막 좌표를 언어가 고른다** (T8b · ADR-0159). 대본이 없으면(프레임만 있는
+    #    픽스처) 한국어다 — `_locale.DEFAULT` 와 같은 규칙이라 재고 판정이 안 바뀐다.
+    _LC = _KO_TABLE
+    _sj0 = os.path.join(folder, "storyboard.json")
+    if os.path.exists(_sj0):
+        try:
+            _LC = _locale.for_storyboard(json.load(open(_sj0, encoding="utf-8")))[1]
+        except (OSError, ValueError):
+            pass
+    _CAP_H1, _CAP_BOTTOM, _CAP_BOTTOM_RC = _LC.CAP_H1, _LC.CAP_BOTTOM, _LC.CAP_BOTTOM_RC
+
     # 🔴 **다 찬 리스트 판을 파일로 꺼낸다** (2026-08-18 사고로 생겼다).
     # 판 글귀를 바꿔 「1. 라고 배려해요 / 2. 라고 자랑해요 …」로 내보냈다. 글자만 보면 각 줄이
     # 말이 되는데 **다섯 줄이 쌓인 판**은 목록으로 안 읽힌다 — 그건 판을 봐야만 보인다.
@@ -1158,7 +1189,7 @@ def check_reel(folder):
         # 🔴 연구 배지의 숫자도 코랄(<b>)이다 — 배지 프레임에서는 배지 존(자막 밴드 바로
         #    위 ~ CAP_TOP_MIN)을 뺀다 (2026-08-21 실측: «268» y1311~1333 이 8px 걸렸다).
         if p in badge_frames:
-            emph[CAP_TOP_MIN:CAP_BOTTOM - CAP_H_MAX + 1, :] = False   # 연기 자막 밴드 위
+            emph[CAP_TOP_MIN:_CAP_BOTTOM - CAP_H_MAX + 1, :] = False   # 연기 자막 밴드 위
         # 🔴 연구 티저의 «?» 도 코랄이다 (2026-08-24 · ADR-0048 §3) — 세 번째로 같은 자리다
         #    (리스트 판 `.now` · 연구 배지 숫자 · 이제 티저). 상수 밴드가 아니라 **이 프레임에서
         #    실제로 잰 티저 줄**을 뺀다 — CSS 를 옮겨도 안 깨진다.
@@ -1182,14 +1213,14 @@ def check_reel(folder):
         #    #16 머지로 main 에 자리잡았다. 막대 차오름 프레임(ADR-0065)도 `rcard_frames`
         #    에 있어 같이 면제된다: 막대 자체가 코랄이라 없으면 세 장이 통째로 반려된다(실측).
         if p in rcard_frames:
-            emph[0:CAP_BOTTOM_RC - CAP_H_MAX_RC, :] = False
+            emph[0:_CAP_BOTTOM_RC - CAP_H_MAX_RC, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
-            band_top = CAP_BOTTOM - CAP_H_MAX
-            if elo < band_top or ehi > CAP_BOTTOM + CAP_TOL:
+            band_top = _CAP_BOTTOM - CAP_H_MAX
+            if elo < band_top or ehi > _CAP_BOTTOM + CAP_TOL:
                 fails.append(f"R11-11 강조 픽셀이 자막 밴드 밖이다: {p} y{elo}~{ehi} "
-                             f"(밴드 y{band_top}~{CAP_BOTTOM}) — 자막이 두 줄이 됐거나 "
+                             f"(밴드 y{band_top}~{_CAP_BOTTOM}) — 자막이 두 줄이 됐거나 "
                              f"넘쳤다. 폭 상한(check-storyboard CAP_WIDTH_VOICED)을 보라")
 
         if ty1 > _ttl_max:
@@ -1250,7 +1281,7 @@ def check_reel(folder):
         #   ③ 중앙 — 폭도 세로도 맞는데 치우쳤다면 그건 위치가 틀린 것이다.
         # 🔴 「윗변이 CAP_TOP_MIN 아래인가」는 이제 R11-5(중간 지대)가 본다 — 여기 남겨두면
         #    같은 위반을 두 곳에서 판정하게 되고, 진단 메시지가 갈린다.
-        _cap_bottom = CAP_BOTTOM_RC if p in rcard_frames else CAP_BOTTOM
+        _cap_bottom = _CAP_BOTTOM_RC if p in rcard_frames else _CAP_BOTTOM
         if abs(y1 - _cap_bottom) > CAP_TOL:
             fails.append(
                 f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{_cap_bottom} "
@@ -1269,7 +1300,7 @@ def check_reel(folder):
             continue
 
         # R11-3. 위치·폭은 맞다 — 이제 두 줄로 자랐는지 본다 (공백이 있으면 이쪽으로 터진다)
-        _h1 = CAP_H1_RC if p in rcard_frames else CAP_H1
+        _h1 = CAP_H1_RC if p in rcard_frames else _CAP_H1
         _hmax = CAP_H_MAX_RC if p in rcard_frames else CAP_H_MAX
         if h > _hmax:
             fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {_h1}px 다 "

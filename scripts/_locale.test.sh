@@ -41,10 +41,19 @@ t "ko 서수 «3위»"           "$(py 'print(_locale.load("ko").ordinal_word("r
 #    「웃습니다」로 두면 구현 전 AttributeError 역추적에 그 글자가 찍혀 **거짓 통과**한다.
 t "ko 합니다체를 잡는다"     "$(py 'print(_locale.load("ko").style_violations("아이가 웃습니다"))')" "^\\['습니다'\\]$"
 t "ko 해요체는 통과"        "$(py 'print(_locale.load("ko").style_violations("아이가 웃어요"))')"   "^\[\]$"
-# 🔴 en 폭은 **2026-08-31 실측**이다 (T6 · scripts/calibrate-en-width.sh · Quicksand 400 ·
-#    1080px 렌더). 「한 줄 → 두 줄」 전이를 픽셀에서 찾은 값이라, 여기 숫자가 바뀌면
-#    `.cap` 글자 크기나 상자 폭이 바뀐 것이다 — 다시 재라.
-t "en 폭 상한 10.2 (실측)"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)')"        "^10\.2$"
+# 🔴 en 폭은 **2026-09-01 실측**이다 (T8b · ADR-0159 · scripts/calibrate-en-width.sh ·
+#    Quicksand 400 · **5.6cqw** · 1080px 렌더). 「한 줄 → 두 줄」 전이를 픽셀에서 찾고,
+#    거기에 템플릿 `brCap` 천장(13.5 − 부동소수 0.1)을 겹쳐 **작은 쪽**을 쓴 값이다.
+#    여기 숫자가 바뀌면 `.cap` 글자 크기·상자 폭·brCap 상한 중 하나가 바뀐 것이다 — 다시 재라.
+t "en 폭 상한 13.4 (실측)"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)')"        "^13\.4$"
+# 🔴 **템플릿이 천장이라는 사실 자체를 잰다.** 이 값이 brCap 상한을 넘으면 계약이
+#    통과시킨 자막을 템플릿이 <br> 로 꺾고, 그 두 줄은 렌더 게이트에서야 걸린다
+#    (늦고 비싸다). brCap 상한은 템플릿에서 **읽어 온다** — 베끼면 갈린다.
+t "en 폭 상한이 템플릿 brCap 천장 아래다" "$(py '
+import re
+lim = float(re.search(r"capW\(str\) <= ([0-9.]+)",
+                      open("brand/templates/reel-frame.html", encoding="utf-8").read()).group(1))
+print("아래" if _locale.load("en").CAP_WIDTH_MAX < lim else f"넘음(brCap {lim})")')" "^아래$"
 t "en 서수 «First»"        "$(py 'print(_locale.load("en").ordinal_word("list", 1))')" "^First$"
 t "en 서수 «#3»"           "$(py 'print(_locale.load("en").ordinal_word("rank", 3))')" "^#3$"
 t "en 금지 오프너를 잡는다"  "$(py 'print(_locale.load("en").style_violations("As a parent, you know this"))')" "As a parent,"
@@ -58,7 +67,7 @@ t "ko 판 글귀 폭 15.0"      "$(py 'print(_locale.load("ko").LABEL_WIDTH_MAX)
 t "ko 배지 폭은 정수 24"    "$(py 'print(repr(_locale.load("ko").BADGE_WIDTH_MAX))')" "^24$"
 t "ko 옛 폭 19.0"          "$(py 'print(_locale.load("ko").CAP_WIDTH_OLD)')"         "^19\.0$"
 t "en 판 글귀 폭 13.1 (실측)" "$(py 'print(_locale.load("en").LABEL_WIDTH_MAX)')"      "^13\.1$"
-t "en 배지 폭 25.7 (실측)"   "$(py 'print(_locale.load("en").BADGE_WIDTH_MAX)')"      "^25\.7$"
+t "en 배지 폭 25.8 (실측)"   "$(py 'print(_locale.load("en").BADGE_WIDTH_MAX)')"      "^25\.8$"
 # 🔴 셋 다 «소수 한 자리»여야 한다 — 정수나 None 으로 돌아가면 잰 값이 아니다
 t "en 픽셀 실측 셋은 소수 한 자리" "$(py '
 m = _locale.load("en")
@@ -69,6 +78,30 @@ print("맞음" if all(re.fullmatch(r"[0-9]+\.[0-9]", str(getattr(m, n)))
 #    소급 유예는 상한 신설일(2026-08-24) 이전 폴더에만 쓰는데 영문 편은 그 뒤에만 생긴다.
 #    닿을 수 없는 가지라 화면도 재고도 없다 — 닿는 날이 오면 큰 소리로 죽는 게 맞다.
 t "en 옛 폭은 None 그대로"   "$(py 'print(_locale.load("en").CAP_WIDTH_OLD)')"        "^None$"
+
+# ── 픽셀 게이트 좌표 (T8b · ADR-0159) — `check-render.py` 가 프레임에서 재는 값 ──────
+# 🔴 ko 는 **회귀 0** 이 걸린 자리다: `check-render.py` 의 상수를 글자까지 옮긴 값이라
+#    하나라도 바뀌면 한국어 편 판정이 달라진다 (그 파일이 시작할 때 스스로 대조한다).
+t "ko 자막 상자 높이 91"     "$(py 'print(_locale.load("ko").CAP_H1)')"           "^91$"
+t "ko 자막 아랫변 1547"      "$(py 'print(_locale.load("ko").CAP_BOTTOM)')"       "^1547$"
+t "ko 연구 자막 아랫변 1611" "$(py 'print(_locale.load("ko").CAP_BOTTOM_RC)')"    "^1611$"
+# 🔴 en 은 5.6cqw 렌더에서 픽셀로 잰 값이다 (1줄 86px · 2줄 167px · 아랫변 y1558).
+t "en 자막 상자 높이 86 (실측)"  "$(py 'print(_locale.load("en").CAP_H1)')"        "^86$"
+t "en 자막 아랫변 1558 (실측)"   "$(py 'print(_locale.load("en").CAP_BOTTOM)')"    "^1558$"
+t "en 연구 자막 아랫변 1620 (실측)" "$(py 'print(_locale.load("en").CAP_BOTTOM_RC)')" "^1620$"
+# 🔴 **좌표가 언어마다 달라야 의미가 있다** — 같아지면 한쪽이 남의 자면으로 잰 것이다
+t "두 언어의 자막 좌표가 다르다" "$(py '
+ko, en = _locale.load("ko"), _locale.load("en")
+print("다름" if (ko.CAP_H1, ko.CAP_BOTTOM, ko.CAP_BOTTOM_RC)
+              != (en.CAP_H1, en.CAP_BOTTOM, en.CAP_BOTTOM_RC) else "같음")')" "^다름$"
+# 🔴 `CAP_H_MAX`(145)는 **공유**다 — 두 줄 자막은 두 언어 다 막아야 한다.
+#    영문 2줄이 167px 라 계속 걸린다. 자면을 더 줄이면 이 단언이 먼저 터진다.
+t "en 두 줄이 CAP_H_MAX 를 넘는다" "$(py '
+import re
+src = open("scripts/check-render.py", encoding="utf-8").read()
+hmax = int(re.search(r"^CAP_H_MAX\s*=\s*(\d+)", src, re.M).group(1))
+h2 = 167          # 🔴 5.6cqw 실측 (2줄 상자 높이) — 자면을 바꾸면 다시 재라
+print("막힌다" if h2 > hmax else f"안 막힌다(2줄 {h2} ≤ {hmax})")')" "^막힌다$"
 # 🔴 **가중치는 두 표가 같아야 한다.** Quicksand 실측은 0.3289/0.6048 이지만 넣지 않았다 —
 #    갈리는 순간 `check-storyboard._shared_weights_or_die()` 가 터지고, `cap_width()` 를
 #    언어 없이 부르는 **한국어 전용 호출부 일곱**이 죽는다(한국어 회귀 0 위반).

@@ -254,6 +254,65 @@ R="$(mkreel reelok)"
 t "규격대로 그린 프레임은 통과"  "$(reel "$R")" "릴스 프레임 검수 통과"
 t "통과는 exit 0"               "$("$PY_IMG" scripts/check-render.py --reel "$R" >/dev/null 2>&1; echo $?)" "^0$"
 
+# ── 언어별 자막 좌표 (T8b · ADR-0159) ─────────────────────────────────
+# 🔴 **«표에 이름이 있다»는 배선 검사가 아니다.** 이 레포는 이미 그걸로 한 번 속았다
+#    (T9 사보타주 — `_locale.test.sh` 는 전부 초록인데 배선은 끊겨 있었다).
+#    그래서 **같은 픽셀**을 두 언어로 판정시켜, 결과가 갈리는지를 본다.
+# 🔴 좌표는 표에서 **읽어 온다** — 손으로 박으면 위 「세 번째로 낡았다」가 네 번째가 된다.
+eval "$("$PY_IMG" - <<'PYC'
+import re, sys
+sys.path.insert(0, "scripts")
+import _locale_loader as _l
+en, ko = _l.load("en"), _l.load("ko")
+src = open("scripts/check-render.py", encoding="utf-8").read()
+TOL = int(re.search(r"^CAP_TOL\s*=\s*(\d+)", src, re.M).group(1))
+# 🔴 판정을 가르는 픽셀 — 1호 영문 편 f-7-0 의 **실측 아랫변**이다(내림글자 g·p 가 있는 줄).
+#    영문 표(1620)로는 규격 안이고 한국어 표(1611)로는 밖이다. 그게 이 검사의 전부다.
+PROBE = 1627
+assert abs(PROBE - en.CAP_BOTTOM_RC) <= TOL < abs(PROBE - ko.CAP_BOTTOM_RC), (
+    f"픽스처가 두 언어를 못 가른다: probe {PROBE} · en {en.CAP_BOTTOM_RC} · ko {ko.CAP_BOTTOM_RC} "
+    f"· tol {TOL} — 표를 고쳤으면 이 값도 실측으로 다시 잡아라")
+print("EN_CAP_BOTTOM=%d EN_CAP_H1=%d EN_RC_PROBE=%d" % (en.CAP_BOTTOM, en.CAP_H1, PROBE))
+PYC
+)"
+[ -n "${EN_RC_PROBE:-}" ] || { echo "❌ _locale_en 에서 영문 자막 좌표를 못 읽었다"; exit 1; }
+# 영문 규격으로 그린 편 — 연기 자막 한 장 + 연구 자막 한 장(카드가 가운데 덩어리다)
+mkreel_en() { # mkreel_en <이름> <lang|none>
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  "$PY_IMG" - <<PYEN
+from PIL import Image, ImageDraw
+f = "$d/frames"
+def cap(dr, bottom, h):
+    dr.rounded_rectangle([300, bottom - h + 1, 780, bottom], radius=28, fill=(0x17, 0x13, 0x1F, 255))
+    dr.rectangle([330, bottom - h + 27, 750, bottom - 22], fill=(255, 255, 255, 255))
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+cap(d, $EN_CAP_BOTTOM, $EN_CAP_H1)
+im.save(f"{f}/f-0-0.png")
+# 연구 프레임 — 제목 띠 + 카드(가운데) + 선생님 자막. 카드는 자막 윗변 위에서 끝난다.
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+d.rounded_rectangle([86, 400, 940, 1400], radius=32, fill=(250, 248, 245, 255))
+cap(d, $EN_RC_PROBE, 83)
+im.save(f"{f}/f-1-0.png")
+PYEN
+  "$PY_IMG" - "$d/storyboard.json" "$2" <<'PYSB'
+import json, sys
+meta = {"format": "F1"}
+if sys.argv[2] != "none":
+    meta["lang"] = sys.argv[2]
+json.dump({"meta": meta, "cuts": [{"n": 0, "kind": "scene", "vo": ["x"]},
+                                  {"n": 1, "kind": "scene", "rcard": True, "vo": ["x"]}]},
+          open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+PYSB
+  echo "$d"
+}
+R="$(mkreel_en langen en)"
+t "영문 규격 프레임은 meta.lang=en 이면 통과" "$(reel "$R")" "릴스 프레임 검수 통과"
+R="$(mkreel_en langko none)"
+t "같은 픽셀이 한국어 규격으로는 반려된다"    "$(reel "$R")" "R11-2 자막 위치"
+t "반려 이유가 한국어 아랫변이다"            "$(reel "$R")" "아랫변은 y1611"
+
 # ── 고정 제목 (R11-6 · 2026-08-17) ────────────────────────────────────
 # 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지 못했다.
 # 제목이 빠진 채로 렌더가 통과하면 그 사고가 그대로 재발한다.
