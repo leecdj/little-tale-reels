@@ -171,8 +171,25 @@ def main():
     #    그 구간은 완성본에 한 프레임도 안 들어가므로 «정지»가 시청자에게 도달하지 않는다.
     #    안 걸러내면 게이트가 **나가지도 않는 화면**을 근거로 재굽기를 권한다 —
     #    실제로 컷1 을 그렇게 두 번 보고했다(도려낸 건 같은 세션에서 내가 한 것이다).
+    # 🔴 **정지가 형식인 컷도 안 본다** (`cuts[].still: true` · 2026-09-01 · K77).
+    #    `meta.clipMotion: "still"` 은 **편 전체**에만 걸린다. 그런데 한 편 안에서
+    #    Kling 컷과 정지 컷을 **섞는** 편성이 생겼다 — 이탈 전 구간만 클립을 사고
+    #    (평균시청 5초 · `data/trends/2026-09-01-motion-measured.md`) 뒤쪽은 정지로 둔다.
+    #    그 편에는 `clipMotion` 을 못 켠다(앞 컷들은 진짜 클립이다). 그래서 이 검사가
+    #    **일부러 정지로 만든 컷을 보고 「클립을 다시 구우세요(7.5크레딧)」라고 권했다** —
+    #    실측: 깜깜한방 컷3·7 에 15크레딧을 태우라고 했다. 설계대로 만든 것을 «고장»으로
+    #    본 것이고, 시키는 대로 했으면 정지 편성의 절감분이 통째로 날아간다.
+    #    🔴 «안 본다»가 아니라 **«정지가 맞다고 확인한다»** 로 적는다 — 아래에서 따로 센다.
+    _still = [c for c in (d.get("cuts") or [])
+              if c.get("kind") == "scene" and not c.get("rcard")
+              and not c.get("excise") and c.get("still")]
     cuts = [c for c in (d.get("cuts") or [])
-            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
+            if c.get("kind") == "scene" and not c.get("rcard")
+            and not c.get("excise") and not c.get("still")]
+    if _still:
+        print("  ⏭  정지 컷 %s — `cuts[].still` 이라 정지 검사에서 뺀다 "
+              "(크레딧 0 · 클립을 사지 않는 자리다)"
+              % ", ".join("컷%s" % c.get("n") for c in _still))
 
     # 🔴 **잰 컷을 센다** (2026-08-28). 전에는 파일이 없으면 그냥 `continue` 였고,
     #    이름이 `v-{n}.mp4` 로 낡아 있어서(2026-08-27 `d7ebcb8` 이 `cut{n}.mp4` 로 옮겼다)

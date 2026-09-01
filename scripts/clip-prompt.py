@@ -75,7 +75,20 @@ PERSON = (
     #    엄마 입모양이 움직여 — 아이 입만 움직여야해」). «{who}의 입만»이라고 써도 Kling 은
     #    프레임에 얼굴이 둘이면 둘 다 움직였다 — 허용만 쓰고 금지를 안 쓰면 안 지킨다.
     "🔴 Every OTHER person in the frame keeps their mouth COMPLETELY CLOSED for the entire "
-    "5 seconds — they are listening, not speaking; their lips never part, not even once."
+    "5 seconds — they are listening, not speaking; their lips never part, not even once. "
+    # 🔴 **«웃지 마라»가 클립 쪽에만 없었다** (2026-09-01 실측 · K76). `scene-prompt.py` 는
+    #    끝 그림 프롬프트에 「NOBODY gets a pleasant default smile」을 이미 박아 뒀는데
+    #    클립 프롬프트에는 한 줄도 없었다. 파생된 `shift` 는 감정이 «전개»면
+    #    「표정은 거의 그대로다」라고만 말하고, 그 빈자리를 Kling 이 **미소로 채웠다** —
+    #    ADR-0035 가 「지시가 없는 자리에 모델은 흐뭇하게 웃는다」고 적은 그대로다.
+    #    실측: 깜깜한방 컷2 에서 「엄마는 아무것도 없대」가 나가는 동안 밀리가
+    #    **눈을 감고 활짝 웃었다.** 이 편의 핵심이 «엄마 말이 안 닿는다»인데 웃으면 닿아 보인다.
+    #    🔴 정지 그림으로는 안 보인다 — 시작·끝 두 장은 안 웃는다. 웃음은 **그 사이**에 있다
+    #    (make-reel 삽질방지 ⑨: 표정은 정지 그림으로 판정할 수 없다).
+    "🔴 NO face gains a smile that is not written above. If a person's expression is not "
+    "described as smiling, they must NOT smile, grin, or close their eyes in a happy squint "
+    "at ANY point in the clip — not for a single frame, not while the mouth is speaking, and "
+    "not at the end. A neutral or worried face stays neutral or worried the whole way through."
 )
 
 # 🔴 어른이 «조각»(팔·손만)으로 잡힌 컷에서만 얹는다 — 얼굴이 멀쩡히 보이는 편(3d 정면
