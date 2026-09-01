@@ -111,7 +111,7 @@ caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 —
          && python3 scripts/check-render.py "${NEWD%/}" >>"$LOG" 2>&1; then
         # 🔴 초안을 폰으로 밀지 않는다 (ADR-0029). 확정은 챗에서 하고, 폰은 확정 뒤에만 쓴다.
         #    예전엔 여기서 바로 쐈고, 그래서 «뭐가 확정본이고 뭐가 초안인지» 폰에서 안 보였다.
-        say "  ($n/$NEED) 확정 대기 — 챗에서 확정하면 ./scripts/confirm.sh 가 큐에 넣습니다"
+        say "  ($n/$NEED) 확정 대기 — 챗에서 확정하면 ship-check.sh → next-slot.py → publish-buffer.sh 로 큐에 들어갑니다"
       else
         say "  ($n/$NEED) ❌ 검수 실패 → 폰 전송 안 함. 로그: $LOG"
         notify "Little Tale 마케팅" "검수 실패 · $(basename "${NEWD%/}")"
@@ -180,7 +180,7 @@ Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목
   if python3 scripts/check-slides.py "${NEWD%/}" --log data/log.jsonl --append-log >>"$LOG" 2>&1 \
      && python3 scripts/check-render.py "${NEWD%/}" >>"$LOG" 2>&1; then
     # 🔴 초안을 폰으로 밀지 않는다 (ADR-0029) — weekly 와 같은 규칙.
-    say "확정 대기: $(basename "${NEWD%/}") — 챗에서 확정하면 ./scripts/confirm.sh 가 큐에 넣습니다"
+    say "확정 대기: $(basename "${NEWD%/}") — 챗에서 확정하면 ship-check.sh → next-slot.py → publish-buffer.sh 로 큐에 들어갑니다"
     ./scripts/send-telegram.sh --text "새 카드뉴스 초안 1편이 나왔어요 · $(basename "${NEWD%/}")
 챗에서 확정해 주세요. 확정하면 큐에 들어가고, 나가는 날 아침에 다시 알려드려요." >>"$LOG" 2>&1 \
       || say "텔레그램 미설정 — 상태 알림 건너뜀 (docs/PHONE-APPROVAL.md)"

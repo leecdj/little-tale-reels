@@ -51,7 +51,7 @@ Glob: docs/**/*.md, CLAUDE.md, README.md
 Glob: .claude/agents/*.md, .claude/skills/**/SKILL.md, .claude/commands/**/*.md
 Glob: scripts/**, brand/templates/*
 Read:  docs/PRINCIPLES.md, docs/decisions/README.md, docs/LESSONS.md
-Read:  docs/USER-TASKS.md, docs/SETUP-ROADMAP.md, docs/QUEUE.md
+Read:  docs/USER-TASKS.md, docs/QUEUE.md   # SETUP-ROADMAP 은 2026-09-01 docs/history/ 로 아카이브
 Bash:  git log --oneline -30
 ```
 
@@ -92,7 +92,7 @@ Bash:  git log --oneline -30
 - 게시 스크립트가 `approved/`만 읽는가, `drafts/`도 읽을 수 있는가
 
 ### K6. 미결 항목 재판정
-`USER-TASKS.md`·`SETUP-ROADMAP.md`·`QUEUE.md`·`COST.md §함정`을 전부 모아 다시 우선순위를 매긴다.
+`USER-TASKS.md`·`QUEUE.md`·`COST.md §함정`을 전부 모아 다시 우선순위를 매긴다.
 - **막고 있는 것**(blocking) vs 있으면 좋은 것 분리
 - 🔴 **U13(제품 Gemini 키 공유)**의 현재 상태 — 여전히 미해결이면 최우선 P0
 - 조건이 성립해야 착수 가능한 항목은 **조건을 명시**한다. 조건 없는 보류는 사실상 폐기다

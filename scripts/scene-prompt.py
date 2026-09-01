@@ -38,16 +38,27 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #    «중요한 것이 띠 자리(y399)에 안 들어온다»가 산수로 성립하게 둔다.
 #    🔴 `check-render.py` TTL_BAND_BOTTOM 과 **계약 관계**다 — 한쪽만 고치면 그림이
 #    게이트를 못 넘거나(띠만 키움), 게이트가 헛돈다(창만 내림).
+# 🔴 **24% → 28.2%** (2026-09-01 사용자 확정 ⓑ · [ADR-0153] · 띠 아랫변 **481px** 확정).
+#    위 문단들은 «띠 399» 위의 산수다. 실측은 481 이었고(CSS 기본 23.7cqw × 10.8 + 225
+#    = 480.96), 그 위에서 정수리 24%(y460)는 띠 **안쪽 21px** 이다 — 지시대로 그리면
+#    머리가 깎이고 R11-13 이 반려한다. 여유 60px 를 되찾은 값이 **28.2%(y541)** 다.
+#    띠가 내려온 만큼 창도 같이 내린다(ADR-0153 이 이 규칙의 주인이다).
+# 🔴 **아래 두 상수가 그 계약의 «한 자리»다.** 프롬프트 문단은 숫자를 손으로 적지 않고
+#    이 둘을 끼워 넣는다 — 같은 지시의 사본이 셋(FRAME · PROP_FRAME · LIST_PANEL_WIDE)이라
+#    손으로 적으면 이번에 푼 드리프트가 그대로 재발한다.
+TTL_BAND_PCT = "25"     # 띠가 실제로 덮는 구간 y0~481 (=25.1%) — check-render.py TTL_BAND_BOTTOM
+HEAD_TOP_PCT = "28.2"   # 정수리 하한 y541 = 띠 481 + 여유 60px — R11-13 의 그림 쪽 짝
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+· 🔴 THE TOP {HEADTOP}% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
   room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
   Anything drawn inside that strip is destroyed later — a head that reaches into it comes
   out with the top sliced off. Leave it as bare background.
-· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
+· Because of that strip, the top of her hair starts at its lower edge — about the {HEADTOP}%
+  height line — and never above it.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -68,7 +79,8 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
-  If you are tempted to write a label, draw the thing instead."""
+  If you are tempted to write a label, draw the thing instead.""".replace(
+    "{HEADTOP}", HEAD_TOP_PCT)
 
 # 🔴 **한 자리만 글자를 허용한다 — 펼친 그림책 안** (2026-08-26 사용자 「글 읽는 장면할 때
 #    한국어로 실제 동화책 한 줄과 그림이 있도록 진짜 책처럼 보이게 해」).
@@ -148,7 +160,7 @@ you are drawing the wrong shot.
 FRAMING BY NUMBERS (follow exactly):
 · The {prop} stands UPRIGHT in the middle of the picture and is LARGE: its body fills about
   40-55% of the picture height.
-· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
+· 🔴 THE TOP {HEADTOP}% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
   room. NOTHING enters that strip. Anything drawn inside it is destroyed later.
 · The object's face (eyes and mouth) sits between the 32% and 60% height lines.
 · The bottom 25% of the frame holds no face — fill it with the surface it stands on and the
@@ -171,7 +183,8 @@ FRAMING BY NUMBERS (follow exactly):
   behind the features, delete it and paint the features straight onto the body.
 · TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
 · 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
-  wrong, and a photoreal object with a photoreal face is wrong."""
+  wrong, and a photoreal object with a photoreal face is wrong.""".replace(
+    "{HEADTOP}", HEAD_TOP_PCT)
 
 # 🔴 **의상 잠금** (2026-08-26 · 같은 편에서 **세 번** 났다).
 #    실측: 밀리가 «분홍 티 + 청바지»(1차) → «노란 원피스»(2차) → «흰 티 + 청 멜빵바지»(3차)로
@@ -235,14 +248,20 @@ LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whol
 #    (실측 2026-08-26: 호명 컷 3개가 크라운 230~249 로 띠 안에 들어갔다).
 #    그래서 호명 컷에는 **두 경계를 같이** 말한다 — 위(띠)와 아래(판) 사이 좁은 띠 안에
 #    머리가 통째로 들어와야 하고, 그러려면 크기를 줄이는 수밖에 없다.
+# 🔴 **두 경계도 481 로 다시 잰다** (2026-09-01 · ADR-0153). 옛 값(띠 21% · 정수리 23%)은
+#    띠 399 시절 산수라, 481 위에서는 정수리 23%(y442)가 **띠 안쪽 39px** 이다 — 이 문단만
+#    남겨 두면 호명 컷은 그리는 족족 R11-13 에 걸린다. 두 값을 위 상수에서 끼워 넣는다.
+#    🔴 대가를 적어 둔다: 머리가 들어갈 띠가 y442~710(268px)에서 **y541~710(169px)** 로
+#    좁아졌다 — 호명 컷의 머리는 더 작아져야 한다(그게 이 문단이 원래 시키던 방향이다).
 LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
-  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 21%,
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top {BANDPCT}%,
   and a LIST PANEL covering the middle from the 38% line downward.
   {POS} ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
-  them: the hair starts below the 23% height line and the chin ends above the 37% height line.
+  them: the hair starts below the {HEADTOP}% height line and the chin ends above the 37% height line.
   That strip is short, so the head must be SMALL — stand {OBJ} FURTHER BACK in the room and
   show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
-  The body below the chin may be hidden by the panel; the face may not."""
+  The body below the chin may be hidden by the panel; the face may not.""".replace(
+    "{BANDPCT}", TTL_BAND_PCT).replace("{HEADTOP}", HEAD_TOP_PCT)
 
 # 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
 #    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
@@ -886,6 +905,8 @@ def build(folder, only=None):
         _shot = str(c.get("shot") or "").strip()
         close = "클로즈업" in str(c.get("scene", ""))
         # 🔴 **호명 컷은 인물을 멀리 세운다** (2026-08-26 사용자 확정 · 띠 399 후속).
+        #    🔴 지금 띠 아랫변은 **481** 이라 그 사이가 341px → **259px** 로 더 좁다
+        #    (2026-09-01 · ADR-0153). 아래 판정은 그대로 참이고, 더 세게 참이 됐다.
         #    띠 아랫변 399 와 리스트 판 윗변 740 사이가 341px 뿐인데 머리 폭 30~45% 면
         #    얼굴 세로가 450~550px 이라 **어느 쪽이든 반드시 걸린다** — 위로 올리면 띠가
         #    정수리를 깎고(R11-13) 아래로 내리면 판이 입을 덮는다(R11-9). 실측: 거짓말 편
@@ -1048,6 +1069,8 @@ def build(folder, only=None):
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
             #    (🔴 2026-08-25 정수리가 26% 로 내려가 이 산술도 4% 내려갔다 — F3 판과의
             #    긴장이 더 세졌다. 실제 겹침은 R11-9 가 컷마다 픽셀로 본다.)
+            #    (🔴 2026-09-01 정수리 창이 **28.2%** 로 다시 내려갔다 — ADR-0153.
+            #     위 «22% 라인» 은 옛 값이고, 결론은 같은 방향으로 더 세게 참이다.)
             #    아무리 강조해도 크기 지시가 이긴다. 판과 같이 사는 크기는 20-28% 다.
             #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
             frame = frame.replace("head width is about 30-45% of",

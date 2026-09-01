@@ -1,5 +1,10 @@
 # CALENDAR — 편성표
 
+> 🗄️ **아카이브 (2026-09-01 이동 · `docs/` → `docs/history/`).** 이 표를 「다음 편의 진실」로 읽지 말 것.
+> **아카이브 사유:** 배선 주장부터 거짓이었다 — 「`daily-run.sh`와 CTA가 이 표를 읽는다」인데 `grep -rl CALENDAR scripts/` 는 **0건**이다. 표는 2026-08-07 에서 멈춰 있고 그 뒤 22편이 더 만들어졌으며, 「카드뉴스 ↔ 릴스 격일」은 ADR-0115 D4·ADR-0152(카드뉴스 중단)와 어긋난다(통폐합 감사 p1-design #5).
+> **현행 정본:** 발행 슬롯 = **기계 배선** `scripts/next-slot.py`(월~금 20:00 KST) · 리듬 결정 = [`../decisions/0115-cover-scrim-mid-and-gemini-copy.md`](../decisions/0115-cover-scrim-mid-and-gemini-copy.md) D4 · 트랙 = [`../decisions/0152-cardnews-track-paused.md`](../decisions/0152-cardnews-track-paused.md) · 주제·기둥 배분 = [`../TOPICS.md`](../TOPICS.md).
+
+
 > **3일치만 채운다.** 더 채우면 트렌드 대응을 못 한다.
 > `daily-run.sh`와 CTA가 이 표를 읽는다. 여기가 "다음 편"의 진실이다.
 
