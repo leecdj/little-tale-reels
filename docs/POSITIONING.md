@@ -10,6 +10,10 @@
 > CTA 구성 [`FUNNEL.md`](FUNNEL.md) · 채널 리듬·핸들 [`ACCOUNTS.md`](ACCOUNTS.md) ·
 > 소재 편성 [`TOPICS.md`](TOPICS.md) · 제품·경쟁·JTBD [`PRODUCT-BRIEF.md`](PRODUCT-BRIEF.md) ·
 > 캡션 문법 [`CAPTION-COMMENT.md`](CAPTION-COMMENT.md).
+>
+> **들고 다닐 PDF 가 필요하면** `./scripts/make-brand-pdf.sh` — 이 문서의 내용을
+> 브랜드 서체·팔레트로 인쇄한다(A4 10쪽 · 판은 [`brand/brand-doc.html`](../brand/brand-doc.html)).
+> 🔴 그 PDF 는 **파생본이다.** 어긋나면 여기가 맞고, 손으로 PDF 를 고치지 않는다.
 
 ---
 
