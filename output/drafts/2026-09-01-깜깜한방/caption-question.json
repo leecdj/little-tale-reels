@@ -1,98 +1,98 @@
 {
-  "version": 1,
-  "minedAt": "2026-09-01",
-  "keywords": [
-    "가르",
-    "눈이",
-    "밤이무서워",
-    "잠자리루틴",
-    "깜깜한방",
-    "부모님들"
-  ],
-  "corpus": {
-    "root": "~/dev/little-tale-marketing",
-    "files": 134,
-    "fields": 16798,
-    "kept": 10,
-    "dropped": {
-      "context": 3065,
-      "ad": 3,
-      "age": 207,
-      "closed": 2424,
-      "clinical": 161,
-      "length": 8319,
-      "notq": 2236,
-      "norelevance": 197
-    }
-  },
-  "collected": false,
-  "candidates": [
-    {
-      "text": "아이가 어둠을 무서워하는 시기가 언제일까요?",
-      "source": "cafe",
-      "file": "data/naver/2026-09-01-cafe-깜깜한방.json",
-      "score": 7,
-      "why": [
-        "시점·정도+3",
-        "cafe+2",
-        "키워드2+2"
-      ],
-      "repeat": 1
-    },
-    {
-      "text": "유독 무서움 많이 타는 아이, 잠자리 독립 언제들 하셨나요 ?",
-      "source": "cafe",
-      "file": "data/naver/2026-08-18-cafe-잠자리-독립.json",
-      "score": 6,
-      "why": [
-        "시점·정도+3",
-        "cafe+2",
-        "키워드1+1"
-      ],
-      "repeat": 1
-    },
-    {
-      "text": "잠들기 힘들어하는 7세 아이, 소아 불면증 어떻게 해야 할까....",
-      "source": "kin",
-      "file": "data/naver/2026-08-17-kin-7세-고집.json",
-      "score": 6,
-      "why": [
-        "열린형+3",
-        "kin+1",
-        "반복+1",
-        "키워드1+1"
-      ],
-      "repeat": 2
-    },
-    {
-      "text": "7세 아이 분리불안 어떻게해야할까요",
-      "source": "kin",
-      "file": "data/naver/2026-08-26-kin-5세-분리불안.json",
-      "score": 5,
-      "why": [
-        "열린형+3",
-        "kin+1",
-        "키워드1+1"
-      ],
-      "repeat": 1
-    },
-    {
-      "text": "아이 잠자리 독립은 언제가 적당한가요",
-      "source": "kin",
-      "file": "data/naver/2026-08-18-kin-잠자리-독립-언제.json",
-      "score": 5,
-      "why": [
-        "시점·정도+3",
-        "kin+1",
-        "키워드1+1"
-      ],
-      "repeat": 1
-    }
-  ],
-  "chosen": {
-    "index": null,
-    "text": null,
-    "offCorpus": "코퍼스 전수 검색에서 밤 공포 부모 질문이 0건이다 — 채굴기 후보 3개(협박성 멘트·고집·한글)는 전부 다른 주제고, 밤·어둡·깜깜·불끄·무서워·귀신·괴물·악몽 으로 data/ 전체를 다시 훑어도 부모 질문은 안 나왔다(걸린 2건은 유튜브·쇼츠 제목이라 질문이 아니다). 이 편의 컷3 「근데 내 눈엔 보여」에 직접 대는 질문을 해요체 한 줄로 썼다.",
-    "line": "부모님들은 밤에 뭐가 보인다는 아이에게 뭐라고 하세요?"
+ "version": 1,
+ "minedAt": "2026-09-01",
+ "keywords": [
+  "가르",
+  "눈이",
+  "밤이무서워",
+  "잠자리루틴",
+  "깜깜한방",
+  "부모님들"
+ ],
+ "corpus": {
+  "root": "~/dev/little-tale-marketing",
+  "files": 134,
+  "fields": 16798,
+  "kept": 10,
+  "dropped": {
+   "context": 3065,
+   "ad": 3,
+   "age": 207,
+   "closed": 2424,
+   "clinical": 161,
+   "length": 8319,
+   "notq": 2236,
+   "norelevance": 197
   }
+ },
+ "collected": false,
+ "candidates": [
+  {
+   "text": "아이가 어둠을 무서워하는 시기가 언제일까요?",
+   "source": "cafe",
+   "file": "data/naver/2026-09-01-cafe-깜깜한방.json",
+   "score": 7,
+   "why": [
+    "시점·정도+3",
+    "cafe+2",
+    "키워드2+2"
+   ],
+   "repeat": 1
+  },
+  {
+   "text": "유독 무서움 많이 타는 아이, 잠자리 독립 언제들 하셨나요 ?",
+   "source": "cafe",
+   "file": "data/naver/2026-08-18-cafe-잠자리-독립.json",
+   "score": 6,
+   "why": [
+    "시점·정도+3",
+    "cafe+2",
+    "키워드1+1"
+   ],
+   "repeat": 1
+  },
+  {
+   "text": "잠들기 힘들어하는 7세 아이, 소아 불면증 어떻게 해야 할까....",
+   "source": "kin",
+   "file": "data/naver/2026-08-17-kin-7세-고집.json",
+   "score": 6,
+   "why": [
+    "열린형+3",
+    "kin+1",
+    "반복+1",
+    "키워드1+1"
+   ],
+   "repeat": 2
+  },
+  {
+   "text": "7세 아이 분리불안 어떻게해야할까요",
+   "source": "kin",
+   "file": "data/naver/2026-08-26-kin-5세-분리불안.json",
+   "score": 5,
+   "why": [
+    "열린형+3",
+    "kin+1",
+    "키워드1+1"
+   ],
+   "repeat": 1
+  },
+  {
+   "text": "아이 잠자리 독립은 언제가 적당한가요",
+   "source": "kin",
+   "file": "data/naver/2026-08-18-kin-잠자리-독립-언제.json",
+   "score": 5,
+   "why": [
+    "시점·정도+3",
+    "kin+1",
+    "키워드1+1"
+   ],
+   "repeat": 1
+  }
+ ],
+ "chosen": {
+  "index": null,
+  "text": null,
+  "offCorpus": "코퍼스 전수 검색에서 밤 공포 부모 질문이 0건이다 — 채굴기 후보 3개(협박성 멘트·고집·한글)는 전부 다른 주제고, 밤·어둡·깜깜·불끄·무서워·귀신·괴물·악몽 으로 data/ 전체를 다시 훑어도 부모 질문은 안 나왔다(걸린 2건은 유튜브·쇼츠 제목이라 질문이 아니다). 이 편의 컷3 「근데 나는 진짜 있는 것 같아」(2026-09-01 사용자 리라이트)에 직접 대는 질문을 해요체 한 줄로 썼다.",
+  "line": "밤에 뭐가 보인다는 아이, 뭐라고 해주세요?"
+ }
 }
