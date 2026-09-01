@@ -69,6 +69,10 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
+  · 🆕 **음성 녹음**([ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md)) —
+    릴스 목소리는 사장님이 직접 낸다. 읽을 대본은 기계가 낸다:
+    `python3 scripts/gen-voice-onetake.py <폴더> --print-script` → 녹음 → `--takes <폴더>`.
+    TTS 경로는 안 지웠다 — `--takes` 를 안 주면 종전대로 굽는다.
   → 인스타 **공개·로그아웃** 취득은 이제 자동이다([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md)).
     로그인·쿠키·가짜 계정은 여전히 금지고, 댓글 «본문»도 안 받는다(수치만).
 - 사용자에게 **분석을 시키지 않는다.** 캡처만 받고 분석·기록은 AI가 전부 한다.

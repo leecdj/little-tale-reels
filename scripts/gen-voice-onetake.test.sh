@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# 사람 녹음 경로를 검사한다 — `--print-script` · `--takes` (2026-09-01 신설 · ADR-0158).
+#
+# 🔴 왜 있나: 이 세 갈래는 **키가 없어도 도는 자리**다(대본 출력·파일 찾기·인자 충돌).
+#   그래서 시험할 수 있고, 시험할 수 있으면 해야 한다 — 녹음은 사람이 하는 단계라
+#   「파일 이름이 뭐였지」에서 막히면 그날 편이 안 나간다.
+# 🔴 TTS·STT 를 부르는 갈래는 여기서 안 잰다 — 키와 돈이 든다. 그건 실제 제작이 잰다.
+# 🔴 임시 자리는 `$$` 로 가르고 `trap` 으로 치운다 (CLAUDE.md 커밋 위생 4).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+TMP="/tmp/gen-voice-onetake-test.$$"
+mkdir -p "$TMP/folder" "$TMP/takes"
+trap 'rm -rf "$TMP"' EXIT
+
+PASS=0; FAIL=0
+ok(){ echo "  ✓ $1"; PASS=$((PASS+1)); }
+ng(){ echo "  ✗ $1"; FAIL=$((FAIL+1)); }
+
+# 표본은 **실제 대본**을 쓴다 — 손으로 지어낸 스키마는 진짜 대본과 갈리고,
+# 갈리면 시험이 통과해도 실물에서 깨진다.
+# 🔴 **화자가 여럿인 편을 우선 고른다.** 아무거나 집으면 단일 화자가 걸려 마지막
+#    갈래가 «건너뜀»으로 조용히 사라진다 — 그게 이 레포의 「0건 통과」 병이다.
+SB="$(python3 - <<'PY'
+import glob, json
+best, best_n = "", 0
+for f in sorted(glob.glob("output/drafts/*/storyboard.json")):
+    try:
+        d = json.load(open(f, encoding="utf-8"))
+    except Exception:
+        continue
+    base = (d.get("meta") or {}).get("speaker") or "child"
+    n = len({c.get("speaker") or base for c in d.get("cuts", [])})
+    if n > best_n:
+        best, best_n = f, n
+    if best_n > 1:
+        break
+print(best)
+PY
+)"
+if [ -z "$SB" ]; then
+  echo "  ✗ 표본이 없습니다 — output/drafts/*/storyboard.json 이 하나도 없습니다"
+  echo "합계: ✓ 0  ✗ 1"; exit 1
+fi
+cp "$SB" "$TMP/folder/storyboard.json"
+echo "▶ 표본: $SB"
+
+run(){ python3 scripts/gen-voice-onetake.py "$TMP/folder" "$@" 2>&1; }
+
+echo "── --print-script (키 없이 돈다) ─────────────────────"
+out="$(run --print-script)"; rc=$?
+if [ "$rc" -ne 0 ]; then
+  ng "--print-script 가 실패했습니다 (rc=$rc)"; printf '%s\n' "$out" | sed 's/^/      /'
+else
+  ok "--print-script 는 키 없이 0 으로 끝난다"
+  printf '%s' "$out" | grep -q "저장할 파일: take" \
+    && ok "저장할 파일 이름을 알려준다" || ng "파일 이름이 없습니다 — 녹음한 사람이 어디 둘지 모릅니다"
+  printf '%s' "$out" | grep -q "자, 시작할게요." \
+    && ok "희생 줄을 대본에 넣는다" || ng "희생 줄이 빠졌습니다 — 안 읽으면 첫 자막이 밀립니다"
+  printf '%s' "$out" | grep -q "연기 지시:" \
+    && ok "연기 지시를 같이 낸다" || ng "연기 지시가 없습니다"
+fi
+
+echo "── --takes 파일이 없을 때 ────────────────────────────"
+out="$(run --takes "$TMP/takes")"; rc=$?
+if [ "$rc" -eq 0 ]; then
+  ng "녹음이 없는데 통과했습니다 — 조용히 TTS 로 새면 사람 목소리 편이 아닙니다"
+else
+  printf '%s' "$out" | grep -q "take" && printf '%s' "$out" | grep -q "print-script" \
+    && ok "없는 녹음을 «파일 이름 + 대본 뽑는 법»과 함께 반려한다" \
+    || { ng "반려는 했는데 무엇을 만들어야 하는지 안 알려줍니다"; printf '%s\n' "$out" | sed 's/^/      /'; }
+fi
+
+echo "── 인자 충돌 ────────────────────────────────────────"
+out="$(run --takes "$TMP/takes" --import-audio /dev/null)"; rc=$?
+if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q "같이 쓸 수 없다"; then
+  ok "--takes 와 --import-audio 를 같이 쓰면 거부한다"
+else
+  ng "출처가 둘인데 통과했습니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
+
+echo "── 다화자 + --import-audio 는 --takes 로 안내한다 ─────"
+n_sp="$(python3 - "$TMP/folder/storyboard.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+base = (d.get("meta") or {}).get("speaker") or "child"
+print(len({c.get("speaker") or base for c in d.get("cuts", [])}))
+PY
+)"
+if [ "${n_sp:-1}" -gt 1 ]; then
+  out="$(run --import-audio /dev/null)"
+  if printf '%s' "$out" | grep -q -- "--takes"; then
+    ok "화자가 여럿이면 --takes 를 안내한다"
+  else
+    ng "막기만 하고 길을 안 냅니다 — 사람은 생짜 명령으로 돌아갑니다"
+    printf '%s\n' "$out" | sed 's/^/      /'
+  fi
+else
+  echo "  · 표본이 단일 화자라 이 갈래는 건너뜁니다 (화자=$n_sp)"
+fi
+
+echo
+echo "합계: ✓ $PASS  ✗ $FAIL"
+[ "$FAIL" -eq 0 ]

@@ -122,6 +122,12 @@ Little Tale  내 아이 이야기에서 «직접 본다»
 허용하고, **실측 1위(친구가안놀아준대 N)가 바로 parent 화자 + 아이 말 인용**이다 —
 새 형식이 아니라 이미 이긴 형식이다.
 
+🔴 **목소리는 셋 다 사장님이 낸다** ([ADR-0158](decisions/0158-voice-is-the-owner-face-stays-milly.md)).
+얼굴은 밀리 그대로고 더빙만 사람이다 — 계정에 «사람»이 생기는 자리가 여기다.
+화자 구분은 연기가 아니라 **화자별 피치 + 화면에 선 얼굴**이 진다(ADR-0129).
+🔴 **실제 아이 얼굴·목소리는 쓰지 않는다** — 절대룰 6 은 법적 근거이고, 「아이 개인정보를
+안 쓴다」를 파는 브랜드가 계정에 아이 얼굴을 걸면 브랜드가 자기를 반박한다.
+
 🔴 **간판은 밀리가 말하지 않는다.** 화자 규약은 «편»에 걸린다. 바이오를 다섯 살 1인칭으로
 쓰면 부모가 읽을 문장이 안 된다.
 
@@ -206,6 +212,7 @@ Little Tale  내 아이 이야기에서 «직접 본다»
 | 마크 | 영문 `Little Tale` | [ADR-0030](decisions/0030-wordmark-english-only.md) |
 | 색·글꼴 | 코랄 + 파스텔 · Gowun Dodum · Jua | `BRAND.md` §3 |
 | 리듬 | 매일 밤 한 편 | [ADR-0115](decisions/0115-cover-scrim-mid-and-gemini-copy.md) D4 |
+| 목소리 | **사장님 육성**(전 화자) | [ADR-0158](decisions/0158-voice-is-the-owner-face-stays-milly.md) |
 | 종결 | 「~거든요 / ~더라고요」 | `brand/voice.md` §2 |
 
 ---
