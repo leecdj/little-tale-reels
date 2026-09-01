@@ -140,7 +140,7 @@ t "ko 정체성 표지가 상수 그대로" "$(py 'print(_locale.load("ko").IDEN
 t "ko 팔로우 한 줄이 상수 그대로" "$(py 'print(_locale.load("ko").FOLLOW)')" "^내일 밤 편이 궁금하면 팔로우해 두세요\.$"
 # 🔴 en 은 2026-08-31 사용자 확정 두 줄이다 — 포지셔닝 → 약속.
 t "en 정체성이 확정 1줄" "$(py 'print(_locale.load("en").IDENTITY)')" "^Turning what's on your kid's mind into stories\.$"
-t "en 약속이 확정 2줄"   "$(py 'print(_locale.load("en").FOLLOW)')"   "^One insight every night\.$"
+t "en 약속이 확정 2줄"   "$(py 'print(_locale.load("en").FOLLOW)')"   "^For parents raising little minds\.$"
 # 🔴 «영문인가»를 글자로 본다 — 표 값이 한국어면 영문 캡션에 한국어 서명이 붙는다(고치는 병 그 자체)
 t "en 서명에 한글이 없다" "$(py '
 import re

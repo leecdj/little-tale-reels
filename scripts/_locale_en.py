@@ -145,7 +145,7 @@ HASHTAGS_ALLOWED = False        # 🔴 한국 규칙을 물려받는다. 뒤집�
 #    프로필·엔드카드·캡션 서명이 전부 여기서 파생된다 — 편마다 다시 쓰지 않는다.
 #    문서 권위는 `docs/EN-VOICE.md` E8.
 IDENTITY = "Turning what's on your kid's mind into stories."   # 1줄 · 포지셔닝
-FOLLOW = "One insight every night."                            # 2줄 · 약속
+FOLLOW = "For parents raising little minds."                            # 2줄 · 약속
 # 🔴 **영문 «팔로우 유도» 한 줄은 아직 확정이 아니다.** 한국어 A6 의 자리는 팔로우 CTA 인데
 #    사용자가 확정한 영문 두 줄에는 그 문장이 없다(핸들·링크 U1 도 미정). 그래서 여기 값은
 #    «약속 한 줄»이고, 없는 문구를 지어내지 않는다 (절대룰 7). 확정되면 이 값을 바꾼다.
