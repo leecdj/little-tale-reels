@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-04
 topic: funnel
 supersedes: 0003
-superseded-by:
+superseded-by: 0074 (부분 — 캡션·첫 댓글 구조), 0088 (§4 문구 내용만)
 ---
 
 # ADR-0009: CTA는 세 덩어리로 줄이고, 제품 줄은 "런칭 예고"가 된다

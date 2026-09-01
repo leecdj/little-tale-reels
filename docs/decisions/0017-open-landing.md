@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-18
 topic: reel
 supersedes:
-superseded-by: 0047
+superseded-by: 0055
 ---
 
 # ADR-0017: 착지를 두 종류로 나눈다 — 닫는 편과 «묻고 마는» 편

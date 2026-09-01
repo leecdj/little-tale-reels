@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-23
 topic: reel
 supersedes: 0043
-superseded-by:
+superseded-by: 0048 (부분 — «마지막에» 조항만)
 ---
 
 # ADR-0046: 연구 구간은 **모든** 릴스에 넣는다 (드라마 포함)

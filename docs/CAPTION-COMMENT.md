@@ -9,7 +9,7 @@
 
 > **성격:** `caption.txt` · `comment.txt` 의 **유일한 권위**. 카드뉴스·릴스 **공통**이다.
 > **근거:** 2026-08-20 사용자가 Buffer 큐 12편 중 5편을 손으로 고쳤다. 이 문서는 그 diff 의 **역산**이다.
-> **결정:** [ADR-0038](decisions/0038-first-comment-is-confession-not-ballot.md) (계약 `S37` 을 대체)
+> **결정:** [ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md) (계약 `S37` 을 대체)
 
 ---
 
@@ -390,7 +390,7 @@ ADR-0087 의 고백 골격을 쓴다 — 훅부가 `장면 고백 → 실토 →
 ## 4. B. 첫 댓글 규칙 — 7층 고백 서사
 
 **카드뉴스 · 릴스 공통이다.** 릴스의 옛 «투표용지» 골격(1️⃣/2️⃣ + 「숫자만 남겨주셔도 돼요」)은
-[ADR-0038](decisions/0038-first-comment-is-confession-not-ballot.md) 로 **폐지**됐다.
+[ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md) 로 **폐지**됐다.
 
 | 층 | 하는 일 | 규격 | 본보기 (떼쓰기 · 왜요) |
 |---|---|---|---|
@@ -504,7 +504,7 @@ B3 이 없으면 나머지 여섯 층은 그냥 **긴 성공담**이다. B3 은 
 | G2 | **팁 냄새** (「이렇게 해보세요」·번호 매긴 방법) | 우리가 위가 되는 순간 상호성이 끊긴다 |
 | G3 | **「궁금해요」로 닫기** | 질문이 아니라 인사다. 캡션 착지는 **맘카페에서 실제로 갈리는 질문**이어야 답이 온다([ADR-0144](decisions/0144-caption-question-from-mom-cafe.md)). 🔴 첫 댓글(`comment.txt`)의 「보기를 깔아야 답이 온다」(B5)는 **그대로 유효**하다 — 폐지된 건 캡션의 «두 갈래»이지 B5 가 아니다 |
 | G4 | **압축 헤드라인체** | 주어·연결어·감정이 같이 날아간다 (A1) |
-| G5 | **투표만 있는 첫 댓글** (1️⃣/2️⃣ + 「숫자만 남겨주세요」) | 숫자 한 글자는 «못 한 말»이 아니다 ([ADR-0038](decisions/0038-first-comment-is-confession-not-ballot.md)) |
+| G5 | **투표만 있는 첫 댓글** (1️⃣/2️⃣ + 「숫자만 남겨주세요」) | 숫자 한 글자는 «못 한 말»이 아니다 ([ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md)) |
 | G6 | **합니다체 한 줄이라도** | 절대룰 1 |
 | G7 | **본문에 제품 언급** | 절대룰 2 — CTA 블록에서만 |
 

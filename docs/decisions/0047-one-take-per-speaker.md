@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-23
 topic: reel
 supersedes: 0039
-superseded-by:
+superseded-by: 0054 (§4 단일 속도만), 0129 (§1 끊는 자리 조항만)
 ---
 
 # ADR-0047: 원테이크는 «편당»이 아니라 «화자당»이다 — 이야기 선생님은 다른 목소리로 나간다
@@ -36,6 +36,10 @@ superseded-by:
    화자 둘이면 테이크 둘을 굽고 이어붙인다.
    - 0039 §1 의 «편 전체를 1회 호출로»를 갈음한다. 나머지(STT 강제정렬 분할 ·
      줄 파일 규약 · 예산 재굴림 · 원속도 정렬 후 줄에서 당김)는 **그대로 산다.**
+   > 🔴 후단(«화자가 바뀌는 자리에서만» 끊기)은
+   > [ADR-0129](0129-viewer-feedback-structural-fixes.md) §2 가 갈음했다 — `segments_of` 가
+   > 화자마다 편 전체 줄을 모아 **화자당 1회 호출**로 굽는다(등장 순서와 무관).
+   > «화자당 원테이크»라는 단위 자체는 그대로다.
 2. **이야기 선생님의 목소리는 `Vindemiatrix`** — `acting-map.json` `voices.teacher`.
    2026-08-23 사용자가 Charon·Aoede·Sulafat 와 같은 연구 대사·같은 연기 지시로
    비교해 골랐다. 판단 기준은 하나였다 — **엄마(Kore)와 «다른 사람»으로 갈리는가.**
@@ -47,6 +51,10 @@ superseded-by:
 4. **속도는 화자와 무관하게 `SPEED=1.3` 하나다.** `check-storyboard.py` 의
    `VOICE_SPEED` 와 계약 관계이므로 화자별로 가르지 않는다 — 가르는 순간 예산 계산과
    발화 예측이 화자마다 갈린다.
+   > 🔴 §4 는 [ADR-0054](0054-delivery-tightened-to-benchmark.md)·
+   > [ADR-0129](0129-viewer-feedback-structural-fixes.md) §5 가 갈음했다 — 아이 1.45
+   > (`SPEED_CHILD`) · 선생님 1.19 등 **화자별 속도**가 생겼고, 권위는
+   > `acting-map.json` `speeds` 하나다(ADR-0056).
 
 ## Consequences
 

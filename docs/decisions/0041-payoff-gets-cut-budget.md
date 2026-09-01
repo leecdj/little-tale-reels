@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-20
 topic: content
 supersedes:
-superseded-by:
+superseded-by: 0044 (부분 — «페이오프만 3컷» 한정을 «전 항목 3컷»으로)
 ---
 
 # ADR-0041: 페이오프 항목만 3컷을 받는다 — 아는 둘은 짧게, 모르는 하나는 길게

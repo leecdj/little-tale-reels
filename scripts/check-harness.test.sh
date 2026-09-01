@@ -60,10 +60,14 @@ bad = 'for f in $(git ls-files); do echo "$f"; done'
 print("SWEEP", any(re.search(p, bad) for p, _ in ch.SWEEP_BAD))
 PY
 )"
-t "주석만 남으면 «안 쓴다»로 잡는다 (오늘의 사고)" "$OUT" "SICK None"
-t "변수에 담아 쓰면 인정한다"                      "$OUT" "WELL [0-9]+"
-t "셸→파이썬 환경변수 전파도 따라간다"             "$OUT" "SHELL [0-9]+"
-t "git ls-files 루프를 잡는다"                     "$OUT" "SWEEP True"
+# 🔴 라벨의 «C1»·«C3» 리터럴은 장식이 아니라 **측정 등록**이다 (2026-09-01 · P1 게이트
+#    감사 §3-④). 이 시험은 규칙을 행위 단위(헬퍼 직접 호출)로 재므로 단언 문구에 규칙
+#    번호가 없고, C5 의 문구 매칭 규약은 그걸 «안 잰다»로 세었다. 스킵 목록(자기 예외)
+#    대신 라벨에 번호를 박는다 — 예외는 «안전한 척하는 가드»의 씨앗이다 (CLAUDE.md §8).
+t "C1 주석만 남으면 «안 쓴다»로 잡는다 (오늘의 사고)" "$OUT" "SICK None"
+t "C1 변수에 담아 쓰면 인정한다"                      "$OUT" "WELL [0-9]+"
+t "C1 셸→파이썬 환경변수 전파도 따라간다"             "$OUT" "SHELL [0-9]+"
+t "C3 git ls-files 루프를 잡는다"                     "$OUT" "SWEEP True"
 
 echo "▶ 전수 목록이 한글 경로를 빠뜨리지 않는다"
 OUT="$(python3 - <<'PY'
@@ -119,8 +123,8 @@ print("MISSING", ",".join(sorted(missing)) or "none")
 print("CSS", "var" in called)
 PYEOF
 )"
-t "정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
-t "CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
+t "C4 정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
+t "C4 CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
 
 echo "▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구"
 # 🔴 2026-08-27~29 에 **세 번** 난 병을 재현한다. 셋 다 «규칙을 바꾸면서 그 규칙의 시험을
@@ -194,8 +198,8 @@ print("ORPHAN", ",".join(sorted(os.path.basename(k) for k in orph)))
 print("ORPHANRULES", ",".join(sorted(orph.get(os.path.join(d, "orphan.py"), {}))))
 RC_EOF
 )"
-t "①반전된 규칙(S61 꼴)을 잡는다"        "$OUT" "STALE.*Z9 예고 컷이 없다"
-t "②좁아진 문구(F2 꼴)를 잡는다"          "$OUT" "STALE.*Z8 자막 4장이 다른 서체로"
+t "C5 ①반전된 규칙(S61 꼴)을 잡는다"        "$OUT" "STALE.*Z9 예고 컷이 없다"
+t "C5 ②좁아진 문구(F2 꼴)를 잡는다"          "$OUT" "STALE.*Z8 자막 4장이 다른 서체로"
 t "⑥헬퍼의 grep 패턴(S68 꼴)도 잡는다"    "$OUT" "STALE.*Z9 헬퍼가 재는 없는 문구"
 t "⑦따옴표로 이어진 줄(S61 꼴)도 잡는다"  "$OUT" "STALE.*Z9 이어진 줄의 없는 문구"
 t "③④맞는 단언과 ⑧히어독 값은 안 잡는다" "$OUT" "^NSTALE 4$"
@@ -260,10 +264,68 @@ shutil.copy("scripts/compose-silent-reel.sh", d + "/scripts/compose-silent-reel.
 print("SILENT", run(d) or "none")
 CHAIN
 )"
-t "지금 체인은 통과한다"                          "$OUT" "CLEAN none"
-t "합성기가 둘이 되면 잡는다 (v1 이 돌아온 자리)" "$OUT" "TWO True"
-t "재합성이 커버를 빠뜨리면 잡는다"               "$OUT" "NOCOVER True"
-t "합성 전용 필드가 안 읽히면 잡는다 (clipTail)"  "$OUT" "FIELD True"
-t "무자막 합성기는 둘째로 안 센다 (cuts.json)"    "$OUT" "SILENT none"
+t "C6 지금 체인은 통과한다"                          "$OUT" "CLEAN none"
+t "C6 합성기가 둘이 되면 잡는다 (v1 이 돌아온 자리)" "$OUT" "TWO True"
+t "C6 재합성이 커버를 빠뜨리면 잡는다"               "$OUT" "NOCOVER True"
+t "C6 합성 전용 필드가 안 읽히면 잡는다 (clipTail)"  "$OUT" "FIELD True"
+t "C6 무자막 합성기는 둘째로 안 센다 (cuts.json)"    "$OUT" "SILENT none"
+
+echo "▶ ⑦ ADR 사슬 계약 (C7) — 픽스처로 잰다"
+# 🔴 실레포가 아니라 **모래상자**로 잰다 (2026-09-01 신설). ADR 정규화가 병렬로 진행 중일
+#    수 있어 실레포 상태는 이 시험의 소관이 아니다 — 맨 위 「지금 레포는 통과해야 한다」가
+#    실레포를 본다. 여기서는 네 규약(①frontmatter+번호 ②양쪽 갈음 ③실존 ④중복 금지)이
+#    각각 잡히는지와, 부분 갈음 «NNNN (§n 만)» 꼴이 **안** 잡히는지를 못 박는다.
+OUT="$(python3 - <<'ADR_EOF'
+import importlib.util, os, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+
+FM = "---\nadr: {n}\nstatus: accepted\ndate: 2026-09-01\nsupersedes: {s}\nsuperseded-by: {b}\n---\n\n# ADR-{n}: 픽스처\n"
+def adr(n, s="", b=""):
+    return FM.format(n=n, s=s, b=b)
+
+def run(files):
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "docs", "decisions"))
+    for name, body in files.items():
+        open(os.path.join(d, "docs", "decisions", name), "w", encoding="utf-8").write(body)
+    f, n = [], []
+    ch.check_adr_chain(d, f, n)
+    return " | ".join(f)
+
+# 정합 사슬 — 전체 갈음(0002→0001)과 부분 갈음(0003 «0001 (§2 만)») 둘 다 양쪽에 적혔다
+base = {
+    "0001-old.md":  adr("0001", b="0002, 0003 (§2 만)"),
+    "0002-new.md":  adr("0002", s="0001"),
+    "0003-part.md": adr("0003", s="0001 (§2 만)"),
+}
+print("CLEAN", run(dict(base)) or "none")
+
+d = dict(base); d["0004-nofm.md"] = "# ADR-0004: 머리에 블록이 없다\n"
+print("NOFM", "frontmatter 가 없다" in run(d))
+
+d = dict(base); d["0005-badnum.md"] = adr("0006")
+print("BADNUM", "'0006'" in run(d))
+
+# ② 한쪽에만 적힌 갈음 — 0002 는 「0001 을 갈음했다」는데 0001 은 자기가 죽은 줄 모른다
+d = dict(base); d["0001-old.md"] = adr("0001", b="0003 (§2 만)")
+_o = run(d)
+print("ONEWAY", "superseded-by" in _o and "0002" in _o)
+
+# ③ 없는 번호를 가리킨다
+d = dict(base); d["0003-part.md"] = adr("0003", s="0001 (§2 만), 9999")
+print("GHOST", "9999" in run(d))
+
+# ④ 같은 번호 파일 둘 — 두 세션이 같은 번호를 받은 흔적 (CLAUDE.md §7 실측 그대로)
+d = dict(base); d["0003-dup.md"] = adr("0003")
+print("DUP", "파일이 2개" in run(d))
+ADR_EOF
+)"
+t "C7 정합 사슬은 통과한다 (부분 갈음 «§n 만» 포함)" "$OUT" "CLEAN none"
+t "C7 frontmatter 없는 번호 파일을 잡는다 (①)"       "$OUT" "NOFM True"
+t "C7 adr: 이 파일명 번호와 다르면 잡는다 (①)"        "$OUT" "BADNUM True"
+t "C7 한쪽에만 적힌 갈음을 잡는다 (②)"                "$OUT" "ONEWAY True"
+t "C7 없는 번호를 가리키면 잡는다 (③)"                "$OUT" "GHOST True"
+t "C7 같은 번호 파일 둘을 잡는다 (④)"                 "$OUT" "DUP True"
 
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

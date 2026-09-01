@@ -1,3 +1,12 @@
+---
+adr: 0088
+status: accepted
+date: 2026-08-27
+topic: funnel
+supersedes: 0009 (§4 문구 내용만)
+superseded-by:
+---
+
 # ADR-0088 — CTA 하단 문구를 브랜드 슬로건으로 바꾸고, 문구 교체는 «날짜»로 가른다
 
 - 날짜: 2026-08-27

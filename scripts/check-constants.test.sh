@@ -33,8 +33,13 @@ bad() { printf '  ✗ %s\n' "$1"; FAIL=1; }
 # 🔴 2026-08-29 (ADR-0138): v1(compose-reel.sh)이 `_archive/` 로 갔다. 그 파일의 사본
 #    두 개(CLIP_SEC·LAND_STILL)는 여기서 빠지고, **v2 가 든 사본**이 대신 들어온다 —
 #    `GAP` 이다. v2 는 클립 길이를 상수로 안 쓰고 ffprobe 로 재므로 CLIP_SEC 사본이 없다.
+# 🔴 MIN_SLOT·DEAD 2행 추가 (2026-09-01 · P1 게이트 감사 §2 #19·#22) — SPECS 밖에서
+#    살아 있던 사본쌍 둘. ship-check.sh:196 이 «계약 관계»라고 주석으로만 적어 두던 것과
+#    check-clip-motion.py:47 의 «두 도구가 갈리면 서로 고치려 든다»를 기계로 올린다.
 SPECS='
 클립 길이|scripts/check-storyboard.py:CLIP_SEC,scripts/fit-to-voice.py:CLIP_SEC
+음성 최소 자리|scripts/ship-check.sh:MIN_SLOT,scripts/fit-to-voice.py:MIN_SLOT
+죽은 구간 문턱|scripts/check-clip-motion.py:DEAD,scripts/smooth-clip.py:DEAD
 '
 
 val() { # val <파일> <심볼> — `심볼 = 값` 의 값(숫자)만 뽑는다

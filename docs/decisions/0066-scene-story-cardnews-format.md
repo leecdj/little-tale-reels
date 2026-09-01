@@ -1,3 +1,12 @@
+---
+adr: 0066
+status: accepted
+date: 2026-08-25
+topic: cardnews
+supersedes:
+superseded-by:
+---
+
 # ADR-0066 — scene-story: 전면 장면 캐러셀 형식 (벤치마크 이식)
 
 - 날짜: 2026-08-25

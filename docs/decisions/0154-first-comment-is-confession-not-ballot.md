@@ -1,5 +1,5 @@
 ---
-adr: 0038
+adr: 0154
 status: superseded
 date: 2026-08-20
 topic: funnel
@@ -7,11 +7,15 @@ supersedes:
 superseded-by: 0087
 ---
 
+> 🔴 **개번 (2026-09-01):** 원래 번호 0038 이
+> [0038-hook-layout-trim-machinery.md](0038-hook-layout-trim-machinery.md)(2026-08-19)와
+> 겹쳐 있었다 — 늦게 난 이쪽이 **0154** 로 옮긴다. 옛 커밋·기록의 «ADR-0038 (첫 댓글)»은 이 문서다.
+
 > 🔴 **2026-08-27 · [ADR-0087](0087-first-comment-abolished-caption-carries-it.md) 이 갈음했다.**
 > 첫 댓글 자체가 폐지됐다. 아래 7층 고백 서사는 **죽지 않았고 캡션 안으로 옮겼다** —
 > 골격을 읽을 때는 「첫 댓글」을 「캡션 고백부」로 바꿔 읽는다.
 
-# ADR-0038: 첫 댓글은 투표용지가 아니라 «고백»이다
+# ADR-0154: 첫 댓글은 투표용지가 아니라 «고백»이다
 
 ## Context
 

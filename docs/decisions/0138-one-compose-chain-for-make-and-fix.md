@@ -1,3 +1,12 @@
+---
+adr: 0138
+status: accepted
+date: 2026-08-29
+topic: pipeline
+supersedes:
+superseded-by:
+---
+
 # 0138. 합성 체인은 한 벌이다 — «만들 때»와 «고칠 때»가 같은 스크립트를 부른다
 
 - 날짜: 2026-08-29
