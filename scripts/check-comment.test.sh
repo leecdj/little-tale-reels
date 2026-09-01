@@ -126,6 +126,19 @@ done
 echo "── 닫힌형 착지는 Q2 경고를 받는다 (warn — 사람 원고를 막지 않는다)"
 # 🔴 Q2 는 «뜻»을 재는 자라 `warn` 이다(스펙 §8-2). 그래서 실패로는 안 잡히고 —
 #    이 단언이 없으면 Q2 가 통째로 사라져도 시험이 초록불이다(CLAUDE.md §9).
+# 🔴 v5 로 올린다 — 09-02 이후 날짜로 **복사한** 픽스처는 부름표(Q4)와 새 팔로우 문구를
+#    받아야 한다. 원본은 09-01 이라 옛 규격이 맞고, 복사본만 날짜가 미래로 간다.
+#    (이 함수가 없으면 «검사기가 틀렸다»로 읽히는데 실은 픽스처가 낡은 것이다 — K19 의 모양)
+v5() { python3 - "$1" <<'PY5'
+import io, os, sys
+cap = os.path.join(sys.argv[1], "caption.txt")
+t = io.open(cap, encoding="utf-8").read()
+t = t.replace("내일 밤 편이 궁금하면 팔로우해 두세요.", "다음 편이 궁금하면 팔로우해 두세요.")
+if not t.lstrip().startswith("[같이 이야기해요"):
+    t = "[같이 이야기해요 \U0001F4AC]\n" + t.lstrip()
+io.open(cap, "w", encoding="utf-8").write(t)
+PY5
+}
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-닫힌형착지"
 CLOSED="부모님들은 아이가 글자를 못 읽을 때 그냥 두시나요? 🥹"
 python3 - "$TMP/2026-09-04-닫힌형착지" "$CLOSED" <<'PY'
@@ -140,6 +153,7 @@ j = json.load(open(p, encoding="utf-8"))
 j["chosen"]["line"] = closed
 json.dump(j, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
+v5 "$TMP/2026-09-04-닫힌형착지"
 run pass "Q2 착지 질문이 열린형이 아니다" "$TMP/2026-09-04-닫힌형착지"
 
 echo "── 열린형 표지·착지 질문 자는 한 곳에 있다 (전체 리뷰 I2·I9·이월 #12)"
@@ -336,7 +350,8 @@ json.dump(o, open(j, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
   echo "$d"
 }
-run pass - "$(v4emo 2026-09-08-이모지없음 '')"
+_E8="$(v4emo 2026-09-08-이모지없음 '')"; v5 "$_E8"
+run pass - "$_E8"
 # ② 상한 초과는 **경고지 실패가 아니다** — 이모지 개수는 구조를 지지 않는다.
 #    🔴 «실패가 아니다»를 rc 로만 재면 안 된다. 규칙이 통째로 사라져도 rc 는 0이다.
 #    경고가 **실제로 떴는지**까지 본다 (CLAUDE.md §9 «조용히 죽는 게이트»).

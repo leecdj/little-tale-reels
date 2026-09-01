@@ -48,9 +48,11 @@ D="$(mk ok)"
 OUT="$(cap "$D")"
 # 🔴 **첫 줄이 질문이다.** 인스타는 «더 보기» 위에 두 줄만 보여준다 — v3 는 거기에
 #    장면 고백을 세우고 질문을 네 번째 덩어리에 뒀고, 첫 편이 조회 N · 댓글 N 이었다.
-t "첫 줄이 착지 질문이다"     "$(echo "$OUT" | sed -n '2p')" "^우리 아이는 어떻게 받아들이나요\?$"
-t "둘째 줄은 비어 있다"       "$(echo "$OUT" | sed -n '3p' | wc -c | tr -d ' ')" "^1$"
-t "셋째 줄이 구분선이다"      "$(echo "$OUT" | sed -n '4p')" "^—$"
+# 🔴 v5 (2026-09-02): 훅부가 «부름표 + 질문» 두 줄이 되면서 아래 줄 번호가 하나씩 밀렸다.
+t "첫 줄이 부름표다"          "$(echo "$OUT" | sed -n '2p')" "^\[같이 이야기해요"
+t "둘째 줄이 착지 질문이다"   "$(echo "$OUT" | sed -n '3p')" "^우리 아이는 어떻게 받아들이나요\?$"
+t "셋째 줄은 비어 있다"       "$(echo "$OUT" | sed -n '4p' | wc -c | tr -d ' ')" "^1$"
+t "넷째 줄이 구분선이다"      "$(echo "$OUT" | sed -n '5p')" "^—$"
 # 🔴 v3 골격의 잔재가 남으면 안 된다 — 장면·실토·연구가 캡션에 들어오는 순간
 #    질문이 «더 보기» 아래로 밀린다(그게 v4 가 고친 병이다).
 t "장면 고백이 안 들어간다"   "$(echo "$OUT" | grep -c '나중에.*언제인지')" "^0$"
@@ -62,9 +64,22 @@ t "계정 정체성이 들어간다"    "$OUT" "리틀테일 \(@littletale_offic
 t "하는 일 한 줄이 들어간다"  "$OUT" "해외 아동발달 연구를 기반으로"
 # 🔴 A6 — 이 문구는 `check-comment.py` 의 `FOLLOW` 상수와 글자까지 같아야 한다.
 #    규칙은 2026-08-25 에 섰는데 기계가 없어 이틀 만에 예약 14편 중 12편에서 사라졌다.
-t "팔로우 한 줄이 들어간다"   "$OUT" "내일 밤 편이 궁금하면 팔로우해 두세요\."
-t "A6 문구가 check-comment 와 같다" \
-  "$(grep -c "^FOLLOW = \"내일 밤 편이 궁금하면 팔로우해 두세요.\"$" scripts/check-comment.py)" "^1$"
+# 🔴 «내일 밤» → «다음 편» (2026-09-02 사용자 확정) — CTA 는 ADR-0156 으로 정기성을
+#    버렸는데 캡션만 매일을 약속하고 있었다.
+t "팔로우 한 줄이 들어간다"   "$OUT" "다음 편이 궁금하면 팔로우해 두세요\."
+# 🔴 옛 판은 `check-comment.py` 를 **grep** 해서 리터럴이 같은지 봤다. 그건 «사본이 둘»을
+#    전제한 시험이라, 문구가 바뀌자 시험도 같이 낡았다. 이제 생성기가 검사기에서 **읽어
+#    오므로**(사본 없음) 두 값이 실제로 같은지를 런타임으로 잰다 — 배선이 끊기면 잡힌다.
+t "A6 문구가 check-comment 와 같다 (사본이 아니라 배선)" "$(python3 - <<'PY6'
+import importlib.util, os
+def load(f):
+    s = importlib.util.spec_from_file_location(f.replace("-", "_"), os.path.join("scripts", f))
+    m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+mc, cc = load("make-caption.py"), load("check-comment.py")
+print("1" if mc.FOLLOW == cc.FOLLOW and mc.TALK_HEADER == cc.TALK_HEADER
+      and mc.follow_for("2026-09-01-x") == cc.follow_for("2026-09-01-x") else "0")
+PY6
+)" "^1$"
 # 🔴 맨 끝은 **North Star** 다 — 제품·링크 유도가 아니다 (ADR-0074 · 2026-08-27 사용자
 #    「cta문구 바꿨잖아 … 규칙이 적용이 안 된 건가?」). 캡션 착지는 `cta.soft` 를 그대로
 #    깔므로 `check-storyboard.SOFT` 를 바꾸면 여기까지 따라온다 — 그 배선을 이 줄이 지킨다.
@@ -88,7 +103,11 @@ echo "▶ 질문의 근거 — caption-question.json 이 meta.ask 를 이긴다 
 #    게이트 Q1 이 반려하므로, 생성기가 같은 파일을 읽어야 파이프라인이 닫힌다.
 D2="$(mk adopted)"; adopt "$D2" "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?"
 OUT2="$(cap "$D2")"
-t "채택된 줄이 캡션이 된다"   "$(echo "$OUT2" | sed -n '2p')" "^부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요\?$"
+# 🔴 v5 (2026-09-02): 훅부가 «부름표 + 질문» 두 줄이 됐다. 줄 번호로 집으면 골격이
+#    바뀔 때마다 깨지므로 **줄 전체 일치**(grep -x)로 «그 줄이 캡션에 있다»를 본다.
+t "채택된 줄이 캡션이 된다"   "$(echo "$OUT2" | grep -cx '부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?')" "^1$"
+t "부름표가 질문 바로 위에 온다" \
+  "$(echo "$OUT2" | grep -A1 -Fx '[같이 이야기해요 💬]' | tail -1)" "^부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요\?$"
 t "meta.ask 는 밀려난다"      "$(echo "$OUT2" | grep -c '우리 아이는 어떻게')" "^0$"
 t "근거가 있으면 안 조른다"    "$(echo "$OUT2" | grep -c 'mine-questions')" "^0$"
 t "근거가 없으면 채굴을 시킨다" "$OUT" "mine-questions.py"
@@ -115,7 +134,8 @@ python3 scripts/make-caption.py "$D3" >/dev/null 2>&1
 t "있는 caption.txt 를 안 덮는다"  "$(cat "$D3/caption.txt")" "^사람이 쓴 캡션입니다\.$"
 t "그대로 둔다고 알린다"          "$(python3 scripts/make-caption.py "$D3" 2>&1)" "그대로 둡니다"
 python3 scripts/make-caption.py "$D3" --force >/dev/null 2>&1
-t "--force 는 덮는다"             "$(head -1 "$D3/caption.txt")" "우리 아이는 어떻게 받아들이나요"
+t "--force 는 덮는다"             "$(sed -n '2p' "$D3/caption.txt")" "우리 아이는 어떻게 받아들이나요"
+t "부름표가 캡션 첫 줄이다"        "$(head -1 "$D3/caption.txt")" "^\[같이 이야기해요"
 t "--force 는 옛 판을 남긴다"     "$(cat "$D3"/_versions/caption.txt.*.bak 2>/dev/null)" "^사람이 쓴 캡션입니다\.$"
 
 echo "▶ 🔴 생성본이 게이트를 통과한다 (생성기 ↔ 검사기 배선)"

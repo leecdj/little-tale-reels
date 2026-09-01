@@ -7,14 +7,15 @@
 인스타 릴스는 **기본 무음으로 재생**되고 우리 릴스는 아예 무음이다 — 캡션 첫 줄이
 「무슨 말인지」를 전하는 유일한 문자 통로인데 그게 비어 있었다.
 
-🔴 **v4 골격 — 훅부는 «질문 한 줄»이다** (2026-09-01 사용자 확정 · ADR-0157):
+🔴 **v5 골격 — 훅부는 «부름표 + 질문»이다** (2026-09-02 사용자 확정):
 
-    부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?     ← 이게 전부다
+    [같이 이야기해요 💬]                                  ← 부름표(고정)
+    밤에 뭐가 보인다는 아이, 뭐라고 해주세요?               ← 질문(편마다 다르다)
     (빈 줄)
     —
     리틀테일 (@littletale_official)
     해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요.
-    내일 밤 편이 궁금하면 팔로우해 두세요.
+    다음 편이 궁금하면 팔로우해 두세요.
     (빈 줄)
     {North Star 착지 — cta.soft}
     (빈 줄)
@@ -44,6 +45,7 @@
 import argparse
 import json
 import os
+import importlib.util
 import sys
 
 # `[[강조]]`·`==강조==`·`//`(줄바꿈) 은 렌더 템플릿용 마크업이다 — 캡션은 평문이다.
@@ -64,8 +66,18 @@ def plain(s):
 #    없는 약속이라 **깨질 때 정체성까지 같이 깨진다.** 계정 이름과 핸들만 남긴다.
 IDENTITY = "리틀테일 (@littletale_official)"
 WHAT_WE_DO = "해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요."
-# 🔴 이 줄은 `check-comment.py` 의 `FOLLOW` 상수와 **글자까지 같아야 한다** (A6 · ADR-0067 D3).
-FOLLOW = "내일 밤 편이 궁금하면 팔로우해 두세요."
+# 🔴 **팔로우 한 줄은 «사본»을 두지 않는다** (2026-09-02). 옛 판은 여기와
+#    `check-comment.py` 에 같은 리터럴을 둘로 두고 「글자까지 같아야 한다」를 주석으로만
+#    걸었다. 2026-09-02 에 문구가 바뀌자 그 주석이 못 막았다 — 검사기는 **편 날짜의
+#    문구**를 기다리는데(`FOLLOW_HISTORY`) 생성기는 늘 최신값을 써서, 09-02 이전 편을
+#    다시 뽑으면 **자기가 만든 캡션이 자기 게이트에 반려됐다**(make-caption.test.sh
+#    「생성본이 게이트를 통과한다」가 잡았다). 그래서 읽는 쪽을 하나로 만든다.
+_cc_spec = importlib.util.spec_from_file_location(
+    "_check_comment", os.path.join(os.path.dirname(os.path.abspath(__file__)), "check-comment.py"))
+_cc = importlib.util.module_from_spec(_cc_spec); _cc_spec.loader.exec_module(_cc)
+FOLLOW = _cc.FOLLOW                 # 지금 값 — 날짜를 모르는 자리에서만 쓴다
+follow_for = _cc.follow_for         # 🔴 편 날짜의 값 (이게 정본이다)
+TALK_HEADER = _cc.TALK_HEADER
 
 # 🔴 해시태그는 **캡션 맨 끝**이다 (ADR-0031 이 ADR-0014 를 뒤집었다) · 3~5개 · 한글.
 #    ADR-0031 §4 는 「권위는 reach.json 하나 · 이 상수를 없앤다」였는데, `reach.json` 은
@@ -129,7 +141,8 @@ def build(d, folder=None):
         notes.append("⚠️  해시태그가 **기본 자리표시자**입니다 — 편의 주제로 바꾸세요 "
                      "(3~5개 · 한글 · 니치 5만~50만 · ADR-0014/0031)")
 
-    parts = [q, "—\n" + "\n".join([IDENTITY, WHAT_WE_DO, FOLLOW])]
+    _fl = follow_for(os.path.basename((folder or "").rstrip("/")))
+    parts = [TALK_HEADER + "\n" + q, "—\n" + "\n".join([IDENTITY, WHAT_WE_DO, _fl])]
     # 🔴 North Star 착지는 `cta.soft` 를 **그대로** 깐다 — 문구의 정본은
     #    `check-storyboard.py` 의 `SOFT_HISTORY` 다(날짜로 갈린다 · ADR-0088).
     #    여기서 리터럴로 베끼면 사본이 둘이 되고 한쪽만 고치는 사고가 난다.

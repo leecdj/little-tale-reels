@@ -129,7 +129,53 @@ V3_DATE = "2026-08-25"
 #    CLAUDE.md §6 이 적어 둔 병과 같다: *규칙이 틀린 게 아니라 규칙에 기계가 없었다.*
 #    엔드카드의 팔로우 버튼은 완주자만 보는데(평균 시청 3~7초) **캡션은 훅에서 이탈한
 #    사람도 읽는다** — 그래서 이 한 줄이 두 번째 팔로우 경로다.
-FOLLOW = "내일 밤 편이 궁금하면 팔로우해 두세요."
+# 🔴 «내일 밤» → «다음 편» (2026-09-02 사용자 확정). CTA 는 ADR-0156 으로 정기성을
+#    버렸는데 캡션만 매일을 약속하고 있었다 — 같은 영상이 두 말을 했다.
+# 🔴 **날짜로 가른다** — 상수만 갈아끼우면 **이미 나간 편이 전부 붉어진다**(A6 이
+#    「고칠 수 없는 실패로 게이트를 붉게 두면 사람이 검사기를 안 믿는다」로 이미
+#    적어 둔 조항이고, `check-storyboard.py` 의 `FOLLOW_HISTORY`·`PROMISE_HISTORY` 와
+#    같은 장치다). 편 폴더 이름의 날짜로 «그 편이 기다리는 문구»를 고른다.
+FOLLOW_HISTORY = [
+    # 🔴 신설일이 **결정일(09-02)이 아니라 09-01** 인 이유: 날짜 면제는 «이미 나가서
+    #    못 고치는 편»을 지키는 장치인데(A6 주석), 09-01 이후 게시된 편이 **0편**이다
+    #    (그날 만든 깜깜한방 하나뿐이고 미게시). 결정일로 잡으면 그 편만 옛 문구를
+    #    기다리게 되어, 사용자가 지우라고 한 「내일 밤」이 그 편에 그대로 남는다.
+    #    `check-storyboard.py` 의 `PROMISE_HISTORY` 도 같은 근거로 09-01 이다.
+    ("2026-09-01", "다음 편이 궁금하면 팔로우해 두세요."),
+    ("2026-01-01", "내일 밤 편이 궁금하면 팔로우해 두세요."),
+]
+
+
+def ep_date(name: str):
+    """편 이름 앞의 `YYYY-MM-DD` — 아니면 None.
+
+    🔴 **문자열 비교로 날짜를 재지 않는다.** `"pass-고백캡션"[:10]` 은 `"pass-고백캡"` 이고
+       ASCII 로 `"p" > "2"` 라 `>= "2026-09-02"` 가 **참**이 된다 — 날짜 없는 표본 폴더가
+       전부 «신설일 이후»로 판정된다. 2026-09-02 Q4 초판이 정확히 그렇게 틀렸다.
+    """
+    dt = name[:10]
+    ok = (len(dt) == 10 and dt[4] == "-" and dt[7] == "-"
+          and dt[:4].isdigit() and dt[5:7].isdigit() and dt[8:].isdigit())
+    return dt if ok else None
+
+
+def follow_for(name: str) -> str:
+    """편 이름(`YYYY-MM-DD-…`)이 기다리는 팔로우 한 줄. 날짜가 없으면 최신값."""
+    dt = ep_date(name)
+    if dt is None:
+        return FOLLOW_HISTORY[0][1]
+    for since, line in FOLLOW_HISTORY:
+        if dt >= since:
+            return line
+    return FOLLOW_HISTORY[-1][1]
+
+
+# 🔴 «지금 값» — 다른 스크립트가 import 해서 쓰는 이름이라 남긴다 (가장 최신).
+FOLLOW = FOLLOW_HISTORY[0][1]
+
+# 🔴 **부름표** — `make-caption.py` 의 `TALK_HEADER` 와 **글자까지 같아야 한다**
+#    (FOLLOW·IDENTITY 와 같은 규율 · A6 주석 참고). 아래 Q4 가 기계로 본다.
+TALK_HEADER = "[같이 이야기해요 💬]"
 # 🔴 면제일이 규칙일(08-25)이 아니라 **기계가 생긴 다음 날**인 이유: 08-25~08-27 편은
 #    이미 나갔거나 오늘 나가는 중이라 못 고친다. **고칠 수 없는 실패로 게이트를 붉게 두면
 #    사람이 검사기를 안 믿게 된다**(`cross_check` 주석과 같은 조항). 그날까지의 큐 15편은
@@ -264,6 +310,28 @@ def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]
 
     hook = hook_of(text)
     qline = last_question(hook)
+
+    # ── Q4. 부름표 «[같이 이야기해요 💬]» 가 첫 줄에 있다 (2026-09-02 사용자 확정) ──
+    # 🔴 왜 기계로 두나: `make-caption.py` 가 붙여 주지만 캡션은 **사람이 손으로 고치는
+    #    파일**이다(그 스크립트가 사람 소유 파일을 덮어쓰지 않으려고 `--force` 를 요구한다).
+    #    붙이는 쪽만 있고 보는 쪽이 없으면 손으로 고친 편에서 조용히 빠진다 — A6 이
+    #    「규칙은 섰는데 기계가 없어 이틀 만에 14편 중 12편에서 사라졌다」로 이미 겪었다.
+    # 🔴 질문 한 줄만 있으면 «왜 나한테 묻나»가 없어서 그냥 문장으로 읽힌다. 대괄호 한 줄이
+    #    그 줄을 **초대**로 바꾼다 — 댓글 N(조회 N)에 대는 자리다.
+    # 🔴 소급 면제 — 신설일 이전 편은 이미 나갔거나 나가는 중이라 못 고친다
+    #    (A6 면제일과 같은 조항: 고칠 수 없는 실패로 게이트를 붉게 두면 검사기를 안 믿는다).
+    _HEADER_SINCE = "2026-09-01"   # 🔴 위 FOLLOW_HISTORY 와 같은 근거 (09-01 이후 게시 0편)
+    # 🔴 날짜가 **있는** 편만 본다 — 없으면 표본·임시 폴더다(`_q_required` 와 같은 판정).
+    _dt = ep_date(name)
+    _hdr_on = _dt is not None and _dt >= _HEADER_SINCE
+    if _hdr_on and hook and TALK_HEADER not in hook:
+        err.append(f"Q4 부름표가 없다 — 캡션 첫 줄은 «{TALK_HEADER}» 여야 한다. "
+                   f"질문만 있으면 «왜 나한테 묻나»가 없어서 문장으로 읽힌다. "
+                   f"`python3 scripts/make-caption.py <편폴더> --force` 로 다시 뽑거나 "
+                   f"첫 줄에 그대로 넣어라")
+    elif _hdr_on and hook and not hook.lstrip().startswith(TALK_HEADER):
+        err.append(f"Q4 부름표가 첫 줄이 아니다 — «{TALK_HEADER}» 는 질문 **위**에 온다. "
+                   f"아래에 두면 초대가 아니라 꼬리말이 된다")
 
     # Q3 — 갈림 꼴 금지. 🔴 인용을 먼저 벗긴다(`_asking_marks` 와 같은 자, `QUOTED`) —
     #      안 벗기면 인용부호가 든 장면이 갈림으로 오탐한다.
@@ -579,8 +647,8 @@ def check_caption(text: str, kind: str, name: str = "",
                        f"편마다 안 바뀌는 고정 꼬리다")
 
         # A6 · 팔로우 한 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
-        if len(parts) >= 2 and IDENTITY in tail and FOLLOW not in tail:
-            msg = (f"A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «{FOLLOW}» "
+        if len(parts) >= 2 and IDENTITY in tail and follow_for(name) not in tail:
+            msg = (f"A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «{follow_for(name)}» "
                    f"(ADR-0067 D3). 엔드카드의 팔로우 버튼은 완주자만 보는데 캡션은 "
                    f"훅에서 이탈한 사람도 읽는다. 전 편 **같은 문구**다")
             (err if _a6_required(name) else warn).append(msg)
@@ -618,7 +686,12 @@ def check_caption(text: str, kind: str, name: str = "",
     #    **엉뚱한 것을 실패시키는** 자리다(CLAUDE.md §9 와 같은 계열).
     # 🔴 여기는 err 가 아니라 warn 이다. A2 상한과 달리 이모지 개수는 **구조를 지지 않는다** —
     #    질문이 첫 두 줄에 오느냐는 v4 의 전부지만, 그 줄에 이모지가 둘이면 촌스러울 뿐이다.
-    emo = EMOJI.findall(hook)
+    # 🔴 **부름표의 이모지는 안 센다** (2026-09-02). `[같이 이야기해요 💬]` 는 편마다 안
+    #    바뀌는 고정 furniture 라 «이 편이 몇 개 썼나»의 예산이 아니다. 안 빼면 부름표를
+    #    넣는 순간 전 편이 이모지 하나를 미리 쓴 상태가 되고, 상한 1개인 v4 규칙에서
+    #    편이 자기 이모지를 하나도 못 쓴다 — 규칙이 «실패»가 아니라 엉뚱한 것을
+    #    실패시키는 자리다(바로 위 주석과 같은 계열).
+    emo = EMOJI.findall(hook.replace(TALK_HEADER, ""))
     if _v4(name) and _tags_in_caption(name):
         if len(emo) > 1:
             warn.append(f"이모지가 훅부에 {len(emo)}개 — v4 훅부는 문단 하나라 «문단 끝에 "
