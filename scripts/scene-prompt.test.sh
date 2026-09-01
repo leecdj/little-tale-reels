@@ -208,6 +208,35 @@ sys.exit(1 if bad else 0)
 PY
 if [ "$?" = "0" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
 
+echo "▶ 시작 프롬프트가 «자세를 되감아라»와 «같은 자세»를 같이 말하지 않는가 (2026-09-01)"
+python3 - <<'PY2'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("sp", os.path.join(os.getcwd(), "scripts", "scene-prompt.py"))
+sp = importlib.util.module_from_spec(spec); spec.loader.exec_module(sp)
+bad = 0
+# 🔴 왜 있나: `SAME` 꼬리가 무조건 「same pose, same shoulders」였다. `{diff}` 가 바로 위에서
+#    「POSITIONS must visibly differ」라고 말해도 마지막 줄이 그걸 덮었고, 그래서 시작·끝이
+#    쌍둥이로 나왔다 — Kling 이 보간할 게 없어 컷당 7.5크레딧이 «안 움직이는 5초»가 됐다.
+#    1229행 주석이 2026-08-27 에 이미 진단한 병인데, 지시만 심고 취소하는 줄을 안 지워
+#    2026-09-01 까지 살아 있었다 (CLAUDE.md §9 «안 터지고 조용히 틀리는» 자리).
+moved = sp.SAME.format(frame="F", stage="S", style="X",
+                       diff="…Their POSITIONS must visibly differ from the reference…",
+                       hold=sp.HOLD_MOVED)
+still = sp.SAME.format(frame="F", stage="S", style="X", diff="…얼굴만…", hold=sp.HOLD_STILL)
+if "same pose" in moved.lower():
+    print("  ✗ 되감는 갈래에 «same pose» 가 남아 있다 — 위의 지시를 스스로 취소한다"); bad += 1
+if "same shoulders" in moved.lower():
+    print("  ✗ 되감는 갈래에 «same shoulders» 가 남아 있다"); bad += 1
+if "pose" not in moved.lower():
+    print("  ✗ 되감는 갈래가 자세를 아예 말하지 않는다 — 무엇이 달라야 하는지 안 알려준다"); bad += 1
+if "same pose" not in still.lower():
+    print("  ✗ 안 되감는 갈래는 «same pose» 를 지켜야 한다 (얼굴만 다른 컷의 일관성)"); bad += 1
+if bad == 0:
+    print("  ✓ 움직임이 있는 컷은 자세를 되감고, 없는 컷은 자세를 지킨다")
+sys.exit(1 if bad else 0)
+PY2
+if [ "$?" = "0" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
+
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }

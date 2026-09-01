@@ -279,7 +279,29 @@ separate these two frames, so nobody can have changed clothes.
 
 {stage}
 THE ONLY DIFFERENCE: {diff}
-Nothing else changes — same pose, same shoulders, same background, same framing."""
+{hold}"""
+
+# 🔴 **꼬리 한 줄이 위의 지시를 덮고 있었다** (2026-09-01 실측 · 2026-08-27 진단의 재발).
+#    옛 `SAME` 은 마지막 줄이 무조건 「same pose, same shoulders」였다. 그런데 바로 위
+#    `{diff}` 는 `_undo`(=`cuts[].motion`)가 있으면 「POSITIONS must visibly differ」라고
+#    말한다 — **한 문단 안에서 앞줄이 «자세를 되감아라», 뒷줄이 «같은 자세»** 였고
+#    모델은 마지막 줄을 따랐다.
+#    👉 이게 1229행 주석(2026-08-27 「여섯 쌍 중 넷이 눈으로 구분이 안 됐다」)이
+#       **고쳐졌다고 적힌 뒤에도 안 고쳐진 이유**다. 지시는 심었는데 그 지시를 취소하는
+#       줄을 안 지웠다. 터지지 않고 조용히 틀린 자리다 (CLAUDE.md §9).
+#    🔴 값이 얼마인가: 시작·끝이 쌍둥이면 Kling 은 보간할 게 없다. 실측
+#       (`data/trends/2026-09-01-motion-measured.md`) — 같은 그림으로 켄번즈가 0.35 인데
+#       Kling 클립이 **0.07** 이었다. 컷당 7.5크레딧을 «안 움직이는 5초»에 쓰고 있었다.
+#    강제는 `scene-prompt.test.sh` 가 한다 — `motion` 이 있는 컷의 시작 프롬프트에
+#    「same pose」가 있으면 실패다.
+HOLD_STILL = ("Nothing else changes — same pose, same shoulders, same background, "
+              "same framing.")
+HOLD_MOVED = ("Nothing else changes — same room, same camera distance, same head size, "
+              "same background, same lighting, same clothes.\n"
+              "\U0001F534 The POSE is the one thing that DOES change. This is the instant "
+              "before the action, so arrange the body differently from the reference — "
+              "shoulders, arms, lean and head angle all sit where they were BEFORE the "
+              "movement. Do not copy the reference pose.")
 
 # 🔴 **시작 그림의 «무대»** (2026-08-31 · ADR-0145). 여태 시작 프롬프트에는 장면이 한 줄도
 #    없었다(실측 123/123). 그래서 CAST·FRAME 의 **무조건문**(「어른은 앞쪽 조각으로 넣어라」·
@@ -544,6 +566,21 @@ def lighting_block(d, cut=None):
     if g:
         out += (f"COLOUR GRADE for THIS cut only (the light source above does not move — "
                 f"only its warmth, brightness and saturation): {g}\n")
+        # 🔴 **그레이드는 상대값이다 — 절대 밝기가 아니다** (2026-09-01 실측 · K74).
+        #    표의 문장이 「light beginning to return」·「flat even light」처럼 **절대 밝기**로
+        #    쓰여 있어서, 무대 자체가 어두운 편(밤에 불 끈 방)에서 광원을 이겨 버렸다.
+        #    실측: 깜깜한방 컷0(궁금·그레이드 없음)만 밤이고 컷1·2·3·7 이 전부 대낮처럼
+        #    나왔다 — 컷2(전개=「flat even light」)가 제일 밝았다. **감정 곡선이 밤을
+        #    낮으로 만들었다.** 게이트는 아무것도 안 잡는다(색은 아무도 안 잰다).
+        #    👉 표를 다시 쓰지 않고 **종속 한 줄**을 붙인다 — 표는 ADR-0129 의 권위고,
+        #       고쳐야 할 것은 「무엇에 대한 상대인가」가 안 적힌 것이다.
+        out += ("🔴 That grade is a RELATIVE shift inside the episode's own light, never an "
+                "absolute brightness. It may not add or imply a light source that the LIGHT "
+                "SOURCE line does not name, may not raise the room above the brightness that "
+                "line allows, and may never turn night into day or a dark room into a lit one. "
+                "If the light source says the ceiling light is off, the room stays dark in "
+                "THIS cut too — the grade only tilts the warmth and saturation of that "
+                "darkness.\n")
     return out
 
 
@@ -600,9 +637,17 @@ SPACE_BLOCK = (
 
 DEPTH_BLOCK = (
     "DEPTH — build the frame in three layers so it does not read flat:\n"
-    "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
-    "slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover "
-    "any face.\n"
+    # 🔴 **예시를 지웠다** (2026-09-01 실측 · K74). 옛 문장이 「a shelf corner, a cart rail,
+    #    a doorframe」였다 — «카트 난간»은 마트 편 소품인데 이 블록이 **전 편에** 붙는다.
+    #    실측: 밤 아이 방 편(깜깜한방 컷2)에 **병원 침대식 금속 난간 두 개**가 화면 아래
+    #    25%를 가로질러 나왔다. 자막이 앉는 자리다. 「It must not cover any face」만 있고
+    #    «자막 자리»는 아무도 안 지켰다.
+    #    👉 예시 대신 **그 편의 무대에서 고르라**고 말한다. 프롬프트의 예시는 지시보다
+    #       세다 — 모델은 고르라는 말보다 예로 든 물건을 그린다.
+    "· FOREGROUND: something of THIS room closest to us, cropped by the frame edge and drawn "
+    "slightly softer and darker. 🔴 Choose it from the furniture the SCENE and CONTINUITY lines "
+    "actually name for this place — never invent a fixture that this room would not have. "
+    "It must not cover any face, and it must stay out of the bottom 30% of the frame.\n"
     "· \U0001F534 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the "
     "picture. If a person stands in the foreground, that is their only appearance — do not also "
     "place them in the midground, and never draw a second, darker copy of someone to fill the "
@@ -1249,6 +1294,7 @@ def build(folder, only=None):
         #    하고 있어라」로 얼굴 목록을 줬다 — 프레임 밖에 있어야 할 머리를 불러들이는 줄이다.
         #    되감을 것은 손이지 표정이 아니다.
         startp = SAME.format(frame=frame, stage=_stage,
+                             hold=(HOLD_MOVED if _undo else HOLD_STILL),
                              style=START_STYLE.get(_cast_style, START_STYLE["3d"]), diff=(
             ("\U0001F534 The heads stay OUT of frame here, exactly as in the reference — do "
              "not bring a face in. What changes is the HANDS.\n" if _shot == "insert" else

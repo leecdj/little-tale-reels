@@ -26,23 +26,51 @@ import os
 import sys
 
 # 🔴 **자세 고정** — 이 편에서 실제로 표류한 셋을 «첫 프레임 유지»로 묶는다.
-POSE_LOCK = (
+#
+# 🔴 **2026-09-01 · 갈랐다 (K73 후속).** 여기가 통째로 무조건문이라 **대본의 `motion` 과
+#    정면으로 싸우고 있었다.** 조립 순서가 `POSE_LOCK` → `body` → 「Director's note: <motion>」
+#    인데, 앞의 둘이 「첫 프레임 그대로 · 몸은 몇 픽셀만」이라고 못박고 마지막 한 줄이
+#    「상체를 일으켜 앉고 두 손이 올라온다」를 부탁했다. 모델은 앞의 금지를 따랐다.
+#    🔴 `gen-clips.sh` 는 `--start-image` **와** `--end-image` 를 둘 다 넘긴다 — Kling 은
+#    두 프레임을 보간하는데 프롬프트가 **끝 프레임을 무시하라고** 말하고 있었던 셈이다.
+#    실측 결과가 그 값이다(`data/trends/2026-09-01-motion-measured.md`): 같은 그림에서
+#    켄번즈 0.35 · Kling **0.07**.
+#    👉 그래서 «표류를 막는 것»과 «움직이지 말라는 것»을 가른다. 앞은 전부 남는다
+#    (카메라 · 프레임 출입 · 시선이 카메라로 오는 것 · 글자). 뒤는 `motion` 이 있으면
+#    **여정**으로 바뀐다. `motion` 이 없는 컷은 옛 문장 그대로다 — 거기선 그게 맞다.
+POSE_COMMON = (
     "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. "
-    "🔴 POSE LOCK — the very first frame is the blocking for all 5 seconds. Every hand, arm, "
-    "head angle and gaze direction stays exactly where the first frame put it. If a hand is "
-    "pointing, it keeps pointing to the same spot the whole time; it never lowers, relaxes or "
-    "moves to the body. If someone is looking down or to the side, they keep looking there and "
+    "If someone is looking down or to the side, they keep looking there and "
     "NEVER turn toward the camera. "
     "🔴 NOBODY AND NOTHING ENTERS OR LEAVES the frame — no new person, no new object, and "
     "nothing that is out of frame in the first frame comes into it. "
     "Do not add text, captions, subtitles, logos or watermarks anywhere."
 )
 
+# `motion` 이 없는 컷 — 붙잡을 것이 첫 프레임뿐이다 (2026-08-27 원안 그대로)
+POSE_HOLD = (
+    " 🔴 POSE LOCK — the very first frame is the blocking for all 5 seconds. Every hand, arm, "
+    "head angle and gaze direction stays exactly where the first frame put it. If a hand is "
+    "pointing, it keeps pointing to the same spot the whole time; it never lowers, relaxes or "
+    "moves to the body."
+)
+
+# `motion` 이 있는 컷 — 첫 프레임에서 **끝 프레임으로 간다**. 그 여정이 이 클립이다.
+# 🔴 «한 번만 · 되돌아오지 않는다» 는 실측된 실패다 (make-reel 「클립 방향이 뒤집히면」 ·
+#    마트편 컷5 가 누움→일어남→**다시 누움**으로 나왔다). 허용을 열면 금지를 같이 쓴다.
+POSE_TRAVEL = (
+    " 🔴 POSE TRAVEL — the first frame and the LAST frame are two moments of ONE continuous "
+    "movement, and this clip is that movement. Begin exactly at the first frame's blocking and "
+    "arrive exactly at the last frame's blocking. The hands, arms, torso lean and head angle "
+    "all travel between them — that travel IS the shot, so do not hold the opening pose. "
+    "🔴 Move ONCE, smoothly, in one direction: never perform the action twice, never reverse it, "
+    "and never return to the opening pose at the end. Everything the two frames share — the room, "
+    "the framing, the camera distance, the clothes and the light — stays identical throughout."
+)
+
 PERSON = (
     "ONLY the following moves. {who}'s mouth opens and closes as if speaking, in small natural "
-    "shapes — this is the whole point of the shot. {shift} "
-    "Her shoulders may shift by a few pixels and she may blink once; nothing else about her "
-    "body changes. "
+    "shapes — this is the whole point of the shot. {shift} {body_rule} "
     # 🔴 «다른 입은 닫는다»를 명시한다 (2026-08-28 사용자 실측 「아이가 말하는 장면에서
     #    엄마 입모양이 움직여 — 아이 입만 움직여야해」). «{who}의 입만»이라고 써도 Kling 은
     #    프레임에 얼굴이 둘이면 둘 다 움직였다 — 허용만 쓰고 금지를 안 쓰면 안 지킨다.
@@ -91,6 +119,14 @@ INSERT = (
     "Everything else — the framing, the floor, the background and every other object — stays "
     "perfectly still."
 )
+
+# 🔴 PERSON 의 «몸» 규칙도 같이 갈린다 — 위 POSE_HOLD/TRAVEL 과 짝이다.
+#    옛 문장(「몇 픽셀 + 눈 한 번」)은 `motion` 이 없는 컷에서만 맞다.
+BODY_HOLD = ("Her shoulders may shift by a few pixels and she may blink once; nothing else "
+             "about her body changes.")
+BODY_TRAVEL = ("Her body carries out the movement in the director's note below, travelling from "
+               "the first frame's pose to the last frame's pose; apart from that movement and "
+               "one blink, nothing else about her changes.")
 
 PROP = (
     "ONLY the drawn cartoon face on the {who} animates: the painted mouth opens and closes "
@@ -167,13 +203,17 @@ def main():
             body = INSERT.format(motion_en="the hands and objects complete the small action "
                                            "described in the director's note below")
         else:
-            body = (PROP if is_prop else PERSON).format(who=who, shift=shift)
+            body = (PROP if is_prop else PERSON).format(
+                who=who, shift=shift,
+                body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
         if _frag and not is_prop and not _insert:
             body += ADULT_FRAGMENT
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
-        out = f"{POSE_LOCK} {_style} {body}" if _style else f"{POSE_LOCK} {body}"
+        # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
+        _pose = POSE_COMMON + (POSE_TRAVEL if motion else POSE_HOLD)
+        out = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
         if motion:
             out += f" Director's note (Korean, follow it): {motion}"
 
