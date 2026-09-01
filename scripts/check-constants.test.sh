@@ -204,11 +204,15 @@ fi
 #      · `TITLE_MAX_2`       — 짝으로 적혀 있었는데 **그 상수가 이제 없다.**
 #      · `CAP_WIDTH_MAX`     — 13.5 로 적혀 있었는데 실제는 27.0 이다.
 #
-# 🔴🔴 «제목 띠 여백» 핀 — **이 핀이 초록이라고 짝이 맞는다는 뜻은 아니다** (2026-08-31).
-#    핀은 «CSS 가 바뀌었나»만 본다. 지금 CSS(23.7cqw → 띠 아랫변 481px 실측)와
-#    `check-render.py TTL_BAND_BOTTOM(399)` 은 **안 맞는 채로 남아 있다** — 사용자 판단으로
-#    보류한 빚이고, 근거·선택지는 그 상수 옆에 적어 뒀다. 그 상수를 고치는 사람이
-#    여기 핀도 같이 본다.
+# 🔴🔴 «제목 띠 여백» 핀 — **핀이 초록이라고 짝이 맞는다는 뜻은 아니었다** (2026-08-31).
+#    핀은 «CSS 가 바뀌었나»만 본다. 그래서 CSS(23.7cqw → 띠 아랫변 481px 실측)와
+#    `check-render.py TTL_BAND_BOTTOM(399)` 이 **안 맞는 채로** 초록이 떴다.
+#    🔴 **해소 (2026-09-01 · ADR-0153)** — 상수가 481 로 올라갔고 정수리 창도 28.2% 로
+#    같이 내려갔다(사용자 확정 ⓑ). 값만 고치면 같은 병이 또 나므로 **핀 밑에 기계를
+#    하나 더 달았다**: 아래 «파생 계약» 절이 CSS 기본값에서 산식(×10.8+225)으로 띠
+#    아랫변을 **계산해** 상수와 대조하고, 정수리 창이 그 띠 밖인지도 본다.
+#    핀은 «바뀌었나»를, 그 절은 «파생이 따라왔나»를 본다 — 이번 드리프트는 둘째가 없어서
+#    82px 동안 안 잡혔다.
 CSSPINS='
 자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
 제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
@@ -249,5 +253,40 @@ PYX
     bad "   (다시 잰 뒤 check-constants.test.sh 의 CSSPINS 값을 «$got» 로 갱신한다)"
   fi
 done <<< "$CSSPINS"
+
+# 🔴 **파생 계약** (2026-09-01 · ADR-0153). 위 핀은 «CSS 선언이 그대로인가»만 본다.
+#    2026-08-27 커밋 02cb295 는 그 선언을 **바꾸면서**(16.1→23.7cqw) 파생 상수를 안
+#    고쳤고, 핀은 새 값으로 갱신되며 초록이 됐다 — 그 뒤 게이트가 82px 느슨한 쪽으로
+#    틀린 채 12편 중 9편에 적용됐다. 그래서 «같은 값인가»가 아니라 **«산식으로 계산한
+#    값과 같은가»**를 본다. 산식은 check-render.py `ttl_band_bottom()` 과 같은 것이다.
+echo "▶ 파생 계약 — 제목 띠 481px (CSS 기본 → TTL_BAND_BOTTOM → 정수리 창)"
+while IFS='|' read -r st msg; do
+  [ -n "${st:-}" ] || continue
+  if [ "$st" = "OK" ]; then ok "$msg"; else bad "$msg"; fi
+done <<< "$(python3 - <<'PYB'
+import re
+def out(good, msg):
+    print(("OK" if good else "NO") + "|" + msg)
+css = re.sub(r"/\*.*?\*/", "", open("brand/reel-frame.css", encoding="utf-8").read(), flags=re.S)
+m = re.search(r"padding:\s*var\(--ttl-pad,\s*([\d.]+)cqw\)", css)
+c = re.search(r"^TTL_BAND_BOTTOM\s*=\s*(\d+)", open("scripts/check-render.py", encoding="utf-8").read(), re.M)
+h = re.search(r'^HEAD_TOP_PCT\s*=\s*"([\d.]+)"', open("scripts/scene-prompt.py", encoding="utf-8").read(), re.M)
+if not (m and c and h):
+    out(False, "제목 띠 계약을 못 읽었다 — CSS `--ttl-pad` 기본값 · check-render.py "
+               "TTL_BAND_BOTTOM · scene-prompt.py HEAD_TOP_PCT 중 하나가 사라졌다 (ADR-0153)")
+    raise SystemExit
+pad, band, crown = float(m.group(1)), int(c.group(1)), round(float(h.group(1)) / 100 * 1920)
+want = int(round(pad * 10.8 + 225))
+out(want == band,
+    "띠 아랫변 — CSS 기본 %scqw × 10.8 + 225 = %dpx ↔ TTL_BAND_BOTTOM=%d%s"
+    % (m.group(1), want, band,
+       "" if want == band else " · 갈렸다. CSS 를 바꿨으면 상수·정수리 창·템플릿 주석까지 "
+                               "같이 옮겨라 (ADR-0153 당사자 목록)"))
+out(crown >= band,
+    "정수리 창 — HEAD_TOP_PCT=%s%% = y%d ≥ 띠 아랫변 y%d (여유 %dpx)%s"
+    % (h.group(1), crown, band, crown - band,
+       "" if crown >= band else " · 창이 띠 **안**이다. 그대로 그리면 R11-13 이 반려한다"))
+PYB
+)"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
