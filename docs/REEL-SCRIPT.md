@@ -2,12 +2,13 @@
 
 > **이 문서는 필드 사전이다.** 어떤 필드가 있고 무엇을 담는지만 적는다.
 > 개정 **2026-08-18** — 길이·정지 예산([ADR-0032](decisions/0032-reel-runtime-budget-measured-on-mp4.md)) · 화자 축([ADR-0033](decisions/0033-reel-speaker-axis-one-voice-per-episode.md)) · 자극 4종([ADR-0034](decisions/0034-reel-stimulus-four-devices.md))
+> 개정 **2026-09-01** (통폐합) — `sec` 상한([ADR-0132](decisions/0132-clip-duration-from-dialogue.md)) · `coverSec` 부활([ADR-0129](decisions/0129-viewer-feedback-structural-fixes.md) §8) · 로테이션 폐기([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md)) · `dad` 화자 · CTA 문구 포인터화
 >
 > 🔴 **왜 그렇게 쓰는가는 여기 없다** — 권위가 갈리면 둘 다 못 믿게 된다:
 > - **문법·구조·자막** → [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md) (릴스 문법 v2)
 > - **기계 계약** → `scripts/check-storyboard.py` (규칙 본문 · 테스트 `check-storyboard.test.sh`)
 > - **CTA 문구** → [`REEL-CTA-VARIANTS.md`](REEL-CTA-VARIANTS.md) · [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md)
-> - **화풍·캐스팅** → [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · [`REEL.md`](REEL.md) §6
+> - **화풍·캐스팅** → [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · [ADR-0116](decisions/0116-style-roulette-and-promise-word.md)/[0118](decisions/0118-four-styles-soft-flat.md)(화풍 4종 룰렛 · `meta.cast`) · `DESIGN-STANDARD` §6
 
 ---
 
@@ -23,7 +24,8 @@
     "pillar":  "P2 정서·공감",                 // QUESTIONS.md 기둥
     "theme":   "가족",                         // 밤|성장|가족|자연|마법|모험
     "casting": "엄마",                         // 엄마 | 아빠 — 편당 한 명
-    "speaker": "child",                        // 🆕 child | parent — 한 편 안에서는 하나 (ADR-0033)
+    "speaker": "child",                        // child | parent | dad — 한 편 안에서는 하나 (ADR-0033 · dad 는 parent 의 대체, 2026-08-26)
+    "coverSec": 0.4,                           // 커버 세그먼트 길이(기본 0.4) — prepend-cover.sh 가 읽는다 (ADR-0129 §8)
     "landing": "research",                     // 🆕 착지 = 연구 구간 (ADR-0055). landQ·landChoices·landSec·takeaway 금지
     "note":    "제작 메모 (렌더에 안 들어감)"
   },
@@ -51,10 +53,10 @@
     "sec": 2.5,                             // 🔴 2.5초 고정 (ADR-0032 ④)
     "variant": "R1",                        // REEL-CTA-VARIANTS.md 순환
     "img": "cta.png",                       // 4:3 장면 — 훅의 고리를 감정으로 닫는다
-    "title":   "이런 질문은 늘 갑자기 와요",              // 호명 — 주어는 아이
-    "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",   // 정기성 — 주인공
-    "follow":  "팔로우하고 받기",                         // 고정
-    "soft":    "아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요."
+    "title":   "이런 질문은 늘 갑자기 와요",  // 호명 — 주어는 아이 (변형은 REEL-CTA-VARIANTS)
+    "promise": "…",   // 🔴 문구 사본을 여기 안 적는다 — 정본 = check-storyboard.py PROMISE_HISTORY (날짜로 가른다 · ADR-0116 D5) + REEL-CTA-VARIANTS R1~R5
+    "follow":  "팔로우하고 받기",             // 고정 (FOLLOW_HISTORY)
+    "soft":    "…"    // 🔴 정본 = check-storyboard.py SOFT_HISTORY (ADR-0088 — S16 이 글자 단위로 강제)
   }
 }
 ```
@@ -65,17 +67,18 @@
 |---|---|---|
 | `meta.concept` | 40자 이하 한 줄 | `reel-strategist` 3안 중 **고른 것의 요약**. 왜 이 구성이었나가 편에 남는다 |
 | `meta.takeaway` | 40자 이하 한 줄 | 🔴 **이 편의 과녁.** 부모가 **오늘 밤 실제로 할 수 있는 것**(§4). 화면에 나가는 문구가 아니라 **콘텐츠 안에 있어야** 한다. 추상 교훈 금지 |
-| `meta.format` | `F1` \| `F2` \| `F3` | 로테이션 `F3→F1→F3→F2` (F3 주력). 형식당 3편이 모여야 판정이 열린다 |
-| `meta.speaker` | `child` \| `parent` | 🆕 **한 편 안에서는 하나.** 「둘 다」는 없다. 편성 아이 2 : 부모 1 (ADR-0033 · `S44`~`S46`) |
+| `meta.format` | `F1` \| `F2` \| `F3` \| `SC` (`S11`) | 🔴 **형식은 주제가 고른다** ([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md) · GRAMMAR §6 표) — 이력은 안 본다. ~~로테이션 `F3→F1→F3→F2`~~ 는 폐기 |
+| `meta.speaker` | `child` \| `parent` \| `dad` | **한 편 안에서는 하나.** 「둘 다」는 없다 (ADR-0033 · `S44`~`S46`). `dad` 는 parent 의 **대체**(2026-08-26 신설 · `SPEAKERS`) |
+| `meta.coverSec` | 초 (기본 `0.4`) | 🆕 커버(훅썸네일) 세그먼트 길이 — `prepend-cover.sh` 가 읽어 `reel.mp4` **앞에 붙인다.** 합성 체인의 필수 마지막 단계 (ADR-0129 §8 · ADR-0138) |
 | `meta.landing` | `research` (2026-08-24~) | 🆕 착지 카드 폐지 — **연구 구간이 겸한다** (ADR-0055 · `S31`·`S59`). `landQ`·`landChoices`·`landSec`·`takeaway` 가 남으면 반려한다. 옛값 `open`·`resolved` 는 재고 전용 |
 | `cuts[].rcard` | `true` | 🆕 연구 컷 표시. 리스트 판·SC 비트 시트·`motion`·클립 굽기에서 **전부 빠진다** (ADR-0043 §5 · ADR-0055) |
 | `cuts[].clip` | 정수 (기본 = `n`) | 🆕 같은 클립을 쓰는 인접 컷은 `clipFrom` 간격 **≥0.5초**(점프컷). 이어 붙이면 컷이 아니라 연속 재생이다 (`S42`) |
-| `cuts[].sec` | **3.0초 이하** · 클립 가용 이하 | 🆕 슬로모·tpad 보정이 폐지됐다 — 넘치면 하드 실패 (ADR-0032 ③ · `S38`·`S40`) |
+| `cuts[].sec` | **4.5초 이하**(자막판) · **6.0초 이하**(음성판 — 연출 상한, `meta.overLength` 로 예외) · 클립 계획(`clips/.clip-plan.json`) 이하 | 슬로모·tpad 보정은 폐지 — 넘치면 하드 실패 (ADR-0032 ③ · [ADR-0132](decisions/0132-clip-duration-from-dialogue.md) · `S38`·`S40`). ~~3.0초~~ 는 2026-08-18 값 |
 | `cuts[].kind` | `scene` 고정 | 제목 카드·해설 프레임은 폐기 |
 | `cuts[].seg` | `H` \| `P` \| `B` | 순서는 `H…→P→B…`. 훅 컷 **3초 이하**, 약속은 **5초 안에 시작** |
 | `cuts[].mirror` | `true` | 편당 **1개 이상**. 🔴 부모를 **고치는** 컷이 아니다 |
 | `cuts[].motion` | 문장 | **필수.** 정지 화면은 정보량이 0이다 |
-| `cuts[].vo[]` | **폭 13 이하 문자열**(음성판) · 자막만 나가는 편은 19 | 🔴 **밀리의 해설**이지 인물 대사가 아니다. `speaker` 는 폐기 — 자막이 1종이라 화자를 표시할 방법이 없다 |
+| `cuts[].vo[]` | 문자열 배열 — 🔴 **폭 상한 숫자를 여기 안 적는다.** 정본 = `check-storyboard.py` 의 `CAP_WIDTH_*` 상수(자막 자리 기반 동적 · ADR-0132 실측으로 이미 한 번 갈렸다) | 🔴 **밀리의 해설**이지 인물 대사가 아니다. `vo[].speaker` 는 폐기 — 화자 표시 없이 편의 화자가 읽는다(줄 전체 인용 «"…"» 만 아이가 읽는다 · ADR-0129 §12) |
 | " | 금지 | 마크업(`//` `[[`) — 🔴 `==강조==` 는 **열렸다**(낱말 1개 · 컷당 1 · 편당 3 · ADR-0034 ④) · `…세요`(2인칭 명령) · `아이는`·`부모는`(훈계 주어) · `중요해`·`필요해` |
 | `cta.*` | ADR-0009 네 덩어리 | 자막이 아니라 **이야기 밖 엔드카드**. 여기서만 `[[강조]]` 를 쓴다 |
 
@@ -93,16 +96,20 @@
 
 | 필드 | 언제 죽었나 | 무엇이 갈음했나 |
 |---|---|---|
-| `coverSec` | 2026-08-18 | 커버는 «영상 앞 정지»가 아니라 **첫 컷 위 투명 오버레이 1.0초**다 (ADR-0032 ④) |
 | `title` · `question` | 2026-08-16 | 제목 카드 폐기. 열린 고리는 훅 컷의 `vo` 자막으로 |
 | `board` · `sub` | 2026-08-16 | 해설(칠판) 프레임 폐기. 해설자를 지웠다 |
 | `midCta` | 2026-08-08 | 폐기 — 페이오프를 깔고 앉았다 |
 | `caption` (`❌` 마커) | 2026-08-16 | `mirror: true` — 장면은 남기되 판결을 안 붙인다 |
-| `beat` (기승전결) | 2026-08-16 | `seg`(H·P·B) — 기승전결은 기계가 못 잰다 |
+| `beat` (기승전결) | 2026-08-16 | `seg`(H·P·B) — 기승전결은 기계가 못 잰다. 🔴 **SC 편은 예외** — `beat` 가 부활했다 ([ADR-0037](decisions/0037-reel-sitcom-universe-pilot.md) · `S52` 가 존재·순서를 강제) |
 | `teacherCommentary` | 2026-08-16 | 해설자 삭제. 착지는 아이의 선택 |
 | `vo[].speaker` | 2026-08-16 | 자막이 **해설**로 바뀌었다 — 목소리가 밀리 하나라 화자 표시가 필요 없다 |
 | `voice` | 2026-08-08 | `vo[]` 배열 — 대사 한 줄에 프레임 하나 |
 | `series`·`index`·`total` | 2026-08-08 | 시즌 진행 바 폐기 — CTA 첫 시선을 우리 사정이 가져갔다 |
+
+> 🔄 **`coverSec` 은 이 표에 있다가 부활했다** (2026-08-18 폐기 → 2026-08-28 부활 ·
+> ADR-0129 §8 · ADR-0138). 뜻이 바뀌었다 — 옛것은 «영상 앞 정지», 지금 것은
+> «`prepend-cover.sh` 가 앞에 붙이는 훅썸네일 세그먼트 길이»다(§1 필드 표).
+> `check-storyboard.py` `DEAD_FIELDS` 에도 없다.
 
 **없어진 규칙도 있다** — 되살리지 말 것:
 
@@ -117,8 +124,8 @@
 
 | | 누가 | 무엇 |
 |---|---|---|
-| 1 | `make-reel` | 재고에서 **직전 편의 `format`** 을 본다 → 이번엔 다른 걸 고른다 |
-| 2 | " | `QUESTIONS.md`에서 질문을 고른다. 같은 날 카드뉴스와 서브토픽이 겹치면 교체 |
+| 1 | `make-reel` | **형식은 주제가 고른다** ([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md) · GRAMMAR §6 표) — 직전 편 이력은 안 본다 |
+| 2 | " | 주제를 고른다 — **성과 원장부터** 읽고(`rank-performance.py` · ADR-0114 D1), 진입문은 아이의 질문 또는 `TOPICS.md` 부모 고민(속마음 번역 변환 필수 · ADR-0114 D6) |
 | 3 | 🆕 `reel-strategist` | **구성 3안** → 👤 **택1**(게이트 ⓪ · 비용 0원). 여기서 대본을 쓰지 않는다 |
 | 4 | `reel-writer` | 택1된 구성으로 컷을 펼친다 — `REEL-GRAMMAR` §2·§3·§6 |
 | 5 | " | 컷마다 **감정 태그** (`brand/card-map.json` 키) → `pick-card.py` 로 `card` 채움 |
