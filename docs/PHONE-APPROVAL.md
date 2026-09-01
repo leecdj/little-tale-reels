@@ -15,8 +15,20 @@
 
 ## 어떻게 도나
 
+> 🔴 **`confirm.sh` 는 없다** (2026-09-01 정정 · 통폐합 감사 p1-process #13).
+> 흐름도에 그 이름이 25일간 있었는데 **레포에도 git 전 이력에도 존재한 적이 없다** —
+> 설계 문서(`superpowers/specs/2026-08-18-approval-pipeline-design.md`)에만 있던 이름이다.
+> 실제 경로는 아래 세 줄이고, 「챗에서 확정」이란 **내가 이 셋을 순서대로 돌리는 것**이다.
+>
+> ```bash
+> ./scripts/ship-check.sh   output/drafts/<폴더>                       # 게이트
+> AT=$(python3 scripts/next-slot.py --kind reel)                       # 슬롯 계산
+> ./scripts/publish-buffer.sh output/drafts/<폴더> --at "$AT"          # R2 업로드 + Buffer 큐
+> ./scripts/send-telegram.sh  output/drafts/<폴더> --stage queued      # 통1
+> ```
+
 ```
-👤 챗에서 확정        →  confirm.sh  →  게이트 → 슬롯 계산 → Buffer 큐 → output/queued/
+👤 챗에서 확정  →  ship-check.sh → next-slot.py → publish-buffer.sh → Buffer 큐 → output/queued/
                                               ↓
                                        📲 통1 「📅 예약됨」  — 확인용. 할 일 없음
                                           0️⃣ 산출물  1️⃣ 캡션

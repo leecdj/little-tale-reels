@@ -15,31 +15,21 @@
 
 ## 아키텍처
 
-```
-[수집]  YouTube Data API (자동)  +  인스타 캡처 (수동 투입)
-   ↓
-[분석]  trend-scout 에이전트  ← collect-trends 스킬
-   ↓    "왜 터졌나"를 패턴으로 추출 → SWIPE-FILE에 자산화
-   ↓
-[기획]  content-strategist 에이전트
-   ↓    TOPICS(주제지도) + RECIPES(흐름) 에서 선택 → 앵글 3개 제안
-   ↓
-[카피]  cardnews-writer 에이전트
-   ↓    8장 슬라이드 + 캡션. 문장 규칙·CTA 규칙 강제
-   ↓
-[제작]  cardnews-designer 에이전트  ← cardnews-design 스킬
-   ↓    일러스트 생성 → HTML 템플릿 렌더 → PNG 8장 (+ 릴스 영상)
-   ↓
-[검수]  DESIGN-STANDARD 체크리스트 11개 자가 검수
-   ↓
-[승인]  👤 사람 ← 유일한 인간 개입 (폰 텔레그램 버튼)
-   ↓
-[게시]  인스타 공식 API (캐러셀 + 릴스)
-```
+🔴 **파이프라인 그림은 여기 두지 않는다** — 구조도의 정본은 [`WORKFLOW.md`](WORKFLOW.md) 한 곳이다
+(2026-09-01 · 통폐합 감사 p1-process #11·#19. 예전엔 네 벌이 서로 다른 승인 방식·체크리스트
+개수·cron 시각을 가르쳤다). 여기는 **왜 이런 모양인가**만 남긴다.
 
-전체를 **`make-cardnews` 스킬(오케스트레이터)**이 조율한다.
+읽는 순서: [`WORKFLOW.md`](WORKFLOW.md) 「실제 흐름」 → 아래 「에이전트」·「스킬」 절.
 
-## 에이전트 4개 — 각각 왜 필요한가
+🔴 **승인 서술도 한 곳이다** — 확정은 **챗에서** 하고 텔레그램은 **집행만** 한다
+([ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md) · 정본 [`PHONE-APPROVAL.md`](PHONE-APPROVAL.md)).
+옛 그림의 「폰 텔레그램 버튼」은 2026-08-18 에 없어졌다.
+
+## 에이전트 — 각각 왜 필요한가
+
+> 🔴 **개수·이름을 여기 복제하지 않는다** — 진실은 `.claude/agents/` 다(PRINCIPLES **P1**).
+> 옛 표는 「에이전트 4개」였는데 실물은 그보다 많아졌다. 아래는 **왜 나눴는가**의 기록이고,
+> 지금 무엇이 있는지는 폴더를 본다.
 
 | 에이전트 | 역할 | 왜 분리했나 |
 |---|---|---|
@@ -51,25 +41,35 @@
 > **분리 기준**: 한 에이전트가 "관찰 → 창작 → 검증"을 다 하면 자기 결과를 자기가 봐주게 된다.
 > 역할을 나누면 각 단계가 앞 단계를 **의심하는 눈**으로 본다.
 
-## 스킬 3개 — 각각 왜 필요한가
+## 스킬 — 각각 왜 필요한가
+
+> 🔴 **개수를 여기 복제하지 않는다** — 진실은 `.claude/skills/` 다. 릴스 오케스트레이터
+> `make-reel` 이 옛 표에 아예 없었다(그때 「스킬 3개」라고 적혀 있었다).
 
 | 스킬 | 역할 | 왜 스킬인가 |
 |---|---|---|
-| **make-cardnews** | 오케스트레이터 — 전체 파이프라인 조율 | "누가 언제 무엇을" = 절차. 매번 설명하지 않으려면 굳혀야 한다 |
+| **make-reel** | 릴스 오케스트레이터 — 게이트 ⓪·①·①-A·② 를 순서대로 건다 | 지금 **실제로 도는 트랙**이다. 카드뉴스는 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)) |
+| **make-cardnews** | 카드뉴스 오케스트레이터 (휴면 트랙) | "누가 언제 무엇을" = 절차. 매번 설명하지 않으려면 굳혀야 한다 |
 | **collect-trends** | 수집 SOP (3트랙: A 캡처 · B YouTube API · C Reddit·X·Google) | 수집은 **법적 경계**가 있다(ToS). 절차를 문서로 고정해야 실수가 안 난다. **인스타 공개·로그아웃 자동 취득은 열려 있다**([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)) — 로그인·가짜 계정만 막는다. 경계를 넓게 오독하면 쓸 수 있는 소스를 스스로 버린다 |
 | **cardnews-design** | 렌더 절차 + 비주얼 규격 강제 | "예쁨"을 감에 맡기면 매번 흔들린다. **템플릿+토큰+체크리스트**로 고정 |
 
 > **에이전트 = 누가** / **스킬 = 어떻게**. 이 분리가 핵심이다.
 
-## 문서 13개 — 역할별
+## 문서 — 역할별 (개수는 적지 않는다)
+
+> 🔴 옛 표는 「문서 13개」였다. `docs/` 는 그보다 훨씬 커졌고, **개수를 적으면 그 줄이 먼저 썩는다.**
+> 아래는 **층 구분**이고 각 층의 목록은 `docs/` 와 `CLAUDE.md` 「지식 배선」 표가 진실이다.
 
 | 층 | 문서 | 성격 |
 |---|---|---|
 | **헌법** | `CLAUDE.md` | 매 세션 로딩. 절대룰(어투·광고금지·타겟) |
+| **결정** | `decisions/` | 되돌리기 어려운 결정의 **유일한 권위** |
 | **전략** | `TOPICS` `FUNNEL` `ACCOUNTS` `BENCHMARKS` | 무엇을·왜·누구에게 |
-| **품질** | `BRAND` `DESIGN-STANDARD` `RECIPES` | 어떻게 만들면 좋은가 (검사 가능한 기준) |
-| **운영** | `WORKFLOW` `AUTOMATION` `PHONE-APPROVAL` `SETUP-ROADMAP` `USER-TASKS` | 어떻게 돌리나 |
-| **자산** | `SWIPE-FILE` `QUEUE` `data/trends` | 계속 쌓이는 것 |
+| **품질** | `BRAND` `DESIGN-STANDARD` `RECIPES` `REEL-GRAMMAR` `SUBSTANCE` `CAPTION-COMMENT` | 어떻게 만들면 좋은가 (검사 가능한 기준) |
+| **판정** | `SCORECARD` `LESSONS` `EXTERNAL-FACTS` | 맞았는지 어떻게 아는가 · 뭐가 이미 죽었나 |
+| **운영** | `WORKFLOW` `AUTOMATION` `PHONE-APPROVAL` `USER-TASKS` `QUEUE` | 어떻게 돌리나 |
+| **자산** | `SWIPE-FILE` `data/trends` `data/insights` | 계속 쌓이는 것 |
+| **이력** | `history/` | 아카이브 — 근거로 쓰지 않는다 (`SYSTEM-MAP`·`SETUP-ROADMAP`·`CALENDAR` 는 2026-09-01 여기로) |
 
 > **핵심**: 규칙을 대화가 아니라 **파일**에 둔다. 그래야 다음 세션·다른 사람이 이어받는다.
 
@@ -81,9 +81,9 @@
 
 | 그대로 (범용) | 바꿔야 (주제 종속) |
 |---|---|
-| 에이전트 4개 구조 | 각 에이전트의 도메인 지식 |
-| 스킬 3개 구조 | `TOPICS.md` (주제 지도) |
-| 슬라이드 타입 11종 · 레시피 6종 | `BENCHMARKS.md` (벤치마크 계정) |
+| 에이전트 분리 구조(관찰 / 창작 / 검증) | 각 에이전트의 도메인 지식 |
+| 스킬 = 절차 구조 | `TOPICS.md` (주제 지도) |
+| 슬라이드 타입 · 레시피 로테이션 구조 (정보형 R1~R6 + 토론형 R7 · [ADR-0022](decisions/0022-cardnews-debate-format.md)) | `BENCHMARKS.md` (벤치마크 계정) |
 | 렌더 파이프라인 (HTML→PNG→MP4) | `tokens.css` (컬러·폰트) |
 | 유튜브 수집 스크립트 | 수집 키워드 |
 | 자동화(cron·텔레그램·게시 API) | `CLAUDE.md` 절대룰 (어투·타겟·금지) |

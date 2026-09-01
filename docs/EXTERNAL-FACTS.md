@@ -109,9 +109,9 @@
 | **Buffer 무료 플랜 = 채널 3개 · 채널당 «동시 대기» 10개.** 발행되면 자리가 돌아온다(총량 제한이 아니다) | [Buffer 요금제](https://buffer.com/pricing) | 2026-08-18 | 2027-02-18 | `AUTOMATION.md` §무료 플랜 — 하루 1편이면 여유 |
 | **Buffer 유료는 «채널당» 과금** — Essentials $X/월(연납) · $6(월납), Team $X/$X. 채널 1개면 월 $X~6. Essentials 가 여는 것 = **첫 댓글 예약 · 대기 10개 한도 해제 · 고급 분석 · API 3,000→7,500 req/월** | [Buffer 요금제](https://buffer.com/pricing) · 2026-08 리뷰 다수 일치 | 2026-08-18 | 2027-02-18 | 아직 **안 산다**(ADR-0025 Alternatives). 사는 조건은 «자동발행 전환» 또는 «2주치 몰아 예약» |
 | **Buffer 의 첫 댓글 자동 등록은 유료 플랜 + 프로페셔널 계정 + «자동발행» 릴스에서만** 된다. 알림 발행(음악·효과 포함 영상)은 첫 댓글이 안 붙는다 | [Buffer 헬프 — 인스타 예약](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels) | 2026-08-18 | 2027-02-18 | `publish-buffer.sh` 끝의 «손으로 답니다» 안내 — 무료 플랜인 동안 첫 댓글은 사람 몫 |
-| **Buffer 경유 릴스 요건**: MP4 **H.264**(HEVC·MOV 불가) · 3초~15분 · 4:5~9:16 · 300MB 이하. 인스타 영상은 전부 릴스로 나간다 | 같은 출처 | 2026-08-18 | 2027-02-18 | `compose-reel.sh`(libx264·yuv420p·faststart·1080×1920) 가 이미 안쪽 — 인코딩을 바꾸면 여길 다시 본다 |
+| **Buffer 경유 릴스 요건**: MP4 **H.264**(HEVC·MOV 불가) · 3초~15분 · 4:5~9:16 · 300MB 이하. 인스타 영상은 전부 릴스로 나간다 | 같은 출처 | 2026-08-18 | 2027-02-18 | `scripts/compose-reel-v2.sh`(libx264·yuv420p·faststart·1080×1920) 가 이미 안쪽 — 인코딩을 바꾸면 여길 다시 본다 (옛 `compose-reel.sh` 는 `_archive/` 로 은퇴 · 2026-09-01 정정) |
 | 🔴 **Buffer 는 게시물에 음원을 못 붙인다** (API 제약). 음원이 필요하면 **「Notify Me」 알림 발행**으로 돌려 사람이 인스타 앱에서 마무리해야 한다 | [Buffer 헬프 — Using Instagram with Buffer](https://support.buffer.com/article/554-using-instagram-with-buffer) · [인스타 예약](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels) | 2026-08-18 | 2027-02-18 | [ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md) 조항 5 — **갈래 C(카드뉴스=알림 / 릴스=자동)의 유일한 근거.** 릴스는 음원이 영상에 이미 입혀져 있어 자동으로 내보내도 잃는 게 없다 |
-| 🔴 **인스타 «댓글 투표»·«캡션 투표»는 점진 롤아웃 중** — 기능은 실재하고(선택지 최대 4개, 게시물에 붙어 계속 모임) 저커버그가 «곧 전 계정 배포»를 공지했지만 **2026-08 지금도 계정마다 갈린다.** 앱 업데이트로도 안 열린다(서버가 켜준다) | [Social Media Today](https://www.socialmediatoday.com/news/instagram-adds-polls-comment-streams-feed-posts-reels/697259/) · [Scott Social — 캡션 투표](https://www.scottsocialmarketing.com/blog/how-to-add-polls-to-instagram-captions) · **사용자 실측: 우리 계정에는 안 보임**(2026-08-18) | 2026-08-18 | 2027-02-18 | [ADR-0026](decisions/0026-offscreen-text-as-poll.md) 정정 — 「투표」는 UI 기능이 아니라 **글자로 쓴 선택지**다. 아이콘이 보이는 날 캡션 투표로 승격 |
+| 🔴 **인스타 «댓글 투표»·«캡션 투표»는 점진 롤아웃 중** — 기능은 실재하고(선택지 최대 4개, 게시물에 붙어 계속 모임) 저커버그가 «곧 전 계정 배포»를 공지했지만 **2026-08 지금도 계정마다 갈린다.** 앱 업데이트로도 안 열린다(서버가 켜준다) | [Social Media Today](https://www.socialmediatoday.com/news/instagram-adds-polls-comment-streams-feed-posts-reels/697259/) · [Scott Social — 캡션 투표](https://www.scottsocialmarketing.com/blog/how-to-add-polls-to-instagram-captions) · **사용자 실측: 우리 계정에는 안 보임**(2026-08-18) | 2026-08-18 | 2027-02-18 | [ADR-0026](decisions/0026-offscreen-text-as-poll.md) 정정 — 「투표」는 UI 기능이 아니라 **글자로 쓴 선택지**다. 🔴 **「아이콘이 보이는 날 캡션 투표로 승격」 계획은 폐기됐다** (2026-09-01 주석): [ADR-0074](decisions/0074-caption-comment-structure-v2.md) §3 이 투표 두 줄을 폐지하며 ADR-0026 을 갈음했고, [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md) 이 첫 댓글 자체를 없앴다. **사실(롤아웃 진행 중)은 유효하므로 행은 남긴다 — 쓰는 곳만 죽었다** |
 
 ## 기각됨
 
@@ -119,6 +119,7 @@
 |---|---|---|---|
 | 릴스 34~42초가 최적 길이다 | 알고리즘은 길이가 아니라 리텐션을 본다. 90% 완주 15초보다 70% 완주 45초가 더 밀린다 | 2026-08-15 | `LESSONS.md` §1 · `REEL-PSYCHOLOGY.md` §1 개정 |
 | 해시태그 계층 믹스(소형5+중형3+대형2)로 도달을 연다 | 해시태그가 도달 레버가 아니다. 상한도 3~5개다 | 2026-08-15 | ADR-0014 |
+| 무료 플랜에서 `metadata.instagram.firstComment` 가 실제로 «발행»되는가 | **판정 대상 자체가 소멸했다** — [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)(2026-08-27)이 첫 댓글을 폐지하고 그 내용을 캡션이 지게 했다. `comment.txt` 가 없는 것이 정상이다. 사실 관계(무료 플랜 API 가 값을 **저장**은 한다 · 2026-08-20 큐 12편 확인)는 참이지만 **쓰는 곳이 없다** | 2026-09-01 해소(무의미) | ADR-0087 · 위 「검증됨」의 Buffer 첫 댓글 조건 행은 그대로 유지(플랜 사실이라 유효) |
 
 ## 미검증 — 우리 실측으로만 판정 가능
 
@@ -131,7 +132,6 @@
 | 대체 텍스트(alt)가 검색 표면으로 색인된다 | 자체 전제 — 미확인 | 2026-08-15 | `check-slides.py` 규칙 18 | 확인 필요 — 외부 리서치로 확인 가능 |
 | 첫 댓글의 해시태그도 캡션 해시태그와 같게 색인된다 | 자체 전제 — 미확인 | 2026-08-15 | ADR-0014 | 확인 필요 — 외부 리서치로 확인 가능 |
 | **Buffer 자동 발행에 인스타 «프로페셔널(비즈니스/크리에이터)» 계정이 필요한가** | 자체 전제 — 미확인 | 2026-08-18 | ADR-0029 조항 5 | 🔴 **확인 필요.** 개인 계정이면 릴스도 알림 발행뿐이라 갈래 C 의 절반이 무너진다. 사용자가 Buffer 에 채널 연결한 직후 «자동 발행» 옵션이 뜨는지 본다 |
-| 🔴 **무료 플랜에서 `metadata.instagram.firstComment` 가 실제로 «발행»되는가** — API 는 무료 플랜에서도 값을 **받아서 저장**한다(큐 12편 전부 저장·재조회 확인, 2026-08-20). 하지만 헬프 문서는 첫 댓글 자동 등록을 «유료 + 프로페셔널 + 자동발행 릴스»로 못 박는다. **저장되는 것과 발행되는 것은 다른 문제다** | 자체 실측(저장) + Buffer 헬프(발행 조건) 충돌 | 2026-08-20 | `publish-buffer.sh` · `sync-buffer.sh` · ADR-0154 전체 | 🔴 **2026-08-21 첫 발행(미워)에서 판정.** 첫 댓글이 자동으로 안 달리면 ADR-0154 의 7층이 아무한테도 안 보인다 — 그 경우 발행 직후 `comment.txt` 를 손으로 붙이는 절차가 12편 내내 필요하다 |
 | 같은 IP·같은 채널에서 **숏폼이 본편보다 크게 이긴다** (브레드이발소 실측 N vs N = 6.81배) | YouTube Data API 실수집 45편 · `data/trends/2026-08-16-benchmark-B.md` | 2026-08-16 | `SWIPE-FILE.md` 이식 원장 `R4` | 🔴 **유튜브 관찰이다. 인스타 릴스로의 이전은 미검증** — 우리 릴스 도달 실측 후 |
 | **커머스·제품 게시물은 같은 계정에서 도달이 폭락한다** (@benchmark_c 콜라보 ♡N vs 커머스 ♡N = **79배**) | 인스타 캡처 실측 · `data/trends/2026-08-16-benchmark-B-instagram.md` ② | 2026-08-16 | `CLAUDE.md` 절대룰 2 | 남의 계정 2건 표본이다. **우리 계정 실측은 아니다** — 절대룰 2를 보강할 뿐 근거로 승격하진 않는다 |
 | **공유/좋아요 비가 감정 종류를 가른다** — 밈·공감 > 1.0, 경이 0.3~0.5 | 인스타 캡처 실측 8건 · 같은 문서 ① | 2026-08-16 | `FUNNEL.md` 1급 지표 · `SCORECARD.md` `T2` | 🔴 표본 8건·계정 5개. **우리 편으로 재현되는지가 `T2` 판정이다** |

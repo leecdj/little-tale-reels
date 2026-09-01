@@ -219,7 +219,8 @@ echo "✅ Buffer 큐에 적재 · post_id=$POST_ID"
 # 🔴 원장은 **5열**이다 — 5열째 dueAt 이 없으면 `next-slot.py` 가 그 줄이 «어느 자리를
 #    잡았는지» 모른다. 모르는 자리는 비어 있는 것으로 보이므로 **다음 편이 그 위에 겹친다.**
 #    그래서 `--at` 없이(= Buffer 가 자리를 정하는 addToQueue) 넣으면 여기서 경고한다.
-#    우리 파이프라인은 `confirm.sh` 가 next-slot.py 로 자리를 계산해 항상 --at 을 준다.
+#    우리 파이프라인은 확정할 때 `next-slot.py` 로 자리를 계산해 항상 --at 을 준다
+#    (`AT=$(python3 scripts/next-slot.py --kind reel)` → `--at "$AT"`).
 if [ -z "$AT" ]; then
   echo "⚠️  --at 없이 적재했습니다 — 어느 슬롯에 들어갔는지 원장에 못 적습니다."
   echo "    다음 편이 같은 자리에 겹칠 수 있어요. Buffer 화면에서 직접 확인하세요."
