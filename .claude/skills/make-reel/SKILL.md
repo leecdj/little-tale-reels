@@ -392,7 +392,7 @@ python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
 > 🔴 **본문 규격의 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 다**
 > (캡션 A1~A5 · 첫 댓글 N층 · 금지 G1~G7 · 검사 `scripts/check-comment.py`).
 > 아래 표와 어긋나면 그 문서가 이긴다. 첫 댓글의 투표 골격은 폐지됐다
-> ([ADR-0038](../../../docs/decisions/0038-first-comment-is-confession-not-ballot.md)).
+> ([ADR-0154](../../../docs/decisions/0154-first-comment-is-confession-not-ballot.md)).
 
 > 🔴 **v3 — 문장 자체의 규격** ([ADR-0113](../../../docs/decisions/0113-caption-reads-as-told-not-transcribed.md) · 2026-08-27 사용자 확정).
 > 골격은 그대로고 **쓰는 법**이 셋 붙었다. `check-comment.py` 가 기계로 본다:

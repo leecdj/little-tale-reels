@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Little Tale — 이미 큐에 있는 Buffer 게시물의 «캡션 + 첫 댓글»만 갱신한다 (ADR-0038)
+# Little Tale — 이미 큐에 있는 Buffer 게시물의 «캡션 + 첫 댓글»만 갱신한다 (ADR-0154)
 #
 # 사용법:
 #   ./scripts/sync-buffer.sh <post_id> <폴더>            # 갱신하고 되읽어 대조

@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# 🔴 보관 (2026-09-01 · P1 게이트 감사 §3-②): ADR-0116:46 (포스터 경로 사망) —
+#    호출자 grep 0건이라 `_archive/` 로 옮겼다 (ADR-0138 의 compose-reel.sh v1 선례).
+#    되살릴 때 주의: 아래 SANCTUM 이 ADR-0074 **이전** 문구(옛 2블록)라 새 규격 캡션을
+#    반려한다 — 캡션·첫 댓글 규칙은 자체 구현 대신 check-comment.py/_caption_shape.py
+#    위임으로 재작성할 것 (check-comment.py:22-27 의 «한 곳» 원칙).
 """한 장짜리 리스트 포스터(top5) 검사 — 2026-08-23 신설.
 
 왜 따로 있나:
