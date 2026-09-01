@@ -433,7 +433,11 @@ R6 **좌우 34px 안전영역 침범**(가장자리 띠 자체가 균일할 때�
 > 🔴 **골격의 권위는 [ADR-0074](../../../docs/decisions/0074-caption-comment-structure-v2.md) 다**
 > (2026-08-26 · 사용자가 Buffer 에서 확정). 아래 절의 옛 성역 두 블록·「물음표 하나」·
 > 「투표 두 줄」은 **폐기됐다** — 새 골격은 [CAPTION-COMMENT.md §v2](../../../docs/CAPTION-COMMENT.md)
-> 가 정본이고 `check-slides.py`(성역 4블록 · 물음표 ≤2)·`check-comment.py`(문단 2~5)가 본다.
+> 가 정본이고 `check-slides.py`(성역 4블록)·`check-comment.py`(A2 · B6 문단 2~5)가 본다.
+> 🔴 **물음표는 신규 편 «1개»다** ([ADR-0144](../../../docs/decisions/0144-caption-question-from-mom-cafe.md) —
+> 착지가 **단일 열린 질문**이 되면서 상한이 내려갔다). `check-comment.py` A2 가
+> `Q_DATE`(2026-08-31) 이후 폴더에 1개를 강제하고, 그 전·날짜 없는 폴더만 소급 면제로 2개다
+> (아래 §0144 절과 같은 값이다 — 예전엔 한 파일 안에 두 값이었다).
 > 카드뉴스를 릴스로 옮긴 편은 **같은 캡션·첫 댓글·같은 예약 시각**을 쓴다.
 
 > 🔴 **v3 — 문장 자체의 규격** ([ADR-0113](../../../docs/decisions/0113-caption-reads-as-told-not-transcribed.md) · 2026-08-27 사용자 확정).

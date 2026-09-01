@@ -18,8 +18,10 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 수요·근거로 이미 선 주제를 North Star 로 **떨어뜨릴 수는 있어도**, North Star 에 가깝다는
 이유로 **수요·근거 없는 주제를 올리지 않는다.** 문장도 같다 — North Star 를 말로 집어넣지
 않는다. 장면이 그쪽이면 그걸로 됐다. 제품 축은 티어가 아니라 **편성 비중**으로 다룬다
-(`docs/TOPICS.md` 배분표). 주제 순위의 유일한 근거는 **실측 수요**다
-(`python3 scripts/rank-questions.py`).
+(`docs/TOPICS.md` 배분표). 🔴 **주제 선정은 성과 원장부터다**
+(`python3 scripts/rank-performance.py` · [ADR-0114](docs/decisions/0114-reel-system-v2-mindreading-axis-and-cast.md)) —
+외부 수요(`python3 scripts/rank-questions.py`)는 **실측 없는 축의 탐색용**이다.
+외부 수요는 우리 성과를 예측하지 못했다.
 
 ## 절대룰 (모든 산출물에 강제)
 1. **해요체 하나로. 합니다체 금지.** 선언문·CTA도 예외 없다. 한 문단에 두 어투 섞기 = 최악. (제품 확정 2026-08-01)
@@ -47,8 +49,11 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 
 **구조 다양성 (필수):** 카드뉴스마다 `docs/RECIPES.md`에서 **최근 3건과 다른 흐름 레시피**를 고른다.
 같은 순서를 반복하면 모든 카드뉴스가 똑같이 생겨 재미가 없다. 브랜드(폰트·색·마크)는 고정, 흐름은 매번 변경.
-레시피는 **정보형 R1~R6 + 토론형 R7** 두 축이다 — 토론형은 처방 대신 갈림길(`fork`)로 착지하고
-우리 답은 첫 댓글에 단다 ([ADR-0022](docs/decisions/0022-cardnews-debate-format.md)). **전부 토론형으로 가지 않는다.**
+레시피는 **정보형 R1~R6 + 토론형 R7** 두 축이다 — 토론형은 처방 대신 갈림길(`fork`)로 착지한다
+([ADR-0022](docs/decisions/0022-cardnews-debate-format.md)). 🔴 **«우리 답»의 자리는 보류다** —
+첫 댓글이 폐지되면서([ADR-0087](docs/decisions/0087-first-comment-abolished-caption-carries-it.md))
+갈 데가 없어졌고, 카드뉴스 트랙이 중단이라 재개할 때 정한다
+([ADR-0152](docs/decisions/0152-cardnews-track-paused.md) §4). **전부 토론형으로 가지 않는다.**
 
 **표정 연기 (1순위 · [ADR-0035](docs/decisions/0035-every-face-on-screen-acts.md)):**
 화면에 선 사람은 **전부** 표정을 연기한다 — 엄마·아빠도 예외가 아니다. 지시가 없는 자리에
