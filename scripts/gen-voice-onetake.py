@@ -301,6 +301,23 @@ def line_speaker(cut, meta, text, base):
     return "child" if _QUOTED.match(str(text or "")) else base
 
 
+def spoken_of(cut, i, text):
+    """자막 글자 ≠ 읽는 소리 — `cuts[].say[i]` 가 있으면 그걸 읽는다 (2026-09-02 사용자 지시).
+
+    🔴 왜 칸이 따로 필요한가: 자막은 「10시 23분」·「8%」로 **보여야** 짧고 또렷한데,
+    소리로는 「열 시 이십삼 분」·「팔 퍼센트」로 **읽혀야** 한다. 한 칸에 둘을 담으면
+    한쪽이 반드시 진다 — 자막을 한글로 풀어쓰면 폭이 넘치고, 숫자를 그대로 두면
+    사람이든 TTS 든 「십 시 이십삼 분」·「팔 프로」로 흔들린다.
+    빈 문자열·없는 자리는 자막을 그대로 읽는다.
+    """
+    say = (cut or {}).get("say")
+    if isinstance(say, list) and i < len(say):
+        alt = str(say[i] or "").strip()
+        if alt:
+            return alt
+    return text
+
+
 def segments_of(d, vd):
     """[(화자, [(줄id, 자막)…])] — **화자마다 편 전체를 한 테이크로** 굽는다 (ADR-0129).
 
@@ -319,6 +336,7 @@ def segments_of(d, vd):
         for i, t in enumerate(vd.lines_of(c)):
             lid = f"{c['n']}-{i}"
             sp = line_speaker(c, meta, t, base)   # 인용 줄은 아이가 읽는다 (ADR-0129)
+            t = spoken_of(c, i, t)                # 자막 글자 ≠ 읽는 소리 (2026-09-02)
             if sp not in groups:
                 groups[sp] = []
                 order.append(sp)

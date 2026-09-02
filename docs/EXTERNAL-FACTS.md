@@ -215,8 +215,28 @@ Issues, Resolution, Incidence, and Age-Related Patterns」 *Early Education and 
 ### 🔺 못 본 것 · 주의
 
 - 🔴 **「싸운 뒤 다시 같이 논다」의 비율은 이 연구가 재지 않았다.** 화해율을 이 출처로
-  말하면 안 된다. 그래서 이 편은 컷5(같이 블록을 쌓는 장면)를 **드라마로만** 보여주고
-  연구 카드는 그 주장을 하지 않는다.
+  말하면 안 된다. → 2026-09-02 사용자 리라이트가 「스스로 다시 화해하고 해결해요」를
+  넣었으므로 **다른 출처를 붙였다** (바로 아래 절). 컷5 의 «10시 23분» 장면 자체는
+  여전히 드라마이고, 연구 카드가 그 3분을 수치로 주장하지는 않는다.
+
+### 화해 — 다른 연구다 (2026-09-02 · 같은 편 컷8)
+
+| 사실 | 원문 | 확인일 | 만료 | 쓰는 곳 |
+|---|---|---|---|---|
+| **화해는 보통 싸움 직후 몇 분 안에 일어난다** | “reconciliation between former opponents typically occurred within the first several minutes after conflict.” (Butovskaya 외 2000 을 인용) | 2026-09-02 | — (연구) | 컷8 「스스로 다시 화해하고」 · 이 편의 «10시 23분»과 같은 시간대라 착지가 선다 |
+| 2~7세 아이 상당수가 다툼 뒤 상대와 **화해한다** — 이탈리아·칼미크·러시아·스웨덴·미국 5개 문화권 | “a significant percentage of young children (aged 2–7 years) do make peace with their opponents following a conflict-induced separation” | 2026-09-02 | — (연구) | 컷8 보조 |
+| 스웨덴 표본에서 **5~6세의 화해가 3세의 3배 이상** | “post-conflict peacemaking in 5-6 year olds was over three times that of 3-year olds.” | 2026-09-02 | — (연구) | 아직 안 씀 — 나이 축 편에 예비 |
+
+출처: Butovskaya, Verbeek, Ljungberg, Lunardini 외 · 『Natural Conflict Resolution』(2000) ·
+확인 경로 = [Columbia Teachers College ICCCR 「Peacemaking in Young Children: Cross-Cultural
+Evidence」](https://icccr.tc.columbia.edu/peacemaking-in-young-children-cross-cultural-evidence/)
+
+🔺 **2차 출처까지만 확인했다.** 단행본 원문을 못 열었다(Wiley·PubMed 403). 위 세 줄은
+ICCCR 정리 페이지의 **문장 그대로**이고, 원문 표·표본 수는 **안 봤다.**
+그래서 컷8 자막은 **비율을 말하지 않는다** — 「스스로 다시 화해하고 해결해요」까지다.
+숫자를 쓰려면 원문을 먼저 열어야 한다.
+🔴 관련: Verbeek & de Waal 2001 이 「4분의 1~3분의 2」를 보고했다는 2차 언급을 봤으나
+**그 문장을 원문에서 확인하지 못했다 — 쓰지 않는다.**
 - 나이가 **2~4세**다. 우리 대상(4~8세)의 아래쪽에 걸친다 — 「어린이집」으로 적고
   나이를 자막에서 단정하지 않는다.
 - 7.8%는 **아이가 부른 경우**다. 교사가 스스로 개입한 비율은 이 표에 없다
