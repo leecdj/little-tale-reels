@@ -79,6 +79,9 @@ t "gh pr merge 에 --delete-branch 를 안 쓴다" \
   "$(grep -c 'pr merge .*--delete-branch' scripts/branch-finish.sh || true)" '^0$'
 t "원격 브랜치는 따로 지운다" \
   "$(grep -c 'push origin --delete' scripts/branch-finish.sh || true)" '^[1-9]'
+# 🔴 gh 가 «실패»라고 해도 상태를 재고 말한다 — 틀린 실패 보고는 틀린 성공 보고만큼 비싸다.
+t "머지 실패 보고 전에 상태를 잰다" \
+  "$(grep -c 'gh 는 실패라고 했지만' scripts/branch-finish.sh || true)" '^[1-9]'
 
 echo "▶ 실제 실행 — 지금 브랜치에서 판정이 돈다"
 # 🔴 게이트 «안»에서 불렸으면 이 절을 건너뛴다 — 안 그러면 서로를 부르며 안 끝난다.

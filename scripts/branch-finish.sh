@@ -263,8 +263,18 @@ echo "▶ 머지"
 #   그래서 원격 브랜치만 지우고 **로컬은 건드리지 않는다.** 머지된 로컬 브랜치는
 #   `branch-start.sh` 가 다음에 알아서 치운다.
 if ! gh pr merge "$PR_NUM" --merge; then
-  echo "❌ 머지 실패 — PR #$PR_NUM 는 열려 있습니다"
-  exit 1
+  # 🔴 **gh 의 종료 코드만 믿지 않는다 — 양쪽 다.** D5 는 «성공이라는 말»을 안 믿었는데,
+  #   «실패라는 말»도 똑같이 안 믿어야 한다. 실측(2026-09-02 · PR #124): `--delete-branch`
+  #   가 붙어 있던 판에서 **머지는 됐는데 뒷정리가 죽어** gh 가 non-zero 를 냈고, 이 자리가
+  #   「❌ 머지 실패」라고 보고했다. 사람이 그 말을 믿고 다시 밀려다 §④ 에 막혔다.
+  #   틀린 실패 보고는 틀린 성공 보고만큼 비싸다 — 상태를 **재고** 말한다.
+  git fetch -q origin
+  if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+    echo "   🔺 gh 는 실패라고 했지만 **머지는 됐습니다** — 뒷정리만 실패한 것입니다"
+  else
+    echo "❌ 머지 실패 — PR #$PR_NUM 는 열려 있습니다"
+    exit 1
+  fi
 fi
 git push origin --delete "$BR" >/dev/null 2>&1 \
   && echo "   ✅ 원격 브랜치 정리" \
