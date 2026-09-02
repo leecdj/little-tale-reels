@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-02
 topic: harness
 supersedes:
-superseded-by:
+superseded-by: 0177 (편 산출물 자동 머지 금지 조항만 — ship-check 는 하드로 되돌렸다)
 ---
 
 # ADR-0170: «끝»은 도착이다 — 열린 PR 은 아직 안 들어온 것이다
