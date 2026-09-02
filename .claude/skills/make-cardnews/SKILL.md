@@ -504,6 +504,15 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 > 않으면 규칙은 문서에 남아 계속 시킨다.**
 > </details>
 
+🔴 **아래 골격은 낡았다 — 카드뉴스 트랙이 멈춘 사이 캡션 규격이 두 번 바뀌었다**
+(2026-09-02 · [ADR-0152](../../../docs/decisions/0152-cardnews-track-paused.md) 로 트랙이 멈춰 있어
+여기를 다시 쓰지 않는다). 트랙을 재개할 때 **[`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) §1
+(v4·v5 골격)에서 다시 가져온다.** 특히 둘째 줄(«하는 일»)의 정본은 문서도 여기도 아니라
+`scripts/_locale_ko.py` 의 `WHAT_WE_DO_HISTORY` 이고, 지금 값은
+「해외 아동발달 연구를 기반으로, 아이의 속마음을 동화로 풀어내요.」다
+([ADR-0206](../../../docs/decisions/0206-caption-what-we-do-line-is-one-source.md) · 기계는 규칙 A10).
+아래 블록은 **2026-08-18 당시의 기록**으로 남긴다.
+
 ```
 <질문 한 문장. 물음표로 끝난다>
 

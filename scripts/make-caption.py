@@ -14,7 +14,7 @@
     (빈 줄)
     —
     리틀테일 (@littletale_official)
-    해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요.
+    해외 아동발달 연구를 기반으로, 아이의 속마음을 동화로 풀어내요.
     다음 편이 궁금하면 팔로우해 두세요.
     (빈 줄)
     {North Star 착지 — cta.soft}
@@ -74,7 +74,6 @@ def plain(s):
 #    *「매일밤 한편 올리는게 어려울거같아서」*. 「매일 밤 한 편, 리틀테일」은 지킬 수
 #    없는 약속이라 **깨질 때 정체성까지 같이 깨진다.** 계정 이름과 핸들만 남긴다.
 IDENTITY = "리틀테일 (@littletale_official)"
-WHAT_WE_DO = "해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요."
 # 🔴 **팔로우 한 줄은 «사본»을 두지 않는다** (2026-09-02). 옛 판은 여기와
 #    `check-comment.py` 에 같은 리터럴을 둘로 두고 「글자까지 같아야 한다」를 주석으로만
 #    걸었다. 2026-09-02 에 문구가 바뀌자 그 주석이 못 막았다 — 검사기는 **편 날짜의
@@ -86,6 +85,11 @@ _cc_spec = importlib.util.spec_from_file_location(
 _cc = importlib.util.module_from_spec(_cc_spec); _cc_spec.loader.exec_module(_cc)
 FOLLOW = _cc.FOLLOW                 # 지금 값 — 날짜를 모르는 자리에서만 쓴다
 follow_for = _cc.follow_for         # 🔴 편 날짜의 값 (이게 정본이다)
+# 🔴 **«하는 일» 한 줄도 같은 길로 온다** (2026-09-02 · ADR-0206). 옛 판은 이 줄을
+#    바로 위에 리터럴로 들고 있었고 **읽는 쪽이 없었다** — ADR-0157 D2 가 문구를 갈았을 때
+#    `check-slides.py` 만 따라가고 여기는 옛 문구를 계속 찍었는데 아무도 안 막았다.
+#    이제 정본은 `_locale_ko.WHAT_WE_DO_HISTORY` 하나고, A10 이 기계로 본다.
+what_we_do_for = _cc.what_we_do_for
 TALK_HEADER = _cc.TALK_HEADER
 
 # 🔴 해시태그는 **캡션 맨 끝**이다 (ADR-0031 이 ADR-0014 를 뒤집었다) · 3~5개 · 한글.
@@ -150,12 +154,14 @@ def build(d, folder=None):
         notes.append("⚠️  해시태그가 **기본 자리표시자**입니다 — 편의 주제로 바꾸세요 "
                      "(3~5개 · 한글 · 니치 5만~50만 · ADR-0014/0031)")
 
-    _fl = follow_for(os.path.basename((folder or "").rstrip("/")))
+    _ep = os.path.basename((folder or "").rstrip("/"))
+    _fl = follow_for(_ep)
+    _wwd = what_we_do_for(_ep)
     # 🔴 **부름표와 질문은 «한 줄»이다** (2026-09-02 사용자 확정 — 「질문을 다음 줄로
     #    넘기는 게 아니라 같은 줄에 있어야 해」). 인스타는 «더 보기» 위에 **두 줄**만
     #    보여준다 — 부름표가 한 줄을 통째로 먹으면 질문에 남는 자리가 한 줄뿐이고,
     #    질문이 길면 잘린 채 나간다. 붙이면 부름표가 «초대»로 읽히면서 질문이 온전히 산다.
-    parts = [TALK_HEADER + " " + q, "—\n" + "\n".join([IDENTITY, WHAT_WE_DO, _fl])]
+    parts = [TALK_HEADER + " " + q, "—\n" + "\n".join([IDENTITY, _wwd, _fl])]
     # 🔴 North Star 착지는 `cta.soft` 를 **그대로** 깐다 — 문구의 정본은
     #    `check-storyboard.py` 의 `SOFT_HISTORY` 다(날짜로 갈린다 · ADR-0088).
     #    여기서 리터럴로 베끼면 사본이 둘이 되고 한쪽만 고치는 사고가 난다.
