@@ -922,17 +922,31 @@
    변수를 아예 안 넘긴다 — 전에는 템플릿이 항상 63 을 주입해서 이 폴백(그땐 44%)이
    **도달 불능인 채 다른 값**을 들고 있었다(2026-08-31 P1 감사 발견 #21).
    짝: `scripts/check-render.py` `COVER_TTL_TOP_DEFAULT` 가 이 값의 사본이다. */
-.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,55.4%);left:0;right:0;
+/* 🔴 **기본값 55.4% → 63%** (2026-09-03 사용자 「제목을 지금 위치보다 1cm 정도 밑에 두자
+   (인스타 그리드에서 여전히 보이는 선 내에서)」 · ADR-0210).
+   🔴 «1cm» 을 눈으로 찍지 않았다 — 값이 이미 실측돼 있었다. 바로 위 문단의 재보정 산식이
+   그것이다: 「옛 앵커 y1075 · 새 앵커 63% 에서 y1221」 → **63% 는 55.4% 보다 146px 아래**다.
+   1080px 가 폰 화면 가로 약 65mm 이므로 146px ≈ **8.8mm**. 사용자가 말한 «1cm 정도»다.
+   🔴 그리드 안전선을 넘지 않는다: 첫 줄 잉크가 y1221 에서 시작하고 2줄 제목의 잉크 높이가
+   238px(위 문단 실측 y1075~1313)이라 아랫변이 **y1459** — `COVER_SAFE_Y` 상한 1500 안이고
+   여유가 41px 다. 3줄이면 더 내려가므로 그 편은 `coverTitleTop` 으로 따로 잡는다.
+   🔴 판정은 픽셀이 한다 — `check-render.py` R11-8(그리드 크롭)·R11-16(첫 줄 앵커)이
+   렌더에서 다시 잰다. 이 주석의 산수는 «왜 63 인가»의 근거고 합격 판정이 아니다. */
+.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,63%);left:0;right:0;
   padding:0 4cqw;background:none}
 /* 🔴 **편 단위로 끌 수 있다** (`meta.coverTitleVeil` 0~1 · 2026-08-27 사용자
    「뒤에 검은 색깔 배경 채워져 있는 거 없애」). 기본 .52 는 그대로다.
    왜 필요한가: 이 한 겹은 어둡고 복잡한 그림에서는 «안 보이는 도움»인데, 밝고 조용한
    그림(내사람 — 크림색 현관 벽)에서는 **가로로 뜬 검은 띠**로 읽힌다. 커버는 정지
    한 장이라 그 띠가 그대로 인상이 된다. 0 이면 가독은 글자 테두리가 진다(아래 두 줄). */
+/* 🔴 **기본 .52 → .34** (2026-09-03 사용자 「제목 뒤에 검정색 흐리게 두는데 …
+   그거가 너무 진한거같아」 · ADR-0210). 끄는 게 아니라 **묽히는** 것이다 — 0 은 이미
+   `coverTitleVeil:0` 으로 열려 있었고(2026-08-27), 사용자가 말한 건 «없애라»가 아니라
+   «진하다»였다. 가독은 바로 아래 두 줄(글자 테두리)이 이미 절반을 지고 있다. */
 .frame.covfree .ttl::before{content:"";position:absolute;z-index:-1;pointer-events:none;
   left:50%;transform:translateX(-50%);width:100cqw;top:-9cqw;bottom:-9cqw;
-  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,var(--cover-ttl-veil,.52)) 26%,
-                             rgba(23,19,31,var(--cover-ttl-veil,.52)) 74%,rgba(23,19,31,0) 100%)}
+  background:linear-gradient(rgba(23,19,31,0) 0%,rgba(23,19,31,var(--cover-ttl-veil,.34)) 26%,
+                             rgba(23,19,31,var(--cover-ttl-veil,.34)) 74%,rgba(23,19,31,0) 100%)}
 /* 글자 자체를 두껍게 세운다 — 그라디언트가 얇으니 테두리가 일을 한다 */
 .frame.covfree .ttl .lead{text-shadow:0 .25cqw 1.1cqw rgba(23,19,31,.85),
                                       0 0 .5cqw rgba(23,19,31,.7)}
