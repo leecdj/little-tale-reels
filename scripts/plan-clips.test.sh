@@ -465,6 +465,10 @@ PY2
 O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)
 t "은행에 없는 CTA 화풍이면 한 장을 견적에 넣는다" "$O" 'CTA 그림이 은행에 없다'
 t "그 장수가 필요 장수에 포함된다"                 "$O" '\+ CTA 1장'
+O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)
+t "화풍 정본이 없으면 견적이 배수 경고를 낸다" "$O" '화풍 정본이 없다'
 d2_write_storyboard >/dev/null
+O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)
+t "앵커가 있는 화풍이면 조용하다" "$(echo "$O" | grep -c '화풍 정본이 없다')" '^0$'
 
 [ "$FAIL" = 0 ] && echo "✅ plan-clips 통과" || { echo "❌ 실패"; exit 1; }

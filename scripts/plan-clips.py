@@ -164,8 +164,16 @@ def image_plan(sb):
         if not hit and cast == "2d":          # 접미사 없는 옛 이름 (use-cta.sh 와 같은 규약)
             hit = os.path.isfile(os.path.join(bank, f"{variant}.png"))
         cta_need = 0 if hit else 1
+    # 🔴 **화풍 정본(앵커)이 있나** — 재생성 배수를 흔드는 조용한 빈칸이다 (ADR-0120 2중 앵커).
+    #    앵커 없이 태운 실패는 «모델 실패»가 아니라 **시스템 실패**다(SKILL 삽질방지 ②).
+    #    `gen-scenes.sh` 는 굽는 자리에서 경고를 찍지만 그때는 이미 돈이 나가는 순간이고,
+    #    견적 단계에서는 아무도 말해 주지 않았다 — CTA 은행 빈칸과 같은 자리다
+    #    (2026-09-02 피어 세션 agitated-khorana 가 짚었다).
+    anchor_missing = bool(cast) and not os.path.isfile(
+        os.path.join(os.path.dirname(ROOT), "brand", "assets", "style-anchors", f"{cast}.png"))
     total = need + cta_need
     return {"cuts": len(cuts), "startImg": [c.get("n") for c in start], "need": total,
+            "cast": cast, "anchorMissing": anchor_missing,
             "scenes": need, "cta": cta_need, "ctaKey": f"{variant}-{cast}" if variant else "",
             "reroll": math.ceil(total * REROLL_X),
             "usd": round(math.ceil(total * REROLL_X) * IMG_USD, 2),
@@ -499,6 +507,11 @@ def table(plan, sb):
               f"등록하면 다음 편부터 0원이다 (use-cta.sh)")
     elif ip["ctaKey"]:
         print(f"       · CTA 는 은행에서 꺼낸다 ({ip['ctaKey']}) — 생성 0장 · $0")
+    if ip["anchorMissing"]:
+        print(f"       🔺 화풍 정본이 없다 (brand/assets/style-anchors/{ip['cast']}.png) — "
+              f"**재생성 배수가 {REROLL_X}배보다 높게 나올 수 있다.** 이 편이 그 화풍의 첫 편이면 "
+              f"첫 통과 컷을 앵커로 즉시 등재한다 (ADR-0120 · 앵커 없이 태운 실패는 "
+              f"모델 실패가 아니라 시스템 실패다)")
     if ip["startImg"]:
         print(f"       🔺 `cuts[].startImg` 가 {len(ip['startImg'])}개 켜져 있다 — "
               f"그만큼 그림값이 는다. 켠 이유가 «동작 방향 통제»가 아니면 끄는 게 기본이다")
