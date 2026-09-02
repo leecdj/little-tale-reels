@@ -1,5 +1,5 @@
 ---
-adr: 0156
+adr: 0161
 status: accepted
 date: 2026-09-01
 topic: funnel
@@ -7,7 +7,7 @@ supersedes: 0009 (§3 정기성 약속 조항만), 0067 (D2 — promise 칸 처�
 superseded-by:
 ---
 
-# ADR-0156: CTA `promise` 는 «정기성 약속»이 아니라 «정체성 선언»이다
+# ADR-0161: CTA `promise` 는 «정기성 약속»이 아니라 «정체성 선언»이다
 
 ## Context
 
@@ -94,7 +94,7 @@ superseded-by:
 | [ADR-0116](0116-style-roulette-and-promise-word.md) **D5** | **사문화**(대상 소멸). 「«매일 밤 한 장» → «매일 밤 한 **편**»」은 정기성 문구 안의 낱말 교체였는데 **그 문구 자체가 사라졌다.** 낱말 판정이 틀렸던 게 아니라 잴 대상이 없어졌다. D1~D4 는 무관하게 살아 있다 |
 | [ADR-0067](0067-reel-two-bottlenecks-follow-conversion.md) **D2** | **미결을 닫는다 — 채택도 기각도 아닌 제3의 길.** D2 의 진단(계정 정체성이 안 읽힌다)은 맞았고 실측이 재확인했다. 처방만 갈렸다: «다음 편 구체 예고»가 아니라 **«정체성 선언»**이다. 부수 효과로 D2 의 선행 조건이던 **시리즈명 미결이 promise 와 무관해진다** (ADR-0114 Open 1 ↔ ADR-0115 의 교착은 promise 를 더 이상 막지 않는다). D2 ①시리즈명 고정·③캡션 시리즈 표기는 **여전히 미결**이고, 이 ADR 은 ②만 닫는다 |
 
-## 🔴 같은 날 캡션 레인이 처리하는 것 (ADR-0157)
+## 🔴 같은 날 캡션 레인이 처리하는 것 (ADR-0162)
 
 **정기성 약속은 CTA 에만 사는 게 아니다.** 캡션 서명 블록에도 있다:
 
@@ -102,7 +102,7 @@ superseded-by:
 
 사는 곳은 `scripts/make-caption.py` · `brand/voice.md` · `docs/CAPTION-COMMENT.md` 이고,
 `scripts/check-comment.py` 가 기계로 본다. **이 ADR 은 그 파일들을 건드리지 않는다** —
-같은 날 **캡션 레인이 ADR-0157 로 처리한다.** 사용자 확정 대체 문구:
+같은 날 **캡션 레인이 ADR-0162 로 처리한다.** 사용자 확정 대체 문구:
 
 > **리틀테일 (@littletale_official)**
 

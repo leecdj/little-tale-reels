@@ -1,5 +1,5 @@
 ---
-adr: 0158
+adr: 0163
 status: accepted
 date: 2026-09-01
 topic: reel
@@ -7,7 +7,7 @@ supersedes: 0099 (§2 «자리» 부분 — `coverTitleTop` 의 뜻과 기본값
 superseded-by:
 ---
 
-# ADR-0158: 커버 제목은 «윗변»으로 앉는다 — 줄 수가 시작점을 흔들지 않는다
+# ADR-0163: 커버 제목은 «윗변»으로 앉는다 — 줄 수가 시작점을 흔들지 않는다
 
 ## Context
 

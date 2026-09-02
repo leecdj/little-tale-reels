@@ -387,7 +387,7 @@ python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
 ①이 진짜 장치를 만들었으므로 대리를 푼다. `scene-prompt.py` 가 `GRADE` 표로 파생한다
 (같은 편 재생성 후 8° → **26°**). 깊이 3층·보색도 같이 들어간다.
 
-### ⑤ 캡션은 **질문 한 줄**이다 — 고백은 영상이 진다 (2026-09-01 · [ADR-0157](../../../docs/decisions/0157-caption-is-one-question.md))
+### ⑤ 캡션은 **질문 한 줄**이다 — 고백은 영상이 진다 (2026-09-01 · [ADR-0162](../../../docs/decisions/0162-caption-is-one-question.md))
 
 > 🔴 **본문 규격의 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 다**
 > (v4 골격 · 캡션 A1~A9 · Q1~Q3 · 금지 G1~G7 · 검사 `scripts/check-comment.py`).
@@ -1015,7 +1015,7 @@ python3 scripts/check-render.py --reel output/drafts/{slug}
 
 ## Phase 6-5: 편집 팩 + 게시 문안 (ADR-0016)
 
-### 🔴 캡션은 **질문 한 줄**이다 — 세 단계다 (ADR-0157 · ADR-0144)
+### 🔴 캡션은 **질문 한 줄**이다 — 세 단계다 (ADR-0162 · ADR-0144)
 
 캡션이 질문뿐이면 **그 줄이 곧 캡션**이다. 지어내지 않고 **맘카페에서 가져온다.**
 순서를 건너뛰면 게이트 Q1 이 반려한다(근거 파일과 캡션이 갈리기 때문).
@@ -1049,7 +1049,7 @@ python3 scripts/make-caption.py     output/drafts/{slug}
 | `reel.mp4` | 자막 박힌 완성본 | 그대로 올릴 수 있다 |
 | `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
-| `caption.txt` | 게시 캡션 | 🔴 **첫 줄이 질문 한 줄**이다 (ADR-0157) |
+| `caption.txt` | 게시 캡션 | 🔴 **첫 줄이 질문 한 줄**이다 (ADR-0162) |
 | `caption-question.json` | 착지 질문 후보 + 채택 근거 | 🔴 후보 하나를 **해요체 한 줄로 다듬어** `--adopt <번호> --line "<그 줄>"` 로 기록한다. `make-caption.py` 가 이 줄을 캡션에 깐다 (ADR-0144) |
 | ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. **파일이 없는 것이 정상**이고 생성기도 안 만든다 |
 
@@ -1059,7 +1059,7 @@ python3 scripts/make-caption.py     output/drafts/{slug}
 캡션이 「무슨 말인지」를 전하는 **유일한 문자 통로**다.
 🔴 그런데 인스타는 «더 보기» 위에 **두 줄**만 보여준다 — 그래서 v4 는 그 자리에
 **질문**을 놓는다. v3 는 거기에 장면 고백을 세우고 질문을 네 번째 덩어리에 뒀고,
-첫 편이 **조회 N · 댓글 N · 팔로우 N** 이었다 (ADR-0157).
+첫 편이 **조회 N · 댓글 N · 팔로우 N** 이었다 (ADR-0162).
 
 ## Phase 6-9: 🔴 게시 전 점검 — **인계 전 한 명령** (2026-08-18 신설)
 
