@@ -1221,6 +1221,8 @@ def check(folder, lang=None):
     fmt = meta.get("format")
     drama = fmt in ("F1", "F2")
 
+    # 🔴 연구 컷 목록 — S9 의 «착지만 처방 허용»과 S73 의 «두 컷에 걸친 문장»이 같이 쓴다
+    _rc_all = [c for c in cuts if c.get("rcard") and not c.get("rpeek")]
     # ── S9. 설교 금지 ── 해설형의 유일한 위험이 이것이다 (C-4). **F1·F2 에만 적용된다.**
     if drama:
         for c in cuts:
@@ -1250,6 +1252,17 @@ def check(folder, lang=None):
                 #    **사람이 승인 자리에서 본다.**
                 _bad = (PREACH_WORDS if (c.get("rcard") or meta.get("speaker") == "parent")
                         else PREACH_WORDS + NOT_MILLI)
+                # 🔴 **착지(마지막 연구 컷)는 처방해도 된다** (2026-09-03 · ADR-0211).
+                #    위 문단은 「선생님은 가르치지 않고 보여준다」로 PREACH 를 일부러 안
+                #    면제했다. 그런데 사용자 지침 1항이 연구 **3/3** 을 «앞의 근거를 바탕으로
+                #    부모가 해줄 수 있는 확신/메시지 결론»으로 못박았다 — **처방이 그 칸의
+                #    정의**다. 규칙과 정의가 정면으로 다르면 나중 것이 이긴다(ADR-0211 표).
+                #    🔴 **마지막 한 컷만** 연다. 1/3(절차·원인)·2/3(아이 심리)에서 훈계가
+                #    나오면 그건 여전히 틀린 것이고, 거기선 이 목록이 그대로 산다.
+                #    🔴 `…세요`(PREACH_END · 2인칭 명령)는 **안 연다** — 지침의 3/3 예시가
+                #    「~해 준답니다」 꼴이지 「~하세요」가 아니다.
+                if c.get("rcard") and _rc_all and c is _rc_all[-1]:
+                    _bad = tuple(w for w in _bad if w not in PREACH_WORDS)
                 for w in _bad:
                     if w in t:
                         err.append(f"{where}: {t!r} 에 {w!r} — 밀리의 목소리가 아니라 **훈계**다. "
@@ -1698,7 +1711,14 @@ def check(folder, lang=None):
                         f"아니라 라벨이 된다 (ADR-0180). "
                         f"예: 「…조사해보니」 / 「…시간이 걸려요」")
             # ② 마지막 줄은 닫는다
-            if not _CLOSE_RE.search(_vo[-1]):
+            # 🔴 **두 컷에 걸친 한 문장은 연다** (2026-09-03 · ADR-0211). 사용자가 1/3→2/3
+            #    대비를 한 문장으로 쓰는 일이 있다: 「…아무 문제 없지만,」 / 「한창 몰입
+            #    중일 때 끼어들면…」. 컷 안에서 걸치는 것(위 ①)과 **같은 장치**가 컷을
+            #    건너뛴 것뿐이다. 판정은 좁게 한다 — **쉼표로 끝나고 뒤에 연구 컷이 더
+            #    있을 때만**. 마지막 연구 컷은 그대로 닫아야 한다(착지라서).
+            _spans = (str(_vo[-1]).rstrip().endswith(",")
+                      and _rc_all and c is not _rc_all[-1])
+            if not _spans and not _CLOSE_RE.search(_vo[-1]):
                 err.append(
                     f"S73 컷{n} 마지막 자막이 **안 닫혔다** — 「{_vo[-1]}」. "
                     f"걸친 문장은 마지막 줄에서 해요체로 끝난다 (ADR-0180)")
