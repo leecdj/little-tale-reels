@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-27
 topic: reel
 supersedes: 0058, 0155, 0007 (§1 화풍=플랫 단일 조항만), 0050 («전면 3D» 단일 화풍 조항만)
-superseded-by: 0118 (부분 — 화풍 3종 사전을 4종으로)
+superseded-by: 0118 (부분 — 화풍 3종 사전을 4종으로), 0161 (D5 — 대상 소멸)
 ---
 
 # ADR-0116: 화풍은 사전에서 부르고, 안 부르면 룰렛이 정한다 — 그리고 «한 장»은 «한 편»이 됐다
@@ -38,7 +38,7 @@ paint(그림책 채색·2026-08-26). 없던 것은 셋: ①부를 이름(사전)
 | **D2** | **미지정 시 룰렛** — `scripts/pick-cast.py <슬러그>`: md5 해시로 3종 중 택1, **직전 편과 같으면 한 칸 민다.** 난수가 아니라 해시라 재현 가능(레포 규율 — 워크플로 재현성). 결과는 `meta.cast` 로 동결 | `scripts/pick-cast.py` |
 | **D3** | **명시 강제** — 신설일(2026-08-28) 이후 편은 `meta.cast ∈ {2d,3d,paint}` 필수. 기계: **S69 가 아니라 S70** (소급 없음 — 재고 미기재는 그 시절 기본의 기록) | `check-storyboard.py` S70 |
 | **D4** | **밀리 정체성 > 화풍** — 어느 화풍이든 같은 캐릭터 시트에서 파생한다. 화풍별 CTA 에셋은 `use-cta.sh` 의 `R{n}-{cast}.png` 체계 그대로 | DESIGN-STANDARD §6 |
-| **D5** | **«매일 밤 한 장» → «매일 밤 한 편»** — 계약은 `PROMISE_HISTORY` 에 날짜 행 추가(2026-08-28~)라 옛 편·픽스처는 그대로 통과. 작가 쪽(make-caption.py·REEL-CTA-VARIANTS R1~R4·CAPTION-COMMENT 서명 예시)은 새 문구로 교체 | check-storyboard · make-caption · docs |
+| **D5** ⛔ | **사문화 — 대상 소멸** (2026-09-01 · [ADR-0161](0161-cta-promise-is-an-identity-declaration.md): 정기성 문구 자체가 폐기돼 낱말을 바꿀 자리가 없어졌다). 아래는 이력이다 — **«매일 밤 한 장» → «매일 밤 한 편»** — 계약은 `PROMISE_HISTORY` 에 날짜 행 추가(2026-08-28~)라 옛 편·픽스처는 그대로 통과. 작가 쪽(make-caption.py·REEL-CTA-VARIANTS R1~R4·CAPTION-COMMENT 서명 예시)은 새 문구로 교체 | check-storyboard · make-caption · docs |
 
 ## 하지 않는 것
 

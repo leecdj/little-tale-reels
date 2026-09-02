@@ -743,7 +743,8 @@ PY
 echo
 if [ "$FAIL" = 0 ]; then
   echo "✅ 게시 전 점검 통과 — 👤 board.png·faces/ 를 **눈으로 본 뒤** 인계하세요"
-  echo "   ./scripts/confirm.sh $DIR          # Buffer 연결 뒤 (ADR-0029)"
+  echo "   AT=\$(python3 scripts/next-slot.py --kind reel)          # 슬롯 계산 (ADR-0029)"
+  echo "   ./scripts/publish-buffer.sh $DIR --at \"\$AT\"          # Buffer 큐 적재"
   echo "   ./scripts/send-telegram.sh $DIR --stage queued   # 그 전까지는 이쪽"
 else
   echo "❌ 게시 전 점검 실패 — 위 ❌ 를 먼저 고치세요"

@@ -126,6 +126,19 @@ done
 echo "── 닫힌형 착지는 Q2 경고를 받는다 (warn — 사람 원고를 막지 않는다)"
 # 🔴 Q2 는 «뜻»을 재는 자라 `warn` 이다(스펙 §8-2). 그래서 실패로는 안 잡히고 —
 #    이 단언이 없으면 Q2 가 통째로 사라져도 시험이 초록불이다(CLAUDE.md §9).
+# 🔴 v5 로 올린다 — 09-02 이후 날짜로 **복사한** 픽스처는 부름표(Q4)와 새 팔로우 문구를
+#    받아야 한다. 원본은 09-01 이라 옛 규격이 맞고, 복사본만 날짜가 미래로 간다.
+#    (이 함수가 없으면 «검사기가 틀렸다»로 읽히는데 실은 픽스처가 낡은 것이다 — K19 의 모양)
+v5() { python3 - "$1" <<'PY5'
+import io, os, sys
+cap = os.path.join(sys.argv[1], "caption.txt")
+t = io.open(cap, encoding="utf-8").read()
+t = t.replace("내일 밤 편이 궁금하면 팔로우해 두세요.", "다음 편이 궁금하면 팔로우해 두세요.")
+if not t.lstrip().startswith("[같이 이야기해요"):
+    t = "[같이 이야기해요 \U0001F4AC]\n" + t.lstrip()
+io.open(cap, "w", encoding="utf-8").write(t)
+PY5
+}
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-닫힌형착지"
 CLOSED="부모님들은 아이가 글자를 못 읽을 때 그냥 두시나요? 🥹"
 python3 - "$TMP/2026-09-04-닫힌형착지" "$CLOSED" <<'PY'
@@ -140,6 +153,7 @@ j = json.load(open(p, encoding="utf-8"))
 j["chosen"]["line"] = closed
 json.dump(j, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
+v5 "$TMP/2026-09-04-닫힌형착지"
 run pass "Q2 착지 질문이 열린형이 아니다" "$TMP/2026-09-04-닫힌형착지"
 
 echo "── 열린형 표지·착지 질문 자는 한 곳에 있다 (전체 리뷰 I2·I9·이월 #12)"
@@ -235,15 +249,120 @@ D="$(mkc 2026-08-16-옛편무태그 '부모님들은 먼저 달래시나요, 다
 run fail "B7 첫 댓글에 해시태그 4개" \
   "$(mkc 2026-08-26-새편태그 "$OLDQ")"
 # 캡션 쪽 — ADR-0031 이후 편은 해시태그가 캡션 맨 끝 3~5개다. 모자라면 잡는다.
-cp -R "$FIX/pass-고백캡션" "$TMP/2026-09-05-캡션태그부족"
+# 🔴 v4 표본에서 깎는다 — 옛 v3 표본을 «2026-09-0x» 이름으로 복사하면 A2 상한까지
+#    같이 떨어져서 «무엇을 재는 검사인지»가 흐려진다 (2026-09-01 · ADR-0157).
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-05-캡션태그부족"
 python3 - "$TMP/2026-09-05-캡션태그부족/caption.txt" <<'PY'
 import sys
 p = sys.argv[1]
 t = open(p, encoding="utf-8").read().replace(
-    "#부부육아 #결혼생활 #육아동지 #부모마음", "#부부육아 #결혼생활")
+    "#육아 #한글떼기 #문해력 #그림책 #리틀테일", "#육아 #한글떼기")
 open(p, "w", encoding="utf-8").write(t)
 PY
 run fail "B7 캡션 해시태그가 2개" "$TMP/2026-09-05-캡션태그부족"
+
+# ── 🔴 v4 · 캡션은 질문 한 줄이다 (2026-09-01 · ADR-0157) ─────────────────────
+#    실측이 뒤집었다 — 첫 v3 편이 조회 N · 댓글 N · 팔로우 N. 인스타는 «더 보기» 위에
+#    두 줄만 보여주는데 v3 골격은 질문이 **네 번째 덩어리**였다. 그래서 A2 의 하한(덩어리
+#    2개 이상)이 v4 에서는 **상한**으로 뒤집힌다.
+echo "── v4 훅부는 질문 한 줄이다 (ADR-0157 · V4_DATE 2026-09-01)"
+# 🔴 v4 골격이 나머지 규칙(A3·A6·A8·A9·B7·Q1~Q3)을 **전부** 통과하는지는 위
+#    «착지 질문 근거» 절의 `2026-09-01-pass-*` 표본이 이미 재고 있다 — 그 표본들이
+#    ADR-0157 로 v4 골격(질문 한 줄 + 서명 블록)으로 다시 쓰였기 때문이다.
+#    여기서는 **상한이 실제로 걸리는가**만 격리해서 본다.
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-06-v4인데두덩어리"
+python3 - "$TMP/2026-09-06-v4인데두덩어리/caption.txt" <<'PY'
+import sys
+p = sys.argv[1]
+t = open(p, encoding="utf-8").read()
+# 질문 앞에 v3 시절의 «장면 고백» 한 덩어리를 되살린다 — 이모지는 안 붙인다
+# (한 표본이 여러 이유로 떨어지면 무엇을 재는 검사인지 흐려진다).
+open(p, "w", encoding="utf-8").write(
+    "어젯밤에 아이가 그림책을 펴더니 글자는 건너뛰고 그림만 짚었어요.\n\n" + t)
+PY
+run fail "A2 캡션 훅부가 2덩어리" "$TMP/2026-09-06-v4인데두덩어리"
+# 🔴 **양방향** — 옛 편에서는 하한이 그대로 살아 있어야 한다. 이 단언이 없으면 v4 분기가
+#    옛 시대까지 삼켜도(즉 A2 가 통째로 사라져도) 시험이 초록불이다 (CLAUDE.md §9).
+run fail "A2 캡션 훅부가 1덩어리" "$FIX/fail-고백이없다"
+
+echo "── v4 는 캡션 연구 문단(A7·R1)을 요구하지 않는다 (ADR-0157 이 ADR-0093 §1 을 갈음)"
+# 🔴 A2 상한과 A7 강제를 같이 켜 두면 v4 편은 **어느 쪽으로도 통과할 수 없다** —
+#    연구를 넣으면 덩어리가 둘이 되고, 안 넣으면 A7 이 떨어진다.
+A7OUT="$(python3 scripts/check-comment.py "$FIX/2026-09-01-pass-질문근거있음" 2>&1)"
+[ "$(printf '%s' "$A7OUT" | grep -c 'A7')" = 0 ] \
+  && ok "v4 편은 연구 문단이 없어도 A7 이 안 뜬다" \
+  || { ng "v4 편에 A7 이 떴다 — 갈음이 안 걸렸다"; printf '%s\n' "$A7OUT" | sed 's/^/      /'; }
+# 🔴 **양방향** — 옛 편에서는 A7 이 그대로 살아 있어야 한다. 갈음은 날짜로 가른 것이지
+#    규칙을 지운 게 아니다(소급 면제는 «면제지 강제가 아니다»와 같은 계열).
+cp -R "$FIX/pass-고백캡션" "$TMP/옛편-연구없음"
+python3 - "$TMP/옛편-연구없음/caption.txt" <<'PY'
+import re, sys
+p = sys.argv[1]
+t = open(p, encoding="utf-8").read()
+# 연구 문단 한 덩어리만 들어낸다 — 나머지(장면·실토·질문·서명)는 규격 그대로다
+t = re.sub(r"부부에게 2주 동안.*?\(Laurenceau 외, JPSP, 1998\)\n\n", "", t, flags=re.S)
+open(p, "w", encoding="utf-8").write(t)
+PY
+run fail "A7 연구 한 문단이 없다" "$TMP/옛편-연구없음"
+
+# 🔴 **R1 도 같이 갈음해야 한다.** A7 과 R1 은 같은 지시(「캡션에 무조건 연구」)를 두
+#    세션이 따로 구현한 자리다(check-comment.py `main()` 주석). A7 만 풀고 R1 을 두면
+#    v4 편이 **옆문으로** 반려되고, 고친 사람은 A7 만 보고 있어서 원인을 못 찾는다.
+echo "── R1(연구 컷 없는 편은 캡션이 진다)도 v4 에서 갈음된다"
+mkr1() { # mkr1 <폴더이름> — 연구 컷 없는 대본 + 연구 없는 v4 캡션
+  local d="$TMP/$1"; mkdir -p "$d"
+  cp "$FIX/2026-09-01-pass-질문근거있음/caption.txt" "$d/caption.txt"
+  cp "$FIX/2026-09-01-pass-질문근거있음/caption-question.json" "$d/caption-question.json"
+  printf '{"meta":{},"cuts":[{"n":0}]}\n' > "$d/storyboard.json"
+  echo "$d"
+}
+D="$(mkr1 2026-09-07-v4-연구컷없음)"
+[ "$(python3 scripts/check-comment.py "$D" 2>&1 | grep -c 'R1')" = 0 ] \
+  && ok "v4 편은 연구 컷도 캡션 연구도 없어도 R1 이 안 뜬다" \
+  || ng "v4 편에 R1 이 떴다 — A7 만 갈음하고 R1 을 놔뒀다"
+# 양방향 — 옛 편(V4_DATE 이전)에서는 R1 이 그대로 산다.
+D="$(mkr1 2026-08-31-옛편-연구컷없음)"
+[ "$(python3 scripts/check-comment.py "$D" 2>&1 | grep -c 'R1 연구 컷이 없는 편인데')" = 1 ] \
+  && ok "옛 편은 R1 이 그대로 산다 (갈음은 날짜로 가른 것이다)" \
+  || ng "옛 편에서 R1 이 사라졌다 — 갈음이 시대를 넘어 샜다"
+
+echo "── v4 이모지는 «문단 끝에 하나»가 곧 상한이다 (warn · ADR-0157)"
+# 🔴 ADR-0113 의 «고백부 3~4개»는 고백부가 문단 넷이던 시절 값이다. v4 훅부는 문단
+#    하나라 그 규격을 그대로 두면 v4 편이 **전부** «이모지 부족»으로 반려된다 —
+#    규칙이 «실패»가 아니라 **엉뚱한 것을 실패시키는** 자리다.
+# ① 제일 큰 위험 — v4 편은 이모지가 **0개여도** 통과해야 한다. 사용자가 확정한 골격
+#    자체에 이모지가 없다(「부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?」).
+v4emo() { # v4emo <폴더이름> <질문 꼬리> — 질문 줄과 근거 파일을 함께 바꾼다
+  local d="$TMP/$1"; rm -rf "$d"; cp -R "$FIX/2026-09-01-pass-질문근거있음" "$d"
+  TAIL="$2" python3 - "$d" <<'PY'
+import json, os, sys
+d, tail = sys.argv[1], os.environ["TAIL"]
+old = "부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요? 🥹"
+new = ("부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?" + tail).rstrip()
+p = os.path.join(d, "caption.txt")
+# 🔴 반드시 **먼저 읽고** 쓴다 — `open(p,"w").write(open(p).read())` 는 바깥 open 이
+#    먼저 평가돼 파일을 비우고, 안쪽 read 가 빈 문자열을 돌려준다.
+t = open(p, encoding="utf-8").read()
+open(p, "w", encoding="utf-8").write(t.replace(old, new))
+j = os.path.join(d, "caption-question.json")
+o = json.load(open(j, encoding="utf-8")); o["chosen"]["line"] = new
+json.dump(o, open(j, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+  echo "$d"
+}
+_E8="$(v4emo 2026-09-08-이모지없음 '')"; v5 "$_E8"
+run pass - "$_E8"
+# ② 상한 초과는 **경고지 실패가 아니다** — 이모지 개수는 구조를 지지 않는다.
+#    🔴 «실패가 아니다»를 rc 로만 재면 안 된다. 규칙이 통째로 사라져도 rc 는 0이다.
+#    경고가 **실제로 떴는지**까지 본다 (CLAUDE.md §9 «조용히 죽는 게이트»).
+EOUT="$(python3 scripts/check-comment.py "$(v4emo 2026-09-09-이모지둘 ' 🥹🤍')" 2>&1)"
+if [ "$(printf '%s' "$EOUT" | grep -c '⚠️.*이모지가 훅부에 2개')" = 1 ] \
+   && [ "$(printf '%s' "$EOUT" | grep -c '· caption · 이모지')" = 0 ]; then
+  ok "v4 이모지 상한 초과는 경고로만 뜬다 (양방향 — 경고가 실제로 뜬다)"
+else
+  ng "v4 이모지 규칙이 죽었거나 실패로 잡혔다"; printf '%s\n' "$EOUT" | sed 's/^/      /'
+fi
+# 양방향 — 옛 편에서는 이모지 0개가 그대로 실패다 (`fail-이모지부족` 이 그 자리다).
 
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]

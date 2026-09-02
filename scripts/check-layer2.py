@@ -59,7 +59,32 @@ NOTE_MIN = 8
 
 
 def cut_names(folder):
-    """장면 그림에서 컷 이름을 뽑는다 — 시작 그림(`-a`)은 끝 그림과 한 쌍이라 따로 안 센다."""
+    """검수해야 할 컷 이름 — **대본이 진실이다.**
+
+    🔴 옛 판은 `scenes/cut*.png` 를 **디스크에서** 읽었다. 그러면 «그 순간 파일이 있는 컷»만
+       표에 오른다 — 재굽기 중이라 `_reject/` 로 옮겨 둔 컷은 **조용히 빠지고**, 그 표를
+       채우면 게이트가 「층 2 검수 완료」를 찍는다. 실측(2026-09-02 · 미워): `--init` 을
+       컷3·4 재굽기 도중에 돌려 **6컷 중 4컷짜리 표**가 나왔고, 그대로 채웠으면 두 컷을
+       아무도 안 보고 통과했다. 빠진 쪽이 하필 이 편의 페이오프(컷4)였다.
+       CLAUDE.md §9 «안 터지고 조용히 틀리는» 자리다 — 실패가 아니라 **적게 세는** 것이다.
+    👉 대본의 장면 컷(연구·도려낸 컷 제외)을 세고, 그림이 없으면 **빼지 않고 알린다.**
+       (없는 그림은 아래 `missing_sheet`·`deferred` 갈래가 이미 다룬다)
+    """
+    sb = os.path.join(folder, "storyboard.json")
+    if os.path.exists(sb):
+        try:
+            d = json.load(open(sb, encoding="utf-8"))
+            out = [f"cut{c.get('n')}" for c in (d.get("cuts") or [])
+                   if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
+            if out:
+                gone = [n for n in out
+                        if not os.path.exists(os.path.join(folder, "scenes", f"{n}.png"))]
+                if gone:
+                    print("   🔺 그림이 아직 없는 컷도 표에 넣는다: %s — 굽는 중이면 "
+                          "구운 뒤 채운다(빼면 «검수 완료»가 거짓이 된다)" % ", ".join(gone))
+                return out
+        except Exception as e:
+            print(f"   🔺 storyboard.json 을 못 읽어 디스크로 떨어진다 — {e}")
     out = []
     for p in sorted(glob.glob(os.path.join(folder, "scenes", "cut*.png"))):
         n = os.path.basename(p)[:-4]

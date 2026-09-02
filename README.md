@@ -12,7 +12,7 @@ Finder에서 열기: `open ~/dev/little-tale-marketing`
 | **[docs/USER-TASKS.md](docs/USER-TASKS.md)** | 👤 **내가 할 일만 모아둔 곳.** 막히면 여기만 보면 된다 |
 | **[docs/BLUEPRINT.md](docs/BLUEPRINT.md)** | 🧬 **시스템 설계도 + 다른 주제로 복제하는 가이드** |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | 뭐라고 말하면 뭐가 도는지 (사용법) |
-| [docs/SETUP-ROADMAP.md](docs/SETUP-ROADMAP.md) | 완전 자동화까지 전체 체크리스트 |
+| [docs/AUTOMATION.md](docs/AUTOMATION.md) | 무엇이 자동이고 무엇이 사람 몫인지 (SETUP-ROADMAP 은 2026-09-01 [아카이브](docs/history/SETUP-ROADMAP.md)) |
 | [docs/PHONE-APPROVAL.md](docs/PHONE-APPROVAL.md) | 폰으로 승인하기 (텔레그램 설정) |
 
 ## 📦 결과물 (실제 만들어진 카드뉴스)
@@ -33,7 +33,7 @@ Finder에서 열기: `open ~/dev/little-tale-marketing`
 | [docs/RECIPES.md](docs/RECIPES.md) | 흐름 레시피 6종 (매번 다르게 생기는 이유) |
 | [docs/TOPICS.md](docs/TOPICS.md) | 주제 지도 6기둥 × 서브토픽 30여 개 |
 | [docs/FUNNEL.md](docs/FUNNEL.md) | 퍼널 · CTA 정책 (팔로우를 만드는 법) |
-| [docs/ACCOUNTS.md](docs/ACCOUNTS.md) | 계정 정체성 "매일 밤 한 장, 리틀테일" |
+| [docs/ACCOUNTS.md](docs/ACCOUNTS.md) | 계정 상태·핸들·정체성 (정기성 약속 문구의 정본은 `check-storyboard.py` `PROMISE_HISTORY`) |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | 벤치마크 계정 티어 (국내+미국) |
 | [docs/REEL.md](docs/REEL.md) | **릴스 제작 스펙** — 구조·훅·CTA·레시피 |
 | [docs/REEL-SCRIPT.md](docs/REEL-SCRIPT.md) | **초 단위 스크립트 포맷** — 화풍·자막·피드 조화 |

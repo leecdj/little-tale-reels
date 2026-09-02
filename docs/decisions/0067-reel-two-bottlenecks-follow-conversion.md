@@ -4,7 +4,7 @@ status: proposed
 date: 2026-08-25
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0161 (D2 — promise 칸 처방 미결 종결)
 ---
 
 # ADR-0067: 팔로우는 «두 병목의 곱»이다 — 첫 실측 7편이 정한 개편 순서
@@ -39,7 +39,7 @@ superseded-by:
 | # | 결정 | 병목 | 어디에 |
 |---|---|---|---|
 | **D1** | **게이트 ①에 «음소거 1.5초» 판정을 넣는다** — 훅 컷 첫 1.5초 프레임 3장을 승인 요청에 첨부하고, 소리·맥락 없이 «잡히는가»를 사람이 판정한다. 제작비 0(완성 mp4 에서 추출) | C-9 | [REEL-GRAMMAR §2](../REEL-GRAMMAR.md) |
-| **D2** | **연재 고리를 릴스 한정 해제한다** — [HOOKS §6](../HOOKS.md) 이 «발행 리듬 미확립»을 이유로 #5 를 보류했는데, 그 전제가 소멸했다(8월 게시 7편). 형태: ①시리즈명 고정(사용자 확정 필요 — 아래 Open) ②CTA `promise` 칸을 «정기성 일반문»에서 **«다음 편 구체 예고»**로 교체([ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) 부분 개정) ③캡션에 시리즈 표기. `SCORECARD` 신규 줄 없이 **`T7` 배선 확장**으로 잰다(상한 12 유지) | C-11 | REEL-GRAMMAR §4 · CAPTION-COMMENT |
+| **D2** ✅ | **② 는 닫혔다 — 채택도 기각도 아닌 제3의 길** (2026-09-01 · [ADR-0161](0161-cta-promise-is-an-identity-declaration.md): promise 는 «다음 편 예고»가 아니라 **«정체성 선언»**이 됐다. 진단은 같았고 처방만 갈렸다. ①시리즈명·③캡션 표기는 **여전히 미결**). 아래는 원문이다 — **연재 고리를 릴스 한정 해제한다** — [HOOKS §6](../HOOKS.md) 이 «발행 리듬 미확립»을 이유로 #5 를 보류했는데, 그 전제가 소멸했다(8월 게시 7편). 형태: ①시리즈명 고정(사용자 확정 필요 — 아래 Open) ②CTA `promise` 칸을 «정기성 일반문»에서 **«다음 편 구체 예고»**로 교체([ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) 부분 개정) ③캡션에 시리즈 표기. `SCORECARD` 신규 줄 없이 **`T7` 배선 확장**으로 잰다(상한 12 유지) | C-11 | REEL-GRAMMAR §4 · CAPTION-COMMENT |
 | **D3** | **캡션에 낮은 부담 팔로우 요청 한 줄을 넣는다** — 정기성 문단에 «다음 편» 프레이밍으로. 본문(자막)에는 넣지 않는다(절대룰 2 보존). CTA 는 여전히 최대 2개(팔로우 + 제품 소프트) | C-10 | [CAPTION-COMMENT §3](../CAPTION-COMMENT.md) |
 
 > 🔴 **D3 는 2026-08-27 에 기계를 받았다** ([ADR-0113](0113-caption-reads-as-told-not-transcribed.md) 커밋).

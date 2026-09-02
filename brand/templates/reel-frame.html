@@ -52,7 +52,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const ttl = buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
-     일도 안 일어난다(CSS 기본 16.1cqw = 399px). 상한 23.7cqw — 그 위는 그림을 덮는다. */
+     일도 안 일어난다 — **CSS 기본은 23.7cqw = 481px** 이고 그게 곧 상한이다
+     (그 위는 그림을 덮는다). 🔴 여기 적혀 있던 「기본 16.1cqw = 399px」는 커밋 02cb295 가
+     기본값을 올릴 때 안 따라온 낡은 문장이었다 — 2026-09-01 · ADR-0153 에서 481 로
+     정합했다(`check-render.py TTL_BAND_BOTTOM` · `scene-prompt.py` 정수리 창 28.2%). */
   if (m.ttlBand) {
     document.getElementById("stage").style.setProperty(
       "--ttl-pad", parseFloat(m.ttlBand) + "cqw");
@@ -417,8 +420,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        그전까지 이 셋(`free`·`band`·기본 세로중앙)은 **편이 골라야 하는 것**이었고, 그래서
        위험한물건 편에만 있고 다음 편은 안 따라왔다. 정본이 정해졌으므로 기본값으로 올린다:
          · 스타일 free — 불투명 띠 없음. 장면이 온전히 보이고 글자 뒤에만 국부 그라디언트
-         · 제목 자리 63% — 실측(1080×1920)으로 잉크 y1075~1311, 프로필 그리드 1:1
-           (y420~1500) 안에 아래 여유 187px. 44% 는 주인공을 덮었고 73% 는 여유가 9px 였다
+         · 제목 자리 — 실측(1080×1920)으로 잉크 y1075~1311, 프로필 그리드 1:1
+           (y420~1500) 안에 아래 여유 187px. 더 위는 주인공을 덮었고 더 아래는 여유가 없었다
+           🔴 그때 이 값은 **63%** 였고 «제목 블록의 세로 중앙»을 뜻했다. 지금은
+              «첫 줄 윗변»이고 기본값은 **55.4%** 다 (2026-09-01 · ADR-0158) —
+              **잉크는 같은 자리(y1075~1313)** 다. 숫자만 바뀌었지 그림은 안 바뀌었다.
+              기본값은 여기가 아니라 `brand/reel-frame.css` 에만 있다(아래 `_topVar`)
          · 스크림 0 — 사진을 안 죽인다(사용자 「커버 사진 흐리게 하지마」)
          · 판 없음 — 커버는 «제목 하나»다(사용자 「제목 크게 딱 뛰게」)
        옛 모양이 필요한 편은 `coverStyle:"band"` 또는 `"center"` 를 **명시**한다. */
@@ -451,13 +458,22 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        `coverTitleScale` 로는 못 키운다(넘친다) — 남는 여유가 앞줄에만 있다. */
                    + (m.coverLeadScale === undefined ? "" :
                         `--cover-lead-scale:${parseFloat(m.coverLeadScale)};`);
+    /* 🔴 **기본값을 여기서 주입하지 않는다** (2026-09-01 · ADR-0158). 전에는
+       `m.coverTitleTop === undefined ? 63 : …` 라 **항상** 값이 들어갔고, 그래서 CSS 의
+       `var(--cover-ttl-top, …)` 폴백은 도달 불능이면서 **다른 값(44%)** 을 들고 있었다 —
+       «기본»이 두 곳에 두 값으로 적혀 있었다(2026-08-31 P1 감사 발견 #21).
+       편이 안 적으면 변수를 아예 안 넘긴다: 기본은 CSS 한 곳에만 산다. */
     if (m.coverStyle === undefined || m.coverStyle === "free") {
-      const _top = parseFloat(m.coverTitleTop === undefined ? 63 : m.coverTitleTop);
-      frames.push(`<div class="frame s covfree covttl" style="--cover-ttl-top:${_top}%;${_covVars}${_scrimVars}">
+      const _topVar = m.coverTitleTop === undefined ? ""
+                    : `--cover-ttl-top:${parseFloat(m.coverTitleTop)}%;`;
+      frames.push(`<div class="frame s covfree covttl" style="${_topVar}${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
         <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
       </div>`);
     } else if (m.coverStyle === "band") {
+      /* 🔴 여기 16.1 은 **커버 카드 한 장의 별도 손잡이**다 — 영상 본편 띠 계약(481px ·
+         ADR-0153)의 당사자가 아니다. 같이 올리면 커버 산출물이 말없이 바뀌므로, 커버 띠를
+         다시 잴 일이 생기면 그때 따로 정한다(ADR-0153 Alternatives). */
       const _pad = parseFloat(m.coverBandPad || m.ttlBand || 16.1);
       frames.push(`<div class="frame s covttl" style="--ttl-pad:${_pad}cqw;${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
@@ -516,6 +532,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        · 그리드를 훑는 사람 → thumbnailOffset 이 가리키는 그 0.4초 = 480px (제목이 온전하다)
      장면·자막·글자는 **완전히 같다**. 띠가 불투명이라 얹기만 하면 아래 띠를 덮는다
      (480 > 399 이므로 잔상이 안 남는다 — 이 부등호가 이 장치의 전제다).
+     🔴 위 숫자는 2026-08-26 당시 값이다. 지금 영상 띠는 **481px**(기본 23.7cqw ·
+     ADR-0153)이고 켜는 편의 썸네일 띠 표준은 **30cqw = 549px** 이라, 이 장치의 전제인
+     부등호(썸네일 > 영상)는 549 > 481 로 그대로 성립한다. `check-render.py` R11-15 가
+     그 부등호를 픽셀로 본다.
      🔴 별도 커버 카드(f-cover)와 다르다: 그건 «다른 그림»이고 이건 «같은 컷»이다.
      사용자가 커버를 뺀 이유가 «영상 진입이 커버로 시작하는 것»이었다. */
   const TTLBAND = Q.get("ttlband");
