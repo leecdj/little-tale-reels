@@ -105,9 +105,20 @@ def offsets(slots):
 
 def scene_cuts(sb):
     """클립을 굽는 컷만. 연구 컷(rcard)은 카드가 화면을 덮으므로 클립이 없다
-    (ADR-0043 · compose-reel-v2.sh:9). 착지·CTA 도 컷이 아니다."""
+    (ADR-0043 · compose-reel-v2.sh:9). 착지·CTA 도 컷이 아니다.
+
+    🔴 **`cuts[].still` 도 뺀다** (2026-09-02). 그 컷은 켄번즈(`stills-to-clips.sh`)로
+    같은 `clips/cut{n}.mp4` 자리를 채우므로 **크레딧을 안 산다**. 그런데 여기가 안 걸러서
+    두 가지가 조용히 틀리고 있었다:
+      · **견적이 부풀었다** — 정지로 편성한 컷까지 세서 35크레딧이라고 찍었다(실제 21).
+        사람이 «클립에 얼마 드나»를 읽는 유일한 자리가 이 표다.
+      · **`gen-clips.sh` 가 이 계획을 그대로 돈다** — `--cut` 을 하나씩 안 주면
+        정지로 정한 컷까지 굽는다. 편성이 파일에 적혀 있는데 기계가 안 본 것이다.
+    `check-clip-motion.py` 는 2026-09-01 에 이미 `still` 을 존중하게 고쳤는데(K77)
+    **계획 쪽은 안 고쳐져 있었다** — 한쪽만 아는 필드가 제일 위험하다(CLAUDE.md §9).
+    """
     return [c for c in (sb.get("cuts") or [])
-            if c.get("kind") == "scene" and not c.get("rcard")]
+            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("still")]
 
 
 def lines_of(cut):
