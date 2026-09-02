@@ -27,11 +27,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="https://api.buffer.com"
 
-DIR=""; AT=""; DRY=0; THUMB=""; CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
+DIR=""; AT=""; DRY=0; THUMB=""
+# 🔴 F1 (심판 재현, 2026-08-29): 채널 값을 언어 판정 전에 미리 안 채운다. 예전엔 여기서
+#    바로 `CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"` 로 채웠는데, 그러면 아래 en 가드의
+#    `${CHANNEL_ID:-${BUFFER_CHANNEL_ID_EN:-}}` 폴백이 «이미 안 비어 있어» 절대 안 뜬다
+#    — `BUFFER_CHANNEL_ID`(docs/AUTOMATION.md 가 한국 채널 고정용으로 안내하는 값,
+#    즉 실 .env 에 이미 들어있을 값)가 그대로 영문 편에 새 버린다. `--channel` 만
+#    별도 변수(CHANNEL_FLAG)로 받아두고, 실제 CHANNEL_ID 는 언어를 정한 뒤
+#    "언어에 맞는 출처"에서만 채운다(아래 «채널 출처 구분» 절).
+CHANNEL_FLAG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --at) AT="${2:?--at 에는 ISO8601 UTC 가 필요합니다 (예: 2026-08-19T10:00:00.000Z)}"; shift 2 ;;
-    --channel) CHANNEL_ID="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
+    --channel) CHANNEL_FLAG="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
     # 🔴 --thumb 는 **막혔다** (2026-08-26 00:1x 실측). 스키마에 VideoAssetInput.thumbnailUrl
     #    이 «있지만» createPost 가 거절한다: 「social networks do not accept custom video
     #    thumbnail images … set metadata.thumbnailOffset (IG·TikTok·Pinterest only)」.
@@ -47,6 +55,19 @@ done
 [ -n "$DIR" ] || { echo "❌ 폴더 경로가 필요합니다 (예: output/drafts/2026-08-16-미워)"; exit 1; }
 [ -d "$DIR" ] || { echo "❌ 폴더가 없습니다: $DIR"; exit 1; }
 
+# 🔴 F4 후속(심판 지적, 2026-08-29): `LT_FAKE_CHANNELS` 는 시험 전용 손잡이다 —
+#    실전(`--dry-run` 없음)에 켜져 있으면 실 채널 조회 대신 가짜 값을 쓰게 되는데,
+#    안내 한 줄만으로는 방어선이 못 된다(이 레포가 계속 밟은 «안 터지고 조용히
+#    틀리는 문»과 같은 모양이고, 하필 이 태스크가 그걸 막으려고 만든 것이다).
+#    그래서 조용히 무시하지 않고 **거절**한다 — 무시하면 사람이 시험한 줄 알고
+#    실전을 돌린 셈이 된다. R2·Buffer 어느 쪽에도 아직 네트워크가 안 닿은
+#    시점(.env 로드보다도 앞)에 걸어서, 이 거절이 항상 API 호출보다 먼저 난다.
+if [ "$DRY" -eq 0 ] && [ -n "${LT_FAKE_CHANNELS:-}" ]; then
+  echo "❌ 시험 전용 손잡이(LT_FAKE_CHANNELS)가 실전 실행에 켜져 있습니다."
+  echo "   → 셸에서 LT_FAKE_CHANNELS 를 unset 하거나 --dry-run 으로 돌리세요."
+  exit 1
+fi
+
 # .env 는 «비어 있는 값만» 채운다 — 셸에서 준 값이 이긴다.
 # (`set -a; . .env` 는 반대로 셸 값을 덮어써서 테스트·일회성 오버라이드가 불가능했다.
 #  upload-r2.py 의 load_env 도 os.environ 우선이라 둘의 우선순위가 같아진다.)
@@ -61,8 +82,68 @@ if [ -f "$ROOT/.env" ] && [ -z "${LT_IGNORE_ENV_FILE:-}" ]; then
   done < "$ROOT/.env"
 fi
 BUFFER_API_KEY="${BUFFER_API_KEY:-}"
-CHANNEL_ID="${CHANNEL_ID:-${BUFFER_CHANNEL_ID:-}}"
 THUMB_MS="${BUFFER_THUMBNAIL_MS:-0}"
+
+# ── 언어 가드 (2026-08-29 · F1 수정 2026-08-29) ─────────────────────────────
+# 🔴 언어는 폴더와 대본이 **둘 다** 말해야 한다. 하나만 보면 «영문 폴더에 든 한국어
+#    대본»을 못 잡는다. 그리고 못 잡으면 영문 편이 한국 계정 큐에 꽂히고 에러가 안 난다.
+# 🔴 `meta.lang` 오타(예: "kr")는 `_locale_loader.resolve()` 가 ValueError 를 던진다.
+#    생 파이썬 트레이스백 대신 이 스크립트 형식의 에러로 잡아 사람이 읽게 한다(F3).
+SB_LANG="$(python3 -c "
+import json,os,sys
+sys.path.insert(0,'$ROOT/scripts'); import _locale_loader as _locale
+p=os.path.join('$DIR','storyboard.json')
+try:
+    print(_locale.resolve(json.load(open(p,encoding='utf-8')).get('meta')) if os.path.exists(p) else 'ko')
+except ValueError as e:
+    print('ERR:' + str(e))
+")"
+case "$SB_LANG" in
+  ERR:*)
+    echo "❌ 대본 meta.lang 이 이상합니다 — ${SB_LANG#ERR:}"
+    echo "   meta.lang 은 ko 또는 en 이어야 합니다."
+    exit 1 ;;
+esac
+case "$DIR" in */output/en/*|output/en/*) DIR_LANG=en ;; *) DIR_LANG=ko ;; esac
+if [ "$SB_LANG" != "$DIR_LANG" ]; then
+  echo "❌ 언어가 어긋납니다 — 폴더=$DIR_LANG · 대본 meta.lang=$SB_LANG"
+  echo "   둘이 같아야 합니다. 대본을 고치거나 폴더를 옮기세요."
+  exit 1
+fi
+LANG_CODE="$SB_LANG"
+# 🔴 `source.json` 을 읽어 «어느 편의 영문판인가»를 사람이 보는 자리에 찍는다.
+#    T8 의 CONTRACTS 가 이 스크립트를 source.json 의 «읽는 쪽»으로 선언한다 — 실제로
+#    안 읽으면 그 계약이 거짓이 되고 check-harness 가 «죽은 산출물»로 잡는다.
+if [ -f "$DIR/source.json" ]; then
+  echo "  · 원본 $(python3 -c "import json;print(json.load(open('$DIR/source.json'))['ko_folder'])")"
+fi
+
+# ── 채널 출처 구분 (F1) ──────────────────────────────────────────────────────
+# 🔴 심판 재현: `BUFFER_CHANNEL_ID` 는 docs/AUTOMATION.md 가 «한국 채널 고정용»으로
+#    안내하는 값이다 — 즉 실 .env 에 이미 들어있을 값. 언어를 안 가리고 아무 채널
+#    변수나 집으면, 이 값이 그대로 영문 편에 새서 이 태스크가 막으려던 사고가 그대로
+#    난다. 그래서 채널은 **언어를 정한 뒤, 언어에 맞는 출처에서만** 채운다:
+#    · `--channel`(CHANNEL_FLAG) — 사람이 명시한 탈출구. 언어 무관 최우선.
+#    · en → `BUFFER_CHANNEL_ID_EN` 만. `BUFFER_CHANNEL_ID` 는 안 본다.
+#    · ko → `BUFFER_CHANNEL_ID` 만(지금까지 동작 그대로). `BUFFER_CHANNEL_ID_EN` 은
+#      안 본다 — 비어 있으면 아래 자동조회 블록이 그대로 이어받는다(회귀 0).
+if [ -n "$CHANNEL_FLAG" ]; then
+  CHANNEL_ID="$CHANNEL_FLAG"
+elif [ "$LANG_CODE" = "en" ]; then
+  CHANNEL_ID="${BUFFER_CHANNEL_ID_EN:-}"
+  if [ -z "$CHANNEL_ID" ]; then
+    echo "❌ 영문 편인데 BUFFER_CHANNEL_ID_EN 이 없습니다."
+    if [ -n "${BUFFER_CHANNEL_ID:-}" ]; then
+      echo "   BUFFER_CHANNEL_ID 는 한국 채널 고정용이라 영문 편에는 안 씁니다."
+    fi
+    echo "   🔴 자동조회로 폴백하지 않습니다 — 자동조회는 «첫 인스타 채널»을 집어서"
+    echo "      영문 편이 한국 계정 큐에 꽂히고 **에러가 안 납니다.**"
+    echo "   → .env 에 BUFFER_CHANNEL_ID_EN 을 넣거나 --channel 로 주세요."
+    exit 1
+  fi
+else
+  CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"
+fi
 
 if [ -z "$BUFFER_API_KEY" ] && [ "$DRY" -eq 0 ]; then
   cat <<'EOF'
@@ -165,24 +246,46 @@ gql_check() { # gql_check <응답> <어디서> — GraphQL 은 200 으로 실패
   [ -z "$msg" ] || { echo "❌ $2 실패: $msg"; exit 1; }
 }
 
-if [ -z "$CHANNEL_ID" ] && [ "$DRY" -eq 0 ]; then
-  ORG_RES="$(gql 'query GetOrganizations { account { organizations { id } } }')"
-  gql_check "$ORG_RES" "조직 조회"
-  ORG="$(printf '%s' "$ORG_RES" | jq -r '.data.account.organizations[0].id // empty')"
-  [ -n "$ORG" ] || { echo "❌ 조직을 못 찾았습니다: $ORG_RES"; exit 1; }
+# 🔴 F4 (심판 지적, 2026-08-29): 이 블록은 «ko 인데 채널 미지정»일 때만 돈다.
+#    F1 이 en 쪽 «첫 인스타 채널 폴백»을 막았는데, 여기 ko 쪽 자동조회도 똑같은
+#    거울상 사고를 안고 있었다 — 인스타 계정이 둘 이상이면 `[0]` 이 어느 쪽을
+#    집을지 모른다. 계정이 하나일 땐 모호하지 않았지만 **영문 계정을 붙이는
+#    순간** 그 «첫 번째»가 영문 계정일 수 있고, 그러면 한국 편이 영문 계정
+#    큐에 꽂혀도 에러가 안 난다(절대룰 7 — 모르면 추측하지 않는다).
+#    아래 `LT_FAKE_CHANNELS`(🧪 시험 전용) 는 값이 있을 때만 타고, 없으면
+#    실제 Buffer 조회로 간다 — 탈 때는 반드시 한 줄 찍어 사람이 알아보게 한다.
+if [ -z "$CHANNEL_ID" ] && [ "$LANG_CODE" = "ko" ] \
+   && { [ "$DRY" -eq 0 ] || [ -n "${LT_FAKE_CHANNELS:-}" ]; }; then
+  if [ -n "${LT_FAKE_CHANNELS:-}" ]; then
+    echo "  🧪 LT_FAKE_CHANNELS 로 채널 목록을 주입했습니다 (시험 전용 — 실제 조회 안 함)"
+    CH_RES="$(printf '{"data":{"channels":%s}}' "$LT_FAKE_CHANNELS")"
+  else
+    ORG_RES="$(gql 'query GetOrganizations { account { organizations { id } } }')"
+    gql_check "$ORG_RES" "조직 조회"
+    ORG="$(printf '%s' "$ORG_RES" | jq -r '.data.account.organizations[0].id // empty')"
+    [ -n "$ORG" ] || { echo "❌ 조직을 못 찾았습니다: $ORG_RES"; exit 1; }
 
-  CH_RES="$(gql "query GetChannels { channels(input: { organizationId: $(q "$ORG") }) { id name displayName service isQueuePaused } }")"
-  gql_check "$CH_RES" "채널 조회"
-  CHANNEL_ID="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][0].id // empty')"
-  if [ -z "$CHANNEL_ID" ]; then
+    CH_RES="$(gql "query GetChannels { channels(input: { organizationId: $(q "$ORG") }) { id name displayName service isQueuePaused } }")"
+    gql_check "$CH_RES" "채널 조회"
+  fi
+
+  IG_COUNT="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))] | length')"
+  if [ "$IG_COUNT" -eq 0 ]; then
     echo "❌ 인스타 채널을 못 찾았습니다. 연결된 채널:"
     printf '%s' "$CH_RES" | jq -r '.data.channels[]? | "  · \(.service) \(.displayName // .name) → \(.id)"'
     echo "   → .env 에 BUFFER_CHANNEL_ID 를 직접 넣거나 --channel 로 주세요."
     exit 1
+  elif [ "$IG_COUNT" -gt 1 ]; then
+    echo "❌ 인스타 채널이 ${IG_COUNT}개라 자동으로 못 고릅니다. 연결된 인스타 채널:"
+    printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][] | "  · \(.service) \(.displayName // .name) → \(.id)"'
+    echo "   → .env 에 BUFFER_CHANNEL_ID 를 못 박거나 --channel 로 주세요."
+    exit 1
   fi
+  CHANNEL_ID="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][0].id // empty')"
   echo "  ✓ 채널 $CHANNEL_ID"
 fi
 [ -n "$CHANNEL_ID" ] || CHANNEL_ID="DRY_RUN_CHANNEL"
+echo "  · 언어 $LANG_CODE · 채널 $CHANNEL_ID"
 
 # ── 4) createPost ──────────────────────────────────────────────────────────────
 MUTATION="mutation CreatePost {

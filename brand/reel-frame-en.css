@@ -1,0 +1,100 @@
+/* 영문 릴스 프레임 — reel-frame.css 뒤에 얹힌다. 한국어 규칙은 손대지 않는다.
+   🔴 `word-break: keep-all` 은 영어에서 **틀린 규칙**이다 — 한글은 낱말 중간을 안 끊는
+      규칙이지만 영어는 단어 «사이»에서 끊어야 한다. 안 풀면 긴 문장이 한 줄로 넘친다.
+   🔴 서체는 Quicksand — brand/tokens.css 에 이미 있는 브랜드 라틴이다. 새 폰트를
+      들이면 두 계정이 같은 브랜드로 안 읽힌다.
+
+   🔴 선택자는 brand/reel-frame.css 를 실측해서 골랐다 — 짐작하지 않았다. 그 파일에
+      `word-break:keep-all` 이 실제 선언(주석 제외)으로 박힌 자리는 15곳이고, 아래
+      선택자 목록이 그 15곳과 정확히 겹친다(자막 `.cap` · 제목 `.ttl`·`.frame.ov .t`·
+      `.frame.v .t`·`.frame.c .title` · 판 `.frame.k .blk .ln`·`.frame.k .q`·
+      `.frame.k .opts div`·`.rcard`(연구판)·`.rcard .st .sl`·`.rcard .rw .n`·
+      `.rcard .rw .m`·`.tease .tq`(예고판) · 착지 `.frame.c .promise`·`.frame.c .soft`).
+      `.lst li`(정보 리스트판)는 그 자리에 keep-all 선언은 없지만 자체 폰트가
+      `--font-kr`(한글 우선)이라 라틴이 Quicksand 로 곧장 읽히도록 같이 얹는다.
+
+   🔴 **`.evbadge` 를 T6 이 뒤늦게 넣었다** (2026-08-31 · 캘리브레이션 실측).
+      keep-all 스캔으로 목록을 만든 게 옳았지만, 그 스캔은 **구조적으로 `nowrap` 요소를
+      못 찾는다** — `.evbadge`(연구 배지 pill)는 `white-space:nowrap` 이라 keep-all 선언이
+      아예 없고, 폰트는 `var(--font-display)` = **"Jua", "Quicksand"** 순이다. Jua 에는
+      라틴 글리프가 있어서(소문자 평균 0.4802em) 영문 배지가 **조용히 Jua 로 그려졌다.**
+      한 프레임 안에 라틴 자면이 둘이 되고, 무엇보다 `BADGE_WIDTH_MAX` 를 그 상태로 재면
+      **한국어 서체로 잰 값이 영문 표에 박힌다** — 이 태스크가 막으려는 바로 그 사고다. */
+html[lang="en"] .cap,
+html[lang="en"] .ttl,
+html[lang="en"] .frame.ov .t,
+html[lang="en"] .frame.v .t,
+html[lang="en"] .frame.c .title,
+html[lang="en"] .frame.k .blk .ln,
+html[lang="en"] .frame.k .q,
+html[lang="en"] .frame.k .opts div,
+html[lang="en"] .rcard,
+html[lang="en"] .rcard .st .sl,
+html[lang="en"] .rcard .rw .n,
+html[lang="en"] .rcard .rw .m,
+html[lang="en"] .tease .tq,
+html[lang="en"] .frame.c .promise,
+html[lang="en"] .frame.c .soft,
+html[lang="en"] .lst li,
+html[lang="en"] .evbadge {
+  font-family: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+  letter-spacing: 0;
+}
+/* ── 연기 자막 글자 크기 — 영문만 7.4 → 5.6cqw (ADR-0159) ────────────────────────
+   🔴 **한 줄이 담는 «내용»을 맞추려고 줄인다.** 한국어 자막 한 줄은 평균 8.8단위인데
+      그게 한 절이다(「선생님께서 한마디 하셨는지」 12.7). 같은 절을 영어로 옮기면
+      «I guess her teacher said something,» 18.25단위 — 영어는 같은 내용에 폭이 **134%**
+      든다(실측: 같은 편 23줄 대응쌍). 7.4cqw 에서 영문 한 줄 예산은 10.2단위뿐이라
+      대응쌍 23줄 중 **6줄만** 들어갔고, 그래서 1호 영문 편 자막이 전부 3~4낱말
+      조각으로 나갔다(사용자 반려). 5.6cqw 면 예산이 13.4단위가 되어 **16/23** 이 든다.
+
+   🔴 **왜 5.6 인가 — «자면이 더는 제약이 아니게 되는 가장 큰 크기»다.**
+      자막 한 줄에는 상한이 둘이고 작은 쪽이 이긴다:
+        ① 템플릿 `brCap` — 가중 폭 **13.5** 를 넘으면 <br> 를 **직접 박는다**
+           (`brand/templates/reel-frame.html` · 한국어 상수 · 언어 구분 없음).
+           자면을 줄여도 이 선은 안 움직인다.
+        ② CSS 줄바꿈 — 상자 가용폭 859.7px ÷ 자면. 자면에 반비례한다.
+      7.4cqw 에서는 ②가 10.2 로 ①보다 낮아 **자면이 제약**이었다. 5.6cqw 에서 ②는
+      13.6 이 되어 ①(13.5)을 넘어선다 — 여기서부터는 템플릿만 제약이다.
+      5.7cqw 는 ②가 13.4 로 다시 ① 아래로 내려간다. 그래서 5.6 이 «가장 큰» 자리다.
+      실측(같은 계단 대본 · 5.6cqw): 가중 13.15 는 한 줄, **13.70 은 두 줄**인데
+      두 줄이 된 쪽의 글자 폭은 **428px** 뿐이었다 — 상자(906px)의 절반도 안 되는데
+      꺾였다. 꺾은 건 CSS 가 아니라 템플릿이다.
+
+   🔴 **더 줄여도 소용이 없고, 안전하지도 않다.** 소용이 없는 건 ①이 안 움직여서고,
+      안전하지 않은 건 `check-render.py` 의 `CAP_H_MAX`=145 가 **언어 공유**라서다
+      (두 줄 자막은 두 언어 다 막아야 한다). 실측: 5.6cqw 는 1줄 86px · 2줄 **167px**
+      (여유 22px) · 5.2cqw 는 157px(12px) · 5.1cqw 는 155px(10px — `CAP_TOL` 미만).
+      4.0cqw 면 2줄이 124px 라 **가드가 통째로 헛돈다.**
+
+   🔴 **연구(선생님) 자막은 2026-09-02 에 같이 내려왔다** (ADR-0160 — 아래 블록).
+      ADR-0159 때 미룬 이유(「5.6cqw 로 줄이면 두 줄이 `CAP_H_MAX_RC`=140 아래로 내려와
+      가드가 헛돈다」)는 **맞았다** — 실측으로 영문 두 줄이 120~148px 였다. 그래서 크기를
+      내리면서 그 상한을 **언어별로 갈랐다**(en 94). 미룬 판단이 틀린 게 아니라,
+      그 표면을 따로 재고 가드를 같이 옮기는 일이 남아 있었던 것이다.
+
+   🔴 **여기 숫자를 바꾸면 넷이 같이 움직인다**: `_locale_en.CAP_WIDTH_MAX`(다시 재라 —
+      `./scripts/calibrate-en-width.sh`) · `_locale_en.CAP_H1`·`CAP_BOTTOM`(픽셀 게이트) ·
+      캘리브레이션 스크립트의 눈금자(넓은 글자로 짜야 brCap 아래에서 상자까지 닿는다). */
+html[lang="en"] .frame.s:not(.rc) .cap { font-size: 5.6cqw; }
+
+/* ── 연구(선생님) 자막 글자 크기 — 영문만 7.4 → 5.6cqw (ADR-0159 「남는 것」의 정리) ──
+   🔴 **한 편 안에서 자막 두 종의 크기가 갈려 있었다.** ADR-0159 는 연기 자막만 5.6 으로
+      내리고 연구 자막은 7.4 로 뒀다. 그래서 같은 릴스에서 아이 대사는 작고 선생님 대사는
+      큰, 설명이 안 되는 상태가 됐다.
+   🔴 그리고 **실물이 깨졌다.** 1호 영문 편(친구가안놀아준대) 연구 컷의
+      「But when a child sits beside them and joins in,」(가중폭 24.05)이 7.4cqw 에서
+      **세 줄**로 앉아 연구 카드를 덮었다(실측 f-7-2: 카드·선생님 덩어리가 자막 두 줄과
+      한 덩어리로 붙어 y528~1520 · 남은 아래 조각은 폭 79px 뿐이었다).
+      그 상태에서 픽셀 게이트는 **한 줄로 읽고 통과시켰다** — «실패»가 아니라 헛돈 것이다.
+   🔴 왜 5.6 인가: 연기 자막과 **같은 값**이다. 한 편 안에서 자막 자면이 갈리지 않는 게
+      먼저고, 그 크기면 brCap 이 만든 두 반쪽(각 ≤13.5)이 CSS 한 줄에 들어간다
+      (연구 자막은 `.ci` 패딩이 없어 가용폭 907.2px 로 연기 자막보다 넓다 — 실측).
+
+   🔴 **여기 숫자를 바꾸면 넷이 같이 움직인다** (전부 `./scripts/calibrate-en-rc.sh` 로 다시 재라):
+      `_locale_en.CAP_H1_RC` · `_locale_en.CAP_H_MAX_RC` · `_locale_en.CAP_BOTTOM_RC` ·
+      연구 폭 상한(`check-storyboard` 의 `CAP_WIDTH_MAX × 2`). */
+html[lang="en"] .frame.rc .cap { font-size: 5.6cqw; }
