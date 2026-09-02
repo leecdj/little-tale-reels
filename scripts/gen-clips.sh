@@ -62,18 +62,30 @@ for n in $NS; do
 p=json.load(open(sys.argv[1])); n=int(sys.argv[2])
 print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
   A="$DIR/scenes/cut$n-a.png"; B="$DIR/scenes/cut$n.png"
-  [ -f "$A" ] || { echo "❌ 시작 그림 없음: $A" >&2; exit 1; }
   [ -f "$B" ] || { echo "❌ 끝 그림 없음: $B" >&2; exit 1; }
+  # 🔴 **시작 그림은 없어도 굽는다** (2026-09-02 사용자 확정).
+  #    전에는 없으면 하드 실패였다. 그런데 시작 그림이 «끝과 다른 방·다른 옷»으로 나와
+  #    두 번 연속 실패하는 컷이 나온다(삽질 방지 ②). 그때 선택지는 셋인데
+  #    — 또 굽기 / 컷 삭제 / 그대로 수용 — **넷째가 있었다: 끝 그림 하나로 굽기.**
+  #    Kling 은 `--start-image` 없이도 굽는다. 잃는 것은 «방향 통제»다:
+  #    시작을 안 주면 모델이 도입 자세를 스스로 정하므로 되감기·역방향이 날 수 있다.
+  #    👉 그래서 **조용히 넘어가지 않는다** — 무엇을 잃는지 매번 찍는다.
+  START_ARGS=(--start-image "$A")
+  if [ ! -f "$A" ]; then
+    START_ARGS=()
+    echo "  ⚠️  컷$n 시작 그림 없음 — 끝 그림 하나로 굽습니다(그림값 0원)." >&2
+    echo "     잃는 것: 동작 «방향» 통제. 되감기·역방향이 나오면 필름스트립으로 잘라 쓰세요(0원)." >&2
+  fi
   P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
   [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py)" >&2; exit 1; }
   if [ "$COST" = 1 ]; then
     printf "  컷%-2s (%s초) 견적: " "$n" "$SEC"
-    "$HF" generate cost kling3_0 --prompt "$P" --start-image "$A" --end-image "$B" \
+    "$HF" generate cost kling3_0 --prompt "$P" "${START_ARGS[@]}" --end-image "$B" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off 2>&1 | tail -1
     continue
   fi
   echo "▶ 컷$n 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
-  RES=$("$HF" generate create kling3_0 --prompt "$P" --start-image "$A" --end-image "$B" \
+  RES=$("$HF" generate create kling3_0 --prompt "$P" "${START_ARGS[@]}" --end-image "$B" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off \
         --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
     echo "❌ 컷$n 생성 실패"; echo "$RES" | tail -20; exit 1; }

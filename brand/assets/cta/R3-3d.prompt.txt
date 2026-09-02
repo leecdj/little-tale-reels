@@ -1,0 +1,8 @@
+다음 날 아침 식탁. 창으로 맑은 아침 빛이 들어 방이 환하다. 밀리가 식탁 앞 의자에 앉아 우유잔을 두 손으로 쥔 채 고개를 들어 엄마에게 무언가 묻고, 엄마는 식탁 옆에 몸을 기울여 **같은 눈높이**로 듣는다. 두 얼굴은 화면 중앙 높이(45% 선 부근)에 나란히 있고 머리 크기가 비슷하다. 🔴 어느 편에도 붙일 수 있는 **일반적인 장면**이다 — 특정 사건·소품을 그리지 않는다. 이 그림의 축은 «내일은 또 다른 걸 물어봐요»다: 어제 일이 아니라 **오늘 새로 생긴 질문**이 시작되는 아침이다.
+
+🔴 STYLE — this is a PHOTOREAL-LIT 3D CGI render in the Pixar/Disney feature-animation look, exactly like the reference images: soft subsurface-scattered skin, real volumetric morning light, shallow depth of field, physically plausible fabric. NOT flat 2D, NOT cel shading, NOT vector art, NO outlines, NO cartoon line work.
+🔴 HAIR: Milli's hair is BRIGHT ORANGE-GINGER short curls — not brown, not dark auburn. Mother's hair is medium brown, shoulder length.
+🔴 FACES — both act, and they are NOT the same face (ADR-0035): Milli's eyebrows are raised and her lips are parted mid-question, eyes wide and looking up at her mother. The mother's eyes are on Milli with a small warm not-grinning smile, her head tilted a beat behind Milli's — listening, not answering yet.
+🔴 CLOTHES: Milli wears a plain yellow t-shirt. The mother wears a YELLOW CARDIGAN over a MINT DRESS.
+🔴 FRAME: vertical 9:16. Both heads fully inside the frame with headroom — nothing cropped at the top edge. Nobody is sliced by the left or right edge. Leave the bottom third calm and uncluttered.
+🔴 Do NOT draw any text, letters, numbers, captions, logos or watermarks anywhere.
