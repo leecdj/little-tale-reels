@@ -350,8 +350,20 @@ for c in d.get("cuts", []):
         #    (2026-08-19 에 지시문 해시를 넣자마자 열 줄 전부 «다른 문장»으로 잘못 걸렸다).
         #    자막은 언제나 마지막 칸이라는 것만 계약이다 — gen-voice.sh 의 SIG 주석과 짝이다.
         baked = sig.rsplit("|", 1)[-1]
-        if baked.strip() != str(t).strip():
-            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}")
+        # 🔴 **`cuts[].say` 가 있으면 그 줄과 견준다** (2026-09-02 · ADR-0187).
+        #    이 검사가 지키려는 것은 «자막과 음성이 **같은 문장**인가»이지 «같은 글자»가
+        #    아니다. `say` 는 「자막은 10시 23분, 소리는 열 시 이십삼 분」을 **적어 둔 칸**이라
+        #    두 줄이 다른 게 설계다. 그런데 여기가 그걸 몰라서 「음성을 다시 구우세요」라고
+        #    했다 — 설계대로 만든 것을 «고장»으로 보고 API 호출을 시키는 자리다.
+        #    (S71·gen-voice-onetake 는 이미 `say` 를 아는데 여기만 몰랐다. 한쪽만 아는
+        #     필드가 제일 위험하다 — CLAUDE.md §9.)
+        _say = c.get("say")
+        want = str(t)
+        if isinstance(_say, list) and i < len(_say) and str(_say[i] or "").strip():
+            want = str(_say[i])
+        if baked.strip() != want.strip():
+            _how = "" if want == str(t) else f" (say: {want!r})"
+            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}{_how}")
 if bad:
     print("   ❌ 자막과 음성이 다른 문장이다:")
     for b in bad[:8]:
@@ -707,6 +719,59 @@ if bad:
     raise SystemExit(1)
 print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")
 FLICKER
+
+step "③-4b 커버가 «실물 머리»에 붙어 있나 (2026-09-02 신설)"
+# 🔴 왜 생겼나: 사용자가 완성본을 보고 「왜 훅 썸네일은 없어?」를 잡아냈다. 실제로 없었다 —
+#    `prepend-cover.sh` 를 안 돌린 채 인계 직전까지 왔다.
+# 🔴 **이 파일 머리말(줄 10)이 「커버를 만들어놓고 영상에 안 넣었다」를 잡겠다고 적어 놓고
+#    정작 그 검사가 없었다.** ⑦ 은 `cover.png` 가 **폴더에 있나**만 보고, 아래 요약줄은
+#    `meta.coverSec` 을 그대로 되뇐다 — 사람이 읽으면 «커버 0.4초 ✓» 로 보인다.
+# 🔴 **이 검사 자체가 두 번 헛돌았다** (같은 자리에서 배운 것):
+#      1차 PIL 판 → `PY: unbound variable` 로 죽고 그 죽음이 «커버 없다»로 보고됐다.
+#           붙어 있는데(실측 차이 1.4) **반려**했다 — 거짓 반려.
+#      2차 ffmpeg 판 → `signalstats` 출력이 안 잡혀 빈 값이 됐고, 없는 `warn` 함수를
+#           불러 스텝이 통째로 죽었는데 **ship-check 는 통과**했다 — 거짓 통과.
+#    둘 다 «안전한 척하는 가드»다(CLAUDE.md §8 과 같은 병). 그래서 3차는
+#    **못 재면 못 쟀다고 말하고 실패로 센다** — 조용히 넘어가지 않는다.
+COVSEC="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('coverSec') or 0)" 2>/dev/null || echo 0)"
+if [ -f "$DIR/cover.png" ] && [ -f "$DIR/reel.mp4" ] && awk -v c="$COVSEC" 'BEGIN{exit (c>0)?0:1}'; then
+  _COVPY="$(python3 -c "
+import glob, os, subprocess, sys
+for q in ['python3'] + sorted(sum((glob.glob(os.path.expanduser(p)) for p in
+        ('~/*conda*/bin/python3', '~/opt/*conda*/bin/python3', '/opt/*conda*/bin/python3')), [])):
+    try:
+        subprocess.run([q, '-c', 'import PIL, numpy'], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(q); break
+    except Exception:
+        pass
+")"
+  if [ -z "$_COVPY" ]; then
+    bad "커버 대조를 못 쟀다 — PIL·numpy 가 있는 python 을 못 찾았다. 못 재는 것을 통과로 세지 않는다"
+  else
+    _OUT="$("$_COVPY" - "$DIR" "$COVSEC" <<'COVPY'
+import os, subprocess, sys, tempfile
+from PIL import Image
+import numpy as np
+d, sec = sys.argv[1], float(sys.argv[2])
+tmp = tempfile.mkdtemp(); shot = os.path.join(tmp, "head.png")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % (sec / 2), "-i",
+                os.path.join(d, "reel.mp4"), "-frames:v", "1", shot], check=True)
+def small(p):
+    return np.asarray(Image.open(p).convert("RGB").resize((64, 114))).astype(float)
+diff = float(np.abs(small(shot) - small(os.path.join(d, "cover.png"))).mean())
+print("%.1f" % diff)
+COVPY
+)" || _OUT=""
+    if [ -z "$_OUT" ]; then
+      bad "커버 대조가 실패했다 (측정값 없음) — 못 재는 것을 통과로 세지 않는다"
+    elif awk -v x="$_OUT" 'BEGIN{exit (x>18)?0:1}'; then
+      bad "커버가 영상 머리에 없다 (평균 차이 $_OUT > 18) — ./scripts/prepend-cover.sh $DIR 를 돌려라"
+    else
+      ok "커버가 머리 ${COVSEC}초에 실제로 붙어 있다 (평균 차이 $_OUT)"
+    fi
+  fi
+fi
 
 step "③-4 지우라고 한 것이 «실물»에서 없어졌나 (2026-08-27 신설 · ADR-0100)"
 # 🔴 왜 생겼나: 사용자가 완성본에서 「저 옛날 훅 섬네일이 0.1초 컷 프레임으로 나온다 …

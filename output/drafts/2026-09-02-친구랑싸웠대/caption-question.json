@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-02",
+  "keywords": [
+    "친구랑싸웠대",
+    "사회성발달",
+    "또래관계",
+    "어린이집",
+    "친구관계",
+    "가져온"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 140,
+    "fields": 17398,
+    "kept": 11,
+    "dropped": {
+      "context": 3168,
+      "ad": 3,
+      "age": 213,
+      "closed": 2488,
+      "clinical": 164,
+      "length": 8615,
+      "notq": 2350,
+      "norelevance": 204
+    }
+  },
+  "collected": false,
+  "candidates": [
+    {
+      "text": "어린이집 훈육어디까지보세요???",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "6세 어린이집 다니는 아이 친구 어떻게 만들어 주시나요..?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-17-cafe-6세-친구-사귀기.json",
+      "score": 6,
+      "why": [
+        "cafe+2",
+        "반복+2",
+        "키워드2+2"
+      ],
+      "repeat": 3
+    },
+    {
+      "text": "어린이집은 언제 보낼까요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-어린이집-적응.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "어린이집 언제부터 보내야 될까요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-어린이집-적응.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "친구들과 잘지내는 성격 좋은 아이로 키우려면 어떻게 해야 할까요? 사회성을 키우면 됩니다",
+      "source": "kin",
+      "file": "data/naver/2026-08-26-kin-아이-성격.json",
+      "score": 6,
+      "why": [
+        "열린형+3",
+        "kin+1",
+        "키워드2+2"
+      ],
+      "repeat": 1
+    }
+  ],
+  "chosen": {
+    "index": 1,
+    "text": "6세 어린이집 다니는 아이 친구 어떻게 만들어 주시나요..?",
+    "line": "아이가 친구랑 싸웠다고 하면 뭐라고 물어보세요?"
+  }
+}

@@ -10,6 +10,12 @@
 #   ⑥ 낭비 회계가 «구운 초 − 쓴 초» 다
 #   ⑦ --check 가 음성이 바뀌면 낡음(3)으로 죽는다
 #
+# 3차 (2026-09-02 사용자 질문 «앞으로 어떤 릴스를 생성하더라도 계획이 still 을 다 파악하고
+# clipFrom 도 다 보도록 하는 거지?» — 약속이 아니라 여기서 못박는다):
+#   ⑧ `cuts[].still` 컷은 계획에 안 들어간다 (켄번즈로 채우므로 크레딧을 안 산다)
+#   ⑨ `cuts[].clipFrom` 만큼 **더 굽는다** — 합성이 앞머리를 버리므로 need 만 구우면 모자란다
+#      그리고 그 앞머리는 «낭비»로 안 센다 (일부러 버리는 것이다)
+#
 # 2차 리뷰(더 강한 모델)로 추가된 것 — 전부 F1~F5 대응:
 #   F1 scriptHash 가 자막 줄(vo)을 본다 · voiceHash 가 .gaps.json 바이트를 본다
 #   F2 음성을 다시 굽고 fit-to-voice 를 건너뛰면 build() 가 하드 실패한다(세탁 금지)
@@ -65,6 +71,46 @@ JSON
 O=$(python3 scripts/plan-clips.py "$D" --predict --json 2>&1)
 NS=$(printf '%s' "$O" | python3 -c "import json,sys; d=json.load(sys.stdin); print(sorted(c['n'] for c in d['cuts']))")
 t "장면 컷 [0, 1] 만 — 연구 컷(n=2, rcard)은 배제된다" "$NS" '^\[0, 1\]$'
+
+# ⑧ 정지 컷 배제 — `still` 은 켄번즈(stills-to-clips.sh)로 채우므로 크레딧을 안 산다.
+#    🔴 이 자리가 비어 있어서 견적이 부풀고(35 vs 실제 21) gen-clips 가 정지 컷까지 구울
+#    뻔했다 (2026-09-02 · 「친구가 나 때렸어」 편). check-clip-motion 은 2026-09-01 에
+#    이미 still 을 존중했는데 계획 쪽만 몰랐다 — 한쪽만 아는 필드가 제일 위험하다.
+DS="$TMP/still"; mkdir -p "$DS/clips"
+cat > "$DS/storyboard.json" <<'JSON'
+{ "meta": { "title": "정지편", "voiced": true, "speaker": "child" },
+  "cuts": [
+    { "n": 0, "kind": "scene", "sec": 2.37, "vo": ["움직이는 컷이에요"] },
+    { "n": 1, "kind": "scene", "still": true, "sec": 4.10, "vo": ["정지로 가는 컷이에요"] }
+  ] }
+JSON
+OS=$(python3 scripts/plan-clips.py "$DS" --predict --json 2>&1)
+NS2=$(printf '%s' "$OS" | python3 -c "import json,sys; d=json.load(sys.stdin); print(sorted(c['n'] for c in d['cuts']))")
+t "장면 컷 [0] 만 — 정지 컷(n=1, still)은 계획에서 배제된다" "$NS2" '^\[0\]$'
+CR=$(printf '%s' "$OS" | python3 -c "import json,sys; print(json.load(sys.stdin)['totals']['estCr'])")
+t "견적이 정지 컷을 안 센다 (3초 × 1.75 = 5.25)" "$CR" '^5\.25$'
+
+# ⑨ clipFrom 만큼 더 굽는다 — 합성은 클립 앞 clipFrom 초를 **버리고** 쓴다(S27).
+#    🔴 절대값이 아니라 **짝 비교**로 잰다: 같은 자막 두 컷을 두고 한 쪽에만 clipFrom 을
+#    준다. --predict 는 need 를 자막 길이로 예측하므로(초가 아니다) 숫자를 박으면
+#    자막을 한 글자만 고쳐도 테스트가 깨진다. 여기서 지킬 것은 «더 굽는가»다.
+DC="$TMP/clipfrom"; mkdir -p "$DC/clips"
+cat > "$DC/storyboard.json" <<'JSON'
+{ "meta": { "title": "잘라쓰는편", "voiced": true, "speaker": "child" },
+  "cuts": [
+    { "n": 0, "kind": "scene", "sec": 2.37, "vo": ["앞머리를 버리는 컷이에요"] },
+    { "n": 1, "kind": "scene", "sec": 2.37, "clipFrom": 2.0, "vo": ["앞머리를 버리는 컷이에요"] }
+  ] }
+JSON
+OC=$(python3 scripts/plan-clips.py "$DC" --predict --json 2>&1)
+GAP=$(printf '%s' "$OC" | python3 -c "
+import json,sys
+c = {x['n']: x for x in json.load(sys.stdin)['cuts']}
+ok = all(abs(x['waste'] - (x['dur'] - x['need'] - (x.get('clipFrom') or 0))) < 0.011
+         for x in c.values())
+print('%d %s' % (c[1]['dur'] - c[0]['dur'], 'waste-ok' if ok else 'waste-BAD'))")
+t "clipFrom 2.0 을 준 컷이 1초 더 길게 굽힌다 (안 보면 같은 길이라 모자란다)" "$GAP" '^1 '
+t "낭비 회계가 «구운 초 − 쓴 초 − 버린 앞머리» 다 (앞머리는 낭비가 아니다)" "$GAP" 'waste-ok$'
 
 # ⑥ 낭비·견적 — 표 헤더 문구가 아니라 사다리 공식으로 검산한다 (F5)
 V1=$(printf '%s' "$O" | python3 -c "

@@ -62,7 +62,22 @@ mkdir -p "$D/clips"
 _CLIPMOTION="$(python3 -c "import json,sys
 try: print((json.load(open(sys.argv[1],encoding='utf-8')).get('meta') or {}).get('clipMotion') or '')
 except Exception: print('')" "$SB")"
-if [ "$_CLIPMOTION" = "still" ]; then ZOOM="${ZOOM:-0}"; else ZOOM="${ZOOM:-0.07}"; fi
+# 🔴 **컷 단위 `cuts[].still` 도 본다** (2026-09-02 사용자 반려 「정지 이미지에서는 모션
+#    줌인 이런 게 없어야 하는데 왜 있는 거야」). 위 주석이 예언한 사고가 **섞인 편에서**
+#    그대로 났다: 이 편은 Kling 컷과 정지 컷이 섞여 있어 `meta.clipMotion` 을 못 켠다
+#    (앞 컷들은 진짜 클립이다). 그래서 기본 0.07 이 걸려 정지 컷 넷에 줌이 붙었고,
+#    `check-clip-motion` 은 정지 컷을 **아예 건너뛰므로** 아무 게이트도 안 잡았다.
+#    편 단위 손잡이가 컷 단위 편성을 못 쓴다 — `plan-clips` 가 같은 이유로 오늘 고쳐졌다.
+#    👉 굽는 컷이 전부 `still` 이면 기본 0. 밖에서 준 ZOOM 은 여전히 이긴다.
+_ALLSTILL="$(python3 -c "import json,sys
+try:
+    d=json.load(open(sys.argv[1],encoding='utf-8'))
+    only=sys.argv[2]
+    cs=[c for c in (d.get('cuts') or []) if c.get('kind')=='scene' and not c.get('rcard')]
+    if only: cs=[c for c in cs if str(c.get('n'))==only]
+    print('1' if cs and all(c.get('still') for c in cs) else '')
+except Exception: print('')" "$SB" "${ONLY:-}")"
+if [ "$_CLIPMOTION" = "still" ] || [ -n "$_ALLSTILL" ]; then ZOOM="${ZOOM:-0}"; else ZOOM="${ZOOM:-0.07}"; fi
 ALT="${ALT:-1}"
 # 🔴 컷 경계 크로스페이드 (2026-08-25 사용자 «화면 전환이 끊겨, 이미지가 자연스럽게
 #    넘어가도록» — 정지(ZOOM=0)로 가니 하드컷 11번이 그대로 «끊김»으로 읽혔다).

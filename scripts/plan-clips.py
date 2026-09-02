@@ -107,9 +107,20 @@ def offsets(slots):
 
 def scene_cuts(sb):
     """클립을 굽는 컷만. 연구 컷(rcard)은 카드가 화면을 덮으므로 클립이 없다
-    (ADR-0043 · compose-reel-v2.sh:9). 착지·CTA 도 컷이 아니다."""
+    (ADR-0043 · compose-reel-v2.sh:9). 착지·CTA 도 컷이 아니다.
+
+    🔴 **`cuts[].still` 도 뺀다** (2026-09-02). 그 컷은 켄번즈(`stills-to-clips.sh`)로
+    같은 `clips/cut{n}.mp4` 자리를 채우므로 **크레딧을 안 산다**. 그런데 여기가 안 걸러서
+    두 가지가 조용히 틀리고 있었다:
+      · **견적이 부풀었다** — 정지로 편성한 컷까지 세서 35크레딧이라고 찍었다(실제 21).
+        사람이 «클립에 얼마 드나»를 읽는 유일한 자리가 이 표다.
+      · **`gen-clips.sh` 가 이 계획을 그대로 돈다** — `--cut` 을 하나씩 안 주면
+        정지로 정한 컷까지 굽는다. 편성이 파일에 적혀 있는데 기계가 안 본 것이다.
+    `check-clip-motion.py` 는 2026-09-01 에 이미 `still` 을 존중하게 고쳤는데(K77)
+    **계획 쪽은 안 고쳐져 있었다** — 한쪽만 아는 필드가 제일 위험하다(CLAUDE.md §9).
+    """
     return [c for c in (sb.get("cuts") or [])
-            if c.get("kind") == "scene" and not c.get("rcard")]
+            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("still")]
 
 
 def lines_of(cut):
@@ -341,15 +352,23 @@ def build(folder, sb, predict=False):
             errs.append(f"컷{c['n']} 이 {need}초 — 연출 상한 {STAGE_MAX}초다. 컷을 쪼개거나 "
                         f"meta.overLength 에 이유를 적어라")
             continue
+        # 🔴 **`clipFrom` 만큼 더 굽는다** (2026-09-02). 합성은 클립의 앞 `clipFrom` 초를
+        #    **버리고** 그 뒤부터 컷 자리를 채운다(`compose-reel-v2.sh` · 계약 `S27`).
+        #    그러니 굽어야 할 길이는 `need` 가 아니라 `clipFrom + need` 다.
+        #    여태 여기가 `clipFrom` 을 **한 번도 안 봤다**(등장 0회). 그래서 되감기·역방향이
+        #    나서 `clipFrom` 을 세운 컷은 **클립이 모자라고**, S27 이 그제야 반려한다 —
+        #    그 시점엔 이미 구운 뒤라 다시 굽는 값(7.5크레딧)을 낸다.
+        #    👉 계획 단계에서 미리 실어 둔다. 안 적은 컷은 0 이라 전과 똑같다.
+        cf = float(c.get("clipFrom") or 0)
         try:
-            dur = ladder(need)
+            dur = ladder(need + cf)
         except ValueError as e:
             errs.append(f"컷{c['n']}: {e}")
             continue
         cuts.append({
-            "n": c["n"], "need": need, "dur": dur,
+            "n": c["n"], "need": need, "dur": dur, "clipFrom": round(cf, 2),
             "estCr": round(dur * CREDITS_PER_SEC_EST, 2),
-            "waste": round(dur - need, 2),
+            "waste": round(dur - need - cf, 2),
             "lines": [{"i": i, "sec": s, "off": o}
                       for i, (s, o) in enumerate(zip(slots, offsets(slots)))],
         })
@@ -370,6 +389,7 @@ def build(folder, sb, predict=False):
         return None
     tot_need = round(sum(c["need"] for c in cuts), 2)
     tot_dur = sum(c["dur"] for c in cuts)
+    tot_cf = sum(c.get("clipFrom") or 0 for c in cuts)   # 일부러 버리는 앞머리 — 낭비가 아니다
     # 🔴 **degraded 인 계획은 "measured" 라고 부르지 않는다** (2026-08-28 · 리뷰 F4).
     #    stderr 경고는 스크롤에 묻힌다 — 산출물(clips/.clip-plan.json) 자체에 남겨야
     #    `stills-to-clips.sh`(Task 5) 와 `gen-clips.sh` 가 이 계획으로 굽는 걸 막을 수 있다.
@@ -384,8 +404,8 @@ def build(folder, sb, predict=False):
         "cuts": cuts,
         "totals": {
             "need": tot_need, "dur": tot_dur,
-            "waste": round(tot_dur - tot_need, 2),
-            "wastePct": round(100 * (tot_dur - tot_need) / tot_dur, 1) if tot_dur else 0.0,
+            "waste": round(tot_dur - tot_need - tot_cf, 2), "clipFrom": round(tot_cf, 2),
+            "wastePct": round(100 * (tot_dur - tot_need - tot_cf) / tot_dur, 1) if tot_dur else 0.0,
             "estCr": round(tot_dur * CREDITS_PER_SEC_EST, 2),
             "actualCr": round(tot_dur * CREDITS_PER_SEC_ACTUAL, 2),
         },

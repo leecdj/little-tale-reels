@@ -300,7 +300,7 @@ MUTATION="mutation CreatePost {
     } }
     assets: [$ASSETS]
   }) {
-    ... on PostActionSuccess { post { id text } }
+    ... on PostActionSuccess { post { id text dueAt } }
     ... on MutationError { message }
   }
 }"
@@ -328,7 +328,21 @@ if [ -z "$AT" ]; then
   echo "⚠️  --at 없이 적재했습니다 — 어느 슬롯에 들어갔는지 원장에 못 적습니다."
   echo "    다음 편이 같은 자리에 겹칠 수 있어요. Buffer 화면에서 직접 확인하세요."
 fi
-printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "${AT:--}" \
+# 🔴 **원장에는 «요청한 시각»이 아니라 «Buffer 가 넣은 시각»을 적는다** (2026-09-02 실측).
+#    옛 판은 `$AT`(내가 보낸 값)를 적었다. 그런데 `schedulingType: automatic` 이라
+#    Buffer 는 그 시각을 **그대로 안 쓴다** — 자기 채널 스케줄의 빈 슬롯으로 옮긴다.
+#    실측: `--at 2026-09-05T11:00Z` 로 보냈는데 실제 `dueAt` 은 **2026-09-03T11:00Z** 였다.
+#    그래서 원장이 «9/5» 라고 적혀 있었고, 그걸 읽은 내가 «다른 편과 겹쳤다»고 잘못 읽어
+#    옮길 필요가 없는 예약을 옮기려 했다. 🔴 원장이 틀리면 `next-slot.py` 도 틀린 답을 준다 —
+#    그게 이 파일이 원장을 쓰는 **유일한 이유**다.
+DUE="$(printf '%s' "$RES" | jq -r '.data.createPost.post.dueAt // empty')"
+if [ -z "$DUE" ]; then
+  DUE="${AT:--}"
+  echo "   🔺 Buffer 가 dueAt 을 안 돌려줬습니다 — 원장에 «요청한 시각»을 적습니다(실제와 다를 수 있습니다)"
+elif [ -n "$AT" ] && [ "$DUE" != "$AT" ]; then
+  echo "   🔺 Buffer 가 슬롯을 옮겼습니다: 요청 $AT → 실제 $DUE (원장에는 실제를 적습니다)"
+fi
+printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "$DUE" \
   >> "$ROOT/output/queued.log"
 
 # ── 4-b) 마스터를 데스크탑 보관함으로 복사 (릴스만) ──────────────────────────────

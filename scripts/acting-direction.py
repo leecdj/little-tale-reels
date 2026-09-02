@@ -79,6 +79,17 @@ def people(d, cut):
     CAST 블록이 쓰는 것과 **같은 근거**여야 한다. 서명은 붙었는데 표정은 안 붙는(또는 그 반대)
     어긋남이 생기면 화면에 지시 없는 얼굴이 남는다.
     """
+    # 🔴 **`cuts[].who` 가 있으면 그게 정본이다** (2026-09-02 · 「친구가 나 때렸어」 편).
+    #    파생은 편 단위 값(`meta.casting`·`meta.frameSubject`)에서 «화면에 선 배우»를 짐작한다.
+    #    그래서 **한 편 안에서 등장 인물이 갈리는 편**을 못 다룬다: 이 편은 부엌 컷에 엄마만
+    #    있고 교실 컷에 밀리·토리만 있다. `frameSubject` 를 어느 쪽으로 놓아도 반이 틀린다 —
+    #    `casting` 쪽이면 교실에 엄마가 들어오고, `child` 쪽이면 부엌에 밀리가 들어온다.
+    #    실측: `check-prompts` P8 이 컷4·5 에서 «장면에 없는 배우: 엄마»로 막았다. 구웠으면 4장이었다.
+    #    👉 ADR-0018 ② 와 같은 모양이다 — **파생이 기본, 대본 필드가 덮어쓰기.**
+    #    첫 번째가 «감정의 주인»이다. 안 적으면 아래 파생이 전과 똑같이 돈다.
+    who_override = cut.get("who")
+    if isinstance(who_override, list) and who_override:
+        return [str(n).strip() for n in who_override if str(n or "").strip()]
     subj = subject(d)
     # 🔴 **`meta.frameSubject: "child"` 면 화면의 주인은 밀리다** (2026-08-26 실측).
     #    `subject(d)` 는 «감정의 주인»(목소리)이고, 부모 화자 편에서는 엄마다. 그런데 이

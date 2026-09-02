@@ -404,6 +404,23 @@ def line_speaker(cut, meta, text, base, idx=None):
     return "child" if _QUOTED.match(str(text or "")) else base
 
 
+def spoken_of(cut, i, text):
+    """자막 글자 ≠ 읽는 소리 — `cuts[].say[i]` 가 있으면 그걸 읽는다 (2026-09-02 사용자 지시).
+
+    🔴 왜 칸이 따로 필요한가: 자막은 「10시 23분」·「8%」로 **보여야** 짧고 또렷한데,
+    소리로는 「열 시 이십삼 분」·「팔 퍼센트」로 **읽혀야** 한다. 한 칸에 둘을 담으면
+    한쪽이 반드시 진다 — 자막을 한글로 풀어쓰면 폭이 넘치고, 숫자를 그대로 두면
+    사람이든 TTS 든 「십 시 이십삼 분」·「팔 프로」로 흔들린다.
+    빈 문자열·없는 자리는 자막을 그대로 읽는다.
+    """
+    say = (cut or {}).get("say")
+    if isinstance(say, list) and i < len(say):
+        alt = str(say[i] or "").strip()
+        if alt:
+            return alt
+    return text
+
+
 def segments_of(d, vd):
     """[(화자, [(줄id, 자막)…])] — **화자마다 편 전체를 한 테이크로** 굽는다 (ADR-0129).
 
@@ -423,6 +440,10 @@ def segments_of(d, vd):
             lid = f"{c['n']}-{i}"
             # 대본이 적어 둔 줄 화자가 먼저고(ADR-0169), 없으면 인용 줄은 아이가 읽는다(ADR-0129)
             sp = line_speaker(c, meta, t, base, i)
+            # 🔴 **화자를 고른 «뒤에» 소리를 바꾼다** (ADR-0187 · 병합 2026-09-02).
+            #    `say` 는 «어떻게 읽나»지 «누가 읽나»가 아니다 — 순서가 바뀌면 화자 판정이
+            #    자막이 아니라 낭독문(따옴표가 없을 수 있다)을 보게 된다.
+            t = spoken_of(c, i, t)                # 자막 글자 ≠ 읽는 소리
             if sp not in groups:
                 groups[sp] = []
                 order.append(sp)
@@ -569,6 +590,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
+    # 🔴 **사람이 읽을 대본에는 마침표를 안 붙인다** (2026-09-02 · ADR-0158 이후의 자리).
+    #    `tts_clean` 의 마침표는 **TTS 가 무음 경계를 내게 하려고** 붙이는 것이다. 그런데
+    #    이제 읽는 건 사람이고(ADR-0158), 사람에게 마침표는 «여기서 문장이 끝난다»는 지시다.
+    #    D7(끊어 이어라)로 한 문장이 두 줄에 걸치면 이렇게 나간다:
+    #        「아이들은 다투면서도.」 / 「스스로 다시 화해하고 해결해요.」
+    #    앞줄에서 억양을 내려 읽게 되고, 두 줄이 한 문장으로 안 들린다.
+    #    👉 TTS 입력(`script`)은 그대로 두고 **찍히는 것만** 원문으로 되돌린다.
+    printed = [PRIME] + [str(t).replace("«", "").replace("»", "") for _, t in lines]
 
     if a.print_script:
         print(f"\n━━ 녹음 {tag or '-1' + speaker} · 화자={speaker} · {len(lines)}줄")
@@ -579,7 +608,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         print("   🔴 **줄이 바뀔 때마다 짧게 쉰다** — 한 문장이 여러 줄에 걸쳐 있어도 "
               "줄 끝에서 반드시 한 번. 분할이 그 쉼을 경계로 쓴다.")
         print("   " + "─" * 46)
-        for i, line in enumerate(script.split("\n")):
+        for i, line in enumerate(printed):
             print(f"   {i:>2}  {line}")
         print("   " + "─" * 46)
         return

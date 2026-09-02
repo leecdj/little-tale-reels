@@ -190,3 +190,57 @@ Development Laboratory) · 뒤에 *Language in Society* 8(3), 1979 로 실림.
 |---|---|
 | 「초등 저학년 거부 아동의 **3분의 2**가 다음 해 새 학급에서는 거부되지 않는다」 | 검색 요약 **두 곳**이 같은 말을 했지만 **원문에서 확인 못 했다.** Frontiers(Martín-Antón 2016)를 열어 보니 오히려 「거부 지위는 **안정적·지속적**」(Coie & Dodge 1983 등)이라고 쓴다. 두 요약이 같은 2차 출처를 베꼈을 수 있다 — **요약 두 개는 검증이 아니다** |
 | 「25%가 한 해 이상 거부당한다」 | 같은 이유. 1차 출처 미확인 |
+
+---
+
+## 또래 다툼은 어떻게 끝나나 (2026-09-02 · 「친구가 나 때렸어 — 못 본 진짜 3분」 편)
+
+출처: **Chen DW, Fein GG, Killen M, Tam HP.** 「Peer Conflicts of Preschool Children:
+Issues, Resolution, Incidence, and Age-Related Patterns」 *Early Education and Development*
+12(4), 2001, 523–544 · [ERIC EJ637779](https://eric.ed.gov/?id=EJ637779) ·
+[원문 PDF (Univ. of Tartu 사본)](https://sisu.ut.ee/wp-content/uploads/sites/233/chen_et_al._2001_peer_conflicts_of_preschool_children.pdf)
+
+🔴 **초록이 아니라 본문(Results)에서 직접 떴다.** 아래 수치는 전부 원문 문장이 있다.
+
+표본: **2~4세 400명 · 25개 교실** · 자유놀이 시간을 **영상으로 관찰**.
+아이 하나를 따라 찍고 **첫 다툼 하나만** 분석에 넣었다.
+
+| 사실 | 원문 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 400회 관찰 중 **322회에서 다툼이 났다** (발생률 80.5%) | “Of the 400 target-child observations, 322 generated a conflict event.” | 2026-09-02 | 연구 카드 타일 · 「다툼은 원래 잦다」 |
+| 🔥 **아이가 어른을 부른 건 7.8%(25건)뿐** | “children’s solicitation of teacher assistance accounted for only 7.8% (n = 25) of all conflicts” | 2026-09-02 | 자막 컷7 — **이 편의 핵심 수치** |
+| 🔥 **싸움이 커진 건 19.9%(64건)** — 다섯 번에 한 번 | “only 64 out of 322 conflicts (19.9%) involved escalation.” | 2026-09-02 | 자막 컷8 |
+| 아이들끼리 해결한 건 전체 **37.3%**, 4세는 **47.6%** (나이와 함께 유의하게 증가) | “Overall, children resolved 37.3% (n = 120) of their conflicts… 47.6% (n = 59) of the 4-year-olds’” | 2026-09-02 | 아직 안 씀 — 예비 |
+| 다툼의 원인 1위는 **물건 배분 58.4%**, **신체적 가해는 7.8%**뿐 | 표 2 (Conflict Issues) | 2026-09-02 | 아직 안 씀 — **「때렸대」의 진짜 분포**로 다음 편에 쓸 수 있다 |
+| 저자 결론: 다툼은 아이가 사회적·도덕적·인지적으로 자라는 **자연스러운 맥락**이다 | “These findings support the proposal that conflicts are natural contexts in which children develop socially, morally and cognitively.” | 2026-09-02 | 캡션 · 착지 톤 |
+
+### 🔺 못 본 것 · 주의
+
+- 🔴 **「싸운 뒤 다시 같이 논다」의 비율은 이 연구가 재지 않았다.** 화해율을 이 출처로
+  말하면 안 된다. → 2026-09-02 사용자 리라이트가 「스스로 다시 화해하고 해결해요」를
+  넣었으므로 **다른 출처를 붙였다** (바로 아래 절). 컷5 의 «10시 23분» 장면 자체는
+  여전히 드라마이고, 연구 카드가 그 3분을 수치로 주장하지는 않는다.
+
+### 화해 — 다른 연구다 (2026-09-02 · 같은 편 컷8)
+
+| 사실 | 원문 | 확인일 | 만료 | 쓰는 곳 |
+|---|---|---|---|---|
+| **화해는 보통 싸움 직후 몇 분 안에 일어난다** | “reconciliation between former opponents typically occurred within the first several minutes after conflict.” (Butovskaya 외 2000 을 인용) | 2026-09-02 | — (연구) | 컷8 「스스로 다시 화해하고」 · 이 편의 «10시 23분»과 같은 시간대라 착지가 선다 |
+| 2~7세 아이 상당수가 다툼 뒤 상대와 **화해한다** — 이탈리아·칼미크·러시아·스웨덴·미국 5개 문화권 | “a significant percentage of young children (aged 2–7 years) do make peace with their opponents following a conflict-induced separation” | 2026-09-02 | — (연구) | 컷8 보조 |
+| 스웨덴 표본에서 **5~6세의 화해가 3세의 3배 이상** | “post-conflict peacemaking in 5-6 year olds was over three times that of 3-year olds.” | 2026-09-02 | — (연구) | 아직 안 씀 — 나이 축 편에 예비 |
+
+출처: Butovskaya, Verbeek, Ljungberg, Lunardini 외 · 『Natural Conflict Resolution』(2000) ·
+확인 경로 = [Columbia Teachers College ICCCR 「Peacemaking in Young Children: Cross-Cultural
+Evidence」](https://icccr.tc.columbia.edu/peacemaking-in-young-children-cross-cultural-evidence/)
+
+🔺 **2차 출처까지만 확인했다.** 단행본 원문을 못 열었다(Wiley·PubMed 403). 위 세 줄은
+ICCCR 정리 페이지의 **문장 그대로**이고, 원문 표·표본 수는 **안 봤다.**
+그래서 컷8 자막은 **비율을 말하지 않는다** — 「스스로 다시 화해하고 해결해요」까지다.
+숫자를 쓰려면 원문을 먼저 열어야 한다.
+🔴 관련: Verbeek & de Waal 2001 이 「4분의 1~3분의 2」를 보고했다는 2차 언급을 봤으나
+**그 문장을 원문에서 확인하지 못했다 — 쓰지 않는다.**
+- 나이가 **2~4세**다. 우리 대상(4~8세)의 아래쪽에 걸친다 — 「어린이집」으로 적고
+  나이를 자막에서 단정하지 않는다.
+- 7.8%는 **아이가 부른 경우**다. 교사가 스스로 개입한 비율은 이 표에 없다
+  (다른 연구의 「31.4%」를 찾았으나 **원문 확인 실패** — 쓰지 않는다).
+- 「첫 다툼 하나만」 분석에 넣었으므로 아이 한 명이 하루에 몇 번 다투는지는 이 값이 아니다.

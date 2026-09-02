@@ -1,0 +1,395 @@
+<title>못 본 진짜 3분</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#EEF1F4; --surface:#FFFFFF; --sunk:#E2E7EC;
+  --ink:#171C22; --ink2:#495560; --muted:#77838D; --hair:#D0D7DE;
+  --dusk:#2B4667;        /* 저녁 창밖 남색 — 사용자 결정 */
+  --noon:#C8891F;        /* 한낮 교실 빛 — 이 편의 페이오프 */
+  --coral:#D2543A;       /* 브랜드 강조 */
+  --free:#3C7A4B;        /* 0원 */
+  --charge:#B4552B;      /* 과금 */
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#10141A; --surface:#191F26; --sunk:#212831;
+    --ink:#E6EBF0; --ink2:#B2BDC7; --muted:#8A959F; --hair:#2C343D;
+    --dusk:#8FB0DA; --noon:#E5B45C; --coral:#EC8267; --free:#68B87C; --charge:#E08356;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#10141A; --surface:#191F26; --sunk:#212831;
+  --ink:#E6EBF0; --ink2:#B2BDC7; --muted:#8A959F; --hair:#2C343D;
+  --dusk:#8FB0DA; --noon:#E5B45C; --coral:#EC8267; --free:#68B87C; --charge:#E08356;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"IBM Plex Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  font-weight:300; line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:56rem; margin:0 auto; padding:clamp(1.6rem,4vw,3.4rem) clamp(1.1rem,4vw,2rem) 5rem;
+      display:flex; flex-direction:column; gap:clamp(1.8rem,4vw,2.8rem)}
+
+.lbl{font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:.7rem; letter-spacing:.16em;
+     text-transform:uppercase; color:var(--muted)}
+
+header h1{
+  font-family:"Gowun Batang",serif; font-weight:700; text-wrap:balance;
+  font-size:clamp(1.9rem,5.4vw,3rem); line-height:1.22; margin:.4rem 0 0;
+}
+header h1 em{font-style:normal; color:var(--noon)}
+header .sub{color:var(--ink2); margin:.7rem 0 0; max-width:44ch}
+
+section{background:var(--surface); border:1px solid var(--hair); border-radius:2px;
+        padding:clamp(1.1rem,3vw,1.8rem)}
+section > h2{
+  font-family:"Gowun Batang",serif; font-weight:700; font-size:1.22rem;
+  margin:0 0 .2rem; display:flex; align-items:baseline; gap:.6rem; text-wrap:balance;
+}
+section > h2 .n{font-family:"IBM Plex Mono",monospace; font-size:.78rem; color:var(--coral); font-weight:500}
+section > h2 + .dek{color:var(--ink2); font-size:.93rem; margin:0 0 1.1rem; max-width:62ch}
+
+/* ── 비용 경계 ── */
+.money{display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem}
+.chip{font-family:"IBM Plex Mono",monospace; font-size:.76rem; letter-spacing:.02em;
+      border:1px solid; border-radius:2px; padding:.32rem .6rem; white-space:nowrap}
+.chip.free{color:var(--free); border-color:color-mix(in srgb,var(--free) 42%,transparent)}
+.chip.pay{color:var(--charge); border-color:color-mix(in srgb,var(--charge) 42%,transparent)}
+
+/* ── 자막 전문 — 왼쪽 레일이 «빛»이다 ── */
+.script{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.script li{display:grid; grid-template-columns:2.6rem 1fr; gap:.9rem;
+           padding:.62rem 0; border-bottom:1px solid var(--hair); position:relative}
+.script li:last-child{border-bottom:0}
+.script li::before{
+  content:""; position:absolute; left:2.6rem; top:0; bottom:0; width:2px;
+  background:var(--hair);
+}
+.script li.bright::before{background:var(--noon)}
+.script li.res::before{background:color-mix(in srgb,var(--dusk) 45%,transparent)}
+.script .cn{font-family:"IBM Plex Mono",monospace; font-size:.72rem; color:var(--muted);
+            padding-top:.28rem; text-align:right}
+.script .tx{padding-left:1rem}
+.script .tx p{margin:0; font-size:1.02rem; line-height:1.62}
+.script .tx p + p{margin-top:.18rem}
+.script .who{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.06em;
+             color:var(--muted); display:block; margin-bottom:.12rem}
+.script li.bright .who{color:var(--noon)}
+.script li.res .who{color:var(--dusk)}
+.legend{display:flex; flex-wrap:wrap; gap:1rem; margin-top:.9rem; font-size:.78rem; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:.42rem}
+.legend i{width:2px; height:.95rem; display:inline-block}
+
+/* ── 표 ── */
+.tw{overflow-x:auto; margin-top:.4rem}
+table{border-collapse:collapse; width:100%; min-width:30rem; font-size:.92rem}
+th,td{text-align:left; padding:.6rem .7rem; border-bottom:1px solid var(--hair); vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace; font-size:.7rem; letter-spacing:.1em;
+   text-transform:uppercase; color:var(--muted); font-weight:500; white-space:nowrap}
+td strong{font-weight:600}
+
+/* ── 훅 두 벌 ── */
+.hooks{display:grid; gap:.8rem; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.hook{border:1px solid var(--hair); border-radius:2px; padding:.9rem 1rem; background:var(--sunk)}
+.hook .tag{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase}
+.hook.kept{border-color:color-mix(in srgb,var(--coral) 50%,transparent); background:var(--surface)}
+.hook.kept .tag{color:var(--coral)}
+.hook.cut .tag{color:var(--muted)}
+.hook q{display:block; font-family:"Gowun Batang",serif; font-size:1.16rem; margin:.42rem 0 .5rem; quotes:"«" "»"}
+.hook p{margin:0; font-size:.86rem; color:var(--ink2)}
+
+/* ── 인용 ── */
+blockquote{margin:.8rem 0 0; padding:.75rem 0 .75rem 1rem; border-left:2px solid var(--dusk);
+           color:var(--ink2); font-size:.9rem}
+blockquote cite{display:block; margin-top:.45rem; font-style:normal;
+                font-family:"IBM Plex Mono",monospace; font-size:.7rem; color:var(--muted)}
+
+.note{font-size:.86rem; color:var(--ink2); margin:.9rem 0 0}
+.note b{color:var(--coral); font-weight:600}
+
+/* ── 선택지 ── */
+#opts{display:flex; flex-direction:column; gap:.6rem; margin-top:.3rem}
+#opts label{display:grid; grid-template-columns:1.1rem 1fr; gap:.85rem; align-items:start;
+            border:1px solid var(--hair); border-radius:2px; padding:.85rem 1rem;
+            cursor:pointer; background:var(--surface); transition:border-color .14s, background .14s}
+#opts label:hover{border-color:var(--muted)}
+#opts label.sel{border-color:var(--dusk); background:color-mix(in srgb,var(--dusk) 7%,var(--surface))}
+#opts input{margin:.42rem 0 0; accent-color:var(--dusk); width:1.05rem; height:1.05rem}
+#opts .t{font-weight:500}
+#opts .d{font-size:.85rem; color:var(--ink2); margin-top:.1rem}
+#opts .lose{font-size:.8rem; color:var(--muted); margin-top:.28rem}
+#opts .rec{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.1em;
+           color:var(--coral); margin-left:.5rem}
+#status{margin-top:1rem; font-family:"IBM Plex Mono",monospace; font-size:.8rem; color:var(--muted)}
+#status.ok{color:var(--free)}
+
+ol.next{margin:.3rem 0 0; padding-left:1.15rem; font-size:.93rem; color:var(--ink2)}
+ol.next li{margin:.32rem 0}
+ol.next b{color:var(--ink); font-weight:500}
+
+a{color:var(--dusk)}
+:focus-visible{outline:2px solid var(--coral); outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+
+<script id="lt-state" type="application/json">{}</script>
+
+<div class="wrap">
+
+<header>
+  <span class="lbl">게이트 ①-A · 대본 승인 · 2026-09-02 · 주은님 리라이트 반영</span>
+  <h1>"오늘 친구가 나 때렸어!"<br>못 본 <em>진짜 3분</em></h1>
+  <p class="sub">엄마가 볼 수 없던 자리에서 무슨 일이 있었나 — 릴스 한 편의 자막 전문입니다.
+     지금 반려하면 <b>0원</b>이고, 승인 뒤에 바꾸면 그림과 클립을 다시 삽니다.</p>
+</header>
+
+<section>
+  <h2><span class="n">①</span>무엇을 정하나</h2>
+  <p class="dek">주은님이 다시 쓰신 판을 그대로 반영했습니다. 자막 열세 줄과 컷 아홉 개의 순서를 확정합니다.
+     한 가지만 답이 필요합니다 — <b>컷1을 되살릴지</b>.</p>
+  <div class="money">
+    <span class="chip free">여기까지 0원</span>
+    <span class="chip free">스토리보드 렌더 0원</span>
+    <span class="chip pay">승인 뒤 그림 $X (22장 견적 · 컷당 2장 × 1.8배)</span>
+    <span class="chip pay">클립 ≈ 45 크레딧 (6컷 × 7.5)</span>
+  </div>
+  <p class="note">연구 컷 셋은 불투명 판이라 <b>클립을 굽지 않습니다</b> — 그래서 아홉 컷인데 클립은 여섯 개입니다.</p>
+</section>
+
+<section>
+  <h2><span class="n">②</span>자막 전문 — 시청자가 받는 전부</h2>
+  <p class="dek">왼쪽 세로 선이 이 편의 <b>빛</b>입니다. 노란 선 두 줄이 엄마가 없던 한낮 교실이고,
+     편에서 유일하게 밝은 자리입니다. 파란 선은 이야기 선생님입니다.</p>
+
+  <ol class="script">
+    <li><span class="cn">0 · 훅</span><span class="tx"><span class="who">밀리 (인용)</span><p>"오늘 친구가 나 때렸어!"</p></span></li>
+    <li><span class="cn">2</span><span class="tx"><span class="who">엄마</span><p>선생님께 문자를 썼어요</p></span></li>
+    <li><span class="cn">3 · 거울</span><span class="tx"><span class="who">엄마</span><p>가슴이 쿵 내려앉고 화가 났거든요</p></span></li>
+    <li class="bright"><span class="cn">4</span><span class="tx"><span class="who">교실 · 낭독 「열 시 이십 분」</span><p>알고보니 10시 20분, 블록으로 다투던 아이들이</p></span></li>
+    <li class="bright"><span class="cn">5 · 페이오프</span><span class="tx"><span class="who">교실 · 낭독 「열 시 이십삼 분」</span><p>10시 23분, 같이 탑을 쌓고 있었어요</p></span></li>
+    <li class="res"><span class="cn">6</span><span class="tx"><span class="who">이야기 선생님 · 낭독 「팔 퍼센트」</span><p>아이들의 교실 싸움을 관찰했더니,</p><p>선생님을 찾은 건 8%뿐이었고,</p></span></li>
+    <li class="res"><span class="cn">7</span><span class="tx"><span class="who">이야기 선생님</span><p>싸움이 크게 번지는 경우도</p><p>다섯 번에 한 번뿐이었어요</p></span></li>
+    <li class="res"><span class="cn">8 · 착지</span><span class="tx"><span class="who">이야기 선생님</span><p>아이들은 다투면서도</p><p>스스로 다시 화해하고 해결해요</p></span></li>
+    <li><span class="cn">9</span><span class="tx"><span class="who">밀리 (인용) → 엄마</span><p>"근데 바로 사과하고 같이 놀았어!"</p><p>저는 뒤의 결말을 안 물었던 거예요</p></span></li>
+  </ol>
+
+  <p class="note">🔴 <b>컷1이 빠졌습니다.</b> 앞판의 「제가 못 본 삼 분이 있었어요」(약속 컷)가
+     리라이트에 없어서 뺐습니다 — 일부러 빼신 거면 그대로 가고, 빠뜨리신 거면 되살립니다.
+     아래 ③에서 골라 주세요.</p>
+  <p class="note"><b>숫자는 보이는 대로 읽지 않습니다.</b> 자막은 「10시 23분」·「8%」이고
+     녹음 대본에는 「열 시 이십삼 분」·「팔 퍼센트」로 찍힙니다. 그 갈림을 담는 칸을
+     새로 만들었습니다.</p>
+
+  <div class="legend">
+    <span><i style="background:var(--hair)"></i>집 — 저녁 부엌, 펜던트 등 하나</span>
+    <span><i style="background:var(--noon)"></i>교실 — 한낮, 편에서 가장 밝다</span>
+    <span><i style="background:color-mix(in srgb,var(--dusk) 45%,transparent)"></i>이야기 선생님</span>
+  </div>
+
+  <p class="note">착지에 <b>처방이 없습니다</b>. 「물어보세요」를 쓰지 않고 「저는 결말을 안 물었던 거예요」로
+     엄마의 고백에 두었습니다 — 자막에서 2인칭 처방은 계약이 막습니다.</p>
+</section>
+
+<section>
+  <h2><span class="n">②</span>훅 두 벌 — 고른 쪽과 버린 쪽</h2>
+  <p class="dek">문형은 <code>pov-scene</code>(부모 전원이 아는 정확한 장면)입니다.</p>
+  <div class="hooks">
+    <div class="hook kept">
+      <span class="tag">고른 쪽 · 순수 거울형 (주은님 판)</span>
+      <q>오늘 친구가 나 때렸어!</q>
+      <p>아이가 실제로 한 말 그대로. 「오늘」이 붙어 시점이 박히고, 느낌표가 아이의 톤을 세웁니다. 고치지 않고 그냥 둡니다 — 방어가 안 서서 «우리 얘기네»가 먼저 옵니다.</p>
+    </div>
+    <div class="hook cut">
+      <span class="tag">버린 쪽 · 거울-선언 복합</span>
+      <q>때렸다는 말, 반쪽이에요</q>
+      <p>낙차가 빠르지만 첫 줄에서 이미 엄마를 교정합니다. 그러면 방어가 서고, 페이오프(컷5)가 갚을 것이 없어집니다.</p>
+    </div>
+  </div>
+  <p class="note">🔺 계약 <b>S41</b> 경고: 훅에 물음표·숫자·부정어가 없습니다. 순수 거울형을 노린 결과인데,
+     스크롤을 멈출 만큼 센지는 사람이 판단하라고 계약이 넘겼습니다.</p>
+</section>
+
+<section>
+  <h2><span class="n">②</span>내용 3문</h2>
+  <div class="tw">
+    <table>
+      <tr><th>질문</th><th>이 편의 답</th></tr>
+      <tr>
+        <td>Q1 부모가 새로 알게 되는 것 한 줄</td>
+        <td><strong>아이는 «사건»을 가져오고 «결말»은 두고 온다.</strong> 그래서 집에 도착한 이야기는 늘 제일 나쁜 대목에서 끊겨 있다.</td>
+      </tr>
+      <tr>
+        <td>Q2 그 줄이 몇 번 컷 자막에 있나</td>
+        <td><strong>컷 9</strong> — 「근데 바로 사과하고 같이 놀았어! / 저는 뒤의 결말을 안 물었던 거예요」. 근거표가 아니라 자막에 있습니다.</td>
+      </tr>
+      <tr>
+        <td>Q3 배우자에게 보내는 이유 — 거울인가 밀도인가</td>
+        <td><strong>둘 다</strong>. 거울은 컷3(가슴이 쿵 내려앉고 화가 난 밤), 밀도는 컷6~8의 수치입니다.</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">②</span>연구 — 원문에서 직접 뜬 수치</h2>
+  <p class="dek">2~4세 400명 · 25개 교실 · 자유놀이를 영상으로 관찰한 연구입니다.
+     자막의 세 숫자가 전부 아래 세 문장에서 나왔습니다.</p>
+  <blockquote>
+    “children’s solicitation of teacher assistance accounted for only 7.8% (n = 25) of all conflicts”<br>
+    “only 64 out of 322 conflicts (19.9%) involved escalation.”
+    <cite>컷6·7 — Chen DW, Fein GG, Killen M, Tam HP · Early Education and Development 12(4), 2001, 523–544 · 원문 PDF 본문에서 직접 확인</cite>
+  </blockquote>
+
+  <p class="note">🔴 <b>컷8의 「화해」는 이 연구가 아닙니다.</b> Chen 연구는 화해를 재지 않았습니다.
+     그래서 다른 출처를 붙였고, 그쪽이 오히려 이 편에 더 맞습니다 — 「싸운 직후 몇 분 안에」가
+     우리 «10시 23분»과 같은 자리입니다.</p>
+
+  <blockquote>
+    “reconciliation between former opponents typically occurred within the first several minutes after conflict.”<br>
+    “a significant percentage of young children (aged 2–7 years) do make peace with their opponents following a conflict-induced separation”
+    <cite>컷8 — Butovskaya 외 2000, 『Natural Conflict Resolution』 · 이탈리아·칼미크·러시아·스웨덴·미국
+      · 🔺 <strong>2차 출처(Columbia ICCCR)까지만 확인</strong> — 단행본 원문은 못 열었습니다</cite>
+  </blockquote>
+
+  <p class="note">그래서 컷8 자막은 <b>비율을 말하지 않습니다</b> — 「스스로 다시 화해하고 해결해요」까지입니다.
+     숫자를 쓰려면 원문을 먼저 열어야 합니다.</p>
+</section>
+
+<section>
+  <h2><span class="n">②</span>심판 소견</h2>
+  <div class="tw">
+    <table>
+      <tr><th>본 것</th><th>판정</th></tr>
+      <tr><td>새로 아는 것 한 줄이 있나</td><td>통과 — 사건/결말의 분리 + 수치 둘</td></tr>
+      <tr><td>누구나 테스트 (고유명 없이 서나)</td><td>통과 — 4~8세 부모 누구나 겪은 장면</td></tr>
+      <tr><td>이동성 (배우자에게 보낼 이유)</td><td>통과 — 거울 + 밀도 둘 다</td></tr>
+      <tr><td>낙차가 대사에 있나</td><td>통과 — 「열 시 이십 분」 ↔ 「열 시 이십삼 분」</td></tr>
+      <tr><td>제일 약한 자리</td><td><strong>컷2 → 컷3 의 순서</strong> — 「문자를 썼어요」가 먼저 오고 「가슴이 쿵…」이 뒤에 옵니다. 원인이 결과 뒤에 오는 배치라 한 박자 늦게 이해됩니다. 뒤집으면 매끄러워지지만, <strong>이 순서가 더 좋을 수도</strong> 있습니다 — 먼저 «저질러 놓고» 이유를 대는 게 실제 그 밤의 순서라서요</td></tr>
+      <tr><td>규칙 밖 재미</td><td>컷4와 컷5가 <strong>같은 자리·같은 구도·같은 밝기</strong>인데 관계만 뒤집힙니다 — 3초 만에 두 번 보게 되는 구도입니다</td></tr>
+      <tr><td>바뀐 것 중 제일 큰 것</td><td>착지가 <strong>컷9 → 컷8(연구)</strong>로 옮겨졌습니다. 「스스로 다시 화해하고 해결해요」가 이 편의 결론이 되고, 컷9는 그 결론을 아이 목소리로 증명하는 자리가 됐습니다</td></tr>
+    </table>
+  </div>
+  <p class="note">🔺 <b>hookFormula 가 직전 편(깜깜한방)과 같은 <code>pov-scene</code></b> 입니다.
+     훅이 «부모 전원이 아는 장면»이라 라벨을 바꾸면 거짓이 됩니다 — 다양성은 다음 편에서 봅니다.</p>
+</section>
+
+<section>
+  <h2><span class="n">③</span>어떻게 할까요</h2>
+  <p class="dek">클릭하면 바로 저장됩니다. 복사·붙여넣기 없습니다.</p>
+  <div id="opts">
+    <label>
+      <input type="radio" name="go" value="as-is">
+      <span>
+        <span class="t">이대로 간다 — 컷1 없이<span class="rec">주은님 판 그대로</span></span>
+        <span class="d">훅 다음이 바로 본문입니다. 게시 1위 편(친구가안놀아준대)이 쓴 구조이고, 도입 2초를 되찾습니다.</span>
+        <span class="lose">잃는 것: «이 영상이 뭘 보여줄지» 거는 줄이 없어서, 컷4의 반전까지 8초를 버텨야 합니다.</span>
+      </span>
+    </label>
+    <label>
+      <input type="radio" name="go" value="restore1">
+      <span>
+        <span class="t">컷1을 되살린다</span>
+        <span class="d">훅 뒤에 「제가 못 본 삼 분이 있었어요」를 다시 넣습니다. 3초 시점에 «끝까지 볼 이유»가 생깁니다.</span>
+        <span class="lose">잃는 것: 편이 2초 길어지고, 그림 2장·클립 1개(≈7.5 크레딧)가 늘어납니다.</span>
+      </span>
+    </label>
+    <label>
+      <input type="radio" name="go" value="copydesk">
+      <span>
+        <span class="t">교정 책상에서 워딩을 고치고 간다</span>
+        <span class="d">칸마다 직접 고치시고 「대본만 복사」로 넘겨주시면 그대로 반영합니다. 0원입니다.</span>
+        <span class="lose">잃는 것: 왕복 한 번이 더 듭니다. 컷 번호는 이 시점 이후로 안 바뀝니다.</span>
+      </span>
+    </label>
+    <label>
+      <input type="radio" name="go" value="hook">
+      <span>
+        <span class="t">훅을 다시 본다</span>
+        <span class="d">S41 경고가 걸린 자리입니다. 버린 쪽(거울-선언)으로 가거나 제3안을 더 냅니다.</span>
+        <span class="lose">잃는 것: 순수 거울형 표본이 또 한 편 밀립니다 — 훅 유형 판정이 계속 안 열립니다.</span>
+      </span>
+    </label>
+    <label>
+      <input type="radio" name="go" value="restart">
+      <span>
+        <span class="t">구성부터 다시</span>
+        <span class="d">게이트 ⓪ 으로 되돌아가 B안(「누가 먼저 그랬어」)이나 C안으로 갑니다.</span>
+        <span class="lose">잃는 것: 여기까지의 대본. 다만 비용은 0원입니다.</span>
+      </span>
+    </label>
+  </div>
+  <p id="status">아직 고르지 않으셨습니다.</p>
+</section>
+
+<section>
+  <h2><span class="n">④</span>「이대로 간다」를 고르시면</h2>
+  <ol class="next">
+    <li><b>음성 대본</b>을 뽑아 드립니다 — 릴스 목소리는 사장님이 직접 녹음하시는 걸로 정해져 있습니다.</li>
+    <li>녹음이 오면 <b>fit-to-voice</b> 가 컷 길이를 실측으로 다시 씁니다. 지금 적힌 초는 계획값입니다.</li>
+    <li><b>스토리보드 판 + 연기 스크립트</b>를 굽어 ①-B 로 다시 올립니다 — 여기까지도 0원입니다.</li>
+    <li>거기서 통과하면 <b>그림</b>을 굽습니다. 한 장 먼저 보여드리고 나머지를 굽습니다.</li>
+    <li><b>클립 관문</b>을 통과해야 크레딧을 씁니다. 여기가 비용이 100배 뛰는 자리입니다.</li>
+    <li>합성 → <b>게이트 ②</b> 에서 완성 영상을 보내드립니다. 거기서 글자만 고치는 건 0원입니다.</li>
+  </ol>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var DEFAULT_STATUS = "아직 고르지 않으셨습니다.";
+  var NAMES = {
+    "as-is":"이대로 간다 — 컷1 없이",
+    "restore1":"컷1(「제가 못 본 삼 분이 있었어요」)을 되살린다",
+    "copydesk":"교정 책상에서 워딩을 고치고 간다",
+    "hook":"훅을 다시 본다",
+    "restart":"구성부터 다시"
+  };
+  function readState(){
+    try { return JSON.parse(document.getElementById("lt-state").textContent) || {}; }
+    catch(e){ return {}; }
+  }
+  function paint(st){
+    var s = document.getElementById("status");
+    document.querySelectorAll("#opts input").forEach(function(i){
+      var on = i.value === st.choice;
+      i.checked = on;
+      i.closest("label").classList.toggle("sel", on);
+    });
+    if (st.choice && NAMES[st.choice]) {
+      s.textContent = "저장됨 ✓ — 선택: " + NAMES[st.choice];
+      s.classList.add("ok");
+    } else {
+      s.textContent = DEFAULT_STATUS;
+      s.classList.remove("ok");
+    }
+  }
+  // 게시할 문서를 «다시 만든다» — 살아 있는 DOM 을 그대로 굽지 않는다.
+  function docFor(st){
+    var c = document.documentElement.cloneNode(true);
+    c.querySelectorAll("#opts input").forEach(function(i){
+      i.removeAttribute("checked");
+      i.closest("label").classList.remove("sel");
+    });
+    var s = c.querySelector("#status");
+    if (s){ s.textContent = DEFAULT_STATUS; s.classList.remove("ok"); }
+    var j = c.querySelector("#lt-state");
+    if (j) j.textContent = JSON.stringify(st);
+    return "<!doctype html>" + c.outerHTML;
+  }
+  paint(readState());
+  var api = null;
+  if (window.claude && window.claude.use) {
+    window.claude.use("artifact").then(function(a){ api = a; }).catch(function(){});
+  }
+  document.getElementById("opts").addEventListener("change", function(e){
+    if (!e.target.name) return;
+    var st = { choice: e.target.value };
+    document.getElementById("lt-state").textContent = JSON.stringify(st);
+    paint(st);
+    if (api) api.publish(docFor(st)).catch(function(){});
+  });
+})();
+</script>
