@@ -15,7 +15,10 @@ import sys
 from pathlib import Path
 
 # 🔴 옛 «2d»는 룰렛에 없다 — 재고 재생성 전용으로 은퇴했다 (ADR-0118).
-CASTS = ("flat", "3d", "paint", "clay")
+# 🔴 «clay»도 룰렛에서 뺐다 — **폐기**다 (2026-09-03 사용자 「clay화풍은 아예 없애자
+#    안할꺼야」 · ADR-0209). 2d 와 다르다: 2d 는 재고가 있어 프롬프트를 남겼지만
+#    clay 는 **한 편도 안 나갔다.** 그래서 사전·앵커까지 같이 지웠다.
+CASTS = ("flat", "3d", "paint")
 ROOT = Path(__file__).resolve().parent.parent
 
 

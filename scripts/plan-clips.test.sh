@@ -459,7 +459,10 @@ t "컷당 1장 근거를 표가 말한다"   "$O" 'ADR-0199'
 python3 - "$D2" <<'PY2'
 import json,sys
 p=sys.argv[1]+"/storyboard.json"; d=json.load(open(p,encoding="utf-8"))
-d["meta"]["cast"]="clay"; d.setdefault("cta",{})["variant"]="R4"
+# 🔴 픽스처는 **일부러 가짜 화풍 이름**이다 (2026-09-03 · ADR-0209 가 clay 를 폐기했다).
+# 전에는 clay 를 썼는데 그게 폐기되면서 «살아 있는 화풍 중 앵커가 빈 것»이 하나도 안 남았다
+# — 이 경고는 이제 «앞으로 새로 여는 화풍»에서만 뜬다. 그래서 실재하지 않는 이름으로 잰다.
+d["meta"]["cast"]="newstyle"; d.setdefault("cta",{})["variant"]="R4"
 json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)
 PY2
 O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)

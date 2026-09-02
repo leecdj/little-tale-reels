@@ -115,9 +115,6 @@ STYLE_HOLD = {
     "paint": ("🔴 STYLE LOCK — every frame stays in the exact painterly storybook style of "
               "the first frame: soft brush textures, watercolor-like edges. It must never "
               "become a 3D render or flat vector art."),
-    "clay": ("🔴 STYLE LOCK — every frame stays in the exact handmade claymation style of "
-             "the first frame: matte clay texture, subtle fingerprints. It must never become "
-             "a smooth 3D render or flat 2D art."),
     "2d":   ("🔴 STYLE LOCK — every frame stays in the exact flat 2D cartoon style of the "
              "first frame. It must never become a 3D render."),
 }
