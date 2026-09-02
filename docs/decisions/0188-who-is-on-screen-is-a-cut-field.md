@@ -1,5 +1,5 @@
 ---
-adr: 0184
+adr: 0188
 status: accepted
 date: 2026-09-02
 topic: reel
@@ -13,7 +13,7 @@ amends: 0145 · 0149 (유령 어른 — 같은 병의 마지막 조각) · 0018 
 > `./scripts/adr-claim.sh` 로 받는다 ([ADR-0174](0174-adr-numbers-are-claimed-not-counted.md)) —
 > 이 ADR 이 그 규칙이 생긴 뒤 처음으로 그 길을 탄 건이다.
 
-# ADR-0184: «화면에 누가 서 있나»는 편이 아니라 **컷**이 정한다 — `cuts[].who`
+# ADR-0188: «화면에 누가 서 있나»는 편이 아니라 **컷**이 정한다 — `cuts[].who`
 
 ## Context
 

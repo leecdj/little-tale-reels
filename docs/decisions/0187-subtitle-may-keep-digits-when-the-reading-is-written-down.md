@@ -1,5 +1,5 @@
 ---
-adr: 0171
+adr: 0187
 status: accepted
 date: 2026-09-02
 topic: reel
@@ -8,7 +8,7 @@ superseded-by:
 amends: 0137 (자막에 고유어 숫자를 쓰지 않는다 — 예외 하나를 낸다)
 ---
 
-# ADR-0171: 읽는 소리를 적어 두면 자막은 숫자를 지킨다
+# ADR-0187: 읽는 소리를 적어 두면 자막은 숫자를 지킨다
 
 ## Context
 

@@ -2688,7 +2688,7 @@ def check(folder, lang=None):
             for hit in LC.style_violations(t):
                 err.append(f"S14 컷{c.get('n')}.vo[{i}]: " + LC.STYLE_RULE_NOTE.format(hit=hit))
             # ── S71. 고유어로 읽는 자리의 숫자 (근거 = 위 NATIVE_NUM_CUTOFF 주석 · 표는 `_korean_num.py`) ──
-            # 🔴 **읽는 소리를 따로 적어 둔 줄은 뺀다** (2026-09-02 · ADR-0171).
+            # 🔴 **읽는 소리를 따로 적어 둔 줄은 뺀다** (2026-09-02 · ADR-0187).
             #    S71 이 없애려던 병은 «쓴 것과 읽히는 것이 갈리는데 아무도 모르는 것»이다.
             #    `cuts[].say[i]` 는 바로 그 갈림을 **적어 두는 칸**이라 병이 성립하지 않는다 —
             #    녹음 대본(`--print-script`)과 TTS 가 둘 다 그 줄을 읽는다.
