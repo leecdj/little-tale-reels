@@ -173,14 +173,32 @@ if [ -z "$CHANNEL_ID" ] && [ "$DRY" -eq 0 ]; then
 
   CH_RES="$(gql "query GetChannels { channels(input: { organizationId: $(q "$ORG") }) { id name displayName service isQueuePaused } }")"
   gql_check "$CH_RES" "채널 조회"
-  CHANNEL_ID="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][0].id // empty')"
-  if [ -z "$CHANNEL_ID" ]; then
+  # 🔴 **인스타 채널이 둘 이상이면 «첫 개»를 집지 않고 멈춘다** (2026-09-02 실측 사고).
+  #    계정이 하나뿐이던 시절의 코드다. 지금은 한국(@littletale_official)·영어
+  #    (@littletale.kids) 둘이고, `channels` 응답 순서가 **영어가 먼저**다.
+  #    그래서 `--channel` 없이 올리면 **한국어 영상이 영어 계정 큐에 꽂히고 에러가 안 난다** —
+  #    실측: 2026-09-02-말안듣는3가지이유 를 그렇게 올렸고, 9/5 예약이 잡힌 뒤에야
+  #    `docs/ACCOUNTS.md` 를 보고 알았다. `editPost` 는 `channelId` 를 안 받아 **옮길 수도 없다**
+  #    (지우고 다시 올려야 하고, 지우는 건 사람 몫이다).
+  #    🔴 ACCOUNTS.md 에 「반드시 --channel 로 명시한다」고 **글로는 적혀 있었다.**
+  #    글만 있고 기계가 없으면 읽는 사람이 없는 날 그대로 터진다 (CLAUDE.md §9).
+  IG_IDS="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))] | .[].id')"
+  IG_N="$(printf '%s' "$IG_IDS" | grep -c . || true)"
+  if [ "$IG_N" -eq 0 ]; then
     echo "❌ 인스타 채널을 못 찾았습니다. 연결된 채널:"
     printf '%s' "$CH_RES" | jq -r '.data.channels[]? | "  · \(.service) \(.displayName // .name) → \(.id)"'
     echo "   → .env 에 BUFFER_CHANNEL_ID 를 직접 넣거나 --channel 로 주세요."
     exit 1
   fi
-  echo "  ✓ 채널 $CHANNEL_ID"
+  if [ "$IG_N" -gt 1 ]; then
+    echo "❌ 인스타 채널이 $IG_N 개입니다 — **어디 올릴지는 기계가 못 고릅니다.**"
+    printf '%s' "$CH_RES" | jq -r '.data.channels[]? | select(.service|ascii_downcase|test("instagram")) | "  · \(.displayName // .name) → \(.id)"'
+    echo "   → --channel <ID> 로 명시하세요 (docs/ACCOUNTS.md 의 «버퍼 채널 ID» 표)."
+    echo "   🔴 첫 개를 집으면 한국어 편이 영어 계정에 올라가고 **에러가 안 납니다** (2026-09-02 실측)."
+    exit 1
+  fi
+  CHANNEL_ID="$(printf '%s' "$IG_IDS" | head -1)"
+  echo "  ✓ 채널 $CHANNEL_ID (인스타 채널이 하나뿐이라 자동 선택)"
 fi
 [ -n "$CHANNEL_ID" ] || CHANNEL_ID="DRY_RUN_CHANNEL"
 

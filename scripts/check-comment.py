@@ -175,7 +175,7 @@ FOLLOW = FOLLOW_HISTORY[0][1]
 
 # 🔴 **부름표** — `make-caption.py` 의 `TALK_HEADER` 와 **글자까지 같아야 한다**
 #    (FOLLOW·IDENTITY 와 같은 규율 · A6 주석 참고). 아래 Q4 가 기계로 본다.
-TALK_HEADER = "[같이 이야기해요 💬]"
+from _caption_shape import TALK_HEADER            # noqa: E402  권위는 저기 한 곳
 # 🔴 면제일이 규칙일(08-25)이 아니라 **기계가 생긴 다음 날**인 이유: 08-25~08-27 편은
 #    이미 나갔거나 오늘 나가는 중이라 못 고친다. **고칠 수 없는 실패로 게이트를 붉게 두면
 #    사람이 검사기를 안 믿게 된다**(`cross_check` 주석과 같은 조항). 그날까지의 큐 15편은

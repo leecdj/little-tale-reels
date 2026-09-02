@@ -79,8 +79,26 @@ sb = json.load(open(f"{d}/storyboard.json"))
 sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
 PY
 then
-  if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
-    bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  # 🔴 **이 요구는 뒤집혔다** (2026-09-02 정정). 위 근거는 2026-08-25 것이고, 이틀 뒤
+  #    [ADR-0117](docs/decisions/0117-no-bgm-one-transition-sound.md) 이 «BGM 폐지 (신규 편)»
+  #    를 확정했다 — 사용자 확정 「릴스에 배경음악 없애자」. 그런데 이 게이트만 안 고쳐져서
+  #    **결정을 지키면 반려되고, 게이트를 따르면 결정을 어기는** 상태가 됐다.
+  #    실측: 2026-09-02-말안듣는3가지이유 를 만들며 이 반려를 따라 gen-bgm.py 를 돌렸고
+  #    ($X) 사용자가 완성본에서 「왜 bgm 이 나오는거야 bgm 없앴는데」로 잡았다.
+  #    🔴 원래 근거(줄 사이 무음이 «디지털 정적»으로 들린다)는 **아직 참이다.** 그 자리는
+  #    이제 BGM 이 아니라 **앰비언스**가 맡는다 — ADR-0117 은 BGM 만 없앴다.
+  #    그래서 셋으로 가른다: 신규 편에 bgm 이 **있으면 반려**(결정 위반) · 앰비언스가
+  #    없으면 **경고**(ADR 이 의무화하진 않았다) · 재고 편은 종전대로.
+  _BGM_GONE_SINCE=20260827
+  _EPDATE="$(basename "$DIR" | sed -n 's/^\([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\).*/\1\2\3/p')"
+  if [ -n "$_EPDATE" ] && [ "$_EPDATE" -ge "$_BGM_GONE_SINCE" ]; then
+    if [ -f "$DIR/bgm.mp3" ]; then
+      bad "bgm.mp3 가 있다 — 신규 편은 **BGM 을 쓰지 않는다** (ADR-0117 1항 · 사용자 확정 2026-08-27). 치우고 다시 합성하세요: mv \"$DIR/bgm.mp3\" \"$DIR/_versions/\""
+    else
+      ok "BGM 없음 (ADR-0117)"
+    fi
+  elif [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음 (재고 편)"; else
+    bad "voiced 재고 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
   fi
   # 🔴 **더킹이 되살아났나** (ADR-0076 · 2026-08-26). BGM 구조를 «본문 고정 → CTA 에서
   #    한 번 커짐» 으로 바꿨는데, 이건 **코드 한 줄이면 조용히 되돌아간다** —

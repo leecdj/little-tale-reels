@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""다음 발행 슬롯을 계산한다 — 월~금 20:00 KST (설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
+"""다음 발행 슬롯을 계산한다 — 월~토 20:00 KST (일요일 제외) (설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
 
 왜 기계가 하나 (사용자 지시 2026-08-18):
   주 5편(카드뉴스 3~4 + 릴스 1~2)을 내보내는데 **릴스가 연속으로 나오면 안 된다.**
@@ -44,7 +44,13 @@ def slot_at(d: datetime.date) -> datetime.datetime:
 
 
 def is_weekday(d: datetime.date) -> bool:
-    return d.weekday() < 5   # 월(0) ~ 금(4)
+    """발행하는 날인가 — **일요일만 뺀다** (2026-09-02 사용자 확정).
+
+    🔴 옛 값은 `d.weekday() < 5`(월~금)였다. 사용자 지시는 「항상 제일 이른 날 저녁
+    8시로 올린다, 다만 **일요일에는 안 올린다**」이므로 **토요일이 열린다.**
+    이름은 그대로 둔다 — 부르는 곳이 넷이고 뜻은 「발행 요일인가」로 같다.
+    """
+    return d.weekday() != 6   # 일(6)만 뺀다 — 월~토 발행
 
 
 def read_queue(path, now):
@@ -101,24 +107,36 @@ def next_slot(kind, taken, now):
             continue
         if d in taken:
             continue
+        # 🔴 **간격 규칙은 이제 «막지» 않고 «알린다»** (2026-09-02 사용자 확정).
+        #    지시: 「버퍼는 항상 **제일 이른 날** 저녁 8시로 올린다, 다만 일요일에는 안 올린다」.
+        #    예외를 일요일 하나로 못박았으므로, 릴스 간격(연달아 금지 · 주당 상한)이
+        #    그보다 위에 설 수 없다. 편성 리듬이 «주 2편»에서 «일요일 빼고 매일»로 바뀌면
+        #    릴스가 연달아 붙는 건 규칙 위반이 아니라 **새 리듬의 당연한 결과**다.
+        #    🔴 그래도 지우지 않고 **찍는다** — 무엇을 넘겼는지 안 보이면 다음 사람이
+        #    「간격 규칙이 있었다」는 사실 자체를 잃는다(PRINCIPLES P7: 폐기가 아니라 보류).
         if kind == "reel":
             prev, nxt = neighbours(d, taken)
-            if taken.get(prev) == "reel" or taken.get(nxt) == "reel":
-                continue
             year, week, _ = d.isocalendar()
             same_week_reels = sum(
                 1 for dd, kk in taken.items()
                 if kk == "reel" and dd.isocalendar()[:2] == (year, week)
             )
+            why = []
+            if taken.get(prev) == "reel" or taken.get(nxt) == "reel":
+                why.append("바로 옆날이 릴스")
             if same_week_reels >= MAX_REELS_PER_WEEK:
-                continue
+                why.append(f"그 주 릴스 {same_week_reels}편(상한 {MAX_REELS_PER_WEEK})")
+            if why:
+                print(f"   🔺 {d}({'월화수목금토일'[d.weekday()]}) — 옛 간격 규칙이면 걸렀을 자리다"
+                      f" ({' · '.join(why)}). «제일 이른 날» 지시가 위다 (2026-09-02)",
+                      file=sys.stderr)
         return slot_at(d)
 
     raise RuntimeError(f"{LOOKAHEAD_DAYS}일 안에 조건에 맞는 슬롯이 없어요 — 편성 규칙을 다시 보세요.")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~금 20:00 KST)")
+    ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~토 20:00 KST · 일요일 제외)")
     ap.add_argument("--kind", required=True, choices=["reel", "cardnews"])
     ap.add_argument("--log", default="output/queued.log")
     ap.add_argument("--now", default=None,
