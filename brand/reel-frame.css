@@ -237,18 +237,13 @@
      클릭 저장으로 결정). 한 줄에 들어가는 폭이 ≈14.5 → ≈11.3 으로 줄었다 — 긴 문장은
      SUBSTANCE D7 «끊어 이어라»로 푼다(자막은 계속 1줄, 문장이 여러 프레임에 흐른다).
      픽셀 게이트 상수(check-render.py CAP_H1·CAP_H_MAX)를 같이 갱신했다. */
-  /* 🔴 T11 v4 — **두 줄이 되면 균형되게 자른다** (2026-09-03 사용자 확정 · ADR-0221).
-     사용자 지적: 「자막이 2줄인 경우 자르는게 이상한데 … 「돼」가 혼자 2번째 줄에 있잖아」.
-     실측 경계는 위 v3 주석과 이 파일 머리에 이미 적혀 있었다 — **13.5 는 한 줄 ·
-     14.7 은 두 줄**. `CAP_WIDTH_MAX=27.0` 은 «두 줄» 예산이라(ADR-0061 §3) 폭이 13.5 를
-     넘는 순간 자동 줄바꿈이 일어나는데, **그 지점을 아무도 안 정하고 있었다.**
-     `word-break:keep-all` 이 어절 «안»에서 자르는 건 이미 막았지만, 그리디 줄바꿈은
-     첫 줄을 꽉 채우고 남은 한 어절을 아래로 흘린다 — 그게 외톨이 「돼」다.
-     `text-wrap:balance` 는 줄 수를 안 늘리면서 두 줄의 길이를 고르게 맞춘다.
-     🔴 이건 «균형»만 푼다. «문법»(어디서 끊는 게 말이 되나)은 CSS 가 모르므로
-     계약 `S85` 가 본다 — 저자가 `vo` 를 두 줄로 직접 쓰면 자동 줄바꿈 자체가 사라진다. */
+  /* 🔴 **줄바꿈은 여기서 안 정한다** — `reel-frame.html` 의 `brCap()` 이 `<br>` 를
+     직접 박는다(2026-09-03 · 「자막 줄바꿈을 브라우저에서 뺏어온다»). CSS 로
+     `text-wrap:balance` 를 더하면 **한 결정에 기계가 둘**이 되고, 그건 이 레포가
+     제일 크게 데인 모양이다. 여기는 `word-break:keep-all` 로 «어절 안에서 자르지
+     않는다»까지만 지킨다 — 어디서 자르나는 `brCap` 이 혼자 정한다. */
   font-family:var(--font-display);font-size:7.4cqw;line-height:1.34;
-  color:var(--reel-cap-ink);text-align:center;word-break:keep-all;text-wrap:balance;
+  color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
   paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
   text-shadow:0 0.5cqw 2.8cqw rgba(23,19,31,.65),0 0.2cqw 0.9cqw rgba(23,19,31,.5)}
 
