@@ -339,8 +339,20 @@ for c in d.get("cuts", []):
         #    (2026-08-19 에 지시문 해시를 넣자마자 열 줄 전부 «다른 문장»으로 잘못 걸렸다).
         #    자막은 언제나 마지막 칸이라는 것만 계약이다 — gen-voice.sh 의 SIG 주석과 짝이다.
         baked = sig.rsplit("|", 1)[-1]
-        if baked.strip() != str(t).strip():
-            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}")
+        # 🔴 **`cuts[].say` 가 있으면 그 줄과 견준다** (2026-09-02 · ADR-0171).
+        #    이 검사가 지키려는 것은 «자막과 음성이 **같은 문장**인가»이지 «같은 글자»가
+        #    아니다. `say` 는 「자막은 10시 23분, 소리는 열 시 이십삼 분」을 **적어 둔 칸**이라
+        #    두 줄이 다른 게 설계다. 그런데 여기가 그걸 몰라서 「음성을 다시 구우세요」라고
+        #    했다 — 설계대로 만든 것을 «고장»으로 보고 API 호출을 시키는 자리다.
+        #    (S71·gen-voice-onetake 는 이미 `say` 를 아는데 여기만 몰랐다. 한쪽만 아는
+        #     필드가 제일 위험하다 — CLAUDE.md §9.)
+        _say = c.get("say")
+        want = str(t)
+        if isinstance(_say, list) and i < len(_say) and str(_say[i] or "").strip():
+            want = str(_say[i])
+        if baked.strip() != want.strip():
+            _how = "" if want == str(t) else f" (say: {want!r})"
+            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}{_how}")
 if bad:
     print("   ❌ 자막과 음성이 다른 문장이다:")
     for b in bad[:8]:
