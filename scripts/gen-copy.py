@@ -74,7 +74,7 @@ def call_gemini(prompt, model):
 def build_prompt(a):
     avoid = [w.strip() for w in a.avoid.split(",") if w.strip()]
     return f"""너는 4~8세 자녀를 둔 한국 부모 대상 인스타 릴스 카피라이터다.
-계정 정체성: «아동발달 논문을 기반으로 아이말을 부모말로 통역». 톤은 안도로 착지한다 —
+계정 정체성: «아동발달 논문을 기반으로 아이 말 읽는 법을 알려준다». 톤은 안도로 착지한다 —
 부모를 겁주거나 혼내지 않는다.
 
 주제: {a.topic}
