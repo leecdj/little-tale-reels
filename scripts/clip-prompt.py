@@ -20,6 +20,7 @@
     python3 scripts/clip-prompt.py output/drafts/{슬러그}            # 전 컷 출력
     python3 scripts/clip-prompt.py output/drafts/{슬러그} --cut 4    # 한 컷만 (그대로 CLI 에 넘긴다)
 """
+import re
 import argparse
 import json
 import os
@@ -201,7 +202,18 @@ def main():
         #    얼굴을 만들어낸다** — 컷0 에서 실제로 갈색 머리가 프레임에 들어왔다.
         #    판정은 장면 글로 한다: 「얼굴」과 「없다」가 같이 있으면 조각 프레이밍이다.
         _sc = str(c.get("scene") or "")
-        _frag = "얼굴" in _sc and ("없다" in _sc or "밖이다" in _sc)
+        # 🔴 **문서 전체 검색이 아니라 «한 문장 안»에서 찾는다** (2026-09-02 실측).
+        #    옛 판은 `"얼굴" in _sc and ("없다" in _sc …)` 였다 — 낱말이 **문서 어디든**
+        #    있기만 하면 걸린다. 그래서 「**얼굴**이 화면 세로 25~50% 안에 오도록 크게
+        #    잡는다」와 「화면에 두 사람 말고 아무도 **없다**」가 각각 다른 문장에 있는 컷이
+        #    «어른은 조각» 으로 판정됐고, 프롬프트가 **자기와 싸웠다**:
+        #      「Any adult stays a FRAGMENT … face must never come into frame」
+        #      ↔ 감독 노트 「엄마가 밀리 쪽으로 고개를 돌린 채 굳는다」
+        #    🔴 Kling 이 그 컷에서 **두 번 연속 failed** 로 떨어졌다. 사유를 API 가 안 줘서
+        #    프롬프트를 눈으로 읽고서야 찾았다 — `check-prompts` 의 P8 은 **장면** 프롬프트만
+        #    보고 **클립** 프롬프트는 아무도 안 본다.
+        #    👉 두 낱말이 같은 문장 안에서 가까이 있을 때만 조각으로 본다.
+        _frag = bool(re.search(r"얼굴[^.。\n]{0,20}?(없다|밖이다)", _sc))
         if _frag:
             shift = " ".join(l for l in _lines
                              if not any(w in l for w in ("MOTHER", "FATHER", "엄마", "아빠")))
