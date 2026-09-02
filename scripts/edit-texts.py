@@ -311,6 +311,12 @@ def apply(folder, dry=False):
         if len(cut["vo"]) <= 1:
             sys.exit(f"❌ 컷{n} 자막이 한 줄뿐이라 지울 수 없다 — 컷을 없애려면 대본을 고쳐라")
         removed = cut["vo"].pop(i)
+        # 🔴 줄 화자(`voWho` · ADR-0169)는 `vo` 와 **자리로 짝지어진** 배열이다. 줄을 빼면서
+        #    여기를 안 빼면 남은 화자들이 한 칸씩 밀려 **다른 줄에 얹힌다** — 계약 S73 이
+        #    길이 불일치로 잡아 주긴 하지만, 그건 사람이 「왜 여기서 막지」를 푸는 시간이다.
+        #    같은 자리에서 같이 빼는 게 맞다 (copydesk 의 컷 번호 규율과 같은 병).
+        if isinstance(cut.get("voWho"), list) and i < len(cut["voWho"]):
+            cut["voWho"].pop(i)
         print(f"   🗑 컷{n} 자막 한 줄 지움: {removed!r}")
 
     with open(p, "w", encoding="utf-8") as fh:

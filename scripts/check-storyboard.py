@@ -1276,6 +1276,117 @@ def check(folder):
                 f"🔴 문구가 정말 같다면 `meta.coverTitle` 을 **지워라** — 없으면 커버가 "
                 f"`meta.title` 을 그대로 쓰므로(reel-frame.html:70) 어긋날 자리가 사라진다")
 
+    # ── S73. 줄 단위 화자 `cuts[].voWho` ── (2026-09-02 신설 · ADR-0169) ──────────────
+    # 🔴 왜 생겼나: 「"우산은 왜 안 가져왔어?" · "거실에서 뛰면 안 돼!" 이건 엄마가 말하는
+    #    거야」(2026-09-02 사용자). 아이 화자 편인데 인용 두 줄만 엄마의 말이었고, 그걸
+    #    **적을 자리가 대본에 없었다.** ADR-0129 의 `line_speaker()` 는 반대 방향만 안다 —
+    #    부모 화자 편에서 «아이의 인용»을 아이 목소리로 돌린다. 거울상(아이 화자 편의
+    #    «부모의 인용»)은 `base in ("child","teacher")` 에서 무조건 base 로 떨어졌다.
+    # 🔴 «따옴표를 보고 알아서 가른다»로 안 짠다 — 같은 편 컷3 은 첫 줄이 엄마("우산은 왜
+    #    안 가져왔어?")고 둘째 줄이 아이("장화 신으라며.")다. 둘 다 온전한 인용이라
+    #    문형으로는 못 가른다. **누가 말하는지는 작가가 아는 사실**이라 대본이 든다.
+    # 🔴 덮어쓸 수 있는 줄을 «온전한 인용»으로 좁힌다. 해설(내레이션)은 편의 화자가
+    #    끝까지 진다 — 안 좁히면 한 편 안에서 해설자가 줄마다 바뀌고, 그게 ADR-0039 가
+    #    원테이크로 얻으려던 «한 사람으로 들리는 연속성»을 정면으로 깬다.
+    # 🔴 연구 컷은 금지다 — 연구 구간 = 선생님 구간은 ADR-0043 §2 가 이미 정한 사실이고
+    #    (`speaker_of()` 가 `rcard` 하나로 가른다), 여기서 뒤집을 수 있게 두면 같은 사실을
+    #    두 곳이 다르게 알게 된다.
+    _VOWHO_QUOTED = re.compile(r'^\s*["“][^"”]*["”]\s*$')
+    try:
+        _voice_keys = set((json.load(open(os.path.join(root, "brand", "acting-map.json"),
+                                          encoding="utf-8")).get("voices") or {}).keys())
+    except (OSError, json.JSONDecodeError):
+        _voice_keys = {"child", "parent", "teacher", "dad"}
+    for c in cuts:
+        _who = c.get("voWho")
+        if _who is None:
+            continue
+        _n = c.get("n")
+        if not isinstance(_who, list):
+            err.append(f"S73 컷{_n}.voWho 가 목록이 아니다 — `vo` 와 같은 길이의 배열이다 "
+                       f"(줄마다 하나씩 · 빈 문자열이면 편의 화자를 따른다)")
+            continue
+        _ls = [cap_text(x) for x in cap_lines(c)]
+        if len(_who) != len(_ls):
+            err.append(f"S73 컷{_n}.voWho 가 {len(_who)}개인데 자막은 {len(_ls)}줄이다 — "
+                       f"길이가 갈리면 어느 줄이 밀렸는지 아무도 못 본다. 안 바꾸는 줄은 "
+                       f'빈 문자열("")로 채워라')
+            continue
+        if c.get("rcard") and any(str(w or "").strip() for w in _who):
+            err.append(f"S73 컷{_n} 은 연구 컷인데 voWho 가 있다 — 연구 구간은 **선생님**이 "
+                       f"진다 (ADR-0043 §2 · `speaker_of()` 가 rcard 로 가른다). 여기서 "
+                       f"뒤집으면 같은 사실을 두 곳이 다르게 알게 된다")
+        for _i, _w in enumerate(_who):
+            _w = str(_w or "").strip()
+            if not _w:
+                continue
+            if _w not in _voice_keys:
+                err.append(f"S73 컷{_n}.voWho[{_i}]={_w!r} — brand/acting-map.json 의 "
+                           f"`voices` 에 없는 화자다. 있는 것: {'·'.join(sorted(_voice_keys))}")
+            elif not _VOWHO_QUOTED.match(_ls[_i]):
+                err.append(f"S73 컷{_n}.voWho[{_i}] 가 해설 줄을 덮는다: {_ls[_i]!r} — "
+                           f"줄 단위 화자는 **온전한 인용**(따옴표로 시작해 따옴표로 끝나는 "
+                           f"줄)에만 붙는다. 해설은 편의 "
+                           f"화자가 끝까지 진다 (ADR-0039 연속성 · ADR-0169)")
+
+    # ── S74. 판을 그리는 편은 **호명 컷에만** 그린다 ── (2026-09-02 신설 · ADR-0171) ────
+    # 🔴 사용자 확정: 「첫째 이렇게 말할 때만 하얀 보드가 보이는 거고, 그 말 대사할 때
+    #    아니면 보드 안 보여야 해」 · 「항상 보드 형식으로 첫째 둘째 할 때는 이걸 켜둬야 하는 거야」.
+    #    **편 하나의 선택이 아니라 규칙**이라고 못박은 것이라 기계로 올린다.
+    # 🔴 스위치 둘이 필요하다 — 하나만으로는 안 된다:
+    #      · `listPanel: "onCall"` (2026-08-25 A안) — 항목 컷의 판을 호명 컷에만 남긴다
+    #      · `hookPanel: false`   (2026-08-27) — 훅·약속의 «빈 판»까지 끈다.
+    #        onCall 만 켜면 그 둘이 남는데, 거기도 「첫째」를 말하는 자리가 아니다.
+    #    실측: 재고 6편 중 **이미읽고있어요4 만** 둘 다 켜져 있었다. 나머지는 사람이
+    #    편마다 골랐고, 그래서 갈렸다 — make-reel 삽질방지 ⑬(「사람이 매번 고르는 것은
+    #    결국 안 고른다」)의 자리다.
+    # 🔴 `listPanel: "off"` 는 그대로 둔다 — 그건 «판 형식이 아닌 편»이고(2026-08-26
+    #    위험한물건 「판 빼고 띠 16%」), 사용자 지시의 전제(「보드 형식으로 첫째 둘째 할 때」)가
+    #    아예 안 선다. 이 규칙이 막는 건 «판을 그리면서 상시 띄우는 것»이다.
+    # 🔴 소급 면제 — 신설일 이전 재고는 안 본다(재렌더는 음성·합성까지 다시 도는 일이다.
+    #    S54·S72 와 같은 장치). 다시 구울 때 자연히 걸린다.
+    PANEL_ONCALL_SINCE = date(2026, 9, 2)
+    _has_rank = any(c.get("rank") for c in cuts if not c.get("rcard"))
+    _lp = str(meta.get("listPanel") or "").strip()
+    if (_has_rank and _lp != "off"
+            and (_episode_date(folder) or PANEL_ONCALL_SINCE) >= PANEL_ONCALL_SINCE):
+        if _lp != "onCall":
+            err.append(f"S74 meta.listPanel={_lp or '(없음)'} — 판을 그리는 편은 "
+                       f"`\"onCall\"` 이다 (ADR-0171). 판이 상시 떠 있으면 왼쪽 62%를 계속 "
+                       f"덮어 그림이 안 보인다. 호명 컷에만 띄우면 그림 보이는 시간이 3배가 "
+                       f"되고, 판이 나타났다 사라지는 것 자체가 화면 변화가 된다. "
+                       f"판을 아예 안 쓸 편이면 `\"off\"` 다")
+        if meta.get("hookPanel") is not False:
+            err.append(f"S74 meta.hookPanel={meta.get('hookPanel')!r} — 판을 그리는 편은 "
+                       f"`false` 다 (ADR-0171). `onCall` 만 켜면 훅·약속의 **빈 판**이 "
+                       f"남는데, 거기도 「첫째」를 말하는 자리가 아니다. 두 스위치는 "
+                       f"같이 켠다")
+
+    # ── S75. `cuts[].img` 는 **컷 번호**다 ── (2026-09-02 신설 · ADR-0172) ───────────────
+    # 🔴 실측 사고: 재고 편을 현행으로 옮기면서 `img` 만 옛 값으로 남았다. 옛 판은
+    #    «실물+해석» 두 컷이 그림 하나를 나눠 써서 파일 이름이 컷 번호와 어긋나 있었고
+    #    (컷5→cut4.png · 컷8→cut6.png · 컷9·10→cut8.png), 11컷 중 **7컷이 남의 그림**을
+    #    가리켰다. 렌더는 컷8(거실 달리기) 자리에 컷6 그림(현관 매트 클로즈업)을 깔 참이었다.
+    # 🔴 **아무 검사도 이걸 못 봤다** — `gen-scenes.sh`(166줄)는 컷 번호로 `cut{n}.png` 를
+    #    쓰고, 짝-움직임·화풍 검사도 컷 번호로 읽는다. `img` 를 읽는 쪽은 렌더·클립뿐이라
+    #    (`render-reel-frames.sh` · `clip-prompt.py` · `stills-to-clips.sh`) 게이트를 전부
+    #    통과한 뒤 **영상에서만** 드러난다. CLAUDE.md §9 가 부르는 그 병이다.
+    # 🔴 그래서 «파일이 있나»로 안 짠다 — 있는 파일을 가리키니까 통과한다. **이름이
+    #    컷 번호와 같은가**를 본다. 굽는 쪽이 그 이름으로만 쓰기 때문이다.
+    # 🔴 소급 면제 — 신설일 이전 재고는 «그림을 공유하던 시절»의 기록이다(S54·S72·S74 와
+    #    같은 장치). 다시 구우면 그때 걸린다.
+    IMG_BY_CUT_SINCE = date(2026, 9, 2)
+    if (_episode_date(folder) or IMG_BY_CUT_SINCE) >= IMG_BY_CUT_SINCE:
+        for c in cuts:
+            if c.get("kind") != "scene" or c.get("rcard") or c.get("card"):
+                continue
+            _img, _n = str(c.get("img") or ""), c.get("n")
+            if _img and _img != f"cut{_n}.png":
+                err.append(f"S75 컷{_n}.img={_img!r} — `cut{_n}.png` 여야 한다. "
+                           f"`gen-scenes.sh` 는 **컷 번호**로 굽는다(cut{{n}}.png). 다른 이름을 "
+                           f"가리키면 렌더가 **남의 컷 그림**을 깔고, 그림 검사들은 컷 번호로 "
+                           f"읽어서 전부 통과한다 — 영상에서만 드러난다 (ADR-0172)")
+
     # ── S65. 실존 상호 · 타 프로그램 유래어 ── 남의 이름을 화면에 태우지 않는다
     # (2026-08-25 신설). 마트드러눕기 편이 meta.title 에 «롯데마트»(실존 상호)와
     # «금쪽이»(채널A 프로그램 유래어)를 단 채 게이트 전부를 통과했다 — 절대룰 4(도달·법적
