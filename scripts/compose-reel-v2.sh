@@ -504,12 +504,28 @@ if [ -f "$SFXF" ]; then
   #      ③ 연구 선생님 낭독 «중» — 연구 구간은 카드 하나를 여러 줄로 읽는 한 호흡이다.
   #         구간 안쪽 컷 경계에서 울리면 선생님 말이 토막 난다. 들어가는 경계
   #         (장면→연구)는 화면이 실제로 바뀌므로 **남긴다**.
+  # 🔴 **넷째 자리 — 앞 줄 뒤에 «무음이 없는» 경계** (2026-09-02 사용자 반려
+  #    「선생님께 문자를 썼어요 하고 화면전환음도 겹친다. 구조적으로 문제 같다」).
+  #    맞는 지적이고 원인이 구조다: 전환음은 **컷 경계**에 놓이는데 그 자리는 곧
+  #    **다음 대사의 첫 음절**이다 — 음성을 「앞에 침묵을 두지 말고」로 굽기 때문에
+  #    (gen-voice-onetake 의 지시문) 경계에 무음이 없다. 그러면 타격음이 말 위에 얹힌다.
+  #    👉 `voice/.gaps.json` 이 **줄 뒤 무음**을 이미 재 놨다. 그걸 쓴다:
+  #      · 무음이 `SFX_MIN_GAP` 보다 짧으면 → **안 울린다** (놓을 자리가 없다)
+  #      · 있으면 경계보다 **앞으로 당겨** 무음 한가운데에 놓는다
+  #    실측(이 편): 2-0 의 무음이 **0.0초**였다 — 사용자가 지목한 바로 그 자리다.
   DELAYS=$(python3 -c "
-import json, re
+import json, os, re
 rows=json.load(open('$W/rows.json'))
+try:
+    gaps=json.load(open(os.path.join('$DIR','voice','.gaps.json'), encoding='utf-8'))
+except Exception:
+    gaps={}
+SFX_MIN_GAP=0.15
+def key(r):
+    m=re.search(r'f-(\d+)-(\d+)', str(r.get('frame','')))
+    return (m.group(1), m.group(2)) if m else (str(r.get('frame','')), '')
 def cid(r):
-    m=re.search(r'f-(\d+)-', str(r.get('frame','')))
-    return m.group(1) if m else str(r.get('frame',''))
+    return key(r)[0]
 t=0.0; out=[]; first=True
 for i, r in enumerate(rows[:-1]):
     t+=float(r['sec'])
@@ -522,7 +538,12 @@ for i, r in enumerate(rows[:-1]):
         continue                      # ② CTA·착지 바로 전
     if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
         continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
-    out.append(str(int(round(t*1000))))
+    n, li = key(r)
+    gap=float(gaps.get('%s-%s' % (n, li), 0) or 0)
+    if gap < SFX_MIN_GAP:
+        continue                      # ④ 앞 줄 뒤에 무음이 없다 — 말 위에 얹힌다
+    at=max(0.0, t - min(gap*0.6, 0.25))   # 무음 안쪽으로 당긴다
+    out.append(str(int(round(at*1000))))
 print(' '.join(out))")
   if [ -n "$DELAYS" ]; then
     NB=0; FC=""; MIXIN="[0:a]"
