@@ -184,6 +184,7 @@ echo 새그림  > "$WT5/output/drafts/새편/scenes/cut0.png"
 echo 새음성  > "$WT5/output/drafts/새편/voice/v-0-0.mp3"
 echo 새클립  > "$WT5/output/drafts/새편/clips/cut0.mp4"
 echo 새프레임 > "$WT5/output/drafts/새편/frames/f-0.png"
+echo 새완성본 > "$WT5/output/drafts/새편/reel.mp4"
 # 🔴 폴더만 있고 storyboard.json 이 없는 자리 — «편»이 아니므로 안 보내야 한다
 mkdir -p "$WT5/output/drafts/편아님/scenes"
 echo 잡그림 > "$WT5/output/drafts/편아님/scenes/cut0.png"
@@ -204,6 +205,9 @@ t "여기서 태어났다고 말한다"      "$(grep -c '하나도 없던' "$TMP
 #    **보낸 것이 status 에 안 뜨는가**를 본다. 뜨면 다음 세션의 branch-finish 가 막힌다.
 t "보낸 것이 status 에 안 뜬다"   "$(git -C "$MAIN" status --porcelain -- output/drafts/새편 | wc -l | tr -d ' ')" "^0$"
 t "심볼릭 링크가 아니다"          "$([ -L "$MAIN/output/drafts/새편/scenes/cut0.png" ] && echo 링크 || echo 복제)" "^복제$"
+
+# 🔴 완성본(`reel.mp4`)은 편 폴더 **루트**에 있다 — 제일 비싼데 초판에서 빠져 있었다
+t "완성본이 집에 온다"           "$(cat "$MAIN/output/drafts/새편/reel.mp4" 2>/dev/null)"        "^새완성본$"
 
 # ── ⑧-b 굽는 중일 수 있는 파일은 안 가져간다 (반쯤 쓰인 유일본이 앉으면 못 고친다) ──
 echo 굽는중 > "$WT5/output/drafts/새편/scenes/cut9.png"      # 방금 쓴 것 = 60초 안
@@ -232,6 +236,20 @@ t "갈린 폴더엔 안 섞는다"        "$([ -e "$MAIN/output/drafts/한글편
 t "갈렸다고 말한다"              "$(grep -c '안 섞었습니다' "$TMP/o9.txt")"                        "^1$"
 git -C "$MAIN" checkout -- output/drafts/한글편/voice/.lines.json
 
+# ── ⑩-b 편 **루트**가 갈리면 완성본도 안 섞는다 ─────────────────────────
+# 🔴 루트는 판정 단위가 «편» 그 자체다. `$ep/.` 로 대조하면 드리프트 목록에 없는 문자열이라
+#    **판정을 아예 안 타고 조용히 통과한다** — 초판이 그랬다.
+echo "▶ 편 루트가 갈렸을 때 (완성본이 이미 있는 편)"
+cd "$MAIN"
+echo '{"lines":[{"id":"0-0"}]}' > output/drafts/한글편/voice/.lines.json    # ⑩ 을 되돌린다
+echo 본체크아웃완성본 > "$MAIN/output/drafts/한글편/reel.mp4"
+echo '{"meta":{"title":"바뀐//제목"}}' > output/drafts/한글편/storyboard.json   # 안 커밋 = 루트 갈림
+echo 워크트리완성본 > "$WT5/output/drafts/한글편/reel.mp4"
+lt_return_artifacts "$WT5" >"$TMP/o9b.txt" 2>&1
+t "갈린 루트의 완성본은 안 덮는다" "$(cat "$MAIN/output/drafts/한글편/reel.mp4")"                 "^본체크아웃완성본$"
+t "루트도 갈렸다고 말한다"        "$(grep -c '안 섞었습니다' "$TMP/o9b.txt")"                      "^1$"
+git -C "$MAIN" checkout -- output/drafts/한글편/storyboard.json
+
 # ── ⑪ return-artifacts.sh 도 같은 걸 한다 (부르는 길이 둘이다) ──────────
 echo "▶ return-artifacts.sh 로도 부른다"
 echo 두번째그림 > "$WT5/output/drafts/새편/scenes/cut1.png"
@@ -243,8 +261,12 @@ t "스크립트로도 온다"            "$(cat "$MAIN/output/drafts/새편/scen
 # ── ⑫ 🔴 두 목록이 같은가 — worktree-gc ④ 와 LT_WT_RETURN ────────────────
 # 한쪽만 늘리면 ⓐ gc 만 늘면 영영 못 지우는 워크트리가 생기고 ⓑ 여기만 늘면 안 보낸 채
 # 지운다. 겉으로는 둘 다 «통과»라 안 터진다 — 그래서 기계가 본다.
-GCPAT="$(grep -oE "'\*/(scenes|clips|voice)/\*\.[a-z0-9]+'" "$ROOT/scripts/worktree-gc.sh" \
-         | tr -d "'" | sed -E 's|^\*/||; s|/|:|' | sort -u)"
+# 🔴 루트(`*/reel.mp4`)도 센다 — 하위 폴더가 아니라 편 폴더 바로 밑이라 형태가 다르다.
+GCPAT="$( { grep -oE "'\*/(scenes|clips|voice)/\*\.[a-z0-9]+'" "$ROOT/scripts/worktree-gc.sh" \
+             | tr -d "'" | sed -E 's|^\*/||; s|/|:|'
+           grep -oE "'\*/reel\.mp4'" "$ROOT/scripts/worktree-gc.sh" \
+             | tr -d "'" | sed -E 's|^\*/|.:|'
+         } | sort -u)"
 RETPAT="$(printf '%s\n' "$LT_WT_RETURN" | awk -F: 'NF>=2 && $1!="" {print $1":"$2}' | sort -u)"
 t "gc ④ 와 LT_WT_RETURN 이 같다" "$([ "$GCPAT" = "$RETPAT" ] && echo 같음 || printf 'gc=[%s] ret=[%s]' "$GCPAT" "$RETPAT")" "^같음$"
 

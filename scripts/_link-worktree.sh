@@ -53,10 +53,16 @@ scenes:*.png:장면 그림
 #    `worktree-gc.sh` ④ 가 «유일본 산출물»로 세는 목록과 같아야 한다 — 거기서 못 지우게
 #    잡아 두는 파일이 곧 여기서 집으로 보내야 하는 파일이다.
 # 🔴 `frames/*.png` 는 여기서도 뺀다 — 렌더 게이트의 입력이고 공짜다(위 ① 과 같은 이유).
+# 🔴 `.` 은 **편 폴더 루트**다 — `reel.mp4`(완성본)가 거기 산다.
+#    나가는 쪽 머리말이 「`*.mp4` 는 완성본·인계 팩이라 워크트리가 참고할 일이 없다」로
+#    뺐는데, **그 근거는 돌아오는 쪽에 안 걸린다.** 여기 기준은 「없어지면 돈으로 다시 사나」이고
+#    완성본은 다시 만들려면 프레임 렌더부터 합성 체인 전체다 — 클립보다 더 비싸다.
+#    방향이 비대칭인 게 정상이다 (2026-09-03 · 다른 세션 제보로 보강).
 LT_WT_RETURN="
 voice:*.mp3:음성 조각
 scenes:*.png:장면 그림
 clips:*.mp4:클립
+.:reel.mp4:완성본
 "
 
 # ══ 왜 심볼릭 링크가 아니라 복제인가 ═══════════════════════════════════════
@@ -104,7 +110,15 @@ lt__drifted_eps() {
       | tr '\0' '\n' | sed 's/^...//'
     git -C "$wt" diff --name-only -z "HEAD" "$mainhead" -- output/ 2>/dev/null \
       | tr '\0' '\n'
-  } | awk -F/ 'NF>=4 && $1=="output" {print $1"/"$2"/"$3"/"$4}' | sort -u
+  } | awk -F/ '$1!="output" {next}
+              # 하위 폴더 단위 — `output/drafts/<편>/<하위폴더>`
+              NF>=5 {print $1"/"$2"/"$3"/"$4}
+              # 🔴 **편 루트 단위** (2026-09-03 · ADR-0236 보강). 편 루트에 바로 있는
+              #    파일(`storyboard.json`·`caption.txt`·`reel.mp4`)이 갈렸다는 뜻이다.
+              #    돌아오는 쪽이 `reel.mp4` 를 다루면서 필요해졌다 — 루트는 하위 폴더가
+              #    아니라 «편 그 자체»가 판정 단위다. 나가는 쪽은 `<편>/<하위폴더>` 로만
+              #    대조하므로 이 줄이 늘어도 거기 판정은 안 바뀐다.
+              NF>=4 {print $1"/"$2"/"$3}' | sort -u
 }
 
 # lt_link_artifacts <워크트리경로>
@@ -200,7 +214,7 @@ lt_return_artifacts() {
 
   drifted="$(lt__drifted_eps "$wtabs" "$main" "$mainhead")"
 
-  local sub pat label d ep src dst n have
+  local sub pat label d ep dkey src dst n have
   while IFS=: read -r sub pat label; do
     if [ -z "$sub" ]; then continue; fi
     n=0
@@ -208,13 +222,16 @@ lt_return_artifacts() {
     #    여기서 도는 것은 **워크트리** 쪽이다: 본 체크아웃에 없는 편이 목표이므로.
     for d in "$wtabs"/output/*/*/"$sub"; do
       [ -d "$d" ] || continue
-      ep="${d#$wtabs/}"; ep="${ep%/$sub}"
+      ep="${d#$wtabs/}"; ep="${ep%/$sub}"; ep="${ep%/}"
       [ -f "$wtabs/$ep/storyboard.json" ] || continue
+      # 🔴 판정 키 — 루트(`.`)면 «편» 그 자체다. `$ep/.` 는 드리프트 목록에 없는 문자열이라
+      #    그대로 쓰면 루트가 **드리프트 판정을 아예 안 탄다**(조용히 통과한다).
+      if [ "$sub" = "." ]; then dkey="$ep"; else dkey="$ep/$sub"; fi
       have=0
       for src in "$main"/"$ep"/"$sub"/$pat; do
         [ -f "$src" ] && have=$((have + 1))
       done
-      if [ "$have" -gt 0 ] && printf '%s\n' "$drifted" | grep -qFx "$ep/$sub"; then
+      if [ "$have" -gt 0 ] && printf '%s\n' "$drifted" | grep -qFx "$dkey"; then
         drift_n=$((drift_n + 1)); continue
       fi
       [ "$have" -eq 0 ] && born_n=$((born_n + 1))
@@ -233,7 +250,7 @@ lt_return_artifacts() {
         if [ -e "$dst" ]; then continue; fi
         if lt__copy_artifact "$src" "$dst"; then
           n=$((n + 1))
-          [ -n "$samples" ] || samples="$ep/$sub/$(basename "$src")"
+          [ -n "$samples" ] || samples="$dkey/$(basename "$src")"
         else
           fail_n=$((fail_n + 1))
         fi
