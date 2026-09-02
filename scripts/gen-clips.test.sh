@@ -243,6 +243,42 @@ sys.exit(1 if bad else 0)
 PY2
 [ "$?" = "0" ] || FAIL=1
 
+echo "▶ 입의 주인 — 들리는 말의 주인인가 (ADR-0129 §3 · ADR-0169)"
+python3 - <<'PY3'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("cp", os.path.join(os.getcwd(), "scripts", "clip-prompt.py"))
+cp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cp)
+bad = 0
+M = {"casting": "엄마"}
+NAMES = ["엄마", "밀리"]        # face 사전의 첫 키가 어른인 구도 — 옛 사고의 자리
+
+def eq(got, want, why):
+    global bad
+    if got != want:
+        print("  ✗ %s — 받음 %r, 기대 %r" % (why, got, want)); bad += 1
+
+# ① ADR-0129 §3 — 인용 컷은 아이 입이 움직인다 (face 첫 키가 어른이어도)
+eq(cp.mouth_owner({"vo": ['"어제 이렇게 했잖아!"']}, M, NAMES), "밀리",
+   "인용 컷인데 어른 입이 잡혔다")
+# ② ADR-0169 — 대본이 엄마라고 적었으면 엄마 입이다 (거울상)
+eq(cp.mouth_owner({"vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"]}, M, NAMES), "엄마",
+   "voWho 를 무시하고 아이 입을 잡았다 — 소리는 엄마인데 화면은 아이 입이 된다")
+# ③ 한 컷에 둘이면 먼저 들리는 쪽 (클립도 입도 하나뿐이다)
+eq(cp.mouth_owner({"vo": ['"우산은 왜 안 가져왔어?"', '"장화 신으라며."'],
+                   "voWho": ["parent", ""]}, M, NAMES), "엄마",
+   "첫 줄 화자가 아니라 다른 사람이 입을 들었다")
+# ④ 화면에 없는 사람은 못 든다 — voWho 가 있어도 face 에 없으면 종전 판정
+eq(cp.mouth_owner({"vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"]}, M, ["밀리"]), "밀리",
+   "화면에 없는 사람에게 입을 줬다")
+# ⑤ voWho 가 없으면 종전 파생 그대로
+eq(cp.mouth_owner({"vo": ["앞의 말 하나만 기억에 남아요"]}, M, NAMES), "엄마",
+   "인용도 voWho 도 없는 컷의 판정이 바뀌었다")
+if bad == 0:
+    print("  ✓ 입의 주인 = 들리는 말의 주인 (voWho > 인용추론 > face 첫 키)")
+sys.exit(1 if bad else 0)
+PY3
+[ "$?" = "0" ] || FAIL=1
+
 echo
 [ "$FAIL" = 0 ] && { echo "✅ gen-clips.sh 전부 통과"; exit 0; }
 echo "❌ 실패한 항목이 있습니다"; exit 1

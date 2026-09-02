@@ -107,8 +107,23 @@ def main():
     if not ref.exists():
         # 앵커가 없으면(첫 장 생성 전) 첫 끝 프레임이 기준이다 — gen-scenes 와 같은 규칙
         sys.exit(f"❌ 편 앵커 없음: {ref} — gen-scenes.sh 를 먼저 돌려라")
+    # 🔴 **정지 컷은 안 본다** (`cuts[].still` · 2026-09-02 · K77 과 같은 판단).
+    #    이 검사가 막는 사고는 「Kling 이 시작→끝 사이에서 옷을 갈아입힌다」다. 정지 컷은
+    #    `stills-to-clips.sh` 가 **끝 그림 한 장**으로 켄번즈 클립을 굽는다 — 시작 그림은
+    #    쓰이지 않고 두 그림 사이를 잇는 일도 없다. 그러니 «짝이 다르다»가 성립하지 않는다.
+    #    🔴 `check-clip-motion.py` 가 이미 같은 이유로 `still` 을 뺐다(2026-09-01):
+    #    「설계대로 만든 것을 «고장»으로 보고 15크레딧을 태우라고 권했다」. 그 자리를
+    #    고칠 때 이 검사가 같이 안 고쳐졌다 — 필드가 하나인데 읽는 곳이 갈렸다.
+    #    실측: 2026-09-02-말안듣는3가지이유 컷6 이 정지 컷인데 여기서만 반려됐고,
+    #    시키는 대로 다시 구웠으면 **쓰이지도 않는 시작 그림** 때문에 $X 을 태웠다.
+    _still = [c["n"] for c in d.get("cuts", [])
+              if c.get("kind") == "scene" and not c.get("rcard") and c.get("still")]
     cuts = [c["n"] for c in d.get("cuts", [])
-            if c.get("kind") == "scene" and not c.get("rcard")]
+            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("still")]
+    if _still:
+        print("  ⏭  정지 컷 %s — `cuts[].still` 이라 짝 검사에서 뺀다 "
+              "(끝 그림 한 장만 쓴다 · 사이를 잇는 클립이 없다)"
+              % ", ".join("컷%s" % n for n in _still))
     if a.cut is not None:
         cuts = [n for n in cuts if n == a.cut]
     key = env_key()

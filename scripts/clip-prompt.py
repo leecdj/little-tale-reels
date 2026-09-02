@@ -152,6 +152,41 @@ PROP = (
 )
 
 
+# 화자 키(acting-map `voices`) → 화면에 선 배우 이름. `face` 사전의 키와 맞춘다.
+SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "teacher": "선생님"}
+# 아이 배우는 브랜드 고정 «밀리»다 — `meta.casting` 은 **상대역 어른**이라
+# (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
+KID = "밀리"
+
+
+def mouth_owner(cut, meta, names):
+    """이 컷에서 **입이 움직이는 사람**. `names` 는 `cuts[].face` 의 키(화면에 선 사람).
+
+    🔴 **입의 주인은 «들리는 말»의 주인이다** (2026-08-28 · ADR-0129 §3). 실측 사고:
+    밀리가 말하는 컷에서 엄마 입이 움직였다(사용자 「아이 입만 움직여야해」) — `face`
+    사전의 첫 키가 어른이면 who 가 어른으로 잡혔다.
+
+    🔴 그 판정이 «따옴표 = 아이»였다. 아이 화자 편에도 **엄마가 실제로 한 말**이 있다
+    (「"거실에서 뛰면 안 돼!"」 · 2026-09-02). 거기에 옛 규칙을 대면 **소리는 엄마인데
+    화면은 아이 입**이 된다 — ADR-0129 §3 이 잡으려던 그 병의 거울상이다.
+    👉 대본이 줄 화자를 적어 뒀으면(`voWho` · ADR-0169) 그게 이긴다. 같은 사실을
+    같은 출처에서 읽는다.
+
+    🔴 한 컷에 화자가 둘이면 **먼저 들리는 쪽**이 입을 든다. 클립은 컷당 하나이고
+    입도 하나뿐이라 고를 수밖에 없다 — 두 입을 다 움직이면 ADR-0129 §3 의 금지
+    («다른 사람 입은 완전히 닫힌다»)가 무너진다. 둘 다 연기시키려면 **컷을 나눈다**
+    (ADR-0169 D2 와 같은 처방).
+    """
+    who = names[0] if names else ((meta or {}).get("casting") or KID)
+    if '"' in " ".join(cut.get("vo") or []) and KID in names:
+        who = KID
+    for w in (cut.get("voWho") or []):
+        nm = SPEAKER_KO.get(str(w or "").strip())
+        if nm and nm in names:
+            return nm
+    return who
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -172,17 +207,7 @@ def main():
         f = c.get("face")
         names = list(f) if isinstance(f, dict) else []
         is_prop = bool(names) and bool(propcast) and all(k in propcast for k in names)
-        who = names[0] if names else (meta.get("casting") or "밀리")
-        # 🔴 **입의 주인은 «들리는 말»의 주인이다** (2026-08-28 · ADR-0129). 인용(«"…"»)이
-        #    있는 컷은 화면에서 그 인용을 말한 사람 — 이 문법에선 아이 — 의 입이 움직인다.
-        #    face 사전의 첫 키가 어른이면(컷 구도 때문에) who 가 어른으로 잡혀서, 아이가
-        #    말하는 장면에서 어른 입이 움직이는 프롬프트가 나갔다.
-        _vo = " ".join(c.get("vo") or [])
-        # 🔴 아이 배우는 브랜드 고정 «밀리»다 — meta.casting 은 **상대역 어른**이라
-        #    (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
-        _kid = "밀리"
-        if '"' in _vo and _kid in names:
-            who = _kid
+        who = mouth_owner(c, meta, names)
 
         # 🔴 전환(shift)은 «클립 안에서 얼굴이 지나가는 길»이다 (ADR-0019). 대본이 아니라
         #    파생이라 파일에서 읽는다 — 없으면 조용히 빠지므로 없으면 말한다.

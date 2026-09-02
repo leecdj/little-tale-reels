@@ -116,12 +116,26 @@ for c in cuts:
         continue                # (compose 가 앞 클립을 되쓴다 — ADR-0043)
     by_item[c.get("rank") or f"_{c['n']}"].append(c["n"])
 
+# 🔴 **섞인 편에서는 `cuts[].still` 이 붙은 컷만 굽는다** (2026-09-02 · K77 의 실행 쪽).
+#    K77(2026-09-01)이 «이탈 전 구간만 클립을 사고 뒤쪽은 정지로 둔다»를 세우면서
+#    `cuts[].still` 을 만들었는데, **읽는 쪽이 검사기뿐이었다.** 이 스크립트는 그 필드를
+#    안 보고 전 컷을 구웠고, `cut{n}.mp4` 는 `_clip_path` 우선순위에서 Kling 산출물
+#    (`cut{n}.raw.mp4`)을 **이긴다** — 즉 방금 크레딧을 주고 산 클립을 조용히 덮는다.
+#    실측(2026-09-02-말안듣는3가지이유): Kling 컷0·1·2 에 13.5크레딧을 쓴 직후 이 스크립트를
+#    돌리자 셋 다 켄번즈로 갈렸다. 파일은 멀쩡히 있고 스크립트도 성공으로 끝나서
+#    **합성본을 보기 전엔 안 보인다**(CLAUDE.md §9 의 그 병).
+#    👉 한 컷이라도 `still` 이 붙어 있으면 «섞인 편»이고, 그때는 그 컷들만 굽는다.
+#    아무 컷에도 없으면 종전대로 전 컷을 굽는다(정지 편 · 재고 불변).
+_mixed = any(c.get("still") for c in cuts if not c.get("rcard"))
+
 for c in cuts:
     if c.get("rcard"):
         continue
     n = c["n"]
     if only and str(n) != str(only):
         continue
+    if _mixed and not c.get("still") and not only:
+        continue        # 섞인 편의 «클립을 사는 컷» — 여기서 덮으면 크레딧이 버려진다
     grp = by_item[c.get("rank") or f"_{n}"]
     i, k = grp.index(n), len(grp)
     # 항목마다 미는 방향을 번갈아 — 전부 밀면 34초가 한 방향으로만 흐른다
