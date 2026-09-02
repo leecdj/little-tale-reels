@@ -388,8 +388,19 @@ def signatures():
 
 # 🔴 **화풍·배우 색 앵커** (2026-08-19 · 사용자 판정 「밀리 머리·화풍이 계속 바뀐다」).
 #    파이프라인이 재해석을 세 번 통과한다(시트→장면 · 장면→장면 체인 · 그림→클립) —
-#    텍스트로 잠그지 않은 것은 매번 새로 주사위다. 색은 시트에서 **실측**한 HEX 다
-#    (밀리 머리 #E07850 · 토리 머리 #603830 — brand/assets/character/*-cut.png 상단 표본).
+#    텍스트로 잠그지 않은 것은 매번 새로 주사위다. 색은 **실측**한 HEX 다.
+# 🔴 **화풍마다 다르다** (2026-09-03 · ADR-0226). 2026-08-19~09-03 은 밀리 머리를
+#    `#E07850`(pale orange-apricot) **하나**로 네 화풍에 다 걸었는데, 그 값은
+#    은퇴한 **2D 시트**(`character/milli-cut.png` = #E37F55)에서 잰 것이었다.
+#    화풍 정본을 픽셀로 재니 전부 그보다 **붉고 어둡다**:
+#      flat #C15E39 · 3d #A27655 · paint #854627 · 2d #A1543D  (각 앵커 중앙값)
+#    실측 사고: 2026-09-02-자라고하면 컷0 이 **#DB914F(금빛)** 로 나왔다 — 모델이
+#    스펙을 어긴 게 아니라 **스펙이 정본과 달랐다.** 앵커 이미지가 글보다 우선이라고
+#    프롬프트가 스스로 말하는데, 그 둘이 싸우면 사람이 매번 판정을 다시 한다.
+#    🔴 부정어도 바꿨다 — 「NEVER dark brown」이 드리프트 **방향과 반대**였다.
+#      실제 실패는 언제나 «더 밝게»였다. 이제 「NEVER blonde/golden/pale apricot ·
+#      헷갈리면 더 붉고 어둡게」다.
+#    토리 머리 #603830 은 그대로다 (brand/assets/character/*-cut.png 상단 표본).
 # 🔴 **2D → 3D** (2026-08-24 · ADR-0050). 캐스팅을 3D 로 옮기면서 참조 시트는
 #    바꿨는데(`gen-scenes.sh`) **이 앵커가 2D 를 명령하고 있었다** — 「flat cartoon,
 #    UNIFORM THIN dark outlines」. 참조와 프롬프트가 정면으로 싸우는 상태였다.
@@ -449,8 +460,8 @@ STYLE_ANCHOR_PAINT = (
     "Eyes are large and glossy with a clear white catch-light. Palette is rich but muted — "
     "deep saturated backgrounds with the characters warmer and lighter than the ground behind "
     "them. Everything reads storybook-warm, never flat, never sticker-like, never 3D-rendered. "
-    "COLOUR LOCK: Milli's short curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — "
-    "NEVER dark brown.\n"
+    "COLOUR LOCK: Milli's short curly bob is AUBURN #854627 (deep red-brown) — "
+    "NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter.\n"
     # 🔴 참조 시트는 **플랫 카툰**이다 (paint 도 2D 시트를 쓴다 — gen-scenes.sh §55).
     #    3D 앵커는 「시트에서 정체성과 화풍을 **둘 다** 가져와라」라고 말하는데, 이 앵커는
     #    시트를 어떻게 다루라는 말이 **한 줄도 없었다.** 그래서 모델이 시트 쪽 화풍(외곽선
@@ -464,8 +475,8 @@ STYLE_ANCHOR_PAINT = (
 STYLE_ANCHOR_2D = (
     "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
     "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
-    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
-    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A1543D "
+    "(red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
 # 🔴 **플랫 v2 (`cast: "flat"`)** — 2026-08-27 사용자 판정 «플랫은 너무 플랫해서 (선이
 #    너무 강하고 edge 선이) flat 하되 좀 더 이쁘게». STYLE_ANCHOR_2D(검정 외곽선)는
@@ -480,8 +491,8 @@ STYLE_ANCHOR_FLAT = (
     "with soft (not razor-sharp) shadow edges. Warm pastel palette, a hint of warm ambient "
     "light, very subtle grain. Never sticker-like hard vector edges, never 3D-rendered, "
     "never painterly brush texture. "
-    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER "
-    "dark brown; Tori's spiky hair is DARK BROWN #603830.\n"
+    "COLOUR LOCK: Milli's curly bob is AUBURN #C15E39 (red-brown, burnt sienna) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; "
+    "Tori's spiky hair is DARK BROWN #603830.\n"
     "🔴 The attached character sheets are FLAT CARTOON drawings WITH dark outlines. Take ONLY "
     "the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy "
     "their outlines: redraw every one of them in the soft no-outline flat style above.")
@@ -511,8 +522,8 @@ STYLE_ANCHOR = (
     "thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle "
     "contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a "
     "flat vector illustration and never a sticker. Soft pastel palette. "
-    "COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 "
-    "(pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. "
+    "COLOUR LOCK: Milli's curly bob is AUBURN #A27655 (muted red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; "
+    "Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
 
 
