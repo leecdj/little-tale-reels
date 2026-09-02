@@ -205,6 +205,27 @@ want = ("A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «다�
 print("같음" if ko.FOLLOW_NOTE.format(follow=ko.FOLLOW) == want else "다름: " + repr(ko.FOLLOW_NOTE))')" "^같음$"
 t "en A6 문구에 «팔로우 한 줄» 이 없다" "$(py 'print("있음" if "팔로우 한 줄" in _locale.load("en").FOLLOW_NOTE else "없음")')" "^없음$"
 
+# ── A10 «하는 일» 한 줄 (2026-09-02 · ADR-0206) ──────────────────────────────────
+# 🔴 ko 는 이력에 갈래가 없다 — 사용자가 게시분까지 전부 고치기로 했다(USER-TASKS U19).
+#    그래도 **표의 꼴은 FOLLOW_HISTORY 와 같다**: 다음에 문구가 바뀌면 줄을 쌓는다.
+t "ko 하는 일 지금 값" "$(py 'print(_locale.load("ko").WHAT_WE_DO)')" \
+  "^해외 아동발달 연구를 기반으로, 아이의 속마음을 동화로 풀어내요\.$"
+t "ko 하는 일 이력이 한 시대" "$(py 'print(len(_locale.load("ko").WHAT_WE_DO_HISTORY))')" "^1$"
+t "ko 하는 일 지금 값 = 이력 맨 위" "$(py 'ko=_locale.load("ko"); print(ko.WHAT_WE_DO == ko.WHAT_WE_DO_HISTORY[0][1])')" "^True$"
+# 🔴 **en 은 이 자리가 «없다»** — 빈 이력이 그 뜻이다(`_locale_en` 주석). 「아직 안 정했다」와
+#    구분되는 자리라 시험이 못 박는다: 값이 실수로 채워지면 영문 캡션이 같은 말을 두 번 한다
+#    (en `IDENTITY` 가 이미 이 문장의 영어판이다 — EN-VOICE E8).
+t "en 하는 일 이력이 비었다" "$(py 'print(len(_locale.load("en").WHAT_WE_DO_HISTORY))')" "^0$"
+# 🔴 빈 표를 받은 `what_we_do_for()` 는 빈 문자열을 돌려주고 A10 은 판정을 건너뛴다.
+#    이 단언이 없으면 en 표가 비었다는 사실만 얼고 «그래서 게이트가 어떻게 되는가»는 안 잰다.
+t "en 편은 A10 판정을 건너뛴다" "$(py '
+import importlib.util, os
+sp = importlib.util.spec_from_file_location("_cc", "scripts/check-comment.py")
+cc = importlib.util.module_from_spec(sp); sp.loader.exec_module(cc)
+en, ko = _locale.load("en"), _locale.load("ko")
+print(repr(cc.what_we_do_for("2026-09-02-편", en)) + " / " + str(bool(cc.what_we_do_for("2026-09-02-편", ko))))')" \
+  "^'' / True$"
+
 # 🔴 **언어축 × 날짜축이 실제로 곱해지는가** (2026-09-02 병합). 위 단언들은 표에 값이
 #    «있다»만 본다 — `check-comment.follow_for()` 가 언어로 표를 고르고 날짜로 줄을
 #    고르는지는 증명하지 못한다. 네 칸(ko/en × 옛/새)을 전부 본다: 한 축이라도 죽으면

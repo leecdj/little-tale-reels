@@ -6,6 +6,7 @@
 #   ./scripts/sync-buffer.sh <post_id> <폴더> --dry-run  # 안 보내고 차이만 보여준다
 #   ./scripts/sync-buffer.sh <post_id> <폴더> --media    # 그림·영상까지 새로 올려 갈아끼운다
 #   ./scripts/sync-buffer.sh <post_id> <폴더> --media-only  # **미디어만** — 문안은 예약본 것을 그대로
+#   ./scripts/sync-buffer.sh <post_id> <폴더> --fix-line    # **고정 꼬리의 «하는 일» 한 줄만** 현행 문구로
 #   ./scripts/sync-buffer.sh --all                       # queued.log 전부, 차이 있는 것만
 #
 # 🔴 `--media-only` 는 왜 따로 있나 (2026-08-27 신설): 이 스크립트는 «폴더가 진실»을 전제한다.
@@ -16,6 +17,16 @@
 #    조용히 되돌리는 것이 이 스크립트의 가장 비싼 실패 모드다.
 #    `--media-only` 는 지금 올라가 있는 text·firstComment 를 **읽어서 그대로 되돌려 보낸다.**
 #    (`--media` 없이 쓸 때 에셋을 되돌려 보내는 것과 정확히 대칭이다.)
+#
+# 🔴 `--fix-line` 은 왜 필요한가 (2026-09-02 신설 · ADR-0206): 서명 블록의 «하는 일» 한 줄이
+#    바뀌면 **이미 큐에 있는 편 전부**가 옛 문구를 진 채로 나간다. 그런데 고칠 길이 둘 다 막혀
+#    있었다 — ⓐ Buffer 화면에서 캡션만 고치면 `editPost` 가 병합이 아니라 교체라 **영상이
+#    사라진다**(2026-08-20 실측: 릴스 2편) ⓑ 이 스크립트의 기본 경로는 «폴더가 진실»이라
+#    예약본에만 있던 사람 손질까지 **폴더의 옛 문안으로 되돌린다**(실측: 예약본과 폴더가
+#    498자↔1423자로 갈려 있었다). 그래서 옛 판은 사람에게 「예약 편마다 손으로 고치세요」로
+#    넘겼고(USER-TASKS U19), 그 방법이 바로 ⓐ였다 — **시키는 대로 하면 영상이 날아간다.**
+#    `--fix-line` 은 **예약본의 캡션을 읽어 그 한 줄만 갈고** 나머지는 글자 그대로 되돌린다.
+#    현행 문구의 정본은 `_locale_ko.WHAT_WE_DO_HISTORY`(편 날짜로 고른다)이고 사본을 두지 않는다.
 #
 # 🔴 `--media` 는 왜 필요한가 (2026-08-26 신설): 그림 한 장을 다시 뽑으면 R2 키가 바뀐다
 #    (`upload-r2.py` 가 내용 sha256 을 키에 넣는다). 그래서 예약본은 **옛 URL 을 계속
@@ -69,13 +80,38 @@ media_files() { # media_files <폴더> <kind> → 올릴 파일 경로를 한 �
   ls "$dir"/slide-*.png 2>/dev/null | sort -V | head -10
 }
 
-sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1]
-  local pid="$1" dir="$2" dry="$3" media="${4:-0}" mediaonly="${5:-0}" slug; slug="$(basename "$dir")"
+# 🔴 **구분선 «—» 아래에서만 바꾼다.** 훅부에 같은 낱말이 있어도 건드리지 않는다 —
+#    이 스크립트가 고치는 건 «편마다 안 바뀌는 고정 꼬리»뿐이다.
+# 🔴 캡션은 **인자로** 준다 — `python3 - <<HEREDOC` 는 stdin 으로 «프로그램»을 받으므로
+#    파이프로 준 캡션을 인터프리터가 먹는다. 초판이 그래서 캡션을 0자로 만들었다
+#    (dry-run 이 「498자 → 0자」로 잡았다 — 보냈으면 큐 전체가 빈 캡션이 됐다).
+fix_tail_line() { # fix_tail_line <슬러그> <캡션> → stdout=고친 캡션
+  python3 - "$1" "$ROOT" "$2" <<'FIXPY'
+import importlib.util, os, sys
+slug, root = sys.argv[1], sys.argv[2]
+sp = importlib.util.spec_from_file_location("_cc", os.path.join(root, "scripts", "check-comment.py"))
+cc = importlib.util.module_from_spec(sp); sp.loader.exec_module(cc)
+want = cc.what_we_do_for(slug)
+text = sys.argv[3]
+lines = text.split("\n")
+sep = next((i for i, l in enumerate(lines) if l.strip() == "\u2014"), None)
+if want and sep is not None:
+    for i in range(sep + 1, len(lines)):
+        if lines[i].strip().startswith("해외 아동발달 연구를 기반으로"):
+            lines[i] = want
+sys.stdout.write("\n".join(lines))
+FIXPY
+}
+
+sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1] [fix_line:0|1]
+  local pid="$1" dir="$2" dry="$3" media="${4:-0}" mediaonly="${5:-0}" fixline="${6:-0}" slug
+  slug="$(basename "$dir")"
   [ "$mediaonly" -eq 0 ] || media=1
   [ -d "$dir" ] || { echo "❌ 폴더 없음: $dir"; return 1; }
 
   local cap com; cap=""; com=""
-  if [ "$mediaonly" -eq 0 ]; then
+  # 🔴 `--fix-line` 도 «예약본이 진실»이다 — 폴더의 caption.txt 를 안 읽는다.
+  if [ "$mediaonly" -eq 0 ] && [ "$fixline" -eq 0 ]; then
     [ -f "$dir/caption.txt" ] || { echo "❌ caption.txt 없음: $dir"; return 1; }
     cap="$(cat "$dir/caption.txt")"
     # 🔴 안 채운 골격이 예약본에 실리는 것을 막는다 (ADR-0087 · 2026-08-31).
@@ -137,6 +173,10 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   # 🔴 `--media-only` — 문안은 **예약본이 진실**이다. 읽은 것을 그대로 되돌려 보낸다.
   #    아래 되읽기 대조(`got_cap = cap`)도 이 값으로 걸리므로 «안 바뀌었나»를 실제로 잰다.
   if [ "$mediaonly" -eq 1 ]; then cap="$cur_cap"; com="$cur_com"; fi
+  # 🔴 `--fix-line` — 예약본을 읽어 **고정 꼬리의 한 줄만** 갈고 나머지는 글자 그대로 되돌린다.
+  if [ "$fixline" -eq 1 ]; then
+    cap="$(fix_tail_line "$slug" "$cur_cap")"; com="$cur_com"
+  fi
   if [ "$cur_cap" = "$cap" ] && [ "$cur_com" = "$com" ] && [ "$media_same" -eq 1 ]; then
     echo "⏭  $slug — 이미 같습니다"; return 0
   fi
@@ -223,12 +263,13 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   fi
 }
 
-DRY=0; MEDIA=0; MEDIAONLY=0; ARGS=()
+DRY=0; MEDIA=0; MEDIAONLY=0; FIXLINE=0; ARGS=()
 for a in "$@"; do
   case "$a" in
     --dry-run)   DRY=1 ;;
     --media)     MEDIA=1 ;;
     --media-only) MEDIAONLY=1; MEDIA=1 ;;
+    --fix-line)  FIXLINE=1 ;;
     --all)     ARGS+=("$a") ;;
     -*)        echo "❌ 모르는 옵션: $a"; exit 1 ;;
     *)         ARGS+=("$a") ;;
@@ -243,10 +284,10 @@ if [ "${ARGS[0]:-}" = "--all" ]; then
     dir="$(ls -d "$ROOT"/output/drafts/"$slug" "$ROOT"/output/approved/"$slug" \
               "$ROOT"/output/_archive/"$slug" 2>/dev/null | head -1 || true)"
     [ -n "$dir" ] || { echo "❌ $slug 폴더를 못 찾았습니다"; fail=$((fail+1)); continue; }
-    sync_one "$pid" "$dir" "$DRY" "$MEDIA" "$MEDIAONLY" || fail=$((fail+1))
+    sync_one "$pid" "$dir" "$DRY" "$MEDIA" "$MEDIAONLY" "$FIXLINE" || fail=$((fail+1))
   done < "$ROOT/output/queued.log"
   echo; [ "$fail" -eq 0 ] && echo "✅ 전부 반영" || { echo "❌ 실패 $fail 건"; exit 1; }
 else
   PID="${ARGS[0]:?post_id 가 필요합니다}"; DIR="${ARGS[1]:?폴더가 필요합니다}"
-  sync_one "$PID" "$DIR" "$DRY" "$MEDIA" "$MEDIAONLY"
+  sync_one "$PID" "$DIR" "$DRY" "$MEDIA" "$MEDIAONLY" "$FIXLINE"
 fi
