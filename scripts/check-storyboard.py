@@ -725,7 +725,16 @@ def is_action(text):
 #    🔴 면제는 공짜가 아니다 — 편마다 **10자 이상 이유**를 `meta.waive` 에 적어야 하고,
 #    검사가 그 이유를 화면에 같이 찍는다(위 `_kept` 루프). 규칙이 약해지는 게 아니라
 #    «누가 언제 왜 봐줬나»가 편에 남는다.
-WAIVABLE = ("S5", "S22", "S26", "S35", "S36", "S39", "S50", "S61", "S64", "S69")
+#    🔴 `S28` 을 더한다 (2026-09-02 · 사용자 「내가 하라는 대로 해」).
+#    ADR-0168 이 세운 기준 그대로다 — 목록에 드는 것은 «한 가지 작법을 전제한 규칙»이고
+#    실측 게이트(자막 폭 S13 · 총 길이 S47 · 연구 카드 시간 S66 · 픽셀)는 안 든다.
+#    S28 은 «상대를 자막에 명시한다»는 **작법**이지 실측이 아니다.
+#    실측 사례: 2026-09-02-비교당할때 가 사용자 수정 두 번(착지 줄 단축 · 약속 컷 삭제)으로
+#    자막에서 「엄마」가 사라졌다. 둘 다 사용자가 고른 워딩인데 S28 이 대본 재작성을
+#    강제했다 — ADR-0061·0168 이 막으려던 바로 그 자리다(게이트가 사용자 원고를 반려하면
+#    틀린 건 게이트다). 🔴 면제에는 값이 붙는다 — 10자 이상 이유를 편에 적어야 하고
+#    검사가 그 이유를 화면에 같이 찍는다.
+WAIVABLE = ("S5", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S61", "S64", "S69")
 
 
 def waived(meta, rule):
@@ -3124,6 +3133,126 @@ def check(folder, lang=None):
                     _s60(f"S60 meta.research.tiles[{_i}] 에 라벨이 없다 — 값 "
                          f"{_t.get('v')!r} 만 있으면 «무엇의 숫자인지»가 화면에 안 뜬다 "
                          f"(키는 `l` 이 정본이고 `k` 도 받는다)")
+
+    # ── S74. 연구 구간은 «쉬운 말»로 ── (2026-09-02 신설 · ADR-0173 · 사용자 지시)
+    #   «연구 쪽에 대사는 보드도 가독성 있게, 쉽게 바로 이해되는 언어로. 대사도 동일하게
+    #   쉽게 풀어내야 해. 이건 항상 규칙으로.»
+    #   🔴 왜 기계가 보나: 연구 구간은 **논문에서 옮겨 오는 자리**라 원문 어휘가 그대로
+    #   따라온다. 실측(재고 4편) — `2026-08-24-친구가안놀아준대` 의 리스트 판에
+    #   `nonverbal entry` · `producing a variant` 라는 **영어 학술어가 그대로 떠 있었고**,
+    #   같은 편 `research.q` 는 「아이는 어떻게 놀이에 끼는가」로 해요체도 아니었다
+    #   (절대룰 1). 셋 다 계약·픽셀 게이트를 통과했다 — **어휘를 보는 규칙이 없었으니까.**
+    #   이 레포가 반복해서 배운 것이다: 지시로만 적힌 규칙은 안 지켜진다(삽질방지 ⑬).
+    #   🔴 **출처 줄(`research.src`)은 예외다.** 거긴 신뢰 장치라 학술 표기가 오히려 맞다.
+    #   🔴 소급 적용 안 한다 (S54·S59·S60·S72 와 같은 장치).
+    if (_episode_date(folder) or date(2026, 9, 2)) >= date(2026, 9, 2):
+        _res73 = meta.get("research")
+        # 화면에 뜨는 글자만 모은다 — (어디, 글자) 쌍으로 들고 다녀야 메시지가 쓸모 있다.
+        _screen = []
+        for _c in cuts:
+            if _c.get("rcard"):
+                for _l in (_c.get("vo") or []):
+                    _screen.append((f"컷{_c.get('n')} 자막", str(_l)))
+        if isinstance(_res73, dict):
+            if _res73.get("q"):
+                _screen.append(("research.q", str(_res73["q"])))
+            for _i, _t in enumerate(_res73.get("tiles") or []):
+                for _k in ("l", "k", "v"):
+                    if _t.get(_k):
+                        _screen.append((f"research.tiles[{_i}].{_k}", str(_t[_k])))
+            for _i, _st in enumerate(_res73.get("steps") or []):
+                for _k in ("t", "tag"):
+                    if _st.get(_k):
+                        _screen.append((f"research.steps[{_i}].{_k}", str(_st[_k])))
+            for _i, _b in enumerate(_res73.get("bars") or []):
+                for _k in ("name", "note", "val"):
+                    if _b.get(_k):
+                        _screen.append((f"research.bars[{_i}].{_k}", str(_b[_k])))
+            for _i, _r in enumerate(_res73.get("rows") or []):
+                _vals = _r.values() if isinstance(_r, dict) else (
+                    _r if isinstance(_r, (list, tuple)) else [_r])
+                for _v in _vals:
+                    if isinstance(_v, str) and _v.strip():
+                        _screen.append((f"research.rows[{_i}]", _v))
+
+        # ① 영어 — 화면에 라틴 문자가 두 글자 이상 이어지면 그건 옮겨 붙인 원문이다.
+        for _where, _txt in _screen:
+            _m = re.search(r"[A-Za-z]{2,}", _txt)
+            if _m:
+                err.append(f"S74 연구 화면에 영어가 있다 — {_where}: {_txt.strip()[:40]!r} "
+                           f"(«{_m.group(0)}»). 논문 용어를 그대로 옮기지 말고 우리말로 푼다. "
+                           f"영어가 필요한 자리는 출처 줄(research.src) 하나다")
+
+        # ② 통계 표기 — 화면은 논문이 아니다. p·d·χ²·SD 는 출처 줄로 내린다.
+        _STAT = re.compile(r"(p\s*[<>=]|d\s*=|r\s*=|n\s*=|M\s*=|χ|카이제곱|표준편차|SD\b)")
+        for _where, _txt in _screen:
+            _m = _STAT.search(_txt)
+            if _m:
+                err.append(f"S74 연구 화면에 통계 표기가 있다 — {_where}: «{_m.group(0)}». "
+                           f"화면엔 «몇 명 중 몇 명»처럼 셀 수 있는 말만 둔다 "
+                           f"(통계값은 research.src 로 내린다)")
+
+        # ③ 학술어 — 사전에 걸리면 대체어를 같이 낸다. «고쳐라»만 하면 안 고친다.
+        _JARGON = {
+            "자기개념": "「나를 어떤 애라고 생각하는지」",
+            "숙달동기": "「스스로 해보려는 마음」",
+            "내재적": "「스스로 하고 싶은」",
+            "외재적": "「누가 시켜서 하는」",
+            "대조군": "「비교한 다른 아이들」",
+            "통제군": "「비교한 다른 아이들」",
+            "실험군": "「그 조건을 받은 아이들」",
+            "피험자": "「참여한 아이들」",
+            "표본": "「몇 명」",
+            "변인": "무엇을 바꿨는지 말로 쓴다",
+            "유의미": "「뚜렷하게」",
+            "유의하게": "「뚜렷하게」",
+            "유의수준": "화면에 쓰지 않는다",
+            "통계적": "화면에 쓰지 않는다",
+            "상관관계": "「같이 움직였어요」",
+            "정적 상관": "「같이 올라갔어요」",
+            "부적 상관": "「반대로 갔어요」",
+            "척도": "「재는 방법」",
+            "선행 연구": "「먼저 나온 연구」",
+            "가설": "「이럴 거라고 보고」",
+            "프로토콜": "「하는 순서」",
+            "판독": "「읽어냈어요」",
+            "개입": "「끼어들기」",
+            "종단": "「오래 지켜본」",
+            "횡단": "「한 번에 재본」",
+            "회귀": "화면에 쓰지 않는다",
+            "매개 효과": "「거쳐서 갔어요」",
+            "조절 효과": "화면에 쓰지 않는다",
+        }
+        for _where, _txt in _screen:
+            for _bad, _alt in _JARGON.items():
+                if _bad in _txt:
+                    err.append(f"S74 연구 화면에 학술어가 있다 — {_where}: «{_bad}». "
+                               f"→ {_alt}. 부모가 한 번 읽고 바로 알아듣는 말만 둔다")
+                    break
+
+        # ④ 판 질문(`q`)은 **해요체 질문**으로 끝난다 (절대룰 1). 「~는가」·「~인가」는
+        #    논문 제목의 어투다 — 실측으로 재고 한 편이 그렇게 나갔다.
+        if isinstance(_res73, dict) and str(_res73.get("q", "")).strip():
+            _q = re.sub(r"[\s?？!！.。]+$", "", str(_res73["q"]).strip())
+            if not _q.endswith("요"):
+                err.append(f"S74 research.q 가 해요체 질문이 아니다 — {_q[-12:]!r}. "
+                           f"「~할까요」·「~나요」로 끝낸다 (절대룰 1 · 「~는가」는 논문 어투다)")
+
+        # ⑤ 판 글귀 길이 — 🔺 경고. 판은 «읽는» 화면이라 한 줄이 길면 그 자리에서 놓친다.
+        #    자막 폭은 이미 다른 규칙이 보므로 여기선 **판만** 본다.
+        if isinstance(_res73, dict):
+            for _i, _st in enumerate(_res73.get("steps") or []):
+                if len(str(_st.get("t", ""))) > 20:
+                    print(f"   🔺 S74 research.steps[{_i}].t 가 20자를 넘는다 "
+                          f"({len(str(_st.get('t')))}자) — 판은 훑는 화면이다")
+            for _i, _t in enumerate(_res73.get("tiles") or []):
+                _lab = str(_t.get("l") or _t.get("k") or "")
+                if len(_lab) > 14:
+                    print(f"   🔺 S74 research.tiles[{_i}] 라벨이 14자를 넘는다 ({len(_lab)}자)")
+            for _i, _b in enumerate(_res73.get("bars") or []):
+                if len(str(_b.get("name", ""))) > 16:
+                    print(f"   🔺 S74 research.bars[{_i}].name 이 16자를 넘는다 "
+                          f"({len(str(_b.get('name')))}자)")
 
     # ── S61. 예고 컷 = **금지** ── 🔴 아래 여덟 줄은 **폐지된 «요구»의 유래**다.
     #   지우지 않는 이유는 S59 와 같다 — «나흘 만에 뒤집힌 자리»라는 사실 자체가

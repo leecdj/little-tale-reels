@@ -1,0 +1,407 @@
+<title>비교당할 때, 아이 머릿속</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#EFF2F7; --surface:#FFFFFF; --sunk:#E4E9F1;
+  --ink:#141922; --ink2:#454E5D; --muted:#757E8D; --hair:#D1D8E3;
+  --heard:#3A4E9E;   /* 아이가 듣는 쪽 — 주 액센트 */
+  --seen:#9C5D2B;    /* 부모가 보는 쪽 */
+  --free:#2C7A4E;    /* 0원 */
+  --pay:#98392F;     /* 과금 */
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0F131A; --surface:#191E28; --sunk:#212836;
+    --ink:#E6EAF3; --ink2:#ADB7C6; --muted:#7F8998; --hair:#2B3240;
+    --heard:#93A5EE; --seen:#D89E6C; --free:#6ABE8A; --pay:#E08A7C;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0F131A; --surface:#191E28; --sunk:#212836;
+  --ink:#E6EAF3; --ink2:#ADB7C6; --muted:#7F8998; --hair:#2B3240;
+  --heard:#93A5EE; --seen:#D89E6C; --free:#6ABE8A; --pay:#E08A7C;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"IBM Plex Sans KR",-apple-system,system-ui,sans-serif;
+  font-weight:400; line-height:1.72; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:52rem; margin:0 auto; padding:3rem 1.5rem 6rem}
+h1,h2,h3{font-family:"Gowun Batang","Nanum Myeongjo",serif; text-wrap:balance; margin:0}
+h1{font-size:clamp(1.9rem,5.2vw,2.9rem); font-weight:700; letter-spacing:-.01em; line-height:1.26}
+h2{font-size:1.42rem; font-weight:700; margin:0 0 .2rem}
+h3{font-size:1.06rem; font-weight:700; margin:0 0 .45rem}
+.lab{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.17em;
+     text-transform:uppercase; color:var(--muted); display:block; margin-bottom:.7rem}
+p{margin:0 0 .85rem}
+a{color:var(--heard)}
+
+header{border-bottom:1px solid var(--hair); padding-bottom:1.6rem; margin-bottom:2.6rem}
+.sub{color:var(--ink2); font-size:1.02rem; margin-top:.7rem; max-width:38rem}
+.facts{display:flex; flex-wrap:wrap; gap:.4rem; margin-top:1.2rem}
+.chip{font-family:"IBM Plex Mono",monospace; font-size:.73rem; padding:.24rem .6rem;
+      border:1px solid var(--hair); border-radius:2px; color:var(--ink2); background:var(--surface)}
+.chip.on{border-color:var(--heard); color:var(--heard)}
+.chip.free{border-color:var(--free); color:var(--free)}
+
+section{margin:0 0 3.2rem}
+.card{background:var(--surface); border:1px solid var(--hair); border-radius:3px; padding:1.4rem 1.5rem}
+.note{border-left:3px solid var(--pay); background:var(--sunk); padding:.95rem 1.15rem;
+      border-radius:0 3px 3px 0; font-size:.93rem; color:var(--ink2); margin:1rem 0}
+.note b{color:var(--ink)}
+.note.f{border-left-color:var(--free)}
+
+/* 두 채널 — 이 편의 구조 자체 */
+.two{display:grid; gap:.9rem; grid-template-columns:1fr; margin:1.1rem 0 0}
+@media(min-width:44rem){.two{grid-template-columns:1fr 1fr}}
+.ch{border:1px solid var(--hair); border-top-width:3px; border-radius:3px;
+    background:var(--surface); padding:1rem 1.15rem}
+.ch.seen{border-top-color:var(--seen)}
+.ch.heard{border-top-color:var(--heard)}
+.ch .st{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.14em;
+        text-transform:uppercase; display:block; margin-bottom:.5rem}
+.ch.seen .st{color:var(--seen)} .ch.heard .st{color:var(--heard)}
+.ch p{margin:0; font-size:.97rem; color:var(--ink2)}
+.ch p b{color:var(--ink)}
+
+/* 실측 표 */
+.tblwrap{overflow-x:auto; margin:.7rem 0 0}
+table{border-collapse:collapse; width:100%; font-size:.92rem; min-width:30rem}
+th,td{text-align:left; padding:.5rem .7rem; border-bottom:1px solid var(--hair); vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.1em;
+   text-transform:uppercase; color:var(--muted); font-weight:500}
+td.n{font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; white-space:nowrap}
+tr.win td{color:var(--ink); font-weight:500}
+tr.win td.n{color:var(--heard)}
+
+/* 근거 */
+.ev{border:1px solid var(--hair); border-radius:3px; background:var(--surface);
+    padding:1.05rem 1.2rem; margin-top:.8rem}
+.ev .tag{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.1em;
+         color:var(--heard); border:1px solid var(--hair); padding:.05rem .4rem;
+         border-radius:2px; margin-right:.5rem}
+.ev .cite{font-size:.82rem; color:var(--muted); margin:.55rem 0 0}
+.ev .warn{font-size:.86rem; color:var(--pay); margin:.5rem 0 0}
+
+/* 안 카드 */
+.plan{border:1px solid var(--hair); border-radius:3px; background:var(--surface);
+      padding:1.3rem 1.4rem; margin-top:1rem}
+.plan.rec{border-color:var(--heard)}
+.plan .top{display:flex; flex-wrap:wrap; gap:.5rem; align-items:baseline; margin-bottom:.5rem}
+.plan .tagline{font-size:1rem; color:var(--ink2); margin:0 0 .9rem}
+.badge{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.12em;
+       text-transform:uppercase; padding:.14rem .45rem; border-radius:2px; border:1px solid}
+.badge.rec{color:var(--heard); border-color:var(--heard)}
+.badge.hold{color:var(--pay); border-color:var(--pay)}
+.badge.meta{color:var(--muted); border-color:var(--hair)}
+
+/* 스토리라인 — 채널이 바뀌는 자리를 들여쓴다 */
+ol.flow{list-style:none; margin:.2rem 0 0; padding:0 0 0 1.3rem; border-left:1px solid var(--hair)}
+ol.flow li{position:relative; padding:.28rem 0; font-size:.97rem; color:var(--ink2)}
+ol.flow li::before{content:""; position:absolute; left:-1.55rem; top:.95rem;
+  width:.45rem; height:.45rem; border-radius:50%; background:var(--hair)}
+ol.flow li b{color:var(--ink); font-weight:500}
+ol.flow li .seg{font-family:"IBM Plex Mono",monospace; font-size:.68rem; color:var(--muted);
+                margin-right:.5rem}
+ol.flow li.in{color:var(--heard); padding-left:1rem}
+ol.flow li.in b{color:var(--heard)}
+ol.flow li.in::before{background:var(--heard)}
+ol.flow li.mir::before{background:var(--seen); box-shadow:0 0 0 3px var(--sunk)}
+
+dl.kv{display:grid; grid-template-columns:auto 1fr; gap:.3rem .9rem; margin:1rem 0 0; font-size:.92rem}
+dl.kv dt{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.1em;
+         text-transform:uppercase; color:var(--muted); padding-top:.28rem}
+dl.kv dd{margin:0; color:var(--ink2)}
+dl.kv dd.weak{color:var(--pay)}
+
+/* 선택지 */
+.opts{display:flex; flex-direction:column; gap:.7rem; margin-top:.9rem}
+label.opt{display:flex; gap:.85rem; align-items:flex-start; background:var(--surface);
+  border:1px solid var(--hair); border-radius:3px; padding:1rem 1.15rem; cursor:pointer;
+  transition:border-color .14s, background .14s}
+label.opt:hover{border-color:var(--heard)}
+label.opt:focus-within{outline:2px solid var(--heard); outline-offset:2px}
+label.opt input{margin:.35rem 0 0; accent-color:var(--heard); flex:none; width:1rem; height:1rem}
+label.opt.sel{border-color:var(--heard); background:var(--sunk)}
+.opt .t{font-weight:600; font-size:1.02rem; display:block}
+.opt .d{font-size:.88rem; color:var(--ink2); margin-top:.25rem}
+#status{margin-top:1.1rem; font-family:"IBM Plex Mono",monospace; font-size:.8rem;
+        color:var(--muted); min-height:1.4rem}
+#status.ok{color:var(--free)}
+#status.bad{color:var(--pay)}
+
+ul.plain{margin:.3rem 0 0; padding-left:1.15rem; color:var(--ink2)}
+ul.plain li{margin-bottom:.35rem}
+ul.plain li b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="lab">승인 게이트 ⓪ · 구성 3안</span>
+  <h1>비교당할 때, 아이 머릿속</h1>
+  <p class="sub">아이가 다른 아이와 비교당하는 순간을 <b>아이 쪽에서</b> 재현하는 릴스예요.
+     세 가지 구성 중 하나를 고르시면 그걸로 대본을 씁니다.</p>
+  <div class="facts">
+    <span class="chip">2026-09-02-비교당할때</span>
+    <span class="chip on">화풍 3D</span>
+    <span class="chip">F1 거울 재현</span>
+    <span class="chip">착지 = 연구 구간</span>
+    <span class="chip free">이 단계 0원</span>
+  </div>
+</header>
+
+<section>
+  <span class="lab">① 과녁</span>
+  <h2>지금 정하는 것 — 구성 하나, 부모 하나</h2>
+  <p>이 편은 «비교 한마디를 들은 아이의 속마음»을 시연해요. 같은 질문을 푸는 방법이 세 가지고,
+     <b>어느 쪽을 고르느냐에 따라 대본·컷 수·그림·클립이 전부 갈립니다.</b></p>
+  <div class="note f"><b>지금 바꾸면 0원이에요.</b> 게이트 ⓪·①은 글자만 오가는 구간입니다.
+     그림·클립은 게이트 ①-B 를 통과한 뒤에 삽니다 — 장면 그림 ≈18장, Kling 클립 5개(컷당 4.5크레딧).
+     실측으로 반려 34건 중 <b>12건(35%)이 «대본이 그림 뒤에 바뀐 것»</b>이었어요. 그 자리를 여기서 막습니다.</div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 · 실측</span>
+  <h2>왜 F1 이고, 왜 3D 인가</h2>
+  <p>게시 9편 성과 원장(<code>rank-performance.py</code>)에서 1위가 F1·부모 화자였어요.
+     그런데 최근 3편은 <b>형식이 전부 F2, 기둥이 전부 P2, 부모가 전부 엄마</b>라
+     <code>recent-reels.py</code> 가 «축을 바꿔라»를 냈습니다.</p>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>편</th><th>형식</th><th>화자</th><th class="n">조회</th><th class="n">팔로우</th></tr></thead>
+      <tbody>
+        <tr class="win"><td>친구가안놀아준대</td><td>F1</td><td>부모</td><td class="n">N</td><td class="n">+15</td></tr>
+        <tr><td>깜깜한방</td><td>F2</td><td>아이</td><td class="n">N</td><td class="n">0</td></tr>
+        <tr><td>말안듣는게아니에요</td><td>F3</td><td>아이</td><td class="n">N</td><td class="n">+1</td></tr>
+        <tr><td>미워</td><td>F1</td><td>아이</td><td class="n">N</td><td class="n">+2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:.9rem">화풍 <b>3D</b> 는 지시하신 대로예요. 이미 등록된 화풍이라
+     (<code>meta.cast: "3d"</code> · ADR-0116) 3D 캐릭터 시트에서 그대로 파생합니다 —
+     <b>새로 만들 게 없고 추가 비용도 없어요.</b> 최근 두 편이 «플랫»이라 화면 리듬도 바뀝니다.</p>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 · 근거</span>
+  <h2>이 편이 화면에 걸 수 있는 연구</h2>
+  <p>연구 구간이 이 편의 착지예요(ADR-0055). 그래서 <b>근거가 먼저 서야 주제가 섭니다.</b>
+     두 건을 찾아 원장에 적재했어요(<code>docs/EXTERNAL-FACTS.md</code> · 확인일 2026-09-02).</p>
+
+  <div class="ev">
+    <h3><span class="tag">R1</span>부모 눈금과 아이 눈금이 반대를 가리켰어요</h3>
+    <p style="margin:.4rem 0 0">부모 <b>194명</b>과 아이 <b>102명</b>(평균 5.1세)에게서 각각 쟀더니,
+       <b>부모가 지각한 바로는</b> 비교가 아이의 숙달동기와 <b>같이 올라갔고</b>,
+       <b>아이 쪽에서 재면</b> 아이의 <b>자기개념을 거쳐 반대로</b> 갔어요.</p>
+    <p class="cite">Zhang &amp; Yan, <i>Journal of Experimental Child Psychology</i> 247, 2024, 106048 ·
+       초록 전문 확인(Europe PMC) · 본문 PDF 는 접근 차단</p>
+    <p class="warn">🔴 상관연구예요. «비교가 의욕을 떨어뜨린다»(인과)로는 못 씁니다 —
+       화면에 쓸 수 있는 건 «두 눈금이 반대였다»까지예요. 중국 표본이라는 것도 숨기지 않습니다.</p>
+  </div>
+
+  <div class="ev">
+    <h3><span class="tag">R2</span>같은 한마디인데 상대가 누구냐로 갈렸어요</h3>
+    <p style="margin:.4rem 0 0">4~5세 <b>58명</b>에게 도형 채우기를 시키고 «네 또래가 4개 더 했어»를
+       한 번 들려줬어요. 다음 시도에서 <b>같은 성별 조건은 90%가 빨라졌고, 다른 성별 조건은 63%가 느려졌어요.</b>
+       느려진 쪽은 두 번째에 더 잘하고도 자기평가가 안 올랐고요.</p>
+    <p class="cite">Rhodes &amp; Brickman, <i>Psychological Science</i> 19(10), 2008, 968–972 ·
+       ✅ 본문 PDF 전문 직접 확인</p>
+    <p class="warn">🔴 갈린 축이 <b>«성별»</b>이에요. 정확히 말하려면 화면에 성별을 올려야 하는데
+       그건 우리 선(REEL-GRAMMAR §4 — 성별은 갈림 축이 될 수 없다)과 정면으로 부딪칩니다.
+       «다른 부류면 더 오래 남는다»로 넓히는 건 저자들도 추측으로만 적었어요.</p>
+  </div>
+</section>
+
+<section>
+  <span class="lab">② 판단 재료 · 구성 3안</span>
+  <h2>같은 순간, 세 가지 시연</h2>
+  <div class="two">
+    <div class="ch seen"><span class="st">엄마가 보는 채널</span>
+      <p>말이 나가고, 아이가 반응하고, 며칠이 지나요. <b>여기까지가 부모에게 보이는 전부예요.</b></p></div>
+    <div class="ch heard"><span class="st">아이가 듣는 채널</span>
+      <p>같은 말이 아이 안에서 다른 문장으로 번역돼요. <b>이 줄이 이 편의 상품입니다.</b></p></div>
+  </div>
+
+  <div class="plan rec">
+    <div class="top"><h3>A안 · 엄마 눈엔 통했어요</h3>
+      <span class="badge rec">추천</span>
+      <span class="badge meta">화자 = 부모</span><span class="badge meta">imagine-real</span></div>
+    <p class="tagline">비교는 <b>부모 쪽 눈금에서만</b> 효과로 보여요. 아이 쪽 눈금은 그때 이미 반대를 가리키고 있었고요.</p>
+    <ol class="flow">
+      <li class="mir"><span class="seg">H</span>엄마가 무심코 던져요 — <b>「○○는 벌써 혼자 신는대」</b> <i>(거울)</i></li>
+      <li><span class="seg">P</span>다음 날 밀리가 진짜로 혼자 신어요. 엄마: <b>「어, 통했네」</b></li>
+      <li><span class="seg">B</span>며칠 뒤 — 밀리가 신발을 <b>아예 안 잡아요</b></li>
+      <li><span class="seg">B</span>「왜 안 해?」</li>
+      <li class="in"><span class="seg">B</span><b>속마음</b> — 엄마가 못 듣는 줄</li>
+      <li class="in"><span class="seg">B</span>번역 — 아이가 들은 건 «더 해라»가 아니었어요</li>
+      <li><span class="seg">B</span>연구 구간 <b>R1</b> — 부모 눈금 ↑ / 아이 눈금 ↓</li>
+      <li><span class="seg">B</span>CTA</li>
+    </ol>
+    <dl class="kv">
+      <dt>낙차</dt><dd>부모 예상 «자극이 됐다» → 실제 «자극은 부모 쪽 눈금에만 있었다»</dd>
+      <dt>가져갈 것</dt><dd>비교가 «통한 것처럼 보이는» 며칠이 신호가 아니라 <b>가장 못 보는 구간</b>이에요</dd>
+      <dt>약점</dt><dd class="weak">실측 1위 편과 골격이 거의 같아요 — «또 그 구조»로 읽힐 수 있어요.
+        그리고 「어, 통했네」를 잘못 그리면 부모를 비웃는 그림이 됩니다(거울은 부모를 안 고칩니다)</dd>
+    </dl>
+  </div>
+
+  <div class="plan">
+    <div class="top"><h3>B안 · 그 한마디가 번역되는 3초</h3>
+      <span class="badge meta">화자 = 아이</span><span class="badge meta">pov-scene</span></div>
+    <p class="tagline">비교 한 문장이 아이 안에서 <b>사실 → 비교 → «나는 그런 애»</b> 로 바뀌는 3초를 그대로 재현해요.</p>
+    <ol class="flow">
+      <li class="mir"><span class="seg">H</span>문장이 엄마 입에서 나오는 순간, 화면이 <b>밀리 얼굴로 끊겨요</b> <i>(거울)</i></li>
+      <li class="in"><span class="seg">P</span>속마음 ① 들은 그대로</li>
+      <li class="in"><span class="seg">B</span>속마음 ② 사실 → 비교</li>
+      <li class="in"><span class="seg">B</span>속마음 ③ 비교 → <b>정의</b> <i>(페이오프)</i></li>
+      <li><span class="seg">B</span>밀리가 하던 걸 조용히 내려놔요</li>
+      <li><span class="seg">B</span>연구 구간 <b>R1</b> — 아이 쪽 경로가 «자기개념»이었어요</li>
+      <li><span class="seg">B</span>CTA</li>
+    </ol>
+    <dl class="kv">
+      <dt>낙차</dt><dd>부모 예상 «지적 한 번» → 실제 «나에 대한 정의»</dd>
+      <dt>가져갈 것</dt><dd>아이가 받은 건 능력 평가가 아니라 <b>자기 정의</b>예요</dd>
+      <dt>약점</dt><dd class="weak">🔴 속마음 세 줄을 <b>우리가 짓는 비중이 제일 커요</b> — R1 은
+        «자기개념을 거친다»까지만 말하고 문장은 주지 않아요. 그리고 사건이 한 번뿐이라
+        컷이 정적이 되기 쉽고, 그러면 클립이 «정지»로 나옵니다</dd>
+    </dl>
+  </div>
+
+  <div class="plan">
+    <div class="top"><h3>C안 · 누구랑 비교하느냐가 갈랐어요</h3>
+      <span class="badge hold">제약</span>
+      <span class="badge meta">화자 = 부모</span><span class="badge meta">myth-flip</span></div>
+    <p class="tagline">같은 「4개 더 했어」인데 상대가 누구냐에 따라 아이가 더 빨라지기도, 손을 놓기도 했어요.</p>
+    <ol class="flow">
+      <li class="mir"><span class="seg">H</span>부모가 비교를 해요 — 아이가 <b>더 빨라져요</b> <i>(거울)</i></li>
+      <li><span class="seg">P</span>다음엔 같은 말에 <b>손을 놓아요</b></li>
+      <li><span class="seg">B</span>무엇이 달랐나 — 상대가 누구였는지만 달랐어요</li>
+      <li><span class="seg">B</span>연구 구간 <b>R2</b> — 90% ↔ 63% 막대 두 개</li>
+      <li><span class="seg">B</span>CTA</li>
+    </ol>
+    <dl class="kv">
+      <dt>낙차</dt><dd>부모 예상 «비교는 좋다/나쁘다» → 실제 «상대가 누구냐가 갈랐다»</dd>
+      <dt>강점</dt><dd>수치가 제일 세요. 90% 대 63% 는 막대 두 개로 화면에 바로 붙습니다</dd>
+      <dt>약점</dt><dd class="weak">🔴 원 연구가 가른 축이 <b>성별</b>이에요. 정확히 말하려면 성별을
+        화면에 올려야 하고, 그건 우리가 «갈림 축으로 쓰지 않는다»고 정해 둔 것입니다.
+        넓혀 말하면 절대룰 7(팩트 추측 금지)에 걸리고요 — <b>지금 우리 선 안에서 정확히 말할 방법이 없어요.</b></dd>
+    </dl>
+  </div>
+</section>
+
+<section>
+  <span class="lab">③ 선택</span>
+  <h2>어느 구성으로 갈까요</h2>
+  <div class="opts" id="picks">
+    <label class="opt"><input type="radio" name="pick" value="A">
+      <span><span class="t">A안 — 엄마 눈엔 통했어요</span>
+      <span class="d">부모 화자 · 실측 1위 골격 · 근거가 낙차를 정확히 잽니다. 대신 «또 그 구조» 위험.</span></span></label>
+    <label class="opt"><input type="radio" name="pick" value="B">
+      <span><span class="t">B안 — 그 한마디가 번역되는 3초</span>
+      <span class="d">아이 화자 · 속마음이 화면의 전부. 지시하신 «속마음 시연»에 제일 가깝고, 대신 근거가 얇습니다.</span></span></label>
+    <label class="opt"><input type="radio" name="pick" value="C">
+      <span><span class="t">C안 — 누구랑 비교하느냐가 갈랐어요</span>
+      <span class="d">수치가 제일 세지만, 정확히 말하려면 성별을 화면에 올려야 해요. 고르시면 그 선을 넘는 걸로 진행합니다.</span></span></label>
+    <label class="opt"><input type="radio" name="pick" value="AB">
+      <span><span class="t">A안 골격 + B안의 속마음 (섞기)</span>
+      <span class="d">A 의 «통했네» 함정을 두되, 속마음을 한 줄이 아니라 세 줄로 펼쳐요. 컷이 2개쯤 늘어납니다.</span></span></label>
+  </div>
+
+  <h3 style="margin-top:2.2rem">화면에 서는 부모는요</h3>
+  <p style="font-size:.93rem;color:var(--ink2)">최근 3편이 전부 엄마예요(«최근 3편과 같은 부모 연속 금지»에 걸립니다).</p>
+  <div class="opts" id="parents">
+    <label class="opt"><input type="radio" name="parent" value="mom">
+      <span><span class="t">엄마 그대로</span>
+      <span class="d">비교 한마디의 전형적 화자예요. 거울이 제일 세게 섭니다 — 규칙은 넘고 사유를 남겨요.</span></span></label>
+    <label class="opt"><input type="radio" name="parent" value="dad">
+      <span><span class="t">아빠로 교체</span>
+      <span class="d">4연속을 끊어요. 대신 «내 얘기네»가 한 겹 옅어집니다.</span></span></label>
+  </div>
+  <div id="status">아직 안 고르셨어요.</div>
+</section>
+
+<section>
+  <span class="lab">④ 다음 일</span>
+  <h2>고르시면 자동으로 이어지는 것</h2>
+  <ul class="plain">
+    <li><b>대본</b> — 고른 안 하나만 들고 <code>storyboard.json</code> 을 씁니다 (컷·자막·연기 지시)</li>
+    <li><b>계약 검사</b> — <code>check-storyboard.py</code> 가 렌더 전에 규격을 봅니다</li>
+    <li><b>게이트 ①-A</b> — 자막 전문·훅 두 벌·내용 3문 + <b>교정 책상</b>(워딩은 사장님이 고치는 자리)</li>
+    <li>여기까지 <b>전부 0원</b>이에요. 그림과 클립은 그다음입니다</li>
+  </ul>
+  <div class="note"><b>목소리는 사장님이 직접 녹음하세요</b>(ADR-0158). 읽을 대본은 기계가 냅니다 —
+     게이트 ① 통과 뒤에 «읽을 줄» 목록을 드릴게요.</div>
+</section>
+
+</div>
+
+<script type="application/json" id="lt-state">{"pick":null,"parent":null,"at":null}</script>
+<script>
+(function(){
+  var PRISTINE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  var stateEl = document.getElementById("lt-state");
+  var state;
+  try { state = JSON.parse(stateEl.textContent) || {}; } catch (e) { state = {}; }
+  if (!state || typeof state !== "object") state = {};
+
+  var statusEl = document.getElementById("status");
+  var NAMES = {A:"A안 엄마 눈엔 통했어요", B:"B안 번역되는 3초",
+               C:"C안 누구랑 비교하느냐", AB:"A안 골격 + B안 속마음"};
+  var PARENTS = {mom:"엄마 그대로", dad:"아빠로 교체"};
+  var artifact = null;
+
+  function paint(){
+    var boxes = document.querySelectorAll("input[type=radio]");
+    for (var i = 0; i < boxes.length; i++){
+      var b = boxes[i];
+      var want = (b.name === "pick") ? state.pick : state.parent;
+      b.checked = (b.value === want);
+      b.closest("label.opt").classList.toggle("sel", b.checked);
+    }
+    var bits = [];
+    if (state.pick) bits.push(NAMES[state.pick] || state.pick);
+    if (state.parent) bits.push(PARENTS[state.parent] || state.parent);
+    if (!bits.length){ statusEl.textContent = "아직 안 고르셨어요."; statusEl.className = ""; return; }
+    statusEl.textContent = "저장됨 ✓ — " + bits.join(" · ") +
+      (state.pick && state.parent ? "" : "  (남은 항목 하나 더 골라주세요)");
+    statusEl.className = "ok";
+  }
+
+  function save(){
+    if (!artifact){
+      statusEl.textContent = "이 화면에서는 저장이 안 돼요 — 고르신 걸 채팅으로 알려주세요.";
+      statusEl.className = "bad";
+      return;
+    }
+    var json = JSON.stringify(state);
+    var next = PRISTINE.replace(
+      /(<script type="application\/json" id="lt-state">)[\s\S]*?(<\/script>)/,
+      function(_, open, close){ return open + json + close; });
+    artifact.publish(next).catch(function(err){
+      if (err && err.code === "conflict") return;
+      statusEl.textContent = "저장이 안 됐어요 — 고르신 걸 채팅으로 알려주세요.";
+      statusEl.className = "bad";
+    });
+  }
+
+  document.addEventListener("change", function(ev){
+    var t = ev.target;
+    if (!t || t.type !== "radio") return;
+    if (t.name === "pick") state.pick = t.value;
+    else if (t.name === "parent") state.parent = t.value;
+    else return;
+    state.at = new Date().toISOString();
+    paint();
+    save();
+  });
+
+  paint();
+
+  if (window.claude && typeof window.claude.use === "function"){
+    window.claude.use("artifact").then(function(ns){ artifact = ns; });
+  }
+})();
+</script>

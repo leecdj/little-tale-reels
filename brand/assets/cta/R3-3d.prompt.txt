@@ -1,8 +1,15 @@
-다음 날 아침 식탁. 창으로 맑은 아침 빛이 들어 방이 환하다. 밀리가 식탁 앞 의자에 앉아 우유잔을 두 손으로 쥔 채 고개를 들어 엄마에게 무언가 묻고, 엄마는 식탁 옆에 몸을 기울여 **같은 눈높이**로 듣는다. 두 얼굴은 화면 중앙 높이(45% 선 부근)에 나란히 있고 머리 크기가 비슷하다. 🔴 어느 편에도 붙일 수 있는 **일반적인 장면**이다 — 특정 사건·소품을 그리지 않는다. 이 그림의 축은 «내일은 또 다른 걸 물어봐요»다: 어제 일이 아니라 **오늘 새로 생긴 질문**이 시작되는 아침이다.
+# R3-3d — R4-3d 와 **같은 그림**이다 (2026-09-02 등록).
+# CTA 그림은 «어느 편에도 붙일 수 있는 일반적인 장면»이고(R3.prompt.txt·R4-3d.prompt.txt 본문 동일)
+# 변형이 돌리는 것은 title(호명) 하나뿐이다(REEL-CTA-VARIANTS §11). 그래서 새로 굽지 않고
+# 같은 그림을 R3 이름으로 등록했다 — 그림 1장 값($X)을 안 쓴다.
 
-🔴 STYLE — this is a PHOTOREAL-LIT 3D CGI render in the Pixar/Disney feature-animation look, exactly like the reference images: soft subsurface-scattered skin, real volumetric morning light, shallow depth of field, physically plausible fabric. NOT flat 2D, NOT cel shading, NOT vector art, NO outlines, NO cartoon line work.
-🔴 HAIR: Milli's hair is BRIGHT ORANGE-GINGER short curls — not brown, not dark auburn. Mother's hair is medium brown, shoulder length.
-🔴 FACES — both act, and they are NOT the same face (ADR-0035): Milli's eyebrows are raised and her lips are parted mid-question, eyes wide and looking up at her mother. The mother's eyes are on Milli with a small warm not-grinning smile, her head tilted a beat behind Milli's — listening, not answering yet.
-🔴 CLOTHES: Milli wears a plain yellow t-shirt. The mother wears a YELLOW CARDIGAN over a MINT DRESS.
-🔴 FRAME: vertical 9:16. Both heads fully inside the frame with headroom — nothing cropped at the top edge. Nobody is sliced by the left or right edge. Leave the bottom third calm and uncluttered.
-🔴 Do NOT draw any text, letters, numbers, captions, logos or watermarks anywhere.
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+
+따뜻한 저녁 아이 방. 침대 옆 스탠드 불빛이 방을 노랗게 채운다 — 이 장면은 어둡지 않고 포근하다. 밀리가 침대에 앉아 엄마를 올려다보며 입을 벌리고 무언가 묻고 있고, 엄마는 침대 옆에 무릎을 굽혀 **같은 눈높이**로 앉아 듣는다. 둘 다 편안하게 웃는다. 두 얼굴은 화면 중앙 높이(45% 선 부근)에 나란히 있고 머리 크기가 서로 비슷하다. 어느 편에도 붙일 수 있는 **일반적인 장면**이다 — 특정 사건·소품을 그리지 않는다. 화면 위 25% 는 비운다(글자가 얹힌다).
+
+CAST (fixed actors — draw them EXACTLY like this):
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a YELLOW RAINCOAT and RED RAIN BOOTS
+· Mom with SHOULDER-LENGTH WAVY BROWN hair wearing a YELLOW CARDIGAN over a MINT DRESS
+· Every person has EXACTLY two arms, two hands, two legs and two feet, all connected. Nothing floating, no spare limb.
+
+--- 참조: brand/assets/character/3d/milli.png,brand/assets/character/3d/mom.png · 비율: 4:3 · 배경: scene
