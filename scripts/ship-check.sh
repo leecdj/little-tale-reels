@@ -765,6 +765,31 @@ else
   ok "캡션 규격"
 fi
 
+step "③-6 소리가 풀스케일을 넘나 (2026-09-02 신설 · ADR-0183)"
+# 🔴 왜 생겼나 — 사용자 판정: 「연구 선생님 목소리에서 발달의 단계 말할 때 지직거린다」.
+#    실측: 그 편 선생님 원테이크의 **트루 피크가 +0.5 dBFS**, 완성본이 +0.2 dBFS 였다.
+#    0 을 넘은 소리는 재생 장치와 **인스타의 AAC 재인코딩**에서 잘리고, 치찰음이 센
+#    자리(「발달의 맨 마지막」)가 «지직»으로 들린다.
+#    🔴 파이프라인 어디에도 소리 크기를 재는 자가 없었다 — 음성은 «자막과 1:1 인가»,
+#    합성은 «무음이 아닌가»만 봤다. 실패하지 않고 조용히 틀리는 자리다(CLAUDE.md §9).
+#    샘플 피크가 아니라 **트루 피크**를 잰다: mp3·AAC 는 샘플 사이에서 더 높이 솟는다.
+if [ ! -f "$DIR/reel.mp4" ]; then
+  bad "reel.mp4 가 없다 — 소리를 잴 수 없다"
+else
+  TP="$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af ebur128=peak=true -f null - 2>&1 \
+        | awk '/True peak/{g=1} g&&/Peak:/{print $2; exit}')"
+  LU="$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af ebur128 -f null - 2>&1 \
+        | awk '/Integrated/{g=1} g&&/I:/{print $2; exit}')"
+  if [ -z "$TP" ]; then
+    note "트루 피크를 못 쟀다 (ffmpeg ebur128) — 귀로 들어 보세요"
+  elif awk -v t="$TP" 'BEGIN{exit !(t > -0.5)}'; then
+    bad "소리가 풀스케일에 붙었다 — 트루 피크 ${TP} dBFS (천장 -0.5). 지직거림이 들린다. \
+gen-voice-onetake.py 가 게인을 거는데(ADR-0183) 그 뒤 단계가 다시 올렸을 수 있다"
+  else
+    ok "트루 피크 ${TP} dBFS · 음량 ${LU} LUFS"
+  fi
+fi
+
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
   printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'
