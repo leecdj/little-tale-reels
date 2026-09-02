@@ -124,6 +124,51 @@ def speed_of(speaker, vd, vmap, base):
 #    움직인다(「모델의 발화 속도는 지시로 잘 안 바뀐다」의 음높이판). 👉 결정적 레버는
 #    신호처리다: asetrate 로 피치를 올리고 atempo 로 길이를 되돌린다(길이 불변이라
 #    예산·계약 무영향). 권위는 speeds 와 같은 brand/acting-map.json `pitches` 다.
+# 🔴 **음량 정규화** (2026-09-02 · ADR-0183 · K87). 사용자 판정: 「연구 선생님 목소리에서
+#    발달의 단계 말할 때 지직거린다」. 실측으로 잡았다 — 그 테이크의 **트루 피크가
+#    +0.5 dBFS**, 즉 풀스케일을 넘고 있었다. 재생·재인코딩(인스타 AAC)에서 잘리면서
+#    치찰음이 센 자리(「발달의 맨 마지막」)가 «지직»으로 들린다.
+#    그리고 같은 편 아이 테이크는 −1.7 dBFS · −19.4 LUFS 인데 선생님은 −13.5 LUFS —
+#    **한 영상 안에서 두 사람이 5.9 LU 다른 크기로** 말하고 있었다.
+#    🔴 파이프라인 어디에도 이걸 재는 자가 없었다. TTS 가 주는 대로 썼다(CLAUDE.md §9).
+#    👉 테이크마다 **순수 게인 하나**를 건다 — 리미터·컴프레서를 안 쓴다. 파형 모양을
+#    바꾸면 그 자체가 새 왜곡이 된다. 게인은 둘 중 **작은 쪽**이다:
+#      · 음량 목표까지 올리/내리는 양   · 트루 피크 천장까지 내리는 양
+#    그래서 **절대로 천장 위로 밀지 않는다**(올리다 넘치면 천장이 이긴다).
+LUFS_TARGET = -18.0     # 아이(-19.4)와 선생님(-13.5) 사이 · 화자 간 차이를 5.9 → ~1 LU 로
+TP_CEIL = -1.5          # dBFS. 0 이 아니라 -1.5 인 이유: 인스타가 AAC 로 다시 굽는다
+NORM_VER = "n1"         # 🔴 해시에 들어간다 — 이 값이 바뀌면 전 편이 한 번 다시 구워진다
+
+
+def measure_loudness(path):
+    """(LUFS, 트루피크 dBFS). 못 재면 (None, None) — 그때는 게인을 안 건다."""
+    try:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path),
+                            "-af", "ebur128=peak=true", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=120)
+    except Exception:
+        return None, None
+    txt = r.stderr
+    lufs = tp = None
+    m = re.search(r"Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+) LUFS", txt)
+    if m:
+        lufs = float(m.group(1))
+    m = re.search(r"True peak:\s*\n\s*Peak:\s*(-?[\d.]+) dBFS", txt)
+    if m:
+        tp = float(m.group(1))
+    return lufs, tp
+
+
+def norm_gain(path):
+    """이 테이크에 걸 게인(dB). 음량 목표와 트루 피크 천장 중 **작은 쪽**."""
+    lufs, tp = measure_loudness(path)
+    if lufs is None or tp is None or lufs < -60:
+        print("  🔺 음량을 못 쟀습니다 — 게인을 안 겁니다 (ffmpeg ebur128 확인)")
+        return 0.0, lufs, tp
+    g = min(LUFS_TARGET - lufs, TP_CEIL - tp)
+    return round(g, 2), lufs, tp
+
+
 def pitch_of(speaker, vd, vmap):
     _env = os.environ.get("PITCH_" + speaker.upper())
     if _env:
@@ -523,7 +568,8 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     PS = pitch_of(speaker, vd, vmap)
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
-         + (f"|p{PS}" if PS != 1.0 else "")).encode()).hexdigest()[:10]
+         + (f"|p{PS}" if PS != 1.0 else "")
+         + f"|{NORM_VER}").encode()).hexdigest()[:10]
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
@@ -572,6 +618,28 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             # 항목마다 5초를 넘자(4.9~7.5초) 멀쩡한 테이크가 «예산 초과»로 3연속 버려졌다.
             # 한 컷이 클립보다 길면 여전히 잘리므로 **컷 하나 기준**으로만 본다.
             budget[c["n"]] = cs.CLIP_SEC - GAP * (n_lines + 1)
+
+    # 🔴 **연구 구간 길이도 테이크 조건이다** (2026-09-02 · K86).
+    #    실측: 같은 대본·같은 보이스(Vindemiatrix)·같은 속도(1.4875)인데 낭독이
+    #    21.1초 → 25.3초로 리롤됐고, 연구 구간이 12.0 → 14.2초가 되어 **계약 S66 이
+    #    뒤에서 반려**했다. 이 스크립트의 예산 검사는 «컷별 클립 예산»만 봤고 —
+    #    연구 컷은 클립이 없어서 그 검사를 아예 안 탄다 — 그래서 통과시켰다.
+    #    👉 여기서 같이 본다. 상한은 `check-storyboard.RCARD_RUN_MAX` 한 곳에서 빌린다.
+    #    이러면 느린 테이크를 **사람이 아니라 루프가** 되굴린다(TAKES 안에서).
+    _rcards = {c["n"] for c in d.get("cuts", [])
+               if c.get("rcard") and not c.get("rpeek")}
+
+    def rcard_run_of(segs):
+        """연구 컷들이 차지하는 초 — fit-to-voice 의 `sec` 산식과 같은 모양
+        (말 초 + 줄 사이 숨). 연속 여부는 계약이 보고, 여기선 합만 본다."""
+        per_cut = {}
+        for i, (lid, _) in enumerate(lines):
+            n = line_cut[lid]
+            if n in _rcards:
+                per_cut.setdefault(n, [0.0, 0])
+                per_cut[n][0] += (segs[i][1] - segs[i][0]) / SP
+                per_cut[n][1] += 1
+        return round(sum(sec + GAP * (k + 1) for sec, k in per_cut.values()), 2)
 
     def overflow_of(segs):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
@@ -707,21 +775,28 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 예산 초과 "
                       f"{sum(over.values()):.1f}초 ({', '.join(f'컷{n} +{v}' for n, v in over.items())}) — 다시")
                 continue
+            _run = rcard_run_of(segs_k)
+            if _run > cs.RCARD_RUN_MAX:
+                print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 연구 구간 {_run}초 "
+                      f"> 상한 {cs.RCARD_RUN_MAX}초 (계약 S66) — 다시")
+                continue
             bad = verify_take(take_p, segs_k)
             if bad:
                 for lid, text, heard in bad[:3]:
                     print(f"  ✗ 테이크 {k}: {lid} 「{text}」 ≠ 「{heard}」")
                 print(f"  ✗ 테이크 {k}: 자막↔음성 불일치 {len(bad)}줄 — 다시")
                 continue
-            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · 자막↔음성 1:1 ✓")
+            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · "
+                  f"연구 {_run}초 ✓ · 자막↔음성 1:1 ✓")
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
             break
         for p in out.glob(f"_onetake{tag}-try*.mp3"):
             p.unlink()
         if segs is None:
-            sys.exit(f"❌ {TAKES}회 안에 «예산+정렬»을 다 만족하는 테이크가 없다 — "
-                     f"자막을 줄이거나 TAKES 를 늘려라 (당김으로 풀지 않는다)")
+            sys.exit(f"❌ {TAKES}회 안에 «예산+연구 구간+정렬»을 다 만족하는 "
+                     f"테이크가 없다 — 자막을 줄이거나 TAKES 를 늘려라 "
+                     f"(당김으로 풀지 않는다)")
     print(f"  ✓ 테이크 {probe(onetake):.1f}초 · take={take_id}")
 
     try:
@@ -759,6 +834,16 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 print(f"    🔺 상·하한(0.6~1.8)에 걸렸습니다 — 목표({_want:.3f})를 "
                       f"그대로 못 맞춥니다")
 
+    # 🔴 **게인은 테이크 하나당 한 번 잰다** (2026-09-02 · ADR-0183). 줄마다 따로 재면
+    #    조용한 줄이 올라가고 큰 줄이 내려가 **한 사람이 줄마다 다른 크기로** 말한다 —
+    #    원테이크가 없애려던 바로 그 병이다(ADR-0039). 그래서 통짜로 재고 통짜로 건다.
+    NG, _lufs, _tp = norm_gain(onetake)
+    if NG:
+        print(f"  🔊 음량 {_lufs:.1f} LUFS · 트루피크 {_tp:+.1f} dBFS "
+              f"→ 게인 {NG:+.2f} dB (목표 {LUFS_TARGET} LUFS · 천장 {TP_CEIL} dBFS)")
+    else:
+        print(f"  🔊 음량 {_lufs} LUFS · 트루피크 {_tp} dBFS — 손댈 것 없음")
+
     warn = 0
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
@@ -786,8 +871,12 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             _spd = f"asetrate={int(24000 * PS)},aresample=24000,atempo={SP_EFF / PS:.4f}"
         else:
             _spd = f"atempo={SP_EFF}"
+        # 🔴 게인은 **맨 뒤**에 건다. 앞에 걸면 `silenceremove` 의 −32dB 문턱이 게인만큼
+        #    같이 움직여 **자르는 동작까지 바뀐다** — 레벨만 고치려던 변경이 조용히
+        #    무음 트리밍을 바꾸는 셈이다. 맨 뒤면 이 변경이 바꾸는 건 크기 하나뿐이다.
+        _chain = f"{_trim},{_spd}" + (f",volume={NG:.2f}dB" if NG else "")
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
-                        "-i", str(onetake), "-filter:a", f"{_trim},{_spd}",
+                        "-i", str(onetake), "-filter:a", _chain,
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)
