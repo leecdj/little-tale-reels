@@ -253,10 +253,32 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
 fi
 
 echo "▶ 머지"
-if ! gh pr merge "$PR_NUM" --merge --delete-branch; then
-  echo "❌ 머지 실패 — PR #$PR_NUM 는 열려 있습니다"
-  exit 1
+# 🔴 `--delete-branch` 를 안 쓴다 (2026-09-02 실측으로 배웠다).
+#   그 옵션은 **로컬 체크아웃을 `main` 으로 옮기고** 로컬 브랜치를 지운다. 이 레포는
+#   워크트리를 여럿 쓰므로 둘 다 사고다:
+#     ⓐ 다른 워크트리가 `main` 을 잡고 있으면 **머지 자체가 실패한다** —
+#        「fatal: 'main' is already used by worktree at ...」. 게이트를 다 통과하고 나서
+#        마지막 한 줄에서 죽는다.
+#     ⓑ 안 죽어도 **내 워크트리가 말없이 main 으로 바뀐다.** 방금까지 보던 자리가 사라진다.
+#   그래서 원격 브랜치만 지우고 **로컬은 건드리지 않는다.** 머지된 로컬 브랜치는
+#   `branch-start.sh` 가 다음에 알아서 치운다.
+if ! gh pr merge "$PR_NUM" --merge; then
+  # 🔴 **gh 의 종료 코드만 믿지 않는다 — 양쪽 다.** D5 는 «성공이라는 말»을 안 믿었는데,
+  #   «실패라는 말»도 똑같이 안 믿어야 한다. 실측(2026-09-02 · PR #124): `--delete-branch`
+  #   가 붙어 있던 판에서 **머지는 됐는데 뒷정리가 죽어** gh 가 non-zero 를 냈고, 이 자리가
+  #   「❌ 머지 실패」라고 보고했다. 사람이 그 말을 믿고 다시 밀려다 §④ 에 막혔다.
+  #   틀린 실패 보고는 틀린 성공 보고만큼 비싸다 — 상태를 **재고** 말한다.
+  git fetch -q origin
+  if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+    echo "   🔺 gh 는 실패라고 했지만 **머지는 됐습니다** — 뒷정리만 실패한 것입니다"
+  else
+    echo "❌ 머지 실패 — PR #$PR_NUM 는 열려 있습니다"
+    exit 1
+  fi
 fi
+git push origin --delete "$BR" >/dev/null 2>&1 \
+  && echo "   ✅ 원격 브랜치 정리" \
+  || echo "   🔺 원격 브랜치가 안 지워졌습니다 (머지는 됐습니다) — 나중에 치우세요"
 
 # 🔴 «gh 가 성공이라고 했다»를 성공으로 삼지 않는다 — 도달을 실측한다.
 #    §⑥ 이 적어 둔 그 사고(«성공이라고 말했는데 main 에 없었다»)의 같은 자리다.

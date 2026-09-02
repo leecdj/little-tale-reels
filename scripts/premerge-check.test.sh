@@ -73,6 +73,15 @@ t "branch-finish 는 ship-check 를 직접 안 부른다 (premerge 로 옮겼다
 t "--no-merge 가 있다"       "$(grep -c '\-\-no-merge' scripts/branch-finish.sh || true)" '^[1-9]'
 t "머지 뒤 도달을 실측한다"  "$(grep -c 'is-ancestor HEAD origin/main' scripts/branch-finish.sh || true)" '^[1-9]'
 t "draft 는 머지하지 않는다" "$(grep -c 'draft PR 입니다 — 머지하지 않습니다' scripts/branch-finish.sh || true)" '^[1-9]'
+# 🔴 `--delete-branch` 는 로컬을 main 으로 옮긴다 — 워크트리를 쓰는 이 레포에선 머지가
+#    통째로 죽는다(2026-09-02 실측: "fatal: 'main' is already used by worktree").
+t "gh pr merge 에 --delete-branch 를 안 쓴다" \
+  "$(grep -c 'pr merge .*--delete-branch' scripts/branch-finish.sh || true)" '^0$'
+t "원격 브랜치는 따로 지운다" \
+  "$(grep -c 'push origin --delete' scripts/branch-finish.sh || true)" '^[1-9]'
+# 🔴 gh 가 «실패»라고 해도 상태를 재고 말한다 — 틀린 실패 보고는 틀린 성공 보고만큼 비싸다.
+t "머지 실패 보고 전에 상태를 잰다" \
+  "$(grep -c 'gh 는 실패라고 했지만' scripts/branch-finish.sh || true)" '^[1-9]'
 
 echo "▶ 실제 실행 — 지금 브랜치에서 판정이 돈다"
 # 🔴 게이트 «안»에서 불렸으면 이 절을 건너뛴다 — 안 그러면 서로를 부르며 안 끝난다.
