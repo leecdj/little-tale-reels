@@ -253,8 +253,8 @@ MANI="$( { perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox 
   | sed -n 's/.*<div id="stage">\(\[[^<]*\]\)<\/div>.*/\1/p' || true)"
 SKIP=""
 if [ -n "$MANI" ]; then
-  SKIP="$(NAMES="$NAMES" OUT="$OUT" MANI="$MANI" python3 - <<'PYX'
-import json, os, pathlib
+  SKIP="$(NAMES="$NAMES" OUT="$OUT" MANI="$MANI" SB="$SRC" python3 - <<'PYX'
+import hashlib, json, os, pathlib
 names = os.environ["NAMES"].split()
 out = pathlib.Path(os.environ["OUT"])
 new = json.loads(os.environ["MANI"])
@@ -283,8 +283,18 @@ else:
 #    영상까지 합성돼서 사람이 눈으로 보고서야 잡혔다.
 #    👉 지문은 **다 굽고 난 뒤**에 쓴다 (아래 렌더 루프 끝). 중간에 죽으면 지문이
 #       안 바뀌므로 다음 실행이 처음부터 다시 본다 — 느리지만 거짓말은 안 한다.
-(out / ".manifest.next.json").write_text(
-    json.dumps(dict(zip(names, new)), ensure_ascii=False))
+# 🔴 **대본의 내용 해시를 같이 적는다** (2026-09-02 · K85). ship-check ③ 은 「프레임이
+#    대본보다 새로운가」를 **mtime** 으로 재고 있었는데, `git cherry-pick`·`checkout`·
+#    `merge` 는 추적 파일을 **다시 쓰면서 mtime 을 지금으로 만든다.** 그래서 내용이
+#    한 글자도 안 바뀐 편이 옮겨 심기만 해도 「프레임이 낡았다」로 반려됐다.
+#    ship-check 가 머지를 막는 하드 게이트가 된 뒤로는(ADR-0177) 이게 매번 재발한다.
+#    👉 시각이 아니라 **내용**을 견준다. 프레임 이름과 안 겹치도록 `_sb` 로 둔다.
+_m = dict(zip(names, new))
+try:
+    _m["_sb"] = hashlib.sha256(pathlib.Path(os.environ["SB"]).read_bytes()).hexdigest()
+except OSError:
+    pass
+(out / ".manifest.next.json").write_text(json.dumps(_m, ensure_ascii=False))
 print(" ".join(keep))
 PYX
 )"

@@ -380,8 +380,27 @@ step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
 if [ -z "$LATEST_FRAME" ]; then bad "frames/ 가 없다 — render-reel-frames.sh"
-elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
-else ok "프레임 최신"; fi
+else
+  # 🔴 **시각이 아니라 내용을 견준다** (2026-09-02 · K85). 전에는 mtime(`-nt`)만 봤는데
+  #    `git cherry-pick`·`checkout`·`merge` 가 추적 파일을 다시 쓰면서 mtime 을 지금으로
+  #    만든다 — 내용이 한 글자도 안 바뀐 편을 옮겨 심기만 해도 「낡았다」가 됐다.
+  #    ship-check 가 머지를 막는 하드 게이트가 된 뒤(ADR-0177) 매번 재발하는 자리다.
+  #    렌더가 `.manifest.json` 에 대본 해시를 `_sb` 로 적어 둔다(render-reel-frames.sh).
+  #    🔴 `_sb` 가 없는 편(신설 전 재고)은 **옛 mtime 판정으로 떨어진다** — 소급해서
+  #    빨개지지 않게. 다시 렌더하면 그때부터 해시 판정으로 올라선다.
+  SBH_NOW="$(python3 -c "
+import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$SB" 2>/dev/null)"
+  SBH_MF="$(python3 -c "
+import json,sys
+try: print((json.load(open(sys.argv[1],encoding='utf-8')) or {}).get('_sb') or '')
+except Exception: print('')" "$DIR/frames/.manifest.json" 2>/dev/null)"
+  if [ -n "$SBH_MF" ]; then
+    if [ "$SBH_MF" = "$SBH_NOW" ]; then ok "프레임 최신 (대본 해시 일치)"
+    else bad "프레임이 대본과 다르다 — ./scripts/render-reel-frames.sh $DIR"; fi
+  elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then
+    bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
+  else ok "프레임 최신 (mtime — 이 편엔 대본 해시가 아직 없다)"; fi
+fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
   bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"
