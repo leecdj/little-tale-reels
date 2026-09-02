@@ -1573,6 +1573,42 @@ def check(folder, lang=None):
                        f"남는데, 거기도 「첫째」를 말하는 자리가 아니다. 두 스위치는 "
                        f"같이 켠다")
 
+    # ── S79. 항목의 **호명 컷은 항목마다 같은 종류**다 ── (2026-09-02 신설 · ADR-0200)
+    # 🔴 사용자 반려 그대로: 「첫째에서는 첫째 대사 읽을 때 영상인데 **둘째 셋째는 왜
+    #    영상이 아니야**」. 그 편은 첫째의 호명 컷만 Kling 클립이었고 둘째·셋째는 정지였다.
+    #    화면에서 그건 «첫째만 중요하다»로 읽힌다 — F3 는 셋을 나란히 놓는 형식인데
+    #    편성이 한쪽만 무겁다.
+    # 🔴 **왜 기계가 필요한가**: 이건 예산 결정이라 «한 컷씩» 정해진다. 첫째를 사고
+    #    「나머지는 나중에」 하는 순간 편이 비대칭이 되는데, 클립을 사는 자리(`plan-clips`)도
+    #    정지를 굽는 자리(`stills-to-clips`)도 **항목을 서로 견주지 않는다.** 어느 게이트도
+    #    이걸 못 봤고 사용자가 완성본에서 잡았다(CLAUDE.md §9).
+    # 🔴 **항목 «전체»가 아니라 호명 컷만 본다.** 재고에는 항목마다 컷 수가 다른 편이
+    #    있고(잘크는신호: 3·2·2·3), 실물·해석 컷의 편성까지 묶으면 멀쩡한 편을 반려한다.
+    #    사용자가 짚은 것도 «대사 읽는 컷», 곧 호명 컷이다.
+    RANK_KIND_SINCE = date(2026, 9, 2)
+    if (_episode_date(folder) or RANK_KIND_SINCE) >= RANK_KIND_SINCE:
+        _groups = {}
+        for c in cuts:
+            if c.get("rcard") or not c.get("rank"):
+                continue
+            _groups.setdefault(c.get("rank"), []).append(c)
+        if len(_groups) >= 2:
+            _head = {r: ("정지" if g[0].get("still") else "영상")
+                     for r, g in sorted(_groups.items()) if g}
+            if len(set(_head.values())) > 1:
+                _shown = " · ".join(f"{r}번째={k}" for r, k in sorted(_head.items()))
+                err.append(f"S79 항목의 **호명 컷 종류가 갈렸다** — {_shown}. 한 항목만 "
+                           f"클립이고 나머지가 정지면 화면이 «첫째만 중요하다»로 읽힌다 "
+                           f"(2026-09-02 사용자 반려). 전부 클립으로 사거나 전부 정지로 "
+                           f"굽는다 — `cuts[].still` 을 항목마다 맞춰라 (ADR-0200)")
+            # 🔺 항목 안의 편성까지 갈리면 알린다 (막지는 않는다 — 컷 수가 다른 편이 있다)
+            _pat = {r: tuple("정지" if c.get("still") else "영상" for c in g)
+                    for r, g in sorted(_groups.items())}
+            if len(set(_pat.values())) > 1 and len(set(map(len, _pat.values()))) == 1:
+                print("   🔺 S79 항목 안의 편성이 갈린다 — "
+                      + " · ".join(f"{r}번째={'/'.join(p)}" for r, p in sorted(_pat.items()))
+                      + ". 컷 수가 같은데 종류가 다르면 리듬이 항목마다 달라진다")
+
     # ── S75. `cuts[].img` 는 **컷 번호**다 ── (2026-09-02 신설 · ADR-0172) ───────────────
     # 🔴 실측 사고: 재고 편을 현행으로 옮기면서 `img` 만 옛 값으로 남았다. 옛 판은
     #    «실물+해석» 두 컷이 그림 하나를 나눠 써서 파일 이름이 컷 번호와 어긋나 있었고

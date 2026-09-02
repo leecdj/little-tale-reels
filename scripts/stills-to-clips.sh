@@ -69,12 +69,21 @@ except Exception: print('')" "$SB")"
 #    `check-clip-motion` 은 정지 컷을 **아예 건너뛰므로** 아무 게이트도 안 잡았다.
 #    편 단위 손잡이가 컷 단위 편성을 못 쓴다 — `plan-clips` 가 같은 이유로 오늘 고쳐졌다.
 #    👉 굽는 컷이 전부 `still` 이면 기본 0. 밖에서 준 ZOOM 은 여전히 이긴다.
+#    🔴 **«굽는 컷»으로 세야 한다 — «편의 모든 컷»이 아니다** (2026-09-02 · 같은 사고의 2차).
+#      첫 판은 편 전체를 세서 `all(still)` 을 봤다. 그런데 이 스크립트는 **섞인 편에서
+#      `still` 컷만 굽는다**(아래 `_mixed` 갈래 — 안 그러면 산 클립을 덮어쓴다). 그래서
+#      섞인 편은 `all(still)` 이 늘 거짓이고 **기본 0.07 이 그대로 걸렸다** — 굽는 컷이
+#      전부 정지인데 전부 줌이 붙는다. 사용자가 잡은 그 화면이 정확히 이 자리였고,
+#      그날은 사람이 `ZOOM=0` 을 손으로 넘겨서 넘어갔다. **손으로 넘긴 것은 기계가 아니다.**
 _ALLSTILL="$(python3 -c "import json,sys
 try:
     d=json.load(open(sys.argv[1],encoding='utf-8'))
     only=sys.argv[2]
     cs=[c for c in (d.get('cuts') or []) if c.get('kind')=='scene' and not c.get('rcard')]
-    if only: cs=[c for c in cs if str(c.get('n'))==only]
+    if only:
+        cs=[c for c in cs if str(c.get('n'))==only]
+    elif any(c.get('still') for c in cs):
+        cs=[c for c in cs if c.get('still')]      # 섞인 편 — 아래 갈래가 굽는 것과 같은 집합
     print('1' if cs and all(c.get('still') for c in cs) else '')
 except Exception: print('')" "$SB" "${ONLY:-}")"
 if [ "$_CLIPMOTION" = "still" ] || [ -n "$_ALLSTILL" ]; then ZOOM="${ZOOM:-0}"; else ZOOM="${ZOOM:-0.07}"; fi
