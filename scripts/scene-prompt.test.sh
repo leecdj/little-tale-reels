@@ -72,7 +72,7 @@ has   "시작 프롬프트가 CONTINUITY 를 든다"       "$S" "🔴 CONTINUITY
 has   "시작 프롬프트가 LIGHT SOURCE 를 든다"     "$S" "LIGHT SOURCE"
 hasnt "시작 — 어른을 «앞쪽 조각»으로 허가하지 않는다"  "$S" "FOREGROUND FRAGMENT"
 hasnt "시작 — 장면에 없는 엄마를 부르지 않는다"        "$S" "the MOTHER"
-has   "시작 — 밀리 단독을 못 박는다"                   "$S" "MILLI IS THE ONLY PERSON"
+has   "시작 — 밀리 단독을 못 박는다"                   "$S" "THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE"
 has   "시작 — 명단을 «이게 전부»로 준다"               "$S" "ARE EXACTLY: Milli — and NOBODY ELSE"
 # 🔴 끝 그림도 같은 병이었다 — 장면이 우연히 반대말을 해서 «대개» 이겼을 뿐이다
 hasnt "끝 — 어른 허가가 없다 (거울상 결함)"            "$E" "FOREGROUND FRAGMENT"
@@ -96,6 +96,34 @@ echo "▶ 대조군 — 장면에 엄마가 적힌 컷은 엄마가 들어온다
 S1="$A/scenes/cut1-a.prompt.txt"
 has "시작 — 엄마가 명단에 있다"                  "$S1" "ARE EXACTLY: Milli, the MOTHER"
 has "시작 — 엄마 서명이 붙는다"                  "$S1" "the MOTHER"
+
+# ── ②-b 아이가 둘인 컷 (2026-09-03 · ADR-0230) ───────────────────────
+# 🔴 실측 결함: `_adults` 가 «밀리가 아니면 어른» 이라 **세 살 동생이 어른으로 분류**됐고,
+#    FRAME 이 「어른은 화면 끝 앞쪽 조각으로 넣어라」를 지시했다 — 아이를 잘린 어깨로
+#    그리라는 셈이다. 등록 캐스트에도 이미 토리(7세)가 있어 같은 병을 앓고 있었다.
+#    2026-09-02-동생한테양보해 컷1·4 에서 `check-prompts` P8 이 굽기 직전에 잡았다.
+echo "▶ 아이가 둘인 컷 — 둘째 아이를 «어른»으로 보지 않는다"
+K="$WORK/kids"; mkdir -p "$K"
+python3 - "$K" <<'PYK'
+import json, io, sys
+d = sys.argv[1]
+sb = {"meta": {"title": "테스트//형제", "format": "F2", "casting": "엄마",
+               "speaker": "child", "cast": "3d", "frameSubject": "child",
+               "theme": "거실", "place": "늦은 오후 거실", "kidCast": ["동생"],
+               "concept": "밀리가 인형을 안는다",
+               "props": "밀리: 짧은 빨간 곱슬머리 · 노란 티셔츠. 동생: 세 살 · 하늘색 티셔츠.",
+               "lighting": "늦은 오후 — 창으로 낮은 햇빛."},
+      "cuts": [{"n": 0, "kind": "scene", "seg": "hook", "emotion": "거부", "shot": "close",
+                "startImg": True, "who": ["밀리", "동생"],
+                "scene": "늦은 오후 거실. 밀리가 인형을 가슴에 끌어안고 몸을 튼다. 동생의 손끝만 화면 귀퉁이에 걸친다. 어른은 화면에 없다.",
+                "motion": "밀리가 인형을 반대쪽으로 옮긴다.", "vo": ["주기 싫었어"]}]}
+io.open(d + "/storyboard.json", "w", encoding="utf-8").write(json.dumps(sb, ensure_ascii=False))
+PYK
+python3 scripts/scene-prompt.py "$K" >/dev/null 2>&1 || { echo "  ✗ 형제 픽스처 생성 실패"; FAIL=$((FAIL+1)); }
+K0="$K/scenes/cut0-a.prompt.txt"
+hasnt "아이 둘 — 둘째를 «어른 앞쪽 조각»으로 허가하지 않는다" "$K0" "FOREGROUND FRAGMENT"
+has   "아이 둘 — 둘을 다 명단에 세운다"                      "$K0" "THE ONLY PEOPLE IN THIS PICTURE ARE Milli and her LITTLE BROTHER"
+hasnt "아이 둘 — «밀리가 유일» 로 자기 장면과 싸우지 않는다"  "$K0" "Every hand we see is HERS"
 
 # ── ③ 대조군: 비가 오면 의상 잠금이 살아난다 ─────────────────────────
 echo "▶ 대조군 — 비 오는 컷은 우비 잠금이 그대로다 (조건을 없앤 게 아니라 «걸었다»)"
