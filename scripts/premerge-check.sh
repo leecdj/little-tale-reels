@@ -239,16 +239,25 @@ for p in files:
     if not (p.startswith("scripts/") and p.endswith(".py")):
         continue
     mine, base = defs(show("HEAD", p)), defs(show(BASE, p))
+
+    def same(a, b):
+        ga, gb = bigrams(a), bigrams(b)
+        if not ga or not gb:
+            return True
+        return len(ga & gb) / min(len(ga), len(gb)) >= 0.4
+
     for rule, titles in sorted(mine.items()):
         if rule not in base:
-            continue
-        bt = base[rule][0]
-        if any(bigrams(t) & bigrams(bt) and
-               len(bigrams(t) & bigrams(bt)) / max(1, min(len(bigrams(t)), len(bigrams(bt)))) >= 0.4
-               for t in titles):
-            continue
-        bad += 1
-        print("DUP\t%s\t%s\t%s\t%s" % (p, rule, titles[0][:40], bt[:40]))
+            continue                       # base 가 안 쓰는 번호 — 겹칠 게 없다
+        # 🔴 «내가 **새 뜻**을 이 번호에 얹었나»를 본다. base 에 이미 있는 뜻이면
+        #    겹침이 아니다 — 번호를 **비운** 경우(이중 정의를 풀어 내 규칙을 옮긴 경우)가
+        #    정확히 그 모양이고, 그걸 반려하면 고치는 쪽을 막는다. 실측: ADR-0193 작업이
+        #    처음에 자기 자신한테 걸렸다.
+        for t in titles:
+            if any(same(t, bt) for bt in base[rule]):
+                continue
+            bad += 1
+            print("DUP\t%s\t%s\t%s\t%s" % (p, rule, t[:40], base[rule][0][:40]))
 print("N %d" % bad)
 RN_EOF
 )"
