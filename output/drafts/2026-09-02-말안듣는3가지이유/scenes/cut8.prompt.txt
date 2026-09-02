@@ -1,0 +1,82 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
+🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. Outdoors, foliage or textured sky continues to the very top edge; indoors, the wall or ceiling continues. A flat empty strip reads as a broken render, not as air.
+
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· Milli's head is LARGE: head width is about 12-20% of the picture width.
+· 🔴 THE TOP 28.2% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  Anything drawn inside that strip is destroyed later — a head that reaches into it comes
+  out with the top sliced off. Leave it as bare background.
+· Because of that strip, the top of her hair starts at its lower edge — about the 28.2%
+  height line — and never above it.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
+  If anything covers her lap or legs, draw it following their shape so a viewer still reads
+  two legs — never let the legs dissolve into a shapeless drape.
+· Her chin ends above the 55% height line.
+· The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
+  furniture or whatever the scene already describes, drawn like any other part of the room.
+· 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
+  run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
+  below the waist. If an adult does not fit, move them further INTO the frame and show them
+  from the waist up — do not push them half out of the side.
+· 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
+  floating, no leg or arm ending in mid-air where the frame does not cut it.
+· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead.
+· 🔴 WIDE. The whole room and the time of day are the subject — we see where this happens. People are small in the frame; faces do not have to read. Use this to show that the place or the hour has changed.
+· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
+  face itself: the same face shape and jawline, the same eye size and the same spacing
+  between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
+  the same place, and hair with the same curl size, the same length and the same volume.
+  Clothes, room, lighting, expression and head angle may all change — the FACE may not.
+  A viewer must recognise the same child in every cut of the episode.
+· 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
+· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 25%,
+  and a LIST PANEL covering the middle from the 38% line downward.
+  Her ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
+  them: the hair starts below the 28.2% height line and the chin ends above the 37% height line.
+  That strip is short, so the head must be SMALL — stand her FURTHER BACK in the room and
+  show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
+  The body below the chin may be hidden by the panel; the face may not.
+
+STORYLINE — this is ONE continuous film; this shot is scene 8 of 10.
+· The episode in one line: 지시가 도착한 순간을 셋 재현 — 안 듣는 게 아니라 아직 안 되는 것
+· JUST HAPPENED (previous shot): 같은 아침 주방, 밀리 쪽으로 가까이. 밀리가 화면 가운데 안쪽에 무릎 위 구도로 발판 위에 서서 한 손 검지를 아래로 곧게 뻗어 자기가 밟고 선 나무 발판을 가리킨다. 발판은 바닥에 있다 — 화면 앞쪽에 다른 가구를 두지 않는다. 엄마의 팔과 손만 화면 오른쪽 안쪽에
+· ABOUT TO HAPPEN (next shot): 소파 앞. 밀리가 소파 쿠션에 앞으로 폭 안겨 멈춰 있고, 고개만 뒤로 돌려 엄마를 본다. 쿠션 하나가 바닥에 떨어져 있다. 밀리 얼굴은 화면 상단 40% 자리. 엄마는 화면 왼쪽 안쪽(가장자리에서 떨어져)에 허리 위로 서서 얼굴이 온전히 보이고, 한 손은 허리에 얹고
+🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
+
+SCENE: 거실, 낮. 밀리가 화면 왼쪽에서 오른쪽으로 전속력으로 달려 지나가는 중이고, 엄마는 화면 왼쪽 안쪽에서 손바닥을 펴 내밀고 있다 — 그런데 밀리의 몸은 이미 그 손바닥 옆을 지나쳐 있다. 무릎 위 구도, 밀리 얼굴은 화면 상단 30% 자리. 두 사람 다 좌우 가장자리에서 떨어져 있다. 창밖에는 비가 내리고 유리에 빗방울이 맺혀 있다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리는 노란 우비에 빨간 장화를 신는다. 엄마는 한쪽 팔에 자기 가방을 걸고 있다 — 곧 나가야 하는 사람이다.
+LIGHT SOURCE (same in every cut — never move it): soft overcast morning daylight through the rain-streaked frosted glass of the front door, entering from the LEFT — one single cool-warm source, never moved, no hard shadows
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): bright and saturated, light bouncing
+🔴 That grade is a RELATIVE shift inside the episode's own light, never an absolute brightness. It may not add or imply a light source that the LIGHT SOURCE line does not name, may not raise the room above the brightness that line allows, and may never turn night into day or a dark room into a lit one. If the light source says the ceiling light is off, the room stays dark in THIS cut too — the grade only tilts the warmth and saturation of that darkness.
+DEPTH — build the frame in three layers so it does not read flat:
+· FOREGROUND: something of THIS room closest to us, cropped by the frame edge and drawn slightly softer and darker. 🔴 Choose it from the furniture the SCENE and CONTINUITY lines actually name for this place — never invent a fixture that this room would not have. It must not cover any face, and it must stay out of the bottom 30% of the frame.
+· 🔴 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the picture. If a person stands in the foreground, that is their only appearance — do not also place them in the midground, and never draw a second, darker copy of someone to fill the foreground layer. When in doubt, make the foreground an OBJECT, not a person.
+· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
+· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
+COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
+
+BODY: 달려 지나가는 밀리는 앞만 본 채 그대로 지나가고, 엄마의 눈이 커지며 내민 손바닥이 허공에 멈춘다. 두 사람의 자리는 그대로다.
+🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
+· Milli: 눈이 앞을 향해 크게 열리고 두 볼이 바람에 밀린 얼굴 — 엄마 쪽을 한 번도 안 본다
+· the MOTHER: 내민 손 너머로 눈이 커지고 입이 반쯤 열린 채 멈춘 얼굴
+Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli, the MOTHER — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+· Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
