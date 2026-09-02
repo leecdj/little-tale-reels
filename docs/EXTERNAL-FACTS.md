@@ -309,3 +309,77 @@ online first 3/11) · doi [10.1037/fam0000838](https://doi.org/10.1037/fam000083
 - 효과 크기가 작다(분산 4~5%). **「망친다」류 공포 문구 금지** — 절대룰 7.
 - 아이가 **힘들어할 때** 돕는 것은 이 연구가 부정하지 않는다. 오히려 저자는 그때의
   도움은 이롭다고 선행연구를 인용한다. 편의 착지가 이 선을 넘으면 안 된다.
+## 지켜보면 덜 하고 싶어진다 (2026-09-02 · 「엄마가 옆에 있으면 더 하기 싫어져요」 편)
+
+출처: **Lepper MR, Greene D.** 「Turning Play Into Work: Effects of Adult Surveillance and
+Extrinsic Rewards on Children's Intrinsic Motivation」 *Journal of Personality and Social
+Psychology* 31(3), 1975, 479–486 ·
+[원문 PDF (Stanford Bing Nursery School 사본)](https://bingschool.stanford.edu/sites/bingschool/files/1975_leppergreene.pdf)
+
+🔴 **초록이 아니라 본문(Method·Results)에서 직접 떴다.** 아래 수치는 전부 원문 문장이 있다.
+
+표본: **4세 0개월 ~ 5세 3개월 80명** · Stanford 부설 유치원. 설계는 2×2 —
+**상 기대(있음/없음) × 감시(있음/없음)**. 아이는 방에서 혼자 퍼즐 여섯 개를 푼다.
+
+감시 조작이 이 편의 핵심이다: 책상 옆 **TV 카메라에 줌렌즈**를 달아 책상을 겨누고,
+아이 앞에 **작은 불**을 놓는다. 실험자는 방을 나가면서 「가끔 카메라로 네가 얼마나 잘하나
+볼 거야, 볼 때마다 저 불이 켜져」라고 말한다. 비감시 조건은 카메라를 돌려놓고 렌즈를 빼고
+불도 치운다 — 감시 얘기를 아예 안 한다.
+
+| 사실 | 원문 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **지켜본 것만으로 나중에 그 활동을 덜 했다** — 상과 **별개**의 효과 | “subjects who had been placed under surveillance showed less subsequent interest than those not previously monitored.” · “significant main effects of both reward expectancy, F(1/∞) = 4.86, p < .05, and surveillance, F(1, ∞) = 4.86, p < .05, but no interaction between these two variables (F < 1)” | 2026-09-02 | **이 편의 핵심** — 자막 |
+| 🔥 **«가끔 봤다»와 «거의 계속 봤다»가 차이가 없었다** (불이 6개 중 1개 / 6개 중 4개) | “no significant differences between the high-surveillance and low-surveillance conditions on any measure; and these two treatments were therefore collapsed into a single condition” · “the light … was turned on while the subject was working on one of the six puzzles; in the high-surveillance conditions, the light was turned on during four of the six puzzles.” | 2026-09-02 | **낙차** — 「덜 보면 되겠네」를 막는 줄 |
+| 상은 하나도 없었는데도 그랬다 | “even when there is no explicit expectation of any tangible reward for engaging in the activity, appears sufficient to decrease later interest in the task.” | 2026-09-02 | 착지 |
+| 잰 시점은 **1~3주 뒤 교실 자유놀이**다 (초록은 「2주 뒤」로 요약) | “One to 3 weeks after the completion of these individual experimental sessions…” · 초록 “Two weeks later, unobtrusive measures … were obtained in their classrooms.” | 2026-09-02 | 연구 카드 타일 |
+| 관찰자는 **조건을 모르는 두 명**이 일방투시경 뒤에서 쟀다 | “two observers, each blind to the subjects' experimental conditions … were stationed behind a one-way mirror” | 2026-09-02 | 연구 카드 절차 |
+| 머문 **시간**으로 봐도 감시 효과만 살아남았다 | “the effect of the surveillance, F(1, 76) = 4.30, p < .05, and not the effect of the reward expectancy manipulation, F(1,76) = 2.42, p > .10, was statistically significant” | 2026-09-02 | 아직 안 씀 — 예비 |
+| 원래는 **재미있는** 활동이었다 — 다른 반 사전조사에서 34명 중 29명(85%)이 갖고 놀았다 | “29 of 34 children (85%) played with the materials, suggesting quite a high level of initial interest in the activity.” | 2026-09-02 | 「원래 좋아하던 걸」의 근거 |
+
+### 🔺 못 본 것 · 주의
+
+- 🔴 **재료가 «공부»가 아니다 — 퍼즐이다.** 자막에서 「공부」로 단정하면 이 연구가 시험하지
+  않은 걸 말하는 것이다(절대룰 7). 「원래 좋아하던 걸」·「하고 싶어서 하던 걸」로 적는다.
+- 🔴 **감시자가 «엄마»가 아니라 실험자다.** 부모의 감시로 일반화한 문장을 이 출처로
+  쓰지 않는다. 드라마 장면은 엄마여도 되지만 **연구 카드 자막은 「누가 본다는 걸 알면」**까지다.
+- 🔴 **Figure 1 의 조건별 퍼센트를 안 쓴다.** 그림 축이 PDF 추출에서 깨져 읽을 수 없었다 —
+  숫자를 말하려면 그림을 다시 확인해야 한다. 지금 쓸 수 있는 건 **방향과 유의성**뿐이다.
+- 이 연구엔 **사전 흥미 측정이 없다**(저자들도 그렇게 적었다). 그래서 「감시가 떨어뜨렸다」와
+  「비감시가 올렸다」를 이 연구 하나로는 못 가른다 — 저자는 앞선 연구들로 전자를 지지한다.
+- 1975년 연구다. **플랫폼 사실이 아니라 심리 실험**이라 만료를 두지 않는다(연구 항목 관례).
+
+## 시켜서 나눈 것은 다음으로 안 이어진다 (2026-09-02 · 「동생한테 양보해」 편)
+
+출처: **Chernyak N, Kushnir T.** 「Giving Preschoolers Choice Increases Sharing Behavior」
+*Psychological Science* 24(10), 2013, 1971–1979 · [PubMed 23955355](https://pubmed.ncbi.nlm.nih.gov/23955355/)
+· doi:10.1177/0956797613482335
+
+표본: **3~4세**. 아이는 도움이 필요한 상대에게 자원을 나눠 주는데, 조건이 셋이다 —
+**손해 보는 선택**(내가 가질 수 있는 걸 준다) · **손해 없는 선택**(어차피 버려질 걸 준다) ·
+**선택 없음**(주라는 지시를 따른다). 그다음 **처음 보는 새 상대**에게 **새 자원**을
+나눠 주게 하고 그걸 잰다.
+
+| 사실 | 원문 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **첫 상대에겐 대부분 나눠 줬다 — 그런데 다음이 갈렸다** | “Although the majority of children shared with the first individual, children who were given costly alternatives shared more with the new individual.” | 2026-09-02 | **이 편의 핵심** — 자막 |
+| 조건 셋의 정의 — 강요는 «선택 없음»이다 | “making a costly choice (allocating a resource they could have kept for themselves), a noncostly choice (allocating a resource that would otherwise be thrown away), or no choice (following instructions to allocate the resource)” | 2026-09-02 | 연구 카드 절차 |
+| 잰 것은 **다음 사람에게 하는 행동**이다 | “We measured subsequent prosociality by allowing children to then allocate new resources to a new individual.” | 2026-09-02 | 연구 카드 절차 |
+| 저자 해석: 아이는 **어려운 자율적 선택을 하는 과정에서** 자기를 「나눠 주는 사람」으로 추론한다 | “a prosocial-construal hypothesis, which suggests that children rationally infer their prosociality through the process of making difficult, autonomous choices.” | 2026-09-02 | 착지 |
+
+절차 실물(2차 출처 — 장면 설계용이지 자막 근거가 아니다): 슬픈 인형 **Doggie** 에게
+스티커 하나를 줄지 고르게 하고, 나중에 또 다른 슬픈 인형 **Ellie** 에게 스티커를
+**최대 세 장까지** 나눠 주게 했다 —
+[APS 보도자료](https://www.psychologicalscience.org/news/releases/giving-preschoolers-choice-increases-sharing-behavior.html) ·
+[Cornell Chronicle](https://news.cornell.edu/stories/2013/08/research-finds-kids-share-when-its-done-choice)
+
+### 🔺 못 본 것 · 주의
+
+- 🔴 **본문을 못 열었다 — PubMed 초록까지다** (SAGE·ResearchGate 403). 그래서 **표본 수·
+  조건별 인원·평균 스티커 수를 모른다.** → 연구 카드와 자막에 **숫자를 쓰지 않는다.**
+  절차와 «방향»만 말한다. 화해 편(Butovskaya)에 쓴 처리와 같다.
+- 🔴 상대가 **형제가 아니라 인형**이다. 「동생에게」로 단정하지 않는다 — 연구 카드는
+  「도움이 필요한 다른 아이에게」까지고, 동생은 드라마 쪽에서 다룬다.
+- 🔴 나이가 **3~4세**로 우리 타겟(4~8세) 아래쪽에 걸친다. Chen 2001(2~4세) 선례와 같이
+  **자막에서 나이를 단정하지 않는다.**
+- 「시키면 오히려 덜 나눈다」가 아니다 — 첫 나눔은 조건 사이에 크게 안 갈렸다.
+  **차이는 «그다음»에 있다.** 문장을 이 선 밖으로 밀지 않는다.
