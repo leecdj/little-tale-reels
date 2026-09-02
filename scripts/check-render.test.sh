@@ -272,10 +272,11 @@ PROBE = 1627
 assert abs(PROBE - en.CAP_BOTTOM_RC) <= TOL < abs(PROBE - ko.CAP_BOTTOM_RC), (
     f"픽스처가 두 언어를 못 가른다: probe {PROBE} · en {en.CAP_BOTTOM_RC} · ko {ko.CAP_BOTTOM_RC} "
     f"· tol {TOL} — 표를 고쳤으면 이 값도 실측으로 다시 잡아라")
-print("EN_CAP_BOTTOM=%d EN_CAP_H1=%d EN_RC_PROBE=%d" % (en.CAP_BOTTOM, en.CAP_H1, PROBE))
+print("EN_CAP_BOTTOM=%d EN_CAP_H1=%d EN_RC_PROBE=%d EN_RC_BOTTOM=%d EN_RC_H1=%d"
+      % (en.CAP_BOTTOM, en.CAP_H1, PROBE, en.CAP_BOTTOM_RC, en.CAP_H1_RC))
 PYC
 )"
-[ -n "${EN_RC_PROBE:-}" ] || { echo "❌ _locale_en 에서 영문 자막 좌표를 못 읽었다"; exit 1; }
+[ -n "${EN_RC_PROBE:-}" ] && [ -n "${EN_RC_H1:-}" ] || { echo "❌ _locale_en 에서 영문 자막 좌표를 못 읽었다"; exit 1; }
 # 영문 규격으로 그린 편 — 연기 자막 한 장 + 연구 자막 한 장(카드가 가운데 덩어리다)
 mkreel_en() { # mkreel_en <이름> <lang|none>
   local d="$TMP/$1"; mkdir -p "$d/frames"
@@ -312,6 +313,39 @@ t "영문 규격 프레임은 meta.lang=en 이면 통과" "$(reel "$R")" "릴스
 R="$(mkreel_en langko none)"
 t "같은 픽셀이 한국어 규격으로는 반려된다"    "$(reel "$R")" "R11-2 자막 위치"
 t "반려 이유가 한국어 아랫변이다"            "$(reel "$R")" "아랫변은 y1611"
+
+# ── 연구 자막 «두 줄» 가드 (2026-09-02 · ADR-0160) ──────────────────────────────
+# 🔴 **이 가드는 한 번도 걸릴 수 없었다.** 연구 자막은 형광펜 상자가 없는 «잉크»라 줄
+#    사이가 뜨는데, 배지 잘라내기(갭 위 블록을 버린다)가 «배지»가 아니라 **자기 윗줄**을
+#    잘라냈다. 그래서 두 줄·세 줄 자막이 언제나 «한 줄»로 잡혔다(실측: 세 줄 자막의 게이트
+#    측정 높이 51px). 「실패」가 아니라 **헛돈** 것이다 (CLAUDE.md §9 ③).
+#    픽스처는 그 상태를 그대로 그린다 — 줄 둘 사이에 갭이 있는 연구 자막.
+mkreel_rc2() { # 연구 프레임에 자막 두 줄 (잉크 · 줄 사이 갭)
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  "$PY_IMG" - <<PYRC
+from PIL import Image, ImageDraw
+f = "$d/frames"
+def line(dr, bottom, h, x0, x1):
+    dr.rounded_rectangle([x0, bottom - h + 1, x1, bottom], radius=24, fill=(0x17, 0x13, 0x1F, 255))
+    dr.rectangle([x0 + 30, bottom - h + 20, x1 - 30, bottom - 16], fill=(255, 255, 255, 255))
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+d.rounded_rectangle([86, 400, 940, 1400], radius=32, fill=(250, 248, 245, 255))
+line(d, $EN_RC_BOTTOM - 81, $EN_RC_H1, 240, 840)      # 윗줄
+line(d, $EN_RC_BOTTOM, $EN_RC_H1, 300, 780)           # 아랫줄 (아랫변 고정)
+im.save(f"{f}/f-0-0.png")
+PYRC
+  "$PY_IMG" - "$d/storyboard.json" <<'PYSB2'
+import json, sys
+json.dump({"meta": {"format": "F1", "lang": "en"},
+           "cuts": [{"n": 0, "kind": "scene", "rcard": True, "vo": ["x"]}]},
+          open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+PYSB2
+  echo "$d"
+}
+R="$(mkreel_rc2 rc2line)"
+t "연구 자막 두 줄을 잡는다"       "$(reel "$R")" "R11-3 자막 줄바꿈"
+t "한 줄 규격을 영문 표에서 받는다" "$(reel "$R")" "한 줄은 ${EN_RC_H1}px 다"
 
 # ── 고정 제목 (R11-6 · 2026-08-17) ────────────────────────────────────
 # 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지 못했다.

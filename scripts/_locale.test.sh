@@ -88,7 +88,7 @@ t "ko 연구 자막 아랫변 1611" "$(py 'print(_locale.load("ko").CAP_BOTTOM_R
 # 🔴 en 은 5.6cqw 렌더에서 픽셀로 잰 값이다 (1줄 86px · 2줄 167px · 아랫변 y1558).
 t "en 자막 상자 높이 86 (실측)"  "$(py 'print(_locale.load("en").CAP_H1)')"        "^86$"
 t "en 자막 아랫변 1558 (실측)"   "$(py 'print(_locale.load("en").CAP_BOTTOM)')"    "^1558$"
-t "en 연구 자막 아랫변 1620 (실측)" "$(py 'print(_locale.load("en").CAP_BOTTOM_RC)')" "^1620$"
+t "en 연구 자막 아랫변 1623 (실측)" "$(py 'print(_locale.load("en").CAP_BOTTOM_RC)')" "^1623$"
 # 🔴 **좌표가 언어마다 달라야 의미가 있다** — 같아지면 한쪽이 남의 자면으로 잰 것이다
 t "두 언어의 자막 좌표가 다르다" "$(py '
 ko, en = _locale.load("ko"), _locale.load("en")
@@ -102,6 +102,41 @@ src = open("scripts/check-render.py", encoding="utf-8").read()
 hmax = int(re.search(r"^CAP_H_MAX\s*=\s*(\d+)", src, re.M).group(1))
 h2 = 167          # 🔴 5.6cqw 실측 (2줄 상자 높이) — 자면을 바꾸면 다시 재라
 print("막힌다" if h2 > hmax else f"안 막힌다(2줄 {h2} ≤ {hmax})")')" "^막힌다$"
+
+# ── 연구(선생님) 자막 규격 — 🔴 언어별이다 (2026-09-02 · ADR-0160) ────────────────
+# ko 는 `check-render.py` 상수를 그대로 옮긴 값이고(회귀 0), en 은 5.6cqw 렌더에서
+# 픽셀로 잰 값이다: 1줄 잉크 54~68px · 아랫변 y1617~1629 · 2줄 120~148px.
+t "ko 연구 1줄 높이 75"      "$(py 'print(_locale.load("ko").CAP_H1_RC)')"       "^75$"
+t "ko 연구 두 줄 가드 140"   "$(py 'print(_locale.load("ko").CAP_H_MAX_RC)')"    "^140$"
+t "en 연구 1줄 높이 61 (실측)"  "$(py 'print(_locale.load("en").CAP_H1_RC)')"    "^61$"
+t "en 연구 두 줄 가드 94 (실측)" "$(py 'print(_locale.load("en").CAP_H_MAX_RC)')" "^94$"
+# 🔴 **여기가 이 상수의 존재 이유다** — 가드는 «두 줄»에서 걸려야 한다.
+#    1줄 최대와 2줄 최소 사이에 있지 않으면, 멀쩡한 한 줄을 반려하거나(아래)
+#    두 줄을 그냥 통과시킨다(위). 공유 N 은 en 에서 후자였다 — 두 줄 135px 이 샜다.
+t "en 가드가 1줄 최대와 2줄 최소 사이다" "$(py '
+en = _locale.load("en")
+h1_max, h2_min = 68, 120      # 🔴 5.6cqw 실측 — 자면을 바꾸면 calibrate-en-rc.sh 로 다시 재라
+print("사이" if h1_max < en.CAP_H_MAX_RC < h2_min else f"밖(가드 {en.CAP_H_MAX_RC})")')" "^사이$"
+t "ko 가드가 1줄 최대와 2줄 최소 사이다" "$(py '
+ko = _locale.load("ko")
+h1_max, h2_min = 75, 185      # 🔴 7.4cqw 실측 (check-render.py 머리 주석)
+print("사이" if h1_max < ko.CAP_H_MAX_RC < h2_min else f"밖(가드 {ko.CAP_H_MAX_RC})")')" "^사이$"
+# 🔴 공유로 되돌아가면(두 값이 같아지면) 한쪽이 남의 자면으로 잰 것이다
+t "연구 자막 규격이 언어마다 다르다" "$(py '
+ko, en = _locale.load("ko"), _locale.load("en")
+print("다름" if (ko.CAP_H1_RC, ko.CAP_H_MAX_RC, ko.CAP_BOTTOM_RC)
+              != (en.CAP_H1_RC, en.CAP_H_MAX_RC, en.CAP_BOTTOM_RC) else "같음")')" "^다름$"
+# 🔴 **CSS 와 표는 계약 관계다** — 영문 연구 자막이 5.6cqw 가 아니면 위 값들이 무효다
+t "영문 연구 자막 자면이 5.6cqw 다" "$(py '
+import re
+css = re.sub(r"/\*.*?\*/", "", open("brand/reel-frame-en.css", encoding="utf-8").read(), flags=re.S)
+m = re.search(r"html\[lang=.en.\][^{}]*\.frame\.rc\s+\.cap\s*\{[^}]*font-size:\s*([0-9.]+)cqw", css)
+print(m.group(1) if m else "규칙 없음")')" "^5\.6$"
+t "영문 두 자막 자면이 같다" "$(py '
+import re
+css = re.sub(r"/\*.*?\*/", "", open("brand/reel-frame-en.css", encoding="utf-8").read(), flags=re.S)
+fs = re.findall(r"html\[lang=.en.\][^{}]*\.cap\s*\{[^}]*font-size:\s*([0-9.]+)cqw", css)
+print("같음" if len(fs) == 2 and fs[0] == fs[1] else f"다름({fs})")')" "^같음$"
 # 🔴 **가중치는 두 표가 같아야 한다.** Quicksand 실측은 0.3289/0.6048 이지만 넣지 않았다 —
 #    갈리는 순간 `check-storyboard._shared_weights_or_die()` 가 터지고, `cap_width()` 를
 #    언어 없이 부르는 **한국어 전용 호출부 일곱**이 죽는다(한국어 회귀 0 위반).

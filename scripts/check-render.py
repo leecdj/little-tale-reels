@@ -154,15 +154,20 @@ ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 
 #    **엉뚱한 자로 재고** 있었다 — 전 프레임 R11-3 경고 + 연구 프레임 반려 (CLAUDE.md §9 ③).
 #    위 값은 한국어 사본으로 남기고(밖에서 읽어가는 쪽 호환), 실제 판정은 `check_reel()`
 #    안에서 `meta.lang` 이 고른 표를 쓴다.
-# 🔴 `CAP_H_MAX`·`CAP_H_MAX_RC` 는 **공유로 둔다** — 두 줄 자막은 두 언어 다 막아야 한다.
-#    영문 자막 크기(5.2cqw)는 그 145 가 2줄(157px)을 계속 막도록 **역산해서** 골랐다(ADR-0159).
+# 🔴 `CAP_H_MAX`(연기)는 **공유로 남는다** — 영문 연기 자막 2줄이 167px 라 145 를 계속 넘는다.
+#    영문 자막 크기(5.6cqw)는 그 145 가 2줄을 계속 막도록 **역산해서** 골랐다(ADR-0159).
+# 🔴 **연구 자막 둘(`CAP_H1_RC`·`CAP_H_MAX_RC`)은 2026-09-02 에 표로 내려갔다** (ADR-0160).
+#    영문 연구 자막이 7.4 → 5.6cqw 로 내려가면서 «두 줄»의 높이가 통째로 달라졌다:
+#    ko 2줄 ≈185px 인데 en 2줄은 **120~148px** 이라, 공유 N 은 영문 두 줄을 «넘었다
+#    못 넘었다» 한다 — 내림글자 없는 두 줄(135)은 그냥 통과했다. «실패»가 아니라 **헛도는**
+#    가드다 (CLAUDE.md §9 ③). 위 값은 한국어 사본으로 남기고 판정은 표에서 받는다.
 _KO_TABLE = _locale.load("ko")
-if (CAP_H1, CAP_BOTTOM, CAP_BOTTOM_RC) != (
-        _KO_TABLE.CAP_H1, _KO_TABLE.CAP_BOTTOM, _KO_TABLE.CAP_BOTTOM_RC):
-    sys.exit(f"❌ 자막 좌표 사본이 한국어 표와 다르다: check-render "
-             f"{(CAP_H1, CAP_BOTTOM, CAP_BOTTOM_RC)} ≠ _locale_ko "
-             f"{(_KO_TABLE.CAP_H1, _KO_TABLE.CAP_BOTTOM, _KO_TABLE.CAP_BOTTOM_RC)} "
-             f"— **표가 진실이다**")
+_KO_COPY = (CAP_H1, CAP_BOTTOM, CAP_BOTTOM_RC, CAP_H1_RC, CAP_H_MAX_RC)
+_KO_WANT = (_KO_TABLE.CAP_H1, _KO_TABLE.CAP_BOTTOM, _KO_TABLE.CAP_BOTTOM_RC,
+            _KO_TABLE.CAP_H1_RC, _KO_TABLE.CAP_H_MAX_RC)
+if _KO_COPY != _KO_WANT:
+    sys.exit(f"❌ 자막 좌표 사본이 한국어 표와 다르다: check-render {_KO_COPY} "
+             f"≠ _locale_ko {_KO_WANT} — **표가 진실이다**")
 
 # ══ 제목 띠 — 고정 제목 `.ttl` (2026-08-17) ═════════════════════════════
 # 왜 생겼나: 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지
@@ -754,6 +759,8 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     _CAP_H1, _CAP_BOTTOM, _CAP_BOTTOM_RC = _LC.CAP_H1, _LC.CAP_BOTTOM, _LC.CAP_BOTTOM_RC
+    # 🔴 연구 자막 규격도 언어가 든다 (ADR-0160) — 자면이 갈리면 «두 줄»의 높이가 갈린다
+    _CAP_H1_RC, _CAP_H_MAX_RC = _LC.CAP_H1_RC, _LC.CAP_H_MAX_RC
 
     # 🔴 **다 찬 리스트 판을 파일로 꺼낸다** (2026-08-18 사고로 생겼다).
     # 판 글귀를 바꿔 「1. 라고 배려해요 / 2. 라고 자랑해요 …」로 내보냈다. 글자만 보면 각 줄이
@@ -1213,7 +1220,7 @@ def check_reel(folder):
         #    #16 머지로 main 에 자리잡았다. 막대 차오름 프레임(ADR-0065)도 `rcard_frames`
         #    에 있어 같이 면제된다: 막대 자체가 코랄이라 없으면 세 장이 통째로 반려된다(실측).
         if p in rcard_frames:
-            emph[0:_CAP_BOTTOM_RC - CAP_H_MAX_RC, :] = False
+            emph[0:_CAP_BOTTOM_RC - _CAP_H_MAX_RC, :] = False
         erows = np.where(emph.sum(axis=1) > 2)[0]
         if len(erows):
             elo, ehi = int(erows.min()), int(erows.max())
@@ -1251,15 +1258,28 @@ def check_reel(folder):
         #    한 덩어리로 병합돼 잡힌다 (첫 실물 렌더 실측: f-9 h=133 오탐 — 배지 상단부터
         #    쟀다). 덩어리 안을 행 갭(≥4px)으로 나눠 **맨 아래 블록만** 자막으로 잰다.
         #    배지 자체의 픽셀 규격은 표본이 없어 아직 안 잰다 — 게시 실측 후 정한다.
-        _rows = on[cy0:cy1 + 1].any(axis=1)
-        _i = len(_rows) - 1
-        while _i >= 0 and _rows[_i]:
-            _i -= 1                      # 아래(자막) 블록을 지나
-        _j = _i
-        while _j >= 0 and not _rows[_j]:
-            _j -= 1                      # 갭을 지나
-        if _j >= 0 and (_i - _j) >= 4:   # 갭 위에 다른 블록(배지)이 실제로 있으면
-            cy0 = cy0 + _i + 1
+        # 🔴 **연구 프레임에서는 이 잘라내기를 안 한다** (2026-09-02 · ADR-0160).
+        #    연구 자막은 형광펜 상자가 없는 **잉크**라 줄 사이가 뜬다. 그래서 위 규칙이
+        #    «배지»가 아니라 **자기 윗줄**을 잘라내고, 두 줄·세 줄 자막이 언제나 «한 줄»로
+        #    잡혔다 — `CAP_H_MAX_RC` 가 **한 번도 걸릴 수 없는 가드**였다(실측: 세 줄 자막의
+        #    게이트 측정 높이가 51px, 한 줄 규격 안). 안 걸리는 가드는 없는 가드보다 나쁘다.
+        #    🔴 연기 자막(`:not(.rc)`)에서는 **그대로 둔다.** 거기는 형광펜 상자가 줄마다
+        #    붙어 나오는 자리라 갭이 곧 «배지»고, 한국어 편 전부가 그 판정 위에 서 있다 —
+        #    이 태스크의 회귀 0 은 거기까지다. 배지가 얹힌 연구 프레임도 그대로 둔다
+        #    (거기선 진짜 배지를 잘라내야 한다).
+        #    🔴 한국어 연구 자막은 이 변경에 **닿지 않는다** — 레포의 한국어 연구 자막
+        #    34줄이 전부 한 줄이라(최대 가중폭 13.10) 잘라낼 갭 자체가 없다.
+        _strip_badge = (p in badge_frames) or (p not in rcard_frames)
+        if _strip_badge:
+            _rows = on[cy0:cy1 + 1].any(axis=1)
+            _i = len(_rows) - 1
+            while _i >= 0 and _rows[_i]:
+                _i -= 1                  # 아래(자막) 블록을 지나
+            _j = _i
+            while _j >= 0 and not _rows[_j]:
+                _j -= 1                  # 갭을 지나
+            if _j >= 0 and (_i - _j) >= 4:   # 갭 위에 다른 블록(배지)이 실제로 있으면
+                cy0 = cy0 + _i + 1
         cxs = np.where(on[cy0:cy1 + 1].any(0))[0]
         y0, y1, x0, x1 = cy0, cy1, int(cxs.min()), int(cxs.max())
 
@@ -1300,8 +1320,8 @@ def check_reel(folder):
             continue
 
         # R11-3. 위치·폭은 맞다 — 이제 두 줄로 자랐는지 본다 (공백이 있으면 이쪽으로 터진다)
-        _h1 = CAP_H1_RC if p in rcard_frames else _CAP_H1
-        _hmax = CAP_H_MAX_RC if p in rcard_frames else CAP_H_MAX
+        _h1 = _CAP_H1_RC if p in rcard_frames else _CAP_H1
+        _hmax = _CAP_H_MAX_RC if p in rcard_frames else CAP_H_MAX
         if h > _hmax:
             fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {_h1}px 다 "
                          f"(글자수를 줄여라 · check-storyboard.py CAP_MAX)")
