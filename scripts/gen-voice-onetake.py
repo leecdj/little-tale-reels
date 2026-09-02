@@ -448,6 +448,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
+    # 🔴 **사람이 읽을 대본에는 마침표를 안 붙인다** (2026-09-02 · ADR-0158 이후의 자리).
+    #    `tts_clean` 의 마침표는 **TTS 가 무음 경계를 내게 하려고** 붙이는 것이다. 그런데
+    #    이제 읽는 건 사람이고(ADR-0158), 사람에게 마침표는 «여기서 문장이 끝난다»는 지시다.
+    #    D7(끊어 이어라)로 한 문장이 두 줄에 걸치면 이렇게 나간다:
+    #        「아이들은 다투면서도.」 / 「스스로 다시 화해하고 해결해요.」
+    #    앞줄에서 억양을 내려 읽게 되고, 두 줄이 한 문장으로 안 들린다.
+    #    👉 TTS 입력(`script`)은 그대로 두고 **찍히는 것만** 원문으로 되돌린다.
+    printed = [PRIME] + [str(t).replace("«", "").replace("»", "") for _, t in lines]
 
     if a.print_script:
         print(f"\n━━ 녹음 {tag or '-1' + speaker} · 화자={speaker} · {len(lines)}줄")
@@ -458,7 +466,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         print("   🔴 **줄이 바뀔 때마다 짧게 쉰다** — 한 문장이 여러 줄에 걸쳐 있어도 "
               "줄 끝에서 반드시 한 번. 분할이 그 쉼을 경계로 쓴다.")
         print("   " + "─" * 46)
-        for i, line in enumerate(script.split("\n")):
+        for i, line in enumerate(printed):
             print(f"   {i:>2}  {line}")
         print("   " + "─" * 46)
         return
