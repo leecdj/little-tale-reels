@@ -70,7 +70,7 @@ def plain(s):
 
 
 # ── 서명 블록 — 구분선 «—» 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031) ──────────
-# 🔴 **정기성 약속을 뺐다** (2026-09-01 사용자 확정 · ADR-0157):
+# 🔴 **정기성 약속을 뺐다** (2026-09-01 사용자 확정 · ADR-0162):
 #    *「매일밤 한편 올리는게 어려울거같아서」*. 「매일 밤 한 편, 리틀테일」은 지킬 수
 #    없는 약속이라 **깨질 때 정체성까지 같이 깨진다.** 계정 이름과 핸들만 남긴다.
 IDENTITY = "리틀테일 (@littletale_official)"
@@ -188,7 +188,7 @@ def main():
     caption, notes = build(d, a.folder)
     if not caption:
         sys.exit("❌ 착지 질문이 없습니다 — v4 캡션은 **질문 한 줄**이 전부입니다 "
-                 "(ADR-0157). `python3 scripts/mine-questions.py <편폴더>` 로 후보를 뽑아 "
+                 "(ADR-0162). `python3 scripts/mine-questions.py <편폴더>` 로 후보를 뽑아 "
                  "`--adopt` 로 기록하거나, 대본에 `meta.ask` 를 넣으세요")
 
     if a.stdout:

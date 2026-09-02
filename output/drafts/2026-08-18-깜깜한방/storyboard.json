@@ -25,7 +25,7 @@
     "sideWhy": "무섭다는 건 사실이라 거짓말이 아니에요",
     "speaker": "child",
     "coverTitleTop": 60.45,
-    "coverTitleTopWhy": "ADR-0158 소급 환산 — 옛 «세로 중앙» 앵커에서 서 있던 자리를 새 «윗변» 앵커 값으로 옮긴 것이다(렌더 실측). 다시 구워도 커버가 1픽셀도 안 움직인다. 정본 기본값(CSS 55.4%)으로 가려면 coverTitleTop·coverTitleTopWhy 두 줄을 지운다."
+    "coverTitleTopWhy": "ADR-0163 소급 환산 — 옛 «세로 중앙» 앵커에서 서 있던 자리를 새 «윗변» 앵커 값으로 옮긴 것이다(렌더 실측). 다시 구워도 커버가 1픽셀도 안 움직인다. 정본 기본값(CSS 55.4%)으로 가려면 coverTitleTop·coverTitleTopWhy 두 줄을 지운다."
   },
   "cuts": [
     {

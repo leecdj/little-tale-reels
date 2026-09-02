@@ -348,7 +348,7 @@ TTL_EM_RGB = (0xEC, 0x70, 0x51)     # brand/tokens.css --accent 코랄 (==강조
 TTL_INK_TOL = 12                    # 좁게 — 넓히면 살색·나무색이 걸린다(±26 실측)
 TTL_INK_ROW = 30                    # 한 줄에 이만큼 모여야 «획»이다
 
-# ══ 커버 제목 «첫 줄 윗변» 앵커 (R11-16 · 2026-09-01 · ADR-0158) ═══════════
+# ══ 커버 제목 «첫 줄 윗변» 앵커 (R11-16 · 2026-09-01 · ADR-0163) ═══════════
 # 사용자 지시: 「썸네일 제목 시작하는 위치도 2줄이던 3줄이던 **항상 동일한 위치에서 시작**해야해」.
 #
 # 🔴 왜 생겼나: `.frame.covfree .ttl` 이 `transform:translateY(-50%)` 로 제목 «블록»을
@@ -371,7 +371,7 @@ TTL_INK_ROW = 30                    # 한 줄에 이만큼 모여야 «획»이�
 #    그게 이 게이트가 잡으려는 단 하나의 사고다.
 COVER_TTL_TOP_DEFAULT = 55.4        # brand/reel-frame.css `.frame.covfree .ttl` 폴백과 같은 값.
 #    🔴 **두 곳에 적힌 «기본»이 아니다.** 템플릿은 이제 `coverTitleTop` 이 없으면 변수를
-#       아예 안 넘긴다(ADR-0158) — 기본은 CSS 한 곳에 살고 여기는 그 사본이다.
+#       아예 안 넘긴다(ADR-0163) — 기본은 CSS 한 곳에 살고 여기는 그 사본이다.
 #       CSS 를 고치면 여기도 고쳐야 하고, 안 고치면 이 규칙이 통째로 틀린 선을 잰다.
 COVER_TTL_INK_OFF = (0, 30)         # `top` 선 → 첫 줄 잉크 윗변 (px · 위 실측)
 COVER_TTL_LINE_MIN = 24             # 이만큼 이어져야 «제목 한 줄»이다 (실측 줄 높이 54~78px)
@@ -486,7 +486,7 @@ def cover_title_anchor_faults(a, name, meta):
     """R11-16 — 커버 제목 **첫 줄 윗변**이 `coverTitleTop` 선에 앉았는가.
 
     규칙의 뜻 한 줄: **줄 수와 무관하게 제목 첫 줄은 같은 y 에서 시작한다.**
-    근거·실측·허용 오차는 위 `COVER_TTL_INK_OFF` 문단에 있다 (ADR-0158).
+    근거·실측·허용 오차는 위 `COVER_TTL_INK_OFF` 문단에 있다 (ADR-0163).
 
     🔴 **적용 대상을 좁힌다.** 첫 줄을 픽셀에서 찾을 수 있는 커버만 본다:
       · `coverStyle` 이 free(기본)여야 한다 — band·center 는 다른 조판이다
@@ -513,7 +513,7 @@ def cover_title_anchor_faults(a, name, meta):
             f"음수면 제목 블록이 **세로 중앙 정렬**로 되돌아간 것이다 — 그러면 줄 수가 "
             f"달라질 때마다 첫 줄이 움직인다(2줄 −135 · 3줄 −186px). "
             f"`brand/reel-frame.css .frame.covfree .ttl` 에서 transform 을 확인하세요 "
-            f"(ADR-0158)"]
+            f"(ADR-0163)"]
 
 
 def cover_title_anchor_applies(meta):
@@ -1141,7 +1141,7 @@ def check_reel(folder):
                 #    커버 오버레이(R11-14)와 **같은 함수**를 쓴다.
                 fails += [f"R11-8 {m}" for m in cover_faults(a, p)]
                 # R11-16. 제목 첫 줄이 **줄 수와 무관하게** 같은 선에서 시작하는가
-                #   (2026-09-01 · ADR-0158 · 사용자 「2줄이던 3줄이던 항상 동일한 위치」).
+                #   (2026-09-01 · ADR-0163 · 사용자 「2줄이던 3줄이던 항상 동일한 위치」).
                 if cover_title_anchor_applies(_meta):
                     fails += [f"R11-16 {m}"
                               for m in cover_title_anchor_faults(a, p, _meta)]
@@ -1152,7 +1152,7 @@ def check_reel(folder):
                         f"(coverStyle={_meta.get('coverStyle')!r} · "
                         f"coverLeadInk={_meta.get('coverLeadInk')!r} · "
                         f"앞줄 유무={'//' in str(_meta.get('coverTitle') or _meta.get('title') or '')}). "
-                        f"앵커는 CSS 가 지키지만 이 편은 기계가 안 본다 (ADR-0158)")
+                        f"앵커는 CSS 가 지키지만 이 편은 기계가 안 본다 (ADR-0163)")
             continue
 
         on = a[:, :, 3] >= ALPHA_ON

@@ -179,6 +179,41 @@ if got[0] != cast:
 print(f"   ✓ CTA 화풍 {cast} = 편 화풍 ({got[1] if len(got) > 1 else '?'})")
 PYC
 
+step "①-7 CTA 문구가 «오늘 값»인가 (2026-09-02 신설 · ADR-0166)"
+# 🔴 왜 생겼나 — 부부싸움 편(폴더 2026-08-29)이 **2026-09-04 예약**으로 큐에 앉아 있었는데,
+#    2026-09-01 에 갈아끼운 CTA(ADR-0161)를 못 받고 옛 문구 그대로 나갈 참이었다.
+#    `check-storyboard.py` 의 `_dated()` 는 «폴더를 만든 날»의 값을 요구하는데, 문구가
+#    사람에게 닿는 날은 «나가는 날»이다. 그 사이에 문구가 바뀌면 옛것이 나가고,
+#    **어떤 게이트도 안 터진다** — 계약은 옛 문구를 «맞다»고 읽으니까 (CLAUDE.md §9).
+#    사용자가 눈으로 잡았다: 「이거 cta가 낡았어 예전 cta를 가지고 있어」.
+#    👉 제작 계약은 두 값(자기 날짜 · 지금)을 받고, **나가는 자리인 여기가 지금 값 하나**를 본다.
+# 🔴 상수는 여기에 **적지 않는다** — `check-storyboard.py` 의 `*_HISTORY[0]` 을 읽는다.
+#    사본을 두면 갈린다(`check-constants.test.sh` 가 지키는 그 병이다).
+python3 - "$DIR" <<'PYC' || FAIL=1
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("_cs", "scripts/check-storyboard.py")
+cs = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cs)
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+cta = d.get("cta") or {}
+if not cta.get("sec"):
+    print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
+if cta.get("variant") == "R5":
+    print("   ⏭ R5(연재형) — 정체성 문구가 다르다 (ADR-0037)"); raise SystemExit(0)
+want = {"promise": cs.PROMISE_HISTORY[0][1],
+        "follow":  cs.FOLLOW_HISTORY[0][1],
+        "soft":    cs.SOFT_HISTORY[0][1]}
+bad = {k: cta.get(k, "") for k, v in want.items() if cta.get(k, "") != v}
+if bad:
+    for k, got in bad.items():
+        print(f"   ❌ cta.{k} 가 낡았습니다 — 오늘 값은 {want[k]!r} 인데 {got!r} 입니다")
+    print(f"   👉 python3 scripts/edit-texts.py --export {D} 로 시트를 뽑아 고친 뒤")
+    print(f"      ./scripts/recompose-reel.sh {D} — CTA 프레임까지 다시 굽습니다")
+    raise SystemExit(1)
+print("   ✓ CTA 문구 3칸이 오늘 값과 같다 (promise·follow·soft)")
+PYC
+
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
 # 🔴 mtime 으로는 못 잡는다 — `fit-to-voice.py` 가 storyboard.json 을 쓰므로 항상 대본이 더 새롭다.
 #    그래서 **내용을 본다**: voSec 이 실제 mp3 길이 + 숨과 같은가.
