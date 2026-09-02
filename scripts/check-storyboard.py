@@ -22,7 +22,6 @@
 """
 import argparse
 import glob
-import importlib.util
 import json
 import os
 import subprocess
@@ -32,10 +31,27 @@ import sys
 # 🔴 같은 폴더의 helper — 맨 python3 로 도는 검사라 의존성 없이 읽는다
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _display_font  # noqa: E402
+# 🔴 언어별 «표». 파일명이 `_locale.py` 가 아닌 이유는 그 이름이 CPython 빌트인이라
+#    영원히 안 실리기 때문이다 (근거: `_locale_loader.py` 머리 주석).
+import _locale_loader as _locale  # noqa: E402
 import _korean_num  # noqa: E402  (수사 표는 한 군데 — ADR-0137)
 from _clip_path import clip_path  # noqa: E402  (클립 파일 이름 — ADR-0135, S38 이 쓴다)
 import unicodedata
 from datetime import date
+
+# 🔴 **언어에 달린 값은 이 파일에 없다** (설계 §5-3 · 계획 T2). 폭 가중치·폭 상한·
+#    말하기 속도·회귀·서수·어투는 `_locale_ko.py` / `_locale_en.py` 가 든다.
+#    규칙 본체는 여기 하나로 공유하고 **표만 갈아끼운다** — 검사기를 포크하면
+#    규칙이 «실패»가 아니라 조용히 갈린다(CLAUDE.md §9 ③).
+#    언어는 `check()` 가 `storyboard.meta.lang` 으로 정한다(`--lang` 이 덮어쓴다).
+#
+# 🔴 아래 `_KO` 와 그 밑 «모듈 상수»들은 **레거시 호환 전용**이다. 다른 스크립트 넷이
+#    이 모듈을 상수 창고로 읽는데, 넷 다 한국어 전용 경로이고 이 태스크의 파일 목록 밖이다:
+#      · edit-texts.py        cs.CAP_WIDTH_MAX · CAP_WIDTH_VOICED · CAP_W_SPACE · CAP_W_LATIN · cap_width()
+#      · make-copydesk-ref.py _cs.CAP_WIDTH_MAX · _cs.CAP_WIDTH_RCARD
+#      · gen-voice.sh · gen-voice-onetake.py   cs.cap_width()
+#    그래서 이름은 남기되 **값은 표에서 끌어와** 진실을 한 곳으로 묶는다.
+_KO = _locale.load("ko")
 
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
 # 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
@@ -61,8 +77,15 @@ from datetime import date
 #    각각 «읽을 시간 0.9초 + 숨 0.15초»를 먹어 편이 7.1초 길어졌다(44줄 중 19줄이
 #    0.9초 미만이었다). 게다가 어절 한가운데를 쪼개니 원테이크가 무음 경계를 못 찾아
 #    16회 중 한 번도 정렬에 성공하지 못했다. **한 줄 규칙이 길이와 음성을 동시에 깼다.**
-CAP_WIDTH_MAX = 27.0
-CAP_WIDTH_OLD = 19.0     # 실측 전 값 — 신설일 이전 재고에만 쓴다
+# 🔴 이 한 줄만 **리터럴로 남긴다.** `edit-texts.test.sh` 가 이 줄을 sed 로 «글자 그대로»
+#    긁어 기대값을 만드는데(파일 목록 밖이라 못 고친다), `_KO.CAP_WIDTH_MAX` 로 바꾸면
+#    그 sed 가 빈 문자열을 물고 «못 읽었다»로 죽는다. 사본은 두는 순간 갈라지므로
+#    바로 아래에서 표와 묶어 둔다 — 갈라지면 안 터지는 게 아니라 터진다.
+CAP_WIDTH_MAX = 27.0            # = _locale_ko.CAP_WIDTH_MAX (아래 계약 검사가 강제)
+if CAP_WIDTH_MAX != _KO.CAP_WIDTH_MAX:
+    raise SystemExit(f"❌ CAP_WIDTH_MAX 사본이 표와 다르다: check-storyboard {CAP_WIDTH_MAX} "
+                     f"≠ _locale_ko {_KO.CAP_WIDTH_MAX} — **표가 진실이다**")
+CAP_WIDTH_OLD = _KO.CAP_WIDTH_OLD   # 실측 전 값 — 신설일 이전 재고에만 쓴다 (표: _locale_ko)
 # 🔴 **소급 적용 안 한다** (S54·S59·S60 과 같은 장치). 13.5 는 «지금 폰트에서 한 줄»이라
 #    옳지만, 재고 셋(미워 15.9 · 말안듣 13.9 · 현관에서 16.4)은 이미 두 줄로 나가 있다.
 #    그 편들을 반려하면 «못 고칠 실패»가 열 때마다 뜨고, 그러면 경고 전체가 소음이 된다.
@@ -112,30 +135,70 @@ CAP_WIDTH_RCARD = round(CAP_WIDTH_MAX * 2, 1)
 #    사용자 판정 「원테이크 목소리가 clear 하지 않다」의 기술적 원인이 이것이다.
 #    이제 조각에서 무음을 깎고(gen-voice-onetake `_trim`) 압축은 1.15 만 건다.
 #    같은 대사 청음 비교: A 현행 1.6배 11.0초 / B 압축없음 11.7초 / C 무음깎기+1.15배 10.2초.
-#    🔴 `speech-rate.py` 의 `BY_SPEED` 에 1.15 실측이 아직 없다 — 첫 편을 굽고
-#       그 표에 추가한다(그 모듈의 `base()` fallback 이 경고한다 — 이 파일이 아니다).
-VOICE_SPEED = 1.25
-# 🔴 **회귀표는 `scripts/speech-rate.py` 가 유일한 원장이다** (2026-08-28 · ADR-0132).
-#    전에는 이 파일이 `SPEECH_CAL` 을 들고 있었는데, 같은 표가 `plan-clips.py` 에도
-#    필요해지면서 둘로 갈릴 자리가 됐다(CLAUDE.md §5). 그리고 그 표엔 **지금 쓰는
-#    속도(1.25)의 실측이 없어** 자기가 「틀렸다」고 적어 둔 비율 환산으로 돌고 있었다.
-#    옮기면서 원장에서 재측정했다 — 1.25 는 n=48 · 평균오차 0.137초다.
-_sr_spec = importlib.util.spec_from_file_location(
-    "_speech_rate", os.path.join(os.path.dirname(os.path.abspath(__file__)), "speech-rate.py"))
-_sr = importlib.util.module_from_spec(_sr_spec)
-_sr_spec.loader.exec_module(_sr)
-SPEECH_A, SPEECH_B = _sr.base(VOICE_SPEED)
+#    🔴 1.15 실측이 아직 없다 — 첫 편을 굽고 `speech-rate.py` 의 `BY_SPEED` 에 추가한다
+#       (아래 `speech_ab()` 의 fallback 이 경고한다).
+# 🔴 **두 «단일 출처»가 여기서 만난다** (2026-08-31 병합 · ADR-0132 × 계획 T2).
+#    ① 숫자의 원장은 `scripts/speech-rate.py` 의 `BY_SPEED` **하나뿐**이다. 같은 표가
+#       `plan-clips.py` 에도 필요해지면서 둘로 갈릴 자리가 됐고, 옮기면서 원장에서
+#       재측정했다 — 지금 쓰는 1.25 는 n=48 · 평균오차 0.137초다(전에는 이 파일이
+#       스스로 「틀렸다」고 적어 둔 비율 환산으로 돌고 있었다).
+#    ② 언어의 갈래는 `_locale_<lang>.SPEECH_CAL` **하나뿐**이다. 회귀는 언어에 달렸으니
+#       («한글 한 자» 단위가 라틴 자면에서 다른 초를 낸다) 표를 언어가 갈아끼운다.
+#    👉 둘은 겹치지 않는다: `_locale_ko.SPEECH_CAL` 은 숫자를 **자기가 들지 않고**
+#       `speech-rate.BY_SPEED` 를 그대로 가리킨다(사본이 아니다). `_locale_en.SPEECH_CAL`
+#       은 **비어 있다** — 영어를 안 쟀으므로 아래가 큰 소리로 죽는다 (절대룰 7).
+#       한국어 숫자를 고칠 자리는 여전히 `speech-rate.py` 한 곳이다.
+VOICE_SPEED = _KO.VOICE_SPEED   # 레거시 호환 이름 (표: _locale_<lang>.VOICE_SPEED)
+# 🔴 **실측으로 다시 쟀다** (2026-08-23 · 두 편 46줄, 실제 mp3 길이 회귀).
+#    옛 값 0.152/0.49 는 SPEED 1.2 시절 19줄에서 나왔는데 **상수항이 3배 부풀려져**
+#    있었다 — 줄마다 0.33초씩 과대평가하니 46줄짜리 편에서 15초가 허수였다.
+#    그래서 1.6배 편의 예측이 38.4초인데 실측은 27.2초였고, 계약이 «45초 초과»라며
+#    멀쩡한 대본을 반려했다. 사용자가 그 상한 때문에 문장을 줄여야 했다.
+#    새 값: 46줄 평균오차 0.14초 · 최대 0.71초.
+# 🔴 **속도별로 따로 잰다 — 비율 환산은 틀렸다** (2026-08-23 실측으로 뒤집음).
+# 처음엔 «1.0배 기준값 하나를 재서 SPEED 로 나눈다»고 짰다. 그런데 `take_id` 에 SPEED 가
+# 들어가서 **속도를 바꾸면 녹음 자체가 새로 나온다** — atempo 로 같은 소리를 늘였다
+# 줄였다 하는 게 아니다. 그래서 상수항이 비례하지 않는다:
+#     1.6배 실측 0.098  → 1.0 환산 0.156
+#     1.3배 실측 0.291  → 1.0 환산 0.379   ← 2.4배 차이
+# 비율 환산을 믿고 1.3 을 예측했더니 거짓말 편이 **예측 25.3초 vs 실측 31.7초**였다.
+# 👉 쓰는 속도에서 **직접 잰 값**만 쓴다. 새 속도로 옮기면 첫 편을 굽고 나서
+#    표에 한 줄을 추가한다(음성 파일이 이미 있으므로 `--measure` 로 재측정은 0원이다).
+#    🔴 그 표는 `scripts/speech-rate.py` 의 `BY_SPEED` 다 — **거기에** 줄을 넣는다.
+#       `_locale_ko.SPEECH_CAL` 은 그걸 가리킬 뿐 값을 따로 들지 않는다.
+SPEECH_CAL = _KO.SPEECH_CAL     # 레거시 호환 이름 (= speech-rate.BY_SPEED)
+
+# 🔴 파생을 **모듈 상수에서 함수로 내렸다** (T2). 회귀가 언어에 달렸으니 파생값도 언어를 받는다.
+#    캐시가 있는 이유: 아래 ⚠️ 는 **프로세스당 언어별 한 번**이어야 한다. 규칙마다 다시
+#    부르면 같은 경고가 편마다 여러 줄로 찍히고, 그건 «판정이 달라진 것»과 구분이 안 된다.
+_SPEECH_AB = {}
+
+
+def speech_ab(LC):
+    """말하는 속도 → (기울기, 상수항). 🔴 안 잰 언어면 큰 소리로 실패한다 (절대룰 7)."""
+    if LC.NAME in _SPEECH_AB:
+        return _SPEECH_AB[LC.NAME]
+    if not LC.SPEECH_CAL:
+        raise SystemExit(f"❌ {LC.NAME} 음성 회귀가 비어 있다 — 첫 편을 굽고 "
+                         f"_locale_{LC.NAME}.py 의 SPEECH_CAL 에 실측을 넣어라 (계획 T12)")
+    if LC.VOICE_SPEED in LC.SPEECH_CAL:
+        ab = LC.SPEECH_CAL[LC.VOICE_SPEED]
+    else:
+        # 안 잰 속도 — 가장 가까운 값에서 «기울기만» 환산한다. 상수항은 비례하지 않으므로
+        # 그대로 쓰고, 첫 편을 구운 뒤 반드시 표에 실측을 추가한다.
+        _near = min(LC.SPEECH_CAL, key=lambda k: abs(k - LC.VOICE_SPEED))
+        _a, _b = LC.SPEECH_CAL[_near]
+        ab = (_a * _near / LC.VOICE_SPEED, _b)
+        sys.stderr.write(f"⚠️ SPEED {LC.VOICE_SPEED} 는 실측이 없다 — {_near} 에서 어림한다. "
+                         f"첫 편을 굽고 SPEECH_CAL 에 실측을 추가하라\n")
+    _SPEECH_AB[LC.NAME] = ab
+    return ab
+
 
 # 🔴 항목 호명의 서수 (2026-08-22 · ADR-0044). 골격이 낱말을 정한다:
 #    rank(순위 있음) → «3위» · list(순위 없음) → «첫째». S24-c 가 강제하고 S26-b 는 무시한다.
-ORDINAL_RE = re.compile(r"^(\d+위|첫째|둘째|셋째|넷째|다섯째)[,·]?\s")
-_ORD_LIST = ["첫째", "둘째", "셋째", "넷째", "다섯째"]
-
-
-def ordinal_word(kind, rank, n_items):
-    if kind == "rank":
-        return f"{rank}위"
-    return _ORD_LIST[min(max(int(rank or 1) - 1, 0), len(_ORD_LIST) - 1)]
+#    🔴 낱말·정규식은 이제 표에 있다: `LC.ORDINAL_RE` · `LC.ordinal_word(kind, rank)`.
+#       ko 는 «3위/첫째», en 은 «#3/First» 다 — 규칙(«서수로 연다»)은 하나다.
 
 
 # 🔴 상한을 **회귀에서 파생**한다 (2026-08-22). 13.0 은 SPEED 1.2 에서 «자리 2.5초»가
@@ -143,8 +206,67 @@ def ordinal_word(kind, rank, n_items):
 #    글자가 들어가는데도 계약이 옛 폭으로 막는다 — 사용자 문장이 0.2 폭 차이로
 #    반려됐다. 자리 2.5초 기준은 그대로고 폭만 속도를 따라간다.
 CAP_SLOT_SEC = 2.5
-CAP_WIDTH_VOICED = round((CAP_SLOT_SEC - SPEECH_B) / SPEECH_A, 1)
-CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
+
+
+def voiced_cap_width(LC):
+    """자막 폭 상한을 회귀에서 파생한다. 🔴 안 잰 속도면 큰 소리로 실패한다."""
+    a, b = speech_ab(LC)
+    return round((CAP_SLOT_SEC - b) / a, 1)
+
+
+def measured(LC, name):
+    """표에서 **픽셀 실측값**을 꺼낸다. 🔴 안 잰 값(`None`)이면 조용히 통과시키지 않는다.
+
+    `CAP_WIDTH_MAX` · `LABEL_WIDTH_MAX` · `BADGE_WIDTH_MAX` · `CAP_WIDTH_OLD` 는 전부
+    **한국어 화면에서 픽셀로 잰 값**이다. 라틴 자면(Gowun Dodum → Quicksand)에서는
+    글자 폭이 달라 그대로 못 쓴다 — 그럴듯한 기본값으로 통과시키면 자막이 조용히
+    두 줄로 꺾이고, 그건 «실패»가 아니라 헛도는 검사다 (절대룰 7 · CLAUDE.md §9 ③)."""
+    v = getattr(LC, name)
+    if v is None:
+        raise SystemExit(f"❌ {LC.NAME} 의 {name} 이 안 잰 값(None)이다 — "
+                         f"_locale_{LC.NAME}.py 에 실측을 넣어라 (계획 T6 을 먼저 돌려라)")
+    return v
+
+
+# 레거시 호환 이름 — 값은 전부 ko 표에서 온다 (위 `_KO` 주석의 스크립트들이 읽는다).
+CAP_WIDTH_VOICED = voiced_cap_width(_KO)
+CAP_W_SPACE, CAP_W_LATIN = _KO.CAP_W_SPACE, _KO.CAP_W_LATIN
+
+_WEIGHTS_SHARED = False
+# 🔴 LC 없이 `cap_width()` 를 부르거나 폭 상수를 직접 읽어가는 자리 — **전부 한국어
+#    전용 경로**이고 이 태스크의 파일 목록 밖이다. T6 이 여기를 갈라놓는다.
+_LEGACY_WIDTH_CALLERS = (
+    "scripts/edit-texts.py:177,182        cs.cap_width(t)",
+    "scripts/gen-voice.sh:190,191         cs.cap_width(t)",
+    "scripts/gen-voice-onetake.py:636     cs.cap_width(text)",
+    "scripts/gen-copy.py:98               _sb.cap_width(t)",
+    "scripts/make-copydesk-reel.py:19,29  _m.CAP_WIDTH_MAX + 자체 사본 width()(0.35/1.0/0.55 하드코딩)",
+    "scripts/make-copydesk-ref.py:59      _cs.CAP_WIDTH_MAX · _cs.CAP_WIDTH_RCARD",
+)
+
+
+def _shared_weights_or_die():
+    """🔴 **지금은 안전하고, 위험해지는 정확히 그 순간에 터진다.**
+
+    `cap_width(text)` 를 `LC` 없이 부르면 한국어 가중치로 잰다. 지금은 ko 와 en 의
+    `CAP_W_SPACE`·`CAP_W_LATIN` 이 같아서(둘 다 0.35 / 0.55) 결과가 안 갈린다.
+    **T6 이 Quicksand 실측을 `_locale_en.py` 에 넣는 순간** 갈라지고, 그때 아래 여섯이
+    영문 자막을 한국어 자로 재게 된다 — 터지지 않고 조용히 틀린다(CLAUDE.md §9 ③).
+    기계가 하나도 안 막으므로 **여기가 그 기계다.**"""
+    global _WEIGHTS_SHARED
+    if _WEIGHTS_SHARED:
+        return
+    _en = _locale.load("en")
+    _diff = [n for n in ("CAP_W_SPACE", "CAP_W_LATIN")
+             if getattr(_KO, n) != getattr(_en, n)]
+    if _diff:
+        raise SystemExit(
+            "❌ ko 와 en 의 폭 가중치가 갈렸다 ({}) — 이제 `cap_width()` 의 ko 기본값을 "
+            "믿을 수 없다.\n   아래 여섯이 언어를 안 넘기고 부른다. 각각에 언어를 "
+            "물려라(대본의 meta.lang):\n     · {}".format(
+                " · ".join(f"{n}: ko={getattr(_KO, n)} / en={getattr(_en, n)}" for n in _diff),
+                "\n     · ".join(_LEGACY_WIDTH_CALLERS)))
+    _WEIGHTS_SHARED = True
 # 🔴 `==강조==` 는 2026-08-18 에 열렸다 (ADR-0034 ④ · T11 부분 개방).
 #    `//`(줄바꿈)와 `[[개념]]`(코랄 덩어리)은 자막에서 여전히 금지다 — 그 둘은 CTA 문법이다.
 CAP_MARKUP = ("//", "[[")
@@ -318,8 +440,9 @@ CLIP_SEC = 5.04
 # 🔴 36 → 38 (2026-08-24). **화자마다 낭독 속도가 다르다**는 걸 실측으로 알았다:
 #    이야기 선생님(Vindemiatrix)이 회귀식(Kore 로 잰 값)의 **1.7배** 느리다 —
 #    연구 자막 5줄 예측 6.9초 vs 실측 11.5~12.6초. 자막을 4줄로 줄여도 9.3초다.
-#    🔴 `SPEECH_A/B` 는 **화자별로 다시 재야 한다**(2026-08-23 「속도별로 따로 잰다」의
-#    화자판). 지금은 컷 배정에서 1.72배로 보정하고 있고, 그건 임시다.
+#    🔴 회귀(`_locale_<lang>.SPEECH_CAL` · `speech_ab()`)는 **화자별로 다시 재야 한다**
+#    (2026-08-23 「속도별로 따로 잰다」의 화자판). 지금은 컷 배정에서 1.72배로
+#    보정하고 있고, 그건 임시다.
 TOTAL_MAX = {"F1": 38.0, "F2": 38.0, "F3": 50.0,
              # SC(시트콤·ADR-0037): 실측 근거 — 2026-08-19 수집분에서 공감 코미디 축
              # 상위 3편이 43·35·43초 (data/shorts/2026-08-19-육아-만화.json). 45는 그 바로 위다.
@@ -508,7 +631,7 @@ QUOTE_MARKS = ('"', "\u201c", "'", "«")
 # 🔴 판 글귀도 **글자수가 아니라 폭**으로 잰다 (2026-08-18 · 자막에서 겪은 것과 같은 병).
 # 실측 한 줄 한계가 «한글 15.4자»인데 이걸 `len()` 으로 재면 공백과 «» 를 한글과 같게 세서
 # 실제로 들어가는 글귀를 반려한다 — 「들키기 싫어서 «내가 안 했어»」는 17자지만 폭은 13.5 다.
-LABEL_WIDTH_MAX = 15.0
+LABEL_WIDTH_MAX = _KO.LABEL_WIDTH_MAX   # 레거시 호환 이름 (edit-texts.py:182 가 읽는다)
 
 # v1 잔재 필드 — 렌더 경로가 사라졌다. 조용히 무시하면 승인본과 영상이 갈린다.
 DEAD_FIELDS = {
@@ -612,6 +735,13 @@ def waived(meta, rule):
     r = str(((meta or {}).get("waive") or {}).get(rule) or "").strip()
     return r if len(r) >= 10 else ""
 
+
+# 🔴 S73 «해설 톤»의 개념어 (2026-09-02 · ADR-0180). 사전이 뜻을 재지는 못하므로
+#    **경고에만** 쓴다 — 하나도 없으면 «아이 말로 낮췄나»를 사람이 보라는 뜻이다.
+#    늘려도 되지만, 이 목록이 «써야 하는 낱말»이 되면 대사가 사전 채우기가 된다.
+RTONE_WORDS = ("감정", "정서", "발달", "애정", "서운", "인지", "단계", "순서",
+               "동시", "동시에", "복잡", "표현", "조사", "연구", "실험", "관찰",
+               "보고", "분류", "능력", "이해")
 
 RESOLVE_RE = re.compile(r"(안 |않|안돼|아니|이제|괜찮|덜 |더는|더 이상|풀렸|나았)")
 # 실제로 한 말 — 큰따옴표·겹화살괄호·한글 인용부호를 다 받는다 (S61).
@@ -781,20 +911,30 @@ def cap_lines(cut):
     return [vo] if vo else []
 
 
-def cap_width(text):
-    """자막의 «한글 한 자» 단위 폭. 한글=1.0 · 공백=0.35 · 라틴/숫자/기호=0.55.
+def cap_width(text, LC=None):
+    """자막의 «한글 한 자» 단위 폭. 한글=1.0 · 공백·라틴은 **로케일 표**의 가중치다.
 
     🔴 `==강조==` 표시는 **빼고 잰다** (ADR-0034 ④). 안 빼면 `==엄마==`(2자)가 6자로
-    세어져 폭 상한 13이 조용히 깎인다 — 강조를 쓸수록 자막이 짧아지는 이상한 게이트가 된다."""
+    세어져 폭 상한 13이 조용히 깎인다 — 강조를 쓸수록 자막이 짧아지는 이상한 게이트가 된다.
+
+    🔴 `LC` 를 안 주면 **한국어 표**로 잰다. 이 모듈을 상수 창고로 읽는 레거시 호출부
+    (edit-texts.py · gen-voice.sh · gen-voice-onetake.py)가 한 인자로 부르고 셋 다 한국어
+    전용 경로라서다. **`check()` 안에서는 언제나 `LC` 를 넘긴다** — 안 넘기면 영문 대본을
+    한국어 자로 재고, 그건 «실패»가 아니라 헛도는 검사다(CLAUDE.md §9 ③).
+    그래서 기본값 경로는 `_shared_weights_or_die()` 가 지킨다 — 두 표의 가중치가
+    갈리는 순간 큰 소리로 죽고, 메시지가 고쳐야 할 여섯 자리를 이름으로 부른다."""
+    if LC is None:
+        _shared_weights_or_die()
+    LC = LC or _KO
     text = EMPH_RE.sub(r"\1", str(text or ""))
     w = 0.0
     for ch in str(text or ""):
         if ch.isspace():
-            w += CAP_W_SPACE
+            w += LC.CAP_W_SPACE
         elif "\uac00" <= ch <= "\ud7a3" or "\u3131" <= ch <= "\u318e":
             w += 1.0
         else:
-            w += CAP_W_LATIN
+            w += LC.CAP_W_LATIN
     return w
 
 
@@ -808,14 +948,9 @@ def cap_text(line):
     return ""
 
 
-def hapnida(text):
-    """합니다체를 찾는다 (절대룰 1 · ADR-0001).
-
-    `합니다|습니다|입니다` 세 개만 보면 갑니다·나옵니다·모릅니다를 통째로 놓친다.
-    합니다체의 실제 구조는 **받침 ㅂ + 니다**다 (`check-slides.py` 와 같은 판정).
-    """
-    return [m.group(0) for m in re.finditer(r"([가-힣])니다", text or "")
-            if (ord(m.group(1)) - 0xAC00) % 28 == 17]
+# 🔴 어투 위반은 표가 판정한다 — `LC.style_violations(text)`.
+#    ko = 합니다체(받침 ㅂ + 니다) · en = 금지 오프너 · `You should` · 축약 안 한 형태.
+#    판정 자체가 언어에 달렸으므로 여기 두면 영문 대본에서 **헛돈다**(빈 목록을 늘 돌려준다).
 
 
 # S54 소급 적용 안 함 — 신설일(2026-08-19 사용자 판정, docs/audits/2026-08-19-density-labeling.md).
@@ -911,12 +1046,16 @@ def format_history(folder):
     return [f for n, f in sorted(found) if n < mine]
 
 
-def check(folder):
+def check(folder, lang=None):
     src = os.path.join(folder, "storyboard.json")
     if not os.path.exists(src):
         sys.exit(f"❌ storyboard.json 없음: {src}")
     d = json.load(open(src, encoding="utf-8"))
     meta, cuts, cta = d.get("meta") or {}, d.get("cuts") or [], d.get("cta") or {}
+    # 🔴 언어의 **단일 진실은 `meta.lang`** 이다 (없으면 ko — 재고 마이그레이션 0건).
+    #    `lang` 인자(=`--lang`)는 덮어쓰기용이지 기본값이 아니다. 플래그를 기본으로 두면
+    #    여섯 스크립트 중 하나가 언젠가 어긋나고, 그때 검사는 «실패»가 아니라 헛돈다.
+    lang, LC = _locale.for_storyboard(d, lang)
     err = []
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     # 🔴 여기서 한 번만 읽는다. 전에는 S6 블록(훅 컷이 있을 때만 도는 자리) 안에서 정의해서,
@@ -1333,6 +1472,59 @@ def check(folder):
                 err.append(f"S65 {_bw}에 실존 상호·타 프로그램 유래어 «{_tok}» — 절대룰 4. "
                            f"일반명사로 바꾼다(예: 롯데마트→마트, 금쪽이→내 아이): {_bt!r}")
 
+    # ── S73. 연구 선생님 대사는 «해설 톤»이다 (2026-09-02 신설 · ADR-0180) ─────────
+    # 🔴 사용자 확정: 「직관적이고 가독성 있으면서 **학술적 분석 톤 · 전문가 특강 톤 ·
+    #    방송 다큐 분석 톤**으로 연구 선생님 대사를 읽기를 원해 … 앞으로 새롭게
+    #    생성시작하는 릴스들이 이것을 따르도록」.
+    # 🔴 그 톤이 무엇인지는 **주은님 원고와 내 원고를 나란히 놓고** 뽑았다(ADR-0180 §톤):
+    #      내 것: 「네 살부터 열두 살까지 물어봤어요 / 두 마음이 같이 든 적 있느냐고요」
+    #      원고 : 「네 살부터 열두 살 아이들에게 조사해보니 / 서운함과 애정을 동시에
+    #              품는 건 시간이 걸려요」
+    #    다른 것은 낱말이 아니라 **문장의 걸침**이다. 원고는 한 문장이 두 줄에 걸쳐 있고
+    #    (첫 줄이 연결어미로 열려 있다), 내 것은 두 줄이 각각 끝나 있었다.
+    #    두 문장을 나열하면 «라벨»이 되고, 한 문장이 걸치면 «설명하는 사람의 호흡»이 된다.
+    # 🔴 소급 안 한다 — 사용자 지시가 「앞으로 새롭게 생성시작하는 릴스들」이었다
+    #    (S54·S59·S60 과 같은 장치). 재고를 소급해서 빨갛게 만들지 않는다.
+    RTONE_SINCE = date(2026, 9, 2)
+    # 해요체 종결 — 절대룰 1 이 어투를 이미 잡으므로 여기선 «닫혔는가»만 본다.
+    _CLOSE_RE = re.compile(r"(요|죠|다)[.!?]?$")
+    # 아이 화자의 전달체 — 연구 선생님이 쓰면 «아이 흉내»가 된다
+    _RELAY_RE = re.compile(r"(느냐고요|냐고요|대요|냬요|래요|자고요)[.!?]?$")
+    if (_episode_date(folder) or RTONE_SINCE) >= RTONE_SINCE:
+        for c in cuts:
+            if not c.get("rcard") or c.get("rpeek"):
+                continue
+            _vo = [str(x).strip() for x in (c.get("vo") or []) if str(x).strip()]
+            if len(_vo) < 2:
+                continue
+            n = c.get("n")
+            # ① 마지막 줄 앞의 줄은 **열려 있어야** 한다 (한 문장이 걸친다)
+            for _i, _ln in enumerate(_vo[:-1]):
+                if _CLOSE_RE.search(_ln):
+                    err.append(
+                        f"S73 컷{n} 자막 {_i+1}번째 줄이 **문장을 닫았다** — 「{_ln}」. "
+                        f"연구 선생님 대사는 한 문장이 두 줄에 걸친다(첫 줄은 연결어미로 "
+                        f"열어 두고 마지막 줄에서 닫는다). 두 줄이 각각 끝나면 해설이 "
+                        f"아니라 라벨이 된다 (ADR-0180). "
+                        f"예: 「…조사해보니」 / 「…시간이 걸려요」")
+            # ② 마지막 줄은 닫는다
+            if not _CLOSE_RE.search(_vo[-1]):
+                err.append(
+                    f"S73 컷{n} 마지막 자막이 **안 닫혔다** — 「{_vo[-1]}」. "
+                    f"걸친 문장은 마지막 줄에서 해요체로 끝난다 (ADR-0180)")
+            # ③ 아이 전달체 금지 — 화자가 바뀌면 «연구»가 «전해 들은 말»이 된다
+            for _ln in _vo:
+                if _RELAY_RE.search(_ln):
+                    err.append(
+                        f"S73 컷{n} 자막이 **전달체**다 — 「{_ln}」. "
+                        f"「…느냐고요·…대요」는 아이 화자의 말투다. 연구 선생님은 "
+                        f"자기 입으로 분석한다 (ADR-0180)")
+            # 🔺 개념어가 하나도 없으면 «아이 말로 낮춘» 것일 수 있다 — 사람이 본다.
+            #    사전으로 뜻을 재는 건 기계가 못 하므로 **경고만** 한다.
+            if not any(w in " ".join(_vo) for w in RTONE_WORDS):
+                print(f"   🔺 S73 컷{n} 대사에 개념어가 없다 — 연구 선생님은 아이가 아니다. "
+                      f"「두 마음」보다 「서운함과 애정」처럼 이름을 붙인 말을 쓴다 (ADR-0180)")
+
     # ── S66. 연구 카드 연속 정지 상한 ── 카드는 착지지만 «화면»으로는 정지 한 장이다
     # (2026-08-25 신설). 마트드러눕기 옛판은 연속 rcard 7컷 = 13.0초 — 전체의 40%가 같은
     # 카드 정지였고 사용자 시청 판정이 「전체적으로 속도」였다. 총길이 상한(S47)과 컷 안
@@ -1474,10 +1666,11 @@ def check(folder):
                 if len(lns) > 2:
                     err.append(f"S22 컷{c.get('n')}.label 이 {len(lns)}줄 — 판 글귀는 두 줄까지다 "
                                f"(세 줄이면 판이 자막을 가린다): {lab!r}")
+                _label_max = measured(LC, "LABEL_WIDTH_MAX")
                 for k, ln in enumerate(lns):
-                    if cap_width(ln) > LABEL_WIDTH_MAX:
+                    if cap_width(ln, LC) > _label_max:
                         err.append(f"S22 컷{c.get('n')}.label {k+1}번째 줄이 {len(ln)}자 — "
-                                   f"판 폭(62%)에 들어가려면 줄마다 {LABEL_WIDTH_MAX} (폭) 이하다. "
+                                   f"판 폭(62%)에 들어가려면 줄마다 {_label_max} (폭) 이하다. "
                                    f"«조건 / 결과» 로 끊어라: {ln!r}")
         # ── S24. 항목 자막의 «모양» ── 🔴 2026-08-17 레퍼런스 실측으로 생긴 규칙.
         # 1호 초안이 여기서 틀렸다: 「두 살 반에 시작」·「금방 들통나요」는 한 설명을 네 토막으로
@@ -1556,11 +1749,11 @@ def check(folder):
             # 서수 낱말은 골격을 따른다 — rank 는 «N위», list 는 «첫째/둘째/셋째».
             if _panel_off:
                 pass            # 판이 없는 편 — 서수를 요구하지 않는다 (위 _panel_off 주석)
-            elif _idx == 0 and not ORDINAL_RE.match(ls[0]):
+            elif _idx == 0 and not LC.ORDINAL_RE.match(ls[0]):
                 err.append(f"S24-c 컷{c.get('n')} 호명이 서수로 시작하지 않는다: {ls[0]!r} — "
-                           f"«{ordinal_word(kind, c.get('rank'), len(pair))}, » 로 열어라. "
+                           f"«{LC.ordinal_word(kind, c.get('rank'))}, » 로 열어라. "
                            f"판은 눈이 보고 서수는 귀가 듣는다 (D3-a · ADR-0044)")
-            elif _idx > 0 and ORDINAL_RE.match(ls[0]):
+            elif _idx > 0 and LC.ORDINAL_RE.match(ls[0]):
                 err.append(f"S24-c 컷{c.get('n')} 서수가 호명 컷이 아닌 곳에 있다: {ls[0]!r} — "
                            f"서수는 항목의 **첫 컷**에서 한 번만 부른다")
 
@@ -1656,7 +1849,7 @@ def check(folder):
                 v if isinstance(v, str) else (v or {}).get("text", "")
                 for v in (c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]) if v)
             # 서수 «3위, » ·«첫째, » 는 떼고 본다 — 그건 골격이 붙이는 말이지 판 글귀가 아니다
-            _vo_raw = ORDINAL_RE.sub("", _vo_raw, count=1)
+            _vo_raw = LC.ORDINAL_RE.sub("", _vo_raw, count=1)
             vo_flat = re.sub(r"\s+", "", _vo_raw)
             if lab_flat and vo_flat != lab_flat:
                 err.append(f"S26-b 컷{c.get('n')} 호명이 판 글귀와 다르다 — "
@@ -2018,7 +2211,7 @@ def check(folder):
         _last = cap_text((cap_lines(cuts[-1]) or [""])[-1])
         if _last and _last == str(take).strip():
             err.append(f"S48 마지막 컷 자막이 meta.takeaway 와 글자가 같다: {_last!r} — "
-                       f"takeaway 는 40자까지 받고 자막은 폭 {CAP_WIDTH_VOICED} 다. "
+                       f"takeaway 는 40자까지 받고 자막은 폭 {voiced_cap_width(LC)} 다. "
                        f"착지 한 줄은 **다시 써야** 한다 (스펙 §3-3)")
 
     # ── S50. 가속 구조 ── ADR-0032 (2026-08-19 사용자 확정)
@@ -2297,18 +2490,22 @@ def check(folder):
 
     # ── S13·S14. 자막 1종 (§5) ──
     # 여기가 화면에 나가는 유일한 글이다. 2026-08-16 이전에는 vo[].text 를 아무도 안 봤다.
+    # 🔴 폭 상한을 **여기서 한 번** 표에서 받는다. 안 잰 언어(en · `None`)면 `measured()`
+    #    가 큰 소리로 죽는다 — 그럴듯한 기본값으로 조용히 통과시키지 않는다(절대룰 7).
+    _cap_max = measured(LC, "CAP_WIDTH_MAX")
+    _cap_rcard = round(_cap_max * 2, 1)      # 연구 자막은 두 줄까지 (CAP_WIDTH_RCARD 주석)
     for c in cuts:
         for i, line in enumerate(cap_lines(c)):
             t = cap_text(line)
             if not t:
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막이 비었다")
                 continue
-            w = cap_width(t)
+            w = cap_width(t, LC)
             # 연구 컷은 두 줄까지 (CAP_WIDTH_RCARD) — 위 상수 주석 참고
             _w_new = ((_episode_date(folder) or CAP_WIDTH_CUTOFF) >= CAP_WIDTH_CUTOFF
                       or _slug in RESEARCH_LANDING_OPTIN)
-            _wmax = (CAP_WIDTH_RCARD if c.get("rcard")
-                     else (CAP_WIDTH_MAX if _w_new else CAP_WIDTH_OLD))
+            _wmax = (_cap_rcard if c.get("rcard")
+                     else (_cap_max if _w_new else measured(LC, "CAP_WIDTH_OLD")))
             # 목소리를 얹는 편은 «말하는 시간»이 기준이라 상한이 내려간다 (CAP_WIDTH_VOICED 주석)
             # 🔴 **상한은 «그 줄의 자리»에서 파생한다** (2026-08-18 · 병행 세션 제안).
             # 고정 13 은 «자리 2.5초»에서 역산한 값이라, 자리가 그보다 길면 멀쩡한 문장을 막는다
@@ -2327,8 +2524,9 @@ def check(folder):
             if meta.get("voiced") and not any(c2.get("voSec") for c2 in cuts):
                 # 아직 음성이 없는 편: 자리는 대본이 정한 `sec / 줄 수` 다 — 이건 순환이 아니다
                 slot = float(c.get("sec") or 0) / max(1, len(cap_lines(c)))
-                soft = min(CAP_WIDTH_MAX, round((slot - SPEECH_B) / SPEECH_A, 1)) if slot > 0.6 \
-                    else CAP_WIDTH_VOICED
+                _sa, _sb = speech_ab(LC)
+                soft = min(_cap_max, round((slot - _sb) / _sa, 1)) if slot > 0.6 \
+                    else voiced_cap_width(LC)
                 # 🔴 이건 **경고지 반려가 아니다** (2026-08-18 · 병행 세션이 실물로 잡아준 조임).
                 # 음성이 붙으면 `fit-to-voice` 가 자리를 늘려 해소한다 — 지금 막으면
                 # `S32`(자리 ≤3초)와 함께 폭을 16.5 로 조여 **사용자가 고른 문장을 반려**한다.
@@ -2340,19 +2538,20 @@ def check(folder):
             else:
                 wmax = _wmax
             if w > wmax:
-                why = (f"연구 자막은 두 줄까지다 — 세 줄로 꺾인다 (실측 한 줄 한계 {CAP_WIDTH_MAX})"
+                why = (f"연구 자막은 두 줄까지다 — 세 줄로 꺾인다 (실측 한 줄 한계 {_cap_max})"
                        if c.get("rcard") else
-                       f"넘치면 자막이 **두 줄로 꺾인다** (실측: {CAP_WIDTH_MAX} 는 한 줄 · "
+                       f"넘치면 자막이 **두 줄로 꺾인다** (실측: {_cap_max} 는 한 줄 · "
                        f"14.7 은 두 줄 · `.cap` 7.4cqw · 상자 907px)")
                 err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막 폭 {w:.1f} — {wmax} 이하여야 한다 "
-                           f"(한글 1.0 · 공백 {CAP_W_SPACE} · 라틴 {CAP_W_LATIN} 단위. "
+                           f"(한글 1.0 · 공백 {LC.CAP_W_SPACE} · 라틴 {LC.CAP_W_LATIN} 단위. "
                            f"{why}): {t!r} ({len(t)}자)")
             for mk in CAP_MARKUP:
                 if mk in t:
                     err.append(f"S13 컷{c.get('n')}.vo[{i}]: 자막에 {mk!r} — 자막은 순수 텍스트 한 줄이다 "
                                f"(강조·줄바꿈이 붙으면 자막이 2종이 된다)")
-            for hit in hapnida(t):
-                err.append(f"S14 컷{c.get('n')}.vo[{i}]: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+            # 🔴 규칙 «이름»은 언어가 든다 — 영문 편에 「합니다체」라고 찍으면 안 된다.
+            for hit in LC.style_violations(t):
+                err.append(f"S14 컷{c.get('n')}.vo[{i}]: " + LC.STYLE_RULE_NOTE.format(hit=hit))
             # ── S71. 고유어로 읽는 자리의 숫자 (근거 = 위 NATIVE_NUM_CUTOFF 주석 · 표는 `_korean_num.py`) ──
             # 🔴 **읽는 소리를 따로 적어 둔 줄은 뺀다** (2026-09-02 · ADR-0171).
             #    S71 이 없애려던 병은 «쓴 것과 읽히는 것이 갈리는데 아무도 모르는 것»이다.
@@ -2659,9 +2858,12 @@ def check(folder):
                 #    pill 이 nowrap 이라 넘치면 줄바꿈이 아니라 프레임 밖으로 나간다.
                 #    24 = 2.9cqw 폰트 × 안전폭 84% 실측 여유의 바로 안쪽.
                 bdg = str(dens.get("badge", "")).strip()
-                if bdg and cap_width(bdg) > 24:
-                    err.append(f"S54 meta.density.badge 폭 {cap_width(bdg):.1f} — 24 이하다. "
-                               f"배지는 «아이 268명 실험»처럼 짧은 출처 한 조각이다: {bdg!r}")
+                if bdg:
+                    _badge_max = measured(LC, "BADGE_WIDTH_MAX")
+                    if cap_width(bdg, LC) > _badge_max:
+                        err.append(f"S54 meta.density.badge 폭 {cap_width(bdg, LC):.1f} — "
+                                   f"{_badge_max} 이하다. 배지는 «아이 268명 실험»처럼 "
+                                   f"짧은 출처 한 조각이다: {bdg!r}")
 
     # ── S56. 놀라움 선언어 ── SUBSTANCE.md D4 (ADR-0040). SC 는 S55(조크 설명어)가 선행
     #   권위라 여기서 안 본다 — 두 규칙이 같은 줄을 두 번 꾸짖으면 경고가 소음이 된다.
@@ -2897,8 +3099,8 @@ def check(folder):
                        f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: "
                        f"{_want!r} 또는 지금 값 {SOFT_HISTORY[0][1]!r}")
     for k in ("title", "promise", "follow", "soft"):
-        for hit in hapnida(cta.get(k)):
-            err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")
+        for hit in LC.style_violations(cta.get(k)):
+            err.append(f"S14 cta.{k}: " + LC.STYLE_RULE_NOTE.format(hit=hit))
 
     # 🔴 요약도 **예상 총 길이**로 낸다 (S47 과 같은 식). 전에는 커버·착지를 빼고 세서
     #    요약이 실물보다 짧았고, 그 차이를 아무도 못 봤다.
@@ -2919,13 +3121,20 @@ def check(folder):
     err = _kept
 
     return err, {"secs": secs, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
-                 "format": fmt, "speaker": speaker, "variant": cta.get("variant")}
+                 "format": fmt, "speaker": speaker, "variant": cta.get("variant"),
+                 # 🔴 «어느 표로 쟀나»를 호출부가 볼 수 있게 같이 돌려준다. main() 의 요약
+                 #    문구는 안 바꾼다 — 한국어 편의 출력이 한 글자도 달라지면 안 된다.
+                 "lang": lang}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--quiet", action="store_true")
+    # 🔴 기본값이 `None` 인 게 핵심이다 — 기본은 언제나 `storyboard.meta.lang`(없으면 ko)이고
+    #    이 플래그는 **덮어쓰기**다. 여기에 "ko" 를 박으면 영문 대본이 조용히 한국어로 검사된다.
+    ap.add_argument("--lang", choices=["ko", "en"], default=None,
+                    help="기본값은 storyboard.meta.lang (없으면 ko)")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
         # 🔴 **조용히 죽지 않는다.** 옛 코드는 메시지 없이 2 로 나갔다 — storyboard.json 경로를
@@ -2934,7 +3143,7 @@ def main():
         print(f"❌ 폴더가 아닙니다: {a.folder}{hint}")
         sys.exit(2)
 
-    err, info = check(a.folder)
+    err, info = check(a.folder, a.lang)
     if err:
         print("❌ 계약 검사 실패:")
         for e in err:

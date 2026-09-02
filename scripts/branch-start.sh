@@ -68,25 +68,15 @@ fi
 #       «이 번호는 나갔다»를 적는다. 커밋 전에도 다음 세션이 피한다.
 #      ②**다른 워크트리의 `docs/decisions/` 도 훑는다.** 예약을 안 거친 손 작업도 잡는다.
 #    (예약 파일은 `.git` 안이라 커밋되지 않는다 — 발급 상태지 레포 내용이 아니다.)
-RESV="$(git rev-parse --git-common-dir)/adr-reserved"
-mkdir -p "$RESV"
-
-next_adr() {
-  local mx=0 n
-  for n in $(git log --all --name-only --pretty=format: -- 'docs/decisions/*.md' 2>/dev/null \
-             | sed -n 's#.*/\([0-9]\{4\}\)-.*#\1#p'; \
-             ls docs/decisions/ 2>/dev/null | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'; \
-             git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
-               | while read -r w; do ls "$w/docs/decisions" 2>/dev/null; done \
-               | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'; \
-             ls "$RESV" 2>/dev/null | sed -n 's#^\([0-9]\{4\}\).*#\1#p'); do
-    n=$((10#$n)); [ "$n" -gt "$mx" ] && mx=$n
-  done
-  printf '%04d' $((mx + 1))
-}
-ADR="$(next_adr)"
-# 🔴 **발급과 동시에 예약한다.** 사이에 틈이 있으면 그 틈에서 겹친다 — 오늘 41초였다.
-printf '%s\t%s\n' "$NAME" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RESV/$ADR"
+# 🔴 2026-09-02 — 발급을 `scripts/_adr_number.sh` **한 곳**으로 옮겼다.
+#   예전엔 이 자리에 세는 로직이 통째로 있었고, `branch-start.sh` **만** 발급할 수 있었다.
+#   그래서 브랜치 도중에 ADR 을 하나 더 쓰려면 사람이 손으로 셌고, 손 발급에는 예약이
+#   안 붙어서 그날 두 번 겹쳤다(0169 · 0170). 이제 `scripts/adr-claim.sh` 가 같은 함수를
+#   쓴다 — **사본이 둘이면 한쪽이 낡는다**(CLAUDE.md §9).
+#   그리고 «센다»에서 «받는다»로 바뀌었다: 후보 번호를 `origin` 의 `refs/adr-claims/NNNN`
+#   에 밀어 **서버가 원자적으로 가른다.** 자세한 근거는 그 파일 머리말에 있다.
+. "$ROOT_DIR/scripts/_adr_number.sh"
+ADR="$(lt_adr_claim "$NAME")" || ADR=""
 
 if [ "$MODE" = "--worktree" ]; then
   WT=".claude/worktrees/$(basename "$NAME")"
@@ -109,7 +99,13 @@ else
   echo "✅ 브랜치 $NAME (base = $BASE)"
 fi
 
-echo "   📄 새 ADR 을 쓴다면 **$ADR** 번입니다 — 레포 전체(git log --all)에서 센 다음 번호"
+if [ -n "$ADR" ]; then
+  echo "   📄 ADR 번호 **$ADR** 를 **예약했습니다** — 이 번호는 계속 당신 것입니다."
+  echo "      🔴 나중에 더 큰 번호가 생겨도 버리지 마세요. 필요한 건 «최댓값»이 아니라 «유일성»입니다."
+  echo "      🔴 둘째 편이 필요하면 손으로 세지 말고: ./scripts/adr-claim.sh"
+else
+  echo "   🔺 ADR 번호를 못 받았습니다 — 쓰기 전에 ./scripts/adr-claim.sh 를 돌리세요."
+fi
 # 🔴 레인 등록 — «누가 어느 파일을 잡고 있나»를 물어보지 않고 알게 한다 (2026-08-25).
 #    등록하는 순간 겹침을 알린다: 그날 `brTitle` 한 고장을 두 세션이 각각 고쳤고,
 #    착지 카드도 2026-08-18 에 양쪽이 각각 만들었다. 이 한 줄이면 둘 다 막혔다.

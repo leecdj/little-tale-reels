@@ -66,8 +66,8 @@ import importlib.util, json, os, sys
 ROOT = os.getcwd()
 spec = importlib.util.spec_from_file_location("ad", os.path.join(ROOT, "scripts", "acting-direction.py"))
 ad = importlib.util.module_from_spec(spec); spec.loader.exec_module(ad)
-vmap = json.load(open(os.path.join(ROOT, "brand/acting-map.json"), encoding="utf-8"))
 d = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8"))
+vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
 # 🔴 화풍이 2D → 3D 로 옮겨졌다 (2026-08-24 · ADR-0050). **참조가 화풍을 지배하므로**
 #    여기서 2D 시트를 붙이면 3D 캐스팅을 만들어 놓고도 장면이 2D 로 나온다.
 #    3D 시트가 있는 배우는 3D 를 쓰고, 아직 없는 배우(아빠·오냐)는 2D 로 폴백한다.

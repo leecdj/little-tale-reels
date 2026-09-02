@@ -168,7 +168,7 @@ def mod(name, path):
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 vd = mod("vd", os.path.join("scripts", "acting-direction.py"))
 cs = mod("cs", os.path.join("scripts", "check-storyboard.py"))
-vmap = vd.load_map()
+vmap = vd.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
 # 🔴 글자수 대비 상한 (2026-08-18 · F3 1호 실측으로 생겼다). TTS 가 «좋아» 두 글자에
 #    4.95초를 낸 적이 있다 — 나머지는 글자수에 비례하는데 그 둘만 튀었다.
 #    이건 «자막이 길다»가 아니라 **TTS 이상치**다. 자리 초과와 다른 병이므로 따로 잡는다.

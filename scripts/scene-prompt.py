@@ -700,7 +700,7 @@ def faces_of(d, cut):
     spec = importlib.util.spec_from_file_location(
         "ad", os.path.join(ROOT, "scripts", "acting-direction.py"))
     ad = importlib.util.module_from_spec(spec); spec.loader.exec_module(ad)
-    vmap = json.load(open(os.path.join(ROOT, "brand/acting-map.json"), encoding="utf-8"))
+    vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
     return list((ad.faces(vmap, d, cut) or {}).keys())
 
 
@@ -938,7 +938,7 @@ def _is_call_cut(d, c):
 def build(folder, only=None):
     vd = mod("vd", os.path.join(ROOT, "scripts", "acting-direction.py"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
-    vmap = vd.load_map()
+    vmap = vd.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
     out = []
     speaker = (d.get("meta") or {}).get("speaker") or "child"
     for c in d.get("cuts", []):

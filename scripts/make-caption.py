@@ -48,6 +48,15 @@ import os
 import importlib.util
 import sys
 
+# 🔴 언어의 단일 진실은 `storyboard.meta.lang` 이다(없으면 ko) — `--lang` 은 덮어쓰기용.
+#    이름이 `_locale.py` 가 아닌 이유는 `_locale_loader.py` 머리 주석 참고(CPython 빌트인).
+#    🔴 T8 시점엔 이 스크립트의 캡션 문구가 **아직 전부 한국어 리터럴**이다(예: 「매일 밤
+#    한 편, 리틀테일.」) — en 표에 그 문구의 짝이 없다. 그래서 지금 `--lang` 은 값을
+#    검증만 한다(모르는 언어를 조용히 통과시키지 않는다 · 절대룰 7); 실제 en 카피
+#    치환은 이 문안 자체를 영어로 쓰는 후속 태스크(Phase 2) 몫이다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _locale_loader as _locale  # noqa: E402
+
 # `[[강조]]`·`==강조==`·`//`(줄바꿈) 은 렌더 템플릿용 마크업이다 — 캡션은 평문이다.
 MARKUP = (("[[", ""), ("]]", ""), ("==", ""))
 
@@ -158,6 +167,10 @@ def main():
     ap.add_argument("--stdout", action="store_true", help="파일로 쓰지 않고 출력만")
     ap.add_argument("--force", action="store_true",
                     help="이미 있는 caption.txt 를 **덮어쓴다** (기본은 안 덮는다)")
+    # 🔴 기본값 `None` — 기본은 언제나 storyboard.meta.lang(없으면 ko)이고 이 플래그는
+    #    덮어쓰기다(check-storyboard.py 와 같은 관용구).
+    ap.add_argument("--lang", choices=["ko", "en"], default=None,
+                    help="기본값은 storyboard.meta.lang (없으면 ko)")
     a = ap.parse_args()
 
     src = os.path.join(a.folder, "storyboard.json")
@@ -167,6 +180,10 @@ def main():
         d = json.load(open(src, encoding="utf-8"))
     except ValueError as e:
         sys.exit(f"❌ storyboard.json 파싱 실패: {e}")
+    try:
+        lang = _locale.resolve(d.get("meta"), a.lang)
+    except ValueError as e:
+        sys.exit(f"❌ {e}")
 
     caption, notes = build(d, a.folder)
     if not caption:
@@ -189,6 +206,10 @@ def main():
     #    다시 뽑고 싶으면 `--force` 를 준다 (옛 판은 `_versions/` 에 남긴다).
     import shutil
     from datetime import datetime
+    # 🔴 **`comment.txt` 는 더 이상 만들지 않는다** (ADR-0087 — 첫 댓글 폐지 · 머리 주석).
+    #    en 축이 두 파일을 함께 쓰던 루프를 들고 있었는데, 폐지로 `comment` 자체가
+    #    사라졌다 — 언어축이 이 루프에 걸던 것은 «몇 개 파일을 쓰나»가 아니라 아래
+    #    en 알림 한 줄이라, 그 줄만 살려 옮긴다.
     dst = os.path.join(a.folder, "caption.txt")
     if os.path.exists(dst) and os.path.getsize(dst) > 0 and not a.force:
         print(f"· caption.txt 는 그대로 둡니다 — **사람이 쓰는 파일**입니다. "
@@ -206,6 +227,11 @@ def main():
     for n in notes:
         print("   " + n)
     print("   👤 게시할 때 캡션 **첫 줄**이 «더 보기» 위에 오는지 확인 — 거기가 질문 자리다")
+    # 🔴 이 골격의 고정 문구(부름표·서명·해시태그)는 아직 전부 한국어 리터럴이다 — en 편이면
+    #    알린다. ko 는(지금 재고 전부) 이 줄이 아예 안 찍힌다 — 회귀 0.
+    if lang == "en":
+        print("   🌐 lang=en — 이 골격의 고정 문구(부름표 «[같이 이야기해요 💬]» · 서명 ·"
+              " 해시태그)는 아직 한국어다. caption.txt 를 손으로 영어로 옮겨 쓴다")
     # 🔴 첫 댓글은 폐지됐다 (ADR-0087). 옛 편에 남아 있으면 알리되 지우지 않는다 —
     #    지우는 건 P8(되돌리기 비용) 이고, 그 파일의 주인도 사람이다.
     old = os.path.join(a.folder, "comment.txt")
