@@ -1,0 +1,33 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. This is a Pixar-quality 3D animation render with NO outlines and NO cel-shading — never a flat vector illustration.
+Same picture as the reference in every way: same room, same camera distance, same head
+size, same clothes, same background, same lighting, same style.
+🔴 WARDROBE LOCK — every person wears EXACTLY the same garments, the same colours and
+the same footwear (or bare feet) as in the reference. Do not add, remove or swap a single
+clothing item — no coat appearing, no shoes vanishing, no change of top. Only a few seconds
+separate these two frames, so nobody can have changed clothes.
+🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of frame entirely, or only a chin/hair edge grazes the border. **Do not apply any head-size rule here** — there is no head to size. The object is the subject and it fills at least half the picture.
+· 🔴 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
+
+STAGE — the SAME room, the SAME people, one moment earlier. Everything in this block is
+ALREADY TRUE in the reference image: it is here so you KEEP it, not so you change it.
+🔴 Read it for WHO is in the picture, WHAT they are wearing and WHERE they are.
+🔴 Do NOT read it for the ACTION — the action has not happened yet, and THE ONLY
+DIFFERENCE below says how far back to wind it.
+SCENE: 늦은 오후 거실, 탁자 위 도화지를 위에서 내려다본 화면. 크레용으로 그린 그림 한 장이 종이를 채우고 있고, 밀리(짧은 빨간 뽀글머리, 연분홍 반팔 티셔츠, 하늘색 반바지, 맨발)의 두 손이 종이 양옆을 잡고 있다. 🔴 종이 어디에도 **글자가 없다** — 이름·숫자·낙서 글씨를 그리지 않는다. 🔴 사람 얼굴은 이 컷에 안 나온다. 종이가 화면 세로 25~80% 를 채우고, 크레파스 통이 화면 왼쪽 아래 모서리에 걸친다. 창빛이 종이 위에 비스듬히 얹힌다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 무대는 **둘**이고 편 내내 고정이다. ①복도 — 거실로 통하는 문이 반쯤 열려 있고, 그 문틀 옆 벽이 밀리가 붙어 서는 자리다(컷0·1). ②거실 — 낮은 원목 탁자가 화면 아래쪽에 가로로 놓이고 그 위에 도화지 한 장과 뚜껑 열린 크레파스 통이 있다. 밀리는 탁자 앞 바닥에 앉는다(컷2·3·4·8). 두 자리는 **같은 집 안**이고 문 하나로 이어진다. 🔴 **무대 색은 편 내내 고정이다** — 복도: 짙은 청록(teal) 벽 + 회갈색 나무 마루. 거실: **따뜻한 크림베이지 벽** + 진한 나무 마루 + 황마(주트) 러그 + **베이지 패브릭 소파**. 🔴 거실 벽을 민트·초록·회색으로 그리지 않는다 — 컷마다 벽 색이 바뀌면 같은 집이 아니라 다른 방으로 읽힌다(2026-09-02 실측: 컷4 가 민트, 컷3 이 회색, 컷8 이 베이지로 갈렸다). 밀리(짧은 빨간 뽀글머리, 연분홍 반팔 티셔츠, 하늘색 반바지, 맨발) — 🔴 우비·장화·가방 없음. 엄마(갈색 웨이브 머리인데 어깨에서 끝난다, 노란 가디건, 민트 원피스, 맨발)는 **휴대폰을 귀에 대고 통화 중**이다 — 편 내내 같은 자세이고, **얼굴이 한 번도 안 보인다(뒷모습·옆모습만)**. 🔴 도화지에는 크레용 그림만 있고 글자·이름·숫자를 그리지 않는다 — 이름이 없는 것이 컷2 의 사건이다. 🔴 만화식 속도선·효과선·땀방울을 그리지 않는다. 🔴 말풍선·판·화면 속 글자를 그리지 않는다. 🔴 토리는 이 편에 한 컷도 나오지 않는다 — 엄마의 통화 속에서 말로만 언급된다.
+LIGHT SOURCE (same in every cut — never move it): 늦은 오후다. 거실 창으로 드는 따뜻한 빛이 탁자 위에 비스듬히 얹히고, 그 빛이 열린 문틈으로 복도까지 한 줄 새어 나온다 — **복도는 거실보다 어둡다**(밀리가 어둑한 쪽에 서 있는 것이 «엿듣는»의 그림이다). 🔴 편 내내 같은 밝기다 — 어느 컷도 앞 컷보다 밝아지지 않고, 저녁·밤·아침으로 그리지 않는다.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): neutral temperature, flat even light
+🔴 That grade is a RELATIVE shift inside the episode's own light, never an absolute brightness. It may not add or imply a light source that the LIGHT SOURCE line does not name, may not raise the room above the brightness that line allows, and may never turn night into day or a dark room into a lit one. If the light source says the ceiling light is off, the room stays dark in THIS cut too — the grade only tilts the warmth and saturation of that darkness.
+
+THE ONLY DIFFERENCE: 🔴 The heads stay OUT of frame here, exactly as in the reference — do not bring a face in. What changes is the HANDS.
+🔴 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action is already done: «종이 양옆을 잡은 밀리의 두 손이 종이를 자기 쪽으로 반 뼘 당긴다.» — here it is about to begin. Wind the bodies and the objects back to the instant BEFORE it: the hand has not yet arrived, the page is not yet turned, the body has not yet leaned. Their POSITIONS must visibly differ from the reference, not just their faces.
+This is the moment BEFORE the event of the shot.
+Nothing else changes — same room, same camera distance, same head size, same background, same lighting, same clothes.
+🔴 The POSE is the one thing that DOES change. This is the instant before the action, so arrange the body differently from the reference — shoulders, arms, lean and head angle all sit where they were BEFORE the movement. Do not copy the reference pose.
+🔴 ONLY the person the director's note names has moved. Everyone else in the frame keeps EXACTLY the pose, head angle, facing and gaze of the reference — if the note does not name them, they did not move, so do not turn them, do not make them look somewhere else, and do not invent an earlier position for them. Someone shown from behind in the reference is shown from behind here too.
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.

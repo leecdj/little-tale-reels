@@ -643,7 +643,17 @@
 .frame.rc.peek .rcard{filter:blur(6px) saturate(.9);opacity:.85}
 .frame.rc .tchr{position:absolute;right:1.5%;bottom:25%;width:24%;height:auto;
   object-fit:contain;z-index:3;filter:drop-shadow(0 1.2cqw 2.6cqw rgba(0,0,0,.45))}
-.frame.rc .tlab{position:absolute;right:2.5%;bottom:22.5%;z-index:4;
+/* 🔴 배지를 선생님 «머리 위»로 올렸다 (2026-09-02 · 실측).
+   전에는 bottom:22.5% 였는데, 그 높이는 자막(.frame.rc .cap{bottom:15%})이 두 줄일 때
+   차지하는 띠(y 1418~1632) **안**이다. 자막은 가운데 정렬 max-width 84%(x 86~993)이고
+   배지는 x 824~1053 이라, 첫 줄이 길면 정면으로 부딪힌다.
+   실측(2026-09-02-비교당할때 f-5-0): 자막 「"누구는 잘한다"는 비교,」의 쉼표를 배지가 덮었다.
+   🔴 자막을 내리는 선택지는 버렸다 — 15% 는 픽셀 게이트 상수(check-render.py CAP_*)와
+   묶여 있고 전 편 공통이며, 더 내리면 인스타 하단 UI 로 들어간다.
+   배지는 «저 사람 누구지»를 알려주는 보조 장치라 위치 자유도가 높다.
+   43% 는 선생님 그림 위끝(실측 41.5%)보다 위이고, 판(.rcard right:27%)의 오른쪽 밖이라
+   어느 것과도 안 겹친다. */
+.frame.rc .tlab{position:absolute;right:2.5%;bottom:43%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
 .rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFFFF;
