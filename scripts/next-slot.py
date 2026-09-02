@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""다음 발행 슬롯을 계산한다 — 월~금 20:00 KST (설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
+"""다음 발행 슬롯을 계산한다 — 월~토 20:00 KST (일요일 제외) (설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
 
 왜 기계가 하나 (사용자 지시 2026-08-18):
   주 5편(카드뉴스 3~4 + 릴스 1~2)을 내보내는데 **릴스가 연속으로 나오면 안 된다.**
@@ -44,7 +44,13 @@ def slot_at(d: datetime.date) -> datetime.datetime:
 
 
 def is_weekday(d: datetime.date) -> bool:
-    return d.weekday() < 5   # 월(0) ~ 금(4)
+    """발행하는 날인가 — **일요일만 뺀다** (2026-09-02 사용자 확정).
+
+    🔴 옛 값은 `d.weekday() < 5`(월~금)였다. 사용자 지시는 「항상 제일 이른 날 저녁
+    8시로 올린다, 다만 **일요일에는 안 올린다**」이므로 **토요일이 열린다.**
+    이름은 그대로 둔다 — 부르는 곳이 넷이고 뜻은 「발행 요일인가」로 같다.
+    """
+    return d.weekday() != 6   # 일(6)만 뺀다 — 월~토 발행
 
 
 def read_queue(path, now):
@@ -84,6 +90,73 @@ def neighbours(d: datetime.date, taken):
     return prev, nxt
 
 
+# ── Buffer 가 진실이다 — 원장은 «우리가 쓰는 것»이다 (2026-09-02 신설 · ADR-0197) ──
+# 🔴 왜: 이 계산기는 `output/queued.log` 를 읽는다. 그런데 그 원장과 Buffer 는 갈린다:
+#      ① `--at` 없이 넣으면 5열이 «-» 다 — 그날 뭐가 있는지 **원장만으로는 못 본다**
+#      ② 옛 `publish-buffer.sh` 는 «요청한 --at» 을 적었다. Buffer 는
+#         `schedulingType: automatic` 이라 그대로 안 쓴다(실측: 요청 09-05 → 실제 09-03).
+#         그 줄들은 지금도 원장에 거짓으로 남아 있다.
+#    원장이 틀리면 이 계산기가 **틀린 답을 자신 있게** 준다 — 제일 나쁜 실패다.
+#    실측 사고(2026-09-02): 사람이 손으로 9/5 를 골랐는데 그 자리에 이미 다른 편이 있었다.
+# 🔴 **못 물으면 조용히 원장으로 안 떨어진다.** 어느 출처를 썼는지 stderr 에 반드시 찍는다 —
+#    조용한 폴백이 위 ②를 만든 모양 그 자체다.
+BUFFER_API = "https://api.buffer.com"   # 🔴 루트다. `/2/graphql` 은 빈 응답을 준다(실측)
+
+
+def _gql(query, key):
+    import json as _json, urllib.request
+    req = urllib.request.Request(
+        BUFFER_API, method="POST",
+        data=_json.dumps({"query": query}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return _json.loads(r.read().decode())
+
+
+def buffer_taken(now, channel=None, key=None):
+    """Buffer 에 «예약된» 편만 → {날짜(KST): 종류}. 못 물으면 None (조용한 0 이 아니다).
+
+    🔴 `sent` 는 안 센다 — 나간 자리는 비어 있다(`read_queue` 와 같은 판정).
+    🔴 채널을 주면 그 채널만 본다. 한 계정만 쓰는 지금은 같지만, 영문 계정이 붙으면
+       «한국 큐가 찼다»를 영문 편이 물려받으면 안 된다.
+    ⚠️ `posts(input:)` 은 `channelIds`·`status` 를 **안 받는다**(GRAPHQL_VALIDATION_FAILED).
+       전부 받아서 여기서 거른다.
+    """
+    key = key or os.environ.get("BUFFER_API_KEY", "").strip()
+    if not key:
+        return None
+    try:
+        org = _gql("query { account { organizations { id } } }", key)
+        oid = (((org.get("data") or {}).get("account") or {}).get("organizations") or [{}])[0].get("id")
+        if not oid:
+            return None
+        res = _gql('query { posts(input:{organizationId:"%s"}) '
+                   "{ edges { node { dueAt channelId status } } } }" % oid, key)
+        edges = (((res.get("data") or {}).get("posts") or {}).get("edges") or [])
+    except Exception:
+        return None
+    out = {}
+    for e in edges:
+        n = (e or {}).get("node") or {}
+        if str(n.get("status") or "").lower() != "scheduled":
+            continue
+        if channel and n.get("channelId") != channel:
+            continue
+        raw = n.get("dueAt")
+        if not raw:
+            continue
+        try:
+            due = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if due.tzinfo is None:
+            due = due.replace(tzinfo=UTC)
+        if due <= now:
+            continue
+        out[due.astimezone(KST).date()] = "reel"   # 종류는 Buffer 가 모른다
+    return out
+
+
 def next_slot(kind, taken, now):
     if len(taken) >= MAX_QUEUE:
         raise RuntimeError(
@@ -101,29 +174,45 @@ def next_slot(kind, taken, now):
             continue
         if d in taken:
             continue
+        # 🔴 **간격 규칙은 이제 «막지» 않고 «알린다»** (2026-09-02 사용자 확정).
+        #    지시: 「버퍼는 항상 **제일 이른 날** 저녁 8시로 올린다, 다만 일요일에는 안 올린다」.
+        #    예외를 일요일 하나로 못박았으므로, 릴스 간격(연달아 금지 · 주당 상한)이
+        #    그보다 위에 설 수 없다. 편성 리듬이 «주 2편»에서 «일요일 빼고 매일»로 바뀌면
+        #    릴스가 연달아 붙는 건 규칙 위반이 아니라 **새 리듬의 당연한 결과**다.
+        #    🔴 그래도 지우지 않고 **찍는다** — 무엇을 넘겼는지 안 보이면 다음 사람이
+        #    「간격 규칙이 있었다」는 사실 자체를 잃는다(PRINCIPLES P7: 폐기가 아니라 보류).
         if kind == "reel":
             prev, nxt = neighbours(d, taken)
-            if taken.get(prev) == "reel" or taken.get(nxt) == "reel":
-                continue
             year, week, _ = d.isocalendar()
             same_week_reels = sum(
                 1 for dd, kk in taken.items()
                 if kk == "reel" and dd.isocalendar()[:2] == (year, week)
             )
+            why = []
+            if taken.get(prev) == "reel" or taken.get(nxt) == "reel":
+                why.append("바로 옆날이 릴스")
             if same_week_reels >= MAX_REELS_PER_WEEK:
-                continue
+                why.append(f"그 주 릴스 {same_week_reels}편(상한 {MAX_REELS_PER_WEEK})")
+            if why:
+                print(f"   🔺 {d}({'월화수목금토일'[d.weekday()]}) — 옛 간격 규칙이면 걸렀을 자리다"
+                      f" ({' · '.join(why)}). «제일 이른 날» 지시가 위다 (2026-09-02)",
+                      file=sys.stderr)
         return slot_at(d)
 
     raise RuntimeError(f"{LOOKAHEAD_DAYS}일 안에 조건에 맞는 슬롯이 없어요 — 편성 규칙을 다시 보세요.")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~금 20:00 KST)")
+    ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~토 20:00 KST · 일요일 제외)")
     ap.add_argument("--kind", required=True, choices=["reel", "cardnews"])
     ap.add_argument("--log", default="output/queued.log")
     ap.add_argument("--now", default=None,
                     help="«지금»을 주입한다 (ISO8601 UTC). 테스트가 오늘 날짜에 안 흔들리게.")
     ap.add_argument("--why", action="store_true", help="고른 이유를 stderr 에 적는다")
+    ap.add_argument("--from-buffer", action="store_true",
+                    help="Buffer 큐를 조회해 «찬 날»을 판정한다 (BUFFER_API_KEY 필요)")
+    ap.add_argument("--channel", default=os.environ.get("BUFFER_CHANNEL_ID", "") or None,
+                    help="그 채널만 본다 — 계정이 둘이면 필수")
     a = ap.parse_args()
 
     if a.now:
@@ -133,7 +222,20 @@ def main():
     else:
         now = datetime.datetime.now(UTC)
 
-    taken = read_queue(a.log, now)
+    # 🔴 출처를 **말한다.** 어느 쪽을 봤는지 안 찍으면, 원장이 틀렸을 때 사람이
+    #    「계산기가 이상하다」로 읽는다(실제로 그렇게 30분을 썼다).
+    taken, src = None, "원장"
+    if a.from_buffer:
+        taken = buffer_taken(now, a.channel)
+        if taken is None:
+            print("❌ Buffer 큐를 못 물었습니다 (BUFFER_API_KEY / 네트워크). "
+                  "원장으로 조용히 떨어지지 않습니다 — 원장은 «-» 줄과 옛 요청값이 섞여 "
+                  "있어 틀린 답을 자신 있게 줍니다. `--from-buffer` 를 빼고 다시 부르면 "
+                  "원장으로 계산하되, 그 답은 **확인하고** 쓰세요.", file=sys.stderr)
+            return 1
+        src = f"Buffer{'(' + a.channel[:8] + '…)' if a.channel else ''}"
+    else:
+        taken = read_queue(a.log, now)
     try:
         slot = next_slot(a.kind, taken, now)
     except RuntimeError as e:
@@ -149,6 +251,7 @@ def main():
 
     if a.why:
         kst = slot.astimezone(KST)
+        print(f"   출처={src} · 찬 날 {sorted(taken)[:6]}", file=sys.stderr)
         print(f"   {kst:%Y-%m-%d}({'월화수목금토일'[kst.weekday()]}) 20:00 KST "
               f"· 대기 {len(taken)}/{MAX_QUEUE}", file=sys.stderr)
     print(slot.strftime("%Y-%m-%dT%H:%M:%S.000Z"))

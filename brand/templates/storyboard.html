@@ -108,8 +108,30 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const fillsDown = kind !== "rank";
   /* 🔴 마지막 컷은 판이 다 차 보인다 — 영상(reel-frame.html)과 같은 규칙이어야 한다.
      승인 미리보기와 실물이 갈리면 그게 1호 사고다. */
-  const listPanel = (cur, full) =>
-    buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 **판을 «언제 띄우나»도 실물과 같은 규칙이어야 한다** (2026-09-02 · ADR-0171).
+     여기는 `listPanel`·`hookPanel` 을 아예 안 읽고 **항상 그리고 있었다.** 그래서
+     `onCall` 로 바꾼 편을 승인 화면에서 보면 판이 여전히 열한 컷에 다 떠 있다 —
+     승인자가 **실물에 없는 상태를 보고 판정한다.** 위 주석이 「갈리면 그게 1호 사고다」라고
+     적어 두고도 «다 찼나»(full)만 맞춰 놨고 «뜨나»(when)는 안 맞춰 놨다.
+     산식은 reel-frame.html 의 `_callCuts` 와 **글자 그대로 같아야 한다**. */
+  const _panelOff = String(m.listPanel || "") === "off";
+  const _panelOnCall = String(m.listPanel || "") === "onCall";
+  const _hookPanelOff = m.hookPanel === false;
+  const _ranklessCuts = new Set(cuts.filter(c => !c.rcard && !c.rank).map(c => c.n));
+  const _callCuts = new Set();
+  {
+    const _seenRank = new Set();
+    cuts.forEach(c => {
+      if (c.rcard) return;
+      if (!c.rank) { if (!_hookPanelOff) _callCuts.add(c.n); return; }
+      if (!_seenRank.has(c.rank)) { _seenRank.add(c.rank); _callCuts.add(c.n); }
+    });
+  }
+  const listPanel = (cur, full, n) =>
+    _panelOff ? ""
+      : (_hookPanelOff && _ranklessCuts.has(n) && !full) ? ""
+      : (_panelOnCall && cur && !_callCuts.has(n) && !full) ? ""
+      : buildListPanel(ranked, m, cur, full, esc);   /* 원본 = brand/reel-frame.js */
 
 
   /* 🔴 연구 카드 — F3 정보성 전용 (2026-08-22 · ADR-0043). `meta.research` 에서 조립한다.
@@ -162,7 +184,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         onerror="if(this.dataset.f){this.parentNode.classList.add('todo');this.remove()}
                  else{this.dataset.f=1;this.src='${card}'}">
       ${buildTitle(m, esc)}${tease(cuts.indexOf(c))}
-      ${listPanel(c.rank||0, !c.rank && cuts.indexOf(c) > cuts.reduce((m,x,i)=>x.rank?i:m,-1))}
+      ${listPanel(c.rank||0, !c.rank && cuts.indexOf(c) > cuts.reduce((m,x,i)=>x.rank?i:m,-1), c.n)}
       ${(m.density&&m.density.badge&&ls.map(txt).join("").replace(/\s+/g,"").includes(String(m.density.claim||"").replace(/\s+/g,"")))
         ?`<div class="evbadge">${esc(m.density.badge).replace(/(\d[\d,.]*)/g,"<b>$1</b>")}</div>`:""}
       ${capText?`<div class="cap"><span class="ci">${esc(capText)}</span></div>`:""}
@@ -243,18 +265,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   if(m.title){
     const c0=cuts[0]||{};
     const cSrc = c0.img ? `./_sbscenes/${esc(c0.img)}` : `../assets/cards/${esc(c0.card||"")}`;
+    /* 🔴 커버 글은 `coverTitle || title` 이고 `//` 는 줄바꿈이다 — 실물 렌더
+     * (reel-frame.html `covT`·`brTitle`)와 **같은 규칙**으로 그린다. 2026-09-02 에
+     * 여기만 `esc(m.title)` 이라 두 줄 제목이 「앞줄//뒷줄」로 보였다: 승인자가
+     * 실물에 없는 결함을 반려하게 되는 자리다 (게이트가 조용히 틀리는 쪽). */
+    const covT = m.coverTitle || m.title || "";
     h+=`<div class="cut"><div class="bar"><span class="no">V</span>
       <span class="kind c">🖼 커버</span>
       <span class="kind m">프로필 그리드 = 계정의 얼굴</span>
       <span class="sec">영상 밖 — 훅 첫 프레임엔 Little Tale 없음</span></div>
       <div class="frame v">
         <img src="${cSrc}" alt="" onerror="this.remove()">
-        <div class="t">${esc(m.title)}</div>
+        <div class="t">${fmt(covT)}</div>
         <div class="rule"></div>
         <div class="b">Little Tale</div>
       </div>
       <div class="spec">
-        <div class="row"><span class="k">제목</span><b>${esc(m.title)}</b> · ${m.title.length}자</div>
+        <div class="row"><span class="k">제목</span><b>${fmt(covT)}</b> · ${covT.length}자</div>
         <div class="row"><span class="k">크롭</span>프로필 그리드는 가운데 <b>1:1</b>(y420~1500)로 자른다
           — 제목이 세로 중앙이라 안 잘린다</div>
         <div class="row"><span class="k">제작</span>훅 컷 그림 재사용 — 새로 생성 안 함($0)</div>

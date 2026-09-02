@@ -1,3 +1,12 @@
+---
+adr: 0100
+status: accepted
+date: 2026-08-27
+topic: pipeline
+supersedes:
+superseded-by:
+---
+
 # ADR-0100 — 삭제는 «대본»이 아니라 «나가는 파일»에서 확인한다
 
 - 날짜: 2026-08-27

@@ -1,0 +1,296 @@
+<title>토리는 벌써 쓴대 — 대본</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#EFF2F7; --surface:#FFFFFF; --sunk:#E4E9F1;
+  --ink:#141922; --ink2:#454E5D; --muted:#757E8D; --hair:#D1D8E3;
+  --heard:#3A4E9E; --seen:#9C5D2B; --free:#2C7A4E; --pay:#98392F;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0F131A; --surface:#191E28; --sunk:#212836;
+    --ink:#E6EAF3; --ink2:#ADB7C6; --muted:#7F8998; --hair:#2B3240;
+    --heard:#93A5EE; --seen:#D89E6C; --free:#6ABE8A; --pay:#E08A7C;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0F131A; --surface:#191E28; --sunk:#212836;
+  --ink:#E6EAF3; --ink2:#ADB7C6; --muted:#7F8998; --hair:#2B3240;
+  --heard:#93A5EE; --seen:#D89E6C; --free:#6ABE8A; --pay:#E08A7C;
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--ground); color:var(--ink);
+  font-family:"IBM Plex Sans KR",-apple-system,system-ui,sans-serif;
+  font-weight:400; line-height:1.72; -webkit-font-smoothing:antialiased}
+.wrap{max-width:52rem; margin:0 auto; padding:3rem 1.5rem 6rem}
+h1,h2,h3{font-family:"Gowun Batang","Nanum Myeongjo",serif; text-wrap:balance; margin:0}
+h1{font-size:clamp(1.9rem,5.2vw,2.9rem); font-weight:700; letter-spacing:-.01em; line-height:1.26}
+h2{font-size:1.42rem; font-weight:700; margin:0 0 .2rem}
+h3{font-size:1.06rem; font-weight:700; margin:0 0 .45rem}
+.lab{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.17em;
+     text-transform:uppercase; color:var(--muted); display:block; margin-bottom:.7rem}
+p{margin:0 0 .85rem}
+a{color:var(--heard)}
+header{border-bottom:1px solid var(--hair); padding-bottom:1.6rem; margin-bottom:2.6rem}
+.sub{color:var(--ink2); font-size:1.02rem; margin-top:.7rem; max-width:38rem}
+.facts{display:flex; flex-wrap:wrap; gap:.4rem; margin-top:1.2rem}
+.chip{font-family:"IBM Plex Mono",monospace; font-size:.73rem; padding:.24rem .6rem;
+      border:1px solid var(--hair); border-radius:2px; color:var(--ink2); background:var(--surface)}
+.chip.on{border-color:var(--heard); color:var(--heard)}
+.chip.free{border-color:var(--free); color:var(--free)}
+section{margin:0 0 3.2rem}
+.note{border-left:3px solid var(--pay); background:var(--sunk); padding:.95rem 1.15rem;
+      border-radius:0 3px 3px 0; font-size:.93rem; color:var(--ink2); margin:1rem 0}
+.note b{color:var(--ink)} .note.f{border-left-color:var(--free)}
+.note.h{border-left-color:var(--heard)}
+
+/* 자막 전문 */
+ol.subs{list-style:none; margin:0; padding:0 0 0 1.35rem; border-left:1px solid var(--hair)}
+li.cut{position:relative; padding:.5rem 0 1.05rem}
+li.cut::before{content:""; position:absolute; left:-1.62rem; top:1.0rem;
+  width:.5rem; height:.5rem; border-radius:50%; background:var(--hair)}
+li.cut.rc::before{background:var(--seen)}
+li.cut.key::before{background:var(--heard); box-shadow:0 0 0 3px var(--sunk)}
+.cmeta{display:flex; flex-wrap:wrap; gap:.55rem; align-items:baseline; margin-bottom:.28rem}
+.cn{font-family:"IBM Plex Mono",monospace; font-size:.72rem; color:var(--muted)}
+.ctag{font-family:"IBM Plex Mono",monospace; font-size:.68rem; letter-spacing:.08em;
+      color:var(--heard); border:1px solid var(--hair); padding:.05rem .38rem; border-radius:2px}
+.ctag.b{color:var(--seen)}
+.ctime{font-family:"IBM Plex Mono",monospace; font-size:.7rem; color:var(--muted);
+       font-variant-numeric:tabular-nums}
+.clines{display:flex; flex-direction:column; gap:.2rem}
+p.ln{margin:0; font-size:1.06rem; color:var(--ink); font-weight:500}
+p.ln::before{content:"「"; color:var(--muted); font-weight:400}
+p.ln::after{content:"」"; color:var(--muted); font-weight:400}
+.beat{font-size:.8rem; color:var(--heard); font-family:"IBM Plex Mono",monospace; margin-top:.25rem}
+
+/* 훅 두 벌 */
+.hooks{display:grid; gap:.9rem; grid-template-columns:1fr; margin-top:.8rem}
+@media(min-width:44rem){.hooks{grid-template-columns:1fr 1fr}}
+.hook{border:1px solid var(--hair); border-radius:3px; padding:1rem 1.1rem; background:var(--surface)}
+.hook.kept{border-color:var(--heard)}
+.hook .st{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.14em;
+          text-transform:uppercase; margin-bottom:.5rem; display:block}
+.hook.kept .st{color:var(--heard)} .hook.cut .st{color:var(--muted)}
+.hook .why{font-size:.88rem; color:var(--ink2); margin:.6rem 0 0}
+
+.tblwrap{overflow-x:auto; margin:.7rem 0 0}
+table{border-collapse:collapse; width:100%; font-size:.92rem; min-width:30rem}
+th,td{text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--hair); vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.1em;
+   text-transform:uppercase; color:var(--muted); font-weight:500}
+td.q{color:var(--muted); white-space:nowrap; font-family:"IBM Plex Mono",monospace; font-size:.74rem}
+td.n{font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; white-space:nowrap}
+
+/* 심판 소견 */
+.ref{border:1px solid var(--hair); border-left-width:3px; border-radius:0 3px 3px 0;
+     background:var(--surface); padding:1rem 1.15rem; margin-top:.8rem}
+.ref.pass{border-left-color:var(--free)}
+.ref.risk{border-left-color:var(--pay)}
+.ref.fun{border-left-color:var(--heard)}
+.ref .st{font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.14em;
+         text-transform:uppercase; display:block; margin-bottom:.4rem}
+.ref.pass .st{color:var(--free)} .ref.risk .st{color:var(--pay)} .ref.fun .st{color:var(--heard)}
+.ref p{margin:0; font-size:.95rem; color:var(--ink2)}
+.ref p b{color:var(--ink)}
+
+/* 연구 판 미리보기 */
+.board{border:1px solid var(--hair); border-radius:3px; background:var(--surface); padding:1.2rem 1.3rem}
+.board .bq{font-family:"Gowun Batang",serif; font-size:1.18rem; font-weight:700; margin:0 0 .9rem;
+           white-space:pre-line; line-height:1.4}
+.tiles{display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem}
+.tile{border:1px solid var(--hair); border-radius:3px; padding:.5rem .75rem; background:var(--sunk)}
+.tile .v{font-family:"IBM Plex Mono",monospace; font-size:1.02rem; font-weight:500; color:var(--heard);
+         display:block; font-variant-numeric:tabular-nums}
+.tile .l{font-size:.76rem; color:var(--muted)}
+ol.steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.45rem}
+ol.steps li{display:flex; gap:.7rem; align-items:baseline; font-size:.98rem; color:var(--ink2)}
+ol.steps li.hi{color:var(--ink); font-weight:500}
+.stag{font-family:"IBM Plex Mono",monospace; font-size:.7rem; color:var(--seen);
+      border:1px solid var(--hair); border-radius:2px; padding:.05rem .4rem; flex:none; min-width:4.2rem;
+      text-align:center}
+ol.steps li.hi .stag{color:var(--heard); border-color:var(--heard)}
+.src{font-size:.76rem; color:var(--muted); margin-top:.9rem; white-space:pre-line; line-height:1.55}
+
+ul.plain{margin:.3rem 0 0; padding-left:1.15rem; color:var(--ink2)}
+ul.plain li{margin-bottom:.4rem}
+ul.plain li b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="lab">승인 게이트 ①-A · 대본</span>
+  <h1>"토리는 벌써 쓴대"</h1>
+  <p class="sub"><b>사장님이 다시 쓰신 판</b>이에요 (2026-09-02 13:50). 자막 9줄을 그대로 넣고,
+     같이 주신 장면 지시대로 <b>컷0·1 을 «엄마 말을 엿듣는 밀리»</b>로 무대를 갈랐습니다.</p>
+  <div class="facts">
+    <span class="chip on">F1 거울 재현</span>
+    <span class="chip">화자 = 아이</span>
+    <span class="chip">화풍 3D</span>
+    <span class="chip">9컷 · 22.4초</span>
+    <span class="chip">pov-scene</span>
+    <span class="chip free">계약 통과 ✓</span>
+    <span class="chip" style="border-color:var(--pay);color:var(--pay)">판정 1건 대기</span>
+    <span class="chip free">여기까지 0원</span>
+  </div>
+</header>
+
+<section>
+  <span class="lab">① 시청자가 받는 전부</span>
+  <h2>자막 전문</h2>
+  <p>소리를 끄고 이 줄들만 이어 읽으면 그게 이 편이에요.</p>
+  <ol class="subs">
+    <li class="cut"><div class="cmeta"><span class="cn">컷 0</span><span class="ctag">훅</span><span class="ctime">1.5s</span></div>
+      <div class="clines"><p class="ln">토리는 벌써 이름도 쓴다고?</p></div>
+      <div class="beat">복도 · 문틈 옆 벽에 붙어 선 밀리. <b>엄마는 화면에 없다</b> — 목소리만 넘어온다</div></li>
+    <li class="cut"><div class="cmeta"><span class="cn">컷 1</span><span class="ctag">약속</span><span class="ctime">1.5s</span><span class="cn">· 거울</span></div>
+      <div class="clines"><p class="ln">엄마가 하는 말을 엿들었어</p></div>
+      <div class="beat">문틈 너머 거실에 통화 중인 엄마의 <b>뒷모습</b>. 돌아보지 않는다 — 고치지 않는 게 규칙이다</div></li>
+    <li class="cut"><div class="cmeta"><span class="cn">컷 2</span><span class="ctag">본문</span><span class="ctime">1.8s</span></div>
+      <div class="clines"><p class="ln">내 그림엔 이름이 없어</p></div>
+      <div class="beat">여기서부터 그림 그리는 화면. 종이와 손만 나온다(얼굴 없음)</div></li>
+    <li class="cut"><div class="cmeta"><span class="cn">컷 3</span><span class="ctag">본문</span><span class="ctime">1.7s</span></div>
+      <div class="clines"><p class="ln">토리는 되는데 나만 안 되는구나</p></div>
+      <div class="beat">비교</div></li>
+    <li class="cut key"><div class="cmeta"><span class="cn">컷 4</span><span class="ctag">본문</span><span class="ctime">1.5s</span><span class="cn">· 페이오프</span></div>
+      <div class="clines"><p class="ln">나는 못 하는 앤가 봐, 창피해</p></div>
+      <div class="beat">정의 — 크레용을 내려놓는다</div></li>
+    <li class="cut rc"><div class="cmeta"><span class="cn">컷 5</span><span class="ctag b">연구 1/3</span><span class="ctime">3.5s</span></div>
+      <div class="clines"><p class="ln">"누구는 잘한다"는 비교, 과연 효과가 있을까요?</p><p class="ln">부모와 아이의 입장을 조사한 연구가 있어요</p></div></li>
+    <li class="cut rc"><div class="cmeta"><span class="cn">컷 6</span><span class="ctag b">연구 2/3</span><span class="ctime">3.4s</span></div>
+      <div class="clines"><p class="ln">부모들은 더 노력할 거라 기대했지만,</p><p class="ln">아이들은 실제로 의욕과 자신감을 잃었어요</p></div></li>
+    <li class="cut rc"><div class="cmeta"><span class="cn">컷 7</span><span class="ctag b">연구 3/3</span><span class="ctime">3.3s</span></div>
+      <div class="clines"><p class="ln">비교는 아이를 움직이게 하지 않고</p><p class="ln">잘해보고 싶은 마음을 꺾어버려요</p></div></li>
+    <li class="cut key"><div class="cmeta"><span class="cn">컷 8</span><span class="ctag">착지</span><span class="ctime">1.7s</span></div>
+      <div class="clines"><p class="ln">엄마는 모르겠지만, 난 이제 그리기 싫어졌어요</p></div>
+      <div class="beat">같은 집에 있는데 서로 모른다 — 엄마는 아직 통화 중이고 멀리 뒷모습만 보인다</div></li>
+    <li class="cut"><div class="cmeta"><span class="cn">CTA</span><span class="ctag">R3</span><span class="ctime">2.5s</span></div>
+      <div class="clines"><p class="ln">내일은 또 다른 걸 물어봐요</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <span class="lab">② 훅 두 벌</span>
+  <h2>고른 쪽과 버린 쪽</h2>
+  <div class="hooks">
+    <div class="hook kept"><span class="st">고름 · 사장님 판</span>
+      <p class="ln" style="font-size:1.1rem">토리는 벌써 이름도 쓴다고?</p>
+      <p class="why">「벌써」가 들어가면서 <b>비교의 시간축</b>이 한 낱말에 실렸어요.
+        그리고 이건 <b>엄마가 한 말</b>이라 아이가 그걸 되뇌는 구조가 됩니다 —
+        훅에서 이미 «엿듣기»가 서요.</p></div>
+    <div class="hook cut"><span class="st">버림</span>
+      <p class="ln" style="font-size:1.1rem">엄마가 또 토리 얘길 했어</p>
+      <p class="why">「또」로 열면 아이가 <b>이미 판단을 내린 상태</b>로 시작해요.
+        번역 과정이 시작 전에 끝나 있어서, 이 편이 팔려는 걸 못 봅니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <span class="lab">③ 내용 3문</span>
+  <h2>이 편을 볼 이유</h2>
+  <div class="tblwrap"><table>
+    <tbody>
+      <tr><td class="q">Q1 새로 아는 것</td><td>비교는 <b>부모 눈에만 «효과»로 보이고</b>, 아이 쪽에서 재면 반대로 나왔어요</td></tr>
+      <tr><td class="q">Q2 몇 번 컷에</td><td>컷 6 (연구 구간). 🔴 장면 쪽에는 <b>없습니다</b> — 장면은 «어떻게 들리는지»를 보여주고, «부모 쪽과 아이 쪽이 갈렸다»는 연구가 집니다</td></tr>
+      <tr><td class="q">Q3 왜 보내나</td><td><b>거울</b>이에요. 컷1 의 한마디는 대부분의 집에서 이번 주에 나온 말입니다</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <span class="lab">④ 심판 소견</span>
+  <h2>제가 보기에 걸리는 것</h2>
+  <div class="ref pass"><span class="st">통과 · 누구나 테스트</span>
+    <p>«○○는 벌써 ~하는데»는 4~8세 부모 전부를 부릅니다. 고유명 없이도 성립해요.</p></div>
+  <div class="ref pass"><span class="st">해소됨 · 착지</span>
+    <p>앞판의 「나는 이제 안 그려」가 <b>「엄마는 모르겠지만, 난 이제 그리기 싫어졌어요」</b>로 바뀌면서
+       착지가 «닫힘»에서 <b>«엄마가 못 보는 자리»</b>로 옮겨갔어요. 죄책감이 아니라
+       «내가 못 본 게 있구나»로 착지합니다 — 제가 걸린다고 했던 자리가 풀렸습니다.</p></div>
+  <div class="ref pass"><span class="st">더 좋아진 것 · 엿듣기</span>
+    <p>비교를 <b>아이한테 직접 하지 않고 «남한테 하는 말»로 옮기신 게</b> 이 편을 세게 만듭니다.
+       엄마는 아이를 야단친 적이 없어요 — 그래서 부모가 방어하지 않고 볼 수 있고,
+       «나도 저런 말 한 적 있다»가 훨씬 넓게 걸립니다. 엄마 얼굴이 한 번도 안 나오는 것도 같은 방향이고요.</p></div>
+  <div class="ref risk"><span class="st">🔴 판정 필요 · 연구 컷이 인과로 말한다</span>
+    <p>컷6 「아이들은 <b>실제로 의욕과 자신감을 잃었어요</b>」 · 컷7 「비교는 아이를 움직이게 하지 않고
+       <b>마음을 꺾어버려요</b>」 — 둘 다 <b>원인 → 결과</b> 문장이에요.
+       그런데 원 연구는 <b>상관 연구</b>라 «비교가 그렇게 만들었다»를 시험하지 않았습니다.
+       잰 건 «부모 쪽 답과 아이 쪽 답이 반대였다»까지고요. 「자신감」도 이 연구가 잰 항목이 아니에요.
+       <br><br>이건 <b>절대룰 7(팩트 추측 금지)</b>과 부딪히는 자리라 제가 임의로 못 고칩니다.
+       세 가지 길이 있어요 — <b>아래 ⑦에 정리했습니다.</b></p></div>
+  <div class="ref risk"><span class="st">남아 있음 · 사건이 작다</span>
+    <p>손이 멈추고, 종이를 당기고, 크레용을 내려놓습니다. 5초 클립으로 굽기엔 움직임이 작아서
+       «정지처럼 보이는» 컷이 나올 위험이 있어요. 다만 컷0·1 이 <b>«문틈 옆에서 고개를 기울인다»</b>로
+       바뀌면서 앞 두 컷의 움직임은 오히려 또렷해졌습니다.</p></div>
+  <div class="ref fun"><span class="st">규칙 밖 · 좋은 것</span>
+    <p>컷8 이 <b>같은 집에 있는데 서로 안 보는 그림</b>이에요. 엄마는 아직 통화 중이고,
+       아이는 등을 돌리고 앉아 있습니다. 이 편에서 제일 좋은 컷이 될 수 있어요.</p></div>
+</section>
+
+<section>
+  <span class="lab">⑤ 연구 판</span>
+  <h2>화면에 뜨는 판 — 쉬운 말 규칙 첫 적용</h2>
+  <p>오늘 정하신 «연구는 쉬운 말로»가 <b>기계 규칙(S73)</b>이 됐어요.
+     «숙달동기» → 「해보려는 마음」, «자기개념» → 「나를 어떻게 보는지」로 풀었습니다.
+     영어·통계 표기는 화면에서 빠지고 <b>출처 줄로만</b> 갑니다.</p>
+  <div class="board">
+    <p class="bq">남과 견주는 말은
+아이한테 어떻게 닿을까요</p>
+    <div class="tiles">
+      <div class="tile"><span class="v">194명</span><span class="l">물어본 부모</span></div>
+      <div class="tile"><span class="v">102명</span><span class="l">물어본 아이</span></div>
+      <div class="tile"><span class="v">평균 5세</span><span class="l">아이 나이</span></div>
+    </div>
+    <ol class="steps">
+      <li><span class="stag">부모 쪽</span>더 열심히 하게 됐대요</li>
+      <li><span class="stag">아이 쪽</span>해보려는 마음이 줄었대요</li>
+      <li class="hi"><span class="stag">갈린 자리</span>나를 어떻게 보는지</li>
+    </ol>
+    <p class="src">Zhang Y, Yan N. 「Comparing upward…」 Journal of Experimental Child Psychology 247, 2024, 106048
+부모 194명 · 아이 102명(평균 5.1세) · 중국 표본 · 상관 연구(인과 아님)</p>
+  </div>
+  <div class="note"><b>절대룰 7 주의.</b> 이건 <b>상관 연구</b>라 «비교가 아이 의욕을 떨어뜨린다»(인과)로는
+     못 씁니다. 화면이 말하는 건 «부모 쪽 눈금과 아이 쪽 눈금이 반대였다»까지예요.</div>
+</section>
+
+<section>
+  <span class="lab">⑥ 승인하면 잠기는 것</span>
+  <h2>그림에 영향 가는 확정 표</h2>
+  <p>여기서 바꾸면 0원이고, <b>그림을 구운 뒤에 바꾸면 다시 삽니다.</b>
+     반려 34건 중 12건(35%)이 «대본이 그림 뒤에 바뀐 것»이었어요.</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>확정할 것</th><th>지금 값</th><th>왜 그림에 영향 가나</th></tr></thead>
+    <tbody>
+      <tr><td>컷 수</td><td class="n">9컷 (+CTA)</td><td>컷 하나 = 그림 2장 + 클립 1개</td></tr>
+      <tr><td>컷 길이</td><td class="n">1.5~3.5초</td><td>길이가 바뀌면 클립 구간이 바뀝니다</td></tr>
+      <tr><td>화풍</td><td class="n">3D</td><td>캐릭터 시트가 바뀌면 전 컷을 다시 굽습니다</td></tr>
+      <tr><td>무대</td><td><b>둘</b> — 복도 문틈(컷0·1) · 거실 탁자(컷2~)</td><td>복도가 거실보다 어둡습니다 — 그게 «엿듣는»의 그림이에요</td></tr>
+      <tr><td>커버</td><td class="n">0.4초</td><td>영상 첫 프레임에 들어갑니다</td></tr>
+      <tr><td>등장</td><td>밀리 · 엄마(<b>얼굴 한 번도 안 나옴</b>) · 토리 <b>안 나옴</b></td><td>엄마는 통화 중 뒷모습만, 토리는 통화 속 말로만 — 둘 다 이 편의 장치예요</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>승인 뒤 비용 예고.</b> 장면 그림 ≈21장(컷 6개 × 2장 × 재생성 1.8배) ·
+     Kling 클립 견적 <b>31.5크레딧</b>(실청구 ≈27.0) · CTA 은행에 <code>R3-3d</code> 가 없어 1장 추가.
+     연구 컷 3개는 <b>클립을 안 굽습니다</b>(판이 화면을 덮어서요).</div>
+  <div class="note h"><b>목소리는 사장님이 녹음하세요</b>(ADR-0158). 승인 주시면 «읽을 줄» 목록을 뽑아 드릴게요 —
+     녹음이 들어오면 컷 길이가 목소리에 맞춰 다시 계산됩니다.</div>
+</section>
+
+<section>
+  <span class="lab">⑦ 다음 일</span>
+  <h2>정하실 것 하나, 그리고 다음 일</h2>
+  <div class="note"><b>🔴 정하실 것 하나 — 연구 컷 6·7 문안</b><br>
+     ㉮ <b>그대로 갑니다.</b> 세게 읽히고 사장님 원고입니다. 대신 절대룰 7 을 이 편에서 한 번 넘는 게 되고,
+        기록으로 남깁니다(넘은 규칙 · 장점 · 되돌리기).<br>
+     ㉯ <b>두 낱말만 고칩니다.</b> 「실제로 의욕과 자신감을 잃었어요」 → 「<b>아이들 쪽 답은 반대였어요</b>」,
+        「마음을 꺾어버려요」 → 「<b>마음이 줄어 있었어요</b>」. 리듬은 그대로 두고 인과만 뺍니다.<br>
+     ㉰ <b>근거를 바꿉니다.</b> 인과를 말할 수 있는 연구를 다시 찾습니다 — 시간이 더 듭니다.</div>
+  <ul class="plain">
+    <li><b>워딩</b> — 교정 책상에서 칸을 고치세요. 고치는 즉시 대본 전문이 다시 조립됩니다</li>
+    <li><b>구조</b>(컷 수·순서·착지) — 이 페이지에 대고 말씀해 주세요. 컷 번호는 9개 그대로 유지 중입니다</li>
+    <li>그다음이 <b>게이트 ①-B</b> — 스토리보드 판 + 연기 지시. 거기까지도 0원입니다</li>
+  </ul>
+</section>
+
+</div>

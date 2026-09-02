@@ -1,5 +1,5 @@
 ---
-adr: 0048
+adr: 0056
 status: accepted
 date: 2026-08-24
 topic: reel

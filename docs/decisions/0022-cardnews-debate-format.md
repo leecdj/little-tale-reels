@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-18
 topic: cardnews
 supersedes:
-superseded-by:
+superseded-by: 0087 (§4 «우리 답은 첫 댓글» 조항만)
 ---
 
 # ADR-0022: 카드뉴스를 「정답 배달」에서 「토론 촉발」로 — 갈림길 착지 + 우리 답은 첫 댓글
@@ -82,6 +82,11 @@ superseded-by:
 - **29** — R7이면 `comment.txt`(첫 댓글)가 있어야 하고 거기에 우리 답이 있어야 한다.
 
 ### 4. 우리 답은 숨기지 않는다 — **첫 댓글에 우리가 먼저 단다**
+
+> 🔴 이 조항은 [ADR-0087](0087-first-comment-abolished-caption-carries-it.md)이 갈음했다 —
+> **첫 댓글을 쓰지 않는다. `comment.txt` 가 없는 것이 정상이다**(셋째 표본이 카드뉴스라
+> 릴스 한정이 아니다). fork 착지·갈림 지수·규칙 27/28 은 그대로 산다. «우리 답»의 새 자리는
+> [ADR-0152](0152-cardnews-track-paused.md) §4 — 트랙 중단으로 **보류**, 재개 시 결정한다.
 
 8장 본문은 A/B를 동등하게 세우고 판정하지 않는다. 그리고 게시 직후 **첫 댓글에 우리 답을
 우리가 단다**(`comment.txt`). 첫 댓글은 이미 해시태그 자리로 쓰고 있다(ADR-0014) — 거기에

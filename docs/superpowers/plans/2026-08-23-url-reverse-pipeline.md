@@ -79,7 +79,7 @@ superseded-by:
 
 ## Context
 
-[ADR-0012](0012-benchmark-boundary.md) §4 와 [LESSONS K10](../LESSONS.md) 은 «인스타·틱톡
+[ADR-0012](../../decisions/0012-benchmark-boundary.md) §4 와 [LESSONS K10](../../LESSONS.md) 은 «인스타·틱톡
 자동 크롤링·링크 열람»을 통째로 금지했다. 그 결과 벤치마크 URL 은 `QUEUE.md` 에 쌓이기만
 하고, 사람이 화면녹화·캡처를 넣어야 분석이 시작됐다. 실제로 2026-08-23 기준
 `QUEUE.md` 에 3건이 «캡처 대기» 상태로 남아 있었고 아무도 캡처를 넣지 않았다.
@@ -108,7 +108,7 @@ GDPR·국내법은 별개다. 이 결정은 법률 자문이 아니라 **사업 
    전부 이 결정 밖이다. 위 판례가 덮지 않는 영역이고 노출이 한 단계 뛴다.
 3. **댓글 «본문»은 취득하지 않는다.** 로그아웃으로 못 받기도 하지만, 받을 수 있게 되어도
    담지 않는다. 반응은 좋아요·댓글 «수»와 참여율로만 판정한다.
-4. **[ADR-0012](0012-benchmark-boundary.md) §2(문장·이미지·클립 원문 복제 금지)는 그대로
+4. **[ADR-0012](../../decisions/0012-benchmark-boundary.md) §2(문장·이미지·클립 원문 복제 금지)는 그대로
    산다.** 이 결정은 §4(취득)만 갈음한다. 받아온 파일은 **분석 입력이지 재배포 자산이
    아니다** — 산출물에 원문 프레임·문장을 싣지 않는다.
 5. `CLAUDE.md` 절대룰 4 의 마지막 문장과 `LESSONS.md` K10 을 위에 맞춰 개정한다.
@@ -143,14 +143,14 @@ GDPR·국내법은 별개다. 이 결정은 법률 자문이 아니라 **사업 
 찾을 것 (절대룰 4의 마지막 문장):
 
 ```
-   인스타/틱톡 자동 크롤링은 계속 안 한다(ToS·반자동 큐레이션). ([ADR-0012](docs/decisions/0012-benchmark-boundary.md))
+   인스타/틱톡 자동 크롤링은 계속 안 한다(ToS·반자동 큐레이션). ([ADR-0012](../../decisions/0012-benchmark-boundary.md))
 ```
 
 바꿀 것:
 
 ```
    **공개·로그아웃 자동 취득은 한다. 로그인 스크래핑·가짜 계정은 안 한다**
-   ([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](docs/decisions/0012-benchmark-boundary.md) §4 를 갈음).
+   ([ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](../../decisions/0012-benchmark-boundary.md) §4 를 갈음).
 ```
 
 - [ ] **Step 3: `CLAUDE.md` 자동화 경계를 고친다**
@@ -166,7 +166,7 @@ GDPR·국내법은 별개다. 이 결정은 법률 자문이 아니라 **사업 
 
 ```
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
-  → 인스타 **공개·로그아웃** 취득은 이제 자동이다([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md)).
+  → 인스타 **공개·로그아웃** 취득은 이제 자동이다([ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md)).
     로그인·쿠키·가짜 계정은 여전히 금지고, 댓글 «본문»도 안 받는다(수치만).
 ```
 
@@ -181,7 +181,7 @@ GDPR·국내법은 별개다. 이 결정은 법률 자문이 아니라 **사업 
 바꿀 것:
 
 ```
-| K10 | **인스타 로그인 스크래핑·쿠키 주입·가짜 계정** | 2026-08-01 · 2026-08-23 개정 | 공개·로그아웃 취득은 열렸다([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)). 로그인 영역은 판례가 안 덮고 계정 제재 경로가 직접적이라 계속 금지 | [ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2 |
+| K10 | **인스타 로그인 스크래핑·쿠키 주입·가짜 계정** | 2026-08-01 · 2026-08-23 개정 | 공개·로그아웃 취득은 열렸다([ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md)). 로그인 영역은 판례가 안 덮고 계정 제재 경로가 직접적이라 계속 금지 | [ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md) §2 |
 ```
 
 - [ ] **Step 5: `scripts/analyze-reel.sh` 헤더 주석을 고친다**
@@ -420,7 +420,7 @@ Expected: FAIL — `python3: can't open file '.../scripts/ref-meta.py'` 로 전 
     yt-dlp --dump-single-json <url> | python3 scripts/ref-meta.py > meta.json
     python3 scripts/ref-meta.py --fetched 2026-08-23 < ytdlp.json
 
-🔴 댓글 «본문»은 담지 않는다 ([ADR-0045](../docs/decisions/0045-public-logged-out-fetch-allowed.md) §3).
+🔴 댓글 «본문»은 담지 않는다 ([ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md) §3).
    로그아웃으로 못 받기도 하지만, 받을 수 있게 되어도 안 담기로 정했다 — 수치만 쓴다.
 
 🔴 취득에서 떼어낸 이유: 네트워크가 붙은 코드는 검증이 안 된다. 여기는 dict 하나를
@@ -1415,7 +1415,7 @@ git commit -m "대사를 읽으려고 자막 프레임을 일정 간격으로 �
 
 > URL 한 줄을 칸에 넣으면 파이프라인이 받는다. **칸은 «입력이 뭐냐»가 아니라 «뭘 만들래»다** —
 > 캐러셀 URL 을 릴스 칸에 넣으면 장 순서를 컷으로 편다.
-> 취득은 공개·로그아웃 자동이다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)).
+> 취득은 공개·로그아웃 자동이다 ([ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md)).
 > 사람이 하는 건 **URL 붙여넣기**와 **대본 승인** 둘뿐이다.
 
 ## 릴스 칸 — 여기 넣으면 릴스가 나온다
@@ -1448,9 +1448,9 @@ git commit -m "대사를 읽으려고 자막 프레임을 일정 간격으로 �
 
 ## 하지 않는 것
 
-- 로그인·쿠키·가짜 계정으로 받지 않는다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2)
+- 로그인·쿠키·가짜 계정으로 받지 않는다 ([ADR-0045](../../decisions/0045-public-logged-out-fetch-allowed.md) §2)
 - 댓글 «본문»을 받지 않는다 — 좋아요·댓글수·참여율만 쓴다
-- 받아온 문장·이미지·클립을 산출물에 쓰지 않는다 ([ADR-0012](decisions/0012-benchmark-boundary.md) §2)
+- 받아온 문장·이미지·클립을 산출물에 쓰지 않는다 ([ADR-0012](../../decisions/0012-benchmark-boundary.md) §2)
 ```
 
 - [ ] **Step 2: `CLAUDE.md` 트리거에 한 줄 넣는다**

@@ -54,6 +54,22 @@ PLANF="$DIR/clips/.clip-plan.json"
 NS=$("$PY" -c "import json,sys
 print(' '.join(str(c['n']) for c in json.load(open(sys.argv[1]))['cuts']))" "$PLANF")
 [ -n "$NS" ] || { echo "❌ 계획에 장면 컷이 하나도 없습니다: $PLANF" >&2; exit 1; }
+# 🔴 **모순 관문 — 크레딧 태우기 전** (2026-09-02 신설 · ADR-0196).
+#    클립 프롬프트는 «잠금 문장 + 감독 노트» 두 층이라 서로 부정하는 조합이 나온다.
+#    그러면 Kling 이 **사유 없이** failed 를 준다 — 로그로는 원인이 안 나온다.
+#    실측: 5c 세션 같은 컷 4연속 실패 · ce 세션 2연속 실패(원인은 `_frag` 오판정).
+#    재고 11편에 돌려 **2편에서 진짜 모순**을 잡았다(둘 다 «나간다» vs 들고남 금지).
+#    🔴 `check-prompts.py` 를 `gen-scenes.sh` 안에 묶은 것과 같은 배선이다 —
+#       「굽기 전에 읽어라」를 지시로 두면 안 읽는다.
+#    🔴 `--cost`(견적만)는 안 막는다 — 태우지 않는 명령까지 막으면 사람이 관문을 끄고 돈다.
+if [ "${LT_SKIP_CLIP_GATE:-0}" != "1" ] && [ "$COST" = 0 ]; then
+  if ! "$PY" "$ROOT/scripts/check-clip-prompts.py" "$DIR" ${ONLY:+--cut "$ONLY"}; then
+    echo "   🔴 굽지 않았습니다 — 위 모순을 먼저 고치세요." >&2
+    echo "      (정말 넘겨야 하면 LT_SKIP_CLIP_GATE=1 ./scripts/gen-clips.sh …)" >&2
+    exit 1
+  fi
+fi
+
 for n in $NS; do
   [ -z "$ONLY" ] || [ "$ONLY" = "$n" ] || continue
   OUT="$DIR/clips/cut$n.raw.mp4"
@@ -62,18 +78,30 @@ for n in $NS; do
 p=json.load(open(sys.argv[1])); n=int(sys.argv[2])
 print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
   A="$DIR/scenes/cut$n-a.png"; B="$DIR/scenes/cut$n.png"
-  [ -f "$A" ] || { echo "❌ 시작 그림 없음: $A" >&2; exit 1; }
   [ -f "$B" ] || { echo "❌ 끝 그림 없음: $B" >&2; exit 1; }
+  # 🔴 **시작 그림은 없어도 굽는다** (2026-09-02 사용자 확정).
+  #    전에는 없으면 하드 실패였다. 그런데 시작 그림이 «끝과 다른 방·다른 옷»으로 나와
+  #    두 번 연속 실패하는 컷이 나온다(삽질 방지 ②). 그때 선택지는 셋인데
+  #    — 또 굽기 / 컷 삭제 / 그대로 수용 — **넷째가 있었다: 끝 그림 하나로 굽기.**
+  #    Kling 은 `--start-image` 없이도 굽는다. 잃는 것은 «방향 통제»다:
+  #    시작을 안 주면 모델이 도입 자세를 스스로 정하므로 되감기·역방향이 날 수 있다.
+  #    👉 그래서 **조용히 넘어가지 않는다** — 무엇을 잃는지 매번 찍는다.
+  START_ARGS=(--start-image "$A")
+  if [ ! -f "$A" ]; then
+    START_ARGS=()
+    echo "  ⚠️  컷$n 시작 그림 없음 — 끝 그림 하나로 굽습니다(그림값 0원)." >&2
+    echo "     잃는 것: 동작 «방향» 통제. 되감기·역방향이 나오면 필름스트립으로 잘라 쓰세요(0원)." >&2
+  fi
   P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
   [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py)" >&2; exit 1; }
   if [ "$COST" = 1 ]; then
     printf "  컷%-2s (%s초) 견적: " "$n" "$SEC"
-    "$HF" generate cost kling3_0 --prompt "$P" --start-image "$A" --end-image "$B" \
+    "$HF" generate cost kling3_0 --prompt "$P" "${START_ARGS[@]}" --end-image "$B" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off 2>&1 | tail -1
     continue
   fi
   echo "▶ 컷$n 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
-  RES=$("$HF" generate create kling3_0 --prompt "$P" --start-image "$A" --end-image "$B" \
+  RES=$("$HF" generate create kling3_0 --prompt "$P" "${START_ARGS[@]}" --end-image "$B" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off \
         --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
     echo "❌ 컷$n 생성 실패"; echo "$RES" | tail -20; exit 1; }

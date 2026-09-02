@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-02",
+  "keywords": [
+    "말안듣는아",
+    "가지이유",
+    "부모님들",
+    "아이발달",
+    "유아훈육",
+    "훈육고민"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 144,
+    "fields": 17798,
+    "kept": 23,
+    "dropped": {
+      "context": 3233,
+      "ad": 3,
+      "age": 216,
+      "closed": 2535,
+      "clinical": 164,
+      "length": 8801,
+      "notq": 2441,
+      "norelevance": 195
+    }
+  },
+  "collected": false,
+  "candidates": [
+    {
+      "text": "훈육, 다들 어디까지가 적당하다고 보세요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 8,
+      "why": [
+        "시점·정도+3",
+        "또래비교+2",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "떼쓰는 아이 훈육 어떻게 하세요 ?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰기-무시.json",
+      "score": 7,
+      "why": [
+        "열린형+3",
+        "cafe+2",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "훈육 어디까지가 맞는 걸까요",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이들 훈육 어디까지하세요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "훈육을 어디까지 해야 할까요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "채굴 후보가 전부 «아이마음»(브랜드 낱말)에만 걸린 무관한 글이다 — 소아정신과 상호·단어 연상·지역 프로젝트. 키워드가 제목·슬러그에서 파생되며 이 편의 주제어(훈육·여러 번 말해도·지시)가 안 들어갔다. 코퍼스에 5세 훈육·고집 센 아이 글은 있으나 이 키워드로는 안 닿는다.",
+    "line": "부모님들은 안 들을 때 뭐라고 다시 말해 주세요?"
+  }
+}

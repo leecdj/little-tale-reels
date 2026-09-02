@@ -1133,7 +1133,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 `:36` 자리에 넣을 문단:
 
 ```markdown
-- 🔴 **갈림을 우리가 만들지 않는다** (2026-08-31 · [ADR-0144](decisions/0144-caption-question-from-mom-cafe.md)).
+- 🔴 **갈림을 우리가 만들지 않는다** (2026-08-31 · [ADR-0144](../../decisions/0144-caption-question-from-mom-cafe.md)).
   옛 규격은 두 갈래였다 —「그냥 또 읽어주시나요, 짚어가며 가르치시나요?」. 부모가 고를 수는
   있어도 **자기 말을 꺼낼 자리가 좁다.** 이제는 맘카페에서 **이미 갈리고 있는** 질문 하나로 닫는다.
   근거는 `caption-question.json` 에 남고 `check-comment.py` 가 본다(Q1·Q3).
@@ -1151,7 +1151,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 §8 배선 표에 두 줄 더한다:
 
 ```markdown
-| **착지 질문의 근거** | [ADR-0144](decisions/0144-caption-question-from-mom-cafe.md) — 후보는 `scripts/mine-questions.py`, 계약은 `output/drafts/{slug}/caption-question.json`, 검사는 `check-comment.py` Q1~Q3 |
+| **착지 질문의 근거** | [ADR-0144](../../decisions/0144-caption-question-from-mom-cafe.md) — 후보는 `scripts/mine-questions.py`, 계약은 `output/drafts/{slug}/caption-question.json`, 검사는 `check-comment.py` Q1~Q3 |
 | 원천 코퍼스 | `data/naver/` (지식iN·맘카페·블로그 · `collect-naver.sh` 가 모은다) — 🔴 gitignore 라 워크트리엔 없다. 채굴기가 `--git-common-dir` 로 본 체크아웃을 읽는다 |
 ```
 

@@ -3,7 +3,7 @@ adr: 0054
 status: accepted
 date: 2026-08-25
 topic: reel
-supersedes:
+supersedes: 0047 (§4 단일 속도만)
 superseded-by:
 ---
 

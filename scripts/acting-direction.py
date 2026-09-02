@@ -16,6 +16,12 @@
   대본에 이미 있는 필드에서 기계적으로 파생한다. 규칙은 `brand/acting-map.json` 에 있고
   **위에서부터 처음 맞는 것 하나**를 쓴다(겹칠 때 무엇이 이기는지가 파일 순서로 보인다).
 
+🔴 **맵은 대본의 언어를 따른다** (2026-08-31 · 계획 T11). `meta.lang="en"` 이면
+  `brand/acting-map.en.json` 이다 — 한국어 스타일 프롬프트를 영어 TTS 에 주면 톤이 안
+  붙기 때문이다. 영문 맵은 **언어에 달린 키만**(base·personas·voices·speeds·pitches)
+  들고 나머지는 `_extends` 로 한국어 맵에서 상속한다(사본을 만들면 갈린다 · §5).
+  갈림길은 `load_map_for()` 하나이고, 언어 판정은 `_locale_loader` 하나다.
+
 조건 어휘:
   format  대본 형식 (F1·F2·F3)      seg     구간 (H·P·B)
   emotion 컷 감정 (문자열 또는 배열)  reveal  폭로 컷
@@ -35,7 +41,17 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAP = os.path.join(ROOT, "brand", "acting-map.json")
+# 🔴 이름이 `_locale` 이 아니라 `_locale_loader` 인 이유는 그 파일 머리 주석에 있다
+#    (CPython 빌트인 C 모듈과 이름이 겹치면 sys.path 를 앞에 꽂아도 절대 안 실린다).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _locale_loader as _locale  # noqa: E402
+
+BRAND = os.path.join(ROOT, "brand")
+# 🔴 **언어별 연기맵** (계획 T11 · 2026-08-31). 한국어 스타일 프롬프트를 영어 TTS 에
+#    주면 톤이 안 붙는다 — 연기 지시는 «말하는 언어»로 써야 한다. 언어 판정은
+#    `_locale_loader` 하나다(`meta.lang`). 여기서 두 번째 판정 축을 만들지 않는다.
+MAPS = {"ko": "acting-map.json", "en": "acting-map.en.json"}
+MAP = os.path.join(BRAND, MAPS["ko"])
 CARD_MAP = os.path.join(ROOT, "brand", "card-map.json")
 
 # 🔴 고정 캐스팅 — 배우는 이 셋뿐이다 (brand/assets/character/README.md 가 정본).
@@ -56,6 +72,42 @@ def subject(d):
     return cast if cast in ("엄마", "아빠") else "엄마"
 
 
+# 🔴 «없다»를 «있다»로 읽던 자리 (2026-09-02 신설 · 2026-09-02-비교당할때 실측).
+#    `people()` 은 `scene`+`motion` 에서 배우 **이름이 나오나**만 봤다. 그런데 장면 지시에는
+#    **배제**를 쓰는 자리가 있다 — 「🔴 이 컷에는 밀리 혼자만 있다 — **엄마도** … 화면
+#    어디에도 **없다**」. 이름이 있으므로 «엄마 있음»으로 세어졌고, 그 결과
+#      ① `props_block` 의 «그 컷에 안 나오는 배우 문장 빼기» 필터가 **엄마를 안 뺐다**
+#      ② CAST 블록이 엄마 서명을 붙였다
+#    → 컷4 를 두 번 구웠는데 **두 번 다 엄마가 들어왔다.** 대본에 「엄마 없음」을 더 세게
+#    쓸수록 더 확실히 들어오는 **자기부정** 구조였다.
+#    👉 같은 절(clause) 안에 부정 표지가 있으면 그 등장은 «없음»으로 읽는다.
+#    🔴 애매하면 **넣는다**(옛 동작). 안 나오는 배우를 넣는 건 그림 한 장 값이지만,
+#    나오는 배우를 빼면 그 얼굴에 연기 지시가 **하나도 안 간다**(ADR-0035 가 막는 자리).
+#    🔴 `cuts[].who` 를 적었으면 여기까지 안 온다 — 이건 파생의 안전망이다 (ADR-0188).
+#    🔴 표지는 **실측으로 늘린다.** 「안 보인다」를 빠뜨려 컷0 이 한 번 더 새어 나왔다
+#    (2026-09-02 · 대본 원문 「🔴 엄마는 이 컷에 안 보인다」).
+_ABSENT = ("없다", "없고", "없이", "없으", "안 나온다", "안 나오", "안 보", "보이지 않",
+           "그리지 않", "안 그린", "제외", "빼고", "한 컷도", "혼자만")
+# 🔴 **`·`(가운뎃점)로 쪼개면 안 된다** — 그건 절 경계가 아니라 «목록 안의 구분»이다.
+#    실측: 「엄마도, 다른 사람의 손·팔·옷자락도 화면 어디에도 없다」가 셋으로 갈려
+#    「엄마도, 다른 사람의 손」이 **부정어를 잃고 긍정 절**이 됐다(컷4 가 그래서 또 샜다).
+_CLAUSE_SPLIT = __import__("re").compile(r"[.!?。\n]|—")
+
+
+def _named_present(name, text):
+    """이름이 «있다»로 읽히는 절이 하나라도 있나 — 배제 절만 있으면 False."""
+    if name not in text:
+        return False
+    seen_positive = False
+    for clause in _CLAUSE_SPLIT.split(text):
+        if name not in clause:
+            continue
+        if any(w in clause for w in _ABSENT):
+            continue          # 이 절은 «없다»고 말한다
+        seen_positive = True
+    return seen_positive
+
+
 def people(d, cut):
     """이 컷 **화면에 서 있는 배우** 목록. 감정의 주인이 언제나 첫 번째다.
 
@@ -63,6 +115,17 @@ def people(d, cut):
     CAST 블록이 쓰는 것과 **같은 근거**여야 한다. 서명은 붙었는데 표정은 안 붙는(또는 그 반대)
     어긋남이 생기면 화면에 지시 없는 얼굴이 남는다.
     """
+    # 🔴 **`cuts[].who` 가 있으면 그게 정본이다** (2026-09-02 · 「친구가 나 때렸어」 편).
+    #    파생은 편 단위 값(`meta.casting`·`meta.frameSubject`)에서 «화면에 선 배우»를 짐작한다.
+    #    그래서 **한 편 안에서 등장 인물이 갈리는 편**을 못 다룬다: 이 편은 부엌 컷에 엄마만
+    #    있고 교실 컷에 밀리·토리만 있다. `frameSubject` 를 어느 쪽으로 놓아도 반이 틀린다 —
+    #    `casting` 쪽이면 교실에 엄마가 들어오고, `child` 쪽이면 부엌에 밀리가 들어온다.
+    #    실측: `check-prompts` P8 이 컷4·5 에서 «장면에 없는 배우: 엄마»로 막았다. 구웠으면 4장이었다.
+    #    👉 ADR-0018 ② 와 같은 모양이다 — **파생이 기본, 대본 필드가 덮어쓰기.**
+    #    첫 번째가 «감정의 주인»이다. 안 적으면 아래 파생이 전과 똑같이 돈다.
+    who_override = cut.get("who")
+    if isinstance(who_override, list) and who_override:
+        return [str(n).strip() for n in who_override if str(n or "").strip()]
     subj = subject(d)
     # 🔴 **`meta.frameSubject: "child"` 면 화면의 주인은 밀리다** (2026-08-26 실측).
     #    `subject(d)` 는 «감정의 주인»(목소리)이고, 부모 화자 편에서는 엄마다. 그런데 이
@@ -73,9 +136,19 @@ def people(d, cut):
     #    🔴 그래도 «이름이 적히면» 들어온다 — 아래 `text` 검사가 그대로 산다.
     if str((d.get("meta") or {}).get("frameSubject") or "") == "child":
         subj = "밀리"
-    text = (str(cut.get("scene", "")) + str(cut.get("motion", ""))
-            + str((d.get("meta") or {}).get("casting", "")))
-    who = [subj] + [n for n in CAST if n != subj and n in text]
+    # 🔴 **`meta.casting` 은 «어느 부모인가»이지 «이 컷에 있다»가 아니다** (2026-09-02 실측).
+    #    전에는 casting 을 판정 텍스트에 그냥 붙였다. 그래서 `casting:"엄마"` 인 편은
+    #    **엄마가 안 나오는 컷에서도 엄마가 있다**고 파생됐다 — 위 `_named_present` 로
+    #    장면의 「엄마는 없다」를 걸러도, casting 한 낱말이 그걸 도로 켰다.
+    #    실측(2026-09-02-비교당할때 컷4): 장면에 「엄마도 화면 어디에도 없다」라고 썼는데
+    #    엄마 서명과 props 가 붙었고 **두 번 구워 두 번 다 엄마가 들어왔다.**
+    #    👉 `frameSubject:"child"` — 작가가 «화면은 아이 것»이라고 **명시한 편**에서는
+    #    부모가 그 컷 장면에 **직접 이름이 적혀야** 들어온다. 아니면 종전대로 casting 도 본다
+    #    (안 나오는 배우를 넣는 건 그림 한 장 값이고, 나오는 배우를 빼면 얼굴에 지시가 안 간다).
+    text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
+    if str((d.get("meta") or {}).get("frameSubject") or "") != "child":
+        text += str((d.get("meta") or {}).get("casting", ""))
+    who = [subj] + [n for n in CAST if n != subj and _named_present(n, text)]
     # 🔴 밀리는 «주인공»이라 이름이 안 적혀도 화면에 있다 (CAST 블록과 같은 가정).
     if "밀리" not in who:
         who.append("밀리")
@@ -97,8 +170,116 @@ def overrides(cut, key, subj):
 
 
 
+# 🔴 **언어에 달린 최상위 키** — 영문 맵이 이 다섯을 **전부** 덮어써야 한다.
+#    안 덮으면 한국어 값이 조용히 물려 내려온다: 페르소나는 한국어 지시문이고
+#    보이스는 한국어 청음으로 고른 배우이며, 속도·피치는 한국어 TTS 로 잰 수치다.
+#    «없으면 부모 것을 쓴다»가 기본이면 그 누락은 **실패가 아니라 침묵**이 된다
+#    (CLAUDE.md §9 — 안 터지고 조용히 틀리는 자리).
+LANG_KEYS = ("base", "personas", "voices", "speeds", "pitches")
+
+
 def load_map(path=MAP):
-    return json.load(open(path, encoding="utf-8"))
+    """연기맵 하나. `_extends` 가 있으면 그 맵 **위에** 얹는다.
+
+    🔴 얹는 단위는 **최상위 키 통째**다. 깊은 병합을 안 하는 이유: 하위 키 하나가 안
+       적혀 있을 때 그게 «다른 언어 값»으로 조용히 채워진다. 통째 교체면 어느 값이
+       어디서 왔는지 파일만 보고 안다.
+    🔴 사본을 안 두는 이유(CLAUDE.md §5): 규칙 32종·표정 문구는 언어와 무관한데,
+       그걸 두 파일에 적으면 **하나만 옛것이 되는 날이 온다.**
+    """
+    m = json.load(open(path, encoding="utf-8"))
+    ext = m.pop("_extends", None)
+    if ext:
+        miss = [k for k in LANG_KEYS if k not in m]
+        if miss:
+            raise SystemExit(
+                f"❌ {os.path.relpath(path, ROOT)} 가 언어 의존 키를 안 덮었다: {', '.join(miss)}\n"
+                f"   그대로 두면 «{ext}» 의 한국어 값이 조용히 물려 내려온다 — "
+                f"안 잰 값이면 null 로라도 **적어라**(소비자가 큰 소리로 죽는다).")
+        parent = load_map(os.path.join(os.path.dirname(os.path.abspath(path)), ext))
+        parent.update(m)
+        m = parent
+    m["_src"] = os.path.relpath(path, ROOT)
+    return m
+
+
+def load_map_for(sb, lang=None):
+    """대본 하나 → **그 언어의** 연기맵. 언어 판정은 `_locale_loader` 하나다.
+
+    🔴 여기가 유일한 갈림길이다 — 스크립트마다 `--lang` 을 손으로 넘기면 언젠가 하나가
+       어긋나고, 어긋나도 안 터진다(영문 대본을 한국어 지시로 굽는다 · 계획 §5-3).
+    """
+    lang = _locale.resolve((sb or {}).get("meta"), lang)
+    return load_map(os.path.join(BRAND, MAPS[lang]))
+
+
+# 🔴 «안 잰 값»은 null 이고, 여기가 **큰 소리로** 죽는다 (절대룰 7 ·
+#    `check-storyboard.speech_ab()` 가 `SPEECH_CAL` 로 하는 것과 같은 방식).
+_UNMEASURED = (
+    "❌ {what} 이(가) 없다 — {src} 가 null 로 비워 뒀다. **안 잰 값이다.**\n"
+    "   한국어 1.25 는 «한국어 TTS 로 잰» 값이라 영어에 그대로 못 쓴다 — 그럴듯한 기본값으로\n"
+    "   조용히 통과하면 소리는 나고 아무도 못 잡는다 (절대룰 7 · CLAUDE.md §9).\n"
+    "   푸는 곳: 계획 T12 — 첫 영문 편을 굽고 ① brand/acting-map.en.json 의 base.speed·speeds·pitches\n"
+    "   ② scripts/_locale_en.py 의 VOICE_SPEED·SPEECH_CAL 을 **실측으로** 채운다.\n"
+    "   🔴 T12 가 같이 볼 것: gen-voice-onetake.py 의 지시문(note)이 아직 한국어다 —\n"
+    "      영문 페르소나 뒤에 한국어 연출 지시가 붙는다(그 문자열은 take 해시라 한국어 편과 함께 움직인다)."
+)
+
+
+def unmeasured(vmap, what):
+    return SystemExit(_UNMEASURED.format(what=what, src=(vmap or {}).get("_src", "연기맵")))
+
+
+def base_speed(vmap):
+    """기준 낭독 속도(atempo 배수). 안 잰 언어면 큰 소리로 실패한다.
+
+    🔴 기본값을 안 두는 이유: 전에는 `base.get("speed", 1.25)` 였다. 그러면 영문 맵이
+       속도를 안 들고 있을 때 **한국어 수치 1.25 를 조용히 물려받는다.**
+    """
+    v = (vmap.get("base") or {}).get("speed")
+    if v is None:
+        raise unmeasured(vmap, "낭독 기준 속도(base.speed)")
+    return float(v)
+
+
+def role_speeds(vmap):
+    """역할별 속도 배수 (ADR-0056). 안 잰 언어면 큰 소리로 실패한다."""
+    v = (vmap or {}).get("speeds")
+    if v is None:
+        raise unmeasured(vmap, "역할별 속도 배수(speeds)")
+    return v
+
+
+def pitches(vmap):
+    """화자별 피치 배수 (ADR-0129). 안 잰 언어면 큰 소리로 실패한다."""
+    v = (vmap or {}).get("pitches")
+    if v is None:
+        raise unmeasured(vmap, "화자별 피치 배수(pitches)")
+    return v
+
+
+def usable_emotions():
+    """대본이 실제로 쓸 수 있는 감정 — `brand/card-map.json` 의 아홉.
+
+    🔴 연기맵 규칙은 열한 값을 부르는데(«궁금»·«안심» 이 더 있다) 그 둘은 **어디서도
+       끝까지 못 간다**: `pick-card.py` 가 「알 수 없는 감정」으로 죽고, `gen-voice.py` 의
+       EMOTION 표가 못 찾아 `normal` 로 **조용히** 떨어지며, `scene-prompt.GRADE` 에는
+       «궁금» 이 아예 없어 컷 그레이드 줄이 통째로 빠진다. 규칙이 «있다»는 게 «쓸 수
+       있다»가 아니다.
+    """
+    return set(json.load(open(CARD_MAP, encoding="utf-8"))["emotions"])
+
+
+def bad_emotions(d):
+    """대본에서 «쓸 수 없는» 감정을 쓴 컷 목록 — [(컷번호, 감정)…]."""
+    ok = usable_emotions()
+    out = []
+    for c in d.get("cuts", []):
+        e = c.get("emotion")
+        for one in (e if isinstance(e, list) else ([e] if e else [])):
+            if one not in ok:
+                out.append((c.get("n"), one))
+    return out
 
 
 def lines_of(cut):
@@ -177,11 +358,13 @@ def direct(vmap, d, cut, i, text):
         return None
     base = vmap.get("base") or {}
     v = r.get("voice") or {}
-    speed = round(float(base.get("speed", 1.25)) + float(v.get("speed", 0)), 3)
+    # 🔴 «안 잰 언어»는 여기서 죽는다 — 옛 코드의 `base.get("speed", 1.25)` 는 한국어
+    #    수치를 조용히 물려주는 자리였다 (위 `base_speed`).
+    speed = round(base_speed(vmap) + float(v.get("speed", 0)), 3)
     if speed < SPEED_FLOOR:
         raise SystemExit(
             f"❌ 읽기 속도가 {speed} 다 (하한 {SPEED_FLOOR}). 톤 «{r.get('tone')}» 에서 나왔다.\n"
-            f"   고칠 곳: brand/acting-map.json 의 base.speed({base.get('speed')}) 또는 "
+            f"   고칠 곳: {vmap.get('_src', '연기맵')} 의 base.speed({base.get('speed')}) 또는 "
             f"그 톤의 voice.speed({v.get('speed', 0)}).\n"
             f"   1.0 은 사용자 청음에서 «너무 느리다»로 기각됐다 (2026-08-19).")
     # 🔴 페르소나는 **화자**가 정한다 (ADR-0033 · 2026-08-19).
@@ -302,7 +485,9 @@ def other_holes(vmap):
 
 def rows(folder, vmap=None):
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
-    vmap = vmap or load_map()
+    # 🔴 맵은 **대본의 언어**를 따른다 (T11). `load_map()` 을 그냥 부르면 영문 편이
+    #    한국어 지시로 조용히 굽힌다.
+    vmap = vmap or load_map_for(d)
     out = []
     for c in d.get("cuts", []):
         for i, t in enumerate(lines_of(c)):
@@ -321,10 +506,30 @@ def main():
     if not os.path.isdir(a.folder):
         sys.exit(2)
 
+    d = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
+    vmap = load_map_for(d)          # 🔴 대본의 언어로 고른다 (T11)
+
+    # 🔴 **쓸 수 없는 감정을 조용히 넘기지 않는다** (T11 · 9/11 함정).
+    #    연기맵 규칙에는 «궁금»·«안심» 도 있는데 `card-map.json` 에는 없다 — 그 둘은
+    #    `pick-card.py` 에서 죽거나 `gen-voice.py` 에서 normal 로 **조용히** 눌리고,
+    #    `scene-prompt.GRADE` 에는 «궁금» 이 아예 없어 그레이드 줄이 통째로 빠진다.
+    #    🔴 **파생보다 먼저 본다.** 뒤에 두면 «속도가 안 잰 값이다»(T12)에 가려 영문
+    #    편에서는 **영영 안 돈다** — 검사가 실패도 통과도 아닌 채 헛도는 자리다(§9 ③).
+    #    🔴 **영문 편에만 건다.** 한국어 재고에는 이미 «궁금» 을 쓴 편이 있고(규칙
+    #    «궁금-묻기» 가 2026-08-21 그 편 때문에 생겼다) 지금 막으면 한국어 회귀다.
+    #    언어를 안 가리는 판정 자리는 대본 관문(`check-storyboard.py`)이고 이 태스크의
+    #    파일 목록 밖이다.
+    if a.check and _locale.resolve(d.get("meta")) != "ko":
+        bads = bad_emotions(d)
+        if bads:
+            print("❌ 대본이 «쓸 수 없는» 감정을 썼다 — card-map.json 의 아홉 밖이라 "
+                  "카드 고르기가 죽거나 음성이 조용히 normal 로 눌린다:")
+            for cn, e in bads:
+                print(f"   - 컷{cn}: {e!r}")
+            print(f"   가능: {', '.join(sorted(usable_emotions()))}")
+            return 1
+
     if a.face:
-        import json as _json
-        d = _json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
-        vmap = load_map()
         bad = []
         for c in d.get("cuts", []):
             g = face(vmap, d, c)
@@ -339,7 +544,7 @@ def main():
                 print("\t".join([f"cut{c.get('n')}", g[0], who, st, tn, en, sh]))
         return 1 if bad else 0
 
-    got = rows(a.folder)
+    got = rows(a.folder, vmap)
     bad = [(i, t) for i, t, g in got if g is None]
     if a.tsv:
         for i, t, g in got:
@@ -357,7 +562,7 @@ def main():
             print(f"   - {i}: {t!r}")
         return 1
     if a.check:
-        holes = other_holes(load_map())
+        holes = other_holes(vmap)
         if holes:
             print("❌ 부모 표정(face.other)이 빈 규칙이 있다 — 그 편에서 부모 얼굴에 "
                   "지시가 안 가고, 지시가 없으면 모델은 «웃는 부모»를 그린다:")

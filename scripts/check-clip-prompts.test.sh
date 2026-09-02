@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# check-clip-prompts.py 동작 검증 — 모순 세 종류를 잡나, 깨끗한 건 조용한가,
+# 그리고 🔴 **못 읽으면 «없다»가 아니라 «판정 불가»라고 하나.**
+#
+# 🔴 마지막 항목이 이 파일의 핵심이다. ce 세션이 커버 검사를 두 번 잘못 짰는데
+#    (1차: 검사가 죽으며 «커버 없다»로 거짓 반려 · 2차: 스텝이 죽었는데 통과)
+#    두 실패 모양이 **겉으로 같다** — 조용한 통과는 조용한 실패와 구분이 안 된다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+
+run() { # run <프롬프트> [motion] → 판정 메시지(없으면 «조용»)
+  P="$1" M="${2-달린다}" python3 - <<'PY'
+import importlib.util, os
+s = importlib.util.spec_from_file_location("g", "scripts/check-clip-prompts.py")
+g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
+print(" | ".join(g.check_one(9, os.environ["P"], os.environ["M"])) or "조용")
+PY
+}
+D="Director's note (Korean, follow it):"
+
+echo "▶ 클립 프롬프트 모순 관문"
+
+t "C1 «어른은 조각» 잠금 + 어른 동작 지시" \
+  "$(run "Any adult in this frame stays a FRAGMENT — whatever part of them the first frame shows is all.
+$D 엄마가 고개를 돌려 아이를 본다.")" "C1"
+
+t "C2 «들고남 금지» 잠금 + 퇴장 지시" \
+  "$(run "🔴 NOBODY AND NOTHING ENTERS OR LEAVES the frame.
+$D 엄마의 뒷모습이 화면 오른쪽 밖으로 나가고, 밀리는 그대로 앉아 있다.")" "C2"
+
+t "C3 «카메라 고정» 잠금 + 카메라 이동 지시" \
+  "$(run "The camera is locked off: no pan, no zoom, no dolly.
+$D 카메라가 따라 움직이며 얼굴로 다가간다.")" "C3"
+
+t "깨끗한 프롬프트는 조용하다" \
+  "$(run "🔴 NOBODY AND NOTHING ENTERS OR LEAVES the frame.
+$D 밀리가 고개만 문 쪽으로 돌린다.")" "^조용$"
+
+# 🔴 잠금이 «안 켜진» 프롬프트는 노트에 퇴장이 있어도 조용해야 한다 —
+#    모순은 «두 지시가 부딪히는 것»이지 낱말 하나가 아니다.
+t "잠금이 없으면 퇴장 지시는 모순이 아니다" \
+  "$(run "A plain prompt with no locks at all.
+$D 엄마가 화면 밖으로 나간다.")" "^조용$"
+
+# 🔴 여기가 이 파일의 핵심 — 못 읽으면 통과가 아니라 «판정 불가»다
+t "감독 노트를 못 찾으면 «판정 불가»로 실패한다" \
+  "$(run "The camera is locked off: no pan, no zoom.")" "감독 노트를 못 찾았다"
+
+t "판정 불가를 «모순 없음»으로 세지 않는다" \
+  "$(run "The camera is locked off.")" "통과시키지 않는다"
+
+# 🔴 짝 시험이 잡아 준 자리 (2026-09-02) — 첫 판은 이것도 실패시켜 `gen-clips.test.sh` 를 깼다.
+#    `motion` 이 비면 감독 노트가 **원래 안 붙는다**. 모순할 대상이 없으니 조용해야 한다.
+t "시킨 동작이 없으면 노트가 없어도 조용하다" \
+  "$(run "The camera is locked off." "")" "^조용$"
+
+[ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

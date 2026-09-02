@@ -86,6 +86,13 @@ CROP_H="${CROP_H:-720}"      # 잘라낼 높이 — 얼굴이 화면을 채울 �
 #    cut0(훅 컷)은 인물이 아래쪽에 있어 **정수리도 안 잡혔다** — 빈 벽 4장이 나왔다.
 #    LIST LAYOUT 컷만 얼굴이 35% 위에 있다는 보장이 있고, 훅·착지 컷엔 그 규칙이 안 걸린다.
 #    그래서 `check-render.py` 의 머리색 판정을 그대로 빌려 **주황 머리 윗변**을 찾는다.
+# 🔴 **루프 안의 `ffmpeg` 은 `-nostdin` 이 필수다** (2026-09-02 실측).
+#    이 루프는 `done <<< "$CLIPS"` 로 컷 목록을 **stdin** 에서 읽는데, ffmpeg 은 기본으로
+#    stdin 을 읽는다. 그래서 컷 하나를 처리할 때마다 ffmpeg 이 **다음 줄을 삼켰고**,
+#    11컷 중 짝수 6컷(0·2·4·6·8·10)만 대조표가 나왔다.
+#    🔴 그런데 스크립트는 «✅ 6컷» 으로 **성공하며** 끝난다 — 빠진 줄이 어디로 갔는지
+#    아무 데도 안 적힌다. ship-check 의 「표정 대조표가 6/18」이 아니었으면 못 봤다.
+#    (CLAUDE.md §9 — 안 터지고 조용히 틀리는 자리)
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 N=0
 
@@ -96,7 +103,7 @@ while IFS=$'\t' read -r ID CLIP; do
   [ -n "$D" ] || { echo "  ⚠️ cut$ID: 길이를 못 읽었다 — 건너뛴다"; continue; }
 
   # 머리 위치를 먼저 찾는다 — 중간 프레임 한 장을 통째로 뽑아 주황 머리 윗변을 잰다
-  ffmpeg -v error -y -ss "$(python3 -c "print(round($D/2,2))")" -i "$CLIP" -frames:v 1 \
+  ffmpeg -nostdin -v error -y -ss "$(python3 -c "print(round($D/2,2))")" -i "$CLIP" -frames:v 1 \
     "$TMP/$ID-probe.png" 2>/dev/null || true
   CROP_Y="$(P="$TMP/$ID-probe.png" H="$CROP_H" "$PY" - <<'PY'
 import os, sys
@@ -125,7 +132,7 @@ PY
     T="$(python3 -c "print(round(0.15 + ($i-1)*(($D-0.35)/($STEPS-1)), 2))")"
     # 🔴 crop 을 숫자로 박지 않는다. Kling 은 1076×1924 를 주므로 1080 을 요구하면 죽는다
     #    (2026-08-18 실측: "Invalid too big or non positive size for width '1080'").
-    ffmpeg -v error -y -ss "$T" -i "$CLIP" -frames:v 1 \
+    ffmpeg -nostdin -v error -y -ss "$T" -i "$CLIP" -frames:v 1 \
       -vf "crop=iw:min($CROP_H\,ih):0:$CROP_Y,scale=400:-1" "$TMP/$ID-$i.png" 2>/dev/null || continue
     SH="$SH -i $TMP/$ID-$i.png"
   done
@@ -133,7 +140,7 @@ PY
   GOT="$(ls "$TMP/$ID-"*.png 2>/dev/null | wc -l | tr -d ' ')"
   [ "$GOT" = "$STEPS" ] || { echo "  ⚠️ cut$ID: 프레임 $GOT/$STEPS — 건너뛴다"; continue; }
   # shellcheck disable=SC2086
-  ffmpeg -v error -y $SH -filter_complex "hstack=inputs=$STEPS" "$OUT/cut$ID.png"
+  ffmpeg -nostdin -v error -y $SH -filter_complex "hstack=inputs=$STEPS" "$OUT/cut$ID.png"
   echo "  ✓ cut$ID  ${D%.*}초를 ${STEPS}단 (얼굴 확대)"
   N=$((N+1))
 # 🔴 `<<<` 로 먹인다 — 파이프로 넘기면 루프가 서브셸에서 돌아 `N` 이 밖에서 늘 0 이고,

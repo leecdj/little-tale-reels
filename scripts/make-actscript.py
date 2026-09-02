@@ -39,8 +39,8 @@ def _load(name):
 
 def build(folder):
     ad = _load("acting-direction")
-    vmap = json.load(open(os.path.join(ROOT, "brand", "acting-map.json"), encoding="utf-8"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+    vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
     m = d.get("meta") or {}
     cuts = [c for c in (d.get("cuts") or []) if c.get("kind") == "scene"]
 
@@ -132,13 +132,20 @@ def build(folder):
             L.append("")
 
         # ── 대사(자막) ───────────────────────────────────────────────────
+        # 🔴 줄 화자(`voWho` · ADR-0169)를 **여기에 편다.** 승인자가 「이 줄을 누가 말하나」를
+        #    보는 화면은 여기뿐이다 — 대본 파일엔 배열 하나로만 있고 PNG 는 글자만 보여준다.
+        #    적힌 줄만 이름을 단다(안 적힌 줄은 편의 화자라 매 줄 반복하면 눈이 미끄러진다).
         vo = c.get("vo") or []
         secs = c.get("voSec") or []
+        who = c.get("voWho") or []
+        WHO_KO = {"child": "밀리", "parent": "엄마", "dad": "아빠", "teacher": "이야기 선생님"}
         if vo:
             L.append("**[자막]**")
             for i, t in enumerate(vo):
                 s = f"  ({secs[i]:.1f}초)" if i < len(secs) else ""
-                L.append(f"  {i+1}. 「{t}」{s}")
+                w = str(who[i] or "").strip() if i < len(who) else ""
+                w = f"  ← **{WHO_KO.get(w, w)}가 말한다**" if w else ""
+                L.append(f"  {i+1}. 「{t}」{s}{w}")
             L.append("")
 
     # ── 착지·CTA ─────────────────────────────────────────────────────────

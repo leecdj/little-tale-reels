@@ -3,8 +3,8 @@ adr: 0114
 status: accepted
 date: 2026-08-27
 topic: reel
-supersedes: 0004 (부분 — 릴스 주제 은행의 진입문 독점)
-superseded-by:
+supersedes: 0004 (부분 — 릴스 주제 은행의 진입문 독점), 0037, 0058, 0155
+superseded-by: 0115 (Open 1·2 만)
 ---
 
 # ADR-0114: 릴스 시스템 v2 — 주제는 성과 원장이 정하고, 캐스트는 2형뿐이다

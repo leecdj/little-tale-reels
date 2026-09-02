@@ -171,8 +171,25 @@ def main():
     #    그 구간은 완성본에 한 프레임도 안 들어가므로 «정지»가 시청자에게 도달하지 않는다.
     #    안 걸러내면 게이트가 **나가지도 않는 화면**을 근거로 재굽기를 권한다 —
     #    실제로 컷1 을 그렇게 두 번 보고했다(도려낸 건 같은 세션에서 내가 한 것이다).
+    # 🔴 **정지가 형식인 컷도 안 본다** (`cuts[].still: true` · 2026-09-01 · K77).
+    #    `meta.clipMotion: "still"` 은 **편 전체**에만 걸린다. 그런데 한 편 안에서
+    #    Kling 컷과 정지 컷을 **섞는** 편성이 생겼다 — 이탈 전 구간만 클립을 사고
+    #    (평균시청 5초 · `data/trends/2026-09-01-motion-measured.md`) 뒤쪽은 정지로 둔다.
+    #    그 편에는 `clipMotion` 을 못 켠다(앞 컷들은 진짜 클립이다). 그래서 이 검사가
+    #    **일부러 정지로 만든 컷을 보고 「클립을 다시 구우세요(7.5크레딧)」라고 권했다** —
+    #    실측: 깜깜한방 컷3·7 에 15크레딧을 태우라고 했다. 설계대로 만든 것을 «고장»으로
+    #    본 것이고, 시키는 대로 했으면 정지 편성의 절감분이 통째로 날아간다.
+    #    🔴 «안 본다»가 아니라 **«정지가 맞다고 확인한다»** 로 적는다 — 아래에서 따로 센다.
+    _still = [c for c in (d.get("cuts") or [])
+              if c.get("kind") == "scene" and not c.get("rcard")
+              and not c.get("excise") and c.get("still")]
     cuts = [c for c in (d.get("cuts") or [])
-            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
+            if c.get("kind") == "scene" and not c.get("rcard")
+            and not c.get("excise") and not c.get("still")]
+    if _still:
+        print("  ⏭  정지 컷 %s — `cuts[].still` 이라 정지 검사에서 뺀다 "
+              "(크레딧 0 · 클립을 사지 않는 자리다)"
+              % ", ".join("컷%s" % c.get("n") for c in _still))
 
     # 🔴 **잰 컷을 센다** (2026-08-28). 전에는 파일이 없으면 그냥 `continue` 였고,
     #    이름이 `v-{n}.mp4` 로 낡아 있어서(2026-08-27 `d7ebcb8` 이 `cut{n}.mp4` 로 옮겼다)
@@ -182,6 +199,7 @@ def main():
     #    👉 «못 잰 것»을 조용히 넘기지 않는다. 하나도 못 쟀으면 그건 통과가 아니다
     #    (CLAUDE.md §9 ② «0건 ✓» 거짓 보고).
     fails, seen, skipped, measured = [], {}, [], 0
+    warns = []   # 🔴 사람이 `cuts[].freezeOk` 에 이유를 적어 수용한 정지 (K83)
     for c in cuts:
         n = c.get("n")
         if a.cut is not None and n != a.cut:
@@ -217,6 +235,17 @@ def main():
                          f"{f' (머리 {hrun:.1f}초)' if hrun >= HEAD_RUN else ''}. "
                          f"👉 `clipFrom: {bo:.2f}` 로 바꾸면 {br:.1f}초로 줄어든다 "
                          f"(이건 0원이다)")
+        # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
+        #    바로 위 문구가 「유료이므로 사람이 결정합니다」인데, 정작 **결정을 적을 자리가
+        #    없었다.** 그래서 사람이 「안 굽는다」로 정해도 게이트는 계속 붉고, 붉은 게이트를
+        #    안고 배포하는 습관이 생긴다 — A6 이 적어 둔 조항(고칠 수 없는 실패로 게이트를
+        #    붉게 두면 검사기를 안 믿는다)이 그대로 걸린다.
+        #    👉 `cuts[].freezeOk` 에 **이유를 적으면** 통과시키되 **화면에 그 이유를 같이 찍는다**
+        #       (`meta.overLength`·`cuts[].still` 과 같은 관용구 — 면제는 조용하지 않다).
+        #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
+        elif isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10:
+            warns.append(f"컷{n} 정지 {br:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()} "
+                         f"(가장 좋은 창 clipFrom {bo:.2f} 기준)")
         else:
             fails.append(f"컷{n} 은 **어느 창으로도** 안 된다 — 가장 좋은 창"
                          f"(clipFrom {bo:.2f})도 {br:.1f}초 멈춘다"
@@ -229,6 +258,8 @@ def main():
     for n, why in skipped:
         print(f"  ⏭ 컷{n:<2} 안 쟀다 — {why}")
 
+    for w in warns:
+        print("   🔺 " + w)
     if fails:
         print("❌ 클립 정지 검사 실패:")
         for f in fails:

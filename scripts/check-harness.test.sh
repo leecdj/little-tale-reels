@@ -60,10 +60,14 @@ bad = 'for f in $(git ls-files); do echo "$f"; done'
 print("SWEEP", any(re.search(p, bad) for p, _ in ch.SWEEP_BAD))
 PY
 )"
-t "주석만 남으면 «안 쓴다»로 잡는다 (오늘의 사고)" "$OUT" "SICK None"
-t "변수에 담아 쓰면 인정한다"                      "$OUT" "WELL [0-9]+"
-t "셸→파이썬 환경변수 전파도 따라간다"             "$OUT" "SHELL [0-9]+"
-t "git ls-files 루프를 잡는다"                     "$OUT" "SWEEP True"
+# 🔴 라벨의 «C1»·«C3» 리터럴은 장식이 아니라 **측정 등록**이다 (2026-09-01 · P1 게이트
+#    감사 §3-④). 이 시험은 규칙을 행위 단위(헬퍼 직접 호출)로 재므로 단언 문구에 규칙
+#    번호가 없고, C5 의 문구 매칭 규약은 그걸 «안 잰다»로 세었다. 스킵 목록(자기 예외)
+#    대신 라벨에 번호를 박는다 — 예외는 «안전한 척하는 가드»의 씨앗이다 (CLAUDE.md §8).
+t "C1 주석만 남으면 «안 쓴다»로 잡는다 (오늘의 사고)" "$OUT" "SICK None"
+t "C1 변수에 담아 쓰면 인정한다"                      "$OUT" "WELL [0-9]+"
+t "C1 셸→파이썬 환경변수 전파도 따라간다"             "$OUT" "SHELL [0-9]+"
+t "C3 git ls-files 루프를 잡는다"                     "$OUT" "SWEEP True"
 
 echo "▶ 전수 목록이 한글 경로를 빠뜨리지 않는다"
 OUT="$(python3 - <<'PY'
@@ -86,19 +90,39 @@ echo "▶ ADR 번호 발급 — 커밋 전에도 안 겹치는가"
 # 🔴 2026-08-25 18:00 실측: branch-start.sh 를 만든 **당일**에 두 세션이 둘 다 0066 을
 #    받았다. 둘 다 아직 커밋을 안 했으니 `git log --all` 에 안 보였다. 각자 ADR 파일을
 #    쓴 시각 차이는 41초 — 커밋을 기다리면 이미 늦는다.
+# 🔴 2026-09-02: 발급이 `branch-start.sh:next_adr()` 에서 `_adr_number.sh` 로 옮겼다
+#    (ADR-0174). 이 시험은 **옮긴 걸 몰라서 sed 가 빈 문자열을 뽑고 있었다** — 두 항목이
+#    「받음: ''」로 조용히 죽어 있었다. CLAUDE.md §9 가 부르는 그 병이고, 발급 겹침을
+#    막으려고 세운 시험이 정작 발급을 안 재고 있었다.
 RESV="$(git rev-parse --git-common-dir)/adr-reserved"; mkdir -p "$RESV"
-# 🔴 `source <(...)` 는 bash 에서 함수가 안 잡힌다(zsh 에선 된다) — 임시 파일로 소싱한다
-NA="$TMPD/next_adr.sh"; sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh > "$NA"; . "$NA"
-BEFORE="$(next_adr)"
+. scripts/_adr_number.sh
+BEFORE="$(lt_adr_known_max)"
 printf 'test\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RESV/9998"
-AFTER="$(next_adr)"
+AFTER="$(lt_adr_known_max)"
 rm -f "$RESV/9998"
-t "예약된 번호를 피한다 (커밋 전이어도)" "$AFTER" "^9999$"
-t "예약을 지우면 되돌아온다"             "$(next_adr)" "^$BEFORE$"
-
+t "예약된 번호를 피한다 (커밋 전이어도)" "$AFTER" "^9998$"
+t "예약을 지우면 되돌아온다"             "$(lt_adr_known_max)" "^$BEFORE$"
 # 다른 워크트리의 **미커밋** ADR 파일도 봐야 한다 — 예약을 안 거친 손 작업이 그렇다
-WTA="$(git worktree list --porcelain | sed -n 's#^worktree ##p' | head -1)"
-t "워크트리 목록을 훑는다" "$(sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh)" "git worktree list"
+t "워크트리 목록을 훑는다" "$(cat scripts/_adr_number.sh)" "git worktree list"
+t "원격 예약도 본다 (안 밀린 브랜치)"     "$(cat scripts/_adr_number.sh)" "refs/adr-claims"
+
+echo "▶ 규칙 번호 발급 — ADR 과 같은 자리에 같은 장치가 있는가 (ADR-0193)"
+# 🔴 2026-09-02 실측: ADR 은 «받는데» 규칙 번호는 아직 «세고» 있었다. 그래서 S73·S74 가
+#    각각 두 규칙이 됐고, 8월엔 S61 이 같은 병을 앓았다.
+. scripts/_rule_number.sh
+RRESV="$(lt_rule_resv_dir)"; mkdir -p "$RRESV"
+RBEFORE="$(lt_rule_known_max S)"
+printf 'test\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RRESV/S-997"
+RAFTER="$(lt_rule_known_max S)"
+rm -f "$RRESV/S-997"
+t "규칙: 예약된 번호를 센다 (커밋 전이어도)" "$RAFTER" "^997$"
+t "규칙: 예약을 지우면 되돌아온다"           "$(lt_rule_known_max S)" "^$RBEFORE$"
+t "규칙: 지금 검사기의 최댓값을 읽는다"      "$RBEFORE" "^[1-9][0-9]"
+t "규칙: 모든 브랜치 끝을 본다"              "$(cat scripts/_rule_number.sh)" "git show"
+t "규칙: 원격 예약도 본다"                   "$(cat scripts/_rule_number.sh)" "refs/rule-claims"
+t "규칙: 모르는 접두어는 거부한다"           "$(lt_rule_claim ZZ test 2>&1)" "모르는 접두어"
+t "규칙: 접두어↔검사기 표가 대본을 안다"     "$(lt_rule_file S)" "check-storyboard.py"
+
 
 echo "▶ 이름 계약 — 오늘의 사고를 재현해 잡는가"
 # 🔴 2026-08-25 실측 재현: 병합이 `brTitle` **정의만** 지우고 호출 2개를 남겼다.
@@ -119,8 +143,8 @@ print("MISSING", ",".join(sorted(missing)) or "none")
 print("CSS", "var" in called)
 PYEOF
 )"
-t "정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
-t "CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
+t "C4 정의 없는 호출을 잡는다 (brTitle)"      "$OUT" "MISSING brTitle"
+t "C4 CSS 함수는 안 잡는다 (style 은 안 본다)" "$OUT" "CSS False"
 
 echo "▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구"
 # 🔴 2026-08-27~29 에 **세 번** 난 병을 재현한다. 셋 다 «규칙을 바꾸면서 그 규칙의 시험을
@@ -194,8 +218,8 @@ print("ORPHAN", ",".join(sorted(os.path.basename(k) for k in orph)))
 print("ORPHANRULES", ",".join(sorted(orph.get(os.path.join(d, "orphan.py"), {}))))
 RC_EOF
 )"
-t "①반전된 규칙(S61 꼴)을 잡는다"        "$OUT" "STALE.*Z9 예고 컷이 없다"
-t "②좁아진 문구(F2 꼴)를 잡는다"          "$OUT" "STALE.*Z8 자막 4장이 다른 서체로"
+t "C5 ①반전된 규칙(S61 꼴)을 잡는다"        "$OUT" "STALE.*Z9 예고 컷이 없다"
+t "C5 ②좁아진 문구(F2 꼴)를 잡는다"          "$OUT" "STALE.*Z8 자막 4장이 다른 서체로"
 t "⑥헬퍼의 grep 패턴(S68 꼴)도 잡는다"    "$OUT" "STALE.*Z9 헬퍼가 재는 없는 문구"
 t "⑦따옴표로 이어진 줄(S61 꼴)도 잡는다"  "$OUT" "STALE.*Z9 이어진 줄의 없는 문구"
 t "③④맞는 단언과 ⑧히어독 값은 안 잡는다" "$OUT" "^NSTALE 4$"
@@ -260,10 +284,113 @@ shutil.copy("scripts/compose-silent-reel.sh", d + "/scripts/compose-silent-reel.
 print("SILENT", run(d) or "none")
 CHAIN
 )"
-t "지금 체인은 통과한다"                          "$OUT" "CLEAN none"
-t "합성기가 둘이 되면 잡는다 (v1 이 돌아온 자리)" "$OUT" "TWO True"
-t "재합성이 커버를 빠뜨리면 잡는다"               "$OUT" "NOCOVER True"
-t "합성 전용 필드가 안 읽히면 잡는다 (clipTail)"  "$OUT" "FIELD True"
-t "무자막 합성기는 둘째로 안 센다 (cuts.json)"    "$OUT" "SILENT none"
+t "C6 지금 체인은 통과한다"                          "$OUT" "CLEAN none"
+t "C6 합성기가 둘이 되면 잡는다 (v1 이 돌아온 자리)" "$OUT" "TWO True"
+t "C6 재합성이 커버를 빠뜨리면 잡는다"               "$OUT" "NOCOVER True"
+t "C6 합성 전용 필드가 안 읽히면 잡는다 (clipTail)"  "$OUT" "FIELD True"
+t "C6 무자막 합성기는 둘째로 안 센다 (cuts.json)"    "$OUT" "SILENT none"
+
+echo "▶ ⑦ ADR 사슬 계약 (C7) — 픽스처로 잰다"
+# 🔴 실레포가 아니라 **모래상자**로 잰다 (2026-09-01 신설). ADR 정규화가 병렬로 진행 중일
+#    수 있어 실레포 상태는 이 시험의 소관이 아니다 — 맨 위 「지금 레포는 통과해야 한다」가
+#    실레포를 본다. 여기서는 네 규약(①frontmatter+번호 ②양쪽 갈음 ③실존 ④중복 금지)이
+#    각각 잡히는지와, 부분 갈음 «NNNN (§n 만)» 꼴이 **안** 잡히는지를 못 박는다.
+OUT="$(python3 - <<'ADR_EOF'
+import importlib.util, os, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+
+FM = "---\nadr: {n}\nstatus: accepted\ndate: 2026-09-01\nsupersedes: {s}\nsuperseded-by: {b}\n---\n\n# ADR-{n}: 픽스처\n"
+def adr(n, s="", b=""):
+    return FM.format(n=n, s=s, b=b)
+
+def run(files):
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "docs", "decisions"))
+    for name, body in files.items():
+        open(os.path.join(d, "docs", "decisions", name), "w", encoding="utf-8").write(body)
+    f, n = [], []
+    ch.check_adr_chain(d, f, n)
+    return " | ".join(f)
+
+# 정합 사슬 — 전체 갈음(0002→0001)과 부분 갈음(0003 «0001 (§2 만)») 둘 다 양쪽에 적혔다
+base = {
+    "0001-old.md":  adr("0001", b="0002, 0003 (§2 만)"),
+    "0002-new.md":  adr("0002", s="0001"),
+    "0003-part.md": adr("0003", s="0001 (§2 만)"),
+}
+print("CLEAN", run(dict(base)) or "none")
+
+d = dict(base); d["0004-nofm.md"] = "# ADR-0004: 머리에 블록이 없다\n"
+print("NOFM", "frontmatter 가 없다" in run(d))
+
+d = dict(base); d["0005-badnum.md"] = adr("0006")
+print("BADNUM", "'0006'" in run(d))
+
+# ② 한쪽에만 적힌 갈음 — 0002 는 「0001 을 갈음했다」는데 0001 은 자기가 죽은 줄 모른다
+d = dict(base); d["0001-old.md"] = adr("0001", b="0003 (§2 만)")
+_o = run(d)
+print("ONEWAY", "superseded-by" in _o and "0002" in _o)
+
+# ③ 없는 번호를 가리킨다
+d = dict(base); d["0003-part.md"] = adr("0003", s="0001 (§2 만), 9999")
+print("GHOST", "9999" in run(d))
+
+# ④ 같은 번호 파일 둘 — 두 세션이 같은 번호를 받은 흔적 (CLAUDE.md §7 실측 그대로)
+d = dict(base); d["0003-dup.md"] = adr("0003")
+print("DUP", "파일이 2개" in run(d))
+ADR_EOF
+)"
+t "C7 정합 사슬은 통과한다 (부분 갈음 «§n 만» 포함)" "$OUT" "CLEAN none"
+t "C7 frontmatter 없는 번호 파일을 잡는다 (①)"       "$OUT" "NOFM True"
+t "C7 adr: 이 파일명 번호와 다르면 잡는다 (①)"        "$OUT" "BADNUM True"
+t "C7 한쪽에만 적힌 갈음을 잡는다 (②)"                "$OUT" "ONEWAY True"
+t "C7 없는 번호를 가리키면 잡는다 (③)"                "$OUT" "GHOST True"
+t "C7 같은 번호 파일 둘을 잡는다 (④)"                 "$OUT" "DUP True"
+
+echo "▶ C8 — 한 번호가 두 규칙이 되는 자리 (2026-09-02 S73·S74 · 8월 S61 실측)"
+OUT="$(python3 - <<'C8_EOF'
+import importlib.util, os, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+d = tempfile.mkdtemp()
+
+def w(name, body):
+    p = os.path.join(d, name); open(p, "w", encoding="utf-8").write(body); return p
+
+# ① 실측 그대로 — 다른 두 규칙이 같은 번호를 쓴다 (S61 = 인용 / 예고 컷)
+dup = w("dup.py",
+        "    # ── S61. 인용이 하나는 있어야 한다 ── (2026-08-23)\n"
+        "    x = 1\n"
+        "    # ── S61. 예고 컷 = 금지 ── (2026-08-24 · ADR-0119)\n"
+        "    y = 2\n")
+defs = ch.rule_definitions(dup)
+print("DUPN", len(defs.get("S61", [])))
+print("DUPDIFF", not ch._same_rule(defs["S61"][0][1], defs["S61"][1][1]))
+
+# ② 같은 규칙을 두 자리에서 강제하는 건 정상이다 (S71 실측)
+same = w("same.py",
+         "# ── S71. 자막에 «고유어로 읽는 숫자»를 쓰지 않는다 (2026-08-29 · ADR-0137)\n"
+         "x = 1\n"
+         "            # ── S71. 고유어로 읽는 자리의 숫자 (근거 = 위 주석)\n"
+         "            y = 2\n")
+sd = ch.rule_definitions(same)
+print("SAMEN", len(sd.get("S71", [])))
+print("SAMEOK", ch._same_rule(sd["S71"][0][1], sd["S71"][1][1]))
+
+# ③ 전수 검사가 헛돌면 그 자체가 반려다 (CLAUDE.md §9)
+fails, notes = [], []
+_orig = ch.repo_files
+ch.repo_files = lambda **k: []
+ch.check_rule_numbers(".", fails, notes)
+ch.repo_files = _orig
+print("IDLE", any(f.startswith("C8") and "헛돌" in f for f in fails))
+C8_EOF
+)"
+t "C8 같은 번호가 두 번 정의된 걸 센다"        "$OUT" "DUPN 2"
+t "C8 제목이 다르면 «다른 규칙»으로 가른다"     "$OUT" "DUPDIFF True"
+t "C8 같은 규칙의 둘째 강제 자리도 센다"        "$OUT" "SAMEN 2"
+t "C8 제목이 같으면 안 잡는다 (거짓 반려 방지)" "$OUT" "SAMEOK True"
+t "C8 절이 헛돌면 그 자체를 반려한다"           "$OUT" "IDLE True"
 
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

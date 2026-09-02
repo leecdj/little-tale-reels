@@ -3,8 +3,8 @@ adr: 0117
 status: accepted
 date: 2026-08-27
 topic: reel
-supersedes: 0020 (부분 — BGM 을 우리가 입힌다는 조항)
-superseded-by:
+supersedes: 0020 (부분 — BGM 을 우리가 입힌다는 조항), 0034 (§③ 효과음 — BGM 더킹·자동 깔기), 0076
+superseded-by: 0129 (§2·3 기본음 조항만 — pluck-soft → tick)
 ---
 
 # ADR-0117: BGM 을 없애고, 편당 전환음 «1종»으로 청각 몰입을 만든다
@@ -37,6 +37,9 @@ LESSONS 오디오 함정의 최대 지분이었다 — 무드 오배정 · 목�
    2차 3종(저음량·클린) 중 **`sfx-pluck-soft` 가 기본으로 확정**됐다.
    은행은 2종만 유지: `sfx-pluck-soft`(기본) · `sfx-sparkle-ding`(밝음·발견 편 옵션).
    반려분은 삭제 — CC0 외부 라이브러리 도입은 불요해졌다.
+   > 🔴 기본음 조항은 [ADR-0129](0129-viewer-feedback-structural-fixes.md) §6 이 갈음했다 —
+   > `compose-reel-v2.sh` 기본값 `sfx-pluck-soft` → **`sfx-tick`**. 편당 1종 공통 원칙은
+   > 그대로다.
 3. **편당 1종 공통** — 한 편 안의 모든 컷 전환에 같은 소리. 기본 = `sfx-pluck-soft`,
    밝음·발견 편은 `sfx-sparkle-ding`, `meta.sfx` 로 덮어쓰기
    (사람이 매번 고르게 하지 않는다 — make-reel ⑬ 원칙).

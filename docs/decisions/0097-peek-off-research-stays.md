@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-27
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0119
 ---
 
 # ADR-0097: 연구 «예고»만 빼는 손잡이를 만든다 (`meta.noPeek`)

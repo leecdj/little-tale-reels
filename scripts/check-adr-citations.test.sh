@@ -112,29 +112,48 @@ else
   absent_of 0032 | head -3
 fi
 
+# 🔴 시험용 번호는 **런타임에 만든다 — 이 파일에 글자 그대로 적지 않는다.**
+#    전수 검사는 `.sh` 도 소스로 읽고, 그 줄이 히어독 «안»인지는 안 본다.
+#    그래서 아래 픽스처 문장이 «진짜 인용»으로 잡혔다 — 2026-08-31 실측:
+#      🔴 주석 scripts/check-adr-citations.test.sh:123 → 9999 번 문서가 없다
+#    없는 번호는 하드 실패라 **전수 실행이 영원히 exit 1** 이 됐고,
+#    아래 §7(「신뢰 낮음만으로는 실패하지 않는다」)이 **상시 RED** 였다.
+#    짝인 §6 픽스처도 같은 병이다 — 0001 번 문서에 없는 `realToken` 을 인용한 꼴이라
+#    «신뢰 낮음»에 상시로 한 줄을 얹었다.
+#    **항상 실패하는 게이트는 사람이 읽기를 그만둔다** (CLAUDE.md §9 — 조용히 틀리는 자리).
+#
+#    픽스처의 뜻은 그대로다: **만들어진 파일엔 번호가 글자로 들어가고**, 없는 번호는
+#    여전히 하드 실패여야 한다. 스캐너가 못 읽는 건 **이 시험 파일 쪽**뿐이다.
+#    🔴 되돌리지 마라 — 히어독을 `<<'PY'` 로 다시 굳히면 그 순간 §7 이 다시 RED 가 된다.
+#    이 규칙을 지키는 기계가 §7 이다: 새 픽스처가 번호를 글자로 적으면 거기서 걸린다.
+adr_tag() { printf 'ADR-%04d' "$1"; }
+GHOST_ADR="$(adr_tag 9999)"   # 문서가 없는 번호
+REAL_ADR="$(adr_tag 1)"       # 바로 아래에서 만들어 두는 번호
+
 # ── 5. 없는 번호는 하드 실패 (기계로 확실한 자리) ───────────────────────────
 echo "▶ 없는 번호를 인용하면 하드 실패"
 mkdir -p "$TMP/dec" "$TMP/src"
-cat > "$TMP/dec/0001-real.md" <<'MD'
-# ADR-0001: 있는 결정
-본문에 `realToken` 이 있다.
+cat > "$TMP/dec/0001-real.md" <<MD
+# $REAL_ADR: 있는 결정
+본문에 \`realToken\` 이 있다.
 MD
-cat > "$TMP/src/a.py" <<'PY'
-# 없는 번호를 인용한다 (ADR-9999) — `ghostToken`
+cat > "$TMP/src/a.py" <<PY
+# 없는 번호를 인용한다 ($GHOST_ADR) — \`ghostToken\`
 X = 1
 PY
 python3 "$BIN" --paths "$TMP/src/a.py" --decisions "$TMP/dec" --no-commits >"$TMP/o2.txt" 2>&1
-if [ $? -ne 0 ] && grep -q 'ADR-9999' "$TMP/o2.txt"; then
-  ok "ADR-9999 를 하드 실패로 냈다"
+RC2=$?
+if [ "$RC2" -ne 0 ] && grep -q "$GHOST_ADR" "$TMP/o2.txt"; then
+  ok "$GHOST_ADR 를 하드 실패로 냈다"
 else
-  bad "없는 번호를 하드 실패로 못 냈다 (exit=$?)"
+  bad "없는 번호를 하드 실패로 못 냈다 (exit=$RC2)"
   sed -n '1,20p' "$TMP/o2.txt"
 fi
 
 # ── 6. 낱말이 맞으면 조용하다 (오탐 억제) ───────────────────────────────────
 echo "▶ 낱말이 문서에 있으면 조용하다"
-cat > "$TMP/src/b.py" <<'PY'
-# 옳게 인용한다 (ADR-0001) — `realToken` 을 쓴다
+cat > "$TMP/src/b.py" <<PY
+# 옳게 인용한다 ($REAL_ADR) — \`realToken\` 을 쓴다
 Y = 2
 PY
 python3 "$BIN" --paths "$TMP/src/b.py" --decisions "$TMP/dec" --no-commits >"$TMP/o3.txt" 2>&1

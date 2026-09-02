@@ -1,3 +1,12 @@
+---
+adr: 0089
+status: accepted
+date: 2026-08-27
+topic: brand
+supersedes:
+superseded-by:
+---
+
 # ADR-0089 — 서체는 레포 안에 둔다 (원격 폰트 금지)
 
 - 날짜: 2026-08-27

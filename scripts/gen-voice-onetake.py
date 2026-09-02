@@ -29,6 +29,8 @@
 사용법:
   python3 scripts/gen-voice-onetake.py output/drafts/{슬러그}
   python3 scripts/gen-voice-onetake.py <폴더> --import-audio <mp3>  # 이미 승인된 테이크를 분할만
+  python3 scripts/gen-voice-onetake.py <폴더> --print-script          # 사람이 읽을 녹음 대본만 (API 안 부른다)
+  python3 scripts/gen-voice-onetake.py <폴더> --takes <폴더>          # 사람 녹음을 화자별로 받아 분할 (ADR-0158)
 """
 import argparse
 import base64
@@ -71,7 +73,17 @@ MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 #    (줄 파일 45.7초 중 3.5초) 더 깎아 메울 여지가 없다. 1.25 는 상한에 맞는 **최소 압축**이다
 #    (1.20 은 50.8초로 넘는다). 1.6 → 1.25 만으로도 압축이 절반 이하로 줄어든다.
 #    🔴 `check-storyboard.py` VOICE_SPEED 와 계약 관계다 — 한쪽만 고치면 길이 예측이 어긋난다.
-SPEED = float(os.environ.get("SPEED", "1.25"))
+#    🔴 **값의 자리를 맵으로 옮겼다** (2026-08-31 · 계획 T11). 여기 박힌 `1.25` 는
+#    `brand/acting-map.json` `base.speed` 의 **사본**이었다 — `speeds`·`pitches` 가
+#    이미 맵으로 간 마당에 기준만 코드에 남으면 언젠가 한쪽이 옛것이 된다. 그리고
+#    영문 맵에는 이 값이 **없다**(안 쟀다): 사본이 코드에 있으면 영문 편이 한국어 수치
+#    1.25 를 **조용히** 물려받는다. 이제 맵이 권위고, 안 잰 언어는 큰 소리로 죽는다.
+#    한국어 숫자는 한 글자도 안 바뀐다 — 맵의 `base.speed` 가 그대로 1.25 다.
+def base_speed(vd, vmap):
+    _env = os.environ.get("SPEED")
+    if _env:
+        return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
+    return vd.base_speed(vmap)
 # 🔴 **화자마다 낭독 속도가 다르다** (2026-08-24 실측). 발화 회귀식(`SPEECH_A/B`)은
 #    Kore(엄마)로 잰 값인데 Vindemiatrix(이야기 선생님)는 **1.7~1.8배 느리다** —
 #    연구 자막 4줄 예측 5.4초 vs 실측 9.5~12.5초. 예산 검사가 매번 터졌고, 그때마다
@@ -96,12 +108,14 @@ SPEED = float(os.environ.get("SPEED", "1.25"))
 #       두 곳에 적으면 반드시 어긋난다. 실제로 어긋났다: 병합 직후 `speeds` 를 읽는 코드가
 #       **0곳**이 되어 죽은 데이터가 됐었다. 지금 값은 teacher 1.2(사용자 «20% 빠르게») ·
 #       child 1.12(main 실측 1.45÷1.3 을 배수로 옮긴 것).
-def speed_of(speaker, vmap=None):
+def speed_of(speaker, vd, vmap, base):
     _env = os.environ.get("SPEED_" + speaker.upper())
     if _env:
         return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
-    _sp = (vmap or {}).get("speeds") or {}
-    return round(SPEED * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
+    # 🔴 `or {}` 로 눌러쓰지 않는다 — 그러면 «안 쟀다»(null)가 «배수 없음»(1.0)으로
+    #    조용히 바뀐다. 안 잰 언어는 여기서 죽는다.
+    _sp = vd.role_speeds(vmap)
+    return round(base * float(_sp.get(speaker, _sp.get("_default", 1.0))), 4)
 
 
 # 🔴 **화자별 피치** (2026-08-28 · ADR-0129). 사용자 「전체적으로 아이 목소리가 어른
@@ -110,11 +124,56 @@ def speed_of(speaker, vmap=None):
 #    움직인다(「모델의 발화 속도는 지시로 잘 안 바뀐다」의 음높이판). 👉 결정적 레버는
 #    신호처리다: asetrate 로 피치를 올리고 atempo 로 길이를 되돌린다(길이 불변이라
 #    예산·계약 무영향). 권위는 speeds 와 같은 brand/acting-map.json `pitches` 다.
-def pitch_of(speaker, vmap=None):
+# 🔴 **음량 정규화** (2026-09-02 · ADR-0183 · K87). 사용자 판정: 「연구 선생님 목소리에서
+#    발달의 단계 말할 때 지직거린다」. 실측으로 잡았다 — 그 테이크의 **트루 피크가
+#    +0.5 dBFS**, 즉 풀스케일을 넘고 있었다. 재생·재인코딩(인스타 AAC)에서 잘리면서
+#    치찰음이 센 자리(「발달의 맨 마지막」)가 «지직»으로 들린다.
+#    그리고 같은 편 아이 테이크는 −1.7 dBFS · −19.4 LUFS 인데 선생님은 −13.5 LUFS —
+#    **한 영상 안에서 두 사람이 5.9 LU 다른 크기로** 말하고 있었다.
+#    🔴 파이프라인 어디에도 이걸 재는 자가 없었다. TTS 가 주는 대로 썼다(CLAUDE.md §9).
+#    👉 테이크마다 **순수 게인 하나**를 건다 — 리미터·컴프레서를 안 쓴다. 파형 모양을
+#    바꾸면 그 자체가 새 왜곡이 된다. 게인은 둘 중 **작은 쪽**이다:
+#      · 음량 목표까지 올리/내리는 양   · 트루 피크 천장까지 내리는 양
+#    그래서 **절대로 천장 위로 밀지 않는다**(올리다 넘치면 천장이 이긴다).
+LUFS_TARGET = -18.0     # 아이(-19.4)와 선생님(-13.5) 사이 · 화자 간 차이를 5.9 → ~1 LU 로
+TP_CEIL = -1.5          # dBFS. 0 이 아니라 -1.5 인 이유: 인스타가 AAC 로 다시 굽는다
+NORM_VER = "n1"         # 🔴 해시에 들어간다 — 이 값이 바뀌면 전 편이 한 번 다시 구워진다
+
+
+def measure_loudness(path):
+    """(LUFS, 트루피크 dBFS). 못 재면 (None, None) — 그때는 게인을 안 건다."""
+    try:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path),
+                            "-af", "ebur128=peak=true", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=120)
+    except Exception:
+        return None, None
+    txt = r.stderr
+    lufs = tp = None
+    m = re.search(r"Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+) LUFS", txt)
+    if m:
+        lufs = float(m.group(1))
+    m = re.search(r"True peak:\s*\n\s*Peak:\s*(-?[\d.]+) dBFS", txt)
+    if m:
+        tp = float(m.group(1))
+    return lufs, tp
+
+
+def norm_gain(path):
+    """이 테이크에 걸 게인(dB). 음량 목표와 트루 피크 천장 중 **작은 쪽**."""
+    lufs, tp = measure_loudness(path)
+    if lufs is None or tp is None or lufs < -60:
+        print("  🔺 음량을 못 쟀습니다 — 게인을 안 겁니다 (ffmpeg ebur128 확인)")
+        return 0.0, lufs, tp
+    g = min(LUFS_TARGET - lufs, TP_CEIL - tp)
+    return round(g, 2), lufs, tp
+
+
+def pitch_of(speaker, vd, vmap):
     _env = os.environ.get("PITCH_" + speaker.upper())
     if _env:
         return float(_env)
-    _p = (vmap or {}).get("pitches") or {}
+    _p = vd.pitches(vmap)     # 🔴 null(안 쟀다)이면 큰 소리로 죽는다 — 위 speed_of 와 같은 이유
     return float(_p.get(speaker, 1.0))
 TAKES = int(os.environ.get("TAKES", "3"))
 
@@ -196,6 +255,33 @@ PAD = 0.06   # 세그먼트 가장자리에 남기는 숨 — 자르는 소리�
 SNAP = 0.9   # STT 가 찍은 경계에서 이 거리 안의 무음만 스냅 대상
 
 
+# ══ 사람 녹음 (ADR-0158) ═══════════════════════════════════════════════════
+# 🔴 TTS 는 레벨이 늘 같지만 **사람은 매번 다르다.** 이 레포는 그 병을 이미 한 번 앓았다 —
+#    2026-08-27 스프레이 테이크가 RMS −32.4dB 로 나왔고 같은 편 나머지는 −15.6~−19.4dB 였다.
+#    귀에는 「낮다」로 들렸지만 계기로는 **작다**였다. 사람 녹음은 그게 매 편 날 수 있다.
+TAKE_EXT = (".mp3", ".wav", ".m4a")
+HUMAN_RMS_MIN = -28.0    # dBFS 평균. 이보다 작으면 속삭인 것이다 — 다시 녹음한다
+HUMAN_PEAK_MAX = -0.5    # dBFS 최대. 이보다 크면 클리핑 위험 (경고만 — 되돌릴 수 없진 않다)
+
+
+def take_path(dirp, tag):
+    """화자 구간의 녹음 파일 — 이름은 `take{tag}.{확장자}`. tag 는 bake 가 쓰는 것과 같다."""
+    for e in TAKE_EXT:
+        p = pathlib.Path(dirp) / f"take{tag}{e}"
+        if p.exists():
+            return p
+    return None
+
+
+def levels(p):
+    """(평균 dBFS, 최대 dBFS). 못 재면 (None, None) — 못 재는 걸 «통과»로 읽지 않는다."""
+    r = subprocess.run(["ffmpeg", "-i", str(p), "-af", "volumedetect", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    m = re.search(r"mean_volume:\s*(-?[\d.]+) dB", r.stderr)
+    x = re.search(r"max_volume:\s*(-?[\d.]+) dB", r.stderr)
+    return (float(m.group(1)) if m else None, float(x.group(1)) if x else None)
+
+
 def collect_silences(audio, need):
     """무음 구간 (시작, 끝) 목록. need 개 이상 나올 때까지 문턱을 낮춘다."""
     total = probe(audio)
@@ -217,6 +303,40 @@ def collect_silences(audio, need):
         if len(sil) >= need:
             break
     return sil, total
+
+
+def quietest(audio, a, b, frame=0.010):
+    """`a`~`b` 초 구간에서 **가장 조용한 지점**의 시각. 못 재면 None.
+
+    🔴 왜 있나 (2026-09-02): `split_of` 의 대체 경로가 STT 시각에서 곧장 잘라
+    낱말 한가운데를 지나갔다. 무음 검출(`collect_silences`)은 **절대 문턱**이라
+    「조용하지만 문턱 위」인 자리를 못 찾는데, 경계는 거기 있을 때가 많다.
+    여기서는 문턱이 아니라 **상대 최소**를 찾는다 — 구간이 주어지면 답이 항상 있다.
+    """
+    if b - a < 2 * frame:
+        return None
+    try:
+        raw = subprocess.run(
+            ["ffmpeg", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}",
+             "-i", str(audio), "-f", "s16le", "-ac", "1", "-ar", "24000", "-"],
+            capture_output=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    n = len(raw) // 2
+    if n < 480:
+        return None
+    import array
+    x = array.array("h")
+    x.frombytes(raw[:n * 2])
+    step = int(24000 * frame)
+    best, best_e = None, None
+    for i in range(0, n - step, step):
+        e = sum(abs(v) for v in x[i:i + step])
+        if best_e is None or e < best_e:
+            best_e, best = e, i
+    if best is None:
+        return None
+    return a + (best + step / 2) / 24000
 
 
 def edges_from(bounds, total):
@@ -266,10 +386,39 @@ def speaker_of(cut, meta):
 _QUOTED = re.compile(r'^\s*["“][^"”]*["”]\s*$')
 
 
-def line_speaker(cut, meta, text, base):
+def line_speaker(cut, meta, text, base, idx=None):
+    # 🔴 **대본이 그 줄의 화자를 적어 뒀으면 그게 이긴다** (2026-09-02 · ADR-0169).
+    #    아래 추론은 «부모 화자 편의 아이 인용» 한 방향만 안다(ADR-0129). 거울상 —
+    #    아이 화자 편에서 «엄마가 실제로 한 말» — 은 `base in ("child","teacher")` 에서
+    #    무조건 base 로 떨어졌고, 그래서 엄마의 지시가 아이 목소리로 나갔다.
+    #    따옴표로는 못 가른다: 한 컷에 엄마 인용과 아이 인용이 나란히 오는 편이 있다
+    #    (말안듣는3가지이유 컷3). **누가 말하는지는 작가가 아는 사실**이다.
+    #    계약 `S73` 이 이 필드를 검사한다 — 길이·화자 이름·«인용 줄만» 셋.
+    who = cut.get("voWho") or []
+    if idx is not None and 0 <= idx < len(who):
+        w = str(who[idx] or "").strip()
+        if w:
+            return w
     if base in ("child", "teacher"):
         return base
     return "child" if _QUOTED.match(str(text or "")) else base
+
+
+def spoken_of(cut, i, text):
+    """자막 글자 ≠ 읽는 소리 — `cuts[].say[i]` 가 있으면 그걸 읽는다 (2026-09-02 사용자 지시).
+
+    🔴 왜 칸이 따로 필요한가: 자막은 「10시 23분」·「8%」로 **보여야** 짧고 또렷한데,
+    소리로는 「열 시 이십삼 분」·「팔 퍼센트」로 **읽혀야** 한다. 한 칸에 둘을 담으면
+    한쪽이 반드시 진다 — 자막을 한글로 풀어쓰면 폭이 넘치고, 숫자를 그대로 두면
+    사람이든 TTS 든 「십 시 이십삼 분」·「팔 프로」로 흔들린다.
+    빈 문자열·없는 자리는 자막을 그대로 읽는다.
+    """
+    say = (cut or {}).get("say")
+    if isinstance(say, list) and i < len(say):
+        alt = str(say[i] or "").strip()
+        if alt:
+            return alt
+    return text
 
 
 def segments_of(d, vd):
@@ -289,7 +438,12 @@ def segments_of(d, vd):
         base = speaker_of(c, meta)
         for i, t in enumerate(vd.lines_of(c)):
             lid = f"{c['n']}-{i}"
-            sp = line_speaker(c, meta, t, base)   # 인용 줄은 아이가 읽는다 (ADR-0129)
+            # 대본이 적어 둔 줄 화자가 먼저고(ADR-0169), 없으면 인용 줄은 아이가 읽는다(ADR-0129)
+            sp = line_speaker(c, meta, t, base, i)
+            # 🔴 **화자를 고른 «뒤에» 소리를 바꾼다** (ADR-0187 · 병합 2026-09-02).
+            #    `say` 는 «어떻게 읽나»지 «누가 읽나»가 아니다 — 순서가 바뀌면 화자 판정이
+            #    자막이 아니라 낭독문(따옴표가 없을 수 있다)을 보게 된다.
+            t = spoken_of(c, i, t)                # 자막 글자 ≠ 읽는 소리
             if sp not in groups:
                 groups[sp] = []
                 order.append(sp)
@@ -301,32 +455,73 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--import-audio", help="이미 승인된 원테이크 mp3 를 분할만 한다")
+    # 🔴 **굽지 않고 «무엇으로 구울지»만 찍는다.** 배선(어느 연기맵·어느 보이스·어느
+    #    속도)이 맞는지 확인하는 데 TTS 크레딧을 태울 이유가 없다. 시험이 이 길로
+    #    «영문 대본 → 영문 맵 → 확정 보이스 셋»을 **실제 소비자**에서 증명한다.
+    ap.add_argument("--plan", action="store_true",
+                    help="굽지 않고 고른 연기맵·화자·보이스·속도만 찍는다 (TTS 호출 0회)")
+    ap.add_argument("--takes", help="사람 녹음 폴더 — 화자 구간마다 take{tag}.mp3 (ADR-0158)")
+    ap.add_argument("--print-script", action="store_true",
+                    help="녹음 대본만 출력하고 끝낸다 — TTS·STT 를 한 번도 안 부른다")
     a = ap.parse_args()
 
     folder = pathlib.Path(a.folder)
     d = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
     vd = mod("vd", str(ROOT / "scripts/acting-direction.py"))
-    vmap = vd.load_map()
+    # 🔴 **맵은 대본의 언어가 고른다** (2026-08-31 · 계획 T11). `load_map()` 을 그냥
+    #    부르면 영문 편이 한국어 페르소나·한국어 청음으로 고른 보이스로 구워진다 —
+    #    소리는 나므로 렌더도 게이트도 통과한다. 언어 판정은 `_locale_loader` 하나다.
+    vmap = vd.load_map_for(d)
+    print(f"· 연기맵 {vmap.get('_src')} (meta.lang={(d.get('meta') or {}).get('lang') or 'ko(기본)'})")
+
+    # 🔴 **쓸 수 없는 감정은 여기서 막는다** (T11 · 9/11 함정). 연기맵 규칙에는 «궁금»·
+    #    «안심» 도 있는데 `card-map.json` 에는 없다 — 그 둘은 `pick-card.py` 에서 죽거나
+    #    `gen-voice.py` 에서 normal 로 **조용히** 눌린다. 영문 작가(en-writer)가 이제
+    #    `emotion` 을 직접 채우므로 살아 있는 함정이다.
+    #    🔴 한국어 편에는 안 건다 — 재고에 이미 «궁금» 을 쓴 편이 있어서(규칙 «궁금-묻기»
+    #    가 2026-08-21 그 편 때문에 생겼다) 지금 막으면 한국어 회귀다. 언어를 안 가리는
+    #    판정 자리는 대본 관문(`check-storyboard.py`)이고 이 태스크의 파일 목록 밖이다.
+    if vd._locale.resolve(d.get("meta")) != "ko":
+        bads = vd.bad_emotions(d)
+        if bads:
+            sys.exit("❌ 대본이 «쓸 수 없는» 감정을 썼다 (brand/card-map.json 의 아홉 밖):\n"
+                     + "\n".join(f"   - 컷{n}: {e!r}" for n, e in bads)
+                     + f"\n   가능: {', '.join(sorted(vd.usable_emotions()))}")
 
     segs = segments_of(d, vd)
     if not segs:
         sys.exit("❌ 자막 줄이 없다")
+    if a.plan:
+        # 🔴 속도는 «안 잰 언어»면 죽는 값이라, 계획 표에서는 죽이지 말고 **그 사실을 찍는다**
+        #    (배선 확인이 속도 실측을 기다릴 이유가 없다). 진짜 굽기는 아래에서 죽는다.
+        for sp, ls in segs:
+            try:
+                spd = f"{speed_of(sp, vd, vmap, base_speed(vd, vmap))}배"
+            except SystemExit:
+                spd = "❌ 미실측(T12)"
+            print(f"  {sp}\t보이스={(vmap.get('voices') or {}).get(sp) or '❌ 없음'}"
+                  f"\t속도={spd}\t{len(ls)}줄")
+        return
+    base = base_speed(vd, vmap)   # 🔴 안 잰 언어면 여기서 큰 소리로 죽는다 (T12)
     all_lids = {lid for _, ls in segs for lid, _ in ls}
+    if a.import_audio and a.takes:
+        sys.exit("❌ --import-audio 와 --takes 를 같이 쓸 수 없다 — 테이크의 출처가 둘이 된다")
     if a.import_audio and len(segs) > 1:
         sys.exit(f"❌ --import-audio 는 화자가 하나일 때만 쓴다 (지금 {len(segs)}구간) — "
-                 f"구간마다 다른 목소리라 외부 테이크 하나로는 못 가른다")
+                 f"파일 하나로는 구간을 못 가른다. **화자별 사람 녹음은 `--takes <폴더>`** 를 "
+                 f"쓴다 (파일 이름은 `--print-script` 가 알려준다)")
     for i, (sp, ls) in enumerate(segs, 1):
         tag = "" if len(segs) == 1 else f"-{i}{sp}"
         if len(segs) > 1:
             print(f"── 구간 {i}/{len(segs)} · 화자={sp} · {len(ls)}줄")
-        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids)
+        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids, base)
 
 
-def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
-    SP = speed_of(speaker, vmap)   # 🔴 기준 × 역할 배수 (위 speed_of)
-    if abs(SP - SPEED) > 1e-6:
-        print(f"  · 낭독 속도 {SP} = 기준 {SPEED} × {speaker} 배수 "
-              f"{round(SP / SPEED, 3)} (brand/acting-map.json `speeds`)")
+def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
+    SP = speed_of(speaker, vd, vmap, base)   # 🔴 기준 × 역할 배수 (위 speed_of)
+    if abs(SP - base) > 1e-6:
+        print(f"  · 낭독 속도 {SP} = 기준 {base} × {speaker} 배수 "
+              f"{round(SP / base, 3)} ({vmap.get('_src')} `speeds`)")
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
@@ -348,6 +543,19 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         persona = (vmap.get("personas") or {}).get("prop", "")
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
+
+    # 🔴 **테이크의 출처는 셋 중 하나다** (ADR-0158): 사람 녹음(--takes) · 승인된 파일
+    #    (--import-audio) · TTS(기본). 아래 분기는 전부 `ext` 하나만 본다 — 「--import-audio 가
+    #    켜졌나」를 여러 자리에서 따로 물으면 새 경로가 하나만 빠져도 조용히 TTS 로 샌다.
+    ext = None
+    if a.import_audio:
+        ext = pathlib.Path(a.import_audio)
+    elif a.takes:
+        ext = take_path(a.takes, tag)
+        if ext is None:
+            sys.exit(f"❌ 화자 {speaker!r} 구간의 녹음이 없다 — "
+                     f"`{a.takes}/take{tag}.mp3` (또는 .wav/.m4a) 를 넣어라. "
+                     f"읽을 대본은 `--print-script` 가 낸다")
 
     # 🔴 «빠른 템포» 는 예산 때문이고, «문장 사이 쉼» 은 분할 경계 때문이다 — 빼면 둘 다 깨진다
     #
@@ -382,13 +590,36 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
+    # 🔴 **사람이 읽을 대본에는 마침표를 안 붙인다** (2026-09-02 · ADR-0158 이후의 자리).
+    #    `tts_clean` 의 마침표는 **TTS 가 무음 경계를 내게 하려고** 붙이는 것이다. 그런데
+    #    이제 읽는 건 사람이고(ADR-0158), 사람에게 마침표는 «여기서 문장이 끝난다»는 지시다.
+    #    D7(끊어 이어라)로 한 문장이 두 줄에 걸치면 이렇게 나간다:
+    #        「아이들은 다투면서도.」 / 「스스로 다시 화해하고 해결해요.」
+    #    앞줄에서 억양을 내려 읽게 되고, 두 줄이 한 문장으로 안 들린다.
+    #    👉 TTS 입력(`script`)은 그대로 두고 **찍히는 것만** 원문으로 되돌린다.
+    printed = [PRIME] + [str(t).replace("«", "").replace("»", "") for _, t in lines]
+
+    if a.print_script:
+        print(f"\n━━ 녹음 {tag or '-1' + speaker} · 화자={speaker} · {len(lines)}줄")
+        print(f"   저장할 파일: take{tag}.mp3   (--takes 폴더 안에)")
+        print(f"   연기 지시: {persona}")
+        print("   🔴 첫 줄 「자, 시작할게요.」도 **소리 내어 읽는다** — 지어낸 말을 받아내는 "
+              "희생 줄이라 나중에 버려진다. 안 읽으면 첫 자막이 밀린다.")
+        print("   🔴 **줄이 바뀔 때마다 짧게 쉰다** — 한 문장이 여러 줄에 걸쳐 있어도 "
+              "줄 끝에서 반드시 한 번. 분할이 그 쉼을 경계로 쓴다.")
+        print("   " + "─" * 46)
+        for i, line in enumerate(printed):
+            print(f"   {i:>2}  {line}")
+        print("   " + "─" * 46)
+        return
     # 🔴 피치는 «자를 때» 걸리지만 해시에 넣는다 — 안 넣으면 피치만 바꿔도 아래
     #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
     #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
-    PS = pitch_of(speaker, vmap)
+    PS = pitch_of(speaker, vd, vmap)
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
-         + (f"|p{PS}" if PS != 1.0 else "")).encode()).hexdigest()[:10]
+         + (f"|p{PS}" if PS != 1.0 else "")
+         + f"|{NORM_VER}").encode()).hexdigest()[:10]
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
@@ -397,7 +628,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
     # 대본·지시·보이스·속도가 그대로면 다시 안 굽는다 — recompose 가 매번 불러도 안전하게.
     # 원테이크는 «바뀐 줄만»이 없다: 하나라도 바뀌면 편 전체가 다시다 (연속성이 목적이라서).
     ledger_p = out / ".lines.json"
-    if not a.import_audio:
+    if ext is None:
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
             want = {lid: f"ONETAKE|{voice}|{SP}|0|{take_id}|{t}" for lid, t in lines}
@@ -421,7 +652,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         n_lines = len(vd.lines_of(c))
         for i in range(n_lines):
             line_cut[f"{c['n']}-{i}"] = c["n"]
-        if c.get("kind") == "scene" and n_lines:
+        # 🔴 **클립이 없는 컷엔 클립 예산을 물리지 않는다** (2026-09-02).
+        #    연구 카드(rcard)는 `kind == "scene"` 이지만 클립이 없다 — 카드가 화면을
+        #    통째로 채운다(compose-reel-v2.sh 머리 주석이 그렇게 적어 뒀다).
+        #    그런데 여기는 그걸 몰라서 **없는 클립의 5초**로 예산을 쟀다. 한국어는 같은
+        #    내용을 3줄로 짧게 말해 우연히 들어갔고, 영어(14초)에서 드러났다 —
+        #    두 스크립트가 «연구 컷이 뭔지»를 다르게 알던 자리다 (CLAUDE.md §9 ③).
+        _has_clip = (pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4").exists()
+        if c.get("kind") == "scene" and n_lines and _has_clip:
             # 🔴 **clipFrom 을 더는 빼지 않는다** (2026-08-23 · ADR-0044 이후).
             # 옛 전제: clipFrom 은 고정이고 그만큼 클립 가용이 줄어든다.
             # 지금: 한 항목이 3컷으로 늘어 **클립 하나를 나눠 쓰고**, 남은 자리가 모자라면
@@ -430,6 +668,28 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             # 항목마다 5초를 넘자(4.9~7.5초) 멀쩡한 테이크가 «예산 초과»로 3연속 버려졌다.
             # 한 컷이 클립보다 길면 여전히 잘리므로 **컷 하나 기준**으로만 본다.
             budget[c["n"]] = cs.CLIP_SEC - GAP * (n_lines + 1)
+
+    # 🔴 **연구 구간 길이도 테이크 조건이다** (2026-09-02 · K86).
+    #    실측: 같은 대본·같은 보이스(Vindemiatrix)·같은 속도(1.4875)인데 낭독이
+    #    21.1초 → 25.3초로 리롤됐고, 연구 구간이 12.0 → 14.2초가 되어 **계약 S66 이
+    #    뒤에서 반려**했다. 이 스크립트의 예산 검사는 «컷별 클립 예산»만 봤고 —
+    #    연구 컷은 클립이 없어서 그 검사를 아예 안 탄다 — 그래서 통과시켰다.
+    #    👉 여기서 같이 본다. 상한은 `check-storyboard.RCARD_RUN_MAX` 한 곳에서 빌린다.
+    #    이러면 느린 테이크를 **사람이 아니라 루프가** 되굴린다(TAKES 안에서).
+    _rcards = {c["n"] for c in d.get("cuts", [])
+               if c.get("rcard") and not c.get("rpeek")}
+
+    def rcard_run_of(segs):
+        """연구 컷들이 차지하는 초 — fit-to-voice 의 `sec` 산식과 같은 모양
+        (말 초 + 줄 사이 숨). 연속 여부는 계약이 보고, 여기선 합만 본다."""
+        per_cut = {}
+        for i, (lid, _) in enumerate(lines):
+            n = line_cut[lid]
+            if n in _rcards:
+                per_cut.setdefault(n, [0.0, 0])
+                per_cut[n][0] += (segs[i][1] - segs[i][0]) / SP
+                per_cut[n][1] += 1
+        return round(sum(sec + GAP * (k + 1) for sec, k in per_cut.values()), 2)
 
     def overflow_of(segs):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
@@ -482,6 +742,22 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
                 t = max(target, last + 0.25)
                 if s_j is not None:
                     t = min(t, s_j)          # 같은 이유 — 다음 줄 시작을 넘지 않는다
+                # 🔴 **여기서 그냥 자르면 낱말 한가운데가 잘린다** (2026-09-02 실측).
+                #    옛 판은 `pick = (t-0.02, t+0.02)` 로 STT 시각에서 곧장 잘랐다. STT
+                #    시각은 근사라 «ㅁㅗㅁ|ㅢ» 처럼 음절 안에 떨어진다 — 실측(말안듣3가지이유):
+                #      컷10-0 「멈춰야 한다는 생각이」 → 들림 「멈춰야 한다는 생각이 **몸에**」
+                #      컷10-1 「**몸의** 속도를 못 따라가요」 → 들림 「**내** 속도를 …」
+                #    앞 조각이 「몸」을 먹고 뒤 조각이 그걸 잃었다. 사용자는 이걸
+                #    「음성이 겹치고 이상하다」로 듣는다 — 2026-08-23 「문장이 2개 섞이고」와
+                #    같은 병의 다른 얼굴이다.
+                #    👉 경계가 놓일 수 있는 구간은 **이미 안다**(앞 줄 끝 e_i ~ 다음 줄 시작 s_j).
+                #    그 안에서 **제일 조용한 지점**을 찾아 자른다. 무음이 «검출 문턱 아래»가
+                #    아니어도 상대적으로 가장 조용한 곳은 항상 있다.
+                _lo = max(last + 0.25, (e_i if e_i is not None else t) - 0.05)
+                _hi = min(total, (s_j if s_j is not None else t) + 0.05)
+                q = quietest(audio, _lo, _hi) if _hi - _lo > 0.06 else None
+                if q is not None:
+                    t = q
                 pick = (max(t - 0.02, 0.0), min(t + 0.02, total))
             bounds.append(pick)
             last = (pick[0] + pick[1]) / 2
@@ -509,6 +785,19 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             if va.similarity(text, heard) < va.FAIL:
                 bad.append((lid, text, heard))
                 continue
+            # 🔴 **꼬리가 잘린 조각을 잡는다** (2026-09-02 실측). 유사도만 보면
+            #    「부모님 말을 안 듣는 이유」 vs 들림 「부모님 말을 안 듣는」이 **0.89** 로
+            #    통과한다 — 마지막 낱말이 통째로 없는데도. FAIL(0.60)은 «다른 문장»을
+            #    잡는 문턱이지 «끝이 없는 문장»을 잡는 문턱이 아니다.
+            #    이건 위 «다음 줄이 딸려 들어왔나»의 **거울상**이다: 경계가 앞으로 밀리면
+            #    이쪽이 잘리고 뒤 조각이 먹는다. 실측에서 둘이 짝으로 나왔다
+            #    (컷10-0 이 「몸에」를 먹고 컷10-1 이 「몸」을 잃었다).
+            #    👉 글자 수로 잰다 — 들린 말이 자막의 85% 미만이면 끝이 없어진 것이다.
+            _n = lambda s: re.sub(r"[^0-9A-Za-z가-힣]", "", str(s or ""))
+            _want, _got = _n(tts_clean(text)), _n(heard)
+            if _want and len(_got) < len(_want) * 0.85:
+                bad.append((lid, f"{text} ⟨꼬리 잘림 {len(_got)}/{len(_want)}자⟩", heard))
+                continue
             # 🔴 **다음 줄이 딸려 들어왔나** — 유사도로는 안 걸린다(위 주석).
             #    이 조각을 «자막 + 다음 줄 앞머리» 와 견줘서 그쪽이 더 닮으면 섞인 것이다.
             if i + 1 < len(lines):
@@ -518,10 +807,26 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
         (out / "_seg-verify.mp3").unlink(missing_ok=True)
         return bad
 
-    if a.import_audio:
-        if pathlib.Path(a.import_audio).resolve() != onetake.resolve():
-            subprocess.run(["cp", a.import_audio, str(onetake)], check=True)
-        print(f"▶ 외부 테이크 분할 · {len(lines)}줄 · 화자={speaker}({voice})")
+    if ext is not None:
+        if ext.resolve() != onetake.resolve():
+            subprocess.run(["cp", str(ext), str(onetake)], check=True)
+        src = "사람 녹음" if a.takes else "외부 테이크"
+        print(f"▶ {src} 분할 · {len(lines)}줄 · 화자={speaker} · {ext.name}")
+        # 🔴 레벨은 **다시 녹음할 수 있는 경로에서만** 막는다. --import-audio 는 이미
+        #    사람이 승인한 파일이라 하드 실패로 세우면 승인을 뒤집는 셈이다 → 경고만.
+        mean, peak = levels(onetake)
+        if mean is None:
+            print("  ⚠️ 레벨을 못 쟀다 (ffmpeg volumedetect) — 귀로 확인해라")
+        else:
+            print(f"  · 레벨 평균 {mean:.1f}dBFS · 최대 {peak:.1f}dBFS")
+            if mean < HUMAN_RMS_MIN:
+                msg = (f"녹음이 너무 작다 — 평균 {mean:.1f}dBFS (기준 {HUMAN_RMS_MIN}dBFS). "
+                       f"마이크를 가까이 두고 다시 녹음해라. 후처리로 올리면 잡음도 같이 올라온다")
+                if a.takes:
+                    sys.exit(f"❌ {msg}")
+                print(f"  ⚠️ {msg}")
+            if peak is not None and peak > HUMAN_PEAK_MAX:
+                print(f"  ⚠️ 최대 {peak:.1f}dBFS — 클리핑 위험. 입력 게인을 내려라")
         segs = split_of(onetake)
         if segs is None:
             sys.exit("❌ 이 테이크는 정렬·분할할 수 없다")
@@ -549,21 +854,28 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
                 print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 예산 초과 "
                       f"{sum(over.values()):.1f}초 ({', '.join(f'컷{n} +{v}' for n, v in over.items())}) — 다시")
                 continue
+            _run = rcard_run_of(segs_k)
+            if _run > cs.RCARD_RUN_MAX:
+                print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 연구 구간 {_run}초 "
+                      f"> 상한 {cs.RCARD_RUN_MAX}초 (계약 S66) — 다시")
+                continue
             bad = verify_take(take_p, segs_k)
             if bad:
                 for lid, text, heard in bad[:3]:
                     print(f"  ✗ 테이크 {k}: {lid} 「{text}」 ≠ 「{heard}」")
                 print(f"  ✗ 테이크 {k}: 자막↔음성 불일치 {len(bad)}줄 — 다시")
                 continue
-            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · 자막↔음성 1:1 ✓")
+            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · "
+                  f"연구 {_run}초 ✓ · 자막↔음성 1:1 ✓")
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
             break
         for p in out.glob(f"_onetake{tag}-try*.mp3"):
             p.unlink()
         if segs is None:
-            sys.exit(f"❌ {TAKES}회 안에 «예산+정렬»을 다 만족하는 테이크가 없다 — "
-                     f"자막을 줄이거나 TAKES 를 늘려라 (당김으로 풀지 않는다)")
+            sys.exit(f"❌ {TAKES}회 안에 «예산+연구 구간+정렬»을 다 만족하는 "
+                     f"테이크가 없다 — 자막을 줄이거나 TAKES 를 늘려라 "
+                     f"(당김으로 풀지 않는다)")
     print(f"  ✓ 테이크 {probe(onetake):.1f}초 · take={take_id}")
 
     try:
@@ -601,6 +913,16 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
                 print(f"    🔺 상·하한(0.6~1.8)에 걸렸습니다 — 목표({_want:.3f})를 "
                       f"그대로 못 맞춥니다")
 
+    # 🔴 **게인은 테이크 하나당 한 번 잰다** (2026-09-02 · ADR-0183). 줄마다 따로 재면
+    #    조용한 줄이 올라가고 큰 줄이 내려가 **한 사람이 줄마다 다른 크기로** 말한다 —
+    #    원테이크가 없애려던 바로 그 병이다(ADR-0039). 그래서 통짜로 재고 통짜로 건다.
+    NG, _lufs, _tp = norm_gain(onetake)
+    if NG:
+        print(f"  🔊 음량 {_lufs:.1f} LUFS · 트루피크 {_tp:+.1f} dBFS "
+              f"→ 게인 {NG:+.2f} dB (목표 {LUFS_TARGET} LUFS · 천장 {TP_CEIL} dBFS)")
+    else:
+        print(f"  🔊 음량 {_lufs} LUFS · 트루피크 {_tp} dBFS — 손댈 것 없음")
+
     warn = 0
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
@@ -628,8 +950,12 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids):
             _spd = f"asetrate={int(24000 * PS)},aresample=24000,atempo={SP_EFF / PS:.4f}"
         else:
             _spd = f"atempo={SP_EFF}"
+        # 🔴 게인은 **맨 뒤**에 건다. 앞에 걸면 `silenceremove` 의 −32dB 문턱이 게인만큼
+        #    같이 움직여 **자르는 동작까지 바뀐다** — 레벨만 고치려던 변경이 조용히
+        #    무음 트리밍을 바꾸는 셈이다. 맨 뒤면 이 변경이 바꾸는 건 크기 하나뿐이다.
+        _chain = f"{_trim},{_spd}" + (f",volume={NG:.2f}dB" if NG else "")
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
-                        "-i", str(onetake), "-filter:a", f"{_trim},{_spd}",
+                        "-i", str(onetake), "-filter:a", _chain,
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
                        check=True, capture_output=True)
         sec = probe(seg)

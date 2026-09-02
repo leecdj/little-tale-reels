@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-18
 topic: reel
 supersedes: 0006 (§1 나레이션 없음 — 실질 폐기 상태를 여기서 정리한다)
-superseded-by:
+superseded-by: 0060 (⑦ 편성 아이 2:부모 1 만)
 ---
 
 # ADR-0033: 화자 축 `child`|`parent` 를 얹는다 — 한 편 안에서는 화자가 하나다

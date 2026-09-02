@@ -62,7 +62,31 @@ mkdir -p "$D/clips"
 _CLIPMOTION="$(python3 -c "import json,sys
 try: print((json.load(open(sys.argv[1],encoding='utf-8')).get('meta') or {}).get('clipMotion') or '')
 except Exception: print('')" "$SB")"
-if [ "$_CLIPMOTION" = "still" ]; then ZOOM="${ZOOM:-0}"; else ZOOM="${ZOOM:-0.07}"; fi
+# 🔴 **컷 단위 `cuts[].still` 도 본다** (2026-09-02 사용자 반려 「정지 이미지에서는 모션
+#    줌인 이런 게 없어야 하는데 왜 있는 거야」). 위 주석이 예언한 사고가 **섞인 편에서**
+#    그대로 났다: 이 편은 Kling 컷과 정지 컷이 섞여 있어 `meta.clipMotion` 을 못 켠다
+#    (앞 컷들은 진짜 클립이다). 그래서 기본 0.07 이 걸려 정지 컷 넷에 줌이 붙었고,
+#    `check-clip-motion` 은 정지 컷을 **아예 건너뛰므로** 아무 게이트도 안 잡았다.
+#    편 단위 손잡이가 컷 단위 편성을 못 쓴다 — `plan-clips` 가 같은 이유로 오늘 고쳐졌다.
+#    👉 굽는 컷이 전부 `still` 이면 기본 0. 밖에서 준 ZOOM 은 여전히 이긴다.
+#    🔴 **«굽는 컷»으로 세야 한다 — «편의 모든 컷»이 아니다** (2026-09-02 · 같은 사고의 2차).
+#      첫 판은 편 전체를 세서 `all(still)` 을 봤다. 그런데 이 스크립트는 **섞인 편에서
+#      `still` 컷만 굽는다**(아래 `_mixed` 갈래 — 안 그러면 산 클립을 덮어쓴다). 그래서
+#      섞인 편은 `all(still)` 이 늘 거짓이고 **기본 0.07 이 그대로 걸렸다** — 굽는 컷이
+#      전부 정지인데 전부 줌이 붙는다. 사용자가 잡은 그 화면이 정확히 이 자리였고,
+#      그날은 사람이 `ZOOM=0` 을 손으로 넘겨서 넘어갔다. **손으로 넘긴 것은 기계가 아니다.**
+_ALLSTILL="$(python3 -c "import json,sys
+try:
+    d=json.load(open(sys.argv[1],encoding='utf-8'))
+    only=sys.argv[2]
+    cs=[c for c in (d.get('cuts') or []) if c.get('kind')=='scene' and not c.get('rcard')]
+    if only:
+        cs=[c for c in cs if str(c.get('n'))==only]
+    elif any(c.get('still') for c in cs):
+        cs=[c for c in cs if c.get('still')]      # 섞인 편 — 아래 갈래가 굽는 것과 같은 집합
+    print('1' if cs and all(c.get('still') for c in cs) else '')
+except Exception: print('')" "$SB" "${ONLY:-}")"
+if [ "$_CLIPMOTION" = "still" ] || [ -n "$_ALLSTILL" ]; then ZOOM="${ZOOM:-0}"; else ZOOM="${ZOOM:-0.07}"; fi
 ALT="${ALT:-1}"
 # 🔴 컷 경계 크로스페이드 (2026-08-25 사용자 «화면 전환이 끊겨, 이미지가 자연스럽게
 #    넘어가도록» — 정지(ZOOM=0)로 가니 하드컷 11번이 그대로 «끊김»으로 읽혔다).
@@ -101,12 +125,26 @@ for c in cuts:
         continue                # (compose 가 앞 클립을 되쓴다 — ADR-0043)
     by_item[c.get("rank") or f"_{c['n']}"].append(c["n"])
 
+# 🔴 **섞인 편에서는 `cuts[].still` 이 붙은 컷만 굽는다** (2026-09-02 · K77 의 실행 쪽).
+#    K77(2026-09-01)이 «이탈 전 구간만 클립을 사고 뒤쪽은 정지로 둔다»를 세우면서
+#    `cuts[].still` 을 만들었는데, **읽는 쪽이 검사기뿐이었다.** 이 스크립트는 그 필드를
+#    안 보고 전 컷을 구웠고, `cut{n}.mp4` 는 `_clip_path` 우선순위에서 Kling 산출물
+#    (`cut{n}.raw.mp4`)을 **이긴다** — 즉 방금 크레딧을 주고 산 클립을 조용히 덮는다.
+#    실측(2026-09-02-말안듣는3가지이유): Kling 컷0·1·2 에 13.5크레딧을 쓴 직후 이 스크립트를
+#    돌리자 셋 다 켄번즈로 갈렸다. 파일은 멀쩡히 있고 스크립트도 성공으로 끝나서
+#    **합성본을 보기 전엔 안 보인다**(CLAUDE.md §9 의 그 병).
+#    👉 한 컷이라도 `still` 이 붙어 있으면 «섞인 편»이고, 그때는 그 컷들만 굽는다.
+#    아무 컷에도 없으면 종전대로 전 컷을 굽는다(정지 편 · 재고 불변).
+_mixed = any(c.get("still") for c in cuts if not c.get("rcard"))
+
 for c in cuts:
     if c.get("rcard"):
         continue
     n = c["n"]
     if only and str(n) != str(only):
         continue
+    if _mixed and not c.get("still") and not only:
+        continue        # 섞인 편의 «클립을 사는 컷» — 여기서 덮으면 크레딧이 버려진다
     grp = by_item[c.get("rank") or f"_{n}"]
     i, k = grp.index(n), len(grp)
     # 항목마다 미는 방향을 번갈아 — 전부 밀면 34초가 한 방향으로만 흐른다

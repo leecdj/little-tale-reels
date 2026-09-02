@@ -1,0 +1,107 @@
+{
+ "v": 1,
+ "from": "measured",
+ "voiceHash": "sha256:851bfd733445494fabd93d5fc829133c",
+ "scriptHash": "sha256:4bdf7da53379e511c4f236f3617e6d45",
+ "clipMin": 3,
+ "clipMax": 15,
+ "stageMax": 6.0,
+ "creditsPerSec": {
+  "est": 1.75,
+  "actual": 1.5
+ },
+ "cuts": [
+  {
+   "n": 0,
+   "need": 1.72,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.28,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.72,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 1,
+   "need": 1.56,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.44,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.56,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "need": 1.52,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.48,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.52,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "need": 2.06,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 0.94,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 2.06,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "need": 1.82,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.18,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.82,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "need": 2.7,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 0.3,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 2.7,
+     "off": 0.0
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "need": 11.38,
+  "dur": 18,
+  "waste": 6.62,
+  "wastePct": 36.8,
+  "estCr": 31.5,
+  "actualCr": 27.0
+ }
+}

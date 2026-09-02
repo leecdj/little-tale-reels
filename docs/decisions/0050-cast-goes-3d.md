@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-24
 topic: art
 supersedes:
-superseded-by:
+superseded-by: 0116 («전면 3D» 단일 화풍 조항만), 0118 («전면 3D» 단일 화풍 조항만)
 ---
 
 # ADR-0050: 캐스팅을 3D로 옮긴다 — 화풍 참조 한 장이 나머지를 결정한다
@@ -21,6 +21,11 @@ superseded-by:
 
 밀리·엄마·이야기 선생님·토리를 **3D 렌더 화풍**으로 옮긴다.
 자산은 `brand/assets/character/3d/{milli,mom,teacher,tori}.png`.
+
+> 🔴 «전면 3D» 단일 화풍 조항은 [ADR-0116](0116-style-roulette-and-promise-word.md)·
+> [ADR-0118](0118-four-styles-soft-flat.md)이 갈음했다 — 화풍은 사전 4종에서 부르고
+> 미지정이면 룰렛이 정하며, 3d 는 후보 하나다. **참조-지배 기법(아래)과 3d 시트는
+> 정본으로 산다.**
 
 **정체(ADR-0007 캐스팅 서명)는 하나도 안 바꾼다** — 화풍만 옮긴다. 실측 확인:
 

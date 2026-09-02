@@ -79,8 +79,19 @@ sb = json.load(open(f"{d}/storyboard.json"))
 sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
 PY
 then
-  if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
-    bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  # 🔴 **BGM 요구를 뒤집었다** (2026-09-02 · 사용자 지적 「우리 시스템에 bgm 없잖아」).
+  #    [ADR-0117](../docs/decisions/0117-no-bgm-one-transition-sound.md)이 2026-08-27 에
+  #    **BGM 자체를 폐지**했다(전환음 1종으로 갈음). 그런데 이 검사는 그대로 남아
+  #    **폐지된 것을 하드 실패로 강제**하고 있었다 — 2026-09-01·09-02 두 편이 이 ❌ 를
+  #    받고 `gen-bgm.py` 를 불렀고, 그중 한 편은 그 상태로 큐에 들어갔다.
+  #    🔴 ADR-0117 이 BGM 을 없앤 이유가 「LESSONS 오디오 함정의 최대 지분 — 무드 오배정 ·
+  #    목소리 대역 충돌 · **더킹이 착지를 무음으로 끊는** 사고가 전부 BGM 에서 났다」인데,
+  #    2026-09-01 에 내가 그 사고를 실물로 겪고도(20초 이후 무음) 게이트를 따라 다시 넣었다.
+  #    👉 **결정의 권위는 `docs/decisions/` 다** — 스크립트가 아니다(CLAUDE.md 지식 배선).
+  #       규칙을 폐지하면 그 규칙을 강제하던 기계를 같이 걷는다(K71 과 같은 계열).
+  if [ -f "$DIR/bgm.mp3" ]; then
+    bad "bgm.mp3 가 있다 — BGM 은 ADR-0117 이 폐지했다(전환음 1종으로 갈음). 지우고 다시 합성해라: rm \"$DIR/bgm.mp3\""
+  else ok "bgm 없음 — ADR-0117 대로다 (전환음 1종이 청각을 진다)"
   fi
   # 🔴 **더킹이 되살아났나** (ADR-0076 · 2026-08-26). BGM 구조를 «본문 고정 → CTA 에서
   #    한 번 커짐» 으로 바꿨는데, 이건 **코드 한 줄이면 조용히 되돌아간다** —
@@ -177,6 +188,41 @@ if got[0] != cast:
           f"({got[1] if len(got) > 1 else '?'}). ./scripts/use-cta.sh {D} 를 다시 도세요")
     raise SystemExit(1)
 print(f"   ✓ CTA 화풍 {cast} = 편 화풍 ({got[1] if len(got) > 1 else '?'})")
+PYC
+
+step "①-7 CTA 문구가 «오늘 값»인가 (2026-09-02 신설 · ADR-0166)"
+# 🔴 왜 생겼나 — 부부싸움 편(폴더 2026-08-29)이 **2026-09-04 예약**으로 큐에 앉아 있었는데,
+#    2026-09-01 에 갈아끼운 CTA(ADR-0161)를 못 받고 옛 문구 그대로 나갈 참이었다.
+#    `check-storyboard.py` 의 `_dated()` 는 «폴더를 만든 날»의 값을 요구하는데, 문구가
+#    사람에게 닿는 날은 «나가는 날»이다. 그 사이에 문구가 바뀌면 옛것이 나가고,
+#    **어떤 게이트도 안 터진다** — 계약은 옛 문구를 «맞다»고 읽으니까 (CLAUDE.md §9).
+#    사용자가 눈으로 잡았다: 「이거 cta가 낡았어 예전 cta를 가지고 있어」.
+#    👉 제작 계약은 두 값(자기 날짜 · 지금)을 받고, **나가는 자리인 여기가 지금 값 하나**를 본다.
+# 🔴 상수는 여기에 **적지 않는다** — `check-storyboard.py` 의 `*_HISTORY[0]` 을 읽는다.
+#    사본을 두면 갈린다(`check-constants.test.sh` 가 지키는 그 병이다).
+python3 - "$DIR" <<'PYC' || FAIL=1
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("_cs", "scripts/check-storyboard.py")
+cs = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cs)
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+cta = d.get("cta") or {}
+if not cta.get("sec"):
+    print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
+if cta.get("variant") == "R5":
+    print("   ⏭ R5(연재형) — 정체성 문구가 다르다 (ADR-0037)"); raise SystemExit(0)
+want = {"promise": cs.PROMISE_HISTORY[0][1],
+        "follow":  cs.FOLLOW_HISTORY[0][1],
+        "soft":    cs.SOFT_HISTORY[0][1]}
+bad = {k: cta.get(k, "") for k, v in want.items() if cta.get(k, "") != v}
+if bad:
+    for k, got in bad.items():
+        print(f"   ❌ cta.{k} 가 낡았습니다 — 오늘 값은 {want[k]!r} 인데 {got!r} 입니다")
+    print(f"   👉 python3 scripts/edit-texts.py --export {D} 로 시트를 뽑아 고친 뒤")
+    print(f"      ./scripts/recompose-reel.sh {D} — CTA 프레임까지 다시 굽습니다")
+    raise SystemExit(1)
+print("   ✓ CTA 문구 3칸이 오늘 값과 같다 (promise·follow·soft)")
 PYC
 
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
@@ -304,8 +350,20 @@ for c in d.get("cuts", []):
         #    (2026-08-19 에 지시문 해시를 넣자마자 열 줄 전부 «다른 문장»으로 잘못 걸렸다).
         #    자막은 언제나 마지막 칸이라는 것만 계약이다 — gen-voice.sh 의 SIG 주석과 짝이다.
         baked = sig.rsplit("|", 1)[-1]
-        if baked.strip() != str(t).strip():
-            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}")
+        # 🔴 **`cuts[].say` 가 있으면 그 줄과 견준다** (2026-09-02 · ADR-0187).
+        #    이 검사가 지키려는 것은 «자막과 음성이 **같은 문장**인가»이지 «같은 글자»가
+        #    아니다. `say` 는 「자막은 10시 23분, 소리는 열 시 이십삼 분」을 **적어 둔 칸**이라
+        #    두 줄이 다른 게 설계다. 그런데 여기가 그걸 몰라서 「음성을 다시 구우세요」라고
+        #    했다 — 설계대로 만든 것을 «고장»으로 보고 API 호출을 시키는 자리다.
+        #    (S71·gen-voice-onetake 는 이미 `say` 를 아는데 여기만 몰랐다. 한쪽만 아는
+        #     필드가 제일 위험하다 — CLAUDE.md §9.)
+        _say = c.get("say")
+        want = str(t)
+        if isinstance(_say, list) and i < len(_say) and str(_say[i] or "").strip():
+            want = str(_say[i])
+        if baked.strip() != want.strip():
+            _how = "" if want == str(t) else f" (say: {want!r})"
+            bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}{_how}")
 if bad:
     print("   ❌ 자막과 음성이 다른 문장이다:")
     for b in bad[:8]:
@@ -334,8 +392,27 @@ step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
 if [ -z "$LATEST_FRAME" ]; then bad "frames/ 가 없다 — render-reel-frames.sh"
-elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
-else ok "프레임 최신"; fi
+else
+  # 🔴 **시각이 아니라 내용을 견준다** (2026-09-02 · K85). 전에는 mtime(`-nt`)만 봤는데
+  #    `git cherry-pick`·`checkout`·`merge` 가 추적 파일을 다시 쓰면서 mtime 을 지금으로
+  #    만든다 — 내용이 한 글자도 안 바뀐 편을 옮겨 심기만 해도 「낡았다」가 됐다.
+  #    ship-check 가 머지를 막는 하드 게이트가 된 뒤(ADR-0177) 매번 재발하는 자리다.
+  #    렌더가 `.manifest.json` 에 대본 해시를 `_sb` 로 적어 둔다(render-reel-frames.sh).
+  #    🔴 `_sb` 가 없는 편(신설 전 재고)은 **옛 mtime 판정으로 떨어진다** — 소급해서
+  #    빨개지지 않게. 다시 렌더하면 그때부터 해시 판정으로 올라선다.
+  SBH_NOW="$(python3 -c "
+import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$SB" 2>/dev/null)"
+  SBH_MF="$(python3 -c "
+import json,sys
+try: print((json.load(open(sys.argv[1],encoding='utf-8')) or {}).get('_sb') or '')
+except Exception: print('')" "$DIR/frames/.manifest.json" 2>/dev/null)"
+  if [ -n "$SBH_MF" ]; then
+    if [ "$SBH_MF" = "$SBH_NOW" ]; then ok "프레임 최신 (대본 해시 일치)"
+    else bad "프레임이 대본과 다르다 — ./scripts/render-reel-frames.sh $DIR"; fi
+  elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then
+    bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
+  else ok "프레임 최신 (mtime — 이 편엔 대본 해시가 아직 없다)"; fi
+fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
   bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"
@@ -643,6 +720,59 @@ if bad:
 print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")
 FLICKER
 
+step "③-4b 커버가 «실물 머리»에 붙어 있나 (2026-09-02 신설)"
+# 🔴 왜 생겼나: 사용자가 완성본을 보고 「왜 훅 썸네일은 없어?」를 잡아냈다. 실제로 없었다 —
+#    `prepend-cover.sh` 를 안 돌린 채 인계 직전까지 왔다.
+# 🔴 **이 파일 머리말(줄 10)이 「커버를 만들어놓고 영상에 안 넣었다」를 잡겠다고 적어 놓고
+#    정작 그 검사가 없었다.** ⑦ 은 `cover.png` 가 **폴더에 있나**만 보고, 아래 요약줄은
+#    `meta.coverSec` 을 그대로 되뇐다 — 사람이 읽으면 «커버 0.4초 ✓» 로 보인다.
+# 🔴 **이 검사 자체가 두 번 헛돌았다** (같은 자리에서 배운 것):
+#      1차 PIL 판 → `PY: unbound variable` 로 죽고 그 죽음이 «커버 없다»로 보고됐다.
+#           붙어 있는데(실측 차이 1.4) **반려**했다 — 거짓 반려.
+#      2차 ffmpeg 판 → `signalstats` 출력이 안 잡혀 빈 값이 됐고, 없는 `warn` 함수를
+#           불러 스텝이 통째로 죽었는데 **ship-check 는 통과**했다 — 거짓 통과.
+#    둘 다 «안전한 척하는 가드»다(CLAUDE.md §8 과 같은 병). 그래서 3차는
+#    **못 재면 못 쟀다고 말하고 실패로 센다** — 조용히 넘어가지 않는다.
+COVSEC="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('coverSec') or 0)" 2>/dev/null || echo 0)"
+if [ -f "$DIR/cover.png" ] && [ -f "$DIR/reel.mp4" ] && awk -v c="$COVSEC" 'BEGIN{exit (c>0)?0:1}'; then
+  _COVPY="$(python3 -c "
+import glob, os, subprocess, sys
+for q in ['python3'] + sorted(sum((glob.glob(os.path.expanduser(p)) for p in
+        ('~/*conda*/bin/python3', '~/opt/*conda*/bin/python3', '/opt/*conda*/bin/python3')), [])):
+    try:
+        subprocess.run([q, '-c', 'import PIL, numpy'], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(q); break
+    except Exception:
+        pass
+")"
+  if [ -z "$_COVPY" ]; then
+    bad "커버 대조를 못 쟀다 — PIL·numpy 가 있는 python 을 못 찾았다. 못 재는 것을 통과로 세지 않는다"
+  else
+    _OUT="$("$_COVPY" - "$DIR" "$COVSEC" <<'COVPY'
+import os, subprocess, sys, tempfile
+from PIL import Image
+import numpy as np
+d, sec = sys.argv[1], float(sys.argv[2])
+tmp = tempfile.mkdtemp(); shot = os.path.join(tmp, "head.png")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % (sec / 2), "-i",
+                os.path.join(d, "reel.mp4"), "-frames:v", "1", shot], check=True)
+def small(p):
+    return np.asarray(Image.open(p).convert("RGB").resize((64, 114))).astype(float)
+diff = float(np.abs(small(shot) - small(os.path.join(d, "cover.png"))).mean())
+print("%.1f" % diff)
+COVPY
+)" || _OUT=""
+    if [ -z "$_OUT" ]; then
+      bad "커버 대조가 실패했다 (측정값 없음) — 못 재는 것을 통과로 세지 않는다"
+    elif awk -v x="$_OUT" 'BEGIN{exit (x>18)?0:1}'; then
+      bad "커버가 영상 머리에 없다 (평균 차이 $_OUT > 18) — ./scripts/prepend-cover.sh $DIR 를 돌려라"
+    else
+      ok "커버가 머리 ${COVSEC}초에 실제로 붙어 있다 (평균 차이 $_OUT)"
+    fi
+  fi
+fi
+
 step "③-4 지우라고 한 것이 «실물»에서 없어졌나 (2026-08-27 신설 · ADR-0100)"
 # 🔴 왜 생겼나: 사용자가 완성본에서 「저 옛날 훅 섬네일이 0.1초 컷 프레임으로 나온다 …
 #    계속 이런 식으로 내가 삭제하라는 거를 제대로 삭제 안 하는 경우가 있다」를 잡아냈다.
@@ -700,6 +830,31 @@ else
   ok "캡션 규격"
 fi
 
+step "③-6 소리가 풀스케일을 넘나 (2026-09-02 신설 · ADR-0183)"
+# 🔴 왜 생겼나 — 사용자 판정: 「연구 선생님 목소리에서 발달의 단계 말할 때 지직거린다」.
+#    실측: 그 편 선생님 원테이크의 **트루 피크가 +0.5 dBFS**, 완성본이 +0.2 dBFS 였다.
+#    0 을 넘은 소리는 재생 장치와 **인스타의 AAC 재인코딩**에서 잘리고, 치찰음이 센
+#    자리(「발달의 맨 마지막」)가 «지직»으로 들린다.
+#    🔴 파이프라인 어디에도 소리 크기를 재는 자가 없었다 — 음성은 «자막과 1:1 인가»,
+#    합성은 «무음이 아닌가»만 봤다. 실패하지 않고 조용히 틀리는 자리다(CLAUDE.md §9).
+#    샘플 피크가 아니라 **트루 피크**를 잰다: mp3·AAC 는 샘플 사이에서 더 높이 솟는다.
+if [ ! -f "$DIR/reel.mp4" ]; then
+  bad "reel.mp4 가 없다 — 소리를 잴 수 없다"
+else
+  TP="$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af ebur128=peak=true -f null - 2>&1 \
+        | awk '/True peak/{g=1} g&&/Peak:/{print $2; exit}')"
+  LU="$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af ebur128 -f null - 2>&1 \
+        | awk '/Integrated/{g=1} g&&/I:/{print $2; exit}')"
+  if [ -z "$TP" ]; then
+    note "트루 피크를 못 쟀다 (ffmpeg ebur128) — 귀로 들어 보세요"
+  elif awk -v t="$TP" 'BEGIN{exit !(t > -0.5)}'; then
+    bad "소리가 풀스케일에 붙었다 — 트루 피크 ${TP} dBFS (천장 -0.5). 지직거림이 들린다. \
+gen-voice-onetake.py 가 게인을 거는데(ADR-0183) 그 뒤 단계가 다시 올렸을 수 있다"
+  else
+    ok "트루 피크 ${TP} dBFS · 음량 ${LU} LUFS"
+  fi
+fi
+
 step "④ 픽셀 — 여기서 board.png 가 구워진다"
 if OUT="$(python3 scripts/check-render.py --reel "$DIR" 2>&1)"; then
   printf '%s\n' "$OUT" | grep -E '✅|🔺|🖼' | sed 's/^ *//;s/^/   /'
@@ -743,7 +898,8 @@ PY
 echo
 if [ "$FAIL" = 0 ]; then
   echo "✅ 게시 전 점검 통과 — 👤 board.png·faces/ 를 **눈으로 본 뒤** 인계하세요"
-  echo "   ./scripts/confirm.sh $DIR          # Buffer 연결 뒤 (ADR-0029)"
+  echo "   AT=\$(python3 scripts/next-slot.py --kind reel)          # 슬롯 계산 (ADR-0029)"
+  echo "   ./scripts/publish-buffer.sh $DIR --at \"\$AT\"          # Buffer 큐 적재"
   echo "   ./scripts/send-telegram.sh $DIR --stage queued   # 그 전까지는 이쪽"
 else
   echo "❌ 게시 전 점검 실패 — 위 ❌ 를 먼저 고치세요"

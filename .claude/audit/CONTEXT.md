@@ -42,7 +42,7 @@
 - **매일 하나. 카드뉴스 ↔ 릴스 격일.** 각 월 15편. (`COST.md` 2026-08-02 확정)
 - **원가 상한 월 $X.** 초과하면 그 주는 영상 없이 카드뉴스만. 현재 추계 $X
 - 릴스 1편 약 **$X**(Kling) — [ADR-0008](../../docs/decisions/0008-video-kling-subscription-over-veo.md)
-- 편집 일정 원본: `docs/CALENDAR.md`
+- 발행 슬롯 원본: **기계 배선** `scripts/next-slot.py` (`docs/CALENDAR.md` 는 2026-09-01 `docs/history/` 로 아카이브 — 아무도 안 읽던 표였다)
 
 ## 5. 지금까지의 실적
 

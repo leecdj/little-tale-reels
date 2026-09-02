@@ -254,6 +254,99 @@ R="$(mkreel reelok)"
 t "규격대로 그린 프레임은 통과"  "$(reel "$R")" "릴스 프레임 검수 통과"
 t "통과는 exit 0"               "$("$PY_IMG" scripts/check-render.py --reel "$R" >/dev/null 2>&1; echo $?)" "^0$"
 
+# ── 언어별 자막 좌표 (T8b · ADR-0159) ─────────────────────────────────
+# 🔴 **«표에 이름이 있다»는 배선 검사가 아니다.** 이 레포는 이미 그걸로 한 번 속았다
+#    (T9 사보타주 — `_locale.test.sh` 는 전부 초록인데 배선은 끊겨 있었다).
+#    그래서 **같은 픽셀**을 두 언어로 판정시켜, 결과가 갈리는지를 본다.
+# 🔴 좌표는 표에서 **읽어 온다** — 손으로 박으면 위 「세 번째로 낡았다」가 네 번째가 된다.
+eval "$("$PY_IMG" - <<'PYC'
+import re, sys
+sys.path.insert(0, "scripts")
+import _locale_loader as _l
+en, ko = _l.load("en"), _l.load("ko")
+src = open("scripts/check-render.py", encoding="utf-8").read()
+TOL = int(re.search(r"^CAP_TOL\s*=\s*(\d+)", src, re.M).group(1))
+# 🔴 판정을 가르는 픽셀 — 1호 영문 편 f-7-0 의 **실측 아랫변**이다(내림글자 g·p 가 있는 줄).
+#    영문 표(1620)로는 규격 안이고 한국어 표(1611)로는 밖이다. 그게 이 검사의 전부다.
+PROBE = 1627
+assert abs(PROBE - en.CAP_BOTTOM_RC) <= TOL < abs(PROBE - ko.CAP_BOTTOM_RC), (
+    f"픽스처가 두 언어를 못 가른다: probe {PROBE} · en {en.CAP_BOTTOM_RC} · ko {ko.CAP_BOTTOM_RC} "
+    f"· tol {TOL} — 표를 고쳤으면 이 값도 실측으로 다시 잡아라")
+print("EN_CAP_BOTTOM=%d EN_CAP_H1=%d EN_RC_PROBE=%d EN_RC_BOTTOM=%d EN_RC_H1=%d"
+      % (en.CAP_BOTTOM, en.CAP_H1, PROBE, en.CAP_BOTTOM_RC, en.CAP_H1_RC))
+PYC
+)"
+[ -n "${EN_RC_PROBE:-}" ] && [ -n "${EN_RC_H1:-}" ] || { echo "❌ _locale_en 에서 영문 자막 좌표를 못 읽었다"; exit 1; }
+# 영문 규격으로 그린 편 — 연기 자막 한 장 + 연구 자막 한 장(카드가 가운데 덩어리다)
+mkreel_en() { # mkreel_en <이름> <lang|none>
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  "$PY_IMG" - <<PYEN
+from PIL import Image, ImageDraw
+f = "$d/frames"
+def cap(dr, bottom, h):
+    dr.rounded_rectangle([300, bottom - h + 1, 780, bottom], radius=28, fill=(0x17, 0x13, 0x1F, 255))
+    dr.rectangle([330, bottom - h + 27, 750, bottom - 22], fill=(255, 255, 255, 255))
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+cap(d, $EN_CAP_BOTTOM, $EN_CAP_H1)
+im.save(f"{f}/f-0-0.png")
+# 연구 프레임 — 제목 띠 + 카드(가운데) + 선생님 자막. 카드는 자막 윗변 위에서 끝난다.
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+d.rounded_rectangle([86, 400, 940, 1400], radius=32, fill=(250, 248, 245, 255))
+cap(d, $EN_RC_PROBE, 83)
+im.save(f"{f}/f-1-0.png")
+PYEN
+  "$PY_IMG" - "$d/storyboard.json" "$2" <<'PYSB'
+import json, sys
+meta = {"format": "F1"}
+if sys.argv[2] != "none":
+    meta["lang"] = sys.argv[2]
+json.dump({"meta": meta, "cuts": [{"n": 0, "kind": "scene", "vo": ["x"]},
+                                  {"n": 1, "kind": "scene", "rcard": True, "vo": ["x"]}]},
+          open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+PYSB
+  echo "$d"
+}
+R="$(mkreel_en langen en)"
+t "영문 규격 프레임은 meta.lang=en 이면 통과" "$(reel "$R")" "릴스 프레임 검수 통과"
+R="$(mkreel_en langko none)"
+t "같은 픽셀이 한국어 규격으로는 반려된다"    "$(reel "$R")" "R11-2 자막 위치"
+t "반려 이유가 한국어 아랫변이다"            "$(reel "$R")" "아랫변은 y1611"
+
+# ── 연구 자막 «두 줄» 가드 (2026-09-02 · ADR-0160) ──────────────────────────────
+# 🔴 **이 가드는 한 번도 걸릴 수 없었다.** 연구 자막은 형광펜 상자가 없는 «잉크»라 줄
+#    사이가 뜨는데, 배지 잘라내기(갭 위 블록을 버린다)가 «배지»가 아니라 **자기 윗줄**을
+#    잘라냈다. 그래서 두 줄·세 줄 자막이 언제나 «한 줄»로 잡혔다(실측: 세 줄 자막의 게이트
+#    측정 높이 51px). 「실패」가 아니라 **헛돈** 것이다 (CLAUDE.md §9 ③).
+#    픽스처는 그 상태를 그대로 그린다 — 줄 둘 사이에 갭이 있는 연구 자막.
+mkreel_rc2() { # 연구 프레임에 자막 두 줄 (잉크 · 줄 사이 갭)
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  "$PY_IMG" - <<PYRC
+from PIL import Image, ImageDraw
+f = "$d/frames"
+def line(dr, bottom, h, x0, x1):
+    dr.rounded_rectangle([x0, bottom - h + 1, x1, bottom], radius=24, fill=(0x17, 0x13, 0x1F, 255))
+    dr.rectangle([x0 + 30, bottom - h + 20, x1 - 30, bottom - 16], fill=(255, 255, 255, 255))
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+d.rounded_rectangle([86, 400, 940, 1400], radius=32, fill=(250, 248, 245, 255))
+line(d, $EN_RC_BOTTOM - 81, $EN_RC_H1, 240, 840)      # 윗줄
+line(d, $EN_RC_BOTTOM, $EN_RC_H1, 300, 780)           # 아랫줄 (아랫변 고정)
+im.save(f"{f}/f-0-0.png")
+PYRC
+  "$PY_IMG" - "$d/storyboard.json" <<'PYSB2'
+import json, sys
+json.dump({"meta": {"format": "F1", "lang": "en"},
+           "cuts": [{"n": 0, "kind": "scene", "rcard": True, "vo": ["x"]}]},
+          open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+PYSB2
+  echo "$d"
+}
+R="$(mkreel_rc2 rc2line)"
+t "연구 자막 두 줄을 잡는다"       "$(reel "$R")" "R11-3 자막 줄바꿈"
+t "한 줄 규격을 영문 표에서 받는다" "$(reel "$R")" "한 줄은 ${EN_RC_H1}px 다"
+
 # ── 고정 제목 (R11-6 · 2026-08-17) ────────────────────────────────────
 # 1호는 제목 노출이 **0초**였고, 26초를 다 본 부모가 「무슨 말인지」를 답하지 못했다.
 # 제목이 빠진 채로 렌더가 통과하면 그 사고가 그대로 재발한다.
@@ -440,6 +533,56 @@ R="$(mkreel covovopaque)"
 "$PY_IMG" -c "
 from PIL import Image; Image.new('RGBA',(1080,1920),(34,28,46,255)).save('$R/frames/f-covov.png')"
 t "불투명 커버 오버레이를 잡는다"     "$(reel "$R")" "R11-12 커버 오버레이가 불투명하다"
+
+# ══ 커버 제목 앵커 (R11-16 · 2026-09-01 · ADR-0163) ══════════════════════════
+# 🔴 왜 생겼나: `.frame.covfree .ttl` 이 `transform:translateY(-50%)` 로 제목 **블록**을
+#    `top` 선에 세로 중앙 정렬했다. 그래서 줄이 늘면 첫 줄이 그만큼 위로 갔다 —
+#    같은 기본값 실측(top 63%): 1줄 y1124 · 2줄 y1075 · 3줄 y1024.
+#    사용자 지시는 「썸네일 제목 시작하는 위치도 2줄이던 3줄이던 항상 동일한 위치에서 시작」.
+# 🔴 픽스처는 **금색 앞줄**을 그린다 — 게이트가 첫 줄을 색으로 찾기 때문이다
+#    (밝기로 찾으면 사진의 밝은 벽을 글자로 읽는다 · check-render.py `cover_ink` 주석).
+GOLD='(0xF5,0xC5,0x42,255)'   # --reel-ttl-lead
+mkanchor() { # mkanchor <이름> <coverTitleTop %> <첫줄 윗변 y> <앞줄 줄수> [meta 추가]
+  local d; d="$(mkreel "$1")"
+  printf '{"meta":{"format":"F1","title":"앞줄//==뒷줄==","coverTitleTop":%s%s}}' \
+         "$2" "${5:-}" > "$d/storyboard.json"
+  "$PY_IMG" - <<PYA
+from PIL import Image, ImageDraw
+# 커버 카드 — 불투명 네이비판(--reel-bg #221C2E)
+im = Image.new("RGBA", (1080, 1920), (0x22, 0x1C, 0x2E, 255)); dr = ImageDraw.Draw(im)
+y, n = $3, $4
+for i in range(n):                      # 금색 앞줄 — 줄높이 66 · 줄간격 102 (실측)
+    dr.rectangle([200, y + 102 * i, 880, y + 102 * i + 66], fill=$GOLD)
+m = y + 102 * n                         # 코랄 뒷줄 (==강조==)
+dr.rectangle([200, m, 880, m + 135], fill=(0xEC, 0x70, 0x51, 255))
+im.save("$d/frames/f-cover.png")
+# 커버 오버레이 — 투명판 + 스크림 위 흰 제목 (R11-12·R11-14 를 통과시켜 R11-16 만 남긴다)
+im = Image.new("RGBA", (1080, 1920), (23, 19, 31, 77)); dr = ImageDraw.Draw(im)
+dr.rectangle([200, 800, 880, 1000], fill=(255, 255, 255, 255))
+im.save("$d/frames/f-covov.png")
+PYA
+  echo "$d"
+}
+# 정본 자리: top 55.4% → 선 y1063.68, 첫 줄 잉크는 그 아래 11~15px (실측)
+R="$(mkanchor anchor2 55.4 1075 1)"
+t "2줄 커버가 앵커 위에 서면 통과"        "$(reel "$R")" "릴스 프레임 검수 통과"
+R="$(mkanchor anchor3 55.4 1075 2)"
+t "3줄 커버도 **같은 y** 면 통과"         "$(reel "$R")" "릴스 프레임 검수 통과"
+
+# 🔴 이게 사고의 모양이다 — 세로 중앙 앵커면 3줄이 2줄보다 51px 위에서 시작한다.
+#    옛 앵커의 어긋남은 2줄 −135px · 3줄 −186px (블록 높이의 절반).
+R="$(mkanchor anchorold3 55.4 878 2)"
+t "세로 중앙 앵커로 되돌아간 3줄을 잡는다" "$(reel "$R")" "R11-16 커버 제목 첫 줄이 앵커에서 벗어났다"
+R="$(mkanchor anchorold2 55.4 929 1)"
+t "세로 중앙 앵커로 되돌아간 2줄을 잡는다" "$(reel "$R")" "R11-16 커버 제목 첫 줄이 앵커에서 벗어났다"
+
+# 편이 자리를 옮겨도 규칙은 **그 자리 기준**이다 (배터리·내사람 커버가 이 갈래다)
+R="$(mkanchor anchorhigh 26.71 527 2)"
+t "편이 옮긴 자리(26.71%)도 통과"        "$(reel "$R")" "릴스 프레임 검수 통과"
+
+# 앞줄 색을 바꾼 편은 첫 줄을 픽셀로 못 찾는다 — **조용히 통과시키지 않고 말한다**
+R="$(mkanchor anchorwhite 55.4 1075 1 ',"coverLeadInk":"#FFFFFF"')"
+t "앞줄 색을 바꾼 편은 «미검사»로 알린다" "$(reel "$R")" "R11-16 미검사"
 
 t "frames/ 가 없으면 오류"      "$("$PY_IMG" scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
 

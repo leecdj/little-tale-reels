@@ -1,6 +1,6 @@
 ---
 adr: 0023
-status: accepted
+status: obsolete
 date: 2026-08-18
 topic: reel
 supersedes:
@@ -8,6 +8,12 @@ superseded-by:
 ---
 
 # ADR-0023: F3 연속 1회 허용 — 화자 통일의 효과를 먼저 본다
+
+> 🔴 **사문화 (2026-09-01 판정):** 결정의 대상이던 로테이션 계약 `S12` 는
+> [ADR-0077](0077-format-chosen-by-topic-not-rotation.md)이 폐기했고(«이제 아무 검사도
+> 이걸로 막지 않는다» — `check-storyboard.py`), 예외 자체도 «1회로 끝난다»로 이미 소진됐다
+> (1호 나레이터판 vs 2호 밀리판 실험 집행 완료). 대상 규칙이 레포에서 사라졌으므로
+> 갈음이 아니라 사문화다.
 
 ## Context
 

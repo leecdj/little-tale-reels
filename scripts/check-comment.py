@@ -8,7 +8,7 @@
 🔴 이 검사기가 생긴 이유(2026-08-20): 규격을 문서에만 두면 다음 편이 옛 문법으로 돌아간다.
    실제로 계약 S37(투표용지)이 만든 첫 댓글을 사용자가 **5편 전부 다시 썼다**.
    기계가 통과시킨 카피를 사람이 전수 재작성하면 그건 카피 문제가 아니라 규격 문제다
-   ([ADR-0038](../docs/decisions/0038-first-comment-is-confession-not-ballot.md)).
+   ([ADR-0154](../docs/decisions/0154-first-comment-is-confession-not-ballot.md)).
 
 🔴 **못 재는 건 안 잰다.** B1(장면)·B4(교육관)는 문장의 «뜻»이라 어휘로 못 가른다.
    여기서 재는 건 형태뿐이고, 뜻은 사람이 본다. 형태를 통과했다고 좋은 고백이 아니다.
@@ -18,14 +18,28 @@ import json
 import argparse, glob, os, re, sys
 from datetime import date
 
+# 🔴 **이 검사기는 두 축을 동시에 받는다** (2026-09-02 병합). 양쪽이 각자 «한 곳»을
+#    만들었는데 가른 축이 다르다 — 헷갈리면 다음 사람이 한쪽에 다른 쪽 값을 넣는다:
+#      · `_caption_shape.py`  = **구조** — 캡션이라는 글의 «어디가 무엇인가»
+#                               (훅부·착지 질문 줄·열린형 표지·인용·구분선). 언어 무관.
+#      · `_locale_<lang>.py`  = **말**   — 그 자리에 «어느 언어의 어느 문구»가 오는가
+#                               (서명·팔로우 한 줄·이모지 범위·독자 호명).
+#    새 값을 놓을 때는 「언어가 바뀌면 값도 바뀌나?」로 고른다. 바뀌면 표, 안 바뀌면 구조.
+#
 # 🔴 캡션 «구조»를 재는 자는 `_caption_shape.py` 한 곳에 있다 (2026-08-31 전체 리뷰).
 #    전에는 열린형 표지 목록이 여기·`mine-questions.py`·`CAPTION-COMMENT.md` 세 곳에
 #    있었고 내용이 두 가지였다 — 채굴기는 하드 드롭, 게이트는 warn 이라 갈리면
 #    「후보로는 안 나오는데 게이트는 통과」가 된다. 값을 고치려면 거기서 고친다.
+# 🔴 언어별 «표»의 이름이 `_locale.py` 가 아닌 이유: `_locale` 은 CPython 빌트인
+#    C 확장 모듈이라 `sys.path.insert` 뒤에도 절대 안 실린다(근거: `_locale_loader.py`
+#    머리 주석). 언어의 단일 진실은 `storyboard.meta.lang` 이고, `--lang` 은 덮어쓰기용이다
+#    (check-storyboard.py 와 같은 자리 — T8 은 그 관용구를 캡션 검사기로 옮긴다).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _locale_loader as _locale  # noqa: E402
 from _caption_shape import (                                            # noqa: E402
     OPEN_MARK, QUOTED, SEPARATOR, hook_of, is_open, last_question,
 )
+_LC_KO = _locale.load("ko")   # 폴더에 storyboard.json 이 없을 때(카드뉴스)의 기본값 — 회귀 0
 
 # ── 해요체 (절대룰 1) ─────────────────────────────────────────────────────────
 # 「합니다체」는 종결에서만 잡는다 — 「생각합니다만」 같은 연결형까지 잡으면 오탐이 난다.
@@ -35,6 +49,33 @@ from _caption_shape import (                                            # noqa: 
 #    게이트가 «실패»가 아니라 **헛돈** 자리다(CLAUDE.md §9).
 #    종결 부호를 요구해서 연결형(「합니다만」·「합니다라고」)은 계속 안 잡는다.
 HAPNIDA = re.compile(r"(습니다|합니다|입니다|됩니다|립니다|십니다|랍니다|십시오)\s*[.!?]")
+
+# ── 어투 — **한국어 밖** (T9 · `docs/EN-VOICE.md`) ────────────────────────────
+# 🔴 왜 생겼나: 절대룰 1(해요체 하나)은 **한국어에만 걸린다.** 영문 편에는 캡션·첫 댓글의
+#    어투를 보는 게이트가 **한 줄도 없었다** — `_locale_en.style_violations` 는
+#    `check-storyboard.py`(자막 `cuts[].vo` · `cta`)에서만 돌고, `caption.txt`·
+#    `comment.txt` 는 아무도 안 봤다. 규격을 문서에만 두면 다음 편이 옛 어투로 돌아간다는
+#    게 이 검사기가 애초에 생긴 이유고(머리 주석), 영문 캡션이 정확히 그 상태였다.
+#
+# 🔴 **한국어 몫은 위 HAPNIDA 가 계속 든다 — 표로 갈아끼우지 않는다.** 둘은 판정이 다르다:
+#    HAPNIDA 는 종결 부호를 요구해 연결형(「합니다만」)을 일부러 놓치고,
+#    `_locale_ko.style_violations` 는 «받침 ㅂ + 니다» 조각을 전부 잡는다. 바꾸면 한국어
+#    판정이 넓어지고 문구도 달라진다 = 회귀다. 그래서 표 쪽 검사는 **HAPNIDA 가 볼 수 없는
+#    언어**에만 건다. 같은 위반을 두 줄로 찍지도 않는다.
+#    (`check-storyboard.py` 는 반대 관용구다 — 거기엔 HAPNIDA 가 없어서 두 언어 다 표가 든다.)
+_STYLE_BY_HAPNIDA = ("ko",)
+
+
+def _style_errs(body: str, LC) -> list[str]:
+    """표(`_locale_<lang>.py`)가 정의한 어투 위반 — 영문의 권위는 `docs/EN-VOICE.md` 다.
+
+    🔴 **값은 여기에 없다.** 금지 오프너·훈계형·축약 안 한 형태의 목록은 표에만 산다
+       (`_locale_en._forbidden_openers` · `_forbidden_phrases` · `_uncontracted`).
+       검사기가 사본을 두면 둘이 갈리고, 갈려도 안 터진다(CLAUDE.md §9 ③).
+    """
+    if getattr(LC, "NAME", "ko") in _STYLE_BY_HAPNIDA:
+        return []
+    return [LC.STYLE_RULE_NOTE.format(hit=h) for h in LC.style_violations(body)]
 
 # ── B2 안 되는 것 — **한 문단 안의 «막힌 시도» 나열** ─────────────────────────
 # 🔴 어휘로 잡으려다 실패했다(2026-08-20). 「안 되고」만 찾으면 「못 읽어줬고 / 폰만 봤고 /
@@ -71,7 +112,7 @@ CHOICE = re.compile(r"(인지|시는지|하시는지|으신지)\s*[,·]"
 # ── 금지 ──────────────────────────────────────────────────────────────────────
 BANNED = [
     (re.compile(r"1️⃣|2️⃣|숫자만\s*남겨"), "G5",
-     "투표 골격은 폐지됐다 (ADR-0038) — 숫자 한 글자는 «못 한 말»이 아니다"),
+     "투표 골격은 폐지됐다 (ADR-0154) — 숫자 한 글자는 «못 한 말»이 아니다"),
     (re.compile(r"(잘\s*됐어요|효과가\s*있었어요|성공했어요|해결됐어요)"), "G1",
      "성공담 금지 — 얕은 노출은 얕은 답만 부른다"),
     (re.compile(r"(해보세요|하세요\s*!|이렇게\s*해\s*보|방법\s*[3-9]가지|꿀팁|팁\s*[:：])"), "G2",
@@ -83,7 +124,10 @@ BANNED = [
 #   읽는 사람을 세우는 꼴(「…하시나요?」·「…물어보시나요?」)을 받는다. 사용자가 Buffer 에서
 #   고친 4편 중 둘이 이 꼴인데 옛 목록이 「부모님은」만 봐서 정상 캡션을 반려했다.
 #   호명의 목적은 «자기 얘기로 읽히는 것»이고, 존대 종결이 그 일을 한다.
-ADDRESS = ("여러분", "부모님", "어머님", "아버님", "다들")
+# 🔴 T8 — 호명 낱말 자체는 표로 옮겼다(`_locale_<lang>.READER_ADDRESS`). 검사기를
+#    포크하지 않고 표만 갈아끼운다 — 아래 `check_caption()` 이 `LC.READER_ADDRESS` 로 쓴다.
+#    `ADDRESS_RE`(존대 종결 정규식)는 그대로 둔다 — 한국어 어미 전용이고 이 태스크가
+#    받은 인터페이스에 영문 짝이 없다(en 은 A3 를 `READER_ADDRESS` 낱말로만 받는다).
 ADDRESS_RE = re.compile(r"(시나요|세요\s*\?|십니까|하시죠|보시나요|이신가요)")
 
 HASHTAG = re.compile(r"#[^\s#]+")
@@ -129,7 +173,67 @@ V3_DATE = "2026-08-25"
 #    CLAUDE.md §6 이 적어 둔 병과 같다: *규칙이 틀린 게 아니라 규칙에 기계가 없었다.*
 #    엔드카드의 팔로우 버튼은 완주자만 보는데(평균 시청 3~7초) **캡션은 훅에서 이탈한
 #    사람도 읽는다** — 그래서 이 한 줄이 두 번째 팔로우 경로다.
-FOLLOW = "내일 밤 편이 궁금하면 팔로우해 두세요."
+# 🔴 **여기가 두 축이 만나는 자리다** (2026-09-02 병합 · en-localization × consolidation).
+#    양쪽이 각각 이 한 줄을 «한 곳»으로 옮겼는데 **가른 축이 다르다**:
+#      · 언어축 — 상수로 두면 영문 편 캡션에 한국어 팔로우 줄이 그대로 붙고 **검사도
+#        통과한다**(T9 F1). 위 «규칙은 섰는데 기계가 없었다»와 같은 병의 언어판이다.
+#      · 날짜축 — 상수만 갈아끼우면 **이미 나가서 못 고치는 편이 전부 붉어진다**(A6 이
+#        「고칠 수 없는 실패로 게이트를 붉게 두면 사람이 검사기를 안 믿는다」로 적어 둔
+#        조항이고, `check-storyboard.py` 의 `FOLLOW_HISTORY`·`PROMISE_HISTORY` 와 같은 장치).
+#    둘은 직교한다 — 팔로우 한 줄은 **언어마다 다르고, 같은 언어 안에서 시대마다 다르다.**
+#    👉 **이력표 자체를 언어 표가 든다**: `_locale_<lang>.FOLLOW_HISTORY`.
+#       고르는 순서는 언어 → 날짜다. 그래서 `follow_for()` 는 인자가 둘이다.
+#       (ko 표의 두 줄은 origin/main 의 값을 글자까지 그대로 옮긴 것이다 — 한국어 회귀 0.
+#        en 표는 아직 나간 편이 없어 줄이 하나다. 근거는 각 표의 주석에 같이 산다.)
+
+
+def ep_date(name: str):
+    """편 이름 앞의 `YYYY-MM-DD` — 아니면 None.
+
+    🔴 **문자열 비교로 날짜를 재지 않는다.** `"pass-고백캡션"[:10]` 은 `"pass-고백캡"` 이고
+       ASCII 로 `"p" > "2"` 라 `>= "2026-09-02"` 가 **참**이 된다 — 날짜 없는 표본 폴더가
+       전부 «신설일 이후»로 판정된다. 2026-09-02 Q4 초판이 정확히 그렇게 틀렸다.
+    """
+    dt = name[:10]
+    ok = (len(dt) == 10 and dt[4] == "-" and dt[7] == "-"
+          and dt[:4].isdigit() and dt[5:7].isdigit() and dt[8:].isdigit())
+    return dt if ok else None
+
+
+def follow_for(name: str, LC=None) -> str:
+    """이 편이 기다리는 팔로우 한 줄 — **언어**(LC)가 표를 고르고 **날짜**가 줄을 고른다.
+
+    🔴 `LC` 가 없으면 ko 다. 조용한 기본값이 아니라 **이 레포의 기본 언어**고
+       (`_locale_loader.DEFAULT`), `meta.lang` 이 없는 옛 편·카드뉴스가 정확히 그 자리다.
+       날짜가 없으면 최신값 — 표본·임시 폴더는 «신규 규격»으로 본다(`_tags_in_caption` 과 같은 극성).
+    """
+    hist = (LC or _LC_KO).FOLLOW_HISTORY
+    dt = ep_date(name)
+    if dt is None:
+        return hist[0][1]
+    for since, line in hist:
+        if dt >= since:
+            return line
+    return hist[-1][1]
+
+
+# 🔴 «지금 값 · 한국어» — 다른 스크립트가 import 해서 쓰는 이름이라 남긴다 (가장 최신).
+FOLLOW = _LC_KO.FOLLOW
+
+# 🔴 **부름표** — `make-caption.py` 의 `TALK_HEADER` 와 **글자까지 같아야 한다**
+#    (FOLLOW·IDENTITY 와 같은 규율 · A6 주석 참고). 아래 Q4 가 기계로 본다.
+# 🔴 **부름표의 권위는 `_caption_shape.py` 다** (2026-09-02). 여기 상수로 있었는데
+#    `last_question()` 이 그걸 **벗겨야** 해서 옮겼다 — 캡션 훅부가 «부름표 + 질문»
+#    한 줄이 되면서(ADR-0185 D3) 안 벗기면 Q1 이 자기 자신을 반려한다.
+# 🔴 **이 값은 아직 언어 표로 안 갔다** (main 에서 온 주석 · 그대로 유효하다).
+#    자리는 언어축이 맞다 — 아래 Q4 는 날짜(≥2026-09-01)로만 갈려서, 그 뒤 영문
+#    편이 생기면 **한국어 부름표를 요구한다**(FOLLOW 가 앓던 병 그대로). 그런데
+#    영문 부름표 문구가 **아직 확정 전이고**, 없는 문구를 여기서 지어내는 건
+#    절대룰 7 위반이다. 게이트를 en 에서 조용히 끄는 것도 안 된다 — 그게 §9 가
+#    막는 «안 터지고 조용히 틀리는» 쪽이다.
+#    👉 영문 부름표가 확정되는 날 `_locale_<lang>.TALK_HEADER` 로 옮기고 Q4 를
+#       `follow_for` 와 같은 «언어 → 날짜» 순서로 고친다.
+from _caption_shape import TALK_HEADER            # noqa: E402
 # 🔴 면제일이 규칙일(08-25)이 아니라 **기계가 생긴 다음 날**인 이유: 08-25~08-27 편은
 #    이미 나갔거나 오늘 나가는 중이라 못 고친다. **고칠 수 없는 실패로 게이트를 붉게 두면
 #    사람이 검사기를 안 믿게 된다**(`cross_check` 주석과 같은 조항). 그날까지의 큐 15편은
@@ -197,6 +301,28 @@ def _q_required(name: str) -> bool:
     return bool(m) and m.group(1) >= Q_DATE
 
 
+# ── v4 · 캡션은 «질문 한 줄»이다 (2026-09-01 · ADR-0162) ───────────────────────
+# 🔴 실측이 뒤집었다: 첫 v3 편이 조회 N · 댓글 **N** · 팔로우 **N** 이었다. 캡션은
+#    250자였고 인스타는 «더 보기» 위에 **두 줄**만 보여준다 — 질문은 네 번째 덩어리라
+#    아무도 그 줄까지 안 갔다. 사용자 확정(2026-09-01):
+#      *「캡션 v4는 한덩어리로 수정할꺼야 "부모님들은 아이가 글자를 못 읽을 때 어떻게
+#        하세요?" 이렇게 질문만 넣는거야.」*
+#    고백은 **영상이 진다.** 캡션은 답할 자리 하나만 남긴다.
+V4_DATE = "2026-09-01"
+
+
+def _v4(name: str) -> bool:
+    """이 편이 v4(질문 한 줄) 시대인가 — `_q_required` 와 **같은 극성**이다.
+
+    🔴 날짜가 없으면 «옛 시대»다. v4 는 옛 규칙을 푸는 게 아니라 **새 상한을 거는**
+    쪽이라, 날짜 없는 표본·임시 폴더까지 신규로 보면 v2·v3 를 재려고 박아 둔 표본이
+    한꺼번에 반려된다(`tests/fixtures/caption/pass-고백캡션` 이 그 자리다).
+    `_a7_required`(날짜 없으면 강제)와 극성이 반대인 이유가 이것이다.
+    """
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
+    return bool(m) and m.group(1) >= V4_DATE
+
+
 # ── Q3 «갈림 꼴» — 캡션 착지 전용 (2026-08-31 · ADR-0144) ─────────────────────
 # 🔴 `CHOICE` 를 뒤집어 쓰지 않는다. 그건 첫 댓글에서 «있어야 하는» 것을 재는 자라
 #    오탐 비용이 0이었다. err 로 극성을 뒤집으면 관용도까지 뒤집힌다 — 실측으로
@@ -242,6 +368,28 @@ def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]
 
     hook = hook_of(text)
     qline = last_question(hook)
+
+    # ── Q4. 부름표 «[같이 이야기해요 💬]» 가 첫 줄에 있다 (2026-09-02 사용자 확정) ──
+    # 🔴 왜 기계로 두나: `make-caption.py` 가 붙여 주지만 캡션은 **사람이 손으로 고치는
+    #    파일**이다(그 스크립트가 사람 소유 파일을 덮어쓰지 않으려고 `--force` 를 요구한다).
+    #    붙이는 쪽만 있고 보는 쪽이 없으면 손으로 고친 편에서 조용히 빠진다 — A6 이
+    #    「규칙은 섰는데 기계가 없어 이틀 만에 14편 중 12편에서 사라졌다」로 이미 겪었다.
+    # 🔴 질문 한 줄만 있으면 «왜 나한테 묻나»가 없어서 그냥 문장으로 읽힌다. 대괄호 한 줄이
+    #    그 줄을 **초대**로 바꾼다 — 댓글 N(조회 N)에 대는 자리다.
+    # 🔴 소급 면제 — 신설일 이전 편은 이미 나갔거나 나가는 중이라 못 고친다
+    #    (A6 면제일과 같은 조항: 고칠 수 없는 실패로 게이트를 붉게 두면 검사기를 안 믿는다).
+    _HEADER_SINCE = "2026-09-01"   # 🔴 위 FOLLOW_HISTORY 와 같은 근거 (09-01 이후 게시 0편)
+    # 🔴 날짜가 **있는** 편만 본다 — 없으면 표본·임시 폴더다(`_q_required` 와 같은 판정).
+    _dt = ep_date(name)
+    _hdr_on = _dt is not None and _dt >= _HEADER_SINCE
+    if _hdr_on and hook and TALK_HEADER not in hook:
+        err.append(f"Q4 부름표가 없다 — 캡션 첫 줄은 «{TALK_HEADER}» 여야 한다. "
+                   f"질문만 있으면 «왜 나한테 묻나»가 없어서 문장으로 읽힌다. "
+                   f"`python3 scripts/make-caption.py <편폴더> --force` 로 다시 뽑거나 "
+                   f"첫 줄에 그대로 넣어라")
+    elif _hdr_on and hook and not hook.lstrip().startswith(TALK_HEADER):
+        err.append(f"Q4 부름표가 첫 줄이 아니다 — «{TALK_HEADER}» 는 질문 **위**에 온다. "
+                   f"아래에 두면 초대가 아니라 꼬리말이 된다")
 
     # Q3 — 갈림 꼴 금지. 🔴 인용을 먼저 벗긴다(`_asking_marks` 와 같은 자, `QUOTED`) —
     #      안 벗기면 인용부호가 든 장면이 갈림으로 오탐한다.
@@ -319,10 +467,13 @@ def _latin_authors(cite_inner: str) -> list[str]:
 # ── A2 «묻는 물음표»만 센다 — 따옴표 안은 장면이지 질문이 아니다 ─────────────────
 # 🔴 생짜로 `?` 를 세면 「"이것도 혼내야 하나?" 하루에 몇 번씩 고민하게 되죠」 같은 **인용된
 #    장면**이 질문으로 잡힌다 (잘크는신호 편 실측: 생짜 3개 · 실제로 묻는 건 1개).
-# 🔴 `QUOTED`·`SEPARATOR` 는 이 파일 위쪽에서 `_caption_shape` 에서 받아 온다 —
-#    `mine-questions.py` 의 `--adopt` 가 «착지 질문 줄»을 같은 자로 재야 한다
-#    (2026-08-31 전체 리뷰: 쓰는 쪽이 받아 준 줄을 읽는 쪽이 반려했다).
-IDENTITY = "리틀테일"
+# 🔴 이 칸에 있던 셋이 **서로 다른 집으로** 갔다 (2026-09-02 병합) — 축이 다르기 때문이다:
+#    · `QUOTED`·`SEPARATOR` → `_caption_shape` (**구조**). 파일 위쪽에서 받아 온다.
+#      `mine-questions.py` 의 `--adopt` 가 «착지 질문 줄»을 같은 자로 재야 한다
+#      (2026-08-31 전체 리뷰: 쓰는 쪽이 받아 준 줄을 읽는 쪽이 반려했다).
+#    · `IDENTITY`            → `_locale_<lang>` (**말**). 상수로 두면 영문 편 캡션 끝에
+#      한국어 서명이 그대로 붙고 검사도 통과했다(T9 F1).
+#      ko="리틀테일" · en=2026-08-31 확정 두 줄의 첫 줄 (docs/EN-VOICE.md E8)
 
 
 def _asking_marks(hook: str) -> int:
@@ -342,7 +493,7 @@ def _tags_in_caption(name: str) -> bool:
     return not m or m.group(1) >= ADR0031_DATE
 
 
-def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
+def check_comment(text: str, name: str = "", LC=None) -> tuple[list[str], list[str]]:
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -351,6 +502,7 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
 
     if HAPNIDA.search(body):
         err.append("절대룰 1 — 합니다체가 섞였다. 해요체 하나다")
+    err += _style_errs(body, LC or _LC_KO)      # 한국어는 위 줄이 이미 봤다 — 여기선 빈 목록
 
     for rx, code, why in BANNED:
         m = rx.search(body)
@@ -403,7 +555,7 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
     # B3 못 한 말 (경고)
     if not any(w in body_wo for w in UNSAID):
         warn.append("B3 «남한테 못 한 말» 표지가 안 보인다 — 「솔직히…」「어디 가서 못 해요」류. "
-                    "B3 도 B4 도 없으면 그냥 일기다 (ADR-0038 조항 3)")
+                    "B3 도 B4 도 없으면 그냥 일기다 (ADR-0154 조항 3)")
 
     # B5 열린 질문 + 보기
     if "?" not in body_wo:
@@ -437,13 +589,17 @@ def check_comment(text: str, name: str = "") -> tuple[list[str], list[str]]:
 
 
 def check_caption(text: str, kind: str, name: str = "",
-                  has_comment: bool = False, script: str = "") -> tuple[list[str], list[str]]:
+                  has_comment: bool = False, script: str = "",
+                  LC=None) -> tuple[list[str], list[str]]:
     """캡션 규격.
 
     `has_comment` = 이 편에 첫 댓글이 «아직» 있는가 — ADR-0087 이후 편은 없고,
     그때 고백을 지는 건 캡션이다.
     `script` = 이 편의 대본 — A7 이 «캡션에만 있는 연구»를 잡는 먹이다 (ADR-0093).
+    `LC` = 이 편의 언어 표(`_locale_ko`/`_locale_en`, T8) — 기본은 ko(회귀 0).
+    어투 규격도 여기서 갈린다 (ko = 절대룰 1 해요체 · en = `docs/EN-VOICE.md`, T9).
     """
+    LC = LC or _LC_KO
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -452,6 +608,8 @@ def check_caption(text: str, kind: str, name: str = "",
 
     if HAPNIDA.search(body):
         err.append("절대룰 1 — 합니다체가 섞였다")
+    # 🔴 영문 편의 어투는 여기서 선다 (T9 · docs/EN-VOICE.md). 한국어는 위 줄이 이미 봤다.
+    err += _style_errs(body, LC)
 
     # 정체성·CTA 앞의 «훅부» 만 본다 (구분자 —)
     parts = SEPARATOR.split(body, maxsplit=1)
@@ -468,7 +626,7 @@ def check_caption(text: str, kind: str, name: str = "",
         if ctags and ctags[0] in hook:
             err.append("B7 해시태그가 훅부에 있다 — 구분선 아래 맨 끝 한 줄이다")
 
-    if not any(w in hook for w in ADDRESS) and not ADDRESS_RE.search(hook):
+    if not any(w in hook for w in LC.READER_ADDRESS) and not ADDRESS_RE.search(hook):
         # 🔴 카드뉴스는 질문이 훅부의 착지라 호명이 없으면 허공에 던지는 게 된다 → 실패.
         #    릴스는 훅부가 상황·아이 머릿속·선택지까지 지고 있어 호명 없이도 대상이 선다
         #    (사용자 최종본 미워 편이 그렇다) → 경고.
@@ -493,8 +651,43 @@ def check_caption(text: str, kind: str, name: str = "",
     # 🔴 **그냥 지우지 않는다.** 줄 수 대신 «고백이 실제로 있는가»를 본다 — 첫 댓글이 사라진
     #    편에서 캡션마저 질문 한 줄이면 7층이 통째로 증발하는데, 검사기는 «실패»가 아니라
     #    **헛돈다**. CLAUDE.md §9 가 세 번 겪은 «조용히 죽는 게이트»가 정확히 이 모양이다.
+    #
+    # ── 🔴 2026-09-01 · ADR-0162 — **위 문단의 전제가 사용자 확정으로 뒤집혔다** ────────
+    #    위 경고를 지우지 않는 이유: **그때는 옳았다.** 2026-08-27 에는 «7층 고백이 어딘가에
+    #    있어야 한다»가 참이었고, 첫 댓글이 폐지된 직후라 그 «어딘가»가 캡션밖에 없었다.
+    #    지금 틀린 건 그 다음 칸이다 — 고백이 갈 곳은 캡션 말고 **영상**이 있었다.
+    #
+    #    무엇이 바뀌었나 (실측 · 2026-09-01):
+    #      · 첫 v3 편 — 조회 **N** · 댓글 **N** · 팔로우 **N**. 캡션은 규격대로 250자였다
+    #      · 인스타는 «더 보기» 위에 **두 줄**만 보여준다. v3 골격에서 질문은 **네 번째**
+    #        덩어리라 그 자리에 장면 고백이 서고 **질문은 접힌 아래**에 있었다
+    #      · 즉 7층이 «증발»한 게 아니라 **아무도 그 아래까지 안 갔다.** 위 문단은 «층이
+    #        존재하는가»를 걱정했는데 실제 병은 «층이 읽히는가»였다
+    #    사용자 확정: *「캡션 v4는 한덩어리로 수정할꺼야 … 이렇게 질문만 넣는거야」*
+    #
+    # 🔴 그래서 **하한이 상한으로 뒤집힌다.** v4 편에서 덩어리가 둘 이상이면 질문이 첫
+    #    두 줄 밖으로 밀려난 것이고, 그게 v3 가 실패한 바로 그 모양이다.
+    # 🔴 **경고가 아니라 실패로 잡는다.** 근거 셋:
+    #      ① 이 레포에서 «규칙만 있고 기계가 없던» 규칙은 살아남지 못했다 — A6 는 규칙이
+    #         선 지 **이틀 만에 예약 14편 중 12편에서 사라졌다**(CLAUDE.md §6). 그리고
+    #         v4 로 되돌아가려는 힘이 특히 세다: 작가·SKILL·문서가 전부 v2·v3 골격을
+    #         5일간 배웠고, `make-caption.py` 도 그 골격을 만들고 있었다
+    #      ② 재는 게 **순수한 형태**다 — 빈 줄로 나뉜 덩어리 수. 뜻을 해석하지 않으므로
+    #         「못 재는 건 안 잰다」에 걸리지 않는다
+    #      ③ 값이 싸다 — 게시 **전에** 걸리고, 고치는 건 문단을 지우는 일이다. 반대로
+    #         놓치면 편 하나가 통째로 나가고 되돌릴 수 없다(P8)
+    #    🔴 되돌리는 조건도 적어 둔다: **사용자가 손으로 쓴 v4 편을 이 줄이 반려하면
+    #    틀린 건 게이트다**(ADR-0061 · `user-rewrite-is-the-spec`). 그때는 상한을 warn 으로
+    #    내리는 게 아니라 **골격을 사용자 원고에 맞춘다** — 그게 이 파일의 이력 전체다.
     if _tags_in_caption(name):
-        if not has_comment and len(paras) < 2:
+        if _v4(name):
+            if len(paras) > 1:
+                err.append(
+                    f"A2 캡션 훅부가 {len(paras)}덩어리 — v4 캡션은 **질문 한 줄**이다 "
+                    f"(ADR-0162). 인스타는 «더 보기» 위에 두 줄만 보여준다: 앞에 장면·실토·"
+                    f"연구를 세우면 질문이 접힌 아래로 밀려서 답할 자리가 안 보인다. "
+                    f"고백은 영상이 진다 — 캡션에서는 뺀다")
+        elif not has_comment and len(paras) < 2:
             err.append(
                 f"A2 캡션 훅부가 {len(paras)}덩어리 — 첫 댓글이 폐지됐으니(ADR-0087) "
                 f"고백은 캡션이 진다. «장면 → 실토 → (연구) → 질문»을 빈 줄로 나눠 놓는다")
@@ -517,15 +710,15 @@ def check_caption(text: str, kind: str, name: str = "",
         if len(parts) < 2:
             err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
                        "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
-        elif IDENTITY not in tail:
-            err.append(f"서명 블록에 «{IDENTITY}»가 없다 — 구분선 아래는 "
-                       f"편마다 안 바뀌는 고정 꼬리다")
+        elif LC.IDENTITY not in tail:
+            err.append(LC.IDENTITY_NOTE.format(sig=LC.IDENTITY))
 
-        # A6 · 팔로우 한 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
-        if len(parts) >= 2 and IDENTITY in tail and FOLLOW not in tail:
-            msg = (f"A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «{FOLLOW}» "
-                   f"(ADR-0067 D3). 엔드카드의 팔로우 버튼은 완주자만 보는데 캡션은 "
-                   f"훅에서 이탈한 사람도 읽는다. 전 편 **같은 문구**다")
+        # A6 · 고정 꼬리 둘째 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
+        # 🔴 문구는 **언어 → 날짜** 순서로 고른다 (`follow_for` 주석). 판정 «문구»도 표가
+        #    든다 — 「팔로우 한 줄」은 한국어 규격의 이름이라 영문 편에 찍히면 안 된다.
+        _flw = follow_for(name, LC)
+        if len(parts) >= 2 and LC.IDENTITY in tail and _flw not in tail:
+            msg = LC.FOLLOW_NOTE.format(follow=_flw)
             (err if _a6_required(name) else warn).append(msg)
 
     # ── A8 · 인용부호 금지 — 대사는 간접화법으로 (2026-08-27 · ADR-0113) ──────────
@@ -554,9 +747,31 @@ def check_caption(text: str, kind: str, name: str = "",
     #   옮겼다 — 🌙 는 편마다 안 바뀌는 서명이라 «상황»을 지지 않는다.
     # 🔴 소급은 V3_DATE 로 면제한다. 안 걸면 옛 편이 한꺼번에 반려된다 — 그 편들은 서명
     #    블록(🌙)이 생기기 전이라 이모지가 구조적으로 0개다 (SUBSTANCE R2).
-    emo = EMOJI.findall(hook)
-    if not (3 <= len(emo) <= 4):
-        msg = (f"이모지가 고백부에 {len(emo)}개 — **3~4개**다 (서명의 🌙 는 안 센다). "
+    # 🔴 **v4 에서는 «3~4개»가 성립하지 않는다** (2026-09-01 · ADR-0162). 저 규격의 근거는
+    #    「자리는 문단 끝, 한 문단에 하나」였다 — 고백부가 문단 넷일 때 셋~넷이 나온다.
+    #    v4 훅부는 **문단 하나**라 같은 규칙을 그대로 적용하면 상한이 **1개**다. 규격을
+    #    안 갈면 v4 편이 전부 «이모지 부족»으로 반려된다 — 규칙이 «실패»가 아니라
+    #    **엉뚱한 것을 실패시키는** 자리다(CLAUDE.md §9 와 같은 계열).
+    # 🔴 여기는 err 가 아니라 warn 이다. A2 상한과 달리 이모지 개수는 **구조를 지지 않는다** —
+    #    질문이 첫 두 줄에 오느냐는 v4 의 전부지만, 그 줄에 이모지가 둘이면 촌스러울 뿐이다.
+    # 🔴 **부름표의 이모지는 안 센다** (2026-09-02). `[같이 이야기해요 💬]` 는 편마다 안
+    #    바뀌는 고정 furniture 라 «이 편이 몇 개 썼나»의 예산이 아니다. 안 빼면 부름표를
+    #    넣는 순간 전 편이 이모지 하나를 미리 쓴 상태가 되고, 상한 1개인 v4 규칙에서
+    #    편이 자기 이모지를 하나도 못 쓴다 — 규칙이 «실패»가 아니라 엉뚱한 것을
+    #    실패시키는 자리다(바로 위 주석과 같은 계열).
+    emo = EMOJI.findall(hook.replace(TALK_HEADER, ""))
+    if _v4(name) and _tags_in_caption(name):
+        if len(emo) > 1:
+            warn.append(f"이모지가 훅부에 {len(emo)}개 — v4 훅부는 문단 하나라 «문단 끝에 "
+                        f"하나»가 곧 상한이다 (ADR-0162 · ADR-0113 의 3~4개는 고백부가 "
+                        f"문단 넷이던 시절 값이다). 없어도 된다")
+    # 🔴 v4 가 아닌 편은 **언어 표**가 범위를 든다 (T8 — `LC.EMOJI_RANGE_MIN/MAX`).
+    #    ko 는 여전히 3~4라 한국어 판정은 글자까지 그대로다(회귀 0). 두 축이 겹치지
+    #    않는 이유: 위 v4 상한은 «훅부가 문단 하나»라는 **구조** 규칙이라 언어를 안 타고,
+    #    여기 범위는 «그 문단에 몇 개가 자연스러운가»라는 **말** 쪽이라 언어를 탄다.
+    elif not (LC.EMOJI_RANGE_MIN <= len(emo) <= LC.EMOJI_RANGE_MAX):
+        msg = (f"이모지가 고백부에 {len(emo)}개 — **{LC.EMOJI_RANGE_MIN}~{LC.EMOJI_RANGE_MAX}개**다 "
+               f"(서명의 🌙 는 안 센다). "
                f"자리는 문단 끝, 한 문단에 하나, 연구 문단은 비운다. 무거운 편은 개수를 "
                f"줄이는 게 아니라 😂 대신 😮‍💨·🤍·🥹 처럼 숨 쉬는 쪽을 쓴다 (ADR-0113)")
         (err if (_v3_required(name) and not has_comment) else warn).append(msg)
@@ -582,6 +797,17 @@ def _check_a7(hook: str, name: str, script: str,
     cites = CITE.findall(hook)
 
     if not cites:
+        # 🔴 **v4 는 캡션에 연구를 요구하지 않는다** (2026-09-01 · ADR-0162 이 ADR-0093 §1 을
+        #    갈음). 훅부가 «질문 한 줄»이면 연구 문단이 들어갈 자리 자체가 없다 —
+        #    A2 상한과 A7 강제를 같이 켜 두면 v4 편은 **어느 쪽으로도 통과할 수 없다.**
+        # 🔴 **잃는 것**: 서명의 「해외 아동발달 연구를 기반으로」가 값을 치르는 자리가
+        #    이제 **연구 컷뿐**이고, 그 컷은 항목 뒤·착지 앞이라 **완주자만 본다**
+        #    (평균 시청 3~7초). ADR-0093 이 세워진 이유가 정확히 그것이었다. 되돌릴
+        #    근거가 필요하면 여기다 — 「캡션에 근거가 없다」가 아프면 되돌릴 자리는
+        #    **연구 문단**이 아니라 **연구를 지는 컷의 위치**다(훅 쪽으로 당긴다).
+        # 🔴 «면제지 강제가 아니다» — 인용이 **있으면** 아래 자리·개수 검사는 그대로 돈다.
+        if _v4(name):
+            return (err, warn)
         msg = ("A7 연구 한 문단이 없다 — 캡션은 **항상** 연구를 진다 (ADR-0093). "
                "연구 컷은 완주자만 보고, 서명의 「해외 아동발달 연구를 기반으로」가 "
                "값을 치르는 자리가 여기다")
@@ -687,6 +913,12 @@ def check_caption_research(text: str, folder: str) -> tuple[list[str], list[str]
     cr = meta.get("captionResearch") or {}
     hook = re.split(r"^\s*—\s*$", text.strip(), maxsplit=1, flags=re.M)[0]
     if not CITE_RE.search(hook):
+        # 🔴 **A7 과 같은 지시를 두 세션이 따로 구현한 자리다** (이 파일 `main()` 주석).
+        #    그러면 갈음도 **양쪽에 걸어야 한다** — A7 만 v4 로 풀고 R1 을 두면 v4 편이
+        #    여기서 대신 반려된다. 규칙이 «실패»가 아니라 **옆문으로 되살아나는** 모양이고,
+        #    고친 사람은 A7 만 보고 있어서 원인을 못 찾는다 (2026-09-01 · ADR-0162).
+        if _v4(os.path.basename(folder.rstrip("/"))):
+            return (err, warn)
         err.append("R1 연구 컷이 없는 편인데 캡션에 **연구 인용이 없다** — 「(저자, 저널, "
                    "연도)」 꼴로 한 문단을 넣는다. 연구 컷도 없고 캡션에도 없으면 "
                    "이 편은 근거가 **아무 데도 없다** (ADR-0087 §2 의 빈틈 · 2026-08-27)")
@@ -776,6 +1008,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folders", nargs="+")
     ap.add_argument("--warn-only", action="store_true")
+    # 🔴 기본값이 `None` 인 게 핵심이다 (check-storyboard.py 와 같은 관용구) — 기본은
+    #    언제나 이 편의 `storyboard.json` 의 `meta.lang`(없으면 ko)이고, 이 플래그는
+    #    **덮어쓰기**다. 여러 폴더를 한 번에 줄 수 있으므로(각기 다른 편) 여기서 한
+    #    언어로 못박지 않는다 — 편마다 자기 storyboard.json 을 다시 본다.
+    ap.add_argument("--lang", choices=["ko", "en"], default=None,
+                    help="기본값은 각 편의 storyboard.json 의 meta.lang (없으면 ko)")
     a = ap.parse_args()
 
     folders: list[str] = []
@@ -809,6 +1047,19 @@ def main() -> int:
         errs: list[str] = []
         warns: list[str] = []
 
+        # 🔴 언어의 단일 진실은 **이 편의 storyboard.json 의 meta.lang** 이다(없으면 ko).
+        #    `--lang` 은 덮어쓰기다. storyboard.json 이 없는 편(카드뉴스)은 늘 ko —
+        #    지금 영문 카드뉴스 파이프라인이 없으므로 그게 곧 현재 동작이기도 하다(회귀 0).
+        sb_meta = None
+        sb_p = os.path.join(d, "storyboard.json")
+        if os.path.exists(sb_p):
+            try:
+                sb_meta = (json.loads(open(sb_p, encoding="utf-8").read()).get("meta")) or {}
+            except (OSError, ValueError):
+                sb_meta = {}
+        lang = _locale.resolve(sb_meta, a.lang)
+        LC = _locale.load(lang)
+
         # 🔴 **첫 댓글의 «유무»를 캡션 검사가 먼저 알아야 한다** (ADR-0087). 첫 댓글이
         #    있는 옛 편은 고백이 거기 있고, 없는 새 편은 캡션이 진다 — 같은 캡션이라도
         #    합격선이 다르다. 비어 있는 파일은 «없는 것»으로 본다(publish-buffer.sh 와 같다).
@@ -835,7 +1086,7 @@ def main() -> int:
             #    소급 면제일도 다르다(A7=08-27 · R=08-26). 겹치는 자리는
             #    「인용이 아예 없다」 하나뿐이고, 그때 08-26 편은 R 만 · 08-27 편은 둘 다
             #    뜬다. 하나로 합치려면 면제일부터 정해야 하므로 병합에서 하지 않는다.
-            e, w = check_caption(_cap, kind, name, has_comment, _script)
+            e, w = check_caption(_cap, kind, name, has_comment, _script, LC)
             e2, w2 = check_caption_research(_cap, d)
             e += e2
             w += w2
@@ -854,13 +1105,13 @@ def main() -> int:
             if _hook:
                 corpus.append((name, "caption", _hook))
 
-        # 🔴 **첫 댓글은 폐지됐다** (2026-08-27 사용자 확정 · ADR-0087 이 ADR-0038 을 갈음).
+        # 🔴 **첫 댓글은 폐지됐다** (2026-08-27 사용자 확정 · ADR-0087 이 ADR-0154 를 갈음).
         #    없는 게 정상이다. 옛 편에는 남아 있으므로 있으면 여전히 검사하되,
         #    새로 쓰지 말라고 경고한다 — 규격이 바뀐 걸 모르고 또 쓰는 걸 막는다.
         if os.path.exists(com_p):
             _body = open(com_p, encoding="utf-8").read()
             corpus.append((name, "comment", _body))
-            e, w = check_comment(_body, name)
+            e, w = check_comment(_body, name, LC)
             errs += [f"comment · {x}" for x in e]
             warns += [f"comment · {x}" for x in w]
             warns.append("comment.txt 가 있다 — 첫 댓글은 2026-08-27 에 폐지됐다 "

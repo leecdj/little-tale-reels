@@ -20,34 +20,76 @@
     python3 scripts/clip-prompt.py output/drafts/{슬러그}            # 전 컷 출력
     python3 scripts/clip-prompt.py output/drafts/{슬러그} --cut 4    # 한 컷만 (그대로 CLI 에 넘긴다)
 """
+import re
 import argparse
 import json
 import os
 import sys
 
 # 🔴 **자세 고정** — 이 편에서 실제로 표류한 셋을 «첫 프레임 유지»로 묶는다.
-POSE_LOCK = (
+#
+# 🔴 **2026-09-01 · 갈랐다 (K73 후속).** 여기가 통째로 무조건문이라 **대본의 `motion` 과
+#    정면으로 싸우고 있었다.** 조립 순서가 `POSE_LOCK` → `body` → 「Director's note: <motion>」
+#    인데, 앞의 둘이 「첫 프레임 그대로 · 몸은 몇 픽셀만」이라고 못박고 마지막 한 줄이
+#    「상체를 일으켜 앉고 두 손이 올라온다」를 부탁했다. 모델은 앞의 금지를 따랐다.
+#    🔴 `gen-clips.sh` 는 `--start-image` **와** `--end-image` 를 둘 다 넘긴다 — Kling 은
+#    두 프레임을 보간하는데 프롬프트가 **끝 프레임을 무시하라고** 말하고 있었던 셈이다.
+#    실측 결과가 그 값이다(`data/trends/2026-09-01-motion-measured.md`): 같은 그림에서
+#    켄번즈 0.35 · Kling **0.07**.
+#    👉 그래서 «표류를 막는 것»과 «움직이지 말라는 것»을 가른다. 앞은 전부 남는다
+#    (카메라 · 프레임 출입 · 시선이 카메라로 오는 것 · 글자). 뒤는 `motion` 이 있으면
+#    **여정**으로 바뀐다. `motion` 이 없는 컷은 옛 문장 그대로다 — 거기선 그게 맞다.
+POSE_COMMON = (
     "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. "
-    "🔴 POSE LOCK — the very first frame is the blocking for all 5 seconds. Every hand, arm, "
-    "head angle and gaze direction stays exactly where the first frame put it. If a hand is "
-    "pointing, it keeps pointing to the same spot the whole time; it never lowers, relaxes or "
-    "moves to the body. If someone is looking down or to the side, they keep looking there and "
+    "If someone is looking down or to the side, they keep looking there and "
     "NEVER turn toward the camera. "
     "🔴 NOBODY AND NOTHING ENTERS OR LEAVES the frame — no new person, no new object, and "
     "nothing that is out of frame in the first frame comes into it. "
     "Do not add text, captions, subtitles, logos or watermarks anywhere."
 )
 
+# `motion` 이 없는 컷 — 붙잡을 것이 첫 프레임뿐이다 (2026-08-27 원안 그대로)
+POSE_HOLD = (
+    " 🔴 POSE LOCK — the very first frame is the blocking for all 5 seconds. Every hand, arm, "
+    "head angle and gaze direction stays exactly where the first frame put it. If a hand is "
+    "pointing, it keeps pointing to the same spot the whole time; it never lowers, relaxes or "
+    "moves to the body."
+)
+
+# `motion` 이 있는 컷 — 첫 프레임에서 **끝 프레임으로 간다**. 그 여정이 이 클립이다.
+# 🔴 «한 번만 · 되돌아오지 않는다» 는 실측된 실패다 (make-reel 「클립 방향이 뒤집히면」 ·
+#    마트편 컷5 가 누움→일어남→**다시 누움**으로 나왔다). 허용을 열면 금지를 같이 쓴다.
+POSE_TRAVEL = (
+    " 🔴 POSE TRAVEL — the first frame and the LAST frame are two moments of ONE continuous "
+    "movement, and this clip is that movement. Begin exactly at the first frame's blocking and "
+    "arrive exactly at the last frame's blocking. The hands, arms, torso lean and head angle "
+    "all travel between them — that travel IS the shot, so do not hold the opening pose. "
+    "🔴 Move ONCE, smoothly, in one direction: never perform the action twice, never reverse it, "
+    "and never return to the opening pose at the end. Everything the two frames share — the room, "
+    "the framing, the camera distance, the clothes and the light — stays identical throughout."
+)
+
 PERSON = (
     "ONLY the following moves. {who}'s mouth opens and closes as if speaking, in small natural "
-    "shapes — this is the whole point of the shot. {shift} "
-    "Her shoulders may shift by a few pixels and she may blink once; nothing else about her "
-    "body changes. "
+    "shapes — this is the whole point of the shot. {shift} {body_rule} "
     # 🔴 «다른 입은 닫는다»를 명시한다 (2026-08-28 사용자 실측 「아이가 말하는 장면에서
     #    엄마 입모양이 움직여 — 아이 입만 움직여야해」). «{who}의 입만»이라고 써도 Kling 은
     #    프레임에 얼굴이 둘이면 둘 다 움직였다 — 허용만 쓰고 금지를 안 쓰면 안 지킨다.
     "🔴 Every OTHER person in the frame keeps their mouth COMPLETELY CLOSED for the entire "
-    "5 seconds — they are listening, not speaking; their lips never part, not even once."
+    "5 seconds — they are listening, not speaking; their lips never part, not even once. "
+    # 🔴 **«웃지 마라»가 클립 쪽에만 없었다** (2026-09-01 실측 · K76). `scene-prompt.py` 는
+    #    끝 그림 프롬프트에 「NOBODY gets a pleasant default smile」을 이미 박아 뒀는데
+    #    클립 프롬프트에는 한 줄도 없었다. 파생된 `shift` 는 감정이 «전개»면
+    #    「표정은 거의 그대로다」라고만 말하고, 그 빈자리를 Kling 이 **미소로 채웠다** —
+    #    ADR-0035 가 「지시가 없는 자리에 모델은 흐뭇하게 웃는다」고 적은 그대로다.
+    #    실측: 깜깜한방 컷2 에서 「엄마는 아무것도 없대」가 나가는 동안 밀리가
+    #    **눈을 감고 활짝 웃었다.** 이 편의 핵심이 «엄마 말이 안 닿는다»인데 웃으면 닿아 보인다.
+    #    🔴 정지 그림으로는 안 보인다 — 시작·끝 두 장은 안 웃는다. 웃음은 **그 사이**에 있다
+    #    (make-reel 삽질방지 ⑨: 표정은 정지 그림으로 판정할 수 없다).
+    "🔴 NO face gains a smile that is not written above. If a person's expression is not "
+    "described as smiling, they must NOT smile, grin, or close their eyes in a happy squint "
+    "at ANY point in the clip — not for a single frame, not while the mouth is speaking, and "
+    "not at the end. A neutral or worried face stays neutral or worried the whole way through."
 )
 
 # 🔴 어른이 «조각»(팔·손만)으로 잡힌 컷에서만 얹는다 — 얼굴이 멀쩡히 보이는 편(3d 정면
@@ -92,6 +134,14 @@ INSERT = (
     "perfectly still."
 )
 
+# 🔴 PERSON 의 «몸» 규칙도 같이 갈린다 — 위 POSE_HOLD/TRAVEL 과 짝이다.
+#    옛 문장(「몇 픽셀 + 눈 한 번」)은 `motion` 이 없는 컷에서만 맞다.
+BODY_HOLD = ("Her shoulders may shift by a few pixels and she may blink once; nothing else "
+             "about her body changes.")
+BODY_TRAVEL = ("Her body carries out the movement in the director's note below, travelling from "
+               "the first frame's pose to the last frame's pose; apart from that movement and "
+               "one blink, nothing else about her changes.")
+
 PROP = (
     "ONLY the drawn cartoon face on the {who} animates: the painted mouth opens and closes "
     "repeatedly as if speaking, and the eyes blink shut and open once. {shift} "
@@ -100,6 +150,41 @@ PROP = (
     "gesture; only the fingers may flex slightly. The room, the furniture and every other "
     "object behind it stay perfectly still."
 )
+
+
+# 화자 키(acting-map `voices`) → 화면에 선 배우 이름. `face` 사전의 키와 맞춘다.
+SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "teacher": "선생님"}
+# 아이 배우는 브랜드 고정 «밀리»다 — `meta.casting` 은 **상대역 어른**이라
+# (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
+KID = "밀리"
+
+
+def mouth_owner(cut, meta, names):
+    """이 컷에서 **입이 움직이는 사람**. `names` 는 `cuts[].face` 의 키(화면에 선 사람).
+
+    🔴 **입의 주인은 «들리는 말»의 주인이다** (2026-08-28 · ADR-0129 §3). 실측 사고:
+    밀리가 말하는 컷에서 엄마 입이 움직였다(사용자 「아이 입만 움직여야해」) — `face`
+    사전의 첫 키가 어른이면 who 가 어른으로 잡혔다.
+
+    🔴 그 판정이 «따옴표 = 아이»였다. 아이 화자 편에도 **엄마가 실제로 한 말**이 있다
+    (「"거실에서 뛰면 안 돼!"」 · 2026-09-02). 거기에 옛 규칙을 대면 **소리는 엄마인데
+    화면은 아이 입**이 된다 — ADR-0129 §3 이 잡으려던 그 병의 거울상이다.
+    👉 대본이 줄 화자를 적어 뒀으면(`voWho` · ADR-0169) 그게 이긴다. 같은 사실을
+    같은 출처에서 읽는다.
+
+    🔴 한 컷에 화자가 둘이면 **먼저 들리는 쪽**이 입을 든다. 클립은 컷당 하나이고
+    입도 하나뿐이라 고를 수밖에 없다 — 두 입을 다 움직이면 ADR-0129 §3 의 금지
+    («다른 사람 입은 완전히 닫힌다»)가 무너진다. 둘 다 연기시키려면 **컷을 나눈다**
+    (ADR-0169 D2 와 같은 처방).
+    """
+    who = names[0] if names else ((meta or {}).get("casting") or KID)
+    if '"' in " ".join(cut.get("vo") or []) and KID in names:
+        who = KID
+    for w in (cut.get("voWho") or []):
+        nm = SPEAKER_KO.get(str(w or "").strip())
+        if nm and nm in names:
+            return nm
+    return who
 
 
 def main():
@@ -122,17 +207,7 @@ def main():
         f = c.get("face")
         names = list(f) if isinstance(f, dict) else []
         is_prop = bool(names) and bool(propcast) and all(k in propcast for k in names)
-        who = names[0] if names else (meta.get("casting") or "밀리")
-        # 🔴 **입의 주인은 «들리는 말»의 주인이다** (2026-08-28 · ADR-0129). 인용(«"…"»)이
-        #    있는 컷은 화면에서 그 인용을 말한 사람 — 이 문법에선 아이 — 의 입이 움직인다.
-        #    face 사전의 첫 키가 어른이면(컷 구도 때문에) who 가 어른으로 잡혀서, 아이가
-        #    말하는 장면에서 어른 입이 움직이는 프롬프트가 나갔다.
-        _vo = " ".join(c.get("vo") or [])
-        # 🔴 아이 배우는 브랜드 고정 «밀리»다 — meta.casting 은 **상대역 어른**이라
-        #    (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
-        _kid = "밀리"
-        if '"' in _vo and _kid in names:
-            who = _kid
+        who = mouth_owner(c, meta, names)
 
         # 🔴 전환(shift)은 «클립 안에서 얼굴이 지나가는 길»이다 (ADR-0019). 대본이 아니라
         #    파생이라 파일에서 읽는다 — 없으면 조용히 빠지므로 없으면 말한다.
@@ -152,7 +227,18 @@ def main():
         #    얼굴을 만들어낸다** — 컷0 에서 실제로 갈색 머리가 프레임에 들어왔다.
         #    판정은 장면 글로 한다: 「얼굴」과 「없다」가 같이 있으면 조각 프레이밍이다.
         _sc = str(c.get("scene") or "")
-        _frag = "얼굴" in _sc and ("없다" in _sc or "밖이다" in _sc)
+        # 🔴 **문서 전체 검색이 아니라 «한 문장 안»에서 찾는다** (2026-09-02 실측).
+        #    옛 판은 `"얼굴" in _sc and ("없다" in _sc …)` 였다 — 낱말이 **문서 어디든**
+        #    있기만 하면 걸린다. 그래서 「**얼굴**이 화면 세로 25~50% 안에 오도록 크게
+        #    잡는다」와 「화면에 두 사람 말고 아무도 **없다**」가 각각 다른 문장에 있는 컷이
+        #    «어른은 조각» 으로 판정됐고, 프롬프트가 **자기와 싸웠다**:
+        #      「Any adult stays a FRAGMENT … face must never come into frame」
+        #      ↔ 감독 노트 「엄마가 밀리 쪽으로 고개를 돌린 채 굳는다」
+        #    🔴 Kling 이 그 컷에서 **두 번 연속 failed** 로 떨어졌다. 사유를 API 가 안 줘서
+        #    프롬프트를 눈으로 읽고서야 찾았다 — `check-prompts` 의 P8 은 **장면** 프롬프트만
+        #    보고 **클립** 프롬프트는 아무도 안 본다.
+        #    👉 두 낱말이 같은 문장 안에서 가까이 있을 때만 조각으로 본다.
+        _frag = bool(re.search(r"얼굴[^.。\n]{0,20}?(없다|밖이다)", _sc))
         if _frag:
             shift = " ".join(l for l in _lines
                              if not any(w in l for w in ("MOTHER", "FATHER", "엄마", "아빠")))
@@ -167,13 +253,17 @@ def main():
             body = INSERT.format(motion_en="the hands and objects complete the small action "
                                            "described in the director's note below")
         else:
-            body = (PROP if is_prop else PERSON).format(who=who, shift=shift)
+            body = (PROP if is_prop else PERSON).format(
+                who=who, shift=shift,
+                body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
         if _frag and not is_prop and not _insert:
             body += ADULT_FRAGMENT
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
-        out = f"{POSE_LOCK} {_style} {body}" if _style else f"{POSE_LOCK} {body}"
+        # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
+        _pose = POSE_COMMON + (POSE_TRAVEL if motion else POSE_HOLD)
+        out = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
         if motion:
             out += f" Director's note (Korean, follow it): {motion}"
 

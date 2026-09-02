@@ -43,6 +43,11 @@ QUOTED = re.compile(r"""["“”«»'][^"“”«»'\n]*["“”«»']""")
 # 그 아래는 편마다 글자까지 같으므로 «훅부»만 본다.
 SEPARATOR = re.compile(r"^\s*—\s*$", re.M)
 
+# 🔴 부름표 — 캡션 첫 줄의 고정 대괄호 (2026-09-02 사용자 확정). **여기가 권위다** —
+#    `check-comment.py` 가 들고 있었는데 `last_question()` 이 그걸 벗겨야 해서 옮겼다.
+#    한 낱말이 두 파일에 있으면 하나만 고쳐지는 자리가 된다(이 레포가 여러 번 겪었다).
+TALK_HEADER = "[같이 이야기해요 💬]"
+
 
 def hook_of(text: str) -> str:
     """캡션의 훅부 — 서명 블록 위까지."""
@@ -57,9 +62,17 @@ def last_question(hook: str) -> str:
     같은 파일의 `_asking_marks()` 는 이미 벗기고 세는데 여기만 안 벗겨서 두 자가 갈렸다.
     돌려주는 건 **벗기기 전 원문 줄**이다 — `chosen.line` 이 캡션 원문과 글자 그대로
     같아야 하므로 벗긴 문장을 돌려주면 Q1 이 자기 자신과 안 맞는다.
+
+    🔴 **부름표를 벗기고 돌려준다** (2026-09-02 사용자 확정 — 「부름표와 질문은 같은 줄」).
+    v5 첫 판은 두 줄이었고(부름표 / 질문) 이 함수가 질문 줄만 집었다. 한 줄로 붙이자
+    돌려주는 값이 「[같이 이야기해요 💬] 부모님들은…」이 되어, `chosen.line`(질문만)과
+    글자가 안 맞아 **Q1 이 자기 자신을 반려**했다. 포맷을 바꾸면 읽는 쪽도 같이 바꾼다.
     """
     qs = [l.strip() for l in hook.splitlines() if "?" in QUOTED.sub("", l)]
-    return qs[-1] if qs else ""
+    if not qs:
+        return ""
+    q = qs[-1]
+    return q[len(TALK_HEADER):].strip() if q.startswith(TALK_HEADER) else q
 
 
 def is_open(q: str) -> bool:

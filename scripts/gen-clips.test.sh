@@ -110,7 +110,29 @@ echo
 echo "── ② 계획이 신선하면 «그림 없음»까지 간다 (계획 검사가 원인이 아니어야 한다)"
 OUT="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"; RC=$?
 t "계획 신선 문구가 먼저 뜬다"   "$OUT" '계획이 신선합니다'
-t "그림 없음으로 실패한다"       "$OUT" '시작 그림 없음'
+# 🔴 **시작 그림은 없어도 굽는다** (2026-09-02 사용자 확정 「시작 그림 없이 굽는다」).
+#    옛 판은 여기서 하드 실패였다. 그 길을 연 이유: 시작 그림이 «끝과 다른 방·다른 옷»으로
+#    두 번 연속 실패하는 컷이 나오는데, 그때 선택지가 «또 굽기 / 컷 삭제 / 수용» 셋뿐이었다.
+#    넷째가 있었다 — **끝 그림 하나로 굽기**(그림값 0원). 잃는 건 «방향» 통제이고
+#    그건 조용히 넘어가지 않고 매번 찍는다.
+#    👉 그래서 이 픽스처(그림이 하나도 없다)는 이제 **끝 그림**에서 죽는다.
+t "시작이 아니라 «끝» 그림에서 죽는다" "$OUT" '끝 그림 없음'
+tn "시작 그림 없음으로는 안 죽는다"    "$OUT" '❌ 시작 그림 없음:'
+
+echo
+echo "── ②-2 끝 그림만 있으면 굽는다 — 잃는 것을 찍으면서 (2026-09-02 사용자 확정)"
+mkdir -p "$D1/scenes"
+# 끝 그림만 놓는다(시작 없음). 1×1 PNG 로 충분하다 — 여기서 보는 건 «분기»지 그림이 아니다.
+printf '\x89PNG\r\n\x1a\n' > "$D1/scenes/cut0.png"
+python3 -c "
+import base64, sys
+open(sys.argv[1], 'wb').write(base64.b64decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
+" "$D1/scenes/cut0.png"
+OUT2="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"
+t "시작 그림이 없어도 안 죽는다"   "$OUT2" '시작 그림 없음 — 끝 그림 하나로 굽습니다'
+t "무엇을 잃는지 같이 말한다"      "$OUT2" '동작 «방향» 통제'
+tn "옛 하드 실패 문구는 안 뜬다"   "$OUT2" '❌ 시작 그림 없음:'
 tn "«계획이 없거나 낡았거나» 문구가 안 뜬다 (그림 문제지 계획 문제가 아니다)" \
    "$OUT" '계획이 없거나 낡았거나'
 t "종료 코드 1"                  "$RC"  '^1$'
@@ -185,6 +207,77 @@ else
   t "실물이 계획과 갈리면 그 자리에서 실패" "$OUT" '❌ 컷 길이가 계획과 다릅니다 — 요청 3\.0초, 실물 5\.00초'
   t "종료 코드 1"                          "$RC"  '^1$'
 fi
+
+echo "▶ 클립 프롬프트가 «움직여라»와 «얼지 마라»를 같이 말하지 않는가 (2026-09-01 · K73)"
+python3 - <<'PY2'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("cp", os.path.join(os.getcwd(), "scripts", "clip-prompt.py"))
+cp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cp)
+bad = 0
+# 🔴 왜 있나: `POSE_LOCK` 이 무조건 「첫 프레임 그대로 · 몸은 몇 픽셀만」이었는데, 조립 마지막에
+#    대본 `motion`(「상체를 일으켜 앉고 두 손이 올라온다」)이 붙었다. 앞의 금지가 이겼고,
+#    `gen-clips.sh` 가 --start-image 와 --end-image 를 **둘 다** 넘기는데도 Kling 이 끝 프레임을
+#    무시했다. 실측: 켄번즈 0.35 vs Kling 0.07 (data/trends/2026-09-01-motion-measured.md).
+FREEZE = ("stays exactly where the first frame put it", "few pixels",
+          "nothing else about her body changes")
+travel = cp.POSE_COMMON + cp.POSE_TRAVEL + " " + cp.BODY_TRAVEL
+hold   = cp.POSE_COMMON + cp.POSE_HOLD   + " " + cp.BODY_HOLD
+for f in FREEZE:
+    if f in travel:
+        print("  ✗ 움직이는 갈래에 «%s» 가 남아 있다 — director's note 를 스스로 취소한다" % f); bad += 1
+if "POSE TRAVEL" not in travel:
+    print("  ✗ 움직이는 갈래에 여정 지시가 없다"); bad += 1
+for f in ("never perform the action twice", "never return to the opening pose"):
+    if f not in travel:
+        print("  ✗ 움직이는 갈래에 «%s» 가 없다 — 방향 역전은 실측된 실패다" % f); bad += 1
+if "POSE LOCK" not in hold:
+    print("  ✗ 안 움직이는 갈래가 자세 고정을 잃었다 (2026-08-27 표류가 돌아온다)"); bad += 1
+# 표류를 막는 절은 **양쪽 다** 남아야 한다
+for keep in ("camera is locked off", "NEVER turn toward the camera", "ENTERS OR LEAVES"):
+    for name, txt in (("여정", travel), ("고정", hold)):
+        if keep not in txt:
+            print("  ✗ %s 갈래에서 «%s» 가 사라졌다 — 이건 움직임이 아니라 표류다" % (name, keep)); bad += 1
+if bad == 0:
+    print("  ✓ 여정 갈래는 몸을 풀고, 고정 갈래는 몸을 잡고, 표류 금지는 양쪽에 남는다")
+sys.exit(1 if bad else 0)
+PY2
+[ "$?" = "0" ] || FAIL=1
+
+echo "▶ 입의 주인 — 들리는 말의 주인인가 (ADR-0129 §3 · ADR-0169)"
+python3 - <<'PY3'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("cp", os.path.join(os.getcwd(), "scripts", "clip-prompt.py"))
+cp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cp)
+bad = 0
+M = {"casting": "엄마"}
+NAMES = ["엄마", "밀리"]        # face 사전의 첫 키가 어른인 구도 — 옛 사고의 자리
+
+def eq(got, want, why):
+    global bad
+    if got != want:
+        print("  ✗ %s — 받음 %r, 기대 %r" % (why, got, want)); bad += 1
+
+# ① ADR-0129 §3 — 인용 컷은 아이 입이 움직인다 (face 첫 키가 어른이어도)
+eq(cp.mouth_owner({"vo": ['"어제 이렇게 했잖아!"']}, M, NAMES), "밀리",
+   "인용 컷인데 어른 입이 잡혔다")
+# ② ADR-0169 — 대본이 엄마라고 적었으면 엄마 입이다 (거울상)
+eq(cp.mouth_owner({"vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"]}, M, NAMES), "엄마",
+   "voWho 를 무시하고 아이 입을 잡았다 — 소리는 엄마인데 화면은 아이 입이 된다")
+# ③ 한 컷에 둘이면 먼저 들리는 쪽 (클립도 입도 하나뿐이다)
+eq(cp.mouth_owner({"vo": ['"우산은 왜 안 가져왔어?"', '"장화 신으라며."'],
+                   "voWho": ["parent", ""]}, M, NAMES), "엄마",
+   "첫 줄 화자가 아니라 다른 사람이 입을 들었다")
+# ④ 화면에 없는 사람은 못 든다 — voWho 가 있어도 face 에 없으면 종전 판정
+eq(cp.mouth_owner({"vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"]}, M, ["밀리"]), "밀리",
+   "화면에 없는 사람에게 입을 줬다")
+# ⑤ voWho 가 없으면 종전 파생 그대로
+eq(cp.mouth_owner({"vo": ["앞의 말 하나만 기억에 남아요"]}, M, NAMES), "엄마",
+   "인용도 voWho 도 없는 컷의 판정이 바뀌었다")
+if bad == 0:
+    print("  ✓ 입의 주인 = 들리는 말의 주인 (voWho > 인용추론 > face 첫 키)")
+sys.exit(1 if bad else 0)
+PY3
+[ "$?" = "0" ] || FAIL=1
 
 echo
 [ "$FAIL" = 0 ] && { echo "✅ gen-clips.sh 전부 통과"; exit 0; }
