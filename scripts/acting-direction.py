@@ -72,6 +72,42 @@ def subject(d):
     return cast if cast in ("엄마", "아빠") else "엄마"
 
 
+# 🔴 «없다»를 «있다»로 읽던 자리 (2026-09-02 신설 · 2026-09-02-비교당할때 실측).
+#    `people()` 은 `scene`+`motion` 에서 배우 **이름이 나오나**만 봤다. 그런데 장면 지시에는
+#    **배제**를 쓰는 자리가 있다 — 「🔴 이 컷에는 밀리 혼자만 있다 — **엄마도** … 화면
+#    어디에도 **없다**」. 이름이 있으므로 «엄마 있음»으로 세어졌고, 그 결과
+#      ① `props_block` 의 «그 컷에 안 나오는 배우 문장 빼기» 필터가 **엄마를 안 뺐다**
+#      ② CAST 블록이 엄마 서명을 붙였다
+#    → 컷4 를 두 번 구웠는데 **두 번 다 엄마가 들어왔다.** 대본에 「엄마 없음」을 더 세게
+#    쓸수록 더 확실히 들어오는 **자기부정** 구조였다.
+#    👉 같은 절(clause) 안에 부정 표지가 있으면 그 등장은 «없음»으로 읽는다.
+#    🔴 애매하면 **넣는다**(옛 동작). 안 나오는 배우를 넣는 건 그림 한 장 값이지만,
+#    나오는 배우를 빼면 그 얼굴에 연기 지시가 **하나도 안 간다**(ADR-0035 가 막는 자리).
+#    🔴 `cuts[].who` 를 적었으면 여기까지 안 온다 — 이건 파생의 안전망이다 (ADR-0188).
+#    🔴 표지는 **실측으로 늘린다.** 「안 보인다」를 빠뜨려 컷0 이 한 번 더 새어 나왔다
+#    (2026-09-02 · 대본 원문 「🔴 엄마는 이 컷에 안 보인다」).
+_ABSENT = ("없다", "없고", "없이", "없으", "안 나온다", "안 나오", "안 보", "보이지 않",
+           "그리지 않", "안 그린", "제외", "빼고", "한 컷도", "혼자만")
+# 🔴 **`·`(가운뎃점)로 쪼개면 안 된다** — 그건 절 경계가 아니라 «목록 안의 구분»이다.
+#    실측: 「엄마도, 다른 사람의 손·팔·옷자락도 화면 어디에도 없다」가 셋으로 갈려
+#    「엄마도, 다른 사람의 손」이 **부정어를 잃고 긍정 절**이 됐다(컷4 가 그래서 또 샜다).
+_CLAUSE_SPLIT = __import__("re").compile(r"[.!?。\n]|—")
+
+
+def _named_present(name, text):
+    """이름이 «있다»로 읽히는 절이 하나라도 있나 — 배제 절만 있으면 False."""
+    if name not in text:
+        return False
+    seen_positive = False
+    for clause in _CLAUSE_SPLIT.split(text):
+        if name not in clause:
+            continue
+        if any(w in clause for w in _ABSENT):
+            continue          # 이 절은 «없다»고 말한다
+        seen_positive = True
+    return seen_positive
+
+
 def people(d, cut):
     """이 컷 **화면에 서 있는 배우** 목록. 감정의 주인이 언제나 첫 번째다.
 
@@ -100,9 +136,19 @@ def people(d, cut):
     #    🔴 그래도 «이름이 적히면» 들어온다 — 아래 `text` 검사가 그대로 산다.
     if str((d.get("meta") or {}).get("frameSubject") or "") == "child":
         subj = "밀리"
-    text = (str(cut.get("scene", "")) + str(cut.get("motion", ""))
-            + str((d.get("meta") or {}).get("casting", "")))
-    who = [subj] + [n for n in CAST if n != subj and n in text]
+    # 🔴 **`meta.casting` 은 «어느 부모인가»이지 «이 컷에 있다»가 아니다** (2026-09-02 실측).
+    #    전에는 casting 을 판정 텍스트에 그냥 붙였다. 그래서 `casting:"엄마"` 인 편은
+    #    **엄마가 안 나오는 컷에서도 엄마가 있다**고 파생됐다 — 위 `_named_present` 로
+    #    장면의 「엄마는 없다」를 걸러도, casting 한 낱말이 그걸 도로 켰다.
+    #    실측(2026-09-02-비교당할때 컷4): 장면에 「엄마도 화면 어디에도 없다」라고 썼는데
+    #    엄마 서명과 props 가 붙었고 **두 번 구워 두 번 다 엄마가 들어왔다.**
+    #    👉 `frameSubject:"child"` — 작가가 «화면은 아이 것»이라고 **명시한 편**에서는
+    #    부모가 그 컷 장면에 **직접 이름이 적혀야** 들어온다. 아니면 종전대로 casting 도 본다
+    #    (안 나오는 배우를 넣는 건 그림 한 장 값이고, 나오는 배우를 빼면 얼굴에 지시가 안 간다).
+    text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
+    if str((d.get("meta") or {}).get("frameSubject") or "") != "child":
+        text += str((d.get("meta") or {}).get("casting", ""))
+    who = [subj] + [n for n in CAST if n != subj and _named_present(n, text)]
     # 🔴 밀리는 «주인공»이라 이름이 안 적혀도 화면에 있다 (CAST 블록과 같은 가정).
     if "밀리" not in who:
         who.append("밀리")
