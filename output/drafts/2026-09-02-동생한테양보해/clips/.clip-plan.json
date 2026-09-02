@@ -1,0 +1,158 @@
+{
+ "v": 1,
+ "from": "script-sec",
+ "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
+ "scriptHash": "sha256:20e90a78497f7f8059b64ea385dac7a2",
+ "clipMin": 3,
+ "clipMax": 15,
+ "stageMax": 6.0,
+ "creditsPerSec": {
+  "est": 1.75,
+  "actual": 1.5
+ },
+ "cuts": [
+  {
+   "n": 0,
+   "need": 2.07,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 0.93,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 2.07,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 1,
+   "need": 2.25,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 0.75,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 2.25,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "need": 1.65,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.35,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.65,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "need": 3.7,
+   "dur": 4,
+   "clipFrom": 0.0,
+   "estCr": 7.0,
+   "waste": 0.3,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.85,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.85,
+     "off": 1.85
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "need": 4.3,
+   "dur": 5,
+   "clipFrom": 0.0,
+   "estCr": 8.75,
+   "waste": 0.7,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 2.15,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 2.15,
+     "off": 2.15
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "need": 3.78,
+   "dur": 4,
+   "clipFrom": 0.0,
+   "estCr": 7.0,
+   "waste": 0.22,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.89,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.89,
+     "off": 1.89
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "need": 3.44,
+   "dur": 4,
+   "clipFrom": 0.0,
+   "estCr": 7.0,
+   "waste": 0.56,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.72,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.72,
+     "off": 1.72
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "need": 21.19,
+  "dur": 26,
+  "waste": 4.81,
+  "clipFrom": 0,
+  "wastePct": 18.5,
+  "estCr": 45.5,
+  "actualCr": 39.0
+ },
+ "degraded": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ]
+}
