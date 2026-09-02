@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-27
 topic: funnel
 supersedes: 0154, 0022 (§4 «우리 답은 첫 댓글» 조항만)
-superseded-by: 0093 (§2 만), 0157 (§1 의 고백 골격만)
+superseded-by: 0093 (§2 만), 0162 (§1 의 고백 골격만)
 ---
 
 # ADR-0087: 첫 댓글을 폐지하고, 그 내용을 캡션이 진다

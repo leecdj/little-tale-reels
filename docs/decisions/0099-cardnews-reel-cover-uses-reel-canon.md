@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-27
 topic: reel
 supersedes:
-superseded-by: 0158 (§2 «자리» 부분 — `coverTitleTop` 의 뜻과 기본값)
+superseded-by: 0163 (§2 «자리» 부분 — `coverTitleTop` 의 뜻과 기본값)
 ---
 
 # ADR-0099: 카드뉴스→릴스 편의 훅 썸네일도 «릴스 커버 정본»으로 굽는다
@@ -47,7 +47,7 @@ CLAUDE.md §9(조용히 틀리는 자리)의 그 자리고, 실패한 게 아니
 
 ### §2 — 커버 제목은 «그림이 정한다» — 자리·크기·뒤 한 겹
 
-> 🔴 **이 절의 «자리» 부분은 [ADR-0158](0158-cover-title-sits-on-its-top-edge.md) 이 갈음한다**
+> 🔴 **이 절의 «자리» 부분은 [ADR-0163](0163-cover-title-sits-on-its-top-edge.md) 이 갈음한다**
 > (2026-09-01). 그때 `coverTitleTop` 은 제목 블록의 **세로 중앙**을 가리켰다 —
 > 그래서 줄이 늘면 첫 줄이 위로 갔고(실측 1줄 y1124 · 2줄 y1075 · 3줄 y1024), 아래
 > 「자리를 재는 순서」 3번의 `≈ (C + 17) / 1920` 도 그 중앙 기준 산식이다.

@@ -1,7 +1,7 @@
 # 캡션 문법 — **캡션은 질문 한 줄이다**
 
 > **성격:** `caption.txt` 의 **유일한 권위**. 카드뉴스·릴스 **공통**이다.
-> **정본 = v4** ([ADR-0157](decisions/0157-caption-is-one-question.md) · 2026-09-01 사용자 확정).
+> **정본 = v4** ([ADR-0162](decisions/0162-caption-is-one-question.md) · 2026-09-01 사용자 확정).
 > 검사: `python3 scripts/check-comment.py <편폴더>` · 표본 시험: `./scripts/check-comment.test.sh`
 
 > 🔴 **첫 댓글(`comment.txt`)은 2026-08-27 에 폐지됐다** ([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)).
@@ -14,7 +14,7 @@
 [ADR-0093](decisions/0093-caption-always-carries-research.md) 연구 항상 →
 [ADR-0113](decisions/0113-caption-reads-as-told-not-transcribed.md) v3 문장 규격 →
 [ADR-0144](decisions/0144-caption-question-from-mom-cafe.md) 단일 열린 질문 →
-🔴 **[ADR-0157](decisions/0157-caption-is-one-question.md) v4 — 질문 한 줄**.
+🔴 **[ADR-0162](decisions/0162-caption-is-one-question.md) v4 — 질문 한 줄**.
 
 ---
 
@@ -26,7 +26,7 @@
 —
 리틀테일 (@littletale_official)
 해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요.
-내일 밤 편이 궁금하면 팔로우해 두세요.
+다음 편이 궁금하면 팔로우해 두세요.                    ← A6 · 전 편 고정
 
 동화를 읽는 아이에서,
 동화를 만드는 아이로.
@@ -134,7 +134,7 @@ python3 scripts/make-caption.py   <편폴더>                          # ③ 채
 
 [ADR-0093](decisions/0093-caption-always-carries-research.md) 은 「캡션은 **항상** 연구를 진다」였다.
 v4 훅부가 질문 한 줄이면 연구 문단이 들어갈 자리가 없다 — A2 상한과 A7 강제를 같이 켜 두면
-v4 편은 **어느 쪽으로도 통과할 수 없다.** 그래서 [ADR-0157](decisions/0157-caption-is-one-question.md) 이
+v4 편은 **어느 쪽으로도 통과할 수 없다.** 그래서 [ADR-0162](decisions/0162-caption-is-one-question.md) 이
 ADR-0093 §1·§2·§4 를 갈음한다. 같은 요구의 다른 구현인 **R1**(연구 컷 없는 편은 캡션이
 진다)도 같이 갈음된다 — 한쪽만 풀면 v4 편이 **옆문으로** 반려된다.
 
