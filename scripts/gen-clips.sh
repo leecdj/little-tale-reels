@@ -54,6 +54,22 @@ PLANF="$DIR/clips/.clip-plan.json"
 NS=$("$PY" -c "import json,sys
 print(' '.join(str(c['n']) for c in json.load(open(sys.argv[1]))['cuts']))" "$PLANF")
 [ -n "$NS" ] || { echo "❌ 계획에 장면 컷이 하나도 없습니다: $PLANF" >&2; exit 1; }
+# 🔴 **모순 관문 — 크레딧 태우기 전** (2026-09-02 신설 · ADR-0196).
+#    클립 프롬프트는 «잠금 문장 + 감독 노트» 두 층이라 서로 부정하는 조합이 나온다.
+#    그러면 Kling 이 **사유 없이** failed 를 준다 — 로그로는 원인이 안 나온다.
+#    실측: 5c 세션 같은 컷 4연속 실패 · ce 세션 2연속 실패(원인은 `_frag` 오판정).
+#    재고 11편에 돌려 **2편에서 진짜 모순**을 잡았다(둘 다 «나간다» vs 들고남 금지).
+#    🔴 `check-prompts.py` 를 `gen-scenes.sh` 안에 묶은 것과 같은 배선이다 —
+#       「굽기 전에 읽어라」를 지시로 두면 안 읽는다.
+#    🔴 `--cost`(견적만)는 안 막는다 — 태우지 않는 명령까지 막으면 사람이 관문을 끄고 돈다.
+if [ "${LT_SKIP_CLIP_GATE:-0}" != "1" ] && [ "$COST" = 0 ]; then
+  if ! "$PY" "$ROOT/scripts/check-clip-prompts.py" "$DIR" ${ONLY:+--cut "$ONLY"}; then
+    echo "   🔴 굽지 않았습니다 — 위 모순을 먼저 고치세요." >&2
+    echo "      (정말 넘겨야 하면 LT_SKIP_CLIP_GATE=1 ./scripts/gen-clips.sh …)" >&2
+    exit 1
+  fi
+fi
+
 for n in $NS; do
   [ -z "$ONLY" ] || [ "$ONLY" = "$n" ] || continue
   OUT="$DIR/clips/cut$n.raw.mp4"
