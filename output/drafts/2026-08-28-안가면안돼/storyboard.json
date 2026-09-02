@@ -3,7 +3,7 @@
     "title": "\"유치원 가기 싫어!\"//떼쓰는 아이의 속마음",
     "coverTitle": "\"유치원 가기 싫어!\"//떼쓰는 아이의 ==속마음==",
     "coverTitleTop": 56.18,
-    "coverTitleTopWhy": "ADR-0158 소급 환산 — 옛 «세로 중앙» 앵커에서 서 있던 자리를 새 «윗변» 앵커 값으로 옮긴 것이다(렌더 실측). 다시 구워도 커버가 1픽셀도 안 움직인다. 정본 기본값(CSS 55.4%)으로 가려면 coverTitleTop·coverTitleTopWhy 두 줄을 지운다.",
+    "coverTitleTopWhy": "ADR-0163 소급 환산 — 옛 «세로 중앙» 앵커에서 서 있던 자리를 새 «윗변» 앵커 값으로 옮긴 것이다(렌더 실측). 다시 구워도 커버가 1픽셀도 안 움직인다. 정본 기본값(CSS 55.4%)으로 가려면 coverTitleTop·coverTitleTopWhy 두 줄을 지운다.",
     "coverSec": 0.4,
     "pillar": "P2 정서·공감",
     "theme": "아침 현관",

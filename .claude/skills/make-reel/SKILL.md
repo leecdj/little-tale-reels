@@ -10,6 +10,22 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 출발한다([ADR-0004](../../../docs/decisions/0004-reel-separate-topic-from-cardnews.md)).
 (카드뉴스는 `make-cardnews`)
 
+## 🔴 연구 컷 대사는 «해설 톤»이다 — 밀리 자막과 문법이 다르다 (2026-09-02 · ADR-0180)
+
+연구 선생님은 **아이가 아니다.** `rcard` 컷 자막은 이렇게 쓴다:
+
+```
+✅ 네 살부터 열두 살 아이들에게 조사해보니       ← 첫 줄은 연결어미로 **열어 둔다**
+✅ 서운함과 애정을 동시에 품는 건 시간이 걸려요   ← 여기서 닫는다. 관찰 → **해석**
+
+❌ 네 살부터 열두 살까지 물어봤어요 / 두 마음이 같이 든 적 있느냐고요
+   두 줄이 각각 끝났다(라벨이 된다) · 전달체다 · 아이 어휘로 낮췄다
+```
+
+한 문장이 두 줄에 걸치고 · 둘째 줄이 «그래서 무엇인가»를 말하고 · 개념어를 쓰고 ·
+전달체(「…느냐고요」)를 안 쓴다. 규격은 [`docs/REEL-GRAMMAR.md`](../../../docs/REEL-GRAMMAR.md)
+가 권위고 `check-storyboard.py` **S73** 이 기계로 막는다. 해요체는 그대로다(절대룰 1).
+
 ## 🔴 F3 를 만든다면 — `docs/F3-GOLDEN.md` 부터 읽는다 (2026-08-23)
 
 사용자가 **«제일 좋아하는 최종 형식»**으로 확정한 편의 골격이다. 컷 산식·판 글귀·
@@ -387,7 +403,7 @@ python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
 ①이 진짜 장치를 만들었으므로 대리를 푼다. `scene-prompt.py` 가 `GRADE` 표로 파생한다
 (같은 편 재생성 후 8° → **26°**). 깊이 3층·보색도 같이 들어간다.
 
-### ⑤ 캡션은 **질문 한 줄**이다 — 고백은 영상이 진다 (2026-09-01 · [ADR-0157](../../../docs/decisions/0157-caption-is-one-question.md))
+### ⑤ 캡션은 **질문 한 줄**이다 — 고백은 영상이 진다 (2026-09-01 · [ADR-0162](../../../docs/decisions/0162-caption-is-one-question.md))
 
 > 🔴 **본문 규격의 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 다**
 > (v4 골격 · 캡션 A1~A9 · Q1~Q3 · 금지 G1~G7 · 검사 `scripts/check-comment.py`).
@@ -1015,7 +1031,7 @@ python3 scripts/check-render.py --reel output/drafts/{slug}
 
 ## Phase 6-5: 편집 팩 + 게시 문안 (ADR-0016)
 
-### 🔴 캡션은 **질문 한 줄**이다 — 세 단계다 (ADR-0157 · ADR-0144)
+### 🔴 캡션은 **질문 한 줄**이다 — 세 단계다 (ADR-0162 · ADR-0144)
 
 캡션이 질문뿐이면 **그 줄이 곧 캡션**이다. 지어내지 않고 **맘카페에서 가져온다.**
 순서를 건너뛰면 게이트 Q1 이 반려한다(근거 파일과 캡션이 갈리기 때문).
@@ -1049,7 +1065,7 @@ python3 scripts/make-caption.py     output/drafts/{slug}
 | `reel.mp4` | 자막 박힌 완성본 | 그대로 올릴 수 있다 |
 | `clips/` | 자막 없는 원본 클립 | CapCut에서 다시 편집 |
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
-| `caption.txt` | 게시 캡션 | 🔴 **첫 줄이 질문 한 줄**이다 (ADR-0157) |
+| `caption.txt` | 게시 캡션 | 🔴 **첫 줄이 질문 한 줄**이다 (ADR-0162) |
 | `caption-question.json` | 착지 질문 후보 + 채택 근거 | 🔴 후보 하나를 **해요체 한 줄로 다듬어** `--adopt <번호> --line "<그 줄>"` 로 기록한다. `make-caption.py` 가 이 줄을 캡션에 깐다 (ADR-0144) |
 | ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. **파일이 없는 것이 정상**이고 생성기도 안 만든다 |
 
@@ -1059,7 +1075,7 @@ python3 scripts/make-caption.py     output/drafts/{slug}
 캡션이 「무슨 말인지」를 전하는 **유일한 문자 통로**다.
 🔴 그런데 인스타는 «더 보기» 위에 **두 줄**만 보여준다 — 그래서 v4 는 그 자리에
 **질문**을 놓는다. v3 는 거기에 장면 고백을 세우고 질문을 네 번째 덩어리에 뒀고,
-첫 편이 **조회 N · 댓글 N · 팔로우 N** 이었다 (ADR-0157).
+첫 편이 **조회 N · 댓글 N · 팔로우 N** 이었다 (ADR-0162).
 
 ## Phase 6-9: 🔴 게시 전 점검 — **인계 전 한 명령** (2026-08-18 신설)
 
@@ -1130,6 +1146,42 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
   그 방향이 `reel-writer.md` 「자막 문장 규칙 여섯」 + 계약 `S28` 이 됐다.
   같은 지적을 두 번 받으면 그건 문장 문제가 아니라 **규칙이 없는 것**이다
 - 루프는 몇 번 돌아도 된다. 다만 **매번 mp4 를 보낸다** — 말로 «고쳤습니다»는 게이트가 아니다
+
+### 🔴 Phase 7-2: 이미 **예약된** 편을 고쳤으면 — 큐의 영상을 갈아끼운다 (2026-09-02 · [ADR-0167](../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md))
+
+`output/queued.log` 에 줄이 있으면 그 편은 이미 Buffer 큐에 있다. **다시 `publish-buffer.sh`
+를 부르지 않는다** — 큐에 두 개가 생긴다. 갈아끼우는 명령은 이쪽이다:
+
+```bash
+./scripts/sync-buffer.sh <post_id> output/drafts/{slug} --media-only --dry-run  # ① 무엇이 바뀌나
+./scripts/sync-buffer.sh <post_id> output/drafts/{slug} --media-only            # ② 영상만 교체
+```
+
+- `--media-only` 는 **문안을 안 건드린다** — 지금 예약본에 올라가 있는 캡션·첫 댓글을
+  읽어서 그대로 되돌려 보낸다. 폴더 캡션이 예약본보다 낡았을 수 있고(다른 브랜치에서
+  고쳤거나 사람이 Buffer 에서 지웠거나), `--media` 로 가면 그게 **조용히 되돌아간다.**
+  문안도 같이 갱신할 때만 `--media` 를 쓴다.
+- 🔴 **보관함 복사는 자동이다** ([ADR-0167](../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md)).
+  교체가 성공하면 `archive-reel.sh` 가
+  `~/Desktop/little tale/marketing영상/<편이름>-<길이>초.mp4` 로 사본을 넣는다 —
+  사용자 지시 「buffer에 영상을 넣은 후에는 **항상**」이 두 길(신규·교체) 모두에서 참이다.
+  손으로 옮기지 않는다. 실패하면 소리내어 알리고 손으로 돌릴 명령을 찍는다.
+- 🔴 **길이가 바뀌면 보관함에 옛 파일이 남는다** — 이름에 길이가 들어가기 때문이다
+  (`부부싸움-29.9초.mov` 와 `부부싸움-28.5초.mp4`). 지우는 건 사람이 판단한다.
+
+### 🔴 Phase 7-3: CTA 문구는 **나가는 날**의 것이어야 한다 (2026-09-02 · [ADR-0166](../../../docs/decisions/0166-cta-copy-is-dated-by-ship-day.md))
+
+예약 큐가 있으므로 «만든 날»과 «나가는 날»은 항상 벌어진다. 그 사이에 CTA 문구가 바뀌면
+**폐기된 문구가 그대로 나간다** — 계약(`check-storyboard.py`)은 편 날짜의 값을 기다리므로
+아무것도 안 터진다. 실제로 부부싸움 편(폴더 08-29 · 예약 09-04)이 그렇게 날 뻔했고
+사용자가 눈으로 잡았다.
+
+- 잡는 자리는 **`ship-check.sh` ①-7** 이다 — `cta.promise·follow·soft` 가 **오늘 값**과
+  토씨까지 같은지 본다. 제작 계약은 «자기 날짜 값 **또는** 지금 값» 둘 다 받는다.
+- 낡았으면 고치는 길은 Phase 7-1 그대로다: `edit-texts.py --export` → 시트에서 CTA 세 칸을
+  고친다 → `recompose-reel.sh`. CTA 프레임만 다시 굽는 것이라 **크레딧 0**이다.
+- 🔴 **옛 재고를 꺼내 쓸 때마다 이 검사가 돈다.** 8월 편을 오늘 내보내려면 CTA 를 갱신해야
+  한다 — 의도한 비용이다(계정 문구가 편마다 갈리는 것보다 싸다).
 
 승인 뒤는 주은님 몫이다: **CapCut 손질 + 음원 → 인스타 게시.**
 게시 후 `data/log.jsonl` 에 `edited: "as-is" | "capcut"` 을 남긴다 — 안 적으면 `T11` 판정이 섞인다.

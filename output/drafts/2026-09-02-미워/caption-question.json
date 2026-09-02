@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-02",
+  "keywords": [
+    "얼굴",
+    "혼난",
+    "아이마음",
+    "유아발달",
+    "육아공감",
+    "확인하러"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 140,
+    "fields": 17398,
+    "kept": 3,
+    "dropped": {
+      "context": 3168,
+      "ad": 3,
+      "age": 213,
+      "closed": 2488,
+      "clinical": 164,
+      "length": 8615,
+      "notq": 2350,
+      "norelevance": 212
+    }
+  },
+  "collected": true,
+  "candidates": [
+    {
+      "text": "서울아이마음 (소아정신과) 어떤가요?",
+      "source": "cafe",
+      "file": "data/naver/2026-09-02-cafe-아이마음.json",
+      "score": 3,
+      "why": [
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이마음 이라는 단어를 보면 무슨생각이 날까?",
+      "source": "cafe",
+      "file": "data/naver/2026-09-02-cafe-아이마음.json",
+      "score": 3,
+      "why": [
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "요즘 7세 아이들 무슨 프로그램 보나요? 몸은 아기인데 얼굴은 성인인.. 프로그램을 보더라고요..!",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-7세-아이.json",
+      "score": 3,
+      "why": [
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "코퍼스에 «혼낸 뒤»를 묻는 부모 질문이 0건이다. 채굴기 후보 3개(소아정신과 상호·단어 연상·7세 프로그램)는 전부 다른 주제고, 혼내|혼난|훈육|화내|야단|눈치 로 data/ 전체를 다시 훑으니 51건이 걸렸지만 **전부 유튜브·인스타 콘텐츠 제목·설명**이라 부모가 물은 질문이 아니다(채굴기가 notq·context 로 올바르게 버린 것들이다). 제일 가까운 「아이가 계속 물건 던질 때 바로 혼내야 할까요?」도 **혼내기 전** 이야기다. 이 편의 컷1 「엄마가 나 계속 미워하면 어떡해」에 직접 대는 질문을 해요체 한 줄로 썼다.",
+    "line": "혼내고 나서 아이가 눈치 볼 때, 뭐라고 해주세요?"
+  }
+}

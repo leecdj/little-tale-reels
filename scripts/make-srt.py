@@ -26,6 +26,14 @@ import json
 import os
 import sys
 
+# 🔴 언어의 단일 진실은 `storyboard.meta.lang` 이다(없으면 ko) — `--lang` 은 덮어쓰기용
+#    (check-storyboard.py 와 같은 관용구). 이 스크립트 자체는 언어를 안 탄다 —
+#    `cuts[].vo` 의 문구를 그대로 옮겨 적을 뿐이라 en 대본을 줘도 en 대사가 그대로
+#    나온다. 그래도 플래그를 받는 이유: 모르는 언어 코드를 조용히 통과시키지 않는다
+#    (절대룰 7) · 세 스크립트가 같은 CLI 모양을 갖는다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _locale_loader as _locale  # noqa: E402
+
 
 def cap_lines(cut):
     vo = cut.get("vo")
@@ -84,12 +92,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--stdout", action="store_true", help="파일로 안 쓰고 출력만 한다")
+    # 🔴 기본값 `None` — 기본은 언제나 storyboard.meta.lang(없으면 ko)이고 이 플래그는
+    #    덮어쓰기다.
+    ap.add_argument("--lang", choices=["ko", "en"], default=None,
+                    help="기본값은 storyboard.meta.lang (없으면 ko)")
     a = ap.parse_args()
 
     src = os.path.join(a.folder, "storyboard.json")
     if not os.path.exists(src):
         sys.exit(f"❌ storyboard.json 없음: {src}")
-    entries = build(json.load(open(src, encoding="utf-8")))
+    d = json.load(open(src, encoding="utf-8"))
+    try:
+        _locale.resolve(d.get("meta"), a.lang)
+    except ValueError as e:
+        sys.exit(f"❌ {e}")
+    entries = build(d)
     if not entries:
         sys.exit("❌ 자막이 하나도 없다 — storyboard.json 의 cuts[].vo 를 확인하라")
 

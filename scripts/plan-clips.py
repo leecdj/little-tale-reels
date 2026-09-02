@@ -45,6 +45,8 @@ def _load(name, mod):
 #    회귀표는 speech-rate 가 원본이다 (CLAUDE.md §5 · LESSONS 「딸린 상수」).
 _ftv = _load("fit-to-voice.py", "_fit_to_voice")
 _sr = _load("speech-rate.py", "_speech_rate")
+# 🔴 연기맵(보이스·속도 배수)의 권위도 한 곳이다 — 언어 선택까지 여기가 안다 (T11).
+_ad = _load("acting-direction.py", "_acting_direction")
 # 🔴 **컷 상한도 다시 적지 않는다** (2026-08-29 · 리뷰 「smaller ones」). check-storyboard.py
 #    S40 이 이미 `CUT_MAX_SEC_VOICED = 6.0` 을 갖고 있다 — 여기서 `STAGE_MAX = 6.0` 을
 #    따로 적으면 같은 수가 두 곳에 있는 자리다(canon: dev-same-number-in-two-places-drifts).
@@ -121,22 +123,23 @@ def _speaker(cut, meta):
     return cut.get("speaker") or (meta or {}).get("speaker") or "child"
 
 
-def _voice_and_speed(speaker, rate=1.0):
-    """`brand/acting-map.json` 에서 보이스와 **실효속도**를 푼다.
-    실효속도 = 기준 SPEED × 역할 배수 × `cuts[].rate` — `speech-rate.py` 가 회귀표의
+def _voice_and_speed(speaker, rate=1.0, meta=None):
+    """**그 대본 언어의** 연기맵에서 보이스와 **실효속도**를 푼다.
+    실효속도 = 기준 speed × 역할 배수 × `cuts[].rate` — `speech-rate.py` 가 회귀표의
     키로 쓰는 것과 같은 식이다(그 파일 48행 «키는 «실효속도»다» 참고).
 
     🔴 `rate` 를 빼먹으면 예측이 어긋난다 (2026-08-28 · 리뷰 소음 항목). 실제 편
        하나가 `cuts[].rate: 1.1` 을 쓴다 — 그 컷만 10% 빠르게 읽으라는 연출이고,
-       speech-rate.py 의 표는 그 배수까지 곱한 값을 키로 삼는다."""
-    base_speed = float(os.environ.get("SPEED", "1.25")) * float(rate or 1.0)
-    try:
-        vmap = json.load(open(os.path.join(os.path.dirname(ROOT), "brand", "acting-map.json"),
-                              encoding="utf-8"))
-    except Exception:
-        return None, round(base_speed, 4)
+       speech-rate.py 의 표는 그 배수까지 곱한 값을 키로 삼는다.
+    🔴 **맵을 언어로 고른다** (2026-08-31 · 계획 T11). 전에는 `acting-map.json` 을
+       이름으로 박고 기준 속도 1.25 를 여기 또 적었다 — 영문 편이면 **없는 배우
+       (Zephyr)와 한국어 배수**로 클립 예산을 세우게 된다. 기준 속도의 권위도
+       맵(`base.speed`)으로 옮겼다: 안 잰 언어는 `acting-direction` 이 큰 소리로 죽는다."""
+    vmap = _ad.load_map_for({"meta": meta or {}})
+    _env = os.environ.get("SPEED")
+    base_speed = (float(_env) if _env else _ad.base_speed(vmap)) * float(rate or 1.0)
     voice = (vmap.get("voices") or {}).get(speaker)
-    speeds = vmap.get("speeds") or {}
+    speeds = _ad.role_speeds(vmap)
     mult = float(speeds.get(speaker, speeds.get("_default", 1.0)))
     return voice, round(base_speed * mult, 4)
 
@@ -268,7 +271,7 @@ def slots_measured(folder, cut, gaps):
 
 def slots_predicted(folder, cut, meta):
     """음성 전 — 자막 폭에서 예측한다. `--predict` 전용."""
-    voice, speed = _voice_and_speed(_speaker(cut, meta), cut.get("rate"))
+    voice, speed = _voice_and_speed(_speaker(cut, meta), cut.get("rate"), meta)
     out = []
     for line in lines_of(cut):
         sec = _sr.predict(line, voice, speed) + _ftv.GAP

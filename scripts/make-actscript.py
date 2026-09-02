@@ -39,8 +39,8 @@ def _load(name):
 
 def build(folder):
     ad = _load("acting-direction")
-    vmap = json.load(open(os.path.join(ROOT, "brand", "acting-map.json"), encoding="utf-8"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+    vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
     m = d.get("meta") or {}
     cuts = [c for c in (d.get("cuts") or []) if c.get("kind") == "scene"]
 

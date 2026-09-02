@@ -1,5 +1,5 @@
 ---
-adr: 0157
+adr: 0162
 status: accepted
 date: 2026-09-01
 topic: caption
@@ -7,7 +7,7 @@ supersedes: 0074 (§1 골격만), 0087 (§1 골격만), 0093 (§1 · §2 · §4)
 superseded-by:
 ---
 
-# ADR-0157: 캡션은 질문 한 줄이다 — 고백은 영상이 진다
+# ADR-0162: 캡션은 질문 한 줄이다 — 고백은 영상이 진다
 
 ## Context
 

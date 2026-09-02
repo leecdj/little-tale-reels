@@ -79,26 +79,19 @@ sb = json.load(open(f"{d}/storyboard.json"))
 sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
 PY
 then
-  # 🔴 **이 요구는 뒤집혔다** (2026-09-02 정정). 위 근거는 2026-08-25 것이고, 이틀 뒤
-  #    [ADR-0117](docs/decisions/0117-no-bgm-one-transition-sound.md) 이 «BGM 폐지 (신규 편)»
-  #    를 확정했다 — 사용자 확정 「릴스에 배경음악 없애자」. 그런데 이 게이트만 안 고쳐져서
-  #    **결정을 지키면 반려되고, 게이트를 따르면 결정을 어기는** 상태가 됐다.
-  #    실측: 2026-09-02-말안듣는3가지이유 를 만들며 이 반려를 따라 gen-bgm.py 를 돌렸고
-  #    ($X) 사용자가 완성본에서 「왜 bgm 이 나오는거야 bgm 없앴는데」로 잡았다.
-  #    🔴 원래 근거(줄 사이 무음이 «디지털 정적»으로 들린다)는 **아직 참이다.** 그 자리는
-  #    이제 BGM 이 아니라 **앰비언스**가 맡는다 — ADR-0117 은 BGM 만 없앴다.
-  #    그래서 셋으로 가른다: 신규 편에 bgm 이 **있으면 반려**(결정 위반) · 앰비언스가
-  #    없으면 **경고**(ADR 이 의무화하진 않았다) · 재고 편은 종전대로.
-  _BGM_GONE_SINCE=20260827
-  _EPDATE="$(basename "$DIR" | sed -n 's/^\([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\).*/\1\2\3/p')"
-  if [ -n "$_EPDATE" ] && [ "$_EPDATE" -ge "$_BGM_GONE_SINCE" ]; then
-    if [ -f "$DIR/bgm.mp3" ]; then
-      bad "bgm.mp3 가 있다 — 신규 편은 **BGM 을 쓰지 않는다** (ADR-0117 1항 · 사용자 확정 2026-08-27). 치우고 다시 합성하세요: mv \"$DIR/bgm.mp3\" \"$DIR/_versions/\""
-    else
-      ok "BGM 없음 (ADR-0117)"
-    fi
-  elif [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음 (재고 편)"; else
-    bad "voiced 재고 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  # 🔴 **BGM 요구를 뒤집었다** (2026-09-02 · 사용자 지적 「우리 시스템에 bgm 없잖아」).
+  #    [ADR-0117](../docs/decisions/0117-no-bgm-one-transition-sound.md)이 2026-08-27 에
+  #    **BGM 자체를 폐지**했다(전환음 1종으로 갈음). 그런데 이 검사는 그대로 남아
+  #    **폐지된 것을 하드 실패로 강제**하고 있었다 — 2026-09-01·09-02 두 편이 이 ❌ 를
+  #    받고 `gen-bgm.py` 를 불렀고, 그중 한 편은 그 상태로 큐에 들어갔다.
+  #    🔴 ADR-0117 이 BGM 을 없앤 이유가 「LESSONS 오디오 함정의 최대 지분 — 무드 오배정 ·
+  #    목소리 대역 충돌 · **더킹이 착지를 무음으로 끊는** 사고가 전부 BGM 에서 났다」인데,
+  #    2026-09-01 에 내가 그 사고를 실물로 겪고도(20초 이후 무음) 게이트를 따라 다시 넣었다.
+  #    👉 **결정의 권위는 `docs/decisions/` 다** — 스크립트가 아니다(CLAUDE.md 지식 배선).
+  #       규칙을 폐지하면 그 규칙을 강제하던 기계를 같이 걷는다(K71 과 같은 계열).
+  if [ -f "$DIR/bgm.mp3" ]; then
+    bad "bgm.mp3 가 있다 — BGM 은 ADR-0117 이 폐지했다(전환음 1종으로 갈음). 지우고 다시 합성해라: rm \"$DIR/bgm.mp3\""
+  else ok "bgm 없음 — ADR-0117 대로다 (전환음 1종이 청각을 진다)"
   fi
   # 🔴 **더킹이 되살아났나** (ADR-0076 · 2026-08-26). BGM 구조를 «본문 고정 → CTA 에서
   #    한 번 커짐» 으로 바꿨는데, 이건 **코드 한 줄이면 조용히 되돌아간다** —
@@ -195,6 +188,41 @@ if got[0] != cast:
           f"({got[1] if len(got) > 1 else '?'}). ./scripts/use-cta.sh {D} 를 다시 도세요")
     raise SystemExit(1)
 print(f"   ✓ CTA 화풍 {cast} = 편 화풍 ({got[1] if len(got) > 1 else '?'})")
+PYC
+
+step "①-7 CTA 문구가 «오늘 값»인가 (2026-09-02 신설 · ADR-0166)"
+# 🔴 왜 생겼나 — 부부싸움 편(폴더 2026-08-29)이 **2026-09-04 예약**으로 큐에 앉아 있었는데,
+#    2026-09-01 에 갈아끼운 CTA(ADR-0161)를 못 받고 옛 문구 그대로 나갈 참이었다.
+#    `check-storyboard.py` 의 `_dated()` 는 «폴더를 만든 날»의 값을 요구하는데, 문구가
+#    사람에게 닿는 날은 «나가는 날»이다. 그 사이에 문구가 바뀌면 옛것이 나가고,
+#    **어떤 게이트도 안 터진다** — 계약은 옛 문구를 «맞다»고 읽으니까 (CLAUDE.md §9).
+#    사용자가 눈으로 잡았다: 「이거 cta가 낡았어 예전 cta를 가지고 있어」.
+#    👉 제작 계약은 두 값(자기 날짜 · 지금)을 받고, **나가는 자리인 여기가 지금 값 하나**를 본다.
+# 🔴 상수는 여기에 **적지 않는다** — `check-storyboard.py` 의 `*_HISTORY[0]` 을 읽는다.
+#    사본을 두면 갈린다(`check-constants.test.sh` 가 지키는 그 병이다).
+python3 - "$DIR" <<'PYC' || FAIL=1
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("_cs", "scripts/check-storyboard.py")
+cs = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cs)
+D = sys.argv[1]
+d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
+cta = d.get("cta") or {}
+if not cta.get("sec"):
+    print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
+if cta.get("variant") == "R5":
+    print("   ⏭ R5(연재형) — 정체성 문구가 다르다 (ADR-0037)"); raise SystemExit(0)
+want = {"promise": cs.PROMISE_HISTORY[0][1],
+        "follow":  cs.FOLLOW_HISTORY[0][1],
+        "soft":    cs.SOFT_HISTORY[0][1]}
+bad = {k: cta.get(k, "") for k, v in want.items() if cta.get(k, "") != v}
+if bad:
+    for k, got in bad.items():
+        print(f"   ❌ cta.{k} 가 낡았습니다 — 오늘 값은 {want[k]!r} 인데 {got!r} 입니다")
+    print(f"   👉 python3 scripts/edit-texts.py --export {D} 로 시트를 뽑아 고친 뒤")
+    print(f"      ./scripts/recompose-reel.sh {D} — CTA 프레임까지 다시 굽습니다")
+    raise SystemExit(1)
+print("   ✓ CTA 문구 3칸이 오늘 값과 같다 (promise·follow·soft)")
 PYC
 
 step "② 자막 자리가 «지금» 음성과 맞나 (fit-to-voice 를 돌렸나)"
@@ -352,8 +380,27 @@ step "③ 산출물이 대본보다 새로운가 (파생이 낡지 않았나)"
 newer() { [ -e "$1" ] && [ "$1" -nt "$2" ]; }
 LATEST_FRAME="$(ls -t "$DIR"/frames/*.png 2>/dev/null | head -1)"
 if [ -z "$LATEST_FRAME" ]; then bad "frames/ 가 없다 — render-reel-frames.sh"
-elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
-else ok "프레임 최신"; fi
+else
+  # 🔴 **시각이 아니라 내용을 견준다** (2026-09-02 · K85). 전에는 mtime(`-nt`)만 봤는데
+  #    `git cherry-pick`·`checkout`·`merge` 가 추적 파일을 다시 쓰면서 mtime 을 지금으로
+  #    만든다 — 내용이 한 글자도 안 바뀐 편을 옮겨 심기만 해도 「낡았다」가 됐다.
+  #    ship-check 가 머지를 막는 하드 게이트가 된 뒤(ADR-0177) 매번 재발하는 자리다.
+  #    렌더가 `.manifest.json` 에 대본 해시를 `_sb` 로 적어 둔다(render-reel-frames.sh).
+  #    🔴 `_sb` 가 없는 편(신설 전 재고)은 **옛 mtime 판정으로 떨어진다** — 소급해서
+  #    빨개지지 않게. 다시 렌더하면 그때부터 해시 판정으로 올라선다.
+  SBH_NOW="$(python3 -c "
+import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$SB" 2>/dev/null)"
+  SBH_MF="$(python3 -c "
+import json,sys
+try: print((json.load(open(sys.argv[1],encoding='utf-8')) or {}).get('_sb') or '')
+except Exception: print('')" "$DIR/frames/.manifest.json" 2>/dev/null)"
+  if [ -n "$SBH_MF" ]; then
+    if [ "$SBH_MF" = "$SBH_NOW" ]; then ok "프레임 최신 (대본 해시 일치)"
+    else bad "프레임이 대본과 다르다 — ./scripts/render-reel-frames.sh $DIR"; fi
+  elif ! newer "$LATEST_FRAME" "$SB" && ! newer "$DIR/frames/.manifest.json" "$SB"; then
+    bad "프레임이 대본보다 낡았다 — ./scripts/render-reel-frames.sh $DIR"
+  else ok "프레임 최신 (mtime — 이 편엔 대본 해시가 아직 없다)"; fi
+fi
 if [ ! -f "$DIR/reel.mp4" ]; then bad "reel.mp4 가 없다"
 elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
   bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"
@@ -716,6 +763,31 @@ elif printf '%s' "$OUT" | grep -q '^❌'; then
   printf '%s\n' "$OUT" | sed 's/^/      /'
 else
   ok "캡션 규격"
+fi
+
+step "③-6 소리가 풀스케일을 넘나 (2026-09-02 신설 · ADR-0183)"
+# 🔴 왜 생겼나 — 사용자 판정: 「연구 선생님 목소리에서 발달의 단계 말할 때 지직거린다」.
+#    실측: 그 편 선생님 원테이크의 **트루 피크가 +0.5 dBFS**, 완성본이 +0.2 dBFS 였다.
+#    0 을 넘은 소리는 재생 장치와 **인스타의 AAC 재인코딩**에서 잘리고, 치찰음이 센
+#    자리(「발달의 맨 마지막」)가 «지직»으로 들린다.
+#    🔴 파이프라인 어디에도 소리 크기를 재는 자가 없었다 — 음성은 «자막과 1:1 인가»,
+#    합성은 «무음이 아닌가»만 봤다. 실패하지 않고 조용히 틀리는 자리다(CLAUDE.md §9).
+#    샘플 피크가 아니라 **트루 피크**를 잰다: mp3·AAC 는 샘플 사이에서 더 높이 솟는다.
+if [ ! -f "$DIR/reel.mp4" ]; then
+  bad "reel.mp4 가 없다 — 소리를 잴 수 없다"
+else
+  TP="$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af ebur128=peak=true -f null - 2>&1 \
+        | awk '/True peak/{g=1} g&&/Peak:/{print $2; exit}')"
+  LU="$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af ebur128 -f null - 2>&1 \
+        | awk '/Integrated/{g=1} g&&/I:/{print $2; exit}')"
+  if [ -z "$TP" ]; then
+    note "트루 피크를 못 쟀다 (ffmpeg ebur128) — 귀로 들어 보세요"
+  elif awk -v t="$TP" 'BEGIN{exit !(t > -0.5)}'; then
+    bad "소리가 풀스케일에 붙었다 — 트루 피크 ${TP} dBFS (천장 -0.5). 지직거림이 들린다. \
+gen-voice-onetake.py 가 게인을 거는데(ADR-0183) 그 뒤 단계가 다시 올렸을 수 있다"
+  else
+    ok "트루 피크 ${TP} dBFS · 음량 ${LU} LUFS"
+  fi
 fi
 
 step "④ 픽셀 — 여기서 board.png 가 구워진다"

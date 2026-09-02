@@ -73,6 +73,17 @@ t "publish-buffer.sh 가 archive-reel.sh 를 실행한다" \
   "$(grep -E '^\s*"\$ROOT/scripts/archive-reel\.sh"' scripts/publish-buffer.sh)" 'archive-reel\.sh'
 t  "릴스일 때만 부른다" "$(grep -A1 'KIND" = "reel"' scripts/publish-buffer.sh | tail -20)" 'archive-reel'
 
+# 🔴 **Buffer 에 영상이 들어가는 길은 둘이다** (2026-09-02 · ADR-0167). 새 게시물은
+#    `publish-buffer.sh`, **이미 예약된 게시물의 영상 교체**는 `sync-buffer.sh --media`.
+#    사용자 지시는 「buffer에 영상을 넣은 후에는 **항상**」인데 기계가 한쪽에만 걸려 있어서,
+#    교체하면 보관함이 옛 판을 든 채 조용히 남았다. 두 길 다 여기서 못 박는다.
+t "sync-buffer.sh 도 archive-reel.sh 를 실행한다" \
+  "$(grep -E '^\s*"\$ROOT/scripts/archive-reel\.sh"' scripts/sync-buffer.sh)" 'archive-reel\.sh'
+t "영상이 실제로 바뀐 교체에서만 부른다 (문안만 고친 호출은 보관함을 안 건드린다)" \
+  "$(grep -B2 '\$ROOT/scripts/archive-reel\.sh' scripts/sync-buffer.sh)" 'media_same" -eq 0'
+t "카드뉴스 캐러셀은 안 부른다 (VideoAsset 일 때만)" \
+  "$(grep -B2 '\$ROOT/scripts/archive-reel\.sh' scripts/sync-buffer.sh)" 'VideoAsset'
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "✅ 전부 통과"; else echo "❌ 실패 있음"; fi
 exit "$FAIL"
