@@ -217,8 +217,28 @@ def follow_for(name: str, LC=None) -> str:
     return hist[-1][1]
 
 
+def what_we_do_for(name: str, LC=None) -> str:
+    """이 편이 기다리는 «하는 일» 한 줄 — `follow_for` 와 **같은 규율**이다 (언어 → 날짜).
+
+    🔴 빈 문자열을 돌려주면 **그 언어엔 이 줄이 없다**는 뜻이다(en · `_locale_en` 주석).
+       «아직 안 정했다»가 아니라 서명 골격 자체가 두 줄이라는 뜻이라, 부르는 쪽은
+       빈 값이면 판정을 건너뛴다.
+    """
+    hist = (LC or _LC_KO).WHAT_WE_DO_HISTORY
+    if not hist:
+        return ""
+    dt = ep_date(name)
+    if dt is None:
+        return hist[0][1]
+    for since, line in hist:
+        if dt >= since:
+            return line
+    return hist[-1][1]
+
+
 # 🔴 «지금 값 · 한국어» — 다른 스크립트가 import 해서 쓰는 이름이라 남긴다 (가장 최신).
 FOLLOW = _LC_KO.FOLLOW
+WHAT_WE_DO = _LC_KO.WHAT_WE_DO
 
 # 🔴 **부름표** — `make-caption.py` 의 `TALK_HEADER` 와 **글자까지 같아야 한다**
 #    (FOLLOW·IDENTITY 와 같은 규율 · A6 주석 참고). 아래 Q4 가 기계로 본다.
@@ -244,6 +264,21 @@ A6_DATE = "2026-08-28"
 def _a6_required(name: str) -> bool:
     m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
     return not m or m.group(1) >= A6_DATE
+
+
+# 🔴 A10 의 경계는 **«고칠 수 없어서»가 아니라 «그 줄이 없던 시대라서»** 다 (ADR-0206 D4).
+#    문구 자체는 갈래가 없다 — 이 줄을 **가진** 편은 전부 현행 문구여야 한다(사용자가
+#    게시분까지 고치기로 했다). 그런데 08-26 이전 편은 꼬리 골격이 통째로 다르다
+#    (「매일 밤 한 장, 리틀테일. / 아이 말에 뭐라고 답할지 같이 정해요.」 — ADR-0074 가
+#    정체성 2줄을 캡션에 들인 날이 08-26 이다). 그 편에 이 줄을 «없다»고 반려하면
+#    한 번도 존재한 적 없는 규격을 소급하는 것이라, 경고로 알리고 지나간다.
+#    실측: 그렇게 안 하면 08-23~25 편 5개가 새로 붉어진다.
+A10_DATE = "2026-08-26"
+
+
+def _a10_required(name: str) -> bool:
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", name)
+    return not m or m.group(1) >= A10_DATE
 
 
 
@@ -720,6 +755,18 @@ def check_caption(text: str, kind: str, name: str = "",
         if len(parts) >= 2 and LC.IDENTITY in tail and _flw not in tail:
             msg = LC.FOLLOW_NOTE.format(follow=_flw)
             (err if _a6_required(name) else warn).append(msg)
+
+        # ── A10. «하는 일» 한 줄 ── (2026-09-02 · ADR-0206)
+        # 🔴 이 줄은 **쓰는 쪽만 있고 읽는 쪽이 없었다.** `make-caption.py` 가 리터럴로
+        #    찍기만 했고 게이트는 서명 블록에서 `IDENTITY` 와 A6 만 봤다 — 그래서
+        #    ADR-0157 D2 가 문구를 갈았을 때 `check-slides.py` 만 따라가고 캡션은
+        #    옛 문구를 계속 찍었는데 **아무도 안 막았다**(실측 47편 전부 옛 문구).
+        # 🔴 **날짜 면제가 없다.** A6·A7 은 「이미 나가서 못 고치는 편」을 지키려고
+        #    면제를 걸었는데, 이 문구는 사용자가 **게시분까지 전부 고치기로** 했다
+        #    (2026-09-02 확정 · USER-TASKS U19). 고칠 수 있는 실패는 면제하지 않는다.
+        _wwd = what_we_do_for(name, LC)
+        if _wwd and len(parts) >= 2 and LC.IDENTITY in tail and _wwd not in tail:
+            (err if _a10_required(name) else warn).append(LC.WHAT_WE_DO_NOTE.format(line=_wwd))
 
     # ── A8 · 인용부호 금지 — 대사는 간접화법으로 (2026-08-27 · ADR-0113) ──────────
     if _tags_in_caption(name):
