@@ -149,10 +149,27 @@ def image_plan(sb):
             if c.get("kind") == "scene" and not c.get("rcard")]
     start = [c for c in cuts if c.get("startImg")]
     need = len(cuts) + len(start)
-    return {"cuts": len(cuts), "startImg": [c.get("n") for c in start], "need": need,
-            "reroll": math.ceil(need * REROLL_X),
-            "usd": round(math.ceil(need * REROLL_X) * IMG_USD, 2),
-            "usdBare": round(need * IMG_USD, 2)}
+    # 🔴 **CTA 는 보통 0원이다 — 은행에서 꺼내 쓰니까**(`use-cta.sh` · ADR-0009).
+    #    그런데 은행은 **변형 × 화풍**으로 갈려 있어서(R4-paint · R2-flat …) 조합이
+    #    없으면 «이번 한 번만» 굽게 된다. 그 한 장이 견적에 안 보이면 새 화풍을 고를 때
+    #    비용이 **숨는다** — 2026-09-02 에 편1 이 clay 로 뽑혔고 clay 는 은행에 한 장도
+    #    없었다(미개시 화풍). 사람이 눈으로 알아채서 paint 로 돌렸을 뿐이다.
+    cta = sb.get("cta") or {}
+    variant, cast = str(cta.get("variant") or ""), str((sb.get("meta") or {}).get("cast") or "")
+    cta_need = 0
+    if variant:
+        # 🔴 ROOT 는 `scripts/` 경로 문자열이다 (모듈 상단) — 레포 루트로 한 칸 올린다
+        bank = os.path.join(os.path.dirname(ROOT), "brand", "assets", "cta")
+        hit = os.path.isfile(os.path.join(bank, f"{variant}-{cast}.png"))
+        if not hit and cast == "2d":          # 접미사 없는 옛 이름 (use-cta.sh 와 같은 규약)
+            hit = os.path.isfile(os.path.join(bank, f"{variant}.png"))
+        cta_need = 0 if hit else 1
+    total = need + cta_need
+    return {"cuts": len(cuts), "startImg": [c.get("n") for c in start], "need": total,
+            "scenes": need, "cta": cta_need, "ctaKey": f"{variant}-{cast}" if variant else "",
+            "reroll": math.ceil(total * REROLL_X),
+            "usd": round(math.ceil(total * REROLL_X) * IMG_USD, 2),
+            "usdBare": round(total * IMG_USD, 2)}
 
 
 def lines_of(cut):
@@ -473,8 +490,15 @@ def table(plan, sb):
     ip = image_plan(sb)
     _extra = (f" + 시작 그림 {len(ip['startImg'])}장(컷 {ip['startImg']})"
               if ip["startImg"] else "  ← 컷당 1장 (ADR-0199)")
-    print(f"  ──── 그림 {ip['need']}장 필요 (장면 컷 {ip['cuts']}개{_extra}) · "
+    _cta_txt = f" + CTA 1장" if ip["cta"] else ""
+    print(f"  ──── 그림 {ip['need']}장 필요 (장면 컷 {ip['cuts']}개{_extra}{_cta_txt}) · "
           f"재생성 {REROLL_X}배 = {ip['reroll']}장 · ${ip['usd']:.2f}")
+    if ip["cta"]:
+        print(f"       🔺 CTA 그림이 은행에 없다 ({ip['ctaKey']}) — **한 장을 새로 굽는다.** "
+              f"위 장수에 포함돼 있다. 구운 뒤 `brand/assets/cta/{ip['ctaKey']}.png` 로 "
+              f"등록하면 다음 편부터 0원이다 (use-cta.sh)")
+    elif ip["ctaKey"]:
+        print(f"       · CTA 는 은행에서 꺼낸다 ({ip['ctaKey']}) — 생성 0장 · $0")
     if ip["startImg"]:
         print(f"       🔺 `cuts[].startImg` 가 {len(ip['startImg'])}개 켜져 있다 — "
               f"그만큼 그림값이 는다. 켠 이유가 «동작 방향 통제»가 아니면 끄는 게 기본이다")

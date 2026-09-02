@@ -438,4 +438,33 @@ O=$(python3 scripts/plan-clips.py "$D2" --json 2>&1; echo "rc=$?")
 t "voSec 그대로 두고 음성만 다시 구우면 계획이 하드 실패한다" "$O" 'rc=1'
 t "사유가 음성을 다시 굽고 fit-to-voice 를 건너뛰었다는 것이다" "$O" '다시 구운|fit-to-voice'
 
+# ── 견적 표 — 그림 + 클립 + 합계 (2026-09-02 · ADR-0203) ────────────────────
+# 🔴 이 표가 «편 하나에 얼마 드나»를 사람이 읽는 유일한 자리다. 크레딧만 찍던 시절에
+#    그림값이 통째로 빠진 견적이 게이트 ①-A 에 올라갔다. 항이 빠졌는지는 눈으로 못 본다 —
+#    빠진 자리에는 아무것도 안 보이기 때문이다. 그래서 시험이 **항목마다** 있는지 센다.
+d2_write_storyboard >/dev/null
+O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)
+t "견적에 그림 항이 있다"        "$O" '그림 [0-9]+장 필요'
+t "견적에 클립 항이 있다"        "$O" '클립 [0-9]+개'
+t "견적에 합계가 있다"           "$O" '합계 ≈\$'
+t "컷마다 «정지로 내리면» 이 붙는다" "$O" '정지로 내리면'
+t "전부 정지로 내린 값도 같이 낸다"  "$O" '전부 정지로 내리면'
+# 🔴 단가가 미확인이라는 사실을 **기계가 매번 같이 찍는다** — 게이트에서 사람이
+#    덧붙이는 데 기대면 언젠가 빠지고, 그러면 추정치가 실측처럼 읽힌다.
+t "그림 단가가 미확인이라고 같이 찍는다" "$O" '미확인'
+# 🔴 컷당 1장이 기본이라는 근거(ADR-0199)를 표가 스스로 말한다
+t "컷당 1장 근거를 표가 말한다"   "$O" 'ADR-0199'
+
+# CTA 는 은행에서 꺼내면 0장, 없으면 **한 장을 굽는다** — 새 화풍의 숨은 비용
+python3 - "$D2" <<'PY2'
+import json,sys
+p=sys.argv[1]+"/storyboard.json"; d=json.load(open(p,encoding="utf-8"))
+d["meta"]["cast"]="clay"; d.setdefault("cta",{})["variant"]="R4"
+json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)
+PY2
+O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)
+t "은행에 없는 CTA 화풍이면 한 장을 견적에 넣는다" "$O" 'CTA 그림이 은행에 없다'
+t "그 장수가 필요 장수에 포함된다"                 "$O" '\+ CTA 1장'
+d2_write_storyboard >/dev/null
+
 [ "$FAIL" = 0 ] && echo "✅ plan-clips 통과" || { echo "❌ 실패"; exit 1; }
