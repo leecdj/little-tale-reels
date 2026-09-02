@@ -547,6 +547,28 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             # 한 컷이 클립보다 길면 여전히 잘리므로 **컷 하나 기준**으로만 본다.
             budget[c["n"]] = cs.CLIP_SEC - GAP * (n_lines + 1)
 
+    # 🔴 **연구 구간 길이도 테이크 조건이다** (2026-09-02 · K86).
+    #    실측: 같은 대본·같은 보이스(Vindemiatrix)·같은 속도(1.4875)인데 낭독이
+    #    21.1초 → 25.3초로 리롤됐고, 연구 구간이 12.0 → 14.2초가 되어 **계약 S66 이
+    #    뒤에서 반려**했다. 이 스크립트의 예산 검사는 «컷별 클립 예산»만 봤고 —
+    #    연구 컷은 클립이 없어서 그 검사를 아예 안 탄다 — 그래서 통과시켰다.
+    #    👉 여기서 같이 본다. 상한은 `check-storyboard.RCARD_RUN_MAX` 한 곳에서 빌린다.
+    #    이러면 느린 테이크를 **사람이 아니라 루프가** 되굴린다(TAKES 안에서).
+    _rcards = {c["n"] for c in d.get("cuts", [])
+               if c.get("rcard") and not c.get("rpeek")}
+
+    def rcard_run_of(segs):
+        """연구 컷들이 차지하는 초 — fit-to-voice 의 `sec` 산식과 같은 모양
+        (말 초 + 줄 사이 숨). 연속 여부는 계약이 보고, 여기선 합만 본다."""
+        per_cut = {}
+        for i, (lid, _) in enumerate(lines):
+            n = line_cut[lid]
+            if n in _rcards:
+                per_cut.setdefault(n, [0.0, 0])
+                per_cut[n][0] += (segs[i][1] - segs[i][0]) / SP
+                per_cut[n][1] += 1
+        return round(sum(sec + GAP * (k + 1) for sec, k in per_cut.values()), 2)
+
     def overflow_of(segs):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
         per_cut = {}
@@ -681,21 +703,28 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 예산 초과 "
                       f"{sum(over.values()):.1f}초 ({', '.join(f'컷{n} +{v}' for n, v in over.items())}) — 다시")
                 continue
+            _run = rcard_run_of(segs_k)
+            if _run > cs.RCARD_RUN_MAX:
+                print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 연구 구간 {_run}초 "
+                      f"> 상한 {cs.RCARD_RUN_MAX}초 (계약 S66) — 다시")
+                continue
             bad = verify_take(take_p, segs_k)
             if bad:
                 for lid, text, heard in bad[:3]:
                     print(f"  ✗ 테이크 {k}: {lid} 「{text}」 ≠ 「{heard}」")
                 print(f"  ✗ 테이크 {k}: 자막↔음성 불일치 {len(bad)}줄 — 다시")
                 continue
-            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · 자막↔음성 1:1 ✓")
+            print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · "
+                  f"연구 {_run}초 ✓ · 자막↔음성 1:1 ✓")
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
             break
         for p in out.glob(f"_onetake{tag}-try*.mp3"):
             p.unlink()
         if segs is None:
-            sys.exit(f"❌ {TAKES}회 안에 «예산+정렬»을 다 만족하는 테이크가 없다 — "
-                     f"자막을 줄이거나 TAKES 를 늘려라 (당김으로 풀지 않는다)")
+            sys.exit(f"❌ {TAKES}회 안에 «예산+연구 구간+정렬»을 다 만족하는 "
+                     f"테이크가 없다 — 자막을 줄이거나 TAKES 를 늘려라 "
+                     f"(당김으로 풀지 않는다)")
     print(f"  ✓ 테이크 {probe(onetake):.1f}초 · take={take_id}")
 
     try:

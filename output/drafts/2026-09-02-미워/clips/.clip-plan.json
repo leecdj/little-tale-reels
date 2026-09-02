@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": "measured",
- "voiceHash": "sha256:d6d143cdb63dc2e2119faefbd2915c99",
+ "voiceHash": "sha256:d4ec4a2255c57e989048f97b3e7a68ab",
  "scriptHash": "sha256:2bb6f3f8ee09f80fc9c889f23a6f50cc",
  "clipMin": 3,
  "clipMax": 15,
