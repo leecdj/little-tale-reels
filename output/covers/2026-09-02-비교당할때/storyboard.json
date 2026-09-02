@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "title": "\"옆집 애는 벌써 한다던데?\"//비교할 때 아이 ==속마음==",
+    "cast": "3d",
+    "format": "F1",
+    "coverImg": "cover.png",
+    "coverWhy": "ADR-0210 커버 규격(제목 63% · veil .34)을 **이미 예약된 편**에 입히려고 만든 커버 한 장짜리 방이다 (ADR-0099 §3 의 길). 본편 = output/drafts/2026-09-02-비교당할때 — 그 폴더는 원본 장면 그림이 사라져(ADR-0236) `render-reel-frames.sh` 가 통째로 못 돌기 때문에 커버만 여기서 굽는다. scenes/cover.png = 그 편의 훅 컷(`cut1.png`)을 `scenes/*.prompt.txt` 로 다시 뽑은 것. 참조: brand/assets/character/3d/milli.png + 3d/mom.png + style-anchors/3d.png + **발행본 커버의 글자 없는 상단 크롭**(구도 잠금). 🔴 그래서 **커버 그림과 본편 속 같은 장면이 미세하게 다르다** — 완성본은 다시 굽지 않고 `swap-head-cover.sh` 로 머리 12프레임만 덮었다(사용자 판정 2026-09-03: 커버의 본래 용도가 그리드 썸네일이므로 그쪽을 우선한다)."
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "img": "cover.png",
+      "vo": [
+        "커버 렌더 전용"
+      ],
+      "kind": "scene"
+    }
+  ]
+}
