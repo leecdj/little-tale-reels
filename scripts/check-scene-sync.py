@@ -39,6 +39,18 @@
    scene 은 안 바뀐 컷」을 세면 **10편 중 10편 · 35컷**이 뜬다. 손으로 확인한 것은
    전부 오탐이었다. 굽는 시각이 이 검사를 쓸 만하게 만드는 축이다.
 
+🔴 **굽기 «전»도 본다 — `P7-pre`** (2026-09-03 신설 · 사용자 지시 「대사를 수정하면
+   그림 기획안을 다시 수정·재정렬하는 시스템이 없다면 필요함」 · ADR-0208).
+   위 본문의 축은 «구운 시각»이라 **그림이 0장이면 «볼 것 없음»으로 지나갔다** — 그런데
+   게이트 ①-A 에서 대본이 통째로 바뀌는 자리가 정확히 그 상태다(그림 0장 + 대사 전면 교체).
+   그때는 축을 한 칸 내린다: «그 컷의 그림 지시가 마지막으로 바뀐 뒤 자막이 바뀌었나».
+
+   🔴 **이 축은 더 무르다.** 재고 예행(2026-09-03 · 편 20개 · 장면 컷 161개):
+   **컷 30개(18.6%)** 가 뜨고 그중 16개가 두 편에 몰려 있다(미워 6/6 · 말안듣는 10/11 —
+   둘 다 대사를 늦게 여러 번 갈아엎은 편이다). 그래서 **판정이 아니라 «일감 목록»** 이고,
+   부르는 자리도 하나다 — 그림을 굽기 직전(`check-prompts.py` 가 이미 부른다).
+   맞는 컷은 그냥 지나가면 된다. 하드 실패로 올리면 오탐이 굽기를 막는다.
+
 굽기 전 상태는 **git 이력**에서 읽는다 — 새 원장 파일을 만들지 않는다.
    `storyboard.json` 은 추적되고, 그림은 추적되지 않는다(`output/**/*.png`).
    그래서 «그림 파일 시각» × «대본 커밋 시각» 두 축이면 원장 없이 답이 나온다.
@@ -137,6 +149,47 @@ def scene_cuts(doc):
             if c.get("kind") == "scene" and not c.get("rcard") and c.get("scene")}
 
 
+
+def _prebake(folder, cur):
+    """굽기 전 — «그림 지시가 마지막으로 바뀐 뒤 자막이 바뀐 컷»을 일감으로 낸다.
+
+    🔴 판정하지 않는다. 두 줄을 나란히 놓는 것까지가 이 함수의 일이다 —
+       뜻 대조는 양방향으로 틀린다는 걸 이 파일 머리가 이미 실측으로 적어 뒀다.
+    """
+    revs = revisions(folder)
+    if revs is None:
+        return ["P7-pre 판정 불가 — git 이력을 못 읽었다 (이 폴더가 저장소 밖이다)"]
+    if not revs:
+        return ["P7-pre 판정 불가 — storyboard.json 이 아직 한 번도 커밋되지 않았다"]
+
+    todo = []
+    for n, c in sorted(cur.items()):
+        now_draw, now_cap = _norm(draw_text(c)), _norm(cap_text(c))
+        # 이 컷의 «그림 지시»가 지금 값과 달라지는 첫 지점을 뒤로 훑는다 = 마지막으로 손댄 커밋
+        anchor = None
+        for ct, doc in revs:                      # revs 는 새것 → 옛것 순이다
+            was = scene_cuts(doc).get(n)
+            if was is None or _norm(draw_text(was)) != now_draw:
+                break
+            anchor = was                          # 아직 같다 — 더 옛것으로 간다
+        if anchor is None:
+            continue                              # 방금 그림 지시를 손댔다 = 같이 본 것이다
+        if _norm(cap_text(anchor)) == now_cap:
+            continue                              # 자막도 그대로
+        todo.append(
+            f"P7-pre 컷{n} 자막이 바뀐 뒤로 **그림 지시를 안 건드렸다** — 굽기 전에 본다.\n"
+            f"        그때 자막: {cap_text(anchor)}\n"
+            f"        지금 자막: {cap_text(c)}\n"
+            f"        그대로인 지시: {str(c.get('scene'))[:90]}\n"
+            f"        → 새 자막의 **대상이 그림에 있나.** 없으면 `scene`·`motion` 을 고친다 "
+            f"(지금은 0원 · 구운 뒤엔 컷당 크레딧이다). 맞으면 그냥 지나간다.")
+    if not todo:
+        return []
+    todo.append(f"P7-pre 일감 {len(todo)}건 — 🔺 **판정이 아니라 목록이다.** "
+                f"이 축은 무르다(오탐이 섞인다). 맞는 컷은 그냥 지나가면 된다")
+    return todo
+
+
 def audit(folder, only=None):
     """(경고 목록, 요약 한 줄) 을 낸다. 하드 실패는 내지 않는다."""
     folder = folder.rstrip("/")
@@ -154,8 +207,16 @@ def audit(folder, only=None):
         if os.path.exists(p):
             baked[n] = os.path.getmtime(p)
     if not baked:
-        # 🔴 «볼 게 없다»를 ✓ 로 찍지 않는다 — 조용히 통과하는 검사가 이 레포의 병이다(§9)
-        return [], f"P7 볼 것 없음 — 아직 구운 그림이 없다 (컷 {len(cur)}개)"
+        # 🔴 **굽기 «전»에도 볼 것이 있다** (2026-09-03 신설 · 사용자 지시 「대사를 수정하면
+        #    그림 기획안을 다시 수정·재정렬하는 시스템이 없다면 필요함」).
+        #    위 본문은 «구운 시각»을 축으로 삼는데, 게이트 ①-A 에서 대본이 바뀌는 자리는
+        #    그림이 **아직 없다.** 그래서 그때는 축을 하나 내린다:
+        #      «그 컷의 그림 지시가 마지막으로 바뀐 커밋» 이후에 자막이 바뀌었나.
+        #    🔴 이건 더 무른 축이다 — 이 파일 머리가 적어 둔 실측이 그 이유다
+        #    (이력 전체로 세면 10편 중 10편·35컷이 뜨고 손으로 보니 전부 오탐이었다).
+        #    그래서 **판정이 아니라 «일감 목록»** 으로 낸다. 종료 코드는 그대로 0 이고,
+        #    부르는 자리도 하나다 — 그림을 굽기 직전(게이트 ①-A 통과 뒤).
+        return _prebake(folder, cur), None
 
     revs = revisions(folder)
     if revs is None:
@@ -204,6 +265,9 @@ def main():
     warn, summary = audit(a.folder, a.cut)
     for w in warn:
         print("   🔺 " + w)
+    if summary is None:                # 굽기 전 모드 — 일감이 없으면 그렇게 말한다
+        summary = ("P7-pre 굽기 전 검사 · 어긋남 없음" if not warn
+                   else f"P7-pre 굽기 전 검사 · 볼 컷 {len(warn) - 1}건")
     print("   " + summary)
     sys.exit(0)
 

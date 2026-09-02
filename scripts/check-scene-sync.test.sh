@@ -95,9 +95,13 @@ sb "«아빠가» 물 따르는 소리가 났어" "$SCENE" "$MOTION" > "$d/story
 run "따옴표 표기만 바뀌면 안 뜬다 (2026-08-18 «» 벗기기 같은 일괄 변경)" "$d" ""
 
 echo "▶ 볼 수 없는 상태를 ✓ 로 찍지 않는다 (§9 «조용히 통과»)"
+# 🔴 **이 케이스는 2026-09-03 에 뜻이 뒤집혔다** (ADR-0208). 옛 계약은 「안 구운 편은
+#    «볼 것 없음»이라고 말한다」였다 — 침묵은 아니지만 **아무것도 안 보는 것**이었고,
+#    게이트 ①-A 에서 대본이 통째로 바뀌는 자리가 정확히 그 상태였다.
+#    이제 그 자리는 굽기 «전» 검사(P7-pre)를 돈다. 지키는 것은 같다: **조용히 지나가지 않는다.**
 d=$(repo case6); rm "$d/scenes/cut5.png"
 sb "$VO_NEW" "$SCENE" "$MOTION" > "$d/storyboard.json"
-run "안 구운 편은 «볼 것 없음»이라고 말한다" "$d" "볼 것 없음"
+run "안 구운 편은 이제 굽기 전 검사를 돈다 (침묵하지 않는다)" "$d" "P7-pre"
 
 d="$WORK/case7/ep"; mkdir -p "$d/scenes"
 sb "$VO_NEW" "$SCENE" "$MOTION" > "$d/storyboard.json"
@@ -134,6 +138,36 @@ if [ "$rc" = "0" ] && echo "$out" | grep -q "P7 컷5"; then
   echo "  ✓ check-prompts.py 가 P7 을 띄우고, 그래도 굽기를 막지 않는다"; PASS=$((PASS+1))
 else
   echo "  ✗ 배선 — rc=$rc / $(echo "$out" | tr '\n' ' ' | cut -c1-200)"; FAIL=$((FAIL+1))
+fi
+
+echo "▶ P7-pre — 굽기 «전» (2026-09-03 · ADR-0208)"
+# 🔴 왜 필요한가: 게이트 ①-A 에서 대본이 통째로 바뀌는 자리는 **그림이 0장**이다.
+#    옛 판은 거기서 「볼 것 없음」으로 지나갔다 — 통과도 실패도 아닌 침묵이었다(§9 의 그 병).
+d=$(repo pre1); rm -f "$d/scenes/cut5.png"          # 그림을 안 구운 상태로 되돌린다
+sb "$VO_NEW" "$SCENE" "$MOTION" > "$d/storyboard.json"   # 자막만 바꾼다 (커밋 안 함)
+out="$(python3 "$ROOT/scripts/check-scene-sync.py" "$d" 2>&1)"; rc=$?
+if [ "$rc" = "0" ] && echo "$out" | grep -q "P7-pre 컷5"; then
+  echo "  ✓ 그림이 없어도 «자막만 바뀐 컷»을 일감으로 낸다"; PASS=$((PASS+1))
+else
+  echo "  ✗ P7-pre — rc=$rc / $(echo "$out" | tr '\n' ' ' | cut -c1-200)"; FAIL=$((FAIL+1))
+fi
+# 🔴 반대 방향 — 그림 지시를 같이 고쳤으면 «사람이 같이 봤다»는 뜻이라 조용해야 한다.
+#    이게 안 서면 규칙이 통째로 시끄러워져서 아무도 안 읽는다.
+d=$(repo pre2); rm -f "$d/scenes/cut5.png"
+sb "$VO_NEW" "${SCENE} 그리고 손이 화면 가운데로 온다." "$MOTION" > "$d/storyboard.json"
+out="$(python3 "$ROOT/scripts/check-scene-sync.py" "$d" 2>&1)"; rc=$?
+if [ "$rc" = "0" ] && ! echo "$out" | grep -q "P7-pre 컷5"; then
+  echo "  ✓ 그림 지시를 같이 고쳤으면 조용하다"; PASS=$((PASS+1))
+else
+  echo "  ✗ P7-pre 반대방향 — rc=$rc / $(echo "$out" | tr '\n' ' ' | cut -c1-200)"; FAIL=$((FAIL+1))
+fi
+# 자막도 그대로면 당연히 조용하다
+d=$(repo pre3); rm -f "$d/scenes/cut5.png"
+out="$(python3 "$ROOT/scripts/check-scene-sync.py" "$d" 2>&1)"; rc=$?
+if [ "$rc" = "0" ] && ! echo "$out" | grep -q "P7-pre 컷5"; then
+  echo "  ✓ 아무것도 안 바뀌면 조용하다"; PASS=$((PASS+1))
+else
+  echo "  ✗ P7-pre 무변경 — rc=$rc"; FAIL=$((FAIL+1))
 fi
 
 echo
