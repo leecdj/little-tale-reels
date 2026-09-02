@@ -231,8 +231,9 @@ if [ -f "$DIR/comment.txt" ] && [ -s "$DIR/comment.txt" ]; then
       firstComment: $(jq -Rs . < "$DIR/comment.txt")"
 fi
 
-if [ -n "$AT" ]; then SCHED="mode: customScheduled
-    dueAt: $(q "$AT")"; else SCHED="mode: addToQueue"; fi
+# 🔴 SCHED 조립은 **채널을 정한 뒤**로 내렸다 (2026-09-02 · ADR-0197).
+#    `--at` 이 없으면 이제 Buffer 자동 큐에 맡기지 않고 `next-slot.py` 로 **우리가** 고른다.
+#    그러려면 채널이 먼저 있어야 한다(계정마다 큐가 다르다).
 
 # ── 3) 채널 — 지정이 없으면 조직 → 인스타 채널을 찾아온다 ──────────────────────
 gql() { # gql <쿼리문자열> → 응답 JSON
@@ -284,6 +285,31 @@ if [ -z "$CHANNEL_ID" ] && [ "$LANG_CODE" = "ko" ] \
   CHANNEL_ID="$(printf '%s' "$CH_RES" | jq -r '[.data.channels[]? | select(.service|ascii_downcase|test("instagram"))][0].id // empty')"
   echo "  ✓ 채널 $CHANNEL_ID"
 fi
+
+# ── 3-b) 자리 — `--at` 이 없으면 **우리가 고른다** (2026-09-02 신설 · ADR-0197) ────────
+# 🔴 옛 동작: `--at` 이 없으면 `mode: addToQueue` 로 **Buffer 가** 자리를 정했다. 그래서
+#    ① 원장 5열에 «-» 가 남아 그날 뭐가 있는지 다음 사람이 못 보고
+#    ② 사람이 손으로 `--at` 을 계산하다 **이미 찬 날**을 골랐다(2026-09-02 실측: 9/5 겹침).
+#    발행 규격(월~토 20:00 · 일요일 제외 · 찬 날은 건너뛴다 · ADR-0185)은 `next-slot.py` 에
+#    이미 있었는데 **아무도 안 불렀다.** 규칙은 있고 배선이 없던 자리다.
+# 🔴 원장이 아니라 **Buffer 에 묻는다** — 원장은 «-» 줄과 옛 요청값이 섞여 있다.
+#    못 물으면 **멈춘다.** 조용히 addToQueue 로 떨어지면 옛 사고로 그대로 돌아간다.
+if [ -z "$AT" ] && [ "$DRY" -eq 0 ]; then
+  AT="$("$PY" "$ROOT/scripts/next-slot.py" --kind reel --from-buffer \
+        ${CHANNEL_ID:+--channel "$CHANNEL_ID"} --why 2>&1 >/dev/null; \
+      "$PY" "$ROOT/scripts/next-slot.py" --kind reel --from-buffer \
+        ${CHANNEL_ID:+--channel "$CHANNEL_ID"} 2>/dev/null)"
+  if [ -z "$AT" ]; then
+    echo "❌ 자리를 못 골랐습니다 — Buffer 큐 조회가 안 됩니다." >&2
+    echo "   Buffer 가 진실이라 원장으로 대신 세지 않습니다(원장엔 «-» 줄과 옛 요청값이 섞여 있습니다)." >&2
+    echo "   `--at <ISO8601Z>` 로 직접 주거나, BUFFER_API_KEY 를 확인하세요." >&2
+    exit 1
+  fi
+  echo "  ✓ 자리 $AT (월~토 20:00 KST · 일요일 제외 · 찬 날 건너뜀 · Buffer 조회)"
+fi
+
+if [ -n "$AT" ]; then SCHED="mode: customScheduled
+    dueAt: $(q "$AT")"; else SCHED="mode: addToQueue"; fi
 [ -n "$CHANNEL_ID" ] || CHANNEL_ID="DRY_RUN_CHANNEL"
 echo "  · 언어 $LANG_CODE · 채널 $CHANNEL_ID"
 
