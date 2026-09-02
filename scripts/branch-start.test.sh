@@ -24,9 +24,12 @@ cd "$TMP/main"
 git config user.email t@example.invalid; git config user.name 테스트
 git config commit.gpgsign false
 mkdir -p scripts
-cp "$ROOT/scripts/branch-start.sh" "$ROOT/scripts/_link-env.sh" "$ROOT/scripts/_link-worktree.sh" scripts/
+# 🔴 `_adr_number.sh` 도 같이 옮긴다 — branch-start 가 발급을 거기서 source 한다
+#    (2026-09-02 · ADR-0174). 빠뜨리면 샌드박스에서 branch-start 가 통째로 죽는다.
+cp "$ROOT/scripts/branch-start.sh" "$ROOT/scripts/_link-env.sh" "$ROOT/scripts/_link-worktree.sh" \
+   "$ROOT/scripts/_adr_number.sh" scripts/
 cp "$ROOT/.gitignore" .            # 🔴 진짜 .gitignore 로 본다 — 검증 대상이다
-git add .gitignore scripts/branch-start.sh scripts/_link-env.sh scripts/_link-worktree.sh
+git add .gitignore scripts/branch-start.sh scripts/_link-env.sh scripts/_link-worktree.sh scripts/_adr_number.sh
 git commit -qm init
 git remote add origin "$TMP/origin.git"
 git push -q origin HEAD:main
