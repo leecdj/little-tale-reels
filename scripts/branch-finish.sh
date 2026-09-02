@@ -17,13 +17,17 @@
 #   후: push + PR + **게이트 통과하면 머지까지.** 사람은 안 부른다.
 #   이유는 위와 같다 — PR 로 쌓인 것도 «다른 세션이 못 쓰는 것»이다. 낡은 base 에서 갈라져
 #   같은 값을 다시 치는 비용은 안 밀렸을 때와 똑같다. 판정은 `premerge-check.sh` 가 한다.
-#   🔴 **편 산출물(`output/drafts/`)이 걸린 브랜치는 자동으로 안 머지된다** — 사용자 승인
-#      (게이트 ②)은 기계가 볼 수 없는 신호다. 승인받았으면 `--merge-content` 로 명시한다.
+#   🔴 **편 산출물이 걸린 브랜치도 자동으로 머지된다** (2026-09-02 오후 · ADR-0177).
+#      오전엔 「편이 걸리면 사람 승인(게이트 ②) 없이는 안 머지」였는데, 그 조건은
+#      사용자 지시에 없었고 게이트 ② 를 대신하지도 못했다(사람이 보는 자리는 여전히
+#      파이프라인 밖이고, 막힌 건 머지뿐이라 브랜치만 쌓였다).
+#      👉 대신 **`ship-check` 가 다시 하드**다 — 사람이 안 볼 것이면 기계가 본다.
+#      `--merge-content` 는 받기만 하고 아무 일도 안 한다.
 #
 # 쓰는 법:
 #   ./scripts/branch-finish.sh                        # push + PR + 머지 (게이트 통과 시)
 #   ./scripts/branch-finish.sh --no-merge             # PR 까지만 (사람이 볼 게 남았을 때)
-#   ./scripts/branch-finish.sh --merge-content        # 편 산출물을 승인했음을 명시
+#   ./scripts/branch-finish.sh --merge-content        # (무력 — ADR-0177 이 걷었다)
 #   ./scripts/branch-finish.sh --title "제목" --body-file b.md
 #   ./scripts/branch-finish.sh --draft                # 아직 이르면 draft 로 (머지 안 함)
 #   ./scripts/branch-finish.sh --push-only            # PR 은 나중에

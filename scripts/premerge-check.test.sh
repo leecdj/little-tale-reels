@@ -44,10 +44,21 @@ t "mapfile -d 를 안 쓴다"  "$(printf '%s' "$CODE" | grep -c 'mapfile -d' || 
 t "declare -A 를 안 쓴다"  "$(printf '%s' "$CODE" | grep -c 'declare -A'  || true)" '^0$'
 t "문법이 통과한다"        "$(bash -n scripts/premerge-check.sh 2>&1; echo rc=$?)" 'rc=0'
 
-echo "▶ 사람 승인 게이트 — 편 산출물은 기본이 «머지 안 함»"
+echo "▶ 편 산출물은 «막지 않고 적는다» · 품질은 ship-check 가 하드로 본다 (ADR-0177)"
 t "output/drafts 를 본다"            "$(grep -c 'output/drafts/\*' scripts/premerge-check.sh || true)" '^[1-9]'
-t "--merge-content 플래그가 있다"    "$(grep -c 'merge-content' scripts/premerge-check.sh || true)" '^[1-9]'
-t "승인 없으면 실패로 센다"          "$(grep -c '사용자 승인(게이트 ②)' scripts/premerge-check.sh || true)" '^[1-9]'
+# 🔴 되돌림 방지 — 2026-09-02 아침에 여기에 «편이 걸리면 머지 안 함»이 있었고 같은 날
+#    오후에 걷었다(ADR-0177). 되살아나면 사용자 지시(「머지도 시스템이 해야해」)가
+#    조용히 뒤집힌다. **없는 것을 재는 단언**이라 지우면 이 시험이 통째로 무력해진다.
+t "편이 걸렸다고 막지 않는다"        "$(printf '%s' "$CODE" | grep -c 'fail "편 산출물' || true)" '^0$'
+t "무엇이 실려 가는지는 적는다"      "$(grep -c '이 머지가 싣고 가는 편' scripts/premerge-check.sh || true)" '^[1-9]'
+# 🔴 ship-check 에 «승인했으니 봐준다» 탈출구가 다시 생기면 안 된다. 자동 머지가 열린
+#    지금은 알릴 사람이 없어서, 경고로 두면 그냥 안 걸리는 것과 같다.
+t "ship-check 에 MERGE_CONTENT 탈출구가 없다" \
+  "$(printf '%s' "$CODE" | grep -c 'MERGE_CONTENT.*=.*"1"' || true)" '^0$'
+t "ship-check 실패는 fail 로 센다"   "$(printf '%s' "$CODE" | grep -c 'fail "ship-check 실패' || true)" '^[1-9]'
+# 🔴 «모르는 인자»로 죽이지 않는다 — 문서·기억에 남은 --merge-content 가 갑자기 실패하면
+#    사람은 생짜 git 으로 돌아간다(CLAUDE.md §커밋 위생 8).
+t "--merge-content 를 여전히 받는다" "$(printf '%s' "$CODE" | grep -c '\-\-merge-content)' || true)" '^[1-9]'
 
 echo "▶ 합친 상태에서 잰다 — 이 스크립트의 존재 이유"
 t "base 가 조상인지 본다" "$(grep -c 'merge-base --is-ancestor' scripts/premerge-check.sh || true)" '^[1-9]'

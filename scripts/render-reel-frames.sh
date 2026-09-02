@@ -254,8 +254,8 @@ MANI="$( { perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox 
   | sed -n 's/.*<div id="stage">\(\[[^<]*\]\)<\/div>.*/\1/p' || true)"
 SKIP=""
 if [ -n "$MANI" ]; then
-  SKIP="$(NAMES="$NAMES" OUT="$OUT" MANI="$MANI" python3 - <<'PYX'
-import json, os, pathlib
+  SKIP="$(NAMES="$NAMES" OUT="$OUT" MANI="$MANI" SB="$SRC" python3 - <<'PYX'
+import hashlib, json, os, pathlib
 names = os.environ["NAMES"].split()
 out = pathlib.Path(os.environ["OUT"])
 new = json.loads(os.environ["MANI"])
@@ -284,8 +284,18 @@ else:
 #    영상까지 합성돼서 사람이 눈으로 보고서야 잡혔다.
 #    👉 지문은 **다 굽고 난 뒤**에 쓴다 (아래 렌더 루프 끝). 중간에 죽으면 지문이
 #       안 바뀌므로 다음 실행이 처음부터 다시 본다 — 느리지만 거짓말은 안 한다.
-(out / ".manifest.next.json").write_text(
-    json.dumps(dict(zip(names, new)), ensure_ascii=False))
+# 🔴 **대본의 내용 해시를 같이 적는다** (2026-09-02 · K85). ship-check ③ 은 「프레임이
+#    대본보다 새로운가」를 **mtime** 으로 재고 있었는데, `git cherry-pick`·`checkout`·
+#    `merge` 는 추적 파일을 **다시 쓰면서 mtime 을 지금으로 만든다.** 그래서 내용이
+#    한 글자도 안 바뀐 편이 옮겨 심기만 해도 「프레임이 낡았다」로 반려됐다.
+#    ship-check 가 머지를 막는 하드 게이트가 된 뒤로는(ADR-0177) 이게 매번 재발한다.
+#    👉 시각이 아니라 **내용**을 견준다. 프레임 이름과 안 겹치도록 `_sb` 로 둔다.
+_m = dict(zip(names, new))
+try:
+    _m["_sb"] = hashlib.sha256(pathlib.Path(os.environ["SB"]).read_bytes()).hexdigest()
+except OSError:
+    pass
+(out / ".manifest.next.json").write_text(json.dumps(_m, ensure_ascii=False))
 print(" ".join(keep))
 PYX
 )"
@@ -350,6 +360,23 @@ while [ "$i" -lt "$N" ]; do
   i=$(( i + CNT ))
 done
 # 정리는 trap cleanup 이 한다 (이 실행의 방·프로파일·포트만 지운다)
+
+# 🔴 **연구 카드가 판을 넘쳤나** (2026-09-02 · K84 · CLAUDE.md §9 그 자리다).
+#    fitCards 가 하한(k=0.60)까지 줄여도 못 넣으면 전에는 **아무 말 없이** 나갔다 —
+#    미워 편에서 출처 각주가 카드 밖으로 나가 자막에 덮인 채 렌더가 «성공»으로 끝났고
+#    픽셀 게이트도 통과했다. 판정은 DOM 에 있으므로 픽셀로는 못 본다.
+#    🔴 검사를 **여기 인라인으로 박았다가 걷어냈다** — 아무 말 없이 exit 142 로 끝났고,
+#    렌더가 5분짜리라 원인을 못 좁혔다. 혼자 돌아가는 파일이면 45초에 시험된다.
+#    이 스크립트는 자기 서버·포트·프로파일을 $$ 로 따로 잡는다(세션 충돌 방지).
+#    🔴 이 스크립트는 `set -e` 다. 그래서 검사 호출을 **맨몸으로 두면 안 된다** —
+#    인라인판이 정확히 그것 때문에 죽었다(파이프가 142 를 뱉자 -e 가 조용히 끝냈다).
+#    `|| _fit=$?` 로 받고, 판정은 `if` 로 한다(`[ ] && exit` 은 거짓일 때 -e 를 또 문다).
+if [ "${LT_SKIP_FIT_GATE:-0}" != "1" ]; then
+  _fit=0
+  "$ROOT/scripts/check-card-fit.sh" "$DIR" || _fit=$?
+  # 2 = 환경 문제(크롬 없음 등) — 경고는 그 스크립트가 이미 찍었다. 렌더를 죽이지 않는다.
+  if [ "$_fit" = "1" ]; then exit 1; fi
+fi
 
 # 🔴 입 모션 프레임 (2026-08-22) — 연구 컷이 있는 편만. 선생님만 든 투명 프레임 두 장이다.
 # 컷마다 굽지 않는다: 연구 컷에서 선생님 자리는 전부 같으므로 편당 두 장이면 끝이다.
