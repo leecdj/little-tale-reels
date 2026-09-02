@@ -207,6 +207,7 @@ echo "▶ 프레임 렌더 · ${N}장 · ${BATCH}장씩 나눠 찍는다 (한 �
 rm -rf "brand/$RUN"; mkdir -p "brand/$RUN"
 cp brand/templates/reel-frame.html "brand/$RUN/_rfview.html"
 cp "$SRC" "brand/$RUN/_sb.json"
+python3 scripts/_apply_lang.py "brand/$RUN/_rfview.html" "brand/$RUN/_sb.json"
 [ -d "$DIR/scenes" ] && cp -R "$DIR/scenes" "brand/$RUN/_sbscenes" || mkdir -p "brand/$RUN/_sbscenes"
 
 # 🔴 서버를 **재사용하지 않고 직접 띄운다.** 재사용이 곧 오염 경로였다.
@@ -238,7 +239,7 @@ import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).g
 #    지문이 CSS·JS·템플릿만 보고 있어서, 그림이 통째로 바뀌었는데 «안 바뀐 걸로» 판정했다.
 #    HTML 이 같아도 그 HTML 이 가리키는 **그림 파일이 바뀌면 프레임이 달라진다.**
 #    (`docs/LESSONS.md` 「낡은 산출물은 게이트를 전부 통과한다」의 또 한 사례다.)
-CSSH="$(cat brand/reel-frame.css brand/reel-frame.js brand/templates/reel-frame.html \
+CSSH="$(cat brand/reel-frame.css brand/reel-frame-en.css brand/reel-frame.js brand/templates/reel-frame.html \
         brand/tokens.css 2>/dev/null | shasum | cut -c1-12)"
 CSSH="$CSSH$(find brand/assets/character -name '*.png' -type f 2>/dev/null | LC_ALL=C sort \
              | xargs shasum 2>/dev/null | shasum | cut -c1-8)"

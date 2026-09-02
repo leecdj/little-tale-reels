@@ -99,6 +99,12 @@ CONTRACTS = [
                "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
     },
     {
+        "art": "source.json", "writers": ["derive-en.sh"],
+        "readers": ["publish-buffer.sh"],
+        "why": "영문판이 어느 한국어 편에서 나왔나. 쓰는 쪽이 사라지면 영문 편의 출처를 "
+               "잃고, 원본이 바뀌었는지도 못 본다.",
+    },
+    {
         # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
         #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
         #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
@@ -126,6 +132,20 @@ CONTRACTS = [
                "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
     },
     {
+        "art": "brief.skeleton.json",
+        "writers": ["en-brief.py"],
+        "readers": ["en-brief"],
+        "why": "영문 작가에게 주는 «슬롯 예산». 여기가 클립 5초 상한을 들고 있어서, "
+               "빠지면 작가가 5초 넘는 줄을 쓰고 합성에서야 드러난다.",
+    },
+    {
+        "art": "brief.en.md",
+        "writers": ["en-brief"],
+        "readers": ["en-writer"],
+        "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
+               "보게 되고, 보면 직역이 된다 (설계 §4).",
+    },
+    {
         "art": "caption-question.json",
         "writers": ["mine-questions.py"],
         "readers": ["check-comment.py", "make-caption.py"],
@@ -141,6 +161,12 @@ CONTRACTS = [
 
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
                 r">\s*\"?\$", r"\.write\(")
+# 🔴 쓰는/읽는 쪽이 **에이전트**인 계약이 있다 (`brief.skeleton.json` · `brief.en.md`).
+#    에이전트 파일은 산문이라 위의 «코드 모양» 토큰이 하나도 안 걸린다 — 그대로 두면
+#    모든 에이전트 계약이 «더 이상 쓰지 않는다»로 하드 실패한다. 그래서 액터 종류마다
+#    증거의 **모양**을 가른다: 코드는 쓰기 호출, 산문은 **쓰기 동사**다.
+#    읽는 쪽은 원래 토큰이 `None`(언급만으로 증거)이라 갈릴 게 없다.
+AGENT_WRITE_TOKENS = (r"쓴다", r"써요", r"낸다", r"만든다", r"저장한다")
 READ_TOKENS = (r"\.read_text\(", r"json\.load", r"\bopen\(", r"grep\s", r"-f\s+\"?\$",
                r"\bcat\s", r"\[\s*-f")
 # 🔴 경로를 **변수에 담아 나중에 쓰는** 패턴을 반드시 본다 — 이 레포가 거의 다 그렇다:
@@ -202,25 +228,46 @@ def _evidence(path, art, tokens):
     return None
 
 
+def _actor_path(root, name):
+    """쓰는/읽는 쪽은 스크립트일 수도, 에이전트일 수도 있다.
+
+    🔴 계약의 취지(쓰는 쪽이 사라지면 읽는 쪽이 조용히 깨진다)는 에이전트에도 그대로
+       적용된다 — `brief.en.md` 를 쓰는 쪽이 사라지면 `en-writer` 가 한국어 원본을 보게
+       되고, 보면 직역이 된다(설계 §4). 그런데 옛 판은 `scripts/` 아래 파일만 찾아서
+       에이전트 이름을 적으면 «없어졌다»로 하드 실패했다."""
+    for p in (os.path.join(root, "scripts", name),
+              os.path.join(root, ".claude", "agents", f"{name}.md")):
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def _write_tokens_for(path):
+    """액터가 산문(에이전트)이면 쓰기 동사가 증거다 — 코드 토큰은 안 걸린다."""
+    return AGENT_WRITE_TOKENS if path.endswith(".md") else WRITE_TOKENS
+
+
 def check_file_contracts(root, fails, notes):
     for c in CONTRACTS:
         art, base = c["art"], os.path.basename(c["art"])
         w_ok, r_ok = [], []
         for name in c["writers"]:
-            p = os.path.join(root, "scripts", name)
-            if not os.path.exists(p):
-                fails.append(f"C1 {art}: 쓰는 스크립트 `{name}` 이 없어졌다 — "
+            p = _actor_path(root, name)
+            if p is None:
+                fails.append(f"C1 {art}: 쓰는 쪽 `{name}` 이 없어졌다 "
+                             f"(scripts/{name} · .claude/agents/{name}.md 둘 다 없다) — "
                              f"표(CONTRACTS)를 고치거나 파일을 되살려라")
                 continue
-            ln = _evidence(p, art, WRITE_TOKENS)
+            ln = _evidence(p, art, _write_tokens_for(p))
             (w_ok if ln else fails).append(
                 f"{name}:{ln}" if ln else
                 f"C1 🔴 {art}: `{name}` 이 이 파일을 **더 이상 쓰지 않는다.** "
                 f"읽는 쪽({', '.join(c['readers'])})은 그대로라 «조용히» 깨진다. — {c['why']}")
         for name in c["readers"]:
-            p = os.path.join(root, "scripts", name)
-            if not os.path.exists(p):
-                fails.append(f"C1 {art}: 읽는 스크립트 `{name}` 이 없어졌다")
+            p = _actor_path(root, name)
+            if p is None:
+                fails.append(f"C1 {art}: 읽는 쪽 `{name}` 이 없어졌다 "
+                             f"(scripts/{name} · .claude/agents/{name}.md 둘 다 없다)")
                 continue
             ln = _evidence(p, art, None)
             (r_ok if ln else fails).append(
