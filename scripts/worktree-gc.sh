@@ -21,6 +21,11 @@
 #   ③ 브랜치에 main 에 없는 커밋이 있다             (patch-id 로 잰다)
 #   ④ 본 체크아웃에 없는 **유료 산출물**이 있다     (scenes/*.png · clips/*.mp4 · voice/*.mp3)
 #      — 지우면 돈으로 다시 사야 한다. 오늘 두 곳에 154개가 있었다.
+#      🔴 이 목록은 `_link-worktree.sh` 의 `LT_WT_RETURN` 과 **같아야 한다** (ADR-0236):
+#         여기서 못 지우게 붙드는 파일이 곧 거기서 집으로 보내는 파일이다. 한쪽만 늘리면
+#         ⓐ 여기만 늘리면 영영 못 지우는 워크트리가 생기고 ⓑ 거기만 늘리면 안 보낸 채
+#         지운다. `_link-worktree.test.sh` 가 두 목록을 대조한다.
+#      👉 걸렸으면 `./scripts/return-artifacts.sh` 로 집에 보내면 풀린다.
 #
 # 쓰는 법:
 #   ./scripts/worktree-gc.sh              # 판정만 (기본 · 아무것도 안 지운다)
@@ -94,7 +99,10 @@ while IFS=$'\t' read -r W B; do
       [ -e "$MAIN_WT/$REL" ] || MISS=$((MISS + 1))
     done < <(find "$W/output" \( -path '*/scenes/*.png' -o -path '*/clips/*.mp4' \
                                  -o -path '*/voice/*.mp3' \) -type f 2>/dev/null)
-    [ "$MISS" -gt 0 ] && WHY="🔴 유일본 산출물 ${MISS}개 (지우면 돈으로 다시 산다)"
+    # 🔴 **출구를 같이 말한다** (2026-09-03 · ADR-0236). 이 조건은 «막기»만 하고
+    #    푸는 길이 없어서, 걸린 워크트리는 영영 못 지우는 자리가 된다 — 21개·11GB 가
+    #    그렇게 쌓였다. 산출물을 집으로 보내면 이 조건이 스스로 풀린다.
+    [ "$MISS" -gt 0 ] && WHY="🔴 유일본 산출물 ${MISS}개 — ./scripts/return-artifacts.sh 로 집에 보내면 풀린다"
   fi
 
   if [ -n "$WHY" ]; then
