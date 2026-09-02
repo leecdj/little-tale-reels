@@ -231,8 +231,19 @@ if "pose" not in moved.lower():
     print("  ✗ 되감는 갈래가 자세를 아예 말하지 않는다 — 무엇이 달라야 하는지 안 알려준다"); bad += 1
 if "same pose" not in still.lower():
     print("  ✗ 안 되감는 갈래는 «same pose» 를 지켜야 한다 (얼굴만 다른 컷의 일관성)"); bad += 1
+# 🔴 K78 — 되감기가 «이름 불린 사람»에게만 걸리는가 (2026-09-02).
+#    초판은 모든 인물의 자세를 되감아서, 미워 컷3 에서 **엄마 고개까지** 되감겼다
+#    (motion 은 밀리만 말했다). 끝 그림은 엄마가 등을 보이므로 클립이 «외면»이 된다.
+for need in ("ONLY the person the director's note names",
+             "if the note does not name them, they did not move",
+             "shown from behind here too"):
+    if need not in moved:
+        print("  \u2717 되감는 갈래에 «%s» 가 없다 — 안 움직인 사람까지 되감긴다" % need); bad += 1
+if "ONLY the person" in still:
+    print("  \u2717 고정 갈래에 이름 제한이 붙었다 — 거기는 아무도 안 움직인다"); bad += 1
 if bad == 0:
     print("  ✓ 움직임이 있는 컷은 자세를 되감고, 없는 컷은 자세를 지킨다")
+    print("  ✓ 되감기는 대본이 이름을 부른 사람에게만 걸린다 (K78)")
 sys.exit(1 if bad else 0)
 PY2
 if [ "$?" = "0" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi

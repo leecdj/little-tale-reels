@@ -296,12 +296,26 @@ THE ONLY DIFFERENCE: {diff}
 #    「same pose」가 있으면 실패다.
 HOLD_STILL = ("Nothing else changes — same pose, same shoulders, same background, "
               "same framing.")
+# 🔴 **되감기는 «대본이 이름을 부른 사람»에게만 건다** (2026-09-02 실측 · K78).
+#    초판은 「the bodies(복수)를 되감아라 · **Their** POSITIONS must visibly differ」라 프레임의
+#    **모든 인물**에게 걸렸다. 그런데 `cuts[].motion` 은 대개 한 사람만 말한다.
+#    실측: 미워 컷3 의 motion 은 「**밀리가** 한 걸음 크게 내딛는다」인데, 시작 그림에서 모델이
+#    **엄마의 고개까지 되감아** 「원래는 돌아보고 있었다」를 지어냈다. 끝 그림은 엄마가 등을
+#    보이므로 클립으로 구우면 **「엄마가 아이를 보다가 외면한다」**가 된다 — 바로 다음 컷이
+#    「엄마가 고개를 돌렸어」인데 그 사건이 **거꾸로, 미리** 일어나는 것이다.
+#    🔴 파일럿 1(깜깜한방)에서는 안 드러났다: 컷마다 인물이 하나였거나 둘 다 움직였다.
+#    K73(너무 닮음)·K75(너무 다름)에 이은 **세 번째 축**이다 — «누가» 달라야 하는가.
 HOLD_MOVED = ("Nothing else changes — same room, same camera distance, same head size, "
               "same background, same lighting, same clothes.\n"
               "\U0001F534 The POSE is the one thing that DOES change. This is the instant "
               "before the action, so arrange the body differently from the reference — "
               "shoulders, arms, lean and head angle all sit where they were BEFORE the "
-              "movement. Do not copy the reference pose.")
+              "movement. Do not copy the reference pose.\n"
+              "\U0001F534 ONLY the person the director's note names has moved. Everyone else in "
+              "the frame keeps EXACTLY the pose, head angle, facing and gaze of the reference — "
+              "if the note does not name them, they did not move, so do not turn them, do not "
+              "make them look somewhere else, and do not invent an earlier position for them. "
+              "Someone shown from behind in the reference is shown from behind here too.")
 
 # 🔴 **시작 그림의 «무대»** (2026-08-31 · ADR-0145). 여태 시작 프롬프트에는 장면이 한 줄도
 #    없었다(실측 123/123). 그래서 CAST·FRAME 의 **무조건문**(「어른은 앞쪽 조각으로 넣어라」·

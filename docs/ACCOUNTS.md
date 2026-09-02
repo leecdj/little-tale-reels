@@ -39,6 +39,15 @@
 | 한국어 | **`@littletale_official`** (2026-08-08 확정 · 계정 개설 2026-08-03 — USER-TASKS U2) | `BUFFER_CHANNEL_ID` | `output/drafts/…` |
 | 영어 | **`@littletale.kids`** | `BUFFER_CHANNEL_ID_EN` | `output/en/…` |
 
+**버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회):
+
+| 계정 | 채널 ID |
+|---|---|
+| `@littletale_official` (한국) | `BUFFER_CHANNEL_IG_KR` |
+| `@littletale.kids` (영어) | `BUFFER_CHANNEL_IG_EN_OLD` |
+
+🔴 **자동조회는 영어 계정을 먼저 집는다** — 2026-09-02 실측에서 `channels` 응답 순서가 `littletale.kids` → `littletale_official` 이었다. `publish-buffer.sh` 는 `--channel` 도 `BUFFER_CHANNEL_ID` 도 없으면 **«첫 인스타 채널»**을 쓰므로, 그대로 올리면 한국 영상이 영어 계정 큐에 꽂히고 **에러가 안 난다.** 라우팅(PR #113 계열)이 머지되기 전에는 **반드시 `--channel <위 ID>` 로 명시**한다.
+
 🔴 **핸들이 여기 적히기 전까지 레포 어디에도 `littletale.kids` 가 없었다** (2026-09-02 전수 검색 0건).
 라우팅이 환경변수 두 개로만 갈려 있어서 **「어느 채널 ID 가 어느 계정인가」가 사람 머릿속에만**
 있었다 — 그 상태로 채널 ID 를 한 번 잘못 넣으면 한국 영상이 영어 계정에 올라가고 **에러가 안 난다.**
