@@ -129,9 +129,17 @@ import base64, sys
 open(sys.argv[1], 'wb').write(base64.b64decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
 " "$D1/scenes/cut0.png"
+LT_STUB_LOG="$TMP/stub-oneimg.log"; : > "$LT_STUB_LOG"; export LT_STUB_LOG
 OUT2="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"
-t "시작 그림이 없어도 안 죽는다"   "$OUT2" '시작 그림 없음 — 끝 그림 하나로 굽습니다'
+ARGS2="$(cat "$LT_STUB_LOG")"; unset LT_STUB_LOG
+t "시작 그림이 없어도 안 죽는다"   "$OUT2" '시작 그림 없음 — 끝 그림 하나를'
 t "무엇을 잃는지 같이 말한다"      "$OUT2" '동작 «방향» 통제'
+# 🔴 **여기가 진짜 회귀다** (2026-09-03 · ADR-0232). 위 두 줄은 «안 죽는다»만 봤고,
+#    그래서 「그림 하나를 `--end-image` 로 준다」는 **틀린 호출이 시험을 통과했다.**
+#    Kling 은 `--start-image` 없이 오면 사유 없이 `failed` 로 끝난다(컷0·컷1 재현).
+#    안 죽는 것과 굽히는 것은 다르다 — 호출 모양을 직접 못박는다.
+t "그림이 하나면 그것을 --start-image 로 준다" "$ARGS2" '\-\-start-image'
+tn "그림이 하나면 --end-image 를 안 준다"      "$ARGS2" '\-\-end-image'
 tn "옛 하드 실패 문구는 안 뜬다"   "$OUT2" '❌ 시작 그림 없음:'
 tn "«계획이 없거나 낡았거나» 문구가 안 뜬다 (그림 문제지 계획 문제가 아니다)" \
    "$OUT" '계획이 없거나 낡았거나'
