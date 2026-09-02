@@ -156,6 +156,52 @@ PY
 v5 "$TMP/2026-09-04-닫힌형착지"
 run pass "Q2 착지 질문이 열린형이 아니다" "$TMP/2026-09-04-닫힌형착지"
 
+echo "── 부름표(Q4) — 신설일 이후 편은 캡션 첫 줄이 «[같이 이야기해요 💬]» 다"
+# 🔴 이 규칙을 이 세션에 심어 놓고 시험을 안 달아서 `check-harness.py` C5 가 잡았다
+#    (「규칙 3/20개를 어느 .test.sh 도 안 잰다」). 규칙을 만든 턴에 시험을 다는 게
+#    이 레포의 계약이다 — 안 달면 규칙이 통째로 사라져도 초록불이다(K71·K81 계열).
+# ① 머리말이 아예 없으면 반려
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-부름표없음"
+v5 "$TMP/2026-09-04-부름표없음"
+python3 - "$TMP/2026-09-04-부름표없음" <<'PYQ4'
+import io, os, sys
+cap = os.path.join(sys.argv[1], "caption.txt")
+t = io.open(cap, encoding="utf-8").read()
+io.open(cap, "w", encoding="utf-8").write(t.replace("[같이 이야기해요 \U0001F4AC]\n", "", 1))
+PYQ4
+run fail "Q4 부름표가 없다" "$TMP/2026-09-04-부름표없음"
+
+# ② 머리말이 있어도 첫 줄이 아니면 반려 — 아래에 두면 초대가 아니라 꼬리말이 된다
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-부름표뒤에"
+v5 "$TMP/2026-09-04-부름표뒤에"
+python3 - "$TMP/2026-09-04-부름표뒤에" <<'PYQ4B'
+import io, os, sys
+cap = os.path.join(sys.argv[1], "caption.txt")
+t = io.open(cap, encoding="utf-8").read()
+hdr = "[같이 이야기해요 \U0001F4AC]\n"
+body = t.replace(hdr, "", 1).lstrip()
+first, _, rest = body.partition("\n")
+io.open(cap, "w", encoding="utf-8").write(first + "\n" + hdr + rest)
+PYQ4B
+run fail "Q4 부름표가 첫 줄이 아니다" "$TMP/2026-09-04-부름표뒤에"
+
+# ③ 🔴 소급 면제가 사는가 — 신설일(2026-09-01) **이전** 편에는 Q4 가 뜨면 안 된다.
+#    이게 없으면 재고가 한꺼번에 붉어지는 걸 아무도 못 본다(A6 면제일과 같은 조항).
+#    🔴 «통과»로는 못 잰다 — 8월 편은 v4 골격이라 다른 규칙들이 따로 걸린다.
+#    그래서 **Q4 라는 낱말이 안 나오는가**만 좁게 본다.
+cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-08-31-면제"
+python3 - "$TMP/2026-08-31-면제" <<'PYQ4C'
+import io, os, sys
+cap = os.path.join(sys.argv[1], "caption.txt")
+t = io.open(cap, encoding="utf-8").read()
+io.open(cap, "w", encoding="utf-8").write(t.replace("[같이 이야기해요 \U0001F4AC]\n", "", 1))
+PYQ4C
+if python3 scripts/check-comment.py "$TMP/2026-08-31-면제" 2>&1 | grep -q "Q4"; then
+  ng "소급 면제가 죽었다 — 2026-08-31 편에 Q4 가 떴다 (재고가 한꺼번에 붉어진다)"
+else
+  ok "소급 면제 — 신설일 이전 편에는 Q4 가 안 뜬다"
+fi
+
 echo "── 열린형 표지·착지 질문 자는 한 곳에 있다 (전체 리뷰 I2·I9·이월 #12)"
 if python3 - <<'PY'
 import importlib.util, sys

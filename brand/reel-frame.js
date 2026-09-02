@@ -248,6 +248,10 @@ function fitCards(root) {
       inner.style.transform = "scale(" + k + ")";
     }
     if (k < 1) card.setAttribute("data-fit", k.toFixed(2));
+    /* 🔴 하한까지 줄였는데도 안 들어가면 **말한다** (2026-09-02 · K84). 전에는
+       조용히 나갔고, 넘친 출처가 자막에 덮인 채 픽셀 게이트까지 통과했다.
+       render-reel-frames.sh 가 렌더 뒤 DOM 을 한 번 읽어 이 표시에서 죽는다. */
+    if (inner.scrollHeight > inner.clientHeight + 1) card.setAttribute("data-fit-fail", "1");
   });
 }
 
