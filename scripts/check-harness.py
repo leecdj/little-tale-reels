@@ -848,6 +848,94 @@ def check_rule_contracts(root, fails, notes):
                          f"안 잰다**: " + ", ".join(f"{r}(:{ln})" for r, ln in sorted(gap.items())))
 
 
+# ── C8. 한 번호가 **두 규칙**이 되는 자리 ────────────────────────────────
+# 🔴 2026-09-02 실측. 하루에 두 브랜치가 각각 `S73`·`S74` 를 새로 심었고 **둘 다 main 에
+#    들어왔다.** 그래서 `check-storyboard.py` 에 같은 번호가 두 번 정의됐다:
+#      S73 = 줄 단위 화자(ADR-0169)  ↔  S73 = 연구 선생님 해설 톤(ADR-0180)
+#      S74 = 판은 호명 컷에만(ADR-0171) ↔ S74 = 연구 구간 쉬운 말(ADR-0173)
+#    **아무 검사도 이걸 못 봤다.** ⑤ 는 «규칙 문구 ↔ 시험 단언»만 보고, 시험 쪽도 같은
+#    번호를 grep 하니 **양쪽이 서로를 만족시켰다** — 다른 규칙의 시험이 내 규칙의 증거로
+#    쓰였다. 반려 메시지를 받은 사람은 어느 규칙에 걸렸는지 알 수 없고, 규칙을 지우면
+#    남의 시험이 깨진다.
+# 🔴 세는 건 **머리글**이다(`# ── SNN.`). 한 규칙이 메시지를 여럿 내는 건 정상이라
+#    메시지로 세면 못 가른다. 머리글은 규칙 하나에 하나다.
+_RULE_DEF = re.compile(r"^\s*#\s*──\s*(" + RULE_RX + r")\.\s+(.*)$")
+_TITLE_DROP = re.compile(r"ADR-[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]+")
+
+
+def _title_words(t):
+    """머리글 제목을 «글자 두 짝» 집합으로 — 표기·조사에 흔들리지 않게.
+
+    🔴 낱말로 자르면 조사가 붙어 안 맞는다(「숫자를」 ≠ 「숫자」). 이 레포 제목은
+       한국어라 그 병이 «가끔»이 아니라 항상이다. 그래서 글자 bigram 으로 잰다.
+    """
+    t = re.split(r"──|\(", t)[0]             # 제목 뒤의 유래·근거·괄호주는 뺀다
+    t = _TITLE_DROP.sub(" ", t)
+    t = re.sub(r"[^0-9A-Za-z가-힣]+", "", t)
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def rule_definitions(path):
+    """검사기 안의 «규칙 머리글» → {규칙: [(줄번호, 제목)]}
+
+    🔴 한 규칙을 **두 자리에서 강제하는 것은 정상**이다 (예: S71 은 위에서 표를 세우고
+       아래 루프에서 재는데, 두 자리 다 머리글을 단다). 그래서 «몇 번 적혔나»로는 못
+       가른다 — **제목이 같은 규칙을 말하는가**로 가른다.
+    """
+    out = {}
+    try:
+        lines = open(path, encoding="utf-8", errors="ignore").read().split("\n")
+    except OSError:
+        return out
+    for i, ln in enumerate(lines, 1):
+        m = _RULE_DEF.match(ln)
+        if not m:
+            continue
+        out.setdefault(m.group(1), []).append((i, m.group(2).strip()))
+    return out
+
+
+def _same_rule(a, b):
+    """두 머리글이 «같은 규칙»을 말하는가 — 낱말 겹침으로 잰다."""
+    wa, wb = _title_words(a), _title_words(b)
+    if not wa or not wb:
+        return True            # 잴 게 없으면 안 막는다 (거짓 반려가 더 비싸다)
+    # 🔴 겹침 계수(∩ / 짧은 쪽)다. 자카드가 아니다 — 두 번째 자리의 머리글은 대개 «짧게
+    #    다시 말한 것»이라, 길이가 다르다는 이유로 갈라지면 안 된다.
+    return len(wa & wb) / min(len(wa), len(wb)) >= 0.4
+
+
+def check_rule_numbers(root, fails, notes):
+    pys = [os.path.join(root, p) for p in
+           sorted(p for p in repo_files(under="scripts")
+                  if p.endswith(".py") and "/_archive/" not in p)]
+    seen = 0
+    for cp in pys:
+        defs = rule_definitions(cp)
+        seen += len(defs)
+        for rule, places in sorted(defs.items()):
+            if len(places) < 2:
+                continue
+            # 같은 규칙을 두 자리에서 강제하는 건 정상이다 — 제목이 갈릴 때만 잡는다
+            if all(_same_rule(places[0][1], t) for _, t in places[1:]):
+                continue
+            rel = os.path.relpath(cp, root)
+            where = " · ".join(f"{ln}줄 「{t[:26]}」" for ln, t in places)
+            fails.append(
+                f"C8 🔴 {rel} 에 **{rule} 이 {len(places)}번 정의**됐다 — {where}. "
+                f"두 브랜치가 같은 번호를 따로 심고 둘 다 머지되면 이렇게 된다. "
+                f"반려 메시지가 어느 규칙인지 못 가르고, ⑤ 의 «규칙↔시험» 짝도 "
+                f"남의 시험으로 만족돼 헛돈다. 나중에 심은 쪽을 옮겨라 — "
+                f"번호는 `./scripts/rule-claim.sh {re.sub(r'[0-9].*', '', rule) or 'S'}` "
+                f"로 **받는다**(세지 않는다 · ADR-0193)")
+    # 🔴 이 절이 헛돌면 그것 자체가 병이다 — 머리글 문법이 바뀌면 조용히 0건이 된다.
+    if seen < 40:
+        fails.append(f"C8 규칙 머리글을 {seen}개밖에 못 읽었다 — `# ── SNN.` 표기가 "
+                     f"바뀌었는지 `_RULE_DEF` 를 확인하라. 이 절이 헛돌고 있다")
+    else:
+        notes.append(f"  ✓ 규칙 머리글 {seen}개 — 한 번호가 두 규칙이 된 자리 없다")
+
+
 # ══ ⑥ 합성 경로 계약 ═════════════════════════════════════════════════════
 # 🔴 2026-08-29 실측 (ADR-0138). `recompose-reel.sh` ⑦ 이 **v1**(`compose-reel.sh`)을
 #    부르고 있었다. 편은 전부 v2 로 굽는데(음성·전환음·연구 카드 입 모션·막대·썸네일 띠가
@@ -1066,6 +1154,10 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구")
     check_rule_contracts(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ⑤-b 규칙 번호 계약 — 한 번호가 두 규칙이 아닌가")
+    check_rule_numbers(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
     print("▶ ⑥ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
     check_compose_chain(root, fails, notes)
     print("\n".join(notes)); notes.clear()

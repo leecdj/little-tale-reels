@@ -201,6 +201,72 @@ if [ -n "$EPISODES" ] && [ -x scripts/ship-check.sh ]; then
   done
 fi
 
+# ── ⓘ 규칙 번호 겹침 — base 와 «둘 다 새로 심었나» ────────────────
+# 🔴 2026-09-02 실측 (ADR-0193). 두 브랜치가 각각 `S73`·`S74` 를 새로 심었고 **둘 다
+#    머지됐다.** 각자 브랜치에선 겹칠 게 없었고, 합쳐진 뒤에야 같은 번호가 두 규칙이 됐다.
+#    ⓔ 의 `check-harness` C8 이 그 상태를 잡지만, 여기서 **먼저** 잡으면 «어느 규칙과
+#    부딪혔는지»를 base 쪽 제목까지 붙여 말할 수 있다 — 고치는 사람이 알아야 하는 게
+#    그거다. (ce 요청 · 「예약만으로는 재발합니다」)
+echo "▶ 규칙 번호 — $BASE 와 겹치는 새 규칙"
+_RN="$(python3 - "$BASE" <<'RN_EOF'
+import re, subprocess, sys
+BASE = sys.argv[1]
+HEAD_RE = re.compile(r"^\s*#\s*──\s*([A-Z]{1,3}[0-9]{1,3}(?:-[a-z][a-z0-9]*)?)\.\s+(.*)$")
+DROP = re.compile(r"ADR-[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]+")
+
+def bigrams(t):
+    t = re.split(r"──|\(", t)[0]
+    t = re.sub(r"[^0-9A-Za-z가-힣]+", "", DROP.sub(" ", t))
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+def defs(text):
+    out = {}
+    for ln in text.split("\n"):
+        m = HEAD_RE.match(ln)
+        if m:
+            out.setdefault(m.group(1), []).append(m.group(2).strip())
+    return out
+
+def show(ref, path):
+    r = subprocess.run(["git", "show", "%s:%s" % (ref, path)],
+                       capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+files = subprocess.run(["git", "diff", "--name-only", "%s...HEAD" % BASE],
+                       capture_output=True, text=True).stdout.split()
+bad = 0
+for p in files:
+    if not (p.startswith("scripts/") and p.endswith(".py")):
+        continue
+    mine, base = defs(show("HEAD", p)), defs(show(BASE, p))
+    for rule, titles in sorted(mine.items()):
+        if rule not in base:
+            continue
+        bt = base[rule][0]
+        if any(bigrams(t) & bigrams(bt) and
+               len(bigrams(t) & bigrams(bt)) / max(1, min(len(bigrams(t)), len(bigrams(bt)))) >= 0.4
+               for t in titles):
+            continue
+        bad += 1
+        print("DUP\t%s\t%s\t%s\t%s" % (p, rule, titles[0][:40], bt[:40]))
+print("N %d" % bad)
+RN_EOF
+)"
+if echo "$_RN" | grep -q '^N 0$'; then
+  note "✅ 겹침 0건"; ck "규칙 번호 — $BASE 가 이미 쓰는 번호로 새 규칙을 심지 않았다"
+else
+  # 🔴 `... | while read` 는 서브셸이라 FAIL_N 이 안 오른다 (bash 3.2 에도 해당).
+  #    임시 파일로 받아 **바깥 셸에서** 돈다 — 안 그러면 «실패를 찍고도 통과»한다.
+  _RNF="/tmp/lt-pm-rulenum-$$.tsv"
+  echo "$_RN" | grep '^DUP' > "$_RNF" || true
+  while IFS="$(printf '\t')" read -r _ f r mine base; do
+    [ -n "${r:-}" ] || continue
+    fail "규칙 번호 «$r» 이 $f 에서 겹칩니다 — 내 것 「$mine」 ↔ $BASE 「$base」. \
+\`./scripts/rule-claim.sh $(echo "$r" | sed 's/[0-9].*//')\` 로 새 번호를 받아 옮기세요 (ADR-0193)"
+  done < "$_RNF"
+  rm -f "$_RNF"
+fi
+
 # ── ⓗ ADR 인용 (하드 실패만) ──────────────────────────────────────
 # 🔺·🔸 경고는 사람 판정이라 머지를 막지 않는다. **없는 번호를 인용한 것**만 막는다.
 if [ -f scripts/check-adr-citations.py ]; then
