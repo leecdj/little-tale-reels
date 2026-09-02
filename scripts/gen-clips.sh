@@ -86,22 +86,28 @@ print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
   #    Kling 은 `--start-image` 없이도 굽는다. 잃는 것은 «방향 통제»다:
   #    시작을 안 주면 모델이 도입 자세를 스스로 정하므로 되감기·역방향이 날 수 있다.
   #    👉 그래서 **조용히 넘어가지 않는다** — 무엇을 잃는지 매번 찍는다.
-  START_ARGS=(--start-image "$A")
+  # 🔴 **그림이 하나면 그것을 `--start-image` 로 준다** (2026-09-03 실측 · ADR-0232).
+  #    위 문단은 「Kling 은 `--start-image` 없이도 굽는다」고 적어 뒀는데 **그 문장은
+  #    실측된 적이 없었다.** ADR-0199 가 «컷당 그림 하나»를 기본으로 만든 뒤 이 가지가
+  #    기본 경로가 됐고, 첫 클립에서 드러났다: `--end-image` 만 주면 Kling 이 **사유 없이
+  #    `status: failed`** 로 끝난다(컷0·컷1 에서 각각 재현). 같은 그림을 `--start-image`
+  #    로 주면 **한 번에 완료**된다. 빈 배열도 같이 사라져 bash 3.2 의 `set -u` 문제까지 없어진다.
+  IMG_ARGS=(--start-image "$A" --end-image "$B")
   if [ ! -f "$A" ]; then
-    START_ARGS=()
-    echo "  ⚠️  컷$n 시작 그림 없음 — 끝 그림 하나로 굽습니다(그림값 0원)." >&2
+    IMG_ARGS=(--start-image "$B")
+    echo "  ⚠️  컷$n 시작 그림 없음 — 끝 그림 하나를 **시작 프레임**으로 굽습니다(그림값 0원)." >&2
     echo "     잃는 것: 동작 «방향» 통제. 되감기·역방향이 나오면 필름스트립으로 잘라 쓰세요(0원)." >&2
   fi
   P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
   [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py)" >&2; exit 1; }
   if [ "$COST" = 1 ]; then
     printf "  컷%-2s (%s초) 견적: " "$n" "$SEC"
-    "$HF" generate cost kling3_0 --prompt "$P" "${START_ARGS[@]}" --end-image "$B" \
+    "$HF" generate cost kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off 2>&1 | tail -1
     continue
   fi
   echo "▶ 컷$n 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
-  RES=$("$HF" generate create kling3_0 --prompt "$P" "${START_ARGS[@]}" --end-image "$B" \
+  RES=$("$HF" generate create kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off \
         --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
     echo "❌ 컷$n 생성 실패"; echo "$RES" | tail -20; exit 1; }
