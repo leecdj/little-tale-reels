@@ -140,6 +140,27 @@ else
   echo "  ✗ 배선 — rc=$rc / $(echo "$out" | tr '\n' ' ' | cut -c1-200)"; FAIL=$((FAIL+1))
 fi
 
+# 🔴 **부르는 쪽까지 잰다** (2026-09-03 크래시 수정). `audit()` 의 계약은
+#    «(경고 목록, 요약 **한 줄**)» 인데 굽기 전 갈래만 `None` 을 냈고,
+#    `check-prompts.py:298` 이 그걸 `"   " + note` 로 붙여 TypeError 로 죽었다.
+#    다른 세 갈래는 전부 문자열이라 **구운 편에서는 안 터졌다** — 즉 그림이 없는
+#    «모든 새 편»이 첫 장부터 못 굽는 상태였고 시험이 그 자리를 안 봤다.
+#    👉 이 시험은 «경고 내용»이 아니라 **요약이 언제나 문자열인가**를 잰다.
+echo "▶ audit() 요약은 언제나 문자열이다 (2026-09-03 크래시)"
+for _case in "없는폴더:/tmp/no-such-episode-$$" "그림0장:$WORK"; do
+  _lbl="${_case%%:*}"; _dir="${_case#*:}"
+  out=$(python3 - "$_dir" <<'PYX'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("css", "scripts/check-scene-sync.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+w, note = m.audit(sys.argv[1])
+print(type(note).__name__)
+PYX
+)
+  if [ "$out" = "str" ]; then echo "  ✓ audit() 요약이 문자열이다 ($_lbl)"
+  else echo "  ✗ audit() 요약이 $out 이다 ($_lbl) — 부르는 쪽이 «   »+note 로 죽는다"; FAIL=$((FAIL+1)); fi
+done
+
 echo "▶ P7-pre — 굽기 «전» (2026-09-03 · ADR-0208)"
 # 🔴 왜 필요한가: 게이트 ①-A 에서 대본이 통째로 바뀌는 자리는 **그림이 0장**이다.
 #    옛 판은 거기서 「볼 것 없음」으로 지나갔다 — 통과도 실패도 아닌 침묵이었다(§9 의 그 병).
