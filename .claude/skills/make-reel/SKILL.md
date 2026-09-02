@@ -1131,6 +1131,42 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
   같은 지적을 두 번 받으면 그건 문장 문제가 아니라 **규칙이 없는 것**이다
 - 루프는 몇 번 돌아도 된다. 다만 **매번 mp4 를 보낸다** — 말로 «고쳤습니다»는 게이트가 아니다
 
+### 🔴 Phase 7-2: 이미 **예약된** 편을 고쳤으면 — 큐의 영상을 갈아끼운다 (2026-09-02 · [ADR-0167](../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md))
+
+`output/queued.log` 에 줄이 있으면 그 편은 이미 Buffer 큐에 있다. **다시 `publish-buffer.sh`
+를 부르지 않는다** — 큐에 두 개가 생긴다. 갈아끼우는 명령은 이쪽이다:
+
+```bash
+./scripts/sync-buffer.sh <post_id> output/drafts/{slug} --media-only --dry-run  # ① 무엇이 바뀌나
+./scripts/sync-buffer.sh <post_id> output/drafts/{slug} --media-only            # ② 영상만 교체
+```
+
+- `--media-only` 는 **문안을 안 건드린다** — 지금 예약본에 올라가 있는 캡션·첫 댓글을
+  읽어서 그대로 되돌려 보낸다. 폴더 캡션이 예약본보다 낡았을 수 있고(다른 브랜치에서
+  고쳤거나 사람이 Buffer 에서 지웠거나), `--media` 로 가면 그게 **조용히 되돌아간다.**
+  문안도 같이 갱신할 때만 `--media` 를 쓴다.
+- 🔴 **보관함 복사는 자동이다** ([ADR-0167](../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md)).
+  교체가 성공하면 `archive-reel.sh` 가
+  `~/Desktop/little tale/marketing영상/<편이름>-<길이>초.mp4` 로 사본을 넣는다 —
+  사용자 지시 「buffer에 영상을 넣은 후에는 **항상**」이 두 길(신규·교체) 모두에서 참이다.
+  손으로 옮기지 않는다. 실패하면 소리내어 알리고 손으로 돌릴 명령을 찍는다.
+- 🔴 **길이가 바뀌면 보관함에 옛 파일이 남는다** — 이름에 길이가 들어가기 때문이다
+  (`부부싸움-29.9초.mov` 와 `부부싸움-28.5초.mp4`). 지우는 건 사람이 판단한다.
+
+### 🔴 Phase 7-3: CTA 문구는 **나가는 날**의 것이어야 한다 (2026-09-02 · [ADR-0166](../../../docs/decisions/0166-cta-copy-is-dated-by-ship-day.md))
+
+예약 큐가 있으므로 «만든 날»과 «나가는 날»은 항상 벌어진다. 그 사이에 CTA 문구가 바뀌면
+**폐기된 문구가 그대로 나간다** — 계약(`check-storyboard.py`)은 편 날짜의 값을 기다리므로
+아무것도 안 터진다. 실제로 부부싸움 편(폴더 08-29 · 예약 09-04)이 그렇게 날 뻔했고
+사용자가 눈으로 잡았다.
+
+- 잡는 자리는 **`ship-check.sh` ①-7** 이다 — `cta.promise·follow·soft` 가 **오늘 값**과
+  토씨까지 같은지 본다. 제작 계약은 «자기 날짜 값 **또는** 지금 값» 둘 다 받는다.
+- 낡았으면 고치는 길은 Phase 7-1 그대로다: `edit-texts.py --export` → 시트에서 CTA 세 칸을
+  고친다 → `recompose-reel.sh`. CTA 프레임만 다시 굽는 것이라 **크레딧 0**이다.
+- 🔴 **옛 재고를 꺼내 쓸 때마다 이 검사가 돈다.** 8월 편을 오늘 내보내려면 CTA 를 갱신해야
+  한다 — 의도한 비용이다(계정 문구가 편마다 갈리는 것보다 싸다).
+
 승인 뒤는 주은님 몫이다: **CapCut 손질 + 음원 → 인스타 게시.**
 게시 후 `data/log.jsonl` 에 `edited: "as-is" | "capcut"` 을 남긴다 — 안 적으면 `T11` 판정이 섞인다.
 

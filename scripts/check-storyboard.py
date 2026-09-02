@@ -587,7 +587,19 @@ def is_action(text):
 #    **작법 믿음**이지 화면에서 깨지는 자리가 아니다 — 목록에 넣는 기준(위)에 답이 된다.
 #    드러난 계기: 대사를 줄이자 앞쪽 연결어가 먼저 잘려 **무게가 뒤로 갔고**, 뒤는
 #    낙차·착지라 더 못 줄인다. 규칙과 «낙차는 뒤에 둔다»가 정면으로 싸우는 자리다.
-WAIVABLE = ("S5", "S22", "S26", "S35", "S39", "S50", "S61", "S69")
+#    🔴 `S36`·`S64` 를 더한다 (2026-09-02 · ADR-0168). 둘 다 위 기준에 답이 된다 —
+#    **실측이 아니라 작법**이다: S64 는 벤치마크 표본 6/8 에서 뽑은 «제목이 개수나
+#    약속어를 담는다»는 작법이고, S36 은 «마지막 자막이 아이의 상태 변화여야 한다»는
+#    작법이다. 화면에서 깨지는 자리(폭·길이·픽셀)가 아니다.
+#    드러난 계기: 부부싸움 편이 이 둘에 걸린 채 **이미 나갔고**(2026-09-01), 9/4 재게시분의
+#    CTA 문구만 갱신하려는데 재합성 체인이 이 둘에서 멈췄다. 고치려면 대본을 바꿔야 하고,
+#    대본을 바꾸면 «이미 나간 판과 같게 두겠다»는 결정이 깨진다 — 즉 **문안 갱신이
+#    대본 재작성을 강제**하는 구조였다. 사용자 판정(2026-09-02): 「새 제목 그대로 쓰는거야
+#    그냥 cta만 바꿀려고 한거야」·「이번엔 건드리지 않는다」.
+#    🔴 면제는 공짜가 아니다 — 편마다 **10자 이상 이유**를 `meta.waive` 에 적어야 하고,
+#    검사가 그 이유를 화면에 같이 찍는다(위 `_kept` 루프). 규칙이 약해지는 게 아니라
+#    «누가 언제 왜 봐줬나»가 편에 남는다.
+WAIVABLE = ("S5", "S22", "S26", "S35", "S36", "S39", "S50", "S61", "S64", "S69")
 
 
 def waived(meta, rule):
@@ -649,6 +661,25 @@ def _dated(history, folder):
         if d >= since:
             return value
     return history[-1][1]
+
+
+# 🔴 **이력은 «자기 날짜의 값»을 통과시킨다. «지금 값»도 같이 통과시킨다** (2026-09-02 · ADR-0166).
+#
+#    사고: 부부싸움 편(폴더 `2026-08-29-…`)이 **2026-09-04 예약**으로 큐에 있었는데,
+#    2026-09-01 에 갈아끼운 CTA(ADR-0156 · 「다음 편 보려면 팔로우」 / 「아이 속마음을
+#    들려주는 짧은 동화」)를 **못 받았다.** `_dated()` 가 보는 날짜는 «폴더를 만든 날»인데
+#    문구가 사람에게 닿는 날은 «나가는 날»이라, 그 사이에 문구가 바뀌면 옛 문구가 나간다.
+#    사용자가 눈으로 잡았다 — 「이거 cta가 낡았어 예전 cta를 가지고 있어」.
+#    🔴 더 나쁜 건 **고치는 길이 막혀 있었다**는 것이다. 지금 값으로 갱신하면 이 검사가
+#    「네 날짜의 값이 아니다」로 반려했다. 낡은 채로 두는 것만 통과하는 게이트였다.
+#
+#    👉 두 자리로 가른다:
+#      · **제작 계약(여기)** — 자기 날짜의 값 **또는** 지금 값. 둘 다 받는다.
+#        재고는 손 안 대도 계속 통과하고(원래 목적), 갱신하는 길이 열린다.
+#      · **게시 전(`ship-check.sh` ⑨)** — **지금 값 하나만.** 오늘 나가는 것은
+#        오늘의 문구로 말해야 한다. «낡았나»를 잡는 건 이쪽이다.
+#    한쪽만 두면 안 된다: 여기만 열면 낡은 게 조용히 나가고, 여기서 막으면 못 고친다.
+_dated_note = "ADR-0166 — 제작 계약은 두 값을 받고, 게시 전에는 지금 값 하나다"
 
 
 SOFT_HISTORY = [
@@ -2832,22 +2863,27 @@ def check(folder):
         #    한쪽 방식으로 둘 다 재면 조용히 틀린다: 새 문구를 «포함»으로 재면 앞뒤에
         #    무엇을 붙여도 통과하고, 옛 문구를 «일치»로 재면 재고가 전부 반려된다.
         _pro = _dated(PROMISE_HISTORY, folder)
-        if (_episode_date(folder) or PROMISE_EXACT_SINCE) >= PROMISE_EXACT_SINCE:
-            if cta.get("promise", "") != _pro:
-                err.append(f"S16 promise 토씨 변경 — 2026-09-01 부터 promise 는 정기성 "
-                           f"약속이 아니라 «정체성 선언» **한 문장**이라 전체가 일치해야 "
-                           f"한다 (ADR-0161 이 ADR-0009 §3 을 갈음). 이 편"
-                           f"({_episode_date(folder) or '날짜불명'})이 기다리는 문구: {_pro!r}")
+        if cta.get("promise", "") == PROMISE_HISTORY[0][1]:
+            pass          # 지금 값으로 갱신한 편 — 위 `_dated_note` 참고 (ADR-0166)
+        elif (_episode_date(folder) or PROMISE_EXACT_SINCE) >= PROMISE_EXACT_SINCE:
+            err.append(f"S16 promise 토씨 변경 — 2026-09-01 부터 promise 는 정기성 "
+                       f"약속이 아니라 «정체성 선언» **한 문장**이라 전체가 일치해야 "
+                       f"한다 (ADR-0161 이 ADR-0009 §3 을 갈음). 이 편"
+                       f"({_episode_date(folder) or '날짜불명'})이 기다리는 문구: "
+                       f"{_pro!r} 또는 지금 값 {PROMISE_HISTORY[0][1]!r}")
         elif cta.get("promise", "").count(_pro) != 1:
-            err.append(f"S16 promise에 '{_pro}'이 정확히 한 번 있어야 한다 (ADR-0009 §3)")
+            err.append(f"S16 promise에 '{_pro}'이 정확히 한 번 있어야 한다 (ADR-0009 §3) — "
+                       f"또는 지금 값 {PROMISE_HISTORY[0][1]!r} 로 통째 갱신한다")
     _flw = _dated(FOLLOW_HISTORY, folder)
-    if cta.get("follow") and cta["follow"] != _flw:
-        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {_flw!r}")
+    if cta.get("follow") and cta["follow"] not in (_flw, FOLLOW_HISTORY[0][1]):
+        err.append(f"S16 버튼 문구 고정 위반: {cta['follow']!r} ≠ {_flw!r} "
+                   f"(지금 값 {FOLLOW_HISTORY[0][1]!r} 도 받는다 · ADR-0166)")
     if cta.get("soft"):
         _want = _dated(SOFT_HISTORY, folder)
-        if cta["soft"] != _want:
+        if cta["soft"] not in (_want, SOFT_HISTORY[0][1]):
             err.append(f"S16 soft(런칭 예고) 토씨 변경 — ADR-0009 §4는 전 편 동일을 요구한다. "
-                       f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: {_want!r}")
+                       f"이 편({_episode_date(folder) or '날짜불명'})이 기다리는 문구: "
+                       f"{_want!r} 또는 지금 값 {SOFT_HISTORY[0][1]!r}")
     for k in ("title", "promise", "follow", "soft"):
         for hit in hapnida(cta.get(k)):
             err.append(f"S14 cta.{k}: 합니다체 '{hit}' — 해요체 하나 (절대룰 1)")

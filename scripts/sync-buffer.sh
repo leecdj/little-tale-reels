@@ -189,6 +189,25 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   local got_urls; got_urls="$(printf '%s' "$res" | jq -r '.data.editPost.post.assets[].source')"
   [ "$got_urls" = "$src_urls" ] || { echo "   ❌ 에셋 URL 이 보낸 것과 다릅니다"; ok=0; }
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
+
+  # ── 보관함 — **영상을 갈아끼웠으면 보관본도 갈아끼운다** (2026-09-02 신설 · ADR-0167) ──
+  # 🔴 왜 생겼나: 사용자 지시(2026-09-01)는 「buffer에 영상을 넣은 후에는 **항상**
+  #    marketing영상 폴더에 넣도록」이었는데, 기계는 `publish-buffer.sh`(새 게시물)에만
+  #    걸려 있었다. 영상 **교체**는 이쪽 경로라 보관함이 조용히 옛 판을 들고 남는다 —
+  #    그 폴더는 «나간 것»의 목록 노릇을 하는 곳이라, 틀린 채로 남으면 다음 사람이
+  #    옛 판을 «나간 판»으로 읽는다. 사용자가 물어서 드러났다:
+  #    「영상 대체하면 항상 marketing영상폴더에 영상을 올려야하는건데 이것도 시스템상으로
+  #     잘 견고하게 너한테 가이드시키는지도봐」 — 안 시키고 있었다.
+  # 🔴 **문안만 고친 호출에서는 안 돈다** — `media_same` 이 0일 때, 즉 파일이 실제로
+  #    바뀐 교체에서만 복사한다. 캡션 동기화가 보관함 mtime 을 흔들면 안 된다.
+  # 🔴 `publish-buffer.sh` 4-b 와 **같은 규칙·같은 스크립트**다(이름 규칙은 거기 한 곳).
+  #    복사 실패가 교체를 되돌리지는 않는다 — 이미 올라갔고 못 무른다. 소리내어 알린다.
+  if [ "$media" -eq 1 ] && [ "$media_same" -eq 0 ] && [ "$kind" = "VideoAsset" ]; then
+    "$ROOT/scripts/archive-reel.sh" "$dir" || {
+      echo "   ⚠️  보관함 복사가 안 됐습니다 — 교체는 됐습니다. 손으로 돌리세요:" >&2
+      echo "      ./scripts/archive-reel.sh \"$dir\"" >&2
+    }
+  fi
 }
 
 DRY=0; MEDIA=0; MEDIAONLY=0; ARGS=()
