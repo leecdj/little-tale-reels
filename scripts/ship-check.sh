@@ -720,6 +720,59 @@ if bad:
 print(f"   ✓ 겹친 프레임 없음 ({n}프레임 전수)")
 FLICKER
 
+step "③-4b 커버가 «실물 머리»에 붙어 있나 (2026-09-02 신설)"
+# 🔴 왜 생겼나: 사용자가 완성본을 보고 「왜 훅 썸네일은 없어?」를 잡아냈다. 실제로 없었다 —
+#    `prepend-cover.sh` 를 안 돌린 채 인계 직전까지 왔다.
+# 🔴 **이 파일 머리말(줄 10)이 「커버를 만들어놓고 영상에 안 넣었다」를 잡겠다고 적어 놓고
+#    정작 그 검사가 없었다.** ⑦ 은 `cover.png` 가 **폴더에 있나**만 보고, 아래 요약줄은
+#    `meta.coverSec` 을 그대로 되뇐다 — 사람이 읽으면 «커버 0.4초 ✓» 로 보인다.
+# 🔴 **이 검사 자체가 두 번 헛돌았다** (같은 자리에서 배운 것):
+#      1차 PIL 판 → `PY: unbound variable` 로 죽고 그 죽음이 «커버 없다»로 보고됐다.
+#           붙어 있는데(실측 차이 1.4) **반려**했다 — 거짓 반려.
+#      2차 ffmpeg 판 → `signalstats` 출력이 안 잡혀 빈 값이 됐고, 없는 `warn` 함수를
+#           불러 스텝이 통째로 죽었는데 **ship-check 는 통과**했다 — 거짓 통과.
+#    둘 다 «안전한 척하는 가드»다(CLAUDE.md §8 과 같은 병). 그래서 3차는
+#    **못 재면 못 쟀다고 말하고 실패로 센다** — 조용히 넘어가지 않는다.
+COVSEC="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('coverSec') or 0)" 2>/dev/null || echo 0)"
+if [ -f "$DIR/cover.png" ] && [ -f "$DIR/reel.mp4" ] && awk -v c="$COVSEC" 'BEGIN{exit (c>0)?0:1}'; then
+  _COVPY="$(python3 -c "
+import glob, os, subprocess, sys
+for q in ['python3'] + sorted(sum((glob.glob(os.path.expanduser(p)) for p in
+        ('~/*conda*/bin/python3', '~/opt/*conda*/bin/python3', '/opt/*conda*/bin/python3')), [])):
+    try:
+        subprocess.run([q, '-c', 'import PIL, numpy'], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(q); break
+    except Exception:
+        pass
+")"
+  if [ -z "$_COVPY" ]; then
+    bad "커버 대조를 못 쟀다 — PIL·numpy 가 있는 python 을 못 찾았다. 못 재는 것을 통과로 세지 않는다"
+  else
+    _OUT="$("$_COVPY" - "$DIR" "$COVSEC" <<'COVPY'
+import os, subprocess, sys, tempfile
+from PIL import Image
+import numpy as np
+d, sec = sys.argv[1], float(sys.argv[2])
+tmp = tempfile.mkdtemp(); shot = os.path.join(tmp, "head.png")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % (sec / 2), "-i",
+                os.path.join(d, "reel.mp4"), "-frames:v", "1", shot], check=True)
+def small(p):
+    return np.asarray(Image.open(p).convert("RGB").resize((64, 114))).astype(float)
+diff = float(np.abs(small(shot) - small(os.path.join(d, "cover.png"))).mean())
+print("%.1f" % diff)
+COVPY
+)" || _OUT=""
+    if [ -z "$_OUT" ]; then
+      bad "커버 대조가 실패했다 (측정값 없음) — 못 재는 것을 통과로 세지 않는다"
+    elif awk -v x="$_OUT" 'BEGIN{exit (x>18)?0:1}'; then
+      bad "커버가 영상 머리에 없다 (평균 차이 $_OUT > 18) — ./scripts/prepend-cover.sh $DIR 를 돌려라"
+    else
+      ok "커버가 머리 ${COVSEC}초에 실제로 붙어 있다 (평균 차이 $_OUT)"
+    fi
+  fi
+fi
+
 step "③-4 지우라고 한 것이 «실물»에서 없어졌나 (2026-08-27 신설 · ADR-0100)"
 # 🔴 왜 생겼나: 사용자가 완성본에서 「저 옛날 훅 섬네일이 0.1초 컷 프레임으로 나온다 …
 #    계속 이런 식으로 내가 삭제하라는 거를 제대로 삭제 안 하는 경우가 있다」를 잡아냈다.
