@@ -151,7 +151,11 @@ def build(d, folder=None):
                      "(3~5개 · 한글 · 니치 5만~50만 · ADR-0014/0031)")
 
     _fl = follow_for(os.path.basename((folder or "").rstrip("/")))
-    parts = [TALK_HEADER + "\n" + q, "—\n" + "\n".join([IDENTITY, WHAT_WE_DO, _fl])]
+    # 🔴 **부름표와 질문은 «같은 줄»이다** (2026-09-02 사용자 확정 「질문을 다음 줄로
+    #    넘기는 게 아니라 같은 줄에 있어야 해」). 인스타는 «더 보기» 위에 두 줄만
+    #    보여주는데, 부름표가 한 줄을 통째로 먹으면 **질문이 반만 보인다**.
+    #    한 줄로 붙이면 두 줄 창에 질문이 온전히 들어간다.
+    parts = [TALK_HEADER + " " + q, "—\n" + "\n".join([IDENTITY, WHAT_WE_DO, _fl])]
     # 🔴 North Star 착지는 `cta.soft` 를 **그대로** 깐다 — 문구의 정본은
     #    `check-storyboard.py` 의 `SOFT_HISTORY` 다(날짜로 갈린다 · ADR-0088).
     #    여기서 리터럴로 베끼면 사본이 둘이 되고 한쪽만 고치는 사고가 난다.

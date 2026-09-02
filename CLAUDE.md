@@ -78,6 +78,10 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
+  · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/0186-buffer-upload-is-the-approval.md)).
+    올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh --merge-content`).
+    예약은 **다음 빈 날 20:00 KST(`11:00Z`) · 일요일 제외**. 채널은 `--channel` 로 **반드시 명시**한다
+    (자동조회가 영어 계정을 먼저 집고 에러 없이 꽂는다 · `docs/ACCOUNTS.md`).
   · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
     이 [ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
     사장님이 **화자로 서는** 편(작가·자기 소개)만 직접 녹음한다:

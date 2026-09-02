@@ -59,7 +59,19 @@ def last_question(hook: str) -> str:
     같아야 하므로 벗긴 문장을 돌려주면 Q1 이 자기 자신과 안 맞는다.
     """
     qs = [l.strip() for l in hook.splitlines() if "?" in QUOTED.sub("", l)]
-    return qs[-1] if qs else ""
+    if not qs:
+        return ""
+    # 🔴 **부름표를 벗긴다** (2026-09-02 사용자 확정 「질문을 다음 줄로 넘기는 게 아니라
+    #    같은 줄에 있어야 해」). 그 전까지 부름표는 **자기 줄**이었고 질문 줄은 순수했다.
+    #    한 줄로 붙이자 이 함수가 «[같이 이야기해요 💬] 질문…» 통째를 착지 질문으로 돌려줬고,
+    #    Q1(근거 `chosen.line` 과 캡션이 같은가)이 **자기 자신과 안 맞았다.**
+    #    돌려주는 건 여전히 «벗기기 전 원문»이어야 하지만, 부름표는 골격 상수라
+    #    질문의 일부가 아니다 — 그것만 뗀다.
+    q = qs[-1]
+    for _h in ("[같이 이야기해요 💬]",):
+        if q.startswith(_h):
+            q = q[len(_h):].strip()
+    return q
 
 
 def is_open(q: str) -> bool:
