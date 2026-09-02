@@ -79,8 +79,19 @@ sb = json.load(open(f"{d}/storyboard.json"))
 sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
 PY
 then
-  if [ -f "$DIR/bgm.mp3" ]; then ok "bgm.mp3 있음"; else
-    bad "voiced 편에 bgm.mp3 없음 — 줄 사이 무음이 맨 정적으로 나간다. python3 scripts/gen-bgm.py \"$DIR/bgm.mp3\" --from \"$DIR\""
+  # 🔴 **BGM 요구를 뒤집었다** (2026-09-02 · 사용자 지적 「우리 시스템에 bgm 없잖아」).
+  #    [ADR-0117](../docs/decisions/0117-no-bgm-one-transition-sound.md)이 2026-08-27 에
+  #    **BGM 자체를 폐지**했다(전환음 1종으로 갈음). 그런데 이 검사는 그대로 남아
+  #    **폐지된 것을 하드 실패로 강제**하고 있었다 — 2026-09-01·09-02 두 편이 이 ❌ 를
+  #    받고 `gen-bgm.py` 를 불렀고, 그중 한 편은 그 상태로 큐에 들어갔다.
+  #    🔴 ADR-0117 이 BGM 을 없앤 이유가 「LESSONS 오디오 함정의 최대 지분 — 무드 오배정 ·
+  #    목소리 대역 충돌 · **더킹이 착지를 무음으로 끊는** 사고가 전부 BGM 에서 났다」인데,
+  #    2026-09-01 에 내가 그 사고를 실물로 겪고도(20초 이후 무음) 게이트를 따라 다시 넣었다.
+  #    👉 **결정의 권위는 `docs/decisions/` 다** — 스크립트가 아니다(CLAUDE.md 지식 배선).
+  #       규칙을 폐지하면 그 규칙을 강제하던 기계를 같이 걷는다(K71 과 같은 계열).
+  if [ -f "$DIR/bgm.mp3" ]; then
+    bad "bgm.mp3 가 있다 — BGM 은 ADR-0117 이 폐지했다(전환음 1종으로 갈음). 지우고 다시 합성해라: rm \"$DIR/bgm.mp3\""
+  else ok "bgm 없음 — ADR-0117 대로다 (전환음 1종이 청각을 진다)"
   fi
   # 🔴 **더킹이 되살아났나** (ADR-0076 · 2026-08-26). BGM 구조를 «본문 고정 → CTA 에서
   #    한 번 커짐» 으로 바꿨는데, 이건 **코드 한 줄이면 조용히 되돌아간다** —
