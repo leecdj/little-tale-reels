@@ -144,4 +144,34 @@ import importlib.util as u
 sp=u.spec_from_file_location('vd','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
 print(m.other_holes(m.load_map()) or '빈칸 없음')")"  "빈칸 없음"
 
+
+# 🔴 «없다»를 «있다»로 읽던 자리 (2026-09-02 신설)
+#    실측: 2026-09-02-비교당할때 컷4 의 장면에 「이 컷에는 밀리 혼자만 있다 — 엄마도 …
+#    화면 어디에도 없다」라고 썼는데 `people()` 이 이름만 보고 «엄마 있음»으로 셌다.
+#    그래서 props 필터가 엄마를 안 뺐고, 두 번 구워 두 번 다 엄마가 그려졌다.
+#    🔴 «배제를 세게 쓸수록 더 확실히 들어오는» 자기부정 구조라 반드시 시험이 있어야 한다.
+echo "▶ 배제 문장을 «있다»로 읽지 않는다"
+_who() { python3 -c "
+import importlib.util as u, json, sys
+sp=u.spec_from_file_location('ad','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+d=json.loads(sys.argv[1]); print(','.join(m.people(d, d['cuts'][0])))" "$1"; }
+
+BASE='{"meta":{"casting":"엄마","frameSubject":"child"},"cuts":[{"n":0,"scene":"SCENE","motion":""}]}'
+t "배제 절이면 안 넣는다" \
+  "$(_who "$(printf '%s' "$BASE" | python3 -c "import json,sys;d=json.load(sys.stdin);d['cuts'][0]['scene']='이 컷에는 밀리 혼자만 있다 — 엄마도, 다른 사람의 손·팔·옷자락도 화면 어디에도 없다.';print(json.dumps(d,ensure_ascii=False))")")" \
+  "^밀리$"
+t "«안 보인다» 도 배제다" \
+  "$(_who "$(printf '%s' "$BASE" | python3 -c "import json,sys;d=json.load(sys.stdin);d['cuts'][0]['scene']='복도. 🔴 엄마는 이 컷에 안 보인다 — 목소리만 넘어온다.';print(json.dumps(d,ensure_ascii=False))")")" \
+  "^밀리$"
+t "실제로 나오면 넣는다" \
+  "$(_who "$(printf '%s' "$BASE" | python3 -c "import json,sys;d=json.load(sys.stdin);d['cuts'][0]['scene']='거실. 엄마가 문틈 너머에서 통화하며 서 있다.';print(json.dumps(d,ensure_ascii=False))")")" \
+  "엄마"
+t "한 절이라도 긍정이면 넣는다 (얼굴만 안 보이는 경우)" \
+  "$(_who "$(printf '%s' "$BASE" | python3 -c "import json,sys;d=json.load(sys.stdin);d['cuts'][0]['scene']='엄마의 뒷모습이 복도에 서 있다. 🔴 엄마 얼굴은 안 보인다.';print(json.dumps(d,ensure_ascii=False))")")" \
+  "엄마"
+# 🔴 `frameSubject` 가 child 가 **아니면** casting 을 종전대로 본다 — 옛 편이 안 깨져야 한다
+t "frameSubject 가 child 가 아니면 casting 이 산다" \
+  "$(_who '{"meta":{"casting":"엄마"},"cuts":[{"n":0,"scene":"거실.","motion":""}]}')" \
+  "엄마"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
