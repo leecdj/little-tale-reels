@@ -12,22 +12,34 @@
 # 🔴 사용자 질문이 정확했다: «내가 업데이트한 걸 다른 세션에서 모르는 것인가»
 #    → 그렇다. 밀지 않으면 모른다. 그래서 «끝 = push + PR» 로 정의를 옮긴다.
 #
+# 🔴 2026-09-02 — «끝»이 한 칸 더 갔다 (사용자 「머지도 시스템이 해야해」):
+#   전: push + PR 까지. 사람이 머지.
+#   후: push + PR + **게이트 통과하면 머지까지.** 사람은 안 부른다.
+#   이유는 위와 같다 — PR 로 쌓인 것도 «다른 세션이 못 쓰는 것»이다. 낡은 base 에서 갈라져
+#   같은 값을 다시 치는 비용은 안 밀렸을 때와 똑같다. 판정은 `premerge-check.sh` 가 한다.
+#   🔴 **편 산출물(`output/drafts/`)이 걸린 브랜치는 자동으로 안 머지된다** — 사용자 승인
+#      (게이트 ②)은 기계가 볼 수 없는 신호다. 승인받았으면 `--merge-content` 로 명시한다.
+#
 # 쓰는 법:
-#   ./scripts/branch-finish.sh                        # push + PR (제목은 마지막 커밋)
+#   ./scripts/branch-finish.sh                        # push + PR + 머지 (게이트 통과 시)
+#   ./scripts/branch-finish.sh --no-merge             # PR 까지만 (사람이 볼 게 남았을 때)
+#   ./scripts/branch-finish.sh --merge-content        # 편 산출물을 승인했음을 명시
 #   ./scripts/branch-finish.sh --title "제목" --body-file b.md
-#   ./scripts/branch-finish.sh --draft                # 아직 이르면 draft 로
+#   ./scripts/branch-finish.sh --draft                # 아직 이르면 draft 로 (머지 안 함)
 #   ./scripts/branch-finish.sh --push-only            # PR 은 나중에
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-TITLE=""; BODY_FILE=""; DRAFT=""; PUSH_ONLY=0
+TITLE=""; BODY_FILE=""; DRAFT=""; PUSH_ONLY=0; NO_MERGE=0; MERGE_CONTENT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --title) TITLE="${2:-}"; shift 2 ;;
     --body-file) BODY_FILE="${2:-}"; shift 2 ;;
     --draft) DRAFT="--draft"; shift ;;
     --push-only) PUSH_ONLY=1; shift ;;
+    --no-merge) NO_MERGE=1; shift ;;
+    --merge-content) MERGE_CONTENT="--merge-content"; shift ;;
     *) echo "❌ 모르는 인자: $1"; exit 1 ;;
   esac
 done
@@ -98,29 +110,34 @@ if [ -s "$LT_TMP/others" ]; then
   echo "        (남의 것은 add 하지 않습니다 — CLAUDE.md §커밋 위생 1·2)"
 fi
 
-# ── ② base 가 낡았나 ────────────────────────────────────────────────
+# ── ② base 를 «합친다» (2026-09-02 개정 — 전에는 경고만 했다) ───────
+# 🔴 왜 경고에서 «통합»으로 올렸나 (2026-09-02 실측):
+#   PR #118 은 양쪽 브랜치가 각자 게이트 초록이었는데 **합친 결과를 아무도 안 돌려 봤다.**
+#   ADR 셋을 파일명만 0161~0163 으로 옮기고 속(frontmatter `adr:`)은 안 옮겨서, 머지된
+#   origin/main 에서 `check-harness.py` 가 C7 로 실패했다. 사람이 우연히 발견했다.
+#   **두 브랜치가 각자 초록인 것은 합집합이 초록이라는 뜻이 아니다.**
+#   그래서 게이트를 «내 브랜치»가 아니라 **«합친 상태»**에서 돌린다 — 합치는 게 먼저다.
 BEHIND="$(git rev-list --count HEAD..origin/main)"
 if [ "$BEHIND" -gt 0 ]; then
-  echo "🔺 origin/main 이 $BEHIND 커밋 앞서 있습니다 — PR 은 열리지만 그만큼 낡은 자리에서 갈라졌습니다."
-  echo "   (하루 안에 닫으면 이 숫자가 안 커집니다 — CLAUDE.md §커밋 위생 6)"
+  echo "▶ origin/main 이 $BEHIND 커밋 앞서 있습니다 — 게이트를 «합친 상태»에서 돌리려고 먼저 합칩니다"
+  ./scripts/merge-guard.sh claim >/dev/null 2>&1 || true
+  if ! git merge origin/main --no-edit >/tmp/lt-mrg-$$.log 2>&1; then
+    echo "🔴 origin/main 병합에 충돌이 났습니다 — **여기서 멈춥니다.**"
+    git diff --name-only --diff-filter=U | sed 's/^/     /'
+    echo "   판정은 사람이 합니다. 풀고 나서 다시 부르세요:"
+    echo "     git status  →  풀기  →  git add <파일>  →  git merge --continue"
+    echo "   (병합 주인은 ./scripts/merge-guard.sh status 로 보입니다)"
+    exit 1
+  fi
+  ./scripts/merge-guard.sh release >/dev/null 2>&1 || true
+  echo "   ✅ 합쳤습니다 — 이제부터의 판정은 «합집합» 기준입니다"
 fi
-
-# ── ③ 게시물이 걸린 브랜치면 ship-check 를 요구한다 ─────────────────
-# 🔴 대본을 만졌는데 ship-check 를 안 돌린 채 PR 을 여는 것이 «낡은 산출물» 사고의 입구다.
-CHANGED="$(git diff --name-only origin/main...HEAD || true)"
-if echo "$CHANGED" | grep -q '^output/drafts/.*/storyboard\.json$'; then
-  for d in $(echo "$CHANGED" | sed -n 's#^\(output/drafts/[^/]*\)/.*#\1#p' | sort -u); do
-    [ -f "$d/storyboard.json" ] || continue
-    echo "▶ ship-check: $d"
-    if ! ./scripts/ship-check.sh "$d" >/tmp/lt-ship-$$.log 2>&1; then
-      echo "❌ ship-check 실패 — $d"
-      grep -E "❌" /tmp/lt-ship-$$.log | head -8
-      echo "   전체 로그: /tmp/lt-ship-$$.log"
-      exit 1
-    fi
-    echo "   ✅ 통과"
-  done
-fi
+# 🔴 §③(ship-check)은 여기서 **없앴다.** premerge-check.sh 로 옮겼다. 두 가지 이유다:
+#   ⓐ 그 게이트는 **이 레포에서 한 번도 안 걸렸다.** `git diff --name-only` 가 한글 경로를
+#      따옴표+8진 이스케이프로 내서 `^output/drafts/` grep 이 한 줄도 못 잡았다(2026-09-02
+#      실측 · 편 폴더가 전부 한글이다). 실패가 아니라 **헛돌았고 「통과」처럼 보였다.**
+#   ⓑ 그리고 자리가 틀렸다 — 그 실패는 **PR 을 막을 게 아니라 머지를 막을 것**이다.
+#      안 밀린 작업이 제일 비싸다(절대룰 8 의 취지). 이제 PR 은 열리고 머지만 멈춘다.
 
 # ── ④ 🔴 «갈 길이 있나»를 **밀기 전에** 본다 (2026-08-26 신설) ────
 #    아래 ⑥ 이 이미 이 판정을 하고 있었다. **문제는 순서였다 — push 뒤였다.**
@@ -177,23 +194,77 @@ fi
 case "${PR_STATE:-NONE}" in
   OPEN)
     echo "✅ 이미 열린 PR #$PR_NUM — 커밋만 추가됐습니다"
-    gh pr view "$PR_NUM" --json url --jq .url
-    exit 0 ;;
+    gh pr view "$PR_NUM" --json url --jq .url ;;
   MERGED|CLOSED)
     # 🔴 나쁜 경우(main 에 못 가는 커밋)는 ④ 가 **밀기 전에** 이미 걸렀다.
     #    여기까지 왔다면 올릴 것이 이미 main 에 있다는 뜻이다.
     echo "✅ PR #$PR_NUM 는 $PR_STATE 이고, 이 커밋들은 이미 origin/main 에 있습니다"
     exit 0 ;;
-esac
-
-[ -n "$TITLE" ] || TITLE="$(git log -1 --pretty=%s)"
-if [ -n "$BODY_FILE" ]; then
-  gh pr create --base main --head "$BR" --title "$TITLE" --body-file "$BODY_FILE" $DRAFT
-else
-  gh pr create --base main --head "$BR" --title "$TITLE" \
-    --body "$(git log origin/main..HEAD --pretty='- %s')
+  *)
+    [ -n "$TITLE" ] || TITLE="$(git log -1 --pretty=%s)"
+    if [ -n "$BODY_FILE" ]; then
+      gh pr create --base main --head "$BR" --title "$TITLE" --body-file "$BODY_FILE" $DRAFT
+    else
+      gh pr create --base main --head "$BR" --title "$TITLE" \
+        --body "$(git log origin/main..HEAD --pretty='- %s')
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)" $DRAFT
+    fi
+    PR_NUM="$(gh pr list --head "$BR" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+    ;;
+esac
+
+# ── ⑦ 머지 — «끝»은 «갈 길이 있다»가 아니라 «도착»이다 ─────────────
+# 🔴 왜 한 칸 더 올렸나 (2026-09-02 · 사용자 「머지도 시스템이 해야해」):
+#   「끝 = push + PR」이면 게이트를 다 통과한 작업이 **PR 로 쌓인 채** 사람 손을 기다린다.
+#   그 사이 다른 세션이 낡은 base 에서 갈라지고 같은 값을 다시 친다 — 절대룰 8 이 «로컬에서
+#   멈추지 마라»로 세운 그 문제가 한 칸 뒤에서 그대로 재발한다.
+# 🔴 심판은 게이트뿐이다 — 이 레포엔 CI 도 사람 리뷰어도 없다. 그래서 판정 로직을 여기
+#   적지 않는다. `premerge-check.sh` 한 곳에 두고 여기서는 **그 결과에 따르기만** 한다.
+if [ -n "$DRAFT" ]; then
+  echo "🔺 draft PR 입니다 — 머지하지 않습니다. 준비되면 draft 를 풀고 다시 부르세요."
+  exit 0
 fi
+if [ "$NO_MERGE" = "1" ]; then
+  echo "🔺 --no-merge — PR 까지만 했습니다. **아직 main 에 안 갔습니다.**"
+  exit 0
+fi
+
 echo
-echo "✅ 끝났습니다 — push + PR 까지가 «끝»입니다 (사람이 머지합니다)"
+set +e
+./scripts/premerge-check.sh $MERGE_CONTENT
+PMRC=$?
+set -e
+if [ "$PMRC" != "0" ]; then
+  echo
+  echo "🔺 머지하지 않았습니다 — PR #${PR_NUM:-?} 는 **열려 있습니다.**"
+  [ "$PMRC" = "3" ] && echo "   (정지 신호가 걸려 있습니다 — ./scripts/halt.sh status)"
+  exit "$PMRC"
+fi
+
+# 🔴 경합 — 판정과 머지 «사이»에 다른 세션이 main 을 옮길 수 있다. 옮겼으면 방금 판정은
+#    낡았다(합집합이 달라졌다). 낡은 판정으로는 안 넣는다. 이 레포는 세션이 여럿이라
+#    이 창이 실제로 열린다 — 오늘도 #122 가 #121 앞으로 끼어들었다.
+git fetch -q origin
+if ! git merge-base --is-ancestor origin/main HEAD; then
+  echo "🔺 판정 뒤에 origin/main 이 움직였습니다 — 머지하지 않습니다."
+  echo "   다시 부르면 합치고 **다시 잽니다** (낡은 판정으로는 안 넣습니다)."
+  exit 1
+fi
+
+echo "▶ 머지"
+if ! gh pr merge "$PR_NUM" --merge --delete-branch; then
+  echo "❌ 머지 실패 — PR #$PR_NUM 는 열려 있습니다"
+  exit 1
+fi
+
+# 🔴 «gh 가 성공이라고 했다»를 성공으로 삼지 않는다 — 도달을 실측한다.
+#    §⑥ 이 적어 둔 그 사고(«성공이라고 말했는데 main 에 없었다»)의 같은 자리다.
+git fetch -q origin
+if git merge-base --is-ancestor HEAD origin/main; then
+  echo
+  echo "✅ 끝났습니다 — main 에 **도착**했습니다 (PR #$PR_NUM · $(git rev-parse --short origin/main))"
+else
+  echo "🔴 gh 는 성공이라는데 origin/main 에서 이 커밋이 안 보입니다 — 사람이 봐야 합니다"
+  exit 1
+fi

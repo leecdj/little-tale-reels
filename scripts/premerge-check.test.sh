@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# 머지 자격 판정기를 검사한다 (2026-09-02 신설 · ADR-0170).
+#
+# 🔴 여기서 재는 것은 «규칙»이 아니라 **그 규칙이 헛돌지 않는가**다.
+#   이 게이트의 앞선 판(`branch-finish.sh` §③)은 규칙이 옳았는데 **한 줄도 안 걸렸다** —
+#   한글 경로 때문에 grep 이 못 잡았고, 실패가 아니라 「통과」로 보였다. 그래서 이 시험의
+#   1·2번은 «그 병이 실재한다»를 고정해 둔다. 고쳐 놓고 다시 깨지면 여기서 잡힌다.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+PASS=0; FAIL=0
+t() { # t <이름> <실제> <기대정규식>
+  if printf '%s' "$2" | grep -qE "$3"; then echo "  ✓ $1"; PASS=$((PASS+1))
+  else echo "  ✗ $1"; echo "      기대: $3"; echo "      실제: $2"; FAIL=$((FAIL+1)); fi
+}
+
+echo "▶ 한글 경로 회귀 — 이 레포는 편 폴더가 전부 한글이다"
+# 🔴 git 은 **비ASCII 경로만** 따옴표로 감싼다. 그래서 옛 방식(`--name-only` + grep)은
+#    ASCII 이름 하나(README.md)만 잡고 나머지를 통째로 놓쳤다 — 실측 654개 중 1개.
+#    「0건이 나온다」가 아니라 **「ASCII 만 남는다」**가 정확한 진술이다.
+OLD="$(git ls-files output/drafts/ 2>/dev/null | grep -c '^output/drafts/' || true)"
+NEW="$(git ls-files -z output/drafts/ 2>/dev/null | tr '\0' '\n' | grep -c '^output/drafts/' || true)"
+MISSED=$((NEW - OLD))
+echo "     실측: 전체 $NEW · 옛 grep 이 잡은 것 $OLD · 놓친 것 $MISSED"
+t "-z + NUL 분리가 전부 잡는다"                    "$NEW"    '^[1-9][0-9]*$'
+t "옛 grep 은 대부분을 놓친다 (병이 실재한다)"      "$MISSED" '^[1-9][0-9]*$'
+t "놓친 쪽이 잡은 쪽보다 많다"                     "$([ "$MISSED" -gt "$OLD" ] && echo yes)" '^yes$'
+
+echo "▶ 명령 치환은 NUL 을 먹는다 — -z 를 쓰고도 틀리는 자리"
+# `$(...)` 에 담으면 NUL 이 사라져 전부 한 덩어리가 된다. 초안이 이 버그를 갖고 있었다.
+SUBST="$(git ls-files -z output/drafts/ 2>/dev/null)"
+NUL_LEFT="$(printf '%s' "$SUBST" | tr -dc '\0' | wc -c | tr -d ' ')"
+t "명령 치환 뒤에 NUL 이 남지 않는다 (그래서 쓰면 안 된다)" "$NUL_LEFT" '^0$'
+t "premerge-check 는 명령 치환에 -z 를 담지 않는다" \
+  "$(grep -c 'CHANGED=\"\$(git diff --name-only -z' scripts/premerge-check.sh || true)" '^0$'
+t "premerge-check 는 read -r -d '' 로 받는다" \
+  "$(grep -c "while IFS= read -r -d ''" scripts/premerge-check.sh || true)" '^[1-9]'
+
+echo "▶ bash 3.2 (macOS 기본) 에서 돈다"
+# 🔴 주석은 빼고 «실제로 쓰는지»만 본다 — 머리말이 「안 쓴다」고 적어 둔 것까지 세면
+#    설명을 쓸수록 시험이 빨개진다(첫 판이 그랬다).
+CODE="$(grep -v '^[[:space:]]*#' scripts/premerge-check.sh)"
+t "mapfile -d 를 안 쓴다"  "$(printf '%s' "$CODE" | grep -c 'mapfile -d' || true)" '^0$'
+t "declare -A 를 안 쓴다"  "$(printf '%s' "$CODE" | grep -c 'declare -A'  || true)" '^0$'
+t "문법이 통과한다"        "$(bash -n scripts/premerge-check.sh 2>&1; echo rc=$?)" 'rc=0'
+
+echo "▶ 사람 승인 게이트 — 편 산출물은 기본이 «머지 안 함»"
+t "output/drafts 를 본다"            "$(grep -c 'output/drafts/\*' scripts/premerge-check.sh || true)" '^[1-9]'
+t "--merge-content 플래그가 있다"    "$(grep -c 'merge-content' scripts/premerge-check.sh || true)" '^[1-9]'
+t "승인 없으면 실패로 센다"          "$(grep -c '사용자 승인(게이트 ②)' scripts/premerge-check.sh || true)" '^[1-9]'
+
+echo "▶ 합친 상태에서 잰다 — 이 스크립트의 존재 이유"
+t "base 가 조상인지 본다" "$(grep -c 'merge-base --is-ancestor' scripts/premerge-check.sh || true)" '^[1-9]'
+
+echo "▶ 판정 로직을 복사하지 않는다 — 기존 검사기를 부르기만 한다"
+t "check-harness.py 를 부른다"       "$(grep -c 'python3 scripts/check-harness.py' scripts/premerge-check.sh || true)" '^[1-9]'
+t "ship-check.sh 를 부른다"          "$(grep -c 'ship-check.sh' scripts/premerge-check.sh || true)" '^[1-9]'
+t "짝 시험 규칙이 있다(.test.sh)"    "$(grep -c '\.test\.sh' scripts/premerge-check.sh || true)" '^[1-9]'
+
+echo "▶ 재진입 가드 — 자기 자신을 돌리면 안 끝나던 자리"
+t "premerge-check 에 재진입 가드가 있다" \
+  "$(grep -c 'LT_IN_PREMERGE' scripts/premerge-check.sh || true)" '^[1-9]'
+t "짝 시험에 표식을 넘긴다" \
+  "$(grep -c 'LT_IN_PREMERGE=1 bash' scripts/premerge-check.sh || true)" '^[1-9]'
+t "재진입하면 즉시 빠진다" \
+  "$(LT_IN_PREMERGE=1 ./scripts/premerge-check.sh 2>&1; echo rc=$?)" 'rc=0'
+
+echo "▶ branch-finish 와의 배선"
+t "branch-finish 가 premerge-check 를 부른다" \
+  "$(grep -c 'premerge-check.sh' scripts/branch-finish.sh || true)" '^[1-9]'
+t "branch-finish 는 ship-check 를 직접 안 부른다 (premerge 로 옮겼다)" \
+  "$(grep -c '^\s*if ! ./scripts/ship-check.sh' scripts/branch-finish.sh || true)" '^0$'
+t "--no-merge 가 있다"       "$(grep -c '\-\-no-merge' scripts/branch-finish.sh || true)" '^[1-9]'
+t "머지 뒤 도달을 실측한다"  "$(grep -c 'is-ancestor HEAD origin/main' scripts/branch-finish.sh || true)" '^[1-9]'
+t "draft 는 머지하지 않는다" "$(grep -c 'draft PR 입니다 — 머지하지 않습니다' scripts/branch-finish.sh || true)" '^[1-9]'
+
+echo "▶ 실제 실행 — 지금 브랜치에서 판정이 돈다"
+# 🔴 게이트 «안»에서 불렸으면 이 절을 건너뛴다 — 안 그러면 서로를 부르며 안 끝난다.
+if [ -n "${LT_IN_PREMERGE:-}" ]; then
+  echo "  ⏭ premerge-check 안에서 도는 중이라 건너뜁니다 (재귀 방지)"
+else
+OUT="$(./scripts/premerge-check.sh 2>&1)"; RC=$?
+t "판정이 끝까지 돈다"       "$OUT" '머지 자격'
+t "바뀐 파일 수를 센다"      "$OUT" '바뀐 파일 [0-9]+개'
+t "exit 가 0 또는 1 이다"    "$RC"  '^[01]$'
+fi
+
+echo
+if [ "$FAIL" -gt 0 ]; then echo "❌ $FAIL 건 실패 · $PASS 건 통과"; exit 1; fi
+echo "✅ 전부 통과 ($PASS 건)"
