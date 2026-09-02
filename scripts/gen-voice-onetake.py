@@ -468,7 +468,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         n_lines = len(vd.lines_of(c))
         for i in range(n_lines):
             line_cut[f"{c['n']}-{i}"] = c["n"]
-        if c.get("kind") == "scene" and n_lines:
+        # 🔴 **클립이 없는 컷엔 클립 예산을 물리지 않는다** (2026-09-02).
+        #    연구 카드(rcard)는 `kind == "scene"` 이지만 클립이 없다 — 카드가 화면을
+        #    통째로 채운다(compose-reel-v2.sh 머리 주석이 그렇게 적어 뒀다).
+        #    그런데 여기는 그걸 몰라서 **없는 클립의 5초**로 예산을 쟀다. 한국어는 같은
+        #    내용을 3줄로 짧게 말해 우연히 들어갔고, 영어(14초)에서 드러났다 —
+        #    두 스크립트가 «연구 컷이 뭔지»를 다르게 알던 자리다 (CLAUDE.md §9 ③).
+        _has_clip = (pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4").exists()
+        if c.get("kind") == "scene" and n_lines and _has_clip:
             # 🔴 **clipFrom 을 더는 빼지 않는다** (2026-08-23 · ADR-0044 이후).
             # 옛 전제: clipFrom 은 고정이고 그만큼 클립 가용이 줄어든다.
             # 지금: 한 항목이 3컷으로 늘어 **클립 하나를 나눠 쓰고**, 남은 자리가 모자라면
