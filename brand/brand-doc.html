@@ -1,0 +1,364 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>Little Tale 브랜드 정의서</title>
+<style>
+/*FONTS*/
+:root{
+  --cream:#FAF8F4; --ink:#3B332C; --ink7:#635850; --ink5:#8C8177;
+  --coral:#EC7051; --coral-soft:#FCEBE4;
+  --peach:#FCEBE4; --sky:#E1EFF9; --lilac:#EDE6F7; --butter:#F8EEC2;
+  --line:#E7E0D6;
+}
+@page{ size:A4; margin:17mm 16mm 15mm; }
+@page:first{ margin:0; }
+*{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+body{margin:0; font-family:"Gowun Dodum",sans-serif; color:var(--ink);
+     font-size:10.2pt; line-height:1.75; background:#fff}
+h1,h2,h3{margin:0; font-weight:400}
+p{margin:0 0 .55em}
+em{font-style:normal; background:linear-gradient(transparent 62%, #FBE3B8 62%)}
+b{font-weight:400; color:var(--coral)}
+.mark{font-family:"Quicksand",sans-serif; font-weight:600; letter-spacing:.02em}
+.jua{font-family:"Jua",sans-serif}
+
+/* ── 표지 ───────────────────────────────────────── */
+.cover{height:297mm; background:var(--cream); padding:34mm 22mm 20mm;
+       display:flex; flex-direction:column; page-break-after:always}
+.cover .logo{font-family:"Jua",sans-serif; font-size:19pt; color:var(--coral)}
+.cover .kicker{margin-top:2mm; font-size:9pt; color:var(--ink5); letter-spacing:.14em}
+.cover .line{margin-top:auto; font-size:31pt; line-height:1.42; color:var(--ink)}
+.cover .line small{display:block; font-size:11.5pt; color:var(--ink7); margin-top:7mm; line-height:1.85}
+.cover .swatch{display:flex; gap:0; margin:11mm 0 8mm; height:7mm; border-radius:4mm; overflow:hidden}
+.cover .swatch i{flex:1}
+.cover .meta{font-size:8.6pt; color:var(--ink5); line-height:1.85; border-top:1px solid var(--line); padding-top:5mm}
+
+/* ── 본문 ───────────────────────────────────────── */
+section{page-break-inside:avoid; margin:0 0 9mm}
+.sec-h{display:flex; align-items:baseline; gap:4mm; border-bottom:1.6px solid var(--ink);
+       padding-bottom:2mm; margin-bottom:4.5mm}
+.sec-h .no{font-family:"Quicksand",sans-serif; font-weight:600; font-size:9pt; color:var(--coral)}
+.sec-h h2{font-size:14pt}
+.sec-h .en{margin-left:auto; font-family:"Quicksand",sans-serif; font-weight:600;
+           font-size:8pt; color:var(--ink5); letter-spacing:.08em}
+h3{font-size:10.6pt; margin:5mm 0 2mm; color:var(--ink)}
+h3::before{content:"— "; color:var(--coral)}
+
+table{width:100%; border-collapse:collapse; margin:2.5mm 0 3mm; font-size:9.3pt}
+th,td{text-align:left; vertical-align:top; padding:2.1mm 3mm; border-bottom:1px solid var(--line)}
+th{background:var(--cream); color:var(--ink7); font-weight:400; font-size:8.6pt; letter-spacing:.03em}
+td.k{white-space:nowrap; color:var(--ink7)}
+tr.hi td{background:#FFF8F5}
+
+.quote{background:var(--cream); border-left:3px solid var(--coral); padding:4mm 5mm;
+       margin:3mm 0; font-size:12pt; line-height:1.65}
+.quote small{display:block; font-size:8.8pt; color:var(--ink5); margin-top:2mm; line-height:1.7}
+.note{border:1px solid var(--line); border-left:3px solid #D9CDBB; background:#FDFCFA;
+      padding:3.4mm 4.5mm; margin:3mm 0; font-size:9.2pt; line-height:1.72}
+.note.red{border-left-color:var(--coral); background:#FFF8F5}
+.note .t{color:var(--coral)}
+
+.cards{display:flex; gap:3mm; margin:3mm 0}
+.card{flex:1; border-radius:3mm; padding:4mm; font-size:9.1pt; line-height:1.68}
+.card .n{font-family:"Quicksand",sans-serif; font-weight:600; font-size:8pt;
+         color:var(--ink5); display:block; margin-bottom:1.5mm}
+.card b{display:block; color:var(--ink); font-size:10.4pt; margin-bottom:1.5mm}
+.c1{background:var(--peach)} .c2{background:var(--sky)} .c3{background:var(--lilac)}
+.c4{background:var(--butter)}
+
+.flow{display:flex; align-items:stretch; gap:0; margin:4mm 0}
+.flow div{flex:1; background:var(--cream); border:1px solid var(--line); padding:3.5mm;
+          font-size:9pt; line-height:1.6; position:relative}
+.flow div:not(:last-child){border-right:none}
+.flow div span{display:block; font-family:"Quicksand",sans-serif; font-weight:600;
+               font-size:7.6pt; color:var(--coral); margin-bottom:1.2mm; letter-spacing:.06em}
+
+ol,ul{margin:2mm 0 3mm; padding-left:5mm}
+li{margin-bottom:1.6mm}
+.bio{background:#fff; border:1.4px solid var(--ink); border-radius:3mm; padding:5mm 6mm; margin:3mm 0}
+.bio .name{font-size:12pt; margin-bottom:1mm}
+.bio .handle{font-family:"Quicksand",sans-serif; font-weight:600; font-size:9pt; color:var(--ink5); margin-bottom:3mm}
+.bio ol{list-style:none; padding:0; margin:0}
+.bio li{display:flex; gap:3mm; align-items:baseline; margin-bottom:1.6mm; font-size:10.4pt}
+.bio li i{font-style:normal; font-family:"Quicksand",sans-serif; font-weight:600;
+          font-size:7.4pt; color:#fff; background:var(--coral); border-radius:50%;
+          width:4.6mm; height:4.6mm; display:inline-flex; align-items:center;
+          justify-content:center; flex:none}
+.bio li em{background:none}
+.bio li u{text-decoration:none; color:var(--ink5); font-size:8.4pt; margin-left:auto; white-space:nowrap}
+.pagebreak{page-break-before:always}
+footer{margin-top:8mm; border-top:1px solid var(--line); padding-top:3mm;
+       font-size:8.2pt; color:var(--ink5); line-height:1.8}
+</style></head><body>
+
+<div class="cover">
+  <div class="logo">Little Tale</div>
+  <div class="kicker mark">BRAND DEFINITION</div>
+  <div class="line">
+    아이 생각이<br>보이는 시간.
+    <small>아이와 이야기를 만들며, 아이의 생각을 발견하는 시간.<br>
+    부모는 아이를 알게 되고, 아이는 자기 이야기를 갖게 돼요.</small>
+  </div>
+  <div class="swatch"><i style="background:var(--coral)"></i><i style="background:var(--peach)"></i><i style="background:var(--butter)"></i><i style="background:var(--sky)"></i><i style="background:var(--lilac)"></i></div>
+  <div class="meta">
+    Little Tale · 4~8세 아이가 스스로 만드는 동화 &nbsp;|&nbsp; 2026-09-01 판<br>
+    이 문서는 <b>파생본</b>이에요. 살아 있는 권위는 레포의 <span class="mark">docs/POSITIONING.md</span>
+    이고, 결정은 <span class="mark">ADR-0156 · 0157 · 0158</span> 에 있어요.<br>
+    문안 실물은 <span class="mark">brand/profile.json</span> · 기계는 <span class="mark">scripts/check-profile.py</span>.
+  </div>
+</div>
+
+<section>
+  <div class="sec-h"><span class="no">01</span><h2>한 장 요약</h2><span class="en">THE WHOLE THING</span></div>
+  <table>
+    <tr class="hi"><td class="k">본질</td><td>아이와 이야기를 만들며, <em>아이의 생각을 발견하는 시간</em>. 파는 건 동화책이 아니라 <b>시간</b>이에요. 책은 그 시간이 남긴 것이고요.</td></tr>
+    <tr class="hi"><td class="k">카테고리를 가르는 축</td><td><em>«누가 입력하는가»</em> — 무료 AI 도구는 <b>부모가</b> 넣고, 우리는 <b>아이가</b> 답해요.</td></tr>
+    <tr><td class="k">브랜드 축</td><td>통역가가 아니라 <b>코치</b>. 아이 말을 대신 해석해 주는 게 아니라 <em>읽는 법</em>을 알려줘요.</td></tr>
+    <tr><td class="k">브랜드 한 줄</td><td class="jua" style="font-size:12pt">아이 생각이 보이는 시간</td></tr>
+    <tr><td class="k">누구에게</td><td>「왜 그러는지 모르겠어」가 잦아진 <b>4~8세 아이 부모</b>. 특히 첫아이.</td></tr>
+    <tr><td class="k">화자</td><td>밀리(불러오는 글) · 엄마(믿게 만드는 글) · 이야기 선생님(근거). <b>목소리는 셋 다 사장님 육성</b>.</td></tr>
+    <tr><td class="k">AI</td><td>간판·훅에 <b>없어요</b>. 「어떻게 하는 건가요」에 답하는 자리에서 처음 나와요.</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">02</span><h2>본질 — 무엇을 파나</h2><span class="en">WHAT WE SELL</span></div>
+  <div class="quote">
+    아이와 이야기를 만들며, 아이의 생각을 발견하는 시간.
+    <small>아이 입장 — 「내가 골라서 만든 이야기!」 &nbsp;·&nbsp; 부모 입장 — 「우리 아이가 이런 생각을 하고 있었구나.」<br>
+    한 번의 경험에서 <b>두 사람이 서로 다른 것</b>을 가져가요. 그게 이 제품의 구조예요.</small>
+  </div>
+  <p>이 정의가 좋은 건 예뻐서가 아니에요. <b>구조를 두 군데서 푸니까</b>예요.</p>
+
+  <h3>① 「사는 사람 ≠ 쓰는 사람」을 푼다</h3>
+  <p>아이용 제품은 보통 「아이가 좋아해요」로 팔려요. 그건 부모에게 <em>오락 지출</em>이라 결제 앞에서 망설이게 돼요.
+  그런데 「아이의 생각이 보인다」는 <b>부모 자신이 얻는 것</b>이에요. 사는 사람과 얻는 사람이 같아지는 순간
+  결제할 이유가 생겨요.</p>
+
+  <h3>② 경쟁 상대가 바뀐다</h3>
+  <p>「AI 동화책」이라고 말하는 순간 무료 도구와 <em>같은 칸</em>에 서요. 같은 결과물, 0원, 5분. 이길 수가 없어요.
+  그런데 파는 게 결과물이 아니라 <b>시간</b>이면 그 비교가 성립하지 않아요.
+  무료 도구는 <b>부모가</b> 프롬프트를 넣고 결과를 받아요 — <em>거기 아이가 없어요.</em></p>
+  <div class="note red"><span class="t">🔴 흔들릴 때 돌아올 한 문장</span><br>
+  <b>«누가 입력하는가».</b> 이 한 줄이 우리 자리를 정해요. 새 기능·새 콘텐츠·새 채널이
+  이 축을 흐리면 그건 우리 것이 아니에요.</div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">03</span><h2>부모의 문제 셋 — 무엇이 축인가</h2><span class="en">THE REAL PROBLEM</span></div>
+  <p>부모가 겪는 문제를 셋으로 쪼갤 수 있어요. 그런데 <b>같은 무게가 아니에요.</b></p>
+  <table>
+    <tr><th style="width:34%">문제</th><th style="width:34%">이미 있는 대체재</th><th>판정</th></tr>
+    <tr><td>① 오늘 뭐 하고 놀아주지<br><span style="color:var(--ink5);font-size:8.6pt">「오늘도 뭐 하고 놀아주지?」</span></td><td>유튜브 · 장난감 · 놀이터 — <b>무한대</b></td><td>진입로(훅)</td></tr>
+    <tr><td>② 아이한테 뭘 물어봐야 하지<br><span style="color:var(--ink5);font-size:8.6pt">「오늘 어린이집 어땠어?」 → 「몰라.」 끝.</span></td><td>육아서 · 질문카드</td><td>진입로(훅)</td></tr>
+    <tr class="hi"><td><b>③ 아이 생각을 알고 싶다</b><br><span style="color:var(--ink5);font-size:8.6pt">「너는 요즘 어떤 생각을 해?」 물어도 안 나와요.</span></td><td><b>없어요</b></td><td><b>축</b></td></tr>
+  </table>
+  <p>③만 대체재가 없고, ③만 <em>돈을 쓸 이유</em>가 돼요. ①②는 스크롤을 멈추는 데 쓰고,
+  <b>착지는 늘 ③으로</b> 데려와요.</p>
+  <div class="note">이야기 속에서는 나와요. 「친구가 혼자 울고 있어. 어떻게 할까?」 →
+  아이의 선택. 「무서운 숲에 들어갔어. 어떻게 할까?」 → 아이의 선택.
+  부모는 <b>질문을 준비할 필요가 없어요.</b> 선택이 알아서 이어지고, 그 선택이 아이를 보여줘요.</div>
+</section>
+
+<section class="pagebreak">
+  <div class="sec-h"><span class="no">04</span><h2>메시지 세 층</h2><span class="en">MESSAGE HOUSE</span></div>
+  <table>
+    <tr><th style="width:14%">층</th><th style="width:43%">문장</th><th>어디에 쓰나</th></tr>
+    <tr><td class="k">기능</td><td>아이가 직접 만들어요<br><span class="mark" style="color:var(--ink5);font-size:8.4pt">Kids make the story.</span></td><td>제품 설명 · 데모</td></tr>
+    <tr class="hi"><td class="k">정서</td><td><b>우리 아이가 이런 생각을 하고 있었네요</b><br><span class="mark" style="color:var(--ink5);font-size:8.4pt">Parents discover their little minds.</span></td><td>후기 · CTA · 광고 카피</td></tr>
+    <tr><td class="k">브랜드</td><td class="jua" style="font-size:11.5pt">아이 생각이 보이는 시간<br><span class="mark" style="color:var(--ink5);font-size:8.4pt;font-family:Quicksand">Every choice tells a little story.</span></td><td>간판 밖 다섯 자리 (§06)</td></tr>
+  </table>
+  <div class="note red"><span class="t">🔴 정서층이 제일 세요</span><br>
+  「아이가 만들어요」는 <em>기능</em>이라 남이 따라 해도 그만이에요. 그런데
+  <b>「이런 생각을 하고 있었네요」는 우리 걸 써봐야만 나오는 말</b>이에요.
+  후기·광고 카피는 전부 이 층에서 뽑아요.</div>
+  <p style="font-size:9.3pt;color:var(--ink7)">북극성 「동화를 읽는 아이에서, 동화를 만드는 아이로.」는 층이 아니라
+  <b>거부권</b>이에요 — 만들 이유가 아니라 <em>버릴 이유</em>. 간판에는 걸고, 본문·장면에는 넣지 않아요.</p>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">05</span><h2>화자와 목소리 — 누가 말하나</h2><span class="en">WHO SPEAKS</span></div>
+  <p>계정의 목소리는 <b>밀리(아이)</b>예요. 육아 계정 대부분은 부모 편에서 말하는데,
+  우리는 <em>아이 편에서</em> 말해요. 그 자체가 자리예요.</p>
+  <table>
+    <tr><th style="width:24%">글</th><th style="width:16%">화자</th><th>무엇을</th></tr>
+    <tr><td class="k">불러오는 글</td><td><b>밀리</b></td><td>아이 속마음. 나를 몰라도 이해되는 글</td></tr>
+    <tr class="hi"><td class="k">믿게 만드는 글</td><td><b>엄마</b></td><td>잘난 얘기 말고 <em>깨진 얘기</em> — 실패·자책·해보니 달랐던 것</td></tr>
+    <tr><td class="k">근거</td><td>이야기 선생님</td><td>연구 구간 전용</td></tr>
+  </table>
+  <div class="note red"><span class="t">🔴 알려진 비용, 그리고 그걸 메우는 법</span><br>
+  캐릭터를 화자로 두면 <b>「왜 만들었나」를 말할 사람이 없어져요.</b> 그래서 «믿게 만드는 글»을
+  <b>엄마</b>가 지고, <b>목소리는 사장님 육성</b>으로 가요 — 얼굴은 밀리인데 소리는 사람이에요.
+  계정에 «사람»이 생기는 자리가 거기예요.</div>
+  <table>
+    <tr><td class="k" style="width:24%">얼굴</td><td>밀리 · 엄마 · 아빠 · 이야기 선생님 — <b>고정 캐스트 그대로</b>.
+      🔴 <b>실제 아이 얼굴·목소리는 쓰지 않아요.</b> 「아이 개인정보를 안 씁니다」를 파는 브랜드가
+      계정에 아이 얼굴을 걸면 <em>브랜드가 자기를 반박해요.</em></td></tr>
+    <tr><td class="k">목소리</td><td><b>사장님 육성 — 전 화자</b>(밀리 포함). 화자 구분은 연기가 아니라
+      <em>화자별 피치 + 화면에 선 얼굴</em>이 져요. 연기로만 가르면 매 편 재현이 안 되고,
+      안 되면 편마다 다른 계정이 돼요.</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">06</span><h2>하나의 생태계 — 낱말이 이어져야 한 브랜드다</h2><span class="en">ONE ECOSYSTEM</span></div>
+  <div class="flow">
+    <div><span>INSTAGRAM</span>남의 아이 이야기로<br><b>읽는 법</b>을 배운다</div>
+    <div><span>LITTLE TALE</span>내 아이 이야기에서<br><b>직접 본다</b></div>
+    <div><span>BOOK</span>그날 본 것이<br><b>남는다</b></div>
+  </div>
+  <p>인스타는 광고 채널이 아니에요. <b>Little Tale의 철학을 먼저 경험하게 하는 채널</b>이에요.</p>
+  <div class="note red"><span class="t">🔴 여기가 이번에 고친 자리</span><br>
+  옛 문구는 「아이 말을 <b>부모 말로 통역해요</b>」였어요 — 주어가 우리고 부모는 받는 쪽이에요.
+  그런데 제품은 정반대로 <b>부모가 직접 발견</b>하고 우리는 자리만 만들어요.
+  인스타에서 「알려주는 계정」으로 믿게 만들어 놓고 제품에서 「직접 해보세요」가 되면
+  <em>한 브랜드로 안 읽혀요.</em><br><br>
+  👉 그래서 축은 <b>코치</b>예요. 판정 한 문장:
+  <em>이 편이 끝나고 부모가 다음에 «혼자» 할 수 있게 되는가.</em>
+  「그래서 이런 뜻이었어요」로 닫으면 통역이고, 「이럴 때 이걸 보면 돼요」로 닫으면 읽는 법이에요.</div>
+</section>
+
+<section class="pagebreak">
+  <div class="sec-h"><span class="no">07</span><h2>간판 여섯 칸</h2><span class="en">THE SHOPFRONT</span></div>
+  <p>들어온 사람이 프로필에 머무는 시간은 <b>3초</b>예요. 그 안에 네 가지가 순서대로 들어가야 해요 —
+  누구를 위한 곳인가 → 무엇을 얻나 → 왜 여기인가 → 지금 뭘 하면 되나.</p>
+
+  <h3>① 이름칸 — 검색에 걸리는 유일한 칸</h3>
+  <div class="bio">
+    <div class="name jua">리틀테일 · 아이 말 읽는 법</div>
+    <div class="handle">@littletale_official</div>
+  </div>
+  <p style="font-size:9.3pt">브랜드명만 덩그러니 두면 <em>아무도 우리 브랜드명을 몰라서</em> 검색에서 죽어요.
+  사람들은 <b>문제로 검색</b>하니까요. 그래서 «이름 + 무엇을 하는 곳인지» 예요.<br>
+  <b>한글로 써요</b> — 인스타 검색은 검색어와 «아이디 또는 이름칸»의 유사도를 보는데,
+  영문은 한국어 검색량이 없어서 이 칸의 기능이 죽어요. 영문 브랜드명 검색은 아이디가 이미 받고 있어요.</p>
+
+  <h3>② 소개글 네 줄 — 한 줄에 한 가지 일</h3>
+  <div class="bio">
+    <ol>
+      <li><i>1</i><em>「왜 그러는지 모르겠어」 싶은 4~8세 아이 부모</em><u>누구</u></li>
+      <li><i>2</i><em>아이 말 읽는 법을 알려드려요</em><u>무엇을 얻나</u></li>
+      <li><i>3</i><em>해외 아동발달 연구 1편씩, 매일 밤 한 편</em><u>왜 여기</u></li>
+      <li><i>4</i><em>내일 밤 편이 궁금하면 팔로우해 두세요</em><u>행동 하나</u></li>
+    </ol>
+  </div>
+  <p style="font-size:9.3pt">1줄은 직업이 아니라 <b>상태</b>로 써요 — 읽는 사람이 자기를 알아보게.
+  3줄의 숫자는 <em>팔로워·조회수가 아니에요</em>. 지금 그 숫자는 설득이 아니라 반증이거든요.
+  대신 <b>검증 가능한 숫자</b>를 써요 — 편마다 연구 1편은 기계가 지키는 사실이에요.
+  없는 실적은 짓지 않아요. 지금 상태를 그대로 쓰는 게 맞아요.</p>
+
+  <h3>③ 링크 — 하나만. 지금은 비운다</h3>
+  <p style="font-size:9.3pt">선택지가 늘면 사람은 <em>아무것도 안 골라요.</em> 제품이 아직 안 나왔으니
+  <b>비워둬요</b> — 아무 데나 걸어두는 것보다 나아요. 그래서 소개글 넷째 줄의 «행동 하나»가 팔로우예요.</p>
+
+  <h3>④ 하이라이트 — 세 개면 충분</h3>
+  <div class="cards">
+    <div class="card c1"><span class="n">01</span><b>여긴 뭐 하는 곳</b>「아이 말 읽는 법」이 뭔지 1편으로</div>
+    <div class="card c2"><span class="n">02</span><b>증거</b>연구 카드 모음 — 편마다 이미 만들고 있어요</div>
+    <div class="card c3"><span class="n">03</span><b>자주 묻는 질문</b>비워둬요. 받는 대로 채워요</div>
+  </div>
+  <p style="font-size:9.3pt">커버 디자인에 시간 쓰지 않아요. 그건 뒤 단계예요 — 순서가 틀리면 3일이 사라져요.</p>
+
+  <h3>⑤ 고정 게시물 세 칸 — 계정을 가게로 만드는 마지막 조립</h3>
+  <table>
+    <tr><th style="width:8%"></th><th style="width:30%">역할</th><th>지금</th></tr>
+    <tr><td class="k">1</td><td>낯선 사람을 부르는 글</td><td>«친구가 안 놀아준대» — 조회 N · 유일한 팔로우 다발</td></tr>
+    <tr class="hi"><td class="k">2</td><td><b>나를 믿게 만드는 글</b></td><td>🔴 <b>비움 — 재고에 없어요.</b> 엄마 화자 1편이 다음 제작 1순위</td></tr>
+    <tr><td class="k">3</td><td>상품을 사게 만드는 글</td><td>비움 — 제품 미출시</td></tr>
+  </table>
+  <p style="font-size:9.3pt">위에서 아래로 세 개를 훑으면 <b>「뭐 하는 곳인지 → 믿을 만한지 → 뭘 살 수 있는지」</b>가
+  순서대로 들어와요. 없는 걸 아무거나로 채우지 않아요 — 3초 테스트에서 그대로 드러나거든요.</p>
+
+  <h3>⑥ 브랜드 한 줄이 서는 자리 — 바이오가 아니다</h3>
+  <p style="font-size:9.3pt">「아이 생각이 보이는 시간」은 소개글 네 줄의 <em>어느 역할도 아니에요.</em>
+  넣으면 한 줄이 일을 잃어요. 그래서 자리를 따로 줘요 —
+  <b>핀 커버 · 하이라이트 커버 · 외부 소개와 협업 문의 · 광고 착지 · 제품 랜딩.</b></p>
+
+  <div class="note red"><span class="t">🔴 끝났는지 확인하는 법 — 체크리스트 말고 이것 하나</span><br>
+  친구에게 프로필을 <b>3초만</b> 보여주고 물어요. <em>「나 뭐 하는 사람 같아? 누구한테 도움 되는 계정 같아?」</em><br>
+  3초 안에 못 맞히면 안 끝난 거예요. 어느 칸이 흐린지 물어서 <b>그 칸만</b> 고쳐요.
+  이 테스트를 통과할 때까지는 편을 더 올려도 소용없어요 — 간판이 안 보이는데 전단지를 더 뿌리는 셈이에요.</div>
+</section>
+
+<section class="pagebreak">
+  <div class="sec-h"><span class="no">08</span><h2>세 가지 글 — 지금 우리 진단</h2><span class="en">DIAGNOSIS</span></div>
+  <p>계정을 «가게»로 만들려면 세 가지 글이 다 필요해요. 우리 계정을 그 자로 재보면 이래요.</p>
+  <table>
+    <tr><th style="width:26%">글</th><th style="width:14%">화자</th><th style="width:14%">우리</th><th>무엇이 빠졌나</th></tr>
+    <tr><td>불러오는 글</td><td>밀리</td><td><b>9편</b></td><td>—</td></tr>
+    <tr class="hi"><td><b>믿게 만드는 글</b></td><td>엄마</td><td>🔴 <b>0편</b></td><td>왜 이걸 만들게 됐는지. 깨진 얘기</td></tr>
+    <tr><td>사게 만드는 글</td><td>밀리</td><td>🔴 0편</td><td>제품 미출시 — 나오면 이 칸부터</td></tr>
+  </table>
+  <div class="note red"><span class="t">🔴 조회 N에 팔로우 N인 이유가 여기일 수 있어요</span><br>
+  정보는 봤는데 <b>누가 말하는지를 몰라요.</b> 정보 계정은 «저장»을 받고,
+  사람이 있는 계정이 «팔로우»를 받아요.<br>
+  👉 <b>다음 제작 1순위 = 엄마 화자의 «믿게 만드는 편» 1편.</b> 그게 핀 2칸도 같이 채워요.</div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">09</span><h2>채널별 적용</h2><span class="en">CHANNELS</span></div>
+  <p><b>고정</b> — 본질 · 카테고리 축 · 3층 문장 · 화자 규약 · 색과 글꼴 · 해요체.
+  아래는 <b>변하는 것만</b> 적어요.</p>
+  <table>
+    <tr><th style="width:16%"></th><th style="width:29%">인스타그램 (정본)</th><th style="width:27%">스레드</th><th>유료 광고</th></tr>
+    <tr><td class="k">상태</td><td>운영 중</td><td>계획</td><td>⏸ 집행 전 (예산 0이 전제)</td></tr>
+    <tr><td class="k">형태</td><td>릴스 + 간판 6칸</td><td>텍스트 훅 1~3줄 + 되묻기</td><td>규격만</td></tr>
+    <tr><td class="k">화자</td><td>밀리 기본 · 엄마(믿게)</td><td><b>엄마</b>가 기본 — 대화판이라 아이 1인칭이 겉돌아요</td><td>정서층 문장</td></tr>
+    <tr><td class="k">착지</td><td>읽는 법 한 줄</td><td>질문 (대화를 연다)</td><td>「아이 생각이 보이는 시간」</td></tr>
+  </table>
+  <div class="note"><b>광고를 켜는 날 지킬 것 셋</b> — 급할 때 정하면 톤이 깨지니까 지금 적어둬요.<br>
+  ① 본문에 제품을 넣지 않아요 — <em>광고 소재도 콘텐츠예요.</em>
+  ② 가격·할인 금지.
+  ③ <b>이미 오가닉으로 이긴 편만</b> 태워요 — 계측이 없으니 새 소재는 실패해도 원인을 못 읽어요.</div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">10</span><h2>안 하는 것</h2><span class="en">NEVER</span></div>
+  <ol>
+    <li><b>AI를 앞에 세우지 않아요.</b> 이름칸·소개글·훅·광고 첫 문장에 «AI·인공지능»이 없어요.
+      부모가 사는 건 기술이 아니라 <em>아이가 만든 이야기</em>고, AI를 걸면 경쟁 상대가
+      「다른 AI 서비스 전부」로 넓어져요. 숨기는 게 아니라 <b>간판에 안 거는 것</b>이에요.</li>
+    <li><b>실제 아이 얼굴·목소리·개인정보를 쓰지 않아요.</b> 정책이 아니라 법적 근거예요.</li>
+    <li><b>간판에 가격·할인이 없어요.</b></li>
+    <li><b>브랜드 한 줄과 북극성을 본문 자막에 넣지 않아요.</b> 간판에 걸고 본문엔 안 써요.</li>
+    <li><b>없는 실적을 짓지 않아요.</b> 숫자가 없으면 «지금 하는 중»을 그대로 써요.</li>
+    <li><b>빈 칸을 아무거나로 채우지 않아요.</b> 핀 2·3칸, 링크, 하이라이트 3번.</li>
+    <li><b>저장·공유를 구걸하지 않아요.</b> 그건 문구가 아니라 콘텐츠가 만들어요.</li>
+    <li><b>하이라이트 커버 디자인에 시간 쓰지 않아요.</b> 순서가 틀리면 3일이 사라져요.</li>
+  </ol>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">11</span><h2>이 정의가 틀렸다면</h2><span class="en">HOW WE'D KNOW</span></div>
+  <p>확정한 것 중 <b>아직 실측으로 검증 안 된 게 둘</b>이에요. 숨기지 않고 판정 방법을 같이 적어둬요.</p>
+  <table>
+    <tr><th style="width:26%">가설</th><th style="width:37%">가장 유력한 실패 시나리오</th><th>어떻게 판정하나</th></tr>
+    <tr><td><b>축 = 읽는 법</b><br>(통역이 아니라 코치)</td><td>상위 4편은 <em>통역 문형</em>으로 이겼어요. 착지만 바꾸는 건데 그것도 가설이에요</td><td>«읽는 법» 착지 편 3편의 공유/좋아요 비를 통역 착지 편 평균과 비교</td></tr>
+    <tr><td><b>목소리 = 사장님 육성</b><br>(밀리 포함 전 화자)</td><td>어른 목소리가 밀리 얼굴에서 나오면 「아이의 속마음」이 <em>「어른의 해석」</em>으로 들릴 수 있어요</td><td>육성 3편의 공유/좋아요 비 비교. 낮으면 <b>밀리만</b> 되돌려요 (부분 되돌리기가 공짜)</td></tr>
+  </table>
+  <div class="note">되돌리기 비용을 미리 낮춰뒀어요 — 옛 음성 경로를 안 지웠고, 화자별로도 되돌아가요.
+  <b>싸게 뒤집을 수 있는 결정만 빨리 해요.</b></div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">12</span><h2>지금 상태 · 다음 세 가지</h2><span class="en">WHERE WE ARE</span></div>
+  <div class="cards">
+    <div class="card c4"><span class="n">POSTED</span><b>9편</b>조회 N · 팔로우 N<br>상위 4편이 한 프레임</div>
+    <div class="card c1"><span class="n">SHOPFRONT</span><b>문안 확정</b>옮겨 적기만 남았어요<br>(5분)</div>
+    <div class="card c2"><span class="n">NEXT</span><b>믿게 만드는 편</b>엄마 화자 1편<br>제작 1순위</div>
+  </div>
+  <table>
+    <tr><td class="k" style="width:16%">간판</td><td>이름칸 · 소개글 4줄 · 핀 1칸을 인스타 앱에 옮겨 적기 &nbsp;<span style="color:var(--ink5)">(5분)</span></td></tr>
+    <tr><td class="k">캡션</td><td>예약된 편의 둘째 줄을 「아이 말 읽는 법을 알려드려요」로 교체 &nbsp;<span style="color:var(--ink5)">(편당 10초)</span></td></tr>
+    <tr><td class="k">목소리</td><td>편마다 대본을 뽑아 읽고 파일로 저장 &nbsp;<span style="color:var(--ink5)">(편당 1~2분)</span></td></tr>
+  </table>
+  <footer>
+    <b>이 문서는 파생본이에요 — 권위는 레포에 있어요.</b><br>
+    브랜드 정의 <span class="mark">docs/POSITIONING.md</span> ·
+    결정 <span class="mark">ADR-0156</span>(자리·간판) <span class="mark">ADR-0157</span>(축·화자·라인)
+    <span class="mark">ADR-0158</span>(육성 더빙) ·
+    문안 실물 <span class="mark">brand/profile.json</span> ·
+    기계 <span class="mark">scripts/check-profile.py</span><br>
+    어긋나면 <b>레포가 맞아요.</b> 이 PDF는 2026-09-01 판이에요.
+  </footer>
+</section>
+
+</body></html>

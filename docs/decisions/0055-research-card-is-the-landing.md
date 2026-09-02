@@ -1,5 +1,5 @@
 ---
-adr: 0047
+adr: 0055
 status: accepted
 date: 2026-08-24
 topic: reel
@@ -33,7 +33,7 @@ superseded-by:
 정지 카드가 둘이라 꼬리가 5초 예산(`TAIL_STILL_MAX`)을 다 쓴다.
 
 곁 근거: 화면 밖 텍스트의 투표 골격은 이미 폐지됐다
-([ADR-0038](0038-first-comment-is-confession-not-ballot.md) — 첫 댓글은 투표가 아니라 고백).
+([ADR-0154](0154-first-comment-is-confession-not-ballot.md) — 첫 댓글은 투표가 아니라 고백).
 화면 안팎에서 같은 장치가 서로 다른 방향으로 살아 있던 상태였다.
 
 ## Decision
@@ -81,7 +81,7 @@ superseded-by:
 - **드라마도 연구 근거가 있어야 편이 성립한다.** ADR-0046 이 «있으면 좋다»였다면 이건
   «없으면 꼬리가 없다»다. 근거가 없으면 편을 버리는 게 아니라 **주제를 바꾼다**(ADR-0046 §4).
 - **댓글을 부르는 장치가 화면에서 사라진다.** 남는 건 캡션(`meta.ask`)과 첫 댓글뿐이다
-  ([ADR-0026](0026-offscreen-text-as-poll.md) · [ADR-0038](0038-first-comment-is-confession-not-ballot.md)).
+  ([ADR-0026](0026-offscreen-text-as-poll.md) · [ADR-0154](0154-first-comment-is-confession-not-ballot.md)).
   🔴 이게 이 결정의 진짜 비용이다 — 댓글률이 떨어지면 여기를 먼저 본다.
 - `S59`(열린 착지 의무)가 사흘 만에 뒤집힌다. 기계로 승격한 규칙이라 뗄 때도 기계에서 뗀다.
 

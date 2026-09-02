@@ -38,16 +38,27 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #    «중요한 것이 띠 자리(y399)에 안 들어온다»가 산수로 성립하게 둔다.
 #    🔴 `check-render.py` TTL_BAND_BOTTOM 과 **계약 관계**다 — 한쪽만 고치면 그림이
 #    게이트를 못 넘거나(띠만 키움), 게이트가 헛돈다(창만 내림).
+# 🔴 **24% → 28.2%** (2026-09-01 사용자 확정 ⓑ · [ADR-0153] · 띠 아랫변 **481px** 확정).
+#    위 문단들은 «띠 399» 위의 산수다. 실측은 481 이었고(CSS 기본 23.7cqw × 10.8 + 225
+#    = 480.96), 그 위에서 정수리 24%(y460)는 띠 **안쪽 21px** 이다 — 지시대로 그리면
+#    머리가 깎이고 R11-13 이 반려한다. 여유 60px 를 되찾은 값이 **28.2%(y541)** 다.
+#    띠가 내려온 만큼 창도 같이 내린다(ADR-0153 이 이 규칙의 주인이다).
+# 🔴 **아래 두 상수가 그 계약의 «한 자리»다.** 프롬프트 문단은 숫자를 손으로 적지 않고
+#    이 둘을 끼워 넣는다 — 같은 지시의 사본이 셋(FRAME · PROP_FRAME · LIST_PANEL_WIDE)이라
+#    손으로 적으면 이번에 푼 드리프트가 그대로 재발한다.
+TTL_BAND_PCT = "25"     # 띠가 실제로 덮는 구간 y0~481 (=25.1%) — check-render.py TTL_BAND_BOTTOM
+HEAD_TOP_PCT = "28.2"   # 정수리 하한 y541 = 띠 481 + 여유 60px — R11-13 의 그림 쪽 짝
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
 · Milli's head is LARGE: head width is about {hw} of the picture width.
-· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+· 🔴 THE TOP {HEADTOP}% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
   room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
   Anything drawn inside that strip is destroyed later — a head that reaches into it comes
   out with the top sliced off. Leave it as bare background.
-· Because of that strip, the top of her hair starts BELOW it, at about the 27% height line.
+· Because of that strip, the top of her hair starts at its lower edge — about the {HEADTOP}%
+  height line — and never above it.
 · 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
@@ -68,7 +79,8 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
-  If you are tempted to write a label, draw the thing instead."""
+  If you are tempted to write a label, draw the thing instead.""".replace(
+    "{HEADTOP}", HEAD_TOP_PCT)
 
 # 🔴 **한 자리만 글자를 허용한다 — 펼친 그림책 안** (2026-08-26 사용자 「글 읽는 장면할 때
 #    한국어로 실제 동화책 한 줄과 그림이 있도록 진짜 책처럼 보이게 해」).
@@ -148,7 +160,7 @@ you are drawing the wrong shot.
 FRAMING BY NUMBERS (follow exactly):
 · The {prop} stands UPRIGHT in the middle of the picture and is LARGE: its body fills about
   40-55% of the picture height.
-· 🔴 THE TOP 25% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
+· 🔴 THE TOP {HEADTOP}% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, shelf face or open
   room. NOTHING enters that strip. Anything drawn inside it is destroyed later.
 · The object's face (eyes and mouth) sits between the 32% and 60% height lines.
 · The bottom 25% of the frame holds no face — fill it with the surface it stands on and the
@@ -171,7 +183,8 @@ FRAMING BY NUMBERS (follow exactly):
   behind the features, delete it and paint the features straight onto the body.
 · TWO SHORT ARMS in the same flat drawn style come out of the body's sides. No legs.
 · 🔴 That contrast — photoreal body, drawn face — IS the look. A fully cartoon object is
-  wrong, and a photoreal object with a photoreal face is wrong."""
+  wrong, and a photoreal object with a photoreal face is wrong.""".replace(
+    "{HEADTOP}", HEAD_TOP_PCT)
 
 # 🔴 **의상 잠금** (2026-08-26 · 같은 편에서 **세 번** 났다).
 #    실측: 밀리가 «분홍 티 + 청바지»(1차) → «노란 원피스»(2차) → «흰 티 + 청 멜빵바지»(3차)로
@@ -235,14 +248,20 @@ LIST_PANEL = """· 🔴 HEAD HIGH (F3 only) — THE SINGLE HARD RULE: {POS} whol
 #    (실측 2026-08-26: 호명 컷 3개가 크라운 230~249 로 띠 안에 들어갔다).
 #    그래서 호명 컷에는 **두 경계를 같이** 말한다 — 위(띠)와 아래(판) 사이 좁은 띠 안에
 #    머리가 통째로 들어와야 하고, 그러려면 크기를 줄이는 수밖에 없다.
+# 🔴 **두 경계도 481 로 다시 잰다** (2026-09-01 · ADR-0153). 옛 값(띠 21% · 정수리 23%)은
+#    띠 399 시절 산수라, 481 위에서는 정수리 23%(y442)가 **띠 안쪽 39px** 이다 — 이 문단만
+#    남겨 두면 호명 컷은 그리는 족족 R11-13 에 걸린다. 두 값을 위 상수에서 끼워 넣는다.
+#    🔴 대가를 적어 둔다: 머리가 들어갈 띠가 y442~710(268px)에서 **y541~710(169px)** 로
+#    좁아졌다 — 호명 컷의 머리는 더 작아져야 한다(그게 이 문단이 원래 시키던 방향이다).
 LIST_PANEL_WIDE = """· 🔴 HER HEAD FITS BETWEEN TWO BARS (F3 list cut) — THE SINGLE HARD RULE.
-  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top 21%,
+  Two opaque bars are printed over this picture afterwards: a TITLE BAR covering the top {BANDPCT}%,
   and a LIST PANEL covering the middle from the 38% line downward.
   {POS} ENTIRE head — the top of the hair AND the chin — must fit in the narrow strip BETWEEN
-  them: the hair starts below the 23% height line and the chin ends above the 37% height line.
+  them: the hair starts below the {HEADTOP}% height line and the chin ends above the 37% height line.
   That strip is short, so the head must be SMALL — stand {OBJ} FURTHER BACK in the room and
   show the whole figure. Do NOT bring the camera closer, and do NOT enlarge the head.
-  The body below the chin may be hidden by the panel; the face may not."""
+  The body below the chin may be hidden by the panel; the face may not.""".replace(
+    "{BANDPCT}", TTL_BAND_PCT).replace("{HEADTOP}", HEAD_TOP_PCT)
 
 # 🔴 시작 그림이 **전부 2D 로 나왔다** (2026-08-24 실측 · 8/8). 끝 그림은 3D 인데
 #    시작만 2D 였고, 원인이 이 문장의 「same style」이다 — 참조를 가리키긴 하는데
@@ -260,7 +279,43 @@ separate these two frames, so nobody can have changed clothes.
 
 {stage}
 THE ONLY DIFFERENCE: {diff}
-Nothing else changes — same pose, same shoulders, same background, same framing."""
+{hold}"""
+
+# 🔴 **꼬리 한 줄이 위의 지시를 덮고 있었다** (2026-09-01 실측 · 2026-08-27 진단의 재발).
+#    옛 `SAME` 은 마지막 줄이 무조건 「same pose, same shoulders」였다. 그런데 바로 위
+#    `{diff}` 는 `_undo`(=`cuts[].motion`)가 있으면 「POSITIONS must visibly differ」라고
+#    말한다 — **한 문단 안에서 앞줄이 «자세를 되감아라», 뒷줄이 «같은 자세»** 였고
+#    모델은 마지막 줄을 따랐다.
+#    👉 이게 1229행 주석(2026-08-27 「여섯 쌍 중 넷이 눈으로 구분이 안 됐다」)이
+#       **고쳐졌다고 적힌 뒤에도 안 고쳐진 이유**다. 지시는 심었는데 그 지시를 취소하는
+#       줄을 안 지웠다. 터지지 않고 조용히 틀린 자리다 (CLAUDE.md §9).
+#    🔴 값이 얼마인가: 시작·끝이 쌍둥이면 Kling 은 보간할 게 없다. 실측
+#       (`data/trends/2026-09-01-motion-measured.md`) — 같은 그림으로 켄번즈가 0.35 인데
+#       Kling 클립이 **0.07** 이었다. 컷당 7.5크레딧을 «안 움직이는 5초»에 쓰고 있었다.
+#    강제는 `scene-prompt.test.sh` 가 한다 — `motion` 이 있는 컷의 시작 프롬프트에
+#    「same pose」가 있으면 실패다.
+HOLD_STILL = ("Nothing else changes — same pose, same shoulders, same background, "
+              "same framing.")
+# 🔴 **되감기는 «대본이 이름을 부른 사람»에게만 건다** (2026-09-02 실측 · K78).
+#    초판은 「the bodies(복수)를 되감아라 · **Their** POSITIONS must visibly differ」라 프레임의
+#    **모든 인물**에게 걸렸다. 그런데 `cuts[].motion` 은 대개 한 사람만 말한다.
+#    실측: 미워 컷3 의 motion 은 「**밀리가** 한 걸음 크게 내딛는다」인데, 시작 그림에서 모델이
+#    **엄마의 고개까지 되감아** 「원래는 돌아보고 있었다」를 지어냈다. 끝 그림은 엄마가 등을
+#    보이므로 클립으로 구우면 **「엄마가 아이를 보다가 외면한다」**가 된다 — 바로 다음 컷이
+#    「엄마가 고개를 돌렸어」인데 그 사건이 **거꾸로, 미리** 일어나는 것이다.
+#    🔴 파일럿 1(깜깜한방)에서는 안 드러났다: 컷마다 인물이 하나였거나 둘 다 움직였다.
+#    K73(너무 닮음)·K75(너무 다름)에 이은 **세 번째 축**이다 — «누가» 달라야 하는가.
+HOLD_MOVED = ("Nothing else changes — same room, same camera distance, same head size, "
+              "same background, same lighting, same clothes.\n"
+              "\U0001F534 The POSE is the one thing that DOES change. This is the instant "
+              "before the action, so arrange the body differently from the reference — "
+              "shoulders, arms, lean and head angle all sit where they were BEFORE the "
+              "movement. Do not copy the reference pose.\n"
+              "\U0001F534 ONLY the person the director's note names has moved. Everyone else in "
+              "the frame keeps EXACTLY the pose, head angle, facing and gaze of the reference — "
+              "if the note does not name them, they did not move, so do not turn them, do not "
+              "make them look somewhere else, and do not invent an earlier position for them. "
+              "Someone shown from behind in the reference is shown from behind here too.")
 
 # 🔴 **시작 그림의 «무대»** (2026-08-31 · ADR-0145). 여태 시작 프롬프트에는 장면이 한 줄도
 #    없었다(실측 123/123). 그래서 CAST·FRAME 의 **무조건문**(「어른은 앞쪽 조각으로 넣어라」·
@@ -525,6 +580,21 @@ def lighting_block(d, cut=None):
     if g:
         out += (f"COLOUR GRADE for THIS cut only (the light source above does not move — "
                 f"only its warmth, brightness and saturation): {g}\n")
+        # 🔴 **그레이드는 상대값이다 — 절대 밝기가 아니다** (2026-09-01 실측 · K74).
+        #    표의 문장이 「light beginning to return」·「flat even light」처럼 **절대 밝기**로
+        #    쓰여 있어서, 무대 자체가 어두운 편(밤에 불 끈 방)에서 광원을 이겨 버렸다.
+        #    실측: 깜깜한방 컷0(궁금·그레이드 없음)만 밤이고 컷1·2·3·7 이 전부 대낮처럼
+        #    나왔다 — 컷2(전개=「flat even light」)가 제일 밝았다. **감정 곡선이 밤을
+        #    낮으로 만들었다.** 게이트는 아무것도 안 잡는다(색은 아무도 안 잰다).
+        #    👉 표를 다시 쓰지 않고 **종속 한 줄**을 붙인다 — 표는 ADR-0129 의 권위고,
+        #       고쳐야 할 것은 「무엇에 대한 상대인가」가 안 적힌 것이다.
+        out += ("🔴 That grade is a RELATIVE shift inside the episode's own light, never an "
+                "absolute brightness. It may not add or imply a light source that the LIGHT "
+                "SOURCE line does not name, may not raise the room above the brightness that "
+                "line allows, and may never turn night into day or a dark room into a lit one. "
+                "If the light source says the ceiling light is off, the room stays dark in "
+                "THIS cut too — the grade only tilts the warmth and saturation of that "
+                "darkness.\n")
     return out
 
 
@@ -581,9 +651,17 @@ SPACE_BLOCK = (
 
 DEPTH_BLOCK = (
     "DEPTH — build the frame in three layers so it does not read flat:\n"
-    "· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn "
-    "slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover "
-    "any face.\n"
+    # 🔴 **예시를 지웠다** (2026-09-01 실측 · K74). 옛 문장이 「a shelf corner, a cart rail,
+    #    a doorframe」였다 — «카트 난간»은 마트 편 소품인데 이 블록이 **전 편에** 붙는다.
+    #    실측: 밤 아이 방 편(깜깜한방 컷2)에 **병원 침대식 금속 난간 두 개**가 화면 아래
+    #    25%를 가로질러 나왔다. 자막이 앉는 자리다. 「It must not cover any face」만 있고
+    #    «자막 자리»는 아무도 안 지켰다.
+    #    👉 예시 대신 **그 편의 무대에서 고르라**고 말한다. 프롬프트의 예시는 지시보다
+    #       세다 — 모델은 고르라는 말보다 예로 든 물건을 그린다.
+    "· FOREGROUND: something of THIS room closest to us, cropped by the frame edge and drawn "
+    "slightly softer and darker. 🔴 Choose it from the furniture the SCENE and CONTINUITY lines "
+    "actually name for this place — never invent a fixture that this room would not have. "
+    "It must not cover any face, and it must stay out of the bottom 30% of the frame.\n"
     "· \U0001F534 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the "
     "picture. If a person stands in the foreground, that is their only appearance — do not also "
     "place them in the midground, and never draw a second, darker copy of someone to fill the "
@@ -734,6 +812,85 @@ def cast_here(cut, who=None):
     return [n for n in who if n == "밀리" or n in _text] or ["밀리"]
 
 
+# 🔴 **«화면에 있나»와 «얼굴이 보이나»는 다른 질문이다** (2026-08-31 · ADR-0149).
+#    장면은 사람을 «프레임에 두되 얼굴은 빼는» 구도를 일부러 짠다 — 벽 저쪽 문틈으로 들어온
+#    다리와 그림자, 앞쪽에 걸친 어깨 하나, 카메라 위로 나간 머리. 그런 컷에서 그 사람은
+#    `cast_here` 명단에 **남아야 한다**(다리가 그림의 요점이다). 빼면 프롬프트가 바로
+#    「MILLI IS THE ONLY PERSON … no hand, arm, shoulder, knee or lap belonging to anyone
+#    else」로 그 다리를 금지한다. 사라져야 하는 것은 **얼굴 주문**뿐이다.
+#    🔴 실측(`output/drafts/2026-08-29-부부싸움` 컷4): 장면이 「카메라가 카펫 바닥에 있어서 …
+#    두 사람의 얼굴과 몸통은 그보다 위, 벽 저쪽에 있다」라고 쓰는데 같은 브리프가
+#    「🔴 FACES — Draw EVERY face on this list … · the MOTHER: 말문이 막힌 얼굴」을 주문했다.
+#    모델은 그 모순을 **얼굴을 그리는 쪽으로** 풀었다 — 두 롤 다 어른이 아이 방 안에 섰다.
+#    `cuts[].face` 를 지워도 안 없어진다. 저 줄은 파생이라 다시 생긴다.
+#
+#    🔴 `clip-prompt.py` 의 판정을 그대로 옮기지 않았다. 거기는 「장면에 «얼굴»과
+#    («없다»|«밖이다»)가 같이 있나」인데 ① **컷 단위**라 누구의 얼굴인지 못 가르고
+#    ② 부부싸움 컷4 에서는 「말풍선·글자는 화면에 없다」때문에 **우연히** 맞는다.
+#    그림 프롬프트는 사람마다 줄이 따로 나가므로 판정도 사람마다 해야 한다.
+_FACE_OFF_RE = re.compile(
+    r"(?:얼굴|머리)[^.\n]{0,30}?"
+    r"(?:보이지 않|안 보인|프레임 밖|화면 밖|밖으로 나|밖이다|벽 저쪽|너머에 있)")
+# 사람이 통째로 프레임 밖 — 「밀리는 프레임 밖이다」. **서술어(«밖이-»)까지** 봐야 한다:
+# 「화면 밖 엄마 쪽을 본다」·「놀란 눈이 프레임 밖 아래를 향한다」는 시선이지 부재가 아니다.
+_GONE_RE = r"[는은이가]?[^.\n]{0,10}?(?:프레임|화면)\s*밖이"
+# 얼굴이 «보인다»고 말하는 낱말. 이름을 안 부른 부재 문장을 누구에게 물릴지 가를 때만 쓴다.
+# «입»·«머리»는 뺐다 — 「잠옷을 입고」·「곱슬머리」가 의상 서명에 늘 있어서 전부 걸린다.
+_FACE_SEEN = ("얼굴", "표정", "시선", "눈", "고개", "눈썹", "입술", "뺨", "턱")
+
+
+def face_here(cut, who):
+    """이 컷에서 **얼굴이 보이는** 배우 — `cast_here` 의 짝이다 (ADR-0149).
+
+    🔴 ADR-0145 가 「이 컷 화면에 누가 있나」를 네 자리에서 모아 `cast_here` 로 만들었다.
+      이건 **다섯 번째 자리**고 질문이 다르다 — 「누구의 얼굴이 보이나」. 그래서 함수를
+      나눈다: 명단(CAST·ROSTER)은 `cast_here`, 표정표(FACES·EARLIER face·클립 전환)는 여기.
+
+    판정은 **장면 글**이 한다(`cast_here` 와 같은 정본):
+      ① 「…얼굴/머리 … 보이지 않는다 / 프레임 밖이다 / 벽 저쪽에 있다」 — 그 **문장이 부른
+         이름**이 얼굴을 잃는다. 「엄마의 어깨와 팔 한쪽만 걸쳐 들어와 있다 — 얼굴은 보이지
+         않는다」처럼 한 문장 안에 주인과 부재가 같이 있는 게 이 대본들의 표준 표기다.
+      ② 「밀리는 프레임 밖이다」 — 사람이 통째로 밖이면 얼굴도 밖이다.
+      ③ 이름을 안 부른 부재 문장(「**두 사람의** 얼굴과 몸통은 벽 저쪽에 있다」)은
+         **얼굴이 따로 그려진 사람만 빼고** 이 컷 전원에게 문다. 부부싸움 컷4 에서
+         밀리는 「오른쪽을 향한 옆얼굴이고 두 눈은 문틈 안쪽을 향해」로 살고,
+         엄마·아빠는 다리·신발·바짓단으로만 적혀 있어 떨어진다.
+    """
+    text = str(cut.get("scene", "")) + " " + str(cut.get("motion", ""))
+    sents = [s for s in re.split(r"[.\n]", text) if s.strip()]
+    hidden, floating = set(), False
+    for s in sents:
+        if not _FACE_OFF_RE.search(s):
+            continue
+        named = [n for n in who if n in s]
+        if named:
+            hidden.update(named)
+        else:
+            floating = True
+    for n in who:
+        if re.search(re.escape(n) + _GONE_RE, text):
+            hidden.add(n)
+    if floating:
+        for n in who:
+            if any(n in s and not _FACE_OFF_RE.search(s)
+                   and any(w in s for w in _FACE_SEEN) for s in sents):
+                continue
+            hidden.add(n)
+    return [n for n in who if n not in hidden]
+
+
+# 🔴 **없앤 자리에 «없다»를 적는다** (ADR-0149 · ADR-0145 ③ 과 같은 논지).
+#    표정 줄만 지우면 프롬프트는 그 얼굴에 대해 **침묵**하는데, 바로 위 명단(ROSTER)은
+#    그 사람이 그림 안에 있다고 말하고 FRAME 은 어른을 앞쪽 조각으로 그리라고 말한다 —
+#    침묵은 «얼굴을 그려도 된다»로 읽힌다. 그래서 부재를 양수로 적는다.
+FACE_OFF = ("· \U0001F534 {names}: THE FACE IS OUT OF FRAME in this shot — the SCENE line puts "
+            "the head where this camera cannot see it. Draw NO face and NO head for them: not "
+            "small, not blurred, not grazing the edge — and never widen, pull back or tilt the "
+            "camera to fit one in. Only the part the SCENE actually names (a leg, a foot, a "
+            "hand, a shoulder, a shadow) is drawn, and it still has to read as a real person "
+            "standing there.\n")
+
+
 def cast_block(d, cut, who=None):
     """이 컷에 나오는 배우의 서명만 붙인다.
 
@@ -807,6 +964,8 @@ def build(folder, only=None):
         _shot = str(c.get("shot") or "").strip()
         close = "클로즈업" in str(c.get("scene", ""))
         # 🔴 **호명 컷은 인물을 멀리 세운다** (2026-08-26 사용자 확정 · 띠 399 후속).
+        #    🔴 지금 띠 아랫변은 **481** 이라 그 사이가 341px → **259px** 로 더 좁다
+        #    (2026-09-01 · ADR-0153). 아래 판정은 그대로 참이고, 더 세게 참이 됐다.
         #    띠 아랫변 399 와 리스트 판 윗변 740 사이가 341px 뿐인데 머리 폭 30~45% 면
         #    얼굴 세로가 450~550px 이라 **어느 쪽이든 반드시 걸린다** — 위로 올리면 띠가
         #    정수리를 깎고(R11-13) 아래로 내리면 판이 입을 덮는다(R11-9). 실측: 거짓말 편
@@ -885,7 +1044,17 @@ def build(folder, only=None):
         #    허락하는» 유령 어른이 남았다 — 부부싸움 편 시작 그림 7장 중 5장(여럿은 화면
         #    끝에 잘린 채). 두 자리가 **같은 명단**(`cast_here`)을 봐야 한다.
         _derived = vd.faces(vmap, d, c) or {}
-        _adults = [w for w in cast_here(c, list(_derived)) if w != "밀리"]
+        _here = cast_here(c, list(_derived))
+        _adults = [w for w in _here if w != "밀리"]
+        # 🔴 **«있다»와 «얼굴이 보인다»를 여기서 가른다** (2026-08-31 · ADR-0149 · 위 `face_here`).
+        #    명단(`_here`)은 그대로 두고 얼굴만 뗀다 — 벽 저쪽 다리·앞쪽 어깨는 그림의 요점이라
+        #    사람은 남아야 하고, 그 얼굴만 프롬프트에서 사라져야 한다.
+        _seen = face_here(c, _here)
+        # 🔴 **얼굴이 하나도 안 남으면 아무것도 안 한다.** 표정표가 비면 「이 컷의 요점은
+        #    얼굴이다」가 빈 목록을 들고 나가고, 그 자리의 정본은 `cuts[].shot: "insert"`
+        #    (「NO FACES IN THIS SHOT」)다 — ADR-0080. 판정을 **한 줄에서** 끄므로
+        #    아래 셋(표정표 거르기 · FACE_OFF · 어른 꼬리)이 같이 꺼진다. 갈리면 그게 병이다.
+        _hidden = [w for w in _here if w not in _seen] if _seen else []
         if _frame_subject == "child" and not _adults:
             frame += (
                 "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
@@ -900,7 +1069,12 @@ def build(folder, only=None):
                 "slightly softer and darker than Milli. That fragment IS allowed to be cropped by the "
                 "edge: it is deliberate framing, not a slicing error. Never draw the adult's whole "
                 "body competing with Milli for width, and never place the adult's face as the large "
-                "one. If the scene needs the adult's face, show it small and further back.")
+                "one."
+                # 🔴 얼굴이 프레임 밖인 어른뿐이면 이 꼬리를 **떼고 나간다** (ADR-0149).
+                #    「필요하면 작게 보여줘라」는 「얼굴을 넣어도 된다」로 읽힌다 — 아래
+                #    FACE_OFF 와 정면으로 싸운다. 모순은 «한 쪽만 내보낸다»(ADR-0145 ④).
+                + (" If the scene needs the adult's face, show it small and further back."
+                   if [w for w in _adults if w not in _hidden] else ""))
         elif speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
             # 🔴 2026-08-25 — 여기가 «엄마»로 박혀 있었다. `meta.casting` 을 안 읽어서
             #    아빠 편(`2026-08-25-울컥하는순간`)이 «The MOTHER is the subject» 를 받았다.
@@ -924,6 +1098,14 @@ def build(folder, only=None):
                 "If both people cannot fit at this size, keep " + _WHO + " at this size and let "
                 "MILLI be the smaller one — never solve it by cutting " + _WHO + " at a side edge "
                 "or by pulling the camera back.")
+        # 🔴 **얼굴이 없는 자리를 «없다»로 적는다** (2026-08-31 · ADR-0149).
+        #    프레임 블록에 둔다 — 이건 연기가 아니라 **프레이밍 사실**이고, 여기 두면
+        #    끝·시작 두 브리프가 `frame` 을 같이 쓰므로 한 번 쓰고 둘 다 잠근다.
+        #    · 인서트 컷은 이미 「NO FACES IN THIS SHOT」을 받는다 — 두 번 말하지 않는다.
+        #    · 얼굴이 하나도 안 남는 컷은 위에서 `_hidden` 이 비므로 여기도 안 걸린다.
+        if _hidden and not _prop_cut and _shot != "insert":
+            frame += "\n" + FACE_OFF.format(
+                names=", ".join(EN.get(w, w) for w in _hidden)).rstrip("\n")
         # 🔴 FRAME 도 장화를 전제한다 — 「Her LEGS and BOOTS are fully drawn」. 비가 없으면
         #    그 줄이 **없는 장화를 그리라는 말**이 된다(부부싸움 cut2-a: 맨발에 신발).
         #    부모가 주인공인 갈래는 위에서 이미 «SHOES» 로 바뀌었으니 여기 안 걸린다.
@@ -946,6 +1128,8 @@ def build(folder, only=None):
             #    화면 42~52% — 판 윗변(38.5%)을 **원리적으로** 못 넘는다. HEAD HIGH 를
             #    (🔴 2026-08-25 정수리가 26% 로 내려가 이 산술도 4% 내려갔다 — F3 판과의
             #    긴장이 더 세졌다. 실제 겹침은 R11-9 가 컷마다 픽셀로 본다.)
+            #    (🔴 2026-09-01 정수리 창이 **28.2%** 로 다시 내려갔다 — ADR-0153.
+            #     위 «22% 라인» 은 옛 값이고, 결론은 같은 방향으로 더 세게 참이다.)
             #    아무리 강조해도 크기 지시가 이긴다. 판과 같이 사는 크기는 20-28% 다.
             #    (말안듣 cut6·7 통과는 달리는 자세로 머리가 위로 쏠린 운이었다 — 여유 10~14px)
             frame = frame.replace("head width is about 30-45% of",
@@ -996,8 +1180,14 @@ def build(folder, only=None):
         if not _prop_cut:
             _on = cast_here(c, who)
             fs = {k: v for k, v in fs.items() if k in _on} or fs
-            who = list(fs)
-        subj = who[0]
+            who = list(fs)          # ← CAST·ROSTER 명단. 여기까지가 «누가 화면에 있나»
+            # 🔴 **표정표만 한 번 더 거른다** (2026-08-31 · ADR-0149). `who` 는 손대지
+            #    않는다 — 얼굴이 프레임 밖인 사람도 **그림 안에는 있다**(다리·그림자·어깨).
+            #    명단에서 빼면 「MILLI IS THE ONLY PERSON … no knee belonging to anyone
+            #    else」가 켜져서 그 다리를 금지한다. 없어져야 하는 건 얼굴 주문뿐이다.
+            #    `or fs` — 얼굴이 하나도 안 남으면 거르지 않는다(위 FACE_OFF 와 같은 조건).
+            fs = {k: v for k, v in fs.items() if k not in _hidden} or fs
+        subj = list(fs)[0]
         ends = "\n".join(f"· {EN.get(k, k)}: {v[2]}" for k, v in fs.items())
         starts = "\n".join(
             f"· {EN.get(k, k)}: {v[0]} — and in the clip this face will pass through: {v[1]}"
@@ -1118,6 +1308,7 @@ def build(folder, only=None):
         #    하고 있어라」로 얼굴 목록을 줬다 — 프레임 밖에 있어야 할 머리를 불러들이는 줄이다.
         #    되감을 것은 손이지 표정이 아니다.
         startp = SAME.format(frame=frame, stage=_stage,
+                             hold=(HOLD_MOVED if _undo else HOLD_STILL),
                              style=START_STYLE.get(_cast_style, START_STYLE["3d"]), diff=(
             ("\U0001F534 The heads stay OUT of frame here, exactly as in the reference — do "
              "not bring a face in. What changes is the HANDS.\n" if _shot == "insert" else

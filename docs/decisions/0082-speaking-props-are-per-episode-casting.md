@@ -168,7 +168,7 @@ S50 의 전제는 「뒤로 갈수록 짧아져야 텐션이 오른다」인데 
 `voice = vmap["voices"][speaker]` 로 고른다. `cuts[].speaker` 에 물건 열쇠를 적으면
 **물건당 한 테이크**가 통짜로 구워진다. [ADR-0039](0039-reel-voice-one-take.md)가 고친 병은
 «줄마다 따로 굽기»였고 이건 그게 아니다 — 원테이크의 단위가 «편»에서 «화자»로 내려간 것은
-[ADR-0047](0047-research-segment-is-teacher.md)이 이미 한 일이다.
+[ADR-0047](0047-one-take-per-speaker.md)이 이미 한 일이다.
 
 `brand/acting-map.json`: spray=Autonoe · glue=Charon · pod=Aoede · drink=Sulafat +
 `tones.prop` 신설. 🔴 **목소리는 후보다** — 이 레포의 확정 방법은 「같은 줄로 비교해

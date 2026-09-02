@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-02
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0114 (부분 — 릴스 주제 은행의 진입문 독점)
 ---
 
 # ADR-0004: 릴스는 카드뉴스의 영상판이 아니라 별도 주제·별도 스크립트다

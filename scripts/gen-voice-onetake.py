@@ -29,6 +29,8 @@
 사용법:
   python3 scripts/gen-voice-onetake.py output/drafts/{슬러그}
   python3 scripts/gen-voice-onetake.py <폴더> --import-audio <mp3>  # 이미 승인된 테이크를 분할만
+  python3 scripts/gen-voice-onetake.py <폴더> --print-script          # 사람이 읽을 녹음 대본만 (API 안 부른다)
+  python3 scripts/gen-voice-onetake.py <폴더> --takes <폴더>          # 사람 녹음을 화자별로 받아 분할 (ADR-0158)
 """
 import argparse
 import base64
@@ -208,6 +210,33 @@ PAD = 0.06   # 세그먼트 가장자리에 남기는 숨 — 자르는 소리�
 SNAP = 0.9   # STT 가 찍은 경계에서 이 거리 안의 무음만 스냅 대상
 
 
+# ══ 사람 녹음 (ADR-0158) ═══════════════════════════════════════════════════
+# 🔴 TTS 는 레벨이 늘 같지만 **사람은 매번 다르다.** 이 레포는 그 병을 이미 한 번 앓았다 —
+#    2026-08-27 스프레이 테이크가 RMS −32.4dB 로 나왔고 같은 편 나머지는 −15.6~−19.4dB 였다.
+#    귀에는 「낮다」로 들렸지만 계기로는 **작다**였다. 사람 녹음은 그게 매 편 날 수 있다.
+TAKE_EXT = (".mp3", ".wav", ".m4a")
+HUMAN_RMS_MIN = -28.0    # dBFS 평균. 이보다 작으면 속삭인 것이다 — 다시 녹음한다
+HUMAN_PEAK_MAX = -0.5    # dBFS 최대. 이보다 크면 클리핑 위험 (경고만 — 되돌릴 수 없진 않다)
+
+
+def take_path(dirp, tag):
+    """화자 구간의 녹음 파일 — 이름은 `take{tag}.{확장자}`. tag 는 bake 가 쓰는 것과 같다."""
+    for e in TAKE_EXT:
+        p = pathlib.Path(dirp) / f"take{tag}{e}"
+        if p.exists():
+            return p
+    return None
+
+
+def levels(p):
+    """(평균 dBFS, 최대 dBFS). 못 재면 (None, None) — 못 재는 걸 «통과»로 읽지 않는다."""
+    r = subprocess.run(["ffmpeg", "-i", str(p), "-af", "volumedetect", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    m = re.search(r"mean_volume:\s*(-?[\d.]+) dB", r.stderr)
+    x = re.search(r"max_volume:\s*(-?[\d.]+) dB", r.stderr)
+    return (float(m.group(1)) if m else None, float(x.group(1)) if x else None)
+
+
 def collect_silences(audio, need):
     """무음 구간 (시작, 끝) 목록. need 개 이상 나올 때까지 문턱을 낮춘다."""
     total = probe(audio)
@@ -318,6 +347,9 @@ def main():
     #    «영문 대본 → 영문 맵 → 확정 보이스 셋»을 **실제 소비자**에서 증명한다.
     ap.add_argument("--plan", action="store_true",
                     help="굽지 않고 고른 연기맵·화자·보이스·속도만 찍는다 (TTS 호출 0회)")
+    ap.add_argument("--takes", help="사람 녹음 폴더 — 화자 구간마다 take{tag}.mp3 (ADR-0158)")
+    ap.add_argument("--print-script", action="store_true",
+                    help="녹음 대본만 출력하고 끝낸다 — TTS·STT 를 한 번도 안 부른다")
     a = ap.parse_args()
 
     folder = pathlib.Path(a.folder)
@@ -359,9 +391,12 @@ def main():
         return
     base = base_speed(vd, vmap)   # 🔴 안 잰 언어면 여기서 큰 소리로 죽는다 (T12)
     all_lids = {lid for _, ls in segs for lid, _ in ls}
+    if a.import_audio and a.takes:
+        sys.exit("❌ --import-audio 와 --takes 를 같이 쓸 수 없다 — 테이크의 출처가 둘이 된다")
     if a.import_audio and len(segs) > 1:
         sys.exit(f"❌ --import-audio 는 화자가 하나일 때만 쓴다 (지금 {len(segs)}구간) — "
-                 f"구간마다 다른 목소리라 외부 테이크 하나로는 못 가른다")
+                 f"파일 하나로는 구간을 못 가른다. **화자별 사람 녹음은 `--takes <폴더>`** 를 "
+                 f"쓴다 (파일 이름은 `--print-script` 가 알려준다)")
     for i, (sp, ls) in enumerate(segs, 1):
         tag = "" if len(segs) == 1 else f"-{i}{sp}"
         if len(segs) > 1:
@@ -396,6 +431,19 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     if not voice:
         sys.exit(f"❌ acting-map voices 에 화자 {speaker!r} 가 없다")
 
+    # 🔴 **테이크의 출처는 셋 중 하나다** (ADR-0158): 사람 녹음(--takes) · 승인된 파일
+    #    (--import-audio) · TTS(기본). 아래 분기는 전부 `ext` 하나만 본다 — 「--import-audio 가
+    #    켜졌나」를 여러 자리에서 따로 물으면 새 경로가 하나만 빠져도 조용히 TTS 로 샌다.
+    ext = None
+    if a.import_audio:
+        ext = pathlib.Path(a.import_audio)
+    elif a.takes:
+        ext = take_path(a.takes, tag)
+        if ext is None:
+            sys.exit(f"❌ 화자 {speaker!r} 구간의 녹음이 없다 — "
+                     f"`{a.takes}/take{tag}.mp3` (또는 .wav/.m4a) 를 넣어라. "
+                     f"읽을 대본은 `--print-script` 가 낸다")
+
     # 🔴 «빠른 템포» 는 예산 때문이고, «문장 사이 쉼» 은 분할 경계 때문이다 — 빼면 둘 다 깨진다
     #
     # 🔴 **모델이 없는 말을 지어 붙인다 — 구조로 막는다** (2026-08-23).
@@ -429,6 +477,20 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             f"줄을 합치거나 나누지도 마라:")
     PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
+
+    if a.print_script:
+        print(f"\n━━ 녹음 {tag or '-1' + speaker} · 화자={speaker} · {len(lines)}줄")
+        print(f"   저장할 파일: take{tag}.mp3   (--takes 폴더 안에)")
+        print(f"   연기 지시: {persona}")
+        print("   🔴 첫 줄 「자, 시작할게요.」도 **소리 내어 읽는다** — 지어낸 말을 받아내는 "
+              "희생 줄이라 나중에 버려진다. 안 읽으면 첫 자막이 밀린다.")
+        print("   🔴 **줄이 바뀔 때마다 짧게 쉰다** — 한 문장이 여러 줄에 걸쳐 있어도 "
+              "줄 끝에서 반드시 한 번. 분할이 그 쉼을 경계로 쓴다.")
+        print("   " + "─" * 46)
+        for i, line in enumerate(script.split("\n")):
+            print(f"   {i:>2}  {line}")
+        print("   " + "─" * 46)
+        return
     # 🔴 피치는 «자를 때» 걸리지만 해시에 넣는다 — 안 넣으면 피치만 바꿔도 아래
     #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
     #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
@@ -444,7 +506,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     # 대본·지시·보이스·속도가 그대로면 다시 안 굽는다 — recompose 가 매번 불러도 안전하게.
     # 원테이크는 «바뀐 줄만»이 없다: 하나라도 바뀌면 편 전체가 다시다 (연속성이 목적이라서).
     ledger_p = out / ".lines.json"
-    if not a.import_audio:
+    if ext is None:
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
             want = {lid: f"ONETAKE|{voice}|{SP}|0|{take_id}|{t}" for lid, t in lines}
@@ -572,10 +634,26 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         (out / "_seg-verify.mp3").unlink(missing_ok=True)
         return bad
 
-    if a.import_audio:
-        if pathlib.Path(a.import_audio).resolve() != onetake.resolve():
-            subprocess.run(["cp", a.import_audio, str(onetake)], check=True)
-        print(f"▶ 외부 테이크 분할 · {len(lines)}줄 · 화자={speaker}({voice})")
+    if ext is not None:
+        if ext.resolve() != onetake.resolve():
+            subprocess.run(["cp", str(ext), str(onetake)], check=True)
+        src = "사람 녹음" if a.takes else "외부 테이크"
+        print(f"▶ {src} 분할 · {len(lines)}줄 · 화자={speaker} · {ext.name}")
+        # 🔴 레벨은 **다시 녹음할 수 있는 경로에서만** 막는다. --import-audio 는 이미
+        #    사람이 승인한 파일이라 하드 실패로 세우면 승인을 뒤집는 셈이다 → 경고만.
+        mean, peak = levels(onetake)
+        if mean is None:
+            print("  ⚠️ 레벨을 못 쟀다 (ffmpeg volumedetect) — 귀로 확인해라")
+        else:
+            print(f"  · 레벨 평균 {mean:.1f}dBFS · 최대 {peak:.1f}dBFS")
+            if mean < HUMAN_RMS_MIN:
+                msg = (f"녹음이 너무 작다 — 평균 {mean:.1f}dBFS (기준 {HUMAN_RMS_MIN}dBFS). "
+                       f"마이크를 가까이 두고 다시 녹음해라. 후처리로 올리면 잡음도 같이 올라온다")
+                if a.takes:
+                    sys.exit(f"❌ {msg}")
+                print(f"  ⚠️ {msg}")
+            if peak is not None and peak > HUMAN_PEAK_MAX:
+                print(f"  ⚠️ 최대 {peak:.1f}dBFS — 클리핑 위험. 입력 게인을 내려라")
         segs = split_of(onetake)
         if segs is None:
             sys.exit("❌ 이 테이크는 정렬·분할할 수 없다")

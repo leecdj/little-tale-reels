@@ -1,7 +1,16 @@
+---
+adr: 0060
+status: accepted
+date: 2026-08-25
+topic: reel
+supersedes: 0033 (⑦ 편성 아이 2:부모 1 만)
+superseded-by:
+---
+
 # ADR-0060 — 화자 로테이션(S46)을 폐기한다
 
 - 상태: 채택 (2026-08-25)
-- 갈음: [ADR-0033](0033-reel-single-speaker.md) **⑦**(아이 2 : 부모 1 편성)만 갈음한다.
+- 갈음: [ADR-0033](0033-reel-speaker-axis-one-voice-per-episode.md) **⑦**(아이 2 : 부모 1 편성)만 갈음한다.
   ADR-0033 의 나머지(화자 하나 · `meta.speaker` 필드 · 나레이터 폐기)는 **그대로 산다**
 - 관련: [ADR-0059](0059-f3-compare-item-two-cuts.md)(이 규칙에 걸린 편)
 

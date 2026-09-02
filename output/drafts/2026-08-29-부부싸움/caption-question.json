@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-02",
+  "keywords": [
+    "끝나",
+    "소리",
+    "싸움",
+    "부부싸움",
+    "아이마음",
+    "엄마마음"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 134,
+    "fields": 16798,
+    "kept": 5,
+    "dropped": {
+      "context": 3065,
+      "ad": 3,
+      "age": 207,
+      "closed": 2424,
+      "clinical": 161,
+      "length": 8319,
+      "notq": 2236,
+      "norelevance": 202
+    }
+  },
+  "collected": false,
+  "candidates": [
+    {
+      "text": "떼쓰는 아이 훈육 어떻게 하세요 ?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰기-무시.json",
+      "score": 7,
+      "why": [
+        "열린형+3",
+        "cafe+2",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "떼쓰기 어디까지 받아줘야할까요",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰면-들어주나.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이 아플때 짜증 어디까지 받아주세요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이가 길거리에서 떼쓰고 울때 어떻게 하세요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰면-들어주나.json",
+      "score": 6,
+      "why": [
+        "열린형+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "혹시 선물 달라고 떼쓰는 아이들 어떻게 하셨나요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰기-무시.json",
+      "score": 3,
+      "why": [
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "코퍼스 후보가 전부 떼쓰기 주제라 무관 — 사용자가 09-01 발행본에 직접 쓴 이 편의 질문을 그대로 쓴다 (Buffer 실측)",
+    "line": "[같이 이야기해요 💬] 아이 앞에서 부부싸움한 날, 부모님들은 어떻게 하시나요?"
+  }
+}

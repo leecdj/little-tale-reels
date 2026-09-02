@@ -1,0 +1,32 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
+🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. Outdoors, foliage or textured sky continues to the very top edge; indoors, the wall or ceiling continues. A flat empty strip reads as a broken render, not as air.
+
+🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of frame entirely, or only a chin/hair edge grazes the border. **Do not apply any head-size rule here** — there is no head to size. The object is the subject and it fills at least half the picture.
+· 🔴 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
+
+STORYLINE — this is ONE continuous film; this shot is scene 6 of 7.
+· The episode in one line: 밀리는 싸움을 듣는 게 아니라 끝나는 소리를 기다리는 중이다
+· JUST HAPPENED (previous shot): 같은 밤. 밀리 방 안, 카펫 바닥 높이에 놓인 카메라가 방문 쪽을 본다. 프레임 오른쪽에 나무색 방문이 있고, 문판이 안쪽으로 당겨져 문판 가장자리와 오른쪽 문설주 사이에 손 한 뼘 폭의 세로 틈이 나 있다. 그 틈에서 저쪽 거실의 따뜻한 노란 빛이 들어와 밀리 쪽 
+· ABOUT TO HAPPEN (next shot): 같은 밤, 조금 뒤. 아이 방. 방문은 다시 닫혀 있고 문 아래 노란 빛줄기가 아까와 똑같이 방바닥에 놓여 있다. 밀리(짧은 빨간 곱슬머리, 연노랑 잠옷, 맨발)가 침대에 돌아와 이불을 가슴까지 덮고 옆으로 누워 문 쪽을 본다. 문 앞 바닥은 비어 있다. 머리맡 작은 
+🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
+
+SCENE: 같은 밤, 방바닥 높이에서 본 문 아래. 화면 대부분을 문 아랫변과 그 아래 노란 빛줄기가 가로로 채운다. 문은 밀리가 밀어 둔 만큼 한 뼘 남짓 열려 있고, 그 틈에서 나온 빛이 아래 빛줄기와 이어져 방바닥에 넓은 쐐기로 눕는다. 빛줄기는 어느 곳도 끊기지 않고 문 끝에서 끝까지 고르게 이어진다. 문틈 너머 거실은 따뜻한 노란 빛으로 번져 형체가 보이지 않는다. 문 옆 바닥에 밀리(짧은 빨간 곱슬머리, 연노랑 잠옷, 맨발)의 손과 손목, 무릎에 걸친 잠옷 자락, 뒤로 접어 깔고 앉은 맨발이 들어온다 — 얼굴은 프레임 밖이다. 손은 문판에서 떨어져 빛 안 바닥에 놓여 있고 손가락은 힘이 풀려 반쯤 오므라져 있다. 밀리 손과 손목은 화면 상단 30~50% 띠 안에 오고 화면 아래 30%는 방바닥과 빛줄기뿐이다. 어른은 화면에 없다. 밤 — 밀리 방은 머리맡 작은 등 하나뿐이라 벽·이불·가구가 짙은 남보라 밤 색이다. 밝은 곳은 문 아래 틈과 문틈으로 들어오는 복도·거실의 따뜻한 노란 빛뿐이고, 창밖은 어두운 남색 밤하늘이다. 연노랑 잠옷 색은 또렷하게 남긴다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밤 아이 방·복도·거실 — 밀리: 짧은 빨간 곱슬머리 · 연노랑 잠옷 · 맨발(노란 우비와 빨간 장화는 이 편에 안 나온다). 엄마: 갈색 웨이브 어깨길이 머리 · 노란 가디건 · 민트 원피스 · 맨발. 밀리 방문은 나무색 여닫이문이고 문 아래 틈으로 복도 불빛이 노란 줄로 들어온다. 침대는 프레임 왼쪽, 방문은 오른쪽 — 무대는 편 내내 같다.
+LIGHT SOURCE (same in every cut — never move it): 밤 — 밀리 방은 머리맡 작은 등 하나뿐이라 벽·이불·가구가 짙은 남보라 밤 색이다. 밝은 곳은 문 아래 틈과 문틈으로 들어오는 복도·거실의 따뜻한 노란 빛뿐이고, 창밖은 어두운 남색 밤하늘이다. 연노랑 잠옷 색은 또렷하게 남긴다.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the warmest light of the episode, colours full and glowing
+DEPTH — build the frame in three layers so it does not read flat:
+· FOREGROUND: something of the room closest to us, cropped by the frame edge and drawn slightly softer and darker — a shelf corner, a cart rail, a doorframe. It must not cover any face.
+· 🔴 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the picture. If a person stands in the foreground, that is their only appearance — do not also place them in the midground, and never draw a second, darker copy of someone to fill the foreground layer. When in doubt, make the foreground an OBJECT, not a person.
+· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
+· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
+COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
+
+BODY: 문틈을 잡고 있던 밀리 손이 문판에서 떨어져 빛 안 바닥에 내려앉고, 손가락에서 힘이 풀려 반쯤 오므라진다. 얼굴과 머리는 내내 프레임 밖이다. 문 아래 빛줄기는 끊기지 않고 그대로 있다.
+🔴 NO FACES IN THIS SHOT — the heads are outside the frame. Do not draw a face, not even small or blurred at the edge. What carries the feeling here is the HANDS: how they hold, push, hesitate or land on the object. Give the hands the tension the moment calls for.
+
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.

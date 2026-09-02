@@ -38,20 +38,33 @@
 
 ```bash
 python3 scripts/acting-direction.py output/drafts/{슬러그}          # 사람이 읽는 표
-python3 scripts/acting-direction.py output/drafts/{슬러그} --tsv    # 음성용 (gen-voice.sh 가 쓴다)
+python3 scripts/acting-direction.py output/drafts/{슬러그} --tsv    # 구판 gen-voice.sh 용 — 본선(원테이크)은 컷별 톤 대신 페르소나 하나로 굽는다
 python3 scripts/acting-direction.py output/drafts/{슬러그} --face   # 그림용 (**배우마다 한 줄** — 컷⇥톤⇥배우⇥시작⇥전환⇥끝⇥전환문장)
 python3 scripts/acting-direction.py output/drafts/{슬러그} --check   # 안 걸리는 줄이 있으면 실패
 ```
 
-## 목소리 — 줄 단위
+## 목소리 — 원테이크 ([ADR-0039](decisions/0039-reel-voice-one-take.md) · [ADR-0047](decisions/0047-one-take-per-speaker.md) · [ADR-0129 §2](decisions/0129-viewer-feedback-structural-fixes.md))
 
-톤마다 **스타일 문장 + 속도 가감**을 갖는다. 기준 속도는 1.25배이고 규칙이 ±0.2 안에서 더한다.
+본선은 `scripts/gen-voice-onetake.py` 다. ~~줄 단위 독립 호출(`gen-voice.sh`)~~ 은
+ADR-0039(2026-08-20)로 폐지됐다 — 호출마다 낭독이 리롤돼 «같은 아이가 컷마다 다른
+사람으로» 들렸다(한 편 6줄 음높이 208~390Hz).
 
+- **화자별 통짜.** `segments_of` 가 화자마다 편 전체 줄을 모아 **화자당 1회 호출**로 굽고,
+  무음 경계에서 줄 파일(`voice/v-{컷}-{줄}.mp3`)로 쪼갠다 (ADR-0129 §2 — «연속 구간»이
+  아니라 화자별이다. 연구 구간 앞뒤의 엄마가 두 번 갈려 구워져 목소리가 갈린 사고가 근거).
+- **연기 지시는 편에 하나** — 페르소나(`acting-map.json` `personas[화자]`). 컷별 톤 지시
+  7종이 음역대 널뛰기의 공범이었다. 줄 전체가 인용(«"…"»)이면 아이 목소리로 읽는다(ADR-0129 §12).
+- **속도 = 기준 1.25 × 역할 배수 × `cuts[].rate`.** 기준은 `SPEED`(= `check-storyboard.py`
+  `VOICE_SPEED` 와 계약 관계), 역할 배수는 `acting-map.json` `speeds`(teacher **1.19** ·
+  child **1.12** — ADR-0129 §5)가 유일한 원장이다. 통짜로 굽고 **줄을 잘라낼 때** atempo 를
+  건다. 여기 값 사본을 늘리지 않는다.
 - 🔴 **프롬프트에 「뜸을 들여」를 쓰지 않는다.** TTS 가 앞머리에 침묵을 만들어 폭 11 자막이
   4.0초가 됐다(실측). 자막은 이미 화면에 있으니 그 침묵은 자리만 먹는다.
-- 🔴 **당기지 말고 다시 굴린다.** 같은 문장을 다시 부르면 길이가 달라진다(변동이 속도 효과보다 크다).
-  `TAKES=3` 만큼 굴려 **가장 짧은 테이크**를 쓰고, 당김은 `FIT_MAX=1.12` 안에서만 마지막 수단으로 쓴다.
-- 자리를 그래도 넘치면 **컷을 안 건드리고 경고한다** — 고칠 곳은 자막(줄이기)이나 컷(늘리기)이다.
+- 🔴 **클립 예산을 넘치면 «테이크 전체»를 다시 굴린다** — 당김(atempo 추가)으로 풀지
+  않는다(당김은 곧장 «빠르다»로 들리고, 줄마다 당기면 고치려던 병이 돌아온다).
+  ~~`TAKES=3` 최단 테이크 · `FIT_MAX=1.12`~~ 는 줄 단위 시절(`gen-voice.sh`)의 장치다.
+- **수정 루프는 «편 전체 재굽기»다** — TTS 비용 ≈0 이라 성립한다. ~~바뀐 줄만 다시 굽기~~ 는
+  줄 단위 시절의 것이다(원장 서명도 편 단위 해시 하나).
 
 ## 표정 — 컷 단위, **3단 + 전환 문장** (ADR-0019)
 
@@ -108,5 +121,6 @@ cut5 는 6컷 중 **최소**(7.16)였다. 이동과 표정을 못 가른다 → 
 
 ## 언제 도나
 
-`make-reel` Phase 4(장면 생성 — 표정) · Phase 6-5 앞(나레이션 — 목소리).
-`recompose-reel.sh` 는 자막이나 **톤이 바뀐 줄만** 다시 굽는다(`voice/.lines.json` 대장).
+`make-reel` Phase 4(장면 생성 — 표정) · 음성 단계(원테이크 — 위 절).
+음성 수정은 **편 전체 재굽기**다(`gen-voice-onetake.py` · ADR-0129 §2) — 재합성은
+`compose-reel-v2.sh` → `prepend-cover.sh` 두 줄 체인 하나다([ADR-0138](decisions/0138-one-compose-chain-for-make-and-fix.md)).

@@ -20,6 +20,7 @@
   ④ 이름 계약 — «부르는데 정의가 없는» 이름 (파이썬 모듈 레벨 · 템플릿 JS)
   ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구 (양방향)
   ⑥ 합성 경로 계약 — 대본을 굽는 체인이 «만들 때»와 «고칠 때» 한 벌인가 (③의 변종)
+  ⑦ ADR 사슬 계약 — 갈음(supersedes)이 양쪽 문서에 적혔고 가리키는 번호가 실존하는가
 
 무엇을 안 보나:
   · 산출물의 내용 — 그건 check-storyboard/check-render/check-slides 몫이다
@@ -143,6 +144,18 @@ CONTRACTS = [
         "readers": ["en-writer"],
         "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
                "보게 되고, 보면 직역이 된다 (설계 §4).",
+    },
+    {
+        "art": "caption-question.json",
+        "writers": ["mine-questions.py"],
+        "readers": ["check-comment.py", "make-caption.py"],
+        "why": "캡션 착지 질문의 근거 — 맘카페 실측 후보와 채택 기록 (ADR-0144). "
+               "쓰는 쪽이 사라지면 게이트(Q1)가 «실패»가 아니라 **모든 편을 반려**하고, "
+               "읽는 쪽이 사라지면 근거 없는 질문이 조용히 통과한다. "
+               "🔴 읽는 쪽이 둘인 이유 (2026-09-01 · ADR-0157): v4 캡션은 **질문 한 줄**이라 "
+               "그 줄이 곧 캡션이다 — 생성기(`make-caption.py`)가 같은 파일을 읽지 않으면 "
+               "생성본과 근거가 갈리고, 갈린 걸 게이트가 매번 반려한다. 생성기 쪽이 "
+               "사라지면 «실패»가 아니라 `meta.ask` 로 **조용히 떨어진다**.",
     },
 ]
 
@@ -780,7 +793,12 @@ def unpaired_rule_checkers(py_paths):
 
 
 def check_rule_contracts(root, fails, notes):
-    tests = sorted(p for p in repo_files(under="scripts") if p.endswith(".test.sh"))
+    # 🔴 `scripts/_archive/` 는 뺀다 (2026-09-01 · P1 게이트 감사 §3-②). 보관 = «레포 검사
+    #    대상에서 뺀다»가 결정의 절반이다 — 안 빼면 check-poster.py 처럼 규칙을 든 채
+    #    보관된 검사기가 영원히 「짝 시험 없음」 🔺 를 찍고, 그 소음이 진짜 경고를 가린다.
+    #    보관본을 되살리면 이 필터 밖으로 나오므로 그때 다시 잡힌다.
+    tests = sorted(p for p in repo_files(under="scripts")
+                   if p.endswith(".test.sh") and "/_archive/" not in p)
     tpaths = [os.path.join(root, p) for p in tests]
 
     measured = 0
@@ -809,7 +827,8 @@ def check_rule_contracts(root, fails, notes):
                      f"`test_expectations()` 를 확인하라. 이 절이 헛돌고 있다")
 
     pys = [os.path.join(root, p) for p in
-           sorted(p for p in repo_files(under="scripts") if p.endswith(".py"))]
+           sorted(p for p in repo_files(under="scripts")
+                  if p.endswith(".py") and "/_archive/" not in p)]
     orphan = unpaired_rule_checkers(pys)
     for cp, rules in sorted(orphan.items()):
         rel = os.path.relpath(cp, root)
@@ -934,6 +953,94 @@ def check_compose_chain(root, fails, notes):
                      f"{', '.join(sorted(COMPOSE_CHAIN['fields']))}")
 
 
+# ══ ⑦ ADR 사슬 계약 ═══════════════════════════════════════════════════════
+# 🔴 왜 있나 (2026-09-01 · 통합 감사): «끝 = push + PR» 이 서기 전, 두 세션이 같은 결정을
+#    따로 하고 **ADR 번호가 넷 겹쳤다**(CLAUDE.md §7). 그리고 갈음(supersedes)을 한쪽
+#    문서에만 적으면 — X 는 「Y 를 갈음했다」는데 Y 는 자기가 죽은 줄 모른다 — 다음 사람이
+#    Y 를 읽고 **폐지된 결정을 근거로 판단**한다. «결정의 유일한 권위»(CLAUDE.md 지식 배선)가
+#    문서끼리 모순이면 권위가 아니다. 네 가지를 본다:
+#      ① 번호 파일 전부 frontmatter 존재 + `adr:` == 파일명 번호
+#      ② X.supersedes 에 Y 가 있으면 Y.superseded-by 에 X
+#         (부분 갈음 «NNNN (§n 만)» 꼴 허용 — 번호만 뽑아 대조)
+#      ③ supersedes·superseded-by 가 가리키는 번호의 파일 실존
+#      ④ 같은 번호 파일 2개 금지
+ADR_DIR = os.path.join("docs", "decisions")
+_ADR_FILE_RE = re.compile(r"^(\d{4})-.+\.md$")
+_ADR_NUM_RE = re.compile(r"\b(\d{4})\b")
+
+
+def _adr_frontmatter(path):
+    """파일 머리의 `--- … ---` 블록을 {키: 값} 으로. 블록이 없으면 None."""
+    try:
+        lines = open(path, encoding="utf-8", errors="ignore").read().split("\n")
+    except OSError:
+        return None
+    if not lines or lines[0].strip() != "---":
+        return None
+    fm = {}
+    for l in lines[1:]:
+        if l.strip() == "---":
+            return fm
+        k, sep, v = l.partition(":")
+        if sep:
+            fm[k.strip()] = v.strip()
+    return None                                   # 닫는 `---` 가 없다 — 블록이 아니다
+
+
+def check_adr_chain(root, fails, notes):
+    d = os.path.join(root, ADR_DIR)
+    if not os.path.isdir(d):
+        fails.append(f"C7 {ADR_DIR} 폴더가 없다 — 결정의 유일한 권위가 사라졌다")
+        return
+    by_num = {}                                   # 번호 → [파일명…]
+    for name in sorted(os.listdir(d)):
+        m = _ADR_FILE_RE.match(name)
+        if m:
+            by_num.setdefault(m.group(1), []).append(name)
+
+    # ④ 같은 번호 파일 2개 — 두 세션이 같은 번호를 받은 흔적이다 (CLAUDE.md §7 실측)
+    for num, names in sorted(by_num.items()):
+        if len(names) > 1:
+            fails.append(f"C7 ADR 번호 {num} 파일이 {len(names)}개다: {', '.join(names)} — "
+                         f"한 번호 한 결정이다. `./scripts/branch-start.sh` 가 번호를 "
+                         f"발급하는 이유가 이 충돌이다")
+
+    fm_of = {}                                    # 번호 → frontmatter (첫 파일 기준)
+    for num, names in sorted(by_num.items()):
+        for name in names:
+            fm = _adr_frontmatter(os.path.join(d, name))
+            # ① frontmatter 존재 + adr: == 파일명 번호
+            if fm is None:
+                fails.append(f"C7 {name}: frontmatter 가 없다 — 머리에 `---` 블록으로 "
+                             f"`adr: {num}` 을 적는다 (사슬 대조가 이 블록을 읽는다)")
+                continue
+            got = str(fm.get("adr") or "").strip()
+            if got != num:
+                fails.append(f"C7 {name}: `adr:` 이 {got!r} — 파일명 번호 {num} 와 같아야 "
+                             f"한다. 갈리면 인용 검사와 사슬 대조가 서로 다른 문서를 본다")
+            fm_of.setdefault(num, fm)
+
+    n_links = 0
+    for num, fm in sorted(fm_of.items()):
+        for field in ("supersedes", "superseded-by"):
+            for ref in _ADR_NUM_RE.findall(str(fm.get(field) or "")):
+                # ③ 가리키는 번호의 파일 실존
+                if ref not in by_num:
+                    fails.append(f"C7 {by_num[num][0]}: `{field}:` 가 가리키는 {ref} 의 "
+                                 f"파일이 {ADR_DIR} 에 없다 — 없는 결정을 갈음할 수는 없다")
+        # ② X.supersedes 의 Y → Y.superseded-by 에 X (부분 갈음도 번호만 뽑아 대조)
+        for ref in _ADR_NUM_RE.findall(str(fm.get("supersedes") or "")):
+            n_links += 1
+            back = _ADR_NUM_RE.findall(str((fm_of.get(ref) or {}).get("superseded-by") or ""))
+            if ref in fm_of and num not in back:
+                fails.append(f"C7 {by_num[num][0]} 가 {ref} 를 갈음한다는데 "
+                             f"{by_num[ref][0]} 의 `superseded-by:` 에 {num} 이 없다 — "
+                             f"한쪽에만 적힌 갈음은 죽은 문서를 산 것처럼 읽게 만든다")
+    if not any(f.startswith("C7") for f in fails):
+        notes.append(f"  ✓ ADR {len(by_num)}개 문서 — frontmatter·번호·갈음 사슬 "
+                     f"{n_links}건 정합")
+
+
 def main():
     root = repo_root()
     fails, notes = [], []
@@ -961,6 +1068,9 @@ def main():
     check_rule_contracts(root, fails, notes)
     print("▶ ⑥ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
     check_compose_chain(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ⑦ ADR 사슬 계약 — 갈음이 양쪽에 적혔는가")
+    check_adr_chain(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")

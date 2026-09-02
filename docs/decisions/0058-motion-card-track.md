@@ -1,13 +1,19 @@
 ---
-adr: 0050
-status: accepted
+adr: 0058
+status: superseded
 date: 2026-08-24
 topic: cardnews
 supersedes:
-superseded-by:
+superseded-by: 0114, 0116
 ---
 
 # ADR-0058: 카드뉴스 모션판 — 릴스가 아닌 **제3 트랙**을 연다
+
+> 🔴 **갈음됨 (2026-08-27):** [ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) D3 가
+> «부모 단독 편·**무대사 포스터**·cardnews-to-reel 경로는 **제작 중단**»(사용자 확정)을
+> 정했고, [ADR-0116](0116-style-roulette-and-promise-word.md)이 «포스터 경로 자체가 죽었다»
+> (실측 131~224 바닥)로 재확인했다. 스크립트(`render-motion-card.sh` 등)는 남아 있으나
+> 트랙은 공식 중단이다.
 
 ## Context
 

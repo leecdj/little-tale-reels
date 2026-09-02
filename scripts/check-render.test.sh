@@ -534,6 +534,56 @@ R="$(mkreel covovopaque)"
 from PIL import Image; Image.new('RGBA',(1080,1920),(34,28,46,255)).save('$R/frames/f-covov.png')"
 t "불투명 커버 오버레이를 잡는다"     "$(reel "$R")" "R11-12 커버 오버레이가 불투명하다"
 
+# ══ 커버 제목 앵커 (R11-16 · 2026-09-01 · ADR-0158) ══════════════════════════
+# 🔴 왜 생겼나: `.frame.covfree .ttl` 이 `transform:translateY(-50%)` 로 제목 **블록**을
+#    `top` 선에 세로 중앙 정렬했다. 그래서 줄이 늘면 첫 줄이 그만큼 위로 갔다 —
+#    같은 기본값 실측(top 63%): 1줄 y1124 · 2줄 y1075 · 3줄 y1024.
+#    사용자 지시는 「썸네일 제목 시작하는 위치도 2줄이던 3줄이던 항상 동일한 위치에서 시작」.
+# 🔴 픽스처는 **금색 앞줄**을 그린다 — 게이트가 첫 줄을 색으로 찾기 때문이다
+#    (밝기로 찾으면 사진의 밝은 벽을 글자로 읽는다 · check-render.py `cover_ink` 주석).
+GOLD='(0xF5,0xC5,0x42,255)'   # --reel-ttl-lead
+mkanchor() { # mkanchor <이름> <coverTitleTop %> <첫줄 윗변 y> <앞줄 줄수> [meta 추가]
+  local d; d="$(mkreel "$1")"
+  printf '{"meta":{"format":"F1","title":"앞줄//==뒷줄==","coverTitleTop":%s%s}}' \
+         "$2" "${5:-}" > "$d/storyboard.json"
+  "$PY_IMG" - <<PYA
+from PIL import Image, ImageDraw
+# 커버 카드 — 불투명 네이비판(--reel-bg #221C2E)
+im = Image.new("RGBA", (1080, 1920), (0x22, 0x1C, 0x2E, 255)); dr = ImageDraw.Draw(im)
+y, n = $3, $4
+for i in range(n):                      # 금색 앞줄 — 줄높이 66 · 줄간격 102 (실측)
+    dr.rectangle([200, y + 102 * i, 880, y + 102 * i + 66], fill=$GOLD)
+m = y + 102 * n                         # 코랄 뒷줄 (==강조==)
+dr.rectangle([200, m, 880, m + 135], fill=(0xEC, 0x70, 0x51, 255))
+im.save("$d/frames/f-cover.png")
+# 커버 오버레이 — 투명판 + 스크림 위 흰 제목 (R11-12·R11-14 를 통과시켜 R11-16 만 남긴다)
+im = Image.new("RGBA", (1080, 1920), (23, 19, 31, 77)); dr = ImageDraw.Draw(im)
+dr.rectangle([200, 800, 880, 1000], fill=(255, 255, 255, 255))
+im.save("$d/frames/f-covov.png")
+PYA
+  echo "$d"
+}
+# 정본 자리: top 55.4% → 선 y1063.68, 첫 줄 잉크는 그 아래 11~15px (실측)
+R="$(mkanchor anchor2 55.4 1075 1)"
+t "2줄 커버가 앵커 위에 서면 통과"        "$(reel "$R")" "릴스 프레임 검수 통과"
+R="$(mkanchor anchor3 55.4 1075 2)"
+t "3줄 커버도 **같은 y** 면 통과"         "$(reel "$R")" "릴스 프레임 검수 통과"
+
+# 🔴 이게 사고의 모양이다 — 세로 중앙 앵커면 3줄이 2줄보다 51px 위에서 시작한다.
+#    옛 앵커의 어긋남은 2줄 −135px · 3줄 −186px (블록 높이의 절반).
+R="$(mkanchor anchorold3 55.4 878 2)"
+t "세로 중앙 앵커로 되돌아간 3줄을 잡는다" "$(reel "$R")" "R11-16 커버 제목 첫 줄이 앵커에서 벗어났다"
+R="$(mkanchor anchorold2 55.4 929 1)"
+t "세로 중앙 앵커로 되돌아간 2줄을 잡는다" "$(reel "$R")" "R11-16 커버 제목 첫 줄이 앵커에서 벗어났다"
+
+# 편이 자리를 옮겨도 규칙은 **그 자리 기준**이다 (배터리·내사람 커버가 이 갈래다)
+R="$(mkanchor anchorhigh 26.71 527 2)"
+t "편이 옮긴 자리(26.71%)도 통과"        "$(reel "$R")" "릴스 프레임 검수 통과"
+
+# 앞줄 색을 바꾼 편은 첫 줄을 픽셀로 못 찾는다 — **조용히 통과시키지 않고 말한다**
+R="$(mkanchor anchorwhite 55.4 1075 1 ',"coverLeadInk":"#FFFFFF"')"
+t "앞줄 색을 바꾼 편은 «미검사»로 알린다" "$(reel "$R")" "R11-16 미검사"
+
 t "frames/ 가 없으면 오류"      "$("$PY_IMG" scripts/check-render.py --reel "$OK" 2>&1)" "frames/ 가 없습니다"
 
 # ══ F3 리스트 판 (R11-7 · 2026-08-17) ═══════════════════════════════════

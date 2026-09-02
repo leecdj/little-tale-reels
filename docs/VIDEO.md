@@ -1,24 +1,33 @@
 # VIDEO — 영상 구현 함정 (안정 컨텍스트)
 
 > **성격: 실측으로 알아낸 기술 함정 원장.** "무엇을 만드는가"는 여기가 아니다 —
-> 형식은 [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md), 제작 지침은 `REEL.md`,
-> 대본 포맷은 `REEL-SCRIPT.md`가 정본이다.
+> 문법은 [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md), 대본 포맷은 [`REEL-SCRIPT.md`](REEL-SCRIPT.md),
+> 제작 절차는 `.claude/skills/make-reel/SKILL.md` 가 정본이다.
 >
 > ⚠️ **2026-08-07 정리**: 이 문서에 있던 릴스 포맷·나레이션·컷 종류·`make-reel.sh` 사용법은
 > 전부 폐기된 파이프라인(`scripts/_archive/`) 것이라 삭제했다. 아래 함정들은
 > **파이프라인이 바뀌어도 그대로 유효한 ffmpeg·Chrome 지식**이라 남긴다.
 
-## 지금 쓰는 것
+## 지금 쓰는 것 (2026-09-01 현행화 — 체인 정본은 make-reel SKILL)
+
+```
+대본 → gen-voice-onetake.py → fit-to-voice.py → plan-clips.py → gen-scenes.sh
+     → gate-clips.sh → gen-clips.sh → render-reel-frames.sh
+     → compose-reel-v2.sh → prepend-cover.sh
+```
 
 | 단계 | 명령 | 산출 |
 |---|---|---|
 | 계약 검사 + 스토리보드 | `./scripts/make-storyboard.sh output/drafts/{슬러그}` | `storyboard.png` |
-| 장면 이미지 | `./scripts/gen-scene.sh <출력.png> "<영문 장면>" <참조> 9:16` | 세로 PNG (상황 3장 + CTA 1장) |
-| 클립 | **Higgsfield CLI** (`upload` → `generate create` → `wait`) | `clips/v-N.mp4` |
-| 합성 | **아직 스크립트 없음 — 1편은 수동** | `reel.mp4` |
+| 음성 (원테이크 · 화자별 통짜) | `python3 scripts/gen-voice-onetake.py <폴더>` (ADR-0039·0047·0129) | `voice/v-*.mp3` |
+| 클립 계획 | `python3 scripts/plan-clips.py <폴더>` — 컷마다 `dur = clamp(ceil(need), 3, 15)` ([ADR-0132](decisions/0132-clip-duration-from-dialogue.md)) | `clips/.clip-plan.json` |
+| 장면 이미지 | `./scripts/gen-scenes.sh <폴더>` (2중 앵커 · 화풍 사전 `meta.cast`) | `scenes/*.png` |
+| 클립 | `./scripts/gen-clips.sh <폴더>` (**Higgsfield CLI** · Kling — 계획 없이는 굽지 않는다 · ADR-0132 ③) | `clips/cut{n}.raw.mp4` |
+| 합성 | `./scripts/compose-reel-v2.sh <폴더>` → `./scripts/prepend-cover.sh <폴더>` — 🔴 **두 줄이 한 벌**, 재합성도 같다 ([ADR-0138](decisions/0138-one-compose-chain-for-make-and-fix.md) · v1 은 `scripts/_archive/`) | `reel.mp4` |
 
-**규격**: 1080×1920 (9:16) · 30fps · yuv420p · **나레이션 없음**([ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md)) ·
-음악은 인스타 앱에서 얹는다(인앱 음원이 도달에 유리).
+**규격**: 1080×1920 (9:16) · 30fps · yuv420p · **자막 + 편별 원테이크 음성**(ADR-0039·0047·0129 —
+~~나레이션 없음·자막만~~ 은 ADR-0006 시절) · **BGM 없음, 전환음 1종만**
+([ADR-0117](decisions/0117-no-bgm-one-transition-sound.md) · 기본 `sfx-tick` — ~~음악은 인스타 앱에서~~ 폐기).
 
 ### 🔴 Higgsfield는 MCP가 아니라 CLI다 (2026-08-07)
 
@@ -35,8 +44,12 @@ higgsfield generate wait <job_id>
 higgsfield account             # 크레딧 잔량
 ```
 
-**`[확인 필요]`** — 로그인 전까지 알 수 없어 비워둔다(절대룰 7):
-Kling의 실제 `<model>` 문자열 · image-to-video 파라미터 이름 · 클립 1개 실소모 크레딧.
+✅ **실측 확정** (~~확인 필요~~ · 2026-08-28 · [ADR-0132](decisions/0132-clip-duration-from-dialogue.md)):
+
+- 모델 문자열: **`kling3_0`** (`higgsfield model get kling3_0`)
+- duration: **3~15 정수초** — 1·2·20초는 요청 거부 · **초당 1.75크레딧 선형**
+- 실물 검증: `--duration 3` → `ffprobe` 실측 **3.041667초 · 1076×1924**,
+  잔액 차이로 잰 **실청구 4.50크레딧**(견적 5.25 × 0.857 과 일치)
 
 > 비용 전제는 안 바뀐다 — [ADR-0008](decisions/0008-video-kling-subscription-over-veo.md)과
 > `COST.md` 함정 1이 이미 *"'무제한'은 웹 UI에서만, 자동화는 크레딧을 태운다"*로 적어놨다.
@@ -113,13 +126,13 @@ ffprobe -v error -f lavfi -i "movie=x.png,alphaextract,signalstats" \
 - 첫 1~2초에 무엇을 보여주는가 (얼굴? 텍스트? 상황?)
 - 자막 스타일 — 한 번에 몇 글자를 띄우는가
 - 컷 전환 속도
-- 정지 화면을 얼마나 오래 버티는가 (우리 해설 프레임의 참고점)
+- 정지 화면을 얼마나 오래 버티는가 (우리 연구 카드 구간의 참고점)
 
 수집된 실데이터에서 확인된 것: **정보성보다 공감·유머가 압도적**
 (1위 148만회·댓글N이 조기교육 유머물, 2위와 5배 차이 — `data/trends/2026-08-01-trends.md`).
 
 ## 아직 안 한 것
 
-- [ ] **합성 스크립트** — 1편을 수동으로 만들며 반복 단계를 확인한 뒤 굳힌다
-- [ ] 자막 애니메이션 (분필 글씨 등장)
+- [x] ~~합성 스크립트~~ — `compose-reel-v2.sh` + `prepend-cover.sh` 로 굳었다 (ADR-0138)
+- [ ] 자막 애니메이션 — 값싼 우회는 [MOTION-KIT §2](MOTION-KIT.md) 참고
 - [ ] 틱톡·쇼츠 자동 게시 API

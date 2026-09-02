@@ -1,3 +1,12 @@
+---
+adr: 0136
+status: accepted
+date: 2026-08-29
+topic: reel
+supersedes:
+superseded-by:
+---
+
 # 0136. `clipTail` 은 꼬리를 «늘이지» 않고 «반복»한다 — 늘림은 이 손잡이와 궁합이 안 맞는다
 
 - 날짜: 2026-08-29

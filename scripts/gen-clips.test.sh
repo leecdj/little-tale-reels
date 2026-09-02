@@ -186,6 +186,41 @@ else
   t "종료 코드 1"                          "$RC"  '^1$'
 fi
 
+echo "▶ 클립 프롬프트가 «움직여라»와 «얼지 마라»를 같이 말하지 않는가 (2026-09-01 · K73)"
+python3 - <<'PY2'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("cp", os.path.join(os.getcwd(), "scripts", "clip-prompt.py"))
+cp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cp)
+bad = 0
+# 🔴 왜 있나: `POSE_LOCK` 이 무조건 「첫 프레임 그대로 · 몸은 몇 픽셀만」이었는데, 조립 마지막에
+#    대본 `motion`(「상체를 일으켜 앉고 두 손이 올라온다」)이 붙었다. 앞의 금지가 이겼고,
+#    `gen-clips.sh` 가 --start-image 와 --end-image 를 **둘 다** 넘기는데도 Kling 이 끝 프레임을
+#    무시했다. 실측: 켄번즈 0.35 vs Kling 0.07 (data/trends/2026-09-01-motion-measured.md).
+FREEZE = ("stays exactly where the first frame put it", "few pixels",
+          "nothing else about her body changes")
+travel = cp.POSE_COMMON + cp.POSE_TRAVEL + " " + cp.BODY_TRAVEL
+hold   = cp.POSE_COMMON + cp.POSE_HOLD   + " " + cp.BODY_HOLD
+for f in FREEZE:
+    if f in travel:
+        print("  ✗ 움직이는 갈래에 «%s» 가 남아 있다 — director's note 를 스스로 취소한다" % f); bad += 1
+if "POSE TRAVEL" not in travel:
+    print("  ✗ 움직이는 갈래에 여정 지시가 없다"); bad += 1
+for f in ("never perform the action twice", "never return to the opening pose"):
+    if f not in travel:
+        print("  ✗ 움직이는 갈래에 «%s» 가 없다 — 방향 역전은 실측된 실패다" % f); bad += 1
+if "POSE LOCK" not in hold:
+    print("  ✗ 안 움직이는 갈래가 자세 고정을 잃었다 (2026-08-27 표류가 돌아온다)"); bad += 1
+# 표류를 막는 절은 **양쪽 다** 남아야 한다
+for keep in ("camera is locked off", "NEVER turn toward the camera", "ENTERS OR LEAVES"):
+    for name, txt in (("여정", travel), ("고정", hold)):
+        if keep not in txt:
+            print("  ✗ %s 갈래에서 «%s» 가 사라졌다 — 이건 움직임이 아니라 표류다" % (name, keep)); bad += 1
+if bad == 0:
+    print("  ✓ 여정 갈래는 몸을 풀고, 고정 갈래는 몸을 잡고, 표류 금지는 양쪽에 남는다")
+sys.exit(1 if bad else 0)
+PY2
+[ "$?" = "0" ] || FAIL=1
+
 echo
 [ "$FAIL" = 0 ] && { echo "✅ gen-clips.sh 전부 통과"; exit 0; }
 echo "❌ 실패한 항목이 있습니다"; exit 1

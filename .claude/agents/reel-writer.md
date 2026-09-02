@@ -182,6 +182,13 @@ model: opus
 | `side` | 우리가 고른 칸 (0 또는 1) | 못 고르겠으면 **갈림이 약한 것** |
 | `sideWhy` | 그 쪽을 고른 이유 한 줄 | 40자 · 없으면 «정답 공표»로 읽힌다 |
 
+🔴 **`ask` 의 「어떻게 하세요」류 금지는 `comment.txt` 안에서만 유효하다** (2026-08-31 ·
+[ADR-0144](../../docs/decisions/0144-caption-question-from-mom-cafe.md)). 첫 댓글은
+[ADR-0087](../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md) 로
+폐지됐고 이 세 필드는 **옛 편의 `comment.txt`** 만 먹인다. **캡션 착지 질문은 정반대다** —
+「어떻게/언제/어디까지」로 묻는 맘카페 실측 열린 질문 하나여야 하고, 갈림 꼴은
+`check-comment.py` Q3 가 `err` 로 반려한다. 두 자리를 헛갈리면 캡션이 반려된다.
+
 골격과 근거는 [`REEL-GRAMMAR.md` §7](../../docs/REEL-GRAMMAR.md).
 
 ## 🔴 F1·F2 여섯 줄 골격 — 잘된 편 ↔ 안 된 편 대조로 얻었다 (2026-08-18 · 계약 S35·S36)

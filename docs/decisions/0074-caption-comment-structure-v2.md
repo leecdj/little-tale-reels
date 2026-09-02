@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-26
 topic: caption
 supersedes: 0009, 0026
-superseded-by:
+superseded-by: 0144 (§2 · §3-2 만), 0162 (§1 둘째 줄만), 0157 (브랜드 축 · main)
 ---
 
 # ADR-0074: 캡션·첫 댓글 구조 v2 — 사용자가 Buffer 에서 확정한 형태가 정본이다

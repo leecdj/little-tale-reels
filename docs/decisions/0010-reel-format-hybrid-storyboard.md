@@ -1,13 +1,18 @@
 ---
 adr: 0010
-status: accepted
+status: superseded
 date: 2026-08-07
 topic: reel
 supersedes: 0005
-superseded-by:
+superseded-by: REEL-GRAMMAR v2 (문서 — ../REEL-GRAMMAR.md)
 ---
 
 # ADR-0010: 릴스 형식은 "상황↔해설 교차 7프레임"이다 — 동화책 페이지 넘김을 갈음한다
+
+> 🔴 **갈음됨 (2026-08-16):** [REEL-GRAMMAR v2](../REEL-GRAMMAR.md)(문서)가 «REEL.md 의
+> 7프레임 구조를 갈음한다»고 명시했고, `check-storyboard.py` S3 가 «제목 카드·해설 프레임
+> 폐기»(컷은 전부 `kind='scene'`)를 기계로 강제한다. 살아남은 조각(이야기 선생님 승격 ·
+> 9:16 · 하단 자막)은 후속 문서가 이어받았다.
 
 ## Context
 

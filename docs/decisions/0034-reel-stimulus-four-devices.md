@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-18
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0117 (§③ 효과음 — BGM 더킹·자동 깔기), 0129 (§③ 전환음 자리만)
 ---
 
 # ADR-0034: 자극 장치 넷을 배선한다 — 컷 전환·훅 강도·효과음·자막 강조
@@ -45,6 +45,11 @@ superseded-by:
 불안을 키우는 방향은 여전히 안 된다.
 
 ### ③ 효과음 — 신설
+
+> 🔴 §③ 은 [ADR-0117](0117-no-bgm-one-transition-sound.md)·
+> [ADR-0129](0129-viewer-feedback-structural-fixes.md) §11 이 갈음했다 — BGM·더킹이
+> 폐지됐고(더킹에 물릴 대상이 없다), 전환음은 **편당 1종 공통**에 «안 우는 자리»
+> (실측 11곳→7곳)를 뺀다. §①(S40·S42)·§②(S41)·§④(S43)는 현행 배선이다.
 
 `scripts/gen-sfx.py` 가 ffmpeg `sine`·`anoisesrc` 로 3~4종을 **합성한다.**
 저작권 0 · 외부 의존 0 · 파일 관리 0. Pixabay API에 음악 엔드포인트가 없고 CDN 직접 받기가

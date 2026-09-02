@@ -3,7 +3,7 @@ adr: 0118
 status: accepted
 date: 2026-08-27
 topic: reel
-supersedes: 0116 (부분 — 화풍 3종 사전을 4종으로)
+supersedes: 0116 (부분 — 화풍 3종 사전을 4종으로), 0007 (§1 화풍=플랫 단일 조항만), 0050 («전면 3D» 단일 화풍 조항만)
 superseded-by:
 ---
 

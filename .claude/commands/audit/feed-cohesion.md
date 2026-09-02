@@ -29,7 +29,7 @@ allowed-tools: Read, Grep, Glob, Write, Bash, Task
 
 1. 현재 **프로필 그리드 스크린샷**을 주실 수 있나요? (기본값: 없음 — `output/`에서 발행 순서로 재구성)
 2. 프로필 소개글·하이라이트를 **바꿀 수 있나요**? (기본값: 예)
-3. 발행이 계획대로 되고 있나요, 밀렸나요? (기본값: `CALENDAR.md` 기준으로 판정)
+3. 발행이 계획대로 되고 있나요, 밀렸나요? (기본값: `output/queued.log` + `scripts/next-slot.py` 슬롯 기준으로 판정)
 4. 릴스 커버(썸네일)를 **따로 지정**하고 있나요? (기본값: 첫 컷 자동)
 5. 지금 팔로워 수 대략? (기본값: `모름` — 절대수 판단은 하지 않는다)
 
@@ -49,7 +49,7 @@ allowed-tools: Read, Grep, Glob, Write, Bash, Task
 ```bash
 Glob: output/approved/**/01.png, output/approved/**/*.mp4   # 첫 장 = 썸네일
 Read:  output/posted.log                                     # 실제 발행 이력
-Read:  docs/CALENDAR.md, docs/ACCOUNTS.md, docs/TOPICS.md
+Read:  docs/ACCOUNTS.md, docs/TOPICS.md   # 편성표(CALENDAR)는 2026-09-01 docs/history/ 로 아카이브
 Read:  docs/SWIPE-FILE.md                                    # 제작 로그(레시피·주제 이력)
 ```
 
@@ -87,7 +87,7 @@ Read:  docs/SWIPE-FILE.md                                    # 제작 로그(레
 - 겹쳤다면 그건 규칙 위반이다 — 어느 편인지 명시
 
 ### F5. 발행 리듬
-- `output/posted.log`와 `CALENDAR.md`를 대조한다
+- `output/posted.log`와 `output/queued.log`(슬롯 원장)를 대조한다
 - **카드뉴스 ↔ 릴스 격일**이 지켜지는가
 - 빈 날이 있는가 — **정기성 약속이 CTA의 핵심**이라 결손은 신뢰 손실이다 ([ADR-0003](../../../docs/decisions/0003-cta-v2-regularity-promise.md))
 - 밀렸다면 원인이 파이프라인인가 승인인가
@@ -116,7 +116,7 @@ Read:  docs/SWIPE-FILE.md                                    # 제작 로그(레
 `docs/audits/YYYY-MM-DD-feed-cohesion.md` (DOCTRINE §7)
 추가 섹션 2개:
 - **`## 9그리드 재구성`** — 실제 배치 표 + 무엇이 보이는지
-- **`## 다음 12편 편성안`** — 기둥·포맷·레시피가 겹치지 않는 편성 제안 (제안일 뿐, `CALENDAR.md`를 고치지 않는다)
+- **`## 다음 12편 편성안`** — 기둥·포맷·레시피가 겹치지 않는 편성 제안 (**제안일 뿐** — 감사는 파일을 고치지 않는다)
 
 ## 7. 자동 수정 범위
 
@@ -127,5 +127,5 @@ Read:  docs/SWIPE-FILE.md                                    # 제작 로그(레
 DOCTRINE §10 전부 + 아래 추가:
 - [ ] 첫 장 이미지를 **실제로 열어** 그리드를 재구성했다
 - [ ] 6기둥 분포를 숫자로 셌다
-- [ ] `posted.log`와 `CALENDAR.md`를 대조했다
+- [ ] `posted.log`와 `queued.log`를 대조했다
 - [ ] 소재 고갈 시점을 **주 단위로 추정**했다 (`추정` 표기 필수)

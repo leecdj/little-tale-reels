@@ -3,7 +3,7 @@ adr: 0061
 status: accepted
 date: 2026-08-25
 topic: reel
-supersedes:
+supersedes: 0042 (45초 상한만 — 50 으로 개방)
 superseded-by:
 ---
 

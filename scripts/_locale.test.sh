@@ -172,10 +172,21 @@ t "ko B5 구분자가 있다"    "$(py 'print(len(_locale.load("ko").ASK_SPLIT) 
 # 🔴 ko 는 `check-comment.py` 의 모듈 상수를 **글자까지** 옮긴 값이다(회귀 0). 여기가
 #    한 글자라도 달라지면 한국어 편 판정 문구가 달라진다.
 t "ko 정체성 표지가 상수 그대로" "$(py 'print(_locale.load("ko").IDENTITY)')" "^리틀테일$"
-t "ko 팔로우 한 줄이 상수 그대로" "$(py 'print(_locale.load("ko").FOLLOW)')" "^내일 밤 편이 궁금하면 팔로우해 두세요\.$"
+# 🔴 **표가 «한 줄»이 아니라 «이력»을 든다** (2026-09-02 병합 — 언어축 × 날짜축).
+#    이 단언은 옛 판에서 「내일 밤 …」 한 줄을 얼렸는데, 사용자가 2026-09-02 에 문구를
+#    「다음 편 …」으로 바꾸면서 옛 편은 옛 문구를 기다리게 됐다. 얼릴 것은 «지금 한 줄»이
+#    아니라 **두 시대 전부**다 — 최신값만 보면 소급 면제가 통째로 사라져도 초록이다.
+t "ko 팔로우 지금 값"      "$(py 'print(_locale.load("ko").FOLLOW)')" "^다음 편이 궁금하면 팔로우해 두세요\.$"
+# 🔴 괄호를 그대로 찍으면 `grep -E` 가 그걸 «그룹»으로 읽어 리터럴로 안 잰다 — 평문으로 편다.
+t "ko 팔로우 이력이 두 시대" "$(py 'print(" / ".join(d + " " + s for d, s in _locale.load("ko").FOLLOW_HISTORY))')" \
+  "^2026-09-01 다음 편이 궁금하면 팔로우해 두세요\. / 2026-01-01 내일 밤 편이 궁금하면 팔로우해 두세요\.\$"
+t "ko 지금 값 = 이력 맨 위"  "$(py 'ko=_locale.load("ko"); print(ko.FOLLOW == ko.FOLLOW_HISTORY[0][1])')" "^True$"
 # 🔴 en 은 2026-08-31 사용자 확정 두 줄이다 — 포지셔닝 → 약속.
 t "en 정체성이 확정 1줄" "$(py 'print(_locale.load("en").IDENTITY)')" "^Turning what's on your kid's mind into stories\.$"
 t "en 약속이 확정 2줄"   "$(py 'print(_locale.load("en").FOLLOW)')"   "^For parents raising little minds\.$"
+# 🔴 en 은 나간 편이 없어 시대가 하나다 — 이력이 «있는지»는 본다(없으면 follow_for 가 터진다).
+t "en 이력이 한 줄"      "$(py 'print(len(_locale.load("en").FOLLOW_HISTORY))')" "^1$"
+t "en 지금 값 = 이력 맨 위" "$(py 'en=_locale.load("en"); print(en.FOLLOW == en.FOLLOW_HISTORY[0][1])')" "^True$"
 # 🔴 «영문인가»를 글자로 본다 — 표 값이 한국어면 영문 캡션에 한국어 서명이 붙는다(고치는 병 그 자체)
 t "en 서명에 한글이 없다" "$(py '
 import re
@@ -188,11 +199,29 @@ want = "서명 블록에 «리틀테일»가 없다 — 구분선 아래는 편�
 print("같음" if ko.IDENTITY_NOTE.format(sig=ko.IDENTITY) == want else "다름: " + repr(ko.IDENTITY_NOTE))')" "^같음$"
 t "ko A6 문구는 지금 문구 그대로" "$(py '
 ko = _locale.load("ko")
-want = ("A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «내일 밤 편이 궁금하면 팔로우해 두세요.» "
+want = ("A6 팔로우 한 줄이 없다 — 정체성 2줄 바로 뒤에 «다음 편이 궁금하면 팔로우해 두세요.» "
         "(ADR-0067 D3). 엔드카드의 팔로우 버튼은 완주자만 보는데 캡션은 "
         "훅에서 이탈한 사람도 읽는다. 전 편 **같은 문구**다")
 print("같음" if ko.FOLLOW_NOTE.format(follow=ko.FOLLOW) == want else "다름: " + repr(ko.FOLLOW_NOTE))')" "^같음$"
 t "en A6 문구에 «팔로우 한 줄» 이 없다" "$(py 'print("있음" if "팔로우 한 줄" in _locale.load("en").FOLLOW_NOTE else "없음")')" "^없음$"
+
+# 🔴 **언어축 × 날짜축이 실제로 곱해지는가** (2026-09-02 병합). 위 단언들은 표에 값이
+#    «있다»만 본다 — `check-comment.follow_for()` 가 언어로 표를 고르고 날짜로 줄을
+#    고르는지는 증명하지 못한다. 네 칸(ko/en × 옛/새)을 전부 본다: 한 축이라도 죽으면
+#    (예: LC 를 무시하고 ko 표만 보면 · 날짜를 무시하고 최신값만 주면) 여기서 갈린다.
+t "follow_for 가 언어×날짜 네 칸을 가른다" "$(py '
+import importlib.util, os
+s = importlib.util.spec_from_file_location("cc", os.path.join("scripts", "check-comment.py"))
+cc = importlib.util.module_from_spec(s); s.loader.exec_module(cc)
+ko, en = _locale.load("ko"), _locale.load("en")
+print("|".join([
+    cc.follow_for("2026-09-05-x", ko),   # ko 새 시대
+    cc.follow_for("2026-08-20-x", ko),   # ko 옛 시대 (소급 면제)
+    cc.follow_for("2026-09-05-x", en),   # en (시대 하나)
+    cc.follow_for("2026-08-20-x", en),
+    cc.follow_for("2026-08-20-x"),       # LC 없으면 ko — 기본 언어
+]))')" \
+  "^다음 편이 궁금하면 팔로우해 두세요\.\|내일 밤 편이 궁금하면 팔로우해 두세요\.\|For parents raising little minds\.\|For parents raising little minds\.\|내일 밤 편이 궁금하면 팔로우해 두세요\.\$"
 
 echo "▶ 파일 계약"
 t "source.json 이 표에 있다"        "$(grep -c 'source.json' scripts/check-harness.py)"        "^[1-9]"

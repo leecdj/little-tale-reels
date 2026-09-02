@@ -7,8 +7,21 @@
 #      · 「아이」 가 「아이폰」·「아이패드」를 육아 맥락으로 통과시켰다 (미디어·영상 1위)
 #      · 나이 검사가 없어 「돌 지난 아기」·「초3」이 4~8세 표본에 섞였다
 #    네 번째는 다른 종류다 — 원천이 질문판이면 어미 검사를 걸면 안 된다(지식iN).
+#
+# 🔴 골든 파트(2026-08-31 추가 · 같은 날 전체 리뷰 I5 로 고침): 공통 필터를
+#    `_parent_questions.py` 로 빼는 리팩터링이 주제 순위를 바꾸지 않았음을 고정한다.
+#    🔴 **골든은 이제 `tests/fixtures/rank/corpus` 에 대고 잰다.** 첫 판은 본 체크아웃의
+#    `data/naver` 에 댔는데 그게 두 가지로 헛돌았다:
+#      ① `data/naver` 는 gitignore 라 **워크트리엔 없다** → 「⏭ 건너뜁니다」로 끝났다.
+#         CLAUDE.md §8 은 작업을 워크트리에서 하라고 하는데, 리팩터링의 유일한 안전망이
+#         **작업하는 장소에서 안 도는** 셈이었다.
+#      ② 그 코퍼스는 **gitignore 된 가변 로컬 상태**다. `mine-questions.py` 의 자동
+#         수집이 상태를 늘리면 다음 골든이 「리팩터링이 순위를 바꿨습니다」라고
+#         **거짓 고발**한다 — 골든이 재는 게 코드가 아니라 로컬 캐시가 된다.
+#    표본 코퍼스는 주제 10종·질문 25개를 담아 **순위가 실제로 나온다**(빈손 통과 방지).
 set -uo pipefail
 cd "$(dirname "$0")/.."
+FAIL=0
 
 python3 - <<'PY'
 import importlib.util, json, os, sys, tempfile
@@ -78,3 +91,53 @@ with tempfile.TemporaryDirectory() as d:
 print(f"\n{'❌ 실패 ' + str(fail) + '건' if fail else '✅ 전부 통과'}")
 sys.exit(1 if fail else 0)
 PY
+[ $? -ne 0 ] && FAIL=1
+
+echo
+echo "▶ 골든 — 리팩터링 전후 rank-questions.py 출력이 같은가"
+G=tests/golden/rank-questions.txt
+C=tests/fixtures/rank/corpus
+# 🔴 `$$` 로 가른다 — 두 세션이 동시에 돌려도 안 겹친다 (CLAUDE.md §4)
+D="$(mktemp -d)"; trap 'rm -rf "$D"' EXIT
+if [ ! -d "$C/data/naver" ]; then
+  echo "  ❌ 표본 코퍼스가 없습니다: $C/data/naver"; FAIL=1
+elif [ ! -f "$G" ]; then
+  echo "  ❌ 골든이 없습니다: $G"; FAIL=1
+elif [ "$(grep -c "회  " "$G")" -lt 5 ]; then
+  # 🔴 «둘 다 빈손»으로 통과하는 게 이 게이트의 옛 실패 방식이었다. 골든에 주제 줄이
+  #    여러 개 있어야 순위를 재는 것이다 — 한두 줄이면 순위가 아니라 목록이다.
+  echo "  ❌ 골든의 주제 줄이 $(grep -c "회  " "$G")개뿐입니다 — 순위를 재려면 표본을 키우세요"; FAIL=1
+else
+  OUT="$(python3 scripts/rank-questions.py --corpus-root "$C" --top 40 --min 1 2>&1)"
+  if ! printf '%s' "$OUT" | grep -q "회  "; then
+    echo "  ✗ 표본 코퍼스인데 주제 줄이 안 나왔습니다 — 필터가 표본을 통째로 버립니다"
+    printf '%s\n' "$OUT" | sed 's/^/      /'
+    FAIL=1
+  elif diff -u "$G" <(printf '%s\n' "$OUT") > "$D/rankdiff" 2>&1; then
+    echo "  ✓ 리팩터링 전후 출력이 같습니다 (주제 $(grep -c "회  " "$G")종)"
+  else
+    echo "  ✗ 출력이 달라졌습니다 — 리팩터링이 순위를 바꿨습니다"
+    sed 's/^/      /' "$D/rankdiff"
+    FAIL=1
+  fi
+fi
+
+echo
+echo "▶ --corpus-root — 손잡이가 실제로 먹는가 (전체 리뷰 I5)"
+# 🔴 옛 판은 루트를 `__file__` 로 고정해서 «다른 코퍼스에 대 보는» 길이 없었다.
+#    🔴 종료코드는 **1** 이다 — docstring 과 설계 스펙 §6-1 은 「2」라고 적었지만 코드는
+#    `sys.exit("<문구>")` 라서 1 로 끝난다(파이썬이 문자열 인자를 stderr 로 찍고 1 을 낸다).
+#    이 브랜치의 빚이 아니라 원래 그랬던 것이므로 **여기서 고치지 않고 실측대로 잰다** —
+#    「0 이 아니다 + 안내 문구가 나온다」로 못 박는다(2026-08-31 전체 리뷰에서 보고).
+mkdir -p "$D/빈코퍼스/data/naver"
+echo '[]' > "$D/빈코퍼스/data/naver/2026-01-01-cafe-빈.json"
+OUT2="$(python3 scripts/rank-questions.py --corpus-root "$D/빈코퍼스" 2>&1)"; RC2=$?
+if [ "$RC2" -ne 0 ] && printf '%s' "$OUT2" | grep -q "읽을 자료가 없습니다"; then
+  echo "  ✓ 빈 코퍼스를 주면 안내와 함께 실패한다 (레포 루트로 안 도망간다 · rc=$RC2)"
+else
+  echo "  ✗ 빈 코퍼스인데 통과했습니다 (rc=$RC2) — --corpus-root 가 안 먹습니다"
+  printf '%s\n' "$OUT2" | sed 's/^/      /'
+  FAIL=1
+fi
+
+exit $FAIL
