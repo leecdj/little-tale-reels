@@ -270,20 +270,30 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      * 여기만 `esc(m.title)` 이라 두 줄 제목이 「앞줄//뒷줄」로 보였다: 승인자가
      * 실물에 없는 결함을 반려하게 되는 자리다 (게이트가 조용히 틀리는 쪽). */
     const covT = m.coverTitle || m.title || "";
+    /* 🔴 **레이아웃도 실물과 같은 길로 그린다** (2026-09-03 · ADR-0228).
+     * 위 주석이 「실물 렌더와 같은 규칙으로 그린다」고 적어 뒀는데 그건 **글자 규칙**
+     * 얘기였고, **레이아웃은 갈려 있었다**: 실물 커버는 `.frame.s.covfree.covttl` 의
+     * `.ttl`(= `--cover-ttl-top` 기본 **63%** · ADR-0210)인데 여기는 `.frame.v` 의
+     * `.t`(**세로 중앙**)를 썼다. 그래서 ADR-0210 이 제목을 146px 내린 뒤에도
+     * 승인 화면은 옛 자리에 그렸다 — 사용자가 「훅썸네일이 우리 규칙과 다른데」로 잡았다.
+     * 🔴 기본값을 여기서 주입하지 않는다 — 편이 안 적으면 변수를 안 넘긴다.
+     *    기본은 CSS 한 곳에만 산다 (ADR-0163 이 세운 규율 그대로). */
+    const covVars =
+        (m.coverTitleTop   === undefined ? "" : `--cover-ttl-top:${parseFloat(m.coverTitleTop)}%;`)
+      + (m.coverTitleVeil  === undefined ? "" : `--cover-ttl-veil:${parseFloat(m.coverTitleVeil)};`)
+      + (m.coverTitleScale === undefined ? "" : `--cover-ttl-scale:${parseFloat(m.coverTitleScale)};`);
     h+=`<div class="cut"><div class="bar"><span class="no">V</span>
       <span class="kind c">🖼 커버</span>
       <span class="kind m">프로필 그리드 = 계정의 얼굴</span>
       <span class="sec">영상 밖 — 훅 첫 프레임엔 Little Tale 없음</span></div>
-      <div class="frame v">
+      <div class="frame s covfree covttl" style="${covVars}">
         <img src="${cSrc}" alt="" onerror="this.remove()">
-        <div class="t">${fmt(covT)}</div>
-        <div class="rule"></div>
-        <div class="b">Little Tale</div>
+        <div class="ttl">${fmt(covT)}</div>
       </div>
       <div class="spec">
         <div class="row"><span class="k">제목</span><b>${fmt(covT)}</b> · ${covT.length}자</div>
         <div class="row"><span class="k">크롭</span>프로필 그리드는 가운데 <b>1:1</b>(y420~1500)로 자른다
-          — 제목이 세로 중앙이라 안 잘린다</div>
+          — 제목 첫 줄이 <b>63%</b>(y1221)에서 시작해 2줄이면 아랫변 y1459, 여유 41px (ADR-0210)</div>
         <div class="row"><span class="k">제작</span>훅 컷 그림 재사용 — 새로 생성 안 함($0)</div>
         <div class="asset">cover.png — 인스타 업로드 때 커버로 지정</div>
       </div></div>`;
