@@ -98,26 +98,49 @@ WH=$(( 300 + ROWS * 1230 ))
 
 # 🔴 지난 렌더를 **먼저 지운다.** 안 지우면 이번 렌더가 실패해도 예전 그림이 그대로 남아
 # 아래 `[ -f ]` 가 통과한다 — 승인자는 안 바뀐 그림을 새 것으로 보고 승인하게 된다.
-rm -f "$DIR/storyboard.png"
-# Chrome은 스크린샷 후 종료하지 않는다 → alarm + `|| true` (142가 set -e를 죽인다)
-perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
-  --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-  --force-device-scale-factor=1 --window-size=1560,$WH --user-data-dir="$UDD" \
-  --virtual-time-budget=10000 --screenshot="$DIR/storyboard.png" \
-  "http://localhost:$PORT/$RUN/_sbview.html" >/dev/null 2>&1 || true
-
-# 정리는 trap cleanup 이 한다 (이 실행의 방·프로파일·서버만 지운다)
-[ -f "$DIR/storyboard.png" ] || { echo "❌ 렌더 실패"; exit 1; }
+# 🔴 **잘림을 찾으면 스스로 다시 굽는다** (2026-09-03 · ADR-0222).
+#    옛 판은 잘림을 감지하고 «창 높이를 키우세요»라고 **말만 하고 잘린 그림을 내보냈다.**
+#    2026-09-03 에 실제로 그렇게 나갔다 — 편에 `faceStart` 를 넣어 카드가 길어지자
+#    마지막 컷의 「모션」 줄과 `cut8.png` 라벨이 하단에서 잘려 나갔는데, 스크립트는
+#    ✅ 로 끝났다. 승인자가 «못 본 컷»을 승인하게 되는 자리다(행 높이 1230 은 위 주석이
+#    스스로 «평균 추정»이라고 적어 둔 값이라, 언젠가 모자라는 게 설계상 정상이다).
+#    👉 감지기가 이미 있었다. **자기 발견에 따라 행동하지 않았을 뿐이다.**
+render_once() {
+  rm -f "$DIR/storyboard.png"
+  # Chrome은 스크린샷 후 종료하지 않는다 → alarm + `|| true` (142가 set -e를 죽인다)
+  perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+    --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+    --force-device-scale-factor=1 --window-size=1560,"$1" --user-data-dir="$UDD" \
+    --virtual-time-budget=10000 --screenshot="$DIR/storyboard.png" \
+    "http://localhost:$PORT/$RUN/_sbview.html" >/dev/null 2>&1 || true
+  [ -f "$DIR/storyboard.png" ]
+}
 # 잘림 감지 — 맨 아래 24px가 균일한 배경이어야 전부 찍힌 것이다.
 # 카드가 화면 밖에서 끊기면 그 띠에 글자·그림이 걸려 편차가 커진다.
+bottom_spread() {
+  ffprobe -v error -f lavfi \
+    -i "movie=$DIR/storyboard.png,crop=iw:24:0:ih-24,signalstats" \
+    -show_entries frame_tags=lavfi.signalstats.YMIN,lavfi.signalstats.YMAX \
+    -of csv=p=0 2>/dev/null | awk -F, '{print $2-$1}'
+}
+
+TRY=0
+while : ; do
+  render_once "$WH" || { echo "❌ 렌더 실패"; exit 1; }
+  SPREAD="$(bottom_spread)"
+  { [ -n "$SPREAD" ] && [ "$SPREAD" -gt 12 ] 2>/dev/null; } || break
+  TRY=$((TRY + 1))
+  if [ "$TRY" -gt 3 ]; then
+    # 🔴 네 번 키워도 안 되면 «잘린 채로 성공»이라고 말하지 않는다.
+    echo "❌ 아래쪽이 계속 잘린다 (하단 24px 밝기 편차 $SPREAD · 창 높이 $WH)"
+    echo "   → 카드 하나가 창보다 클 수 있습니다. brand/templates 의 행 높이를 보세요"
+    exit 1
+  fi
+  WH=$(( WH * 7 / 5 ))          # 40%씩 키운다 — 남는 흰 띠는 무해하고 잘림은 사고다
+  echo "   ↻ 아래가 잘려 창을 ${WH}px 로 키워 다시 굽습니다 (편차 $SPREAD · $TRY/3)"
+done
+# 정리는 trap cleanup 이 한다 (이 실행의 방·프로파일·서버만 지운다)
 DIM="$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$DIR/storyboard.png")"
-SPREAD="$(ffprobe -v error -f lavfi \
-  -i "movie=$DIR/storyboard.png,crop=iw:24:0:ih-24,signalstats" \
-  -show_entries frame_tags=lavfi.signalstats.YMIN,lavfi.signalstats.YMAX \
-  -of csv=p=0 2>/dev/null | awk -F, '{print $2-$1}')"
-if [ -n "$SPREAD" ] && [ "$SPREAD" -gt 12 ] 2>/dev/null; then
-  echo "⚠️ 아래쪽이 잘렸을 수 있다 (하단 24px 밝기 편차 $SPREAD) — 창 높이를 키우세요"
-fi
 echo "   $DIM"
 echo "✅ $DIR/storyboard.png ($(du -h "$DIR/storyboard.png" | cut -f1))"
 echo "   승인 후에만 영상 생성으로 넘어갑니다."
