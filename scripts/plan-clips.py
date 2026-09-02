@@ -62,6 +62,16 @@ _cs = _load("check-storyboard.py", "_check_storyboard")
 CLIP_MIN, CLIP_MAX = 3, 15
 CREDITS_PER_SEC_EST = 1.75
 CREDITS_PER_SEC_ACTUAL = 1.5
+
+# 🔴 **견적은 «클립»만이 아니다** (2026-09-02 · ADR-0203 · 사용자 지시
+#    「항상 이미지견적과 클립견적을 같이줘야 하고」).
+#    왜 생겼나: 이 표가 «편 하나에 얼마 드나»를 사람이 읽는 **유일한 자리**인데
+#    크레딧만 찍고 있었다. 그림값이 빠진 견적을 게이트 ①에 올렸고, 사용자가
+#    「이미지 견적이 왜 없냐」로 잡았다. 값이 두 군데 있으면 한 군데는 잊힌다.
+# 단가 출처는 `docs/COST.md` §실측 단가 한 곳이다 — 여기서 지어내지 않는다.
+IMG_USD = 0.067          # Gemini 3.1 Flash Image · 🔴 **미확인**(블로그) — 첫 청구서로 확정
+CREDIT_USD = 0.0392      # $X/월 ÷ 1,200크레딧 (Higgsfield Plus 연간)
+REROLL_X = 1.8           # 재생성 배수 — 재고 4편 실측 중앙값 (SKILL 삽질방지 ③)
 # 🔴 **연출 상한** — 기술 상한(Kling 15초)과 다른 것이다 (사용자 확정 2026-08-28).
 #    실측 p95 가 3.80초라 평소엔 안 걸리고, 착지·반전에 한 호흡을 준다.
 #    넘기려면 `meta.overLength` 에 이유를 적는다 (S47·S66 과 같은 장치).
@@ -121,6 +131,28 @@ def scene_cuts(sb):
     """
     return [c for c in (sb.get("cuts") or [])
             if c.get("kind") == "scene" and not c.get("rcard") and not c.get("still")]
+
+
+def image_plan(sb):
+    """굽는 **그림** 장수 — 클립과 따로 세야 한다.
+
+    🔴 **컷당 1장이 기본이다** (2026-09-02 · ADR-0199). 전에는 컷마다 시작·끝 두 장을
+    굽고 Kling 에 짝으로 줬는데, 재고 30컷 중 17컷에서 두 장이 사실상 같은 그림이었다.
+    시작 그림은 `cuts[].startImg` 를 켠 컷에만 나온다 (`gen-scenes.sh` §16).
+
+    🔴 **`still` 컷도 그림은 센다.** 켄번즈는 «그림을 미는 것»이라 그림이 없으면 못 민다 —
+    클립 크레딧만 0 이지 그림값은 그대로다. `scene_cuts()` 가 still 을 빼는 것과
+    **여기가 다른 이유**가 이것이다(그쪽은 크레딧, 여기는 장수).
+    연구 컷(rcard)은 카드가 화면을 덮으므로 그림이 없다.
+    """
+    cuts = [c for c in (sb.get("cuts") or [])
+            if c.get("kind") == "scene" and not c.get("rcard")]
+    start = [c for c in cuts if c.get("startImg")]
+    need = len(cuts) + len(start)
+    return {"cuts": len(cuts), "startImg": [c.get("n") for c in start], "need": need,
+            "reroll": math.ceil(need * REROLL_X),
+            "usd": round(math.ceil(need * REROLL_X) * IMG_USD, 2),
+            "usdBare": round(need * IMG_USD, 2)}
 
 
 def lines_of(cut):
@@ -418,17 +450,41 @@ def build(folder, sb, predict=False):
 def table(plan, sb):
     """사람이 보는 표 — 게이트 ① 승인 시트에 그대로 붙인다."""
     texts = {c["n"]: lines_of(c) for c in scene_cuts(sb)}
-    print(f"  {'컷':>3s}  {'자막':<26s} {'필요초':>6s} {'클립초':>6s} {'낭비':>5s} {'견적cr':>7s}")
+    # 🔴 정지로 «내릴 수 있는» 컷을 구조로 보여준다 (ADR-0203 · 사용자 지시
+    #    「정지컷으로 내릴 거도 구조적으로 보여줘야 하고」). 어느 컷이 켄번즈로
+    #    되는지는 기계가 판정할 수 없다 — 사건이 움직임인지는 사람이 본다.
+    #    그래서 기계는 **얼마 아끼는지**만 컷마다 찍고 판정은 사람에게 넘긴다.
+    #    이 칸이 없던 동안에는 «정지로 내리자»가 표에 안 보여서 논의가 안 됐다.
+    print(f"  {'컷':>3s}  {'자막':<26s} {'필요초':>6s} {'클립초':>6s} {'낭비':>5s} "
+          f"{'견적cr':>7s}  {'정지로 내리면'}")
     for c in plan["cuts"]:
         first = (texts.get(c["n"]) or [""])[0]
         if len(first) > 24:
             first = first[:23] + "…"
         print(f"  {c['n']:>3d}  {first:<26s} {c['need']:6.2f} {c['dur']:6d} "
-              f"{c['waste']:5.2f} {c['estCr']:7.2f}")
+              f"{c['waste']:5.2f} {c['estCr']:7.2f}  −{c['estCr']:.2f}cr (켄번즈 0원)")
     t = plan["totals"]
-    print(f"  ──── 본문 {t['need']:.1f}초 · 굽는 초 {t['dur']} · "
+    print(f"  ──── 클립 {len(plan['cuts'])}개 · 굽는 초 {t['dur']} · "
           f"낭비 {t['waste']:.1f}초({t['wastePct']:.1f}%) · "
-          f"견적 {t['estCr']:.1f}크레딧 (실청구 ≈{t['actualCr']:.1f})")
+          f"견적 {t['estCr']:.1f}크레딧 (실청구 ≈{t['actualCr']:.1f} · "
+          f"${t['actualCr'] * CREDIT_USD:.2f})")
+
+    # ── 그림 견적 — 클립과 **같이** 낸다 (ADR-0203) ────────────────────────
+    ip = image_plan(sb)
+    _extra = (f" + 시작 그림 {len(ip['startImg'])}장(컷 {ip['startImg']})"
+              if ip["startImg"] else "  ← 컷당 1장 (ADR-0199)")
+    print(f"  ──── 그림 {ip['need']}장 필요 (장면 컷 {ip['cuts']}개{_extra}) · "
+          f"재생성 {REROLL_X}배 = {ip['reroll']}장 · ${ip['usd']:.2f}")
+    if ip["startImg"]:
+        print(f"       🔺 `cuts[].startImg` 가 {len(ip['startImg'])}개 켜져 있다 — "
+              f"그만큼 그림값이 는다. 켠 이유가 «동작 방향 통제»가 아니면 끄는 게 기본이다")
+    total = ip["usd"] + t["actualCr"] * CREDIT_USD
+    print(f"  ════ 합계 ≈${total:.2f}  (그림 ${ip['usd']:.2f} + 클립 "
+          f"${t['actualCr'] * CREDIT_USD:.2f})")
+    print(f"       · 전부 정지로 내리면: 클립 0크레딧 · 합계 ≈${ip['usd']:.2f} "
+          f"— 대신 «사건»이 안 움직인다(켄번즈는 그림을 밀 뿐이다)")
+    print(f"       · 🔺 그림 단가 ${IMG_USD}/장은 **미확인**이다 (docs/COST.md) — "
+          f"첫 청구서로 확정할 것")
     if plan["from"] == "predicted":
         print("  · 예측이다 — 굽는 값은 음성 실측으로 다시 낸다 (오차 ±0.3초/줄)")
     elif plan["from"] == "script-sec":
