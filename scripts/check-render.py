@@ -764,8 +764,29 @@ def check_scene_layout(folder):
                 rows = np.where(hair.any(1))[0]
         if not len(rows):
             if _check_milli:
-                fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
-                             f"(고정 캐스팅 ADR-0007)")
+                # 🔴 **이 가지에도 수용 파일을 연다** (2026-09-02). 형제 둘(아래 R11-13·R11-9
+                #    겹침)은 `scenes/cutN.r11-*.accept` 를 읽는데 여기만 없었다 — 그런데
+                #    메시지가 「배우가 바뀌었는지 **확인하라**」로 사람에게 판정을 넘긴다.
+                #    판정을 시키면서 답을 적을 자리를 안 주면, 남는 길은 «멀쩡한 그림을
+                #    다시 굽는 것»뿐이다(그림 $X · 오탐일수록 더 태운다).
+                #    실측 계기: 어둡게 그레이드된 컷의 주황 화소가 통과 컷과 0.8% 차이인데도
+                #    좁은 문턱에서만 떨어졌다(2026-09-02-말안듣는3가지이유 컷4 —
+                #    통과 컷 24,136 vs 이 컷 23,953).
+                #    🔴 오프 스위치가 아니다 — 빈 파일은 무효고, 수용은 매번 소리 내어 알린다
+                #    (형제 가지와 같은 철학).
+                _accm = os.path.join(sdir, name.replace(".png", ".r11-9.accept"))
+                try:
+                    _accm_why = open(_accm, encoding="utf-8").read().strip()
+                except OSError:
+                    _accm_why = ""
+                if len(_accm_why) >= 10:
+                    print(f"   🔺 R11-9 {name}: 밀리 머리(주황)를 못 찾았지만 **수용 파일**이 "
+                          f"있다 — {_accm_why[:80]}")
+                else:
+                    fails.append(f"R11-9 {name}: 밀리 머리(주황)를 못 찾았다 — 배우가 바뀌었는지 확인하라 "
+                                 f"(고정 캐스팅 ADR-0007). 시트와 나란히 보고(cast-check.png) 같은 "
+                                 f"배우임을 확인했다면 scenes/{name.replace('.png', '.r11-9.accept')} "
+                                 f"에 근거를 적어라")
             continue
         # 맨 위 덩어리 = 머리. 빨간 장화도 같은 색 범위라 **덩어리로 갈라야** 한다.
         end = int(rows[0])

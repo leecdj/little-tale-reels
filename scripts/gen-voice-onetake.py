@@ -305,6 +305,40 @@ def collect_silences(audio, need):
     return sil, total
 
 
+def quietest(audio, a, b, frame=0.010):
+    """`a`~`b` 초 구간에서 **가장 조용한 지점**의 시각. 못 재면 None.
+
+    🔴 왜 있나 (2026-09-02): `split_of` 의 대체 경로가 STT 시각에서 곧장 잘라
+    낱말 한가운데를 지나갔다. 무음 검출(`collect_silences`)은 **절대 문턱**이라
+    「조용하지만 문턱 위」인 자리를 못 찾는데, 경계는 거기 있을 때가 많다.
+    여기서는 문턱이 아니라 **상대 최소**를 찾는다 — 구간이 주어지면 답이 항상 있다.
+    """
+    if b - a < 2 * frame:
+        return None
+    try:
+        raw = subprocess.run(
+            ["ffmpeg", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}",
+             "-i", str(audio), "-f", "s16le", "-ac", "1", "-ar", "24000", "-"],
+            capture_output=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    n = len(raw) // 2
+    if n < 480:
+        return None
+    import array
+    x = array.array("h")
+    x.frombytes(raw[:n * 2])
+    step = int(24000 * frame)
+    best, best_e = None, None
+    for i in range(0, n - step, step):
+        e = sum(abs(v) for v in x[i:i + step])
+        if best_e is None or e < best_e:
+            best_e, best = e, i
+    if best is None:
+        return None
+    return a + (best + step / 2) / 24000
+
+
 def edges_from(bounds, total):
     """경계 구간 목록 → 세그먼트 (시작, 끝) 목록. 침묵은 버리고 숨 PAD 만 남긴다.
 
@@ -352,7 +386,19 @@ def speaker_of(cut, meta):
 _QUOTED = re.compile(r'^\s*["“][^"”]*["”]\s*$')
 
 
-def line_speaker(cut, meta, text, base):
+def line_speaker(cut, meta, text, base, idx=None):
+    # 🔴 **대본이 그 줄의 화자를 적어 뒀으면 그게 이긴다** (2026-09-02 · ADR-0169).
+    #    아래 추론은 «부모 화자 편의 아이 인용» 한 방향만 안다(ADR-0129). 거울상 —
+    #    아이 화자 편에서 «엄마가 실제로 한 말» — 은 `base in ("child","teacher")` 에서
+    #    무조건 base 로 떨어졌고, 그래서 엄마의 지시가 아이 목소리로 나갔다.
+    #    따옴표로는 못 가른다: 한 컷에 엄마 인용과 아이 인용이 나란히 오는 편이 있다
+    #    (말안듣는3가지이유 컷3). **누가 말하는지는 작가가 아는 사실**이다.
+    #    계약 `S73` 이 이 필드를 검사한다 — 길이·화자 이름·«인용 줄만» 셋.
+    who = cut.get("voWho") or []
+    if idx is not None and 0 <= idx < len(who):
+        w = str(who[idx] or "").strip()
+        if w:
+            return w
     if base in ("child", "teacher"):
         return base
     return "child" if _QUOTED.match(str(text or "")) else base
@@ -375,7 +421,8 @@ def segments_of(d, vd):
         base = speaker_of(c, meta)
         for i, t in enumerate(vd.lines_of(c)):
             lid = f"{c['n']}-{i}"
-            sp = line_speaker(c, meta, t, base)   # 인용 줄은 아이가 읽는다 (ADR-0129)
+            # 대본이 적어 둔 줄 화자가 먼저고(ADR-0169), 없으면 인용 줄은 아이가 읽는다(ADR-0129)
+            sp = line_speaker(c, meta, t, base, i)
             if sp not in groups:
                 groups[sp] = []
                 order.append(sp)
@@ -666,6 +713,22 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 t = max(target, last + 0.25)
                 if s_j is not None:
                     t = min(t, s_j)          # 같은 이유 — 다음 줄 시작을 넘지 않는다
+                # 🔴 **여기서 그냥 자르면 낱말 한가운데가 잘린다** (2026-09-02 실측).
+                #    옛 판은 `pick = (t-0.02, t+0.02)` 로 STT 시각에서 곧장 잘랐다. STT
+                #    시각은 근사라 «ㅁㅗㅁ|ㅢ» 처럼 음절 안에 떨어진다 — 실측(말안듣3가지이유):
+                #      컷10-0 「멈춰야 한다는 생각이」 → 들림 「멈춰야 한다는 생각이 **몸에**」
+                #      컷10-1 「**몸의** 속도를 못 따라가요」 → 들림 「**내** 속도를 …」
+                #    앞 조각이 「몸」을 먹고 뒤 조각이 그걸 잃었다. 사용자는 이걸
+                #    「음성이 겹치고 이상하다」로 듣는다 — 2026-08-23 「문장이 2개 섞이고」와
+                #    같은 병의 다른 얼굴이다.
+                #    👉 경계가 놓일 수 있는 구간은 **이미 안다**(앞 줄 끝 e_i ~ 다음 줄 시작 s_j).
+                #    그 안에서 **제일 조용한 지점**을 찾아 자른다. 무음이 «검출 문턱 아래»가
+                #    아니어도 상대적으로 가장 조용한 곳은 항상 있다.
+                _lo = max(last + 0.25, (e_i if e_i is not None else t) - 0.05)
+                _hi = min(total, (s_j if s_j is not None else t) + 0.05)
+                q = quietest(audio, _lo, _hi) if _hi - _lo > 0.06 else None
+                if q is not None:
+                    t = q
                 pick = (max(t - 0.02, 0.0), min(t + 0.02, total))
             bounds.append(pick)
             last = (pick[0] + pick[1]) / 2
@@ -692,6 +755,19 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             heard = va.transcribe(stt_key, tmp)
             if va.similarity(text, heard) < va.FAIL:
                 bad.append((lid, text, heard))
+                continue
+            # 🔴 **꼬리가 잘린 조각을 잡는다** (2026-09-02 실측). 유사도만 보면
+            #    「부모님 말을 안 듣는 이유」 vs 들림 「부모님 말을 안 듣는」이 **0.89** 로
+            #    통과한다 — 마지막 낱말이 통째로 없는데도. FAIL(0.60)은 «다른 문장»을
+            #    잡는 문턱이지 «끝이 없는 문장»을 잡는 문턱이 아니다.
+            #    이건 위 «다음 줄이 딸려 들어왔나»의 **거울상**이다: 경계가 앞으로 밀리면
+            #    이쪽이 잘리고 뒤 조각이 먹는다. 실측에서 둘이 짝으로 나왔다
+            #    (컷10-0 이 「몸에」를 먹고 컷10-1 이 「몸」을 잃었다).
+            #    👉 글자 수로 잰다 — 들린 말이 자막의 85% 미만이면 끝이 없어진 것이다.
+            _n = lambda s: re.sub(r"[^0-9A-Za-z가-힣]", "", str(s or ""))
+            _want, _got = _n(tts_clean(text)), _n(heard)
+            if _want and len(_got) < len(_want) * 0.85:
+                bad.append((lid, f"{text} ⟨꼬리 잘림 {len(_got)}/{len(_want)}자⟩", heard))
                 continue
             # 🔴 **다음 줄이 딸려 들어왔나** — 유사도로는 안 걸린다(위 주석).
             #    이 조각을 «자막 + 다음 줄 앞머리» 와 견줘서 그쪽이 더 닮으면 섞인 것이다.

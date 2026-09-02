@@ -142,6 +142,44 @@ else
   ng "NORM_VER 이 해시에 없습니다 — 정규화를 고쳐도 옛 줄 파일이 그대로 삽니다"
 fi
 
+echo "── 줄 단위 화자 voWho (ADR-0169) ─────────────────────"
+# 🔴 순수 로직이라 키·돈이 안 든다 — TTS 를 안 부르고 `segments_of` 만 부른다.
+#    이게 생긴 자리: 아이 화자 편 컷3 의 첫 줄이 엄마("우산은 왜 안 가져왔어?")고
+#    둘째 줄이 아이("장화 신으라며.")였다. 따옴표로는 못 가른다.
+out="$(python3 - <<'PY2' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("gvo", "scripts/gen-voice-onetake.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+
+class VD:
+    lines_of = staticmethod(lambda c: c.get("vo") or [])
+
+d = {"meta": {"speaker": "child"}, "cuts": [
+    {"n": 0, "vo": ["부모님 말을 안 듣는 이유"]},
+    {"n": 3, "vo": ['"우산은 왜 안 가져왔어?"', '"장화 신으라며."'],
+     "voWho": ["parent", ""]},
+    {"n": 9, "vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"]},
+    {"n": 11, "vo": ["아이들을 대상으로"], "rcard": True},
+]}
+segs = dict((sp, [lid for lid, _ in ls]) for sp, ls in m.segments_of(d, VD))
+assert segs.get("parent") == ["3-0", "9-0"], segs
+assert segs.get("child") == ["0-0", "3-1"], segs
+assert segs.get("teacher") == ["11-0"], segs
+
+# voWho 가 없으면 종전 그대로 — 아이 화자 편은 인용도 아이가 읽는다 (ADR-0129)
+d2 = {"meta": {"speaker": "child"},
+      "cuts": [{"n": 0, "vo": ['"우산은 왜 안 가져왔어?"']}]}
+assert dict(m.segments_of(d2, VD)).keys() == {"child"}, m.segments_of(d2, VD)
+print("OK")
+PY2
+)"
+if [ "$out" = "OK" ]; then
+  ok "voWho 가 줄을 화자별 구간으로 가른다 (한 컷 안에서도)"
+  ok "voWho 가 없으면 ADR-0129 추론이 그대로 산다"
+else
+  ng "voWho 구간 나누기가 틀립니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
+
 echo
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
