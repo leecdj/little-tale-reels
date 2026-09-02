@@ -216,7 +216,16 @@ def audit(folder, only=None):
         #    (이력 전체로 세면 10편 중 10편·35컷이 뜨고 손으로 보니 전부 오탐이었다).
         #    그래서 **판정이 아니라 «일감 목록»** 으로 낸다. 종료 코드는 그대로 0 이고,
         #    부르는 자리도 하나다 — 그림을 굽기 직전(게이트 ①-A 통과 뒤).
-        return _prebake(folder, cur), None
+        # 🔴 **요약은 반드시 문자열이다** (2026-09-03 · 크래시 수정). 이 갈래만 `None` 을
+        #    돌려줬고 `check-prompts.py:298` 이 그걸 `"   " + note` 로 붙여 **TypeError** 로
+        #    죽었다. 다른 세 갈래는 전부 문자열이라 **구운 편에서는 안 터진다** — 즉
+        #    `not baked`(=아직 그림이 없다)인 **모든 새 편**이 첫 장부터 못 굽는 상태였다.
+        #    `gen-scenes.sh` → `check-prompts.py` 사슬이라 그림 파이프라인 전체가 막혔다.
+        #    🔴 부르는 쪽에서 `if note:` 로 막지 않는다 — 그러면 계약이 «문자열 또는 None»
+        #    으로 흐려지고 다음 갈래가 또 None 을 낸다. 계약을 지키는 쪽이 옳다.
+        _pre = _prebake(folder, cur)
+        return _pre, (f"P7-pre 굽기 전 검사 · 볼 컷 {len(_pre)}건" if _pre
+                      else f"P7-pre 굽기 전 검사 · 어긋남 없음 (장면 컷 {len(cur)}개)")
 
     revs = revisions(folder)
     if revs is None:

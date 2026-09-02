@@ -1716,8 +1716,16 @@ def check(folder, lang=None):
             #    중일 때 끼어들면…」. 컷 안에서 걸치는 것(위 ①)과 **같은 장치**가 컷을
             #    건너뛴 것뿐이다. 판정은 좁게 한다 — **쉼표로 끝나고 뒤에 연구 컷이 더
             #    있을 때만**. 마지막 연구 컷은 그대로 닫아야 한다(착지라서).
-            _spans = (str(_vo[-1]).rstrip().endswith(",")
-                      and _rc_all and c is not _rc_all[-1])
+            # 🔴 **판정 축을 바꿨다 — 표면을 안 센다** (2026-09-03 · 다른 세션 실측).
+            #    첫 판은 «쉼표로 끝나면»이었는데, 두 번째 사용자 원고가 「…계속 양보를
+            #    실천한 **건**」(의존명사)으로 열어 뒀다. 낱말을 목록에 더하면 다음엔
+            #    「것·게·며·는데」가 온다 — 이 레포가 낱말 목록으로 두 번 데인 자리다
+            #    (고유어 수사 · PREACH). 그래서 **«마지막 연구 컷만 닫으면 된다»** 로 간다.
+            #    🔴 잃는 것: 중간 컷에서 **진짜로** 안 닫힌 줄이 지나간다. 감수한다 —
+            #    컷 안 규칙(①: 첫 줄이 닫히면 라벨이다)이 그대로 살아 있고, 착지는 여전히
+            #    닫아야 한다. 얻는 것: 두 원고가 각각 다른 표면으로 같은 장치를 썼다는 사실을
+            #    규칙이 세는 대신 **뜻**으로 받는다.
+            _spans = bool(_rc_all) and c is not _rc_all[-1]
             if not _spans and not _CLOSE_RE.search(_vo[-1]):
                 err.append(
                     f"S73 컷{n} 마지막 자막이 **안 닫혔다** — 「{_vo[-1]}」. "
@@ -3008,8 +3016,17 @@ def check(folder, lang=None):
                   "한 줄은 있어야 장면이 선다. 요약으로 쓰면 «이해가 안 된다»가 된다 "
                   "(2026-08-23 사용자 반려 2회차 · SUBSTANCE D3 의 재현물판)")
 
+        # 🔴 **마지막 컷이 연구 카드면 건너뛴다** (2026-09-03 · ADR-0211).
+        #    ADR-0055 로 «연구 구간이 착지를 겸하는» 편은 마지막 자막이 선생님의 말이고,
+        #    ADR-0211 이 그 3/3 을 «부모가 해줄 수 있는 확신»으로 정의했다 — **정의상
+        #    아이의 상태 변화가 될 수 없다.** 편마다 `meta.waive.S36` 을 다는 건 규칙이
+        #    틀렸다는 신호지 예외가 아니다(WAIVABLE 주석이 세운 기준 그대로).
+        #    🔴 착지가 사라지는 게 아니다 — 그 자리는 `S60`(연구 구간)과 `S73`(마지막 줄이
+        #    닫힌다)이 이미 지킨다.
+        _tail_rcard = bool(cuts) and bool(cuts[-1].get("rcard"))
         last = [cap_text(l) for l in cap_lines(cuts[-1])] if cuts else []
-        if last and not any(RESOLVE_RE.search(t) or any(w in t for w in EMOTION_WORDS) for t in last):
+        if last and not _tail_rcard \
+                and not any(RESOLVE_RE.search(t) or any(w in t for w in EMOTION_WORDS) for t in last):
             err.append(f"S36 마지막 자막 {last!r} 에 **결론이 없다** — 마지막 컷은 사건이 아니라 "
                        f"아이의 «상태가 바뀌었다»여야 한다(미워 1호: 「나를 미워하는 표정이 "
                        f"아니야」). 사건으로 끝나면 보고 나서 남는 게 없다")
