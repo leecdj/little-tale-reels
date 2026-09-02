@@ -76,13 +76,24 @@ def note_of(prompt):
     return prompt[i + len(DIRECTOR):] if i >= 0 else ""
 
 
-def check_one(n, prompt):
+def check_one(n, prompt, motion=None):
+    """모순 목록. `motion` 을 주면 «노트가 없어야 정상인 컷»을 가른다.
+
+    🔴 «지시가 없다»와 «조립이 깨졌다»는 다르다 (2026-09-02 · 짝 시험이 잡았다).
+       `cuts[].motion` 이 비면 `clip-prompt.py` 는 감독 노트를 **원래 안 붙인다** —
+       모순할 대상이 없으므로 조용한 게 맞다. 그런데 첫 판은 그것도 «판정 불가»로
+       실패시켜서 `gen-clips.test.sh` 를 깼다.
+       반대로 **motion 이 있는데 노트가 없으면** 조립이 깨진 것이다 — 그때는 실패다
+       (조용히 통과하면 이 관문이 헛도는 걸 아무도 모른다).
+    """
     errs = []
     note = note_of(prompt)
     if not note.strip():
-        # 🔴 노트가 없으면 «모순 없음»이 아니라 **판정 불가**다. 조용히 통과시키지 않는다.
-        return [f"컷{n}: 감독 노트를 못 찾았다 — 프롬프트 구조가 바뀌었거나 조립이 실패했다. "
-                f"이 관문은 노트를 못 읽으면 판정을 안 한다(«못 찾았다»와 «없다»는 다르다)"]
+        if not str(motion or "").strip():
+            return []                    # 시킨 동작이 없다 — 모순할 대상이 없다
+        return [f"컷{n}: 감독 노트를 못 찾았다 — 대본에 motion 이 있는데 프롬프트에 안 실렸다. "
+                f"조립이 깨졌거나 프롬프트 구조가 바뀌었다 "
+                f"(«못 찾았다»와 «없다»는 다르므로 통과시키지 않는다)"]
     for name, locks, breaks, why in CONTRADICTIONS:
         if not any(l in prompt for l in locks):
             continue
@@ -127,7 +138,7 @@ def main():
                             f"{(r.stderr or '').strip()[:120]}")
                 continue
         seen += 1
-        errs.extend(check_one(n, p))
+        errs.extend(check_one(n, p, c.get("motion")))
 
     if errs:
         print("❌ 클립 프롬프트 관문 실패:")

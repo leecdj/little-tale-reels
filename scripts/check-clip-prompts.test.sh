@@ -10,12 +10,12 @@ cd "$(dirname "$0")/.."
 FAIL=0
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
 
-run() { # run <프롬프트> → 판정 메시지(없으면 빈 줄)
-  P="$1" python3 - <<'PY'
+run() { # run <프롬프트> [motion] → 판정 메시지(없으면 «조용»)
+  P="$1" M="${2-달린다}" python3 - <<'PY'
 import importlib.util, os
 s = importlib.util.spec_from_file_location("g", "scripts/check-clip-prompts.py")
 g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
-print(" | ".join(g.check_one(9, os.environ["P"])) or "조용")
+print(" | ".join(g.check_one(9, os.environ["P"], os.environ["M"])) or "조용")
 PY
 }
 D="Director's note (Korean, follow it):"
@@ -49,6 +49,11 @@ t "감독 노트를 못 찾으면 «판정 불가»로 실패한다" \
   "$(run "The camera is locked off: no pan, no zoom.")" "감독 노트를 못 찾았다"
 
 t "판정 불가를 «모순 없음»으로 세지 않는다" \
-  "$(run "The camera is locked off.")" "판정을 안 한다"
+  "$(run "The camera is locked off.")" "통과시키지 않는다"
+
+# 🔴 짝 시험이 잡아 준 자리 (2026-09-02) — 첫 판은 이것도 실패시켜 `gen-clips.test.sh` 를 깼다.
+#    `motion` 이 비면 감독 노트가 **원래 안 붙는다**. 모순할 대상이 없으니 조용해야 한다.
+t "시킨 동작이 없으면 노트가 없어도 조용하다" \
+  "$(run "The camera is locked off." "")" "^조용$"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
