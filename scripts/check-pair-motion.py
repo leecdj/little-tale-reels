@@ -235,6 +235,24 @@ def main():
             if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
     if a.cut is not None:
         cuts = [c for c in cuts if c.get("n") == a.cut]
+    # 🔴 **짝이 있는 컷만 본다** (2026-09-02 · ADR-0199). 컷 하나에 그림 하나가 기본이 되면서
+    #    시작 그림은 `cuts[].startImg` 를 켠 컷에만 생긴다. 짝이 없는 컷은 «못 쟀다»가 아니라
+    #    **잴 것이 없다** — 두 그림 사이를 잇는 일 자체가 없다.
+    #    🔴 이 구분이 중요한 이유: 아래 «한 컷도 못 돌렸다»(exit 2)는 «그림을 아직 안 구웠다»를
+    #    잡으려고 세운 가드다. 짝이 아예 없는 편에서 그게 뜨면 **설계대로 만든 것을 사고로
+    #    보고 사람에게 그림을 다시 구우라고 시킨다** — `check-clip-motion.py` 가 2026-09-01 에
+    #    `still` 컷으로 겪은 그 자리다(15크레딧을 태우라고 권했다).
+    # 🔴 «짝이 있다»는 **파일이 있거나 대본이 켰거나**다. 둘 다 필요하다:
+    #      · 파일 존재 — 재고 편은 `startImg` 필드가 없던 시절에 구워졌다. 플래그만 보면
+    #        옛 편의 짝을 통째로 안 재게 되고, 이 시험의 회귀 앵커(부부싸움)가 죽는다.
+    #      · 대본 플래그 — 켜 놓고 아직 안 구운 자리는 «잴 게 없다»가 아니라 «아직 안 구웠다»다.
+    #        그건 아래 exit 2 가 잡아야 한다(그러라고 있는 가드다).
+    def _paired_cut(c):
+        return bool(c.get("startImg")) or os.path.exists(
+            os.path.join(folder, "scenes", f"cut{c.get('n')}-a.png"))
+    _paired = [c for c in cuts if _paired_cut(c)]
+    _unpaired = len(cuts) - len(_paired)
+    cuts = _paired
 
     fails, skipped, quiet, want = [], [], [], 0
     for c in cuts:
@@ -287,6 +305,11 @@ def main():
     print(f"✅ 짝-움직임 관문 통과 — 자막이 약속한 컷 {want - len(skipped)}개가 "
           f"그림에 담겨 있다" + (f" · 안 잰 컷 {len(skipped)}개" if skipped else "")
           + (" (약속 컷이 없다)" if want == 0 else ""))
+    if _unpaired:
+        print(f"   ⏭  그림 짝이 없는 컷 {_unpaired}개는 이 검사의 대상이 아니다 — "
+              f"컷 하나에 그림 하나가 기본이고(ADR-0199) 시작 그림은 `cuts[].startImg` "
+              f"를 켠 컷에만 생긴다. 두 그림 사이를 잇는 일이 없으면 «짝이 다르다»가 "
+              f"성립하지 않는다")
 
 
 if __name__ == "__main__":

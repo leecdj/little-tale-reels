@@ -11,9 +11,11 @@
 #   👉 참조를 «부르는 사람의 기억»에 두지 않는다. 컷에 등장하는 배우를 대본에서 읽어
 #      시트를 자동으로 붙인다. 잊을 자리를 없앤다.
 #
-# 🔴 순서가 고정이다 (make-reel Phase 4):
-#      ① cutN.png   (끝 = 사건 후) ← 캐릭터 시트를 참조
-#      ② cutN-a.png (시작 = 사건 전) ← **끝 그림**을 참조해 배경·조명을 잇는다
+# 🔴 **컷 하나에 그림 하나**가 기본이다 (2026-09-02 사용자 확정 · ADR-0199):
+#      ① cutN.png   (끝 = 사건 후) ← 캐릭터 시트를 참조          ← 늘 굽는다
+#      ② cutN-a.png (시작 = 사건 전) ← **끝 그림**을 참조        ← `cuts[].startImg` 일 때만
+#    전엔 컷마다 둘을 굽고 Kling 에 짝으로 넣었다. 재 보니 짝이 버는 게 값보다 적었다 —
+#    근거는 ADR-0199. `scene-prompt.py` 가 `-a` 프롬프트를 안 쓰면 여기서 조용히 건너뛴다.
 #
 # 사용법:
 #   ./scripts/gen-scenes.sh output/drafts/{슬러그}              # 전 컷
@@ -165,7 +167,14 @@ while IFS=$'\t' read -r n refs who; do
     [ "$STARTONLY" = "1" ] && [ "$kind" != "-a" ] && continue
     out="$DIR/scenes/cut${n}${kind}.png"
     pf="$DIR/scenes/cut${n}${kind}.prompt.txt"
-    [ -f "$pf" ] || { echo "  ⚠️ 프롬프트 없음: $(basename "$pf") — scene-prompt.py 를 먼저 돌리세요"; continue; }
+    # 🔴 **시작 그림은 부를 때만 나온다** (2026-09-02 · ADR-0199). 컷 하나에 그림 하나가
+    #    기본이고, `cuts[].startImg` 를 켠 컷만 `scene-prompt.py` 가 `-a` 프롬프트를 쓴다.
+    #    그러니 `-a` 프롬프트가 없는 건 **사고가 아니라 설계**다 — 조용히 넘어간다.
+    #    (끝 그림 프롬프트가 없으면 그건 여전히 경고다. 그건 안 나올 수가 없다.)
+    if [ ! -f "$pf" ]; then
+      [ "$kind" = "-a" ] || echo "  ⚠️ 프롬프트 없음: $(basename "$pf") — scene-prompt.py 를 먼저 돌리세요"
+      continue
+    fi
     # 🔴 시작 그림은 **끝 그림**을 참조한다 (배경·조명 연결 · Phase 4)
     if [ "$kind" = "-a" ]; then
       use="$DIR/scenes/cut${n}.png"
