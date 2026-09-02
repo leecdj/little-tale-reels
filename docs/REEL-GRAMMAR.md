@@ -224,7 +224,11 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 > ([LESSONS](LESSONS.md) §2 「장면 그림은 컷의 첫 프레임이다」). 열린 착지에 끝난 얼굴을 쓰면
 > 그림이 *"다 풀렸다"* 를 먼저 말해서 **묻기도 전에 답을 준다** —
 > 릴스 1호 착지 카드가 「혼난 뒤 아이 머릿속」인데 웃는 얼굴이었다(2026-08-18 사용자 지적).
-> 그래서 `-a` 는 취향이 아니라 **계약**이고 `render-reel-frames.sh` 가 존재를 확인한다.
+> 그래서 `-a` 는 취향이 아니라 **계약**이었다.
+> 🔴 **2026-09-02 부터 시작 그림은 부를 때만 나온다**([ADR-0199](decisions/0199-one-image-per-cut.md)) —
+> 컷 하나에 그림 하나가 기본이다. 이 착지는 이미 폐지됐으니 새 편에는 걸릴 자리가 없고,
+> 재고를 다시 렌더할 때 `-a` 가 없으면 `render-reel-frames.sh` 가 **막지 않고 끝 그림으로
+> 내려가되 무엇을 잃는지 찍는다.** 되찾으려면 마지막 컷에 `cuts[].startImg: true`.
 
 **배선:** `check-storyboard.py` `S31` · 템플릿 `brand/templates/reel-frame.html` ·
 CSS `.frame.k .q`/`.opts` · 시트 `edit-texts.py` (`landQ`·`choice0`·`choice1`) ·

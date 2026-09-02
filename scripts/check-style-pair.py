@@ -126,6 +126,19 @@ def main():
               % ", ".join("컷%s" % n for n in _still))
     if a.cut is not None:
         cuts = [n for n in cuts if n == a.cut]
+    # 🔴 **짝이 있는 컷만 본다** (2026-09-02 · ADR-0199). 컷 하나에 그림 하나가 기본이 되면서
+    #    시작 그림은 `cuts[].startImg` 를 켠 컷에만 생긴다. 이 검사가 막는 사고
+    #    (「Kling 이 시작→끝 사이에서 옷을 갈아입힌다」)는 **두 그림을 이을 때만** 성립한다.
+    #    파일이 있으면 재고 편이라 그것도 본다 — 그 시절엔 이 필드가 없었다.
+    _by_n = {c["n"]: c for c in d.get("cuts", []) if "n" in c}
+    _nopair = [n for n in cuts
+               if not (_by_n.get(n, {}).get("startImg")
+                       or (folder / "scenes" / f"cut{n}-a.png").exists())]
+    cuts = [n for n in cuts if n not in _nopair]
+    if _nopair:
+        print("  ⏭  그림 짝이 없는 컷 %s — 이 검사의 대상이 아니다 "
+              "(컷 하나에 그림 하나 · `cuts[].startImg` 로 부른다 · ADR-0199)"
+              % ", ".join("컷%s" % n for n in _nopair))
     key = env_key()
     bad = 0
     with tempfile.TemporaryDirectory() as td:
@@ -164,7 +177,8 @@ def main():
         print(f"❌ 어긋난 컷 {bad}개 — 그 그림을 다시 생성한 뒤에 클립을 태워라 "
               f"(의상이면 `scene-prompt.py` 의 장면 글·`meta.props` 부터 본다)")
         sys.exit(1)
-    print("✅ 전 컷 화풍·의상 일치")
+    print("✅ 전 컷 화풍·의상 일치" + (" (잰 컷 %d개)" % len(cuts) if cuts
+                                      else " — 짝이 있는 컷이 없다"))
 
 
 if __name__ == "__main__":

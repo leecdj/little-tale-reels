@@ -77,7 +77,7 @@ return "child" if _QUOTED.match(text) else base
 |---|---|
 | 낭독 | `gen-voice-onetake.py` `line_speaker(cut, meta, text, base, idx)` — `voWho[idx]` 가 이긴다. `segments_of` 는 그대로 «화자당 통짜 테이크»라 구간이 안 쪼개진다(ADR-0129 가 이미 그렇게 바꿔 뒀다) |
 | **입** | `clip-prompt.py` `mouth_owner(cut, meta, names)` — 같은 필드에서 읽는다 |
-| 계약 | `check-storyboard.py` **S73** — 길이 일치 · 아는 화자 · 인용 줄만 · rcard 금지 |
+| 계약 | `check-storyboard.py` **S76** — 길이 일치 · 아는 화자 · 인용 줄만 · rcard 금지 |
 | 승인 화면 | `make-actscript.py` — 적힌 줄에 「← **엄마가 말한다**」를 편다. 대본 파일엔 배열 하나뿐이고 PNG 는 글자만 보여주므로, 승인자가 이걸 보는 화면은 여기뿐이다 |
 | 시험 | `check-storyboard.test.sh` 9건 · `gen-voice-onetake.test.sh` 2건 · `gen-clips.test.sh` 5건 (전부 키 없이 도는 순수 로직) |
 
@@ -120,3 +120,11 @@ return "child" if _QUOTED.match(text) else base
 - 반증: 한 사람이 다 읽는 [ADR-0158](0158-voice-is-the-owner-face-stays-milly.md) 경로가
   기본이 되면 이 필드의 값은 «피치 배정»으로만 남는다. 그때도 D1 은 유지된다 —
   녹음 대본이 「이 줄은 엄마로」를 사람에게 알려주는 자리가 되기 때문이다.
+
+---
+
+**2026-09-02 번호 이동.** 이 규칙은 처음 `S73`(0169)·`S74`(0171)로 심겼는데,
+같은 날 다른 브랜치가 **같은 번호를 따로** 썼다(ADR-0180 = 연구 해설 톤, ADR-0173 = 연구
+쉬운 말). 둘 다 main 에 들어와 `check-storyboard.py` 에 `S73`·`S74` 가 **두 번씩** 정의됐다.
+먼저 나간 편의 반려 메시지를 안 건드리려고 **이쪽을 옮겼다** — `S76`·`S77`.
+근본 원인과 처방은 [ADR-0193](0193-rule-numbers-are-claimed-not-counted.md).

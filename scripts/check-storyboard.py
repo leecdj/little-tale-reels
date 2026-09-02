@@ -734,7 +734,11 @@ def is_action(text):
 #    강제했다 — ADR-0061·0168 이 막으려던 바로 그 자리다(게이트가 사용자 원고를 반려하면
 #    틀린 건 게이트다). 🔴 면제에는 값이 붙는다 — 10자 이상 이유를 편에 적어야 하고
 #    검사가 그 이유를 화면에 같이 찍는다.
-WAIVABLE = ("S5", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S61", "S64", "S69")
+# 🔴 `S61` 은 **옛 예고 컷 규칙의 번호**다 — 2026-09-02 에 S78 로 옮겼다(C8 · ADR-0193).
+#    재고 3편(친구가안놀아준대·아직글을못읽어요·이미읽고있어요4)의 `meta.waive.S61` 이
+#    아직 그 번호를 부르므로 남긴다. 지금 S61 은 «인용이 하나는 있어야 한다»(🔺)라
+#    면제 대상이 아니다 — 여기 남은 건 **재고 호환**이지 살아 있는 면제가 아니다.
+WAIVABLE = ("S5", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S61", "S64", "S69", "S78")
 
 
 def waived(meta, rule):
@@ -1016,7 +1020,7 @@ RESEARCH_CUTOFF = date(2026, 8, 24)
 # 🔴 신설일 «이전» 재고 중 사용자가 지목해 다시 만드는 편 — 날짜로는 면제되지만
 #    새 골격으로 승격한다 (ADR-0055 §5). 여기 없는 옛 편은 `open` 인 채로 통과한다.
 RESEARCH_LANDING_OPTIN = {"2026-08-17-거짓말", "2026-08-19-마트드러눕기"}
-# 🔴 예고 컷 **폐지일** (S61 · ADR-0119). 2026-08-24 에 «요구»로 신설됐다가 2026-08-28 에
+# 🔴 예고 컷 **폐지일** (S78 · ADR-0119). 2026-08-24 에 «요구»로 신설됐다가 2026-08-28 에
 #    금지로 뒤집혔다 — 이 날짜 이후 편에 `rpeek` 컷이 있으면 반려다(소급 없음).
 #    옛 이름 `PEEK_CUTOFF`(=신설일)는 반전과 함께 읽는 쪽이 사라져 상수만 남아 있었다.
 PEEK_ABOLISHED = date(2026, 8, 28)
@@ -1158,7 +1162,7 @@ def check(folder, lang=None):
     elif not SEG_ORDER.match("".join(segs)):
         # 🔴 **편 단위 예외** — `meta.noPeek` (2026-08-27 · ADR-0097). 이 편들은 약속(P)
         #    구간이 곧 «연구 예고 컷»이라, 예고를 빼면 P 가 같이 사라진다. 사용자가 예고를
-        #    빼기로 정하면 S5·S22·S61 셋이 한꺼번에 걸리는데 **원인이 하나**다 —
+        #    빼기로 정하면 S5·S22·S78 셋이 한꺼번에 걸리는데 **원인이 하나**다 —
         #    셋을 따로 물으면 같은 결정을 세 번 묻는 셈이다 (`meta.overLength` 와 같은 장치).
         #    🔴 P 가 있는데 순서만 틀린 경우는 예외가 아니다 — 그건 진짜 구조 오류다.
         _np5 = str((meta or {}).get("noPeek") or "").strip()
@@ -1483,7 +1487,7 @@ def check(folder, lang=None):
                 f"🔴 문구가 정말 같다면 `meta.coverTitle` 을 **지워라** — 없으면 커버가 "
                 f"`meta.title` 을 그대로 쓰므로(reel-frame.html:70) 어긋날 자리가 사라진다")
 
-    # ── S73. 줄 단위 화자 `cuts[].voWho` ── (2026-09-02 신설 · ADR-0169) ──────────────
+    # ── S76. 줄 단위 화자 `cuts[].voWho` ── (2026-09-02 신설 · ADR-0169) ──────────────
     # 🔴 왜 생겼나: 「"우산은 왜 안 가져왔어?" · "거실에서 뛰면 안 돼!" 이건 엄마가 말하는
     #    거야」(2026-09-02 사용자). 아이 화자 편인데 인용 두 줄만 엄마의 말이었고, 그걸
     #    **적을 자리가 대본에 없었다.** ADR-0129 의 `line_speaker()` 는 반대 방향만 안다 —
@@ -1510,17 +1514,17 @@ def check(folder, lang=None):
             continue
         _n = c.get("n")
         if not isinstance(_who, list):
-            err.append(f"S73 컷{_n}.voWho 가 목록이 아니다 — `vo` 와 같은 길이의 배열이다 "
+            err.append(f"S76 컷{_n}.voWho 가 목록이 아니다 — `vo` 와 같은 길이의 배열이다 "
                        f"(줄마다 하나씩 · 빈 문자열이면 편의 화자를 따른다)")
             continue
         _ls = [cap_text(x) for x in cap_lines(c)]
         if len(_who) != len(_ls):
-            err.append(f"S73 컷{_n}.voWho 가 {len(_who)}개인데 자막은 {len(_ls)}줄이다 — "
+            err.append(f"S76 컷{_n}.voWho 가 {len(_who)}개인데 자막은 {len(_ls)}줄이다 — "
                        f"길이가 갈리면 어느 줄이 밀렸는지 아무도 못 본다. 안 바꾸는 줄은 "
                        f'빈 문자열("")로 채워라')
             continue
         if c.get("rcard") and any(str(w or "").strip() for w in _who):
-            err.append(f"S73 컷{_n} 은 연구 컷인데 voWho 가 있다 — 연구 구간은 **선생님**이 "
+            err.append(f"S76 컷{_n} 은 연구 컷인데 voWho 가 있다 — 연구 구간은 **선생님**이 "
                        f"진다 (ADR-0043 §2 · `speaker_of()` 가 rcard 로 가른다). 여기서 "
                        f"뒤집으면 같은 사실을 두 곳이 다르게 알게 된다")
         for _i, _w in enumerate(_who):
@@ -1528,15 +1532,15 @@ def check(folder, lang=None):
             if not _w:
                 continue
             if _w not in _voice_keys:
-                err.append(f"S73 컷{_n}.voWho[{_i}]={_w!r} — brand/acting-map.json 의 "
+                err.append(f"S76 컷{_n}.voWho[{_i}]={_w!r} — brand/acting-map.json 의 "
                            f"`voices` 에 없는 화자다. 있는 것: {'·'.join(sorted(_voice_keys))}")
             elif not _VOWHO_QUOTED.match(_ls[_i]):
-                err.append(f"S73 컷{_n}.voWho[{_i}] 가 해설 줄을 덮는다: {_ls[_i]!r} — "
+                err.append(f"S76 컷{_n}.voWho[{_i}] 가 해설 줄을 덮는다: {_ls[_i]!r} — "
                            f"줄 단위 화자는 **온전한 인용**(따옴표로 시작해 따옴표로 끝나는 "
                            f"줄)에만 붙는다. 해설은 편의 "
                            f"화자가 끝까지 진다 (ADR-0039 연속성 · ADR-0169)")
 
-    # ── S74. 판을 그리는 편은 **호명 컷에만** 그린다 ── (2026-09-02 신설 · ADR-0171) ────
+    # ── S77. 판을 그리는 편은 **호명 컷에만** 그린다 ── (2026-09-02 신설 · ADR-0171) ────
     # 🔴 사용자 확정: 「첫째 이렇게 말할 때만 하얀 보드가 보이는 거고, 그 말 대사할 때
     #    아니면 보드 안 보여야 해」 · 「항상 보드 형식으로 첫째 둘째 할 때는 이걸 켜둬야 하는 거야」.
     #    **편 하나의 선택이 아니라 규칙**이라고 못박은 것이라 기계로 올린다.
@@ -1558,16 +1562,52 @@ def check(folder, lang=None):
     if (_has_rank and _lp != "off"
             and (_episode_date(folder) or PANEL_ONCALL_SINCE) >= PANEL_ONCALL_SINCE):
         if _lp != "onCall":
-            err.append(f"S74 meta.listPanel={_lp or '(없음)'} — 판을 그리는 편은 "
+            err.append(f"S77 meta.listPanel={_lp or '(없음)'} — 판을 그리는 편은 "
                        f"`\"onCall\"` 이다 (ADR-0171). 판이 상시 떠 있으면 왼쪽 62%를 계속 "
                        f"덮어 그림이 안 보인다. 호명 컷에만 띄우면 그림 보이는 시간이 3배가 "
                        f"되고, 판이 나타났다 사라지는 것 자체가 화면 변화가 된다. "
                        f"판을 아예 안 쓸 편이면 `\"off\"` 다")
         if meta.get("hookPanel") is not False:
-            err.append(f"S74 meta.hookPanel={meta.get('hookPanel')!r} — 판을 그리는 편은 "
+            err.append(f"S77 meta.hookPanel={meta.get('hookPanel')!r} — 판을 그리는 편은 "
                        f"`false` 다 (ADR-0171). `onCall` 만 켜면 훅·약속의 **빈 판**이 "
                        f"남는데, 거기도 「첫째」를 말하는 자리가 아니다. 두 스위치는 "
                        f"같이 켠다")
+
+    # ── S79. 항목의 **호명 컷은 항목마다 같은 종류**다 ── (2026-09-02 신설 · ADR-0200)
+    # 🔴 사용자 반려 그대로: 「첫째에서는 첫째 대사 읽을 때 영상인데 **둘째 셋째는 왜
+    #    영상이 아니야**」. 그 편은 첫째의 호명 컷만 Kling 클립이었고 둘째·셋째는 정지였다.
+    #    화면에서 그건 «첫째만 중요하다»로 읽힌다 — F3 는 셋을 나란히 놓는 형식인데
+    #    편성이 한쪽만 무겁다.
+    # 🔴 **왜 기계가 필요한가**: 이건 예산 결정이라 «한 컷씩» 정해진다. 첫째를 사고
+    #    「나머지는 나중에」 하는 순간 편이 비대칭이 되는데, 클립을 사는 자리(`plan-clips`)도
+    #    정지를 굽는 자리(`stills-to-clips`)도 **항목을 서로 견주지 않는다.** 어느 게이트도
+    #    이걸 못 봤고 사용자가 완성본에서 잡았다(CLAUDE.md §9).
+    # 🔴 **항목 «전체»가 아니라 호명 컷만 본다.** 재고에는 항목마다 컷 수가 다른 편이
+    #    있고(잘크는신호: 3·2·2·3), 실물·해석 컷의 편성까지 묶으면 멀쩡한 편을 반려한다.
+    #    사용자가 짚은 것도 «대사 읽는 컷», 곧 호명 컷이다.
+    RANK_KIND_SINCE = date(2026, 9, 2)
+    if (_episode_date(folder) or RANK_KIND_SINCE) >= RANK_KIND_SINCE:
+        _groups = {}
+        for c in cuts:
+            if c.get("rcard") or not c.get("rank"):
+                continue
+            _groups.setdefault(c.get("rank"), []).append(c)
+        if len(_groups) >= 2:
+            _head = {r: ("정지" if g[0].get("still") else "영상")
+                     for r, g in sorted(_groups.items()) if g}
+            if len(set(_head.values())) > 1:
+                _shown = " · ".join(f"{r}번째={k}" for r, k in sorted(_head.items()))
+                err.append(f"S79 항목의 **호명 컷 종류가 갈렸다** — {_shown}. 한 항목만 "
+                           f"클립이고 나머지가 정지면 화면이 «첫째만 중요하다»로 읽힌다 "
+                           f"(2026-09-02 사용자 반려). 전부 클립으로 사거나 전부 정지로 "
+                           f"굽는다 — `cuts[].still` 을 항목마다 맞춰라 (ADR-0200)")
+            # 🔺 항목 안의 편성까지 갈리면 알린다 (막지는 않는다 — 컷 수가 다른 편이 있다)
+            _pat = {r: tuple("정지" if c.get("still") else "영상" for c in g)
+                    for r, g in sorted(_groups.items())}
+            if len(set(_pat.values())) > 1 and len(set(map(len, _pat.values()))) == 1:
+                print("   🔺 S79 항목 안의 편성이 갈린다 — "
+                      + " · ".join(f"{r}번째={'/'.join(p)}" for r, p in sorted(_pat.items()))
+                      + ". 컷 수가 같은데 종류가 다르면 리듬이 항목마다 달라진다")
 
     # ── S75. `cuts[].img` 는 **컷 번호**다 ── (2026-09-02 신설 · ADR-0172) ───────────────
     # 🔴 실측 사고: 재고 편을 현행으로 옮기면서 `img` 만 옛 값으로 남았다. 옛 판은
@@ -1580,7 +1620,7 @@ def check(folder, lang=None):
     #    통과한 뒤 **영상에서만** 드러난다. CLAUDE.md §9 가 부르는 그 병이다.
     # 🔴 그래서 «파일이 있나»로 안 짠다 — 있는 파일을 가리키니까 통과한다. **이름이
     #    컷 번호와 같은가**를 본다. 굽는 쪽이 그 이름으로만 쓰기 때문이다.
-    # 🔴 소급 면제 — 신설일 이전 재고는 «그림을 공유하던 시절»의 기록이다(S54·S72·S74 와
+    # 🔴 소급 면제 — 신설일 이전 재고는 «그림을 공유하던 시절»의 기록이다(S54·S72·S77 와
     #    같은 장치). 다시 구우면 그때 걸린다.
     IMG_BY_CUT_SINCE = date(2026, 9, 2)
     if (_episode_date(folder) or IMG_BY_CUT_SINCE) >= IMG_BY_CUT_SINCE:
@@ -2243,7 +2283,7 @@ def check(folder, lang=None):
     #    캐스트 2형의 본질은 화자 제한이 아니라 **구성**이다 — A(아이+부모+선생님) ·
     #    B(아이+선생님). child 화자면 자막 자체가 아이 목소리라 자동 충족이고,
     #    parent·dad 화자면 아이의 말이 **인용**으로 서야 한다. 기계는 인용의 «귀속»을
-    #    못 보므로(S45 를 걷어낸 사유) 존재만 센다. 선생님 축은 S60(연구 구간)·S61(예고)이
+    #    못 보므로(S45 를 걷어낸 사유) 존재만 센다. 선생님 축은 S60(연구 구간)·S78(예고)이
     #    이미 본다. 부모 단독·무대사 포스터는 이 검사기 밖의 경로다 — ADR-0114 D3 이
     #    경로 자체를 중단했다.
     # 🔴 소급 적용 안 한다 (S54·S59·S60·S67 과 같은 장치). 신설일 이전 재고는
@@ -3043,7 +3083,7 @@ def check(folder, lang=None):
     #    구간 없이 간다 (2026-08-26 사용자 지시 「이번꺼는 연구 없애자」 · ADR-0082 ②).
     #    `meta.overLength`(S47)와 같은 장치·같은 문턱이다. 빈 문자열은 예외가 아니다 —
     #    이유가 파일에 남아야 한다.
-    #    🔴 정의가 여기 있는 이유: S59(착지)·S60(연구 구간)·S61(예고 컷) **셋이 같이** 이 값을
+    #    🔴 정의가 여기 있는 이유: S59(착지)·S60(연구 구간)·S78(예고 컷) **셋이 같이** 이 값을
     #    본다. S60 자리에 두면 S59 가 아직 없는 이름을 읽는다.
     #    🔴 규칙을 지우지 않는 이유: 연구 카드는 «그 편의 볼 이유»가 아니라 **계정의 전문성
     #    서명**이다(ADR-0046). 기본값이 계속 «넣는다»여야 하고, 지우면 다음 편이 소리 없이 빠진다.
@@ -3104,7 +3144,7 @@ def check(folder, lang=None):
         err.append(f"S60 meta.noResearch 가 적혀 있는데 landing=research 다 — 착지를 연구에 "
                    f"맡기면서 연구를 빼는 건 모순이다. 착지를 resolved·open 으로 바꿔라: {_no_res[:40]}")
     elif _no_res_ok:
-        print(f"   🔺 S60·S61 연구 구간을 뺍니다 — 편 예외(meta.noResearch): {_no_res[:70]}")
+        print(f"   🔺 S60·S78 연구 구간을 뺍니다 — 편 예외(meta.noResearch): {_no_res[:70]}")
         _needs_rcard = False
     # 🔴 `landing == "research"` 면 경고가 아니라 **실패**다 (ADR-0055 §4) — 착지를
     #    연구에 맡겼는데 연구가 없으면 꼬리에 CTA 만 남는다. 다른 형식에서는 그대로 경고다.
@@ -3254,7 +3294,11 @@ def check(folder, lang=None):
                     print(f"   🔺 S74 research.bars[{_i}].name 이 16자를 넘는다 "
                           f"({len(str(_b.get('name')))}자)")
 
-    # ── S61. 예고 컷 = **금지** ── 🔴 아래 여덟 줄은 **폐지된 «요구»의 유래**다.
+    # ── S78. 예고 컷 = **금지** ── 🔴 아래 여덟 줄은 **폐지된 «요구»의 유래**다.
+    # 🔴 **번호가 옮겨졌다** — 2026-09-02 까지 `S61` 이었는데, 그 번호는 2026-08-23 에
+    #   심긴 «인용이 하나는 있어야 한다»가 먼저 쓰고 있었다(하루 차). 넉 달 가까이
+    #   아무도 못 봤다 — 시험이 번호를 grep 으로 재니 **남의 시험이 내 증거**가 됐다.
+    #   먼저 심은 쪽을 살리고(CLAUDE.md §커밋 위생 5) 이쪽을 옮겼다 (C8 · ADR-0193).
     #   지우지 않는 이유는 S59 와 같다 — «나흘 만에 뒤집힌 자리»라는 사실 자체가
     #   다음 판단의 재료다. 지금 도는 규칙은 그 아래 ⛔ 문단부터다.
     #   ┄ (옛 요구 · 2026-08-24 사용자 피드백으로 생겼다) ┄
@@ -3289,7 +3333,7 @@ def check(folder, lang=None):
     #    설 자리가 없다 — 예고할 연구가 아예 없다.
     for _c61 in cuts:
         if _c61.get("rpeek") and (_episode_date(folder) or PEEK_ABOLISHED) >= PEEK_ABOLISHED:
-            err.append(f"S61 컷{_c61.get('n')} 이 예고 컷(rpeek)이다 — 연구 예고는 "
+            err.append(f"S78 컷{_c61.get('n')} 이 예고 컷(rpeek)이다 — 연구 예고는 "
                        f"폐지됐다 (2026-08-28 사용자 확정 · ADR-0119). 훅에서 바로 "
                        f"사건으로 들어간다. 이 컷을 지우고 번호를 당겨라")
             break

@@ -32,9 +32,14 @@ sb = {"meta": {"title": "테스트//픽스처", "format": "F2", "casting": "엄�
                "props": "밀리: 짧은 빨간 곱슬머리 · 연노랑 잠옷 · 맨발.",
                "lighting": "밤 — 머리맡 등 하나."},
       "cuts": [
+          # 🔴 `startImg` 를 켠다 — 2026-09-02 부터 시작 프롬프트는 **부를 때만** 나온다
+          #    (ADR-0199 · 컷 하나에 그림 하나). 아래 «시작 프롬프트가 …» 항목들은
+          #    그 손잡이를 켠 컷의 계약이라 픽스처가 켜 놓아야 잰다.
           {"n": 0, "kind": "scene", "seg": "hook", "emotion": "호기심", "shot": "close",
+           "startImg": True,
            "scene": s0, "motion": m0, "vo": ["문이 닫혀 있어요"]},
           {"n": 1, "kind": "scene", "seg": "body", "emotion": "폭로", "shot": "two",
+           "startImg": True,
            "scene": "밤 복도. 엄마(노란 가디건)가 문 손잡이를 잡고 서 있고 밀리가 앞쪽에 앉아 있다.",
            "motion": "엄마가 고개를 돌린다.", "vo": ["엄마가 문을 닫았어요"]}]}
 io.open(d + "/storyboard.json", "w", encoding="utf-8").write(json.dumps(sb, ensure_ascii=False))
@@ -247,6 +252,35 @@ if bad == 0:
 sys.exit(1 if bad else 0)
 PY2
 if [ "$?" = "0" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
+
+echo "▶ 컷 하나에 그림 하나 — 시작 프롬프트는 부를 때만 (ADR-0199)"
+# 🔴 왜 이 시험이냐: `gen-scenes.sh` 는 대본이 아니라 **프롬프트 파일**을 보고 굽는다.
+#    그래서 「대본에서 껐는데 옛 -a 프롬프트가 남아 있다」는 곧 **안 쓰는 그림을 계속
+#    굽는다**가 된다. 2026-08-26 에 정확히 그 형태로 $0.13 을 태웠다(고아 프롬프트).
+D="$(mk one_image "밤 아이 방. 밀리가 문 앞에 앉아 있다." "밀리가 고개를 든다.")"
+OUT="$(python3 - "$D" <<'PY2'
+import json, os, subprocess, sys
+d = sys.argv[1]
+sb = os.path.join(d, "storyboard.json")
+j = json.load(open(sb, encoding="utf-8"))
+# 픽스처는 둘 다 켜져 있다 — 하나를 끄고 다시 돌린다
+j["cuts"][0]["startImg"] = False
+json.dump(j, open(sb, "w", encoding="utf-8"), ensure_ascii=False)
+r = subprocess.run(["python3", "scripts/scene-prompt.py", d],
+                   capture_output=True, text=True)
+sc = os.path.join(d, "scenes")
+print("END0", os.path.exists(os.path.join(sc, "cut0.prompt.txt")))
+print("START0", os.path.exists(os.path.join(sc, "cut0-a.prompt.txt")))
+print("START1", os.path.exists(os.path.join(sc, "cut1-a.prompt.txt")))
+print("SAID", "옛 시작 프롬프트 삭제" in r.stdout)
+PY2
+)"
+t2() { if echo "$OUT" | grep -q "^$1\$"; then echo "  ✓ $2"; PASS=$((PASS+1));
+       else echo "  ✗ $2 — 받음: $(echo "$OUT" | tr '\n' ' ')"; FAIL=$((FAIL+1)); fi; }
+t2 "END0 True"   "끈 컷도 끝 프롬프트는 그대로 쓴다"
+t2 "START0 False" "끈 컷의 시작 프롬프트는 **지운다** (안 지우면 계속 굽는다)"
+t2 "START1 True"  "켠 컷은 시작 프롬프트가 그대로 나온다 (손잡이가 산다)"
+t2 "SAID True"    "지웠다고 **말한다** — 조용히 사라지지 않는다"
 
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"

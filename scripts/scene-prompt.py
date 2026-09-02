@@ -1347,11 +1347,28 @@ def main():
         return 0
     sc = os.path.join(a.folder, "scenes")
     os.makedirs(sc, exist_ok=True)
+    d0 = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
+    # 🔴 **컷 하나에 그림 하나** (2026-09-02 사용자 확정 · ADR-0199). 시작 그림은
+    #    `cuts[].startImg` 로 **부를 때만** 나온다. 왜인지는 그 ADR 에 있다 — 요약하면
+    #    「짝이 버는 게 값보다 적었다」.
+    _want_start = {c.get("n") for c in (d0.get("cuts") or []) if c.get("startImg")}
     for n, tone, endp, startp, shift in rows:
         open(os.path.join(sc, f"cut{n}.prompt.txt"), "w", encoding="utf-8").write(endp + "\n")
-        open(os.path.join(sc, f"cut{n}-a.prompt.txt"), "w", encoding="utf-8").write(startp + "\n")
         open(os.path.join(sc, f"cut{n}.shift.txt"), "w", encoding="utf-8").write(shift + "\n")
-        print(f"  ✓ 컷{n} ({tone}) — cut{n}.prompt.txt · cut{n}-a.prompt.txt · cut{n}.shift.txt")
+        _ap = os.path.join(sc, f"cut{n}-a.prompt.txt")
+        if n in _want_start:
+            open(_ap, "w", encoding="utf-8").write(startp + "\n")
+            print(f"  ✓ 컷{n} ({tone}) — cut{n}.prompt.txt · cut{n}-a.prompt.txt "
+                  f"(cuts[].startImg) · cut{n}.shift.txt")
+        else:
+            # 🔴 남은 옛 시작 프롬프트를 **지운다.** `gen-scenes.sh` 는 대본이 아니라
+            #    **프롬프트 파일**을 보고 굽는다(아래 고아 삭제와 같은 이유) — 안 지우면
+            #    「이제 안 쓰는 그림」을 계속 굽는다. 2026-08-26 에 그 형태로 $X 을 태웠다.
+            if os.path.exists(_ap):
+                os.remove(_ap)
+                print(f"   \U0001F534 컷{n} 옛 시작 프롬프트 삭제 — 이제 컷 하나에 그림 "
+                      f"하나다 (되살리려면 `cuts[{n}].startImg: true`)")
+            print(f"  ✓ 컷{n} ({tone}) — cut{n}.prompt.txt · cut{n}.shift.txt")
     # 🔴 **고아 프롬프트를 지운다** (2026-08-26 실측 · 크레딧 $X 을 태웠다).
     #    컷을 빼면 번호가 당겨지는데 옛 `cutN.prompt.txt` 는 그대로 남는다. 그리고
     #    `gen-scenes.sh` 는 대본이 아니라 **프롬프트 파일**을 보고 굽는다 — 그래서

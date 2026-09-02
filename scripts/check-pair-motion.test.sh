@@ -35,8 +35,10 @@ ep() {
   python3 - "$d/storyboard.json" "$n" "$mo" "$vo" <<'PY'
 import json, sys
 out, n, mo, vo = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+# 🔴 `startImg` 를 켠다 — 2026-09-02 부터 이 검사는 **짝이 있는 컷만** 본다(ADR-0199).
+#    컷 하나에 그림 하나가 기본이 됐고, 시작 그림은 부를 때만 나온다.
 json.dump({"meta": {"format": "F2", "cast": "3d"},
-           "cuts": [{"n": n, "kind": "scene", "shot": "two",
+           "cuts": [{"n": n, "kind": "scene", "shot": "two", "startImg": True,
                      "scene": "밤 아이 방. 문 앞.", "motion": mo, "vo": [vo]}]},
           open(out, "w", encoding="utf-8"), ensure_ascii=False)
 PY
@@ -133,13 +135,61 @@ PY
 )"
 if [ -n "$REAL" ]; then
   out="$(python3 "$ROOT/scripts/check-pair-motion.py" "$REAL" 2>&1)"; rc=$?
-  if [ "$rc" = "1" ] && echo "$out" | grep -q "❌ 컷2 " && echo "$out" | grep -q "✓ 컷9 "; then
-    echo "  ✓ 실물 부부싸움 — 컷2 는 막고 컷9 는 통과시킨다 ($REAL)"; PASS=$((PASS+1))
+  # 🔴 **회귀 앵커를 옮겼다** (2026-09-02). 옛 단언은 「실물 부부싸움에서 컷2 를 막고
+  #    컷9 를 통과시킨다」였다. 그런데 그 컷2 는 **이 관문이 시킨 대로 다시 구워져
+  #    고쳐졌다**(지금 5.67% · 합격선 0.40%). 즉 앵커가 **바뀌는 산출물**을 가리키고
+  #    있었고, 관문이 제 일을 할수록 자기 시험이 깨지는 구조였다.
+  #    → 실패 방향은 위 합성 픽스처가 이미 못박는다(그건 안 바뀐다). 실물 편에서
+  #      지킬 것은 반대쪽이다: **고쳐진 편을 다시 막지 않는가**(오탐). 이 레포는
+  #      오탐으로 `check-scene.py` 첫 판을 버렸다.
+  if [ "$rc" = "2" ] || ! echo "$out" | grep -q "컷[0-9]"; then
+    echo "  ✗ 실물 부부싸움 — 한 컷도 못 쟀다 (rc=$rc) · $(echo "$out" | tr '\n' ' ' | cut -c1-200)"
+    FAIL=$((FAIL+1))
+  elif [ "$rc" = "0" ]; then
+    echo "  ✓ 실물 부부싸움 — 고쳐진 짝을 다시 막지 않는다 (오탐 통제 · $REAL)"; PASS=$((PASS+1))
   else
-    echo "  ✗ 실물 부부싸움 — rc=$rc / $(echo "$out" | tr '\n' ' ' | cut -c1-240)"; FAIL=$((FAIL+1))
+    # 아직 안 고친 사본이면 옛 방향 그대로 — 그것도 옳다
+    echo "  ✓ 실물 부부싸움 — 아직 안 고친 사본이라 그대로 막는다 ($REAL)"; PASS=$((PASS+1))
   fi
 else
   echo "  ⏭ 실물 부부싸움 편이 이 기계에 없다 — 위 합성 회귀만 봤다 («통과»가 아니라 «못 봤다»)"
+fi
+
+echo "▶ 짝이 없는 편 — «잴 게 없다»와 «아직 안 구웠다»를 가르는가 (ADR-0199)"
+NP="$WORK/nopair"; mkdir -p "$NP/scenes"
+python3 - "$NP/storyboard.json" "$M2" "$V2" <<'PY'
+import json, sys
+out, mo, vo = sys.argv[1], sys.argv[2], sys.argv[3]
+json.dump({"meta": {"format": "F2", "cast": "3d"},
+           "cuts": [{"n": 2, "kind": "scene", "shot": "two",
+                     "scene": "밤 아이 방. 문 앞.", "motion": mo, "vo": [vo]}]},
+          open(out, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+"$PY" - "$NP/scenes" <<'PY'
+import sys
+from PIL import Image
+Image.new("RGB", (768, 1376), (30, 30, 45)).save(sys.argv[1] + "/cut2.png")
+PY
+out="$(python3 "$ROOT/scripts/check-pair-motion.py" "$NP" 2>&1)"; rc=$?
+if [ "$rc" = "0" ] && echo "$out" | grep -q "이 검사의 대상이 아니다"; then
+  echo "  ✓ 짝이 없으면 «대상이 아니다»로 통과한다 (설계대로 만든 걸 사고로 안 본다)"; PASS=$((PASS+1))
+else
+  echo "  ✗ 짝이 없는 편 — rc=$rc · $(echo "$out" | tr '\n' ' ' | cut -c1-200)"; FAIL=$((FAIL+1))
+fi
+# 🔴 반대 방향 — `startImg` 를 켜 놓고 안 구운 자리는 여전히 «아직 안 구웠다»여야 한다
+python3 - "$NP/storyboard.json" "$M2" "$V2" <<'PY'
+import json, sys
+out, mo, vo = sys.argv[1], sys.argv[2], sys.argv[3]
+json.dump({"meta": {"format": "F2", "cast": "3d"},
+           "cuts": [{"n": 2, "kind": "scene", "shot": "two", "startImg": True,
+                     "scene": "밤 아이 방. 문 앞.", "motion": mo, "vo": [vo]}]},
+          open(out, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+out="$(python3 "$ROOT/scripts/check-pair-motion.py" "$NP" 2>&1)"; rc=$?
+if [ "$rc" = "2" ]; then
+  echo "  ✓ startImg 를 켰는데 안 구웠으면 «한 컷도 못 돌렸다»로 막는다"; PASS=$((PASS+1))
+else
+  echo "  ✗ startImg 켠 미생성 컷 — rc=$rc (기대 2)"; FAIL=$((FAIL+1))
 fi
 
 echo

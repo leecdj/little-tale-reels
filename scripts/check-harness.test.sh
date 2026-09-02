@@ -90,19 +90,39 @@ echo "▶ ADR 번호 발급 — 커밋 전에도 안 겹치는가"
 # 🔴 2026-08-25 18:00 실측: branch-start.sh 를 만든 **당일**에 두 세션이 둘 다 0066 을
 #    받았다. 둘 다 아직 커밋을 안 했으니 `git log --all` 에 안 보였다. 각자 ADR 파일을
 #    쓴 시각 차이는 41초 — 커밋을 기다리면 이미 늦는다.
+# 🔴 2026-09-02: 발급이 `branch-start.sh:next_adr()` 에서 `_adr_number.sh` 로 옮겼다
+#    (ADR-0174). 이 시험은 **옮긴 걸 몰라서 sed 가 빈 문자열을 뽑고 있었다** — 두 항목이
+#    「받음: ''」로 조용히 죽어 있었다. CLAUDE.md §9 가 부르는 그 병이고, 발급 겹침을
+#    막으려고 세운 시험이 정작 발급을 안 재고 있었다.
 RESV="$(git rev-parse --git-common-dir)/adr-reserved"; mkdir -p "$RESV"
-# 🔴 `source <(...)` 는 bash 에서 함수가 안 잡힌다(zsh 에선 된다) — 임시 파일로 소싱한다
-NA="$TMPD/next_adr.sh"; sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh > "$NA"; . "$NA"
-BEFORE="$(next_adr)"
+. scripts/_adr_number.sh
+BEFORE="$(lt_adr_known_max)"
 printf 'test\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RESV/9998"
-AFTER="$(next_adr)"
+AFTER="$(lt_adr_known_max)"
 rm -f "$RESV/9998"
-t "예약된 번호를 피한다 (커밋 전이어도)" "$AFTER" "^9999$"
-t "예약을 지우면 되돌아온다"             "$(next_adr)" "^$BEFORE$"
-
+t "예약된 번호를 피한다 (커밋 전이어도)" "$AFTER" "^9998$"
+t "예약을 지우면 되돌아온다"             "$(lt_adr_known_max)" "^$BEFORE$"
 # 다른 워크트리의 **미커밋** ADR 파일도 봐야 한다 — 예약을 안 거친 손 작업이 그렇다
-WTA="$(git worktree list --porcelain | sed -n 's#^worktree ##p' | head -1)"
-t "워크트리 목록을 훑는다" "$(sed -n '/^next_adr() {/,/^}/p' scripts/branch-start.sh)" "git worktree list"
+t "워크트리 목록을 훑는다" "$(cat scripts/_adr_number.sh)" "git worktree list"
+t "원격 예약도 본다 (안 밀린 브랜치)"     "$(cat scripts/_adr_number.sh)" "refs/adr-claims"
+
+echo "▶ 규칙 번호 발급 — ADR 과 같은 자리에 같은 장치가 있는가 (ADR-0193)"
+# 🔴 2026-09-02 실측: ADR 은 «받는데» 규칙 번호는 아직 «세고» 있었다. 그래서 S73·S74 가
+#    각각 두 규칙이 됐고, 8월엔 S61 이 같은 병을 앓았다.
+. scripts/_rule_number.sh
+RRESV="$(lt_rule_resv_dir)"; mkdir -p "$RRESV"
+RBEFORE="$(lt_rule_known_max S)"
+printf 'test\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RRESV/S-997"
+RAFTER="$(lt_rule_known_max S)"
+rm -f "$RRESV/S-997"
+t "규칙: 예약된 번호를 센다 (커밋 전이어도)" "$RAFTER" "^997$"
+t "규칙: 예약을 지우면 되돌아온다"           "$(lt_rule_known_max S)" "^$RBEFORE$"
+t "규칙: 지금 검사기의 최댓값을 읽는다"      "$RBEFORE" "^[1-9][0-9]"
+t "규칙: 모든 브랜치 끝을 본다"              "$(cat scripts/_rule_number.sh)" "git show"
+t "규칙: 원격 예약도 본다"                   "$(cat scripts/_rule_number.sh)" "refs/rule-claims"
+t "규칙: 모르는 접두어는 거부한다"           "$(lt_rule_claim ZZ test 2>&1)" "모르는 접두어"
+t "규칙: 접두어↔검사기 표가 대본을 안다"     "$(lt_rule_file S)" "check-storyboard.py"
+
 
 echo "▶ 이름 계약 — 오늘의 사고를 재현해 잡는가"
 # 🔴 2026-08-25 실측 재현: 병합이 `brTitle` **정의만** 지우고 호출 2개를 남겼다.
@@ -327,5 +347,50 @@ t "C7 adr: 이 파일명 번호와 다르면 잡는다 (①)"        "$OUT" "BAD
 t "C7 한쪽에만 적힌 갈음을 잡는다 (②)"                "$OUT" "ONEWAY True"
 t "C7 없는 번호를 가리키면 잡는다 (③)"                "$OUT" "GHOST True"
 t "C7 같은 번호 파일 둘을 잡는다 (④)"                 "$OUT" "DUP True"
+
+echo "▶ C8 — 한 번호가 두 규칙이 되는 자리 (2026-09-02 S73·S74 · 8월 S61 실측)"
+OUT="$(python3 - <<'C8_EOF'
+import importlib.util, os, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+d = tempfile.mkdtemp()
+
+def w(name, body):
+    p = os.path.join(d, name); open(p, "w", encoding="utf-8").write(body); return p
+
+# ① 실측 그대로 — 다른 두 규칙이 같은 번호를 쓴다 (S61 = 인용 / 예고 컷)
+dup = w("dup.py",
+        "    # ── S61. 인용이 하나는 있어야 한다 ── (2026-08-23)\n"
+        "    x = 1\n"
+        "    # ── S61. 예고 컷 = 금지 ── (2026-08-24 · ADR-0119)\n"
+        "    y = 2\n")
+defs = ch.rule_definitions(dup)
+print("DUPN", len(defs.get("S61", [])))
+print("DUPDIFF", not ch._same_rule(defs["S61"][0][1], defs["S61"][1][1]))
+
+# ② 같은 규칙을 두 자리에서 강제하는 건 정상이다 (S71 실측)
+same = w("same.py",
+         "# ── S71. 자막에 «고유어로 읽는 숫자»를 쓰지 않는다 (2026-08-29 · ADR-0137)\n"
+         "x = 1\n"
+         "            # ── S71. 고유어로 읽는 자리의 숫자 (근거 = 위 주석)\n"
+         "            y = 2\n")
+sd = ch.rule_definitions(same)
+print("SAMEN", len(sd.get("S71", [])))
+print("SAMEOK", ch._same_rule(sd["S71"][0][1], sd["S71"][1][1]))
+
+# ③ 전수 검사가 헛돌면 그 자체가 반려다 (CLAUDE.md §9)
+fails, notes = [], []
+_orig = ch.repo_files
+ch.repo_files = lambda **k: []
+ch.check_rule_numbers(".", fails, notes)
+ch.repo_files = _orig
+print("IDLE", any(f.startswith("C8") and "헛돌" in f for f in fails))
+C8_EOF
+)"
+t "C8 같은 번호가 두 번 정의된 걸 센다"        "$OUT" "DUPN 2"
+t "C8 제목이 다르면 «다른 규칙»으로 가른다"     "$OUT" "DUPDIFF True"
+t "C8 같은 규칙의 둘째 강제 자리도 센다"        "$OUT" "SAMEN 2"
+t "C8 제목이 같으면 안 잡는다 (거짓 반려 방지)" "$OUT" "SAMEOK True"
+t "C8 절이 헛돌면 그 자체를 반려한다"           "$OUT" "IDLE True"
 
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

@@ -141,6 +141,21 @@ if _ready:
         bad.append("착지 카드: 마지막 컷에 img 가 없다 — 장면 생성(Phase 4)을 먼저 돌려라")
     else:
         want = re.sub(r"\.png$", "-a.png", last, flags=re.I) if _open else last
+        # 🔴 **시작 그림은 이제 부를 때만 나온다** (2026-09-02 · ADR-0199). 컷 하나에
+        #    그림 하나가 기본이라 `-a` 가 없는 편이 정상이다. 그러니 «없다»로 막지 않고
+        #    끝 그림으로 내려간다 — 대신 **무엇을 잃는지 매번 찍는다**
+        #    (`gen-clips.sh` 가 같은 자리에서 쓰는 방식이다).
+        #    되찾으려면 마지막 컷에 `startImg: true` 를 켜면 된다.
+        if _open and not os.path.exists(os.path.join(scenes, want)):
+            if os.path.exists(os.path.join(scenes, last)):
+                print(f"   ⚠️  착지 카드: 시작 그림 scenes/{want} 이 없어 **끝 그림**"
+                      f"(scenes/{last})으로 갑니다.", file=sys.stderr)
+                print( "      잃는 것: 열린 착지의 «아직 안 풀린 얼굴». 끝난 얼굴은 "
+                       "질문하기 전에 답을 줍니다.", file=sys.stderr)
+                print(f"      되찾으려면 마지막 컷에 `startImg: true` 를 켜고 "
+                       "`scene-prompt.py` → `gen-scenes.sh` 를 다시 도세요 (그림 $X).",
+                      file=sys.stderr)
+                want = last
         if not os.path.exists(os.path.join(scenes, want)):
             bad.append(f"착지 카드: scenes/{want} 없음 — "
                        + ("열린 착지는 **사건 전** 그림(-a)을 쓴다. 끝난 얼굴을 쓰면 "
