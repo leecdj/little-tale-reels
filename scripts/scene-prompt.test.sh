@@ -104,6 +104,14 @@ B="$(echo "$B" | tail -1)"
 has "비 오는 컷은 COSTUME LOCK 을 받는다"        "$B/scenes/cut0-a.prompt.txt" "COSTUME LOCK"
 has "비 오는 컷은 장화 규격을 유지한다"          "$B/scenes/cut0-a.prompt.txt" "Her LEGS and BOOTS"
 
+# ── ③-2 구도 수치가 «글자»로 그려진 사고 ──────────────────────────────
+# 🔴 2026-09-03 · 아무렇지않은척 컷2: 프레임 블록의 「28.2%」·「55%」가 **흰 글씨 + 지시선**
+#    으로 하늘을 가로질러 그려져 나왔다. 소품 한정 금지(«PROPS ARE WHERE TEXT LEAKS IN»)만
+#    있었고 **전면 금지가 없었다** — 수치를 프롬프트에 적으면서 「이건 지시다」를 안 말했다.
+echo "▶ 프레임 수치는 «지시»지 «내용»이 아니다 (2026-09-03)"
+has "수치가 지시라고 못박는다"      "$E" "NUMBERS IN THIS FRAME BLOCK ARE INSTRUCTIONS"
+has "숫자·퍼센트·지시선을 금지한다"  "$E" "Never draw a percentage, a number, a measuring line"
+
 # ── ④ 명단 판정이 한 곳인가 ──────────────────────────────────────────
 # 🔴 이 결함은 «같은 판정이 네 곳에 흩어져» 생겼다 (서명·프레임 지시·표정표·클립 표정).
 #    하나로 모았으니 **모은 자리를 쓰는지**를 본다 — 다시 흩어지면 여기서 걸린다.
