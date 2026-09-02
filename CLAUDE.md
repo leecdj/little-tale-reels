@@ -74,10 +74,12 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
-  · 🆕 **음성 녹음**([ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md)) —
-    릴스 목소리는 사장님이 직접 낸다. 읽을 대본은 기계가 낸다:
+  · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
+    이 [ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
+    사장님이 **화자로 서는** 편(작가·자기 소개)만 직접 녹음한다:
     `python3 scripts/gen-voice-onetake.py <폴더> --print-script` → 녹음 → `--takes <폴더>`.
-    TTS 경로는 안 지웠다 — `--takes` 를 안 주면 종전대로 굽는다.
+    🔴 **그 밖의 편은 전부 TTS 가 기본이다** — `--takes` 없이 그냥 돌린다(✅ 자동 쪽이다).
+    2026-09-02 에 이 줄을 «전 편»으로 읽고 배역 편의 녹음을 사용자에게 넘겨 한 왕복을 날렸다.
   → 인스타 **공개·로그아웃** 취득은 이제 자동이다([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md)).
     로그인·쿠키·가짜 계정은 여전히 금지고, 댓글 «본문»도 안 받는다(수치만).
 - 사용자에게 **분석을 시키지 않는다.** 캡처만 받고 분석·기록은 AI가 전부 한다.

@@ -5,6 +5,7 @@ date: 2026-09-01
 topic: brand
 supersedes:
 superseded-by:
+amended-by: 0176 (범위 축소 — 사람 녹음은 «작가 소개» 편에서만)
 ---
 
 # ADR-0158: 목소리는 사장님이 낸다 — 얼굴은 밀리 그대로
