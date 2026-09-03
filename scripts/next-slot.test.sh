@@ -135,6 +135,42 @@ t "자리를 «찍지» 않는다 (조용한 폴백 없음)" \
   "$(printf '%s' "$OUT_FB" | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T')" "^0$"
 t "왜 멈췄는지 말한다" "$OUT_FB" "원장으로 조용히 떨어지지 않습니다"
 
+# ── Buffer 페이지네이션 (ADR-0263) ─────────────────────────────────────────
+# 🔴 왜 시험이 필요한가: 옛 판은 `posts` 를 **한 번만** 불렀고 Buffer 기본 쪽 크기가
+#    10 이라 계정의 최근 10건만 봤다. 실측(2026-09-04)에서 전체 75건·대기 19건인데
+#    첫 쪽엔 대기가 6건뿐이었다 — 이미 찬 자리를 «빈 자리»로 내주면서 **안 터진다.**
+#    그래서 «두 쪽짜리 응답을 주면 두 쪽을 다 세는가»를 기계로 잰다.
+echo "▶ Buffer 응답이 여러 쪽이면 끝까지 받는다"
+OUT_PG="$(python3 - <<'PGPY'
+import datetime, importlib.util
+spec = importlib.util.spec_from_file_location("ns", "scripts/next-slot.py")
+ns = importlib.util.module_from_spec(spec); spec.loader.exec_module(ns)
+
+PAGES = [
+    {"pageInfo": {"hasNextPage": True, "endCursor": "CUR1"},
+     "edges": [{"node": {"dueAt": "2026-09-04T11:00:00.000Z", "channelId": "c", "status": "scheduled"}}]},
+    {"pageInfo": {"hasNextPage": False, "endCursor": None},
+     "edges": [{"node": {"dueAt": "2026-09-05T11:00:00.000Z", "channelId": "c", "status": "scheduled"}}]},
+]
+calls = []
+def fake_gql(query, key):
+    if "organizations" in query:
+        return {"data": {"account": {"organizations": [{"id": "org1"}]}}}
+    calls.append(query)
+    return {"data": {"posts": PAGES[len(calls) - 1]}}
+ns._gql = fake_gql
+now = datetime.datetime(2026, 9, 3, 0, 0, tzinfo=ns.UTC)
+taken = ns.buffer_taken(now, key="dummy")
+print("pages=%d days=%d" % (len(calls), len(taken or {})))
+print("first_has_size=%s" % ("first:" in calls[0]))
+print("second_has_cursor=%s" % ("CUR1" in calls[1] if len(calls) > 1 else False))
+PGPY
+)"
+t "두 쪽을 다 받는다"            "$OUT_PG" "pages=2"
+t "두 쪽의 예약을 다 센다"        "$OUT_PG" "days=2"
+t "쪽 크기를 명시한다 (기본 10 금지)" "$OUT_PG" "first_has_size=True"
+t "둘째 쪽에 커서를 넘긴다"        "$OUT_PG" "second_has_cursor=True"
+
 [ "$FAIL" = 0 ] && echo "✅ next-slot.py 통과" || echo "❌ 실패 있음"
 
 exit "$FAIL"
