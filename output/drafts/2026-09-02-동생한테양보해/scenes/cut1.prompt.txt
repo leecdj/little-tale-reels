@@ -63,7 +63,7 @@ DEPTH — build the frame in three layers so it does not read flat:
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 시작: 밀리가 인형을 가슴 앞에 느슨하게 들고 있고 동생의 손끝이 인형에 닿아 있다. 끝: 밀리가 두 팔로 인형을 가슴에 꽉 끌어안고 상체를 반대쪽으로 크게 틀어 인형이 동생 손에서 멀어진다.
+BODY: 시작: 밀리가 인형을 가슴 앞에 느슨하게 들고 있고 동생의 손끝이 인형에 닿아 있다. 끝: 밀리가 두 팔로 인형을 가슴에 꽉 끌어안고 상체를 반대쪽으로 틀어 **자기 몸으로 인형을 가린다.** 🔴 인형도 동생의 손끝도 처음부터 끝까지 화면 안에 그대로 있다 — 아무것도 화면 밖으로 나가지 않는다. 카메라는 고정이다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
 · Milli: 입을 앙다물어 턱에 힘이 들어가고, 눈썹이 안쪽으로 내려와 미간이 좁아지며 눈은 인형을 내려다본다
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.

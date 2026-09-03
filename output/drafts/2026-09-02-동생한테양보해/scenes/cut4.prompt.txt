@@ -72,5 +72,3 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli, her LITTLE BROTHER — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
-
---- 참조: brand/assets/character/3d/milli.png,~/dev/little-tale-marketing/.claude/worktrees/jolly-zhukovsky-cb0d3b/brand/assets/style-anchors/3d.png,output/drafts/2026-09-02-동생한테양보해/scenes/.anchor.png · 비율: 9:16 · 배경: scene
