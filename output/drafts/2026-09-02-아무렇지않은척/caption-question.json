@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-03",
+  "keywords": [
+    "아무렇지않은척",
+    "사소한",
+    "어땠냐",
+    "오열하",
+    "감정",
+    "공감"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 168,
+    "fields": 20198,
+    "kept": 5,
+    "dropped": {
+      "context": 3971,
+      "ad": 3,
+      "age": 218,
+      "closed": 2559,
+      "clinical": 166,
+      "length": 9953,
+      "notq": 2915,
+      "norelevance": 220
+    }
+  },
+  "collected": true,
+  "candidates": [
+    {
+      "text": "진짜 아이는 감정을 어떻게 표현하나요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-아이-감정-표현.json",
+      "score": 3,
+      "why": [
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "아이가 감정표현을 잘안하는데 무슨이유가잇을까요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-아이-감정-표현.json",
+      "score": 3,
+      "why": [
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "아이들 새 앨범, 감정 변화를 어떻게 표현했을까요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-아이-감정-표현.json",
+      "score": 3,
+      "why": [
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "아이의 감정 표현을 억누르지 않는 방법은 무엇인가요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-아이-감정-표현.json",
+      "score": 3,
+      "why": [
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "아이의 극단적 감정 표현, 어떻게 완화할 수 있을까요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-아이-감정-표현.json",
+      "score": 3,
+      "why": [
+        "kin+1",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    }
+  ],
+  "chosen": {
+    "index": 4,
+    "text": "아이의 극단적 감정 표현, 어떻게 완화할 수 있을까요?",
+    "line": "양말 하나에 오열한 날, 뭐라고 말해 주셨어요?"
+  }
+}
