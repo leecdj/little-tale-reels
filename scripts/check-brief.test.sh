@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# check-brief.py 동작 검증 (실행 기반 — 이 저장소엔 테스트 프레임워크가 없다)
+#
+# 🔴 왜 생겼나: 이 검사기가 지키는 것은 «형식»이 아니라 **신뢰**다. 화면에 수치가
+#    붙었는데 원장 행이 없으면, 렌더도 픽셀 게이트도 캡션도 전부 통과한 채 틀린 숫자가
+#    나간다 (ADR-0173 이 적은 그 자리 — 규격은 보는데 어휘·근거를 보는 규칙이 없었다).
+#
+# 🔴 `--today` 로 «오늘»을 주입한다. 만료 판정이 오늘 날짜를 타면 안 된다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TODAY="2026-09-03"
+
+t()  { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+tn() { if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — 받음: '$2'"; FAIL=1; else echo "  ✓ $1"; fi; }
+rc() { if [ "$2" -eq "$3" ]; then echo "  ✓ $1"; else echo "  ✗ $1 — 종료코드 $2 (기대 $3)"; FAIL=1; fi; }
+
+# ── 원장 두 개 (실물을 안 건드린다) ─────────────────────────────────────────
+cat > "$TMP/facts.json" <<'J'
+{ "rows": {
+  "F-0001": { "tier":"1","verify":"본문","claim":"가","src":"https://a","checked":"2026-09-01","expires":"2027-09-01" },
+  "F-0002": { "tier":"1","verify":"본문","claim":"나","src":"https://a","checked":"2026-09-01","expires":"—" },
+  "F-0009": { "tier":"3","verify":"2차일치","claim":"블로그","src":"https://a","checked":"2026-09-01","expires":"—" },
+  "F-0008": { "tier":"1","verify":"본문","claim":"낡음","src":"https://a","checked":"2025-01-01","expires":"2026-01-01" } } }
+J
+echo '{"id":"T-0001","name":"어떤 앱","src":"https://official.example/app","checked":"2026-09-03"}' > "$TMP/edtech.jsonl"
+echo '{"id":"T-0002","name":"출처 없는 앱","src":"","checked":"2026-09-03"}' >> "$TMP/edtech.jsonl"
+
+# ── 통과하는 원본 — 여기서 한 칸씩 무너뜨린다 ───────────────────────────────
+# 🔴 케이스마다 drafts 뿌리를 «가른다». E12(훅 3연속)는 형제 폴더의 brief.json 을 읽는데,
+#    한 뿌리에 픽스처를 쌓으면 앞 케이스가 «앞선 편»으로 잡혀 엉뚱한 규칙이 터진다
+#    (첫 판에서 실제로 났다 — E10 케이스가 E12 로 실패했다). 3연속 시험만 뿌리를 공유한다.
+mk() {  # mk <폴더이름> <파이썬 변형코드> [drafts뿌리]
+  local root="${3:-$TMP/d-$1}"
+  local dir="$root/$1"; mkdir -p "$dir"
+  python3 - "$dir/brief.json" "$2" <<'PY'
+import json, sys
+p, mutate = sys.argv[1], sys.argv[2]
+d = {
+ "slug":"2026-09-06-철학과","track":"brief","byline":"작가 주은 · 전 AI 컨설턴트",
+ "facts":["F-0001","F-0002"],
+ "slides":[
+  {"t":"cover","hook_type":"N","title":"빅테크가 철학 전공을 뽑기 시작했어요","badge":"근거 3편"},
+  {"t":"alarm","title":"우리가 배운 정답이 흔들려요","lead":["좋은 대학이 답이라고 배웠어요."]},
+  {"t":"paper","no":"01","fact":"F-0001","title":"기업이 꼽은 1순위가 바뀌었어요",
+   "lead":["기업 10곳 중 7곳이 분석적 사고를 핵심으로 꼽았어요."],
+   "quote":{"ko":"분석적 사고가 가장 중요한 역량이에요","src":"WEF 2025"},
+   "limit":"이 조사는 기업이 답한 것까지만 말해요"},
+  {"t":"paper","no":"02","fact":"F-0002","title":"사람 역량이 바로 뒤였어요",
+   "lead":["창의적 사고가 네 번째였어요."]},
+  {"t":"swap","then":{"label":"예전","text":"많이 아는 아이"},"now":{"label":"지금","text":"잘 묻는 아이"}},
+  {"t":"bridge","title":"그래서 여섯 살한테는요","lead":["지금 기를 수 있는 건 질문하는 버릇이에요."]},
+  {"t":"today","line":"“너는 어떻게 생각해?”","how":["아이 말을 받아 한 번 더 물어봐요."]},
+  {"t":"cta","title":"내일 밤 편이 궁금하면 팔로우해 두세요"}
+ ]}
+exec(mutate)
+json.dump(d, open(p,"w",encoding="utf-8"), ensure_ascii=False)
+PY
+  echo "$dir/brief.json"
+}
+run() { python3 scripts/check-brief.py "$1" --facts "$TMP/facts.json" --edtech "$TMP/edtech.jsonl" --today "$TODAY" 2>&1; }
+
+echo "▶ check-brief.py"
+
+# ── 원본은 통과한다 ─────────────────────────────────────────────────────────
+B="$(mk 2026-09-06-철학과 'pass')"
+OUT="$(run "$B")"; rc "정상 브리프는 통과" "$?" 0
+t "기계가 못 보는 것을 말해준다" "$OUT" "brief-referee"
+
+# ── E1 계약 형태 ───────────────────────────────────────────────────────────
+B="$(mk a1 'del d["byline"]')"
+OUT="$(run "$B")"; rc "E1 byline 이 없으면 실패" "$?" 1; t "E1 문구" "$OUT" "E1 .byline. 가 없다"
+B="$(mk a2 'd["track"]="cardnews"')"
+t "E1 밀리 지면을 여기로 보내면 막는다" "$(run "$B")" "check-slides.py"
+
+# ── E2 장 수 ───────────────────────────────────────────────────────────────
+B="$(mk a3 'd["slides"]=d["slides"]+[dict(d["slides"][4]) for _ in range(3)]')"
+OUT="$(run "$B")"; rc "E2 11장이면 실패" "$?" 1; t "E2 는 이유가 캐러셀 칸 수다" "$OUT" "인스타 캐러셀 칸 수"
+
+# ── E3 자리 ────────────────────────────────────────────────────────────────
+B="$(mk a4 'd["slides"][-1]["t"]="paper"')"
+OUT="$(run "$B")"; rc "E3 마지막이 CTA 가 아니면 실패" "$?" 1; t "E3 문구" "$OUT" "E3 마지막 장이"
+B="$(mk a5 'd["slides"][3]["t"]="chart"')"
+t "E3 모르는 장 유형" "$(run "$B")" "모르는 장 유형: chart"
+
+# ── E4 불안은 두 장까지 ────────────────────────────────────────────────────
+B="$(mk a6 'd["slides"][2]["t"]="alarm"; d["slides"][3]["t"]="alarm"')"
+OUT="$(run "$B")"; rc "E4 불안 3장이면 실패" "$?" 1; t "E4 문구" "$OUT" "FOMO 는 문을 여는 장치"
+
+# ── E5 다리와 오늘 — 이 트랙의 존재 이유 ───────────────────────────────────
+B="$(mk a7 'd["slides"][5]["t"]="paper"')"
+OUT="$(run "$B")"; rc "E5 다리가 없으면 실패" "$?" 1; t "E5 이유를 말한다" "$OUT" "어른 커리어 글이다"
+B="$(mk a8 'd["slides"][6]["t"]="paper"')"
+rc "E5 오늘 장이 없으면 실패" "$(run "$B" >/dev/null; echo $?)" 1
+
+# ── 🔴 E6 사실 계약 — 이 검사기의 존재 이유 ────────────────────────────────
+B="$(mk a9 'd["slides"][2].pop("fact")')"
+OUT="$(run "$B")"; rc "E6 수치가 있는데 fact 가 없으면 실패" "$?" 1
+t "E6 어느 낱말이 걸렸는지 보여준다" "$OUT" "E6 3장\(paper\).*10곳"
+B="$(mk b1 'd["slides"][1]["lead"]=["WEF 가 그렇게 말했어요."]')"
+t "E6 기관명도 근거를 요구한다" "$(run "$B")" "E6 2장\(alarm\)"
+B="$(mk b2 'd["slides"][1]["lead"]=["4~8세 아이를 키우는 마음은 다 같아요."]')"
+tn "E6 «4~8세»는 사실이 아니라 대상이라 안 건다" "$(run "$B")" "E6"
+B="$(mk b3 'd["slides"][0]["badge"]="근거 3편"')"
+tn "E6 표지 배지(«근거 3편»)는 우리가 센 수라 안 건다" "$(run "$B")" "E6 1장"
+
+# ── E7 근거 대조 ───────────────────────────────────────────────────────────
+B="$(mk b4 'd["slides"][2]["fact"]="F-9999"; d["facts"].append("F-9999")')"
+OUT="$(run "$B")"; rc "E7 원장에 없는 id 는 실패" "$?" 1; t "E7 고칠 길을 준다" "$OUT" "index-facts.py"
+B="$(mk b5 'd["slides"][2]["fact"]="F-0009"; d["facts"].append("F-0009")')"
+t "E7 tier 3 은 화면에 못 올린다" "$(run "$B")" "tier 3"
+B="$(mk b6 'd["slides"][2]["fact"]="F-0008"; d["facts"].append("F-0008")')"
+t "E7 만료된 근거는 못 쓴다" "$(run "$B")" "만료됐다\(2026-01-01\)"
+B="$(mk b7 'd["facts"]=["F-0001"]')"
+t "E7 facts 목록과 장이 어긋나면 실패" "$(run "$B")" "E7 장에서 쓴 근거가"
+B="$(mk b8 'd["facts"].append("F-0002x") if False else d["facts"].append("F-0002")')"
+:
+
+# ── E8 착지는 안도다 ───────────────────────────────────────────────────────
+B="$(mk c1 'd["slides"][-1]["title"]="지금 안 하면 뒤처져요"')"
+OUT="$(run "$B")"; rc "E8 마지막 장의 불안 어휘는 실패" "$?" 1; t "E8 문구" "$OUT" "안도로 착지한다"
+B="$(mk c2 'd["slides"][1]["lead"]=["아이가 뒤처질까 봐 불안해요."]')"
+tn "E8 앞쪽 불안 장은 그대로 둔다" "$(run "$B")" "E8"
+
+# ── E9 오늘 저녁 한 문장 ───────────────────────────────────────────────────
+B="$(mk c3 'd["slides"][6]["line"]="너는 어떻게 생각해?"')"
+OUT="$(run "$B")"; rc "E9 따옴표가 없으면 실패" "$?" 1; t "E9 이유를 말한다" "$OUT" "그대로 읽을 말"
+B="$(mk c4 'd["slides"][6]["line"]="“응”"')"
+t "E9 너무 짧으면 실패" "$(run "$B")" "E9 7장 .line. 이 3자"
+
+# ── E10 도구 장 ────────────────────────────────────────────────────────────
+B="$(mk c5 'd["slides"][4]={"t":"tool","name":"어떤 앱","edtech":"T-0001","media":"still"}')"
+rc "E10 원장에 있는 도구는 통과" "$(run "$B" >/dev/null; echo $?)" 0
+B="$(mk c6 'd["slides"][4]={"t":"tool","name":"어떤 앱","media":"still"}')"
+t "E10 edtech id 가 없으면 실패" "$(run "$B")" "E10 5장 도구에"
+B="$(mk c7 'd["slides"][4]={"t":"tool","name":"출처 없는 앱","edtech":"T-0002","media":"still"}')"
+t "E10 원장 행에 src 가 없으면 실패 (절대룰 7)" "$(run "$B")" "공식 출처에서만 옮긴다"
+
+# ── E11 어투·절대룰 ────────────────────────────────────────────────────────
+B="$(mk d1 'd["slides"][5]["lead"]=["질문하는 버릇이 중요합니다."]')"
+OUT="$(run "$B")"; rc "E11 합니다체는 실패" "$?" 1; t "E11 절대룰 1 을 든다" "$OUT" "절대룰 1"
+B="$(mk d2 'd["slides"][5]["lead"]=["지금 할인 중이에요."]')"
+t "E11 프로모는 실패 (절대룰 5)" "$(run "$B")" "절대룰 5"
+B="$(mk d3 'd["slides"][5]["lead"]=["리틀테일에서 해보세요."]')"
+t "E11 본문의 제품 언급은 실패 (절대룰 2)" "$(run "$B")" "절대룰 2"
+B="$(mk d4 'd["slides"][-1]["title"]="리틀테일 이야기가 궁금하면 팔로우해 두세요"')"
+tn "E11 CTA 에서는 제품을 말할 수 있다" "$(run "$B")" "절대룰 2"
+
+# ── E12 표지 훅 ────────────────────────────────────────────────────────────
+B="$(mk d5 'd["slides"][0]["hook_type"]="X"')"
+OUT="$(run "$B")"; rc "E12 모르는 훅 극은 실패" "$?" 1; t "E12 셋을 알려준다" "$OUT" "N 뉴스형 · Q 질문형 · G 격차형"
+# 앞선 두 편이 같은 극이면 3연속이 된다 (폴더 이름이 슬러그 순서다)
+SEQ="$TMP/seq"
+mk 2026-09-01-앞편1 'd["slides"][0]["hook_type"]="N"' "$SEQ" >/dev/null
+mk 2026-09-03-앞편2 'd["slides"][0]["hook_type"]="N"' "$SEQ" >/dev/null
+B="$(mk 2026-09-06-철학과 'pass' "$SEQ")"
+t "E12 3연속 같은 극은 실패" "$(run "$B")" "3연속"
+B="$(mk 2026-09-06-철학과 'd["slides"][0]["hook_type"]="Q"' "$SEQ")"
+tn "E12 극을 바꾸면 통과" "$(run "$B")" "E12"
+# 🔴 앞선 편이 하나뿐이면 «3연속»이 성립하지 않는다 — 계정 초기가 이 상태다
+SOLO="$TMP/solo"
+mk 2026-09-01-첫편 'd["slides"][0]["hook_type"]="N"' "$SOLO" >/dev/null
+B="$(mk 2026-09-06-둘째 'pass' "$SOLO")"
+tn "E12 앞선 편이 하나면 안 막는다" "$(run "$B")" "3연속"
+
+# ── E13 영상 칸 ────────────────────────────────────────────────────────────
+B="$(mk e1 'd["slides"][4]={"t":"tool","name":"어떤 앱","edtech":"T-0001","media":"video"}')"
+rc "E13 8장 + 영상은 통과" "$(run "$B" >/dev/null; echo $?)" 0
+B="$(mk e2 'd["slides"][4]={"t":"tool","name":"어떤 앱","edtech":"T-0001","media":"video"}; d["slides"]=d["slides"]+[dict(d["slides"][3]) for _ in range(2)]')"
+OUT="$(run "$B")"; rc "E13 10장 + 영상은 실패" "$?" 1; t "E13 문구" "$OUT" "E13 영상 칸이 있는데"
+
+# ── 색인이 없을 때 ─────────────────────────────────────────────────────────
+B="$(mk f1 'pass')"
+OUT="$(python3 scripts/check-brief.py "$B" --facts "$TMP/없음.json" --edtech "$TMP/edtech.jsonl" --today "$TODAY" 2>&1)"
+rc "색인이 없으면 실패" "$?" 1; t "먼저 돌릴 명령을 알려준다" "$OUT" "index-facts.py"
+
+echo; [ "$FAIL" -eq 0 ] && echo "✅ check-brief 시험 통과" || echo "❌ 실패 있음"
+exit "$FAIL"

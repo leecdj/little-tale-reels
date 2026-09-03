@@ -159,12 +159,14 @@ def main():
                  for r in rows},
     }
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    # 산출 경로 — 기본값은 모듈 상수 OUT(data/facts.index.json) 이다
+    dest = a.out or OUT
     if a.to_stdout:
         sys.stdout.write(text)
     elif not a.check:
-        os.makedirs(os.path.dirname(a.out), exist_ok=True)
-        open(a.out, "w", encoding="utf-8").write(text)
-        print(f"   → {os.path.relpath(a.out, ROOT)}")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "w", encoding="utf-8").write(text)
+        print(f"   → {os.path.relpath(dest, ROOT)}")
     return 0
 
 
