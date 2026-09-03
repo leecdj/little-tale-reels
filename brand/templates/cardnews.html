@@ -885,6 +885,139 @@
                              color: var(--accent); }
   .slide.paper .close .sig span { font-size: 20px; color: var(--ink-500); }
 
+  /* ══ 브리프 지면 — AI 시대 교육 카드뉴스 (2026-09-03 신설 · ADR-0255) ══════
+   * 🔴 «형제 지면»이다. 액센트·서체·워드마크는 밀리 지면과 **같고**, 바닥과 문법만 다르다.
+   *    근거 장은 위의 `.slide.paper` 를 **그대로 쓴다** — 새로 만들지 않았다.
+   *    여기 있는 건 그 앞뒤에 붙는 넷(표지·불안·다리·오늘)과 도구다.
+   * 🔴 배경은 `bg-paper` 클래스가 진다 — body 단위 스위치를 안 쓴다. 밀리 지면과
+   *    같은 렌더러 안에서 돌기 때문에, 전역 스위치를 두면 두 트랙이 서로를 덮는다. */
+  .bg-paper { background: var(--bg-paper); }
+
+  /* 지면 머리 — 네 유형이 공유한다. 「어느 지면인가」를 한 줄로 말한다 */
+  .slide.brief-cover .runhead, .slide.alarm .runhead,
+  .slide.bridge .runhead, .slide.today .runhead, .slide.tool .runhead,
+  .slide.brief-cta .runhead {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 16px; margin-bottom: 40px;
+    border-bottom: 2px solid var(--rule-firm);
+    font-size: 24px; color: var(--ink-500); letter-spacing: .2px; }
+  .slide.brief-cover .runhead .pg, .slide.alarm .runhead .pg,
+  .slide.bridge .runhead .pg, .slide.today .runhead .pg, .slide.tool .runhead .pg,
+  .slide.brief-cta .runhead .pg {
+    font-family: var(--font-display); color: var(--accent); }
+
+  /* ── 표지 ────────────────────────────────────────────────────────────────
+   * 🔴 캐릭터를 안 쓴다. 그리드에서 릴스 커버 옆에 섰을 때 «같은 계정의 다른 코너»로
+   *    읽혀야 하는데, 같은 배우를 쓰면 «같은 코너»가 되고 아예 다르게 하면 남이 된다.
+   *    이어 주는 건 코랄·서체·워드마크이고, 가르는 건 종이 바닥과 활자다. */
+  /* 🔴 브랜드마크를 뺀다 — 러닝 헤더가 이미 「Little Tale · AI 시대 교육」을 말한다.
+   *   `paper` 가 같은 이유로 뺀 자리다(두 번 말하고, 알약이 본문 위로 겹친다). */
+  .slide.brief-cover .brandmark, .slide.alarm .brandmark,
+  .slide.bridge .brandmark, .slide.today .brandmark, .slide.tool .brandmark { display: none; }
+
+  /* 머리는 위에 고정, 본문만 가운데 — `justify-content:center` 만 주면 머리까지
+   * 같이 끌려와 위가 비고 아래가 텅 빈다 (첫 판 실측). */
+  .slide.alarm, .slide.bridge, .slide.today, .slide.tool { justify-content: flex-start; }
+  .slide.alarm .runhead, .slide.bridge .runhead, .slide.today .runhead,
+  .slide.tool .runhead, .slide.brief-cta .runhead { flex: 0 0 auto; }
+  .slide.alarm .body, .slide.bridge .body, .slide.today .body, .slide.tool .body {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+  .slide.brief-cover { justify-content: space-between; }
+  .slide.brief-cover .headline { font-size: 82px; font-weight: 800; line-height: 1.22;
+                                 color: var(--ink-900); letter-spacing: -1.5px; }
+  .slide.brief-cover .sub { margin-top: 30px; font-size: 34px; line-height: 1.5;
+                            color: var(--ink-700); max-width: 800px; }
+  .slide.brief-cover .foot { display: flex; align-items: center; gap: 20px; }
+  .slide.brief-cover .badge { display: inline-flex; align-items: center;
+                              padding: 12px 28px; border-radius: 999px;
+                              background: var(--accent); color: #fff;
+                              font-family: var(--font-display); font-size: 30px; }
+  .slide.brief-cover .byline { font-size: 28px; color: var(--ink-500); }
+  .slide.brief-cover .brandmark { display: none; }   /* 표지는 워드마크를 바닥 줄이 진다 */
+  .slide.brief-cover .mark { font-family: var(--font-display); font-size: 30px;
+                             color: var(--accent); margin-left: auto; }
+
+  /* ── CTA — 브리프 판. 밀리 지면의 `.slide.cta` 는 한 줄도 안 건드린다 ────── */
+  .slide.brief-cta { justify-content: flex-start; }
+  .slide.brief-cta .body { flex: 1; display: flex; flex-direction: column;
+                           justify-content: center; }
+  .slide.brief-cta .title { font-size: 56px; font-weight: 800; color: var(--ink-900);
+                            line-height: 1.34; letter-spacing: -1px; }
+  .slide.brief-cta .row { display: flex; align-items: center; gap: 24px; margin-top: 46px; }
+  .slide.brief-cta .follow { padding: 20px 46px; border-radius: 999px;
+                             background: var(--accent); color: #fff;
+                             font-family: var(--font-display); font-size: 38px; }
+  .slide.brief-cta .hint { font-size: 30px; color: var(--ink-700); }
+  .slide.brief-cta .foot { display: flex; align-items: baseline; gap: 20px;
+                           padding-top: 24px; border-top: 2px solid var(--rule-firm); }
+  .slide.brief-cta .sign { font-size: 28px; color: var(--ink-500); }
+  .slide.brief-cta .mark { margin-left: auto; font-family: var(--font-display);
+                           font-size: 30px; color: var(--accent); }
+  .slide.brief-cta .brandmark { display: none; }
+
+  /* ── 불안 — 문을 여는 장. 최대 두 장이고(E4), 여기서 끝나면 안 된다 ────────── */
+  .slide.alarm { justify-content: center; }
+  .slide.alarm .kicker { font-size: 30px; font-weight: 700; color: var(--accent);
+                         margin-bottom: 22px; }
+  .slide.alarm .title { font-size: 62px; font-weight: 800; color: var(--ink-900);
+                        line-height: 1.28; letter-spacing: -1px; }
+  .slide.alarm .lead { margin-top: 30px; font-size: 32px; line-height: 1.6;
+                       color: var(--ink-700); max-width: 830px; }
+  .slide.alarm .lead + .lead { margin-top: 20px; }
+
+  /* ── 다리 — 이 트랙의 존재 이유. «그래서 여섯 살한테는» ──────────────────
+   * 🔴 여기만 바닥이 코랄로 물든다. 편에서 축이 바뀌는 자리가 한 곳이라는 걸
+   *    글이 아니라 **색**으로 말한다 — 스크롤하는 사람은 글보다 색을 먼저 본다. */
+  .slide.bridge { justify-content: center;
+                  background: linear-gradient(180deg, var(--bg-paper) 0%, var(--bg-peach) 100%); }
+  .slide.bridge .kicker { font-size: 30px; font-weight: 700; color: var(--accent);
+                          margin-bottom: 22px; }
+  .slide.bridge .title { font-size: 66px; font-weight: 800; color: var(--ink-900);
+                         line-height: 1.26; letter-spacing: -1px; }
+  .slide.bridge .lead { margin-top: 32px; font-size: 33px; line-height: 1.6;
+                        color: var(--ink-700); max-width: 830px; }
+  .slide.bridge .lead + .lead { margin-top: 20px; }
+
+  /* ── 오늘 저녁 한 문장 — 편이 남기는 것 ─────────────────────────────────── */
+  .slide.today { justify-content: center; }
+  .slide.today .kicker { font-size: 30px; font-weight: 700; color: var(--accent);
+                         margin-bottom: 26px; }
+  .slide.today .say { padding: 52px 48px; text-align: center;
+                      border: 3px solid var(--accent); border-radius: var(--radius);
+                      background: #fff; }
+  .slide.today .say .ln { font-size: 54px; font-weight: 800; color: var(--ink-900);
+                          line-height: 1.34; }
+  .slide.today .how { margin-top: 36px; counter-reset: hown; }
+  .slide.today .how .it { position: relative; padding-left: 54px; margin-top: 20px;
+                          font-size: 30px; line-height: 1.55; color: var(--ink-700); }
+  .slide.today .how .it::before { counter-increment: hown; content: counter(hown);
+                                  position: absolute; left: 0; top: 2px;
+                                  width: 36px; height: 36px; border-radius: 50%;
+                                  background: var(--accent); color: #fff;
+                                  font-family: var(--font-display); font-size: 24px;
+                                  display: flex; align-items: center; justify-content: center; }
+
+  /* ── 도구 (에듀테크) ────────────────────────────────────────────────────
+   * 🔴 «소개»와 «권함»을 화면에서 가른다. 안 써본 제품을 권한 것처럼 읽히면
+   *    이 계정의 유일한 자산인 신뢰가 깎인다 — 그 표시가 `stance` 칩이다. */
+  .slide.tool { justify-content: center; }
+  .slide.tool .name { font-size: 58px; font-weight: 800; color: var(--ink-900);
+                      line-height: 1.28; }
+  .slide.tool .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .slide.tool .chips span { padding: 9px 20px; border-radius: 999px;
+                            border: 2px solid var(--rule-firm);
+                            font-size: 25px; color: var(--ink-700); }
+  .slide.tool .chips span.stance { border-color: var(--accent); color: var(--accent);
+                                   font-weight: 700; }
+  .slide.tool .shot { margin-top: 30px; border: 2px solid var(--rule);
+                      border-radius: var(--radius); overflow: hidden; background: #fff; }
+  .slide.tool .shot img { display: block; width: 100%; height: auto; }
+  .slide.tool .lead { margin-top: 28px; font-size: 30px; line-height: 1.58;
+                      color: var(--ink-700); }
+  .slide.tool .src { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--rule);
+                     font-size: 23px; color: var(--ink-500); line-height: 1.45; }
+
   /* 🔴 참고문헌의 저자·연도가 **파랑**(.cn) 으로 나가 링크처럼 읽혔다. 인쇄물에서 파란
    *   글자는 «누를 수 있다»는 뜻이라 종이 위에서는 거짓 신호다. 이 판에서만 잉크로 돌린다. */
   .slide.paper .lead b.cn, .slide.paper .limit b.cn,
@@ -1468,7 +1601,7 @@ function slideHTML(s, i, total) {
         <div class="c2"><div class="alt">${fmt(r.alt)}</div></div>
       </div>`).join("");
     inner = `${BRANDMARK}
-      ${s.no ? `<div class="runhead"><span>Little Tale · 부모 노트 01</span>
+      ${s.no ? `<div class="runhead"><span>${esc(s.runhead || "Little Tale · 부모 노트 01")}</span>
                  <span class="pg">${esc(s.no)}</span></div>` : ""}
       <div class="head">
         ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
@@ -1495,6 +1628,67 @@ function slideHTML(s, i, total) {
         <div class="sig">Little Tale <span>· 동화를 만드는 아이</span></div>
       </div>` : ""}
       ${s.foot ? `<div class="foot">${fmt(s.foot)}</div>` : ""}`;
+  } else if (s.type === "brief-cover") {
+    /* 🔴 표지에 «근거 N편» 배지를 단다 — 이 트랙이 파는 것이 근거라서, 첫 화면이
+     *   그걸 말하지 않으면 그리드에서 다른 육아 계정과 구별이 안 된다. */
+    inner = `<div class="runhead"><span>${esc(s.runhead || "AI 시대, 아이를 위한 새로운 교육")}</span>
+               <span class="pg">${esc(s.pg || "")}</span></div>
+      <div>
+        <div class="headline">${fmt(s.title)}</div>
+        ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
+      </div>
+      <div class="foot">
+        ${s.badge ? `<span class="badge">${esc(s.badge)}</span>` : ""}
+        ${s.byline ? `<span class="byline">${fmt(s.byline)}</span>` : ""}
+        <span class="mark">Little Tale</span>
+      </div>`;
+  } else if (s.type === "brief-cta") {
+    inner = `<div class="runhead"><span>${esc(s.runhead || "Little Tale · AI 시대 교육")}</span>
+               <span class="pg">${esc(s.pg || "")}</span></div>
+      <div class="body">
+        <div class="title">${fmt(s.title)}</div>
+        <div class="row">
+          <span class="follow">${esc(s.follow || "팔로우")}</span>
+          ${s.hint ? `<span class="hint">${fmt(s.hint)}</span>` : ""}
+        </div>
+      </div>
+      <div class="foot">
+        ${s.sign ? `<span class="sign">${fmt(s.sign)}</span>` : ""}
+        <span class="mark">Little Tale</span>
+      </div>`;
+  } else if (s.type === "alarm" || s.type === "bridge") {
+    const leads = (s.lead ? (Array.isArray(s.lead) ? s.lead : [s.lead]) : [])
+      .map(t => `<div class="lead">${fmt(t)}</div>`).join("");
+    inner = `${BRAND}
+      <div class="runhead"><span>${esc(s.runhead || "AI 시대, 아이를 위한 새로운 교육")}</span>
+        <span class="pg">${esc(s.pg || "")}</span></div>
+      <div class="body">
+        ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
+        <div class="title">${fmt(s.title)}</div>
+        ${leads}
+      </div>`;
+  } else if (s.type === "today") {
+    const how = (s.how || []).map(t => `<div class="it">${fmt(t)}</div>`).join("");
+    inner = `${BRAND}
+      <div class="runhead"><span>${esc(s.runhead || "오늘 저녁, 이 한 문장")}</span>
+        <span class="pg">${esc(s.pg || "")}</span></div>
+      <div class="body">
+        ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
+        <div class="say"><div class="ln">${fmt(s.line)}</div></div>
+        ${how ? `<div class="how">${how}</div>` : ""}
+      </div>`;
+  } else if (s.type === "tool") {
+    const chips = (s.chips || []).map(c => `<span>${esc(c)}</span>`).join("");
+    inner = `${BRAND}
+      <div class="runhead"><span>${esc(s.runhead || "요즘 나온 것")}</span>
+        <span class="pg">${esc(s.pg || "")}</span></div>
+      <div class="body">
+        <div class="name">${fmt(s.name)}</div>
+        <div class="chips">${s.stance ? `<span class="stance">${esc(s.stance)}</span>` : ""}${chips}</div>
+        ${s.shot ? `<div class="shot"><img src="${esc(s.shot)}" alt=""></div>` : ""}
+        ${s.lead ? `<div class="lead">${fmt(s.lead)}</div>` : ""}
+        ${s.src ? `<div class="src">${fmt(s.src)}</div>` : ""}
+      </div>`;
   } else if (s.type === "sheet") {
     const grps = (s.groups || []).map(g => `<div class="grp">
         <div class="gname">${g.step ? `<span class="st">${esc(g.step)}</span>` : ""}${fmt(g.name)}</div>

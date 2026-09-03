@@ -101,7 +101,14 @@ echo "② 텍스트 검사"
 # 🔴 결과를 **종료코드에 싣지 않는다** (사용자 확정 2026-08-27). 여기 목적은 굽기 전에
 #    «보여주는» 것이다 — 재고 편이 이 검사에 걸리는 건 알려진 상태고(내사람 캡션 342자 ·
 #    배터리 훅 경고), 그걸로 재렌더를 막지 않는다. 막으려면 그때 여기에 실으면 된다.
-python3 scripts/check-slides.py "$FOLDER" --log "${LT_HISTORY_LOG:-/dev/null}"
+# 🔴 트랙마다 계약이 다르다 (2026-09-03 · ADR-0255). `brief.json` 이 있으면 브리프
+#    지면이고, 그 편에 `check-slides.py` 를 대면 밀리 지면 규칙(레시피 라벨 R1~R8 ·
+#    첫 댓글 · 팔레트 교대)이 전부 «없다»고 짖는다. 없는 게 맞는 것들이다.
+if [ -f "$FOLDER/brief.json" ]; then
+  python3 scripts/check-brief.py "$FOLDER/brief.json"
+else
+  python3 scripts/check-slides.py "$FOLDER" --log "${LT_HISTORY_LOG:-/dev/null}"
+fi
 
 # ── 2-b. 자막 계획 (9:16 장면 자막) ────────────────────────────────
 # 🔴 **이 단계가 없어서 자막 자리·색·크기를 아무도 안 정하고 있었다** (2026-08-27 실측).
