@@ -73,7 +73,7 @@
 ## 1. 아키텍처
 
 ```
-docs/EXTERNAL-FACTS.md ──index-facts.py──▶ data/facts.index.json ┐
+docs/EXTERNAL-FACTS.md ──index-facts.py──▶ data/facts-index.json ┐
    (권위 = 문서 · 색인은 파생본)                                  │
 data/edtech.jsonl ───────────────────────────────────────────────┤
                                                                  ▼
@@ -110,7 +110,7 @@ docs/QUEUE.md ─▶ rank-brief.py ─▶ brief.json ─▶ check-brief.py ─�
 **`fact` 가 이 계약의 심장이다.** 화면에 뜨는 수치·기관명·인용은 전부 원장 id 로만
 참조한다. 문장 안에 값을 적어 넣지 않는다.
 
-### 2-1. 근거 색인 `data/facts.index.json` (파생본)
+### 2-1. 근거 색인 `data/facts-index.json` (파생본)
 
 `docs/EXTERNAL-FACTS.md` 가 **계속 유일한 권위**다(P2). 색인은 브랜드 PDF 와 같은
 지위의 파생본이다 — 어긋나면 문서가 맞다.
@@ -309,7 +309,7 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 | | |
 |---|---|
 | 산출물 | `scripts/check-brief.py` (`E` 규칙) · `check-brief.test.sh` · `_rule_number.sh` 에 `E)` 추가 · `check-harness.py` CONTRACTS 등록 |
-| 성공기준 | ✅ **완료 (2026-09-03)** — ① 짝 시험 **49건 전건 통과** ② `check-harness.py` 통과 (`data/facts.index.json` 계약 등록) ③④⑤ 셋 다 반려된다 |
+| 성공기준 | ✅ **완료 (2026-09-03)** — ① 짝 시험 **49건 전건 통과** ② `check-harness.py` 통과 (`data/facts-index.json` 계약 등록) ③④⑤ 셋 다 반려된다 |
 | 규칙 | **E1~E13** 을 `rule-claim.sh E -n 13` 으로 받았다. `_rule_number.sh` 에 `E → check-brief.py` 접두어를 신설했다 |
 | 🔴 배운 것 ① | **추적 전 파일은 하네스가 못 본다.** `check-harness.py` 의 전수 검사는 `repo_files()`(= git 추적 파일)로 도는데, 새 검사기가 untracked 인 동안 C5(규칙↔시험 짝)·C8(번호 중복)이 **그 파일을 건너뛴다.** 규칙을 13개 심어도 「머리글 83개」로 숫자가 안 움직인다 — 커밋해야 보인다 |
 | 🔴 배운 것 ② | **E12(훅 3연속)는 형제 폴더의 brief.json 을 읽는다.** 그래서 시험 픽스처를 한 폴더에 쌓으면 앞 케이스가 «앞선 편»으로 잡혀 **엉뚱한 규칙이 터진다** — 첫 판에서 E10 케이스가 E12 로 실패했다. 케이스마다 drafts 뿌리를 갈랐다 |

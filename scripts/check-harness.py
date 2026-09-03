@@ -53,7 +53,7 @@ CONTRACTS = [
                "절반이 무검사로 지나갔다(ADR-0145).",
     },
     {
-        "art": "data/facts.index.json",
+        "art": "data/facts-index.json",
         "writers": ["index-facts.py"],
         "readers": ["check-brief.py"],
         "why": "브리프 트랙의 근거 색인. 2026-09-03 신설(ADR-0258) — 사람이 읽는 권위는 "

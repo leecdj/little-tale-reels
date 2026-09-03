@@ -12,7 +12,7 @@
 
 사용법:
     python3 scripts/check-brief.py output/drafts/{슬러그}/brief.json
-    python3 scripts/check-brief.py <파일> --facts data/facts.index.json --today 2026-09-03
+    python3 scripts/check-brief.py <파일> --facts data/facts-index.json --today 2026-09-03
 """
 import argparse
 import json
@@ -21,7 +21,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FACTS = os.path.join(ROOT, "data/facts.index.json")
+FACTS = os.path.join(ROOT, "data/facts-index.json")
 EDTECH = os.path.join(ROOT, "data/edtech.jsonl")
 
 TYPES = {"cover", "alarm", "paper", "swap", "bridge", "today", "tool", "cta"}
@@ -122,7 +122,7 @@ def check(path, facts, edtech, today):
     # ── E1. 계약 형태 — 있어야 할 칸이 있나 ── (2026-09-03 · ADR-0255)
     for k in ("slug", "track", "byline", "slides"):
         if not d.get(k):
-            F(f"E1 `{k}` 가 없다 — brief.json 의 필수 칸이다")
+            F(f"E1 {k} 가 없다 — brief.json 의 필수 칸이다")
     if d.get("track") not in (None, "brief"):
         F(f"E1 track 이 {d['track']!r} — 이 검사기는 «brief» 만 본다 "
           f"(밀리 지면은 check-slides.py)")
@@ -224,13 +224,13 @@ def check(path, facts, edtech, today):
             continue
         line = (sl.get("line") or "").strip()
         if not line:
-            F(f"E9 {i+1}장 `line` 이 없다 — 오늘 장의 알맹이다")
+            F(f"E9 {i+1}장 line 이 없다 — 오늘 장의 알맹이다")
         elif not (line.startswith(("“", '"', "「")) and
                   line.endswith(("”", '"', "」"))):
             F(f"E9 {i+1}장 `line` 이 따옴표로 안 감쌌다 — "
               f"부모가 «그대로 읽을 말»이라 따옴표가 규격이다: {line[:36]!r}")
         elif not (8 <= len(line) <= 40):
-            F(f"E9 {i+1}장 `line` 이 {len(line)}자 — 8~40자다 "
+            F(f"E9 {i+1}장 line 이 {len(line)}자 — 8~40자다 "
               f"(외워서 저녁에 쓸 수 있어야 한다)")
 
     # ── E10. 도구 장은 원장을 달고 온다 ── (2026-09-03 · ADR-0255)

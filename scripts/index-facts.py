@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""근거 원장(EXTERNAL-FACTS.md)의 «id 가 붙는 표» → data/facts.index.json
+"""근거 원장(EXTERNAL-FACTS.md)의 «id 가 붙는 표» → data/facts-index.json
 
 왜 있나 (2026-09-03 · ADR-0258):
     브리프 트랙(AI 시대 교육)은 화면의 모든 수치·기관명·인용이 원장 행을 가리켜야 한다.
@@ -10,7 +10,7 @@
     브리프만 이 색인을 기계가 읽는다. 그래서 이관 비용이 0 이다.
 
 사용법:
-    python3 scripts/index-facts.py            # data/facts.index.json 을 쓴다
+    python3 scripts/index-facts.py            # data/facts-index.json 을 쓴다
     python3 scripts/index-facts.py --check    # 쓰지 않고 형태만 본다 (종료 1 = 실패)
     python3 scripts/index-facts.py --print    # 표준출력으로만
 
@@ -25,7 +25,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs/EXTERNAL-FACTS.md")
-OUT = os.path.join(ROOT, "data/facts.index.json")
+OUT = os.path.join(ROOT, "data/facts-index.json")
 
 SECTION = "## AI 시대 교육 축"
 ID_RE = re.compile(r"^F-\d{4}$")
@@ -159,7 +159,7 @@ def main():
                  for r in rows},
     }
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-    # 산출 경로 — 기본값은 모듈 상수 OUT(data/facts.index.json) 이다
+    # 산출 경로 — 기본값은 모듈 상수 OUT(data/facts-index.json) 이다
     dest = a.out or OUT
     if a.to_stdout:
         sys.stdout.write(text)
