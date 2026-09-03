@@ -42,7 +42,7 @@ FIELDS = {
     #    👉 새 장 타입을 만들면 **여기와 렌더 둘 다** 고친다. 한쪽만 고치면 조용히 갈린다
     #       (scripts/check-harness.py ② 목록 계약이 이 어긋남을 본다).
     "top5":      ["title", "items", "foot"],
-    "paper":     ["kicker", "title", "lead", "foot"],
+    "paper":     ["kicker", "title", "lead", "quote", "limit", "foot"],
     "screen":    ["kicker", "title"],
     "sheet":     ["kicker", "title", "groups", "foot"],
     # scene 은 전면 장면 + 겹쳐 쓴 대사다 (2026-08-25 벤치마크 이식 편).
@@ -50,6 +50,19 @@ FIELDS = {
     # foot(연구 각주)도 독자가 읽는 산문이라 같이 뽑는다 — 심판이 근거 줄까지 이어 읽어야
     # «위로»가 «근거 있는 위로»인지 판정할 수 있다.
     "scene":     ["lines", "foot"],
+    # 🔴 브리프 트랙 (2026-09-03 · ADR-0255). `paper` 는 위에서 이미 등재돼 있어
+    #    그대로 쓰고, 브리프가 새로 심은 장만 여기 붙인다. 등재를 빼면 이 트랙 편이
+    #    원고 게이트에 **아예 못 올라간다**(종료 코드 2) — 2026-08-25 에 다섯 편이
+    #    그렇게 멈춰 섰던 그 자리다.
+    #    · badge(「근거 3편」)는 우리가 센 수라 원고가 아니다
+    #    · quote·limit 는 근거 장의 인용·한계다. 심판 ④(근거가 주장을 지탱하나)가
+    #      한계 문장을 못 읽으면 «과장인가»를 판정할 수 없어서 같이 뽑는다
+    "brief-cover": ["title", "sub"],
+    "alarm":       ["kicker", "title", "lead"],
+    "bridge":      ["kicker", "title", "lead"],
+    "today":       ["kicker", "line", "how"],
+    "tool":        ["name", "lead"],
+    "brief-cta":   [],
     "cta":       [],
 }
 
@@ -92,6 +105,22 @@ def field_lines(value):
     if isinstance(value, str):
         text = clean(value)
         return [text] if text else []
+    # 🔴 **맨 dict** 필드 (2026-09-03 · 브리프 `paper.quote`). 아래 list 갈래는 «dict 의
+    #    목록»만 보므로, 맨 dict 는 어느 갈래에도 안 걸려 **조용히 빈 목록**이 됐다 —
+    #    화면에는 인용이 떠 있는데 산문에는 없어서, 심판 ④(근거가 주장을 지탱하나)가
+    #    판정할 근거를 못 받는다. `sheet.groups` 가 2026-08-25 에 앓은 병과 같은 모양이고,
+    #    그때는 장이 통째로 비어 죽기라도 했다. 이번 건 **안 죽고 틀린다**.
+    #    👉 아는 모양이면 뽑고, 모르는 모양이면 **소리를 낸다.**
+    if isinstance(value, dict):
+        # 인용 판: 부모가 읽는 건 우리말 줄과 출처 줄이다.
+        # 🔴 원문(en)은 안 뽑는다 — 같은 주장을 두 번 세면 심판이 «두 근거»로 읽는다.
+        out = [clean(value[k]) for k in ("ko", "src")
+               if isinstance(value.get(k), str) and clean(value[k])]
+        if not out:
+            raise ValueError(
+                f"모르는 dict 필드예요: 키 {sorted(value)} — field_lines 에 갈래를 "
+                f"추가하세요. 조용히 건너뛰면 화면에는 있는 글이 원고에서 사라집니다")
+        return out
     if isinstance(value, list):
         out = []
         for item in value:

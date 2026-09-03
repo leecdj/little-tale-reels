@@ -357,8 +357,11 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 
 | | |
 |---|---|
-| 산출물 | `scripts/rank-brief.py` · `.claude/agents/brief-writer.md`·`brief-referee.md` · `.claude/skills/make-brief/SKILL.md` · `docs/BRIEF.md`(지면 권위) · `docs/BRIEF-TOPICS.md`(기둥) |
-| 성공기준 | 스킬을 한 번 돌려 **사람 손 없이** `brief.json` 이 나오고 `check-brief.py` 를 통과한다 |
+| 산출물 | ✅ `rank-brief.py`(+짝 시험 14건) · `agents/brief-writer.md`·`brief-referee.md` · `skills/make-brief/SKILL.md` · `docs/BRIEF.md` · `docs/BRIEF-TOPICS.md` · `extract-manuscript.py` 에 브리프 장 6종 등재 |
+| 성공기준 | ✅ **완료 (2026-09-03)** — 파일럿이 `check-brief.py`·`extract-manuscript.py` 를 통과하고 산문이 8문단으로 이어진다. 전 짝 시험 초록 |
+| 🔴 설계에서 바뀐 것 | `rank-brief.py` 가 **점수를 안 매긴다.** 원래 「FOMO × 번역가능성 × 근거충족」 세 축으로 랭크할 계획이었는데, [ADR-0114](../../decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) 가 릴스에서 「정렬만 한다 · 가중치는 표본 20편까지 만들지 않는다」를 세워 뒀다. 브리프는 게시 실측이 **0편**이라 더하다 — 지금 점수를 지어내면 그게 다음 편의 근거가 되고 출처를 아무도 못 찾는다. 대신 **재고를 센다**(안 쓴 근거 · 만료 임박 · 못 쓰는 훅 극) |
+| 🔴 이 트랙이 막히는 자리 | 재고판이 첫 실행에서 바로 말했다 — **안 쓴 근거 2행(바닥선 3)**. 이 트랙은 아이디어가 아니라 **1차 출처**에서 막힌다. 그래서 Phase 0 이 「무엇으로 만들 수 있나」이고, 모자라면 Phase 1(근거 적재)로 돌아간다 |
+| 🔴 조용히 틀릴 뻔한 것 | `extract-manuscript.py` 의 `field_lines` 가 **맨 dict** 필드(`paper.quote`)를 어느 갈래에도 안 걸어 **빈 목록**으로 넘겼다. 화면엔 인용이 떠 있는데 산문엔 없어서, 심판 ④(근거가 주장을 지탱하나)가 판정할 근거를 못 받는 상태였다. `sheet.groups` 가 2026-08-25 에 앓은 병과 같은 모양인데, 그때는 장이 통째로 비어 **죽기라도 했다** — 이번 건 안 죽고 틀린다. 이제 아는 모양이면 뽑고 모르는 모양이면 **예외를 던진다** |
 | 판정 | `brief-referee` 4문 전부 통과 (인용 포함) |
 
 ## P5 · 간판 · 화자 · 트랙 재개
