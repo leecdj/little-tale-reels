@@ -124,6 +124,16 @@ def rows_for(brief_path, folder):
                 "max": field_max(t, rest), "min": field_min(t, rest),
                 "note": f"{label} — {note_for(t, rest)}".rstrip(" —"),
             })
+        # 🔴 자유 메모 칸 — 사용자 요청(2026-09-03) 「각 페이지별로 추가로 뭘 넣고
+        #    이런 거 넣을 수 있는 칸도 만들어」. 이건 brief.json 의 실제 슬롯이 아니다 —
+        #    «이 장에 뭘 더 하고 싶은가»라는 요청이라, 되돌아오면 슬롯 값으로 그대로
+        #    되박지 않고 **사람이 읽어서 판단한다**(근거 교체·새 장 등은 기계가 못 고른다).
+        #    그래서 키를 `_` 로 시작해 edit-brief.py 의 known 키와 절대 안 겹치게 한다.
+        fields.append({
+            "key": "_note", "value": "", "max": None, "min": None,
+            "note": "이 장에 추가로 넣고 싶은 것 — 새 근거·그림·문구·구조 무엇이든 "
+                    "자유롭게 (brief.json 슬롯이 아니라 요청 메모예요)",
+        })
         img = os.path.join(folder, f"slide-{i}.png")
         out.append({
             "n": i + 1, "kind": KIND_LABEL.get(t, t),
