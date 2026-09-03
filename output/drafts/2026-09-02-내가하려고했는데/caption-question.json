@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-03",
+  "keywords": [
+    "내가하려고했는데",
+    "해줬는데",
+    "낑낑댈",
+    "공감",
+    "손을",
+    "언제"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 156,
+    "fields": 18998,
+    "kept": 36,
+    "dropped": {
+      "context": 3577,
+      "ad": 3,
+      "age": 217,
+      "closed": 2556,
+      "clinical": 166,
+      "length": 9383,
+      "notq": 2684,
+      "norelevance": 188
+    }
+  },
+  "collected": false,
+  "candidates": [
+    {
+      "text": "아이들 스마트폰 언제부터?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-스마트폰-언제.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이들 한글 언제 하나요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-한글-언제-시작.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "엄마표 영어 언제까지 하시나요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-영어-언제.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "남자아이 한글 언제쯤 기억하나요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-한글-언제-시작.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이 한글 마스터 언제쯤 했나요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-한글-언제-시작.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "채굴 상위가 전부 스마트폰·한글 시점 질문이라 주제와 무관했다. 사용자 확정",
+    "line": "부모님들은 아이가 혼자 해보려고 낑낑댈 때, 언제 손을 대세요?"
+  }
+}

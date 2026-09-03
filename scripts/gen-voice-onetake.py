@@ -137,7 +137,11 @@ def speed_of(speaker, vd, vmap, base):
 #    그래서 **절대로 천장 위로 밀지 않는다**(올리다 넘치면 천장이 이긴다).
 LUFS_TARGET = -18.0     # 아이(-19.4)와 선생님(-13.5) 사이 · 화자 간 차이를 5.9 → ~1 LU 로
 TP_CEIL = -1.5          # dBFS. 0 이 아니라 -1.5 인 이유: 인스타가 AAC 로 다시 굽는다
-NORM_VER = "n1"         # 🔴 해시에 들어간다 — 이 값이 바뀌면 전 편이 한 번 다시 구워진다
+NORM_VER = "n2"         # 🔴 해시에 들어간다 — 이 값이 바뀌면 전 편이 한 번 다시 구워진다
+#    n1 → n2 (2026-09-03 · ADR-0248): 사슬을 **무손실로** 바꿨다. 이건 대본이 아니라
+#    «처리»가 바뀐 것이라 캐시가 스스로는 못 안다 — 실제로 편2 의 아이 목소리가
+#    「대본 안 바뀜」으로 옛 파일을 지켰고, 그 파일이 바로 사용자가 지적한
+#    「말이야야야」였다. 처리를 고치면 이 값을 같이 올린다.
 
 
 def measure_loudness(path):
@@ -243,8 +247,13 @@ def synth_onetake(key, note, script, voice, out_mp3):
         # 문장 사이 쉼이 0.25→0.16초로 짧아져 경계를 못 찾고, ASR 은 옆 문장을 읽어
         # 「반항이 아니에요」가 「첫째」로 들렸다. 3테이크 × 2편이 통째로 버려졌다.
         # 👉 정렬은 **깨끗한 1.0배**에서 하고, 당김은 **줄로 자를 때** 건다.
+        # 🔴 **원테이크는 무손실로 둔다** (2026-09-03 · ADR-0248). 전에는 여기서 MP3 로
+        #    구웠고, 그 뒤 ①줄로 자르며 atempo → MP3 ②속도 보정 atempo → MP3 로
+        #    **손실 인코딩을 3세대** 거쳤다. 그 사슬 위에서 WSOLA(atempo)가 두 번 돌면
+        #    사용자가 들은 그 소리가 난다 — 「지지직」과 끝 모음 반복(「말이야야야」).
+        #    24kHz 모노 s16le 라 WAV 여도 1분에 ~2.8MB 뿐이고, 굽고 나면 지운다.
         subprocess.run(["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1",
-                        "-i", str(pcm), "-q:a", "4", str(out_mp3)],
+                        "-i", str(pcm), "-c:a", "pcm_s16le", str(out_mp3)],
                        check=True, capture_output=True)
         pcm.unlink()
         return
@@ -623,7 +632,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
 
     out = folder / "voice"
     out.mkdir(exist_ok=True)
-    onetake = out / f"_onetake{tag}.mp3"
+    onetake = out / f"_onetake{tag}.wav"   # 🔴 무손실 (ADR-0248)
 
     # 대본·지시·보이스·속도가 그대로면 다시 안 굽는다 — recompose 가 매번 불러도 안전하게.
     # 원테이크는 «바뀐 줄만»이 없다: 하나라도 바뀌면 편 전체가 다시다 (연속성이 목적이라서).
@@ -843,7 +852,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · atempo {SP} · 최대 {TAKES}회")
         segs = None
         for k in range(1, TAKES + 1):
-            take_p = out / f"_onetake{tag}-try{k}.mp3"
+            take_p = out / f"_onetake{tag}-try{k}.wav"   # 🔴 무손실 (ADR-0248)
             synth_onetake(env_key(), note, script, voice, take_p)
             segs_k = split_of(take_p)
             if segs_k is None:
@@ -870,7 +879,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
             break
-        for p in out.glob(f"_onetake{tag}-try*.mp3"):
+        for p in out.glob(f"_onetake{tag}-try*.wav"):
             p.unlink()
         if segs is None:
             sys.exit(f"❌ {TAKES}회 안에 «예산+연구 구간+정렬»을 다 만족하는 "
@@ -954,10 +963,16 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         #    같이 움직여 **자르는 동작까지 바뀐다** — 레벨만 고치려던 변경이 조용히
         #    무음 트리밍을 바꾸는 셈이다. 맨 뒤면 이 변경이 바꾸는 건 크기 하나뿐이다.
         _chain = f"{_trim},{_spd}" + (f",volume={NG:.2f}dB" if NG else "")
+        # 🔴 여기도 **무손실 WAV** 로 받는다 (ADR-0248) — 뒤에 속도 보정이 한 번 더
+        #    걸릴 수 있어서, 여기서 MP3 로 구우면 그 보정이 손실 위에 손실을 얹는다.
+        #    MP3 로 굽는 자리는 **맨 끝 한 곳**이다.
+        _segw = seg.with_suffix(".wav")
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
                         "-i", str(onetake), "-filter:a", _chain,
-                        "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
+                        "-c:a", "pcm_s16le", str(_segw)],
                        check=True, capture_output=True)
+        subprocess.run(["ffmpeg", "-y", "-i", str(_segw), "-c:a", "libmp3lame",
+                        "-q:a", "2", str(seg)], check=True, capture_output=True)
         sec = probe(seg)
         # 이상치 경고만 — 판정은 사람 귀가 한다. maxsec 은 줄단위 회귀(gen-voice.sh)와 동일
         maxsec = cs.cap_width(text) * 0.22 + 1.2
@@ -1009,9 +1024,15 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             print(f"  · 실측 {_got:.2f} 글자/초 → 목표 {_rate:.2f} 로 {1/_fix:.3f} 배 보정")
             for lid, _t in lines:
                 _p = out / f"v-{lid}.mp3"
+                # 🔴 **무손실 원본에서 다시 굽는다** (2026-09-03 · ADR-0248).
+                #    전에는 이미 MP3 인 `_p` 를 읽어 atempo 를 걸고 또 MP3 로 구웠다 —
+                #    손실 위에 손실이고, 그 사이에 WSOLA 가 한 번 더 돌았다.
+                #    줄 자르기가 남겨 둔 `.wav` 가 있으면 그걸 원본으로 쓴다.
+                _src = out / f"v-{lid}.wav"
                 _tmp = out / f".fix-{lid}.mp3"
-                subprocess.run(["ffmpeg", "-y", "-i", str(_p), "-filter:a",
-                                f"atempo={1/_fix:.4f}", "-c:a", "libmp3lame", "-q:a", "4",
+                subprocess.run(["ffmpeg", "-y", "-i", str(_src if _src.exists() else _p),
+                                "-filter:a", f"atempo={1/_fix:.4f}",
+                                "-c:a", "libmp3lame", "-q:a", "2",
                                 str(_tmp)], check=True, capture_output=True)
                 os.replace(_tmp, _p)
                 ledger[lid] = ledger[lid].replace(f"|{SP_EFF}|", f"|{round(SP_EFF/_fix,3)}|", 1)
@@ -1020,6 +1041,12 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         elif _got:
             print(f"  · 실측 {_got:.2f} 글자/초 — 목표 {_rate:.2f} 의 2% 안입니다")
 
+    # 🔴 중간 WAV 를 치운다 (ADR-0248). 무손실은 «사슬을 잇는 동안»만 필요하고,
+    #    남겨 두면 편당 수십 MB 가 쌓인다. 최종 산출물은 `v-*.mp3` 하나다.
+    #    🔴 **원테이크는 안 지운다** — 그건 TTS 호출의 산물이라 다시 만들면 돈이고,
+    #       줄을 다시 자를 때(경계 조정·재분할) 그 파일이 원본이다. 지우는 건 줄 조각뿐이다.
+    for _w in out.glob("v-*.wav"):
+        _w.unlink()
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
 
 

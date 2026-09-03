@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-03",
+  "keywords": [
+    "내거만지지마",
+    "만지게",
+    "만지지",
+    "열어볼",
+    "해줄지",
+    "확인한"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 156,
+    "fields": 18998,
+    "kept": 1,
+    "dropped": {
+      "context": 3577,
+      "ad": 3,
+      "age": 217,
+      "closed": 2556,
+      "clinical": 166,
+      "length": 9383,
+      "notq": 2684,
+      "norelevance": 223
+    }
+  },
+  "collected": true,
+  "candidates": [
+    {
+      "text": "부모에게 몸 만지지 마라고 어떻게 말해야 하나요?",
+      "source": "kin",
+      "file": "data/naver/2026-09-03-kin-만지지.json",
+      "score": 2,
+      "why": [
+        "kin+1",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "채굴 후보가 주제와 안 맞았다 — 후보 1개뿐이고 방향이 반대였다. 사용자 확정",
+    "line": "부모님들은 아이 가방이나 서랍 열어볼 때, 먼저 물어보세요?"
+  }
+}
