@@ -314,6 +314,19 @@ var CAP_DET = /^(이|그|저|내|네|제|우리|저희|한|두|세|네|다섯|�
    막으므로 두 줄이 상한이다. TTS 는 `vo` 원문을 읽으니 무관하다.
    입력은 **이스케이프가 끝난 HTML** 이다(`<em>` 이 들어 있을 수 있다). */
 function brCap(str) {
+  /* 🔴 **글쓴이가 «//» 로 지정하면 그게 이긴다** (2026-09-03 · ADR-0246).
+     제목은 예전부터 `//` 로 줄을 갈랐는데(`buildTitle`) **자막에는 그 손잡이가
+     없었다.** 그래서 사용자가 「그래서 물 마시고//싶다고 했고」로 갈라 달라 해도
+     둘 자리가 없었다.
+     🔴 그리고 아래 자동 분기는 **폭이 13.5 를 넘을 때만** 돈다. 실측(컷2):
+     「그래서 물 마시고 싶다고 했고」는 폭 13.40 이라 «한 줄에 들어간다»고 보고
+     손을 뗐는데, 실제로는 넘쳐서 **CSS 가 제멋대로** 「…싶다고 / 했고」로 꺾었다.
+     즉 문턱 아래에서는 아무도 안 고르는 자리가 있다 — `//` 가 그 자리를 메운다. */
+  if (String(str).indexOf("//") >= 0) {
+    var p = String(str).split("//").map(function (x) { return x.trim(); })
+              .filter(function (x) { return x; });
+    if (p.length > 1) return p.join("<br>");
+  }
   if (capW(str) <= CAP_ONE_LINE || String(str).indexOf("<br>") >= 0) return str;
   var words = String(str).split(" "), best = null, i;
   for (i = 1; i < words.length; i++) {

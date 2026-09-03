@@ -1,0 +1,10 @@
+따뜻한 아침 식탁. 창으로 부드러운 아침 햇빛이 들어와 방이 환하고 포근하다. 밀리가 식탁 의자에 앉아 우유잔을 두 손으로 감싸 쥔 채 엄마를 올려다보며 먼저 말을 걸고, 엄마는 맞은편 의자에 앉아 턱을 괴고 밀리를 마주 본다. 두 얼굴은 화면 중앙 높이(45% 선 부근)에 나란히 있고 머리 크기가 서로 비슷하다. 어느 편에도 붙일 수 있는 **일반적인 장면**이다 — 특정 사건·소품을 그리지 않는다. 우비·장화·비 관련 물건은 하나도 없다(실내 아침이다).
+
+🔴 STYLE — SOFT FLAT ILLUSTRATION, exactly like the attached style anchor: flat colour shapes with NO dark contour lines (edges separated by a slightly darker tone of the same colour, never black), rounded friendly geometry, exactly two values per surface (base + one soft cel-shadow), warm pastel palette, subtle warm ambient light. NOT 3D-rendered, NOT painterly, never hard vector sticker edges.
+🔴 HAIR: Milli's hair is AUBURN #C15E39 short curls (red-brown, burnt sienna) — NEVER blonde, NEVER golden, NEVER pale apricot; if in doubt go REDDER and DARKER, not lighter. Mother's hair is medium brown, shoulder length.
+🔴 FACES — both act, and they are NOT the same face (ADR-0035): Milli's eyes are relaxed-narrowed and both mouth corners are pushed up in a small open smile as she starts a sentence. The mother's eyebrows are softly raised toward the inside and her lips are closed in a small warm smile — she is a beat behind Milli, listening, not grinning.
+🔴 CLOTHES: Milli wears a cream long-sleeve tee and light sky-blue trousers. The mother wears a mustard knit and a pale green long skirt.
+🔴 FRAME: vertical 9:16. Both heads fully inside the frame with headroom — nothing cropped at the top edge. Nobody is sliced by the left or right edge. Leave the bottom third calm and uncluttered.
+🔴 Do NOT draw any text, letters, numbers, captions, logos or watermarks anywhere.
+
+--- 참조: brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png,brand/assets/style-anchors/flat.png · 비율: 9:16 · 배경: scene

@@ -1,0 +1,18 @@
+🔴 STYLE FIRST — copy the attached STYLE ANCHOR image exactly: PAINTERLY STORYBOOK ILLUSTRATION with soft gouache brushwork, watercolour-like soft edges, visible paint texture and gentle painted gradients. There are NO clean vector outlines and NO uniform dark contour lines — edges are painted, slightly irregular, brush-made. If the result looks like flat vector cartoon line art, it is WRONG.
+   (🔴 2026-09-03 실측 — STYLE 을 FULL BLEED 블록 아래로 내렸더니 **화풍이 플랫으로 튀었다.**
+    화풍 지시는 반드시 첫 줄이다. R1-flat.prompt.txt 도 같은 구조다.)
+
+따뜻한 저녁 거실. 스탠드 불빛이 방을 노랗게 채운다 — 어둡지 않고 포근하다. 밀리가 소파에 앉아 엄마를 올려다보며 편안하게 웃고, 엄마는 소파 옆에 무릎을 굽혀 **같은 눈높이**로 앉아 듣는다. 두 얼굴은 화면 중앙 높이(45% 선 부근)에 나란히 있고 머리 크기가 서로 비슷하다. 어느 편에도 붙일 수 있는 **일반적인 장면**이다.
+
+🔴 STYLE AGAIN — soft gouache / storybook painting, exactly like the attached anchor. NOT flat vector art, NOT line art, NOT 3D-rendered.
+🔴 FULL BLEED — the painting fills the entire frame edge to edge. No border, no white margin, no paper edge, no deckled or torn edge, no rounded-corner card, no frame, no mat, no drop shadow.
+   (🔴 2026-09-03 실측 — 이 줄이 없을 때 **흰 종이 액자 테두리**가 붙어 나왔다.)
+🔴 HAIR: Milli's hair is AUBURN #854627 short curls (deep red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot. Mother's hair is medium brown, shoulder length.
+   (🔴 값의 출처는 paint 정본 `style-anchors/paint.png` 픽셀 실측이다 · ADR-0226)
+🔴 FACES — both act, and they are NOT the same face (ADR-0035): Milli's eyes are relaxed-narrowed and both mouth corners are pushed up in a small closed smile. The mother's eyebrows are softly raised toward the inside and her lips are gently parted as if she has just started to answer — a beat behind Milli, listening.
+🔴 CLOTHES: Milli wears a cream long-sleeve tee and light sky-blue trousers, barefoot. The mother wears a mustard knit and a pale green long skirt.
+🔴 FRAME: vertical 9:16. Both heads fully inside the frame with headroom. Nobody sliced by the left or right edge.
+🔴 Do NOT draw any text, letters, numbers, percentages, captions, logos or watermarks anywhere.
+
+--- 참조: brand/assets/style-anchors/paint.png,brand/assets/character/milli-cut.png,brand/assets/character/mom-cut.png · 비율: 9:16 · 배경: scene
+--- R1 = 불시·방금 본 장면 (「이런 대답은 늘 갑자기 와요」) · 첫 편: 2026-09-02-아무렇지않은척

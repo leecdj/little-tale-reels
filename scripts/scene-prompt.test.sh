@@ -318,6 +318,32 @@ t2 "START0 False" "끈 컷의 시작 프롬프트는 **지운다** (안 지우�
 t2 "START1 True"  "켠 컷은 시작 프롬프트가 그대로 나온다 (손잡이가 산다)"
 t2 "SAID True"    "지웠다고 **말한다** — 조용히 사라지지 않는다"
 
+# ── `--cut N` 은 **그 컷만** 건드린다 (2026-09-03) ─────────────────────────
+#    🔴 실측 사고: `--cut 1` 한 번에 컷0·컷2 의 prompt·shift 파일이 **«고아»로 지워졌다.**
+#    아래 고아 청소가 `rows` 를 「대본에 있는 컷 전부」로 읽는데, `--cut` 이 걸리면
+#    `rows` 에 그 컷 하나만 남기 때문이다. 커밋돼 있어서 되살렸을 뿐이다.
+OUT="$(python3 - <<'PY3'
+import json, os, subprocess, tempfile
+d = tempfile.mkdtemp()
+sb = {"meta": {"style": "flat", "speaker": "child", "title": "ㄱ//ㄴ"},
+      "cuts": [{"n": i, "kind": "scene", "vo": ["줄%d" % i], "sec": 2.0,
+                "scene": "밀리가 방에 앉아 있다.", "shot": "two",
+                "face": {"밀리": "입을 다물고 눈썹이 수평이다."},
+                "emotion": "평온", "who": ["밀리"], "motion": "밀리가 고개를 돌린다."}
+               for i in range(3)]}
+os.makedirs(os.path.join(d, "scenes"), exist_ok=True)
+json.dump(sb, open(os.path.join(d, "storyboard.json"), "w", encoding="utf-8"), ensure_ascii=False)
+subprocess.run(["python3", "scripts/scene-prompt.py", d], capture_output=True, text=True)
+sc = os.path.join(d, "scenes")
+before = sorted(os.path.basename(f) for f in os.listdir(sc) if f.endswith(".txt"))
+subprocess.run(["python3", "scripts/scene-prompt.py", d, "--cut", "1"], capture_output=True, text=True)
+after = sorted(os.path.basename(f) for f in os.listdir(sc) if f.endswith(".txt"))
+print("KEPT", before == after)
+print("LOST", [f for f in before if f not in after])
+PY3
+)"
+t2 "KEPT True" "\`--cut N\` 이 다른 컷의 프롬프트를 안 지운다"
+
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }

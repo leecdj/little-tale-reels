@@ -43,7 +43,14 @@ while [ $# -gt 0 ]; do
     --draft) DRAFT="--draft"; shift ;;
     --push-only) PUSH_ONLY=1; shift ;;
     --no-merge) NO_MERGE=1; shift ;;
-    --merge-content) MERGE_CONTENT="--merge-content"; shift ;;
+    # 🔴 무력이다 (ADR-0177 이 ⓓ 를 걷었다). 죽이지는 않되 **말은 한다** — 안 그러면
+    #    낡은 문서를 따라온 사람이 「명시했으니 넘어갔겠지」로 읽는다. 2026-09-03 에
+    #    CLAUDE.md 가 이걸 세 곳에서 시키고 있었고, 아무도 그게 no-op 인 줄 몰랐다.
+    --merge-content)
+      echo "🔺 --merge-content 는 2026-09-02 부터 아무 일도 안 합니다 (ADR-0177)."
+      echo "   편 산출물도 자동 머지되고, 대신 ship-check 가 하드입니다."
+      echo "   더 볼 게 남았으면 --no-merge 를 쓰세요."
+      MERGE_CONTENT="--merge-content"; shift ;;
     *) echo "❌ 모르는 인자: $1"; exit 1 ;;
   esac
 done

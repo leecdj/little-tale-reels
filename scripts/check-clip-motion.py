@@ -157,6 +157,11 @@ def best_offset(curve, length, clip_len):
         if best is None or key > best[0]:
             best = (key, off, run, hrun)
         off += SLIDE
+    # 🔴 클립이 컷보다 짧으면 **밀 자리가 없어** 후보가 하나도 안 쌓인다 (2026-09-03).
+    #    예전엔 `bad` 가 잘 안 서서 여기까지 안 왔는데, 창을 꼬리로 고치자(ADR-0253)
+    #    바로 터졌다 — 부르는 쪽이 셋으로 풀어 받으므로 `None` 을 돌려주면 안 된다.
+    if best is None:
+        return 0.0, 99.0, 99.0
     return best[1], best[2], best[3]
 
 
@@ -216,8 +221,21 @@ def main():
             continue
         measured += 1
         clip_len = curve[-1][0] + 1 / FPS
-        cf = float(c.get("clipFrom") or 0)
         sec = float(c.get("sec") or 0)
+        # 🔴 **합성기가 실제로 쓰는 창을 잰다** (2026-09-03 · ADR-0253).
+        #    이 검사는 `clipFrom`(기본 0)부터 쟀는데, `compose-reel-v2.sh` 는
+        #    `SS = 클립길이 − 컷길이 + 줄오프셋` 으로 **클립 «끝»에 창을 붙인다**
+        #    (「끝이 클립 끝에 붙는다 — «사건 후» 프레임이 컷의 마지막이어야 한다」).
+        #    즉 `clipFrom` 은 합성기가 **안 읽는다.**
+        #    🔴 실측(자라고하면 컷0): 마스터의 컷0 첫 프레임을 클립 전체와 대조했더니
+        #    **클립 1.59초** 지점이었다(검사가 보던 창은 0.00~1.41초). 검사가
+        #    **한 번도 화면에 안 나가는 구간**을 재고 있었다 — 통과도 반려도 근거가 없었다.
+        #    👉 창의 끝을 클립 끝에 붙인다. 클립이 컷보다 짧으면(반복·늘림) 0 에서 시작한다.
+        cf = max(0.0, clip_len - sec)
+        _declared = float(c.get("clipFrom") or 0)
+        if _declared and abs(_declared - cf) > 0.05:
+            print(f"     🔺 컷{n} `clipFrom: {_declared}` 은 합성기가 안 읽는다 — "
+                  f"실제 창은 {cf:.2f}초부터다 (ADR-0253)")
         run, at = worst_run(curve, cf, sec)
         hrun, _ = worst_run(curve, cf, min(HEAD, sec))
         avg = mean_of(curve, cf, sec)
@@ -229,12 +247,23 @@ def main():
               + (f" · 머리 정지 {hrun:.1f}초" if hrun >= HEAD_RUN else ""))
         if not bad:
             continue
+        # 🔴 **처방에서 `clipFrom` 을 뺐다** (2026-09-03 · ADR-0253). 합성기가 그 칸을
+        #    안 읽으므로 「clipFrom 을 바꾸면 0원에 낫는다」는 **헛말**이었다 — 시키는 대로
+        #    해도 화면은 1픽셀도 안 변한다. 헛말을 하는 게이트는 사람이 게이트를 안 믿게 만든다.
+        #    창은 언제나 클립의 **꼬리**이므로 0원으로 옮길 자리가 없다. 남는 길은 셋뿐이다.
         bo, br, bh = best_offset(curve, sec, clip_len)
-        if br < MAX_RUN and bh < HEAD_RUN:
-            fails.append(f"컷{n} 이 정지 구간에 앉아 있다 — {run:.1f}초 멈춘다"
-                         f"{f' (머리 {hrun:.1f}초)' if hrun >= HEAD_RUN else ''}. "
-                         f"👉 `clipFrom: {bo:.2f}` 로 바꾸면 {br:.1f}초로 줄어든다 "
-                         f"(이건 0원이다)")
+        # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
+        #    「유료이므로 사람이 결정합니다」라고 해 놓고 정작 **결정을 적을 자리가 없으면**,
+        #    사람이 「안 굽는다」로 정해도 게이트는 계속 붉고 붉은 게이트를 안고 배포하는
+        #    습관이 생긴다(A6).
+        #    🔴 **이 판정을 맨 앞으로 올렸다** (2026-09-03 · ADR-0253). 예전엔 「창을 밀면
+        #    낫는다」 갈래가 앞에 있어서, 밀어서 나을 수 있는 컷은 사람이 수용해도
+        #    **freezeOk 에 닿지도 못하고 계속 반려**됐다. 그런데 합성기는 창을 못 미므로
+        #    그 갈래의 전제 자체가 없어졌다 — 사람의 결정이 먼저다.
+        #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
+        if isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10:
+            warns.append(f"컷{n} 정지 {run:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()}")
+            continue
         # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
         #    바로 위 문구가 「유료이므로 사람이 결정합니다」인데, 정작 **결정을 적을 자리가
         #    없었다.** 그래서 사람이 「안 굽는다」로 정해도 게이트는 계속 붉고, 붉은 게이트를
@@ -243,12 +272,9 @@ def main():
         #    👉 `cuts[].freezeOk` 에 **이유를 적으면** 통과시키되 **화면에 그 이유를 같이 찍는다**
         #       (`meta.overLength`·`cuts[].still` 과 같은 관용구 — 면제는 조용하지 않다).
         #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
-        elif isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10:
-            warns.append(f"컷{n} 정지 {br:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()} "
-                         f"(가장 좋은 창 clipFrom {bo:.2f} 기준)")
         else:
-            fails.append(f"컷{n} 은 **어느 창으로도** 안 된다 — 가장 좋은 창"
-                         f"(clipFrom {bo:.2f})도 {br:.1f}초 멈춘다"
+            fails.append(f"컷{n} 은 **어느 창으로도** 안 된다 — 제일 나은 자리"
+                         f"({bo:.2f}초)도 {br:.1f}초 멈춘다"
                          f"{f' (머리 {bh:.1f}초)' if bh >= HEAD_RUN else ''}. 컷 자리가 {sec:.2f}초인데 "
                          f"이 클립의 살아 있는 구간이 그보다 짧다. 클립을 다시 굽거나"
                          f"(7.5크레딧 $X) 대사를 나눠 컷을 짧게 하세요 — 유료이므로 "
