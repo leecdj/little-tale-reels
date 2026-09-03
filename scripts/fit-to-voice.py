@@ -128,6 +128,18 @@ def slot_seconds(folder, n, i, gaps=None):
     if not os.path.exists(p):
         return None
     g = gaps.get(f"{n}-{i}")
+    # 🔴 **실측 0 은 «안 쉬었다»가 아니라 «못 쟀다»다** (2026-09-03 · ADR-0247).
+    #    바로 위 GAP 주석이 이 실패를 **이미 적어 뒀다**: 「문장 한가운데서 끊긴 줄은
+    #    실측이 0 에 가까워 두 조각이 이어 들리고」. 알면서 아무것도 안 했고, 그 값이
+    #    GAP_MIN(0.04)으로만 눌려 그대로 쓰였다.
+    #    실측(아무렇지않은척 컷0): `.gaps.json` 0-0 = **0.0** → 자리 1.34초에 음성 1.30초,
+    #    숨이 0.04초. 사용자: 「"오늘 진짜 재밌었어"와 "아이도 친구 앞에서는" 이 2개
+    #    대사가 너무 겹쳐서 들려」.
+    #    🔴 무음이 0 인 것은 화자가 안 쉰 게 아니라 **자를 자리를 못 찾은 것**이다
+    #    (같은 조건이 경계 클릭도 만든다 — ADR-0244). 못 잰 값을 «잰 값»으로 쓰면 안 된다.
+    #    👉 그럴 때는 실측을 버리고 상수 GAP 으로 돌아간다 — `g is None` 과 같은 처지다.
+    if g is not None and float(g) < GAP_MIN:
+        g = None
     g = GAP if g is None else min(GAP_MAX, max(GAP_MIN, float(g)))
     return round(max(MIN_SLOT, dur(p) + g), 2)
 
