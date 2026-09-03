@@ -185,6 +185,25 @@ def mod(name, path):
     return m
 
 
+# 🔴 **희생 줄** — TTS 워밍업을 흡수하려고 앞에 붙여 읽히고 분할에서 버린다.
+#    경계가 늦게 잘리면 이 꼬리가 첫 줄 머리에 남는다(2026-09-03 실측:
+#    「갈게요 오늘 진짜 재밌었어」). 그래서 `check-voice-align.py` 가 이 상수를
+#    **가져다** 누출을 잡는다 — 모듈 밖에서 읽히려면 함수 안이 아니라 여기 있어야 한다.
+PRIME = "자, 시작할게요."
+
+# 🔴 줄 파일 **양 끝** 페이드(초) — 경계 클릭 방지. 위 체인 주석 참조.
+BOUNDARY_FADE = 0.008
+
+# 🔴 **자르는 법이 바뀌면 다시 잘라야 한다** (2026-09-03 · ADR-0244).
+#    캐시 키(`.lines.json`)는 «굽기»(대본·지시·보이스·속도)만 덮고 **«자르기»는 안 덮었다.**
+#    그래서 경계 페이드를 새로 심고 두 번 돌렸는데 줄 파일이 **한 번도 안 다시 써졌다** —
+#    코드는 바뀌었고 산출물은 옛것인데 로그는 「원테이크 그대로」로 정상이었다.
+#    ADR-0241 의 「헛도는 게이트」와 같은 족보다: 실패하지 않고 **조용히 안 한다.**
+#    🔴 그래서 자르기에 영향을 주는 값을 지문으로 만들어 키에 넣는다. 여기 값을
+#    바꾸면 다음 실행이 저절로 다시 자른다(사람이 지울 필요가 없다).
+CUT_RECIPE = f"cut{BOUNDARY_FADE}"
+
+
 def env_key():
     v = os.environ.get("GEMINI_API_KEY")
     if v:
@@ -586,9 +605,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             f"말할 때 음성이 소근소근거린다」). 빠른 템포로, "
             f"**줄이 바뀔 때마다** 짧게 또렷이 쉬어라 — 한 문장이 여러 줄에 걸쳐 있어도 "
             f"줄 끝에서 반드시 한 번 쉰다. 인용 대사는 살짝 흉내내듯. "
+            # 🔴 2026-09-03 사용자 「물음표 형식으로 해야지, 엄마한테 물어본다는 뜻이니까」 —
+            #    자막에 「?」가 있는데 평서로 읽혀 «묻는 말»이 안 들렸다(아무렇지않은척 컷8).
+            f"\U0001F534 **물음표(?)로 끝나는 줄은 끝을 올려 «묻는 말투»로** 읽어라 — "
+            f"평서로 내려 읽으면 묻는 뜻이 사라진다. "
             f"아래 줄을 **있는 그대로** 읽어라 — 앞이나 뒤에 없는 말을 붙이지 말고, "
             f"줄을 합치거나 나누지도 마라:")
-    PRIME = "자, 시작할게요."          # 희생 줄 — 읽히고 버려진다
+    # 🔴 문구는 모듈 맨 위 `PRIME` 하나다 — `check-voice-align.py` 가 그걸 읽어
+    #    «누출»을 잡는다(ADR-0242). 여기 다시 적으면 두 곳이 갈린다.
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])
     # 🔴 **사람이 읽을 대본에는 마침표를 안 붙인다** (2026-09-02 · ADR-0158 이후의 자리).
     #    `tts_clean` 의 마침표는 **TTS 가 무음 경계를 내게 하려고** 붙이는 것이다. 그런데
@@ -631,7 +655,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     if ext is None:
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
-            want = {lid: f"ONETAKE|{voice}|{SP}|0|{take_id}|{t}" for lid, t in lines}
+            want = {lid: f"ONETAKE|{voice}|{SP}|{CUT_RECIPE}|{take_id}|{t}" for lid, t in lines}
             # 🔴 **자기 구간의 줄만** 견준다 (2026-08-28 고침). 전체 원장(old)과 통째로
             #    비교하면 화자가 둘 이상인 편에서 남의 화자 줄 때문에 항상 불일치 →
             #    부를 때마다 전 화자가 리롤됐다. 원테이크의 «그대로» 약속이 죽어 있었다.
@@ -954,6 +978,25 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         #    같이 움직여 **자르는 동작까지 바뀐다** — 레벨만 고치려던 변경이 조용히
         #    무음 트리밍을 바꾸는 셈이다. 맨 뒤면 이 변경이 바꾸는 건 크기 하나뿐이다.
         _chain = f"{_trim},{_spd}" + (f",volume={NG:.2f}dB" if NG else "")
+        # 🔴 **경계 페이드** (2026-09-03 · ADR-0244). 자른 자리의 파형이 0 이 아니면
+        #    거기서 클릭(«지지직»)이 난다. 사용자가 실제로 신고했고, 옆 세션이 원인을
+        #    좁혔다: `voice/.gaps.json` 의 무음이 **0.0초**인 줄에서만 났다.
+        #    🔴 그리고 그 0 무음은 «줄»이 아니라 **«테이크 길이»**가 만든다 — 한 테이크에
+        #    줄을 많이 이어 붙일수록 TTS 가 줄 사이 숨을 짧게 낸다(실측: 8줄 테이크에서
+        #    둘이 0.0 이었는데 6줄로 쪼개니 최소 0.096 이 됐다). 즉 **편 구성이 바뀔 때마다**
+        #    우연히 나거나 우연히 낫는다 — 그런 자리는 조건을 피하지 말고 **증상을 없앤다.**
+        #    🔺 영교차 스냅은 안 쓴다: 리샘플·atempo 뒤에 «정확한 0»이 없어 자주 빗나간다.
+        #    8ms 페이드는 무음이 0 이든 아니든 **항상** 듣고, 말은 안 깎는다(자음 하나가
+        #    보통 40ms 위다).
+        #    🔴 길이를 미리 모르므로 끝 페이드는 `areverse` 로 건다 — 위 체인이
+        #    `silenceremove`·`atempo` 로 길이를 바꿔 놓아서 `st=` 를 계산할 수 없다.
+        _fade = f"afade=t=in:st=0:d={BOUNDARY_FADE}"
+        # 🔴 `asetpts` 가 **꼭** 앞에 와야 한다 — 위 `silenceremove` 가 앞 무음을
+        #    잘라도 타임스탬프는 0 으로 안 돌아간다. 그래서 `st=0` 페이드가 «이미 지나간»
+        #    시각을 가리켜 **아무 일도 안 한다.** 실측으로 잡았다: 끝은 0 에 붙는데
+        #    (`areverse` 가 시각을 되돌려 준다) 시작은 −1049 로 그대로였다.
+        #    🔺 통과처럼 보이는 자리다 — 소리는 나고, 파일도 나오고, 반만 걸린다.
+        _chain += f",asetpts=N/SR/TB,{_fade},areverse,{_fade},areverse"
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
                         "-i", str(onetake), "-filter:a", _chain,
                         "-c:a", "libmp3lame", "-q:a", "4", str(seg)],
@@ -967,7 +1010,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             warn += 1
         print(f"  · v-{lid:5s} {sec:4.1f}초 (자막폭 기대 ≤{maxsec:.1f}){flag}  「{text[:16]}」")
         # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
-        ledger[lid] = f"ONETAKE|{voice}|{SP_EFF}|0|{take_id}|{text}"
+        ledger[lid] = f"ONETAKE|{voice}|{SP_EFF}|{CUT_RECIPE}|{take_id}|{text}"
     # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다.
     # 🔴 **편 전체의 줄**로 지운다 (ADR-0047). 구간이 «자기 줄»만 남기면 뒤 구간이
     #    앞 구간 엔트리를 지워서 원장이 마지막 구간만 남는다 — ship-check 가 무너진다.

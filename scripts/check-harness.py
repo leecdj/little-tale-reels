@@ -1129,6 +1129,88 @@ def check_adr_chain(root, fails, notes):
                      f"{n_links}건 정합")
 
 
+
+# ── C9. 검사기가 **어느 게이트에도 안 걸린** 자리 ── (2026-09-03 · ADR-0241)
+#
+#    이 레포는 검사기를 만들고 **배선을 잊는 병**을 세 번 앓았다:
+#      · 규칙 ⑨ face-sheet   — 「확인하라」로만 적혀 안 지켜졌다
+#      · 규칙 ⑯ board        — 같은 병
+#      · `check-cast.py`     — 2026-08-26 에 «배우 얼굴 일관성 기계 ④»로 만들어 놓고
+#                              **부르는 곳을 안 만들었다.** 2026-08-31 감사가 「ADR 0건 ❌」로
+#                              적어 뒀는데도 아무도 안 이었고, 2026-09-03 에 와이드 컷의
+#                              머리색이 갈린 채 **모든 게이트를 통과해** 마스터까지 갔다.
+#                              사용자가 완성본을 보고 잡았다.
+#
+#    🔴 이 부류는 «실패»하지 않는다 — **헛돌 뿐이다**(CLAUDE.md §9). 파일 계약(①)은
+#    「쓰는 쪽↔읽는 쪽」을 보는데, 고아 검사기는 아무것도 안 쓰고 안 읽으니 안 보인다.
+#
+#    그래서 여기서 «부르는 쪽»을 본다. 새 검사기를 심고 배선을 잊으면 여기서 막힌다.
+#    일부러 손으로만 돌리는 것은 STANDALONE 에 **이유와 함께** 적는다 — 이유가 없으면
+#    허용목록이 그냥 «다 통과»가 된다.
+STANDALONE_CHECKERS = {
+    "check-css.py":              "브랜드 토큰 점검용 손 도구 — 편 파이프라인에 안 걸린다 (다른 레인)",
+    "check-profile.py":          "계정 간판(brand/profile.json) 전용 — 편이 아니라 프로필을 고칠 때 손으로 돌린다 (CLAUDE.md 지식 배선 표)",
+    "check-storyboard-regress.sh": "회귀 재현용 러너 — 게이트가 아니라 사람이 과거 판을 다시 돌려 보는 도구",
+}
+
+
+def check_gate_wiring(root, fails, notes):
+    """`scripts/check-*.py|sh` 가 **다른 파일에서 한 번이라도 불리는가**."""
+    import glob
+    sdir = os.path.join(root, "scripts")
+    subjects = sorted(
+        os.path.basename(p) for p in
+        glob.glob(os.path.join(sdir, "check-*.py")) + glob.glob(os.path.join(sdir, "check-*.sh"))
+        # 🔴 `*.test.sh` 는 뺀다 — 시험은 게이트가 아니라 «바뀐 검사기의 짝»으로
+        #    premerge 가 이름으로 찾아 돌린다(고정 호출자가 없는 게 정상이다).
+        if not os.path.basename(p).endswith(".test.sh")
+    )
+    # 뒤질 곳: scripts/ 전부 + .claude/ (스킬·에이전트·훅)
+    # 🔴 **문서에 이름이 적힌 것은 «배선»이 아니다.** 첫 판이 `.md` 를 같이 뒤졌더니
+    #    `check-css.py`·`check-profile.py` 가 「2곳·1곳에서 부른다」로 통과했는데, 그 곳들은
+    #    전부 문서였다 — 즉 이 검사 자체가 헛돌았다(만들자마자 그 병에 걸렸다).
+    #    도는 것만 센다: `.py`·`.sh`, 그리고 스킬이 실제로 명령을 적는 `.claude/**.md`.
+    haystack = []
+    for base in (sdir, os.path.join(root, ".claude")):
+        for dirpath, _dirs, files in os.walk(base):
+            for f in files:
+                if not f.endswith((".py", ".sh")):
+                    continue
+                # 🔴 **시험은 배선이 아니다.** 시험은 검사기를 «돌려 보는» 것이지
+                #    파이프라인에 «거는» 것이 아니다 — 고아 검사기도 시험은 있다.
+                if f.endswith(".test.sh"):
+                    continue
+                # 🔴 **이 파일 자신도 뺀다.** 아래 STANDALONE_CHECKERS 표와 주석이
+                #    이름을 적고 있어서, 안 그러면 «허용목록에 적었다»가 곧 «배선됐다»가
+                #    된다 — 검사가 제 꼬리를 물고 통과한다(첫 판이 실제로 그랬다).
+                if os.path.join(dirpath, f) == os.path.abspath(__file__):
+                    continue
+                haystack.append(os.path.join(dirpath, f))
+    for name in subjects:
+        callers = []
+        for h in haystack:
+            if os.path.basename(h) == name:
+                continue          # 자기 자신
+            try:
+                with open(h, encoding="utf-8", errors="ignore") as _fh:
+                    _txt = _fh.read()
+                if name in _txt:
+                    callers.append(os.path.relpath(h, root))
+            except OSError:
+                continue
+        if callers:
+            notes.append(f"  ✓ {name} — {len(callers)}곳에서 부른다")
+        elif name in STANDALONE_CHECKERS:
+            notes.append(f"  🔺 {name} — 손 도구로 등록됨: {STANDALONE_CHECKERS[name]}")
+        else:
+            fails.append(
+                f"{name} 를 **부르는 곳이 없습니다** — 만들어 놓고 배선을 잊은 자리입니다. "
+                f"게이트(`gate-clips.sh`·`ship-check.sh`·`premerge-check.sh`)에 `step` 으로 걸거나, "
+                f"일부러 손으로만 돌리는 것이면 `check-harness.py` 의 STANDALONE_CHECKERS 에 "
+                f"**이유와 함께** 적으세요 (ADR-0241)"
+            )
+
+
 def main():
     root = repo_root()
     fails, notes = [], []
@@ -1163,6 +1245,9 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ⑦ ADR 사슬 계약 — 갈음이 양쪽에 적혔는가")
     check_adr_chain(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ⑧ 게이트 배선 계약 — 검사기를 부르는 곳이 있는가")
+    check_gate_wiring(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")

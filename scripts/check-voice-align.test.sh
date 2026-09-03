@@ -69,4 +69,32 @@ t "다른 문장은 그대로 낮다"    "$(sim '백 번은 읽은 책이라' '�
 t "같은 문장은 1.00"          "$(sim '백 번은 읽은 책이라' '백 번은 읽은 책이라')" "^1\.00$"
 t "소수점은 한 뭉치로 안 쪼갠다" "$(sim '1.2배로 늘었어' '일 점 이 배로 늘었어')" "^0\.[5-9]"
 
+# ── 프라임 누출 (2026-09-03 · ADR-0242) ────────────────────────────────────
+#    🔴 유사도로는 **구조적으로** 못 잡는 자리다 — 짧은 줄에 3글자가 붙어도 문턱 위다.
+#    그래서 서명 둘을 함께 본다. 시험이 그 둘을 각각 고정한다:
+#      ① 프라임 꼬리를 안 닮으면 안 잡는다   ② 떼도 안 좋아지면 안 잡는다(오인식)
+leak() { python3 - "$1" "$2" <<'PY'
+import importlib.util as u, sys
+s = u.spec_from_file_location("va", "scripts/check-voice-align.py")
+m = u.module_from_spec(s); s.loader.exec_module(m)
+print(m.prime_leak(sys.argv[1], sys.argv[2], m.prime_text() or "자, 시작할게요.") or "없음")
+PY
+}
+
+echo "▶ 프라임 누출"
+t "굽는 쪽에서 PRIME 을 가져온다 (베낀 게 아니다)" \
+  "$(python3 -c "
+import importlib.util as u
+s=u.spec_from_file_location('va','scripts/check-voice-align.py')
+m=u.module_from_spec(s); s.loader.exec_module(m)
+print(repr(m.prime_text()))")" "시작할게요"
+t "실측 그대로의 누출을 잡는다" \
+  "$(leak '"오늘 진짜 재밌었어!"' '갈게요 오늘 진짜 재밌었어')" "갈게요"
+t "깨끗한 줄은 안 잡는다" \
+  "$(leak '오늘 진짜 재밌었어' '오늘 진짜 재밌었어')" "^없음$"
+t "STT 오인식은 안 잡는다 (떼도 안 좋아진다)" \
+  "$(leak '취침 거부의 핵심 원인은 소외감이었어요' '퇴진 요구의 핵심 원인은 소외감이었어요')" "^없음$"
+t "자막이 원래 그렇게 시작하면 안 잡는다" \
+  "$(leak '할게요 라고 말했어요' '할게요 라고 말했어요')" "^없음$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

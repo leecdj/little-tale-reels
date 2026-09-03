@@ -440,9 +440,23 @@ SHOTS = {
                          "furniture, no second person competing for width."),
     "two":    ("30-45%", "🔴 TWO-SHOT. Both people from about the waist up, close enough that "
                          "both faces read clearly. No ceiling, no empty wall above them."),
+    # 🔴 2026-09-03 — 「faces do not have to read」가 **정체성까지 풀어 줬다** (ADR-0241).
+    #   실측(자라고하면 컷1): 색 자물쇠(#C15E39 · NEVER blonde)가 프롬프트에 **분명히**
+    #   있었는데 머리가 앞뒤 컷보다 밝게 나왔다. 세 컷의 프롬프트는 글자 그대로 같았고
+    #   갈린 것은 `shot` 하나였다. 모델은 이 줄을 「얼굴이 안 읽혀도 된다」가 아니라
+    #   **「대충 그려도 된다」**로 읽는다 — 그리고 제일 먼저 버리는 게 색이다.
+    #   🔴 거꾸로다: 얼굴이 작을수록 **색이 유일하게 남는 정체성 단서**다. 이목구비가
+    #   안 읽히는 자리에서 머리색까지 흔들리면 «다른 아이»가 된다.
     "wide":   ("12-20%", "🔴 WIDE. The whole room and the time of day are the subject — we see "
-                         "where this happens. People are small in the frame; faces do not have to "
-                         "read. Use this to show that the place or the hour has changed."),
+                         "where this happens. People are small in the frame. Use this to show "
+                         "that the place or the hour has changed.\n"
+                         "· 🔴 SMALL DOES NOT MEAN LOOSE. Fine facial FEATURES (iris, lashes, the "
+                         "line of the mouth) may simplify at this size — that is expected. HAIR "
+                         "COLOUR, hair silhouette and garment colours may NOT. At this distance "
+                         "colour is the ONLY thing left that says who she is, so it is held "
+                         "EXACTLY as locked above: the same red-brown, the same volume of curls, "
+                         "never lighter, never flatter, never simplified toward blonde. Paint the "
+                         "hair at the locked hex even when the head is 30 pixels wide."),
     "insert": (None,     "🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: "
                          "fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of "
                          "frame entirely, or only a chin/hair edge grazes the border. **Do not apply "
@@ -1323,6 +1337,12 @@ def build(folder, only=None):
     return out
 
 
+def _all_cuts(folder):
+    """대본의 **모든** 컷. `--cut` 필터와 무관하게 「살아 있는 컷」을 세는 자리에 쓴다."""
+    with open(os.path.join(folder, "storyboard.json"), encoding="utf-8") as fh:
+        return json.load(fh).get("cuts", [])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -1364,7 +1384,15 @@ def main():
     #    `gen-scenes.sh` 는 대본이 아니라 **프롬프트 파일**을 보고 굽는다 — 그래서
     #    연구 컷이 된 자리(그림이 없어야 하는 자리)의 옛 프롬프트로 두 장을 구웠다.
     #    「A 를 고쳤는데 A 에서 파생된 B 가 옛것」 — 이 레포가 제일 자주 겪는 형태다(§9).
-    _live = {n for n, _t, _e, _s, _sh in rows}
+    # 🔴 **표적 실행(`--cut N`)에서는 이 청소를 하면 안 된다** (2026-09-03 · ADR-0241 후속).
+    #    `rows` 는 `--cut` 이 걸면 **그 컷 하나만** 담는다. 그런데 아래 청소는 `rows` 를
+    #    「대본에 있는 컷 전부」로 읽는다 — 그래서 `--cut 1` 한 번에 **컷0·컷2 의
+    #    프롬프트와 shift 파일이 «고아»로 지워졌다.** 실측으로 잡았다(git status 에
+    #    `D` 넷). 되살릴 수 있었던 건 그것들이 커밋돼 있었기 때문이고, 안 그랬으면
+    #    그 편의 프롬프트 기록이 사라졌다.
+    #    🔴 청소 자체는 옳다 — 고치는 건 «무엇이 살아 있나»를 어디서 읽느냐다.
+    #    필터가 걸린 `rows` 가 아니라 **대본 전체**에서 읽는다.
+    _live = {int(c["n"]) for c in _all_cuts(a.folder)}
     for _f in sorted(glob.glob(os.path.join(sc, "cut*.prompt.txt"))
                      + glob.glob(os.path.join(sc, "cut*.shift.txt"))):
         _m = re.match(r"cut(\d+)(?:-a)?\.(?:prompt|shift)\.txt$", os.path.basename(_f))

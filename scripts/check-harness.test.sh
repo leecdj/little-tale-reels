@@ -393,4 +393,33 @@ t "C8 같은 규칙의 둘째 강제 자리도 센다"        "$OUT" "SAMEN 2"
 t "C8 제목이 같으면 안 잡는다 (거짓 반려 방지)" "$OUT" "SAMEOK True"
 t "C8 절이 헛돌면 그 자체를 반려한다"           "$OUT" "IDLE True"
 
+# ── C9. 게이트 배선 계약 (2026-09-03 · ADR-0241) ───────────────────────────
+#    🔴 이 검사는 «헛돌 뻔한» 이력이 있다 — 첫 판이 `.md` 문서와 `.test.sh` 와
+#    **제 허용목록 표 자신**을 「부르는 곳」으로 세어 고아 셋을 전부 통과시켰다.
+#    그래서 시험이 넷을 본다: 잡나 · 배선되면 통과하나 · 시험은 안 세나 · 표는 안 세나.
+ORPH="$(mktemp -d)"; trap 'rm -rf "$ORPH"' EXIT
+mkdir -p "$ORPH/scripts" "$ORPH/.claude"
+cp scripts/check-harness.py scripts/_repo_files.py "$ORPH/scripts/"
+echo "x=1" > "$ORPH/scripts/check-fake.py"
+
+_wire() { python3 - "$ORPH" "$1" <<'PYW'
+import sys, os, importlib.util
+root, mode = sys.argv[1], sys.argv[2]
+sp = os.path.join(root, "scripts")
+for f in ("check-fake.test.sh", "gate.sh"):
+    p = os.path.join(sp, f)
+    if os.path.exists(p): os.remove(p)
+if mode == "test":   open(os.path.join(sp, "check-fake.test.sh"), "w").write("python3 scripts/check-fake.py\n")
+if mode == "gate":   open(os.path.join(sp, "gate.sh"), "w").write("python3 scripts/check-fake.py\n")
+spec = importlib.util.spec_from_file_location("ch", os.path.join(sp, "check-harness.py"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+fails, notes = [], []
+m.check_gate_wiring(root, fails, notes)
+print("HIT" if any("check-fake.py" in f for f in fails) else "MISS")
+PYW
+}
+t "C9 배선 없는 검사기를 잡는다"                 "$(_wire none)" "HIT"
+t "C9 게이트에 걸면 통과한다"                    "$(_wire gate)" "MISS"
+t "C9 «짝 시험»은 배선으로 안 센다"              "$(_wire test)" "HIT"
+
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
