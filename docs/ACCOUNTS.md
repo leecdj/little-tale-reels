@@ -32,7 +32,7 @@
 | 채널 | 상태 | 주 산출물 | 링크 전략 |
 |------|------|----------|----------|
 | 인스타그램 | ✅ **운영 중** (2026-08-03 개설 · 게시 실측 있음) | **릴스** — 카드뉴스 트랙은 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)) | 프로필 링크 + **캡션** |
-| 스레드 | 계획 (계정 미개설) | 텍스트 훅 + 카드 1~2장 | 본문 링크 가능 |
+| 스레드 | ✅ **개설 · Buffer 연결됨** (2026-09-04 실측) — 아직 미게시 | **원글 + 자답 체인** ([`THREADS.md`](THREADS.md)) | 본문 링크 가능 |
 | 틱톡 | 계획 (계정 미개설) | 숏폼 영상 (다음 단계) | 프로필 링크 + 캡션 |
 
 🔴 **「고정 댓글」은 없다** — 첫 댓글은 [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)(2026-08-27)이
@@ -49,10 +49,20 @@
 
 **버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회):
 
-| 계정 | 채널 ID |
-|---|---|
-| `@littletale_official` (한국) | `BUFFER_CHANNEL_IG_KR` |
-| `@littletale.kids` (영어) | `BUFFER_CHANNEL_IG_EN_OLD` |
+| 계정 | 서비스 | 채널 ID |
+|---|---|---|
+| `@littletale_official` (한국) | 인스타 | `BUFFER_CHANNEL_IG_KR` |
+| `@littletale.kids` (영어) | 인스타 | `BUFFER_CHANNEL_IG_EN_OLD` |
+| 🆕 `@littletale_official` (한국) | **스레드** | `BUFFER_CHANNEL_THREADS_OLD` |
+
+**조직 ID**: `BUFFER_ORG_ID` (2026-09-04 실측)
+
+🔴 **채널이 셋이 됐다 — 무료 플랜 한도(3)에 딱 찼다.** 영문 스레드를 열면 **4채널이라 유료**
+(Essentials $X~6/월 · 채널당 과금). 열기 전에 결정이 필요하다.
+
+✅ **스레드 채널이 인스타 자동조회를 오염시키지 않는다** — `publish-buffer.sh` 의 폴백은
+`select(.service|ascii_downcase|test("instagram"))` 로 거르므로 `threads` 는 애초에 후보에 안 든다.
+그래도 스레드에 올릴 때는 **`--channel BUFFER_CHANNEL_THREADS_OLD` 으로 명시**한다(위 🔴 와 같은 이유).
 
 🔴 **자동조회는 영어 계정을 먼저 집는다** — 2026-09-02 실측에서 `channels` 응답 순서가 `littletale.kids` → `littletale_official` 이었다. `publish-buffer.sh` 는 `--channel` 도 `BUFFER_CHANNEL_ID` 도 없으면 **«첫 인스타 채널»**을 쓰므로, 그대로 올리면 한국 영상이 영어 계정 큐에 꽂히고 **에러가 안 난다.** 라우팅(PR #113 계열)이 머지되기 전에는 **반드시 `--channel <위 ID>` 로 명시**한다.
 
@@ -68,7 +78,8 @@
 스크립트는 여전히 «첫 인스타 채널»을 집는다 — 그 사이에는 `--channel` 로 명시하거나
 `.env` 의 `BUFFER_CHANNEL_ID` 를 확인하고 올린다.
 
-- 스레드: `(TBD)`
+- 스레드: **`@littletale_official`** (인스타 한국 계정과 같은 핸들 · 2026-09-04 Buffer 로 연결 확인).
+  🔴 Buffer 가 스레드를 받으려면 **계정이 공개 + 인스타 연동**이어야 한다 — 연결됐다는 건 둘 다 충족했다는 뜻이다.
 - 틱톡: `(TBD)`
 - 프로필 랜딩 링크: `(TBD — Little Tale 무료 체험 URL + UTM)`
   → 🔴 **없는 동안은 비워 둔다.** 아무 데나 거는 것보다 낫고, 그래서 소개글 넷째 줄의
