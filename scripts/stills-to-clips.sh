@@ -29,12 +29,19 @@
 #   → compose-reel-v2.sh → prepend-cover.sh
 #   (fit-to-voice 가 `sec` 을 다시 쓰므로 반드시 그 뒤다)
 #
-# 사용:  ./scripts/stills-to-clips.sh output/drafts/{slug} [--cut N]
+# 사용:  ./scripts/stills-to-clips.sh output/drafts/{slug} [--cut N] [--force]
 set -euo pipefail
 
 D="${1:?폴더를 주세요 — 예: output/drafts/2026-08-25-슬러그}"
-ONLY="${3:-}"
-[ "${2:-}" = "--cut" ] || ONLY=""
+ONLY=""; FORCE=""
+shift || true
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --cut)   ONLY="${2:?--cut 뒤에 번호}"; shift 2 ;;
+    --force) FORCE=1; shift ;;
+    *)       shift ;;
+  esac
+done
 
 SB="$D/storyboard.json"
 [ -f "$SB" ] || { echo "❌ $SB 없음"; exit 1; }
@@ -185,6 +192,21 @@ print(next((c['dur'] for c in p['cuts'] if c['n']==n), sys.argv[3]))" \
         done
     fi
     [ -n "$src" ] || { echo "  ✗ 컷$n: 쓸 그림이 없다 (scenes/cut$n.png)"; exit 1; }
+
+    # 🔴 **돈 주고 산 클립은 절대 안 덮는다** (2026-09-03 · ADR-0250).
+    #    `cut{n}.raw.mp4` 는 Kling 산출물이다 — 그게 있으면 이 컷은 크레딧을 치렀다.
+    #    위 `_mixed` 가드(2026-09-02)는 «`still` 이 하나라도 있는 편»에서만 걸린다.
+    #    그래서 **`still` 이 하나도 없는 편**(전부 Kling)은 「전 컷을 굽는다」 갈래로 빠져
+    #    **네 컷이 통째로 켄번즈로 덮였다** (2026-09-03 실측 · 내거만지지마 · 18크레딧).
+    #    합성도 픽셀 게이트도 전부 초록이었고 **사용자가 영상을 보고 잡았다** — 클립이
+    #    Kling 인지 켄번즈인지는 어느 검사도 안 본다(§9 의 «조용히 틀리는» 자리).
+    #    👉 «`still` 이냐»가 아니라 **«돈이 들어갔냐»**로 막는다. 이게 더 강한 불변식이다:
+    #       편성이 어떻든, `--cut` 으로 직접 부르든, 산 클립은 안 덮인다.
+    if [ -f "$D/clips/cut$n.raw.mp4" ] && [ -z "$FORCE" ]; then
+        echo "  ⏭  컷$n 건너뜀 — **산 클립이 있다**(clips/cut$n.raw.mp4). 켄번즈로 덮으면"
+        echo "      치른 크레딧이 버려진다. 정말 정지로 내리려면 --force 를 주세요."
+        continue
+    fi
 
     # 켄번즈 — zoompan 은 d=1 + on(프레임 번호)으로 굴린다.
     # 🔴 d=120 처럼 두면 입력 프레임마다 120장을 뱉어 길이가 120배가 된다 (실측 4초 → 480초).

@@ -246,3 +246,68 @@ ICCCR 정리 페이지의 **문장 그대로**이고, 원문 표·표본 수는 
 - 7.8%는 **아이가 부른 경우**다. 교사가 스스로 개입한 비율은 이 표에 없다
   (다른 연구의 「31.4%」를 찾았으나 **원문 확인 실패** — 쓰지 않는다).
 - 「첫 다툼 하나만」 분석에 넣었으므로 아이 한 명이 하루에 몇 번 다투는지는 이 값이 아니다.
+
+## 소유는 «허락을 정하는 힘»이다 (2026-09-02 · 「내 거 만지지 마」 편)
+
+출처: **Neary KR, Friedman O, Burnstein CL.** 「Preschoolers Infer Ownership From
+"Control of Permission"」 *Developmental Psychology* 45(3), 2009, 873–876 ·
+doi [10.1037/a0014088](https://doi.org/10.1037/a0014088) ·
+[PubMed 19413438](https://pubmed.ncbi.nlm.nih.gov/19413438/)
+
+🔺 **초록·2차 정리까지만 확인했다.** 원문 PDF 는 못 열었다(Ovid 402 · PhilPapers 403).
+아래는 초록 문장과 [Friedman 2013 리뷰](https://cs.uwaterloo.ca/~cdimarco/pdf/cogsci600/Friedman2013b.pdf)
+정리에 있는 것까지다 — **표본 수·문항 수는 안 봤다.** 그러니 자막에서 «명»을 말하지 않는다.
+
+전제: 주인은 허락을 통제한다 — 남이 쓰는 걸 **허락하거나 막는다.** 그래서 아이가
+«허락을 정하는 사람»을 주인으로 고르는지를 시험했다.
+
+| 사실 | 원문 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **4·5세는 «허락을 주거나 거절한 인물»을 주인으로 골랐다. 3세는 못 골랐다** | “4- and 5-year-olds, but not 3-year-olds, chose as owner of an object a character who granted or denied another character permission to use it.” | 2026-09-02 | 연구 카드 · 이 편의 핵심 |
+| 나이 많은 3세는 **«허락을 통제해서» 막았을 때만** 그 인물을 주인으로 골랐다 — 다른 방식으로 막았을 땐 아니었다 | “older 3-year-olds chose as owner… when prevention was accomplished by controlling permission but not otherwise.” | 2026-09-02 | 카드 2단 · 「막는 것 ≠ 주인」 |
+| 어린 3세는 두 인물 사이에서 **우연 수준** | “Younger 3-year-olds chose between the characters at chance.” | 2026-09-02 | 아직 안 씀 — 나이 축 예비 |
+
+**연구 채택 게이트 4문** — ①직접성 ✅ 「허락 없이 만질 때 왜 화나나」를 정면으로 시험한다
+(소유의 정의 자체가 «허락을 정하는 힘»인지) · ②무게 ✅ Developmental Psychology(APA) ·
+③장면성 ✅ 두 인물 중 «허락한 쪽»을 고르는 그림 · ④연령 ✅ 3·4·5세 = 유치원 나이대.
+
+### 🔺 못 본 것 · 주의
+- **표본 수를 모른다.** 「몇 명에게 물었더니」로 쓰지 않는다.
+- 이 연구는 «아이가 화내는 이유»를 잰 게 아니라 **«아이가 주인을 어떻게 판정하는가»**를
+  쟀다. 자막은 그 선까지만 간다 — 분노의 크기·빈도를 이 출처로 말하면 안 된다.
+
+## 스스로 하고 있을 때의 «도움»만 관계가 있었다 (2026-09-02 · 「내가 하려고 했는데」 편)
+
+출처: **Obradović J, Sulik MJ, Shaffer A.** 「Learning to Let Go: Parental Over-Engagement
+Predicts Poorer Self-Regulation in Kindergartners」 *Journal of Family Psychology* (2021,
+online first 3/11) · doi [10.1037/fam0000838](https://doi.org/10.1037/fam0000838) ·
+[APA 공개 PDF](https://www.apa.org/pubs/journals/releases/fam-fam0000838.pdf)
+
+🔴 **본문(Method·Results·Table 3)에서 직접 떴다.** 아래 수치는 전부 원문 문장이 있다.
+
+표본: **102쌍** · 아이 **4~6세**(평균 5.61세, SD 0.56) · 91%가 유치원 재학·입학기 ·
+스탠퍼드 실험실 2.5시간 방문. 과제 넷(자유놀이 · 정리 · 문제해결 대화 · 가르치기)을
+영상으로 찍고 **초 단위**로 부모 상태 4종 · 아이 상태 4종을 동시에 코딩했다(State-Space Grid).
+
+**«과잉개입» 정의** = *아이가 스스로 하고 있을 때*(active on-task) 부모가 지시·설명·
+방향전환(positive control/scaffolding)한 시간 ÷ (그 시간 + 지켜보며 따라간 시간).
+🔴 «나쁜 개입»이 아니다 — 저자도 「obviously intrusive」가 아니라고 못박는다. 착한 도움이다.
+
+| 사실 | 원문 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **아이가 스스로 하고 있을 때의 개입**은 hot EF 를 낮게 예측했다 (β=−0.21, p=.008) — 나이·소득·부모학력 통제 | Table 3, Model 2 | 2026-09-02 | 연구 카드 |
+| 🔥 같은 개입이 **관찰된 자기조절**도 낮게 예측했다 (β=−0.23, p=.016) | Table 3, Model 2 | 2026-09-02 | 연구 카드 |
+| 🔥🔴 **아이가 멈춰 있을 때**의 같은 개입은 **아무 관계가 없었다** — cool EF p=.292 · hot EF p=.119 · 자기조절 p=.428 | “it was unrelated to cool EFs (β = −0.06… p = 292), hot EFs (β = −0.13… p = .119), and observed SR (β = −0.07… p = .428).” | 2026-09-02 | **이 편의 반전** — 도움 자체가 아니라 «타이밍»이다 |
+| 저자 요약: 예측력은 **아이가 적극적으로 하고 있던 때에만** 있었다 | “The predictive validity of over-engagement was unique to times when the child was actively engaged and was absent when the child was passively engaged.” (초록) | 2026-09-02 | 착지·캡션 |
+| 설명한 분산은 hot EF **+4.2%**, 자기조절 **+4.9%** | “explaining an additional 4.2% and 4.9% of the variance” | 2026-09-02 | 아직 안 씀 — 크기를 부풀리지 않으려면 여기 있다 |
+
+**연구 채택 게이트 4문** — ①직접성 ✅ 변수 자체가 「스스로 하려는데 부모가 대신해줄 때」다 ·
+②무게 ✅ APA *Journal of Family Psychology* · 스탠퍼드 · ③장면성 ✅ 막대 둘(아이가 하고
+있을 때 / 멈춰 있을 때)의 대비가 곧 보드다 · ④연령 ✅ 4~6세.
+
+### 🔺 못 본 것 · 주의
+- 🔴 **상관이지 인과가 아니다.** 「대신해주면 자기조절이 나빠진다」로 단정하지 않는다.
+  자막은 「관계가 있었다」·「함께 낮았다」선까지다.
+- 효과 크기가 작다(분산 4~5%). **「망친다」류 공포 문구 금지** — 절대룰 7.
+- 아이가 **힘들어할 때** 돕는 것은 이 연구가 부정하지 않는다. 오히려 저자는 그때의
+  도움은 이롭다고 선행연구를 인용한다. 편의 착지가 이 선을 넘으면 안 된다.

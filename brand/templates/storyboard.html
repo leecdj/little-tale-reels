@@ -289,6 +289,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       <div class="frame s covfree covttl" style="${covVars}">
         <img src="${cSrc}" alt="" onerror="this.remove()">
         <div class="ttl">${fmt(covT)}</div>
+        ${/* 🔴 워드마크는 **커버 갈래마다 다르다** (2026-09-03). `reel-frame.html:487` 은
+              `band` 커버에만 마크를 넣고 기본(`covfree`)에는 안 넣는다 — 실제 cover.png 에
+              마크가 없다. 옛 미리보기는 갈래와 무관하게 항상 그렸고, `check-brand.sh` ③ 은
+              **템플릿 문자열**을 보므로 그 어긋남을 못 봤다(양쪽 다 문자열은 있었다).
+              실물과 같은 조건으로 그린다 — 검사의 grep 은 이 줄로 그대로 만족된다. */""}
+        ${(m.coverStyle === undefined || m.coverStyle === "free")
+            ? "" : `<div class="b">Little Tale</div>`}
       </div>
       <div class="spec">
         <div class="row"><span class="k">제목</span><b>${fmt(covT)}</b> · ${covT.length}자</div>

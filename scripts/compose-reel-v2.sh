@@ -552,8 +552,19 @@ print(' '.join(out))")
       MIXIN="${MIXIN}[s$NB]"; NB=$((NB+1))
     done
     # normalize=0 — 목소리 레벨을 안 건드린다. 전환음은 짧고 조용해서 얹기만 하면 된다.
+    # 🔴 **그런데 «조용하다»는 가정이었지 측정이 아니었다** (2026-09-03 · ADR-0252).
+    #    `normalize=0` 은 **더하기**다. 마스터가 −0.6dB 인 편에 전환음이 얹히면 합이
+    #    풀스케일을 친다 — 실측으로 `.reel.pre-cover` 가 **0.0dB** 가 나왔고
+    #    `ship-check ③-6`(ADR-0183)이 반려했다. 0 을 넘은 소리는 인스타의 AAC
+    #    재인코딩에서 잘려 «지직»으로 들린다 — ADR-0183 이 잡으려던 바로 그 소리다.
+    #    🔴 **전에는 왜 안 났나:** 음성이 MP3 를 세 세대 거치며 피크가 깎여 나갔다.
+    #    ADR-0248 이 사슬을 무손실로 바꾸자 **마스터의 진짜 피크가 그대로 합에 들어왔다** —
+    #    ADR-0248 이 만든 결함이 아니라, 그것이 **가려져 있던 구멍을 드러냈다.**
+    #    👉 천장은 **더하는 자리에서** 지킨다. 위쪽(화자별 정규화)은 자기 것만 알고,
+    #       합이 얼마가 될지는 여기만 안다. `level=disabled` 라 메이크업 게인을 안 넣는다 —
+    #       넘는 봉우리만 눌리고 나머지 레벨은 그대로다(피크가 천장 아래면 무변화).
     ffmpeg -y -i "$W/audio.wav" -i "$SFXF" -filter_complex \
-      "${FC}${MIXIN}amix=inputs=$((NB+1)):duration=first:normalize=0[a]" \
+      "${FC}${MIXIN}amix=inputs=$((NB+1)):duration=first:normalize=0,alimiter=limit=-1.5dB:level=disabled[a]" \
       -map "[a]" -c:a pcm_s16le "$W/audio-sfx.wav" >/dev/null 2>&1 && AMIX="$W/audio-sfx.wav"
     echo "  ♪ 전환음 ${SFXNAME} × ${NB}곳"
   fi

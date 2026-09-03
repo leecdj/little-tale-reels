@@ -40,6 +40,31 @@ voice:*.mp3:음성 조각
 scenes:*.png:장면 그림
 "
 
+# ══ 돌아오는 쪽 — 무엇을 집으로 보내나 (2026-09-03 신설 · ADR-0236) ═══════════
+# 🔴 위 표는 **본 체크아웃 → 워크트리** 한 방향이다. 그 반대가 비어 있어서 값을 치렀다:
+#    편이 **워크트리에서 태어나면** 이진 산출물이 본 체크아웃에 한 번도 오지 않고,
+#    그 워크트리를 지우는 순간 같이 죽는다. 실측(2026-09-03): 예약된 릴스 세 편
+#    (깜깜한방·비교당할때·미워)의 `scenes/*.png`·`clips/`·`voice/` 가 전부 0개가 됐고,
+#    git 이 든 텍스트만 남았다. 커버 규격(ADR-0210)을 못 입혔고 되살릴 데가 없었다.
+#
+# 🔴 여기엔 `clips/*.mp4` 가 **있다** — 나가는 쪽엔 없는데 돌아오는 쪽엔 있는 이유:
+#    나가는 쪽 기준은 「워크트리에서 참고할 일이 있나」이고, 돌아오는 쪽 기준은
+#    「없어지면 돈으로 다시 사나」다. 클립은 Kling 크레딧이라 후자에 걸린다.
+#    `worktree-gc.sh` ④ 가 «유일본 산출물»로 세는 목록과 같아야 한다 — 거기서 못 지우게
+#    잡아 두는 파일이 곧 여기서 집으로 보내야 하는 파일이다.
+# 🔴 `frames/*.png` 는 여기서도 뺀다 — 렌더 게이트의 입력이고 공짜다(위 ① 과 같은 이유).
+# 🔴 `.` 은 **편 폴더 루트**다 — `reel.mp4`(완성본)가 거기 산다.
+#    나가는 쪽 머리말이 「`*.mp4` 는 완성본·인계 팩이라 워크트리가 참고할 일이 없다」로
+#    뺐는데, **그 근거는 돌아오는 쪽에 안 걸린다.** 여기 기준은 「없어지면 돈으로 다시 사나」이고
+#    완성본은 다시 만들려면 프레임 렌더부터 합성 체인 전체다 — 클립보다 더 비싸다.
+#    방향이 비대칭인 게 정상이다 (2026-09-03 · 다른 세션 제보로 보강).
+LT_WT_RETURN="
+voice:*.mp3:음성 조각
+scenes:*.png:장면 그림
+clips:*.mp4:클립
+.:reel.mp4:완성본
+"
+
 # ══ 왜 심볼릭 링크가 아니라 복제인가 ═══════════════════════════════════════
 # `.env` 는 **설정**이라 링크가 맞다 — 키를 돌리면 워크트리 전부가 같이 따라가야 한다.
 # 산출물은 반대다. 파이프라인이 **같은 이름에 덮어쓴다**:
@@ -85,7 +110,15 @@ lt__drifted_eps() {
       | tr '\0' '\n' | sed 's/^...//'
     git -C "$wt" diff --name-only -z "HEAD" "$mainhead" -- output/ 2>/dev/null \
       | tr '\0' '\n'
-  } | awk -F/ 'NF>=4 && $1=="output" {print $1"/"$2"/"$3"/"$4}' | sort -u
+  } | awk -F/ '$1!="output" {next}
+              # 하위 폴더 단위 — `output/drafts/<편>/<하위폴더>`
+              NF>=5 {print $1"/"$2"/"$3"/"$4}
+              # 🔴 **편 루트 단위** (2026-09-03 · ADR-0236 보강). 편 루트에 바로 있는
+              #    파일(`storyboard.json`·`caption.txt`·`reel.mp4`)이 갈렸다는 뜻이다.
+              #    돌아오는 쪽이 `reel.mp4` 를 다루면서 필요해졌다 — 루트는 하위 폴더가
+              #    아니라 «편 그 자체»가 판정 단위다. 나가는 쪽은 `<편>/<하위폴더>` 로만
+              #    대조하므로 이 줄이 늘어도 거기 판정은 안 바뀐다.
+              NF>=4 {print $1"/"$2"/"$3}' | sort -u
 }
 
 # lt_link_artifacts <워크트리경로>
@@ -151,6 +184,103 @@ EOF
   #    다음 세션의 `branch-finish.sh` 가 「커밋 안 된 게 있다」로 막힌다 (§7 실측).
   if [ -n "$samples" ] && ! git -C "$wtabs" check-ignore -q "$samples"; then
     echo "   🔴 가져온 산출물을 **gitignore 가 안 잡습니다** ($samples) — 커밋되기 전에 .gitignore 를 고치세요"
+  fi
+  return 0
+}
+
+# lt_return_artifacts <워크트리경로>   — 돌아오는 쪽 (2026-09-03 신설 · ADR-0236)
+#   워크트리에서 «태어난» 이진 산출물을 본 체크아웃으로 보낸다. 그래야 워크트리가
+#   지워져도 안 죽고, `worktree-gc.sh` ④ 가 붙들고 있던 워크트리도 풀린다.
+#
+#   규칙 셋 — 나가는 쪽의 규칙을 **거울로** 세운다:
+#     ⓐ **이미 있는 파일은 안 덮는다.** 본 체크아웃 것이 마스터다(§커밋 위생 2).
+#     ⓑ 본 체크아웃 폴더가 **비어 있으면 통째로 보낸다** — 그게 잃어버리는 자리다.
+#        갈렸더라도 보낸다. 0개는 «다시 못 굽는다»이고 불일치는 검사기가 잡는다
+#        (`check-scene-sync.py`) — **못 고치는 쪽이 훨씬 비싸다.**
+#     ⓒ 본 체크아웃에 **뭔가 있는데 원본이 갈렸으면** 안 섞고 말한다. 반쯤 이 판,
+#        반쯤 저 판인 폴더가 제일 나쁘다(나가는 쪽 `lt__drifted_eps` 와 같은 판정).
+#
+#   🔴 폴더를 **만든다** — 나가는 쪽은 「채우는 것이지 되살리는 게 아니다」라 안 만드는데,
+#      여기는 «본 체크아웃에 아예 없는 편»을 살리는 게 목적이라 반대다. 대신 아무거나
+#      살리지 않게 **`storyboard.json` 이 있는 편만** 본다 — 그게 있어야 «편»이다.
+lt_return_artifacts() {
+  local wt="$1" main wtabs mainhead drifted summary="" total=0 drift_n=0 fail_n=0 born_n=0 fresh_n=0 samples=""
+  main="$(lt_main_checkout)" || return 0
+  wtabs="$(cd "$wt" 2>/dev/null && pwd)" || return 0
+  if [ "$wtabs" = "$main" ]; then return 0; fi
+  [ -d "$wtabs/output" ] || return 0
+  mainhead="$(git -C "$main" rev-parse --verify --quiet HEAD 2>/dev/null)" || return 0
+  [ -n "$mainhead" ] || return 0
+
+  drifted="$(lt__drifted_eps "$wtabs" "$main" "$mainhead")"
+
+  local sub pat label d ep dkey src dst n have
+  while IFS=: read -r sub pat label; do
+    if [ -z "$sub" ]; then continue; fi
+    n=0
+    # 🔴 glob 으로 돈다 — `git ls-files` 는 한글 편 폴더를 건너뛴다(§9 ②). 그리고
+    #    여기서 도는 것은 **워크트리** 쪽이다: 본 체크아웃에 없는 편이 목표이므로.
+    for d in "$wtabs"/output/*/*/"$sub"; do
+      [ -d "$d" ] || continue
+      ep="${d#$wtabs/}"; ep="${ep%/$sub}"; ep="${ep%/}"
+      [ -f "$wtabs/$ep/storyboard.json" ] || continue
+      # 🔴 판정 키 — 루트(`.`)면 «편» 그 자체다. `$ep/.` 는 드리프트 목록에 없는 문자열이라
+      #    그대로 쓰면 루트가 **드리프트 판정을 아예 안 탄다**(조용히 통과한다).
+      if [ "$sub" = "." ]; then dkey="$ep"; else dkey="$ep/$sub"; fi
+      have=0
+      for src in "$main"/"$ep"/"$sub"/$pat; do
+        [ -f "$src" ] && have=$((have + 1))
+      done
+      if [ "$have" -gt 0 ] && printf '%s\n' "$drifted" | grep -qFx "$dkey"; then
+        drift_n=$((drift_n + 1)); continue
+      fi
+      [ "$have" -eq 0 ] && born_n=$((born_n + 1))
+      for src in "$d"/$pat; do
+        [ -f "$src" ] || continue
+        # 🔴 **막 쓰이는 중인 파일은 안 가져간다** (2026-09-03). 이 함수는 «남의 살아 있는
+        #    워크트리»에서도 돈다(`--all`). 다른 세션이 `gen-scene.sh` 로 굽는 중이면 반쯤
+        #    쓰인 PNG 를 집으려 하고, 그러면 본 체크아웃에 **깨진 유일본**이 앉는다 —
+        #    ⓐ 규칙이 안 덮으므로 다음 회수가 고쳐 주지도 않는다. 60초는 굽는 시간보다
+        #    짧고 «방금 끝난 것»은 다음 번에 온다.
+        if [ -n "$(find "$src" -newermt '-60 seconds' 2>/dev/null)" ]; then
+          fresh_n=$((fresh_n + 1)); continue
+        fi
+        mkdir -p "$main/$ep/$sub" 2>/dev/null || true
+        dst="$main/$ep/$sub/$(basename "$src")"
+        if [ -e "$dst" ]; then continue; fi
+        if lt__copy_artifact "$src" "$dst"; then
+          n=$((n + 1))
+          [ -n "$samples" ] || samples="$dkey/$(basename "$src")"
+        else
+          fail_n=$((fail_n + 1))
+        fi
+      done
+    done
+    if [ "$n" -gt 0 ]; then
+      summary="$summary · $label $n"
+      total=$((total + n))
+    fi
+  done <<EOF
+$LT_WT_RETURN
+EOF
+
+  if [ "$total" -gt 0 ]; then
+    echo "   🏠 본 체크아웃으로 보냈습니다${summary} (${LT_COPY_MODE:-copy} · 워크트리가 지워져도 안 죽습니다)"
+    [ "$born_n" -gt 0 ] && echo "      그중 $born_n 곳은 본 체크아웃에 **하나도 없던** 자리입니다 — 여기서 태어난 편입니다"
+  fi
+  if [ "$fail_n" -gt 0 ]; then
+    echo "   🔺 $fail_n 개를 못 보냈습니다 — 손으로 확인하세요"
+  fi
+  if [ "$drift_n" -gt 0 ]; then
+    echo "   🔺 $drift_n 곳은 본 체크아웃에 이미 다른 판이 있어 안 섞었습니다 — 손으로 고르세요"
+  fi
+  if [ "$fresh_n" -gt 0 ]; then
+    echo "   ⏳ $fresh_n 개는 60초 안에 쓰인 것이라 건너뛰었습니다 (굽는 중일 수 있습니다) — 다시 부르면 옵니다"
+  fi
+  # 🔴 나가는 쪽과 같은 확인 — 보낸 것이 추적 대상이 되면 본 체크아웃의 다음 세션이
+  #    「커밋 안 된 게 있다」로 막힌다(§7 실측). 남의 체크아웃을 더럽히는 건 더 나쁘다.
+  if [ -n "$samples" ] && ! git -C "$main" check-ignore -q "$samples"; then
+    echo "   🔴 보낸 산출물을 **gitignore 가 안 잡습니다** ($samples) — .gitignore 를 고치세요"
   fi
   return 0
 }

@@ -32,8 +32,14 @@ MAIN="$PWD"
 git config user.email t@example.invalid; git config user.name 테스트
 git config commit.gpgsign false
 mkdir -p scripts
+# 🔴 **부르는 쪽이 source 하는 것까지 다 옮긴다** (2026-09-03 · 이 시험이 썩어 있었다).
+#    `branch-start.sh` 가 ADR 번호 예약(ADR-0174)을 붙이며 `_adr_number.sh` 를 source 하게
+#    됐는데 여기 목록은 안 늘었다. 그래서 샌드박스의 `branch-start.sh --worktree` 가
+#    **첫 줄에서 죽었고**, 그 뒤 단언 8개가 「받음: ''」로 줄줄이 실패했다 —
+#    시험이 **대상을 안 돌린 채 빨간불**이었다. 의존을 늘리면 여기도 늘린다.
 cp "$ROOT/scripts/branch-start.sh" "$ROOT/scripts/worktree-attach.sh" \
-   "$ROOT/scripts/_link-env.sh" "$ROOT/scripts/_link-worktree.sh" scripts/
+   "$ROOT/scripts/_link-env.sh" "$ROOT/scripts/_link-worktree.sh" \
+   "$ROOT/scripts/_adr_number.sh" "$ROOT/scripts/return-artifacts.sh" scripts/
 cp "$ROOT/.gitignore" .            # 🔴 진짜 .gitignore 로 본다 — 검증 대상이다
 
 # ── 편 폴더 셋 — 이 레포처럼 **한글 이름**으로 만든다 (§9 ② 한글 경로 함정) ──
@@ -46,13 +52,17 @@ echo '{"lines":[{"id":"0-0"}]}' > output/drafts/한글편/voice/.lines.json
 echo '아이가 문 앞에 선다'        > output/drafts/한글편/scenes/cut0.prompt.txt
 echo '{"assets":"deadbeef"}'      > output/drafts/한글편/frames/.manifest.json
 echo '캡션 한 줄'                  > output/drafts/한글편/caption.txt
+# 🔴 `storyboard.json` 이 있어야 «편»이다 — 돌아오는 쪽(lt_return_artifacts)이 그걸 표식으로 쓴다
+echo '{"meta":{"title":"한글//편"}}'  > output/drafts/한글편/storyboard.json
 echo '{"lines":[{"id":"0-0"}]}' > output/drafts/갈린편/voice/.lines.json
 git add .gitignore scripts/branch-start.sh scripts/worktree-attach.sh \
         scripts/_link-env.sh scripts/_link-worktree.sh \
+        scripts/_adr_number.sh scripts/return-artifacts.sh \
         output/drafts/한글편/voice/.lines.json \
         output/drafts/한글편/scenes/cut0.prompt.txt \
         output/drafts/한글편/frames/.manifest.json \
         output/drafts/한글편/caption.txt \
+        output/drafts/한글편/storyboard.json \
         output/drafts/갈린편/voice/.lines.json
 git commit -qm init
 git remote add origin "$TMP/origin.git"
@@ -155,5 +165,109 @@ WT4="$MAIN/.claude/worktrees/원장갈림"
 t "안 커밋된 원장은 막는다"    "$([ -e "$WT4/output/drafts/한글편/voice/v-0-0.mp3" ] && echo 있음 || echo 없음)" "^없음$"
 t "그것도 말한다"              "$(grep -c '추적 원본이 달라 안 가져왔습니다' "$TMP/o5.txt")" "^1$"
 t "그래도 그림은 온다"         "$([ -f "$WT4/output/drafts/한글편/scenes/cut0.png" ] && echo 있음 || echo 없음)" "^있음$"
+
+# ══ ⑧ 돌아오는 쪽 — 워크트리에서 «태어난» 편이 집에 오는가 (ADR-0236) ═══════
+# 🔴 왜 (2026-09-03 실측): 이 파일은 **한 방향만** 이었다. 편이 워크트리에서 만들어지면
+#    이진 산출물이 본 체크아웃에 한 번도 안 오고, 워크트리를 지우면 같이 죽는다.
+#    예약된 릴스 세 편이 그렇게 됐고 되살릴 데가 없었다.
+echo "▶ 워크트리에서 편이 태어난다"
+cd "$MAIN"
+git switch -q main
+./scripts/branch-start.sh feat/태어난편 --worktree >"$TMP/o6.txt" 2>&1
+WT5="$MAIN/.claude/worktrees/태어난편"
+
+# 워크트리에서만 만든 편 — 추적되는 대본 + 안 추적되는 산출물 셋
+mkdir -p "$WT5/output/drafts/새편/scenes" "$WT5/output/drafts/새편/voice" \
+         "$WT5/output/drafts/새편/clips" "$WT5/output/drafts/새편/frames"
+echo '{"meta":{"title":"새//편"}}' > "$WT5/output/drafts/새편/storyboard.json"
+echo 새그림  > "$WT5/output/drafts/새편/scenes/cut0.png"
+echo 새음성  > "$WT5/output/drafts/새편/voice/v-0-0.mp3"
+echo 새클립  > "$WT5/output/drafts/새편/clips/cut0.mp4"
+echo 새프레임 > "$WT5/output/drafts/새편/frames/f-0.png"
+echo 새완성본 > "$WT5/output/drafts/새편/reel.mp4"
+# 🔴 폴더만 있고 storyboard.json 이 없는 자리 — «편»이 아니므로 안 보내야 한다
+mkdir -p "$WT5/output/drafts/편아님/scenes"
+echo 잡그림 > "$WT5/output/drafts/편아님/scenes/cut0.png"
+# 🔴 «다 구운 것»으로 만든다 — 회수는 60초 안에 쓰인 파일을 «굽는 중»으로 보고 건너뛴다.
+#    시험이 방금 만든 파일은 전부 그 갈래에 걸리므로 시각을 뒤로 민다.
+find "$WT5/output/drafts/새편" -type f -exec touch -t 202609010000 {} +
+
+. "$MAIN/scripts/_link-worktree.sh"
+lt_return_artifacts "$WT5" >"$TMP/o7.txt" 2>&1
+
+t "태어난 편의 그림이 집에 온다"  "$(cat "$MAIN/output/drafts/새편/scenes/cut0.png" 2>/dev/null)" "^새그림$"
+t "음성도 온다"                  "$(cat "$MAIN/output/drafts/새편/voice/v-0-0.mp3" 2>/dev/null)"  "^새음성$"
+t "클립도 온다"                  "$(cat "$MAIN/output/drafts/새편/clips/cut0.mp4" 2>/dev/null)"   "^새클립$"
+t "frames 는 안 온다"            "$([ -e "$MAIN/output/drafts/새편/frames/f-0.png" ] && echo 있음 || echo 없음)" "^없음$"
+t "storyboard 없는 폴더는 안 온다" "$([ -e "$MAIN/output/drafts/편아님/scenes/cut0.png" ] && echo 있음 || echo 없음)" "^없음$"
+t "여기서 태어났다고 말한다"      "$(grep -c '하나도 없던' "$TMP/o7.txt")"                         "^1$"
+# 🔴 앞 단계(⑥·⑦)가 일부러 main 을 더럽혀 둔 상태다 — 「전부 깨끗한가」가 아니라
+#    **보낸 것이 status 에 안 뜨는가**를 본다. 뜨면 다음 세션의 branch-finish 가 막힌다.
+t "보낸 것이 status 에 안 뜬다"   "$(git -C "$MAIN" status --porcelain -- output/drafts/새편 | wc -l | tr -d ' ')" "^0$"
+t "심볼릭 링크가 아니다"          "$([ -L "$MAIN/output/drafts/새편/scenes/cut0.png" ] && echo 링크 || echo 복제)" "^복제$"
+
+# 🔴 완성본(`reel.mp4`)은 편 폴더 **루트**에 있다 — 제일 비싼데 초판에서 빠져 있었다
+t "완성본이 집에 온다"           "$(cat "$MAIN/output/drafts/새편/reel.mp4" 2>/dev/null)"        "^새완성본$"
+
+# ── ⑧-b 굽는 중일 수 있는 파일은 안 가져간다 (반쯤 쓰인 유일본이 앉으면 못 고친다) ──
+echo 굽는중 > "$WT5/output/drafts/새편/scenes/cut9.png"      # 방금 쓴 것 = 60초 안
+lt_return_artifacts "$WT5" >"$TMP/o7b.txt" 2>&1
+t "막 쓰인 파일은 안 간다"        "$([ -e "$MAIN/output/drafts/새편/scenes/cut9.png" ] && echo 있음 || echo 없음)" "^없음$"
+t "건너뛴 이유를 말한다"          "$(grep -c '굽는 중일 수 있습니다' "$TMP/o7b.txt")"               "^1$"
+touch -t 202609010000 "$WT5/output/drafts/새편/scenes/cut9.png"
+lt_return_artifacts "$WT5" >/dev/null 2>&1
+t "다 구워지면 다음 번에 온다"     "$(cat "$MAIN/output/drafts/새편/scenes/cut9.png" 2>/dev/null)"  "^굽는중$"
+
+# ── ⑨ 이미 있는 마스터는 안 덮는다 ─────────────────────────────────────
+echo "▶ 본 체크아웃에 이미 있는 파일"
+echo 워크트리판 > "$WT5/output/drafts/한글편/voice/v-0-0.mp3"
+lt_return_artifacts "$WT5" >"$TMP/o8.txt" 2>&1
+t "본 체크아웃 마스터가 안 바뀐다" "$(cat "$MAIN/output/drafts/한글편/voice/v-0-0.mp3")"          "^음성0$"
+
+# ── ⑩ 비어 있지 않은데 원본이 갈렸으면 안 섞는다 ────────────────────────
+# 🔴 반쯤 이 판, 반쯤 저 판인 폴더가 제일 나쁘다. 비어 있으면(위 ⑧) 갈렸어도 보낸다 —
+#    0개는 «다시 못 굽는다»이고, 불일치는 검사기가 잡는다.
+echo "▶ 원장이 갈린 편에 새 파일이 하나 더 있을 때"
+cd "$MAIN"
+echo '{"lines":[{"id":"바뀜"}]}' > output/drafts/한글편/voice/.lines.json    # 안 커밋 = 갈림
+echo 섞이면안됨 > "$WT5/output/drafts/한글편/voice/v-9-9.mp3"
+lt_return_artifacts "$WT5" >"$TMP/o9.txt" 2>&1
+t "갈린 폴더엔 안 섞는다"        "$([ -e "$MAIN/output/drafts/한글편/voice/v-9-9.mp3" ] && echo 있음 || echo 없음)" "^없음$"
+t "갈렸다고 말한다"              "$(grep -c '안 섞었습니다' "$TMP/o9.txt")"                        "^1$"
+git -C "$MAIN" checkout -- output/drafts/한글편/voice/.lines.json
+
+# ── ⑩-b 편 **루트**가 갈리면 완성본도 안 섞는다 ─────────────────────────
+# 🔴 루트는 판정 단위가 «편» 그 자체다. `$ep/.` 로 대조하면 드리프트 목록에 없는 문자열이라
+#    **판정을 아예 안 타고 조용히 통과한다** — 초판이 그랬다.
+echo "▶ 편 루트가 갈렸을 때 (완성본이 이미 있는 편)"
+cd "$MAIN"
+echo '{"lines":[{"id":"0-0"}]}' > output/drafts/한글편/voice/.lines.json    # ⑩ 을 되돌린다
+echo 본체크아웃완성본 > "$MAIN/output/drafts/한글편/reel.mp4"
+echo '{"meta":{"title":"바뀐//제목"}}' > output/drafts/한글편/storyboard.json   # 안 커밋 = 루트 갈림
+echo 워크트리완성본 > "$WT5/output/drafts/한글편/reel.mp4"
+lt_return_artifacts "$WT5" >"$TMP/o9b.txt" 2>&1
+t "갈린 루트의 완성본은 안 덮는다" "$(cat "$MAIN/output/drafts/한글편/reel.mp4")"                 "^본체크아웃완성본$"
+t "루트도 갈렸다고 말한다"        "$(grep -c '안 섞었습니다' "$TMP/o9b.txt")"                      "^1$"
+git -C "$MAIN" checkout -- output/drafts/한글편/storyboard.json
+
+# ── ⑪ return-artifacts.sh 도 같은 걸 한다 (부르는 길이 둘이다) ──────────
+echo "▶ return-artifacts.sh 로도 부른다"
+echo 두번째그림 > "$WT5/output/drafts/새편/scenes/cut1.png"
+touch -t 202609010000 "$WT5/output/drafts/새편/scenes/cut1.png"
+( cd "$WT5" && ./scripts/return-artifacts.sh ) >"$TMP/o10.txt" 2>&1; RC10=$?
+t "스크립트가 성공한다"          "$RC10"                                                          "^0$"
+t "스크립트로도 온다"            "$(cat "$MAIN/output/drafts/새편/scenes/cut1.png" 2>/dev/null)"  "^두번째그림$"
+
+# ── ⑫ 🔴 두 목록이 같은가 — worktree-gc ④ 와 LT_WT_RETURN ────────────────
+# 한쪽만 늘리면 ⓐ gc 만 늘면 영영 못 지우는 워크트리가 생기고 ⓑ 여기만 늘면 안 보낸 채
+# 지운다. 겉으로는 둘 다 «통과»라 안 터진다 — 그래서 기계가 본다.
+# 🔴 루트(`*/reel.mp4`)도 센다 — 하위 폴더가 아니라 편 폴더 바로 밑이라 형태가 다르다.
+GCPAT="$( { grep -oE "'\*/(scenes|clips|voice)/\*\.[a-z0-9]+'" "$ROOT/scripts/worktree-gc.sh" \
+             | tr -d "'" | sed -E 's|^\*/||; s|/|:|'
+           grep -oE "'\*/reel\.mp4'" "$ROOT/scripts/worktree-gc.sh" \
+             | tr -d "'" | sed -E 's|^\*/|.:|'
+         } | sort -u)"
+RETPAT="$(printf '%s\n' "$LT_WT_RETURN" | awk -F: 'NF>=2 && $1!="" {print $1":"$2}' | sort -u)"
+t "gc ④ 와 LT_WT_RETURN 이 같다" "$([ "$GCPAT" = "$RETPAT" ] && echo 같음 || printf 'gc=[%s] ret=[%s]' "$GCPAT" "$RETPAT")" "^같음$"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
