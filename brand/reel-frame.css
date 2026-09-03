@@ -237,6 +237,11 @@
      클릭 저장으로 결정). 한 줄에 들어가는 폭이 ≈14.5 → ≈11.3 으로 줄었다 — 긴 문장은
      SUBSTANCE D7 «끊어 이어라»로 푼다(자막은 계속 1줄, 문장이 여러 프레임에 흐른다).
      픽셀 게이트 상수(check-render.py CAP_H1·CAP_H_MAX)를 같이 갱신했다. */
+  /* 🔴 **줄바꿈은 여기서 안 정한다** — `reel-frame.html` 의 `brCap()` 이 `<br>` 를
+     직접 박는다(2026-09-03 · 「자막 줄바꿈을 브라우저에서 뺏어온다»). CSS 로
+     `text-wrap:balance` 를 더하면 **한 결정에 기계가 둘**이 되고, 그건 이 레포가
+     제일 크게 데인 모양이다. 여기는 `word-break:keep-all` 로 «어절 안에서 자르지
+     않는다»까지만 지킨다 — 어디서 자르나는 `brCap` 이 혼자 정한다. */
   font-family:var(--font-display);font-size:7.4cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
   paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);

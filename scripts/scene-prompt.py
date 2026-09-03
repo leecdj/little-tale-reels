@@ -364,7 +364,10 @@ SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
 # 프롬프트 본문이 영어라 배우도 영어로 부른다. 시트 서명과 같은 사람을 가리켜야 한다.
 # 🔴 시트콤 신규 배우(ADR-0037): 토리·오냐(할머니). 시트의 서명 머리글과 같은 낱말이어야 한다.
 EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER",
-      "토리": "Tori", "오냐": "Grandma Onya"}
+      "토리": "Tori", "오냐": "Grandma Onya",
+      # 🔴 형제 편의 동생 — 편 단위 배역이지만 낱말이 일반명사라 여기 둔다
+      #    (ADR-0230). 시트가 생기면 `CHILD_NAMES` 로 올린다.
+      "동생": "her LITTLE BROTHER"}
 
 
 def signatures():
@@ -697,6 +700,10 @@ DEPTH_BLOCK_PROP = (
 
 
 CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "오냐", "선생님")
+# 🔴 **등록 캐스트 중 «아이»** (2026-09-03 · ADR-0230). 표가 정본이다
+#    (`brand/assets/character/README.md` — 밀리 6세 · 토리 7세). 나머지는 어른이다.
+#    편에만 나오는 아이(형제 편의 동생 등)는 `meta.kidCast` 로 선언한다.
+CHILD_NAMES = ("밀리", "토리")
 
 
 def faces_of(d, cut):
@@ -1057,7 +1064,17 @@ def build(folder, only=None):
         #    끝에 잘린 채). 두 자리가 **같은 명단**(`cast_here`)을 봐야 한다.
         _derived = vd.faces(vmap, d, c) or {}
         _here = cast_here(c, list(_derived))
-        _adults = [w for w in _here if w != "밀리"]
+        # 🔴 **«밀리가 아니면 어른»이 아니다** (2026-09-03 · ADR-0230). 이 줄은 오래
+        #    「아이는 밀리 하나」를 전제했는데, 등록 캐스트에 이미 **토리**(7세)가 있고
+        #    형제 편에는 **동생**이 선다. 그러면 세 살짜리가 «어른»으로 분류돼 FRAME 이
+        #    「어른은 화면 끝 앞쪽 조각으로 넣어라」를 지시한다 — 아이를 잘린 어깨로 그리게
+        #    시키는 셈이다. 실측: 2026-09-02-동생한테양보해 컷1·4 가 `check-prompts` P8 에
+        #    걸려 굽기 전에 잡혔다(그 게이트가 없었으면 그림 두 장을 버렸다).
+        #    🔴 등록 캐스트의 아이는 표(`brand/assets/character/README.md`)가 정하고,
+        #    편에만 나오는 아이는 `meta.kidCast` 로 선언한다(`meta.propCast` 와 같은 결).
+        _kids = set(CHILD_NAMES) | {str(x).strip()
+                                    for x in ((d.get("meta") or {}).get("kidCast") or [])}
+        _adults = [w for w in _here if w not in _kids]
         # 🔴 **«있다»와 «얼굴이 보인다»를 여기서 가른다** (2026-08-31 · ADR-0149 · 위 `face_here`).
         #    명단(`_here`)은 그대로 두고 얼굴만 뗀다 — 벽 저쪽 다리·앞쪽 어깨는 그림의 요점이라
         #    사람은 남아야 하고, 그 얼굴만 프롬프트에서 사라져야 한다.
@@ -1068,10 +1085,16 @@ def build(folder, only=None):
         #    아래 셋(표정표 거르기 · FACE_OFF · 어른 꼬리)이 같이 꺼진다. 갈리면 그게 병이다.
         _hidden = [w for w in _here if w not in _seen] if _seen else []
         if _frame_subject == "child" and not _adults:
+            # 🔴 아이만 있는 컷 — **이름을 세어서** 박는다 (ADR-0230). 예전엔 「밀리가
+            #    유일한 사람」으로 하드코딩돼 있어서, 아이 둘인 컷에 쓰면 프롬프트가 제
+            #    장면과 싸웠다(동생을 그리라면서 「밀리 말고 아무도 없다」고 한다).
+            _kid_en = " and ".join(EN.get(w, w) for w in _here) or "MILLI"
+            _one = len(_here) <= 1
             frame += (
-                "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
-                "child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the "
-                "foreground, not at the edge, not blurred in the back. Every hand we see is HERS.")
+                "\n· \U0001F534 THE ONLY PEOPLE IN THIS PICTURE ARE %s — and NOBODY ELSE. "
+                "No adult: no hand, arm, shoulder, knee or lap belonging to a grown-up, not in "
+                "the foreground, not at the edge, not blurred in the back.%s"
+                % (_kid_en, " Every hand we see is HERS." if _one else ""))
         elif _frame_subject == "child":
             # 밀리가 주인공 — FRAME 기본값(밀리 기준)을 그대로 쓰고, 어른은 앞쪽 조각으로 넣는다
             frame += (
