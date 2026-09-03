@@ -157,6 +157,11 @@ def best_offset(curve, length, clip_len):
         if best is None or key > best[0]:
             best = (key, off, run, hrun)
         off += SLIDE
+    # 🔴 클립이 컷보다 짧으면 **밀 자리가 없어** 후보가 하나도 안 쌓인다 (2026-09-03).
+    #    예전엔 `bad` 가 잘 안 서서 여기까지 안 왔는데, 창을 꼬리로 고치자(ADR-0253)
+    #    바로 터졌다 — 부르는 쪽이 셋으로 풀어 받으므로 `None` 을 돌려주면 안 된다.
+    if best is None:
+        return 0.0, 99.0, 99.0
     return best[1], best[2], best[3]
 
 
@@ -247,15 +252,18 @@ def main():
         #    해도 화면은 1픽셀도 안 변한다. 헛말을 하는 게이트는 사람이 게이트를 안 믿게 만든다.
         #    창은 언제나 클립의 **꼬리**이므로 0원으로 옮길 자리가 없다. 남는 길은 셋뿐이다.
         bo, br, bh = best_offset(curve, sec, clip_len)
-        if br < MAX_RUN and bh < HEAD_RUN:
-            fails.append(
-                f"컷{n} 이 정지 구간에 앉아 있다 — {run:.1f}초 멈춘다"
-                f"{f' (머리 {hrun:.1f}초)' if hrun >= HEAD_RUN else ''}. "
-                f"창은 클립 **꼬리**({cf:.2f}~{min(cf+sec, clip_len):.2f}초)라 0원으로 옮길 자리가 없다 — "
-                f"길은 셋이다: ⓐ대사를 줄여 컷을 짧게(꼬리가 짧아진다) "
-                f"ⓑ클립을 다시 굽는다(유료) ⓒ`cuts[].freezeOk` 에 **이유를 적고** 그대로 쓴다. "
-                f"참고: 클립 안에서 제일 안 멈추는 자리는 {bo:.2f}초({br:.1f}초)인데 "
-                f"**합성기는 거기를 못 쓴다**")
+        # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
+        #    「유료이므로 사람이 결정합니다」라고 해 놓고 정작 **결정을 적을 자리가 없으면**,
+        #    사람이 「안 굽는다」로 정해도 게이트는 계속 붉고 붉은 게이트를 안고 배포하는
+        #    습관이 생긴다(A6).
+        #    🔴 **이 판정을 맨 앞으로 올렸다** (2026-09-03 · ADR-0253). 예전엔 「창을 밀면
+        #    낫는다」 갈래가 앞에 있어서, 밀어서 나을 수 있는 컷은 사람이 수용해도
+        #    **freezeOk 에 닿지도 못하고 계속 반려**됐다. 그런데 합성기는 창을 못 미므로
+        #    그 갈래의 전제 자체가 없어졌다 — 사람의 결정이 먼저다.
+        #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
+        if isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10:
+            warns.append(f"컷{n} 정지 {run:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()}")
+            continue
         # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
         #    바로 위 문구가 「유료이므로 사람이 결정합니다」인데, 정작 **결정을 적을 자리가
         #    없었다.** 그래서 사람이 「안 굽는다」로 정해도 게이트는 계속 붉고, 붉은 게이트를
@@ -264,12 +272,9 @@ def main():
         #    👉 `cuts[].freezeOk` 에 **이유를 적으면** 통과시키되 **화면에 그 이유를 같이 찍는다**
         #       (`meta.overLength`·`cuts[].still` 과 같은 관용구 — 면제는 조용하지 않다).
         #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
-        elif isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10:
-            warns.append(f"컷{n} 정지 {br:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()} "
-                         f"(가장 좋은 창 clipFrom {bo:.2f} 기준)")
         else:
-            fails.append(f"컷{n} 은 **어느 창으로도** 안 된다 — 가장 좋은 창"
-                         f"(clipFrom {bo:.2f})도 {br:.1f}초 멈춘다"
+            fails.append(f"컷{n} 은 **어느 창으로도** 안 된다 — 제일 나은 자리"
+                         f"({bo:.2f}초)도 {br:.1f}초 멈춘다"
                          f"{f' (머리 {bh:.1f}초)' if bh >= HEAD_RUN else ''}. 컷 자리가 {sec:.2f}초인데 "
                          f"이 클립의 살아 있는 구간이 그보다 짧다. 클립을 다시 굽거나"
                          f"(7.5크레딧 $X) 대사를 나눠 컷을 짧게 하세요 — 유료이므로 "
