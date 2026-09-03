@@ -287,7 +287,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        *    1.15)은 승인 화면이 실물보다 크게 그렸다. ADR-0228 이 고친 것과 같은 병이
        *    같은 블록에 하나 더 남아 있었다. */
       + (m.coverLeadScale  === undefined ? "" : `--cover-lead-scale:${parseFloat(m.coverLeadScale)};`)
-      + (m.coverLeadInk    === undefined ? "" : `--cover-lead-ink:${String(m.coverLeadInk)};`);
+      + (m.coverLeadInk    === undefined ? "" : `--cover-lead-ink:${String(m.coverLeadInk)};`)
+      /* 🔴 사진 밝기(전면 스크림)도 넘긴다 (2026-09-03 · ADR-0261). 기본 .18 은 CSS 가
+       *    지므로 «안 적은 편»은 맞았고, `coverScrim` 을 적은 편만 미리보기가 딴 밝기로
+       *    그렸다 — 위 두 줄과 같은 이유다. */
+      + (m.coverScrim      === undefined ? "" : `--cover-scrim:rgba(23,19,31,${parseFloat(m.coverScrim)});`);
     h+=`<div class="cut"><div class="bar"><span class="no">V</span>
       <span class="kind c">🖼 커버</span>
       <span class="kind m">프로필 그리드 = 계정의 얼굴</span>
