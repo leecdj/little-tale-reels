@@ -39,5 +39,10 @@
       "repeat": 1
     }
   ],
-  "chosen": null
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "채굴 후보가 주제와 안 맞았다 — 후보 1개뿐이고 방향이 반대였다. 사용자 확정",
+    "line": "부모님들은 아이 가방이나 서랍 열어볼 때, 먼저 물어보세요?"
+  }
 }

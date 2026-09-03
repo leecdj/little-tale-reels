@@ -88,5 +88,10 @@
       "repeat": 1
     }
   ],
-  "chosen": null
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "채굴 상위가 전부 스마트폰·한글 시점 질문이라 주제와 무관했다. 사용자 확정",
+    "line": "부모님들은 아이가 혼자 해보려고 낑낑댈 때, 언제 손을 대세요?"
+  }
 }
