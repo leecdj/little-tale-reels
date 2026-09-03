@@ -58,6 +58,10 @@ def compile_slides(d, edtech):
                         #    `s.badge` 를 직접 준 편만 예외로 켤 수 있다(기본은 없음).
                         **({"badge": s["badge"]} if s.get("badge") else {}),
                         **({"notes": s["notes"]} if s.get("notes") else {}),
+                        # 🔴 svg 는 raw 로 심는다 — fmt()/esc() 를 태우면 마크업이 글자로
+                        #    찍힌다(build-note-slides.py 머리말과 같은 규율). 사람이 손으로
+                        #    안 적는다 — 값을 지어내지 않는 «장식용 삽화»만 여기 온다.
+                        **({"schoolart": s["schoolart"]} if s.get("schoolart") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {}),
                         "byline": d.get("byline", "")})
         elif t == "beats":

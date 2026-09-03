@@ -15,6 +15,7 @@
         "tilt": "r"
       }
     ],
+    "schoolart": "<svg viewBox=\"0 0 300 260\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Gowun Dodum, sans-serif\">  <!-- 지붕 -->  <path d=\"M20 110 L150 30 L280 110\" fill=\"none\" stroke=\"#3B332B\" stroke-width=\"7\"        stroke-linecap=\"round\" stroke-linejoin=\"round\"/>  <!-- 본체 -->  <rect x=\"42\" y=\"108\" width=\"216\" height=\"128\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#5F5349\" stroke-width=\"6\"/>  <!-- 문 -->  <rect x=\"128\" y=\"176\" width=\"44\" height=\"60\" rx=\"4\" fill=\"#EC7051\"/>  <!-- 창 넷 -->  <rect x=\"66\"  y=\"140\" width=\"38\" height=\"38\" rx=\"4\" fill=\"none\" stroke=\"#5F5349\" stroke-width=\"5\"/>  <rect x=\"196\" y=\"140\" width=\"38\" height=\"38\" rx=\"4\" fill=\"none\" stroke=\"#5F5349\" stroke-width=\"5\"/>  <line x1=\"85\"  y1=\"140\" x2=\"85\"  y2=\"178\" stroke=\"#5F5349\" stroke-width=\"4\"/>  <line x1=\"66\"  y1=\"159\" x2=\"104\" y2=\"159\" stroke=\"#5F5349\" stroke-width=\"4\"/>  <line x1=\"215\" y1=\"140\" x2=\"215\" y2=\"178\" stroke=\"#5F5349\" stroke-width=\"4\"/>  <line x1=\"196\" y1=\"159\" x2=\"234\" y2=\"159\" stroke=\"#5F5349\" stroke-width=\"4\"/>  <!-- 깃발 -->  <line x1=\"150\" y1=\"30\" x2=\"150\" y2=\"4\" stroke=\"#5F5349\" stroke-width=\"4\" stroke-linecap=\"round\"/>  <path d=\"M150 6 L182 14 L150 22 Z\" fill=\"#EC7051\"/>  <!-- 바닥 괘선 -->  <line x1=\"10\" y1=\"238\" x2=\"290\" y2=\"238\" stroke=\"#DDD6CE\" stroke-width=\"3\"/></svg>",
     "byline": "작가 주은 · 전 AI 컨설턴트"
   },
   {

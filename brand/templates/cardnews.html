@@ -1007,8 +1007,12 @@
     50%      { transform: translateY(0) rotate(0deg); }
     75%      { transform: translateY(-6px) rotate(3deg); }
   }
-  .slide.brief-cover .brief-guide { width: 300px; right: 40px; bottom: 210px; }
-  .slide.bridge .brief-guide,
+  /* 🔴 표지 — 밀리를 왼쪽에 두고 제목을 가리키게 (2026-09-04 사용자 지시).
+   *    milli-point-cut.png 는 원래 자기 오른쪽을 가리키는 포즈라 왼쪽에 두면
+   *    자연히 제목 쪽을 가리킨다 — 좌우 반전이 필요 없다. */
+  .slide.brief-cover .brief-guide { width: 240px; left: 46px; bottom: 250px; }
+  .slide.brief-cover .schoolart { position: absolute; width: 230px; right: 60px; bottom: 200px; }
+  .slide.alarm .brief-guide, .slide.bridge .brief-guide,
   .slide.today .brief-guide { width: 180px; right: 46px; top: 210px; }
   .slide.brief-cta .brief-guide { width: 220px; right: 44px; bottom: 190px; }
 
@@ -1028,8 +1032,16 @@
   .slide.beats { justify-content: flex-start; }
   .slide.alarm .runhead, .slide.bridge .runhead, .slide.today .runhead,
   .slide.tool .runhead, .slide.brief-cta .runhead, .slide.beats .runhead { flex: 0 0 auto; }
+  /* 🔴 «center» 였다가 (2026-09-04 사용자 지적 「스페이싱 다시하자」·「너무 가까워서
+   *    복잡해보여」로 바꿨다). body 가 헤더 아래 남는 높이 전체(약 1150px)를 기준으로
+   *    가운데 정렬되니, 짧은 내용 위아래로 빈 공간이 반씩 갈라져 «휑함»과 «빽빽함»이
+   *    번갈아 보였다 — 사실은 같은 병이었다(어디를 보든 내용 상대 위치가 늘 화면 중앙
+   *    한 점이라, 문장이 길면 위아래 여유가 없어 붙어 보이고 짧으면 뜬다).
+   *    시작을 헤더 바로 아래로 고정하면 빈 공간이 **항상 아래 한 곳**에만 남는다 —
+   *    `paper`·`beats` 가 이미 쓰는 리듬과 같다. */
   .slide.alarm .body, .slide.bridge .body, .slide.today .body, .slide.tool .body,
-  .slide.beats .body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .slide.beats .body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start;
+                       padding-top: 18px; }
 
   .slide.brief-cover { justify-content: space-between; }
   .slide.brief-cover .headline { font-size: 82px; font-weight: 800; line-height: 1.5;
@@ -1797,6 +1809,7 @@ function slideHTML(s, i, total) {
         ${s.byline ? `<span class="byline">${fmt(s.byline)}</span>` : ""}
         <span class="mark">Little Tale</span>
       </div>
+      ${s.schoolart ? `<div class="schoolart">${s.schoolart}</div>` : ""}
       ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-point-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "brief-cta") {
     inner = `<div class="runhead"><span>${fmt(s.runhead || "Little Tale · AI 시대 교육")}</span>
@@ -1825,7 +1838,7 @@ function slideHTML(s, i, total) {
         <div class="title">${fmt(s.title)}</div>
         ${leads}
       </div>
-      ${s.type === "bridge" && s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-think-cut.png")}" alt=""></div>` : ""}`;
+      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-think-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "beats") {
     /* 🔴 표 형식 (2026-09-04 · 사용자 지적 「cross out된거 뭐가 68시간인지 잘안보여」
      *   「이거 자체를 테이블 형식으로 전후 확실하게 보이도록하자」로 다시 짰다).
@@ -2115,6 +2128,13 @@ function slideHTML(s, i, total) {
       ${s.proof ? `<div class="proof">${fmt(s.proof)}</div>` : ""}`;
   }
   inner += `<div class="pageno">${i + 1} / ${total}</div>`;
+  // 🔴 다음 장 화살표 — 만들어만 두고 한 번도 안 붙였다(2026-09-04 실측). `bg==="paper"`
+  //    로 브리프 트랙만 가른다(부모노트는 "cream" — 같은 값을 쓰지 않는다). 마지막 장(CTA)
+  //    은 다음이 없으니 안 붙인다. 세로 가운데(top:50%) 라 alarm·bridge·today 의
+  //    하단 빈 공간에 자연히 앵커가 하나 생긴다 — 스와이프 유도이자 공백 처방이다.
+  if (s.bg === "paper" && i < total - 1 && s.type !== "brief-cover") {
+    inner += `<div class="nextarrow">→</div>`;
+  }
   return { cls, inner };
 }
 
