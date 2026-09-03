@@ -248,6 +248,28 @@ def check(path, facts, edtech, today):
         if sl.get("media") not in (None, "still", "video"):
             F(f"E10 {i+1}장 `media` 가 {sl['media']!r} — «still» 또는 «video»")
 
+    # ── E14. 근거 실물은 권리를 달고 온다 ── (2026-09-03 · ADR-0255)
+    # 🔴 여기가 이 트랙에서 «남의 것»을 화면에 올리는 유일한 자리다. 뉴스 화면 캡처 한 장이면
+    #    저작권 문제가 되고, 그건 되돌릴 수 없다(P8 — 대외 노출물은 되돌리기 비용이 다르다).
+    #    그래서 `rights` 를 «적었나»로 강제한다 — 무엇을 적을지는 사람이 판단하고,
+    #    판단한 흔적이 없으면 못 나간다. 넣어도 되는 것 목록은
+    #    `brand/assets/evidence/README.md`.
+    for i, sl in enumerate(slides):
+        ev = sl.get("evidence")
+        if not ev:
+            continue
+        if not (ev.get("img") or "").strip():
+            F(f"E14 {i+1}장 evidence 에 img 가 없다")
+        if not (ev.get("rights") or "").strip():
+            F(f"E14 {i+1}장 evidence 에 rights 가 없다 — 원문 실물은 «권리를 확인했다»는 "
+              f"기록 없이 못 나간다 (brand/assets/evidence/README.md)")
+        if not (ev.get("cap") or "").strip():
+            W(f"🔺 E14 {i+1}장 evidence 에 cap(출처 표기)이 없다 — 공공누리 제1유형도 "
+              f"출처 표시가 조건이다")
+        if not sl.get("fact"):
+            F(f"E14 {i+1}장은 원문 실물이 있는데 fact 가 없다 — 실물은 «어느 주장의» "
+              f"근거인지가 붙어야 근거다")
+
     # ── E11. 어투와 절대룰 ── (2026-09-03 · ADR-0001·0255)
     for i, sl in enumerate(slides):
         for key, txt in visible_texts(sl):

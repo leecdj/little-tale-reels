@@ -164,6 +164,20 @@ mk 2026-09-01-첫편 'd["slides"][0]["hook_type"]="N"' "$SOLO" >/dev/null
 B="$(mk 2026-09-06-둘째 'pass' "$SOLO")"
 tn "앞선 편이 하나면 안 막는다 (E12)" "$(run "$B")" "3연속"
 
+# ── 🔴 E14 근거 실물 — 남의 것을 화면에 올리는 유일한 자리 ─────────────────
+B="$(mk g1 'd["slides"][2]["evidence"]={"img":"/assets/evidence/a.png","cap":"교육부 보도자료 1쪽","rights":"공공누리 제1유형"}')"
+rc "권리를 적은 실물은 통과 (E14)" "$(run "$B" >/dev/null; echo $?)" 0
+B="$(mk g2 'd["slides"][2]["evidence"]={"img":"/assets/evidence/a.png","cap":"교육부 보도자료 1쪽"}')"
+OUT="$(run "$B")"; rc "rights 가 없으면 실패 (E14)" "$?" 1
+t "어디를 읽어야 하는지 준다 (E14)" "$OUT" "brand/assets/evidence/README.md"
+B="$(mk g3 'd["slides"][2]["evidence"]={"cap":"x","rights":"공공누리"}')"
+t "img 가 없으면 실패 (E14)" "$(run "$B")" "E14 3장 evidence 에 img 가 없다"
+B="$(mk g4 'd["slides"][1]["evidence"]={"img":"/a.png","cap":"x","rights":"공공누리"}')"
+t "fact 없는 장의 실물은 실패 (E14)" "$(run "$B")" "어느 주장의"
+B="$(mk g5 'd["slides"][2]["evidence"]={"img":"/a.png","rights":"공공누리"}')"
+OUT="$(run "$B")"; rc "cap 이 없으면 경고지 실패가 아니다 (E14)" "$?" 0
+t "출처 표시가 조건이라고 말한다 (E14)" "$OUT" "출처 표시가 조건"
+
 # ── E13 영상 칸 ────────────────────────────────────────────────────────────
 B="$(mk e1 'd["slides"][4]={"t":"tool","name":"어떤 앱","edtech":"T-0001","media":"video"}')"
 rc "8장 + 영상은 통과 (E13)" "$(run "$B" >/dev/null; echo $?)" 0

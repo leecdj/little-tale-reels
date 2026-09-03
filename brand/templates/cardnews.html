@@ -1018,6 +1018,23 @@
   .slide.tool .src { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--rule);
                      font-size: 23px; color: var(--ink-500); line-height: 1.45; }
 
+  /* ── 근거 실물 (원문 발췌) — 2026-09-03 신설 · ADR-0255 ────────────────────
+   * 🔴 «다시 그린 도표»(.fig)와 다른 물건이다. fig 는 우리가 값만 옮겨 그린 것이고,
+   *    여기는 **원본 문서의 그 문장 자체**다. 그래서 권리가 정리된 것만 올라간다
+   *    (`check-brief.py` E14 · `brand/assets/evidence/README.md`).
+   * 🔴 액자를 씌우는 이유: 액자가 없으면 «우리가 만든 그림»으로 읽힌다. 종이 위에
+   *    붙인 스크랩처럼 보여야 «가져온 것»이라는 사실이 그림으로 전달된다. */
+  .slide.paper .ev { margin-top: var(--s3); }
+  .slide.paper .ev__art { border: 2px solid var(--rule-firm); border-radius: 6px;
+                          background: #fff; padding: 20px 22px; overflow: hidden; }
+  .slide.paper .ev__art img { display: block; width: 100%; height: auto; }
+  .slide.paper .ev figcaption { margin-top: 12px; font-size: 20px; line-height: 1.5;
+                                color: var(--ink-500); }
+  .slide.paper .ev__tag { display: inline-block; margin-right: 10px; padding: 3px 12px;
+                          border-radius: 999px; background: var(--accent); color: #fff;
+                          font-family: var(--font-display); font-size: 18px;
+                          vertical-align: 2px; }
+
   /* 🔴 참고문헌의 저자·연도가 **파랑**(.cn) 으로 나가 링크처럼 읽혔다. 인쇄물에서 파란
    *   글자는 «누를 수 있다»는 뜻이라 종이 위에서는 거짓 신호다. 이 판에서만 잉크로 돌린다. */
   .slide.paper .lead b.cn, .slide.paper .limit b.cn,
@@ -1608,6 +1625,10 @@ function slideHTML(s, i, total) {
         <div class="title">${fmt(s.title)}</div>
       </div>
       ${leads ? `<div class="leads">${leads}</div>` : ""}
+      ${s.evidence ? `<figure class="ev">
+        <div class="ev__art"><img src="${esc(s.evidence.img)}" alt=""></div>
+        <figcaption><span class="ev__tag">원문</span>${fmt(s.evidence.cap || "")}</figcaption>
+      </figure>` : ""}
       ${s.fig ? `<figure class="fig">
         <div class="fig__art">${s.fig.svg || ""}</div>
         ${s.fig.cap ? `<figcaption>${s.fig.no ? `<span class="fig__no">${esc(s.fig.no)}</span>` : ""}${fmt(s.fig.cap)}</figcaption>` : ""}

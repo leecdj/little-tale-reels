@@ -32,9 +32,10 @@
       "2026년 교육부 업무계획에 들어간 문장이에요. 모든 학생이 AI를 주도적이고 비판적으로 쓸 수 있게 하겠다는 대목에 붙어 있어요.",
       "AI 중점학교의 초등 AI 수업 시간은 두 배(34시간에서 68시간)로 늘고, 학교 수는 2026년 1,000곳에서 2028년 2,000곳으로 늘어요."
     ],
-    "quote": {
-      "ko": "모든 학생들이 AI를 주도적이고 비판적으로 활용할 수 있도록 질문중심 수업과 서·논술형 평가를 확대하고",
-      "src": "교육부 「2026년 교육부 업무계획」 보도자료 · 2025-12-12 · 1쪽"
+    "evidence": {
+      "img": "/assets/evidence/moe-2026-질문중심.png",
+      "cap": "교육부 「2026년 교육부 업무계획」 보도자료 · 2025-12-12 · 1쪽에서 발췌",
+      "rights": "공공누리 제1유형(출처표시) — 교육부 보도자료 페이지 명시 · 2026-09-03 확인"
     },
     "limit": "이건 계획이에요. 얼마나 지켜질지는 아직 아무도 몰라요."
   },
@@ -53,6 +54,11 @@
       "en": "analytical thinking remains the top core skill for employers, with seven out of 10 companies considering it as essential",
       "ko": "분석적 사고는 여전히 기업이 꼽는 첫째 핵심 역량이고, 10곳 중 7곳이 필수로 봤어요",
       "src": "World Economic Forum 「Future of Jobs Report 2025」 그림 3.3 · 34쪽"
+    },
+    "fig": {
+      "no": "그림 1",
+      "svg": "<svg viewBox=\"0 0 880 310\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Gowun Dodum, sans-serif\"><text x=\"300\" y=\"29.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#3B332B\" font-weight=\"700\">분석적 사고</text><rect x=\"314\" y=\"8\" width=\"463\" height=\"28\" rx=\"4\" fill=\"#EC7051\"/><text x=\"791\" y=\"29.92\" font-size=\"25\" fill=\"#EC7051\" font-weight=\"700\">69%</text><text x=\"300\" y=\"87.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">회복탄력성·유연성</text><rect x=\"314\" y=\"66\" width=\"450\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"778\" y=\"87.92\" font-size=\"25\" fill=\"#8A7F75\">67%</text><text x=\"300\" y=\"145.92000000000002\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">리더십·사회적 영향력</text><rect x=\"314\" y=\"124\" width=\"410\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"738\" y=\"145.92000000000002\" font-size=\"25\" fill=\"#8A7F75\">61%</text><text x=\"300\" y=\"203.92000000000002\" text-anchor=\"end\" font-size=\"25\" fill=\"#3B332B\" font-weight=\"700\">창의적 사고</text><rect x=\"314\" y=\"182\" width=\"383\" height=\"28\" rx=\"4\" fill=\"#EC7051\"/><text x=\"711\" y=\"203.92000000000002\" font-size=\"25\" fill=\"#EC7051\" font-weight=\"700\">57%</text><text x=\"300\" y=\"261.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">동기·자기인식</text><rect x=\"314\" y=\"240\" width=\"349\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"677\" y=\"261.92\" font-size=\"25\" fill=\"#8A7F75\">52%</text><line x1=\"314\" y1=\"282\" x2=\"784\" y2=\"282\" stroke=\"#DDD6CE\" stroke-width=\"2\"/><text x=\"314\" y=\"306\" font-size=\"20\" fill=\"#8A7F75\">0</text><text x=\"784\" y=\"306\" font-size=\"20\" fill=\"#8A7F75\" text-anchor=\"end\">70%</text></svg>",
+      "cap": "기업이 «핵심 역량»으로 꼽은 비율. 값을 받아 다시 그렸어요 — 보고서 도판이 아니에요."
     },
     "limit": "이 조사는 기업이 «중요하다»고 답한 것까지예요. 실제 채용을 센 건 아니에요."
   },

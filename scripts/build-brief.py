@@ -67,7 +67,7 @@ def compile_slides(d, edtech):
                         "runhead": s.get("runhead", RUNHEAD),
                         "no": s.get("no") or f"{i+1:02d}",
                         **{k: s[k] for k in
-                           ("kicker", "title", "lead", "quote", "fig", "limit", "foot")
+                           ("kicker", "title", "lead", "quote", "fig", "evidence", "limit", "foot")
                            if s.get(k)}})
         elif t == "swap":
             # 예전/지금 대조는 `paper` 의 swapbox 를 그대로 쓴다 — 새 판을 안 만든다
