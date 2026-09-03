@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACTS = os.path.join(ROOT, "data/facts-index.json")
 EDTECH = os.path.join(ROOT, "data/edtech.jsonl")
 
-TYPES = {"cover", "alarm", "paper", "swap", "bridge", "today", "tool", "cta"}
+TYPES = {"cover", "alarm", "paper", "swap", "bridge", "today", "tool", "cta", "beats"}
 HOOKS = {"N", "Q", "G"}          # 뉴스형 · 질문형 · 격차형 (설계 §3-2)
 
 MIN_SLIDES, MAX_SLIDES = 8, 10   # 🔴 상한은 취향이 아니다 — 인스타 캐러셀이 10칸이다
@@ -44,6 +44,12 @@ HAPNIDA = re.compile(r"(습니다|합니다|입니다|됩니다|십니다|랍니
 PROMO = re.compile(r"9,?900\s*원|할인|특가|프로모|쿠폰|최저가")
 OURS = re.compile(r"리틀테일|Little\s*Tale")
 FEAR = re.compile(r"늦어요|늦었|뒤처|도태|낙오|큰일|망해|끝장|위험해요|불안해")
+# 🔴 강조는 마크업으로만 한다 — 괄호는 강조가 아니라 소음이다 (사용자 지적 2026-09-03).
+#    `[[코랄]]` · `==형광==` · `__물결__` 셋이 있는데 원고가 «» 를 쓰면 화면엔 회색 괄호만 남는다.
+BRACKET_EM = re.compile(r"«[^»]{1,40}»|<[^<>]{1,40}>")
+LEAD_KEYS = ("lead", "how")
+LEAD_ITEM_MAX = 60      # 항목 한 줄 — 레퍼런스 ③ 실측이 20~40자다
+LEAD_SLIDE_MAX = 150    # 장당 본문 총합
 
 
 def visible_texts(sl):
@@ -57,6 +63,13 @@ def visible_texts(sl):
         for i, v in enumerate(sl.get(k) or []):
             if isinstance(v, str) and v.strip():
                 out.append((f"{k}[{i}]", v))
+    for j, r in enumerate(sl.get("rows") or []):
+        for k in ("tx", "from", "to"):
+            if isinstance(r.get(k), str) and r[k].strip():
+                out.append((f"rows[{j}].{k}", r[k]))
+    for j, n in enumerate(sl.get("notes") or []):
+        if isinstance(n.get("text"), str) and n["text"].strip():
+            out.append((f"notes[{j}]", n["text"]))
     q = sl.get("quote") or {}
     for k in ("ko", "en", "src"):
         if isinstance(q.get(k), str) and q[k].strip():
@@ -269,6 +282,46 @@ def check(path, facts, edtech, today):
         if not sl.get("fact"):
             F(f"E14 {i+1}장은 원문 실물이 있는데 fact 가 없다 — 실물은 «어느 주장의» "
               f"근거인지가 붙어야 근거다")
+
+    # ── E15. 문단을 쓰지 않는다 ── (2026-09-03 · 사용자 지적 «글이 너무 많다»)
+    # 🔴 이 트랙이 안 읽히는 첫째 이유다. 레퍼런스 넷은 장당 «구(句)» 한둘이고
+    #    우리 파일럿은 60~90자 문단이 둘씩이었다. 상한은 취향이 아니라 실측이다.
+    for i, sl in enumerate(slides):
+        total = 0
+        for k in LEAD_KEYS:
+            for j, v in enumerate(sl.get(k) or []):
+                if not isinstance(v, str):
+                    continue
+                n = len(v.strip())
+                total += n
+                if n > LEAD_ITEM_MAX:
+                    F(f"E15 {i+1}장 {k}[{j}] 이 {n}자 — {LEAD_ITEM_MAX}자까지다. "
+                      f"문단을 쓰지 말고 구로 쪼개라: {v[:34]!r}…")
+        if total > LEAD_SLIDE_MAX:
+            F(f"E15 {i+1}장 본문 합계가 {total}자 — {LEAD_SLIDE_MAX}자까지다. "
+              f"한 장이 한 가지만 말하게 줄여라")
+
+    # ── E16. 강조는 마크업으로 한다 ── (2026-09-03 · 사용자 지적 «색이 아니라 <>로 강조»)
+    for i, sl in enumerate(slides):
+        for key, txt in visible_texts(sl):
+            if key.startswith("quote."):     # 인용 원문의 괄호는 원문 것이다
+                continue
+            m = BRACKET_EM.search(txt)
+            if m:
+                F(f"E16 {i+1}장 {key} 이 괄호로 강조했다 «{m.group(0)}» — "
+                  f"[[코랄]] · ==형광== · __물결__ 셋 중 하나를 쓴다")
+
+    # ── E17. 편에 시각 요소가 있어야 한다 ── (2026-09-03 · docs/BRIEF-REFS.md)
+    # 🔴 레퍼런스 넷의 공통은 «그림이 정보를 나르고 글자는 라벨»이다. 우리 파일럿은
+    #    글자가 본체고 그림이 0이었다 — 색·서체를 바꿔도 그건 안 고쳐진다.
+    visual = sum(1 for sl in slides if sl.get("fig") or sl.get("evidence")
+                 or sl.get("t") in ("beats", "tool"))
+    if visual == 0:
+        F("E17 이 편에 시각 요소가 하나도 없다 — 근거 장의 fig(다시 그린 도표)나 "
+          "evidence(원문 실물), 또는 beats(아이콘 목록) 장이 최소 하나 있어야 한다")
+    if kinds[0] == "cover" and not slides[0].get("notes"):
+        W("🔺 E17 표지에 손글씨 주석(notes)이 없다 — 제목은 «무엇인가»를 말하고 "
+          "주석이 «저기 뭔데?»를 만든다. 후킹 장치가 비었다")
 
     # ── E11. 어투와 절대룰 ── (2026-09-03 · ADR-0001·0255)
     for i, sl in enumerate(slides):

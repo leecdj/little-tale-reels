@@ -62,6 +62,9 @@ FIELDS = {
     "bridge":      ["kicker", "title", "lead"],
     "today":       ["kicker", "line", "how"],
     "tool":        ["name", "lead"],
+    # beats: 아이콘 목록. rows 는 {ic,tx} 또는 취소선 대조 {ic,from,to} 다 —
+    # field_lines 의 dict-in-list 갈래가 tx 를 뽑는다. 대조 줄은 아래 KEYS 확장이 받는다.
+    "beats":       ["kicker", "title", "rows", "foot"],
     "brief-cta":   [],
     "cta":       [],
 }
@@ -138,7 +141,7 @@ def field_lines(value):
                 #    `text` 가 없어서 위 분기가 **아무것도 안 내보내고 조용히 넘어갔고**,
                 #    그러면 장이 통째로 비어 「뽑힌 원고가 없어요」로 죽는다. 심판이 읽어야
                 #    하는 건 이름·규칙·대사 줄 전부다.
-                for key in ("name", "rule"):
+                for key in ("name", "rule", "tx", "from", "to"):
                     v = clean(item.get(key, ""))
                     if v:
                         out.append(v)

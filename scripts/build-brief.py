@@ -56,7 +56,14 @@ def compile_slides(d, edtech):
                         # 🔴 배지의 숫자는 손으로 안 적는다 — 실제로 쓴 근거를 센다.
                         #    적어 두면 근거를 하나 빼도 배지가 안 바뀌어 «조용히» 거짓이 된다.
                         "badge": s.get("badge") or f"근거 {len(used_facts)}편",
+                        **({"notes": s["notes"]} if s.get("notes") else {}),
                         "byline": d.get("byline", "")})
+        elif t == "beats":
+            out.append({**base, "type": "beats", "pg": pg,
+                        "runhead": s.get("runhead", runhead),
+                        **({"kicker": s["kicker"]} if s.get("kicker") else {}),
+                        "title": s["title"], "rows": s.get("rows") or [],
+                        **({"foot": s["foot"]} if s.get("foot") else {})})
         elif t in ("alarm", "bridge"):
             out.append({**base, "type": t, "pg": pg,
                         "runhead": s.get("runhead", runhead),
