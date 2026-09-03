@@ -6,7 +6,8 @@
 >
 > **여기가 안 다루는 것** — 링크만 건다: 소재 편성 [`BRIEF-TOPICS.md`](BRIEF-TOPICS.md) ·
 > 근거 원장 [`EXTERNAL-FACTS.md`](EXTERNAL-FACTS.md) · 권리 [`../brand/assets/evidence/README.md`](../brand/assets/evidence/README.md) ·
-> 캡션 [`CAPTION-COMMENT.md`](CAPTION-COMMENT.md) · 브랜드 정의 [`POSITIONING.md`](POSITIONING.md).
+> 캡션 [`CAPTION-COMMENT.md`](CAPTION-COMMENT.md) · 브랜드 정의 [`POSITIONING.md`](POSITIONING.md) ·
+> **지면을 왜 그렇게 만들었나** [`BRIEF-REFS.md`](BRIEF-REFS.md).
 >
 > 🔴 **릴스와 다른 트랙이다.** 릴스는 밀리 지면(파스텔·캐릭터·속마음 번역)이고
 > 여기는 종이 지면(잉크·숫자·근거)이다. 규칙 번호도 갈려 있다 — 저쪽 `S`, 여기 `E`.
