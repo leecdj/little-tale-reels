@@ -6,15 +6,11 @@
     "pg": "",
     "title": "==AI 시대==,\n학교부터 달라졌어요",
     "sub": "교육부가 질문중심 수업을 늘리기로 했어요.",
-    "notes": [
-      {
-        "text": "지금 아이들이\n자랄 세상이에요",
-        "right": 60,
-        "top": 130,
-        "arrow": "dl",
-        "tilt": "r"
-      }
-    ],
+    "photo": {
+      "img": "/assets/evidence/school-classroom-kr.jpg",
+      "rights": "우리가 생성한 이미지 (gen-scene.sh · Gemini) — 제3자 권리 없음 · 특정 학교가 아니다"
+    },
+    "guide": false,
     "byline": "작가 주은 · 전 AI 컨설턴트"
   },
   {

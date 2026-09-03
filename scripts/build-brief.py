@@ -58,6 +58,8 @@ def compile_slides(d, edtech):
                         #    `s.badge` 를 직접 준 편만 예외로 켤 수 있다(기본은 없음).
                         **({"badge": s["badge"]} if s.get("badge") else {}),
                         **({"notes": s["notes"]} if s.get("notes") else {}),
+                        # 🔴 사진 판 — 있으면 지면 전체가 사진이 된다 (2026-09-04)
+                        **({"photo": s["photo"]} if s.get("photo") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {}),
                         "byline": d.get("byline", "")})
         elif t == "beats":
