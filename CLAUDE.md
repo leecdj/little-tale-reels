@@ -38,9 +38,12 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
    `./scripts/branch-finish.sh` 가 push → PR → **게이트 통과하면 머지까지** 한다
    (2026-09-02 개정 · [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md)).
    브랜치는 `./scripts/branch-start.sh <이름>` 으로만 딴다(항상 `origin/main` 에서).
-   🔴 **편 산출물(`output/drafts/`)이 걸린 브랜치는 자동으로 안 머지된다** — 사용자 승인
-   (게이트 ②)은 기계가 볼 수 있는 신호가 아니다. 승인받았으면 `--merge-content` 로 **명시**한다.
-   사람이 더 볼 게 남았으면 `--no-merge`. 근거는 아래 §「세션이 여럿이다」 6·7·11.
+   🔴 **편 산출물이 걸린 브랜치도 자동으로 머지된다** — 대신 `ship-check` 가 **하드**다
+   ([ADR-0177](docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md)
+   이 [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md) 의 편승인
+   조항을 걷었다). 사람이 안 볼 것이면 기계가 본다. 사람이 **더 볼 게 남았으면 `--no-merge`**.
+   🔴 `--merge-content` 는 **받기만 하고 아무 일도 안 한다** — 옛 문서와 기억에 남아 있어서
+   죽이지 않을 뿐이다. 붙여도 안 붙여도 같다. 근거는 아래 §「세션이 여럿이다」 6·7·11.
 
 ## 하네스: 마케팅 콘텐츠 제작
 **목표:** 트렌드 벤치마킹 → 오리지널 카드뉴스 반자동 제작 (승인 게이트 필수).
@@ -79,7 +82,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
   · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/0186-buffer-upload-is-the-approval.md)).
-    올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh --merge-content`).
+    올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh`).
     🔴 발행 규격(일요일 제외 20:00 · 캡션 한 줄 · 채널 명시)은
     [ADR-0185](docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)가 권위이고
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
@@ -262,13 +265,15 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
     🔴 **게이트를 «내 브랜치»가 아니라 «합친 상태»에서 돌린다.** PR #118 이 그래서 깨졌다 —
       양쪽이 각자 초록인데 **합집합을 아무도 안 돌려 봤고**, ADR 번호 셋이 틀어진 채 main 에
       올라갔다(PR #121 로 회수). **각자 초록 ≠ 합집합 초록.**
-    🔴 **편 산출물은 자동으로 안 나간다.** `output/drafts/` 가 걸리면 기계 게이트가 전부
-      파래도 멈춘다 — 사용자 승인(게이트 ②)은 기계가 볼 수 있는 신호가 아니고, 자동화
-      경계가 「최종 승인 · 게시 = 사람 필요」로 이미 못박아 뒀다. 승인받았으면
-      `--merge-content` 로 **명시**한다. 기억이 아니라 명시다.
-    🔴 이때 `ship-check` 는 **알리되 막지 않는다**(`--merge-content` 일 때만). 사람이
-      완성본을 보고 승인했는데 기계가 그 위에 거부권을 가지면 «승인»이 뜻을 잃는다.
-      시스템 계약(`check-harness`·짝 시험)은 사람이 볼 수 없는 것이라 **계속 하드**다.
+    🔴 **편 산출물도 자동으로 나간다 — 대신 `ship-check` 가 하드다**
+      ([ADR-0177](docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md)).
+      같은 날 오전엔 반대였다: 「편이 걸리면 사람 승인 없이는 안 머지」. 그 조건은
+      **사용자 지시에 없었고**(지시는 「머지도 시스템이 해야해」 한 줄이었다) **게이트 ②를
+      대신하지도 못했다** — 사람이 보는 자리는 여전히 파이프라인 밖이라, 막힌 건 머지뿐이고
+      승인은 승인대로 안 받은 채 브랜치만 쌓였다. §7 이 세운 빚 그대로다.
+      👉 **사람이 안 볼 것이면 기계가 본다.** 그래서 `ship-check` 실패는 다시 머지를 막는다.
+    🔴 `--merge-content` 는 **무력이다** — 받되 아무 일도 안 한다. 문서·다른 세션의 기억에
+      남아 있어 «모르는 인자»로 죽이지 않을 뿐이다. **사람이 더 볼 게 남았으면 `--no-merge`.**
     🔴 배운 것 — **«막는 게이트»와 «헛도는 게이트»는 겉이 같다.** 옛 `branch-finish.sh` §③ 은
       대본이 걸리면 ship-check 를 요구하도록 **옳게 적혀 있었는데 한 번도 안 걸렸다.**
       `git diff --name-only` 가 한글 경로를 따옴표로 감싸 grep 이 못 잡았다 — 실측 **654개 중
