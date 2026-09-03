@@ -335,6 +335,20 @@ if not os.path.exists(led_p):
     print("      → ./scripts/gen-voice.sh " + D + " 로 다시 구우면 대장이 생긴다")
     raise SystemExit(1)
 led = json.load(open(led_p, encoding="utf-8"))
+# 🔴 **굽는 쪽과 «같은 함수»로 굽는 글을 만든다** (2026-09-03 · ADR-0247).
+#    아래 비교는 예전에 `say` 하나만 알고 손으로 흉내 냈다. 그 사이 변환이 둘 더 붙었고
+#    (`//` 떼기 ADR-0246 · 낭독 교정 ADR-0247) 이 자리가 그걸 몰라 **설계대로 만든 것을
+#    「자막과 음성이 다른 문장」으로 반려**했다 — 아래 주석이 경고해 둔 그 병
+#    (「한쪽만 아는 필드가 제일 위험하다」)이 그대로 재발했다. 흉내 내지 말고 부른다.
+import importlib.util as _ilu
+_gvo = None
+try:
+    _sp = _ilu.spec_from_file_location(
+        "_gvo", os.path.join(os.environ.get("LT_ROOT", "."), "scripts", "gen-voice-onetake.py"))
+    _gvo = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_gvo)
+except Exception as _e:
+    # 조용히 옛 방식으로 안 떨어진다 — 큰 소리로 말한다 (CLAUDE.md §9)
+    print(f"   🔺 gen-voice-onetake.py 를 못 읽었다({_e}) — 변환을 모른 채 견준다")
 bad, tight = [], []
 for c in d.get("cuts", []):
     vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
@@ -357,10 +371,7 @@ for c in d.get("cuts", []):
         #    했다 — 설계대로 만든 것을 «고장»으로 보고 API 호출을 시키는 자리다.
         #    (S71·gen-voice-onetake 는 이미 `say` 를 아는데 여기만 몰랐다. 한쪽만 아는
         #     필드가 제일 위험하다 — CLAUDE.md §9.)
-        _say = c.get("say")
-        want = str(t)
-        if isinstance(_say, list) and i < len(_say) and str(_say[i] or "").strip():
-            want = str(_say[i])
+        want = _gvo.spoken_line(c, i, t) if _gvo else str(t)
         if baked.strip() != want.strip():
             _how = "" if want == str(t) else f" (say: {want!r})"
             bad.append(f"{key}: 자막 {t!r} 인데 구운 건 {baked!r}{_how}")

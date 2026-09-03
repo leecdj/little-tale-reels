@@ -13,6 +13,19 @@
 # 사용법: ./scripts/render-reel-frames.sh output/drafts/{슬러그}
 # 필요:   {폴더}/storyboard.json · {폴더}/scenes/
 set -euo pipefail
+
+# 🔴 **«파일이 있다»는 «다 썼다»가 아니다** (2026-09-03 신설).
+#    바로 위 `alarm 90` 이 Chrome 을 시간으로 죽인다(안 죽으면 안 끝나므로 필요하다).
+#    그런데 그 알람이 **쓰는 도중에** 떨어지면 반쯤 쓰인 PNG 가 남고, 성공 판정이
+#    `[ -f ]` 하나라 **그대로 통과했다.**
+#    실측(아무렇지않은척): `f-bars-1.png` 이 **26KB** 로 남았다(짝인 f-bars-2·3 은 472KB).
+#    렌더가 «성공»으로 끝났고, 합성까지 갔고, 픽셀 게이트(R11-2)가 마지막에 잡았다.
+#    🔴 PNG 는 끝에 `IEND` 청크가 온다 — 그게 있으면 다 쓴 것이다. 크기 문턱은 안 쓴다
+#    (프레임마다 정상 크기가 달라 문턱이 곧 거짓말이 된다).
+_png_done() {  # _png_done <파일> — 다 쓰인 PNG 인가
+  [ -f "$1" ] || return 1
+  tail -c 8 "$1" | od -An -tx1 | tr -d ' \n' | grep -qi '49454e44ae426082'
+}
 # 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
 #    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
 # 🔴 정지 신호를 **레포 루트에서** 찾는다 (2026-08-27 실측 버그).
@@ -342,7 +355,7 @@ while [ "$i" -lt "$N" ]; do
     --force-device-scale-factor=1 --window-size=1080,$BH --user-data-dir="$UDD" \
     --virtual-time-budget=12000 --screenshot="$SHOT" \
     "http://localhost:$PORT/$RUN/_rfview.html?from=$i&count=$CNT" >/dev/null 2>&1 || true
-  [ -f "$SHOT" ] || { echo "❌ 렌더 실패 (배치 $i)"; exit 1; }
+  _png_done "$SHOT" || { echo "❌ 렌더 실패 (배치 $i) — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
   # 🔴 투명 검사는 **배치가 아니라 프레임**의 성질이다 (2026-08-18 · 내가 심은 버그).
   # 배치 전체에 rgba 를 요구했더니 「불투명 카드만 든 배치」에서 죽었다:
   #   미워는 프레임 9장 → [자막 6장][land·cta·cover] 이고, 둘째 배치엔 알파가 **아예 없어서**
@@ -414,7 +427,7 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
       --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
       --virtual-time-budget=12000 --screenshot="$SHOT" \
       "http://localhost:$PORT/$RUN/_rfview.html?tchr=$MV" >/dev/null 2>&1 || true
-    [ -f "$SHOT" ] || { echo "❌ 입 모션 프레임 렌더 실패 ($MV)"; exit 1; }
+    _png_done "$SHOT" || { echo "❌ 입 모션 프레임 렌더 실패 ($MV) — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
     PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
     [ "$PIX" = "rgba" ] || { echo "❌ 입 모션 프레임이 불투명하다 ($MV · $PIX)"; exit 1; }
     mv "$SHOT" "$OUT/f-mouth-$MV.png"
@@ -465,7 +478,7 @@ if [ -n "$TPAD" ]; then
     --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
     --virtual-time-budget=12000 --screenshot="$SHOT" \
     "http://localhost:$PORT/$RUN/_rfview.html?ttlband=$TPAD" >/dev/null 2>&1 || true
-  [ -f "$SHOT" ] || { echo "❌ 썸네일 띠 프레임 렌더 실패"; exit 1; }
+  _png_done "$SHOT" || { echo "❌ 썸네일 띠 프레임 렌더 실패 — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
   PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
   [ "$PIX" = "rgba" ] || { echo "❌ 썸네일 띠 프레임이 불투명하다 ($PIX)"; exit 1; }
   mv "$SHOT" "$OUT/f-ttlband.png"
@@ -499,7 +512,7 @@ if [ -n "$BIDX" ]; then
         --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
         --virtual-time-budget=12000 --screenshot="$SHOT" \
         "http://localhost:$PORT/$RUN/_rfview.html?from=$BIDX&count=1&bars=$BF" >/dev/null 2>&1 || true
-      [ -f "$SHOT" ] || { echo "❌ 막대 프레임 렌더 실패 ($BF)"; exit 1; }
+      _png_done "$SHOT" || { echo "❌ 막대 프레임 렌더 실패 ($BF) — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
       mv "$SHOT" "$OUT/f-bars-$k.png"; k=$((k + 1))
     done
     echo "   📊 막대 차오름 프레임 3장 (기준 $(basename "$BASEF"))"
