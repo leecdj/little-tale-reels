@@ -67,6 +67,8 @@ def compile_slides(d, edtech):
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "title": s["title"], "rows": s.get("rows") or [],
+                        # 표 머리 — 기본은 «지금 → 앞으로». 과거 대조를 쓰는 편은 직접 준다
+                        **{k: s[k] for k in ("colL", "colR") if s.get(k)},
                         **({"foot": s["foot"]} if s.get("foot") else {})})
         elif t in ("alarm", "bridge"):
             out.append({**base, "type": t, "pg": pg,
@@ -118,6 +120,7 @@ def compile_slides(d, edtech):
         elif t == "cta":
             out.append({**base, "type": "brief-cta", "pg": pg,
                         "runhead": s.get("runhead", runhead),
+                        **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "title": s["title"],
                         "follow": s.get("follow", "팔로우"),
                         **{k: s[k] for k in ("hint", "sign", "save_note") if s.get(k)},
