@@ -216,8 +216,21 @@ def main():
             continue
         measured += 1
         clip_len = curve[-1][0] + 1 / FPS
-        cf = float(c.get("clipFrom") or 0)
         sec = float(c.get("sec") or 0)
+        # 🔴 **합성기가 실제로 쓰는 창을 잰다** (2026-09-03 · ADR-0253).
+        #    이 검사는 `clipFrom`(기본 0)부터 쟀는데, `compose-reel-v2.sh` 는
+        #    `SS = 클립길이 − 컷길이 + 줄오프셋` 으로 **클립 «끝»에 창을 붙인다**
+        #    (「끝이 클립 끝에 붙는다 — «사건 후» 프레임이 컷의 마지막이어야 한다」).
+        #    즉 `clipFrom` 은 합성기가 **안 읽는다.**
+        #    🔴 실측(자라고하면 컷0): 마스터의 컷0 첫 프레임을 클립 전체와 대조했더니
+        #    **클립 1.59초** 지점이었다(검사가 보던 창은 0.00~1.41초). 검사가
+        #    **한 번도 화면에 안 나가는 구간**을 재고 있었다 — 통과도 반려도 근거가 없었다.
+        #    👉 창의 끝을 클립 끝에 붙인다. 클립이 컷보다 짧으면(반복·늘림) 0 에서 시작한다.
+        cf = max(0.0, clip_len - sec)
+        _declared = float(c.get("clipFrom") or 0)
+        if _declared and abs(_declared - cf) > 0.05:
+            print(f"     🔺 컷{n} `clipFrom: {_declared}` 은 합성기가 안 읽는다 — "
+                  f"실제 창은 {cf:.2f}초부터다 (ADR-0253)")
         run, at = worst_run(curve, cf, sec)
         hrun, _ = worst_run(curve, cf, min(HEAD, sec))
         avg = mean_of(curve, cf, sec)
@@ -229,12 +242,20 @@ def main():
               + (f" · 머리 정지 {hrun:.1f}초" if hrun >= HEAD_RUN else ""))
         if not bad:
             continue
+        # 🔴 **처방에서 `clipFrom` 을 뺐다** (2026-09-03 · ADR-0253). 합성기가 그 칸을
+        #    안 읽으므로 「clipFrom 을 바꾸면 0원에 낫는다」는 **헛말**이었다 — 시키는 대로
+        #    해도 화면은 1픽셀도 안 변한다. 헛말을 하는 게이트는 사람이 게이트를 안 믿게 만든다.
+        #    창은 언제나 클립의 **꼬리**이므로 0원으로 옮길 자리가 없다. 남는 길은 셋뿐이다.
         bo, br, bh = best_offset(curve, sec, clip_len)
         if br < MAX_RUN and bh < HEAD_RUN:
-            fails.append(f"컷{n} 이 정지 구간에 앉아 있다 — {run:.1f}초 멈춘다"
-                         f"{f' (머리 {hrun:.1f}초)' if hrun >= HEAD_RUN else ''}. "
-                         f"👉 `clipFrom: {bo:.2f}` 로 바꾸면 {br:.1f}초로 줄어든다 "
-                         f"(이건 0원이다)")
+            fails.append(
+                f"컷{n} 이 정지 구간에 앉아 있다 — {run:.1f}초 멈춘다"
+                f"{f' (머리 {hrun:.1f}초)' if hrun >= HEAD_RUN else ''}. "
+                f"창은 클립 **꼬리**({cf:.2f}~{min(cf+sec, clip_len):.2f}초)라 0원으로 옮길 자리가 없다 — "
+                f"길은 셋이다: ⓐ대사를 줄여 컷을 짧게(꼬리가 짧아진다) "
+                f"ⓑ클립을 다시 굽는다(유료) ⓒ`cuts[].freezeOk` 에 **이유를 적고** 그대로 쓴다. "
+                f"참고: 클립 안에서 제일 안 멈추는 자리는 {bo:.2f}초({br:.1f}초)인데 "
+                f"**합성기는 거기를 못 쓴다**")
         # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
         #    바로 위 문구가 「유료이므로 사람이 결정합니다」인데, 정작 **결정을 적을 자리가
         #    없었다.** 그래서 사람이 「안 굽는다」로 정해도 게이트는 계속 붉고, 붉은 게이트를

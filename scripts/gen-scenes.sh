@@ -196,7 +196,31 @@ while IFS=$'\t' read -r n refs who; do
       # 🔴 **자기 자신을 다시 구울 때는 옛 앵커를 안 붙인다** — 붙이면 «틀려서
       #    다시 굽는 그 판»을 참조로 주는 셈이라 표류가 영원히 재생산된다.
       if [ -f "$EP_ANCHOR" ] && [ "$(cat "$EP_ANCHOR_SRC" 2>/dev/null)" != "$n" ]; then
-        use="$use,$EP_ANCHOR"
+        # 🔴 **얼굴만 오려서 준다** (2026-09-03 · ADR-0246 보강). 전신 앵커를 주면
+        #    모델이 «구도»까지 베낀다 — 정체성만 오라고 붙인 참조가 장면을 갈아치운다.
+        #    실측(자라고하면 컷0, 세 번): ①전신 앵커 → 밤 장면이 **대낮 방 + 컵**으로
+        #    통째로 바뀌었다(앵커였던 컷2 의 구도 그대로) ②전신 앵커 다시 → 장면은
+        #    맞았지만 `shot: close` 인데 앵커의 «침대 끝에 앉은 미디엄»을 따라갔다
+        #    ③**얼굴만 오린 앵커** → 클로즈업·밤·이불, 대본 그대로에 얼굴만 같았다.
+        #    🔴 프롬프트가 「앵커가 글로 쓴 지시를 이긴다」라서 앵커에 든 것은 **전부**
+        #    이긴다. 그러니 앵커에 «이겨도 되는 것»만 담는다 — 그게 얼굴이다.
+        #    띠는 `check-cast.py` 의 `FACE_BAND` 를 그대로 쓴다(두 곳에 적으면 갈린다).
+        #    🔺 `import` 로는 못 읽는다 — `check-cast.py` 는 PIL 이 없으면 **스스로 다시
+        #       실행**해서 import 가 그 재실행에 걸린다. 그래서 글자로 읽는다(출처는 여전히 한 곳).
+        _fb="$(sed -n 's/^FACE_BAND *= *(\([0-9.]*\), *\([0-9.]*\)).*/\1 \2/p' \
+                 "$ROOT/scripts/check-cast.py" | head -1)"
+        if [ -z "$_fb" ]; then
+          echo "   🔺 check-cast.py 의 FACE_BAND 를 못 읽었다 — 기본값 0.15~0.58 을 쓴다" >&2
+          _fb="0.15 0.58"
+        fi
+        _y0="${_fb%% *}"; _y1="${_fb##* }"
+        _AF="$DIR/scenes/.anchor.face.png"
+        if ffmpeg -v error -y -i "$EP_ANCHOR"              -vf "crop=iw:ih*($_y1-$_y0):0:ih*$_y0" "$_AF" 2>/dev/null && [ -s "$_AF" ]; then
+          use="$use,$_AF"
+        else
+          echo "   🔺 앵커 얼굴 오리기 실패 — 전신 앵커를 쓴다(구도가 샐 수 있다)" >&2
+          use="$use,$EP_ANCHOR"
+        fi
       fi
     fi
     printf "  컷%s%s  ← %s  " "$n" "$kind" "$([ "$kind" = "-a" ] && echo "끝 그림" || echo "$who")"
