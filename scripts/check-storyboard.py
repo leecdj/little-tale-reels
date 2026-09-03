@@ -98,6 +98,12 @@ CAST_CUTOFF = date(2026, 8, 28)
 # 🔴 화풍 명시(S70 · ADR-0116) 신설일. ⚠️ 용어 주의 — 레포에서 `meta.cast` 는 **화풍**
 #    (2d·3d·paint)이고, ADR-0114 의 «캐스트 2형»은 **인물 구성**이다. 같은 낱말이 두 뜻.
 STYLE_CUTOFF = date(2026, 8, 28)
+# 🔴 커버 앞줄 배율의 **시스템 기본** (ADR-0260 · 2026-09-03).
+#    짝: `brand/reel-frame.css` `.frame.covttl .ttl .lead` 의 `var(--cover-lead-scale,1.3)`.
+#    🔴 그 CSS 가 «기본이 사는 유일한 곳»이고 여기는 **사본**이다 — 값을 바꾸면 둘 다
+#    고친다(ADR-0163 이 `COVER_TTL_TOP_DEFAULT` 에 세워 둔 것과 같은 사본 관계다).
+COVER_LEAD_SCALE_DEFAULT = 1.3
+COVER_LEAD_CUTOFF = date(2026, 9, 3)
 # 🔴 새 편의 화풍 4종 (ADR-0118). 옛 «2d»(검정 외곽선 플랫)는 재고 재생성 전용이라
 #    여기 없다 — 재고는 STYLE_CUTOFF 이전이라 S70 을 안 지난다. 사전: DESIGN-STANDARD §6.
 CASTS = ("flat", "3d", "paint")   # 🔴 clay 폐기 (2026-09-03 · ADR-0209) — 재고 0편이라 소급할 게 없다
@@ -2369,6 +2375,35 @@ def check(folder, lang=None):
         err.append(f"S70 meta.cast={_cast_val!r} — {'·'.join(CASTS)} 중 하나를 명시한다 "
                    f"(ADR-0116 · 화풍 사전은 DESIGN-STANDARD §6). 지정할 화풍이 없으면 "
                    f"`python3 scripts/pick-cast.py <슬러그>` 가 정해 준다")
+
+    # ── S86. 커버 앞줄 배율은 **기본을 내리지 않는다** ── (2026-09-03 신설 · ADR-0260) ──
+    # 🔴 왜 필요한가: `meta.coverLeadScale` 은 2026-08-27 에 «기본 1 을 한 단 올리는»
+    #    손잡이로 생겼고, 두 편이 **1.15** 를 적었다(내사람 · 잘크는신호). ADR-0260 이
+    #    기본을 **1.3** 으로 올리면서 그 두 값은 **뜻이 뒤집혔다** — 올리는 값이 아니라
+    #    «시스템 기본보다 작게 만드는» 값이 됐다. 그런데 CSS 는 그걸 조용히 따른다.
+    # 🔴 이 병의 이름은 «화석»이다: 기본이 움직인 날, 옛 기본을 전제로 적힌 편 값이
+    #    그 자리에 남아 **반대 방향으로 일한다.** 재고를 베껴 새 편을 쓰면 그대로 옮는다.
+    # 🔴 고치는 길은 «1.3 으로 고쳐 적기»가 아니라 **그 줄을 지우기**다. 고쳐 적으면
+    #    다음에 기본이 또 움직이는 날 같은 화석이 다시 생긴다 (ADR-0260 Consequences).
+    # 🔴 소급 적용 안 한다 (S70 과 같은 장치) — 재고 두 편의 1.15 는 «그 시절 기본»의
+    #    기록이다. 신설일 이후 편만 반려하고, 재고는 경고로 남긴다.
+    _lead_raw = meta.get("coverLeadScale")
+    if _lead_raw is not None:
+        try:
+            _lead_v = float(_lead_raw)
+        except (TypeError, ValueError):
+            _lead_v = None
+        if _lead_v is not None and _lead_v < COVER_LEAD_SCALE_DEFAULT:
+            _msg = (f"meta.coverLeadScale={_lead_v} 가 시스템 기본 "
+                    f"{COVER_LEAD_SCALE_DEFAULT} 보다 **작다** — 커버 앞줄이 규격보다 "
+                    f"작아진다(ADR-0260). 앞줄을 키우려던 옛 값이 기본이 오르면서 뜻이 "
+                    f"뒤집힌 자리다. 👉 **그 줄을 지운다**(1.3 으로 고쳐 적지 않는다 — "
+                    f"다음에 기본이 움직이면 같은 화석이 다시 생긴다). 정말 이 편만 "
+                    f"작아야 하면 그 이유를 meta.coverLeadWhy 에 적는다")
+            if (_episode_date(folder) or COVER_LEAD_CUTOFF) >= COVER_LEAD_CUTOFF:
+                err.append("S86 " + _msg)
+            else:
+                print(f"   🔺 S86 {_msg}")
 
     # ── S83. 연구 자막의 **어미와 길이** ── 지침 2항 (2026-09-03 신설 · ADR-0217) ──────
     # 🔴 사용자 지침 2항이 둘을 명시했는데 **어느 검사도 안 보고 있었다**:
