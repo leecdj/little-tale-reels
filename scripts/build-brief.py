@@ -57,6 +57,7 @@ def compile_slides(d, edtech):
                         #    적어 두면 근거를 하나 빼도 배지가 안 바뀌어 «조용히» 거짓이 된다.
                         "badge": s.get("badge") or f"근거 {len(used_facts)}편",
                         **({"notes": s["notes"]} if s.get("notes") else {}),
+                        **({"guide": s["guide"]} if "guide" in s else {}),
                         "byline": d.get("byline", "")})
         elif t == "beats":
             out.append({**base, "type": "beats", "pg": pg,
@@ -69,7 +70,8 @@ def compile_slides(d, edtech):
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "title": s["title"],
-                        **({"lead": s["lead"]} if s.get("lead") else {})})
+                        **({"lead": s["lead"]} if s.get("lead") else {}),
+                        **({"guide": s["guide"]} if "guide" in s else {})})
         elif t == "paper":
             out.append({**base, "type": "paper",
                         "runhead": s.get("runhead", runhead),
@@ -93,7 +95,8 @@ def compile_slides(d, edtech):
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "line": s["line"],
-                        **({"how": s["how"]} if s.get("how") else {})})
+                        **({"how": s["how"]} if s.get("how") else {}),
+                        **({"guide": s["guide"]} if "guide" in s else {})})
         elif t == "tool":
             row = edtech.get(s.get("edtech")) or {}
             chips = [c for c in (row.get("ages"), row.get("price"), row.get("privacy")) if c]
@@ -113,7 +116,8 @@ def compile_slides(d, edtech):
                         "runhead": s.get("runhead", runhead),
                         "title": s["title"],
                         "follow": s.get("follow", "팔로우"),
-                        **{k: s[k] for k in ("hint", "sign") if s.get(k)}})
+                        **{k: s[k] for k in ("hint", "sign") if s.get(k)},
+                        **({"guide": s["guide"]} if "guide" in s else {})})
         else:
             raise SystemExit(f"❌ 모르는 장 유형: {t!r} — check-brief.py 가 먼저 잡았어야 한다")
     return out
