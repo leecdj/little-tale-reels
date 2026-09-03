@@ -289,6 +289,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | **F3 골든 스펙** (사용자 확정 최종 형식) | `docs/F3-GOLDEN.md` — 「아이가 거짓말하는 순간 Top 3」를 해부한 것. **F3 를 쓰기 전에 먼저 읽는다** | F3 기획·대본을 시작할 때 |
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
 | **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다 | **캡션이나 첫 댓글을 쓸 때마다** |
+| **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) | **스레드 글·사진을 만들 때마다** |
 | **영문 어투 규격** (절대룰 1 이 영어엔 걸 데가 없다) | `docs/EN-VOICE.md` — 영문 계정의 **유일한 어투 권위**. 기계는 `scripts/_locale_en.py` | **영문 대본·캡션을 쓸 때마다** |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
 | **성공 기준 · 규칙 판정 일정** | `docs/SCORECARD.md` | **이식 규칙을 채택·승격·기각하려 할 때** — 합격선·표본·만료의 **유일한 권위**. `python3 scripts/score-rules.py`가 기계로 본다 |
