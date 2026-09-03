@@ -790,7 +790,10 @@
 
   .slide.paper .kicker { background: none; padding: 0; border-radius: 0;
                          font-size: 25px; color: var(--accent); letter-spacing: 1.4px;
-                         margin-bottom: var(--s1); }
+                         /* 🔴 --s1(11px) 이었다가 --s2(22px) 로 (2026-09-04 사용자 지적
+                          * 「3번째 장은 헤더가 스페이싱이없다」) — alarm·beats·today 의
+                          * 킥커→제목 간격은 전부 20~26px 인데 paper 만 절반이었다. */
+                         margin-bottom: var(--s2); }
   .slide.paper .title { font-size: 50px; font-weight: 800; color: var(--ink-900);
                         line-height: 1.28; letter-spacing: -1.3px; margin: 0; }
   .slide.paper .lead  { font-size: 28px; color: var(--ink-700); line-height: 1.62;
@@ -1007,11 +1010,17 @@
     50%      { transform: translateY(0) rotate(0deg); }
     75%      { transform: translateY(-6px) rotate(3deg); }
   }
-  /* 🔴 표지 — 밀리를 왼쪽에 두고 제목을 가리키게 (2026-09-04 사용자 지시).
+  /* 🔴 표지 — 밀리를 왼쪽에 두고 제목을 가리키게 (2026-09-04 사용자 지시 · 09-04 재조정).
    *    milli-point-cut.png 는 원래 자기 오른쪽을 가리키는 포즈라 왼쪽에 두면
-   *    자연히 제목 쪽을 가리킨다 — 좌우 반전이 필요 없다. */
-  .slide.brief-cover .brief-guide { width: 240px; left: 46px; bottom: 250px; }
-  .slide.brief-cover .schoolart { position: absolute; width: 230px; right: 60px; bottom: 200px; }
+   *    자연히 제목 쪽을 가리킨다 — 좌우 반전이 필요 없다.
+   *    🔴 학교 그림(schoolart)은 뺐다 — 밀리는 두꺼운 색면 카툰인데 학교는 얇은 선
+   *    아이콘이라 한 화면에서 화풍이 갈라져 보였다(사용자 지적). 레퍼런스 3편 다
+   *    일러스트가 하나다 — 흩어진 장식 여러 개가 아니다. 그래서 밀리를 키우고
+   *    제목 바로 아래로 붙여 이 지면의 유일한 그림으로 세운다. */
+  /* 🔴 top 기준으로 (2026-09-04 3차 수정) — bottom 기준으로 두니 제목·부제가 위로
+   * 올라간 뒤에도 밀리는 그대로 바닥에 남아 가운데에 큰 빈 칸이 새로 생겼다.
+   * 부제 바로 아래에서 시작해 그 빈 칸을 밀리가 메운다. */
+  .slide.brief-cover .brief-guide { width: 340px; left: 40px; top: 560px; z-index: 2; }
   .slide.alarm .brief-guide, .slide.bridge .brief-guide,
   .slide.today .brief-guide { width: 180px; right: 46px; top: 210px; }
   .slide.brief-cta .brief-guide { width: 220px; right: 44px; bottom: 190px; }
@@ -1043,12 +1052,17 @@
   .slide.beats .body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start;
                        padding-top: 18px; }
 
-  .slide.brief-cover { justify-content: space-between; }
+  /* 🔴 space-between → flex-start (2026-09-04 재수정). 3덩이(머리·제목·바닥)를
+   * 고르게 배분하니 제목이 캔버스 중간 어딘가로 밀려나 메모·안내자가 전부
+   * «허공에 뜬» 자리에 걸렸다(사용자 지적 「제목이랑 가까워야지」). 제목을 머리
+   * 바로 아래 고정하고, 바닥만 margin-top:auto 로 끌어내린다. */
+  .slide.brief-cover { justify-content: flex-start; }
+  .slide.brief-cover .hbox { margin-top: 44px; }
   .slide.brief-cover .headline { font-size: 82px; font-weight: 800; line-height: 1.5;
                                  color: var(--ink-900); letter-spacing: -1.5px; }
   .slide.brief-cover .sub { margin-top: 30px; font-size: 34px; line-height: 1.5;
                             color: var(--ink-700); max-width: 800px; }
-  .slide.brief-cover .foot { display: flex; align-items: center; gap: 20px; }
+  .slide.brief-cover .foot { display: flex; align-items: center; gap: 20px; margin-top: auto; }
   .slide.brief-cover .badge { display: inline-flex; align-items: center;
                               padding: 12px 28px; border-radius: 999px;
                               background: var(--accent); color: #fff;
@@ -1799,7 +1813,7 @@ function slideHTML(s, i, total) {
      *   그걸 말하지 않으면 그리드에서 다른 육아 계정과 구별이 안 된다. */
     inner = `<div class="runhead"><span>${fmt(s.runhead || "AI 시대, 아이를 위한 새로운 교육")}</span>
                <span class="pg">${esc(s.pg || "")}</span></div>
-      <div>
+      <div class="hbox">
         <div class="headline">${fmt(s.title)}</div>
         ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
       </div>
@@ -1809,7 +1823,6 @@ function slideHTML(s, i, total) {
         ${s.byline ? `<span class="byline">${fmt(s.byline)}</span>` : ""}
         <span class="mark">Little Tale</span>
       </div>
-      ${s.schoolart ? `<div class="schoolart">${s.schoolart}</div>` : ""}
       ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-point-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "brief-cta") {
     inner = `<div class="runhead"><span>${fmt(s.runhead || "Little Tale · AI 시대 교육")}</span>
