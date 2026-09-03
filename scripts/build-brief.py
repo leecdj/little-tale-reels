@@ -97,6 +97,7 @@ def compile_slides(d, edtech):
             out.append({**base, "type": "today", "pg": pg,
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
+                        **({"title": s["title"]} if s.get("title") else {}),
                         "line": s["line"],
                         **({"how": s["how"]} if s.get("how") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {})})

@@ -3,7 +3,6 @@
   "track": "brief",
   "byline": "작가 주은 · 전 AI 컨설턴트",
   "facts": [
-    "F-0001",
     "F-0003",
     "F-0004",
     "F-0005"
@@ -23,7 +22,16 @@
         "img": "/assets/evidence/school-classroom-kr.jpg",
         "rights": "우리가 생성한 이미지 (gen-scene.sh · Gemini) — 제3자 권리 없음 · 특정 학교가 아니다"
       },
-      "guide": false
+      "guide": false,
+      "notes": [
+        {
+          "text": "지금 아이들이\n자랄 교실이에요",
+          "right": 74,
+          "top": 430,
+          "arrow": "dl",
+          "tilt": "r"
+        }
+      ]
     },
     {
       "t": "alarm",
@@ -74,27 +82,12 @@
     },
     {
       "t": "paper",
-      "fact": "F-0001",
-      "kicker": "글로벌 기업이 꼽은 인재 역량 1위",
-      "title": "기업이 꼽은 1위는\n[[분석적 사고]]예요",
-      "lead": [
-        "10곳 중 7곳이 핵심 역량으로 꼽았어요.",
-        "창의적 사고가 4위로 뒤를 이었고요."
-      ],
-      "fig": {
-        "no": "그림 1",
-        "svg": "<svg viewBox=\"0 0 880 310\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Gowun Dodum, sans-serif\"><text x=\"300\" y=\"29.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#3B332B\" font-weight=\"700\">분석적 사고</text><rect x=\"314\" y=\"8\" width=\"463\" height=\"28\" rx=\"4\" fill=\"#EC7051\"/><text x=\"791\" y=\"29.92\" font-size=\"25\" fill=\"#EC7051\" font-weight=\"700\">69%</text><text x=\"300\" y=\"87.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">회복탄력성·유연성</text><rect x=\"314\" y=\"66\" width=\"450\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"778\" y=\"87.92\" font-size=\"25\" fill=\"#8A7F75\">67%</text><text x=\"300\" y=\"145.92000000000002\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">리더십·사회적 영향력</text><rect x=\"314\" y=\"124\" width=\"410\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"738\" y=\"145.92000000000002\" font-size=\"25\" fill=\"#8A7F75\">61%</text><text x=\"300\" y=\"203.92000000000002\" text-anchor=\"end\" font-size=\"25\" fill=\"#3B332B\" font-weight=\"700\">창의적 사고</text><rect x=\"314\" y=\"182\" width=\"383\" height=\"28\" rx=\"4\" fill=\"#EC7051\"/><text x=\"711\" y=\"203.92000000000002\" font-size=\"25\" fill=\"#EC7051\" font-weight=\"700\">57%</text><text x=\"300\" y=\"261.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">동기·자기인식</text><rect x=\"314\" y=\"240\" width=\"349\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"677\" y=\"261.92\" font-size=\"25\" fill=\"#8A7F75\">52%</text><line x1=\"314\" y1=\"282\" x2=\"784\" y2=\"282\" stroke=\"#DDD6CE\" stroke-width=\"2\"/><text x=\"314\" y=\"306\" font-size=\"20\" fill=\"#8A7F75\">0</text><text x=\"784\" y=\"306\" font-size=\"20\" fill=\"#8A7F75\" text-anchor=\"end\">70%</text></svg>",
-        "cap": "기업이 «핵심 역량»으로 꼽은 비율. 값을 받아 다시 그렸어요 — 보고서 도판이 아니에요."
-      }
-    },
-    {
-      "t": "paper",
       "fact": "F-0003",
-      "kicker": "AI시대로 변화하면서 주의해야할 점이 있어요",
+      "kicker": "한 가지 조심할 게 있어요",
       "title": "AI를 쉽게 믿을수록,\n__비판적 사고__는 멈춰요",
       "lead": [
-        "직장에서 AI 쓰는 지식노동자 319명을 봤어요.",
-        "AI를 더 믿는 사람일수록 스스로 검증하는 힘이 약해졌대요."
+        "어른들을 먼저 조사한 연구가 있어요.",
+        "AI를 더 믿는 사람일수록 스스로 따져보는 힘이 약해졌대요."
       ],
       "quote": {
         "en": "higher confidence in GenAI is associated with less critical thinking, while higher self-confidence is associated with more critical thinking",
@@ -115,13 +108,14 @@
     },
     {
       "t": "today",
-      "kicker": "오늘 저녁, 이렇게 물어보세요",
+      "kicker": "오늘 저녁",
       "line": "“너는 어떻게 생각해?”",
       "how": [
         "아이가 스스로 고민해 볼 수 있게 [[3초간 기다려주기]]",
         "아이가 물으면 바로 답하지 않고 왜 그렇게 생각했는지 [[되물어보기]]",
         "AI의 답변을 함께 보며 [[맞는 말인지 함께 검증해보기]]"
-      ]
+      ],
+      "title": "질문 하나면 [[충분]]해요"
     },
     {
       "t": "cta",
