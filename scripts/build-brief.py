@@ -36,6 +36,7 @@ RUNHEAD = "Little Tale · AI 시대 교육"
 
 def compile_slides(d, edtech):
     """brief.json 의 장 → slides.json 의 장. 자리(pg)와 배경은 여기서 채운다."""
+    runhead = d.get("runhead") or RUNHEAD
     slides = d.get("slides") or []
     total = len(slides)
     used_facts = sorted({s["fact"] for s in slides if s.get("fact")})
@@ -58,13 +59,13 @@ def compile_slides(d, edtech):
                         "byline": d.get("byline", "")})
         elif t in ("alarm", "bridge"):
             out.append({**base, "type": t, "pg": pg,
-                        "runhead": s.get("runhead", RUNHEAD),
+                        "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "title": s["title"],
                         **({"lead": s["lead"]} if s.get("lead") else {})})
         elif t == "paper":
             out.append({**base, "type": "paper",
-                        "runhead": s.get("runhead", RUNHEAD),
+                        "runhead": s.get("runhead", runhead),
                         "no": s.get("no") or f"{i+1:02d}",
                         **{k: s[k] for k in
                            ("kicker", "title", "lead", "quote", "fig", "evidence", "limit", "foot")
@@ -72,7 +73,7 @@ def compile_slides(d, edtech):
         elif t == "swap":
             # 예전/지금 대조는 `paper` 의 swapbox 를 그대로 쓴다 — 새 판을 안 만든다
             out.append({**base, "type": "paper",
-                        "runhead": s.get("runhead", RUNHEAD),
+                        "runhead": s.get("runhead", runhead),
                         "no": s.get("no") or f"{i+1:02d}",
                         "title": s.get("title", ""),
                         **({"lead": s["lead"]} if s.get("lead") else {}),
@@ -82,7 +83,7 @@ def compile_slides(d, edtech):
                                   "alt": (s.get("now") or {}).get("text", "")}]})
         elif t == "today":
             out.append({**base, "type": "today", "pg": pg,
-                        "runhead": s.get("runhead", RUNHEAD),
+                        "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "line": s["line"],
                         **({"how": s["how"]} if s.get("how") else {})})
@@ -90,7 +91,7 @@ def compile_slides(d, edtech):
             row = edtech.get(s.get("edtech")) or {}
             chips = [c for c in (row.get("ages"), row.get("price"), row.get("privacy")) if c]
             out.append({**base, "type": "tool", "pg": pg,
-                        "runhead": s.get("runhead", RUNHEAD),
+                        "runhead": s.get("runhead", runhead),
                         "name": s.get("name") or row.get("name", ""),
                         # 🔴 «소개»가 기본값이다. 「권함」은 우리가 써봤을 때만 쓴다 —
                         #    화면에서 둘을 가르지 않으면 읽는 사람은 전부 추천으로 읽는다.
@@ -102,7 +103,7 @@ def compile_slides(d, edtech):
                                                 if row.get("src") else "")})
         elif t == "cta":
             out.append({**base, "type": "brief-cta", "pg": pg,
-                        "runhead": s.get("runhead", RUNHEAD),
+                        "runhead": s.get("runhead", runhead),
                         "title": s["title"],
                         "follow": s.get("follow", "팔로우"),
                         **{k: s[k] for k in ("hint", "sign") if s.get(k)}})
