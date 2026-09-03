@@ -181,4 +181,39 @@ O="$(run "$D")"
 t "줄 수가 안 맞는 voSec 은 안 믿는다 (0.9 × 2 = 1.8초)" "$O" '조각 2개 · 총 1\.8초'
 t "다시 쟀다고 말한다"                                    "$O" '컷 0 은 음성을 다시 쟀습니다'
 
+# 🔴 합성이 천장을 지키나 (2026-09-03 · ADR-0252)
+#    `amix ... normalize=0` 은 **더하기**다. 마스터가 −0.6dB 인 편에 전환음이 얹히면
+#    합이 풀스케일을 친다 — 실측으로 `.reel.pre-cover` 가 0.0dB 였고 ship-check ③-6 이
+#    반려했다. 전에는 음성이 MP3 3세대를 거치며 피크가 깎여 안 드러났다(ADR-0248 이
+#    무손실로 바꾸자 진짜 피크가 합에 들어왔다). 천장은 **더하는 자리**에서 지킨다.
+echo "▶ 합성이 풀스케일을 안 넘기나 (ADR-0252)"
+if grep -q 'amix=inputs=.*normalize=0,alimiter=limit=-1\.5dB' "scripts/compose-reel-v2.sh"; then
+  echo "  ✓ amix 뒤에 리미터가 있다"
+else
+  echo "  ✗ amix 뒤에 리미터가 없다 — 전환음이 얹히면 합이 0dB 를 친다"; FAIL=1
+fi
+# 🔴 **기능으로도 잰다** — 문자열만 보면 필터가 실제로 무슨 일을 하는지는 모른다.
+_peak() { ffmpeg -v error -i "$1" -af "astats=metadata=1:reset=0,ametadata=print:key=lavfi.astats.Overall.Peak_level:file=-" -f null - 2>/dev/null | tail -1 | sed 's/.*=//'; }
+_TW="$(mktemp -d)"
+ffmpeg -v error -y -f lavfi -i "sine=f=440:d=1" -af "volume=18dB" -c:a pcm_s16le "$_TW/hot.wav"
+ffmpeg -v error -y -i "$_TW/hot.wav" -af "alimiter=limit=-1.5dB:level=disabled" -c:a pcm_s16le "$_TW/lim.wav"
+_P="$(_peak "$_TW/lim.wav")"
+if python3 -c "import sys; sys.exit(0 if float('$_P') <= -1.4 else 1)"; then
+  echo "  ✓ 풀스케일 신호가 천장 아래로 눌린다 ($_P dB)"
+else
+  echo "  ✗ 안 눌렸다 ($_P dB)"; FAIL=1
+fi
+# 🔴 **반대 방향** — 천장 아래 신호는 안 건드려야 한다. 리미터가 전 편의 소리를
+#    바꾸면 그건 «천장 지키기»가 아니라 «음색 바꾸기»다. 지연 5ms(기본 attack)만 생기고
+#    내용은 그대로여야 한다 — 실측 잔차 0.0(16비트 스케일).
+ffmpeg -v error -y -f lavfi -i "sine=f=440:d=1" -af "volume=6dB" -c:a pcm_s16le "$_TW/soft.wav"
+ffmpeg -v error -y -i "$_TW/soft.wav" -af "alimiter=limit=-1.5dB:level=disabled" -c:a pcm_s16le "$_TW/soft-lim.wav"
+_A="$(_peak "$_TW/soft.wav")"; _B="$(_peak "$_TW/soft-lim.wav")"
+if python3 -c "import sys; sys.exit(0 if abs(float('$_A')-float('$_B')) < 0.05 else 1)"; then
+  echo "  ✓ 천장 아래 신호는 레벨이 안 바뀐다 ($_A → $_B dB)"
+else
+  echo "  ✗ 천장 아래인데 레벨이 바뀌었다 ($_A → $_B dB)"; FAIL=1
+fi
+rm -rf "$_TW"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
