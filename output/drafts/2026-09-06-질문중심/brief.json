@@ -17,12 +17,12 @@
       "t": "cover",
       "hook_type": "N",
       "fact": "F-0005",
-      "title": "교육부가 ==질문중심 수업==을\n늘리기로 했어요",
-      "sub": "서·논술형 평가도 같이 늘어요.",
+      "title": "==AI 시대==,\n학교부터 달라졌어요",
+      "sub": "교육부가 질문중심 수업을 늘리기로 했어요.",
       "notes": [
         {
-          "text": "계획이 아니라\n이미 적힌 문장이에요",
-          "right": 92,
+          "text": "지금 아이들이\n자랄 세상이에요",
+          "right": 80,
           "top": 300,
           "arrow": "dl",
           "tilt": "r"
@@ -35,7 +35,7 @@
       "title": "우리는 [[정답을 빨리 맞히는 힘]]으로\n자랐어요",
       "lead": [
         "그래서 아이한테도 그걸 먼저 가르치게 돼요.",
-        "그런데 재는 자리가 옮겨가고 있어요."
+        "그런데 지금은 다른 걸 물어봐요."
       ]
     },
     {
@@ -57,12 +57,12 @@
     {
       "t": "beats",
       "fact": "F-0005",
-      "kicker": "AI 중점학교",
-      "title": "숫자로 보면 이래요",
+      "kicker": "AI 중점학교, 이만큼 늘어요",
+      "title": "학교가 움직인 증거예요",
       "rows": [
         {
           "ic": "⏱",
-          "from": "초등 AI 34시간",
+          "from": "초등 AI 수업 34시간",
           "to": "68시간"
         },
         {
@@ -74,14 +74,13 @@
           "ic": "✍️",
           "tx": "평가는 [[서·논술형]]으로 넓어져요"
         }
-      ],
-      "foot": "※ 일반학교가 아니라 AI 중점학교 기준이에요."
+      ]
     },
     {
       "t": "paper",
       "no": "02",
       "fact": "F-0001",
-      "kicker": "회사가 재는 자리",
+      "kicker": "기업이 원하는 능력",
       "title": "기업이 꼽은 1위는\n[[분석적 사고]]예요",
       "lead": [
         "10곳 중 7곳이 핵심 역량으로 꼽았어요.",
@@ -91,8 +90,7 @@
         "no": "그림 1",
         "svg": "<svg viewBox=\"0 0 880 310\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Gowun Dodum, sans-serif\"><text x=\"300\" y=\"29.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#3B332B\" font-weight=\"700\">분석적 사고</text><rect x=\"314\" y=\"8\" width=\"463\" height=\"28\" rx=\"4\" fill=\"#EC7051\"/><text x=\"791\" y=\"29.92\" font-size=\"25\" fill=\"#EC7051\" font-weight=\"700\">69%</text><text x=\"300\" y=\"87.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">회복탄력성·유연성</text><rect x=\"314\" y=\"66\" width=\"450\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"778\" y=\"87.92\" font-size=\"25\" fill=\"#8A7F75\">67%</text><text x=\"300\" y=\"145.92000000000002\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">리더십·사회적 영향력</text><rect x=\"314\" y=\"124\" width=\"410\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"738\" y=\"145.92000000000002\" font-size=\"25\" fill=\"#8A7F75\">61%</text><text x=\"300\" y=\"203.92000000000002\" text-anchor=\"end\" font-size=\"25\" fill=\"#3B332B\" font-weight=\"700\">창의적 사고</text><rect x=\"314\" y=\"182\" width=\"383\" height=\"28\" rx=\"4\" fill=\"#EC7051\"/><text x=\"711\" y=\"203.92000000000002\" font-size=\"25\" fill=\"#EC7051\" font-weight=\"700\">57%</text><text x=\"300\" y=\"261.92\" text-anchor=\"end\" font-size=\"25\" fill=\"#5F5349\">동기·자기인식</text><rect x=\"314\" y=\"240\" width=\"349\" height=\"28\" rx=\"4\" fill=\"#C9BFB5\"/><text x=\"677\" y=\"261.92\" font-size=\"25\" fill=\"#8A7F75\">52%</text><line x1=\"314\" y1=\"282\" x2=\"784\" y2=\"282\" stroke=\"#DDD6CE\" stroke-width=\"2\"/><text x=\"314\" y=\"306\" font-size=\"20\" fill=\"#8A7F75\">0</text><text x=\"784\" y=\"306\" font-size=\"20\" fill=\"#8A7F75\" text-anchor=\"end\">70%</text></svg>",
         "cap": "기업이 «핵심 역량»으로 꼽은 비율. 값을 받아 다시 그렸어요 — 보고서 도판이 아니에요."
-      },
-      "limit": "기업이 __중요하다고 답한 것__까지예요. 채용을 센 건 아니에요."
+      }
     },
     {
       "t": "paper",
@@ -101,36 +99,21 @@
       "kicker": "반대로 가는 힘도 있어요",
       "title": "AI를 믿을수록\n스스로 __덜 따져봤어요__",
       "lead": [
-        "지식노동자 319명, 사용 사례 936건을 봤어요."
+        "직장에서 AI 쓰는 지식노동자 319명을 봤어요."
       ],
       "quote": {
         "en": "higher confidence in GenAI is associated with less critical thinking, while higher self-confidence is associated with more critical thinking",
         "ko": "AI를 더 믿을수록 덜 따져보고, 자기를 더 믿을수록 더 따져봤어요",
         "src": "Lee 외 「The Impact of Generative AI on Critical Thinking」 CHI '25, ACM"
-      },
-      "limit": "조사 대상은 일하는 어른이에요. 아이가 아니에요."
-    },
-    {
-      "t": "swap",
-      "title": "재는 자리가 옮겨가고 있어요",
-      "lead": [
-        "아는 양에서, 묻고 따지는 힘으로요."
-      ],
-      "then": {
-        "label": "예전에 칭찬받던 것",
-        "text": "많이 아는 아이"
-      },
-      "now": {
-        "label": "지금 재기 시작한 것",
-        "text": "잘 묻는 아이"
       }
     },
     {
       "t": "bridge",
       "fact": "F-0004",
-      "kicker": "그래서 여섯 살한테는요",
+      "kicker": "AI 시대를 살아갈 아이에게는",
       "title": "지금 기를 수 있는 건\n==한 번 더 되묻는 버릇==이에요",
       "lead": [
+        "아는 양보다 묻고 따지는 힘이 중요해지고 있어요.",
         "OECD는 이걸 [[학생 주도성]]이라고 불러요.",
         "그 정의 안에 __부모__가 들어 있어요."
       ]
@@ -147,7 +130,7 @@
     },
     {
       "t": "cta",
-      "title": "AI 시대에 아이를 어떻게 키울지,\n근거를 찾아 한 편씩 정리해요",
+      "title": "AI 시대를 살아갈 아이를 어떻게 키울지,\n근거를 찾아 한 편씩 정리해요",
       "follow": "팔로우",
       "hint": "일요일과 수요일 밤에 올라와요",
       "sign": "작가 주은 · 전 AI 컨설턴트"

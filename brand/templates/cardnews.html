@@ -1787,7 +1787,7 @@ function slideHTML(s, i, total) {
         ${s.byline ? `<span class="byline">${fmt(s.byline)}</span>` : ""}
         <span class="mark">Little Tale</span>
       </div>
-      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "pose-point-cut.png")}" alt=""></div>` : ""}`;
+      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-point-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "brief-cta") {
     inner = `<div class="runhead"><span>${esc(s.runhead || "Little Tale · AI 시대 교육")}</span>
                <span class="pg">${esc(s.pg || "")}</span></div>
@@ -1802,7 +1802,7 @@ function slideHTML(s, i, total) {
         ${s.sign ? `<span class="sign">${fmt(s.sign)}</span>` : ""}
         <span class="mark">Little Tale</span>
       </div>
-      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "pose-wave-cut.png")}" alt=""></div>` : ""}`;
+      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-wave-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "alarm" || s.type === "bridge") {
     const leads = (s.lead ? (Array.isArray(s.lead) ? s.lead : [s.lead]) : [])
       .map(t => `<div class="lead">${fmt(t)}</div>`).join("");
@@ -1814,7 +1814,7 @@ function slideHTML(s, i, total) {
         <div class="title">${fmt(s.title)}</div>
         ${leads}
       </div>
-      ${s.type === "bridge" && s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "pose-think-cut.png")}" alt=""></div>` : ""}`;
+      ${s.type === "bridge" && s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-think-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "beats") {
     /* 🔴 문단을 여기로 옮긴다 (레퍼런스 ③ 이식). 줄마다 아이콘 하나 · 강조 하나.
      *   `from`/`to` 가 있으면 취소선 대조 줄이 된다 — 「~~안 되던 것~~ → 되는 것」. */
@@ -1841,7 +1841,7 @@ function slideHTML(s, i, total) {
         <div class="say"><div class="ln">${fmt(s.line)}</div></div>
         ${how ? `<div class="how">${how}</div>` : ""}
       </div>
-      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "pose-wave-cut.png")}" alt=""></div>` : ""}`;
+      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-wave-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "tool") {
     const chips = (s.chips || []).map(c => `<span>${esc(c)}</span>`).join("");
     inner = `${BRAND}
