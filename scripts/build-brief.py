@@ -31,7 +31,7 @@ _spec = importlib.util.spec_from_file_location(
 CB = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CB)
 
-RUNHEAD = "Little Tale · AI 시대 교육"
+RUNHEAD = "Little Tale · [[AI 시대]] 교육"   # 🔴 색 강조 (2026-09-04 사용자 지시)
 
 
 def compile_slides(d, edtech):
@@ -39,7 +39,6 @@ def compile_slides(d, edtech):
     runhead = d.get("runhead") or RUNHEAD
     slides = d.get("slides") or []
     total = len(slides)
-    used_facts = sorted({s["fact"] for s in slides if s.get("fact")})
     out = []
 
     for i, s in enumerate(slides):
@@ -49,13 +48,15 @@ def compile_slides(d, edtech):
 
         if t == "cover":
             out.append({**base, "type": "brief-cover",
-                        "runhead": s.get("runhead", "AI 시대, 아이를 위한 새로운 교육"),
+                        "runhead": s.get("runhead", "[[AI 시대]], 아이를 위한 새로운 교육"),
                         "pg": "",
                         "title": s["title"],
                         **({"sub": s["sub"]} if s.get("sub") else {}),
-                        # 🔴 배지의 숫자는 손으로 안 적는다 — 실제로 쓴 근거를 센다.
-                        #    적어 두면 근거를 하나 빼도 배지가 안 바뀌어 «조용히» 거짓이 된다.
-                        "badge": s.get("badge") or f"근거 {len(used_facts)}편",
+                        # 🔴 배지를 뺐다 (2026-09-04 사용자 지시). 「근거 N편」이 실제
+                        #    보이는 «근거» 라벨(3장)·「증거」 라벨(1장) 수와 안 맞아
+                        #    보인다는 지적을 받았다 — 표지에서 숫자를 약속하지 않는다.
+                        #    `s.badge` 를 직접 준 편만 예외로 켤 수 있다(기본은 없음).
+                        **({"badge": s["badge"]} if s.get("badge") else {}),
                         **({"notes": s["notes"]} if s.get("notes") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {}),
                         "byline": d.get("byline", "")})
@@ -75,7 +76,7 @@ def compile_slides(d, edtech):
         elif t == "paper":
             out.append({**base, "type": "paper",
                         "runhead": s.get("runhead", runhead),
-                        "no": s.get("no") or f"{i+1:02d}",
+                        "no": pg,  # 🔴 항상 절대 위치다 (2026-09-04) — 편에서 직접 준 「01」 값이 있어도 안 쓴다. 덮어쓸 수 있게 두면 그 카드부터 다시 안 맞기 시작한다
                         **{k: s[k] for k in
                            ("kicker", "title", "lead", "quote", "fig", "evidence", "limit", "foot")
                            if s.get(k)}})
@@ -83,7 +84,7 @@ def compile_slides(d, edtech):
             # 예전/지금 대조는 `paper` 의 swapbox 를 그대로 쓴다 — 새 판을 안 만든다
             out.append({**base, "type": "paper",
                         "runhead": s.get("runhead", runhead),
-                        "no": s.get("no") or f"{i+1:02d}",
+                        "no": pg,  # 🔴 항상 절대 위치다 (2026-09-04) — 편에서 직접 준 「01」 값이 있어도 안 쓴다. 덮어쓸 수 있게 두면 그 카드부터 다시 안 맞기 시작한다
                         "title": s.get("title", ""),
                         **({"lead": s["lead"]} if s.get("lead") else {}),
                         "swapL": (s.get("then") or {}).get("label", "예전 정답"),
@@ -116,7 +117,7 @@ def compile_slides(d, edtech):
                         "runhead": s.get("runhead", runhead),
                         "title": s["title"],
                         "follow": s.get("follow", "팔로우"),
-                        **{k: s[k] for k in ("hint", "sign") if s.get(k)},
+                        **{k: s[k] for k in ("hint", "sign", "save_note") if s.get(k)},
                         **({"guide": s["guide"]} if "guide" in s else {})})
         else:
             raise SystemExit(f"❌ 모르는 장 유형: {t!r} — check-brief.py 가 먼저 잡았어야 한다")
