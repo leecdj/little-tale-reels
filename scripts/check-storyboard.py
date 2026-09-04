@@ -2244,6 +2244,13 @@ def check(folder, lang=None):
     for c in cuts:
         if c.get("rcard"):      # 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9)
             continue
+        # 🔴 **정지 컷도 클립이 없다** (2026-09-04 · ADR-0277). `plan-clips.py` 가 2026-09-02
+        #    부터 `cuts[].still` 을 계획에서 뺀다 — 그 컷은 켄번즈(`stills-to-clips.sh`)로
+        #    만들지 Kling 으로 굽지 않는다. 그런데 S38 만 그걸 안 따라가서, 계획을 **옳게**
+        #    만들어도 「계획이 없다」로 반려했다. 정지 컷이 있는 편은 게이트를 못 지났다.
+        #    `check-clip-motion.py` 는 2026-09-01 에 이미 같은 수정을 받았다(K77) — 여기가 막차다.
+        if c.get("still"):
+            continue
         cf = float(c.get("clipFrom") or 0)
         # 🔴 **이름이 틀려 이 검사가 한 번도 안 돌았다** (2026-08-28 실측).
         #    옛 코드는 `v-{n}.mp4` 를 찾았는데 굽는 쪽은 `cut{n}.raw.mp4` · 합성은
