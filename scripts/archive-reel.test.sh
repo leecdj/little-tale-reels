@@ -55,6 +55,26 @@ EP3="$(mkep 배터리 2)"
 RES="$(LT_VIDEO_ARCHIVE="$OUT2" ./scripts/archive-reel.sh "$EP3" 2>&1)"
 t "이름이 편 그대로다" "$(ls "$OUT2")" '^배터리'
 
+# ── 카드뉴스 (2026-09-04 · 옛 판은 reel.mp4 가 없으면 실패해서 **조용히 안 보관됐다**) ──
+echo "▶ 카드뉴스는 편 폴더로 보관한다"
+OUT3="$TMP/보관3"; mkdir -p "$OUT3"
+CN="$TMP/2026-09-06-질문중심"; mkdir -p "$CN/motion"
+for i in 0 1 2 3; do printf 'PNG%s' "$i" > "$CN/slide-$i.png"; done
+printf 'MP4' > "$CN/motion/slide-3.mp4"
+printf '캡션' > "$CN/caption.txt"
+RES="$(LT_VIDEO_ARCHIVE="$OUT3" ./scripts/archive-reel.sh "$CN" 2>&1)"; RC=$?
+teq "카드뉴스도 종료 0" "$RC" "0"
+tf  "편 폴더가 생긴다"  "$(ls "$OUT3")" "질문중심"
+tf  "캡션도 같이 간다"  "$(ls "$OUT3/질문중심")" "caption.txt"
+tf  "모션 칸이 mp4 로"  "$(ls "$OUT3/질문중심")" "slide-3.mp4"
+# 🔴 영상이 올라간 자리의 정지본은 남으면 안 된다 — 손으로 다시 올릴 때 둘 다 집는다
+tn  "같은 자리 png 는 없다" "$(ls "$OUT3/질문중심")" "slide-3.png"
+tf  "나머지 png 는 그대로" "$(ls "$OUT3/질문중심")" "slide-0.png"
+# 갈아끼우면 옛 판이 남으면 안 된다
+printf 'PNG-OLD' > "$OUT3/질문중심/slide-9.png"
+LT_VIDEO_ARCHIVE="$OUT3" ./scripts/archive-reel.sh "$CN" >/dev/null 2>&1
+tn  "다시 보관하면 옛 파일이 사라진다" "$(ls "$OUT3/질문중심")" "slide-9.png"
+
 echo "▶ 보관함이 없으면 — 조용히 넘어가지 않는다"
 RES="$(LT_VIDEO_ARCHIVE="$TMP/없는폴더" ./scripts/archive-reel.sh "$EP" 2>&1)"; RC=$?
 teq "종료 코드 2 (건너뜀)" "$RC" "2"

@@ -9,6 +9,11 @@ trap 'rm -rf "$TMP"' EXIT
 t() { # t <설명> <실제> <기대패턴>
   if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi
 }
+
+tn() { # tn <설명> <실제> <없어야 할 패턴>
+  if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — 있으면 안 되는데 있다"; FAIL=1
+  else echo "  ✓ $1"; fi
+}
 nt() { # nt <설명> <실제> <없어야 할 패턴>
   if echo "$2" | grep -qE "$3"; then echo "  ✗ $1 — '$3' 가 남아 있어요: '$2'"; FAIL=1; else echo "  ✓ $1"; fi
 }
@@ -142,6 +147,24 @@ t "cta 만 있는 편은 안 죽는다(빈 목록 ≠ 빈 장)" "$code" "^0$"
 echo "── 폴더가 없을 때"
 out=$(python3 scripts/extract-manuscript.py "$TMP/없음" 2>&1); code=$?
 t "없는 폴더는 종료 코드 1" "$code" "^1$"
+echo "── 브리프 인용 판 (맨 dict 필드)"
+BD="$TMP/brief"; mkdir -p "$BD"
+cat > "$BD/slides.json" <<'J'
+[{"type":"paper","no":"01","title":"제목","lead":["본문"],
+  "quote":{"en":"english original","ko":"우리말 인용","src":"출처 · 34쪽"},
+  "limit":"한계"}]
+J
+OUT="$(python3 scripts/extract-manuscript.py "$BD" >/dev/null 2>&1 && cat "$BD/manuscript.txt")"
+t "인용의 우리말 줄이 산문에 든다" "$OUT" "우리말 인용"
+t "출처 줄도 든다"                 "$OUT" "출처 · 34쪽"
+tn "원문(en)은 안 든다 — 같은 주장을 두 번 세지 않는다" "$OUT" "english original"
+t "한계 문장이 든다"               "$OUT" "한계"
+cat > "$BD/slides.json" <<'J'
+[{"type":"paper","no":"01","title":"제목","lead":["본문"],"quote":{"zz":"모르는 모양"}}]
+J
+OUT="$(python3 scripts/extract-manuscript.py "$BD" 2>&1)"
+t "모르는 dict 는 조용히 넘어가지 않는다" "$OUT" "모르는 dict 필드"
+
 
 echo "── 재고 전수"
 # 🔴 컨트롤러 룰링: output/drafts/ 는 실제 저장소라 여기서 manuscript.txt 를 직접 만들면

@@ -79,7 +79,20 @@ cleanup() {
 trap cleanup EXIT
 
 # ── 1. 시트 되박기 ────────────────────────────────────────────────
-if [ "$APPLY" = "1" ] && [ -f "$FOLDER/texts.edit.txt" ]; then
+# 🔴 브리프 트랙은 원본이 brief.json 이고 slides.json 은 **파생본**이다 (ADR-0255).
+#    그래서 시트는 brief.json 으로 되박고, 굽기 전에 **항상 다시 컴파일한다.**
+#    컴파일을 건너뛰면 원본은 새 글인데 렌더는 옛 slides.json 을 보고 굽는다 —
+#    터지지 않고 조용히 틀리는 자리다 (CLAUDE.md §커밋 위생 9).
+if [ -f "$FOLDER/brief.json" ]; then
+  if [ "$APPLY" = "1" ] && [ -f "$FOLDER/texts.edit.txt" ]; then
+    echo "① 시트 되박기 (브리프 → brief.json)"
+    python3 scripts/edit-brief.py --apply "$FOLDER" || exit 1
+  elif [ "$APPLY" = "1" ]; then
+    echo "① 시트 없음 (뽑으려면 edit-brief.py --export)"
+  fi
+  echo "①-b 컴파일 brief.json → slides.json"
+  python3 scripts/build-brief.py "$FOLDER" || exit 1
+elif [ "$APPLY" = "1" ] && [ -f "$FOLDER/texts.edit.txt" ]; then
   echo "① 시트 되박기"
   python3 scripts/edit-slides.py --apply "$FOLDER" || exit 1
 elif [ "$APPLY" = "1" ]; then
@@ -101,7 +114,14 @@ echo "② 텍스트 검사"
 # 🔴 결과를 **종료코드에 싣지 않는다** (사용자 확정 2026-08-27). 여기 목적은 굽기 전에
 #    «보여주는» 것이다 — 재고 편이 이 검사에 걸리는 건 알려진 상태고(내사람 캡션 342자 ·
 #    배터리 훅 경고), 그걸로 재렌더를 막지 않는다. 막으려면 그때 여기에 실으면 된다.
-python3 scripts/check-slides.py "$FOLDER" --log "${LT_HISTORY_LOG:-/dev/null}"
+# 🔴 트랙마다 계약이 다르다 (2026-09-03 · ADR-0255). `brief.json` 이 있으면 브리프
+#    지면이고, 그 편에 `check-slides.py` 를 대면 밀리 지면 규칙(레시피 라벨 R1~R8 ·
+#    첫 댓글 · 팔레트 교대)이 전부 «없다»고 짖는다. 없는 게 맞는 것들이다.
+if [ -f "$FOLDER/brief.json" ]; then
+  echo "   ①-b 컴파일이 브리프 계약을 이미 봤다 (통과 못 하면 굽지 않는다)"
+else
+  python3 scripts/check-slides.py "$FOLDER" --log "${LT_HISTORY_LOG:-/dev/null}"
+fi
 
 # ── 2-b. 자막 계획 (9:16 장면 자막) ────────────────────────────────
 # 🔴 **이 단계가 없어서 자막 자리·색·크기를 아무도 안 정하고 있었다** (2026-08-27 실측).

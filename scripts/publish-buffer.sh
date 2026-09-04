@@ -189,11 +189,26 @@ else
     echo "⚠️  ${#ALL[@]}장인데 인스타 캐러셀 상한은 10장입니다. 앞 10장만 올립니다:"
     i=10; while [ "$i" -lt "${#ALL[@]}" ]; do echo "    빠짐 · $(basename "${ALL[$i]}")"; i=$((i+1)); done
   fi
-  i=0; while [ "$i" -lt "${#ALL[@]}" ] && [ "$i" -lt 10 ]; do FILES+=("${ALL[$i]}"); i=$((i+1)); done
+  # 🔴 혼합 캐러셀 (2026-09-04 · ADR-0259 · 사용자 확정). 어떤 장에 `motion/slide-N.mp4`
+  #    가 있으면 **그 장만 영상**으로 올린다 — 카드뉴스는 정지본인데 CTA 만 움직이는
+  #    편이 있다. 장 «순서»는 그대로다: 영상이든 이미지든 slide-N 자리가 N 번째 칸이다.
+  #    KINDS[] 가 칸마다 v/i 를 든다 (bash 3.2 라 연관배열을 못 쓴다).
+  KINDS=()
+  i=0; while [ "$i" -lt "${#ALL[@]}" ] && [ "$i" -lt 10 ]; do
+    _png="${ALL[$i]}"
+    _n="$(basename "$_png" .png)"; _n="${_n#slide-}"
+    _mp4="$DIR/motion/slide-$_n.mp4"
+    if [ -f "$_mp4" ]; then FILES+=("$_mp4"); KINDS+=("v")
+    else                    FILES+=("$_png"); KINDS+=("i"); fi
+    i=$((i+1))
+  done
   [ "${#FILES[@]}" -gt 0 ] && KIND="cardnews"
 fi
 [ -n "$KIND" ] || { echo "❌ 올릴 미디어가 없습니다 (reel.mp4 도 slide-*.png 도 없음): $DIR"; exit 1; }
-echo "▶ $SLUG · $KIND · ${#FILES[@]}개 파일"
+_NV=0; for _k in ${KINDS[@]+"${KINDS[@]}"}; do [ "$_k" = "v" ] && _NV=$((_NV+1)); done
+# 🔴 `${_NV:+…}` 를 쓰면 «0» 도 비어 있지 않아서 「영상 0칸」이 찍힌다 (짝 시험이 잡았다)
+_VN=""; [ "$_NV" -gt 0 ] && _VN=" (영상 $_NV칸)"
+echo "▶ $SLUG · $KIND · ${#FILES[@]}개 파일$_VN"
 
 # ── 1) R2 업로드 → 공개 URL ────────────────────────────────────────────────────
 # macOS 기본 bash 3.2 + set -u 에서 «빈 배열 전개»는 unbound 로 죽는다 → 인자를 문자열로 둔다
@@ -209,10 +224,18 @@ if [ "$KIND" = "reel" ]; then
   # 우리 릴스는 첫 프레임이 훅 컷이라 0 이 맞다 (compose-reel.sh 는 앞에 페이드를 안 넣는다).
   ASSETS="{ video: { url: $(q "${URLS[0]}"), metadata: { thumbnailOffset: $THUMB_MS } } }"
 else
-  ASSETS=""
+  # 🔴 칸마다 모양이 다르다 — 영상 칸은 `video`, 나머지는 `image`.
+  #    영상 칸에 thumbnailOffset 을 안 준다: 그건 «게시물 대표 프레임»이라 릴스에서만
+  #    뜻이 있고, 캐러셀 N 번째 칸에 주면 Buffer 가 무엇을 할지 모른다.
+  ASSETS=""; _k=0
   for u in "${URLS[@]}"; do
     [ -n "$ASSETS" ] && ASSETS="$ASSETS, "
-    ASSETS="$ASSETS{ image: { url: $(q "$u") } }"
+    if [ "${KINDS[$_k]}" = "v" ]; then
+      ASSETS="$ASSETS{ video: { url: $(q "$u") } }"
+    else
+      ASSETS="$ASSETS{ image: { url: $(q "$u") } }"
+    fi
+    _k=$((_k+1))
   done
 fi
 
@@ -300,9 +323,18 @@ fi
 # 🔴 원장이 아니라 **Buffer 에 묻는다** — 원장은 «-» 줄과 옛 요청값이 섞여 있다.
 #    못 물으면 **멈춘다.** 조용히 addToQueue 로 떨어지면 옛 사고로 그대로 돌아간다.
 if [ -z "$AT" ] && [ "$DRY" -eq 0 ]; then
-  AT="$("$PY" "$ROOT/scripts/next-slot.py" --kind reel --from-buffer \
-        ${CHANNEL_ID:+--channel "$CHANNEL_ID"} --why 2>&1 >/dev/null; \
-      "$PY" "$ROOT/scripts/next-slot.py" --kind reel --from-buffer \
+  # 🔴 두 군데가 틀려 있었다 (2026-09-04 실측 — 이 갈래가 한 번도 안 돌아 본 적이 없다):
+  #    ① `$PY` 는 이 파일 어디에도 정의가 없다 → `unbound variable` 로 죽었다.
+  #       이 스크립트는 나머지 전부 `python3` 를 직접 쓴다 — 거기에 맞춘다.
+  #    ② `--kind reel` 이 박혀 있었다. 카드뉴스를 올릴 때도 릴스 자리를 물어서
+  #       **간격 규칙이 다른 축의 답**을 받는다. `$KIND` 를 넘긴다.
+  #    ③ 그리고 `--why` 진단이 **AT 에 같이 담겼다.** `--why 2>&1 >/dev/null` 는
+  #       그 순간 stdout 이 «명령 치환»이라 stderr 를 캡처로 보낸다 — 사람 보라고 만든
+  #       줄이 타임스탬프 앞에 붙어 Buffer 가 「DateTime cannot represent an invalid
+  #       date-time-string」으로 거절했다. 진단은 **치환 밖에서** 돌려 화면으로 보낸다.
+  python3 "$ROOT/scripts/next-slot.py" --kind "$KIND" --from-buffer \
+    ${CHANNEL_ID:+--channel "$CHANNEL_ID"} --why >/dev/null || true
+  AT="$(python3 "$ROOT/scripts/next-slot.py" --kind "$KIND" --from-buffer \
         ${CHANNEL_ID:+--channel "$CHANNEL_ID"} 2>/dev/null)"
   if [ -z "$AT" ]; then
     echo "❌ 자리를 못 골랐습니다 — Buffer 큐 조회가 안 됩니다." >&2

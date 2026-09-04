@@ -25,6 +25,54 @@
    ①이 죽으면 탈락이다. 실측: 안가면안돼 1호가 유병률 리뷰(Hanna 2006)로 갔다가
    «연구가 약하다»로 반려됐고, 같은 밤 Ainsworth 1970(분리 순간의 반응 실험)으로 교체됐다.
 
+6. 🆕 **브리프 트랙(AI 시대 교육)의 근거는 «id 가 붙는 표»에서만 온다** (2026-09-03 ·
+   [ADR-0258](decisions/0258-a-fact-on-screen-carries-a-ledger-id.md)).
+   아래 §「AI 시대 교육 축」 표가 그것이고, `brief.json` 은 그 id 로만 사실을 참조한다.
+   🔴 **옛 행에 id 를 소급으로 붙이지 않는다** — 릴스는 지금처럼 쓰고, 브리프는 새 표만 쓴다.
+   기계는 `python3 scripts/index-facts.py --check`.
+
+
+## AI 시대 교육 축 — 브리프 트랙 원장 (2026-09-03 신설 · id 가 붙는 표)
+
+> 🔴 **여기 없는 사실은 브리프 카드 화면에 못 올라간다.** `brief.json` 의 `fact` 필드가
+> 이 표의 `id` 를 가리키고, `check-brief.py` 가 대조한다.
+> **급(tier)**: 1 = 기관 1차 보고서·동료검토 논문·기업 공식 발표 · 2 = 신뢰 매체의 실명
+> 취재·인터뷰 · 🔴 **3(블로그·집계·SEO 글)은 화면 금지** — 단서로만 쓴다.
+> **확인**: `본문` = 원문을 직접 읽었다 · `초록` = 초록까지 · `2차일치` = 독립된 복수 2차 출처가 일치.
+
+### 채택 게이트 — 넷을 다 지나야 카드에 오른다
+
+릴스의 연구 채택 게이트(위 운영 규칙 5)는 «발달 연구 + 유치원 연령»을 본다. 브리프의
+근거는 산업·정책이라 그 문이 안 맞는다. 이 트랙은 이 넷을 본다:
+
+| 문 | 판정 |
+|---|---|
+| ① **급** | tier 1·2 인가. 3 이면 탈락 |
+| ② **원문** | 우리가 실제로 받아서 읽었나 (`확인` 칸이 증거다) |
+| ③ **쉬운 말** | 부모가 한 번 읽고 알아듣는 말로 옮길 수 있나 ([ADR-0173](decisions/0173-research-segment-speaks-plainly.md) 논리) |
+| ④ 🔴 **다리** | **4~8세로 내려가는 다리가 있나.** 없으면 그건 남의 계정 소재다 |
+
+④가 이 트랙의 급소다 — 「AI 시대 교육」 재료는 전부 중고등·대학·취업 얘기라서,
+다리가 없는 근거를 실으면 우리 계정이 «어른 커리어 계정»이 된다.
+
+| id | tier | 확인 | 주장 | 출처 | 확인일 | 만료일 |
+|---|:-:|:-:|---|---|---|---|
+| **F-0001** | 1 | 본문 | **기업이 꼽은 2025년 핵심 역량 1위가 «분석적 사고»였다 — 69%, 10곳 중 7곳.** 2위 회복탄력성·유연성 67%, 3위 리더십·사회적 영향력 61%, **4위 창의적 사고 57%**, 5위 동기·자기인식 52%. 원문 보고: *"analytical thinking remains the top core skill for employers, with seven out of 10 companies considering it as essential"* | WEF 「Future of Jobs Report 2025」 Figure 3.3 (p.34) — [보고서 PDF](https://www3.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf) · ✅ **PDF 본문 직접 확인** | 2026-09-03 | 2027-09-03 |
+| **F-0002** | 1 | 본문 | **2025~2030 에 «중요해진다»가 «덜 중요해진다»를 가장 크게 앞선 역량 순위에서, 기술 셋 바로 뒤가 사람 역량이었다** — AI·빅데이터 87, 네트워크·보안 70, 기술 문해력 68, **창의적 사고 66**, 회복탄력성 66, **호기심·평생학습 61**, 분석적 사고 55 (순증 기준) | WEF 「Future of Jobs Report 2025」 Figure 3.4 (Skills on the rise, 2025-2030) — [보고서 PDF](https://www3.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf) · ✅ **PDF 본문 직접 확인** | 2026-09-03 | 2027-09-03 |
+| **F-0003** | 1 | 본문 | **AI 를 더 믿는 사람일수록 비판적 사고를 덜 했고, 자기 자신을 더 믿는 사람일수록 더 했다** — 지식노동자 **319명**을 조사하고 실제 사용 사례 **936건**을 받았다. 원문 보고: *"higher confidence in GenAI is associated with less critical thinking, while higher self-confidence is associated with more critical thinking"* · 또 *"GenAI shifts the nature of critical thinking toward information verification, response integration, and task stewardship"* | Lee H-P, Sarkar A, Tankelevitch L, Drosos I, Rintel S, Banks R, Wilson N. 「The Impact of Generative AI on Critical Thinking…」 [*CHI '25*, ACM, 2025](https://doi.org/10.1145/3706598.3713778) · Microsoft Research + Carnegie Mellon · ✅ **PDF 본문 직접 확인** | 2026-09-03 | — (동료검토 연구) |
+| **F-0004** | 1 | 본문 | **OECD 가 2030 학습 나침반에서 정의한 «학생 주도성»은 «목표를 세우고, 돌아보고, 바꾸기 위해 책임 있게 행동하는 힘»이다** — 원문: *"the capacity to set a goal, reflect and act responsibly to effect change. It is about acting rather than being acted upon; shaping rather than being shaped"*. 🔴 그리고 **부모가 정의 안에 있다** — *"Co-agency is defined as interactive, mutually supportive relationships–with parents, teachers, the community, and with each other"* | OECD 「Future of Education and Skills 2030 — Concept note: Student Agency for 2030」 [개념 노트 PDF](https://www.oecd.org/content/dam/oecd/en/about/projects/edu/education-2040/1-1-learning-compass/OECD_Learning_Compass_2030_Concept_Note_Series.pdf) · ✅ **PDF 본문 직접 확인** | 2026-09-03 | — (개념틀) |
+| **F-0005** | 1 | 본문 | **한국 교육부가 2026년 업무계획에 «질문중심 수업과 서·논술형 평가 확대»를 넣었다** — 원문: 「모든 학생들이 AI를 주도적이고 비판적으로 활용할 수 있도록 **질문중심 수업과 서‧논술형 평가를 확대**하고, AI 중점학교도 단계적으로 확대한다」. 중점학교의 AI 교과 시수는 **초등학교 2배(34→68시간)**, 규모는 **'26년 1,000개교 → '28년 2,000개교** | 교육부 보도자료 「2026년 교육부 업무계획」 2025-12-12 — [보도자료 PDF](https://www.moe.go.kr/upload/filedown/2026_business_plan_press_release.pdf) p.1 · ✅ **PDF 본문 직접 확인** | 2026-09-03 | 2027-09-03 |
+| **F-0006** | 2 | 본문 | **Anthropic 공동창업자가 «인문학 공부가 그 어느 때보다 중요해질 것»이라고 말했다** — 원문: *"I actually think studying the humanities is going to be more important than ever."* 채용 기준으로는 *"we look for people who are great communicators, who have excellent EQ and people skills, who are kind and compassionate and curious"* 를 들었다 | Daniela Amodei (Anthropic 공동창업자·President) ABC News 인터뷰 · [Fortune 2026-02-07](https://fortune.com/2026/02/07/anthropic-cofounder-daniela-amodei-humanities-majors-soft-skills-hiring-ai-stem) · ✅ **기사 본문 직접 확인** — 🔴 **한 사람의 의견이다.** 통계로 말하지 않는다 | 2026-09-03 | 2027-09-03 |
+
+### 🔺 안 씀 — 확인 실패 (다음 세션이 다시 쫓지 않도록)
+
+| 주장 | 왜 안 쓰나 |
+|---|---|
+| 「철학 전공 실업률 3.2% · 컴퓨터공학 6.1% · 컴퓨터공학(전공) 7.5%」 | 🔴 **1차를 못 봤다.** 집계 블로그(metaintro·kudoswall 류)에서만 나온다. 원 출처로 지목되는 뉴욕 연준 「Labor Market for Recent College Graduates」의 전공별 표는 **JS 로 그려져 본문에 없다**(2026-09-03 확인 실패). 이 수치는 이 축에서 제일 후킹이 세지만 **후킹은 적재 사유가 아니다** |
+| 「Google DeepMind 가 철학자(Henry Shevlin)를 채용했다」 | 1차(회사 발표·본인 공지)를 못 찾았다. 2·3차 매체 요약에서만 나온다 |
+| 「미국 명문대들이 비판적 사고·메타인지를 강조한다」 | 출처가 국내 칼럼이고 원 근거가 없다. 뭉뚱그린 주장이라 검증 단위가 안 된다 |
+
+
 ## 검증됨
 
 | 주장 | 출처 | 확인일 | 만료일 | 우리 어디에 박혀 있나 |

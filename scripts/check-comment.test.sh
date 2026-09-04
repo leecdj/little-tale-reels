@@ -231,6 +231,27 @@ echo "── 깨진 근거 파일 하나가 검사기 전체를 죽이지 않는
 # 🔴 옛 판은 `json.loads` 예외만 잡고 꼴은 안 봐서 아래 다섯이 전부 `AttributeError`
 #    트레이스백으로 **실행을 중단**시켰다 — 그 편 하나가 아니라 뒤 편이 전부 안 검사됐다.
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT      # 🔴 고정 이름을 안 쓴다 (CLAUDE.md §4)
+# 🔴 표본을 «날짜만 바꿔» 복사하면 서명의 «하는 일» 줄이 새 날짜와 어긋난다
+#    (WHAT_WE_DO_HISTORY 에 2026-09-04 갈래가 생겼다 · ADR-0281). A10 이 그걸 옳게
+#    반려하는데, 시험은 그 편을 pass 로 기대한다 — 복사 직후 줄을 날짜에 맞춘다.
+fixdate() { # fixdate <폴더> — 폴더 이름의 날짜가 가리키는 «하는 일» 줄로 바꾼다
+  python3 - "$1" <<'FIXPY'
+import importlib.util, io, os, sys
+d = sys.argv[1]; name = os.path.basename(d.rstrip("/"))
+sp = importlib.util.spec_from_file_location("c", "scripts/check-comment.py")
+m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+want = m.what_we_do_for(name)
+cap = os.path.join(d, "caption.txt")
+if not os.path.exists(cap): sys.exit(0)
+t = io.open(cap, encoding="utf-8").read()
+# 「하는 일」 줄을 이력의 **어느 값이든** 잡아 날짜가 가리키는 값으로 바꾼다
+import re
+# 🔴 이력은 `check-comment` 가 아니라 **언어 표**에 있다 (`_LC_KO`)
+pat = "|".join(re.escape(v) for _, v in m._LC_KO.WHAT_WE_DO_HISTORY)
+io.open(cap, "w", encoding="utf-8").write(re.sub(f"(?m)^({pat})$", want, t))
+FIXPY
+}
+
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-02-깨진근거"
 cp -R "$FIX/2026-09-01-pass-탈출구"       "$TMP/2026-09-03-뒤에오는편"
 i=0
@@ -268,6 +289,7 @@ io.open(cap, "w", encoding="utf-8").write(t)
 PY5
 }
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-닫힌형착지"
+fixdate "$TMP/2026-09-04-닫힌형착지"
 CLOSED="부모님들은 아이가 글자를 못 읽을 때 그냥 두시나요? 🥹"
 python3 - "$TMP/2026-09-04-닫힌형착지" "$CLOSED" <<'PY'
 import json, os, sys
@@ -290,6 +312,7 @@ echo "── 부름표(Q4) — 신설일 이후 편은 캡션 첫 줄이 «[같�
 #    이 레포의 계약이다 — 안 달면 규칙이 통째로 사라져도 초록불이다(K71·K81 계열).
 # ① 머리말이 아예 없으면 반려
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-부름표없음"
+fixdate "$TMP/2026-09-04-부름표없음"
 v5 "$TMP/2026-09-04-부름표없음"
 python3 - "$TMP/2026-09-04-부름표없음" <<'PYQ4'
 import io, os, sys
@@ -301,6 +324,7 @@ run fail "Q4 부름표가 없다" "$TMP/2026-09-04-부름표없음"
 
 # ② 머리말이 있어도 첫 줄이 아니면 반려 — 아래에 두면 초대가 아니라 꼬리말이 된다
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-04-부름표뒤에"
+fixdate "$TMP/2026-09-04-부름표뒤에"
 v5 "$TMP/2026-09-04-부름표뒤에"
 python3 - "$TMP/2026-09-04-부름표뒤에" <<'PYQ4B'
 import io, os, sys
@@ -426,6 +450,7 @@ run fail "B7 첫 댓글에 해시태그 4개" \
 # 🔴 v4 표본에서 깎는다 — 옛 v3 표본을 «2026-09-0x» 이름으로 복사하면 A2 상한까지
 #    같이 떨어져서 «무엇을 재는 검사인지»가 흐려진다 (2026-09-01 · ADR-0162).
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-05-캡션태그부족"
+fixdate "$TMP/2026-09-05-캡션태그부족"
 python3 - "$TMP/2026-09-05-캡션태그부족/caption.txt" <<'PY'
 import sys
 p = sys.argv[1]
@@ -456,6 +481,7 @@ echo "── v4 훅부는 질문 한 줄이다 (ADR-0162 · V4_DATE 2026-09-01)"
 #    ADR-0162 로 v4 골격(질문 한 줄 + 서명 블록)으로 다시 쓰였기 때문이다.
 #    여기서는 **상한이 실제로 걸리는가**만 격리해서 본다.
 cp -R "$FIX/2026-09-01-pass-질문근거있음" "$TMP/2026-09-06-v4인데두덩어리"
+fixdate "$TMP/2026-09-06-v4인데두덩어리"
 python3 - "$TMP/2026-09-06-v4인데두덩어리/caption.txt" <<'PY'
 import sys
 p = sys.argv[1]
@@ -533,6 +559,7 @@ j = os.path.join(d, "caption-question.json")
 o = json.load(open(j, encoding="utf-8")); o["chosen"]["line"] = new
 json.dump(o, open(j, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
+  fixdate "$d"
   echo "$d"
 }
 _E8="$(v4emo 2026-09-08-이모지없음 '')"; v5 "$_E8"

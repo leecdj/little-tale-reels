@@ -1,0 +1,54 @@
+{
+  "_": "파생본이다. 권위는 docs/EXTERNAL-FACTS.md — 어긋나면 문서가 맞다 (ADR-0258).",
+  "generated_from": "docs/EXTERNAL-FACTS.md",
+  "rows": {
+    "F-0001": {
+      "tier": "1",
+      "verify": "본문",
+      "claim": "**기업이 꼽은 2025년 핵심 역량 1위가 «분석적 사고»였다 — 69%, 10곳 중 7곳.** 2위 회복탄력성·유연성 67%, 3위 리더십·사회적 영향력 61%, **4위 창의적 사고 57%**, 5위 동기·자기인식 52%. 원문 보고: *\"analytical thinking remains the top core skill for employers, with seven out of 10 companies considering it as essential\"*",
+      "src": "WEF 「Future of Jobs Report 2025」 Figure 3.3 (p.34) — [보고서 PDF](https://www3.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf) · ✅ **PDF 본문 직접 확인**",
+      "checked": "2026-09-03",
+      "expires": "2027-09-03"
+    },
+    "F-0002": {
+      "tier": "1",
+      "verify": "본문",
+      "claim": "**2025~2030 에 «중요해진다»가 «덜 중요해진다»를 가장 크게 앞선 역량 순위에서, 기술 셋 바로 뒤가 사람 역량이었다** — AI·빅데이터 87, 네트워크·보안 70, 기술 문해력 68, **창의적 사고 66**, 회복탄력성 66, **호기심·평생학습 61**, 분석적 사고 55 (순증 기준)",
+      "src": "WEF 「Future of Jobs Report 2025」 Figure 3.4 (Skills on the rise, 2025-2030) — [보고서 PDF](https://www3.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf) · ✅ **PDF 본문 직접 확인**",
+      "checked": "2026-09-03",
+      "expires": "2027-09-03"
+    },
+    "F-0003": {
+      "tier": "1",
+      "verify": "본문",
+      "claim": "**AI 를 더 믿는 사람일수록 비판적 사고를 덜 했고, 자기 자신을 더 믿는 사람일수록 더 했다** — 지식노동자 **319명**을 조사하고 실제 사용 사례 **936건**을 받았다. 원문 보고: *\"higher confidence in GenAI is associated with less critical thinking, while higher self-confidence is associated with more critical thinking\"* · 또 *\"GenAI shifts the nature of critical thinking toward information verification, response integration, and task stewardship\"*",
+      "src": "Lee H-P, Sarkar A, Tankelevitch L, Drosos I, Rintel S, Banks R, Wilson N. 「The Impact of Generative AI on Critical Thinking…」 [*CHI '25*, ACM, 2025](https://doi.org/10.1145/3706598.3713778) · Microsoft Research + Carnegie Mellon · ✅ **PDF 본문 직접 확인**",
+      "checked": "2026-09-03",
+      "expires": "— (동료검토 연구)"
+    },
+    "F-0004": {
+      "tier": "1",
+      "verify": "본문",
+      "claim": "**OECD 가 2030 학습 나침반에서 정의한 «학생 주도성»은 «목표를 세우고, 돌아보고, 바꾸기 위해 책임 있게 행동하는 힘»이다** — 원문: *\"the capacity to set a goal, reflect and act responsibly to effect change. It is about acting rather than being acted upon; shaping rather than being shaped\"*. 🔴 그리고 **부모가 정의 안에 있다** — *\"Co-agency is defined as interactive, mutually supportive relationships–with parents, teachers, the community, and with each other\"*",
+      "src": "OECD 「Future of Education and Skills 2030 — Concept note: Student Agency for 2030」 [개념 노트 PDF](https://www.oecd.org/content/dam/oecd/en/about/projects/edu/education-2040/1-1-learning-compass/OECD_Learning_Compass_2030_Concept_Note_Series.pdf) · ✅ **PDF 본문 직접 확인**",
+      "checked": "2026-09-03",
+      "expires": "— (개념틀)"
+    },
+    "F-0005": {
+      "tier": "1",
+      "verify": "본문",
+      "claim": "**한국 교육부가 2026년 업무계획에 «질문중심 수업과 서·논술형 평가 확대»를 넣었다** — 원문: 「모든 학생들이 AI를 주도적이고 비판적으로 활용할 수 있도록 **질문중심 수업과 서‧논술형 평가를 확대**하고, AI 중점학교도 단계적으로 확대한다」. 중점학교의 AI 교과 시수는 **초등학교 2배(34→68시간)**, 규모는 **'26년 1,000개교 → '28년 2,000개교**",
+      "src": "교육부 보도자료 「2026년 교육부 업무계획」 2025-12-12 — [보도자료 PDF](https://www.moe.go.kr/upload/filedown/2026_business_plan_press_release.pdf) p.1 · ✅ **PDF 본문 직접 확인**",
+      "checked": "2026-09-03",
+      "expires": "2027-09-03"
+    },
+    "F-0006": {
+      "tier": "2",
+      "verify": "본문",
+      "claim": "**Anthropic 공동창업자가 «인문학 공부가 그 어느 때보다 중요해질 것»이라고 말했다** — 원문: *\"I actually think studying the humanities is going to be more important than ever.\"* 채용 기준으로는 *\"we look for people who are great communicators, who have excellent EQ and people skills, who are kind and compassionate and curious\"* 를 들었다",
+      "src": "Daniela Amodei (Anthropic 공동창업자·President) ABC News 인터뷰 · [Fortune 2026-02-07](https://fortune.com/2026/02/07/anthropic-cofounder-daniela-amodei-humanities-majors-soft-skills-hiring-ai-stem) · ✅ **기사 본문 직접 확인** — 🔴 **한 사람의 의견이다.** 통계로 말하지 않는다",
+      "checked": "2026-09-03",
+      "expires": "2027-09-03"
+    }
+  }
+}

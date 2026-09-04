@@ -388,6 +388,9 @@ FORK = re.compile(rf"(나요|가요|까요|세요){_SEP}[^?]{{0,40}}?(나요|가
 
 
 def check_caption_question(text: str, folder: str) -> tuple[list[str], list[str]]:
+    # 🔴 브리프는 질문으로 착지하지 않는다 (A12 · ADR-0280) — 맘카페 질문 원장도 없다
+    if _is_brief(folder):
+        return [], []
     """착지 질문이 «맘카페 실측 단일 열린 질문»인가 (ADR-0144)."""
     err: list[str] = []
     warn: list[str] = []
@@ -623,9 +626,29 @@ def check_comment(text: str, name: str = "", LC=None) -> tuple[list[str], list[s
     return (err, warn)
 
 
+# ── A12. 브리프 캡션은 «요약 블록»이다 ── (2026-09-04 · ADR-0280)
+# 🔴 v4(A2)는 «질문 한 줄»을 강제한다. 그건 릴스·밀리 지면에서 맘카페 실측으로 나온
+#    규격이고 **릴스는 그대로 간다**(사용자 확정 2026-09-04). 그런데 브리프는 근거를
+#    파는 트랙이라 착지가 «답할 질문»이 아니라 «무엇이 옮겨갔나»다 — 사용자가 직접
+#    쓴 캡션이 그 꼴이었고, A2 가 그걸 두 군데서 반려했다(덩어리 수 · 물음표 0개).
+#
+#    🔴 그때 게이트를 «경고»로 내리지 않는다. 이 파일 A2 주석이 그 조건을 이미 적어
+#    뒀다: 「사용자가 손으로 쓴 편을 이 줄이 반려하면 틀린 건 게이트다 — 골격을
+#    사용자 원고에 맞춘다」(ADR-0061). 그래서 브리프에는 **다른 골격**을 준다.
+#    면제가 아니라 교체다 — A12 가 대신 지킨다.
+def _is_brief(folder: str) -> bool:
+    """이 편이 브리프 트랙인가 — `brief.json` 이 진실이다.
+
+    🔴 `kind` 로는 못 가른다. 브리프도 밀리 지면도 `slides.json` 을 쓰므로 둘 다
+    `cardnews` 로 잡힌다. 브리프만 `brief.json`(사람이 쓰는 계약)을 갖는다.
+    """
+    import os as _os
+    return bool(folder) and _os.path.exists(_os.path.join(folder, "brief.json"))
+
+
 def check_caption(text: str, kind: str, name: str = "",
                   has_comment: bool = False, script: str = "",
-                  LC=None) -> tuple[list[str], list[str]]:
+                  LC=None, folder: str = "") -> tuple[list[str], list[str]]:
     """캡션 규격.
 
     `has_comment` = 이 편에 첫 댓글이 «아직» 있는가 — ADR-0087 이후 편은 없고,
@@ -635,6 +658,9 @@ def check_caption(text: str, kind: str, name: str = "",
     어투 규격도 여기서 갈린다 (ko = 절대룰 1 해요체 · en = `docs/EN-VOICE.md`, T9).
     """
     LC = LC or _LC_KO
+    # 🔴 함수 첫머리에서 정한다 — A3·A8·이모지 상한이 A2 보다 **앞에서** 이걸 본다.
+    #    A2 옆에 두었다가 UnboundLocalError 를 냈다 (2026-09-04 실측).
+    BRIEF = _is_brief(folder)
     err: list[str] = []
     warn: list[str] = []
     body = text.strip()
@@ -665,9 +691,13 @@ def check_caption(text: str, kind: str, name: str = "",
         # 🔴 카드뉴스는 질문이 훅부의 착지라 호명이 없으면 허공에 던지는 게 된다 → 실패.
         #    릴스는 훅부가 상황·아이 머릿속·선택지까지 지고 있어 호명 없이도 대상이 선다
         #    (사용자 최종본 미워 편이 그렇다) → 경고.
-        (err if kind == "cardnews" else warn).append(
-            "A3 독자 호명이 없다 — 「여러분은」·「부모님들은」. 허공에 던지면 "
-            "아무도 자기 얘기로 안 읽는다")
+        # 🔴 브리프는 A12 가 대신 진다 (ADR-0280) — 호명 대신 «마지막 덩어리가
+        #    독자에게 말하는가»로 본다. 요약 블록에 「부모님들은」을 끼우면 문장이
+        #    설명에서 호객으로 꺾인다. 의도(허공에 안 던진다)는 아래에서 지킨다.
+        if not BRIEF:
+            (err if kind == "cardnews" else warn).append(
+                "A3 독자 호명이 없다 — 「여러분은」·「부모님들은」. 허공에 던지면 "
+                "아무도 자기 얘기로 안 읽는다")
 
     first = hook.splitlines()[0] if hook.splitlines() else ""
     if len(first) < 12:
@@ -715,6 +745,28 @@ def check_caption(text: str, kind: str, name: str = "",
     #    틀린 건 게이트다**(ADR-0061 · `user-rewrite-is-the-spec`). 그때는 상한을 warn 으로
     #    내리는 게 아니라 **골격을 사용자 원고에 맞춘다** — 그게 이 파일의 이력 전체다.
     if _tags_in_caption(name):
+      if BRIEF:
+        # ── A12 · 브리프 캡션 = 요약 블록 (ADR-0280) ──────────────────────
+        # 카드뉴스를 «줄여 읽는» 자리다. 지키는 것은 셋이다:
+        #   ① 덩어리 2~5 — 하나면 요약이 아니고, 여섯이면 «더 보기»가 다 먹는다
+        #   ② 덩어리마다 이모지로 연다 — 훑는 눈이 칸을 세게 하는 장치다
+        #   ③ 서명 블록은 그대로 (아래 공통 검사가 본다)
+        if not (2 <= len(paras) <= 5):
+            err.append(f"A12 브리프 캡션 훅부가 {len(paras)}덩어리 — 2~5개다 "
+                       f"(ADR-0280). 하나면 요약이 아니고, 여섯이면 «더 보기» 위 "
+                       f"두 줄에 첫 덩어리만 남아 나머지가 안 보인다")
+        _no_emoji = [i + 1 for i, pg in enumerate(paras)
+                     if not re.match(r"^\s*[\U0001F300-\U0001FAFF\u2600-\u27BF]", pg)]
+        if _no_emoji:
+            err.append(f"A12 브리프 캡션 {_no_emoji} 번째 덩어리가 이모지로 안 연다 "
+                       f"— 훑는 눈이 칸을 세는 장치다 (ADR-0280)")
+        # ④ 마지막 덩어리는 **독자에게** 말한다 — A3(호명)의 의도를 여기서 진다.
+        #    요약만 넷 쌓고 끝나면 «남의 뉴스»로 읽힌다.
+        if paras and not re.search(r"(세요|보세요|봐요|해요\.?$|물어봐)", paras[-1]):
+            err.append("A12 브리프 캡션 마지막 덩어리가 독자에게 말하지 않는다 "
+                       "— 요약만 쌓고 끝나면 «남의 뉴스»가 된다. 오늘 저녁에 "
+                       "할 수 있는 한 마디로 닫는다 (ADR-0280)")
+      else:
         if _v4(name):
             if len(paras) > 1:
                 err.append(
@@ -741,32 +793,32 @@ def check_caption(text: str, kind: str, name: str = "",
             err.append(f"A2 묻는 물음표가 {n_ask}개 — {cap_ask}개다. "
                        f"묻는 게 여러 개면 어디에 답할지 몰라서 아무도 답을 안 단다")
 
-        # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
-        if len(parts) < 2:
-            err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
-                       "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
-        elif LC.IDENTITY not in tail:
-            err.append(LC.IDENTITY_NOTE.format(sig=LC.IDENTITY))
+      # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
+      if len(parts) < 2:
+          err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
+                     "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
+      elif LC.IDENTITY not in tail:
+          err.append(LC.IDENTITY_NOTE.format(sig=LC.IDENTITY))
 
-        # A6 · 고정 꼬리 둘째 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
-        # 🔴 문구는 **언어 → 날짜** 순서로 고른다 (`follow_for` 주석). 판정 «문구»도 표가
-        #    든다 — 「팔로우 한 줄」은 한국어 규격의 이름이라 영문 편에 찍히면 안 된다.
-        _flw = follow_for(name, LC)
-        if len(parts) >= 2 and LC.IDENTITY in tail and _flw not in tail:
-            msg = LC.FOLLOW_NOTE.format(follow=_flw)
-            (err if _a6_required(name) else warn).append(msg)
+      # A6 · 고정 꼬리 둘째 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
+      # 🔴 문구는 **언어 → 날짜** 순서로 고른다 (`follow_for` 주석). 판정 «문구»도 표가
+      #    든다 — 「팔로우 한 줄」은 한국어 규격의 이름이라 영문 편에 찍히면 안 된다.
+      _flw = follow_for(name, LC)
+      if len(parts) >= 2 and LC.IDENTITY in tail and _flw not in tail:
+          msg = LC.FOLLOW_NOTE.format(follow=_flw)
+          (err if _a6_required(name) else warn).append(msg)
 
-        # ── A10. «하는 일» 한 줄 ── (2026-09-02 · ADR-0206)
-        # 🔴 이 줄은 **쓰는 쪽만 있고 읽는 쪽이 없었다.** `make-caption.py` 가 리터럴로
-        #    찍기만 했고 게이트는 서명 블록에서 `IDENTITY` 와 A6 만 봤다 — 그래서
-        #    ADR-0157 D2 가 문구를 갈았을 때 `check-slides.py` 만 따라가고 캡션은
-        #    옛 문구를 계속 찍었는데 **아무도 안 막았다**(실측 47편 전부 옛 문구).
-        # 🔴 **날짜 면제가 없다.** A6·A7 은 「이미 나가서 못 고치는 편」을 지키려고
-        #    면제를 걸었는데, 이 문구는 사용자가 **게시분까지 전부 고치기로** 했다
-        #    (2026-09-02 확정 · USER-TASKS U19). 고칠 수 있는 실패는 면제하지 않는다.
-        _wwd = what_we_do_for(name, LC)
-        if _wwd and len(parts) >= 2 and LC.IDENTITY in tail and _wwd not in tail:
-            (err if _a10_required(name) else warn).append(LC.WHAT_WE_DO_NOTE.format(line=_wwd))
+      # ── A10. «하는 일» 한 줄 ── (2026-09-02 · ADR-0206)
+      # 🔴 이 줄은 **쓰는 쪽만 있고 읽는 쪽이 없었다.** `make-caption.py` 가 리터럴로
+      #    찍기만 했고 게이트는 서명 블록에서 `IDENTITY` 와 A6 만 봤다 — 그래서
+      #    ADR-0157 D2 가 문구를 갈았을 때 `check-slides.py` 만 따라가고 캡션은
+      #    옛 문구를 계속 찍었는데 **아무도 안 막았다**(실측 47편 전부 옛 문구).
+      # 🔴 **날짜 면제가 없다.** A6·A7 은 「이미 나가서 못 고치는 편」을 지키려고
+      #    면제를 걸었는데, 이 문구는 사용자가 **게시분까지 전부 고치기로** 했다
+      #    (2026-09-02 확정 · USER-TASKS U19). 고칠 수 있는 실패는 면제하지 않는다.
+      _wwd = what_we_do_for(name, LC)
+      if _wwd and len(parts) >= 2 and LC.IDENTITY in tail and _wwd not in tail:
+          (err if _a10_required(name) else warn).append(LC.WHAT_WE_DO_NOTE.format(line=_wwd))
 
     # ── A8 · 인용부호 금지 — 대사는 간접화법으로 (2026-08-27 · ADR-0113) ──────────
     if _tags_in_caption(name):
@@ -777,7 +829,13 @@ def check_caption(text: str, kind: str, name: str = "",
             msg = (f"A8 고백부에 인용부호가 있다 ({shown}) — 대사는 **간접화법**으로 푼다. "
                    f"「«그거 위험해!» 하고 소리쳤어요」→「위험하다고 크게 소리를 쳤어요」. "
                    f"따옴표가 박히면 겪은 일이 아니라 받아 적은 대본으로 읽힌다 (ADR-0113)")
-            (err if _v3_required(name) else warn).append(msg)
+            # 🔴 브리프는 뺀다 (A12 · ADR-0280). A8 은 «겪은 일을 대본처럼 옮기지
+            #    말라»는 규칙인데, 브리프의 따옴표는 장면 인용이 아니라 **부모가 오늘
+            #    저녁 실제로 할 말**이다 — 간접화법으로 풀면 그 문장을 못 가져간다.
+            #    같은 이유로 화면(카드 7)에서도 따옴표로 둔다(A8 이 이미 «화면은 규칙
+            #    밖»이라 적어 뒀다).
+            if not BRIEF:
+                (err if _v3_required(name) else warn).append(msg)
 
         # ── A9 · 문장이 끝나면 줄을 바꾼다 ────────────────────────────────────────
         packed = _packed_lines(hook)
@@ -807,7 +865,7 @@ def check_caption(text: str, kind: str, name: str = "",
     #    편이 자기 이모지를 하나도 못 쓴다 — 규칙이 «실패»가 아니라 엉뚱한 것을
     #    실패시키는 자리다(바로 위 주석과 같은 계열).
     emo = EMOJI.findall(hook.replace(TALK_HEADER, ""))
-    if _v4(name) and _tags_in_caption(name):
+    if _v4(name) and _tags_in_caption(name) and not BRIEF:
         if len(emo) > 1:
             warn.append(f"이모지가 훅부에 {len(emo)}개 — v4 훅부는 문단 하나라 «문단 끝에 "
                         f"하나»가 곧 상한이다 (ADR-0162 · ADR-0113 의 3~4개는 고백부가 "
@@ -1133,7 +1191,7 @@ def main() -> int:
             #    소급 면제일도 다르다(A7=08-27 · R=08-26). 겹치는 자리는
             #    「인용이 아예 없다」 하나뿐이고, 그때 08-26 편은 R 만 · 08-27 편은 둘 다
             #    뜬다. 하나로 합치려면 면제일부터 정해야 하므로 병합에서 하지 않는다.
-            e, w = check_caption(_cap, kind, name, has_comment, _script, LC)
+            e, w = check_caption(_cap, kind, name, has_comment, _script, LC, d)
             e2, w2 = check_caption_research(_cap, d)
             e += e2
             w += w2

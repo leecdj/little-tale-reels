@@ -34,6 +34,8 @@ lt_rule_file() {
     C)   echo "scripts/check-harness.py" ;;
     A|B|Q) echo "scripts/check-comment.py" ;;
     K)   echo "scripts/check-clip-motion.py" ;;
+    # 🆕 브리프 트랙(AI 시대 교육 카드뉴스) 계약 — 2026-09-03 신설 (ADR-0258)
+    E)   echo "scripts/check-brief.py" ;;
     *)   echo "" ;;
   esac
 }
