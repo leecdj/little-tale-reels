@@ -96,8 +96,35 @@ fi
 cp "$V" "$D/.reel.pre-cover.mp4"
 printf "file '%s'\nfile '%s'\n" "$TMP/cover-seg.mp4" "$(cd "$(dirname "$V")" && pwd)/$(basename "$V")" > "$TMP/list.txt"
 ffmpeg -y -v error -f concat -safe 0 -i "$TMP/list.txt" \
-  -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
+  -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -bf 0 -c:a aac -b:a 160k \
   -movflags +faststart "$TMP/out.mp4"
+
+# 🔴 **머리에 «영상 없는 한 프레임»이 생긴다 — 그걸 걷어낸다** (2026-09-04 · ADR-0294).
+#    위 concat 재인코딩은 MP4 에 **편집목록(elst)** 을 남긴다. 그래서 컨테이너는
+#    0 초부터인데 **영상 스트림만 0.033초(1프레임)에 시작**하고, 그 사이엔 그림이 없다.
+#    소리는 0 초부터라 재생은 멀쩡해 보이고 ffmpeg 도 t=0 을 잘 뽑는다 — 그래서
+#    아무도 안 터졌다. 그런데 **t=0 을 정직하게 집는 쪽**(인스타 커버 추출 · Buffer 웹
+#    업로드 미리보기)은 거기서 아무것도 못 찾고 **검은 화면**을 만든다.
+#    실측(2026-09-04): 보관함 41편 중 커버를 붙인 17편이 전부 0.033008 이고,
+#    0.000000 인 옛 편들은 같은 증상이 없었다.
+#    🔴 고치는 자리가 여기인 이유 — 합성 직후(.reel.pre-cover.mp4)는 **0.000000 이다.**
+#       이 단계가 만드는 결함이다.
+#    🔴 **둘이 같이 있어야 한다** — 어느 한쪽만으로는 안 된다 (전부 실측):
+#         · 위 99행 `-bf 0` 만        → 0.033 그대로
+#         · 이 remux 만 (B-프레임 有) → 0.066 (**더 나빠진다**)
+#         · `-bf 0` + 이 remux        → **0.000000** ✓
+#       안 통한 것도 적어 둔다: `-avoid_negative_ts make_zero`(0.066) ·
+#       `-muxdelay 0 -muxpreload 0`(그대로) · `+negative_cts_offsets`(그대로) ·
+#       `-itsoffset`(0 이 되지만 **앞머리를 잘라 먹는다**).
+#    길이가 0.03초 줄지만 그건 «내용»이 아니라 그 빈 칸이다 — t=0 프레임은 그대로다
+#    (실측 픽셀 차이 0.73/255).
+ffmpeg -y -v error -ignore_editlist 1 -i "$TMP/out.mp4" -c copy   -movflags +faststart "$TMP/flat.mp4"
+_ST="$(ffprobe -v error -select_streams v:0 -show_entries stream=start_time -of csv=p=0 "$TMP/flat.mp4")"
+case "$_ST" in
+  0|0.0|0.000000) mv "$TMP/flat.mp4" "$TMP/out.mp4" ;;
+  *) echo "🔺 머리 간격을 못 없앴다 (영상 start=$_ST) — 원본을 그대로 씁니다. 인스타 커버가 검게 나올 수 있습니다" >&2
+     rm -f "$TMP/flat.mp4" ;;
+esac
 mv "$TMP/out.mp4" "$V"
 ffprobe -v error -select_streams v:0 -show_entries format=duration -of csv=p=0 "$V" \
   | awk -v s="$D" -v c="$SEC" '{printf "✅ %s/reel.mp4 · %.2f초 (커버 %s초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1, c}'
