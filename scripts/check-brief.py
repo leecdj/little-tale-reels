@@ -24,7 +24,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACTS = os.path.join(ROOT, "data/facts-index.json")
 EDTECH = os.path.join(ROOT, "data/edtech.jsonl")
 
-TYPES = {"cover", "alarm", "paper", "swap", "bridge", "today", "tool", "cta", "beats"}
+# 🔴 `saying` = 인용 전면 (2026-09-04 · ADR-0300). 실존 인물 얼굴을 못 쓰는 자리를
+#   «말»로 채우는 장이다. 새 유형은 **다섯 곳**을 같이 고친다 —
+#   렌더·컴파일러·추출기·되박기·여기(계약).
+TYPES = {"cover", "alarm", "paper", "swap", "bridge", "today", "tool", "cta",
+         "beats", "saying", "editor"}
 HOOKS = {"N", "Q", "G"}          # 뉴스형 · 질문형 · 격차형 (설계 §3-2)
 
 MIN_SLIDES, MAX_SLIDES = 8, 10   # 🔴 상한은 취향이 아니다 — 인스타 캐러셀이 10칸이다
@@ -226,8 +230,14 @@ def check(path, facts, edtech, today):
           f"«그래서 4~8세한테는» 이 없으면 이건 어른 커리어 글이다")
     if kinds.count("today") != 1:
         F(f"E5 오늘 장(today)이 {kinds.count('today')}장 — 정확히 1장이다")
-    if kinds.count("paper") < 2:
-        F(f"E5 근거 장(paper)이 {kinds.count('paper')}장 — 2장 이상이다")
+    # 🔴 `saying`(인용 전면)도 **근거 장**이다 (2026-09-05 · ADR-0300). 1차 출처의 말을
+    #   출처를 달고 싣는 장이라, «근거를 보여 준다»는 일은 `paper` 와 같다. 안 세면
+    #   인용을 쓴 편이 근거 장을 억지로 하나 더 만들어야 하고, 그러면 **같은 얘기를 두 번
+    #   하는 장**이 생긴다 — 2026-09-04 에 실제로 그렇게 생긴 장을 심판이 잡았다.
+    n_ev = kinds.count("paper") + kinds.count("saying")
+    if n_ev < 2:
+        F(f"E5 근거 장이 {n_ev}장 — 2장 이상이다 (paper {kinds.count('paper')} · "
+          f"saying {kinds.count('saying')})")
 
     # ── E6. 화면의 사실은 근거를 달고 온다 ── (2026-09-03 · ADR-0258)
     for i, sl in enumerate(slides):
@@ -371,8 +381,13 @@ def check(path, facts, edtech, today):
     # ── E17. 편에 시각 요소가 있어야 한다 ── (2026-09-03 · docs/BRIEF-REFS.md)
     # 🔴 레퍼런스 넷의 공통은 «그림이 정보를 나르고 글자는 라벨»이다. 우리 파일럿은
     #    글자가 본체고 그림이 0이었다 — 색·서체를 바꿔도 그건 안 고쳐진다.
+    # 🔴 `saying` **사진 판**도 시각 요소다 (2026-09-05 · ADR-0300). 지면 전체를 채우는
+    #   인물 사진이라 이 덱에서 제일 센 그림인데, 목록이 낡아서 「시각 요소가 하나도
+    #   없다」로 반려했다 — 검사기가 «실패»가 아니라 **틀린 눈**으로 본 자리다(K89).
+    #   🔴 표지 사진은 안 센다 — E18 이 하드로 요구하므로 세면 이 규칙이 늘 통과한다.
     visual = sum(1 for sl in slides if sl.get("fig") or sl.get("evidence")
-                 or sl.get("t") in ("beats", "tool"))
+                 or sl.get("t") in ("beats", "tool")
+                 or (sl.get("t") == "saying" and sl.get("photo")))
     if visual == 0:
         F("E17 이 편에 시각 요소가 하나도 없다 — 근거 장의 fig(다시 그린 도표)나 "
           "evidence(원문 실물), 또는 beats(아이콘 목록) 장이 최소 하나 있어야 한다")
@@ -387,9 +402,15 @@ def check(path, facts, edtech, today):
     #    «못 지킬 경고»는 아니지만, 화풍상 안 얹는 게 맞다면 이건 **늘 켜져 있는 등**이 된다.
     #    늘 켜진 등은 사람이 전부 무시하게 만든다. 두 편을 더 만들어 보고도 아무도 핀을 안
     #    얹으면, 이 절은 «좁힐 자리»가 아니라 «걷을 자리»다 — 그때 다시 판단한다.
-    if kinds[0] == "cover" and not slides[0].get("notes"):
-        W("🔺 E17 표지에 손글씨 주석(notes)이 없다 — 제목은 «무엇인가»를 말하고 "
-          "주석이 «저기 뭔데?»를 만든다. 후킹 장치가 비었다")
+    # 🔴 `hookline` 도 후킹 장치다 (2026-09-04 저녁 · ADR-0300). 위 주석이 「두 편을 더
+    #    만들어 보고도 아무도 핀을 안 얹으면 걷을 자리」라고 적어 뒀는데, 실제로 일어난
+    #    일은 **다른 장치가 생긴 것**이었다 — 표지가 릴스처럼 인용 한 줄로 열게 되면서
+    #    「저기 뭔데?」를 그 줄이 만든다. 핀은 여러 후킹 장치 중 하나였을 뿐이다.
+    #    👉 규칙이 재는 것은 «핀이 있나»가 아니라 **«후킹 장치가 있나»**다.
+    if kinds[0] == "cover" and not slides[0].get("notes") \
+            and not slides[0].get("hookline"):
+        W("🔺 E17 표지에 후킹 장치가 없다 — 훅 인용(hookline)이나 손글씨 주석(notes) 중 "
+          "하나는 있어야 한다. 제목은 «무엇인가»를 말하고, 그 둘이 «저기 뭔데?»를 만든다")
 
     # ── E18. 표지에는 사진이 있어야 하고, 밀리는 못 선다 ── (2026-09-04 · ADR-0289)
     # 🔴 실측 2026-09-04: 표지에 밀리(brief-guide)를 세우자 **제목을 통째로 덮었다.**
