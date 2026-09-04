@@ -31,16 +31,28 @@ DELETE = "(없음)"     # 값을 비우는 명시 토큰 — 빈 줄은 오타�
 
 # 장 유형별로 «화면에 나가는» 산문 필드. 목록 필드는 칸마다 뽑는다.
 SCALARS = {
-    "cover":  ["title", "sub", "badge"],
+    # 🔴 새 필드는 **네 곳**을 같이 고친다 — 렌더·컴파일러·추출기·되박기(여기).
+    "cover":  ["hookline", "title", "sub", "badge"],
     "alarm":  ["kicker", "title"],
     "bridge": ["kicker", "title"],
     "paper":  ["kicker", "title", "limit", "foot"],
     "swap":   ["title"],
-    "today":  ["kicker", "line"],
+    # 🔴 `skip`(«안 해도 되는 것»)을 2026-09-04 에 붙였다. 새 필드를 만들면 **네 곳**을
+    #   같이 고친다 — 렌더(cardnews.html) · 컴파일러(build-brief) · 추출기
+    #   (extract-manuscript) · **되박기(여기)**. 앞의 셋만 고쳤더니 워딩 책상에 그 칸이
+    #   안 떴고, 사용자가 고쳐도 `--apply` 가 못 받는다(조용히 사라진다).
+    # 🔴 `title` 이 빠져 있었다 (2026-09-05 · 다른 세션 제보). 착지 장 제목은 화면에
+    #   크게 나가는데 워딩 시트엔 한 줄도 안 떴다 — **아무 데서도 안 터진다.** 뽑기도
+    #   되고 되박기도 되고 렌더도 멀쩡한데 그 칸만 없다. 사람은 「못 고치는구나」가
+    #   아니라 **「왜 없지」조차 못 묻는다** — 없는 게 안 보이니까.
+    "today":  ["kicker", "title", "line", "skip"],
+    "saying": ["who", "line", "name", "src"],
+    "editor": ["title"],
     "tool":   ["name", "stance", "lead", "src"],
-    "cta":    ["title", "follow", "hint", "sign"],
+    # `save_note`(📌 저장해 두고…)도 화면에 나가는데 빠져 있었다 — 같은 자리다
+    "cta":    ["title", "follow", "hint", "sign", "save_note"],
 }
-LISTS = {"alarm": ["lead"], "bridge": ["lead"], "paper": ["lead"],
+LISTS = {"alarm": ["lead"], "bridge": ["lead"], "paper": ["lead"], "editor": ["lead"],
          "swap": ["lead"], "today": ["how"]}
 # 중첩 — (바깥, 안쪽) 짝
 NESTED = {
