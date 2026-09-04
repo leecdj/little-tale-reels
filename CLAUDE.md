@@ -80,6 +80,10 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 - ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · **Reddit·X·Google 니치 리서치**(트랙 C)
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
+- 🆕 ✅ **스레드는 생성·적재·발행이 전부 자동이다** — 이 경계의 **유일한 예외**
+  ([`docs/THREADS.md`](docs/THREADS.md) §6-2 · 2026-09-04 사용자 「항상 알아서 10편 끝나면
+  생성해서 넣는걸로」). 큐가 10편(≈10일치)이라 **나가기 열흘 전에 눈에 띈다**는 완충이 근거다.
+  🔴 **인스타 릴스는 해당 없다** — 편당 비용·시간이 다르고, 게이트 ②는 그대로다.
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
   · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/0186-buffer-upload-is-the-approval.md)).
     올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh`).
