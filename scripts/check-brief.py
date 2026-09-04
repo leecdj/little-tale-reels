@@ -235,16 +235,25 @@ def check(path, facts, edtech, today):
     for i, sl in enumerate(slides):
         if sl.get("t") != "today":
             continue
+        # 🔴 착지가 «질문»일 필요는 없다 (2026-09-04 사용자 확정 · ADR-0287).
+        #    ADR-0254 D4 는 따옴표를 **규격**으로 못박았는데, 그건 착지가 늘
+        #    «부모가 아이에게 그대로 읽을 말»이라는 전제였다. 편에 따라 그런 말이
+        #    없을 수 있다 — 순위표를 보여주는 편의 착지는 «무엇을 알고 가나»지
+        #    «무엇을 말하나»가 아니다. 장은 그대로 있고(E5), 꼴만 둘로 연다:
+        #      ⓐ 따옴표로 감싼 말  — 부모가 그대로 읽는다
+        #      ⓑ 감싸지 않은 한 줄 — 부모가 알고 가는 것
+        #    길이(8~40자)는 **둘 다** 지킨다 — 외워서 저녁에 쓸 수 있어야 한다.
         line = (sl.get("line") or "").strip()
+        quoted = (line.startswith(("“", '"', "「")) and
+                  line.endswith(("”", '"', "」")))
         if not line:
             F(f"E9 {i+1}장 line 이 없다 — 오늘 장의 알맹이다")
-        elif not (line.startswith(("“", '"', "「")) and
-                  line.endswith(("”", '"', "」"))):
-            F(f"E9 {i+1}장 `line` 이 따옴표로 안 감쌌다 — "
-              f"부모가 «그대로 읽을 말»이라 따옴표가 규격이다: {line[:36]!r}")
         elif not (8 <= len(line) <= 40):
             F(f"E9 {i+1}장 line 이 {len(line)}자 — 8~40자다 "
-              f"(외워서 저녁에 쓸 수 있어야 한다)")
+              f"(따옴표를 쓰든 안 쓰든 외워서 저녁에 쓸 수 있어야 한다)")
+        elif quoted and "?" not in line and len(line) < 12:
+            # 따옴표를 썼으면 «말»이라는 뜻이다 — 너무 짧으면 말이 아니라 낱말이다
+            W(f"🔺 E9 {i+1}장 따옴표 안이 {len(line)}자 — «그대로 읽을 말»로는 짧다")
 
     # ── E10. 도구 장은 원장을 달고 온다 ── (2026-09-03 · ADR-0255)
     for i, sl in enumerate(slides):
