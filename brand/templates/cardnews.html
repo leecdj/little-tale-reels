@@ -1169,15 +1169,14 @@
   /* 🔴 말풍선 (2026-09-04 사용자 지시). 네모 판이 아니라 «누가 하는 말»로 읽히게
    * 모서리를 크게 굴리고 왼쪽 아래에 꼬리를 단다. 화살표는 그대로 둔다 —
    * 꼬리는 «말»이라는 신호고, 화살표는 «어디를 가리키나»라 하는 일이 다르다. */
+  /* 사진 위 손메모 — 이 편(2026-09-06)은 안 쓴다(사용자가 말풍선을 뺐다).
+   * 통로는 남긴다: 흰 판 + 그림자 + 화살표. 다음 편이 notes 를 주면 그대로 선다. */
+  .slide.brief-cover.photo .note-pin { z-index: 4; }
   .slide.brief-cover.photo .note-pin .txt { background: #fff; color: var(--ink-900);
-    border-radius: 22px; padding: 16px 24px;
-    box-shadow: 0 6px 22px rgba(0,0,0,.34); position: relative; }
-  .slide.brief-cover.photo .note-pin .txt::after {
-    content: ""; position: absolute; left: 30px; bottom: -13px;
-    border: 8px solid transparent; border-top: 15px solid #fff; border-bottom: 0;
-    filter: drop-shadow(0 3px 3px rgba(0,0,0,.22)); }
+    box-shadow: 0 6px 22px rgba(0,0,0,.34); }
   .slide.brief-cover.photo .note-pin svg path { stroke: #fff;
     filter: drop-shadow(0 2px 6px rgba(0,0,0,.50)); }
+
   /* 사진 판에서는 종이 판의 요소를 끈다 — 같은 타입이라 규칙이 새어 들어온다 */
   .slide.brief-cover.photo .runhead, .slide.brief-cover.photo .foot,
   .slide.brief-cover.photo .hbox, .slide.brief-cover.photo .brief-guide,
@@ -1192,14 +1191,16 @@
                              margin-bottom: 22px; }
   .slide.brief-cta .title { font-size: 56px; font-weight: 800; color: var(--ink-900);
                             line-height: 1.34; letter-spacing: -1px; }
-  .slide.brief-cta .row { display: flex; align-items: center; gap: 24px; margin-top: 46px; }
+  /* 🔴 제목↔버튼 46 → 110px (2026-09-04 사용자 지시 「1cm 정도 밑으로」).
+   * CTA 는 «읽고 → 누른다»라 그 사이가 붙으면 제목의 일부로 읽힌다. */
+  .slide.brief-cta .row { display: flex; align-items: center; gap: 24px; margin-top: 110px; }
   .slide.brief-cta .follow { padding: 20px 46px; border-radius: 999px;
                              background: var(--accent); color: #fff;
                              font-family: var(--font-display); font-size: 54px; }
   .slide.brief-cta .hint { font-size: 30px; color: var(--ink-700); }
   /* 저장 유도 — 하단에 소형 폰트로 (사용자 디자인 메모 2026-09-04: 'AI 시대'·'가정
      실천법'은 제목에서 [[ ]] 로 크게, 저장 유도는 여기서 작게 — 위계를 가른다). */
-  .slide.brief-cta .savenote { margin-top: 22px; font-size: 28px; color: var(--ink-500); }
+  .slide.brief-cta .savenote { margin-top: 52px; font-size: 28px; color: var(--ink-500); }
   .slide.brief-cta .foot { display: flex; align-items: baseline; gap: 20px;
                            padding-top: 24px; border-top: 2px solid var(--rule-firm); }
   .slide.brief-cta .sign { font-size: 28px; color: var(--ink-500); }
@@ -1224,8 +1225,8 @@
   .slide.bridge .kicker { font-size: 34px; font-weight: 700; color: var(--accent);
                           margin-bottom: 22px; }
   .slide.bridge .title { font-size: 66px; font-weight: 800; color: var(--ink-900);
-                         line-height: 1.42; letter-spacing: -1px; }
-  .slide.bridge .lead { margin-top: 32px; font-size: 42px; line-height: 1.6;
+                         line-height: 1.62; letter-spacing: -1px; }
+  .slide.bridge .lead { margin-top: 44px; font-size: 46px; line-height: 1.6;
                         color: var(--ink-700); max-width: 830px; }
   .slide.bridge .lead + .lead { margin-top: 20px; }
 
@@ -2287,9 +2288,10 @@ function slideHTML(s, i, total) {
   //    로 브리프 트랙만 가른다(부모노트는 "cream" — 같은 값을 쓰지 않는다). 마지막 장(CTA)
   //    은 다음이 없으니 안 붙인다. 세로 가운데(top:50%) 라 alarm·bridge·today 의
   //    하단 빈 공간에 자연히 앵커가 하나 생긴다 — 스와이프 유도이자 공백 처방이다.
-  if (s.bg === "paper" && i < total - 1 && s.type !== "brief-cover") {
-    inner += `<div class="nextarrow">→</div>`;
-  }
+  /* 🔴 다음 장 화살표를 안 심는다 (2026-09-04 사용자 지시 「모든 페이지에 있는
+   * 오른쪽 arrow 없애자」). 표·근거 상자·인용 상자와 자리를 다투기도 했고,
+   * 인스타는 이미 캐러셀 점으로 «더 있다»를 말한다. CSS(.nextarrow)는 남겨 둔다 —
+   * 되살릴 땐 이 자리만 열면 된다. */
   return { cls, inner };
 }
 
