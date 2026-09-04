@@ -429,6 +429,21 @@ elif [ -n "$LATEST_FRAME" ] && ! newer "$DIR/reel.mp4" "$LATEST_FRAME"; then
   bad "reel.mp4 가 프레임보다 낡았다 — ./scripts/compose-reel-v2.sh $DIR && ./scripts/prepend-cover.sh $DIR"
 else ok "reel.mp4 최신"; fi
 
+step "③-8 파생이 **그림보다** 낡았나 (2026-09-05 신설 · ADR-0297)"
+# 🔴 위 ③ 의 파생 사슬은 «대본 → 프레임 → mp4» 다. **그림이 그 사슬에 없다** —
+#    그림만 갈면 대본 해시가 그대로라 ③ 은 초록을 켠다. 실측(내거만지지마):
+#    컷0 을 20:30 에 고쳤는데 클립은 18:07, 커버는 19:36 이었고 **완성본과 인스타
+#    커버에 옛 얼굴이 들어갔다.** 층2 표에는 «고쳤다»고 적혀 있었다.
+#    사용자가 **세 번** 지적할 때까지 아무 게이트도 안 걸렸다.
+# 🔴 판정은 `check-derived-fresh.py` 가 한다 — 짝 시험이 붙게 떼어냈다.
+if OUT="$(python3 scripts/check-derived-fresh.py "$DIR" 2>&1)"; then
+  ok "$(printf '%s' "$OUT" | tail -1)"
+else
+  _rc=$?
+  if [ "$_rc" = "2" ]; then note "$(printf '%s' "$OUT" | tail -1)"
+  else printf '%s\n' "$OUT" | sed 's/^/   /'; bad "파생이 그림보다 낡았다"; fi
+fi
+
 step "③-1 클립 길이 ↔ 계획 (ADR-0132)"
 # 🔴 **굽은 게 계획과 같은지** — plan-clips.py 가 정한 초와 실물 mp4 를 대조한다.
 #    계획 신설일 이전 편은 이 검사 대상이 아니다 — **S38 과 같은 날짜 판정**으로
