@@ -1,0 +1,132 @@
+[
+  {
+    "bg": "paper",
+    "type": "brief-cover",
+    "runhead": "[[AI 시대]], 아이를 위한 새로운 교육",
+    "pg": "",
+    "title": "AI 시대에\n아이는 [[뭘]]\n잘해야 할까요",
+    "sub": "세계경제포럼이 2030년까지 ==빠르게 중요해지는 능력== 순위를 냈어요.",
+    "notes": [
+      {
+        "text": "기술 다음이\n좀 뜻밖이에요",
+        "right": 96,
+        "top": 430,
+        "arrow": "dl",
+        "tilt": "r"
+      }
+    ],
+    "byline": "작가 주은 · 전 AI 컨설턴트"
+  },
+  {
+    "bg": "paper",
+    "type": "alarm",
+    "pg": "02 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "kicker": "지금 흔들리는 전제",
+    "title": "AI 시대니까\n[[코딩부터]] 시켜야 하나 싶었죠",
+    "lead": [
+      "우리도 정답을 빨리 맞히는 힘으로 자랐으니까요.",
+      "그런데 기업이 꼽는 목록이 달라지고 있어요."
+    ]
+  },
+  {
+    "bg": "paper",
+    "type": "paper",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "no": "03 / 08",
+    "kicker": "2030년까지, 빠르게 오르는 힘",
+    "title": "기술 셋 [[바로 뒤]]는\n==사람 쪽== 역량이었어요",
+    "fig": {
+      "no": "그림 1",
+      "svg": "<svg viewBox=\"0 0 780 344\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"2025~2030년 빠르게 중요해지는 역량 순위: AI·빅데이터 87, 네트워크·보안 70, 기술 문해력 68, 창의적 사고 66, 회복탄력성 66, 호기심·평생학습 61, 분석적 사고 55\">\n  <text x=\"4\" y=\"32\" font-size=\"28\" font-weight=\"600\" fill=\"#6B615A\">AI·빅데이터</text>\n  <rect x=\"250\" y=\"10\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"10\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".22\"/>\n  <text x=\"674\" y=\"32\" font-size=\"28\" font-weight=\"800\" fill=\"#6B615A\">87</text>\n\n  <text x=\"4\" y=\"80\" font-size=\"28\" font-weight=\"600\" fill=\"#6B615A\">네트워크·보안</text>\n  <rect x=\"250\" y=\"58\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"58\" width=\"330\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".22\"/>\n  <text x=\"594\" y=\"80\" font-size=\"28\" font-weight=\"800\" fill=\"#6B615A\">70</text>\n\n  <text x=\"4\" y=\"128\" font-size=\"28\" font-weight=\"600\" fill=\"#6B615A\">기술 문해력</text>\n  <rect x=\"250\" y=\"106\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"106\" width=\"320\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".22\"/>\n  <text x=\"584\" y=\"128\" font-size=\"28\" font-weight=\"800\" fill=\"#6B615A\">68</text>\n\n  <text x=\"4\" y=\"176\" font-size=\"28\" font-weight=\"800\" fill=\"#3B332B\">창의적 사고</text>\n  <rect x=\"250\" y=\"154\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"154\" width=\"311\" height=\"30\" rx=\"4\" fill=\"#EC7051\"/>\n  <text x=\"575\" y=\"176\" font-size=\"28\" font-weight=\"800\" fill=\"#EC7051\">66</text>\n\n  <text x=\"4\" y=\"224\" font-size=\"28\" font-weight=\"600\" fill=\"#6B615A\">회복탄력성</text>\n  <rect x=\"250\" y=\"202\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"202\" width=\"311\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".22\"/>\n  <text x=\"575\" y=\"224\" font-size=\"28\" font-weight=\"800\" fill=\"#6B615A\">66</text>\n\n  <text x=\"4\" y=\"272\" font-size=\"28\" font-weight=\"800\" fill=\"#3B332B\">호기심·평생학습</text>\n  <rect x=\"250\" y=\"250\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"250\" width=\"287\" height=\"30\" rx=\"4\" fill=\"#EC7051\"/>\n  <text x=\"551\" y=\"272\" font-size=\"28\" font-weight=\"800\" fill=\"#EC7051\">61</text>\n\n  <text x=\"4\" y=\"320\" font-size=\"28\" font-weight=\"600\" fill=\"#6B615A\">분석적 사고</text>\n  <rect x=\"250\" y=\"298\" width=\"410\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".05\"/>\n  <rect x=\"250\" y=\"298\" width=\"259\" height=\"30\" rx=\"4\" fill=\"#3B332B\" opacity=\".22\"/>\n  <text x=\"523\" y=\"320\" font-size=\"28\" font-weight=\"800\" fill=\"#6B615A\">55</text>\n</svg>",
+      "cap": "세계경제포럼 「Future of Jobs Report 2025」 Figure 3.4 의 값만 옮겨 다시 그렸어요. 2025~2030년에 「더 중요해진다」가 「덜 중요해진다」를 앞선 정도(순증)예요."
+    },
+    "limit": "이 조사가 말하지 않은 것 — 아이 교육을 시험한 게 아니에요. [[기업이 답한 어른 일자리]] 조사예요."
+  },
+  {
+    "bg": "paper",
+    "type": "paper",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "no": "04 / 08",
+    "kicker": "그럼 지금은요",
+    "title": "지금 1위는\n여전히 [[분석적 사고]]예요",
+    "lead": [
+      "기업 10곳 중 7곳이 꼭 필요하다고 답했어요."
+    ],
+    "quote": {
+      "en": "analytical thinking remains the top core skill for employers, with seven out of 10 companies considering it as essential",
+      "ko": "분석적 사고는 기업이 꼽는 1순위 핵심 역량으로 남아 있어요",
+      "src": "세계경제포럼 「Future of Jobs Report 2025」 Figure 3.3"
+    },
+    "limit": "이 조사가 말하지 않은 것 — 분석적 사고가 덜 중요해진다는 뜻이 아니에요. 앞 순위는 [[얼마나 더 중요해지는가]]를 잰 거예요."
+  },
+  {
+    "bg": "paper",
+    "type": "beats",
+    "pg": "05 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "kicker": "같은 보고서, 다른 두 표",
+    "title": "지금 필요한 힘과\n[[빠르게 크는 힘]]은 달라요",
+    "rows": [
+      {
+        "label": "분석적 사고",
+        "old": "1위 · 69%",
+        "new": "55"
+      },
+      {
+        "label": "창의적 사고",
+        "old": "4위 · 57%",
+        "new": "66"
+      },
+      {
+        "label": "호기심·평생학습",
+        "old": "5위 안에 없어요",
+        "new": "61"
+      }
+    ],
+    "colL": "지금 필요한 역량",
+    "colR": "앞으로 오르는 폭",
+    "axis": "compare",
+    "foot": "※ 표에는 순위에서 세 가지만 골라 놓았어요. 왼쪽은 Figure 3.3(지금 꼭 필요하다고 답한 기업 비율의 순위), 오른쪽은 Figure 3.4(순증)예요 — 재는 단위가 서로 달라요."
+  },
+  {
+    "bg": "paper",
+    "type": "bridge",
+    "pg": "06 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "kicker": "어른을 잰 조사인데, 왜 여섯 살이냐면요",
+    "title": "[[호기심]]은 여섯 살이\n이미 쓰는 힘이에요",
+    "lead": [
+      "적힌 건 자격증이 아니라 나이를 안 타는 태도예요.",
+      "호기심·평생학습은 모르는 걸 못 넘기는 힘이고요.",
+      "여섯 살이 밥 먹다 「왜?」 하는 게 ==바로 그 힘==이에요.",
+      "그래서 문제집으로 채울 칸이 아니라, 안 끄는 게 우리 일이에요."
+    ],
+    "guide": false
+  },
+  {
+    "bg": "paper",
+    "type": "today",
+    "pg": "07 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "kicker": "오늘 저녁",
+    "title": "답을 아는 순간,\n[[한 번만]] 되물어요",
+    "line": "“그러게, 왜 그럴까?”",
+    "how": [
+      "답을 알아도 [[아이 생각부터]] 물어보기",
+      "엉뚱한 대답도 ==그대로 한 번 들어주기==",
+      "안 해도 되는 것 — [[정답을 바로 알려주기]]"
+    ],
+    "guide": false
+  },
+  {
+    "bg": "paper",
+    "type": "brief-cta",
+    "pg": "08 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "title": "==AI 시대==에 자랄 우리 아이,\n집에서 할 수 있는 걸 모아요",
+    "follow": "팔로우하고 다음 편 보기",
+    "sign": "작가 주은 · 전 AI 컨설턴트",
+    "save_note": "저장해 두고 오늘 저녁에 한 번 써 보세요"
+  }
+]
