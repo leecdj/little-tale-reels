@@ -801,7 +801,7 @@
   .slide.paper .title { font-size: 58px; font-weight: 800; color: var(--ink-900);
                         /* 🔴 1.28 → 1.42 (2026-09-04 사용자 지적 「2줄이 너무 가까워」).
                          * alarm 1.42 · bridge 1.42 · beats 1.38 인데 여기만 1.28 이었다. */
-                        line-height: 1.42; letter-spacing: -1.3px; margin: 0; }
+                        line-height: 1.55; letter-spacing: -1.3px; margin: 0; }
   .slide.paper .lead  { font-size: 34px; color: var(--ink-700); line-height: 1.62;
                         margin-top: var(--s3); }
   .slide.paper .lead + .lead { margin-top: var(--s2); }
@@ -1097,7 +1097,9 @@
    * (다리·오늘은 사용자 지시로 밀리를 뺐으니 해당 없다) */
   .slide.alarm .body { padding-bottom: 420px; }
   /* CTA 만 한 칸 더 아래 — 마지막 장은 눈이 바닥 쪽에서 멈춘다 (사용자 지시) */
-  .slide.brief-cta .body { padding-top: 150px; padding-bottom: 0; }
+  /* 🔴 위로 (2026-09-04 사용자 지시 「1.5cm 더 위에»). 가운데 정렬이라
+   * 아래쪽 padding 이 내용을 위로 민다 — 360px 이면 180px 올라간다. */
+  .slide.brief-cta .body { padding-top: 0; padding-bottom: 360px; }
 
   /* 🔴 space-between → flex-start (2026-09-04 재수정). 3덩이(머리·제목·바닥)를
    * 고르게 배분하니 제목이 캔버스 중간 어딘가로 밀려나 메모·안내자가 전부
@@ -1164,8 +1166,16 @@
    * 말풍선을 얹어 «저기 뭔데?»를 만든다. 사진 위라 흰 판을 불투명하게, 화살표엔
    * 그림자를 줘 배경과 안 섞이게 한다. */
   .slide.brief-cover.photo .note-pin { z-index: 4; }
+  /* 🔴 말풍선 (2026-09-04 사용자 지시). 네모 판이 아니라 «누가 하는 말»로 읽히게
+   * 모서리를 크게 굴리고 왼쪽 아래에 꼬리를 단다. 화살표는 그대로 둔다 —
+   * 꼬리는 «말»이라는 신호고, 화살표는 «어디를 가리키나»라 하는 일이 다르다. */
   .slide.brief-cover.photo .note-pin .txt { background: #fff; color: var(--ink-900);
-    box-shadow: 0 6px 22px rgba(0,0,0,.34); }
+    border-radius: 22px; padding: 16px 24px;
+    box-shadow: 0 6px 22px rgba(0,0,0,.34); position: relative; }
+  .slide.brief-cover.photo .note-pin .txt::after {
+    content: ""; position: absolute; left: 30px; bottom: -13px;
+    border: 8px solid transparent; border-top: 15px solid #fff; border-bottom: 0;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.22)); }
   .slide.brief-cover.photo .note-pin svg path { stroke: #fff;
     filter: drop-shadow(0 2px 6px rgba(0,0,0,.50)); }
   /* 사진 판에서는 종이 판의 요소를 끈다 — 같은 타입이라 규칙이 새어 들어온다 */
@@ -1185,7 +1195,7 @@
   .slide.brief-cta .row { display: flex; align-items: center; gap: 24px; margin-top: 46px; }
   .slide.brief-cta .follow { padding: 20px 46px; border-radius: 999px;
                              background: var(--accent); color: #fff;
-                             font-family: var(--font-display); font-size: 46px; }
+                             font-family: var(--font-display); font-size: 54px; }
   .slide.brief-cta .hint { font-size: 30px; color: var(--ink-700); }
   /* 저장 유도 — 하단에 소형 폰트로 (사용자 디자인 메모 2026-09-04: 'AI 시대'·'가정
      실천법'은 제목에서 [[ ]] 로 크게, 저장 유도는 여기서 작게 — 위계를 가른다). */
@@ -1215,7 +1225,7 @@
                           margin-bottom: 22px; }
   .slide.bridge .title { font-size: 66px; font-weight: 800; color: var(--ink-900);
                          line-height: 1.42; letter-spacing: -1px; }
-  .slide.bridge .lead { margin-top: 32px; font-size: 38px; line-height: 1.6;
+  .slide.bridge .lead { margin-top: 32px; font-size: 42px; line-height: 1.6;
                         color: var(--ink-700); max-width: 830px; }
   .slide.bridge .lead + .lead { margin-top: 20px; }
 
