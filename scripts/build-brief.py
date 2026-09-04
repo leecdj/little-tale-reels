@@ -63,12 +63,23 @@ def compile_slides(d, edtech):
                         **({"guide": s["guide"]} if "guide" in s else {}),
                         "byline": d.get("byline", "")})
         elif t == "beats":
+            ax = s.get("axis", "change")
+            if ax not in ("change", "compare"):
+                raise SystemExit(
+                    f"❌ {i+1}장 beats 의 axis 가 «{ax}» 예요 — change(전·후, 화살표 있음) "
+                    f"또는 compare(서로 다른 자, 화살표 없음) 중 하나여야 합니다.\n"
+                    f"   오타를 조용히 기본값으로 떨어뜨리면 화살표가 다시 서고, "
+                    f"그러면 없는 변화를 지어냅니다.")
             out.append({**base, "type": "beats", "pg": pg,
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "title": s["title"], "rows": s.get("rows") or [],
                         # 표 머리 — 기본은 «지금 → 앞으로». 과거 대조를 쓰는 편은 직접 준다
                         **{k: s[k] for k in ("colL", "colR") if s.get(k)},
+                        # 🔴 두 칸을 잰 «자»가 같은가 (2026-09-04). 기본 change 는 전·후라
+                        #   화살표가 서고, compare 는 서로 다른 자라 화살표를 뺀다 —
+                        #   자가 다른데 화살표를 세우면 원장에 없는 변화를 지어낸다.
+                        **({"axis": s["axis"]} if s.get("axis") else {}),
                         **({"foot": s["foot"]} if s.get("foot") else {})})
         elif t in ("alarm", "bridge"):
             out.append({**base, "type": t, "pg": pg,

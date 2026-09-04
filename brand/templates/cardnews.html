@@ -912,7 +912,13 @@
   .slide.bridge mark.hl, .slide.today mark.hl, .slide.brief-cta mark.hl {
     background: var(--accent); color: #fff; padding: 0 16px 4px;
     border-radius: 10px; box-decoration-break: clone;
-    -webkit-box-decoration-break: clone; }
+    -webkit-box-decoration-break: clone;
+    /* 🔴 nowrap (2026-09-04). `clone` 은 줄이 넘어가면 상자를 **둘로 나눠** 그린다 —
+     *   「바로 그」 상자 하나 + 「힘」 상자 하나가 아래윗줄에 따로 떠서, 강조가
+     *   «깨진 것»으로 읽혔다. 통째로 다음 줄에 내리는 게 맞다. 아래 `b.wv`(물결)가
+     *   2026-09-03 에 같은 이유로 이미 nowrap 이다 — 같은 병에 같은 약을 쓴다.
+     *   👉 대신 형광은 **짧게** 쓴다. 한 줄보다 길면 넘친다(docs/BRIEF.md §9-2). */
+    white-space: nowrap; }
   /* 박스만 왼쪽으로 흘리고 글자를 기둥에 맞춘다 — 독자는 박스가 아니라
    * 글자 모서리를 본다(그 줄만 안으로 들어간 것으로 보였다). */
   .bg-paper .title mark.hl:first-child { margin-left: -16px; }
@@ -975,9 +981,16 @@
   /* 🔴 vertical-align: top → middle (2026-09-04 사용자 지적 「1000곳·화살표·
    * 2000곳이 가로로 안 맞는다」). 「지금」칸 30px 과 「앞으로」칸 52px 을 위로
    * 맞추면 작은 쪽이 위에 뜨고 큰 숫자만 아래로 흘러 한 줄로 안 읽혔다. */
-  .slide.beats table.cmptbl td { padding: 52px 0; border-top: 2px solid var(--rule);
+  /* 🔴 52 → 40px (2026-09-04). 행이 셋뿐인데 위아래 52px 이면 표가 카드에서 아래로
+   * 흘러 각주가 바닥에 붙고 가운데가 빈다. 행 간격은 **행 수에 따라** 정해야 한다. */
+  .slide.beats table.cmptbl td { padding: 40px 0; border-top: 2px solid var(--rule);
                                  font-size: 30px; line-height: 1.4; vertical-align: middle; }
-  .slide.beats table.cmptbl td.label { color: var(--ink-700); font-weight: 700; }
+  /* 🔴 padding-right 를 2026-09-04 에 붙였다. 이름 칸에는 폭이 없어서(`old`·`new` 만
+   * % 를 잡는다) 긴 이름이 옆 칸을 그대로 밀었다 — 화살표 칸이 글자를 잃자 그 폭이
+   * 사라지면서 「호기심·평생학습」과 「5위 안에 없어요」가 **붙어 버렸다.**
+   * 두 칸이 붙으면 한 낱말로 읽힌다. 사이는 여백이 아니라 **칸의 경계**다. */
+  .slide.beats table.cmptbl td.label { color: var(--ink-700); font-weight: 700;
+                                       padding-right: 28px; }
   .slide.beats table.cmptbl td.old { color: var(--ink-500); }
   /* 🔴 30px → 46px (2026-09-04). 「지금」 값이 본문과 같은 크기라 이 카드가 «표»로만
    * 읽히고 «변화»로 안 읽혔다 — 68시간·2,000개교가 이 장의 주인공인데 시각 무게가
@@ -1051,7 +1064,17 @@
   /* 🔴 top 기준으로 (2026-09-04 3차 수정) — bottom 기준으로 두니 제목·부제가 위로
    * 올라간 뒤에도 밀리는 그대로 바닥에 남아 가운데에 큰 빈 칸이 새로 생겼다.
    * 부제 바로 아래에서 시작해 그 빈 칸을 밀리가 메운다. */
-  .slide.brief-cover .brief-guide { width: 300px; left: 34px; bottom: 130px; top: auto; z-index: 3; }
+  /* 🔴 width → height (2026-09-04). 2026-09-04 에 밀리를 **높이 기준**으로 바꾸면서
+   *   (`.brief-guide img { height:100%; width:auto }` — 알파를 다듬은 자산마다 가로세로비가
+   *   달라 너비로 재면 «생각» 포즈가 566px 로 커졌다) 아래 alarm·bridge·today·cta 는 같이
+   *   고쳤는데 **표지만 너비 규칙으로 남았다.** 컨테이너에 높이가 없으니 `height:100%` 가
+   *   auto 로 풀려 그림이 **원본 크기로 펴졌고, 표지 제목을 통째로 덮었다.**
+   *   픽셀 게이트는 통과했다 — 고유색 수는 오히려 늘었기 때문이다.
+   *   👉 밀리 크기는 **한 자로만 잰다.** 한 곳을 높이로 바꾸면 나머지도 같이 바꾼다. */
+  /* 🔴 300 → 400px (2026-09-04). 표지는 제목이 위에 서고 밀리가 아래를 받치는 두 덩이
+   *   구조라, 밀리가 작으면 가운데가 빈 채로 남는다(잉크 채움률이 레퍼런스의 절반). */
+  .slide.brief-cover .brief-guide { height: 400px; width: auto; left: 60px; bottom: 120px;
+                                    top: auto; z-index: 3; }
 
   /* 🔴 180px → 330px · 오른쪽 위 → 왼쪽 아래 (2026-09-04 승인).
    * 180px 는 «스티커»라 시각 무게가 없었고, top:210px 절대고정이라 본문이 가운데로
@@ -2010,10 +2033,17 @@ function slideHTML(s, i, total) {
     /* 🔴 표 형식 (2026-09-04 · 사용자 지적 「cross out된거 뭐가 68시간인지 잘안보여」
      *   「이거 자체를 테이블 형식으로 전후 확실하게 보이도록하자」로 다시 짰다).
      *   모든 행이 label·old·new 세 칸이다 — 취소선 없이 자리로만 «전·후»가 읽힌다. */
+    /* 🔴 화살표는 «이게 저렇게 됐다»라고 읽힌다 (2026-09-04). 그건 두 칸이 **같은 자로
+     *   잰 값**일 때만 참이다. 「지금 필요한 역량(순위·%)」 대 「앞으로 오르는 폭(순증)」처럼
+     *   자가 다르면 화살표가 **원장에 없는 변화를 지어낸다** — 사용자가 파일럿에서 잡은
+     *   `34→68시간`(중점학교 대비인데 시간 변화로 읽혔다)과 같은 사고다. 각주로 「단위가
+     *   달라요」라고 적어도 그림이 먼저 읽힌다.
+     *   👉 자가 다르면 `axis: "compare"` 를 적는다. 기본(`change`)은 전·후라 화살표가 선다. */
+    const cmpAxis = s.axis === "compare";
     const trs = (s.rows || []).map(r => `<tr>
         <td class="label">${fmt(r.label)}</td>
         <td class="old">${fmt(r.old)}</td>
-        <td class="arrow">→</td>
+        <td class="arrow">${cmpAxis ? "" : "→"}</td>
         <td class="new">${fmt(r.new)}</td>
       </tr>`).join("");
     inner = `<div class="runhead"><span>${fmt(s.runhead || "Little Tale · AI 시대 교육")}</span>

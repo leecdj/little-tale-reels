@@ -42,7 +42,11 @@ FIELDS = {
     #    👉 새 장 타입을 만들면 **여기와 렌더 둘 다** 고친다. 한쪽만 고치면 조용히 갈린다
     #       (scripts/check-harness.py ② 목록 계약이 이 어긋남을 본다).
     "top5":      ["title", "items", "foot"],
-    "paper":     ["kicker", "title", "lead", "quote", "limit", "foot"],
+    # 🔴 `fig` 를 2026-09-04 에 붙였다. 그림 장의 **막대에 적힌 이름과 값**이 산문에
+    #   한 글자도 안 실려서, 작가가 「심판이 이름을 못 본다」고 판단해 **같은 숫자를
+    #   말로 되풀이하는 장을 하나 더** 지었다. 독자는 87·70·68·66·66·61 을 연달아 두
+    #   번 보게 됐다 — 추출기의 구멍이 **지면을 망가뜨린** 경우다.
+    "paper":     ["kicker", "title", "lead", "quote", "fig", "limit", "foot"],
     "screen":    ["kicker", "title"],
     "sheet":     ["kicker", "title", "groups", "foot"],
     # scene 은 전면 장면 + 겹쳐 쓴 대사다 (2026-08-25 벤치마크 이식 편).
@@ -124,6 +128,21 @@ def field_lines(value, cols=None):
     #    그때는 장이 통째로 비어 죽기라도 했다. 이번 건 **안 죽고 틀린다**.
     #    👉 아는 모양이면 뽑고, 모르는 모양이면 **소리를 낸다.**
     if isinstance(value, dict):
+        # 그림 판(`fig`): 캡션과 **그림 안의 글자**가 둘 다 원고다. SVG 의 <text> 를
+        # 나오는 순서대로 읽으면 막대 이름과 값이 짝을 이뤄 나온다(「AI·빅데이터 87」).
+        # 🔴 `no`(「그림 1」)는 안 뽑는다 — 우리가 붙인 번호지 원고가 아니다.
+        if "svg" in value or "cap" in value:
+            out = []
+            texts = re.findall(r"<text\b[^>]*>(.*?)</text>",
+                               value.get("svg") or "", re.S)
+            texts = [clean(re.sub(r"<[^>]+>", "", t)) for t in texts]
+            texts = [t for t in texts if t]
+            if texts:
+                out.append(" ".join(texts))
+            cap = clean(value.get("cap") or "")
+            if cap:
+                out.append(cap)
+            return out
         # 인용 판: 부모가 읽는 건 우리말 줄과 출처 줄이다.
         # 🔴 원문(en)은 안 뽑는다 — 같은 주장을 두 번 세면 심판이 «두 근거»로 읽는다.
         out = [clean(value[k]) for k in ("ko", "src")

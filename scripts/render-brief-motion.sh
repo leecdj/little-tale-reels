@@ -25,10 +25,26 @@ ROOT="$(pwd)"
 DIR="${1:-}"
 [ -z "$DIR" ] && { echo "사용법: $0 output/drafts/{슬러그} [장번호] [초] [fps]"; exit 2; }
 DIR="${DIR%/}"
-SLIDE="${2:-0}"
+# 🔴 기본은 **CTA 장**이다 (2026-09-04). 예전 기본값은 `0`(표지)이었는데, 서 있는
+#    결정은 「모든 카드뉴스의 CTA 장에 모션을 넣는다」(사용자 확정)라서 부르는 쪽이
+#    매번 장번호를 기억해야 했다. 파일럿은 표지가 사진 판이라 안내자가 없어서 «틀리면
+#    바로 터졌는데», 이 편은 표지에도 밀리가 서면서 **조용히 표지 모션이 나왔다** —
+#    안 터지고 틀린 자리다(CLAUDE.md §9). 기본값이 규칙을 알아야 한다.
+SLIDE="${2:-}"
 SEC="${3:-2.2}"        # 🔴 CSS @keyframes guideBounce 의 duration 과 같아야 매끄럽게 루프된다
 FPS="${4:-24}"
 [ -f "$DIR/slides.json" ] || { echo "❌ slides.json 없음: $DIR — 먼저 build-brief.py 를 돌린다"; exit 2; }
+# 🔴 slides.json 이 있는 걸 **확인한 뒤에** 고른다 — 없는 파일을 읽으면 친절한 안내
+#    대신 파이썬 역추적이 뜬다.
+if [ -z "$SLIDE" ]; then
+  SLIDE="$("$PY" -c "
+import json
+sl = json.load(open('$DIR/slides.json', encoding='utf-8'))
+ix = [i for i, s in enumerate(sl) if s.get('type') == 'brief-cta']
+print(ix[-1] if ix else -1)
+")"
+  [ "$SLIDE" = "-1" ] && { echo "❌ CTA 장(brief-cta)이 없다 — 장번호를 직접 주세요: $0 $DIR <장번호>"; exit 2; }
+fi
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CHROME" ] || { echo "❌ Chrome 없음: $CHROME"; exit 1; }
 command -v ffmpeg >/dev/null || { echo "❌ ffmpeg 없음"; exit 1; }
