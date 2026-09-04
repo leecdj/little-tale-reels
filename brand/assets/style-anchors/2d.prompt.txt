@@ -1,0 +1,11 @@
+A child's bedroom at night. Milli sits on the edge of her bed, looking toward the bedroom
+door. Warm hallway light spills through the gap in the doorway. Through the window, a deep
+blue-purple night sky with a crescent moon. The room is dark but cosy, not frightening.
+Her face is a little uncertain — eyebrows slightly raised in the middle, mouth a small line.
+
+CAST (fixed actor — draw exactly like this):
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must
+  not pass her ears), wearing a YELLOW RAINCOAT and RED RAIN BOOTS with BARE LEGS between
+  the coat hem and the boots
+
+--- 참조: brand/assets/character/milli-cut.png · 비율: 9:16 · 배경: scene

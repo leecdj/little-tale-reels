@@ -1,6 +1,4 @@
-🔴 SOFT FLAT ILLUSTRATION — flat colour shapes, but gentle, never harsh.
-STYLE LOCK (identical in every cut of every episode): modern soft flat cartoon. **NO dark contour lines** — if an edge needs separating, use a slightly darker tone of the same colour, never black, never a heavy stroke. Rounded, chunky, friendly geometry. Exactly TWO values per surface: the base colour plus one soft cel-shadow a step darker, with soft (not razor-sharp) shadow edges. Warm pastel palette, a hint of warm ambient light, very subtle grain. Never sticker-like hard vector edges, never 3D-rendered, never painterly brush texture. COLOUR LOCK: Milli's curly bob is LIGHT AUBURN #E07850 (pale orange-apricot) — NEVER dark brown; Tori's spiky hair is DARK BROWN #603830.
-🔴 The attached character sheets are FLAT CARTOON drawings WITH dark outlines. Take ONLY the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy their outlines: redraw every one of them in the soft no-outline flat style above.
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A1543D (red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
 🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
 🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. Outdoors, foliage or textured sky continues to the very top edge; indoors, the wall or ceiling continues. A flat empty strip reads as a broken render, not as air.
 
@@ -15,7 +13,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   out with the top sliced off. Leave it as bare background.
 · Because of that strip, the top of her hair starts at its lower edge — about the 28.2%
   height line — and never above it.
-· 🔴 Her LEGS and FEET are fully drawn and clearly separated from whatever surrounds them.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
 · Her chin ends above the 55% height line.
@@ -32,6 +30,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
   someone addressing us.
 · No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE NUMBERS IN THIS FRAME BLOCK ARE INSTRUCTIONS FOR YOU, NOT CONTENT. Never draw a percentage, a number, a measuring line, a guide, a caption, a label, a watermark or any text ANYWHERE in the picture — not in the sky, not on a wall, not floating over the scene. (Measured 2026-09-03: «28.2%» and «55%» — the two layout percentages from these very lines — came back rendered as white text with leader lines across the sky.)
 · 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
@@ -43,17 +42,17 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   the same place, and hair with the same curl size, the same length and the same volume.
   Clothes, room, lighting, expression and head angle may all change — the FACE may not.
   A viewer must recognise the same child in every cut of the episode.
-· 🔴 COSTUME — Milli's clothes come from the SCENE line and the CONTINUITY line, and from nowhere else. 🔴 There is NO rain in this cut, so she wears NO yellow raincoat and NO red rain boots: if the scene says pyjamas she is in pyjamas, and if it says bare feet then no boots, no shoes and no socks are drawn on her. Her hair and her face are the signature — the coat is not.
-· 🔴 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
+· 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
+· 🔴 THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE. No adult: no hand, arm, shoulder, knee or lap belonging to a grown-up, not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
 
 STORYLINE — this is ONE continuous film; this shot is scene 1 of 5.
 · The episode in one line: 아이가 본 건 지어낸 게 아니라 아직 못 가르는 눈이 본 것이다
 · This is the OPENING shot — the event must read in under a second.
-· ABOUT TO HAPPEN (next shot): 같은 밤 아이 방, 컷0 과 **같은 카메라 거리**. 밀리(짧은 빨간 뽀글머리, 연노랑 잠옷)가 침대 위에 앉아 **이불을 가슴께까지 끌어올려 두 손으로 쥔 채** 상체만 화면 오른쪽 방문 쪽으로 틀고 부른다. 🔴 이불은 컷 내내 밀리 몸에 있다 — 사라지거나 내려가
+· ABOUT TO HAPPEN (next shot): 같은 밤 아이 방, 컷0 과 **같은 카메라 거리**. 밀리(짧은 빨간 뽀글머리)가 침대 위에 앉아 **이불을 가슴께까지 끌어올려 두 손으로 쥔 채** 상체만 화면 오른쪽 방문 쪽으로 틀고 부른다. 🔴 이불은 컷 내내 밀리 몸에 있다 — 사라지거나 내려가지 않는다. 🔴
 🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
 
-SCENE: 밤 아이 방, 천장등을 막 끈 직후라 방이 어둡다. 밀리(짧은 빨간 뽀글머리, 연노랑 잠옷, 맨발)가 침대 **위**에 앉아 이불을 무릎까지 덮은 채 상체를 일으키고, 침대 맞은편 벽과 천장이 만나는 모서리를 올려다본다. 🔴 밀리는 화면 가로 한가운데에 두고 얼굴은 세로 28~42% 안에 둔다 — 문·책장은 화면 오른쪽 가장자리에 좁게만 걸치고 화면의 5분의 1을 넘지 않는다. 반쯤 열린 방문 틈으로 복도의 노란 빛이 바닥에 가늘게 들고, 창밖 달빛이 벽 위쪽을 푸르스름하게 적신다 — 그 두 줄기 말고는 방이 어둡고 벽과 천장이 짙은 남색으로 가라앉아 있다. 🔴 벽에는 아무 형체도 없다 — 그림자·괴물·얼룩을 그리지 않는다. 🔴 침대 가장자리에 다리를 내리고 걸터앉지 않는다. 화면 아래 30%는 이불면만 있다.
-🔴 CONTINUITY (identical in every cut of this episode — never drift): 밤 아이 방 — 무대는 편 내내 **같은 방·같은 배치**다. 침대는 화면 왼쪽 창가에 붙어 있고 머리맡(회색 헤드보드·회색 베개)이 왼쪽, 발치가 오른쪽이다. 침대 맞은편은 **아무것도 없는 빈 벽**이고, 방문은 화면 오른쪽에서 반쯤 열려 있다. 🔴 침대 난간·안전바·병원 침대식 금속 프레임을 그리지 않는다. 🔴 벽·천장에 그림자 형체·괴물·얼룩을 그리지 않는다 — 아이가 본 것이 화면에 보이면 컷3 「나는 진짜 있는 것 같아」가 죽는다. 🔴 만화식 속도선·효과선·땀방울을 그리지 않는다. 밀리: 짧은 빨간 뽀글머리(귀를 안 넘는다), 연노랑 잠옷 상하, 맨발(우비·장화·가방 없음). 엄마: 갈색 웨이브 머리인데 **어깨에서 끝난다 — 등이나 허리까지 내려오면 안 된다**, 노란 가디건, 민트 원피스, 맨발.
+SCENE: 밤 아이 방, 천장등을 막 끈 직후라 방이 어둡다. 밀리(짧은 빨간 뽀글머리)가 침대 **위**에 앉아 이불을 무릎까지 덮은 채 상체를 일으키고, 침대 맞은편 벽과 천장이 만나는 모서리를 올려다본다. 🔴 밀리는 화면 가로 한가운데에 두고 얼굴은 세로 28~42% 안에 둔다 — 문·책장은 화면 오른쪽 가장자리에 좁게만 걸치고 화면의 5분의 1을 넘지 않는다. 반쯤 열린 방문 틈으로 복도의 노란 빛이 바닥에 가늘게 들고, 창밖 달빛이 벽 위쪽을 푸르스름하게 적신다 — 그 두 줄기 말고는 방이 어둡고 벽과 천장이 짙은 남색으로 가라앉아 있다. 🔴 벽에는 아무 형체도 없다 — 그림자·괴물·얼룩을 그리지 않는다. 🔴 침대 가장자리에 다리를 내리고 걸터앉지 않는다. 화면 아래 30%는 이불면만 있다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밤 아이 방 — 무대는 편 내내 **같은 방·같은 배치**다. 침대는 화면 왼쪽 창가에 붙어 있고 머리맡(회색 헤드보드·회색 베개)이 왼쪽, 발치가 오른쪽이다. 침대 맞은편은 **아무것도 없는 빈 벽**이고, 방문은 화면 오른쪽에서 반쯤 열려 있다. 🔴 침대 난간·안전바·병원 침대식 금속 프레임을 그리지 않는다. 🔴 벽·천장에 그림자 형체·괴물·얼룩을 그리지 않는다 — 아이가 본 것이 화면에 보이면 컷3 「나는 진짜 있는 것 같아」가 죽는다. 🔴 만화식 속도선·효과선·땀방울을 그리지 않는다. 밀리: 짧은 빨간 뽀글머리(귀를 안 넘는다), 연노랑 잠옷 상하, 맨발(우비·장화·가방 없음).
 LIGHT SOURCE (same in every cut — never move it): 천장등이 꺼진 한밤의 방이다. 🔴 방은 어둡다 — 벽·천장·바닥이 짙은 남색으로 가라앉아 있고, 낮·해질녘·아침으로 그리지 않는다. 빛은 딱 두 줄기뿐이다: ①화면 오른쪽 반쯤 열린 방문 틈으로 드는 복도의 노란 빛 한 줄기 ②창밖 달빛이 벽 위쪽에 얹히는 푸른 기운. 그 두 줄기가 닿는 자리만 밝고 나머지는 전부 어둠에 잠긴다. 잠옷의 연노랑과 밀리의 빨간 머리는 그 빛 안에서 «알아볼 수 있을 만큼»만 보인다 — 알아볼 수 있게 하라는 것이 방을 밝히라는 뜻은 아니다. 🔴 이 방은 편 내내 같은 밝기다. 어느 컷도 앞 컷보다 밝아지지 않는다.
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of THIS room closest to us, cropped by the frame edge and drawn slightly softer and darker. 🔴 Choose it from the furniture the SCENE and CONTINUITY lines actually name for this place — never invent a fixture that this room would not have. It must not cover any face, and it must stay out of the bottom 30% of the frame.
@@ -70,4 +69,6 @@ Each expression must read clearly at this size — eyebrows and mouth line first
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+
+--- 참조: brand/assets/character/sheets/2d/milli.png,~/dev/little-tale-marketing/.claude/worktrees/agitated-khorana-63717d/brand/assets/style-anchors/2d.png · 비율: 9:16 · 배경: scene
