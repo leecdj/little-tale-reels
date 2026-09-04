@@ -1199,7 +1199,9 @@ echo "▶ CTA promise·follow 세대교체 (2026-09-01 · ADR-0161 — 정기성
 #    강조는 정본 **안**에 있다(편마다 자리가 갈리면 ADR-0009 §4 «전 편 동일»이 안 선다).
 NEWPRO='아이 속마음을 들려주는 ==짧은 동화=='
 OLDPRO='답할 말을 [[매일 밤 한 편]]씩 올려요.'
-NEWFLW='다음 편 보려면 팔로우'
+# 🔴 2026-09-04 사용자 확정 — 어순이 바뀌었다 (ADR-0285). 행동이 앞, 보상이 뒤.
+NEWFLW='팔로우하고 다음 편 보기'
+MIDFLW='다음 편 보려면 팔로우'
 OLDFLW='팔로우하고 받기'
 pro16() { echo "$(run "$1")" | grep -c 'S16 promise'; }
 flw16() { echo "$(run "$1")" | grep -c 'S16 버튼 문구'; }
@@ -1209,6 +1211,14 @@ t "새 시대 편이 새 promise·follow 를 쓰면 통과" \
   "$(pro16 "$(mk p_new "cta['promise']='$NEWPRO'; cta['follow']='$NEWFLW'" 2026-09-01)")" "^0$"
 t "새 시대 편의 새 버튼 문구도 통과" \
   "$(flw16 "$(mk f_new "cta['promise']='$NEWPRO'; cta['follow']='$NEWFLW'" 2026-09-01)")" "^0$"
+# 🔴 새 문구는 **옛 편도 받는다** — ADR-0166 의 「지금 값도 받는다」 조항이다.
+#    이게 없으면 재고를 새 문구로 갈 때마다 S16 이 반려한다.
+t "09-01 편이 09-04 문구를 써도 통과한다 (지금 값 허용 · ADR-0166)" \
+  "$(flw16 "$(mk f_now "cta['promise']='$NEWPRO'; cta['follow']='$NEWFLW'" 2026-09-01)")" "^0$"
+t "09-04 이후 편이 옛 문구(09-01 판)를 쓰면 반려한다" \
+  "$(flw16 "$(mk f_mid "cta['promise']='$NEWPRO'; cta['follow']='$MIDFLW'" 2026-09-05)")" "^1$"
+t "09-01 편이 그 시절 문구를 써도 통과한다 (소급 안 한다)" \
+  "$(flw16 "$(mk f_keep "cta['promise']='$NEWPRO'; cta['follow']='$MIDFLW'" 2026-09-01)")" "^0$"
 # ⓑ 새 편 + 옛 문구 → 반려
 t "새 시대 편이 옛 promise 를 쓰면 반려" \
   "$(pro16 "$(mk p_stale "cta['promise']='$OLDPRO'; cta['follow']='$NEWFLW'" 2026-09-01)")" "^1$"
