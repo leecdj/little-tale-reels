@@ -1117,8 +1117,16 @@
                        flex: 1; display: flex; flex-direction: column;
                        justify-content: center; padding-bottom: 24px; }
   /* 밀리가 서는 장은 바닥 420px 를 비운다 — 본문은 «그 위»에서 가운데 선다.
-   * (다리·오늘은 사용자 지시로 밀리를 뺐으니 해당 없다) */
-  .slide.alarm .body { padding-bottom: 420px; }
+   * 🔴 «alarm 이니까»가 아니라 **«밀리가 실제로 있으니까»** 비운다 (2026-09-04).
+   *    전엔 `.slide.alarm` 에만 걸려 있었고 다리·오늘은 「사용자가 밀리를 뺐으니 해당
+   *    없다」고 적어 뒀는데, 그 «뺐다»가 편마다 `guide: false` 를 손으로 적는 것에
+   *    기대고 있었다. 한 번 빠뜨리자 오늘 장의 밀리가 **목록 두 줄을 그대로 덮었다.**
+   *    조건을 자리(타입)가 아니라 **사실(있나)** 로 바꾸면 빠뜨려도 안 겹친다.
+   *    같은 이유로 렌더러 기본값도 바꿨다 — 다리·오늘은 «안 세우는 것»이 기본이고,
+   *    세우려면 편이 포즈를 **이름으로** 적는다. */
+  .slide.alarm:has(.brief-guide) .body,
+  .slide.bridge:has(.brief-guide) .body,
+  .slide.today:has(.brief-guide) .body { padding-bottom: 420px; }
   /* CTA 만 한 칸 더 아래 — 마지막 장은 눈이 바닥 쪽에서 멈춘다 (사용자 지시) */
   /* 🔴 위로 (2026-09-04 사용자 지시 「1.5cm 더 위에»). 가운데 정렬이라
    * 아래쪽 padding 이 내용을 위로 민다 — 360px 이면 180px 올라간다. */
@@ -2028,7 +2036,8 @@ function slideHTML(s, i, total) {
         <div class="title">${fmt(s.title)}</div>
         ${leads}
       </div>
-      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-think-cut.png")}" alt=""></div>` : ""}`;
+      ${(s.guide || (s.guide === undefined && s.type === "alarm"))
+          ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(typeof s.guide === "string" ? s.guide : "milli-think-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "beats") {
     /* 🔴 표 형식 (2026-09-04 · 사용자 지적 「cross out된거 뭐가 68시간인지 잘안보여」
      *   「이거 자체를 테이블 형식으로 전후 확실하게 보이도록하자」로 다시 짰다).
@@ -2069,7 +2078,7 @@ function slideHTML(s, i, total) {
         <div class="say"><div class="ln">${fmt(s.line)}</div></div>
         ${how ? `<div class="how">${how}</div>` : ""}
       </div>
-      ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-wave-cut.png")}" alt=""></div>` : ""}`;
+      ${s.guide ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(typeof s.guide === "string" ? s.guide : "milli-wave-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "tool") {
     const chips = (s.chips || []).map(c => `<span>${esc(c)}</span>`).join("");
     inner = `${BRAND}
