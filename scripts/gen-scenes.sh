@@ -79,13 +79,27 @@ vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
 #    시트는 «누구인가»를 정한다 — `못하면어떡해` 가 정확히 그 조합이었다:
 #    플랫 2D 컷시트를 붙였는데 산출물은 외곽선 없는 그림책 채색으로 나왔다.
 #    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
-CAST2D = str((d.get("meta") or {}).get("cast") or "") in ("2d", "paint")
+CAST = str((d.get("meta") or {}).get("cast") or "")
+CAST2D = CAST in ("2d", "paint")
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
             "토리": "3d/tori.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
+# 🔴 **턴어라운드 시트** (2026-09-04 · ADR-0273). 정면 1포즈 시트로는 모델이 뒷모습·
+#    측면을 그릴 근거가 없어 각도가 도는 컷마다 배우가 흔들렸다. 4뷰 + 표정 4종이다.
+#    🔴 여기 없는 배우(토리·오냐·선생님)는 아직 턴어라운드가 없어 옛 시트로 떨어진다 —
+#    다 넣으면 없는 파일을 집어 그 배우가 **시트 없이** 구워진다.
+SHEET_TURN = {"밀리": "milli.png", "엄마": "mom.png", "아빠": "dad.png"}
 def sheet_of(w):
-    """3D 가 있으면 3D, 없으면 2D. 없는 배우는 None."""
+    """턴어라운드 > 3D > 2D. 없는 배우는 None."""
+    # 🔴 턴어라운드는 **명시된 새 사전(2d·3d)에서만** 쓴다. `flat`·`paint` 재고와
+    #    cast 미기재 재고는 옛 시트 그대로다 — 승인된 편의 참조를 갈면 재렌더에서
+    #    배우가 흔들린다(ADR-0118 이 앵커를 고치는 대신 은퇴시킨 그 이유).
+    _turn = CAST if CAST in ("2d", "3d") else None
+    if _turn and w in SHEET_TURN:
+        _rel = "sheets/%s/%s" % (_turn, SHEET_TURN[w])
+        if os.path.exists(os.path.join(ROOT, "brand/assets/character", _rel)):
+            return _rel, ("2D" if _turn == "2d" else "3D")
     # 🔴 편이 meta.cast:"2d" 를 들면 2D 시트를 쓴다 (2026-08-25 · 잘크는신호 — 2D 로
     #    승인된 편의 부분 재생성이 3D 배우를 데려왔다). 기본은 3D(ADR-0050).
     if CAST2D:
