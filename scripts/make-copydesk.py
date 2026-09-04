@@ -18,6 +18,7 @@ copydesk 스킬(~/.claude/skills/copydesk/build.py)이 요구하는 프로젝트
 """
 import importlib.util
 import json
+import re
 import os
 import sys
 
@@ -175,7 +176,12 @@ def main():
 
     spec = {
         "slug": d.get("slug", os.path.basename(folder)),
-        "title": (cover.get("title") or "").replace("\n", " ").replace("==", ""),
+        # 🔴 표기를 **전부** 벗긴다 (2026-09-04). `==` 만 벗기고 있어서 아티팩트 제목이
+        #    「AI 시대에 아이는 [[뭘]] 잘해야 할까요」로 나갔다 — 사람이 보는 이름에
+        #    우리 내부 표기가 실리면 «깨진 것»으로 읽힌다. 템플릿이 아는 표기 셋
+        #    (`==형광==`·`[[코랄]]`·`__물결__`)을 같이 지운다.
+        "title": re.sub(r"==|\[\[|\]\]|__", "",
+                        (cover.get("title") or "").replace("\n", " ")),
         "kicker": "브리프 · AI 시대 교육 — 워딩 고치기",
         # 🔴 «지우는 법»을 안내에 넣는다 (2026-09-04 사용자 요청 「내가 삭제하는
         #    문장은 안 들어가야 해」). 칸을 비우면 복사본에 «(없음)» 으로 나가고,
