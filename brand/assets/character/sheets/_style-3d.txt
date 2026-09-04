@@ -1,0 +1,8 @@
+ART STYLE (must match the attached reference exactly):
+From the reference take BOTH the identity AND the rendering technique.
+STYLE LOCK: Pixar-quality 3D animation render — real volumetric geometry, soft
+subsurface-scattering skin, fabric with visible weave and thickness, individually shaded
+hair, cinematic soft key light with a warm rim light, gentle contact shadows on the ground.
+NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and
+never a sticker. Soft pastel palette.
+Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.
