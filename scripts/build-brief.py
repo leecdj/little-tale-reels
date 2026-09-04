@@ -113,6 +113,9 @@ def compile_slides(d, edtech):
                         **({"title": s["title"]} if s.get("title") else {}),
                         "line": s["line"],
                         **({"how": s["how"]} if s.get("how") else {}),
+                        # 🔴 «뺄 것» 은 `how` 와 다른 자리다 (2026-09-04 · ADR-0289).
+                        #   목록에 섞으면 번호 배지가 붙어 «할 일 셋째»로 읽힌다.
+                        **({"skip": s["skip"]} if s.get("skip") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {})})
         elif t == "tool":
             row = edtech.get(s.get("edtech")) or {}

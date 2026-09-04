@@ -841,7 +841,11 @@
                            border: 1px solid rgba(58,42,34,.15);
                            border-radius: var(--radius); padding: 24px 26px; }
   .slide.paper .fig__art svg { display: block; width: 100%; height: auto; }
-  .slide.paper .fig figcaption { margin-top: 12px; font-size: 21px; line-height: 1.5;
+  /* 🔴 21 → 30px (2026-09-04 · 지면 심판 지적). §9-2 가 «보조 글 30px 하한»을
+   * 적어 뒀는데 이 한 줄만 21px 이었다 — 폰에서 ×0.4 면 **8.4px** 이고, 하필
+   * «어디서 온 숫자인가»를 말하는 **출처 줄**이다. 옆의 `.ev figcaption` 은
+   * 처음부터 30px 이었다: 같은 «각주»인데 두 자리가 갈려 있었다. */
+  .slide.paper .fig figcaption { margin-top: 12px; font-size: 30px; line-height: 1.5;
                                  color: var(--ink-500); }
   .slide.paper .fig__no { font-family: var(--font-display); color: var(--accent);
                           margin-right: 9px; letter-spacing: .3px; }
@@ -1085,8 +1089,9 @@
    * 그 전엔 CSS 숫자가 «보이는 크기»를 못 말했다 — width:330 이 실제 120px.
    * 이제 240px 은 진짜 240px 이고, left 88 은 활자 기둥과 같은 선이다.
    * bottom 64 는 액자 아래선과 18px 을 띄운다(전엔 장화가 선을 밟았다). */
+  /* 🔴 360 → 400px (2026-09-04). 본문을 내려도 밀리가 작으면 «사이»가 남는다. */
   .slide.alarm .brief-guide, .slide.bridge .brief-guide,
-  .slide.today .brief-guide { height: 360px; width: auto; left: 88px; bottom: 64px;
+  .slide.today .brief-guide { height: 400px; width: auto; left: 88px; bottom: 64px;
                               top: auto; right: auto; }
   .slide.brief-cta .brief-guide { height: 340px; width: auto; right: 88px; bottom: 150px; }
 
@@ -1124,9 +1129,18 @@
    *    조건을 자리(타입)가 아니라 **사실(있나)** 로 바꾸면 빠뜨려도 안 겹친다.
    *    같은 이유로 렌더러 기본값도 바꿨다 — 다리·오늘은 «안 세우는 것»이 기본이고,
    *    세우려면 편이 포즈를 **이름으로** 적는다. */
+  /* 🔴 center → flex-end (2026-09-04 · 지면 심판 2차 ⑤ 실패).
+   * 가운데 정렬 + 바닥 420px 예약은 **본문을 위로 밀어올린다** — 남는 공간이 본문과
+   * 밀리 «사이»에 215px 띠로 고이고, 그 띠는 가로 전 폭이 통째로 비어 있었다.
+   * 실측: 아래 44% 에서 잉크가 닿는 세로줄이 986 중 153(15.5%).
+   * 🔴 위 주석의 「flex-start 면 여백이 바닥 한 곳에 몰려 «덜 만든 장»으로 읽힌다」는
+   *    **밀리가 없는 장**의 이야기다. 밀리가 서면 바닥은 이미 차 있고, 비는 건
+   *    «사이»다. 그래서 본문을 밀리 바로 위에 붙이고 여백을 **머리 쪽**으로 보낸다 —
+   *    거기엔 러닝헤더와 밑선이 있어 여백이 구조로 읽힌다. */
   .slide.alarm:has(.brief-guide) .body,
   .slide.bridge:has(.brief-guide) .body,
-  .slide.today:has(.brief-guide) .body { padding-bottom: 420px; }
+  .slide.today:has(.brief-guide) .body { justify-content: flex-end;
+                                         padding-bottom: 500px; }
   /* CTA 만 한 칸 더 아래 — 마지막 장은 눈이 바닥 쪽에서 멈춘다 (사용자 지시) */
   /* 🔴 위로 (2026-09-04 사용자 지시 「1.5cm 더 위에»). 가운데 정렬이라
    * 아래쪽 padding 이 내용을 위로 민다 — 360px 이면 180px 올라간다. */
@@ -1288,6 +1302,19 @@
   .slide.today .say .ln { font-size: 54px; font-weight: 800; color: var(--ink-900);
                           line-height: 1.34; }
   .slide.today .how { margin-top: 36px; counter-reset: hown; }
+  /* «뺄 것» — 번호를 안 달고, 코랄도 안 쓴다. 할 일과 **같은 색이면 같은 급으로
+   * 읽힌다.** 라벨을 앞에 붙여 무슨 줄인지 먼저 말한다. */
+  .slide.today .skipit { margin-top: 30px; padding-left: 54px; font-size: 34px;
+                         color: var(--ink-500); line-height: 1.4; }
+  /* 🔴 26 → 32px · ink-500 → ink-700 (2026-09-04 · 지면 심판 2차).
+   * 라벨을 «작고 옅게» 넣었더니 잉크 24px(하한 30 아래) · 명도 131 로 **그 카드에서 제일
+   * 흐린 글자**가 됐다. 그런데 이 여섯 글자는 **그 줄의 뜻을 뒤집는 말**이다 —
+   * 제일 중요한 낱말이 제일 안 보였다. 「할 일과 구별한다」와 「안 보이게 한다」는
+   * 다른 일인데 한 번에 처리하려다 뒤엣것이 됐다. 구별은 **모양**(번호 없음·테두리)이
+   * 하고, 크기는 읽히는 데 맞춘다. */
+  .slide.today .skipit .lb { display: inline-block; margin-right: 12px; padding: 3px 16px 5px;
+                             border: 2px solid var(--rule-firm); border-radius: 999px;
+                             font-size: 32px; font-weight: 700; color: var(--ink-700); }
   .slide.today .how .it { position: relative; padding-left: 54px; margin-top: 20px;
                           font-size: 30px; line-height: 1.55; color: var(--ink-700); }
   .slide.today .how .it::before { counter-increment: hown; content: counter(hown);
@@ -2069,6 +2096,14 @@ function slideHTML(s, i, total) {
       </div>`;
   } else if (s.type === "today") {
     const how = (s.how || []).map(t => `<div class="it">${fmt(t)}</div>`).join("");
+    /* 🔴 «뺄 것»은 `how` 에 넣지 않는다 (2026-09-04 · 지면 심판 지적).
+     *   「안 해도 되는 것 — 정답을 바로 알려주기」를 목록 셋째 줄에 넣었더니 ①②와
+     *   **같은 코랄 번호 배지**가 붙어, 화면만 본 첫인상이 「③ 정답을 바로 알려주기」로
+     *   나왔다 — 바로 앞 장이 「채워 넣는 게 아니라 안 끄는 게 우리 일」이라
+     *   **편 전체 주장이 뒤집힌다.** 내용이 틀린 게 아니라 **조판이 거짓말을 했다.**
+     *   그래서 자리를 따로 준다: 번호 없이, 취소선 배지로. */
+    const skip = s.skip
+      ? `<div class="skipit"><span class="lb">안 해도 돼요</span>${fmt(s.skip)}</div>` : "";
     inner = `${BRAND}
       <div class="runhead"><span>${fmt(s.runhead || "오늘 저녁, 이 한 문장")}</span>
         <span class="pg">${esc(s.pg || "")}</span></div>
@@ -2077,6 +2112,7 @@ function slideHTML(s, i, total) {
         ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
         <div class="say"><div class="ln">${fmt(s.line)}</div></div>
         ${how ? `<div class="how">${how}</div>` : ""}
+        ${skip}
       </div>
       ${s.guide ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(typeof s.guide === "string" ? s.guide : "milli-wave-cut.png")}" alt=""></div>` : ""}`;
   } else if (s.type === "tool") {

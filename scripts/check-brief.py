@@ -51,6 +51,25 @@ LEAD_KEYS = ("lead", "how")
 LEAD_ITEM_MAX = 60      # 항목 한 줄 — 레퍼런스 ③ 실측이 20~40자다
 LEAD_SLIDE_MAX = 150    # 장당 본문 총합
 
+# ── 강조 3갈래 — `cardnews.html` 의 `fmt()` 와 **같은 정규식**이다 ─────────────
+# 🔴 사본이 아니라 «같은 표기를 재는 다른 자»다. 저쪽은 `.` 이 줄바꿈을 안 먹는 JS
+#    정규식이고, 파이썬도 기본이 그렇다 — 그래서 여기서 DOTALL 을 안 켠다.
+EM_MARKS = (
+    ("==형광==", re.compile(r"==(.+?)==")),
+    ("[[코랄]]", re.compile(r"\[\[(.+?)\]\]")),
+    ("__물결__", re.compile(r"__(.+?)__")),
+)
+EM_PER_SLIDE_MAX = 2    # 제목에 하나 + 본문에 하나까지 (E19)
+HL_MAX = 12             # 형광 안쪽 글자 수 상한 (E20)
+
+# 「1,000곳」의 쉼표는 **자릿점**이다 — 값이 둘인 게 아니다 (파일럿 4장이 그 꼴이다)
+THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+# 🔴 붙여 쓴 가운뎃점은 **합성어**다(「호기심·평생학습」·「AI·빅데이터」 — 원장 역량 이름이
+#    그 꼴이다). 값을 잇는 건 **띄어 쓴** ` · ` 다 (2026-09-04 원고의 「1위 · 69%」).
+CELL_SEP = re.compile(r"\s+·\s+|,")
+# 원장이 «순증»만 말하는데 화면이 «증가량»이라고 읽히게 만드는 낱말들 (E22)
+CHANGE_WORDS = re.compile(r"오르는 폭|상승폭|증가폭|늘어난|줄어든")
+
 
 def visible_texts(sl):
     """한 장에서 «사람이 화면에서 읽는» 문자열만 뽑는다."""
@@ -80,6 +99,35 @@ def visible_texts(sl):
             if isinstance(d.get(k), str) and d[k].strip():
                 out.append((f"{side}.{k}", d[k]))
     return out
+
+
+def table_texts(sl):
+    """표(beats)에서 화면에 뜨는데 `visible_texts` 가 아직 안 걷는 자리.
+
+    🔴 `visible_texts` 는 2026-09-03 스키마(`rows[].tx/from/to`)에 맞춰져 있다. 표가
+       2026-09-04 에 `label·old·new` 세 칸으로 다시 짜이면서(`cardnews.html` «beats»)
+       콜럼명(`colL`·`colR`)·각주(`foot`)·행 값이 **화면에 뜨는데도 안 걷힌다.**
+       같은 병을 `extract-manuscript.py` 가 먼저 앓았다 — 브리프 표 본문이 통째로
+       빠진 원고를 심판이 읽고 판정했다 (LESSONS K88).
+    🔴 그런데 `visible_texts` 를 **넓히지 않고 더한다.** 넓히면 E6·E8·E11·E16 의 판정이
+       같이 움직이는데, 그건 이 자리에서 받은 일이 아니다. E19~E22 만 이 넓은 판을 쓴다.
+    """
+    out = []
+    for k in ("colL", "colR", "foot"):
+        v = sl.get(k)
+        if isinstance(v, str) and v.strip():
+            out.append((k, v))
+    for j, r in enumerate(sl.get("rows") or []):
+        for k in ("label", "old", "new"):
+            v = r.get(k) if isinstance(r, dict) else None
+            if isinstance(v, str) and v.strip():
+                out.append((f"rows[{j}].{k}", v))
+    return out
+
+
+def brief_texts(sl):
+    """한 장에서 사람이 화면에서 읽는 글 **전부** — visible_texts + 표의 칸·콜럼명·각주."""
+    return visible_texts(sl) + table_texts(sl)
 
 
 def load_facts(path):
@@ -328,13 +376,104 @@ def check(path, facts, edtech, today):
     if visual == 0:
         F("E17 이 편에 시각 요소가 하나도 없다 — 근거 장의 fig(다시 그린 도표)나 "
           "evidence(원문 실물), 또는 beats(아이콘 목록) 장이 최소 하나 있어야 한다")
-    # 🔴 표지의 후킹 장치는 «둘 중 하나»다 (2026-09-04). 종이 판은 손글씨 주석이,
-    #    사진 판은 사진 자체가 그 일을 한다 — 실사 지면에 손메모 핀을 얹으면 화풍이
-    #    갈린다. 사진을 깔고도 「후킹이 비었다」고 경고하면 그 경고는 늘 틀리고,
-    #    늘 틀리는 경고는 사람이 전부 무시하게 만든다.
-    if kinds[0] == "cover" and not slides[0].get("notes") and not slides[0].get("photo"):
-        W("🔺 E17 표지에 손글씨 주석(notes)도 사진(photo)도 없다 — 제목은 «무엇인가»를 "
-          "말하고 주석·사진이 «저기 뭔데?»를 만든다. 후킹 장치가 비었다")
+    # 🔴 **notes 만 본다** (2026-09-04 에 좁혔다 · ADR-0289). 원래는 「주석도 사진도 없으면」
+    #    이었는데, **E18 이 표지 사진을 하드로 요구**하면서 photo 쪽 조건이 **죽은 검사**가
+    #    됐다 — 통과한 편은 photo 가 반드시 있으므로 `and not photo` 는 영영 참이 안 된다.
+    #    🔴 그렇다고 E17 을 지우지 않는다. 규칙을 폐지하면서 그 규칙을 강제하던 기계를 같이
+    #    안 걷으면 유령 게이트가 남고(LESSONS K82), 반대로 기계를 통째로 걷으면 «표지에
+    #    후킹 장치가 있나»를 보는 자가 하나도 안 남는다. 그래서 조건만 좁힌다.
+    # 🔴 대가를 적어 둔다: **재고 2편이 둘 다 이 🔺 를 받는다**(둘 다 핀이 없는 사진 표지).
+    #    사진 판에도 핀은 얹힌다(`cardnews.html` 사진 갈래가 `notePins` 를 그린다) — 그래서
+    #    «못 지킬 경고»는 아니지만, 화풍상 안 얹는 게 맞다면 이건 **늘 켜져 있는 등**이 된다.
+    #    늘 켜진 등은 사람이 전부 무시하게 만든다. 두 편을 더 만들어 보고도 아무도 핀을 안
+    #    얹으면, 이 절은 «좁힐 자리»가 아니라 «걷을 자리»다 — 그때 다시 판단한다.
+    if kinds[0] == "cover" and not slides[0].get("notes"):
+        W("🔺 E17 표지에 손글씨 주석(notes)이 없다 — 제목은 «무엇인가»를 말하고 "
+          "주석이 «저기 뭔데?»를 만든다. 후킹 장치가 비었다")
+
+    # ── E18. 표지에는 사진이 있어야 하고, 밀리는 못 선다 ── (2026-09-04 · ADR-0289)
+    # 🔴 실측 2026-09-04: 표지에 밀리(brief-guide)를 세우자 **제목을 통째로 덮었다.**
+    #    그런데 **픽셀 게이트는 통과했다** — 사람이 하나 늘면 고유색이 «오히려 는다».
+    #    렌더가 깨진 게 아니라 «잘 그려진 틀린 지면»이라, 기계가 볼 자리가 하나도 없었다.
+    #    사용자 확정(2026-09-04): 「첫 훅 썸네일은 밀리 없애고 이미지 생성해서 넣어야 한다」.
+    #    파일럿(2026-09-06-질문중심)도 이미 사진 판이었다 — 규격은 사진 쪽이었고 기계만 없었다.
+    # 🔴 반려하면서 **만드는 명령**을 같이 준다. 막기만 하면 사람은 생짜로 돌아간다.
+    if kinds[0] == "cover":
+        c0 = slides[0]
+        if not ((c0.get("photo") or {}).get("img") or "").strip():
+            F("E18 표지에 photo 가 없다 — 브리프 표지는 사진 판이다. "
+              "`./scripts/gen-evidence-photo.sh` 로 만들고 photo.img · photo.rights 를 적는다")
+        if isinstance(c0.get("guide"), str):
+            F(f"E18 표지에 guide 가 {c0['guide']!r} 로 적혔다 — 표지엔 밀리를 안 세운다. "
+              f"제목을 통째로 덮는데 픽셀 게이트가 못 본다(2026-09-04 실측). guide 는 false 로 둔다")
+
+    # ── E19. 한 장에 강조는 하나 ── (2026-09-04 · ADR-0289)
+    # 🔴 실측 2026-09-04: 다리 장이 형광 4 + 코랄 2 로 뒤덮여 **강조가 강조를 지웠다.**
+    #    전부 굵으면 아무것도 안 굵다. 🔴 더 나쁜 건 **템플릿 주석이 이미 그렇게 적혀
+    #    있었다는 것**이다 — `cardnews.html` 「셋뿐이고, 한 장에 하나만 쓴다」. 규칙은
+    #    문서에 있었고 **기계가 한 줄도 없었다.** 상한은 2다(제목에 하나 + 본문에 하나).
+    for i, sl in enumerate(slides):
+        found = []
+        for name, rx in EM_MARKS:
+            for _, txt in brief_texts(sl):
+                found += [name] * len(rx.findall(txt))
+        if len(found) > EM_PER_SLIDE_MAX:
+            F(f"E19 {i+1}장({sl['t']}) 에 강조가 {len(found)}개 — 한 장에 "
+              f"{EM_PER_SLIDE_MAX}개까지다({' · '.join(sorted(set(found)))}). "
+              f"셋부터는 강조가 강조를 지운다")
+
+    # ── E20. 형광은 12자를 넘지 않는다 ── (2026-09-04 · ADR-0289)
+    # 🔴 형광(`mark.hl`)은 `white-space: nowrap` 이다(2026-09-04). nowrap 을 넣은 이유는
+    #    `box-decoration-break: clone` 이 줄이 넘어갈 때 상자를 **둘로 쪼개** 「바로 그」와
+    #    「힘」이 아래윗줄에 따로 뜬 사고였다. 통째로 내리는 게 옳은데, 그러면 **길면 판
+    #    밖으로 넘친다** — 약을 바꾸면 병이 옮겨 간다. 실측 상한이 12자다.
+    for i, sl in enumerate(slides):
+        for key, txt in brief_texts(sl):
+            for m in EM_MARKS[0][1].finditer(txt):
+                inner = m.group(1)
+                if len(inner) > HL_MAX:
+                    F(f"E20 {i+1}장({sl['t']}) {key} 형광 «{inner}» 가 {len(inner)}자 — "
+                      f"{HL_MAX}자까지다. 형광은 nowrap 이라 줄을 안 넘고, 길면 판 밖으로 "
+                      f"넘친다. 코랄([[…]])로 바꾸거나 더 짧게 잡는다")
+
+    # ── E21. 표의 한 칸에 값을 두 개 넣지 않는다 ── (2026-09-04 · ADR-0289)
+    # 🔴 사용자 지적 2026-09-04 「너무 복잡하다」. 한 칸에 순위와 비율을 겹쳐 넣으니
+    #    (「1위 · 69%」) 표가 안 읽혔고, 그걸 해명하느라 **각주가 세 줄**이 됐다.
+    #    같은 자리를 LESSONS K88 ③ 이 다른 쪽에서 봤다 — 「1위 · 69%」와 「55」를 이으면
+    #    무엇을 잰 값인지 모른다.
+    # 🔴 «두 값»의 자는 **구분자**다. 자릿점(1,000)과 합성어(호기심·평생학습)는 값 하나라
+    #    THOUSANDS 로 빼고, 가운뎃점은 **띄어 쓴 것만** 구분자로 본다.
+    for i, sl in enumerate(slides):
+        for j, r in enumerate(sl.get("rows") or []):
+            if not isinstance(r, dict):
+                continue
+            for k in ("old", "new"):
+                v = r.get(k)
+                if not isinstance(v, str) or not v.strip():
+                    continue
+                parts = [p for p in CELL_SEP.split(THOUSANDS.sub("", v)) if p.strip()]
+                if len(parts) > 1:
+                    F(f"E21 {i+1}장({sl['t']}) rows[{j}].{k} 에 값이 둘이다 «{v}» — "
+                      f"한 칸엔 값 하나다. 순위와 비율을 겹쳐 넣으면 표가 안 읽히고, "
+                      f"해명하느라 각주가 길어진다. 칸을 나누거나 하나만 남긴다")
+
+    # ── E22. 원장에 없는 «변화»를 말하지 않는다 ── (2026-09-04 · ADR-0289)
+    # 🔴 심판 4차 지적 2026-09-04. 원장 F-0002(WEF Figure 3.4)의 값은 「더 중요해진다」가
+    #    「덜 중요해진다」를 **앞선 정도(순증)**다. 그걸 화면에서 「오르는 폭」이라고 부르면
+    #    독자는 **증가량**으로 읽고, 그 뜻은 원장 어디에도 없다. 사용자가 파일럿에서 잡은
+    #    `34→68시간`(중점학교 대비인데 시간 변화로 읽혔다)과 같은 계열의 사고다.
+    # 🔴 `beats` 의 «전·후» 축은 예외다 — 거기선 진짜 전과 후라 「늘어난」이 참이다.
+    #    템플릿 기본값이 `change`(화살표를 그린다)이므로 **안 적힌 것도 change 로 본다**
+    #    (`cardnews.html`: `cmpAxis = s.axis === "compare"`).
+    for i, sl in enumerate(slides):
+        if sl.get("t") == "beats" and (sl.get("axis") or "change") == "change":
+            continue
+        for key, txt in brief_texts(sl):
+            m = CHANGE_WORDS.search(txt)
+            if m:
+                F(f"E22 {i+1}장({sl['t']}) {key} 에 «{m.group(0)}» — 원장에 없는 뜻이 된다. "
+                  f"순증(「더 중요해진다」가 「덜 중요해진다」를 앞선 정도)을 «증가량»으로 "
+                  f"읽히게 한다. 대신 이렇게 쓴다: 「더 중요해진다는 답」: {txt[:34]!r}")
 
     # ── E11. 어투와 절대룰 ── (2026-09-03 · ADR-0001·0255)
     for i, sl in enumerate(slides):

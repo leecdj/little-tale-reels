@@ -64,7 +64,13 @@ FIELDS = {
     "brief-cover": ["title", "sub"],
     "alarm":       ["kicker", "title", "lead"],
     "bridge":      ["kicker", "title", "lead"],
-    "today":       ["kicker", "line", "how"],
+    # 🔴 `skip`(«안 해도 되는 것»)도 산문이다 — 심판 ③(안도 착지)이 「마지막이 뺄
+    #   것이다」를 근거로 쓴다. 새 필드를 여기 안 적으면 화면엔 있고 원고엔 없다(K88).
+    "today":       ["kicker", "line", "how", "skip"],
+    # 🔴 `skip` 은 **라벨을 달아야** 뜻이 산다 (2026-09-04). 화면은 「안 해도 돼요」
+    #   알약을 앞에 달지만 산문은 값만 실어서, 「정답을 바로 알려주기」가 **할 일 셋째**로
+    #   읽혔다 — 화면에서 고친 바로 그 사고를 원고가 그대로 되풀이했다.
+    #   라벨은 지어내지 않고 **화면이 쓰는 말**을 그대로 쓴다(cardnews.html 의 `.skipit .lb`).
     "tool":        ["name", "lead"],
     # beats: 아이콘 목록. rows 는 {ic,tx} 또는 취소선 대조 {ic,from,to} 다 —
     # field_lines 의 dict-in-list 갈래가 tx 를 뽑는다. 대조 줄은 아래 KEYS 확장이 받는다.
@@ -245,7 +251,10 @@ def extract(slides):
         # 행에 붙인다(FIELDS 에 colL·colR 을 넣으면 이름 둘이 따로 떠서 안 읽힌다).
         cols = (clean(s.get("colL", "") or ""), clean(s.get("colR", "") or ""))
         for key in fields:
-            lines += field_lines(s.get(key, ""), cols)
+            got = field_lines(s.get(key, ""), cols)
+            if key == "skip":
+                got = [f"안 해도 돼요: {t}" for t in got]
+            lines += got
         if not lines:
             raise ValueError(
                 f"{n}장: «{t}» 장인데 뽑힌 원고가 없어요 — "

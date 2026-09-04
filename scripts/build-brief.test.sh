@@ -4,9 +4,13 @@
 # 🔴 컴파일러의 «죽는 자리»를 여기서 못박는다. 조용히 기본값으로 떨어지는 오타는
 #    화면을 틀리게 만들고 아무 게이트도 안 잡는다 (CLAUDE.md §9).
 #
-# 🔴 붙박이는 **계약(E1~E17)을 통과하는 온전한 편**이어야 한다. build-brief 는
+# 🔴 붙박이는 **계약(E1~E22)을 통과하는 온전한 편**이어야 한다. build-brief 는
 #    check-brief 를 먼저 돌리고 실패하면 굽지 않으므로(ADR-0255 D2), 최소 붙박이로는
 #    컴파일러 자체를 시험할 수가 없다.
+#    🔴 2026-09-04 에 이 붙박이가 **E18·E21·E22 로 통째로 빨개졌다** — 첫 판이 정확히
+#    ADR-0289 가 반려하기로 한 꼴(사진 없는 표지 · 한 칸에 「1위 · 69%」 · 콜럼명
+#    「앞으로 오르는 폭」)로 쓰여 있었다. 붙박이는 «지금 옳은 편»이라 규칙이 바뀌면 같이
+#    옮긴다. 안 옮기면 컴파일러 시험 넷이 전부 계약 실패에 가려 아무것도 안 잰다.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 FAIL=0
@@ -31,8 +35,9 @@ d, slug, axis = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(d, exist_ok=True)
 beats = {"t": "beats", "fact": "F-0001", "kicker": "같은 보고서, 다른 두 표",
          "title": "지금 필요한 힘과\n[[앞으로 크는 힘]]은 달라요",
-         "colL": "지금 필요한 역량", "colR": "앞으로 오르는 폭",
-         "rows": [{"label": "분석적 사고", "old": "1위 · 69%", "new": "55"}],
+         # 🔴 콜럼명은 «순증»이지 «증가량»이 아니다 (E22) — 한 칸엔 값 하나다 (E21)
+         "colL": "지금 순위", "colR": "더 중요해진다는 답",
+         "rows": [{"label": "분석적 사고", "old": "1위", "new": "55"}],
          "foot": "※ 재는 단위가 서로 달라요."}
 if axis:
     beats["axis"] = axis
@@ -44,9 +49,13 @@ json.dump({
   "slug": slug, "track": "brief", "byline": "작가 주은 · 전 AI 컨설턴트",
   "facts": ["F-0001"], "meta": {"runhead": "Little Tale · AI 시대 교육"},
   "slides": [
+    # 🔴 표지는 사진 판이고 밀리는 안 선다 (E18 · ADR-0289 D1)
     {"t": "cover", "hook_type": "N", "fact": "F-0001",
      "title": "학교가 보는 자리가\n[[옮겨]] 가고 있어요",
      "sub": "세계경제포럼이 2025년에 기업들에게 물어본 결과예요.",
+     "photo": {"img": "/assets/evidence/x.jpg",
+               "rights": "우리가 생성한 이미지 — 제3자 권리 없음"},
+     "guide": False,
      "notes": [{"text": "기술 다음이\n좀 뜻밖이에요", "right": 96, "top": 430,
                 "arrow": "dl", "tilt": "r"}]},
     {"t": "alarm", "kicker": "지금 흔들리는 전제",
