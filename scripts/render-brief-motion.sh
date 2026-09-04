@@ -38,7 +38,12 @@ command -v ffmpeg >/dev/null || { echo "❌ ffmpeg 없음"; exit 1; }
 GUIDE_OK="$("$PY" -c "
 import json
 s = json.load(open('$DIR/slides.json', encoding='utf-8'))[$SLIDE]
-print('1' if s.get('type') in ('brief-cover','bridge','today') and s.get('guide') is not False else '0')
+# 🔴 이 목록은 **렌더러가 안내자를 그리는 타입 전부**여야 한다 (2026-09-04 실측 사고).
+#    처음엔 brief-cover·bridge·today 셋만 적었는데, 그 뒤 alarm·brief-cta 에도 안내자가
+#    생겼다. 목록이 렌더러보다 낡으면 «있는데 없다»고 반려한다 — 실제로 CTA 모션을
+#    만들려다 여기서 막혔다. cardnews.html 에서 `brief-guide"><img` 를 grep 하면 다섯이다.
+print('1' if s.get('type') in ('brief-cover','alarm','bridge','today','brief-cta')
+      and s.get('guide') is not False else '0')
 ")"
 [ "$GUIDE_OK" = "1" ] || { echo "❌ ${SLIDE}장은 안내자가 없다(brief-cover·bridge·today 만 있다)"; exit 1; }
 

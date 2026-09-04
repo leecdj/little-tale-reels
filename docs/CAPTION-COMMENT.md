@@ -1,6 +1,11 @@
 # 캡션 문법 — **캡션은 질문 한 줄이다**
 
-> **성격:** `caption.txt` 의 **유일한 권위**. 카드뉴스·릴스 **공통**이다.
+> **성격:** `caption.txt` 의 **유일한 권위**.
+> 🔴 **2026-09-04 부터 트랙이 갈렸다** ([ADR-0280](decisions/0280-brief-caption-is-a-summary-block.md)):
+> 릴스·밀리 지면은 아래 **v4(질문 한 줄)** 그대로이고, **브리프(AI 시대 교육 카드뉴스)만
+> «요약 블록»(A12)** 이다 — 덩어리 2~5개 · 덩어리마다 이모지 · 마지막이 독자에게 말한다.
+> 가르는 자는 `brief.json` 이다(`kind` 로는 못 가른다 — 두 카드뉴스가 다 `slides.json` 을 쓴다).
+> 브리프에서는 A3(호명)·A8(인용부호)·v4 이모지 상한을 안 건다(그 이유는 ADR-0280 D4).
 > **정본 = v4** ([ADR-0162](decisions/0162-caption-is-one-question.md) · 2026-09-01 사용자 확정).
 > 검사: `python3 scripts/check-comment.py <편폴더>` · 표본 시험: `./scripts/check-comment.test.sh`
 
