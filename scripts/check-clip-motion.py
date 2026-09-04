@@ -185,16 +185,61 @@ def main():
     #    실측: 깜깜한방 컷3·7 에 15크레딧을 태우라고 했다. 설계대로 만든 것을 «고장»으로
     #    본 것이고, 시키는 대로 했으면 정지 편성의 절감분이 통째로 날아간다.
     #    🔴 «안 본다»가 아니라 **«정지가 맞다고 확인한다»** 로 적는다 — 아래에서 따로 센다.
+    # ── K2. 첫 컷은 정지가 아니다 ── (2026-09-05 · ADR-0307)
+    #
+    # 🔴 사용자 지시: 「첫 클립 제일 앞에 거는 정지 이미지 말고 클립으로 가자」
+    #    (2026-09-05 · 2026-09-02-옆에서지켜볼때 를 보고).
+    #
+    # 🔴 왜 첫 컷만 다른가. 이 파일은 이미 「컷 **머리**의 정지는 더 나쁘다」(HEAD_RUN)를
+    #    알고 있다 — 시선이 «움직이지 않는 그림»에 먼저 닿기 때문이다. **편의 머리**는
+    #    그 논리의 극단이다: 릴스는 첫 1초에 이탈이 결정되는데, 거기서 화면이 멈춰 있으면
+    #    시청자는 그것을 «영상»이 아니라 «사진»으로 본다.
+    #
+    # 🔴 무엇을 봤나. `cuts[].still`(K77)과 `cuts[].freezeOk`(K83)는 둘 다 옳은 출구인데,
+    #    **첫 컷에까지 열려 있었다.** 실측(2026-09-05 · 재고 7편):
+    #        내가하려고했는데 · 미워 · 옆에서지켜볼때   첫 컷 `still: true`
+    #        내거만지지마 · 자라고하면                  첫 컷 `freezeOk`
+    #    일곱 편 중 **다섯 편**이 정지 화면으로 시작하고 있었고, 게이트는 전부 초록이었다.
+    #    출구가 잘못된 게 아니라 **출구에 문턱이 없었다.**
+    #
+    # 🔴 편 전체가 정지 편성인 경우(`meta.clipMotion: "still"`)는 뺀다 — 그 편엔 클립이
+    #    아예 없어서 「첫 컷을 클립으로」가 성립하지 않는다. 대신 **소리 내어 알린다**
+    #    (조용한 면제는 다음 사람이 규칙을 못 믿게 만든다).
+    _ship = [c for c in (d.get("cuts") or [])
+             if c.get("kind") == "scene" and not c.get("rcard") and not c.get("excise")]
+    _first = _ship[0] if _ship else None
+    _all_still = str((d.get("meta") or {}).get("clipMotion") or "") == "still"
+    _k2 = None
+    if _first is not None and not _all_still:
+        _why = ("`cuts[].still`" if _first.get("still")
+                else "`cuts[].freezeOk`" if _first.get("freezeOk") else None)
+        if _why:
+            _k2 = (f"K2 컷{_first.get('n')} 은 **편의 첫 컷**인데 {_why} 로 정지를 열어 뒀다 — "
+                   f"첫 컷은 정지로 시작하지 않는다(2026-09-05 사용자 「첫 클립 제일 앞에 "
+                   f"거는 정지 이미지 말고 클립으로 가자」 · ADR-0307). 이탈이 첫 1초에 "
+                   f"결정되는 자리라 여기서 멈추면 시청자는 영상을 «사진»으로 본다. "
+                   f"클립을 다시 구우세요(7.5크레딧 $X) — 유료이므로 사람이 결정합니다. "
+                   f"정지 편성 편이면 `meta.clipMotion: \"still\"` 로 편 전체를 선언하세요")
+    elif _all_still:
+        print("  ⏭  `meta.clipMotion: \"still\"` — 편 전체가 정지 편성이라 K2(첫 컷)를 안 건다")
+
     _still = [c for c in (d.get("cuts") or [])
               if c.get("kind") == "scene" and not c.get("rcard")
               and not c.get("excise") and c.get("still")]
     cuts = [c for c in (d.get("cuts") or [])
             if c.get("kind") == "scene" and not c.get("rcard")
             and not c.get("excise") and not c.get("still")]
-    if _still:
+    # 🔴 첫 컷이 K2 에 걸렸으면 **재기까지 한다** — 「정지라고 적혀 있다」와 「정말 멈춰
+    #    있다」는 다른 사실이고, 사람이 다음에 볼 것은 뒤쪽이다.
+    if _k2 and _first not in cuts:
+        cuts = [_first] + cuts
+    # 🔴 K2 로 되돌린 첫 컷은 «뺐다»고 말하지 않는다 — 안 뺐으니까. 게이트가 자기가 한
+    #    일과 다른 말을 하면 다음 사람이 로그로 판정을 못 한다.
+    _still_msg = [c for c in _still if not (_k2 and c is _first)]
+    if _still_msg:
         print("  ⏭  정지 컷 %s — `cuts[].still` 이라 정지 검사에서 뺀다 "
               "(크레딧 0 · 클립을 사지 않는 자리다)"
-              % ", ".join("컷%s" % c.get("n") for c in _still))
+              % ", ".join("컷%s" % c.get("n") for c in _still_msg))
 
     # 🔴 **잰 컷을 센다** (2026-08-28). 전에는 파일이 없으면 그냥 `continue` 였고,
     #    이름이 `v-{n}.mp4` 로 낡아 있어서(2026-08-27 `d7ebcb8` 이 `cut{n}.mp4` 로 옮겼다)
@@ -261,7 +306,10 @@ def main():
         #    **freezeOk 에 닿지도 못하고 계속 반려**됐다. 그런데 합성기는 창을 못 미므로
         #    그 갈래의 전제 자체가 없어졌다 — 사람의 결정이 먼저다.
         #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
-        if isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10:
+        # 🔴 **첫 컷에서는 `freezeOk` 가 안 열린다** (K2 · ADR-0307). 출구가 있어야 한다는
+        #    K83 의 논리는 그대로인데, 첫 컷만은 «수용하고 내보낸다»가 답이 아니다.
+        if (isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10
+                and not (_k2 and c is _first)):
             warns.append(f"컷{n} 정지 {run:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()}")
             continue
         # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
@@ -286,6 +334,9 @@ def main():
 
     for w in warns:
         print("   🔺 " + w)
+    # 🔴 K2 는 **맨 앞에** 세운다 — 편의 첫 컷이 정지면 나머지 판정은 다 부차적이다
+    if _k2:
+        fails.insert(0, _k2)
     if fails:
         print("❌ 클립 정지 검사 실패:")
         for f in fails:

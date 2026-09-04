@@ -308,6 +308,29 @@ print(max(0.0, $CLEN - span + float('$CUTOFF')))")
       CLIP="$TAILMP4"; SS=0; LOOPIN=(-stream_loop -1)
       echo "  · 조각 $i: 클립 꼬리 ${CLIPTAIL}초를 ${SEC}초가 찰 때까지 반복합니다"
     fi
+    # 🔴 **제목 띠가 머리를 깎으면 합성이 스스로 내린다** (2026-09-05 · ADR-0305).
+    #    위 `cuts[].shiftY` 주석이 2026-08-25 부터 옳게 적혀 있었는데 **손으로 적는
+    #    숫자**라 2026-08-24 이후 한 편도 안 적혔다 — 「적게 만들면 안 적는다」.
+    #    실측(2026-09-05): 재고 15편 중 11편이 띠에 머리가 깎인 채 나갔고, 사용자가
+    #    「얼굴이 잘리는 경우가 많아」로 잡았다.
+    #    👉 대본이 값을 적었으면 그게 이긴다. 안 적었으면 **쓰는 창을 재서** 채운다.
+    #    🔴 `--clip "$CLIP"` — clipTail 이면 CLIP 은 이미 임시 꼬리다. 원본을 재면
+    #       화면에 안 나가는 구간을 재게 된다(ADR-0253 이 잡은 그 병).
+    if [ "$SHIFTY" = "0" ]; then
+      CUTN=$(basename "$FRAME"); CUTN=${CUTN#f-}; CUTN=${CUTN%%-*}
+      AUTOSY=$(python3 "$ROOT/scripts/band-shift.py" "$DIR" --cut "$CUTN" \
+                       --clip "$CLIP" --ss "$SS" --sec "$SEC" 2>/dev/null || echo 0)
+      case "$AUTOSY" in ''|*[!0-9]*) AUTOSY=0 ;; esac   # 못 쟀으면 0 — «안 봤다»를 «없다»로 안 읽는다
+      if [ "$AUTOSY" -gt 0 ]; then
+        SHIFTY="$AUTOSY"
+        echo "  · 조각 $i(컷$CUTN): 제목 띠가 머리를 깎아 ${SHIFTY}px 내립니다 (ADR-0305)"
+        # 🔴 `[ … ] && echo` 로 쓰면 안 된다 — 이 파일은 `set -e` 라 조건이 거짓인
+        #    **정상 경우마다** 목록의 종료 상태 1 로 합성이 죽는다.
+        if [ "$AUTOSY" -gt 400 ]; then
+          echo "    ⚠️ ${AUTOSY}px 는 큽니다 — 프레이밍 자체를 다시 보세요"
+        fi
+      fi
+    fi
     # 🔴 **정지처럼 보이는 클립을 합성이 스스로 살린다** (2026-08-28 사용자 「"저기
     #    오솔길로 가자" 부분에서 아이가 멈춰 있는데 움직인 거 없나」 · ADR-0129).
     #    실측(또읽어줘 8컷, 4fps 프레임간 평균차): 컷4 **1.96** 으로 최저 —

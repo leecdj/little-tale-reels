@@ -53,6 +53,46 @@ from datetime import date
 #    그래서 이름은 남기되 **값은 표에서 끌어와** 진실을 한 곳으로 묶는다.
 _KO = _locale.load("ko")
 
+
+# ── S92 가 쓰는 것 ── 상대역 표정 override 판정 (2026-09-05 · ADR-0306) ──────────
+def _load_acting_direction():
+    """`scripts/acting-direction.py` 를 모듈로 연다 — 이름에 하이픈이 있어 import 가 안 된다.
+
+    🔴 **파생 표정을 여기서 다시 계산하지 않는다.** 맵을 읽는 자는 하나여야 한다
+       (CLAUDE.md §5 · 같은 수가 두 곳에 있으면 갈린다). `scene-prompt.py` ·
+       `plan-clips.py` · `make-actscript.py` 가 쓰는 것과 **같은 문**이다.
+    """
+    import importlib.util
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "acting-direction.py")
+    try:
+        s = importlib.util.spec_from_file_location("_acting_direction_s92", p)
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        return m
+    except Exception:
+        # 🔴 못 열면 **판정하지 않는다.** 검사기가 자기 부품을 못 찾은 것을 «대본이
+        #    옳다»로도 «틀렸다»로도 읽으면 안 된다 — 다른 게이트가 그걸 본다.
+        return None
+
+
+# 🔴 **«웃지 않는다»를 웃음으로 읽지 않는다.** 맵의 상대역 지시에는 부정형이 흔하다
+#    (「🔴 웃지 않는다 — 방금 처음 들은 얼굴이다」). 낱말만 찾으면 그 줄이 통째로
+#    «웃는다»가 되어 규칙이 정반대로 돈다 — 실패가 아니라 뒤집힌 판정이라 더 나쁘다.
+_SMILE_RE = re.compile(r"웃|미소|함박|입꼬리[^.·]{0,10}올라")
+_NOT_NEAR = ("않", "아니", "말", "없")
+
+
+def _positive_smile(t):
+    """텍스트가 «웃는다»고 말하면 그 대목을 돌려준다 — 아니면 None."""
+    t = str(t or "")
+    for m in _SMILE_RE.finditer(t):
+        tail = t[m.end():m.end() + 12]
+        if any(w in tail for w in _NOT_NEAR):
+            continue
+        return t[max(0, m.start() - 8):m.end() + 12].strip()
+    return None
+
+
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
 # 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
 #    CAP_MAX 는 실측이다: 공백 없이 19자·공백 포함 21자가 한 줄 한계였고 한 글자 아래로 잡았다.
@@ -2898,6 +2938,63 @@ def check(folder, lang=None):
             elif str(v or "").strip() and str(v).strip() == motion:
                 err.append(f"S30 컷{c.get('n')}.{key} 가 motion 과 같다 — 「몸이 무엇을 하나」와 "
                            f"「표정이 무엇을 하나」는 다른 줄이다. 같게 쓸 거면 {key} 를 빼라")
+
+    # ── S92. 상대역 표정 override 는 «웃는 부모»로 파생을 덮지 않는다 ── (2026-09-05 · ADR-0306)
+    #
+    # 🔴 무엇을 봤나 (사용자 「엄마 표정이 그냥 웃고만 있어서 몰입이 안 돼. 스토리에 엄마
+    #    표정도 아이 표정만큼 항상 상황을 반영해야 하는데」 · 2026-09-02-옆에서지켜볼때).
+    #
+    #    ADR-0035 가 세운 기제는 전부 살아 있었다 — `acting-map.json` 의 `face.other`
+    #    (「대극: 한 박자 늦게 · 반대편에서」) · `scene-prompt.py` 하드 실패 ·
+    #    `clip-prompt.py` 의 「NO face gains a smile that is not written above」.
+    #    **그런데 대본이 그걸 덮었다.** `cuts[].face` 는 덮어쓰기 자리인데(S30), 이 편은
+    #    상대역 자리에 웃음을 적어 넣었다:
+    #
+    #      컷0  맵의 shift 「하던 일에 있던 눈이 상대에게 오고 눈썹이 위로 올라간다」
+    #           ↔ override 「입꼬리가 부드럽게 올라가 옅게 웃고, 눈은 자석 글자를 내려다보며」
+    #      컷4  맵의 shift 「굳어 있던 얼굴이 풀리고 하려던 말이 입에서 멈춘다」
+    #           ↔ override 「입꼬리가 부드럽게 올라가 있고 눈썹은 수평이다」
+    #
+    #    ADR-0035 가 막으려던 바로 그 «흐뭇하게 웃는 부모»를, 이번엔 **대본이 스스로**
+    #    적어 넣었다. S30 은 «배우 이름이 맞나 · motion 과 같지 않나»만 보므로 통과였다.
+    #
+    # 🔴 **맵이 웃으라고 하면 웃어도 된다.** 금지하는 건 «파생은 안 웃는데 override 만
+    #    웃는» 자리다 — 그때 화면에서 사라지는 것이 정확히 «대극»이고, 대극이 사라지면
+    #    두 얼굴이 한 덩어리가 되어 연기가 죽는다(맵의 `_face_other_why` 가 적어 둔 그것).
+    # 🔴 **감정의 주인은 안 본다.** 아이가 웃는 건 장면이 시키는 일이다.
+    _face_ovr = [c for c in cuts if isinstance(c.get("face"), dict)]
+    if _face_ovr:
+        _ad = _load_acting_direction()
+        if _ad is not None:
+            try:
+                _vmap = _ad.load_map_for(d)
+            except Exception:
+                _vmap = None
+            _subj = _ad.subject(d)
+            for c in _face_ovr:
+                try:
+                    _oth = _ad.face_other(_vmap, d, c) if _vmap else None
+                except Exception:
+                    _oth = None
+                # 규칙을 못 찾으면 판정하지 않는다 — 「파생이 없다」는 다른 축의 문제고
+                # `acting-direction.py --face` 가 이미 큰 소리로 죽는다
+                if not _oth:
+                    continue
+                _derived_smiles = any(_positive_smile(t) for t in _oth if t)
+                if _derived_smiles:
+                    continue
+                for who, t in (c.get("face") or {}).items():
+                    if who == _subj:
+                        continue
+                    hit = _positive_smile(str(t or ""))
+                    if hit:
+                        err.append(
+                            f"S92 컷{c.get('n')}.face[{who}] 가 웃는다 — «{hit}». 이 컷의 "
+                            f"파생 상대역 표정({' / '.join(x for x in _oth if x)[:60]}…)에는 "
+                            f"웃음이 없다. 상대역은 «대극»이다(한 박자 늦게 · 반대편에서 · "
+                            f"ADR-0035). 웃음을 지우고 그 순간 상대가 무엇을 하는지 쓰거나, "
+                            f"정말 웃는 장면이면 `brand/acting-map.json` 의 그 규칙 "
+                            f"`face.other` 를 고쳐라 — 한 편만 예외로 두지 않는다")
 
     # ── S51. SCENE 에 표정을 쓰지 않는다 ── 2026-08-19 신설 (A/B 실측으로 발견).
     #
