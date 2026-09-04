@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 릴스 마스터를 데스크탑 보관함으로 복사한다.
+# 버퍼에 올린 **완성본**을 데스크탑 보관함으로 복사한다 (릴스 · 카드뉴스).
 #
 # 사용자 지시 (2026-09-01): 「buffer에 영상을 넣은 후에는 항상 그 영상을
 #   ~/Desktop/little tale 의 marketing영상 폴더에 넣도록」.
@@ -24,7 +24,13 @@ set -euo pipefail
 DIR="${1:-}"
 [ -n "$DIR" ] || { echo "사용법: $0 <편폴더>" >&2; exit 1; }
 [ -d "$DIR" ] || { echo "❌ 폴더가 없습니다: $DIR" >&2; exit 1; }
-[ -f "$DIR/reel.mp4" ] || { echo "❌ reel.mp4 가 없습니다: $DIR" >&2; exit 1; }
+# 🔴 카드뉴스도 보관한다 (2026-09-04). 옛 판은 `reel.mp4` 가 없으면 **실패**했고,
+#    `publish-buffer.sh` 는 그 실패를 알리기만 하므로 **카드뉴스는 조용히 안 보관됐다.**
+#    보관의 뜻은 «릴스를 모은다»가 아니라 «버퍼에 올린 것을 손 닿는 곳에 둔다»다.
+KIND=""
+if   [ -f "$DIR/reel.mp4" ]; then KIND="reel"
+elif ls "$DIR"/slide-*.png >/dev/null 2>&1; then KIND="cardnews"
+else echo "❌ 올린 미디어가 없습니다 (reel.mp4 도 slide-*.png 도 없음): $DIR" >&2; exit 1; fi
 
 ARCHIVE_DIR="${LT_VIDEO_ARCHIVE:-$HOME/Desktop/little tale/marketing영상}"
 if [ ! -d "$ARCHIVE_DIR" ]; then
@@ -37,14 +43,33 @@ SLUG="$(basename "$DIR")"
 EP_NAME="$(printf '%s' "$SLUG" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//')"
 
 # 길이는 «잰 값»이다. 못 재면 이름에서 뺀다 — 틀린 수를 파일명에 박는 것보다 없는 게 낫다
-DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4" 2>/dev/null \
-       | awk 'NF{printf "%.1f", $1}')"
-if [ -n "$DUR" ]; then
-  NAME="$EP_NAME-$DUR초.mp4"
+if [ "$KIND" = "reel" ]; then
+  DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4" 2>/dev/null \
+         | awk 'NF{printf "%.1f", $1}')"
+  if [ -n "$DUR" ]; then
+    NAME="$EP_NAME-$DUR초.mp4"
+  else
+    echo "⚠️  길이를 못 쟀습니다 — 이름에 길이를 안 넣습니다" >&2
+    NAME="$EP_NAME.mp4"
+  fi
+  cp "$DIR/reel.mp4" "$ARCHIVE_DIR/$NAME"
+  echo "✅ 보관함에 복사 · $NAME"
 else
-  echo "⚠️  길이를 못 쟀습니다 — 이름에 길이를 안 넣습니다" >&2
-  NAME="$EP_NAME.mp4"
+  # 카드뉴스는 파일이 여럿이라 **편 폴더**로 넣는다. 캐러셀 순서가 곧 파일 이름이라
+  # 이름을 안 바꾼다 — 손으로 다시 올릴 때 그 순서가 그대로 필요하다.
+  # 🔴 갈아끼운 편은 옛 판이 남으면 안 된다 — 먼저 비우고 넣는다.
+  OUT="$ARCHIVE_DIR/$EP_NAME"
+  rm -rf "$OUT"; mkdir -p "$OUT"
+  N=0
+  for f in "$DIR"/slide-*.png; do cp "$f" "$OUT/"; N=$((N+1)); done
+  # 모션 칸이 있으면 같이 — 그게 실제로 올라간 파일이다
+  if ls "$DIR"/motion/slide-*.mp4 >/dev/null 2>&1; then
+    for f in "$DIR"/motion/slide-*.mp4; do
+      cp "$f" "$OUT/"; N=$((N+1))
+      # 같은 자리의 정지본은 지운다 — 올라간 건 영상이다
+      rm -f "$OUT/$(basename "$f" .mp4).png"
+    done
+  fi
+  [ -f "$DIR/caption.txt" ] && cp "$DIR/caption.txt" "$OUT/"
+  echo "✅ 보관함에 복사 · $EP_NAME/ ($N개)"
 fi
-
-cp "$DIR/reel.mp4" "$ARCHIVE_DIR/$NAME"
-echo "✅ 보관함에 복사 · $NAME"
