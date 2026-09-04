@@ -39,6 +39,17 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": "threads/.queued.tsv",
+        "writers": ["threads-refill.py"],
+        "readers": ["threads-refill.py"],
+        "why": "스레드 큐에 «어느 편을 이미 올렸나». 2026-09-04 신설 — Buffer 무료 플랜이 "
+               "대기 10개라 14편이 한 번에 안 들어가고, 매일 자리가 나는 만큼 보충한다. "
+               "🔴 쓰는 쪽과 읽는 쪽이 같은 파일인 이유는 이게 «세션 간 기억»이라서다 — "
+               "본문 첫 줄로 맞추면 원고를 고치는 순간 키가 바뀌어 같은 편이 두 번 올라간다"
+               "(질문 제거로 전 편의 마지막 문단이 실제로 바뀌었다). 그래서 슬러그→post id "
+               "를 적고, 그 id 가 Buffer 에 아직 있는지 실물로 대조한다.",
+    },
+    {
         # 🔴 이름을 «prompt.txt» 로 둔다 — 실제 파일은 `cut{n}.prompt.txt` 이고,
         #    이 검사는 basename 을 스크립트에서 grep 하므로 glob(`*`)이나
         #    f-string 자리(`cutN`)를 쓰면 못 찾는다.
