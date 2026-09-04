@@ -237,6 +237,11 @@
      클릭 저장으로 결정). 한 줄에 들어가는 폭이 ≈14.5 → ≈11.3 으로 줄었다 — 긴 문장은
      SUBSTANCE D7 «끊어 이어라»로 푼다(자막은 계속 1줄, 문장이 여러 프레임에 흐른다).
      픽셀 게이트 상수(check-render.py CAP_H1·CAP_H_MAX)를 같이 갱신했다. */
+  /* 🔴 **줄바꿈은 여기서 안 정한다** — `reel-frame.html` 의 `brCap()` 이 `<br>` 를
+     직접 박는다(2026-09-03 · 「자막 줄바꿈을 브라우저에서 뺏어온다»). CSS 로
+     `text-wrap:balance` 를 더하면 **한 결정에 기계가 둘**이 되고, 그건 이 레포가
+     제일 크게 데인 모양이다. 여기는 `word-break:keep-all` 로 «어절 안에서 자르지
+     않는다»까지만 지킨다 — 어디서 자르나는 `brCap` 이 혼자 정한다. */
   font-family:var(--font-display);font-size:7.4cqw;line-height:1.34;
   color:var(--reel-cap-ink);text-align:center;word-break:keep-all;
   paint-order:stroke fill;-webkit-text-stroke:0.78cqw var(--reel-cap-bg);
@@ -393,13 +398,21 @@
 /* 어두운 판 — 그림 위에서 흰 글씨가 어떤 장면에서도 읽히게 한다(제목 띠와 같은 이유) */
 /* 🔴 `meta.coverScrim`(0~1) 로 편이 덮어쓴다 — **기본은 0**(2026-08-27 세션 통일).
    .58 은 사진을 확실히 죽인다. 정본은 사진을 살리고 제목은 뒤 한 겹과 테두리가 지킨다. */
+/* 🔴 **기본 .38 → .18** (2026-09-03 사용자 「섬네일 사진밝기 … 지금보다 덜 흐리게」 · ADR-0261).
+   실렌더 4단(같은 편·밝은 배경): .38→평균밝기 115.1 · .28→129.1 · **.18→142.9** · .08→156.9.
+   .08 은 안 간다 — 그 자리에서 제목 대비비가 2.80 으로 **큰글자 하한(3.0) 아래**로 떨어졌다
+   (.18 은 3.42). 🔴 **어두운 편은 이 손잡이가 거의 안 듣는다** — 부부싸움은 38.8→42.6 뿐이다.
+   사진이 이미 검으면 스크림을 빼도 밝아질 게 없다.
+   🔴 **기본은 이제 여기 한 곳에만 있다.** 전에는 템플릿이 `coverScrim` 이 없어도 항상
+   `--cover-scrim` 을 주입해서 이 폴백이 **도달 불능**이었다 — ADR-0163 이 `coverTitleTop`
+   에서 잡은 그 병이 스크림에도 있었다. 템플릿은 편이 적을 때만 주입한다. */
 .frame.v::after{content:"";position:absolute;inset:0;
-  background:var(--cover-scrim,rgba(23,19,31,.38))}  /* 기본 .38 — ADR-0115 (템플릿 기본과 계약) */
+  background:var(--cover-scrim,rgba(23,19,31,.18))}
 /* 🔴 free·band 커버(.covttl)의 전면 스크림 — 2026-08-27 실측 정정 (ADR-0115): 스크림이
    옛 `.frame.v` 에만 있어서 정본 커버는 값과 무관하게 밝기가 같았다. 제목(.ttl z3)은
    스크림(z1) 위라 안 어두워진다 — 어두워지는 건 사진(z0)뿐이다. */
 .frame.covttl::after{content:"";position:absolute;inset:0;z-index:1;
-  background:var(--cover-scrim,rgba(23,19,31,.38))}
+  background:var(--cover-scrim,rgba(23,19,31,.18))}   /* 기본 .18 — 위 문단 (ADR-0261) */
 .frame.v .t{position:relative;z-index:2;width:82%;text-align:center;
   font-family:var(--font-display);font-size:9.2cqw;line-height:1.24;
   color:var(--reel-cap-ink);word-break:keep-all;
@@ -416,8 +429,15 @@
    «네모 판을 덧댄» 티가 안 난다. 판(`.lst` z3)은 이 띠 위에 있어 안 어두워진다. */
 .frame.v .t::before{content:"";position:absolute;z-index:-1;pointer-events:none;
   left:50%;transform:translateX(-50%);width:100cqw;top:-12cqw;bottom:-12cqw;
-  background:linear-gradient(rgba(23,19,31,0) 0%,var(--cover-tband,rgba(23,19,31,.88)) 24%,
-                             var(--cover-tband,rgba(23,19,31,.88)) 76%,rgba(23,19,31,0) 100%)}
+  background:linear-gradient(rgba(23,19,31,0) 0%,var(--cover-tband,rgba(23,19,31,.80)) 24%,
+                             var(--cover-tband,rgba(23,19,31,.80)) 76%,rgba(23,19,31,0) 100%)}
+/* 🔴 폴백 .88 → **.80** (2026-09-03 · ADR-0261). 이 값은 템플릿의 보정식
+   `min(.88, .62 + (.58 − 스크림) × .45)` 이 스크림 기본에서 내는 값과 **같아야 한다** —
+   .18 에서 .80 이다. 전에는 폴백이 .88 인데 주입값이 .71(스크림 .38)이라 **두 곳이 다른
+   값**이었고, 템플릿이 항상 주입해서 아무도 그걸 못 봤다.
+   🔴 **여기에 기계를 안 붙였다 — 이 갈래를 쓰는 편이 0개다** (`coverStyle` 이 free·band 가
+   아닌 편 · 2026-09-04 전수 확인). 쓰는 편이 생기는 날 이 문단이 그 자리를 가리킨다.
+   그때는 스크림 기본을 고치면서 이 값도 같이 고쳐야 한다 — 검사가 아니라 문서로 남긴다. */
 .frame.v .rule{position:relative;z-index:2;margin-top:5cqw;width:16%;height:.7cqw;
   background:var(--reel-accent);border-radius:99px}
 .frame.v .b{position:relative;z-index:2;margin-top:4cqw;
@@ -890,10 +910,28 @@
    위 `coverTitleScale` 은 앞뒤를 같이 키우는데, 그게 **못 쓰이는 자리가 있다**:
    「말썽인 줄 알았던//아이 행동 ==4가지==」는 뒷줄이 이미 폭 상한(994px)에 붙어 있어
    같이 키우면 줄이 넘친다. 앞줄만 남는 여유(525px)를 쓰는 게 유일한 길이다.
-   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭). 안 적으면 1 이라 재고 편은 안 움직인다.
+   한 단 = ×1.15 (위 6.6→7.6cqw 와 같은 보폭).
    (PR #67 · fix/cover-lead-ink-scale 과 동일 내용 — 같은 줄 같은 변경이라 머지에서 안 겹친다) */
+/* 🔴 **기본값 1 → 1.3** (2026-09-03 사용자 「썸네일 제목 첫줄 폰트 크기를 키워줘 ·
+   앞으로 시스템상 항상 폰트를 키운 상태로 릴스를 제작하도록 이식해줘」 · ADR-0260).
+   손잡이는 2026-08-27부터 있었는데 **편이 적을 때만** 걸렸다 — 그래서 재고 전편이
+   앞줄 7.6cqw(82px) 로 나갔다. 이제 «키운 상태»가 규격이고 안 적으면 저절로 그리 간다.
+   🔴 **1.3 은 눈으로 찍지 않았다** — 「자라고하면」 커버를 1.00·1.15·1.30·1.45 로 실제
+   구워 사용자가 골랐다(2026-09-03). 82px → **107px**. 뒷줄(15.2cqw · 164px)과의 위계는
+   남는다: 1.45 는 앞줄이 뒷줄 폭까지 차서 «앞줄/뒷줄»이 아니라 «두 줄 제목»으로 읽혔다.
+   🔴 **그리드 안전선 안이다.** 앞줄 줄상자가 101.8px(7.6cqw × 1.24)이므로 ×1.3 은 제목
+   블록을 30.5px 늘리고, 앵커가 «첫 줄 윗변»(ADR-0163)이라 그만큼 **아래로만** 자란다:
+   ADR-0210 의 아랫변 y1459 → y1490 으로 `COVER_SAFE_Y` 상한 1500 안(여유 10px).
+   실측(자라고하면)은 뒷줄 잉크 아랫변 y1437 → **y1469** 였다. 3줄 제목은 이 여유를
+   먹으므로 그 편은 `coverTitleTop` 을 따로 잡는다 — ADR-0210 이 이미 경고한 자리다.
+   🔴 **넘치는 편은 저절로 되돌아온다.** `fitTitle`(ADR-0129)이 줄 단위로 폭을 재서
+   3%씩 줄인다 — 앞줄이 이미 폭 상한(994px)에 붙은 편은 1.3 을 다 못 먹고 멈출 뿐,
+   줄바꿈도 잘림도 안 난다. 그래서 이 기본값은 «최대 1.3 까지»라는 뜻이다.
+   🔴 `meta.coverLeadScale` 을 **1.15 로 적어 둔 재고 두 편**(내사람·잘크는신호)은 이제
+   기본보다 **작다.** 그 값은 «기본이 1 이던 때 한 단 올린 것»이라 뜻이 뒤집혔다 —
+   다시 구울 일이 생기면 그 줄을 **지워서** 기본을 따르게 한다(고쳐 적지 않는다). */
 .frame.covttl .ttl .lead{
-  font-size:calc(7.6cqw * var(--cover-ttl-scale,1) * var(--cover-lead-scale,1));
+  font-size:calc(7.6cqw * var(--cover-ttl-scale,1) * var(--cover-lead-scale,1.3));
   color:var(--cover-lead-ink,var(--reel-ttl-lead))}
 .frame.covttl .ttl .main{font-size:calc(15.2cqw * var(--cover-ttl-scale,1));letter-spacing:-.03em}
 .frame.covttl .ttl .main:only-child{font-size:calc(15.9cqw * var(--cover-ttl-scale,1))}
@@ -952,3 +990,27 @@
                                       0 0 .5cqw rgba(23,19,31,.7)}
 .frame.covfree .ttl .main{text-shadow:0 .35cqw 1.6cqw rgba(23,19,31,.9),
                                       0 0 .6cqw rgba(23,19,31,.75)}
+/* 🔴 **글자 외곽선** (`--cover-ttl-stroke` · 2026-09-03 · ADR-0261). 왜 생겼나: 스크림을
+   .38 → .18 로 몰자 사용자가 그 자리에서 물었다 — 「대신 폰트가 더 잘보이게 어떻게 할까,
+   배경이 밝아진만큼」. 사진을 밝히면 글자가 그만큼 밀리는데, **전면 스크림을 되돌리면
+   방금 산 밝기를 다시 내주는 것**이고, 제목 뒤 겹(`--cover-ttl-veil`)을 올리면 밝아진
+   사진 위에 «가로 검은 띠»가 도로 보인다(ADR-0210 이 그 띠 때문에 .52 → .34 로 내렸다).
+   👉 남는 길은 **글자 자신을 두껍게** 세우는 것이다 — 사진 픽셀을 하나도 안 어둡게 한다.
+   🔴 `paint-order:stroke fill` 이 핵심이다. 이게 없으면 테두리가 글자 **위에** 그려져
+   획이 얇아지고 Jua 의 둥근 맛이 죽는다. 뒤에 깔면 글자 모양은 그대로다.
+   🔴 **기본 1.2cqw** (≈13px · 사용자 택1 2026-09-03). 실측으로 골랐다 — 배경이 제일
+   밝은 편에서 «획 ↔ 획 바로 옆 8px» 대비:
+     · 밝히기 전(스크림 .38)         5.05 · 사진 평균밝기 103.6
+     · 밝힌 뒤(.18) 보정 없음        3.22 · 120.5   ← 밝힘의 대가
+     · **+외곽선 1.2**              3.95 · 115.5   ← 채택
+     · +외곽선 1.2 +겹 .40          4.46 · 110.0
+   0.55cqw 도 재 봤는데 3.35 로 거의 안 들었다 — `paint-order` 로 테두리를 뒤에 깔면
+   보이는 테는 폭의 **절반**이라, 107~164px 글자에서 6px 은 3px 테가 된다.
+   🔴 **겹(`--cover-ttl-veil`)으로 안 푼다.** 대비는 겹이 더 잘 올리지만(4.14) 밝아진 사진
+   위에서는 그 겹이 **가로 검은 띠**로 다시 읽힌다 — ADR-0210 이 그 띠 때문에 .52 → .34 로
+   내렸다. 사진을 밝히자마자 띠를 되살리는 건 방금 산 것을 내주는 것이다.
+   🔴 **적용 범위는 `.covfree` 뿐이다** — 바로 위 `text-shadow` 두 줄과 같은 범위다.
+   `band`·`center` 갈래는 글자 보정이 원래 없다(쓰는 편이 0개다 · 2026-09-03 전수). */
+.frame.covfree .ttl .lead,
+.frame.covfree .ttl .main{paint-order:stroke fill;
+  -webkit-text-stroke:var(--cover-ttl-stroke,1.2cqw) var(--cover-ttl-stroke-ink,rgba(23,19,31,.62))}

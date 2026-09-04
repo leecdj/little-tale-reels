@@ -34,6 +34,9 @@ POST_HOUR_KST = 20        # 저녁 8시
 #    Buffer 가 막은 게 아니라 **우리가 막았다.** 플랜은 환경이지 코드가 아니므로 밖으로 뺀다.
 #    0 = 한도 없음. 무료 플랜으로 돌아가면 `LT_BUFFER_QUEUE_MAX=10` 을 준다.
 MAX_QUEUE = int(os.environ.get("LT_BUFFER_QUEUE_MAX", "0")) or 10**9
+# 🔴 Buffer `posts` 페이지 크기·상한 (ADR-0263). 기본 10 이라 **반드시 명시**한다.
+BUFFER_PAGE = 100
+BUFFER_MAX_PAGES = 20      # 2,000건 — 커서가 안 움직이는 서버 버그의 무한 루프 방지
 MAX_REELS_PER_WEEK = 2    # 주 5편 중 릴스 1~2
 LOOKAHEAD_DAYS = 90       # 무한 루프 방지. 90일이면 슬롯 ~64개
 
@@ -119,8 +122,21 @@ def buffer_taken(now, channel=None, key=None):
     🔴 `sent` 는 안 센다 — 나간 자리는 비어 있다(`read_queue` 와 같은 판정).
     🔴 채널을 주면 그 채널만 본다. 한 계정만 쓰는 지금은 같지만, 영문 계정이 붙으면
        «한국 큐가 찼다»를 영문 편이 물려받으면 안 된다.
-    ⚠️ `posts(input:)` 은 `channelIds`·`status` 를 **안 받는다**(GRAPHQL_VALIDATION_FAILED).
-       전부 받아서 여기서 거른다.
+
+    🔴 **`posts` 는 페이지로 준다 — 기본 10건이다** (2026-09-04 실측 · ADR-0263).
+       옛 판은 `posts(input:{...})` 한 번만 불렀다. 그 순간 이 함수는 계정의 **최근 10건**
+       만 보고 «비어 있다»고 답했다 — 실측에서 전체 75건 · 대기 19건인데 첫 쪽에 대기가
+       6건만 들어 있었다. 그러면 이미 찬 자리를 «빈 자리»로 내준다. **터지지 않는다.**
+       ADR-0197 이 「슬롯은 원장이 아니라 버퍼에 묻는다」로 세운 그 기계가, 버퍼에 묻고도
+       틀린 답을 자신 있게 주고 있었다.
+       👉 `first:100` + `after`(`pageInfo.endCursor`)로 **끝까지** 받는다.
+       스키마상 인자는 `posts(first:, after:, input:)` 다 — 페이지 인자는 `input` 안이
+       아니라 **필드 인자**다(`after` 를 input 에 넣으면 «not defined by type PostsInput»).
+       🔴 쪽 수에 상한을 둔다 — 커서가 안 움직이는 서버 버그에서 무한 루프가 되면
+       발행 파이프라인이 통째로 멈춘다. 상한에 닿으면 **조용히 자르지 않고** 알린다.
+    ⚠️ 옛 주석은 「`posts(input:)` 은 `channelIds`·`status` 를 안 받는다」였는데 지금은
+       `PostsFiltersInput` 에 둘 다 있다(2026-09-04 introspection). 그래도 **여기서 거른다** —
+       enum 값을 추측하느니 받아서 파이썬으로 세는 편이 깨질 자리가 적다.
     """
     key = key or os.environ.get("BUFFER_API_KEY", "").strip()
     if not key:
@@ -130,9 +146,27 @@ def buffer_taken(now, channel=None, key=None):
         oid = (((org.get("data") or {}).get("account") or {}).get("organizations") or [{}])[0].get("id")
         if not oid:
             return None
-        res = _gql('query { posts(input:{organizationId:"%s"}) '
-                   "{ edges { node { dueAt channelId status } } } }" % oid, key)
-        edges = (((res.get("data") or {}).get("posts") or {}).get("edges") or [])
+        edges, after, pages = [], None, 0
+        while True:
+            _a = ', after:"%s"' % after if after else ""
+            res = _gql('query { posts(first:%d%s, input:{organizationId:"%s"}) '
+                       "{ pageInfo { hasNextPage endCursor } "
+                       "edges { node { dueAt channelId status } } } }"
+                       % (BUFFER_PAGE, _a, oid), key)
+            posts = ((res.get("data") or {}).get("posts") or {})
+            edges += posts.get("edges") or []
+            pages += 1
+            info = posts.get("pageInfo") or {}
+            if not info.get("hasNextPage"):
+                break
+            if pages >= BUFFER_MAX_PAGES:
+                print("🔺 Buffer 쪽 수 상한(%d쪽 · %d건)에 닿아 끊었습니다 — "
+                      "그 뒤 대기가 있으면 이 계산이 자리를 겹칠 수 있습니다."
+                      % (BUFFER_MAX_PAGES, len(edges)), file=sys.stderr)
+                break
+            after = info.get("endCursor")
+            if not after:
+                break
     except Exception:
         return None
     out = {}

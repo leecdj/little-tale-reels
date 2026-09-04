@@ -72,18 +72,19 @@ has   "시작 프롬프트가 CONTINUITY 를 든다"       "$S" "🔴 CONTINUITY
 has   "시작 프롬프트가 LIGHT SOURCE 를 든다"     "$S" "LIGHT SOURCE"
 hasnt "시작 — 어른을 «앞쪽 조각»으로 허가하지 않는다"  "$S" "FOREGROUND FRAGMENT"
 hasnt "시작 — 장면에 없는 엄마를 부르지 않는다"        "$S" "the MOTHER"
-has   "시작 — 밀리 단독을 못 박는다"                   "$S" "MILLI IS THE ONLY PERSON"
+has   "시작 — 밀리 단독을 못 박는다"                   "$S" "THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE"
 has   "시작 — 명단을 «이게 전부»로 준다"               "$S" "ARE EXACTLY: Milli — and NOBODY ELSE"
 # 🔴 끝 그림도 같은 병이었다 — 장면이 우연히 반대말을 해서 «대개» 이겼을 뿐이다
 hasnt "끝 — 어른 허가가 없다 (거울상 결함)"            "$E" "FOREGROUND FRAGMENT"
 hasnt "끝 — 표정표가 없는 엄마를 부르지 않는다"        "$E" "the MOTHER"
 
-echo "▶ 비가 없는 컷 — 시작 그림 2/7 에 우비·신발이 그려진 자리"
-hasnt "시작 — 노란 우비를 강제하지 않는다"       "$S" "YELLOW RAINCOAT"
-hasnt "시작 — 빨간 장화를 강제하지 않는다"       "$S" "RED RAIN BOOTS"
-hasnt "시작 — 프레임 규격도 장화를 전제하지 않는다" "$S" "Her LEGS and BOOTS"
-has   "시작 — 옷은 장면에서 온다고 말한다"       "$S" "There is NO rain in this cut"
-hasnt "끝 — 같은 잠금이 끝에도 없다"             "$E" "COSTUME LOCK"
+echo "▶ 비가 없는 컷도 우비다 — 서명이지 날씨가 아니다 (ADR-0273 · 옛 ADR-0145 의 반대)"
+has   "시작 — 노란 우비를 강제한다"               "$S" "YELLOW RAINCOAT"
+has   "시작 — 빨간 장화를 강제한다"               "$S" "RED RAIN BOOTS"
+has   "시작 — 프레임 규격이 장화를 전제한다"       "$S" "Her LEGS and BOOTS"
+hasnt "시작 — 옷을 장면에서 가져오라고 말하지 않는다" "$S" "There is NO rain in this cut"
+hasnt "시작 — 맨발로 되돌리지 않는다"             "$S" "Her LEGS and FEET"
+has   "끝 — 같은 잠금이 끝에도 있다"              "$E" "COSTUME LOCK"
 
 echo "▶ 되감기 장치(THE ONLY DIFFERENCE)는 그대로 산다"
 has "시작 — THE ONLY DIFFERENCE 가 남아 있다"    "$S" "THE ONLY DIFFERENCE:"
@@ -96,6 +97,34 @@ echo "▶ 대조군 — 장면에 엄마가 적힌 컷은 엄마가 들어온다
 S1="$A/scenes/cut1-a.prompt.txt"
 has "시작 — 엄마가 명단에 있다"                  "$S1" "ARE EXACTLY: Milli, the MOTHER"
 has "시작 — 엄마 서명이 붙는다"                  "$S1" "the MOTHER"
+
+# ── ②-b 아이가 둘인 컷 (2026-09-03 · ADR-0230) ───────────────────────
+# 🔴 실측 결함: `_adults` 가 «밀리가 아니면 어른» 이라 **세 살 동생이 어른으로 분류**됐고,
+#    FRAME 이 「어른은 화면 끝 앞쪽 조각으로 넣어라」를 지시했다 — 아이를 잘린 어깨로
+#    그리라는 셈이다. 등록 캐스트에도 이미 토리(7세)가 있어 같은 병을 앓고 있었다.
+#    2026-09-02-동생한테양보해 컷1·4 에서 `check-prompts` P8 이 굽기 직전에 잡았다.
+echo "▶ 아이가 둘인 컷 — 둘째 아이를 «어른»으로 보지 않는다"
+K="$WORK/kids"; mkdir -p "$K"
+python3 - "$K" <<'PYK'
+import json, io, sys
+d = sys.argv[1]
+sb = {"meta": {"title": "테스트//형제", "format": "F2", "casting": "엄마",
+               "speaker": "child", "cast": "3d", "frameSubject": "child",
+               "theme": "거실", "place": "늦은 오후 거실", "kidCast": ["동생"],
+               "concept": "밀리가 인형을 안는다",
+               "props": "밀리: 짧은 빨간 곱슬머리 · 노란 티셔츠. 동생: 세 살 · 하늘색 티셔츠.",
+               "lighting": "늦은 오후 — 창으로 낮은 햇빛."},
+      "cuts": [{"n": 0, "kind": "scene", "seg": "hook", "emotion": "거부", "shot": "close",
+                "startImg": True, "who": ["밀리", "동생"],
+                "scene": "늦은 오후 거실. 밀리가 인형을 가슴에 끌어안고 몸을 튼다. 동생의 손끝만 화면 귀퉁이에 걸친다. 어른은 화면에 없다.",
+                "motion": "밀리가 인형을 반대쪽으로 옮긴다.", "vo": ["주기 싫었어"]}]}
+io.open(d + "/storyboard.json", "w", encoding="utf-8").write(json.dumps(sb, ensure_ascii=False))
+PYK
+python3 scripts/scene-prompt.py "$K" >/dev/null 2>&1 || { echo "  ✗ 형제 픽스처 생성 실패"; FAIL=$((FAIL+1)); }
+K0="$K/scenes/cut0-a.prompt.txt"
+hasnt "아이 둘 — 둘째를 «어른 앞쪽 조각»으로 허가하지 않는다" "$K0" "FOREGROUND FRAGMENT"
+has   "아이 둘 — 둘을 다 명단에 세운다"                      "$K0" "THE ONLY PEOPLE IN THIS PICTURE ARE Milli and her LITTLE BROTHER"
+hasnt "아이 둘 — «밀리가 유일» 로 자기 장면과 싸우지 않는다"  "$K0" "Every hand we see is HERS"
 
 # ── ③ 대조군: 비가 오면 의상 잠금이 살아난다 ─────────────────────────
 echo "▶ 대조군 — 비 오는 컷은 우비 잠금이 그대로다 (조건을 없앤 게 아니라 «걸었다»)"
@@ -289,6 +318,32 @@ t2 "END0 True"   "끈 컷도 끝 프롬프트는 그대로 쓴다"
 t2 "START0 False" "끈 컷의 시작 프롬프트는 **지운다** (안 지우면 계속 굽는다)"
 t2 "START1 True"  "켠 컷은 시작 프롬프트가 그대로 나온다 (손잡이가 산다)"
 t2 "SAID True"    "지웠다고 **말한다** — 조용히 사라지지 않는다"
+
+# ── `--cut N` 은 **그 컷만** 건드린다 (2026-09-03) ─────────────────────────
+#    🔴 실측 사고: `--cut 1` 한 번에 컷0·컷2 의 prompt·shift 파일이 **«고아»로 지워졌다.**
+#    아래 고아 청소가 `rows` 를 「대본에 있는 컷 전부」로 읽는데, `--cut` 이 걸리면
+#    `rows` 에 그 컷 하나만 남기 때문이다. 커밋돼 있어서 되살렸을 뿐이다.
+OUT="$(python3 - <<'PY3'
+import json, os, subprocess, tempfile
+d = tempfile.mkdtemp()
+sb = {"meta": {"style": "flat", "speaker": "child", "title": "ㄱ//ㄴ"},
+      "cuts": [{"n": i, "kind": "scene", "vo": ["줄%d" % i], "sec": 2.0,
+                "scene": "밀리가 방에 앉아 있다.", "shot": "two",
+                "face": {"밀리": "입을 다물고 눈썹이 수평이다."},
+                "emotion": "평온", "who": ["밀리"], "motion": "밀리가 고개를 돌린다."}
+               for i in range(3)]}
+os.makedirs(os.path.join(d, "scenes"), exist_ok=True)
+json.dump(sb, open(os.path.join(d, "storyboard.json"), "w", encoding="utf-8"), ensure_ascii=False)
+subprocess.run(["python3", "scripts/scene-prompt.py", d], capture_output=True, text=True)
+sc = os.path.join(d, "scenes")
+before = sorted(os.path.basename(f) for f in os.listdir(sc) if f.endswith(".txt"))
+subprocess.run(["python3", "scripts/scene-prompt.py", d, "--cut", "1"], capture_output=True, text=True)
+after = sorted(os.path.basename(f) for f in os.listdir(sc) if f.endswith(".txt"))
+print("KEPT", before == after)
+print("LOST", [f for f in before if f not in after])
+PY3
+)"
+t2 "KEPT True" "\`--cut N\` 이 다른 컷의 프롬프트를 안 지운다"
 
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"

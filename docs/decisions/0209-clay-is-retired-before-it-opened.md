@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-03
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0273 (§화풍 목록 조항만 — clay 폐기는 그대로 산다)
 ---
 
 # ADR-0209: 클레이 화풍은 열리기 전에 폐기한다

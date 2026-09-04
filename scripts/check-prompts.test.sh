@@ -55,14 +55,10 @@ d=$(mk p1ok "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"거�
 🔴 THE SUBJECT OF THIS SHOT IS AN OBJECT, NOT A PERSON.")
 run "물건 프롬프트면 통과한다" "$d" ""
 
-echo "▶ P2 비 없는 장면의 우비·장화 — 위험한물건 컷0 (2장을 버린 자리)"
-d=$(mk p2 "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"저녁 거실. 밀리가 노란 우비를 입고 빨간 장화를 신은 채 서 있다.\",\"face\":{\"밀리\":\"눈이 크게 열린다\"}}]}" \
+echo "▶ 우비는 서명이다 — 실내에도 통과한다 (ADR-0273 · 옛 P2 의 반대)"
+d=$(mk coat_indoor "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"저녁 거실. 밀리가 노란 우비를 입고 빨간 장화를 신은 채 서 있다.\",\"face\":{\"밀리\":\"눈이 크게 열린다\"}}]}" \
   "SCENE: ...")
-run "실내에 우비·장화가 있으면 잡는다" "$d" "P2"
-
-d=$(mk p2ok "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"비 오는 현관. 밀리가 노란 우비를 입고 빨간 장화를 신은 채 서 있다.\",\"face\":{\"밀리\":\"눈이 크게 열린다\"}}]}" \
-  "SCENE: ...")
-run "비가 오면 우비를 통과시킨다" "$d" ""
+run "실내에 우비·장화가 있어도 통과한다" "$d" ""
 
 echo "▶ P3 편을 관통하는 연속성 미고정 — 위험한물건 컷1·10 (2장을 버린 자리)"
 d=$(mk p3 "{$base_meta,\"cuts\":[
@@ -149,12 +145,6 @@ d=$(mk2 p8c "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_
   "SCENE: 밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.
 · 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm.")
 run "어른 없는 장면의 어른 허가를 잡는다" "$d" "P8"
-
-echo "▶ P8-④ 비 없는 장면에 COSTUME LOCK — P2 의 거울상 (대본이 아니라 프롬프트가 범인)"
-d=$(mk2 p8d "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" \
-  "SCENE: 밤 아이 방. 밀리가 혼자 문 앞에 앉아 있다.
-· 🔴 COSTUME LOCK — Milli wears a YELLOW RAINCOAT and RED RAIN BOOTS in every cut." "$good_start")
-run "비 없는 장면에 우비 잠금이 걸리면 잡는다" "$d" "P8"
 
 echo "▶ P8-⑤ 제대로 된 한 쌍은 통과한다"
 d=$(mk2 p8ok "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_end" "$good_start")

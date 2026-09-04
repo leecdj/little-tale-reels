@@ -10,48 +10,33 @@
 결과는 대본의 meta.cast 로 박는다 — S70 이 명시를 강제한다.
 """
 import hashlib
-import json
 import sys
-from pathlib import Path
 
-# 🔴 옛 «2d»는 룰렛에 없다 — 재고 재생성 전용으로 은퇴했다 (ADR-0118).
-# 🔴 «clay»도 룰렛에서 뺐다 — **폐기**다 (2026-09-03 사용자 「clay화풍은 아예 없애자
-#    안할꺼야」 · ADR-0209). 2d 와 다르다: 2d 는 재고가 있어 프롬프트를 남겼지만
-#    clay 는 **한 편도 안 나갔다.** 그래서 사전·앵커까지 같이 지웠다.
-CASTS = ("flat", "3d", "paint")
-ROOT = Path(__file__).resolve().parent.parent
-
-
-def prev_cast():
-    """가장 최근 편(폴더명 날짜순)의 화풍 — cast 를 명시한 편만 센다."""
-    drafts = ROOT / "output" / "drafts"
-    if not drafts.is_dir():
-        return None
-    for d in sorted(drafts.iterdir(), reverse=True):
-        sb = d / "storyboard.json"
-        if not sb.is_file():
-            continue
-        try:
-            c = (json.loads(sb.read_text(encoding="utf-8")).get("meta") or {}).get("cast")
-        except (json.JSONDecodeError, OSError):
-            continue
-        if c in CASTS:
-            return c
-    return None
+# 🔴 화풍은 **둘**이다 (2026-09-04 · ADR-0273). 사용자 확정: 「2d 우비 밀리와 3d 우비
+#    밀리, 그거 2개만」. `2d` 는 은퇴를 풀었고 `flat`·`paint` 가 은퇴했다 —
+#    재고 9편·7편이 있어 프롬프트·앵커·CTA 는 남기고 **룰렛에서만** 뺐다(옛 2d 처리 그대로).
+# 🔴 «clay»는 폐기다 (2026-09-03 · ADR-0209) — 재고가 0편이라 사전·앵커까지 지웠다.
+# 🔴 `check-storyboard.py` 의 CASTS 와 **같은 값**이어야 한다 — 갈리면 룰렛이 준 값을
+#    게이트가 반려한다.
+CASTS = ("2d", "3d")
+# 🔴 2D 가 기본이고 3D 는 **3편에 1편**이다 (사용자 확정). 해시가 떨어지는 자리를 2:1 로
+#    만든다 — `CASTS` 로 나누면 1:1 이 된다.
+WEIGHTS = ("2d", "2d", "3d")
 
 
+# 🔴 **«직전 편과 다르게» 밀기는 없앴다** (2026-09-04 · ADR-0273).
+#    화풍이 셋일 때(ADR-0116)는 다양성 장치였는데, **둘로 줄자 비율을 깨는 장치**가 됐다:
+#    해시가 3d 를 줄 때마다 직전 편이 3d 면 되돌리므로 3d 가 1/3 → 2/9 로 준다.
+#    🔴 실측으로 잡았다 — 재고의 마지막 유효 cast 가 `3d` 라서 슬러그 60개가 **전부**
+#    2d 로 밀렸다(3d 0건). 사용자가 정한 것은 «연속 금지»가 아니라 «3편에 1편»이다.
+#    가중치가 그 비율을 정확히 주므로 여기서 손대지 않는다. 연속 3d 는 1/9 로 나오고
+#    그건 자연스러운 편성이다.
 def main():
     if len(sys.argv) < 2:
         sys.exit("사용: python3 scripts/pick-cast.py <슬러그>")
     slug = sys.argv[1]
-    i = int(hashlib.md5(slug.encode("utf-8")).hexdigest(), 16) % len(CASTS)
-    pick = CASTS[i]
-    prev = prev_cast()
-    if pick == prev:
-        pick = CASTS[(i + 1) % len(CASTS)]
-        print(f"{pick}   (해시는 {prev} 였지만 직전 편과 같아 한 칸 밀었다)")
-    else:
-        print(pick)
+    i = int(hashlib.md5(slug.encode("utf-8")).hexdigest(), 16) % len(WEIGHTS)
+    print(WEIGHTS[i])
 
 
 if __name__ == "__main__":

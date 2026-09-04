@@ -79,13 +79,27 @@ vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
 #    시트는 «누구인가»를 정한다 — `못하면어떡해` 가 정확히 그 조합이었다:
 #    플랫 2D 컷시트를 붙였는데 산출물은 외곽선 없는 그림책 채색으로 나왔다.
 #    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
-CAST2D = str((d.get("meta") or {}).get("cast") or "") in ("2d", "paint")
+CAST = str((d.get("meta") or {}).get("cast") or "")
+CAST2D = CAST in ("2d", "paint")
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
             "토리": "3d/tori.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
+# 🔴 **턴어라운드 시트** (2026-09-04 · ADR-0273). 정면 1포즈 시트로는 모델이 뒷모습·
+#    측면을 그릴 근거가 없어 각도가 도는 컷마다 배우가 흔들렸다. 4뷰 + 표정 4종이다.
+#    🔴 여기 없는 배우(토리·오냐·선생님)는 아직 턴어라운드가 없어 옛 시트로 떨어진다 —
+#    다 넣으면 없는 파일을 집어 그 배우가 **시트 없이** 구워진다.
+SHEET_TURN = {"밀리": "milli.png", "엄마": "mom.png", "아빠": "dad.png"}
 def sheet_of(w):
-    """3D 가 있으면 3D, 없으면 2D. 없는 배우는 None."""
+    """턴어라운드 > 3D > 2D. 없는 배우는 None."""
+    # 🔴 턴어라운드는 **명시된 새 사전(2d·3d)에서만** 쓴다. `flat`·`paint` 재고와
+    #    cast 미기재 재고는 옛 시트 그대로다 — 승인된 편의 참조를 갈면 재렌더에서
+    #    배우가 흔들린다(ADR-0118 이 앵커를 고치는 대신 은퇴시킨 그 이유).
+    _turn = CAST if CAST in ("2d", "3d") else None
+    if _turn and w in SHEET_TURN:
+        _rel = "sheets/%s/%s" % (_turn, SHEET_TURN[w])
+        if os.path.exists(os.path.join(ROOT, "brand/assets/character", _rel)):
+            return _rel, ("2D" if _turn == "2d" else "3D")
     # 🔴 편이 meta.cast:"2d" 를 들면 2D 시트를 쓴다 (2026-08-25 · 잘크는신호 — 2D 로
     #    승인된 편의 부분 재생성이 3D 배우를 데려왔다). 기본은 3D(ADR-0050).
     if CAST2D:
@@ -154,6 +168,16 @@ try: print((json.load(open('$DIR/storyboard.json',encoding='utf-8')).get('meta')
 except Exception: print('')")"
 STYLE_ANCHOR="$ROOT/brand/assets/style-anchors/${CAST}.png"
 EP_ANCHOR="$DIR/scenes/.anchor.png"
+EP_ANCHOR_SRC="$DIR/scenes/.anchor.src"
+# 🔴 **앵커는 화석이 된다** (2026-09-03 · ADR-0246). 위 ②는 «첫 통과본»을 박제하는데,
+#    첫 통과본이 **틀려서 그 컷을 다시 굽는** 경우를 아무도 안 봤다. 그러면 앵커는
+#    버려진 판의 사본으로 남고, 그 뒤 모든 컷이 **틀린 얼굴을 베낀다.**
+#    🔴 그리고 프롬프트가 「The anchor IMAGE **outranks** any written style description」
+#    이라고 못박고 있어서, 앵커가 색 자물쇠·얼굴 자물쇠를 **이긴다.**
+#    실측(자라고하면): 02:30 의 금발 판이 앵커로 박제됐고, 그 뒤 컷0 을 붉은 밤색으로
+#    다시 구웠는데도 앵커는 그대로였다. 컷1 을 **세 번** 구웠고 세 번 다 앵커를 닮았다 —
+#    사용자가 세 번 반려했다. 모델은 성실했고 틀린 건 참조였다.
+#    → 앵커가 «어느 컷에서 왔는지»를 적어 두고, **그 컷을 다시 구우면 앵커도 따라간다.**
 [ -n "$CAST" ] && [ ! -f "$STYLE_ANCHOR" ] && \
   echo "⚠️  화풍 정본이 없다: brand/assets/style-anchors/${CAST}.png — 이 화풍의 첫 승인 컷을 넣어라 (ADR-0120)" >&2
 
@@ -183,7 +207,35 @@ while IFS=$'\t' read -r n refs who; do
       use="$refs"
       # 2중 앵커 부착 (끝 그림에만 — 시작 그림은 끝 그림 자체가 앵커다)
       [ -n "$CAST" ] && [ -f "$STYLE_ANCHOR" ] && use="$use,$STYLE_ANCHOR"
-      [ -f "$EP_ANCHOR" ] && use="$use,$EP_ANCHOR"
+      # 🔴 **자기 자신을 다시 구울 때는 옛 앵커를 안 붙인다** — 붙이면 «틀려서
+      #    다시 굽는 그 판»을 참조로 주는 셈이라 표류가 영원히 재생산된다.
+      if [ -f "$EP_ANCHOR" ] && [ "$(cat "$EP_ANCHOR_SRC" 2>/dev/null)" != "$n" ]; then
+        # 🔴 **얼굴만 오려서 준다** (2026-09-03 · ADR-0246 보강). 전신 앵커를 주면
+        #    모델이 «구도»까지 베낀다 — 정체성만 오라고 붙인 참조가 장면을 갈아치운다.
+        #    실측(자라고하면 컷0, 세 번): ①전신 앵커 → 밤 장면이 **대낮 방 + 컵**으로
+        #    통째로 바뀌었다(앵커였던 컷2 의 구도 그대로) ②전신 앵커 다시 → 장면은
+        #    맞았지만 `shot: close` 인데 앵커의 «침대 끝에 앉은 미디엄»을 따라갔다
+        #    ③**얼굴만 오린 앵커** → 클로즈업·밤·이불, 대본 그대로에 얼굴만 같았다.
+        #    🔴 프롬프트가 「앵커가 글로 쓴 지시를 이긴다」라서 앵커에 든 것은 **전부**
+        #    이긴다. 그러니 앵커에 «이겨도 되는 것»만 담는다 — 그게 얼굴이다.
+        #    띠는 `check-cast.py` 의 `FACE_BAND` 를 그대로 쓴다(두 곳에 적으면 갈린다).
+        #    🔺 `import` 로는 못 읽는다 — `check-cast.py` 는 PIL 이 없으면 **스스로 다시
+        #       실행**해서 import 가 그 재실행에 걸린다. 그래서 글자로 읽는다(출처는 여전히 한 곳).
+        _fb="$(sed -n 's/^FACE_BAND *= *(\([0-9.]*\), *\([0-9.]*\)).*/\1 \2/p' \
+                 "$ROOT/scripts/check-cast.py" | head -1)"
+        if [ -z "$_fb" ]; then
+          echo "   🔺 check-cast.py 의 FACE_BAND 를 못 읽었다 — 기본값 0.15~0.58 을 쓴다" >&2
+          _fb="0.15 0.58"
+        fi
+        _y0="${_fb%% *}"; _y1="${_fb##* }"
+        _AF="$DIR/scenes/.anchor.face.png"
+        if ffmpeg -v error -y -i "$EP_ANCHOR"              -vf "crop=iw:ih*($_y1-$_y0):0:ih*$_y0" "$_AF" 2>/dev/null && [ -s "$_AF" ]; then
+          use="$use,$_AF"
+        else
+          echo "   🔺 앵커 얼굴 오리기 실패 — 전신 앵커를 쓴다(구도가 샐 수 있다)" >&2
+          use="$use,$EP_ANCHOR"
+        fi
+      fi
     fi
     printf "  컷%s%s  ← %s  " "$n" "$kind" "$([ "$kind" = "-a" ] && echo "끝 그림" || echo "$who")"
     prompt="$(sed '/^--- 참조/,$d' "$pf")"
@@ -196,7 +248,13 @@ while IFS=$'\t' read -r n refs who; do
     if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >"$LOG" 2>&1; then
       echo "✓"; N=$((N+1))
       # 편 앵커 자동 채택 — 첫 성공 끝 그림. 더 좋은 컷이 나오면 사람이 갈아끼운다.
-      if [ -z "$kind" ] && [ ! -f "$EP_ANCHOR" ]; then cp "$out" "$EP_ANCHOR"; fi
+      if [ -z "$kind" ]; then
+        _asrc="$(cat "$EP_ANCHOR_SRC" 2>/dev/null || echo "")"
+        if [ ! -f "$EP_ANCHOR" ] || [ "$_asrc" = "$n" ]; then
+          cp "$out" "$EP_ANCHOR"; printf '%s' "$n" > "$EP_ANCHOR_SRC"
+          [ -n "$_asrc" ] && echo "   🔴 편 앵커 갱신 — 컷$n 을 다시 구웠으므로 앵커도 새 판으로 (ADR-0246)"
+        fi
+      fi
     else
       echo "❌"; FAILED=$((FAILED+1))
       { grep -v '^▶ 생성' "$LOG" | head -12 | sed 's/^/      /' >&2; } || true

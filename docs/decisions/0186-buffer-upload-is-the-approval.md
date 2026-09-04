@@ -34,11 +34,19 @@ CLAUDE.md §커밋 위생 5(«먼저 심은 쪽을 살린다»)대로 **0185 판
 |---|---|---|
 | 1 | 보관함 복사 | 이미 `publish-buffer.sh` 안에 있다 |
 | 2 | push + PR | `branch-finish.sh` |
-| 3 | **머지** | `branch-finish.sh --merge-content` |
+| 3 | **머지** | ~~`branch-finish.sh --merge-content`~~ → **`branch-finish.sh`** (아래 정정) |
 
 🔴 [ADR-0170](0170-finish-means-arrival-not-a-pull-request.md)이 `output/drafts/` 를
 **기본 정지**로 둔 이유가 «사용자 승인을 기계가 볼 수 없다»였다. 이 ADR 이 그 신호를
 정의한다 — **버퍼에 올렸으면 `--merge-content` 를 붙이고, 안 올렸으면 안 붙인다.**
+
+> 🔴 **2026-09-03 정정 — 위 문단의 `--merge-content` 는 죽었다.**
+> 이 ADR 은 [ADR-0177](0177-episodes-merge-automatically-and-ship-check-is-hard.md) 을
+> 모르고 쓰였다(같은 날 · 번호는 «받는» 것이라 번호 순서 ≠ 시간 순서). 0177 이 «편 산출물
+> 기본 정지»를 걷었으므로 **플래그는 받기만 하고 아무 일도 안 한다.** 이 ADR 의 결정
+> 자체(**버퍼 적재 = 승인 신호이고, 올렸으면 머지까지 한 몸**)는 그대로 살아 있다 —
+> 달라진 건 «그 신호를 플래그로 기계에 알린다»는 **수단뿐**이고, 지금은 그냥
+> `branch-finish.sh` 다. 사람이 더 볼 게 남았으면 `--no-merge`.
 
 ## Consequences
 

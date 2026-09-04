@@ -300,5 +300,5 @@ echo "✅ 머지 자격 통과 — 확인된 것:"
 printf '%s' "$CHECKED"
 echo "     ✓ origin/main 을 합친 상태에서 쟀습니다 (각자 초록 ≠ 합집합 초록)"
 echo "   🔺 기계가 «안» 본 것: 카피 품질 · 앵글 판단 · 완성본의 인상."
-echo "      그건 사람 몫입니다 — 편 산출물이 걸리면 --merge-content 로 명시해야 넘어갑니다."
+echo "      그건 사람 몫입니다 — 더 볼 게 남았으면 --no-merge 로 PR 까지만 하세요."
 exit 0

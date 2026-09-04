@@ -47,13 +47,6 @@ HUMAN_MARKERS = ("MILLI is the subject", "CAST (fixed actors", "FACE LOCK",
                  "the MOTHER is the subject", "the FATHER is the subject")
 # 장면이 «사람 없음»을 선언하는 말
 NO_PERSON = ("사람은 화면에 없다", "사람이 화면에 없다", "사람은 없다", "인물은 없다")
-# 비가 와야만 허용되는 의상 (CAST 블록이 그렇게 쓰여 있다)
-RAIN_ONLY = ("우비", "장화", "레인코트")
-# 🔴 «비» 를 그냥 찾으면 안 된다 — **「우비」 안에 「비」가 있다.** 첫 테스트에서 이 검사가
-#    항상 통과했다(한글 부분문자열 함정). 그래서 ① 의상 낱말을 먼저 지우고 ② 남은 글에서
-#    찾는다. 「눈」도 단독으로 쓰지 않는다 — 눈썹·눈물·눈빛에 걸린다.
-RAIN_WORDS = ("비가", "비를", "비 오", "비에", "빗물", "빗방울", "소나기", "우산",
-              "젖", "눈이 오", "눈이 내", "눈길", "눈밭", "폭우")
 # 라벨이 박히기 쉬운 «상품» 낱말 — 실물엔 상표가 있으니 모델이 글자를 쓴다
 # 🔴 «담는 것»(캔·통·병·봉지)은 세지 않는다 — 「스프레이 캔」이 두 개로 세어져 물건 컷
 #    전부에 경고가 울었다(첫 실행 실측). 이 검사가 잡으려는 건 **서로 다른 상품이 한 화면에
@@ -64,9 +57,8 @@ PLAIN = ("민무늬", "라벨이 없", "라벨 없", "글자", "상표", "무지
 #    「대본에 없는 배우를 프롬프트가 부르나」를 보려면 두 이름을 이어야 한다.
 ACTORS_EN = {"엄마": "the MOTHER", "아빠": "the FATHER",
              "토리": "Tori", "오냐": "Grandma Onya"}
-# 프롬프트가 **어른을 허가**하는 문구 / **비옷을 강제**하는 문구
+# 프롬프트가 **어른을 허가**하는 문구
 ADULT_OK = "FOREGROUND FRAGMENT"
-COAT_LOCK = "COSTUME LOCK"
 
 
 def _summons(txt, en):
@@ -105,14 +97,9 @@ def main():
         cuts = [c for c in cuts if c.get("n") == a.cut]
 
     err, warn = [], []
-    # 🔴 «이 컷에 비가 오나»는 **생성기와 같은 질문**이어야 한다 (ADR-0145).
-    #    P2 는 «작가가 비 없이 우비를 썼나»를 보므로 의상 낱말을 일부러 지우고 찾는다.
-    #    P8 은 «생성기가 자기 판정과 어긋난 잠금을 걸었나»를 본다 — 그러니 생성기의
-    #    낱말표(`scene-prompt._RAIN`, 의상 낱말을 **포함**한다)를 그대로 빌려야 한다.
-    #    따로 두면 두 규칙이 같은 대본을 두 번 울고, P8 이 «생성기 결함»이 아니라
-    #    «작가 결함»을 재보고한다 — 실측: 재고 9편에서 52건이 전부 그 중복이었다.
+    # 🔴 비 판정은 사라졌다 (2026-09-04 · ADR-0273) — 우비는 모든 컷에 있다.
+    #    `_SP` 는 P9 가 `EN`·`face_here()` 로 계속 쓴다.
     _SP = _sibling("scene-prompt.py")
-    _RAIN_GEN = _SP._RAIN
     propcast = {str(x).strip() for x in (meta.get("propCast") or [])}
     props_txt = str(meta.get("props") or "")
 
@@ -187,18 +174,9 @@ def main():
                                f"물건 컷이면 `cuts[].face` 를 딕셔너리로 두고 키를 "
                                f"`meta.propCast` 에 등록해라 (ADR-0082 ⑥)")
 
-        # ── P2. 비 없는 장면의 우비·장화 ────────────────────────────────
-        # 🔴 CAST 블록이 「NO raincoat and NO rain boots unless the scene actually has
-        #    rain」 이다. scene 에 우비를 쓰면 **프롬프트가 자기와 싸운다.**
-        #    실측: 위험한물건 컷0 을 두 번 버렸다. 서명은 얼굴·머리지 옷이 아니다.
-        wear = [w for w in RAIN_ONLY if w in scene]
-        _dry = scene
-        for w in RAIN_ONLY:                  # 의상 낱말을 지운 뒤에 비를 찾는다
-            _dry = _dry.replace(w, "")
-        if wear and not any(r in _dry for r in RAIN_WORDS):
-            err.append(f"P2 컷{n} 장면에 {wear} 가 있는데 비·눈이 없다 — 같은 프롬프트의 "
-                       f"CAST 블록이 「비가 올 때만」이라고 금지한다. 캐스팅 서명은 "
-                       f"**얼굴·머리**다(brand/assets/character/README.md). 평상복으로 써라")
+        # ── P2. (폐지) 비 없는 장면의 우비·장화 ── (2026-09-04 · ADR-0273)
+        # 🔴 전제가 죽었다. 우비는 날씨가 아니라 **서명**이고 모든 컷에 있다.
+        #    되살리지 마라 — 되살리면 COSTUME_LOCK 과 다시 반대말을 한다.
 
         # ── P4. 라벨이 박힐 자리 ────────────────────────────────────────
         # 🔴 실물 제품엔 상표가 있으니 모델이 글자를 쓴다. FRAME 이 「글자·로고 금지」를
@@ -236,12 +214,8 @@ def main():
                 err.append(f"P8 컷{n} {tag} 그림 — 장면에 어른이 없는데 프롬프트가 «어른은 "
                            f"앞쪽 조각으로»를 허가한다. 「어떻게 그릴지」가 「그려도 된다」로 "
                            f"읽혀 **없던 어른이 화면 끝에 잘린 채** 선다(실측 5/7)")
-            # ③ 비 없는 장면에 우비·장화 강제
-            if COAT_LOCK in txt and not any(r in scene_motion for r in _RAIN_GEN):
-                err.append(f"P8 컷{n} {tag} 그림 — 비가 없는데 프롬프트가 COSTUME LOCK"
-                           f"(「언제나 노란 우비·빨간 장화」)을 건다. 같은 프롬프트의 CAST "
-                           f"서명은 「NO raincoat unless the scene actually has rain」이라 "
-                           f"**프롬프트가 자기와 싸운다**(P2 의 거울상 · ADR-0145)")
+            # ③ (폐지) 비 없는 장면에 우비·장화 강제 ── (2026-09-04 · ADR-0273)
+            #    P2 와 같이 죽는다 — 우비는 모든 컷에 있으므로 COSTUME LOCK 이 늘 걸린다.
 
         # ── P9. 프롬프트가 «프레임 밖 얼굴»을 주문하나 ──────────────────
         # 🔴 P8 ① 의 **거울상**이다 (2026-08-31 · ADR-0149). 저기는 「장면에 없는 배우를

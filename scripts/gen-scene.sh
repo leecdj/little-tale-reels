@@ -181,6 +181,11 @@ TMP="$(mktemp)"
 #    파이썬으로 파일을 직접 읽어 JSON을 만든다. 참조는 512px로 줄인다 — 화풍 참조엔 충분하다.
 REFNOTE="Use the attached reference image ONLY for the character's appearance — face, hair colour and shape,
 clothing, outline weight and overall art style. Do NOT copy its pose, background or composition.
+🔴 A reference may be a MODEL SHEET that shows the same character several times from different
+angles, plus a row of expression portraits. That grid is a reference layout, NOT a composition.
+Draw ONE single illustration of ONE moment: never reproduce the sheet's grid, never split the
+picture into panels or strips, never stack two versions of the scene, and never repeat the same
+character within the picture. Take only WHO the character is from the sheet.
 The reference is a cut-out sticker with a white border around it. That white border is NOT part of the
 character — never draw a white outline, halo, sticker edge or die-cut rim around anyone in the scene.
 People must sit directly in the room, with nothing separating them from the background."

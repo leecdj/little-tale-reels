@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-03
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0278 (§측정 대상만 — 「각 앵커 중앙값」 → 어두운 앵커인 화풍은 시트에서 잰다)
 ---
 
 # ADR-0226: 머리색 잠금은 화풍마다 따로 재서 건다

@@ -1,0 +1,76 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED REFERENCE IMAGE EXACTLY. Take from it
+BOTH the identity AND the rendering technique — the painterly storybook brushwork, the soft watercolor-like edges and textured fills. This is a hand-painted picture-book illustration — never a 3D render, never flat vector art.
+Same picture as the reference in every way: same room, same camera distance, same head
+size, same clothes, same background, same lighting, same style.
+🔴 WARDROBE LOCK — every person wears EXACTLY the same garments, the same colours and
+the same footwear (or bare feet) as in the reference. Do not add, remove or swap a single
+clothing item — no coat appearing, no shoes vanishing, no change of top. Only a few seconds
+separate these two frames, so nobody can have changed clothes.
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· Milli's head is LARGE: head width is about 12-20% of the picture width.
+· 🔴 THE TOP 28.2% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  Anything drawn inside that strip is destroyed later — a head that reaches into it comes
+  out with the top sliced off. Leave it as bare background.
+· Because of that strip, the top of her hair starts at its lower edge — about the 28.2%
+  height line — and never above it.
+· 🔴 Her LEGS and FEET are fully drawn and clearly separated from whatever surrounds them.
+  If anything covers her lap or legs, draw it following their shape so a viewer still reads
+  two legs — never let the legs dissolve into a shapeless drape.
+· Her chin ends above the 55% height line.
+· The bottom 25% of the frame holds no face and no key prop — fill it with the floor,
+  furniture or whatever the scene already describes, drawn like any other part of the room.
+· 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
+  run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
+  below the waist. If an adult does not fit, move them further INTO the frame and show them
+  from the waist up — do not push them half out of the side.
+· 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
+  floating, no leg or arm ending in mid-air where the frame does not cut it.
+· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE NUMBERS IN THIS FRAME BLOCK ARE INSTRUCTIONS FOR YOU, NOT CONTENT. Never draw a percentage, a number, a measuring line, a guide, a caption, a label, a watermark or any text ANYWHERE in the picture — not in the sky, not on a wall, not floating over the scene. (Measured 2026-09-03: «28.2%» and «55%» — the two layout percentages from these very lines — came back rendered as white text with leader lines across the sky.)
+· 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead.
+· 🔴 WIDE. The whole room and the time of day are the subject — we see where this happens. People are small in the frame; faces do not have to read. Use this to show that the place or the hour has changed.
+· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
+  face itself: the same face shape and jawline, the same eye size and the same spacing
+  between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
+  the same place, and hair with the same curl size, the same length and the same volume.
+  Clothes, room, lighting, expression and head angle may all change — the FACE may not.
+  A viewer must recognise the same child in every cut of the episode.
+· 🔴 COSTUME — Milli's clothes come from the SCENE line and the CONTINUITY line, and from nowhere else. 🔴 There is NO rain in this cut, so she wears NO yellow raincoat and NO red rain boots: if the scene says pyjamas she is in pyjamas, and if it says bare feet then no boots, no shoes and no socks are drawn on her. Her hair and her face are the signature — the coat is not.
+· 🔴 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
+
+STAGE — the SAME room, the SAME people, one moment earlier. Everything in this block is
+ALREADY TRUE in the reference image: it is here so you KEEP it, not so you change it.
+🔴 Read it for WHO is in the picture, WHAT they are wearing and WHERE they are.
+🔴 Do NOT read it for the ACTION — the action has not happened yet, and THE ONLY
+DIFFERENCE below says how far back to wind it.
+SCENE: 같은 마당, 같은 한낮 햇빛. 화면을 넓게 잡아 빈 마당과 그 한가운데 혼자 선 밀리가 함께 보인다. 밀리는 크레용 그림 한 장을 두 손으로 들고 서 있고, 화면 오른쪽 **안쪽**으로 아이들 몇이 등을 보이며 멀어진다 — 얼굴은 보이지 않는다. 🔴 밀리를 화면 가장자리에서 떨어뜨려 안쪽에 두고, 밀리 얼굴이 알아볼 수 있을 만큼은 크게 잡는다. 🔴 어른은 화면에 없다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리: 짧은 빨간 뽀글머리(귀를 안 넘는다). 🔴 **무대별로 옷이 갈린다** — 낮(컷0·1·2·3)은 노란 반팔 티셔츠에 청 멜빵치마, 흰 양말에 하늘색 운동화 / 밤 집(컷4·8)은 하늘색 반팔 잠옷 상하의. 🔴 비가 안 오는 편이라 노란 우비·빨간 장화는 **어느 컷에도 없다**. 그림: 놀림의 대상은 **밀리가 그린 크레용 그림 한 장**이다 — 연노란 종이에 파란 동물 하나가 크게 그려져 있고, 컷0·컷2 에서 같은 그림이며 색·모양이 바뀌지 않는다. 양말: 컷4 의 뒤집힌 **흰 양말 한 짝**. 🔴 만화식 속도선·효과선·땀방울·별표를 그리지 않는다. 🔴 화면에 글자·숫자를 그리지 않는다.
+LIGHT SOURCE (same in every cut — never move it): 이 편은 빛으로 낮과 밤을 가른다. ①유치원 마당(컷0·1·2): 한낮. 흰 햇빛이 고르게 들어 그림자가 짧고, **편에서 가장 밝다**. ②하원길(컷3): 늦은 오후. 낮은 해가 옆에서 들어와 주황빛이 길게 눕는다. ③집 거실(컷4·8): 해가 진 뒤. 천장 등 하나만 켜져 있고 창밖은 짙은 남색이다. 🔴 낮 컷에서 밤 컷으로만 어두워지고, 어느 컷도 앞 컷보다 밝아지지 않는다.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the coolest and dimmest point of the episode, saturation at its lowest
+🔴 That grade is a RELATIVE shift inside the episode's own light, never an absolute brightness. It may not add or imply a light source that the LIGHT SOURCE line does not name, may not raise the room above the brightness that line allows, and may never turn night into day or a dark room into a lit one. If the light source says the ceiling light is off, the room stays dark in THIS cut too — the grade only tilts the warmth and saturation of that darkness.
+
+THE ONLY DIFFERENCE: NO face has arrived yet. Each person wears the EARLIER face below, and the expressions of the finished shot are NOT here yet:
+· Milli:  — and in the clip this face will pass through: 
+🔴 AND THE MOVEMENT HAS NOT HAPPENED YET. In the reference this action is already done: «🔴 시작과 끝의 차이를 **크게** 잡는다. 시작: 밀리가 아이들 쪽을 보며 **입꼬리를 올려 웃고 있고** 한 손을 살짝 든다. 끝: 아이들이 등을 보이며 멀어지고, 밀리의 **입꼬리가 내려와 입이 평평해지며** 들었던 손이 그림을 쥔 채 아래로 내려온다. 🔴 이 컷에서 바뀌는 것은 **얼굴 하나**다 — 자세와 서 있는 자리는 거의 그대로 두고 표정만 바뀌게 한다.» — here it is about to begin. Wind the bodies and the objects back to the instant BEFORE it: the hand has not yet arrived, the page is not yet turned, the body has not yet leaned. Their POSITIONS must visibly differ from the reference, not just their faces.
+This is the moment BEFORE the event of the shot.
+Nothing else changes — same room, same camera distance, same head size, same background, same lighting, same clothes.
+🔴 The POSE is the one thing that DOES change. This is the instant before the action, so arrange the body differently from the reference — shoulders, arms, lean and head angle all sit where they were BEFORE the movement. Do not copy the reference pose.
+🔴 ONLY the person the director's note names has moved. Everyone else in the frame keeps EXACTLY the pose, head angle, facing and gaze of the reference — if the note does not name them, they did not move, so do not turn them, do not make them look somewhere else, and do not invent an earlier position for them. Someone shown from behind in the reference is shown from behind here too.
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
+
+--- 참조: output/drafts/2026-09-02-아무렇지않은척/scenes/cut2.png · 비율: 9:16 · 배경: scene

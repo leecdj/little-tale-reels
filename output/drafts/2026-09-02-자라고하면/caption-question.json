@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-03",
+  "keywords": [
+    "지나가",
+    "했는데",
+    "거야",
+    "공감",
+    "나만",
+    "밤이"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 162,
+    "fields": 19598,
+    "kept": 1,
+    "dropped": {
+      "context": 3790,
+      "ad": 3,
+      "age": 218,
+      "closed": 2557,
+      "clinical": 166,
+      "length": 9663,
+      "notq": 2789,
+      "norelevance": 223
+    }
+  },
+  "collected": true,
+  "candidates": [
+    {
+      "text": "가출했는데 엄마와 어떻게 화해하면 좋을까요?",
+      "source": "kin",
+      "file": "data/naver/2026-08-26-kin-6세-육아-고민.json",
+      "score": 2,
+      "why": [
+        "kin+1",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "채굴 후보가 1개뿐이었고(칸 19,598개 검사) 그마저 「가출했는데 엄마와 어떻게 화해하면 좋을까요?」로 이 편 주제(취침 거부)와 무관했다. 사용자가 세 안 중 C 를 골랐다.",
+    "line": "잠자리에서 자꾸 미루는 아이, 몇 번까지 받아 주세요?"
+  }
+}

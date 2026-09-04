@@ -203,20 +203,9 @@ COSTUME_LOCK = (
     "the yellow raincoat is still what we see."
 )
 
-# 🔴 **위 잠금은 «비 오는 편»에만 참이다** (2026-08-31 · ADR-0145).
-#    `_fit_milli` 가 2026-08-25 에 「비가 없으면 장면에 맞는 옷」으로 뒤집혔는데 이 상수는
-#    안 뒤집혔다. 그래서 한 프롬프트 안에서 COSTUME LOCK(「언제나 노란 우비·빨간 장화」)과
-#    CAST 서명(「NO raincoat and NO rain boots」)이 **서로 반대말**을 하고 있었다.
-#    끝 그림은 SCENE·CONTINUITY 가 같은 편에 서서 대개 이겼고, **시작 그림은 그 두 줄이
-#    없어서** 잠금이 이겼다 — 부부싸움 편 cut1-a 는 잠옷 위에 우비를, cut2-a 는 맨발에
-#    신발을 그렸다. 모순을 «둘 중 하나가 이기게» 두지 않고 **한 쪽만 내보낸다.**
-COSTUME_SCENE = (
-    "\u00b7 \U0001F534 COSTUME — Milli's clothes come from the SCENE line and the CONTINUITY "
-    "line, and from nowhere else. \U0001F534 There is NO rain in this cut, so she wears NO "
-    "yellow raincoat and NO red rain boots: if the scene says pyjamas she is in pyjamas, and "
-    "if it says bare feet then no boots, no shoes and no socks are drawn on her. Her hair and "
-    "her face are the signature — the coat is not."
-)
+# 🔴 **의상 잠금은 조건이 없다** (2026-09-04 · ADR-0273).
+#    옛 `COSTUME_SCENE`(「비가 없으니 우비를 벗어라」)은 지웠다. 두 상수를 남기고 조건으로
+#    고르면 ADR-0145 가 푼 「프롬프트가 자기와 싸운다」가 그대로 재발한다 — 한 쪽만 둔다.
 
 
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
@@ -364,7 +353,10 @@ SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
 # 프롬프트 본문이 영어라 배우도 영어로 부른다. 시트 서명과 같은 사람을 가리켜야 한다.
 # 🔴 시트콤 신규 배우(ADR-0037): 토리·오냐(할머니). 시트의 서명 머리글과 같은 낱말이어야 한다.
 EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER",
-      "토리": "Tori", "오냐": "Grandma Onya"}
+      "토리": "Tori", "오냐": "Grandma Onya",
+      # 🔴 형제 편의 동생 — 편 단위 배역이지만 낱말이 일반명사라 여기 둔다
+      #    (ADR-0230). 시트가 생기면 `CHILD_NAMES` 로 올린다.
+      "동생": "her LITTLE BROTHER"}
 
 
 def signatures():
@@ -394,7 +386,9 @@ def signatures():
 #    `#E07850`(pale orange-apricot) **하나**로 네 화풍에 다 걸었는데, 그 값은
 #    은퇴한 **2D 시트**(`character/milli-cut.png` = #E37F55)에서 잰 것이었다.
 #    화풍 정본을 픽셀로 재니 전부 그보다 **붉고 어둡다**:
-#      flat #C15E39 · 3d #A27655 · paint #854627 · 2d #A1543D  (각 앵커 중앙값)
+#      flat #C15E39 · 3d #A27655 · paint #854627 · 2d #DD7A50  (각 앵커 중앙값)
+#      🔴 2d 는 2026-09-04 에 다시 쟀다 — 옛 #A1543D 는 은퇴 전 에셋 값이라
+#         지금 시트(#DD7A50)와 싸웠다. 아래 STYLE_ANCHOR_2D 주석 참조.
 #    실측 사고: 2026-09-02-자라고하면 컷0 이 **#DB914F(금빛)** 로 나왔다 — 모델이
 #    스펙을 어긴 게 아니라 **스펙이 정본과 달랐다.** 앵커 이미지가 글보다 우선이라고
 #    프롬프트가 스스로 말하는데, 그 둘이 싸우면 사람이 매번 판정을 다시 한다.
@@ -440,9 +434,23 @@ SHOTS = {
                          "furniture, no second person competing for width."),
     "two":    ("30-45%", "🔴 TWO-SHOT. Both people from about the waist up, close enough that "
                          "both faces read clearly. No ceiling, no empty wall above them."),
+    # 🔴 2026-09-03 — 「faces do not have to read」가 **정체성까지 풀어 줬다** (ADR-0241).
+    #   실측(자라고하면 컷1): 색 자물쇠(#C15E39 · NEVER blonde)가 프롬프트에 **분명히**
+    #   있었는데 머리가 앞뒤 컷보다 밝게 나왔다. 세 컷의 프롬프트는 글자 그대로 같았고
+    #   갈린 것은 `shot` 하나였다. 모델은 이 줄을 「얼굴이 안 읽혀도 된다」가 아니라
+    #   **「대충 그려도 된다」**로 읽는다 — 그리고 제일 먼저 버리는 게 색이다.
+    #   🔴 거꾸로다: 얼굴이 작을수록 **색이 유일하게 남는 정체성 단서**다. 이목구비가
+    #   안 읽히는 자리에서 머리색까지 흔들리면 «다른 아이»가 된다.
     "wide":   ("12-20%", "🔴 WIDE. The whole room and the time of day are the subject — we see "
-                         "where this happens. People are small in the frame; faces do not have to "
-                         "read. Use this to show that the place or the hour has changed."),
+                         "where this happens. People are small in the frame. Use this to show "
+                         "that the place or the hour has changed.\n"
+                         "· 🔴 SMALL DOES NOT MEAN LOOSE. Fine facial FEATURES (iris, lashes, the "
+                         "line of the mouth) may simplify at this size — that is expected. HAIR "
+                         "COLOUR, hair silhouette and garment colours may NOT. At this distance "
+                         "colour is the ONLY thing left that says who she is, so it is held "
+                         "EXACTLY as locked above: the same red-brown, the same volume of curls, "
+                         "never lighter, never flatter, never simplified toward blonde. Paint the "
+                         "hair at the locked hex even when the head is 30 pixels wide."),
     "insert": (None,     "🔴 INSERT — NO FACE IN THIS SHOT. Hands and one object fill the frame: "
                          "fingers, the page, the worksheet, the edge of a sleeve. Heads are OUT of "
                          "frame entirely, or only a chin/hair edge grazes the border. **Do not apply "
@@ -473,10 +481,19 @@ STYLE_ANCHOR_PAINT = (
     "rendering: repaint every one of them in the gouache style above, with no outlines.")
 
 
+# 🔴 **2d 색 잠금을 다시 쟀다 — #A1543D → #DD7A50** (2026-09-04 · ADR-0273 이 2d 를
+#    되살리며 · 방법은 ADR-0226 «색 잠금은 화풍별로 실측한다»).
+#    옛 값은 **은퇴 전 2d 에셋**에서 잰 것이라 지금 시트보다 훨씬 어둡고 탁했다.
+#    실측 2026-09-04: 턴어라운드 시트 `sheets/2d/milli.png` **#DD7A50** ·
+#    옛 컷시트 `milli-cut.png` #E47F55 · 새 앵커 `style-anchors/2d.png` #D1764A.
+#    그 사이 잠금이 #A1543D 를 시키니 **프롬프트가 참조 시트와 정면으로 싸웠다** —
+#    생성본 머리색이 #A75639 · #B15637 · #613A33 으로 잠금 쪽에 붙었고,
+#    사용자가 「아이 머리도 갈색으로 바뀌었다」로 잡았다(4장).
+#    🔴 잠금은 **시트를 따라간다.** 시트가 정체성의 원본이고 잠금은 그걸 지키는 장치다.
 STYLE_ANCHOR_2D = (
     "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
     "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
-    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A1543D "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #DD7A50 "
     "(red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
 # 🔴 **플랫 v2 (`cast: "flat"`)** — 2026-08-27 사용자 판정 «플랫은 너무 플랫해서 (선이
@@ -683,6 +700,10 @@ DEPTH_BLOCK_PROP = (
 
 
 CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "오냐", "선생님")
+# 🔴 **등록 캐스트 중 «아이»** (2026-09-03 · ADR-0230). 표가 정본이다
+#    (`brand/assets/character/README.md` — 밀리 6세 · 토리 7세). 나머지는 어른이다.
+#    편에만 나오는 아이(형제 편의 동생 등)는 `meta.kidCast` 로 선언한다.
+CHILD_NAMES = ("밀리", "토리")
 
 
 def faces_of(d, cut):
@@ -742,24 +763,15 @@ def props_block(d, cut=None):
 #       우비를 입었다. 사용자 확정 2026-08-25 「우비는 장면에 맞는 옷으로 하자」.
 #    잠그는 것은 **머리·얼굴·화풍**이다 — 그게 «같은 배우»를 만드는 것이고 옷은 아니다.
 _AGE_KO = {"세": None, "네": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9, "열": 10}
-# 🔴 «비» 한 글자는 못 쓴다 — 「두 사람 사이가 **비**어 있다」가 비 오는 장면으로 잡혔다
-#    (2026-08-25 실측). 낱말 경계가 없는 한국어라 조사까지 붙여 좁힌다.
-_RAIN = ("비가", "비를", "비에", "비 오", "빗물", "빗방울", "빗속", "우산", "장화", "우비", "소나기")
 
 
 def _fit_milli(sig, scene):
-    """밀리 서명을 이 컷에 맞춘다 — 나이는 장면에서, 옷도 장면에서.
+    """밀리 서명을 이 컷에 맞춘다 — **나이만** 장면에서 온다.
 
-    🔴 순서가 중요하다: 옷 교체가 «, wearing » 뒤를 통째로 버리므로 **옷을 먼저** 갈고
-       나이 문장을 그 뒤에 붙인다. 거꾸로 하면 나이 문장이 조용히 사라진다(2026-08-25 실측).
+    🔴 옷은 장면에서 안 온다 (2026-09-04 · ADR-0273). 우비는 날씨가 아니라 서명이라
+       모든 컷에 있다. 의상의 유일한 권위는 `COSTUME_LOCK` 이다 — 여기서 서명을
+       건드리면 그 둘이 다시 반대말을 한다(ADR-0145 가 푼 바로 그 사고).
     """
-    if not any(w in scene for w in _RAIN):
-        head, sep, _tail = sig.partition(", wearing ")
-        if sep:
-            sig = (head + ", wearing clothes that fit THIS scene — ordinary everyday clothes in the "
-                   "soft pastel palette, whatever the SCENE line implies for the place and weather. "
-                   "\U0001F534 NO raincoat and NO rain boots unless the scene actually has rain. "
-                   "Her hair, face and drawing style are the signature — the clothing is not.")
     m = re.search(r"(네|다섯|여섯|일곱|여덟|아홉|열)\s*살", scene)
     age = _AGE_KO.get(m.group(1)) if m else None
     if age:
@@ -995,13 +1007,11 @@ def build(folder, only=None):
         #    🔴 예외는 **둘**이다 — 둘 다 «잠글 얼굴이 없는 컷»이라는 같은 이유다.
         #    ① 물건 컷 — 물건에는 시트가 없고, 얼굴을 시트에 맞추면 물건이 아이가 된다(ADR-0082 ⑥).
         #    ② `shot: "insert"` — 얼굴이 프레임 밖인데 「시트에서 베껴라」를 붙이면 얼굴을 넣으려 한다(ADR-0080).
-        # 🔴 **의상 잠금은 «비 오는 편»에만 붙인다** (2026-08-31 · ADR-0145). 판정은
-        #    `_fit_milli`(CAST 서명)와 **같은 낱말표**(`_RAIN`)를 쓴다 — 두 자리가 갈리면
-        #    한 프롬프트가 자기와 싸운다(그게 여태 있던 상태다).
-        _scene_txt = str(c.get("scene", "")) + str(c.get("motion", ""))
-        _rainy = any(w in _scene_txt for w in _RAIN)
+        # 🔴 **의상 잠금은 조건 없이 붙는다** (2026-09-04 · ADR-0273). 옛 판정(«비 오는
+        #    편에만»)은 `_fit_milli` 와 여기 두 자리에 있었고, 갈리면 한 프롬프트가
+        #    자기와 싸웠다. 이제 조건이 없어서 갈릴 자리 자체가 없다.
         if not _prop_cut and _shot != "insert":
-            frame += "\n" + FACE_LOCK + "\n" + (COSTUME_LOCK if _rainy else COSTUME_SCENE)
+            frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -1043,7 +1053,17 @@ def build(folder, only=None):
         #    끝에 잘린 채). 두 자리가 **같은 명단**(`cast_here`)을 봐야 한다.
         _derived = vd.faces(vmap, d, c) or {}
         _here = cast_here(c, list(_derived))
-        _adults = [w for w in _here if w != "밀리"]
+        # 🔴 **«밀리가 아니면 어른»이 아니다** (2026-09-03 · ADR-0230). 이 줄은 오래
+        #    「아이는 밀리 하나」를 전제했는데, 등록 캐스트에 이미 **토리**(7세)가 있고
+        #    형제 편에는 **동생**이 선다. 그러면 세 살짜리가 «어른»으로 분류돼 FRAME 이
+        #    「어른은 화면 끝 앞쪽 조각으로 넣어라」를 지시한다 — 아이를 잘린 어깨로 그리게
+        #    시키는 셈이다. 실측: 2026-09-02-동생한테양보해 컷1·4 가 `check-prompts` P8 에
+        #    걸려 굽기 전에 잡혔다(그 게이트가 없었으면 그림 두 장을 버렸다).
+        #    🔴 등록 캐스트의 아이는 표(`brand/assets/character/README.md`)가 정하고,
+        #    편에만 나오는 아이는 `meta.kidCast` 로 선언한다(`meta.propCast` 와 같은 결).
+        _kids = set(CHILD_NAMES) | {str(x).strip()
+                                    for x in ((d.get("meta") or {}).get("kidCast") or [])}
+        _adults = [w for w in _here if w not in _kids]
         # 🔴 **«있다»와 «얼굴이 보인다»를 여기서 가른다** (2026-08-31 · ADR-0149 · 위 `face_here`).
         #    명단(`_here`)은 그대로 두고 얼굴만 뗀다 — 벽 저쪽 다리·앞쪽 어깨는 그림의 요점이라
         #    사람은 남아야 하고, 그 얼굴만 프롬프트에서 사라져야 한다.
@@ -1054,10 +1074,16 @@ def build(folder, only=None):
         #    아래 셋(표정표 거르기 · FACE_OFF · 어른 꼬리)이 같이 꺼진다. 갈리면 그게 병이다.
         _hidden = [w for w in _here if w not in _seen] if _seen else []
         if _frame_subject == "child" and not _adults:
+            # 🔴 아이만 있는 컷 — **이름을 세어서** 박는다 (ADR-0230). 예전엔 「밀리가
+            #    유일한 사람」으로 하드코딩돼 있어서, 아이 둘인 컷에 쓰면 프롬프트가 제
+            #    장면과 싸웠다(동생을 그리라면서 「밀리 말고 아무도 없다」고 한다).
+            _kid_en = " and ".join(EN.get(w, w) for w in _here) or "MILLI"
+            _one = len(_here) <= 1
             frame += (
-                "\n· \U0001F534 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second "
-                "child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the "
-                "foreground, not at the edge, not blurred in the back. Every hand we see is HERS.")
+                "\n· \U0001F534 THE ONLY PEOPLE IN THIS PICTURE ARE %s — and NOBODY ELSE. "
+                "No adult: no hand, arm, shoulder, knee or lap belonging to a grown-up, not in "
+                "the foreground, not at the edge, not blurred in the back.%s"
+                % (_kid_en, " Every hand we see is HERS." if _one else ""))
         elif _frame_subject == "child":
             # 밀리가 주인공 — FRAME 기본값(밀리 기준)을 그대로 쓰고, 어른은 앞쪽 조각으로 넣는다
             frame += (
@@ -1104,11 +1130,9 @@ def build(folder, only=None):
         if _hidden and not _prop_cut and _shot != "insert":
             frame += "\n" + FACE_OFF.format(
                 names=", ".join(EN.get(w, w) for w in _hidden)).rstrip("\n")
-        # 🔴 FRAME 도 장화를 전제한다 — 「Her LEGS and BOOTS are fully drawn」. 비가 없으면
-        #    그 줄이 **없는 장화를 그리라는 말**이 된다(부부싸움 cut2-a: 맨발에 신발).
-        #    부모가 주인공인 갈래는 위에서 이미 «SHOES» 로 바뀌었으니 여기 안 걸린다.
-        if not _rainy:
-            frame = frame.replace("Her LEGS and BOOTS", "Her LEGS and FEET")
+        # 🔴 장화는 상시다 (2026-09-04 · ADR-0273). 옛 코드는 비가 없으면 FRAME 의
+        #    「Her LEGS and BOOTS」를 「LEGS and FEET」로 바꿨다 — 이제 그 치환은
+        #    **장화를 지운다.** 부모 갈래의 «SHOES» 치환은 위에 그대로 있다(어른 얘기다).
         if _prop_cut:
             pass                # 물건 컷 — 머리 크기·리스트 판 규칙은 사람 몫이다
         elif (str((d.get("meta") or {}).get("format", "")).upper() == "F3"
@@ -1323,6 +1347,12 @@ def build(folder, only=None):
     return out
 
 
+def _all_cuts(folder):
+    """대본의 **모든** 컷. `--cut` 필터와 무관하게 「살아 있는 컷」을 세는 자리에 쓴다."""
+    with open(os.path.join(folder, "storyboard.json"), encoding="utf-8") as fh:
+        return json.load(fh).get("cuts", [])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -1364,7 +1394,15 @@ def main():
     #    `gen-scenes.sh` 는 대본이 아니라 **프롬프트 파일**을 보고 굽는다 — 그래서
     #    연구 컷이 된 자리(그림이 없어야 하는 자리)의 옛 프롬프트로 두 장을 구웠다.
     #    「A 를 고쳤는데 A 에서 파생된 B 가 옛것」 — 이 레포가 제일 자주 겪는 형태다(§9).
-    _live = {n for n, _t, _e, _s, _sh in rows}
+    # 🔴 **표적 실행(`--cut N`)에서는 이 청소를 하면 안 된다** (2026-09-03 · ADR-0241 후속).
+    #    `rows` 는 `--cut` 이 걸면 **그 컷 하나만** 담는다. 그런데 아래 청소는 `rows` 를
+    #    「대본에 있는 컷 전부」로 읽는다 — 그래서 `--cut 1` 한 번에 **컷0·컷2 의
+    #    프롬프트와 shift 파일이 «고아»로 지워졌다.** 실측으로 잡았다(git status 에
+    #    `D` 넷). 되살릴 수 있었던 건 그것들이 커밋돼 있었기 때문이고, 안 그랬으면
+    #    그 편의 프롬프트 기록이 사라졌다.
+    #    🔴 청소 자체는 옳다 — 고치는 건 «무엇이 살아 있나»를 어디서 읽느냐다.
+    #    필터가 걸린 `rows` 가 아니라 **대본 전체**에서 읽는다.
+    _live = {int(c["n"]) for c in _all_cuts(a.folder)}
     for _f in sorted(glob.glob(os.path.join(sc, "cut*.prompt.txt"))
                      + glob.glob(os.path.join(sc, "cut*.shift.txt"))):
         _m = re.match(r"cut(\d+)(?:-a)?\.(?:prompt|shift)\.txt$", os.path.basename(_f))
