@@ -4,7 +4,7 @@
     "type": "brief-cover",
     "runhead": "[[AI 시대]], 아이를 위한 새로운 교육",
     "pg": "",
-    "title": "AI 만든 사람이 적은 목록엔\n[[기술]]이 없었어요",
+    "title": "AI 만든 사람의 목록,\n[[기술]]이 없어요",
     "sub": "AI를 만든 사람과 교육계가 같은 힘을 말하고 있어요.",
     "photo": {
       "img": "/assets/evidence/kid-desk-morning.jpg",
@@ -12,7 +12,7 @@
     },
     "hookline": "“우리 애, 뭘 시켜야 할까요?”",
     "guide": false,
-    "byline": "작가 주은 · 전 AI 컨설턴트"
+    "byline": "작가 주은"
   },
   {
     "bg": "paper",
@@ -105,7 +105,7 @@
     "runhead": "Little Tale · [[AI 시대]] 교육",
     "title": "[[AI 시대]]에 살아갈 우리 아이,\n집에서 할 수 있는 교육을 정리해요",
     "follow": "팔로우하고 다음 편 보기",
-    "sign": "작가 주은 · 전 AI 컨설턴트",
+    "sign": "작가 주은",
     "save_note": "📌 저장해 두고 오늘 저녁에 한 번 써 보세요"
   }
 ]
