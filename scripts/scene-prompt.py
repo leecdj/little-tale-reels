@@ -386,7 +386,9 @@ def signatures():
 #    `#E07850`(pale orange-apricot) **하나**로 네 화풍에 다 걸었는데, 그 값은
 #    은퇴한 **2D 시트**(`character/milli-cut.png` = #E37F55)에서 잰 것이었다.
 #    화풍 정본을 픽셀로 재니 전부 그보다 **붉고 어둡다**:
-#      flat #C15E39 · 3d #A27655 · paint #854627 · 2d #A1543D  (각 앵커 중앙값)
+#      flat #C15E39 · 3d #A27655 · paint #854627 · 2d #DD7A50  (각 앵커 중앙값)
+#      🔴 2d 는 2026-09-04 에 다시 쟀다 — 옛 #A1543D 는 은퇴 전 에셋 값이라
+#         지금 시트(#DD7A50)와 싸웠다. 아래 STYLE_ANCHOR_2D 주석 참조.
 #    실측 사고: 2026-09-02-자라고하면 컷0 이 **#DB914F(금빛)** 로 나왔다 — 모델이
 #    스펙을 어긴 게 아니라 **스펙이 정본과 달랐다.** 앵커 이미지가 글보다 우선이라고
 #    프롬프트가 스스로 말하는데, 그 둘이 싸우면 사람이 매번 판정을 다시 한다.
@@ -479,10 +481,19 @@ STYLE_ANCHOR_PAINT = (
     "rendering: repaint every one of them in the gouache style above, with no outlines.")
 
 
+# 🔴 **2d 색 잠금을 다시 쟀다 — #A1543D → #DD7A50** (2026-09-04 · ADR-0273 이 2d 를
+#    되살리며 · 방법은 ADR-0226 «색 잠금은 화풍별로 실측한다»).
+#    옛 값은 **은퇴 전 2d 에셋**에서 잰 것이라 지금 시트보다 훨씬 어둡고 탁했다.
+#    실측 2026-09-04: 턴어라운드 시트 `sheets/2d/milli.png` **#DD7A50** ·
+#    옛 컷시트 `milli-cut.png` #E47F55 · 새 앵커 `style-anchors/2d.png` #D1764A.
+#    그 사이 잠금이 #A1543D 를 시키니 **프롬프트가 참조 시트와 정면으로 싸웠다** —
+#    생성본 머리색이 #A75639 · #B15637 · #613A33 으로 잠금 쪽에 붙었고,
+#    사용자가 「아이 머리도 갈색으로 바뀌었다」로 잡았다(4장).
+#    🔴 잠금은 **시트를 따라간다.** 시트가 정체성의 원본이고 잠금은 그걸 지키는 장치다.
 STYLE_ANCHOR_2D = (
     "STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark "
     "outlines everywhere (same stroke weight on every character and prop — never thick chunky "
-    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A1543D "
+    "outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #DD7A50 "
     "(red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. "
     "The two children's hair colours must stay clearly different.")
 # 🔴 **플랫 v2 (`cast: "flat"`)** — 2026-08-27 사용자 판정 «플랫은 너무 플랫해서 (선이
