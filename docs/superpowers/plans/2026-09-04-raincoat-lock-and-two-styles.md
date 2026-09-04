@@ -57,7 +57,7 @@
 - Consumes: 없음 (첫 태스크)
 - Produces: `check-prompts.py` 가 `scene-prompt._RAIN` 을 더 이상 참조하지 않는다 → Task 2 가 `_RAIN` 을 지울 수 있다.
 
-- [ ] **Step 1: 지금 시험이 통과하는지 먼저 본다 (기준선)**
+- [x] **Step 1: 지금 시험이 통과하는지 먼저 본다 (기준선)**
 
 ```bash
 ./scripts/check-prompts.test.sh
@@ -65,7 +65,7 @@
 
 Expected: PASS. 🔴 안 통과하면 **여기서 멈추고 보고한다** — 남이 깨 둔 걸 내가 고치면 이력이 섞인다.
 
-- [ ] **Step 2: P2 를 지운다**
+- [x] **Step 2: P2 를 지운다**
 
 `scripts/check-prompts.py` 190-201행의 블록 전체를 삭제한다:
 
@@ -92,7 +92,7 @@ Expected: PASS. 🔴 안 통과하면 **여기서 멈추고 보고한다** — �
         #    되살리지 마라 — 되살리면 COSTUME_LOCK 과 다시 반대말을 한다.
 ```
 
-- [ ] **Step 3: P8 ③ 을 지운다**
+- [x] **Step 3: P8 ③ 을 지운다**
 
 236-244행의 `③ 비 없는 장면에 우비·장화 강제` 블록만 삭제한다. 🔴 **①②는 남긴다** — 유령 어른·「어른은 앞쪽 조각으로」는 이 결정과 무관하다.
 
@@ -105,7 +105,7 @@ Expected: PASS. 🔴 안 통과하면 **여기서 멈추고 보고한다** — �
                            f"**프롬프트가 자기와 싸운다**(P2 의 거울상 · ADR-0145)")
 ```
 
-- [ ] **Step 4: 죽은 상수 넷을 지운다**
+- [x] **Step 4: 죽은 상수 넷을 지운다**
 
 Step 2·3 이 유일한 사용처였다. 지우기 전에 확인한다:
 
@@ -117,7 +117,7 @@ Expected: 정의부만 남고 사용처 0. 그러면 지운다 — `RAIN_ONLY`(5
 
 🔴 **`_SP` 는 남긴다** — `_SP.EN` 과 `_SP.face_here()` 를 P9 가 쓴다.
 
-- [ ] **Step 5: `_RAIN` 참조가 끊겼는지 확인**
+- [x] **Step 5: `_RAIN` 참조가 끊겼는지 확인**
 
 ```bash
 grep -n "_RAIN" scripts/check-prompts.py
@@ -125,7 +125,7 @@ grep -n "_RAIN" scripts/check-prompts.py
 
 Expected: 출력 없음. 있으면 Step 4 를 덜 한 것이다.
 
-- [ ] **Step 6: 시험에서 P2·P8③ 케이스를 지운다**
+- [x] **Step 6: 시험에서 P2·P8③ 케이스를 지운다**
 
 ```bash
 grep -n "P2\|P8" scripts/check-prompts.test.sh
@@ -133,7 +133,7 @@ grep -n "P2\|P8" scripts/check-prompts.test.sh
 
 P2 를 기대하는 케이스와 P8 ③(우비/COSTUME LOCK) 케이스를 지운다. 🔴 P8 ①② 케이스는 남긴다.
 
-- [ ] **Step 7: 시험 실행**
+- [x] **Step 7: 시험 실행**
 
 ```bash
 ./scripts/check-prompts.test.sh
@@ -141,7 +141,7 @@ P2 를 기대하는 케이스와 P8 ③(우비/COSTUME LOCK) 케이스를 지운
 
 Expected: PASS.
 
-- [ ] **Step 8: 커밋**
+- [x] **Step 8: 커밋**
 
 ```bash
 git add scripts/check-prompts.py scripts/check-prompts.test.sh
@@ -160,15 +160,15 @@ git commit -m "우비는 서명이다 — P2·P8③ 을 걷는다 (ADR-0273)"
 - Consumes: Task 1 (`check-prompts.py` 가 `_RAIN` 참조를 끊었다)
 - Produces: 어떤 장면이든 프롬프트에 `COSTUME LOCK` 이 있고 `NO raincoat` 가 없다. Task 4 의 시트 검수가 이걸 전제한다.
 
-- [ ] **Step 1: 기준선 — 비 없는 장면이 지금 우비를 벗기는지 눈으로 확인**
+- [x] **Step 1: 기준선 — 비 없는 장면이 지금 우비를 벗기는지 눈으로 확인**
 
 ```bash
-python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" 2>/dev/null | grep -c "NO raincoat"
+python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" --show 1 2>/dev/null | grep -c "NO raincoat"
 ```
 
 Expected: 1 이상 (지금은 벗긴다). 이게 0 이면 이미 누가 고쳤다는 뜻이니 멈추고 확인한다.
 
-- [ ] **Step 2: `_fit_milli()` 의 비 분기를 삭제**
+- [x] **Step 2: `_fit_milli()` 의 비 분기를 삭제**
 
 771-790행. 삭제할 부분:
 
@@ -203,7 +203,7 @@ def _fit_milli(sig, scene):
     return sig
 ```
 
-- [ ] **Step 3: `COSTUME_SCENE` 삭제하고 분기를 없앤다**
+- [x] **Step 3: `COSTUME_SCENE` 삭제하고 분기를 없앤다**
 
 213-219행의 `COSTUME_SCENE = (...)` 와 그 위 주석(207-212)을 삭제하고, 다음 묘비를 남긴다:
 
@@ -229,7 +229,7 @@ def _fit_milli(sig, scene):
             frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
 ```
 
-- [ ] **Step 4: `LEGS and BOOTS` 되돌리기를 삭제**
+- [x] **Step 4: `LEGS and BOOTS` 되돌리기를 삭제**
 
 1144-1148행. 🔴 **스펙에 없던 다섯 번째 자리다** — 비가 없으면 FRAME 의 「Her LEGS and BOOTS」를 「LEGS and FEET」로 바꾼다. 장화가 상시가 되면 이 치환은 **장화를 지운다.**
 
@@ -243,7 +243,7 @@ def _fit_milli(sig, scene):
 
 이 4줄을 통째로 삭제한다. 🔴 **1124행의 부모 갈래 치환(`"%s LEGS and SHOES"`)은 남긴다** — 그건 어른 얘기라 비와 무관하다.
 
-- [ ] **Step 5: `_RAIN` 을 지운다 (마지막)**
+- [x] **Step 5: `_RAIN` 을 지운다 (마지막)**
 
 ```bash
 grep -rn "_RAIN" scripts/
@@ -251,27 +251,27 @@ grep -rn "_RAIN" scripts/
 
 Expected: `scripts/scene-prompt.py:768` 정의부 **하나만**. 그러면 768행을 삭제한다. 다른 게 남아 있으면 지우지 말고 그 참조를 먼저 처리한다.
 
-- [ ] **Step 6: 비 없는 장면이 이제 우비를 입는지 확인**
+- [x] **Step 6: 비 없는 장면이 이제 우비를 입는지 확인**
 
 ```bash
-python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" 2>/dev/null | grep -c "NO raincoat"
+python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" --show 1 2>/dev/null | grep -c "NO raincoat"
 ```
 
 Expected: `0`
 
 ```bash
-python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" 2>/dev/null | grep -c "COSTUME LOCK"
+python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" --show 1 2>/dev/null | grep -c "COSTUME LOCK"
 ```
 
 Expected: `1` 이상
 
 ```bash
-python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" 2>/dev/null | grep -c "LEGS and FEET"
+python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" --show 1 2>/dev/null | grep -c "LEGS and FEET"
 ```
 
 Expected: `0`
 
-- [ ] **Step 7: 시험 둘 다 실행**
+- [x] **Step 7: 시험 둘 다 실행**
 
 ```bash
 ./scripts/scene-prompt.test.sh && ./scripts/check-prompts.test.sh
@@ -279,7 +279,7 @@ Expected: `0`
 
 Expected: 둘 다 PASS. 🔴 `check-prompts.test.sh` 를 같이 도는 이유 — Task 1 이 끊은 참조가 실제로 끊겼는지는 **두 파일을 같이 돌려야** 보인다.
 
-- [ ] **Step 8: 커밋**
+- [x] **Step 8: 커밋**
 
 ```bash
 git add scripts/scene-prompt.py scripts/scene-prompt.test.sh
@@ -298,7 +298,7 @@ git commit -m "밀리는 언제나 우비다 — 의상 권위를 COSTUME_LOCK �
 - Consumes: Task 2 (그림 쪽이 잠겼다)
 - Produces: `S88` 이 반려 목록에 `   - S88` 꼴로 찍힌다. Task 5 의 시험이 같은 `cnt` 헬퍼를 쓴다.
 
-- [ ] **Step 1: 실패하는 시험을 먼저 쓴다**
+- [x] **Step 1: 실패하는 시험을 먼저 쓴다**
 
 `scripts/check-storyboard.test.sh` 의 S86 블록 뒤에 붙인다:
 
@@ -320,7 +320,7 @@ t "S88 신설일 이후 편은 반려 목록에 들어간다" \
   "$(cnt '   - S88' "$(mk s88_new "cuts[2]['vo']=['잠옷 입고 누웠어요']" 2026-09-05)")" "^1$"
 ```
 
-- [ ] **Step 2: 시험이 실패하는지 확인**
+- [x] **Step 2: 시험이 실패하는지 확인**
 
 ```bash
 ./scripts/check-storyboard.test.sh 2>&1 | grep S88
@@ -328,7 +328,7 @@ t "S88 신설일 이후 편은 반려 목록에 들어간다" \
 
 Expected: `✗ S88 ...` 가 여러 줄. 규칙이 없으니 전부 0 이 나온다.
 
-- [ ] **Step 3: 문턱 상수를 추가**
+- [x] **Step 3: 문턱 상수를 추가**
 
 `scripts/check-storyboard.py` 의 `STYLE_CUTOFF` (100행) 아래에 넣는다:
 
@@ -342,7 +342,7 @@ S88_CUTOFF = date(2026, 9, 4)
 COAT_CLASH = ("잠옷", "목욕", "욕조", "수영", "물놀이", "갈아입", "속옷", "기저귀")
 ```
 
-- [ ] **Step 4: 규칙 본문을 S70 블록 바로 뒤에 심는다**
+- [x] **Step 4: 규칙 본문을 S70 블록 바로 뒤에 심는다**
 
 🔴 머리글 형식이 정확해야 `check-harness` C8 이 통과한다:
 
@@ -368,7 +368,7 @@ COAT_CLASH = ("잠옷", "목욕", "욕조", "수영", "물놀이", "갈아입", 
 
 🔴 `cuts` · `err` · `_episode_date` 는 이 함수 안에 이미 있는 이름이다. 없으면 S70 블록 주변을 읽어 같은 이름을 쓴다.
 
-- [ ] **Step 5: 시험 통과 확인**
+- [x] **Step 5: 시험 통과 확인**
 
 ```bash
 ./scripts/check-storyboard.test.sh 2>&1 | grep S88
@@ -376,7 +376,7 @@ COAT_CLASH = ("잠옷", "목욕", "욕조", "수영", "물놀이", "갈아입", 
 
 Expected: 모든 S88 줄이 `✓`.
 
-- [ ] **Step 6: 전체 시험 + 하네스**
+- [x] **Step 6: 전체 시험 + 하네스**
 
 ```bash
 ./scripts/check-storyboard.test.sh && python3 scripts/check-harness.py
@@ -384,7 +384,7 @@ Expected: 모든 S88 줄이 `✓`.
 
 Expected: `✅ 전부 통과` + `✅ 하네스 계약 통과`. 🔴 C8 이 실패하면 머리글 형식이 틀린 것이다.
 
-- [ ] **Step 7: 커밋**
+- [x] **Step 7: 커밋**
 
 ```bash
 git add scripts/check-storyboard.py scripts/check-storyboard.test.sh
@@ -394,6 +394,13 @@ git commit -m "S88 — 대본이 우비와 싸우면 반려한다 (ADR-0273)"
 ---
 
 # C. 턴어라운드 시트
+
+> **실행 기록 (2026-09-04):** Task 1–3 완료. 계획에서 달라진 점 셋 —
+> ① 검증 명령에 `--show 1` 이 빠져 있어 실제 편의 `*.prompt.txt` 를 12개 **썼다가 지웠다**
+>   (git 은 안 더럽혔다 · 원래 없던 파일이었다). 계획을 고쳤다.
+> ② 옛 독트린 시험은 **지우지 않고 뒤집었다** — `check-prompts` 1건 · `scene-prompt` 6건.
+>   그냥 지우면 누가 되살려도 아무도 모른다.
+> ③ S88 시험을 5건이 아니라 **8건**으로 썼다(대조군 3건 추가).
 
 ## Task 4: 밀리 2D 시트 한 판 — 실측이 없는 유일한 자리
 
@@ -1004,7 +1011,7 @@ Expected: 통과. 🔴 실패하면 그 자리를 고치고 다시 돈다 — **
 
 | 무엇 | 명령 | 기대 |
 |---|---|---|
-| A 가 먹었나 | `python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" \| grep -c "NO raincoat"` | `0` |
+| A 가 먹었나 | `python3 scripts/scene-prompt.py "output/drafts/2026-09-02-내가하려고했는데" --show 1 \| grep -c "NO raincoat"` | `0` |
 | 장화가 남았나 | 같은 출력에 `grep -c "LEGS and FEET"` | `0` |
 | S88 | `./scripts/check-storyboard.test.sh` | `✅ 전부 통과` |
 | 비율 | `./scripts/pick-cast.test.sh` | `✅ 전부 통과` |
