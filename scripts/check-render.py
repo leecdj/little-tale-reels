@@ -652,11 +652,21 @@ def check(folder):
     return fails, warns, bgs
 
 
-def check_scene_layout(folder):
-    """R11-9 — F3 장면에서 **얼굴이 리스트 판 위**에 있는가. `scenes/cut*.png` 를 본다.
+def check_scene_layout(folder, band_only=False):
+    """R11-9(F3 판) · R11-13(제목 띠) — `scenes/cut*.png` 를 본다.
 
     프레임(오버레이)이 아니라 **장면 그림**을 본다 — 여기서 잡으면 클립을 태우기 전에
     멈춘다. 클립은 컷당 7.5크레딧이고 그림은 $X 이다.
+
+    🔴 **`band_only` 는 «F3 가 아닌 편»이 부르는 문이다** (2026-09-05 · ADR-0305).
+       R11-13 은 자기 주석에도, ADR-0153 에도 「판(R11-9)과 **별개 축**이다 — 판 없는
+       편에도 띠는 있다」고 적혀 있었다. 그런데 **호출부가 `if fmt == "F3"` 이었다.**
+       그래서 F1·F2 편에서는 규칙이 실패한 게 아니라 **아예 안 돌았다** — 실측 재고
+       15편 중 11편 위반, 그중 F1·F2 8편은 수용 파일이 0개였다(본 적이 없으니 당연하다).
+       사용자가 「얼굴이 잘리는 경우가 많아」로 잡을 때까지 게이트는 내내 초록이었다.
+       🔴 이 함수 **안쪽**에서 2026-08-27 에 똑같은 병을 한 번 고쳤다(이른 `return` 이
+       R11-13 을 같이 죽였다). 같은 병이 한 칸 바깥에 하나 더 있었던 것이다 —
+       고칠 때 **부른 자리까지** 따라가지 않으면 반쪽이 남는다.
     """
     fails = []
     # 🔴 판을 안 그리는 편(`meta.listPanel: "off"`)은 이 검사 자체가 성립하지 않는다 —
@@ -741,8 +751,10 @@ def check_scene_layout(folder):
                             if not is_rc_cut(_c) and _c.get("rank")}
     except (OSError, ValueError, KeyError):
         _panel_cuts9, _milli_cuts9, _insert_cuts9 = None, set(), set()
-    if _panel_off:
-        _panel_cuts9 = set()      # 판 검사만 끈다 — 위 주석 참고
+    if _panel_off or band_only:
+        # 🔴 빈 집합이면 `_n9 in set()` 이 늘 False 라 **판 검사만** 꺼지고 띠(R11-13)는
+        #    산다 — 2026-08-27 의 그 구조를 그대로 쓴다(`band_only` 도 같은 문이다).
+        _panel_cuts9 = set()
     for name in sorted(os.listdir(sdir)):
         if not (name.startswith("cut") and name.endswith(".png")) or "-a." in name:
             continue
@@ -776,7 +788,11 @@ def check_scene_layout(folder):
                 hair = (nr > HAIR_R) & (ng > HAIR_G[0]) & (ng < HAIR_G[1]) & (nb < HAIR_B)
                 rows = np.where(hair.any(1))[0]
         if not len(rows):
-            if _check_milli:
+            # 🔴 `band_only` 에서는 이 가지를 안 탄다 (2026-09-05 · ADR-0305). 이건
+            #    **R11-9(고정 캐스팅)** 이지 띠 규칙이 아니다 — 띠만 보러 들어온 F1·F2
+            #    편에 「배우가 바뀌었는지 확인하라」를 새로 켜면, 이번 결정이 안 시킨
+            #    반려가 재고 전체에 쏟아진다(그리고 그건 다른 축의 결정이다).
+            if _check_milli and not band_only:
                 # 🔴 **이 가지에도 수용 파일을 연다** (2026-09-02). 형제 둘(아래 R11-13·R11-9
                 #    겹침)은 `scenes/cutN.r11-*.accept` 를 읽는데 여기만 없었다 — 그런데
                 #    메시지가 「배우가 바뀌었는지 **확인하라**」로 사람에게 판정을 넘긴다.
@@ -1092,8 +1108,12 @@ def check_reel(folder):
                         _fi += 1
         except (OSError, ValueError):
             pass
-    # 🔴 F3 는 장면 구도까지 본다 — 판이 얼굴을 덮으면 클립을 태우기 전에 멈춘다
-    layout_fails = check_scene_layout(folder) if fmt == "F3" else []
+    # 🔴 F3 는 장면 구도까지 본다 — 판이 얼굴을 덮으면 클립을 태우기 전에 멈춘다.
+    # 🔴 **F3 가 아니어도 제목 띠는 있다** (2026-09-05 · ADR-0305). 옛 줄은
+    #    `if fmt == "F3" else []` 였다 — 판 규칙(R11-9)과 띠 규칙(R11-13)이 한 함수에
+    #    살다 보니, F3 조건이 **띠까지 같이 껐다.** 띠는 모든 포맷의 모든 컷에 얹히는
+    #    불투명 판이라 이건 규칙이 틀린 게 아니라 **안 돈** 것이다(CLAUDE.md §9).
+    layout_fails = check_scene_layout(folder, band_only=(fmt != "F3"))
 
     caps = 0
     for p in pngs:

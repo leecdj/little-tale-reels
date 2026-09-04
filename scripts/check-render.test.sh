@@ -625,4 +625,67 @@ t "자막까지 내려온 판을 잡는다"    "$(reel "$R")" "R11-7 리스트 �
 R="$(mkf3 f3wide F3 'd.rounded_rectangle([86,768,1050,1244],radius=28,fill=(23,19,31,209))')"
 t "버튼 열까지 넓은 판을 잡는다"   "$(reel "$R")" "R11-7 리스트 판 폭"
 
+# ══ R11-13 제목 띠가 머리를 깎나 — **포맷을 안 가린다** (2026-09-05 · ADR-0305) ═══════
+# 🔴 회귀로 못박는 것: 이 규칙은 2026-09-01(ADR-0153)부터 옳게 적혀 있었는데 호출부가
+#    `if fmt == "F3"` 이라 **F1·F2 편에서 한 번도 안 돌았다.** 실측 재고 15편 중 11편이
+#    위반이었고 F1·F2 8편은 수용 파일이 0개였다 — 본 적이 없으니 당연했다.
+#    👉 그래서 «F1 에서 잡히나»가 이 절의 핵심 시험이다. F3 대조군을 같이 둔다.
+echo "▶ --reel · R11-13 제목 띠 (전 포맷)"
+mkband() { # mkband <이름> <형식> <정수리y> — 장면 그림에 밀리 머리(주황)를 그 높이에 둔다
+  local d="$TMP/$1"; mkdir -p "$d/frames" "$d/scenes"
+  "$PY_IMG" - <<PY
+from PIL import Image, ImageDraw
+f = "$d/frames"
+for n in ("f-0-0",):
+    im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    $TTL
+    $CAP
+    im.save(f"{f}/{n}.png")
+for n in ("f-cta", "f-land"):
+    Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/{n}.png")
+# 장면 — 배경은 중립 회색, 머리만 «주황»(r>200 · 80<g<150 · b<100)
+sc = Image.new("RGB", (1080, 1920), (150, 150, 150))
+ds = ImageDraw.Draw(sc)
+ds.ellipse([390, $3, 690, $3 + 300], fill=(220, 120, 70))
+sc.save("$d/scenes/cut0.png")
+PY
+  printf '{"meta":{"format":"%s"},"cuts":[{"n":0,"kind":"scene","img":"cut0.png"}]}' "$2" \
+    > "$d/storyboard.json"
+  echo "$d"
+}
+# 🔴 **이 줄이 회귀 자체다** — 옛 코드에서는 F1 이면 검사가 통째로 안 돌아 «통과»였다
+R="$(mkband bandf1 F1 156)"
+t "F1 에서도 띠가 머리를 깎으면 잡는다" "$(reel "$R")" "R11-13 cut0.png: 정수리가 y156"
+R="$(mkband bandf2 F2 200)"
+t "F2 에서도 잡는다"                  "$(reel "$R")" "R11-13 cut0.png: 정수리가 y200"
+R="$(mkband bandf3 F3 156)"
+t "F3 은 하던 대로 잡는다"             "$(reel "$R")" "R11-13 cut0.png: 정수리가 y156"
+# 🔴 대조군 — 문턱 아래면 통과여야 한다. 없으면 「전부 잡힌다」와 구분이 안 된다
+R="$(mkband bandok F1 600)"
+t "정수리가 띠 밑이면 통과"            "$(reel "$R")" "릴스 프레임 검수 통과"
+# 🔴 수용 파일은 F1 에서도 열려야 한다 — 규칙을 켜면서 출구를 안 열면 붉은 게이트를
+#    안고 배포하는 습관이 생긴다(A6)
+R="$(mkband bandacc F1 156)"
+echo "띠를 얹어 눈으로 확인했다 — 머리가 온전하다" > "$R/scenes/cut0.r11-13.accept"
+t "근거 있는 수용 파일이면 통과"        "$(reel "$R")" "릴스 프레임 검수 통과"
+# 🔴 `band_only` 가 **판 규칙(R11-9)까지 켜지 않는지** — 켜면 이번 결정이 안 시킨
+#    반려가 재고 전체에 쏟아진다. 머리를 아예 안 그려 「밀리 머리를 못 찾았다」를 부른다
+mkbare() { local d="$TMP/$1"; mkdir -p "$d/frames" "$d/scenes"
+  "$PY_IMG" - <<PY
+from PIL import Image, ImageDraw
+f = "$d/frames"
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$TTL
+$CAP
+im.save(f"{f}/f-0-0.png")
+for n in ("f-cta", "f-land"):
+    Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/{n}.png")
+Image.new("RGB", (1080, 1920), (150, 150, 150)).save("$d/scenes/cut0.png")
+PY
+  printf '{"meta":{"format":"F1"},"cuts":[{"n":0,"kind":"scene","img":"cut0.png"}]}' \
+    > "$d/storyboard.json"; echo "$d"; }
+R="$(mkbare bandnohair)"
+t "F1 에 R11-9(배우) 반려를 새로 켜지 않는다" "$(reel "$R")" "릴스 프레임 검수 통과"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
