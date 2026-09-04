@@ -414,13 +414,13 @@ git commit -m "S88 — 대본이 우비와 싸우면 반려한다 (ADR-0273)"
 - Consumes: Task 2 (프롬프트가 우비를 안 벗긴다)
 - Produces: 시트 규격이 선다 — Task 8 의 나머지 5판이 같은 구도를 따른다.
 
-- [ ] **Step 1: 폴더를 만든다**
+- [x] **Step 1: 폴더를 만든다**
 
 ```bash
 mkdir -p brand/assets/character/sheets/2d brand/assets/character/sheets/3d
 ```
 
-- [ ] **Step 2: 시트 프롬프트를 쓴다**
+- [x] **Step 2: 시트 프롬프트를 쓴다**
 
 `brand/assets/character/sheets/2d/milli.prompt.txt` 에 저장한다. 🔴 서명 문장은 `brand/assets/character/README.md` 의 **영문 서명 정본**에서 가져온다 — 옛 편에서 복사하지 않는다.
 
@@ -455,7 +455,7 @@ raincoat and red boots. Do NOT vary her age, height or clothing between views.
 🔴 No text, no labels, no numbers, no arrows anywhere in the image.
 ```
 
-- [ ] **Step 3: 한 판 굽는다**
+- [x] **Step 3: 한 판 굽는다**
 
 ```bash
 ./scripts/gen-scene.sh brand/assets/character/sheets/2d/milli.png \
@@ -465,7 +465,7 @@ raincoat and red boots. Do NOT vary her age, height or clothing between views.
 
 🔴 `.env` 에 API 키가 있어야 한다. 없으면 컷마다 `❌` 만 찍히고 `✅ 0 장` 으로 끝난다 — 이 워크트리는 `_link-worktree.sh` 로 이어져 있어야 정상이다.
 
-- [ ] **Step 4: 사람이 본다 — 판정 셋**
+- [x] **Step 4: 사람이 본다 — 판정 셋**
 
 파일을 사용자에게 보낸다(`SendUserFile`). 판정 기준:
 
@@ -473,7 +473,7 @@ raincoat and red boots. Do NOT vary her age, height or clothing between views.
 2. 우비·장화·머리색이 뷰마다 같나
 3. 🔴 뒷모습이 실제로 **뒤에서 본 것**인가 (모델이 뒤를 앞으로 그리는 실패가 흔하다)
 
-- [ ] **Step 5: 시트를 참조로 물려 실제 컷을 한 장 굽는다 — 유일하게 실측이 없는 자리**
+- [x] **Step 5: 시트를 참조로 물려 실제 컷을 한 장 굽는다 — 유일하게 실측이 없는 자리**
 
 ```bash
 ./scripts/gen-scene.sh /tmp/sheet-probe.png \
@@ -486,7 +486,7 @@ raincoat and red boots. Do NOT vary her age, height or clothing between views.
 - ✅ 한 명 → Task 8 로 간다 (나머지 5판)
 - ❌ 여럿 → 🔴 **설계 대안으로 간다**: 뷰별 파일(`milli-front.png`·`milli-back.png` …)로 쪼개고 컷마다 각도에 맞는 한 장을 고른다. 참조 2장 상한 안에 들어간다. 이 경우 **ADR-0273 §⑤ 를 고쳐 적는다.**
 
-- [ ] **Step 6: 커밋 (승인 후에만)**
+- [x] **Step 6: 커밋 (승인 후에만)**
 
 ```bash
 git add brand/assets/character/sheets/2d/milli.png brand/assets/character/sheets/2d/milli.prompt.txt
@@ -509,7 +509,7 @@ git commit -m "밀리 2D 턴어라운드 시트 — 4뷰 + 표정 4종 (ADR-0273
 - Consumes: Task 3 (`check-storyboard.py` 를 이미 만졌다 — 같은 파일이니 순서가 있다)
 - Produces: `pick-cast.py` 가 `2d`·`3d` 만 낸다. `meta.cast` 가 `flat`·`paint` 인 재고 편은 여전히 통과한다.
 
-- [ ] **Step 1: `pick-cast.py` 를 고친다**
+- [x] **Step 1: `pick-cast.py` 를 고친다**
 
 21행:
 
@@ -560,7 +560,7 @@ WEIGHTS = ("2d", "2d", "3d")
 
 🔴 `prev_cast()` 안의 `if c in CASTS` 는 그대로 둔다 — 재고의 `flat`·`paint` 를 「직전 편」으로 안 세게 되는데, 그게 맞다(은퇴한 화풍은 비율 계산에서 빠진다).
 
-- [ ] **Step 2: `pick-cast.test.sh` 를 만든다**
+- [x] **Step 2: `pick-cast.test.sh` 를 만든다**
 
 ```bash
 #!/usr/bin/env bash
@@ -588,7 +588,7 @@ t "3d 가 3편에 1편꼴이다 (40개 중 8~19개, 받음: $N3)" \
 chmod +x scripts/pick-cast.test.sh
 ```
 
-- [ ] **Step 3: 비율 시험 실행**
+- [x] **Step 3: 비율 시험 실행**
 
 ```bash
 ./scripts/pick-cast.test.sh
@@ -596,7 +596,7 @@ chmod +x scripts/pick-cast.test.sh
 
 Expected: `✅ 전부 통과`. 🔴 실패하면 Step 1 의 밀기 조건(`pick == prev == "3d"`)을 확인한다 — 여기가 틀리면 교대가 된다.
 
-- [ ] **Step 4: S70 재고 보호 — 실패하는 시험을 먼저 쓴다**
+- [x] **Step 4: S70 재고 보호 — 실패하는 시험을 먼저 쓴다**
 
 `scripts/check-storyboard.test.sh` 의 S88 블록 뒤에 붙인다:
 
@@ -616,7 +616,7 @@ t "S70 은퇴 전 편의 paint 는 통과시킨다 (재고 재렌더)" \
   "$(cnt 'S70' "$(mk s70_paint_old "meta['cast']='paint'" 2026-09-02)")" "^0$"
 ```
 
-- [ ] **Step 5: 시험이 실패하는지 확인**
+- [x] **Step 5: 시험이 실패하는지 확인**
 
 ```bash
 ./scripts/check-storyboard.test.sh 2>&1 | grep "S70"
@@ -624,7 +624,7 @@ t "S70 은퇴 전 편의 paint 는 통과시킨다 (재고 재렌더)" \
 
 Expected: `S70 새 편의 2d 를 받는다` 가 `✗` (아직 `2d` 가 사전에 없다), `flat`·`paint` 반려 둘도 `✗`.
 
-- [ ] **Step 6: `check-storyboard.py` 를 고친다**
+- [x] **Step 6: `check-storyboard.py` 를 고친다**
 
 109행:
 
@@ -667,7 +667,7 @@ S70 판정부(2372-2377):
 
 그리고 바로 아래 오류 문구의 `{'·'.join(CASTS)}` 를 `{'·'.join(_allowed)}` 로 바꾼다 — 안 그러면 재고 편에게 「2d·3d 중 하나」라고 **틀린 안내**를 한다.
 
-- [ ] **Step 7: 시험 통과 확인**
+- [x] **Step 7: 시험 통과 확인**
 
 ```bash
 ./scripts/check-storyboard.test.sh 2>&1 | grep -E "S70|S88"
@@ -675,7 +675,7 @@ S70 판정부(2372-2377):
 
 Expected: 전부 `✓`.
 
-- [ ] **Step 8: 진짜 재고 편으로 확인 — 제일 비싼 회귀**
+- [x] **Step 8: 진짜 재고 편으로 확인 — 제일 비싼 회귀**
 
 ```bash
 python3 scripts/check-storyboard.py "output/drafts/2026-09-02-내가하려고했는데" 2>&1 | grep -c "S70"
@@ -685,7 +685,7 @@ Expected: `0` (이 편은 `flat` 이고 09-02 라 통과해야 한다).
 
 🔴 **이 확인을 빼먹으면 안 된다** — 픽스처는 통과하는데 진짜 재고가 막히는 일이 이 레포에서 실제로 났다.
 
-- [ ] **Step 9: 커밋**
+- [x] **Step 9: 커밋**
 
 ```bash
 git add scripts/pick-cast.py scripts/pick-cast.test.sh scripts/check-storyboard.py scripts/check-storyboard.test.sh
@@ -704,7 +704,7 @@ git commit -m "화풍은 2D·3D 둘이다 — 재고는 날짜 문턱으로 지�
 - Consumes: Task 5 (룰렛이 `3d` 를 낸다)
 - Produces: `use-cta.sh` 가 R1~R5 전부에서 `3d` 를 찾을 수 있다.
 
-- [ ] **Step 1: 지금 비어 있는 걸 확인**
+- [x] **Step 1: 지금 비어 있는 걸 확인**
 
 ```bash
 ls brand/assets/cta/ | grep "^R5"
@@ -712,13 +712,13 @@ ls brand/assets/cta/ | grep "^R5"
 
 Expected: `R5.png` 하나만 (그건 옛 `2d` 이름이다). `R5-3d.png` 이 없다.
 
-- [ ] **Step 2: `R5.png` 이 무엇을 그린 건지 먼저 본다**
+- [x] **Step 2: `R5.png` 이 무엇을 그린 건지 먼저 본다**
 
 🔴 `R5` 는 소스 프롬프트가 없다(`R5.prompt.txt` 가 없는 유일한 변형이다). 실물을 봐야 3D 판을 같은 장면으로 만들 수 있다.
 
 실측 확인됨 — **밀리와 토리의 뒷모습**이 노을 지는 골목을 나란히 걸어간다. 밀리는 노란 우비·빨간 장화, 토리는 초록 집업 후드·베이지 반바지·주황 운동화. 둘 다 **뒤에서** 본 전신이고 화면 위쪽은 노을로 비어 있다.
 
-- [ ] **Step 3: `R5-3d.png` 을 굽는다**
+- [x] **Step 3: `R5-3d.png` 을 굽는다**
 
 `brand/assets/cta/R5-3d.prompt.txt` 에 저장한다. 규격은 `R4-3d.prompt.txt` 와 같은 꼴이다(스타일 잠금 → 한국어 장면 → CAST → 참조 줄):
 
@@ -755,7 +755,7 @@ CAST (fixed actors — draw them EXACTLY like this):
 
 🔴 **참조를 반드시 붙인다.** 프롬프트로 3D 를 지정하면 진다 — ADR-0050 실측: 참조 없이 **1/8**, 2D 참조 **0/4**.
 
-- [ ] **Step 4: `use-cta.sh` 가 찾는지 확인**
+- [x] **Step 4: `use-cta.sh` 가 찾는지 확인**
 
 ```bash
 ls brand/assets/cta/R5-3d.png && echo OK
@@ -763,7 +763,7 @@ ls brand/assets/cta/R5-3d.png && echo OK
 
 Expected: `OK`
 
-- [ ] **Step 5: `2d` 앵커를 다시 굽는다**
+- [x] **Step 5: `2d` 앵커를 다시 굽는다**
 
 2026-08-27 반려 사유가 앵커의 **굵고 어두운 선**이었다. 시트(`milli-cut.png`)의 선은 이미 부드러운 갈색이므로 **시트를 참조로 붙여** 선 굵기를 그쪽으로 끌어온다.
 
@@ -791,11 +791,11 @@ CAST (fixed actor — draw exactly like this):
 
 🔴 **재고 `2d` 편 2건(`잘크는신호`·`거짓말`)은 이 앵커로 다시 굽지 않는다** — 승인된 편의 배우가 바뀐다(ADR-0118 이 앵커를 고치는 대신 은퇴시킨 바로 그 이유).
 
-- [ ] **Step 6: 사람이 본다**
+- [x] **Step 6: 사람이 본다**
 
 옛 앵커와 새 앵커를 **둘 다** `SendUserFile` 로 보낸다(나란히 봐야 선 굵기 차이가 보인다). 판정: 선이 `milli-cut.png` 만큼 부드러운가, 우비·장화·머리색이 그대로인가.
 
-- [ ] **Step 7: 커밋 (승인 후)**
+- [x] **Step 7: 커밋 (승인 후)**
 
 ```bash
 git add brand/assets/cta/R5-3d.png brand/assets/style-anchors/2d.png
@@ -810,7 +810,7 @@ git commit -m "R5-3d CTA 와 부드러워진 2d 앵커 (ADR-0273)"
 - Modify: `docs/DESIGN-STANDARD.md` (§6)
 - Modify: `brand/assets/character/README.md` (「화풍 = 3D」 절)
 
-- [ ] **Step 1: `DESIGN-STANDARD.md` §6 화풍 표를 고친다**
+- [x] **Step 1: `DESIGN-STANDARD.md` §6 화풍 표를 고친다**
 
 ```bash
 grep -n "화풍" docs/DESIGN-STANDARD.md | head
@@ -826,7 +826,7 @@ grep -n "화풍" docs/DESIGN-STANDARD.md | head
 | «그림책» | `paint` | 은퇴 — 재고 재렌더 전용 |
 | «클레이» | `clay` | 폐기 (ADR-0209) |
 
-- [ ] **Step 2: `brand/assets/character/README.md` 의 「화풍 = 3D」 절을 고친다**
+- [x] **Step 2: `brand/assets/character/README.md` 의 「화풍 = 3D」 절을 고친다**
 
 🔴 **캐스팅 규칙 본문은 그대로 둔다** — 「노란 우비 + 빨간 장화는 시그니처다. 실내 장면이라도 갈아입히지 않는다」는 **원래 옳았고**, 이 작업이 코드를 그쪽으로 되돌린 것이다. 고칠 것은 화풍 절의 「정본은 `3d/` 다」 한 줄이다:
 
@@ -837,7 +837,7 @@ grep -n "화풍" docs/DESIGN-STANDARD.md | head
 정본이고 값은 `pick-cast.py` 가 준다. 턴어라운드 시트는 `sheets/{2d,3d}/` 에 있다.
 ```
 
-- [ ] **Step 3: 인용 검사 + 하네스**
+- [x] **Step 3: 인용 검사 + 하네스**
 
 ```bash
 python3 scripts/check-adr-citations.py 2>&1 | tail -3 && python3 scripts/check-harness.py 2>&1 | tail -2
@@ -845,7 +845,7 @@ python3 scripts/check-adr-citations.py 2>&1 | tail -3 && python3 scripts/check-h
 
 Expected: `✅ 하드 실패 없음` + `✅ 하네스 계약 통과`
 
-- [ ] **Step 4: 커밋**
+- [x] **Step 4: 커밋**
 
 ```bash
 git add docs/DESIGN-STANDARD.md brand/assets/character/README.md
@@ -862,7 +862,7 @@ git commit -m "문서를 코드와 맞춘다 — 화풍 2종·우비 상시 (ADR
 - Create: `brand/assets/character/sheets/2d/{mom,dad}.png`
 - Create: `brand/assets/character/sheets/3d/{milli,mom,dad}.png`
 
-- [ ] **Step 1: 2D 엄마·아빠**
+- [x] **Step 1: 2D 엄마·아빠**
 
 Task 4 Step 2 의 프롬프트에서 `WHO:` 만 바꾼다. 서명은 `brand/assets/character/README.md` 정본에서 가져온다:
 
@@ -877,7 +877,7 @@ Task 4 Step 2 의 프롬프트에서 `WHO:` 만 바꾼다. 서명은 `brand/asse
 
 참조는 각각 `brand/assets/character/mom-cut.png` · `dad-cut.png`.
 
-- [ ] **Step 2: 3D 세 판**
+- [x] **Step 2: 3D 세 판**
 
 같은 레이아웃, 화풍만 3D. 🔴 **프롬프트로 3D 를 지정하면 진다** (ADR-0050 실측: 2D 참조 4/4 실패 · 참조 없음 1/8). 기존 3D 시트를 참조로 붙이고 이 문형을 쓴다:
 
@@ -890,11 +890,11 @@ WHO TO DRAW: <위 서명>
 
 참조: `brand/assets/character/3d/milli.png` · `3d/mom.png` · `3d/dad.png`.
 
-- [ ] **Step 3: 다섯 판을 사람이 본다**
+- [x] **Step 3: 다섯 판을 사람이 본다**
 
 `SendUserFile` 로 다섯 장을 한 번에 보낸다. 판정은 Task 4 Step 4 와 같다 + **여섯 판이 서로 같은 배우로 읽히나**.
 
-- [ ] **Step 4: 커밋 (승인 후)**
+- [x] **Step 4: 커밋 (승인 후)**
 
 ```bash
 git add brand/assets/character/sheets/
@@ -914,7 +914,7 @@ git commit -m "턴어라운드 시트 6판 완성 — 밀리·엄마·아빠 × 
 - Consumes: Task 4·8 (`sheets/{2d,3d}/{milli,mom,dad}.png` 여섯 판)
 - Produces: 밀리·엄마·아빠 컷이 턴어라운드 시트를 참조로 받는다. 토리·오냐·선생님은 옛 시트를 계속 쓴다.
 
-- [ ] **Step 1: 지금 배선을 읽는다**
+- [x] **Step 1: 지금 배선을 읽는다**
 
 ```bash
 sed -n '78,98p' scripts/gen-scenes.sh
@@ -922,7 +922,7 @@ sed -n '78,98p' scripts/gen-scenes.sh
 
 `CAST2D` 가 `cast in ("2d","paint")` 로 2D/3D 를 가르고, `SHEET_2D`/`SHEET_3D` 표에서 배역별 파일을 고른다.
 
-- [ ] **Step 2: 턴어라운드 우선 층을 얹는다**
+- [x] **Step 2: 턴어라운드 우선 층을 얹는다**
 
 🔴 **`CAST2D` 의 뜻을 바꾸지 않는다.** `flat` 은 은퇴했지만 재고 9편이 3D 시트를 쓰고 있고, 여기를 건드리면 그 편들의 배우가 바뀐다.
 
@@ -951,7 +951,7 @@ def sheet_of(w):
     return None, None
 ```
 
-- [ ] **Step 3: 새 편이 턴어라운드를 집는지 확인**
+- [x] **Step 3: 새 편이 턴어라운드를 집는지 확인**
 
 ```bash
 python3 - <<'PY'
@@ -964,7 +964,7 @@ PY
 
 Expected: `SHEET_TURN` 과 `os.path.join("sheets", ...)` 두 줄이 보인다.
 
-- [ ] **Step 4: 재고 편이 안 깨지는지 확인 — 제일 중요한 회귀**
+- [x] **Step 4: 재고 편이 안 깨지는지 확인 — 제일 중요한 회귀**
 
 `flat` 재고 편으로 장면 생성을 **드라이런**한다(실제로 굽지 않는다 — API 비용이 든다). `gen-scenes.sh` 가 시트를 고르는 지점까지만 돌려 어떤 파일을 집는지 본다:
 
@@ -974,7 +974,7 @@ grep -n "sheet_of\|SHEET_TURN\|SHEET_3D" scripts/gen-scenes.sh | head
 
 판정: 토리·오냐·선생님은 `SHEET_TURN` 에 **없으므로** 옛 경로로 떨어져야 한다. 🔴 `SHEET_TURN` 에 여섯 배역을 다 넣으면 없는 파일을 집어 `None` 이 나오고 그 배우가 시트 없이 구워진다.
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add scripts/gen-scenes.sh
@@ -982,6 +982,17 @@ git commit -m "장면 생성이 턴어라운드 시트를 먼저 집는다 (ADR-
 ```
 
 ---
+
+> **실행 기록 2 (2026-09-04):** Task 4~9 완료. 계획에서 달라진 점 넷 —
+> ① **Task 5 의 밀기 규칙을 없앴다.** 계획은 「3d 가 연속될 때만 민다」였는데, 새 짝 시험이
+>   그것도 비율을 깬다는 걸 잡았다(`prev_cast()` 가 재고의 3d 를 찾아 슬러그 60개 전부 2d).
+>   가중치만으로 «3편에 1편»이 정확히 나온다 — 실측 19/60.
+> ② **Task 9 의 갈래를 `CAST2D` 가 아니라 «명시된 2d·3d»로 좁혔다.** `CAST2D` 는 `paint` 도
+>   참이라 재고 편이 새 시트로 넘어간다 — 승인된 편의 참조가 바뀐다.
+> ③ 🔴 **계획에 없던 결함을 잡았다 — 격자 시트가 «구도»로 샌다.** 앵커 1차가 같은 장면을
+>   두 칸으로 그렸다. Task 9 로 모든 새 편이 격자 시트를 받으므로 앵커만의 문제가 아니다.
+>   `gen-scene.sh` REFNOTE 에 방지선 + `gen-scene.test.sh` 로 묶었다.
+> ④ 엄마 2D 시트를 한 번 버렸다 — 배치 지시의 낱말(FRONT·HAPPY)이 **라벨로 그려졌다.**
 
 ## Task 10: 게이트 통과 후 도착
 

@@ -113,7 +113,15 @@ COVER_LEAD_SCALE_DEFAULT = 1.3
 COVER_LEAD_CUTOFF = date(2026, 9, 3)
 # 🔴 새 편의 화풍 4종 (ADR-0118). 옛 «2d»(검정 외곽선 플랫)는 재고 재생성 전용이라
 #    여기 없다 — 재고는 STYLE_CUTOFF 이전이라 S70 을 안 지난다. 사전: DESIGN-STANDARD §6.
-CASTS = ("flat", "3d", "paint")   # 🔴 clay 폐기 (2026-09-03 · ADR-0209) — 재고 0편이라 소급할 게 없다
+# 🔴 화풍은 **둘**이다 (2026-09-04 · ADR-0273). `pick-cast.py` 의 CASTS 와 **같은 값**이어야
+#    한다 — 갈리면 룰렛이 준 값을 이 게이트가 반려한다(`pick-cast.test.sh` 가 그걸 본다).
+CASTS = ("2d", "3d")
+# 🔴 은퇴한 화풍. **지운 게 아니다** — `flat` 9편 · `paint` 7편의 재고 재렌더가 있어서
+#    프롬프트·앵커·CTA 는 남겼다. clay 를 사전까지 지운 이유는 재고가 0편이라서다(ADR-0209).
+LEGACY_CASTS = ("flat", "paint")
+# 🔴 은퇴 신설일. `STYLE_CUTOFF`(08-28)로는 **재고를 못 덮는다** — flat 편이 09-01·09-02 라
+#    이미 그 문턱을 지난다. 그냥 빼면 그 편들의 재렌더가 반려된다.
+RETIRE_CUTOFF = date(2026, 9, 4)
 # 🔴 **연구 자막만 두 줄을 허용한다** (2026-08-24 사용자 확정 — 폭 초과 다섯 줄을 보고
 #    «이후 점차 가라앉았어요 이거만 제안대로 하고 나머지는 2줄로 두자»).
 #    왜 여기만 여는가: 연구 구간은 이야기가 아니라 **설명**이고(선생님이 읽는다),
@@ -2376,10 +2384,15 @@ def check(folder, lang=None):
     #    사용자 확정 2026-08-27: 지정이 없으면 화풍은 랜덤(pick-cast.py · 슬러그 해시)이되,
     #    그 결과가 반드시 meta.cast 로 박혀야 장면·CTA·클립이 같은 값을 본다.
     # 🔴 소급 적용 안 한다 — 재고의 cast 미기재는 «그 시절 기본»의 기록이다.
-    _style_new = (_episode_date(folder) or STYLE_CUTOFF) >= STYLE_CUTOFF
+    _ep_date = _episode_date(folder)
+    _style_new = (_ep_date or STYLE_CUTOFF) >= STYLE_CUTOFF
+    # 🔴 은퇴 전 편은 옛 사전도 받는다 (2026-09-04 · ADR-0273) — 재고 재렌더를 막지 않는다.
+    #    🔴 안내 문구도 `_allowed` 로 짠다. `CASTS` 로 고정하면 재고 편에게 「2d·3d 중
+    #    하나」라고 **틀린 안내**를 하고, 고치라는 대로 고치면 그 편의 화풍이 바뀐다.
+    _allowed = CASTS if (_ep_date or RETIRE_CUTOFF) >= RETIRE_CUTOFF else CASTS + LEGACY_CASTS
     _cast_val = str(meta.get("cast") or "").strip()
-    if _style_new and _cast_val not in CASTS:
-        err.append(f"S70 meta.cast={_cast_val!r} — {'·'.join(CASTS)} 중 하나를 명시한다 "
+    if _style_new and _cast_val not in _allowed:
+        err.append(f"S70 meta.cast={_cast_val!r} — {'·'.join(_allowed)} 중 하나를 명시한다 "
                    f"(ADR-0116 · 화풍 사전은 DESIGN-STANDARD §6). 지정할 화풍이 없으면 "
                    f"`python3 scripts/pick-cast.py <슬러그>` 가 정해 준다")
 
