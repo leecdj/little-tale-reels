@@ -34,6 +34,11 @@ _spec.loader.exec_module(CB)
 RUNHEAD = "Little Tale · [[AI 시대]] 교육"   # 🔴 색 강조 (2026-09-04 사용자 지시)
 
 
+# 🔴 CTA 고정 문안. 여기 한 곳에서만 온다 — 편마다 적으면 흐르고, 두 곳에 적으면 갈린다.
+CTA_TITLE = "[[AI 시대]]에 살아갈 우리 아이,\n집에서 할 수 있는 교육을 정리해요"
+CTA_SAVE = "📌 저장해 두고 오늘 저녁에 한 번 써 보세요"
+
+
 def compile_slides(d, edtech):
     """brief.json 의 장 → slides.json 의 장. 자리(pg)와 배경은 여기서 채운다."""
     runhead = d.get("runhead") or RUNHEAD
@@ -60,8 +65,28 @@ def compile_slides(d, edtech):
                         **({"notes": s["notes"]} if s.get("notes") else {}),
                         # 🔴 사진 판 — 있으면 지면 전체가 사진이 된다 (2026-09-04)
                         **({"photo": s["photo"]} if s.get("photo") else {}),
+                        # 🔴 훅 인용 줄 — 릴스와 카드뉴스를 한 브랜드로 잇는 자리 (ADR-0300)
+                        **({"hookline": s["hookline"]} if s.get("hookline") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {}),
                         "byline": d.get("byline", "")})
+        elif t == "editor":
+            # 🔴 작가의 생각 — 근거가 «밖의 사실»이라면 여기는 «그게 우리 아이에게
+            #   무슨 뜻인가»다. 화자가 지는 자리라 서명이 붙는다 (ADR-0300)
+            out.append({**base, "type": "editor", "pg": pg,
+                        "runhead": s.get("runhead", runhead),
+                        **({"title": s["title"]} if s.get("title") else {}),
+                        "lead": s.get("lead") or [],
+                        "sign": s.get("sign", d.get("byline", ""))})
+        elif t == "saying":
+            # 🔴 인용 전면 — 실존 인물 «얼굴»을 못 쓰는 자리를 «말»로 채운다 (ADR-0300)
+            out.append({**base, "type": "saying", "pg": pg,
+                        "runhead": s.get("runhead", runhead),
+                        **({"who": s["who"]} if s.get("who") else {}),
+                        "line": s["line"],
+                        **({"name": s["name"]} if s.get("name") else {}),
+                        **({"src": s["src"]} if s.get("src") else {}),
+                        # 🔴 사진은 라이선스 표기(`credit`)와 **한 몸**으로 간다
+                        **({"photo": s["photo"]} if s.get("photo") else {})})
         elif t == "beats":
             ax = s.get("axis", "change")
             if ax not in ("change", "compare"):
@@ -135,9 +160,17 @@ def compile_slides(d, edtech):
             out.append({**base, "type": "brief-cta", "pg": pg,
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
-                        "title": s["title"],
-                        "follow": s.get("follow", "팔로우"),
-                        **{k: s[k] for k in ("hint", "sign", "save_note") if s.get(k)},
+                        # 🔴 CTA 는 **고정 문안**이다 — 편이 안 적으면 컴파일러가 채운다
+                        #   (2026-09-05 · 사용자 지적 「1편과 2편 CTA 가 다르다」).
+                        #   실측: 두 편이 제목·「살아갈/자랄」·📌 이모지 **셋 다** 달랐다.
+                        #   편마다 손으로 적게 두면 반드시 흐른다 — 흐른 걸 사람이 알아채는
+                        #   자리는 **두 편을 나란히 놓았을 때**뿐이고, 그건 늦다.
+                        #   🔴 그래도 덮어쓰진 않는다. 편이 적으면 그게 이긴다(사용자 리라이트).
+                        "title": s.get("title") or CTA_TITLE,
+                        "follow": s.get("follow", "팔로우하고 다음 편 보기"),
+                        "sign": s.get("sign", d.get("byline", "")),
+                        "save_note": s.get("save_note", CTA_SAVE),
+                        **{k: s[k] for k in ("hint",) if s.get(k)},
                         **({"guide": s["guide"]} if "guide" in s else {})})
         else:
             raise SystemExit(f"❌ 모르는 장 유형: {t!r} — check-brief.py 가 먼저 잡았어야 한다")

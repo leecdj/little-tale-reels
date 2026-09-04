@@ -1003,6 +1003,84 @@
                                      letter-spacing: -1px; }
   .slide.beats table.cmptbl td.arrow { width: 0; padding: 22px 10px; color: var(--ink-500);
                                        font-size: 30px; text-align: center; }
+  /* ── 인용 전면 (2026-09-04 · ADR-0300) ─────────────────────────────────
+   * 얼굴 대신 «말»이 한 장을 채운다. 그러려면 활자가 근거 장보다 한 단 커야 한다 —
+   * 58px 본문으로는 화면이 안 차고 «작은 인용»으로 읽힌다. */
+  /* ── 작가의 생각 ────────────────────────────────────────────────────────
+   * 🔴 근거 장과 갈리는 표식 셋: ⓐ 왼쪽 코랄 기둥 ⓑ 「작가의 생각」 꼬리표
+   *   ⓒ 서명. 셋이 같이 있어야 «조사 결과»로 안 읽힌다. */
+  /* 🔴 배지·왼쪽 바를 **뺐다** (2026-09-05). 두 가지가 겹쳤다:
+   *   ⓐ 사용자 지시 — 「에디터의 생각 배지는 없어도 되겠다, 이상하다」
+   *   ⓑ 다른 세션의 지면 심판이 같은 병을 잡았다 — 왼쪽 코랄 바 + 아래 회색 이름 줄이
+   *     **인용 장과 겉이 똑같아서**, 배지가 유일한 구분자였다. 그 배지를 빼면 둘이 붙는다.
+   *   👉 그래서 장식이 아니라 **구조**로 가른다: 이름을 **맨 위**에 세운다.
+   *     인용은 «누가 말했나»가 **끝**에 붙고(출처 줄), 의견은 «누가 쓰는가»가 **먼저** 온다.
+   *     그 순서 자체가 신호다 — 사설이 그렇게 생겼다. */
+  .slide.editor .body { flex: 1; display: flex; flex-direction: column;
+                        justify-content: center; padding-bottom: 24px; }
+  .slide.editor .edwho { font-size: 34px; font-weight: 800; color: var(--accent);
+                         margin-bottom: 22px; letter-spacing: -.5px; }
+  .slide.editor .edwho::after { content: ""; display: block; width: 88px; height: 5px;
+                                margin-top: 16px; border-radius: 3px;
+                                background: var(--accent); opacity: .55; }
+  .slide.editor .title { font-size: 62px; font-weight: 800; line-height: 1.42;
+                         letter-spacing: -1.2px; color: var(--ink-900); }
+  .slide.editor .edlines { margin-top: 34px; }
+  .slide.editor .edlines .ln { font-size: 42px; line-height: 1.62; color: var(--ink-700);
+                               margin-top: 22px; }
+
+  .slide.saying .body { flex: 1; display: flex; flex-direction: column;
+                        justify-content: center; padding-bottom: 24px; }
+  .slide.saying .who { font-size: 34px; font-weight: 700; color: var(--accent);
+                       margin-bottom: 30px; }
+  .slide.saying .saying { font-size: 76px; font-weight: 800; line-height: 1.42;
+                          letter-spacing: -1.5px; color: var(--ink-900); }
+  /* 여는 따옴표를 글자 왼쪽 밖으로 흘린다 — 첫 글자가 기둥에 서야 제목처럼 읽힌다 */
+  .slide.saying .saying::before { content: "“"; position: absolute; margin-left: -46px;
+                                  color: var(--accent); opacity: .5; }
+  .slide.saying .sayfoot { margin-top: 46px; padding-top: 26px;
+                           border-top: 2px solid var(--rule); }
+  .slide.saying .sayfoot .nm { display: block; font-size: 38px; font-weight: 800;
+                               color: var(--ink-900); }
+  .slide.saying .sayfoot .sc { display: block; margin-top: 10px; font-size: 30px;
+                               color: var(--ink-500); }
+  /* ── 사진 판 : 얼굴이 배경, 말이 앞 ─────────────────────────────────────
+   * 🔴 얼굴은 **위**에 두고 글자는 **아래 절반**에 모은다 — 눈·입을 글자가 덮으면
+   *   「누구인지」가 안 읽혀서 사진을 쓴 값이 사라진다. 스크림은 아래만 진하게 깐다. */
+  .slide.saying.photo { padding: 0; }
+  .slide.saying.photo .art { position: absolute; inset: 0; }
+  .slide.saying.photo .art img { width: 100%; height: 100%; object-fit: cover;
+                                 object-position: 50% 22%; display: block; }
+  .slide.saying.photo .scrim { position: absolute; inset: 0; background:
+      linear-gradient(180deg, rgba(20,14,10,.34) 0%, rgba(20,14,10,.06) 26%,
+                      rgba(20,14,10,.62) 52%, rgba(20,14,10,.90) 100%); }
+  .slide.saying.photo .runhead { position: absolute; left: 88px; right: 88px; top: 74px;
+                                 color: #fff; border-bottom-color: rgba(255,255,255,.45); }
+  .slide.saying.photo .runhead .pg { color: #fff; }
+  .slide.saying.photo .body { position: absolute; left: 88px; right: 88px;
+                              bottom: 132px; flex: none; }
+  .slide.saying.photo .who { color: #fff; opacity: .92;
+                             text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  /* 🔴 에지를 여기에도 (2026-09-05 · 지면 심판 5차). 표지에만 걸고 이 장을 빠뜨렸다 —
+   *   「정하고」가 뺨(사진에서 제일 밝은 살결) 위를 지나 흐렸다. **사진 위 흰 글자는
+   *   어느 장이든 같은 처방이다** — 장별로 기억해서 거는 순간 반드시 하나를 빠뜨린다. */
+  .slide.saying.photo .saying { color: #fff; font-size: 68px;
+      paint-order: stroke fill; -webkit-text-stroke: 8px #17131F;
+      text-shadow: 0 4px 22px rgba(23,19,31,.62), 0 2px 9px rgba(23,19,31,.5); }
+  .slide.saying.photo .who,
+  .slide.saying.photo .sayfoot .nm { paint-order: stroke fill;
+      -webkit-text-stroke: 5px #17131F; }
+  .slide.saying.photo .saying::before { color: #fff; opacity: .55; }
+  .slide.saying.photo .sayfoot { border-top-color: rgba(255,255,255,.4); }
+  .slide.saying.photo .sayfoot .nm { color: #fff; }
+  .slide.saying.photo .sayfoot .sc { color: rgba(255,255,255,.82); }
+  /* 🔴 라이선스가 요구하는 표기다 — 작아도 **빠지면 안 된다** */
+  /* 🔴 24 → 30px (2026-09-05 · 지면 심판 5차). §9-2 의 보조 글 하한이 30px 인데
+   *   폰에서 10px 이었다. 하필 **라이선스가 요구하는 표기**라, 안 읽히면 조건을 안 지킨
+   *   것과 다를 게 없다. 「작게」와 「안 보이게」는 다른 일이다(알약 라벨 때 배운 그 자리). */
+  .slide.saying.photo .credit { position: absolute; left: 88px; right: 88px; bottom: 74px;
+                                font-size: 30px; color: rgba(255,255,255,.78);
+                                text-shadow: 0 2px 10px rgba(23,19,31,.7); }
   .slide.beats .foot { margin-top: 26px; font-size: 30px; line-height: 1.5;
                        color: var(--ink-500); }
 
@@ -1025,7 +1103,8 @@
   /* 지면 머리 — 네 유형이 공유한다. 「어느 지면인가」를 한 줄로 말한다 */
   .slide.brief-cover .runhead, .slide.alarm .runhead,
   .slide.bridge .runhead, .slide.today .runhead, .slide.tool .runhead,
-  .slide.brief-cta .runhead, .slide.beats .runhead, .slide.paper .runhead {
+  .slide.brief-cta .runhead, .slide.beats .runhead, .slide.paper .runhead,
+  .slide.saying .runhead, .slide.editor .runhead {
     display: flex; justify-content: space-between; align-items: baseline;
     padding-bottom: 16px; margin-bottom: 40px;
     border-bottom: 2px solid var(--rule-firm);
@@ -1033,7 +1112,8 @@
   .slide.paper .runhead .pg,
   .slide.brief-cover .runhead .pg, .slide.alarm .runhead .pg,
   .slide.bridge .runhead .pg, .slide.today .runhead .pg, .slide.tool .runhead .pg,
-  .slide.brief-cta .runhead .pg, .slide.beats .runhead .pg {
+  .slide.brief-cta .runhead .pg, .slide.beats .runhead .pg,
+  .slide.saying .runhead .pg, .slide.editor .runhead .pg {
     font-family: var(--font-display); color: var(--accent); }
 
   /* ── 브리프 안내자 (2026-09-03 신설 · 사용자 지시 — 레퍼런스 참고 필수) ─────────
@@ -1165,7 +1245,8 @@
    * 바로 아래 고정하고, 바닥만 margin-top:auto 로 끌어내린다. */
   .slide.brief-cover { justify-content: flex-start; }
   .slide.brief-cover .hbox { margin-top: 44px; }
-  .slide.brief-cover .headline { font-size: 82px; font-weight: 800; line-height: 1.5;
+  .slide.brief-cover .headline { font-family: var(--font-display);
+                                 font-size: 82px; font-weight: 400; line-height: 1.42;
                                  color: var(--ink-900); letter-spacing: -1.5px; }
   .slide.brief-cover .sub { margin-top: 30px; font-size: 34px; line-height: 1.5;
                             color: var(--ink-700); max-width: 800px; }
@@ -1193,11 +1274,56 @@
                                       object-position: center 42%; }
   .slide.brief-cover.photo .scrim { position: absolute; inset: 0; z-index: 2;
     background: linear-gradient(180deg,
-                rgba(28,20,15,.62) 0%, rgba(28,20,15,.18) 28%,
-                rgba(28,20,15,.30) 52%, rgba(28,20,15,.80) 82%, rgba(28,20,15,.92) 100%); }
+                rgba(28,20,15,.42) 0%, rgba(28,20,15,.06) 24%,
+                rgba(28,20,15,.16) 48%, rgba(28,20,15,.52) 80%, rgba(28,20,15,.66) 100%); }
+  /* 🔴 스크림을 **걷었다** (2026-09-05). 위에서 .30 → .46 으로 올렸던 건 흰 글자가
+   *   밝은 사진에 묻혀서였는데, 이제 글자에 **에지(외곽선)**가 있어 가독성을 그쪽이 진다.
+   *   그러면 어둡게 덮을 이유가 없다 — 사용자 지적이 「훅 그림이 재미없다, 너무 어둡다」였고,
+   *   스크림이 사진의 밝기·색을 통째로 죽이고 있었다.
+   *   👉 손잡이가 둘일 때(스크림 vs 에지) **글자 쪽을 세게 하고 그림은 살린다** —
+   *     그림을 죽여 글자를 살리면 표지가 표지 일을 못 한다. */
+  /* 🔴 .30 → .46 (48% 지점) · 2026-09-04. 훅 인용이 생기면서 글자 덩이가 **한 줄 위로**
+   *   올라갔는데, 그 자리(사진 중간)는 스크림이 제일 옅은 구간이었다. 밝은 사진
+   *   (빈 교실)에서 흰 인용이 바탕에 묻혔다 — 어두운 사진에서만 확인하면 못 잡는다. */
+  /* ── 훅 인용 줄 (2026-09-04 · 사용자 확정) ──────────────────────────────
+   * 🔴 왜 있나: **릴스와 카드뉴스가 한 브랜드로 안 보였다.** 릴스는 여섯 칸이 전부
+   *   인용으로 열고(「옆집 애는 벌써 한다던데?」·「유치원 가기 싫어!」) 그 문형이 우리
+   *   계정을 알아보게 하는 자산인데, 카드뉴스는 선언으로만 열어 그 자산을 안 썼다.
+   *   사진도 배치도 본제목도 안 건드리고 **제목 위에 인용 한 줄**만 얹어 잇는다.
+   * 🔴 작고 코랄이다 — 큰 건 제목이어야 한다. 인용은 «누가 한 말인지»를 세우는
+   *   자리지 주장하는 자리가 아니다. */
+  /* 🔴 릴스 훅과 **같은 결**로 (2026-09-05 사용자 지적 「릴스랑 같이 피드에 올라가는데
+   *   제목이 너무 다른 브랜드처럼 보인다」). 릴스 훅의 골격은 «앞줄 작게 + 뒷줄 크게»에
+   *   **display 서체(Jua)**다(`brand/reel-frame.css` 의 `.ttl .lead` / `.ttl .main`).
+   *   우리 표지는 두 층 구조는 이미 같았고 **서체만 본문체**였다 — 그게 제일 큰 브랜드
+   *   단서라, 제목 층만 같은 서체로 맞춘다. 크기 비율(38:94 ≈ 릴스의 5.5:11.05cqw)도
+   *   같은 결이다. 본문·부제는 그대로 본문체다 — 읽는 글은 읽는 서체로 둔다. */
+  .slide.brief-cover .hookline { font-family: var(--font-display);
+                                 font-size: 40px; font-weight: 400; color: var(--accent);
+                                 line-height: 1.35; margin-bottom: 16px;
+                                 letter-spacing: -.5px; }
+  /* 🔴 릴스와 **같은 에지** (2026-09-05 사용자 지적 「폰트가 잘 안 보여 · 릴스에서
+   *   에지 둔 거 있잖아」). 릴스 자막·커버가 쓰는 손잡이를 그대로 가져온다:
+   *   `paint-order: stroke fill` — 스트로크를 글자 **뒤에** 깔아 획이 안 갉힌다.
+   *   그냥 text-shadow 만으로는 밝은 사진 위에서 흰 글자가 계속 묻힌다(실측: 빈 교실·
+   *   식탁 둘 다 그랬다). 색은 `reel-frame.css` 의 `--reel-cap-bg`(#17131F) 와 같은 값이다.
+   * 🔴 인용은 **더 크게, 더 세게** (같은 지적 「quote 는 더 강조되도록」) —
+   *   38 → 46px, 그림자도 한 겹 더. 릴스의 앞줄이 하는 일을 여기서도 해야 한다. */
+  .slide.brief-cover.photo .hookline { color: #fff; font-size: 46px; opacity: 1;
+      paint-order: stroke fill; -webkit-text-stroke: 7px #17131F;
+      text-shadow: 0 4px 20px rgba(23,19,31,.7), 0 2px 8px rgba(23,19,31,.55); }
+  .slide.brief-cover.photo .headline {
+      paint-order: stroke fill; -webkit-text-stroke: 11px #17131F;
+      text-shadow: 0 5px 26px rgba(23,19,31,.66), 0 2px 10px rgba(23,19,31,.5); }
+  .slide.brief-cover.photo .sub {
+      paint-order: stroke fill; -webkit-text-stroke: 5px #17131F;
+      text-shadow: 0 3px 16px rgba(23,19,31,.7), 0 1px 6px rgba(23,19,31,.55); }
+  .slide.brief-cover.photo .prun, .slide.brief-cover.photo .pfoot {
+      text-shadow: 0 2px 10px rgba(23,19,31,.75); }
   .slide.brief-cover.photo .pbody { position: absolute; left: 88px; right: 88px; bottom: 216px;
                                     z-index: 3; }
-  .slide.brief-cover.photo .headline { font-size: 94px; font-weight: 800; line-height: 1.46;
+  .slide.brief-cover.photo .headline { font-family: var(--font-display);
+                                       font-size: 94px; font-weight: 400; line-height: 1.4;
                                        letter-spacing: -1.8px; color: #fff;
                                        text-shadow: 0 2px 18px rgba(0,0,0,.34); }
   .slide.brief-cover.photo .sub { margin-top: 26px; font-size: 39px; line-height: 1.5;
@@ -1312,7 +1438,12 @@
    * 제일 중요한 낱말이 제일 안 보였다. 「할 일과 구별한다」와 「안 보이게 한다」는
    * 다른 일인데 한 번에 처리하려다 뒤엣것이 됐다. 구별은 **모양**(번호 없음·테두리)이
    * 하고, 크기는 읽히는 데 맞춘다. */
-  .slide.today .skipit .lb { display: inline-block; margin-right: 12px; padding: 3px 16px 5px;
+  /* 🔴 12 → 22px (2026-09-04 · 지면 심판 4차). 알약과 항목 사이가 좁아 **테두리를 건너
+   * 한 문장으로 읽혔다.** 라벨이 「안 해도 돼요」라는 **말**이라 뒤엣말과 이어 붙으면
+   * 뜻이 뒤집힌다 — 숫자 배지(①②)는 글자가 아니라서 안 섞이는데 이 줄만 섞였다.
+   * 간격은 거들 뿐이고, 진짜 방지는 **항목이 접속부사로 시작하지 않는 것**이다
+   * (docs/BRIEF.md §9-3). */
+  .slide.today .skipit .lb { display: inline-block; margin-right: 22px; padding: 3px 16px 5px;
                              border: 2px solid var(--rule-firm); border-radius: 999px;
                              font-size: 32px; font-weight: 700; color: var(--ink-700); }
   .slide.today .how .it { position: relative; padding-left: 54px; margin-top: 20px;
@@ -2011,6 +2142,7 @@ function slideHTML(s, i, total) {
       <div class="prun"><span>${fmt(s.runhead || "AI 시대, 아이를 위한 새로운 교육")}</span></div>
       ${notePins(s.notes)}
       <div class="pbody">
+        ${s.hookline ? `<div class="hookline">${fmt(s.hookline)}</div>` : ""}
         <div class="headline">${fmt(s.title)}</div>
         ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
       </div>
@@ -2025,6 +2157,7 @@ function slideHTML(s, i, total) {
     inner = `<div class="runhead"><span>${fmt(s.runhead || "AI 시대, 아이를 위한 새로운 교육")}</span>
                <span class="pg">${esc(s.pg || "")}</span></div>
       <div class="hbox">
+        ${s.hookline ? `<div class="hookline">${fmt(s.hookline)}</div>` : ""}
         <div class="headline">${fmt(s.title)}</div>
         ${s.sub ? `<div class="sub">${fmt(s.sub)}</div>` : ""}
       </div>
@@ -2035,6 +2168,49 @@ function slideHTML(s, i, total) {
         <span class="mark">Little Tale</span>
       </div>
       ${s.guide !== false ? `<div class="brief-guide"><img src="/assets/character/brief/${esc(s.guide || "milli-point-cut.png")}" alt=""></div>` : ""}`;
+  } else if (s.type === "editor") {
+    /* ── 작가의 생각 (2026-09-05 · ADR-0300) ────────────────────────────
+     * 🔴 왜 있나: 사용자 지적 — 「부모들은 «AI가 중요하다»는 알지만 **AI 를 모른다.**
+     *   앞으로 어떻게 바뀌는지가 없다. 그리고 내 인사이트를 넣고 싶다.」
+     *   근거 장은 «밖에서 이런 일이 있었다»만 말한다. 그 사실이 **우리 아이 삶에서
+     *   무슨 뜻인지**는 근거가 대신 말해 주지 않는다 — 그 자리를 화자가 진다.
+     * 🔴 근거 장과 **생김새가 달라야** 한다. 같아 보이면 독자가 «이것도 조사 결과»로
+     *   읽고, 그건 우리가 안 한 말을 한 게 된다(심판 ④가 잡는 그 병이다). */
+    const lines = (s.lead || []).map(t => `<div class="ln">${fmt(t)}</div>`).join("");
+    inner = `<div class="runhead"><span>${fmt(s.runhead || "Little Tale · AI 시대 교육")}</span>
+               <span class="pg">${esc(s.pg || "")}</span></div>
+      <div class="body">
+        ${s.sign ? `<div class="edwho">${fmt(s.sign)}</div>` : ""}
+        ${s.title ? `<div class="title">${fmt(s.title)}</div>` : ""}
+        <div class="edlines">${lines}</div>
+      </div>`;
+  } else if (s.type === "saying") {
+    /* ── 인용 전면 (2026-09-04 · ADR-0300) ──────────────────────────────
+     * 🔴 왜 있나: 사용자가 「샘 올트먼 얼굴을 한 페이지 꽉 차게」를 원했다. 그런데
+     *   실존 인물의 얼굴은 **못 쓴다** — 생성하면 초상, 가져오면 언론사 저작물이고
+     *   `brand/assets/evidence/README.md` 가 「인용은 **글**로 하고 화면은 안 쓴다」고
+     *   이미 못 박아 뒀다. 그래서 얼굴이 하던 일(한 장을 꽉 채우는 시각 무게 ·
+     *   「이 사람이 한 말이다」)을 **글자와 이름표**로 낸다.
+     * 🔴 이 장은 근거 장(`paper`)과 다르다: 인용 **하나**만 있고 리드·각주가 없다.
+     *   말을 크게 놓는 것이 이 장의 전부다. */
+    /* 🔴 사진 판 — 얼굴이 한 장을 채우고 말이 그 위에 선다 (2026-09-04 사용자 확정).
+     *   실존 인물 사진은 **라이선스가 붙은 것만** 쓴다. 「출처만 밝히면 된다」가 실제로
+     *   성립하는 건 CC 계열뿐이라, 아무 사진이나 긁는 대신 그런 사진을 찾는다.
+     *   `photo.credit` 은 **선택이 아니라 라이선스의 조건**이라 화면에 반드시 찍는다. */
+    if (s.photo) cls += " photo";
+    inner = `${s.photo ? `<div class="art"><img src="${esc(s.photo.img)}" alt=""></div>
+        <div class="scrim"></div>` : ""}
+      <div class="runhead"><span>${fmt(s.runhead || "Little Tale · AI 시대 교육")}</span>
+               <span class="pg">${esc(s.pg || "")}</span></div>
+      <div class="body">
+        ${s.who ? `<div class="who">${fmt(s.who)}</div>` : ""}
+        <div class="saying">${fmt(s.line)}</div>
+        <div class="sayfoot">
+          ${s.name ? `<span class="nm">${fmt(s.name)}</span>` : ""}
+          ${s.src ? `<span class="sc">${fmt(s.src)}</span>` : ""}
+        </div>
+      </div>
+      ${s.photo && s.photo.credit ? `<div class="credit">${fmt(s.photo.credit)}</div>` : ""}`;
   } else if (s.type === "brief-cta") {
     inner = `<div class="runhead"><span>${fmt(s.runhead || "Little Tale · AI 시대 교육")}</span>
                <span class="pg">${esc(s.pg || "")}</span></div>

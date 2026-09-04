@@ -10,6 +10,14 @@
       "checked": "2026-09-03",
       "expires": "2027-09-03"
     },
+    "F-0007": {
+      "tier": "1",
+      "verify": "본문",
+      "claim": "**OpenAI 를 만든 사람이 «AI 시대에 값이 오를 것»으로 꼽은 것은 기술이 아니라 태도였다.** 🔴 원문은 **두 단**으로 적혀 있다 — «아주 값질 것»(extremely valuable)은 스스로 정하고(agency)·밀고 나가는 힘(willfulness·determination)이고, «길러 두면 도움»(helpful skills to cultivate)이 되튀는 힘(resilience)·바뀌는 데 맞추는 힘(adaptability)이다. 둘을 같은 높이로 옮기면 왜곡이다. 원문: *\"Agency, willfulness, and determination will likely be extremely valuable. Correctly deciding what to do and figuring out how to navigate an ever-changing world will have huge value; resilience and adaptability will be helpful skills to cultivate.\"*",
+      "src": "Sam Altman 「Three Observations」 — [본인 블로그](https://blog.samaltman.com/three-observations) · ✅ **본문 직접 확인** (`verify-quote.py`)",
+      "checked": "2026-09-04",
+      "expires": "2027-09-04"
+    },
     "F-0002": {
       "tier": "1",
       "verify": "본문",
@@ -22,7 +30,7 @@
       "tier": "1",
       "verify": "본문",
       "claim": "**AI 를 더 믿는 사람일수록 비판적 사고를 덜 했고, 자기 자신을 더 믿는 사람일수록 더 했다** — 지식노동자 **319명**을 조사하고 실제 사용 사례 **936건**을 받았다. 원문 보고: *\"higher confidence in GenAI is associated with less critical thinking, while higher self-confidence is associated with more critical thinking\"* · 또 *\"GenAI shifts the nature of critical thinking toward information verification, response integration, and task stewardship\"*",
-      "src": "Lee H-P, Sarkar A, Tankelevitch L, Drosos I, Rintel S, Banks R, Wilson N. 「The Impact of Generative AI on Critical Thinking…」 [*CHI '25*, ACM, 2025](https://doi.org/10.1145/3706598.3713778) · Microsoft Research + Carnegie Mellon · ✅ **PDF 본문 직접 확인**",
+      "src": "Lee H-P, Sarkar A, Tankelevitch L, Drosos I, Rintel S, Banks R, Wilson N. 「The Impact of Generative AI on Critical Thinking…」 [*CHI '25*, ACM, 2025](https://www.microsoft.com/en-us/research/wp-content/uploads/2025/01/lee_2025_ai_critical_thinking_survey.pdf) · Microsoft Research + Carnegie Mellon · ✅ **PDF 본문 직접 확인**",
       "checked": "2026-09-03",
       "expires": "— (동료검토 연구)"
     },

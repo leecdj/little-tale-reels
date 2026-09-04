@@ -61,7 +61,17 @@ FIELDS = {
     #    · badge(「근거 3편」)는 우리가 센 수라 원고가 아니다
     #    · quote·limit 는 근거 장의 인용·한계다. 심판 ④(근거가 주장을 지탱하나)가
     #      한계 문장을 못 읽으면 «과장인가»를 판정할 수 없어서 같이 뽑는다
-    "brief-cover": ["title", "sub"],
+    # 🔴 `hookline`(훅 인용)도 독자가 **제일 먼저 읽는 줄**이다 — 산문에서 빼면
+    #   심판이 편의 첫인상을 못 본다(K88 계열).
+    "brief-cover": ["hookline", "title", "sub"],
+    # 인용 전면 — 화자(who·name)까지 산문에 든다. «누가 한 말인가»가 이 장의 절반이다
+    "saying":      ["who", "line", "name", "src"],
+    # 작가의 생각 — 화자가 지는 말이라 산문에 든다. 심판이 «근거인 척하나»를 봐야 한다
+    # 🔴 `editor` 는 **꼬리표와 서명까지** 산문에 든다 (2026-09-05). title·lead 만
+    #   뽑았더니 심판이 「이 장이 OECD 가 한 말처럼 읽힌다」고 반려했다 — 앞 두 장이
+    #   출처 줄로 끝나는 리듬이라, 화자가 바뀐 표시가 없으면 **근거의 연장으로 읽힌다.**
+    #   화면은 꼬리표·코랄 기둥·서명 셋으로 가르는데 산문엔 그게 하나도 안 갔다(K88 계열).
+    "editor":      ["title", "lead", "sign"],
     "alarm":       ["kicker", "title", "lead"],
     "bridge":      ["kicker", "title", "lead"],
     # 🔴 `skip`(«안 해도 되는 것»)도 산문이다 — 심판 ③(안도 착지)이 「마지막이 뺄
@@ -254,7 +264,15 @@ def extract(slides):
             got = field_lines(s.get(key, ""), cols)
             if key == "skip":
                 got = [f"안 해도 돼요: {t}" for t in got]
+            # 🔴 라벨은 지어내지 않고 **화면이 쓰는 말**을 그대로 쓴다
+            #    (cardnews.html 의 `.edtag` / `.edsign`).
+            if key == "sign" and t == "editor":
+                got = [f"— {x}" for x in got]
             lines += got
+        # 🔴 «누가 하는 말인가»는 문단 **맨 앞**에 서야 한다. 뒤에 붙이면 부모가 이미
+        #    근거로 읽은 뒤다 — 화면이 꼬리표를 제일 위에 두는 것과 같은 이유다.
+        if t == "editor" and lines:
+            lines.insert(0, "작가의 생각")
         if not lines:
             raise ValueError(
                 f"{n}장: «{t}» 장인데 뽑힌 원고가 없어요 — "

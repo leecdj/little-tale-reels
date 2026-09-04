@@ -53,6 +53,46 @@ from datetime import date
 #    그래서 이름은 남기되 **값은 표에서 끌어와** 진실을 한 곳으로 묶는다.
 _KO = _locale.load("ko")
 
+
+# ── S92 가 쓰는 것 ── 상대역 표정 override 판정 (2026-09-05 · ADR-0306) ──────────
+def _load_acting_direction():
+    """`scripts/acting-direction.py` 를 모듈로 연다 — 이름에 하이픈이 있어 import 가 안 된다.
+
+    🔴 **파생 표정을 여기서 다시 계산하지 않는다.** 맵을 읽는 자는 하나여야 한다
+       (CLAUDE.md §5 · 같은 수가 두 곳에 있으면 갈린다). `scene-prompt.py` ·
+       `plan-clips.py` · `make-actscript.py` 가 쓰는 것과 **같은 문**이다.
+    """
+    import importlib.util
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "acting-direction.py")
+    try:
+        s = importlib.util.spec_from_file_location("_acting_direction_s92", p)
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        return m
+    except Exception:
+        # 🔴 못 열면 **판정하지 않는다.** 검사기가 자기 부품을 못 찾은 것을 «대본이
+        #    옳다»로도 «틀렸다»로도 읽으면 안 된다 — 다른 게이트가 그걸 본다.
+        return None
+
+
+# 🔴 **«웃지 않는다»를 웃음으로 읽지 않는다.** 맵의 상대역 지시에는 부정형이 흔하다
+#    (「🔴 웃지 않는다 — 방금 처음 들은 얼굴이다」). 낱말만 찾으면 그 줄이 통째로
+#    «웃는다»가 되어 규칙이 정반대로 돈다 — 실패가 아니라 뒤집힌 판정이라 더 나쁘다.
+_SMILE_RE = re.compile(r"웃|미소|함박|입꼬리[^.·]{0,10}올라")
+_NOT_NEAR = ("않", "아니", "말", "없")
+
+
+def _positive_smile(t):
+    """텍스트가 «웃는다»고 말하면 그 대목을 돌려준다 — 아니면 None."""
+    t = str(t or "")
+    for m in _SMILE_RE.finditer(t):
+        tail = t[m.end():m.end() + 12]
+        if any(w in tail for w in _NOT_NEAR):
+            continue
+        return t[max(0, m.start() - 8):m.end() + 12].strip()
+    return None
+
+
 # ── 릴스 문법 v2 상수 (REEL-GRAMMAR.md) ────────────────────────────────
 # 🔴 자막 1종 — §5. `brand/reel-frame.css` 의 `.cap` 과 계약 관계다.
 #    CAP_MAX 는 실측이다: 공백 없이 19자·공백 포함 21자가 한 줄 한계였고 한 글자 아래로 잡았다.
@@ -791,8 +831,17 @@ def is_action(text):
 #    재고 3편(친구가안놀아준대·아직글을못읽어요·이미읽고있어요4)의 `meta.waive.S61` 이
 #    아직 그 번호를 부르므로 남긴다. 지금 S61 은 «인용이 하나는 있어야 한다»(🔺)라
 #    면제 대상이 아니다 — 여기 남은 건 **재고 호환**이지 살아 있는 면제가 아니다.
-WAIVABLE = ("S5", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S61", "S64", "S69",
-            "S78", "S89")
+# 🔴 `S9`·`S21` 을 더한다 (2026-09-05 · ADR-0309 · 사용자 「내 스타일대로 하도록해」).
+#    ADR-0168 이 세운 기준 그대로다 — «실측이 아니라 작법인가»에 둘 다 «작법»으로 답한다.
+#    S9(자막 화자는 관객을 가르치지 않는다 · §5)는 화면에서 깨지는 자리가 아니라 **화자 규약**이고,
+#    S21(아이 생각이 부모 예상과 어긋나는 컷)은 **구성 작법**이다. 폭·길이·픽셀이 아니다.
+#    실측 사례: 사용자가 직접 쓴 대본 두 편(2026-09-05)이 여기 걸렸다 —
+#      · 착지 「부모로서의 나를 평가하지 마세요」 → S9. 그런데 이 컷은 `rcard` 라 화자가
+#        밀리가 아니라 **이야기 선생님**이다(ADR-0180). 규칙이 서 있던 전제가 그 컷엔 없다.
+#      · 부모 독백으로 짠 편에 reveal 컷이 없다 → S21. 그건 구성 선택이지 결함이 아닐 수 있다.
+#    🔴 면제는 공짜가 아니다 — 10자 이상 이유를 적어야 하고 검사가 그 이유를 화면에 같이 찍는다.
+WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S61",
+            "S64", "S69", "S78", "S89")
 
 
 def waived(meta, rule):
@@ -2899,6 +2948,63 @@ def check(folder, lang=None):
                 err.append(f"S30 컷{c.get('n')}.{key} 가 motion 과 같다 — 「몸이 무엇을 하나」와 "
                            f"「표정이 무엇을 하나」는 다른 줄이다. 같게 쓸 거면 {key} 를 빼라")
 
+    # ── S92. 상대역 표정 override 는 «웃는 부모»로 파생을 덮지 않는다 ── (2026-09-05 · ADR-0306)
+    #
+    # 🔴 무엇을 봤나 (사용자 「엄마 표정이 그냥 웃고만 있어서 몰입이 안 돼. 스토리에 엄마
+    #    표정도 아이 표정만큼 항상 상황을 반영해야 하는데」 · 2026-09-02-옆에서지켜볼때).
+    #
+    #    ADR-0035 가 세운 기제는 전부 살아 있었다 — `acting-map.json` 의 `face.other`
+    #    (「대극: 한 박자 늦게 · 반대편에서」) · `scene-prompt.py` 하드 실패 ·
+    #    `clip-prompt.py` 의 「NO face gains a smile that is not written above」.
+    #    **그런데 대본이 그걸 덮었다.** `cuts[].face` 는 덮어쓰기 자리인데(S30), 이 편은
+    #    상대역 자리에 웃음을 적어 넣었다:
+    #
+    #      컷0  맵의 shift 「하던 일에 있던 눈이 상대에게 오고 눈썹이 위로 올라간다」
+    #           ↔ override 「입꼬리가 부드럽게 올라가 옅게 웃고, 눈은 자석 글자를 내려다보며」
+    #      컷4  맵의 shift 「굳어 있던 얼굴이 풀리고 하려던 말이 입에서 멈춘다」
+    #           ↔ override 「입꼬리가 부드럽게 올라가 있고 눈썹은 수평이다」
+    #
+    #    ADR-0035 가 막으려던 바로 그 «흐뭇하게 웃는 부모»를, 이번엔 **대본이 스스로**
+    #    적어 넣었다. S30 은 «배우 이름이 맞나 · motion 과 같지 않나»만 보므로 통과였다.
+    #
+    # 🔴 **맵이 웃으라고 하면 웃어도 된다.** 금지하는 건 «파생은 안 웃는데 override 만
+    #    웃는» 자리다 — 그때 화면에서 사라지는 것이 정확히 «대극»이고, 대극이 사라지면
+    #    두 얼굴이 한 덩어리가 되어 연기가 죽는다(맵의 `_face_other_why` 가 적어 둔 그것).
+    # 🔴 **감정의 주인은 안 본다.** 아이가 웃는 건 장면이 시키는 일이다.
+    _face_ovr = [c for c in cuts if isinstance(c.get("face"), dict)]
+    if _face_ovr:
+        _ad = _load_acting_direction()
+        if _ad is not None:
+            try:
+                _vmap = _ad.load_map_for(d)
+            except Exception:
+                _vmap = None
+            _subj = _ad.subject(d)
+            for c in _face_ovr:
+                try:
+                    _oth = _ad.face_other(_vmap, d, c) if _vmap else None
+                except Exception:
+                    _oth = None
+                # 규칙을 못 찾으면 판정하지 않는다 — 「파생이 없다」는 다른 축의 문제고
+                # `acting-direction.py --face` 가 이미 큰 소리로 죽는다
+                if not _oth:
+                    continue
+                _derived_smiles = any(_positive_smile(t) for t in _oth if t)
+                if _derived_smiles:
+                    continue
+                for who, t in (c.get("face") or {}).items():
+                    if who == _subj:
+                        continue
+                    hit = _positive_smile(str(t or ""))
+                    if hit:
+                        err.append(
+                            f"S92 컷{c.get('n')}.face[{who}] 가 웃는다 — «{hit}». 이 컷의 "
+                            f"파생 상대역 표정({' / '.join(x for x in _oth if x)[:60]}…)에는 "
+                            f"웃음이 없다. 상대역은 «대극»이다(한 박자 늦게 · 반대편에서 · "
+                            f"ADR-0035). 웃음을 지우고 그 순간 상대가 무엇을 하는지 쓰거나, "
+                            f"정말 웃는 장면이면 `brand/acting-map.json` 의 그 규칙 "
+                            f"`face.other` 를 고쳐라 — 한 편만 예외로 두지 않는다")
+
     # ── S51. SCENE 에 표정을 쓰지 않는다 ── 2026-08-19 신설 (A/B 실측으로 발견).
     #
     # 🔴 무엇을 봤나: 같은 컷을 프롬프트만 갈아 두 장 구웠다(미워 cut4). SCENE 에
@@ -3229,6 +3335,25 @@ def check(folder, lang=None):
                            f"고리를 열었으면 마지막 컷이 닫아야 한다(S34 가 약속어에 갚는 컷을 "
                            f"요구하는 것과 같은 짝이다). 착지 자막에 «안 …해도 돼요 / 아니에요» "
                            f"꼴의 해소를 넣어라")
+        # 🔴 **호명형 제목**도 약속을 «낱말»이 아니라 **꼴**로 건다 (2026-09-05 신설 · ADR-0309).
+        #    사용자 확정 제목 「아이에게 소리 지른 뒤 // 자책부터 하는 부모님께」·
+        #    「다른 아이들은 벌써... // 우리 아이가 늦어 보일 때」가 S64 에 반려됐다.
+        #    이 규칙이 잡으려던 건 「현관에서 안 떨어지는 아이」 같은 **상황 라벨**인데,
+        #    호명은 라벨이 아니다 — 약속을 거는 대신 **부를 사람을 부른다.** 우리 포지셔닝
+        #    (POSITIONING §8-2 «우리가 떠올라야 하는 순간»)이 바로 그 경로이고, 실측 1위 편도
+        #    같은 자리에서 왔다. 검출기에 그 꼴이 없었을 뿐이다.
+        #    🔴 **공짜로 열어주지 않는다.** 묻는 제목이 «본문이 답해야» 하듯, 부른 제목은
+        #    **그 사람의 장면이 서야** 한다 — 거울 컷(`mirror: true`)이 그 증거다. 없으면
+        #    「~하는 분들께」를 붙이는 것만으로 아무 제목이나 통과하는 뒷문이 된다.
+        _is_call = bool(re.search(r"(님께|분들께|분께|하는 분|이신 분|할 때|일 때|보일 때|"
+                                  r"난 뒤|린 뒤|한 뒤|은 뒤|드는 밤|하는 밤)\s*$",
+                                  title.split("//")[-1].replace("==", "").strip()))
+        if _t_new and title and _is_call and not _is_q:
+            if not any(c.get("mirror") for c in cuts):
+                err.append(f"S64 제목이 부르는데 **그 사람의 장면이 없다**: {title!r} — "
+                           f"「…부모님께」·「…할 때」로 불렀으면 본문에 그 순간을 그대로 비추는 "
+                           f"거울 컷이 있어야 한다(`cuts[].mirror: true`). 묻는 제목이 "
+                           f"«본문이 답해야» 하는 것과 같은 짝이다")
         elif fmt in ("F1", "F2", "SC") and not (_has_count or _has_promise):
             err.append(f"S64 제목이 **아무 약속도 안 건다**: {title!r} — 상황 라벨이라 "
                        f"3초 안에 볼 이유가 안 읽힌다. 개수({_COUNT_UNIT.replace('|', '·')}) 를 넣거나 "
@@ -3732,6 +3857,48 @@ def check(folder, lang=None):
                                    f"판정 기준은 하나다: 부모가 아이한테 말할 때 "
                                    f"이 말을 입 밖으로 내나? (사전: data/written-only-words.tsv)")
                         break
+
+    # ── S93. 장면 자막은 «한 줄 13자»로 끊는다 ── (2026-09-05 신설 · ADR-0309 · 사용자 원고)
+    #   사용자 지시: «내가 만든 대사가 훨씬 가독성 좋고 간결하고 무엇을 말하는지 글만 봐도 바로
+    #   이해되지 않니? … 앞으로 전 세션에서 항상 새로운 릴스 만들 때 내 스타일대로 하도록 해»
+    # 🔴 **실측에서 나온 문턱이다** (2026-09-05, 같은 두 편을 두 사람이 각각 쓴 것을 잰 값):
+    #      내가 쓴 장면 자막  — 10줄 · 평균 16.7자 · 14자 초과 **9줄**
+    #      사용자가 쓴 자막    — 16줄 · 평균 10.4자 · 최장 **13자**
+    #    차이는 낱말이 아니라 **줄 나눔**이었다. 나는 한 문장을 한 줄에 통째로 밀어 넣었고
+    #    (「재우고 나와도 그 5분만 생각나요」 16자), 사용자는 같은 뜻을 두 줄로 쪼갰다
+    #    (「아이를 재우고 나니」9 / 「소리 지른 5분만 생각나요」13) — **앞 줄이 열고 뒷 줄이 닫는다.**
+    #    그래서 읽는 부담이 반이 되고, 컷마다 완결된 문장을 던질 때 생기는 «뚝뚝 끊김»이 사라진다.
+    # 🔴 문턱 13 은 **사용자 원고의 최댓값**이다 — 규칙이 사용자 원고를 반려하면 틀린 건 규칙이다
+    #    (ADR-0061·0168 이 세운 자리). 넉넉히 잡아 두면 규칙이 아무것도 안 막는다.
+    # 🔴 면제 둘: ⓐ**인용**(따옴표로 여는 줄)은 아이 말이라 쪼개면 말이 아니게 된다
+    #    ⓑ**payoff 컷**은 낙차를 한 덩어리로 던지는 자리다(사용자 원고도 거기서만 16자를 썼다).
+    # 🔴 `rcard` 는 안 본다 — 연구 구간은 S83 이 따로 «줄당 20자 내외»로 잰다.
+    # 🔴 소급 적용 안 한다 (S54·S59·S60·S74·S90 과 같은 장치).
+    if (_episode_date(folder) or date(2026, 9, 5)) >= date(2026, 9, 5):
+        _S93_MAX = 14
+        _payoff = meta.get("payoff")
+        for _c in cuts:
+            if _c.get("rcard"):
+                continue
+            if _payoff is not None and _c.get("n") == _payoff:
+                continue
+            for _l in (_c.get("vo") or []):
+                _t = str(_l).strip()
+                if _t[:1] in ('"', "'", "\u201c", "\u2018", "\u300c"):
+                    continue
+                if len(_t) > _S93_MAX:
+                    # 쪼갤 자리를 같이 낸다 — «고쳐라»만 하면 같은 자리에서 또 막힌다.
+                    _cut_at = None
+                    for _m in re.finditer(r"(?:고|서|니|는데|지만|면서|다가|라)\s", _t):
+                        _e = _m.end()
+                        if 4 <= _e <= len(_t) - 3:
+                            _cut_at = _e
+                    _hint = (f" 예: 「{_t[:_cut_at].strip()}」 / 「{_t[_cut_at:].strip()}」"
+                             if _cut_at else "")
+                    err.append(f"S93 컷{_c.get('n')} 자막 한 줄이 {len(_t)}자다 — 장면 자막은 "
+                               f"**한 줄 {_S93_MAX}자**로 끊고 한 문장을 두 줄로 나눈다"
+                               f"(앞 줄이 열고 뒷 줄이 닫는다).{_hint} "
+                               f"[사용자 원고 실측 최장 14자(페이오프 제외) · ADR-0309]")
 
     # ── S81. 연구 구간은 **3단**이다 ── (2026-09-03 신설 · ADR-0211) ─────────────
     # 🔴 사용자가 두 편의 연구 대사를 **통째로 다시 써서** 규격으로 내려줬다:
