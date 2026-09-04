@@ -803,6 +803,34 @@ else
   printf '%s\n' "$OUT" | sed 's/^ */   /'; bad "지우라고 한 것이 마스터에 남아 있다"
 fi
 
+step "③-7 머리에 «영상 없는 한 프레임»이 있나 (2026-09-04 신설 · ADR-0294)"
+# 🔴 왜 생겼나: 사용자가 Buffer 웹에서 영상을 직접 갈아 끼우면 **인스타에서 검은 화면**이
+#    떴다. 파일은 멀쩡했다 — 첫 프레임 밝기 73/255(커버), 인코딩·faststart 다 정상.
+#    갈린 자리는 **타임스탬프**였다: 컨테이너는 0 초부터인데 **영상 스트림만 0.033초
+#    (1프레임)에 시작**한다. 그 사이엔 그림이 없다.
+# 🔴 왜 아무도 안 터졌나: 소리는 0 초부터라 재생은 멀쩡하고, ffmpeg 도 `-ss 0` 에서
+#    프레임을 잘 뽑는다(elst 를 읽으니까). **t=0 을 정직하게 집는 쪽**만 빈손이 된다 —
+#    인스타 커버 추출 · Buffer 웹 업로드 미리보기. CLAUDE.md §9 의 그 자리다.
+# 🔴 실측(2026-09-04): 보관함 41편 중 `prepend-cover.sh` 를 거친 17편이 **전부** 0.033008,
+#    거치지 않은 옛 편들은 0.000000 이고 같은 증상이 없었다. 합성 직후
+#    (`.reel.pre-cover.mp4`)도 0.000000 이라 결함은 커버 붙이는 단계가 만든다.
+# 🔴 **반려(fail)다.** 재고 면제를 안 둔다 — 이건 «그 시절 규칙»이 아니라 결함이고,
+#    고치는 값이 remux 한 번(0원·10초)이다.
+if [ -f "$DIR/reel.mp4" ]; then
+  _VST="$(ffprobe -v error -select_streams v:0 -show_entries stream=start_time \
+          -of csv=p=0 "$DIR/reel.mp4" 2>/dev/null)"
+  if [ -z "$_VST" ]; then
+    bad "③-7 영상 시작 시각을 **못 쟀다** — ffprobe 가 값을 안 냈다. 못 쟀으면 못 쟀다고 센다"
+  elif awk -v v="$_VST" 'BEGIN{exit (v>0.001)?0:1}'; then
+    bad "③-7 영상 스트림이 ${_VST}초에 시작한다 — 머리에 **그림이 없는 구간**이 있다. \
+인스타 커버·Buffer 웹 미리보기가 거기서 검은 화면을 만든다. 고치는 법(0원): \
+ffmpeg -y -ignore_editlist 1 -i reel.mp4 -c copy -movflags +faststart 새.mp4 \
+→ 새 파일로 바꾼다 (prepend-cover.sh 는 2026-09-04 부터 이 단계를 자동으로 밟는다)"
+  else
+    ok "영상·소리가 둘 다 0 초에 시작한다 (머리 빈 칸 없음)"
+  fi
+fi
+
 step "③-5 캡션 · 착지 질문 (2026-08-31 신설 · ADR-0144)"
 # 🔴 왜 생겼나 — 2026-08-31 까지 이 게이트는 **인계 전 한 명령에 없었다**(실측:
 #    ship-check.sh 가 check-comment.py 를 부른 적이 0회). docs/CAPTION-COMMENT.md 에
