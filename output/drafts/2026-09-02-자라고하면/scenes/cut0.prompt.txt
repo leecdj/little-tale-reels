@@ -1,6 +1,4 @@
-🔴 SOFT FLAT ILLUSTRATION — flat colour shapes, but gentle, never harsh.
-STYLE LOCK (identical in every cut of every episode): modern soft flat cartoon. **NO dark contour lines** — if an edge needs separating, use a slightly darker tone of the same colour, never black, never a heavy stroke. Rounded, chunky, friendly geometry. Exactly TWO values per surface: the base colour plus one soft cel-shadow a step darker, with soft (not razor-sharp) shadow edges. Warm pastel palette, a hint of warm ambient light, very subtle grain. Never sticker-like hard vector edges, never 3D-rendered, never painterly brush texture. COLOUR LOCK: Milli's curly bob is AUBURN #C15E39 (red-brown, burnt sienna) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830.
-🔴 The attached character sheets are FLAT CARTOON drawings WITH dark outlines. Take ONLY the IDENTITY from them — face shape, hair colour and cut, garment colours. Do NOT copy their outlines: redraw every one of them in the soft no-outline flat style above.
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A1543D (red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
 🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
 🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. Outdoors, foliage or textured sky continues to the very top edge; indoors, the wall or ceiling continues. A flat empty strip reads as a broken render, not as air.
 
@@ -15,7 +13,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   out with the top sliced off. Leave it as bare background.
 · Because of that strip, the top of her hair starts at its lower edge — about the 28.2%
   height line — and never above it.
-· 🔴 Her LEGS and FEET are fully drawn and clearly separated from whatever surrounds them.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
   If anything covers her lap or legs, draw it following their shape so a viewer still reads
   two legs — never let the legs dissolve into a shapeless drape.
 · Her chin ends above the 55% height line.
@@ -44,8 +42,8 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   the same place, and hair with the same curl size, the same length and the same volume.
   Clothes, room, lighting, expression and head angle may all change — the FACE may not.
   A viewer must recognise the same child in every cut of the episode.
-· 🔴 COSTUME — Milli's clothes come from the SCENE line and the CONTINUITY line, and from nowhere else. 🔴 There is NO rain in this cut, so she wears NO yellow raincoat and NO red rain boots: if the scene says pyjamas she is in pyjamas, and if it says bare feet then no boots, no shoes and no socks are drawn on her. Her hair and her face are the signature — the coat is not.
-· 🔴 MILLI IS THE ONLY PERSON IN THIS PICTURE. No adult, no second child, no hand, arm, shoulder, knee or lap belonging to anyone else — not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
+· 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
+· 🔴 THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE. No adult: no hand, arm, shoulder, knee or lap belonging to a grown-up, not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
 
 STORYLINE — this is ONE continuous film; this shot is scene 1 of 3.
 · The episode in one line: 아이가 붙잡은 건 엄마가 아니라 자기가 빠진 밤이다
@@ -54,7 +52,7 @@ STORYLINE — this is ONE continuous film; this shot is scene 1 of 3.
 🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
 
 SCENE: 밤 아이 방. 협탁 위 노란 스탠드만 켜져 있다. 🔴 **문은 화면 왼쪽**에 반쯤 열려 있고 그 틈으로 복도의 흰빛이 바닥에 가는 선으로 들어온다. 밀리는 침대에 누워 있다가 상체를 살짝 일으켜 **화면 왼쪽의 그 문을 본다** — 🔴 밀리의 시선과 문이 화면에서 **같은 쪽**에 있어야 한다. 협탁과 스탠드는 화면 오른쪽이다. 🔴 밀리의 머리는 **짧고 붉은 적갈색 곱슬**이다 — 스탠드 불빛을 받아도 금발·연갈색으로 보이면 안 되고, 곱슬이 귀를 넘지 않는다. 🔴 밀리 얼굴이 화면 세로 25~50% 안에 오도록 크게 잡는다. 🔴 화면에 밀리 말고 **아무도 없다**. 🔴 **그림이 화면 끝까지 꽉 찬다(full bleed)** — 가장자리에 액자·테두리·둥근 모서리 카드·그림자 여백을 그리지 않는다.
-🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리: 짧은 빨간 뽀글머리(귀를 안 넘는다), 하늘색 반팔 잠옷 상하의, 맨발. 🔴 이 편은 밤 침실 하나뿐이라 노란 우비·빨간 장화는 **어느 컷에도 없다**(비가 안 온다). 🔴 노란 가디건·민트 원피스는 낮 외출복이라 이 편엔 없다. 방: 밀리 방 하나다 — 벽에 붙은 색종이 몇 장, 침대 옆 낮은 나무 협탁, 협탁 위 노란 스탠드 하나. 물컵: 손잡이 없는 하늘색 컵 **하나**이고 편 내내 같은 컵이다. 🔴 만화식 속도선·효과선·땀방울·별표를 그리지 않는다. 🔴 시계·숫자·글자를 화면에 그리지 않는다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리: 짧은 빨간 뽀글머리(귀를 안 넘는다), 노란 우비·빨간 장화·맨다리. 🔴 우비는 날씨가 아니라 **서명**이라 밤 침실에서도 그대로다(ADR-0273). 🔴 노란 가디건·민트 원피스는 낮 외출복이라 이 편엔 없다. 방: 밀리 방 하나다 — 벽에 붙은 색종이 몇 장, 침대 옆 낮은 나무 협탁, 협탁 위 노란 스탠드 하나. 물컵: 손잡이 없는 하늘색 컵 **하나**이고 편 내내 같은 컵이다. 🔴 만화식 속도선·효과선·땀방울·별표를 그리지 않는다. 🔴 시계·숫자·글자를 화면에 그리지 않는다.
 LIGHT SOURCE (same in every cut — never move it): 이 편은 한 방에서 하룻밤 동안 일어난다. 광원은 협탁 위 노란 스탠드 **하나뿐**이고, 그 빛이 침대 머리맡만 따뜻하게 물들이며 방 구석은 어둠에 잠긴다. 창밖은 짙은 남색이다. 🔴 컷이 진행돼도 방이 밝아지지 않는다 — 문이 열려 있는 컷(0·1·2)에서만 복도의 흰빛이 바닥에 **가는 선**으로 들어오고, 문이 닫힌 컷(4·5·6)에서는 그 선이 없다. 마지막 컷(10)에서 문이 다시 열려 흰 선이 돌아온다.
 DEPTH — build the frame in three layers so it does not read flat:
 · FOREGROUND: something of THIS room closest to us, cropped by the frame edge and drawn slightly softer and darker. 🔴 Choose it from the furniture the SCENE and CONTINUITY lines actually name for this place — never invent a fixture that this room would not have. It must not cover any face, and it must stay out of the bottom 30% of the frame.
@@ -71,6 +69,4 @@ Each expression must read clearly at this size — eyebrows and mouth line first
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
-· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing clothes that fit THIS scene — ordinary everyday clothes in the soft pastel palette, whatever the SCENE line implies for the place and weather. 🔴 NO raincoat and NO rain boots unless the scene actually has rain. Her hair, face and drawing style are the signature — the clothing is not.
-
---- 참조: brand/assets/character/3d/milli.png,~/dev/little-tale-marketing/.claude/worktrees/agitated-khorana-63717d/brand/assets/style-anchors/flat.png,output/drafts/2026-09-02-자라고하면/scenes/.anchor.png · 비율: 9:16 · 배경: scene
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
