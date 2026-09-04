@@ -777,7 +777,7 @@
                   * 활자 기둥이 74/88/100 세 갈래였고, space-between 은 남는 세로를
                   * 덩이 사이에 «균등 분배»해 같은 카드 안에서 문단 간격이 41px 과
                   * 177px 로 4배 갈렸다 — 간격이 뜻이 아니라 잔여량을 말했다. */
-                 padding: 88px; justify-content: center; }
+                 padding: 190px 88px 76px; justify-content: center; }
   .slide.paper .runhead { position: absolute; top: 88px; left: 88px; right: 88px; }
   .slide.paper .head, .slide.paper .leads { flex: 0 0 auto; }
 
@@ -1271,7 +1271,11 @@
   .slide.paper .ev { margin-top: var(--s3); }
   .slide.paper .ev__art { border: 2px solid var(--rule-firm); border-radius: 6px;
                           background: #fff; padding: 20px 22px; overflow: hidden; }
-  .slide.paper .ev__art img { display: block; width: 100%; height: auto; }
+  /* 🔴 상한이 없어 3장 내용이 카드 높이를 넘었다 — 넘치면 가운데 정렬이 위로
+   * 밀어올려 헤더를 덮는다. 원문 실물은 «읽는» 것이 아니라 «있다»는 증거라
+   * 줄여도 제 몫을 한다. */
+  .slide.paper .ev__art img { display: block; width: 100%; height: auto;
+                              max-height: 430px; object-fit: contain; }
   .slide.paper .ev { margin-right: 100px; }   /* 화살표가 상자 모서리를 파고들었다 */
   .slide.paper .ev figcaption { margin-top: 12px; font-size: 30px; line-height: 1.5;
                                 color: var(--ink-500); }
