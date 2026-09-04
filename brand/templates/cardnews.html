@@ -1104,7 +1104,15 @@
    * 덩어리가 짧아져 실제로는 너무 올라갔다. 다만 순수 가운데로 두면 저장 안내가
    * 밀리(오른쪽 아래 · 높이 340px, y≈860~1200)와 같은 띠에 들어간다 — 사용자가
    * 「밀리와 겹치지 않는 선에서」라 했다. 바닥 240px 를 비워 그 위에서 가운데 선다. */
-  .slide.brief-cta .body { padding-bottom: 240px; }
+  /* 🔴 가운데 정렬에서는 «안쪽 여백»을 키워도 절반만 내려간다 — 버튼이 내려간 만큼
+   * 제목이 올라간다(2026-09-04 실측: +80px 를 줬는데 버튼은 40px 만 갔다).
+   * 제목 자리를 고정해야 버튼만 내려간다 → flex-start + 고정 padding-top. */
+  .slide.brief-cta .body { justify-content: flex-start;
+                           padding-top: 160px; padding-bottom: 0; }
+  /* 🔴 버튼부터 저장 안내까지를 «한 덩어리»로 더 내린다 (2026-09-04 사용자 지시).
+   * `.row`(버튼)의 위 여백만 키우면 제목과의 사이가 벌어지면서 둘 다 따라 내려간다 —
+   * 저장 안내는 `.row` 다음이라 자연히 같이 간다. 밀리와는 여전히 240px 로 갈린다. */
+  .slide.brief-cta .row { margin-top: 255px; }   /* 제목 아래 ≈1cm 더 (사용자 지시) */
 
   /* 🔴 space-between → flex-start (2026-09-04 재수정). 3덩이(머리·제목·바닥)를
    * 고르게 배분하니 제목이 캔버스 중간 어딘가로 밀려나 메모·안내자가 전부
@@ -1144,10 +1152,10 @@
                 rgba(28,20,15,.30) 52%, rgba(28,20,15,.80) 82%, rgba(28,20,15,.92) 100%); }
   .slide.brief-cover.photo .pbody { position: absolute; left: 88px; right: 88px; bottom: 216px;
                                     z-index: 3; }
-  .slide.brief-cover.photo .headline { font-size: 84px; font-weight: 800; line-height: 1.46;
+  .slide.brief-cover.photo .headline { font-size: 94px; font-weight: 800; line-height: 1.46;
                                        letter-spacing: -1.8px; color: #fff;
                                        text-shadow: 0 2px 18px rgba(0,0,0,.34); }
-  .slide.brief-cover.photo .sub { margin-top: 26px; font-size: 34px; line-height: 1.5;
+  .slide.brief-cover.photo .sub { margin-top: 26px; font-size: 39px; line-height: 1.5;
                                   color: rgba(255,255,255,.90); max-width: 860px;
                                   text-shadow: 0 2px 12px rgba(0,0,0,.40); }
   .slide.brief-cover.photo mark.hl { background: var(--accent); color: #fff;

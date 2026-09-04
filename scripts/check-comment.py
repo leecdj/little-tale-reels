@@ -744,7 +744,8 @@ def check_caption(text: str, kind: str, name: str = "",
     #    🔴 되돌리는 조건도 적어 둔다: **사용자가 손으로 쓴 v4 편을 이 줄이 반려하면
     #    틀린 건 게이트다**(ADR-0061 · `user-rewrite-is-the-spec`). 그때는 상한을 warn 으로
     #    내리는 게 아니라 **골격을 사용자 원고에 맞춘다** — 그게 이 파일의 이력 전체다.
-    if _tags_in_caption(name) and BRIEF:
+    if _tags_in_caption(name):
+      if BRIEF:
         # ── A12 · 브리프 캡션 = 요약 블록 (ADR-0280) ──────────────────────
         # 카드뉴스를 «줄여 읽는» 자리다. 지키는 것은 셋이다:
         #   ① 덩어리 2~5 — 하나면 요약이 아니고, 여섯이면 «더 보기»가 다 먹는다
@@ -765,7 +766,7 @@ def check_caption(text: str, kind: str, name: str = "",
             err.append("A12 브리프 캡션 마지막 덩어리가 독자에게 말하지 않는다 "
                        "— 요약만 쌓고 끝나면 «남의 뉴스»가 된다. 오늘 저녁에 "
                        "할 수 있는 한 마디로 닫는다 (ADR-0280)")
-    elif _tags_in_caption(name):
+      else:
         if _v4(name):
             if len(paras) > 1:
                 err.append(
@@ -792,32 +793,32 @@ def check_caption(text: str, kind: str, name: str = "",
             err.append(f"A2 묻는 물음표가 {n_ask}개 — {cap_ask}개다. "
                        f"묻는 게 여러 개면 어디에 답할지 몰라서 아무도 답을 안 단다")
 
-        # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
-        if len(parts) < 2:
-            err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
-                       "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
-        elif LC.IDENTITY not in tail:
-            err.append(LC.IDENTITY_NOTE.format(sig=LC.IDENTITY))
+      # 서명 블록 — 구분선 아래는 편마다 안 바뀌는 고정 꼬리다 (ADR-0031 · 절대룰 2·3)
+      if len(parts) < 2:
+          err.append("서명 블록이 없다 — 훅부 아래를 «—» 한 줄로 가르고 "
+                     "정체성·CTA·해시태그를 그 아래 둔다 (ADR-0031)")
+      elif LC.IDENTITY not in tail:
+          err.append(LC.IDENTITY_NOTE.format(sig=LC.IDENTITY))
 
-        # A6 · 고정 꼬리 둘째 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
-        # 🔴 문구는 **언어 → 날짜** 순서로 고른다 (`follow_for` 주석). 판정 «문구»도 표가
-        #    든다 — 「팔로우 한 줄」은 한국어 규격의 이름이라 영문 편에 찍히면 안 된다.
-        _flw = follow_for(name, LC)
-        if len(parts) >= 2 and LC.IDENTITY in tail and _flw not in tail:
-            msg = LC.FOLLOW_NOTE.format(follow=_flw)
-            (err if _a6_required(name) else warn).append(msg)
+      # A6 · 고정 꼬리 둘째 줄 — 서명 블록이 **있는** 편에만 건다 (없으면 위 줄이 이미 잡았다)
+      # 🔴 문구는 **언어 → 날짜** 순서로 고른다 (`follow_for` 주석). 판정 «문구»도 표가
+      #    든다 — 「팔로우 한 줄」은 한국어 규격의 이름이라 영문 편에 찍히면 안 된다.
+      _flw = follow_for(name, LC)
+      if len(parts) >= 2 and LC.IDENTITY in tail and _flw not in tail:
+          msg = LC.FOLLOW_NOTE.format(follow=_flw)
+          (err if _a6_required(name) else warn).append(msg)
 
-        # ── A10. «하는 일» 한 줄 ── (2026-09-02 · ADR-0206)
-        # 🔴 이 줄은 **쓰는 쪽만 있고 읽는 쪽이 없었다.** `make-caption.py` 가 리터럴로
-        #    찍기만 했고 게이트는 서명 블록에서 `IDENTITY` 와 A6 만 봤다 — 그래서
-        #    ADR-0157 D2 가 문구를 갈았을 때 `check-slides.py` 만 따라가고 캡션은
-        #    옛 문구를 계속 찍었는데 **아무도 안 막았다**(실측 47편 전부 옛 문구).
-        # 🔴 **날짜 면제가 없다.** A6·A7 은 「이미 나가서 못 고치는 편」을 지키려고
-        #    면제를 걸었는데, 이 문구는 사용자가 **게시분까지 전부 고치기로** 했다
-        #    (2026-09-02 확정 · USER-TASKS U19). 고칠 수 있는 실패는 면제하지 않는다.
-        _wwd = what_we_do_for(name, LC)
-        if _wwd and len(parts) >= 2 and LC.IDENTITY in tail and _wwd not in tail:
-            (err if _a10_required(name) else warn).append(LC.WHAT_WE_DO_NOTE.format(line=_wwd))
+      # ── A10. «하는 일» 한 줄 ── (2026-09-02 · ADR-0206)
+      # 🔴 이 줄은 **쓰는 쪽만 있고 읽는 쪽이 없었다.** `make-caption.py` 가 리터럴로
+      #    찍기만 했고 게이트는 서명 블록에서 `IDENTITY` 와 A6 만 봤다 — 그래서
+      #    ADR-0157 D2 가 문구를 갈았을 때 `check-slides.py` 만 따라가고 캡션은
+      #    옛 문구를 계속 찍었는데 **아무도 안 막았다**(실측 47편 전부 옛 문구).
+      # 🔴 **날짜 면제가 없다.** A6·A7 은 「이미 나가서 못 고치는 편」을 지키려고
+      #    면제를 걸었는데, 이 문구는 사용자가 **게시분까지 전부 고치기로** 했다
+      #    (2026-09-02 확정 · USER-TASKS U19). 고칠 수 있는 실패는 면제하지 않는다.
+      _wwd = what_we_do_for(name, LC)
+      if _wwd and len(parts) >= 2 and LC.IDENTITY in tail and _wwd not in tail:
+          (err if _a10_required(name) else warn).append(LC.WHAT_WE_DO_NOTE.format(line=_wwd))
 
     # ── A8 · 인용부호 금지 — 대사는 간접화법으로 (2026-08-27 · ADR-0113) ──────────
     if _tags_in_caption(name):
