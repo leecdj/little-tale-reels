@@ -777,7 +777,8 @@
                   * 활자 기둥이 74/88/100 세 갈래였고, space-between 은 남는 세로를
                   * 덩이 사이에 «균등 분배»해 같은 카드 안에서 문단 간격이 41px 과
                   * 177px 로 4배 갈렸다 — 간격이 뜻이 아니라 잔여량을 말했다. */
-                 padding: 84px 88px 76px; justify-content: flex-start; }
+                 padding: 88px; justify-content: center; }
+  .slide.paper .runhead { position: absolute; top: 88px; left: 88px; right: 88px; }
   .slide.paper .head, .slide.paper .leads { flex: 0 0 auto; }
 
   /* 러닝 헤더 — 떠 있는 쪽번호 대신 «발행처 + 쪽»을 한 줄에 묶는다.
@@ -786,7 +787,7 @@
    *    paper 두 장만 헤더가 다른 물건이었다(실측: 글자 −3px · 왼쪽 +12px ·
    *    괘선 두께 절반 · 폭 −24px). 값을 지우고 공통 규칙에 합류시킨다 —
    *    자리·굵기·색은 아래 「지면 머리」 블록 한 곳이 정한다. */
-  .slide.paper .runhead { margin-bottom: var(--s4); }
+  .slide.paper .runhead ~ * { }   /* (자리는 아래 .head 여백이 만든다) */
 
   .slide.paper .kicker { background: none; padding: 0; border-radius: 0;
                          font-size: 32px; color: var(--accent); letter-spacing: 1.4px;
@@ -798,8 +799,10 @@
    * paper 라는 이유 하나로 제목이 제일 작았다 — 크기가 내용의 무게가 아니라
    * CSS 클래스를 말하고 있었다. 58px = 본문 장 공통 계단. */
   .slide.paper .title { font-size: 58px; font-weight: 800; color: var(--ink-900);
-                        line-height: 1.28; letter-spacing: -1.3px; margin: 0; }
-  .slide.paper .lead  { font-size: 28px; color: var(--ink-700); line-height: 1.62;
+                        /* 🔴 1.28 → 1.42 (2026-09-04 사용자 지적 「2줄이 너무 가까워」).
+                         * alarm 1.42 · bridge 1.42 · beats 1.38 인데 여기만 1.28 이었다. */
+                        line-height: 1.42; letter-spacing: -1.3px; margin: 0; }
+  .slide.paper .lead  { font-size: 34px; color: var(--ink-700); line-height: 1.62;
                         margin-top: var(--s3); }
   .slide.paper .lead + .lead { margin-top: var(--s2); }
 
@@ -969,8 +972,11 @@
   .slide.beats table.cmptbl th.old, .slide.beats table.cmptbl td.old { width: 28%; }
   .slide.beats table.cmptbl th.new, .slide.beats table.cmptbl td.new { width: 44%; }
   .slide.beats table.cmptbl th.new, .slide.beats table.cmptbl td.new { color: var(--accent); }
+  /* 🔴 vertical-align: top → middle (2026-09-04 사용자 지적 「1000곳·화살표·
+   * 2000곳이 가로로 안 맞는다」). 「지금」칸 30px 과 「앞으로」칸 52px 을 위로
+   * 맞추면 작은 쪽이 위에 뜨고 큰 숫자만 아래로 흘러 한 줄로 안 읽혔다. */
   .slide.beats table.cmptbl td { padding: 52px 0; border-top: 2px solid var(--rule);
-                                 font-size: 30px; line-height: 1.4; vertical-align: top; }
+                                 font-size: 30px; line-height: 1.4; vertical-align: middle; }
   .slide.beats table.cmptbl td.label { color: var(--ink-700); font-weight: 700; }
   .slide.beats table.cmptbl td.old { color: var(--ink-500); }
   /* 🔴 30px → 46px (2026-09-04). 「지금」 값이 본문과 같은 크기라 이 카드가 «표»로만
@@ -1021,7 +1027,7 @@
    *    이 안내자는 대사를 치지 않는다 — 표정·자세로만 존재하는 UI 요소에 가깝다).
    *    참조 시트: brand/assets/character/brief/*-cut.png (누끼 · SCENE_STYLE 오버라이드). */
   .brief-guide { position: absolute; pointer-events: none; }
-  .brief-guide img { display: block; width: 100%; height: auto;
+  .brief-guide img { display: block; height: 100%; width: auto;
                      filter: drop-shadow(0 10px 18px rgba(58,42,34,.14)); }
   /* 🔴 모션은 **여기서만** 켜진다 (`body.guide-motion`). 기본은 꺼져 있어 정지 PNG
    *    렌더(rerender-cardnews.sh)는 한 프레임도 안 건드린다 — 크레딧 0원 경로다
@@ -1057,9 +1063,9 @@
    * 이제 240px 은 진짜 240px 이고, left 88 은 활자 기둥과 같은 선이다.
    * bottom 64 는 액자 아래선과 18px 을 띄운다(전엔 장화가 선을 밟았다). */
   .slide.alarm .brief-guide, .slide.bridge .brief-guide,
-  .slide.today .brief-guide { width: 240px; left: 88px; bottom: 64px;
+  .slide.today .brief-guide { height: 360px; width: auto; left: 88px; bottom: 64px;
                               top: auto; right: auto; }
-  .slide.brief-cta .brief-guide { width: 210px; right: 88px; bottom: 210px; }
+  .slide.brief-cta .brief-guide { height: 340px; width: auto; right: 88px; bottom: 150px; }
 
   /* ── 표지 ────────────────────────────────────────────────────────────────
    * 🔴 (2026-09-03 이전 결정 — 안내자 도입으로 갈음됐다, 지우지 않고 남긴다·PRINCIPLES P7)
@@ -1086,7 +1092,12 @@
   .slide.alarm .body, .slide.bridge .body, .slide.today .body, .slide.tool .body,
   .slide.beats .body, .slide.brief-cta .body {
                        flex: 1; display: flex; flex-direction: column;
-                       justify-content: flex-start; padding-top: 8px; }
+                       justify-content: center; padding-bottom: 24px; }
+  /* 밀리가 서는 장은 바닥 420px 를 비운다 — 본문은 «그 위»에서 가운데 선다.
+   * (다리·오늘은 사용자 지시로 밀리를 뺐으니 해당 없다) */
+  .slide.alarm .body { padding-bottom: 420px; }
+  /* CTA 만 한 칸 더 아래 — 마지막 장은 눈이 바닥 쪽에서 멈춘다 (사용자 지시) */
+  .slide.brief-cta .body { padding-top: 150px; padding-bottom: 0; }
 
   /* 🔴 space-between → flex-start (2026-09-04 재수정). 3덩이(머리·제목·바닥)를
    * 고르게 배분하니 제목이 캔버스 중간 어딘가로 밀려나 메모·안내자가 전부
@@ -1124,7 +1135,7 @@
     background: linear-gradient(180deg,
                 rgba(28,20,15,.62) 0%, rgba(28,20,15,.18) 28%,
                 rgba(28,20,15,.30) 52%, rgba(28,20,15,.80) 82%, rgba(28,20,15,.92) 100%); }
-  .slide.brief-cover.photo .pbody { position: absolute; left: 88px; right: 88px; bottom: 116px;
+  .slide.brief-cover.photo .pbody { position: absolute; left: 88px; right: 88px; bottom: 216px;
                                     z-index: 3; }
   .slide.brief-cover.photo .headline { font-size: 84px; font-weight: 800; line-height: 1.46;
                                        letter-spacing: -1.8px; color: #fff;
@@ -1174,7 +1185,7 @@
   .slide.brief-cta .row { display: flex; align-items: center; gap: 24px; margin-top: 46px; }
   .slide.brief-cta .follow { padding: 20px 46px; border-radius: 999px;
                              background: var(--accent); color: #fff;
-                             font-family: var(--font-display); font-size: 38px; }
+                             font-family: var(--font-display); font-size: 46px; }
   .slide.brief-cta .hint { font-size: 30px; color: var(--ink-700); }
   /* 저장 유도 — 하단에 소형 폰트로 (사용자 디자인 메모 2026-09-04: 'AI 시대'·'가정
      실천법'은 제목에서 [[ ]] 로 크게, 저장 유도는 여기서 작게 — 위계를 가른다). */
@@ -1192,7 +1203,7 @@
                          margin-bottom: 22px; }
   .slide.alarm .title { font-size: 62px; font-weight: 800; color: var(--ink-900);
                         line-height: 1.42; letter-spacing: -1px; }
-  .slide.alarm .lead { margin-top: 30px; font-size: 32px; line-height: 1.6;
+  .slide.alarm .lead { margin-top: 30px; font-size: 37px; line-height: 1.6;
                        color: var(--ink-700); max-width: 830px; }
   .slide.alarm .lead + .lead { margin-top: 20px; }
 
@@ -1204,7 +1215,7 @@
                           margin-bottom: 22px; }
   .slide.bridge .title { font-size: 66px; font-weight: 800; color: var(--ink-900);
                          line-height: 1.42; letter-spacing: -1px; }
-  .slide.bridge .lead { margin-top: 32px; font-size: 33px; line-height: 1.6;
+  .slide.bridge .lead { margin-top: 32px; font-size: 38px; line-height: 1.6;
                         color: var(--ink-700); max-width: 830px; }
   .slide.bridge .lead + .lead { margin-top: 20px; }
 
