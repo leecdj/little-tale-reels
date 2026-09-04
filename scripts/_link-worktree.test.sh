@@ -258,13 +258,36 @@ touch -t 202609010000 "$WT5/output/drafts/새편/scenes/cut1.png"
 t "스크립트가 성공한다"          "$RC10"                                                          "^0$"
 t "스크립트로도 온다"            "$(cat "$MAIN/output/drafts/새편/scenes/cut1.png" 2>/dev/null)"  "^두번째그림$"
 
+# ── ⑪-b 🔴 카드뉴스 편도 «편»이다 (2026-09-04) ──────────────────────────
+# 이 갈래가 없어서 워크트리에서 태어난 카드뉴스 지면이 **한 번도 집에 안 왔다.**
+# 표식이 트랙마다 다르다 — 릴스는 `storyboard.json`, 카드뉴스·브리프는 `slides.json`.
+# 장이 통째로 빠져도 안 터진다(릴스 편이 옆에서 잘 오니까) — 그래서 기계가 본다.
+echo "▶ 카드뉴스 편(슬라이드+모션)도 집에 온다"
+mkdir -p "$WT5/output/drafts/카드편/motion"
+echo '[{"type":"brief-cover"}]' > "$WT5/output/drafts/카드편/slides.json"
+echo 지면 > "$WT5/output/drafts/카드편/slide-0.png"
+echo 모션 > "$WT5/output/drafts/카드편/motion/slide-7.mp4"
+# 🔴 60초 안에 쓰인 파일은 «굽는 중»으로 보고 일부러 건너뛴다 — 시각을 옛날로 돌린다
+touch -t 202609010000 "$WT5/output/drafts/카드편/slide-0.png" \
+                      "$WT5/output/drafts/카드편/motion/slide-7.mp4"
+lt_return_artifacts "$WT5" >"$TMP/o11.txt" 2>&1
+t "슬라이드가 온다" "$(cat "$MAIN/output/drafts/카드편/slide-0.png" 2>/dev/null)"        "^지면$"
+t "모션도 온다"     "$(cat "$MAIN/output/drafts/카드편/motion/slide-7.mp4" 2>/dev/null)" "^모션$"
+# 🔴 storyboard.json 도 slides.json 도 없으면 «편»이 아니다 — 아무 폴더나 살리지 않는다
+mkdir -p "$WT5/output/drafts/편아님"
+echo 남의것 > "$WT5/output/drafts/편아님/slide-0.png"
+touch -t 202609010000 "$WT5/output/drafts/편아님/slide-0.png"
+lt_return_artifacts "$WT5" >/dev/null 2>&1
+t "표식 없는 폴더는 안 가져온다" "$([ -e "$MAIN/output/drafts/편아님/slide-0.png" ] && echo yes || echo no)" "^no$"
+
 # ── ⑫ 🔴 두 목록이 같은가 — worktree-gc ④ 와 LT_WT_RETURN ────────────────
 # 한쪽만 늘리면 ⓐ gc 만 늘면 영영 못 지우는 워크트리가 생기고 ⓑ 여기만 늘면 안 보낸 채
 # 지운다. 겉으로는 둘 다 «통과»라 안 터진다 — 그래서 기계가 본다.
 # 🔴 루트(`*/reel.mp4`)도 센다 — 하위 폴더가 아니라 편 폴더 바로 밑이라 형태가 다르다.
-GCPAT="$( { grep -oE "'\*/(scenes|clips|voice)/\*\.[a-z0-9]+'" "$ROOT/scripts/worktree-gc.sh" \
+GCPAT="$( { grep -oE "'\*/(scenes|clips|voice|motion)/\*\.[a-z0-9]+'" "$ROOT/scripts/worktree-gc.sh" \
              | tr -d "'" | sed -E 's|^\*/||; s|/|:|'
-           grep -oE "'\*/reel\.mp4'" "$ROOT/scripts/worktree-gc.sh" \
+           # 편 폴더 **바로 밑**에 사는 것들 — 하위 폴더가 아니라 형태가 다르다
+           grep -oE "'\*/(reel\.mp4|slide-\*\.png)'" "$ROOT/scripts/worktree-gc.sh" \
              | tr -d "'" | sed -E 's|^\*/|.:|'
          } | sort -u)"
 RETPAT="$(printf '%s\n' "$LT_WT_RETURN" | awk -F: 'NF>=2 && $1!="" {print $1":"$2}' | sort -u)"

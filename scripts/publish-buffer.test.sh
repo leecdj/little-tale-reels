@@ -159,6 +159,28 @@ Q="$(printf '%s' "$OUT" | sed -n '/^{/,$p' | jq -r .query)"
 tn "firstComment 가 안 나간다" "$Q" "firstComment"
 tf "그래도 게시물은 만든다"    "$Q" "createPost"
 
+# ── 혼합 캐러셀 — 어떤 장에 motion/slide-N.mp4 가 있으면 그 칸만 영상 (ADR-0259) ──
+echo "▶ 혼합 캐러셀"
+D="$(mkcard 2026-09-06-혼합 4)"
+# mkcard 는 slide-1 … slide-N 을 만든다 — 마지막 칸에 모션을 둔다(CTA 자리)
+mkdir -p "$D/motion"; printf 'FAKE-MP4' > "$D/motion/slide-4.mp4"
+OUT="$(./scripts/publish-buffer.sh "$D" --dry-run 2>&1)"
+t  "영상 칸 수를 사람에게 말한다" "$OUT" "영상 1칸"
+Q="$(payload "$D" | jq -r .query)"
+tf "영상 칸이 video 로 나간다"   "$Q" "video: { url:"
+tf "나머지는 image 로 나간다"    "$Q" "image: { url:"
+# 🔴 순서가 뒤집히면 캐러셀이 딴 편이 된다 — 마지막 칸이 영상인지 자리로 본다
+_LAST="$(printf '%s' "$Q" | grep -o 'assets: \[.*\]' | grep -o '{ [a-z]*: { url[^}]*}[^}]*}' | tail -1)"
+case "$_LAST" in
+  *video*) echo "  ✓ 영상이 **마지막 칸**에 선다 (자리가 안 뒤집힌다)" ;;
+  *) echo "  ✗ 마지막 칸이 영상이 아니다 — $_LAST"; FAIL=1 ;;
+esac
+# 모션이 없으면 예전 그대로 (회귀 방어)
+D2="$(mkcard 2026-09-06-정지만 4)"
+OUT2="$(./scripts/publish-buffer.sh "$D2" --dry-run 2>&1)"
+tn "모션이 없으면 «영상 N칸»을 안 말한다" "$OUT2" "영상"
+tn "모션이 없으면 video 가 안 나간다"     "$(payload "$D2" | jq -r .query)" "video:"
+
 echo "▶ 거절해야 하는 입력"
 mkdir -p "$TMP/빈폴더"
 OUT="$(./scripts/publish-buffer.sh "$TMP/빈폴더" --dry-run 2>&1)"; RC=$?

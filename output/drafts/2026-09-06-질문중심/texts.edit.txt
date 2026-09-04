@@ -1,0 +1,54 @@
+# 브리프 워딩 시트 — 이 파일의 «값»만 고치세요.
+#   · 키(= 왼쪽)는 건드리지 않습니다. 순서도 그대로 두세요.
+#   · 줄바꿈은 ` // ` 로 접혀 있습니다. 그 토큰을 그대로 두면 줄이 나뉩니다.
+#   · 그 줄을 통째로 없애려면 값에 `(없음)` 만 적으세요 (지울 수 있는 칸만).
+#   · 값 안에 `#` 을 쓰지 마세요 — 뒤쪽 주석과 구분할 방법이 없습니다.
+#   · 강조는 [[대괄호 두 개]], 작은 글씨는 {{중괄호 두 개}} 입니다.
+#
+# 되박기: python3 scripts/edit-brief.py --apply <폴더>
+# 저장할 때마다 자동: ./scripts/watch-brief.sh <폴더>
+
+byline = 작가 주은 · 전 AI 컨설턴트
+s1.title = 교육부가 ==질문중심 수업==을 // 늘리기로 했어요
+s1.sub = 서·논술형 평가도 같이 늘어요.
+s2.kicker = 지금 흔들리는 것
+s2.title = 우리는 [[정답을 빨리 맞히는 힘]]으로 // 자랐어요
+s2.lead.0 = 그래서 아이한테도 그걸 먼저 가르치게 돼요.
+s2.lead.1 = 그런데 재는 자리가 옮겨가고 있어요.
+s3.kicker = 학교가 먼저 움직였어요
+s3.title = ==질문중심 수업==과 서·논술형을 // 늘린다고 적혀 있어요
+s3.limit = 이건 계획이에요. 얼마나 지켜질지는 아직 몰라요.
+s3.lead.0 = 2026년 교육부 업무계획에 들어간 문장이에요.
+s3.evidence.cap = 교육부 「2026년 교육부 업무계획」 보도자료 · 2025-12-12 · 1쪽에서 발췌
+s5.kicker = 회사가 재는 자리
+s5.title = 기업이 꼽은 1위는 // [[분석적 사고]]예요
+s5.limit = 기업이 __중요하다고 답한 것__까지예요. 채용을 센 건 아니에요.
+s5.lead.0 = 10곳 중 7곳이 핵심 역량으로 꼽았어요.
+s5.lead.1 = 창의적 사고가 4위로 뒤를 이었고요.
+s5.fig.cap = 기업이 «핵심 역량»으로 꼽은 비율. 값을 받아 다시 그렸어요 — 보고서 도판이 아니에요.
+s6.kicker = 반대로 가는 힘도 있어요
+s6.title = AI를 믿을수록 // 스스로 __덜 따져봤어요__
+s6.limit = 조사 대상은 일하는 어른이에요. 아이가 아니에요.
+s6.lead.0 = 지식노동자 319명, 사용 사례 936건을 봤어요.
+s6.quote.en = higher confidence in GenAI is associated with less critical thinking, while higher self-confidence is associated with more critical thinking
+s6.quote.ko = AI를 더 믿을수록 덜 따져보고, 자기를 더 믿을수록 더 따져봤어요
+s6.quote.src = Lee 외 「The Impact of Generative AI on Critical Thinking」 CHI '25, ACM
+s7.title = 재는 자리가 옮겨가고 있어요
+s7.lead.0 = 아는 양에서, 묻고 따지는 힘으로요.
+s7.then.label = 예전에 칭찬받던 것
+s7.then.text = 많이 아는 아이
+s7.now.label = 지금 재기 시작한 것
+s7.now.text = 잘 묻는 아이
+s8.kicker = 그래서 여섯 살한테는요
+s8.title = 지금 기를 수 있는 건 // ==한 번 더 되묻는 버릇==이에요
+s8.lead.0 = OECD는 이걸 [[학생 주도성]]이라고 불러요.
+s8.lead.1 = 그 정의 안에 __부모__가 들어 있어요.
+s9.kicker = 오늘 저녁, 이 한 문장
+s9.line = “너는 어떻게 생각해?”
+s9.how.0 = 아이가 물으면 바로 답하지 말고 돌려줘요.
+s9.how.1 = 답하면 왜 그렇게 생각했는지 한 번만 더요.
+s9.how.2 = 틀려도 고치지 않아요. 오늘은 버릇을 길러요.
+s10.title = AI 시대에 아이를 어떻게 키울지, // 근거를 찾아 한 편씩 정리해요
+s10.follow = 팔로우
+s10.hint = 일요일과 수요일 밤에 올라와요
+s10.sign = 작가 주은 · 전 AI 컨설턴트

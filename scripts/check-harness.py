@@ -64,6 +64,16 @@ CONTRACTS = [
                "절반이 무검사로 지나갔다(ADR-0145).",
     },
     {
+        "art": "data/facts-index.json",
+        "writers": ["index-facts.py"],
+        "readers": ["check-brief.py"],
+        "why": "브리프 트랙의 근거 색인. 2026-09-03 신설(ADR-0258) — 사람이 읽는 권위는 "
+               "`docs/EXTERNAL-FACTS.md` 하나이고 이 파일은 **파생본**이다. 원장에 행을 "
+               "적고 index-facts.py 를 안 돌리면 `check-brief.py` 가 «원장에 없는 id» 로 "
+               "반려한다 — 그 자리는 조용히 틀리지 않고 소리를 낸다. 반대로 쓰는 쪽이 "
+               "사라지면 읽는 쪽이 «색인이 없다» 로 하드 실패한다.",
+    },
+    {
         "art": "scenes/.cta-src",
         "writers": ["use-cta.sh"],
         "readers": ["ship-check.sh"],

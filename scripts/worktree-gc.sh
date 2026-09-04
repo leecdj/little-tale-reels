@@ -21,6 +21,9 @@
 #   ③ 브랜치에 main 에 없는 커밋이 있다             (patch-id 로 잰다)
 #   ④ 본 체크아웃에 없는 **유료 산출물**이 있다     (scenes/*.png · clips/*.mp4 ·
 #      voice/*.mp3 · **reel.mp4**) — 지우면 돈으로 다시 사야 한다. 오늘 두 곳에 154개가 있었다.
+#      🔴 카드뉴스(`slide-*.png` · `motion/*.mp4`)는 2026-09-04 에 늘렸다. 이 목록도
+#      «편»을 릴스로만 알고 있었다 — 워크트리에서 태어난 카드뉴스 지면이 여기서도 안 보였다.
+#      렌더가 공짜라도 **픽셀 재현이 안 되고**, 발행된 판과 다시 구운 판이 갈린다.
 #      🔴 `reel.mp4`(완성본)는 2026-09-03 에 늘렸다. 제일 비싼데 빠져 있었다 — 다시 만들려면
 #         프레임 렌더부터 합성 체인 전체다. 클립·그림·음성을 다 살려도 이게 없으면 헛일이다.
 #      🔴 이 목록은 `_link-worktree.sh` 의 `LT_WT_RETURN` 과 **같아야 한다** (ADR-0236):
@@ -100,7 +103,8 @@ while IFS=$'\t' read -r W B; do
       REL="${P#$W/}"
       [ -e "$MAIN_WT/$REL" ] || MISS=$((MISS + 1))
     done < <(find "$W/output" \( -path '*/scenes/*.png' -o -path '*/clips/*.mp4' \
-                                 -o -path '*/voice/*.mp3' -o -path '*/reel.mp4' \) -type f 2>/dev/null)
+                                 -o -path '*/voice/*.mp3' -o -path '*/reel.mp4' \
+                                 -o -path '*/slide-*.png' -o -path '*/motion/*.mp4' \) -type f 2>/dev/null)
     # 🔴 **출구를 같이 말한다** (2026-09-03 · ADR-0236). 이 조건은 «막기»만 하고
     #    푸는 길이 없어서, 걸린 워크트리는 영영 못 지우는 자리가 된다 — 21개·11GB 가
     #    그렇게 쌓였다. 산출물을 집으로 보내면 이 조건이 스스로 풀린다.
