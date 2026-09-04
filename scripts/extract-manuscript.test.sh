@@ -166,6 +166,50 @@ OUT="$(python3 scripts/extract-manuscript.py "$BD" 2>&1)"
 t "모르는 dict 는 조용히 넘어가지 않는다" "$OUT" "모르는 dict 필드"
 
 
+echo "── __물결__ 밑줄 (2026-09-04)"
+# 템플릿 fmt() 는 2026-09-03 부터 __물결__ 을 굵게 그리는데 추출기가 몰라서, 심판이
+# 읽는 산문에 표기가 그대로 실렸다. 안 죽고 조용히 틀린 자리라 여기서 못박는다.
+d="$TMP/물결"; mkdir -p "$d"
+cat > "$d/slides.json" <<'JSON'
+[{"type":"bridge","kicker":"그래서","title":"이유가 있어요",
+  "lead":"적힌 건 __나이를 안 타는 태도__예요.\n짝이 안 맞는 __것도 지운다."}]
+JSON
+python3 scripts/extract-manuscript.py "$d" >/dev/null 2>&1
+out="$(cat "$d/manuscript.txt")"
+t  "밑줄 안의 글자는 남는다"      "$out" "나이를 안 타는 태도"
+nt "물결 표기는 산문에 안 실린다" "$out" "__"
+
+echo "── 브리프 beats 행 {label, old, new} (2026-09-04)"
+# 🔴 같은 `beats` 타입인데 행 모양이 둘이다 — 밀리 지면은 {ic,tx}, 브리프는
+#    {label,old,new}. 브리프 행이 통째로 산문에서 빠져 심판이 표를 못 본 채 판정했다.
+d="$TMP/표"; mkdir -p "$d"
+cat > "$d/slides.json" <<'JSON'
+[{"type":"beats","kicker":"두 표","title":"달라요",
+  "colL":"지금 필요한 역량","colR":"앞으로 오르는 폭",
+  "rows":[{"label":"분석적 사고","old":"1위 · 69%","new":"55"},
+          {"label":"호기심","old":"5위 안에 없어요","new":"61"}],
+  "foot":"※ 재는 단위가 서로 달라요."}]
+JSON
+python3 scripts/extract-manuscript.py "$d" >/dev/null 2>&1
+out="$(cat "$d/manuscript.txt")"
+t  "행 이름이 든다"                "$out" "분석적 사고"
+t  "왼쪽 값이 칸 이름을 달고 든다" "$out" "지금 필요한 역량: 1위 · 69%"
+t  "오른쪽 값도 칸 이름을 단다"    "$out" "앞으로 오르는 폭: 61"
+# 🔴 두 칸은 재는 단위가 다르다(순위 대 순증). 화살표로 이으면 «이게 저렇게 됐다»로
+#    읽혀 원장에 없는 변화를 지어낸다 — 사용자가 34→68시간에서 잡았던 바로 그 사고다.
+nt "두 칸을 화살표로 잇지 않는다" "$out" "→"
+
+echo "── 모르는 행 모양이면 소리를 낸다"
+# 「맨 dict」 갈래에는 2026-09-03 부터 있던 규율인데 「dict 의 목록」 갈래에만 없었다.
+d="$TMP/모르는행"; mkdir -p "$d"
+cat > "$d/slides.json" <<'JSON'
+[{"type":"beats","kicker":"ㄱ","title":"ㄴ","rows":[{"우리가":"모르는","행":"모양"}]}]
+JSON
+out=$(python3 scripts/extract-manuscript.py "$d" 2>&1); code=$?
+t  "종료 코드 2"                  "$code" "^2$"
+t  "어떤 키였는지 알려준다"       "$out"  "모르는 행 모양"
+tn "실패했으면 파일을 안 남긴다"  "$([ -f "$d/manuscript.txt" ] && echo yes)" "yes"
+
 echo "── 재고 전수"
 # 🔴 컨트롤러 룰링: output/drafts/ 는 실제 저장소라 여기서 manuscript.txt 를 직접 만들면
 # 레포가 더러워진다(커밋 후 git status 가 0이어야 함). 각 편의 slides.json 만

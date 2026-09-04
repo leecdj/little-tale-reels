@@ -77,6 +77,10 @@ MARKUP = [
     (re.compile(r"\[\[(.+?)\]\]", re.DOTALL), r"\1"),    # 코랄
     (re.compile(r"\*\*(.+?)\*\*", re.DOTALL), r"\1"),    # 파랑
     (re.compile(r"\{\{(.+?)\}\}", re.DOTALL), r"\1"),    # 단위·각주
+    # 🔴 2026-09-04 에 뒤늦게 붙였다. 템플릿은 2026-09-03 부터 __물결__ 을 알았는데
+    #    (cardnews.html 의 fmt() — `__(.+?)__` → <b class="wv">) 여기만 몰라서,
+    #    심판이 읽는 산문에 **표기가 그대로 실렸다**. 안 죽고 조용히 틀린 자리다.
+    (re.compile(r"__(.+?)__", re.DOTALL), r"\1"),        # 손그림 밑줄
 ]
 
 
@@ -84,7 +88,7 @@ MARKUP = [
 # (예: "==그러니까==가 아니라==") 남은 표기가 산문에 그대로 실린다. 짝 매칭이
 # 끝난 뒤 남아 있는 표기 문자를 마저 지운다 — 🔴 판정하지 않는다. 오타인지
 # 의도한 것인지 가리지 않고 조용히 지우고 글자만 남긴다(스펙 §3-3의 연장).
-LEFTOVER_MARKS = ["==", "[[", "]]", "**", "{{", "}}"]
+LEFTOVER_MARKS = ["==", "[[", "]]", "**", "{{", "}}", "__"]
 
 
 def clean(s):
@@ -99,11 +103,16 @@ def clean(s):
     return " ".join(s.split())
 
 
-def field_lines(value):
+def field_lines(value, cols=None):
     """필드 하나를 산문 줄 목록으로 바꾼다.
 
     배열 필드(items·lines)는 원소가 각각 독립된 단위라 줄을 따로 준다.
     문자열 안의 \\n 과는 성격이 다르다 — 그건 조판이고 이건 항목이다.
+
+    `cols` 는 표 장(`beats`)의 두 칸 이름 `(colL, colR)` 이다. 표의 셀은 칸 이름이
+    없으면 뜻이 없다 — 「1위 · 69%」와 「55」만 이어 붙이면 심판이 **무엇을 잰 값인지**
+    모른다. 화살표로 잇는 것도 안 된다: 두 칸은 재는 단위가 서로 다른데(순위 대 순증)
+    화살표는 «이게 저렇게 됐다»로 읽혀 없는 변화를 지어낸다.
     """
     if isinstance(value, str):
         text = clean(value)
@@ -137,16 +146,57 @@ def field_lines(value):
                 if text:
                     out.append(f"{name}: {text}" if name else text)
                     continue
+                # 🔴 브리프 `beats.rows` 는 {label, old, new} 다 (2026-09-04).
+                #    같은 `beats` 타입인데 밀리 지면은 {ic,tx}·{ic,from,to} 를 쓴다 —
+                #    **타입 이름은 하나인데 행 모양이 둘**이라, 아래 KEYS 루프가 브리프
+                #    행에서 **한 글자도 못 뽑고 조용히 넘어갔다.** 장이 통째로 비지는
+                #    않아서(kicker·title·foot 이 남는다) 추출기가 안 죽고 지나갔고,
+                #    심판은 표 내용을 **한 번도 못 본 채** 판정했다.
+                # 🔴 `top5.items` 는 {said, why, alt} 다 (2026-08-23 「하는말5」 세 편).
+                #    이 갈래를 세우자마자 그 세 편이 걸렸다 — 카드 **본문 전체**가
+                #    산문에서 빠진 채 심판을 통과해 있었다. 라벨은 지어내지 않고
+                #    화면이 실제로 쓰는 말을 그대로 쓴다(cardnews.html 의 «대신 이렇게
+                #    말해봐요») — 산문에만 있는 낱말을 심어 놓으면 심판이 그걸 원고의
+                #    일부로 읽는다.
+                said, why = clean(item.get("said", "")), clean(item.get("why", ""))
+                alt = clean(item.get("alt", ""))
+                if said or why or alt:
+                    if said or why:
+                        out.append(" — ".join(x for x in (said, why) if x))
+                    if alt:
+                        out.append(f"대신 이렇게 말해봐요: {alt}")
+                    continue
+                label = clean(item.get("label", ""))
+                l, r = clean(item.get("old", "")), clean(item.get("new", ""))
+                if label and (l or r):
+                    cl, cr = (cols or ("", ""))
+                    lt = f"{cl}: {l}" if (cl and l) else l
+                    rt = f"{cr}: {r}" if (cr and r) else r
+                    out.append(f"{label} — " + " / ".join(x for x in (lt, rt) if x))
+                    continue
                 # 🔴 `sheet.groups` 는 모양이 다르다 — {step,name,rule,lines} 다 (2026-08-25).
                 #    `text` 가 없어서 위 분기가 **아무것도 안 내보내고 조용히 넘어갔고**,
                 #    그러면 장이 통째로 비어 「뽑힌 원고가 없어요」로 죽는다. 심판이 읽어야
                 #    하는 건 이름·규칙·대사 줄 전부다.
+                got = False
                 for key in ("name", "rule", "tx", "from", "to"):
                     v = clean(item.get(key, ""))
                     if v:
                         out.append(v)
+                        got = True
                 for key in ("lines", "items"):
-                    out += field_lines(item.get(key, ""))
+                    sub = field_lines(item.get(key, ""), cols)
+                    out += sub
+                    got = got or bool(sub)
+                # 🔴 **모르는 모양이면 소리 낸다** — 위 «맨 dict» 갈래가 2026-09-03 에
+                #    세운 규율인데 이 갈래에만 없었고, 그래서 브리프 beats 행이 조용히
+                #    사라졌다. 새 행 모양이 생길 때마다 같은 사고를 되풀이하지 않으려면
+                #    막는 자리가 여기여야 한다.
+                if not got:
+                    raise ValueError(
+                        f"모르는 행 모양이에요: 키 {sorted(item)} — field_lines 의 "
+                        f"dict 갈래에 뽑는 법을 추가하세요. 조용히 건너뛰면 화면에는 "
+                        f"있는 글이 원고에서 사라지고, 심판이 그걸 못 본 채 판정합니다")
         return out
     return []
 
@@ -172,8 +222,11 @@ def extract(slides):
         if not fields:
             continue  # cta 처럼 뽑을 필드가 원래 없는 타입 — 의도된 제외
         lines = []
+        # 표 장의 칸 이름은 «필드»가 아니라 행을 읽는 **자**다 — 줄로 뽑지 않고
+        # 행에 붙인다(FIELDS 에 colL·colR 을 넣으면 이름 둘이 따로 떠서 안 읽힌다).
+        cols = (clean(s.get("colL", "") or ""), clean(s.get("colR", "") or ""))
         for key in fields:
-            lines += field_lines(s.get(key, ""))
+            lines += field_lines(s.get(key, ""), cols)
         if not lines:
             raise ValueError(
                 f"{n}장: «{t}» 장인데 뽑힌 원고가 없어요 — "
