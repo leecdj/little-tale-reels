@@ -3660,6 +3660,79 @@ def check(folder, lang=None):
                     print(f"   🔺 S74 research.bars[{_i}].name 이 16자를 넘는다 "
                           f"({len(str(_b.get('name')))}자)")
 
+    # ── S90. 자막은 «사람들이 실제로 쓰는 말»로 쓴다 ── (2026-09-05 신설 · ADR-0301)
+    #   사용자 지적: «응해 주고 재고 이런 워딩들 자체가 실제 사람들이 많이 쓰는 워딩들이
+    #   아니잖아. **몇 번을 얘기하니** 이해하기 쉬워야 된다고.»
+    # 🔴 «몇 번을 얘기하니»가 이 규칙의 존재 이유다 — 반복되는 지적은 문장 문제가 아니라
+    #   **기계가 없는 것**이다(삽질방지 ⑬ · CLAUDE.md §6 「규칙이 틀린 게 아니라 규칙에
+    #   기계가 한 줄도 없었다」). 그날도 편만 고치면 다음 편에 같은 말이 다시 나온다.
+    # 🔴 S74 와 무엇이 다른가 — S74 는 «학술어»를 **연구 구간에서만** 막는다. 실측:
+    #   「서로 응해 주고」·「그동안 쌓인 결」은 학술어가 아니라 **글투**라 S74 를 그냥
+    #   통과했고, 「저를 재고 있었어요」·「깎인 건」은 **장면 컷 자막**이라 S74 가 아예
+    #   안 보는 자리였다. 그래서 S90 은 **모든 자막 + 판**을 본다.
+    # 🔴 사전은 **코드가 아니라 파일**이다(`data/written-only-words.tsv`). S74 의 사전은
+    #   코드 안에 있어서 늘리려면 검사기를 고쳐야 하고, 그러면 지적을 받은 그 자리에서
+    #   안 늘린다. 파일이면 워딩 지적이 온 그 순간 한 줄 넣고 끝난다.
+    # 🔴 **연결(collocation)만 넣는다** — 「결」·「눈금」은 다른 뜻으로 쓰이는 정상 낱말이라
+    #   낱말 하나를 막으면 오탐이 나고, 오탐이 나는 게이트는 면제로 우회되다가 죽는다
+    #   (`data/banned-phrases.tsv` 머리글과 같은 규율 · ADR-0173 Consequences).
+    # 🔴 출처 줄(`research.src`)은 예외다 — S74 와 같은 이유로 학술 표기가 거기선 맞다.
+    # 🔴 소급 적용 안 한다 (S54·S59·S60·S72·S74 와 같은 장치).
+    if (_episode_date(folder) or date(2026, 9, 5)) >= date(2026, 9, 5):
+        _wo_path = os.path.join(root, "data", "written-only-words.tsv")
+        _wo = []
+        try:
+            with open(_wo_path, encoding="utf-8") as _f:
+                for _line in _f:
+                    _line = _line.rstrip("\n")
+                    if not _line.strip() or _line.lstrip().startswith("#"):
+                        continue
+                    _parts = _line.split("\t")
+                    if len(_parts) >= 2 and _parts[0].strip():
+                        _wo.append((_parts[0].strip(), _parts[1].strip(),
+                                    _parts[2].strip() if len(_parts) > 2 else ""))
+        except OSError:
+            # 🔴 사전이 없으면 «통과»가 아니라 «실패»다 — 파일이 사라지면 규칙이 조용히
+            #    헛돌고, 그건 이 레포가 CLAUDE.md §9 에서 배운 그 병이다.
+            err.append(f"S90 사전을 못 읽었다 — {_wo_path}. 규칙이 헛돌지 않게 실패로 낸다")
+            _wo = []
+
+        if _wo:
+            # 화면에 뜨는 글자 전부 — 장면 컷 자막까지 본다 (S74 는 rcard 만 봤다).
+            _spoken = []
+            for _c in cuts:
+                for _l in (_c.get("vo") or []):
+                    _spoken.append((f"컷{_c.get('n')} 자막", str(_l)))
+            _res90 = meta.get("research")
+            if isinstance(_res90, dict):
+                if _res90.get("q"):
+                    _spoken.append(("research.q", str(_res90["q"])))
+                for _i, _t in enumerate(_res90.get("tiles") or []):
+                    for _k in ("l", "k", "v"):
+                        if _t.get(_k):
+                            _spoken.append((f"research.tiles[{_i}].{_k}", str(_t[_k])))
+                for _i, _st in enumerate(_res90.get("steps") or []):
+                    for _k in ("t", "tag"):
+                        if _st.get(_k):
+                            _spoken.append((f"research.steps[{_i}].{_k}", str(_st[_k])))
+                for _i, _b in enumerate(_res90.get("bars") or []):
+                    for _k in ("name", "note"):
+                        if _b.get(_k):
+                            _spoken.append((f"research.bars[{_i}].{_k}", str(_b[_k])))
+            for _k in ("title", "coverTitle"):
+                if meta.get(_k):
+                    _spoken.append((f"meta.{_k}", str(meta[_k])))
+
+            for _where, _txt in _spoken:
+                for _bad, _why, _alt in _wo:
+                    if _bad in _txt:
+                        _tail = f" → {_alt}" if _alt else ""
+                        err.append(f"S90 자막에 «글에서만 쓰는 말»이 있다 — {_where}: "
+                                   f"«{_bad}». {_why}{_tail}. "
+                                   f"판정 기준은 하나다: 부모가 아이한테 말할 때 "
+                                   f"이 말을 입 밖으로 내나? (사전: data/written-only-words.tsv)")
+                        break
+
     # ── S81. 연구 구간은 **3단**이다 ── (2026-09-03 신설 · ADR-0211) ─────────────
     # 🔴 사용자가 두 편의 연구 대사를 **통째로 다시 써서** 규격으로 내려줬다:
     #      연구 1/3 [절차·원인]  «OO명 대상 실험 결과, 핵심 원인은 «XX»였어요»
