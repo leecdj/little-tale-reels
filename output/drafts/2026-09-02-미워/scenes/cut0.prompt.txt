@@ -1,4 +1,4 @@
-STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A1543D (red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+STYLE LOCK (identical in every cut of every episode): flat cartoon, UNIFORM THIN dark outlines everywhere (same stroke weight on every character and prop — never thick chunky outlines), soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #DD7A50 (red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
 🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
 🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. Outdoors, foliage or textured sky continues to the very top edge; indoors, the wall or ceiling continues. A flat empty strip reads as a broken render, not as air.
 
@@ -45,7 +45,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
 · 🔴 THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE. No adult: no hand, arm, shoulder, knee or lap belonging to a grown-up, not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
 
-STORYLINE — this is ONE continuous film; this shot is scene 1 of 6.
+STORYLINE — this is ONE continuous film; this shot is scene 1 of 5.
 · The episode in one line: 혼난 아이가 확인하러 오는 건 아직 못 겹치기 때문이다
 · This is the OPENING shot — the event must read in under a second.
 · ABOUT TO HAPPEN (next shot): 같은 자리, 밀리 얼굴 클로즈업. 시선이 화면 오른쪽 부엌 쪽을 향하고 두 손이 무릎을 꽉 쥐고 있다. 배경은 어스름한 거실이고 오른쪽 가장자리에 부엌 문간의 노란 빛이 세로로 걸린다. 🔴 엄마는 아직 화면에 없다. 얼굴은 화면 세로 26~48% 안에 둔다.
@@ -72,5 +72,3 @@ CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
 🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
-
---- 참조: brand/assets/character/sheets/2d/milli.png,~/dev/little-tale-marketing/.claude/worktrees/agitated-khorana-63717d/brand/assets/style-anchors/2d.png · 비율: 9:16 · 배경: scene
