@@ -203,20 +203,9 @@ COSTUME_LOCK = (
     "the yellow raincoat is still what we see."
 )
 
-# 🔴 **위 잠금은 «비 오는 편»에만 참이다** (2026-08-31 · ADR-0145).
-#    `_fit_milli` 가 2026-08-25 에 「비가 없으면 장면에 맞는 옷」으로 뒤집혔는데 이 상수는
-#    안 뒤집혔다. 그래서 한 프롬프트 안에서 COSTUME LOCK(「언제나 노란 우비·빨간 장화」)과
-#    CAST 서명(「NO raincoat and NO rain boots」)이 **서로 반대말**을 하고 있었다.
-#    끝 그림은 SCENE·CONTINUITY 가 같은 편에 서서 대개 이겼고, **시작 그림은 그 두 줄이
-#    없어서** 잠금이 이겼다 — 부부싸움 편 cut1-a 는 잠옷 위에 우비를, cut2-a 는 맨발에
-#    신발을 그렸다. 모순을 «둘 중 하나가 이기게» 두지 않고 **한 쪽만 내보낸다.**
-COSTUME_SCENE = (
-    "\u00b7 \U0001F534 COSTUME — Milli's clothes come from the SCENE line and the CONTINUITY "
-    "line, and from nowhere else. \U0001F534 There is NO rain in this cut, so she wears NO "
-    "yellow raincoat and NO red rain boots: if the scene says pyjamas she is in pyjamas, and "
-    "if it says bare feet then no boots, no shoes and no socks are drawn on her. Her hair and "
-    "her face are the signature — the coat is not."
-)
+# 🔴 **의상 잠금은 조건이 없다** (2026-09-04 · ADR-0273).
+#    옛 `COSTUME_SCENE`(「비가 없으니 우비를 벗어라」)은 지웠다. 두 상수를 남기고 조건으로
+#    고르면 ADR-0145 가 푼 「프롬프트가 자기와 싸운다」가 그대로 재발한다 — 한 쪽만 둔다.
 
 
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
@@ -763,24 +752,15 @@ def props_block(d, cut=None):
 #       우비를 입었다. 사용자 확정 2026-08-25 「우비는 장면에 맞는 옷으로 하자」.
 #    잠그는 것은 **머리·얼굴·화풍**이다 — 그게 «같은 배우»를 만드는 것이고 옷은 아니다.
 _AGE_KO = {"세": None, "네": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9, "열": 10}
-# 🔴 «비» 한 글자는 못 쓴다 — 「두 사람 사이가 **비**어 있다」가 비 오는 장면으로 잡혔다
-#    (2026-08-25 실측). 낱말 경계가 없는 한국어라 조사까지 붙여 좁힌다.
-_RAIN = ("비가", "비를", "비에", "비 오", "빗물", "빗방울", "빗속", "우산", "장화", "우비", "소나기")
 
 
 def _fit_milli(sig, scene):
-    """밀리 서명을 이 컷에 맞춘다 — 나이는 장면에서, 옷도 장면에서.
+    """밀리 서명을 이 컷에 맞춘다 — **나이만** 장면에서 온다.
 
-    🔴 순서가 중요하다: 옷 교체가 «, wearing » 뒤를 통째로 버리므로 **옷을 먼저** 갈고
-       나이 문장을 그 뒤에 붙인다. 거꾸로 하면 나이 문장이 조용히 사라진다(2026-08-25 실측).
+    🔴 옷은 장면에서 안 온다 (2026-09-04 · ADR-0273). 우비는 날씨가 아니라 서명이라
+       모든 컷에 있다. 의상의 유일한 권위는 `COSTUME_LOCK` 이다 — 여기서 서명을
+       건드리면 그 둘이 다시 반대말을 한다(ADR-0145 가 푼 바로 그 사고).
     """
-    if not any(w in scene for w in _RAIN):
-        head, sep, _tail = sig.partition(", wearing ")
-        if sep:
-            sig = (head + ", wearing clothes that fit THIS scene — ordinary everyday clothes in the "
-                   "soft pastel palette, whatever the SCENE line implies for the place and weather. "
-                   "\U0001F534 NO raincoat and NO rain boots unless the scene actually has rain. "
-                   "Her hair, face and drawing style are the signature — the clothing is not.")
     m = re.search(r"(네|다섯|여섯|일곱|여덟|아홉|열)\s*살", scene)
     age = _AGE_KO.get(m.group(1)) if m else None
     if age:
@@ -1016,13 +996,11 @@ def build(folder, only=None):
         #    🔴 예외는 **둘**이다 — 둘 다 «잠글 얼굴이 없는 컷»이라는 같은 이유다.
         #    ① 물건 컷 — 물건에는 시트가 없고, 얼굴을 시트에 맞추면 물건이 아이가 된다(ADR-0082 ⑥).
         #    ② `shot: "insert"` — 얼굴이 프레임 밖인데 「시트에서 베껴라」를 붙이면 얼굴을 넣으려 한다(ADR-0080).
-        # 🔴 **의상 잠금은 «비 오는 편»에만 붙인다** (2026-08-31 · ADR-0145). 판정은
-        #    `_fit_milli`(CAST 서명)와 **같은 낱말표**(`_RAIN`)를 쓴다 — 두 자리가 갈리면
-        #    한 프롬프트가 자기와 싸운다(그게 여태 있던 상태다).
-        _scene_txt = str(c.get("scene", "")) + str(c.get("motion", ""))
-        _rainy = any(w in _scene_txt for w in _RAIN)
+        # 🔴 **의상 잠금은 조건 없이 붙는다** (2026-09-04 · ADR-0273). 옛 판정(«비 오는
+        #    편에만»)은 `_fit_milli` 와 여기 두 자리에 있었고, 갈리면 한 프롬프트가
+        #    자기와 싸웠다. 이제 조건이 없어서 갈릴 자리 자체가 없다.
         if not _prop_cut and _shot != "insert":
-            frame += "\n" + FACE_LOCK + "\n" + (COSTUME_LOCK if _rainy else COSTUME_SCENE)
+            frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —
@@ -1141,11 +1119,9 @@ def build(folder, only=None):
         if _hidden and not _prop_cut and _shot != "insert":
             frame += "\n" + FACE_OFF.format(
                 names=", ".join(EN.get(w, w) for w in _hidden)).rstrip("\n")
-        # 🔴 FRAME 도 장화를 전제한다 — 「Her LEGS and BOOTS are fully drawn」. 비가 없으면
-        #    그 줄이 **없는 장화를 그리라는 말**이 된다(부부싸움 cut2-a: 맨발에 신발).
-        #    부모가 주인공인 갈래는 위에서 이미 «SHOES» 로 바뀌었으니 여기 안 걸린다.
-        if not _rainy:
-            frame = frame.replace("Her LEGS and BOOTS", "Her LEGS and FEET")
+        # 🔴 장화는 상시다 (2026-09-04 · ADR-0273). 옛 코드는 비가 없으면 FRAME 의
+        #    「Her LEGS and BOOTS」를 「LEGS and FEET」로 바꿨다 — 이제 그 치환은
+        #    **장화를 지운다.** 부모 갈래의 «SHOES» 치환은 위에 그대로 있다(어른 얘기다).
         if _prop_cut:
             pass                # 물건 컷 — 머리 크기·리스트 판 규칙은 사람 몫이다
         elif (str((d.get("meta") or {}).get("format", "")).upper() == "F3"
