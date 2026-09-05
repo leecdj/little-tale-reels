@@ -292,7 +292,15 @@ for c in d.get("cuts", []):
         elif float(w) + TOL < spoken + GAP:
             tight.append(f"컷{c['n']}-{i}: 숨이 {round(float(w) - spoken, 2)}초로 줄었다 "
                          f"(클립이 짧아 자리를 조인 편)")
-    if abs(sum(vs) - float(c.get("sec") or 0)) > TOL:
+    # 🔴 **무대사 컷은 이 대조를 안 받는다** (2026-09-05 · ADR-0331). 이 검사는
+    #    «컷 길이 = 줄 자리의 합»을 전제하는데, ADR-0331 이 그 전제를 **일부러** 깼다:
+    #    자막이 없는 장면 컷(ADR-0314 §A-4 무대사 오프닝)은 음성이 길이를 정할 수 없어
+    #    **대본이 정한다.** 그러니 합은 0 이고 `sec` 은 1.0 이며, 그게 정상이다.
+    #    안 빼면 이 게이트가 「fit-to-voice 를 안 돌렸다」고 **틀린 진단**을 내고,
+    #    시키는 대로 다시 돌려도 값이 안 바뀌어 사람이 게이트를 안 믿게 된다.
+    #    🔴 «자막이 있는데 합이 0» 인 자리는 그대로 잡힌다 — 면제는 `vo` 가 빈 컷뿐이다.
+    _silent = not (c.get("vo") or []) and not c.get("rcard") and c.get("kind") != "cta"
+    if not _silent and abs(sum(vs) - float(c.get("sec") or 0)) > TOL:
         bad.append(f"컷{c['n']}: sec {c.get('sec')} ≠ voSec 합 {round(sum(vs),2)}")
 if bad:
     print("   ❌ 음성을 다시 굽고 fit-to-voice.py 를 안 돌린 것 같다:")
