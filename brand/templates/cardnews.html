@@ -1274,8 +1274,10 @@
                                       object-position: center 42%; }
   .slide.brief-cover.photo .scrim { position: absolute; inset: 0; z-index: 2;
     background: linear-gradient(180deg,
-                rgba(28,20,15,.42) 0%, rgba(28,20,15,.06) 24%,
-                rgba(28,20,15,.16) 48%, rgba(28,20,15,.52) 80%, rgba(28,20,15,.66) 100%); }
+                rgba(28,20,15,.40) 0%, rgba(28,20,15,.04) 26%,
+                rgba(28,20,15,.06) 56%, rgba(28,20,15,.30) 86%, rgba(28,20,15,.44) 100%); }
+  /* 🔴 더 걷었다 (2026-09-05). 대비를 **종이 띠**가 지므로 스크림은 러닝헤드·바이라인이
+   *   읽힐 만큼만 있으면 된다 — 사진 가운데를 덮을 이유가 없어졌다. */
   /* 🔴 스크림을 **걷었다** (2026-09-05). 위에서 .30 → .46 으로 올렸던 건 흰 글자가
    *   밝은 사진에 묻혀서였는데, 이제 글자에 **에지(외곽선)**가 있어 가독성을 그쪽이 진다.
    *   그러면 어둡게 덮을 이유가 없다 — 사용자 지적이 「훅 그림이 재미없다, 너무 어둡다」였고,
@@ -1309,17 +1311,18 @@
    *   식탁 둘 다 그랬다). 색은 `reel-frame.css` 의 `--reel-cap-bg`(#17131F) 와 같은 값이다.
    * 🔴 인용은 **더 크게, 더 세게** (같은 지적 「quote 는 더 강조되도록」) —
    *   38 → 46px, 그림자도 한 겹 더. 릴스의 앞줄이 하는 일을 여기서도 해야 한다. */
-  .slide.brief-cover.photo .hookline { color: #fff; font-size: 46px; opacity: 1;
-      paint-order: stroke fill; -webkit-text-stroke: 7px #17131F;
-      text-shadow: 0 4px 20px rgba(23,19,31,.7), 0 2px 8px rgba(23,19,31,.55); }
-  .slide.brief-cover.photo .headline {
-      paint-order: stroke fill; -webkit-text-stroke: 11px #17131F;
-      text-shadow: 0 5px 26px rgba(23,19,31,.66), 0 2px 10px rgba(23,19,31,.5); }
-  .slide.brief-cover.photo .sub {
-      paint-order: stroke fill; -webkit-text-stroke: 5px #17131F;
-      text-shadow: 0 3px 16px rgba(23,19,31,.7), 0 1px 6px rgba(23,19,31,.55); }
+  /* 🔴 외곽선 → **종이 띠** (2026-09-05 사용자 지적 「너무 릴스랑 똑같이 만들어서 안 이쁘다 ·
+   *   검정색 이게 안 이뻐」). 진단이 맞았다. 두 가지가 겹쳤다:
+   *   ⓐ **검정 외곽선은 영상 자막의 어법**이다. 릴스는 움직이는 화면 위에 글자를 얹으니
+   *     그게 유일한 수인데, 카드뉴스는 **정지 지면**이라 다른 수가 있다.
+   *   ⓑ 파스텔 실내 사진 위의 near-black 외곽선은 **톤이 정면으로 부딪힌다** —
+   *     부드러운 사진에 딱딱한 테두리를 두르니 «붙여넣은 자막»으로 보였다.
+   *   👉 매거진 커버는 외곽선을 안 쓴다 — **색 블록**을 쓴다. 그리고 이 트랙의 정체가
+   *     마침 «종이·잉크»다(§1). 사진 위에 **종이를 한 장 얹고 거기에 잉크로 쓴다.**
+   *     릴스와 «같은 서체·같은 두 층»은 유지하면서 **재질이 갈린다** — 그게 두 트랙이
+   *     한 계정이면서 서로 다른 지면인 관계다. */
   .slide.brief-cover.photo .prun, .slide.brief-cover.photo .pfoot {
-      text-shadow: 0 2px 10px rgba(23,19,31,.75); }
+      text-shadow: 0 2px 12px rgba(23,19,31,.8); }
   .slide.brief-cover.photo .pbody { position: absolute; left: 88px; right: 88px; bottom: 216px;
                                     z-index: 3; }
   .slide.brief-cover.photo .headline { font-family: var(--font-display);
@@ -1329,6 +1332,47 @@
   .slide.brief-cover.photo .sub { margin-top: 26px; font-size: 39px; line-height: 1.5;
                                   color: rgba(255,255,255,.90); max-width: 860px;
                                   text-shadow: 0 2px 12px rgba(0,0,0,.40); }
+  /* 🔴 아래 다섯 줄은 위 규칙들을 **덮는다** — 특정도가 같아서 순서가 이긴다.
+   *   (처음엔 위에 썼다가 안 먹었다. 같은 선택자를 두 번 쓰면 «나중»이 이긴다.) */
+  /* 🔴 아래 → **위** (2026-09-05 사용자 지적 「뒤에 배경이 안 보이니까 차라리 상단에」).
+   *   맞다 — 4:5 사진에서 아래쪽은 대개 «가까운 것»(책상·바닥)이라 띠가 거기 앉으면
+   *   **사진의 주인공을 덮는다.** 위쪽은 배경·창·빛이라 덮여도 덜 아깝고,
+   *   잡지 커버도 제호가 위에 있다. 아래는 사진에 통째로 내준다.
+   * 🔴 색은 `--cover-panel`·`--cover-ink` 두 변수로 뺐다 — 안을 갈아 끼우려면
+   *   여기 두 줄만 바꾼다. 편마다 다른 색을 쓰지 않는다(브랜드가 흔들린다). */
+  /* 🔴 **먹색 띠**로 확정 (2026-09-05 사용자 «C» 선택). 네 안을 나란히 굽고 골랐다.
+   *   고른 이유가 색 취향이 아니라 **구조**다:
+   *   👉 지시가 「quote 는 릴스처럼 노란색」이었는데, **노랑은 어두운 판에서만 읽힌다.**
+   *     크림·흰색 위의 `#F5C542` 는 거의 안 보인다. 「릴스처럼」을 지키려면 띠가 어두워야
+   *     한다 — 색이 구조를 정한 게 아니라 **구조가 색을 정했다.**
+   *   그리고 릴스 훅이 «어두운 판 + 금색 앞줄 + 흰 뒷줄»이라, 이 띠가 그 구조를 그대로
+   *   옮긴 것이 된다. 그리드에서 두 트랙이 한 계정으로 읽히는 값이다.
+   *   🔴 86% 다 — 사진이 살짝 비쳐야 «사진 위에 얹은 판»으로 읽힌다(94% 안은 안 골랐다).
+   *   색을 바꾸려면 **이 네 줄만** 바꾼다. 편마다 다른 색은 안 쓴다. */
+  .slide.brief-cover.photo {
+      --cover-panel: rgba(30,24,20,.86);
+      --cover-ink:   #FFFFFF;
+      --cover-sub:   rgba(255,255,255,.86);
+      /* 릴스 앞줄과 같은 값 — `brand/reel-frame.css` 의 `--reel-ttl-lead` 가 원본이다.
+       * 🔴 한쪽만 바꾸면 두 트랙이 갈린다. 바꿀 일이 생기면 둘을 같이 본다. */
+      --cover-hook:  #F5C542; }
+  .slide.brief-cover.photo .pbody {
+      top: 180px; bottom: auto;
+      background: var(--cover-panel, rgba(250,247,242,.96));
+      border-radius: 4px; padding: 44px 50px 48px;
+      box-shadow: 0 16px 54px rgba(28,20,15,.26); }
+
+  .slide.brief-cover.photo .hookline { color: var(--accent); font-size: 40px;
+      opacity: 1; margin-bottom: 12px; }
+  /* 🔴 색은 **변수 한 곳**에서만 온다. 같은 선택자를 여러 번 쓰면 «마지막»이 이기는데,
+   *   그걸 한 턴에 두 번 밟았다(위에 썼다 안 먹고, 변수로 뺐더니 아래 리터럴이 또 이겼다).
+   *   👉 손잡이가 둘이면 반드시 하나가 조용히 진다 — 리터럴을 지우고 변수만 남긴다. */
+  .slide.brief-cover.photo .headline { color: var(--cover-ink, var(--ink-900));
+      font-size: 82px; line-height: 1.34; text-shadow: none; }
+  .slide.brief-cover.photo .sub { color: var(--cover-sub, var(--ink-700));
+      margin-top: 20px; font-size: 34px; max-width: none; text-shadow: none; }
+  .slide.brief-cover.photo .hookline { color: var(--cover-hook, var(--accent)); }
+  .slide.brief-cover.photo .headline b.em { color: var(--cover-em, var(--accent)); }
   .slide.brief-cover.photo mark.hl { background: var(--accent); color: #fff;
                                      padding: 2px 14px 6px; border-radius: 4px;
                                      box-shadow: 0 3px 14px rgba(0,0,0,.28); }
