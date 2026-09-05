@@ -69,6 +69,22 @@ POSE_TRAVEL = (
     "the framing, the camera distance, the clothes and the light — stays identical throughout."
 )
 
+# 🔴 **K3 — 속마음 컷** (2026-09-05 신설 · 사용자 「속마음이니까 대사가 없는 거야」).
+#    부모 화자 편의 자막 대부분은 **내레이션**이지 화면에서 하는 말이 아니다. 그런데
+#    `PERSON` 은 「{who} 의 입이 말하듯 열리고 닫힌다 — this is the whole point of the shot」
+#    으로 시작한다. 그 템플릿이 내레이션 컷에도 갔고, 그래서 **속마음을 입으로 말하는**
+#    그림이 나왔다. 여기는 그 반대를 못 박는다.
+INNER = (
+    "ONLY the following moves. 🔴 NOBODY SPEAKS in this shot. Every person in the frame keeps "
+    "their lips CLOSED and TOUCHING for the entire clip — not one syllable, not one parting of "
+    "the lips, not even a small murmur. This is an inner thought, not dialogue: the voice the "
+    "audience hears is in the character's head. {shift} {body_rule} "
+    "What moves instead is everything AROUND the mouth — the eyes, the eyelids, the brow, the "
+    "angle of the head, the shoulders, the breath. Let the feeling travel through those. "
+    "🔴 NOBODY gets a pleasant default smile. If the director's note below does not say someone "
+    "smiles, their mouth stays as the note describes it. "
+)
+
 PERSON = (
     "ONLY the following moves. {who}'s mouth opens and closes as if speaking, in small natural "
     "shapes — this is the whole point of the shot. {shift} {body_rule} "
@@ -156,6 +172,24 @@ SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "teacher":
 KID = "밀리"
 
 
+def is_inner_voice(cut):
+    """이 컷의 자막이 «속마음»인가 — 입이 하나도 안 움직여야 하는 컷.
+
+    🔴 사용자 지시 (2026-09-05): 「엄마 속마음 얘기할 때는 영상 구울 때 **엄마가 입 안
+       움직여야 해** — 대사가 없는 거야, 속마음이니까」
+    🔴 왜 지금까지 틀렸나: `mouth_owner()` 는 **항상 누군가를 고른다**. 「아무도 말 안 함」
+       이라는 갈래가 없어서, 부모 화자 편의 내레이션 컷마다 엄마 입이 움직였다.
+       화자 축(ADR-0033)은 «누구 목소리인가»를 정하지 화면의 입까지는 안 정했다.
+    판정은 둘뿐이다 — 대본이 이미 들고 있는 사실만 쓴다:
+      · `voWho` 가 있으면 그 사람이 **실제로 말한** 것이다 (ADR-0169)
+      · 자막에 따옴표가 있으면 **인용** = 실제로 한 말이다
+    둘 다 없으면 내레이션이고, 내레이션은 화면에서 **아무도 말하지 않는다.**
+    """
+    if cut.get("voWho"):
+        return False
+    return '"' not in " ".join(cut.get("vo") or [])
+
+
 def mouth_owner(cut, meta, names):
     """이 컷에서 **입이 움직이는 사람**. `names` 는 `cuts[].face` 의 키(화면에 선 사람).
 
@@ -205,6 +239,8 @@ def main():
         names = list(f) if isinstance(f, dict) else []
         is_prop = bool(names) and bool(propcast) and all(k in propcast for k in names)
         who = mouth_owner(c, meta, names)
+        # 🔴 **K3 — 속마음 컷은 아무도 입을 안 움직인다** (2026-09-05 신설 · ADR-0320)
+        _inner = is_inner_voice(c) and not is_prop
 
         # 🔴 전환(shift)은 «클립 안에서 얼굴이 지나가는 길»이다 (ADR-0019). 대본이 아니라
         #    파생이라 파일에서 읽는다 — 없으면 조용히 빠지므로 없으면 말한다.
@@ -250,7 +286,8 @@ def main():
             body = INSERT.format(motion_en="the hands and objects complete the small action "
                                            "described in the director's note below")
         else:
-            body = (PROP if is_prop else PERSON).format(
+            _tpl = PROP if is_prop else (INNER if _inner else PERSON)
+            body = _tpl.format(
                 who=who, shift=shift,
                 body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
         if _frag and not is_prop and not _insert:
