@@ -828,7 +828,7 @@
                              margin-top: var(--s1); letter-spacing: .2px; }
   .slide.paper .limit { margin-top: var(--s2); padding: 20px 24px; border-radius: var(--radius);
                         background: rgba(236,112,81,.08);
-                        font-size: 29px; color: var(--ink-700); line-height: 1.5; }
+                        font-size: 30px; color: var(--ink-700); line-height: 1.5; }
   .slide.paper .limit b { color: var(--accent); }
 
   /* ── fig : 논문 «수치»를 우리가 다시 그린 그림 (2026-08-25) ──────────────────
@@ -857,7 +857,7 @@
   .slide.paper .swapbox { margin-top: var(--s3); }
   .slide.paper .swaphead { display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
                            padding-bottom: 10px; border-bottom: 2px solid rgba(58,42,34,.24);
-                           font-size: 22px; font-weight: 800; letter-spacing: 1.1px; }
+                           font-size: 30px; font-weight: 800; letter-spacing: 1.1px; }
   .slide.paper .swaphead span:first-child { color: var(--ink-500); }
   .slide.paper .swaphead span:last-child  { color: var(--accent); }
   /* 🔴 행 간격은 «재서» 정했다 — 15px 이었을 때 표가 판의 3/4 에서 끝나 아래가
@@ -865,19 +865,20 @@
   .slide.paper .swap { display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
                        padding: 27px 0; border-bottom: 1px solid rgba(58,42,34,.11);
                        align-items: start; }
-  .slide.paper .swap .said { font-size: 25px; color: var(--ink-500); line-height: 1.34; }
-  .slide.paper .swap .why  { font-size: 20px; color: var(--accent); line-height: 1.38;
+  .slide.paper .swap .said { font-size: 30px; color: var(--ink-500); line-height: 1.34; }
+  .slide.paper .swap .why  { font-size: 30px; color: var(--accent); line-height: 1.38;
                              margin-top: 6px; }
-  .slide.paper .swap .alt  { font-size: 27px; font-weight: 700; color: var(--ink-900);
+  .slide.paper .swap .alt  { font-size: 30px; font-weight: 700; color: var(--ink-900);
                              line-height: 1.34; }
 
   /* 문장 목록 — 번호를 매달아 «찾아 쓰는 자료»로 만든다. 줄글이면 못 찾는다. */
   .slide.paper .saybox { margin-top: var(--s3); }
-  .slide.paper .saybox .lb { font-size: 24px; font-weight: 800; color: var(--accent);
+  .slide.paper .saybox .lb { font-size: 30px; font-weight: 800; color: var(--accent);
                              letter-spacing: 1.2px; }
-  .slide.paper .saybox .ln { font-size: 29px; font-weight: 700; color: var(--ink-900);
+  .slide.paper .saybox .ln { font-size: 30px; font-weight: 700; color: var(--ink-900);
                              line-height: 1.45; margin-top: 9px;
                              padding-left: 44px; position: relative; }
+  /* R8-면제: 번호 원판 글리프다 — 읽는 «글»이 아니라 표식이라 30px 하한 밖이다 */
   .slide.paper .saybox .ln::before {
     content: counter(sayn); counter-increment: sayn;
     position: absolute; left: 0; top: 1px;
@@ -891,15 +892,15 @@
   .slide.paper .close { margin-top: var(--s3); padding: 30px 34px;
                         border-radius: var(--radius);
                         border: 2px solid rgba(236,112,81,.34); }
-  .slide.paper .close .f { font-size: 29px; font-weight: 700; color: var(--ink-900);
+  .slide.paper .close .f { font-size: 30px; font-weight: 700; color: var(--ink-900);
                            line-height: 1.42; }
-  .slide.paper .close .s { margin-top: 14px; font-size: 24px; color: var(--ink-500);
+  .slide.paper .close .s { margin-top: 14px; font-size: 30px; color: var(--ink-500);
                            line-height: 1.5; }
   .slide.paper .close .sig { margin-top: 20px; padding-top: 16px;
                              border-top: 1px solid rgba(58,42,34,.12);
-                             font-family: var(--font-display); font-size: 24px;
+                             font-family: var(--font-display); font-size: 30px;
                              color: var(--accent); }
-  .slide.paper .close .sig span { font-size: 20px; color: var(--ink-500); }
+  .slide.paper .close .sig span { font-size: 30px; color: var(--ink-500); }
 
   /* ══ 브리프 지면 — AI 시대 교육 카드뉴스 (2026-09-03 신설 · ADR-0255) ══════
    * 🔴 «형제 지면»이다. 액센트·서체·워드마크는 밀리 지면과 **같고**, 바닥과 문법만 다르다.
@@ -973,11 +974,11 @@
                          margin-bottom: 20px; }
   .slide.beats .title { font-size: 58px; font-weight: 800; color: var(--ink-900);
                         line-height: 1.38; letter-spacing: -1px; margin-bottom: 34px; }
-  .slide.beats .lead { margin-top: 30px; font-size: 29px; line-height: 1.55;
+  .slide.beats .lead { margin-top: 30px; font-size: 30px; line-height: 1.55;
                        color: var(--ink-700); }
   .slide.beats table.cmptbl { width: calc(100% - 100px); border-collapse: collapse;
                               margin-top: 8px; }
-  .slide.beats table.cmptbl th { text-align: left; font-size: 27px; font-weight: 700;
+  .slide.beats table.cmptbl th { text-align: left; font-size: 30px; font-weight: 700;
                                  color: var(--ink-500); padding: 0 0 14px; }
   .slide.beats table.cmptbl th.old, .slide.beats table.cmptbl td.old { width: 28%; }
   .slide.beats table.cmptbl th.new, .slide.beats table.cmptbl td.new { width: 44%; }
@@ -1016,10 +1017,16 @@
    *   👉 그래서 장식이 아니라 **구조**로 가른다: 이름을 **맨 위**에 세운다.
    *     인용은 «누가 말했나»가 **끝**에 붙고(출처 줄), 의견은 «누가 쓰는가»가 **먼저** 온다.
    *     그 순서 자체가 신호다 — 사설이 그렇게 생겼다. */
+  /* 🔴 5·6장은 «한 사람의 생각» 두 장이라 **배경까지 같아야** 한다
+   *    (2026-09-05 사용자 지시 「5,6 장 표 스타일이 같아야 해 · 둘 다 내 생각인 것처럼」).
+   *    bridge 가 쓰던 복숭아 그러데이션을 editor 도 쓴다 — 넘길 때 두 장이 한 덩이로 읽힌다. */
+  .slide.editor { background: linear-gradient(180deg, var(--bg-paper) 0%, var(--bg-peach) 100%); }
   .slide.editor .body { flex: 1; display: flex; flex-direction: column;
                         justify-content: center; padding-bottom: 24px; }
+  .slide.bridge .edwho,
   .slide.editor .edwho { font-size: 34px; font-weight: 800; color: var(--accent);
                          margin-bottom: 22px; letter-spacing: -.5px; }
+  .slide.bridge .edwho::after,
   .slide.editor .edwho::after { content: ""; display: block; width: 88px; height: 5px;
                                 margin-top: 16px; border-radius: 3px;
                                 background: var(--accent); opacity: .55; }
@@ -1108,7 +1115,7 @@
     display: flex; justify-content: space-between; align-items: baseline;
     padding-bottom: 16px; margin-bottom: 40px;
     border-bottom: 2px solid var(--rule-firm);
-    font-size: 29px; font-weight: 700; color: var(--ink-500); letter-spacing: .2px; }
+    font-size: 30px; font-weight: 700; color: var(--ink-500); letter-spacing: .2px; }
   .slide.paper .runhead .pg,
   .slide.brief-cover .runhead .pg, .slide.alarm .runhead .pg,
   .slide.bridge .runhead .pg, .slide.today .runhead .pg, .slide.tool .runhead .pg,
@@ -1170,7 +1177,13 @@
    * 이제 240px 은 진짜 240px 이고, left 88 은 활자 기둥과 같은 선이다.
    * bottom 64 는 액자 아래선과 18px 을 띄운다(전엔 장화가 선을 밟았다). */
   /* 🔴 360 → 400px (2026-09-04). 본문을 내려도 밀리가 작으면 «사이»가 남는다. */
-  .slide.alarm .brief-guide, .slide.bridge .brief-guide,
+  /* 🔴 알림 장의 밀리는 **오른쪽**이다 (2026-09-05 사용자 지시). 왼쪽에 서면 본문이
+   *   그 위에서 끝나야 해서 아래가 통째로 비고, 글이 위로 몰린다. 오른쪽으로 보내면
+   *   본문이 왼쪽에서 세로 가운데로 설 수 있다 — 아래 `:has(.brief-guide)` 규칙에서
+   *   알림 장을 뺀 것이 그 짝이다. */
+  .slide.alarm .brief-guide { height: 400px; width: auto; right: 60px; bottom: 64px;
+                              top: auto; left: auto; }
+  .slide.bridge .brief-guide,
   .slide.today .brief-guide { height: 400px; width: auto; left: 88px; bottom: 64px;
                               top: auto; right: auto; }
   .slide.brief-cta .brief-guide { height: 340px; width: auto; right: 88px; bottom: 150px; }
@@ -1183,14 +1196,16 @@
   /* 🔴 브랜드마크를 뺀다 — 러닝 헤더가 이미 「Little Tale · AI 시대 교육」을 말한다.
    *   `paper` 가 같은 이유로 뺀 자리다(두 번 말하고, 알약이 본문 위로 겹친다). */
   .slide.brief-cover .brandmark, .slide.alarm .brandmark, .slide.bridge .brandmark,
-  .slide.today .brandmark, .slide.tool .brandmark, .slide.beats .brandmark { display: none; }
+  .slide.today .brandmark, .slide.tool .brandmark, .slide.beats .brandmark,
+  .slide.editor .brandmark { display: none; }
 
   /* 머리는 위에 고정, 본문만 가운데 — `justify-content:center` 만 주면 머리까지
    * 같이 끌려와 위가 비고 아래가 텅 빈다 (첫 판 실측). */
   .slide.alarm, .slide.bridge, .slide.today, .slide.tool,
-  .slide.beats { justify-content: flex-start; }
+  .slide.beats, .slide.editor { justify-content: flex-start; }
   .slide.alarm .runhead, .slide.bridge .runhead, .slide.today .runhead,
-  .slide.tool .runhead, .slide.brief-cta .runhead, .slide.beats .runhead { flex: 0 0 auto; }
+  .slide.tool .runhead, .slide.brief-cta .runhead, .slide.beats .runhead,
+  .slide.editor .runhead { flex: 0 0 auto; }
   /* 🔴 center → flex-start → **다시 center** (2026-09-04 3차, 사용자 확정).
    *    실측이 갈랐다: 이 카드들은 잉크 채움률이 21~34% 라 남는 공간이 500~760px 다.
    *    flex-start 면 그게 **전부 바닥 한 곳**에 몰려 «덜 만든 장»으로 읽히고,
@@ -1198,9 +1213,15 @@
    *    (레퍼런스는 채움률 평균 75% 라 애초에 이 선택지가 없다 — 우리는 시각 요소가
    *    작아서 남는 것이고, 그 근본 해결은 별건이다.) */
   .slide.alarm .body, .slide.bridge .body, .slide.today .body, .slide.tool .body,
-  .slide.beats .body, .slide.brief-cta .body {
+  .slide.beats .body, .slide.brief-cta .body, .slide.editor .body {
                        flex: 1; display: flex; flex-direction: column;
                        justify-content: center; padding-bottom: 24px; }
+  /* 🔴 «작가 주은의 생각» 두 장은 이름이 **같은 높이**에 선다 (2026-09-05 사용자 지시).
+   *   세로 가운데로 두면 본문 길이에 따라 머리가 오르내려 넘길 때 이름이 튄다.
+   *   🔴 이 규칙은 위 공통 규칙 **뒤에** 있어야 한다 — 앞에 두었더니 공통이 이겨서
+   *   아무 일도 안 일어났고, 그게 화면에선 «안 고쳐진 것»으로만 보였다. */
+  .slide.editor .body,
+  .slide.bridge:has(.edwho) .body { justify-content: flex-start; padding-top: 140px; }
   /* 밀리가 서는 장은 바닥 420px 를 비운다 — 본문은 «그 위»에서 가운데 선다.
    * 🔴 «alarm 이니까»가 아니라 **«밀리가 실제로 있으니까»** 비운다 (2026-09-04).
    *    전엔 `.slide.alarm` 에만 걸려 있었고 다리·오늘은 「사용자가 밀리를 뺐으니 해당
@@ -1217,7 +1238,7 @@
    *    **밀리가 없는 장**의 이야기다. 밀리가 서면 바닥은 이미 차 있고, 비는 건
    *    «사이»다. 그래서 본문을 밀리 바로 위에 붙이고 여백을 **머리 쪽**으로 보낸다 —
    *    거기엔 러닝헤더와 밑선이 있어 여백이 구조로 읽힌다. */
-  .slide.alarm:has(.brief-guide) .body,
+  /* 🔴 알림 장은 뺐다 — 밀리가 오른쪽이라 본문이 바닥까지 쓴다 (2026-09-05) */
   .slide.bridge:has(.brief-guide) .body,
   .slide.today:has(.brief-guide) .body { justify-content: flex-end;
                                          padding-bottom: 500px; }
@@ -1255,7 +1276,7 @@
                               padding: 12px 28px; border-radius: 999px;
                               background: var(--accent); color: #fff;
                               font-family: var(--font-display); font-size: 30px; }
-  .slide.brief-cover .byline { font-size: 28px; color: var(--ink-500); }
+  .slide.brief-cover .byline { font-size: 30px; color: var(--ink-500); }
   .slide.brief-cover .brandmark { display: none; }   /* 표지는 워드마크를 바닥 줄이 진다 */
 
   /* ══ 표지 사진 판 (brief-cover.photo) ══════════════════════════════════
@@ -1362,13 +1383,21 @@
       border-radius: 4px; padding: 44px 50px 48px;
       box-shadow: 0 16px 54px rgba(28,20,15,.26); }
 
-  .slide.brief-cover.photo .hookline { color: var(--accent); font-size: 40px;
-      opacity: 1; margin-bottom: 12px; }
+  /* 🔴 40 → 46px · 굵기 400 → 700 (2026-09-05 사용자 「훅 제목 글귀가 잘 안 보인다」).
+   *   노랑은 어두운 판에서만 읽히는데(그래서 먹색 판을 깔았다), **획이 가늘면 그
+   *   판에서도 안 읽힌다.** 색을 바꾸는 대신 크기와 굵기를 올린다 — 노랑은 릴스
+   *   자막과 같은 손잡이라(`--reel-ttl-lead`) 색을 흰색으로 바꾸면 계정이 갈린다. */
+  /* 🔴 46 → 56 · 82 → 94 (2026-09-05 사용자 「훅썸네일만 제목 부제목 폰트 하나씩만 더
+   *   키워줘」). 훅 썸네일은 피드 그리드에서 **한 변이 3분의 1**로 줄어 들어와, 지면에서
+   *   충분한 크기가 거기서는 안 읽힌다. 계정 표준 눈금(30·34·39·46·56·66·82·94)에서
+   *   각각 한 칸씩만 올렸다 — 눈금을 벗어난 값을 쓰면 다음 편이 그 값을 베낀다. */
+  .slide.brief-cover.photo .hookline { color: var(--accent); font-size: 56px;
+      font-weight: 700; opacity: 1; margin-bottom: 14px; }
   /* 🔴 색은 **변수 한 곳**에서만 온다. 같은 선택자를 여러 번 쓰면 «마지막»이 이기는데,
    *   그걸 한 턴에 두 번 밟았다(위에 썼다 안 먹고, 변수로 뺐더니 아래 리터럴이 또 이겼다).
    *   👉 손잡이가 둘이면 반드시 하나가 조용히 진다 — 리터럴을 지우고 변수만 남긴다. */
   .slide.brief-cover.photo .headline { color: var(--cover-ink, var(--ink-900));
-      font-size: 82px; line-height: 1.34; text-shadow: none; }
+      font-size: 94px; line-height: 1.34; text-shadow: none; }
   .slide.brief-cover.photo .sub { color: var(--cover-sub, var(--ink-700));
       margin-top: 20px; font-size: 34px; max-width: none; text-shadow: none; }
   .slide.brief-cover.photo .hookline { color: var(--cover-hook, var(--accent)); }
@@ -1379,14 +1408,19 @@
   .slide.brief-cover.photo .prun { position: absolute; left: 88px; right: 88px; top: 74px;
     z-index: 3; display: flex; justify-content: space-between; align-items: baseline;
     padding-bottom: 16px; border-bottom: 2px solid rgba(255,255,255,.40);
-    font-size: 29px; font-weight: 700; color: rgba(255,255,255,.92); }
+    font-size: 30px; font-weight: 700; color: rgba(255,255,255,.92); }
   /* 사진 위에서 코랄 강조는 안 읽힌다(밝은 천장과 대비가 안 난다) — 굵기로 진다 */
   .slide.brief-cover.photo .prun b.em,
   .slide.brief-cover.photo .prun mark.hl { background: none; color: #fff;
                                            font-weight: 800; padding: 0; box-shadow: none; }
+  /* 🔴 바닥 줄은 «사진 아무 데나» 떨어진다 — 스크림이 안 깔린 자리다. 2026-09-05 지면
+   * 심판이 「작가 주은」이 아이 그림의 흰 종이 위에 흰 글자로 앉아 이 편에서 대비가
+   * 제일 낮다고 잡았다. 표지 사진은 편마다 바뀌니 «이 사진에서 괜찮다»는 근거가 못 된다.
+   * 그래서 색이 아니라 그림자로 진다 — 밝은 바탕에서도 글자 테두리가 남는다. */
   .slide.brief-cover.photo .pfoot { position: absolute; left: 88px; right: 88px; bottom: 64px;
     z-index: 3; display: flex; align-items: center; gap: 20px;
-    font-size: 25px; color: rgba(255,255,255,.72); }
+    font-size: 30px; color: rgba(255,255,255,.86);
+    text-shadow: 0 1px 3px rgba(0,0,0,.62), 0 0 14px rgba(0,0,0,.42); }
   .slide.brief-cover.photo .pfoot .mark { font-family: var(--font-display); font-size: 30px;
                                           color: #fff; margin-left: auto; }
   /* 🔴 손메모는 사진 판에서도 남긴다 (2026-09-04 사용자 지적 「훅 카드에 제목이랑
@@ -1428,10 +1462,10 @@
   .slide.brief-cta .hint { font-size: 30px; color: var(--ink-700); }
   /* 저장 유도 — 하단에 소형 폰트로 (사용자 디자인 메모 2026-09-04: 'AI 시대'·'가정
      실천법'은 제목에서 [[ ]] 로 크게, 저장 유도는 여기서 작게 — 위계를 가른다). */
-  .slide.brief-cta .savenote { margin-top: 52px; font-size: 28px; color: var(--ink-500); }
+  .slide.brief-cta .savenote { margin-top: 52px; font-size: 30px; color: var(--ink-500); }
   .slide.brief-cta .foot { display: flex; align-items: baseline; gap: 20px;
                            padding-top: 24px; border-top: 2px solid var(--rule-firm); }
-  .slide.brief-cta .sign { font-size: 28px; color: var(--ink-500); }
+  .slide.brief-cta .sign { font-size: 30px; color: var(--ink-500); }
   .slide.brief-cta .mark { margin-left: auto; font-family: var(--font-display);
                            font-size: 30px; color: var(--accent); }
   .slide.brief-cta .brandmark { display: none; }
@@ -1474,8 +1508,10 @@
   .slide.today .how { margin-top: 36px; counter-reset: hown; }
   /* «뺄 것» — 번호를 안 달고, 코랄도 안 쓴다. 할 일과 **같은 색이면 같은 급으로
    * 읽힌다.** 라벨을 앞에 붙여 무슨 줄인지 먼저 말한다. */
-  .slide.today .skipit { margin-top: 30px; padding-left: 54px; font-size: 34px;
-                         color: var(--ink-500); line-height: 1.4; }
+  /* 🔴 34 → 36px · ink-500 → ink-900 (2026-09-05 사용자 지시 「안 해도 돼요는 더 강조하게」).
+   * 이 줄은 부모의 **부담을 덜어 주는** 자리라 할 일보다 약하면 안 읽히고 지나간다. */
+  .slide.today .skipit { margin-top: 34px; padding-left: 54px; font-size: 36px;
+                         font-weight: 700; color: var(--ink-900); line-height: 1.4; }
   /* 🔴 26 → 32px · ink-500 → ink-700 (2026-09-04 · 지면 심판 2차).
    * 라벨을 «작고 옅게» 넣었더니 잉크 24px(하한 30 아래) · 명도 131 로 **그 카드에서 제일
    * 흐린 글자**가 됐다. 그런데 이 여섯 글자는 **그 줄의 뜻을 뒤집는 말**이다 —
@@ -1487,11 +1523,18 @@
    * 뜻이 뒤집힌다 — 숫자 배지(①②)는 글자가 아니라서 안 섞이는데 이 줄만 섞였다.
    * 간격은 거들 뿐이고, 진짜 방지는 **항목이 접속부사로 시작하지 않는 것**이다
    * (docs/BRIEF.md §9-3). */
+  /* 🔴 연한 취소선 (2026-09-05 사용자 「엑스 자 연하게」). 알약은 라벨이라 안 긋는다 —
+   *   글자에만 긋고, 색을 연하게 해서 «읽히되 지운 것»으로 보이게 한다. */
+  .slide.today .skipit .xd { text-decoration: line-through;
+                             text-decoration-color: rgba(236,112,81,.68);
+                             text-decoration-thickness: 3px; }
   .slide.today .skipit .lb { display: inline-block; margin-right: 22px; padding: 3px 16px 5px;
                              border: 2px solid var(--rule-firm); border-radius: 999px;
-                             font-size: 32px; font-weight: 700; color: var(--ink-700); }
+                             font-size: 32px; font-weight: 800; color: #fff;
+                             background: var(--accent); border-color: var(--accent); }
   .slide.today .how .it { position: relative; padding-left: 54px; margin-top: 20px;
                           font-size: 30px; line-height: 1.55; color: var(--ink-700); }
+  /* R8-면제: 번호 원판 글리프다 — 옆의 `.it` 본문이 30px 이고 이건 그 표식이다 */
   .slide.today .how .it::before { counter-increment: hown; content: counter(hown);
                                   position: absolute; left: 0; top: 2px;
                                   width: 36px; height: 36px; border-radius: 50%;
@@ -1508,7 +1551,7 @@
   .slide.tool .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
   .slide.tool .chips span { padding: 9px 20px; border-radius: 999px;
                             border: 2px solid var(--rule-firm);
-                            font-size: 28px; color: var(--ink-700); }
+                            font-size: 30px; color: var(--ink-700); }
   .slide.tool .chips span.stance { border-color: var(--accent); color: var(--accent);
                                    font-weight: 700; }
   .slide.tool .shot { margin-top: 30px; border: 2px solid var(--rule);
@@ -1517,7 +1560,7 @@
   .slide.tool .lead { margin-top: 28px; font-size: 30px; line-height: 1.58;
                       color: var(--ink-700); }
   .slide.tool .src { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--rule);
-                     font-size: 27px; color: var(--ink-500); line-height: 1.45; }
+                     font-size: 30px; color: var(--ink-500); line-height: 1.45; }
 
   /* ── 근거 실물 (원문 발췌) — 2026-09-03 신설 · ADR-0255 ────────────────────
    * 🔴 «다시 그린 도표»(.fig)와 다른 물건이다. fig 는 우리가 값만 옮겨 그린 것이고,
@@ -1538,7 +1581,7 @@
                                 color: var(--ink-500); }
   .slide.paper .ev__tag { display: inline-block; margin-right: 10px; padding: 3px 12px;
                           border-radius: 999px; background: var(--accent); color: #fff;
-                          font-family: var(--font-display); font-size: 26px;
+                          font-family: var(--font-display); font-size: 30px;
                           vertical-align: 2px; }
 
   /* 🔴 참고문헌의 저자·연도가 **파랑**(.cn) 으로 나가 링크처럼 읽혔다. 인쇄물에서 파란
@@ -1546,22 +1589,24 @@
   .slide.paper .lead b.cn, .slide.paper .limit b.cn,
   .slide.paper .fig figcaption b.cn { color: var(--ink-900); }
 
-  .slide.paper .foot { margin-top: 0; padding-top: var(--s2); font-size: 27px;
+  .slide.paper .foot { margin-top: 0; padding-top: var(--s2); font-size: 30px;
                        color: var(--ink-500); line-height: 1.5; max-width: 760px;
                        border-top: 1px solid rgba(58,42,34,.12); }
   /* 🔴 속장에서는 브랜드마크를 **뺀다.** 러닝 헤더가 이미 「Little Tale · 부모 노트 01」을
    *   말하고 있어 두 번 말하는 것이고, 알약이 본문 위로 겹쳐 문장 목록을 가렸다(실측).
    *   마크는 표지에만 남는다 — 거기엔 러닝 헤더가 없다. */
   .slide.paper .brandmark { display: none; }
+  /* R8-면제: 워드마크다 — 본문이 아니라 로고 활자라 브랜드 규격이 이긴다 */
   .slide.paper.cover .brandmark { display: inline-flex; top: auto; bottom: 76px;
                                   left: auto; right: 100px; font-size: 23px; padding: 9px 17px; }
+  /* R8-면제: 위 워드마크의 부제 — 같은 로고 덩어리다 */
   .slide.paper.cover .brandmark span { font-size: 18px; }
 
   /* 표지 — 같은 판, 글자만 크고 러닝 헤더가 발행처 자리를 겸한다 */
   .slide.paper.cover { justify-content: center; }
   .slide.paper.cover .runhead { display: none; }
   .slide.paper.cover .title { font-size: 82px; letter-spacing: -2px; margin-top: var(--s2); }
-  .slide.paper.cover .lead { font-size: 29px; }
+  .slide.paper.cover .lead { font-size: 30px; }
   .slide.paper.cover .kicker { font-size: 38px; font-weight: 800; color: var(--ink-900);
                                letter-spacing: .5px; padding-bottom: 18px;
                                border-bottom: 3px solid rgba(236,112,81,.4);
@@ -2153,9 +2198,15 @@ function slideHTML(s, i, total) {
         <div class="title">${fmt(s.title)}</div>
       </div>
       ${leads ? `<div class="leads">${leads}</div>` : ""}
+      <!-- 🔴 딱지를 데이터가 정한다 (2026-09-05 · ADR-0296 D4). 「원문」이 박혀 있었는데
+           정지 프레임에 그걸 붙이면 문서를 보여주는 것처럼 읽힌다. 기본값만 남겨서
+           tag 가 없는 옛 편은 그대로 「원문」이 된다.
+           🔴 이 주석에 백틱을 쓰지 말 것 — 여기는 JS 템플릿 리터럴 «안»이라
+           백틱 하나가 문자열을 끊고, 렌더는 안 터지고 «고유색 1개»로 죽는다
+           (2026-09-05 실측: 이 자리에서 그렇게 났다). 달러-중괄호 표기도 같은 이유로 금지다. -->
       ${s.evidence ? `<figure class="ev">
         <div class="ev__art"><img src="${esc(s.evidence.img)}" alt=""></div>
-        <figcaption><span class="ev__tag">원문</span>${fmt(s.evidence.cap || "")}</figcaption>
+        <figcaption><span class="ev__tag">${esc(s.evidence.tag || "원문")}</span>${fmt(s.evidence.cap || "")}</figcaption>
       </figure>` : ""}
       ${s.fig ? `<figure class="fig">
         <div class="fig__art">${s.fig.svg || ""}</div>
@@ -2279,6 +2330,7 @@ function slideHTML(s, i, total) {
       <div class="runhead"><span>${fmt(s.runhead || "AI 시대, 아이를 위한 새로운 교육")}</span>
         <span class="pg">${esc(s.pg || "")}</span></div>
       <div class="body">
+        ${s.sign ? `<div class="edwho">${fmt(s.sign)}</div>` : ""}
         ${s.kicker ? `<div class="kicker">${fmt(s.kicker)}</div>` : ""}
         <div class="title">${fmt(s.title)}</div>
         ${leads}
@@ -2323,7 +2375,7 @@ function slideHTML(s, i, total) {
      *   **편 전체 주장이 뒤집힌다.** 내용이 틀린 게 아니라 **조판이 거짓말을 했다.**
      *   그래서 자리를 따로 준다: 번호 없이, 취소선 배지로. */
     const skip = s.skip
-      ? `<div class="skipit"><span class="lb">안 해도 돼요</span>${fmt(s.skip)}</div>` : "";
+      ? `<div class="skipit"><span class="lb">안 해도 돼요</span><span class="xd">${fmt(s.skip)}</span></div>` : "";
     inner = `${BRAND}
       <div class="runhead"><span>${fmt(s.runhead || "오늘 저녁, 이 한 문장")}</span>
         <span class="pg">${esc(s.pg || "")}</span></div>

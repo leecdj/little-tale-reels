@@ -1,0 +1,116 @@
+[
+  {
+    "bg": "paper",
+    "type": "brief-cover",
+    "runhead": "[[AI 시대]], 아이를 위한 새로운 교육",
+    "pg": "",
+    "title": "[[AI 시대에선]]\n[[지식의 양]]이\n꼭 이기진 않아요",
+    "photo": {
+      "img": "/assets/evidence/kid-table-bright-b.jpg",
+      "rights": "우리가 생성한 이미지 (gen-evidence-photo.sh · Gemini) — 제3자 권리 없음"
+    },
+    "hookline": "“AI 시대에 뭘 가르쳐야 하나요?”",
+    "guide": false,
+    "byline": "작가 주은"
+  },
+  {
+    "bg": "paper",
+    "type": "alarm",
+    "pg": "02 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "kicker": "우리가 배웠던 방식",
+    "title": "그때는\n[[그게 맞았어요]]",
+    "lead": [
+      "한글을 떼고, 숫자를 익히고,\n기초부터 차근차근 배웠어요.",
+      "모르는 게 나와도\n실시간으로 물어볼 데가 없었고요.",
+      "우리는 그렇게 배웠어요."
+    ]
+  },
+  {
+    "bg": "paper",
+    "type": "paper",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "no": "03 / 08",
+    "kicker": "그런데 AI가 생기면서",
+    "title": "배우는 순서가 [[달라졌어요]]",
+    "lead": [
+      "ChatGPT를 만든 회사에서 일해요.",
+      "스물두 살이에요.\n학교는 고등학교 때 그만뒀고요.",
+      "AI 공부는 ChatGPT에게 물어가며 했대요."
+    ],
+    "evidence": {
+      "img": "/assets/quotes/2026-09-04-ai/gp-03.png",
+      "tag": "인터뷰",
+      "cap": "가브리엘 피터슨 ·「Extraordinary」 팟캐스트 (2025.11)",
+      "rights": "「Extraordinary」 팟캐스트(2025-11-27) 공개 영상의 정지 프레임이에요. 진행은 Sigil Wen 이고, 화면에 찍힌 사람은 가브리엘 피터슨이에요. 출처 표기 인용이고 이용 허락은 아니에요 (ADR-0296 D1)."
+    }
+  },
+  {
+    "bg": "paper",
+    "type": "paper",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "no": "04 / 08",
+    "kicker": "이 사람의 학습 방식은 달랐어요",
+    "title": "배움의 순서를\n[[거꾸로]] 바꿨어요",
+    "lead": [
+      "먼저 하고 싶은 걸 정하고, 막히면 그때 하나씩 배웠어요.",
+      "모르면 AI에게 물어보고,\n이해될 때까지 다시 물었어요.",
+      "문제에서 시작해서 필요한 걸 하나씩 배운 거예요."
+    ],
+    "quote": {
+      "ko": "문제 하나에서 시작해서, 거기서부터 아래로 내려가요",
+      "src": "가브리엘 피터슨 ·「Extraordinary」 팟캐스트 2025.11"
+    }
+  },
+  {
+    "bg": "paper",
+    "type": "editor",
+    "pg": "05 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "title": "AI 시대에는\n[[무엇을 아느냐]]보다\n[[무엇을 할지]]가 중요해져요",
+    "lead": [
+      "답은 AI에게 언제든 물어볼 수 있어요.",
+      "그렇다면 남는 건 하나예요.\n“뭘 만들지?” [[스스로 정하는 힘]].",
+      "AI는 시키는 만큼만 해주니까요."
+    ],
+    "sign": "작가의 생각"
+  },
+  {
+    "bg": "paper",
+    "type": "bridge",
+    "pg": "06 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "title": "[[스스로 정하는 힘]]은\n집에서도 키울 수 있어요",
+    "lead": [
+      "학교에서는 여러 명의 아이들이\n함께 학습해야 해서\n정해진 순서대로 배워야 하지만,",
+      "집에서는 아이의 궁금증에서\n바로 시작할 수 있으니까요."
+    ],
+    "sign": "작가의 생각",
+    "guide": false
+  },
+  {
+    "bg": "paper",
+    "type": "today",
+    "pg": "07 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "kicker": "오늘 저녁부터",
+    "title": "가르칠 것보다\n[[만들 것]]을 물어보세요",
+    "line": "“오늘은 뭐 만들고 싶어?”",
+    "how": [
+      "아이가 정한 것부터 시작하기 (요리도 괜찮아요)",
+      "막히면 그때 같이 해결해보기"
+    ],
+    "skip": "처음부터 거창하게 계획하기",
+    "guide": false
+  },
+  {
+    "bg": "paper",
+    "type": "brief-cta",
+    "pg": "08 / 08",
+    "runhead": "Little Tale · [[AI 시대]] 교육",
+    "title": "[[AI 시대]] 교육,\n[[집에서 시작할 것]]부터\n하나씩 올려요",
+    "follow": "팔로우하고 다음 편 보기",
+    "sign": "작가 주은",
+    "save_note": "저장해 두고 오늘 저녁, 한 번 물어보세요"
+  }
+]

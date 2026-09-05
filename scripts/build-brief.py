@@ -107,12 +107,29 @@ def compile_slides(d, edtech):
                         **({"axis": s["axis"]} if s.get("axis") else {}),
                         **({"foot": s["foot"]} if s.get("foot") else {})})
         elif t in ("alarm", "bridge"):
+            # 🔴 `sign` 은 **다리에서만** 뜻이 있다 (2026-09-05 사용자 지시). 의견 장과
+            #    다리를 «한 사람의 생각» 두 장으로 붙이려면 다리도 이름을 머리에 세워야
+            #    한다 — 안 적은 편은 그대로 없이 나간다(옛 편이 안 바뀐다).
             out.append({**base, "type": t, "pg": pg,
                         "runhead": s.get("runhead", runhead),
                         **({"kicker": s["kicker"]} if s.get("kicker") else {}),
                         "title": s["title"],
                         **({"lead": s["lead"]} if s.get("lead") else {}),
+                        **({"sign": s["sign"]} if s.get("sign") else {}),
                         **({"guide": s["guide"]} if "guide" in s else {})})
+        elif t == "editor":
+            # ── 에디터의 생각 (2026-09-05 · ADR-0298) ──────────────────────
+            # 🔴 «의견»이 지면에 서는 유일한 자리다. 그래서 `fact` 를 **안 받는다** —
+            #    받는 자리를 만들어 두면 다음 사람이 근거를 붙여 전망을 «사실»로 만든다.
+            #    (check-brief E23 이 그걸 반려한다.)
+            # 🔴 서명은 편이 안 적으면 byline 이 대신 선다. 이름 없는 의견은 이 지면에서
+            #    «근거»로 읽힌다 — 러닝헤더가 「Little Tale · AI 시대 교육」이라 더 그렇다.
+            out.append({**base, "type": "editor", "pg": pg,
+                        "runhead": s.get("runhead", runhead),
+                        **({"kicker": s["kicker"]} if s.get("kicker") else {}),
+                        "title": s["title"],
+                        **({"lead": s["lead"]} if s.get("lead") else {}),
+                        "sign": s.get("sign") or d.get("byline", "")})
         elif t == "paper":
             out.append({**base, "type": "paper",
                         "runhead": s.get("runhead", runhead),
