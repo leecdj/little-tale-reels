@@ -57,7 +57,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      🔴 기하·계약 당사자는 `brand/reel-frame.css` 의 `.bug` 주석이 정본이다. */
   const series = String(m.series || "").trim();
   const ttl = series
-    ? `<div class="bug"><span class="prog">${esc(series)}</span>` +
+    ? `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
       `<span class="chan">Little Tale</span></div>`
     : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
