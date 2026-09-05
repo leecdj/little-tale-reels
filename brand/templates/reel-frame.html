@@ -49,14 +49,25 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        앞줄 = 상황(작고 금색) · 뒷줄 = 약속(크고 흰색)
      `//` 가 없으면 통째로 뒷줄이 된다 — 재고 편이 안 깨진다.
      🔴 `esc()` 를 **먼저** 걸고 나서 나눈다. 순서를 바꾸면 주입이 열린다. */
-  const ttl = buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 **코너 버그가 제목 띠를 갈음한다** (2026-09-05 · ADR-0314 §A-2).
+     `meta.series` 가 있으면 좌상단 2행 표지(프로그램 이름 + 리틀테일)를 얹고 **띠는 안
+     그린다.** 없으면 옛 띠 그대로다 — 재고 편이 안 깨진다.
+     🔴 편 제목은 이제 **커버 + 훅 자막**이 진다(`coverSec` 0.4 → 1.2초). 좌상단에는
+     편마다 바뀌는 글자가 안 들어간다 — 그래야 «프로그램»으로 읽힌다.
+     🔴 기하·계약 당사자는 `brand/reel-frame.css` 의 `.bug` 주석이 정본이다. */
+  const series = String(m.series || "").trim();
+  const ttl = series
+    ? `<div class="bug"><span class="prog">${esc(series)}</span>` +
+      `<span class="chan">Little Tale</span></div>`
+    : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
      일도 안 일어난다 — **CSS 기본은 23.7cqw = 481px** 이고 그게 곧 상한이다
      (그 위는 그림을 덮는다). 🔴 여기 적혀 있던 「기본 16.1cqw = 399px」는 커밋 02cb295 가
      기본값을 올릴 때 안 따라온 낡은 문장이었다 — 2026-09-01 · ADR-0153 에서 481 로
      정합했다(`check-render.py TTL_BAND_BOTTOM` · `scene-prompt.py` 정수리 창 28.2%). */
-  if (m.ttlBand) {
+  /* 🔴 `meta.ttlBand` 는 **띠 갈래 전용**이다 — 코너 버그 편에서는 아무 일도 안 한다. */
+  if (m.ttlBand && !series) {
     document.getElementById("stage").style.setProperty(
       "--ttl-pad", parseFloat(m.ttlBand) + "cqw");
   }

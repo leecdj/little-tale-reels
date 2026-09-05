@@ -179,6 +179,37 @@
 /* 🔴 nowrap — fitTitle(ADR-0129)은 scrollWidth 초과를 보고 줄이는데, 공백 있는 긴 줄은
    nowrap 이 없으면 «넘치는 게 아니라 줄바꿈»되어 축소가 안 걸린다(0038 세션 제보).
    의도된 두 줄 앞줄은 <br> 로 오므로 nowrap 과 안 싸운다. */
+/* ── 코너 버그 — TV 예능의 좌상단 프로그램 표지 (2026-09-05 신설 · ADR-0314 §A-2) ──
+   🔴 제목 띠(.ttl)를 **갈음한다.** `meta.series` 가 있는 편만 이 경로를 탄다 —
+   없는 편은 옛 띠 그대로다(재고가 안 깨진다).
+   사용자 지시: 「릴스 규격에서 화면상 드라마처럼 왼쪽에 드라마 제목 있고 그 밑에
+   리틀테일 적혀 있는 거야」·「살짝 예능처럼. TV 예능 보면 왼쪽에 그렇게 되어 있잖아」
+
+   🔴 **왜 좌상단인가 — 유일하게 빈 자리라서다.** 오른쪽 ~14% 는 릴스 버튼 열이고
+   (리스트 판 폭이 85.4%→78% 로 줄어든 이유), 아래 30% 는 자막 자리다. 좌상단만
+   둘 다 안 건드린다.
+
+   기하 (1cqw = 10.8px @1080):
+     top 19cqw = 205px — EXTERNAL-FACTS 「릴스 상단 안전선 108 최소 · 200 권장」의
+                          권장선 바로 아래. 인스타 계정명·「릴스」 라벨을 피한다
+     블록 높이 ≈ 95px (프로그램 55 + 간격 6.5 + 채널 34)
+     아랫변 ≈ 300px = `check-render.py` `bug_bottom()` = `scene-prompt.py` 정수리 창 19%
+   🔴 옛 띠는 y0~481 을 **폭 전체**로 덮었다. 코너 버그는 **181px 세로 + 오른쪽 전체**를
+   그림에 돌려준다. 그만큼 `HEAD_TOP_PCT` 를 28.2% → 19% 로 내렸다.
+   🔴 이 다섯이 **계약 당사자**다 — 하나만 고치면 드리프트한다(ADR-0153 과 같은 규율):
+     이 CSS(값의 진실) · check-render.py `BUG_BOTTOM`/`bug_bottom()` ·
+     scene-prompt.py `HEAD_TOP_PCT`/`TTL_BAND_PCT` · reel-frame.html 주석 ·
+     check-constants.test.sh. `band-shift.py` 는 `ttl_band_bottom()` 을 부르므로 자동 추종한다.
+   🔴 **미측정 — 인스타 상단 UI 겹침.** 레포에 실측값이 없다. 첫 편을 굽고 폰에서 재서
+   EXTERNAL-FACTS 에 적는다(ADR-0314 §A-2). */
+.bug{position:absolute;left:4cqw;top:19cqw;z-index:3;
+  display:flex;flex-direction:column;gap:.6cqw;pointer-events:none;
+  text-shadow:0 .2cqw .9cqw rgb(0 0 0 / .5)}
+.bug .prog{display:block;font-size:5.1cqw;line-height:1.08;font-weight:700;
+  color:#fff;letter-spacing:-.012em;white-space:nowrap}
+.bug .chan{display:block;font-size:2.9cqw;line-height:1.1;font-weight:600;
+  color:rgb(255 255 255 / .8);letter-spacing:.06em;white-space:nowrap}
+
 .ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
   letter-spacing:-.01em}

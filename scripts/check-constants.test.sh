@@ -216,6 +216,9 @@ fi
 CSSPINS='
 자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
 제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
+코너 버그 자리|.bug|top|19cqw|check-render.py BUG_BOTTOM(300) · scene-prompt.py BUG_HEAD_TOP_PCT(19) — ADR-0314 §A-2
+코너 버그 프로그램|.bug .prog|font-size|5.1cqw|BUG_BOTTOM 산식의 «프로그램 55px» 몫
+코너 버그 채널|.bug .chan|font-size|2.9cqw|BUG_BOTTOM 산식의 «채널 34px» 몫
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
 연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
@@ -261,6 +264,32 @@ done <<< "$CSSPINS"
 #    값과 같은가»**를 본다. 산식은 check-render.py `ttl_band_bottom()` 과 같은 것이다.
 echo "▶ 파생 계약 — 제목 띠 481px (CSS 기본 → TTL_BAND_BOTTOM → 정수리 창)"
 while IFS='|' read -r st msg; do
+
+echo "▶ 파생 계약 — 코너 버그 300px (CSS → BUG_BOTTOM → 정수리 창) · ADR-0314 §A-2"
+# 🔴 띠 계약과 **같은 규율**이다 — 값이 다섯 파일에 물려 있어서 하나만 고치면 드리프트한다.
+#    산식: top(19cqw × 10.8 = 205) + 프로그램(5.1cqw × 10.8 × 1.08 ≈ 59) + 간격(6) + 채널(2.9cqw × 10.8 × 1.1 ≈ 34) ≈ 304 → 300 으로 못 박는다
+_bug_bottom=$(python3 -c "
+import re,sys
+css=open('brand/reel-frame.css',encoding='utf-8').read()
+m=re.search(r'\\.bug\\{[^}]*top:([\\d.]+)cqw', css)
+print(int(round(float(m.group(1))*10.8+95)) if m else -1)")
+_bug_const=$(python3 -c "
+import re
+print(re.search(r'^BUG_BOTTOM = (\\d+)', open('scripts/check-render.py',encoding='utf-8').read(), re.M).group(1))")
+if [ "$_bug_bottom" -ge $((_bug_const-8)) ] && [ "$_bug_bottom" -le $((_bug_const+8)) ]; then
+  echo "  ✓ 버그 아랫변 — CSS top × 10.8 + 95 = ${_bug_bottom}px ↔ BUG_BOTTOM=${_bug_const} (±8)"
+else
+  echo "  ✗ 버그 아랫변 — CSS 는 ${_bug_bottom}px 인데 BUG_BOTTOM=${_bug_const}"; FAIL=1
+fi
+_bhead=$(python3 -c "
+import re
+print(re.search(r'^BUG_HEAD_TOP_PCT = \"([\\d.]+)\"', open('scripts/scene-prompt.py',encoding='utf-8').read(), re.M).group(1))")
+_bhead_px=$(python3 -c "print(int(round(float('$_bhead')/100*1920)))")
+if [ "$_bhead_px" -ge "$_bug_const" ]; then
+  echo "  ✓ 정수리 창 — BUG_HEAD_TOP_PCT=${_bhead}% = y${_bhead_px} ≥ 버그 아랫변 y${_bug_const}"
+else
+  echo "  ✗ 정수리 창 — y${_bhead_px} 가 버그 아랫변 y${_bug_const} 위다 — 표지가 머리를 덮는다"; FAIL=1
+fi
   [ -n "${st:-}" ] || continue
   if [ "$st" = "OK" ]; then ok "$msg"; else bad "$msg"; fi
 done <<< "$(python3 - <<'PYB'

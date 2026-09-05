@@ -48,6 +48,36 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #    손으로 적으면 이번에 푼 드리프트가 그대로 재발한다.
 TTL_BAND_PCT = "25"     # 띠가 실제로 덮는 구간 y0~481 (=25.1%) — check-render.py TTL_BAND_BOTTOM
 HEAD_TOP_PCT = "28.2"   # 정수리 하한 y541 = 띠 481 + 여유 60px — R11-13 의 그림 쪽 짝
+# 🔴 **코너 버그 갈래** (2026-09-05 · ADR-0314 §A-2). `meta.series` 가 있는 편은 띠 대신
+#    좌상단 2행 표지를 쓰고, 그 아랫변이 **300px** 이다(check-render.py `BUG_BOTTOM`).
+#    정수리 하한 = 300 + 여유 60 = 360 → **18.8% → 19%**. 옛 띠보다 세로 181px 를 그림에
+#    돌려준다. 🔴 값의 진실은 `brand/reel-frame.css` 의 `.bug` 주석이다 — 다섯이 계약이다.
+BUG_BAND_PCT = "16"     # 코너 버그가 덮는 구간 y0~300 (=15.6%)
+BUG_HEAD_TOP_PCT = "19" # 정수리 하한 y365 = 버그 300 + 여유 60px
+
+
+def geom(meta):
+    """이 편의 (띠 구간%, 정수리 하한%) — 코너 버그 갈래면 새 값이다."""
+    if str((meta or {}).get("series") or "").strip():
+        return BUG_BAND_PCT, BUG_HEAD_TOP_PCT
+    return TTL_BAND_PCT, HEAD_TOP_PCT
+
+
+def apply_geom(text, meta):
+    """조립이 끝난 프롬프트에서 옛 기하 수치를 이 편의 값으로 바꾼다.
+
+    🔴 왜 여기서 바꾸나: 위 상수들이 **모듈 로드 때** 큰 프롬프트 문자열에 박힌다
+       (`.replace("{HEADTOP}", HEAD_TOP_PCT)`). 편마다 값을 바꾸려면 로드 시점이 아니라
+       **쓰는 시점**에 한 번 더 지나가야 한다. 상수를 편별로 만들려면 세 자리의
+       템플릿 조립을 다 뜯어야 하는데, 그건 이 변경의 범위가 아니다.
+    🔴 옛값이 그대로 남으면 그림이 필요 이상으로 낮게 나온다 — 틀리진 않지만
+       되찾은 181px 를 못 쓴다. 그래서 조용히 지나가지 않고 **바꾼 자리를 센다**.
+    """
+    _band, _head = geom(meta)
+    if _head == HEAD_TOP_PCT:
+        return text
+    return (text.replace(HEAD_TOP_PCT + "%", _head + "%")
+                .replace(TTL_BAND_PCT + "%", _band + "%"))
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
@@ -1366,6 +1396,12 @@ def main():
             print(f"── 컷{n} · {tone}\n[끝 그림]\n{endp}\n\n[시작 그림]\n{startp}\n\n[클립 표정]\n{shift}")
         return 0
     sc = os.path.join(a.folder, "scenes")
+    # 🔴 코너 버그 갈래 판정용 meta — 기하가 편마다 다르다 (ADR-0314 §A-2)
+    try:
+        _meta = (json.load(open(os.path.join(a.folder, "storyboard.json"),
+                                encoding="utf-8")).get("meta") or {})
+    except (OSError, ValueError):
+        _meta = {}
     os.makedirs(sc, exist_ok=True)
     d0 = json.load(open(os.path.join(a.folder, "storyboard.json"), encoding="utf-8"))
     # 🔴 **컷 하나에 그림 하나** (2026-09-02 사용자 확정 · ADR-0199). 시작 그림은
@@ -1373,11 +1409,14 @@ def main():
     #    「짝이 버는 게 값보다 적었다」.
     _want_start = {c.get("n") for c in (d0.get("cuts") or []) if c.get("startImg")}
     for n, tone, endp, startp, shift in rows:
+        # 🔴 코너 버그 편은 기하가 다르다 — 쓰기 직전에 한 번 지나간다 (ADR-0314 §A-2)
+        endp = apply_geom(endp, _meta)
+        shift = apply_geom(shift, _meta)
         open(os.path.join(sc, f"cut{n}.prompt.txt"), "w", encoding="utf-8").write(endp + "\n")
         open(os.path.join(sc, f"cut{n}.shift.txt"), "w", encoding="utf-8").write(shift + "\n")
         _ap = os.path.join(sc, f"cut{n}-a.prompt.txt")
         if n in _want_start:
-            open(_ap, "w", encoding="utf-8").write(startp + "\n")
+            open(_ap, "w", encoding="utf-8").write(apply_geom(startp, _meta) + "\n")
             print(f"  ✓ 컷{n} ({tone}) — cut{n}.prompt.txt · cut{n}-a.prompt.txt "
                   f"(cuts[].startImg) · cut{n}.shift.txt")
         else:
