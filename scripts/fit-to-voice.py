@@ -144,6 +144,12 @@ def slot_seconds(folder, n, i, gaps=None):
     return round(max(MIN_SLOT, dur(p) + g), 2)
 
 
+# 🔴 무대사 컷의 기본 길이 (2026-09-05 · ADR-0331). 대본이 `cuts[].sec` 을 적어 두면
+#    그 값이 이기고, 안 적혀 있을 때만 이 값을 쓴다. 1.0초인 이유: 릴스는 첫 1초에
+#    이탈이 갈리고, 걷어낸 커버가 쓰던 자리가 그만큼이었다(ADR-0314 §A-4).
+SILENT_SEC = 1.0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -160,6 +166,20 @@ def main():
     _gaps = gaps_of(a.folder)
     for c in d.get("cuts", []):
         ls = lines_of(c)
+        # 🔴 **자막이 없는 장면 컷의 길이를 지우지 않는다** (2026-09-05 · ADR-0331).
+        #    이 함수는 컷 길이를 «음성 길이의 합»으로 다시 쓴다. 그래서 무대사 오프닝
+        #    (ADR-0314 §A-4)처럼 `vo` 가 빈 컷은 합이 0 이라 `sec` 이 **0 으로 지워졌고**,
+        #    길이가 0 이니 합성기가 조각을 못 만들어 완성본에서 통째로 사라졌다.
+        #    실측: 「속마음 극장」 두 편의 컷0(사용자가 「대사 없이 표정만으로」 설계한 컷)이
+        #    마스터에 한 프레임도 안 들어갔는데 **픽셀 게이트도 ship-check 도 초록**이었다.
+        #    👉 음성이 정할 수 없는 길이는 **대본이 정한다.** 여기서는 손대지 않는다.
+        if not ls and c.get("kind") != "cta" and not c.get("rcard"):
+            if not float(c.get("sec") or 0):
+                c["sec"] = SILENT_SEC
+            c["voSec"] = []
+            total_before += float(c["sec"])
+            total_after += float(c["sec"])
+            continue
         slots = []
         for i, _ in enumerate(ls):
             s = slot_seconds(a.folder, c["n"], i, _gaps)
