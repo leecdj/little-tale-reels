@@ -1072,6 +1072,7 @@ def check_reel(folder):
     # 더 내려온다. 그래서 이 프레임들만 **연구 밴드**로 잰다. 덩어리 수(제목+카드+자막)는
     # 그대로 셋이라 R11-5 는 손대지 않는다.
     rcard_frames = set()
+    silent_frames = set()
     # 🔴 연구 «티저» 프레임 (2026-08-24 · ADR-0048 §3). 첫 연구 컷 **앞의 모든 컷**에
     #    「질문 + 빈 칸」 판이 하나 더 얹힌다 — 제목·자막에 이은 **세 번째 덩어리**다.
     #    템플릿과 **같은 파생**으로 센다(`meta.research` 있음 + 첫 rcard 앞 · 배열 인덱스
@@ -1086,6 +1087,17 @@ def check_reel(folder):
             #    더 얹어 보드만 흐릴 뿐 자막 자리(`.frame.rc .cap{bottom:15%}`)도 덩어리
             #    수도 연구 컷과 같다. `rcard` 만 보면 그 프레임을 일반 규격(CAP_BOTTOM ·
             #    CAP_TOP_MIN)으로 재서 멀쩡한 프레임을 반려한다 (2026-08-29).
+            # 🔴 **무대사 컷의 프레임은 «자막 없음»이 규격이다** (2026-09-05 · ADR-0323).
+            #    ADR-0314 §A-4 가 「훅은 대사 없이 표정만으로 연다」를 세우면서 자막이
+            #    한 줄도 없는 장면 컷이 생겼는데, R11-2 는 «자막 박스가 없다»를 실패로
+            #    본다 — 규격대로 만든 프레임이 반려된다(실측: f-0-0 한 장).
+            #    🔴 «자막이 없어도 되는 프레임»과 «자막이 사라진 프레임»은 겉이 같으므로
+            #    **대본이 그렇게 적힌 컷만** 면제한다. 대본에 vo 가 있는데 화면에 없으면
+            #    그건 그대로 실패다.
+            for _c in _cuts:
+                if _c.get("kind") == "scene" and not is_rc_cut(_c) \
+                        and not (_c.get("vo") or []):
+                    silent_frames.add(f"f-{_c.get('n')}-0.png")
             for _c in _cuts:
                 if not is_rc_cut(_c):
                     continue
@@ -1246,9 +1258,60 @@ def check_reel(folder):
             continue
 
         on = a[:, :, 3] >= ALPHA_ON
+        _on_raw = on                      # 🔴 R11-17 이 가리기 «전» — R11-10 이 이걸 본다
         if not on.any():
             fails.append(f"R11-2 빈 프레임: {p} — 그려진 픽셀이 0. 제목과 자막이 통째로 빠졌다")
             continue
+
+        # ── R11-17. 코너 버그는 «띠»가 아니라 «따로 세는 요소»다 ── (2026-09-05 · ADR-0323)
+        #
+        # 🔴 첫 렌더를 보고서야 알았다. ADR-0314 §A-2 를 심을 때 「좌상단 표지는 흰 글자라
+        #    띠 검출기가 안 센다」고 적고 `want -= 1` 한 줄을 넣었는데, **프레임을 한 장도
+        #    안 굽고** 추론으로 정한 상수였다. 실측은 정반대였다 — 검출기가 세는 것은
+        #    «어두운 잉크»가 아니라 «오버레이 레이어에 그려진 것»이고 표지는 거기 있다:
+        #        y211~262  「속마음 극장」   ← 덩어리 ①
+        #        y276~298  「Little Tale」  ← 덩어리 ②  (14px 떠 있어 안 합쳐진다)
+        #        y1457~1547 자막            ← 덩어리 ③
+        #    18프레임 전부 같은 자리였고, **멀쩡한 프레임 18장이 통째로 반려**됐다.
+        #    반려 메시지는 「말풍선·스티커가 되살아났는지 확인하라」 — 없는 병을 가리켰다.
+        #
+        # 🔴 왜 «세는 수»를 늘리지 않고 «빼는»가. `want` 는 개수가 아니라 **역할 배정**이다:
+        #    3 이면 아래 `_base == 3` 갈래가 가운데 덩어리를 «리스트 판»으로 읽는다.
+        #    실제로 want 를 3 으로 올려 봤더니 R11-5 는 조용해지고 대신 **R11-7 이 표지를
+        #    「리스트 판이 규격 밖에 있다」로** 잡았다 — 오진이 한 칸 옮겨갔을 뿐이다.
+        #    표지는 제목 띠도 리스트 판도 아니므로 **분석에서 덜어내고 따로 잰다.**
+        #
+        # 🔴 덜어내기만 하면 «표지가 사라져도 조용한» 게이트가 된다(가리는 것과 없는 것이
+        #    겉으로 같다 — 이 파일이 여러 번 배운 것). 그래서 덜기 전에 **있는지 먼저 본다.**
+        if _bug and p not in TITLELESS_FRAMES:
+            _bz = on[:BUG_BOTTOM + 1]
+            _brows = np.where(_bz.any(1))[0]
+            if not len(_brows):
+                fails.append(f"R11-17 코너 버그 없음: {p} — 좌상단 y0~{BUG_BOTTOM} 에 그려진 게 "
+                             f"하나도 없다. `meta.series` 가 있으면 프로그램명 + 채널명이 "
+                             f"거기 서야 한다 (ADR-0314 §A-2 · brand/templates/reel-frame.html)")
+                continue
+            _bx = np.where(_bz.any(0))[0]
+            if int(_bx.min()) > CANVAS_W // 2:
+                fails.append(f"R11-17 코너 버그가 왼쪽에 안 붙었다: {p} 왼끝 x{int(_bx.min())} — "
+                             f"«좌»상단이다. TV 예능의 코너 버그 자리를 옮기면 제목으로 안 읽힌다")
+                continue
+            # 🔴 «규격보다 아래로 흘렀나»는 **여기서 안 본다** (2026-09-05). 한 번 썼다가
+            #    지웠다: 재는 창이 이미 `on[:BUG_BOTTOM+1]` 이라 그 검사는 **절대 안 걸린다.**
+            #    시험이 그걸 잡았다(표지 둘째 줄을 y420 으로 내렸는데 R11-17 이 조용했다).
+            #    흘러넘친 표지는 **덩어리가 하나 늘어나므로 R11-5 가 잡는다** — 실제로 그
+            #    시험에서 R11-5 가 「y420~442 덩어리」로 정확히 짚었다. 여기서 원인을 한 번
+            #    더 추측하면 진짜 말풍선을 «흘러넘친 표지»로 오진할 수 있다.
+            # 🔴 지우는 게 아니라 **이 프레임의 사본에서만** 뺀다 — 아래 R11-10(상단 안전선)은
+            #    표지 글자를 봐야 하므로 원본이 필요하다.
+            on = on.copy()
+            on[:int(_brows.max()) + 1] = False
+            if not on.any():
+                if p in silent_frames:
+                    continue              # 무대사 컷 — 표지만 있는 게 규격이다
+                fails.append(f"R11-2 자막 없음: {p} — 코너 버그 말고 그려진 게 없다. "
+                             f"대본에 vo 가 있는 컷인데 자막이 화면에 없다")
+                continue
 
         # ── R11-5. 오버레이에 그려진 덩어리는 **정확히 둘**이다 — 제목과 자막 (2026-08-17)
         #
@@ -1288,17 +1351,31 @@ def check_reel(folder):
             if p in TITLELESS_FRAMES:
                 continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
             if b0 >= (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN):
-                # 🔴 코너 버그 편은 띠가 없는 것이 규격이다 (ADR-0314 §A-2). 좌상단
-                #    표지는 흰 글자라 띠 검출기에 안 잡힌다 — 여기서 안 걸러 주면
-                #    멀쩡한 프레임이 전부 «제목 없음»으로 반려된다.
+                # 🔴 코너 버그 편은 제목 «띠»가 없는 것이 규격이다 (ADR-0314 §A-2).
+                #    표지는 위에서 R11-17 이 이미 봤고 `on` 에서 덜어 냈으므로 남은 덩어리는
+                #    자막 하나다.
+                #    🔴 **`continue` 하지 않는다** (2026-09-05 정정 · ADR-0323). 옛 판은
+                #    여기서 빠져나가 **자막 검사를 통째로 건너뛰었다** — R11-2(위치·넘침·
+                #    중앙)·R11-3(두 줄)·R11-4(색)이 전부 안 돌았고, 실측으로 18프레임이
+                #    「통과」인데 **잰 자막이 0장**이었다. 통과와 «안 본 것»이 겉으로 같다.
+                #    아래 `_bug` 갈래가 띠 검사만 건너뛰고 자막 검사로 내려간다.
                 if _bug:
+                    pass
+                else:
+                    fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
+                                 f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 "
+                                 f"들어온 시청자에게 이게 유일한 「지금 뭘 보나」다 (2026-08-17)")
                     continue
-                fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
-                             f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 들어온 "
-                             f"시청자에게 이게 유일한 「지금 뭘 보나」다 (2026-08-17)")
             else:
+                if p in silent_frames:
+                    continue              # 무대사 컷 — 제목만 있는 게 규격이다 (ADR-0323)
                 fails.append(f"R11-2 자막 없음: {p} — 상단(y{b0}~{b1})만 있고 자막 박스가 없다")
-            continue
+                continue
+            # 🔴 코너 버그 편만 여기로 내려온다 — 덩어리 하나가 **자막**이라 아직 볼 게
+            #    남았다 (2026-09-05 · ADR-0323). 옛 판은 이 `continue` 가 무조건이라
+            #    자막 검사가 통째로 안 돌았고, 게이트가 «통과 · 잰 자막 0장»을 냈다.
+            if not _bug:
+                continue
         # 🔴 **연구 프레임은 형식과 무관하게 셋이다** (2026-08-23 · ADR-0046).
         #    옛 주석은 «덩어리 수는 그대로 셋이라 R11-5 는 손대지 않는다»였는데,
         #    그건 연구 카드가 F3 전용이라 want 가 이미 3 이던 때 이야기다. 드라마는
@@ -1377,18 +1454,33 @@ def check_reel(folder):
                 fails.append(f"R11-7 리스트 판 폭: {p} x{lx0}~{lx1} — 규격은 x{LST_X[0]}~{LST_X[1]}. "
                              f"오른쪽 ~14%는 인스타 버튼 열이 덮는다")
                 continue
+        elif _bug:
+            # 🔴 코너 버그 편 — 표지는 R11-17 이 이미 봤고 `on` 에서 빠졌다. 남은 덩어리는
+            #    자막 하나이므로 **띠 검사(R11-6·R11-10)를 건너뛰고 자막 검사로 내려간다.**
+            (cy0, cy1) = bands[-1]
+            ty0 = ty1 = None
         else:
             (ty0, ty1), (cy0, cy1) = bands
 
-        txs = np.where(on[ty0:ty1 + 1].any(0))[0]
-        tx0, tx1 = int(txs.min()), int(txs.max())
-        if ty0 > CAP_TOL:
+        if ty0 is None:
+            txs = None
+        else:
+            txs = np.where(on[ty0:ty1 + 1].any(0))[0]
+        if txs is None:
+            tx0 = tx1 = None
+        else:
+            tx0, tx1 = int(txs.min()), int(txs.max())
+        if ty0 is not None and ty0 > CAP_TOL:
             fails.append(f"R11-6 제목 띠가 맨 위에 안 붙었다: {p} 윗변 y{ty0} — 띠는 y0 에서 시작한다")
             continue
         # 🔴 R11-10 — 제목 «글자»가 인스타 상단 안전선(200px) 아래인가 (2026-08-18 신설).
         #    띠 두께(R11-6)만 재면 글자가 어디 있는지 못 본다. 실제로 y80 에 있던 글자가
         #    안전선 위였고, 렌더 게이트는 전부 통과했는데 **앱에서만** 가려졌다.
-        white = on[:TTL_Y[1] + 1] & (a[:TTL_Y[1] + 1, :, 0] > 200) & \
+        # 🔴 **가리기 전**(`_on_raw`)을 본다 (2026-09-05 · ADR-0323). R11-17 이 표지를
+        #    `on` 에서 덜어 내므로, 여기서 `on` 을 보면 **표지 글자가 안전선 위로 올라가도
+        #    안 보인다** — 이 규칙이 막으려던 바로 그 사고(앱에서만 가려짐)가 표지에서
+        #    되살아난다. 표지도 화면 위쪽에 사는 글자라 같은 규칙의 대상이다.
+        white = _on_raw[:TTL_Y[1] + 1] & (a[:TTL_Y[1] + 1, :, 0] > 200) & \
                 (a[:TTL_Y[1] + 1, :, 1] > 200) & (a[:TTL_Y[1] + 1, :, 2] > 200)
         wrows = np.where(white.sum(axis=1) > 3)[0]
         if len(wrows) and int(wrows.min()) < TTL_SAFE_TOP:
@@ -1444,7 +1536,7 @@ def check_reel(folder):
                              f"(밴드 y{band_top}~{_CAP_BOTTOM}) — 자막이 두 줄이 됐거나 "
                              f"넘쳤다. 폭 상한(check-storyboard CAP_WIDTH_VOICED)을 보라")
 
-        if ty1 > _ttl_max:
+        if ty1 is not None and ty1 > _ttl_max:
             fails.append(f"R11-6 제목 띠가 규격보다 두껍다: {p} y{ty0}~{ty1} — 이 편은 제목이 "
                          f"{'두' if _ttl2 else '한'} 줄이라 상한이 {_ttl_max} 다. 원인은 둘 중 "
                          f"하나다: ① 제목 줄이 하나 더 꺾였다 (check-storyboard.py "
@@ -1454,11 +1546,12 @@ def check_reel(folder):
         # 🔴 폭 100% 검사가 「규칙이 조용히 삼켜졌나」를 잡는 자리다. 2026-08-17 에 CSS 주석
         #    오류로 스크림 규칙이 통째로 사라졌는데 게이트가 통과를 냈다 — 그때는 게이트가
         #    상단에서 **잉크(글자)만** 봤기 때문이다. 띠는 배경까지 보므로 그 사고가 재발하지 않는다.
-        if tx0 > CAP_TOL or tx1 < REEL_W - 1 - CAP_TOL:
+        if tx0 is not None and (tx0 > CAP_TOL or tx1 < REEL_W - 1 - CAP_TOL):
             fails.append(f"R11-6 제목 띠가 폭을 안 채웠다: {p} x{tx0}~{tx1} — 띠는 x0~{REEL_W - 1} 이다. "
                          f"`.ttl` 규칙이 CSS 오류로 삼켜졌는지 확인하라 (reel-frame.css)")
             continue
-        tin = a[ty0 + 12:ty1 - 12, 40:REEL_W - 40, :3]
+        tin = (np.empty((0, 0, 3), dtype=a.dtype) if ty0 is None
+               else a[ty0 + 12:ty1 - 12, 40:REEL_W - 40, :3])
         if tin.size:
             tc, tn = np.unique(tin.reshape(-1, 3), axis=0, return_counts=True)
             tfill = tuple(int(v) for v in tc[tn.argmax()])
