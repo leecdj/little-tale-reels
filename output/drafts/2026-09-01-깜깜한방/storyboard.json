@@ -134,6 +134,7 @@
       "seg": "B",
       "emotion": "다짐",
       "shot": "close",
+      "shiftY": 114,
       "img": "cut3.png",
       "mirror": true,
       "reveal": true,

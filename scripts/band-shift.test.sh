@@ -30,15 +30,20 @@ done
 [ -n "$PY_IMG" ] || { echo "⏭ numpy/PIL 파이썬이 없어 건너뜁니다"; exit 0; }
 command -v ffmpeg >/dev/null || { echo "⏭ ffmpeg 이 없어 건너뜁니다"; exit 0; }
 
-mk() { # mk <이름> <정수리y|none> — 클립 한 개짜리 편을 만든다
+mk() { # mk <이름> <정수리y|none> [잡티y] — 클립 한 개짜리 편을 만든다
   local d="$TMP/$1"; mkdir -p "$d/clips"
   "$PY_IMG" - <<PY
 from PIL import Image, ImageDraw
 im = Image.new("RGB", (1080, 1920), (150, 150, 150))
+d = ImageDraw.Draw(im)
 top = "$2"
 if top != "none":
     # 머리색은 check-render.py 의 HAIR 대역 안 (r>200 · 80<g<150 · b<100)
-    ImageDraw.Draw(im).ellipse([390, int(top), 690, int(top) + 300], fill=(220, 120, 70))
+    d.ellipse([390, int(top), 690, int(top) + 300], fill=(220, 120, 70))
+# 🔴 «잡티» — 같은 색인데 머리가 아닌 작은 것 (냉장고 자석 글자·벽 모서리)
+speck = "${3:-none}"
+if speck != "none":
+    d.rectangle([300, int(speck), 316, int(speck) + 14], fill=(230, 120, 80))
 im.save("$d/head.png")
 PY
   ffmpeg -v error -y -loop 1 -t 1 -i "$d/head.png" -r 30 \
@@ -61,6 +66,14 @@ t "띠 밑이면 안 민다"            "$(run "$(mk bs_lo 600)")"  "^0$"
 # 🔴 문턱 바로 밑 — 여유(30)로 재면 여기서 «1px 내려라»가 나온다. 그게 옛 판의 결함이다
 t "여유가 모자라도 안 민다"      "$(run "$(mk bs_edge 510)")" "^0$"
 t "머리를 못 찾으면 안 민다"     "$(run "$(mk bs_none none)")" "^0$"
+
+# 🔴 **«맨 위 주황 화소»는 정수리가 아니다** (2026-09-05 정정 · 실측 회귀).
+#    2026-09-02-옆에서지켜볼때는 냉장고에 주황 한글 자석 글자가 붙어 있다. 그 테두리
+#    화소 **네 개**를 정수리로 읽고, 깎이지도 않은 컷을 241px 밀었다(컷8 은 벽 잡티
+#    2화소로 314px). 나간 판에 깎임이 0건인 편을 «고치다가» 아래를 그만큼 잘라냈다.
+t "띠 위 잡티는 정수리가 아니다"  "$(run "$(mk bs_speck 600 200)")" "^0$"
+# 대조군 — 같은 자리에 **진짜 머리**가 있으면 민다(잡티 필터가 머리까지 삼키면 안 된다)
+t "같은 자리의 진짜 머리는 민다"  "$(run "$(mk bs_realhead 200)")"  "^3[0-9][0-9]$"
 
 # 🔴 «자동으로 내리고 **기록한다**» — 기록 쪽이 빠지면 다음 사람이 그림과 화면이 왜
 #    다른지 못 찾는다 (2026-09-05 사용자 확정)

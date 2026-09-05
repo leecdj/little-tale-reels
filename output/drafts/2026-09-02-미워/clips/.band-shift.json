@@ -1,0 +1,27 @@
+{
+  "0": {
+    "band": 481,
+    "crown": 407,
+    "shiftY": 104
+  },
+  "1": {
+    "band": 481,
+    "crown": 484,
+    "shiftY": 0
+  },
+  "2": {
+    "band": 481,
+    "crown": 1194,
+    "shiftY": 0
+  },
+  "3": {
+    "band": 481,
+    "crown": 841,
+    "shiftY": 0
+  },
+  "8": {
+    "band": 481,
+    "crown": 272,
+    "shiftY": 239
+  }
+}
