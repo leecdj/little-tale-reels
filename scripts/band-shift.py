@@ -150,9 +150,7 @@ def crown_in_window(clip, ss, sec, mod):
             capture_output=True, stdin=subprocess.DEVNULL)
         if r.returncode:
             return None
-        tops = []
-        for f in sorted(glob.glob(os.path.join(td, "*.png"))):
-            a = np.asarray(Image.open(f).convert("RGB")).astype(int)
+        def _crown(a):
             rr, gg, bb = a[:, :, 0], a[:, :, 1], a[:, :, 2]
             # 🔴 검출기는 `check-render.py` 의 상수를 그대로 쓴다 — 게이트와 합성이
             #    다른 자로 재면 「게이트는 통과인데 합성은 민다」가 난다.
@@ -167,8 +165,23 @@ def crown_in_window(clip, ss, sec, mod):
             for t in range(len(per)):
                 if cum[min(t + CROWN_WIN, len(per))] - cum[t] >= CROWN_PX:
                     win = np.where(per[t:t + CROWN_WIN] > 0)[0]
-                    tops.append(int(t + win[0]))
-                    break
+                    return int(t + win[0])
+            return None
+
+        tops = []
+        for f in sorted(glob.glob(os.path.join(td, "*.png"))):
+            a = np.asarray(Image.open(f).convert("RGB")).astype(int)
+            got = _crown(a)
+            if got is None:
+                # 🔴 **어두운 장면에서 머리가 안 잡힌다** (2026-09-05 정정 · 깜깜한방 실측).
+                #    `check-render.py` R11-13 은 이 되짚기를 갖고 있는데 여기로 안 옮겼다 —
+                #    그래서 밤 편(깜깜한방)의 «머리가 띠에 깎인» 컷을 **0건**이라고 했다.
+                #    색 판정은 그대로 두고 **노출만** 올린다(느슨하게 풀면 나무·피부까지 걸린다).
+                mx = max(1, int(a.max()))
+                if mx < 250:
+                    got = _crown(np.clip(a * (255.0 / mx), 0, 255).astype(int))
+            if got is not None:
+                tops.append(got)
         return min(tops) if tops else None
     finally:
         import shutil
