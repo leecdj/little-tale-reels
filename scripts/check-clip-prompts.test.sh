@@ -56,4 +56,33 @@ t "판정 불가를 «모순 없음»으로 세지 않는다" \
 t "시킨 동작이 없으면 노트가 없어도 조용하다" \
   "$(run "The camera is locked off." "")" "^조용$"
 
+
+# 🔴 K3 — 속마음 컷은 아무도 입을 안 움직인다 (2026-09-05 · ADR-0320)
+#    판정(is_inner)과 관문(check_inner)을 **따로** 본다. 판정만 맞고 관문이 헛돌면
+#    프롬프트가 옛 템플릿으로 돌아가도 조용히 통과한다 — 그게 이 규칙이 막으려는 병이다.
+echo "▶ K3 — 속마음 컷"
+k3() { # k3 <vo(JSON)> <voWho(JSON 또는 -)> <프롬프트가 입을 닫히나(y/n)>
+  V="$1" W="$2" M="$3" python3 - <<'PY'
+import importlib.util, json, os
+s = importlib.util.spec_from_file_location("g", "scripts/check-clip-prompts.py")
+g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
+cut = {"vo": json.loads(os.environ["V"])}
+if os.environ["W"] != "-":
+    cut["voWho"] = json.loads(os.environ["W"])
+p = ("ONLY the following moves. NOBODY SPEAKS in this shot."
+     if os.environ["M"] == "y" else
+     "ONLY the following moves. MILLI's mouth opens and closes as if speaking.")
+print(("속마음" if g.is_inner(cut) else "대사"), "·",
+      " | ".join(g.check_inner(9, p, cut)) or "조용")
+PY
+}
+t "K3 따옴표 없는 자막은 속마음이다"            "$(k3 '["오늘도 결국","소리를 질렀어요"]' - y)" "^속마음"
+t "K3 인용 자막은 실제 대사다"                  "$(k3 '["\"엄마 미워!\""]' - n)" "^대사"
+t "K3 voWho 가 있으면 실제 대사다"              "$(k3 '["엄마가 그랬어요"]' '["child"]' n)" "^대사"
+t "K3 자막 없는 컷도 속마음이다 (무대사 오프닝)"  "$(k3 '[]' - y)" "^속마음"
+# 🔴 여기가 핵심 — 관문이 실제로 «막나». 판정만 맞고 안 막으면 헛도는 게이트다
+t "K3 속마음인데 말하는 입을 시키면 반려한다"     "$(k3 '["오늘도 결국"]' - n)" "속마음인데 프롬프트가"
+t "K3 속마음에 입을 닫히면 조용하다"             "$(k3 '["오늘도 결국"]' - y)" "조용$"
+t "K3 실제 대사 컷은 말하는 입이어도 조용하다"    "$(k3 '["\"엄마 미워!\""]' - n)" "조용$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

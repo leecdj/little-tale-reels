@@ -688,4 +688,70 @@ PY
 R="$(mkbare bandnohair)"
 t "F1 에 R11-9(배우) 반려를 새로 켜지 않는다" "$(reel "$R")" "릴스 프레임 검수 통과"
 
+
+# ── R11-17. 코너 버그 (2026-09-05 · ADR-0323) ──────────────────────────────
+# 🔴 이 규칙이 태어난 이유가 곧 이 시험이 지키는 것이다: 원래 상수는 **프레임을 한 장도
+#    안 굽고** 추론으로 정해졌고(「흰 글자라 검출기가 안 센다」) 방향까지 틀려서 멀쩡한
+#    프레임 18장이 통째로 반려됐다. 그래서 여기는 «픽셀로» 짓고 «픽셀로» 잰다.
+# 🔴 글자가 아니라 **잰 좌표의 사각형**으로 짓는다. 검사기는 글리프가 아니라 알파
+#    덩어리를 보고, 기본 PIL 폰트는 한글을 못 그린다(latin-1). 좌표는 첫 실물 렌더에서
+#    잰 값 그대로다: 프로그램명 y211~262 · 채널명 y276~298 (14px 갭).
+BUG='d.rectangle([43,211,420,262],fill=(255,255,255,255)); d.rectangle([43,276,240,298],fill=(255,255,255,255))'
+mkbug() { # mkbug <이름> [표지 파이썬] — 코너 버그 편 프레임 2장
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  "$PY_IMG" - <<PY
+from PIL import Image, ImageDraw
+f = "$d/frames"
+for n in ("f-0-0", "f-1-0"):
+    im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    ${2-$BUG}
+    $CAP
+    im.save(f"{f}/{n}.png")
+for n in ("f-cta", "f-land"):
+    Image.new("RGBA", (1080, 1920), (34, 28, 46, 255)).save(f"{f}/{n}.png")
+PY
+  printf '{"meta":{"format":"F1","series":"속마음 극장"},"cuts":[{"n":0,"kind":"scene","vo":["가"]},{"n":1,"kind":"scene","vo":["나"]}]}' \
+    > "$d/storyboard.json"; echo "$d"; }
+
+echo "▶ R11-17 코너 버그"
+B="$(mkbug bugok)"
+t "R11-17 표지 + 자막이면 통과한다" "$(reel "$B")" "릴스 프레임 검수 통과"
+# 🔴 여기가 핵심 — «통과»와 «안 본 것»이 겉으로 같다. 잰 자막 수를 같이 본다.
+t "R11-17 통과가 «자막을 안 본 것»이 아니다" "$(reel "$B")" "자막 2장"
+
+B2="$(mkbug bugnone 'pass')"
+t "R11-17 표지가 없으면 반려한다" "$(reel "$B2")" "R11-17 코너 버그 없음"
+
+B3="$(mkbug bugright 'd.rectangle([800,211,1040,262],fill=(255,255,255,255)); d.rectangle([800,276,1000,298],fill=(255,255,255,255))')"
+t "R11-17 표지가 오른쪽에 있으면 반려한다" "$(reel "$B3")" "왼쪽에 안 붙었다"
+
+B4="$(mkbug buglow 'd.rectangle([43,211,420,262],fill=(255,255,255,255)); d.rectangle([43,420,240,442],fill=(255,255,255,255))')"
+# 🔴 표지가 규격 아래로 흘러도 **R11-17 이 아니라 R11-5 가** 잡는다 — 덩어리가 하나
+#    늘기 때문이다. R11-17 에 같은 검사를 넣었다가 지웠다: 재는 창이 y0~300 이라
+#    **절대 안 걸리는** 갈래였고, 이 시험이 그걸 잡았다.
+t "표지가 규격 아래로 흐르면 R11-5 가 잡는다" "$(reel "$B4")" "R11-5 오버레이 덩어리가 2개"
+
+# 🔴 코너 버그 편에서도 자막 규칙이 살아 있나 — 옛 판이 여기서 통째로 헛돌았다
+B5="$(mkbug bugnocap "$BUG")"
+"$PY_IMG" - "$B5/frames/f-1-0.png" <<PY
+from PIL import Image, ImageDraw
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+d.rectangle([43,211,420,262],fill=(255,255,255,255))
+d.rectangle([43,276,240,298],fill=(255,255,255,255))
+im.save("$B5/frames/f-1-0.png")
+PY
+t "R11-17 편에서 자막이 사라지면 반려한다" "$(reel "$B5")" "R11-2 자막 없음"
+
+# 🔴 무대사 오프닝 — 대본에 vo 가 없는 컷은 자막이 없는 게 규격이다 (ADR-0323)
+B6="$(mkbug bugsilent "$BUG")"
+"$PY_IMG" - "$B6/frames/f-0-0.png" <<PY
+from PIL import Image, ImageDraw
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+d.rectangle([43,211,420,262],fill=(255,255,255,255))
+d.rectangle([43,276,240,298],fill=(255,255,255,255))
+im.save("$B6/frames/f-0-0.png")
+PY
+printf '{"meta":{"format":"F1","series":"속마음 극장"},"cuts":[{"n":0,"kind":"scene","vo":[]},{"n":1,"kind":"scene","vo":["나"]}]}' > "$B6/storyboard.json"
+t "R11-17 무대사 컷은 자막이 없어도 통과한다" "$(reel "$B6")" "릴스 프레임 검수 통과"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

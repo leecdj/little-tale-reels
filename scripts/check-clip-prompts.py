@@ -103,6 +103,39 @@ def check_one(n, prompt, motion=None):
     return errs
 
 
+# ── K3. 속마음 컷은 아무도 입을 안 움직인다 ── (2026-09-05 신설 · ADR-0320)
+#
+# 🔴 사용자 지시: 「엄마 속마음 얘기할 때는 영상 구울 때 엄마가 입 안 움직여야 해 —
+#    대사가 없는 거야, 속마음이니까」 (2026-09-05).
+#
+# 🔴 왜 기계가 보나. `clip-prompt.mouth_owner()` 는 **항상 누군가를 고른다** — 「아무도
+#    말하지 않는다」 갈래가 아예 없었다. 그래서 부모 화자 편의 내레이션 컷이 전부
+#    「입이 말하듯 열리고 닫힌다 — this is the whole point of the shot」으로 구워졌고,
+#    화면에서 엄마가 **속마음을 입으로 말하고** 있었다. `clip-prompt` 에 갈래를 넣었지만,
+#    다음 세션이 템플릿을 손보다 조용히 되돌려도 **아무것도 안 터진다**(CLAUDE.md §9).
+#    그래서 굽기 «전» 프롬프트를 읽어 확인한다 — 그림 쪽 `P5` 와 같은 자리다.
+K3_MARK = "NOBODY SPEAKS"
+
+
+def is_inner(cut):
+    """대본에서 파생한다 — 새 필드를 만들지 않는다 (삽질방지 ⑬).
+
+    `voWho` 가 있거나 자막에 따옴표가 있으면 **화면에서 하는 말**이고, 그 밖은 속마음이다.
+    자막이 아예 없는 컷(무대사 오프닝)도 속마음 쪽이다 — 말할 자막이 없는데 입이
+    움직이면 그게 제일 이상하다.
+    """
+    if cut.get("voWho"):
+        return False
+    return '"' not in " ".join(cut.get("vo") or [])
+
+
+def check_inner(n, prompt, cut):
+    if not is_inner(cut) or K3_MARK in prompt:
+        return []
+    return [f"컷{n}: K3 — 속마음인데 프롬프트가 «말하는 입»을 시킨다. 자막에 따옴표도 "
+            f"`voWho` 도 없으면 내레이션이다 (clip-prompt.py 의 INNER 템플릿이 걸려야 한다)"]
+
+
 def main():
     ap = argparse.ArgumentParser(description="클립 프롬프트 모순 관문 (크레딧 전)")
     ap.add_argument("folder")
@@ -139,6 +172,7 @@ def main():
                 continue
         seen += 1
         errs.extend(check_one(n, p, c.get("motion")))
+        errs.extend(check_inner(n, p, c))
 
     if errs:
         print("❌ 클립 프롬프트 관문 실패:")
