@@ -1281,7 +1281,18 @@ def check(folder, lang=None):
     #    새로 만들지 않고 구조에서 읽는다.
     _last_rc = max((i for i, c in enumerate(cuts) if c.get("rcard")), default=-1)
     _land = min(2, sum(1 for c in cuts[_last_rc + 1:] if not c.get("rcard"))) if _last_rc >= 0 else 0
-    lo, hi = (3, 14 + _rc + _land) if meta.get("format") == "F3" else (3, 8 + _rc + _land)
+    # 🔴 **무대사 오프닝 컷은 «장면»이 아니다 — 커버가 쓰던 예산을 물려받는다**
+    #    (2026-09-05 신설 · ADR-0314 §A-3 · 사용자 「훅 장에서는 대사 없이 노래만」).
+    #    rcard 가 「카드 컷은 장면이 아니라 근거 제시 구간」으로 예외를 받는 것과 같은 논리다.
+    #    이 컷은 자막도 음성도 0 이고, 하는 일이 **표제**다 — 강한 감정 하나를 표정으로만
+    #    연기해서 편을 연다. 그 자리는 원래 **커버(정지 0.4초)** 가 쓰던 자리이고,
+    #    사용자가 「첫 화면을 정지로 시작하지 마라」로 커버를 걷으면서 그 예산이 비었다.
+    #    🔴 **공짜가 아니다** — 첫 컷이면서 `vo` 가 완전히 비어 있을 때만 센다. 중간에
+    #    자막 없는 컷을 넣어 상한을 늘리는 뒷문이 아니다.
+    _open = 1 if (cuts and not (cuts[0].get("vo") or [])
+                  and not cuts[0].get("rcard")) else 0
+    lo, hi = ((3, 14 + _rc + _land + _open) if meta.get("format") == "F3"
+              else (3, 8 + _rc + _land + _open))
     if not (lo <= len(cuts) <= hi):
         err.append(f"S4 장면이 {len(cuts)}개 — {lo}~{hi}개여야 한다"
                    + (" (F3 는 항목당 2컷이라 더 많다 · ADR-0032)"
