@@ -137,6 +137,29 @@ for c in sb["cuts"]:
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
                      "shiftY": int(c.get("shiftY") or 0),
                      "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
+    # 🔴 **자막이 없는 장면 컷도 완성본에 실린다** (2026-09-05 · ADR-0331).
+    #    위 루프는 «자막 줄»을 돈다. 그래서 무대사 오프닝(ADR-0314 §A-4)처럼 `vo` 가 빈
+    #    컷은 줄이 0개라 **조각도 0개**가 되고, 프레임도 클립도 멀쩡한데 완성본에서만
+    #    통째로 사라졌다. 실측: 「속마음 극장」 두 편의 컷0(밀리가 표정만으로 여는
+    #    1초)이 마스터에 한 프레임도 안 들어갔다 — 픽셀 게이트도 ship-check 도 초록이었다.
+    #    사용자가 「첫 훅은 대사 없이 표정만으로」라고 설계한 그 컷이다.
+    #    🔴 이건 «실패»가 아니라 **«무성한 통과»**였다(CLAUDE.md §9).
+    if not lines and not c.get("rcard"):
+        f0 = d_ / "frames" / f"f-{n}-0.png"
+        _sec0 = float(c.get("sec") or 0)
+        if not f0.exists():
+            sys.exit(f"❌ 컷{n} 은 자막이 없는 장면 컷인데 프레임이 없다: {f0.name}")
+        if _sec0 <= 0:
+            sys.exit(f"❌ 컷{n} 은 자막이 없어 길이를 `cuts[].sec` 에서 가져와야 하는데 "
+                     f"비어 있다 (무대사 컷은 자막이 길이를 못 정한다)")
+        rows.append({"kind": "scene",
+                     "clip": str(clip) if clip.exists() else "",
+                     "frame": str(f0), "voice": "",     # 목소리 없음 — 셸이 무음으로 채운다
+                     "sec": grid(_sec0),
+                     "cutSpan": 0.0, "cutOff": 0.0,
+                     "clipTail": float(c.get("clipTail") or 0),
+                     "shiftY": int(c.get("shiftY") or 0),
+                     "barsIn": False})
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -216,6 +239,19 @@ if _short:
     sys.exit(1)
 
 (w / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+# 🔴 **장면 컷이 하나도 안 빠졌나** (2026-09-05 · ADR-0331). 위 갈래를 넣었어도, 다음에
+#    누가 조각 만드는 자리를 손대면 컷이 또 조용히 사라질 수 있다 — 그때 터지는 곳이
+#    없으면 «짧아진 완성본»을 아무도 못 본다(실측으로 그렇게 두 편이 나갔다).
+#    프레임 이름이 컷의 주소이므로 여기서 대조한다.
+_want_cuts = {str(c["n"]) for c in sb["cuts"] if c.get("kind") != "cta"}
+_got_cuts = {m.group(1) for m in (_re.search(r"f-(\d+)-", str(r.get("frame", "")))
+                                  for r in rows) if m}
+_lost = sorted(_want_cuts - _got_cuts, key=int)
+if _lost:
+    sys.exit(f"❌ 컷 {', '.join(_lost)} 이 완성본에 한 조각도 안 들어간다 — 대본에는 있는데 "
+             f"조각이 안 만들어졌다. 자막이 없는 컷이면 `cuts[].sec` 이 비었는지 보라 "
+             f"(ADR-0331). 🔴 이대로 나가면 «짧아진 편»이 조용히 발행된다")
+
 print(f"▶ 조각 {len(rows)}개 · 총 {sum(r['sec'] for r in rows):.1f}초")
 if _refit:
     print(f"  · voSec 이 없어 컷 {', '.join(_refit)} 은 음성을 다시 쟀습니다 "

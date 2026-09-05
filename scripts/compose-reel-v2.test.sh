@@ -216,4 +216,43 @@ else
 fi
 rm -rf "$_TW"
 
+
+echo "▶ 무대사 컷도 완성본에 실린다 (ADR-0331)"
+# 🔴 실측으로 태어난 시험이다. 무대사 오프닝(ADR-0314 §A-4)은 `vo` 가 비어서 이 스크립트가
+#    «자막 줄»을 도는 동안 조각을 **하나도** 안 만들었다. 프레임도 클립도 멀쩡하고 픽셀
+#    게이트도 ship-check 도 초록인데 완성본에서만 사라졌다 — 「속마음 극장」 두 편이
+#    실제로 그렇게 나갔다. «실패»가 아니라 «무성한 통과»다.
+D="$(fix silent <<'JSON'
+{ "meta": { "title": "무대사오프닝" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 1.0, "vo": [], "_clip": 3.0 },
+            { "n": 1, "kind": "scene", "sec": 1.5, "voSec": [1.5],
+              "vo": ["둘째 컷이에요"], "_mp3": [1.4], "_clip": 3.0 } ] }
+JSON
+)"
+# 🔴 프레임은 `_mp3` 가 있는 줄에만 구워진다 — 무대사 컷의 f-0-0 은 손으로 만든다
+ffmpeg -y -hide_banner -loglevel error -f lavfi \
+  -i "color=c=black@0.0:s=108x192,format=rgba" -frames:v 1 "$D/frames/f-0-0.png"
+O="$(run "$D")"
+t  "무대사 컷이 조각이 된다 (조각 2개)"        "$O" '조각 2개'
+t  "그 조각이 대본의 길이를 쓴다"              "$O" '00 scene 1\.0'
+t  "완성본이 두 컷을 다 담는다 (2.5초)"        "$O" '2\.5초'
+t  "reel.mp4 가 나온다"                        "$(ls "$D")" 'reel\.mp4'
+
+echo "▶ 컷이 조각 없이 사라지면 굽기 전에 죽는다 (ADR-0331)"
+# 🔴 갈래를 넣어도 다음 사람이 조각 만드는 자리를 손대면 또 사라질 수 있다.
+#    그때 터지는 곳이 없으면 «짧아진 완성본»을 아무도 못 본다 — 그래서 세어 본다.
+#    `sec` 이 0 인 무대사 컷이 그 상태를 그대로 만든다(fit-to-voice 가 지우던 값이다).
+D2="$(fix lost <<'JSON'
+{ "meta": { "title": "사라진컷" },
+  "cuts": [ { "n": 0, "kind": "scene", "sec": 0, "vo": [], "_clip": 3.0 },
+            { "n": 1, "kind": "scene", "sec": 1.5, "voSec": [1.5],
+              "vo": ["둘째 컷이에요"], "_mp3": [1.4], "_clip": 3.0 } ] }
+JSON
+)"
+ffmpeg -y -hide_banner -loglevel error -f lavfi \
+  -i "color=c=black@0.0:s=108x192,format=rgba" -frames:v 1 "$D2/frames/f-0-0.png"
+t  "길이가 0 이면 이유를 말하고 죽는다"        "$(errs "$D2")" 'cuts\[\]\.sec'
+t  "exit 1 로 죽는다"                          "$(code "$D2")" '^1$'
+tn "reel.mp4 를 안 남긴다"                     "$(ls "$D2")" 'reel\.mp4'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
