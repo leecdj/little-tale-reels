@@ -1,212 +1,135 @@
 #!/usr/bin/env python3
-"""브리프(AI 시대 교육 카드뉴스) → copydesk 스펙 어댑터.
+"""브리프 편 → copydesk 스펙(JSON). 사람이 브라우저에서 «워딩만» 고치게 넘긴다.
 
-copydesk 스킬(~/.claude/skills/copydesk/build.py)이 요구하는 프로젝트별 조각이다.
-이 파일 하나가 «무엇이 사람이 고칠 칸인가」를 안다 — 그리고 그건 **이미 두 곳에
-있는 계약을 베낀 게 아니라 그대로 가져온 것**이다:
+왜 있나 (2026-09-05 · 사용자 「artifact 로 줘, 내가 수정할 거야」):
+  `texts.edit.txt` 는 파일이라 «지금 이 칸이 화면 어디인지»를 못 보여준다. 사람은
+  8장을 머릿속에서 맞춰 가며 고쳐야 했다. copydesk 는 장 그림 옆에 그 장의 칸을
+  세워 두고, 고친 것만 한 덩어리로 돌려준다.
 
-  · 어느 칸이 워딩인가        → scripts/edit-brief.py 의 SCALARS·LISTS·NESTED
-  · 그 칸의 글자 수 한계는 얼마인가 → scripts/check-brief.py 의 E9·E15 상수
+🔴 **필드 표를 여기서 다시 적지 않는다.** `edit-brief.py` 의 SCALARS·LISTS·NESTED 가
+   「화면에 나가는 산문 필드」의 유일한 권위다. 여기서 베끼면 두 표가 갈리고, 그러면
+   책상에는 뜨는데 `--apply` 가 못 받는 칸이 생긴다(그 병을 2026-09-05 에 겪었다).
+   👉 그 모듈을 **불러 쓴다.**
 
-🔴 두 곳에 따로 적으면 반드시 어긋난다(copydesk 스킬 문서의 그 경고 그대로) —
-   그래서 import 해서 쓴다, 값을 다시 타이핑하지 않는다.
+🔴 **성역은 뽑지 않는다** — 사람이 고칠 자리가 아니다:
+   `runhead`(지면 머리) · `byline`(편 서명) · `cta.follow`(팔로우 문안) ·
+   그림/권리 칸(`evidence.img`·`rights`·`photo`)은 `edit-brief.py` 가 이미 뺀다.
 
-사용법:
-  python3 scripts/make-copydesk.py output/drafts/{슬러그} /tmp/{슬러그}-spec.json
-  python3 ~/.claude/skills/copydesk/build.py /tmp/{슬러그}-spec.json /tmp/{슬러그}-desk.html
-  → Artifact 로 퍼블리시
+쓰는 법:
+  python3 scripts/make-copydesk.py <output/drafts/슬러그> <스펙.json>
 """
 import importlib.util
 import json
-import re
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# `edit-brief.py` 는 하이픈이 들어가 그냥 import 가 안 된다 — 파일로 싣는다.
+_spec = importlib.util.spec_from_file_location(
+    "edit_brief", os.path.join(ROOT, "scripts/edit-brief.py"))
+_eb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_eb)
 
-def _load(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+# 🔴 한계는 `check-brief.py` 에서 그대로 가져온다. 두 곳에 적으면 어긋난다.
+_spec2 = importlib.util.spec_from_file_location(
+    "check_brief", os.path.join(ROOT, "scripts/check-brief.py"))
+_cb = importlib.util.module_from_spec(_spec2)
+_spec2.loader.exec_module(_cb)
 
+# 사람이 고칠 자리가 아닌 것 — `edit-brief.py` 가 이미 뺀 것 말고 여기서 더 뺀다
+SANCTUARY = {"byline", "runhead"}
+SANCTUARY_SUFFIX = {"follow"}
 
-EB = _load("edit_brief", os.path.join(ROOT, "scripts", "edit-brief.py"))
-CB = _load("check_brief", os.path.join(ROOT, "scripts", "check-brief.py"))
-
-KIND_LABEL = {
-    "cover": "표지", "alarm": "불안", "paper": "근거", "swap": "대조",
-    "bridge": "다리", "today": "오늘", "tool": "도구", "cta": "CTA", "beats": "증거",
+# 칸마다 «무슨 자리인지» 한 줄. 사람이 규칙을 기억할 필요가 없게 한다.
+NOTE = {
+    "cover.title":   "표지 제목 — 격차 한 줄. ==형광== 은 한 덩이 12자까지",
+    "cover.sub":     "표지 부제 — 뉴스를 진다. 여기서 «무슨 일이 있었나»가 나온다",
+    "cover.hookline": "표지 훅 인용 — 없으면 손메모가 그 자리를 진다",
+    "alarm.kicker":  "지금 흔들리는 전제라는 표지",
+    "alarm.title":   "우리가 배운 것 — 독자가 «맞아 그랬지» 할 자리",
+    "alarm.lead":    "그 전제를 장면으로. 한 줄 60자까지",
+    "paper.kicker":  "이 근거 장이 무엇을 하는지 한 마디",
+    "paper.title":   "밖에서 일어난 일 — 사실만. 해석은 의견 장에서",
+    "paper.lead":    "근거 본문. 한 줄 60자 · 한 장 합계 150자",
+    "paper.limit":   "🔴 한계 줄 — 이 근거가 «무엇이 아닌지». 출처를 닫는 문이다",
+    "paper.quote.en":  "원문 그대로. 고치면 인용이 아니다",
+    "paper.quote.ko":  "번역 — 이 장의 주인공. 원문보다 크게 나간다",
+    "paper.quote.src": "🔴 실제 권리자. 사진이 있으면 «찍힌 사람»이 먼저다",
+    "paper.evidence.cap": "🔴 사진 출처 — 화면에 보이는 유일한 권리 표기다",
+    "editor.title":  "🔴 의견 장 제목 — «왜 중요한가»가 여기서 나온다",
+    "editor.sign":   "🔴 화자. 「이름 · 직함」 꼴은 쓰지 않는다 — 출처 줄과 모양이 같아진다",
+    "editor.lead":   "견해 본문. 수치·기관명은 못 쓴다(E23 이 근거를 막는다)",
+    "bridge.kicker": "다리로 넘어간다는 표지",
+    "bridge.title":  "🔴 그래서 우리 아이한테는 — 편에서 제일 큰 글자",
+    "bridge.lead":   "어른 사례에서 «옮기는 것»과 «안 옮기는 것»을 가른다",
+    "today.kicker":  "오늘 저녁이라는 표지",
+    "today.title":   "부모가 할 일 한 줄",
+    "today.line":    "🔴 그대로 읽을 말. 8~40자",
+    "today.how":     "할 일 — 번호가 붙는다",
+    "today.skip":    "🔴 안 해도 되는 것 — 할 일과 다른 알약이 붙는다",
+    "cta.title":     "마지막 장 제목",
+    "cta.sign":      "편 서명",
+    "cta.save_note": "저장 안내",
 }
-# 🔴 E9(오늘 한 문장) · E15(문단 금지) 상수를 그대로 쓴다 — 화면에 안 보이면
-#    사람이 한계를 모르고 고치고, 되돌아온 워딩이 게이트에 걸린다(copydesk 문서 경고).
-TODAY_LINE = (8, 40)          # scripts/check-brief.py E9
-LEAD_ITEM = CB.LEAD_ITEM_MAX  # 60자
-FIELD_LABEL = {
-    "title": "제목", "sub": "부제", "badge": "배지", "kicker": "라벨",
-    "limit": "한계", "line": "한 문장", "name": "이름", "foot": "각주",
-    "lead": "본문", "how": "할 일", "runhead": "지면 머리",
-}
 
 
-def field_max(t, key):
-    if t == "today" and key == "line":
-        return TODAY_LINE[1]
-    if key in ("lead", "how") or key.startswith(("lead.", "how.")):
-        return LEAD_ITEM
+def note_for(t, rest):
+    return NOTE.get(f"{t}.{rest}") or NOTE.get(f"{t}.{rest.split('.')[0]}") or ""
+
+
+def limit_for(t, rest):
+    head = rest.split(".")[0]
+    if head in _eb.LISTS.get(t, []) or head == "lead":
+        return _cb.LEAD_ITEM_MAX
+    if t == "today" and head == "line":
+        return 40
     return None
-
-
-def field_min(t, key):
-    if t == "today" and key == "line":
-        return TODAY_LINE[0]
-    return None
-
-
-def note_for(t, key):
-    if key.startswith("quote."):
-        return "인용 — 원문의 그 문장이다. 바꾸면 근거와 안 맞을 수 있다"
-    if key.startswith(("fig.", "evidence.")) and key.endswith("cap"):
-        return "그림·실물 밑에 붙는 설명"
-    if t == "today" and key == "line":
-        return f"따옴표로 감싼, 부모가 그대로 읽을 한 문장 ({TODAY_LINE[0]}~{TODAY_LINE[1]}자)"
-    if key in ("lead", "how"):
-        return f"항목당 {LEAD_ITEM}자까지 — 문단이 아니라 구로 쓴다"
-    if key == "badge":
-        return "손으로 안 고친다 — 실제 근거 수를 기계가 센다(고치면 다음 컴파일에서 되돌아간다)"
-    return ""
-
-
-def role_for(sl, i, total):
-    t = sl.get("t")
-    if t == "cover":
-        return f"{i+1}/{total} · 훅({sl.get('hook_type','?')}) — 세상이 옮겨간 자리 한 줄"
-    if t == "alarm":
-        return f"{i+1}/{total} · 지금 흔들리는 전제"
-    if t == "paper":
-        return f"{i+1}/{total} · 근거 — {sl.get('fact','?')}"
-    if t == "swap":
-        return f"{i+1}/{total} · 예전/지금 대조"
-    if t == "bridge":
-        return f"{i+1}/{total} · 다리 — 이 트랙의 존재 이유"
-    if t == "today":
-        return f"{i+1}/{total} · 오늘 저녁 한 문장 (착지)"
-    if t == "tool":
-        return f"{i+1}/{total} · 도구 소개"
-    if t == "cta":
-        return f"{i+1}/{total} · CTA (마지막)"
-    return f"{i+1}/{total}"
-
-
-def rows_for(brief_path, folder):
-    d = json.load(open(brief_path, encoding="utf-8"))
-    slides = d.get("slides") or []
-    total = len(slides)
-    out = []
-    for i, k in enumerate(EB.rows(d)):
-        pass  # EB.rows() 는 «시트용 평면 목록» — 아래서 장 단위로 다시 묶는다
-    # 장 단위로 묶어야 copydesk 가 카드 하나에 그 장의 칸을 전부 보여준다.
-    per_slide = {}
-    for key, val, delible in EB.rows(d):
-        if not key.startswith("s"):
-            continue
-        head, rest = key.split(".", 1)
-        idx = int(head[1:]) - 1
-        per_slide.setdefault(idx, []).append((rest, val))
-
-    for i, sl in enumerate(slides):
-        t = sl.get("t")
-        fields = []
-        for rest, val in per_slide.get(i, []):
-            label = FIELD_LABEL.get(rest.split(".")[0], rest)
-            fields.append({
-                "key": rest, "value": val,
-                "max": field_max(t, rest), "min": field_min(t, rest),
-                "note": f"{label} — {note_for(t, rest)}".rstrip(" —"),
-            })
-        # 🔴 자유 메모 칸 — 사용자 요청(2026-09-03) 「각 페이지별로 추가로 뭘 넣고
-        #    이런 거 넣을 수 있는 칸도 만들어」. 이건 brief.json 의 실제 슬롯이 아니다 —
-        #    «이 장에 뭘 더 하고 싶은가»라는 요청이라, 되돌아오면 슬롯 값으로 그대로
-        #    되박지 않고 **사람이 읽어서 판단한다**(근거 교체·새 장 등은 기계가 못 고른다).
-        #    그래서 키를 `_` 로 시작해 edit-brief.py 의 known 키와 절대 안 겹치게 한다.
-        fields.append({
-            "key": "_note", "value": "", "max": None, "min": None,
-            "note": "이 장에 추가로 넣고 싶은 것 — 새 근거·그림·문구·구조 무엇이든 "
-                    "자유롭게 (brief.json 슬롯이 아니라 요청 메모예요)",
-        })
-        img = os.path.join(folder, f"slide-{i}.png")
-        out.append({
-            "n": i + 1, "kind": KIND_LABEL.get(t, t),
-            "img": img if os.path.exists(img) else "",
-            "role": role_for(sl, i, total),
-            "fields": fields,
-        })
-    return out
-
-
-def basis_for(d, facts_path):
-    """화면의 사실 → 원장 행. «검색으로 안 나오는 사실» 자리를 채운다."""
-    if not os.path.exists(facts_path):
-        return [], []
-    rows = (json.load(open(facts_path, encoding="utf-8")) or {}).get("rows") or {}
-    used = sorted({s["fact"] for s in d.get("slides") or [] if s.get("fact")})
-    basis, sources = [], []
-    for fid in used:
-        r = rows.get(fid) or {}
-        claim = r.get("claim", "")[:90]
-        basis.append({"label": fid, "value": claim, "src": r.get("src", "")})
-        sources.append(r.get("src", ""))
-    return basis, [s for s in sources if s]
 
 
 def main():
     if len(sys.argv) != 3:
-        print("사용법: make-copydesk.py output/drafts/{슬러그} <출력.json>")
-        return 2
-    folder, out = os.path.abspath(sys.argv[1].rstrip("/")), sys.argv[2]  # 🔴 img 경로는 절대경로여야 한다
-    bp = os.path.join(folder, "brief.json")
-    if not os.path.exists(bp):
-        print(f"❌ brief.json 이 없다: {bp} — 이 어댑터는 브리프 트랙 전용이다")
-        return 2
-    d = json.load(open(bp, encoding="utf-8"))
+        sys.exit(__doc__)
+    folder, out = sys.argv[1].rstrip("/"), sys.argv[2]
+    d = json.load(open(os.path.join(folder, "brief.json"), encoding="utf-8"))
     slides = d.get("slides") or []
-    cover = next((s for s in slides if s.get("t") == "cover"), {})
-    basis, sources = basis_for(d, CB.FACTS)
+
+    buckets = {}
+    for key, val, _ in _eb.rows(d):
+        if key in SANCTUARY or not key.startswith("s"):
+            continue
+        head, rest = key.split(".", 1)
+        if rest.split(".")[-1] in SANCTUARY_SUFFIX:
+            continue
+        buckets.setdefault(int(head[1:]), []).append((rest, val))
+
+    rows = []
+    for i, sl in enumerate(slides, 1):
+        if i not in buckets:
+            continue
+        t = sl["t"]
+        png = os.path.join(os.path.abspath(folder), f"slide-{i-1}.png")
+        rows.append({
+            "n": i, "kind": t,
+            **({"img": png} if os.path.exists(png) else {}),
+            "fields": [
+                {"key": rest, "value": v, "max": limit_for(t, rest), "min": None,
+                 "note": note_for(t, rest)}
+                for rest, v in buckets[i]
+            ],
+        })
 
     spec = {
-        "slug": d.get("slug", os.path.basename(folder)),
-        # 🔴 표기를 **전부** 벗긴다 (2026-09-04). `==` 만 벗기고 있어서 아티팩트 제목이
-        #    「AI 시대에 아이는 [[뭘]] 잘해야 할까요」로 나갔다 — 사람이 보는 이름에
-        #    우리 내부 표기가 실리면 «깨진 것»으로 읽힌다. 템플릿이 아는 표기 셋
-        #    (`==형광==`·`[[코랄]]`·`__물결__`)을 같이 지운다.
-        "title": re.sub(r"==|\[\[|\]\]|__", "",
-                        (cover.get("title") or "").replace("\n", " ")),
-        "kicker": "브리프 · AI 시대 교육 — 워딩 고치기",
-        # 🔴 «지우는 법»을 안내에 넣는다 (2026-09-04 사용자 요청 「내가 삭제하는
-        #    문장은 안 들어가야 해」). 칸을 비우면 복사본에 «(없음)» 으로 나가고,
-        #    받는 쪽이 그 줄을 실제로 지운다 — 안 적어 두면 비운 칸이 «실수»로 읽힌다.
-        "hint": "값만 고치세요. 🔴 문장을 아예 빼려면 그 칸을 «비우면» 됩니다 "
-                "(복사본에 «(없음)» 으로 나가고 실제로 지워집니다). "
-                "강조는 [[코랄]] · ==형광== · __물결__ 셋 중 하나만 씁니다 "
-                "(그 밖의 «»·<> 는 게이트가 반려해요). 되박기: edit-brief.py --apply",
-        "design": [
-            {"label": "장 구성", "value": f"{len(slides)}장 · "
-             + " → ".join(KIND_LABEL.get(s.get('t'), s.get('t')) for s in slides),
-             "why": "인스타 캐러셀 상한이 10칸이라 8~10장으로 못박혀 있다 (E2)"},
-            {"label": "다리", "value": next((s.get("kicker", "") for s in slides
-                                            if s.get("t") == "bridge"), ""),
-             "why": "이 트랙의 존재 이유 — 세상 얘기를 오늘 저녁으로 데려온다"},
-        ],
-        "basis": basis,
-        "sources": sources,
-        "rows": rows_for(bp, folder),
+        "slug": d["slug"],
+        "title": (slides[0].get("title") or "").replace("\n", " "),
+        "kicker": f"브리프 · {d['slug']} · 워딩 고치기",
+        "hint": ("칸을 직접 고치세요. 줄바꿈은 그대로 두면 화면에서도 줄이 나뉩니다. "
+                 "다 고치면 아래 «근거 + 수정본 복사»를 눌러 통째로 돌려주세요."),
+        "rows": rows,
     }
-    json.dump(spec, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    n_fields = sum(len(r["fields"]) for r in spec["rows"])
-    print(f"✅ {len(spec['rows'])}장 · {n_fields}칸 → {out}")
-    return 0
+    json.dump(spec, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"✅ {len(rows)}장 · 칸 {sum(len(r['fields']) for r in rows)}개 → {out}")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

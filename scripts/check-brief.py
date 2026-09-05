@@ -64,6 +64,15 @@ EM_MARKS = (
     ("__물결__", re.compile(r"__(.+?)__")),
 )
 EM_PER_SLIDE_MAX = 2    # 제목에 하나 + 본문에 하나까지 (E19)
+# 🔴 의견 장만 셋 (2026-09-05 사용자 확정 · 세 번 반려된 뒤).
+#    2 라는 값은 2026-09-04 사용자 지적(「너무 복잡하다」)에서 나왔는데, 그때 잡은 것은
+#    형광 넷 + 코랄 둘이 **아무 구조 없이** 흩어진 다리 장이었다. 의견 장은 다르다 —
+#    제목이 「A보다 B」 **대비 한 쌍**이라 두 표시가 한 생각이고, 거기에 본문의 핵심
+#    구절 하나가 붙는다. 사용자가 같은 요청을 세 번 했고 세 번 다 이 줄이 막았다.
+#    🔴 게이트가 사용자 확정본을 세 번 떨어뜨리면 틀린 건 게이트다 (ADR-0061).
+#    그렇다고 상한을 없애지 않는다 — «대비 한 쌍 + 하나»가 셋의 정체이고, 넷부터는
+#    구조가 없어져 2026-09-04 의 그 모양으로 돌아간다.
+EM_PER_SLIDE_MAX_BY_TYPE = {"editor": 3}
 HL_MAX = 12             # 형광 안쪽 글자 수 상한 (E20)
 
 # 「1,000곳」의 쉼표는 **자릿점**이다 — 값이 둘인 게 아니다 (파일럿 4장이 그 꼴이다)
@@ -438,9 +447,10 @@ def check(path, facts, edtech, today):
         for name, rx in EM_MARKS:
             for _, txt in brief_texts(sl):
                 found += [name] * len(rx.findall(txt))
-        if len(found) > EM_PER_SLIDE_MAX:
+        cap = EM_PER_SLIDE_MAX_BY_TYPE.get(sl.get("t"), EM_PER_SLIDE_MAX)
+        if len(found) > cap:
             F(f"E19 {i+1}장({sl['t']}) 에 강조가 {len(found)}개 — 한 장에 "
-              f"{EM_PER_SLIDE_MAX}개까지다({' · '.join(sorted(set(found)))}). "
+              f"{cap}개까지다({' · '.join(sorted(set(found)))}). "
               f"셋부터는 강조가 강조를 지운다")
 
     # ── E20. 형광은 12자를 넘지 않는다 ── (2026-09-04 · ADR-0289)
@@ -495,6 +505,47 @@ def check(path, facts, edtech, today):
                 F(f"E22 {i+1}장({sl['t']}) {key} 에 «{m.group(0)}» — 원장에 없는 뜻이 된다. "
                   f"순증(「더 중요해진다」가 「덜 중요해진다」를 앞선 정도)을 «증가량»으로 "
                   f"읽히게 한다. 대신 이렇게 쓴다: 「더 중요해진다는 답」: {txt[:34]!r}")
+
+    # ── E23. 에디터의 생각은 이름을 달고 온다 ── (2026-09-05 · ADR-0298)
+    # 🔴 이 지면은 «근거를 보여주는 판»이라 독자가 기본값으로 «사실»을 기대한다. 러닝헤더가
+    #    「Little Tale · AI 시대 교육」이라 더 그렇다. 전망·의견을 **이름 없이** 실으면
+    #    그게 근거로 읽히고, 그러면 절대룰 7(팩트 추측 금지)이 막으려던 자리를 새 장
+    #    유형이 옆문으로 여는 셈이 된다. 이름이 붙어야 «한 사람의 견해»가 화면에서 선다.
+    # 🔴 `fact` 를 막는 것도 같은 이유다. 근거를 달 수 있게 두면 다음 사람이 전망에
+    #    원장 id 를 붙여 «근거 있는 예측»으로 만든다 — 원장은 일어난 일만 말한다.
+    #    (수치·기관명은 E6 이 fact 를 요구하므로, 결국 이 장엔 수치를 못 쓴다. 맞는 결과다.)
+    for i, sl in enumerate(slides):
+        if sl.get("t") != "editor":
+            continue
+        if not str(sl.get("sign") or d.get("byline") or "").strip():
+            F(f"E23 {i+1}장 에디터 장에 서명이 없다 — `sign` 이나 편의 `byline` 중 하나는 "
+              f"있어야 한다. 이름 없는 의견은 이 지면에서 «근거»로 읽힌다")
+        if sl.get("fact"):
+            F(f"E23 {i+1}장 에디터 장에 `fact` 가 붙었다 — 의견 장은 근거를 달지 않는다. "
+              f"근거로 말할 것이면 `paper` 장으로 옮긴다")
+
+    # ── E26. 사용자가 확정한 문장은 심판이 못 고친다 ── (2026-09-05 · ADR-0322)
+    # 🔴 사용자 2026-09-05: 「심판이 글을 수정하는 일은 절대 없도록 해. 내가 주는 것이
+    #    맞는 거야.」 심판(brief-referee·brief-page-referee)은 **보고서**다.
+    # 🔴 위험한 건 심판이 아니라 **판정문을 읽는 에이전트**다. 심판은 도구가 Read·Write
+    #    (판정문)뿐이라 애초에 못 고친다. 그런데 반려를 받으면 «고쳐서 통과시키자»가
+    #    자연스러워지고, 그 손이 닿는 자리가 하필 사용자가 직접 써 준 문장이다.
+    #    2026-09-05 에 원고 심판이 ④로 반려하며 3장 제목(사용자 원고)을 근거로 들었다.
+    # 🔴 사람 앞은 안 막는다 — `edit-brief.py --apply`(사람이 시트로 되박는 행위)가
+    #    자물쇠를 **새로 채운다.** 막는 건 그 밖의 모든 손이다.
+    # 👉 규율이 문서에만 있으면 안 걸린다. 그래서 여기 있다 (CLAUDE.md §9).
+    try:
+        import importlib.util as _ilu
+        _sp = _ilu.spec_from_file_location("lock_brief", os.path.join(ROOT, "scripts/lock-brief.py"))
+        _lb = _ilu.module_from_spec(_sp)
+        _sp.loader.exec_module(_lb)
+        for addr, was, now in _lb.diff(os.path.dirname(os.path.abspath(path)), d):
+            F(f"E26 {addr} 이 사용자 확정과 다르다 — 확정 「{was}」 / 지금 「{now}」. "
+              f"심판 판정은 보고지 지시가 아니다. 사람이 고친 것이면 "
+              f"`edit-brief.py --apply` 로 되박고(자물쇠가 새로 채워진다), "
+              f"사람이 그러라고 한 것이면 `lock-brief.py <폴더> --relock` 한다")
+    except FileNotFoundError:
+        pass
 
     # ── E11. 어투와 절대룰 ── (2026-09-03 · ADR-0001·0255)
     for i, sl in enumerate(slides):

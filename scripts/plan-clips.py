@@ -129,8 +129,13 @@ def scene_cuts(sb):
     `check-clip-motion.py` 는 2026-09-01 에 이미 `still` 을 존중하게 고쳤는데(K77)
     **계획 쪽은 안 고쳐져 있었다** — 한쪽만 아는 필드가 제일 위험하다(CLAUDE.md §9).
     """
+    # 🔴 **인용 컷(`quote`)도 뺀다** (2026-09-04 · ADR-0265). 그 컷의 화면은 남의 실제
+    #    영상이라 우리가 굽지 않는다 — `clips/cut{n}.mp4` 를 `fetch-quote-clip.sh` 가 채운다.
+    #    안 빼면 인용 길이가 Kling 상한(15초)에 걸려 **편 전체가 계획 단계에서 멈춘다**
+    #    (실측: 컷5 18.2초에서 「컷을 쪼개라」로 죽었다 — 쪼갤 수 없는 컷이다).
     return [c for c in (sb.get("cuts") or [])
-            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("still")]
+            if c.get("kind") == "scene" and not c.get("rcard")
+            and not c.get("still") and not c.get("quote")]
 
 
 def image_plan(sb):
@@ -145,8 +150,9 @@ def image_plan(sb):
     **여기가 다른 이유**가 이것이다(그쪽은 크레딧, 여기는 장수).
     연구 컷(rcard)은 카드가 화면을 덮으므로 그림이 없다.
     """
+    # 🔴 인용 컷은 그림도 없다 — 남의 영상이 화면을 덮는다 (ADR-0265).
     cuts = [c for c in (sb.get("cuts") or [])
-            if c.get("kind") == "scene" and not c.get("rcard")]
+            if c.get("kind") == "scene" and not c.get("rcard") and not c.get("quote")]
     start = [c for c in cuts if c.get("startImg")]
     need = len(cuts) + len(start)
     # 🔴 **CTA 는 보통 0원이다 — 은행에서 꺼내 쓰니까**(`use-cta.sh` · ADR-0009).

@@ -30,24 +30,34 @@ NL = " // "          # 줄바꿈을 접는 토큰 (edit-slides.py 와 같은 규
 DELETE = "(없음)"     # 값을 비우는 명시 토큰 — 빈 줄은 오타와 구분이 안 된다
 
 # 장 유형별로 «화면에 나가는» 산문 필드. 목록 필드는 칸마다 뽑는다.
+# 🔴 여기 안 적힌 칸은 **시트에 안 나온다 — 그런데 아무 데서도 안 터진다.** 뽑기도 되고
+#    되박기도 되고, 사람은 «이 칸은 못 고치는구나»가 아니라 «왜 없지»도 못 묻는다.
+#    2026-09-05 실측: `editor` 장이 통째로 빠져 있었고, 그 장은 **사용자가 직접 쓰겠다고
+#    한 칸**이었다. `today.title`·`today.skip`·`cta.save_note` 도 화면엔 나가는데 여기
+#    없었다 — 렌더·컴파일·추출을 다 고치고도 이 표를 안 고쳐서 생긴 구멍이다.
+#    👉 새 장 유형이나 새 칸을 만들면 **다섯 곳**을 같이 고친다:
+#       cardnews.html · build-brief.py · check-brief.py · extract-manuscript.py · **여기**
 SCALARS = {
     # 🔴 새 필드는 **네 곳**을 같이 고친다 — 렌더·컴파일러·추출기·되박기(여기).
     "cover":  ["hookline", "title", "sub", "badge"],
     "alarm":  ["kicker", "title"],
-    "bridge": ["kicker", "title"],
+    "bridge": ["kicker", "title", "sign"],
     "paper":  ["kicker", "title", "limit", "foot"],
     "swap":   ["title"],
-    # 🔴 `skip`(«안 해도 되는 것»)을 2026-09-04 에 붙였다. 새 필드를 만들면 **네 곳**을
-    #   같이 고친다 — 렌더(cardnews.html) · 컴파일러(build-brief) · 추출기
-    #   (extract-manuscript) · **되박기(여기)**. 앞의 셋만 고쳤더니 워딩 책상에 그 칸이
-    #   안 떴고, 사용자가 고쳐도 `--apply` 가 못 받는다(조용히 사라진다).
-    # 🔴 `title` 이 빠져 있었다 (2026-09-05 · 다른 세션 제보). 착지 장 제목은 화면에
-    #   크게 나가는데 워딩 시트엔 한 줄도 안 떴다 — **아무 데서도 안 터진다.** 뽑기도
-    #   되고 되박기도 되고 렌더도 멀쩡한데 그 칸만 없다. 사람은 「못 고치는구나」가
-    #   아니라 **「왜 없지」조차 못 묻는다** — 없는 게 안 보이니까.
+    "beats":  ["kicker", "title", "foot"],
+    # 🔴 `skip`(«안 해도 되는 것»)을 2026-09-04 에 붙였다. 새 필드를 만들면 **다섯 곳**을
+    #   같이 고친다 — 렌더(cardnews.html) · 컴파일러(build-brief) · 계약(check-brief) ·
+    #   추출기(extract-manuscript) · **되박기(여기)**. 앞의 넷만 고쳤더니 워딩 책상에 그
+    #   칸이 안 떴고, 사용자가 고쳐도 `--apply` 가 못 받는다(조용히 사라진다).
+    # 🔴 `title` 이 빠져 있었다 (2026-09-05). 착지 장 제목은 화면에 크게 나가는데 워딩
+    #   시트엔 한 줄도 안 떴다 — **아무 데서도 안 터진다.** 뽑기도 되고 되박기도 되고
+    #   렌더도 멀쩡한데 그 칸만 없다. 사람은 「못 고치는구나」가 아니라 **「왜 없지」조차
+    #   못 묻는다** — 없는 게 안 보이니까.
     "today":  ["kicker", "title", "line", "skip"],
     "saying": ["who", "line", "name", "src"],
-    "editor": ["title"],
+    # editor — 의견 장 (2026-09-05 · ADR-0298). 🔴 `sign` 도 워딩이다: 이름이 맨 위에
+    #   서서 «이건 견해»를 말하는 장치라(D4), 시트에서 못 고치면 그 장치를 못 만진다.
+    "editor": ["title", "sign"],
     "tool":   ["name", "stance", "lead", "src"],
     # `save_note`(📌 저장해 두고…)도 화면에 나가는데 빠져 있었다 — 같은 자리다
     "cta":    ["title", "follow", "hint", "sign", "save_note"],
@@ -183,6 +193,22 @@ def main():
     sp = os.path.join(folder, SHEET)
     if not os.path.exists(sp):
         print(f"❌ 시트가 없다: {sp} — 먼저 --export"); return 2
+
+    # ── 🔴 시트가 원본보다 낡았으면 되박지 않는다 ── (2026-09-05 신설)
+    # 실측으로 **두 번** 당했다: `brief.json` 을 직접 고치고 `rerender-cardnews.sh` 를
+    # 돌리면, ①단계가 **옛 시트를 되박아** 방금 고친 것을 통째로 지운다. 안 터지고
+    # 조용히 되돌아가서, 렌더된 그림을 눈으로 볼 때까지 모른다. 더 나쁜 건 그 뒤에
+    # `--export` 를 하면 **되돌아간 상태가 시트에 굳는다** — 원본이 사라진다.
+    # 🔴 «새 칸»만 살아남는 것도 이 병의 신호다(시트에 없는 키는 안 덮으므로).
+    #    2026-09-05 에 `hookline` 만 남고 제목·바이라인·다리가 옛 값으로 돌아갔다.
+    # 👉 시트가 낡았으면 **멈추고 알린다.** 어느 쪽이 진짜인지는 사람이 안다.
+    if a.apply and os.path.getmtime(bp) > os.path.getmtime(sp) + 1:
+        print(f"❌ `brief.json` 이 시트보다 새롭다 — 되박으면 방금 고친 것이 사라진다.\n"
+              f"   원본: {bp}\n"
+              f"   시트: {sp}\n"
+              f"   👉 원본이 맞으면  python3 scripts/edit-brief.py --export {folder}\n"
+              f"      시트가 맞으면  touch {sp}  로 시트를 새것으로 만들고 다시 부른다")
+        return 2
     got = parse(sp)
     known = {k for k, _, _ in rows(d)}
     unknown = sorted(set(got) - known)
@@ -233,6 +259,22 @@ def main():
                     sl.pop(f)
     json.dump(d, open(bp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"✅ 되박았다 — 고침 {len(changed)} · 지움 {len(deleted)} → {bp}")
+
+    # ── 🔴 되박기가 곧 «확정»이다 ── (2026-09-05 · ADR-0322)
+    # 사람이 시트로 되박은 값은 사용자가 고른 워딩이다. 그 자리에 자물쇠를 새로 채운다 —
+    # 그러면 뒤에 오는 손(심판 반려를 «고칠 것»으로 읽는 에이전트)이 E26 에 걸린다.
+    # 사람 앞은 안 막는다: 또 고치면 또 갱신된다.
+    try:
+        import importlib.util as _ilu
+        _sp = _ilu.spec_from_file_location(
+            "lock_brief", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lock-brief.py"))
+        _lb = _ilu.module_from_spec(_sp)
+        _sp.loader.exec_module(_lb)
+        _lb.write(folder, d, "사용자가 시트로 되박은 값")
+        print(f"🔒 {len(rows(d))}칸을 확정했다 — 이제 사람 말고는 못 고친다 (E26)")
+    except Exception as e:                                     # noqa: BLE001
+        # 자물쇠를 못 채워도 되박기 자체는 성공했다 — 조용히 죽이지 말고 알린다.
+        print(f"🔺 자물쇠를 못 채웠다 ({e}) — `lock-brief.py {folder} --relock` 로 손으로 채운다")
     return 0
 
 
