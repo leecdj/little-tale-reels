@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-05",
+  "keywords": [
+    "소리친",
+    "소리친밤",
+    "매기던",
+    "소리",
+    "얼굴",
+    "자신"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 174,
+    "fields": 20798,
+    "kept": 19,
+    "dropped": {
+      "context": 4145,
+      "ad": 3,
+      "age": 218,
+      "closed": 2565,
+      "clinical": 166,
+      "length": 10251,
+      "notq": 3037,
+      "norelevance": 206
+    }
+  },
+  "collected": false,
+  "candidates": [
+    {
+      "text": "떼쓰는 아이 훈육 어떻게 하세요 ?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰기-무시.json",
+      "score": 7,
+      "why": [
+        "열린형+3",
+        "cafe+2",
+        "반복+1",
+        "키워드1+1"
+      ],
+      "repeat": 2
+    },
+    {
+      "text": "떼쓰기 어디까지 받아줘야할까요",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰면-들어주나.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이 아플때 짜증 어디까지 받아주세요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-훈육-어디까지.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "아이가 길거리에서 떼쓰고 울때 어떻게 하세요?",
+      "source": "cafe",
+      "file": "data/naver/2026-08-18-cafe-떼쓰면-들어주나.json",
+      "score": 6,
+      "why": [
+        "열린형+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "자존감이 낮은 아이 어떻게 키워줘야 할까요? 10살입니다.",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-아이-자존감.json",
+      "score": 4,
+      "why": [
+        "kin+1",
+        "반복+2",
+        "키워드1+1"
+      ],
+      "repeat": 3
+    }
+  ],
+  "chosen": {
+    "index": null,
+    "text": null,
+    "offCorpus": "코퍼스 후보 5개가 전부 «아이 행동을 어떻게 다루나»(떼쓰기·훈육·자존감)다. 이 편은 아이 행동이 아니라 **소리 지른 뒤 부모가 자기를 재는 밤**을 다룬다 — 화자가 부모고 아이는 훅에서 한 번 외치고 사라진다. 갈림이 이미 있는 질문이 코퍼스에 없어서 편이 실제로 다루는 자리로 직접 연다.",
+    "line": "아이한테 소리 지른 날 밤, 부모님들은 무슨 생각 하세요?"
+  }
+}
