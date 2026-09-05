@@ -1,6 +1,6 @@
 ---
 adr: 0314
-status: proposed
+status: accepted
 date: 2026-09-05
 topic: reel
 supersedes:
@@ -9,8 +9,9 @@ superseded-by:
 
 # ADR-0314: 릴스를 «세로 드라마»로 만든다 — 제목 띠를 걷고 좌상단 간판만 남긴다
 
-> 🔴 **status: proposed** — 사용자 승인 전이다. 다른 세션은 이 문서를 근거로 렌더 템플릿을
-> 고치지 마라. 승인되면 `accepted` 로 바꾸고 그때 배선한다.
+> ✅ **status: accepted** (2026-09-05 사용자 전면 승인 · 상황판에서 결정 ①~⑤ 확정).
+> §A(화면)는 배선됐다 — 이 커밋이 그것이다. §B(4비트)는 두 편에 이미 적용됐고
+> 기계 강제는 아직이다. §D(소리)는 미착수.
 
 ## Context
 

@@ -52,6 +52,7 @@ MAX_RUN = 0.40    # 정지가 이보다 길게 이어지면 반려. 사용자가
 #    화면이 정지해 있으면 시선이 «움직이지 않는 그림»에 먼저 닿는다. 가운데 정지는
 #    이미 보던 것이 잠깐 서는 것이라 덜 걸린다.
 HEAD = 0.60       # 컷 앞 이만큼을 «머리»로 본다
+K2_LIVE = 1.0     # 첫 컷이 «정지 이미지»가 아니라고 볼 최소 평균 움직임 (아래 K2 정정 주석)
 HEAD_RUN = 0.20   # 머리 안에서는 이 정도만 허용한다 (MAX_RUN 의 절반)
 SLIDE = 0.05      # 대안 창을 미는 간격
 
@@ -249,6 +250,7 @@ def main():
     #    👉 «못 잰 것»을 조용히 넘기지 않는다. 하나도 못 쟀으면 그건 통과가 아니다
     #    (CLAUDE.md §9 ② «0건 ✓» 거짓 보고).
     fails, seen, skipped, measured = [], {}, [], 0
+    _first_avg = None      # 첫 컷의 실측 평균 움직임 — K2 가 «정지인가»를 이걸로 판정한다
     warns = []   # 🔴 사람이 `cuts[].freezeOk` 에 이유를 적어 수용한 정지 (K83)
     for c in cuts:
         n = c.get("n")
@@ -284,6 +286,8 @@ def main():
         run, at = worst_run(curve, cf, sec)
         hrun, _ = worst_run(curve, cf, min(HEAD, sec))
         avg = mean_of(curve, cf, sec)
+        if _first is not None and c is _first:
+            _first_avg = avg
         bad = run >= MAX_RUN or hrun >= HEAD_RUN
         tag = "🔴" if bad else "✅"
         print(f"  {tag} 컷{n:<2} 창 {cf:.2f}~{min(cf + sec, clip_len):.2f}초 · "
@@ -306,10 +310,11 @@ def main():
         #    **freezeOk 에 닿지도 못하고 계속 반려**됐다. 그런데 합성기는 창을 못 미므로
         #    그 갈래의 전제 자체가 없어졌다 — 사람의 결정이 먼저다.
         #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
-        # 🔴 **첫 컷에서는 `freezeOk` 가 안 열린다** (K2 · ADR-0307). 출구가 있어야 한다는
-        #    K83 의 논리는 그대로인데, 첫 컷만은 «수용하고 내보낸다»가 답이 아니다.
+        # 🔴 **첫 컷에서 `freezeOk` 는 «진짜 움직이는 클립»에만 열린다** (K2 · ADR-0307).
+        #    막을 것은 «정지 이미지로 시작»이지 «잠깐 멈추는 클립»이 아니다 — 실측 근거는
+        #    아래 K2_LIVE 문단에 있다. 정지(0.01~0.06)와 클립(3.9~20.9)은 자릿수가 다르다.
         if (isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10
-                and not (_k2 and c is _first)):
+                and not (_k2 and c is _first and avg < K2_LIVE)):
             warns.append(f"컷{n} 정지 {run:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()}")
             continue
         # 🔴 **«사람이 결정한다»에 결정을 적을 칸을 준다** (2026-09-02 · K83).
@@ -334,6 +339,20 @@ def main():
 
     for w in warns:
         print("   🔺 " + w)
+    # 🔴 **K2 가 막는 것은 «정지 이미지»지 «잠깐 멈추는 클립»이 아니다** (2026-09-05 정정 ·
+    #    사용자 판정). 원문은 첫 컷에서 `still`·`freezeOk` 를 **무조건** 닫았는데, 그러면
+    #    분명히 움직이는 클립도 «잠깐 멈춤» 하나로 무한 재굽기가 된다 — 실측: 미워 컷0 을
+    #    **여섯 번** 구웠고 매번 0.5초 안팎이 남았다(Kling 이 컷마다 움직임 양을 다시 굴린다).
+    #    사용자 원문은 「첫 클립 제일 앞에 거는 **정지 이미지** 말고 클립으로 가자」다.
+    #    실측으로 둘은 자릿수가 다르다 — 같은 자(얼굴칸 곡선 평균):
+    #        정지(켄번즈·얼어붙은 클립)  0.01 · 0.03 · 0.04 · 0.06
+    #        진짜 클립                 3.93 · 4.87 · 7.97 · 8.25 · 10.20 · 10.79 · 15.52 · 20.87
+    #    문턱 1.0 은 그 사이를 넉넉히 가른다(정지 쪽 15배 · 클립 쪽 4배 여유).
+    #    🔴 `still: true`(켄번즈)는 언제나 0 근처라 여전히 막힌다 — 규칙의 뜻은 그대로다.
+    if _k2 and _first_avg is not None and _first_avg >= K2_LIVE:
+        print(f"   🔺 K2 컷{_first.get('n')} 은 정지를 열어 뒀지만 **실제로 움직인다** "
+              f"(평균 {_first_avg:.2f} ≥ {K2_LIVE}) — «정지 이미지로 시작»이 아니므로 통과시킨다")
+        _k2 = None
     # 🔴 K2 는 **맨 앞에** 세운다 — 편의 첫 컷이 정지면 나머지 판정은 다 부차적이다
     if _k2:
         fails.insert(0, _k2)

@@ -73,4 +73,43 @@ t "K2 가 실패 목록 첫 줄이다" \
   "$(run "$(mk k2_order 'cuts[0]["still"]=True')" | grep -A1 '클립 정지 검사 실패' | tail -1)" \
   '^   - K2 '
 
+# 🔴 **K2 가 막는 것은 «정지 이미지»지 «잠깐 멈추는 클립»이 아니다** (2026-09-05 정정 ·
+#    사용자 판정). 원문은 첫 컷의 `freezeOk` 를 **무조건** 닫았는데, 그러면 분명히 움직이는
+#    클립도 잠깐 멈춤 하나로 무한 재굽기가 된다 — 실측: 미워 컷0 을 **여섯 번** 구웠고
+#    매번 0.5초 안팎이 남았다. 정지(0.01~0.06)와 클립(3.9~20.9)은 자릿수가 다르다.
+#    🔴 여기서만 진짜 클립 파일이 필요하다 — 위 시험들은 대본만 보고 판정하는 자리다.
+if command -v ffmpeg >/dev/null; then
+  echo "▶ K2 — 움직이는 첫 컷은 freezeOk 로 통과한다"
+  mkclip() { # mkclip <이름> <움직임: live|still>
+    local d="$TMP/$1"; mkdir -p "$d/clips"
+    if [ "$2" = "live" ]; then
+      ffmpeg -v error -y -f lavfi -i "testsrc=size=1080x1920:rate=30:duration=3" \
+             -c:v libx264 -pix_fmt yuv420p "$d/clips/cut0.mp4" </dev/null
+    else
+      ffmpeg -v error -y -f lavfi -i "color=c=gray:size=1080x1920:rate=30:duration=3" \
+             -c:v libx264 -pix_fmt yuv420p "$d/clips/cut0.mp4" </dev/null
+    fi
+    MUT="${3:-}" python3 - "$d" <<'PY'
+import json, os, sys
+d = {"meta": {"format": "F1"}, "cuts": [{"n": 0, "kind": "scene", "sec": 1.5}]}
+meta, cuts = d["meta"], d["cuts"]
+mut = os.environ.get("MUT", "")
+if mut: exec(mut)
+json.dump(d, open(os.path.join(sys.argv[1], "storyboard.json"), "w", encoding="utf-8"),
+          ensure_ascii=False)
+PY
+    echo "$d"
+  }
+  FRZ='cuts[0]["freezeOk"]="사람이 보고 수용했다 — 분명히 움직인다"'
+  R="$(mkclip k2_live live "$FRZ")"
+  t "움직이는 첫 컷은 freezeOk 가 열린다" \
+    "$(printf '%s' "$(run "$R")" | grep -c '^   - K2 ')" "^0$"
+  t "열어 준 이유를 화면에 찍는다" "$(run "$R")" '🔺 K2 컷0 은 정지를 열어 뒀지만 \*\*실제로 움직인다\*\*'
+  # 🔴 대조군 — **진짜 정지**면 freezeOk 로도 안 열린다(규칙의 뜻은 그대로다)
+  R="$(mkclip k2_frozen still "$FRZ")"
+  t "정지한 첫 컷은 freezeOk 로도 안 열린다" "$(run "$R")" 'K2 컷0 은 \*\*편의 첫 컷\*\*인데'
+else
+  echo "⏭ ffmpeg 이 없어 K2 «움직이는 첫 컷» 시험을 건너뜁니다"
+fi
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

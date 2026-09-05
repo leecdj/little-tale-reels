@@ -256,7 +256,26 @@ TTL_BAND_BOTTOM = 481         # 실측 481px = CSS 기본 23.7cqw (ADR-0153 · �
 CQW = 1080 / 100.0
 
 
+# 🔴 **코너 버그** — 제목 띠를 갈음한다 (2026-09-05 · ADR-0314 §A-2).
+#    `meta.series` 가 있는 편은 띠 대신 좌상단 2행 표지를 쓴다. 값의 진실은
+#    `brand/reel-frame.css` 의 `.bug` 이고, 아랫변 산식은 그 주석에 있다:
+#      top 19cqw(205px) + 프로그램 55 + 간격 6.5 + 채널 34 ≈ **300px**
+#    🔴 옛 띠(481px · 폭 전체)보다 **세로 181px + 오른쪽 전체**를 그림에 돌려준다.
+#    그만큼 `scene-prompt.py HEAD_TOP_PCT` 를 28.2% → 19% 로 내렸다 — 한쪽만 고치면
+#    R11-13 이 헛돈다(옛 띠에서 겪은 그 병이다).
+BUG_BOTTOM = 300
+
+
+def has_bug(meta):
+    """이 편이 코너 버그 갈래인가 — 템플릿의 `series` 갈래와 같은 조건이다."""
+    return bool(str((meta or {}).get("series") or "").strip())
+
+
 def ttl_band_bottom(meta):
+    # 🔴 이름은 옛것을 쓴다 — `band-shift.py` 가 이 함수를 불러 쓰므로 여기서 갈래를
+    #    타면 그쪽이 **자동으로 따라온다**(상수를 두 곳에 안 적는다).
+    if has_bug(meta):
+        return BUG_BOTTOM
     v = (meta or {}).get("ttlBand")
     if not v:
         return TTL_BAND_BOTTOM
@@ -902,6 +921,17 @@ def check_reel(folder):
     # 🔴 **자막 좌표를 언어가 고른다** (T8b · ADR-0159). 대본이 없으면(프레임만 있는
     #    픽스처) 한국어다 — `_locale.DEFAULT` 와 같은 규칙이라 재고 판정이 안 바뀐다.
     _LC = _KO_TABLE
+    # 🔴 **코너 버그 갈래** (2026-09-05 · ADR-0314 §A-2). `meta.series` 가 있으면 제목 띠가
+    #    없다 — 좌상단 2행 표지는 **불투명 띠가 아니라 흰 글자**라 띠 검출기에 안 잡힌다.
+    #    그래서 띠를 기대하는 검사들(R11-6·R11-15)이 그대로 돌면 **멀쩡한 프레임이 반려된다.**
+    #    다른 세션이 이 자리를 미리 짚어 줬다 — 규격 변경과 같은 커밋에서 같이 안 고치면
+    #    재고 전편이 빨간불이 된다.
+    _bug = False
+    try:
+        _bug = has_bug((json.load(open(os.path.join(folder, "storyboard.json"),
+                                      encoding="utf-8")).get("meta") or {}))
+    except (OSError, ValueError):
+        pass
     _sj0 = os.path.join(folder, "storyboard.json")
     if os.path.exists(_sj0):
         try:
@@ -964,6 +994,12 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     want = 3 if fmt == "F3" else 2
+    # 🔴 **코너 버그 편은 덩어리가 하나 적다** (2026-09-05 · ADR-0314 §A-2). 제목 띠가
+    #    사라지고 그 자리에 흰 글자 표지가 서는데, 띠 검출기는 «어두운 잉크 덩어리»를
+    #    세므로 표지를 안 센다. 이 한 줄을 안 고치면 **멀쩡한 프레임이 전부 반려된다** —
+    #    다른 세션이 규격 변경 전에 짚어 준 자리다(R11-5 는 개수를 센다).
+    if _bug:
+        want -= 1
     # 🔴 `meta.listPanel: "off"` — 판을 안 그리는 편은 F3 여도 덩어리가 둘이다
     #    (2026-08-25 사용자 확정 「판 빼고」). 연구 프레임은 그대로 셋(rcard_frames 가 잡는다).
     _panel_off = False
@@ -1236,7 +1272,9 @@ def check_reel(folder):
         #    🔴 **픽셀 문턱으로 합치지 않는다** — 「가까우면 병합」은 위쪽 말풍선을 제목에
         #    흡수시키는 사고를 낸다(이 규칙 주석이 경고하는 바로 그것). 대신 **자리로** 접는다:
         #    자막은 언제나 마지막 덩어리들이므로, 제목·가운데판·배지 뒤의 것을 하나로 본다.
-        _head = (2 if ((p in rcard_frames) or _frame_want(p) == 3) else 1) + (1 if p in badge_frames else 0)
+        # 🔴 코너 버그 편은 «머리 덩어리»(제목 띠)가 0 이다 (ADR-0314 §A-2)
+        _head = (2 if ((p in rcard_frames) or _frame_want(p) == 3)
+                 else (0 if _bug else 1)) + (1 if p in badge_frames else 0)
         _rest = bands[_head:]
         # 🔴 자막 종류마다 선이 다르다 (ADR-0129) — 연기 자막은 형광펜으로 184px 내려갔다
         _top_min = CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN
@@ -1250,6 +1288,11 @@ def check_reel(folder):
             if p in TITLELESS_FRAMES:
                 continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
             if b0 >= (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN):
+                # 🔴 코너 버그 편은 띠가 없는 것이 규격이다 (ADR-0314 §A-2). 좌상단
+                #    표지는 흰 글자라 띠 검출기에 안 잡힌다 — 여기서 안 걸러 주면
+                #    멀쩡한 프레임이 전부 «제목 없음»으로 반려된다.
+                if _bug:
+                    continue
                 fails.append(f"R11-6 고정 제목 없음: {p} — 자막(y{b0}~{b1})만 있다. 본문 컷 "
                              f"**전부**에 meta.title 이 상단에 붙어야 한다. 중간에 들어온 "
                              f"시청자에게 이게 유일한 「지금 뭘 보나」다 (2026-08-17)")
