@@ -80,14 +80,22 @@ def _load_acting_direction():
 #    «웃는다»가 되어 규칙이 정반대로 돈다 — 실패가 아니라 뒤집힌 판정이라 더 나쁘다.
 _SMILE_RE = re.compile(r"웃|미소|함박|입꼬리[^.·]{0,10}올라")
 _NOT_NEAR = ("않", "아니", "말", "없")
+# 🔴 부정어는 **절 끝까지** 찾는다 — 고정 글자수로 자르면 놓친다 (2026-09-05 정정 ·
+#    재고 전수 검증에서 잡혔다). 실측: 「웃음이 하나도 남아 있지 **않**고, 입꼬리가…」
+#    에서 `않` 이 13번째 글자였고 창이 12였다 — **부정문을 웃음으로 읽었다.**
+#    규칙이 정반대로 도는 자리라 오탐 한 건이 아니라 판정 뒤집힘이다.
+_CLAUSE_END = re.compile(r"[.,·—\n?!]")
+_CLAUSE_MAX = 40          # 절이 안 끝나면 여기서 끊는다(문장이 길어도 부정어는 앞쪽에 온다)
 
 
 def _positive_smile(t):
     """텍스트가 «웃는다»고 말하면 그 대목을 돌려준다 — 아니면 None."""
     t = str(t or "")
     for m in _SMILE_RE.finditer(t):
-        tail = t[m.end():m.end() + 12]
-        if any(w in tail for w in _NOT_NEAR):
+        rest = t[m.end():m.end() + _CLAUSE_MAX]
+        end = _CLAUSE_END.search(rest)
+        clause = rest[:end.start()] if end else rest
+        if any(w in clause for w in _NOT_NEAR):
             continue
         return t[max(0, m.start() - 8):m.end() + 12].strip()
     return None
@@ -840,8 +848,17 @@ def is_action(text):
 #        밀리가 아니라 **이야기 선생님**이다(ADR-0180). 규칙이 서 있던 전제가 그 컷엔 없다.
 #      · 부모 독백으로 짠 편에 reveal 컷이 없다 → S21. 그건 구성 선택이지 결함이 아닐 수 있다.
 #    🔴 면제는 공짜가 아니다 — 10자 이상 이유를 적어야 하고 검사가 그 이유를 화면에 같이 찍는다.
-WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S61",
-            "S64", "S69", "S78", "S89")
+# 🔴 `S59`·`S60` 을 더한다 (2026-09-05 · ADR-0302 · 사용자 「이 2편은 연구 선생님 없이
+#    드라마로 가보자」). ADR-0168 기준 그대로 — «실측이 아니라 작법인가»에 둘 다 «작법»이다:
+#    S59(착지는 연구 구간이 겸한다)와 S60(연구 구간은 전 형식)은 **편성 판단**이지 화면에서
+#    깨지는 자리가 아니다. 폭·길이·픽셀이 아니다.
+#    🔴 S60 은 스스로 «뒤집힌 자리»라고 적고 있다 — ADR-0043(드라마엔 안 넣는다) →
+#    ADR-0046(전 형식). 한 번 뒤집힌 규칙은 편마다 다시 물어볼 수 있어야 한다.
+#    🔴 면제는 공짜가 아니다 — 착지를 연구에 맡겨 둔 편(ADR-0055)이 연구를 빼면 **착지가
+#    사라진다.** 그래서 면제 이유에 «착지를 어디로 옮겼나»가 적혀야 하고, 검사가 그 이유를
+#    화면에 같이 찍는다.
+WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S59",
+            "S60", "S61", "S64", "S69", "S78", "S89")
 
 
 def waived(meta, rule):
@@ -2979,8 +2996,22 @@ def check(folder, lang=None):
                 _vmap = _ad.load_map_for(d)
             except Exception:
                 _vmap = None
-            _subj = _ad.subject(d)
             for c in _face_ovr:
+                # 🔴 **«상대역»은 컷마다 다르다** (2026-09-05 정정 · 재고 전수 검증).
+                #    처음 판은 편 단위 `subject(d)` 만 보고 「그 사람이 아니면 상대역」이라
+                #    했다. 그런데 `meta.speaker: "parent"` 편은 감정의 주인이 엄마인데
+                #    **엄마가 안 나오는 컷**이 있다 — 「아무렇지않은척」 컷1·컷2 는 밀리
+                #    혼자다. 거기서는 «대극»이라는 축 자체가 없는데도 밀리가 상대역으로
+                #    잡혀 반려됐다. 화면에 한 명뿐이면 마주 볼 얼굴이 없다.
+                #    👉 `acting-direction.faces()` 와 **같은 셈**을 쓴다: 상대역은
+                #    `people(d, cut)[1:]` 다(그 함수가 파생 지시를 실제로 나눠 주는 방식).
+                try:
+                    _who_cut = _ad.people(d, c) or []
+                except Exception:
+                    _who_cut = []
+                _others = set(_who_cut[1:])
+                if not _others:
+                    continue
                 try:
                     _oth = _ad.face_other(_vmap, d, c) if _vmap else None
                 except Exception:
@@ -2992,8 +3023,24 @@ def check(folder, lang=None):
                 _derived_smiles = any(_positive_smile(t) for t in _oth if t)
                 if _derived_smiles:
                     continue
+                # 🔴 **출구를 연다** (2026-09-05 정정 · 재고 전수 검증에서 배웠다 · A6).
+                #    처음 판에는 출구가 없었다. 그런데 재고를 돌리니 「아무렇지않은척」에서
+                #    **정당한 웃음 둘**이 걸렸다 — 토리의 **짓궂은** 웃음(컷0)과 밀리의
+                #    「입은 웃는데 **눈은 안 웃는** 」 가짜 웃음(컷1). 그 편 제목이
+                #    「아무렇지 않은 척」이다. 그 웃음이 곧 그 편의 사건이다.
+                #    막을 것(«지시 없이 흐뭇하게 웃는 부모»)과 지킬 것(«연기하는 웃음»)은
+                #    문장으로 안 갈린다 — 기계가 판정할 축이 아니다.
+                #    🔴 그렇다고 규칙을 무르게 하지 않는다. `cuts[].smileOk` 에 **이유를
+                #    적으면** 통과시키되 **화면에 그 이유를 같이 찍는다** — `freezeOk`(K83)·
+                #    `cuts[].still`(K77)과 같은 관용구다. 면제는 조용하지 않다.
+                #    🔴 빈 값·`true` 로는 안 열린다. 이유가 없으면 그냥 반려다.
+                _sok = str(c.get("smileOk") or "").strip()
+                if len(_sok) >= 10:
+                    print(f"   🔺 S92 컷{c.get('n')} 상대역이 웃습니다 — 컷 예외"
+                          f"(cuts[].smileOk)가 적혀 있어 통과합니다: {_sok[:80]}")
+                    continue
                 for who, t in (c.get("face") or {}).items():
-                    if who == _subj:
+                    if who not in _others:
                         continue
                     hit = _positive_smile(str(t or ""))
                     if hit:
@@ -3877,10 +3924,18 @@ def check(folder, lang=None):
     if (_episode_date(folder) or date(2026, 9, 5)) >= date(2026, 9, 5):
         _S93_MAX = 14
         _payoff = meta.get("payoff")
+        _scene_ns = [c.get("n") for c in cuts if not c.get("rcard")]
+        _last_scene_n = _scene_ns[-1] if _scene_ns else None
         for _c in cuts:
             if _c.get("rcard"):
                 continue
             if _payoff is not None and _c.get("n") == _payoff:
+                continue
+            # 🔴 **마지막 장면 컷(착지)도 면제한다** (2026-09-05 · ADR-0302). payoff 와 같은
+            #    이유다 — 착지는 낙차처럼 한 덩어리로 던지는 자리라 쪼개면 힘이 빠진다.
+            #    실측: 사용자 착지 「부모로서의 나를 평가하지 마세요」(17자)가 걸렸는데,
+            #    그 줄은 쪼갤 데가 없다(「평가하지 / 마세요」는 말이 아니다).
+            if _c.get("n") == _last_scene_n:
                 continue
             for _l in (_c.get("vo") or []):
                 _t = str(_l).strip()
