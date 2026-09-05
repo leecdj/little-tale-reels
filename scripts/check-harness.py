@@ -64,6 +64,27 @@ CONTRACTS = [
                "절반이 무검사로 지나갔다(ADR-0145).",
     },
     {
+        "art": "quote.json",
+        "writers": ["fetch-quote-clip.sh"],
+        "readers": ["fetch-quote-clip.sh"],
+        "why": "인용편(ADR-0265)의 출처 원장 — 제목·채널·게시일·URL·발췌 구간. 2026-09-03 "
+               "신설. 🔴 지금은 쓰는 쪽과 읽는 쪽이 **같다**(합계 15초 상한을 재려고 자기가 "
+               "쓴 것을 다시 읽는다). 🔴 **화면 출처 표기는 이 파일이 아니라 대본이 진다** — "
+               "2026-09-03 에 `check-storyboard.py` **S87** 을 심었고, 그것은 quote.json 이 "
+               "아니라 `storyboard.json` 의 `cuts[].quoteSource` 를 본다. 화면에 나가는 건 "
+               "원장이 아니라 대본이기 때문이다. 그래서 이 표의 readers 는 여전히 자기 자신뿐이고, "
+               "그건 결함이 아니라 «원장은 사람이 옮겨 적을 값을 보관할 뿐»이라는 뜻이다.",
+    },
+    {
+        "art": "scenes/.desk-src",
+        "writers": ["use-newsdesk.sh"],
+        "readers": ["use-newsdesk.sh"],
+        "why": "F4 뉴스데스크 그림을 «은행에서 꺼냈다»는 스탬프. 2026-09-04 신설 (ADR-0265). "
+               "`.cta-src` 와 같은 장치다 — 남기지 않으면 「이 편 그림이 은행 것인가 새로 구운 "
+               "것인가」를 아무도 못 가른다. 🔴 지금은 읽는 쪽이 자기 자신뿐이다: `.cta-src` 는 "
+               "ship-check ①-4 가 읽는데 데스크판은 그 짝이 아직 없다. 은행이 화풍별로 갈린 "
+               "뒤 «3d 편에 2d 그림이 섞여 나간» 사고가 CTA 에서 실제로 났으므로(use-cta.sh 주석) "
+               "같은 게이트를 데스크에도 붙일 때 여기 readers 에 ship-check.sh 를 적는다.",
         "art": "data/facts-index.json",
         "writers": ["index-facts.py"],
         "readers": ["check-brief.py"],

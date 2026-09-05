@@ -263,7 +263,13 @@ CQW = 1080 / 100.0
 #    🔴 옛 띠(481px · 폭 전체)보다 **세로 181px + 오른쪽 전체**를 그림에 돌려준다.
 #    그만큼 `scene-prompt.py HEAD_TOP_PCT` 를 28.2% → 19% 로 내렸다 — 한쪽만 고치면
 #    R11-13 이 헛돈다(옛 띠에서 겪은 그 병이다).
-BUG_BOTTOM = 300
+# 🔴 표지 블록의 아랫변 한계 — `brand/reel-frame.css` `.bug` 와 **계약 관계**다.
+#    2026-09-05 에 사용자가 글자를 키우면서(5.1→6.4cqw · 2.9→3.7cqw) 두 줄 사이 14px
+#    갭이 닫혀 **한 덩어리**가 됐고 아랫변이 298 → 329 로 내려왔다. 이 상수를 같이 안
+#    옮기면 300 아래 29px 이 안 가려져 «되살아난 말풍선»으로 반려된다.
+#    실측 y208~329 위에 여유 16px. 🔴 CSS 를 바꾸면 여기도 바꾼다 — 지시로 두지 않고
+#    `check-render.test.sh` 가 **CSS 에서 읽어 와 다시 계산해** 본다.
+BUG_BOTTOM = 345
 
 
 def has_bug(meta):
@@ -559,6 +565,48 @@ def cover_title_anchor_applies(meta):
     return "//" in str(meta.get("coverTitle") or meta.get("title") or "")
 
 
+# ── R8. 브리프 지면의 부차 정보는 30px 아래로 안 내려간다 ── (2026-09-05 · ADR-0298)
+# 🔴 `docs/BRIEF.md` §9-2 가 「부차 정보 **30px 하한** — 폰에서 12px. 그 아래는 여백이
+#    아니라 노이즈다」를 규격으로 적어 뒀는데 **재는 기계가 한 줄도 없었다.** 실측
+#    2026-09-05: 브리프 셀렉터 열아홉 자리가 하한 아래였고, 그중 표지 byline(`.pfoot`
+#    25px = 폰에서 10px)은 **열흘 넘게 나간 편에 그대로 실려 있었다.**
+# 🔴 사람이 눈으로 못 잡는 종류다 — 지면 심판도 «글자 폭 비율»로 겨우 냄새를 맡았고,
+#    그걸 고치러 간 사람(나)은 **이름이 비슷한 안 쓰이는 셀렉터**(`.byline`)를 고쳤다.
+#    렌더되는 건 `.brief-cover.photo .pfoot` 였다. 규격은 «재는 자»가 있어야 지켜진다.
+# 🔴 면제는 인라인 주석 `R8-면제: <이유>` 로만 준다 — 번호 원판·워드마크처럼 «읽는 글»이
+#    아닌 표식이 그것이다. 이유를 안 적으면 다음 사람이 왜 빠졌는지 못 찾는다.
+BRIEF_SEL = re.compile(r"\.slide\.(brief-cover|brief-cta|paper|alarm|bridge|today|tool|beats|editor)\b")
+FONT_PX = re.compile(r"font-size:\s*(\d+(?:\.\d+)?)px")
+CSS_RULE = re.compile(r"([^{}]*)\{([^{}]*)\}")
+BRIEF_FLOOR_PX = 30
+
+
+def brief_font_floor(root):
+    """R8 — 템플릿의 브리프 셀렉터에서 하한 미만 `font-size` 를 찾는다.
+
+    반환: [(줄번호, px, 선택자), …]. 템플릿이 없으면 빈 목록(다른 게이트가 잡는다).
+    """
+    path = os.path.join(root, "brand/templates/cardnews.html")
+    if not os.path.exists(path):
+        return []
+    src = open(path, encoding="utf-8").read()
+    a, b = src.find("<style>"), src.find("</style>")
+    if a < 0 or b < 0:
+        return []
+    css, base = src[a:b], src.count("\n", 0, a) + 1
+    hits = []
+    for m in CSS_RULE.finditer(css):
+        sel, body = m.group(1), m.group(2)
+        if not BRIEF_SEL.search(sel) or "R8-면제" in sel:
+            continue
+        for f in FONT_PX.finditer(body):
+            px = float(f.group(1))
+            if px < BRIEF_FLOOR_PX:
+                hits.append((base + css.count("\n", 0, m.start()),
+                             px, " ".join(sel.split())[-70:]))
+    return hits
+
+
 def check(folder):
     fails, warns = [], []
     sj = os.path.join(folder, "slides.json")
@@ -576,6 +624,15 @@ def check(folder):
             local = os.path.join(root, "brand", ref.lstrip("/"))
             if not os.path.exists(local):
                 fails.append(f"R4 이미지 없음: {i+1}장 {key} — {ref} (→ {local})")
+
+    # R8. 브리프 활자 하한 — 편이 아니라 **템플릿**을 본다. 그래서 어느 편을 굽든 걸린다.
+    #   🔴 «이 편이 브리프인가»로 가르지 않는다. 조건을 편 데이터에 걸면 빠뜨린 편에서
+    #      조용히 안 돈다 — 규격을 깬 건 템플릿이고, 템플릿은 굽는 모두가 공유한다.
+    for line, px, sel in brief_font_floor(root):
+        fails.append(
+            f"R8 활자 하한: cardnews.html:{line} `{sel}` 가 {px:g}px "
+            f"— 브리프 부차 정보는 {BRIEF_FLOOR_PX}px 이 하한이다(BRIEF §9-2, 폰에서 12px). "
+            f"읽는 글이 아니라 표식이면 바로 위에 `R8-면제: <이유>` 주석을 단다")
 
     # R3. 장수 일치
     pngs = sorted(

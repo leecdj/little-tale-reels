@@ -545,6 +545,12 @@ CLIP_SEC = 5.04
 #    (2026-08-23 「속도별로 따로 잰다」의 화자판). 지금은 컷 배정에서 1.72배로
 #    보정하고 있고, 그건 임시다.
 TOTAL_MAX = {"F1": 38.0, "F2": 38.0, "F3": 50.0,
+             # F4(뉴스·인용편 · ADR-0265): 인용 컷이 최대 8초를 통째로 먹는다(D1 ①).
+             # 우리 화면이 2/3 이상이어야 하므로(D1 ④) 8 / (1-2/3) = 24 가 하한이고,
+             # 진단→처방까지 담으려면 F3 와 같은 50 이 필요하다. 인용 몫만큼 더 주지
+             # 않는다 — 더 주면 «인용을 늘리는» 쪽으로 편성이 새고 D1 ④ 가 무력해진다.
+             # 🔴 50 → 70 (2026-09-04 · ADR-0265 §개정). 인용 40 + 우리 24 + 커버·CTA.
+             "F4": 70.0,
              # SC(시트콤·ADR-0037): 실측 근거 — 2026-08-19 수집분에서 공감 코미디 축
              # 상위 3편이 43·35·43초 (data/shorts/2026-08-19-육아-만화.json). 45는 그 바로 위다.
              "SC": 45.0}
@@ -616,8 +622,30 @@ LANDQ_MAX = 15         # `.frame.k .q` 5.4cqw · 카드 안쪽 907px → 한 줄
 CHOICE_MAX = 14        # `.frame.k .opts div` 4.2cqw · 칸 폭 ≈46% → 두 줄까지
 CHOICES_N = 2          # 셋이 되는 순간 갈림이 아니라 객관식이 된다
 
+# 🔴 인용편 상한 (ADR-0265 D1) — S87 이 쓴다. 스크립트(fetch-quote-clip.sh)에도 같은 값이
+#    있는데, **두 곳인 것이 의도다**: 스크립트는 «받을 때»를 막고 S87 은 «나갈 때»를 막는다.
+#    손으로 넣은 클립은 스크립트를 지나가지 않으므로 한 곳만 두면 그 문으로 새 나간다.
+# 🔴 2026-09-04 개정 (ADR-0265 §개정) — 1호를 짜며 넷 다 좁았다. 당사자가 **자기 입으로**
+#    진단하는 토막이 우리가 옮겨 말하는 것보다 세다는 게 실물로 드러났고, 그러려면 발췌가
+#    길어야 한다. 비중(2/3→1/3)을 푼 값은 **QUOTE_RUN_MAX** 가 대신 치른다.
+QUOTE_ONE_MAX = 20.0       # 연속 발췌 한 토막 (논지 하나가 안 끊기는 길이)
+QUOTE_TOTAL_MAX = 40.0     # 한 편 합계
+QUOTE_OURS_MIN = 1.0 / 3   # 우리 화면 최소 비중
+# 🔴 **새 브레이크 — 배치로 막는다.** 비중이 지키려던 건 「인용이 주인이 되지 않는 것」인데,
+#    그건 총량보다 배치가 정확하게 지킨다: 40초를 통으로 붙이면 남의 영상 재게시고,
+#    끊어서 사이마다 우리가 받아 넘기면 해설이다. 인용 컷이 연달아 붙지 못하게 한다.
+QUOTE_RUN_MAX = 20.0       # 우리 컷 없이 이어지는 인용의 최대 초
+
 # 형식 탐색 — §6. 이긴 포맷이 아직 없으니 고정이 아니라 탐색이다.
-FORMATS = ("F1", "F2", "F3", "SC")
+FORMATS = ("F1", "F2", "F3", "SC", "F4")
+# 🔴 F4(뉴스·인용편 · 2026-09-03 · ADR-0265) — 밀리가 앵커로 서고 외부 발언을 컷 하나로
+#    인용한다. **드라마 규칙(S9 설교·S28 상대 명시·S35·S36 대사 문법)에서는 빠진다** —
+#    그 넷은 «아이 재현물»을 전제로 서 있는데 F4 에는 재현할 아이 장면이 없다.
+#    F3 가 「알려주는 형식에 알려주지 마라는 자기모순」으로 drama 에서 빠진 것과 같은 사유다.
+#    대신 카피 품질(S56)과 제목 약속(S64)에는 **들어간다** — 그 둘은 형식과 무관하게
+#    「볼 이유가 3초 안에 읽히나」를 보기 때문이다.
+#    🔴 S69(캐스트 2형)는 편마다 `meta.waive.S69` 로 푼다. 형식으로 통째 면제하지 않는다 —
+#    통째로 빼면 «F4 라고 적기만 하면 아이가 사라지는» 문이 열린다.
 # 🔴 SC 비트 시트 (REEL-SITCOM §1 · S52). 순서가 곧 이야기 구조다 —
 #    setup(평화·계획) → trigger(발화) → esc(격화 1~2) → turn(반전) → button(버튼).
 #    esc 는 «같은 문제가 더 크게»지 새 문제가 아니다. turn 없는 시트콤은 상황 나열이다.
@@ -1281,6 +1309,10 @@ def check(folder, lang=None):
     #    새로 만들지 않고 구조에서 읽는다.
     _last_rc = max((i for i, c in enumerate(cuts) if c.get("rcard")), default=-1)
     _land = min(2, sum(1 for c in cuts[_last_rc + 1:] if not c.get("rcard"))) if _last_rc >= 0 else 0
+    # 🔴 F4(인용편)는 상한이 다르다 (2026-09-04 · ADR-0265 §개정). 뉴스 패키지는 인용과
+    #    앵커가 **번갈아** 서야 성립하고(연속 인용을 S87 이 20초로 막는다), 그러면 컷이
+    #    구조적으로 많아진다. 8 로 두면 「인용을 붙여라」는 압력이 생겨 S87 과 정면으로
+    #    부딪친다 — 두 규칙이 서로 반대를 요구하면 사람은 둘 중 하나를 우회한다.
     # 🔴 **무대사 오프닝 컷은 «장면»이 아니다 — 커버가 쓰던 예산을 물려받는다**
     #    (2026-09-05 신설 · ADR-0314 §A-3 · 사용자 「훅 장에서는 대사 없이 노래만」).
     #    rcard 가 「카드 컷은 장면이 아니라 근거 제시 구간」으로 예외를 받는 것과 같은 논리다.
@@ -1291,12 +1323,23 @@ def check(folder, lang=None):
     #    자막 없는 컷을 넣어 상한을 늘리는 뒷문이 아니다.
     _open = 1 if (cuts and not (cuts[0].get("vo") or [])
                   and not cuts[0].get("rcard")) else 0
-    lo, hi = ((3, 14 + _rc + _land + _open) if meta.get("format") == "F3"
-              else (3, 8 + _rc + _land + _open))
+    # 🔴 병합(2026-09-05): 두 상한이 각자 브랜치에서 자랐다 — F4 는 브리프 레인이,
+    #    `_open` 은 릴스 레인이 심었다. **둘 다 살린다.** 다만 F4 에는 `_open` 을 안 더한다:
+    #    F4 의 14 는 `_rc`·`_land` 없이 처음부터 넉넉히 잡은 값이라, 여기에 보너스를
+    #    얹으면 «결정 없이 느슨해진다». 필요하면 릴스 레인이 ADR 로 정한다.
+    _fmt4 = meta.get("format") == "F4"
+    if meta.get("format") == "F3":
+        lo, hi = 3, 14 + _rc + _land + _open
+    elif _fmt4:
+        lo, hi = 3, 14
+    else:
+        lo, hi = 3, 8 + _rc + _land + _open
     if not (lo <= len(cuts) <= hi):
         err.append(f"S4 장면이 {len(cuts)}개 — {lo}~{hi}개여야 한다"
                    + (" (F3 는 항목당 2컷이라 더 많다 · ADR-0032)"
-                      if meta.get("format") == "F3" else ""))
+                      if meta.get("format") == "F3" else
+                      " (F4 는 인용과 앵커가 번갈아 서서 컷이 많다 · ADR-0265)"
+                      if _fmt4 else ""))
 
     # ── S5·S6·S7. 시간 구간 (§2) ──
     # 🔴 길이 상한·하한은 없다. 34~42초 고정은 K15로 기각됐고(알고리즘은 길이가 아니라
@@ -2344,12 +2387,17 @@ def check(folder, lang=None):
     for c in cuts:
         if c.get("rcard"):      # 🔴 연구 컷은 클립이 없다 (compose-reel-v2.sh:9)
             continue
+        # 🔴 **인용 컷도 건너뛴다** (2026-09-04 · ADR-0265). 그 컷의 클립은 우리가 굽는 게
+        #    아니라 `fetch-quote-clip.sh` 가 채운다. `plan-clips.py` 의 `scene_cuts()` 가
+        #    같은 이유로 이미 빼는데 **여기가 안 따라와서** 계획을 돌리고도 「계획이 없다」로
+        #    죽었다 — 쓰는 쪽과 읽는 쪽이 갈린 자리다(CLAUDE.md §9). 둘을 같이 고친다.
         # 🔴 **정지 컷도 클립이 없다** (2026-09-04 · ADR-0277). `plan-clips.py` 가 2026-09-02
         #    부터 `cuts[].still` 을 계획에서 뺀다 — 그 컷은 켄번즈(`stills-to-clips.sh`)로
         #    만들지 Kling 으로 굽지 않는다. 그런데 S38 만 그걸 안 따라가서, 계획을 **옳게**
         #    만들어도 「계획이 없다」로 반려했다. 정지 컷이 있는 편은 게이트를 못 지났다.
-        #    `check-clip-motion.py` 는 2026-09-01 에 이미 같은 수정을 받았다(K77) — 여기가 막차다.
-        if c.get("still"):
+        #    `check-clip-motion.py` 는 2026-09-01 에 이미 같은 수정을 받았다(K77).
+        # 🔴 두 갈래가 같은 날 각자 들어왔다 — 둘 다 «우리가 안 굽는 컷»이라 함께 선다.
+        if c.get("quote") or c.get("still"):
             continue
         cf = float(c.get("clipFrom") or 0)
         # 🔴 **이름이 틀려 이 검사가 한 번도 안 돌았다** (2026-08-28 실측).
@@ -2488,6 +2536,53 @@ def check(folder, lang=None):
                            f"아이가 실제로 한 말이 한 줄은 인용으로 서야 한다(실측 1위 편의 "
                            f"훅이 그것이다). 탐색 실험으로 정말 필요하면 meta.waive.S69 에 "
                            f"이유를 적는다")
+
+    # ── S87. 인용 컷은 출처·길이·비중을 지킨다 ── (2026-09-03 · ADR-0265)
+    # 🔴 D1 ②(출처 상시 노출)가 여기 생기기 전까지 **문서로만** 서 있었다.
+    #    `fetch-quote-clip.sh` 가 `quote.json` 에 출처를 적어 두는데 **읽는 쪽이 없어서**,
+    #    출처 없이 렌더해도 아무도 안 막았다(CONTRACTS 표에 그 구멍을 적어 두었다).
+    #    이 규칙이 그 읽는 쪽이다 — 원장이 아니라 **대본**을 본다. 화면에 나가는 건 대본이다.
+    # 🔴 `img` 를 같이 보는 이유: 인용 컷은 남의 화면이라 우리 그림을 굽지 않는다.
+    #    둘 다 있으면 «인용인지 우리 것인지»가 렌더러의 우선순위에 따라 갈린다 —
+    #    조용히 틀리는 자리다(CLAUDE.md §9).
+    _qcuts = [c for c in cuts if c.get("quote")]
+    if _qcuts:
+        _qtot = 0.0
+        for _qc in _qcuts:
+            _qn = _qc.get("n"); _qsec = float(_qc.get("sec") or 0)
+            _qtot += _qsec
+            if not str(_qc.get("quoteSource") or "").strip():
+                err.append(f"S87 컷{_qn} 이 인용인데 quoteSource 가 없다 — 출처는 발췌가 나가는 "
+                           f"내내 화면에 붙어 있어야 한다 (ADR-0265 D1 ②). quote.json 의 "
+                           f"credit 을 그대로 옮겨 적는다")
+            if _qsec > QUOTE_ONE_MAX:
+                err.append(f"S87 컷{_qn} 인용이 {_qsec}초 — 한 토막 상한 {QUOTE_ONE_MAX}초다 "
+                           f"(ADR-0265 D1 ①)")
+            if _qc.get("img"):
+                err.append(f"S87 컷{_qn} 이 인용인데 img={_qc['img']!r} 가 있다 — 인용 컷에는 "
+                           f"우리 그림을 굽지 않는다. 둘 다 있으면 렌더에서 어느 쪽이 나갈지 갈린다")
+        # 🔴 연속 인용 — 인용 컷이 붙어 있으면 그 초를 더한다. 사이에 우리 컷이 들어오면 끊긴다.
+        _run = 0.0
+        for _c in cuts:
+            if _c.get("quote"):
+                _run += float(_c.get("sec") or 0)
+                if _run > QUOTE_RUN_MAX:
+                    err.append(f"S87 인용이 우리 컷 없이 {_run:.1f}초 이어진다 — 상한 "
+                               f"{QUOTE_RUN_MAX}초다 (ADR-0265 §개정). 통으로 붙이면 해설이 "
+                               f"아니라 남의 영상 재게시다. 사이에 우리 컷을 넣어 받아 넘겨라")
+                    break
+            else:
+                _run = 0.0
+        if _qtot > QUOTE_TOTAL_MAX:
+            err.append(f"S87 인용 합계가 {_qtot:.1f}초 — 한 편 상한 {QUOTE_TOTAL_MAX}초다 "
+                       f"(ADR-0265 D1 ①)")
+        _alls = sum(float(c.get("sec") or 0) for c in cuts)
+        if _alls > 0:
+            _ours = (_alls - _qtot) / _alls
+            if _ours < QUOTE_OURS_MIN:
+                err.append(f"S87 우리 화면이 {_ours*100:.0f}% 다 — 인용편은 "
+                           f"{QUOTE_OURS_MIN*100:.0f}% 이상이어야 한다 (ADR-0265 D1 ④). "
+                           f"인용이 주인이 되면 그건 우리 편이 아니라 남의 편의 재게시다")
 
     # ── S70. 화풍(meta.cast) 명시 ── **랜덤 배정 시스템의 전제** (2026-08-27 · ADR-0116)
     # 🔴 cast 가 없으면 굽는 쪽마다 기본이 다르다 — scene-prompt 는 3D(ADR-0050) 폴백,
@@ -3412,7 +3507,7 @@ def check(folder, lang=None):
                            f"「…부모님께」·「…할 때」로 불렀으면 본문에 그 순간을 그대로 비추는 "
                            f"거울 컷이 있어야 한다(`cuts[].mirror: true`). 묻는 제목이 "
                            f"«본문이 답해야» 하는 것과 같은 짝이다")
-        elif fmt in ("F1", "F2", "SC") and not (_has_count or _has_promise):
+        elif fmt in ("F1", "F2", "SC", "F4") and not (_has_count or _has_promise):
             err.append(f"S64 제목이 **아무 약속도 안 건다**: {title!r} — 상황 라벨이라 "
                        f"3초 안에 볼 이유가 안 읽힌다. 개수({_COUNT_UNIT.replace('|', '·')}) 를 넣거나 "
                        f"약속어({'·'.join(PROMISE_WORDS)}) 중 하나를 쓴다. "
@@ -3600,7 +3695,7 @@ def check(folder, lang=None):
 
     # ── S56. 놀라움 선언어 ── SUBSTANCE.md D4 (ADR-0040). SC 는 S55(조크 설명어)가 선행
     #   권위라 여기서 안 본다 — 두 규칙이 같은 줄을 두 번 꾸짖으면 경고가 소음이 된다.
-    if str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3"):
+    if str(meta.get("format", "")).strip().upper() in ("F1", "F2", "F3", "F4"):
         for _c in cuts:
             for _ln in (_c.get("vo") or []):
                 _hit = next((w for w in SURPRISE_LABELS if w in _ln), None)

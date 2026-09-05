@@ -220,8 +220,20 @@ else
 fi
 
 # ── 5. 캡처 ───────────────────────────────────────────────────────
-CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-[ -x "$CHROME" ] || { echo "❌ Chrome 없음: $CHROME"; exit 1; }
+# 🔴 브라우저 경로를 macOS 하나로 박아 두면 **클라우드 세션에서 렌더가 통째로 막힌다**
+#    (2026-09-04 실측 — 인용편 카드뉴스를 굽다 여기서 죽었다). 렌더는 이 파이프라인에서
+#    유일하게 «0원»인 단계라 어디서든 돌아야 한다. 있는 것을 찾아 쓴다.
+#    `LT_CHROME` 로 손수 지정할 수도 있다 — 찾는 순서보다 사람 지정이 이긴다.
+CHROME="${LT_CHROME:-}"
+if [ -z "$CHROME" ]; then
+  for C in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+           /opt/pw-browsers/chromium-*/chrome-linux/chrome \
+           /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome; do
+    [ -x "$C" ] && { CHROME="$C"; break; }
+  done
+fi
+[ -n "$CHROME" ] && [ -x "$CHROME" ] || {
+  echo "❌ 크롬/크로미움을 못 찾았습니다. LT_CHROME 에 실행 파일 경로를 주세요."; exit 1; }
 # 글자 한 줄만 고쳤을 때 8장을 다 굽는 건 낭비다 — 그 장만 굽는다(장당 ≈30초).
 # 픽셀 검사는 여전히 폴더 전체를 본다(나머지 장은 이미 있으므로 판정이 온전하다).
 # 🔴 **장수가 줄면 옛 장이 남는다** (2026-08-24 실측: 9장 → 7장으로 줄였는데 `slide-7·8.png`

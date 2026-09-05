@@ -211,11 +211,16 @@
    **계정의 것**이라 표지에 그대로 산다.
      · `.prog` 흰색 · `==강조==` 는 코랄(주황) — 제목 `<em>` 과 같은 문법이다
      · `.chan` 금색 — 제목 앞줄(`--reel-ttl-lead`)이 쓰던 그 색이다 */
-.bug .prog{display:block;font-size:5.1cqw;line-height:1.08;font-weight:700;
+/* 🔴 **크기 한 단 키움** (2026-09-05 사용자 「저 속마음극장 리틀테일 저거만 각각 폰트
+   크기 키우자」). 5.1 → 6.4cqw · 2.9 → 3.7cqw — 비율(1.76)은 그대로 두고 둘 다 올린다.
+   🔴 키우면 블록이 아래로 자란다. `check-render.py` 의 `BUG_BOTTOM` 이 이 블록을 재는
+   창이라 **같이 옮긴다**(계약 관계 — 안 옮기면 표지 아랫부분이 «되살아난 말풍선»으로
+   반려된다). 시작 위치(top:19cqw)는 안 건드린다. */
+.bug .prog{display:block;font-size:6.4cqw;line-height:1.08;font-weight:700;
   color:#fff;letter-spacing:-.012em;white-space:nowrap}
 .bug .prog em{color:var(--reel-accent);font-style:normal;
   font-weight:inherit;font-size:inherit}
-.bug .chan{display:block;font-size:2.9cqw;line-height:1.1;font-weight:600;
+.bug .chan{display:block;font-size:3.7cqw;line-height:1.1;font-weight:600;
   color:var(--reel-ttl-lead);letter-spacing:.06em;white-space:nowrap}
 
 .ttl .lead,.ttl .main{white-space:nowrap}

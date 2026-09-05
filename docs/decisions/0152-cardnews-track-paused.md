@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-01
 topic: cardnews
 supersedes:
-superseded-by:
+superseded-by: 0266 (§1 — 인용편 한정)
 ---
 
 # ADR-0152: 카드뉴스 제작 중단을 명문화한다 — 계열 ADR 은 폐기가 아니라 «휴면»이다

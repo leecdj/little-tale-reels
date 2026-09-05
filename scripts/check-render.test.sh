@@ -754,4 +754,36 @@ PY
 printf '{"meta":{"format":"F1","series":"속마음 극장"},"cuts":[{"n":0,"kind":"scene","vo":[]},{"n":1,"kind":"scene","vo":["나"]}]}' > "$B6/storyboard.json"
 t "R11-17 무대사 컷은 자막이 없어도 통과한다" "$(reel "$B6")" "릴스 프레임 검수 통과"
 
+
+# 🔴 BUG_BOTTOM 은 CSS `.bug` 와 **계약 관계**다 — 여기서 CSS 를 읽어 와 다시 계산한다
+#    (2026-09-05 · ADR-0329). 이 파일이 이미 배운 것이다: 「계약 관계다」라고 주석에
+#    적는 것만으로는 안 지켜진다 — 자막 좌표가 그렇게 **세 번** 낡았다.
+#    실측으로도 글자를 키우자마자 블록이 298 → 329 로 내려왔다.
+echo "▶ BUG_BOTTOM ↔ CSS .bug 계약"
+t "BUG_BOTTOM 이 CSS 로 계산한 블록 아랫변을 덮는다" "$("$PY_IMG" - <<'PYC'
+import re
+css = open("brand/reel-frame.css", encoding="utf-8").read()
+py  = open("scripts/check-render.py", encoding="utf-8").read()
+
+def cqw(pat, where):
+    m = re.search(pat, where)
+    return float(m.group(1)) if m else None
+
+top  = cqw(r"\.bug\{[^}]*?top:([\d.]+)cqw", css)
+gap  = cqw(r"\.bug\{[^}]*?gap:([\d.]+)cqw", css)
+prog = cqw(r"\.bug \.prog\{[^}]*?font-size:([\d.]+)cqw", css)
+plh  = cqw(r"\.bug \.prog\{[^}]*?line-height:([\d.]+)", css)
+chan = cqw(r"\.bug \.chan\{[^}]*?font-size:([\d.]+)cqw", css)
+clh  = cqw(r"\.bug \.chan\{[^}]*?line-height:([\d.]+)", css)
+const = cqw(r"^BUG_BOTTOM = (\d+)", py) or cqw(r"\nBUG_BOTTOM = (\d+)", py)
+missing = [n for n, v in [("top",top),("gap",gap),("prog",prog),("prog line-height",plh),
+                          ("chan",chan),("chan line-height",clh),("BUG_BOTTOM",const)] if v is None]
+if missing:
+    print("못 읽음: " + ", ".join(missing))     # 🔴 «못 읽었다»는 «통과»가 아니다
+else:
+    bottom = (top + prog * plh + gap + chan * clh) * 10.8    # 1cqw = 1080/100 px
+    print("OK" if const >= bottom else
+          f"모자람 BUG_BOTTOM={const:.0f} < 계산 {bottom:.0f}")
+PYC
+)" "^OK$"
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
