@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-06
 topic: harness
 supersedes:
-superseded-by:
+superseded-by: 0347 (§D4 회의실=아티팩트 — 별도 웹앱으로)
 ---
 
 # ADR-0346: 회사를 «설계부터» 만든다 — 빈자리 셋 · 시계 · 회의실
