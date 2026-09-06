@@ -712,6 +712,7 @@ Agent(subagent_type="teacher-voice")  →  output/drafts/{slug}/teacher-voice.md
 
 ```
 Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
+Agent(subagent_type="follow-reason-referee")  →  output/drafts/{slug}/follow.md   # 🆕 «오늘 저녁 달라지는 것» 한 줄 (ADR-0346 · F1 실패는 단독 재작)
 ```
 
 - 🔴 **자막을 이어 읽는 층은 여기뿐이다.** 기계(check-storyboard)는 형식을, 승인자는

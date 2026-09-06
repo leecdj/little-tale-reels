@@ -55,8 +55,8 @@
 ```
 🔴 스크립터가 「막힘」을 내면 **굽지 않는다.** 누가 고치나(작가/촬영 감독/디자이너)까지 적혀 나온다.
 
-## 4. 성과실 — 아직 사람이 없다
+## 4. 성과실 — 🆕 사람을 채웠다 (2026-09-06 · [ADR-0346](decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md))
 
-기계는 셋 있는데(`collect-youtube` · `rank-performance` · `score-rules`) **원장을 읽고 «다음에 무엇을 바꿀지»를
-내는 직원이 없다.** 2026-09-06 에 원장이 「시트콤은 도달 N」이라고 말하고 있는 걸 아무도 안 읽었다
-(ADR-0342). 이 칸은 [`되감기 스타일북`] 조직도의 빨간 칸이고, 다음에 채운다.
+`performance-planner`(성과 기획자 · 새 편 «전에» 원장이 말하는 주제 3안) · `performance-analyst`(퍼포먼스 분석가 · 원장 → «다음에 바꿀 변수 하나» · 캡처 요청 묶기).
+심판실에는 `follow-reason-referee`(«오늘 저녁 달라지는 것» 한 줄). 🔴 셋 다 점수화 금지(ADR-0114).
+회사 전체(리듬·회의실·순서)는 [`COMPANY.md`](COMPANY.md).
