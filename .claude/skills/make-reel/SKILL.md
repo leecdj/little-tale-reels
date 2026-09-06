@@ -696,6 +696,18 @@ Gemini 가 제목(앞줄/뒷줄)·훅 자막·대사 후보 N세트를 내고 �
 - 🔴 `meta.format`(F1 거울 재현 / F2 아이의 논리)을 **직전 편과 다르게** 고른다
 - CTA 변형은 `REEL-CTA-VARIANTS.md`에서 **직전 편 다음 순번**
 
+## Phase 2-4-b: 🆕 되감기 포맷 — 선생님 줄 다듬기 (teacher-voice) · 2026-09-06 · ADR-0343
+
+되감기 포맷(관찰 → 이름표 → 되감기 → **정리** → 근거 → 오늘)으로 쓴 편이면, 심판 **앞에** 한 번:
+
+```
+Agent(subagent_type="teacher-voice")  →  output/drafts/{slug}/teacher-voice.md + storyboard.json 의 선생님 줄만 갱신
+```
+- 권위는 [`docs/TEACHER-VOICE.md`](../../../docs/TEACHER-VOICE.md) — 정리형 ①인정 ②이름표 떼기 ③새 이름 · 어휘 높이 · 금지선 넷
+- 밀리 줄은 안 건드린다. 근거 수치는 원장 값만
+- 🔴 다 쓴 뒤 `humanizer` 한 번. **없는 환경이면 건너뛰고 보고에 적는다** — 조용히 통과 금지
+- 🔴 실존 인물의 이름·프로그램·시그니처 문구 금지 — 눈높이만 이식한다(절대룰 4)
+
 ## Phase 2-5: 대본 심판 (reel-referee) — 게이트 ① 직전, 비용 0원
 
 ```
