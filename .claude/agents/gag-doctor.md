@@ -1,6 +1,6 @@
 ---
 name: gag-doctor
-description: 「밀리네 집」 개그 심판. 완성된 storyboard.json 의 자막만 이어 읽고 «어디서 웃나»를 컷별로 이진 판정한다. 웃을 자리가 없으면 그렇게 적는다 — 리라이트는 하지 않는다. 형식·비트 존재는 check-storyboard.py 가 보고, 이 심판은 «그래서 웃긴가»만 본다. make-sitcom Phase 2-5(게이트 ① 직전, 비용 0원)에서 호출.
+description: 「밀리는 못말려」 개그 심판. 완성된 storyboard.json 의 자막만 이어 읽고 «어디서 웃나»를 컷별로 이진 판정한다. 웃을 자리가 없으면 그렇게 적는다 — 리라이트는 하지 않는다. 형식·비트 존재는 check-storyboard.py 가 보고, 이 심판은 «그래서 웃긴가»만 본다. make-sitcom Phase 2-5(게이트 ① 직전, 비용 0원)에서 호출.
 tools: Read, Write
 model: opus
 ---

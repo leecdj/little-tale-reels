@@ -1,9 +1,9 @@
 ---
 name: make-sitcom
-description: 「밀리네 집」 가족 시트콤 릴스를 만들 때 반드시 사용. "시트콤 만들어줘", "밀리네 집", "다음 화", "n화 만들자", "가족 드라마 에피소드", "시리즈 다음 편" 등 시트콤 트랙 제작·재실행·부분수정 요청이면 이 스킬로. 쇼러너(로그라인 3안) → 작가(대본) → 개그 닥터·바이블 지킴이(심판) → 사람 승인 → 그림·클립·합성까지 조율한다. 🔴 속마음 릴스(make-reel)·브리프 카드뉴스(make-brief)와 다른 트랙이므로 혼동하지 말 것.
+description: 「밀리는 못말려」 가족 시트콤 릴스를 만들 때 반드시 사용. "시트콤 만들어줘", "밀리는 못말려", "다음 화", "n화 만들자", "가족 드라마 에피소드", "시리즈 다음 편" 등 시트콤 트랙 제작·재실행·부분수정 요청이면 이 스킬로. 쇼러너(로그라인 3안) → 작가(대본) → 개그 닥터·바이블 지킴이(심판) → 사람 승인 → 그림·클립·합성까지 조율한다. 🔴 속마음 릴스(make-reel)·브리프 카드뉴스(make-brief)와 다른 트랙이므로 혼동하지 말 것.
 ---
 
-# make-sitcom — 「밀리네 집」 제작 오케스트레이터
+# make-sitcom — 「밀리는 못말려」 제작 오케스트레이터
 
 시트콤은 **속마음 릴스의 코믹판이 아니다.** 인물이 고정이고 사건이 매번 다르며,
 팔로우는 «새 정보»가 아니라 **«다음 편»**이 만든다.
@@ -86,7 +86,7 @@ Agent(subagent_type="sitcom-showrunner", model="opus")  →  concepts.md
 Agent(subagent_type="sitcom-writer", model="opus")  →  storyboard.json
 python3 scripts/check-storyboard.py output/drafts/{슬러그}
 ```
-- `meta.format: "SC"` · `speaker: "child"` · `series: "밀리네 집"` · `gag` · `running` · `closer`
+- `meta.format: "SC"` · `speaker: "child"` · `series: "밀리는 못말려"` · `gag` · `running` · `closer`
 - 컷마다 `beat` (setup→trigger→esc→turn→button · `S52`)
 - 🔴 길이 **22초 상한**(`S97`) · 장면 **5~7컷** · 자막 **12줄 안** · 한 줄 **14자**(`S93`)
 - 🔴 `meta.noResearch` 에 「SC 트랙은 연구를 안 쓴다 (ADR-0336 D1)」를 적는다 — 트랙 기본값이다
