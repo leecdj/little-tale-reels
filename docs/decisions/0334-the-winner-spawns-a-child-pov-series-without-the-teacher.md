@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-06
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0336 (편성 근거만 — 세 편의 대본 규격과 C형 캐스트는 그대로 산다)
 ---
 
 # ADR-0334: 1위 편은 «아이 시점 · 선생님 없는» 시리즈로 파생한다
