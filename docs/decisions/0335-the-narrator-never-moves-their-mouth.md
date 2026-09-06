@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-06
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0337 (인용 상한·«나레이터는 인용을 안 든다» 두 조항만. 「내레이션 줄은 입이 안 움직인다」는 ADR-0320 으로 산다)
 ---
 
 # ADR-0335: 나레이터는 입을 안 움직인다 — 인용은 «타인»의 것이고, 한 편에 두 번까지다

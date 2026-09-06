@@ -166,7 +166,8 @@ PROP = (
 
 
 # 화자 키(acting-map `voices`) → 화면에 선 배우 이름. `face` 사전의 키와 맞춘다.
-SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "teacher": "선생님"}
+SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "sibling": "호두",
+               "teacher": "선생님"}
 # 아이 배우는 브랜드 고정 «밀리»다 — `meta.casting` 은 **상대역 어른**이라
 # (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
 KID = "밀리"
