@@ -153,8 +153,8 @@
 
 > 사용자 확정: 「완전 숏츠처럼 **한방에 자극적으로 가는 하나** 에피소드여야 하는데」
 
-**22초 · 장면 5~9컷 · 자막 18줄 안(한 줄 20자) · 화풍 3d 고정 · 사고 하나.**
-🔴 컷·줄·자수는 2026-09-06 에 늘렸다([ADR-0340](decisions/0340-dialogue-needs-room-and-the-series-needs-one-look.md)) — 「저 대사 저게 다야? 상황이 안 그려지고 재미없잖아」. **늘어난 자리에 무엇을 쓰는지**는
+**45초 안 · 장면 5~12컷 · 자막 30줄 안(한 줄 27자) · 화풍 3d 고정 · 사고 하나.**
+🔴 길이·컷·줄·자수를 2026-09-06 에 두 번 늘렸다([ADR-0340](decisions/0340-dialogue-needs-room-and-the-series-needs-one-look.md) → [ADR-0341](decisions/0341-dialogue-length-is-the-drama-not-the-clock.md)) — 「저 대사 저게 다야?」 → 「22초 이상 되어도 되니까 상황을 더 잘 **연기하게**」. **늘어난 자리에 무엇을 쓰는지**는
 [`REEL-SITCOM.md`](REEL-SITCOM.md) **§5-0**(리액션 줄·끼어들기·정의문 금지)이 진다. 규격의 권위는
 [`REEL-SITCOM.md`](REEL-SITCOM.md) §5(`S97`)이고, 비트는 §1(`S52`)이다.
 

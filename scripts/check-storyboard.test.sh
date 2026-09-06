@@ -2205,43 +2205,58 @@ for _c, _b in zip(cuts, ["setup", "trigger", "esc", "turn", "button"]):
     _c["shot"] = "wide"'
 t "S97 규격대로면 조용하다 (대조군)" \
   "$(cnt 'S97' "$(mk s97_ok "$SC97" 2026-09-06)")" "^0$"
-t "S97 22초를 넘으면 반려" \
+t "S97 은 이제 길이를 안 본다 — 30초도 조용하다 (ADR-0341)" \
   "$(cnt 'S97' "$(mk s97_long "$SC97"'
 for _c in cuts:
-    _c["sec"] = 5.0' 2026-09-06)")" "^1$"
+    _c["sec"] = 5.0' 2026-09-06)")" "^0$"
+t "S47 이 SC 상한 45초를 잡는다 — 길이의 주인은 이제 여기다" \
+  "$(cnt 'S47' "$(mk s47_sc_over "$SC97"'
+for _c in cuts:
+    _c["sec"] = 9.0' 2026-09-06)")" "^1$"
 t "S97 시간 점프를 잡는다 — 기억을 요구하면 «한 방»이 아니다" \
   "$(cnt 'S97' "$(mk s97_jump "$SC97"'
 cuts[3]["scene"] = "다음 날 아침 같은 부엌."' 2026-09-06)")" "^1$"
-t "S97 자막 18줄까지는 통과 — 대사극이라 왕복이 필요하다 (ADR-0340)" \
+t "S97 자막 30줄까지는 통과 — 대사극이라 왕복이 필요하다 (ADR-0341)" \
   "$(cnt 'S97' "$(mk s97_lines_ok "$SC97"'
 for _c in cuts:
-    _c["vo"] = ["한 줄", "두 줄", "세 줄"]' 2026-09-06)")" "^0$"
-t "S97 자막이 18줄을 넘으면 반려" \
+    _c["vo"] = ["한 줄"] * 6' 2026-09-06)")" "^0$"
+t "S97 자막이 30줄을 넘으면 반려" \
   "$(cnt 'S97' "$(mk s97_lines "$SC97"'
 for _c in cuts:
-    _c["vo"] = ["한 줄", "두 줄", "세 줄", "네 줄"]' 2026-09-06)")" "^1$"
-t "S97 장면 8컷은 통과 — 상한이 9다 (ADR-0340)" \
+    _c["vo"] = ["한 줄"] * 7' 2026-09-06)")" "^1$"
+t "S97 장면 12컷은 통과 — 상한이 12다 · SC_BEAT_MAX 의 합 (ADR-0341)" \
   "$(cnt 'S97' "$(mk s97_cuts_ok "$SC97"'
 import copy
 _pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
-for _k in range(2):
+for _k in range(7):
     _n = copy.deepcopy(cuts[_pos])
     _n["n"] = 900 + _k
-    _n["beat"] = "esc"
+    _n["beat"] = "esc" if _k < 4 else "setup"
     cuts.insert(_pos + 1, _n)
 for _c in cuts:
-    _c["sec"] = 1.5' 2026-09-06)")" "^0$"
-t "S97 장면이 10컷이면 반려 — 상한 9를 넘는다" \
+    _c["sec"] = 2.0' 2026-09-06)")" "^0$"
+t "S97 장면이 13컷이면 반려 — 상한 12를 넘는다" \
   "$(cnt 'S97' "$(mk s97_cuts_many "$SC97"'
 import copy
 _pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
-for _k in range(4):
+for _k in range(8):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc" if _k < 4 else "setup"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^1$"
+t "S97 격화 상한은 SC_BEAT_MAX 를 그대로 읽는다 — 7컷이면 반려 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_esc_many "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(6):
     _n = copy.deepcopy(cuts[_pos])
     _n["n"] = 900 + _k
     _n["beat"] = "esc"
     cuts.insert(_pos + 1, _n)
 for _c in cuts:
-    _c["sec"] = 1.2' 2026-09-06)")" "^1$"
+    _c["sec"] = 2.0' 2026-09-06)")" "^1$"
 t "S70 SC 편이 2d 면 반려 — 시트콤은 3d 고정 (ADR-0340)" \
   "$(cnt 'S70' "$(mk s70_sc2d "$SC97"'
 d["meta"]["cast"] = "2d"' 2026-09-06)")" "^1$"
