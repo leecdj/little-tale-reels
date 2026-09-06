@@ -153,6 +153,55 @@ def check_inner(n, prompt, cut):
             f"`voWho` 도 없으면 내레이션이다 (clip-prompt.py 의 INNER 템플릿이 걸려야 한다)"]
 
 
+# ── K84. 촬영 문법 필드 — cam·light 는 어휘 안에서, 움직이면 «어디로»가 있어야 한다 ── (2026-09-06 신설 · ADR-0344)
+#
+# 🔴 사용자 지시: 「줌인 줌아웃 빛 연출 카메라 비추는 정도 등 구조적으로 진짜 영화 촬영처럼
+#    한 컷 한 컷 신중히」. 카메라 잠금은 2026-09-01 실측(드리프트·프레임 출입·카메라 응시)에서
+#    났으므로 «삭제»가 아니라 **컷마다 켜는 필드**(`cuts[].cam`)로 연다 — docs/CINEMATOGRAPHY.md.
+#
+# 🔴 어휘 표를 여기 «다시 적지 않는다» — `clip-prompt.CAM_EN` 의 키를 그대로 읽는다.
+#    두 표가 갈리면 «켰는데 안 움직이는» 컷이 조용히 난다(check-harness ②·C2b 가 막는 그 병).
+#    그래서 이 검사는 `cp`(로드된 clip-prompt 모듈)를 받는다.
+K84_ANGLES = ("eye", "low", "high")
+K84_LIGHT_MAX = 20
+K84_SC_BANNED = ("zoom-in", "zoom-out", "dolly-in", "dolly-out")   # S96 · ADR-0337: 코미디는 멀리서
+K84_FREEZE = ("화면 정지", "정지 +", "정지+")                          # 되감기 «정지» 컷의 표지
+
+
+def check_cam(n, cut, meta, cp=None):
+    """대본 필드 `cam`·`light` 를 본다. 프롬프트가 아니라 **대본**을 보는 K 규칙이다."""
+    errs = []
+    vocab = tuple(getattr(cp, "CAM_EN", {}).keys()) if cp is not None else ()
+    cam = cut.get("cam")
+    if cam is not None and not isinstance(cam, dict):
+        return [f"컷{n}: K84 `cam` 은 객체다({{move, angle, note}}) — {type(cam).__name__} 가 왔다"]
+    cam = cam or {}
+    move = str(cam.get("move") or "static").strip()
+    angle = str(cam.get("angle") or "eye").strip()
+    note = str(cam.get("note") or "").strip()
+    fmt = str((meta or {}).get("format") or "").strip().upper()
+    motion = str(cut.get("motion") or "")
+    if vocab and move not in vocab:
+        errs.append(f"컷{n}: K84 cam.move={move!r} — 어휘 밖이다. {'·'.join(vocab)} 중 하나 "
+                    f"(CINEMATOGRAPHY §2). 조립기가 모르는 값은 잠금으로 떨어져 «켰는데 안 움직인다»")
+    if angle not in K84_ANGLES:
+        errs.append(f"컷{n}: K84 cam.angle={angle!r} — {'·'.join(K84_ANGLES)} 중 하나")
+    if move != "static" and not note:
+        errs.append(f"컷{n}: K84 cam.move={move} 인데 `cam.note`(어디서 어디로)가 없다 — 「어디로」가 "
+                    f"없으면 모델이 표류한다. 잠금이 생긴 그 사고다(2026-09-01)")
+    if fmt == "SC" and move in K84_SC_BANNED:
+        errs.append(f"컷{n}: K84 SC(시트콤)에서 cam.move={move} — 코미디는 멀리서 찍는다(S96 · ADR-0337). "
+                    f"pan·tilt·track·crane 은 된다")
+    if move != "static" and any(k in motion for k in K84_FREEZE):
+        errs.append(f"컷{n}: K84 되감기 «정지» 컷인데 cam.move={move} — 정지 + 자막 교체가 장치다. "
+                    f"움직이면 되감기가 아니다(ADR-0343 D1). static 으로")
+    light = str(cut.get("light") or "").strip()
+    if len(light) > K84_LIGHT_MAX:
+        errs.append(f"컷{n}: K84 light 가 {len(light)}자 — {K84_LIGHT_MAX}자 안이다. 광원은 "
+                    f"`meta.lighting` 이 진다; 여기는 이 컷의 «수식» 한 줄이다(CINEMATOGRAPHY §3)")
+    return errs
+
+
 def main():
     ap = argparse.ArgumentParser(description="클립 프롬프트 모순 관문 (크레딧 전)")
     ap.add_argument("folder")
@@ -190,6 +239,7 @@ def main():
         seen += 1
         errs.extend(check_one(n, p, c.get("motion")))
         errs.extend(check_inner(n, p, c))
+        errs.extend(check_cam(n, c, d.get("meta") or {}, cp))   # K84 · 대본 필드
 
     if errs:
         print("❌ 클립 프롬프트 관문 실패:")

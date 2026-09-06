@@ -39,6 +39,41 @@ import sys
 #    👉 그래서 «표류를 막는 것»과 «움직이지 말라는 것»을 가른다. 앞은 전부 남는다
 #    (카메라 · 프레임 출입 · 시선이 카메라로 오는 것 · 글자). 뒤는 `motion` 이 있으면
 #    **여정**으로 바뀐다. `motion` 이 없는 컷은 옛 문장 그대로다 — 거기선 그게 맞다.
+# ── 촬영 문법 필드 (2026-09-06 · ADR-0344 · docs/CINEMATOGRAPHY.md) ──────────────
+# 🔴 기본은 잠금 그대로다. `cuts[].cam.move` 가 있고 static 이 아닐 때만 아래 첫 문장이
+#    바뀐다 — 나머지 잠금 조항(시선·프레임 출입·글자)은 그대로 붙는다. 어휘는 문서 §2 와
+#    같아야 하고 K84 가 대본 쪽에서 같은 표로 검사한다(갈리면 «켰는데 안 움직이는» 컷이 난다).
+CAM_EN = {
+    "static":    "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. ",
+    "dolly-in":  "CAMERA: one slow, steady dolly in — the camera physically moves closer to the subject in one continuous motion, no zoom, no shake. ",
+    "dolly-out": "CAMERA: one slow, steady dolly out — the camera physically pulls back from the subject in one continuous motion, no zoom, no shake. ",
+    "zoom-in":   "CAMERA: one slow optical zoom in; the camera itself stays put, no drift, no shake. ",
+    "zoom-out":  "CAMERA: one slow optical zoom out; the camera itself stays put, no drift, no shake. ",
+    "pan-left":  "CAMERA: one slow pan to the left, the camera pivoting on its base, no drift. ",
+    "pan-right": "CAMERA: one slow pan to the right, the camera pivoting on its base, no drift. ",
+    "tilt-up":   "CAMERA: one slow tilt up, the camera pivoting on its base, no drift. ",
+    "tilt-down": "CAMERA: one slow tilt down, the camera pivoting on its base, no drift. ",
+    "track":     "CAMERA: a smooth tracking shot that follows the subject at a constant distance, no shake. ",
+    "crane-up":  "CAMERA: one slow crane up, rising smoothly, no shake. ",
+    "crane-down":"CAMERA: one slow crane down, descending smoothly, no shake. ",
+    "handheld":  "CAMERA: subtle handheld sway only — a breathing camera, never drifting off the subject, never shaking. ",
+}
+ANGLE_EN = {"eye": "", "low": "Low angle — the camera sits below the subject\'s eye line, looking slightly up. ",
+            "high": "High angle — the camera sits above the subject\'s eye line, looking slightly down. "}
+
+
+def cam_sentence(cut):
+    """`cam.move`·`cam.angle`·`cam.note` → 잠금 첫 문장을 대신할 카메라 문장. 없으면 잠금 그대로."""
+    cam = cut.get("cam") if isinstance(cut.get("cam"), dict) else {}
+    move = str(cam.get("move") or "static").strip()
+    head = CAM_EN.get(move, CAM_EN["static"])
+    ang = ANGLE_EN.get(str(cam.get("angle") or "eye").strip(), "")
+    note = str(cam.get("note") or "").strip()
+    if move != "static" and note:
+        head += f"Camera note (Korean, follow it): {note} "
+    return ang + head
+
+
 POSE_COMMON = (
     "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. "
     "If someone is looking down or to the side, they keep looking there and "
@@ -297,10 +332,16 @@ def main():
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
         # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
-        _pose = POSE_COMMON + (POSE_TRAVEL if motion else POSE_HOLD)
+        # 🔴 촬영 문법(ADR-0344): `cam.move` 가 있으면 잠금 첫 문장만 카메라 문장으로 바꾼다.
+        #    나머지 잠금 조항은 그대로다. 필드가 없으면 이 줄은 옛 문장과 바이트 단위로 같다.
+        _common = POSE_COMMON.replace(CAM_EN["static"], cam_sentence(c), 1)
+        _pose = _common + (POSE_TRAVEL if motion else POSE_HOLD)
         out = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
         if motion:
             out += f" Director's note (Korean, follow it): {motion}"
+        _light = str(c.get("light") or "").strip()
+        if _light:
+            out += f" Lighting for this shot (Korean, follow it): {_light}"
 
         if a.cut is not None:
             print(out)                      # 그대로 CLI 에 파이프한다

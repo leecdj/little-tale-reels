@@ -91,4 +91,43 @@ t "K3 그 컷에 말하는 입을 시키면 반려한다" "$(k3 '["\"우리 애�
 t "K3 서술 옆 인용도 voWho 로 덮어쓴다"    "$(k3 '["\"우리 애만 늦는 건가?\"","갑자기 불안해졌어요"]' '["mom"]' n)" "^대사"
 t "K3 빈 줄은 세지 않는다"                "$(k3 '["\"엄마 미워!\"","  "]' - n)" "^대사"
 
+# ── K84 촬영 문법 필드 (2026-09-06 · ADR-0344) ──────────────────────────────
+runcam() { # runcam <cut-json> [format] → 판정(없으면 «조용»)
+  C="$1" F="${2-F1}" python3 - <<'PY'
+import importlib.util, json, os
+s = importlib.util.spec_from_file_location("g", "scripts/check-clip-prompts.py")
+g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
+cp = g._load("cp", "scripts/clip-prompt.py")
+cut = json.loads(os.environ["C"])
+print(" | ".join(g.check_cam(7, cut, {"format": os.environ["F"]}, cp)) or "조용")
+PY
+}
+
+echo "▶ K84 촬영 문법 필드 — 어휘·note·SC·정지 컷·light"
+
+t "K84 필드가 없으면 조용하다 (옛 대본 그대로)" \
+  "$(runcam '{"motion":"밀리가 고개를 든다"}')" "^조용$"
+t "K84 static + angle eye 는 조용하다" \
+  "$(runcam '{"cam":{"move":"static","angle":"eye"}}')" "^조용$"
+t "K84 dolly-in + note 는 조용하다" \
+  "$(runcam '{"cam":{"move":"dolly-in","note":"두 걸음 뒤의 밀리에게 천천히 다가간다"}}')" "^조용$"
+t "K84 어휘 밖 move 는 반려 (조립기가 잠금으로 떨어진다)" \
+  "$(runcam '{"cam":{"move":"orbit","note":"돈다"}}')" "K84 cam.move='orbit'"
+t "K84 move 가 있는데 note 가 없으면 반려 — 「어디로」가 없으면 표류한다" \
+  "$(runcam '{"cam":{"move":"pan-left"}}')" "cam.note"
+t "K84 angle 이 어휘 밖이면 반려" \
+  "$(runcam '{"cam":{"move":"static","angle":"dutch"}}')" "cam.angle='dutch'"
+t "K84 SC 에서 zoom 은 반려 (S96 · 코미디는 멀리서)" \
+  "$(runcam '{"cam":{"move":"zoom-in","note":"밀리 얼굴로"}}' SC)" "에서 cam.move=zoom-in"
+t "K84 SC 에서 pan 은 된다" \
+  "$(runcam '{"cam":{"move":"pan-right","note":"식탁을 훑는다"}}' SC)" "^조용$"
+t "K84 되감기 «정지» 컷에 움직임은 반려" \
+  "$(runcam '{"motion":"화면 정지. 자막 교체 — 혼자 놀았어 → 말이 안 나왔어","cam":{"move":"dolly-in","note":"밀리에게"}}')" "정지» 컷인데"
+t "K84 light 20자 넘으면 반려" \
+  "$(runcam '{"light":"창가에서 들어오는 늦은 오후의 역광이 밀리의 머리카락을 감싼다"}')" "light 가 [0-9]+자"
+t "K84 light 20자 안은 조용하다" \
+  "$(runcam '{"light":"창가 역광 · 늦은 오후"}')" "^조용$"
+t "K84 cam 이 객체가 아니면 반려" \
+  "$(runcam '{"cam":"dolly-in"}')" "은 객체다"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
