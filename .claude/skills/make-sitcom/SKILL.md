@@ -94,8 +94,13 @@ python3 scripts/check-storyboard.py output/drafts/{슬러그}
 Agent(subagent_type="gag-doctor")    →  gag.md     ← 어디서 웃나
 Agent(subagent_type="bible-keeper")  →  bible.md   ← 그 인물이 맞나
 ```
-🔴 **둘을 같이 돌린다.** 재작은 `gag-doctor` 의 **G1·G3 동시 실패**(웃을 자리도 반전도 없다)
-또는 `bible-keeper` 의 **B4·B5**(금지선·성장) 위반일 때만. 나머지는 소견으로 게이트에 올린다.
+🔴 **둘을 같이 돌린다.** 재작은 셋 중 하나일 때다:
+- `gag-doctor` **G1·G3 동시 실패** — 웃을 자리도 반전도 없다
+- 🆕 `gag-doctor` **G6 실패** — 🔴 **웃으려면 앞 컷을 기억해야 한다**(ADR-0338). 사용자가
+  파일럿 1차판을 반려한 지점이 정확히 여기다 — 「이해하기 오래 걸릴 것 같은데」
+- `bible-keeper` **B4·B5**(금지선·성장) 또는 🆕 **B9**(사고·무대·시간대가 둘) 위반
+
+나머지는 소견으로 게이트에 올린다.
 
 ## 게이트 ①-A — 대본 승인
 
