@@ -1,3 +1,11 @@
+> 🔴 **2026-09-06 이름 스왑 (사용자 확정)** — 일곱 살 친구가 «토리» → **«호두»**로 개명됐고,
+> **«토리»는 이제 다섯 살 남동생**이다(새 배우 · 시트 없음). 그림 파일도 이름을 따라 옮겼다:
+> `tori-cut.png`→`hodu-cut.png` · `tori.png`→`hodu.png` · `3d/tori.png`→`3d/hodu.png` ·
+> `milli-tori-duo.png`→`milli-hodu-duo.png`.
+> 🔴 **재고 편(2026-09-06 이전)의 «토리»는 옛 이름이라 «친구»를 뜻한다** — 그 편을 다시 구우면
+> `gen-scenes.sh` 가 「동생 토리는 시트가 없다」로 멈춘다. 그때는 대본의 이름을 «호두»로 고친다.
+> 조용히 다른 배우로 그려지는 것보다 멈추는 쪽을 골랐다.
+
 # 캐릭터 참조 시트 (고정 캐스팅)
 
 > 카드뉴스·릴스의 **모든** 장면 이미지는 여기 있는 `*-cut.png`를 참조로 생성한다.
@@ -9,7 +17,8 @@
 | `mom-cut.png` | **엄마** | 갈색 웨이브 단발 · 노란 가디건 · 민트 원피스 | `family.helper.0.webp` | 카드뉴스 · 릴스 |
 | `dad-cut.png` | **아빠** | 갈색 짧은머리 · 둥근 안경 · 파란 니트 · 남색 청바지 | `family.helper.1.webp` | 카드뉴스 · 릴스 |
 | `teacher-cut.png` | **연구 선생님** | 검은 단발 · 민트 가디건 · 흰 셔츠 · 베이지 팬츠 · 분필 | `growth.helper.1.webp` | **릴스 해설 프레임 전용** |
-| `tori-cut.png` | **토리** (밀리 친구 · 반대쟁이) | 삐죽 진갈색 머리 · 굵은 일자 눈썹 · 초록 집업 후드 · 베이지 반바지 · 주황 운동화 | 2026-08-19 신규 생성 (ADR-0037) | **릴스 시트콤** (밀리네 동네) |
+| `hodu-cut.png` | **호두** (밀리 친구 · 일곱 살 · 반대쟁이) | 삐죽 진갈색 머리 · 굵은 일자 눈썹 · 초록 집업 후드 · 베이지 반바지 · 주황 운동화 | 2026-08-19 신규 생성 (ADR-0037) · 🔴 **2026-09-06 개명**(옛 이름 «토리») | **릴스 시트콤** |
+| 🔴 **없음 — 만들어야 한다** | **토리** (밀리 **남동생** · 다섯 살 · 유치원) | 밀리보다 머리 하나 작다 · 같은 치비 비율 · **볼이 크고 눈이 둥글다**(«엄청 귀엽게») | 2026-09-06 신설 (사용자 확정) | **릴스 시트콤** — 🔴 시트가 없으면 `gen-scenes.sh` 가 멈춘다 |
 | `onya-cut.png` | **오냐 할머니** (이웃) | 회색 낮은 쪽머리 · 둥근 안경 · 자주 가디건 · 겨자 블라우스 · 긴 회색 치마 | 2026-08-19 신규 생성 (ADR-0037) | **릴스 시트콤** (밀리네 동네) |
 
 > `*-cut.png`는 배경을 뺀 누끼(RGBA)다. 투명 픽셀의 RGB에는 키잉 전 마젠타가 남아 있어
@@ -31,7 +40,7 @@
 아빠  Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing
       ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers
       and GREY SLIPPERS at home / BROWN LOAFERS outdoors
-토리  Tori, a 7-year-old boy with SPIKY DARK-BROWN hair and THICK STRAIGHT eyebrows,
+호두  Hodu, a 7-year-old boy with SPIKY DARK-BROWN hair and THICK STRAIGHT eyebrows,
       the same chibi proportions as Milli (very big head), wearing a GREEN ZIP-UP HOODIE,
       BEIGE SHORTS and ORANGE SNEAKERS
 오냐  Grandma Onya, a grandmother in her 70s with GRAY HAIR IN A LOW BUN and ROUND
@@ -57,7 +66,7 @@
 시트로는 모델이 뒷모습·측면을 그릴 근거가 없어 각도가 도는 컷마다 배우가 흔들렸다.
 🔴 실측으로 확인했다 — 여러 뷰가 깔린 시트를 붙여도 모델이 «여러 명»으로 읽지 **않는다.**
 
-🔴 **토리·오냐·선생님은 아직 턴어라운드가 없다** — 아래 표의 옛 시트로 떨어진다
+🔴 **호두·오냐·선생님은 아직 턴어라운드가 없다** — 아래 표의 옛 시트로 떨어진다
 (`gen-scenes.sh` `sheet_of()`). 새로 만들 때는 `sheets/_who-*.txt`(누구) ·
 `sheets/_comp-adult.txt`(배치) · `sheets/_style-3d.txt`(3D 화풍) 조각을 갈아 끼운다.
 🔴 3D 를 만들 때 `SCENE_STYLE` 을 **반드시 덮는다** — `gen-scene.sh` 기본 상용구가
@@ -80,7 +89,7 @@
 | `3d/teacher-bust.png` | 연구 선생님 **흉상** | ✅ 연구 카드 전용 (`buildResearchCard`) |
 | `3d/teacher-bust-m1.png` | 연구 선생님 흉상 · **입 반쯤** | ✅ 입 모션 (2026-08-25 · [ADR-0064](../../../docs/decisions/0064-teacher-3d-and-mouth-motion.md)) |
 | `3d/teacher-bust-m2.png` | 연구 선생님 흉상 · **입 활짝** | ✅ 입 모션 · 🔴 만드는 법은 ADR-0064 §만드는 법 — **생성본을 그대로 쓰지 않는다** |
-| `3d/tori.png` | 토리 | ✅ |
+| `3d/hodu.png` | 호두 | ✅ |
 | `3d/dad.png` | 아빠 | ✅ (2026-08-27 · 「충전 완료」 편에서 처음 필요해져 만들었다. ADR-0050 §만드는 법 3단계 — `3d/milli.png` 을 화풍 참조로 붙이고 «렌더 기법만 가져와라» 로 1/1 성공) |
 | `3d/onya.png` | 오냐 할머니 | ✅ (2026-08-27 · 「엄마 앞에서」 편에서 처음 필요해져 만들었다. ADR-0050 §만드는 법 3단계 — `3d/mom.png` 을 화풍 참조로 붙여 1/1 성공) |
 
@@ -102,7 +111,7 @@ rendering technique … Do NOT copy the person. WHO TO DRAW: …"* 로 쓴다 (4
 
 ## 캐스팅 규칙 — 시트콤 (밀리네 동네 · ADR-0037)
 
-- 🔴 **두 아이가 같이 나오는 컷은 `milli-tori-duo.png` 를 참조로 쓴다** (2026-08-19 실측).
+- 🔴 **두 아이가 같이 나오는 컷은 `milli-hodu-duo.png` 를 참조로 쓴다** (2026-08-19 실측 · 파일명은 2026-09-06 개명).
   참조 2장 상한에서 밀리·토리를 따로 넣으니 모델이 둘을 **섞었다** — 토리와 함께 있는
   컷마다 밀리 머리가 진한 적갈색으로 어두워졌고(1화 컷5~7), 사용자가 잡았다.
   듀오 시트는 한 장이라 남는 참조 자리에 배경·엄마를 넣을 수 있다.
