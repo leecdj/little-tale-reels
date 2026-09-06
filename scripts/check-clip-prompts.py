@@ -166,6 +166,7 @@ K84_ANGLES = ("eye", "low", "high")
 K84_LIGHT_MAX = 20
 K84_SC_BANNED = ("zoom-in", "zoom-out", "dolly-in", "dolly-out")   # S96 · ADR-0337: 코미디는 멀리서
 K84_FREEZE = ("화면 정지", "정지 +", "정지+")                          # 되감기 «정지» 컷의 표지
+K84_FIXED_WORDS = ("카메라는 고정", "카메라 고정", "카메라는 움직이지", "카메라가 움직이지", "카메라는 안 움직")
 
 
 def check_cam(n, cut, meta, cp=None):
@@ -195,6 +196,16 @@ def check_cam(n, cut, meta, cp=None):
     if move != "static" and any(k in motion for k in K84_FREEZE):
         errs.append(f"컷{n}: K84 되감기 «정지» 컷인데 cam.move={move} — 정지 + 자막 교체가 장치다. "
                     f"움직이면 되감기가 아니다(ADR-0343 D1). static 으로")
+    # 🔴 짝 규칙 (2026-09-06 · 촬영 감독이 첫 편에서 잡았다): cam.move 를 켜면 잠금 첫 문장이
+    #    카메라 문장으로 바뀌므로, 옛 C3(«camera is locked off» + 노트의 카메라 이동)는 **그 순간
+    #    눈을 감는다.** 그런데 작가의 motion 끝에 상투구 「카메라는 고정이다」가 남아 있으면 프롬프트
+    #    맨 뒤 감독 노트가 «최종 권위»로 앞의 dolly 문장과 싸운다 — 실측: 그말이안나와 컷4·6.
+    #    그래서 반대 방향을 여기서 본다: 움직이는 컷의 노트에 «카메라 고정» 류가 있으면 반려.
+    if move != "static" and any(k in motion for k in K84_FIXED_WORDS):
+        _w = next(k for k in K84_FIXED_WORDS if k in motion)
+        errs.append(f"컷{n}: K84 cam.move={move} 인데 motion 에 «{_w}» — 감독 노트가 프롬프트 맨 뒤에 "
+                    f"«최종 권위»로 붙어 앞의 카메라 문장과 싸운다(옛 C3 는 이 자리를 못 본다). "
+                    f"motion 에서 그 문장을 빼거나 cam.move 를 static 으로")
     light = str(cut.get("light") or "").strip()
     if len(light) > K84_LIGHT_MAX:
         errs.append(f"컷{n}: K84 light 가 {len(light)}자 — {K84_LIGHT_MAX}자 안이다. 광원은 "
