@@ -2212,10 +2212,44 @@ for _c in cuts:
 t "S97 시간 점프를 잡는다 — 기억을 요구하면 «한 방»이 아니다" \
   "$(cnt 'S97' "$(mk s97_jump "$SC97"'
 cuts[3]["scene"] = "다음 날 아침 같은 부엌."' 2026-09-06)")" "^1$"
-t "S97 자막이 12줄을 넘으면 반려" \
+t "S97 자막 18줄까지는 통과 — 대사극이라 왕복이 필요하다 (ADR-0340)" \
+  "$(cnt 'S97' "$(mk s97_lines_ok "$SC97"'
+for _c in cuts:
+    _c["vo"] = ["한 줄", "두 줄", "세 줄"]' 2026-09-06)")" "^0$"
+t "S97 자막이 18줄을 넘으면 반려" \
   "$(cnt 'S97' "$(mk s97_lines "$SC97"'
 for _c in cuts:
-    _c["vo"] = ["한 줄", "두 줄", "세 줄"]' 2026-09-06)")" "^1$"
+    _c["vo"] = ["한 줄", "두 줄", "세 줄", "네 줄"]' 2026-09-06)")" "^1$"
+t "S97 장면 8컷은 통과 — 상한이 9다 (ADR-0340)" \
+  "$(cnt 'S97' "$(mk s97_cuts_ok "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(2):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 1.5' 2026-09-06)")" "^0$"
+t "S97 장면이 10컷이면 반려 — 상한 9를 넘는다" \
+  "$(cnt 'S97' "$(mk s97_cuts_many "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(4):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 1.2' 2026-09-06)")" "^1$"
+t "S70 SC 편이 2d 면 반려 — 시트콤은 3d 고정 (ADR-0340)" \
+  "$(cnt 'S70' "$(mk s70_sc2d "$SC97"'
+d["meta"]["cast"] = "2d"' 2026-09-06)")" "^1$"
+t "S70 SC 편이 3d 면 조용하다" \
+  "$(cnt 'S70' "$(mk s70_sc3d "$SC97"'
+d["meta"]["cast"] = "3d"' 2026-09-06)")" "^0$"
+t "S70 SC 가 아니면 2d 도 통과 — 룰렛은 단편의 장치다" \
+  "$(cnt 'S70' "$(mk s70_f1_2d 'd["meta"]["cast"] = "2d"' 2026-09-06)")" "^0$"
 t "S97 SC 가 아니면 안 본다" \
   "$(cnt 'S97' "$(mk s97_f1 'for _c in cuts: _c["sec"] = 9.0' 2026-09-06)")" "^0$"
 t "S97 신설일 이전 SC 편은 조용하다 (소급 안 한다)" \

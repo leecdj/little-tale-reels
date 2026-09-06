@@ -27,10 +27,16 @@ description: 「밀리는 못말려」 가족 시트콤 릴스를 만들 때 반
 | | 값 |
 |---|---|
 | 길이 | 🔴 **22초** (`TOTAL_MAX["SC"]=45` 이 아니다 — `S97` 이 신설일 이후 편에 22초를 건다) |
-| 장면 컷 | **5~7** |
-| 자막 줄 | **12줄 안** |
-| 비트 | `setup → trigger → esc(1~2) → turn → button`. 🔴 `tag` 는 **거의 안 쓴다** |
+| 장면 컷 | **5~9** ([ADR-0340](../../../docs/decisions/0340-dialogue-needs-room-and-the-series-needs-one-look.md)) |
+| 자막 줄 | **18줄 안** · 한 줄 **20자**(SC 대사) |
+| 화풍 | 🔴 **3d 고정** (`S70`) — `pick-cast.py` 를 **안 부른다.** 연재물은 한 화풍이다 |
+| 비트 | `setup → trigger → esc(1~3) → turn → button`. 🔴 `tag` 는 **거의 안 쓴다** |
 | 사고 | 🔴 **하나.** 로그라인이 「A 하려다 B 가 벌어진다」 한 줄로 끝난다 |
+
+🔴 **늘어난 자리에 무엇을 쓰나** — [`REEL-SITCOM.md`](../../../docs/REEL-SITCOM.md) **§5-0**.
+리액션 줄(「뭐?」·「야—」) · 끼어들기 · 아이가 어른 어휘로 확신에 차서 · 어른의 납작한 반응.
+🔴 **정의문·지시문 금지** — 「A 는 B 가 아니라 C 야」는 설명이지 대사가 아니다.
+자수만 늘리고 이걸 안 하면 «긴 정의문»이 되고, 그건 지금보다 나쁘다.
 
 🔴 **한 사건 · 한 무대 · 한 시간대** — 「다음 날」·「그날 밤」·「몇 시간 뒤」는 `S97` 반려다.
 🔴 **편 안에서 복선을 회수하지 않는다.** 그 자리는 **편과 편 사이**(러닝 개그)다.
@@ -87,8 +93,9 @@ Agent(subagent_type="sitcom-writer", model="opus")  →  storyboard.json
 python3 scripts/check-storyboard.py output/drafts/{슬러그}
 ```
 - `meta.format: "SC"` · `speaker: "child"` · `series: "밀리는 못말려"` · `gag` · `running` · `closer`
-- 컷마다 `beat` (setup→trigger→esc→turn→button · `S52`)
-- 🔴 길이 **22초 상한**(`S97`) · 장면 **5~7컷** · 자막 **12줄 안** · 한 줄 **14자**(`S93`)
+- 컷마다 `beat` (setup→trigger→esc(1~3)→turn→button · `S52`)
+- 🔴 길이 **22초 상한**(`S97`) · 장면 **5~9컷** · 자막 **18줄 안** · 한 줄 **20자**(`S93` SC 예외 · ADR-0340)
+- 🔴 `meta.cast: "3d"` **고정** — `pick-cast.py` 를 안 부른다(`S70` · ADR-0340)
 - 🔴 `meta.noResearch` 에 「SC 트랙은 연구를 안 쓴다 (ADR-0336 D1)」를 적는다 — 트랙 기본값이다
 
 ## Phase 2-5 — 심판 둘 (비용 0원 지점)

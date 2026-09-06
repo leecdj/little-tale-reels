@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-06
 topic: reel
 supersedes: 0037 (§길이·편성 — SC 45초 전제. 비트 시트는 그대로 산다)
-superseded-by:
+superseded-by: 0340 (§D1 — 컷 5~7·자막 12줄·격화 1~2 세 값만. 22초·한 사건·한 무대·한 시간대는 그대로 산다)
 ---
 
 # ADR-0338: 숏츠는 «이야기»가 아니라 «한 방»이다 — 22초 · 한 사건 · 한 무대
