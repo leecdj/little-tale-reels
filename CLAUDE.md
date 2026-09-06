@@ -49,7 +49,9 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 **목표:** 트렌드 벤치마킹 → 오리지널 카드뉴스 반자동 제작 (승인 게이트 필수).
 
 **트리거:** 카드뉴스 제작 요청 시 `make-cardnews`, **릴스/영상 제작 요청 시 `make-reel`**.
-🆕 🔴 **가족 시트콤 「밀리는 못말려」은 `make-sitcom` 이다** (2026-09-06 · [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md)) — 사용자가 릴스 축을 「속마음 번역」에서 **코믹 가족 시리즈물**로 바꿨다. 「시트콤·다음 화·밀리는 못말려」이면 그 스킬로 간다. 세계관은 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 가 권위이고, **연구 구간은 이 트랙에 없다.**
+🔴 **릴스의 기본 축은 «속마음 번역»(F1·F3)이다** — 2026-09-06 에 하루 동안 시트콤으로 갔다가 **되돌렸다**([ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) 가 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음). 근거는 성과 원장이다 — 상위 4편이 전부 속마음 축이고, **SC 한 편은 도달 N · 팔로우 N** 이었다. 사용자 판정: 「팔로우하고 싶은 욕구가 안 생긴다. 그래서 뭐 싶어. 아무런 유용함이 없어」.
+🔴 **웃음은 팔로우 이유가 아니다** — 부모가 «내 아이를 더 잘 읽게 되는» 자리가 팔로우를 만든다.
+🆕 **가족 시트콤 「밀리는 못말려」는 `make-sitcom` 이고 이제 «곁가지»다** — 「시트콤·다음 화·밀리는 못말려」를 **사용자가 명시할 때만** 간다. 「릴스 만들어줘」는 `make-reel` 이다. 세계관은 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 가 권위이고 **지우지 않는다** — 되살리는 조건은 ADR-0342 **D4** 에 미리 적혀 있다.
 **벤치마크 URL 이 오면** `docs/QUEUE.md` 의 칸에 먼저 적고 `scripts/fetch-ref.sh` 로 받는다 —
 칸이 곧 만들 포맷이다(캐러셀 URL 을 릴스 칸에 넣으면 릴스를 만든다).
 카드뉴스와 릴스는 **별도 주제·별도 스크립트**다(같은 내용의 영상판이 아니다). 트렌드 수집/분석 요청 시 `make-cardnews` 스킬을 사용하라. 트렌드 수집만 필요하면 `collect-trends`. 단순 질문은 직접 응답.
@@ -296,7 +298,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | **개발 교훈·하네스 패턴** (프로젝트 무관) | `~/dev/second-brain-knowledge/canon/ai-native-dev/` — frontmatter `description`으로 먼저 걸러라 | 도구·환경 문제를 만났을 때 |
 | **의사결정 자문** (포지셔닝·오퍼·타겟) | `~/dev/second-brain-knowledge/advisors/_panel.md` — 반드시 `opposes` 쌍을 같이 소환 | 방향이 갈릴 때 |
 | **브랜드 정의 · 계정 간판** (본질·축·화자·메시지 3층·이름칸·소개글·핀) | `docs/POSITIONING.md` — 「우리 계정이 뭘 파는 계정인가」의 **유일한 권위**. 문안 실물은 `brand/profile.json`, 기계는 `scripts/check-profile.py` | **간판·소개·외부 소개 문구를 쓸 때** · 새 채널을 열 때 |
-| 🆕 **시리즈 세계관** (「밀리는 못말려」 캐스트·엔진·러닝 개그·금지선) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**. 형식은 `REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) | **시트콤 대본·기획을 할 때마다** |
+| **시리즈 세계관** (「밀리는 못말려」 캐스트·엔진·러닝 개그·금지선) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**. 형식은 `REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) · 🔴 **축 되돌림은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md)** | **시트콤 편을 명시적으로 시킬 때만** (기본 축이 아니다) |
 | **F3 골든 스펙** (사용자 확정 최종 형식) | `docs/F3-GOLDEN.md` — 「아이가 거짓말하는 순간 Top 3」를 해부한 것. **F3 를 쓰기 전에 먼저 읽는다** | F3 기획·대본을 시작할 때 |
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
 | **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다 | **캡션이나 첫 댓글을 쓸 때마다** |
