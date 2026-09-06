@@ -966,6 +966,27 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.$$.json /tmp/{slug}-
 F1 마스터에서 대본을 **그림 생성 뒤에 두 번** 바꿨다(자막 축약 · 열린 착지 전환).
 장면 설명이 안 바뀌어 그림을 안 버린 건 **운이었다.**
 
+## Phase 3-7: 🆕 연출 — 촬영 감독 (cinematographer) · 2026-09-06 · ADR-0345
+
+스토리보드 승인(①-B) 뒤 · 그림 전. **컷마다 어떻게 찍나**를 필드로 적는다.
+```
+Agent(subagent_type="cinematographer")  →  shotlist.md + storyboard.json 의 cam·light·flashback 만 갱신
+```
+- 연출 문법 셋([`docs/PRODUCTION.md`](../../../docs/PRODUCTION.md) §2): **대사** = 입 움직임 · 카메라 선다 /
+  **속마음** = 입 닫힘 · 🔴 **얼굴로 다가간다**(`dolly-in` 기본 파생) / **회상** = `flashback: true`
+- 어휘·한 컷 한 움직임·빛은 수식만 — [`docs/CINEMATOGRAPHY.md`](../../../docs/CINEMATOGRAPHY.md)
+- 🔴 대사·자막·`shot` 은 안 건드린다. 크기 제안은 shotlist 에만
+
+## Phase 3-8: 🆕 스크립터 — 대사 체크 · 연속성 (script-supervisor) — 굽기 전 마지막 눈
+
+```
+Agent(subagent_type="script-supervisor")  →  continuity.md
+```
+- 기계 셋을 먼저: `check-clip-prompts.py`(K1~K85) · `check-scene-sync.py` · `check-cast.py`
+- 그 위에서 C1 입의 주인 · C2 속마음의 입과 카메라 · C3 화면의 사람 · C4 180도 · C5 소품 · C6 회상 · C7 시간·무대
+- 🔴 「막힘」이면 **Phase 4 로 안 간다.** 누가 고치나(작가/촬영 감독/디자이너)가 적혀 나온다
+- 리라이트 금지 · 인용 없는 실패 무효 · 「아마 괜찮을 것」 금지
+
 ## Phase 4: 장면 생성 (reel-designer)
 
 🔴 **컷 하나에 그림 하나다** — `cutN.png`(끝 = 사건 후). 2026-09-02 사용자 확정

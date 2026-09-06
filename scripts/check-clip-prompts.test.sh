@@ -130,4 +130,51 @@ t "K84 light 20자 안은 조용하다" \
 t "K84 cam 이 객체가 아니면 반려" \
   "$(runcam '{"cam":"dolly-in"}')" "은 객체다"
 
+# ── K85 연출 파생 (2026-09-06 · ADR-0345) ────────────────────────────────────
+rundir() { # rundir <cut-json> <folder-name> → 판정(없으면 «조용»)
+  C="$1" F="$2" python3 - <<'PY'
+import importlib.util, json, os
+s = importlib.util.spec_from_file_location("g", "scripts/check-clip-prompts.py")
+g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
+cp = g._load("cp", "scripts/clip-prompt.py")
+print(" | ".join(g.check_direct(4, json.loads(os.environ["C"]), os.environ["F"], cp)) or "조용")
+PY
+}
+derive() { # derive <cut-json> <folder-name> → 파생된 cam.move (없으면 «없음»)
+  C="$1" F="$2" python3 - <<'PY'
+import importlib.util, json, os
+s = importlib.util.spec_from_file_location("cp", "scripts/clip-prompt.py")
+cp = importlib.util.module_from_spec(s); s.loader.exec_module(cp)
+print((cp.derived_cam(json.loads(os.environ["C"]), os.environ["F"]) or {}).get("move") or "없음")
+PY
+}
+NEW="output/drafts/2026-09-20-새편"; OLD="output/drafts/2026-09-02-옛편"
+
+echo "▶ K85 연출 파생 — 속마음은 얼굴로, 대사는 세우고, 회상은 표지"
+
+t "K85 파생: 속마음 컷(따옴표·voWho 없음)은 dolly-in 이 된다" \
+  "$(derive '{"vo":["그 말이 제일 무서워"],"shot":"close"}' "$NEW")" "^dolly-in$"
+t "K85 파생: 대사 컷(voWho)은 파생하지 않는다" \
+  "$(derive '{"vo":["\"오늘 누구랑 놀았어?\""],"voWho":["parent"]}' "$NEW")" "^없음$"
+t "K85 파생: 인용 줄은 대사라 파생하지 않는다" \
+  "$(derive '{"vo":["\"같이 놀자\""]}' "$NEW")" "^없음$"
+t "K85 파생: 옛 편(소급 안 함)은 속마음이어도 파생하지 않는다" \
+  "$(derive '{"vo":["그 말이 제일 무서워"]}' "$OLD")" "^없음$"
+t "K85 파생: 되감기 «정지» 컷은 속마음이어도 파생하지 않는다" \
+  "$(derive '{"vo":["말이 안 나왔어"],"motion":"화면 정지. 자막 교체"}' "$NEW")" "^없음$"
+t "K85 파생: 대본의 cam 이 있으면 그것이 이긴다" \
+  "$(derive '{"vo":["그 말이 제일 무서워"],"cam":{"move":"crane-up","note":"위로"}}' "$NEW")" "^crane-up$"
+t "K85 속마음 컷에 이유 없는 static 은 반려" \
+  "$(rundir '{"vo":["그 말이 제일 무서워"],"cam":{"move":"static"}}' "$NEW")" "이유 없이"
+t "K85 속마음 컷 static + note 는 연출가의 선택 — 조용" \
+  "$(rundir '{"vo":["그 말이 제일 무서워"],"cam":{"move":"static","note":"이 컷은 정지가 낫다 — 뒤 컷이 다가간다"}}' "$NEW")" "^조용$"
+t "K85 대사 컷이 close 로 dolly-in 하면 반려 (속마음과 겹친다)" \
+  "$(rundir '{"vo":["\"같이 놀자\""],"voWho":["child"],"shot":"close","cam":{"move":"dolly-in"}}' "$NEW")" "겹쳐"
+t "K85 회상에 voWho 가 있으면 반려" \
+  "$(rundir '{"vo":["\"같이 놀자\""],"voWho":["child"],"flashback":true}' "$NEW")" "회상 컷에 voWho"
+t "K85 flashback 이 불리언이 아니면 반려" \
+  "$(rundir '{"vo":["그때"],"flashback":"yes"}' "$NEW")" "true/false"
+t "K85 옛 편은 전부 조용하다" \
+  "$(rundir '{"vo":["그 말이 제일 무서워"],"cam":{"move":"static"}}' "$OLD")" "^조용$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

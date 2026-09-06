@@ -202,6 +202,45 @@ def check_cam(n, cut, meta, cp=None):
     return errs
 
 
+# ── K85. 속마음 컷은 얼굴로 다가간다 · 회상은 표지가 있어야 한다 ── (2026-09-06 신설 · ADR-0345)
+#
+# 🔴 사용자 지시: 「속마음은 … 주인공 얼굴에 줌인하는 연출 — 대사와 속마음을 구분할 수 있게」.
+#    K3 가 «속마음 컷은 입이 안 움직인다»를 보고, K85 는 «속마음 컷은 카메라가 얼굴로 간다»를 본다.
+#    둘이 같이 서야 시청자가 대사(입 움직임·카메라 고정)와 속마음(입 닫힘·카메라 다가감)을 가른다.
+# 🔴 파생은 clip-prompt.derived_cam() 이 한다 — 여기서는 «대본이 파생을 꺼 버린 자리»만 본다:
+#    속마음 컷에 cam.move=static 을 명시하려면 note 로 이유를 적어야 한다(연출가의 선택은 되지만
+#    말없이 끄는 것은 안 된다). 인서트·정지 컷은 원래 안 움직이니 예외다.
+# 🔴 소급 안 한다 — DIRECT_SINCE 이전 편은 조용하다 (clip-prompt 와 같은 날짜).
+K85_APPROACH = ("dolly-in", "zoom-in")
+
+
+def check_direct(n, cut, folder, cp=None):
+    errs = []
+    if cp is None or not hasattr(cp, "is_inner_voice"):
+        return errs
+    fd = cp._folder_date(folder) if hasattr(cp, "_folder_date") else None
+    if not fd or fd < getattr(cp, "DIRECT_SINCE", "2026-09-07"):
+        return errs
+    cam = cut.get("cam") if isinstance(cut.get("cam"), dict) else {}
+    move = str(cam.get("move") or "").strip()
+    note = str(cam.get("note") or "").strip()
+    inner = cp.is_inner_voice(cut)
+    frozen = any(k in str(cut.get("motion") or "") for k in ("화면 정지", "정지 +", "정지+"))
+    if inner and move == "static" and not note and str(cut.get("shot") or "") != "insert" and not frozen:
+        errs.append(f"컷{n}: K85 속마음 컷에 cam.move=static 을 이유 없이 적었다 — 속마음은 얼굴로 다가간다"
+                    f"(대사와 구분하는 연출 · ADR-0345). 꺼야 하면 cam.note 에 왜인지 적어라")
+    if (not inner) and move in K85_APPROACH and str(cut.get("shot") or "") == "close" and not note:
+        errs.append(f"컷{n}: K85 대사 컷이 close 로 {move} 한다 — 속마음 연출과 겹쳐 시청자가 못 가른다. "
+                    f"대사는 카메라를 세우거나, 왜 다가가는지 cam.note 에 적어라")
+    fb = cut.get("flashback")
+    if fb is not None and fb is not True and fb is not False:
+        errs.append(f"컷{n}: K85 flashback 은 true/false 다 — {fb!r} 가 왔다")
+    if fb is True and cut.get("voWho"):
+        errs.append(f"컷{n}: K85 회상 컷에 voWho 가 있다 — 회상은 «그때»의 그림이지 지금 하는 말이 아니다. "
+                    f"그때 한 말이면 자막을 인용(따옴표)으로 두고 voWho 는 뺀다")
+    return errs
+
+
 def main():
     ap = argparse.ArgumentParser(description="클립 프롬프트 모순 관문 (크레딧 전)")
     ap.add_argument("folder")
@@ -240,6 +279,7 @@ def main():
         errs.extend(check_one(n, p, c.get("motion")))
         errs.extend(check_inner(n, p, c))
         errs.extend(check_cam(n, c, d.get("meta") or {}, cp))   # K84 · 대본 필드
+        errs.extend(check_direct(n, c, a.folder, cp))            # K85 · 연출 파생을 껐나
 
     if errs:
         print("❌ 클립 프롬프트 관문 실패:")

@@ -62,9 +62,42 @@ ANGLE_EN = {"eye": "", "low": "Low angle — the camera sits below the subject\'
             "high": "High angle — the camera sits above the subject\'s eye line, looking slightly down. "}
 
 
-def cam_sentence(cut):
+# ── 연출 파생 (2026-09-06 · ADR-0345 · docs/PRODUCTION.md §연출 문법) ──────────────
+# 🔴 사용자 지시: 「속마음은 실제로 드라마에서 주인공이 속마음 말할 때는 주인공 얼굴에
+#    줌인하는 연출을 하잖아 — 대사와 속마음을 구분할 수 있게」. 그래서 **속마음 컷**은 카메라
+#    필드가 없으면 «얼굴로 천천히 다가간다»가 기본이 된다. 대사 컷은 그대로 잠금이다.
+# 🔴 소급 안 한다 — 폴더 날짜가 DIRECT_SINCE 이전이면 옛 문장과 바이트 단위로 같다
+#    (재고를 다시 구우면 그림이 바뀌는 것보다 «안 바뀌는 것»이 낫다 · S54·S93 과 같은 장치).
+# 🔴 회상(`cuts[].flashback: true`)은 «그때» 표지를 프롬프트에 얹는다 — 합성 쪽 처리(색·비네트)는
+#    ADR-0345 D3 미결이라 여기서는 그림·클립의 «톤»만 바꾼다.
+import re as _re
+DIRECT_SINCE = "2026-09-07"
+INNER_CAM = {"move": "dolly-in", "angle": "eye",
+             "note": "속마음 컷 — 카메라가 그 사람 얼굴로 천천히 다가간다. 입은 닫혀 있다(K3). 얼굴이 끝 프레임에서 화면 위쪽 1/3을 채운다"}
+FLASHBACK_EN = ("MEMORY / FLASHBACK look: the same characters, the same place, but rendered as a "
+                "remembered moment — slightly softer focus at the edges, gently lowered saturation, "
+                "a faint warm vignette. No text, no date stamp, no black-and-white. ")
+
+
+def _folder_date(folder):
+    m = _re.match(r"(\d{4}-\d{2}-\d{2})", os.path.basename(str(folder or "").rstrip("/")))
+    return m.group(1) if m else None
+
+
+def derived_cam(cut, folder):
+    """대본에 `cam` 이 없을 때 연출 규칙으로 파생한다. 있으면 대본이 이긴다 (ADR-0018 ②)."""
+    if isinstance(cut.get("cam"), dict) and cut["cam"]:
+        return cut["cam"]
+    fd = _folder_date(folder)
+    if fd and fd >= DIRECT_SINCE and is_inner_voice(cut) and str(cut.get("shot") or "") != "insert" \
+            and not any(k in str(cut.get("motion") or "") for k in ("화면 정지", "정지 +", "정지+")):
+        return dict(INNER_CAM)
+    return {}
+
+
+def cam_sentence(cut, folder=None):
     """`cam.move`·`cam.angle`·`cam.note` → 잠금 첫 문장을 대신할 카메라 문장. 없으면 잠금 그대로."""
-    cam = cut.get("cam") if isinstance(cut.get("cam"), dict) else {}
+    cam = derived_cam(cut, folder) if folder is not None else (cut.get("cam") if isinstance(cut.get("cam"), dict) else {})
     move = str(cam.get("move") or "static").strip()
     head = CAM_EN.get(move, CAM_EN["static"])
     ang = ANGLE_EN.get(str(cam.get("angle") or "eye").strip(), "")
@@ -334,7 +367,9 @@ def main():
         # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
         # 🔴 촬영 문법(ADR-0344): `cam.move` 가 있으면 잠금 첫 문장만 카메라 문장으로 바꾼다.
         #    나머지 잠금 조항은 그대로다. 필드가 없으면 이 줄은 옛 문장과 바이트 단위로 같다.
-        _common = POSE_COMMON.replace(CAM_EN["static"], cam_sentence(c), 1)
+        _common = POSE_COMMON.replace(CAM_EN["static"], cam_sentence(c, folder), 1)
+        if c.get("flashback") is True:
+            _common = FLASHBACK_EN + _common
         _pose = _common + (POSE_TRAVEL if motion else POSE_HOLD)
         out = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
         if motion:
