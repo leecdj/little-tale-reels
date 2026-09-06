@@ -3043,7 +3043,9 @@ def check(folder, lang=None):
 
     # ── S55. SC 대사 문장 층 ── REEL-SITCOM §2-5
     if fmt == "SC":
-        _cast_re = re.compile(r"^\s*(밀리|토리|호두|엄마|아빠|오냐)[가는은이]?\s")
+        # 🔴 「선생님」 추가 (2026-09-06) — 담임이 빠져 있어서 그 인물로 시작하는
+        #    중계 자막을 못 잡았다. `acting-direction.CAST` 와 같은 사람들이어야 한다.
+        _cast_re = re.compile(r"^\s*(밀리|토리|호두|엄마|아빠|오냐|선생님)[가는은이]?\s")
         for c in cuts:
             _b = str(c.get("beat") or "")
             _ls = [cap_text(l) for l in cap_lines(c)]
