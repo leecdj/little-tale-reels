@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# 짝 시험 — scripts/retitle-queued.py
+#
+# 🔴 네트워크가 필요한 자리(버퍼 조회·업로드)는 여기서 안 돈다. 대신 **틀리면 조용히
+#    엉뚱한 편을 갈아끼우는** 자리를 덮는다: ⓐ키 없이 실행 ⓑ슬러그↔post 매칭.
+#    매칭이 틀리면 되돌릴 수 없다 — 그래서 여기가 이 스크립트의 제일 비싼 자리다.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+PASS=0; FAIL=0
+ok()   { PASS=$((PASS+1)); echo "  ✓ $1"; }
+bad()  { FAIL=$((FAIL+1)); echo "  ✗ $1"; }
+
+echo "── ① 키가 없으면 아무것도 안 하고 거절한다"
+out="$(LT_IGNORE_ENV_FILE=1 BUFFER_API_KEY= python3 scripts/retitle-queued.py --yes 2>&1 || true)"
+code=$(LT_IGNORE_ENV_FILE=1 BUFFER_API_KEY= python3 scripts/retitle-queued.py --yes >/dev/null 2>&1; echo $?)
+case "$out" in
+  *"BUFFER_API_KEY 가 없습니다"*) ok "키 없음을 이름 대고 거절한다" ;;
+  *) bad "키 없음 안내가 안 나왔다: $out" ;;
+esac
+[ "$code" = "2" ] && ok "종료코드 2" || bad "종료코드가 2 가 아니라 $code"
+
+echo "── ② 매칭: 캡션이 정확히 하나 맞을 때만 짝을 짓는다"
+python3 - <<'PY'
+import sys, pathlib
+sys.path.insert(0, "scripts")
+import importlib.util
+spec = importlib.util.spec_from_file_location("rq", "scripts/retitle-queued.py")
+rq = importlib.util.module_from_spec(spec); spec.loader.exec_module(rq)
+
+slug = rq.TARGETS[0]
+cap = (rq.ROOT / "output" / "drafts" / slug / "caption.txt").read_text(encoding="utf-8")
+fails = []
+
+# ⓐ 정확히 한 건 → 짝이 선다
+pairs, un = rq.match_posts([{"id": "P1", "text": cap}])
+if [s for s, _ in pairs] != [slug] or any(s == slug for s, _ in un):
+    fails.append(f"ⓐ 한 건 매칭 실패: pairs={[s for s,_ in pairs]}")
+
+# ⓑ 공백·개행이 갈려도 맞는다 (버퍼가 캡션을 다시 감싼다)
+pairs, _ = rq.match_posts([{"id": "P1", "text": cap.replace("\n", "\n\n") + "  "}])
+if [s for s, _ in pairs] != [slug]:
+    fails.append("ⓑ 공백 차이에서 매칭이 깨졌다")
+
+# ⓒ 없음 → 짝을 안 짓고 이유를 남긴다 (조용히 넘어가지 않는다)
+pairs, un = rq.match_posts([{"id": "P1", "text": "전혀 다른 캡션입니다"}])
+if any(s == slug for s, _ in pairs):
+    fails.append("ⓒ 안 맞는데 짝을 지었다")
+if not any(s == slug for s, _ in un):
+    fails.append("ⓒ 못 맞춘 편을 보고하지 않았다")
+
+# ⓓ 두 건에 걸리면 → 사람에게 넘긴다 (아무거나 고르지 않는다)
+pairs, un = rq.match_posts([{"id": "P1", "text": cap}, {"id": "P2", "text": cap}])
+if any(s == slug for s, _ in pairs):
+    fails.append("ⓓ 중복인데 하나를 골랐다 — 되돌릴 수 없는 사고 자리다")
+if not any(s == slug and "골라야" in w for s, w in un):
+    fails.append("ⓓ 중복을 사람에게 넘기지 않았다")
+
+# ⓔ 대상 6편이 전부 커버 방과 캡션을 갖고 있다 (없으면 실행 때 조용히 0편이 된다)
+for s in rq.TARGETS:
+    if not (rq.ROOT / "output" / "covers" / s).is_dir():
+        fails.append(f"ⓔ 커버 방 없음: {s}")
+    if not (rq.ROOT / "output" / "drafts" / s / "caption.txt").exists():
+        fails.append(f"ⓔ 캡션 없음: {s}")
+
+print("\n".join("  ✗ " + f for f in fails) if fails else "  ✓ 매칭 4갈래 + 대상 6편 입력 확인")
+sys.exit(1 if fails else 0)
+PY
+[ $? -eq 0 ] && PASS=$((PASS+5)) || FAIL=$((FAIL+1))
+
+echo "── ③ --yes 없이는 드라이런이다"
+grep -q 'dry=not args.yes' scripts/retitle-queued.py \
+  && ok "기본이 드라이런" || bad "드라이런 기본이 아니다"
+
+echo "── ④ 원장을 안 읽는다 (버퍼에 묻는다 · ADR-0197)"
+# 🔴 **주석을 세면 안 된다.** 이 스크립트는 머리말에서 「원장이 아니라 버퍼에 묻는다」를
+#    설명하며 queued.log 를 이름으로 부른다 — 그걸 「읽고 있다」로 읽으면 옳은 문서가
+#    시험을 깨뜨린다. 같은 병이 2026-09-05 에 워드마크 검사에서 났다(커밋 029b408).
+#    그래서 tokenize 로 **주석·문자열을 걷어낸 코드**에서만 찾는다.
+if python3 - <<'PY'
+import io, sys, tokenize
+src = open("scripts/retitle-queued.py", encoding="utf-8").read()
+code = []
+for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+    if tok.type in (tokenize.COMMENT, tokenize.STRING):
+        continue
+    code.append(tok.string)
+sys.exit(0 if "queued" not in "".join(code) else 1)
+PY
+then ok "원장 대신 버퍼에 묻는다 (코드에 queued.log 접근 없음)"
+else bad "queued.log 를 실제로 읽고 있다 — 원장은 갈린다"; fi
+
+echo "── ⑤ 교체 뒤 되읽어 확인한다"
+grep -q '에셋 URL 이 그대로다' scripts/retitle-queued.py \
+  && ok "「보냈다」가 아니라 「바뀌었다」를 본다" || bad "교체 검증이 없다"
+
+echo
+echo "합계: 통과 $PASS · 실패 $FAIL"
+[ "$FAIL" -eq 0 ]
