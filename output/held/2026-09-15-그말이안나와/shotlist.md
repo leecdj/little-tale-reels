@@ -5,7 +5,7 @@
 > [`docs/PRODUCTION.md`](../../../docs/PRODUCTION.md) §2 ·
 > [ADR-0345](../../../docs/decisions/0345-a-directing-department-inner-voice-approaches-the-face.md) ·
 > [ADR-0343](../../../docs/decisions/0343-rewind-format-and-the-teacher-voice.md) D1
-> 🔴 **사전 시각화다.** ①-B(스호두보드 렌더)는 이 컨테이너에서 못 돈다(키 없음). 여기 적힌 것은
+> 🔴 **사전 시각화다.** ①-B(스토리보드 렌더)는 이 컨테이너에서 못 돈다(키 없음). 여기 적힌 것은
 > 필드로 들어가 있고, 굽는 순간 `clip-prompt.py` 가 그대로 영어로 바꿔 문다.
 > 🔴 **대사·자막·`shot`·`face` 는 한 글자도 안 바꿨다.** 예외 하나(컷3 낱말 하나)는 §5 에 적었다.
 
