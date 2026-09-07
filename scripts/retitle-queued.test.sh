@@ -56,12 +56,45 @@ if any(s == slug for s, _ in pairs):
 if not any(s == slug for s, _ in un):
     fails.append("ⓒ 못 맞춘 편을 보고하지 않았다")
 
-# ⓓ 두 건에 걸리면 → 사람에게 넘긴다 (아무거나 고르지 않는다)
+# ⓓ 같은 캡션이 두 건이면 → 아무거나 고르지 않는다 (되돌릴 수 없는 사고 자리)
 pairs, un = rq.match_posts([{"id": "P1", "text": cap}, {"id": "P2", "text": cap}])
 if any(s == slug for s, _ in pairs):
     fails.append("ⓓ 중복인데 하나를 골랐다 — 되돌릴 수 없는 사고 자리다")
-if not any(s == slug and "골라야" in w for s, w in un):
-    fails.append("ⓓ 중복을 사람에게 넘기지 않았다")
+if not any(s == slug for s, _ in un):
+    fails.append("ⓓ 중복을 보고하지 않았다")
+
+# ⓔ 🔴 **머리말·꼬리말이 갈려도 본문 한 줄로 맞춘다** (2026-09-06 실측).
+#    버퍼엔 새 캡션이 올라가 있는데 워크트리는 커밋된 옛 판을 읽어 6편 중 5편이
+#    떨어졌다. 앞 60자만 보면 못 맞춘다 — 줄 단위 대조가 그걸 구한다.
+body = [l for l in cap.splitlines() if len(rq.norm(l)) >= 12]
+if not body:
+    fails.append("ⓔ 대조에 쓸 12자 이상 본문 줄이 없다 — 픽스처를 바꿔야 한다")
+else:
+    drifted = "[완전히 다른 머리말입니다 🌙]\n\n" + "\n".join(body) + "\n\n#다른꼬리표"
+    pairs, un = rq.match_posts([{"id": "P1", "text": drifted}])
+    if [s for s, _ in pairs] != [slug]:
+        fails.append("ⓔ 머리말이 갈렸다고 못 맞췄다 — 실측에서 5편이 여기서 떨어졌다")
+
+# ⓕ 🔴 **전 편이 공유하는 줄(CTA·서명)로는 짝을 안 짓는다.** 이 시험이 실제로
+#    결함을 잡았다 — 「예약분 중 한 건에만 걸리면 채택」으로 썼더니 예약분이 한 건일 때
+#    공용 줄도 «유일»해 보여서 6편이 **전부 같은 post 에** 매칭됐다. 유일성은 버퍼
+#    쪽만이 아니라 우리 편들 사이에서도 따져야 한다.
+others = "\n".join(v for k, v in
+                   ((s, (rq.ROOT / "output" / "drafts" / s / "caption.txt").read_text(encoding="utf-8"))
+                    for s in rq.TARGETS) if k != slug)
+shared_lines = [l for l in cap.splitlines()
+                if len(rq.norm(l)) >= 12 and rq.norm(l) in rq.norm(others)]
+if shared_lines:
+    pairs, un = rq.match_posts([{"id": "P1", "text": "\n".join(shared_lines)}])
+    if any(s == slug for s, _ in pairs):
+        fails.append("ⓕ 공용 줄만 든 예약본에 짝을 지었다 — 공용 문구는 증거가 아니다")
+else:
+    print("  🔺 ⓕ 건너뜀 — 이 픽스처엔 편 사이 공용 줄이 없다")
+
+# ⓖ 캡션 하나를 넣었을 때 **그 편 하나만** 걸린다 (여러 편이 걸리면 오매칭 사고다)
+pairs, un = rq.match_posts([{"id": "P1", "text": cap}])
+if len(pairs) != 1:
+    fails.append(f"ⓖ 한 건에 {len(pairs)}편이 걸렸다 — 공용 문구가 지문으로 쓰이고 있다")
 
 # ⓔ 대상 6편이 전부 커버 방과 캡션을 갖고 있다 (없으면 실행 때 조용히 0편이 된다)
 for s in rq.TARGETS:
@@ -70,7 +103,7 @@ for s in rq.TARGETS:
     if not (rq.ROOT / "output" / "drafts" / s / "caption.txt").exists():
         fails.append(f"ⓔ 캡션 없음: {s}")
 
-print("\n".join("  ✗ " + f for f in fails) if fails else "  ✓ 매칭 4갈래 + 대상 6편 입력 확인")
+print("\n".join("  ✗ " + f for f in fails) if fails else "  ✓ 매칭 7갈래 + 대상 6편 입력 확인")
 sys.exit(1 if fails else 0)
 PY
 [ $? -eq 0 ] && PASS=$((PASS+5)) || FAIL=$((FAIL+1))

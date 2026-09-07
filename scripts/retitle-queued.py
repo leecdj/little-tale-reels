@@ -135,29 +135,80 @@ def norm(s):
 
 
 def match_posts(posts, fh=None):
-    """슬러그 ↔ post 를 **캡션 대조로만** 맞춘다. 애매하면 안 맞춘 것으로 둔다."""
+    """슬러그 ↔ post 를 **캡션 대조로만** 맞춘다. 애매하면 안 맞춘 것으로 둔다.
+
+    🔴 **캡션은 갈린다** (2026-09-06 실측 — 6편 중 5편이 여기서 떨어졌다).
+       `sync-buffer.sh` 머리말이 이미 경고한 자리다: 「예약본이 폴더보다 앞서 있는
+       경우가 있다 — 캡션을 다른 브랜치에서 고쳐 올렸거나, 첫 댓글을 사람이 지운
+       경우다」. 실제로 본 체크아웃에 `caption.txt` 미커밋 변경이 쌓여 있었고,
+       버퍼에는 **그 판**이 올라가 있는데 워크트리는 **커밋된 옛 판**을 읽었다.
+       👉 그래서 «파일 전체 앞 60자» 하나로 보면 못 맞춘다. **줄 단위로** 본다 —
+       캡션의 어느 한 줄이 예약본 안에 그대로 있으면 그 편이다. 머리말·꼬리말이
+       바뀌어도 본문 한 줄은 살아남는다.
+    🔴 **조각은 «이 편에만 있는 줄»이어야 한다** (짝 시험이 잡아 준 결함, 2026-09-06).
+       처음엔 「예약분 중 한 건에만 걸리면 채택」으로 썼는데, 그러면 예약분이 한 건일 때
+       CTA·서명처럼 **전 편이 공유하는 줄도 «유일»해 보인다** — 시험에서 6편이 전부
+       같은 post 에 매칭됐다. 유일성은 버퍼 쪽만이 아니라 **우리 편들 사이에서도**
+       따져야 한다. 그래서 다른 대상 편의 캡션에 있는 조각은 먼저 버린다.
+       남는 것이 그 편의 지문이다.
+    """
+    caps = {}
+    for s in TARGETS:
+        p = ROOT / "output" / "drafts" / s / "caption.txt"
+        if p.exists():
+            caps[s] = p.read_text(encoding="utf-8")
+
     pairs, unmatched = [], []
     for slug in TARGETS:
-        cap_p = ROOT / "output" / "drafts" / slug / "caption.txt"
         cover_dir = ROOT / "output" / "covers" / slug
-        if not cap_p.exists():
+        if slug not in caps:
             unmatched.append((slug, "caption.txt 가 없다"))
             continue
         if not cover_dir.is_dir():
             unmatched.append((slug, "커버 방(output/covers/) 이 없다"))
             continue
-        cap = norm(cap_p.read_text(encoding="utf-8"))
-        if len(cap) < 20:
+        raw = caps[slug]
+        if len(norm(raw)) < 20:
             unmatched.append((slug, "캡션이 너무 짧아 대조 못 함"))
             continue
-        hits = [p for p in posts if cap[:60] and cap[:60] in norm(p.get("text"))]
-        if len(hits) == 1:
-            pairs.append((slug, hits[0]))
-        elif not hits:
-            unmatched.append((slug, "버퍼 예약분에 같은 캡션이 없다 (이미 발행됐거나 캡션이 갈렸다)"))
+
+        # 후보 조각: ① 파일 전체 앞 60자 ② 12자 이상인 각 줄. 긴 것부터 본다 —
+        # 길수록 남과 겹칠 확률이 낮다.
+        probes = [norm(raw)[:60]]
+        probes += sorted((norm(l) for l in raw.splitlines() if len(norm(l)) >= 12),
+                         key=len, reverse=True)
+
+        # 🔴 다른 대상 편에도 있는 조각은 **증거가 아니다** — 먼저 버린다.
+        others = norm("\n".join(v for k, v in caps.items() if k != slug))
+        probes = [pr for pr in probes if pr and pr not in others]
+        if not probes:
+            unmatched.append((slug, "이 편에만 있는 문구가 없다 — 캡션이 전부 공용이다"))
+            continue
+
+        hit = None
+        for pr in probes:
+            found = [p for p in posts if pr in norm(p.get("text"))]
+            if len(found) == 1:
+                hit = found[0]
+                break
+            # 여러 건에 걸리면 그 조각도 증거가 못 된다 — 다음 조각으로.
+        if hit:
+            pairs.append((slug, hit))
         else:
-            unmatched.append((slug, f"캡션이 {len(hits)}건에 걸린다 — 사람이 골라야 한다"))
+            unmatched.append((slug, "예약분에서 이 편을 못 찾았다 "
+                                    "(이미 발행됐거나 캡션이 통째로 갈렸다)"))
     return pairs, unmatched
+
+
+def show_queue(posts, fh=None):
+    """버퍼 예약분을 **사람이 읽게** 찍는다 — 매칭이 어긋났을 때 눈으로 대조하는 자리."""
+    log(f"── 버퍼 예약분 {len(posts)}건 ──", fh)
+    for p in sorted(posts, key=lambda x: str(x.get("dueAt") or "")):
+        kinds = {a.get("__typename") for a in (p.get("assets") or [])}
+        kind = "영상" if "VideoAsset" in kinds else ("이미지" if kinds else "없음")
+        head = " / ".join(l.strip() for l in (p.get("text") or "").splitlines()
+                          if l.strip())[:52]
+        log(f"   {str(p.get('dueAt'))[:16]}  {kind:3s}  {p.get('id')}  {head}", fh)
 
 
 def run(cmd, fh=None, **kw):
@@ -240,6 +291,8 @@ def process(slug, post, dry, fh):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--yes", action="store_true", help="실제로 실행한다 (없으면 드라이런)")
+    ap.add_argument("--list", action="store_true",
+                    help="버퍼 예약분을 찍고 끝낸다 (매칭이 어긋났을 때 눈으로 대조)")
     ap.add_argument("--log", default="output/covers/제목교체-실행기록.log")
     args = ap.parse_args()
 
@@ -268,6 +321,9 @@ def main():
             log(f"❌ 버퍼 예약분을 못 받았습니다: {e}", fh)
             return 2
         log(f"버퍼 예약분 {len(posts)}건 (원장이 아니라 버퍼에 물었습니다)", fh)
+        if args.list:
+            show_queue(posts, fh)
+            return 0
 
         pairs, unmatched = match_posts(posts, fh)
         for slug, why in unmatched:
