@@ -63,10 +63,15 @@ CEO 질문(2026-09-07): 「우리 드라마국 오버엔지니어링인가? 대�
 9. ADR 220 은 **지우지 않는다**(결정의 유일한 권위). 대신 살아 있는 결정 ≈20 을 `README.md` 에 표로 든다.
 
 ### D3 — 대사 펜 블라인드 A/B (Gemini vs Claude)
+
+**🔴 2026-09-07 저녁 확정 — «작가실 v2»** (CEO 「작가실 v2 로 가고 첫 편은 「엄마는 동생만 좋아하잖아!」」). A/B 한 판이 아니라 **상시 방식**이 됐다:
+사장님 씨앗(이름표·낙차 한두 줄) → 짧은 주문서(골격 + 금지선 넷 + **예시 은행** `data/golden-lines.json` 의 승인 줄과 사장님 전/후 고침) →
+Gemini ×2 + Claude ×1 → 심판이 블라인드로 둘 추림 → 사장님 택1 + 책상 → 고친 전/후는 은행으로. 기계는 `scripts/writers-room.py`(brief · gemini · blind · reveal · bank).
+🔴 계약은 여전히 **뒤에서** 거른다. 직원은 다섯이면 된다(작가 · 심판 · 연출 · 제작 · 성과) — 합치기는 별도 결정.
 - 같은 골격(「지는걸못견뎌」 안 3) · 같은 금지선 · **승인된 줄 예시 3개**만 든 **짧은 주문서**(`ab/brief.md`)로 둘이 각각 11컷을 쓴다.
   🔴 규칙 112개 계약은 주문서에 안 넣는다 — 계약은 **뒤에서** 거른다(모델과 무관).
-- `scripts/ab-lines.py gemini` 가 Gemini 2.5 Pro 를 부르고(맥 · `.env` 키), Claude 쪽은 `reel-writer` 가 같은 주문서로 쓴다.
-  `ab-lines.py blind` 가 둘을 섞어 A/B 로 내고 열쇠는 `ab/key.json` 에 둔다. CEO 는 누가 썼는지 모른 채 고른다.
+- `scripts/writers-room.py gemini` 가 Gemini 2.5 Pro 를 부르고(맥 · `.env` 키), Claude 쪽은 `reel-writer` 가 같은 주문서로 쓴다.
+  `writers-room.py blind` 가 둘을 섞어 A/B 로 내고 열쇠는 `ab/key.json` 에 둔다. CEO 는 누가 썼는지 모른 채 고른다.
 - 결과가 Gemini 면 작가실의 기본 펜을 Gemini 로 바꾼다(스크립트 호출 — 세션 한도와 무관). Claude 면 지금대로. **두 번 이상 재서** 정한다(표본 1은 취향 오차).
 
 ## Consequences
