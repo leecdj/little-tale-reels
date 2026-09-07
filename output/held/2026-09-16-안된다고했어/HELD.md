@@ -14,7 +14,12 @@
 🔴 **2026-09-07 되감기 판으로 다시 썼다** — 주간 편성회의 결정 A(안 1 대칭판 · 화자 parent · 아이 인용 두 번 · 엄마 대사 한 줄 · 조건 다섯).
 `storyboard.json` 11컷 · 37.1초 · `manuscript.md`(작가 자가 심판) · `teacher-voice.md`(선생님 줄 판정). 옛 판은 `_storyboard.pre-rewind.json` · `_pre-rewind/`.
 - 계약: `check-storyboard` 는 S38(클립 계획 전)만 · 연기 지시 18줄 ✓ (부모 페르소나 38자로 줄인 뒤).
-- 🔴 남은 순서: 심판 둘(reel-referee · follow-reason-referee) → 촬영 감독(cam·light) → 스크립터 → 게이트 ①-A(승인 페이지 + 책상). 마지막 장면 줄이 «사건»으로 끝나는 자리(컷7)는 심판이 본다.
+- ✅ 심판 둘 통과 — `referee.md`(①~⑥ 통과 · 이동성 3/11 소견 · ④ 낙차는 장면 컷5·7 이 든다) · `follow-reason.md`(F1·F2·F3 통과 · 소견 「"왜 안 된대?"」가 화면에 없다).
+- ✅ 촬영 감독 — `shotlist.md` · 다가가는 컷 둘(컷1 zoom-in · 컷6 dolly-in) · light 셋 · 컷4 `still` 후보(안 켬 · 제작 계획 칸). K84·K85 초록.
+- 🔴 **게이트 ①-A 상정 (2026-09-07)** — 승인 페이지 https://claude.ai/code/artifact/82a19c0f-a776-40e9-ae8e-f065d1eafb24 ·
+  교정 책상 https://claude.ai/code/artifact/a7586968-6aae-427a-85f8-75817b5eebe4
+  선택 셋: 대본(승인/워딩/보류) · 「"왜 안 된대?"」를 화면에 세울까(심판 소견) · 컷4 정지 그림(0cr).
+- 남은 순서: 사용자 선택 → (필요하면 작가 한 줄) → 스크립터(연속성 · 컷6 dolly-in 과 들고남 잠금) → 촬영 계획서 → 맥 굽기.
 
 ## 재개 조건
 
