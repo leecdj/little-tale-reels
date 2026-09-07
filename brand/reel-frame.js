@@ -229,6 +229,23 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
     (first ? '<div class="tlab">연구 선생님</div>' : "");
 }
 
+/* 🔴 **판 없는 흉상 갈래** (2026-09-07 · ADR-0343 D5).
+   되감기 포맷은 연구 «보드»를 안 쓴다(사용자 「재미없다」). 그런데 위 buildResearchCard 는
+   `meta.research` 가 없으면 "" 을 돌려주므로, rcard 컷에 선생님이 통째로 안 붙고
+   **정리 컷이 자막만 뜬 채** 나갔다(「그말이안나와」 첫 실물에서 작가가 잡았다).
+   이 함수는 판 없이 **흉상 + 라벨**만 낸다 — 타일·과제·막대·출처는 하나도 없다.
+   🔴 buildResearchCard 의 `if (!R) return ""` 는 **그대로 둔다.** 부르는 쪽(템플릿·미리보기)이
+   R 유무로 가른다. 한 함수에 두 갈래를 넣으면 «판이 비어서 빈 것»과 «판 없는 갈래»가
+   겉으로 같아져서, 연구 편에서 research 를 잃어버려도 조용히 흉상만 나간다(CLAUDE.md §9).
+   🔴 흉상 자리는 CSS `.frame.rc.bust .tchr` 가 정한다 — 판이 없으니 연구 컷보다 크고
+   자막에서 더 떨어져 선다. 입 모션 조각(`?tchr=`)도 같은 `bust` 클래스를 받아 같은 CSS 로
+   그려지므로 자리가 어긋날 수 없다(입 모션 주석의 그 원칙 그대로). */
+function buildBustCard(first, teacher) {
+  return '<img class="tchr" src="../assets/character/' + (teacher === "3d" ? "3d/" : "") +
+    'teacher-bust.png" alt="">' +
+    (first ? '<div class="tlab">연구 선생님</div>' : "");
+}
+
 /* 연구 카드가 상자를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-22 · ADR-0043).
    카드 아래는 자막 자리라 상자를 못 늘린다. 그래서 안쪽(.rcin)을 상자보다 크게
    눕히고 그만큼 scale 로 되돌린다 = 글자·여백·막대가 **같은 비율로** 작아진다.
