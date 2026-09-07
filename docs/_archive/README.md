@@ -7,3 +7,9 @@
 |---|---|
 | `EN-VOICE.md` | 영문 트랙 보관 (산출 0편) |
 | `REEL-SITCOM.md` | 시트콤 트랙 보관 (ADR-0342 · 세계관 `docs/SERIES-BIBLE.md` 는 남는다) |
+| `BRIEF.md` · `BRIEF-REFS.md` · `BRIEF-TOPICS.md` | 브리프 트랙 보관 |
+| `RECIPES.md` · `DESIGN-STANDARD.md` | 카드뉴스 트랙 보관 (ADR-0152) — 감사 명령(`.claude/commands/audit/*`)이 아직 이름을 부르지만 감사는 손으로만 돈다 |
+| `BLUEPRINT.md` · `NEXT.md` · `SEASON-1.md` · `REEL-DIAGNOSIS.md` | 옛 계획·진단 — 등뼈의 어느 스킬·직원도 안 읽는다(참조 0) |
+| `PITCH-EN.md` · `PRODUCT-BRIEF.md` · `PRODUCT-BRIEF-1P.md` | 제품 소개 원고 — 마케팅 파이프라인이 안 읽는다(제품 원본은 `../wonder-words-ai/docs/PRODUCT.md`) |
+| `MOTION-KIT.md` · `REEL-ACTING.md` | 옛 릴스 규격 — REEL-GRAMMAR·REEL-EMOTION 이 갈음(참조 0) |
+

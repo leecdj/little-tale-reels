@@ -1306,31 +1306,6 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
 - **에러**: `meta.format` 을 빠뜨리거나 오값(`F9`)으로 `make-storyboard.sh` 실행 → `S11` 로 **렌더 전 차단**
   (직전 편과 «같은» 형식은 이제 에러가 아니다 — ADR-0077)
 
-## 🔴 카드뉴스를 릴스로 옮길 때 (2026-08-26 신설 · ADR-0074 §4)
+## ~~카드뉴스를 릴스로 옮길 때~~ — 보관 (2026-09-07 · ADR-0348)
 
-카드뉴스 PNG 를 그대로 넘어가는 릴스로 굽는다 — **새 대본을 쓰지 않는다.**
-
-    ./scripts/rerender-cardnews.sh output/approved/<슬러그> --no-apply --ratio=9x16   # ① 9:16 판
-    python3 scripts/gen-bgm.py     output/approved/<슬러그>/bgm.mp3 --from output/approved/<슬러그>
-    ./scripts/cardnews-to-reel.sh  output/approved/<슬러그>                            # ② 굽기(진행 바 포함)
-    python3 scripts/check-cardnews-reel.py output/approved/<슬러그>                     # ③ 게이트 — 반드시
-    ./scripts/publish-buffer.sh    output/approved/<슬러그> --at <카드뉴스와 같은 dueAt>
-
-- 🔴 **판은 9:16(1080×1920)이다** (2026-08-26 · [ADR-0075](../../../docs/decisions/0075-cardnews-reel-progress-and-grid-safe-hook.md) 조항 3).
-  4:5 로 올리면 인스타가 **커버를 가운데 9:16 으로 잘라** 첫 줄이 날아간다(공식 도움말).
-  「9:16 은 글자가 작아진다」는 **틀린 계산**이다 — 둘 다 화면 가로에 맞춰 확대된다.
-- 🔴 **9:16 은 인스타 UI 가 위 200px · 아래 320px 를 덮는다.** 4:5 에 맞춰 손으로 잰
-  `top`·`bottom` px 값은 **지운다** — `body.v916 .slide.scene` CSS 가 판별로 잡는다.
-  1장만 `top:448px` 로 더 내린다(돋보기 정사각 타일 y420~1500 안).
-- 🔴 **진행 바**가 상단에 붙는다 — 장 수만큼 칸을 나누고 지나온 칸을 코랄로 채운다.
-  피드백 「다음 장이 있는지가 안 느껴진다」의 답이다. 끄려면 `--no-bar`.
-  켄번즈 반려와 **다른 건**이다: 그건 그림이 움직인 것이고 바는 글자를 안 가린다.
-- 컷 길이는 **장별 글자수**로 잰다(초 = 2.0 + 글자수×0.035 · 3.0~7.0 · 첫 컷만 −1초).
-  한 값으로 주면 대사 장은 늘어지고 연구 카드 장은 못 읽는다 — 한 편 안에서 8배 벌어진다.
-- 🔴 **움직임(켄번즈)을 넣지 않는다** — 2026-08-26 반려: *"오히려 있으니까 어지러워"*.
-  읽는 화면이라 글자가 움직이면 읽기를 방해한다.
-- 곡은 `gen-bgm.py --from <폴더>` 로 만든다. 🔴 **`--from` 을 빼지 마라** — 그러면
-  2026-08-19 에 반려된 사인파 폴백으로 조용히 떨어진다(2026-08-26 에 4편이 그렇게
-  나갔고 사용자가 「노래들이 우울하다」로 잡았다). 대본 없는 카드뉴스 편은
-  `lyria_prompt_cardnews()` 가 `meta.json` + `.reel-plan.json` 에서 프롬프트를 만든다.
-- 캡션·첫 댓글·예약 시각은 **매핑되는 카드뉴스와 같다**.
+카드뉴스 트랙과 함께 `rerender-cardnews.sh` · `cardnews-to-reel.sh` · `check-cardnews-reel.py` 가 `scripts/_archive/` 로 갔다(ADR-0074 §4 · ADR-0075 의 규격은 그 파일들 머리에 그대로 있다). 되살리면 하네스 계약 `.reel-plan.json` 도 같이 되살린다.

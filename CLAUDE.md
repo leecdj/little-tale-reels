@@ -52,43 +52,31 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 등뼈 밖(카드뉴스·브리프·시트콤·영문·회사 v2 캐릭터)은 **보관**이지 시스템이 아니다. `premerge-check.sh` 가 스프린트 중 새 ADR·규칙을 ⓘ 로 알린다.
 
 ## 하네스: 마케팅 콘텐츠 제작
-**목표:** 트렌드 벤치마킹 → 오리지널 카드뉴스 반자동 제작 (승인 게이트 필수).
+**목표:** 트렌드 벤치마킹 → 오리지널 릴스 반자동 제작 (승인 게이트 필수). 🔴 카드뉴스·브리프 트랙은 **보관**이다(2026-09-07 · ADR-0348 · 중단은 ADR-0152) — `.claude/_archive/skills/{make-cardnews,cardnews-design,make-brief}`. 요청이 오면 되살릴지 먼저 묻는다.
 
-**트리거:** 카드뉴스 제작 요청 시 `make-cardnews`, **릴스/영상 제작 요청 시 `make-reel`**.
+**트리거:** **릴스/영상 제작 요청 시 `make-reel`**.
 🔴 **릴스의 기본 축은 «속마음 번역»(F1·F3)이다** — 2026-09-06 에 하루 동안 시트콤으로 갔다가 **되돌렸다**([ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) 가 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음). 근거는 성과 원장이다 — 상위 4편이 전부 속마음 축이고, **SC 한 편은 도달 N · 팔로우 N** 이었다. 사용자 판정: 「팔로우하고 싶은 욕구가 안 생긴다. 그래서 뭐 싶어. 아무런 유용함이 없어」.
 🔴 **웃음은 팔로우 이유가 아니다** — 부모가 «내 아이를 더 잘 읽게 되는» 자리가 팔로우를 만든다.
 🔴 **가족 시트콤 「밀리는 못말려」는 보관됐다** (2026-09-07 · ADR-0348 · 실측 도달 N · 팔로우 N). 스킬·직원은 `.claude/_archive/skills/make-sitcom` · `.claude/_archive/agents/{sitcom-showrunner,sitcom-writer,gag-doctor,bible-keeper}` 에 있고, 세계관 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 는 **지우지 않는다** — 되살리는 조건은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) **D4** 다. 「릴스 만들어줘」는 `make-reel` 이다.
 **벤치마크 URL 이 오면** `docs/QUEUE.md` 의 칸에 먼저 적고 `scripts/fetch-ref.sh` 로 받는다 —
 칸이 곧 만들 포맷이다(캐러셀 URL 을 릴스 칸에 넣으면 릴스를 만든다).
-카드뉴스와 릴스는 **별도 주제·별도 스크립트**다(같은 내용의 영상판이 아니다). 트렌드 수집/분석 요청 시 `make-cardnews` 스킬을 사용하라. 트렌드 수집만 필요하면 `collect-trends`. 단순 질문은 직접 응답.
+트렌드 수집·분석 요청은 `collect-trends`. 단순 질문은 직접 응답.
 사용자가 "어떻게 하면 되지"류로 물으면 `docs/WORKFLOW.md`를 근거로 답한다.
 
-**구조 다양성 (필수):** 카드뉴스마다 `docs/RECIPES.md`에서 **최근 3건과 다른 흐름 레시피**를 고른다.
-같은 순서를 반복하면 모든 카드뉴스가 똑같이 생겨 재미가 없다. 브랜드(폰트·색·마크)는 고정, 흐름은 매번 변경.
-레시피는 **정보형 R1~R6 + 토론형 R7** 두 축이다 — 토론형은 처방 대신 갈림길(`fork`)로 착지한다
-([ADR-0022](docs/decisions/0022-cardnews-debate-format.md)). 🔴 **«우리 답»의 자리는 보류다** —
-첫 댓글이 폐지되면서([ADR-0087](docs/decisions/0087-first-comment-abolished-caption-carries-it.md))
-갈 데가 없어졌고, 카드뉴스 트랙이 중단이라 재개할 때 정한다
-([ADR-0152](docs/decisions/0152-cardnews-track-paused.md) §4). **전부 토론형으로 가지 않는다.**
+**구조·훅 다양성(카드뉴스)** 은 트랙과 함께 보관됐다 — 규격은 `docs/_archive/RECIPES.md` · [ADR-0022](docs/decisions/0022-cardnews-debate-format.md) · [ADR-0152](docs/decisions/0152-cardnews-track-paused.md). 릴스의 훅 다양성은 `docs/HOOKS.md` 3극 + `meta.hook_type`(check-storyboard 가 강제)이 맡는다.
 
 **표정 연기 (1순위 · [ADR-0035](docs/decisions/0035-every-face-on-screen-acts.md)):**
 화면에 선 사람은 **전부** 표정을 연기한다 — 엄마·아빠도 예외가 아니다. 지시가 없는 자리에
 모델은 «흐뭇하게 웃는 부모»를 그리고, 급한 아침에도 웃는다. 릴스는 `acting-map.json` 의
-`face`(감정의 주인) + `face.other`(상대역)에서 파생하고, 카드뉴스는 **규칙 39**가
-`imgPrompt` 에 사람마다 눈썹·입·눈 **두 갈래**를 요구한다. 상대역은 복사가 아니라 **대극**이다
+`face`(감정의 주인) + `face.other`(상대역)에서 파생한다. 상대역은 복사가 아니라 **대극**이다
 (한 박자 늦게 · 반대편에서).
-
-**훅 다양성 (필수):** 흐름만 돌리면 부족하다 — 재고 11편이 레시피는 6종인데 **훅은 하나**였다
-(제목 마지막 줄이 11/11 `…셨죠`). `docs/HOOKS.md`의 **3극**(순수 거울형·선언형·거울-선언 복합형)에서
-최근 2편과 다른 걸 고르고, `slides.json` 1장에 **`hook_type` 을 반드시 적는다**
-(규칙 22·A7·A8이 기계로 강제).
 
 **에이전트/스킬:** `.claude/agents/`, `.claude/skills/`가 진실 (여기 목록 복제 안 함).
 
 **자동화 경계 (헷갈리지 말 것):**
 - ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · **Reddit·X·Google 니치 리서치**(트랙 C)
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
-  · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 카드뉴스 렌더
+  · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 프레임 렌더·합성
 - 🆕 ✅ **스레드는 생성·적재·발행이 전부 자동이다** — 이 경계의 **유일한 예외**
   ([`docs/THREADS.md`](docs/THREADS.md) §6-2 · 2026-09-04 사용자 「항상 알아서 10편 끝나면
   생성해서 넣는걸로」). 큐가 10편(≈10일치)이라 **나가기 열흘 전에 눈에 띈다**는 완충이 근거다.
