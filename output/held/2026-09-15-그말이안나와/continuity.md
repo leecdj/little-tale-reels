@@ -286,3 +286,6 @@ $ python3 scripts/acting-direction.py output/drafts/2026-09-15-그말이안나�
 | ⑩ 옛 판 파일 | `actscript.md`(234줄) · `copydesk-spec.json`(12컷 · 19칸) 재생성 | — |
 
 **아직 남은 것** — ⑦(어른 조각 잠금의 판정식 · 검사기 레인) · ⑨(흉상 카드 렌더 · ADR-0343 D5 · 제작실) · `check-cast`(그림을 구운 뒤) · `check-storyboard` S38 은 `plan-clips.py` 전이라 예상된 실패다.
+
+
+> 🔴 2026-09-07 추기 — 위 본문의 «토리»는 개명 전 이름이다. 2026-09-06 개명으로 친구는 **호두**, 토리는 동생(시트 없음)이다. `storyboard.json`·`shotlist.md` 는 호두로 고쳤고 이 판정 기록은 그대로 둔다.
