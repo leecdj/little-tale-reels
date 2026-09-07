@@ -92,6 +92,22 @@ while IFS= read -r -d '' f; do
   [ -n "$f" ] && CHANGED+=("$f")
 done < <(git diff --name-only -z "$BASE"...HEAD 2>/dev/null)
 note "바뀐 파일 ${#CHANGED[@]}개"
+# ── 제작 스프린트 ⓘ (2026-09-08 ~ 09-21 · ADR-0348 D1) ────────────────────────
+# 스프린트 중엔 새 ADR·새 규칙이 0 이어야 한다. **막지 않는다** — 막는 기계를 또 만들지
+# 않기로 한 결정이다. 새 결정 파일이나 새 규칙 머리글이 보이면 ⓘ 로 알리고 지나간다.
+_today="$(date +%Y-%m-%d)"
+if [[ "$_today" > "2026-09-07" && "$_today" < "2026-09-22" ]]; then
+  for f in ${CHANGED[@]+"${CHANGED[@]}"}; do
+    case "$f" in
+      docs/decisions/0348-*) ;;
+      docs/decisions/[0-9]*.md)
+        git cat-file -e "origin/main:$f" 2>/dev/null || note "ⓘ 스프린트 중 새 ADR: $f — 편이 막혀서 생긴 것이어야 한다 (ADR-0348 D1)";;
+      scripts/check-*.py|scripts/*-prompt.py)
+        git cat-file -e "origin/main:$f" 2>/dev/null && \
+          { git diff "origin/main" -- "$f" | grep -qE '^\+# ── [A-Z]+[0-9]+' && note "ⓘ 스프린트 중 새 규칙 머리글: $f (ADR-0348 D1)"; } ;;
+    esac
+  done
+fi
 
 # 편 산출물 폴더 추리기
 EPISODES=""
