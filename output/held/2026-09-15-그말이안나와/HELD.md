@@ -18,8 +18,12 @@
 - `continuity.md` — 스크립터 판정은 **«막힘»**이었고, 2026-09-07 에 작가 레인에서 ①~⑥·⑧·⑩ 을 고쳐
   재검했다(§6 후속): `acting-direction --check` ✓ · `check-clip-prompts` ✓ · `check-scene-sync` ✓ ·
   `scene-prompt.py` 컷0~7 ✓ · `check-storyboard` 는 S38(클립 계획 전)만 남았다.
-- 아직 남은 것: 흉상 카드 렌더(ADR-0343 D5 · 제작실) · 어른 조각 잠금 판정식(검사기 레인) ·
-  `check-cast`(그림을 구운 뒤) · 게이트 ①-A 페이지(사용자 승인).
+- 🔴 **게이트 ①-A 상정 (2026-09-07)** — 승인 페이지 https://claude.ai/code/artifact/6d9664ca-414d-4db8-a096-4d117eb0b3c8 ·
+  교정 책상 https://claude.ai/code/artifact/644a2175-ac42-47fa-8641-8feb841e2a14
+  사용자 선택: **대본 = 워딩 고칠 데 있음(직접 수정)** · **근거 컷 = 뺀다** → 옛 컷10 을 빼고 **11컷 · 30.99초 · 정리 카드 10.37초**로
+  다시 잡았다(check-storyboard 는 S38 만 · 연기 지시 17줄 ✓). 책상에서 고친 칸은 세션이 읽어 `storyboard.json` 에 넣고 계약을 다시 잰다.
+- 아직 남은 것: 사용자 워딩 수정 반영 → 승인 · 흉상 카드 렌더(ADR-0343 D5 · 제작실) · 어른 조각 잠금 판정식(검사기 레인) ·
+  `check-cast`(그림을 구운 뒤).
 
 ## 재개
 
