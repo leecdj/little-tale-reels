@@ -380,6 +380,82 @@ def check_list_contracts(root, fails, notes):
             notes.append(f"  ✓ {lc['name']}  {kinds}")
 
 
+# ══ ②-b 캐스트 목록 계약 ═════════════════════════════════════════════════
+# 🔴 왜 있나 (2026-09-06 실측 사고):
+#    친구 배역이 «토리» → «호두» 로 개명되면서 그림 파일과 캐스트 README 는 옮겼는데
+#    **코드의 배우 목록 네 곳이 안 따라왔다.** 터진 데는 하나도 없었다:
+#      · `scene-prompt.signatures()` 가 「토리」를 찾다가 못 찾자, README 블록의 「호두」 줄이
+#        **머리 낱말로 안 잡히고 앞 배우의 서명에 이어 붙었다** — 호두가 통째로 사라졌다.
+#        그 배우가 나오는 편은 서명 없이 구워져 «이름 없는 아이»가 됐을 것이다.
+#      · `acting-direction.CAST` 에 「호두」·「선생님」이 없어 그 얼굴들이 **표정 지시를 못 받았다**
+#        (CLAUDE.md 「화면에 선 사람은 전부 표정을 연기한다」 · ADR-0035).
+#    👉 이름은 **README 서명 블록이 정본**이고, 코드 목록은 그걸 따라야 한다.
+CAST_LISTS = [
+    ("scripts/scene-prompt.py", r"SIGN_NAMES\s*=\s*\(([^)]*)\)",
+     "서명을 읽을 이름 — README 블록과 **정확히 같아야** 한다", True),
+    ("scripts/scene-prompt.py", r"CAST_NAMES\s*=\s*\(([^)]*)\)",
+     "프롬프트에서 이름을 알아보는 목록 — 서명 있는 배우를 **다 담아야** 한다", False),
+    ("scripts/acting-direction.py", r"^CAST\s*=\s*\(([^)]*)\)",
+     "표정 지시를 받을 배우 — 서명 있는 배우를 **다 담아야** 한다", False),
+]
+
+
+def _sheet_sign_names(root):
+    """캐스트 README 의 «프롬프트에 쓰는 영문 서명» 블록에 실제로 있는 한국어 이름."""
+    f = os.path.join(root, "brand", "assets", "character", "README.md")
+    if not os.path.exists(f):
+        return None
+    txt = open(f, encoding="utf-8", errors="ignore").read()
+    part = txt.split("프롬프트에 쓰는 영문 서명", 1)
+    if len(part) < 2 or "`" * 3 not in part[1]:
+        return None
+    body = part[1].split("`" * 3)[1]
+    out = []
+    for line in body.splitlines():
+        if not line.strip():
+            continue
+        head = line.split()[0]
+        # 머리 낱말 = 짧은 한글 이름. 이어지는 설명 줄은 영문이라 안 걸린다.
+        if 2 <= len(head) <= 4 and not head[0].isascii() and head not in out:
+            out.append(head)
+    return out
+
+
+def check_cast_lists(root, fails, notes):
+    sheet = _sheet_sign_names(root)
+    if sheet is None:
+        fails.append("C2b 캐스트 README 의 «프롬프트에 쓰는 영문 서명» 블록을 못 찾았다 — "
+                     "배우 이름의 정본이 사라지면 나머지 목록을 대조할 데가 없다")
+        return
+    for path, rx, why, exact in CAST_LISTS:
+        f = os.path.join(root, path)
+        if not os.path.exists(f):
+            fails.append(f"C2b `{path}` 이 없다")
+            continue
+        m = re.search(rx, open(f, encoding="utf-8", errors="ignore").read(), re.M)
+        if not m:
+            fails.append(f"C2b `{path}` 에서 배우 목록을 못 찾았다 (정규식 `{rx}`) — "
+                         f"코드가 바뀌었으면 여기도 고쳐라")
+            continue
+        got = [k.strip().strip('"\'') for k in m.group(1).split(",") if k.strip()]
+        missing = [n for n in sheet if n not in got]
+        if missing:
+            fails.append(f"C2b `{path}` 의 배우 목록에 {missing} 이 없다 — {why}. "
+                         f"README 서명 블록에는 {sheet} 가 있다. "
+                         f"🔴 개명·새 배역은 **터지지 않고 조용히 빠진다**(서명 없이 구워진다)")
+            continue
+        extra = [n for n in got if n not in sheet]
+        if exact and extra:
+            fails.append(f"C2b `{path}` 의 배우 목록에 README 서명 블록에 없는 {extra} 가 있다 — "
+                         f"{why}. 서명이 없는 이름을 머리 낱말로 찾으면 **그 줄이 앞 배우의 "
+                         f"서명에 이어 붙는다**(2026-09-06 에 호두가 그렇게 사라졌다)")
+        elif extra:
+            notes.append(f"  ✓ 캐스트 목록 `{os.path.basename(path)}` — 서명 {len(sheet)}명 포함 "
+                         f"(+시트 없는 배역 {extra})")
+        else:
+            notes.append(f"  ✓ 캐스트 목록 `{os.path.basename(path)}` — {got}")
+
+
 # ══ ③ 전수 검사 안전성 ════════════════════════════════════════════════════
 SWEEP_BAD = [
     (r"for\s+\w+\s+in\s+\$\(git\s+ls-files", "`for f in $(git ls-files)` — 한글 경로가 "
@@ -1280,6 +1356,7 @@ def main():
     notes.clear()
     print("▶ ② 목록 계약 — 렌더가 아는 종류 ↔ 검사기가 아는 종류")
     check_list_contracts(root, fails, notes)
+    check_cast_lists(root, fails, notes)
     print("\n".join(notes)); notes.clear()
     print("▶ ③ 전수 검사 안전성")
     check_sweeps(root, fails, notes)

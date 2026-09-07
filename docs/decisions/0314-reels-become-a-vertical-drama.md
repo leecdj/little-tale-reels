@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-05
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0337 (§A-3·A-4 무대사 색면 클로즈업 오프닝 — SC 트랙에 한해. 첫 컷은 마스터다)
 ---
 
 # ADR-0314: 릴스를 «세로 드라마»로 만든다 — 제목 띠를 걷고 좌상단 간판만 남긴다

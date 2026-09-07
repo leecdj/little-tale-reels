@@ -10,6 +10,25 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 출발한다([ADR-0004](../../../docs/decisions/0004-reel-separate-topic-from-cardnews.md)).
 (카드뉴스는 `make-cardnews`)
 
+## 🔴 최우선 규칙 — 나레이터는 입을 안 움직인다 (2026-09-06 · [ADR-0335](../../../docs/decisions/0335-the-narrator-never-moves-their-mouth.md))
+
+사용자가 **「항상 지켜야 하는 최우선 규칙」**으로 못 박았다. 대본을 쓰기 전에 이것부터 본다:
+
+1. **화자가 나레이션하는 형식의 숏드라마다** — 인용부호 없는 줄은 전부 `meta.speaker` 의 속마음이다.
+2. **화자가 아닌 타인**은 인용으로 **한 번 또는 두 번**만 말한다 — 그 줄에 `cuts[].voWho` 를 적는다.
+3. 🔴 **나레이터는 화면에서 표정으로만 연기한다(입모양 없이).** 그래서 **나레이터는 인용 줄을 들지 않는다.**
+
+> 「엄마가 나레이션이면 엄마는 입모양 안 움직이고 속으로 하는 생각처럼 … 밀리가 말을 한다면
+> quote 로 말을 하는 거지, 영상에서도 입모양 매칭하고」
+
+🔴 **여기가 조용히 틀리던 자리다** — 파생(ADR-0320·0325)은 «줄이 전부 인용이면 실제 대사»로
+읽어서, 나레이터 자신의 인용 줄이 **나레이터 입을 움직인다.** 2026-09-06 에 세 편이 전부
+그렇게 통과했다. 이제 `S95` 가 막는다(소급 없음 · F4 제외).
+
+**고치는 길은 둘뿐이다:** 인용을 타인에게 넘기거나(`voWho: ["parent"]`), 서술로 바꾸거나
+(「"엄마, 나 혼자 놀았어"」 → 「엄마한테는 그냥 / 혼자 놀았다고 했어」).
+🔴 **아이가 소리 내어 말해야 하는 편**이면 화자를 **부모로** 둔다 — 성과 원장 1위 편이 그 구조다.
+
 ## 🔴 연구 컷 대사는 «해설 톤»이다 — 밀리 자막과 문법이 다르다 (2026-09-02 · ADR-0180)
 
 연구 선생님은 **아이가 아니다.** `rcard` 컷 자막은 이렇게 쓴다:
@@ -677,10 +696,23 @@ Gemini 가 제목(앞줄/뒷줄)·훅 자막·대사 후보 N세트를 내고 �
 - 🔴 `meta.format`(F1 거울 재현 / F2 아이의 논리)을 **직전 편과 다르게** 고른다
 - CTA 변형은 `REEL-CTA-VARIANTS.md`에서 **직전 편 다음 순번**
 
+## Phase 2-4-b: 🆕 되감기 포맷 — 선생님 줄 다듬기 (teacher-voice) · 2026-09-06 · ADR-0343
+
+되감기 포맷(관찰 → 이름표 → 되감기 → **정리** → 근거 → 오늘)으로 쓴 편이면, 심판 **앞에** 한 번:
+
+```
+Agent(subagent_type="teacher-voice")  →  output/drafts/{slug}/teacher-voice.md + storyboard.json 의 선생님 줄만 갱신
+```
+- 권위는 [`docs/TEACHER-VOICE.md`](../../../docs/TEACHER-VOICE.md) — 정리형 ①인정 ②이름표 떼기 ③새 이름 · 어휘 높이 · 금지선 넷
+- 밀리 줄은 안 건드린다. 근거 수치는 원장 값만
+- 🔴 다 쓴 뒤 `humanizer` 한 번. **없는 환경이면 건너뛰고 보고에 적는다** — 조용히 통과 금지
+- 🔴 실존 인물의 이름·프로그램·시그니처 문구 금지 — 눈높이만 이식한다(절대룰 4)
+
 ## Phase 2-5: 대본 심판 (reel-referee) — 게이트 ① 직전, 비용 0원
 
 ```
 Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
+Agent(subagent_type="follow-reason-referee")  →  output/drafts/{slug}/follow.md   # 🆕 «오늘 저녁 달라지는 것» 한 줄 (ADR-0346 · F1 실패는 단독 재작)
 ```
 
 - 🔴 **자막을 이어 읽는 층은 여기뿐이다.** 기계(check-storyboard)는 형식을, 승인자는
@@ -934,6 +966,27 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.$$.json /tmp/{slug}-
 
 F1 마스터에서 대본을 **그림 생성 뒤에 두 번** 바꿨다(자막 축약 · 열린 착지 전환).
 장면 설명이 안 바뀌어 그림을 안 버린 건 **운이었다.**
+
+## Phase 3-7: 🆕 연출 — 촬영 감독 (cinematographer) · 2026-09-06 · ADR-0345
+
+스토리보드 승인(①-B) 뒤 · 그림 전. **컷마다 어떻게 찍나**를 필드로 적는다.
+```
+Agent(subagent_type="cinematographer")  →  shotlist.md + storyboard.json 의 cam·light·flashback 만 갱신
+```
+- 연출 문법 셋([`docs/PRODUCTION.md`](../../../docs/PRODUCTION.md) §2): **대사** = 입 움직임 · 카메라 선다 /
+  **속마음** = 입 닫힘 · 🔴 **얼굴로 다가간다**(`dolly-in` 기본 파생) / **회상** = `flashback: true`
+- 어휘·한 컷 한 움직임·빛은 수식만 — [`docs/CINEMATOGRAPHY.md`](../../../docs/CINEMATOGRAPHY.md)
+- 🔴 대사·자막·`shot` 은 안 건드린다. 크기 제안은 shotlist 에만
+
+## Phase 3-8: 🆕 스크립터 — 대사 체크 · 연속성 (script-supervisor) — 굽기 전 마지막 눈
+
+```
+Agent(subagent_type="script-supervisor")  →  continuity.md
+```
+- 기계 셋을 먼저: `check-clip-prompts.py`(K1~K85) · `check-scene-sync.py` · `check-cast.py`
+- 그 위에서 C1 입의 주인 · C2 속마음의 입과 카메라 · C3 화면의 사람 · C4 180도 · C5 소품 · C6 회상 · C7 시간·무대
+- 🔴 「막힘」이면 **Phase 4 로 안 간다.** 누가 고치나(작가/촬영 감독/디자이너)가 적혀 나온다
+- 리라이트 금지 · 인용 없는 실패 무효 · 「아마 괜찮을 것」 금지
 
 ## Phase 4: 장면 생성 (reel-designer)
 

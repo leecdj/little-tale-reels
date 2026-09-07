@@ -81,17 +81,27 @@ vmap = ad.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
 #    3D 시트를 붙이면 앵커의 「never 3D-rendered」와 참조가 정면으로 싸운다.
 CAST = str((d.get("meta") or {}).get("cast") or "")
 CAST2D = CAST in ("2d", "paint")
+# 🔴 **2026-09-06 이름 스왑** (사용자 확정) — 일곱 살 친구가 «토리»에서 **«호두»**가 됐고,
+#    «토리»는 이제 **다섯 살 남동생**이다. 그림은 그대로라 파일만 이름을 따라 옮겼다
+#    (tori-cut.png → hodu-cut.png · 3d/tori.png → 3d/hodu.png · milli-tori-duo.png → milli-hodu-duo.png).
+#    🔴 **동생 토리는 시트가 아직 없다** — 아래 NO_SHEET 가 시끄럽게 멈춘다. 조용히 None 으로
+#    떨어지면 참조 없이 구워져 배우가 편마다 달라진다(실측: 재고 58장 중 40장이 그랬다).
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
-            "토리": "3d/tori.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
+            "호두": "3d/hodu.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
-            "토리": "tori-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
+            "호두": "hodu-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
+NO_SHEET = {"토리": "동생 토리(다섯 살)는 참조 시트가 아직 없다. 2026-09-06 에 새로 생긴 배우다 — "
+                    "`brand/assets/character/` 에 2d·3d 두 장을 먼저 만들어라. "
+                    "🔴 옛 편의 «토리»(일곱 살 친구)는 이제 이름이 **호두**다"}
 # 🔴 **턴어라운드 시트** (2026-09-04 · ADR-0273). 정면 1포즈 시트로는 모델이 뒷모습·
 #    측면을 그릴 근거가 없어 각도가 도는 컷마다 배우가 흔들렸다. 4뷰 + 표정 4종이다.
 #    🔴 여기 없는 배우(토리·오냐·선생님)는 아직 턴어라운드가 없어 옛 시트로 떨어진다 —
 #    다 넣으면 없는 파일을 집어 그 배우가 **시트 없이** 구워진다.
 SHEET_TURN = {"밀리": "milli.png", "엄마": "mom.png", "아빠": "dad.png"}
 def sheet_of(w):
-    """턴어라운드 > 3D > 2D. 없는 배우는 None."""
+    """턴어라운드 > 3D > 2D. 없는 배우는 None — 단 NO_SHEET 배역은 멈춘다."""
+    if w in NO_SHEET:
+        sys.exit("❌ %s: %s" % (w, NO_SHEET[w]))
     # 🔴 턴어라운드는 **명시된 새 사전(2d·3d)에서만** 쓴다. `flat`·`paint` 재고와
     #    cast 미기재 재고는 옛 시트 그대로다 — 승인된 편의 참조를 갈면 재렌더에서
     #    배우가 흔들린다(ADR-0118 이 앵커를 고치는 대신 은퇴시킨 그 이유).

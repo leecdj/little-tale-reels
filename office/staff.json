@@ -1,0 +1,48 @@
+{
+  "_why": "직원 명부 — 웹 오피스가 읽는다. 이름·얼굴은 «캐릭터»다(CEO 2026-09-06 「외모도 캐릭터화」). 🔴 실존 인물 아님. 얼굴 생성은 brand/assets/character 의 3D 화풍을 참조로(밀리네 세계와 같은 배우진) — 로컬 세션에서 gen-scene 으로 굽는다. 에이전트 파일(.claude/agents/<id>.md)이 직무의 정본이고 여기는 «명찰»만이다.",
+  "style": "3D 플랫 카툰 · brand/assets/character/3d/milli.png 을 화풍 참조로 · 흉상 · 배경 없음 · 각자 부서 소품 하나",
+  "departments": [
+    {"id":"ceo","name":"사장실","color":"navy"},
+    {"id":"dev","name":"기획실","color":"teal"},
+    {"id":"writers","name":"작가실","color":"coral"},
+    {"id":"standards","name":"심판실","color":"amber"},
+    {"id":"directing","name":"연출실","color":"green"},
+    {"id":"production","name":"제작실","color":"ink"},
+    {"id":"distribution","name":"발행실","color":"ink"},
+    {"id":"performance","name":"성과실","color":"teal"}
+  ],
+  "staff": [
+    {"id":"ceo","name":"사장님","dept":"ceo","role":"CEO","agent":null,"look":"(실존 · 캐릭터화하지 않음)","voice":"게이트 셋과 방향만 정한다"},
+
+    {"id":"trend-scout","name":"한소라","dept":"dev","role":"트렌드 스카우트","look":"짧은 커트 · 큰 헤드폰 목에 걸침 · 태블릿","voice":"「이거 왜 터졌는지부터요」"},
+    {"id":"content-strategist","name":"윤재하","dept":"dev","role":"콘텐츠 전략가","look":"둥근 안경 · 카디건 · 포스트잇 한 뭉치","voice":"「앵글이 셋인데 하나만 남기죠」"},
+    {"id":"reel-strategist","name":"백도윤","dept":"dev","role":"릴스 구성 기획","look":"야구모자 뒤로 · 스토리보드 클립보드","voice":"「구성 3안, 방아쇠는 다 다르게」"},
+    {"id":"performance-planner","name":"강이서","dept":"dev","role":"성과 기획자","look":"단정한 포니테일 · 손에 성과표 한 장","voice":"「원장이 먼저 말하게 두세요」"},
+    {"id":"sitcom-showrunner","name":"오세진","dept":"dev","role":"시트콤 쇼러너 (곁가지)","look":"헝클어진 머리 · 커피 · 비트 시트","voice":"「반전은 눈앞에서 부서져야죠」"},
+
+    {"id":"reel-writer","name":"이주안","dept":"writers","role":"릴스 작가","look":"연필 귀에 꽂음 · 노트 · 후드","voice":"「설명 말고 재현」"},
+    {"id":"teacher-voice","name":"정하늘","dept":"writers","role":"선생님 말투 담당","look":"민트 가디건(선생님과 같은 톤) · 원고 교정펜","voice":"「이름표를 떼고 새 이름을」"},
+    {"id":"brief-writer","name":"문지호","dept":"writers","role":"브리프 작가","look":"셔츠 소매 걷음 · 논문 출력물","voice":"「근거 행 번호부터」"},
+    {"id":"en-writer","name":"Ellie Park","dept":"writers","role":"영문 작가","look":"레이어드 컷 · 스니커즈 · 노트북","voice":"「Translate the job, not the sentence」"},
+    {"id":"sitcom-writer","name":"차우진","dept":"writers","role":"시트콤 작가 (곁가지)","look":"체크 셔츠 · 펀치업 메모","voice":"「리액션 줄이 0이면 발표예요」"},
+
+    {"id":"reel-referee","name":"송미르","dept":"standards","role":"릴스 심판","look":"검은 터틀넥 · 팔짱 · 빨간 펜","voice":"「인용 없는 실패는 무효」"},
+    {"id":"follow-reason-referee","name":"임도경","dept":"standards","role":"팔로우 이유 심판","look":"회색 재킷 · 한 손에 「오늘 저녁」 메모","voice":"「그래서 부모는 오늘 뭐가 달라지죠?」"},
+    {"id":"copy-referee","name":"노은채","dept":"standards","role":"카피 심판","look":"돋보기 · 카디건","voice":"「0.5초 안에 읽히나요」"},
+    {"id":"brief-referee","name":"허태오","dept":"standards","role":"브리프 심판","look":"조끼 · 스톱워치","voice":"「다리가 진짜 4~8세인가」"},
+    {"id":"en-referee","name":"Sam Cho","dept":"standards","role":"영문 심판","look":"짧은 곱슬 · 라인노트","voice":"「Would an American parent write this?」"},
+    {"id":"gag-doctor","name":"배우람","dept":"standards","role":"개그 닥터 (곁가지)","look":"흰 가운 · 청진기 대신 대본","voice":"「어느 컷에서 웃죠?」"},
+    {"id":"bible-keeper","name":"권설아","dept":"standards","role":"바이블 지킴이 (곁가지)","look":"두꺼운 바인더 · 안경 줄","voice":"「그 사람은 그럴 사람이 아니에요」"},
+
+    {"id":"cinematographer","name":"류한결","dept":"directing","role":"촬영 감독","look":"뷰파인더 목걸이 · 검은 모자","voice":"「속마음은 얼굴로 갑니다」"},
+    {"id":"script-supervisor","name":"서다온","dept":"directing","role":"스크립터","look":"클립보드 · 색연필 세 자루 · 헤드셋","voice":"「컵이 왼손이었어요」"},
+
+    {"id":"reel-designer","name":"김로아","dept":"production","role":"릴스 디자이너·편집","look":"앞치마 · 태블릿 펜 · 3D 밀리 피규어","voice":"「같은 배우, 같은 빛」"},
+    {"id":"cardnews-designer","name":"양시현","dept":"production","role":"카드뉴스 디자이너 (휴면)","look":"디자인 토큰 스와치","voice":"「폰트는 셋뿐」"},
+
+    {"id":"publisher","name":"발행 기계","dept":"distribution","role":"슬롯·버퍼·스레드 (기계)","agent":null,"look":"로봇 팔 · 달력","voice":"「일요일 빼고 20:00」"},
+
+    {"id":"performance-analyst","name":"조민혁","dept":"performance","role":"퍼포먼스 분석가","look":"뿔테 · 그래프 출력물 · 텀블러","voice":"「변수는 하나만 바꿉니다」"},
+    {"id":"ledger","name":"원장 기계","dept":"performance","role":"수집·정렬·채점 (기계)","agent":null,"look":"서랍장 로봇","voice":"「정렬만 합니다」"}
+  ]
+}

@@ -103,12 +103,12 @@ print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
   if [ "$COST" = 1 ]; then
     printf "  컷%-2s (%s초) 견적: " "$n" "$SEC"
     "$HF" generate cost kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
-        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off 2>&1 | tail -1
+        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "${HF_SOUND:-off}" 2>&1 | tail -1
     continue
   fi
   echo "▶ 컷$n 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
   RES=$("$HF" generate create kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
-        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound off \
+        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "${HF_SOUND:-off}" \
         --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
     echo "❌ 컷$n 생성 실패"; echo "$RES" | tail -20; exit 1; }
   URL=$(printf %s "$RES" | "$PY" "$ROOT/scripts/_hf-result-url.py")
@@ -125,6 +125,13 @@ want, got = float(sys.argv[1]), float(sys.argv[2])
 if abs(got - want) > 0.2:
     sys.exit(f'❌ 컷 길이가 계획과 다릅니다 — 요청 {want}초, 실물 {got:.2f}초')" "$SEC" "$D" || exit 1
   awk -v d="$D" 'BEGIN{exit (d>1)?0:1}' || { echo "❌ 컷$n 이 영상이 아닙니다"; exit 1; }
-  [ -z "$AUD" ] || echo "  ⚠️  컷$n 에 오디오가 있습니다 — --sound off 가 안 먹었습니다"
+  # 🔴 소리 스위치 (2026-09-06 · ADR-0344): 기본은 off — 파이프라인이 TTS+합성 전제다.
+  #    `HF_SOUND=on` 은 Kling 3.0 네이티브 오디오 «실험»용이다(_probe-kling-audio.sh 가 켠다).
+  #    실험 통과 전에 본 굽기에서 켜면 fit-to-voice·S13·compose 가 클립 오디오를 모른 채 돈다.
+  if [ "${HF_SOUND:-off}" = off ]; then
+    [ -z "$AUD" ] || echo "  ⚠️  컷$n 에 오디오가 있습니다 — --sound off 가 안 먹었습니다"
+  else
+    [ -n "$AUD" ] || echo "  ⚠️  컷$n 에 오디오가 없습니다 — HF_SOUND=on 인데 소리가 안 왔습니다"
+  fi
 done
 echo "✅ 완료 · 잔액: $("$HF" account status 2>&1 | tail -1)"

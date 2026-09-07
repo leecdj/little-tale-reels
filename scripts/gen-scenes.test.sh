@@ -34,7 +34,7 @@ t "cast=2d 엄마 → 2D 턴어라운드"   "$(probe 2d 엄마)"    "sheets/2d/m
 t "cast=3d 아빠 → 3D 턴어라운드"   "$(probe 3d 아빠)"    "sheets/3d/dad.png|3D"
 
 echo "▶ 턴어라운드가 없는 배역은 옛 시트로 떨어진다"
-t "cast=3d 토리 → 옛 3D 시트"      "$(probe 3d 토리)"    "3d/tori.png|3D"
+t "cast=3d 호두 → 옛 3D 시트"      "$(probe 3d 호두)"    "3d/hodu.png|3D"
 t "cast=2d 오냐 → 옛 2D 시트"      "$(probe 2d 오냐)"    "onya-cut.png|2D"
 t "cast=3d 선생님 → 옛 3D 시트"    "$(probe 3d 선생님)"  "3d/teacher.png|3D"
 

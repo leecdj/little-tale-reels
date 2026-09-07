@@ -4,7 +4,7 @@ status: accepted
 date: 2026-08-24
 topic: reel
 supersedes: 0017
-superseded-by:
+superseded-by: 0336 (릴스 트랙 — 시트콤 전환으로 연구 착지가 사라졌다. 브리프 트랙은 무관)
 ---
 
 # ADR-0055: 착지 투표를 폐지하고 **연구 카드가 릴스의 마지막 장**이 된다
