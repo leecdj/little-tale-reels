@@ -11,9 +11,16 @@ PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); echo "  ✓ $1"; }
 bad()  { FAIL=$((FAIL+1)); echo "  ✗ $1"; }
 
+# 🔴 시험이 **워킹 트리를 더럽히면 안 된다.** 기본 로그 경로로 돌리면 실행 기록이
+#    output/covers/ 에 남고, 다른 세션이 그걸 «남의 미커밋 변경»으로 읽는다
+#    (CLAUDE.md §커밋 위생 2). `$$` 로 갈라 임시 경로에 쓴다 — 고정 이름은 두 세션이
+#    동시에 시험을 돌리면 겹친다(§커밋 위생 4).
+TMPLOG="${TMPDIR:-/tmp}/lt-retitle-test-$$.log"
+trap 'rm -f "$TMPLOG"' EXIT
+
 echo "── ① 키가 없으면 아무것도 안 하고 거절한다"
-out="$(LT_IGNORE_ENV_FILE=1 BUFFER_API_KEY= python3 scripts/retitle-queued.py --yes 2>&1 || true)"
-code=$(LT_IGNORE_ENV_FILE=1 BUFFER_API_KEY= python3 scripts/retitle-queued.py --yes >/dev/null 2>&1; echo $?)
+out="$(LT_IGNORE_ENV_FILE=1 BUFFER_API_KEY= python3 scripts/retitle-queued.py --yes --log "$TMPLOG" 2>&1 || true)"
+code=$(LT_IGNORE_ENV_FILE=1 BUFFER_API_KEY= python3 scripts/retitle-queued.py --yes --log "$TMPLOG" >/dev/null 2>&1; echo $?)
 case "$out" in
   *"BUFFER_API_KEY 가 없습니다"*) ok "키 없음을 이름 대고 거절한다" ;;
   *) bad "키 없음 안내가 안 나왔다: $out" ;;
