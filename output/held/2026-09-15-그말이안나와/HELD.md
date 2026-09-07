@@ -15,15 +15,15 @@
 
 - `storyboard.json` — 컷0 엄마 대사 · 컷2 이름표 «"우리 딸은 소심해서 그래."» · 컷3 정지+자막 교체 · 컷8~11 선생님 정리형
 - `manuscript.md` · `teacher-voice.md` · `referee.md`(6/6 통과) · `shotlist.md`(cam·light · 연출실)
-- 🔴 `continuity.md` — 스크립터 판정 **«막힘»**. 굽기 전에 이걸 먼저 푼다:
-  ① `cuts[].emotion` 이 한 컷도 없다(`a296c90` 판엔 아홉 컷 다 있었다 · `scene-prompt.py` 가 컷4에서 죽는다)
-  ② 컷7 180도 — 토리의 손·밀리의 눈동자가 컷3·4 와 반대
-  ③ 컷0·2 흰 접시의 주인이 갈린다  ④ 컷6 「네 아이」가 그림 프롬프트에 안 간다
-  ⑤ 컷7 「빠지고」가 들고남 잠금과 싸운다(C2 낱말 목록 밖)  ⑥ `actscript.md`·`copydesk-spec.json` 이 옛 판
+- `continuity.md` — 스크립터 판정은 **«막힘»**이었고, 2026-09-07 에 작가 레인에서 ①~⑥·⑧·⑩ 을 고쳐
+  재검했다(§6 후속): `acting-direction --check` ✓ · `check-clip-prompts` ✓ · `check-scene-sync` ✓ ·
+  `scene-prompt.py` 컷0~7 ✓ · `check-storyboard` 는 S38(클립 계획 전)만 남았다.
+- 아직 남은 것: 흉상 카드 렌더(ADR-0343 D5 · 제작실) · 어른 조각 잠금 판정식(검사기 레인) ·
+  `check-cast`(그림을 구운 뒤) · 게이트 ①-A 페이지(사용자 승인).
 
 ## 재개
 
 ```
 git mv output/held/2026-09-15-그말이안나와 output/drafts/2026-09-15-그말이안나와
 ```
-그 뒤 `continuity.md` ①~⑥ → `make-reel` Phase 2-5(심판 재판정) → 게이트 ①-A → Phase 3-7·3-8 → 그림·클립·음성.
+그 뒤 `plan-clips.py` → 게이트 ①-A(승인 페이지 + 교정 책상) → 그림·클립·음성(맥 · 키 필요). 대본은 굽기 직전 상태다.
