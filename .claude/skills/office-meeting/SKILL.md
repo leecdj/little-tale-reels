@@ -72,6 +72,7 @@ git add office/minutes/<파일> office/reports/<파일> office/decisions/<파일
 git commit -- <같은 경로들> -m "회의: YYYY-MM-DD weekly — 결정 요청 N건"
 ./scripts/branch-finish.sh --no-merge      # 🔴 회의 산출물은 사람이 볼 것이 남아 있다 — 머지는 CEO 결정 뒤
 ```
+🔴 원격 세션엔 `gh` 가 없을 수 있다(2026-09-07 실측). 그러면 push 뒤 GitHub MCP `create_pull_request`(base `main`)로 PR 을 연다. 그것도 없으면 push 까지만 하고 보고서에 「PR 은 사람이 열어야 한다 — 브랜치 <이름>」을 적는다. 어느 길이든 **머지는 안 한다.**
 🔴 CEO 가 채팅·웹에서 `chosen` 을 주면 **그 세션**이 JSON 을 채워 커밋하고, 되돌리기 어려운 결정은 ADR 로 승격한다.
 
 ## 4. standup · retro
