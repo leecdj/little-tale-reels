@@ -181,6 +181,9 @@ SEEN=""; RAN=0
 for f in ${CHANGED[@]+"${CHANGED[@]}"}; do
   case "$f" in scripts/*.py|scripts/*.sh) ;; *) continue ;; esac
   stem="${f%.py}"; stem="${stem%.sh}"; stem="${stem%.test}"
+  # 🔴 보관(`scripts/_archive/`)은 레포 검사 밖이다 — check-harness ⑧ 과 같은 기준 (2026-09-07 · ADR-0348).
+  #    옮긴 파일은 «바뀐 파일»로 잡히지만 그 짝 시험은 옮겨진 원본을 부르므로 돌릴 수 없다.
+  case "$f" in scripts/_archive/*) continue ;; esac
   t="${stem}.test.sh"
   [ -f "$t" ] || continue
   case "$SEEN" in *"|$t|"*) continue ;; esac
