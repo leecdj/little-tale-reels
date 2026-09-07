@@ -55,3 +55,25 @@
 `scripts/make-story-reel.sh`
 스펙: `docs/specs/2026-08-02-reel-redesign-design.md`
 계획: `docs/superpowers/plans/2026-08-02-story-reel.md`
+
+---
+
+## 죽은 스크립트 13 + 시험 3 (2026-09-07 보관 · ADR-0348 D2 A-1)
+
+레포 전체를 grep 해서 **어디서도 부르지 않는** 것만 옮겼다(문서·ADR 의 이름 언급은 «배선»이 아니다 —
+`check-harness.py` ⑧ 과 같은 기준). 시스템 다이어트 A 단계. 되살리려면 `git mv scripts/_archive/<이름> scripts/`.
+
+| 파일 | 무엇이었나 | 왜 죽었나 |
+|---|---|---|
+| `check-storyboard-regress.sh` | 회귀 재현 러너 (손 도구) | 하네스 STANDALONE 에 «손 도구»로만 등록 · 최근 부른 기록 없음 |
+| `export-pdf.sh` · `make-brand-pdf.sh`(+test) | 브랜드 문서 PDF | 카드뉴스 시절 산출물 · 트랙 중단(ADR-0152) |
+| `gen-battery-hud.py` | 배터리 HUD 오버레이 | 옛 커버 장치 · 부르는 곳 0 |
+| `gen-voice-teacher.py` | 선생님 목소리 별도 굽기 | 원테이크(ADR-0039)로 갈음 · `gen-voice-onetake.py` 가 화자별로 굽는다 |
+| `make-copydesk.py` | 카드뉴스 교정 책상 | 릴스는 `make-copydesk-reel.py` · 카드뉴스 중단 |
+| `make-phone-shot.sh`(+test) | 폰 화면 목업 | 부르는 곳 0 |
+| `measure-ref.sh` | 레퍼런스 측정 | `ref-*.py` 묶음이 갈음 |
+| `pick-bgm-start.py` · `use-bgm.sh` | BGM 시작점 · 적용 | BGM 폐지(ADR-0117) |
+| `quote-scout.py` | 인용 클립 후보 탐색 | 부르는 곳 0 (`fetch-quote-clip.sh` 는 남는다) |
+| `reschedule-buffer.sh` | 버퍼 일정 재배치 손 도구 | 슬롯은 `next-slot.py` · 부르는 곳 0 |
+| `swap-research-card.sh`(+test) | 연구 카드 교체 | 연구 보드는 되감기 포맷에서 안 쓴다(ADR-0343) · `swap-head-cover.sh` 만 남는다 |
+

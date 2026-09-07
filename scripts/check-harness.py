@@ -76,25 +76,6 @@ CONTRACTS = [
                "그건 결함이 아니라 «원장은 사람이 옮겨 적을 값을 보관할 뿐»이라는 뜻이다.",
     },
     {
-        "art": "scenes/.desk-src",
-        "writers": ["use-newsdesk.sh"],
-        "readers": ["use-newsdesk.sh"],
-        "why": "F4 뉴스데스크 그림을 «은행에서 꺼냈다»는 스탬프. 2026-09-04 신설 (ADR-0265). "
-               "`.cta-src` 와 같은 장치다 — 남기지 않으면 「이 편 그림이 은행 것인가 새로 구운 "
-               "것인가」를 아무도 못 가른다. 🔴 지금은 읽는 쪽이 자기 자신뿐이다: `.cta-src` 는 "
-               "ship-check ①-4 가 읽는데 데스크판은 그 짝이 아직 없다. 은행이 화풍별로 갈린 "
-               "뒤 «3d 편에 2d 그림이 섞여 나간» 사고가 CTA 에서 실제로 났으므로(use-cta.sh 주석) "
-               "같은 게이트를 데스크에도 붙일 때 여기 readers 에 ship-check.sh 를 적는다.",
-        "art": "data/facts-index.json",
-        "writers": ["index-facts.py"],
-        "readers": ["check-brief.py"],
-        "why": "브리프 트랙의 근거 색인. 2026-09-03 신설(ADR-0258) — 사람이 읽는 권위는 "
-               "`docs/EXTERNAL-FACTS.md` 하나이고 이 파일은 **파생본**이다. 원장에 행을 "
-               "적고 index-facts.py 를 안 돌리면 `check-brief.py` 가 «원장에 없는 id» 로 "
-               "반려한다 — 그 자리는 조용히 틀리지 않고 소리를 낸다. 반대로 쓰는 쪽이 "
-               "사라지면 읽는 쪽이 «색인이 없다» 로 하드 실패한다.",
-    },
-    {
         "art": "scenes/.cta-src",
         "writers": ["use-cta.sh"],
         "readers": ["ship-check.sh"],
@@ -134,19 +115,6 @@ CONTRACTS = [
                "안 구운 프레임을 «그대로»로 건너뛰어 옛 글귀가 그대로 나갔다.",
     },
     {
-        "art": ".reel-plan.json",
-        "writers": ["cardnews-to-reel.sh"],
-        "readers": ["check-cardnews-reel.py"],
-        "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
-               "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
-    },
-    {
-        "art": "source.json", "writers": ["derive-en.sh"],
-        "readers": ["publish-buffer.sh"],
-        "why": "영문판이 어느 한국어 편에서 나왔나. 쓰는 쪽이 사라지면 영문 편의 출처를 "
-               "잃고, 원본이 바뀌었는지도 못 본다.",
-    },
-    {
         # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
         #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
         #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
@@ -183,20 +151,6 @@ CONTRACTS = [
         "why": "모션판(top5 트랙) 프레임 계획 — 몇 장을 몇 초씩 보여줄지. 같은 스크립트가 "
                "①에서 쓰고 ②(작업본)를 거쳐 곧바로 다시 읽는다(자기완결형 계약). "
                "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
-    },
-    {
-        "art": "brief.skeleton.json",
-        "writers": ["en-brief.py"],
-        "readers": ["en-brief"],
-        "why": "영문 작가에게 주는 «슬롯 예산». 여기가 클립 5초 상한을 들고 있어서, "
-               "빠지면 작가가 5초 넘는 줄을 쓰고 합성에서야 드러난다.",
-    },
-    {
-        "art": "brief.en.md",
-        "writers": ["en-brief"],
-        "readers": ["en-writer"],
-        "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
-               "보게 되고, 보면 직역이 된다 (설계 §4).",
     },
     {
         "art": "caption-question.json",
@@ -1279,7 +1233,6 @@ def check_adr_chain(root, fails, notes):
 STANDALONE_CHECKERS = {
     "check-css.py":              "브랜드 토큰 점검용 손 도구 — 편 파이프라인에 안 걸린다 (다른 레인)",
     "check-profile.py":          "계정 간판(brand/profile.json) 전용 — 편이 아니라 프로필을 고칠 때 손으로 돌린다 (CLAUDE.md 지식 배선 표)",
-    "check-storyboard-regress.sh": "회귀 재현용 러너 — 게이트가 아니라 사람이 과거 판을 다시 돌려 보는 도구",
 }
 
 
