@@ -6,7 +6,8 @@
 #    「현관에서」를 손으로 조립하며 단계가 드러났으므로 여기 굳힌다.
 #
 # 규약 (전부 기존 산출물 그대로 쓴다 — 새 형식을 만들지 않는다):
-#   clips/cutN.mp4      장면 컷의 5초 클립. **연구 컷(rcard)에는 없다** (카드가 화면을 채운다)
+#   clips/cutN.mp4      장면 컷의 5초 클립. **연구 컷(rcard)에는 없다** (카드가 화면을 채운다 ·
+#                       판 없는 흉상 컷은 직전 장면 그림을 깐다 — ADR-0343 D5)
 #   frames/f-N-i.png    자막 오버레이 — 장면 컷은 **투명**, 연구·착지·CTA 는 꽉 찬 판
 #   voice/v-N-i.mp3     줄 단위 목소리 (gen-voice-onetake.py 산출)
 #
@@ -58,6 +59,15 @@ def _load(name, mod):
 
 _ftv = _load("fit-to-voice.py", "_fit_to_voice")
 _gaps = _ftv.gaps_of(str(d_))          # 컷 루프 밖에서 한 번만 읽는다
+# 🔴 **판 없는 흉상 갈래** (2026-09-07 · ADR-0343 D5). 연구 편의 rcard 컷은 카드가 화면을
+#    채우므로 프레임을 그대로 세우면 됐다(아래 셸 «꽉 찬 판»). 되감기 편은 `meta.research`
+#    가 없어 프레임이 흉상 + 자막뿐인 **투명 오버레이**라, 그대로 세우면 검은 판 위의
+#    선생님이 된다. 착지 카드가 «마지막 컷 그림을 다시 쓰는» 것과 같은 논리로 **직전 장면
+#    컷의 그림**을 밑에 깐다(`rows[].bg`) — 새 그림 0장. 산식은 `_reel_cuts.is_bust_episode`
+#    하나다(템플릿 `BUST = !R` · check-render `bust_frames` 와 같다). 각자 세면 또 갈린다.
+_rc = _load("_reel_cuts.py", "_reel_cuts")
+_bust_ep = _rc.is_bust_episode(sb)
+_prev_img = None                        # 직전 장면 컷의 그림 — 흉상 컷이 이걸 깐다
 
 FPS = 30
 
@@ -95,6 +105,17 @@ for c in sb["cuts"]:
     n = c["n"]
     lines = c.get("vo") or []
     clip = d_ / "clips" / f"cut{n}.mp4"
+    _bust = bool(_bust_ep and c.get("rcard"))
+    _bg = ""
+    if _bust:
+        if not _prev_img:
+            sys.exit(f"❌ 컷{n} 은 판 없는 흉상 컷인데 앞에 그림이 있는 장면 컷이 없다 — "
+                     f"흉상 컷은 직전 장면 그림 위에 선다 (ADR-0343 D5)")
+        _bg = str(d_ / "scenes" / _prev_img)
+        if not pathlib.Path(_bg).exists():
+            sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}")
+    elif c.get("img"):
+        _prev_img = str(c["img"])
     # 🔴 **줄 자리는 대본이 정한다** (2026-08-28 · ADR-0132). `voSec` 은 fit-to-voice 가
     #    음성을 재서 적은 값이고 **클립이 짧을 때의 squeeze 까지 들어 있다** — 합성이
     #    `dur(mp3)+GAP` 로 다시 재면 그 조정이 통째로 사라진다.
@@ -136,7 +157,9 @@ for c in sb["cuts"]:
                      "clipTail": float(c.get("clipTail") or 0),
                      # 🔴 그 컷만 화면을 아래로 미는 값 (위 셸 주석 참고)
                      "shiftY": int(c.get("shiftY") or 0),
-                     "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0)})
+                     # 🔴 막대 차오름은 **판이 있을 때만** — 흉상 갈래엔 막대가 없다(ADR-0343 D5)
+                     "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0 and not _bust),
+                     "bg": _bg})
     # 🔴 **자막이 없는 장면 컷도 완성본에 실린다** (2026-09-05 · ADR-0331).
     #    위 루프는 «자막 줄»을 돈다. 그래서 무대사 오프닝(ADR-0314 §A-4)처럼 `vo` 가 빈
     #    컷은 줄이 0개라 **조각도 0개**가 되고, 프레임도 클립도 멀쩡한데 완성본에서만
@@ -289,11 +312,12 @@ print(1 if m.get('thumbBand') else 0)" "$DIR")
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BG <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
 print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
       1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
-      r.get('clipTail') or 0)")"
+      r.get('clipTail') or 0, r.get('bg') or '-')")"
+  [ "$BG" = "-" ] && BG=""
   OUT="$W/seg-$(printf %02d "$i").mp4"
   # 🔴 **프레임 수를 못박는다** (2026-08-28 · ADR-0129). `-t $SEC` 만으로는 길이가 안
   #    맞는다 — **클립이 24fps 인데 출력은 30fps** 라 소스에서 읽히는 프레임 수가
@@ -482,29 +506,41 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
     B1="$DIR/frames/f-bars-1.png"; B2="$DIR/frames/f-bars-2.png"; B3="$DIR/frames/f-bars-3.png"
     BARSOK=0
     [ "$BARSIN" = "1" ] && [ -f "$B1" ] && [ -f "$B2" ] && [ -f "$B3" ] && BARSOK=1
+    # 🔴 **판 없는 흉상 컷은 마지막 장면 그림을 밑에 깐다** (2026-09-07 · ADR-0343 D5).
+    #    `rows[].bg` 가 있으면 그 그림을 클립과 같은 규격(increase+crop)으로 세우고 그 위에
+    #    투명 프레임(흉상 + 자막)을 얹은 것이 기준층 [b] 다. 없으면 예전처럼 프레임 자체가
+    #    판이다. 입 모션·막대는 그 위에 그대로 얹힌다 — 입력 번호가 하나 밀리므로 `O` 로 센다.
+    #    🔴 그림이 빠지면 여기서 죽는다 — 검은 판 위에 선생님만 서는 건 «조용히 틀린» 산출물이다.
+    BGIN=(); O=0
+    BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[b];"
+    if [ -n "$BG" ]; then
+      [ -f "$BG" ] || { echo "❌ 조각 $i: 흉상 컷의 배경 그림이 없다: $BG" >&2; exit 1; }
+      BGIN=(-loop 1 -t "$SEC" -i "$BG"); O=1
+      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[bg];[bg][1:v]overlay=0:0:format=auto[b];"
+    fi
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       P=0.30
       if [ "$BARSOK" = "1" ]; then
         BIN="-loop 1 -t $SEC -i $B1 -loop 1 -t $SEC -i $B2 -loop 1 -t $SEC -i $B3"
-        BFC="[b][4:v]overlay=0:0:enable='lt(t,0.12)'[bb1];\
-[bb1][5:v]overlay=0:0:enable='between(t,0.12,0.24)'[bb2];\
-[bb2][6:v]overlay=0:0:enable='between(t,0.24,0.36)'[bs];"
+        BFC="[b][$((4 + O)):v]overlay=0:0:enable='lt(t,0.12)'[bb1];\
+[bb1][$((5 + O)):v]overlay=0:0:enable='between(t,0.12,0.24)'[bb2];\
+[bb2][$((6 + O)):v]overlay=0:0:enable='between(t,0.24,0.36)'[bs];"
         BSRC="bs"
       else
         BIN=""; BFC=""; BSRC="b"
       fi
       # shellcheck disable=SC2086
-      ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -loop 1 -t "$SEC" -i "$M1" \
+      ffmpeg -y ${BGIN[@]+"${BGIN[@]}"} -loop 1 -t "$SEC" -i "$FRAME" -loop 1 -t "$SEC" -i "$M1" \
              -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" $BIN -filter_complex \
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[b];\
+        "${BASEFC}\
 $BFC\
-[$BSRC][1:v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
-[m1][2:v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
-[m2][3:v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
+[$BSRC][$((1 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
+[m1][$((2 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
+[m2][$((3 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
         -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     else
-    ffmpeg -y -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[o]" \
+    ffmpeg -y ${BGIN[@]+"${BGIN[@]}"} -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
+      "${BASEFC}[b]null[o]" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     fi
   fi

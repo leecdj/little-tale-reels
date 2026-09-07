@@ -217,6 +217,43 @@ fi
 rm -rf "$_TW"
 
 
+echo "▶ 판 없는 흉상 컷은 직전 장면 그림을 깐다 (ADR-0343 D5)"
+# 🔴 흉상 컷의 프레임은 투명 오버레이라, 판을 세우던 옛 경로로 가면 **검은 판 위의 선생님**이
+#    된다 — 게이트도 ship-check 도 초록인 «조용히 틀린» 산출물이다. 그래서 픽셀로 잰다:
+#    완성본의 흉상 구간 한가운데가 배경 그림(빨강)이지 패드색(0x14161B)이 아니어야 한다.
+_px() { ffmpeg -v error -ss "$2" -i "$1" -frames:v 1 -f rawvideo -pix_fmt rgb24 - 2>/dev/null \
+        | python3 -c "import sys; b=sys.stdin.buffer.read(); w,h=1080,1920; i=((h//2)*w+w//2)*3; print(*b[i:i+3])"; }
+D="$(fix bust <<'JSON'
+{ "meta": { "title": "흉상컷" },
+  "cuts": [ { "n": 0, "kind": "scene", "img": "cut0.png", "sec": 1.0, "voSec": [1.0],
+              "vo": ["한 줄이에요"], "_mp3": [0.9], "_clip": 3.0 },
+            { "n": 1, "kind": "scene", "rcard": true, "sec": 1.0, "voSec": [1.0],
+              "vo": ["정리해요"], "_mp3": [0.9] } ] }
+JSON
+)"
+mkdir -p "$D/scenes"
+ffmpeg -y -hide_banner -loglevel error -f lavfi -i "color=c=red:s=108x192" -frames:v 1 "$D/scenes/cut0.png"
+O="$(run "$D")"
+t  "흉상 컷이 든 편이 합성된다" "$O" '조각 2개'
+P="$(_px "$D/reel.mp4" 1.5)"
+t  "흉상 구간 한가운데가 배경 그림(빨강)이다 — 패드색이 아니다" "$P" '^2[0-9][0-9] [0-9]{1,2} [0-9]{1,2}$'
+rm -f "$D/scenes/cut0.png"
+O="$(errs "$D")"
+t  "배경 그림이 없으면 죽는다 — 검은 판 위의 선생님을 안 낸다" "$O" '배경 그림이 없다'
+# 🔴 `meta.research` 가 있으면 옛 경로 그대로다 — 카드가 판이라 그림을 안 깐다(재고 불변).
+#    픽스처 프레임은 투명이라 판 위에 아무것도 없다 → 화면은 검정(0 0 0)이지 빨강이 아니다.
+D="$(fix rcstill <<'JSON'
+{ "meta": { "title": "연구컷", "research": { "q": "x" } },
+  "cuts": [ { "n": 0, "kind": "scene", "img": "cut0.png", "sec": 1.0, "voSec": [1.0],
+              "vo": ["한 줄이에요"], "_mp3": [0.9], "_clip": 3.0 },
+            { "n": 1, "kind": "scene", "rcard": true, "sec": 1.0, "voSec": [1.0],
+              "vo": ["정리해요"], "_mp3": [0.9] } ] }
+JSON
+)"
+O="$(run "$D")"
+P="$(_px "$D/reel.mp4" 1.5)"
+t  "연구 편의 카드 컷은 그림을 안 깐다 (검정)" "$P" '^0 0 0$'
+
 echo "▶ 무대사 컷도 완성본에 실린다 (ADR-0331)"
 # 🔴 실측으로 태어난 시험이다. 무대사 오프닝(ADR-0314 §A-4)은 `vo` 가 비어서 이 스크립트가
 #    «자막 줄»을 도는 동안 조각을 **하나도** 안 만들었다. 프레임도 클립도 멀쩡하고 픽셀

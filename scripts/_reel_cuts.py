@@ -39,3 +39,21 @@ def is_rc_cut(cut):
 def rc_cut_numbers(cuts):
     """`.rc` 로 그려지는 컷 번호(`n`) 집합. `n` 이 없는 컷은 셀 수 없으니 뺀다."""
     return {c["n"] for c in (cuts or []) if is_rc_cut(c) and c.get("n") is not None}
+
+
+def has_research(meta):
+    """이 편이 연구 «판»을 갖나 — 템플릿의 `R = m.research || null` 과 같은 조건이다."""
+    return bool((meta or {}).get("research"))
+
+
+def is_bust_episode(sb):
+    """🔴 이 편의 rcard 컷이 **판 없는 흉상 갈래**(`.frame.rc.bust`)로 그려지나 (2026-09-07 · ADR-0343 D5).
+
+    조건은 하나다: `meta.research` 가 없다. 되감기 포맷은 연구 보드를 안 쓰므로 정리 컷이
+    흉상 + 자막만으로 선다. 이 산식을 세 곳이 본다 — 템플릿(`BUST = !R`) · 합성
+    (`rows[].bg` 로 마지막 장면 그림을 깐다) · 검사기(check-render `bust_frames`). 각자 세면
+    또 갈린다(위 docstring 의 병 그대로). rcard 컷이 하나도 없으면 False 다.
+    """
+    cuts = (sb or {}).get("cuts") or []
+    return (not has_research((sb or {}).get("meta"))) and any(c.get("rcard") for c in cuts)
+

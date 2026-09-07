@@ -177,6 +177,14 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      meta.teacher:"3d" 옵트인. 같은 날 두 결정이 부딪혀 나중 지시가 기본이 된다. */
   const TCHR = String(m.teacher || "") === "3d" ? "3d" : "";
   const rcard = (i) => buildResearchCard(R, esc, i === _rc1, undefined, BARSF, TCHR);   /* 원본 = brand/reel-frame.js · step 철회는 위 주석 */
+  /* 🔴 **판 없는 흉상 갈래** (2026-09-07 · ADR-0343 D5). `meta.research` 가 없는 편의 rcard 컷은
+     연구 보드 없이 흉상 + 자막만 선다(되감기 포맷 · 사용자 「보드는 재미없다」). 전에는
+     buildResearchCard 가 "" 을 돌려줘 정리 컷이 **자막만 뜬 채** 나갔다 — 첫 실물에서 잡혔다.
+     프레임 클래스 `bust` 가 CSS(`.frame.rc.bust`)를 가르고, 합성(`compose-reel-v2.sh`)은 같은
+     조건(`rcard && !meta.research`)으로 마지막 장면 그림을 밑에 깐다. 파생은 `scripts/_reel_cuts.py`
+     `is_bust_episode()` 와 같아야 한다 — 검사기(check-render)도 그걸 본다. */
+  const BUST = !R;
+  const bust = (i) => buildBustCard(i === _rc1, TCHR);   /* 원본 = brand/reel-frame.js */
   /* 🔴 티저는 **첫 연구 컷 앞의 모든 컷**에 붙는다 (2026-08-24 · ADR-0048 §3).
      `_rc1 < 0`(연구 컷이 없는 옛 편)이면 아무 데도 안 붙는다 — 재고가 안 깨진다. */
   /* 🔴 **연구 티저 폐기** (2026-08-25 · ADR-0052). ADR-0048 §3 이 채택했던 «첫 프레임
@@ -263,7 +271,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       frames.push(c.rpeek
         ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
-        ? `<div class="frame s rc">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
+        ? `<div class="frame s rc${BUST ? " bust" : ""}">${ttl}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`);
     });
@@ -543,7 +551,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
 
   if (MOUTH) {
     document.getElementById("stage").innerHTML =
-      `<div class="frame s rc mouthonly">` +
+      `<div class="frame s rc mouthonly${BUST ? " bust" : ""}">` +   /* 🔴 흉상 갈래는 조각도 같은 클래스 — 자리가 같은 CSS 에서 나온다 (ADR-0343 D5) */
       `<img class="tchr${TCHR === "3d" ? " t3d" : ""}" src="../assets/character/${TCHR === "3d" ? "3d/" : ""}teacher-bust-${MOUTH}.png" alt=""></div>`;
     return;
   }
