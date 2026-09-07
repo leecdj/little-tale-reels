@@ -43,3 +43,13 @@
 ```
 git mv output/held/2026-09-16-안된다고했어 output/drafts/2026-09-16-안된다고했어
 ```
+
+## 작가 재작 v2 (2026-09-07 · 사용자 「작가한테 다시 맡기자 … 병렬로 대사 처리」)
+
+- `reel-writer` 가 대사를 전부 다시 썼다 — 골격(11컷 · 화자 parent · 무대 둘 · cam·light · 훅 M)은 그대로, `vo`·`sec` 과 컷1·5·6 의 `motion`·`face` 만 바뀌었다.
+  옛 판은 `_storyboard.v1-rejected.json` 이다. 바꾼 이유 다섯은 `manuscript.md` 머리에 있다(«~대요» 0줄 · «자리» 비유 폐기 · 약속 문형 둘 제거 · 정리 ①이 컷0 을 안 되받음 · 낙차를 대사에).
+- 🔴 **심판·선생님 말투·촬영 목록은 v1 것이다** — `referee.md` · `follow-reason.md` · `teacher-voice.md` · `shotlist.md` · `copydesk-spec.json` 은 v2 를 아직 안 봤다. 보류가 풀리면
+  `teacher-voice` → `reel-referee` + `follow-reason-referee` → `cinematographer`(cam 은 살아 있으니 확인만) → `script-supervisor` 순으로 다시 돌리고 승인 페이지를 새로 낸다.
+- 흉상 카드 «판 없는 갈래»(ADR-0343 D5)는 2026-09-07 에 섰다 — 이 편의 컷8~10 도 같은 갈래로 그려진다.
+- 🔴 보류는 그대로다. 09-16 슬롯은 다른 편이 먼저다(사용자 2026-09-07).
+
