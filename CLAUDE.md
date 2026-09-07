@@ -57,7 +57,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 **트리거:** 카드뉴스 제작 요청 시 `make-cardnews`, **릴스/영상 제작 요청 시 `make-reel`**.
 🔴 **릴스의 기본 축은 «속마음 번역»(F1·F3)이다** — 2026-09-06 에 하루 동안 시트콤으로 갔다가 **되돌렸다**([ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) 가 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음). 근거는 성과 원장이다 — 상위 4편이 전부 속마음 축이고, **SC 한 편은 도달 N · 팔로우 N** 이었다. 사용자 판정: 「팔로우하고 싶은 욕구가 안 생긴다. 그래서 뭐 싶어. 아무런 유용함이 없어」.
 🔴 **웃음은 팔로우 이유가 아니다** — 부모가 «내 아이를 더 잘 읽게 되는» 자리가 팔로우를 만든다.
-🆕 **가족 시트콤 「밀리는 못말려」는 `make-sitcom` 이고 이제 «곁가지»다** — 「시트콤·다음 화·밀리는 못말려」를 **사용자가 명시할 때만** 간다. 「릴스 만들어줘」는 `make-reel` 이다. 세계관은 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 가 권위이고 **지우지 않는다** — 되살리는 조건은 ADR-0342 **D4** 에 미리 적혀 있다.
+🔴 **가족 시트콤 「밀리는 못말려」는 보관됐다** (2026-09-07 · ADR-0348 · 실측 도달 N · 팔로우 N). 스킬·직원은 `.claude/_archive/skills/make-sitcom` · `.claude/_archive/agents/{sitcom-showrunner,sitcom-writer,gag-doctor,bible-keeper}` 에 있고, 세계관 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 는 **지우지 않는다** — 되살리는 조건은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) **D4** 다. 「릴스 만들어줘」는 `make-reel` 이다.
 **벤치마크 URL 이 오면** `docs/QUEUE.md` 의 칸에 먼저 적고 `scripts/fetch-ref.sh` 로 받는다 —
 칸이 곧 만들 포맷이다(캐러셀 URL 을 릴스 칸에 넣으면 릴스를 만든다).
 카드뉴스와 릴스는 **별도 주제·별도 스크립트**다(같은 내용의 영상판이 아니다). 트렌드 수집/분석 요청 시 `make-cardnews` 스킬을 사용하라. 트렌드 수집만 필요하면 `collect-trends`. 단순 질문은 직접 응답.
@@ -304,7 +304,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | **개발 교훈·하네스 패턴** (프로젝트 무관) | `~/dev/second-brain-knowledge/canon/ai-native-dev/` — frontmatter `description`으로 먼저 걸러라 | 도구·환경 문제를 만났을 때 |
 | **의사결정 자문** (포지셔닝·오퍼·타겟) | `~/dev/second-brain-knowledge/advisors/_panel.md` — 반드시 `opposes` 쌍을 같이 소환 | 방향이 갈릴 때 |
 | **브랜드 정의 · 계정 간판** (본질·축·화자·메시지 3층·이름칸·소개글·핀) | `docs/POSITIONING.md` — 「우리 계정이 뭘 파는 계정인가」의 **유일한 권위**. 문안 실물은 `brand/profile.json`, 기계는 `scripts/check-profile.py` | **간판·소개·외부 소개 문구를 쓸 때** · 새 채널을 열 때 |
-| **시리즈 세계관** (「밀리는 못말려」 캐스트·엔진·러닝 개그·금지선) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**. 형식은 `REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) · 🔴 **축 되돌림은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md)** | **시트콤 편을 명시적으로 시킬 때만** (기본 축이 아니다) |
+| **시리즈 세계관** (「밀리는 못말려」 · 🔴 트랙 보관 중 · ADR-0348) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**(지우지 않는다). 형식은 `docs/_archive/REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) · 🔴 **축 되돌림은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md)** | **시트콤 편을 명시적으로 시킬 때만** (기본 축이 아니다) |
 | 🆕 **웹 오피스 · 회의 루틴** (CEO 없이 도는 회사 · 캐릭터 명부 · 결정 요청) | `docs/OFFICE.md` 설계 · `office/README.md` 데이터 계약 · `office/staff.json` 명부 · 스킬 `office-meeting`. 결정은 [ADR-0347](docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) | **회의를 열거나 · 웹앱을 만들거나 · 결정 요청을 처리할 때** |
 | 🆕 **회사 설계서** (부서 7 · 운영 리듬(시계) · 회의실 · 순서 A~E) | `docs/COMPANY.md` — 회사 «전체»의 유일한 설계서. 빈자리는 `performance-planner`·`follow-reason-referee`·`performance-analyst`. 결정은 [ADR-0346](docs/decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md) | **회사 구조·루틴·회의실을 만들거나 바꿀 때** |
 | 🆕 **제작국 부서 지도 · 연출 문법** (대사=입 · 속마음=얼굴로 다가감 · 회상 표지) | `docs/PRODUCTION.md` — 부서·직원·Phase 의 **유일한 지도**. 카메라 어휘는 `docs/CINEMATOGRAPHY.md`. 직원은 `cinematographer`·`script-supervisor`, 기계는 `K84`·`K85`. 결정은 [ADR-0345](docs/decisions/0345-a-directing-department-inner-voice-approaches-the-face.md) | **컷을 어떻게 찍을지 정하거나 굽기 직전** |
@@ -313,7 +313,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
 | **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다 | **캡션이나 첫 댓글을 쓸 때마다** |
 | **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) | **스레드 글·사진을 만들 때마다** |
-| **영문 어투 규격** (절대룰 1 이 영어엔 걸 데가 없다) | `docs/EN-VOICE.md` — 영문 계정의 **유일한 어투 권위**. 기계는 `scripts/_locale_en.py` | **영문 대본·캡션을 쓸 때마다** |
+| ~~영문 어투 규격~~ **보관** (2026-09-07 · ADR-0348 · 산출 0편) | `docs/_archive/EN-VOICE.md` · 직원·스크립트는 `.claude/_archive/agents/en-*` · `scripts/_archive/*-en*`. 되살리면 하네스 계약 셋(source.json · brief.skeleton.json · brief.en.md)도 되살린다 | 영문 트랙을 다시 열 때 |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
 | **성공 기준 · 규칙 판정 일정** | `docs/SCORECARD.md` | **이식 규칙을 채택·승격·기각하려 할 때** — 합격선·표본·만료의 **유일한 권위**. `python3 scripts/score-rules.py`가 기계로 본다 |
 | **재론 금지 · 제작 함정 · 안 먹힌 패턴** | `docs/LESSONS.md` | **새 아이디어를 제안하기 전에** — `EXTERNAL-FACTS.md`와 함께 읽는다 |

@@ -141,12 +141,6 @@ CONTRACTS = [
                "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
     },
     {
-        "art": "source.json", "writers": ["derive-en.sh"],
-        "readers": ["publish-buffer.sh"],
-        "why": "영문판이 어느 한국어 편에서 나왔나. 쓰는 쪽이 사라지면 영문 편의 출처를 "
-               "잃고, 원본이 바뀌었는지도 못 본다.",
-    },
-    {
         # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
         #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
         #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
@@ -183,20 +177,6 @@ CONTRACTS = [
         "why": "모션판(top5 트랙) 프레임 계획 — 몇 장을 몇 초씩 보여줄지. 같은 스크립트가 "
                "①에서 쓰고 ②(작업본)를 거쳐 곧바로 다시 읽는다(자기완결형 계약). "
                "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
-    },
-    {
-        "art": "brief.skeleton.json",
-        "writers": ["en-brief.py"],
-        "readers": ["en-brief"],
-        "why": "영문 작가에게 주는 «슬롯 예산». 여기가 클립 5초 상한을 들고 있어서, "
-               "빠지면 작가가 5초 넘는 줄을 쓰고 합성에서야 드러난다.",
-    },
-    {
-        "art": "brief.en.md",
-        "writers": ["en-brief"],
-        "readers": ["en-writer"],
-        "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
-               "보게 되고, 보면 직역이 된다 (설계 §4).",
     },
     {
         "art": "caption-question.json",
