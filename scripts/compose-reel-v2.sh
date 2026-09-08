@@ -111,9 +111,18 @@ for c in sb["cuts"]:
         if not _prev_img:
             sys.exit(f"❌ 컷{n} 은 판 없는 흉상 컷인데 앞에 그림이 있는 장면 컷이 없다 — "
                      f"흉상 컷은 직전 장면 그림 위에 선다 (ADR-0343 D5)")
-        _bg = str(d_ / "scenes" / _prev_img)
+        # 🔴 **흉상 컷이 여럿이면 «직전 그림»은 셋 다 같은 그림이 된다** (2026-09-08 실측).
+        #    흉상 구간(컷8~10) 사이에는 장면 컷이 없으므로 `_prev_img` 가 안 바뀐다 — 그래서
+        #    편 끝 6.5초가 **한 장짜리 정지 화면**으로 나갔고, 사용자가 「같은 영상이 반복
+        #    재생된다」로 잡았다(실측: 최종본에서 컷8↔9↔10 화면 유사도 0.95 · 편의 25%).
+        #    👉 `cuts[].bustBg` 로 컷마다 깔 그림을 고른다. 선생님 줄이 가리키는 **그 순간**을
+        #    깔면 화면이 2초마다 바뀌고 말과 그림이 같은 것을 말한다. 그림 생성 0장 · 0크레딧.
+        #    안 적으면 옛 동작(직전 장면 그림) 그대로다.
+        _bb = str(c.get("bustBg") or "").strip()
+        _bg = str(d_ / "scenes" / (_bb or _prev_img))
         if not pathlib.Path(_bg).exists():
-            sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}")
+            sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}"
+                     + (" (cuts[].bustBg 가 가리키는 파일)" if _bb else ""))
     elif c.get("img"):
         _prev_img = str(c["img"])
     # 🔴 **줄 자리는 대본이 정한다** (2026-08-28 · ADR-0132). `voSec` 은 fit-to-voice 가
