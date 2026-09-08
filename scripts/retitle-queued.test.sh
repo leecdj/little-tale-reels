@@ -196,7 +196,8 @@ if python3 - <<'PY2'
 import pathlib, re, sys
 pat = re.compile(r'\$(?!\{|\()[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])')
 bad = []
-for name in ("sync-buffer.sh", "swap-head-cover.sh", "render-reel-frames.sh"):
+for name in ("sync-buffer.sh", "swap-head-cover.sh", "render-reel-frames.sh",
+             "archive-reel.sh"):   # sync-buffer 가 교체 뒤에 부른다 — 여기가 세 번째 자리였다
     p = pathlib.Path("scripts") / name
     for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
         if line.lstrip().startswith("#"):
