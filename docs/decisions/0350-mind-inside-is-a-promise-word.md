@@ -1,5 +1,5 @@
 ---
-adr: 0334
+adr: 0350
 status: accepted
 date: 2026-09-06
 topic: reel
@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 ---
 
-# ADR-0334: «머릿속»은 약속어다 — 문서가 인정한 문형을 기계가 거부하고 있었다
+# ADR-0350: «머릿속»은 약속어다 — 문서가 인정한 문형을 기계가 거부하고 있었다
 
 ## Context
 
