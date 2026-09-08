@@ -13,7 +13,6 @@
     "cast": "3d",
     "speaker": "parent",
     "voiced": true,
-    "lineClip": "tail",
     "concept": "소리친 5분으로 나에게 점수를 매기던 밤",
     "insight": "아이는 오늘 하루로 엄마를 안 봐요",
     "landing": "resolved",
