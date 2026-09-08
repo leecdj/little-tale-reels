@@ -19,8 +19,22 @@ def main():
     D = sys.argv[1].rstrip("/")
     w = 240
     tiles = []
-    for ref in ("milli-cut.png", "hodu-cut.png", "mom-cut.png"):
-        p = os.path.join("brand/assets/character", ref)
+    # 🔴 **시트는 편의 화풍을 따라간다** (2026-09-08). 전에는 2D 오려낸 시트를 하드코딩해서,
+    #    `meta.cast: "3d"` 편에도 **2D 그림을 기준으로** 나란히 놓았다 — 화풍이 다른 두 그림을
+    #    대조하니 «선 굵기가 같은가»가 성립하지 않고, 하필 3D 로 가는 이유가 «캐릭터 일관성»이라
+    #    (사용자 지시 2026-09-08) 검사가 제일 필요한 자리에서 제일 약했다.
+    _cast = ""
+    try:
+        import json
+        _cast = str((json.load(open(os.path.join(D, "storyboard.json"), encoding="utf-8"))
+                     .get("meta") or {}).get("cast") or "").strip()
+    except Exception:
+        pass
+    _base = "brand/assets/character"
+    _refs = (["3d/milli.png", "3d/hodu.png", "3d/mom.png"] if _cast == "3d"
+             else ["milli-cut.png", "hodu-cut.png", "mom-cut.png"])
+    for ref in _refs:
+        p = os.path.join(_base, ref)
         if os.path.exists(p):
             tiles.append(("SHEET", Image.open(p).convert("RGB")))
     for p in sorted(glob.glob(os.path.join(D, "scenes", "cut[0-9].png"))):
