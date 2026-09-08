@@ -187,7 +187,13 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   if [ "$media_same" -eq 0 ]; then
     local changed=0 i=1
     while IFS= read -r u; do
-      printf '%s\n' "$cur_urls" | grep -qxF "$u" || { changed=$((changed+1)); echo "   미디어 $i번 교체"; }
+      # 🔴 `${i}` 의 중괄호는 장식이 아니다 — bash 3.2 는 `$i번` 에서 «번»의 첫 바이트(0xEB)를
+      #    변수 이름에 삼켜 `set -u` 아래 「i<0xEB>: unbound variable」로 죽는다. 그런데
+      #    **로케일을 타서** 손으로 돌릴 땐 안 난다: LC_CTYPE=C 면 0xEB 가 alnum 이 아니라
+      #    멀쩡히 지나가고, **파이썬이 부를 때만** 터진다(PEP 538 이 자식에게 LC_CTYPE=UTF-8 을
+      #    물려준다). 2026-09-08 실측 — `retitle-queued.py` 에서 예약 4편이 여기서 떨어졌는데
+      #    같은 명령을 셸에서 치면 통과했다. `ship-check.sh:938` 이 이미 겪고 적어 둔 함정이다.
+      printf '%s\n' "$cur_urls" | grep -qxF "$u" || { changed=$((changed+1)); echo "   미디어 ${i}번 교체"; }
       i=$((i+1))
     done <<< "$new_urls"
     echo "   미디어 ${n_new}개 중 ${changed}개가 새 파일입니다"

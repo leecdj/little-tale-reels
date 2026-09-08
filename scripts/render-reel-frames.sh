@@ -253,7 +253,7 @@ WANT="$(python3 -c "
 import json;print((json.load(open('$SRC',encoding='utf-8')).get('meta') or {}).get('title') or '')")"
 [ "$SERVED" = "$WANT" ] || {
   echo "❌ 서버가 다른 대본을 내주고 있다 — 남의 편이 구워질 뻔했다"
-  echo "   굽으려는 것: «$WANT»"; echo "   서버가 준 것: «$SERVED»"
+  echo "   굽으려는 것: «${WANT}»"; echo "   서버가 준 것: «${SERVED}»"
   echo "   → 포트($PORT)를 다른 렌더와 공유하고 있다. LT_RENDER_PORT 로 갈라 주세요"; exit 1; }
 
 # 🔴 **지문 비교 — 바뀐 프레임만 굽는다** (2026-08-23 사용자 지적: 「조그만 거 수정하는데도

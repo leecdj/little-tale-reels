@@ -26,6 +26,12 @@ tno(){ # tno <이름> <받은 것> <없어야 하는 조각>
 eval "$(sed -n '/^fix_tail_line()/,/^}/p' scripts/sync-buffer.sh)"
 
 WANT="$(python3 -c 'import sys; sys.path.insert(0,"scripts"); import _locale_ko as k; print(k.WHAT_WE_DO)')"
+# 🔴 편 슬러그의 **날짜가 기대값을 정한다** — `fix_tail_line` 은 `WHAT_WE_DO_HISTORY` 에서
+#    «편 날짜로» 고르지, 늘 오늘 값을 쓰지 않는다(sync-buffer.sh 머리말 · ADR-0206).
+#    초판은 슬러그를 `2026-09-02-편` 으로 주면서 기대값은 `WHAT_WE_DO`(오늘 값 = 2026-09-04
+#    이후 문구)를 썼다 — 그래서 **코드가 규격대로 도는데 시험이 빨갛게** 떴다(2026-09-08 실측:
+#    origin/main 에서도 2갈래 실패). 아래 슬러그는 오늘 값이 옳은 답이 되는 날짜여야 한다.
+EPD="2026-09-08-편"
 OLD="해외 아동발달 연구를 기반으로, 아이 말을 부모 말로 통역해요."
 
 CAP="$(printf '%s\n' \
@@ -34,7 +40,7 @@ CAP="$(printf '%s\n' \
   "동화를 읽는 아이에서," "동화를 만드는 아이로." "" "#육아 #아이마음")"
 
 echo "▶ fix_tail_line — 고정 꼬리의 «하는 일» 한 줄만 간다"
-GOT="$(fix_tail_line "2026-09-02-편" "$CAP")"
+GOT="$(fix_tail_line "$EPD" "$CAP")"
 # 🔴 이 단언이 초판을 잡는다 — 빈 문자열이면 큐의 캡션이 통째로 지워진다.
 if [ -n "$GOT" ]; then ok "빈 문자열을 안 돌려준다 (캡션 0자 회귀)"; else ng "빈 문자열을 안 돌려준다" "$GOT"; fi
 t   "새 문구로 갈았다"        "$GOT" "$WANT"
@@ -47,19 +53,19 @@ N1="$(printf '%s\n' "$CAP" | wc -l | tr -d ' ')"; N2="$(printf '%s\n' "$GOT" | w
 if [ "$N1" = "$N2" ]; then ok "줄 수가 그대로 ($N1)"; else ng "줄 수가 그대로" "$N1 → $N2"; fi
 
 echo "▶ 이미 새 문구면 그대로 돌려준다 (두 번 돌려도 같다)"
-GOT2="$(fix_tail_line "2026-09-02-편" "$GOT")"
+GOT2="$(fix_tail_line "$EPD" "$GOT")"
 if [ "$GOT2" = "$GOT" ]; then ok "멱등이다"; else ng "멱등이다" "$GOT2"; fi
 
 echo "▶ 구분선 위(훅부)는 안 만진다"
 # 🔴 훅부에 같은 낱말이 있어도 건드리면 안 된다 — 고치는 건 «편마다 안 바뀌는 꼬리»뿐이다.
 HOOK_CAP="$(printf '%s\n' "$OLD" "" "—" "리틀테일 (@littletale_official)" "$OLD")"
-GOT3="$(fix_tail_line "2026-09-02-편" "$HOOK_CAP")"
+GOT3="$(fix_tail_line "$EPD" "$HOOK_CAP")"
 if [ "$(printf '%s\n' "$GOT3" | head -1)" = "$OLD" ]; then ok "훅부의 같은 줄은 안 바꾼다"; else ng "훅부의 같은 줄은 안 바꾼다" "$GOT3"; fi
 t "꼬리 쪽은 바꿨다" "$GOT3" "$WANT"
 
 echo "▶ 구분선이 없으면 아무것도 안 바꾼다"
 NOSEP="$(printf '%s\n' "질문 한 줄?" "$OLD")"
-GOT4="$(fix_tail_line "2026-09-02-편" "$NOSEP")"
+GOT4="$(fix_tail_line "$EPD" "$NOSEP")"
 if [ "$GOT4" = "$NOSEP" ]; then ok "서명 블록이 없으면 손대지 않는다"; else ng "서명 블록이 없으면 손대지 않는다" "$GOT4"; fi
 
 echo
