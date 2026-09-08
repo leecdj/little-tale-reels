@@ -19,7 +19,7 @@ def main():
     D = sys.argv[1].rstrip("/")
     w = 240
     tiles = []
-    for ref in ("milli-cut.png", "tori-cut.png", "mom-cut.png"):
+    for ref in ("milli-cut.png", "hodu-cut.png", "mom-cut.png"):
         p = os.path.join("brand/assets/character", ref)
         if os.path.exists(p):
             tiles.append(("SHEET", Image.open(p).convert("RGB")))

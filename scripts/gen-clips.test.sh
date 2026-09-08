@@ -49,13 +49,29 @@ t  "길이 대조 허용치가 0.2초다"                  "$SRC" '> 0\.2'
 #    `MissingVoiceError` 로 하드 실패한다 — «측정」이라 부르려면 진짜 mp3 가 있어야
 #    한다. 그래서 여기 voSec 값(GAP=0.12 를 뺀 길이)에 맞춘 무음 더미 mp3 를
 #    깔아 **진짜로 측정**되게 한다(값 자체는 그대로 — 사다리 계산 기대값이 안 바뀐다).
+# 🔴 더미의 길이는 «적지» 않고 **잰다** (2026-09-07 실측). 옛 판은 `-t 2.28` 이 ffprobe 에서
+#    2.40 으로 읽힌다고 믿었는데 그건 맥의 한 ffmpeg 판에서만 참이었다 — ffmpeg 6.1 은 2.57,
+#    최신 정적판은 2.47 로 읽고(mp3 인코더 패딩이 판마다 다르다), 대조 허용치는 0.05 라
+#    이 시험이 다른 환경에서 전부 빨갰다(원격 세션 · 새 맥). 그래서 목표 길이(voSec − GAP,
+#    ffprobe 가 읽을 값)에 실측이 0.02 안에 들 때까지 -t 를 찾는다. 44.1kHz 로 굽는 이유: 8kHz 는 프레임이 0.072초라
+#    어떤 -t 로도 목표에 0.02 안에 못 든다(실측 2.376 · 2.448 · 2.520 …).
+mkvoice() {  # mkvoice <목표초=voSec−GAP> <파일> — 실측(ffprobe)이 목표 ±0.02 인 무음 mp3 를 만든다
+  local want="$1" out="$2" t m lo hi
+  lo="$(python3 -c "print('%.2f' % ($want - 0.20))")"; hi="$(python3 -c "print('%.2f' % ($want + 0.05))")"
+  for t in $(seq -f '%.2f' "$lo" 0.01 "$hi"); do
+    ffmpeg -v error -y -f lavfi -i anullsrc=r=44100:cl=mono -t "$t" -q:a 9 "$out"
+    m="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out")"
+    if python3 -c "import sys; sys.exit(0 if abs(float('${m:-0}') - $want) <= 0.02 else 1)"; then return 0; fi
+  done
+  echo "  ✗ 더미 음성 보정 실패 — $out 목표 ${want}s 에 못 맞췄다 (마지막 실측 ${m:-?})"; FAIL=1; return 1
+}
 D1="$TMP/ep1"   # 1컷 · 필요 2.4초 → 사다리로 3초
 mkdir -p "$D1/clips" "$D1/scenes" "$D1/voice"
 cat > "$D1/storyboard.json" <<'JSON'
 { "meta": { "voiced": true, "speaker": "child" },
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
 JSON
-ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D1/voice/v-0-0.mp3"
+mkvoice 2.28 "$D1/voice/v-0-0.mp3"
 
 D2="$TMP/ep2"   # 2컷 · 서로 다른 초 (3 · 6) — 컷마다 다른 값이 넘어가는지 보려고
 mkdir -p "$D2/clips" "$D2/scenes" "$D2/voice"
@@ -64,9 +80,9 @@ cat > "$D2/storyboard.json" <<'JSON'
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] },
             { "n": 1, "kind": "scene", "sec": 5.6, "voSec": [3.0, 2.6], "vo": ["한 줄", "두 줄"] } ] }
 JSON
-ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D2/voice/v-0-0.mp3"
-ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.88 -q:a 9 "$D2/voice/v-1-0.mp3"
-ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.48 -q:a 9 "$D2/voice/v-1-1.mp3"
+mkvoice 2.28 "$D2/voice/v-0-0.mp3"
+mkvoice 2.88 "$D2/voice/v-1-0.mp3"
+mkvoice 2.48 "$D2/voice/v-1-1.mp3"
 
 echo
 echo "── 픽스처: plan-clips.py 기대값 (브리프 Step 4 재확인)"
@@ -193,7 +209,7 @@ cat > "$D4/storyboard.json" <<'JSON'
 { "meta": { "voiced": true, "speaker": "child" },
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
 JSON
-ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 2.28 -q:a 9 "$D4/voice/v-0-0.mp3"
+mkvoice 2.28 "$D4/voice/v-0-0.mp3"   # 🔴 8kHz -t 2.28 그대로 두면 ffmpeg 판마다 실측이 갈린다 — 위 mkvoice 주석
 touch "$D4/scenes/cut0-a.png" "$D4/scenes/cut0.png"
 python3 scripts/plan-clips.py "$D4" --json >/dev/null
 mkdir -p "$TMP/http"

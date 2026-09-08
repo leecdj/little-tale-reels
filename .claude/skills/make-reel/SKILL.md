@@ -10,6 +10,25 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 출발한다([ADR-0004](../../../docs/decisions/0004-reel-separate-topic-from-cardnews.md)).
 (카드뉴스는 `make-cardnews`)
 
+## 🔴 최우선 규칙 — 나레이터는 입을 안 움직인다 (2026-09-06 · [ADR-0335](../../../docs/decisions/0335-the-narrator-never-moves-their-mouth.md))
+
+사용자가 **「항상 지켜야 하는 최우선 규칙」**으로 못 박았다. 대본을 쓰기 전에 이것부터 본다:
+
+1. **화자가 나레이션하는 형식의 숏드라마다** — 인용부호 없는 줄은 전부 `meta.speaker` 의 속마음이다.
+2. **화자가 아닌 타인**은 인용으로 **한 번 또는 두 번**만 말한다 — 그 줄에 `cuts[].voWho` 를 적는다.
+3. 🔴 **나레이터는 화면에서 표정으로만 연기한다(입모양 없이).** 그래서 **나레이터는 인용 줄을 들지 않는다.**
+
+> 「엄마가 나레이션이면 엄마는 입모양 안 움직이고 속으로 하는 생각처럼 … 밀리가 말을 한다면
+> quote 로 말을 하는 거지, 영상에서도 입모양 매칭하고」
+
+🔴 **여기가 조용히 틀리던 자리다** — 파생(ADR-0320·0325)은 «줄이 전부 인용이면 실제 대사»로
+읽어서, 나레이터 자신의 인용 줄이 **나레이터 입을 움직인다.** 2026-09-06 에 세 편이 전부
+그렇게 통과했다. 이제 `S95` 가 막는다(소급 없음 · F4 제외).
+
+**고치는 길은 둘뿐이다:** 인용을 타인에게 넘기거나(`voWho: ["parent"]`), 서술로 바꾸거나
+(「"엄마, 나 혼자 놀았어"」 → 「엄마한테는 그냥 / 혼자 놀았다고 했어」).
+🔴 **아이가 소리 내어 말해야 하는 편**이면 화자를 **부모로** 둔다 — 성과 원장 1위 편이 그 구조다.
+
 ## 🔴 연구 컷 대사는 «해설 톤»이다 — 밀리 자막과 문법이 다르다 (2026-09-02 · ADR-0180)
 
 연구 선생님은 **아이가 아니다.** `rcard` 컷 자막은 이렇게 쓴다:
@@ -677,10 +696,23 @@ Gemini 가 제목(앞줄/뒷줄)·훅 자막·대사 후보 N세트를 내고 �
 - 🔴 `meta.format`(F1 거울 재현 / F2 아이의 논리)을 **직전 편과 다르게** 고른다
 - CTA 변형은 `REEL-CTA-VARIANTS.md`에서 **직전 편 다음 순번**
 
+## Phase 2-4-b: 🆕 되감기 포맷 — 선생님 줄 다듬기 (teacher-voice) · 2026-09-06 · ADR-0343
+
+되감기 포맷(관찰 → 이름표 → 되감기 → **정리** → 근거 → 오늘)으로 쓴 편이면, 심판 **앞에** 한 번:
+
+```
+Agent(subagent_type="teacher-voice")  →  output/drafts/{slug}/teacher-voice.md + storyboard.json 의 선생님 줄만 갱신
+```
+- 권위는 [`docs/TEACHER-VOICE.md`](../../../docs/TEACHER-VOICE.md) — 정리형 ①인정 ②이름표 떼기 ③새 이름 · 어휘 높이 · 금지선 넷
+- 밀리 줄은 안 건드린다. 근거 수치는 원장 값만
+- 🔴 다 쓴 뒤 `humanizer` 한 번. **없는 환경이면 건너뛰고 보고에 적는다** — 조용히 통과 금지
+- 🔴 실존 인물의 이름·프로그램·시그니처 문구 금지 — 눈높이만 이식한다(절대룰 4)
+
 ## Phase 2-5: 대본 심판 (reel-referee) — 게이트 ① 직전, 비용 0원
 
 ```
 Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
+Agent(subagent_type="follow-reason-referee")  →  output/drafts/{slug}/follow.md   # 🆕 «오늘 저녁 달라지는 것» 한 줄 (ADR-0346 · F1 실패는 단독 재작)
 ```
 
 - 🔴 **자막을 이어 읽는 층은 여기뿐이다.** 기계(check-storyboard)는 형식을, 승인자는
@@ -934,6 +966,27 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.$$.json /tmp/{slug}-
 
 F1 마스터에서 대본을 **그림 생성 뒤에 두 번** 바꿨다(자막 축약 · 열린 착지 전환).
 장면 설명이 안 바뀌어 그림을 안 버린 건 **운이었다.**
+
+## Phase 3-7: 🆕 연출 — 촬영 감독 (cinematographer) · 2026-09-06 · ADR-0345
+
+스토리보드 승인(①-B) 뒤 · 그림 전. **컷마다 어떻게 찍나**를 필드로 적는다.
+```
+Agent(subagent_type="cinematographer")  →  shotlist.md + storyboard.json 의 cam·light·flashback 만 갱신
+```
+- 연출 문법 셋([`docs/PRODUCTION.md`](../../../docs/PRODUCTION.md) §2): **대사** = 입 움직임 · 카메라 선다 /
+  **속마음** = 입 닫힘 · 🔴 **얼굴로 다가간다**(`dolly-in` 기본 파생) / **회상** = `flashback: true`
+- 어휘·한 컷 한 움직임·빛은 수식만 — [`docs/CINEMATOGRAPHY.md`](../../../docs/CINEMATOGRAPHY.md)
+- 🔴 대사·자막·`shot` 은 안 건드린다. 크기 제안은 shotlist 에만
+
+## Phase 3-8: 🆕 스크립터 — 대사 체크 · 연속성 (script-supervisor) — 굽기 전 마지막 눈
+
+```
+Agent(subagent_type="script-supervisor")  →  continuity.md
+```
+- 기계 셋을 먼저: `check-clip-prompts.py`(K1~K85) · `check-scene-sync.py` · `check-cast.py`
+- 그 위에서 C1 입의 주인 · C2 속마음의 입과 카메라 · C3 화면의 사람 · C4 180도 · C5 소품 · C6 회상 · C7 시간·무대
+- 🔴 「막힘」이면 **Phase 4 로 안 간다.** 누가 고치나(작가/촬영 감독/디자이너)가 적혀 나온다
+- 리라이트 금지 · 인용 없는 실패 무효 · 「아마 괜찮을 것」 금지
 
 ## Phase 4: 장면 생성 (reel-designer)
 
@@ -1253,31 +1306,6 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
 - **에러**: `meta.format` 을 빠뜨리거나 오값(`F9`)으로 `make-storyboard.sh` 실행 → `S11` 로 **렌더 전 차단**
   (직전 편과 «같은» 형식은 이제 에러가 아니다 — ADR-0077)
 
-## 🔴 카드뉴스를 릴스로 옮길 때 (2026-08-26 신설 · ADR-0074 §4)
+## ~~카드뉴스를 릴스로 옮길 때~~ — 보관 (2026-09-07 · ADR-0348)
 
-카드뉴스 PNG 를 그대로 넘어가는 릴스로 굽는다 — **새 대본을 쓰지 않는다.**
-
-    ./scripts/rerender-cardnews.sh output/approved/<슬러그> --no-apply --ratio=9x16   # ① 9:16 판
-    python3 scripts/gen-bgm.py     output/approved/<슬러그>/bgm.mp3 --from output/approved/<슬러그>
-    ./scripts/cardnews-to-reel.sh  output/approved/<슬러그>                            # ② 굽기(진행 바 포함)
-    python3 scripts/check-cardnews-reel.py output/approved/<슬러그>                     # ③ 게이트 — 반드시
-    ./scripts/publish-buffer.sh    output/approved/<슬러그> --at <카드뉴스와 같은 dueAt>
-
-- 🔴 **판은 9:16(1080×1920)이다** (2026-08-26 · [ADR-0075](../../../docs/decisions/0075-cardnews-reel-progress-and-grid-safe-hook.md) 조항 3).
-  4:5 로 올리면 인스타가 **커버를 가운데 9:16 으로 잘라** 첫 줄이 날아간다(공식 도움말).
-  「9:16 은 글자가 작아진다」는 **틀린 계산**이다 — 둘 다 화면 가로에 맞춰 확대된다.
-- 🔴 **9:16 은 인스타 UI 가 위 200px · 아래 320px 를 덮는다.** 4:5 에 맞춰 손으로 잰
-  `top`·`bottom` px 값은 **지운다** — `body.v916 .slide.scene` CSS 가 판별로 잡는다.
-  1장만 `top:448px` 로 더 내린다(돋보기 정사각 타일 y420~1500 안).
-- 🔴 **진행 바**가 상단에 붙는다 — 장 수만큼 칸을 나누고 지나온 칸을 코랄로 채운다.
-  피드백 「다음 장이 있는지가 안 느껴진다」의 답이다. 끄려면 `--no-bar`.
-  켄번즈 반려와 **다른 건**이다: 그건 그림이 움직인 것이고 바는 글자를 안 가린다.
-- 컷 길이는 **장별 글자수**로 잰다(초 = 2.0 + 글자수×0.035 · 3.0~7.0 · 첫 컷만 −1초).
-  한 값으로 주면 대사 장은 늘어지고 연구 카드 장은 못 읽는다 — 한 편 안에서 8배 벌어진다.
-- 🔴 **움직임(켄번즈)을 넣지 않는다** — 2026-08-26 반려: *"오히려 있으니까 어지러워"*.
-  읽는 화면이라 글자가 움직이면 읽기를 방해한다.
-- 곡은 `gen-bgm.py --from <폴더>` 로 만든다. 🔴 **`--from` 을 빼지 마라** — 그러면
-  2026-08-19 에 반려된 사인파 폴백으로 조용히 떨어진다(2026-08-26 에 4편이 그렇게
-  나갔고 사용자가 「노래들이 우울하다」로 잡았다). 대본 없는 카드뉴스 편은
-  `lyria_prompt_cardnews()` 가 `meta.json` + `.reel-plan.json` 에서 프롬프트를 만든다.
-- 캡션·첫 댓글·예약 시각은 **매핑되는 카드뉴스와 같다**.
+카드뉴스 트랙과 함께 `rerender-cardnews.sh` · `cardnews-to-reel.sh` · `check-cardnews-reel.py` 가 `scripts/_archive/` 로 갔다(ADR-0074 §4 · ADR-0075 의 규격은 그 파일들 머리에 그대로 있다). 되살리면 하네스 계약 `.reel-plan.json` 도 같이 되살린다.

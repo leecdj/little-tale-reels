@@ -786,4 +786,58 @@ else:
           f"모자람 BUG_BOTTOM={const:.0f} < 계산 {bottom:.0f}")
 PYC
 )" "^OK$"
+
+# ── 판 없는 흉상 프레임 (2026-09-07 · ADR-0343 D5) ─────────────────────────────
+# 🔴 코너 버그 편(ADR-0314)과 연구 프레임은 「그말이안나와」 전까지 **한 편에서 만난 적이
+#    없었다.** 그래서 `_base=3`(제목+카드+자막)이 표지 편에서는 «덩어리 2개»로 멀쩡한
+#    프레임을 막았고, 판 없는 흉상 갈래는 그 위에 얹힌다 — 둘 다 여기서 처음 잰다.
+# 🔴 좌표는 표(`_locale_ko`)에서 읽는다 — 손으로 박으면 연기 자막이 세 번 낡았던 그 병이다.
+eval "$("$PY_IMG" - <<'PYK'
+import sys
+sys.path.insert(0, "scripts")
+import _locale_loader as _l
+ko = _l.load("ko")
+print("KO_RC_BOTTOM=%d KO_RC_H1=%d" % (ko.CAP_BOTTOM_RC, ko.CAP_H1_RC))
+PYK
+)"
+[ -n "${KO_RC_BOTTOM:-}" ] && [ -n "${KO_RC_H1:-}" ] || { echo "❌ _locale_ko 에서 연구 자막 좌표를 못 읽었다"; exit 1; }
+# 흉상(오른쪽 열 · 실측 y994~1362 x751~1052) + 어깨 옆 라벨(흉상과 세로로 겹쳐 한 덩어리)
+BUST='d.rectangle([751,994,1052,1362],fill=(214,190,176,255)); d.rounded_rectangle([560,1282,740,1325],radius=20,fill=(22,16,12,255))'
+mkbust() { # mkbust <이름> [흉상 파이썬] [meta 추가 JSON] — 코너 버그 편 · 컷1 이 판 없는 흉상 컷
+  local d="$TMP/$1"; mkdir -p "$d/frames"
+  "$PY_IMG" - <<PY
+from PIL import Image, ImageDraw
+f = "$d/frames"
+# 연구 자막은 «잉크 + 외곽선»이다 — 위 mkreel_rc2 와 같은 그리기 (R11-4 가 외곽선을 본다)
+def line(dr, bottom, h, x0, x1):
+    dr.rounded_rectangle([x0, bottom - h + 1, x1, bottom], radius=24, fill=(0x17, 0x13, 0x1F, 255))
+    dr.rectangle([x0 + 30, bottom - h + 20, x1 - 30, bottom - 16], fill=(255, 255, 255, 255))
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$BUG
+$CAP
+im.save(f"{f}/f-0-0.png")
+im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+$BUG
+${2-$BUST}
+line(d, $KO_RC_BOTTOM, $KO_RC_H1, 300, 780)
+im.save(f"{f}/f-1-0.png")
+PY
+  printf '{"meta":{"format":"F1","series":"속마음 극장"%s},"cuts":[{"n":0,"kind":"scene","img":"cut0.png","vo":["가"]},{"n":1,"kind":"scene","rcard":true,"vo":["나"]}]}' \
+    "${3-}" > "$d/storyboard.json"; echo "$d"; }
+
+echo "▶ 판 없는 흉상 프레임 (ADR-0343 D5)"
+B="$(mkbust bustok)"
+t "표지 + 흉상(라벨 포함) + 연구 자막은 통과한다"   "$(reel "$B")" "릴스 프레임 검수 통과"
+B="$(mkbust bustnone 'pass')"
+t "흉상이 빠져 자막만 뜬 정리 컷은 반려한다 (D5 이전 상태)" "$(reel "$B")" "R11-5 오버레이 덩어리가 1개"
+t "반려 이유가 흉상 + 자막 둘을 말한다"                    "$(reel "$B")" "흉상\(라벨 포함 한 덩어리\) \+ 자막\(아래\) 둘"
+B="$(mkbust bustlow "d.rectangle([751,$((KO_RC_BOTTOM - KO_RC_H1 - 340)),1052,$((KO_RC_BOTTOM - KO_RC_H1 - 10))],fill=(214,190,176,255))")"
+t "흉상이 자막에 붙으면(간격 10px) 반려한다"             "$(reel "$B")" "R11-7 흉상 위치"
+B="$(mkbust bustleft 'd.rectangle([60,994,360,1362],fill=(214,190,176,255))')"
+t "흉상이 왼쪽에 있으면 반려한다"                        "$(reel "$B")" "R11-7 흉상이 오른쪽에 없다"
+# 🔴 같은 픽셀도 `meta.research` 가 있으면 «연구 카드» 규칙으로 잰다 — 흉상만 있으면 카드가
+#    없는 것이라, 이 갈래는 판정이 달라야 한다(같은 산식 is_bust_episode 가 가른다).
+B="$(mkbust rcbug 'd.rounded_rectangle([50,528,790,1382],radius=32,fill=(250,248,245,255)); d.rectangle([800,1123,1060,1440],fill=(214,190,176,255))' ',"research":{"q":"x"}')"
+t "코너 버그 편의 연구 카드 프레임도 둘(카드 + 자막)로 통과한다" "$(reel "$B")" "릴스 프레임 검수 통과"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

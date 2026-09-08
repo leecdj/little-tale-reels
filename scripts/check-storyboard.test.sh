@@ -207,6 +207,16 @@ d["meta"]["waive"] = {"S64": "이미 나간 판이라 제목을 그대로 둔다
 t "S64 도 이유가 짧으면 안 열린다" \
   "$(run "$(mk wv64_short "$S64_LABEL"'
 d["meta"]["waive"] = {"S64": "그냥"}' 2026-08-25)" | grep -c "S64 제목이")" "^1$"
+# 🔴 «머릿속»은 약속어다 (2026-09-06 · ADR-0350). REEL-GRAMMAR §승자 문형이
+#    「[아이의 말·행동 인용] + «진짜 이유» / «머릿속»」을 승자 문형으로 **명시**하는데
+#    PROMISE_WORDS 에 빠져 있어서, 문서대로 쓴 제목이 «상황 라벨»로 반려됐다.
+#    실측이 뒷받침한다 — 게시 4위가 「혼난 뒤 아이 머릿속」(1,054)이다.
+t "S64 «머릿속»을 약속어로 받는다 (ADR-0350)" \
+  "$(run "$(mk s64_mind 'd["meta"]["title"] = "\"엄마 나 미워해?\"//혼난 뒤 ==머릿속=="' 2026-08-25)" \
+   | grep -c "S64 제목이")" "^0$"
+t "S64 «머릿속»이 없으면 여전히 잡는다 (짝 갈래)" \
+  "$(run "$(mk s64_nomind 'd["meta"]["title"] = "\"엄마 나 미워해?\"//혼난 뒤 ==그 표정=="' 2026-08-25)" \
+   | grep -c "S64 제목이")" "^1$"
 NOEND='c = cuts[-1]
 c["vo"] = ["그리고 문이 닫혔어"]'
 t "S36 마지막 자막에 결론이 없으면 잡는다 (면제 없음)" \
@@ -2136,5 +2146,210 @@ d["meta"]["waive"] = {"S89": "판이 비교 배치라 자막 순서와 축이 �
 t "S89 연구 컷이 없는 편은 아예 안 본다" \
   "$(cnt 'S89' "$(mk s89_norc "" 2026-09-05)")" "^0$"
 
+echo "▶ S95 — 대사 줄은 «누가 말하는지»를 대본이 든다 (2026-09-06 · ADR-0337 개정)"
+# 🔴 초판(ADR-0335)의 두 조항 — 「나레이터는 인용을 안 든다」·「편당 두 줄」 — 은 대사극
+#    전환으로 죽었다. 남은 것은 «화자 표시»와 «한 컷 한 사람»이다.
+t "S95 대사 줄에 voWho 가 없으면 반려" \
+  "$(cnt 'S95' "$(mk s95_bare "cuts[2]['vo'] = ['\"나도 같이 갈래!\"']" 2026-09-06)")" "^1$"
+t "S95 화자를 적으면 통과 — 편의 화자와 같아도 된다(대사극)" \
+  "$(cnt 'S95' "$(mk s95_same "
+cuts[2]['vo'] = ['\"나도 같이 갈래!\"']
+cuts[2]['voWho'] = ['child']" 2026-09-06)")" "^0$"
+t "S95 한 컷에 화자가 둘이면 반려 — 입은 하나다" \
+  "$(cnt 'S95' "$(mk s95_two_who "
+cuts[2]['vo'] = ['\"나도 갈래!\"', '\"안 돼\"']
+cuts[2]['voWho'] = ['child', 'parent']" 2026-09-06)")" "^1$"
+t "S95 대사가 셋이어도 통과 — 인용 상한은 폐지됐다" \
+  "$(cnt 'S95' "$(mk s95_three "
+for _i in (1, 2, 3):
+    cuts[_i]['vo'] = ['\"밥 먹자.\"']
+    cuts[_i]['voWho'] = ['parent']" 2026-09-06)")" "^0$"
+t "S95 신설일 이전 편은 조용하다 (소급 안 한다)" \
+  "$(cnt 'S95' "$(mk s95_old "cuts[2]['vo'] = ['\"나도 같이 갈래!\"']" 2026-09-05)")" "^0$"
+
+echo "▶ S96 — 카메라: 코미디는 멀리서 찍는다 (2026-09-06 · ADR-0337 · SC 전용)"
+SC96='
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "two", "wide", "insert", "insert"]):
+    _c["shot"] = _s'
+t "S96 줌 지시를 잡는다" \
+  "$(cnt 'S96' "$(mk s96_zoom "$SC96"'
+cuts[1]["motion"] = "카메라가 줌인한다."' 2026-09-06)")" "^1$"
+t "S96 SC 가 아닌 편은 안 본다 (F1 은 감정극이라 클로즈업이 맞다)" \
+  "$(cnt 'S96' "$(mk s96_f1 'cuts[1]["motion"] = "카메라가 줌인한다."' 2026-09-06)")" "^0$"
+t "S96 클로즈업이 상한(장면 5컷 → 2컷)을 넘으면 반려" \
+  "$(cnt 'S96' "$(mk s96_close '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "close", "close", "close", "wide"]):
+    _c["shot"] = _s' 2026-09-06)")" "^1$"
+t "S96 와이드가 2컷 미만이면 반려" \
+  "$(cnt 'S96' "$(mk s96_wide '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "close", "insert", "insert", "insert"]):
+    _c["shot"] = _s' 2026-09-06)")" "^1$"
+t "S96 첫 장면 컷이 클로즈업이면 반려 — 첫 컷은 마스터다" \
+  "$(cnt 'S96' "$(mk s96_first '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["close", "wide", "two", "insert", "insert"]):
+    _c["shot"] = _s' 2026-09-06)")" "^1$"
+# 🔴 대조군 — 이게 없으면 「0건」이 규칙이 옳아서인지 헛돌아서인지 못 가른다
+t "S96 규격대로 찍은 SC 편은 조용하다" \
+  "$(cnt 'S96' "$(mk s96_ok '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "two", "close", "insert", "wide"]):
+    _c["shot"] = _s' 2026-09-06)")" "^0$"
+t "S96 신설일 이전 SC 편은 조용하다 (소급 안 한다)" \
+  "$(cnt 'S96' "$(mk s96_old '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["close", "close", "close", "close", "close"]):
+    _c["shot"] = _s' 2026-09-05)")" "^0$"
+echo "▶ S97 — 숏츠 규격: 한 사건 · 한 방 (2026-09-06 · ADR-0338 · SC 전용)"
+# 🔴 기본 픽스처는 장면 5컷 · 각 2.0초 + CTA 2.5 = 12.5초라 규격 안이다(대조군이 성립한다).
+# 🔴 기본 픽스처 컷3 의 scene 이 「다음 날 아침」이라 S97 의 시간 점프에 걸린다 —
+#    그건 옛 F1 픽스처의 흔적이라 SC 갈래에서는 같은 무대로 되돌려 놓고 잰다.
+SC97='
+d["meta"]["format"] = "SC"
+cuts[3]["scene"] = "같은 현관"
+for _c, _b in zip(cuts, ["setup", "trigger", "esc", "turn", "button"]):
+    _c["beat"] = _b
+    _c["shot"] = "wide"'
+t "S97 규격대로면 조용하다 (대조군)" \
+  "$(cnt 'S97' "$(mk s97_ok "$SC97" 2026-09-06)")" "^0$"
+t "S97 은 이제 길이를 안 본다 — 30초도 조용하다 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_long "$SC97"'
+for _c in cuts:
+    _c["sec"] = 5.0' 2026-09-06)")" "^0$"
+t "S47 이 SC 상한 45초를 잡는다 — 길이의 주인은 이제 여기다" \
+  "$(cnt 'S47' "$(mk s47_sc_over "$SC97"'
+for _c in cuts:
+    _c["sec"] = 9.0' 2026-09-06)")" "^1$"
+t "S97 시간 점프를 잡는다 — 기억을 요구하면 «한 방»이 아니다" \
+  "$(cnt 'S97' "$(mk s97_jump "$SC97"'
+cuts[3]["scene"] = "다음 날 아침 같은 부엌."' 2026-09-06)")" "^1$"
+t "S97 자막 30줄까지는 통과 — 대사극이라 왕복이 필요하다 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_lines_ok "$SC97"'
+for _c in cuts:
+    _c["vo"] = ["한 줄"] * 6' 2026-09-06)")" "^0$"
+t "S97 자막이 30줄을 넘으면 반려" \
+  "$(cnt 'S97' "$(mk s97_lines "$SC97"'
+for _c in cuts:
+    _c["vo"] = ["한 줄"] * 7' 2026-09-06)")" "^1$"
+t "S97 장면 12컷은 통과 — 상한이 12다 · SC_BEAT_MAX 의 합 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_cuts_ok "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(7):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc" if _k < 4 else "setup"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^0$"
+t "S97 장면이 13컷이면 반려 — 상한 12를 넘는다" \
+  "$(cnt 'S97' "$(mk s97_cuts_many "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(8):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc" if _k < 4 else "setup"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^1$"
+t "S97 격화 상한은 SC_BEAT_MAX 를 그대로 읽는다 — 7컷이면 반려 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_esc_many "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(6):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^1$"
+t "S70 SC 편이 2d 면 반려 — 시트콤은 3d 고정 (ADR-0340)" \
+  "$(cnt 'S70' "$(mk s70_sc2d "$SC97"'
+d["meta"]["cast"] = "2d"' 2026-09-06)")" "^1$"
+t "S70 SC 편이 3d 면 조용하다" \
+  "$(cnt 'S70' "$(mk s70_sc3d "$SC97"'
+d["meta"]["cast"] = "3d"' 2026-09-06)")" "^0$"
+t "S70 SC 가 아니면 2d 도 통과 — 룰렛은 단편의 장치다" \
+  "$(cnt 'S70' "$(mk s70_f1_2d 'd["meta"]["cast"] = "2d"' 2026-09-06)")" "^0$"
+t "S97 SC 가 아니면 안 본다" \
+  "$(cnt 'S97' "$(mk s97_f1 'for _c in cuts: _c["sec"] = 9.0' 2026-09-06)")" "^0$"
+t "S97 신설일 이전 SC 편은 조용하다 (소급 안 한다)" \
+  "$(cnt 'S97' "$(mk s97_old "$SC97"'
+for _c in cuts:
+    _c["sec"] = 5.0' 2026-09-05)")" "^0$"
+
+
+
+echo "▶ S98 정지 컷 예산 (2026-09-08 · ADR-0352)"
+# 🔴 실측에서 태어난 규칙이다. 재고 27편을 재니 정지 편성이 시작된 2026-09-01 뒤 12편이
+#    정지 19~59%(중앙값 19%)였고 **12편 전부가 첫 정지를 1.2~7.3초에** 뒀다 —
+#    「뒤쪽을 정지로」라는 근거와 정반대다. 어떤 게이트도 그걸 안 봤다(K77 이 still 을
+#    일부러 건너뛰므로).
+# 🔴 픽스처는 장면 컷이 **0~4 다섯 개**다. 각 3초로 두면 본문 15초이고, 컷3(9초)·
+#    컷4(12초)는 둘 다 앞 8초 밖이라 «총량» 규칙만 따로 잴 수 있다.
+S98_MANY='
+for _c in cuts:
+    _c["sec"] = 3.0
+    _c.pop("voSec", None)
+for _c in cuts:
+    if _c.get("n") in (3, 4):
+        _c["still"] = True'
+t "S98 정지가 상한을 넘으면 반려한다" \
+  "$(cnt 'S98 정지가 본문의' "$(mk s98_many "$S98_MANY" 2026-09-06)")" "^1$"
+t "몇 초 / 몇 퍼센트인지 숫자로 말한다" \
+  "$(run "$(mk s98_pct "$S98_MANY" 2026-09-06)" | grep 'S98 정지가')" '[0-9]+%다 \([0-9.]+초 / [0-9.]+초\)'
+t "어느 컷인지 이름을 댄다" \
+  "$(run "$(mk s98_which "$S98_MANY" 2026-09-06)" | grep 'S98 정지가')" '컷3\(3\.0초\)'
+t "지금 고치면 0원이라고 말한다" \
+  "$(run "$(mk s98_free "$S98_MANY" 2026-09-06)" | grep 'S98 정지가')" '0원'
+
+# 🔴 앞쪽 정지 — 이게 실측에서 제일 센 자리다
+S98_HEAD='
+for _c in cuts:
+    _c["sec"] = 3.0
+    _c.pop("voSec", None)
+for _c in cuts:
+    if _c.get("n") == 1:
+        _c["still"] = True'
+t "앞 8초 안의 정지를 반려한다" \
+  "$(cnt 'S98 컷1 이' "$(mk s98_head "$S98_HEAD" 2026-09-06)")" "^1$"
+t "«이탈을 산다»는 근거를 같이 적는다" \
+  "$(run "$(mk s98_why "$S98_HEAD" 2026-09-06)" | grep 'S98 컷1 이')" '이탈을 산다'
+
+# 🔴 한 컷이 오래 멈추는 것 — 총량이 낮아도 걸린다
+S98_RUN='
+for _c in cuts:
+    _c["sec"] = 3.0
+    _c.pop("voSec", None)
+for _c in cuts:
+    if _c.get("n") == 4:
+        _c["still"] = True
+        _c["sec"] = 4.0'
+t "한 컷이 3초 넘게 멈추면 반려한다" \
+  "$(cnt 'S98 컷4 이 4.0초 동안 멈춘다' "$(mk s98_run "$S98_RUN" 2026-09-06)")" "^1$"
+
+# 🔴 반대 방향 — 안 걸려야 하는 것들
+# 🔴 반대 방향 — 뒤쪽(12초 자리)에 3초짜리 정지 하나는 정확히 20%라 조용해야 한다
+S98_OK='
+for _c in cuts:
+    _c["sec"] = 3.0
+    _c.pop("voSec", None)
+for _c in cuts:
+    if _c.get("n") == 4:
+        _c["still"] = True'
+t "뒤쪽 정지 한 컷은 조용하다"        "$(cnt 'S98' "$(mk s98_ok "$S98_OK" 2026-09-06)")" "^0$"
+t "정지가 없으면 조용하다"            "$(cnt 'S98' "$(mk s98_none '
+for _c in cuts:
+    _c["sec"] = 3.0
+    _c.pop("voSec", None)' 2026-09-06)")" "^0$"
+# 🔴 소급 금지 — 이미 나간 10편의 머지를 막는 게 이 규칙의 목적이 아니다
+t "신설일 이전 편에는 안 걸린다"      "$(cnt 'S98' "$(mk s98_old "$S98_MANY" 2026-09-04)")" "^0$"
+# 🔴 편 전체가 정지 편성이면 그건 «고른 형식»이다 (ADR-0097)
+t "clipMotion: still 편에는 안 걸린다" "$(cnt 'S98' "$(mk s98_form "$S98_MANY"'
+meta["clipMotion"] = "still"' 2026-09-06)")" "^0$"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

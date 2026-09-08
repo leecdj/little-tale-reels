@@ -39,6 +39,74 @@ import sys
 #    👉 그래서 «표류를 막는 것»과 «움직이지 말라는 것»을 가른다. 앞은 전부 남는다
 #    (카메라 · 프레임 출입 · 시선이 카메라로 오는 것 · 글자). 뒤는 `motion` 이 있으면
 #    **여정**으로 바뀐다. `motion` 이 없는 컷은 옛 문장 그대로다 — 거기선 그게 맞다.
+# ── 촬영 문법 필드 (2026-09-06 · ADR-0344 · docs/CINEMATOGRAPHY.md) ──────────────
+# 🔴 기본은 잠금 그대로다. `cuts[].cam.move` 가 있고 static 이 아닐 때만 아래 첫 문장이
+#    바뀐다 — 나머지 잠금 조항(시선·프레임 출입·글자)은 그대로 붙는다. 어휘는 문서 §2 와
+#    같아야 하고 K84 가 대본 쪽에서 같은 표로 검사한다(갈리면 «켰는데 안 움직이는» 컷이 난다).
+CAM_EN = {
+    "static":    "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. ",
+    "dolly-in":  "CAMERA: one slow, steady dolly in — the camera physically moves closer to the subject in one continuous motion, no zoom, no shake. ",
+    "dolly-out": "CAMERA: one slow, steady dolly out — the camera physically pulls back from the subject in one continuous motion, no zoom, no shake. ",
+    "zoom-in":   "CAMERA: one slow optical zoom in; the camera itself stays put, no drift, no shake. ",
+    "zoom-out":  "CAMERA: one slow optical zoom out; the camera itself stays put, no drift, no shake. ",
+    "pan-left":  "CAMERA: one slow pan to the left, the camera pivoting on its base, no drift. ",
+    "pan-right": "CAMERA: one slow pan to the right, the camera pivoting on its base, no drift. ",
+    "tilt-up":   "CAMERA: one slow tilt up, the camera pivoting on its base, no drift. ",
+    "tilt-down": "CAMERA: one slow tilt down, the camera pivoting on its base, no drift. ",
+    "track":     "CAMERA: a smooth tracking shot that follows the subject at a constant distance, no shake. ",
+    "crane-up":  "CAMERA: one slow crane up, rising smoothly, no shake. ",
+    "crane-down":"CAMERA: one slow crane down, descending smoothly, no shake. ",
+    "handheld":  "CAMERA: subtle handheld sway only — a breathing camera, never drifting off the subject, never shaking. ",
+}
+ANGLE_EN = {"eye": "", "low": "Low angle — the camera sits below the subject\'s eye line, looking slightly up. ",
+            "high": "High angle — the camera sits above the subject\'s eye line, looking slightly down. "}
+
+
+# ── 연출 파생 (2026-09-06 · ADR-0345 · docs/PRODUCTION.md §연출 문법) ──────────────
+# 🔴 사용자 지시: 「속마음은 실제로 드라마에서 주인공이 속마음 말할 때는 주인공 얼굴에
+#    줌인하는 연출을 하잖아 — 대사와 속마음을 구분할 수 있게」. 그래서 **속마음 컷**은 카메라
+#    필드가 없으면 «얼굴로 천천히 다가간다»가 기본이 된다. 대사 컷은 그대로 잠금이다.
+# 🔴 소급 안 한다 — 폴더 날짜가 DIRECT_SINCE 이전이면 옛 문장과 바이트 단위로 같다
+#    (재고를 다시 구우면 그림이 바뀌는 것보다 «안 바뀌는 것»이 낫다 · S54·S93 과 같은 장치).
+# 🔴 회상(`cuts[].flashback: true`)은 «그때» 표지를 프롬프트에 얹는다 — 합성 쪽 처리(색·비네트)는
+#    ADR-0345 D3 미결이라 여기서는 그림·클립의 «톤»만 바꾼다.
+import re as _re
+DIRECT_SINCE = "2026-09-07"
+INNER_CAM = {"move": "dolly-in", "angle": "eye",
+             "note": "속마음 컷 — 카메라가 그 사람 얼굴로 천천히 다가간다. 입은 닫혀 있다(K3). 얼굴이 끝 프레임에서 화면 위쪽 1/3을 채운다"}
+FLASHBACK_EN = ("MEMORY / FLASHBACK look: the same characters, the same place, but rendered as a "
+                "remembered moment — slightly softer focus at the edges, gently lowered saturation, "
+                "a faint warm vignette. No text, no date stamp, no black-and-white. ")
+
+
+def _folder_date(folder):
+    m = _re.match(r"(\d{4}-\d{2}-\d{2})", os.path.basename(str(folder or "").rstrip("/")))
+    return m.group(1) if m else None
+
+
+def derived_cam(cut, folder):
+    """대본에 `cam` 이 없을 때 연출 규칙으로 파생한다. 있으면 대본이 이긴다 (ADR-0018 ②)."""
+    if isinstance(cut.get("cam"), dict) and cut["cam"]:
+        return cut["cam"]
+    fd = _folder_date(folder)
+    if fd and fd >= DIRECT_SINCE and is_inner_voice(cut) and str(cut.get("shot") or "") != "insert" \
+            and not any(k in str(cut.get("motion") or "") for k in ("화면 정지", "정지 +", "정지+")):
+        return dict(INNER_CAM)
+    return {}
+
+
+def cam_sentence(cut, folder=None):
+    """`cam.move`·`cam.angle`·`cam.note` → 잠금 첫 문장을 대신할 카메라 문장. 없으면 잠금 그대로."""
+    cam = derived_cam(cut, folder) if folder is not None else (cut.get("cam") if isinstance(cut.get("cam"), dict) else {})
+    move = str(cam.get("move") or "static").strip()
+    head = CAM_EN.get(move, CAM_EN["static"])
+    ang = ANGLE_EN.get(str(cam.get("angle") or "eye").strip(), "")
+    note = str(cam.get("note") or "").strip()
+    if move != "static" and note:
+        head += f"Camera note (Korean, follow it): {note} "
+    return ang + head
+
+
 POSE_COMMON = (
     "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. "
     "If someone is looking down or to the side, they keep looking there and "
@@ -166,7 +234,8 @@ PROP = (
 
 
 # 화자 키(acting-map `voices`) → 화면에 선 배우 이름. `face` 사전의 키와 맞춘다.
-SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "teacher": "선생님"}
+SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "sibling": "토리",
+               "teacher": "선생님"}
 # 아이 배우는 브랜드 고정 «밀리»다 — `meta.casting` 은 **상대역 어른**이라
 # (실측: 두 편 다 casting="엄마") 거기서 읽으면 인용 컷 입이 어른에게 간다.
 KID = "밀리"
@@ -182,12 +251,22 @@ def is_inner_voice(cut):
        화자 축(ADR-0033)은 «누구 목소리인가»를 정하지 화면의 입까지는 안 정했다.
     판정은 둘뿐이다 — 대본이 이미 들고 있는 사실만 쓴다:
       · `voWho` 가 있으면 그 사람이 **실제로 말한** 것이다 (ADR-0169)
-      · 자막에 따옴표가 있으면 **인용** = 실제로 한 말이다
-    둘 다 없으면 내레이션이고, 내레이션은 화면에서 **아무도 말하지 않는다.**
+      · 🔴 자막이 **전부 인용일 때만** 실제로 한 말이다 (2026-09-05 · ADR-0325)
+
+    🔴 **이 함수가 이 판정의 유일한 자리다** (2026-09-08 · ADR-0353). ADR-0325 가
+       「서술 옆의 인용은 생각이다」로 고칠 때 `check-clip-prompts.py` 의 사본만 고쳤고
+       여기는 옛 규칙(따옴표가 하나라도 있으면 대사)으로 남았다. 두 판정이 갈렸는데도
+       **아무것도 안 터졌다** — 그 컷이 `still` 이라 클립 프롬프트 관문이 통째로
+       건너뛰고 있었기 때문이다(정지 컷은 클립을 안 사므로 볼 이유가 없었다).
+       ADR-0352 로 그 컷을 클립으로 돌리자 그제야 관문이 돌았고 어긋남이 드러났다.
+       👉 검사기는 이제 이 함수를 **불러 쓴다.** 사본을 만들지 마라.
     """
     if cut.get("voWho"):
         return False
-    return '"' not in " ".join(cut.get("vo") or [])
+    lines = [l for l in (cut.get("vo") or []) if str(l).strip()]
+    if not lines:
+        return True                      # 무대사 컷 — 말할 자막이 없다
+    return not all('"' in str(l) for l in lines)
 
 
 def mouth_owner(cut, meta, names):
@@ -296,10 +375,18 @@ def main():
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
         # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
-        _pose = POSE_COMMON + (POSE_TRAVEL if motion else POSE_HOLD)
+        # 🔴 촬영 문법(ADR-0344): `cam.move` 가 있으면 잠금 첫 문장만 카메라 문장으로 바꾼다.
+        #    나머지 잠금 조항은 그대로다. 필드가 없으면 이 줄은 옛 문장과 바이트 단위로 같다.
+        _common = POSE_COMMON.replace(CAM_EN["static"], cam_sentence(c, folder), 1)
+        if c.get("flashback") is True:
+            _common = FLASHBACK_EN + _common
+        _pose = _common + (POSE_TRAVEL if motion else POSE_HOLD)
         out = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
         if motion:
             out += f" Director's note (Korean, follow it): {motion}"
+        _light = str(c.get("light") or "").strip()
+        if _light:
+            out += f" Lighting for this shot (Korean, follow it): {_light}"
 
         if a.cut is not None:
             print(out)                      # 그대로 CLI 에 파이프한다

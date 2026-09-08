@@ -70,6 +70,17 @@ CONTRADICTIONS = (
 DIRECTOR = "Director's note (Korean, follow it):"
 
 
+_CP_MOD = None
+
+
+def _cp():
+    """`clip-prompt.py` 를 한 번만 읽어 들고 있는다 — 판정의 유일한 출처다 (ADR-0353)."""
+    global _CP_MOD
+    if _CP_MOD is None:
+        _CP_MOD = _load("cp", "scripts/clip-prompt.py")
+    return _CP_MOD
+
+
 def note_of(prompt):
     """감독 노트 부분만 — 잠금 문장과 섞어서 보면 잠금 자기 자신이 걸린다."""
     i = prompt.find(DIRECTOR)
@@ -118,39 +129,120 @@ K3_MARK = "NOBODY SPEAKS"
 
 
 def is_inner(cut):
-    """대본에서 파생한다 — 새 필드를 만들지 않는다 (삽질방지 ⑬).
+    """🔴 **판정을 여기서 다시 쓰지 않는다** (2026-09-08 · ADR-0353).
 
-    `voWho` 가 있으면 화자가 명시된 것이라 **실제 대사**다. 그 밖에는 따옴표로 가르되,
-    🔴 **줄이 전부 인용일 때만** 대사로 본다 (2026-09-05 정정 · ADR-0325).
-
-        컷4  「"이것도 아직 못 해?"」 / 「"한번 해볼까?"」    → 두 줄 다 인용 · **대사**
-        컷2  「"우리 애만 늦는 건가?"」 / 「갑자기 불안해졌어요」 → 옆이 서술 · **속마음**
-
-    🔴 왜 그런가. 인용부호는 «소리 내어 말했다»만 뜻하지 않는다 — 부모 화자 편에서는
-       **머릿속 질문**을 그대로 감싸는 데도 쓴다. 그 자리를 가르는 신호는 따옴표가 아니라
-       **옆 줄**이다: 서술이 붙어 있으면 그 인용은 서술 «안»에 있는 생각이고, 줄이 전부
-       인용이면 그 컷은 장면에서 하는 말이다.
-       실측(남의집아이): 이 줄이 없을 때 컷2 가 «대사»로 잡혀 엄마가 자기 불안을 소리
-       내어 말하는 그림이 나왔다. 자막의 다음 줄이 「갑자기 불안해졌어요」인데도.
-
-    자막이 아예 없는 컷(무대사 오프닝)도 속마음 쪽이다 — 말할 자막이 없는데 입이
-    움직이면 그게 제일 이상하다.
-
-    🔴 «서술 옆의 인용인데 실제로 말한다»면 `voWho` 를 적어 덮어쓴다. 출구는 하나로 둔다.
+    `clip-prompt.is_inner_voice` 가 이 판정의 유일한 자리다. 전에는 여기 사본이 있었고,
+    ADR-0325 가 「서술 옆의 인용은 생각이다」로 고칠 때 **사본만 고쳐졌다.** 두 판정이
+    갈렸는데도 아무것도 안 터졌다 — 그 컷이 `still` 이라 이 관문이 통째로 건너뛰고
+    있었기 때문이다. 굽는 쪽과 보는 쪽이 다른 규칙을 쓰면 이 관문은 **자기 자신을
+    검사하는 셈**이 된다.
     """
-    if cut.get("voWho"):
-        return False
-    lines = [l for l in (cut.get("vo") or []) if str(l).strip()]
-    if not lines:
-        return True
-    return not all('"' in str(l) for l in lines)
-
+    return _cp().is_inner_voice(cut)
 
 def check_inner(n, prompt, cut):
     if not is_inner(cut) or K3_MARK in prompt:
         return []
     return [f"컷{n}: K3 — 속마음인데 프롬프트가 «말하는 입»을 시킨다. 자막에 따옴표도 "
             f"`voWho` 도 없으면 내레이션이다 (clip-prompt.py 의 INNER 템플릿이 걸려야 한다)"]
+
+
+# ── K84. 촬영 문법 필드 — cam·light 는 어휘 안에서, 움직이면 «어디로»가 있어야 한다 ── (2026-09-06 신설 · ADR-0344)
+#
+# 🔴 사용자 지시: 「줌인 줌아웃 빛 연출 카메라 비추는 정도 등 구조적으로 진짜 영화 촬영처럼
+#    한 컷 한 컷 신중히」. 카메라 잠금은 2026-09-01 실측(드리프트·프레임 출입·카메라 응시)에서
+#    났으므로 «삭제»가 아니라 **컷마다 켜는 필드**(`cuts[].cam`)로 연다 — docs/CINEMATOGRAPHY.md.
+#
+# 🔴 어휘 표를 여기 «다시 적지 않는다» — `clip-prompt.CAM_EN` 의 키를 그대로 읽는다.
+#    두 표가 갈리면 «켰는데 안 움직이는» 컷이 조용히 난다(check-harness ②·C2b 가 막는 그 병).
+#    그래서 이 검사는 `cp`(로드된 clip-prompt 모듈)를 받는다.
+K84_ANGLES = ("eye", "low", "high")
+K84_LIGHT_MAX = 20
+K84_SC_BANNED = ("zoom-in", "zoom-out", "dolly-in", "dolly-out")   # S96 · ADR-0337: 코미디는 멀리서
+K84_FREEZE = ("화면 정지", "정지 +", "정지+")                          # 되감기 «정지» 컷의 표지
+K84_FIXED_WORDS = ("카메라는 고정", "카메라 고정", "카메라는 움직이지", "카메라가 움직이지", "카메라는 안 움직")
+
+
+def check_cam(n, cut, meta, cp=None):
+    """대본 필드 `cam`·`light` 를 본다. 프롬프트가 아니라 **대본**을 보는 K 규칙이다."""
+    errs = []
+    vocab = tuple(getattr(cp, "CAM_EN", {}).keys()) if cp is not None else ()
+    cam = cut.get("cam")
+    if cam is not None and not isinstance(cam, dict):
+        return [f"컷{n}: K84 `cam` 은 객체다({{move, angle, note}}) — {type(cam).__name__} 가 왔다"]
+    cam = cam or {}
+    move = str(cam.get("move") or "static").strip()
+    angle = str(cam.get("angle") or "eye").strip()
+    note = str(cam.get("note") or "").strip()
+    fmt = str((meta or {}).get("format") or "").strip().upper()
+    motion = str(cut.get("motion") or "")
+    if vocab and move not in vocab:
+        errs.append(f"컷{n}: K84 cam.move={move!r} — 어휘 밖이다. {'·'.join(vocab)} 중 하나 "
+                    f"(CINEMATOGRAPHY §2). 조립기가 모르는 값은 잠금으로 떨어져 «켰는데 안 움직인다»")
+    if angle not in K84_ANGLES:
+        errs.append(f"컷{n}: K84 cam.angle={angle!r} — {'·'.join(K84_ANGLES)} 중 하나")
+    if move != "static" and not note:
+        errs.append(f"컷{n}: K84 cam.move={move} 인데 `cam.note`(어디서 어디로)가 없다 — 「어디로」가 "
+                    f"없으면 모델이 표류한다. 잠금이 생긴 그 사고다(2026-09-01)")
+    if fmt == "SC" and move in K84_SC_BANNED:
+        errs.append(f"컷{n}: K84 SC(시트콤)에서 cam.move={move} — 코미디는 멀리서 찍는다(S96 · ADR-0337). "
+                    f"pan·tilt·track·crane 은 된다")
+    if move != "static" and any(k in motion for k in K84_FREEZE):
+        errs.append(f"컷{n}: K84 되감기 «정지» 컷인데 cam.move={move} — 정지 + 자막 교체가 장치다. "
+                    f"움직이면 되감기가 아니다(ADR-0343 D1). static 으로")
+    # 🔴 짝 규칙 (2026-09-06 · 촬영 감독이 첫 편에서 잡았다): cam.move 를 켜면 잠금 첫 문장이
+    #    카메라 문장으로 바뀌므로, 옛 C3(«camera is locked off» + 노트의 카메라 이동)는 **그 순간
+    #    눈을 감는다.** 그런데 작가의 motion 끝에 상투구 「카메라는 고정이다」가 남아 있으면 프롬프트
+    #    맨 뒤 감독 노트가 «최종 권위»로 앞의 dolly 문장과 싸운다 — 실측: 그말이안나와 컷4·6.
+    #    그래서 반대 방향을 여기서 본다: 움직이는 컷의 노트에 «카메라 고정» 류가 있으면 반려.
+    if move != "static" and any(k in motion for k in K84_FIXED_WORDS):
+        _w = next(k for k in K84_FIXED_WORDS if k in motion)
+        errs.append(f"컷{n}: K84 cam.move={move} 인데 motion 에 «{_w}» — 감독 노트가 프롬프트 맨 뒤에 "
+                    f"«최종 권위»로 붙어 앞의 카메라 문장과 싸운다(옛 C3 는 이 자리를 못 본다). "
+                    f"motion 에서 그 문장을 빼거나 cam.move 를 static 으로")
+    light = str(cut.get("light") or "").strip()
+    if len(light) > K84_LIGHT_MAX:
+        errs.append(f"컷{n}: K84 light 가 {len(light)}자 — {K84_LIGHT_MAX}자 안이다. 광원은 "
+                    f"`meta.lighting` 이 진다; 여기는 이 컷의 «수식» 한 줄이다(CINEMATOGRAPHY §3)")
+    return errs
+
+
+# ── K85. 속마음 컷은 얼굴로 다가간다 · 회상은 표지가 있어야 한다 ── (2026-09-06 신설 · ADR-0345)
+#
+# 🔴 사용자 지시: 「속마음은 … 주인공 얼굴에 줌인하는 연출 — 대사와 속마음을 구분할 수 있게」.
+#    K3 가 «속마음 컷은 입이 안 움직인다»를 보고, K85 는 «속마음 컷은 카메라가 얼굴로 간다»를 본다.
+#    둘이 같이 서야 시청자가 대사(입 움직임·카메라 고정)와 속마음(입 닫힘·카메라 다가감)을 가른다.
+# 🔴 파생은 clip-prompt.derived_cam() 이 한다 — 여기서는 «대본이 파생을 꺼 버린 자리»만 본다:
+#    속마음 컷에 cam.move=static 을 명시하려면 note 로 이유를 적어야 한다(연출가의 선택은 되지만
+#    말없이 끄는 것은 안 된다). 인서트·정지 컷은 원래 안 움직이니 예외다.
+# 🔴 소급 안 한다 — DIRECT_SINCE 이전 편은 조용하다 (clip-prompt 와 같은 날짜).
+K85_APPROACH = ("dolly-in", "zoom-in")
+
+
+def check_direct(n, cut, folder, cp=None):
+    errs = []
+    if cp is None or not hasattr(cp, "is_inner_voice"):
+        return errs
+    fd = cp._folder_date(folder) if hasattr(cp, "_folder_date") else None
+    if not fd or fd < getattr(cp, "DIRECT_SINCE", "2026-09-07"):
+        return errs
+    cam = cut.get("cam") if isinstance(cut.get("cam"), dict) else {}
+    move = str(cam.get("move") or "").strip()
+    note = str(cam.get("note") or "").strip()
+    inner = cp.is_inner_voice(cut)
+    frozen = any(k in str(cut.get("motion") or "") for k in ("화면 정지", "정지 +", "정지+"))
+    if inner and move == "static" and not note and str(cut.get("shot") or "") != "insert" and not frozen:
+        errs.append(f"컷{n}: K85 속마음 컷에 cam.move=static 을 이유 없이 적었다 — 속마음은 얼굴로 다가간다"
+                    f"(대사와 구분하는 연출 · ADR-0345). 꺼야 하면 cam.note 에 왜인지 적어라")
+    if (not inner) and move in K85_APPROACH and str(cut.get("shot") or "") == "close" and not note:
+        errs.append(f"컷{n}: K85 대사 컷이 close 로 {move} 한다 — 속마음 연출과 겹쳐 시청자가 못 가른다. "
+                    f"대사는 카메라를 세우거나, 왜 다가가는지 cam.note 에 적어라")
+    fb = cut.get("flashback")
+    if fb is not None and fb is not True and fb is not False:
+        errs.append(f"컷{n}: K85 flashback 은 true/false 다 — {fb!r} 가 왔다")
+    if fb is True and cut.get("voWho"):
+        errs.append(f"컷{n}: K85 회상 컷에 voWho 가 있다 — 회상은 «그때»의 그림이지 지금 하는 말이 아니다. "
+                    f"그때 한 말이면 자막을 인용(따옴표)으로 두고 voWho 는 뺀다")
+    return errs
 
 
 def main():
@@ -190,6 +282,8 @@ def main():
         seen += 1
         errs.extend(check_one(n, p, c.get("motion")))
         errs.extend(check_inner(n, p, c))
+        errs.extend(check_cam(n, c, d.get("meta") or {}, cp))   # K84 · 대본 필드
+        errs.extend(check_direct(n, c, a.folder, cp))            # K85 · 연출 파생을 껐나
 
     if errs:
         print("❌ 클립 프롬프트 관문 실패:")

@@ -47,7 +47,14 @@ if [ "$KIND" = "reel" ]; then
   DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4" 2>/dev/null \
          | awk 'NF{printf "%.1f", $1}')"
   if [ -n "$DUR" ]; then
-    NAME="$EP_NAME-$DUR초.mp4"
+    # 🔴 `${DUR}` 의 중괄호는 장식이 아니다 — bash 3.2 는 `$DUR초` 에서 «초»의 첫
+    #    바이트(0xEC)를 변수 이름에 삼켜 `set -u` 아래 「DUR<0xEC>: unbound variable」로
+    #    죽는다. 🔴 그런데 **로케일을 탄다**: LC_CTYPE=C 인 셸에서 손으로 치면 멀쩡히
+    #    통과하고, **파이썬이 부를 때만** 터진다(PEP 538 이 자식에게 LC_CTYPE=UTF-8 을
+    #    물려준다). 2026-09-08 실측 — `sync-buffer.sh --media-only` 로 릴스 4편을
+    #    갈아끼웠는데 보관함이 **조용히 옛 판으로 남았다.** 부르는 쪽의 `||` 가 경고를
+    #    stderr 로만 뱉었고 그걸 읽는 사람이 없었다(CLAUDE.md §9 그대로다).
+    NAME="$EP_NAME-${DUR}초.mp4"
   else
     echo "⚠️  길이를 못 쟀습니다 — 이름에 길이를 안 넣습니다" >&2
     NAME="$EP_NAME.mp4"
@@ -71,5 +78,5 @@ else
     done
   fi
   [ -f "$DIR/caption.txt" ] && cp "$DIR/caption.txt" "$OUT/"
-  echo "✅ 보관함에 복사 · $EP_NAME/ ($N개)"
+  echo "✅ 보관함에 복사 · $EP_NAME/ (${N}개)"
 fi

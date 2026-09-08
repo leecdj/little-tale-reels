@@ -83,3 +83,8 @@ data/log.jsonl.*batch
 # 카드뉴스→릴스 굽기의 계약 파일 (ADR-0075). reel.mp4 와 한 쌍이라 같이 무시한다 —
 # 구울 때마다 새로 나오고, 없으면 check-cardnews-reel.py 가 «미검사»라고 말한다.
 .reel-plan.json
+
+# retitle-queued.py 의 실행 로그 (2026-09-06). 무인 실행마다 append 되는 런타임 기록이라
+# 커밋하면 워킹 트리가 늘 더러워지고, 다른 세션이 «남의 미커밋 변경»으로 읽는다(§커밋 위생 2).
+# 사람이 읽을 결과는 로그가 아니라 완료 기록(md)으로 남긴다 — 커버재적재-완료기록.md 와 같은 꼴.
+output/covers/*.log
