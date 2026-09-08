@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-08",
+  "keywords": [
+    "혼자",
+    "그말이안나",
+    "놀았어",
+    "되감기",
+    "속마음",
+    "이름표"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 174,
+    "fields": 20798,
+    "kept": 3,
+    "dropped": {
+      "context": 4145,
+      "ad": 3,
+      "age": 218,
+      "closed": 2565,
+      "clinical": 166,
+      "length": 10251,
+      "notq": 3037,
+      "norelevance": 222
+    }
+  },
+  "collected": false,
+  "candidates": [
+    {
+      "text": "혼자 둥이 육아 어떻게 하나요",
+      "source": "cafe",
+      "file": "data/naver/2026-09-03-cafe-혼자.json",
+      "score": 6,
+      "why": [
+        "열린형+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "언제부터 아이를 혼자 장시간 두셨나요?",
+      "source": "cafe",
+      "file": "data/naver/2026-09-03-cafe-혼자.json",
+      "score": 6,
+      "why": [
+        "시점·정도+3",
+        "cafe+2",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "부모님한테 제 속마음을 어떻게 털어야할까요",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-5세-훈육-다들-어떻게.json",
+      "score": 4,
+      "why": [
+        "kin+1",
+        "반복+2",
+        "키워드1+1"
+      ],
+      "repeat": 3
+    }
+  ],
+  "chosen": null
+}
