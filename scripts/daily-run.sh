@@ -60,6 +60,9 @@ trends)
   ;;
 
 weekly)
+  # 🔴 카드뉴스 트랙 보관 (2026-09-07 · ADR-0348) — make-cardnews 스킬과 check-slides.py 가 scripts/_archive/ 에 있다.
+  #    이 모드는 크론에 남아 있어도 조용히 틀리지 않고 여기서 멈춘다.
+  [ -f scripts/check-slides.py ] || { echo "🔴 카드뉴스 트랙 보관(ADR-0348) — ${1:-create} 모드는 돌지 않는다"; exit 0; }
   # 월요일 아침 배치 — 트렌드를 새로 보고 그 주 카드뉴스 5편을 한 번에 만든다.
   # 매일 1편씩 만들면 그날의 트렌드가 아니라 "그 주 월요일의 트렌드"로 어차피 만들어진다.
   # 한 번에 만들면 다섯 편의 레시피·팔레트·CTA 순번이 서로 안 겹치게 짤 수 있다.
@@ -125,6 +128,9 @@ caption.txt 도 함께 저장해. reach.json 도 make-reach.py 로 만들어 —
   ;;
 
 create)
+  # 🔴 카드뉴스 트랙 보관 (2026-09-07 · ADR-0348) — make-cardnews 스킬과 check-slides.py 가 scripts/_archive/ 에 있다.
+  #    이 모드는 크론에 남아 있어도 조용히 틀리지 않고 여기서 멈춘다.
+  [ -f scripts/check-slides.py ] || { echo "🔴 카드뉴스 트랙 보관(ADR-0348) — ${1:-create} 모드는 돌지 않는다"; exit 0; }
   # 승인 대기 초안이 있으면 중복 생성하지 않는다.
   #
   # 🔴 2026-08-18: 이 가드가 «조용히» 파이프라인을 세웠다. 09:00 크론 7회가 전부

@@ -2146,5 +2146,141 @@ d["meta"]["waive"] = {"S89": "판이 비교 배치라 자막 순서와 축이 �
 t "S89 연구 컷이 없는 편은 아예 안 본다" \
   "$(cnt 'S89' "$(mk s89_norc "" 2026-09-05)")" "^0$"
 
+echo "▶ S95 — 대사 줄은 «누가 말하는지»를 대본이 든다 (2026-09-06 · ADR-0337 개정)"
+# 🔴 초판(ADR-0335)의 두 조항 — 「나레이터는 인용을 안 든다」·「편당 두 줄」 — 은 대사극
+#    전환으로 죽었다. 남은 것은 «화자 표시»와 «한 컷 한 사람»이다.
+t "S95 대사 줄에 voWho 가 없으면 반려" \
+  "$(cnt 'S95' "$(mk s95_bare "cuts[2]['vo'] = ['\"나도 같이 갈래!\"']" 2026-09-06)")" "^1$"
+t "S95 화자를 적으면 통과 — 편의 화자와 같아도 된다(대사극)" \
+  "$(cnt 'S95' "$(mk s95_same "
+cuts[2]['vo'] = ['\"나도 같이 갈래!\"']
+cuts[2]['voWho'] = ['child']" 2026-09-06)")" "^0$"
+t "S95 한 컷에 화자가 둘이면 반려 — 입은 하나다" \
+  "$(cnt 'S95' "$(mk s95_two_who "
+cuts[2]['vo'] = ['\"나도 갈래!\"', '\"안 돼\"']
+cuts[2]['voWho'] = ['child', 'parent']" 2026-09-06)")" "^1$"
+t "S95 대사가 셋이어도 통과 — 인용 상한은 폐지됐다" \
+  "$(cnt 'S95' "$(mk s95_three "
+for _i in (1, 2, 3):
+    cuts[_i]['vo'] = ['\"밥 먹자.\"']
+    cuts[_i]['voWho'] = ['parent']" 2026-09-06)")" "^0$"
+t "S95 신설일 이전 편은 조용하다 (소급 안 한다)" \
+  "$(cnt 'S95' "$(mk s95_old "cuts[2]['vo'] = ['\"나도 같이 갈래!\"']" 2026-09-05)")" "^0$"
+
+echo "▶ S96 — 카메라: 코미디는 멀리서 찍는다 (2026-09-06 · ADR-0337 · SC 전용)"
+SC96='
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "two", "wide", "insert", "insert"]):
+    _c["shot"] = _s'
+t "S96 줌 지시를 잡는다" \
+  "$(cnt 'S96' "$(mk s96_zoom "$SC96"'
+cuts[1]["motion"] = "카메라가 줌인한다."' 2026-09-06)")" "^1$"
+t "S96 SC 가 아닌 편은 안 본다 (F1 은 감정극이라 클로즈업이 맞다)" \
+  "$(cnt 'S96' "$(mk s96_f1 'cuts[1]["motion"] = "카메라가 줌인한다."' 2026-09-06)")" "^0$"
+t "S96 클로즈업이 상한(장면 5컷 → 2컷)을 넘으면 반려" \
+  "$(cnt 'S96' "$(mk s96_close '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "close", "close", "close", "wide"]):
+    _c["shot"] = _s' 2026-09-06)")" "^1$"
+t "S96 와이드가 2컷 미만이면 반려" \
+  "$(cnt 'S96' "$(mk s96_wide '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "close", "insert", "insert", "insert"]):
+    _c["shot"] = _s' 2026-09-06)")" "^1$"
+t "S96 첫 장면 컷이 클로즈업이면 반려 — 첫 컷은 마스터다" \
+  "$(cnt 'S96' "$(mk s96_first '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["close", "wide", "two", "insert", "insert"]):
+    _c["shot"] = _s' 2026-09-06)")" "^1$"
+# 🔴 대조군 — 이게 없으면 「0건」이 규칙이 옳아서인지 헛돌아서인지 못 가른다
+t "S96 규격대로 찍은 SC 편은 조용하다" \
+  "$(cnt 'S96' "$(mk s96_ok '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["wide", "two", "close", "insert", "wide"]):
+    _c["shot"] = _s' 2026-09-06)")" "^0$"
+t "S96 신설일 이전 SC 편은 조용하다 (소급 안 한다)" \
+  "$(cnt 'S96' "$(mk s96_old '
+d["meta"]["format"] = "SC"
+for _c, _s in zip(cuts, ["close", "close", "close", "close", "close"]):
+    _c["shot"] = _s' 2026-09-05)")" "^0$"
+echo "▶ S97 — 숏츠 규격: 한 사건 · 한 방 (2026-09-06 · ADR-0338 · SC 전용)"
+# 🔴 기본 픽스처는 장면 5컷 · 각 2.0초 + CTA 2.5 = 12.5초라 규격 안이다(대조군이 성립한다).
+# 🔴 기본 픽스처 컷3 의 scene 이 「다음 날 아침」이라 S97 의 시간 점프에 걸린다 —
+#    그건 옛 F1 픽스처의 흔적이라 SC 갈래에서는 같은 무대로 되돌려 놓고 잰다.
+SC97='
+d["meta"]["format"] = "SC"
+cuts[3]["scene"] = "같은 현관"
+for _c, _b in zip(cuts, ["setup", "trigger", "esc", "turn", "button"]):
+    _c["beat"] = _b
+    _c["shot"] = "wide"'
+t "S97 규격대로면 조용하다 (대조군)" \
+  "$(cnt 'S97' "$(mk s97_ok "$SC97" 2026-09-06)")" "^0$"
+t "S97 은 이제 길이를 안 본다 — 30초도 조용하다 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_long "$SC97"'
+for _c in cuts:
+    _c["sec"] = 5.0' 2026-09-06)")" "^0$"
+t "S47 이 SC 상한 45초를 잡는다 — 길이의 주인은 이제 여기다" \
+  "$(cnt 'S47' "$(mk s47_sc_over "$SC97"'
+for _c in cuts:
+    _c["sec"] = 9.0' 2026-09-06)")" "^1$"
+t "S97 시간 점프를 잡는다 — 기억을 요구하면 «한 방»이 아니다" \
+  "$(cnt 'S97' "$(mk s97_jump "$SC97"'
+cuts[3]["scene"] = "다음 날 아침 같은 부엌."' 2026-09-06)")" "^1$"
+t "S97 자막 30줄까지는 통과 — 대사극이라 왕복이 필요하다 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_lines_ok "$SC97"'
+for _c in cuts:
+    _c["vo"] = ["한 줄"] * 6' 2026-09-06)")" "^0$"
+t "S97 자막이 30줄을 넘으면 반려" \
+  "$(cnt 'S97' "$(mk s97_lines "$SC97"'
+for _c in cuts:
+    _c["vo"] = ["한 줄"] * 7' 2026-09-06)")" "^1$"
+t "S97 장면 12컷은 통과 — 상한이 12다 · SC_BEAT_MAX 의 합 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_cuts_ok "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(7):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc" if _k < 4 else "setup"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^0$"
+t "S97 장면이 13컷이면 반려 — 상한 12를 넘는다" \
+  "$(cnt 'S97' "$(mk s97_cuts_many "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(8):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc" if _k < 4 else "setup"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^1$"
+t "S97 격화 상한은 SC_BEAT_MAX 를 그대로 읽는다 — 7컷이면 반려 (ADR-0341)" \
+  "$(cnt 'S97' "$(mk s97_esc_many "$SC97"'
+import copy
+_pos = [i for i, _c in enumerate(cuts) if _c.get("kind") == "scene"][-1]
+for _k in range(6):
+    _n = copy.deepcopy(cuts[_pos])
+    _n["n"] = 900 + _k
+    _n["beat"] = "esc"
+    cuts.insert(_pos + 1, _n)
+for _c in cuts:
+    _c["sec"] = 2.0' 2026-09-06)")" "^1$"
+t "S70 SC 편이 2d 면 반려 — 시트콤은 3d 고정 (ADR-0340)" \
+  "$(cnt 'S70' "$(mk s70_sc2d "$SC97"'
+d["meta"]["cast"] = "2d"' 2026-09-06)")" "^1$"
+t "S70 SC 편이 3d 면 조용하다" \
+  "$(cnt 'S70' "$(mk s70_sc3d "$SC97"'
+d["meta"]["cast"] = "3d"' 2026-09-06)")" "^0$"
+t "S70 SC 가 아니면 2d 도 통과 — 룰렛은 단편의 장치다" \
+  "$(cnt 'S70' "$(mk s70_f1_2d 'd["meta"]["cast"] = "2d"' 2026-09-06)")" "^0$"
+t "S97 SC 가 아니면 안 본다" \
+  "$(cnt 'S97' "$(mk s97_f1 'for _c in cuts: _c["sec"] = 9.0' 2026-09-06)")" "^0$"
+t "S97 신설일 이전 SC 편은 조용하다 (소급 안 한다)" \
+  "$(cnt 'S97' "$(mk s97_old "$SC97"'
+for _c in cuts:
+    _c["sec"] = 5.0' 2026-09-05)")" "^0$"
+
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

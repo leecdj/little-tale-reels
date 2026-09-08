@@ -32,7 +32,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # 🔴 «이 컷이 `.rc` 로 그려지나»는 **한 곳**에서만 센다 — 검사기마다 세면 갈린다
 #    (2026-08-29 · `rpeek` 만 있는 컷을 여기가 통째로 놓치고 있었다).
-from _reel_cuts import is_rc_cut                 # noqa: E402
+from _reel_cuts import is_rc_cut, is_bust_episode   # noqa: E402
 # 🔴 «자막 규격»은 언어마다 다르다 — 권위는 `storyboard.meta.lang` 하나다 (T8b · ADR-0159).
 #    `_locale` 이 아니라 `_locale_loader` 인 이유는 그 파일 머리 주석에 있다(CPython 빌트인 충돌).
 import _locale_loader as _locale                    # noqa: E402
@@ -1129,6 +1129,11 @@ def check_reel(folder):
     # 더 내려온다. 그래서 이 프레임들만 **연구 밴드**로 잰다. 덩어리 수(제목+카드+자막)는
     # 그대로 셋이라 R11-5 는 손대지 않는다.
     rcard_frames = set()
+    # 🔴 **판 없는 흉상 프레임** (2026-09-07 · ADR-0343 D5). `meta.research` 가 없는 편의 연구
+    #    프레임은 카드 없이 **흉상 + 라벨(한 덩어리) + 자막**이다. rcard_frames 의 부분집합이라
+    #    자막 규격(CAP_*_RC)은 같이 받고, 가운데 덩어리 검사만 «카드»가 아니라 «흉상»으로 잰다.
+    #    산식은 `_reel_cuts.is_bust_episode` 하나다 — 템플릿(`BUST = !R`)·합성(`rows[].bg`)과 같다.
+    bust_frames = set()
     silent_frames = set()
     # 🔴 연구 «티저» 프레임 (2026-08-24 · ADR-0048 §3). 첫 연구 컷 **앞의 모든 컷**에
     #    「질문 + 빈 칸」 판이 하나 더 얹힌다 — 제목·자막에 이은 **세 번째 덩어리**다.
@@ -1162,6 +1167,8 @@ def check_reel(folder):
                 _ls = _ls if isinstance(_ls, list) else [_ls]
                 for _j in range(max(len(_ls), 1)):
                     rcard_frames.add(f"f-{_c.get('n')}-{_j}.png")
+            if is_bust_episode(_d):
+                bust_frames = set(rcard_frames)
             # 🔴 **막대 차오름 프레임도 연구 프레임이다** (2026-08-25 · ADR-0065).
             #    `f-bars-1|2|3.png` 는 첫 선명한 연구 컷 첫 줄을 **채움만 바꿔** 구운
             #    같은 화면이다. 여기 안 넣으면 대본에 없는 이름이라 일반 규칙으로 떨어져
@@ -1393,7 +1400,10 @@ def check_reel(folder):
         #    흡수시키는 사고를 낸다(이 규칙 주석이 경고하는 바로 그것). 대신 **자리로** 접는다:
         #    자막은 언제나 마지막 덩어리들이므로, 제목·가운데판·배지 뒤의 것을 하나로 본다.
         # 🔴 코너 버그 편은 «머리 덩어리»(제목 띠)가 0 이다 (ADR-0314 §A-2)
-        _head = (2 if ((p in rcard_frames) or _frame_want(p) == 3)
+        # 🔴 코너 버그 편의 연구 프레임은 머리가 **하나**다 — 표지는 R11-17 이 `on` 에서 덜어
+        #    냈으므로 남는 건 [가운데(카드/흉상), 자막] 이다 (2026-09-07 · ADR-0343 D5 첫 실물).
+        #    2 로 두면 자막 첫 줄까지 «머리»로 먹어 두 줄 자막의 접기가 안 돌았다.
+        _head = ((1 if _bug else 2) if ((p in rcard_frames) or _frame_want(p) == 3)
                  else (0 if _bug else 1)) + (1 if p in badge_frames else 0)
         _rest = bands[_head:]
         # 🔴 자막 종류마다 선이 다르다 (ADR-0129) — 연기 자막은 형광펜으로 184px 내려갔다
@@ -1439,12 +1449,19 @@ def check_reel(folder):
         #    want=2 라, 카드가 낀 프레임이 «되살아난 말풍선»으로 오인돼 막혔다.
         # 🔴 티저 프레임도 셋이다 (2026-08-24 · ADR-0048 §3) — 제목 + **빈 칸 판** + 자막.
         #    F3(want=3)에 티저가 겹치면 넷이 된다: 제목 + 티저 + 리스트 판 + 자막.
-        _base = 3 if p in rcard_frames else _frame_want(p) + (1 if p in tease_frames else 0)
+        # 🔴 코너 버그 편은 제목 띠가 없어 연구 프레임도 **둘**이다 — [카드/흉상, 자막]
+        #    (2026-09-07 · ADR-0343 D5). 코너 버그(ADR-0314)와 연구 프레임이 한 편에서 만난 건
+        #    「그말이안나와」가 처음이라, 그 전엔 이 조합을 아무도 안 잰 상태였다.
+        _rc_bug = _bug and p in rcard_frames
+        _base = (2 if _rc_bug else 3) if p in rcard_frames \
+            else _frame_want(p) + (1 if p in tease_frames else 0)
         _want = _base + 1 if p in badge_frames else _base
         if len(bands) != _want:
             allowed = ("제목(위) + 연구 티저(빈 칸) + 리스트 판 + 자막 넷" if _base == 4
                        else "제목(위) + 연구 티저(빈 칸) + 자막(아래) 셋" if p in tease_frames
                        else "제목(위) + 리스트 판(가운데) + 자막(아래) 셋" if _base == 3
+                       else ("흉상(라벨 포함 한 덩어리) + 자막(아래) 둘" if p in bust_frames
+                             else "연구 카드(가운데) + 자막(아래) 둘") if _rc_bug
                        else "제목(위) + 자막(아래) 둘뿐")
             extra = ("" if _base >= 3 else
                      " 리스트 판은 F3 전용이다 — meta.format 을 확인하라.")
@@ -1476,11 +1493,36 @@ def check_reel(folder):
             _tease_band = (_qy0, _qy1)       # R11-11 에서 이 줄만 뺀다 (아래)
             bands = [bands[0]] + bands[2:]   # 아래 검사는 티저를 뺀 나머지로 본다
             _base -= 1
+        _mid = None
         if _base == 3:
             (ty0, ty1), (ly0, ly1), (cy0, cy1) = bands
+            _mid = (ly0, ly1)
+        elif _rc_bug:
+            # 코너 버그 + 연구/흉상 — 표지는 이미 덜어 냈고 [가운데, 자막] 만 남았다
+            (ly0, ly1), (cy0, cy1) = bands
+            ty0 = ty1 = None
+            _mid = (ly0, ly1)
+        if _mid:
             lxs = np.where(on[ly0:ly1 + 1].any(0))[0]
             lx0, lx1 = int(lxs.min()), int(lxs.max())
-            if p in rcard_frames:
+            if p in bust_frames:
+                # 🔴 **흉상 프레임** (ADR-0343 D5) — 가운데 덩어리는 카드가 아니라 선생님 흉상
+                #    (+ 어깨 옆 라벨)이다. 위로는 제목 띠·표지 아래, 아래로는 자막 윗변에서
+                #    RC_GAP_MIN 만큼 떨어져야 한다. 연구 자막은 상자 없는 잉크라 두 줄이면
+                #    윗변이 흉상 쪽으로 올라오는데, 붙으면 한 덩어리로 읽혀 «자막이 세 줄»로
+                #    오진된다(그래서 CSS 가 흉상을 25%→29% 로 올렸다 — `.frame.rc.bust .tchr`).
+                #    오른쪽 한계는 연구 카드와 같다(릴스 버튼 열).
+                if ly0 < RC_Y[0] or ly1 + RC_GAP_MIN > cy0:
+                    fails.append(f"R11-7 흉상 위치: {p} y{ly0}~{ly1} — 위로는 y{RC_Y[0]} 아래, "
+                                 f"아래로는 자막 윗변(y{cy0})에서 {RC_GAP_MIN}px 이상 떨어져야 한다 "
+                                 f"(판 없는 흉상 갈래 · ADR-0343 D5 · brand/reel-frame.css .frame.rc.bust)")
+                elif lx1 > RC_X_MAX:
+                    fails.append(f"R11-7 흉상 폭: {p} x{lx0}~{lx1} — 오른쪽 한계는 x{RC_X_MAX} 다")
+                elif lx1 < REEL_W * 0.7:
+                    fails.append(f"R11-7 흉상이 오른쪽에 없다: {p} 덩어리 x{lx0}~{lx1} — 흉상은 "
+                                 f"오른쪽 열(x{int(REEL_W * 0.7)} 너머)에 선다. 라벨만 남고 선생님이 "
+                                 f"빠졌거나 자리가 옮겨졌다 (brand/reel-frame.css .frame.rc.bust .tchr)")
+            elif p in rcard_frames:
                 # 연구 카드(위)와 선생님(아래·오른쪽)이 한 덩어리다. 위로는 제목 띠를
                 # 침범하지 않고, 아래로는 자막 윗변을 넘지 않는 것만 본다.
                 # 🔴 아래 한계는 **상수가 아니라 그 프레임의 자막 윗변**이다 (2026-08-23).
@@ -1511,7 +1553,7 @@ def check_reel(folder):
                 fails.append(f"R11-7 리스트 판 폭: {p} x{lx0}~{lx1} — 규격은 x{LST_X[0]}~{LST_X[1]}. "
                              f"오른쪽 ~14%는 인스타 버튼 열이 덮는다")
                 continue
-        elif _bug:
+        elif _bug and not _rc_bug:
             # 🔴 코너 버그 편 — 표지는 R11-17 이 이미 봤고 `on` 에서 빠졌다. 남은 덩어리는
             #    자막 하나이므로 **띠 검사(R11-6·R11-10)를 건너뛰고 자막 검사로 내려간다.**
             (cy0, cy1) = bands[-1]

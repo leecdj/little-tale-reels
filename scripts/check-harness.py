@@ -76,25 +76,6 @@ CONTRACTS = [
                "그건 결함이 아니라 «원장은 사람이 옮겨 적을 값을 보관할 뿐»이라는 뜻이다.",
     },
     {
-        "art": "scenes/.desk-src",
-        "writers": ["use-newsdesk.sh"],
-        "readers": ["use-newsdesk.sh"],
-        "why": "F4 뉴스데스크 그림을 «은행에서 꺼냈다»는 스탬프. 2026-09-04 신설 (ADR-0265). "
-               "`.cta-src` 와 같은 장치다 — 남기지 않으면 「이 편 그림이 은행 것인가 새로 구운 "
-               "것인가」를 아무도 못 가른다. 🔴 지금은 읽는 쪽이 자기 자신뿐이다: `.cta-src` 는 "
-               "ship-check ①-4 가 읽는데 데스크판은 그 짝이 아직 없다. 은행이 화풍별로 갈린 "
-               "뒤 «3d 편에 2d 그림이 섞여 나간» 사고가 CTA 에서 실제로 났으므로(use-cta.sh 주석) "
-               "같은 게이트를 데스크에도 붙일 때 여기 readers 에 ship-check.sh 를 적는다.",
-        "art": "data/facts-index.json",
-        "writers": ["index-facts.py"],
-        "readers": ["check-brief.py"],
-        "why": "브리프 트랙의 근거 색인. 2026-09-03 신설(ADR-0258) — 사람이 읽는 권위는 "
-               "`docs/EXTERNAL-FACTS.md` 하나이고 이 파일은 **파생본**이다. 원장에 행을 "
-               "적고 index-facts.py 를 안 돌리면 `check-brief.py` 가 «원장에 없는 id» 로 "
-               "반려한다 — 그 자리는 조용히 틀리지 않고 소리를 낸다. 반대로 쓰는 쪽이 "
-               "사라지면 읽는 쪽이 «색인이 없다» 로 하드 실패한다.",
-    },
-    {
         "art": "scenes/.cta-src",
         "writers": ["use-cta.sh"],
         "readers": ["ship-check.sh"],
@@ -134,19 +115,6 @@ CONTRACTS = [
                "안 구운 프레임을 «그대로»로 건너뛰어 옛 글귀가 그대로 나갔다.",
     },
     {
-        "art": ".reel-plan.json",
-        "writers": ["cardnews-to-reel.sh"],
-        "readers": ["check-cardnews-reel.py"],
-        "why": "카드뉴스→릴스의 컷 시작 시각 + 진행 바 규격. 검사기가 «어디를 몇 칸으로 "
-               "구웠는지»를 추측하면 렌더와 검사가 갈려 조용히 헛돈다(§9 ③과 같은 병).",
-    },
-    {
-        "art": "source.json", "writers": ["derive-en.sh"],
-        "readers": ["publish-buffer.sh"],
-        "why": "영문판이 어느 한국어 편에서 나왔나. 쓰는 쪽이 사라지면 영문 편의 출처를 "
-               "잃고, 원본이 바뀌었는지도 못 본다.",
-    },
-    {
         # 🔴 이름이 «.plan.json» 이 아니다 — `render-motion-card.sh` 가 이미
         #    `motion/.plan.json` 을 쓰고, 이 검사는 basename 만 grep 하므로
         #    같은 이름이면 두 무관한 산출물이 한 계약으로 뭉개진다.
@@ -183,20 +151,6 @@ CONTRACTS = [
         "why": "모션판(top5 트랙) 프레임 계획 — 몇 장을 몇 초씩 보여줄지. 같은 스크립트가 "
                "①에서 쓰고 ②(작업본)를 거쳐 곧바로 다시 읽는다(자기완결형 계약). "
                "`clips/.clip-plan.json` 과 베이스네임만 다르지만 무관한 산출물이다.",
-    },
-    {
-        "art": "brief.skeleton.json",
-        "writers": ["en-brief.py"],
-        "readers": ["en-brief"],
-        "why": "영문 작가에게 주는 «슬롯 예산». 여기가 클립 5초 상한을 들고 있어서, "
-               "빠지면 작가가 5초 넘는 줄을 쓰고 합성에서야 드러난다.",
-    },
-    {
-        "art": "brief.en.md",
-        "writers": ["en-brief"],
-        "readers": ["en-writer"],
-        "why": "한국어를 읽는 마지막 산출물. 이게 없으면 en-writer 가 한국어 원본을 "
-               "보게 되고, 보면 직역이 된다 (설계 §4).",
     },
     {
         "art": "caption-question.json",
@@ -378,6 +332,82 @@ def check_list_contracts(root, fails, notes):
                          f"렌더가 모르는 값이면 화면에서 조용히 빠진다. {lc['why']}")
         else:
             notes.append(f"  ✓ {lc['name']}  {kinds}")
+
+
+# ══ ②-b 캐스트 목록 계약 ═════════════════════════════════════════════════
+# 🔴 왜 있나 (2026-09-06 실측 사고):
+#    친구 배역이 «토리» → «호두» 로 개명되면서 그림 파일과 캐스트 README 는 옮겼는데
+#    **코드의 배우 목록 네 곳이 안 따라왔다.** 터진 데는 하나도 없었다:
+#      · `scene-prompt.signatures()` 가 「토리」를 찾다가 못 찾자, README 블록의 「호두」 줄이
+#        **머리 낱말로 안 잡히고 앞 배우의 서명에 이어 붙었다** — 호두가 통째로 사라졌다.
+#        그 배우가 나오는 편은 서명 없이 구워져 «이름 없는 아이»가 됐을 것이다.
+#      · `acting-direction.CAST` 에 「호두」·「선생님」이 없어 그 얼굴들이 **표정 지시를 못 받았다**
+#        (CLAUDE.md 「화면에 선 사람은 전부 표정을 연기한다」 · ADR-0035).
+#    👉 이름은 **README 서명 블록이 정본**이고, 코드 목록은 그걸 따라야 한다.
+CAST_LISTS = [
+    ("scripts/scene-prompt.py", r"SIGN_NAMES\s*=\s*\(([^)]*)\)",
+     "서명을 읽을 이름 — README 블록과 **정확히 같아야** 한다", True),
+    ("scripts/scene-prompt.py", r"CAST_NAMES\s*=\s*\(([^)]*)\)",
+     "프롬프트에서 이름을 알아보는 목록 — 서명 있는 배우를 **다 담아야** 한다", False),
+    ("scripts/acting-direction.py", r"^CAST\s*=\s*\(([^)]*)\)",
+     "표정 지시를 받을 배우 — 서명 있는 배우를 **다 담아야** 한다", False),
+]
+
+
+def _sheet_sign_names(root):
+    """캐스트 README 의 «프롬프트에 쓰는 영문 서명» 블록에 실제로 있는 한국어 이름."""
+    f = os.path.join(root, "brand", "assets", "character", "README.md")
+    if not os.path.exists(f):
+        return None
+    txt = open(f, encoding="utf-8", errors="ignore").read()
+    part = txt.split("프롬프트에 쓰는 영문 서명", 1)
+    if len(part) < 2 or "`" * 3 not in part[1]:
+        return None
+    body = part[1].split("`" * 3)[1]
+    out = []
+    for line in body.splitlines():
+        if not line.strip():
+            continue
+        head = line.split()[0]
+        # 머리 낱말 = 짧은 한글 이름. 이어지는 설명 줄은 영문이라 안 걸린다.
+        if 2 <= len(head) <= 4 and not head[0].isascii() and head not in out:
+            out.append(head)
+    return out
+
+
+def check_cast_lists(root, fails, notes):
+    sheet = _sheet_sign_names(root)
+    if sheet is None:
+        fails.append("C2b 캐스트 README 의 «프롬프트에 쓰는 영문 서명» 블록을 못 찾았다 — "
+                     "배우 이름의 정본이 사라지면 나머지 목록을 대조할 데가 없다")
+        return
+    for path, rx, why, exact in CAST_LISTS:
+        f = os.path.join(root, path)
+        if not os.path.exists(f):
+            fails.append(f"C2b `{path}` 이 없다")
+            continue
+        m = re.search(rx, open(f, encoding="utf-8", errors="ignore").read(), re.M)
+        if not m:
+            fails.append(f"C2b `{path}` 에서 배우 목록을 못 찾았다 (정규식 `{rx}`) — "
+                         f"코드가 바뀌었으면 여기도 고쳐라")
+            continue
+        got = [k.strip().strip('"\'') for k in m.group(1).split(",") if k.strip()]
+        missing = [n for n in sheet if n not in got]
+        if missing:
+            fails.append(f"C2b `{path}` 의 배우 목록에 {missing} 이 없다 — {why}. "
+                         f"README 서명 블록에는 {sheet} 가 있다. "
+                         f"🔴 개명·새 배역은 **터지지 않고 조용히 빠진다**(서명 없이 구워진다)")
+            continue
+        extra = [n for n in got if n not in sheet]
+        if exact and extra:
+            fails.append(f"C2b `{path}` 의 배우 목록에 README 서명 블록에 없는 {extra} 가 있다 — "
+                         f"{why}. 서명이 없는 이름을 머리 낱말로 찾으면 **그 줄이 앞 배우의 "
+                         f"서명에 이어 붙는다**(2026-09-06 에 호두가 그렇게 사라졌다)")
+        elif extra:
+            notes.append(f"  ✓ 캐스트 목록 `{os.path.basename(path)}` — 서명 {len(sheet)}명 포함 "
+                         f"(+시트 없는 배역 {extra})")
+        else:
+            notes.append(f"  ✓ 캐스트 목록 `{os.path.basename(path)}` — {got}")
 
 
 # ══ ③ 전수 검사 안전성 ════════════════════════════════════════════════════
@@ -1203,7 +1233,6 @@ def check_adr_chain(root, fails, notes):
 STANDALONE_CHECKERS = {
     "check-css.py":              "브랜드 토큰 점검용 손 도구 — 편 파이프라인에 안 걸린다 (다른 레인)",
     "check-profile.py":          "계정 간판(brand/profile.json) 전용 — 편이 아니라 프로필을 고칠 때 손으로 돌린다 (CLAUDE.md 지식 배선 표)",
-    "check-storyboard-regress.sh": "회귀 재현용 러너 — 게이트가 아니라 사람이 과거 판을 다시 돌려 보는 도구",
 }
 
 
@@ -1280,6 +1309,7 @@ def main():
     notes.clear()
     print("▶ ② 목록 계약 — 렌더가 아는 종류 ↔ 검사기가 아는 종류")
     check_list_contracts(root, fails, notes)
+    check_cast_lists(root, fails, notes)
     print("\n".join(notes)); notes.clear()
     print("▶ ③ 전수 검사 안전성")
     check_sweeps(root, fails, notes)

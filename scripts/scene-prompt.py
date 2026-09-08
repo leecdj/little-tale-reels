@@ -382,11 +382,21 @@ SHEET = os.path.join(ROOT, "brand", "assets", "character", "README.md")
 
 # 프롬프트 본문이 영어라 배우도 영어로 부른다. 시트 서명과 같은 사람을 가리켜야 한다.
 # 🔴 시트콤 신규 배우(ADR-0037): 토리·오냐(할머니). 시트의 서명 머리글과 같은 낱말이어야 한다.
+# 🔴 2026-09-06 정정 — 개명(토리→호두)이 여기 안 왔었다. 「호두」가 없어서 그 배우가
+#    `signatures()` 에서 통째로 빠졌고(아래 SIGN_NAMES 참고), 이름 없는 아이로 그려질 판이었다.
+#    🔴 「토리」는 이제 **다섯 살 남동생**이라 시트가 없다 — 이름은 두되 시트는 아직 없다.
 EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER",
-      "토리": "Tori", "오냐": "Grandma Onya",
+      "토리": "Tori", "호두": "Hodu", "오냐": "Grandma Onya",
       # 🔴 형제 편의 동생 — 편 단위 배역이지만 낱말이 일반명사라 여기 둔다
       #    (ADR-0230). 시트가 생기면 `CHILD_NAMES` 로 올린다.
       "동생": "her LITTLE BROTHER"}
+
+
+# 🔴 **README 서명 블록에 실제로 있는 이름**과 같아야 한다 (2026-09-06 신설).
+#    실측 사고: 개명 뒤 이 목록만 「토리」로 남아 있어서 블록의 「호두」 줄이 **머리 낱말로
+#    안 잡히고 앞 배우의 서명에 이어 붙었다.** 터지지 않고 조용히 틀렸다 —
+#    `check-harness.py` 가 이제 이 목록 ↔ README 블록을 대조한다(목록 계약).
+SIGN_NAMES = ("밀리", "엄마", "아빠", "호두", "오냐")
 
 
 def signatures():
@@ -401,7 +411,7 @@ def signatures():
         if not line.strip():
             continue
         head = line.split()[0]
-        if head in ("밀리", "엄마", "아빠", "토리", "오냐"):
+        if head in SIGN_NAMES:
             who = head
             out[who] = line[len(head):].strip()
         elif who:
@@ -729,7 +739,8 @@ DEPTH_BLOCK_PROP = (
     "sit at the same colour and brightness as the object.\n")
 
 
-CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "오냐", "선생님")
+# 🔴 「호두」 추가 (2026-09-06 정정 — 개명이 이 목록에 안 왔었다).
+CAST_NAMES = ("밀리", "엄마", "아빠", "토리", "호두", "오냐", "선생님")
 # 🔴 **등록 캐스트 중 «아이»** (2026-09-03 · ADR-0230). 표가 정본이다
 #    (`brand/assets/character/README.md` — 밀리 6세 · 토리 7세). 나머지는 어른이다.
 #    편에만 나오는 아이(형제 편의 동생 등)는 `meta.kidCast` 로 선언한다.

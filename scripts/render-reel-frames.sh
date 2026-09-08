@@ -494,6 +494,9 @@ BIDX="$(NAMES="$NAMES" python3 - "$SRC" <<'PYB'
 import json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 tgt = next((c["n"] for c in d["cuts"] if c.get("rcard") and not c.get("rpeek")), None)
+# 🔴 판 없는 흉상 갈래(ADR-0343 D5)엔 막대가 없다 — `meta.research` 가 없으면 세 장을 안 굽는다.
+#    구우면 같은 그림 세 장이 f-bars-* 로 남아 합성이 «차오름»을 얹는 척만 한다.
+if not (d.get("meta") or {}).get("research"): tgt = None
 if tgt is None: sys.exit(0)
 names = os.environ["NAMES"].split()
 key = f"{tgt}-0"
