@@ -829,12 +829,12 @@ def _fit_milli(sig, scene):
 #    부부싸움 편 시작 그림 7장 중 5장에 대본에 없는 어른이 섰다(여럿은 화면 끝에 잘린 채).
 #    그래서 **양수(陽數) 명단**을 서명 바로 위에 박는다: 세어서 맞지 않으면 틀린 그림이다.
 ROSTER = ("\U0001F534 THE PEOPLE IN THIS PICTURE ARE EXACTLY: {names} — and NOBODY ELSE. No "
-          "extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to "
+          "extra adult, {nokid}and no hand, arm, shoulder, knee or lap belonging to "
           "anyone who is not on that list: not in the foreground, not sliced by the frame edge, "
           "not blurred in the background. Count the people before you finish.\n")
 
 
-def cast_here(cut, who=None):
+def cast_here(cut, who=None, kids=()):
     """이 컷에서 **화면에 서는** 배우 — `scene`·`motion` 이 정본이다.
 
     🔴 `cast_block` 안에 있던 판정을 밖으로 뺀다 (2026-08-31 · ADR-0145). 서명은 이 판정으로
@@ -853,7 +853,21 @@ def cast_here(cut, who=None):
     #    서명이 붙은 배우를 그린다. 실제로 컷2·8(어린이집)에 엄마가 서 있었다.
     #    `shotOf` 는 «주체»만 고쳤지 «누가 프레임에 있나»는 안 고쳤다 — 그 짝이 이것이다.
     #    🔴 장면 설명이 정본이다. 거기 안 쓴 사람은 화면에 없어야 한다.
-    return [n for n in who if n == "밀리" or n in _text] or ["밀리"]
+    _on = [n for n in who if n == "밀리" or n in _text]
+    # 🔴 **편이 선언한 아이(`meta.kidCast`)도 명단에 올린다** (2026-09-08).
+    #    실측: 「동생만좋아하잖아」는 동생이 공동 주연인데 서명이 매 컷 «Milli, the MOTHER
+    #    — and NOBODY ELSE. No … second child» 였다. 장면 산문은 동생을 일곱 번 부르는데
+    #    명단이 금지하니 모델이 컷마다 다르게 풀었다 — 컷0 은 그렸고 **컷3(되감기)은 지웠다.**
+    #    되감기는 컷0 과 «똑같은 프레임»이어야 하는 컷이라 공동 주연이 사라지면 포맷이 깨진다.
+    #    🔴 원인은 두 규칙이 맞물린 것이다: `S30` 이 kidCast 를 `cuts[].face` 에 못 쓰게 하고
+    #    (등록 배우가 아니다) 이 함수는 `face` 파생과 하드코딩 명단에서만 이름을 받았다 —
+    #    그래서 선언된 아이가 명단에 닿을 길이 **한 줄도 없었다**. `EN` 에는 이미
+    #    「동생 → her LITTLE BROTHER」가 ADR-0230 으로 들어와 있다(그쪽만 준비돼 있었다).
+    for _k in kids:
+        _k = str(_k).strip()
+        if _k and _k in _text and _k not in _on:
+            _on.append(_k)
+    return _on or ["밀리"]
 
 
 # 🔴 **«화면에 있나»와 «얼굴이 보이나»는 다른 질문이다** (2026-08-31 · ADR-0149).
@@ -944,12 +958,16 @@ def cast_block(d, cut, who=None):
     """
     sig = signatures()
     _text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
-    _who = cast_here(cut, who)
+    _kids = [str(x).strip() for x in ((d.get("meta") or {}).get("kidCast") or [])]
+    _who = cast_here(cut, who, _kids)
     lines = "\n".join("· " + (_fit_milli(sig[n], _text) if n == "밀리" else sig[n])
                       for n in _who if n in sig)
+    # 🔴 명단에 아이가 둘 이상이면 «no second child» 는 자기 명단과 싸운다 — 그때만 뺀다.
+    _child_names = set(CHILD_NAMES) | set(_kids)
+    _nokid = "" if any(n in _child_names and n != "밀리" for n in _who) else "no second child, "
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n"
-            + ROSTER.format(names=", ".join(EN.get(n, n) for n in _who))
+            + ROSTER.format(names=", ".join(EN.get(n, n) for n in _who), nokid=_nokid)
             + lines)
 
 def mod(name, path):
@@ -983,6 +1001,7 @@ def build(folder, only=None):
     vd = mod("vd", os.path.join(ROOT, "scripts", "acting-direction.py"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
     vmap = vd.load_map_for(d)  # 🔴 대본의 언어로 고른다 (T11)
+    _kidcast = [str(x).strip() for x in ((d.get("meta") or {}).get("kidCast") or [])]
     out = []
     speaker = (d.get("meta") or {}).get("speaker") or "child"
     for c in d.get("cuts", []):
@@ -1093,7 +1112,7 @@ def build(folder, only=None):
         #    허락하는» 유령 어른이 남았다 — 부부싸움 편 시작 그림 7장 중 5장(여럿은 화면
         #    끝에 잘린 채). 두 자리가 **같은 명단**(`cast_here`)을 봐야 한다.
         _derived = vd.faces(vmap, d, c) or {}
-        _here = cast_here(c, list(_derived))
+        _here = cast_here(c, list(_derived), _kidcast)
         # 🔴 **«밀리가 아니면 어른»이 아니다** (2026-09-03 · ADR-0230). 이 줄은 오래
         #    「아이는 밀리 하나」를 전제했는데, 등록 캐스트에 이미 **토리**(7세)가 있고
         #    형제 편에는 **동생**이 선다. 그러면 세 살짜리가 «어른»으로 분류돼 FRAME 이
@@ -1241,7 +1260,7 @@ def build(folder, only=None):
         #    네 번째 자리다 — CLAUDE.md §9 「판정을 옮길 땐 쓰는 곳을 전부 센다」.
         #    물건 컷은 거르지 않는다 — 거기 키는 사람이 아니라 `meta.propCast` 다.
         if not _prop_cut:
-            _on = cast_here(c, who)
+            _on = cast_here(c, who, _kidcast)
             fs = {k: v for k, v in fs.items() if k in _on} or fs
             who = list(fs)          # ← CAST·ROSTER 명단. 여기까지가 «누가 화면에 있나»
             # 🔴 **표정표만 한 번 더 거른다** (2026-08-31 · ADR-0149). `who` 는 손대지
