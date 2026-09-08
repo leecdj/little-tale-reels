@@ -181,4 +181,20 @@ t "K85 flashback 이 불리언이 아니면 반려" \
 t "K85 옛 편은 전부 조용하다" \
   "$(rundir '{"vo":["그 말이 제일 무서워"],"cam":{"move":"static"}}' "$OLD")" "^조용$"
 
+
+# 🔴 판정이 **한 곳**에만 있나 (2026-09-08 · ADR-0353)
+#    사본이 생기면 갈리고, 갈려도 안 터진다 — 실측으로 사흘 동안 아무도 못 봤다.
+echo "▶ 속마음 판정은 한 곳에만 있다"
+t "검사기가 clip-prompt 의 함수를 그대로 쓴다" "$(python3 - <<'PY'
+import importlib.util
+def load(n,p):
+    s=importlib.util.spec_from_file_location(n,p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+g=load("g","scripts/check-clip-prompts.py"); cp=load("cp","scripts/clip-prompt.py")
+cut={"vo":['"우리 애만 늦는 건가?"',"갑자기 불안해졌어요"]}
+print("같음" if g.is_inner(cut)==cp.is_inner_voice(cut)==True else "갈림")
+PY
+)" "^같음$"
+t "검사기에 판정 사본이 없다" \
+  "$(grep -c 'not all(.*in str(l) for l in lines)' scripts/check-clip-prompts.py)" "^0$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

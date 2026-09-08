@@ -70,6 +70,17 @@ CONTRADICTIONS = (
 DIRECTOR = "Director's note (Korean, follow it):"
 
 
+_CP_MOD = None
+
+
+def _cp():
+    """`clip-prompt.py` 를 한 번만 읽어 들고 있는다 — 판정의 유일한 출처다 (ADR-0353)."""
+    global _CP_MOD
+    if _CP_MOD is None:
+        _CP_MOD = _load("cp", "scripts/clip-prompt.py")
+    return _CP_MOD
+
+
 def note_of(prompt):
     """감독 노트 부분만 — 잠금 문장과 섞어서 보면 잠금 자기 자신이 걸린다."""
     i = prompt.find(DIRECTOR)
@@ -118,33 +129,15 @@ K3_MARK = "NOBODY SPEAKS"
 
 
 def is_inner(cut):
-    """대본에서 파생한다 — 새 필드를 만들지 않는다 (삽질방지 ⑬).
+    """🔴 **판정을 여기서 다시 쓰지 않는다** (2026-09-08 · ADR-0353).
 
-    `voWho` 가 있으면 화자가 명시된 것이라 **실제 대사**다. 그 밖에는 따옴표로 가르되,
-    🔴 **줄이 전부 인용일 때만** 대사로 본다 (2026-09-05 정정 · ADR-0325).
-
-        컷4  「"이것도 아직 못 해?"」 / 「"한번 해볼까?"」    → 두 줄 다 인용 · **대사**
-        컷2  「"우리 애만 늦는 건가?"」 / 「갑자기 불안해졌어요」 → 옆이 서술 · **속마음**
-
-    🔴 왜 그런가. 인용부호는 «소리 내어 말했다»만 뜻하지 않는다 — 부모 화자 편에서는
-       **머릿속 질문**을 그대로 감싸는 데도 쓴다. 그 자리를 가르는 신호는 따옴표가 아니라
-       **옆 줄**이다: 서술이 붙어 있으면 그 인용은 서술 «안»에 있는 생각이고, 줄이 전부
-       인용이면 그 컷은 장면에서 하는 말이다.
-       실측(남의집아이): 이 줄이 없을 때 컷2 가 «대사»로 잡혀 엄마가 자기 불안을 소리
-       내어 말하는 그림이 나왔다. 자막의 다음 줄이 「갑자기 불안해졌어요」인데도.
-
-    자막이 아예 없는 컷(무대사 오프닝)도 속마음 쪽이다 — 말할 자막이 없는데 입이
-    움직이면 그게 제일 이상하다.
-
-    🔴 «서술 옆의 인용인데 실제로 말한다»면 `voWho` 를 적어 덮어쓴다. 출구는 하나로 둔다.
+    `clip-prompt.is_inner_voice` 가 이 판정의 유일한 자리다. 전에는 여기 사본이 있었고,
+    ADR-0325 가 「서술 옆의 인용은 생각이다」로 고칠 때 **사본만 고쳐졌다.** 두 판정이
+    갈렸는데도 아무것도 안 터졌다 — 그 컷이 `still` 이라 이 관문이 통째로 건너뛰고
+    있었기 때문이다. 굽는 쪽과 보는 쪽이 다른 규칙을 쓰면 이 관문은 **자기 자신을
+    검사하는 셈**이 된다.
     """
-    if cut.get("voWho"):
-        return False
-    lines = [l for l in (cut.get("vo") or []) if str(l).strip()]
-    if not lines:
-        return True
-    return not all('"' in str(l) for l in lines)
-
+    return _cp().is_inner_voice(cut)
 
 def check_inner(n, prompt, cut):
     if not is_inner(cut) or K3_MARK in prompt:
