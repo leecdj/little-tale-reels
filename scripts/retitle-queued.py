@@ -39,6 +39,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUFFER_API = "https://api.buffer.com"   # 🔴 루트다. `/2/graphql` 은 빈 응답을 준다(next-slot.py 실측)
+UA = "little-tale-marketing/1.0"        # 🔴 R2 는 파이썬 기본 UA 에 403 을 준다 (download() 머리말)
 PAGE = 100
 MAX_PAGES = 40
 
@@ -86,6 +87,23 @@ def gql(query, key):
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode())
+
+
+def download(url, dest):
+    """R2 에서 파일을 받는다 — **User-Agent 를 반드시 준다.**
+
+    🔴 `urlretrieve` 는 파이썬 기본 UA(`Python-urllib/x.y`)로 나가고 Cloudflare 는
+       그걸 봇으로 보고 **403** 을 준다. 같은 URL·같은 시각에 curl 은 **206** 이다
+       (2026-09-08 실측 — 예약 4편이 전부 여기서 떨어졌다. 렌더는 다 끝난 뒤라
+       2분 30초짜리 커버 굽기 넷을 버렸다).
+    🔴 **이 레포는 이미 이 함정을 알고 있었다** — `upload-r2.py:verify()` 가
+       2026-08-19 에 같은 병을 앓고 머리말에 적어 뒀는데(「원인을 세 번 잘못 짚었다」)
+       새 스크립트가 그 지식을 안 물려받았다. R2 를 파이썬으로 만지는 자리는
+       **전부** UA 를 준다.
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=180) as r, open(dest, "wb") as f:
+        shutil.copyfileobj(r, f)
 
 
 def fetch_scheduled(key, fh=None):
@@ -212,8 +230,21 @@ def show_queue(posts, fh=None):
 
 
 def run(cmd, fh=None, **kw):
+    """헬퍼를 부르고 **출력은 관대하게 읽는다.**
+
+    🔴 `text=True` 로 받으면 헬퍼가 뱉은 바이트 하나가 깨졌을 때 `UnicodeDecodeError` 가
+       터지면서 **헬퍼의 진짜 실패 메시지를 통째로 삼킨다.** 2026-09-08 실측 —
+       `sync-buffer.sh` 가 「i<0xEB>: unbound variable」로 죽었는데 이 함수가 보여준 건
+       「'utf-8' codec can't decode byte 0xeb」였고, 그래서 실패 자리를 R2·네트워크로
+       세 번 잘못 짚었다. 진단이 틀리면 엉뚱한 데를 고친다(`upload-r2.py:verify()` 가
+       2026-08-19 에 적어 둔 그 교훈이다).
+    """
     log("  $ " + " ".join(str(c) for c in cmd), fh)
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, **kw)
+    r = subprocess.CompletedProcess(
+        r.args, r.returncode,
+        (r.stdout or b"").decode("utf-8", "replace"),
+        (r.stderr or b"").decode("utf-8", "replace"))
     if r.returncode != 0:
         tail = (r.stderr or r.stdout or "").strip().splitlines()[-6:]
         raise RuntimeError(f"실패({r.returncode}): " + " / ".join(tail))
@@ -259,7 +290,7 @@ def process(slug, post, dry, fh):
     try:
         cur_mp4 = work / "cur.mp4"
         log(f"   ↓ {src_url[:70]}…", fh)
-        urllib.request.urlretrieve(src_url, cur_mp4)
+        download(src_url, cur_mp4)
 
         n = head_frames(cur_mp4, fh)
         log(f"   머리 정지 구간 = {n} 프레임", fh)
@@ -272,7 +303,16 @@ def process(slug, post, dry, fh):
         shutil.copy2(out_mp4, cover_dir / "reel.mp4")
 
         # ④ 미디어만 갈고 문안·예약 시각·첫 댓글은 예약본 것을 그대로 되돌려 보낸다.
-        run([str(ROOT / "scripts" / "sync-buffer.sh"), pid, str(cover_dir), "--media-only"], fh)
+        out = run([str(ROOT / "scripts" / "sync-buffer.sh"), pid, str(cover_dir), "--media-only"], fh)
+        # 🔴 **재실행은 수렴해야 한다.** R2 키에 내용 sha 가 들어가므로, 이미 같은 커버가
+        #    올라가 있으면 `sync-buffer` 가 「이미 같습니다」로 아무것도 안 보낸다. 그때
+        #    아래 ⑤ 는 URL 이 안 바뀐 걸 보고 **거짓 실패**를 낸다 — 앞 실행이 중간에
+        #    넘어져 손으로 이어 붙인 뒤 다시 부르는 자리가 정확히 이 경우다
+        #    (2026-09-08 실측: 4편 중 1편이 먼저 성공해 있었다). 「안 바꿨다」와
+        #    「이미 그 상태다」는 다르다.
+        if "이미 같습니다" in out:
+            log("   ✅ 이미 새 커버입니다 (내용이 같아 안 보냈습니다)", fh)
+            return "same"
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

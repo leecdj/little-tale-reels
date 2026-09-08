@@ -134,6 +134,82 @@ echo "── ⑤ 교체 뒤 되읽어 확인한다"
 grep -q '에셋 URL 이 그대로다' scripts/retitle-queued.py \
   && ok "「보냈다」가 아니라 「바뀌었다」를 본다" || bad "교체 검증이 없다"
 
+echo "── ⑥ R2 다운로드가 User-Agent 를 준다 (Cloudflare 403)"
+# 🔴 2026-09-08 실측: `urlretrieve` 의 기본 UA(`Python-urllib/x.y`)에 R2 가 403 을 줬고
+#    예약 4편이 전부 여기서 떨어졌다 — 커버 렌더 넷(각 2분 30초)을 다 버린 뒤였다.
+#    같은 병을 `upload-r2.py:verify()` 가 2026-08-19 에 이미 앓았다.
+#    그래서 **UA 를 안 주면 403 을 주는 서버**를 세워 놓고 실제로 받아 본다 —
+#    문자열 grep 은 헤더가 실제로 나가는지 못 본다(네트워크는 안 쓴다 · 127.0.0.1).
+if python3 - <<'PY2'
+import importlib.util, pathlib, sys, tempfile, threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+spec = importlib.util.spec_from_file_location("rq", "scripts/retitle-queued.py")
+rq = importlib.util.module_from_spec(spec); spec.loader.exec_module(rq)
+
+BODY = b"fake-mp4-bytes"
+seen = []
+
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        ua = self.headers.get("User-Agent", "")
+        seen.append(ua)
+        if not ua or ua.startswith("Python-urllib"):   # Cloudflare 가 하는 그대로
+            self.send_response(403); self.end_headers(); return
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(BODY)))
+        self.end_headers()
+        self.wfile.write(BODY)
+
+    def log_message(self, *a):
+        pass
+
+
+srv = HTTPServer(("127.0.0.1", 0), H)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+dest = pathlib.Path(tempfile.mkdtemp()) / "cur.mp4"
+try:
+    rq.download("http://127.0.0.1:%d/reel.mp4" % srv.server_address[1], dest)
+except Exception as e:
+    print("받다 실패: %s (UA=%r)" % (e, seen), file=sys.stderr); sys.exit(1)
+finally:
+    srv.shutdown()
+
+if dest.read_bytes() != BODY:
+    print("받은 내용이 다르다", file=sys.stderr); sys.exit(1)
+if not seen or seen[0].startswith("Python-urllib"):
+    print("기본 UA 로 나갔다: %r" % seen, file=sys.stderr); sys.exit(1)
+PY2
+then ok "UA 를 주고 받는다 (기본 UA 면 403 인 서버에서 성공)"
+else bad "R2 다운로드가 User-Agent 없이 나간다 — Cloudflare 가 403 을 준다"; fi
+
+echo "── ⑦ 이 파이프라인이 부르는 셸에 «$변수+한글» 이 없다"
+# 🔴 2026-09-08 실측: `sync-buffer.sh` 의 `"미디어 $i번 교체"` 에서 bash 3.2 가 «번»의
+#    첫 바이트(0xEB)를 변수 이름으로 삼켜 `set -u` 아래 죽었다 — 예약 4편이 전부 여기서
+#    떨어졌다. 🔴 제일 나쁜 건 **로케일을 탄다**는 것이다: LC_CTYPE=C 인 셸에서 손으로
+#    치면 멀쩡히 통과하고, **파이썬이 부를 때만** 터진다(PEP 538 이 자식에게
+#    LC_CTYPE=UTF-8 을 물려준다). 그래서 「손으로는 되는데」가 성립한다.
+#    `ship-check.sh:938` 이 같은 함정을 이미 겪고 주석으로 적어 뒀는데, 주석은
+#    다음 스크립트를 막지 못했다. 이 파이프라인이 부르는 셸만 기계로 본다.
+if python3 - <<'PY2'
+import pathlib, re, sys
+pat = re.compile(r'\$(?!\{|\()[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])')
+bad = []
+for name in ("sync-buffer.sh", "swap-head-cover.sh", "render-reel-frames.sh"):
+    p = pathlib.Path("scripts") / name
+    for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        if pat.search(line):
+            bad.append("%s:%d: %s" % (name, i, line.strip()[:100]))
+for b in bad:
+    print("   " + b, file=sys.stderr)
+sys.exit(1 if bad else 0)
+PY2
+then ok "변수 뒤 한글은 전부 \${...} 로 감쌌다"
+else bad "\$변수 뒤에 한글이 붙어 있다 — 파이썬이 부르면 unbound variable 로 죽는다"; fi
+
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]
