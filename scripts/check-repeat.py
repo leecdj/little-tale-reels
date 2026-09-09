@@ -92,9 +92,27 @@ def main():
     if not mp4.exists():
         sys.exit(f"❌ 완성본이 없다: {mp4} — 합성 뒤에 도는 게이트다")
 
-    # 🔴 **커버를 건너뛴다.** `prepend-cover.sh` 가 앞에 0.4초를 붙이므로 대본의 시각과
+    # 🔴 **커버를 건너뛴다.** `prepend-cover.sh` 가 앞에 커버를 붙이므로 대본의 시각과
     #    완성본의 시각이 그만큼 어긋난다 — 안 빼면 전부 한 칸씩 밀려서 잰다.
-    t0 = float((sb.get("meta") or {}).get("coverSec") or 0)
+    # 🔴 **`meta.coverSec` 를 믿지 않는다** (2026-09-08 실측). 두 편 다 그 값이 **없는데**
+    #    커버는 0.407초 붙어 있었다 — 그대로 쓰면 모든 시각이 0.4초씩 어긋난다(첫 판이
+    #    그랬다). 실물끼리 재는 게 정본이다: `reel.mp4` − `.reel.pre-cover.mp4`.
+    #    그 파일이 없을 때만 대본 값으로 내려간다.
+    def _dur(q):
+        o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                            "-of", "csv=p=0", str(q)], capture_output=True, text=True).stdout
+        try:
+            return float(o.strip())
+        except ValueError:
+            return None
+    pre = d / ".reel.pre-cover.mp4"
+    t0 = None
+    if pre.exists():
+        _full, _pre = _dur(mp4), _dur(pre)      # 🔴 `a` 는 argparse 네임스페이스다 — 가리지 않는다
+        if _full and _pre and _full - _pre > 0.01:
+            t0 = round(_full - _pre, 3)
+    if t0 is None:
+        t0 = float((sb.get("meta") or {}).get("coverSec") or 0)
     fails, warns, rows = [], [], []
     # 🔴 **못 잰 자리를 세서 말한다.** 무늬가 없는 화면(단색·완전 암전)은 상관계수가
     #    정의되지 않아 건너뛰는데, 조용히 넘기면 «0곳을 재고 통과»가 통과처럼 보인다
