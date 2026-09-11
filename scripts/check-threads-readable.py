@@ -102,6 +102,47 @@ JSON 만: {{"asks":"","dangling":[],"standalone":true}}
 """
 
 
+# 🔴 자답의 기준은 질문과 **다르다.** 자답은 체인이라 원글 바로 뒤에 읽힌다 —
+#    원글에 있는 걸 가리키는 건 정상이다. 막는 건 **원글에도 없는** 압축·한자어·비유다.
+#    (2026-09-11 실측: 「사랑의 부재」·「'가면'」·「허락하는 힘」·「멈추는 신호」가 그랬다.)
+R_PROMPT = """아래는 한국 부모가 스레드에 올린 글 두 개다.
+
+--- 먼저 올린 글 (원글) ---
+{root}
+--- 이어 단 답글 ---
+{body}
+--- 끝 ---
+
+너는 네 살 아이를 키우는 부모고, 둘을 이어서 한 번 읽었다.
+
+🔴 고쳐 쓰지 마라. **인용 없는 지적은 무효다.**
+🔴 답글이 **원글에 있는 것**을 가리키는 건 정상이다 — 지적하지 마라.
+🔴 **「연구가 있어요」로 근거를 꺼내는 건 이 계정의 고정 형식이다** — 지적하지 마라.
+   막을 것은 «연구를 꺼낸 것»이 아니라 **논문 용어를 그대로 옮긴 것**이다
+   (좌절감·소외감·감정 조절 같은 한자어를 부모가 입으로 내는 말로 안 바꾼 것).
+
+1. `asks` — 답글이 하는 말을 네 말로 한 문장. 모르겠으면 "모르겠다".
+2. `imported` — 답글이 **원글에도 없는 개념·비유·한자어를 압축해서 던지고 안 푼 것**을 인용.
+   예: 「사랑의 부재」(한자어) · 「'가면'을 쓴대요」(비유를 던지고 안 품) ·
+       「허락하는 힘」(개념을 압축) · 「멈추는 신호」. 없으면 빈 배열.
+3. `spoken` — **입 밖으로 내는 말**인가 (true), 글로만 쓰는 문어인가 (false).
+
+JSON 만: {{"asks":"","imported":[],"spoken":true}}
+"""
+
+
+def judge_reply(root, body):
+    b = {"contents": [{"parts": [{"text": R_PROMPT.format(root=root, body=body)}]}],
+         "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{MODEL}:generateContent?key={key()}")
+    req = urllib.request.Request(url, data=json.dumps(b).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        o = json.load(r)
+    return json.loads(re.search(r"\{.*\}", o["candidates"][0]["content"]["parts"][0]["text"], re.S).group(0))
+
+
 def judge_question(q):
     body = {"contents": [{"parts": [{"text": Q_PROMPT.format(q=q)}]}],
             "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
@@ -142,6 +183,12 @@ def report(slug, v):
         print("     🔴 부모 감정이 없다 (T2)")
     if not v.get("answerable", True):
         print("     🔺 질문에 바로 답이 안 떠오른다 (T4-a)")
+    for i, rr in enumerate(v.get("_r") or [], 1):
+        print(f"     자답{i}: {rr.get('asks','?')}")
+        for x in rr.get("imported") or []:
+            print(f"     🔴 원글에 없는 말을 던졌다 (T16): 「{x}」")
+        if not rr.get("spoken", True):
+            print(f"     🔺 자답{i} 이 문어체다 (T12)")
     qa = v.get("_q") or {}
     if qa:
         print(f"     질문만 떼어 읽으면: {qa.get('asks','?')}")
@@ -175,6 +222,16 @@ def main():
         _, posts = pt.parse_post(os.path.join(d, "post.md"))
         v = judge(posts[0], posts[1:-1] if len(posts) > 2 else posts[1:])
         # 🔴 질문 «격리 시험» (T4-e) — 본문 없이 질문 한 줄만 보여 준다.
+        # 🔴 자답 1~2 — 원글에도 없는 압축·한자어·비유를 던지지 않았나 (T16)
+        #    자답 3 은 사용자 확정 고정 문안이라 안 본다.
+        v["_r"] = []
+        for body in posts[1:-1] if len(posts) > 2 else posts[1:]:
+            rr = judge_reply(posts[0], body)
+            v["_r"].append(rr)
+            if rr.get("imported") or rr.get("asks") == "모르겠다" or not rr.get("spoken", True):
+                v["verdict"] = "fail"
+                v["why"] = (v.get("why", "") + " · 자답이 원글에 없는 말을 던진다 (T16)").strip(" ·")
+
         qline = [l for l in posts[0].splitlines() if l.strip().endswith("?")]
         if qline:
             qa = judge_question(qline[-1].strip())
