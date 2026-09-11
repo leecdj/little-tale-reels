@@ -81,6 +81,40 @@ JSON 만 내라:
 """
 
 
+# 🔴 **격리 시험이다.** 본문을 같이 주면 심판이 본문으로 빈칸을 메워 읽어서
+#    「없어」가 무엇이 없다는 건지 몰라도 통과한다 — 쓴 쪽이 저지른 실수와 똑같은 실수다.
+#    그래서 질문 «한 줄만» 준다. 피드에서 질문만 눈에 걸리는 독자와 같은 조건이다.
+Q_PROMPT = """너는 네 살 아이를 키우는 한국 부모다. 아래 **한 줄**만 봤다.
+앞뒤 맥락은 없다. 이게 전부다.
+
+--- 질문 ---
+{q}
+--- 끝 ---
+
+1. `asks` — 이 질문이 **무엇을 묻는지** 네 말로 한 문장. 모르겠으면 정확히 "모르겠다".
+2. `dangling` — **가리키는 게 뭔지 알 수 없는 말**을 인용.
+   따옴표 안이 잘려서 무엇을 말하는지 모르겠으면 여기 해당
+   (예: 「"없어"라고 하면」 — 뭐가 없다는 건지 알 수 없다).
+   지시어(그·저·그때)가 가리킬 게 없어도 여기 해당. 없으면 빈 배열.
+3. `standalone` — 이 한 줄만으로 **내 얘기로 답할 수 있나** (true/false).
+
+JSON 만: {{"asks":"","dangling":[],"standalone":true}}
+"""
+
+
+def judge_question(q):
+    body = {"contents": [{"parts": [{"text": Q_PROMPT.format(q=q)}]}],
+            "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{MODEL}:generateContent?key={key()}")
+    req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        out = json.load(r)
+    txt = out["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+
+
 def judge(root, rest):
     body = {"contents": [{"parts": [{"text": PROMPT.format(root=root, rest="\n\n".join(rest))}]}],
             "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
@@ -108,6 +142,11 @@ def report(slug, v):
         print("     🔴 부모 감정이 없다 (T2)")
     if not v.get("answerable", True):
         print("     🔺 질문에 바로 답이 안 떠오른다 (T4-a)")
+    qa = v.get("_q") or {}
+    if qa:
+        print(f"     질문만 떼어 읽으면: {qa.get('asks','?')}")
+        for d in qa.get("dangling") or []:
+            print(f"     🔴 가리키는 게 없는 말 (T4-e): 「{d}」")
     if not ok:
         print(f"     → {v.get('why','')}")
     return ok
@@ -135,6 +174,14 @@ def main():
         slug = os.path.basename(d.rstrip("/"))
         _, posts = pt.parse_post(os.path.join(d, "post.md"))
         v = judge(posts[0], posts[1:-1] if len(posts) > 2 else posts[1:])
+        # 🔴 질문 «격리 시험» (T4-e) — 본문 없이 질문 한 줄만 보여 준다.
+        qline = [l for l in posts[0].splitlines() if l.strip().endswith("?")]
+        if qline:
+            qa = judge_question(qline[-1].strip())
+            v["_q"] = qa
+            if qa.get("dangling") or qa.get("asks") == "모르겠다" or not qa.get("standalone", True):
+                v["verdict"] = "fail"
+                v["why"] = (v.get("why", "") + " · 질문이 혼자 서지 못한다 (T4-e)").strip(" ·")
         results[slug] = v
         if not (a.json or report(slug, v)):
             bad += 1
