@@ -82,6 +82,25 @@ if [ -f "$ROOT/.env" ] && [ -z "${LT_IGNORE_ENV_FILE:-}" ]; then
   done < "$ROOT/.env"
 fi
 BUFFER_API_KEY="${BUFFER_API_KEY:-}"
+# 🔴 **커튼이 생기면서 200ms 가 틀린 자리가 됐다** (2026-09-11 · ADR-0362).
+#    인스타 프로필 그리드에 뜨는 건 «커스텀 썸네일»이 아니라 **영상 속 한 프레임**이고
+#    (Buffer 가 thumbnailUrl 을 거절한다 — 위 주석), 그 자리를 여기 오프셋이 고른다.
+#    200ms 는 «커버 0.4초의 한가운데»였다. 지금 머리는 `커튼 $curtainSec + 썸네일
+#    $coverSec` 이라 200ms 지점은 **닫힌 빨간 커튼**이다 — 그대로 두면 그리드 타일이
+#    전부 커튼이 된다(계정의 얼굴이 커튼 아홉 장).
+#    👉 대본에서 읽어 **커튼이 끝난 뒤 썸네일 한가운데**를 고른다. 커튼이 없으면 옛 값
+#    그대로다. 환경변수로 준 값이 있으면 그게 이긴다(수동 조정 여지를 남긴다).
+if [ -z "${BUFFER_THUMBNAIL_MS:-}" ]; then
+  BUFFER_THUMBNAIL_MS="$(python3 -c "
+import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+cur = float(m.get('curtainSec') or 0) if str(m.get('series') or '').strip() else 0.0
+cov = max(0.4, float(m.get('coverSec') or 0.4))
+print(int(round((cur + cov / 2) * 1000)))" "$DIR")"
+  [ "${BUFFER_THUMBNAIL_MS}" = "200" ] || \
+    echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms (커튼 뒤 썸네일 한가운데)"
+fi
 THUMB_MS="${BUFFER_THUMBNAIL_MS:-0}"
 
 # ── 언어 가드 (2026-08-29 · F1 수정 2026-08-29) ─────────────────────────────

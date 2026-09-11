@@ -225,8 +225,13 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
     /* 🔴 기본은 **원래(2D) 선생님**이다 (2026-08-25 사용자 «3d 말고 원래 선생님을 쓰자»).
    3D(ADR-0064)는 편이 meta.teacher:"3d" 로 고를 때만 쓴다 — 같은 날 승인된 두 결정이
    부딪혀서, 나중 지시를 기본으로 두고 앞 결정을 옵트인으로 남긴다. */
-    `<img class="tchr" src="../assets/character/${teacher === "3d" ? "3d/" : ""}teacher-bust.png" alt="">` +
-    (first ? '<div class="tlab">연구 선생님</div>' : "");
+    /* 🔴 **«연구 선생님» 배지를 없앴다** (2026-09-11 사용자 「연구선생님이라는 배지는
+       없애자」 · ADR-0362). 배지는 «이 사람이 누구인가»를 글자로 설명하는 장치인데,
+       선생님이 **항상 나오면** 설명이 필요 없다 — 얼굴이 곧 배역이다. 오히려 라벨이
+       매 편 같은 자리에 떠서 «우리가 붙인 딱지»로 읽혔다.
+       🔴 `first` 인자는 남긴다 — 부르는 쪽 셋(템플릿·미리보기·입 모션)이 넘기고 있고,
+       되살릴 때 세 자리를 다시 찾아야 하는 게 더 비싸다. */
+    `<img class="tchr" src="../assets/character/${teacher === "3d" ? "3d/" : ""}teacher-bust.png" alt="">`;
 }
 
 /* 🔴 **판 없는 흉상 갈래** (2026-09-07 · ADR-0343 D5).
@@ -242,8 +247,7 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
    그려지므로 자리가 어긋날 수 없다(입 모션 주석의 그 원칙 그대로). */
 function buildBustCard(first, teacher) {
   return '<img class="tchr" src="../assets/character/' + (teacher === "3d" ? "3d/" : "") +
-    'teacher-bust.png" alt="">' +
-    (first ? '<div class="tlab">연구 선생님</div>' : "");
+    'teacher-bust.png" alt="">';   /* 배지 없음 — 위 buildResearchCard 주석 */
 }
 
 /* 연구 카드가 상자를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-22 · ADR-0043).

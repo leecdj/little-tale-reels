@@ -31,6 +31,25 @@ print(max(0.4, float(m.get('coverSec') or 0.4)))" "$D")"
 [ -f "$V" ] || { echo "❌ $V 없음"; exit 1; }
 [ -f "$COVER" ] || { echo "❌ 커버 없음: $COVER"; exit 1; }
 
+# 🔴 **커튼** — 「닫힌 커튼 → 열림 → 썸네일 1초 → 본편」 (2026-09-11 사용자 확정 · ADR-0362).
+#    사용자가 순서를 글자 그대로 지정했다: 「섬네일 -> 커튼 -> 썸네일 1초 -> 실제 영상」
+#    (커튼은 **열린다** · 사용자 택1). 그래서 머리 길이 = 커튼 $OPEN + 썸네일 $SEC 다.
+#    🔴 **훅이 그만큼 늦는다** — 인스타 첫 1초가 이탈 구간이라 이건 공짜가 아니다
+#    (`docs/VIDEO-TOOLING.md` §4). 0 으로 두면 커튼이 통째로 꺼진다.
+#    🔴 속마음극장 편에만 건다(`meta.series`) — 재고 편은 한 프레임도 안 바뀐다.
+CURT_DIR="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/curtain"
+OPEN="$(python3 -c "
+import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+if not str(m.get('series') or '').strip(): print(0); raise SystemExit
+print(max(0.0, float(m.get('curtainSec', 0.6))))" "$D")"
+if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
+  if [ -f "$CURT_DIR/halfL.png" ] || python3 scripts/gen-curtain.py >/dev/null 2>&1; then :; fi
+  [ -f "$CURT_DIR/halfL.png" ] || { echo "🔺 커튼 에셋이 없어 커튼을 건너뜁니다 (python3 scripts/gen-curtain.py)" >&2; OPEN=0; }
+fi
+HEAD="$(python3 -c "print(f'{$SEC + $OPEN:.3f}')")"
+
 # 소스 규격을 그대로 따른다 — fps·해상도가 갈리면 concat 에서 티가 난다
 FPS=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$V" | awk -F/ '{printf "%d", $1/$2}')
 SR=$(ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of csv=p=0 "$V")
@@ -51,14 +70,14 @@ BGV="${LT_BGM_VOL:-0.25}"
 BGMF=$(python3 -c "import json,sys;print(float((json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}).get('bgmFrom') or 0))" "$D")
 if [ -f "$D/bgm.mp3" ]; then
   # $SEC 앞에서 뜨되 음원 앞으로는 못 간다 — 그 경우 시작점 그 자리에서 뜬다
-  BSS=$(python3 -c "print(f'{max(0.0, $BGMF - $SEC):.2f}')")
-  ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
-    -ss "$BSS" -t "$SEC" -i "$D/bgm.mp3" \
+  BSS=$(python3 -c "print(f'{max(0.0, $BGMF - $HEAD):.2f}')")
+  ffmpeg -y -v error -loop 1 -t "$HEAD" -i "$COVER" \
+    -ss "$BSS" -t "$HEAD" -i "$D/bgm.mp3" \
     -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
     -af "volume=${BGV},aresample=${SR}" -ac "$CH" \
     -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
     -shortest "$TMP/cover-seg.mp4"
-  echo "   · 커버 밑에 BGM ${BSS}초부터 ${SEC}초 (레벨 ${BGV}) — 무음 계단을 없앤다"
+  echo "   · 커버 밑에 BGM ${BSS}초부터 ${HEAD}초 (레벨 ${BGV}) — 무음 계단을 없앤다"
 else
   # 🔴 **BGM 이 폐지된 뒤(ADR-0117)의 커버 소리** — 2026-08-28 · ADR-0129.
   #    옛 코드는 여기서 무음을 깔고 「소리 계단이 난다」고 **경고만** 했다. BGM 이
@@ -75,21 +94,37 @@ print(m.get('sfx') or 'sfx-tick')")
   SFXP="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXN}.wav"
   if [ -f "$SFXP" ]; then
     # 소리를 커버 «끝»에 붙인다 — 경계 그 자리다. adelay 는 ms.
-    DMS=$(python3 -c "print(int(max(0.0, $SEC - 0.10) * 1000))")
-    ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" -i "$SFXP" \
+    DMS=$(python3 -c "print(int(max(0.0, $HEAD - 0.10) * 1000))")
+    ffmpeg -y -v error -loop 1 -t "$HEAD" -i "$COVER" -i "$SFXP" \
       -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
-      -af "adelay=${DMS}|${DMS},apad,aresample=${SR}" -ac "$CH" -t "$SEC" \
+      -af "adelay=${DMS}|${DMS},apad,aresample=${SR}" -ac "$CH" -t "$HEAD" \
       -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
       "$TMP/cover-seg.mp4"
     echo "   ♪ 커버 끝에 전환음 ${SFXN} — 본편으로 넘어가는 경계 (무음 계단 제거)"
   else
-    ffmpeg -y -v error -loop 1 -t "$SEC" -i "$COVER" \
-      -f lavfi -t "$SEC" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
+    ffmpeg -y -v error -loop 1 -t "$HEAD" -i "$COVER" \
+      -f lavfi -t "$HEAD" -i "anullsrc=r=${SR}:cl=$([ "$CH" = "1" ] && echo mono || echo stereo)" \
       -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
       -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
       "$TMP/cover-seg.mp4"
     echo "   🔺 전환음 파일이 없어 커버가 무음입니다: $SFXP"
   fi
+fi
+
+# 🔴 커튼을 커버 세그먼트 **앞 $OPEN 초**에 얹는다. 반쪽 둘이 바깥으로 밀리고 밸런스는
+#    위로 빠진다. $OPEN 이 지나면 셋 다 화면 밖이라 그 뒤 $SEC 초는 썸네일 그대로다.
+#    🔴 이징을 넣는다(`1-(1-p)^2`) — 등속으로 열면 «슬라이드»로 보이고 «커튼»으로 안 보인다.
+if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
+  ffmpeg -y -v error -i "$TMP/cover-seg.mp4" \
+    -i "$CURT_DIR/halfL.png" -i "$CURT_DIR/halfR.png" -i "$CURT_DIR/valance.png" \
+    -filter_complex "\
+[0:v][1:v]overlay=x='-548*(1-pow(1-min(1\,t/$OPEN)\,2))':y=0:eval=frame[a];\
+[a][2:v]overlay=x='532+548*(1-pow(1-min(1\,t/$OPEN)\,2))':y=0:eval=frame[b];\
+[b][3:v]overlay=x=0:y='-250*(1-pow(1-min(1\,t/$OPEN)\,2))':eval=frame[v]" \
+    -map "[v]" -map 0:a -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
+    -c:a copy -r "$FPS" "$TMP/cover-curt.mp4"
+  mv "$TMP/cover-curt.mp4" "$TMP/cover-seg.mp4"
+  echo "   🎭 커튼 ${OPEN}초 열림 → 썸네일 ${SEC}초 (머리 ${HEAD}초)"
 fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다
@@ -127,4 +162,4 @@ case "$_ST" in
 esac
 mv "$TMP/out.mp4" "$V"
 ffprobe -v error -select_streams v:0 -show_entries format=duration -of csv=p=0 "$V" \
-  | awk -v s="$D" -v c="$SEC" '{printf "✅ %s/reel.mp4 · %.2f초 (커버 %s초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1, c}'
+  | awk -v s="$D" -v c="$HEAD" '{printf "✅ %s/reel.mp4 · %.2f초 (머리 %s초 포함 · 원본은 .reel.pre-cover.mp4)\n", s, $1, c}'

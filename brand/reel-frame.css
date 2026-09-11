@@ -220,10 +220,18 @@
    본문 크기를 커버 크기(10.4cqw)로 올리지 않는 이유는 값이 명확하다 — 블록 아랫변이
    y460 까지 내려가고, 그만큼 `BUG_HEAD_TOP_PCT` 가 19 → 27% 로 올라 **모든 장면의
    정수리를 화면 27% 아래로 밀어야 한다.** 간판 하나 키우자고 그림을 내주는 셈이다. */
-.bug{position:absolute;left:18.3cqw;top:19cqw;z-index:3;
-  display:flex;flex-direction:column;gap:1.44cqw;pointer-events:none;
+/* 🔴 **커버와 본문이 한 치도 안 다르다** (2026-09-11 사용자 「동일하게 위치에서 실제
+   영상도 동일하게 보여야 하고」). 처음엔 «커버는 타이틀 카드, 본문은 코너 버그»로 두
+   크기를 뒀는데, 사용자 판정은 **간판은 하나**다 — 썸네일에서 본 그 자리 그 크기가
+   영상에서도 그대로 서야 계정 표지로 읽힌다. 자리는 `%`(세로 기준)다: 14.6% = y280 으로
+   인스타 프로필 그리드의 위 크롭 240px 아래다.
+   🔴 **대가는 정수리 창이다.** 블록 아랫변이 y460 이 되어 `BUG_HEAD_TOP_PCT` 가
+   19.8 → 27.5% 로 내려간다 — 앞으로 장면은 정수리를 화면 27.5% 아래에 둬야 한다.
+   재고 편은 `.r11-13.accept` 로 통과한다(간판이 실제로 머리를 깎는지는 눈으로 본다). */
+.bug{position:absolute;left:5.5cqw;top:14.6%;z-index:3;
+  display:flex;flex-direction:column;gap:2.4cqw;pointer-events:none;
   border-left:.62cqw solid var(--reel-ttl-lead);padding-left:2.2cqw;
-  text-shadow:0 .25cqw 1.1cqw rgb(0 0 0 / .72)}
+  text-shadow:0 .3cqw 1.2cqw rgb(0 0 0 / .8), 0 0 .5cqw rgb(0 0 0 / .6)}
 /* 🔴 **표지도 제목 팔레트를 쓴다 — 흰·주황·노랑** (2026-09-05 사용자 지시 ·
    「색깔은 제목색 우리 원래대로 하얀 주황 노랑 섞어서 하자」).
    첫 판은 흰색 두 톤뿐이었다. 띠를 걷으면서 팔레트가 같이 걷혔는데, 팔레트는 띠가 아니라
@@ -241,21 +249,27 @@
    합성되고 있었다(획이 안 굵어지고 번지기만 한다).
    👉 제목 얼굴(`--font-display` = Jua)로 바꾼다. 제목 띠의 `.main` 이 쓰던 그 얼굴이라
    «원래 제목 규격»과도 같은 자리다. 획을 조금 더 먹여 저조도 장면에서도 버티게 한다. */
-/* 🔴 본문 크기 = 커버의 **0.6배**. 셋이 같은 비율로 줄어든다(10.4·2.4·3.9 → 6.24·1.44·2.34).
-   블록 아랫변 = top 205 + (6.24+1.44+2.34)cqw × 10.8 = **313px** → `BUG_BOTTOM` 320.
-   🔴 `-webkit-text-stroke` 를 뺐다 — 명조의 가는 획을 stroke 로 먹이면 획 대비가 뭉개져
-   고딕처럼 보인다. 저조도 대비는 `text-shadow` 와 레일이 진다. */
+/* 🔴 **글자 크기는 그대로 두고 «잘 보이게»만 한다** (2026-09-11 사용자 「폰트 크기는
+   유지하되 더 잘 보이게 할 수 있나」). 안 고른 길 둘: ⓐ키우기(사용자가 유지하라고 했다)
+   ⓑ뒤에 어두운 판 깔기(커버가 클로즈업이라 얼굴 옆에 사각형이 뜬다 — ADR-0210 이 제목
+   뒤 «가로 검은 띠» 때문에 겹을 .52 → .34 로 내린 그 병이다).
+   👉 **글자 자신을 세운다** — 커버 제목이 쓰는 그 수법이다(ADR-0261):
+   `paint-order:stroke fill` 로 테두리를 글자 **뒤에** 깔면 획 모양은 그대로고 윤곽만
+   굵어진다. 위에 그리면 명조의 가는 획이 먹혀 고딕처럼 보인다 — 그래서 순서가 핵심이다.
+   실측 대비(소리친밤 커버 · 밝은 크림 배경, 획↔획 옆 8px):
+     · 테두리 없음      2.31   ← 사용자가 「잘 안 보인다」고 한 상태
+     · +0.55cqw         4.12
+     · **+0.8cqw**      5.06   ← 채택 (본문 클립의 밝은 컷에서도 버틴다)
+   블록 아랫변 = top 280 + (10.4 + 2.4 + 3.9)cqw × 10.8 = **460px** → `BUG_BOTTOM` 468. */
 .bug .prog{display:block;font-family:var(--font-wordmark);
-  font-size:6.24cqw;line-height:1;font-weight:700;
+  font-size:10.4cqw;line-height:1;font-weight:700;
+  paint-order:stroke fill;-webkit-text-stroke:.8cqw rgba(23,19,31,.78);
   color:#fff;letter-spacing:-.012em;white-space:nowrap}
 .bug .prog em{color:var(--reel-accent);font-style:normal;
   font-weight:inherit;font-size:inherit}
-.bug .chan{display:block;font-size:2.34cqw;line-height:1;font-weight:600;
+.bug .chan{display:block;font-size:3.9cqw;line-height:1;font-weight:600;
+  paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
   color:var(--reel-ttl-lead);letter-spacing:.10em;white-space:nowrap}
-/* ── 커버의 간판 = 타이틀 카드 (크게 · 그리드 안전선 아래) ──────────────── */
-.frame.covfree .bug{left:5.5cqw;top:14.6%;gap:2.4cqw}
-.frame.covfree .bug .prog{font-size:10.4cqw}
-.frame.covfree .bug .chan{font-size:3.9cqw}
 
 .ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
@@ -751,6 +765,10 @@
    배지는 «저 사람 누구지»를 알려주는 보조 장치라 위치 자유도가 높다.
    43% 는 선생님 그림 위끝(실측 41.5%)보다 위이고, 판(.rcard right:27%)의 오른쪽 밖이라
    어느 것과도 안 겹친다. */
+/* 🔴 **안 쓰는 규칙이다** — 2026-09-11 에 «연구 선생님» 배지를 걷었다(ADR-0362 ·
+   사용자 「배지는 없애자」). `reel-frame.js` 가 `.tlab` 을 더는 안 내보낸다.
+   지우지 않는 이유: 되살릴 때 자리를 다시 재야 하고, 그 자리는 흉상 갈래까지
+   두 벌이다. 되살리려면 js 의 두 함수에서 라벨 줄만 되돌리면 된다. */
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:43%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}

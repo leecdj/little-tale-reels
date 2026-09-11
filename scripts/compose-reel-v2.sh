@@ -319,6 +319,44 @@ try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('met
 except Exception: m={}
 print(1 if m.get('thumbBand') else 0)" "$DIR")
 
+# 🔴 **극장 필터** — 「배경 필터도 어떻게 해야 더 극장 같나」 (2026-09-11 · ADR-0362).
+#    비네트(가장자리를 눌러 시선을 가운데로) + 아주 옅은 필름 그레인.
+#    🔴 **장면 층에만 건다.** 자막·간판(오버레이)은 그 뒤에 얹히므로 안 어두워지고
+#    안 거칠어진다 — 읽히는 것과 «분위기»를 가른다. 통째로 걸면 좌상단 간판이
+#    비네트에 먹히고 자막 글자에 그레인이 낀다.
+#    🔴 **속마음극장 편에만 건다**(`meta.series`). 재고 편은 한 픽셀도 안 바뀐다.
+#    편 단위로 끄려면 `meta.theater: false`, 세기는 `meta.theaterVig`(기본 0.26 · 0~1).
+THEATERFC=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+on = bool(str(m.get('series') or '').strip()) if m.get('theater') is None else bool(m.get('theater'))
+if not on:
+    print(''); raise SystemExit
+v = float(m.get('theaterVig', 0.26))          # 0 = 없음 · 1 = 아주 강함
+g = float(m.get('theaterGrain', 5))            # noise alls
+# vignette 의 angle 은 «작을수록 강하다» — 0.26 → PI/4.4 쯤
+import math
+ang = math.pi / (5.0 - 1.6 * max(0.0, min(1.0, v)))
+print(',vignette=angle=%.4f:mode=forward,noise=alls=%d:allf=t+u' % (ang, int(round(g))))" "$DIR")
+[ -n "$THEATERFC" ] && echo "  🎭 극장 필터 — 비네트 + 그레인 (장면 층만)"
+
+# 🔴 **자막 등장** — 아래에서 떠오르며 나타난다 (2026-09-11 사용자 택1 · ADR-0362).
+#    자막은 지금까지 «툭» 하고 그 자리에 있었다. 0.14초 동안 22px 올라오며 알파가
+#    0→1 이 되면 눈이 «새 줄이 왔다»를 먼저 알아채고 그다음 읽는다.
+#    🔴 **프레임을 다시 안 굽는다** — 같은 PNG 를 합성에서 두 층으로 갈라 쓴다:
+#      y0~1299 = 간판·판 (그대로)   ·   y1300~1919 = 자막 (움직인다)
+#    자르는 선 1300 은 실측이다 — 재고 네 편 전수로 «1300 을 가로지르는 덩어리»가
+#    0개였다(두 줄 자막이 제일 위까지 와도 y1349 다). 흉상·연구 카드 컷은 애초에
+#    이 갈래를 안 탄다(아래 rcard/bust 분기).
+#    끄려면 `meta.capPop: false`, 시간은 `meta.capPopSec`(기본 0.14).
+CAPSPLIT=1300
+CAPPOP=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+on = bool(str(m.get('series') or '').strip()) if m.get('capPop') is None else bool(m.get('capPop'))
+print(('%.3f' % max(0.0, float(m.get('capPopSec', 0.14)))) if on else '0')" "$DIR")
+[ "$CAPPOP" != "0" ] && echo "  ⤴︎ 자막 등장 — 아래에서 ${CAPPOP}초 떠오름"
+
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
   read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BG <<<"$(python3 -c "
@@ -473,6 +511,12 @@ PYMOTION
       #    길이가 1프레임도 안 변한다(같은 조건 실측 2.633초 = 입력 그대로).
       PUSHFC=",scale=2160:3840,crop=w='floor(2160/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':h='floor(3840/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':x='(in_w-out_w)/2':y='(in_h-out_h)/2',scale=1080:1920,setsar=1"
     fi
+    # 자막 층을 갈라 «떠오르게» 한다 — 위 CAPPOP 문단. 0 이면 옛 한 층 그대로다.
+    if [ "$CAPPOP" != "0" ]; then
+      OVFC="[1:v]crop=1080:$CAPSPLIT:0:0[ftop];[1:v]crop=1080:$((1920-CAPSPLIT)):0:$CAPSPLIT,format=rgba,fade=t=in:st=0:d=$CAPPOP:alpha=1[fcap];[v][ftop]overlay=0:0:format=auto[o1];[o1][fcap]overlay=x=0:y='$CAPSPLIT+22*(1-min(1,t/$CAPPOP))':eval=frame:format=auto[oa]"
+    else
+      OVFC="[v][1:v]overlay=0:0:format=auto[oa]"
+    fi
     TBFC=";[oa]null[o]"
     TBIN=()
     if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
@@ -482,8 +526,18 @@ PYMOTION
     # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
-    ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
+    # 🔴 **자막이 떠오르려면 프레임 입력이 «흐르는 영상»이어야 한다** (2026-09-11 실측).
+    #    `-i "$FRAME"` 은 PNG 한 장이라 **t=0 프레임 하나**만 낸다. 옛 한 층 합성에서는
+    #    overlay 의 `eof_action=repeat` 이 그 한 장을 끝까지 되풀이해서 아무 문제가 없었다.
+    #    그런데 `fade=t=in` 을 걸면 그 **유일한 프레임의 알파가 0** 이 되고, 되풀이되는 것도
+    #    그 0짜리 프레임이라 **자막이 영상 내내 안 보인다.** 사용자가 첫 산출물에서 바로
+    #    잡았다(「자막 안 나오던데」). 픽셀로 확인: 자막 자리 흰 화소 **0개**.
+    #    🔴 합성은 성공으로 끝났고 조각 길이 계약도 통과했다 — CLAUDE.md §9 의 그 자리다.
+    #    👉 팝인을 켠 조각에서만 프레임을 **루프 입력**으로 받는다(끄면 옛 동작 그대로).
+    FRIN=(-i "$FRAME")
+    [ "$CAPPOP" != "0" ] && FRIN=(-loop 1 -t "$SEC" -r 30 -i "$FRAME")
+    ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}${THEATERFC}[v];$OVFC$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
@@ -525,7 +579,8 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
     if [ -n "$BG" ]; then
       [ -f "$BG" ] || { echo "❌ 조각 $i: 흉상 컷의 배경 그림이 없다: $BG" >&2; exit 1; }
       BGIN=(-loop 1 -t "$SEC" -i "$BG"); O=1
-      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[bg];[bg][1:v]overlay=0:0:format=auto[b];"
+      # 극장 필터는 **그림 층**에만 — 흉상·자막(프레임)은 그 뒤에 얹히므로 안 먹는다
+      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${THEATERFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
     fi
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       P=0.30
