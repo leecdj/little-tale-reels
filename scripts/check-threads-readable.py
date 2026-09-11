@@ -131,6 +131,45 @@ JSON 만: {{"asks":"","imported":[],"spoken":true}}
 """
 
 
+# 🔴 T17 — 원글은 고리를 «열고 멈춘다». 갚는 건 자답 1 이다.
+#    2026-09-11 실측: T14(풀어 주기)를 원글에 적용하다가 자답 1 이 갚아야 할 것까지
+#    원글로 끌어올렸다. 14편 중 6편에서 자답 1 이 «원글을 말만 바꿔 되풀이»가 됐다.
+#    🔴 T14 와 다른 것이다: T14 는 «아무도 안 갚는 말»을 막고, T17 은 «다음 글이 갚을
+#       것을 미리 까는 것»을 막는다. 열린 고리는 T14 위반이 아니다 — 자답이 갚으니까.
+C_PROMPT = """아래는 한국 부모가 스레드에 올린 «원글»과 바로 이어 단 «자답 1» 이다.
+독자는 원글을 먼저 읽고 자답을 읽는다.
+
+--- 원글 ---
+{root}
+--- 자답 1 ---
+{r1}
+--- 끝 ---
+
+🔴 인용 없는 지적은 무효다.
+
+1. `new` — 자답 1 이 **원글에 없던 것을 새로 주나** (true/false).
+   원글이 이미 말한 걸 말만 바꿔 되풀이하면 false.
+2. `spoiled` — **원글이 자답 1 의 내용을 미리 까버린 대목**을 원글에서 인용.
+   예: 원글이 「이유가 셋 있어요」로 멈추지 않고 셋을 다 나열해 버렸으면 여기 해당.
+   없으면 빈 배열.
+3. `connects` — 원글 → 자답 1 이 **이어서 읽히나** (true/false).
+
+JSON 만: {{"new":true,"spoiled":[],"connects":true}}
+"""
+
+
+def judge_chain(root, r1):
+    b = {"contents": [{"parts": [{"text": C_PROMPT.format(root=root, r1=r1)}]}],
+         "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{MODEL}:generateContent?key={key()}")
+    req = urllib.request.Request(url, data=json.dumps(b).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        o = json.load(r)
+    return json.loads(re.search(r"\{.*\}", o["candidates"][0]["content"]["parts"][0]["text"], re.S).group(0))
+
+
 def judge_reply(root, body):
     b = {"contents": [{"parts": [{"text": R_PROMPT.format(root=root, body=body)}]}],
          "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
@@ -183,6 +222,13 @@ def report(slug, v):
         print("     🔴 부모 감정이 없다 (T2)")
     if not v.get("answerable", True):
         print("     🔺 질문에 바로 답이 안 떠오른다 (T4-a)")
+    ch = v.get("_c") or {}
+    for x in ch.get("spoiled") or []:
+        print(f"     🔴 원글이 자답1 을 미리 까버렸다 (T17): 「{x}」")
+    if ch and not ch.get("new", True):
+        print("     🔴 자답1 에 새로 아는 게 없다 (T17)")
+    if ch and not ch.get("connects", True):
+        print("     🔴 원글 → 자답1 이 안 이어진다 (T17)")
     for i, rr in enumerate(v.get("_r") or [], 1):
         print(f"     자답{i}: {rr.get('asks','?')}")
         for x in rr.get("imported") or []:
@@ -224,6 +270,13 @@ def main():
         # 🔴 질문 «격리 시험» (T4-e) — 본문 없이 질문 한 줄만 보여 준다.
         # 🔴 자답 1~2 — 원글에도 없는 압축·한자어·비유를 던지지 않았나 (T16)
         #    자답 3 은 사용자 확정 고정 문안이라 안 본다.
+        # 🔴 T17 — 원글이 자답 1 이 갚을 것을 미리 까지 않았나
+        ch = judge_chain(posts[0], posts[1])
+        v["_c"] = ch
+        if ch.get("spoiled") or not ch.get("new", True) or not ch.get("connects", True):
+            v["verdict"] = "fail"
+            v["why"] = (v.get("why", "") + " · 원글이 자답1 을 미리 까버렸다 (T17)").strip(" ·")
+
         v["_r"] = []
         for body in posts[1:-1] if len(posts) > 2 else posts[1:]:
             rr = judge_reply(posts[0], body)
