@@ -130,8 +130,10 @@ def check_static():
             fails.append(f"F1 {rel}:{ln} 원격 폰트 참조 — 렌더가 컷마다 크롬을 새로 띄우고 "
                          f"fonts.ready 를 안 기다려서 «어떤 프레임만» 대체 서체로 구워진다. "
                          f"brand/fonts/ 의 파일을 @font-face 로 쓰세요 (ADR-0089)")
+    # 🔴 Gaegu·GowunBatang 은 2026-09-11 «속마음극장 커버 규격»이 더한 얼굴이다
+    #    (인용 = 아이 손글씨 · 워드마크 = 극장 명조). 빠지면 조용히 대체 서체가 된다.
     for f in ("Jua-400", "GowunDodum-400", "Quicksand-400", "Quicksand-500",
-              "Quicksand-600", "Quicksand-700"):
+              "Quicksand-600", "Quicksand-700", "Gaegu-400", "GowunBatang-700"):
         p = os.path.join(ROOT, "brand", "fonts", f + ".woff2")
         if not os.path.exists(p):
             fails.append(f"F1 brand/fonts/{f}.woff2 없음 — @font-face 가 가리키는 파일이 "
