@@ -278,7 +278,11 @@ function fitCards(root) {
    안 넘치면 1픽셀도 안 움직인다(재고 편 불변). 줄 단위로 재므로 앞줄·뒷줄이
    따로 줄어든다. 하한 50% — 그 밑은 «크고 흰 훅»이 아니다(S20 이 그 앞에서 막는다). */
 function fitTitle(root) {
-  (root || document).querySelectorAll(".ttl .lead, .ttl .main").forEach(function (el) {
+  /* 🔴 커버 인용(`.ql`)도 같은 저울로 준다 (2026-09-11 · ADR-0362). 인용은 «아이가 한
+     말 그대로»라 길이를 우리가 못 줄인다 — 17.6cqw 는 5자 줄의 값이고, 「엄마는 동생만」
+     같은 7자 줄은 그대로 두면 넘친다. 사용자 지시가 「길이 그대로 유지 · 무조건 2줄」이므로
+     **글을 줄이는 대신 글자를 줄인다.** `.ql` 이 nowrap 이라 넘침이 줄바꿈으로 안 샌다. */
+  (root || document).querySelectorAll(".ttl .lead, .ttl .main, .ttl .ql").forEach(function (el) {
     var base = parseFloat(getComputedStyle(el).fontSize);
     if (!base) return;
     var k = 1;

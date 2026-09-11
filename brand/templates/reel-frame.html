@@ -58,7 +58,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const series = String(m.series || "").trim();
   const ttl = series
     ? `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
-      `<span class="chan">Little Tale</span></div>`
+      `<span class="chan">LITTLE TALE</span></div>`
     : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
@@ -470,9 +470,28 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     if (m.coverStyle === undefined || m.coverStyle === "free") {
       const _topVar = m.coverTitleTop === undefined ? ""
                     : `--cover-ttl-top:${parseFloat(m.coverTitleTop)}%;`;
-      frames.push(`<div class="frame s covfree covttl" style="${_topVar}${_covVars}${_scrimVars}">
+      /* 🔴 **커버에도 간판을 얹는다** (2026-09-11 사용자 확정 · 「훅 썸네일에도 속마음극장이
+         왼쪽에 크게 보이게 해서 우리 컨텐츠처럼 보이게」). 전에는 `ttl`(=표지)이 **본문
+         프레임에만** 갔고 커버는 `covTtl` 만 써서 — 실측으로 그말이안나와·동생만좋아하잖아
+         커버에 간판이 **아예 없었다.** 계정을 알아볼 자리가 정작 피드에서 빠져 있었다. */
+      const _covBug = series ? ttl : "";
+      /* 🔴 **커버 제목 = 인용 한 줄** (`meta.coverQuote`). 「그날의 속마음」 같은 설명을
+         빼고 **아이가 실제로 한 말**만 남긴다 — 사장님 확정. 줄바꿈은 `//` 로 대본이
+         정하고 **무조건 두 줄**이다(자동 줄바꿈에 맡기면 「늦는 건/가?」처럼 말이 깨진다).
+         따옴표는 글자에 안 섞고 바깥에서 감싼다 — 크기·색을 따로 줘야 «인용»으로 읽힌다. */
+      const _q = String(m.coverQuote || "").trim();
+      const _qBody = _q
+        ? `<div class="ttl qt">` +
+          _q.split("//").map((l, i, a) =>
+            `<span class="ql">${i === 0 ? '<span class="qo">\u201C</span>' : ""}` +
+            `${esc(l.trim())}` +
+            `${i === a.length - 1 ? '<span class="qc">\u201D</span>' : ""}</span>`).join("") +
+          `</div>`
+        : `<div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>`;
+      frames.push(`<div class="frame s covfree covttl${_q ? " covq" : ""}" style="${_topVar}${_covVars}${_scrimVars}">
         ${cov?`<img src="./_sbscenes/${esc(cov)}" alt="">`:""}
-        <div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>
+        ${_covBug}
+        ${_qBody}
       </div>`);
     } else if (m.coverStyle === "band") {
       /* 🔴 여기 16.1 은 **커버 카드 한 장의 별도 손잡이**다 — 영상 본편 띠 계약(481px ·
