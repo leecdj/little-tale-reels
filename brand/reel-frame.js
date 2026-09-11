@@ -289,12 +289,24 @@ function fitTitle(root) {
   (root || document).querySelectorAll(".ttl .lead, .ttl .main, .ttl .ql").forEach(function (el) {
     var base = parseFloat(getComputedStyle(el).fontSize);
     if (!base) return;
+    /* 🔴 인용 줄(`.ql`)은 `width:max-content` 라 자기 rect 가 곧 내용 폭이다 — 그래서
+       **부모 상자**와 견준다. 앞줄·뒷줄(.lead/.main)은 상자 폭을 그대로 가지므로
+       옛 `scrollWidth > clientWidth` 가 맞다. 한 자로 재려다 한쪽이 늘 0 으로 읽힌다. */
+    var qt = el.classList.contains("ql");
+    var box = qt && el.parentElement ? el.parentElement.clientWidth : 0;
+    var over = qt
+      ? function () { return el.getBoundingClientRect().width > box + 1; }
+      : function () { return el.scrollWidth > el.clientWidth + 1; };
     var k = 1;
-    for (var i = 0; i < 20 && el.scrollWidth > el.clientWidth + 1 && k > 0.50; i++) {
+    for (var i = 0; i < 24 && over() && k > 0.50; i++) {
       k -= 0.03;
       el.style.fontSize = (base * k) + "px";
     }
     if (k < 1) el.setAttribute("data-fit", k.toFixed(2));
+    /* 🔴 하한까지 줄였는데도 넘치면 **말한다** — fitCards 가 이미 배운 처방이다.
+       조용히 넘치면 커버 글자가 잘린 채 그리드에 나간다(R11-21 이 뒤에서 잡지만,
+       거기서 잡히면 렌더를 한 번 더 돌려야 한다). */
+    if (over()) el.setAttribute("data-fit-fail", "1");
   });
 }
 

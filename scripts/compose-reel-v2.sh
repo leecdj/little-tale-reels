@@ -357,6 +357,16 @@ on = bool(str(m.get('series') or '').strip()) if m.get('capPop') is None else bo
 print(('%.3f' % max(0.0, float(m.get('capPopSec', 0.14)))) if on else '0')" "$DIR")
 [ "$CAPPOP" != "0" ] && echo "  ⤴︎ 자막 등장 — 아래에서 ${CAPPOP}초 떠오름"
 
+# 🔴 닫는 커튼 설정 — 에셋 자리와 길이. `prepend-cover.sh` 의 여는 커튼과 **같은 손잡이**
+#    (`meta.series` + `meta.curtainSec`)를 쓴다. 여닫이가 따로 놀면 한쪽만 켜진 편이 난다.
+CURTAIN_DIR="$ROOT/brand/assets/curtain"
+CURTAIN_CLOSE=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+if not str(m.get('series') or '').strip(): print(0); raise SystemExit
+print(max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6)))))" "$DIR")
+[ -f "$CURTAIN_DIR/halfL.png" ] || CURTAIN_CLOSE=0
+
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
   read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BG <<<"$(python3 -c "
@@ -627,12 +637,50 @@ print(r['voice'] or '-', r['sec'])")"
   fi
 done
 
+# ── 🔴 닫는 커튼 — 선생님 말이 끝나면 막이 내린다 (2026-09-11 · ADR-0362) ──────
+#    사용자 지시: 「연구선생님 말 끝나면 닫는 커튼 나와야 하고」.
+#    자리는 **마지막 이야기 조각 뒤 · 카드(착지·CTA) 앞**이다 — 극이 끝나고 막이
+#    내린 다음에 광고가 붙는 순서다. 카드 위에 커튼을 덮으면 CTA 를 가린다.
+#    🔴 소리는 무음 조각으로 같이 늘린다 — 안 늘리면 영상만 길어져 **뒤가 통째로
+#    밀린다**(위 «조각 길이가 계약이다» 와 같은 사고다).
+CLOSE_AT=-1
+if [ -n "${CURTAIN_DIR:-}" ] && [ "${CURTAIN_CLOSE:-0}" != "0" ]; then
+  for i in $(seq 0 $((N - 1))); do
+    _k=$(python3 -c "import json;print(json.load(open('$W/rows.json'))[$i].get('kind') or '')")
+    [ "$_k" = "card" ] && { CLOSE_AT=$i; break; }
+  done
+  [ "$CLOSE_AT" = "-1" ] && CLOSE_AT=$N        # 카드가 없으면 맨 뒤
+fi
+if [ "$CLOSE_AT" != "-1" ]; then
+  _prev=$((CLOSE_AT - 1))
+  _src="$W/seg-$(printf %02d "$_prev").mp4"
+  ffmpeg -y -v error -sseof -0.05 -i "$_src" -frames:v 1 "$W/close-last.png"
+  ffmpeg -y -v error -loop 1 -t "$CURTAIN_CLOSE" -r 30 -i "$W/close-last.png" \
+    -i "$CURTAIN_DIR/halfL.png" -i "$CURTAIN_DIR/halfR.png" -i "$CURTAIN_DIR/valance.png" \
+    -filter_complex "\
+[0:v][1:v]overlay=x='-548+548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[a];\
+[a][2:v]overlay=x='1080-548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[b];\
+[b][3:v]overlay=x=0:y='-250+250*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':eval=frame[v]" \
+    -map "[v]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$W/seg-close.mp4"
+  ffmpeg -y -v error -f lavfi -t "$CURTAIN_CLOSE" -i anullsrc=r=44100:cl=mono \
+    -c:a pcm_s16le "$W/aud-close.wav"
+  echo "  🎭 닫는 커튼 ${CURTAIN_CLOSE}초 — 조각 $CLOSE_AT(카드) 앞"
+fi
+
 # ── 이어 붙이기 ───────────────────────────────────────────────────────────────
 : > "$W/vlist.txt"; : > "$W/alist.txt"
 for i in $(seq 0 $((N - 1))); do
+  if [ "$i" = "$CLOSE_AT" ]; then
+    echo "file '$W/seg-close.mp4'" >> "$W/vlist.txt"
+    echo "file '$W/aud-close.wav'" >> "$W/alist.txt"
+  fi
   echo "file '$W/seg-$(printf %02d "$i").mp4'" >> "$W/vlist.txt"
   echo "file '$W/aud-$(printf %02d "$i").wav'" >> "$W/alist.txt"
 done
+if [ "$CLOSE_AT" = "$N" ]; then
+  echo "file '$W/seg-close.mp4'" >> "$W/vlist.txt"
+  echo "file '$W/aud-close.wav'" >> "$W/alist.txt"
+fi
 ffmpeg -y -f concat -safe 0 -i "$W/vlist.txt" -c copy "$W/video.mp4" >/dev/null 2>&1
 ffmpeg -y -f concat -safe 0 -i "$W/alist.txt" -c copy "$W/audio.wav" >/dev/null 2>&1
 

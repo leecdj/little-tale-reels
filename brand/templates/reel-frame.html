@@ -292,10 +292,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      열린 착지에 끝난 얼굴을 쓰면 그림이 «다 풀렸다»를 먼저 말해버려서
      **묻기도 전에 답을 준 셈**이 된다. 그래서 open 은 `-a` 를 쓴다.
      (2026-08-18 사용자 지적: 「혼난 뒤 아이 머릿속인데 웃는 얼굴이잖아」) */
+  /* 🔴 **속마음극장 편은 착지 카드를 안 쓴다** (2026-09-11 사용자 「착지 카드는 없애는
+     거야」 · ADR-0362). 왜 없앴나 — 그 카드는 CTA 바로 앞에 **CTA 와 같은 꼴**(큰 사진 +
+     굵은 한 줄)로 서서, 보는 사람에게 «엔드카드가 두 장»으로 읽혔다. 그리고 착지 카드가
+     지던 일(아이 속마음 → 부모 행동)은 되감기 포맷에서 **선생님 정리 컷 세 개**가 이미
+     한다(ADR-0343) — 같은 말을 두 번 하고 그만큼 CTA 가 늦게 왔다.
+     재고 편(series 없음)은 그대로 그린다. */
   const landOpen = (m.landing || "resolved") === "open";
   const landReady = m.insight && (landOpen ? (m.landQ && (m.landChoices||[]).length === 2)
                                            : m.takeaway);
-  if(landReady){
+  if(landReady && !series){
     const lastImg = ((d.cuts && d.cuts[d.cuts.length-1]) || {}).img || "";
     const landImg = landOpen ? lastImg.replace(/\.png$/i, "-a.png") : lastImg;
     const tail = landOpen
@@ -318,9 +324,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      §5 「자막 1종」의 적용 대상이 아니다. 여기서만 fmt() 의 [[강조]]를 쓴다. */
   const cta = d.cta;
   if(cta){
-    frames.push(`<div class="frame c">
+    /* 🔴 **속마음극장 편의 CTA 는 «시리즈 홍보»다** (2026-09-11 사용자 · ADR-0362).
+       사용자 지시 셋: 「실제 CTA 에서 쓰는 사진을 착지 카드 그 크기로」·「"이 장면, 나만
+       본 게 아니었어요" 이런 거 없애고」·「한 줄로만 해서 속마음극장을 강조하고 색을」.
+       👉 윗줄(`title`)을 안 그리고 · 사진을 착지 카드 비율(4/5)로 키우고 · 약속 한 줄에
+       속마음극장을 코랄로 세운다. 색은 `.frame.c.series` 가 커튼 팔레트로 바꾼다.
+       🔴 «강한 워딩»은 사용자 택1이다 — 「속마음에 자막을 달아요 · ==속마음극장==」.
+       이 포맷이 실제로 하는 일이라 다른 계정이 못 베낀다. */
+    frames.push(`<div class="frame c${series ? " series" : ""}">
       <div class="art"><img src="./_sbscenes/${esc(cta.img)}" alt=""></div>
-      ${cta.title?`<div class="title">${fmt(cta.title)}</div>`:""}
+      ${(cta.title && !series)?`<div class="title">${fmt(cta.title)}</div>`:""}
       <div class="promise">${fmt(cta.promise)}</div>
       <div class="fl">${esc(cta.follow)}</div>
       ${cta.soft?`<div class="soft">${fmt(cta.soft)}</div>`:""}
@@ -579,5 +592,24 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     frames.slice(FROM, FROM + COUNT).join("");
   fitCards(document.getElementById("stage"));
   fitTitle(document.getElementById("stage"));   /* 제목 줄 자동 축소 (ADR-0129) */
+  /* 🔴 **글꼴이 오기 전에 잰 폭은 거짓이다** (2026-09-11 실측 · ADR-0362).
+     커버 인용(Gaegu)이 `fitTitle` 을 통과하고도 x1079 까지 넘쳐 R11-21 에 잡혔다 —
+     두 번. 원인은 산식이 아니라 **시점**이었다: 위 한 줄은 `fetch` 가 풀리자마자 도는데
+     그때 웹폰트가 아직 안 왔고, 폴백(시스템 고딕)은 Gaegu 보다 좁아 «안 넘친다»로 읽힌다.
+     그 뒤 진짜 글꼴이 오면서 넓어지는데 아무도 다시 안 쟀다.
+     🔴 이건 렌더가 «실패»하지 않는 자리다 — 프레임은 멀쩡히 나오고 글자만 잘린다.
+     👉 글꼴이 다 온 뒤 **한 번 더** 잰다. 이미 맞는 줄은 `over()` 가 거짓이라 안 건드린다. */
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      var st = document.getElementById("stage");
+      st.querySelectorAll("[data-fit]").forEach(function (el) {
+        el.style.fontSize = "";            /* 옛 배율을 걷고 원래 크기에서 다시 잰다 */
+        el.removeAttribute("data-fit");
+        el.removeAttribute("data-fit-fail");
+      });
+      fitCards(st);
+      fitTitle(st);
+    });
+  }
 }).catch(e=>{document.getElementById("stage").textContent="_sb.json 로드 실패: "+e});
 </script></body></html>

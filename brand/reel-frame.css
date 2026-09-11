@@ -970,6 +970,24 @@
    합성이 이 조각을 CTA 위에 주기적으로 얹어 버튼이 «뛰게» 만든다. 카드 자체는
    ffmpeg 가 완만히 줌해서 정지 화면이 아니게 된다.
    🔴 버튼 «자리»를 코드로 계산하지 않는다 — 같은 CSS 로 그리니 어긋날 수가 없다. */
+/* ── 🔴 속마음극장 CTA — «시리즈 홍보» 갈래 (2026-09-11 · ADR-0362) ─────────────
+   사용자: 「이 CTA 를 더 강력하게 하자 · 속마음극장 홍보처럼 색상이든 뭐든」.
+   옛 CTA 는 브랜드 코랄 하나로 서 있었다 — 커버·간판이 **극장 팔레트**(커튼 빨강 +
+   금색 + 흰색)로 간 뒤에도 여기만 옛 색이라, 영상 안에서 마지막 장면만 다른 계정처럼
+   보였다. 같은 팔레트로 맞추면 커버 → 본문 → CTA 가 한 덩어리로 읽힌다.
+     · 사진 4/3 → **4/5** — 착지 카드가 쓰던 그 크기다(사용자 지시). 착지 카드를 뺀
+       자리를 사진이 받는다. 잉크 총량은 그대로고 «보는 것»이 커진다.
+     · 약속 한 줄 6.6 → **7.6cqw** — 윗줄(title)을 뺀 만큼 이 줄이 지분을 가져간다.
+     · `==속마음극장==` 은 코랄 + 명조(간판과 **같은 얼굴**)로 세운다 — 이름이 두 자리
+       (좌상단 간판 · CTA)에서 같은 꼴로 보여야 이름이 된다.
+     · 버튼은 커튼 빨강, 글자는 금색 — 코랄 버튼보다 화면에서 무겁고, 위 커튼과 같은 색이다. */
+.frame.c.series .art{aspect-ratio:4/5}
+.frame.c.series .promise{margin-top:5.2cqw;font-size:7.6cqw;line-height:1.24}
+.frame.c.series .promise em{font-family:var(--font-wordmark);font-weight:700;
+  color:var(--reel-accent);letter-spacing:-.012em}
+.frame.c.series .fl{background:#9B1C1C;color:#F5C542;
+  box-shadow:0 .5cqw 2.4cqw rgba(155,28,28,.42)}
+.frame.c.series .soft em{color:var(--reel-ttl-lead)}
 .frame.c.ctapulse{background:none}
 .frame.c.ctapulse > *{visibility:hidden}
 .frame.c.ctapulse .fl{visibility:visible;transform:scale(1.06)}
@@ -1143,7 +1161,12 @@
 .frame.covfree.covq .ttl{top:auto;bottom:15.5%;left:5.5cqw;right:5.5cqw;padding:0;
   text-align:left;text-shadow:0 .35cqw 1.4cqw rgb(0 0 0 / .72)}
 .frame.covfree.covq .ttl::before{display:none}   /* 겹 대신 스크림이 진다 — 아래 covq 스크림 */
-.frame.covfree.covq .ttl .ql{display:block;white-space:nowrap;font-family:var(--font-quote);font-weight:700;
+/* 🔴 `width:max-content` — **재려고** 준다 (2026-09-11). `fitTitle` 이 넘침을
+   `scrollWidth > clientWidth` 로 보는데, 블록이 상자 폭을 그대로 가지면 둘이 같아져
+   **넘쳐도 0 으로 읽힌다.** 실측: 동생만좋아하잖아 「엄마는 동생만」이 안 줄고
+   x1079 까지 넘쳐 나갔고 R11-21 이 잡았다. 내용 폭으로 서면 자기 rect 가 진실이 되고,
+   fitTitle 은 **부모 상자**와 견준다. */
+.frame.covfree.covq .ttl .ql{display:block;width:max-content;white-space:nowrap;font-family:var(--font-quote);font-weight:700;
   font-size:17.6cqw;line-height:1.02;color:#fff;letter-spacing:-.025em;
   -webkit-text-stroke:0;paint-order:normal}
 /* 따옴표 — 금색 · 1.34배 (사용자 「따옴표 크기도 키우자」). `line-height:0` 이라 큰
