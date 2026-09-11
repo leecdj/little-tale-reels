@@ -68,12 +68,16 @@ PROMPT = """너는 네 살 아이를 키우는 한국 부모다. 스레드를 �
    🔴 **목록 항목(「첫째, …」 「둘째, …」)도 조각이 아니다.**
    조각은 **다음 줄로도 안 이어지고 서술어 없이 끝나는 곳**만 말한다.
 6. `answerable` — 마지막 질문에 **내 얘기로 바로 답이 떠오르나** (true/false).
-7. `verdict` — "pass" 또는 "fail". 🔴 `gist` 가 "모르겠다"거나 `unexplained` 가
+   🔴 질문이 **글쓴이의 장면을 가리키면** false 다 — 「**그** 방에서」·「**그** 밤에」처럼
+   내가 겪지 않은 장면을 「그」로 가리키면 나는 답할 게 없다.
+7. `q_deictic` — 질문이 우리 장면을 가리키는 지시어로 서 있으면 그 질문을 인용 (T4-c).
+   없으면 빈 배열.
+8. `verdict` — "pass" 또는 "fail". 🔴 `gist` 가 "모르겠다"거나 `unexplained` 가
    하나라도 있으면 **무조건 fail**.
-8. `why` — 판정 한 줄.
+9. `why` — 판정 한 줄.
 
 JSON 만 내라:
-{{"gist":"","reread":[],"unexplained":[],"felt":true,"fragment":[],"answerable":true,"verdict":"pass","why":""}}
+{{"gist":"","reread":[],"unexplained":[],"felt":true,"fragment":[],"answerable":true,"q_deictic":[],"verdict":"pass","why":""}}
 """
 
 
@@ -96,7 +100,8 @@ def report(slug, v):
     print(f"     읽은 것: {v.get('gist','?')}")
     for k, label in (("unexplained", "🔴 설명 없이 던져진 말"),
                      ("reread", "🔺 두 번 읽어야 이해됨"),
-                     ("fragment", "🔺 문장이 아닌 조각")):
+                     ("fragment", "🔺 문장이 아닌 조각"),
+                     ("q_deictic", "🔴 질문이 우리 장면을 가리킨다 (T4-c)")):
         for q in v.get(k) or []:
             print(f"     {label}: 「{q}」")
     if not v.get("felt", True):
