@@ -181,4 +181,54 @@ t "K85 flashback 이 불리언이 아니면 반려" \
 t "K85 옛 편은 전부 조용하다" \
   "$(rundir '{"vo":["그 말이 제일 무서워"],"cam":{"move":"static"}}' "$OLD")" "^조용$"
 
+
+# 🔴 판정이 **한 곳**에만 있나 (2026-09-08 · ADR-0353)
+#    사본이 생기면 갈리고, 갈려도 안 터진다 — 실측으로 사흘 동안 아무도 못 봤다.
+echo "▶ 속마음 판정은 한 곳에만 있다"
+t "검사기가 clip-prompt 의 함수를 그대로 쓴다" "$(python3 - <<'PY'
+import importlib.util
+def load(n,p):
+    s=importlib.util.spec_from_file_location(n,p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+g=load("g","scripts/check-clip-prompts.py"); cp=load("cp","scripts/clip-prompt.py")
+cut={"vo":['"우리 애만 늦는 건가?"',"갑자기 불안해졌어요"]}
+print("같음" if g.is_inner(cut)==cp.is_inner_voice(cut)==True else "갈림")
+PY
+)" "^같음$"
+t "검사기에 판정 사본이 없다" \
+  "$(grep -c 'not all(.*in str(l) for l in lines)' scripts/check-clip-prompts.py)" "^0$"
+
+
+# 🔴 지시된 표정은 조각이 아니다 (2026-09-08 · ADR-0354)
+#    낱말 인접으로 뜻을 추측하던 규칙이 **세 번째로** 뒤집혔다 — 「얼굴 앞에 아무것도 없다」
+#    (손이 얼굴을 안 가린다)를 「얼굴이 안 보인다」로 읽었고 Kling 이 사유 없이 failed 를 줬다.
+echo "▶ 어른의 표정을 지시한 컷은 «조각»으로 잠기지 않는다"
+_frag() { # _frag <scene> <face(JSON)> → 조각|사람
+  # 🔴 `clip-prompt.py` 에는 부를 수 있는 조립 함수가 없다 — 프롬프트는 `main()` 안에서
+  #    만들어진다. 그래서 검사기도 이 스크립트를 **하위 프로세스로** 돌린다.
+  #    시험도 같은 길로 가야 «실제로 나가는 프롬프트»를 재는 것이 된다.
+  local d; d="$(mktemp -d "${TMPDIR:-/tmp}/lt-frag-$$-XXXXXX")"
+  SCENE="$1" FACE="$2" python3 - "$d" <<'PYFIX'
+import json, os, sys
+sb = {"meta": {"cast": ["milli", "mother"], "title": "t"},
+      "cuts": [{"n": 0, "kind": "scene", "shot": "close", "emotion": "좌절",
+                "vo": ["한 줄이에요"], "motion": "고개가 천천히 숙어진다.",
+                "scene": os.environ["SCENE"], "face": json.loads(os.environ["FACE"])}]}
+json.dump(sb, open(os.path.join(sys.argv[1], "storyboard.json"), "w", encoding="utf-8"),
+          ensure_ascii=False)
+PYFIX
+  local out; out="$(python3 scripts/clip-prompt.py "$d" --cut 0 2>/dev/null)"
+  rm -rf "$d"
+  case "$out" in *FRAGMENT*) echo "조각" ;; "") echo "빈프롬프트" ;; *) echo "사람" ;; esac
+}
+# 뜻이 뒤집히던 그 문장 — 손이 얼굴을 «가리지 않는다»는 뜻이다
+t "「얼굴 앞에 아무것도 없다」 + 엄마 표정 지시 → 사람" \
+  "$(_frag '두 손이 얼굴에서 멀리 떨어져 무릎 위에 있다. 얼굴 앞에 아무것도 없다.' '{"엄마":"눈썹 안쪽이 올라간다"}')" "^사람$"
+t "「얼굴은 프레임 밖이다」 여도 엄마 표정을 지시했으면 사람" \
+  "$(_frag '엄마의 얼굴은 프레임 밖이다.' '{"엄마":"입이 굳는다"}')" "^사람$"
+# 🔴 원래 뜻은 살아 있어야 한다 — 아이만 지시된 컷은 그대로 잠긴다
+t "아이만 표정을 지시했으면 어른은 조각으로 잠긴다" \
+  "$(_frag '엄마의 얼굴은 프레임 밖이다. 밀리만 화면에 있다.' '{"밀리":"눈이 커진다"}')" "^조각$"
+t "표정 지시가 아예 없어도 조각 판정은 그대로" \
+  "$(_frag '엄마의 얼굴은 프레임 밖이다.' '{}')" "^조각$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

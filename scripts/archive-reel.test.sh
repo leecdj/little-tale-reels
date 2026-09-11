@@ -104,6 +104,25 @@ t "영상이 실제로 바뀐 교체에서만 부른다 (문안만 고친 호출
 t "카드뉴스 캐러셀은 안 부른다 (VideoAsset 일 때만)" \
   "$(grep -B2 '\$ROOT/scripts/archive-reel\.sh' scripts/sync-buffer.sh)" 'VideoAsset'
 
+echo "▶ 로케일 — 파이썬이 부를 때(LC_CTYPE=UTF-8)도 돈다"
+# 🔴 2026-09-08 실측: `NAME="$EP_NAME-$DUR초.mp4"` 에서 bash 3.2 가 «초»의 첫
+#    바이트(0xEC)를 변수 이름에 삼켜 「DUR<0xEC>: unbound variable」로 죽었다.
+#    🔴 **이 시험 파일은 그때도 초록이었다** — 시험 셸의 LC_CTYPE 이 `C` 라
+#    0xEC 가 alnum 이 아니어서 멀쩡히 지나갔기 때문이다. 실제 호출자는 파이썬이고,
+#    PEP 538 이 자식에게 `LC_CTYPE=UTF-8` 을 물려준다. 그래서 **릴스 4편의
+#    보관본이 조용히 옛 판으로 남았다**(부르는 쪽 `||` 가 stderr 로만 경고했다).
+#    👉 «돌려는 보되 한 로케일에서만» 재는 시험은 이 버그를 못 잡는다.
+OUTL="$TMP/보관로케일"; mkdir -p "$OUTL"
+EPL="$(mkep 2026-08-28-로케일편 2)"
+RESL="$(LC_ALL= LC_CTYPE=UTF-8 LT_VIDEO_ARCHIVE="$OUTL" ./scripts/archive-reel.sh "$EPL" 2>&1)"; RCL=$?
+teq "UTF-8 로케일에서도 종료 코드 0" "$RCL" "0"
+t   "unbound variable 로 안 죽는다" "$RESL" '보관함에 복사'
+if [ "$(ls "$OUTL" | wc -l | tr -d ' ')" = "1" ]; then
+  echo "  ✓ 파일이 실제로 들어갔다 ($(ls "$OUTL"))"
+else
+  echo "  ✗ 파일이 안 들어갔다 — 받음: '$RESL'"; FAIL=1
+fi
+
 echo
 if [ "$FAIL" -eq 0 ]; then echo "✅ 전부 통과"; else echo "❌ 실패 있음"; fi
 exit "$FAIL"
