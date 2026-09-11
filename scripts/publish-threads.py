@@ -148,6 +148,8 @@ def main():
     ap.add_argument("--channel", default=os.environ.get("BUFFER_CHANNEL_ID_THREADS"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--skip-readable", action="store_true",
+                    help="가독성 심판을 건너뛴다 (ADR-0359 — 사람이 이미 읽은 편에만)")
     a = ap.parse_args()
 
     folder = a.folder.rstrip("/")
@@ -172,6 +174,28 @@ def main():
     for i, p in enumerate(posts):
         head = p.splitlines()[0][:44]
         print(f"     {'원글' if i == 0 else f'자답{i}'}  {len(p):>3}자  {head}…")
+
+    # ── 가독성 심판 (ADR-0359) ───────────────────────────────────────────────
+    # 🔴 여기가 유일한 문이다 — threads-refill.py 도 이 스크립트를 부른다.
+    #    쓴 쪽은 자기 글이 읽히는지 못 잰다. 그래서 «적재 직전»에 다른 모델이 한 번 읽는다.
+    #    🔴 심판을 못 부른 것(키·네트워크)은 **실패가 아니다** — 안 터지고 조용히 막히면
+    #       큐가 마른다. 판정이 실제로 «안 읽힌다»로 나왔을 때만 막는다.
+    if not a.skip_readable:
+        judge = os.path.join(ROOT, "scripts", "check-threads-readable.py")
+        r = subprocess.run([sys.executable, judge, folder],
+                           capture_output=True, text=True, cwd=ROOT)
+        out = (r.stdout or "") + (r.stderr or "")
+        if r.returncode == 0:
+            for ln in out.splitlines():
+                if "읽은 것" in ln:
+                    print(f"   심판 {ln.strip()}")
+        elif "❌" in out:
+            print(out.rstrip())
+            die("가독성 심판이 막았습니다 (ADR-0359).\n"
+                "   → 위에 인용된 줄을 고치고 다시 부르세요.\n"
+                "   → 사람이 이미 읽고 승인한 편이면 --skip-readable")
+        else:
+            print(f"   🔺 심판을 못 불렀습니다 (막지 않습니다): {out.strip()[:120]}")
 
     url = None
     if has_img and not a.dry_run:
