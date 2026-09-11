@@ -493,8 +493,24 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          정하고 **무조건 두 줄**이다(자동 줄바꿈에 맡기면 「늦는 건/가?」처럼 말이 깨진다).
          따옴표는 글자에 안 섞고 바깥에서 감싼다 — 크기·색을 따로 줘야 «인용»으로 읽힌다. */
       const _q = String(m.coverQuote || "").trim();
+      /* 🔴 **인용 크기는 브라우저가 아니라 글자 수가 정한다** (2026-09-12 · ADR-0362).
+         `fitTitle` 을 세 판 고쳤는데 세 번 다 넘쳤다 — 재는 쪽(advance 합)과 화면에
+         찍히는 것(잉크)이 갈리기 때문이다. 손글씨 Gaegu 에 «“ ”» 가 없어 폴백으로
+         그려지고, 그 글자는 잉크가 자기 자리보다 넓다. 폰트를 못 박아도 갈렸다.
+         👉 **측정을 그만두고 계산한다.** 실측 눈금(같은 렌더에서 잰 값):
+           · 한글 한 자 = **0.783em** (「좋아하잖아」 5자 744px @ 190px)
+           · 따옴표 한 짝 ≈ **0.50em** · 공백 = 한글의 .35 (capW 와 같은 저울)
+         두 줄에 **같은 크기**를 준다 — 줄마다 다르면 인용이 두 토막으로 보인다. */
+      const _qw = (line, marks) => Array.from(line).reduce(function (w, ch) {
+        return w + (/\s/.test(ch) ? 0.274 : /[가-힣]/.test(ch) ? 0.783 : 0.431);
+      }, 0) + 0.50 * marks;
+      const _qls = _q.split("//").map(function (l, i, a) {
+        return _qw(l.trim(), (i === 0 ? 1 : 0) + (i === a.length - 1 ? 1 : 0));
+      });
+      const _qmax = Math.max.apply(null, _qls.concat([0.01]));
+      const _qsz = Math.min(17.6, 87.5 / _qmax);   /* 상자 89cqw − 여유 1.5 */
       const _qBody = _q
-        ? `<div class="ttl qt">` +
+        ? `<div class="ttl qt" style="--q-size:${_qsz.toFixed(2)}cqw">` +
           _q.split("//").map((l, i, a) =>
             `<span class="ql">${i === 0 ? '<span class="qo">\u201C</span>' : ""}` +
             `${esc(l.trim())}` +

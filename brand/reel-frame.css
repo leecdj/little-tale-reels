@@ -982,9 +982,16 @@
        (좌상단 간판 · CTA)에서 같은 꼴로 보여야 이름이 된다.
      · 버튼은 커튼 빨강, 글자는 금색 — 코랄 버튼보다 화면에서 무겁고, 위 커튼과 같은 색이다. */
 .frame.c.series .art{aspect-ratio:4/5}
-.frame.c.series .promise{margin-top:5.2cqw;font-size:7.6cqw;line-height:1.24}
+/* 🔴 **한 줄이다 — 그래서 두 크기를 쓴다** (2026-09-11 사용자 「2줄 말고 한 줄로만
+   해서 속마음극장을 강조하고 색을」). 한 크기로 두면 17자가 상자(84cqw = 907px)를 넘어
+   **두 줄로 접힌다** — 첫 렌더가 실제로 그랬다. 글을 줄이면 사용자가 고른 문구가
+   깨지므로, **이름을 키우고 수식을 낮춘다**: 수식 3.9 × 11.1em + 이름 8.0 × 5em
+   ≈ 83cqw 로 한 줄에 들어간다. 그러면서 이름이 옛 promise(6.6cqw)보다 커진다.
+   `nowrap` 이 없으면 넘침이 줄바꿈으로 새서 아래 자동 축소가 안 걸린다. */
+.frame.c.series .promise{margin-top:5.2cqw;font-size:3.9cqw;line-height:1.3;
+  width:max-content;max-width:none;white-space:nowrap;color:var(--reel-ink-dim)}
 .frame.c.series .promise em{font-family:var(--font-wordmark);font-weight:700;
-  color:var(--reel-accent);letter-spacing:-.012em}
+  font-size:2.05em;color:var(--reel-accent);letter-spacing:-.012em}
 .frame.c.series .fl{background:#9B1C1C;color:#F5C542;
   box-shadow:0 .5cqw 2.4cqw rgba(155,28,28,.42)}
 .frame.c.series .soft em{color:var(--reel-ttl-lead)}
@@ -1167,14 +1174,27 @@
    x1079 까지 넘쳐 나갔고 R11-21 이 잡았다. 내용 폭으로 서면 자기 rect 가 진실이 되고,
    fitTitle 은 **부모 상자**와 견준다. */
 .frame.covfree.covq .ttl .ql{display:block;width:max-content;white-space:nowrap;font-family:var(--font-quote);font-weight:700;
-  font-size:17.6cqw;line-height:1.02;color:#fff;letter-spacing:-.025em;
+  font-size:var(--q-size,17.6cqw);line-height:1.02;color:#fff;letter-spacing:-.025em;
   -webkit-text-stroke:0;paint-order:normal}
 /* 따옴표 — 금색 · 1.34배 (사용자 「따옴표 크기도 키우자」). `line-height:0` 이라 큰
    따옴표가 줄상자를 안 밀고, 여는 쪽은 음수 여백으로 글자 왼끝과 광학 정렬한다. */
+/* 🔴 **따옴표는 본문 폰트로 갈아 끼운다** — 이 레포가 ADR-0129 에서 이미 배운 처방이다
+   (`.ttl .qg`: 「Jua 는 따옴표가 폭 17~48px 얇은 막대라 … 그 글자만 본문 폰트로」).
+   Gaegu 는 손글씨라 «“ ”» 를 안 들고 있어서 브라우저가 **조용히 폴백**으로 그렸고,
+   그 폴백 글자는 **잉크가 자기 자리(advance)보다 넓다.** 그래서 브라우저가 재는 폭
+   (advance 합)과 화면에 찍히는 잉크가 100px 가까이 갈렸고, `fitTitle` 은 「들어간다」고
+   판정했는데 R11-21 은 「넘쳤다」고 반려했다 — **두 기계가 서로 다른 것을 재고 있었다.**
+   폰트를 못 박으면 둘이 같은 것을 본다. */
 .frame.covfree.covq .qo,
-.frame.covfree.covq .qc{color:var(--reel-ttl-lead);font-size:1.34em;line-height:0;
+.frame.covfree.covq .qc{font-family:var(--font-kr);font-weight:700;
+  color:var(--reel-ttl-lead);font-size:1.34em;line-height:0;
   vertical-align:-.06em}
-.frame.covfree.covq .qo{margin-left:-.34em;margin-right:.02em}
+/* 🔴 **여는 따옴표의 음수 여백을 걷었다** (2026-09-12). 광학 정렬용 −.34em 이었는데,
+   `width:max-content` 와 만나면 **상자 폭에서 그만큼 빠진다** — 그래서 `fitTitle` 이
+   「964px 이니 들어간다」로 읽고 k=0.97 에서 멈췄고, 실제로는 x1079 까지 넘쳐 잘렸다
+   (R11-21 이 세 번 잡았다). 재는 자를 고치려다 재는 대상을 왜곡한 자리다.
+   광학 정렬은 잃지만, **잘린 글자보다 낫다.** */
+.frame.covfree.covq .qo{margin-right:.02em}
 .frame.covfree.covq .qc{margin-left:.03em}
 /* 🔴 스크림도 «극장»이 된다 — 전면 균일에서 **위아래 두 끝**으로 (2026-09-11).
    간판(위)과 인용(아래)이 앉는 자리만 눌러서, 가운데 얼굴은 밝게 남긴다. 균일 스크림은

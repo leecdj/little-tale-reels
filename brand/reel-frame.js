@@ -286,16 +286,23 @@ function fitTitle(root) {
      말 그대로»라 길이를 우리가 못 줄인다 — 17.6cqw 는 5자 줄의 값이고, 「엄마는 동생만」
      같은 7자 줄은 그대로 두면 넘친다. 사용자 지시가 「길이 그대로 유지 · 무조건 2줄」이므로
      **글을 줄이는 대신 글자를 줄인다.** `.ql` 이 nowrap 이라 넘침이 줄바꿈으로 안 샌다. */
-  (root || document).querySelectorAll(".ttl .lead, .ttl .main, .ttl .ql").forEach(function (el) {
+  (root || document).querySelectorAll(
+    /* 🔴 `.ql`(커버 인용)은 **여기서 빠졌다** (2026-09-12) — 템플릿이 글자 수로 크기를
+       계산한다. 측정으로 줄이려던 세 판이 전부 넘쳤고, 원인이 «재는 것 ≠ 찍히는 것»
+       이라 같은 자로 한 번 더 재봐야 같은 답이 나온다(reel-frame.html `_qsz`). */
+    ".ttl .lead, .ttl .main, .frame.c.series .promise").forEach(function (el) {
     var base = parseFloat(getComputedStyle(el).fontSize);
     if (!base) return;
     /* 🔴 인용 줄(`.ql`)은 `width:max-content` 라 자기 rect 가 곧 내용 폭이다 — 그래서
        **부모 상자**와 견준다. 앞줄·뒷줄(.lead/.main)은 상자 폭을 그대로 가지므로
        옛 `scrollWidth > clientWidth` 가 맞다. 한 자로 재려다 한쪽이 늘 0 으로 읽힌다. */
-    var qt = el.classList.contains("ql");
+    /* `.ql`·시리즈 CTA 한 줄은 `width:max-content` 라 자기 rect 가 곧 내용 폭이다 */
+    var qt = el.classList.contains("ql") || el.classList.contains("promise");
     var box = qt && el.parentElement ? el.parentElement.clientWidth : 0;
     var over = qt
-      ? function () { return el.getBoundingClientRect().width > box + 1; }
+      /* 🔴 여유 8px — 글꼴 힌팅·서브픽셀로 rect 가 실제보다 1~2px 작게 나오는 자리가
+         있다. 커버는 한 번 잘리면 그리드에 그대로 나가므로 안쪽으로 민다. */
+      ? function () { return el.getBoundingClientRect().width > box - 8; }
       : function () { return el.scrollWidth > el.clientWidth + 1; };
     var k = 1;
     for (var i = 0; i < 24 && over() && k > 0.50; i++) {
