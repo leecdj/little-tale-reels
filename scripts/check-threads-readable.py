@@ -275,7 +275,7 @@ def main():
         v = judge(posts[0], posts[1:-1] if len(posts) > 2 else posts[1:])
         # 🔴 질문 «격리 시험» (T4-e) — 본문 없이 질문 한 줄만 보여 준다.
         # 🔴 자답 1~2 — 원글에도 없는 압축·한자어·비유를 던지지 않았나 (T16)
-        #    자답 3 은 사용자 확정 고정 문안이라 안 본다.
+        #    마지막 자답(CTA)은 사용자 확정 고정 문안이라 안 본다.
         # 🔴 T17 — 원글이 자답 1 이 갚을 것을 미리 까지 않았나
         v["_c"] = []
         for k, body in enumerate(posts[1:-1] if len(posts) > 2 else posts[1:], 1):
