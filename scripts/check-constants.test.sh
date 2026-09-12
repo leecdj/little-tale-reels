@@ -220,7 +220,7 @@ CSSPINS='
 코너 버그 간격|.bug|gap|2.4cqw|BUG_BOTTOM 산식의 «간격» 몫
 코너 버그 프로그램|.bug .prog|font-size|10.4cqw|BUG_BOTTOM 산식의 «속마음극장» 몫 (커버·본문 동일)
 코너 버그 채널|.bug .chan|font-size|3.9cqw|BUG_BOTTOM 산식의 «LITTLE TALE» 몫 (커버·본문 동일)
-커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|17.6cqw|check-render.py R11-19 (두 줄 강제) — ADR-0362
+커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|var(--q-size,17.6cqw)|🔴 실제 크기는 CSS 가 아니라 reel-frame.html 의 _qsz 가 글자 수로 계산한다(한글 .783em · 따옴표 .50em · 상자 87.5cqw). 여기 17.6 은 «상한 겸 폴백»이다. 판정은 check-render.py R11-21 이 픽셀로 한다 — ADR-0362
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
 연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
@@ -313,7 +313,12 @@ def d(b,k):
 def fs(sel):
     b=re.search(r'(?:^|\})\s*'+re.escape(sel)+r'\s*\{([^}]*)\}',css,re.M).group(1)
     return d(b,'font-size')
-# 🔴 `top` 은 **cqw 도 % 도** 받는다 — % 는 세로(1920) 기준이다 (2026-09-11 · ADR-0362).
+# 🔴 top 은 **cqw 도 % 도** 받는다 — % 는 세로(1920) 기준이다 (2026-09-11 · ADR-0362).
+# 🔴 이 주석에 역따옴표를 쓰지 마라 — 이 블록은 python3 -c \"...\" 안이라 셸이
+#    **명령으로 실행한다.** 2026-09-12 실측: «top» 이 그대로 실행돼 머지 게이트가
+#    **40분 동안 멈춰 있었다**(top 은 인자 없이 부르면 안 끝난다). 같은 실수를
+#    같은 날 render-reel-frames.sh 에서도 했다 — 그쪽은 «command not found» 라
+#    지나갔고 여기는 **멈췄다.** 조용히 틀리는 것보다 멈추는 게 낫지만, 둘 다 사고다.
 m=re.search(r'top\s*:\s*([\d.]+)(cqw|%)',blk)
 top_px=float(m.group(1))*(10.8 if m.group(2)=='cqw' else 19.2)
 gap=d(blk,'gap')
