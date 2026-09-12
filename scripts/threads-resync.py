@@ -34,12 +34,17 @@ pt = _load("pt", "publish-threads.py")
 
 
 def fetch_queue():
-    q = ('query { posts(input: { organizationId: "%s", filter: { channelIds: ["%s"] } }) '
-         '{ edges { node { id status dueAt schedulingType '
-         'assets { ... on ImageAsset { source } } '
-         'metadata { ... on ThreadsPostMetadata { type topic thread { text } } } } } } }'
-         % (tr.ORG, CHANNEL))
-    return [e["node"] for e in tr.gql(q)["posts"]["edges"]]
+    """🔴 쪽을 끝까지 넘긴다 — `tr.fetch_posts()` 한 곳에만 그 로직을 둔다.
+
+    옛 판은 `posts(input:{...})` 를 한 번만 불러 **첫 10건**만 봤다. 지금은 대기 상한이
+    10 이라 «마침» 대기가 다 들어왔지만, Buffer 의 정렬이 바뀌거나 발행분이 앞에 오면
+    **예약본을 못 찾아 조용히 건너뛴다**(「원장에 없음」으로 보인다). 같은 병을
+    `threads-refill.py` 가 앓았고 거기서 발행된 편이 다시 올라갔다 (2026-09-12).
+    """
+    return tr.fetch_posts(CHANNEL,
+        'id status dueAt schedulingType '
+        'assets { ... on ImageAsset { source } } '
+        'metadata { ... on ThreadsPostMetadata { type topic thread { text } } }')
 
 
 def build(slug, node):
