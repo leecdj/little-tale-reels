@@ -57,6 +57,63 @@ def main():
         d.ellipse([cx - 9, VH - 16, cx + 9, VH + 2], fill=GOLD + (235,))
     im.save(OUT / "valance.png")
     print(f"✅ 커튼 에셋 3장 → {OUT}")
+    sfx()
+
+
+
+
+# ── 🔴 커튼 소리 — 하프 글리산도 (2026-09-12 사용자 택1) ──────────────────────
+#    처음엔 노이즈로 «벨벳 스침»을 만들었는데 사용자 판정이 「바람소리잖아」였다.
+#    원하는 것은 **뮤지컬 개막의 기대감** — 음정이 있어야 한다.
+#    열림은 **올라가는** 글리산도, 닫힘은 **내려오는** 글리산도다. 같은 음들을 방향만
+#    바꾸면 귀가 «열린다/닫힌다»를 바로 안다 — 새 소리를 하나 더 만들 이유가 없다.
+#    🔴 코드로 굽는 이유는 커튼 그림과 같다: 저작권 리스크 0 · 길이·세기를 숫자로 고친다.
+import wave
+
+SR = 48000
+CURTAIN_SEC = 0.6
+GLISS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 1046.5]
+
+
+def _tone(f, dur, dec=5.0):
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    s = np.sin(2 * np.pi * f * t) + 0.30 * np.sin(4 * np.pi * f * t) + 0.12 * np.sin(6 * np.pi * f * t)
+    return s * np.exp(-t * dec)
+
+
+def _reverb(x, dly=0.055, fb=0.34, n=5):
+    y = x.copy()
+    for i in range(1, n + 1):
+        d = int(SR * dly * i)
+        if d < len(x):
+            y[d:] += x[:len(x) - d] * (fb ** i)
+    return y
+
+
+def harp(up=True, dur=CURTAIN_SEC):
+    notes = GLISS if up else GLISS[::-1]
+    x = np.zeros(int(SR * dur))
+    for i, f in enumerate(notes):
+        st = int(SR * dur * 0.035 * i)
+        if st >= len(x):
+            break
+        seg = _tone(f, (len(x) - st) / SR)
+        x[st:st + len(seg)] += seg * (0.75 + 0.25 * i / len(notes))
+    x = _reverb(x)
+    return np.clip(x / max(1e-9, np.abs(x).max()) * 0.92, -1, 1)
+
+
+def save_wav(path, x):
+    with wave.open(str(path), "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+
+
+def sfx():
+    OUT.mkdir(parents=True, exist_ok=True)
+    save_wav(OUT / "open.wav", harp(True))
+    save_wav(OUT / "close.wav", harp(False))
+    print(f"✅ 커튼 소리 2개 (하프 글리산도 · 올림/내림) → {OUT}")
 
 
 if __name__ == "__main__":

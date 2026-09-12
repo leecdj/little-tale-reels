@@ -237,7 +237,23 @@ def main():
                 #    돌아온다 — 하나는 낡음 판정(원본), 하나는 voSec 복원(배율)이라
                 #    역할이 다르다.
                 c["voRaw"] = [round(s, 2) for s in slots]
-                slots = [round(s * k, 2) for s in slots]
+                # 🔴 **숨만 줄인다 — 말은 한 샘플도 안 자른다** (2026-09-13). 옛 판은 자리 전체에
+                #    배율 k 를 곱했다. 자리 = 말 + 숨 이라, 숨이 짧고 말이 긴 줄은 자리가 말보다
+                #    **짧아졌고**(예: 말 2.0 + 숨 0.04 → ×0.95 = 1.94) 합성이 `-t` 로 그 끝을
+                #    하드컷했다 — 말끝이 잘리고 그 자리에 클릭이 났다. 사용자가 「지직 · 이상한
+                #    음」으로 세 번 신고한 것의 한 갈래다. 이제 줄일 수 있는 건 «자리 − 말»뿐이고,
+                #    그걸 다 줄여도 안 들어가면 위 `too_short` 로 간다(말이 클립보다 긴 것).
+                #    `voSqueeze` 는 이제 **숨의 배율**이다(plan-clips 는 voRaw 대 재측정만 견주고
+                #    이 값은 표시용으로만 쓴다 — 그 파일 docstring 참고).
+                _fixed = []
+                for i in range(len(ls)):
+                    _p = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
+                    _fixed.append(dur(_p) if os.path.exists(_p) else slots[i])
+                _room = [max(0.0, s_ - f_) for s_, f_ in zip(slots, _fixed)]
+                _need = after - avail_real
+                k = (1.0 - _need / sum(_room)) if sum(_room) > 0 else 1.0
+                k = max(0.0, min(1.0, k))
+                slots = [round(f_ + r_ * k, 2) for f_, r_ in zip(_fixed, _room)]
                 after = round(sum(slots), 2)
                 squeezed.append((c["n"], avail_real))
                 c["voSqueeze"] = round(k, 6)

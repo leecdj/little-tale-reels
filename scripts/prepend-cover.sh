@@ -124,6 +124,17 @@ if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
     -map "[v]" -map 0:a -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
     -c:a copy -r "$FPS" "$TMP/cover-curt.mp4"
   mv "$TMP/cover-curt.mp4" "$TMP/cover-seg.mp4"
+  # 🔴 **여는 하프** (2026-09-12 사용자 택1). 올라가는 글리산도 — 「막이 오른다」를
+  #    귀가 먼저 안다. 노이즈 «벨벳 스침»은 사용자 판정이 「바람소리잖아」였다.
+  #    🔴 `normalize=0` + 볼륨 .55 — 더하기라 천장을 칠 수 있다(ADR-0252 의 그 자리).
+  #    커버 구간은 대사가 없어 여유가 있지만, 그래도 절반 아래로 깐다.
+  if [ -f "$CURT_DIR/open.wav" ]; then
+    ffmpeg -y -v error -i "$TMP/cover-seg.mp4" -i "$CURT_DIR/open.wav" \
+      -filter_complex "[1:a]volume=0.55,aresample=${SR},apad[s];[0:a][s]amix=inputs=2:duration=first:normalize=0[a]" \
+      -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -ac "$CH" "$TMP/cover-snd.mp4"
+    mv "$TMP/cover-snd.mp4" "$TMP/cover-seg.mp4"
+    echo "   🎵 여는 하프 (올라가는 글리산도)"
+  fi
   echo "   🎭 커튼 ${OPEN}초 열림 → 썸네일 ${SEC}초 (머리 ${HEAD}초)"
 fi
 
