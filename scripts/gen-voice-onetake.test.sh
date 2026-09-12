@@ -250,5 +250,32 @@ else
   ok "audioop 에 기대지 않는다 (wave+array)"
 fi
 
+echo "── 말 빠르기(pace · ADR-0376) ───────────────────────"
+out="$(run --plan)"; rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "속도=1.0배"; then
+  ok "pace 화자는 --plan 에서 명목 속도 1.0 이다 (지시가 속도를 만든다)"
+else
+  ng "pace 화자의 명목 속도가 1.0 이 아닙니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
+SIGCHK="$(python3 - <<'PYS'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(spec); sys.argv = ["x", "--help"]
+try:
+    spec.loader.exec_module(g)
+except SystemExit:
+    pass
+a = g.ledger_sig("ONETAKE|Kore|1.04|cut2-x|abc123|안녕 세상")
+b = g.ledger_sig("ONETAKE|Kore|1.0|cut2-x|abc123|안녕 세상")
+c = g.ledger_sig("ONETAKE|Kore|1.0|cut2-y|abc123|안녕 세상")
+print("same" if a == b else "diff", "recipe" if b != c else "same", g.ledger_sig("bad") is None)
+PYS
+)"
+if [ "$SIGCHK" = "same recipe True" ]; then
+  ok "원장 «그대로» 판정은 실효 atempo 칸을 빼고 견준다 (자르는 법·테이크·자막은 본다)"
+else
+  ng "원장 지문 비교가 틀렸습니다 — $SIGCHK"
+fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]

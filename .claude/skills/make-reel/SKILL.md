@@ -62,6 +62,25 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 🔴 **자막은 1종이다** — 검은 라운드 박스·흰 글씨·한 줄·**18자 이하**([REEL-GRAMMAR](../../../docs/REEL-GRAMMAR.md) §5 · 이식 규칙 `T11`).
 말풍선·❌ 표시·선생님 말풍선을 쓰지 않는다. `make-storyboard.sh` 가 하드 실패시킨다.
 
+## 🔴 게이트 ①은 «듣고 본다» — 클립 전 애니매틱 (2026-09-13 · [ADR-0377](../../../docs/decisions/0377-the-animatic-gate-hear-it-before-clips.md))
+
+사용자 확정 「대사를 영상 굽고 나서 고치면서 문제가 더 자주 생긴다 — 그 뿌리를 없애자」.
+뿌리는 **게이트 ①이 글자만 보는 자리**였다는 것이다. 사람은 mp4 를 보고서야 안 읽히는 줄을 안다.
+
+```
+대본 승인 ①-A  →  ./scripts/preview-reel.sh output/drafts/{slug}     ← ①-P 여기서 고친다 (0원)
+              →  그림(Phase 4)  →  같은 명령 한 번 더 (그림 진짜 · ①-B)
+              →  클립  →  게이트 ②
+```
+
+- `preview.mp4` 는 목소리·자막·타이밍·커튼이 완성본과 같다. 그림은 있으면 켄번즈, 없으면 자리 그림.
+- 대사 수정은 `./scripts/recompose-reel.sh {slug} --preview` 로 돈다. **클립을 산 뒤의 대사 수정은
+  그 화자의 모든 줄이 새 테이크**(ADR-0039)라 목소리가 통째로 바뀐다 — recompose 가 그 경우
+  어느 화자가 다시 굽히는지 먼저 말한다.
+- 🔴 속도는 지시로 받는다 ([ADR-0376](../../../docs/decisions/0376-voice-pace-comes-from-the-instruction.md)) —
+  `brand/acting-map.json` `pace` 가 화자별 지시문·목표 글자/초의 권위다. atempo 는 ±10% 한 번뿐.
+  「더 빠르게」는 `pace.say`·`target` 으로 풀고 atempo 상한은 안 푼다.
+
 ## 🔴 역할 분담 — 누가 어디까지 하나 ([ADR-0016](../../../docs/decisions/0016-reel-handoff-three-outputs-capcut-audio.md))
 
 | | 🤖 AI | 👤 주은님 |

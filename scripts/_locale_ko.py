@@ -10,7 +10,10 @@ NAME = "ko"
 #    근거·이력(왜 27.0 인가, 왜 속도별로 따로 재는가)은 그 파일 머리 주석이 계속 권위다.
 CAP_W_SPACE, CAP_W_LATIN = 0.35, 0.55
 CAP_WIDTH_MAX = 27.0
-VOICE_SPEED = 1.25
+# 🔴 1.25 → **1.0** (2026-09-13 · ADR-0376). 속도는 지시(acting-map `pace`)가 만들고 atempo 는
+#    0.9~1.1 미세보정뿐이라 계약·계획의 회귀표 키는 1.0 이다(`speech-rate.key_speed` 가 그 띠를
+#    모은다). 1.25 는 «기준 × 배수» 경로의 값 — pace 가 없는 화자·언어만 쓴다.
+VOICE_SPEED = 1.0
 # 🔴 **회귀 숫자는 이 파일에 없다** (2026-08-31 병합 · ADR-0132).
 #    `scripts/speech-rate.py` 의 `BY_SPEED` 가 «자막 폭 → 낭독 초»의 **유일한 원장**이다 —
 #    같은 표를 `plan-clips.py` 도 읽으므로 사본을 만들면 갈린다 (CLAUDE.md §5).

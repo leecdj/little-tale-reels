@@ -44,6 +44,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import wave
@@ -115,6 +116,12 @@ def speed_of(speaker, vd, vmap, base):
     _env = os.environ.get("SPEED_" + speaker.upper())
     if _env:
         return float(_env)   # 절대값 손잡이 — 실험용. 계약(VOICE_SPEED)과 어긋날 수 있다
+    # 🔴 **pace 화자는 명목 1.0** (2026-09-13 · ADR-0376). 속도는 지시(`pace.say`)가 만들고,
+    #    실효 atempo 는 테이크를 잰 뒤 목표 글자/초로 ±10% 안에서만 정한다(bake 의 pace_sp).
+    #    옛 «기준 × 배수»(1.4·1.4875)는 pace 가 없는 화자·언어만 탄다 — 그 배수의 WSOLA·
+    #    리샘플 자국이 사용자가 세 번 신고한 «이상한 아이 목소리»였다.
+    if vd.pace_of(vmap, speaker):
+        return 1.0
     # 🔴 `or {}` 로 눌러쓰지 않는다 — 그러면 «안 쟀다»(null)가 «배수 없음»(1.0)으로
     #    조용히 바뀐다. 안 잰 언어는 여기서 죽는다.
     _sp = vd.role_speeds(vmap)
@@ -182,7 +189,7 @@ def pitch_of(speaker, vd, vmap):
         return float(_env)
     _p = vd.pitches(vmap)     # 🔴 null(안 쟀다)이면 큰 소리로 죽는다 — 위 speed_of 와 같은 이유
     return float(_p.get(speaker, 1.0))
-TAKES = int(os.environ.get("TAKES", "3"))
+TAKES = int(os.environ.get("TAKES", "4"))   # 🔴 3 → 4 (2026-09-13): pace 검사가 더해져 세 번으론 자주 모자랐다
 
 
 def mod(name, path):
@@ -197,6 +204,12 @@ def mod(name, path):
 #    「갈게요 오늘 진짜 재밌었어」). 그래서 `check-voice-align.py` 가 이 상수를
 #    **가져다** 누출을 잡는다 — 모듈 밖에서 읽히려면 함수 안이 아니라 여기 있어야 한다.
 PRIME = "자, 시작할게요."
+
+
+def ledger_sig(v):
+    """원장 한 줄의 «굽기 지문» — 속도 칸(실효 atempo)을 뺀 나머지. 없거나 깨졌으면 None."""
+    p = str(v or "").split("|")
+    return "|".join(p[:2] + p[3:]) if len(p) >= 6 and p[0] == "ONETAKE" else None
 
 # 🔴 줄 파일 **양 끝** 페이드(초) — 경계 클릭 방지. 위 체인 주석 참조.
 #    🔴 **«자르는 법»을 통째로 다시 쟀다** (2026-09-13 · 사용자 「지지직 거리거나 이상한
@@ -359,7 +372,7 @@ def drop_edge_blobs(wav, text, va, key, tmpdir):
 #    바꾸면 다음 실행이 저절로 다시 자른다(사람이 지울 필요가 없다).
 # 🔴 클릭 제거·다듬기·페이드·군더더기 제거 전부 «자르는 법»이다 — 지문에 넣어야 다시 잘린다
 CUT_RECIPE = (f"cut2-{DECLICK}-{KEEP_HEAD}-{KEEP_TAIL}-{BOUNDARY_FADE}-{END_FADE}"
-              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}")
+              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2")   # pace2: 원장 속도 칸을 둘째 판 뒤에 다시 쓴다
 
 
 # 🔴 **TTS 가 되풀이해 헛읽는 낱말** (2026-09-03 신설 · ADR-0246).
@@ -438,12 +451,14 @@ def synth_onetake(key, note, script, voice, out_mp3):
                 resp = json.load(r)
         except urllib.error.HTTPError as e:
             print(f"  ✗ 시도 {attempt}: HTTP {e.code}", file=sys.stderr)
+            time.sleep(3 * attempt)          # 🔴 500 이 몰릴 때 곧장 다시 치면 셋 다 500 이다 (2026-09-13 실측)
             continue
         parts = resp.get("candidates", [{}])[0].get("content", {}).get("parts", [])
         b64 = next((p["inlineData"]["data"] for p in parts if "inlineData" in p), None)
         if not b64:
             fin = resp.get("candidates", [{}])[0].get("finishReason", "?")
             print(f"  ✗ 시도 {attempt}: 오디오 없음 (finishReason={fin})", file=sys.stderr)
+            time.sleep(3 * attempt)
             continue
         pcm = out_mp3.with_suffix(".pcm")
         pcm.write_bytes(base64.b64decode(b64))
@@ -518,6 +533,50 @@ def collect_silences(audio, need):
         if len(sil) >= need:
             break
     return sil, total
+
+
+def speech_seconds(audio, segs, noise="-32dB", d=0.12):
+    """세그먼트 안의 **말 시간** 합 — 무음(≥d초)을 뺀다. 속도(글자/초)는 이걸로 잰다.
+    🔴 세그먼트 길이로 재면 안 된다 (2026-09-13 파일럿 실측): 한 줄짜리 테이크는 마지막
+    세그먼트가 파일 끝까지라 꼬리 무음 15초가 «말»로 들어가 0.2 글자/초가 나왔다."""
+    out = subprocess.run(["ffmpeg", "-i", str(audio), "-af", f"silencedetect=noise={noise}:d={d}",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    total = probe(audio)
+    starts = [float(m) for m in re.findall(r"silence_start: ([\d.]+)", out)]
+    ends = [float(m) for m in re.findall(r"silence_end: ([\d.]+)", out)]
+    sil = []
+    for st in starts:
+        en = next((x for x in ends if x > st), total)
+        sil.append((st, en))
+    tot = 0.0
+    for a, b in segs:
+        cut = max(0.0, b - a)
+        for st, en in sil:
+            cut -= max(0.0, min(b, en) - max(a, st))
+        tot += max(0.0, cut)
+    return tot
+
+
+def trimmed_seconds(audio, segs, noise="-32dB", d=0.05):
+    """세그먼트마다 **다듬은 뒤 줄 파일이 갖게 될 길이** 추정 — 가장자리 무음을 빼고
+    KEEP_HEAD/KEEP_TAIL 만큼 되돌린다(가운데 쉼은 남는다 · 자르기와 같은 규칙).
+    🔴 예산 검사가 세그먼트 길이(PAD 0.06×2 + 경계 무음 포함)로 재면 줄마다 0.04~0.1초를
+    «말»로 세어 +0.03~+0.17초 초과로 멀쩡한 테이크를 버린다(동생만좋아하잖아 4회 실측)."""
+    out = subprocess.run(["ffmpeg", "-i", str(audio), "-af", f"silencedetect=noise={noise}:d={d}",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    total = probe(audio)
+    starts = [float(m) for m in re.findall(r"silence_start: ([\d.]+)", out)]
+    ends = [float(m) for m in re.findall(r"silence_end: ([\d.]+)", out)]
+    sil = []
+    for st in starts:
+        en = next((x for x in ends if x > st), total)
+        sil.append((st, en))
+    res = []
+    for a, b in segs:
+        head = max((min(b, en) - a for st, en in sil if st <= a + 0.02 and en > a), default=0.0)
+        tail = max((b - max(a, st) for st, en in sil if en >= b - 0.02 and st < b), default=0.0)
+        res.append(max(0.0, (b - a) - head - tail) + KEEP_HEAD + KEEP_TAIL)
+    return res
 
 
 def quietest(audio, a, b, frame=0.010):
@@ -755,6 +814,12 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
     persona = (vmap.get("personas") or {}).get(speaker, "")
+    PACE = vd.pace_of(vmap, speaker)          # 🔴 ADR-0376 — 없으면 옛 경로(atempo 배수)
+    # 🔴 12자 미만 구간(「엄마 미워!」 한 줄)엔 말 빠르기 지시를 안 넣는다 (2026-09-13 파일럿):
+    #    고함 한 줄에 «1.4배 빠르게»가 얹히자 모델이 19.7초짜리 떼쓰기를 냈다. 속도는 여전히
+    #    pace 경로(명목 1.0 · atempo ±10%)지만 지시문은 뺀다 — 짧은 구간의 속도는 연기다.
+    _pace_chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+    PACE_SAY = PACE["say"] if PACE and _pace_chars >= 12 else ""
     # 🔴 **물건 화자에게는 페르소나가 없었다** (2026-08-27 실측 · 사용자 「스프레이 목소리가
     #    너무 낮아 너무 소곤소곤해」). `personas` 는 child·parent·teacher·dad 넷뿐이라
     #    `meta.propVoices` 로 들어온 화자(spray·glue·pod·drink)는 `persona` 가 **빈 문자열**로
@@ -811,7 +876,11 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     # 🔴 물건은 «겪은 일을 떠올리는» 화자가 아니다 — 그 절만 바꿔 낀다
     _recall = ("자기를 치워 달라고 부탁하듯" if _is_prop
                else "방금 겪은 일을 떠올리며 자연스럽게")
-    note = (f"{persona}, {_recall}. 🔴 처음부터 끝까지 **또렷하고 "
+    # 🔴 **말 빠르기는 지시로** (ADR-0376). 실측: 이 한 절이 Zephyr 1.70배 · Kore 1.23배 ·
+    #    Vindemiatrix 1.32배를 냈다 — atempo 가 하던 일을 모델이 원속도로 한다.
+    note = (f"{persona}, {_recall}. "
+            + (f"🔴 **말 빠르기: {PACE_SAY}.** " if PACE_SAY else "")
+            + f"🔴 처음부터 끝까지 **또렷하고 "
             f"고른 목소리로** — 소곤거리거나 목소리를 낮추지 마라(2026-08-26 사용자 「첫째 "
             f"말할 때 음성이 소근소근거린다」). 빠른 템포로, "
             f"**줄이 바뀔 때마다** 짧게 또렷이 쉬어라 — 한 문장이 여러 줄에 걸쳐 있어도 "
@@ -915,11 +984,15 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     if ext is None:
         try:
             old = json.loads(ledger_p.read_text(encoding="utf-8"))
-            want = {lid: f"ONETAKE|{voice}|{SP}|{CUT_RECIPE}|{take_id}|{t}" for lid, t in lines}
+            # 🔴 속도 칸(셋째)은 **실효 atempo** 라 테이크마다 다르다(pace·speechRate) — 그 칸을
+            #    넣고 견주면 «그대로»가 영영 안 맞아 부를 때마다 다시 굽는다(옛 speechRate 편이
+            #    실제로 그랬을 자리). 굽기를 정하는 건 보이스·자르는 법·테이크 지문·자막이다.
+            want = {lid: ledger_sig(f"ONETAKE|{voice}|{SP}|{CUT_RECIPE}|{take_id}|{t}")
+                    for lid, t in lines}
             # 🔴 **자기 구간의 줄만** 견준다 (2026-08-28 고침). 전체 원장(old)과 통째로
             #    비교하면 화자가 둘 이상인 편에서 남의 화자 줄 때문에 항상 불일치 →
             #    부를 때마다 전 화자가 리롤됐다. 원테이크의 «그대로» 약속이 죽어 있었다.
-            if ({k: old.get(k) for k in want} == want
+            if ({k: ledger_sig(old.get(k)) for k in want} == want
                     and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines)):
                 print(f"· 원테이크 그대로 (take={take_id} · 대본·지시 안 바뀜)")
                 return
@@ -961,7 +1034,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             #    한 프레임(0.033초)은 합성이 격자에 올리며 생기는 여유다.
             _clen = probe(pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4") or cs.CLIP_SEC
             _cf = float(c.get("clipFrom") or 0)
-            budget[c["n"]] = min(cs.CLIP_SEC - GAP * (n_lines + 1), _clen - _cf - 1.0 / 30)
+            #    🔴 잣대는 계약 S27 과 **같은 숫자**다 — «clipFrom + sec ≤ 클립 + 0.09». 여기서 더
+            #    빡빡하게 재면(첫 판은 −1/30 에 +0.02) 계약이 받을 테이크를 굽기가 버린다
+            #    (동생만좋아하잖아 컷5 +0.06·+0.07 로 4회 실측). 합성도 3프레임(0.1초)까지 봐준다.
+            budget[c["n"]] = min(cs.CLIP_SEC - GAP * (n_lines + 1), _clen - _cf)
 
     # 🔴 **연구 구간 길이도 테이크 조건이다** (2026-09-02 · K86).
     #    실측: 같은 대본·같은 보이스(Vindemiatrix)·같은 속도(1.4875)인데 낭독이
@@ -973,30 +1049,58 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     _rcards = {c["n"] for c in d.get("cuts", [])
                if c.get("rcard") and not c.get("rpeek")}
 
-    def rcard_run_of(segs):
+    def pace_sp(segs, audio, force=False):
+        """(실효 atempo, 원속도 글자/초) — ADR-0376. pace 가 없으면 (SP, None).
+        목표/실측이 tol 밖이면 (None, 실측) → 테이크를 다시 굴린다. force 면(사람 녹음·
+        외부 테이크) 범위 안으로 눌러서라도 돌려준다 — 승인된 테이크를 버리진 않는다.
+        🔴 12자 미만 구간(「엄마 미워!」 한 줄)은 속도로 안 버린다 — 표본이 너무 짧아
+        ±18% 가 잡음이고, 고함 한 줄의 «속도»는 연기이지 낭독 속도가 아니다."""
+        if not PACE:
+            return SP, None
+        _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+        _speech = speech_seconds(audio, segs)          # 무음을 뺀 말 시간
+        if _speech <= 0.1 or not _chars:
+            return 1.0, 0.0
+        at1 = _chars / _speech
+        want = PACE["target"] / at1
+        if abs(want - 1.0) > PACE["tol"] and not force and _chars >= 12:
+            return None, at1
+        # 🔴 돌려주는 배율은 **예산 검사용 기대값**이다 — 자르기는 1.0 으로 하고 보정은 다듬은
+        #    파일을 잰 «둘째 판» 한 번뿐이다(두 자리에서 각각 1.1 을 곱하면 1.21배 · 파일럿 실측).
+        #    예산 검사가 이 기대값을 안 보면 «10% 빨라질 소리»를 원속도로 재서 멀쩡한 테이크를
+        #    버린다(동생만좋아하잖아 테이크 3: +0.45초).
+        lo, hi = PACE["atempo"]
+        return round(max(lo, min(hi, want)), 3), at1
+
+    def rcard_run_of(segs, sp=None):
         """연구 컷들이 차지하는 초 — fit-to-voice 의 `sec` 산식과 같은 모양
         (말 초 + 줄 사이 숨). 연속 여부는 계약이 보고, 여기선 합만 본다."""
+        sp = sp or SP
         per_cut = {}
         for i, (lid, _) in enumerate(lines):
             n = line_cut[lid]
             if n in _rcards:
                 per_cut.setdefault(n, [0.0, 0])
-                per_cut[n][0] += (segs[i][1] - segs[i][0]) / SP
+                per_cut[n][0] += (segs[i][1] - segs[i][0]) / sp
                 per_cut[n][1] += 1
         return round(sum(sec + GAP * (k + 1) for sec, k in per_cut.values()), 2)
 
-    def overflow_of(segs):
+    def overflow_of(segs, sp=None, audio=None):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
+        sp = sp or SP
+        # 🔴 다듬은 줄 파일 길이로 잰다 (trimmed_seconds) — 세그먼트 길이엔 PAD·경계 무음이
+        #    들어 있어 줄마다 0.04~0.1초를 더 세고, 그만큼 «초과»가 지어진다(2026-09-13 실측).
+        _len = trimmed_seconds(audio, segs) if audio else [b - a for a, b in segs]
         per_cut = {}
         for i, (lid, _) in enumerate(lines):
             per_cut.setdefault(line_cut[lid], 0.0)
             # 🔴 `segs` 는 **원속도** 자리다(위 synth 주석) — 실제로 나갈 길이는 그걸
-            #    SP 로 나눈 값이다. 안 나누면 예산 검사가 1.6배 빠른 음성을
+            #    실효 atempo(sp) 로 나눈 값이다. 안 나누면 예산 검사가 빠른 음성을
             #    1.0배 길이로 재서 «넘친다»고 멀쩡한 테이크를 버린다.
-            per_cut[line_cut[lid]] += (segs[i][1] - segs[i][0]) / SP
-        # 🔴 0.02초는 판정 오차다 — «+0.0초 초과»로 테이크를 버리지 않는다
+            per_cut[line_cut[lid]] += _len[i] / sp
+        # 🔴 허용 0.09초 = 계약 S27 의 허용치와 같다 (compose 는 3프레임 = 0.1초까지 받는다)
         return {n: round(sec - budget[n], 2)
-                for n, sec in per_cut.items() if n in budget and sec > budget[n] + 0.02}
+                for n, sec in per_cut.items() if n in budget and sec > budget[n] + 0.09}
 
     va = mod("va", str(ROOT / "scripts/check-voice-align.py"))
     stt_key = env_key()
@@ -1125,7 +1229,8 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         segs = split_of(onetake)
         if segs is None:
             sys.exit("❌ 이 테이크는 정렬·분할할 수 없다")
-        for n, over in overflow_of(segs).items():
+        sp_take, _at1 = pace_sp(segs, onetake, force=True)   # 사람 테이크는 안 버린다 — 범위 안으로 눌러 쓴다
+        for n, over in overflow_of(segs, sp_take, onetake).items():
             print(f"  ⚠️ 컷{n}: 예산 {over:+.1f}초 초과 — S38 이 막을 것이다 (사람이 승인한 테이크라 계속)")
         bad = verify_take(onetake, segs)
         if bad:
@@ -1135,21 +1240,50 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     else:
         # 🔴 «예산 통과 + 자막↔음성 1:1» 를 다 만족하는 테이크가 나올 때까지 굴린다 —
         #    줄단위 시절 «짧은 테이크 재굴림»의 편 단위 판. 반쯤 맞는 테이크는 안 쓴다.
-        print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · atempo {SP} · 최대 {TAKES}회")
+        print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · "
+              + (f"말 빠르기 «{PACE['say']}» 목표 {PACE['target']} 글자/초 (다듬은 뒤 atempo ±10% 한 번)"
+                 if PACE else f"atempo {SP}") + f" · 최대 {TAKES}회")
         segs = None
-        for k in range(1, TAKES + 1):
-            take_p = out / f"_onetake{tag}-try{k}.wav"   # 🔴 무손실 (ADR-0248)
-            synth_onetake(env_key(), note, script, voice, take_p)
+        sp_take = SP
+        # 🔴 **같은 테이크가 있으면 다시 안 굽는다** (2026-09-13). ADR-0244 는 「자르는 법이
+        #    바뀌면 다음 실행이 저절로 다시 자른다」고 적었는데, 코드에는 «있는 테이크를 다시
+        #    자르는» 갈래가 없어 지문이 바뀔 때마다 TTS 를 새로 불렀다(낭독이 리롤된다 —
+        #    사용자가 「대사 하나 고쳤는데 목소리가 다 바뀐다」로 듣는 자리). 원장의 테이크
+        #    지문이 같고 파일이 있으면 그 테이크를 «0번 시도»로 먼저 자른다. 검사(예산·속도·
+        #    STT)는 똑같이 받는다 — 떨어지면 그때 새로 굽는다.
+        _reuse = False
+        try:
+            _old = json.loads(ledger_p.read_text(encoding="utf-8"))
+            _tid = {str(_old.get(lid, "")).split("|")[4] for lid, _ in lines
+                    if len(str(_old.get(lid, "")).split("|")) >= 6}
+            _reuse = onetake.exists() and _tid == {take_id}
+        except Exception:
+            _reuse = False
+        for k in range(0 if _reuse else 1, TAKES + 1):
+            if k == 0:
+                take_p = out / f"_onetake{tag}-try0.wav"
+                subprocess.run(["cp", str(onetake), str(take_p)], check=True)
+                print(f"  · 테이크 0: 있는 테이크를 다시 자른다 (take={take_id} · TTS 호출 없음)")
+            else:
+                take_p = out / f"_onetake{tag}-try{k}.wav"   # 🔴 무손실 (ADR-0248)
+                synth_onetake(env_key(), note, script, voice, take_p)
             segs_k = split_of(take_p)
             if segs_k is None:
                 print(f"  ✗ 테이크 {k}: 정렬 실패 — 다시")
                 continue
-            over = overflow_of(segs_k)
+            # 🔴 **속도도 테이크 조건이다** (ADR-0376). 지시로 받은 속도가 목표에서 tol 밖이면
+            #    atempo 로 끌어오지 않고 다시 굴린다 — 큰 배속이 바로 그 «이상한 소리»였다.
+            sp_k, _at1 = pace_sp(segs_k, take_p)
+            if PACE and sp_k is None:
+                print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 속도 {_at1:.2f} 글자/초 — "
+                      f"목표 {PACE['target']} 의 ±{int(PACE['tol'] * 100)}% 밖 — 다시")
+                continue
+            over = overflow_of(segs_k, sp_k, take_p)
             if over:
                 print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 예산 초과 "
                       f"{sum(over.values()):.1f}초 ({', '.join(f'컷{n} +{v}' for n, v in over.items())}) — 다시")
                 continue
-            _run = rcard_run_of(segs_k)
+            _run = rcard_run_of(segs_k, sp_k)
             if _run > cs.RCARD_RUN_MAX:
                 print(f"  ✗ 테이크 {k}: {probe(take_p):.1f}초 · 연구 구간 {_run}초 "
                       f"> 상한 {cs.RCARD_RUN_MAX}초 (계약 S66) — 다시")
@@ -1161,9 +1295,11 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 print(f"  ✗ 테이크 {k}: 자막↔음성 불일치 {len(bad)}줄 — 다시")
                 continue
             print(f"  · 테이크 {k}: {probe(take_p):.1f}초 · 예산 ✓ · "
-                  f"연구 {_run}초 ✓ · 자막↔음성 1:1 ✓")
+                  f"연구 {_run}초 ✓ · 자막↔음성 1:1 ✓"
+                  + (f" · 속도 {_at1:.2f} 글자/초 → atempo {sp_k}" if PACE else ""))
             subprocess.run(["mv", str(take_p), str(onetake)], check=True)
             segs = segs_k
+            sp_take = sp_k
             break
         for p in out.glob(f"_onetake{tag}-try*.wav"):
             p.unlink()
@@ -1194,7 +1330,13 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     #    `meta.speechRate` 가 없으면 예전 그대로다(재고 편 무영향).
     _rate = float((d.get("meta") or {}).get("speechRate") or 0)
     SP_EFF = SP
-    if _rate:
+    if PACE:
+        # 🔴 pace 경로(ADR-0376): 원속도(1.0)로 자르고, 아래 «둘째 판»이 다듬은 파일을 재서
+        #    목표(_rate)로 ±10% **한 번만** 보정한다. sp_take(기대 배율)는 예산 검사에만 썼다.
+        _rate = PACE["target"]
+        SP_EFF = 1.0
+        print(f"  · 말 빠르기 «{PACE['say']}» · 목표 {_rate:.2f} 글자/초 — 원속도로 자르고 다듬은 뒤 한 번 보정")
+    elif _rate:
         _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
         _speech = sum(b - a for a, b in segs)
         if _speech > 0.1 and _chars:
@@ -1313,26 +1455,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     ledger = {k: v for k, v in ledger.items() if k in keep}
     ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 🔴 **쉼 기록(.gaps.json)** — `fit-to-voice.py` 가 읽는다 (ADR-0057).
-    #    「쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다」. 줄 사이 무음을 원속도로 재고
-    #    당김(SP)으로 나눠 **최종 타임라인 기준**으로 남긴다.
-    #    🔴 이 블록이 없으면 `fit-to-voice` 는 예외를 먹고 상수 GAP 으로 **조용히**
-    #       떨어진다 — 안 터지고 기능만 죽는다. 2026-08-25 병합에서 실제로 한 번 사라졌다.
-    #    🔴 구간(화자)마다 부르므로 **덮어쓰지 말고 갱신**한다 — 통째로 쓰면 마지막
-    #       구간 줄만 남고 앞 구간 쉼이 사라진다(원장 `keep = all_lids` 와 같은 이유).
-    _gaps = {}
-    for i, (lid, _t) in enumerate(lines):
-        if i + 1 < len(lines):
-            _raw = max(0.0, segs[i + 1][0] - segs[i][1])
-            _gaps[lid] = round(_raw / SP_EFF, 3)
-    _gp = out / ".gaps.json"
-    try:
-        _old_g = json.loads(_gp.read_text(encoding="utf-8"))
-    except Exception:
-        _old_g = {}
-    _old_g = {k: v for k, v in _old_g.items() if k in keep}
-    _old_g.update(_gaps)
-    _gp.write_text(json.dumps(_old_g, ensure_ascii=False, indent=1), encoding="utf-8")
+    SP_FINAL = SP_EFF
     # 🔴 **재서 한 번 보정한다** (2026-08-27). 위 `_at1` 은 조각을 «다듬기 전» 길이로
     #    잰 값인데, 실제 줄 파일은 앞뒤 무음을 깎으므로 최종 속도가 그보다 빠르다.
     #    실측: 목표 7.25 로 걸었더니 결과가 **7.56**(4% 초과)이었다. 사용자는 견본을
@@ -1359,11 +1482,36 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                                 str(_tmp)], check=True, capture_output=True)
                 os.replace(_tmp, _p)
                 ledger[lid] = ledger[lid].replace(f"|{SP_EFF}|", f"|{round(SP_EFF/_fix,3)}|", 1)
+            SP_FINAL = round(SP_EFF / _fix, 3)
+            # 🔴 원장을 **다시 쓴다** — 위에서 한 번 썼는데 여기서 속도 칸을 고쳤다. 안 쓰면
+            #    디스크의 원장은 보정 전 속도라 회귀표(speech-rate --measure)가 틀린 키로 잰다
+            #    (2026-09-13 발견 · 그전엔 조용히 틀려 있었다).
+            ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
             _d2 = sum(probe(out / f"v-{lid}.mp3") for lid, _ in lines)
             print(f"    → {_c/_d2:.2f} 글자/초")
         elif _got:
             print(f"  · 실측 {_got:.2f} 글자/초 — 목표 {_rate:.2f} 의 2% 안입니다")
 
+    # 🔴 **쉼 기록(.gaps.json)** — `fit-to-voice.py` 가 읽는다 (ADR-0057).
+    #    「쉼은 상수가 아니라 «화자가 실제로 쉰 만큼»이다」. 줄 사이 무음을 원속도로 재고
+    #    당김(SP)으로 나눠 **최종 타임라인 기준**으로 남긴다.
+    #    🔴 이 블록이 없으면 `fit-to-voice` 는 예외를 먹고 상수 GAP 으로 **조용히**
+    #       떨어진다 — 안 터지고 기능만 죽는다. 2026-08-25 병합에서 실제로 한 번 사라졌다.
+    #    🔴 구간(화자)마다 부르므로 **덮어쓰지 말고 갱신**한다 — 통째로 쓰면 마지막
+    #       구간 줄만 남고 앞 구간 쉼이 사라진다(원장 `keep = all_lids` 와 같은 이유).
+    _gaps = {}
+    for i, (lid, _t) in enumerate(lines):
+        if i + 1 < len(lines):
+            _raw = max(0.0, segs[i + 1][0] - segs[i][1])
+            _gaps[lid] = round(_raw / SP_FINAL, 3)   # 🔴 둘째 판까지 거친 최종 속도
+    _gp = out / ".gaps.json"
+    try:
+        _old_g = json.loads(_gp.read_text(encoding="utf-8"))
+    except Exception:
+        _old_g = {}
+    _old_g = {k: v for k, v in _old_g.items() if k in keep}
+    _old_g.update(_gaps)
+    _gp.write_text(json.dumps(_old_g, ensure_ascii=False, indent=1), encoding="utf-8")
     # 🔴 중간 WAV 를 치운다 (ADR-0248). 무손실은 «사슬을 잇는 동안»만 필요하고,
     #    남겨 두면 편당 수십 MB 가 쌓인다. 최종 산출물은 `v-*.mp3` 하나다.
     #    🔴 **원테이크는 안 지운다** — 그건 TTS 호출의 산물이라 다시 만들면 돈이고,
