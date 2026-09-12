@@ -4405,7 +4405,10 @@ def check(folder, lang=None):
                 "🔴 선생님은 장식이 아니라 **팔로우 이유**다 — 부모가 「내 아이를 더 잘 "
                 "읽게 되는」 자리가 그 셋뿐이다")
         elif waived(meta, "S101"):
-            warn.append(f"S101 편 예외 — {waived(meta, 'S101')}")
+            # 🔴 이 자리엔 `warn` 리스트가 없다 — 이 파일의 면제 보고는 **바로 출력**이다
+            #    (S89·아래 4632행과 같은 꼴). 없는 이름을 쓰면 문법은 통과하고 **그 줄이
+            #    실행될 때만** NameError 로 죽는다 — `check-harness` C4 가 그래서 잡았다.
+            print(f"   \U0001F53A S101 편 예외 — {waived(meta, 'S101')}")
 
     # ── S99. `lineClip: "tail"` 은 같은 영상을 두 번 튼다 ── (2026-09-08 · ADR-0355)
     #

@@ -91,14 +91,19 @@ BUFFER_API_KEY="${BUFFER_API_KEY:-}"
 #    👉 대본에서 읽어 **커튼이 끝난 뒤 썸네일 한가운데**를 고른다. 커튼이 없으면 옛 값
 #    그대로다. 환경변수로 준 값이 있으면 그게 이긴다(수동 조정 여지를 남긴다).
 if [ -z "${BUFFER_THUMBNAIL_MS:-}" ]; then
+  # 🔴 **커튼이 있는 편만** 계산한다. 옛 편은 예전처럼 0(=«안 정함»)이다 — 여기서
+  #    전 편의 기본을 바꾸면 재고의 그리드 타일이 말없이 다른 프레임이 된다.
+  #    `publish-buffer.test.sh` 가 그 기본값을 핀으로 잡고 있다.
   BUFFER_THUMBNAIL_MS="$(python3 -c "
 import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
-cur = float(m.get('curtainSec') or 0) if str(m.get('series') or '').strip() else 0.0
+if not str(m.get('series') or '').strip():
+    print(0); raise SystemExit
+cur = float(m.get('curtainSec') or 0)
 cov = max(0.4, float(m.get('coverSec') or 0.4))
 print(int(round((cur + cov / 2) * 1000)))" "$DIR")"
-  [ "${BUFFER_THUMBNAIL_MS}" = "200" ] || \
+  [ "${BUFFER_THUMBNAIL_MS}" = "0" ] || \
     echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms (커튼 뒤 썸네일 한가운데)"
 fi
 THUMB_MS="${BUFFER_THUMBNAIL_MS:-0}"
