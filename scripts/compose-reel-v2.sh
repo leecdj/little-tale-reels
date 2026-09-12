@@ -111,9 +111,18 @@ for c in sb["cuts"]:
         if not _prev_img:
             sys.exit(f"❌ 컷{n} 은 판 없는 흉상 컷인데 앞에 그림이 있는 장면 컷이 없다 — "
                      f"흉상 컷은 직전 장면 그림 위에 선다 (ADR-0343 D5)")
-        _bg = str(d_ / "scenes" / _prev_img)
+        # 🔴 **흉상 컷이 여럿이면 «직전 그림»은 셋 다 같은 그림이 된다** (2026-09-08 실측).
+        #    흉상 구간(컷8~10) 사이에는 장면 컷이 없으므로 `_prev_img` 가 안 바뀐다 — 그래서
+        #    편 끝 6.5초가 **한 장짜리 정지 화면**으로 나갔고, 사용자가 「같은 영상이 반복
+        #    재생된다」로 잡았다(실측: 최종본에서 컷8↔9↔10 화면 유사도 0.95 · 편의 25%).
+        #    👉 `cuts[].bustBg` 로 컷마다 깔 그림을 고른다. 선생님 줄이 가리키는 **그 순간**을
+        #    깔면 화면이 2초마다 바뀌고 말과 그림이 같은 것을 말한다. 그림 생성 0장 · 0크레딧.
+        #    안 적으면 옛 동작(직전 장면 그림) 그대로다.
+        _bb = str(c.get("bustBg") or "").strip()
+        _bg = str(d_ / "scenes" / (_bb or _prev_img))
         if not pathlib.Path(_bg).exists():
-            sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}")
+            sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}"
+                     + (" (cuts[].bustBg 가 가리키는 파일)" if _bb else ""))
     elif c.get("img"):
         _prev_img = str(c["img"])
     # 🔴 **줄 자리는 대본이 정한다** (2026-08-28 · ADR-0132). `voSec` 은 fit-to-voice 가
@@ -310,6 +319,54 @@ try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('met
 except Exception: m={}
 print(1 if m.get('thumbBand') else 0)" "$DIR")
 
+# 🔴 **극장 필터** — 「배경 필터도 어떻게 해야 더 극장 같나」 (2026-09-11 · ADR-0362).
+#    비네트(가장자리를 눌러 시선을 가운데로) + 아주 옅은 필름 그레인.
+#    🔴 **장면 층에만 건다.** 자막·간판(오버레이)은 그 뒤에 얹히므로 안 어두워지고
+#    안 거칠어진다 — 읽히는 것과 «분위기»를 가른다. 통째로 걸면 좌상단 간판이
+#    비네트에 먹히고 자막 글자에 그레인이 낀다.
+#    🔴 **속마음극장 편에만 건다**(`meta.series`). 재고 편은 한 픽셀도 안 바뀐다.
+#    편 단위로 끄려면 `meta.theater: false`, 세기는 `meta.theaterVig`(기본 0.26 · 0~1).
+THEATERFC=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+on = bool(str(m.get('series') or '').strip()) if m.get('theater') is None else bool(m.get('theater'))
+if not on:
+    print(''); raise SystemExit
+v = float(m.get('theaterVig', 0.26))          # 0 = 없음 · 1 = 아주 강함
+g = float(m.get('theaterGrain', 5))            # noise alls
+# vignette 의 angle 은 «작을수록 강하다» — 0.26 → PI/4.4 쯤
+import math
+ang = math.pi / (5.0 - 1.6 * max(0.0, min(1.0, v)))
+print(',vignette=angle=%.4f:mode=forward,noise=alls=%d:allf=t+u' % (ang, int(round(g))))" "$DIR")
+[ -n "$THEATERFC" ] && echo "  🎭 극장 필터 — 비네트 + 그레인 (장면 층만)"
+
+# 🔴 **자막 등장** — 아래에서 떠오르며 나타난다 (2026-09-11 사용자 택1 · ADR-0362).
+#    자막은 지금까지 «툭» 하고 그 자리에 있었다. 0.14초 동안 22px 올라오며 알파가
+#    0→1 이 되면 눈이 «새 줄이 왔다»를 먼저 알아채고 그다음 읽는다.
+#    🔴 **프레임을 다시 안 굽는다** — 같은 PNG 를 합성에서 두 층으로 갈라 쓴다:
+#      y0~1299 = 간판·판 (그대로)   ·   y1300~1919 = 자막 (움직인다)
+#    자르는 선 1300 은 실측이다 — 재고 네 편 전수로 «1300 을 가로지르는 덩어리»가
+#    0개였다(두 줄 자막이 제일 위까지 와도 y1349 다). 흉상·연구 카드 컷은 애초에
+#    이 갈래를 안 탄다(아래 rcard/bust 분기).
+#    끄려면 `meta.capPop: false`, 시간은 `meta.capPopSec`(기본 0.14).
+CAPSPLIT=1300
+CAPPOP=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+on = bool(str(m.get('series') or '').strip()) if m.get('capPop') is None else bool(m.get('capPop'))
+print(('%.3f' % max(0.0, float(m.get('capPopSec', 0.14)))) if on else '0')" "$DIR")
+[ "$CAPPOP" != "0" ] && echo "  ⤴︎ 자막 등장 — 아래에서 ${CAPPOP}초 떠오름"
+
+# 🔴 닫는 커튼 설정 — 에셋 자리와 길이. `prepend-cover.sh` 의 여는 커튼과 **같은 손잡이**
+#    (`meta.series` + `meta.curtainSec`)를 쓴다. 여닫이가 따로 놀면 한쪽만 켜진 편이 난다.
+CURTAIN_DIR="$ROOT/brand/assets/curtain"
+CURTAIN_CLOSE=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+if not str(m.get('series') or '').strip(): print(0); raise SystemExit
+print(max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6)))))" "$DIR")
+[ -f "$CURTAIN_DIR/halfL.png" ] || CURTAIN_CLOSE=0
+
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
   read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BG <<<"$(python3 -c "
@@ -464,6 +521,12 @@ PYMOTION
       #    길이가 1프레임도 안 변한다(같은 조건 실측 2.633초 = 입력 그대로).
       PUSHFC=",scale=2160:3840,crop=w='floor(2160/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':h='floor(3840/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':x='(in_w-out_w)/2':y='(in_h-out_h)/2',scale=1080:1920,setsar=1"
     fi
+    # 자막 층을 갈라 «떠오르게» 한다 — 위 CAPPOP 문단. 0 이면 옛 한 층 그대로다.
+    if [ "$CAPPOP" != "0" ]; then
+      OVFC="[1:v]crop=1080:$CAPSPLIT:0:0[ftop];[1:v]crop=1080:$((1920-CAPSPLIT)):0:$CAPSPLIT,format=rgba,fade=t=in:st=0:d=$CAPPOP:alpha=1[fcap];[v][ftop]overlay=0:0:format=auto[o1];[o1][fcap]overlay=x=0:y='$CAPSPLIT+22*(1-min(1,t/$CAPPOP))':eval=frame:format=auto[oa]"
+    else
+      OVFC="[v][1:v]overlay=0:0:format=auto[oa]"
+    fi
     TBFC=";[oa]null[o]"
     TBIN=()
     if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
@@ -473,8 +536,18 @@ PYMOTION
     # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
-    ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" -i "$FRAME" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}[v];[v][1:v]overlay=0:0:format=auto[oa]$TBFC" \
+    # 🔴 **자막이 떠오르려면 프레임 입력이 «흐르는 영상»이어야 한다** (2026-09-11 실측).
+    #    `-i "$FRAME"` 은 PNG 한 장이라 **t=0 프레임 하나**만 낸다. 옛 한 층 합성에서는
+    #    overlay 의 `eof_action=repeat` 이 그 한 장을 끝까지 되풀이해서 아무 문제가 없었다.
+    #    그런데 `fade=t=in` 을 걸면 그 **유일한 프레임의 알파가 0** 이 되고, 되풀이되는 것도
+    #    그 0짜리 프레임이라 **자막이 영상 내내 안 보인다.** 사용자가 첫 산출물에서 바로
+    #    잡았다(「자막 안 나오던데」). 픽셀로 확인: 자막 자리 흰 화소 **0개**.
+    #    🔴 합성은 성공으로 끝났고 조각 길이 계약도 통과했다 — CLAUDE.md §9 의 그 자리다.
+    #    👉 팝인을 켠 조각에서만 프레임을 **루프 입력**으로 받는다(끄면 옛 동작 그대로).
+    FRIN=(-i "$FRAME")
+    [ "$CAPPOP" != "0" ] && FRIN=(-loop 1 -t "$SEC" -r 30 -i "$FRAME")
+    ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}${THEATERFC}[v];$OVFC$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
@@ -516,7 +589,8 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
     if [ -n "$BG" ]; then
       [ -f "$BG" ] || { echo "❌ 조각 $i: 흉상 컷의 배경 그림이 없다: $BG" >&2; exit 1; }
       BGIN=(-loop 1 -t "$SEC" -i "$BG"); O=1
-      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[bg];[bg][1:v]overlay=0:0:format=auto[b];"
+      # 극장 필터는 **그림 층**에만 — 흉상·자막(프레임)은 그 뒤에 얹히므로 안 먹는다
+      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${THEATERFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
     fi
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       P=0.30
@@ -563,12 +637,50 @@ print(r['voice'] or '-', r['sec'])")"
   fi
 done
 
+# ── 🔴 닫는 커튼 — 선생님 말이 끝나면 막이 내린다 (2026-09-11 · ADR-0362) ──────
+#    사용자 지시: 「연구선생님 말 끝나면 닫는 커튼 나와야 하고」.
+#    자리는 **마지막 이야기 조각 뒤 · 카드(착지·CTA) 앞**이다 — 극이 끝나고 막이
+#    내린 다음에 광고가 붙는 순서다. 카드 위에 커튼을 덮으면 CTA 를 가린다.
+#    🔴 소리는 무음 조각으로 같이 늘린다 — 안 늘리면 영상만 길어져 **뒤가 통째로
+#    밀린다**(위 «조각 길이가 계약이다» 와 같은 사고다).
+CLOSE_AT=-1
+if [ -n "${CURTAIN_DIR:-}" ] && [ "${CURTAIN_CLOSE:-0}" != "0" ]; then
+  for i in $(seq 0 $((N - 1))); do
+    _k=$(python3 -c "import json;print(json.load(open('$W/rows.json'))[$i].get('kind') or '')")
+    [ "$_k" = "card" ] && { CLOSE_AT=$i; break; }
+  done
+  [ "$CLOSE_AT" = "-1" ] && CLOSE_AT=$N        # 카드가 없으면 맨 뒤
+fi
+if [ "$CLOSE_AT" != "-1" ]; then
+  _prev=$((CLOSE_AT - 1))
+  _src="$W/seg-$(printf %02d "$_prev").mp4"
+  ffmpeg -y -v error -sseof -0.05 -i "$_src" -frames:v 1 "$W/close-last.png"
+  ffmpeg -y -v error -loop 1 -t "$CURTAIN_CLOSE" -r 30 -i "$W/close-last.png" \
+    -i "$CURTAIN_DIR/halfL.png" -i "$CURTAIN_DIR/halfR.png" -i "$CURTAIN_DIR/valance.png" \
+    -filter_complex "\
+[0:v][1:v]overlay=x='-548+548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[a];\
+[a][2:v]overlay=x='1080-548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[b];\
+[b][3:v]overlay=x=0:y='-250+250*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':eval=frame[v]" \
+    -map "[v]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$W/seg-close.mp4"
+  ffmpeg -y -v error -f lavfi -t "$CURTAIN_CLOSE" -i anullsrc=r=44100:cl=mono \
+    -c:a pcm_s16le "$W/aud-close.wav"
+  echo "  🎭 닫는 커튼 ${CURTAIN_CLOSE}초 — 조각 $CLOSE_AT(카드) 앞"
+fi
+
 # ── 이어 붙이기 ───────────────────────────────────────────────────────────────
 : > "$W/vlist.txt"; : > "$W/alist.txt"
 for i in $(seq 0 $((N - 1))); do
+  if [ "$i" = "$CLOSE_AT" ]; then
+    echo "file '$W/seg-close.mp4'" >> "$W/vlist.txt"
+    echo "file '$W/aud-close.wav'" >> "$W/alist.txt"
+  fi
   echo "file '$W/seg-$(printf %02d "$i").mp4'" >> "$W/vlist.txt"
   echo "file '$W/aud-$(printf %02d "$i").wav'" >> "$W/alist.txt"
 done
+if [ "$CLOSE_AT" = "$N" ]; then
+  echo "file '$W/seg-close.mp4'" >> "$W/vlist.txt"
+  echo "file '$W/aud-close.wav'" >> "$W/alist.txt"
+fi
 ffmpeg -y -f concat -safe 0 -i "$W/vlist.txt" -c copy "$W/video.mp4" >/dev/null 2>&1
 ffmpeg -y -f concat -safe 0 -i "$W/alist.txt" -c copy "$W/audio.wav" >/dev/null 2>&1
 

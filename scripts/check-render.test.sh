@@ -725,7 +725,13 @@ t "R11-17 표지가 없으면 반려한다" "$(reel "$B2")" "R11-17 코너 버�
 B3="$(mkbug bugright 'd.rectangle([800,211,1040,262],fill=(255,255,255,255)); d.rectangle([800,276,1000,298],fill=(255,255,255,255))')"
 t "R11-17 표지가 오른쪽에 있으면 반려한다" "$(reel "$B3")" "왼쪽에 안 붙었다"
 
-B4="$(mkbug buglow 'd.rectangle([43,211,420,262],fill=(255,255,255,255)); d.rectangle([43,420,240,442],fill=(255,255,255,255))')"
+# 🔴 둘째 사각형은 **`BUG_BOTTOM` 보다 아래**여야 한다 — 그게 이 픽스처의 뜻이다
+#    («표지가 규격 아래로 흘렀다»). 2026-09-12 에 간판이 커지며 BUG_BOTTOM 이 345 →
+#    468 이 되자 옛 자리(y420~442)가 **창 안으로 들어와** 덩어리가 하나로 세어졌고,
+#    이 시험이 조용히 실패했다. 픽셀을 손으로 박지 말고 상수에서 뽑는다.
+_BUGB="$(python3 -c "import re;print(re.search(r'^BUG_BOTTOM = (\d+)', open('scripts/check-render.py',encoding='utf-8').read(), re.M).group(1))")"
+_LOW=$((_BUGB + 90)); _LOW2=$((_LOW + 22))
+B4="$(mkbug buglow "d.rectangle([43,211,420,262],fill=(255,255,255,255)); d.rectangle([43,${_LOW},240,${_LOW2}],fill=(255,255,255,255))")"
 # 🔴 표지가 규격 아래로 흘러도 **R11-17 이 아니라 R11-5 가** 잡는다 — 덩어리가 하나
 #    늘기 때문이다. R11-17 에 같은 검사를 넣었다가 지웠다: 재는 창이 y0~300 이라
 #    **절대 안 걸리는** 갈래였고, 이 시험이 그걸 잡았다.
@@ -769,19 +775,28 @@ def cqw(pat, where):
     m = re.search(pat, where)
     return float(m.group(1)) if m else None
 
-top  = cqw(r"\.bug\{[^}]*?top:([\d.]+)cqw", css)
+# 🔴 `top` 은 **cqw 도 % 도** 받는다 (2026-09-12 · ADR-0362 — 간판이 커버와 같아지면서
+#    자리를 세로 기준 %(14.6%)로 옮겼다). cqw 만 읽으면 «못 읽음»이 되고, 이 시험은
+#    그걸 실패로 센다(옳다 — 못 읽은 것을 통과로 세지 않는다). 두 단위를 다 읽는다.
+def topx(where):
+    m = re.search(r"\.bug\{[^}]*?top:([\d.]+)(cqw|%)", where)
+    if not m:
+        return None
+    return float(m.group(1)) * (10.8 if m.group(2) == "cqw" else 19.2)   # % 는 1920 기준
+
+top_px = topx(css)
 gap  = cqw(r"\.bug\{[^}]*?gap:([\d.]+)cqw", css)
 prog = cqw(r"\.bug \.prog\{[^}]*?font-size:([\d.]+)cqw", css)
 plh  = cqw(r"\.bug \.prog\{[^}]*?line-height:([\d.]+)", css)
 chan = cqw(r"\.bug \.chan\{[^}]*?font-size:([\d.]+)cqw", css)
 clh  = cqw(r"\.bug \.chan\{[^}]*?line-height:([\d.]+)", css)
 const = cqw(r"^BUG_BOTTOM = (\d+)", py) or cqw(r"\nBUG_BOTTOM = (\d+)", py)
-missing = [n for n, v in [("top",top),("gap",gap),("prog",prog),("prog line-height",plh),
+missing = [n for n, v in [("top",top_px),("gap",gap),("prog",prog),("prog line-height",plh),
                           ("chan",chan),("chan line-height",clh),("BUG_BOTTOM",const)] if v is None]
 if missing:
     print("못 읽음: " + ", ".join(missing))     # 🔴 «못 읽었다»는 «통과»가 아니다
 else:
-    bottom = (top + prog * plh + gap + chan * clh) * 10.8    # 1cqw = 1080/100 px
+    bottom = top_px + (prog * plh + gap + chan * clh) * 10.8   # top 은 이미 px
     print("OK" if const >= bottom else
           f"모자람 BUG_BOTTOM={const:.0f} < 계산 {bottom:.0f}")
 PYC

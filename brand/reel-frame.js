@@ -225,8 +225,13 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
     /* 🔴 기본은 **원래(2D) 선생님**이다 (2026-08-25 사용자 «3d 말고 원래 선생님을 쓰자»).
    3D(ADR-0064)는 편이 meta.teacher:"3d" 로 고를 때만 쓴다 — 같은 날 승인된 두 결정이
    부딪혀서, 나중 지시를 기본으로 두고 앞 결정을 옵트인으로 남긴다. */
-    `<img class="tchr" src="../assets/character/${teacher === "3d" ? "3d/" : ""}teacher-bust.png" alt="">` +
-    (first ? '<div class="tlab">연구 선생님</div>' : "");
+    /* 🔴 **«연구 선생님» 배지를 없앴다** (2026-09-11 사용자 「연구선생님이라는 배지는
+       없애자」 · ADR-0362). 배지는 «이 사람이 누구인가»를 글자로 설명하는 장치인데,
+       선생님이 **항상 나오면** 설명이 필요 없다 — 얼굴이 곧 배역이다. 오히려 라벨이
+       매 편 같은 자리에 떠서 «우리가 붙인 딱지»로 읽혔다.
+       🔴 `first` 인자는 남긴다 — 부르는 쪽 셋(템플릿·미리보기·입 모션)이 넘기고 있고,
+       되살릴 때 세 자리를 다시 찾아야 하는 게 더 비싸다. */
+    `<img class="tchr" src="../assets/character/${teacher === "3d" ? "3d/" : ""}teacher-bust.png" alt="">`;
 }
 
 /* 🔴 **판 없는 흉상 갈래** (2026-09-07 · ADR-0343 D5).
@@ -242,8 +247,7 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
    그려지므로 자리가 어긋날 수 없다(입 모션 주석의 그 원칙 그대로). */
 function buildBustCard(first, teacher) {
   return '<img class="tchr" src="../assets/character/' + (teacher === "3d" ? "3d/" : "") +
-    'teacher-bust.png" alt="">' +
-    (first ? '<div class="tlab">연구 선생님</div>' : "");
+    'teacher-bust.png" alt="">';   /* 배지 없음 — 위 buildResearchCard 주석 */
 }
 
 /* 연구 카드가 상자를 넘으면 «잘리는 게 아니라 줄어든다» (2026-08-22 · ADR-0043).
@@ -278,15 +282,38 @@ function fitCards(root) {
    안 넘치면 1픽셀도 안 움직인다(재고 편 불변). 줄 단위로 재므로 앞줄·뒷줄이
    따로 줄어든다. 하한 50% — 그 밑은 «크고 흰 훅»이 아니다(S20 이 그 앞에서 막는다). */
 function fitTitle(root) {
-  (root || document).querySelectorAll(".ttl .lead, .ttl .main").forEach(function (el) {
+  /* 🔴 커버 인용(`.ql`)도 같은 저울로 준다 (2026-09-11 · ADR-0362). 인용은 «아이가 한
+     말 그대로»라 길이를 우리가 못 줄인다 — 17.6cqw 는 5자 줄의 값이고, 「엄마는 동생만」
+     같은 7자 줄은 그대로 두면 넘친다. 사용자 지시가 「길이 그대로 유지 · 무조건 2줄」이므로
+     **글을 줄이는 대신 글자를 줄인다.** `.ql` 이 nowrap 이라 넘침이 줄바꿈으로 안 샌다. */
+  (root || document).querySelectorAll(
+    /* 🔴 `.ql`(커버 인용)은 **여기서 빠졌다** (2026-09-12) — 템플릿이 글자 수로 크기를
+       계산한다. 측정으로 줄이려던 세 판이 전부 넘쳤고, 원인이 «재는 것 ≠ 찍히는 것»
+       이라 같은 자로 한 번 더 재봐야 같은 답이 나온다(reel-frame.html `_qsz`). */
+    ".ttl .lead, .ttl .main, .frame.c.series .promise").forEach(function (el) {
     var base = parseFloat(getComputedStyle(el).fontSize);
     if (!base) return;
+    /* 🔴 인용 줄(`.ql`)은 `width:max-content` 라 자기 rect 가 곧 내용 폭이다 — 그래서
+       **부모 상자**와 견준다. 앞줄·뒷줄(.lead/.main)은 상자 폭을 그대로 가지므로
+       옛 `scrollWidth > clientWidth` 가 맞다. 한 자로 재려다 한쪽이 늘 0 으로 읽힌다. */
+    /* `.ql`·시리즈 CTA 한 줄은 `width:max-content` 라 자기 rect 가 곧 내용 폭이다 */
+    var qt = el.classList.contains("ql") || el.classList.contains("promise");
+    var box = qt && el.parentElement ? el.parentElement.clientWidth : 0;
+    var over = qt
+      /* 🔴 여유 8px — 글꼴 힌팅·서브픽셀로 rect 가 실제보다 1~2px 작게 나오는 자리가
+         있다. 커버는 한 번 잘리면 그리드에 그대로 나가므로 안쪽으로 민다. */
+      ? function () { return el.getBoundingClientRect().width > box - 8; }
+      : function () { return el.scrollWidth > el.clientWidth + 1; };
     var k = 1;
-    for (var i = 0; i < 20 && el.scrollWidth > el.clientWidth + 1 && k > 0.50; i++) {
+    for (var i = 0; i < 24 && over() && k > 0.50; i++) {
       k -= 0.03;
       el.style.fontSize = (base * k) + "px";
     }
     if (k < 1) el.setAttribute("data-fit", k.toFixed(2));
+    /* 🔴 하한까지 줄였는데도 넘치면 **말한다** — fitCards 가 이미 배운 처방이다.
+       조용히 넘치면 커버 글자가 잘린 채 그리드에 나간다(R11-21 이 뒤에서 잡지만,
+       거기서 잡히면 렌더를 한 번 더 돌려야 한다). */
+    if (over()) el.setAttribute("data-fit-fail", "1");
   });
 }
 

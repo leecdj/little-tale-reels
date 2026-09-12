@@ -1,0 +1,21 @@
+{
+ "picked": "B",
+ "pen": "gemini-1",
+ "key": {
+  "A": "gemini-2",
+  "B": "gemini-1",
+  "C": "claude-1"
+ },
+ "at": "2026-09-08",
+ "ranking": [
+  "B",
+  "A",
+  "C"
+ ],
+ "ranking_pens": [
+  "gemini-1",
+  "gemini-2",
+  "claude-1"
+ ],
+ "note": "사장님 순위 B>A>C (2026-09-08). ADR-0348 D3 «두 번 이상 재서 정한다» — 이건 표본 1."
+}

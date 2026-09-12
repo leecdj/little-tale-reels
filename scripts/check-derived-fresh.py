@@ -77,13 +77,22 @@ def audit(folder):
             err.append(f"{n}: 구운 클립(.raw.mp4)이 합성 입력(.mp4)보다 새롭다 — "
                        f"굽고 나서 옮기지 않았다. `cp clips/{n}.raw.mp4 clips/{n}.mp4`")
 
-    # ③ 그림 → 프레임 (커버가 여기서 나온다)
-    frames = glob.glob(os.path.join(folder, "frames", "f-*.png"))
-    if frames:
-        newest_frame = max(frames, key=_m)
-        if _m(newest_scene) > _m(newest_frame) + TOL:
-            err.append(f"프레임이 그림보다 낡았다 ({os.path.basename(newest_scene)} 이 더 새롭다) — "
-                       f"**커버가 옛 그림**일 수 있다. `./scripts/render-reel-frames.sh {folder}`")
+    # ③ 그림 → 커버 (걱정하는 것은 «커버가 옛 그림인가»다)
+    # 🔴 **예전엔 `frames/f-*.png` 의 mtime 을 봤는데 그건 틀린 자다** (2026-09-08 정정).
+    #    ⓐ 자막 프레임은 **투명 오버레이**라 장면 그림에서 파생되지 않는다 — 그림을 바꿔도
+    #      자막이 그대로면 다시 그릴 이유가 없다.
+    #    ⓑ `render-reel-frames.sh` 는 **바뀐 것만 굽는다**(「♻︎ 그대로 두는 프레임 25/25장」).
+    #      그래서 시키는 대로 다시 렌더해도 mtime 이 안 움직이고, 검사는 **계속 빨갛다.**
+    #    실측(2026-09-08): 컷5 그림만 다시 구운 편에서 프레임을 두 번 렌더했는데도 실패가
+    #    남았다 — 정작 `cover.png` 는 그 그림보다 **새로웠다**(커버는 멀쩡했다).
+    #    🔴 «고칠 수 없는 실패»로 게이트를 붉게 두면 사람이 게이트를 안 믿는다(A6).
+    #    👉 걱정의 대상을 직접 본다: **커버가 제일 새 그림보다 새로운가.**
+    #       (K85 와 같은 계열 — mtime 을 대리 지표로 쓰면 파생 규칙이 바뀔 때 헛돈다)
+    cover = os.path.join(folder, "cover.png")
+    if os.path.exists(cover) and _m(newest_scene) > _m(cover) + TOL:
+        err.append(f"커버가 그림보다 낡았다 ({os.path.basename(newest_scene)} 이 더 새롭다) — "
+                   f"`./scripts/render-reel-frames.sh {folder}` 뒤 다시 합성하고 "
+                   f"`./scripts/prepend-cover.sh {folder}`")
 
     # ④ 그림·클립 → 완성본
     reel = os.path.join(folder, "reel.mp4")

@@ -24,12 +24,14 @@
 출력 스키마 (모든 펜이 같다):
     {"pen": "gemini"|"claude", "cuts": [{"n": 0, "vo": ["…", "…"]}, … 11개]}
 """
-import argparse, datetime, json, os, pathlib, random, re, sys, urllib.request
+import argparse, datetime, json, os, pathlib, random, re, sys, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-MODEL = "gemini-2.5-pro"
+MODEL = "gemini-3.1-pro-preview"   # 2026-09-08: gemini-2.5-pro 가 이 키에 404 —
+#   「no longer available to new users. Please update your code to use models/gemini-3.1-pro-preview」.
+#   🔴 ListModels 에는 아직 뜬다 — 목록에 있다고 부를 수 있는 게 아니다. 재보려면 :generateContent 를 직접 친다.
 CAP_MAX = 13.5
 BANK = ROOT / "data" / "golden-lines.json"
 
@@ -182,8 +184,12 @@ def cmd_gemini(folder, n):
         }
         req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
                                      headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=180) as r:
-            res = json.loads(r.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                res = json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            # 본문에 «왜»가 있다(모델 은퇴·키 권한·쿼터). 안 찍으면 다음 사람이 손으로 재현한다.
+            sys.exit(f"❌ Gemini HTTP {e.code} ({MODEL}): {e.read().decode('utf-8', 'replace')[:600]}")
         try:
             text = res["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError) as e:

@@ -113,6 +113,17 @@ LOUD = 400
 FPS = 10          # 창을 훑는 눈금
 
 
+def _meta_of(folder):
+    """편의 `meta` — 코너 버그 갈래인지 가르는 데 쓴다 (2026-09-08)."""
+    sj = os.path.join(folder, "storyboard.json")
+    if os.path.exists(sj):
+        try:
+            return json.load(open(sj, encoding="utf-8")).get("meta") or {}
+        except (OSError, ValueError):
+            pass
+    return {}
+
+
 def _band_bottom(folder):
     """띠 아랫변 — `check-render.py` 의 산식 한 곳에서 가져온다 (ADR-0153 계약 당사자 표).
 
@@ -133,7 +144,7 @@ def _band_bottom(folder):
     return int(m.ttl_band_bottom(meta)), m
 
 
-def crown_in_window(clip, ss, sec, mod):
+def crown_in_window(clip, ss, sec, mod, _meta=None):
     """창 안에서 **가장 높이 올라온** 정수리 y — 못 찾으면 None.
 
     🔴 창의 최솟값을 쓴다(평균·첫 프레임이 아니라). 한 프레임이라도 깎이면 사람은 본다.
@@ -156,6 +167,16 @@ def crown_in_window(clip, ss, sec, mod):
             #    다른 자로 재면 「게이트는 통과인데 합성은 민다」가 난다.
             hair = ((rr > mod.HAIR_R) & (gg > mod.HAIR_G[0])
                     & (gg < mod.HAIR_G[1]) & (bb < mod.HAIR_B))
+            # 🔴 **코너 버그 편은 «좌상단 표지»뿐이다 — 오른쪽에 선 사람은 못 깎는다**
+            #    (2026-09-08). 이 함수는 `ttl_band_bottom()` 이 준 아랫변만 보고 전폭 띠처럼
+            #    다뤘다. 실측 사고: 「그말이안나와」 컷1 에서 정수리를 y170 으로 읽고 화면을
+            #    **205px 내려** 위에 검은 띠(0x14161B)를 만들었다 — 사용자가 「상단에 바가
+            #    생겼다가 사라졌다가 한다」로 잡았다. 그 y170 은 사람이 아니라 3D 의 **따뜻한
+            #    크림색 벽**이었고(K96 과 같은 오탐), 설령 사람이었어도 화면 오른쪽이라
+            #    좌상단 표지가 못 깎는다. 표지가 덮는 폭 안만 본다.
+            if getattr(mod, "has_bug", None) and mod.has_bug(_meta):
+                hair = hair.copy()
+                hair[:, getattr(mod, "BUG_RIGHT", 520):] = False
             # 🔴 덩어리를 **찾고**, 그 안에서 진짜 맨 윗줄을 정수리로 삼는다.
             #    창(30행)만 쓰면 창이 정수리보다 최대 30행 위에서 열려 그만큼 더 민다 —
             #    안전한 쪽으로 틀리긴 해도 `R11-13` 이 보고하는 정수리와 값이 갈린다.
@@ -199,7 +220,7 @@ def shift_for(folder, n, ss, sec, clip=None):
     clip = clip or clip_path(folder, n)
     if clip is None:
         return 0, None, band
-    top = crown_in_window(clip, ss, sec, mod)
+    top = crown_in_window(clip, ss, sec, mod, _meta_of(folder))
     if top is None:
         return 0, None, band
     # 🔴 **깎일 때만 민다 — 여유가 모자란 것은 깎인 게 아니다.** 문턱은 `R11-13` 과 **같은
@@ -256,8 +277,13 @@ def main():
                 continue
             sy, top, band = shift_for(folder, n, _tail_window(clip, sec), sec)
             if top is None:
-                print(f"  ⏭ 컷{n:<2} 안 쟀다 — 밀리 머리(주황)를 못 찾았다 "
-                      f"(부모만 선 컷이면 사람이 본다)")
+                # 🔴 코너 버그 편에서는 «표지가 덮는 폭 안»만 보므로, 대부분의 컷은
+                #    여기로 온다 — 그게 정상이다(표지는 좌상단 조각이라 오른쪽 인물을
+                #    못 깎는다). 옛 문구(「밀리를 못 찾았다」)는 사람을 헷갈리게 했다.
+                _bug = bool(str((_meta_of(folder) or {}).get("series") or "").strip())
+                print(f"  ⏭ 컷{n:<2} 안 쟀다 — "
+                      + ("좌상단 표지가 덮는 폭 안에 머리가 없다 (표지는 오른쪽 인물을 못 깎는다)"
+                         if _bug else "밀리 머리(주황)를 못 찾았다 (부모만 선 컷이면 사람이 본다)"))
             elif sy:
                 hit += 1
                 print(f"  🔴 컷{n:<2} 정수리 y{top} < 띠 y{band} — **{sy}px 내려야 한다**"
