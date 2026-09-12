@@ -668,6 +668,46 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             f"평서로 내려 읽으면 묻는 뜻이 사라진다. "
             f"아래 줄을 **있는 그대로** 읽어라 — 앞이나 뒤에 없는 말을 붙이지 말고, "
             f"줄을 합치거나 나누지도 마라:")
+    # 🔴 **인용 줄은 실제 상황대로 연기한다** (2026-09-12 사용자 · ADR-0362).
+    #    지시: 「음성은 실제 상황을 반영해서 원테이크로 찍어야 해 — 「엄마 미워」는
+    #    진짜 아이가 화나서 소리지르는 것처럼」. 그때까지 인용의 지시는 편에 하나
+    #    (「살짝 흉내내듯」)라 **화난 고함과 기대에 찬 물음이 같은 톤**으로 읽혔다.
+    #    🔴 서술 줄은 **안 건드린다** — 줄마다 톤을 주면 음역이 널뛴다(ADR-0047 이
+    #    그래서 «편에 하나»로 되돌린 자리다). 인용은 원래 갈라져야 하는 자리다.
+    #    🔴 조건은 대본에 이미 있는 것뿐이다: 컷의 `emotion` + 줄 끝 문장부호.
+    #    표는 `brand/acting-map.json` `quoteActing` — 값의 진실은 거기 하나다.
+    _qa = vmap.get("quoteActing") or {}
+    _by_lid = {}
+    for _c in (d.get("cuts") or []):
+        if _c.get("rcard"):
+            continue          # 선생님이 «인용하는 말»은 연기가 아니다
+        _vo = _c.get("vo") or []
+        _vo = _vo if isinstance(_vo, list) else [_vo]
+        for _i, _t in enumerate(_vo):
+            _by_lid[f"{_c.get('n')}-{_i}"] = (_c.get("emotion") or "", str(_t))
+    _acts = []
+    for _n, (_lid, _txt) in enumerate(lines, start=2):   # PRIME 이 1번 줄이다
+        _info = _by_lid.get(_lid)
+        if not _info:
+            continue
+        _emo, _raw = _info
+        if not str(_raw).lstrip().startswith(("\u0022", "\u201c")):
+            continue
+        _end = str(_raw).rstrip().rstrip("\u0022\u201d")[-1:]
+        _say = _qa.get("_default", "")
+        for _r in (_qa.get("rules") or []):
+            _w = _r.get("when") or {}
+            if _w.get("emotion") and _w["emotion"] != _emo:
+                continue
+            if _w.get("end") and _w["end"] != _end:
+                continue
+            _say = _r.get("say", _say); break
+        if _say:
+            _acts.append(f"{_n}번째 줄은 {_say}")
+    if _acts:
+        # 🔴 최대 3줄 — 지시문이 301자를 넘자 TTS 가 0/7 로 오디오를 못 냈다
+        note += " \U0001F534 " + " · ".join(_acts[:3]) + "."
+        print("  \U0001F3AD 인용 연기: " + " / ".join(_acts[:3]))
     # 🔴 문구는 모듈 맨 위 `PRIME` 하나다 — `check-voice-align.py` 가 그걸 읽어
     #    «누출»을 잡는다(ADR-0242). 여기 다시 적으면 두 곳이 갈린다.
     script = "\n".join([PRIME] + [tts_clean(t) for _, t in lines])

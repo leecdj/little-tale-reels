@@ -662,6 +662,36 @@ def cover_quote_faults(a, name, meta):
         out.append(f"커버 인용이 그리드 밖: {name} 글자가 y{y0}~{y1} — 프로필 그리드는 "
                    f"위아래 240px 를 잘라내므로 y{COVER_Q_SAFE_Y[0]}~{COVER_Q_SAFE_Y[1]} "
                    f"안에 있어야 한다 (`.frame.covfree.covq .ttl{{bottom}}`)")
+    # 🔴 **따옴표가 남의 줄을 덮지 않는가** (2026-09-12 · ADR-0362 · 사용자 실물 지적).
+    #    닫는 따옴표가 `line-height:0` 이라 줄상자에 높이를 안 보태고, 줄 간격이 좁으면
+    #    1.34em 글리프가 **윗줄 글자 위로 올라앉는다.** 렌더는 성공하고 게이트도 통과했다 —
+    #    사용자가 완성본을 보고서야 잡혔다. 이제 기계가 본다.
+    #    자: 따옴표는 금색이다. 금색 덩어리 하나가 **흰 줄 두 개에 걸치면** 겹친 것이다
+    #    (제 줄 안에 있으면 한 줄에만 걸린다). 간판도 금색이라 아래 절반만 본다.
+    rgbq = a[:, :, :3].astype(int)
+    gold = ((np.abs(rgbq[:, :, 0] - TTL_LEAD_RGB[0]) <= 18)
+            & (np.abs(rgbq[:, :, 1] - TTL_LEAD_RGB[1]) <= 18)
+            & (np.abs(rgbq[:, :, 2] - TTL_LEAD_RGB[2]) <= 18))
+    gold[:REEL_H // 2] = False
+    grows = np.where(gold.sum(axis=1) >= 6)[0]
+    gb, gs, gp = [], None, None
+    for r in grows:
+        r = int(r)
+        if gs is None:
+            gs = gp = r; continue
+        if r - gp > COVER_Q_GAP:
+            gb.append((gs, gp)); gs = r
+        gp = r
+    if gs is not None:
+        gb.append((gs, gp))
+    for q0, q1 in gb:
+        hit = [i for i, (b0, b1) in enumerate(bands) if not (q1 < b0 or q0 > b1)]
+        if len(hit) > 1:
+            out.append(f"따옴표가 두 줄에 걸쳤다: {name} 금색 잉크 y{q0}~{q1} 가 "
+                       f"{len(hit)}개 줄({', '.join(str(h + 1) for h in hit)})을 덮는다 — "
+                       f"닫는 따옴표가 윗줄 글자 위에 올라앉은 것이다. "
+                       f"`.frame.covfree.covq .ttl .ql` 의 `line-height` 를 넓혀라 "
+                       f"(따옴표는 1.34em 인데 줄상자에 높이를 안 보탠다)")
     cols = np.where(white[y0:y1 + 1].sum(axis=0) >= 1)[0]
     if len(cols):
         x0, x1 = int(cols.min()), int(cols.max())

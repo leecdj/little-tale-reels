@@ -988,10 +988,25 @@
    깨지므로, **이름을 키우고 수식을 낮춘다**: 수식 3.9 × 11.1em + 이름 8.0 × 5em
    ≈ 83cqw 로 한 줄에 들어간다. 그러면서 이름이 옛 promise(6.6cqw)보다 커진다.
    `nowrap` 이 없으면 넘침이 줄바꿈으로 새서 아래 자동 축소가 안 걸린다. */
-.frame.c.series .promise{margin-top:5.2cqw;font-size:3.9cqw;line-height:1.3;
-  width:max-content;max-width:none;white-space:nowrap;color:var(--reel-ink-dim)}
-.frame.c.series .promise em{font-family:var(--font-wordmark);font-weight:700;
-  font-size:2.05em;color:var(--reel-accent);letter-spacing:-.012em}
+/* 🔴 **한 줄 = 한 크기 · 한 서체** (2026-09-12 사용자 — 「폰트 크기는 «속마음극장»과
+   동일해야 하고, 폰트 형태는 «속마음에 자막을 달아요»와 동일했으면」).
+   앞판은 수식을 작게(3.9) 이름을 크게(2.05em) 둬서 **한 줄인데 두 덩어리**로 보였다.
+   이제 한 크기다 — 크기는 상자(84cqw)에 한 줄이 들어가는 값을 `fitTitle` 이 정하고,
+   이름은 **색으로만** 선다(좌상단 간판의 `==극장==` 과 같은 문법이다).
+   🔴 `width:max-content` + `nowrap` 은 재려고 둔다 — 그래야 `fitTitle` 이 부모 상자와
+   견줘 줄인다(커버 인용에서 배운 그 자리). */
+.frame.c.series .promise{margin-top:5.2cqw;font-size:6.4cqw;line-height:1.3;
+  font-family:var(--font-kr);font-weight:700;
+  width:max-content;max-width:none;white-space:nowrap;color:var(--reel-ink)}
+.frame.c.series .promise em{font-style:normal;font-size:1em;font-weight:inherit;
+  color:var(--reel-accent);letter-spacing:-.012em}
+/* 🔴 **파란 판을 걷는다** (2026-09-12 사용자 「CTA 에서 파란 배경 안 어울리는 거 같아」).
+   옛 `--reel-bg`(#221C2E)는 커버·간판이 극장 팔레트로 가기 **전**의 색이다. 커튼 뒤에
+   같은 화면이 서는데 혼자 남색이면 마지막 장면만 다른 계정처럼 보인다.
+   👉 커버와 같은 잉크(#171320) + 아래에서 올라오는 **커튼빛 붉은 기운**. */
+.frame.c.series{background:
+  radial-gradient(120% 70% at 50% 118%, rgba(155,28,28,.34), rgba(155,28,28,0) 62%),
+  #171320}
 .frame.c.series .fl{background:#9B1C1C;color:#F5C542;
   box-shadow:0 .5cqw 2.4cqw rgba(155,28,28,.42)}
 .frame.c.series .soft em{color:var(--reel-ttl-lead)}
@@ -1174,7 +1189,14 @@
    x1079 까지 넘쳐 나갔고 R11-21 이 잡았다. 내용 폭으로 서면 자기 rect 가 진실이 되고,
    fitTitle 은 **부모 상자**와 견준다. */
 .frame.covfree.covq .ttl .ql{display:block;width:max-content;white-space:nowrap;font-family:var(--font-quote);font-weight:700;
-  font-size:var(--q-size,17.6cqw);line-height:1.02;color:#fff;letter-spacing:-.025em;
+  /* 🔴 **줄 간격은 따옴표가 들어갈 자리다** (2026-09-12 · 사용자 실물 지적 —
+     닫는 따옴표가 윗줄 글자를 덮었다). 원인: 따옴표가 `line-height:0` 이라 줄상자에
+     높이를 **한 픽셀도 안 보태는데** 글리프는 1.34em 이다. 줄 간격이 1.02 뿐이면
+     그 초과분이 갈 곳이 위층밖에 없다. 산수: 따옴표 잉크 윗변 ≈ 기준선 −1.0em 인데
+     윗줄 기준선이 1.02em 위라, 남는 틈이 0.02em 이었다.
+     👉 1.32 로 연다 — 0.3em 이 비어 따옴표가 제 줄 안에 앉는다. 아래에서 올라오는
+     조판이라 블록이 커져도 **위로만** 자라고 그리드 아랫선을 안 건드린다. */
+  font-size:var(--q-size,17.6cqw);line-height:1.32;color:#fff;letter-spacing:-.025em;
   -webkit-text-stroke:0;paint-order:normal}
 /* 따옴표 — 금색 · 1.34배 (사용자 「따옴표 크기도 키우자」). `line-height:0` 이라 큰
    따옴표가 줄상자를 안 밀고, 여는 쪽은 음수 여백으로 글자 왼끝과 광학 정렬한다. */
@@ -1188,7 +1210,7 @@
 .frame.covfree.covq .qo,
 .frame.covfree.covq .qc{font-family:var(--font-kr);font-weight:700;
   color:var(--reel-ttl-lead);font-size:1.34em;line-height:0;
-  vertical-align:-.06em}
+  vertical-align:-.02em}
 /* 🔴 **여는 따옴표의 음수 여백을 걷었다** (2026-09-12). 광학 정렬용 −.34em 이었는데,
    `width:max-content` 와 만나면 **상자 폭에서 그만큼 빠진다** — 그래서 `fitTitle` 이
    「964px 이니 들어간다」로 읽고 k=0.97 에서 멈췄고, 실제로는 x1079 까지 넘쳐 잘렸다
