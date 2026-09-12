@@ -33,10 +33,12 @@
   python3 scripts/gen-voice-onetake.py <폴더> --takes <폴더>          # 사람 녹음을 화자별로 받아 분할 (ADR-0158)
 """
 import argparse
+import array
 import base64
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import pathlib
 import re
@@ -44,6 +46,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+import wave
 # 🔴 전 세션 정지 신호 (2026-08-25 · scripts/halt.sh). 「조용히 틀린 산출물」이 나오는
 #    상태에서 다른 세션이 이걸 돌리는 걸 막는다. 손 통지는 한 곳만 놓쳐도 뚫린다.
 _halt = os.path.join(os.path.dirname(os.path.abspath(__file__)), "halt.sh")
@@ -196,7 +199,156 @@ def mod(name, path):
 PRIME = "자, 시작할게요."
 
 # 🔴 줄 파일 **양 끝** 페이드(초) — 경계 클릭 방지. 위 체인 주석 참조.
-BOUNDARY_FADE = 0.008
+#    🔴 **«자르는 법»을 통째로 다시 쟀다** (2026-09-13 · 사용자 「지지직 거리거나 이상한
+#    필요없는 음이 들리는 경우가 많아 — 기술적으로 해결해 앞으로 이런 문제 없도록」).
+#    네 편의 원테이크·줄 파일을 **샘플 단위**로 보니 병이 넷이었고, 넷 다 «안 터지고 조용히
+#    틀리는» 자리였다(CLAUDE.md §9):
+#      ① **TTS 원본에 임펄스 클릭이 들어 있다.** 2샘플짜리 0.3~0.5 FS 스파이크가 선생님
+#         16초 테이크에 18개, 엄마 23초 테이크에 25개(파형: −2202 → +15582 → 8830).
+#         자르기·페이드가 아니라 **원천**이 지직이었다. → `adeclick`(AR 보간)을 체인 맨 앞에
+#         건다. 실측 18→3 · 25→4 이고 남는 셋은 파형이 매끈한 모음 시작이었다. 길이 불변.
+#      ② **`drop_head_blob` 이 한 번도 안 돌았다.** `audioop` 이 Python 3.13 에서 사라져
+#         `ImportError` 를 먹고 `return` 했다 — 「어?」 고침이 무효였는데 로그는 정상이었다.
+#         → 표준 라이브러리 `wave`+`array` 로 다시 쓰고 **STT 로 검증**한다: 떼어낸 뒤 자막
+#         유사도가 내려가면 그건 군더더기가 아니라 말의 시작이었다(「엄마... 나 잘하고
+#         있지?」의 「엄마」가 정확히 그 모양 — 0.27초 소리 + 0.22초 무음).
+#      ③ **`silenceremove … stop_periods=-1` 은 가운데 무음도 먹는다** (실측 15.9 → 13.0초).
+#         주석은 「가운데 쉼은 남긴다」였고 코드는 반대였다 — 말줄임의 쉼이 0.18초로 줄고
+#         이음새마다 −32dB 단차가 생겼다. → 머리·꼬리만 `areverse` 로 다듬는다.
+#      ④ **머리를 −32dB 문턱에서 곧장 잘랐다** — 8ms 만에 말이 튀어나왔다(head20ms −18 dBFS).
+#         → 첫소리 앞 20ms · 끝소리 뒤 60ms 무음을 남기고 **그 무음 위에** 페이드를 놓는다.
+#    그리고 **잰다** — 줄 파일에 스파이크가 남으면 굽기가 멈춘다(`impulse_clicks` · 아래).
+#    「지직」을 귀로 세 번 신고받고서야 샘플을 봤다. 소리는 파형으로 잰다.
+BOUNDARY_FADE = 0.015     # 머리 — 앞에 KEEP_HEAD 무음이 있어 말은 안 깎인다
+END_FADE = 0.05           # 꼬리 — 감쇠 한가운데서 끊기던 자리(옛 실측 끝소리 0.02~0.05초 뒤 단절)
+KEEP_HEAD = 0.02          # 첫소리 앞에 남기는 무음
+KEEP_TAIL = 0.06          # 끝소리 뒤에 남기는 무음
+DECLICK = "adeclick"      # ffmpeg 기본값(t=2·w=55). 더 세게(t=1.2·w=30) 해도 안 줄고 모음 시작만 건드린다(실측)
+# 🔴 **머리·꼬리에 붙은 «군더더기 한 조각»을 떼어낸다** (2026-09-12 · 사용자 「앞에 어? 소리가
+#    붙어 있다」). 원테이크는 모델이 줄 사이에 «어…» 같은 추임새를 끼워 넣을 때가 있고,
+#    무음 경계로 자르는 분할은 그 조각을 **뒤 줄의 머리**(또는 앞 줄의 꼬리)에 붙여 준다.
+#    희생 줄(PRIME)은 **맨 앞 한 번**만 받아 내므로 중간에 생긴 것은 못 막는다.
+#    자: 줄 파일 맨 앞(뒤)에 «짧은 소리 + 뚜렷한 무음»이 있으면 후보다 — 판정은 STT 가 한다.
+HEAD_BLOB_MAX = 0.28      # 이보다 짧은 가장자리 덩어리만 군더더기 후보로 본다
+HEAD_GAP_MIN = 0.06       # 그 뒤(앞) 무음이 이만큼이면 «떨어져 있다»
+# 🔴 남은 클릭의 판정선 — 원테이크 실측에서 진짜 클릭은 |Δ|≥0.3·주변비 20 위였고,
+#    모음 시작(정상)은 0.18/35 · 0.54/18.6 처럼 한쪽만 컸다. 둘 다 넘어야 클릭이다.
+CLICK_DELTA = 0.25
+CLICK_RATIO = 20.0
+
+
+def read_wav(path):
+    """(샘플 목록 −1~1, sr). 16비트 모노 WAV 만 — 아니면 (None, None)."""
+    try:
+        with wave.open(str(path), "rb") as f:
+            sr, n, ch, sw = f.getframerate(), f.getnframes(), f.getnchannels(), f.getsampwidth()
+            raw = f.readframes(n)
+    except Exception:
+        return None, None
+    if sw != 2 or ch != 1 or not n:
+        return None, None
+    a = array.array("h")
+    a.frombytes(raw)
+    return [v / 32768.0 for v in a], sr
+
+
+def loud_track(x, sr, gate=0.02, win=0.005):
+    """5ms 창 RMS 가 gate 를 넘는가 — (불리언 목록, 창 샘플 수)."""
+    step = max(1, int(sr * win))
+    out = []
+    for i in range(0, len(x) - step + 1, step):
+        seg = x[i:i + step]
+        out.append(math.sqrt(sum(v * v for v in seg) / step) > gate)
+    return out, step
+
+
+def edge_blobs(x, sr):
+    """머리·꼬리의 «짧은 소리 + 뚜렷한 무음» 조각 → (머리를 여기까지 버려라 | None,
+    꼬리를 여기부터 버려라 | None). 초 단위. 판정이 아니라 **후보**다 — STT 가 판정한다."""
+    loud, step = loud_track(x, sr)
+
+    def _blob(seq):
+        # 🔴 가장자리의 «남겨 둔 무음»(KEEP_HEAD/KEEP_TAIL)은 건너뛰고 본다 — 옛 판은
+        #    첫 창이 조용하면 곧장 포기해서, 무음을 남기기 시작한 순간 한 번도 안 걸렸을 것이다.
+        i0 = 0
+        while i0 < len(seq) and not seq[i0]:
+            i0 += 1
+        if i0 >= len(seq) or i0 * step / sr > 0.12:
+            return None                           # 가장자리 무음이 길다 — 군더더기 자리가 아니다
+        e = i0
+        while e < len(seq) and seq[e]:
+            e += 1
+        g = e
+        while g < len(seq) and not seq[g]:
+            g += 1
+        blob, hole = (e - i0) * step / sr, (g - e) * step / sr
+        if blob > HEAD_BLOB_MAX or hole < HEAD_GAP_MIN or g >= len(seq):
+            return None                           # 말의 시작(끝)이다
+        return max(0.0, g * step / sr - 0.02)     # 무음이 끝나기 20ms 전 = 다음 소리 직전
+
+    head = _blob(loud)
+    tail = _blob(loud[::-1])
+    total = len(x) / sr
+    return head, (None if tail is None else round(total - tail, 3))
+
+
+def impulse_clicks(x, sr, thr=CLICK_DELTA, ratio=CLICK_RATIO, win=0.008):
+    """단일 샘플 불연속 — |Δ| 가 thr 이상이고 주변 ±win 의 평균 |Δ| 의 ratio 배 이상.
+    → [(초, |Δ|, 비)]. 5ms 안의 중복은 하나로 센다."""
+    w = int(sr * win)
+    d = [abs(x[i] - x[i - 1]) for i in range(1, len(x))]
+    cs = [0.0]
+    for v in d:
+        cs.append(cs[-1] + v)
+    hits = []
+    for i in range(w, len(d) - w):
+        if d[i] < thr:
+            continue
+        loc = (cs[i + w] - cs[i - w] - d[i]) / (2 * w - 1)
+        if d[i] > ratio * max(loc, 1e-4):
+            if not hits or i / sr - hits[-1][0] > 0.005:
+                hits.append((round(i / sr, 3), round(d[i], 3), round(d[i] / max(loc, 1e-4), 1)))
+    return hits
+
+
+def drop_edge_blobs(wav, text, va, key, tmpdir):
+    """머리·꼬리 군더더기를 떼되 **STT 로 검증**한다 — 뗀 뒤 자막 유사도가 내려가면
+    그건 말이었다(원본을 지킨다). → 실제로 뗀 [(어디, 초)] (안 뗐으면 빈 목록)."""
+    x, sr = read_wav(wav)
+    if x is None:
+        return []
+    head, tail = edge_blobs(x, sr)
+    if head is None and tail is None:
+        return []
+    total = len(x) / sr
+    a, b = head or 0.0, tail if tail is not None else total
+    if b - a < 0.3:
+        return []                                 # 남는 게 없다 — 군더더기가 아니라 줄 전체다
+    cut = wav.with_name(wav.stem + ".blobcut.wav")
+    subprocess.run(["ffmpeg", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(wav),
+                    "-c:a", "pcm_s16le", str(cut)], check=True, capture_output=True)
+
+    def _sim(p):
+        m = pathlib.Path(tmpdir) / "_blob-verify.mp3"
+        subprocess.run(["ffmpeg", "-y", "-i", str(p), "-c:a", "libmp3lame", "-q:a", "6", str(m)],
+                       check=True, capture_output=True)
+        try:
+            return va.similarity(text, va.transcribe(key, m))
+        finally:
+            m.unlink(missing_ok=True)
+
+    s0, s1 = _sim(wav), _sim(cut)
+    if s1 >= max(va.FAIL, s0 - 0.02):
+        os.replace(cut, wav)
+        done = []
+        if head is not None:
+            done.append(("머리", head))
+        if tail is not None:
+            done.append(("꼬리", round(total - tail, 3)))
+        return done
+    cut.unlink(missing_ok=True)
+    return []
+
 
 # 🔴 **자르는 법이 바뀌면 다시 잘라야 한다** (2026-09-03 · ADR-0244).
 #    캐시 키(`.lines.json`)는 «굽기»(대본·지시·보이스·속도)만 덮고 **«자르기»는 안 덮었다.**
@@ -205,7 +357,9 @@ BOUNDARY_FADE = 0.008
 #    ADR-0241 의 「헛도는 게이트」와 같은 족보다: 실패하지 않고 **조용히 안 한다.**
 #    🔴 그래서 자르기에 영향을 주는 값을 지문으로 만들어 키에 넣는다. 여기 값을
 #    바꾸면 다음 실행이 저절로 다시 자른다(사람이 지울 필요가 없다).
-CUT_RECIPE = f"cut{BOUNDARY_FADE}"
+# 🔴 클릭 제거·다듬기·페이드·군더더기 제거 전부 «자르는 법»이다 — 지문에 넣어야 다시 잘린다
+CUT_RECIPE = (f"cut2-{DECLICK}-{KEEP_HEAD}-{KEEP_TAIL}-{BOUNDARY_FADE}-{END_FADE}"
+              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}")
 
 
 # 🔴 **TTS 가 되풀이해 헛읽는 낱말** (2026-09-03 신설 · ADR-0246).
@@ -797,7 +951,17 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             # 그래서 «앞 컷들이 쓴 만큼 빼는» 계산은 이제 틀렸다 — 실측에서 1.3배 음성이
             # 항목마다 5초를 넘자(4.9~7.5초) 멀쩡한 테이크가 «예산 초과»로 3연속 버려졌다.
             # 한 컷이 클립보다 길면 여전히 잘리므로 **컷 하나 기준**으로만 본다.
-            budget[c["n"]] = cs.CLIP_SEC - GAP * (n_lines + 1)
+            # 🔴 **이미 구운 클립이 있으면 그 길이가 예산이다** (2026-09-13 · 사용자 「음성만
+            #    클립 속도에 알맞게 다시 굽자」). 상수 CLIP_SEC(5.04)는 «새로 구울 때» 값이고,
+            #    plan-clips 는 필요초만큼만 굽는다(3~15초). 음성만 다시 구울 때 새 테이크가
+            #    실제 클립보다 길면 S27 이 굽고 난 뒤에 반려한다 — 여기서 재서 테이크를 굴린다.
+            #    🔴 잣대는 fit-to-voice 와 같다 — 클립이 자리보다 짧으면 **줄 사이 숨을 줄여**
+            #    맞추므로(squeeze), 진짜 상한은 «말 초 ≤ 클립 가용»이다. 첫 판은 숨까지 예산에
+            #    넣어 0.01~0.19초 초과로 멀쩡한 테이크 셋을 버렸다(동생만좋아하잖아 실측).
+            #    한 프레임(0.033초)은 합성이 격자에 올리며 생기는 여유다.
+            _clen = probe(pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4") or cs.CLIP_SEC
+            _cf = float(c.get("clipFrom") or 0)
+            budget[c["n"]] = min(cs.CLIP_SEC - GAP * (n_lines + 1), _clen - _cf - 1.0 / 30)
 
     # 🔴 **연구 구간 길이도 테이크 조건이다** (2026-09-02 · K86).
     #    실측: 같은 대본·같은 보이스(Vindemiatrix)·같은 속도(1.4875)인데 낭독이
@@ -830,8 +994,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             #    SP 로 나눈 값이다. 안 나누면 예산 검사가 1.6배 빠른 음성을
             #    1.0배 길이로 재서 «넘친다»고 멀쩡한 테이크를 버린다.
             per_cut[line_cut[lid]] += (segs[i][1] - segs[i][0]) / SP
+        # 🔴 0.02초는 판정 오차다 — «+0.0초 초과»로 테이크를 버리지 않는다
         return {n: round(sec - budget[n], 2)
-                for n, sec in per_cut.items() if n in budget and sec > budget[n]}
+                for n, sec in per_cut.items() if n in budget and sec > budget[n] + 0.02}
 
     va = mod("va", str(ROOT / "scripts/check-voice-align.py"))
     stt_key = env_key()
@@ -1054,6 +1219,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         print(f"  🔊 음량 {_lufs} LUFS · 트루피크 {_tp} dBFS — 손댈 것 없음")
 
     warn = 0
+    clicks_left = []
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
         # 🔴 당김은 **여기서** 건다 (위 synth 주석). 자를 자리는 원속도 기준이고,
@@ -1072,51 +1238,54 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         #    👉 조각을 자른 뒤 **앞뒤 무음만** 깎는다. 말소리는 손대지 않는다 —
         #    가운데 쉼(문장 안 호흡)은 남겨야 낭독이 안 뭉개진다.
         _a, _b = segs[i]
-        _trim = ("silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
-                 ":stop_periods=-1:stop_duration=0.18:stop_threshold=-32dB:detection=peak")
+        # 🔴 **머리·꼬리만** 다듬는다 (2026-09-13 · 위 상수 주석 ③④). 옛 `stop_periods=-1`
+        #    은 가운데 무음도 먹었다. 꼬리는 `areverse` 로 뒤집어 같은 «머리 다듬기»를 건다.
+        #    `start_silence` 가 첫소리 앞 무음을 그만큼 남긴다 — 페이드가 말이 아니라 무음 위에
+        #    놓인다. 가운데 쉼(문장 안 호흡·말줄임)은 이제 정말로 손대지 않는다.
+        _trim = (f"silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
+                 f":start_silence={KEEP_HEAD}:detection=peak,areverse,"
+                 f"silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
+                 f":start_silence={KEEP_TAIL}:detection=peak,areverse")
         # 🔴 피치 시프트 (pitch_of · ADR-0129): asetrate 가 피치×PS 와 함께 속도도 ×PS
         #    하므로 atempo 를 PS 로 나눠 **길이를 되돌린다** — 자막 칸·예산·계약이 안 움직인다.
         if PS != 1.0:
             _spd = f"asetrate={int(24000 * PS)},aresample=24000,atempo={SP_EFF / PS:.4f}"
         else:
             _spd = f"atempo={SP_EFF}"
+        # 🔴 클릭 제거가 **맨 앞**이다 (위 상수 주석 ①) — atempo(WSOLA) 뒤에 두면 스파이크가
+        #    번져 못 잡고, 다듬기 앞에 두어야 무음 속 클릭이 «소리»로 안 센다.
         # 🔴 게인은 **맨 뒤**에 건다. 앞에 걸면 `silenceremove` 의 −32dB 문턱이 게인만큼
         #    같이 움직여 **자르는 동작까지 바뀐다** — 레벨만 고치려던 변경이 조용히
         #    무음 트리밍을 바꾸는 셈이다. 맨 뒤면 이 변경이 바꾸는 건 크기 하나뿐이다.
-        _chain = f"{_trim},{_spd}" + (f",volume={NG:.2f}dB" if NG else "")
-        # 🔴 **경계 페이드** (2026-09-03 · ADR-0244). 자른 자리의 파형이 0 이 아니면
-        #    거기서 클릭(«지지직»)이 난다. 사용자가 실제로 신고했고, 옆 세션이 원인을
-        #    좁혔다: `voice/.gaps.json` 의 무음이 **0.0초**인 줄에서만 났다.
-        #    🔴 그리고 그 0 무음은 «줄»이 아니라 **«테이크 길이»**가 만든다 — 한 테이크에
-        #    줄을 많이 이어 붙일수록 TTS 가 줄 사이 숨을 짧게 낸다(실측: 8줄 테이크에서
-        #    둘이 0.0 이었는데 6줄로 쪼개니 최소 0.096 이 됐다). 즉 **편 구성이 바뀔 때마다**
-        #    우연히 나거나 우연히 낫는다 — 그런 자리는 조건을 피하지 말고 **증상을 없앤다.**
-        #    🔺 영교차 스냅은 안 쓴다: 리샘플·atempo 뒤에 «정확한 0»이 없어 자주 빗나간다.
-        #    8ms 페이드는 무음이 0 이든 아니든 **항상** 듣고, 말은 안 깎는다(자음 하나가
-        #    보통 40ms 위다).
-        #    🔴 길이를 미리 모르므로 끝 페이드는 `areverse` 로 건다 — 위 체인이
-        #    `silenceremove`·`atempo` 로 길이를 바꿔 놓아서 `st=` 를 계산할 수 없다.
-        _fade = f"afade=t=in:st=0:d={BOUNDARY_FADE}"
-        # 🔴 `asetpts` 가 **꼭** 앞에 와야 한다 — 위 `silenceremove` 가 앞 무음을
-        #    잘라도 타임스탬프는 0 으로 안 돌아간다. 그래서 `st=0` 페이드가 «이미 지나간»
-        #    시각을 가리켜 **아무 일도 안 한다.** 실측으로 잡았다: 끝은 0 에 붙는데
-        #    (`areverse` 가 시각을 되돌려 준다) 시작은 −1049 로 그대로였다.
-        #    🔺 통과처럼 보이는 자리다 — 소리는 나고, 파일도 나오고, 반만 걸린다.
-        _chain += f",asetpts=N/SR/TB,{_fade},areverse,{_fade},areverse"
-        # 🔴 **두 고침이 여기서 만난다** (2026-09-03 병합). 위 페이드(ADR-0244)는
-        #    «자른 자리»의 클릭을 없애고, 아래 무손실 WAV(ADR-0248)는 «손실 3세대»가
-        #    쌓아 놓던 지지직을 없앤다. 둘은 다른 소리이고 둘 다 필요하다.
-        #    🔴 게다가 서로를 살린다 — 8ms 페이드는 MP3 한 프레임(1152샘플=48ms)보다
-        #    짧아 **부호화가 뭉갠다**(ADR-0244 의 «측정 함정» 문단). 중간이 WAV 가 되면서
-        #    페이드가 마지막 부호화까지 온전히 살아 남는다.
-        # 🔴 여기도 **무손실 WAV** 로 받는다 (ADR-0248) — 뒤에 속도 보정이 한 번 더
-        #    걸릴 수 있어서, 여기서 MP3 로 구우면 그 보정이 손실 위에 손실을 얹는다.
+        _chain = f"{DECLICK},{_trim},{_spd}" + (f",volume={NG:.2f}dB" if NG else "")
+        # 🔴 여기도 **무손실 WAV** 로 받는다 (ADR-0248) — 뒤에 군더더기 제거·페이드·속도 보정이
+        #    더 걸리므로, 여기서 MP3 로 구우면 그 처리가 손실 위에 손실을 얹는다.
         #    MP3 로 굽는 자리는 **맨 끝 한 곳**이다.
         _segw = seg.with_suffix(".wav")
         subprocess.run(["ffmpeg", "-y", "-ss", f"{_a:.3f}", "-t", f"{_b - _a:.3f}",
                         "-i", str(onetake), "-filter:a", _chain,
                         "-c:a", "pcm_s16le", str(_segw)],
                        check=True, capture_output=True)
+        # ② 군더더기 — 페이드 **전에** 뗀다. 뗀 자리가 새 머리(꼬리)라 그 위에 페이드가 놓여야
+        #    한다(옛 판은 페이드 뒤에 떼어 새 머리가 맨살이었다). STT 가 «말이었다»면 안 뗀다.
+        for _where, _at in drop_edge_blobs(_segw, text, va, stt_key, out):
+            print(f"  \u2702\ufe0e {_where} 군더더기 제거 {_at:.2f}초 ({_segw.name} · STT 검증)")
+        # ③ **경계 페이드** (ADR-0244) — 자른 자리의 파형이 0 이 아니면 거기서 클릭이 난다.
+        #    🔺 영교차 스냅은 안 쓴다: 리샘플·atempo 뒤에 «정확한 0»이 없어 자주 빗나간다.
+        #    `asetpts` 가 **꼭** 앞에 와야 한다 — 앞 단계가 타임스탬프를 0 으로 안 돌려놓으면
+        #    `st=0` 페이드가 «이미 지나간» 시각을 가리켜 아무 일도 안 한다(2026-09-03 실측).
+        #    끝 페이드는 길이를 미리 모르므로 `areverse` 로 건다.
+        _fade = (f"asetpts=N/SR/TB,afade=t=in:st=0:d={BOUNDARY_FADE},"
+                 f"areverse,afade=t=in:st=0:d={END_FADE},areverse")
+        _tmpw = seg.with_suffix(".fade.wav")
+        subprocess.run(["ffmpeg", "-y", "-i", str(_segw), "-filter:a", _fade,
+                        "-c:a", "pcm_s16le", str(_tmpw)], check=True, capture_output=True)
+        os.replace(_tmpw, _segw)
+        # ④ **잰다** — 스파이크가 남았으면 이 줄은 안 나간다(루프 뒤에서 멈춘다)
+        _x, _sr = read_wav(_segw)
+        _hits = impulse_clicks(_x, _sr) if _x else []
+        if _hits:
+            clicks_left.append((lid, _hits[:3]))
         subprocess.run(["ffmpeg", "-y", "-i", str(_segw), "-c:a", "libmp3lame",
                         "-q:a", "2", str(seg)], check=True, capture_output=True)
         sec = probe(seg)
@@ -1129,6 +1298,14 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         print(f"  · v-{lid:5s} {sec:4.1f}초 (자막폭 기대 ≤{maxsec:.1f}){flag}  「{text[:16]}」")
         # 🔴 원장 마지막 칸은 언제나 자막이다 (ship-check ②-2 계약)
         ledger[lid] = f"ONETAKE|{voice}|{SP_EFF}|{CUT_RECIPE}|{take_id}|{text}"
+    # 🔴 **클릭이 남은 줄이 있으면 여기서 멈춘다** (2026-09-13 · 위 상수 주석). 「앞으로 이런
+    #    문제 없도록」은 지시가 아니라 **게이트**로만 지켜진다 — 귀로 세 번 신고받은 뒤에 심었다.
+    #    원장은 안 쓴다(다음 실행이 다시 자른다). 귀로 확인했고 넘기려면 VOICE_CLICK_OK=1.
+    if clicks_left and not os.environ.get("VOICE_CLICK_OK"):
+        for _lid, _h in clicks_left:
+            print(f"  ✗ v-{_lid}: 임펄스 클릭이 남았다 {_h}")
+        sys.exit(f"❌ 줄 파일 {len(clicks_left)}개에 클릭이 남았다 — 테이크를 다시 굴리거나(TAKES) "
+                 f"귀로 확인한 뒤 VOICE_CLICK_OK=1 로 넘겨라")
     # 이번 편에 없는 옛 줄 엔트리는 지운다 — 남기면 --changed 류가 유령 줄을 본다.
     # 🔴 **편 전체의 줄**로 지운다 (ADR-0047). 구간이 «자기 줄»만 남기면 뒤 구간이
     #    앞 구간 엔트리를 지워서 원장이 마지막 구간만 남는다 — ship-check 가 무너진다.

@@ -2683,6 +2683,17 @@ def check(folder, lang=None):
         #    계약과 합성이 서로 다른 말을 하던 자리가 오늘만 세 번째다.
         #    🔴 그래도 **적어 두게** 한다 — `clipTail` 은 같은 그림을 두 번 트는 것이라
         #    이유 없이 쓰면 「반복 재생」이 된다(사용자가 두 번 잡은 그것이다).
+        # 🔴 **두 줄 이상인 컷에서 `clipTail` 은 반드시 «반복 재생»으로 잡힌다**
+        #    (2026-09-12 실측). `check-repeat` 의 LINE 축이 «줄0 화면 ↔ 줄1 화면»을
+        #    재는데, 꼬리를 반복하면 두 줄이 **같은 구간**을 본다 — 동생만좋아하잖아
+        #    컷7 실측 0.983(상한 0.97). 사용자가 두 번 잡은 그 증상이다.
+        #    여기서 미리 말한다 — 20분짜리 굽기 뒤에 알면 늦다.
+        _vo_n = len(c.get("vo") or []) if isinstance(c.get("vo"), list) else 1
+        if c.get("clipTail") and _vo_n > 1:
+            err.append(f"S38 컷{c.get('n')}: 자막이 {_vo_n}줄인데 `clipTail` 을 썼다 — "
+                       f"줄마다 같은 꼬리를 보게 되어 **반복 재생**으로 잡힌다"
+                       f"(check-repeat LINE 축). 자막을 줄여 음성을 맞추거나 "
+                       f"클립을 다시 사라")
         if c.get("clipTail") and not str(c.get("clipTailWhy") or "").strip():
             err.append(f"S38 컷{c.get('n')}: `clipTail` 을 쓰면 `clipTailWhy` 에 이유를 적어라 "
                        f"— 꼬리 반복은 같은 그림을 두 번 트는 것이라, 왜 안 튀는지 "

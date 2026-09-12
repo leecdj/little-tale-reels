@@ -181,5 +181,74 @@ else
 fi
 
 echo
+echo "── 자르는 법 — 클릭·군더더기·머리꼬리 다듬기 (2026-09-13) ─────────"
+# 🔴 왜 시험이 필요한가: 이 자리의 옛 코드는 **세 가지가 조용히 틀렸다** — `audioop` 이 없어
+#    군더더기 제거가 한 번도 안 돌았고, `stop_periods=-1` 이 가운데 쉼을 먹었고, TTS 원본의
+#    임펄스 클릭을 아무도 안 쟀다. 셋 다 exit 0 이었다. 그래서 파형으로 잰다 — 키·돈 없이.
+CUTCHK="$(python3 - "$TMP" <<'PYC' 2>&1
+import importlib.util, sys, math, wave, array, subprocess, pathlib
+tmp = pathlib.Path(sys.argv[1])
+spec = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(spec); sys.argv = ["x", "--help"]
+try:
+    spec.loader.exec_module(g)
+except SystemExit:
+    pass
+sr = 24000
+tone = lambda sec, amp=0.3, f=200: [amp * math.sin(2 * math.pi * f * i / sr) for i in range(int(sr * sec))]
+sil = lambda sec: [0.0] * int(sr * sec)
+def wr(p, x):
+    a = array.array("h", [int(max(-1, min(1, v)) * 32767) for v in x])
+    with wave.open(str(p), "wb") as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(sr); f.writeframes(a.tobytes())
+out = []
+# ① 군더더기 후보 — 남겨 둔 가장자리 무음 뒤의 «짧은 소리 + 무음»
+h, t = g.edge_blobs(sil(0.02) + tone(0.10) + sil(0.10) + tone(0.80) + sil(0.06), sr)
+out.append(("머리 군더더기 후보", h is not None and 0.15 < h < 0.25 and t is None))
+h, t = g.edge_blobs(sil(0.02) + tone(0.80) + sil(0.06), sr)
+out.append(("깨끗한 줄은 후보 없음", h is None and t is None))
+h, t = g.edge_blobs(sil(0.02) + tone(0.40) + sil(0.10) + tone(0.80), sr)
+out.append(("긴 머리는 말이다", h is None))
+# ② 임펄스 클릭 — 2샘플 스파이크만 잡고 매끈한 파형은 안 잡는다
+y = tone(1.0); out.append(("깨끗한 파형 클릭 0", g.impulse_clicks(y, sr) == []))
+y[12000] += 0.6; y[12001] += 0.5
+hits = g.impulse_clicks(y, sr); out.append(("스파이크 1개 @0.5초", len(hits) == 1 and abs(hits[0][0] - 0.5) < 0.002))
+# ③ ffmpeg 체인 — 가운데 쉼은 남고 · 머리꼬리 무음은 KEEP 만큼 · 클릭은 사라진다
+x = sil(0.5) + tone(0.4) + sil(0.35) + tone(0.4) + sil(0.5)
+x[int(sr * 0.7)] += 0.6; x[int(sr * 0.7) + 1] += 0.5          # 말 한가운데 클릭
+wr(tmp / "chain-in.wav", x)
+trim = (f"silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB:start_silence={g.KEEP_HEAD}:detection=peak,areverse,"
+        f"silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB:start_silence={g.KEEP_TAIL}:detection=peak,areverse")
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp / "chain-in.wav"), "-filter:a", f"{g.DECLICK},{trim}",
+                "-c:a", "pcm_s16le", str(tmp / "chain-out.wav")], check=True)
+z, _ = g.read_wav(tmp / "chain-out.wav")
+loud, step = g.loud_track(z, sr)
+runs = []; cur = loud[0]; n = 0
+for v in loud:
+    if v == cur: n += 1
+    else: runs.append((cur, n * step / sr)); cur = v; n = 1
+runs.append((cur, n * step / sr))
+quiet_mid = [d for q, d in runs[1:-1] if not q]
+out.append(("가운데 쉼이 남는다(0.35초)", any(0.30 <= d <= 0.40 for d in quiet_mid)))
+out.append(("머리 무음 ≈ KEEP_HEAD", (not runs[0][0]) and abs(runs[0][1] - g.KEEP_HEAD) <= 0.015))
+out.append(("꼬리 무음 ≈ KEEP_TAIL", (not runs[-1][0]) and abs(runs[-1][1] - g.KEEP_TAIL) <= 0.015))
+out.append(("클릭이 사라진다", g.impulse_clicks(z, sr) == []))
+out.append(("CUT_RECIPE 에 자르는 값이 다 들어간다",
+            all(str(v) in g.CUT_RECIPE for v in (g.DECLICK, g.KEEP_HEAD, g.KEEP_TAIL, g.BOUNDARY_FADE, g.END_FADE))))
+print("|".join(f"{k}={'Y' if v else 'N'}" for k, v in out))
+PYC
+)"
+if printf '%s' "$CUTCHK" | grep -q "=N" || ! printf '%s' "$CUTCHK" | grep -q "=Y"; then
+  ng "자르는 법이 틀렸습니다 — $CUTCHK"
+else
+  ok "클릭은 걷히고 · 가운데 쉼은 남고 · 머리꼬리 무음은 KEEP 만큼이고 · 군더더기 후보와 스파이크를 잰다"
+fi
+# 🔴 audioop 은 Python 3.13 에서 사라졌다 — 다시 기대면 그 자리가 조용히 죽는다
+if grep -q "import audioop" scripts/gen-voice-onetake.py; then
+  ng "audioop 을 다시 씁니다 — Python 3.13+ 에 없어 그 갈래가 조용히 안 돕니다"
+else
+  ok "audioop 에 기대지 않는다 (wave+array)"
+fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
