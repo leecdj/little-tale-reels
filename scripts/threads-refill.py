@@ -9,6 +9,8 @@
 🔴 «무엇이 이미 나갔나»를 어떻게 아나 — **원장 + 실물 대조** 두 겹이다.
   ① 원장 `output/threads/.queued.tsv` (슬러그 → Buffer post id)
   ② Buffer 에 그 id 가 **아직 있는지** 확인 (status 무관 — `sent` 도 조회된다)
+     🔴 그 «status 무관»은 **쪽을 끝까지 넘겨야** 성립한다 — `fetch_posts()` 를 읽어라.
+        2026-09-12 까지 한 쪽만 읽어서 발행분이 안 왔고, 나간 편이 다시 올라갔다.
   둘을 다 보는 이유: 원장만 믿으면 Buffer 에서 지운 편이 영영 안 올라가고,
   실물만 믿으면 «본문 첫 줄»로 맞춰야 하는데 **원고를 고치는 순간 키가 바뀌어**
   같은 편이 두 번 올라간다. 실제로 2026-09-04 에 질문 제거로 전 편의 첫 문단이 바뀌었다.
@@ -24,6 +26,11 @@ API = "https://api.buffer.com"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEDGER = os.path.join(ROOT, "output", "threads", ".queued.tsv")
 ORG = "BUFFER_ORG_ID"
+
+# 🔴 `posts` 는 **쪽으로 준다 — 기본 10건**이다 (next-slot.py 가 2026-09-04 에 같은 병을
+#    앓았다 · ADR-0263). 페이지 인자는 `input` 안이 아니라 **필드 인자**다.
+BUFFER_PAGE = 100
+BUFFER_MAX_PAGES = 20      # 2,000건 — 커서가 안 움직이는 서버 버그의 무한 루프 방지
 
 
 def die(m):
@@ -77,6 +84,48 @@ def append_ledger(slug, post_id, when):
     open(LEDGER, "a", encoding="utf-8").write(f"{head}{slug}\t{post_id}\t{when}\n")
 
 
+def fetch_posts(channel, fields="id status"):
+    """채널의 편을 **끝까지** 받는다 — 상태를 안 가린다(`sent` 포함).
+
+    🔴 **왜 쪽을 넘겨야 하나** (2026-09-12 실측). 옛 판은 `posts(input:{...})` 를 **한 번**
+       불렀다. Buffer 는 기본 **10건**만 주고, 이 채널의 대기 상한이 마침 **10**이라
+       첫 쪽이 대기로 꽉 찼다 — **발행분(`sent`)이 한 건도 안 왔다.**
+       실측: 한 번 부르면 `{scheduled: 10}` · `status:[sent]` 로 물으면 **8건**이 따로 있었다.
+
+    🔴 그래서 «지워진 편»과 «발행된 편»이 **구분되지 않았다.** 둘 다 조회 결과에서 사라지니
+       `main()` 의 `done` 판정에서 같이 빠졌고, 발행된 편이 **후보로 되돌아왔다.**
+       후보는 이름순이라 날짜가 이른 편이 앞으로 와서, 실제로 **3편이 두 번 나갔다**
+       (안가면안돼 09-04→09-08 · 말안듣는3가지이유 09-04→09-10 · 깜깜한방 09-04→09-11).
+       한 번도 안 나간 편 7편이 뒤에 밀려 있는데도 그랬다.
+
+    🔴 **이 함수의 머리말이 이미 «sent 도 조회된다»고 약속하고 있었다.** 약속은 맞고
+       기계가 못 지켰다 — 그리고 **아무것도 실패하지 않았다.** CLAUDE.md §9 의 그 자리다.
+    """
+    edges, after, pages = [], None, 0
+    while True:
+        _a = ', after: "%s"' % after if after else ""
+        q = ('query { posts(first: %d%s, input: { organizationId: "%s", '
+             'filter: { channelIds: ["%s"] } }) '
+             '{ pageInfo { hasNextPage endCursor } edges { node { %s } } } }'
+             % (BUFFER_PAGE, _a, ORG, channel, fields))
+        p = gql(q)["posts"]
+        edges += p.get("edges") or []
+        pages += 1
+        info = p.get("pageInfo") or {}
+        if not info.get("hasNextPage"):
+            break
+        if pages >= BUFFER_MAX_PAGES:
+            # 🔴 조용히 자르지 않는다 — 못 본 발행분이 있으면 그 편이 다시 올라간다.
+            print(f"🔺 Buffer 쪽 수 상한({BUFFER_MAX_PAGES}쪽 · {len(edges)}건)에 닿아 끊었습니다 "
+                  f"— 그 뒤에 발행분이 있으면 그 편이 다시 후보가 될 수 있습니다.",
+                  file=sys.stderr)
+            break
+        after = info.get("endCursor")
+        if not after:
+            break
+    return [e["node"] for e in edges if e and e.get("node")]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=10, help="목표 대기 수 (무료 플랜 상한 10)")
@@ -87,13 +136,11 @@ def main():
     load_env()
     ch = a.channel or os.environ.get("BUFFER_CHANNEL_ID_THREADS") or "BUFFER_CHANNEL_THREADS_OLD"
 
-    q = (f'query {{ posts(input: {{ organizationId: "{ORG}", '
-         f'filter: {{ channelIds: ["{ch}"] }} }}) '
-         f'{{ edges {{ node {{ id status }} }} }} }}')
-    nodes = [e["node"] for e in gql(q)["posts"]["edges"]]
+    nodes = fetch_posts(ch, "id status")
     live_ids = {n["id"] for n in nodes}
+    sent = sum(1 for n in nodes if n["status"] == "sent")
     waiting = [n for n in nodes if n["status"] in ("scheduled", "sending", "needs_approval")]
-    print(f"▶ 스레드 큐: 대기 {len(waiting)} · 전체(발행 포함) {len(nodes)} · 목표 {a.limit}")
+    print(f"▶ 스레드 큐: 대기 {len(waiting)} · 발행 {sent} · 전체 {len(nodes)} · 목표 {a.limit}")
 
     room = a.limit - len(waiting)
     if room <= 0:
