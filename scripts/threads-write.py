@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""threads-write.py — 스레드 편을 **여러 판 쓰고, 심판이 이긴 판만 남긴다.**
+
+왜 (2026-09-11~12 · ADR 참조):
+  심판(`check-threads-readable.py`)을 심고도 사용자가 다섯 번 결함을 잡았다. 구조가
+  «내가 한 판 쓰고 → 채점 → 걸리면 고치고 → 다시 채점» 이라, **생성이 여전히 머리 하나**
+  였기 때문이다. 사각지대에서 나온 글을 사각지대 밖에서 채점만 하면 왕복이 는다.
+  → 생성 단계를 바꾼다: **여러 판을 쓰고 전부 채점해서 이긴 판에서 시작한다.**
+
+🔴 **규격은 복제하지 않는다.** `docs/THREADS.md` 를 **통째로** 프롬프트에 넣는다 —
+   규칙을 여기 옮겨 적으면 두 곳이 어긋나는 순간 이 생성기가 낡은 규칙으로 쓴다.
+
+🔴 **사람 승인을 대신하지 않는다.** 이 스크립트는 `output/threads/<편>/post.md` 를 쓸 뿐,
+   Buffer 에 안 올린다. 적재는 `publish-threads.py`(거기 심판이 또 걸려 있다).
+
+사용법:
+  python3 scripts/threads-write.py output/drafts/2026-09-02-비교당할때
+  python3 scripts/threads-write.py <릴스편> -n 6 --show    # 파일로 안 쓰고 보기만
+"""
+import argparse, importlib.util, json, os, re, sys, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _load(name, path):
+    s = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "scripts", path))
+    m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+
+J = _load("j", "check-threads-readable.py")     # 심판 — judge / judge_chain / judge_reply / judge_question
+
+CTA = """아이의 진짜 속마음이 궁금할 때마다
+짧게 읽고 가는 공간이에요.
+
+피드에서 자주 보고 싶다면 팔로우해 주세요 :)
+
+@littletale_official"""
+
+# 🔴 few-shot 은 «심판을 통과한 편»에서만 고른다. 통과 안 한 걸 보여주면 그 결함을 배운다.
+SHOTS = ["2026-08-18-깜깜한방", "2026-08-29-부부싸움", "2026-09-02-친구랑싸웠대"]
+
+
+def material(draft):
+    """릴스 편에서 재료를 뽑는다. 🔴 여기 없는 사실은 쓰지 않는다 (절대룰 7)."""
+    sb = json.load(open(os.path.join(draft, "storyboard.json"), encoding="utf-8"))
+    m = sb.get("meta", {})
+    cuts = sb.get("cuts") or sb.get("scenes") or []
+    vo = [c.get("vo") or c.get("sub") or "" for c in cuts]
+    return {
+        "제목": m.get("title", ""),
+        "한 줄 통찰": m.get("insight", ""),
+        "개념": m.get("concept", ""),
+        "착지": m.get("landing", ""),
+        "연구 카드": m.get("research"),
+        "컷 대사": [v for v in vo if v],
+    }
+
+
+def shots():
+    out = []
+    for s in SHOTS:
+        p = os.path.join(ROOT, "output", "threads", s, "post.md")
+        if os.path.exists(p):
+            out.append(f"### 통과한 편: {s}\n" + open(p, encoding="utf-8").read())
+    return "\n\n".join(out)
+
+
+def build_prompt(mat, n):
+    rules = open(os.path.join(ROOT, "docs", "THREADS.md"), encoding="utf-8").read()
+    return f"""너는 «리틀테일» 스레드 계정에 글을 쓴다. 화자는 네 살~여덟 살 아이를 키우는 엄마다.
+
+아래 **규격 문서 전체**가 이 계정의 법이다. T1~T17 을 하나도 어기지 마라.
+
+════════ 규격 (docs/THREADS.md) ════════
+{rules}
+════════ 규격 끝 ════════
+
+════════ 통과한 편 (이 결이다) ════════
+{shots()}
+════════ 예시 끝 ════════
+
+════════ 이번 편의 재료 ════════
+{json.dumps(mat, ensure_ascii=False, indent=1)}
+════════ 재료 끝 ════════
+
+🔴 **재료에 없는 사실을 지어내지 마라** (절대룰 7). 연구 카드가 없으면 «연구»를 부르지 말고
+   관찰로 쓴다. 숫자·표본·저널은 재료에 있는 것만.
+🔴 **예시의 문장을 베끼지 마라.** 결만 가져온다.
+🔴 자답 3(CTA)은 고정 문안이라 **네가 쓰지 않는다** — 내가 붙인다.
+
+**서로 다른 {n}판**을 써라. 판마다 다르게 가라 — 여는 장면, 자답 2 의 도입 문형(T9 의 5벌),
+질문이 묻는 것. 같은 글의 말만 바꾼 판은 세지 않는다.
+
+🔴 **칸마다 몫이 있다. 앞 칸이 뒤 칸 몫을 가져오면 그 판은 버린다** (T17):
+
+  원글    무슨 일이 있었나 + 그게 무슨 뜻인가 **한 줄** + 질문
+          🔴 **«어떻게»를 쓰지 마라.** 「상자째 주니까 달라졌어요」 같은 처방은
+             원글에 한 글자도 넣지 않는다 — 그건 자답 2 의 몫이다.
+  자답1   **왜** 그런가 (연구나 기제)
+  자답2   **그래서 어떻게** — 따라 할 대사를 통째로
+
+🔴 대사(따옴표)에 **아이 이름을 넣지 마라** (T18). 「밀리가 골라줄래?」❌ →
+   「네가 골라줄래?」✅. 독자가 자기 아이한테 그대로 써야 한다.
+
+각 판은 이렇게:
+- `원글`: T1~T5 · T11~T15 · T17 · 질문은 T4·T4-a~f
+- `reply1`: «왜 그런가» (T6 · T16)
+- `reply2`: «어떻게» — 따라 할 대사 통째로 (T7 · T9 · T16)
+- `tag`: `육아` `훈육` `아이마음` 중 하나
+- `why`: 이 판이 다른 판과 무엇이 다른지 한 줄
+
+JSON 만 내라:
+{{"drafts":[{{"원글":"","reply1":"","reply2":"","tag":"육아","why":""}}]}}
+"""
+
+
+def gen(prompt):
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 1.0, "responseMimeType": "application/json"}}
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{J.MODEL}:generateContent?key={J.key()}")
+    req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        o = json.load(r)
+    txt = o["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(re.search(r"\{.*\}", txt, re.S).group(0))["drafts"]
+
+
+def score(d):
+    """심판 전부를 걸고 (감점, 사유들) 를 낸다. 0점이 통과."""
+    root, r1, r2 = d["원글"], d["reply1"], d["reply2"]
+    bad, why = 0, []
+
+    v = J.judge(root, [r1, r2])
+    if v.get("gist") == "모르겠다":       bad += 5; why.append("원글이 무슨 말인지 모르겠다")
+    for x in v.get("unexplained") or []:  bad += 3; why.append(f"설명 없이 던짐: 「{x}」")
+    if not v.get("felt", True):           bad += 2; why.append("부모 감정이 없다 (T2)")
+    for x in v.get("reread") or []:       bad += 1; why.append(f"두 번 읽어야 함: 「{x}」")
+
+    for k, body in ((1, r1), (2, r2)):
+        c = J.judge_chain(root, body)
+        for x in c.get("spoiled") or []:  bad += 3; why.append(f"원글이 자답{k} 을 미리 깜 (T17): 「{x}」")
+        if not c.get("new", True):        bad += 3; why.append(f"자답{k} 에 새로 아는 게 없다 (T17)")
+        if not c.get("connects", True):   bad += 2; why.append(f"원글→자답{k} 이 안 이어진다 (T17)")
+        for x in c.get("named") or []:    bad += 3; why.append(f"대사에 아이 이름이 박힘 (T18): 「{x}」")
+
+    for i, body in ((1, r1), (2, r2)):
+        rr = J.judge_reply(root, body)
+        for x in rr.get("imported") or []: bad += 3; why.append(f"자답{i} 이 원글에 없는 말을 던짐 (T16): 「{x}」")
+        if not rr.get("spoken", True):     bad += 2; why.append(f"자답{i} 이 문어체다 (T12)")
+
+    q = [l.strip() for l in root.splitlines() if l.strip().endswith("?")]
+    if not q:
+        bad += 5; why.append("원글에 질문이 없다 (T4)")
+    else:
+        qa = J.judge_question(q[-1])
+        for x in qa.get("dangling") or []: bad += 3; why.append(f"질문이 혼자 못 섬 (T4-e): 「{x}」")
+        if not qa.get("standalone", True): bad += 2; why.append("질문만 떼면 답을 못 한다 (T4-e)")
+    return bad, why
+
+
+def post_md(slug, draft, mat):
+    d = draft
+    return f"""# 스레드 — 「{mat.get('제목') or slug}」
+
+- 원본 편: `output/drafts/{slug}`
+- 태그: `{d.get('tag','육아')}` (1개)
+- 🔴 **기계가 여러 판을 쓰고 심판이 고른 판이다** (`scripts/threads-write.py`).
+  사람이 아직 안 봤다 — 나가기 전에 [교정 책상](../../../scripts/make-threads-copydesk.py)으로 본다.
+
+---
+
+## 원글
+
+```
+{d['원글'].strip()}
+```
+
+## 자답 1 — 왜 그런가
+
+```
+{d['reply1'].strip()}
+```
+
+## 자답 2 — 솔루션
+
+```
+{d['reply2'].strip()}
+```
+
+## 자답 3 — CTA
+
+```
+{CTA}
+```
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("draft", help="릴스 편 폴더 (output/drafts/<편>)")
+    ap.add_argument("-n", "--num", type=int, default=5, help="쓸 판 수 (기본 5)")
+    ap.add_argument("--show", action="store_true", help="파일로 안 쓰고 화면에만")
+    a = ap.parse_args()
+
+    draft = a.draft.rstrip("/")
+    slug = os.path.basename(draft)
+    if not os.path.exists(os.path.join(draft, "storyboard.json")):
+        sys.exit(f"❌ storyboard.json 이 없습니다: {draft}")
+
+    mat = material(draft)
+    print(f"▶ {slug} — {a.num}판을 씁니다")
+    drafts = gen(build_prompt(mat, a.num))
+    print(f"   {len(drafts)}판 나왔습니다. 전부 채점합니다 (판당 심판 5회)\n")
+
+    scored = []
+    for i, d in enumerate(drafts, 1):
+        bad, why = score(d)
+        scored.append((bad, i, d, why))
+        mark = "✅" if bad == 0 else f"−{bad}"
+        print(f"  {mark:>4}  판{i}  {d.get('why','')[:52]}")
+        for w in why:
+            print(f"          · {w}")
+    scored.sort(key=lambda x: (x[0], x[1]))
+
+    bad, i, best, why = scored[0]
+    print(f"\n{'✅' if bad == 0 else '🔺'} 판{i} 를 고릅니다" + (f" (감점 {bad} — 남은 흠이 있습니다)" if bad else ""))
+
+    md = post_md(slug, best, mat)
+    if a.show:
+        print("\n" + md)
+        return 0
+    out = os.path.join(ROOT, "output", "threads", slug)
+    os.makedirs(out, exist_ok=True)
+    p = os.path.join(out, "post.md")
+    open(p, "w", encoding="utf-8").write(md)
+    print(f"   → {os.path.relpath(p, ROOT)}")
+    if bad:
+        print("   🔴 감점이 남았습니다 — 사람이 보고 고치세요 (교정 책상)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
