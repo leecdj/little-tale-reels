@@ -174,4 +174,18 @@ t "frameSubject 가 child 가 아니면 casting 이 산다" \
   "$(_who '{"meta":{"casting":"엄마"},"cuts":[{"n":0,"scene":"거실.","motion":""}]}')" \
   "엄마"
 
+echo "▶ 말 빠르기(pace · ADR-0376) — 지시가 속도를 만들고 명목 속도는 1.0"
+_pace() { python3 -c "
+import importlib.util as u, json
+sp=u.spec_from_file_location('ad','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+vm=m.load_map_for({'meta':{}})
+c=m.pace_of(vm,'child'); print('say' if c and c['say'] else 'nosay', c['target'] if c else '-', m.nominal_speed(vm,'child'), m.nominal_speed(vm,'teacher',1.1))
+old={'base':{'speed':1.25},'speeds':{'teacher':1.19,'_default':1.0}}
+print(m.pace_of(old,'teacher'), m.nominal_speed(old,'teacher'))
+"; }
+O="$(_pace)"
+t "pace_of 가 아이의 지시문·목표를 준다" "$O" '^say [0-9.]+ '
+t "pace 화자의 명목 속도는 1.0 (cuts[].rate 만 곱한다)" "$O" '^say [0-9.]+ 1\.0 1\.1$'
+t "pace 가 없는 맵은 옛 식(base × 배수)이다" "$O" '^None 1\.4875$'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

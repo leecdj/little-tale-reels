@@ -76,4 +76,20 @@ m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
 m.measure('$TMP')" 2>&1 >/dev/null)
 t "깨진 원장은 stderr 에 경로가 남는다" "$E" 'x/y/voice/\.lines\.json'
 
+# ⑦ pace 경로(ADR-0376) — 0.85~1.15 는 한 키(1.0)로 모이고, 옛 속도는 그대로다
+O=$(python3 -c "
+import importlib.util
+s=importlib.util.spec_from_file_location('sr','scripts/speech-rate.py')
+m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.key_speed(0.93), m.key_speed(1.07), m.key_speed(1.0), m.key_speed(1.25), m.key_speed(1.4))")
+t "pace 띠(0.85~1.15)는 키 1.0 으로 모인다" "$O" '^1\.0 1\.0 1\.0 '
+t "옛 속도 키는 그대로다" "$O" ' 1\.25 1\.4$'
+# ⑧ pace 경로의 행이 실측으로 있다 — 없으면 예측이 «어림»으로 떨어져 게이트 ①에서 길이를 틀린다
+O=$(python3 -c "
+import importlib.util
+s=importlib.util.spec_from_file_location('sr','scripts/speech-rate.py')
+m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.rate('Zephyr',1.0)[2], m.rate('Kore',1.05)[2], m.rate('Vindemiatrix',0.95)[2], 1.0 in m.BY_SPEED)")
+t "pace 화자 셋의 1.0 행이 exact 다 (띠 안의 값도 같은 행으로)" "$O" '^exact exact exact True$'
+
 [ "$FAIL" = 0 ] && echo "✅ speech-rate 통과" || { echo "❌ 실패"; exit 1; }

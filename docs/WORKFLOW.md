@@ -21,7 +21,7 @@
 | 부분 수정 | "3번 카피만 다시" / "디자인만 다시" | 해당 단계만 재실행 |
 | **토론형 카드뉴스** (휴면) | "이 주제로 토론형 카드뉴스" | 갈림 지수 판정 → R7 레시피 → `fork` 착지 ([ADR-0022](decisions/0022-cardnews-debate-format.md)). 🔴 **«우리 답»의 자리는 보류다** — 첫 댓글이 폐지되며([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)) 갈 데가 없어졌고, 카드뉴스 트랙 중단이라 재개할 때 정한다([ADR-0152](decisions/0152-cardnews-track-paused.md) §4) |
 | **카드뉴스 글자 고치기** | "카드뉴스 텍스트 긁어줘" → 고쳐서 주기 | 시트 왕복 → 8장 전부 재렌더 → 검사 (`rerender-cardnews.sh` · **렌더 0원**) |
-| **릴스 글자 고치기** | "릴스 텍스트 긁어줘" → 고쳐서 주기 | 시트 왕복 → 프레임 재렌더 → **바뀐 줄만** 음성 → 재합성 (`recompose-reel.sh` · 클립 재생성 0) |
+| **릴스 글자 고치기** | "릴스 텍스트 긁어줘" → 고쳐서 주기 | 🔴 **클립 전이면** `recompose-reel.sh --preview`(애니매틱 · 0원 · ADR-0377). 클립 뒤면 시트 왕복 → 프레임 재렌더 → **그 화자 전체** 음성 → 재합성 (`recompose-reel.sh` · 클립 재생성 0) |
 | 승인 | "승인할게" | `drafts` → `approved` 이동 |
 
 ## 폴더 지도 — 어디를 봐야 하나
@@ -110,8 +110,14 @@ output/
 비용이 0에 가까워서 이 순서가 성립한다: **클립은 그대로 두고** 자막 프레임만 다시 굽고,
 나레이션은 **바뀐 줄만** 다시 만든다.
 
+🔴 **2026-09-13 부터 «영상을 보고 고치는» 자리는 클립 앞이다** ([ADR-0377](decisions/0377-the-animatic-gate-hear-it-before-clips.md)).
+클립을 사기 전에 애니매틱(목소리·자막·타이밍은 완성본과 같고 그림만 자리 그림)을 보고 고친다 — 0원.
+클립을 산 뒤의 대사 수정은 **그 화자의 모든 줄**이 새 테이크가 되어 목소리가 통째로 바뀐다
+(원테이크 · ADR-0039). 그래서 recompose 가 그 경우엔 어느 화자가 다시 굽히는지 먼저 말한다.
+
 ```bash
-./scripts/recompose-reel.sh output/drafts/{슬러그}
+./scripts/recompose-reel.sh output/drafts/{슬러그} --preview   # 클립 전 — 여기서 고친다 (preview.mp4)
+./scripts/recompose-reel.sh output/drafts/{슬러그}             # 클립 뒤 — 프레임 재렌더 · 화자 재굽기 · 재합성
 ```
 시트(`texts.edit.txt`)의 값만 고치면 된다. 채팅으로 *"cut2 를 ○○로"* 라고 해도 된다 —
 내가 시트에 넣고 되박는다. **storyboard.json 을 손으로 고치지 않는다**(줄이 사라져도 영상은

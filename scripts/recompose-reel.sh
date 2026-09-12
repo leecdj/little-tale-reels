@@ -46,11 +46,12 @@ unset LT_SELF                    # 🔴 자식 스크립트도 자기 가드를 
 ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위치로 파생하면 깨진다
 DIR="${1:?폴더 경로가 필요합니다}"
 shift || true
-NO_VOICE=0; KEEP=0
+NO_VOICE=0; KEEP=0; PREVIEW=0
 for a in "$@"; do
   case "$a" in
     --no-voice) NO_VOICE=1 ;;
     --keep)     KEEP=1 ;;
+    --preview)  PREVIEW=1 ;;     # 🔴 클립 전 애니매틱 (ADR-0377) — preview.mp4 만 낸다
     *) echo "❌ 모르는 옵션: $a"; exit 2 ;;
   esac
 done
@@ -73,6 +74,48 @@ echo "▶ 텍스트 재합성 · $DIR"
 # ① 시트 되박기 — 바뀐 항목을 화면에 찍는다(무엇이 바뀌어 다시 굽는지 남아야 한다)
 if [ "$KEEP" = "0" ]; then
   python3 scripts/edit-texts.py --apply "$DIR"
+fi
+# 🔴 **대사 수정은 클립 «전»에 끝낸다** (2026-09-13 · ADR-0377). 클립을 산 뒤의 한 줄 수정은
+#    그 화자 테이크 전체 리롤이라 목소리가 통째로 바뀌고, 새 길이가 산 클립에 안 맞을 수 있다.
+#    --preview 는 클립 없이 목소리·자막·타이밍만 굽는다(0원) — 여기서 고치고 승인하면
+#    그 뒤는 그림·클립만 남는다. 클립이 이미 있는 편에서 --preview 없이 부르면 아래에서
+#    «어느 화자가 다시 굽히는지»를 먼저 말한다 — 조용히 리롤하지 않는다.
+if [ "$PREVIEW" = "1" ]; then
+  _pv=(); [ "$NO_VOICE" = "1" ] && _pv=(--no-voice)
+  exec ./scripts/preview-reel.sh "$DIR" ${_pv[@]+"${_pv[@]}"}
+fi
+if [ "$NO_VOICE" = "0" ] && ls "$DIR"/clips/cut*.mp4 >/dev/null 2>&1; then
+  python3 - "$DIR" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+try:
+    old = json.load(open(os.path.join(d, "voice", ".lines.json"), encoding="utf-8"))
+except Exception:
+    old = {}
+sb = json.load(open(os.path.join(d, "storyboard.json"), encoding="utf-8"))
+meta = sb.get("meta") or {}
+base = meta.get("speaker") or "child"
+changed = {}
+for c in sb.get("cuts", []):
+    vo = c.get("vo") or []
+    if isinstance(vo, str):
+        vo = [vo]
+    who = c.get("voWho") or []
+    for i, t in enumerate(vo):
+        lid = f"{c['n']}-{i}"
+        text = (t if isinstance(t, str) else (t.get("text") or "")).replace("«", "").replace("»", "")
+        sp = (who[i] if i < len(who) and who[i] else None) or (c.get("speaker") or base)
+        entry = str(old.get(lid, ""))
+        if not entry:
+            changed.setdefault(sp, []).append(lid + "(새 줄)")
+        elif entry.split("|")[-1] != text:
+            changed.setdefault(sp, []).append(lid)
+if changed:
+    print("🔴 클립이 이미 있는 편에서 대사가 바뀌었습니다 — 이 화자의 **모든 줄**이 새 테이크로 다시 굽힙니다 (목소리·간격이 통째로 바뀝니다):")
+    for sp, ls in changed.items():
+        print(f"   · {sp}: 바뀐 줄 {', '.join(ls)}")
+    print("   다음 편부터는 클립 전에  ./scripts/recompose-reel.sh <폴더> --preview  로 듣고 고치세요 (ADR-0377)")
+PY
 fi
 
 # ② 계약 1차 — 고친 «글자»가 규격을 깨지 않았나 (폭·자수·해요체·상대 명시 S28).

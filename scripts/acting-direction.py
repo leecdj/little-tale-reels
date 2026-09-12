@@ -255,6 +255,37 @@ def role_speeds(vmap):
     return v
 
 
+def pace(vmap):
+    """화자별 «말 빠르기» 표 (ADR-0376) — 없으면 None (옛 경로: base.speed × speeds)."""
+    return (vmap or {}).get("pace")
+
+
+def pace_of(vmap, speaker):
+    """{say, target, tol, atempo} 또는 None. `_default` 가 있으면 모든 화자가 pace 경로다."""
+    p = pace(vmap)
+    if not p:
+        return None
+    e = p.get(speaker) or p.get("_default")
+    if not isinstance(e, dict) or not e.get("say") or e.get("target") is None:
+        return None
+    lo, hi = (p.get("atempo") or [0.9, 1.1])
+    return {"say": str(e["say"]), "target": float(e["target"]),
+            "tol": float(p.get("tol", 0.18)), "atempo": (float(lo), float(hi))}
+
+
+def nominal_speed(vmap, speaker, rate=1.0):
+    """계약·계획이 회귀표(`speech-rate.py`)의 키로 쓰는 속도.
+
+    🔴 pace 화자는 **1.0** 이다 — 속도를 만드는 건 지시이고 atempo 는 ±10% 미세 보정뿐이라,
+       회귀표는 «지시로 빠르게 읽은 테이크»를 1.0 키 하나로 모은다(`speech-rate.key_speed`).
+       pace 가 없는 화자·언어만 옛 식(base.speed × speeds)이다."""
+    r = float(rate or 1.0)
+    if pace_of(vmap, speaker):
+        return round(1.0 * r, 4)
+    sp = role_speeds(vmap)
+    return round(base_speed(vmap) * float(sp.get(speaker, sp.get("_default", 1.0))) * r, 4)
+
+
 def pitches(vmap):
     """화자별 피치 배수 (ADR-0129). 안 잰 언어면 큰 소리로 실패한다."""
     v = (vmap or {}).get("pitches")

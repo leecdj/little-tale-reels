@@ -53,6 +53,8 @@ def cap_width(text):
 #    갈린다. 표본이 다르다(옛 44줄 = 여러 보이스 · 새 13줄 = Kore 만). **여기서 고르지
 #    않는다** — 1.6 을 실제로 쓰게 되는 날 `--measure` 로 다시 재고 그때 결정한다.
 BY_SPEED = {                    # 실효속도: (기울기 A, 상수항 B)
+    # 🔴 1.0 = pace 경로 (ADR-0376 · 지시로 빠르게 읽고 atempo 는 0.9~1.1 한 번 · key_speed 가 이 띠를 모은다)
+    1.0:   (0.0998,  0.3406),   # 2026-09-13 · n=74 · 평균오차 0.155초 · 최대 0.67 (속마음 극장 4편)
     1.2:   (0.0931,  0.5578),   # 2026-08-28 · n=37 · 평균오차 0.266초
     1.242: (0.1277,  0.1590),   # 2026-08-28 · n=10 · 평균오차 0.206초
     1.25:  (0.0882,  0.3120),   # 2026-08-28 · n=48 · 평균오차 0.137초 ← 지금 쓰는 기준속도
@@ -64,6 +66,11 @@ BY_SPEED = {                    # 실효속도: (기울기 A, 상수항 B)
 }
 
 BY_VOICE_SPEED = {              # (보이스, 실효속도): (A, B)
+    # 🔴 pace 경로(키 1.0 · ADR-0376) — 2026-09-13 속마음 극장 4편 실측. 옛 키(1.25·1.4·1.488)는
+    #    atempo 배수 경로의 값이라 그대로 둔다(pace 가 없는 화자·언어가 아직 쓴다).
+    ("Kore", 1.0):          (0.1217,  0.1240),   # n=24 · 평균오차 0.140초 · 최대 0.32
+    ("Vindemiatrix", 1.0):  (0.0604,  0.6575),   # n=25 · 평균오차 0.112초 · 최대 0.56
+    ("Zephyr", 1.0):        (0.1413,  0.0828),   # n=25 · 평균오차 0.153초 · 최대 0.46
     ("Algieba", 1.25):      (0.0755,  0.4435),   # n=19 · 평균오차 0.131초
     ("Kore", 1.2):          (0.1021,  0.2030),   # n=10 · 평균오차 0.058초
     ("Kore", 1.25):         (0.0892,  0.3025),   # n=29 · 평균오차 0.140초
@@ -83,6 +90,18 @@ BY_VOICE_SPEED = {              # (보이스, 실효속도): (A, B)
 MIN_SAMPLES = 8                 # 이보다 적으면 표에 안 올린다 (기울기가 못 믿을 값이 된다)
 
 
+# 🔴 **pace 경로의 키는 1.0 이다** (2026-09-13 · ADR-0376). 속도를 지시로 받으면 atempo 는
+#    테이크마다 0.9~1.1 사이 미세 보정값이라, 그대로 키로 쓰면 표가 0.93·1.04·1.07… 로
+#    조각나 어느 행도 MIN_SAMPLES 를 못 채운다. 그 띠는 전부 «같은 낭독법»이므로 한 키로
+#    모은다. 옛 경로(1.2·1.25·1.4…)는 그대로다.
+PACE_BAND = (0.85, 1.15)
+
+
+def key_speed(speed):
+    s = round(float(speed), 3)
+    return 1.0 if PACE_BAND[0] <= s <= PACE_BAND[1] else s
+
+
 def _approx(a, b, measured_speed, want_speed):
     """🔴 «비율 환산은 틀렸다»(2026-08-23 실측). 그래도 예측을 아예 못 하는 것보다는
     낫기에 **기울기만** 환산하고 상수항은 그대로 둔다. 출처를 같이 돌려주므로
@@ -92,7 +111,7 @@ def _approx(a, b, measured_speed, want_speed):
 
 def base(speed):
     """속도만으로 (A, B). 보이스를 모르는 자리(자막 폭 상한)가 쓴다."""
-    speed = round(float(speed), 3)
+    speed = key_speed(speed)
     if speed in BY_SPEED:
         return BY_SPEED[speed]
     near = min(BY_SPEED, key=lambda k: abs(k - speed))
@@ -105,7 +124,7 @@ def base(speed):
 
 def rate(voice, speed):
     """(A, B, 출처). 출처: exact · voice-approx · speed-pooled"""
-    speed = round(float(speed), 3)
+    speed = key_speed(speed)
     if voice and (voice, speed) in BY_VOICE_SPEED:
         a, b = BY_VOICE_SPEED[(voice, speed)]
         return a, b, "exact"
@@ -171,7 +190,7 @@ def measure(root):
             parts = str(val).split("|")
             if len(parts) < 6 or parts[0] != "ONETAKE":
                 continue
-            voice, speed, text = parts[1], round(float(parts[2]), 3), "|".join(parts[5:])
+            voice, speed, text = parts[1], key_speed(parts[2]), "|".join(parts[5:])
             mp3 = os.path.join(vd, f"v-{lid}.mp3")
             if not os.path.exists(mp3):
                 missing_mp3 += 1
