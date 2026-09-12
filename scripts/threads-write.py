@@ -17,7 +17,7 @@
   python3 scripts/threads-write.py output/drafts/2026-09-02-비교당할때
   python3 scripts/threads-write.py <릴스편> -n 6 --show    # 파일로 안 쓰고 보기만
 """
-import argparse, importlib.util, json, os, re, sys, urllib.request
+import argparse, importlib.util, json, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -65,8 +65,26 @@ def shots():
     return "\n\n".join(out)
 
 
-def build_prompt(mat, n):
+def load_existing(slug):
+    p = os.path.join(ROOT, "output", "threads", slug, "post.md")
+    return open(p, encoding="utf-8").read() if os.path.exists(p) else None
+
+
+def build_prompt(mat, n, avoid=None):
     rules = open(os.path.join(ROOT, "docs", "THREADS.md"), encoding="utf-8").read()
+    avoid_block = ""
+    if avoid:
+        avoid_block = f"""════════ 🔴 같은 소재로 **이미 나간 편** ════════
+{avoid}
+════════ 끝 ════════
+
+🔴 **이 편과 겹치면 안 된다.** 같은 소재를 다시 쓰는 것이지 다시 내는 게 아니다.
+   · 같은 «왜 그런가»를 쓰지 마라 — 기제가 달라야 한다
+   · 같은 대사·같은 질문·같은 장면을 쓰지 마라
+   · 읽은 사람이 **두 편을 나란히 놓았을 때 새로 아는 게 있어야** 한다
+   재료의 통찰이 위 편과 같은 말이면, 재료 안에서 **다른 각도**를 찾아라.
+
+"""
     return f"""너는 «리틀테일» 스레드 계정에 글을 쓴다. 화자는 네 살~여덟 살 아이를 키우는 엄마다.
 
 아래 **규격 문서 전체**가 이 계정의 법이다. T1~T17 을 하나도 어기지 마라.
@@ -79,7 +97,7 @@ def build_prompt(mat, n):
 {shots()}
 ════════ 예시 끝 ════════
 
-════════ 이번 편의 재료 ════════
+{avoid_block}════════ 이번 편의 재료 ════════
 {json.dumps(mat, ensure_ascii=False, indent=1)}
 ════════ 재료 끝 ════════
 
@@ -202,6 +220,8 @@ def main():
     ap.add_argument("draft", help="릴스 편 폴더 (output/drafts/<편>)")
     ap.add_argument("-n", "--num", type=int, default=5, help="쓸 판 수 (기본 5)")
     ap.add_argument("--show", action="store_true", help="파일로 안 쓰고 화면에만")
+    ap.add_argument("--avoid", default=None, metavar="슬러그",
+                    help="같은 소재로 이미 나간 스레드 편 — 그것과 «다른 각도»로 쓴다")
     a = ap.parse_args()
 
     draft = a.draft.rstrip("/")
@@ -210,8 +230,14 @@ def main():
         sys.exit(f"❌ storyboard.json 이 없습니다: {draft}")
 
     mat = material(draft)
+    avoid = None
+    if a.avoid:
+        avoid = load_existing(a.avoid)
+        if avoid is None:
+            sys.exit(f"❌ --avoid 편을 못 찾았습니다: output/threads/{a.avoid}")
+        print(f"   (같은 소재 기존 편: {a.avoid} — 다른 각도로 씁니다)")
     print(f"▶ {slug} — {a.num}판을 씁니다")
-    drafts = gen(build_prompt(mat, a.num))
+    drafts = gen(build_prompt(mat, a.num, avoid))
     print(f"   {len(drafts)}판 나왔습니다. 전부 채점합니다 (판당 심판 5회)\n")
 
     scored = []
@@ -238,6 +264,18 @@ def main():
     print(f"   → {os.path.relpath(p, ROOT)}")
     if bad:
         print("   🔴 감점이 남았습니다 — 사람이 보고 고치세요 (교정 책상)")
+
+    # 🔴 --avoid 로 «다른 각도»를 지시했으면, 실제로 갈렸는지 대조한다.
+    #    재료가 같으면 각도를 지시해도 같은 말이 나온다 (THREADS.md §6-2 실측).
+    if a.avoid:
+        print()
+        r = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "scripts", "check-threads-overlap.py"),
+             a.avoid, slug], cwd=ROOT)
+        if r.returncode != 0:
+            print("   🔴 «같은 편»으로 나왔습니다 — 내보내면 같은 글이 두 번 나갑니다.")
+            print("      재료를 바꾸거나 이 편을 버리세요 (THREADS.md §6-2).")
+            return 1
     return 0
 
 
