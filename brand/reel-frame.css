@@ -261,13 +261,21 @@
      · +0.55cqw         4.12
      · **+0.8cqw**      5.06   ← 채택 (본문 클립의 밝은 컷에서도 버틴다)
    블록 아랫변 = top 280 + (10.4 + 2.4 + 3.9)cqw × 10.8 = **460px** → `BUG_BOTTOM` 468. */
-.bug .prog{display:block;font-family:var(--font-wordmark);
+/* 🔴 **팔로우 버튼 얼굴로 통일한다** (2026-09-12 사용자 — 「팔로우 버튼 서체를 전체
+   통일하고 싶은 거야: 좌상단 속마음극장, CTA 문구, 그리고 대사까지」).
+   자막(`.cap`)과 버튼(`.fl`)은 원래 `--font-display`(Jua)였고, 간판만 명조,
+   CTA 한 줄만 고딕이라 **한 화면에 얼굴이 셋**이었다. 하나로 모은다.
+   🔴 2026-09-11 에 명조(Gowun Batang)를 고른 자리를 되돌린다 — 그때 이유는
+   「이름이 «극장»인데 얼굴이 예능 자막이다」였고, 지금 이유는 **한 계정의 한 얼굴**이다.
+   나중 판정이 이긴다. 명조가 필요해지면 `--font-wordmark` 가 토큰에 그대로 있다. */
+.bug .prog{display:block;font-family:var(--font-display);
   font-size:10.4cqw;line-height:1;font-weight:700;
   paint-order:stroke fill;-webkit-text-stroke:.8cqw rgba(23,19,31,.78);
   color:#fff;letter-spacing:-.012em;white-space:nowrap}
 .bug .prog em{color:var(--reel-accent);font-style:normal;
   font-weight:inherit;font-size:inherit}
-.bug .chan{display:block;font-size:3.9cqw;line-height:1;font-weight:600;
+.bug .chan{display:block;font-family:var(--font-display);
+  font-size:3.9cqw;line-height:1;font-weight:600;
   paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
   color:var(--reel-ttl-lead);letter-spacing:.10em;white-space:nowrap}
 
@@ -996,7 +1004,7 @@
    🔴 `width:max-content` + `nowrap` 은 재려고 둔다 — 그래야 `fitTitle` 이 부모 상자와
    견줘 줄인다(커버 인용에서 배운 그 자리). */
 .frame.c.series .promise{margin-top:5.2cqw;font-size:6.4cqw;line-height:1.3;
-  font-family:var(--font-kr);font-weight:700;
+  font-family:var(--font-display);font-weight:400;
   width:max-content;max-width:none;white-space:nowrap;color:var(--reel-ink)}
 .frame.c.series .promise em{font-style:normal;font-size:1em;font-weight:inherit;
   color:var(--reel-accent);letter-spacing:-.012em}
@@ -1004,12 +1012,21 @@
    옛 `--reel-bg`(#221C2E)는 커버·간판이 극장 팔레트로 가기 **전**의 색이다. 커튼 뒤에
    같은 화면이 서는데 혼자 남색이면 마지막 장면만 다른 계정처럼 보인다.
    👉 커버와 같은 잉크(#171320) + 아래에서 올라오는 **커튼빛 붉은 기운**. */
+/* 🔴 **크림판 + 어두운 글자** (2026-09-12 사용자 택1 «다»). 옛 남색(#221C2E)은 커버·간판이
+   극장 팔레트로 가기 **전**의 색이고, 폰에서 파랗게 읽혔다 — 버튼이 빨강인데 판이 파랗다.
+   세 안을 렌더해 고른 것이 이것이다: 커버·본편이 어두우니 마지막 판이 밝아지면서
+   «막이 내리고 불이 켜진다»가 된다. 붉은 버튼도 세 안 중 여기서 제일 또렷하다.
+   🔴 크림 위에서는 **흰 글자가 안 보인다** — 사용자가 먼저 짚은 그것이다. 그래서
+   글자를 통째로 어두운 먹색으로 뒤집는다. 색만 바꾸면 판은 밝고 글은 안 읽힌다. */
 .frame.c.series{background:
-  radial-gradient(120% 70% at 50% 118%, rgba(155,28,28,.34), rgba(155,28,28,0) 62%),
-  #171320}
-.frame.c.series .fl{background:#9B1C1C;color:#F5C542;
-  box-shadow:0 .5cqw 2.4cqw rgba(155,28,28,.42)}
-.frame.c.series .soft em{color:var(--reel-ttl-lead)}
+  radial-gradient(120% 70% at 50% 116%, rgba(155,28,28,.13), rgba(155,28,28,0) 62%),
+  #F3E7D6}
+.frame.c.series .promise{color:#2A1F1A}
+.frame.c.series .promise em{color:#9B1C1C}
+.frame.c.series .fl{background:#9B1C1C;color:#FFF4E2;
+  box-shadow:0 .5cqw 2.4cqw rgba(155,28,28,.32)}
+.frame.c.series .soft{color:rgba(42,31,26,.62);border-top-color:rgba(42,31,26,.18)}
+.frame.c.series .soft em{color:#9B1C1C}
 .frame.c.ctapulse{background:none}
 .frame.c.ctapulse > *{visibility:hidden}
 .frame.c.ctapulse .fl{visibility:visible;transform:scale(1.06)}

@@ -683,30 +683,39 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             continue          # 선생님이 «인용하는 말»은 연기가 아니다
         _vo = _c.get("vo") or []
         _vo = _vo if isinstance(_vo, list) else [_vo]
+        _who = _c.get("voWho") or []
         for _i, _t in enumerate(_vo):
-            _by_lid[f"{_c.get('n')}-{_i}"] = (_c.get("emotion") or "", str(_t))
+            # 🔴 그 줄의 화자가 **이 테이크의 화자와 같은가** — 같으면 «자기 인용»이다
+            _w = str(_who[_i]).strip() if _i < len(_who) and _who[_i] else ""
+            _self = (_w or (d.get("meta") or {}).get("speaker")) == speaker
+            _by_lid[f"{_c.get('n')}-{_i}"] = (_c.get("emotion") or "", str(_t), _self)
     _acts = []
     for _n, (_lid, _txt) in enumerate(lines, start=2):   # PRIME 이 1번 줄이다
         _info = _by_lid.get(_lid)
         if not _info:
             continue
-        _emo, _raw = _info
+        _emo, _raw, _self = _info
         if not str(_raw).lstrip().startswith(("\u0022", "\u201c")):
             continue
         _end = str(_raw).rstrip().rstrip("\u0022\u201d")[-1:]
         _say = _qa.get("_default", "")
+        # 🔴 **자기 인용은 «흉내»를 끈다** — 위 `_selfquote` 실측. 페르소나의 편 전체
+        #    지시(「인용 대사는 살짝 흉내내듯」)가 흉내낼 남이 없는 자리에서 모델을
+        #    한 옥타브 위로 밀었다(356Hz). 여기서 그 줄만 되돌린다.
+        if _self:
+            _say = _qa.get("selfSay", "")
         for _r in (_qa.get("rules") or []):
             _w = _r.get("when") or {}
             if _w.get("emotion") and _w["emotion"] != _emo:
                 continue
             if _w.get("end") and _w["end"] != _end:
                 continue
-            _say = _r.get("say", _say); break
+            _say = _r.get("say", _say); break     # «!»(고함)는 자기 인용보다 세다
         if _say:
             _acts.append(f"{_n}번째 줄은 {_say}")
     if _acts:
         # 🔴 최대 3줄 — 지시문이 301자를 넘자 TTS 가 0/7 로 오디오를 못 냈다
-        note += " \U0001F534 " + " · ".join(_acts[:3]) + "."
+        note += " \U0001F534 " + " · ".join(_acts[:4]) + "."
         print("  \U0001F3AD 인용 연기: " + " / ".join(_acts[:3]))
     # 🔴 문구는 모듈 맨 위 `PRIME` 하나다 — `check-voice-align.py` 가 그걸 읽어
     #    «누출»을 잡는다(ADR-0242). 여기 다시 적으면 두 곳이 갈린다.

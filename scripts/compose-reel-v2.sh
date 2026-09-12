@@ -662,8 +662,17 @@ if [ "$CLOSE_AT" != "-1" ]; then
 [a][2:v]overlay=x='1080-548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[b];\
 [b][3:v]overlay=x=0:y='-250+250*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':eval=frame[v]" \
     -map "[v]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$W/seg-close.mp4"
-  ffmpeg -y -v error -f lavfi -t "$CURTAIN_CLOSE" -i anullsrc=r=44100:cl=mono \
-    -c:a pcm_s16le "$W/aud-close.wav"
+  # 🔴 **닫는 하프** — 여는 것의 **거울상**이다(내려오는 글리산도). 같은 음들을 방향만
+  #    바꾸면 귀가 «닫힌다»를 바로 안다 — 소리를 하나 더 만들 이유가 없다.
+  if [ -f "$CURTAIN_DIR/close.wav" ]; then
+    ffmpeg -y -v error -i "$CURTAIN_DIR/close.wav" \
+      -af "volume=0.55,aresample=44100,apad" -t "$CURTAIN_CLOSE" -ac 1 \
+      -c:a pcm_s16le "$W/aud-close.wav"
+    echo "  🎵 닫는 하프 (내려오는 글리산도)"
+  else
+    ffmpeg -y -v error -f lavfi -t "$CURTAIN_CLOSE" -i anullsrc=r=44100:cl=mono \
+      -c:a pcm_s16le "$W/aud-close.wav"
+  fi
   echo "  🎭 닫는 커튼 ${CURTAIN_CLOSE}초 — 조각 $CLOSE_AT(카드) 앞"
 fi
 
@@ -745,6 +754,14 @@ for i, r in enumerate(rows[:-1]):
         continue                      # ② CTA·착지 바로 전
     if r.get('kind') == 'rcard' and nxt.get('kind') == 'rcard':
         continue                      # ③ 연구 낭독 «중» (들어가는 경계는 남는다)
+    # 🔴 **전환음은 선생님이 나오기 «직전» 한 번뿐이다** (2026-09-12 사용자 확정 ·
+    #    「화면 전환음이 여러 번 나오는데, 연구선생님 나오기 전에만 나오면 되는 거야.
+    #    다 없애」). 옛 규칙은 «컷 경계마다»(ADR-0117)라 한 편에 다섯 번까지 울렸다 —
+    #    이야기가 이어지는 자리마다 소리가 끼어들어 «장면이 바뀐다»가 값을 잃었다.
+    #    이제 한 번만 운다. 그 한 번이 **드라마 → 해설**의 경계이고, 거기서만
+    #    화면의 성격이 실제로 바뀐다(사람이 말하다가 선생님이 선다).
+    if not (r.get('kind') != 'rcard' and nxt.get('kind') == 'rcard'):
+        continue
     n, li = key(r)
     gap=float(gaps.get('%s-%s' % (n, li), 0) or 0)
     if gap < SFX_MIN_GAP:
