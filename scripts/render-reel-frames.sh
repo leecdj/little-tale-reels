@@ -197,7 +197,15 @@ for c in d['cuts']:
     n += [f\"{c['n']}-{i}\" for i in range(max(1, len(lines)))]
 m = d.get('meta') or {}
 _o = (m.get('landing') or 'resolved') == 'open'
-if m.get('insight') and ((m.get('landQ') and len(m.get('landChoices') or []) == 2) if _o else m.get('takeaway')):
+# 🔴 **속마음극장 편은 착지 카드를 안 그린다** (2026-09-11 · ADR-0362). 이 조건은
+#    reel-frame.html 의 «if(landReady && !series)» 와 **한 쌍**이다 — 여기가 프레임
+#    🔴 여기 주석에 역따옴표를 쓰면 안 된다 — 이 블록은 python3 -c "..." 안이라
+#       셸이 명령으로 실행한다(실측 2026-09-12: «reel-frame.html: command not found»).
+#    «이름 목록»이고 저기가 «그리는 쪽»이라, 한쪽만 고치면 이름과 그림이 **한 칸씩
+#    밀린다.** 실측(2026-09-11): 템플릿만 고쳤더니 f-cover 가 투명판이 되고 f-covov 가
+#    불투명 카드가 됐다(R11-1·R11-12 가 잡았다). 고칠 때는 반드시 둘 다.
+_series = str(m.get('series') or '').strip()
+if (not _series) and m.get('insight') and ((m.get('landQ') and len(m.get('landChoices') or []) == 2) if _o else m.get('takeaway')):
     n.append('land')
 if d.get('cta'): n.append('cta')
 if m.get('title'): n.append('covov')   # 커버 오버레이 — 첫 컷 위 (투명 · ADR-0032)

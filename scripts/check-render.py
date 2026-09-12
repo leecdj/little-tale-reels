@@ -269,7 +269,31 @@ CQW = 1080 / 100.0
 #    옮기면 300 아래 29px 이 안 가려져 «되살아난 말풍선»으로 반려된다.
 #    실측 y208~329 위에 여유 16px. 🔴 CSS 를 바꾸면 여기도 바꾼다 — 지시로 두지 않고
 #    `check-render.test.sh` 가 **CSS 에서 읽어 와 다시 계산해** 본다.
-BUG_BOTTOM = 345
+# 🔴 **345 → 468** (2026-09-11 · ADR-0362 «간판»). 커버와 본문이 **같은 간판**을 쓴다
+#    (사용자 「동일하게 위치에서 실제 영상도 동일하게 보여야 하고」):
+#    top 14.6%(y280) + (10.4 + 2.4 + 3.9)cqw × 10.8 = **460px** → 여유 8px 를 얹어 468.
+#    🔴 이게 `BUG_HEAD_TOP_PCT` 를 27.5% 로 밀어 내린다 — 간판을 하나로 두는 값이다.
+#    🔴 이 값이 **엿새 동안 틀려 있었다.** 9-05 에 글자를 키우며 345 로 옮겼는데,
+#    `check-constants.test.sh` 의 산식은 블록 높이를 **상수 95** 로 박아 둬서 「CSS 는
+#    300 인데 상수는 345」로 계속 빨간불이었다 — 계약을 지키라는 시험이 계약을 못 읽었다.
+#    이제 그 시험이 CSS 의 글자 크기·간격을 **읽어서** 높이를 계산한다.
+BUG_BOTTOM = 468
+# 🔴 **코너 버그는 «띠»가 아니라 좌상단 표지다 — 오른끝이 있다** (2026-09-08 신설).
+#    실측(렌더된 프레임 f-0-0.png · 1080x1920 · 알파>16): 그려진 범위가 **x195~478** 이다.
+#    그런데 `ttl_band_bottom()` 이 코너 버그 편에도 «아랫변 345»만 돌려주니, 그 값을 쓰는
+#    쪽들이 **전폭 띠처럼** 다뤘다. 그래서 화면 오른쪽에 선 인물의 정수리 하나로
+#    ⓐ`R11-13` 이 좋은 컷을 반려하고(K96) ⓑ`band-shift` 가 화면을 **205px 내려**
+#    위에 검은 띠를 만들었다(2026-09-08 사용자 「상단에 바가 생겼다가 사라졌다가 한다」).
+#    여유를 얹어 520 으로 둔다 — 표지가 조금 길어져도 안 틀리게.
+BUG_RIGHT = 620    # 🔴 620 으로 넓혔다 (2026-09-11 · ADR-0362 간판 통일 — 실측 x59~618)
+BUG_LEFT = 40      # 왼쪽 레일이 x59 다 — 여유 19px
+# 🔴 표지 «사각형 안에» 머리가 이만큼 들어오면 깎인다고 본다. 실측 근거: 통과해야 할
+#    컷들(그말이안나와 8컷을 클립 위에 합성해 눈으로 확인 · 전부 안 겹침)의 사각형 안
+#    머리 화소가 0~수백이고, 실제로 겹치는 그림은 수천이다. 2000 은 그 사이다.
+BUG_HIT_MIN = 2000
+# 🔴 사본을 안 만든다 — 메시지에 쓸 «정수리 선»을 `BUG_BOTTOM` 에서 **계산**한다.
+#    상수로 적어 두면 BUG_BOTTOM 을 옮긴 날 안내문만 옛 숫자를 든다(조용히 틀린다).
+BUG_HEAD_PCT_HINT = f"{(BUG_BOTTOM + 60) / REEL_H * 100:.1f}%"
 
 
 def has_bug(meta):
@@ -563,6 +587,88 @@ def cover_title_anchor_applies(meta):
     if meta.get("coverLeadInk") is not None:
         return False
     return "//" in str(meta.get("coverTitle") or meta.get("title") or "")
+
+
+# ── R11-21. 커버 인용 제목은 두 줄이다 ── (2026-09-11 · ADR-0362)
+# ══ `meta.coverQuote` — 예약 refs/rule-claims/R11/0021 ════════════════════════
+# 사용자 확정 셋을 기계로 옮긴 것이다:
+#   ⓐ 「썸네일 제목은 quote 처음 말하는 걸로」  ⓑ 「무조건 2줄」  ⓒ 「길이는 그대로」
+# 🔴 **재는 자가 다르다.** 옛 커버는 «금색 앞줄»이 첫 줄이라 `cover_ink` 가 색으로 찾았다.
+#    인용 커버는 금색이 **따옴표 두 점과 간판 레일**뿐이라, 그 자를 그대로 쓰면 bbox 가
+#    간판(y280)부터 잡혀 **제목이 아니라 간판을 재게 된다.** 그래서 여기서는 «화면 아래
+#    절반의 **흰** 획»만 본다 — 커버에는 자막이 없으므로 거기 흰 글자는 인용뿐이다.
+# 🔴 안전대는 **원장의 실측값**을 쓴다: 프로필 그리드 = 위아래 각 240px(12.5%)
+#    (`docs/EXTERNAL-FACTS.md` 2026-08-25 실측이 옛 «20%» 를 갈음했다). `COVER_SAFE_Y`
+#    (420~1500)는 그 갈음 **전**의 20% 에 여유를 더한 값이라 인용 자리를 못 담는다 —
+#    두 값이 갈린 채로 두지 않고, 여기서는 실측 크롭에 60px 여유를 얹어 쓴다.
+COVER_Q_SAFE_Y = (280, 1650)   # 실측 크롭 240~1680 안쪽 30~40px
+#    🔴 처음 (300, 1620) 로 잡았다가 **재고 첫 편에서 여유가 3px** 이었다
+#    (그말이안나와 실측 인용 y1239~1617). 손글씨는 편마다 받침·물음표로 아랫변이
+#    수십 px 움직이므로 3px 은 «통과»가 아니라 «아직 안 걸린 것»이다.
+COVER_Q_MIN_ROW = 24           # 한 행에 이만큼 모여야 «획»이다 (흰 글자는 획이 굵다)
+COVER_Q_LINE_MIN = 30          # 이만큼 이어져야 «한 줄»이다 (17.6cqw ≈ 190px 글자)
+COVER_Q_GAP = 12               # 행 사이가 이보다 벌어지면 다른 줄이다
+
+
+def cover_quote_bands(a):
+    """커버 아래 절반에서 **흰 획**의 줄 구간 목록 [(윗변, 아랫변), …]."""
+    # 🔴 **투명 오버레이(`f-covov`)와 불투명 커버(`f-cover`)는 잉크를 다르게 찾는다** —
+    #    `cover_ink` 가 이미 배운 것이다. 처음에 «밝기»만 쓰자 오버레이에서 투명 화소의
+    #    RGB 가 흰색으로 읽혀 **줄이 1개**로 나왔다(실측 잰 자리 [(960,1038)] — 창 윗변
+    #    그 자체다). 오버레이는 알파가 유일하게 옳은 자다.
+    half = REEL_H // 2
+    if a.shape[2] == 4 and int(a[:, :, 3].min()) < 250:
+        white = a[:, :, 3] >= ALPHA_ON            # 그림자(α≤140)는 저절로 빠진다
+    else:
+        rgb = a[:, :, :3].astype(int)
+        lo, hi = rgb.min(axis=2), rgb.max(axis=2)
+        white = (hi >= 205) & ((hi - lo) <= 26)   # 밝고 «색이 없는» 것 = 흰 글자
+    white = white.copy()
+    white[:half] = False                          # 위 절반(간판·얼굴)은 안 본다
+    rows = np.where(white.sum(axis=1) >= COVER_Q_MIN_ROW)[0]
+    bands, start, prev = [], None, None
+    for r in rows:
+        r = int(r)
+        if start is None:
+            start = prev = r
+            continue
+        if r - prev > COVER_Q_GAP:
+            if prev - start + 1 >= COVER_Q_LINE_MIN:
+                bands.append((start, prev))
+            start = r
+        prev = r
+    if start is not None and prev - start + 1 >= COVER_Q_LINE_MIN:
+        bands.append((start, prev))
+    return bands, white
+
+
+def cover_quote_faults(a, name, meta):
+    """R11-21 — 인용 제목이 **두 줄**이고 그리드 안에 앉았는가."""
+    q = str((meta or {}).get("coverQuote") or "")
+    want = len([x for x in q.split("//") if x.strip()])
+    bands, white = cover_quote_bands(a)
+    out = []
+    if want != 2:
+        out.append(f"인용이 두 줄이 아니다: 대본 `meta.coverQuote` 가 «{q}» — `//` 로 "
+                   f"정확히 두 줄로 가르세요. 자동 줄바꿈에 맡기면 폭에 따라 "
+                   f"「늦는 건/가?」처럼 **말이 끊긴다** (사용자 확정 2026-09-11)")
+    if len(bands) != 2:
+        out.append(f"커버 인용 줄이 {len(bands)}개다: {name} — 두 줄이어야 한다"
+                   + (f" (잰 자리 {bands})" if bands else
+                      " (아래 절반에 흰 획이 없다 — 제목이 안 그려졌나)"))
+        return out
+    y0, y1 = bands[0][0], bands[-1][1]
+    if y0 < COVER_Q_SAFE_Y[0] or y1 > COVER_Q_SAFE_Y[1]:
+        out.append(f"커버 인용이 그리드 밖: {name} 글자가 y{y0}~{y1} — 프로필 그리드는 "
+                   f"위아래 240px 를 잘라내므로 y{COVER_Q_SAFE_Y[0]}~{COVER_Q_SAFE_Y[1]} "
+                   f"안에 있어야 한다 (`.frame.covfree.covq .ttl{{bottom}}`)")
+    cols = np.where(white[y0:y1 + 1].sum(axis=0) >= 1)[0]
+    if len(cols):
+        x0, x1 = int(cols.min()), int(cols.max())
+        if x0 < COVER_EDGE or x1 > REEL_W - 1 - COVER_EDGE:
+            out.append(f"커버 인용이 가로로 넘쳤다: {name} 글자가 x{x0}~{x1} — "
+                       f"`fitTitle` 이 줄였는데도 안 들어갔다면 인용이 너무 길다")
+    return out
 
 
 # ── R8. 브리프 지면의 부차 정보는 30px 아래로 안 내려간다 ── (2026-09-05 · ADR-0298)
@@ -906,8 +1012,40 @@ def check_scene_layout(folder, band_only=False):
         #    수용 파일: scenes/cutN.r11-13.accept (R11-9 와 같은 철학 — 빈 파일 무효).
         _top = int(rows[0])
         # 🔴 편이 `meta.ttlBand` 로 띠를 키웠으면 아랫변도 같이 내려간다 (2026-08-27)
-        _band = ttl_band_bottom((_d9 or {}).get("meta") or {})
-        if _top < _band:
+        _meta13 = (_d9 or {}).get("meta") or {}
+        _band = ttl_band_bottom(_meta13)
+        # 🔴 **코너 버그 편은 «선»이 아니라 «사각형»으로 잰다** (2026-09-11 · ADR-0362).
+        #    이 규칙은 **폭 전체를 덮는 불투명 띠**를 전제하고 쓰였다 — 「정수리가 띠
+        #    아랫변 위면 머리가 깎인다」. 표지는 띠가 아니라 **좌상단 사각형**이라
+        #    (x59~618 · y280~460) 화면 오른쪽에 선 머리는 아랫변 위에 있어도 **한 픽셀도
+        #    안 깎인다.** 2026-09-08 에 이미 한 번 데었다(K96 — 멀쩡한 컷을 반려했고,
+        #    같은 오측정을 `band-shift` 는 «경고»가 아니라 **실행**으로 받아 화면을 205px
+        #    내렸다). 그때는 `band-shift` 만 고쳤고 **여기는 안 고쳤다.**
+        #    🔴 간판을 커버 크기로 통일하면서 아랫변이 y320 → y468 로 내려가자 그 빚이
+        #    바로 왔다: 그말이안나와 컷1·컷7 이 반려됐는데, 여덟 컷을 전부 클립 위에
+        #    합성해 보니 **간판이 어느 머리도 안 건드린다**(대조 시트 실측).
+        #    👉 판정을 사각형 겹침으로 바꾼다. 띠 갈래는 옛 «선» 그대로다.
+        if has_bug(_meta13):
+            _hit = int(hair[:BUG_BOTTOM, BUG_LEFT:BUG_RIGHT].sum())
+            if _hit >= BUG_HIT_MIN:
+                _acc13 = os.path.join(sdir, name.replace(".png", ".r11-13.accept"))
+                try:
+                    _acc13_why = open(_acc13, encoding="utf-8").read().strip()
+                except OSError:
+                    _acc13_why = ""
+                if len(_acc13_why) >= 10:
+                    print(f"   🔺 R11-13 {name}: 표지 사각형 안 머리 {_hit}화소이지만 "
+                          f"**수용 파일**이 있다 — {_acc13_why[:80]}")
+                else:
+                    fails.append(
+                        f"R11-13 {name}: 좌상단 표지 사각형(x{BUG_LEFT}~{BUG_RIGHT} · "
+                        f"y0~{BUG_BOTTOM}) 안에 머리가 {_hit}화소 들어온다 — **간판이 머리를 "
+                        f"덮는다.** 인물을 오른쪽으로 옮기거나 정수리를 "
+                        f"{BUG_HEAD_PCT_HINT} 아래로 내려 다시 뽑아라 "
+                        f"(scene-prompt.py BUG_HEAD_TOP_PCT · ADR-0362). 합성한 화면에서 "
+                        f"머리가 온전함을 확인했다면 "
+                        f"scenes/{name.replace('.png', '.r11-13.accept')} 에 근거를 적어라")
+        elif _top < _band:
             _acc13 = os.path.join(sdir, name.replace(".png", ".r11-13.accept"))
             try:
                 _acc13_why = open(_acc13, encoding="utf-8").read().strip()
@@ -1260,7 +1398,14 @@ def check_reel(folder):
                 # 🔴 **여기가 그리드에 나가는 프레임이다** (2026-08-26). `thumbnailOffset: 0`
                 #    이라 썸네일 = 영상 첫 프레임 = 이 오버레이 합성분이다. 그런데 위 셋만
                 #    보고 `continue` 하고 있어서 «제목이 프레임 밖으로 넘쳤나»를 아무도 안 봤다.
-                fails += [f"R11-14 {m}" for m in cover_faults(a, p)]
+                # 🔴 **인용 커버에서는 이 판을 안 본다** (2026-09-11 · ADR-0362).
+                #    `f-covov` 는 **폐기된 판**이다 — `check-deleted.py RETIRED_OVERLAYS`
+                #    가 「마스터 어디에도 있으면 안 된다」로 막고 있고(ADR-0097), 굽는
+                #    이유는 옛 편을 다시 열 때뿐이다. 안 나가는 판에 새 규격을 강제하면
+                #    **죽은 갈래를 같이 재설계해야** 한다 — 값이 0인 일이다.
+                #    나가는 판은 `f-cover`(prepend-cover 가 머리 0.4초로 붙인다) 하나다.
+                if not _meta.get("coverQuote"):
+                    fails += [f"R11-14 {m}" for m in cover_faults(a, p)]
             continue
 
         # 🔴 **입 모션 프레임**은 자막도 카드도 아니다 (2026-08-22 · ADR-0043).
@@ -1305,6 +1450,12 @@ def check_reel(folder):
                 # 🔴 가로가 2026-08-26 에 붙었다 — 그전엔 `bright.any(1)` 로 행만 재서
                 #    제목이 옆으로 넘쳐 잘려도 통과했다. 판정은 `cover_faults()` 가 하고
                 #    커버 오버레이(R11-14)와 **같은 함수**를 쓴다.
+                # 🔴 **인용 커버는 다른 자로 잰다** (2026-09-11 · ADR-0362). R11-8·R11-16 은
+                #    둘 다 «금색 앞줄이 첫 줄»을 전제하는데, 인용 커버에서 금색은 따옴표와
+                #    간판 레일뿐이라 그 자를 대면 **간판을 제목으로 재고** 반려한다.
+                if _meta.get("coverQuote"):
+                    fails += [f"R11-21 {m}" for m in cover_quote_faults(a, p, _meta)]
+                    continue
                 fails += [f"R11-8 {m}" for m in cover_faults(a, p)]
                 # R11-16. 제목 첫 줄이 **줄 수와 무관하게** 같은 선에서 시작하는가
                 #   (2026-09-01 · ADR-0163 · 사용자 「2줄이던 3줄이던 항상 동일한 위치」).

@@ -216,9 +216,11 @@ fi
 CSSPINS='
 자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
 제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
-코너 버그 자리|.bug|top|19cqw|check-render.py BUG_BOTTOM(300) · scene-prompt.py BUG_HEAD_TOP_PCT(19) — ADR-0314 §A-2
-코너 버그 프로그램|.bug .prog|font-size|5.1cqw|BUG_BOTTOM 산식의 «프로그램 55px» 몫
-코너 버그 채널|.bug .chan|font-size|2.9cqw|BUG_BOTTOM 산식의 «채널 34px» 몫
+코너 버그 자리|.bug|top|14.6%|check-render.py BUG_BOTTOM(468) · scene-prompt.py BUG_HEAD_TOP_PCT(27.5) — ADR-0314 §A-2 · ADR-0362
+코너 버그 간격|.bug|gap|2.4cqw|BUG_BOTTOM 산식의 «간격» 몫
+코너 버그 프로그램|.bug .prog|font-size|10.4cqw|BUG_BOTTOM 산식의 «속마음극장» 몫 (커버·본문 동일)
+코너 버그 채널|.bug .chan|font-size|3.9cqw|BUG_BOTTOM 산식의 «LITTLE TALE» 몫 (커버·본문 동일)
+커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|var(--q-size,17.6cqw)|🔴 실제 크기는 CSS 가 아니라 reel-frame.html 의 _qsz 가 글자 수로 계산한다(한글 .783em · 따옴표 .50em · 상자 87.5cqw). 여기 17.6 은 «상한 겸 폴백»이다. 판정은 check-render.py R11-21 이 픽셀로 한다 — ADR-0362
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
 연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
@@ -265,31 +267,6 @@ done <<< "$CSSPINS"
 echo "▶ 파생 계약 — 제목 띠 481px (CSS 기본 → TTL_BAND_BOTTOM → 정수리 창)"
 while IFS='|' read -r st msg; do
 
-echo "▶ 파생 계약 — 코너 버그 300px (CSS → BUG_BOTTOM → 정수리 창) · ADR-0314 §A-2"
-# 🔴 띠 계약과 **같은 규율**이다 — 값이 다섯 파일에 물려 있어서 하나만 고치면 드리프트한다.
-#    산식: top(19cqw × 10.8 = 205) + 프로그램(5.1cqw × 10.8 × 1.08 ≈ 59) + 간격(6) + 채널(2.9cqw × 10.8 × 1.1 ≈ 34) ≈ 304 → 300 으로 못 박는다
-_bug_bottom=$(python3 -c "
-import re,sys
-css=open('brand/reel-frame.css',encoding='utf-8').read()
-m=re.search(r'\\.bug\\{[^}]*top:([\\d.]+)cqw', css)
-print(int(round(float(m.group(1))*10.8+95)) if m else -1)")
-_bug_const=$(python3 -c "
-import re
-print(re.search(r'^BUG_BOTTOM = (\\d+)', open('scripts/check-render.py',encoding='utf-8').read(), re.M).group(1))")
-if [ "$_bug_bottom" -ge $((_bug_const-8)) ] && [ "$_bug_bottom" -le $((_bug_const+8)) ]; then
-  echo "  ✓ 버그 아랫변 — CSS top × 10.8 + 95 = ${_bug_bottom}px ↔ BUG_BOTTOM=${_bug_const} (±8)"
-else
-  echo "  ✗ 버그 아랫변 — CSS 는 ${_bug_bottom}px 인데 BUG_BOTTOM=${_bug_const}"; FAIL=1
-fi
-_bhead=$(python3 -c "
-import re
-print(re.search(r'^BUG_HEAD_TOP_PCT = \"([\\d.]+)\"', open('scripts/scene-prompt.py',encoding='utf-8').read(), re.M).group(1))")
-_bhead_px=$(python3 -c "print(int(round(float('$_bhead')/100*1920)))")
-if [ "$_bhead_px" -ge "$_bug_const" ]; then
-  echo "  ✓ 정수리 창 — BUG_HEAD_TOP_PCT=${_bhead}% = y${_bhead_px} ≥ 버그 아랫변 y${_bug_const}"
-else
-  echo "  ✗ 정수리 창 — y${_bhead_px} 가 버그 아랫변 y${_bug_const} 위다 — 표지가 머리를 덮는다"; FAIL=1
-fi
   [ -n "${st:-}" ] || continue
   if [ "$st" = "OK" ]; then ok "$msg"; else bad "$msg"; fi
 done <<< "$(python3 - <<'PYB'
@@ -317,5 +294,51 @@ out(crown >= band,
        "" if crown >= band else " · 창이 띠 **안**이다. 그대로 그리면 R11-13 이 반려한다"))
 PYB
 )"
+
+# 🔴 **코너 버그 파생 계약** (ADR-0314 §A-2 · 2026-09-11 ADR-0362 으로 재측정).
+#    🔴 이 절은 2026-09-11 까지 **띠 루프 안에** 들어가 있었다 — 입력 줄마다 다시 돌아서
+#    같은 판정을 두 번 찍었다. 그보다 나쁜 건 블록 높이를 **상수 95 로 박아 둔 것**이다:
+#    2026-09-05 에 사용자가 글자를 키우자(5.1→6.4cqw) 실제 블록은 121px 이 됐고
+#    `BUG_BOTTOM` 은 345 로 따라갔는데, 이 산식만 95 에 멈춰 **«CSS 는 300 인데 상수는
+#    345»로 엿새 동안 빨간불**이었다. 계약을 지키라는 시험이 계약을 못 읽고 있었다.
+#    👉 이제 높이도 **CSS 에서 읽어 계산한다**: 이름(line-height 1) + 간격 + 채널(1).
+echo "▶ 파생 계약 — 코너 버그 (CSS → BUG_BOTTOM → 정수리 창) · ADR-0314 §A-2 · ADR-0362"
+_bug_bottom=$(python3 -c "
+import re
+css=open('brand/reel-frame.css',encoding='utf-8').read()
+css=re.sub(r'/\*.*?\*/','',css,flags=re.S)
+blk=re.search(r'(?:^|\})\s*\.bug\s*\{([^}]*)\}',css,re.M).group(1)
+def d(b,k):
+    m=re.search(k+r'\s*:\s*([\d.]+)cqw',b); return float(m.group(1)) if m else None
+def fs(sel):
+    b=re.search(r'(?:^|\})\s*'+re.escape(sel)+r'\s*\{([^}]*)\}',css,re.M).group(1)
+    return d(b,'font-size')
+# 🔴 top 은 **cqw 도 % 도** 받는다 — % 는 세로(1920) 기준이다 (2026-09-11 · ADR-0362).
+# 🔴 이 주석에 역따옴표를 쓰지 마라 — 이 블록은 python3 -c \"...\" 안이라 셸이
+#    **명령으로 실행한다.** 2026-09-12 실측: «top» 이 그대로 실행돼 머지 게이트가
+#    **40분 동안 멈춰 있었다**(top 은 인자 없이 부르면 안 끝난다). 같은 실수를
+#    같은 날 render-reel-frames.sh 에서도 했다 — 그쪽은 «command not found» 라
+#    지나갔고 여기는 **멈췄다.** 조용히 틀리는 것보다 멈추는 게 낫지만, 둘 다 사고다.
+m=re.search(r'top\s*:\s*([\d.]+)(cqw|%)',blk)
+top_px=float(m.group(1))*(10.8 if m.group(2)=='cqw' else 19.2)
+gap=d(blk,'gap')
+print(int(round(top_px+(fs('.bug .prog')+gap+fs('.bug .chan'))*10.8)))")
+_bug_const=$(python3 -c "
+import re
+print(re.search(r'^BUG_BOTTOM = (\d+)', open('scripts/check-render.py',encoding='utf-8').read(), re.M).group(1))")
+if [ "$_bug_bottom" -ge $((_bug_const-8)) ] && [ "$_bug_bottom" -le $((_bug_const+8)) ]; then
+  ok "버그 아랫변 — CSS(top + (이름+간격+채널)×10.8) = ${_bug_bottom}px ↔ BUG_BOTTOM=${_bug_const} (±8)"
+else
+  bad "버그 아랫변 — CSS 는 ${_bug_bottom}px 인데 BUG_BOTTOM=${_bug_const} — 짝을 다시 재라"
+fi
+_bhead=$(python3 -c "
+import re
+print(re.search(r'^BUG_HEAD_TOP_PCT = \"([\d.]+)\"', open('scripts/scene-prompt.py',encoding='utf-8').read(), re.M).group(1))")
+_bhead_px=$(python3 -c "print(int(round(float('$_bhead')/100*1920)))")
+if [ "$_bhead_px" -ge "$_bug_const" ]; then
+  ok "정수리 창 — BUG_HEAD_TOP_PCT=${_bhead}% = y${_bhead_px} ≥ 버그 아랫변 y${_bug_const}"
+else
+  bad "정수리 창 — y${_bhead_px} 가 버그 아랫변 y${_bug_const} 위다 — 표지가 머리를 덮는다"
+fi
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

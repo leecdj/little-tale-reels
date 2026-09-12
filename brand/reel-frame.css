@@ -204,9 +204,34 @@
    EXTERNAL-FACTS 에 적는다(ADR-0314 §A-2). */
 /* 🔴 **오른쪽으로 1cm** (2026-09-05 사용자). 폰에서 릴스 폭이 ≈7cm 이므로 1cm ≈ 14.3%.
    4 → 18.3cqw (43px → 198px). 세로(top:19cqw)는 안 건드린다. */
-.bug{position:absolute;left:18.3cqw;top:19cqw;z-index:3;
-  display:flex;flex-direction:column;gap:.6cqw;pointer-events:none;
-  text-shadow:0 .2cqw .9cqw rgb(0 0 0 / .5)}
+/* 🔴 **간판이 됐다 — 금색 세로 레일 + 극장 명조** (2026-09-11 사용자 확정 · ADR-0362).
+   사용자가 셋을 한 번에 짚었다: 「저 폰트 저게 맞는지 모르겠고」·「그리드에서는 저 위치에
+   있으면 안 보일 거 같은데」·「브랜드 아이덴티티처럼 보이게 더 이쁘게, 속마음극장 더 강조」.
+     ⓐ 얼굴 — Jua(둥근 고딕)는 «예능 자막»이지 «극장 간판»이 아니다. 이름이 «극장»인데
+        얼굴이 그걸 배신했다. 명조(Gowun Batang 700)로 간다 — 획 대비가 있는 얼굴이라
+        작게 써도 «간판»으로 읽힌다.
+     ⓑ 세로 레일 — 금색 막대 하나가 두 줄을 한 덩어리로 묶는다. 글자를 더 안 키우고도
+        «표지»로 읽히게 하는 제일 싼 장치다(잉크를 거의 안 먹는다).
+     ⓒ 자리 — `top` 을 **cqw 에서 % 로** 바꿨다. 인스타 프로필 그리드가 9:16 의 위아래를
+        각각 **240px(12.5%)** 잘라내므로(2026-08-25 실측), 커버의 간판은 y240 **아래**여야
+        그리드에서 산다. 14.6% = y280 — 자른 선 아래 40px 다.
+   🔴 **두 벌이 아니라 한 벌을 두 크기로 쓴다** — TV 그대로다: 커버는 «타이틀 카드»(크게),
+   본문은 «코너 버그»(작게). 얼굴·색·레일·간격 비율이 같아서 한 간판으로 읽힌다.
+   본문 크기를 커버 크기(10.4cqw)로 올리지 않는 이유는 값이 명확하다 — 블록 아랫변이
+   y460 까지 내려가고, 그만큼 `BUG_HEAD_TOP_PCT` 가 19 → 27% 로 올라 **모든 장면의
+   정수리를 화면 27% 아래로 밀어야 한다.** 간판 하나 키우자고 그림을 내주는 셈이다. */
+/* 🔴 **커버와 본문이 한 치도 안 다르다** (2026-09-11 사용자 「동일하게 위치에서 실제
+   영상도 동일하게 보여야 하고」). 처음엔 «커버는 타이틀 카드, 본문은 코너 버그»로 두
+   크기를 뒀는데, 사용자 판정은 **간판은 하나**다 — 썸네일에서 본 그 자리 그 크기가
+   영상에서도 그대로 서야 계정 표지로 읽힌다. 자리는 `%`(세로 기준)다: 14.6% = y280 으로
+   인스타 프로필 그리드의 위 크롭 240px 아래다.
+   🔴 **대가는 정수리 창이다.** 블록 아랫변이 y460 이 되어 `BUG_HEAD_TOP_PCT` 가
+   19.8 → 27.5% 로 내려간다 — 앞으로 장면은 정수리를 화면 27.5% 아래에 둬야 한다.
+   재고 편은 `.r11-13.accept` 로 통과한다(간판이 실제로 머리를 깎는지는 눈으로 본다). */
+.bug{position:absolute;left:5.5cqw;top:14.6%;z-index:3;
+  display:flex;flex-direction:column;gap:2.4cqw;pointer-events:none;
+  border-left:.62cqw solid var(--reel-ttl-lead);padding-left:2.2cqw;
+  text-shadow:0 .3cqw 1.2cqw rgb(0 0 0 / .8), 0 0 .5cqw rgb(0 0 0 / .6)}
 /* 🔴 **표지도 제목 팔레트를 쓴다 — 흰·주황·노랑** (2026-09-05 사용자 지시 ·
    「색깔은 제목색 우리 원래대로 하얀 주황 노랑 섞어서 하자」).
    첫 판은 흰색 두 톤뿐이었다. 띠를 걷으면서 팔레트가 같이 걷혔는데, 팔레트는 띠가 아니라
@@ -224,14 +249,27 @@
    합성되고 있었다(획이 안 굵어지고 번지기만 한다).
    👉 제목 얼굴(`--font-display` = Jua)로 바꾼다. 제목 띠의 `.main` 이 쓰던 그 얼굴이라
    «원래 제목 규격»과도 같은 자리다. 획을 조금 더 먹여 저조도 장면에서도 버티게 한다. */
-.bug .prog{display:block;font-family:var(--font-display);
-  font-size:6.4cqw;line-height:1.08;font-weight:700;
-  -webkit-text-stroke:.1cqw currentColor;
+/* 🔴 **글자 크기는 그대로 두고 «잘 보이게»만 한다** (2026-09-11 사용자 「폰트 크기는
+   유지하되 더 잘 보이게 할 수 있나」). 안 고른 길 둘: ⓐ키우기(사용자가 유지하라고 했다)
+   ⓑ뒤에 어두운 판 깔기(커버가 클로즈업이라 얼굴 옆에 사각형이 뜬다 — ADR-0210 이 제목
+   뒤 «가로 검은 띠» 때문에 겹을 .52 → .34 로 내린 그 병이다).
+   👉 **글자 자신을 세운다** — 커버 제목이 쓰는 그 수법이다(ADR-0261):
+   `paint-order:stroke fill` 로 테두리를 글자 **뒤에** 깔면 획 모양은 그대로고 윤곽만
+   굵어진다. 위에 그리면 명조의 가는 획이 먹혀 고딕처럼 보인다 — 그래서 순서가 핵심이다.
+   실측 대비(소리친밤 커버 · 밝은 크림 배경, 획↔획 옆 8px):
+     · 테두리 없음      2.31   ← 사용자가 「잘 안 보인다」고 한 상태
+     · +0.55cqw         4.12
+     · **+0.8cqw**      5.06   ← 채택 (본문 클립의 밝은 컷에서도 버틴다)
+   블록 아랫변 = top 280 + (10.4 + 2.4 + 3.9)cqw × 10.8 = **460px** → `BUG_BOTTOM` 468. */
+.bug .prog{display:block;font-family:var(--font-wordmark);
+  font-size:10.4cqw;line-height:1;font-weight:700;
+  paint-order:stroke fill;-webkit-text-stroke:.8cqw rgba(23,19,31,.78);
   color:#fff;letter-spacing:-.012em;white-space:nowrap}
 .bug .prog em{color:var(--reel-accent);font-style:normal;
   font-weight:inherit;font-size:inherit}
-.bug .chan{display:block;font-size:3.7cqw;line-height:1.1;font-weight:600;
-  color:var(--reel-ttl-lead);letter-spacing:.06em;white-space:nowrap}
+.bug .chan{display:block;font-size:3.9cqw;line-height:1;font-weight:600;
+  paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
+  color:var(--reel-ttl-lead);letter-spacing:.10em;white-space:nowrap}
 
 .ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
@@ -727,6 +765,10 @@
    배지는 «저 사람 누구지»를 알려주는 보조 장치라 위치 자유도가 높다.
    43% 는 선생님 그림 위끝(실측 41.5%)보다 위이고, 판(.rcard right:27%)의 오른쪽 밖이라
    어느 것과도 안 겹친다. */
+/* 🔴 **안 쓰는 규칙이다** — 2026-09-11 에 «연구 선생님» 배지를 걷었다(ADR-0362 ·
+   사용자 「배지는 없애자」). `reel-frame.js` 가 `.tlab` 을 더는 안 내보낸다.
+   지우지 않는 이유: 되살릴 때 자리를 다시 재야 하고, 그 자리는 흉상 갈래까지
+   두 벌이다. 되살리려면 js 의 두 함수에서 라벨 줄만 되돌리면 된다. */
 .frame.rc .tlab{position:absolute;right:2.5%;bottom:43%;z-index:4;
   font-family:var(--font-kr);font-size:2.4cqw;letter-spacing:.02em;color:rgba(255,255,255,.92);
   background:rgba(22,16,12,.62);border-radius:99px;padding:.8cqw 2.2cqw;white-space:nowrap}
@@ -928,6 +970,31 @@
    합성이 이 조각을 CTA 위에 주기적으로 얹어 버튼이 «뛰게» 만든다. 카드 자체는
    ffmpeg 가 완만히 줌해서 정지 화면이 아니게 된다.
    🔴 버튼 «자리»를 코드로 계산하지 않는다 — 같은 CSS 로 그리니 어긋날 수가 없다. */
+/* ── 🔴 속마음극장 CTA — «시리즈 홍보» 갈래 (2026-09-11 · ADR-0362) ─────────────
+   사용자: 「이 CTA 를 더 강력하게 하자 · 속마음극장 홍보처럼 색상이든 뭐든」.
+   옛 CTA 는 브랜드 코랄 하나로 서 있었다 — 커버·간판이 **극장 팔레트**(커튼 빨강 +
+   금색 + 흰색)로 간 뒤에도 여기만 옛 색이라, 영상 안에서 마지막 장면만 다른 계정처럼
+   보였다. 같은 팔레트로 맞추면 커버 → 본문 → CTA 가 한 덩어리로 읽힌다.
+     · 사진 4/3 → **4/5** — 착지 카드가 쓰던 그 크기다(사용자 지시). 착지 카드를 뺀
+       자리를 사진이 받는다. 잉크 총량은 그대로고 «보는 것»이 커진다.
+     · 약속 한 줄 6.6 → **7.6cqw** — 윗줄(title)을 뺀 만큼 이 줄이 지분을 가져간다.
+     · `==속마음극장==` 은 코랄 + 명조(간판과 **같은 얼굴**)로 세운다 — 이름이 두 자리
+       (좌상단 간판 · CTA)에서 같은 꼴로 보여야 이름이 된다.
+     · 버튼은 커튼 빨강, 글자는 금색 — 코랄 버튼보다 화면에서 무겁고, 위 커튼과 같은 색이다. */
+.frame.c.series .art{aspect-ratio:4/5}
+/* 🔴 **한 줄이다 — 그래서 두 크기를 쓴다** (2026-09-11 사용자 「2줄 말고 한 줄로만
+   해서 속마음극장을 강조하고 색을」). 한 크기로 두면 17자가 상자(84cqw = 907px)를 넘어
+   **두 줄로 접힌다** — 첫 렌더가 실제로 그랬다. 글을 줄이면 사용자가 고른 문구가
+   깨지므로, **이름을 키우고 수식을 낮춘다**: 수식 3.9 × 11.1em + 이름 8.0 × 5em
+   ≈ 83cqw 로 한 줄에 들어간다. 그러면서 이름이 옛 promise(6.6cqw)보다 커진다.
+   `nowrap` 이 없으면 넘침이 줄바꿈으로 새서 아래 자동 축소가 안 걸린다. */
+.frame.c.series .promise{margin-top:5.2cqw;font-size:3.9cqw;line-height:1.3;
+  width:max-content;max-width:none;white-space:nowrap;color:var(--reel-ink-dim)}
+.frame.c.series .promise em{font-family:var(--font-wordmark);font-weight:700;
+  font-size:2.05em;color:var(--reel-accent);letter-spacing:-.012em}
+.frame.c.series .fl{background:#9B1C1C;color:#F5C542;
+  box-shadow:0 .5cqw 2.4cqw rgba(155,28,28,.42)}
+.frame.c.series .soft em{color:var(--reel-ttl-lead)}
 .frame.c.ctapulse{background:none}
 .frame.c.ctapulse > *{visibility:hidden}
 .frame.c.ctapulse .fl{visibility:visible;transform:scale(1.06)}
@@ -1083,3 +1150,54 @@
 .frame.covfree .ttl .lead,
 .frame.covfree .ttl .main{paint-order:stroke fill;
   -webkit-text-stroke:var(--cover-ttl-stroke,1.2cqw) var(--cover-ttl-stroke-ink,rgba(23,19,31,.62))}
+
+/* ── 🔴 커버 제목 = **아이가 한 말** (`meta.coverQuote` · 2026-09-11 · ADR-0362) ────────
+   사용자 확정: 「썸네일 제목은 quote 처음 말하는 걸로 둘 거야」·「전체 제목도 진짜 아이가
+   말하는 것 같은 quote 형태로」·「«그날의 속마음» 필요 없고」.
+   왜 바뀌었나 — 옛 커버는 「앞줄(설명) + 본줄(제목)」 2행 구조였다. 앞줄이 「그날의
+   속마음」처럼 **우리가 붙인 라벨**이라, 정작 후킹을 지는 건 본줄 하나였고 앞줄은
+   잉크만 먹었다. 인용 한 덩어리로 바꾸면 그 잉크가 전부 «아이 말»로 간다.
+   🔴 **얼굴은 손글씨다**(`--font-quote` = Gaegu). 고딕(Jua)으로 쓰면 같은 문장이
+   «우리가 쓴 카피»로 읽힌다 — 따옴표를 붙여도 그렇다. 얼굴이 화자를 정한다.
+   🔴 **무조건 두 줄이다** (사용자 「quote 무조건 2줄이어야 해」). 자동 줄바꿈에 맡기면
+   폭에 따라 「늦는 건/가?」처럼 말이 끊긴다 — 끊는 자리는 **대본이 `//` 로** 정하고
+   여기서는 각 줄을 블록으로 세울 뿐이다. 기계(check-render R11-19)가 두 줄을 강제한다.
+   🔴 **위가 아니라 아래에 앉는다.** 위쪽은 간판 자리고, 커버 그림은 클로즈업(사용자
+   택1 «(다) 인물 클로즈업 + 단색 배경»)이라 얼굴이 위 2/3 을 쓴다. bottom 15.5% =
+   잉크 아랫변 y1622 근처 — 그리드 하단 크롭(y1680)과 자막 자리를 둘 다 피한다. */
+.frame.covfree.covq .ttl{top:auto;bottom:15.5%;left:5.5cqw;right:5.5cqw;padding:0;
+  text-align:left;text-shadow:0 .35cqw 1.4cqw rgb(0 0 0 / .72)}
+.frame.covfree.covq .ttl::before{display:none}   /* 겹 대신 스크림이 진다 — 아래 covq 스크림 */
+/* 🔴 `width:max-content` — **재려고** 준다 (2026-09-11). `fitTitle` 이 넘침을
+   `scrollWidth > clientWidth` 로 보는데, 블록이 상자 폭을 그대로 가지면 둘이 같아져
+   **넘쳐도 0 으로 읽힌다.** 실측: 동생만좋아하잖아 「엄마는 동생만」이 안 줄고
+   x1079 까지 넘쳐 나갔고 R11-21 이 잡았다. 내용 폭으로 서면 자기 rect 가 진실이 되고,
+   fitTitle 은 **부모 상자**와 견준다. */
+.frame.covfree.covq .ttl .ql{display:block;width:max-content;white-space:nowrap;font-family:var(--font-quote);font-weight:700;
+  font-size:var(--q-size,17.6cqw);line-height:1.02;color:#fff;letter-spacing:-.025em;
+  -webkit-text-stroke:0;paint-order:normal}
+/* 따옴표 — 금색 · 1.34배 (사용자 「따옴표 크기도 키우자」). `line-height:0` 이라 큰
+   따옴표가 줄상자를 안 밀고, 여는 쪽은 음수 여백으로 글자 왼끝과 광학 정렬한다. */
+/* 🔴 **따옴표는 본문 폰트로 갈아 끼운다** — 이 레포가 ADR-0129 에서 이미 배운 처방이다
+   (`.ttl .qg`: 「Jua 는 따옴표가 폭 17~48px 얇은 막대라 … 그 글자만 본문 폰트로」).
+   Gaegu 는 손글씨라 «“ ”» 를 안 들고 있어서 브라우저가 **조용히 폴백**으로 그렸고,
+   그 폴백 글자는 **잉크가 자기 자리(advance)보다 넓다.** 그래서 브라우저가 재는 폭
+   (advance 합)과 화면에 찍히는 잉크가 100px 가까이 갈렸고, `fitTitle` 은 「들어간다」고
+   판정했는데 R11-21 은 「넘쳤다」고 반려했다 — **두 기계가 서로 다른 것을 재고 있었다.**
+   폰트를 못 박으면 둘이 같은 것을 본다. */
+.frame.covfree.covq .qo,
+.frame.covfree.covq .qc{font-family:var(--font-kr);font-weight:700;
+  color:var(--reel-ttl-lead);font-size:1.34em;line-height:0;
+  vertical-align:-.06em}
+/* 🔴 **여는 따옴표의 음수 여백을 걷었다** (2026-09-12). 광학 정렬용 −.34em 이었는데,
+   `width:max-content` 와 만나면 **상자 폭에서 그만큼 빠진다** — 그래서 `fitTitle` 이
+   「964px 이니 들어간다」로 읽고 k=0.97 에서 멈췄고, 실제로는 x1079 까지 넘쳐 잘렸다
+   (R11-21 이 세 번 잡았다). 재는 자를 고치려다 재는 대상을 왜곡한 자리다.
+   광학 정렬은 잃지만, **잘린 글자보다 낫다.** */
+.frame.covfree.covq .qo{margin-right:.02em}
+.frame.covfree.covq .qc{margin-left:.03em}
+/* 🔴 스크림도 «극장»이 된다 — 전면 균일에서 **위아래 두 끝**으로 (2026-09-11).
+   간판(위)과 인용(아래)이 앉는 자리만 눌러서, 가운데 얼굴은 밝게 남긴다. 균일 스크림은
+   글자가 앉지 않는 얼굴까지 같이 어둡게 만들어 «사진을 죽이고도 대비를 못 사는» 거래였다. */
+.frame.covfree.covq::after{background:linear-gradient(180deg,
+  rgba(23,19,31,.46) 0%,rgba(23,19,31,.06) 34%,rgba(23,19,31,0) 48%,rgba(23,19,31,.64) 80%)}

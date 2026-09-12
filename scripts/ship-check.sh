@@ -324,6 +324,15 @@ step "①-6 컷이 «정지한 구간»에 앉아 있지 않나 (2026-08-27 신�
 #    `gate-clips.sh` 는 클립을 굽기 전에 도니 볼 수가 없고, 그 뒤로는 아무도 안 잰다.
 python3 "$ROOT/scripts/check-clip-motion.py" "$DIR" || FAIL=1
 
+step "①-8 완성본에서 «화면이 되풀이되나» (2026-09-08 신설 · K97)"
+# 🔴 사용자가 「같은 영상이 반복 재생되잖아」를 **두 번** 짚어서 생긴 자리다. 파 보니 «반복»
+#    뒤에 원인이 셋이었고(줄 경계 되감기 · 흉상 배경 고정 · 클립 안 되돌아옴) **셋 다 모든
+#    게이트를 통과했다** — 재는 자가 없었다. 첫째 원인은 ADR-0129 가 이미 한 번 고친 병이고
+#    그때 지적도 같은 말이었다(두 번째 재발 = 기계가 없다는 뜻이다).
+# 🔴 `check-clip-motion`(①-6)과 **다른 질문**이다: 저기는 «멈췄나», 여기는 «되풀이되나».
+#    되돌아감·두 번 하기는 «움직임»이라 저 게이트를 통과한다.
+python3 "$ROOT/scripts/check-repeat.py" "$DIR" || FAIL=1
+
 step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
 # 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,
 #    그때 **다른 말이 나가는 영상**이 만들어진다. 2026-08-19 에 실제로 났다 —
@@ -699,7 +708,7 @@ step "③-3 한 프레임 «번쩍임» — 오버레이가 겹쳤나 (2026-08-2
 #    재도 충분히 잡히므로(실측 -5.2 ~ -24.5) 한 번만 훑는다 — 애매한 건이 나오면
 #    같은 프레임의 장면 영역을 같이 재서 가른다.
 python3 - "$DIR" <<'FLICKER' || FAIL=1
-import json, subprocess, sys
+import json, os, subprocess, sys
 D = sys.argv[1]
 W, H = 108, 46          # 자막 자리만 축소 회색으로 — 스크림이 제일 진한 곳이다
 CROP = "crop=1080:460:0:1290"
@@ -732,11 +741,44 @@ m = [sum(raw[i*W*H:(i+1)*W*H]) / (W*H) for i in range(n)]
 #    이 검사가 찾는 것은 **컷 «안»에서 그림이 정지인데 한 프레임만 어두운** 자리다.
 #    자막 첫 칸은 늘 0.7초 이상이라 크로스페이드(0.25초) 안에 자막 경계가 안 들어온다.
 _d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
-skip, _t = set(), 0.0
+# 🔴 **머리(커버·커튼)만큼 밀어서 센다** (2026-09-12 · ADR-0362). 이 산식은 t=0 부터
+#    `cuts[].sec` 을 더해 컷 경계를 찾는데, `prepend-cover.sh` 가 앞에 붙인 머리를
+#    안 세고 있었다. 머리가 0.4초이던 시절엔 1~2프레임 어긋나 눈에 안 띄었는데,
+#    커튼이 생기며 머리가 **1.2초**가 되자 경계가 통째로 36프레임 밀렸다 —
+#    실측: 동생만좋아하잖아 14.10초가 «컷 안»으로 읽혀 정상 전환이 반려됐다.
+#    🔴 메타로 다시 계산하지 않는다(`curtainSec + coverSec` 사본이 는다). **잰다** —
+#    머리 = 완성본 길이 − 합성 직후 길이(`.reel.pre-cover.mp4`). 없으면 0 이다.
+_head = 0.0
+_pre = f"{D}/.reel.pre-cover.mp4"
+if os.path.exists(_pre):
+    def _dur(p):
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                            "-of", "csv=p=0", p], capture_output=True, text=True).stdout.strip()
+        try: return float(r)
+        except ValueError: return 0.0
+    _head = max(0.0, _dur(f"{D}/reel.mp4") - _dur(_pre))
+# 🔴 **컷이 아니라 «줄» 경계를 뺀다** (2026-09-12 · ADR-0362). 자막이 아래에서
+#    떠오르게 되면서(`meta.capPop`) **줄이 바뀔 때마다** 첫 몇 프레임은 자막 흰
+#    상자가 아직 옅다 — 앞 줄(자막 있음)보다 어둡다. 실측: 동생만좋아하잖아 11.07초가
+#    컷4 **안**의 둘째 줄 시작이었다. 옛 산식은 컷 경계만 뺐으니 이 자리가 남았다.
+#    창 = 팝인 시간 + 크로스페이드 여유. 팝인이 꺼진 편은 예전 0.30초 그대로다.
+_m = _d.get("meta") or {}
+_pop = 0.0
+if str(_m.get("series") or "").strip() if _m.get("capPop") is None else bool(_m.get("capPop")):
+    _pop = float(_m.get("capPopSec", 0.14))
+_win = max(0.30, _pop + 0.20)
+skip, _t = set(), _head
+skip.update(range(0, int(round(_head * FPS)) + 3))   # 머리(커튼·썸네일)는 통째로 뺀다
 for _c in _d.get("cuts", []):
-    _f = int(round(_t * FPS))
-    skip.update(range(_f - 2, _f + int(round(0.30 * FPS)) + 1))
-    _t += float(_c.get("sec") or 0)
+    _sec = float(_c.get("sec") or 0)
+    _vs = _c.get("voSec")
+    _vs = [float(x) for x in _vs] if isinstance(_vs, list) and _vs else [_sec]
+    _o = 0.0
+    for _ls in _vs:                       # 줄마다 시작 자리를 뺀다
+        _f = int(round((_t + _o) * FPS))
+        skip.update(range(_f - 2, _f + int(round(_win * FPS)) + 1))
+        _o += _ls
+    _t += _sec
 skip.update(range(int(round(_t * FPS)) - 2, n))          # CTA 이음매·끝 페이드
 
 bad = [(i/FPS, min(m[i-1], m[i+1]) - m[i])
@@ -767,7 +809,17 @@ step "③-4b 커버가 «실물 머리»에 붙어 있나 (2026-09-02 신설)"
 #           불러 스텝이 통째로 죽었는데 **ship-check 는 통과**했다 — 거짓 통과.
 #    둘 다 «안전한 척하는 가드»다(CLAUDE.md §8 과 같은 병). 그래서 3차는
 #    **못 재면 못 쟀다고 말하고 실패로 센다** — 조용히 넘어가지 않는다.
+# 🔴 **커튼만큼 뒤에서 뜬다** (2026-09-12 · ADR-0362). 이 검사는 «머리 한가운데»
+#    프레임을 커버와 대조하는데, 그 자리를 `coverSec/2` 로 잡고 있었다. 커튼이 생긴
+#    뒤 그 지점은 **닫힌 빨간 커튼**이라 커버와 안 닮았다 — 실측 차이 21.8·25.5(문턱 18).
+#    커버가 빠진 게 아니라 **재는 자리가 틀렸다.** 커튼 길이를 더해 썸네일 구간을 본다.
 COVSEC="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('coverSec') or 0)" 2>/dev/null || echo 0)"
+COVAT="$(python3 -c "
+import json
+try: m=json.load(open('$SB',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+cur = float(m.get('curtainSec') or 0) if str(m.get('series') or '').strip() else 0.0
+print('%.2f' % (cur + float('$COVSEC') / 2))" 2>/dev/null || echo 0)"
 if [ -f "$DIR/cover.png" ] && [ -f "$DIR/reel.mp4" ] && awk -v c="$COVSEC" 'BEGIN{exit (c>0)?0:1}'; then
   _COVPY="$(python3 -c "
 import glob, os, subprocess, sys
@@ -783,13 +835,13 @@ for q in ['python3'] + sorted(sum((glob.glob(os.path.expanduser(p)) for p in
   if [ -z "$_COVPY" ]; then
     bad "커버 대조를 못 쟀다 — PIL·numpy 가 있는 python 을 못 찾았다. 못 재는 것을 통과로 세지 않는다"
   else
-    _OUT="$("$_COVPY" - "$DIR" "$COVSEC" <<'COVPY'
+    _OUT="$("$_COVPY" - "$DIR" "$COVAT" <<'COVPY'
 import os, subprocess, sys, tempfile
 from PIL import Image
 import numpy as np
-d, sec = sys.argv[1], float(sys.argv[2])
+d, at = sys.argv[1], float(sys.argv[2])   # `at` = 커튼 뒤 썸네일 한가운데 (위 COVAT)
 tmp = tempfile.mkdtemp(); shot = os.path.join(tmp, "head.png")
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % (sec / 2), "-i",
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % at, "-i",
                 os.path.join(d, "reel.mp4"), "-frames:v", "1", shot], check=True)
 def small(p):
     return np.asarray(Image.open(p).convert("RGB").resize((64, 114))).astype(float)

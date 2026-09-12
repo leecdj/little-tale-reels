@@ -19,6 +19,15 @@
  *    `scripts/check-fonts.py` 가 ① 원격 폰트 참조 0건 ② 파일 실재 를 기계로 본다. */
 @font-face{font-family:"Jua";font-style:normal;font-weight:400;font-display:block;
   src:url("./fonts/Jua-400.woff2") format("woff2")}
+/* 🔴 **속마음극장 전용 두 얼굴** (2026-09-11 사용자 확정 · 커버 규격).
+   · Gaegu — 커버 인용문. «아이가 진짜 쓴 글씨»로 읽히는 얼굴이다. 자막엔 안 쓴다
+     (작게 보면 안 읽힌다 — 그래서 본문 자막은 Jua 를 유지한다).
+   · Gowun Batang — 워드마크(속마음극장). 명조의 삐침이 «연극 포스터»를 만들고,
+     아래 손글씨 인용과 대비를 이룬다: 간판은 격식, 대사는 아이 말. */
+@font-face{font-family:"Gaegu";font-style:normal;font-weight:700;font-display:block;
+  src:url("fonts/Gaegu-400.woff2") format("woff2")}
+@font-face{font-family:"Gowun Batang";font-style:normal;font-weight:700;font-display:block;
+  src:url("fonts/GowunBatang-700.woff2") format("woff2")}
 @font-face{font-family:"Gowun Dodum";font-style:normal;font-weight:400;font-display:block;
   src:url("./fonts/GowunDodum-400.woff2") format("woff2")}
 @font-face{font-family:"Quicksand";font-style:normal;font-weight:400;font-display:block;
@@ -73,6 +82,8 @@
   /* ── 타이포 (1080px 캔버스 기준) ── */
   --font-display: "Jua", "Quicksand", ui-sans-serif, system-ui, sans-serif;      /* 헤드라인 */
   --font-kr:      "Gowun Dodum", "Quicksand", ui-sans-serif, system-ui, sans-serif; /* 본문 */
+  --font-quote:   "Gaegu", "Jua", ui-sans-serif, system-ui, sans-serif;            /* 커버 인용 — 아이 손글씨 */
+  --font-wordmark:"Gowun Batang", "Jua", ui-serif, serif;                          /* 워드마크 — 극장 명조 */
   --fs-hook:    92px;   /* 🔴 폐기 예정(2026-08-15) — 1장 훅이 72px(`.slide.hook .hl`, cardnews.html)로 바뀌었다.
                            이 토큰은 풀블리드 시절 값이라 이제 안 쓸 수 있으나, 다른 참조처가 있을 수 있어
                            확인 전엔 값을 바꾸지 않는다(범위 밖). */
