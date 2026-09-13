@@ -272,7 +272,8 @@ def engine_of(vmap, speaker):
                         "model": tc.get("model") or "ssfm-v30",
                         "tempo": float(tempo.get(speaker, tempo.get("_default", 1.0))),
                         "emotion": tc.get("emotion") or "smart",
-                        "mode": tc.get("mode") or "lines"}
+                        "mode": tc.get("mode") or "lines",
+                        "autoTempo": bool(tc.get("autoTempo", False))}
 
 
 def pace(vmap):
@@ -293,6 +294,14 @@ def pace_of(vmap, speaker):
             "tol": float(p.get("tol", 0.18)), "atempo": (float(lo), float(hi))}
 
 
+def voice_label(vmap, speaker):
+    """원장·회귀표가 쓰는 보이스 이름 — Typecast 면 «tc:배우», 아니면 Gemini 보이스."""
+    _eng, _ecfg = engine_of(vmap, speaker)
+    if _eng == "typecast":
+        return f"tc:{_ecfg['name']}"
+    return (vmap.get("voices") or {}).get(speaker)
+
+
 def nominal_speed(vmap, speaker, rate=1.0):
     """계약·계획이 회귀표(`speech-rate.py`)의 키로 쓰는 속도.
 
@@ -300,6 +309,10 @@ def nominal_speed(vmap, speaker, rate=1.0):
        회귀표는 «지시로 빠르게 읽은 테이크»를 1.0 키 하나로 모은다(`speech-rate.key_speed`).
        pace 가 없는 화자·언어만 옛 식(base.speed × speeds)이다."""
     r = float(rate or 1.0)
+    # 🔴 Typecast 화자(ADR-0380)의 키는 **tempo** 다 — 네이티브 속도라 원장에도 그 값이 적힌다
+    _eng, _ecfg = engine_of(vmap, speaker)
+    if _eng == "typecast":
+        return round(float(_ecfg["tempo"]) * r, 4)
     if pace_of(vmap, speaker):
         return round(1.0 * r, 4)
     sp = role_speeds(vmap)

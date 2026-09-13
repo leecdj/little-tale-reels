@@ -210,11 +210,11 @@ def _voice_and_speed(speaker, rate=1.0, meta=None):
        (Zephyr)와 한국어 배수**로 클립 예산을 세우게 된다. 기준 속도의 권위도
        맵(`base.speed`)으로 옮겼다: 안 잰 언어는 `acting-direction` 이 큰 소리로 죽는다."""
     vmap = _ad.load_map_for({"meta": meta or {}})
-    voice = (vmap.get("voices") or {}).get(speaker)
+    voice = _ad.voice_label(vmap, speaker)      # Typecast 면 «tc:배우» (ADR-0380)
     # 🔴 pace 화자(ADR-0376)는 키가 1.0 이다 — 지시가 속도를 만들고 atempo 는 미세 보정뿐.
     #    옛 경로(base.speed × speeds)는 pace 가 없는 화자·언어만 탄다. 두 식은 한 곳
     #    (`acting-direction.nominal_speed`)에 있다 — 여기와 gen-voice 가 갈리면 예측이 어긋난다.
-    if _ad.pace_of(vmap, speaker):
+    if _ad.engine_of(vmap, speaker)[0] == "typecast" or _ad.pace_of(vmap, speaker):
         return voice, _ad.nominal_speed(vmap, speaker, rate)
     _env = os.environ.get("SPEED")
     base_speed = (float(_env) if _env else _ad.base_speed(vmap)) * float(rate or 1.0)

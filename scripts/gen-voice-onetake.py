@@ -55,7 +55,15 @@ if os.path.exists(_halt) and subprocess.run([_halt, "check", "voice"]).returncod
     sys.exit(3)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
+MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")   # 🔴 권위는 acting-map engine.gemini.model — 아래 gemini_model()
+
+
+def gemini_model(vmap):
+    """TTS 모델 — 환경변수(실험)가 있으면 그것, 없으면 acting-map `engine.gemini.model`, 그것도 없으면 flash."""
+    env = os.environ.get("GEMINI_TTS_MODEL")
+    if env:
+        return env
+    return (((vmap or {}).get("engine") or {}).get("gemini") or {}).get("model") or "gemini-2.5-flash-preview-tts"
 # 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
@@ -420,6 +428,12 @@ def respell(t, announce=True):
 def tts_clean(t):
     """TTS 입력 보정 — gen-voice.sh 와 같은 규칙: «» 벗기기 · 종결부호 없으면 마침표."""
     t = t.replace("«", "").replace("»", "")
+    # 🔴 **따옴표 구절은 따옴표를 떼고 읽는다** (2026-09-13 실측: 선생님 25줄 중 약한 4줄이 전부
+    #    「"우리 애만 늦나" 대신」류였다 — 0.62 「우리에만 넣는 대신」). 닫는 따옴표 뒤에 낱말이 따로
+    #    오면 쉼표를 둬 구절과 낱말을 가른다(「…늦나, 대신」). 조사가 붙은 꼴(「…하지"면」)은 그냥 뗀다.
+    #    자막은 그대로다 — 여기는 «읽는 소리»만이다(spoken_line 과 같은 자리).
+    t = re.sub(r'"([^"]+)"(\s+)(?=\S)', lambda m: m.group(1) + "," + m.group(2), t)
+    t = re.sub(r'"([^"]+)"', r"\1", t)
     # 🔴 `//` 는 자막 줄바꿈 지시다 — 소리에는 없다 (ADR-0246).
     t = re.sub(r"\s*//\s*", " ", t).strip()
     t = respell(t)
@@ -434,15 +448,16 @@ def probe(p):
          "-of", "csv=p=0", str(p)]).strip())
 
 
-def synth_onetake(key, note, script, voice, out_mp3):
+def synth_onetake(key, note, script, voice, out_mp3, model=None):
     """편 전체를 1회 호출로 굽는다 → atempo 적용된 mp3. 실패는 TAKES 회 재시도."""
+    model = model or MODEL
     body = json.dumps({
         "contents": [{"parts": [{"text": note + "\n\n" + script}]}],
         "generationConfig": {"responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
     }, ensure_ascii=False).encode()
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-           f"{MODEL}:generateContent?key={key}")
+           f"{model}:generateContent?key={key}")
     for attempt in range(1, TAKES + 1):
         try:
             req = urllib.request.Request(url, data=body, method="POST",
@@ -846,7 +861,9 @@ def main():
         if len(segs) > 1:
             print(f"── 구간 {i}/{len(segs)} · 화자={sp} · {len(ls)}줄")
         _eng, _ecfg = vd.engine_of(vmap, sp)
-        if _eng == "typecast" and _ecfg.get("mode", "lines") == "lines" and not (a.takes or a.import_audio):
+        # 🔴 사람 녹음 갈래(--print-script · --takes · --import-audio)는 엔진과 무관하게 원테이크 대본 경로다
+        if (_eng == "typecast" and _ecfg.get("mode", "lines") == "lines"
+                and not (a.takes or a.import_audio or a.print_script)):
             bake_lines_typecast(a, d, vd, vmap, folder, ls, sp, tag, all_lids, _ecfg)
         else:
             bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids, base)
@@ -930,7 +947,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                else "방금 겪은 일을 떠올리며 자연스럽게")
     # 🔴 **말 빠르기는 지시로** (ADR-0376). 실측: 이 한 절이 Zephyr 1.70배 · Kore 1.23배 ·
     #    Vindemiatrix 1.32배를 냈다 — atempo 가 하던 일을 모델이 원속도로 한다.
+    _clarity = (((vmap.get("engine") or {}).get("gemini") or {}).get("clarity") or "").strip()
     note = (f"{persona}, {_recall}. "
+            + (f"{_clarity} " if _clarity else "")
             + (f"🔴 **말 빠르기: {PACE_SAY}.** " if PACE_SAY else "")
             + f"🔴 처음부터 끝까지 **또렷하고 "
             f"고른 목소리로** — 소곤거리거나 목소리를 낮추지 마라(2026-08-26 사용자 「첫째 "
@@ -1021,8 +1040,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
     #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
     PS = pitch_of(speaker, vd, vmap)
+    GMODEL = gemini_model(vmap)
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
+         + (f"|m{GMODEL}" if GMODEL != "gemini-2.5-flash-preview-tts" else "")
          + (f"|p{PS}" if PS != 1.0 else "")
          + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}" if ENGINE == "typecast" else "")
          + f"|{NORM_VER}").encode()).hexdigest()[:10]
@@ -1293,7 +1314,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     else:
         # 🔴 «예산 통과 + 자막↔음성 1:1» 를 다 만족하는 테이크가 나올 때까지 굴린다 —
         #    줄단위 시절 «짧은 테이크 재굴림»의 편 단위 판. 반쯤 맞는 테이크는 안 쓴다.
-        print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · "
+        print(f"▶ 원테이크 · {len(lines)}줄 · 화자={speaker}({voice}) · {GMODEL.split('-')[2]} · "
               + (f"말 빠르기 «{PACE['say']}» 목표 {PACE['target']} 글자/초 (다듬은 뒤 atempo ±10% 한 번)"
                  if PACE else f"atempo {SP}") + f" · 최대 {TAKES}회")
         segs = None
@@ -1322,7 +1343,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 if ENGINE == "typecast":
                     synth_onetake_typecast(typecast_key(), script, ECFG, take_p, seed=k)
                 else:
-                    synth_onetake(env_key(), note, script, voice, take_p)
+                    synth_onetake(env_key(), note, script, voice, take_p, model=GMODEL)
             segs_k = split_of(take_p)
             if segs_k is None:
                 print(f"  ✗ 테이크 {k}: 정렬 실패 — 다시")
@@ -1639,14 +1660,8 @@ def bake_lines_typecast(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, c
         old = json.loads(ledger_p.read_text(encoding="utf-8"))
     except Exception:
         old = {}
-    ids0 = take_ids(tempo)
-    want = {lid: ledger_sig(f"ONETAKE|{voice}|{tempo}|{CUT_RECIPE}|{ids0[lid]}|{t}") for lid, t in lines}
-    if ({k: ledger_sig(old.get(k)) for k in want} == want
-            and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines)):
-        print(f"· 줄단위 그대로 (typecast · 대본·배우·tempo 안 바뀜)")
-        return
-
     cs = mod("cs", str(ROOT / "scripts/check-storyboard.py"))
+    _ftv = mod("ftv", str(ROOT / "scripts/fit-to-voice.py"))
     GAP = 0.12
     budget, line_cut = {}, {}
     for c in d.get("cuts", []):
@@ -1657,6 +1672,26 @@ def bake_lines_typecast(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, c
         if c.get("kind") == "scene" and n_lines and _has_clip:
             _clen = probe(pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4") or cs.CLIP_SEC
             budget[c["n"]] = min(cs.CLIP_SEC - GAP * (n_lines + 1), _clen - float(c.get("clipFrom") or 0))
+
+    def overflow_of_lens(lens):
+        """컷별 초과 — fit-to-voice 의 자리 산식(줄마다 max(MIN_SLOT, 길이 + GAP_MIN)) 그대로."""
+        per_cut = {}
+        for lid, L in lens.items():
+            per_cut[line_cut[lid]] = per_cut.get(line_cut[lid], 0.0) + max(_ftv.MIN_SLOT, L + _ftv.GAP_MIN)
+        return per_cut, {n: round(v - budget[n], 2) for n, v in per_cut.items() if n in budget and v > budget[n] + 0.09}
+
+    ids0 = take_ids(tempo)
+    want = {lid: ledger_sig(f"ONETAKE|{voice}|{tempo}|{CUT_RECIPE}|{ids0[lid]}|{t}") for lid, t in lines}
+    if ({k: ledger_sig(old.get(k)) for k in want} == want
+            and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines)):
+        # 🔴 «그대로»도 예산은 본다 (2026-09-13 실측: 동생만좋아하잖아 컷5 가 S38 에 걸렸는데 원장이
+        #    같다고 건너뛰어 같은 파일이 또 나갔다). 클립이 바뀌었거나 산식이 고쳐졌으면 다시 굽는다.
+        _pc, _ov = overflow_of_lens({lid: probe(out / f"v-{lid}.mp3") for lid, _ in lines})
+        if not _ov:
+            print(f"· 줄단위 그대로 (typecast · 대본·배우·tempo 안 바뀜 · 클립 예산 ✓)")
+            return
+        print(f"· 원장은 같지만 클립 예산 초과 {', '.join(f'컷{n} +{v}' for n, v in _ov.items())} — tempo 를 올려 다시 굽는다")
+        tempo = round(min(1.5, tempo * max(_pc[n] / (budget[n] + 0.09) for n in _ov)), 2)
 
     raws = {}
     for rnd in range(1, 4):
@@ -1676,12 +1711,13 @@ def bake_lines_typecast(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, c
             chars += len(re.sub(r"[^가-힣0-9]", "", t))
         speech = sum(lens.values()) - (KEEP_HEAD + KEEP_TAIL) * len(lines)
         at = chars / speech if speech > 0.1 else 0.0
-        per_cut = {}
-        for lid, L in lens.items():
-            per_cut[line_cut[lid]] = per_cut.get(line_cut[lid], 0.0) + L
-        over = {n: round(v - budget[n], 2) for n, v in per_cut.items() if n in budget and v > budget[n] + 0.09}
+        # 🔴 예산은 fit-to-voice 의 자리 산식 그대로(overflow_of_lens) — 줄 길이만 더하면 자리(줄 사이 숨
+        #    최소 0.04 · 한 줄 최소 0.9초)를 빼먹어 계약 S38 이 굽고 난 뒤에 반려한다(동생 컷5 2.36 > 2.08 실측).
+        per_cut, over = overflow_of_lens(lens)
         need = 1.0
-        if PACE and at and chars >= 12 and abs(PACE["target"] / at - 1.0) > PACE["tol"]:
+        # 🔴 tempo 는 사용자가 고른 값이 권위다(acting-map engine.typecast.tempo · ADR-0380). pace.target 으로
+        #    tempo 를 올리는 건 autoTempo 가 켜진 맵에서만 — 클립 예산(아래)은 언제나 본다.
+        if cfg.get("autoTempo") and PACE and at and chars >= 12 and abs(PACE["target"] / at - 1.0) > PACE["tol"]:
             need = max(need, PACE["target"] / at)
         if over:
             need = max(need, max((per_cut[n] / (budget[n] + 0.09)) for n in over))

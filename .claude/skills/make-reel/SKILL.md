@@ -77,6 +77,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 - 대사 수정은 `./scripts/recompose-reel.sh {slug} --preview` 로 돈다. **클립을 산 뒤의 대사 수정은
   그 화자의 모든 줄이 새 테이크**(ADR-0039)라 목소리가 통째로 바뀐다 — recompose 가 그 경우
   어느 화자가 다시 굽히는지 먼저 말한다.
+- 🔴 **TTS 엔진은 Gemini 그대로다** — Typecast 는 2026-09-13 에 시험했고 청음으로 **기각**됐다([ADR-0380](../../../docs/decisions/0380-tts-engine-is-typecast-the-app-cast-line-by-line.md) · 「꽥꽥거린다」). 배선(`VOICE_ENGINE=typecast`)만 남아 있다. 목소리는 바꾸지 말고 **발음 또렷함**만 고친다.
 - 🔴 속도는 지시로 받는다 ([ADR-0376](../../../docs/decisions/0376-voice-pace-comes-from-the-instruction.md)) —
   `brand/acting-map.json` `pace` 가 화자별 지시문·목표 글자/초의 권위다. atempo 는 ±10% 한 번뿐.
   「더 빠르게」는 `pace.say`·`target` 으로 풀고 atempo 상한은 안 푼다.
