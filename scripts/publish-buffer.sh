@@ -100,11 +100,12 @@ try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('met
 except Exception: m={}
 if not str(m.get('series') or '').strip():
     print(0); raise SystemExit
-cur = float(m.get('curtainSec') or 0)
+cur = float(m.get('curtainSec', 0.6) or 0)
 cov = max(0.4, float(m.get('coverSec') or 0.4))
-print(int(round((cur + cov / 2) * 1000)))" "$DIR")"
+lead = 0.0 if cur == 0 else max(0.0, float(m.get('coverLeadSec', 0.4)))   # 🔴 앞 썸네일(prepend-cover.sh LEAD) — 첫 프레임이 커버다
+print(int(round((lead / 2 if lead > 0 else cur + cov / 2) * 1000)))" "$DIR")"
   [ "${BUFFER_THUMBNAIL_MS}" = "0" ] || \
-    echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms (커튼 뒤 썸네일 한가운데)"
+    echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms ($([ "${BUFFER_THUMBNAIL_MS}" -le 400 ] && echo '앞 썸네일 한가운데 · 2026-09-13' || echo '커튼 뒤 썸네일 한가운데'))"
 fi
 THUMB_MS="${BUFFER_THUMBNAIL_MS:-0}"
 
