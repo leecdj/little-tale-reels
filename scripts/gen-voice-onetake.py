@@ -58,12 +58,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")   # 🔴 권위는 acting-map engine.gemini.model — 아래 gemini_model()
 
 
-def gemini_model(vmap):
-    """TTS 모델 — 환경변수(실험)가 있으면 그것, 없으면 acting-map `engine.gemini.model`, 그것도 없으면 flash."""
+def gemini_model(vmap, speaker=None):
+    """TTS 모델 — 환경변수(실험)가 있으면 그것, 없으면 acting-map `engine.gemini.models[화자]`(2026-09-13 · 아이만 flash),
+    그것도 없으면 `engine.gemini.model`, 그것도 없으면 flash."""
     env = os.environ.get("GEMINI_TTS_MODEL")
     if env:
         return env
-    return (((vmap or {}).get("engine") or {}).get("gemini") or {}).get("model") or "gemini-2.5-flash-preview-tts"
+    g = ((vmap or {}).get("engine") or {}).get("gemini") or {}
+    per = (g.get("models") or {}).get(speaker) if speaker else None
+    return per or g.get("model") or "gemini-2.5-flash-preview-tts"
 # 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
@@ -1232,7 +1235,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                else "방금 겪은 일을 떠올리며 자연스럽게")
     # 🔴 **말 빠르기는 지시로** (ADR-0376). 실측: 이 한 절이 Zephyr 1.70배 · Kore 1.23배 ·
     #    Vindemiatrix 1.32배를 냈다 — atempo 가 하던 일을 모델이 원속도로 한다.
-    _clarity = (((vmap.get("engine") or {}).get("gemini") or {}).get("clarity") or "").strip()
+    _g = (vmap.get("engine") or {}).get("gemini") or {}
+    _clarity = (_g.get("clarity") or "").strip()
+    if _g.get("clarityFor") and speaker not in (_g.get("clarityFor") or []):
+        _clarity = ""   # 🔴 2026-09-13 아이는 자라고하면(09-03) 지시문 그대로 — 또렷 절은 엄마·선생님·아빠에게만
     note = (f"{persona}, {_recall}. "
             + (f"{_clarity} " if _clarity else "")
             + (f"🔴 **말 빠르기: {PACE_SAY}.** " if PACE_SAY else "")
@@ -1325,7 +1331,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
     #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
     PS = pitch_of(speaker, vd, vmap)
-    GMODEL = gemini_model(vmap)
+    GMODEL = gemini_model(vmap, speaker)
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
          + (f"|m{GMODEL}" if GMODEL != "gemini-2.5-flash-preview-tts" else "")
