@@ -111,7 +111,23 @@ def gaps_of(folder):
         return {}
 
 
-def slot_seconds(folder, n, i, gaps=None):
+def contig_of(folder):
+    """이어 붙은 조각 표 (`voice/.contig.json` · gen-voice CONTIG). {줄id: 자리 초}. 없으면 빈 표.
+    🔴 같은 화자의 연속 줄은 원테이크를 격자에서 연속으로 자른 조각이라 **자리 = 파일 길이 그대로**다 —
+       숨(GAP)도 최소자리(MIN_SLOT)도 얹지 않는다. 얹으면 조각 사이에 무음이 끼어 원테이크의 리듬이
+       깨지고, 최소자리로 늘이면 짧은 조각 뒤에 정적이 생긴다. 파일이 있는데 못 읽으면 말한다."""
+    p = os.path.join(folder, "voice", ".contig.json")
+    if not os.path.exists(p):
+        return {}
+    try:
+        return {k: float(v) for k, v in json.loads(open(p, encoding="utf-8").read()).items()}
+    except Exception as e:
+        print(f"   🔴 {p} 를 못 읽었습니다({e}) — 이어 붙은 조각이 숨·최소자리를 얹은 옛 식으로 "
+              f"떨어집니다. 원장이 깨졌다면 고치고 다시 돌리세요", file=sys.stderr)
+        return {}
+
+
+def slot_seconds(folder, n, i, gaps=None, contig=None):
     """컷 `n` 의 `i` 번째 줄이 화면에 머무는 초.
 
     🔴 **이 함수가 «줄 자리»의 유일한 원본이다** (2026-08-28 · ADR-0132).
@@ -124,9 +140,13 @@ def slot_seconds(folder, n, i, gaps=None):
     음성 파일이 없으면 `None` 을 돌려준다 — 부르는 쪽이 «옆 줄 평균»으로 채운다."""
     if gaps is None:
         gaps = gaps_of(folder)
+    if contig is None:
+        contig = contig_of(folder)
     p = os.path.join(folder, "voice", f"v-{n}-{i}.mp3")
     if not os.path.exists(p):
         return None
+    if f"{n}-{i}" in contig:
+        return round(contig[f"{n}-{i}"], 3)          # 🔴 이어 붙은 조각 — 자리 = 조각 길이 그대로
     g = gaps.get(f"{n}-{i}")
     # 🔴 **실측 0 은 «안 쉬었다»가 아니라 «못 쟀다»다** (2026-09-03 · ADR-0247).
     #    바로 위 GAP 주석이 이 실패를 **이미 적어 뒀다**: 「문장 한가운데서 끊긴 줄은
@@ -164,6 +184,7 @@ def main():
     missing, rows, total_before, total_after = [], [], 0.0, 0.0
     squeezed, too_short = [], []   # 클립이 자리보다 짧을 때
     _gaps = gaps_of(a.folder)
+    _contig = contig_of(a.folder)
     for c in d.get("cuts", []):
         ls = lines_of(c)
         # 🔴 **자막이 없는 장면 컷의 길이를 지우지 않는다** (2026-09-05 · ADR-0331).
@@ -182,7 +203,7 @@ def main():
             continue
         slots = []
         for i, _ in enumerate(ls):
-            s = slot_seconds(a.folder, c["n"], i, _gaps)
+            s = slot_seconds(a.folder, c["n"], i, _gaps, _contig)
             if s is None:
                 missing.append(f"{c['n']}-{i}")
             slots.append(s)
@@ -248,7 +269,11 @@ def main():
                 _fixed = []
                 for i in range(len(ls)):
                     _p = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
-                    _fixed.append(dur(_p) if os.path.exists(_p) else slots[i])
+                    # 🔴 이어 붙은 조각은 통째가 «말»이다 — 줄일 숨이 안에 있어도 못 건드린다
+                    if f"{c['n']}-{i}" in _contig:
+                        _fixed.append(slots[i])
+                    else:
+                        _fixed.append(dur(_p) if os.path.exists(_p) else slots[i])
                 _room = [max(0.0, s_ - f_) for s_, f_ in zip(slots, _fixed)]
                 _need = after - avail_real
                 k = (1.0 - _need / sum(_room)) if sum(_room) > 0 else 1.0

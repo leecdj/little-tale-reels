@@ -302,5 +302,70 @@ else
   ng "typecast 키 규율이 어긋났습니다"
 fi
 
+echo "── 이어 붙은 조각 (CONTIG · 2026-09-13) ─────────────────"
+# 🔴 왜 시험이 필요한가: 「나 나나를」의 뿌리는 «잘라서 다시 놓기»였다. 조각 가장자리가 격자에 안 맞으면
+#    합성이 한 프레임을 잘라 같은 병이 작게 돌아오고, 조각 합이 구간을 못 덮으면 끝소리가 잘린다.
+CTG="$(python3 - <<'PYG'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(spec); sys.argv = ["x", "--help"]
+try:
+    spec.loader.exec_module(g)
+except SystemExit:
+    pass
+e = g.slice_edges([1.234, 2.5, 2.51], 0.2, 4.0, 1.1)
+ok = [e[0] == 0.0, all(abs(x * 30 - round(x * 30)) < 0.02 for x in e),   # 3자리 반올림 안에서 격자에 맞는다(합성 grid() 와 같은 정밀도)
+      all(e[i + 1] > e[i] for i in range(len(e) - 1)), e[-1] >= (4.0 - 0.2) / 1.1 - 1e-9, len(e) == 5,
+      "contig" in g.CUT_RECIPE, g.CONTIG is True]
+print("|".join("Y" if v else "N" for v in ok))
+PYG
+)"
+if [ "$CTG" = "Y|Y|Y|Y|Y|Y|Y" ]; then
+  ok "조각 가장자리는 0 에서 시작·격자(1/30)에 맞고·단조 증가·구간을 덮는다 · 지문에 contig 가 있다"
+else
+  ng "조각 가장자리 계산이 틀렸습니다 — $CTG"
+fi
+# fit-to-voice 는 .contig.json 의 줄을 파일 길이 그대로 자리로 쓴다 (숨·최소자리 없음)
+mkdir -p "$TMP/ctg/voice"
+python3 - "$TMP/ctg" <<'PYF'
+import json, sys, pathlib, subprocess
+d = pathlib.Path(sys.argv[1])
+(d / "storyboard.json").write_text(json.dumps({"meta": {"title": "x", "voiced": True, "speaker": "child"},
+    "cuts": [{"n": 0, "kind": "scene", "sec": 2.5, "vo": ["첫 줄", "둘"], "voSec": [1.3, 1.2]}]}, ensure_ascii=False), encoding="utf-8")
+for lid, sec in (("0-0", 1.2), ("0-1", 0.7)):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-t", str(sec), "-i", "anullsrc=r=24000:cl=mono", "-c:a", "libmp3lame", str(d / "voice" / f"v-{lid}.mp3")], check=True)
+(d / "voice" / ".contig.json").write_text(json.dumps({"0-0": 1.2, "0-1": 0.7}), encoding="utf-8")
+PYF
+out="$(python3 scripts/fit-to-voice.py "$TMP/ctg" --dry 2>&1)"
+if printf '%s' "$out" | grep -q "컷0 .*→  1\.90초"; then
+  ok "fit-to-voice: 이어 붙은 조각은 자리 = 조각 길이 (1.2 + 0.7 = 1.90 · 숨 0 · 0.7 은 최소자리 0.9 로 안 늘린다)"
+else
+  ng "fit-to-voice 가 조각에 숨·최소자리를 얹습니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
+
+echo "── 두 번 읽은 테이크 (2026-09-13 · 동생만좋아하잖아 엄마 「동생은 아기잖아」) ─────"
+# 🔴 왜: 한 줄짜리 화자 구간을 Gemini 가 두 번 읽었는데 줄 유사도(0.6)는 통과했고, 이어 붙은 조각은
+#    4.4초를 통째로 자리로 잡아 클립 예산(3.0초)을 터뜨렸다. 조각이 아니라 «테이크»를 버려야 한다.
+DBL="$(python3 - <<'PYD'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(spec); sys.argv = ["x", "--help"]
+try:
+    spec.loader.exec_module(g)
+except SystemExit:
+    pass
+ok = [g.doubled_read("동생은 아기잖아.", "동생은 애기잖아 동생은 애기잖아") is True,     # 두 번 읽음 → 잡는다
+      g.doubled_read("동생은 아기잖아.", "동생은 애기잖아") is False,                # 한 번 → 통과
+      g.doubled_read("1위는", "1위는 약해 보일까 봐요") is False,                    # 길지만 뒷절반이 딴 말 → 통과(다음 줄 검사 몫)
+      g.doubled_read("", "무엇이든") is False]
+print("|".join("Y" if v else "N" for v in ok))
+PYD
+)"
+if [ "$DBL" = "Y|Y|Y|Y" ]; then
+  ok "두 번 읽은 테이크만 잡는다 (한 번·다음 줄 섞임·빈 자막은 안 잡는다)"
+else
+  ng "doubled_read 판정이 틀렸습니다 — $DBL"
+fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]

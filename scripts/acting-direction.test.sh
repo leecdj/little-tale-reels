@@ -188,7 +188,7 @@ t "pace_of 가 아이의 지시문·목표를 준다" "$O" '^say [0-9.]+ '
 t "gemini pace 화자의 명목 속도는 1.0 (cuts[].rate 만 곱한다)" "$O" '^say [0-9.]+ 1\.0 1\.1$'
 t "pace 가 없는 맵은 옛 식(base × 배수)이다" "$O" '^None 1\.4875$'
 O="$(_pace typecast)"
-t "typecast 화자의 명목 속도는 tempo 다 (1.3 · rate 1.1 이면 1.43 · ADR-0380)" "$O" '^say [0-9.]+ 1\.3 1\.43$'
+t "typecast 화자의 명목 속도는 tempo 다 (1.15 · rate 1.1 이면 1.265)" "$O" '^say [0-9.]+ 1\.15 1\.265$'
 
 echo "▶ TTS 엔진 (engine · 2026-09-13) — 기본 gemini · VOICE_ENGINE=typecast 면 제품 배우"
 _eng() { VOICE_ENGINE="$1" python3 -c "
@@ -196,12 +196,15 @@ import importlib.util as u, json
 sp=u.spec_from_file_location('ad','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
 vm=m.load_map_for({'meta':{}})
 e,c=m.engine_of(vm,'child'); print(e, (c or {}).get('name'), (c or {}).get('voice_id','')[:3], (c or {}).get('tempo'))
+e1,_=m.engine_of(vm,'parent'); e3,_=m.engine_of(vm,'teacher'); print(e1, e3)
 e2,c2=m.engine_of(vm,'prop'); print(e2)
 " 2>/dev/null; }
 O="$(_eng "")"
-t "기본은 gemini 다 (Typecast 는 청음으로 기각 · ADR-0380 rejected)" "$O" '^gemini None  None$'
+t "아이만 Typecast 다 (engine.speakers.child · 원테이크 1.15 · 승인된 표본 그대로)" "$O" '^typecast Hayul tc_ 1\.15$'
+t "엄마·선생님은 gemini 다 (Typecast 셋 다는 청음으로 기각 · ADR-0380 rejected)" "$O" '^gemini gemini$'
+O="$(_eng gemini)"
+t "VOICE_ENGINE=gemini 면 전부 gemini 로 돌아간다 (되돌릴 길)" "$O" '^gemini None  None$'
 O="$(_eng typecast)"
-t "VOICE_ENGINE=typecast 면 제품 배우 Lindsay · tempo 1.3 (배선은 산다)" "$O" '^typecast Lindsay tc_ 1\.3$'
 t "voice_id 없는 화자(prop)는 gemini 로 떨어진다" "$O" 'gemini$'
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
