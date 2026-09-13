@@ -51,12 +51,13 @@ fi
 # 🔴 **앞 썸네일(LEAD)** — 커튼 «앞에» 커버를 먼저 세운다 (2026-09-13 사용자 「버퍼상 섬네일은 커튼이 아니라 제목 있는 게
 #    등록되어야 하는데」). ADR-0362 §4 의 사용자 원문은 「섬네일 → 커튼 → 썸네일 1초 → 실제 영상」이었는데 구현이 앞의
 #    «섬네일»을 빠뜨려 첫 프레임이 닫힌 커튼이었다 — 인스타·Buffer 의 기본 썸네일은 **첫 프레임**이라 그리드가 커튼이 됐다.
-#    0.4초인 이유: 1프레임(33ms)은 인스타 재인코딩이 놓친다(아래 compose 의 닫는 커튼 정지와 같은 실측). 커튼이 없으면 0.
+#    🔴 21:32 사용자 택: **앞 커버 없이** «커튼 → 커버 → 본편» + Buffer thumbnailOffset 을 커튼 뒤 커버 한가운데로 (번쩍임 회피).
+#    그래서 기본은 0 이고 `meta.coverLeadSec` 을 적은 편만 앞 커버가 선다(0.4 이상 — 1프레임은 인스타 재인코딩이 놓친다).
 LEAD="$(python3 -c "
 import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
-print(0.0 if float(sys.argv[2]) == 0 else max(0.0, float(m.get('coverLeadSec', 0.4))))" "$D" "$OPEN")"
+print(0.0 if float(sys.argv[2]) == 0 else max(0.0, float(m.get('coverLeadSec', 0.0))))" "$D" "$OPEN")"
 HEAD="$(python3 -c "print(f'{$SEC + $OPEN + $LEAD:.3f}')")"
 
 # 소스 규격을 그대로 따른다 — fps·해상도가 갈리면 concat 에서 티가 난다
