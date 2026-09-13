@@ -461,7 +461,7 @@ def drop_edge_blobs(wav, text, va, key, tmpdir):
 #    바꾸면 다음 실행이 저절로 다시 자른다(사람이 지울 필요가 없다).
 # 🔴 클릭 제거·다듬기·페이드·군더더기 제거 전부 «자르는 법»이다 — 지문에 넣어야 다시 잘린다
 CUT_RECIPE = (f"cut2-{DECLICK}-{KEEP_HEAD}-{KEEP_TAIL}-{BOUNDARY_FADE}-{END_FADE}"
-              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2" + ("-contig3" if CONTIG else ""))   # contig2: 조각 오프셋 고침(2026-09-13)
+              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2" + ("-contig4" if CONTIG else ""))   # contig2: 조각 오프셋 고침 · contig4: 옛 배속 경로의 ±10% 상한 제거(2026-09-13 23:27) — 원장 지문이 speed 를 무시해 재절단이 안 걸렸다
 
 
 # 🔴 **TTS 가 되풀이해 헛읽는 낱말** (2026-09-03 신설 · ADR-0246).
