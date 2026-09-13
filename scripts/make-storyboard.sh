@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 
-CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"   # 원격 세션은 CHROME=/opt/pw-browsers/chromium 로 덮는다
 
 # 🔴 **실행마다 고유해야 하는 것들** (2026-08-18 · 실제로 두 편이 섞여 나갔다).
 # 공유 자원을 전부 고정 이름으로 잡고 있었고, 서버는 `pgrep` 으로 **이미 떠 있는 것을

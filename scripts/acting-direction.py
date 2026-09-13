@@ -161,7 +161,7 @@ def people(d, cut):
 
 
 def overrides(cut, key, subj):
-    """`cuts[].face` · `cuts[].faceStart` 를 {배우: 표정} 으로 읽는다.
+    """`cuts[].face` · `cuts[].faceStart` · `faceTurn` · `faceShift` 를 {배우: 표정} 으로 읽는다.
 
     · 문자열 → **감정의 주인** 한 명 몫 (옛 대본 호환 · ADR-0018 ② 덮어쓰기 자리)
     · 딕셔너리 → 배우별. 부모 표정을 컷에서 콕 집는 자리다 (2026-08-19 신설)
@@ -542,6 +542,15 @@ def faces(vmap, d, cut):
         out.setdefault(n, ["", "", "", ""])[2] = t
     for n, t in overrides(cut, "faceStart", subj).items():
         out.setdefault(n, ["", "", "", ""])[0] = t
+    # 🔴 `faceTurn`·`faceShift` — 전환 순간과 전환 문장도 배우별로 덮어쓴다 (2026-09-13).
+    #    실측: 편 내내 **잠든** 엄마·아빠(물먹고싶어 편)에 파생 `face.other` 가 「딴 곳에 있던
+    #    고개가 상대에게 돌아오며 눈이 커진다」를 물려 클립 프롬프트가 잠든 사람을 깨웠다.
+    #    `face`(끝)·`faceStart`(시작)만 덮을 수 있어 전환 두 칸은 손이 안 닿았다 — 그림은
+    #    맞고 클립만 틀리는 자리라 조용히 틀린다(CLAUDE.md §9).
+    for n, t in overrides(cut, "faceTurn", subj).items():
+        out.setdefault(n, ["", "", "", ""])[1] = t
+    for n, t in overrides(cut, "faceShift", subj).items():
+        out.setdefault(n, ["", "", "", ""])[3] = t
     return {n: tuple(v) for n, v in out.items() if n in who}
 
 
