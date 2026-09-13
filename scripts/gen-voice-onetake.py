@@ -607,7 +607,7 @@ def synth_onetake_typecast(key, script, cfg, out_wav, seed=None):
     줄은 줄바꿈으로 넘긴다 — 실측(2026-09-13)에서 줄바꿈마다 무음이 생겨 분할이 그대로 먹는다.
     속도는 audio_tempo(네이티브) · 감정은 smart(문맥) · seed 는 시도마다 바꿔 리롤한다."""
     body = {"voice_id": cfg["voice_id"], "text": script, "model": cfg["model"], "language": "kor",
-            "output": {"audio_format": "mp3", "audio_tempo": cfg["tempo"], "volume": 100},
+            "output": {"audio_format": "mp3", "audio_tempo": cfg["tempo"], "audio_pitch": int(cfg.get("pitch") or 0), "volume": 100},
             "prompt": {"emotion_type": cfg["emotion"]} if cfg["emotion"] == "smart" else {"emotion_preset": cfg["emotion"]}}
     if seed is not None:
         body["seed"] = int(seed)
@@ -671,6 +671,39 @@ def tc_sentences(lines):
     return "\n".join(sents), spans
 
 
+TAIL_MAX_SENT = 0.50   # 문장별 굽기(sentences)에선 문장 끝이 다음 문장에 안 잘려 자연 감쇠(−40dB까지)가 다 남는다 — 사용자 승인 표본(2026-09-13 21:14 · ①)의 최대 0.44초를 품는다
+
+
+def _tc_cut_after(pcm, t_end, sr=24000, floor_db=-40.0, win=0.02):
+    """낱말 끝 t_end 뒤로 20ms 창 RMS 가 floor 아래로 떨어지는 첫 시각(초) — 문장 오디오를 여기서 자른다(뒤 무음은 우리가 넣는다)."""
+    N = int(win * sr); i = max(0, int(t_end * sr) - N)
+    while i + N <= len(pcm):
+        seg = pcm[i:i + N]
+        rms = (sum(x * x for x in seg) / N) ** 0.5
+        if 20 * math.log10(rms / 32768 + 1e-9) < floor_db:
+            return i / sr
+        i += N
+    return len(pcm) / sr
+
+
+def tc_assemble(parts, gap, sr=24000):
+    """문장별 조각 [(pcm, words, chars, cut_sec)] → (pcm, words, chars) 한 테이크. 문장 사이엔 gap 초 무음.
+    시각(words·chars 의 start/end)은 이어 붙인 자리로 옮긴다 — 순수 함수라 시험이 잰다."""
+    out = array.array("h"); W, C = [], []
+    off = 0.0
+    for k, (pcm, words, chars, cut) in enumerate(parts):
+        n = min(len(pcm), int(cut * sr) + int(0.03 * sr))
+        out.extend(pcm[:n])
+        for w in words:
+            W.append({**w, "start": round(float(w["start"]) + off, 3), "end": round(min(float(w["end"]), n / sr) + off, 3)})
+        for c in chars:
+            C.append({**c, "start": round(float(c["start"]) + off, 3), "end": round(min(float(c["end"]), n / sr) + off, 3)})
+        off += n / sr
+        if k < len(parts) - 1 and gap > 0:
+            out.extend(array.array("h", [0] * int(gap * sr))); off += int(gap * sr) / sr
+    return out, W, C
+
+
 def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
     """Typecast 로 화자 구간을 **문장 단위 텍스트 + 감정 프리셋**으로 굽고, 엔진의 낱말 타임스탬프로
     줄 자리를 받는다 → (segs, 문장 끝음 최대 길이) · 실패·낱말 수 불일치면 None (호출자가 STT 경로로 떨어진다).
@@ -679,35 +712,66 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
     pre = cfg.get("preset")
     prompt = ({"emotion_type": "preset", "emotion_preset": pre["preset"], "emotion_intensity": float(pre.get("intensity", 1.0))}
               if pre else {"emotion_type": "smart"})
-    body = {"voice_id": cfg["voice_id"], "text": text, "model": cfg["model"], "language": "kor",
-            "output": {"audio_format": "wav", "audio_tempo": cfg["tempo"], "volume": 100}, "prompt": prompt}
-    if seed is not None:
-        body["seed"] = int(seed)
+    if not pre and cfg.get("context"):
+        prompt["previous_text"] = str(cfg["context"])[:2000]   # 상황 문맥 → smart 가 감정을 여기서 읽는다 (acting-map engine.typecast.context)
     import base64
-    for attempt in range(1, TAKES + 1):
-        try:
-            req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech/with-timestamps",   # granularity 생략 = words + characters
-                                         data=json.dumps(body).encode(), method="POST",
-                                         headers={"X-API-KEY": key, "Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=180) as r:
-                j = json.load(r)
-            break
-        except urllib.error.HTTPError as e:
-            print(f"  ✗ 시도 {attempt}: typecast(ts) HTTP {e.code} {e.read()[:120].decode(errors='replace')}", file=sys.stderr)
-            time.sleep(3 * attempt)
-    else:
+    def _request(txt):
+        body = {"voice_id": cfg["voice_id"], "text": txt, "model": cfg["model"], "language": "kor",
+                "output": {"audio_format": "wav", "audio_tempo": cfg["tempo"], "audio_pitch": int(cfg.get("pitch") or 0), "volume": 100}, "prompt": prompt}
+        if seed is not None:
+            body["seed"] = int(seed)
+        for attempt in range(1, TAKES + 1):
+            try:
+                req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech/with-timestamps",   # granularity 생략 = words + characters
+                                             data=json.dumps(body).encode(), method="POST",
+                                             headers={"X-API-KEY": key, "Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    return json.load(r)
+            except urllib.error.HTTPError as e:
+                print(f"  ✗ 시도 {attempt}: typecast(ts) HTTP {e.code} {e.read()[:120].decode(errors='replace')}", file=sys.stderr)
+                time.sleep(3 * attempt)
         return None
-    words = j.get("words") or []
+    def _pcm(wav_bytes):
+        tmp = out_wav.with_suffix(".tc.wav"); tmp.write_bytes(wav_bytes)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(tmp), "-ac", "1", "-ar", "24000", "-f", "s16le", "-"], capture_output=True).stdout
+        tmp.unlink(); a = array.array("h"); a.frombytes(raw); return a
     want = spans[-1][1] if spans else 0
-    if len(words) != want:
-        print(f"  ⚠️ 타임스탬프 낱말 {len(words)}개 ≠ 대본 낱말 {want}개 — STT 정렬로 떨어진다", file=sys.stderr)
-        return None
-    tmp = out_wav.with_suffix(".tc.wav")
-    tmp.write_bytes(base64.b64decode(j["audio"]))
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-ar", "24000", "-ac", "1",
-                    "-c:a", "pcm_s16le", str(out_wav)], check=True)
-    tmp.unlink()
-    total = float(j.get("audio_duration") or probe(out_wav))
+    if cfg.get("mode") == "sentences":
+        # 🔴 문장마다 따로 굽고 문장 사이 쉼은 우리가 넣는다 (2026-09-13 21:14 사용자 「1로 하자 · 쉼 0.3초」).
+        #    한 덩어리로 넘기면 엔진이 쉼을 세 곳만(0.3초) 줘 «문장이 다 붙어» 들렸다(선생님은 일곱 곳 0.48초).
+        #    Typecast 는 성우·seed 가 고정이라 문장별로 굽어도 같은 사람이다 — 원테이크의 이유(Gemini 리롤)가 여기엔 없다.
+        gap = float(cfg.get("gap") or 0.3)
+        parts = []
+        for st_ in text.split("\n"):
+            j = _request(st_)
+            if j is None:
+                return None
+            w_ = j.get("words") or []
+            if len(w_) != len(st_.split()):
+                print(f"  ⚠️ 문장 「{st_}」 낱말 {len(w_)}개 ≠ {len(st_.split())}개 — STT 정렬로 떨어진다", file=sys.stderr)
+                return None
+            a_ = _pcm(base64.b64decode(j["audio"]))
+            parts.append((a_, w_, j.get("characters") or [], _tc_cut_after(a_, float(w_[-1]["end"]))))
+        pcm, words, chars = tc_assemble(parts, gap)
+        with wave.open(str(out_wav), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm.tobytes())
+        total = len(pcm) / 24000
+        print(f"  · 문장별 {len(parts)}개 요청 · 문장 사이 쉼 {gap:.2f}초")
+    else:
+        j = _request(text)
+        if j is None:
+            return None
+        words = j.get("words") or []
+        if len(words) != want:
+            print(f"  ⚠️ 타임스탬프 낱말 {len(words)}개 ≠ 대본 낱말 {want}개 — STT 정렬로 떨어진다", file=sys.stderr)
+            return None
+        tmp = out_wav.with_suffix(".tc.wav")
+        tmp.write_bytes(base64.b64decode(j["audio"]))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-ar", "24000", "-ac", "1",
+                        "-c:a", "pcm_s16le", str(out_wav)], check=True)
+        tmp.unlink()
+        chars = j.get("characters") or []
+        total = float(j.get("audio_duration") or probe(out_wav))
     segs = []
     for (a, b) in spans:
         s0, e0 = float(words[a]["start"]), float(words[b - 1]["end"])
@@ -718,9 +782,8 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
             m = (segs[i][1] + segs[i + 1][0]) / 2
             segs[i] = (segs[i][0], m); segs[i + 1] = (m, segs[i + 1][1])
     # 🔴 문장 끝 음절이 들리는 길이 = 소리 끝(무음 시작) − 마지막 한글 음절 시작(char 타임스탬프). TAIL_MAX 위면 호출자가 테이크를 버린다.
-    chars = j.get("characters") or []
     sil, _ = silences_of(out_wav, noise="-40dB", d=0.05)
-    tails, k = [], 0
+    tails, ends_ts, k = [], [], 0
     while k < len(chars):
         if str(chars[k].get("text")) in ".?!…":
             q = k - 1
@@ -729,12 +792,28 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
             if q >= 0:
                 st = float(chars[q]["start"])
                 nxt = [a for a, _b in sil if a > st + 0.03]
-                tails.append((str(chars[q]["text"]), round((nxt[0] if nxt else total) - st, 2)))
+                _en = nxt[0] if nxt else total
+                tails.append((str(chars[q]["text"]), round(_en - st, 2)))
+                ends_ts.append((st, _en))
             while k + 1 < len(chars) and str(chars[k + 1].get("text")) in ".?!…":
                 k += 1
         k += 1
     tail_max = max((d for _, d in tails), default=0.0)
-    print(f"  · 문장 {text.count(chr(10)) + 1}개 · 감정 {prompt.get('emotion_preset', 'smart')}"
+    # 🔴 문장 끝 음절 디크레센도 (acting-map engine.typecast.endFade · 근거는 그 _why). 테이크 자체에 건다 — 조각·자막 무영향.
+    ef = cfg.get("endFade")
+    if ef and ends_ts:
+        import wave as _wave
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out_wav), "-ac", "1", "-ar", "24000", "-f", "s16le", "-"], capture_output=True).stdout
+        pcm = array.array("h"); pcm.frombytes(raw); _sr = 24000
+        _db, _from = float(ef.get("db", -10)), float(ef.get("from", 0.35))
+        for st, en in ends_ts:
+            s0 = int((st + _from * (en - st)) * _sr); s1 = min(int(en * _sr), len(pcm))
+            for i in range(max(0, s0), s1):
+                pcm[i] = int(pcm[i] * 10 ** ((_db * (i - s0) / max(1, s1 - s0)) / 20))
+        with _wave.open(str(out_wav), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(_sr); w.writeframes(pcm.tobytes())
+        print(f"  · 문장 끝 음절 {len(ends_ts)}곳에 디크레센도 {_db:+.0f}dB (음절 {int(_from * 100)}% 지점부터)")
+    print(f"  · 문장 {text.count(chr(10)) + 1}개 · 감정 {prompt.get('emotion_preset', 'smart')}" + (f" · 피치 {cfg.get('pitch')}반음" if cfg.get("pitch") else "")
           + (f" ×{prompt['emotion_intensity']}" if pre else "") + f" · 낱말 타임스탬프 {len(words)}개 · 문장 끝음 최대 {tail_max:.2f}초"
           + (f" ({', '.join(f'{c}{d}' for c, d in tails)})" if tails else ""))
     return segs, tail_max
@@ -1253,6 +1332,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
          + (f"|p{PS}" if PS != 1.0 else "")
          + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}"
             + (f":{ECFG['preset']['preset']}{ECFG['preset'].get('intensity', 1.0)}" if ECFG.get("preset") else "")
+            + (f":p{ECFG['pitch']}" if ECFG.get("pitch") else "")
+            + (f":ctx{hashlib.sha1(ECFG['context'].encode()).hexdigest()[:6]}" if ECFG.get("context") and not ECFG.get("preset") else "")
+            + (f":ef{ECFG['endFade'].get('db')}@{ECFG['endFade'].get('from')}" if ECFG.get("endFade") else "")
+            + (f":{ECFG.get('mode')}:gap{ECFG.get('gap')}" if ECFG.get("mode") == "sentences" else "")
             + ":sent:" + tc_sentences(lines)[0] if ENGINE == "typecast" else "")   # 🔴 문장 조립 규칙이 바뀌면 지문도 바뀐다 — 안 그러면 옛 테이크를 다시 쓴다
          + f"|{NORM_VER}").encode()).hexdigest()[:10]
 
@@ -1331,7 +1414,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     _rcards = {c["n"] for c in d.get("cuts", [])
                if c.get("rcard") and not c.get("rpeek")}
 
-    pause_cap = [(PAUSE_CAPS[0], None)]   # overflow_of 가 고른 (줄 사이 무음 상한, 줄 안 쉼 상한) — write_contig_lines 가 쓴다
+    # 🔴 문장별 굽기의 쉼(gap)은 첫 단계 상한보다 클 수 있다 — 첫 단계는 그 쉼을 살리고, 예산이 안 맞을 때만 다음 단계로 깎는다
+    _CAPS = ((max(PAUSE_CAPS[0], float(ECFG.get("gap") or 0)),) + PAUSE_CAPS[1:]) if ENGINE == "typecast" and ECFG else PAUSE_CAPS
+    pause_cap = [(_CAPS[0], None)]   # overflow_of 가 고른 (줄 사이 무음 상한, 줄 안 쉼 상한) — write_contig_lines 가 쓴다
     sp_bump = [None]                       # 예산 때문에 올린 당김 (없으면 None)
 
     def pace_sp(segs, audio, force=False):
@@ -1392,7 +1477,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         #    이어 붙은 조각(CONTIG)이면 그 조각 길이(줄 안 쉼 포함)가 실제 자리다.
         if audio and CONTIG:
             # 🔴 무음 상한을 넓은 것부터 — 들어가는 첫 상한을 쓴다(자르는 건 무음뿐이라 소리엔 값이 없다)
-            for _k, _cap in enumerate(PAUSE_CAPS):
+            for _k, _cap in enumerate(_CAPS):
                 _len = contig_lengths(audio, segs, _cap, INTRA_CAP if _k >= 2 else None)
                 _pc = {}
                 for i, (lid, _) in enumerate(lines):
@@ -1633,8 +1718,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                         segs_k = split_of(take_p)
                     else:
                         segs_k, _tail = _ts
-                        if _tail > TAIL_MAX:
-                            print(f"  ✗ 테이크 {k}: 문장 끝음이 {_tail:.2f}초로 끌린다 (상한 {TAIL_MAX}) — 다시")
+                        _lim = TAIL_MAX_SENT if ECFG.get("mode") == "sentences" else TAIL_MAX
+                        if _tail > _lim:
+                            print(f"  ✗ 테이크 {k}: 문장 끝음이 {_tail:.2f}초로 끌린다 (상한 {_lim}) — 다시")
                             continue
                 else:
                     synth_onetake(env_key(), note, script, voice, take_p, model=GMODEL)

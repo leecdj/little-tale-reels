@@ -393,5 +393,36 @@ else
   ng "tc_sentences 가 틀렸습니다 — $SNT"
 fi
 
+echo "── 문장별 굽기 조립 (Typecast sentences · 2026-09-13) ─────────────────"
+# 🔴 왜: 문장마다 따로 굽고 사이 쉼은 우리가 넣는다. 시각(words·chars)이 이어 붙인 자리로 옮겨져야 줄 자리가 맞는다.
+ASM="$(python3 - <<'PYA'
+import importlib.util, sys, array
+spec = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(spec); sys.argv = ["x", "--help"]
+try:
+    spec.loader.exec_module(g)
+except SystemExit:
+    pass
+sr = 24000
+p1 = array.array("h", [1000] * sr)            # 1.0초 소리
+p2 = array.array("h", [1000] * (sr // 2))     # 0.5초 소리
+w1 = [{"text": "가", "start": 0.0, "end": 0.4}, {"text": "나.", "start": 0.5, "end": 0.9}]
+w2 = [{"text": "다.", "start": 0.0, "end": 0.4}]
+pcm, W, C = g.tc_assemble([(p1, w1, [], 0.95), (p2, w2, [], 0.45)], 0.3, sr)
+n1 = int(0.95 * sr) + int(0.03 * sr); n2 = int(0.45 * sr) + int(0.03 * sr); gap = int(0.3 * sr)
+ok = [len(pcm) == n1 + gap + n2,                       # 자른 자리 + 쉼 + 자른 자리
+      W[2]["start"] == round(n1 / sr + gap / sr, 3),   # 둘째 문장 시각이 (첫 문장 길이 + 쉼)만큼 밀렸다
+      all(pcm[i] == 0 for i in range(n1, n1 + gap)),   # 쉼은 무음
+      g.TAIL_MAX_SENT == 0.50,
+      g._tc_cut_after(array.array("h", [1000] * (sr // 2) + [0] * (sr // 2)), 0.4, sr) <= 0.52]   # 소리 끝 뒤 첫 무음 창
+print("|".join("Y" if v else "N" for v in ok))
+PYA
+)"
+if [ "$ASM" = "Y|Y|Y|Y|Y" ]; then
+  ok "문장별 조립: 자른 자리 + 쉼 + 다음 문장 · 시각이 밀린다 · 쉼은 무음 · 소리 끝에서 자른다"
+else
+  ng "tc_assemble 이 틀렸습니다 — $ASM"
+fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]

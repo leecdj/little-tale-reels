@@ -48,7 +48,17 @@ if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
   if [ -f "$CURT_DIR/halfL.png" ] || python3 scripts/gen-curtain.py >/dev/null 2>&1; then :; fi
   [ -f "$CURT_DIR/halfL.png" ] || { echo "🔺 커튼 에셋이 없어 커튼을 건너뜁니다 (python3 scripts/gen-curtain.py)" >&2; OPEN=0; }
 fi
-HEAD="$(python3 -c "print(f'{$SEC + $OPEN:.3f}')")"
+# 🔴 **앞 썸네일(LEAD)** — 커튼 «앞에» 커버를 먼저 세운다 (2026-09-13 사용자 「버퍼상 섬네일은 커튼이 아니라 제목 있는 게
+#    등록되어야 하는데」). ADR-0362 §4 의 사용자 원문은 「섬네일 → 커튼 → 썸네일 1초 → 실제 영상」이었는데 구현이 앞의
+#    «섬네일»을 빠뜨려 첫 프레임이 닫힌 커튼이었다 — 인스타·Buffer 의 기본 썸네일은 **첫 프레임**이라 그리드가 커튼이 됐다.
+#    🔴 21:32 사용자 택: **앞 커버 없이** «커튼 → 커버 → 본편» + Buffer thumbnailOffset 을 커튼 뒤 커버 한가운데로 (번쩍임 회피).
+#    그래서 기본은 0 이고 `meta.coverLeadSec` 을 적은 편만 앞 커버가 선다(0.4 이상 — 1프레임은 인스타 재인코딩이 놓친다).
+LEAD="$(python3 -c "
+import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(0.0 if float(sys.argv[2]) == 0 else max(0.0, float(m.get('coverLeadSec', 0.0))))" "$D" "$OPEN")"
+HEAD="$(python3 -c "print(f'{$SEC + $OPEN + $LEAD:.3f}')")"
 
 # 소스 규격을 그대로 따른다 — fps·해상도가 갈리면 concat 에서 티가 난다
 FPS=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$V" | awk -F/ '{printf "%d", $1/$2}')
@@ -118,9 +128,9 @@ if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
   ffmpeg -y -v error -i "$TMP/cover-seg.mp4" \
     -i "$CURT_DIR/halfL.png" -i "$CURT_DIR/halfR.png" -i "$CURT_DIR/valance.png" \
     -filter_complex "\
-[0:v][1:v]overlay=x='-548*(1-pow(1-min(1\,t/$OPEN)\,2))':y=0:eval=frame[a];\
-[a][2:v]overlay=x='532+548*(1-pow(1-min(1\,t/$OPEN)\,2))':y=0:eval=frame[b];\
-[b][3:v]overlay=x=0:y='-250*(1-pow(1-min(1\,t/$OPEN)\,2))':eval=frame[v]" \
+[0:v][1:v]overlay=x='-548*(1-pow(1-min(1\,max(0\,t-$LEAD)/$OPEN)\,2))':y=0:eval=frame:enable='gte(t,$LEAD)'[a];\
+[a][2:v]overlay=x='532+548*(1-pow(1-min(1\,max(0\,t-$LEAD)/$OPEN)\,2))':y=0:eval=frame:enable='gte(t,$LEAD)'[b];\
+[b][3:v]overlay=x=0:y='-250*(1-pow(1-min(1\,max(0\,t-$LEAD)/$OPEN)\,2))':eval=frame:enable='gte(t,$LEAD)'[v]" \
     -map "[v]" -map 0:a -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 \
     -c:a copy -r "$FPS" "$TMP/cover-curt.mp4"
   mv "$TMP/cover-curt.mp4" "$TMP/cover-seg.mp4"
@@ -135,7 +145,7 @@ if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
     mv "$TMP/cover-snd.mp4" "$TMP/cover-seg.mp4"
     echo "   🎵 여는 하프 (올라가는 글리산도)"
   fi
-  echo "   🎭 커튼 ${OPEN}초 열림 → 썸네일 ${SEC}초 (머리 ${HEAD}초)"
+  echo "   🎭 앞 썸네일 ${LEAD}초 → 커튼 ${OPEN}초 열림 → 썸네일 ${SEC}초 (머리 ${HEAD}초)"
 fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다
