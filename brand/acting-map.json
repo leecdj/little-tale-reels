@@ -37,36 +37,44 @@
     "typecast": {
       "model": "ssfm-v30",
       "voices": {
-        "child": "tc_632a759503f3cb7b9c8a717b",
+        "child": "tc_65fbe54e2668bc4ddbd8b2a6",
         "parent": "tc_68ddea1e462b169ddd20b74d",
         "dad": "tc_686dc43ebd6351e06ee64d74",
         "teacher": "tc_673eca75a1aae856ff42b80e"
       },
       "names": {
-        "child": "Lindsay",
+        "child": "Hayul",
         "parent": "Leehyun",
         "dad": "Dad",
         "teacher": "Yuri"
       },
       "tempo": {
-        "child": 1.3,
-        "parent": 1.3,
-        "dad": 1.3,
-        "teacher": 1.3,
-        "_default": 1.3
+        "child": 1.15,
+        "parent": 1.15,
+        "dad": 1.15,
+        "teacher": 1.15,
+        "_default": 1.15
       },
       "emotion": "smart",
-      "_note": "voices 는 제품 personas.ts 의 확정값(scripts/_archive/gen-voice.py 에서 옮김). tempo 는 네이티브 속도 — 2026-09-13 청음 샘플 a(1.0)·b2(1.1)·b(1.15) 중 사용자가 고른 값으로 갱신한다.",
-      "mode": "lines",
-      "_mode_why": "lines = 줄마다 따로 굽는다(문맥 previous/next_text 로 억양은 잇는다). 배우가 고정이라 ADR-0039 의 «컷마다 딴 사람»이 없고, 경계 자르기·STT 분할·군더더기가 통째로 사라진다. 2026-09-13 스모크: 원테이크 모드는 아이 짧은 줄에서 STT 가 「삽을 줬어」를 「잡아줬어」로 들어 4회 다 버렸다 — 잘못 읽은 게 아니라 잘못 들은 것. onetake 는 실험용으로 남긴다.",
+      "preset": {
+        "child": {"preset": "sad", "intensity": 0.6},
+        "_why": "🔴 2026-09-13 사용자 청음 「엄마한테는↗ 했어↗ 상황에 안 맞게 밝다」. smart(문맥 추론)는 자막 조각에서 감정을 못 읽고 조각마다 끝을 올렸다. 텍스트를 문장으로 잇고(gen-voice-onetake.tc_sentences) 프리셋 sad 로 굽자 청음 심판 10/10(조각+smart 4 · 피치·속도 낮춤 3~4). 🔴 세기는 0.6 — 1.8 은 사용자 「햇어어어 무서워어어 끝을 너무 끈다」. 실측(엔진 char 타임스탬프 + 무음 검출): 문장 끝 음절 들리는 길이 1.8→0.31초(음절 중앙값의 2.4배) · 1.0→0.24 · 1.3+tempo1.2→0.22 · 0.6→0.17(1.3배 · 자연 범위). 세기가 곧 «끄는 길이»다. 화자 키가 없으면 smart. 값은 normal/happy/sad/angry/whisper/toneup/tonedown · 세기 0~2."
+      },
+      "_note": "voices 는 제품 personas.ts 의 확정값(scripts/_archive/gen-voice.py 에서 옮김) — 🔴 아이만 2026-09-13 사용자가 4후보(Azzi·Hayul·Chaelin·Millie) 청음으로 Hayul(tc_65fb…b2a6) 확정(제품 Lindsay 는 「아이 목소리 안 같다」). tempo 는 네이티브 속도 — 2026-09-13 청음 샘플 a(1.0)·b2(1.1)·b(1.15) 중 사용자가 고른 값으로 갱신한다.",
+      "mode": "onetake",
+      "_mode_why": "onetake = 편의 그 화자 줄을 한 번에 굽고 격자에서 이어 붙은 조각으로 낸다(ADR-0379 · 자르는 자리 없음). lines(줄단위)는 2026-09-13 청음에서 줄마다 문장을 닫는 억양이 «높낮이 이상»으로 들려 기각. 원테이크의 STT 정렬 오차는 이제 소리를 못 깨뜨린다(자막 시각만 흔든다).",
       "autoTempo": false,
-      "_tempo_why": "🔴 1.3 (2026-09-13 사용자 확정 「그렇게 해」 + 「속도는 지금보다 빨라지나」). 1.15 면 지금(Gemini pace 경로)보다 10~15% 느려지고, 1.3 이 지금 빠르기(아이 5.9~6.3 · 엄마 6.6 · 선생님 6.0~7.0 글자/초)와 같다. Typecast tempo 는 네이티브라 1.3 이어도 후처리 자국이 없다. autoTempo=false: 사용자가 고른 tempo 가 속도의 권위다 — pace.target 으로 tempo 를 올리지 않는다(클립 예산에 안 들어갈 때만 올린다)."
+      "_tempo_why": "🔴 1.15 = 사용자가 처음 들은 표본(b · 원테이크 1.15)과 같은 값. 1.3·줄단위로 바꿔 내보낸 판은 「꽥꽥」으로 기각됐다(ADR-0380). 승인된 표본 그대로가 규격이다 — 바꾸려면 한 편·한 변수."
     },
     "gemini": {
       "model": "gemini-2.5-pro-preview-tts",
       "_why": "🔴 flash → **pro** (2026-09-13 사용자 「pro 로 해」). 「발음이 뭉개진다」에 목소리는 그대로 두고 모델만 올린다 — 같은 대사·같은 지시로 flash/pro 를 청음해 고른 것. STT 유사도로는 둘 다 0.93~0.96 이라 못 가른다(귀가 잰다). 환경변수 GEMINI_TTS_MODEL 이 있으면 그게 이긴다(실험용).",
       "clarity": "🔴 **발음이 뭉개지지 않게** — 자음 하나하나를 또렷이, 입을 크게 벌려 또박또박. 빠르더라도 뭉개지 마라.",
       "_clarity_why": "2026-09-13 사용자 「더 잘 들리게 발음 안 뭉개지게 개선만」. 모든 화자의 낭독 지시에 붙는다(take 해시에 들어가 다음 굽기부터)."
+    },
+    "speakers": {
+      "_why": "화자별 엔진 덮어쓰기 (2026-09-13 사용자 「전부 다 아이 목소리 안 같아 — Typecast 로 하게 된다면?」). 비면 default 를 쓴다. 아이만 Typecast 로 두는 시험은 여기 child: typecast 한 줄이다.",
+      "child": "typecast"
     }
   },
   "_voices_why": "child=Zephyr — 2026-08-20 사용자 확정(«제일 최신 Zephyr 로 정한 게 맞다»). 옛 Leda 선택(2026-08-17, Kore·Achernar 와 비교)은 폐기됐다. parent=Kore 는 2026-08-19 사용자가 Sulafat·Aoede·Vindemiatrix·Autonoe 와 같은 줄(「없다고 백 번은 말했어」)로 비교해 골랐다. teacher=Vindemiatrix 는 2026-08-23 사용자가 Charon·Aoede·Sulafat 와 같은 연구 대사(「7세 아이 절반이 / 이런 불안을 가지고 있어요 / 백 명 중 서넛만 진단이고요」)로 비교해 골랐다. 기준은 «엄마(Kore)와 다른 사람으로 갈리는가» 하나였다 — 안 갈리면 화자 분리라는 목적이 안 선다. Charon(남성)은 이야기 선생님이 여성 캐스팅이라 그림과 어긋나서, Sulafat 는 아이(Zephyr) 쪽으로 붙어 들려서 떨어졌다. 🔴 dad=Algieba 는 2026-08-26 사용자가 Charon·Puck·Iapetus·Achird 와 같은 대사(울컥 편 앞 6줄)로 비교해 골랐다 — 「아빠후보-Algieba 이걸로 항상 아빠목소리를 지정하자」. 아빠 편(meta.casting:\"아빠\")이 지금까지 parent=Kore(여성)로 나가고 있었다: casting 은 그림만 갈랐고 목소리 축에는 아빠가 아예 없었다. 🔴 sibling=Puck 은 **잠정**이다 (2026-09-06 · ADR-0337 — 동생(다섯 살 남자)이 캐스트에 들어오면서 화자 키가 필요해졌다). 다른 보이스들은 전부 **사용자가 같은 대사로 비교해 고른** 값인데 이것만 안 들어 봤다 — 후보는 Puck·Iapetus·Achird·Leda 다. 첫 편 음성을 구울 때 같은 줄로 비교해서 확정한다.",

@@ -2698,7 +2698,10 @@ def check(folder, lang=None):
             err.append(f"S38 컷{c.get('n')}: `clipTail` 을 쓰면 `clipTailWhy` 에 이유를 적어라 "
                        f"— 꼬리 반복은 같은 그림을 두 번 트는 것이라, 왜 안 튀는지 "
                        f"(정지에 가까운 꼬리인지)를 사람이 적어야 한다")
-        if float(c.get("sec") or 0) > avail + _FRAME and not c.get("clipTail"):
+        # 🔴 허용은 **합성과 같은 3프레임(0.1초)** 이다 (2026-09-13). 합성(compose-reel-v2 `_SHORT_TOL = 3/FPS`)은
+        #    클립이 그만큼 짧아도 그대로 잇고, 굽기의 예산 검사(gen-voice)는 S27 과 같은 0.09초를 본다 — 여기만
+        #    1프레임이라 «굽기는 통과, 계약은 반려»가 났다(그말이안나와 컷7 +0.08 실측). 세 자리가 같은 숫자를 본다.
+        if float(c.get("sec") or 0) > avail + 3 * _FRAME and not c.get("clipTail"):
             err.append(f"S38 컷{c.get('n')}: {c.get('sec')}초인데 클립 가용은 {avail}초 "
                        f"(클립 {round(_clip, 2)}초 − clipFrom {cf}). 슬로모·정지 보정은 폐지됐다 "
                        f"(ADR-0032 ③) — 자막을 줄이거나 클립을 새로 구워라")

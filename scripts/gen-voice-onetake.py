@@ -256,6 +256,81 @@ HEAD_GAP_MIN = 0.06       # 그 뒤(앞) 무음이 이만큼이면 «떨어져 �
 #    모음 시작(정상)은 0.18/35 · 0.54/18.6 처럼 한쪽만 컸다. 둘 다 넘어야 클릭이다.
 CLICK_DELTA = 0.25
 CLICK_RATIO = 20.0
+# 🔴 **같은 화자의 줄은 자르지 않는다 — 이어 붙은 조각으로 낸다** (2026-09-13 · 사용자 「그제야 나
+#    나나를」「먼먼저」 — 4편 다). 원테이크를 줄 파일로 «잘라» 타임라인에 «다시 놓는» 구조가 뿌리였다:
+#    모델이 줄 사이에서 안 쉬면(74줄 중 12줄) 자르는 자리가 음절 한가운데 떨어지고, 앞 줄 꼬리와
+#    뒷 줄 머리에 같은 음절 조각이 남아 그 사이 숨(0.04~0.18초)과 함께 「나 · 나를」로 들린다. 줄 하나만
+#    STT 로 들으면 멀쩡해서 게이트가 못 잡았다. 다른 제작자는 이 병이 없다 — 줄마다 굽거나, 오디오는
+#    통째로 두고 자막을 오디오에 맞춘다. 👉 이제 한 화자 구간(run)을 **통째로** 처리하고(클릭·속도·
+#    음량), 줄 경계는 프레임 격자(1/30초)에 맞춘 시각에서 **연속으로** 자른다 — 버리는 소리도, 겹치는
+#    소리도 없다. 합성은 조각을 그대로 이어 붙이므로 원테이크가 그대로 재생된다. 줄 안의 쉼도 조각 안에
+#    있어 fit-to-voice 는 이 줄들에 숨(GAP)·최소자리(MIN_SLOT)를 안 얹는다(`voice/.contig.json`).
+CONTIG = True
+FPS = 30
+KEEP_TAIL_RUN = 0.25      # 구간 마지막 조각이 남기는 꼬리 무음 상한 — 전환음이 놓일 자리(SFX_MIN_GAP 0.15)
+# 🔴 줄 사이 **무음**이 길면 무음 한가운데를 걷어 상한으로 줄인다 — 자르지 않는 원칙은 «말»에 걸린 것이지
+#    «침묵»에 걸린 게 아니다. 모델은 줄 사이에서 0.5~1초를 쉬기도 하고(동생만좋아하잖아 컷5 +1.04초 실측),
+#    이미 산 클립은 그 시간을 못 담는다. 첫 상한으로 안 들어가면 둘째 상한으로 한 번 더 본다(TTS 호출 없음).
+PAUSE_CAPS = (0.25, 0.12, 0.12)   # 셋째 단계는 줄 안의 긴 쉼(INTRA_CAP 초과)까지 같이 깎는다
+INTRA_CAP = 0.35
+
+
+def run_intervals(sil, run_start, run_end, cap, mids=None, intra_cap=None):
+    """구간 안에서 **남길** 구간 목록 [(a,b)…] — 길이 > cap 인 무음은 가운데를 걷어 cap 만 남긴다.
+    🔴 깎는 건 **줄 경계에 놓인 무음**뿐이다(mids 를 주면). 줄 안의 쉼(쉼표·말줄임)은 연기라 그대로 둔다 —
+    옛 설계가 «줄 사이» 무음만 버리던 자리와 같다. 머리·꼬리 무음은 run_start/run_end 가 이미 잘랐다."""
+    removed = []
+    for st, en in sil:
+        a, b = max(st, run_start), min(en, run_end)
+        on_boundary = mids is None or any(a <= m <= b for m in mids)
+        c = cap if on_boundary else intra_cap          # 줄 안 쉼은 intra_cap 이 있을 때만(셋째 단계)
+        if c is None:
+            continue
+        if b - a > c and a > run_start + 1e-6 and b < run_end - 1e-6:
+            removed.append((a + c / 2, b - c / 2))
+    keep, cur = [], run_start
+    for a, b in removed:
+        keep.append((cur, a)); cur = b
+    keep.append((cur, run_end))
+    return keep, removed
+
+
+def mapped_time(t, removed):
+    """원속도 시각 t → 무음을 걷어낸 뒤의 시각 (걷어낸 구간 안이면 그 자리로 붙는다)."""
+    out = t
+    for a, b in removed:
+        if t > a:
+            out -= min(t, b) - a
+    return out
+INNER_FADE = 0.003        # 조각 이음새의 미세 페이드 — 리샘플 가장자리 과도 흡수(3ms · 말은 안 깎인다)
+
+
+def silences_of(audio, noise="-32dB", d=0.05):
+    """(시작, 끝) 무음 목록 — 원속도 파일 기준."""
+    out = subprocess.run(["ffmpeg", "-i", str(audio), "-af", f"silencedetect=noise={noise}:d={d}",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    total = probe(audio)
+    starts = [float(m) for m in re.findall(r"silence_start: ([\d.]+)", out)]
+    ends = [float(m) for m in re.findall(r"silence_end: ([\d.]+)", out)]
+    sil = []
+    for st in starts:
+        en = next((x for x in ends if x > st), total)
+        sil.append((st, en))
+    return sil, total
+
+
+def slice_edges(mids, run_start, run_end, sp, fps=FPS):
+    """줄 경계(원속도 초 · 무음 한가운데) → **처리 후 타임라인**의 조각 가장자리 [0, t1, …, T].
+    당김 sp 를 나눠 옮기고 1/fps 격자에 반올림한다 — 합성이 `grid()` 로 올려도 한 프레임도 안 잘리게.
+    T(마지막)는 격자로 **올림**해 조각 합이 구간 길이를 덮는다. 단조 증가를 보장한다."""
+    edges = [0.0]
+    for m in mids:
+        t = round(round((m - run_start) / sp * fps) / fps, 3)
+        edges.append(max(t, edges[-1] + 1.0 / fps))
+    T = (run_end - run_start) / sp
+    T = round(math.ceil(T * fps - 1e-6) / fps, 3)
+    edges.append(max(T, edges[-1] + 1.0 / fps))
+    return edges
 
 
 def read_wav(path):
@@ -380,7 +455,7 @@ def drop_edge_blobs(wav, text, va, key, tmpdir):
 #    바꾸면 다음 실행이 저절로 다시 자른다(사람이 지울 필요가 없다).
 # 🔴 클릭 제거·다듬기·페이드·군더더기 제거 전부 «자르는 법»이다 — 지문에 넣어야 다시 잘린다
 CUT_RECIPE = (f"cut2-{DECLICK}-{KEEP_HEAD}-{KEEP_TAIL}-{BOUNDARY_FADE}-{END_FADE}"
-              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2")   # pace2: 원장 속도 칸을 둘째 판 뒤에 다시 쓴다
+              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2" + ("-contig3" if CONTIG else ""))   # contig2: 조각 오프셋 고침(2026-09-13)
 
 
 # 🔴 **TTS 가 되풀이해 헛읽는 낱말** (2026-09-03 신설 · ADR-0246).
@@ -424,6 +499,22 @@ def respell(t, announce=True):
             t = _new
     return t
 
+
+
+def doubled_read(want, heard, ratio=1.6, fail=0.6):
+    """«같은 줄을 두 번 읽은 테이크»를 잡는다 (2026-09-13 · 그물).
+    계기: 동생만좋아하잖아 엄마 「동생은 아기잖아」(한 줄 구간) 조각이 4.4초로 나와 클립 예산(3.0초)을 터뜨렸다.
+    처음엔 «두 번 읽었다»로 봤는데 실측은 달랐다 — 4.5초 테이크의 앞 덩어리는 희생 줄(PRIME 「자, 시작할게요」)이었고
+    정렬이 그 경계를 앞으로 밀어 조각에 PRIME 이 통째로 들어간 것이다(STT 는 PRIME 을 빼고 「동생은 애기잖아」 한 번으로
+    받아써서 못 봤다). 그 병은 verify_take 의 «소리 덩어리» 검사(PRIME 덩어리·되풀이 덩어리)가 잡는다. 이 함수는 진짜
+    되풀이(들린 글자가 자막의 ratio 배 이상 + 뒷절반만으로도 자막과 닮음)를 위한 그물로 남긴다 — 조각이 아니라 테이크를 버린다."""
+    import difflib
+    n = lambda t: re.sub(r"[^0-9A-Za-z가-힣]", "", str(t or ""))
+    w, g = n(want), n(heard)
+    if not w or len(g) < len(w) * ratio:
+        return False
+    tail = g[len(g) // 2:]
+    return difflib.SequenceMatcher(None, w, tail).ratio() >= fail
 
 def tts_clean(t):
     """TTS 입력 보정 — gen-voice.sh 와 같은 규칙: «» 벗기기 · 종결부호 없으면 마침표."""
@@ -534,6 +625,96 @@ def synth_onetake_typecast(key, script, cfg, out_wav, seed=None):
         tmp.unlink()
         return
     sys.exit(f"❌ typecast 원테이크 {TAKES}회 모두 실패")
+
+
+def tc_sentences(lines):
+    """자막 조각 → TTS 에 넘길 «문장» (2026-09-13 · 사용자 「엄마한테는↗ 했어↗ — 상황에 안 맞게 밝다」).
+
+    뿌리: 자막 한 줄(「엄마한테는 그냥」)을 문장 하나로 넘기니 TTS 가 조각마다 문장 끝 억양을 얹어
+    끝을 올렸고, smart 감정은 조각 안에서 문맥을 못 읽어 «밝음»으로 떨어졌다. TTS 는 문장 단위로
+    학습돼 있고 억양 경계는 문장부호를 따른다(Pouw·Alishahi·Zuidema 2025 · Typecast/ElevenLabs 지침).
+    그래서 같은 컷의 줄은 **한 문장**으로 잇고(줄 경계 = 쉼표) 컷 끝에서 닫는다 — 자문형(«…나/…까»)은
+    말줄임, 이미 문장부호로 끝난 줄은 그대로. 실측(그말이안나와 아이 9줄 · Hayul): 조각+smart 4/10 →
+    문장+sad 1.8 10/10(청음 심판) · 사용자 승인.
+    반환: (요청 텍스트, 줄마다 (첫 낱말 번호, 끝 낱말 번호+1)) — 낱말은 공백 분할이라 타임스탬프 words 와 1:1."""
+    sents, spans, wi = [], [], 0
+    cur, cur_cut = [], None
+    def _close():
+        if cur:
+            sents.append(" ".join(cur)); cur.clear()
+    for j, (lid, text) in enumerate(lines):
+        raw = str(text).strip()
+        cut = lid.rsplit("-", 1)[0]
+        if cur and cut != cur_cut:
+            _close()
+        cur_cut = cut
+        t = tts_clean(raw)
+        if not re.search(r"[.!?…]$", raw):
+            t = t.rstrip(".")
+        last_in_cut = (j + 1 >= len(lines)) or lines[j + 1][0].rsplit("-", 1)[0] != cut
+        if not re.search(r"[.!?…]$", t):
+            if last_in_cut:
+                t += "..." if re.search(r"(나|까|지)$", t) else "."
+            else:
+                t = t.rstrip(",") + ","
+        n = len(t.split())
+        spans.append((wi, wi + n)); wi += n
+        cur.append(t)
+        if last_in_cut:
+            _close()
+    _close()
+    return "\n".join(sents), spans
+
+
+def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
+    """Typecast 로 화자 구간을 **문장 단위 텍스트 + 감정 프리셋**으로 굽고, 엔진의 낱말 타임스탬프로
+    줄 자리를 받는다 → (segs) · 실패·낱말 수 불일치면 None (호출자가 STT 경로로 떨어진다).
+    🔴 STT 로 되듣는 자리가 없다 — 「삽을 줬어→잡아줬어」류 오청이 여기선 원천적으로 없다(ADR-0380 의 그 실패)."""
+    text, spans = tc_sentences(lines)
+    pre = cfg.get("preset")
+    prompt = ({"emotion_type": "preset", "emotion_preset": pre["preset"], "emotion_intensity": float(pre.get("intensity", 1.0))}
+              if pre else {"emotion_type": "smart"})
+    body = {"voice_id": cfg["voice_id"], "text": text, "model": cfg["model"], "language": "kor",
+            "output": {"audio_format": "wav", "audio_tempo": cfg["tempo"], "volume": 100}, "prompt": prompt}
+    if seed is not None:
+        body["seed"] = int(seed)
+    import base64
+    for attempt in range(1, TAKES + 1):
+        try:
+            req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech/with-timestamps?granularity=word",
+                                         data=json.dumps(body).encode(), method="POST",
+                                         headers={"X-API-KEY": key, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                j = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            print(f"  ✗ 시도 {attempt}: typecast(ts) HTTP {e.code} {e.read()[:120].decode(errors='replace')}", file=sys.stderr)
+            time.sleep(3 * attempt)
+    else:
+        return None
+    words = j.get("words") or []
+    want = spans[-1][1] if spans else 0
+    if len(words) != want:
+        print(f"  ⚠️ 타임스탬프 낱말 {len(words)}개 ≠ 대본 낱말 {want}개 — STT 정렬로 떨어진다", file=sys.stderr)
+        return None
+    tmp = out_wav.with_suffix(".tc.wav")
+    tmp.write_bytes(base64.b64decode(j["audio"]))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-ar", "24000", "-ac", "1",
+                    "-c:a", "pcm_s16le", str(out_wav)], check=True)
+    tmp.unlink()
+    total = float(j.get("audio_duration") or probe(out_wav))
+    segs = []
+    for (a, b) in spans:
+        s0, e0 = float(words[a]["start"]), float(words[b - 1]["end"])
+        segs.append((max(0.0, s0 - PAD), min(total, e0 + PAD)))
+    # 조각은 겹치지 않게 — 앞 줄 끝과 다음 줄 시작이 PAD 안에서 맞물리면 가운데서 가른다
+    for i in range(len(segs) - 1):
+        if segs[i][1] > segs[i + 1][0]:
+            m = (segs[i][1] + segs[i + 1][0]) / 2
+            segs[i] = (segs[i][0], m); segs[i + 1] = (m, segs[i + 1][1])
+    print(f"  · 문장 {text.count(chr(10)) + 1}개 · 감정 {prompt.get('emotion_preset', 'smart')}"
+          + (f" ×{prompt['emotion_intensity']}" if pre else "") + f" · 낱말 타임스탬프 {len(words)}개")
+    return segs
 
 
 PAD = 0.06   # 세그먼트 가장자리에 남기는 숨 — 자르는 소리가 안 나는 최소치
@@ -884,6 +1065,8 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         print(f"  · 엔진 typecast · {ECFG['name']} ({ECFG['voice_id']}) · tempo {ECFG['tempo']} · {ECFG['model']} · 감정 {ECFG['emotion']}")
     persona = (vmap.get("personas") or {}).get(speaker, "")
     PACE = vd.pace_of(vmap, speaker)          # 🔴 ADR-0376 — 없으면 옛 경로(atempo 배수)
+    if ENGINE == "typecast":
+        PACE = None                            # 🔴 Typecast 는 tempo(네이티브)가 속도의 권위 — 목표 속도로 리롤·보정하지 않는다
     # 🔴 12자 미만 구간(「엄마 미워!」 한 줄)엔 말 빠르기 지시를 안 넣는다 (2026-09-13 파일럿):
     #    고함 한 줄에 «1.4배 빠르게»가 얹히자 모델이 19.7초짜리 떼쓰기를 냈다. 속도는 여전히
     #    pace 경로(명목 1.0 · atempo ±10%)지만 지시문은 뺀다 — 짧은 구간의 속도는 연기다.
@@ -1045,7 +1228,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         (f"{note}|{script}|{voice}|{SP}"
          + (f"|m{GMODEL}" if GMODEL != "gemini-2.5-flash-preview-tts" else "")
          + (f"|p{PS}" if PS != 1.0 else "")
-         + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}" if ENGINE == "typecast" else "")
+         + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}"
+            + (f":{ECFG['preset']['preset']}{ECFG['preset'].get('intensity', 1.0)}" if ECFG.get("preset") else "")
+            + ":sent" if ENGINE == "typecast" else "")
          + f"|{NORM_VER}").encode()).hexdigest()[:10]
 
     out = folder / "voice"
@@ -1123,6 +1308,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     _rcards = {c["n"] for c in d.get("cuts", [])
                if c.get("rcard") and not c.get("rpeek")}
 
+    pause_cap = [(PAUSE_CAPS[0], None)]   # overflow_of 가 고른 (줄 사이 무음 상한, 줄 안 쉼 상한) — write_contig_lines 가 쓴다
+    sp_bump = [None]                       # 예산 때문에 올린 당김 (없으면 None)
+
     def pace_sp(segs, audio, force=False):
         """(실효 atempo, 원속도 글자/초) — ADR-0376. pace 가 없으면 (SP, None).
         목표/실측이 tol 밖이면 (None, 실측) → 테이크를 다시 굴린다. force 면(사람 녹음·
@@ -1159,12 +1347,49 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 per_cut[n][1] += 1
         return round(sum(sec + GAP * (k + 1) for sec, k in per_cut.values()), 2)
 
+    def contig_lengths(audio, segs, cap=PAUSE_CAPS[0], intra_cap=None):
+        """이어 붙은 조각(CONTIG)이 갖게 될 줄 길이(원속도) — 경계 한가운데에서 다음 경계까지,
+        줄 사이 무음은 cap 으로 깎은 뒤. 첫 조각은 첫소리 앞 KEEP_HEAD 부터, 마지막은 끝소리 뒤 KEEP_TAIL_RUN 까지."""
+        sil, total = silences_of(audio)
+        a0, bN = segs[0][0], segs[-1][1]
+        head = max((en for st, en in sil if st <= a0 + 0.02 and en > a0), default=a0)   # 첫소리
+        tail = min((st for st, en in sil if en >= bN - 0.02 and st < bN), default=bN)   # 끝소리
+        run_start = max(a0, head - KEEP_HEAD)
+        run_end = min(bN, tail + KEEP_TAIL_RUN)
+        mids = [(segs[i][1] + segs[i + 1][0]) / 2 for i in range(len(segs) - 1)]
+        _, removed = run_intervals(sil, run_start, run_end, cap, mids, intra_cap)
+        edges = [mapped_time(x, removed) for x in [run_start] + mids + [run_end]]
+        return [max(0.0, edges[i + 1] - edges[i]) for i in range(len(segs))]
+
     def overflow_of(segs, sp=None, audio=None):
         """컷별 (말 초 − 예산) 초과. 비면 전 컷이 클립에 들어간다."""
         sp = sp or SP
         # 🔴 다듬은 줄 파일 길이로 잰다 (trimmed_seconds) — 세그먼트 길이엔 PAD·경계 무음이
         #    들어 있어 줄마다 0.04~0.1초를 더 세고, 그만큼 «초과»가 지어진다(2026-09-13 실측).
-        _len = trimmed_seconds(audio, segs) if audio else [b - a for a, b in segs]
+        #    이어 붙은 조각(CONTIG)이면 그 조각 길이(줄 안 쉼 포함)가 실제 자리다.
+        if audio and CONTIG:
+            # 🔴 무음 상한을 넓은 것부터 — 들어가는 첫 상한을 쓴다(자르는 건 무음뿐이라 소리엔 값이 없다)
+            for _k, _cap in enumerate(PAUSE_CAPS):
+                _len = contig_lengths(audio, segs, _cap, INTRA_CAP if _k >= 2 else None)
+                _pc = {}
+                for i, (lid, _) in enumerate(lines):
+                    _pc[line_cut[lid]] = _pc.get(line_cut[lid], 0.0) + _len[i] / sp
+                if not any(n in budget and v > budget[n] + 0.09 for n, v in _pc.items()):
+                    break
+            # 🔴 무음을 다 깎고도 안 들어가면 당김을 **±10% 안에서** 올려 본다 (ADR-0376 상한 그대로).
+            #    남의집아이 컷1 +0.16 실측 — 1.053 → 1.10 이면 들어간다. 그 위는 클립을 사는 게 맞다.
+            _need = max((v / (budget[n] + 0.09) for n, v in _pc.items() if n in budget and v > budget[n] + 0.09), default=1.0)
+            if _need > 1.0 and sp * _need <= 1.1 + 1e-9:
+                sp_bump[0] = round(sp * _need, 3)
+                sp = sp_bump[0]
+                for i, (lid, _) in enumerate(lines):
+                    _pc[line_cut[lid]] = 0.0
+                for i, (lid, _) in enumerate(lines):
+                    _pc[line_cut[lid]] += _len[i] / sp
+                print(f"  · 예산 때문에 당김을 {sp} 로 올린다 (±10% 안)")
+            pause_cap[0] = (_cap, INTRA_CAP if _k >= 2 else None)
+        else:
+            _len = trimmed_seconds(audio, segs) if audio else [b - a for a, b in segs]
         per_cut = {}
         for i, (lid, _) in enumerate(lines):
             per_cut.setdefault(line_cut[lid], 0.0)
@@ -1248,6 +1473,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         (「1위는」 예측 0.41초, 실측 1.05초). 실측으로 확인하고 기각한 판정법이다.
         """
         bad = []
+        _sil_cache = {}
         for i, (lid, text) in enumerate(lines):
             tmp = out / "_seg-verify.mp3"
             subprocess.run(["ffmpeg", "-y", "-i", str(audio),
@@ -1258,6 +1484,34 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             if va.similarity(text, heard) < va.FAIL:
                 bad.append((lid, text, heard))
                 continue
+            # 🔴 **같은 줄을 두 번 읽었나** — CONTIG 에서도 하드다(소리가 아니라 테이크가 틀렸다).
+            if doubled_read(tts_clean(text), heard):
+                bad.append((lid, f"{text} ⟨두 번 읽음⟩", heard))
+                continue
+            # 🔴 **조각 안의 «소리 덩어리»를 따로 듣는다** (2026-09-13 실측 · 동생만좋아하잖아 엄마 한 줄 구간).
+            #    정렬이 PRIME 경계를 앞으로 밀어 조각(4.4초)에 희생 줄 「자, 시작할게요」가 통째로 들어갔는데,
+            #    STT 는 그걸 빼고 「동생은 애기잖아」 한 번으로 받아써서 유사도·꼬리·다음 줄 검사가 전부 통과했다.
+            #    조각 안에 0.25초 넘는 쉼이 있으면 쉼으로 가른 덩어리를 각각 받아쓴다 — 어느 덩어리가 PRIME 과 닮으면
+            #    «희생 줄 누출», 둘 이상이 자막 전체와 닮으면 «두 번 읽음». 둘 다 테이크를 버린다(조각으로는 못 고친다).
+            _sil = _sil_cache.setdefault(str(audio), silences_of(audio)[0])
+            _gaps = [(st, en) for st, en in _sil if st > segs[i][0] + 0.15 and en < segs[i][1] - 0.15 and en - st >= 0.25]
+            if _gaps:
+                _cuts = [segs[i][0]] + [(st + en) / 2 for st, en in _gaps] + [segs[i][1]]
+                _hits, _prime = 0, False
+                for _a, _b in zip(_cuts, _cuts[1:]):
+                    subprocess.run(["ffmpeg", "-y", "-i", str(audio), "-ss", f"{_a:.3f}", "-to", f"{_b:.3f}",
+                                    "-c:a", "libmp3lame", "-q:a", "6", str(tmp)], check=True, capture_output=True)
+                    _h = va.transcribe(stt_key, tmp)
+                    if va.similarity(text, _h) >= va.FAIL:
+                        _hits += 1
+                    elif va.similarity(PRIME, _h) >= va.FAIL:
+                        _prime = True
+                if _prime:
+                    bad.append((lid, f"{text} ⟨희생 줄 누출 — 경계가 PRIME 앞으로 밀렸다⟩", heard))
+                    continue
+                if _hits >= 2:
+                    bad.append((lid, f"{text} ⟨두 번 읽음 · 소리 덩어리 {_hits}개가 각각 자막과 닮음⟩", heard))
+                    continue
             # 🔴 **꼬리가 잘린 조각을 잡는다** (2026-09-02 실측). 유사도만 보면
             #    「부모님 말을 안 듣는 이유」 vs 들림 「부모님 말을 안 듣는」이 **0.89** 로
             #    통과한다 — 마지막 낱말이 통째로 없는데도. FAIL(0.60)은 «다른 문장»을
@@ -1269,6 +1523,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             _n = lambda s: re.sub(r"[^0-9A-Za-z가-힣]", "", str(s or ""))
             _want, _got = _n(tts_clean(text)), _n(heard)
             if _want and len(_got) < len(_want) * 0.85:
+                if CONTIG:
+                    print(f"  🔺 {lid} 경계가 앞으로 밀렸다(꼬리 {len(_got)}/{len(_want)}자) — 이어 붙은 조각이라 소리는 그대로, 자막 시각만 흔들린다")
+                    continue
                 bad.append((lid, f"{text} ⟨꼬리 잘림 {len(_got)}/{len(_want)}자⟩", heard))
                 continue
             # 🔴 **다음 줄이 딸려 들어왔나** — 유사도로는 안 걸린다(위 주석).
@@ -1276,6 +1533,9 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             if i + 1 < len(lines):
                 nxt = tts_clean(lines[i + 1][1])[:6]
                 if nxt and va.similarity(text + nxt, heard) > va.similarity(text, heard) + 0.05:
+                    if CONTIG:
+                        print(f"  🔺 {lid} 경계가 뒤로 밀렸다(다음 줄 앞머리 포함) — 이어 붙은 조각이라 소리는 그대로, 자막 시각만 흔들린다")
+                        continue
                     bad.append((lid, text + " ⟨+다음 줄⟩", heard))
         (out / "_seg-verify.mp3").unlink(missing_ok=True)
         return bad
@@ -1338,13 +1598,19 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 take_p = out / f"_onetake{tag}-try0.wav"
                 subprocess.run(["cp", str(onetake), str(take_p)], check=True)
                 print(f"  · 테이크 0: 있는 테이크를 다시 자른다 (take={take_id} · TTS 호출 없음)")
+                segs_k = split_of(take_p)
             else:
                 take_p = out / f"_onetake{tag}-try{k}.wav"   # 🔴 무손실 (ADR-0248)
                 if ENGINE == "typecast":
-                    synth_onetake_typecast(typecast_key(), script, ECFG, take_p, seed=k)
+                    # 🔴 문장 단위 텍스트 + 감정 프리셋 + 엔진 타임스탬프 (2026-09-13 · tc_sentences 주석).
+                    #    낱말 수가 안 맞아 자리를 못 받으면 옛 경로(희생 줄 PRIME + STT 정렬)로 떨어진다.
+                    segs_k = synth_typecast_ts(typecast_key(), lines, ECFG, take_p, seed=k)
+                    if segs_k is None:
+                        synth_onetake_typecast(typecast_key(), script, ECFG, take_p, seed=k)
+                        segs_k = split_of(take_p)
                 else:
                     synth_onetake(env_key(), note, script, voice, take_p, model=GMODEL)
-            segs_k = split_of(take_p)
+                    segs_k = split_of(take_p)
             if segs_k is None:
                 print(f"  ✗ 테이크 {k}: 정렬 실패 — 다시")
                 continue
@@ -1413,7 +1679,13 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         _rate = PACE["target"]
         SP_EFF = 1.0
         print(f"  · 말 빠르기 «{PACE['say']}» · 목표 {_rate:.2f} 글자/초 — 원속도로 자르고 다듬은 뒤 한 번 보정")
-    elif _rate:
+    if CONTIG:
+        # 🔴 이어 붙은 조각은 둘째 판이 없다 — 예산 검사가 정한 배율(기대 보정 · 필요하면 예산 올림)을 그대로 건다.
+        #    Typecast(PACE 없음)면 1.0 이다 — tempo 가 속도의 권위.
+        SP_EFF = sp_bump[0] or (sp_take if sp_take else 1.0)
+        SP_EFF = round(max(0.9, min(1.1, float(SP_EFF))), 3)
+        print(f"  · 이어 붙은 조각 · 당김 {SP_EFF}")
+    elif _rate and not PACE:
         _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
         _speech = sum(b - a for a, b in segs)
         if _speech > 0.1 and _chars:
@@ -1439,6 +1711,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
 
     warn = 0
     clicks_left = []
+    if CONTIG:
+        write_contig_lines(out, onetake, segs, lines, SP_EFF, PS, NG, voice, take_id, ledger, ledger_p, all_lids,
+                           cap=pause_cap[0][0], intra_cap=pause_cap[0][1], va=va, stt_key=stt_key)
+        return
     for i, (lid, text) in enumerate(lines):
         seg = out / f"v-{lid}.mp3"
         # 🔴 당김은 **여기서** 건다 (위 synth 주석). 자를 자리는 원속도 기준이고,
@@ -1596,6 +1872,106 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     for _w in out.glob("v-*.wav"):
         _w.unlink()
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
+
+
+def write_contig_lines(out, onetake, segs, lines, sp_eff, ps, ng, voice, take_id, ledger, ledger_p, all_lids,
+                       cap=PAUSE_CAPS[0], intra_cap=None, va=None, stt_key=None):
+    """한 화자 구간을 **통째로** 처리하고 격자 시각에서 연속으로 잘라 줄 파일을 낸다 (CONTIG · 위 상수 주석).
+
+    처리 사슬(구간 한 번): adeclick → (피치) → atempo → 게인. 그다음 조각: 이음새 3ms 페이드,
+    구간 머리 15ms · 꼬리 50ms 페이드, 클릭 게이트, MP3. 원장·쉼·연속 표(.contig.json)를 쓴다."""
+    sil, total = silences_of(onetake)
+    a0, bN = segs[0][0], segs[-1][1]
+    head = max((en for st, en in sil if st <= a0 + 0.02 and en > a0), default=a0)
+    tail = min((st for st, en in sil if en >= bN - 0.02 and st < bN), default=bN)
+    run_start = max(a0, head - KEEP_HEAD)
+    run_end = min(bN, tail + KEEP_TAIL_RUN)
+    tail_keep = max(0.0, run_end - tail)                 # 실제로 남긴 꼬리 무음(원속도)
+    _mids0 = [(segs[i][1] + segs[i + 1][0]) / 2 for i in range(len(segs) - 1)]
+    keep, removed = run_intervals(sil, run_start, run_end, cap, _mids0, intra_cap)
+    mids = [mapped_time(m, removed) for m in _mids0]
+    run_end_m = mapped_time(run_end, removed)
+    # 🔴 조각 가장자리는 **구간 시작(run_start)** 기준이다 — 이어 붙인 run 파일의 0초가 run_start 다.
+    #    0.0 을 넘겼더니 첫 조각이 테이크 머리(희생 줄)만큼 길어져 S38 이 반려했다(동생 컷1 4.63초 실측).
+    edges = slice_edges(mids, run_start, run_end_m, sp_eff)
+    if removed:
+        print(f"  · 무음 {len(removed)}곳을 깎았다 (줄 사이 {cap}초" + (f" · 줄 안 {intra_cap}초" if intra_cap else "")
+              + f" · −{sum(b - a for a, b in removed):.2f}초 · 무음 안에서만)")
+    # ① 구간 통째 처리 — 남길 구간들을 이어 붙이고(무음만 걷어냄) → 클릭·당김·게인 → 격자 길이로 패딩
+    run = out / f"_run-{lines[0][0]}.wav"
+    if ps != 1.0:
+        _spd = f"asetrate={int(24000 * ps)},aresample=24000,atempo={sp_eff / ps:.4f}"
+    else:
+        _spd = f"atempo={sp_eff}"
+    _sel = "".join(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=N/SR/TB[k{i}];" for i, (a, b) in enumerate(keep))
+    _cat = "".join(f"[k{i}]" for i in range(len(keep))) + f"concat=n={len(keep)}:v=0:a=1,"
+    chain = f"{_sel}{_cat}{DECLICK},{_spd}" + (f",volume={ng:.2f}dB" if ng else "") + f",apad=whole_dur={edges[-1]:.3f}[o]"
+    subprocess.run(["ffmpeg", "-y", "-i", str(onetake), "-filter_complex", chain, "-map", "[o]",
+                    "-c:a", "pcm_s16le", str(run)], check=True, capture_output=True)
+    clicks_left, made = [], []
+    n = len(lines)
+    for i, (lid, text) in enumerate(lines):
+        a, b = edges[i], edges[i + 1]
+        seg = out / f"v-{lid}.mp3"
+        segw = seg.with_suffix(".wav")
+        fin = BOUNDARY_FADE if i == 0 else INNER_FADE
+        fout = END_FADE if i == n - 1 else INNER_FADE
+        fade = (f"asetpts=N/SR/TB,afade=t=in:st=0:d={fin},areverse,afade=t=in:st=0:d={fout},areverse")
+        subprocess.run(["ffmpeg", "-y", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(run), "-filter:a", fade,
+                        "-c:a", "pcm_s16le", str(segw)], check=True, capture_output=True)
+        if i == 0 and va is not None:
+            # 🔴 구간 머리에 희생 줄(PRIME) 꼬리가 붙어 올 수 있다(「…할게요」의 「요」 → 「대요」로 들림 ·
+            #    소리친밤 실측). 무음이 없어 run_start 가 그 꼬리를 못 떼면 STT 로 검증해 뗀다.
+            #    길이가 줄면 이 조각의 자리도 같이 줄인다(격자 유지).
+            _before = probe(segw)
+            for _where, _at in drop_edge_blobs(segw, text, va, stt_key, out):
+                print(f"  \u2702\ufe0e 구간 머리 군더더기 제거 {_at:.2f}초 (v-{lid} · STT 검증)")
+            _after = probe(segw)
+            if _after < _before - 0.005:
+                _pad = round(math.ceil(_after * FPS - 1e-6) / FPS, 3)
+                subprocess.run(["ffmpeg", "-y", "-i", str(segw), "-filter:a", f"apad=whole_dur={_pad:.3f}",
+                                "-c:a", "pcm_s16le", str(segw.with_suffix(".p.wav"))], check=True, capture_output=True)
+                os.replace(segw.with_suffix(".p.wav"), segw)
+                b = a + _pad
+        x, sr = read_wav(segw)
+        hits = impulse_clicks(x, sr) if x else []
+        if hits:
+            clicks_left.append((lid, hits[:3]))
+        subprocess.run(["ffmpeg", "-y", "-i", str(segw), "-c:a", "libmp3lame", "-q:a", "2", str(seg)],
+                       check=True, capture_output=True)
+        segw.unlink(missing_ok=True)
+        made.append((lid, round(b - a, 3)))
+        print(f"  · v-{lid:5s} {b - a:4.2f}초 (이어짐)  「{text[:16]}」")
+        ledger[lid] = f"ONETAKE|{voice}|{sp_eff}|{CUT_RECIPE}|{take_id}|{text}"
+    run.unlink(missing_ok=True)
+    if clicks_left and not os.environ.get("VOICE_CLICK_OK"):
+        for _lid, _h in clicks_left:
+            print(f"  ✗ v-{_lid}: 임펄스 클릭이 남았다 {_h}")
+        sys.exit(f"❌ 줄 파일 {len(clicks_left)}개에 클릭이 남았다 — 테이크를 다시 굴리거나(TAKES) "
+                 f"귀로 확인한 뒤 VOICE_CLICK_OK=1 로 넘겨라")
+    ledger = {k: v for k, v in ledger.items() if k in all_lids}
+    ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 쉼 기록 — 구간 안 경계는 0(조각 안에 들어 있다) · 마지막 줄은 남긴 꼬리 무음(전환음 자리)
+    _gp = out / ".gaps.json"
+    try:
+        _g = json.loads(_gp.read_text(encoding="utf-8"))
+    except Exception:
+        _g = {}
+    _g = {k: v for k, v in _g.items() if k in all_lids}
+    for i, (lid, _) in enumerate(lines):
+        _g[lid] = 0.0 if i < n - 1 else round(tail_keep / sp_eff, 3)
+    _gp.write_text(json.dumps(_g, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 연속 표 — fit-to-voice 가 이 줄들의 자리를 **파일 길이 그대로** 쓴다(숨·최소자리 없음)
+    _cp = out / ".contig.json"
+    try:
+        _c = json.loads(_cp.read_text(encoding="utf-8"))
+    except Exception:
+        _c = {}
+    _c = {k: v for k, v in _c.items() if k in all_lids}
+    _c.update({lid: sec for lid, sec in made})
+    _cp.write_text(json.dumps(_c, ensure_ascii=False, indent=1), encoding="utf-8")
+    _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+    print(f"✅ {n}줄 이어 붙은 조각 · {edges[-1]:.2f}초 · {_chars / max(edges[-1], 0.1):.2f} 글자/초 · 원장 갱신")
 
 
 def synth_line_typecast(key, text, cfg, out_wav, prev=None, nxt=None, tempo=None, seed=1):

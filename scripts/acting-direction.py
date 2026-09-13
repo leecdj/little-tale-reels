@@ -259,7 +259,8 @@ def engine_of(vmap, speaker):
     """(엔진 이름, 설정) — `engine.default` 또는 환경변수 VOICE_ENGINE. typecast 면 설정에
     voice_id·name·tempo·model·emotion 이 들어 있다. 화자에게 voice_id 가 없으면 gemini 로 떨어지되 **말한다**."""
     eng = (vmap or {}).get("engine") or {}
-    name = os.environ.get("VOICE_ENGINE") or eng.get("default") or "gemini"
+    per = (eng.get("speakers") or {}).get(speaker)          # 화자별 덮어쓰기 (2026-09-13)
+    name = os.environ.get("VOICE_ENGINE") or per or eng.get("default") or "gemini"
     if name != "typecast":
         return "gemini", None
     tc = eng.get("typecast") or {}
@@ -273,6 +274,7 @@ def engine_of(vmap, speaker):
                         "tempo": float(tempo.get(speaker, tempo.get("_default", 1.0))),
                         "emotion": tc.get("emotion") or "smart",
                         "mode": tc.get("mode") or "lines",
+                        "preset": (tc.get("preset") or {}).get(speaker) or (tc.get("preset") or {}).get("_default"),   # {preset, intensity} · 없으면 smart
                         "autoTempo": bool(tc.get("autoTempo", False))}
 
 

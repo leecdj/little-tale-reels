@@ -72,3 +72,12 @@ tempo 1.3** — 변수 둘을 한꺼번에 바꿨다. 줄단위는 줄마다 문
 - **Gemini 유지 + 페르소나 강화** — 음역이 지시로 안 움직인다(ADR-0129 실측). 기각.
 - **ElevenLabs v3** — 사용자 「안 할 거야」. 도구(`scripts/try-eleven.py`)만 남긴다.
 - **Typecast 원테이크** — 아이 짧은 줄에서 STT 오청으로 4회 실패. 실험용(`mode: onetake`)으로만 남긴다.
+
+## 🔁 후기 — 같은 날 저녁, «아이만» 되살렸다 (2026-09-13 · 이 ADR 의 status 는 rejected 그대로)
+
+기각된 것은 «셋 다 Typecast · 줄단위 · tempo 1.3»이다. 아이 음색 문제(Gemini 에 아이가 없다)는 남아 있어서 사용자가
+Typecast 아이 4후보(Azzi·Hayul·Chaelin·Millie)를 직접 골라 주었고 **Hayul** 로 확정했다. 방식은 승인된 표본 그대로
+원테이크 1.15 에 두 가지를 더했다 — ①자막 조각이 아니라 **문장**을 넘긴다 ②감정은 smart 가 아니라 **프리셋 sad ×0.6**
+③줄 자리는 STT 가 아니라 **엔진 낱말 타임스탬프**(`/with-timestamps`). 근거·실측은 `docs/LESSONS.md` §2
+「자막 조각을 TTS 에 넘기면」. 배선: `brand/acting-map.json engine.speakers.child` · `engine.typecast.preset` ·
+`gen-voice-onetake.tc_sentences / synth_typecast_ts`. 엄마·아빠·선생님은 Gemini(pro) 그대로다.

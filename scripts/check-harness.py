@@ -102,6 +102,14 @@ CONTRACTS = [
                "fit-to-voice 가 예외를 먹고 상수로 조용히 떨어졌다 — 이 검사의 계기다.",
     },
     {
+        "art": "voice/.contig.json",
+        "writers": ["gen-voice-onetake.py"],
+        "readers": ["fit-to-voice.py"],
+        "why": "2026-09-13 이어 붙은 조각(CONTIG). 같은 화자 줄은 원테이크를 격자에서 연속으로 잘라 "
+               "자리 = 조각 길이다. 쓰는 쪽이 사라지면 fit-to-voice 가 숨·최소자리를 얹어 조각 사이에 "
+               "무음이 끼고, 읽는 쪽이 사라지면 조각이 잘려 「나 나나를」이 돌아온다.",
+    },
+    {
         "art": "voice/.lines.json",
         "writers": ["gen-voice-onetake.py", "gen-voice.sh"],
         "readers": ["ship-check.sh", "check-voice-align.py", "recompose-reel.sh"],
