@@ -276,6 +276,9 @@ def engine_of(vmap, speaker):
                         "mode": tc.get("mode") or "lines",
                         "preset": (tc.get("preset") or {}).get(speaker) or (tc.get("preset") or {}).get("_default"),   # {preset, intensity} · 없으면 smart
                         "pitch": int((tc.get("pitch") or {}).get(speaker, (tc.get("pitch") or {}).get("_default", 0)) or 0),   # 반음 · 2026-09-13
+                        "context": str((tc.get("context") or {}).get(speaker) or ""),   # smart 모드 previous_text · 2026-09-13
+                        "endFade": (tc.get("endFade") or {}).get(speaker),   # {db, from} · 문장 끝 음절 디크레센도 · 2026-09-13
+                        "gap": float((tc.get("gap") or {}).get(speaker, (tc.get("gap") or {}).get("_default", 0.3))),   # 문장별 굽기의 문장 사이 쉼(초) · 2026-09-13
                         "autoTempo": bool(tc.get("autoTempo", False))}
 
 

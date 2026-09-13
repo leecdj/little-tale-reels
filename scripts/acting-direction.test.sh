@@ -200,7 +200,7 @@ e1,_=m.engine_of(vm,'parent'); e3,_=m.engine_of(vm,'teacher'); print(e1, e3)
 e2,c2=m.engine_of(vm,'prop'); print(e2)
 " 2>/dev/null; }
 O="$(_eng "")"
-t "아이만 Typecast 다 (engine.speakers.child · 원테이크 1.25 · normal 0 · 피치 −1 · 2026-09-13 사용자 F2+피치)" "$O" '^typecast Hayul tc_ 1\.25 -1 normal$'
+t "아이만 Typecast 다 (engine.speakers.child · 원테이크 1.25 · normal 0 · 피치 −3 · 2026-09-13 사용자 F2+피치)" "$O" '^typecast Hayul tc_ 1\.25 -3 normal$'
 t "엄마·선생님은 gemini 다 (Typecast 셋 다는 청음으로 기각 · ADR-0380 rejected)" "$O" '^gemini gemini$'
 O="$(_eng gemini)"
 t "VOICE_ENGINE=gemini 면 전부 gemini 로 돌아간다 (되돌릴 길)" "$O" '^gemini None  None None None$'
