@@ -607,7 +607,7 @@ def synth_onetake_typecast(key, script, cfg, out_wav, seed=None):
     줄은 줄바꿈으로 넘긴다 — 실측(2026-09-13)에서 줄바꿈마다 무음이 생겨 분할이 그대로 먹는다.
     속도는 audio_tempo(네이티브) · 감정은 smart(문맥) · seed 는 시도마다 바꿔 리롤한다."""
     body = {"voice_id": cfg["voice_id"], "text": script, "model": cfg["model"], "language": "kor",
-            "output": {"audio_format": "mp3", "audio_tempo": cfg["tempo"], "volume": 100},
+            "output": {"audio_format": "mp3", "audio_tempo": cfg["tempo"], "audio_pitch": int(cfg.get("pitch") or 0), "volume": 100},
             "prompt": {"emotion_type": cfg["emotion"]} if cfg["emotion"] == "smart" else {"emotion_preset": cfg["emotion"]}}
     if seed is not None:
         body["seed"] = int(seed)
@@ -680,7 +680,7 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
     prompt = ({"emotion_type": "preset", "emotion_preset": pre["preset"], "emotion_intensity": float(pre.get("intensity", 1.0))}
               if pre else {"emotion_type": "smart"})
     body = {"voice_id": cfg["voice_id"], "text": text, "model": cfg["model"], "language": "kor",
-            "output": {"audio_format": "wav", "audio_tempo": cfg["tempo"], "volume": 100}, "prompt": prompt}
+            "output": {"audio_format": "wav", "audio_tempo": cfg["tempo"], "audio_pitch": int(cfg.get("pitch") or 0), "volume": 100}, "prompt": prompt}
     if seed is not None:
         body["seed"] = int(seed)
     import base64
@@ -734,7 +734,7 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
                 k += 1
         k += 1
     tail_max = max((d for _, d in tails), default=0.0)
-    print(f"  · 문장 {text.count(chr(10)) + 1}개 · 감정 {prompt.get('emotion_preset', 'smart')}"
+    print(f"  · 문장 {text.count(chr(10)) + 1}개 · 감정 {prompt.get('emotion_preset', 'smart')}" + (f" · 피치 {cfg.get('pitch')}반음" if cfg.get("pitch") else "")
           + (f" ×{prompt['emotion_intensity']}" if pre else "") + f" · 낱말 타임스탬프 {len(words)}개 · 문장 끝음 최대 {tail_max:.2f}초"
           + (f" ({', '.join(f'{c}{d}' for c, d in tails)})" if tails else ""))
     return segs, tail_max
@@ -1253,6 +1253,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
          + (f"|p{PS}" if PS != 1.0 else "")
          + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}"
             + (f":{ECFG['preset']['preset']}{ECFG['preset'].get('intensity', 1.0)}" if ECFG.get("preset") else "")
+            + (f":p{ECFG['pitch']}" if ECFG.get("pitch") else "")
             + ":sent:" + tc_sentences(lines)[0] if ENGINE == "typecast" else "")   # 🔴 문장 조립 규칙이 바뀌면 지문도 바뀐다 — 안 그러면 옛 테이크를 다시 쓴다
          + f"|{NORM_VER}").encode()).hexdigest()[:10]
 

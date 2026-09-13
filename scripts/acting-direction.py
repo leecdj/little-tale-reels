@@ -275,6 +275,7 @@ def engine_of(vmap, speaker):
                         "emotion": tc.get("emotion") or "smart",
                         "mode": tc.get("mode") or "lines",
                         "preset": (tc.get("preset") or {}).get(speaker) or (tc.get("preset") or {}).get("_default"),   # {preset, intensity} · 없으면 smart
+                        "pitch": int((tc.get("pitch") or {}).get(speaker, (tc.get("pitch") or {}).get("_default", 0)) or 0),   # 반음 · 2026-09-13
                         "autoTempo": bool(tc.get("autoTempo", False))}
 
 

@@ -49,16 +49,20 @@
         "teacher": "Yuri"
       },
       "tempo": {
-        "child": 1.15,
+        "child": 1.25,
         "parent": 1.15,
         "dad": 1.15,
         "teacher": 1.15,
         "_default": 1.15
       },
       "emotion": "smart",
+      "pitch": {
+        "child": -1,
+        "_why": "🔴 Typecast audio_pitch(반음 · 엔진이 굽는 값 · 후처리 아님). 2026-09-13 20:36 사용자 「피치 −1 로 확정」 — 「아이 목소리가 깩깩거리고 톤이 높다」. 실측 F0: 하율 0반음 중앙 308Hz·위 10% 421Hz(엄마 242 · 선생님 235) → −1 은 276/381Hz · −2 는 267/348Hz. 다른 화자는 0(키 없음 = 0)."
+      },
       "preset": {
-        "child": {"preset": "sad", "intensity": 0.6},
-        "_why": "🔴 2026-09-13 사용자 청음 「엄마한테는↗ 했어↗ 상황에 안 맞게 밝다」. smart(문맥 추론)는 자막 조각에서 감정을 못 읽고 조각마다 끝을 올렸다. 텍스트를 문장으로 잇고(gen-voice-onetake.tc_sentences) 프리셋 sad 로 굽자 청음 심판 10/10(조각+smart 4 · 피치·속도 낮춤 3~4). 🔴 세기는 0.6 — 1.8 은 사용자 「햇어어어 무서워어어 끝을 너무 끈다」. 실측(엔진 char 타임스탬프 + 무음 검출): 문장 끝 음절 들리는 길이 1.8→0.31초(음절 중앙값의 2.4배) · 1.0→0.24 · 1.3+tempo1.2→0.22 · 0.6→0.17(1.3배 · 자연 범위). 세기가 곧 «끄는 길이»다. 화자 키가 없으면 smart. 값은 normal/happy/sad/angry/whisper/toneup/tonedown · 세기 0~2."
+        "child": {"preset": "normal", "intensity": 0.0},
+        "_why": "🔴 2026-09-13 사용자 청음 「엄마한테는↗ 했어↗ 상황에 안 맞게 밝다」. smart(문맥 추론)는 자막 조각에서 감정을 못 읽고 조각마다 끝을 올렸다. 텍스트를 문장으로 잇고(gen-voice-onetake.tc_sentences) 프리셋 sad 로 굽자 청음 심판 10/10(조각+smart 4 · 피치·속도 낮춤 3~4). 🔴 2026-09-13 20:23 사용자 최종: **normal ×0.0 · tempo 1.25** (「F2 가 제일 좋다」) — sad 는 세기를 0.6 까지 내려도 «한숨처럼 내려 끄는» 곡선이 남아 「여전히 이상해」였다. 깜깜한방 아이(Gemini · 감정 지시 없음 · 6.3글자/초)에 가장 가까운 조건. sad 1.8 은 「햇어어어 끝을 너무 끈다」. 실측(엔진 char 타임스탬프 + 무음 검출): 문장 끝 음절 들리는 길이 1.8→0.31초(음절 중앙값의 2.4배) · 1.0→0.24 · 1.3+tempo1.2→0.22 · 0.6→0.17(1.3배 · 자연 범위). 세기가 곧 «끄는 길이»다. 화자 키가 없으면 smart. 값은 normal/happy/sad/angry/whisper/toneup/tonedown · 세기 0~2."
       },
       "_note": "voices 는 제품 personas.ts 의 확정값(scripts/_archive/gen-voice.py 에서 옮김) — 🔴 아이만 2026-09-13 사용자가 4후보(Azzi·Hayul·Chaelin·Millie) 청음으로 Hayul(tc_65fb…b2a6) 확정(제품 Lindsay 는 「아이 목소리 안 같다」). tempo 는 네이티브 속도 — 2026-09-13 청음 샘플 a(1.0)·b2(1.1)·b(1.15) 중 사용자가 고른 값으로 갱신한다.",
       "mode": "onetake",
