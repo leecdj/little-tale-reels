@@ -58,12 +58,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")   # 🔴 권위는 acting-map engine.gemini.model — 아래 gemini_model()
 
 
-def gemini_model(vmap):
-    """TTS 모델 — 환경변수(실험)가 있으면 그것, 없으면 acting-map `engine.gemini.model`, 그것도 없으면 flash."""
+def gemini_model(vmap, speaker=None):
+    """TTS 모델 — 환경변수(실험)가 있으면 그것, 없으면 acting-map `engine.gemini.models[화자]`(2026-09-13 · 아이만 flash),
+    그것도 없으면 `engine.gemini.model`, 그것도 없으면 flash."""
     env = os.environ.get("GEMINI_TTS_MODEL")
     if env:
         return env
-    return (((vmap or {}).get("engine") or {}).get("gemini") or {}).get("model") or "gemini-2.5-flash-preview-tts"
+    g = ((vmap or {}).get("engine") or {}).get("gemini") or {}
+    per = (g.get("models") or {}).get(speaker) if speaker else None
+    return per or g.get("model") or "gemini-2.5-flash-preview-tts"
 # 🔴 1.2 → 1.35 (2026-08-22 사용자 지시 「릴스니까 숏폼이니까 더 빠르게 말해야 해」).
 #    `check-storyboard.py` 의 VOICE_SPEED 와 **계약 관계**다 — 한쪽만 고치면 계약이
 #    예상한 길이와 실제 음성이 갈린다.
@@ -458,7 +461,7 @@ def drop_edge_blobs(wav, text, va, key, tmpdir):
 #    바꾸면 다음 실행이 저절로 다시 자른다(사람이 지울 필요가 없다).
 # 🔴 클릭 제거·다듬기·페이드·군더더기 제거 전부 «자르는 법»이다 — 지문에 넣어야 다시 잘린다
 CUT_RECIPE = (f"cut2-{DECLICK}-{KEEP_HEAD}-{KEEP_TAIL}-{BOUNDARY_FADE}-{END_FADE}"
-              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2" + ("-contig3" if CONTIG else ""))   # contig2: 조각 오프셋 고침(2026-09-13)
+              f"-{HEAD_BLOB_MAX}-{HEAD_GAP_MIN}-pace2" + ("-contig4" if CONTIG else ""))   # contig2: 조각 오프셋 고침 · contig4: 옛 배속 경로의 ±10% 상한 제거(2026-09-13 23:27) — 원장 지문이 speed 를 무시해 재절단이 안 걸렸다
 
 
 # 🔴 **TTS 가 되풀이해 헛읽는 낱말** (2026-09-03 신설 · ADR-0246).
@@ -1232,7 +1235,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                else "방금 겪은 일을 떠올리며 자연스럽게")
     # 🔴 **말 빠르기는 지시로** (ADR-0376). 실측: 이 한 절이 Zephyr 1.70배 · Kore 1.23배 ·
     #    Vindemiatrix 1.32배를 냈다 — atempo 가 하던 일을 모델이 원속도로 한다.
-    _clarity = (((vmap.get("engine") or {}).get("gemini") or {}).get("clarity") or "").strip()
+    _g = (vmap.get("engine") or {}).get("gemini") or {}
+    _clarity = (_g.get("clarity") or "").strip()
+    if _g.get("clarityFor") and speaker not in (_g.get("clarityFor") or []):
+        _clarity = ""   # 🔴 2026-09-13 아이는 자라고하면(09-03) 지시문 그대로 — 또렷 절은 엄마·선생님·아빠에게만
     note = (f"{persona}, {_recall}. "
             + (f"{_clarity} " if _clarity else "")
             + (f"🔴 **말 빠르기: {PACE_SAY}.** " if PACE_SAY else "")
@@ -1325,7 +1331,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     #    «그대로» 조기 반환이 옛 줄 파일을 살려 둔다. PS=1 이면 해시가 안 변해
     #    피치 없는 화자(부모·선생님)는 재굽기가 안 일어난다.
     PS = pitch_of(speaker, vd, vmap)
-    GMODEL = gemini_model(vmap)
+    GMODEL = gemini_model(vmap, speaker)
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
          + (f"|m{GMODEL}" if GMODEL != "gemini-2.5-flash-preview-tts" else "")
@@ -1797,8 +1803,13 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         # 🔴 이어 붙은 조각은 둘째 판이 없다 — 예산 검사가 정한 배율(기대 보정 · 필요하면 예산 올림)을 그대로 건다.
         #    Typecast(PACE 없음)면 1.0 이다 — tempo 가 속도의 권위.
         SP_EFF = sp_bump[0] or (sp_take if sp_take else 1.0)
-        SP_EFF = round(max(0.9, min(1.1, float(SP_EFF))), 3)
-        print(f"  · 이어 붙은 조각 · 당김 {SP_EFF}")
+        if PACE or ENGINE == "typecast":
+            SP_EFF = round(max(0.9, min(1.1, float(SP_EFF))), 3)   # ±10% 는 «보정»의 상한 — 지시·tempo 가 속도를 만든 경로만
+        else:
+            # 🔴 옛 경로(지시 없음 · base.speed × speeds = 역할 배수)는 배수를 **그대로** 건다 (2026-09-13 23:27 실측:
+            #    자라고하면(09-03) 조건으로 되돌린 아이가 이 clamp 에 걸려 1.4 가 아니라 1.1 로 나갔다 — 5.2 글자/초).
+            SP_EFF = round(float(SP_EFF), 3)
+        print(f"  · 이어 붙은 조각 · 당김 {SP_EFF}" + ("" if PACE or ENGINE == "typecast" else " (역할 배수 그대로)"))
     elif _rate and not PACE:
         _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
         _speech = sum(b - a for a, b in segs)

@@ -184,11 +184,10 @@ old={'base':{'speed':1.25},'speeds':{'teacher':1.19,'_default':1.0}}
 print(m.pace_of(old,'teacher'), m.nominal_speed(old,'teacher'))
 "; }
 O="$(_pace gemini)"
-t "pace_of 가 아이의 지시문·목표를 준다" "$O" '^say [0-9.]+ '
-t "gemini pace 화자의 명목 속도는 1.0 (cuts[].rate 만 곱한다)" "$O" '^say [0-9.]+ 1\.0 1\.1$'
+t "세 목소리 다 pace 가 꺼져 옛 식이다 (아이 1.25×1.12=1.4 · 선생님 1.25×1.19×rate 1.1=1.636 · 2026-09-13 23:49 자라고하면 조건 통일)" "$O" '^nosay - 1\.4 1\.636'
 t "pace 가 없는 맵은 옛 식(base × 배수)이다" "$O" '^None 1\.4875$'
 O="$(_pace typecast)"
-t "typecast 화자의 명목 속도는 tempo 다 (아이 1.25 · 선생님 1.15 × rate 1.1 = 1.265)" "$O" '^say [0-9.]+ 1\.25 1\.265$'
+t "typecast 화자의 명목 속도는 tempo 다 (아이 1.25 · 선생님 1.15 × rate 1.1 = 1.265 · 아이 pace 는 꺼짐)" "$O" '^nosay - 1\.25 1\.265$'
 
 echo "▶ TTS 엔진 (engine · 2026-09-13) — 기본 gemini · VOICE_ENGINE=typecast 면 제품 배우"
 _eng() { VOICE_ENGINE="$1" python3 -c "
@@ -200,7 +199,7 @@ e1,_=m.engine_of(vm,'parent'); e3,_=m.engine_of(vm,'teacher'); print(e1, e3)
 e2,c2=m.engine_of(vm,'prop'); print(e2)
 " 2>/dev/null; }
 O="$(_eng "")"
-t "아이만 Typecast 다 (engine.speakers.child · 원테이크 1.25 · normal 0 · 피치 −3 · 2026-09-13 사용자 F2+피치)" "$O" '^typecast Hayul tc_ 1\.25 -3 normal$'
+t "아이도 gemini 다 (2026-09-13 23:19 자라고하면 방식 복귀 · Typecast 는 speakers.child: typecast 로 되돌린다)" "$O" '^gemini None  None None None$'
 t "엄마·선생님은 gemini 다 (Typecast 셋 다는 청음으로 기각 · ADR-0380 rejected)" "$O" '^gemini gemini$'
 O="$(_eng gemini)"
 t "VOICE_ENGINE=gemini 면 전부 gemini 로 돌아간다 (되돌릴 길)" "$O" '^gemini None  None None None$'

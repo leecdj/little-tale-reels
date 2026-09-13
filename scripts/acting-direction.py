@@ -292,6 +292,8 @@ def pace_of(vmap, speaker):
     p = pace(vmap)
     if not p:
         return None
+    if speaker in p and p[speaker] in (False, None, "off"):
+        return None          # 🔴 명시적으로 끈 화자 — _default 로 안 떨어진다 (2026-09-13 아이 · 자라고하면 방식 = 지시 없이 atempo)
     e = p.get(speaker) or p.get("_default")
     if not isinstance(e, dict) or not e.get("say") or e.get("target") is None:
         return None

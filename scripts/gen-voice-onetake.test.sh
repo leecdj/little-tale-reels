@@ -252,10 +252,12 @@ fi
 
 echo "── 말 빠르기(pace · ADR-0376) ───────────────────────"
 out="$(run --plan)"; rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "속도=1.0배"; then
-  ok "pace 화자는 --plan 에서 명목 속도 1.0 이다 (지시가 속도를 만든다)"
+# 🔴 2026-09-13 23:49 — 세 목소리 다 pace 를 껐다(자라고하면 조건 · 지시 없이 base×배수). 그래서 --plan 의 명목 속도는
+#    역할 배수(아이·엄마 1.4배)다. pace 를 다시 켜면 그 화자만 1.0 으로 돌아온다(acting-direction.nominal_speed).
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "child.*속도=1.4배"; then
+  ok "pace 가 꺼진 화자는 --plan 에서 역할 배수(1.4배)다 (지시가 아니라 배속이 속도를 만든다 · 자라고하면 조건)"
 else
-  ng "pace 화자의 명목 속도가 1.0 이 아닙니다"; printf '%s\n' "$out" | sed 's/^/      /'
+  ng "아이의 명목 속도가 1.4배가 아닙니다"; printf '%s\n' "$out" | sed 's/^/      /'
 fi
 SIGCHK="$(python3 - <<'PYS'
 import importlib.util, sys
