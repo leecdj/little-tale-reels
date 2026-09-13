@@ -481,6 +481,46 @@ def synth_onetake(key, note, script, voice, out_mp3):
     sys.exit(f"❌ 원테이크 {TAKES}회 모두 실패")
 
 
+def typecast_key():
+    """🔴 마케팅 전용 키만 — 제품 키로 폴백하지 않는다(제품 크레딧이 마르면 결제 고객의 읽어주기가 멈춘다)."""
+    v = os.environ.get("TYPECAST_API_KEY")
+    if not v and (ROOT / ".env").exists():
+        for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
+            if line.startswith("TYPECAST_API_KEY="):
+                v = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not v:
+        sys.exit("❌ TYPECAST_API_KEY 없음 (.env) — 엔진이 typecast 인데 키가 없다")
+    return v
+
+
+def synth_onetake_typecast(key, script, cfg, out_wav, seed=None):
+    """Typecast 로 편 전체를 1회 호출로 굽는다 → 24kHz 모노 무손실 WAV (Gemini 경로와 같은 규격).
+    줄은 줄바꿈으로 넘긴다 — 실측(2026-09-13)에서 줄바꿈마다 무음이 생겨 분할이 그대로 먹는다.
+    속도는 audio_tempo(네이티브) · 감정은 smart(문맥) · seed 는 시도마다 바꿔 리롤한다."""
+    body = {"voice_id": cfg["voice_id"], "text": script, "model": cfg["model"], "language": "kor",
+            "output": {"audio_format": "mp3", "audio_tempo": cfg["tempo"], "volume": 100},
+            "prompt": {"emotion_type": cfg["emotion"]} if cfg["emotion"] == "smart" else {"emotion_preset": cfg["emotion"]}}
+    if seed is not None:
+        body["seed"] = int(seed)
+    for attempt in range(1, TAKES + 1):
+        try:
+            req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech", data=json.dumps(body).encode(),
+                                         method="POST", headers={"X-API-KEY": key, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                mp3 = r.read()
+        except urllib.error.HTTPError as e:
+            print(f"  ✗ 시도 {attempt}: typecast HTTP {e.code} {e.read()[:120].decode(errors='replace')}", file=sys.stderr)
+            time.sleep(3 * attempt)
+            continue
+        tmp = out_wav.with_suffix(".tc.mp3")
+        tmp.write_bytes(mp3)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-ar", "24000", "-ac", "1",
+                        "-c:a", "pcm_s16le", str(out_wav)], check=True)
+        tmp.unlink()
+        return
+    sys.exit(f"❌ typecast 원테이크 {TAKES}회 모두 실패")
+
+
 PAD = 0.06   # 세그먼트 가장자리에 남기는 숨 — 자르는 소리가 안 나는 최소치
 SNAP = 0.9   # STT 가 찍은 경계에서 이 거리 안의 무음만 스냅 대상
 
@@ -788,7 +828,9 @@ def main():
                 spd = f"{speed_of(sp, vd, vmap, base_speed(vd, vmap))}배"
             except SystemExit:
                 spd = "❌ 미실측(T12)"
-            print(f"  {sp}\t보이스={(vmap.get('voices') or {}).get(sp) or '❌ 없음'}"
+            _eng, _ecfg = vd.engine_of(vmap, sp)
+            _vname = (f"tc:{_ecfg['name']}" if _eng == "typecast" else ((vmap.get('voices') or {}).get(sp) or '❌ 없음'))
+            print(f"  {sp}\t엔진={_eng}\t보이스={_vname}"
                   f"\t속도={spd}\t{len(ls)}줄")
         return
     base = base_speed(vd, vmap)   # 🔴 안 잰 언어면 여기서 큰 소리로 죽는다 (T12)
@@ -803,7 +845,11 @@ def main():
         tag = "" if len(segs) == 1 else f"-{i}{sp}"
         if len(segs) > 1:
             print(f"── 구간 {i}/{len(segs)} · 화자={sp} · {len(ls)}줄")
-        bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids, base)
+        _eng, _ecfg = vd.engine_of(vmap, sp)
+        if _eng == "typecast" and _ecfg.get("mode", "lines") == "lines" and not (a.takes or a.import_audio):
+            bake_lines_typecast(a, d, vd, vmap, folder, ls, sp, tag, all_lids, _ecfg)
+        else:
+            bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids, base)
 
 
 def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
@@ -813,6 +859,12 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
               f"{round(SP / base, 3)} ({vmap.get('_src')} `speeds`)")
     """한 **화자 구간**을 통짜로 굽고 줄 파일로 쪼갠다 (ADR-0047)."""
     voice = (vmap.get("voices") or {}).get(speaker)
+    # 🔴 엔진 (acting-map `engine` · 2026-09-13). typecast 면 보이스 이름은 원장·회귀표 키가 되도록
+    #    «tc:이름»으로 적고, 속도는 네이티브 tempo 다(pace 의 ±10% 보정은 그 위에 그대로 선다).
+    ENGINE, ECFG = vd.engine_of(vmap, speaker)
+    if ENGINE == "typecast":
+        voice = f"tc:{ECFG['name']}"
+        print(f"  · 엔진 typecast · {ECFG['name']} ({ECFG['voice_id']}) · tempo {ECFG['tempo']} · {ECFG['model']} · 감정 {ECFG['emotion']}")
     persona = (vmap.get("personas") or {}).get(speaker, "")
     PACE = vd.pace_of(vmap, speaker)          # 🔴 ADR-0376 — 없으면 옛 경로(atempo 배수)
     # 🔴 12자 미만 구간(「엄마 미워!」 한 줄)엔 말 빠르기 지시를 안 넣는다 (2026-09-13 파일럿):
@@ -972,6 +1024,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     take_id = hashlib.sha1(
         (f"{note}|{script}|{voice}|{SP}"
          + (f"|p{PS}" if PS != 1.0 else "")
+         + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}" if ENGINE == "typecast" else "")
          + f"|{NORM_VER}").encode()).hexdigest()[:10]
 
     out = folder / "voice"
@@ -1266,7 +1319,10 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 print(f"  · 테이크 0: 있는 테이크를 다시 자른다 (take={take_id} · TTS 호출 없음)")
             else:
                 take_p = out / f"_onetake{tag}-try{k}.wav"   # 🔴 무손실 (ADR-0248)
-                synth_onetake(env_key(), note, script, voice, take_p)
+                if ENGINE == "typecast":
+                    synth_onetake_typecast(typecast_key(), script, ECFG, take_p, seed=k)
+                else:
+                    synth_onetake(env_key(), note, script, voice, take_p)
             segs_k = split_of(take_p)
             if segs_k is None:
                 print(f"  ✗ 테이크 {k}: 정렬 실패 — 다시")
@@ -1519,6 +1575,179 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     for _w in out.glob("v-*.wav"):
         _w.unlink()
     print(f"✅ {len(lines)}줄 분할 · 원장 갱신{f' · ⚠️ {warn}건 확인 필요' if warn else ''}")
+
+
+def synth_line_typecast(key, text, cfg, out_wav, prev=None, nxt=None, tempo=None, seed=1):
+    """줄 하나를 Typecast 로 굽는다 → 24kHz 모노 WAV. 문맥(prev/next)으로 억양을 잇는다."""
+    body = {"voice_id": cfg["voice_id"], "text": text, "model": cfg["model"], "language": "kor",
+            "output": {"audio_format": "mp3", "audio_tempo": float(tempo or cfg["tempo"]), "volume": 100},
+            "prompt": {"emotion_type": cfg["emotion"]} if cfg["emotion"] == "smart" else {"emotion_preset": cfg["emotion"]},
+            "seed": int(seed)}
+    if prev:
+        body["prompt"]["previous_text"] = prev
+    if nxt:
+        body["prompt"]["next_text"] = nxt
+    for attempt in range(1, TAKES + 1):
+        try:
+            req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech", data=json.dumps(body).encode(),
+                                         method="POST", headers={"X-API-KEY": key, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                mp3 = r.read()
+        except urllib.error.HTTPError as e:
+            print(f"  ✗ 시도 {attempt}: typecast HTTP {e.code} {e.read()[:120].decode(errors='replace')}", file=sys.stderr)
+            time.sleep(3 * attempt)
+            continue
+        tmp = out_wav.with_suffix(".tc.mp3")
+        tmp.write_bytes(mp3)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-ar", "24000", "-ac", "1",
+                        "-c:a", "pcm_s16le", str(out_wav)], check=True)
+        tmp.unlink()
+        return
+    sys.exit(f"❌ typecast 줄 굽기 {TAKES}회 모두 실패: {text!r}")
+
+
+def bake_lines_typecast(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, cfg):
+    """Typecast 는 배우가 고정이라 **줄마다 따로** 굽는다 (2026-09-13 · acting-map engine.typecast.mode=lines).
+
+    ADR-0039 가 줄단위를 버린 이유(«호출마다 낭독이 리롤되어 컷마다 딴 사람»)는 Gemini 의 병이었다.
+    Typecast 는 배우·seed 가 고정이라 줄마다 같은 사람이고, 문맥(previous/next_text)이 억양을 잇는다.
+    그래서 경계 자르기·STT 분할·군더더기 제거가 **통째로 없다** — 조용히 틀리던 자리 셋이 사라진다.
+    남는 것: 속도(pace · 네이티브 tempo 로 맞춘다) · 클립 예산 · 다듬기·페이드·클릭 게이트 · 음량 정규화.
+    🔴 «속도를 못 맞추면 tempo 를 올려 다시 굽는다» — atempo 가 아니다(후처리 0 · seed 고정이라 낭독은 같다).
+    """
+    out = folder / "voice"
+    out.mkdir(exist_ok=True)
+    ledger_p = out / ".lines.json"
+    PACE = vd.pace_of(vmap, speaker)
+    voice = f"tc:{cfg['name']}"
+    key = typecast_key()
+    texts = [t for _, t in lines]
+    tempo = float(cfg["tempo"])
+    print(f"▶ 줄단위 typecast · {len(lines)}줄 · 화자={speaker} · {cfg['name']} tempo {tempo} · {cfg['model']} · 감정 {cfg['emotion']}"
+          + (f" · 목표 {PACE['target']} 글자/초" if PACE else ""))
+
+    def take_ids(tp):
+        ids = {}
+        for i, (lid, t) in enumerate(lines):
+            prev = texts[i - 1] if i else ""
+            nxt = texts[i + 1] if i + 1 < len(texts) else ""
+            ids[lid] = hashlib.sha1(f"tc|{cfg['voice_id']}|{cfg['model']}|{cfg['emotion']}|{tp}|{prev}|{t}|{nxt}|{NORM_VER}".encode()).hexdigest()[:10]
+        return ids
+
+    # 그대로면 안 굽는다 — 원장 지문(속도 칸 제외)이 같고 파일이 있으면
+    try:
+        old = json.loads(ledger_p.read_text(encoding="utf-8"))
+    except Exception:
+        old = {}
+    ids0 = take_ids(tempo)
+    want = {lid: ledger_sig(f"ONETAKE|{voice}|{tempo}|{CUT_RECIPE}|{ids0[lid]}|{t}") for lid, t in lines}
+    if ({k: ledger_sig(old.get(k)) for k in want} == want
+            and all((out / f"v-{lid}.mp3").exists() for lid, _ in lines)):
+        print(f"· 줄단위 그대로 (typecast · 대본·배우·tempo 안 바뀜)")
+        return
+
+    cs = mod("cs", str(ROOT / "scripts/check-storyboard.py"))
+    GAP = 0.12
+    budget, line_cut = {}, {}
+    for c in d.get("cuts", []):
+        n_lines = len(vd.lines_of(c))
+        for i in range(n_lines):
+            line_cut[f"{c['n']}-{i}"] = c["n"]
+        _has_clip = (pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4").exists()
+        if c.get("kind") == "scene" and n_lines and _has_clip:
+            _clen = probe(pathlib.Path(folder) / "clips" / f"cut{c['n']}.mp4") or cs.CLIP_SEC
+            budget[c["n"]] = min(cs.CLIP_SEC - GAP * (n_lines + 1), _clen - float(c.get("clipFrom") or 0))
+
+    raws = {}
+    for rnd in range(1, 4):
+        for i, (lid, t) in enumerate(lines):
+            w = out / f"_tc-{lid}.wav"
+            synth_line_typecast(key, t, cfg, w, prev=texts[i - 1] if i else None,
+                                nxt=texts[i + 1] if i + 1 < len(texts) else None, tempo=tempo)
+            raws[lid] = w
+        # 다듬은 길이 추정(가장자리 무음 제외 + KEEP) 으로 속도·예산을 잰다
+        lens, chars = {}, 0
+        for lid, t in lines:
+            x, sr = read_wav(raws[lid])
+            loud, step = loud_track(x, sr)
+            on = next((k for k, v in enumerate(loud) if v), 0)
+            off = max((k for k, v in enumerate(loud) if v), default=0)
+            lens[lid] = max(0.0, (off + 1 - on) * step / sr) + KEEP_HEAD + KEEP_TAIL
+            chars += len(re.sub(r"[^가-힣0-9]", "", t))
+        speech = sum(lens.values()) - (KEEP_HEAD + KEEP_TAIL) * len(lines)
+        at = chars / speech if speech > 0.1 else 0.0
+        per_cut = {}
+        for lid, L in lens.items():
+            per_cut[line_cut[lid]] = per_cut.get(line_cut[lid], 0.0) + L
+        over = {n: round(v - budget[n], 2) for n, v in per_cut.items() if n in budget and v > budget[n] + 0.09}
+        need = 1.0
+        if PACE and at and chars >= 12 and abs(PACE["target"] / at - 1.0) > PACE["tol"]:
+            need = max(need, PACE["target"] / at)
+        if over:
+            need = max(need, max((per_cut[n] / (budget[n] + 0.09)) for n in over))
+        print(f"  · 라운드 {rnd}: tempo {tempo} · 속도 {at:.2f} 글자/초"
+              + (f" · 예산 초과 {', '.join(f'컷{n} +{v}' for n, v in over.items())}" if over else "")
+              + (" ✓" if need <= 1.0 + 1e-9 else f" → tempo {round(min(1.5, tempo * need), 2)} 로 다시"))
+        if need <= 1.0 + 1e-9:
+            break
+        new_tempo = round(min(1.5, tempo * need), 2)
+        if new_tempo <= tempo + 1e-9:
+            print(f"  ⚠️ tempo 상한(1.5)에서도 못 맞춥니다 — 자막을 줄이거나 클립을 다시 사세요")
+            break
+        tempo = new_tempo
+    else:
+        print("  ⚠️ 세 라운드 안에 속도·예산을 다 못 맞췄습니다 — 마지막 라운드로 갑니다")
+
+    # 음량은 화자 통짜로 한 번 (ADR-0183)
+    cat = out / f"_tc-cat{tag}.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *sum([["-i", str(raws[lid])] for lid, _ in lines], []),
+                    "-filter_complex", "".join(f"[{i}:a]" for i in range(len(lines))) + f"concat=n={len(lines)}:v=0:a=1[o]",
+                    "-map", "[o]", "-c:a", "pcm_s16le", str(cat)], check=True)
+    NG, _lufs, _tp = norm_gain(cat)
+    cat.unlink(missing_ok=True)
+    print(f"  🔊 음량 {_lufs} LUFS · 트루피크 {_tp} dBFS → 게인 {NG:+.2f} dB" if NG else f"  🔊 음량 {_lufs} LUFS — 손댈 것 없음")
+
+    ids = take_ids(tempo)
+    ledger = old
+    clicks_left = []
+    _trim = (f"silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
+             f":start_silence={KEEP_HEAD}:detection=peak,areverse,"
+             f"silenceremove=start_periods=1:start_duration=0:start_threshold=-32dB"
+             f":start_silence={KEEP_TAIL}:detection=peak,areverse")
+    _fade = (f"asetpts=N/SR/TB,afade=t=in:st=0:d={BOUNDARY_FADE},"
+             f"areverse,afade=t=in:st=0:d={END_FADE},areverse")
+    for lid, text in lines:
+        seg = out / f"v-{lid}.mp3"
+        segw = seg.with_suffix(".wav")
+        chain = f"{DECLICK},{_trim}" + (f",volume={NG:.2f}dB" if NG else "") + f",{_fade}"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raws[lid]), "-filter:a", chain,
+                        "-c:a", "pcm_s16le", str(segw)], check=True)
+        raws[lid].unlink(missing_ok=True)
+        x, sr = read_wav(segw)
+        hits = impulse_clicks(x, sr) if x else []
+        if hits:
+            clicks_left.append((lid, hits[:3]))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(segw), "-c:a", "libmp3lame", "-q:a", "2", str(seg)], check=True)
+        segw.unlink(missing_ok=True)
+        print(f"  · v-{lid:5s} {probe(seg):4.1f}초  「{text[:16]}」")
+        ledger[lid] = f"ONETAKE|{voice}|{tempo}|{CUT_RECIPE}|{ids[lid]}|{text}"
+    if clicks_left and not os.environ.get("VOICE_CLICK_OK"):
+        for _lid, _h in clicks_left:
+            print(f"  ✗ v-{_lid}: 임펄스 클릭이 남았다 {_h}")
+        sys.exit(f"❌ 줄 파일 {len(clicks_left)}개에 클릭이 남았다 — VOICE_CLICK_OK=1 로 넘기거나 seed 를 바꿔라")
+    ledger = {k: v for k, v in ledger.items() if k in all_lids}
+    ledger_p.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 쉼은 실측이 없다(줄이 따로다) — 이 화자 줄의 옛 쉼 기록을 지워 fit-to-voice 가 기본 GAP 을 쓰게 한다
+    _gp = out / ".gaps.json"
+    try:
+        _g = json.loads(_gp.read_text(encoding="utf-8"))
+    except Exception:
+        _g = {}
+    _g = {k: v for k, v in _g.items() if k in all_lids and k not in {lid for lid, _ in lines}}
+    _gp.write_text(json.dumps(_g, ensure_ascii=False, indent=1), encoding="utf-8")
+    _d = sum(probe(out / f"v-{lid}.mp3") for lid, _ in lines)
+    _c = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+    print(f"✅ {len(lines)}줄 typecast · tempo {tempo} · {_c / _d:.2f} 글자/초 · 원장 갱신")
 
 
 if __name__ == "__main__":

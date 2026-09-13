@@ -188,4 +188,18 @@ t "pace_of 가 아이의 지시문·목표를 준다" "$O" '^say [0-9.]+ '
 t "pace 화자의 명목 속도는 1.0 (cuts[].rate 만 곱한다)" "$O" '^say [0-9.]+ 1\.0 1\.1$'
 t "pace 가 없는 맵은 옛 식(base × 배수)이다" "$O" '^None 1\.4875$'
 
+echo "▶ TTS 엔진 (engine · 2026-09-13) — 기본 gemini · VOICE_ENGINE=typecast 면 제품 배우"
+_eng() { VOICE_ENGINE="$1" python3 -c "
+import importlib.util as u, json
+sp=u.spec_from_file_location('ad','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+vm=m.load_map_for({'meta':{}})
+e,c=m.engine_of(vm,'child'); print(e, (c or {}).get('name'), (c or {}).get('voice_id','')[:3], (c or {}).get('tempo'))
+e2,c2=m.engine_of(vm,'prop'); print(e2)
+" 2>/dev/null; }
+O="$(_eng "")"
+t "기본은 gemini 다 (설정 없음)" "$O" '^gemini None  None$'
+O="$(_eng typecast)"
+t "typecast 면 아이는 제품 배우 Lindsay · tc_ 아이디 · 네이티브 tempo" "$O" '^typecast Lindsay tc_ [0-9.]+$'
+t "voice_id 없는 화자(prop)는 gemini 로 떨어진다" "$O" 'gemini$'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

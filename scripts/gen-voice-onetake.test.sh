@@ -277,5 +277,24 @@ else
   ng "원장 지문 비교가 틀렸습니다 — $SIGCHK"
 fi
 
+echo "── TTS 엔진 스위치 (2026-09-13) ─────────────────────"
+out="$(VOICE_ENGINE=typecast python3 scripts/gen-voice-onetake.py "$TMP/folder" --plan 2>&1)"
+if printf '%s' "$out" | grep -q "엔진=typecast" && printf '%s' "$out" | grep -q "보이스=tc:"; then
+  ok "VOICE_ENGINE=typecast 면 --plan 이 제품 배우(tc:)를 보여 준다"
+else
+  ng "typecast 엔진이 --plan 에 안 잡힙니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
+out="$(python3 scripts/gen-voice-onetake.py "$TMP/folder" --plan 2>&1)"
+if printf '%s' "$out" | grep -q "엔진=gemini"; then
+  ok "기본 엔진은 gemini 다 (스위치를 안 켜면 아무것도 안 바뀐다)"
+else
+  ng "기본 엔진이 gemini 가 아닙니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
+if grep -q "TYPECAST_API_KEY" scripts/gen-voice-onetake.py && ! grep -q "wonder-words-ai/.env" scripts/gen-voice-onetake.py; then
+  ok "typecast 키는 마케팅 .env 만 본다 (제품 키 폴백 없음)"
+else
+  ng "typecast 키 규율이 어긋났습니다"
+fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
