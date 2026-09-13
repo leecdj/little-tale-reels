@@ -266,6 +266,9 @@ CLICK_RATIO = 20.0
 #    소리도 없다. 합성은 조각을 그대로 이어 붙이므로 원테이크가 그대로 재생된다. 줄 안의 쉼도 조각 안에
 #    있어 fit-to-voice 는 이 줄들에 숨(GAP)·최소자리(MIN_SLOT)를 안 얹는다(`voice/.contig.json`).
 CONTIG = True
+TAIL_MAX = 0.28   # 🔴 문장 끝 음절이 «들리는» 길이 상한(초) — 2026-09-13 사용자 「다가가면 되나아아 — 끝음을 끈다」.
+                  #    실측(Hayul · 엔진 char 타임스탬프 + 무음 검출): 음절 중앙값 0.12~0.13 · 깨끗한 끝 0.10~0.23 ·
+                  #    sad ×1.8 의 끌림 0.29~0.36. 2.2배(0.28) 위면 테이크를 다시 굴린다 — 청음 심판은 이걸 못 잡았다(오디오에서 잰다).
 FPS = 30
 KEEP_TAIL_RUN = 0.25      # 구간 마지막 조각이 남기는 꼬리 무음 상한 — 전환음이 놓일 자리(SFX_MIN_GAP 0.15)
 # 🔴 줄 사이 **무음**이 길면 무음 한가운데를 걷어 상한으로 줄인다 — 자르지 않는 원칙은 «말»에 걸린 것이지
@@ -633,8 +636,8 @@ def tc_sentences(lines):
     뿌리: 자막 한 줄(「엄마한테는 그냥」)을 문장 하나로 넘기니 TTS 가 조각마다 문장 끝 억양을 얹어
     끝을 올렸고, smart 감정은 조각 안에서 문맥을 못 읽어 «밝음»으로 떨어졌다. TTS 는 문장 단위로
     학습돼 있고 억양 경계는 문장부호를 따른다(Pouw·Alishahi·Zuidema 2025 · Typecast/ElevenLabs 지침).
-    그래서 같은 컷의 줄은 **한 문장**으로 잇고(줄 경계 = 쉼표) 컷 끝에서 닫는다 — 자문형(«…나/…까»)은
-    말줄임, 이미 문장부호로 끝난 줄은 그대로. 실측(그말이안나와 아이 9줄 · Hayul): 조각+smart 4/10 →
+    그래서 같은 컷의 줄은 **한 문장**으로 잇고(줄 경계 = 쉼표) 컷 끝에서 마침표로 닫는다 — 자문형도 마침표
+    (말줄임은 끝음을 끌게 한다 · 2026-09-13 사용자), 이미 문장부호로 끝난 줄은 그대로. 실측(그말이안나와 아이 9줄 · Hayul): 조각+smart 4/10 →
     문장+sad 1.8 10/10(청음 심판) · 사용자 승인.
     반환: (요청 텍스트, 줄마다 (첫 낱말 번호, 끝 낱말 번호+1)) — 낱말은 공백 분할이라 타임스탬프 words 와 1:1."""
     sents, spans, wi = [], [], 0
@@ -654,7 +657,9 @@ def tc_sentences(lines):
         last_in_cut = (j + 1 >= len(lines)) or lines[j + 1][0].rsplit("-", 1)[0] != cut
         if not re.search(r"[.!?…]$", t):
             if last_in_cut:
-                t += "..." if re.search(r"(나|까|지)$", t) else "."
+                # 🔴 자문형(«…나/…까»)도 **마침표**다 (2026-09-13 사용자 「다가가면 되나아아 — 끝음을 끈다, 항상 깔끔하게」).
+                #    말줄임(...)은 TTS 에 «흐리며 끌어라»는 지시다 — 그 줄만 끝음이 늘어졌다. 문장은 닫는다.
+                t += "."
             else:
                 t = t.rstrip(",") + ","
         n = len(t.split())
@@ -668,7 +673,7 @@ def tc_sentences(lines):
 
 def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
     """Typecast 로 화자 구간을 **문장 단위 텍스트 + 감정 프리셋**으로 굽고, 엔진의 낱말 타임스탬프로
-    줄 자리를 받는다 → (segs) · 실패·낱말 수 불일치면 None (호출자가 STT 경로로 떨어진다).
+    줄 자리를 받는다 → (segs, 문장 끝음 최대 길이) · 실패·낱말 수 불일치면 None (호출자가 STT 경로로 떨어진다).
     🔴 STT 로 되듣는 자리가 없다 — 「삽을 줬어→잡아줬어」류 오청이 여기선 원천적으로 없다(ADR-0380 의 그 실패)."""
     text, spans = tc_sentences(lines)
     pre = cfg.get("preset")
@@ -681,7 +686,7 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
     import base64
     for attempt in range(1, TAKES + 1):
         try:
-            req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech/with-timestamps?granularity=word",
+            req = urllib.request.Request("https://api.typecast.ai/v1/text-to-speech/with-timestamps",   # granularity 생략 = words + characters
                                          data=json.dumps(body).encode(), method="POST",
                                          headers={"X-API-KEY": key, "Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=180) as r:
@@ -712,9 +717,27 @@ def synth_typecast_ts(key, lines, cfg, out_wav, seed=None):
         if segs[i][1] > segs[i + 1][0]:
             m = (segs[i][1] + segs[i + 1][0]) / 2
             segs[i] = (segs[i][0], m); segs[i + 1] = (m, segs[i + 1][1])
+    # 🔴 문장 끝 음절이 들리는 길이 = 소리 끝(무음 시작) − 마지막 한글 음절 시작(char 타임스탬프). TAIL_MAX 위면 호출자가 테이크를 버린다.
+    chars = j.get("characters") or []
+    sil, _ = silences_of(out_wav, noise="-40dB", d=0.05)
+    tails, k = [], 0
+    while k < len(chars):
+        if str(chars[k].get("text")) in ".?!…":
+            q = k - 1
+            while q >= 0 and not ("가" <= str(chars[q].get("text")) <= "힣"):
+                q -= 1
+            if q >= 0:
+                st = float(chars[q]["start"])
+                nxt = [a for a, _b in sil if a > st + 0.03]
+                tails.append((str(chars[q]["text"]), round((nxt[0] if nxt else total) - st, 2)))
+            while k + 1 < len(chars) and str(chars[k + 1].get("text")) in ".?!…":
+                k += 1
+        k += 1
+    tail_max = max((d for _, d in tails), default=0.0)
     print(f"  · 문장 {text.count(chr(10)) + 1}개 · 감정 {prompt.get('emotion_preset', 'smart')}"
-          + (f" ×{prompt['emotion_intensity']}" if pre else "") + f" · 낱말 타임스탬프 {len(words)}개")
-    return segs
+          + (f" ×{prompt['emotion_intensity']}" if pre else "") + f" · 낱말 타임스탬프 {len(words)}개 · 문장 끝음 최대 {tail_max:.2f}초"
+          + (f" ({', '.join(f'{c}{d}' for c, d in tails)})" if tails else ""))
+    return segs, tail_max
 
 
 PAD = 0.06   # 세그먼트 가장자리에 남기는 숨 — 자르는 소리가 안 나는 최소치
@@ -1230,7 +1253,7 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
          + (f"|p{PS}" if PS != 1.0 else "")
          + (f"|tc{ECFG['voice_id']}:{ECFG['model']}:{ECFG['tempo']}:{ECFG['emotion']}"
             + (f":{ECFG['preset']['preset']}{ECFG['preset'].get('intensity', 1.0)}" if ECFG.get("preset") else "")
-            + ":sent" if ENGINE == "typecast" else "")
+            + ":sent:" + tc_sentences(lines)[0] if ENGINE == "typecast" else "")   # 🔴 문장 조립 규칙이 바뀌면 지문도 바뀐다 — 안 그러면 옛 테이크를 다시 쓴다
          + f"|{NORM_VER}").encode()).hexdigest()[:10]
 
     out = folder / "voice"
@@ -1604,10 +1627,15 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
                 if ENGINE == "typecast":
                     # 🔴 문장 단위 텍스트 + 감정 프리셋 + 엔진 타임스탬프 (2026-09-13 · tc_sentences 주석).
                     #    낱말 수가 안 맞아 자리를 못 받으면 옛 경로(희생 줄 PRIME + STT 정렬)로 떨어진다.
-                    segs_k = synth_typecast_ts(typecast_key(), lines, ECFG, take_p, seed=k)
-                    if segs_k is None:
+                    _ts = synth_typecast_ts(typecast_key(), lines, ECFG, take_p, seed=k)
+                    if _ts is None:
                         synth_onetake_typecast(typecast_key(), script, ECFG, take_p, seed=k)
                         segs_k = split_of(take_p)
+                    else:
+                        segs_k, _tail = _ts
+                        if _tail > TAIL_MAX:
+                            print(f"  ✗ 테이크 {k}: 문장 끝음이 {_tail:.2f}초로 끌린다 (상한 {TAIL_MAX}) — 다시")
+                            continue
                 else:
                     synth_onetake(env_key(), note, script, voice, take_p, model=GMODEL)
                     segs_k = split_of(take_p)

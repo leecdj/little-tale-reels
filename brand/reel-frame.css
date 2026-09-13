@@ -793,8 +793,12 @@
    한 덩어리다(이름표처럼 읽히기도 한다).
    🔴 입 모션 조각(`?tchr=`)도 `bust` 를 받는다 — 템플릿이 `meta.research` 없으면 붙인다.
    여기 `.tchr` 를 옮기면 조각도 같이 옮겨진다(같은 CSS). 한쪽만 고치면 입이 딴 데 찍힌다. */
-.frame.rc.bust .tchr{right:2.5%;bottom:29%;width:28%}
-.frame.rc.bust .tlab{right:31.5%;bottom:31%}
+/* 🔴 2026-09-13 사용자 「선생님을 왼쪽으로 1cm · 아래로 0.5cm」(폰 화면 기준 1cm ≈ 14%W · 0.5cm ≈ 3.4%H).
+   왼쪽 14% 는 그대로 옮겼다(right 2.5 → 16.5). 아래는 **1.5%(≈0.2cm)만** — 25.5% 로 내리면 흉상 아랫변(y1430)이
+   두 줄 연구 자막 윗변(y≈1423)과 겹쳐 R11-7(RC_GAP_MIN 24px) 이 막는다. 27.5%(y1392) 가 두 줄 자막과 31px 뜨는 최대치다.
+   라벨은 흉상과 같이 옮긴다(어깨 옆 · 위 주석). */
+.frame.rc.bust .tchr{right:16.5%;bottom:27.5%;width:28%}
+.frame.rc.bust .tlab{right:45.5%;bottom:29.5%}
 .rcard{position:absolute;top:27.5%;left:6.5%;right:6.5%;bottom:31%;background:#FFFFFF;
   border-radius:3.4cqw;box-shadow:0 2cqw 5cqw rgba(80,60,45,.14);
   padding:5cqw 5.6cqw 4.6cqw;display:flex;flex-direction:column;font-family:var(--font-kr);

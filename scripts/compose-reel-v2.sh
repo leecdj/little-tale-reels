@@ -568,7 +568,7 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
     #    옛 `compose-reel.sh` 에 있던 기능인데 **v2 로 오면서 빠졌다** — 회귀다(2026-08-25 발견).
     #    `f-mouth-m1|m2.png` 는 선생님만 든 투명 프레임이라 얹으면 그 자리의 입만 바뀐다
     #    (같은 CSS 로 그렸으니 자리가 어긋날 수 없다).
-    #    3단 순환: 다문(원본) → 반쯤(m1) → 활짝(m2) → 반쯤(m1). 한 바퀴 0.30초.
+    #    3단 순환: 다문(원본) → 반쯤(m1) → 활짝(m2) → 반쯤(m1). 한 바퀴 0.75초(옛 0.30 · 아래 P 주석).
     #    🔴 연구 컷에만 붙인다 — 말이 없는데 입이 움직이면 더 이상하다.
     M1="$DIR/frames/f-mouth-m1.png"; M2="$DIR/frames/f-mouth-m2.png"
     # 🔴 **막대가 차오른다** (2026-08-25 · ADR-0065). 첫 선명한 연구 컷 **첫 줄**의
@@ -593,7 +593,9 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
       BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${THEATERFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
     fi
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
-      P=0.30
+      # 🔴 한 바퀴 0.30 → 0.75초 (2026-09-13 사용자 「입 모양이 너무 빨리 바뀐다 · 2~3배 느리게」 · 2.5배).
+      #    창은 바퀴의 1/4 씩: 다문 0~.1875 · 반쯤 .1875~.375 · 활짝 .375~.5625 · 반쯤 .5625~.75
+      P=0.75
       if [ "$BARSOK" = "1" ]; then
         BIN="-loop 1 -t $SEC -i $B1 -loop 1 -t $SEC -i $B2 -loop 1 -t $SEC -i $B3"
         BFC="[b][$((4 + O)):v]overlay=0:0:enable='lt(t,0.12)'[bb1];\
@@ -608,9 +610,9 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
              -loop 1 -t "$SEC" -i "$M2" -loop 1 -t "$SEC" -i "$M1" $BIN -filter_complex \
         "${BASEFC}\
 $BFC\
-[$BSRC][$((1 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.075,0.150)'[m1];\
-[m1][$((2 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.150,0.225)'[m2];\
-[m2][$((3 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.225,0.300)'[o]" \
+[$BSRC][$((1 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.1875,0.375)'[m1];\
+[m1][$((2 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.375,0.5625)'[m2];\
+[m2][$((3 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.5625,0.75)'[o]" \
         -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     else
     ffmpeg -y ${BGIN[@]+"${BGIN[@]}"} -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
