@@ -367,5 +367,31 @@ else
   ng "doubled_read 판정이 틀렸습니다 — $DBL"
 fi
 
+echo "── 문장 조립 (Typecast · 2026-09-13) ─────────────────"
+# 🔴 왜: 자막 조각을 문장처럼 읽어 조각마다 끝을 올렸다. 같은 컷 = 한 문장(줄 경계 = 쉼표) · 컷 끝 = 마침표(자문형도 — 말줄임은 끝음을 끈다).
+SNT="$(python3 - <<'PYS'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(spec); sys.argv = ["x", "--help"]
+try:
+    spec.loader.exec_module(g)
+except SystemExit:
+    pass
+text, spans = g.tc_sentences([("1-0", "엄마한테는 그냥"), ("1-1", "혼자 놀았다고 했어"), ("4-0", "인사해야 되나"), ("4-1", "다가가면 되나"), ("6-0", '"동생은 아기잖아."')])
+ok = [text.split("\n")[0] == "엄마한테는 그냥, 혼자 놀았다고 했어.",   # 줄 경계 = 쉼표 · 컷 끝 = 마침표
+      text.split("\n")[1] == "인사해야 되나, 다가가면 되나.",         # 자문형도 마침표(말줄임 없음)
+      text.split("\n")[2] == "동생은 아기잖아.",                     # 따옴표는 떼고, 있던 마침표는 그대로
+      "..." not in text and "…" not in text,
+      spans == [(0, 2), (2, 5), (5, 7), (7, 9), (9, 11)] and len(text.split()) == 11,   # 낱말 번호가 타임스탬프 words 와 1:1
+      g.TAIL_MAX == 0.28]
+print("|".join("Y" if v else "N" for v in ok))
+PYS
+)"
+if [ "$SNT" = "Y|Y|Y|Y|Y|Y" ]; then
+  ok "문장 조립: 같은 컷 = 한 문장 · 줄 경계 쉼표 · 컷 끝 마침표(자문형도) · 낱말 번호 1:1 · 끝음 상한 0.28"
+else
+  ng "tc_sentences 가 틀렸습니다 — $SNT"
+fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
