@@ -22,6 +22,25 @@
 
 ---
 
+## 📱 폰에서 굽기 — 맥 없이 전부 돌리려면 (2026-09-13 신설 · 사장님 「폰으로 진행할 수 있도록」)
+
+> 원격 세션(Claude Code on the web)은 컨테이너가 매번 새로 뜬다. 도구는 `.claude/hooks/session-start-remote.sh` 가
+> 자동으로 깐다(ffmpeg·Pillow·yt-dlp · 크롬 경로 · 키 → `.env`). **사람이 할 것은 아래 셋뿐이고, 셋 다 설정 화면 일이다.**
+> 설정 위치: claude.ai → Code → 환경(Environment) 설정 — https://code.claude.com/docs/en/claude-code-on-the-web
+
+| 단계 | 할 일 | 여는 것 | 시간 |
+|---|---|---|---|
+| **P1** | **환경변수 7개 넣기** — `GEMINI_API_KEY` · `R2_ACCOUNT_ID` `R2_ACCESS_KEY_ID` `R2_SECRET_ACCESS_KEY` `R2_BUCKET` `R2_PUBLIC_BASE` · `BUFFER_API_KEY` (맥 `~/dev/little-tale-marketing/.env` 의 값 그대로 · 이름도 같다) | 음성 · 그림 · 정지판 영상 · 예약 게시 | 10분 |
+| **P2** | **네트워크 허용 목록에 넣기** — Higgsfield API 호스트(CLI 가 부르는 곳 · `higgsfield --help` 나 문서에서 확인) · `api.buffer.com` · `mcp.buffer.com` · `www.instagram.com` · `<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` | 클립 · 게시 · 벤치마크 취득 · 산출물 보관 | 10분 |
+| **P3** | **Higgsfield 를 원격에서 쓸 길 확인** — 맥에서 `which higgsfield` 와 `higgsfield --version` 을 알려 주세요(설치 방식이 brew 인지 npm/pip 인지). 인증은 브라우저 OAuth 1회라, 그 토큰이 어디 저장되는지(`~/.higgsfield/` 등)도 같이. 이걸 알아야 셋업 훅이 원격에 CLI 를 깔고 토큰을 환경변수로 넣는다 | Kling 클립 · 립싱크 | 5분 |
+| **P4** | **교정 책상 빌더 레포로 옮기기** — 맥에서 `cp -r ~/.claude/skills/copydesk .claude/skills/copydesk` 하고 커밋 | 게이트 ①-A 교정 책상 | 2분 |
+
+P1 만 해도 그날부터 **음성 + 그림 + 켄번즈 정지판 영상**까지 원격에서 나온다. P2·P3 이 되면 클립·립싱크까지 맥이 필요 없다.
+🔴 P1 뒤 **새 세션**을 열어야 잡힌다(환경변수는 컨테이너가 뜰 때 읽는다). 확인은 `./scripts/check-keys.sh`.
+🔴 원격에서 구운 그림·클립·음성은 컨테이너와 함께 사라진다 — R2 동기화(스프린트 뒤 B 단계 · LESSONS)가 붙기 전엔 **한 세션 안에서 게이트 ②까지** 간다.
+
+---
+
 ## 대기 중 (급하지 않음)
 
 | # | 할 일 | 시간 | 왜 |

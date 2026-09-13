@@ -5,7 +5,7 @@ set -euo pipefail
 
 SVG="${1:?사용법: viz-render.sh <svg> [png]}"
 PNG="${2:-${SVG%.svg}.png}"
-CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME="${CHROME:-$("$(dirname "$0")/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13)
 
 # SVG의 width/height 속성에서 창 크기 추출 (2x 렌더)
 read -r W H < <(python3 - "$SVG" <<'PY'

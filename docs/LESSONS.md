@@ -920,6 +920,17 @@ speed 를 무시해 재절단이 안 걸렸다 — 상한은 지시·tempo 경�
 «잠든 배우에 눈 커짐»을 잡게 한다(규칙 번호는 `rule-claim.sh K` 로 받는다). 그리고 `check-cast.py` 는 Pillow 없는 환경에서 «못 돌렸다»를
 통과처럼 남기지 않도록 종료코드를 본다.
 
+### 🔴 «맥에서만 되는 것»은 규칙이 아니라 경로였다 — 폰(원격 세션)에서 굽기 위해 걷은 것과 남은 것 (2026-09-13)
+
+원격 세션에서 편 하나를 게이트 ①-A 까지 만들고 나서 «영상부터 만들어» 를 받았는데, 이 컨테이너엔 키도 CLI 도 ffmpeg 도
+없었다. 전수로 세니 맥에 묶인 자리는 다섯 종류였고 셋은 **경로 하드코딩**이었다.
+걷은 것(이 브랜치): 크롬 경로 6개 스크립트 → `scripts/_resolve-chrome.sh` + `CHROME` · 표시 폰트 → `brand/fonts/Jua-Regular.ttf`
+(S68 이 맥 홈만 보고 원격에서 **조용히 통과**하던 자리) · 원격 셋업 훅 `.claude/hooks/session-start-remote.sh`(ffmpeg·Pillow·numpy·yt-dlp ·
+키 환경변수 → `.env`). 사람 몫은 `docs/USER-TASKS.md` «폰에서 굽기» P1~P4.
+👉 스프린트 뒤 B 단계에 남긴 기계 셋: ⓐ **R2 산출물 동기화** — 원격에서 구운 `scenes/·clips/·voice/` 가 컨테이너와 함께 죽는다
+(ADR-0236 「돌아올 길」의 원격판 · `return-artifacts.sh` 는 워크트리↔본체만 안다) ⓑ **Higgsfield 원격 설치·인증**(P3 답을 받은 뒤 셋업 훅에)
+ⓒ `archive-reel.sh` 보관함 `~/Desktop` → R2. 그리고 `compose-reel-v2.sh:308` 의 사용자 홈 절대경로.
+
 ## 3. 📉 성과가 안 난 패턴
 
 > **현재 상태: 비어 있다.** 🔴 사유는 「데이터가 없다」가 **아니다** (2026-09-01 정정) —
