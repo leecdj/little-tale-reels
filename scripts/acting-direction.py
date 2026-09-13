@@ -255,6 +255,26 @@ def role_speeds(vmap):
     return v
 
 
+def engine_of(vmap, speaker):
+    """(엔진 이름, 설정) — `engine.default` 또는 환경변수 VOICE_ENGINE. typecast 면 설정에
+    voice_id·name·tempo·model·emotion 이 들어 있다. 화자에게 voice_id 가 없으면 gemini 로 떨어지되 **말한다**."""
+    eng = (vmap or {}).get("engine") or {}
+    name = os.environ.get("VOICE_ENGINE") or eng.get("default") or "gemini"
+    if name != "typecast":
+        return "gemini", None
+    tc = eng.get("typecast") or {}
+    vid = (tc.get("voices") or {}).get(speaker)
+    if not vid:
+        sys.stderr.write(f"⚠️ typecast 엔진인데 화자 {speaker!r} 의 voice_id 가 없다 — 이 화자는 gemini 로 굽는다\n")
+        return "gemini", None
+    tempo = (tc.get("tempo") or {})
+    return "typecast", {"voice_id": vid, "name": (tc.get("names") or {}).get(speaker, vid),
+                        "model": tc.get("model") or "ssfm-v30",
+                        "tempo": float(tempo.get(speaker, tempo.get("_default", 1.0))),
+                        "emotion": tc.get("emotion") or "smart",
+                        "mode": tc.get("mode") or "lines"}
+
+
 def pace(vmap):
     """화자별 «말 빠르기» 표 (ADR-0376) — 없으면 None (옛 경로: base.speed × speeds)."""
     return (vmap or {}).get("pace")
