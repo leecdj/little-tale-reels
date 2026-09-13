@@ -1803,8 +1803,13 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         # 🔴 이어 붙은 조각은 둘째 판이 없다 — 예산 검사가 정한 배율(기대 보정 · 필요하면 예산 올림)을 그대로 건다.
         #    Typecast(PACE 없음)면 1.0 이다 — tempo 가 속도의 권위.
         SP_EFF = sp_bump[0] or (sp_take if sp_take else 1.0)
-        SP_EFF = round(max(0.9, min(1.1, float(SP_EFF))), 3)
-        print(f"  · 이어 붙은 조각 · 당김 {SP_EFF}")
+        if PACE or ENGINE == "typecast":
+            SP_EFF = round(max(0.9, min(1.1, float(SP_EFF))), 3)   # ±10% 는 «보정»의 상한 — 지시·tempo 가 속도를 만든 경로만
+        else:
+            # 🔴 옛 경로(지시 없음 · base.speed × speeds = 역할 배수)는 배수를 **그대로** 건다 (2026-09-13 23:27 실측:
+            #    자라고하면(09-03) 조건으로 되돌린 아이가 이 clamp 에 걸려 1.4 가 아니라 1.1 로 나갔다 — 5.2 글자/초).
+            SP_EFF = round(float(SP_EFF), 3)
+        print(f"  · 이어 붙은 조각 · 당김 {SP_EFF}" + ("" if PACE or ENGINE == "typecast" else " (역할 배수 그대로)"))
     elif _rate and not PACE:
         _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
         _speech = sum(b - a for a, b in segs)
