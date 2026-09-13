@@ -53,6 +53,17 @@ from PIL import Image                                  # noqa: E402
 
 # ── 문턱 (위 머리글의 실측에서) ──────────────────────────────────────────────
 LINE_MAX = 0.97      # 줄 경계 — 이 위면 «줄이 바뀔 때 화면이 되감긴다»
+# 🔴 **타임라인은 합성과 같은 프레임 격자로 센다** (2026-09-13 실측). 합성(compose-reel-v2)은 줄 자리를
+#    30fps 격자에 올려(`grid`) 잇는데, 여기는 대본의 `sec`(격자 전 합)을 더해 왔다. 줄마다 최대 1/60초씩
+#    어긋나 스무 줄 뒤엔 0.05초가 밀렸고, 줄 경계 +0.05초에 찍은 표본이 **아직 앞 줄**에 떨어져
+#    「같은 화면(1.000)」으로 멀쩡한 편(동생만좋아하잖아 컷10)을 반려했다. 자막은 실제로 바뀌고 있었다.
+FPS = 30
+EDGE = 0.08          # 경계에서 이만큼 지나서 찍는다 (2.4프레임 · 격자를 맞춘 뒤의 여유)
+
+
+def grid(sec):
+    """합성과 같은 격자 — `compose-reel-v2.sh` 의 grid() 그대로."""
+    return round(round(float(sec) * FPS) / FPS, 3)
 CUT_MAX = 0.90       # 컷 경계 — 이 위면 «앞 컷과 같은 화면»
 BACK_MAX = 0.985     # 컷 안 시작↔끝 — 이 위면 «시작 자세로 되돌아갔다»
 W, H = 96, 171       # 재는 눈금 — 얼굴이 아니라 «화면 전체»가 되풀이되나를 본다
@@ -129,8 +140,10 @@ def main():
         still = bool(c.get("still"))
         lines = c.get("vo") or []
         vos = c.get("voSec") or []
+        slots = [grid(v) for v in vos] if (lines and vos) else []
+        span = round(sum(slots), 3) if slots else grid(sec)     # 합성이 실제로 쓰는 컷 길이
 
-        mid = grab(mp4, t + sec / 2)
+        mid = grab(mp4, t + span / 2)
         # ① 컷 경계 — 정지 컷도 «앞 컷과 같은가»는 유효한 질문이다(그림이 달라야 한다)
         if prev_mid is not None:
             v = cos(mid, prev_mid)
@@ -150,9 +163,9 @@ def main():
                 acc = 0.0
                 for i in range(len(lines) - 1):
                     s1 = t + acc
-                    acc += float(vos[i] if i < len(vos) else 0)
+                    acc += float(slots[i] if i < len(slots) else 0)
                     s2 = t + acc
-                    v = cos(grab(mp4, s1 + 0.05), grab(mp4, s2 + 0.05))
+                    v = cos(grab(mp4, s1 + EDGE), grab(mp4, s2 + EDGE))
                     if v is None:
                         skipped.append(f"컷{n} 줄{i}→줄{i+1}")
                         continue
@@ -162,7 +175,7 @@ def main():
                                      f"— 줄마다 클립 꼬리를 다시 트는 **옛 동작**이다. "
                                      f"`meta.lineClip:\"tail\"` 을 지워라 (S100 · ADR-0129)")
             # ③ 컷 안 되돌아옴 — 시작 자세로 돌아오면 «반복»으로 읽힌다
-            v = cos(grab(mp4, t + 0.05), grab(mp4, t + sec - 0.05))
+            v = cos(grab(mp4, t + EDGE), grab(mp4, t + span - EDGE))
             if v is None:
                 skipped.append(f"컷{n} 시작↔끝")
             else:
@@ -170,7 +183,7 @@ def main():
                 if v > BACK_MAX:
                     warns.append(f"BACK 컷{n} 끝이 시작으로 되돌아갔다 ({v:.3f} > {BACK_MAX}) — "
                                  f"`trim-clips.py` 로 창을 옮기거나 클립을 다시 굽는다(유료)")
-        t += sec
+        t += span
 
     if a.json:
         print(json.dumps({"fails": fails, "warns": warns,

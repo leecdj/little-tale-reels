@@ -284,11 +284,17 @@ if printf '%s' "$out" | grep -q "엔진=typecast" && printf '%s' "$out" | grep -
 else
   ng "typecast 엔진이 --plan 에 안 잡힙니다"; printf '%s\n' "$out" | sed 's/^/      /'
 fi
+out="$(VOICE_ENGINE=gemini python3 scripts/gen-voice-onetake.py "$TMP/folder" --plan 2>&1)"
+if printf '%s' "$out" | grep -q "엔진=gemini"; then
+  ok "VOICE_ENGINE=gemini 면 옛 경로가 그대로 산다 (되돌릴 길)"
+else
+  ng "gemini 경로로 못 돌아갑니다"; printf '%s\n' "$out" | sed 's/^/      /'
+fi
 out="$(python3 scripts/gen-voice-onetake.py "$TMP/folder" --plan 2>&1)"
 if printf '%s' "$out" | grep -q "엔진=gemini"; then
-  ok "기본 엔진은 gemini 다 (스위치를 안 켜면 아무것도 안 바뀐다)"
+  ok "기본 엔진은 gemini 다 (Typecast 는 청음으로 기각 · ADR-0380 rejected)"
 else
-  ng "기본 엔진이 gemini 가 아닙니다"; printf '%s\n' "$out" | sed 's/^/      /'
+  ng "기본 엔진이 gemini 가 아닙니다 — 사용자 「목소리는 기본 거 유지」"; printf '%s\n' "$out" | sed 's/^/      /'
 fi
 if grep -q "TYPECAST_API_KEY" scripts/gen-voice-onetake.py && ! grep -q "wonder-words-ai/.env" scripts/gen-voice-onetake.py; then
   ok "typecast 키는 마케팅 .env 만 본다 (제품 키 폴백 없음)"
