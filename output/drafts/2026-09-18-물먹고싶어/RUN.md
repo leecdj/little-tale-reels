@@ -5,6 +5,7 @@
 
 ```bash
 cd "$(dirname "$(git rev-parse --git-common-dir)")" && git pull origin main
+git mv output/held/2026-09-18-물먹고싶어 output/drafts/2026-09-18-물먹고싶어   # 굽는 자리로 (held = 굽기 전 대기)
 D=output/drafts/2026-09-18-물먹고싶어
 ```
 
