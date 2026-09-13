@@ -3343,7 +3343,7 @@ def check(folder, lang=None):
     CAST = CAST + _props
     for c in cuts:
         motion = str(c.get("motion") or "").strip()
-        for key in ("face", "faceStart"):
+        for key in ("face", "faceStart", "faceTurn", "faceShift"):
             v = c.get(key)
             if isinstance(v, dict):
                 for who, t in v.items():

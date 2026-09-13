@@ -910,6 +910,27 @@ speed 를 무시해 재절단이 안 걸렸다 — 상한은 지시·tempo 경�
 틀렸다(빨간 bbox 는 외곽선·입술·소매도 잡는다 · 세로 배율은 안경이 얇아 잡음 · 입 창이 넓으면 톤 보정이 옷 색을 얼굴에 바른다).
 입 상자 CSS 는 `_inset.json` 이 낸 값을 그대로 쓴다. 🔴 `3d/teacher*.png` 는 옛 얼굴이다(`meta.teacher:"3d"` 편에서만 쓰인다).
 
+### 🔴 클립이 받는 표정 지시(`shift.txt`)는 K 규칙의 사각이다 — 파생이 잠든 사람을 깨워도 관문이 초록이다 (2026-09-13 · 물먹고싶어)
+
+`check-clip-prompts.py` 는 `scenes/cut{n}.shift.txt` 를 한 줄도 안 읽는데, `clip-prompt.py` 는 그 파일을 클립 프롬프트 본문에 그대로 붙인다.
+실측: 편 내내 잠든 엄마·아빠에 파생 `face.other`(「고개가 돌아오며 눈이 커진다」)가 물렸고, 밀리도 `faceShift` 가 없어 착지 컷(「무서운 거예요」)에서
+「입꼬리가 천천히 올라간다」가 들어갔다 — K1~K85 전부 초록. 잡은 건 스크립터(사람)였다. 이 편은 `faceStart`·`faceTurn`·`faceShift` 를
+배우별로 다 적어 막았다(신설 2026-09-13 · `acting-direction.faces()`).
+👉 스프린트 뒤 B 단계: `check-clip-prompts` 가 `shift.txt` 도 읽어 «입 닫힘 컷에 입이 벌어지는 전환» · «웃지 않는다 컷에 입꼬리 올라감» ·
+«잠든 배우에 눈 커짐»을 잡게 한다(규칙 번호는 `rule-claim.sh K` 로 받는다). 그리고 `check-cast.py` 는 Pillow 없는 환경에서 «못 돌렸다»를
+통과처럼 남기지 않도록 종료코드를 본다.
+
+### 🔴 «맥에서만 되는 것»은 규칙이 아니라 경로였다 — 폰(원격 세션)에서 굽기 위해 걷은 것과 남은 것 (2026-09-13)
+
+원격 세션에서 편 하나를 게이트 ①-A 까지 만들고 나서 «영상부터 만들어» 를 받았는데, 이 컨테이너엔 키도 CLI 도 ffmpeg 도
+없었다. 전수로 세니 맥에 묶인 자리는 다섯 종류였고 셋은 **경로 하드코딩**이었다.
+걷은 것(이 브랜치): 크롬 경로 6개 스크립트 → `scripts/_resolve-chrome.sh` + `CHROME` · 표시 폰트 → `brand/fonts/Jua-Regular.ttf`
+(S68 이 맥 홈만 보고 원격에서 **조용히 통과**하던 자리) · 원격 셋업 훅 `.claude/hooks/session-start-remote.sh`(ffmpeg·Pillow·numpy·yt-dlp ·
+키 환경변수 → `.env`). 사람 몫은 `docs/USER-TASKS.md` «폰에서 굽기» P1~P4.
+👉 스프린트 뒤 B 단계에 남긴 기계 셋: ⓐ **R2 산출물 동기화** — 원격에서 구운 `scenes/·clips/·voice/` 가 컨테이너와 함께 죽는다
+(ADR-0236 「돌아올 길」의 원격판 · `return-artifacts.sh` 는 워크트리↔본체만 안다) ⓑ **Higgsfield 원격 설치·인증**(P3 답을 받은 뒤 셋업 훅에)
+ⓒ `archive-reel.sh` 보관함 `~/Desktop` → R2. 그리고 `compose-reel-v2.sh:308` 의 사용자 홈 절대경로.
+
 ## 3. 📉 성과가 안 난 패턴
 
 > **현재 상태: 비어 있다.** 🔴 사유는 「데이터가 없다」가 **아니다** (2026-09-01 정정) —

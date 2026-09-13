@@ -25,7 +25,7 @@ SRC="$DIR/storyboard.json"
 # 연구 카드가 없는 편은 볼 것이 없다
 grep -q '"rcard"' "$SRC" || { echo "   · 연구 카드 없음 — 넘침 검사 건너뜀"; exit 0; }
 
-CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME="${CHROME:-$("$(dirname "$0")/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13)
 [ -x "$CHROME" ] || { echo "   🔺 Chrome 이 없어 넘침 검사를 못 돌렸다"; exit 2; }
 
 # 🔴 고정 이름은 전부 세션 충돌 지점이다 (CLAUDE.md §커밋위생 4). 포트·방·프로파일을 $$ 로 가른다.

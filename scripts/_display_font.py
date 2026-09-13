@@ -15,7 +15,11 @@
 import os
 import struct
 
-FONT = os.path.expanduser("~/Library/Fonts/Jua-Regular.ttf")
+# 🔴 폰트는 레포 안(`brand/fonts/Jua-Regular.ttf`)이 먼저다 (2026-09-13). 맥 홈 경로만 보면
+#    원격 세션에서 `supported()` 가 None 을 내고 S68 이 **조용히 통과**했다(시험 두 건이 그렇게 빨갰다).
+_REPO_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "brand", "fonts", "Jua-Regular.ttf")
+FONT = os.environ.get("LT_DISPLAY_FONT") or (
+    _REPO_FONT if os.path.exists(_REPO_FONT) else os.path.expanduser("~/Library/Fonts/Jua-Regular.ttf"))
 _CACHE = {}
 
 

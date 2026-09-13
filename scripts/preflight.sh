@@ -96,7 +96,7 @@ for b in chromium chromium-browser google-chrome; do
   command -v "$b" >/dev/null 2>&1 && { BROWSER="$(command -v "$b")"; break; }
 done
 if [ -z "$BROWSER" ]; then
-  for b in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  for b in "${CHROME:-}" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" /opt/pw-browsers/chromium \
            "${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers}"/chromium-*/chrome-linux/chrome \
            "${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers}"/chromium_headless_shell-*/chrome-linux/headless_shell; do
     [ -x "$b" ] && { BROWSER="$b"; break; }
