@@ -184,7 +184,7 @@ old={'base':{'speed':1.25},'speeds':{'teacher':1.19,'_default':1.0}}
 print(m.pace_of(old,'teacher'), m.nominal_speed(old,'teacher'))
 "; }
 O="$(_pace gemini)"
-t "세 목소리 다 pace 가 꺼져 옛 식이다 (아이 1.25×1.12=1.4 · 선생님 1.25×1.19×rate 1.1=1.636 · 2026-09-13 23:49 자라고하면 조건 통일)" "$O" '^nosay - 1\.4 1\.636''
+t "세 목소리 다 pace 가 꺼져 옛 식이다 (아이 1.25×1.12=1.4 · 선생님 1.25×1.19×rate 1.1=1.636 · 2026-09-13 23:49 자라고하면 조건 통일)" "$O" '^nosay - 1\.4 1\.636'
 t "pace 가 없는 맵은 옛 식(base × 배수)이다" "$O" '^None 1\.4875$'
 O="$(_pace typecast)"
 t "typecast 화자의 명목 속도는 tempo 다 (아이 1.25 · 선생님 1.15 × rate 1.1 = 1.265 · 아이 pace 는 꺼짐)" "$O" '^nosay - 1\.25 1\.265$'
