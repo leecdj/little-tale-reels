@@ -15,9 +15,16 @@
    즉 평균 6초는 「대부분이 6초까지 봤다」가 아니라 **「3분의 2가 3초 안에 나가고, 남은
    3분의 1이 길게 봐서 평균이 6초」**다. 그래서 **첫 3초가 1순위 병목**이 맞다.
 
-🔴 그래서 판정을 사용자 요구대로 **A/B/C/D** 로 바꾼다 —
+🔴 그래서 판정을 **A/B/C/D** 로 둔다 —
    A 훅 병목 · B 본문 병목 · C 둘 다 · **D 판정 불가**(건너뛰기 값이 없으면 여기다).
-   건너뛰기 없이 A·B·C 를 고르지 않는다. 그게 이 판의 사고였다.
+   건너뛰기 없이 A·B·C 를 고르지 않는다.
+
+🔴 **2026-09-15 저녁 재교정 — 스킵은 «가르는 축»이 아니다.** 사용자가 게시 릴스를 전수로
+   확인했고 **전부 55~75%** 였다. 산수: 그 띠가 만드는 3초 통과자 폭은 **1.8배**인데
+   우리 도달 폭은 **22배**(235~N)다 — **스킵으로 설명되는 몫이 최대 8%.**
+   그래서 편별 스킵을 더 모아도 «어느 훅이 이겼나»는 안 나온다.
+   `_account.json` 의 `skip_range` 가 이 사실을 들고 있고, 이 스크립트는 그게 좁으면
+   **「스킵을 적어라」고 조르지 않는다** — 대신 본문·반응 쪽을 본다.
 
 사용법:
   python3 scripts/reel-diagnose.py                 # 공개·성숙 편 전부 + 이번 주 한 줄
@@ -52,6 +59,8 @@ DIAGNOSES = [
      "길이부터 줄이고(26초) 훅을 장면으로 바꾼다. 한 번에 하나씩, 훅부터"),
     ("D", "판정 불가 — 건너뛰기 비율이 없다",
      "릴스 인사이트 → 개요 → «건너뛰기 비율»을 log-insight.py 로 적는다"),
+    ("B?", "스킵은 전 편이 같은 띠 — 본문·반응 쪽을 본다",
+     "길이를 26초 아래로 · 착지에 «이 말 대신 이 말». 스킵은 우리 편을 가르지 않는다"),
     ("D-low", "판정 불가 + 도달이 눌렸다 — 배포 단계에서 걸렸을 수 있다",
      "건너뛰기 값을 먼저 적는다. 목록형(«N가지»)이면 그것부터 없앤다"),
     ("D-eng", "판정 불가 + 본 사람이 아무것도 안 눌렀다",
@@ -59,6 +68,25 @@ DIAGNOSES = [
     ("OK", "훅·본문 둘 다 기준선 안", "다음 변수로 넘어간다 — 프로필 방문이 다음 자리다"),
 ]
 CODES = {c: (why, act) for c, why, act in DIAGNOSES}
+
+
+def account_skip_uniform(spread_max=25.0):
+    """계정 원장에 «전 편이 좁은 띠 안»이라고 적혀 있으면 True.
+
+    🔴 이게 있으면 스킵은 편을 «가르는» 축이 아니다 — 띠가 좁을수록 설명력이 없다.
+       근거는 `_account.json` 의 `skip_range.note` 에 산수로 적혀 있다.
+    """
+    p = os.path.join(LEDGER, "_account.json")
+    if not os.path.isfile(p):
+        return None
+    try:
+        r = (json.loads(open(p, encoding="utf-8").read()).get("skip_range") or {})
+    except (json.JSONDecodeError, OSError):
+        return None
+    lo, hi = r.get("min"), r.get("max")
+    if lo is None or hi is None:
+        return None
+    return (hi - lo) <= spread_max
 
 
 def load():
@@ -125,7 +153,9 @@ def survivor_ratio(avg_watch, duration, skip_pct):
 
 
 def enrich(rows, now):
+    uniform = account_skip_uniform()
     for r in rows:
+        r["_skip_uniform"] = uniform
         r["_age"] = age_days(r, now)
         r["_mature"] = bool(r["_age"] is not None and r["_age"] >= MATURE_DAYS and r.get("views") is not None)
         rc = r.get("reach")
@@ -165,6 +195,9 @@ def diagnose(r):
             return "D-low"
         if r.get("_eng") is not None and r["_eng"] < T_ENG_LOW:
             return "D-eng"
+        # 🔴 계정 전수로 스킵 띠가 좁다고 확인됐으면 «적어라»고 조르지 않는다
+        if r.get("_skip_uniform"):
+            return "B?"
         return "D"
     bad_hook = skip > T_SKIP_BAD
     bad_body = surv is not None and surv < T_SURV_LOW
@@ -228,11 +261,16 @@ def main():
     if not a.all and gone:
         print(f"\n🔺 지워진 편 {len(gone)}편은 세지 않았습니다 (--all 로 봅니다).")
         print("   🔴 지우면 배포 누적이 0이 되고 그 편의 판정도 사라집니다 — 게시하면 둡니다.")
-    nod = sum(1 for r in shown if diagnose(r).startswith("D"))
-    if nod:
-        print(f"\n🔴 {nod}편이 **판정 불가(D)** 다 — 건너뛰기 비율이 없기 때문이다."
-              f"\n   릴스 인사이트 → 개요 → «조회수에 영향을 미치는 요인» → 건너뛰기 비율을 읽어"
-              f"\n   `python3 scripts/log-insight.py <슬러그> --skip 64.1` 로 적으면 A/B/C 가 갈린다.")
+    if account_skip_uniform():
+        print("\n🔴 계정 원장에 «건너뛰기 전 편 55~75%»가 적혀 있습니다 — **스킵은 편을 가르는 축이 아닙니다.**"
+              "\n   그 띠가 만드는 3초 통과자 폭은 1.8배인데 도달 폭은 22배입니다(설명력 최대 8%)."
+              "\n   편별 스킵을 더 모아도 «어느 훅이 이겼나»는 안 나옵니다 — 본문·반응 쪽을 보세요.")
+    else:
+        nod = sum(1 for r in shown if diagnose(r).startswith("D"))
+        if nod:
+            print(f"\n🔴 {nod}편이 **판정 불가(D)** 다 — 건너뛰기 비율이 없기 때문이다."
+                  f"\n   릴스 인사이트 → 개요 → «조회수에 영향을 미치는 요인» → 건너뛰기 비율을 읽어"
+                  f"\n   `python3 scripts/log-insight.py <슬러그> --skip 64.1` 로 적으면 A/B/C 가 갈린다.")
     print("\n🔴 이 표가 못 보는 것: 편별 프로필 방문 · 편별 팔로우 · 구간별 유지율 곡선."
           "\n   계정 단위 프로필 방문은 `log-insight.py --account` 로 들어온다.")
 
