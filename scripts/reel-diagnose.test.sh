@@ -15,22 +15,32 @@ spec = importlib.util.spec_from_file_location("rd", os.path.join(sys.argv[1], "r
 rd = importlib.util.module_from_spec(spec); spec.loader.exec_module(rd)
 
 def ep(**kw):
-    r = {"slug": "2026-09-01-x", "_mult": 1.0, "_watch": None, "_payoff": None,
-         "_eng": 1.0, "_save": 0.3, "_share": 0.3}
+    r = {"slug": "2026-09-01-x", "_mult": 1.0, "_eng": 1.0, "_skip": None, "_surv": None}
     r.update(kw); return r
 
-# 규칙은 «첫 매치» 하나다 — 위에서부터
-print("D1", rd.diagnose(ep(_mult=0.3, _eng=0.1)))                  # 도달이 먼저 걸린다
-print("D2", rd.diagnose(ep(_watch=0.16, _payoff=0.9, _eng=0.1)))   # 도달 정상이면 시청
-print("D3", rd.diagnose(ep(_watch=0.40, _payoff=0.82, _eng=0.1)))  # 시청 정상이면 페이오프
-print("D4", rd.diagnose(ep(_payoff=0.35, _eng=0.2)))               # 페이오프 정상이면 참여
-print("D5", rd.diagnose(ep(_save=0.05, _share=0.45)))              # 공유만 된다
-print("D6", rd.diagnose(ep(_save=0.44, _share=0.07)))              # 저장만 된다
-print("OK", rd.diagnose(ep()))
-# 값이 없으면 그 규칙은 건너뛴다 — None 으로 오판하지 않는다
-print("NONE", rd.diagnose(ep(_mult=None, _watch=None, _payoff=None, _eng=None, _save=None, _share=None)))
-# 경계: 정확히 판정선이면 안 걸린다
-print("EDGE", rd.diagnose(ep(_mult=rd.T_REACH_LOW, _payoff=rd.T_PAYOFF_LATE, _eng=rd.T_ENG_LOW)))
+# 🔴 건너뛰기가 없으면 A·B·C 를 고르지 않는다 — 이게 이 판의 핵심 교정이다
+print("D",     rd.diagnose(ep()))
+print("DLOW",  rd.diagnose(ep(_mult=0.3)))
+print("DENG",  rd.diagnose(ep(_eng=0.2)))
+# 평균 시청이 아무리 길어도 건너뛰기 없이는 판정 불가
+print("DWATCH", rd.diagnose(ep(_eng=1.0, _mult=1.0)))
+
+print("A",  rd.diagnose(ep(_skip=75.0, _surv=0.88)))   # 훅만
+print("B",  rd.diagnose(ep(_skip=60.0, _surv=0.40)))   # 본문만
+print("C",  rd.diagnose(ep(_skip=75.0, _surv=0.37)))   # 둘 다
+print("OK", rd.diagnose(ep(_skip=60.0, _surv=0.88)))   # 둘 다 기준선 안
+# 경계: 판정선 위는 안 걸린다
+print("EDGE", rd.diagnose(ep(_skip=rd.T_SKIP_BAD, _surv=rd.T_SURV_LOW)))
+# 건너뛰기는 있고 시청 데이터가 없으면 본문은 못 본다 → 훅만 판정
+print("SKIPONLY", rd.diagnose(ep(_skip=75.0)))
+
+# 통과자 시청 역산 — 미워 15.8초 · 평균 6초
+print("SURV64", round(rd.survivor_ratio(6, 15.8, 64.1), 3))
+print("SURV55", round(rd.survivor_ratio(6, 15.8, 55.0), 3))
+# 긴 편은 통과자도 절반을 못 본다 — 거짓말 38.6초 · 평균 7초
+print("SURVLONG", round(rd.survivor_ratio(7, 38.6, 64.1), 3))
+# 값이 없으면 None
+print("SURVNONE", rd.survivor_ratio(None, 15.8, 64.1), rd.survivor_ratio(6, 15.8, None))
 
 # 기준선 — 직전 5편 중앙값. 5편이 안 되면 배수가 없다
 rows = [{"slug": f"s{i}", "posted_at": f"2026-09-0{i+1}T20:00+09:00", "reach": v}
@@ -42,16 +52,21 @@ PYEOF
 OUT="$(python3 "$TMP" "$HERE")"
 g() { echo "$OUT" | grep "^$1 " | cut -d' ' -f2; }
 
-t "D1 도달이 먼저 걸린다"       "$(g D1)" "D1"
-t "D2 도달 정상이면 시청"       "$(g D2)" "D2"
-t "D3 시청 정상이면 페이오프"   "$(g D3)" "D3"
-t "D4 페이오프 정상이면 참여"   "$(g D4)" "D4"
-t "D5 공유만 되는 편"           "$(g D5)" "D5"
-t "D6 저장만 되는 편"           "$(g D6)" "D6"
-t "걸리는 게 없으면 OK"         "$(g OK)" "OK"
-t "값이 없으면 오판하지 않는다" "$(g NONE)" "OK"
-t "판정선 위는 안 걸린다"       "$(g EDGE)" "OK"
-t "기준선은 직전 5편 중앙값"    "$(echo "$OUT" | grep '^BASE')" "BASE None 300 3.33"
+t "건너뛰기 없으면 판정 불가"        "$(g D)" "D"
+t "판정 불가 + 도달 눌림"            "$(g DLOW)" "D-low"
+t "판정 불가 + 반응 없음"            "$(g DENG)" "D-eng"
+t "평균 시청만으로 A/B 를 고르지 않는다" "$(g DWATCH)" "D"
+t "A — 훅 병목"                      "$(g A)" "A"
+t "B — 본문 병목"                    "$(g B)" "B"
+t "C — 둘 다"                        "$(g C)" "C"
+t "OK — 둘 다 기준선 안"             "$(g OK)" "OK"
+t "판정선 위는 안 걸린다"            "$(g EDGE)" "OK"
+t "시청 데이터 없으면 훅만 판정"     "$(g SKIPONLY)" "A"
+t "통과자 시청 역산 (스킵 64%)"      "$(g SURV64)" "0.888"
+t "스킵이 낮으면 통과자 시청도 낮다" "$(g SURV55)" "0.728"
+t "긴 편은 통과자도 절반 미만"       "$(g SURVLONG)" "0.436"
+t "값이 없으면 None"                 "$(echo "$OUT" | grep '^SURVNONE')" "SURVNONE None None"
+t "기준선은 직전 5편 중앙값"         "$(echo "$OUT" | grep '^BASE')" "BASE None 300 3.33"
 
 echo "reel-diagnose.test.sh — 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = 0 ]

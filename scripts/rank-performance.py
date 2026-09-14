@@ -25,6 +25,8 @@ def num(x):
 def load():
     rows = []
     for p in sorted((ROOT / "data" / "insights").glob("*.json")):
+        if p.name.startswith("_"):      # `_account.json` 은 편이 아니다 (계정 단위 실측)
+            continue
         try:
             rows.append(json.loads(p.read_text(encoding="utf-8")))
         except (json.JSONDecodeError, OSError) as e:

@@ -17,6 +17,8 @@ w big  '{"slug":"big","status":"live","views":5000,"reach":4000,"sends":4,"saves
 w small '{"slug":"small","status":"live","views":300,"reach":280,"sends":0,"saves":0,"speaker":"child","format":"F3","hook_formula":"myth-deny","duration_sec":42.1}'
 w dead  '{"slug":"dead","status":"gone","views":1795,"reach":1705,"sends":3,"saves":4,"speaker":"child","format":"F3"}'
 w plain '{"slug":"plain","views":10,"reach":9}'
+# 🔴 `_` 로 시작하는 파일은 편이 아니다 — 계정 단위 실측(_account.json)이 섞이면 안 된다
+w _account '{"snapshots":[{"period":"30d","profile_visits":130}]}'
 
 OUT="$(python3 "$WORK/scripts/rank-performance.py")"
 ALL="$(python3 "$WORK/scripts/rank-performance.py" --all)"
@@ -33,6 +35,7 @@ t "--gone 은 지워진 편만"   "$(echo "$GONE" | rows 'dead ⚰')" "1"
 t "--gone 에 공개 편 없음"  "$(echo "$GONE" | grep -cE ' (big|small)$')" "0"
 t "팔로우 없으면 «—»"       "$(echo "$OUT"  | awk '/ small$/{print $5}')" "—"
 t "상태 칸 없는 옛 원장도 찍는다" "$(echo "$ALL" | rows 'plain ⚰')" "1"
+t "_로 시작하는 파일은 편이 아니다" "$(echo "$ALL" | grep -c '_account')" "0"
 t "«모름»이 0 이 아니라고 적는다" "$(echo "$OUT" | grep -c '빈칸은 «0» 이 아니라 «모름»')" "1"
 
 echo "rank-performance.test.sh — 통과 $PASS · 실패 $FAIL"
