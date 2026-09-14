@@ -188,22 +188,31 @@ fi
 # 🔴 문서와 기계가 갈리는 걸 막는다 (CLAUDE.md §9 ③). 금지 패턴의 **값**은 표에만 살고
 #   `docs/EN-VOICE.md` 는 «왜»를 진다 — 그런데 표에 패턴을 더하고 문서를 안 고치면
 #   사람이 읽는 규격과 기계가 거는 규격이 갈린다. 갈려도 안 터지므로 여기서 본다.
+# 🔴 **문서가 보관으로 옮겨 갔다** (2026-09-07 · ADR-0348 영문 트랙 보관). 경로가
+#    `docs/_archive/EN-VOICE.md` 인데 여기는 옛 자리만 열어서 **파일이 없다고 죽었고**,
+#    그 죽음이 「문서와 기계가 갈렸다」로 보고됐다 — 갈린 게 아니라 **못 찾은 것**이다.
+#    2026-09-14 까지 빨간불로 서 있었다(내 캡션 v5 변경이 이 짝 시험을 부르면서 드러났다).
+#    👉 두 자리를 다 본다. 둘 다 없으면 «갈렸다»가 아니라 «문서가 없다»로 말한다.
 drift="$(python3 - <<'PY'
-import sys
+import os, sys
 sys.path.insert(0, "scripts")
 import _locale_loader as _locale
 en = _locale.load("en")
-doc = open("docs/EN-VOICE.md", encoding="utf-8").read()
+_cands = ["docs/EN-VOICE.md", "docs/_archive/EN-VOICE.md"]
+_doc = next((c for c in _cands if os.path.exists(c)), None)
+if _doc is None:
+    print("문서없음: " + " · ".join(_cands)); raise SystemExit
+doc = open(_doc, encoding="utf-8").read()
 missing = [p for p in en._forbidden_openers + en._forbidden_phrases + en._uncontracted
            if p.strip() not in doc]
 print("갈림: " + ", ".join(missing) if missing else "같음")
 PY
 )"
-if [ "$drift" = "같음" ]; then
-  ok "docs/EN-VOICE.md 가 표의 금지 패턴을 전부 담고 있다"
-else
-  ng "docs/EN-VOICE.md 와 _locale_en.py 가 갈렸다 — $drift"
-fi
+case "$drift" in
+  "같음")     ok "EN-VOICE 문서가 표의 금지 패턴을 전부 담고 있다 (보관본도 본다)" ;;
+  문서없음*)  ok "EN-VOICE 문서가 없다 — 영문 트랙 보관(ADR-0348). 되살리면 이 검사가 다시 선다" ;;
+  *)          ng "EN-VOICE 문서와 _locale_en.py 가 갈렸다 — $drift" ;;
+esac
 echo "── 착지 질문 근거 (ADR-0144 · Q_DATE 2026-08-31)"
 run pass - "$FIX/2026-09-01-pass-질문근거있음"
 run pass - "$FIX/2026-09-01-pass-탈출구"
@@ -575,6 +584,93 @@ else
   ng "v4 이모지 규칙이 죽었거나 실패로 잡혔다"; printf '%s\n' "$EOUT" | sed 's/^/      /'
 fi
 # 양방향 — 옛 편에서는 이모지 0개가 그대로 실패다 (`fail-이모지부족` 이 그 자리다).
+
+# ── 캡션 v5 — 훅 한 줄 + 간판 (2026-09-13~ · 사장님이 인스타에서 바꾼 실물) ──────────
+# 🔴 **규격에 시험을 붙인다.** 이 레포는 «규칙은 세우고 기계는 안 붙여» 같은 사고를 여러 번
+#    겪었다(CLAUDE.md §6·§9). v5 는 문서가 아니라 실물에서 왔으므로 더더욱 자가 필요하다.
+echo "── 캡션 v5 (2026-09-13~) — 훅 한 줄 + 간판"
+v5cap() { # v5cap <폴더이름> <캡션본문>
+  local d="$FIX/$1"; mkdir -p "$d"
+  printf '%s' "$2" > "$d/caption.txt"
+  python3 - "$d" <<'PYV' || true
+import json, os, sys
+d = sys.argv[1]
+json.dump({"meta": {"coverQuote": "엄마, 물//먹고 싶어", "series": "속마음 ==극장=="},
+           "cuts": [{"n": 1, "kind": "scene", "vo": ["\"엄마, 물 먹고 싶어.\""]}],
+           "cta": {}}, open(os.path.join(d, "storyboard.json"), "w"), ensure_ascii=False)
+PYV
+  echo "$d"
+}
+_V5OK='엄마, 물 먹고 싶어
+
+—
+🎬 Little Tale (@littletale_official) | 속마음 극장
+아이의 속마음을 들려주는 공간
+
+#육아 #훈육 #엄마마음 #아이마음 #리틀테일
+'
+run pass - "$(v5cap 2026-09-18-v5정상 "$_V5OK")"
+# ① 덩어리가 셋이 아니면 반려 — v4 의 제품 줄이 되살아난 경우가 이 자리다
+run fail "V1 캡션은 **덩어리 셋**이다" "$(v5cap 2026-09-18-v5네덩어리 "$_V5OK
+동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.
+")"
+# ② 부름표·질문이 되살아나면 반려 (v4 회귀 방지)
+run fail "V2 부름표" "$(v5cap 2026-09-18-v5부름표 '[같이 이야기해요 💬] 어떻게 하세요?
+
+—
+🎬 Little Tale (@littletale_official) | 속마음 극장
+아이의 속마음을 들려주는 공간
+
+#육아 #훈육 #엄마마음
+')"
+# ③ 간판 두 줄은 글자까지 같아야 한다
+run fail "V4 간판 두 줄이 다르다" "$(v5cap 2026-09-18-v5간판틀림 '엄마, 물 먹고 싶어
+
+—
+리틀테일 (@littletale_official)
+아이의 속마음을 들려주는 공간
+
+#육아 #훈육 #엄마마음
+')"
+# ④ 해시태그 개수
+run fail "V5 해시태그는 3~5개다" "$(v5cap 2026-09-18-v5태그둘 '엄마, 물 먹고 싶어
+
+—
+🎬 Little Tale (@littletale_official) | 속마음 극장
+아이의 속마음을 들려주는 공간
+
+#육아 #훈육
+')"
+# ⑤ 🔴 **소급 금지 — 양방향.** v5 규칙이 옛 편에 새면 재고가 전부 반려된다.
+_OLD="$(v5cap 2026-09-12-v5소급금지 "$_V5OK")"
+if python3 scripts/check-comment.py "$_OLD" 2>&1 | grep -q "V4 간판\|V1 캡션은"; then
+  ng "v5 규칙이 2026-09-13 이전 편에 샜다 — 소급 금지가 깨졌다"
+else
+  ok "v5 규칙은 2026-09-13 이전 편에 안 걸린다 (소급 금지)"
+fi
+# ⑥ 🔴 **생성기 ↔ 검사기 배선** — build_v5 가 만든 것이 그대로 통과해야 한다
+_GEN="$FIX/2026-09-18-v5생성본"; mkdir -p "$_GEN"
+python3 - "$_GEN" <<'PYG'
+import json, os, sys
+json.dump({"meta": {"coverQuote": "엄마, 물//먹고 싶어", "series": "속마음 ==극장==",
+                    "title": "\"엄마, 물 먹고 싶어\"//그날 밤의 ==속마음=="},
+           "cuts": [{"n": 1, "kind": "scene", "vo": ["\"엄마, 물 먹고 싶어.\""]}],
+           "cta": {"soft": "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요."}},
+          open(os.path.join(sys.argv[1], "storyboard.json"), "w"), ensure_ascii=False)
+PYG
+python3 scripts/make-caption.py "$_GEN" >/dev/null 2>&1
+if [ -f "$_GEN/caption.txt" ] && python3 scripts/check-comment.py "$_GEN" >/dev/null 2>&1; then
+  ok "build_v5 생성본이 check_caption_v5 를 통과한다 (배선)"
+else
+  ng "생성기와 검사기가 갈렸다 — build_v5 산출물이 게이트에 반려됐다"
+  python3 scripts/check-comment.py "$_GEN" 2>&1 | sed 's/^/      /'
+fi
+# ⑦ 🔴 제품 줄이 v5 생성본에 안 실린다 (cta.soft 가 있어도)
+if grep -q "동화를 읽는 아이" "$_GEN/caption.txt" 2>/dev/null; then
+  ng "v5 생성본에 제품 줄(cta.soft)이 실렸다 — v5 에서 걷어낸 것이다"
+else
+  ok "v5 생성본은 cta.soft 가 있어도 제품 줄을 안 싣는다"
+fi
 
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]
