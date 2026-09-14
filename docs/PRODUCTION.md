@@ -22,7 +22,7 @@
 | 🆕 **연출실** Directing | 🆕 **`cinematographer`**(촬영 감독) · 🆕 **`script-supervisor`**(스크립터 · 대사 체크) | 🆕 Phase **3-7** · **3-8** | `shotlist.md` + `cam`·`light`·`flashback` 필드 · `continuity.md` |
 | **제작실** Production | `reel-designer` | Phase 4~5 (`gen-scenes` · `gen-clips` · `compose`) | 그림 · 클립 · mp4 |
 | **발행실** Distribution | (기계) `next-slot` · `sync-buffer` · `publish-threads` · **사람: 버퍼 적재** | Phase 6-9 · 7 | 슬롯 · 적재(=승인) |
-| **성과실** Performance | (기계) `collect-youtube` · `rank-performance` · `score-rules` · 🔴 **사람 자리 비어 있음** | — | 원장 |
+| **성과실** Performance | (기계) `collect-ig-metrics`(인스타 실측 적재) · `collect-youtube` · `rank-performance` · `score-rules` · 🔴 **사람 자리 비어 있음** | — | 원장 |
 
 🔴 **스킬을 가르는 선** — `make-reel` 은 여전히 한 오케스트레이터다(부서마다 스킬을 쪼개면 게이트 순서가
 파일 여섯 개에 흩어진다). 대신 **부서 = Phase 묶음**으로 가른다: 기획 0~1-5 · 작가 2~2-6 · 스토리보드 3~3-5 ·

@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""인스타 릴스 편별 실측을 Buffer API 에서 받아 성과 원장(data/insights/<슬러그>.json)에 적는다.
+
+왜 (2026-09-14 · Content OS): 원장이 «사용자 스크린샷»으로만 채워져서 9편에 멈춰 있었다.
+그런데 Buffer 의 `posts { metrics }` 가 인스타 공식 지표를 편마다 준다 —
+views · reach · reactions(좋아요) · comments · shares · saves · engagementRate,
+그리고 최근 편은 averageTimeWatched 까지. 사람이 캡처를 안 넣어도 원장이 자란다.
+
+🔴 Buffer 가 «못 주는» 것 — 여기서 절대 지어내지 않는다 (절대룰 7):
+  · `follows` — 필드는 있는데 전 편 0 이다(사용자가 +30 을 귀속한 편도 0). 미제공으로 보고
+    **손 실측(스크린샷)만** 남긴다. 이 스크립트는 `follows` 를 덮어쓰지 않는다.
+  · 프로필 방문 · 비팔로워 도달 · 시청 유지율 곡선 — 인스타 앱 캡처(«참여»·«타겟» 탭)뿐이다.
+  · `comments` 는 2026-08-27 이전 편에서 1 = 우리 첫 댓글(ADR-0087 폐지 전)이다. 유기 댓글이 아니다.
+
+🔴 «지금 공개된 편»만 원장의 대표값이 된다. 이 계정은 한 편을 여러 번 올리고 지웠다
+(2026-09-14 실측: 38편 · 게시 시도 62 · 삭제 45). 그래서 편마다 `attempts[]` 에 시도 전부를
+남기고, 최상위 숫자는 **살아 있는 판**(없으면 마지막 판)의 값이다. 생존 편향을 표에서 숨기지 않는다.
+
+살아 있는가는 두 겹으로 본다:
+  ① 휴리스틱 — Buffer 가 지표를 최근 3일 안에 갱신했거나 게시 3일 미만 (`status_basis: buffer-refresh`)
+  ② `--verify` — 그 후보를 yt-dlp 로그아웃 조회로 확인 (`status_basis: public-fetch` · ADR-0045 공개 취득)
+
+사용법:
+  python3 scripts/collect-ig-metrics.py                 # 적재 (원장 갱신)
+  python3 scripts/collect-ig-metrics.py --dry-run       # 표만 찍고 파일은 안 건드린다
+  python3 scripts/collect-ig-metrics.py --verify        # 생존 후보를 공개 조회로 확정 (느림 · 편당 수 초)
+  python3 scripts/collect-ig-metrics.py --duration      # 길이 없는 편은 에셋을 ffprobe 로 잰다
+
+읽는 쪽: scripts/rank-performance.py · performance-planner · performance-analyst.
+손으로 잰 값(스크린샷·구두)은 `hand` 블록과 `follows`·`density_kind` 에 남고 덮이지 않는다.
+"""
+import argparse, datetime as dt, glob, json, os, re, subprocess, sys, time, urllib.request
+
+API = "https://api.buffer.com"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LEDGER = os.path.join(ROOT, "data", "insights")
+QUEUED = os.path.join(ROOT, "output", "queued.log")
+ORG = "BUFFER_ORG_ID"
+CHANNEL_KR = "BUFFER_CHANNEL_IG_KR"        # @littletale_official 인스타 (docs/ACCOUNTS.md)
+PAGE, MAX_PAGES = 50, 20
+FRESH_DAYS = 3
+KST = dt.timezone(dt.timedelta(hours=9))
+
+# Buffer UI 에서 사람이 직접 올린 판(S3 에셋 · 캡컷 손질본)은 queued.log 에도 R2 키에도 없다.
+# 캡션 본문으로 확인해 손으로 잇는다 — 새 손 업로드가 생기면 이 표에 한 줄 는다.
+MANUAL_MAP = {
+    "DcS8mHsD-3O": "2026-08-16-미워", "DcLB0d_Aq72": "2026-08-16-미워", "DcLKlIACWk_": "2026-08-16-미워",
+    "DcXcfGnCNP_": "2026-08-18-말안듣는게아니에요",
+    "DcLgfOZAHvr": "2026-08-17-거짓말", "DcXsq5dgFU_": "2026-08-17-거짓말", "DcX7pvHCUfX": "2026-08-17-거짓말",
+    "DcdSAVUFaL1": "2026-08-23-떼쓸때하는말5", "DcflHifjkR-": "2026-08-25-못하면어떡해",
+    "Dcf8lzAEuWW": "2026-08-25-울컥하는순간",
+    "DcqYFVmgZrU": "2026-08-26-이미읽고있어요4", "DctA1wQDf9n": "2026-08-26-이미읽고있어요4",
+    "DcvFIU1iLWE": "2026-08-29-부부싸움", "DcvZbl9katT": "2026-08-29-부부싸움",
+    "DdO1Xsdvd3C": "2026-09-15-그말이안나와",   # 09-13 판을 지우고 09-14 에 손으로 다시 올린 것
+}
+
+# 편 폴더가 **없는** 게시물 — 파이프라인 밖에서 만들어 올렸다. 매핑 실패가 아니라 원장 밖이다.
+OFF_PIPELINE = {
+    "Dc-jWPXjD9K": "자존감 질문 릴스 (2026-09-07 · 편 폴더 없음 · [확인 필요])",
+}
+
+
+def die(m):
+    print(f"❌ {m}", file=sys.stderr); sys.exit(1)
+
+
+def load_env():
+    p = os.path.join(ROOT, ".env")
+    if os.path.exists(p):
+        for line in open(p, encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    os.environ.get("BUFFER_API_KEY") or die(".env 에 BUFFER_API_KEY 가 없습니다")
+
+
+def gql(q):
+    r = urllib.request.Request(API, data=json.dumps({"query": q}).encode(),
+                               headers={"Content-Type": "application/json",
+                                        "Authorization": f"Bearer {os.environ['BUFFER_API_KEY']}"})
+    try:
+        body = json.loads(urllib.request.urlopen(r, timeout=60).read())
+    except urllib.error.HTTPError as e:
+        die(f"Buffer HTTP {e.code}: {(e.read() or b'')[:200]!r}")
+    if body.get("errors"):
+        die("GraphQL: " + body["errors"][0].get("message", "?"))
+    return body["data"]
+
+
+FIELDS = ("id status sentAt externalLink metricsUpdatedAt metrics { type value } text "
+          "assets { type source }")
+
+
+def fetch_sent(channel):
+    nodes, after = [], None
+    for _ in range(MAX_PAGES):
+        a = f', after: "{after}"' if after else ""
+        d = gql(f'{{ posts(first: {PAGE}{a}, input: {{ organizationId: "{ORG}", '
+                f'filter: {{ channelIds: ["{channel}"], status: [sent] }} }}) '
+                f'{{ pageInfo {{ hasNextPage endCursor }} edges {{ node {{ {FIELDS} }} }} }} }}')
+        p = d["posts"]; nodes += [e["node"] for e in p["edges"]]
+        if not p["pageInfo"]["hasNextPage"]:
+            return nodes
+        after = p["pageInfo"]["endCursor"]
+    print(f"🔺 Buffer 쪽 수 상한({MAX_PAGES})에 닿았다 — 그 뒤 발행분은 못 봤다", file=sys.stderr)
+    return nodes
+
+
+# ── 매핑: Buffer 게시물 → 편 슬러그 ─────────────────────────────────────────
+def read_queued():
+    out = {}
+    if os.path.exists(QUEUED):
+        for line in open(QUEUED, encoding="utf-8"):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 4:
+                out[parts[3]] = parts[1]
+    return out
+
+
+def storyboard_labels():
+    """편 폴더의 storyboard.json 에서 «편을 가르는 라벨»을 읽는다.
+
+    🔴 SCORECARD 의 「판정의 전제는 측정이 아니라 라벨링이다」가 이 함수의 이유다 —
+       숫자가 아무리 쌓여도 형식·화자·훅 문형이 원장에 없으면 편을 갈라 볼 수 없다.
+       진실은 대본 한 곳이고 여기서는 **복사만** 한다.
+    """
+    out = {}
+    for d in (glob.glob(os.path.join(ROOT, "output", "drafts", "*"))
+              + glob.glob(os.path.join(ROOT, "output", "approved", "*"))):
+        p = os.path.join(d, "storyboard.json")
+        if not os.path.isfile(p):
+            continue
+        try:
+            j = json.load(open(p, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        m = j.get("meta") or {}
+        cuts = j.get("cuts") or []
+        out[os.path.basename(d)] = {
+            "format": m.get("format"), "speaker": m.get("speaker"), "pillar": m.get("pillar"),
+            "hook_type": m.get("hook_type"), "hook_formula": m.get("hookFormula"),
+            "landing": m.get("landing"), "title": m.get("title"), "concept": m.get("concept"),
+            "cuts": len(cuts) or None,
+            "cta_variant": (j.get("cta") or {}).get("variant"),
+        }
+    return out
+
+
+def folder_captions():
+    out = {}
+    for d in glob.glob(os.path.join(ROOT, "output", "drafts", "*")) + glob.glob(os.path.join(ROOT, "output", "approved", "*")):
+        cap = os.path.join(d, "caption.txt")
+        if os.path.isfile(cap):
+            first = open(cap, encoding="utf-8").readline()
+            out[re.sub(r"\s+", "", first)[:24]] = os.path.basename(d)
+    return out
+
+
+def shortcode(link):
+    m = re.search(r"/(?:reel|p)/([A-Za-z0-9_-]+)/?", link or "")
+    return m.group(1) if m else None
+
+
+def map_slug(node, queued, captions, manual=MANUAL_MAP):
+    """queued.log(id) → R2 키의 슬러그 → 수동표 → 캡션 첫 줄 24자. (근거 · 슬러그) 를 돌려준다."""
+    if node["id"] in queued:
+        return "queued.log", queued[node["id"]]
+    for a in node.get("assets") or []:
+        m = re.search(r"r2\.dev/([^/]+)/", a.get("source") or "")
+        if m:
+            return "r2-key", urllib.request.unquote(m.group(1))
+    sc = shortcode(node.get("externalLink"))
+    if sc in manual:
+        return "manual", manual[sc]
+    key = re.sub(r"\s+", "", (node.get("text") or "").splitlines()[0] if node.get("text") else "")[:24]
+    if key and key in captions:
+        return "caption", captions[key]
+    return None, None
+
+
+# ── 상태·지표 ───────────────────────────────────────────────────────────────
+def parse_ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(KST) if s else None
+
+
+def attempt_of(node, now):
+    m = {x["type"]: x["value"] for x in (node.get("metrics") or [])}
+    posted = parse_ts(node.get("sentAt")); upd = parse_ts(node.get("metricsUpdatedAt"))
+    fresh = (upd and (now - upd).days < FRESH_DAYS) or (posted and (now - posted).days < FRESH_DAYS)
+    return {
+        "buffer_post_id": node["id"], "shortcode": shortcode(node.get("externalLink")),
+        "url": node.get("externalLink"), "posted_at": posted.isoformat(timespec="minutes") if posted else None,
+        "metrics_at": upd.isoformat(timespec="minutes") if upd else None,
+        "status": "live?" if fresh else "gone", "status_basis": "buffer-refresh",
+        "views": m.get("views"), "reach": m.get("reach"), "likes": m.get("reactions"),
+        "comments": m.get("comments"), "sends": m.get("shares"), "saves": m.get("saves"),
+        "avg_watch_sec": m.get("averageTimeWatched"), "eng_rate_buffer": m.get("engagementRate"),
+        "asset": next((a.get("source") for a in (node.get("assets") or []) if a.get("source")), None),
+    }
+
+
+def verify_public(url, retry_wait=6):
+    """로그아웃 공개 조회(ADR-0045). 산 게시물이면 True, 지워졌으면 False.
+
+    🔴 **실패는 «지워짐»과 구분되지 않는다** (2026-09-14 실측). 인스타는 몇십 번 조회하면
+       스로틀을 거는데, 그때 돌아오는 오류가 삭제된 게시물의 오류와 **같은 문장**이다
+       (「Instagram sent an empty media response」). 첫 판은 그걸 그대로 믿어서
+       **살아 있는 편(자라고하면 · 도달 N)을 «gone» 으로 적었다** — 같은 편이
+       10분 전 조회에서는 성공했었다. 그래서 한 번 더 물어보고, 그래도 안 되면
+       «못 봤다»를 «없다»로 바꾸지 않는다(부르는 쪽의 차단기가 받는다).
+    """
+    for attempt in (1, 2):
+        r = subprocess.run(["yt-dlp", "--no-warnings", "--skip-download", "--ignore-no-formats-error",
+                            "--dump-single-json", url], capture_output=True, text=True, timeout=90)
+        if r.returncode == 0 and r.stdout.strip().startswith("{"):
+            return True
+        if attempt == 1:
+            time.sleep(retry_wait)
+    return False
+
+
+def probe_duration(url):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", url],
+                       capture_output=True, text=True, timeout=120)
+    return round(float(r.stdout.strip()), 2) if r.stdout.strip() else None
+
+
+HAND_KEYS = ("follows", "profile_visits", "density_kind", "posted_note", "duration_sec", "format", "speaker")
+
+
+def merge(old, slug, attempts, now, labels=None):
+    """원장 한 편을 갱신한다. 손 실측은 `hand` 로 보존하고 follows 는 절대 덮지 않는다."""
+    old = dict(old or {})
+    lab = labels or {}
+    rep = next((a for a in attempts if a["status"].startswith("live")), None) or attempts[-1]
+    hand = old.get("hand") or {}
+    if old.get("measure_source") and "buffer" not in old["measure_source"] and "hand" not in old:
+        hand = {k: old.get(k) for k in ("reach", "views", "likes", "comments", "sends", "saves",
+                                        "avg_watch_sec", "follows", "measured_at", "measure_source") if old.get(k) is not None}
+    rec = {
+        "slug": slug, "kind": "reel",
+        "status": rep["status"], "status_basis": rep["status_basis"],
+        "shortcode": rep["shortcode"], "url": rep["url"], "buffer_post_id": rep["buffer_post_id"],
+        "posted": (rep["posted_at"] or "")[:10] or old.get("posted"), "posted_at": rep["posted_at"],
+        "posted_note": old.get("posted_note"),
+        "measured_at": now.isoformat(timespec="minutes"), "measure_source": "buffer-api (Instagram 공식 지표 · Buffer 갱신 " + (rep["metrics_at"] or "?") + ")",
+        # 라벨은 대본이 진실이다 — 있으면 대본 값이 이기고, 없으면 원장의 옛 값을 지킨다
+        "format": lab.get("format") or old.get("format"),
+        "speaker": lab.get("speaker") or old.get("speaker"),
+        "pillar": lab.get("pillar") or old.get("pillar"),
+        "hook_type": lab.get("hook_type") or old.get("hook_type"),
+        "hook_formula": lab.get("hook_formula") or old.get("hook_formula"),
+        "landing": lab.get("landing") or old.get("landing"),
+        "cta_variant": lab.get("cta_variant") or old.get("cta_variant"),
+        "cuts": lab.get("cuts") or old.get("cuts"),
+        "title": lab.get("title") or old.get("title"),
+        "duration_sec": old.get("duration_sec") or rep.get("duration_sec"),
+        "reach": rep["reach"], "views": rep["views"], "likes": rep["likes"], "comments": rep["comments"],
+        "sends": rep["sends"], "saves": rep["saves"],
+        "avg_watch_sec": rep["avg_watch_sec"] if rep["avg_watch_sec"] is not None else hand.get("avg_watch_sec"),
+        "eng_rate_buffer": rep["eng_rate_buffer"],
+        "profile_visits": old.get("profile_visits"),
+        "follows": old.get("follows"),          # 🔴 Buffer 값이 아니다 — 손 실측만
+        "density_kind": old.get("density_kind"),
+        "hand": hand or None,
+        "attempts": [{k: v for k, v in a.items() if k != "asset"} for a in attempts],
+    }
+    for k in ("views_prev", "follows_prev", "approx", "role"):
+        if k in old:
+            rec[k] = old[k]
+    return rec
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--verify", action="store_true", help="생존 후보를 yt-dlp 공개 조회로 확정")
+    ap.add_argument("--duration", action="store_true", help="길이 없는 편은 에셋을 ffprobe 로 잰다")
+    ap.add_argument("--recheck", action="store_true",
+                    help="--verify 와 함께: 지난번 «live» 판정도 다시 묻는다 (편이 나중에 지워졌을 수 있다)")
+    ap.add_argument("--channel", default=CHANNEL_KR)
+    a = ap.parse_args()
+    load_env()
+    now = dt.datetime.now(KST)
+    nodes = [n for n in fetch_sent(a.channel) if "/reel/" in (n.get("externalLink") or "")]
+    queued, captions, labels = read_queued(), folder_captions(), storyboard_labels()
+    by, unmapped = {}, []
+    for n in nodes:
+        how, slug = map_slug(n, queued, captions)
+        att = attempt_of(n, now); att["mapped_by"] = how
+        if not slug:
+            unmapped.append(att); continue
+        by.setdefault(slug, []).append(att)
+
+    # ── 지난 판정 승계 ──────────────────────────────────────────────────────
+    # 🔴 --verify 없이 다시 돌린다고 **이미 확인한 생존 판정을 지우지 않는다.** 안 그러면
+    #    싼 실행이 비싼 지식을 덮어 원장이 매번 휴리스틱으로 되돌아간다.
+    prev = {}
+    for slug in by:
+        p_old = os.path.join(LEDGER, f"{slug}.json")
+        if os.path.exists(p_old):
+            try:
+                o = json.load(open(p_old, encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                continue
+            for x in o.get("attempts") or []:
+                if x.get("status_basis") == "public-fetch" and x.get("buffer_post_id"):
+                    prev[x["buffer_post_id"]] = x["status"]
+    carried = 0
+    for atts in by.values():
+        for att in atts:
+            pv = prev.get(att["buffer_post_id"])
+            if pv and not (a.recheck and pv == "live"):
+                att["status"], att["status_basis"] = pv, "public-fetch"
+                carried += 1
+
+    # ── 생존 확정 (--verify) ────────────────────────────────────────────────
+    # 🔴 차단기: 연속 실패가 BREAKER 번이면 «지워졌다»가 아니라 «스로틀»로 본다. 그 뒤로는
+    #    확인을 멈추고 남은 편을 휴리스틱 값 그대로 둔다 — 못 본 것을 없다고 적지 않는다.
+    BREAKER, run, tripped, probed = 4, [], False, 0
+    for slug, atts in by.items():
+        atts.sort(key=lambda x: x["posted_at"] or "")
+    for slug, atts in by.items():
+        for att in atts:
+            if tripped or not (a.verify and att["status"] == "live?"):
+                # 승계된 판정("live"/"gone" · public-fetch)은 다시 묻지 않는다.
+                # 🔴 단 «산 편»은 나중에 지워질 수 있다 — --recheck 로 다시 묻는다.
+                continue
+            probed += 1
+            if verify_public(att["url"]):
+                att["status"], att["status_basis"] = "live", "public-fetch"
+                run = []
+            else:
+                att["status"], att["status_basis"] = "gone", "public-fetch"
+                run.append(att)
+                if len(run) >= BREAKER:
+                    tripped = True
+                    for x in run:      # 차단 직전의 연속 실패는 판정이 아니다 — 되돌린다
+                        x["status"], x["status_basis"] = "live?", "buffer-refresh"
+                    print(f"🔺 공개 조회가 {BREAKER}번 연속 실패했습니다 — 삭제가 아니라 스로틀로 봅니다. "
+                          f"그 {BREAKER}편과 남은 편은 Buffer 갱신일 휴리스틱(live?)으로 둡니다. "
+                          f"잠시 뒤 --verify 를 다시 돌리세요.", file=sys.stderr)
+    written = 0
+    print(f"Buffer 발행 릴스 {len(nodes)}건 → 편 {len(by)} · 매핑 실패 {len(unmapped)}")
+    print(f"{'슬러그':<30}{'시도':>3} {'상태':<6}{'조회':>6}{'도달':>6}{'❤':>3}{'공유':>4}{'저장':>4}  게시")
+    for slug, atts in sorted(by.items(), key=lambda kv: kv[1][-1]["posted_at"] or ""):
+        old_p = os.path.join(LEDGER, f"{slug}.json")
+        old = json.load(open(old_p, encoding="utf-8")) if os.path.exists(old_p) else None
+        rec = merge(old, slug, atts, now, labels.get(slug))
+        if a.duration:
+            # 🔴 길이는 «지금 올라가 있는 파일»을 잰다. 대본의 컷 합이나 옛 원장 값이 아니다 —
+            #    사람이 캡컷으로 손질해 올린 판은 우리 합성본보다 짧다(거짓말: 원장 42.1 · 실물 38.6).
+            src = next((x["asset"] for x in atts if x["status"].startswith("live") and x.get("asset")), None)
+            if src:
+                try:
+                    d = probe_duration(src)
+                    if d:
+                        rec["duration_sec"], rec["duration_src"] = d, "published-asset"
+                except Exception as e:
+                    print(f"  🔺 {slug}: ffprobe 실패 — 옛 길이를 둡니다 ({e})", file=sys.stderr)
+        c = lambda k, w: f"{rec[k]:>{w}}" if isinstance(rec.get(k), (int, float)) else f"{'—':>{w}}"
+        print(f"{slug:<30}{len(atts):>3} {rec['status']:<6}{c('views',6)}{c('reach',6)}{c('likes',3)}{c('sends',4)}{c('saves',4)}  {rec['posted'] or '?'}")
+        if not a.dry_run:
+            os.makedirs(LEDGER, exist_ok=True)
+            json.dump(rec, open(old_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            written += 1
+    for u in unmapped:
+        why = OFF_PIPELINE.get(u["shortcode"])
+        if why:
+            print(f"ⓘ 원장 밖 — {u['shortcode']} ({(u['posted_at'] or '')[:10]} · 조회 {u['views']}) : {why}")
+        else:
+            print(f"🔺 매핑 실패 — {u['shortcode']} ({(u['posted_at'] or '')[:10]} · 조회 {u['views']}) : "
+                  f"편 폴더가 있으면 MANUAL_MAP 에, 없으면 OFF_PIPELINE 에 적어라")
+    if carried:
+        print(f"ⓘ 지난 공개 조회 판정 {carried}건 승계 (다시 묻기: --verify --recheck)")
+    print(f"\n{'(dry-run · 안 씀)' if a.dry_run else f'원장 {written}편 갱신'} · 살아 있음 {sum(1 for r in by.values() if r[-1]['status'].startswith('live') or any(x['status'].startswith('live') for x in r))}"
+          f" · follows·프로필 방문·유지율 곡선은 여전히 사람 캡처다")
+
+
+if __name__ == "__main__":
+    main()
