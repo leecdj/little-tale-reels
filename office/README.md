@@ -1,3 +1,7 @@
+> 🔴 **회의 루틴은 폐지됐다 (2026-09-14 · CEO)** — 이 폴더는 **지우지 않는다.** 지난 회의록·보고서는
+> 기록이고, `decisions/*.json` 은 **계속 결정의 원장**이다(`chosen` 이 채워지면 그 세션이 커밋한다).
+> 달라진 것은 «누가 새 파일을 만드나» 하나다: 예약 루틴이 아니라 **사람이 부를 때만**이다.
+
 # office/ — 웹 오피스가 읽는 것 (데이터 계약)
 
 > 신설 2026-09-06 · [ADR-0347](../docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md).
