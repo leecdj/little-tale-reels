@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "minedAt": "2026-09-14",
+  "keywords": [
+    "느낌",
+    "물먹고싶어",
+    "무서운",
+    "빠져드",
+    "속마음",
+    "공감"
+  ],
+  "corpus": {
+    "root": "~/dev/little-tale-marketing",
+    "files": 180,
+    "fields": 21398,
+    "kept": 2,
+    "dropped": {
+      "context": 4331,
+      "ad": 3,
+      "age": 219,
+      "closed": 2569,
+      "clinical": 166,
+      "length": 10539,
+      "notq": 3158,
+      "norelevance": 223
+    }
+  },
+  "collected": true,
+  "candidates": [
+    {
+      "text": "5살 아이가 너무 무서운 협박성 멘트를 하는데 어떻게 해야....",
+      "source": "kin",
+      "file": "data/naver/2026-08-26-kin-5세-떼쓰기.json",
+      "score": 5,
+      "why": [
+        "열린형+3",
+        "kin+1",
+        "키워드1+1"
+      ],
+      "repeat": 1
+    },
+    {
+      "text": "부모님한테 제 속마음을 어떻게 털어야할까요",
+      "source": "kin",
+      "file": "data/naver/2026-08-18-kin-5세-훈육-다들-어떻게.json",
+      "score": 4,
+      "why": [
+        "kin+1",
+        "반복+2",
+        "키워드1+1"
+      ],
+      "repeat": 3
+    }
+  ],
+  "chosen": null
+}

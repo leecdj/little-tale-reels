@@ -216,10 +216,10 @@ fi
 CSSPINS='
 자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
 제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
-코너 버그 자리|.bug|top|14.6%|check-render.py BUG_BOTTOM(468) · scene-prompt.py BUG_HEAD_TOP_PCT(27.5) — ADR-0314 §A-2 · ADR-0362
+코너 버그 자리|.bug|top|14.6%|check-render.py BUG_BOTTOM(536) · scene-prompt.py BUG_HEAD_TOP_PCT(31.0) — ADR-0314 §A-2 · ADR-0362 · 2026-09-14 제목 줄
 코너 버그 간격|.bug|gap|2.4cqw|BUG_BOTTOM 산식의 «간격» 몫
 코너 버그 프로그램|.bug .prog|font-size|10.4cqw|BUG_BOTTOM 산식의 «속마음극장» 몫 (커버·본문 동일)
-코너 버그 채널|.bug .chan|font-size|3.9cqw|BUG_BOTTOM 산식의 «LITTLE TALE» 몫 (커버·본문 동일)
+코너 버그 제목|.bug .chan|font-size|4.6cqw|BUG_BOTTOM 산식의 «편 제목» 몫 — 2026-09-14 사장님 지시로 LITTLE TALE 에서 제목으로 바뀌었다 (커버·본문 동일 · 줄 수는 .bug --chan-lines)
 커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|var(--q-size,17.6cqw)|🔴 실제 크기는 CSS 가 아니라 reel-frame.html 의 _qsz 가 글자 수로 계산한다(한글 .783em · 따옴표 .50em · 상자 87.5cqw). 여기 17.6 은 «상한 겸 폴백»이다. 판정은 check-render.py R11-21 이 픽셀로 한다 — ADR-0362
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
@@ -322,7 +322,16 @@ def fs(sel):
 m=re.search(r'top\s*:\s*([\d.]+)(cqw|%)',blk)
 top_px=float(m.group(1))*(10.8 if m.group(2)=='cqw' else 19.2)
 gap=d(blk,'gap')
-print(int(round(top_px+(fs('.bug .prog')+gap+fs('.bug .chan'))*10.8)))")
+# 🔴 둘째 줄(편 제목)은 여러 줄이 될 수 있다 (2026-09-14). 줄 수는 CSS 의 --chan-lines 가
+#    들고 있고 line-height 는 그 셀렉터에서 읽는다 — 산식에 상수를 박으면 2026-09-05 의
+#    «상수 95» 사고가 재발한다(아래 주석).
+# 🔴 이 주석에 역따옴표를 쓰지 마라 — 이 블록은 python3 -c 안이라 셸이 명령으로 실행한다.
+#    2026-09-14 실측: --chan-lines 를 역따옴표로 감쌌더니 command not found 가 찍혔다.
+#    파일 머리의 같은 경고를 읽고도 그대로 밟았다.
+_ml=re.search(r'--chan-lines\s*:\s*([\d.]+)',blk); lines=float(_ml.group(1)) if _ml else 1.0
+_cb=re.search(r'(?:^|\})\s*\.bug \.chan\s*\{([^}]*)\}',css,re.M).group(1)
+_lh=re.search(r'line-height\s*:\s*([\d.]+)',_cb); lh=float(_lh.group(1)) if _lh else 1.0
+print(int(round(top_px+(fs('.bug .prog')+gap+fs('.bug .chan')*lines*lh)*10.8)))")
 _bug_const=$(python3 -c "
 import re
 print(re.search(r'^BUG_BOTTOM = (\d+)', open('scripts/check-render.py',encoding='utf-8').read(), re.M).group(1))")

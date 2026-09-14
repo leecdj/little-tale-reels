@@ -646,6 +646,106 @@ def _is_brief(folder: str) -> bool:
     return bool(folder) and _os.path.exists(_os.path.join(folder, "brief.json"))
 
 
+# ══ 캡션 v5 — «훅 한 줄 + 간판» (2026-09-13~ · 사장님이 인스타에서 직접 바꿨다) ═══════
+# 🔴 **규격의 출처가 문서가 아니라 «실제로 나간 글»이다.** 2026-09-14 에 사장님이
+#    「지금 현재 버퍼시스템보면 캡션다는시스템이 바꼇을꺼야 확인해봐 앞으로 이걸 규칙으로」
+#    라고 했고, Buffer 의 sent 게시물을 받아 보니 **2026-09-13 12:39 부터 다섯 편이 전부**
+#    이 형태였다(그 전은 우리 생성기가 만든 v4 그대로).
+#
+#      엄마는 동생만 좋아하잖아          ← 훅 한 줄 = meta.coverQuote 를 한 줄로 편 것
+#                                       (질문 아님 · 부름표 «[같이 이야기해요 💬]» 없음)
+#      —
+#      🎬 Little Tale (@littletale_official) | 속마음 극장
+#      아이의 속마음을 들려주는 공간
+#
+#      #육아 #훈육 #엄마마음 #아이마음 #리틀테일
+#
+# 🔴 v4 에서 **빠진 것 셋** — 되살리지 않는다:
+#    ① 질문 한 줄(ADR-0162)과 부름표    ② 「다음 편이 궁금하면 팔로우해 두세요」
+#    ③ 제품 줄(`cta.soft` · 동화를 읽는 아이에서…)
+#    그래서 v5 에서는 `caption-question.json`(Q1) 이 캡션의 당사자가 아니다 — 채굴은 돌려도
+#    되고 안 돌려도 된다. 대신 **첫 줄이 영상의 훅과 같은 말인가**를 본다(V3).
+# 🔴 **소급하지 않는다** — 편 날짜가 이 날 이전이면 v4 규칙 그대로다.
+CAPTION_V5_SINCE = date(2026, 9, 13)
+V5_SIG1 = "🎬 Little Tale (@littletale_official) | 속마음 극장"
+V5_SIG2 = "아이의 속마음을 들려주는 공간"
+
+
+def caption_is_v5(folder: str) -> bool:
+    d = _ep_date(folder or "")
+    return bool(d and d >= CAPTION_V5_SINCE)
+
+
+def _flat_quote(s: str) -> str:
+    """coverQuote → 캡션 첫 줄. `//` 는 공백, 마크업은 벗긴다."""
+    out = str(s or "")
+    for a in ("[[", "]]", "=="):
+        out = out.replace(a, "")
+    return " ".join(x.strip() for x in out.split("//") if x.strip()).strip().strip('"\u201c\u201d')
+
+
+def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """v5 캡션 — 훅 한 줄 + 구분선 + 간판 두 줄 + 해시태그. 그 밖은 없다."""
+    err: list[str] = []
+    warn: list[str] = []
+    body = (text or "").strip()
+    if not body:
+        return (["caption.txt 가 비었다"], [])
+    if HAPNIDA.search(body):
+        err.append("절대룰 1 — 합니다체가 섞였다")
+
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", body) if b.strip()]
+    if len(blocks) != 3:
+        err.append(f"V1 캡션은 **덩어리 셋**이다 — 훅 한 줄 · 간판 · 해시태그 (지금 {len(blocks)}개). "
+                   f"질문·팔로우 유도·제품 줄은 v5 에서 빠졌다")
+        return (err, warn)
+
+    hook, sig, tags = blocks
+    if "\n" in hook:
+        err.append("V2 첫 덩어리는 **한 줄**이다 — 훅을 여러 줄로 쪼개지 않는다")
+    if hook.startswith("[") or "💬" in hook:
+        err.append("V2 부름표 «[같이 이야기해요 💬]» 는 v5 에서 빠졌다 — 훅만 남긴다")
+
+    # V3 — 첫 줄이 영상의 훅과 같은 말인가 (대본이 있을 때만)
+    sb = os.path.join(folder or "", "storyboard.json")
+    if os.path.exists(sb):
+        try:
+            m = (json.load(open(sb, encoding="utf-8")) or {}).get("meta") or {}
+        except (OSError, ValueError):
+            m = {}
+        want = _flat_quote(m.get("coverQuote"))
+        if want and _norm_sp(hook) != _norm_sp(want):
+            warn.append(f"V3 첫 줄이 영상 훅과 다르다 — 캡션 「{hook}」 ↔ coverQuote 「{want}」. "
+                        f"사장님이 손으로 다듬은 것이면 그대로 두고, 아니면 훅을 그대로 쓴다")
+
+    # V4 — 간판 두 줄은 글자까지 같아야 한다
+    sig_lines = [l.strip() for l in sig.split("\n") if l.strip()]
+    if sig_lines[:1] != ["—"]:
+        err.append("V4 둘째 덩어리는 «—» 로 연다")
+    elif sig_lines[1:] != [V5_SIG1, V5_SIG2]:
+        err.append("V4 간판 두 줄이 다르다 — 이대로여야 한다:\n"
+                   f"      {V5_SIG1}\n      {V5_SIG2}")
+
+    # V5 — 해시태그 3~5개 · 한 줄
+    tg = tags.split()
+    if "\n" in tags or not tg or any(not t.startswith("#") for t in tg):
+        err.append("V5 마지막 덩어리는 해시태그 한 줄이다 (전부 «#» 로 시작)")
+    elif not 3 <= len(tg) <= 5:
+        err.append(f"V5 해시태그는 3~5개다 (지금 {len(tg)}개)")
+
+    # V6 — v4 에서 걷어낸 것이 되살아나지 않았나
+    for bad, why in (("팔로우", "팔로우 유도 줄은 v5 에서 빠졌다"),
+                     ("프로필 링크", "제품 줄(cta.soft)은 v5 에서 빠졌다"),
+                     ("동화를 읽는 아이", "제품 줄(cta.soft)은 v5 에서 빠졌다")):
+        if bad in body:
+            err.append(f"V6 «{bad}» — {why}")
+    return (err, warn)
+
+
+def _norm_sp(s: str) -> str:
+    return re.sub(r"\s+", "", str(s or ""))
+
+
 def check_caption(text: str, kind: str, name: str = "",
                   has_comment: bool = False, script: str = "",
                   LC=None, folder: str = "") -> tuple[list[str], list[str]]:
@@ -1191,13 +1291,23 @@ def main() -> int:
             #    소급 면제일도 다르다(A7=08-27 · R=08-26). 겹치는 자리는
             #    「인용이 아예 없다」 하나뿐이고, 그때 08-26 편은 R 만 · 08-27 편은 둘 다
             #    뜬다. 하나로 합치려면 면제일부터 정해야 하므로 병합에서 하지 않는다.
-            e, w = check_caption(_cap, kind, name, has_comment, _script, LC, d)
-            e2, w2 = check_caption_research(_cap, d)
-            e += e2
-            w += w2
-            e3, w3 = check_caption_question(_cap, d)
-            e += e3
-            w += w3
+            # 🔴 **v5 편은 갈래가 통째로 다르다** (2026-09-13~ · 위 `check_caption_v5` 주석).
+            #    v4 규칙(A·Q 계열)은 «질문 한 줄 + 팔로우 + 제품 줄»을 전제로 서 있어서
+            #    v5 캡션에 대면 **전부 반려한다.** 섞어 돌리지 않고 갈래를 가른다.
+            #    연구 검사(R)는 v5 에도 산다 — 캡션에 연구를 쓰지 않는 건 그대로다.
+            if caption_is_v5(d):
+                e, w = check_caption_v5(_cap, d)
+                e2, w2 = check_caption_research(_cap, d)
+                e += e2
+                w += w2
+            else:
+                e, w = check_caption(_cap, kind, name, has_comment, _script, LC, d)
+                e2, w2 = check_caption_research(_cap, d)
+                e += e2
+                w += w2
+                e3, w3 = check_caption_question(_cap, d)
+                e += e3
+                w += w3
             errs += [f"caption · {x}" for x in e]
             warns += [f"caption · {x}" for x in w]
             # 🔴 **중복 검사가 조용히 죽는 걸 막는다** (2026-08-27 · ADR-0087).

@@ -99,7 +99,12 @@ print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
     echo "     잃는 것: 동작 «방향» 통제. 되감기·역방향이 나오면 필름스트립으로 잘라 쓰세요(0원)." >&2
   fi
   P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
-  [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py)" >&2; exit 1; }
+  [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py — 상한 초과면 위 메시지대로 줄여라)" >&2; exit 1; }
+  # 🔴 Kling 3.0 은 프롬프트가 2500자(코드포인트)를 넘으면 **사유 없이 failed** 를 준다
+  #    (2026-09-14 실측 · 작업 8건이 2484/2517 에서 정확히 갈렸다 · clip-prompt.py 머리말).
+  #    clip-prompt.py 가 스스로 줄이지만, 여기서 한 번 더 재서 크레딧을 걸기 전에 멈춘다.
+  _PLEN=$(printf %s "$P" | "$PY" -c "import sys; print(len(sys.stdin.read()))")
+  [ "$_PLEN" -le 2500 ] || { echo "❌ 컷$n 클립 프롬프트 ${_PLEN}자 > 2500 — Kling 이 failed 를 준다. 굽지 않는다" >&2; exit 1; }
   if [ "$COST" = 1 ]; then
     printf "  컷%-2s (%s초) 견적: " "$n" "$SEC"
     "$HF" generate cost kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \

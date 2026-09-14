@@ -134,8 +134,38 @@ def question_of(folder, meta):
     return plain(meta.get("ask")).strip(), False
 
 
+def build_v5(d, folder=None):
+    """v5 캡션 — **훅 한 줄 + 간판 + 해시태그**. 2026-09-13 부터 이게 규격이다.
+
+    🔴 규격의 출처는 문서가 아니라 «실제로 나간 글»이다. 사장님이 인스타에서 직접 바꿨고
+       (2026-09-14 「캡션다는시스템이 바꼇을꺼야 확인해봐 앞으로 이걸 규칙으로 하는거거든」),
+       Buffer 의 sent 게시물 다섯 편이 2026-09-13 12:39 부터 전부 이 형태였다.
+       근거·판정은 `check-comment.py` 의 `check_caption_v5` 주석이 진다(사본을 안 만든다).
+
+    v4 에서 빠진 셋 — 되살리지 않는다: 질문 한 줄(+부름표) · 팔로우 유도 · 제품 줄(cta.soft).
+    """
+    m = d.get("meta") or {}
+    notes = []
+    hook = _cc._flat_quote(m.get("coverQuote"))
+    if not hook:
+        # 커버 인용이 없는 편 — 제목 앞줄이 대개 그 말이다. 없으면 사람이 적는다.
+        hook = plain(m.get("title")).split("\n")[0].strip().strip('"\u201c\u201d')
+        notes.append("⚠️  `meta.coverQuote` 가 없어 제목 앞줄을 훅으로 깔았습니다 — "
+                     "캡션 첫 줄은 **영상에서 그 사람이 한 말**이어야 합니다 (V3)")
+    if not hook:
+        return "", notes
+    tags, placeholder = hashtags_of(folder)
+    if placeholder:
+        notes.append("⚠️  해시태그가 **기본 자리표시자**입니다 — 편의 주제로 바꾸세요 "
+                     "(3~5개 · 한글 · 니치 5만~50만 · ADR-0014/0031)")
+    parts = [hook, "—\n" + "\n".join([_cc.V5_SIG1, _cc.V5_SIG2]), tags]
+    return "\n\n".join(parts) + "\n", notes
+
+
 def build(d, folder=None):
-    """(캡션, 알림 목록). 질문 한 줄 + 고정 서명 블록이 전부다."""
+    """(캡션, 알림 목록). 편 날짜가 v5 면 그쪽으로 간다 — 소급하지 않는다."""
+    if _cc.caption_is_v5(folder or ""):
+        return build_v5(d, folder)
     m = d.get("meta") or {}
     cta = d.get("cta") or {}
     notes = []

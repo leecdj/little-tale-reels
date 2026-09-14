@@ -374,6 +374,25 @@ def main():
                   f"편 폴더가 있으면 MANUAL_MAP 에, 없으면 OFF_PIPELINE 에 적어라")
     if carried:
         print(f"ⓘ 지난 공개 조회 판정 {carried}건 승계 (다시 묻기: --verify --recheck)")
+    # 🔴 **Buffer 를 안 거친 편은 이 스크립트가 영영 못 본다** (2026-09-14 신설).
+    #    사장님이 인스타 앱에서 직접 올리면 Buffer 에 게시물이 없고, 그러면 위 루프가 그 편을
+    #    **한 번도 안 지나간다** — 원장 파일은 있는데 지표가 영원히 null 로 남고 아무도 안 터진다.
+    #    (CLAUDE.md §9 «안 터지고 조용히 틀리는 자리»의 그 모양이다.)
+    #    👉 매번 이름을 불러 준다. 고치는 길은 사람 캡처뿐이고, 그건 사람이 해야 안다.
+    _pending = []
+    for _f in sorted(glob.glob(os.path.join(LEDGER, "*.json"))):
+        try:
+            _r = json.load(open(_f, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if _r.get("slug") in by:
+            continue                      # 이번에 Buffer 에서 본 편이면 위에서 갱신됐다
+        if _r.get("buffer_post_id") or _r.get("views") is not None:
+            continue                      # Buffer 가 아는 편이거나 이미 숫자가 있다
+        _pending.append(_r.get("slug") or os.path.basename(_f)[:-5])
+    if _pending:
+        print(f"🔺 Buffer 밖 게시 {len(_pending)}편 — 이 스크립트로는 지표가 안 들어온다 "
+              f"(인스타 앱 캡처로만): {' · '.join(_pending)}")
     print(f"\n{'(dry-run · 안 씀)' if a.dry_run else f'원장 {written}편 갱신'} · 살아 있음 {sum(1 for r in by.values() if r[-1]['status'].startswith('live') or any(x['status'].startswith('live') for x in r))}"
           f" · follows·프로필 방문·유지율 곡선은 여전히 사람 캡처다")
 

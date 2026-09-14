@@ -229,6 +229,13 @@
    19.8 → 27.5% 로 내려간다 — 앞으로 장면은 정수리를 화면 27.5% 아래에 둬야 한다.
    재고 편은 `.r11-13.accept` 로 통과한다(간판이 실제로 머리를 깎는지는 눈으로 본다). */
 .bug{position:absolute;left:5.5cqw;top:14.6%;z-index:3;
+  /* 🔴 **둘째 줄은 «편 제목»이다** (2026-09-14 사장님 지시 — 「little tale 대신 영상 제목을
+     넣는거지 폰트는 유지하고」). 커튼 뒤 썸네일을 없앤 대신 제목이 갈 자리가 여기밖에 없다.
+     제목은 `//` 로 두 줄이 될 수 있어서 블록이 그만큼 자란다 — `--chan-lines` 가 그 줄 수다.
+     🔴 이 값은 **계약이다**: `check-constants.test.sh` 가 BUG_BOTTOM 산식에 곱해 쓰고,
+     `check-render.py BUG_BOTTOM` · `scene-prompt.py BUG_HEAD_TOP_PCT` 가 그 아래 짝이다.
+     줄 수를 바꾸면 셋을 같이 잰다. 2 는 «최악의 경우»라 한 줄짜리 제목도 안전하다. */
+  --chan-lines:2;
   display:flex;flex-direction:column;gap:2.4cqw;pointer-events:none;
   border-left:.62cqw solid var(--reel-ttl-lead);padding-left:2.2cqw;
   text-shadow:0 .3cqw 1.2cqw rgb(0 0 0 / .8), 0 0 .5cqw rgb(0 0 0 / .6)}
@@ -274,10 +281,19 @@
   color:#fff;letter-spacing:-.012em;white-space:nowrap}
 .bug .prog em{color:var(--reel-accent);font-style:normal;
   font-weight:inherit;font-size:inherit}
+/* 🔴 **제목 줄** — 옛 「LITTLE TALE」 자리다 (2026-09-14 사장님 지시로 내용이 바뀌었다).
+   폰트(`--font-display` = Jua)와 색(금색)은 그대로 두고 **크기만** 3.9 → 4.6cqw 로 키웠다.
+   한글은 라틴 대문자보다 잉크가 빽빽해서 같은 cqw 라도 더 커 보이고, 제목은 읽혀야 한다.
+   🔴 `letter-spacing` 을 .10em → 0 으로 내렸다 — 그건 «LITTLE TALE» 같은 **라틴 로고 자간**이고
+   한글 제목에 걸면 낱말이 흩어진다.
+   🔴 줄 수는 `--chan-lines` 가 계약으로 들고 있다(위 `.bug` 주석) — line-height 1.1 과 짝이다. */
 .bug .chan{display:block;font-family:var(--font-display);
-  font-size:3.9cqw;line-height:1;font-weight:600;
+  font-size:4.6cqw;line-height:1.1;font-weight:600;
   paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
-  color:var(--reel-ttl-lead);letter-spacing:.10em;white-space:nowrap}
+  color:var(--reel-ttl-lead);letter-spacing:0;white-space:nowrap}
+/* 제목 안의 `==강조==` — 프로그램 이름과 같은 문법으로 코랄이 된다 */
+.bug .chan em{color:var(--reel-accent);font-style:normal;
+  font-weight:inherit;font-size:inherit}
 
 .ttl .lead,.ttl .main{white-space:nowrap}
 .ttl .lead{display:block;font-size:5.5cqw;line-height:1.24;color:var(--reel-ttl-lead);
@@ -1222,7 +1238,14 @@
      👉 1.32 로 연다 — 0.3em 이 비어 따옴표가 제 줄 안에 앉는다. 아래에서 올라오는
      조판이라 블록이 커져도 **위로만** 자라고 그리드 아랫선을 안 건드린다. */
   font-size:var(--q-size,17.6cqw);line-height:1.32;color:#fff;letter-spacing:-.025em;
-  -webkit-text-stroke:0;paint-order:normal}
+  /* 🔴 **획을 덧댄다** (2026-09-14 사장님 「너무 얇아서」 · 택1 «획을 더한다, 손글씨 유지»).
+     Gaegu 는 손글씨라 굵기 축이 없다 — `font-weight:700` 을 줘도 브라우저가 합성 굵기를
+     못 만들고 얇은 채로 그린다. 그래서 **글자 자기 색으로 테두리를 덧대** 두껍게 만든다.
+     🔴 `paint-order:stroke fill` 이라 획이 글자 **뒤**로 깔린다 — 안 그러면 획이 안쪽 형태를
+     먹어 「엄」 같은 글자의 속공간이 메워진다.
+     🔴 획은 양쪽으로 자라므로 잉크 폭이 커진다 — `reel-frame.html` 의 `_qsz` 상자를
+     87.5 → 86.2cqw 로 같이 좁혔다(계약: 한쪽만 고치면 R11-21 이 넘침으로 반려한다). */
+  -webkit-text-stroke:.42cqw #fff;paint-order:stroke fill}
 /* 따옴표 — 금색 · 1.34배 (사용자 「따옴표 크기도 키우자」). `line-height:0` 이라 큰
    따옴표가 줄상자를 안 밀고, 여는 쪽은 음수 여백으로 글자 왼끝과 광학 정렬한다. */
 /* 🔴 **따옴표는 본문 폰트로 갈아 끼운다** — 이 레포가 ADR-0129 에서 이미 배운 처방이다

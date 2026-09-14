@@ -452,7 +452,30 @@ python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
 ①이 진짜 장치를 만들었으므로 대리를 푼다. `scene-prompt.py` 가 `GRADE` 표로 파생한다
 (같은 편 재생성 후 8° → **26°**). 깊이 3층·보색도 같이 들어간다.
 
-### ⑤ 캡션은 **질문 한 줄**이다 — 고백은 영상이 진다 (2026-09-01 · [ADR-0162](../../../docs/decisions/0162-caption-is-one-question.md))
+### ⑤ 캡션은 **훅 한 줄 + 간판**이다 (v5 · 2026-09-13~)
+
+🔴 **2026-09-13 부터 규격이 바뀌었다.** 사장님이 인스타에서 직접 바꿨고 2026-09-14 에
+「앞으로 이걸 규칙으로 하는거거든」으로 확정했다. 근거는 문서가 아니라 **실제로 나간 글**이다
+(Buffer `sent` 다섯 편). 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 머리말,
+기계는 `check_caption_v5`(V1~V6), 생성은 `make_caption.build_v5` 다.
+
+```
+엄마는 동생만 좋아하잖아                              ← 훅 한 줄 = meta.coverQuote
+
+—
+🎬 Little Tale (@littletale_official) | 속마음 극장    ← 간판 두 줄 · 글자까지 고정
+아이의 속마음을 들려주는 공간
+
+#육아 #훈육 #엄마마음 #아이마음 #리틀테일              ← 3~5개
+```
+
+**v4 에서 걷어낸 셋 — 되살리지 않는다:** 질문 한 줄과 부름표 · 팔로우 유도 · 제품 줄(`cta.soft`).
+🔴 그래서 **`mine-questions.py` 택1은 v5 캡션의 당사자가 아니다** — 돌려도 되고 안 돌려도 된다.
+`make-caption.py` 한 번이면 캡션이 나온다. 🔴 소급 없음 — 09-13 이전 편은 아래 v4 그대로다.
+
+---
+
+### ⑤-옛 캡션은 **질문 한 줄**이다 (v4 · 2026-09-13 이전 편에만) — [ADR-0162](../../../docs/decisions/0162-caption-is-one-question.md)
 
 > 🔴 **본문 규격의 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 다**
 > (v4 골격 · 캡션 A1~A9 · Q1~Q3 · 금지 G1~G7 · 검사 `scripts/check-comment.py`).
