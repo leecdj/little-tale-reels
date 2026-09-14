@@ -53,6 +53,17 @@ CLAIMS_WIRING = {WIRED, MEASURING, PROMOTED, REJECTED}
 
 EMPTY = {"—", "-", "–", ""}
 
+# ── 콘텐츠 규칙 원장 (2026-09-15 신설 · Content OS Phase 2) ──────────────────
+# 🔴 왜 표가 둘인가: 위 「규칙 원장」은 **벤치마크에서 이식한 규칙**(T·R)이고
+#    여기는 **우리 게시 실측에서 나온 규칙**(C)이다. 상한과 만료가 다르다 —
+#    이식 규칙은 15줄 상한(자리를 뺏어야 들어온다), 콘텐츠 규칙은 **미검증 가설만** 10개 상한이다.
+#    확정·기각은 **지식**이고 가설은 **빚**이다.
+# 🔴 이 파서가 없으면 새 절은 **아무 기계도 안 본다** — 「규칙은 늘고 판정은 0」의 재발이다.
+CONTENT_STATUSES = {"CONFIRMED", "HYPOTHESIS", "REJECTED"}
+MAX_HYPOTHESES = 10          # 미검증 가설 상한 — 넘으면 오래된 것을 판정하거나 내린다
+CONFIRMED_MIN_SAMPLE = 3     # SCORECARD 지속 규칙 3 — 1~2편으로 규칙을 굳히지 않는다
+HYPOTHESIS_STALE_DAYS = 90   # 가설이 석 달 동안 안 움직이면 빚이다 (이식 규칙 6개월보다 짧다)
+
 # 배선란에서 레포 경로처럼 보이는 토큰. 백틱 안의 것만 본다.
 PATH_HINT = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|html|md|json))`")
 
@@ -108,6 +119,97 @@ def parse_ledger(md: str) -> tuple[list[Row], list[str]]:
     if not rows:
         errors.append("규칙 원장 표에서 규칙 행을 하나도 못 읽었다 — 컬럼 9개가 맞나")
     return rows, errors
+
+
+def _sample_n(cell: str) -> int | None:
+    """표본 칸을 숫자로. `전수` 는 «다 봤다»라 상한 없이 통과, `—` 는 0, `4편`·`1기간` 은 4·1."""
+    c = _strip_md(cell)
+    if c in EMPTY:
+        return 0
+    if "전수" in c:
+        return CONFIRMED_MIN_SAMPLE      # 전수 관찰은 표본 하한을 만족한다
+    m = re.search(r"(\d+)", c)
+    return int(m.group(1)) if m else None
+
+
+def parse_content_ledger(md: str) -> tuple[list[list[str]], list[str]]:
+    """「콘텐츠 규칙 원장」 절의 표만 파싱한다. 위 T·R 표와 섞지 않는다."""
+    lines = md.splitlines()
+    # 🔴 `startswith` 로 찾는다. 정확 일치로 짰다가 제목에 «(2026-09-15 신설)» 을 붙이는
+    #    순간 **조용히 0줄**을 읽었다 (2026-09-15 실측 · CLAUDE.md §9 「안 터지고 조용히 틀리는 자리」).
+    #    절이 아예 없는 것과 제목 꼬리 때문에 못 찾는 것은 **다른 일**인데 결과가 같았다.
+    start = next((i for i, l in enumerate(lines)
+                  if l.strip().startswith("## 콘텐츠 규칙 원장")), None)
+    if start is None:
+        # 없는 것은 실패가 아니다 — 이 절이 생기기 전 판도 돌아야 한다
+        return [], []
+    rows, n = [], 0
+    for i in range(start, len(lines)):
+        line = lines[i]
+        if line.startswith("## ") and i != start:
+            break
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 9:
+            continue
+        rid = _strip_md(cells[0])
+        if not re.fullmatch(r"C\d+", rid):
+            continue
+        cells[0] = rid
+        cells.append(str(i + 1))          # 줄 번호를 꼬리에 붙인다
+        rows.append(cells)
+        n += 1
+    if n == 0:
+        return [], ["「콘텐츠 규칙 원장」 절은 있는데 규칙 행을 하나도 못 읽었다 — 컬럼 9개가 맞나"]
+    return rows, []
+
+
+def check_content(rows: list[list[str]], today: _dt.date) -> tuple[list[str], dict[str, int]]:
+    """콘텐츠 규칙이 «살아 있는 상태»인가.
+
+    🔴 여기서 막는 것은 넷이다. 전부 실제로 밟은 자리에서 나왔다:
+      ① 1~2편으로 CONFIRMED 를 올리는 것 (지속 규칙 3)
+      ② 검증 계획 없는 HYPOTHESIS — 계획이 없으면 **영구 가설**이 된다
+      ③ 근거 없는 REJECTED — 왜 기각했는지가 없으면 **같은 자리를 다시 밟는다**
+      ④ 가설이 빚처럼 쌓이는 것 (10개 상한 · 석 달 만료)
+    """
+    fails: list[str] = []
+    counts = {"총": len(rows), "CONFIRMED": 0, "HYPOTHESIS": 0, "REJECTED": 0}
+    for cells in rows:
+        rid, status, rule, evidence, sample, _var, _conf, listed, nextv = cells[:9]
+        ln = cells[9]
+        status = _strip_md(status).strip("`")
+        if status not in CONTENT_STATUSES:
+            fails.append(f"SCORECARD.md:{ln} [{rid}] 상태 {status!r} 가 어휘 밖이다 — "
+                         f"{sorted(CONTENT_STATUSES)}")
+            continue
+        counts[status] = counts.get(status, 0) + 1
+        n = _sample_n(sample)
+        if status == "CONFIRMED" and (n is None or n < CONFIRMED_MIN_SAMPLE):
+            fails.append(f"SCORECARD.md:{ln} [{rid}] CONFIRMED 인데 표본이 {sample!r} 다 — "
+                         f"{CONFIRMED_MIN_SAMPLE}편 미만으로 규칙을 굳히지 않는다(지속 규칙 3). "
+                         f"HYPOTHESIS 로 내려라")
+        if status == "HYPOTHESIS" and _strip_md(nextv) in EMPTY:
+            fails.append(f"SCORECARD.md:{ln} [{rid}] HYPOTHESIS 인데 «다음 검증»이 비었다 — "
+                         f"무엇을 재서 판정할지 없으면 **영구 가설**이 된다")
+        if status == "REJECTED" and _strip_md(evidence) in EMPTY:
+            fails.append(f"SCORECARD.md:{ln} [{rid}] REJECTED 인데 근거가 비었다 — "
+                         f"왜 기각했는지가 남아야 같은 자리를 다시 안 밟는다")
+        if status == "HYPOTHESIS":
+            try:
+                d = _dt.date.fromisoformat(_strip_md(listed))
+            except ValueError:
+                fails.append(f"SCORECARD.md:{ln} [{rid}] 등재일 {listed!r} 을 못 읽는다 (YYYY-MM-DD)")
+            else:
+                age = (today - d).days
+                if age > HYPOTHESIS_STALE_DAYS:
+                    fails.append(f"SCORECARD.md:{ln} [{rid}] 가설이 {age}일째 안 움직였다 "
+                                 f"(상한 {HYPOTHESIS_STALE_DAYS}일) — 판정하거나 내려라")
+    if counts.get("HYPOTHESIS", 0) > MAX_HYPOTHESES:
+        fails.append(f"미검증 가설 {counts['HYPOTHESIS']}개 — 상한 {MAX_HYPOTHESES}. "
+                     f"가설은 지식이 아니라 **빚**이다. 오래된 것부터 판정하거나 내려라")
+    return fails, counts
 
 
 def swipe_file_ids() -> set[str]:
@@ -224,9 +326,15 @@ def main() -> int:
 
     today = _dt.date.fromisoformat(args.today) if args.today else _dt.date.today()
 
-    rows, parse_errors = parse_ledger(SCORECARD.read_text(encoding="utf-8"))
+    _md = SCORECARD.read_text(encoding="utf-8")
+    rows, parse_errors = parse_ledger(_md)
     failures, notes, counts = check(rows, today)
     failures = parse_errors + failures
+
+    # 🔴 콘텐츠 규칙 원장 — 있으면 같이 본다. 없으면 조용하다(이 절이 생기기 전 판도 돈다)
+    crows, cperr = parse_content_ledger(_md)
+    cfails, ccounts = check_content(crows, today)
+    failures += cperr + cfails
 
     if args.gates:
         unwired = counts.get("미배선", 0)
@@ -244,6 +352,12 @@ def main() -> int:
     )
     for note in notes:
         print(f"   🔧 {note}")
+
+    if ccounts["총"]:
+        print(f"\n📋 콘텐츠 규칙 원장 — 총 {ccounts['총']}줄 (우리 실측에서 나온 규칙)")
+        print(f"   CONFIRMED {ccounts.get('CONFIRMED', 0)} · "
+              f"HYPOTHESIS {ccounts.get('HYPOTHESIS', 0)}/{MAX_HYPOTHESES} · "
+              f"REJECTED {ccounts.get('REJECTED', 0)}")
 
     if failures:
         print(f"\n❌ 실패 {len(failures)}건")
