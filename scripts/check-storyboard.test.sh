@@ -2386,4 +2386,41 @@ t "신설일 이전 편에는 안 걸린다"       "$(cnt 'S99' "$(mk s99_old "$
 t "이유를 적으면 통과한다 (면제)"      "$(cnt '^   - S99' "$(mk s99_wok "$S99_TAIL"'
 meta["waive"] = {"S99": "시작 그림과 끝 그림의 의상이 어긋난 컷을 되감기로 가린다 — 안가면안돼와 같은 이유다"}' 2026-09-06)")" "^0$"
 
+
+echo "▶ S103 편마다 «무엇을 시험했나» (2026-09-15 · Content OS Phase 1)"
+# 🔴 왜: 재고 30편 어디에도 topic·label·role·hypothesis·test_variable 칸이 없었다.
+#    그래서 20편을 만들어도 「어느 변수가 움직였나」를 원리적으로 못 묻는다.
+S103_OK='
+meta["topic"] = "잠자리에서 계속 물을 달라는 아이"
+meta["label"] = "자기 싫어서 미루는 거다"
+meta["role"] = "save"
+meta["hypothesis"] = "소외감으로 보여주면 저장이 는다"
+meta["test_variable"] = "hook"'
+
+t "다섯 칸이 다 차면 통과"          "$(cnt 'S103' "$(mk s103_ok "$S103_OK" 2026-09-16)")" "^0$"
+t "🔴 신설일 이전 편에는 안 걸린다"   "$(cnt 'S103' "$(mk s103_old '' 2026-09-14)")" "^0$"
+t "칸이 하나도 없으면 반려"         "$(cnt 'S103' "$(mk s103_none '' 2026-09-16)")" "^1$"
+t "빈 칸 이름을 말해 준다"          "$(run "$(mk s103_list '' 2026-09-16)" | grep 'S103')" 'topic, label, role, hypothesis, test_variable'
+t "왜 필요한지 말해 준다"           "$(run "$(mk s103_why '' 2026-09-16)" | grep 'S103')" '어느 변수가 움직였나'
+
+# 🔴 허용 목록 밖 값
+t "role 이 목록 밖이면 반려"        "$(run "$(mk s103_role "$S103_OK"'
+meta["role"] = "conversion"' 2026-09-16)" | grep 'S103')" 'meta.role'
+t "test_variable 이 목록 밖이면 반려" "$(run "$(mk s103_var "$S103_OK"'
+meta["test_variable"] = "vibes"' 2026-09-16)" | grep 'S103')" 'meta.test_variable'
+t "바꾸는 게 없으면 none 이 통과"    "$(cnt 'S103' "$(mk s103_nonevar "$S103_OK"'
+meta["test_variable"] = "none"' 2026-09-16)")" "^0$"
+
+# 🔴 겹침 검사 둘 — 이게 이 규칙의 값이다. 칸 채우기만 보면 상자 채우기가 된다
+t "topic 이 title 과 같으면 반려"    "$(run "$(mk s103_dup "$S103_OK"'
+meta["topic"] = meta["title"]' 2026-09-16)" | grep 'S103')" 'Topic 은 «부모의 상황»'
+t "label 이 insight 와 같으면 반려"  "$(run "$(mk s103_flat "$S103_OK"'
+meta["label"] = meta["insight"]' 2026-09-16)" | grep 'S103')" '낙차가 0'
+t "따옴표·공백만 다르면 같은 것으로 본다" "$(run "$(mk s103_ws "$S103_OK"'
+meta["topic"] = " " + meta["title"].replace("//", " / ") + " "' 2026-09-16)" | grep 'S103')" 'Topic 은 «부모의 상황»'
+
+# 🔴 면제가 없다 — 「이번엔 기록 안 함」이 가능하면 기록이 안 쌓인다
+t "waive 로 빠져나갈 수 없다"       "$(cnt 'S103' "$(mk s103_wv '' 2026-09-16)"'
+meta["waive"] = {"S103": "이번 편은 실험이 아니라서 기록을 건너뛴다"}')" "^1$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

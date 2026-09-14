@@ -718,6 +718,13 @@ python3 scripts/rank-performance.py     # 우리 게시 실측 정렬 — 주제
 
 ## Phase 2: 대본 (reel-writer)
 
+> 🔴 **«무엇을 시험했나» 다섯 칸을 같이 쓴다** (2026-09-15 · Content OS Phase 1 · 계약 `S103`).
+> `meta.topic`(부모의 상황 — **제목이 아니다**) · `meta.label`(부모의 틀린 이름표) ·
+> `meta.role`(reach·follow·save·share·trust 중 하나) · `meta.hypothesis`(이 편으로 확인할 것) ·
+> `meta.test_variable`(이번에 바꾸는 변수 하나 · 없으면 `none`).
+> 이게 없으면 **4주 뒤에 「어느 변수가 움직였나」를 못 묻는다.** 면제 없음 —
+> 규격은 `.claude/agents/reel-writer.md` 14-b 가 권위다.
+
 🔴 **대본 전에 카피 후보를 뽑는다** (2026-08-27 · [ADR-0115](../../../docs/decisions/0115-cover-scrim-mid-and-gemini-copy.md) D3):
 
 ```bash

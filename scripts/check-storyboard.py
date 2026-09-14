@@ -893,6 +893,14 @@ def is_action(text):
 WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", "S59",
             "S60", "S61", "S64", "S69", "S78", "S89", "S98", "S99", "S101")
 
+# 🔴 S103 «편마다 무엇을 시험했나» 의 허용 값 (2026-09-15 · Content OS Phase 1).
+#    Role 은 사용자 §13 의 다섯, 변수는 §20 의 목록에서 왔다.
+#    🔴 **면제(WAIVABLE)를 주지 않는다** — 「이번엔 기록 안 함」이 가능하면 기록이 안 쌓인다.
+#       바꾸는 게 없는 편은 `test_variable: "none"` 을 적으면 된다. 그것도 기록이다.
+S103_ROLES = {"reach", "follow", "save", "share", "trust"}
+S103_VARS = {"none", "topic", "title", "quote", "hook", "length",
+             "body_speed", "body_structure", "payoff_position", "payoff_wording", "cta", "role"}
+
 
 def waived(meta, rule):
     """그 편이 이 규칙을 면제받았나 — 받았으면 «이유»를, 아니면 빈 문자열."""
@@ -4697,6 +4705,54 @@ def check(folder, lang=None):
     #    요약이 실물보다 짧았고, 그 차이를 아무도 못 봤다.
     secs = round(COVER_STILL + sum(c.get("sec", 0) for c in cuts)
                  + (LAND_STILL if landing == "open" else 0.0) + cta.get("sec", 0), 2)
+    # ── S103. 편마다 «무엇을 시험했나»를 적는다 ── (2026-09-15 신설 · Content OS Phase 1)
+    #
+    # 🔴 왜 생겼나 (2026-09-15 감사 실측): 재고 **30편 어디에도** `topic`·`label`·`role`·
+    #    `hypothesis`·`test_variable` 칸이 없다. 그래서 20편을 만들어도
+    #    **「어느 변수가 움직였나」를 원리적으로 못 묻는다.** 성과 원장에 숫자가 아무리
+    #    쌓여도 편을 가를 축이 없으면 학습이 0이다.
+    #    SCORECARD 의 「🔴 판정의 전제는 측정이 아니라 **라벨링**이다」가 근거다.
+    #
+    # 🔴 **기존 칸과 겹치지 않게 골랐다** — 같은 사실에 권위가 둘이면 갈린다(PRINCIPLES P2).
+    #    이미 있어서 안 만든 것: `concept`(장면) · `insight`(아이의 진짜 이유) ·
+    #    `takeaway`(부모의 대체 문장) · `title` · `payoff` · `hookFormula`.
+    #
+    # 🔴 두 겹침 검사가 이 규칙의 값이다. 칸을 «채우는» 것은 쉽고 형식적이라
+    #    아래 둘이 없으면 이 규칙은 상자 채우기가 된다:
+    #      ⓐ `topic` 에 제목을 복사하면 반려 — Topic 은 «부모의 상황»이고 Title 은 «에피소드 이름»이다.
+    #         둘을 한 칸에 합치면 사용자가 §7 에서 금지한 «Title 과 Hook 을 합치지 마라»와 같은 병이다.
+    #      ⓑ `label`(부모의 이름표)이 `insight`(진짜 이유)와 같으면 반려 — **낙차가 0** 이다.
+    #         반응이 0이었던 두 편(위험한물건·번아웃)이 정확히 이 자리가 비었던 편이다.
+    #
+    # 🔴 소급 면제일 **2026-09-15** — 과거 30편은 손대지 않는다. 옛 편을 고치면
+    #    게이트가 재고를 막는다(S95~S99 와 같은 장치).
+    _S103_CUT = date(2026, 9, 15)
+    if (_episode_date(folder) or _S103_CUT) >= _S103_CUT:
+        _v = lambda k: str((meta or {}).get(k) or "").strip()
+        _miss = [k for k in ("topic", "label", "role", "hypothesis", "test_variable") if not _v(k)]
+        if _miss:
+            err.append(
+                f"S103 meta 에 **무엇을 시험했나**가 없다 — 빈 칸: {', '.join(_miss)}. "
+                f"topic(부모의 상황 한 줄) · label(부모가 붙이는 이름표) · role({'|'.join(sorted(S103_ROLES))}) · "
+                f"hypothesis(이 편으로 확인할 것) · test_variable({'|'.join(sorted(S103_VARS))}). "
+                f"🔴 이게 없으면 4주 뒤에 «어느 변수가 움직였나»를 못 묻는다")
+        if _v("role") and _v("role") not in S103_ROLES:
+            err.append(f"S103 meta.role={_v('role')!r} 은 허용 목록 밖이다 — {sorted(S103_ROLES)}. "
+                       f"Primary Role 은 **하나**다(사용자 §13)")
+        if _v("test_variable") and _v("test_variable") not in S103_VARS:
+            err.append(f"S103 meta.test_variable={_v('test_variable')!r} 은 허용 목록 밖이다 — "
+                       f"{sorted(S103_VARS)}. 이번에 바꾸는 변수가 없으면 'none' 을 적는다")
+        _norm = lambda x: re.sub(r"[\s\"\'\u201c\u201d/=]+", "", x)
+        if _v("topic") and _norm(_v("topic")) == _norm(str((meta or {}).get("title") or "")):
+            err.append(f"S103 meta.topic 이 meta.title 과 같다 — Topic 은 «부모의 상황»이고 "
+                       f"Title 은 «에피소드 이름»이다. 한 칸에 합치면 둘 중 무엇이 성과를 냈는지 "
+                       f"영영 못 가른다. 예) topic «잠자리에서 계속 물을 달라는 아이» ↔ "
+                       f"title «\"엄마, 물 마실래.\"//잠들기 싫은 아이의 속마음»")
+        if _v("label") and _v("insight") and _norm(_v("label")) == _norm(_v("insight")):
+            err.append(f"S103 meta.label 이 meta.insight 와 같다 — **낙차가 0** 이다. "
+                       f"label 은 부모가 붙이는 «틀린 이름표»(떼쓴다·말을 안 듣는다)이고 "
+                       f"insight 는 그걸 벗긴 «아이의 진짜 이유»다. 둘이 같으면 뒤집을 것이 없다")
+
     caps = sum(len(cap_lines(c)) for c in cuts)
     # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
     #    호출 자리는 들여쓰기가 제각각이라 감싸다가 멀쩡한 편을 반려시켰다(2026-08-26 실측).
