@@ -40,7 +40,7 @@ SRC="$DIR/slides.json"
 #    맨 python3 로 쓰면 「No module named 'PIL'」로 죽고, 그러면 «통과»가 아니라 «안 본 것»이다.
 . "$ROOT/scripts/_resolve-py.sh"   # → $PY
 
-CHROME="${CHROME:-$("$(dirname "$0")/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13)
+CHROME="${CHROME:-$("$ROOT/scripts/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13). 🔴 $ROOT 로 — 이 스크립트는 자기를 /tmp 로 복사해 돌므로 $(dirname "$0") 는 /tmp 다 (2026-09-14 실측: 물먹고싶어 편이 여기서 막혔다)
 [ -x "$CHROME" ] || { echo "❌ Chrome 없음: $CHROME"; exit 1; }
 command -v ffmpeg >/dev/null || { echo "❌ ffmpeg 없음"; exit 1; }
 

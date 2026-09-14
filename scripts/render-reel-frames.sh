@@ -57,7 +57,7 @@ ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위
 SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 
-CHROME="${CHROME:-$("$(dirname "$0")/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13)
+CHROME="${CHROME:-$("$ROOT/scripts/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13). 🔴 $ROOT 로 — 이 스크립트는 자기를 /tmp 로 복사해 돌므로 $(dirname "$0") 는 /tmp 다 (2026-09-14 실측: 물먹고싶어 편이 여기서 막혔다)
 
 # 🔴 **실행마다 고유해야 하는 것들** (2026-08-18 · 다른 세션이 실측으로 잡아준 사고).
 # 고정 포트 4599 + 고정 파일명 `brand/_sb.json` 을 쓰고 있었고, 서버는 `pgrep` 으로

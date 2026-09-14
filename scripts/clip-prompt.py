@@ -233,6 +233,44 @@ PROP = (
 )
 
 
+# ── 🔴 Kling 3.0 프롬프트 상한 (2026-09-14 실측 · 물먹고싶어 편) ─────────────────────
+# Higgsfield 가 사유 없이 `status: failed` 만 준 작업 여덟(09-08 넷 · 09-14 셋 + 1)을 프롬프트
+# 길이로 줄 세우니 **2484자 이하는 전부 completed, 2517자 이상은 전부 failed** 였다(코드포인트).
+# 실패는 환불되지만 각 20분씩 기다렸고, 09-08 의 넷은 아무도 원인을 못 찾은 채 넘어갔다.
+# 👉 상한은 2500 으로 두고 여유 20 을 뺀다. 넘으면 «뜻이 같은 것»만 순서대로 뗀다:
+#    ① 같은 문장을 가진 배우 줄을 하나로 합친다 (엄마·아빠가 «잠든 채 그대로»인 편)
+#    ② 한국어 카메라 노트를 뗀다 — CAM_EN 이 같은 움직임을 이미 영어로 말한다
+#    ③ 조명 한 줄을 뗀다 — 시작 그림이 이미 그 빛을 들고 있다
+#    그래도 넘으면 **굽기 전에** 죽는다 — 어느 컷의 어느 칸이 긴지 찍어 준다(0원).
+# 🔴 프롬프트 «본문»(자세 잠금·입 규칙·웃지 마라)은 절대 안 줄인다 — 실측으로 얻은 금지들이다.
+KLING_PROMPT_MAX = 2500
+KLING_PROMPT_MARGIN = 20
+
+
+def merge_same_shift(lines):
+    """`name: text` 줄 중 text 가 같은 것을 «A and B: text» 로 합친다 — 뜻은 그대로, 길이만 준다."""
+    out, seen = [], {}
+    for l in lines:
+        m = _re.match(r"^(.+?):\s*(.+)$", l)
+        if not m:
+            out.append(l); continue
+        name, text = m.group(1).strip(), m.group(2).strip()
+        if text in seen:
+            i = seen[text]
+            out[i] = (out[i][0] + [name], text)
+        else:
+            seen[text] = len(out)
+            out.append(([name], text))
+    res = []
+    for item in out:
+        if isinstance(item, tuple):
+            names, text = item
+            res.append(f"{' and '.join(names)}: {text}")
+        else:
+            res.append(item)
+    return res
+
+
 # 화자 키(acting-map `voices`) → 화면에 선 배우 이름. `face` 사전의 키와 맞춘다.
 SPEAKER_KO = {"parent": "엄마", "dad": "아빠", "child": "밀리", "sibling": "토리",
                "teacher": "선생님"}
@@ -301,6 +339,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--cut", type=int)
+    ap.add_argument("--reserve", type=int, default=0,
+                    help="호출자가 뒤에 더 붙일 글자 수 — 그만큼 상한을 당겨 잰다(탐침의 대사 줄)")
     a = ap.parse_args()
     folder = a.folder.rstrip("/")
 
@@ -369,6 +409,12 @@ def main():
             shift = " ".join(l for l in _lines
                              if not any(w in l for w in ("MOTHER", "FATHER", "엄마", "아빠")))
 
+        # ① 같은 문장을 가진 배우 줄은 하나로 (상한 사다리 ① · 항상 · 뜻 불변)
+        shift = " ".join(merge_same_shift([l.strip() for l in shift.split("\n") if l.strip()])) \
+            if "\n" in shift else " ".join(merge_same_shift(
+                [l for l in _lines if not _frag or not any(
+                    w in l for w in ("MOTHER", "FATHER", "엄마", "아빠"))]))
+
         # 🔴 인서트 판정: 대본이 `shot:"insert"` 라고 했고 얼굴이 없다 — 둘 다여야 한다
         #    (얼굴이 있는 인서트는 «손 클로즈업 + 표정»이라 사람 갈래가 맞다).
         _insert = str(c.get("shot") or "") == "insert" and not names
@@ -391,16 +437,39 @@ def main():
         # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
         # 🔴 촬영 문법(ADR-0344): `cam.move` 가 있으면 잠금 첫 문장만 카메라 문장으로 바꾼다.
         #    나머지 잠금 조항은 그대로다. 필드가 없으면 이 줄은 옛 문장과 바이트 단위로 같다.
-        _common = POSE_COMMON.replace(CAM_EN["static"], cam_sentence(c, folder), 1)
-        if c.get("flashback") is True:
-            _common = FLASHBACK_EN + _common
-        _pose = _common + (POSE_TRAVEL if motion else POSE_HOLD)
-        out = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
-        if motion:
-            out += f" Director's note (Korean, follow it): {motion}"
         _light = str(c.get("light") or "").strip()
-        if _light:
-            out += f" Lighting for this shot (Korean, follow it): {_light}"
+
+        def _assemble(with_note, with_light):
+            _cs = cam_sentence(c, folder)
+            if not with_note:
+                _cs = _re.sub(r"Camera note \(Korean, follow it\): .*?(?= $|$)", "", _cs).rstrip() + " "
+            _common = POSE_COMMON.replace(CAM_EN["static"], _cs, 1)
+            if c.get("flashback") is True:
+                _common = FLASHBACK_EN + _common
+            _pose = _common + (POSE_TRAVEL if motion else POSE_HOLD)
+            o = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
+            if motion:
+                o += f" Director's note (Korean, follow it): {motion}"
+            if _light and with_light:
+                o += f" Lighting for this shot (Korean, follow it): {_light}"
+            return o
+
+        budget = KLING_PROMPT_MAX - KLING_PROMPT_MARGIN - max(0, a.reserve)
+        out = _assemble(True, True)
+        trimmed = []
+        if len(out) > budget:
+            out = _assemble(False, True); trimmed.append("카메라 노트")
+        if len(out) > budget:
+            out = _assemble(False, False); trimmed.append("조명 줄")
+        if len(out) > budget:
+            print(f"❌ 컷{n} 클립 프롬프트 {len(out)}자 > 상한 {budget}자 (Kling 3.0 은 2500자 넘으면 "
+                  f"사유 없이 failed · 2026-09-14 실측). 이미 뗀 것: {', '.join(trimmed) or '없음'}. "
+                  f"긴 칸 — motion {len(motion)}자 · shift {len(shift)}자. "
+                  f"대본의 motion·faceShift 를 줄여라(대사는 아니다).", file=sys.stderr)
+            sys.exit(2)
+        if trimmed:
+            print(f"  ✂︎ 컷{n} 클립 프롬프트 상한(2500자) 때문에 {' · '.join(trimmed)} 을 뗐다 "
+                  f"→ {len(out)}자 (뜻은 CAM_EN·시작 그림이 이미 든다)", file=sys.stderr)
 
         if a.cut is not None:
             print(out)                      # 그대로 CLI 에 파이프한다
