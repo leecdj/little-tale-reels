@@ -23,11 +23,30 @@ set -euo pipefail
 D="${1:?폴더 경로가 필요합니다}"
 COVER="${2:-$D/cover.png}"
 V="$D/reel.mp4"
+# 🔴 **머리 구조가 바뀌었다 — 커튼 «뒤» 썸네일은 없앤다** (2026-09-14 사장님 지시 ·
+#    「커튼 전에 훅섬네일 0.2초 두고 커튼이 나오고 그다음에는 훅섬네일을 없애자」).
+#    새 순서:  훅썸네일 $LEAD → 커튼 $OPEN → **바로 본편**.
+#    왜: 커튼 뒤 썸네일 0.45초는 Buffer 그리드용이었는데, 그 일을 **앞 썸네일**이 대신한다
+#    (publish-buffer 가 thumbnailOffset 을 앞 썸네일 한가운데로 잡는다). 뒤에 한 번 더
+#    세우면 훅이 그만큼 늦고 같은 그림을 두 번 보여 주는 셈이다.
+#    🔴 대신 **제목이 갈 자리가 없어진다** — 그래서 같은 지시로 본편 좌상단 표지 둘째 줄이
+#    «LITTLE TALE» 에서 **편 제목**으로 바뀌었다(brand/reel-frame.css `.bug .chan`). 한 몸이다.
+#    🔴 **소급하지 않는다** — 폴더 날짜가 이 날 이전인 편은 옛 기본값(0.4 · 앞 썸네일 없음)
+#    그대로다. 재고를 다시 합성해도 한 프레임도 안 바뀐다(이 레포의 DIRECT_SINCE 규율).
+HEAD_SPEC_SINCE="2026-09-14"
 SEC="$(python3 -c "
-import json,sys
-try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+import json,sys,re,os
+d=sys.argv[1]
+try: m=json.load(open(d+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
-print(max(0.4, float(m.get('coverSec') or 0.4)))" "$D")"
+fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
+new = bool(fd and fd.group(1) >= sys.argv[2]) and bool(str(m.get('series') or '').strip())
+v = m.get('coverSec')
+if new:
+    # 새 규격 — 커튼 뒤 썸네일 없음(0). 대본이 값을 적었으면 그 값을 존중한다.
+    print(0.0 if v is None else max(0.0, float(v)))
+else:
+    print(max(0.4, float(v or 0.4)))" "$D" "$HEAD_SPEC_SINCE")"
 [ -f "$V" ] || { echo "❌ $V 없음"; exit 1; }
 [ -f "$COVER" ] || { echo "❌ 커버 없음: $COVER"; exit 1; }
 
@@ -53,11 +72,23 @@ fi
 #    «섬네일»을 빠뜨려 첫 프레임이 닫힌 커튼이었다 — 인스타·Buffer 의 기본 썸네일은 **첫 프레임**이라 그리드가 커튼이 됐다.
 #    🔴 21:32 사용자 택: **앞 커버 없이** «커튼 → 커버 → 본편» + Buffer thumbnailOffset 을 커튼 뒤 커버 한가운데로 (번쩍임 회피).
 #    그래서 기본은 0 이고 `meta.coverLeadSec` 을 적은 편만 앞 커버가 선다(0.4 이상 — 1프레임은 인스타 재인코딩이 놓친다).
+#    🔴 **2026-09-14 — 앞 썸네일이 기본이 됐다.** 사장님 택: 0.2초 (「커튼 프레임으로 안
+#    잡힐수있다면」). 실측 안전선은 0.4초이고(인스타 재인코딩이 더 짧은 머리를 놓쳐 그리드가
+#    커튼으로 잡힌 사고가 있었다), 0.2초는 그 절반이라 **발행 뒤 그리드를 눈으로 확인해야 한다.**
+#    하한 0.2 — 그 밑은 24fps 에서 다섯 프레임 미만이라 오프셋이 미끄러진다.
 LEAD="$(python3 -c "
-import json,sys
-try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+import json,sys,re,os
+d=sys.argv[1]
+try: m=json.load(open(d+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
-print(0.0 if float(sys.argv[2]) == 0 else max(0.0, float(m.get('coverLeadSec', 0.0))))" "$D" "$OPEN")"
+if float(sys.argv[2]) == 0: print(0.0); raise SystemExit
+fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
+new = bool(fd and fd.group(1) >= sys.argv[3])
+v = m.get('coverLeadSec')
+if v is None:
+    print(0.2 if new else 0.0)
+else:
+    print(max(0.0, float(v)))" "$D" "$OPEN" "$HEAD_SPEC_SINCE")"
 HEAD="$(python3 -c "print(f'{$SEC + $OPEN + $LEAD:.3f}')")"
 
 # 소스 규격을 그대로 따른다 — fps·해상도가 갈리면 concat 에서 티가 난다

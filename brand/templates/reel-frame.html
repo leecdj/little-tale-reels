@@ -56,10 +56,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      편마다 바뀌는 글자가 안 들어간다 — 그래야 «프로그램»으로 읽힌다.
      🔴 기하·계약 당사자는 `brand/reel-frame.css` 의 `.bug` 주석이 정본이다. */
   const series = String(m.series || "").trim();
-  const ttl = series
-    ? `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
-      `<span class="chan">LITTLE TALE</span></div>`
-    : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 **둘째 줄은 «LITTLE TALE» 이 아니라 편 제목이다** (2026-09-14 사장님 지시 ·
+     「실제 영상에서는 little tale 대신 영상 제목을 넣는거지 폰트는 유지하고」).
+     왜 바뀌었나: 같은 지시로 **커튼 뒤 썸네일을 없앴다.** 전에는 커버가 제목을 지고
+     본편은 계정 이름만 달면 됐는데, 이제 제목이 화면에 서는 자리가 여기밖에 없다.
+     🔴 `brTitle` 이라 `//` 는 줄바꿈이 되고 `==강조==` 는 코랄이 된다 — 프로그램 이름과
+     같은 문법이다. 두 줄이 되면 블록이 자라므로 `.bug{--chan-lines}` 가 그 줄 수를
+     계약으로 들고 있다(BUG_BOTTOM · 정수리 창이 그 아래 짝이다).
+     🔴 제목이 없는 편은 옛 「LITTLE TALE」로 떨어진다 — 재고가 안 깨진다. */
+  /* 🔴 **표지는 두 벌이다 — 본편은 «제목», 커버는 «LITTLE TALE»** (2026-09-14).
+     사장님 지시는 «실제 영상에서는» 이었다: 커버(훅 썸네일)는 이미 큰 인용으로 제목 몫을
+     하고 있어서 좌상단에 제목을 또 넣으면 같은 말이 한 화면에 두 번 선다. 커버는 계정
+     이름을 지고, 제목은 커버가 사라진 **본편**이 진다. */
+  const _bug = (line2) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
+      `<span class="chan">${line2}</span></div>`;
+  const bugTitle = String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE";
+  const ttl = series ? _bug(bugTitle) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
+  const ttlCover = series ? _bug("LITTLE TALE") : "";
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
      일도 안 일어난다 — **CSS 기본은 23.7cqw = 481px** 이고 그게 곧 상한이다
@@ -487,7 +500,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          왼쪽에 크게 보이게 해서 우리 컨텐츠처럼 보이게」). 전에는 `ttl`(=표지)이 **본문
          프레임에만** 갔고 커버는 `covTtl` 만 써서 — 실측으로 그말이안나와·동생만좋아하잖아
          커버에 간판이 **아예 없었다.** 계정을 알아볼 자리가 정작 피드에서 빠져 있었다. */
-      const _covBug = series ? ttl : "";
+      const _covBug = ttlCover;   /* 🔴 커버는 «LITTLE TALE» — 제목은 본편 몫이다 (2026-09-14) */
       /* 🔴 **커버 제목 = 인용 한 줄** (`meta.coverQuote`). 「그날의 속마음」 같은 설명을
          빼고 **아이가 실제로 한 말**만 남긴다 — 사장님 확정. 줄바꿈은 `//` 로 대본이
          정하고 **무조건 두 줄**이다(자동 줄바꿈에 맡기면 「늦는 건/가?」처럼 말이 깨진다).
@@ -508,7 +521,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         return _qw(l.trim(), (i === 0 ? 1 : 0) + (i === a.length - 1 ? 1 : 0));
       });
       const _qmax = Math.max.apply(null, _qls.concat([0.01]));
-      const _qsz = Math.min(17.6, 87.5 / _qmax);   /* 상자 89cqw − 여유 1.5 */
+      /* 🔴 87.5 → **86.2** (2026-09-14). 인용에 `-webkit-text-stroke:.42cqw` 를 덧댔더니
+         잉크가 양쪽으로 .42cqw 씩 자란다 — 재는 쪽(글자 수 산식)은 그걸 모르므로 상자를
+         그만큼 좁혀 준다. 한쪽만 고치면 R11-21 이 «넘쳤다»로 반려한다(CSS 주석과 짝). */
+      const _qsz = Math.min(17.6, 86.2 / _qmax);   /* 상자 89cqw − 여유 1.5 − 획 1.3 */
       const _qBody = _q
         ? `<div class="ttl qt" style="--q-size:${_qsz.toFixed(2)}cqw">` +
           _q.split("//").map((l, i, a) =>
