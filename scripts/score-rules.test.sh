@@ -110,6 +110,84 @@ out="$(run_fixture "$d" --gates)"; rc=$?
 if [ $rc -eq 0 ] && echo "$out" | grep -q "G1 달성"; then ok "--gates 전부 배선 시 통과"; else bad "--gates 가 배선 완료를 통과 안 시켰다: $out"; fi
 rm -rf "$d"
 
+# ── 콘텐츠 규칙 원장 (2026-09-15 · Content OS Phase 2) ──────────────────────
+# 🔴 왜 시험하나: 새 절을 더해 놓고 파서를 안 넓히면 «아무 기계도 안 본다» — 그게 이
+#    문서가 고치려는 병이다. 그리고 실제로 한 번 밟았다: 제목에 «(2026-09-15 신설)» 을
+#    붙이자 정확 일치 파서가 **조용히 0줄**을 읽었다.
+make_content() {  # $1 = 표 본문 · $2 = 제목 꼬리(선택)
+  local dir; dir="$(mktemp -d)"
+  mkdir -p "$dir/scripts" "$dir/docs"
+  cp "$SCRIPT" "$dir/scripts/score-rules.py"
+  {
+    echo "## 규칙 원장"
+    echo
+    echo "| ID | 가설 | 층 1 배선 | 층 2 지표 | 합격선 | 표본 | 등재 | 만료 | 상태 |"
+    echo "|---|---|---|---|---|---|---|---|---|"
+    echo '| **T1** | h | `scripts/score-rules.py` R1 | m | b | 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` |'
+    echo
+    echo "## 콘텐츠 규칙 원장${2:-}"
+    echo
+    echo "| ID | 상태 | 규칙 | 근거 | 표본 | 검증 변수 | 확신 | 등재 | 다음 검증 |"
+    echo "|---|---|---|---|---|---|---|---|---|"
+    printf '%s\n' "$1"
+  } > "$dir/docs/SCORECARD.md"
+  { echo "| ID | x | y | z | w |"; echo "| **T1** | a | b | c | d |"; } > "$dir/docs/SWIPE-FILE.md"
+  echo "$dir"
+}
+cok() { # cok <설명> <표본문> <기대 grep> [제목꼬리]
+  local d; d="$(make_content "$2" "${4:-}")"
+  local out; out="$(run_fixture "$d" --today 2026-09-15)"
+  if echo "$out" | grep -q "$3"; then ok "$1"; else bad "$1 — 실제: $(echo "$out" | tail -3 | tr '\n' ' ')"; fi
+  rm -rf "$d"
+}
+
+GOOD='| **C1** | `CONFIRMED` | r | 근거 | 4편 | title | 높음 | 2026-09-14 | — |'
+cok "정상 줄은 통과한다"        "$GOOD" "콘텐츠 규칙 원장 — 총 1줄"
+cok "CONFIRMED 개수를 센다"     "$GOOD" "CONFIRMED 1"
+# 🔴 제목에 꼬리가 붙어도 읽는다 — 실제로 밟은 자리
+cok "제목 꼬리가 있어도 읽는다"  "$GOOD" "콘텐츠 규칙 원장 — 총 1줄" " (2026-09-15 신설)"
+
+# ① 1~2편으로 CONFIRMED 를 올릴 수 없다 (지속 규칙 3)
+cok "표본 2편 CONFIRMED 는 반려" \
+  '| **C1** | `CONFIRMED` | r | 근거 | 2편 | title | 높음 | 2026-09-14 | — |' \
+  "3편 미만으로 규칙을 굳히지 않는다"
+cok "전수 관찰은 CONFIRMED 가능" \
+  '| **C2** | `CONFIRMED` | r | 근거 | 전수 | hook | 높음 | 2026-09-14 | — |' \
+  "콘텐츠 규칙 원장 — 총 1줄"
+
+# ② 검증 계획 없는 가설 = 영구 가설
+cok "HYPOTHESIS 인데 다음 검증이 비면 반려" \
+  '| **C3** | `HYPOTHESIS` | r | 근거 | 5편 | length | 중간 | 2026-09-14 | — |' \
+  "영구 가설"
+
+# ③ 근거 없는 REJECTED = 같은 자리를 다시 밟는다
+cok "REJECTED 인데 근거가 비면 반려" \
+  '| **C4** | `REJECTED` | r | — | — | — | — | 2026-09-14 | — |' \
+  "같은 자리를 다시 안 밟는다"
+
+# ④ 가설은 빚이다 — 석 달 만료
+cok "석 달 지난 가설은 반려" \
+  '| **C5** | `HYPOTHESIS` | r | 근거 | 5편 | length | 중간 | 2026-05-01 | 4주 뒤 |' \
+  "판정하거나 내려라"
+cok "석 달 안이면 조용하다" \
+  '| **C6** | `HYPOTHESIS` | r | 근거 | 5편 | length | 중간 | 2026-09-01 | 4주 뒤 |' \
+  "HYPOTHESIS 1"
+
+# ⑤ 어휘 밖 상태
+cok "상태 어휘 밖이면 반려" \
+  '| **C7** | `MAYBE` | r | 근거 | 5편 | length | 중간 | 2026-09-14 | 4주 뒤 |' \
+  "어휘 밖이다"
+
+# ⑥ 가설 상한 — 11개면 넘는다
+ELEVEN="$(for i in $(seq 1 11); do echo "| **C$i** | \`HYPOTHESIS\` | r | 근거 | 5편 | length | 중간 | 2026-09-14 | 4주 뒤 |"; done)"
+cok "미검증 가설 11개면 상한 초과" "$ELEVEN" "가설은 지식이 아니라"
+
+# ⑦ 절이 아예 없으면 조용하다 (이 절이 생기기 전 판도 돈다)
+d="$(make_fixture '| **T1** | h | `scripts/score-rules.py` R1 | m | b | 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` |' 'T1')"
+out="$(run_fixture "$d" --today 2026-09-15)"
+if ! echo "$out" | grep -q "콘텐츠 규칙 원장"; then ok "절이 없으면 조용하다"; else bad "절이 없는데 뭔가 찍었다"; fi
+rm -rf "$d"
+
 echo
 echo "통과 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]
