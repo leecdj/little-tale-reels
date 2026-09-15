@@ -46,7 +46,11 @@ if new:
     # 새 규격 — 커튼 뒤 썸네일 없음(0). 대본이 값을 적었으면 그 값을 존중한다.
     print(0.0 if v is None else max(0.0, float(v)))
 else:
-    print(max(0.4, float(v or 0.4)))" "$D" "$HEAD_SPEC_SINCE")"
+    # 🔴 **대본이 명시적으로 0 을 적었으면 존중한다** (2026-09-15). 옛 판은 \`v or 0.4\` 라
+    #    0 과 «안 적음»이 구분이 안 됐다 — 재고 편을 새 머리 규격(앞 썸네일 · 커튼 뒤
+    #    썸네일 없음)으로 올리려고 대본에 0 을 적어도 조용히 0.45 가 나왔다. 하한 0.4 는
+    #    «안 적은 편»을 지키는 값이지 «0 이라고 적은 편»을 되돌리는 값이 아니다.
+    print(0.4 if v is None else (0.0 if float(v) == 0 else max(0.4, float(v))))" "$D" "$HEAD_SPEC_SINCE")"
 [ -f "$V" ] || { echo "❌ $V 없음"; exit 1; }
 [ -f "$COVER" ] || { echo "❌ 커버 없음: $COVER"; exit 1; }
 
