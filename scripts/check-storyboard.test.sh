@@ -1257,7 +1257,17 @@ echo "▶ CTA promise·follow 세대교체 (2026-09-01 · ADR-0161 — 정기성
 #    «아이»를 뺀 이유가 그 ADR 에 있다: 부모가 화자인 편이 있어 «아이 속마음»으로
 #    좁히면 절반이 거짓말이 된다. 옛 값은 MIDPRO 로 내려가고 **새 편은 반려된다** —
 #    그게 이 기제의 뜻이다(안 나간 편은 나가기 전에 지금 값으로 갱신한다).
-NEWPRO='속마음에 자막을 다는, ==속마음 극장=='
+# 🔴 **«지금 값»은 베껴 적지 않고 정본에서 읽는다** (2026-09-16). 옛 판은 이 줄에
+#    문자열을 박아 뒀는데, PROMISE_HISTORY 에 새 문구가 한 줄 얹히는 순간 NEWPRO 가
+#    더는 «지금 값»이 아니게 돼 시험 둘이 빨간불이 됐다 — 규칙이 틀린 게 아니라
+#    시험이 낡은 것이다. LESSONS §2 「짝 시험 둘이 조용히 빨간불이었다」와 같은 자리다.
+NEWPRO="$(python3 - <<'_PY'
+import importlib.util
+s=importlib.util.spec_from_file_location("cs","scripts/check-storyboard.py")
+m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.PROMISE_HISTORY[0][1])
+_PY
+)"
 MIDPRO='속마음에 자막을 다는, ==속마음극장=='
 OLDPRO='답할 말을 [[매일 밤 한 편]]씩 올려요.'
 # 🔴 2026-09-04 사용자 확정 — 어순이 바뀌었다 (ADR-0285). 행동이 앞, 보상이 뒤.
@@ -1307,6 +1317,29 @@ t "옛 시대 편도 «지금 값» promise 는 통과한다 (ADR-0166)" \
   "$(pro16 "$(mk p_early "cta['promise']='$NEWPRO'" 2026-08-28)")" "^0$"
 t "옛 시대 편도 «지금 값» follow 는 통과한다 (ADR-0166)" \
   "$(flw16 "$(mk f_early "cta['promise']='$NEWPRO'; cta['follow']='$NEWFLW'" 2026-08-28)")" "^0$"
+# ⑥-b 🔴 **그 편 «시대»의 문구도 통과한다** (2026-09-16 회귀 — 실제로 깨졌던 자리).
+#    옛 판은 `_pro`(그 편 날짜의 문구)를 계산해 놓고 **비교에 안 썼다.** 받는 값이
+#    «지금 값» 하나뿐이라, PROMISE_HISTORY 에 새 문구를 한 줄 얹자 **이미 버퍼에
+#    예약된 편 셋(09-15·09-16·09-18)이 전부 반려**됐다. 오류 문장은 그때도
+#    「_pro 또는 지금 값」이라고 말하고 있었다 — 틀린 건 문장이 아니라 비교였다.
+#    🔴 날짜·문구를 여기 베껴 적지 않는다. 정본에서 «직전 시대»를 읽어 온다.
+ERAPRO="$(python3 - <<'_PY'
+import importlib.util
+s=importlib.util.spec_from_file_location("cs","scripts/check-storyboard.py")
+m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.PROMISE_HISTORY[1][1])
+_PY
+)"
+ERADAY="$(python3 - <<'_PY'
+import importlib.util, datetime
+s=importlib.util.spec_from_file_location("cs","scripts/check-storyboard.py")
+m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print((m.PROMISE_HISTORY[1][0] + datetime.timedelta(days=1)).isoformat())
+_PY
+)"
+t "그 편 시대의 promise 는 통과한다 (지금 값이 아니어도)" \
+  "$(pro16 "$(mk p_era "cta['promise']='$ERAPRO'" "$ERADAY")")" "^0$"
+
 # 🔴 «둘 다 받는다»의 상한 — 지금 값을 **앞뒤에 말을 붙여** 쓰면 옛 편에서도 반려다.
 #    안 그러면 옛 시대의 «포함» 셈법이 새 문구에도 적용돼 뒷문이 된다.
 t "옛 시대 편이 지금 값에 말을 붙이면 반려 (ADR-0166 이 열어준 건 «그 문구 그대로»뿐)" \
