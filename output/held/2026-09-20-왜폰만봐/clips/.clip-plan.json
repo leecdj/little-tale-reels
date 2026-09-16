@@ -14,9 +14,9 @@
   {
    "n": 1,
    "need": 2.26,
-   "dur": 4,
-   "clipFrom": 1.0,
-   "estCr": 7.0,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
    "waste": 0.74,
    "lines": [
     {
@@ -59,11 +59,11 @@
  ],
  "totals": {
   "need": 5.85,
-  "dur": 8,
+  "dur": 7,
   "waste": 1.15,
-  "clipFrom": 1.0,
-  "wastePct": 14.4,
-  "estCr": 14.0,
-  "actualCr": 12.0
+  "clipFrom": 0,
+  "wastePct": 16.4,
+  "estCr": 12.25,
+  "actualCr": 10.5
  }
 }
