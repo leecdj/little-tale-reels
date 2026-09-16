@@ -881,7 +881,7 @@
    안 쓰는 규칙이라도 이름은 점유돼 있다. */
 .rcard .tsrc{display:block;width:100%;align-self:stretch;
   font-family:var(--font-display);font-size:2.2cqw;letter-spacing:.1em;
-  color:#8E837A;margin:0 0 1.2cqw}
+  color:#7A6F66;margin:0 0 1.3cqw}
 /* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
 .rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
   margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
@@ -891,7 +891,10 @@
 .rcard .tile{flex:1;background:#F8F2E9;border:.22cqw solid #EFE5D8;border-radius:2.4cqw;
   padding:3.1cqw 1.2cqw;text-align:center}
 .rcard .tile b{display:block;font-family:var(--font-display);font-size:4.5cqw;color:#33291F;line-height:1.12}
-.rcard .tile i{display:block;font-style:normal;font-size:2.25cqw;line-height:1.3;color:#9A8F86;margin-top:.9cqw}
+/* 🔴 타일 라벨을 키우고 진하게 (2026-09-16 사용자 「참여 아동 이런 것도 더 잘 보이게」).
+   옛 값 2.25cqw · #9A8F86 은 1080 폭에서 24px 회색이라 폰에서 «숫자만» 읽혔다 —
+   그 숫자가 «무엇의» 숫자인지가 안 읽히면 판이 근거를 못 진다. */
+.rcard .tile i{display:block;font-style:normal;font-size:2.8cqw;line-height:1.3;color:#6E645B;margin-top:.9cqw}
 /* 🔴 min-height:0 을 넣지 마라 — fitCards 는 «내용이 상자를 넘치면» 축소한다.
    min-height:0 은 body 를 접어 겹침(위아래 스필)을 만들고 축소 신호를 끊는다 (2026-08-28 실측). */
 .rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw}
@@ -901,7 +904,7 @@
 .rcard .bar .hd{display:flex;justify-content:space-between;align-items:flex-start;
   gap:2.4cqw;margin-bottom:1.6cqw}
 .rcard .bar .nm{flex:1 1 auto;min-width:0;font-size:3cqw;color:#4A423C;line-height:1.3}
-.rcard .bar .nm i{display:block;font-style:normal;color:#9A8F86;font-size:2.3cqw;margin-top:.4cqw}
+.rcard .bar .nm i{display:block;font-style:normal;color:#6E645B;font-size:2.7cqw;margin-top:.5cqw}
 .rcard .bar .vl{flex:0 0 auto;white-space:nowrap;font-family:var(--font-display);
   font-size:4.6cqw;color:#D65A34;line-height:1.05}
 .rcard .bar.mute .vl{font-size:3.2cqw;color:#A79C92}
