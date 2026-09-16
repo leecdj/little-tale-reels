@@ -42,7 +42,14 @@ read -r WHO LINE < <("$PY" "$_PYF" "$DIR" "$N")
 # 🔴 네이티브 오디오 프롬프트 꼴은 «화자 이름: "대사" (감정)» 이 요약에서 본 전부다 — 실측으로 확정할 자리
 # 🔴 대사 줄을 **먼저** 만들고 그 길이만큼 clip-prompt 의 상한을 당긴다 — Kling 3.0 은 2500자를
 #    넘으면 사유 없이 failed (2026-09-14 실측 · clip-prompt.py 머리말). 두 마디 사이 «한 박자 쉼»도 여기 적는다.
-SUFFIX=" Korean lip-synced dialogue — ${WHO}: \"${LINE}\" One child voice, one-beat pause between sentences, no music."
+# 🔴 목소리 묘사는 **화자를 따라간다** (2026-09-16). 옛 줄은 화자와 무관하게 「One child voice」를
+#    박았다 — 엄마가 말하는 컷에서 프롬프트가 자기와 싸운다(아이 목소리 ↔ 어른 얼굴).
+case "$WHO" in
+  엄마|선생님) VOICEDESC="One adult female voice" ;;
+  아빠)        VOICEDESC="One adult male voice" ;;
+  *)           VOICEDESC="One child voice" ;;
+esac
+SUFFIX=" Korean lip-synced dialogue — ${WHO}: \"${LINE}\" ${VOICEDESC}, natural pace, no music."
 _RES=$(printf %s "$SUFFIX" | "$PY" -c "import sys; print(len(sys.stdin.read()))")   # 코드포인트로 센다 (bash ${#} 는 로케일 따라 바이트)
 BASE=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$N" --reserve "$_RES")
 [ -n "$BASE" ] || { echo "❌ 컷$N 클립 프롬프트가 비었다(상한 초과면 위 메시지대로 줄여라)" >&2; exit 1; }

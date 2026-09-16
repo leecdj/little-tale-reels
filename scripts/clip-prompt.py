@@ -168,7 +168,7 @@ INNER_WINDOW = (
     "their lips CLOSED and TOUCHING — the voice the audience hears is inside the character's "
     "head. 🔴 THE ONE EXCEPTION: between about {win_a} and about {win_b} into the clip, "
     "{speaker} says one short line — only in that window do {speaker}'s lips part and move in "
-    "small natural shapes. Everyone else keeps their lips closed even then, and before "
+    "small natural shapes. {say}Everyone else keeps their lips closed even then, and before "
     "{win_a} and after {win_b} NOBODY's lips part, not one syllable. {shift} {body_rule} "
     "What moves instead is everything AROUND the mouth — the eyes, the eyelids, the brow, the "
     "angle of the head, the shoulders, the breath. Let the feeling travel through those. "
@@ -176,9 +176,34 @@ INNER_WINDOW = (
     "smiles, their mouth stays as the note describes it. "
 )
 
+import re as _re2
+_VOWHO_QUOTED = _re2.compile(r'^\s*["\u201c\u300c].*["\u201d\u300d"]\s*$')
+
+# 🔴 **대사 컷에는 «그 줄»을 프롬프트에 적는다** (2026-09-16 · 사용자 「대사랑 영상 입모양
+#    맞추기」). 옛 프롬프트는 「입이 말하듯 열리고 닫힌다」까지만 말했다 — 그러면 모델이
+#    **아무 입 모양이나** 벌린다. 실측(EXTERNAL-FACTS 2026-09-05 ②): 실제 대사를 적으면
+#    그 음절다운 입이 나온다. 값은 0원이다(프롬프트만 길어진다).
+#    🔴 이것은 **동기가 아니다** — 우리 TTS 와 초 단위로 맞지는 않는다. 그건 네이티브 오디오
+#    (`--sound on`)의 몫인데 2026-09-16 실측에서 그 기능이 **최소 프롬프트로도 failed** 였다.
+def _say_clause(line):
+    """대사 한 줄 → 프롬프트 조각. 없으면 빈 문자열이라 옛 프롬프트와 바이트가 같다."""
+    return f'Korean line: "{line}" — mouth those syllables, then stop. ' if line else ""
+
+
+def _spoken_line(c):
+    """그 컷에서 **소리 내어 말하는** 줄 — 온전한 인용이고 `voWho` 가 화자를 적은 줄만."""
+    _ls = [str(x).strip() if isinstance(x, str) else str((x or {}).get("text", "")).strip()
+           for x in (c.get("vo") or [])]
+    _who = c.get("voWho") if isinstance(c.get("voWho"), list) else []
+    for _i, _t in enumerate(_ls):
+        if _i < len(_who) and str(_who[_i] or "").strip() and _VOWHO_QUOTED.match(_t):
+            return _t.strip('"\u201c\u201d\u300c\u300d')
+    return ""
+
+
 PERSON = (
     "ONLY the following moves. {who}'s mouth opens and closes as if speaking, in small natural "
-    "shapes — this is the whole point of the shot. {shift} {body_rule} "
+    "shapes — this is the whole point of the shot. {say}{shift} {body_rule} "
     # 🔴 «다른 입은 닫는다»를 명시한다 (2026-08-28 사용자 실측 「아이가 말하는 장면에서
     #    엄마 입모양이 움직여 — 아이 입만 움직여야해」). «{who}의 입만»이라고 써도 Kling 은
     #    프레임에 얼굴이 둘이면 둘 다 움직였다 — 허용만 쓰고 금지를 안 쓰면 안 지킨다.
@@ -382,7 +407,7 @@ def _speaking_window(group_cuts, d, meta, first_n):
     c = seq[i]
     f = c.get("face")
     names = list(f) if isinstance(f, dict) else []
-    return {"speaker": mouth_owner(c, meta, names),
+    return {"speaker": mouth_owner(c, meta, names), "cut": c.get("n"),
             "a": f"{off:.1f}s", "b": f"{off + dur:.1f}s"}
 
 
@@ -478,18 +503,25 @@ def main():
             #    움직임의 권위는 대본 `motion` 이고, 그건 아래에서 한 번 더 얹힌다.
             body = INSERT.format(motion_en="the hands and objects complete the small action "
                                            "described in the director's note below")
+            _kw_seen = {"say": ""}
         else:
             _win = _speaking_window(a.group_cuts, d, meta, n) if not is_prop else None
             if _win:
+                _sc = next((x for x in d["cuts"] if x.get("n") == _win.get("cut")), None)
+                _say = _say_clause(_spoken_line(_sc) if _sc else "")
+                _kw_seen = {"say": _say}
                 body = INNER_WINDOW.format(
-                    shift=shift, speaker=_win["speaker"],
+                    shift=shift, speaker=_win["speaker"], say=_say,
                     win_a=_win["a"], win_b=_win["b"],
                     body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
             else:
                 _tpl = PROP if is_prop else (INNER if _inner else PERSON)
-                body = _tpl.format(
-                    who=who, shift=shift,
-                    body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
+                _kw = dict(who=who, shift=shift,
+                           body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
+                if _tpl is PERSON:
+                    _kw["say"] = _say_clause(_spoken_line(c))
+                _kw_seen = {"say": _kw.get("say", "")}
+                body = _tpl.format(**_kw)
         if _frag and not is_prop and not _insert:
             body += ADULT_FRAGMENT
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
@@ -522,6 +554,13 @@ def main():
             out = _assemble(False, True); trimmed.append("카메라 노트")
         if len(out) > budget:
             out = _assemble(False, False); trimmed.append("조명 줄")
+        # 🔴 사다리 셋째 칸 — **대사 줄이 있으면 얼굴 전환(`shift`)을 뗀다** (2026-09-16).
+        #    대사 원문이 들어오면서 상한이 다시 빠듯해졌다. 뗄 순서는 «뜻이 겹치는 것»부터인데,
+        #    이 컷의 값은 «그 음절로 움직이는 입»이고 전환은 그 위의 장식이다. 표정이 통째로
+        #    사라지지는 않는다 — 시작·끝 그림이 표정을 이미 들고 있다(ADR-0019).
+        if len(out) > budget and "say" in _kw_seen and _kw_seen["say"]:
+            body = body.replace(shift, "", 1) if shift and shift in body else body
+            out = _assemble(False, False); trimmed.append("얼굴 전환")
         if len(out) > budget:
             print(f"❌ 컷{n} 클립 프롬프트 {len(out)}자 > 상한 {budget}자 (Kling 3.0 은 2500자 넘으면 "
                   f"사유 없이 failed · 2026-09-14 실측). 이미 뗀 것: {', '.join(trimmed) or '없음'}. "
