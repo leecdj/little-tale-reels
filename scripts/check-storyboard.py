@@ -2771,6 +2771,23 @@ def check(folder, lang=None):
         # 점프컷이 필요한 자리는 **항목이 바뀌는 경계**다 — 거기서는 계속 본다.
         if _a.get("rank") and _a.get("rank") == _b.get("rank"):
             continue
+        # 🔴 **묶음(테이크) 용법은 «이어지는 것»이 설계다** (2026-09-15 사용자 지시 ·
+        #    2026-09-16 신설). `cuts[].clip` 이 «테이크 묶음»으로 재사용되면서
+        #    `plan-clips.py` 가 그 묶음의 `sliceFrom` 을 **일부러 이어 붙인다**
+        #    (`off += _len`). 그러면 이 규칙이 **옳게 만든 계획을 반려한다** —
+        #    실측: 다섯 편이 묶음을 선언하는 순간 전부 여기서 막혔고, 편 쪽에서
+        #    피하려면 `clipFrom` 을 넣어야 하는데 그 합이 Kling 상한 15초를 넘는다
+        #    (몰라만해 15.2초). 그리고 넣는 순간 사용자 지시(「클립을 공유」)를
+        #    스스로 지우는 짓이 된다.
+        # 🔴 **두 용법을 «clipFrom» 으로 가른다.** 옛 용법은 대본이 손으로 구간을
+        #    고르는 것이라 그 칸을 반드시 적는다. 새 용법은 계획이 자리를 정하므로
+        #    안 적는다. 그래서 «둘 다 안 적었으면 묶음»이다. 이 규칙의 짝 시험 둘은
+        #    양쪽 다 `clipFrom` 을 명시하므로 한 줄도 안 바뀐다.
+        # 🔴 ADR-0034 ① 의 «점프컷» 요구가 죽은 게 아니다 — 적용 범위가 갈렸다.
+        #    묶음 안에서 화면이 안 끊기는 것은 결함이 아니라 **주문한 것**이다.
+        if (_a.get("clipFrom") is None and _b.get("clipFrom") is None
+                and _a.get("clip") is not None):
+            continue
         _end = float(_a.get("clipFrom") or 0) + float(_a.get("sec") or 0)
         _start = float(_b.get("clipFrom") or 0)
         if _start - _end < JUMPCUT_GAP - 0.001:

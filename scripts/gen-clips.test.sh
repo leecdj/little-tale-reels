@@ -304,5 +304,37 @@ PY3
 [ "$?" = "0" ] || FAIL=1
 
 echo
+# ── 묶음 안의 «말하는 구간» — clip-prompt 가 잠금을 구간으로 바꾸나 (2026-09-16) ──
+# 🔴 왜 여기서 재나: 이 갈래는 gen-clips 가 `--group-cuts` 를 넘겨야만 켜진다.
+#    빌더만 따로 재면 «넘기는 자리»가 빠져도 초록이 된다 — 실제로 그 자리가 빈칸이었다.
+WD="$TMP/2026-09-16-창시험"; mkdir -p "$WD/clips" "$WD/scenes"
+cat > "$WD/storyboard.json" <<'JSON'
+{ "meta": { "title": "창", "voiced": true, "speaker": "child", "casting": "엄마", "cast": "3d" },
+  "cuts": [
+    { "n": 1, "kind": "scene", "clip": "a", "shot": "close", "sec": 2.7,
+      "face": {"밀리": "속상"}, "scene": "거실. 밀리가 서 있다.", "vo": ["나는 그냥 몰라라고 했어"] },
+    { "n": 2, "kind": "scene", "clip": "a", "shot": "two", "sec": 1.5, "voWho": ["parent"],
+      "face": {"밀리": "속상", "엄마": "서운"}, "scene": "같은 거실.", "vo": ["\"왜 말을 안 해줘?\""] },
+    { "n": 3, "kind": "scene", "clip": "a", "shot": "wide", "sec": 2.5,
+      "face": {"밀리": "속상"}, "scene": "같은 거실.", "vo": ["사실 다 생각났어"] } ] }
+JSON
+PLAIN=$(python3 scripts/clip-prompt.py "$WD" --cut 1 2>/dev/null)
+GRP=$(python3 scripts/clip-prompt.py "$WD" --cut 1 --group-cuts "1 2 3" 2>/dev/null)
+t "묶음 밖이면 옛 갈래 그대로 — 구간 문장이 없다" "$(printf '%s' "$PLAIN" | grep -c 'THE ONE EXCEPTION')" '^0$'
+t "묶음 안에 대사 컷이 있으면 «구간»으로 잠근다" "$GRP" 'THE ONE EXCEPTION'
+t "구간이 대사 컷의 자리에서 열린다 (앞 컷 2.7초 뒤)" "$GRP" 'about 2\.7s and about 4\.2s'
+t "입을 여는 사람이 대사의 주인이다" "$GRP" '엄마 says one short line'
+# 🔴 첫 컷이 이미 말하는 컷이면 PERSON 이 맞게 잠그므로 창을 안 연다
+python3 - "$WD" <<'PY2'
+import json, io, sys
+p = sys.argv[1] + "/storyboard.json"
+d = json.load(io.open(p, encoding="utf-8"))
+d["cuts"][0]["voWho"] = ["parent"]; d["cuts"][0]["vo"] = ['"왜 말을 안 해줘?"']
+json.dump(d, io.open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY2
+G2=$(python3 scripts/clip-prompt.py "$WD" --cut 1 --group-cuts "1 2 3" 2>/dev/null)
+t "첫 컷이 말하는 컷이면 창을 안 연다" "$(printf '%s' "$G2" | grep -c 'THE ONE EXCEPTION')" '^0$'
+echo
+
 [ "$FAIL" = 0 ] && { echo "✅ gen-clips.sh 전부 통과"; exit 0; }
 echo "❌ 실패한 항목이 있습니다"; exit 1
