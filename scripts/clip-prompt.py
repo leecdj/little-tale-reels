@@ -153,6 +153,29 @@ INNER = (
     "smiles, their mouth stays as the note describes it. "
 )
 
+# 🔴 **한 테이크 안에 «말하는 구간»이 하나 있는 경우** (2026-09-16 신설).
+#    2026-09-15 부터 여러 컷이 한 클립을 나눠 쓴다(PRODUCTION §2-b). 그러면 한 묶음이
+#    속마음 컷과 대사 컷을 **같이** 담는다 — 4묶음 상한 때문에 떼어낼 수가 없다.
+#    그런데 INNER 는 「for the entire clip」, PERSON 은 「for the entire 5 seconds」라
+#    둘 다 **클립 전체**를 잠근다. 실측(몰라만해 road1 = 컷1 속마음 + 컷2 엄마 대사 +
+#    컷3 속마음): 첫 컷이 속마음이라 INNER 가 걸려 **엄마 입이 7초 내내 안 움직인다** —
+#    ADR-0335 의 「대사는 입」이 묶음 안에서 조용히 뒤집힌다.
+#    👉 잠금을 «전체»에서 «구간»으로 바꾼다. 모순 관문(check-clip-prompts)에 걸리지 않게
+#    **두 문장이 싸우지 않도록** 아예 다른 본문을 쓴다 — INNER 에 예외를 덧붙이지 않는다.
+INNER_WINDOW = (
+    "ONLY the following moves. 🔴 This is ONE CONTINUOUS TAKE covering several beats, so the "
+    "mouth rule changes partway through. For most of the clip NOBODY speaks: every person keeps "
+    "their lips CLOSED and TOUCHING — the voice the audience hears is inside the character's "
+    "head. 🔴 THE ONE EXCEPTION: between about {win_a} and about {win_b} into the clip, "
+    "{speaker} says one short line — only in that window do {speaker}'s lips part and move in "
+    "small natural shapes. Everyone else keeps their lips closed even then, and before "
+    "{win_a} and after {win_b} NOBODY's lips part, not one syllable. {shift} {body_rule} "
+    "What moves instead is everything AROUND the mouth — the eyes, the eyelids, the brow, the "
+    "angle of the head, the shoulders, the breath. Let the feeling travel through those. "
+    "🔴 NOBODY gets a pleasant default smile. If the director's note below does not say someone "
+    "smiles, their mouth stays as the note describes it. "
+)
+
 PERSON = (
     "ONLY the following moves. {who}'s mouth opens and closes as if speaking, in small natural "
     "shapes — this is the whole point of the shot. {shift} {body_rule} "
@@ -335,10 +358,41 @@ def mouth_owner(cut, meta, names):
     return who
 
 
+def _speaking_window(group_cuts, d, meta, first_n):
+    """묶음 안에 «말하는 컷»이 딱 하나 있으면 그 구간을 돌려준다. 아니면 None.
+
+    🔴 **하나일 때만** 창을 연다. 둘 이상이면 한 문장으로 못 적고, 둘 다 열어 주면
+       「누구 입이 언제」가 흐려져 ADR-0129 §3(다른 입은 닫는다)이 무너진다.
+       그때는 None 을 돌려 옛 갈래로 가고, 묶음을 쪼개는 건 감독이 판단한다.
+    🔴 첫 컷이 말하는 컷이면 창을 안 연다 — 그건 PERSON 이 이미 맞게 잠근다.
+    """
+    ns = [int(x) for x in re.split(r"[,\s]+", str(group_cuts or "").strip()) if x]
+    if len(ns) < 2:
+        return None
+    by = {c.get("n"): c for c in (d.get("cuts") or [])}
+    seq = [by[x] for x in ns if x in by]
+    if len(seq) != len(ns):
+        return None
+    talk = [i for i, c in enumerate(seq) if not is_inner_voice(c)]
+    if len(talk) != 1 or talk[0] == 0:
+        return None
+    i = talk[0]
+    off = sum(float(seq[j].get("sec") or 0) for j in range(i))
+    dur = float(seq[i].get("sec") or 0)
+    c = seq[i]
+    f = c.get("face")
+    names = list(f) if isinstance(f, dict) else []
+    return {"speaker": mouth_owner(c, meta, names),
+            "a": f"{off:.1f}s", "b": f"{off + dur:.1f}s"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--cut", type=int)
+    ap.add_argument("--group-cuts", default="",
+                    help="이 컷이 속한 묶음의 컷 번호 전부 (예: \"1 2 3\"). "
+                         "묶음 안에 말하는 구간이 있으면 잠금을 «구간»으로 바꾼다")
     ap.add_argument("--reserve", type=int, default=0,
                     help="호출자가 뒤에 더 붙일 글자 수 — 그만큼 상한을 당겨 잰다(탐침의 대사 줄)")
     a = ap.parse_args()
@@ -425,10 +479,17 @@ def main():
             body = INSERT.format(motion_en="the hands and objects complete the small action "
                                            "described in the director's note below")
         else:
-            _tpl = PROP if is_prop else (INNER if _inner else PERSON)
-            body = _tpl.format(
-                who=who, shift=shift,
-                body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
+            _win = _speaking_window(a.group_cuts, d, meta, n) if not is_prop else None
+            if _win:
+                body = INNER_WINDOW.format(
+                    shift=shift, speaker=_win["speaker"],
+                    win_a=_win["a"], win_b=_win["b"],
+                    body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
+            else:
+                _tpl = PROP if is_prop else (INNER if _inner else PERSON)
+                body = _tpl.format(
+                    who=who, shift=shift,
+                    body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
         if _frag and not is_prop and not _insert:
             body += ADULT_FRAGMENT
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")

@@ -128,13 +128,28 @@ for u in $NS; do
   #    기본 경로가 됐고, 첫 클립에서 드러났다: `--end-image` 만 주면 Kling 이 **사유 없이
   #    `status: failed`** 로 끝난다(컷0·컷1 에서 각각 재현). 같은 그림을 `--start-image`
   #    로 주면 **한 번에 완료**된다. 빈 배열도 같이 사라져 bash 3.2 의 `set -u` 문제까지 없어진다.
+  # 🔴 **묶음의 시작 그림은 «첫 컷»의 그림이다** (2026-09-16 · 연출 감독이 잡았다).
+  #    옛 폴백은 그림이 없으면 «끝 그림»을 시작 프레임으로 줬다(ADR-0232). 컷 하나짜리
+  #    단위에서는 첫=끝이라 맞았는데, **묶음에서는 테이크가 거꾸로 구워진다** —
+  #    컷5·6 묶음이면 «바닥 인서트에서 시작해 얼굴로 올라가는» 클립이 나온다.
+  #    묶음의 첫 컷은 자기 그림(`cut{첫}.png`)을 이미 갖고 있으므로 **새로 안 뽑아도 된다.**
+  if [ ! -f "$A" ] && [ "$UF" != "$UL" ] && [ -f "$DIR/scenes/cut$UF.png" ]; then
+    A="$DIR/scenes/cut$UF.png"
+  fi
   IMG_ARGS=(--start-image "$A" --end-image "$B")
   if [ ! -f "$A" ]; then
     IMG_ARGS=(--start-image "$B")
     echo "  ⚠️  $LBL 시작 그림 없음 — 끝 그림 하나를 **시작 프레임**으로 굽습니다(그림값 0원)." >&2
     echo "     잃는 것: 동작 «방향» 통제. 되감기·역방향이 나오면 필름스트립으로 잘라 쓰세요(0원)." >&2
   fi
-  P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
+  # 🔴 묶음이면 **묶음 전체의 컷 목록**을 같이 넘긴다 — 한 테이크 안에 말하는 구간이
+  #    있으면 clip-prompt 가 입 잠금을 «클립 전체»에서 «그 구간»으로 바꾼다(2026-09-16).
+  #    안 넘기면 첫 컷이 속마음일 때 묶음 안의 대사 컷에서 입이 안 움직인다.
+  if [ "$GROUPED" = 1 ]; then
+    P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n" --group-cuts "$UCUTS")
+  else
+    P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
+  fi
   [ -n "$P" ] || { echo "❌ $LBL 클립 프롬프트가 비었다 (clip-prompt.py — 상한 초과면 위 메시지대로 줄여라)" >&2; exit 1; }
   # 🔴 Kling 3.0 은 프롬프트가 2500자(코드포인트)를 넘으면 **사유 없이 failed** 를 준다
   #    (2026-09-14 실측 · 작업 8건이 2484/2517 에서 정확히 갈렸다 · clip-prompt.py 머리말).
