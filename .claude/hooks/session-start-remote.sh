@@ -13,8 +13,10 @@ if ! command -v ffprobe >/dev/null 2>&1; then
     || echo "⚠️  apt ffmpeg 실패 — /tmp/lt-apt.log"
 fi
 # ② 파이썬 — 검사기 11개가 Pillow·numpy 를 쓴다 · S68 폰트 읽기엔 fontTools 불필요(순수 파이썬)
-python3 -m pip install -q --ignore-installed packaging pillow numpy brotli yt-dlp >/tmp/lt-pip.log 2>&1 \
-  && echo "✓ pillow numpy brotli yt-dlp" || echo "⚠️  pip 실패 — /tmp/lt-pip.log"
+# 🔴 boto3 를 더한다 (2026-09-16). 없으면 **R2 업로드가 죽고 Buffer 적재가 통째로 막힌다** —
+#    실측: `publish-buffer.sh` 가 「boto3 를 가진 파이썬을 못 찾았습니다」로 0/1 을 냈다.
+python3 -m pip install -q --ignore-installed packaging pillow numpy brotli yt-dlp boto3 >/tmp/lt-pip.log 2>&1 \
+  && echo "✓ pillow numpy brotli yt-dlp boto3" || echo "⚠️  pip 실패 — /tmp/lt-pip.log"
 # ③ 렌더·클립 도구 경로 — 스크립트가 환경변수를 먼저 본다
 [ -x /opt/pw-browsers/chromium ] && echo 'export CHROME=/opt/pw-browsers/chromium' >> "$CLAUDE_ENV_FILE"
 command -v higgsfield >/dev/null 2>&1 && echo "export HIGGSFIELD_BIN=$(command -v higgsfield)" >> "$CLAUDE_ENV_FILE"
@@ -25,4 +27,8 @@ if [ ! -f .env ]; then
   done
   [ -f .env ] && echo "✓ .env ← 환경변수 $(grep -c = .env)개" || echo "ⓘ 키 환경변수 없음 — 음성·그림·게시는 못 굽는다 (docs/USER-TASKS.md «폰에서 굽기»)"
 fi
+# ⑤ 🔴 «이 세션에서 어디까지 되나» 를 **열면 보이게** 한다 (2026-09-16 신설).
+#    왜: 사람은 앱에서 쓰고 터미널이 없다. 「이 명령을 돌려 보세요」는 칠 자리가 없다는 뜻이다.
+#    막힌 게 없으면 한 줄, 있으면 그 줄만 찍는다(망 검사 5초 상한).
+[ -x ./scripts/check-remote-ready.sh ] && ./scripts/check-remote-ready.sh --brief || true
 echo "✓ 원격 셋업 끝"
