@@ -939,7 +939,15 @@
    사용자 「이게 더 폰트도 크고 더 잘 보여야 해, 색이 너무 흐려」).
    이 세 낱말이 사다리의 «축»이다 — 부모의 눈과 연구의 눈을 가르는 자리인데,
    2.5cqw 연회색이라 1080 폭에서 27px 이었고 폰에서는 사실상 안 읽혔다. */
-.rcard .st .sg{flex:0 0 auto;font-size:3.1cqw;color:#6E645B;font-weight:700;white-space:nowrap}
+/* 🔴 **꼬리표가 왼쪽, 내용이 오른쪽** (2026-09-16 사용자 「figure 에서 왼쪽에 부모 눈에는,
+   연구에서는, 그래서가 있고 오른쪽에 «말을 안 해주는 아이» 등등 이렇게 보이도록 하자」).
+   옛 배치는 내용이 왼쪽·꼬리표가 오른쪽이라 **눈이 오른쪽 끝까지 갔다가 돌아와야** 축이
+   읽혔다. 세 줄을 세로로 훑을 때 축이 한 열에 서야 «부모 → 연구 → 그래서»가 한눈에 온다.
+   🔴 순서만 바꾼다(`order`) — 마크업은 안 건드려서 읽는 순서(접근성·프롬프트 파생)는 그대로다. */
+.rcard .st .sn{order:0}
+.rcard .st .sg{order:1;flex:0 0 auto;min-width:15cqw;text-align:left;
+  font-size:3.1cqw;color:#6E645B;font-weight:700;white-space:nowrap}
+.rcard .st .sl{order:2}
 .rcard .st.hi .sg{color:var(--reel-accent)}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
