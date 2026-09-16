@@ -158,8 +158,19 @@ def check_inner(n, prompt, cut):
 K84_ANGLES = ("eye", "low", "high")
 K84_LIGHT_MAX = 20
 K84_SC_BANNED = ("zoom-in", "zoom-out", "dolly-in", "dolly-out")   # S96 · ADR-0337: 코미디는 멀리서
+# 🔴 **목록이 좁아서 헛돌았다** (2026-09-16 · 연출 감독이 굽기 직전에 잡았다).
+#    밥먹다일어나 컷3 의 motion 이 「**정지. 사람도 카메라도 움직이지 않는다.**」였는데
+#    K84 가 **한 줄도 안 잡았다** — 정지 표지는 「화면 정지」 꼴만 알고, 고정 낱말은
+#    「카메라는/가 움직이지」만 알아서 «카메라**도**»를 비껴갔다. 그 컷은 `still` 이
+#    걷히고 dolly-in 으로 바뀐 상태라, 프롬프트 맨 뒤 «최종 권위» 노트가 앞의 카메라
+#    문장과 정면으로 싸우는 채 굽기로 갈 뻔했다(Kling 이 사유 없이 failed 를 주는 그 자리).
+#    👉 «정지»로 **시작하는** 노트와 «무엇도 움직이지»를 같이 본다. 규칙이 틀린 게
+#    아니라 **아는 낱말이 모자랐다** — 게이트가 실패하지 않고 조용히 통과하던 자리다.
 K84_FREEZE = ("화면 정지", "정지 +", "정지+")                          # 되감기 «정지» 컷의 표지
-K84_FIXED_WORDS = ("카메라는 고정", "카메라 고정", "카메라는 움직이지", "카메라가 움직이지", "카메라는 안 움직")
+K84_FREEZE_RE = re.compile(r"^\s*정지\s*[.,·]")                       # 「정지. …」 로 여는 노트
+K84_FIXED_WORDS = ("카메라는 고정", "카메라 고정", "카메라는 움직이지", "카메라가 움직이지",
+                   "카메라는 안 움직", "카메라도 움직이지", "아무도 움직이지",
+                   "사람도 카메라도")
 
 
 def check_cam(n, cut, meta, cp=None):
@@ -186,7 +197,8 @@ def check_cam(n, cut, meta, cp=None):
     if fmt == "SC" and move in K84_SC_BANNED:
         errs.append(f"컷{n}: K84 SC(시트콤)에서 cam.move={move} — 코미디는 멀리서 찍는다(S96 · ADR-0337). "
                     f"pan·tilt·track·crane 은 된다")
-    if move != "static" and any(k in motion for k in K84_FREEZE):
+    if move != "static" and (any(k in motion for k in K84_FREEZE)
+                             or K84_FREEZE_RE.search(motion)):
         errs.append(f"컷{n}: K84 되감기 «정지» 컷인데 cam.move={move} — 정지 + 자막 교체가 장치다. "
                     f"움직이면 되감기가 아니다(ADR-0343 D1). static 으로")
     # 🔴 짝 규칙 (2026-09-06 · 촬영 감독이 첫 편에서 잡았다): cam.move 를 켜면 잠금 첫 문장이
