@@ -206,9 +206,27 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
      아니다 — 수치·표본은 여전히 meta.research(EXTERNAL-FACTS 적재분)만 쓴다. */
   var fig = (bars || rws || stp) ? '<div class="fig"><span>FIGURE 1</span></div>' : "";
   return '<div class="rcard"><div class="rcin">' +
-    '<div class="jr"><b></b><span>' + esc(R.journal || "") + "</span></div>" +
+    /* 🔴 **연구 배지 — 전 편 고정** (2026-09-16 사용자 지시 「저게 실제 연구 결과라는 게
+       보드상 보이게 연구 결과 마크도 달거나 해서 진짜 리서치 기반으로 말하는 것처럼 …
+       연구 보드 자체는 규격에서 항상 보여야 해」).
+       옛 판은 점 하나 + 저널명뿐이라 «카테고리 라벨»로 읽혔다 — 처음 보는 사람에게는
+       그게 학술지 이름인지 우리가 붙인 말머리인지 구분이 안 된다. 그래서 **무엇인지를
+       말로** 붙인다: 체크 마크 + 「동료심사 논문」 + 저널명·연도.
+       🔴 지어내는 값이 아니다 — 다섯 편 전부 동료심사 학술지다(EXTERNAL-FACTS 적재분).
+       `meta.research` 가 있는 편에만 카드가 서므로 배지도 그 편에만 선다. */
+    '<div class="jr"><i class="bdg">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/>' +
+      '<path d="M4.6 8.2l2.2 2.2 4.6-4.6"/></svg>동료심사 논문</i>' +
+      '<b></b><span>' + esc(R.journal || "") + "</span></div>" +
     '<div class="q">' + esc(R.q || "").replace(/\n/g, "<br>") + "</div>" +
-    (tiles ? '<div class="tiles">' + tiles + "</div>" : "") + task + fig +
+    /* 🔴 **타일에 «어디서 나온 숫자인지»를 붙인다** (2026-09-16 사용자 지시
+       「참여 아이 뭐 저렇게 적힌 것도 다 연구에서 발췌한 건데 그게 장점인데, 우리는
+       연구 기반으로 연구 선생님이 대사를 한다는 것, 그게 연구 보드에는 안 보여」).
+       옛 판은 타일이 «우리가 적은 정보 카드»처럼 보였다 — 100명·5~10세가 논문에서
+       뽑은 값인지 우리가 지어낸 값인지 화면이 말해 주지 않았다. 그게 우리 강점인데
+       화면에서 사라져 있었다. 한 줄로 못박는다. */
+    (tiles ? '<div class="tsrc">이 논문이 본 것</div><div class="tiles">' + tiles + "</div>" : "")
+      + task + fig +
     '<div class="body">' + bars + rws + stp + "</div>" +
     '<div class="src"><span class="rl">REF.</span>' + esc(R.src || "").replace(/\n/g, "<br>") + "</div></div></div>" +
         /* 🔴 **3D 흉상으로 간다** (2026-08-25 사용자 확정 · ADR-0064).
