@@ -25,4 +25,8 @@ if [ ! -f .env ]; then
   done
   [ -f .env ] && echo "✓ .env ← 환경변수 $(grep -c = .env)개" || echo "ⓘ 키 환경변수 없음 — 음성·그림·게시는 못 굽는다 (docs/USER-TASKS.md «폰에서 굽기»)"
 fi
+# ⑤ 🔴 «이 세션에서 어디까지 되나» 를 **열면 보이게** 한다 (2026-09-16 신설).
+#    왜: 사람은 앱에서 쓰고 터미널이 없다. 「이 명령을 돌려 보세요」는 칠 자리가 없다는 뜻이다.
+#    막힌 게 없으면 한 줄, 있으면 그 줄만 찍는다(망 검사 5초 상한).
+[ -x ./scripts/check-remote-ready.sh ] && ./scripts/check-remote-ready.sh --brief || true
 echo "✓ 원격 셋업 끝"

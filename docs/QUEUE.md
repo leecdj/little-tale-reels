@@ -9,7 +9,7 @@
 
 | URL | 넣은 날 | 왜 | 상태 |
 |-----|---------|-----|------|
-| https://www.instagram.com/reel/RefPost0007/ | 2026-09-15 | 사용자 지정 · 「"엄마 아빠 왜 폰만봐 그때 내속마음은.." 스타일로 짧게 · **영상미·영상구조·클립에 인물이 있는 공간을 다 똑같이** 이식 · 물먹고싶어 편만큼 짧게 · 연구없이」 → `output/held/2026-09-20-왜폰만봐` | 대본 (🔴 원본 **취득 실패** — 재시도 필요) |
+| https://www.instagram.com/reel/RefPost0007/ | 2026-09-15 | 사용자 지정 · 「"엄마 아빠 왜 폰만봐 그때 내속마음은.." 스타일로 짧게 · **영상미·영상구조·클립에 인물이 있는 공간을 다 똑같이** 이식 · 물먹고싶어 편만큼 짧게 · 연구없이」 → `output/held/2026-09-20-왜폰만봐` | **분석됨** (2026-09-16 취득 · 해부는 [data/trends/2026-09-16-ref-RefPost0007.md](../data/trends/2026-09-16-ref-RefPost0007.md)) |
 | https://www.instagram.com/reel/RefPost0020/ | 2026-09-13 | 사용자 지정 · **카메라 줌인 + 실제 대사와 입모양 1:1 매핑** 벤치마크 — 물먹고싶어 편(컷1·2 립싱크)의 연출·립싱크 기준. 좋아요·참여율은 취득 후 기록 | 접수 |
 | https://www.instagram.com/reel/RefPost0014/ | 2026-08-27 | 사용자 지정 · @benchmark_w 「여권 사진이 나랑 하나도 안 닮았을 때」 (좋아요 N · 참여율 0.0051) · 🔴 **「충전 완료」와 동일한 무자막 1:1 이식** — 컷 경계 9개를 실측해 옮긴다 · 자막 0줄 · 대사 0줄 · CTA 0장 · 소리는 사용자가 CapCut 에서 붙인다 | 제작 → `output/drafts/2026-08-27-여권사진` |
 | https://www.instagram.com/reel/RefPost0023/ | 2026-08-27 | 사용자 지정 · @benchmark_w 「엄마 앞에서는 늘 어린 딸」 (좋아요 N · 참여율 0.0109) · 위와 같은 무자막 1:1 이식 · 컷 6개 실측 · 🔴 3D 오냐 할머니 시트를 이 편에서 처음 만들었다 | 제작 → `output/drafts/2026-08-27-엄마앞에서` |
@@ -23,19 +23,8 @@
 | https://www.instagram.com/reel/RefPost0002/ | 2026-08-23 | 파이프라인 실전 검증 · 등원 거부 «주머니 의식» | 분석됨 |
 | https://www.instagram.com/p/RefPost0011/ | 2026-08-16 | 사용자가 좋아한 UI 스타일 | 취득됨 (캐러셀 20장) |
 
-🔴 **RefPost0007 취득 실패 (2026-09-15)** — 원격 세션의 네트워크 정책이 `instagram.com` 을
-막는다(프록시가 CONNECT 에 403). `fetch-ref.sh` 가 「비공개이거나 삭제된 게시물일 수 있다」로
-끝나는데 **그건 오진**이다 — 게시물 상태가 아니라 망이 막힌 것이다. 맥에서 한 번 돌리면 받는다:
-
-    ./scripts/fetch-ref.sh https://www.instagram.com/reel/RefPost0007/
-    ./scripts/analyze-reel.sh data/inbox/ref/RefPost0007/source.mp4 data/inbox/ref/RefPost0007
-    python3 scripts/reverse-ref.py data/inbox/ref/RefPost0007 --target reel
-
-그때까지 「왜폰만봐」 편의 **영상미·구조·공간 기준**은 재고에서 가장 가까운
-`output/drafts/2026-09-18-물먹고싶어` 로 잡아 뒀다(무대 하나 고정 · 카메라는 한쪽에서만 ·
-대사 컷 1 + 속마음 컷 2 · 부모는 편 내내 반응하지 않는다). 원본을 받으면 컷 경계·자막 리듬을
-대조해 대본을 손볼 자리다.
-
+✅ **RefPost0007 취득됨 (2026-09-16)** — 2026-09-15 에는 원격 세션의 네트워크 정책이 막고 있었고(프록시 CONNECT 403 · `fetch-ref.sh` 는 그걸 「비공개·삭제된 게시물」로 **오진**한다), 사장님이 환경 허용 목록에 `www.instagram.com` 을 넣자 **바로 받혔다.**
+해부는 [`data/trends/2026-09-16-ref-RefPost0007.md`](../data/trends/2026-09-16-ref-RefPost0007.md) — 원본 파일은 `data/inbox/ref/` 라 gitignore 다(컨테이너와 함께 사라진다).
 
 ## 브리프 칸 — 여기 넣으면 «AI 시대 교육» 카드뉴스가 나온다 (2026-09-03 신설)
 
