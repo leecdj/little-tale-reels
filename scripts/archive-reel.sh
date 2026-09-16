@@ -21,8 +21,68 @@
 #    들어갔고 그건 못 무른다 — 그래서 조용히 넘어가지 않고 소리내어 알리기만 한다.
 set -euo pipefail
 
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+ARCHIVE_DIR="${LT_VIDEO_ARCHIVE:-$HOME/Desktop/little tale/marketing영상}"
+R2_PREFIX="marketing영상/"
+
+# ── --pull : R2 보관함 → 이 기계의 보관함 (맥으로 «당기는» 길) ──────────────────
+# 🔴 왜 (2026-09-16 · 사장님 요청 「맥으로 당기는 명령 만들어줘」):
+#    편을 원격(폰·웹)에서 구우면 마스터가 **R2 에만** 남는다 — 원격 컨테이너는 사장님
+#    맥 데스크탑에 쓸 수가 없다. 그대로 두면 데스크탑 보관함이 점점 비어 간다.
+#    그래서 반대 방향을 낸다: R2 에 있고 여기 없는 것만 내려받는다.
+# 🔴 **읽기 전용이다** — R2 의 것을 지우지 않고, 이미 있는 파일도 덮지 않는다.
+#    (보관함은 사람이 손을 대는 폴더다. 덮어쓰면 손질한 판이 조용히 사라진다.)
+# 🔴 같은 편의 판본이 여럿이면 **최근 것 하나만** 받는다 (`--list` 가 최근 것부터 준다).
+#    이름에 해시가 박혀 키는 다르지만 보관함 이름은 같기 때문이다.
+# 시험 이음매: `LT_R2_LIST_FILE=<파일>` 이면 망 대신 그 파일을 목록으로 읽는다.
+if [ "${1:-}" = "--pull" ]; then
+  shift
+  PULL_DRY=0
+  [ "${1:-}" = "--dry-run" ] && { PULL_DRY=1; shift; }
+  [ $# -eq 0 ] || { echo "❌ --pull 은 인자를 안 받습니다 (--dry-run 만)" >&2; exit 1; }
+
+  if [ ! -d "$ARCHIVE_DIR" ]; then
+    echo "❌ 보관함이 없습니다: $ARCHIVE_DIR" >&2
+    echo "   이건 **보관함이 있는 기계(맥)** 에서 도는 명령입니다 — 원격 컨테이너엔 데스크탑이 없습니다." >&2
+    exit 2
+  fi
+
+  LIST="$(mktemp)"; SEEN="$(mktemp)"; trap 'rm -f "$LIST" "$SEEN"' EXIT
+  if [ -n "${LT_R2_LIST_FILE:-}" ]; then
+    cat "$LT_R2_LIST_FILE" > "$LIST"
+  else
+    python3 "$SELF_DIR/upload-r2.py" --list "$R2_PREFIX" > "$LIST" || {
+      echo "❌ R2 목록을 못 읽었습니다 — .env 의 R2 자격증명을 확인하세요" >&2; exit 1; }
+  fi
+
+  GOT=0; HAVE=0; OLD=0
+  while IFS="$(printf '\t')" read -r KEY URL; do
+    [ -n "$KEY" ] || continue
+    REL="${KEY#$R2_PREFIX}"
+    # 키의 `-<내용해시8>` 을 떼면 보관함 이름이 된다 (`key_for` 의 역이다)
+    NAME="$(printf '%s' "$REL" | sed -E 's/-[0-9a-f]{8}(\.[A-Za-z0-9]+)$/\1/')"
+    if grep -qxF "$NAME" "$SEEN" 2>/dev/null; then OLD=$((OLD+1)); continue; fi
+    printf '%s\n' "$NAME" >> "$SEEN"
+    if [ -e "$ARCHIVE_DIR/$NAME" ]; then HAVE=$((HAVE+1)); continue; fi
+    if [ "$PULL_DRY" = 1 ]; then echo "  + $NAME"; GOT=$((GOT+1)); continue; fi
+    mkdir -p "$(dirname "$ARCHIVE_DIR/$NAME")"
+    if curl -fsSL --max-time 300 -o "$ARCHIVE_DIR/$NAME.part" "$URL"; then
+      mv "$ARCHIVE_DIR/$NAME.part" "$ARCHIVE_DIR/$NAME"   # 🔴 다 받은 뒤에 제 이름을 준다
+      echo "  ✓ $NAME"; GOT=$((GOT+1))
+    else
+      rm -f "$ARCHIVE_DIR/$NAME.part"
+      echo "  ✗ $NAME — 내려받기 실패: $URL" >&2
+    fi
+  done < "$LIST"
+
+  [ "$PULL_DRY" = 1 ] && echo "ⓘ dry-run — 받을 것 ${GOT}개 · 이미 있음 ${HAVE}개 · 옛 판본 ${OLD}개" \
+                      || echo "✅ 보관함 당기기 끝 — 받음 ${GOT}개 · 이미 있음 ${HAVE}개 · 옛 판본 ${OLD}개"
+  echo "   $ARCHIVE_DIR"
+  exit 0
+fi
+
 DIR="${1:-}"
-[ -n "$DIR" ] || { echo "사용법: $0 <편폴더>" >&2; exit 1; }
+[ -n "$DIR" ] || { echo "사용법: $0 <편폴더>   ·   $0 --pull [--dry-run]" >&2; exit 1; }
 [ -d "$DIR" ] || { echo "❌ 폴더가 없습니다: $DIR" >&2; exit 1; }
 # 🔴 카드뉴스도 보관한다 (2026-09-04). 옛 판은 `reel.mp4` 가 없으면 **실패**했고,
 #    `publish-buffer.sh` 는 그 실패를 알리기만 하므로 **카드뉴스는 조용히 안 보관됐다.**
@@ -32,7 +92,6 @@ if   [ -f "$DIR/reel.mp4" ]; then KIND="reel"
 elif ls "$DIR"/slide-*.png >/dev/null 2>&1; then KIND="cardnews"
 else echo "❌ 올린 미디어가 없습니다 (reel.mp4 도 slide-*.png 도 없음): $DIR" >&2; exit 1; fi
 
-ARCHIVE_DIR="${LT_VIDEO_ARCHIVE:-$HOME/Desktop/little tale/marketing영상}"
 # 🔴 **원격(폰·웹)에는 그 데스크탑 폴더가 아예 없다** (2026-09-16 실측 · 사장님 지적).
 #    왜폰만봐 편을 원격에서 구워 Buffer 에 올렸는데 이 스크립트가 `exit 2` 로 건너뛰었고,
 #    그 경고는 **stderr 로만** 갔다 — 즉 보관함에 안 들어간 채 아무도 몰랐다.
