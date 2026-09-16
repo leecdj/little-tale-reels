@@ -112,7 +112,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 틀린 채로, 아무것도 실패하지 않은 채로 있었다. 이제 `publish-buffer.sh` 가 **다시 물어서** 적는다.
 **예약 시각을 말하기 전에 Buffer 에 확인한다** — 우리 로그는 증인이 아니다.
 
-상세는 [`docs/LESSONS.md`](docs/LESSONS.md) §2 (교훈 11건) · 설정은
+상세는 [`docs/LESSONS.md`](docs/LESSONS.md) §2 (교훈 13건) · 설정은
 [`docs/USER-TASKS.md`](docs/USER-TASKS.md) 「폰에서 굽기」(붙여넣기 시트).
 
 **자동화 경계 (헷갈리지 말 것):**

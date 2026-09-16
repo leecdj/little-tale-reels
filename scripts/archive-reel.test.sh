@@ -12,6 +12,11 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 t()  { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$(echo "$2" | head -3)'"; FAIL=1; fi; }
 tf() { if echo "$2" | grep -qF "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 없음: '$3'"; FAIL=1; fi; }
 teq(){ if [ "$2" = "$3" ]; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음 '$2' · 기대 '$3'"; FAIL=1; fi; }
+# 🔴 `tn`(나오면 안 되는 것)이 **정의된 적이 없었다** (2026-09-16 발견). 그런데 아래에서 두 번
+#    부르고 있었다 — bash 는 「command not found」를 stderr 로 뱉고 **FAIL 을 안 세운다.**
+#    그래서 그 검사들은 한 번도 안 돌았는데 스위트는 「✅ 전부 통과」였다.
+#    CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리 그대로다 — 시험 자신이 그 병을 앓았다.
+tn() { if echo "$2" | grep -qF "$3"; then echo "  ✗ $1 — 나오면 안 되는 것이 나왔다: '$3'"; FAIL=1; else echo "  ✓ $1"; fi; }
 
 have_ffmpeg=1; command -v ffmpeg >/dev/null 2>&1 || have_ffmpeg=0
 
@@ -79,6 +84,23 @@ echo "▶ 보관함이 없으면 — 조용히 넘어가지 않는다"
 RES="$(LT_VIDEO_ARCHIVE="$TMP/없는폴더" ./scripts/archive-reel.sh "$EP" 2>&1)"; RC=$?
 teq "종료 코드 2 (건너뜀)" "$RC" "2"
 tf "왜 건너뛰었는지 말한다" "$RES" "보관 폴더가 없습니다"
+
+# 🔴 원격(폰·웹)에는 데스크탑 보관함이 아예 없다 (2026-09-16 · 사장님 지적으로 드러났다).
+#    그때 조용히 건너뛰면 **버퍼엔 올라갔는데 보관은 안 된 편**이 생긴다. 실제로 생겼다.
+#    이제 기본 경로가 없고 R2 가 있으면 R2 `marketing영상/` 으로 간다.
+#    🔴 여기서 **망을 타면 안 된다** — `LT_IGNORE_ENV_FILE=1` 로 실 `.env` 를 막고 판단만 잰다.
+echo "▶ 데스크탑 보관함이 없는 기계에서 — 어디로 갈지 고른다"
+RES="$(env -u LT_VIDEO_ARCHIVE -u R2_BUCKET LT_IGNORE_ENV_FILE=1 HOME="$TMP/없는집" \
+       ./scripts/archive-reel.sh "$EP" 2>&1)"; RC=$?
+teq "R2 도 없으면 종료 코드 2"   "$RC" "2"
+tf  "그래도 이유를 말한다"        "$RES" "보관 폴더가 없습니다"
+tf  "R2 로도 못 간다고 말한다"    "$RES" "R2 설정도 없어"
+RES="$(env -u LT_VIDEO_ARCHIVE LT_IGNORE_ENV_FILE=1 R2_BUCKET=시험버킷 HOME="$TMP/없는집" \
+       ./scripts/archive-reel.sh "$EP" 2>&1 || true)"
+tf  "R2 가 있으면 그쪽으로 간다고 말한다" "$RES" "R2 보관함"
+tn  "명시한 자리가 없을 때는 R2 로 안 샌다" \
+    "$(LT_VIDEO_ARCHIVE="$TMP/없는폴더" R2_BUCKET=시험버킷 ./scripts/archive-reel.sh "$EP" 2>&1 || true)" \
+    "R2 보관함"
 
 echo "▶ 입력이 틀리면 — 만들지 않고 반려한다"
 RES="$(LT_VIDEO_ARCHIVE="$OUT" ./scripts/archive-reel.sh "$TMP/없는편" 2>&1)"; RC=$?
