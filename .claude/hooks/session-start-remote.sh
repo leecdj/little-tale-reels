@@ -25,10 +25,24 @@ python3 -m pip install -q --ignore-installed packaging pillow numpy brotli yt-dl
 #    `npm view higgsfield` 가 404 였던 것도 이름이 **스코프**라서다: `@higgsfield/cli`.
 #    이게 있어야 Kling 클립과 **오디오 구동 립싱크**(우리 TTS 를 입에 맞추는 유일한 길)가 된다.
 if ! command -v higgsfield >/dev/null 2>&1; then
-  # 🔴 상한을 건다 — 세션 시작이 몇 분씩 멈추면 사람은 앱에서 그냥 기다리게 된다.
-  #    (postinstall 이 GitHub 릴리스에서 18MB 바이너리를 받는다.)
-  (timeout 150 npm i -g --silent @higgsfield/cli >/tmp/lt-npm.log 2>&1 && echo "✓ higgsfield CLI") \
-    || echo "⚠️  higgsfield CLI 설치 실패/시간초과 — /tmp/lt-npm.log (클립·립싱크만 막힌다)"
+  # 🔴 **npm 이 «끝나기»를 기다리면 안 된다 — 기다릴 대상은 파일이다** (2026-09-16 실측).
+  #    옛 판은 `timeout 150 npm i -g ...` 이었다. 그런데 실측은 이랬다:
+  #      · 08:27:30 실행  · 08:28:28 패키지가 들어왔다(**1분**)  · 09:28:34 npm 종료(**정확히 1시간**)
+  #    종료 코드는 0 이었다 — 즉 «실패»가 아니라 레지스트리 쪽 무언가를 1시간 기다린 것이다.
+  #    150초 상한이면 **이미 쓸 수 있는 CLI 를 두고 「설치 실패」라고 거짓 보고**하고,
+  #    npm 을 postinstall 도중에 죽일 위험까지 있다.
+  #    👉 그래서 뒤에서 돌리고 **바이너리가 나타나는지**만 본다.
+  ( nohup npm i -g --silent @higgsfield/cli >/tmp/lt-npm.log 2>&1 & ) >/dev/null 2>&1
+  _n=0
+  while [ "$_n" -lt 90 ]; do
+    ./scripts/_resolve-higgsfield.sh >/dev/null 2>&1 && break
+    sleep 3; _n=$((_n+3))
+  done
+  if ./scripts/_resolve-higgsfield.sh >/dev/null 2>&1; then
+    echo "✓ higgsfield CLI (${_n}초 · npm 은 뒤에서 마무리한다)"
+  else
+    echo "⚠️  higgsfield CLI 가 아직 안 깔렸습니다 — 뒤에서 계속 받는 중 (/tmp/lt-npm.log)"
+  fi
 fi
 HFBIN="$(./scripts/_resolve-higgsfield.sh 2>/dev/null || true)"
 [ -n "$HFBIN" ] && echo "export HIGGSFIELD_BIN=$HFBIN" >> "$CLAUDE_ENV_FILE"
