@@ -865,6 +865,23 @@
   padding:1cqw 2.4cqw;align-self:flex-start}
 .rcard .jr b{width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--reel-accent)}
 .rcard .jr span{font-family:var(--font-display);font-size:2.4cqw;letter-spacing:.12em;color:#8E837A}
+/* 🔴 연구 배지 (2026-09-16) — 「이건 동료심사 논문이다」를 화면이 스스로 말한다.
+   저널명 앞에 서고, 체크 마크가 색을 든다. 저널명은 회색으로 남겨 배지가 먼저 읽히게 한다. */
+.rcard .jr .bdg{display:inline-flex;align-items:center;gap:.9cqw;font-style:normal;
+  font-family:var(--font-display);font-size:2.4cqw;font-weight:700;letter-spacing:.02em;
+  color:var(--reel-accent);white-space:nowrap}
+.rcard .jr .bdg svg{width:2.9cqw;height:2.9cqw;flex:none;display:block}
+.rcard .jr .bdg svg circle{fill:none;stroke:var(--reel-accent);stroke-width:1.6}
+.rcard .jr .bdg svg path{fill:none;stroke:var(--reel-accent);stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+/* 🔴 타일 머리말 — 「이 숫자는 우리가 적은 게 아니라 그 논문이 본 것」 (2026-09-16).
+   🔴 클래스 이름이 `tsrc` 인 이유: `.tlab` 은 **이미 임자가 있다** — 2026-09-11 에 걷은
+   «연구 선생님» 이름표(ADR-0362)의 규칙이 `.frame.rc .tlab{position:absolute}` 로 살아 있어서,
+   그 이름을 쓰면 머리말이 절대 위치로 튀어 타일 위에 겹친다(실측으로 그렇게 났다).
+   안 쓰는 규칙이라도 이름은 점유돼 있다. */
+.rcard .tsrc{display:block;width:100%;align-self:stretch;
+  font-family:var(--font-display);font-size:2.2cqw;letter-spacing:.1em;
+  color:#8E837A;margin:0 0 1.2cqw}
 /* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
 .rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
   margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
