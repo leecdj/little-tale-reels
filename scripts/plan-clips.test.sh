@@ -483,7 +483,7 @@ mkg() {   # $1=폴더이름  $2=컷 JSON
   printf '%s' "{ \"meta\": { \"title\": \"묶음\", \"voiced\": true, \"speaker\": \"child\" }, \"cuts\": [$2] }" > "$G/storyboard.json"
   echo "$G"
 }
-SC() { echo "{ \"n\": $1, \"kind\": \"scene\"${2:+, \"clip\": \"$2\"}, \"sec\": 2.2, \"vo\": [\"짧은 한 줄\"] }"; }
+SC() { echo "{ \"n\": $1, \"kind\": \"scene\"${2:+, \"clip\": \"$2\"}${3:+, \"clipChain\": $3}, \"sec\": 2.2, \"vo\": [\"짧은 한 줄\"] }"; }
 
 # ⓐ 안 묶은 편은 groups 키가 **안 생긴다** — 재고가 전과 글자 그대로 같아야 한다
 G=$(mkg g_none "$(SC 1),$(SC 2),$(SC 3)")
@@ -492,7 +492,7 @@ t "안 묶으면 groups 키가 없다 (하위호환)" \
   "$(printf '%s' "$O" | python3 -c "import json,sys; print('groups' in json.load(sys.stdin))")" '^False$'
 
 # ⓑ 묶으면 묶음이 나오고, 같은 묶음의 둘째 컷은 **앞 컷 뒤에서** 잘린다
-G=$(mkg g_ok "$(SC 1 a),$(SC 2 a),$(SC 3 b)")
+G=$(mkg g_ok "$(SC 1 a),$(SC 2 a),$(SC 3 b true)")
 O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1)
 t "묶으면 groups 가 나온다" \
   "$(printf '%s' "$O" | python3 -c "import json,sys; print(len(json.load(sys.stdin)['groups']))")" '^2$'
@@ -509,13 +509,39 @@ print('OK' if d['totals']['dur']==sum(g['dur'] for g in d['groups'])
       and d['totals']['dur']<sum(c['dur'] for c in d['cuts']) else 'BAD')")" '^OK$'
 
 # ⓒ 상한 4개
-G=$(mkg g_many "$(SC 1 a),$(SC 2 b),$(SC 3 c),$(SC 4 d),$(SC 5 e)")
+G=$(mkg g_many "$(SC 1 a),$(SC 2 b true),$(SC 3 c true),$(SC 4 d true),$(SC 5 e true)")
 O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
 t "묶음이 5개면 반려한다 (상한 4)" "$O" '클립 묶음이 5개다'
 
 # ⓓ 떨어진 컷은 한 테이크가 못 된다
-G=$(mkg g_gap "$(SC 1 a),$(SC 2 b),$(SC 3 a)")
+G=$(mkg g_gap "$(SC 1 a),$(SC 2 b true),$(SC 3 a)")
 O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
 t "떨어진 컷을 묶으면 반려한다" "$O" '떨어져 있다'
+
+# ⑩ 이어지나 끊기나 — 묶음 경계의 한 비트 (2026-09-16)
+# 🔴 경계가 생기는 이유가 둘이라(세팅이 바뀜 / 길어서 쪼갬) 기계가 못 가른다.
+#    그래서 «안 적으면 멈춘다» — 크레딧을 걸기 전에 답하게 만드는 자리다.
+G=$(mkg g_nochain "$(SC 1 a),$(SC 2 a),$(SC 3 b)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
+t "둘째 묶음에 clipChain 이 없으면 반려한다" "$O" 'clipChain. 이 없다'
+t "반려 문장이 «언제 false 인지»를 알려준다" "$O" '장소가 바뀐다'
+
+G=$(mkg g_chain "$(SC 1 a),$(SC 2 a),$(SC 3 b true)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1)
+t "이어지는 묶음은 앞 묶음의 «끝 컷»에서 출발한다" \
+  "$(printf '%s' "$O" | python3 -c "
+import json,sys; d=json.load(sys.stdin); g=d['groups'][1]
+print('OK' if g['chain'] and g['startFromCut']==2 else 'BAD')")" '^OK$'
+t "첫 묶음은 이을 앞이 없어 chain 이 거짓이다" \
+  "$(printf '%s' "$O" | python3 -c "
+import json,sys; d=json.load(sys.stdin); g=d['groups'][0]
+print('OK' if g['chain'] is False and 'startFromCut' not in g else 'BAD')")" '^OK$'
+
+G=$(mkg g_break "$(SC 1 a),$(SC 2 a),$(SC 3 b false)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1)
+t "끊기로 적으면 앞 그림을 안 가져온다" \
+  "$(printf '%s' "$O" | python3 -c "
+import json,sys; d=json.load(sys.stdin); g=d['groups'][1]
+print('OK' if g['chain'] is False and 'startFromCut' not in g else 'BAD')")" '^OK$'
 
 [ "$FAIL" = 0 ] && echo "✅ plan-clips 통과" || { echo "❌ 실패"; exit 1; }
