@@ -945,7 +945,7 @@
    읽혔다. 세 줄을 세로로 훑을 때 축이 한 열에 서야 «부모 → 연구 → 그래서»가 한눈에 온다.
    🔴 순서만 바꾼다(`order`) — 마크업은 안 건드려서 읽는 순서(접근성·프롬프트 파생)는 그대로다. */
 .rcard .st .sn{order:0}
-.rcard .st .sg{order:1;flex:0 0 auto;min-width:15cqw;text-align:left;
+.rcard .st .sg{order:1;flex:0 0 auto;min-width:17.5cqw;text-align:left;
   font-size:3.1cqw;color:#6E645B;font-weight:700;white-space:nowrap}
 .rcard .st .sl{order:2}
 .rcard .st.hi .sg{color:var(--reel-accent)}
