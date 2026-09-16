@@ -2463,4 +2463,29 @@ meta["topic"] = " " + meta["title"].replace("//", " / ") + " "' 2026-09-16)" | g
 t "waive 로 빠져나갈 수 없다"       "$(cnt 'S103' "$(mk s103_wv '' 2026-09-16)"'
 meta["waive"] = {"S103": "이번 편은 실험이 아니라서 기록을 건너뛴다"}')" "^1$"
 
+# ── 🔴 약속은 편이 «실제로 주는 것»을 따라 갈린다 (2026-09-16 사용자 확정) ──────
+# 「속마음부터 할 말까지」는 마지막 연구 컷이 **따옴표로 건네는 문장**을 줄 때의 약속이다.
+# 착지가 «행동»인 편(안아파: 「손은 잡아주고, 시선을 다른 곳으로 돌려주세요」)에 그 약속을
+# 걸면 편이 주는 것보다 큰 약속이 된다. 가르는 자리는 **따옴표** 하나다.
+HAND() { python3 -c "
+import importlib.util, json, sys
+s = importlib.util.spec_from_file_location('cs', 'scripts/check-storyboard.py')
+m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print('있음' if m._has_handoff_line(json.loads(sys.argv[1])) else '없음')" "$1"; }
+
+t "따옴표로 건네는 말이 있으면 «있음»" \
+  "$(HAND '[{"n":8,"rcard":true,"vo":["\"앉아\" 대신","\"다 먹었어?\"면 돼요"]}]')" '^있음$'
+t "행동만 시키면 «없음»" \
+  "$(HAND '[{"n":9,"rcard":true,"vo":["그래서 손은 잡아주고,","시선을 다른 곳으로","돌려주세요"]}]')" '^없음$'
+t "앞 연구 컷에만 따옴표가 있으면 «없음» (마지막 컷만 본다)" \
+  "$(HAND '[{"n":8,"rcard":true,"vo":["\"5분만\" 했는데 또 오면"]},{"n":9,"rcard":true,"vo":["말에 길이가 안 붙은 거예요"]}]')" '^없음$'
+t "연구 컷이 아예 없으면 «없음»" \
+  "$(HAND '[{"n":1,"vo":["\"엄마\" 하고 불렀어"]}]')" '^없음$'
+t "갈림 시행일은 09-22 다 (그 전 편은 안 건드린다)" \
+  "$(python3 -c "
+import importlib.util
+s = importlib.util.spec_from_file_location('cs', 'scripts/check-storyboard.py')
+m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.PROMISE_BRANCH_SINCE.isoformat())")" '^2026-09-22$'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

@@ -1049,6 +1049,24 @@ FOLLOW_HISTORY = [
     (date(2026, 9, 1), "다음 편 보려면 팔로우"),
     (date(2026, 1, 1), "팔로우하고 받기"),
 ]
+# 🔴 약속이 «편이 주는 것»을 따라 갈리기 시작한 날 (2026-09-16). 그 전 편은 안 건드린다.
+PROMISE_BRANCH_SINCE = date(2026, 9, 22)
+
+
+def _has_handoff_line(cuts):
+    """마지막 연구 컷 자막에 «따옴표로 건네는 말»이 있나.
+
+    🔴 따옴표가 «건네는 말»과 «시키는 행동»을 가른다 — 부모가 오늘 저녁에 **그대로
+       입에 올릴 수 있는 문장**만 따옴표를 받는다. 「시선을 다른 곳으로 돌려주세요」는
+       할 일이지 건넬 말이 아니다.
+    """
+    _rc = [c for c in (cuts or []) if c.get("rcard") and not c.get("rpeek")]
+    if not _rc:
+        return False
+    return any(ch in "".join(str(x) for x in (_rc[-1].get("vo") or []))
+               for ch in ('"', "\u201c", "\u201d", "\u300c", "\u300d"))
+
+
 PROMISE_HISTORY = [
     # 🔴 **정기성 약속 폐기 → 정체성 선언** (2026-09-01 사용자 확정 · ADR-0161).
     #    실측 1편(조회 N · 팔로우 N · 좋아요 0.45% · 댓글 N)에서 나왔다. 사용자 진단:
@@ -4719,6 +4737,27 @@ def check(folder, lang=None):
         #    한쪽 방식으로 둘 다 재면 조용히 틀린다: 새 문구를 «포함»으로 재면 앞뒤에
         #    무엇을 붙여도 통과하고, 옛 문구를 «일치»로 재면 재고가 전부 반려된다.
         _pro = _dated(PROMISE_HISTORY, folder)
+        # ── 🔴 **약속은 편이 «실제로 주는 것»을 따라 갈린다** (2026-09-16 사용자 확정) ──
+        #    「속마음부터 할 말까지」는 마지막 연구 컷이 **따옴표로 건네는 문장**을 줄 때의
+        #    약속이다. 그게 없는 편(착지가 «행동»인 편)에 그 약속을 걸면 **편이 주는 것보다
+        #    큰 약속**이 된다 — 그게 곧 거짓말이고, 팔로우를 벌려다 신뢰를 잃는 자리다.
+        #    사용자 지시: 「연구가 없거나 대체말이 없는 경우 기존 CTA 문구로 하고,
+        #    연구도 있고 대체말도 있는 경우 바꾼 CTA 를 넣는 규칙을 심자」
+        #    🔴 판정은 **마지막 연구 컷의 자막에 따옴표가 든 줄이 있나** 하나다 — 「"앉아" 대신
+        #    "다 먹었어?"면 돼요」는 있고, 「손은 잡아주고, 시선을 다른 곳으로 돌려주세요」는 없다.
+        #    «건네는 말»과 «시키는 행동»을 기계가 가르는 자리가 따옴표다.
+        if (_episode_date(folder) or PROMISE_BRANCH_SINCE) >= PROMISE_BRANCH_SINCE:
+            _pro = (PROMISE_HISTORY[0][1] if (meta.get("research") and _has_handoff_line(cuts))
+                    else PROMISE_HISTORY[1][1])
+            if cta.get("promise", "") != _pro:
+                err.append(
+                    f"S16 promise 가 이 편이 주는 것과 안 맞는다 — 마지막 연구 컷에 "
+                    f"«따옴표로 건네는 말»이 "
+                    f"{'있으므로' if _has_handoff_line(cuts) else '없고 연구 카드도 ' + ('있으' if meta.get('research') else '없으')}"
+                    f"{'' if _has_handoff_line(cuts) else '므로'} "
+                    f"{_pro!r} 여야 한다 (2026-09-16 · 약속은 편이 실제로 주는 것을 따라 갈린다). "
+                    f"지금 값: {cta.get('promise','')!r}")
+            _pro = None          # 아래 옛 갈래를 건너뛴다
         # 🔴 **«그 편 시대의 문구»도 받는다** (2026-09-16 고침). 옛 판은 `_pro` 를 계산해
         #    놓고 **비교에 안 썼다** — 받는 값이 `PROMISE_HISTORY[0][1]` 하나뿐이었다.
         #    그동안 안 터진 이유는 «지금 값»이 곧 모든 재고가 쓰던 문구였기 때문이다.
@@ -4727,7 +4766,9 @@ def check(folder, lang=None):
         #    있었으므로, 틀린 건 문장이 아니라 비교다. 바로 아래 `follow`·`soft` 는
         #    `not in (_flw, FOLLOW_HISTORY[0][1])` 로 **옳게** 재고 있었다 — promise 만
         #    혼자 달랐다. 셋을 같은 모양으로 맞춘다.
-        if cta.get("promise", "") in (_pro, PROMISE_HISTORY[0][1]):
+        if _pro is None:
+            pass              # 위 «갈림» 갈래가 이미 판정했다
+        elif cta.get("promise", "") in (_pro, PROMISE_HISTORY[0][1]):
             pass          # 그 편 시대의 문구 · 또는 지금 값으로 갱신한 편 (ADR-0166)
         elif (_episode_date(folder) or PROMISE_EXACT_SINCE) >= PROMISE_EXACT_SINCE:
             err.append(f"S16 promise 토씨 변경 — 2026-09-01 부터 promise 는 정기성 "
