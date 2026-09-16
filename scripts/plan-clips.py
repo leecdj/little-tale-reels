@@ -60,6 +60,25 @@ _cs = _load("check-storyboard.py", "_check_storyboard")
 #    duration 1·2 거부 · 3~15 정수 · 20 거부 · 견적 1.75cr/초 선형.
 #    실청구는 견적의 0.857배다 (COST.md: duration 5 견적 8.75 → 실청구 7.5).
 CLIP_MIN, CLIP_MAX = 3, 15
+
+# 🔴 **클립은 «적게, 대신 길게»다** (2026-09-15 사용자 지시 「영상 자체를 대사별로 잘게
+#    쪼개지 말고 클립을 적게 대신 길게 해서 클립 수를 4개 초과하지 말자 · 상황에 알맞게
+#    클립을 공유하는 거야 대사끼리」).
+#    여태 계획은 **장면 컷 하나에 클립 하나**였다. 컷이 필요한 건 1.2~2.6초인데 Kling
+#    하한이 3초라 컷마다 1.5초 안팎을 버렸고(실측 5편 평균 낭비 6.3초), 무엇보다
+#    **움직임이 컷마다 끊겼다** — 같은 식탁에 앉아 있는 두 컷이 서로 다른 테이크였다.
+#    👉 이제 여러 컷이 `cuts[].clip` 에 **같은 이름**을 적어 한 클립을 나눠 쓴다.
+#    한 번 사서 컷 자리마다 잘라 쓴다 — 움직임이 컷을 넘어 이어지고 낭비가 준다.
+# 🔴 **묶음을 선언한 편만 새 길을 탄다.** 안 적은 편은 «컷 하나 = 묶음 하나»라 계획이
+#    전과 글자 그대로 같다(`groups` 키도 안 생긴다). 재고를 다시 굽게 만들지 않는다.
+MAX_CLIP_GROUPS = 4
+
+
+def clip_group(c):
+    """그 컷이 속한 클립 묶음 이름. 안 적었으면 None (= 혼자 쓴다)."""
+    g = c.get("clip")
+    g = str(g).strip() if g is not None else ""
+    return g or None
 CREDITS_PER_SEC_EST = 1.75
 CREDITS_PER_SEC_ACTUAL = 1.5
 
@@ -455,8 +474,62 @@ def build(folder, sb, predict=False):
               "kind:\"scene\" 이 있는지 확인하세요(오타·누락이면 계획이 0초로 "
               "«통과»해 버립니다)", file=sys.stderr)
         return None
+    # ── 클립 묶기 ── (2026-09-15) ─────────────────────────────────────────────
+    _order, _members = [], {}
+    _declared = False
+    for c in scene_cuts(sb):
+        gid = clip_group(c)
+        if gid:
+            _declared = True
+        gid = gid or f"c{c['n']}"
+        if gid not in _members:
+            _members[gid] = []
+            _order.append(gid)
+        _members[gid].append(c["n"])
+    groups = None
+    if _declared:
+        _by_n = {c["n"]: c for c in cuts}
+        _seq = [c["n"] for c in cuts]
+        gerr = []
+        if len(_order) > MAX_CLIP_GROUPS:
+            gerr.append(f"클립 묶음이 {len(_order)}개다 — 상한 {MAX_CLIP_GROUPS}개다 "
+                        f"(2026-09-15 지시). `cuts[].clip` 에 같은 이름을 적어 더 묶어라")
+        groups = []
+        for gid in _order:
+            ns = [n for n in _members[gid] if n in _by_n]
+            if not ns:
+                continue
+            # 🔴 한 클립을 나눠 쓰려면 **컷이 붙어 있어야** 한다 — 한 번에 찍은 테이크를
+            #    잘라 쓰는 것이라, 사이에 다른 묶음이 끼면 시간이 거꾸로 간다.
+            _pos = [_seq.index(n) for n in ns]
+            if _pos != list(range(min(_pos), min(_pos) + len(_pos))):
+                gerr.append(f"묶음 «{gid}» 의 컷 {ns} 이 떨어져 있다 — 한 클립을 나눠 쓰려면 "
+                            f"이어진 컷이어야 한다")
+            gneed = round(sum(_by_n[n]["need"] + (_by_n[n].get("clipFrom") or 0) for n in ns), 2)
+            try:
+                gdur = ladder(gneed)
+            except ValueError as e:
+                gerr.append(f"묶음 «{gid}»: {e} — 컷을 덜 묶어라")
+                continue
+            off = 0.0
+            for n in ns:
+                _cut = _by_n[n]
+                _len = round(_cut["need"] + (_cut.get("clipFrom") or 0), 2)
+                _cut["group"] = gid
+                _cut["sliceFrom"] = round(off, 2)
+                _cut["sliceDur"] = _len
+                off += _len
+            groups.append({"id": gid, "cuts": ns, "need": gneed, "dur": gdur,
+                           "estCr": round(gdur * CREDITS_PER_SEC_EST, 2),
+                           "waste": round(gdur - gneed, 2)})
+        if gerr:
+            for e in gerr:
+                print(f"   🔴 {e}", file=sys.stderr)
+            return None
+
     tot_need = round(sum(c["need"] for c in cuts), 2)
-    tot_dur = sum(c["dur"] for c in cuts)
+    # 🔴 묶었으면 **사는 것은 묶음**이다 — 컷별 dur 을 더하면 같은 클립을 여러 번 센다.
+    tot_dur = sum(g["dur"] for g in groups) if groups else sum(c["dur"] for c in cuts)
     tot_cf = sum(c.get("clipFrom") or 0 for c in cuts)   # 일부러 버리는 앞머리 — 낭비가 아니다
     # 🔴 **degraded 인 계획은 "measured" 라고 부르지 않는다** (2026-08-28 · 리뷰 F4).
     #    stderr 경고는 스크롤에 묻힌다 — 산출물(clips/.clip-plan.json) 자체에 남겨야
@@ -470,6 +543,7 @@ def build(folder, sb, predict=False):
         "clipMin": CLIP_MIN, "clipMax": CLIP_MAX, "stageMax": STAGE_MAX,
         "creditsPerSec": {"est": CREDITS_PER_SEC_EST, "actual": CREDITS_PER_SEC_ACTUAL},
         "cuts": cuts,
+        **({"groups": groups} if groups else {}),
         "totals": {
             "need": tot_need, "dur": tot_dur,
             "waste": round(tot_dur - tot_need - tot_cf, 2), "clipFrom": round(tot_cf, 2),
