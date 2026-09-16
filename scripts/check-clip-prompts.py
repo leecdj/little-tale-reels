@@ -139,8 +139,19 @@ def is_inner(cut):
     """
     return _cp().is_inner_voice(cut)
 
+# 🔴 **묶음 프롬프트에는 «말하는 구간»이 정상으로 들어 있다** (2026-09-17).
+#    K3 는 «한 컷 = 한 템플릿»이던 시절의 자다. 묶음(`cuts[].clip`)이 생기면서 한 테이크
+#    안에 속마음 컷과 대사 컷이 같이 들어가고, `clip-prompt.INNER_WINDOW` 가 입 잠금을
+#    «클립 전체»에서 «그 구간»으로 바꾼다 — 그게 옳은 동작이다(2026-09-16 신설).
+#    그런데 K3 는 머리 컷(속마음)만 보고 「말하는 입을 시킨다」로 반려한다.
+#    👉 INNER_WINDOW 의 표지(«THE ONE EXCEPTION»)가 있으면 이 자는 해당 없다.
+#    🔴 이 자리는 관문이 묶음으로 재기 시작하면서 드러났다 — 그 전엔 한 컷으로만 재서
+#    영영 안 걸렸다(각자 초록 ≠ 합집합 초록 · CLAUDE.md §11).
+K3_WINDOW_MARK = "THE ONE EXCEPTION"
+
+
 def check_inner(n, prompt, cut):
-    if not is_inner(cut) or K3_MARK in prompt:
+    if not is_inner(cut) or K3_MARK in prompt or K3_WINDOW_MARK in prompt:
         return []
     return [f"컷{n}: K3 — 속마음인데 프롬프트가 «말하는 입»을 시킨다. 자막에 따옴표도 "
             f"`voWho` 도 없으면 내레이션이다 (clip-prompt.py 의 INNER 템플릿이 걸려야 한다)"]
@@ -257,6 +268,16 @@ def check_direct(n, cut, folder, cp=None):
     return errs
 
 
+def _group_cuts_of(plan, n):
+    """이 컷이 **묶음의 머리**면 그 묶음의 컷 목록을 «공백으로 이어» 돌려준다.
+    계획이 없거나 머리가 아니면 빈 문자열 — 그러면 옛 동작과 바이트가 같다."""
+    for g in (plan or {}).get("groups") or []:
+        cs = [int(x) for x in (g.get("cuts") or [])]
+        if cs and cs[0] == n and len(cs) > 1:
+            return " ".join(str(x) for x in cs)
+    return ""
+
+
 def main():
     ap = argparse.ArgumentParser(description="클립 프롬프트 모순 관문 (크레딧 전)")
     ap.add_argument("folder")
@@ -269,6 +290,10 @@ def main():
         return 1
     d = json.load(open(sb, encoding="utf-8"))
     cp = _load("cp", "scripts/clip-prompt.py")
+    # 🔴 계획이 있으면 **묶음으로** 잰다 (위 `_group_cuts_of` 주석). 없으면 옛 동작 그대로 —
+    #    `plan-clips.py` 를 아직 안 돌린 편에서 이 관문이 죽으면 안 된다.
+    _pf = os.path.join(a.folder, "clips", ".clip-plan.json")
+    plan = json.load(open(_pf, encoding="utf-8")) if os.path.exists(_pf) else {}
 
     errs, seen = [], 0
     for c in d.get("cuts") or []:
@@ -284,8 +309,16 @@ def main():
             continue
         if p is None:
             import subprocess
+            # 🔴 **묶음의 머리 컷은 «묶음으로» 재야 한다** (2026-09-17 실측).
+            #    옛 판은 `--cut N` 만 넘겨서 **한 컷짜리 프롬프트**를 쟀다. 그런데 실제로
+            #    굽는 건 `--group-cuts` 를 넘긴 묶음 프롬프트고, 그쪽은 INNER_WINDOW 템플릿
+            #    (더 길다)과 대사 줄이 붙어 **수십 자 더 나간다.** 그래서 잘그렸네·몰라만해가
+            #    이 관문을 ✓ 로 통과하고는 `gen-clips.sh` 에서 「2512자 > 상한」으로 멈췄다 —
+            #    막는 게이트가 아니라 **헛도는 게이트**였다(CLAUDE.md §11).
+            _gc = _group_cuts_of(plan, n)
+            _args = [a.folder, "--cut", str(n)] + (["--group-cuts", _gc] if _gc else [])
             r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/clip-prompt.py"),
-                                a.folder, "--cut", str(n)], capture_output=True, text=True)
+                                *_args], capture_output=True, text=True)
             p = r.stdout
             if r.returncode != 0 or not p.strip():
                 errs.append(f"컷{n}: 프롬프트가 비었다 (clip-prompt.py rc={r.returncode}) "
