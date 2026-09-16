@@ -231,4 +231,27 @@ t "아이만 표정을 지시했으면 어른은 조각으로 잠긴다" \
 t "표정 지시가 아예 없어도 조각 판정은 그대로" \
   "$(_frag '엄마의 얼굴은 프레임 밖이다.' '{}')" "^조각$"
 
+# ── K84 정지 표지 — 목록이 좁아 헛돌던 자리 (2026-09-16 회귀) ──────────────
+# 🔴 밥먹다일어나 컷3 의 motion 이 「정지. 사람도 카메라도 움직이지 않는다.」였는데
+#    K84 가 한 줄도 안 잡았다. 그 컷은 dolly-in 이라 프롬프트 맨 뒤 노트가 앞의 카메라
+#    문장과 싸우는 채 크레딧으로 갈 뻔했다. 낱말을 넓혔으니 그 꼴들을 여기서 못박는다.
+K84W() { python3 -c "
+import importlib.util, sys
+s = importlib.util.spec_from_file_location('m', 'scripts/check-clip-prompts.py')
+m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+mo = sys.argv[1]
+hit = any(k in mo for k in m.K84_FIXED_WORDS) or bool(m.K84_FREEZE_RE.search(mo)) \
+      or any(k in mo for k in m.K84_FREEZE)
+print('잡음' if hit else '놓침')" "$1"; }
+
+t "「정지. 사람도 카메라도 움직이지 않는다.」를 잡는다" \
+  "$(K84W '정지. 사람도 카메라도 움직이지 않는다.')" '^잡음$'
+t "「카메라도 움직이지」 꼴을 잡는다" \
+  "$(K84W '밀리가 일어서고 카메라도 움직이지 않는다')" '^잡음$'
+t "옛 꼴(「화면 정지」)도 그대로 잡는다" \
+  "$(K84W '화면 정지 + 자막만 바뀐다')" '^잡음$'
+# 🔴 넓히면서 «정지»가 들어간 멀쩡한 문장까지 잡으면 안 된다 — 여는 자리만 본다
+t "문장 가운데의 «정지»는 안 잡는다 (과잉 반응 방지)" \
+  "$(K84W '밀리가 걸음을 멈췄다가 다시 걷는다. 정지선 앞이다')" '^놓침$'
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
