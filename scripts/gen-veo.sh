@@ -13,7 +13,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 KEY="${GEMINI_API_KEY:-}"
 [ -n "$KEY" ] || { echo "❌ 마케팅 GEMINI_API_KEY 없음 → $ROOT/.env (docs/USER-TASKS.md U13)"; exit 1; }
 API="https://generativelanguage.googleapis.com/v1beta"
-MODEL="veo-3.1-generate-preview"
+# 🔴 화풍 문구를 스크립트에서 걷었다 (2026-09-16). 여기 박혀 있던
+#    «Hand-drawn crayon storybook animation style» 은 2026-08-02 에 폐기된 화풍이다
+#    (그날 플랫 카툰으로, 이후 3d 로 갔다 · CLAUDE.md 변경 이력). 프롬프트가 화풍을
+#    들고 오는데 스크립트가 뒤에 옛 화풍을 덧붙이면 **클립만 화풍이 갈린다.**
+#    화풍은 `clip-prompt.py` 가 대본의 meta.cast 에서 만들어 준다 — 여기서 안 정한다.
+# 🔴 모델을 밖에서 고를 수 있게 뒀다 — fast 판이 훨씬 싸다(초당 과금).
+MODEL="${VEO_MODEL:-veo-3.1-generate-preview}"
 
 [ -f "$OUT" ] && { echo "  · $(basename "$OUT") 이미 있음(재사용)"; exit 0; }
 
@@ -22,7 +28,7 @@ python3 - "$PROMPT" <<'PY'
 import json,sys
 json.dump({
  'instances':[{
-   'prompt': sys.argv[1] + ' Hand-drawn crayon storybook animation style, soft and gentle. No text, no letters, no watermark.',
+   'prompt': sys.argv[1] + ' No text, no letters, no subtitles, no watermark anywhere in the frame.',
    'image':{'bytesBase64Encoded':open('/tmp/veo-in.b64').read().strip(),'mimeType':'image/png'}
  }],
  'parameters':{'aspectRatio':'9:16'}

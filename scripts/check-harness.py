@@ -1241,6 +1241,7 @@ def check_adr_chain(root, fails, notes):
 STANDALONE_CHECKERS = {
     "check-css.py":              "브랜드 토큰 점검용 손 도구 — 편 파이프라인에 안 걸린다 (다른 레인)",
     "check-profile.py":          "계정 간판(brand/profile.json) 전용 — 편이 아니라 프로필을 고칠 때 손으로 돌린다 (CLAUDE.md 지식 배선 표)",
+    "check-remote-ready.sh":     "«이 세션에서 어디까지 되나»를 사람이 물을 때 손으로 돌린다 — 편 게이트에 걸면 안 된다: 망·키는 편의 품질이 아니라 **환경**이고, 원격에 키가 없다고 대본 작업까지 막으면 «폰에서 대본만 고치기»가 죽는다 (docs/USER-TASKS.md 폰에서 굽기)",
 }
 
 

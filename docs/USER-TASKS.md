@@ -35,6 +35,58 @@
 | **P3** | **Higgsfield 를 원격에서 쓸 길 확인** — 맥에서 `which higgsfield` 와 `higgsfield --version` 을 알려 주세요(설치 방식이 brew 인지 npm/pip 인지). 인증은 브라우저 OAuth 1회라, 그 토큰이 어디 저장되는지(`~/.higgsfield/` 등)도 같이. 이걸 알아야 셋업 훅이 원격에 CLI 를 깔고 토큰을 환경변수로 넣는다 | Kling 클립 · 립싱크 | 5분 |
 | **P4** | **교정 책상 빌더 레포로 옮기기** — 맥에서 `cp -r ~/.claude/skills/copydesk .claude/skills/copydesk` 하고 커밋 | 게이트 ①-A 교정 책상 | 2분 |
 
+### 🔴 먼저 이걸 돌린다 — 「지금 어디까지 되나」 한 명령 (2026-09-16 신설)
+
+```bash
+./scripts/check-remote-ready.sh
+```
+
+어느 세션에서 열든 **키 7개 · 도구 3개 · 망 5곳**을 재서 막힌 구간을 이름으로 알려준다.
+전부 초록이면 「대사부터 버퍼 적재까지 이 세션에서 다 된다」가 찍힌다.
+🔴 이걸 만든 이유: 세션마다 사람이 「왜 안 되지」를 처음부터 다시 조사했고, 그 답이
+다음 세션에 하나도 안 남았다.
+
+### 📋 붙여넣기 시트 — 설정 화면에서 할 일은 이 둘뿐이다
+
+**① 환경변수 7개** (claude.ai → Code → 환경 설정 → Environment variables)
+이름은 **맥 `~/dev/little-tale-marketing/.env` 와 똑같이**, 값도 그대로:
+
+```
+GEMINI_API_KEY
+BUFFER_API_KEY
+R2_ACCOUNT_ID
+R2_ACCESS_KEY_ID
+R2_SECRET_ACCESS_KEY
+R2_BUCKET
+R2_PUBLIC_BASE
+```
+
+→ 넣으면 세션 시작 훅이 알아서 `.env` 로 옮겨 적는다(`session-start-remote.sh` ④).
+→ 🔴 **새 세션을 열어야 잡힌다** (환경변수는 컨테이너가 뜰 때 읽는다).
+
+**② 네트워크 허용 목록** (같은 화면)
+
+```
+api.higgsfield.ai
+cloud.higgsfield.ai
+api.buffer.com
+mcp.buffer.com
+www.instagram.com
+```
+
+→ R2(`<계정>.r2.cloudflarestorage.com`)와 Gemini 는 **이미 열려 있다**(2026-09-16 실측).
+
+**③ 남은 것 하나 — higgsfield 를 원격 컨테이너에 까는 길**
+맥 실측(2026-09-16): `/opt/homebrew/bin/higgsfield` · **1.1.20** · brew 설치 · `~/.higgsfield` 없음.
+brew 는 맥용이라 리눅스 컨테이너엔 그대로 못 쓴다. 설치 출처를 알면 훅에 심을 수 있다:
+
+```bash
+brew info higgsfield          # tap·출처가 나온다
+higgsfield --help | head -20  # 로그인·토큰 저장 위치 단서
+```
+
+---
+
 ### 🔴 2026-09-16 실측 — 원격 컨테이너에서 직접 재 봤다 (추측 아님)
 
 | 호스트 | 무엇 | 결과 | 뜻 |
