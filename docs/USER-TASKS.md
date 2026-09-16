@@ -31,9 +31,21 @@
 | 단계 | 할 일 | 여는 것 | 시간 |
 |---|---|---|---|
 | **P1** | **환경변수 7개 넣기** — `GEMINI_API_KEY` · `R2_ACCOUNT_ID` `R2_ACCESS_KEY_ID` `R2_SECRET_ACCESS_KEY` `R2_BUCKET` `R2_PUBLIC_BASE` · `BUFFER_API_KEY` (맥 `~/dev/little-tale-marketing/.env` 의 값 그대로 · 이름도 같다) | 음성 · 그림 · 정지판 영상 · 예약 게시 | 10분 |
-| **P2** | **네트워크 허용 목록에 넣기** — Higgsfield API 호스트(CLI 가 부르는 곳 · `higgsfield --help` 나 문서에서 확인) · `api.buffer.com` · `mcp.buffer.com` · `www.instagram.com` · `<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` | 클립 · 게시 · 벤치마크 취득 · 산출물 보관 | 10분 |
+| **P2** | **네트워크 허용 목록에 넣기** — Higgsfield API 호스트(**`api.higgsfield.ai` 로 확인됨** — 2026-09-16 실측 · 지금은 연결 자체가 안 선다) · `api.buffer.com` · `mcp.buffer.com` · `www.instagram.com` · `<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` | 클립 · 게시 · 벤치마크 취득 · 산출물 보관 | 10분 |
 | **P3** | **Higgsfield 를 원격에서 쓸 길 확인** — 맥에서 `which higgsfield` 와 `higgsfield --version` 을 알려 주세요(설치 방식이 brew 인지 npm/pip 인지). 인증은 브라우저 OAuth 1회라, 그 토큰이 어디 저장되는지(`~/.higgsfield/` 등)도 같이. 이걸 알아야 셋업 훅이 원격에 CLI 를 깔고 토큰을 환경변수로 넣는다 | Kling 클립 · 립싱크 | 5분 |
 | **P4** | **교정 책상 빌더 레포로 옮기기** — 맥에서 `cp -r ~/.claude/skills/copydesk .claude/skills/copydesk` 하고 커밋 | 게이트 ①-A 교정 책상 | 2분 |
+
+### 🔴 2026-09-16 실측 — 원격 컨테이너에서 직접 재 봤다 (추측 아님)
+
+| 호스트 | 무엇 | 결과 | 뜻 |
+|---|---|---|---|
+| `generativelanguage.googleapis.com` | 음성(TTS) · 장면 그림 | **404** (= 살아 있다 · 루트 경로라 404 일 뿐) | 🟢 **망은 이미 열려 있다.** `GEMINI_API_KEY` 하나면 그날부터 음성·그림이 원격에서 구워진다 — **P1 만으로 된다**가 실측으로 확인됐다 |
+| `www.instagram.com` | 벤치마크 취득 | 프록시 CONNECT **403** | 🔴 막혀 있다. 🔴 **`fetch-ref.sh` 는 이걸 「비공개이거나 삭제된 게시물」로 오진한다** — 게시물 문제가 아니라 망 문제다. 헷갈리지 말 것 |
+| `api.higgsfield.ai` · `higgsfield.ai` | 클립 · 립싱크 | **000** (연결 자체가 안 선다) | 🔴 막혀 있다. **키를 줘도 안 된다** — P2 없이는 클립이 원격에서 불가능하다 |
+| `npm view higgsfield` | CLI 설치 경로 | **404 Not Found** | 🔴 **npm 패키지가 아니다.** P3 의 「brew 인지 npm/pip 인지」는 npm 이 아닌 것으로 좁혀졌다 |
+
+👉 그래서 **P1 은 지금 당장 값이 있고**(음성+그림+켄번즈 영상), P2·P3 은 클립을 원격으로 가져오려면 **둘 다** 필요하다.
+👉 P3 에 필요한 건 맥에서 한 줄이다: `which higgsfield && higgsfield --version && ls ~/.higgsfield 2>/dev/null`
 
 P1 만 해도 그날부터 **음성 + 그림 + 켄번즈 정지판 영상**까지 원격에서 나온다. P2·P3 이 되면 클립·립싱크까지 맥이 필요 없다.
 🔴 P1 뒤 **새 세션**을 열어야 잡힌다(환경변수는 컨테이너가 뜰 때 읽는다). 확인은 `./scripts/check-keys.sh`.
