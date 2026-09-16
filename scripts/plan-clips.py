@@ -60,6 +60,44 @@ _cs = _load("check-storyboard.py", "_check_storyboard")
 #    duration 1·2 거부 · 3~15 정수 · 20 거부 · 견적 1.75cr/초 선형.
 #    실청구는 견적의 0.857배다 (COST.md: duration 5 견적 8.75 → 실청구 7.5).
 CLIP_MIN, CLIP_MAX = 3, 15
+
+# 🔴 **클립은 «적게, 대신 길게»다** (2026-09-15 사용자 지시 「영상 자체를 대사별로 잘게
+#    쪼개지 말고 클립을 적게 대신 길게 해서 클립 수를 4개 초과하지 말자 · 상황에 알맞게
+#    클립을 공유하는 거야 대사끼리」).
+#    여태 계획은 **장면 컷 하나에 클립 하나**였다. 컷이 필요한 건 1.2~2.6초인데 Kling
+#    하한이 3초라 컷마다 1.5초 안팎을 버렸고(실측 5편 평균 낭비 6.3초), 무엇보다
+#    **움직임이 컷마다 끊겼다** — 같은 식탁에 앉아 있는 두 컷이 서로 다른 테이크였다.
+#    👉 이제 여러 컷이 `cuts[].clip` 에 **같은 이름**을 적어 한 클립을 나눠 쓴다.
+#    한 번 사서 컷 자리마다 잘라 쓴다 — 움직임이 컷을 넘어 이어지고 낭비가 준다.
+# 🔴 **묶음을 선언한 편만 새 길을 탄다.** 안 적은 편은 «컷 하나 = 묶음 하나»라 계획이
+#    전과 글자 그대로 같다(`groups` 키도 안 생긴다). 재고를 다시 굽게 만들지 않는다.
+MAX_CLIP_GROUPS = 4
+
+
+def clip_chain(c):
+    """그 묶음이 **앞 묶음에서 이어지나**. 묶음의 «첫 컷»에 적는다. 안 적었으면 None.
+
+    🔴 왜 이 한 비트가 따로 필요한가 (2026-09-16 사용자 질문):
+       「첫 영상은 end image 만 있더라도 2·3·4번째 클립은 그전 영상의 end 이미지를
+        start 로 가져와야 이어진다. 근데 동일한 배경이 아니면 start image 가 필요 없고.
+        이걸 어떻게 구조적으로 사전에 설계해서 잡아두지」
+       묶음 «경계»가 생기는 이유가 둘이라 경계만으로는 못 가른다:
+         ⓐ **세팅이 바뀌었다** (장소·시간·시선) → 이어 붙이면 안 된다. 앞 묶음 끝 프레임을
+            start 로 주면 Kling 이 놀이터를 교실로 **녹인다** — 돈을 쓰고 못 쓰는 클립이 나온다
+         ⓑ **같은 세팅인데 길어서 쪼갰다** → 이어 붙여야 한다. 안 이으면 같은 방인데
+            컷이 튄다
+       겉이 같아서 기계가 못 가른다. 그래서 **감독이 적고, 계획이 없으면 멈춘다** —
+       크레딧을 걸기 전에 답하게 만드는 자리다.
+    """
+    v = c.get("clipChain")
+    return None if v is None else bool(v)
+
+
+def clip_group(c):
+    """그 컷이 속한 클립 묶음 이름. 안 적었으면 None (= 혼자 쓴다)."""
+    g = c.get("clip")
+    g = str(g).strip() if g is not None else ""
+    return g or None
 CREDITS_PER_SEC_EST = 1.75
 CREDITS_PER_SEC_ACTUAL = 1.5
 
@@ -455,8 +493,83 @@ def build(folder, sb, predict=False):
               "kind:\"scene\" 이 있는지 확인하세요(오타·누락이면 계획이 0초로 "
               "«통과»해 버립니다)", file=sys.stderr)
         return None
+    # ── 클립 묶기 ── (2026-09-15) ─────────────────────────────────────────────
+    _order, _members = [], {}
+    _declared = False
+    for c in scene_cuts(sb):
+        gid = clip_group(c)
+        if gid:
+            _declared = True
+        gid = gid or f"c{c['n']}"
+        if gid not in _members:
+            _members[gid] = []
+            _order.append(gid)
+        _members[gid].append(c["n"])
+    groups = None
+    if _declared:
+        _by_n = {c["n"]: c for c in cuts}
+        # 🔴 `clipChain` 은 **대본 컷**에 적혀 있다 — 위 `cuts` 는 내가 만든 «계획 항목»이라
+        #    그 칸이 없다. 여기서 갈라 읽지 않으면 `false` 가 «안 적음»으로 보여서
+        #    **끊으라고 적은 묶음이 반려**된다(첫 시험에서 그대로 잡혔다).
+        _sb_by_n = {c["n"]: c for c in scene_cuts(sb)}
+        _seq = [c["n"] for c in cuts]
+        gerr = []
+        if len(_order) > MAX_CLIP_GROUPS:
+            gerr.append(f"클립 묶음이 {len(_order)}개다 — 상한 {MAX_CLIP_GROUPS}개다 "
+                        f"(2026-09-15 지시). `cuts[].clip` 에 같은 이름을 적어 더 묶어라")
+        groups = []
+        for gid in _order:
+            ns = [n for n in _members[gid] if n in _by_n]
+            if not ns:
+                continue
+            # 🔴 한 클립을 나눠 쓰려면 **컷이 붙어 있어야** 한다 — 한 번에 찍은 테이크를
+            #    잘라 쓰는 것이라, 사이에 다른 묶음이 끼면 시간이 거꾸로 간다.
+            _pos = [_seq.index(n) for n in ns]
+            if _pos != list(range(min(_pos), min(_pos) + len(_pos))):
+                gerr.append(f"묶음 «{gid}» 의 컷 {ns} 이 떨어져 있다 — 한 클립을 나눠 쓰려면 "
+                            f"이어진 컷이어야 한다")
+            gneed = round(sum(_by_n[n]["need"] + (_by_n[n].get("clipFrom") or 0) for n in ns), 2)
+            try:
+                gdur = ladder(gneed)
+            except ValueError as e:
+                gerr.append(f"묶음 «{gid}»: {e} — 컷을 덜 묶어라")
+                continue
+            off = 0.0
+            for n in ns:
+                _cut = _by_n[n]
+                _len = round(_cut["need"] + (_cut.get("clipFrom") or 0), 2)
+                _cut["group"] = gid
+                _cut["sliceFrom"] = round(off, 2)
+                _cut["sliceDur"] = _len
+                off += _len
+            # ── 앞 묶음에서 이어지나 ── (2026-09-16)
+            _chain = clip_chain(_sb_by_n.get(ns[0]) or {})
+            if not groups:
+                # 첫 묶음은 이을 앞이 없다 — 적었어도 무시하고 False 로 둔다
+                _chain = False
+            elif _chain is None:
+                gerr.append(
+                    f"묶음 «{gid}»(컷{ns[0]})에 `clipChain` 이 없다 — 앞 묶음에서 "
+                    f"**이어지나 끊기나**를 굽기 전에 정해야 한다. "
+                    f"`true` 면 앞 묶음의 끝 그림을 이 묶음의 시작 그림으로 준다(그림값 0원). "
+                    f"`false` 면 시작 그림 없이 자기 끝 그림 하나로 굽는다. "
+                    f"🔴 «장소가 바뀐다 · 시간이 건너뛴다 · 시선이 뒤집힌다» 중 하나면 `false` 다 — "
+                    f"이어 붙이면 Kling 이 두 화면을 녹인다")
+                _chain = False
+            _g = {"id": gid, "cuts": ns, "need": gneed, "dur": gdur,
+                  "estCr": round(gdur * CREDITS_PER_SEC_EST, 2),
+                  "waste": round(gdur - gneed, 2), "chain": bool(_chain)}
+            if _chain:
+                _g["startFromCut"] = groups[-1]["cuts"][-1]
+            groups.append(_g)
+        if gerr:
+            for e in gerr:
+                print(f"   🔴 {e}", file=sys.stderr)
+            return None
+
     tot_need = round(sum(c["need"] for c in cuts), 2)
-    tot_dur = sum(c["dur"] for c in cuts)
+    # 🔴 묶었으면 **사는 것은 묶음**이다 — 컷별 dur 을 더하면 같은 클립을 여러 번 센다.
+    tot_dur = sum(g["dur"] for g in groups) if groups else sum(c["dur"] for c in cuts)
     tot_cf = sum(c.get("clipFrom") or 0 for c in cuts)   # 일부러 버리는 앞머리 — 낭비가 아니다
     # 🔴 **degraded 인 계획은 "measured" 라고 부르지 않는다** (2026-08-28 · 리뷰 F4).
     #    stderr 경고는 스크롤에 묻힌다 — 산출물(clips/.clip-plan.json) 자체에 남겨야
@@ -470,6 +583,7 @@ def build(folder, sb, predict=False):
         "clipMin": CLIP_MIN, "clipMax": CLIP_MAX, "stageMax": STAGE_MAX,
         "creditsPerSec": {"est": CREDITS_PER_SEC_EST, "actual": CREDITS_PER_SEC_ACTUAL},
         "cuts": cuts,
+        **({"groups": groups} if groups else {}),
         "totals": {
             "need": tot_need, "dur": tot_dur,
             "waste": round(tot_dur - tot_need - tot_cf, 2), "clipFrom": round(tot_cf, 2),

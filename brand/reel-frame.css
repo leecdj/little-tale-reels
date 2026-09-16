@@ -865,6 +865,26 @@
   padding:1cqw 2.4cqw;align-self:flex-start}
 .rcard .jr b{width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--reel-accent)}
 .rcard .jr span{font-family:var(--font-display);font-size:2.4cqw;letter-spacing:.12em;color:#8E837A}
+/* 🔴 연구 배지 (2026-09-16) — 「이건 동료심사 논문이다」를 화면이 스스로 말한다.
+   저널명 앞에 서고, 체크 마크가 색을 든다. 저널명은 회색으로 남겨 배지가 먼저 읽히게 한다. */
+.rcard .jr .bdg{display:inline-flex;align-items:center;gap:.9cqw;font-style:normal;
+  font-family:var(--font-display);font-size:2.4cqw;font-weight:700;letter-spacing:.02em;
+  color:var(--reel-accent);white-space:nowrap}
+.rcard .jr .bdg svg{width:2.9cqw;height:2.9cqw;flex:none;display:block}
+.rcard .jr .bdg svg circle{fill:none;stroke:var(--reel-accent);stroke-width:1.6}
+.rcard .jr .bdg svg path{fill:none;stroke:var(--reel-accent);stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+/* 🔴 타일 머리말 — 「이 숫자는 우리가 적은 게 아니라 그 논문이 본 것」 (2026-09-16).
+   🔴 클래스 이름이 `tsrc` 인 이유: `.tlab` 은 **이미 임자가 있다** — 2026-09-11 에 걷은
+   «연구 선생님» 이름표(ADR-0362)의 규칙이 `.frame.rc .tlab{position:absolute}` 로 살아 있어서,
+   그 이름을 쓰면 머리말이 절대 위치로 튀어 타일 위에 겹친다(실측으로 그렇게 났다).
+   안 쓰는 규칙이라도 이름은 점유돼 있다. */
+.rcard .tsrc{display:block;width:100%;align-self:stretch;
+  font-family:var(--font-display);font-size:2.2cqw;letter-spacing:.1em;
+/* 🔴 「이 논문이 본 것」을 강조한다 (2026-09-16 사용자 「이 논문이 본 것 강조해야 해,
+   논문이란 걸 강조하기 위해서 색을 입히고 폰트를 키우고 스페이싱 깔끔하게」). */
+  color:var(--reel-accent);font-weight:700;font-size:2.7cqw;letter-spacing:.06em;
+  margin:0 0 1.5cqw}
 /* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
 .rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
   margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
@@ -874,7 +894,10 @@
 .rcard .tile{flex:1;background:#F8F2E9;border:.22cqw solid #EFE5D8;border-radius:2.4cqw;
   padding:3.1cqw 1.2cqw;text-align:center}
 .rcard .tile b{display:block;font-family:var(--font-display);font-size:4.5cqw;color:#33291F;line-height:1.12}
-.rcard .tile i{display:block;font-style:normal;font-size:2.25cqw;line-height:1.3;color:#9A8F86;margin-top:.9cqw}
+/* 🔴 타일 라벨을 키우고 진하게 (2026-09-16 사용자 「참여 아동 이런 것도 더 잘 보이게」).
+   옛 값 2.25cqw · #9A8F86 은 1080 폭에서 24px 회색이라 폰에서 «숫자만» 읽혔다 —
+   그 숫자가 «무엇의» 숫자인지가 안 읽히면 판이 근거를 못 진다. */
+.rcard .tile i{display:block;font-style:normal;font-size:2.8cqw;line-height:1.3;color:#6E645B;margin-top:.9cqw}
 /* 🔴 min-height:0 을 넣지 마라 — fitCards 는 «내용이 상자를 넘치면» 축소한다.
    min-height:0 은 body 를 접어 겹침(위아래 스필)을 만들고 축소 신호를 끊는다 (2026-08-28 실측). */
 .rcard .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw}
@@ -884,7 +907,7 @@
 .rcard .bar .hd{display:flex;justify-content:space-between;align-items:flex-start;
   gap:2.4cqw;margin-bottom:1.6cqw}
 .rcard .bar .nm{flex:1 1 auto;min-width:0;font-size:3cqw;color:#4A423C;line-height:1.3}
-.rcard .bar .nm i{display:block;font-style:normal;color:#9A8F86;font-size:2.3cqw;margin-top:.4cqw}
+.rcard .bar .nm i{display:block;font-style:normal;color:#6E645B;font-size:2.7cqw;margin-top:.5cqw}
 .rcard .bar .vl{flex:0 0 auto;white-space:nowrap;font-family:var(--font-display);
   font-size:4.6cqw;color:#D65A34;line-height:1.05}
 .rcard .bar.mute .vl{font-size:3.2cqw;color:#A79C92}
@@ -912,7 +935,12 @@
   font-family:var(--font-display);font-size:2.6cqw;z-index:1}
 .rcard .st .sl{flex:1 1 auto;min-width:0;font-family:var(--font-display);font-size:3.95cqw;
   line-height:1.28;color:#4A423C;word-break:keep-all}
-.rcard .st .sg{flex:0 0 auto;font-size:2.5cqw;color:#9A8F86;white-space:nowrap}
+/* 🔴 사다리 꼬리표(부모 눈에는 · 연구에서는 · 그래서)를 키우고 진하게 (2026-09-16
+   사용자 「이게 더 폰트도 크고 더 잘 보여야 해, 색이 너무 흐려」).
+   이 세 낱말이 사다리의 «축»이다 — 부모의 눈과 연구의 눈을 가르는 자리인데,
+   2.5cqw 연회색이라 1080 폭에서 27px 이었고 폰에서는 사실상 안 읽혔다. */
+.rcard .st .sg{flex:0 0 auto;font-size:3.1cqw;color:#6E645B;font-weight:700;white-space:nowrap}
+.rcard .st.hi .sg{color:var(--reel-accent)}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
 .rcard .st.hi .sl{color:#D65A34}
