@@ -48,13 +48,18 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 ## 🔴 제작 스프린트 (2026-09-08 ~ 09-21 · [ADR-0348](docs/decisions/0348-production-sprint-and-the-system-diet.md))
 **새 ADR · 새 규칙 번호 · 새 직원 · 새 문서 = 0.** 편이 실제로 막힐 때만 기계를 «고친다»(신설 아님).
 목표는 **편 4** 게시 + 원장 실측 4줄. 고치고 싶은 것은 `docs/LESSONS.md` 에 적어 두고 스프린트 뒤 B 단계에서 본다.
-시스템의 «등뼈»는 하나다 — 원장 → 주제 → 구성 ⓪ → 대본 → 심판 → 승인 ①-A → 그림·클립·합성·게이트 → 승인 ② → 발행 → 원장.
+시스템의 «등뼈»는 하나다 — 원장 → 주제 → 구성 ⓪ → 대본 → 심판 → 승인 ①-A → 그림·클립·합성·게이트 → **대본 재검수(실물)** → 승인 ② → 발행 → 원장.
 등뼈 밖(카드뉴스·브리프·시트콤·영문·회사 v2 캐릭터)은 **보관**이지 시스템이 아니다. `premerge-check.sh` 가 스프린트 중 새 ADR·규칙을 ⓘ 로 알린다.
 
 ## 하네스: 마케팅 콘텐츠 제작
 **목표:** 트렌드 벤치마킹 → 오리지널 릴스 반자동 제작 (승인 게이트 필수). 🔴 카드뉴스·브리프 트랙은 **보관**이다(2026-09-07 · ADR-0348 · 중단은 ADR-0152) — `.claude/_archive/skills/{make-cardnews,cardnews-design,make-brief}`. 요청이 오면 되살릴지 먼저 묻는다.
 
 **트리거:** **릴스/영상 제작 요청 시 `make-reel`**.
+🔴 **대본 제0규칙 — 첫 줄에서 멈추고 끝까지 보게** (2026-09-16 사용자 확정 · `docs/SUBSTANCE.md` §0-A).
+「이것만 지킨다면 **현재 대본 작성 규칙을 다 약하게 해도 된다**」 — 규칙을 지키느라 첫 줄이 죽으면
+그 규칙을 버린다(절대룰만 예외). 첫 줄은 **핵심을 다 말하지 않고** 구체적인 상황·대사·의외의 행동으로 연다.
+🔴 **업무 순서는 «대본 작성 → 릴스 생성 → 대본 재검수·재작성»** 이다 — 구워진 실물(클립·그림·시각 요소)을
+보고 같은 자를 **한 번 더** 댄다(`make-reel` **Phase 6-0** · 게이트 ② 전 필수 · 재작성은 **굽지 않는 범위가 기본**).
 🔴 **릴스의 기본 축은 «속마음 번역»(F1·F3)이다** — 2026-09-06 에 하루 동안 시트콤으로 갔다가 **되돌렸다**([ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) 가 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음). 근거는 성과 원장이다 — 상위 4편이 전부 속마음 축이고, **SC 한 편은 도달 N · 팔로우 N** 이었다. 사용자 판정: 「팔로우하고 싶은 욕구가 안 생긴다. 그래서 뭐 싶어. 아무런 유용함이 없어」.
 🔴 **웃음은 팔로우 이유가 아니다** — 부모가 «내 아이를 더 잘 읽게 되는» 자리가 팔로우를 만든다.
 🔴 **가족 시트콤 「밀리는 못말려」는 보관됐다** (2026-09-07 · ADR-0348 · 실측 도달 N · 팔로우 N). 스킬·직원은 `.claude/_archive/skills/make-sitcom` · `.claude/_archive/agents/{sitcom-showrunner,sitcom-writer,gag-doctor,bible-keeper}` 에 있고, 세계관 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 는 **지우지 않는다** — 되살리는 조건은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) **D4** 다. 「릴스 만들어줘」는 `make-reel` 이다.
@@ -340,6 +345,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | 🆕 **제작국 부서 지도 · 연출 문법** (대사=입 · 속마음=얼굴로 다가감 · 회상 표지) | `docs/PRODUCTION.md` — 부서·직원·Phase 의 **유일한 지도**. 카메라 어휘는 `docs/CINEMATOGRAPHY.md`. 직원은 `cinematographer`·`script-supervisor`, 기계는 `K84`·`K85`. 결정은 [ADR-0345](docs/decisions/0345-a-directing-department-inner-voice-approaches-the-face.md) | **컷을 어떻게 찍을지 정하거나 굽기 직전** |
 | 🆕 **연구 선생님 말투** (되감기 포맷 정리 컷 · 눈높이 이식 · 실존 인물 금지) | `docs/TEACHER-VOICE.md` — 하단 흉상 카드 어투의 **유일한 권위**. 사람은 `teacher-voice` 에이전트, 기계는 `S73`(ADR-0180). 결정은 [ADR-0343](docs/decisions/0343-rewind-format-and-the-teacher-voice.md) | **선생님 줄을 쓰거나 고칠 때마다** |
 | **F3 골든 스펙** (사용자 확정 최종 형식) | `docs/F3-GOLDEN.md` — 「아이가 거짓말하는 순간 Top 3」를 해부한 것. **F3 를 쓰기 전에 먼저 읽는다** | F3 기획·대본을 시작할 때 |
+| 🔴 **대본 제0규칙** (첫 줄 정지력 · 끝까지 · 내 이야기 · 몰입) | `docs/SUBSTANCE.md` **§0-A** — 2026-09-16 사용자 확정. **다른 모든 대본 규칙보다 위**다 | **대본을 쓸 때 · 굽기 전 심판 · 구운 뒤 재검수** — 자를 세 자리에서 댄다 |
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
 | **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다 | **캡션이나 첫 댓글을 쓸 때마다** |
 | **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) | **스레드 글·사진을 만들 때마다** |
