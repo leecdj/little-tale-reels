@@ -74,6 +74,25 @@ CLIP_MIN, CLIP_MAX = 3, 15
 MAX_CLIP_GROUPS = 4
 
 
+def clip_chain(c):
+    """그 묶음이 **앞 묶음에서 이어지나**. 묶음의 «첫 컷»에 적는다. 안 적었으면 None.
+
+    🔴 왜 이 한 비트가 따로 필요한가 (2026-09-16 사용자 질문):
+       「첫 영상은 end image 만 있더라도 2·3·4번째 클립은 그전 영상의 end 이미지를
+        start 로 가져와야 이어진다. 근데 동일한 배경이 아니면 start image 가 필요 없고.
+        이걸 어떻게 구조적으로 사전에 설계해서 잡아두지」
+       묶음 «경계»가 생기는 이유가 둘이라 경계만으로는 못 가른다:
+         ⓐ **세팅이 바뀌었다** (장소·시간·시선) → 이어 붙이면 안 된다. 앞 묶음 끝 프레임을
+            start 로 주면 Kling 이 놀이터를 교실로 **녹인다** — 돈을 쓰고 못 쓰는 클립이 나온다
+         ⓑ **같은 세팅인데 길어서 쪼갰다** → 이어 붙여야 한다. 안 이으면 같은 방인데
+            컷이 튄다
+       겉이 같아서 기계가 못 가른다. 그래서 **감독이 적고, 계획이 없으면 멈춘다** —
+       크레딧을 걸기 전에 답하게 만드는 자리다.
+    """
+    v = c.get("clipChain")
+    return None if v is None else bool(v)
+
+
 def clip_group(c):
     """그 컷이 속한 클립 묶음 이름. 안 적었으면 None (= 혼자 쓴다)."""
     g = c.get("clip")
@@ -489,6 +508,10 @@ def build(folder, sb, predict=False):
     groups = None
     if _declared:
         _by_n = {c["n"]: c for c in cuts}
+        # 🔴 `clipChain` 은 **대본 컷**에 적혀 있다 — 위 `cuts` 는 내가 만든 «계획 항목»이라
+        #    그 칸이 없다. 여기서 갈라 읽지 않으면 `false` 가 «안 적음»으로 보여서
+        #    **끊으라고 적은 묶음이 반려**된다(첫 시험에서 그대로 잡혔다).
+        _sb_by_n = {c["n"]: c for c in scene_cuts(sb)}
         _seq = [c["n"] for c in cuts]
         gerr = []
         if len(_order) > MAX_CLIP_GROUPS:
@@ -519,9 +542,26 @@ def build(folder, sb, predict=False):
                 _cut["sliceFrom"] = round(off, 2)
                 _cut["sliceDur"] = _len
                 off += _len
-            groups.append({"id": gid, "cuts": ns, "need": gneed, "dur": gdur,
-                           "estCr": round(gdur * CREDITS_PER_SEC_EST, 2),
-                           "waste": round(gdur - gneed, 2)})
+            # ── 앞 묶음에서 이어지나 ── (2026-09-16)
+            _chain = clip_chain(_sb_by_n.get(ns[0]) or {})
+            if not groups:
+                # 첫 묶음은 이을 앞이 없다 — 적었어도 무시하고 False 로 둔다
+                _chain = False
+            elif _chain is None:
+                gerr.append(
+                    f"묶음 «{gid}»(컷{ns[0]})에 `clipChain` 이 없다 — 앞 묶음에서 "
+                    f"**이어지나 끊기나**를 굽기 전에 정해야 한다. "
+                    f"`true` 면 앞 묶음의 끝 그림을 이 묶음의 시작 그림으로 준다(그림값 0원). "
+                    f"`false` 면 시작 그림 없이 자기 끝 그림 하나로 굽는다. "
+                    f"🔴 «장소가 바뀐다 · 시간이 건너뛴다 · 시선이 뒤집힌다» 중 하나면 `false` 다 — "
+                    f"이어 붙이면 Kling 이 두 화면을 녹인다")
+                _chain = False
+            _g = {"id": gid, "cuts": ns, "need": gneed, "dur": gdur,
+                  "estCr": round(gdur * CREDITS_PER_SEC_EST, 2),
+                  "waste": round(gdur - gneed, 2), "chain": bool(_chain)}
+            if _chain:
+                _g["startFromCut"] = groups[-1]["cuts"][-1]
+            groups.append(_g)
         if gerr:
             for e in gerr:
                 print(f"   🔴 {e}", file=sys.stderr)

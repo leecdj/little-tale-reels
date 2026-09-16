@@ -66,11 +66,14 @@ print(' '.join(str(g['id']) for g in p['groups']) if p.get('groups')
 # 단위 u 의 (굽는 초 · 첫 컷 · 끝 컷 · 속한 컷 전부)
 unit_field() { "$PY" -c "import json,sys
 p=json.load(open(sys.argv[1])); u=sys.argv[2]; f=sys.argv[3]
+g={}
 if p.get('groups'):
     g=next(g for g in p['groups'] if str(g['id'])==u); ns=g['cuts']; dur=g['dur']
 else:
     c=next(c for c in p['cuts'] if str(c['n'])==u); ns=[c['n']]; dur=c['dur']
-print({'dur':dur,'first':ns[0],'last':ns[-1],'cuts':' '.join(map(str,ns))}[f])" "$PLANF" "$1" "$2"; }
+print({'dur':dur,'first':ns[0],'last':ns[-1],'cuts':' '.join(map(str,ns)),
+       'chain':int(bool(g.get('chain'))) if p.get('groups') else 0,
+       'startfrom':(g.get('startFromCut') if p.get('groups') else '') or ''}[f])" "$PLANF" "$1" "$2"; }
 # 🔴 **모순 관문 — 크레딧 태우기 전** (2026-09-02 신설 · ADR-0196).
 #    클립 프롬프트는 «잠금 문장 + 감독 노트» 두 층이라 서로 부정하는 조합이 나온다.
 #    그러면 Kling 이 **사유 없이** failed 를 준다 — 로그로는 원인이 안 나온다.
@@ -97,6 +100,20 @@ for u in $NS; do
   SEC=$(unit_field "$u" dur)
   # 🔴 묶음은 **첫 컷에서 시작해 끝 컷으로 간다** — 한 테이크가 그 사이를 지난다
   A="$DIR/scenes/cut$UF-a.png"; B="$DIR/scenes/cut$UL.png"
+  # 🔴 **이어지는 묶음은 앞 묶음의 «끝 그림»에서 출발한다** (2026-09-16 사용자 지적
+  #    「2·3·4번째 클립은 그전 영상의 end 이미지를 start 로 가져와야 이어진다」).
+  #    그림을 새로 안 뽑는다 — 이미 있는 그림을 다시 쓰는 것이라 **그림값이 0원**이다.
+  #    끊기는 묶음(`chain:false`)은 이 줄을 안 타고 아래 폴백으로 간다: 시작 그림 없이
+  #    자기 끝 그림 하나. 세팅이 바뀐 자리에 앞 화면을 주면 Kling 이 둘을 녹인다.
+  if [ "$GROUPED" = 1 ] && [ "$(unit_field "$u" chain)" = 1 ]; then
+    _SF=$(unit_field "$u" startfrom)
+    if [ -n "$_SF" ] && [ -f "$DIR/scenes/cut$_SF.png" ]; then
+      A="$DIR/scenes/cut$_SF.png"
+      echo "  ↪︎ $LBL 은 컷$_SF 의 끝 그림에서 이어집니다 (그림값 0원)"
+    else
+      echo "  ⚠️  $LBL 이 이어지기로 돼 있는데 컷$_SF 그림이 없습니다 — 끊어서 굽습니다" >&2
+    fi
+  fi
   [ -f "$B" ] || { echo "❌ 끝 그림 없음: $B" >&2; exit 1; }
   # 🔴 **시작 그림은 없어도 굽는다** (2026-09-02 사용자 확정).
   #    전에는 없으면 하드 실패였다. 그런데 시작 그림이 «끝과 다른 방·다른 옷»으로 나와
