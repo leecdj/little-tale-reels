@@ -881,7 +881,10 @@
    안 쓰는 규칙이라도 이름은 점유돼 있다. */
 .rcard .tsrc{display:block;width:100%;align-self:stretch;
   font-family:var(--font-display);font-size:2.2cqw;letter-spacing:.1em;
-  color:#7A6F66;margin:0 0 1.3cqw}
+/* 🔴 「이 논문이 본 것」을 강조한다 (2026-09-16 사용자 「이 논문이 본 것 강조해야 해,
+   논문이란 걸 강조하기 위해서 색을 입히고 폰트를 키우고 스페이싱 깔끔하게」). */
+  color:var(--reel-accent);font-weight:700;font-size:2.7cqw;letter-spacing:.06em;
+  margin:0 0 1.5cqw}
 /* 학술 지면 이중 괘선 — 저널 러닝헤드 아래 본문이 시작되는 그 문법 (ADR-0120) */
 .rcard .q{font-family:var(--font-display);font-size:4.9cqw;line-height:1.36;color:#26221E;
   margin-bottom:1.8cqw;padding-top:2.2cqw;border-top:.6cqw double #E6DCD0}
@@ -932,7 +935,12 @@
   font-family:var(--font-display);font-size:2.6cqw;z-index:1}
 .rcard .st .sl{flex:1 1 auto;min-width:0;font-family:var(--font-display);font-size:3.95cqw;
   line-height:1.28;color:#4A423C;word-break:keep-all}
-.rcard .st .sg{flex:0 0 auto;font-size:2.5cqw;color:#9A8F86;white-space:nowrap}
+/* 🔴 사다리 꼬리표(부모 눈에는 · 연구에서는 · 그래서)를 키우고 진하게 (2026-09-16
+   사용자 「이게 더 폰트도 크고 더 잘 보여야 해, 색이 너무 흐려」).
+   이 세 낱말이 사다리의 «축»이다 — 부모의 눈과 연구의 눈을 가르는 자리인데,
+   2.5cqw 연회색이라 1080 폭에서 27px 이었고 폰에서는 사실상 안 읽혔다. */
+.rcard .st .sg{flex:0 0 auto;font-size:3.1cqw;color:#6E645B;font-weight:700;white-space:nowrap}
+.rcard .st.hi .sg{color:var(--reel-accent)}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
 .rcard .st.hi .sl{color:#D65A34}
