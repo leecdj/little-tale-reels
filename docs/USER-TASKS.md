@@ -32,7 +32,7 @@
 |---|---|---|---|
 | **P1** | **환경변수 7개 넣기** — `GEMINI_API_KEY` · `R2_ACCOUNT_ID` `R2_ACCESS_KEY_ID` `R2_SECRET_ACCESS_KEY` `R2_BUCKET` `R2_PUBLIC_BASE` · `BUFFER_API_KEY` (맥 `~/dev/little-tale-marketing/.env` 의 값 그대로 · 이름도 같다) | 음성 · 그림 · 정지판 영상 · 예약 게시 | 10분 |
 | **P2** | **네트워크 허용 목록에 넣기** — Higgsfield API 호스트(**`api.higgsfield.ai` 로 확인됨** — 2026-09-16 실측 · 지금은 연결 자체가 안 선다) · `api.buffer.com` · `mcp.buffer.com` · `www.instagram.com` · `<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` | 클립 · 게시 · 벤치마크 취득 · 산출물 보관 | 10분 |
-| **P3** | **Higgsfield 를 원격에서 쓸 길 확인** — 맥에서 `which higgsfield` 와 `higgsfield --version` 을 알려 주세요(설치 방식이 brew 인지 npm/pip 인지). 인증은 브라우저 OAuth 1회라, 그 토큰이 어디 저장되는지(`~/.higgsfield/` 등)도 같이. 이걸 알아야 셋업 훅이 원격에 CLI 를 깔고 토큰을 환경변수로 넣는다 | Kling 클립 · 립싱크 | 5분 |
+| **P3** | ✅ **CLI 는 끝났다** (2026-09-16 · npm `@higgsfield/cli` · 훅이 자동으로 깐다). **남은 건 토큰 하나** — 맥에서 `cat ~/.higgsfield-cli/credentials.json` 한 줄, 나온 JSON 을 환경변수 `HIGGSFIELD_CREDENTIALS_JSON` 에 넣는다(아래 ③ · `auth token` 은 만료되는 access 토큰만 줘서 안 쓴다). 원격 컨테이너엔 브라우저가 없어 OAuth 로그인을 거기서 할 수 없다 | Kling 클립 · **오디오 구동 립싱크** | 3분 |
 | **P4** | **교정 책상 빌더 레포로 옮기기** — 맥에서 `cp -r ~/.claude/skills/copydesk .claude/skills/copydesk` 하고 커밋 | 게이트 ①-A 교정 책상 | 2분 |
 
 ### 🔴 먼저 이걸 돌린다 — 「지금 어디까지 되나」 한 명령 (2026-09-16 신설)
@@ -76,14 +76,33 @@ www.instagram.com
 
 → R2(`<계정>.r2.cloudflarestorage.com`)와 Gemini 는 **이미 열려 있다**(2026-09-16 실측).
 
-**③ 남은 것 하나 — higgsfield 를 원격 컨테이너에 까는 길**
-맥 실측(2026-09-16): `/opt/homebrew/bin/higgsfield` · **1.1.20** · brew 설치 · `~/.higgsfield` 없음.
-brew 는 맥용이라 리눅스 컨테이너엔 그대로 못 쓴다. 설치 출처를 알면 훅에 심을 수 있다:
+**③ 남은 것 하나 — higgsfield «로그인» 토큰**
+
+🔴 **CLI 자체는 이제 자동이다.** 2026-09-16 에 원격 컨테이너에 깔아서 돌려 봤다 —
+맥과 **같은 1.1.20** 이 뜬다. 출처는 brew 가 아니라 **npm 스코프 패키지 `@higgsfield/cli`** 였다
+(그래서 `brew info higgsfield` 도 `npm view higgsfield` 도 「없다」고 답했던 것이다 · 아래 표).
+셋업 훅 ③-b 가 없으면 깐다.
+
+막힌 건 **로그인 한 칸**이다. 이 CLI 는 브라우저 OAuth(PKCE)로만 로그인하는데
+원격 컨테이너엔 브라우저가 없다. 그래서 **맥에서 한 번 받은 토큰을 환경변수로 넘긴다.**
+
+맥에서 (터미널이 있는 자리에서) 한 줄:
 
 ```bash
-brew info higgsfield          # tap·출처가 나온다
-higgsfield --help | head -20  # 로그인·토큰 저장 위치 단서
+cat ~/.higgsfield-cli/credentials.json
 ```
+
+나온 **JSON 통째로**를 환경 설정에 새 환경변수로 넣는다:
+
+```
+HIGGSFIELD_CREDENTIALS_JSON     ← 위 JSON 전체
+HIGGSFIELD_WORKSPACE_ID         ← (선택) `higgsfield workspace list` 의 id
+```
+
+→ 넣으면 셋업 훅 ③-c 가 세션마다 그 파일을 되만든다(권한 600).
+→ 🔴 **토큰도 비밀이다** — R2·Buffer 키와 같은 자리에 같은 조심으로 다룬다.
+→ 🔴 워크스페이스를 안 넣으면 `account status` 가 「No workspace selected」로 죽는다.
+   그건 **로그인 실패가 아니다** — 헷갈리지 말 것(검사기가 한 번 이걸 로그인 성공으로 오판했다).
 
 ---
 
@@ -92,12 +111,14 @@ higgsfield --help | head -20  # 로그인·토큰 저장 위치 단서
 | 호스트 | 무엇 | 결과 | 뜻 |
 |---|---|---|---|
 | `generativelanguage.googleapis.com` | 음성(TTS) · 장면 그림 | **404** (= 살아 있다 · 루트 경로라 404 일 뿐) | 🟢 **망은 이미 열려 있다.** `GEMINI_API_KEY` 하나면 그날부터 음성·그림이 원격에서 구워진다 — **P1 만으로 된다**가 실측으로 확인됐다 |
-| `www.instagram.com` | 벤치마크 취득 | 프록시 CONNECT **403** | 🔴 막혀 있다. 🔴 **`fetch-ref.sh` 는 이걸 「비공개이거나 삭제된 게시물」로 오진한다** — 게시물 문제가 아니라 망 문제다. 헷갈리지 말 것 |
-| `api.higgsfield.ai` · `higgsfield.ai` | 클립 · 립싱크 | **000** (연결 자체가 안 선다) | 🔴 막혀 있다. **키를 줘도 안 된다** — P2 없이는 클립이 원격에서 불가능하다 |
-| `npm view higgsfield` | CLI 설치 경로 | **404 Not Found** | 🔴 **npm 패키지가 아니다.** P3 의 「brew 인지 npm/pip 인지」는 npm 이 아닌 것으로 좁혀졌다 |
+| `www.instagram.com` | 벤치마크 취득 | 처음 CONNECT **403** → 허용 목록 뒤 **200** | 🟢 **열렸다.** 🔴 막혀 있던 동안 **`fetch-ref.sh` 는 이걸 「비공개이거나 삭제된 게시물」로 오진했다** — 게시물 문제가 아니라 망 문제다. 다시 막히면 헷갈리지 말 것 |
+| `api.higgsfield.ai` | 클립 · 립싱크 | 처음 **000** → 허용 목록 뒤 **405** | 🟢 **열렸다** (405 = 서버까지 닿았다는 뜻). `cloud.higgsfield.ai` 도 **200** |
+| `higgsfield.ai` (맨 호스트) | OAuth 로그인 페이지 | **000** (거부) | 🔺 막혀 있지만 **상관없다** — 로그인은 원격에서 어차피 못 한다(브라우저가 없다). 토큰을 가져오는 길로 간다(③) |
+| `npm view higgsfield` | CLI 설치 경로 | **404 Not Found** | 🔴 **이름이 틀렸던 것이다.** 스코프 패키지 **`@higgsfield/cli`** 가 정답이고, 거기 **1.1.20** 이 있다(맥과 같은 판). `brew info higgsfield` 가 「formula 없다」던 것도 같은 이유 — 맥의 `/opt/homebrew/bin/higgsfield` 는 **brew 로 깐 node 의 전역 bin** 이었다 |
 
-👉 그래서 **P1 은 지금 당장 값이 있고**(음성+그림+켄번즈 영상), P2·P3 은 클립을 원격으로 가져오려면 **둘 다** 필요하다.
-👉 P3 에 필요한 건 맥에서 한 줄이다: `which higgsfield && higgsfield --version && ls ~/.higgsfield 2>/dev/null`
+👉 그래서 **P1·P2 는 닫혔고**, P3 도 CLI 는 닫혔다 — 남은 건 **토큰 한 개**뿐이다.
+👉 토큰이 들어오면 원격에서 **오디오 구동 립싱크**까지 된다. 그게 우리 TTS 를 입에 정확히 맞추는 **유일한** 길이다
+   (Veo 는 대사를 프롬프트에 넣어도 자기 속도로 말해서 우리 음성과 길이가 어긋난다 — 실측 1.8s vs 2.62s).
 
 P1 만 해도 그날부터 **음성 + 그림 + 켄번즈 정지판 영상**까지 원격에서 나온다. P2·P3 이 되면 클립·립싱크까지 맥이 필요 없다.
 🔴 P1 뒤 **새 세션**을 열어야 잡힌다(환경변수는 컨테이너가 뜰 때 읽는다). 확인은 `./scripts/check-keys.sh`.

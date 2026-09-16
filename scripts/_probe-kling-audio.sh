@@ -9,14 +9,14 @@
 #     이 스크립트는 ①②를 컷 하나로 잰다. ③④는 사람이 듣고 본다.
 #
 # 사용:  ./scripts/_probe-kling-audio.sh output/drafts/<슬러그> <컷번호>
-# 전제:  로컬 세션 · `.env` · higgsfield CLI. 이 컨테이너에선 안 돈다(둘 다 없다).
+# 전제:  `.env` · higgsfield CLI · Higgsfield 로그인. 원격 컨테이너에서도 돈다(2026-09-16 · npm + 토큰).
 # 산출:  <폴더>/clips/probe-audio-<컷>.mp4 · docs/superpowers/plans/_probe-kling-audio.md 에 한 줄 추가
 # 🔴 예산: 3초 컷 하나 ≈ 4.5~5.25크레딧(COST.md) — «견적»을 먼저 찍고 넘으면 멈춘다.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="${1:?폴더}"; N="${2:?컷 번호}"
-HF="${HIGGSFIELD_BIN:-/opt/homebrew/bin/higgsfield}"
-[ -x "$HF" ] || { echo "❌ higgsfield CLI 없음: $HF — 로컬 세션에서 돌리세요" >&2; exit 1; }
+HF="$("$ROOT/scripts/_resolve-higgsfield.sh" 2>/dev/null || true)"
+[ -x "$HF" ] || { echo "❌ higgsfield CLI 없음 — npm i -g @higgsfield/cli (docs/USER-TASKS.md P3)" >&2; exit 1; }
 [ -f "$ROOT/.env" ] || { echo "❌ .env 없음 — 키가 없어 굽지 못합니다" >&2; exit 1; }
 PY="${PYTHON:-python3}"
 LOG="$ROOT/docs/superpowers/plans/_probe-kling-audio.md"

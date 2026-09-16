@@ -31,9 +31,9 @@ done
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$(cd "$DIR" && pwd)"          # 🔴 절대경로 — 한글 폴더에서 상대경로는 조용히 어긋난다
 SB="$DIR/storyboard.json"
-HF="${HIGGSFIELD_BIN:-/opt/homebrew/bin/higgsfield}"
+HF="$("$ROOT/scripts/_resolve-higgsfield.sh" 2>/dev/null || true)"
 [ -f "$SB" ] || { echo "❌ storyboard.json 없음: $SB" >&2; exit 1; }
-[ -x "$HF" ] || { echo "❌ higgsfield CLI 없음: $HF" >&2; exit 1; }
+[ -x "$HF" ] || { echo "❌ higgsfield CLI 없음 — npm i -g @higgsfield/cli (docs/USER-TASKS.md P3)" >&2; exit 1; }
 mkdir -p "$DIR/clips"
 . "$ROOT/scripts/_resolve-py.sh"   # → $PY
 "$ROOT/scripts/halt.sh" check clips 2>/dev/null || exit 3

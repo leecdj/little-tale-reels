@@ -50,8 +50,26 @@ done
 command -v ffprobe >/dev/null 2>&1 && ok "ffmpeg/ffprobe" || no "ffmpeg 없음"
 [ -x "${CHROME:-}" ] || CHROME="$(./scripts/_resolve-chrome.sh 2>/dev/null || true)"
 [ -n "${CHROME:-}" ] && [ -x "$CHROME" ] && ok "Chrome (프레임 렌더)" || no "Chrome 없음"
-HF="${HIGGSFIELD_BIN:-$(command -v higgsfield 2>/dev/null || echo /opt/homebrew/bin/higgsfield)}"
-[ -x "$HF" ] && ok "higgsfield CLI ($HF)" || no "higgsfield CLI 없음 — 맥엔 brew 로 깔려 있다(/opt/homebrew/bin · 1.1.20). 원격엔 아직 없다 (P3)"
+# 🔴 CLI 와 **로그인**은 다른 칸이다 — 깔려만 있고 토큰이 없으면 `generate create` 가 굽기
+#    직전에 죽는다. 그러면 그림값까지 다 쓰고 클립에서 멈춘다(제일 비싼 자리에서).
+HF="$(./scripts/_resolve-higgsfield.sh 2>/dev/null || true)"
+if [ -n "$HF" ] && [ -x "$HF" ]; then
+  ok "higgsfield CLI ($HF)"
+  # 🔴 **인증이 필요한 진짜 호출로 본다** — `account status` 로 보면 안 된다.
+  #    그건 인증보다 워크스페이스를 **먼저** 보고 「No workspace selected」를 내서,
+  #    로그인이 아예 없는 컨테이너에서도 «아는 오류»에 안 걸리고 초록으로 샌다
+  #    (2026-09-16 실측 — 이 검사기가 한 번 그렇게 거짓 초록을 냈다).
+  #    `model list` 는 토큰이 없으면 「Not authenticated.」라고 분명히 답한다.
+  # 🔴 토큰 자체는 절대 찍지 않는다(`auth token` 을 부르지 않는다).
+  HFS="$(timeout "$TMO" "$HF" model list --video 2>&1 | head -3)"
+  case "$HFS" in
+    *[Nn]ot\ authenticated*|*auth\ login*|*[Uu]nauthor*|*401*)
+      no "higgsfield 로그인 없음 — 맥에서 받은 토큰을 환경변수 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3)" ;;
+    *) ok "higgsfield 로그인" ;;
+  esac
+else
+  no "higgsfield CLI 없음 — npm 패키지다: npm i -g @higgsfield/cli (brew formula 가 아니다 · P3)"
+fi
 
 [ "$BRIEF" = 1 ] || echo "▶ 망"
 host "음성·그림·Veo 영상" generativelanguage.googleapis.com

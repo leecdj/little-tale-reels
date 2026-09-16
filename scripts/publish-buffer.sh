@@ -424,12 +424,30 @@ fi
 #    옮길 필요가 없는 예약을 옮기려 했다. 🔴 원장이 틀리면 `next-slot.py` 도 틀린 답을 준다 —
 #    그게 이 파일이 원장을 쓰는 **유일한 이유**다.
 DUE="$(printf '%s' "$RES" | jq -r '.data.createPost.post.dueAt // empty')"
+# 🔴 **createPost 가 돌려준 dueAt 도 최종이 아니다** (2026-09-16 실측 · 위 교훈의 한 칸 뒤).
+#    위 문단은 «보낸 값이 아니라 받은 값을 적어라»까지 갔는데, 그 «받은 값»조차 임시였다:
+#    왜폰만봐 편은 createPost 가 **2026-09-18T11:00Z** 를 돌려줬고, 그로부터 **약 3분 뒤**
+#    Buffer 가 같은 게시물을 **2026-09-16T11:00Z** 로 옮겼다(post.updatedAt 이 증인이다).
+#    원장엔 09-18 이 적혔고 실제로는 **오늘 나갈 예약**이었다 — 이틀이 어긋난 채로,
+#    아무것도 실패하지 않은 채로(CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리다).
+#    👉 그래서 **한 번 더 묻는다.** 큐가 정착할 틈을 주고 게시물을 다시 읽는다.
+#    실패해도 죽지 않는다 — 예약은 이미 들어갔고 그건 못 무른다. 대신 소리내어 알린다.
+sleep 5
+CONF="$(gql 'query{post(input:{id:"'"$POST_ID"'"}){id dueAt}}' 2>/dev/null || true)"
+CDUE="$(printf '%s' "$CONF" | jq -r '.data.post.dueAt // empty' 2>/dev/null || true)"
+if [ -n "$CDUE" ] && [ "$CDUE" != "$DUE" ]; then
+  echo "   🔺 Buffer 가 적재 «뒤에» 슬롯을 옮겼습니다: $DUE → $CDUE (원장에는 확인한 값을 적습니다)"
+  DUE="$CDUE"
+elif [ -z "$CDUE" ]; then
+  echo "   🔺 예약 시각을 다시 확인하지 못했습니다 — 원장 값이 실제와 다를 수 있습니다"
+fi
 if [ -z "$DUE" ]; then
   DUE="${AT:--}"
   echo "   🔺 Buffer 가 dueAt 을 안 돌려줬습니다 — 원장에 «요청한 시각»을 적습니다(실제와 다를 수 있습니다)"
 elif [ -n "$AT" ] && [ "$DUE" != "$AT" ]; then
   echo "   🔺 Buffer 가 슬롯을 옮겼습니다: 요청 $AT → 실제 $DUE (원장에는 실제를 적습니다)"
 fi
+echo "   📅 확정 예약: $DUE  ($(TZ=Asia/Seoul date -d "$DUE" '+%F(%a) %H:%M KST' 2>/dev/null || echo "$DUE"))"
 printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "$DUE" \
   >> "$ROOT/output/queued.log"
 
