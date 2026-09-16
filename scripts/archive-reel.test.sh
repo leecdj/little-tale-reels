@@ -102,6 +102,38 @@ tn  "명시한 자리가 없을 때는 R2 로 안 샌다" \
     "$(LT_VIDEO_ARCHIVE="$TMP/없는폴더" R2_BUCKET=시험버킷 ./scripts/archive-reel.sh "$EP" 2>&1 || true)" \
     "R2 보관함"
 
+# 🔴 반대 방향 — R2 보관함을 이 기계로 «당긴다» (2026-09-16 · 사장님 요청).
+#    원격에서 구운 편은 마스터가 R2 에만 남는다. 그대로 두면 데스크탑 보관함이 비어 간다.
+#    🔴 망을 안 탄다 — `LT_R2_LIST_FILE` 로 목록을 주고 `file://` 로 받는다.
+echo "▶ --pull : R2 보관함 → 이 기계"
+PULLSRC="$TMP/r2원본"; mkdir -p "$PULLSRC"
+printf 'FAKE-A' > "$PULLSRC/a.mp4"; printf 'FAKE-B' > "$PULLSRC/b.png"
+PULLDST="$TMP/당긴보관함"; mkdir -p "$PULLDST"
+LIST="$TMP/list.tsv"
+{ printf '%s\t%s\n' "marketing영상/미워-9.0초-aaaaaaaa.mp4"        "file://$PULLSRC/a.mp4"
+  printf '%s\t%s\n' "marketing영상/미워-9.0초-bbbbbbbb.mp4"        "file://$PULLSRC/a.mp4"
+  printf '%s\t%s\n' "marketing영상/질문중심/slide-1-cccccccc.png"  "file://$PULLSRC/b.png"; } > "$LIST"
+
+RES="$(LT_VIDEO_ARCHIVE="$PULLDST" LT_R2_LIST_FILE="$LIST" ./scripts/archive-reel.sh --pull --dry-run 2>&1)"
+tf "dry-run 은 받을 것을 이름으로 말한다" "$RES" "미워-9.0초.mp4"
+tf "해시를 뗀 이름으로 말한다"            "$RES" "+ 미워-9.0초.mp4"
+tn "dry-run 은 실제로 안 받는다"          "$(ls "$PULLDST")" "미워"
+
+RES="$(LT_VIDEO_ARCHIVE="$PULLDST" LT_R2_LIST_FILE="$LIST" ./scripts/archive-reel.sh --pull 2>&1)"
+tf "받은 개수를 말한다"        "$RES" "받음 2개"
+tf "같은 편의 옛 판본은 건너뛴다" "$RES" "옛 판본 1개"
+t  "파일이 실제로 들어갔다"     "$(ls "$PULLDST")" '미워-9\.0초\.mp4'
+t  "카드뉴스는 편 폴더째 들어간다" "$(ls "$PULLDST/질문중심" 2>&1)" 'slide-1\.png'
+tn "부분 내려받기 찌꺼기가 안 남는다" "$(ls "$PULLDST")" ".part"
+
+RES="$(LT_VIDEO_ARCHIVE="$PULLDST" LT_R2_LIST_FILE="$LIST" ./scripts/archive-reel.sh --pull 2>&1)"
+tf "두 번째는 아무것도 안 받는다 (멱등)" "$RES" "받음 0개"
+tf "이미 있는 것으로 센다"               "$RES" "이미 있음 2개"
+
+RES="$(LT_VIDEO_ARCHIVE="$TMP/없는보관함" LT_R2_LIST_FILE="$LIST" ./scripts/archive-reel.sh --pull 2>&1)"; RC=$?
+teq "보관함이 없으면 종료 코드 2"  "$RC" "2"
+tf  "맥에서 돌리라고 말한다"       "$RES" "맥"
+
 echo "▶ 입력이 틀리면 — 만들지 않고 반려한다"
 RES="$(LT_VIDEO_ARCHIVE="$OUT" ./scripts/archive-reel.sh "$TMP/없는편" 2>&1)"; RC=$?
 teq "없는 폴더 → 1" "$RC" "1"

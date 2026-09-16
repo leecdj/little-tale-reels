@@ -18,6 +18,7 @@
   scripts/upload-r2.py <슬러그> <파일...>              # 업로드 → "이름<TAB>URL"
   scripts/upload-r2.py <슬러그> <파일...> --json       # {"이름": "URL"} 로 출력
   scripts/upload-r2.py <슬러그> <파일...> --dry-run    # 올리지 않고 URL 만 계산
+  scripts/upload-r2.py --list marketing영상/           # 그 접두어 아래 키를 최근 것부터 (읽기 전용)
 
 .env (사용자 준비 — `docs/AUTOMATION.md`):
   R2_ACCOUNT_ID · R2_ACCESS_KEY_ID · R2_SECRET_ACCESS_KEY · R2_BUCKET · R2_PUBLIC_BASE
@@ -218,13 +219,63 @@ def upload(env, slug, files, dry_run=False, quiet=False):
     return out
 
 
+def list_keys(env, prefix):
+    """접두어 아래 키를 **최근 것부터** 돌려준다 — [(key, url, lastmodified), ...].
+
+    왜 (2026-09-16): 보관함을 맥으로 «당기려면» R2 에 무엇이 있는지 먼저 알아야 한다.
+    같은 편의 판본이 여럿일 수 있어서(키에 내용 해시가 박히므로) **최근 것이 먼저** 나와야
+    당기는 쪽이 첫 줄만 취하면 된다.
+    """
+    boto3, Config = _need_boto3()
+    s3 = boto3.client(
+        "s3",
+        endpoint_url="https://%s.r2.cloudflarestorage.com" % env["R2_ACCOUNT_ID"],
+        aws_access_key_id=env["R2_ACCESS_KEY_ID"],
+        aws_secret_access_key=env["R2_SECRET_ACCESS_KEY"],
+        config=Config(signature_version="s3v4"), region_name="auto",
+    )
+    out = []
+    token = None
+    while True:
+        kw = {"Bucket": env["R2_BUCKET"], "Prefix": prefix}
+        if token:
+            kw["ContinuationToken"] = token
+        r = s3.list_objects_v2(**kw)
+        for o in r.get("Contents", []):
+            out.append((o["Key"], public_url(env["R2_PUBLIC_BASE"], o["Key"]), o["LastModified"]))
+        if not r.get("IsTruncated"):
+            break
+        token = r.get("NextContinuationToken")
+    out.sort(key=lambda t: t[2], reverse=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="로컬 미디어를 R2 에 올려 공개 URL 로 바꾼다")
-    ap.add_argument("slug", help="폴더 슬러그 (예: 2026-08-16-미워)")
-    ap.add_argument("files", nargs="+", help="올릴 파일들")
+    ap.add_argument("slug", nargs="?", help="폴더 슬러그 (예: 2026-08-16-미워)")
+    ap.add_argument("files", nargs="*", help="올릴 파일들")
     ap.add_argument("--json", action="store_true", help='{"이름": "URL"} 로 출력')
     ap.add_argument("--dry-run", action="store_true", help="올리지 않고 URL 만 계산")
+    ap.add_argument("--list", metavar="접두어",
+                    help="그 접두어 아래 키를 «키<TAB>URL» 로 최근 것부터 찍는다 (아무것도 안 올린다)")
     a = ap.parse_args()
+
+    # 🔴 목록 모드는 **아무것도 올리지 않는다** — 읽기 전용이다.
+    if a.list:
+        env = load_env()
+        missing = [k for k in ENV_KEYS if not env.get(k)]
+        if missing:
+            sys.exit("❌ R2 자격증명이 없습니다 (.env): %s" % ", ".join(missing))
+        rows = list_keys(env, a.list)
+        if a.json:
+            print(json.dumps([{"key": k, "url": u} for k, u, _ in rows], ensure_ascii=False, indent=2))
+        else:
+            for k, u, _ in rows:
+                print("%s\t%s" % (k, u))
+        return
+
+    if not a.slug or not a.files:
+        sys.exit("❌ 슬러그와 올릴 파일이 필요합니다 (목록만 보려면 --list <접두어>)")
 
     for f in a.files:
         if not pathlib.Path(f).is_file():
