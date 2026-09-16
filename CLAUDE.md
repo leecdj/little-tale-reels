@@ -98,7 +98,21 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 `-i <clip> -vf fps=N` 으로 순서대로 뽑는다. 2026-09-16 에 이걸로 두 번 오판했고,
 **없는 문제를 고치다 있는 연결(커버↔첫 프레임)을 깨뜨렸다.**
 
-상세는 [`docs/LESSONS.md`](docs/LESSONS.md) §2 (교훈 8건) · 설정은
+🔴 **higgsfield 는 brew 가 아니라 npm 이다 — `@higgsfield/cli`** (2026-09-16 확인).
+맥의 `/opt/homebrew/bin/higgsfield` 를 보고 brew 인 줄 알았는데 `brew info` 도 `npm view higgsfield` 도
+「없다」고 답했다 — **거기가 brew 로 깐 node 의 전역 bin** 이었고, 패키지 이름은 **스코프**였다.
+원격 컨테이너에 같은 1.1.20 이 깔린다(셋업 훅 ③-b 가 한다). **CLI 가 없다고 클립을 포기하기 전에
+패키지 이름부터 의심한다** — 「없다」는 답은 「이 이름으로는 없다」는 뜻일 수 있다.
+🔴 **깔린 것과 로그인된 것은 다른 칸이다.** 로그인은 브라우저 OAuth 뿐이라 원격에서 못 한다 —
+맥 `~/.higgsfield-cli/credentials.json` 을 환경변수 `HIGGSFIELD_CREDENTIALS_JSON` 으로 넘긴다
+(`docs/USER-TASKS.md` P3). 이게 들어오면 **오디오 구동 립싱크**가 원격에서 열린다.
+
+🔴 **Buffer 는 적재에 «성공한 뒤에» 슬롯을 옮긴다** — `createPost` 가 돌려준 `dueAt` 도 최종이 아니다.
+왜폰만봐 편은 09-18 을 받아 원장에 적었는데 **3분 뒤 Buffer 가 09-16 으로 옮겼다**. 원장이 이틀
+틀린 채로, 아무것도 실패하지 않은 채로 있었다. 이제 `publish-buffer.sh` 가 **다시 물어서** 적는다.
+**예약 시각을 말하기 전에 Buffer 에 확인한다** — 우리 로그는 증인이 아니다.
+
+상세는 [`docs/LESSONS.md`](docs/LESSONS.md) §2 (교훈 11건) · 설정은
 [`docs/USER-TASKS.md`](docs/USER-TASKS.md) 「폰에서 굽기」(붙여넣기 시트).
 
 **자동화 경계 (헷갈리지 말 것):**
