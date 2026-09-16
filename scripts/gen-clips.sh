@@ -51,9 +51,26 @@ echo "▶ 잔액: $("$HF" account status 2>&1 | tail -1)"
   echo "   억지로 통과시키지 말고 음성을 갖추세요. 순서: gen-voice-onetake.py → fit-to-voice.py → plan-clips.py → (여기)" >&2
   exit 1; }
 PLANF="$DIR/clips/.clip-plan.json"
+# 🔴 **굽는 단위는 «컷»이 아니라 «묶음»이다** (2026-09-15 사용자 지시 「클립을 적게 대신
+#    길게 … 상황에 알맞게 클립을 공유하는 거야 대사끼리」). 계획에 `groups` 가 있으면
+#    묶음 하나를 **한 번** 사서 컷 자리마다 잘라 쓴다 — 움직임이 컷을 넘어 이어진다.
+#    🔴 `groups` 가 없는 편은 아래 전부가 **옛 경로 그대로**다(단위 = 컷 하나).
+#       재고를 다시 굽게 만들지 않는다.
+GROUPED=$("$PY" -c "import json,sys
+print(1 if json.load(open(sys.argv[1])).get('groups') else 0)" "$PLANF")
 NS=$("$PY" -c "import json,sys
-print(' '.join(str(c['n']) for c in json.load(open(sys.argv[1]))['cuts']))" "$PLANF")
+p=json.load(open(sys.argv[1]))
+print(' '.join(str(g['id']) for g in p['groups']) if p.get('groups')
+      else ' '.join(str(c['n']) for c in p['cuts']))" "$PLANF")
 [ -n "$NS" ] || { echo "❌ 계획에 장면 컷이 하나도 없습니다: $PLANF" >&2; exit 1; }
+# 단위 u 의 (굽는 초 · 첫 컷 · 끝 컷 · 속한 컷 전부)
+unit_field() { "$PY" -c "import json,sys
+p=json.load(open(sys.argv[1])); u=sys.argv[2]; f=sys.argv[3]
+if p.get('groups'):
+    g=next(g for g in p['groups'] if str(g['id'])==u); ns=g['cuts']; dur=g['dur']
+else:
+    c=next(c for c in p['cuts'] if str(c['n'])==u); ns=[c['n']]; dur=c['dur']
+print({'dur':dur,'first':ns[0],'last':ns[-1],'cuts':' '.join(map(str,ns))}[f])" "$PLANF" "$1" "$2"; }
 # 🔴 **모순 관문 — 크레딧 태우기 전** (2026-09-02 신설 · ADR-0196).
 #    클립 프롬프트는 «잠금 문장 + 감독 노트» 두 층이라 서로 부정하는 조합이 나온다.
 #    그러면 Kling 이 **사유 없이** failed 를 준다 — 로그로는 원인이 안 나온다.
@@ -70,14 +87,16 @@ if [ "${LT_SKIP_CLIP_GATE:-0}" != "1" ] && [ "$COST" = 0 ]; then
   fi
 fi
 
-for n in $NS; do
-  [ -z "$ONLY" ] || [ "$ONLY" = "$n" ] || continue
-  OUT="$DIR/clips/cut$n.raw.mp4"
-  if [ -f "$OUT" ] && [ "$FORCE" = 0 ]; then echo "  ⏭  컷$n (있음)"; continue; fi
-  SEC=$("$PY" -c "import json,sys
-p=json.load(open(sys.argv[1])); n=int(sys.argv[2])
-print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
-  A="$DIR/scenes/cut$n-a.png"; B="$DIR/scenes/cut$n.png"
+for u in $NS; do
+  UCUTS=$(unit_field "$u" cuts); UF=$(unit_field "$u" first); UL=$(unit_field "$u" last)
+  if [ "$GROUPED" = 1 ]; then n="$UF"; LBL="묶음$u(컷 $UCUTS)"; OUT="$DIR/clips/g$u.raw.mp4"
+  else n="$u"; LBL="컷$u"; OUT="$DIR/clips/cut$n.raw.mp4"; fi
+  # `--cut` 으로 하나만 고를 때는 그 컷이 속한 묶음을 고른다
+  if [ -n "$ONLY" ]; then case " $UCUTS " in *" $ONLY "*) : ;; *) continue ;; esac; fi
+  if [ -f "$OUT" ] && [ "$FORCE" = 0 ]; then echo "  ⏭  $LBL (있음)"; continue; fi
+  SEC=$(unit_field "$u" dur)
+  # 🔴 묶음은 **첫 컷에서 시작해 끝 컷으로 간다** — 한 테이크가 그 사이를 지난다
+  A="$DIR/scenes/cut$UF-a.png"; B="$DIR/scenes/cut$UL.png"
   [ -f "$B" ] || { echo "❌ 끝 그림 없음: $B" >&2; exit 1; }
   # 🔴 **시작 그림은 없어도 굽는다** (2026-09-02 사용자 확정).
   #    전에는 없으면 하드 실패였다. 그런데 시작 그림이 «끝과 다른 방·다른 옷»으로 나와
@@ -95,48 +114,70 @@ print(next(c['dur'] for c in p['cuts'] if c['n'] == n))" "$PLANF" "$n")
   IMG_ARGS=(--start-image "$A" --end-image "$B")
   if [ ! -f "$A" ]; then
     IMG_ARGS=(--start-image "$B")
-    echo "  ⚠️  컷$n 시작 그림 없음 — 끝 그림 하나를 **시작 프레임**으로 굽습니다(그림값 0원)." >&2
+    echo "  ⚠️  $LBL 시작 그림 없음 — 끝 그림 하나를 **시작 프레임**으로 굽습니다(그림값 0원)." >&2
     echo "     잃는 것: 동작 «방향» 통제. 되감기·역방향이 나오면 필름스트립으로 잘라 쓰세요(0원)." >&2
   fi
   P=$("$PY" "$ROOT/scripts/clip-prompt.py" "$DIR" --cut "$n")
-  [ -n "$P" ] || { echo "❌ 컷$n 클립 프롬프트가 비었다 (clip-prompt.py — 상한 초과면 위 메시지대로 줄여라)" >&2; exit 1; }
+  [ -n "$P" ] || { echo "❌ $LBL 클립 프롬프트가 비었다 (clip-prompt.py — 상한 초과면 위 메시지대로 줄여라)" >&2; exit 1; }
   # 🔴 Kling 3.0 은 프롬프트가 2500자(코드포인트)를 넘으면 **사유 없이 failed** 를 준다
   #    (2026-09-14 실측 · 작업 8건이 2484/2517 에서 정확히 갈렸다 · clip-prompt.py 머리말).
   #    clip-prompt.py 가 스스로 줄이지만, 여기서 한 번 더 재서 크레딧을 걸기 전에 멈춘다.
   _PLEN=$(printf %s "$P" | "$PY" -c "import sys; print(len(sys.stdin.read()))")
-  [ "$_PLEN" -le 2500 ] || { echo "❌ 컷$n 클립 프롬프트 ${_PLEN}자 > 2500 — Kling 이 failed 를 준다. 굽지 않는다" >&2; exit 1; }
+  [ "$_PLEN" -le 2500 ] || { echo "❌ $LBL 클립 프롬프트 ${_PLEN}자 > 2500 — Kling 이 failed 를 준다. 굽지 않는다" >&2; exit 1; }
   if [ "$COST" = 1 ]; then
-    printf "  컷%-2s (%s초) 견적: " "$n" "$SEC"
+    printf "  %-16s (%s초) 견적: " "$LBL" "$SEC"
     "$HF" generate cost kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "${HF_SOUND:-off}" 2>&1 | tail -1
     continue
   fi
-  echo "▶ 컷$n 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
+  echo "▶ $LBL 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
   RES=$("$HF" generate create kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "${HF_SOUND:-off}" \
         --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
-    echo "❌ 컷$n 생성 실패"; echo "$RES" | tail -20; exit 1; }
+    echo "❌ $LBL 생성 실패"; echo "$RES" | tail -20; exit 1; }
   URL=$(printf %s "$RES" | "$PY" "$ROOT/scripts/_hf-result-url.py")
-  [ -n "$URL" ] || { echo "❌ 컷$n 결과 URL 을 못 찾았습니다"; echo "$RES" | tail -30; exit 1; }
-  curl -fsSL --max-time 300 -o "$OUT" "$URL" || { echo "❌ 컷$n 내려받기 실패: $URL"; exit 1; }
+  [ -n "$URL" ] || { echo "❌ $LBL 결과 URL 을 못 찾았습니다"; echo "$RES" | tail -30; exit 1; }
+  curl -fsSL --max-time 300 -o "$OUT" "$URL" || { echo "❌ $LBL 내려받기 실패: $URL"; exit 1; }
   D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT" 2>/dev/null || echo 0)
   AUD=$(ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$OUT" 2>/dev/null | head -1)
   WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$OUT" 2>/dev/null)
-  printf "  ✓ 컷%-2s %.2fs · %s · 오디오 %s\n" "$n" "$D" "$WH" "${AUD:-없음 ✓}"
+  printf "  ✓ %-16s %.2fs · %s · 오디오 %s\n" "$LBL" "$D" "$WH" "${AUD:-없음 ✓}"
   # 🔴 요청한 초와 실물이 갈리면 여기서 말한다 — 합성이 조용히 잘라 쓰는 것보다 낫다
   "$PY" -c "
 import sys
 want, got = float(sys.argv[1]), float(sys.argv[2])
 if abs(got - want) > 0.2:
     sys.exit(f'❌ 컷 길이가 계획과 다릅니다 — 요청 {want}초, 실물 {got:.2f}초')" "$SEC" "$D" || exit 1
-  awk -v d="$D" 'BEGIN{exit (d>1)?0:1}' || { echo "❌ 컷$n 이 영상이 아닙니다"; exit 1; }
+  awk -v d="$D" 'BEGIN{exit (d>1)?0:1}' || { echo "❌ $LBL 이 영상이 아닙니다"; exit 1; }
   # 🔴 소리 스위치 (2026-09-06 · ADR-0344): 기본은 off — 파이프라인이 TTS+합성 전제다.
   #    `HF_SOUND=on` 은 Kling 3.0 네이티브 오디오 «실험»용이다(_probe-kling-audio.sh 가 켠다).
   #    실험 통과 전에 본 굽기에서 켜면 fit-to-voice·S13·compose 가 클립 오디오를 모른 채 돈다.
   if [ "${HF_SOUND:-off}" = off ]; then
-    [ -z "$AUD" ] || echo "  ⚠️  컷$n 에 오디오가 있습니다 — --sound off 가 안 먹었습니다"
+    [ -z "$AUD" ] || echo "  ⚠️  $LBL 에 오디오가 있습니다 — --sound off 가 안 먹었습니다"
   else
-    [ -n "$AUD" ] || echo "  ⚠️  컷$n 에 오디오가 없습니다 — HF_SOUND=on 인데 소리가 안 왔습니다"
+    [ -n "$AUD" ] || echo "  ⚠️  $LBL 에 오디오가 없습니다 — HF_SOUND=on 인데 소리가 안 왔습니다"
+  fi
+  # 🔴 **묶음을 컷 자리로 잘라 낸다** (2026-09-15). 합성(`compose-reel-v2.sh`)은 예나
+  #    지금이나 `clips/cutN.mp4` 를 **컷마다 하나씩** 기대한다 — 그 계약을 안 건드리고
+  #    «한 번 사서 나눠 쓰기»를 넣는 길이 이것이다. 뒷단이 바뀌지 않으므로 합성·게이트·
+  #    검사기가 전부 그대로 돈다.
+  #    🔴 자르는 자리는 계획이 정한다(`sliceFrom`·`sliceDur`) — 여기서 다시 세지 않는다.
+  #    🔴 다시 인코딩한다(`-c:v libx264`). 스트림 복사는 키프레임에서만 잘려 컷 경계가
+  #    최대 1초까지 밀린다 — 자막과 어긋나는 그 사고를 만들지 않는다.
+  if [ "$GROUPED" = 1 ] && [ "$COST" = 0 ]; then
+    for m in $UCUTS; do
+      FR=$("$PY" -c "import json,sys
+p=json.load(open(sys.argv[1])); m=int(sys.argv[2])
+c=next(c for c in p['cuts'] if c['n']==m); print(c['sliceFrom'])" "$PLANF" "$m")
+      LN=$("$PY" -c "import json,sys
+p=json.load(open(sys.argv[1])); m=int(sys.argv[2])
+c=next(c for c in p['cuts'] if c['n']==m); print(c['sliceDur'])" "$PLANF" "$m")
+      ffmpeg -y -v error -ss "$FR" -i "$OUT" -t "$LN" \
+             -c:v libx264 -crf 18 -an -movflags +faststart \
+             "$DIR/clips/cut$m.mp4" </dev/null || {
+        echo "❌ $LBL → 컷$m 자르기 실패 (${FR}초부터 ${LN}초)" >&2; exit 1; }
+      printf "     ✂︎ 컷%-2s ← %s  %ss부터 %ss\n" "$m" "$(basename "$OUT")" "$FR" "$LN"
+    done
   fi
 done
 echo "✅ 완료 · 잔액: $("$HF" account status 2>&1 | tail -1)"

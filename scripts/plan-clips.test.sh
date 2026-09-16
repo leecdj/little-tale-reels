@@ -477,4 +477,45 @@ d2_write_storyboard >/dev/null
 O=$(python3 scripts/plan-clips.py "$D2" --predict 2>&1)
 t "앵커가 있는 화풍이면 조용하다" "$(echo "$O" | grep -c '화풍 정본이 없다')" '^0$'
 
+# ⑨ 클립 묶기 — «적게, 대신 길게» (2026-09-15 사용자 지시)
+mkg() {   # $1=폴더이름  $2=컷 JSON
+  local G="$TMP/$1"; mkdir -p "$G/clips"
+  printf '%s' "{ \"meta\": { \"title\": \"묶음\", \"voiced\": true, \"speaker\": \"child\" }, \"cuts\": [$2] }" > "$G/storyboard.json"
+  echo "$G"
+}
+SC() { echo "{ \"n\": $1, \"kind\": \"scene\"${2:+, \"clip\": \"$2\"}, \"sec\": 2.2, \"vo\": [\"짧은 한 줄\"] }"; }
+
+# ⓐ 안 묶은 편은 groups 키가 **안 생긴다** — 재고가 전과 글자 그대로 같아야 한다
+G=$(mkg g_none "$(SC 1),$(SC 2),$(SC 3)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1)
+t "안 묶으면 groups 키가 없다 (하위호환)" \
+  "$(printf '%s' "$O" | python3 -c "import json,sys; print('groups' in json.load(sys.stdin))")" '^False$'
+
+# ⓑ 묶으면 묶음이 나오고, 같은 묶음의 둘째 컷은 **앞 컷 뒤에서** 잘린다
+G=$(mkg g_ok "$(SC 1 a),$(SC 2 a),$(SC 3 b)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1)
+t "묶으면 groups 가 나온다" \
+  "$(printf '%s' "$O" | python3 -c "import json,sys; print(len(json.load(sys.stdin)['groups']))")" '^2$'
+t "같은 묶음의 둘째 컷은 앞 컷 뒤에서 잘린다" \
+  "$(printf '%s' "$O" | python3 -c "
+import json,sys; d=json.load(sys.stdin)
+c1,c2=[c for c in d['cuts'] if c['n'] in (1,2)]
+print('OK' if c1['sliceFrom']==0 and c2['sliceFrom']>0 and c1['group']==c2['group']=='a' else 'BAD')")" '^OK$'
+# 🔴 여기가 돈이 갈리는 자리다 — 컷별 dur 을 더하면 **같은 클립을 두 번 산다**
+t "합계는 묶음 기준이다 (컷별 dur 합이 아니다)" \
+  "$(printf '%s' "$O" | python3 -c "
+import json,sys; d=json.load(sys.stdin)
+print('OK' if d['totals']['dur']==sum(g['dur'] for g in d['groups'])
+      and d['totals']['dur']<sum(c['dur'] for c in d['cuts']) else 'BAD')")" '^OK$'
+
+# ⓒ 상한 4개
+G=$(mkg g_many "$(SC 1 a),$(SC 2 b),$(SC 3 c),$(SC 4 d),$(SC 5 e)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
+t "묶음이 5개면 반려한다 (상한 4)" "$O" '클립 묶음이 5개다'
+
+# ⓓ 떨어진 컷은 한 테이크가 못 된다
+G=$(mkg g_gap "$(SC 1 a),$(SC 2 b),$(SC 3 a)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
+t "떨어진 컷을 묶으면 반려한다" "$O" '떨어져 있다'
+
 [ "$FAIL" = 0 ] && echo "✅ plan-clips 통과" || { echo "❌ 실패"; exit 1; }
