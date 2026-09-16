@@ -460,10 +460,14 @@ printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F)" "$SLUG" "$KIND" "$POST_ID" "$DUE" \
 #    그래서 실패해도 여기서 죽지 않고 **소리내어 알리기만** 한다(조용히 넘어가면
 #    사람이 보관된 줄 안다 — CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리다).
 # 규칙·이름은 `scripts/archive-reel.sh` 한 곳에 있다(짝 시험이 거기 걸린다).
+# 🔴 실패를 **stdout** 으로 말한다 (2026-09-16 · 사장님 지적).
+#    옛 판은 `>&2` 였고, 원격에서 데스크탑 보관함이 없어 건너뛴 그 경고를 **아무도 못 봤다.**
+#    「소리내어 알린다」는 뜻은 사람이 보는 자리에 찍는다는 뜻이다.
+# 🔴 아래 주석을 `if` 안으로 들이지 마라 — 짝 시험이 `grep -A1` 로 호출을 잡는다.
 if [ "$KIND" = "reel" ]; then
   "$ROOT/scripts/archive-reel.sh" "$DIR" || {
-    echo "⚠️  보관함 복사가 안 됐습니다 — 예약은 됐습니다. 손으로 돌리세요:" >&2
-    echo "    ./scripts/archive-reel.sh \"$DIR\"" >&2
+    echo "⚠️  보관함 복사가 안 됐습니다 — 예약은 됐습니다. 손으로 돌리세요:"
+    echo "    ./scripts/archive-reel.sh \"$DIR\""
   }
 fi
 

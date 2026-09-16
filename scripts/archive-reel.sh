@@ -33,9 +33,32 @@ elif ls "$DIR"/slide-*.png >/dev/null 2>&1; then KIND="cardnews"
 else echo "❌ 올린 미디어가 없습니다 (reel.mp4 도 slide-*.png 도 없음): $DIR" >&2; exit 1; fi
 
 ARCHIVE_DIR="${LT_VIDEO_ARCHIVE:-$HOME/Desktop/little tale/marketing영상}"
+# 🔴 **원격(폰·웹)에는 그 데스크탑 폴더가 아예 없다** (2026-09-16 실측 · 사장님 지적).
+#    왜폰만봐 편을 원격에서 구워 Buffer 에 올렸는데 이 스크립트가 `exit 2` 로 건너뛰었고,
+#    그 경고는 **stderr 로만** 갔다 — 즉 보관함에 안 들어간 채 아무도 몰랐다.
+#    (2026-09-08 의 「경고를 stderr 로만 뱉었고 읽는 사람이 없었다」가 새 경로로 재발했다.)
+#    🔴 원격에서 맥 데스크탑에 쓸 방법은 없다. 그런데 **마스터는 이미 R2 에 있다** —
+#    Buffer 가 발행 때 가지러 오는 그 파일이다. 그러니 보관함을 «없음»으로 두지 말고
+#    R2 의 `marketing영상/` 칸에 같은 이름으로 한 벌 두고, 주소를 소리내어 말한다.
+#    보관의 뜻은 «데스크탑»이 아니라 «버퍼에 올린 것을 손 닿는 곳에 둔다»이므로
+#    폰에서 눌러 받을 수 있으면 그 뜻은 지켜진다.
+# 🔴 되돌림은 **기본 경로일 때만**이다 — `LT_VIDEO_ARCHIVE` 로 자리를 «명시»했는데 없으면
+#    그건 오류지 원격이 아니다(시험도 그 길로 이 스크립트의 건너뜀을 잰다).
+REMOTE_ARCHIVE=0
 if [ ! -d "$ARCHIVE_DIR" ]; then
-  echo "⚠️  보관 폴더가 없습니다 — 건너뜁니다: $ARCHIVE_DIR" >&2
-  exit 2
+  # `LT_IGNORE_ENV_FILE` 는 `publish-buffer.sh` 와 같은 뜻이다 — 시험이 실 `.env` 를 안 타게 한다.
+  # 🔴 이게 없으면 짝 시험이 **진짜로 R2 에 올린다.** 시험은 망을 건드리면 안 된다.
+  _r2=0; [ -n "${R2_BUCKET:-}" ] && _r2=1
+  [ -z "${LT_IGNORE_ENV_FILE:-}" ] && grep -qs '^R2_BUCKET=' "$(dirname "$0")/../.env" && _r2=1
+  if [ -z "${LT_VIDEO_ARCHIVE:-}" ] && [ "$_r2" = 1 ]; then
+    REMOTE_ARCHIVE=1
+    echo "ⓘ 데스크탑 보관함이 이 기계엔 없습니다 — R2 보관함(marketing영상/)으로 갑니다"
+  else
+    # 🔴 문구의 「보관 폴더가 없습니다」는 짝 시험이 잡는 자리다 — 이유를 덧붙이되 이 말은 남긴다.
+    echo "⚠️  보관 폴더가 없습니다 — 건너뜁니다: $ARCHIVE_DIR"
+    [ -n "${LT_VIDEO_ARCHIVE:-}" ] || echo "    (R2 설정도 없어 원격 보관함으로도 못 갑니다)"
+    exit 2
+  fi
 fi
 
 SLUG="$(basename "$DIR")"
@@ -59,12 +82,35 @@ if [ "$KIND" = "reel" ]; then
     echo "⚠️  길이를 못 쟀습니다 — 이름에 길이를 안 넣습니다" >&2
     NAME="$EP_NAME.mp4"
   fi
-  cp "$DIR/reel.mp4" "$ARCHIVE_DIR/$NAME"
-  echo "✅ 보관함에 복사 · $NAME"
+  if [ "$REMOTE_ARCHIVE" = 1 ]; then
+    # 이름을 보관함 관례대로 붙여서 올린다 — 키는 `marketing영상/<이름>-<해시>.mp4` 가 된다.
+    TMPD="$(mktemp -d)"; trap 'rm -rf "$TMPD"' EXIT
+    cp "$DIR/reel.mp4" "$TMPD/$NAME"
+    # 🔴 `python3` 그대로 쓴다 — `upload-r2.py` 가 자기 안에서 boto3 있는 인터프리터를 찾는다
+    #    (`publish-buffer.sh` 도 같은 길이다). `_resolve-py.sh` 는 PIL·numpy 용이라 여기선 틀린 자다.
+    URL="$(python3 "$(dirname "$0")/upload-r2.py" marketing영상 "$TMPD/$NAME" 2>/dev/null | awk -F'\t' 'NF>1{print $2}' | tail -1)"
+    [ -n "$URL" ] || { echo "❌ R2 보관함 업로드 실패 — 마스터는 아직 이 컨테이너에만 있습니다"; exit 2; }
+    echo "✅ R2 보관함에 복사 · $NAME"
+    echo "   $URL"
+  else
+    cp "$DIR/reel.mp4" "$ARCHIVE_DIR/$NAME"
+    echo "✅ 보관함에 복사 · $NAME"
+  fi
 else
   # 카드뉴스는 파일이 여럿이라 **편 폴더**로 넣는다. 캐러셀 순서가 곧 파일 이름이라
   # 이름을 안 바꾼다 — 손으로 다시 올릴 때 그 순서가 그대로 필요하다.
   # 🔴 갈아끼운 편은 옛 판이 남으면 안 된다 — 먼저 비우고 넣는다.
+  # 🔴 원격엔 데스크탑이 없다 — 릴스와 같은 칸(R2 `marketing영상/<편이름>/`)으로 보낸다.
+  #    안 그러면 여기서 «없는 폴더에 쓰기»로 죽는다(위에서 exit 2 를 안 했으므로).
+  if [ "$REMOTE_ARCHIVE" = 1 ]; then
+    FILES=("$DIR"/slide-*.png)
+    ls "$DIR"/motion/slide-*.mp4 >/dev/null 2>&1 && FILES+=("$DIR"/motion/slide-*.mp4)
+    [ -f "$DIR/caption.txt" ] && FILES+=("$DIR/caption.txt")
+    python3 "$(dirname "$0")/upload-r2.py" "marketing영상/$EP_NAME" "${FILES[@]}" >/dev/null 2>&1 \
+      || { echo "❌ R2 보관함 업로드 실패 — 마스터는 아직 이 컨테이너에만 있습니다"; exit 2; }
+    echo "✅ R2 보관함에 복사 · marketing영상/$EP_NAME/ (${#FILES[@]}개)"
+    exit 0
+  fi
   OUT="$ARCHIVE_DIR/$EP_NAME"
   rm -rf "$OUT"; mkdir -p "$OUT"
   N=0
