@@ -151,7 +151,16 @@ print('1' if c.get('startImg') else '0')" "$DIR" "$UF" 2>/dev/null || echo 0)
   if [ ! -f "$A" ] && [ "$UF" != "$UL" ] && [ -f "$DIR/scenes/cut$UF.png" ]; then
     A="$DIR/scenes/cut$UF.png"
   fi
-  IMG_ARGS=(--start-image "$A" --end-image "$B")
+  # 🔴 **끝 그림(`--end-image`)을 안 보낸다** (2026-09-17 사용자 확정 「start frame
+  #    end frame 때문에 다 이상하네 … 이런 거 없이 기존에 원래 클립 생성했던 파이프라인으로
+  #    쓸까」 → 실물 비교 뒤 「좋다 앞으로 이렇게 굽자 … start end 이런 거 없애자」).
+  #    두 장을 주면 Kling 이 A 에서 B 로 **억지로 끌고 가느라** 동작이 어색해진다 —
+  #    사람이 걸어가다 미끄러지듯 이동하고, 카메라가 목적지를 향해 끌린다.
+  #    한 장만 주면 그 프레임에서 **자연스럽게 이어서** 움직인다. 실측: 오분만 여섯 컷을
+  #    한 장씩으로 다시 구워 나란히 보고 사용자가 확정했다.
+  #    🔴 잃는 것: «도착 프레임 통제». 묶음이 여러 컷을 한 테이크로 지날 때 끝 자세를
+  #    못 박는다 — 그래서 묶음도 같이 기본에서 내렸다(docs/PRODUCTION.md §2-b).
+  IMG_ARGS=(--start-image "$A")
   if [ ! -f "$A" ]; then
     IMG_ARGS=(--start-image "$B")
     echo "  ⚠️  $LBL 시작 그림 없음 — 끝 그림 하나를 **시작 프레임**으로 굽습니다(그림값 0원)." >&2
