@@ -508,10 +508,13 @@ import json,sys; d=json.load(sys.stdin)
 print('OK' if d['totals']['dur']==sum(g['dur'] for g in d['groups'])
       and d['totals']['dur']<sum(c['dur'] for c in d['cuts']) else 'BAD')")" '^OK$'
 
-# ⓒ 상한 4개
-G=$(mkg g_many "$(SC 1 a),$(SC 2 b true),$(SC 3 c true),$(SC 4 d true),$(SC 5 e true)")
+# ⓒ 상한 5개 (2026-09-17 · 4 → 5. 상황이 갈리면 테이크도 갈린다 — plan-clips 머리말)
+G=$(mkg g_five "$(SC 1 a),$(SC 2 b true),$(SC 3 c true),$(SC 4 d true),$(SC 5 e true)")
 O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
-t "묶음이 5개면 반려한다 (상한 4)" "$O" '클립 묶음이 5개다'
+t "묶음이 5개면 통과한다 (상한 5)" "$O" '"groups"'
+G=$(mkg g_many "$(SC 1 a),$(SC 2 b true),$(SC 3 c true),$(SC 4 d true),$(SC 5 e true),$(SC 6 f true)")
+O=$(python3 scripts/plan-clips.py "$G" --predict --json 2>&1 || true)
+t "묶음이 6개면 반려한다 (상한 5)" "$O" '클립 묶음이 6개다'
 
 # ⓓ 떨어진 컷은 한 테이크가 못 된다
 G=$(mkg g_gap "$(SC 1 a),$(SC 2 b true),$(SC 3 a)")
