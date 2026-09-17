@@ -106,6 +106,15 @@ for c in sb["cuts"]:
     lines = c.get("vo") or []
     clip = d_ / "clips" / f"cut{n}.mp4"
     _bust = bool(_bust_ep and c.get("rcard"))
+    # 🔴 **판편의 연구 컷도 뒤에 그림을 깐다** (2026-09-17 · K97 이 잡았다).
+    #    판편(`meta.research` 있음)은 「카드가 화면을 채우니 프레임만 세우면 된다」였는데
+    #    실측하니 카드 **둘레가 알파 78(≈30%)**이라 뒤가 비친다 — 아무것도 안 깔면
+    #    그 자리가 **납작한 회색**이 되고, 연구 컷 셋이 자막만 다른 **같은 화면**이 된다
+    #    (밥먹다일어나 실측 유사도 0.987 · K97 반려). 행 점등은 2026-08-25 에 사용자가
+    #    철회했으므로 판 자체는 안 바뀐다 — 바뀔 수 있는 건 **뒤**뿐이다.
+    #    👉 흉상편이 이미 쓰는 `cuts[].bustBg` 를 판편에도 그대로 쓴다. 그림 생성 0장.
+    if not _bust and c.get("rcard") and str(c.get("bustBg") or "").strip():
+        _bust = True
     _bg = ""
     if _bust:
         if not _prev_img:
@@ -118,8 +127,13 @@ for c in sb["cuts"]:
         #    👉 `cuts[].bustBg` 로 컷마다 깔 그림을 고른다. 선생님 줄이 가리키는 **그 순간**을
         #    깔면 화면이 2초마다 바뀌고 말과 그림이 같은 것을 말한다. 그림 생성 0장 · 0크레딧.
         #    안 적으면 옛 동작(직전 장면 그림) 그대로다.
+        # 🔴 **배경은 그림일 수도, 이미 산 클립일 수도 있다** (2026-09-17).
+        #    판편의 연구 컷은 판이 2~3초 정지라 정지 그림을 깔아도 **화면이 안 움직인다** —
+        #    K97 이 「같은 화면이 되풀이된다」로 잡았다(LINE 0.99 · CUT 0.97). 행 점등은
+        #    사용자가 철회했으니 판은 안 바뀐다. 움직일 수 있는 건 뒤뿐이고, **그 움직임은
+        #    이미 샀다** — 앞 장면 컷의 클립을 그대로 돌려 쓴다(생성 0장 · 0크레딧).
         _bb = str(c.get("bustBg") or "").strip()
-        _bg = str(d_ / "scenes" / (_bb or _prev_img))
+        _bg = str((d_ / _bb) if _bb.startswith("clips/") else (d_ / "scenes" / (_bb or _prev_img)))
         if not pathlib.Path(_bg).exists():
             sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}"
                      + (" (cuts[].bustBg 가 가리키는 파일)" if _bb else ""))
@@ -588,7 +602,13 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
     BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x14161B,setsar=1[b];"
     if [ -n "$BG" ]; then
       [ -f "$BG" ] || { echo "❌ 조각 $i: 흉상 컷의 배경 그림이 없다: $BG" >&2; exit 1; }
-      BGIN=(-loop 1 -t "$SEC" -i "$BG"); O=1
+      # 🔴 배경이 **클립**이면 `-loop 1`(정지 그림용)이 아니라 `-stream_loop` 다.
+      #    `-loop 1` 을 mp4 에 주면 ffmpeg 이 첫 프레임만 되풀이해 정지 화면이 된다.
+      case "$BG" in
+        *.mp4) BGIN=(-stream_loop -1 -t "$SEC" -i "$BG") ;;
+        *)     BGIN=(-loop 1 -t "$SEC" -i "$BG") ;;
+      esac
+      O=1
       # 극장 필터는 **그림 층**에만 — 흉상·자막(프레임)은 그 뒤에 얹히므로 안 먹는다
       BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${THEATERFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
     fi
