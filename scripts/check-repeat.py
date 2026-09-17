@@ -90,6 +90,25 @@ def cos(x, y):
     return float(x @ y / (nx * ny))
 
 
+# 🔴 **판편의 연구 구간은 이 자가 안 맞는다** (2026-09-18 사용자 확정 · 갈래 A).
+#
+#    이 검사는 2026-09-08 에 **흉상편**에서 생겼다 — 판 없이 선생님만 서고 뒤는 장면
+#    그림이라, 그림이 안 바뀌면 「끝 6.5초가 한 장짜리 정지 화면」이 된다. 그게 사고였다.
+#
+#    **판편**(`meta.research` 있음)은 다르다. 화면의 65%를 연구 카드가 채우고, 그 카드는
+#    2~3초 서 있는 것이 **설계다** — 부모가 숫자와 사다리를 읽는 시간이다. 행 점등
+#    (컷마다 한 행씩 켜기)은 2026-08-25 에 사용자가 직접 철회했다(「실제로 말하는
+#    보드에서는…」). 그래서 판은 안 바뀌고, 바뀌는 것은 자막과 뒤에 깐 클립뿐이다.
+#    실측(밥먹다일어나): 뒤에 클립을 깔아 0.987 → 0.971 까지 내렸지만 문턱 0.9 는
+#    카드가 화면을 채우는 한 못 넘는다. **포맷의 성질이지 사고가 아니다.**
+#
+#    👉 `rcard` 컷은 이 검사에서 뺀다. 장면 컷에는 그대로 건다 — 원래 잡으려던 사고
+#       (같은 장면 클립이 되풀이되는 것)는 장면 컷에서 나고, 거기선 자가 유효하다.
+#    🔴 판편이 아니면(= 흉상편) 옛 동작 그대로다. 한 글자도 안 바뀐다.
+def _board_episode(sb):
+    return bool((sb.get("meta") or {}).get("research"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -132,6 +151,10 @@ def main():
 
     t = t0
     prev_mid, prev_n = None, None
+    _prev_rc = False
+    _board = _board_episode(sb)
+    if _board:
+        print("   ⏭ 판편 — 연구 카드 구간은 이 자에서 뺀다 (카드가 화면을 채우는 것이 설계다)")
     for c in sb.get("cuts", []):
         n = c.get("n")
         sec = float(c.get("sec") or 0)
@@ -145,7 +168,8 @@ def main():
 
         mid = grab(mp4, t + span / 2)
         # ① 컷 경계 — 정지 컷도 «앞 컷과 같은가»는 유효한 질문이다(그림이 달라야 한다)
-        if prev_mid is not None:
+        _skip_rc = _board and (bool(c.get("rcard")) or bool(_prev_rc))
+        if prev_mid is not None and not _skip_rc:
             v = cos(mid, prev_mid)
             if v is None:
                 skipped.append(f"컷{prev_n}→컷{n}")
@@ -156,8 +180,9 @@ def main():
                                  f"흉상 컷이면 `cuts[].bustBg` 로 컷마다 다른 그림을 깔고, "
                                  f"장면 컷이면 구도를 갈라라")
         prev_mid, prev_n = mid, n
+        _prev_rc = bool(c.get("rcard"))
 
-        if not still:
+        if not still and not (_board and c.get("rcard")):
             # ② 줄 경계 — 한 컷 안에서 줄이 바뀔 때 영상이 되감기나
             if len(lines) >= 2 and vos:
                 acc = 0.0

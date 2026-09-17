@@ -67,9 +67,37 @@ _gaps = _ftv.gaps_of(str(d_))          # 컷 루프 밖에서 한 번만 읽는�
 #    하나다(템플릿 `BUST = !R` · check-render `bust_frames` 와 같다). 각자 세면 또 갈린다.
 _rc = _load("_reel_cuts.py", "_reel_cuts")
 _bust_ep = _rc.is_bust_episode(sb)
+# 🔴 **배경 줄** — 장면 클립을 순서대로 이어 붙인 한 줄 (2026-09-18 · 「쭉 이어서」).
+#    연구 컷이 이걸 이어 보므로 판 뒤에서 본편이 처음부터 흘러간다. 새로 굽는 것 0장.
+#    🔴 클립 규격이 편마다 조금씩 달라서(1076x1924 · 1080x1920) concat demuxer 로는 못 붙인다
+#    — 먼저 1080x1920 으로 맞춰 다시 인코딩한 뒤 붙인다. 한 번만 하고 재사용한다.
+def _build_strip(d_, sb):
+    import subprocess, pathlib
+    outp = d_ / "clips" / "_bgstrip.mp4"
+    srcs = [d_ / "clips" / f"cut{c['n']}.mp4" for c in sb["cuts"]
+            if not c.get("rcard") and (d_ / "clips" / f"cut{c['n']}.mp4").exists()]
+    if not srcs:
+        return None
+    newest = max(p.stat().st_mtime for p in srcs)
+    if outp.exists() and outp.stat().st_mtime >= newest:
+        return str(outp)                       # 이미 최신이면 다시 안 만든다
+    ins, fc = [], ""
+    for i, p in enumerate(srcs):
+        ins += ["-i", str(p)]
+        fc += (f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+               f"crop=1080:1920,setsar=1,fps=30[s{i}];")
+    fc += "".join(f"[s{i}]" for i in range(len(srcs))) + f"concat=n={len(srcs)}:v=1:a=0[o]"
+    subprocess.run(["ffmpeg","-y","-v","error",*ins,"-filter_complex",fc,"-map","[o]",
+                    "-c:v","libx264","-crf","20","-an","-movflags","+faststart",str(outp)],
+                   check=True)
+    return str(outp)
+
+
 _prev_img = None                        # 직전 장면 컷의 그림 — 흉상 컷이 이걸 깐다
+_strip_at = 0.0                         # 연구 배경이 «본편 줄»의 어디까지 왔나 (2026-09-18)
 
 FPS = 30
+_strip = _build_strip(d_, sb) if any(str(c.get("bustBg") or "") == "strip" for c in sb["cuts"]) else None
 
 def dur(p):
     o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -115,7 +143,7 @@ for c in sb["cuts"]:
     #    👉 흉상편이 이미 쓰는 `cuts[].bustBg` 를 판편에도 그대로 쓴다. 그림 생성 0장.
     if not _bust and c.get("rcard") and str(c.get("bustBg") or "").strip():
         _bust = True
-    _bg = ""
+    _bg = ""; _bgss = 0.0
     if _bust:
         if not _prev_img:
             sys.exit(f"❌ 컷{n} 은 판 없는 흉상 컷인데 앞에 그림이 있는 장면 컷이 없다 — "
@@ -127,13 +155,26 @@ for c in sb["cuts"]:
         #    👉 `cuts[].bustBg` 로 컷마다 깔 그림을 고른다. 선생님 줄이 가리키는 **그 순간**을
         #    깔면 화면이 2초마다 바뀌고 말과 그림이 같은 것을 말한다. 그림 생성 0장 · 0크레딧.
         #    안 적으면 옛 동작(직전 장면 그림) 그대로다.
+        # 🔴 **판편의 연구 배경은 «본편을 처음부터 쭉»이다** (2026-09-18 사장님 지시
+        #    「연구 선생 보드에서 뒤에 배경이 **반복 재생**되는 배경인데, 그냥 실제 영상
+        #    **처음부터 나오도록** 하면 돼 — **쭉 이어서**」).
+        #    옛 동작: 연구 컷마다 클립 하나를 `-stream_loop` 로 되풀이 → 2~3초짜리 같은
+        #    장면이 계속 되감긴다. 사장님이 완성본에서 그걸 잡았다.
+        #    👉 장면 클립을 **순서대로 이어 붙인 한 줄**(`clips/_bgstrip.mp4`)을 만들고,
+        #       연구 컷은 그 줄을 **이어서** 본다(첫 연구 컷 0초부터, 다음은 그 뒤부터).
+        #       새로 굽는 것은 없다 — 이미 산 클립을 붙이기만 한다(0원).
         # 🔴 **배경은 그림일 수도, 이미 산 클립일 수도 있다** (2026-09-17).
         #    판편의 연구 컷은 판이 2~3초 정지라 정지 그림을 깔아도 **화면이 안 움직인다** —
         #    K97 이 「같은 화면이 되풀이된다」로 잡았다(LINE 0.99 · CUT 0.97). 행 점등은
         #    사용자가 철회했으니 판은 안 바뀐다. 움직일 수 있는 건 뒤뿐이고, **그 움직임은
         #    이미 샀다** — 앞 장면 컷의 클립을 그대로 돌려 쓴다(생성 0장 · 0크레딧).
         _bb = str(c.get("bustBg") or "").strip()
-        _bg = str((d_ / _bb) if _bb.startswith("clips/") else (d_ / "scenes" / (_bb or _prev_img)))
+        if _bb == "strip":
+            _bg = str(d_ / "clips" / "_bgstrip.mp4")
+            _bgss = _strip_at            # 이 컷이 줄의 어디서부터 보나
+            _strip_at += grid(sum(c.get("voSec") or []) or float(c.get("sec") or 0))
+        else:
+            _bg = str((d_ / _bb) if _bb.startswith("clips/") else (d_ / "scenes" / (_bb or _prev_img)))
         if not pathlib.Path(_bg).exists():
             sys.exit(f"❌ 컷{n} 흉상 컷의 배경 그림이 없다: {_bg}"
                      + (" (cuts[].bustBg 가 가리키는 파일)" if _bb else ""))
@@ -182,7 +223,9 @@ for c in sb["cuts"]:
                      "shiftY": int(c.get("shiftY") or 0),
                      # 🔴 막대 차오름은 **판이 있을 때만** — 흉상 갈래엔 막대가 없다(ADR-0343 D5)
                      "barsIn": bool(c.get("rcard") and n == _bars_cut and i == 0 and not _bust),
-                     "bg": _bg})
+                     "bg": _bg,
+                     # 🔴 배경 줄에서 **어디서부터** 보나 (2026-09-18 · 「쭉 이어서」)
+                     "bgss": round(_bgss, 3) if _bg.endswith("_bgstrip.mp4") else 0})
     # 🔴 **자막이 없는 장면 컷도 완성본에 실린다** (2026-09-05 · ADR-0331).
     #    위 루프는 «자막 줄»을 돈다. 그래서 무대사 오프닝(ADR-0314 §A-4)처럼 `vo` 가 빈
     #    컷은 줄이 0개라 **조각도 0개**가 되고, 프레임도 클립도 멀쩡한데 완성본에서만
@@ -383,11 +426,11 @@ print(max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6)))))" "$DI
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BG <<<"$(python3 -c "
+  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BGSS BG <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
 print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
       1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
-      r.get('clipTail') or 0, r.get('bg') or '-')")"
+      r.get('clipTail') or 0, r.get('bgss') or 0, r.get('bg') or '-')")"
   [ "$BG" = "-" ] && BG=""
   OUT="$W/seg-$(printf %02d "$i").mp4"
   # 🔴 **프레임 수를 못박는다** (2026-08-28 · ADR-0129). `-t $SEC` 만으로는 길이가 안
@@ -605,6 +648,10 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
       # 🔴 배경이 **클립**이면 `-loop 1`(정지 그림용)이 아니라 `-stream_loop` 다.
       #    `-loop 1` 을 mp4 에 주면 ffmpeg 이 첫 프레임만 되풀이해 정지 화면이 된다.
       case "$BG" in
+        # 🔴 «본편 줄»은 되풀이가 아니라 **이어 보기**다 — 이 컷이 볼 자리에서 시작한다
+        #    (2026-09-18 사장님 「반복 재생되는 배경인데 … 실제 영상 처음부터 쭉 이어서」).
+        #    줄이 모자라면 `-stream_loop` 가 뒤를 채운다(편이 짧을 때의 안전망).
+        *_bgstrip.mp4) BGIN=(-stream_loop -1 -ss "$BGSS" -t "$SEC" -i "$BG") ;;
         *.mp4) BGIN=(-stream_loop -1 -t "$SEC" -i "$BG") ;;
         *)     BGIN=(-loop 1 -t "$SEC" -i "$BG") ;;
       esac
