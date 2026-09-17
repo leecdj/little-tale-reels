@@ -948,6 +948,7 @@
 .rcard .st .sg{order:1;flex:0 0 auto;min-width:17.5cqw;text-align:left;
   font-size:3.1cqw;color:#6E645B;font-weight:700;white-space:nowrap}
 .rcard .st .sl{order:2}
+.rcard .st .sl.lg{font-size:3.3cqw;line-height:1.22}   /* 긴 칸 — 글자를 더 받는다 (2026-09-17) */
 .rcard .st.hi .sg{color:var(--reel-accent)}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}

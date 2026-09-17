@@ -187,7 +187,12 @@ function buildResearchCard(R, esc, first, step, fill, teacher) {
     var _hi = _off ? false : (typeof step === "number" ? si === _sshown - 1 : s.hi);
     return '<div class="st' + (_hi ? " hi" : "") + (_off ? " off" : "") + '">' +
       '<span class="sn">' + (si + 1) + "</span>" +
-      '<span class="sl">' + esc(s.t) + "</span>" +
+      /* 🔴 **긴 칸은 글자를 한 단 줄인다** (2026-09-17 사용자 「연구 보드는 **글자를 더
+         넣더라도** 가독성 좋게 이해 잘 되게 만들어」). 사다리 칸이 3.95cqw 고정이라
+         22자쯤에서 카드가 넘쳤고(`check-card-fit` FITFAIL), 그래서 문장을 토막으로
+         줄여 왔다 — 「더 긴 쪽은 75%」처럼 **무엇의 75%인지 없는 말**이 그렇게 나왔다.
+         이제 길면 3.3cqw 로 내려 **한 줄을 더 받는다.** 짧은 칸은 그대로 크다. */
+      '<span class="sl' + (String(s.t || "").length > 22 ? " lg" : "") + '">' + esc(s.t) + "</span>" +
       (s.tag ? '<span class="sg">' + esc(s.tag) + "</span>" : "") + "</div>";
   }).join("");
   if (stp) stp = '<div class="steps">' + stp + "</div>";
