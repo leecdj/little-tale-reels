@@ -99,7 +99,22 @@ for u in $NS; do
   if [ -f "$OUT" ] && [ "$FORCE" = 0 ]; then echo "  ⏭  $LBL (있음)"; continue; fi
   SEC=$(unit_field "$u" dur)
   # 🔴 묶음은 **첫 컷에서 시작해 끝 컷으로 간다** — 한 테이크가 그 사이를 지난다
+  # 🔴 **`cutN-a.png` 가 «파일로» 있다고 시작 그림으로 쓰지 않는다** (2026-09-17 실측).
+  #    옛 판은 파일 존재만 봤다. 대본에서 `startImg` 를 껐는데 **옛 `-a` 파일이 폴더에
+  #    남아 있어** 그대로 `--start-image + --end-image` 로 구워졌다 — 사용자가 「start
+  #    frame end frame 때문에 다 이상하다」고 한 바로 그 경로로 조용히 되돌아갔다.
+  #    끈 사람은 껐다고 믿고, 화면은 안 바뀐다. 실패하지 않는 자리다(CLAUDE.md §9).
+  #    👉 대본이 그 컷에 `startImg` 를 켰을 때만 `-a` 를 본다.
+  _WANT_A=$("$PY" -c "
+import json,sys
+d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+c=next((x for x in d['cuts'] if x.get('n')==int(sys.argv[2])), {})
+print('1' if c.get('startImg') else '0')" "$DIR" "$UF" 2>/dev/null || echo 0)
   A="$DIR/scenes/cut$UF-a.png"; B="$DIR/scenes/cut$UL.png"
+  if [ "$_WANT_A" != 1 ] && [ -f "$A" ]; then
+    echo "  ⏭  컷$UF 는 대본에 startImg 가 없습니다 — 남아 있는 $(basename "$A") 를 **안 씁니다**" >&2
+    A="$DIR/scenes/__no_start__.png"
+  fi
   # 🔴 **이어지는 묶음은 앞 묶음의 «끝 그림»에서 출발한다** (2026-09-16 사용자 지적
   #    「2·3·4번째 클립은 그전 영상의 end 이미지를 start 로 가져와야 이어진다」).
   #    그림을 새로 안 뽑는다 — 이미 있는 그림을 다시 쓰는 것이라 **그림값이 0원**이다.

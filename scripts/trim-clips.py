@@ -63,6 +63,22 @@ def dur(p):
     return float(o.strip() or 0)
 
 
+def _needs_copy(raw, out):
+    """원본을 그대로 놓아야 하나. **없을 때만이 아니라 낡았을 때도** 놓는다.
+
+    🔴 2026-09-17 실측: 옛 판은 `not out.exists()` 뿐이었다. 컷 하나를 다시 굽고
+       `trim-clips` 를 돌렸는데 `cutN.mp4` 가 **옛 테이크 그대로** 남았다 — 스크립트는
+       「그대로 놓았다 ✓」라고 초록으로 보고했고, 합성은 옛 화면으로 갔다. 필름스트립이
+       바이트까지 같아서 겨우 찾았다. 실패하지 않고 조용히 틀리는 자리다(CLAUDE.md §9).
+    """
+    if not out.exists():
+        return True
+    try:
+        return out.stat().st_mtime < raw.stat().st_mtime
+    except OSError:
+        return True
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -94,7 +110,7 @@ def main():
 
         if run >= ccm.MAX_RUN:
             stuck.append((n, off, run, sec))
-            if not a.dry_run and not out.exists():
+            if not a.dry_run and _needs_copy(raw, out):
                 subprocess.run(["cp", str(raw), str(out)], check=True)
             print(f"  🔺 컷{n:<2} 어느 창도 안 된다 — 제일 나은 자리 {off:.2f}초도 {run:.1f}초 멈춘다. "
                   f"**안 자른다** (다시 굽는 건 유료라 사람이 정한다)")
@@ -108,7 +124,7 @@ def main():
             #    (`compose-reel-v2.sh` 머리글). 예전엔 사람이 `cp cut*.raw.mp4 cut*.mp4` 를
             #    손으로 돌렸고, 그걸 빠뜨리면 **검은 화면**으로 합성됐다(memory: 검은 화면은
             #    컨테이너 타이밍을 본다). 이 스크립트가 그 자리를 대신하므로 여기서 복사한다.
-            if not a.dry_run and not out.exists():
+            if not a.dry_run and _needs_copy(raw, out):
                 subprocess.run(["cp", str(raw), str(out)], check=True)
                 print(f"  ✓ 컷{n:<2} 꼬리가 이미 살아 있다 (정지 {tail_run:.1f}초) — 원본 그대로 놓았다")
             else:
