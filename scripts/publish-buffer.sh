@@ -102,7 +102,17 @@ if not str(m.get('series') or '').strip():
     print(0); raise SystemExit
 cur = float(m.get('curtainSec', 0.6) or 0)
 cov = max(0.4, float(m.get('coverSec') or 0.4))
-lead = 0.0 if cur == 0 else max(0.0, float(m.get('coverLeadSec', 0.0)))   # 앞 썸네일(prepend-cover.sh LEAD · 기본 0 · 2026-09-13 21:32 사용자 택) — 있으면 첫 프레임이 커버다
+# 🔴 **앞 썸네일 기본값이 두 기계에서 갈려 있었다** (2026-09-18 실측).
+#    `prepend-cover.sh` 는 2026-09-14 이후 편에 앞 썸네일 **0.2초**를 기본으로 세우는데
+#    (HEAD_SPEC_SINCE), 이 스크립트는 그 기본을 **0** 으로 읽었다. 그래서 lead 갈래를
+#    안 타고 `커튼 + 커버/2` 로 갔고, 커튼 뒤 썸네일이 없어진 편(S105 · coverSec 0)에서는
+#    그 지점이 **본편 한복판**이다 — 그리드 타일이 제목 없는 아무 프레임이 된다.
+#    👉 같은 날짜 기준을 여기서도 쓴다. 파생값이 두 곳에 있으면 반드시 갈린다(CLAUDE.md §9).
+import os, re
+_fd = re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(sys.argv[1].rstrip('/')))
+_new_head = bool(_fd and _fd.group(1) >= '2026-09-14')
+_lv = m.get('coverLeadSec')
+lead = 0.0 if cur == 0 else (max(0.0, float(_lv)) if _lv is not None else (0.2 if _new_head else 0.0))
 print(int(round((lead / 2 if lead > 0 else cur + cov / 2) * 1000)))" "$DIR")"
   [ "${BUFFER_THUMBNAIL_MS}" = "0" ] || \
     echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms ($([ "${BUFFER_THUMBNAIL_MS}" -le 400 ] && echo '앞 썸네일 한가운데 · 2026-09-13' || echo '커튼 뒤 썸네일 한가운데'))"
