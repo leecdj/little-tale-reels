@@ -212,7 +212,14 @@ if not cta.get("sec"):
     print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
 if cta.get("variant") == "R5":
     print("   ⏭ R5(연재형) — 정체성 문구가 다르다 (ADR-0037)"); raise SystemExit(0)
-want = {"promise": cs.PROMISE_HISTORY[0][1],
+# 🔴 **약속 문구는 갈래가 둘이다** (2026-09-16 사용자 규칙 · check-storyboard `_has_handoff_line`).
+#    마지막 연구 컷이 «따옴표로 건네는 말»을 주면 「속마음부터 할 말까지」, 안 주면 옛 문구다 —
+#    약속이 편이 주는 것보다 크면 그게 거짓말이라서다. 이 검사는 그 갈래를 몰라서
+#    **대체말 없는 편을 전부 «낡았다»로 반려**했다(1주차 다섯 편 중 둘). 계약과 같은 함수를 쓴다.
+_pro_now = cs.PROMISE_HISTORY[0][1]
+if hasattr(cs, "_has_handoff_line") and not cs._has_handoff_line(d.get("cuts")):
+    _pro_now = cs.PROMISE_HISTORY[1][1] if len(cs.PROMISE_HISTORY) > 1 else _pro_now
+want = {"promise": _pro_now,
         "follow":  cs.FOLLOW_HISTORY[0][1],
         "soft":    cs.SOFT_HISTORY[0][1]}
 bad = {k: cta.get(k, "") for k, v in want.items() if cta.get(k, "") != v}
