@@ -203,6 +203,13 @@ def main():
     ap.add_argument("--sends", type=int, metavar="N", help="공유 (캡처 · 종이비행기)")
     ap.add_argument("--saves", type=int, metavar="N", help="저장 (캡처 · 북마크)")
     ap.add_argument("--at", metavar="ISO", help="캡처를 찍은 시각 (2026-09-19T20:50+09:00) — 생략하면 지금")
+    # 🔴 **이미 나간 편은 대본을 못 만진다** — `output/drafts/` 를 건드리면 굽기 게이트
+    #    (ship-check)가 돌고 산출물이 없어 머지가 막힌다(LESSONS 2026-09-08 · 2026-09-19 재발).
+    #    그래서 게시 뒤에 붙는 라벨은 **원장이 유일한 자리**다. 수집기는 대본에 stance 가
+    #    없으면 원장 값을 지키므로(merge 의 `lab.get(...) or old.get(...)`) 덮이지 않는다.
+    #    앞으로 만들 편은 대본 `meta.stance` 에서 받는다 — 거기가 진실이다.
+    ap.add_argument("--stance", choices=("defend-child", "correct-parent", "inform"),
+                    help="제목이 누구 편을 드나 (ADR-0439 D5) — 이미 나간 편 전용")
     ap.add_argument("--note", help="출처 메모")
     ap.add_argument("--account", action="store_true", help="계정 단위 스냅샷을 적는다")
     ap.add_argument("--period", default="30d")
@@ -220,8 +227,16 @@ def main():
         ("views", a.views), ("reach", a.reach), ("avg_watch_sec", a.avg_watch),
         ("likes", a.likes), ("comments", a.comments), ("sends", a.sends), ("saves", a.saves),
     ) if v is not None}
+    if a.slug and a.stance:
+        _p = find_episode(a.slug)
+        _r = json.load(open(_p, encoding="utf-8"))
+        _r["stance"] = a.stance
+        json.dump(_r, open(_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        print(f"✅ {os.path.basename(_p)} · 드는 편 = {a.stance}")
     if a.slug and (a.skip is not None or a.visits is not None or a.follows is not None or snap):
         return write_episode(a.slug, a.skip, a.note, a.visits, a.follows, snap, a.at)
+    if a.slug and a.stance:
+        return
     ap.print_help()
     print("\n🔴 편별 건너뛰기 비율이 지금 가장 값진 한 칸입니다 — 인스타 정의로 «첫 3초 이탈»이고,"
           "\n   API 에는 없습니다. 릴스 인사이트 → 개요 → «조회수에 영향을 미치는 요인».", file=sys.stderr)

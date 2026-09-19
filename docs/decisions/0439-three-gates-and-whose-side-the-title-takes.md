@@ -122,8 +122,16 @@ CLAUDE.md 가 이미 적어 둔 문장이 실측으로 확인된 자리다:
 
 ### D5 — 원장에 `stance` 칸을 만든다
 
-`defend-child` · `correct-parent` · `inform`. 대본(`storyboard.json` `meta.stance`)이 진실이고
-수집기가 원장으로 복사한다.
+`defend-child` · `correct-parent` · `inform`. **앞으로 만들 편은** 대본
+(`storyboard.json` `meta.stance`)이 진실이고 수집기가 원장으로 복사한다.
+
+🔴 **이미 나간 편은 대본을 만지지 않는다 — 원장이 유일한 자리다.**
+이 ADR 을 쓰면서 실제로 걸렸다: 소급 라벨을 `output/drafts/*/storyboard.json` 에 붙였더니
+**굽기 게이트(`ship-check`)가 8편에 대해 돌았고**, 이미 게시돼 산출물(`reel.mp4`·`frames/`)이
+없는 편들이라 머지가 막혔다(실패 149건). `docs/LESSONS.md` 2026-09-08 이 적어 둔 그 함정이다 —
+**규칙은 있었는데 이번에도 사람이 밟았고, 기계가 잡았다.**
+→ 길: `python3 scripts/log-insight.py <슬러그> --stance defend-child`.
+  수집기의 `merge` 가 `lab.get("stance") or old.get("stance")` 라 원장 값이 덮이지 않는다.
 
 > 🔴 **판정의 전제는 측정이 아니라 라벨링이다** (`docs/SCORECARD.md`). 이 칸이 없으면
 > D2 를 다음 표본으로 재판정할 수 없다 — 지금은 사람이 제목을 하나씩 읽어 갈랐다.

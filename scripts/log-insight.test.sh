@@ -38,6 +38,13 @@ OUT2="$(python3 "$LI" ep --follows 5 2>&1 || true)"
 t "부풀린 비율을 안 찍는다"   "$(printf '%s' "$OUT2" | grep -c '5.56%')" "0"
 t "왜 안 세는지 말한다"       "$(printf '%s' "$OUT2" | grep -c '시각이 섞인')" "1"
 
+echo "▶ 🔴 이미 나간 편의 라벨은 원장에 적는다 (대본을 만지면 굽기 게이트가 돈다)"
+fresh
+python3 "$LI" ep --stance defend-child >/dev/null 2>&1
+t "stance 가 원장에 적힌다"   "$(get "d['stance']")" "defend-child"
+t "다른 칸은 안 건드린다"     "$(get "d['reach']")"  "90"
+t "모르는 값은 거부한다"      "$(python3 "$LI" ep --stance nonsense >/dev/null 2>&1 && echo 받음 || echo 거부)" "거부"
+
 echo "▶ skip 없이 불러도 안 터진다"
 fresh
 python3 "$LI" ep --follows 1 --reach 10 >/dev/null 2>"$WORK/err" || true
