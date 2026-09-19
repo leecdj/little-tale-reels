@@ -590,7 +590,12 @@ fi
 #    겪었다(CLAUDE.md §6·§9). v5 는 문서가 아니라 실물에서 왔으므로 더더욱 자가 필요하다.
 echo "── 캡션 v5 (2026-09-13~) — 훅 한 줄 + 간판"
 v5cap() { # v5cap <폴더이름> <캡션본문>
-  local d="$FIX/$1"; mkdir -p "$d"
+  # 🔴 **레포 안에 만들지 않는다** (2026-09-19). 옛 판은 `$FIX`(tests/fixtures/caption)
+  #    아래에 만들고 안 치워서, 시험을 돌릴 때마다 untracked 폴더 일곱이 남았다 —
+  #    추적되는 «시험지» 51개 옆에 섞여서 어느 게 표본이고 어느 게 찌꺼기인지 갈리지 않았다.
+  #    `$TMP` 는 242 줄에서 trap 으로 치운다. 검사기는 경로를 인자로 받으므로 어디 있어도 된다
+  #    (폴더 «이름»만 날짜 판정에 쓰인다 — `_ep_date`).
+  local d="$TMP/fix/$1"; mkdir -p "$d"
   printf '%s' "$2" > "$d/caption.txt"
   python3 - "$d" <<'PYV' || true
 import json, os, sys
@@ -649,7 +654,7 @@ else
   ok "v5 규칙은 2026-09-13 이전 편에 안 걸린다 (소급 금지)"
 fi
 # ⑥ 🔴 **생성기 ↔ 검사기 배선** — build_v5 가 만든 것이 그대로 통과해야 한다
-_GEN="$FIX/2026-09-18-v5생성본"; mkdir -p "$_GEN"
+_GEN="$TMP/fix/2026-09-18-v5생성본"; mkdir -p "$_GEN"   # 레포 안에 안 만든다 (위 v5cap 주석)
 python3 - "$_GEN" <<'PYG'
 import json, os, sys
 json.dump({"meta": {"coverQuote": "엄마, 물//먹고 싶어", "series": "속마음 ==극장==",
