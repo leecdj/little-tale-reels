@@ -36,8 +36,29 @@ CLEAN="$CLEAN $A"
 t "번호를 받았다"                    "$A" '^[0-9]{4}$'
 t "로컬 장부에 적혔다"               "$([ -f "$RESV/$A" ] && echo yes)" '^yes$'
 t "장부에 주인이 적혔다"             "$(cat "$RESV/$A" 2>/dev/null)" 'test/adr-claim-a'
-t "원격에도 예약됐다" \
-  "$(git ls-remote origin "refs/adr-claims/$A" 2>/dev/null | wc -l | tr -d ' ')" '^1$'
+# 🔴 **원격 쓰기가 되는 환경인지 먼저 가른다** (2026-09-19 · ADR-0439 기계 5).
+#    원격 컨테이너(폰·웹 세션)의 git 프록시는 `refs/adr-claims/*` push 를 403 으로 막는다.
+#    옛 시험은 원격 예약을 무조건 기대해서, 그 환경에서는 **고쳐도 빨갰다.**
+_probe="$(git commit-tree "$(git hash-object -t tree -w /dev/null)" -m "probe $$" </dev/null 2>/dev/null)"
+if git push origin "${_probe}:refs/adr-claims/9999" >/dev/null 2>&1; then
+  RW=1; git push origin --delete refs/adr-claims/9999 >/dev/null 2>&1 || true
+else
+  RW=0
+fi
+if [ "$RW" = "1" ]; then
+  t "원격에도 예약됐다" \
+    "$(git ls-remote origin "refs/adr-claims/$A" 2>/dev/null | wc -l | tr -d ' ')" '^1$'
+else
+  echo "   ⓘ origin 이 refs/adr-claims 쓰기를 막습니다 — 로컬 예약 경로로 판정합니다"
+  t "원격이 막혀도 번호는 나왔다"   "$A" '^[0-9]{4}$'
+  t "로컬 장부로 내려갔다"         "$([ -f "$RESV/$A" ] && echo yes)" '^yes$'
+fi
+
+echo "▶ 쓰기 거부(403)를 «번호 충돌»로 읽지 않는다"
+# 🔴 옛 판은 둘을 같은 `return 1` 로 뭉쳐서 50개 후보를 전부 «남의 것»으로 읽고 죽었다.
+t "403 갈래가 rc=2 로 갈린다"     "$(grep -c 'return 2' scripts/_adr_number.sh)" '^[1-9]'
+t "403 이면 로컬로 내려간다"      "$(grep -c 'online=0' scripts/_adr_number.sh)" '^[1-9]'
+t "내려갈 때 사람에게 말한다"      "$(grep -c '로컬로만.*예약' scripts/_adr_number.sh)" '^[1-9]'
 
 echo "▶ 같은 번호를 다시 잡으려 하면 거부된다"
 t "이미 예약된 번호는 못 잡는다" \

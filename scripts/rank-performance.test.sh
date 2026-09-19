@@ -13,7 +13,12 @@ t() { if [ "$2" = "$3" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); echo "�
 mkdir -p "$WORK/scripts" "$WORK/data/insights"
 cp "$HERE/rank-performance.py" "$WORK/scripts/"
 w() { printf '%s' "$2" > "$WORK/data/insights/$1.json"; }
-w big  '{"slug":"big","status":"live","views":5000,"reach":4000,"sends":4,"saves":20,"follows":30,"speaker":"parent","format":"F1","hook_formula":"never-knew","duration_sec":31.1}'
+w big  '{"slug":"big","status":"live","views":5000,"reach":4000,"sends":4,"saves":20,"follows":30,"speaker":"parent","format":"F1","stance":"correct-parent","hook_formula":"never-knew","duration_sec":31.1,"avg_watch_sec":15.55}'
+# 🔴 **캡처(hand)가 기계보다 나중이면 캡처가 표에 선다** (ADR-0439 기계 2).
+#    최상위는 Buffer 06:30 값(도달 N)이고 hand 는 20:50 캡처(도달 N · 팔로우 N)다.
+#    옛 판은 `measured_at`(= 수집기를 돌린 시각 · 늘 최신)으로 견줘 **캡처가 언제나 졌고**,
+#    팔로우만 캡처에서 가져와 팔/도달이 10배 부풀었다.
+w handy '{"slug":"handy","status":"live","views":120,"reach":100,"sends":1,"saves":1,"speaker":"child","format":"F1","stance":"defend-child","duration_sec":20,"measured_at":"2026-09-19T20:56+09:00","attempts":[{"metrics_at":"2026-09-19T06:30+09:00"}],"hand":{"views":1200,"reach":1000,"sends":9,"saves":7,"avg_watch_sec":10,"follows":5,"measured_at":"2026-09-19T20:50+09:00"}}'
 w small '{"slug":"small","status":"live","views":300,"reach":280,"sends":0,"saves":0,"speaker":"child","format":"F3","hook_formula":"myth-deny","duration_sec":42.1}'
 w dead  '{"slug":"dead","status":"gone","views":1795,"reach":1705,"sends":3,"saves":4,"speaker":"child","format":"F3"}'
 w plain '{"slug":"plain","views":10,"reach":9}'
@@ -26,14 +31,21 @@ GONE="$(python3 "$WORK/scripts/rank-performance.py" --gone)"
 
 rows() { grep -cE "[ ]$1\$"; }     # 그 슬러그로 끝나는 표 줄 수
 
-t "기본은 공개 편 둘"       "$(echo "$OUT"  | grep -cE ' (big|small)$')" "2"
+t "기본은 공개 편 셋"       "$(echo "$OUT"  | grep -cE ' (big|small|handy)$')" "3"
 t "지워진 편은 기본에서 빠진다" "$(echo "$OUT"  | rows 'dead ⚰')" "0"
 t "정렬은 조회 내림차순"     "$(echo "$OUT"  | awk '/ (big|small)$/{print $NF}' | head -1)" "big"
 t "--all 은 지워진 판도"    "$(echo "$ALL"  | rows 'dead ⚰')" "1"
-t "--all 은 네 편 다"       "$(echo "$ALL"  | grep -cE ' (big|small|dead ⚰|plain ⚰)$')" "4"
+t "--all 은 다섯 편 다"     "$(echo "$ALL"  | grep -cE ' (big|small|handy|dead ⚰|plain ⚰)$')" "5"
 t "--gone 은 지워진 편만"   "$(echo "$GONE" | rows 'dead ⚰')" "1"
-t "--gone 에 공개 편 없음"  "$(echo "$GONE" | grep -cE ' (big|small)$')" "0"
-t "팔로우 없으면 «—»"       "$(echo "$OUT"  | awk '/ small$/{print $5}')" "—"
+t "--gone 에 공개 편 없음"  "$(echo "$GONE" | grep -cE ' (big|small|handy)$')" "0"
+# 🔴 칸 위치로 읽는다 — 관문 셋을 세우며 칸이 늘었다(ADR-0439 D1). 지금 순서:
+#    $1조회 $2도달 $3공유 $4공유율 $5저장 $6체류 $7평균 $8팔로우 $9팔/도달
+t "팔로우 없으면 «—»"       "$(echo "$OUT"  | awk '/ small$/{print $8}')" "—"
+t "세 관문 머리글이 선다"    "$(echo "$OUT"  | grep -c '①도달.*②체류.*③팔로우')" "1"
+t "체류는 평균÷길이다"       "$(echo "$OUT"  | awk '/ big$/{print $6}')" "50%"
+t "캡처가 나중이면 캡처가 선다"  "$(echo "$OUT"  | awk '/ handy$/{print $2}')" "1000"
+t "팔/도달은 같은 시각끼리"     "$(echo "$OUT"  | awk '/ handy$/{print $9}')" "0.50%"
+t "제목이 드는 편이 표에 선다"  "$(echo "$OUT"  | awk '/ handy$/{print $10}')" "아이"
 t "상태 칸 없는 옛 원장도 찍는다" "$(echo "$ALL" | rows 'plain ⚰')" "1"
 t "_로 시작하는 파일은 편이 아니다" "$(echo "$ALL" | grep -c '_account')" "0"
 t "«모름»이 0 이 아니라고 적는다" "$(echo "$OUT" | grep -c '빈칸은 «0» 이 아니라 «모름»')" "1"

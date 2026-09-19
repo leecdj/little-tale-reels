@@ -60,6 +60,20 @@ print("LABEL", rec2["format"], rec2["speaker"], rec2["hook_formula"], rec2["cuts
 # 대본이 없으면(라벨 None) 원장 값이 그대로
 rec3 = cim.merge(old, "2026-08-16-미워", [a_live], now, None)
 print("NOLABEL", rec3["format"], rec3["speaker"])
+
+# 9) 🔴 **살아 있는 판이 둘이면 «나중 판»이 그 편의 성적이다** (ADR-0439 기계 3).
+#    옛 판은 `next(...)` 로 첫 live 를 잡아, 그말이안나와가 낡은 274 를 최상위에 세웠다.
+old_live = cim.attempt_of(node("old", "SCold", "2026-09-14T00:02:00Z", "2026-09-19T06:30:00Z", views=274, reach=252), now)
+new_live = cim.attempt_of(node("new", "SCnew", "2026-09-19T00:13:00Z", "2026-09-19T06:30:00Z", views=599, reach=505), now)
+old_live["status"] = new_live["status"] = "live"
+rec4 = cim.merge(None, "ep", [old_live, new_live], now, None)
+print("TWOLIVE", rec4["views"], rec4["shortcode"])
+rec5 = cim.merge(None, "ep", [new_live, old_live], now, None)     # 순서가 뒤집혀도 같아야
+print("TWOLIVE2", rec5["views"])
+
+# 10) 🔴 stance 는 대본에서 원장으로 넘어온다 (ADR-0439 D5)
+rec6 = cim.merge(None, "ep", [new_live], now, {"stance": "defend-child"})
+print("STANCE", rec6["stance"])
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE")"
@@ -74,6 +88,9 @@ t "Buffer follows 를 안 싣는다"  "$(echo "$OUT" | grep '^NOFOLLOWKEY' | cut
 t "병합 — 손 follows 보존·대표값은 산 판" "$(echo "$OUT" | grep '^MERGE')" "MERGE 2 5756 6 6 2 E F1 15.8 live?"
 t "라벨은 대본이 이긴다"         "$(echo "$OUT" | grep '^LABEL')" "LABEL F2 parent pov-scene 9 None"
 t "대본이 없으면 원장 값이 산다"  "$(echo "$OUT" | grep '^NOLABEL')" "NOLABEL F1 child"
+t "산 판이 둘이면 나중 판"       "$(echo "$OUT" | grep '^TWOLIVE ')" "TWOLIVE 599 SCnew"
+t "입력 순서가 바뀌어도 같다"    "$(echo "$OUT" | grep '^TWOLIVE2')" "TWOLIVE2 599"
+t "stance 가 원장으로 넘어온다"  "$(echo "$OUT" | grep '^STANCE')" "STANCE defend-child"
 
 echo "collect-ig-metrics.test.sh — 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = 0 ]

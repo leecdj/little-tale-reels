@@ -77,7 +77,18 @@ lt_adr_try_claim() {
     obj="$(git commit-tree "$(git hash-object -t tree -w /dev/null)" \
             -m "adr-claim $num · $owner · $(date -u +%Y-%m-%dT%H:%M:%SZ) · pid$$·$RANDOM" \
             </dev/null 2>/dev/null)" || return 1
-    git push origin "${obj}:refs/adr-claims/${num}" >/dev/null 2>&1 || return 1
+    # 🔴 **«이 번호는 남의 것»과 «여기선 예약을 못 쓴다»는 다른 실패다** (2026-09-19 실측).
+    #    원격 컨테이너(폰·웹 세션)의 git 프록시는 `refs/adr-claims/*` push 를 **403** 으로
+    #    막는다. 옛 판은 둘을 같은 `return 1` 로 뭉쳐서, 50개 후보를 전부 «남의 것»으로
+    #    읽고 **번호를 아예 못 주고 죽었다**(mx=438 에서 0439~0488 전멸). 그러면 사람은
+    #    손으로 센다 — 이 시스템이 막으려던 바로 그 사고다(CLAUDE.md §커밋 위생 8).
+    if ! out="$(git push origin "${obj}:refs/adr-claims/${num}" 2>&1)"; then
+      case "$out" in
+        *403*|*"hung up"*|*"Permission denied"*|*"not authorized"*|*"pre-receive hook declined"*)
+          LT_ADR_REMOTE_RW=0 ; return 2 ;;   # 쓰기 자체가 막혔다 — 다음 번호를 시도해도 같다
+        *) return 1 ;;                        # 이 번호는 남이 잡았다 — 다음 번호로
+      esac
+    fi
   fi
 
   printf '%s\t%s\n' "$owner" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$resv/$num"
@@ -95,11 +106,22 @@ lt_adr_claim() {
     echo "      (번호를 못 받아 작업이 멈추는 게 더 나쁘므로 막지 않습니다)" >&2
   fi
   mx="$(lt_adr_known_max)"
+  LT_ADR_REMOTE_RW=1
   for i in $(seq 1 50); do
     cand="$(printf '%04d' $((mx + i)))"
-    if lt_adr_try_claim "$cand" "$owner" "$online"; then
+    lt_adr_try_claim "$cand" "$owner" "$online"; rc=$?
+    if [ "$rc" = "0" ]; then
       echo "$cand"
       return 0
+    fi
+    if [ "$rc" = "2" ]; then
+      # 원격 예약이 이 환경에서는 안 열린다 — 로컬 장부로 내려가되 **말한다.**
+      # 막고 죽는 것보다 겹칠 위험을 안고 나아가는 게 낫다(위 ⓐ 와 같은 판단).
+      echo "   🔺 origin 이 refs/adr-claims 쓰기를 거부합니다(403) — **로컬로만** 예약합니다." >&2
+      echo "      원격 세션(폰·웹)의 git 프록시가 이 네임스페이스를 막습니다. 다른 머신과" >&2
+      echo "      겹칠 수 있으니, 이 번호로 PR 을 낼 때 premerge-check ⓘ 를 꼭 보세요." >&2
+      online=0
+      lt_adr_try_claim "$cand" "$owner" 0 && { echo "$cand"; return 0; }
     fi
   done
   echo "   ❌ 50번 시도했는데 빈 번호를 못 잡았습니다 (mx=$mx)" >&2

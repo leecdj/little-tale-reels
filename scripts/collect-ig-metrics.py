@@ -52,6 +52,10 @@ MANUAL_MAP = {
     "DcqYFVmgZrU": "2026-08-26-이미읽고있어요4", "DctA1wQDf9n": "2026-08-26-이미읽고있어요4",
     "DcvFIU1iLWE": "2026-08-29-부부싸움", "DcvZbl9katT": "2026-08-29-부부싸움",
     "DdO1Xsdvd3C": "2026-09-15-그말이안나와",   # 09-13 판을 지우고 09-14 에 손으로 다시 올린 것
+    # 🔴 계정 최고 편(조회 N)이 여기 없어서 원장에 **한 달 내내 안 붙어 있었다** (2026-09-19).
+    #    캡션이 편의 caption.txt 와 한 글자 달라(「엄마 물 먹고싶어」 vs 「엄마, 물 먹고 싶어」)
+    #    캡션 매칭이 빗나갔다. 주제 선정이 읽는 표(rank-performance)에서 1등이 통째로 빠졌다.
+    "DdRNZZcvo63": "2026-09-18-물먹고싶어",
 }
 
 # 편 폴더가 **없는** 게시물 — 파이프라인 밖에서 만들어 올렸다. 매핑 실패가 아니라 원장 밖이다.
@@ -141,6 +145,10 @@ def storyboard_labels():
             "format": m.get("format"), "speaker": m.get("speaker"), "pillar": m.get("pillar"),
             "hook_type": m.get("hook_type"), "hook_formula": m.get("hookFormula"),
             "landing": m.get("landing"), "title": m.get("title"), "concept": m.get("concept"),
+            # 🔴 **제목이 누구 편을 드는가** (ADR-0439 D5). defend-child · correct-parent · inform.
+            #    실측 8편에서 팔/도달이 이 축으로 **겹치지 않게** 갈렸다 — 부모 편 최고(0.11%)가
+            #    아이 편 최저(0.15%)보다 낮았다. 라벨이 없으면 다음 표본으로 재판정을 못 한다.
+            "stance": m.get("stance"),
             "cuts": len(cuts) or None,
             "cta_variant": (j.get("cta") or {}).get("variant"),
         }
@@ -233,7 +241,12 @@ def merge(old, slug, attempts, now, labels=None):
     """원장 한 편을 갱신한다. 손 실측은 `hand` 로 보존하고 follows 는 절대 덮지 않는다."""
     old = dict(old or {})
     lab = labels or {}
-    rep = next((a for a in attempts if a["status"].startswith("live")), None) or attempts[-1]
+    # 🔴 **살아 있는 판이 둘이면 «나중 판»이 그 편의 성적이다** (2026-09-19 실측).
+    #    예전엔 `next(...)` 로 **첫 번째** live 를 잡았다 — 그말이안나와는 09-14 판(274)과
+    #    09-19 판(599)이 둘 다 살아 있었는데 낡은 쪽이 최상위에 섰고, 실측(N)과
+    #    6배 어긋난 채로 표에 올랐다. 지운 판은 `gone` 이 되므로 여기 걸리지 않는다.
+    lives = [a for a in attempts if a["status"].startswith("live")]
+    rep = max(lives, key=lambda a: a["posted_at"] or "") if lives else attempts[-1]
     hand = old.get("hand") or {}
     if old.get("measure_source") and "buffer" not in old["measure_source"] and "hand" not in old:
         hand = {k: old.get(k) for k in ("reach", "views", "likes", "comments", "sends", "saves",
@@ -251,6 +264,7 @@ def merge(old, slug, attempts, now, labels=None):
         "pillar": lab.get("pillar") or old.get("pillar"),
         "hook_type": lab.get("hook_type") or old.get("hook_type"),
         "hook_formula": lab.get("hook_formula") or old.get("hook_formula"),
+        "stance": lab.get("stance") or old.get("stance"),          # ADR-0439 D5
         "landing": lab.get("landing") or old.get("landing"),
         "cta_variant": lab.get("cta_variant") or old.get("cta_variant"),
         "cuts": lab.get("cuts") or old.get("cuts"),
@@ -365,13 +379,33 @@ def main():
             os.makedirs(LEDGER, exist_ok=True)
             json.dump(rec, open(old_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
             written += 1
+    unmapped_big = []
     for u in unmapped:
         why = OFF_PIPELINE.get(u["shortcode"])
         if why:
             print(f"ⓘ 원장 밖 — {u['shortcode']} ({(u['posted_at'] or '')[:10]} · 조회 {u['views']}) : {why}")
         else:
-            print(f"🔺 매핑 실패 — {u['shortcode']} ({(u['posted_at'] or '')[:10]} · 조회 {u['views']}) : "
+            # 🔴 **«한 줄 경고로 찍히고 지나가는 자리»가 넉 달을 삼켰다** (2026-09-19 · ADR-0439).
+            #    계정 최고 편(조회 N · 2위의 7.6배)이 여기 매번 찍혔고 매번 묻혔다 —
+            #    스크롤 위쪽에 편 40줄이 있으니 사람 눈에 안 든다. 그래서 **크기로 가른다**:
+            #    원장 상위권만 한 조회수가 안 붙어 있으면 그건 경고가 아니라 사고다.
+            _live_v = sorted((x for x in (
+                (json.load(open(_q, encoding="utf-8")).get("views")
+                 for _q in glob.glob(os.path.join(LEDGER, "*.json"))
+                 if not os.path.basename(_q).startswith("_"))) if isinstance(x, (int, float))), reverse=True)
+            _big = bool(u["views"]) and bool(_live_v) and u["views"] >= (_live_v[min(4, len(_live_v) - 1)] or 0)
+            print(f"{'🔴🔴 매핑 실패 — 이 게시물은 원장 상위권입니다' if _big else '🔺 매핑 실패'} — "
+                  f"{u['shortcode']} ({(u['posted_at'] or '')[:10]} · 조회 {u['views']}) : "
                   f"편 폴더가 있으면 MANUAL_MAP 에, 없으면 OFF_PIPELINE 에 적어라")
+            if _big:
+                unmapped_big.append(u)
+    if unmapped_big:
+        # 마지막에 **한 번 더** 부른다 — 위 한 줄은 편 목록에 묻힌다.
+        print()
+        for u in unmapped_big:
+            print(f"🔴🔴 {u['shortcode']} (조회 {u['views']}) 가 **원장에 안 붙어 있습니다** — "
+                  f"주제 선정이 읽는 표에서 이 편이 통째로 빠집니다. MANUAL_MAP 에 한 줄 적으세요.")
+        print()
     if carried:
         print(f"ⓘ 지난 공개 조회 판정 {carried}건 승계 (다시 묻기: --verify --recheck)")
     # 🔴 **Buffer 를 안 거친 편은 이 스크립트가 영영 못 본다** (2026-09-14 신설).

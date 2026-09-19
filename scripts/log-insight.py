@@ -52,7 +52,7 @@ def find_episode(slug):
     die(f"여러 편이 걸립니다: {', '.join(os.path.basename(h) for h in hits)}")
 
 
-def write_episode(slug, skip, note, pv=None, fo=None):
+def write_episode(slug, skip, note, pv=None, fo=None, snap=None, at=None):
     """편 하나에 사람이 읽은 값을 적는다 — 건너뛰기 · 프로필 방문 · 팔로우.
 
     🔴 **프로필 방문·팔로우는 «편별»이 API 에 없다** (2026-09-16 신설). Buffer 는
@@ -90,21 +90,46 @@ def write_episode(slug, skip, note, pv=None, fo=None):
         ms = str(rec.get("measure_source") or "")
         if "hand" not in ms:
             rec["measure_source"] = (ms + " + hand").strip(" +") if ms else "hand"
+    if snap:
+        # 🔴 캡처의 칸은 **한 덩이로** `hand` 에 들어간다 — 분자와 분모의 시각이 갈리지 않게.
+        #    기계(collect-ig-metrics)는 `hand` 를 덮지 않는다. 최상위 숫자는 Buffer 것으로
+        #    두고(그쪽이 스스로 갱신한다), 비율을 셀 때만 같은 시각의 짝인 여기를 본다.
+        hand = dict(rec.get("hand") or {})
+        hand.update(snap)
+        if fo is not None:
+            hand["follows"] = fo
+        if pv is not None:
+            hand["profile_visits"] = pv
+        hand["measured_at"] = at or now()
+        hand["measure_source"] = note or "인스타 릴스 인사이트 — 앱 캡처"
+        rec["hand"] = hand
+        ms = str(rec.get("measure_source") or "")
+        if "hand" not in ms:
+            rec["measure_source"] = (ms + " + hand").strip(" +") if ms else "hand"
     json.dump(rec, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     bits = []
     if skip is not None: bits.append(f"건너뛰기 {skip}%")
     if pv is not None:   bits.append(f"프로필 방문 {pv}")
     if fo is not None:   bits.append(f"팔로우 {fo}")
     print(f"✅ {os.path.basename(p)} · " + " · ".join(bits))
-    _pv, _fo, _rc = rec.get("profile_visits"), rec.get("follows"), rec.get("reach")
+    # 🔴 비율의 분모는 **분자와 같은 시각**이어야 한다. 손으로 적은 팔로우(캡처)와 기계가
+    #    적은 도달(Buffer)을 나누면 편끼리 견줄 수 없는 수가 나온다 — 실측으로 6~26배였다.
+    _h = rec.get("hand") or {}
+    _pv, _fo = rec.get("profile_visits"), rec.get("follows")
+    _rc, _rc_src = (_h.get("reach"), "캡처") if _h.get("reach") else (rec.get("reach"), "buffer")
+    _mixed = _rc_src == "buffer" and _fo is not None
     if _pv and _fo is not None:
         print(f"   → 팔로우 / 프로필 방문 = {_fo/_pv*100:.1f}%")
-    if _rc and _fo is not None:
+    if _rc and _fo is not None and not _mixed:
         print(f"   → 팔로우 / 도달 = {_fo/_rc*100:.2f}%   (편끼리 견줄 때는 이 값이다)")
-    if _rc and _pv:
+    elif _mixed:
+        print(f"   🔺 팔로우 / 도달을 안 셉니다 — 팔로우는 캡처인데 도달은 Buffer 값입니다."
+              f"\n      같은 캡처의 «조회한 사람»을 --reach 로 같이 주세요 (시각이 섞인 비율은 거짓말을 합니다)",
+              file=sys.stderr)
+    if _rc and _pv and not _mixed:
         print(f"   → 프로필 방문 / 도달 = {_pv/_rc*100:.2f}%")
     d, aw = rec.get("duration_sec"), rec.get("avg_watch_sec")
-    if d and aw:
+    if d and aw and skip is not None:   # skip 없이 부르면 여기서 터졌다 (2026-09-19)
         s = skip / 100
         if s < 1:
             surv = (aw - s * 1.5) / (1 - s)
@@ -166,6 +191,18 @@ def main():
                     help="그 편의 프로필 방문 수 (릴스 인사이트 → 참여)")
     ap.add_argument("--follows", type=int, metavar="N",
                     help="그 편에서 나온 팔로우 수 (릴스 인사이트 → 참여)")
+    # 🔴 **캡처 한 장은 한 시각의 스냅샷이다 — 한 칸만 떼어 적으면 비율이 거짓말을 한다**
+    #    (2026-09-19 실측). 팔로우만 캡처 시각(20:50)으로 적고 도달은 Buffer 값(06:30)이
+    #    남아서 팔/도달이 **6~26배 부풀었다** — 몰라만해 0.65% 가 4.29% 로, 그말이안나와
+    #    0.30% 가 1.98% 로 섰다. 1급 지표가 분자와 분모의 시각이 다른 채로 원장에 올랐다.
+    #    그래서 캡처의 칸은 **같이** 받아 `hand` 한 블록에 시각과 함께 적는다.
+    ap.add_argument("--reach", type=int, metavar="N", help="그 편 «조회한 사람» = 도달 (캡처)")
+    ap.add_argument("--avg-watch", type=float, metavar="S", help="평균 조회 시간 초 (캡처)")
+    ap.add_argument("--likes", type=int, metavar="N", help="좋아요 (캡처)")
+    ap.add_argument("--comments", type=int, metavar="N", help="댓글 (캡처)")
+    ap.add_argument("--sends", type=int, metavar="N", help="공유 (캡처 · 종이비행기)")
+    ap.add_argument("--saves", type=int, metavar="N", help="저장 (캡처 · 북마크)")
+    ap.add_argument("--at", metavar="ISO", help="캡처를 찍은 시각 (2026-09-19T20:50+09:00) — 생략하면 지금")
     ap.add_argument("--note", help="출처 메모")
     ap.add_argument("--account", action="store_true", help="계정 단위 스냅샷을 적는다")
     ap.add_argument("--period", default="30d")
@@ -179,8 +216,12 @@ def main():
         return show()
     if a.account:
         return write_account(a)
-    if a.slug and (a.skip is not None or a.visits is not None or a.follows is not None):
-        return write_episode(a.slug, a.skip, a.note, a.visits, a.follows)
+    snap = {k: v for k, v in (
+        ("views", a.views), ("reach", a.reach), ("avg_watch_sec", a.avg_watch),
+        ("likes", a.likes), ("comments", a.comments), ("sends", a.sends), ("saves", a.saves),
+    ) if v is not None}
+    if a.slug and (a.skip is not None or a.visits is not None or a.follows is not None or snap):
+        return write_episode(a.slug, a.skip, a.note, a.visits, a.follows, snap, a.at)
     ap.print_help()
     print("\n🔴 편별 건너뛰기 비율이 지금 가장 값진 한 칸입니다 — 인스타 정의로 «첫 3초 이탈»이고,"
           "\n   API 에는 없습니다. 릴스 인사이트 → 개요 → «조회수에 영향을 미치는 요인».", file=sys.stderr)
