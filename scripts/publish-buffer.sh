@@ -443,8 +443,26 @@ DUE="$(printf '%s' "$RES" | jq -r '.data.createPost.post.dueAt // empty')"
 #    👉 그래서 **한 번 더 묻는다.** 큐가 정착할 틈을 주고 게시물을 다시 읽는다.
 #    실패해도 죽지 않는다 — 예약은 이미 들어갔고 그건 못 무른다. 대신 소리내어 알린다.
 sleep 5
-CONF="$(gql 'query{post(input:{id:"'"$POST_ID"'"}){id dueAt}}' 2>/dev/null || true)"
+CONF="$(gql 'query{post(input:{id:"'"$POST_ID"'"}){id dueAt status}}' 2>/dev/null || true)"
 CDUE="$(printf '%s' "$CONF" | jq -r '.data.post.dueAt // empty' 2>/dev/null || true)"
+# 🔴 **`dueAt` 만 보면 «예약됨»과 «draft» 가 겉이 같다** (2026-09-19 실측 · ADR-0439 후속).
+#    draft 도 `dueAt` 을 갖는다 — 그런데 **시각이 와도 절대 안 나간다.** 실측으로 인스타
+#    대기 12건 중 9건이 draft 였고, 그중엔 **그날 20:00 에 나갈 편**도 있었다. 아무것도
+#    실패하지 않았고 원장에는 «적재 완료»로 적혀 있었다. 위 문단이 「우리 로그는 증인이
+#    아니다」까지 갔는데, 증인에게 **묻는 질문이 하나 모자랐다.**
+CSTAT="$(printf '%s' "$CONF" | jq -r '.data.post.status // empty' 2>/dev/null || true)"
+case "$CSTAT" in
+  scheduled|sending|sent) : ;;
+  "") echo "   🔺 상태를 못 읽었습니다 — Buffer 화면에서 «예약됨»인지 직접 보세요" ;;
+  *)
+    echo ""
+    echo "🔴🔴 적재는 됐는데 상태가 «$CSTAT» 입니다 — **이 편은 시각이 와도 안 나갑니다.**"
+    echo "     draft 도 dueAt 을 갖고 있어서 «예약됨»과 겉이 같습니다. 원장에 적지 않고 멈춥니다."
+    echo "     고치는 길: Buffer 에서 이 글을 열어 «큐에 추가»(addPostToQueue) 하거나,"
+    echo "     같은 채널의 다른 글과 나란히 놓고 예약 시각을 다시 지정하세요."
+    echo "     post_id: $POST_ID  ·  dueAt: ${CDUE:-?}"
+    exit 4 ;;
+esac
 if [ -n "$CDUE" ] && [ "$CDUE" != "$DUE" ]; then
   echo "   🔺 Buffer 가 적재 «뒤에» 슬롯을 옮겼습니다: $DUE → $CDUE (원장에는 확인한 값을 적습니다)"
   DUE="$CDUE"

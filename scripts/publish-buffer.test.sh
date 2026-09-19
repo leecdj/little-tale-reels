@@ -198,6 +198,30 @@ t "키 없으면 안내하고 멈춘다" "$OUT" "BUFFER_API_KEY"
 [ "$RC" -eq 2 ] && echo "  ✓ exit 2 (publish-instagram.sh 와 같은 규약)" \
                 || { echo "  ✗ exit $RC — 2 여야 한다"; FAIL=1; }
 
+# 🔴 적재 뒤 «예약됨»인지 실제로 묻는가 (2026-09-19 · ADR-0439 후속)
+#    draft 도 dueAt 을 가지므로 dueAt 만 보면 «예약됨»과 구별이 안 된다. 실측으로
+#    인스타 대기 12건 중 9건이 draft 였고 그중 하나는 그날 20:00 에 나갈 편이었다.
+echo
+echo "▶ 적재 뒤 상태 확인"
+if grep -q 'id dueAt status' scripts/publish-buffer.sh; then
+  echo "  ✓ 재확인 쿼리가 status 를 묻는다"
+else
+  echo "  ✗ 재확인 쿼리에 status 가 없다 — draft 를 «예약됨»으로 읽는다"; FAIL=1
+fi
+if grep -q 'scheduled|sending|sent' scripts/publish-buffer.sh && grep -q 'exit 4' scripts/publish-buffer.sh; then
+  echo "  ✓ 예약이 아니면 원장에 안 적고 멈춘다 (exit 4)"
+else
+  echo "  ✗ draft 로 들어가도 그냥 지나간다"; FAIL=1
+fi
+# queued.log 기록이 그 판정 «뒤»에 와야 한다 — 앞에 오면 안 나갈 편이 원장에 남는다
+_st=$(grep -n 'exit 4' scripts/publish-buffer.sh | head -1 | cut -d: -f1)
+_lg=$(grep -n 'output/queued.log' scripts/publish-buffer.sh | tail -1 | cut -d: -f1)
+if [ -n "$_st" ] && [ -n "$_lg" ] && [ "$_st" -lt "$_lg" ]; then
+  echo "  ✓ 원장 기록이 상태 판정 뒤에 있다"
+else
+  echo "  ✗ 원장에 먼저 적고 나서 판정한다 — 안 나갈 편이 «적재 완료»로 남는다"; FAIL=1
+fi
+
 echo
 [ "$FAIL" -eq 0 ] && echo "✅ 전부 통과" || echo "❌ 실패 있음"
 exit "$FAIL"
