@@ -22,6 +22,33 @@ def num(x):
     return x if isinstance(x, (int, float)) else None
 
 
+def latest(d):
+    """이 편에서 **가장 나중에 잰** 한 벌을 돌려준다 — 캡처(hand) 아니면 기계(buffer).
+
+    🔴 칸을 섞지 않는다 (2026-09-19). 예전엔 최상위(기계)만 보고 팔로우만 캡처에서
+       가져왔는데, 그러면 분자는 20:50 값이고 분모는 06:30 값이라 팔/도달이 **6~26배**
+       부풀었다. 한 벌은 한 시각에서 통째로 온다.
+    """
+    hand = d.get("hand") or {}
+    # 🔴 **«우리가 적은 시각»과 «인스타가 센 시각»은 다른 칸이다** (2026-09-19 실측).
+    #    `measured_at` 은 수집기를 돌린 시각이라 늘 최신이다 — 그 안의 숫자가 Buffer 의
+    #    몇 시간 전 갱신본이어도 그렇다. 그래서 그걸로 견주면 캡처가 언제나 진다.
+    #    기계 쪽의 진짜 시각은 마지막 판의 `metrics_at` 이다.
+    dm = next((a.get("metrics_at") for a in reversed(d.get("attempts") or [])
+               if a.get("metrics_at")), None) or d.get("measured_at")
+    hm = hand.get("measured_at")
+    use_hand = bool(hand) and (not dm or (hm and hm > dm))
+    base = {k: d.get(k) for k in ("views", "reach", "likes", "comments", "sends", "saves",
+                                  "avg_watch_sec", "follows", "profile_visits")}
+    if use_hand:
+        for k, v in hand.items():
+            if k in base and v is not None:
+                base[k] = v
+    base["_src"] = "캡처" if use_hand else "buffer"
+    base["duration_sec"] = d.get("duration_sec")
+    return base
+
+
 def load():
     rows = []
     for p in sorted((ROOT / "data" / "insights").glob("*.json")):
@@ -41,8 +68,10 @@ def main():
     a = ap.parse_args()
 
     rows = load()
-    live = [d for d in rows if d.get("status") == "live"]
-    gone = [d for d in rows if d.get("status") != "live"]
+    # 🔴 `live?` 는 «아직 공개 조회로 확인 못 한 것»이지 «지워진 것»이 아니다.
+    #    2026-09-19 에 계정 최고 편(조회 N)이 이 한 글자 때문에 표에서 통째로 빠졌다.
+    live = [d for d in rows if str(d.get("status") or "").startswith("live")]
+    gone = [d for d in rows if not str(d.get("status") or "").startswith("live")]
     shown = rows if a.all else (gone if a.gone else live)
     # 상태 칸이 아예 없는 옛 원장(수집기 이전)이면 전부 보여준다 — 조용히 0줄을 찍지 않는다
     if not shown and not a.gone:
@@ -50,7 +79,7 @@ def main():
     else:
         note = None
 
-    shown.sort(key=lambda d: num(d.get("views")) or num(d.get("reach")) or -1, reverse=True)
+    shown.sort(key=lambda d: num(latest(d).get("views")) or num(latest(d).get("reach")) or -1, reverse=True)
 
     scope = "전부" if a.all else ("지워진 편" if a.gone else "공개 중인 편")
     print(f"게시 실측 — {scope} {len(shown)}편 · 조회수(없으면 도달) 내림차순 · 원장: data/insights/")
@@ -64,18 +93,32 @@ def main():
     #    그 편은 도달이 3배인 게 아니라 **비율이 10배**였다 — 수만 보면 그게 안 보인다.
     #    🔴 «팔/프로필»과 «팔/도달»을 **둘 다** 세운다. 릴스에서 프로필을 안 거치고 바로
     #    팔로우하는 길이 있어서(2026-09-15 사장님 지적) 앞엣것만으로는 전환율이 못 된다.
-    print(f"{'조회':>6} {'도달':>6} {'공유':>4} {'저장':>4} {'프로필':>5} {'팔로우':>4} "
-          f"{'팔/프로필':>8} {'팔/도달':>7}  "
-          f"{'화자':<7}{'형식':<4}{'훅문형':<13}{'길이':>6}  슬러그")
+    # 🔴 **관문이 셋이고, 한 편이 셋을 다 딴 적이 없다** (2026-09-19 실측 · ADR-0439).
+    #    ①도달 = 커버·첫 줄이 스크롤을 세웠나  ②체류 = 끝까지 갔나  ③팔로우 = 다음 편을
+    #    기다릴 이유를 줬나. 실측 9편에서 셋의 1등이 **전부 다른 편**이었다 — 물먹고싶어
+    #    (①N · ②25% · ③0.17%) · 잘그렸네(②76% · ③0.11%) · 몰라만해(③0.65% · ①N).
+    #    그래서 한 축으로 줄 세우면 «무엇이 부족한 편인지»가 안 보인다. 셋을 같이 세운다.
+    print(f"── ①도달 ──────────  ── ②체류 ──  ── ③팔로우 ──")
+    print(f"{'조회':>6} {'도달':>6} {'공유':>4} {'공유율':>6} {'저장':>4} "
+          f"{'체류':>5} {'평균':>5} "
+          f"{'팔로우':>5} {'팔/도달':>7}  "
+          f"{'편':<7}{'형식':<4}{'훅문형':<13}{'길이':>6}  슬러그")
     for d in shown:
-        cell = lambda k, w: f"{d.get(k):>{w}}" if num(d.get(k)) is not None else f"{'—':>{w}}"
-        mark = "" if d.get("status") == "live" else " ⚰"
-        _pv, _fo, _rc = num(d.get("profile_visits")), num(d.get("follows")), num(d.get("reach"))
-        r1 = f"{_fo/_pv*100:7.0f}%" if (_pv and _fo is not None) else f"{'—':>8}"
+        m = latest(d)     # 🔴 한 벌은 한 시각에서 통째로 온다 — 칸끼리 섞지 않는다
+        cell = lambda k, w: f"{m.get(k):>{w}}" if num(m.get(k)) is not None else f"{'—':>{w}}"
+        mark = "" if d.get("status") == "live" else (" ?" if d.get("status") == "live?" else " ⚰")
+        _fo, _rc = num(m.get("follows")), num(m.get("reach"))
         r2 = f"{_fo/_rc*100:6.2f}%" if (_rc and _fo is not None) else f"{'—':>7}"
-        print(f"{cell('views', 6)} {cell('reach', 6)} {cell('sends', 4)} {cell('saves', 4)} "
-              f"{cell('profile_visits', 5)} {cell('follows', 4)} {r1} {r2}  "
-              f"{str(d.get('speaker') or '—'):<7}{str(d.get('format') or '—'):<4}"
+        _sd = num(m.get("sends"))
+        sr = f"{_sd/_rc*100:5.2f}%" if (_rc and _sd is not None) else f"{'—':>6}"
+        _aw, _du = num(m.get("avg_watch_sec")), num(m.get("duration_sec"))
+        st = f"{_aw/_du*100:4.0f}%" if (_aw and _du) else f"{'—':>5}"
+        aw = f"{_aw:4.1f}s" if _aw else f"{'—':>5}"
+        print(f"{cell('views', 6)} {cell('reach', 6)} {cell('sends', 4)} {sr} {cell('saves', 4)} "
+              f"{st:>5} {aw:>5} "
+              f"{str(_fo) if _fo is not None else '—':>5} {r2}  "
+              f"{ {'defend-child':'아이','correct-parent':'부모','inform':'정보'}.get(d.get('stance'),'—'):<5}"
+              f"{str(d.get('format') or '—'):<4}"
               f"{str(d.get('hook_formula') or '—'):<13}{cell('duration_sec', 6)}  {d.get('slug', '?')}{mark}")
 
     print("\n🔴 축 판정은 사람이 한다 — 상위 편의 공통 프레임(속마음 번역)은 ADR-0114 Context.")
