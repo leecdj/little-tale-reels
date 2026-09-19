@@ -2,7 +2,7 @@
  "v": 1,
  "from": "script-sec",
  "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:60ac772e400d24b9e58161bcd8de2de5",
+ "scriptHash": "sha256:9ba0ac46ecbf82083ac6b394c17e5b92",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
