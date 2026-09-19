@@ -590,7 +590,12 @@ fi
 #    겪었다(CLAUDE.md §6·§9). v5 는 문서가 아니라 실물에서 왔으므로 더더욱 자가 필요하다.
 echo "── 캡션 v5 (2026-09-13~) — 훅 한 줄 + 간판"
 v5cap() { # v5cap <폴더이름> <캡션본문>
-  local d="$FIX/$1"; mkdir -p "$d"
+  # 🔴 **레포 안에 만들지 않는다** (2026-09-19). 옛 판은 `$FIX`(tests/fixtures/caption)
+  #    아래에 만들고 안 치워서, 시험을 돌릴 때마다 untracked 폴더 일곱이 남았다 —
+  #    추적되는 «시험지» 51개 옆에 섞여서 어느 게 표본이고 어느 게 찌꺼기인지 갈리지 않았다.
+  #    `$TMP` 는 242 줄에서 trap 으로 치운다. 검사기는 경로를 인자로 받으므로 어디 있어도 된다
+  #    (폴더 «이름»만 날짜 판정에 쓰인다 — `_ep_date`).
+  local d="$TMP/fix/$1"; mkdir -p "$d"
   printf '%s' "$2" > "$d/caption.txt"
   python3 - "$d" <<'PYV' || true
 import json, os, sys
@@ -649,7 +654,7 @@ else
   ok "v5 규칙은 2026-09-13 이전 편에 안 걸린다 (소급 금지)"
 fi
 # ⑥ 🔴 **생성기 ↔ 검사기 배선** — build_v5 가 만든 것이 그대로 통과해야 한다
-_GEN="$FIX/2026-09-18-v5생성본"; mkdir -p "$_GEN"
+_GEN="$TMP/fix/2026-09-18-v5생성본"; mkdir -p "$_GEN"   # 레포 안에 안 만든다 (위 v5cap 주석)
 python3 - "$_GEN" <<'PYG'
 import json, os, sys
 json.dump({"meta": {"coverQuote": "엄마, 물//먹고 싶어", "series": "속마음 ==극장==",
@@ -670,6 +675,38 @@ if grep -q "동화를 읽는 아이" "$_GEN/caption.txt" 2>/dev/null; then
   ng "v5 생성본에 제품 줄(cta.soft)이 실렸다 — v5 에서 걷어낸 것이다"
 else
   ok "v5 생성본은 cta.soft 가 있어도 제품 줄을 안 싣는다"
+fi
+
+# ⑧ 🔴 대사 두 개 대구 제목이 안 깨진다 — 실측 1위 문형이다 (2026-09-19 · ADR-0439)
+#    옛 판은 조각을 **이어 붙인 뒤** 따옴표를 벗겨서 가운데 것만 남겼다:
+#      `"오늘 뭐 했어?"//"몰라"` → `오늘 뭐 했어?" "몰라`  (팔로우 1위 편이 이 상태로 게시됐다)
+_FQ="$(python3 - <<'PYQ'
+import importlib.util
+spec = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+cc = importlib.util.module_from_spec(spec); spec.loader.exec_module(cc)
+print(cc._flat_quote('"오늘 뭐 했어?"//"몰라"'))
+PYQ
+)"
+if [ "$_FQ" = "오늘 뭐 했어? 몰라" ]; then
+  ok "대사 두 개 대구 제목이 안 깨진다 (_flat_quote)"
+else
+  ng "_flat_quote 가 대구 제목을 깨뜨린다: [$_FQ]"
+fi
+
+# ⑨ 🔴 **생성기와 같은 함수를 안 거치는 독립 가드**가 산다 — 검사기가 자기를 검사하면 안 된다
+_V7="$(python3 - <<'PYV'
+import importlib.util
+spec = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+cc = importlib.util.module_from_spec(spec); spec.loader.exec_module(cc)
+bad = '오늘 뭐 했어?" "몰라\n\n—\n🎬 Little Tale (@littletale_official) | 속마음 극장\n아이의 속마음을 들려주는 공간\n\n#육아'
+err, _ = cc.check_caption_v5(bad, "2026-09-25-몰라만해")
+print("CAUGHT" if any("V7" in e for e in err) else "MISSED")
+PYV
+)"
+if [ "$_V7" = "CAUGHT" ]; then
+  ok "깨진 첫 줄을 독립 가드(V7)가 잡는다"
+else
+  ng "V7 독립 가드가 깨진 첫 줄을 놓쳤다"
 fi
 
 echo "── $PASS 통과 · $FAIL 실패"

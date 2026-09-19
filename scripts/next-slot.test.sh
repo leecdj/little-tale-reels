@@ -171,6 +171,31 @@ t "두 쪽의 예약을 다 센다"        "$OUT_PG" "days=2"
 t "쪽 크기를 명시한다 (기본 10 금지)" "$OUT_PG" "first_has_size=True"
 t "둘째 쪽에 커서를 넘긴다"        "$OUT_PG" "second_has_cursor=True"
 
+# 🔴 채널을 안 가르면 다른 채널이 이 채널의 슬롯을 먹는다 (2026-09-19 실측 · 9/22 → 10/1)
+echo "▶ 채널이 섞이면 말한다"
+OUT_CH="$(python3 - <<'CHPY' 2>&1
+import datetime, importlib.util
+spec = importlib.util.spec_from_file_location("ns", "scripts/next-slot.py")
+ns = importlib.util.module_from_spec(spec); spec.loader.exec_module(ns)
+PAGE = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "edges": [
+    {"node": {"dueAt": "2026-09-21T11:00:00.000Z", "channelId": "insta",  "status": "scheduled"}},
+    {"node": {"dueAt": "2026-09-22T11:00:00.000Z", "channelId": "threads", "status": "scheduled"}},
+]}
+def fake_gql(query, key):
+    if "organizations" in query:
+        return {"data": {"account": {"organizations": [{"id": "org1"}]}}}
+    return {"data": {"posts": PAGE}}
+ns._gql = fake_gql
+now = datetime.datetime(2026, 9, 20, 0, 0, tzinfo=ns.UTC)
+mixed = ns.buffer_taken(now, key="dummy")                      # 채널 안 줌 → 경고 + 둘 다 셈
+one   = ns.buffer_taken(now, channel="insta", key="dummy")     # 채널 줌 → 인스타만
+print("mixed_days=%d one_day=%d" % (len(mixed or {}), len(one or {})))
+CHPY
+)"
+t "채널 안 주면 다른 채널도 센다" "$OUT_CH" "mixed_days=2"
+t "채널 주면 그 채널만 센다"     "$OUT_CH" "one_day=1"
+t "섞였으면 사람에게 말한다"     "$OUT_CH" "채널이 2개 섞여"
+
 [ "$FAIL" = 0 ] && echo "✅ next-slot.py 통과" || echo "❌ 실패 있음"
 
 exit "$FAIL"

@@ -97,8 +97,18 @@ lt_rule_try_claim() {                    # $1=접두어 $2=번호 $3=주인 $4=�
     obj="$(git commit-tree "$(git hash-object -t tree -w /dev/null)" \
             -m "rule-claim ${ns}${num} · $owner · $(date -u +%Y-%m-%dT%H:%M:%SZ) · pid$$·$RANDOM" \
             </dev/null 2>/dev/null)" || return 1
-    git push origin "${obj}:refs/rule-claims/${ns}/$(printf '%04d' "$num")" \
-      >/dev/null 2>&1 || return 1
+    # 🔴 **«이 번호는 남의 것»과 «여기선 예약을 못 쓴다»는 다른 실패다** (2026-09-19 · ADR-0439).
+    #    `_adr_number.sh` 가 같은 자리에서 배운 것인데 **이 파일엔 안 옮겨져 있었다** —
+    #    원격 컨테이너(폰·웹)의 git 프록시가 `refs/rule-claims/*` push 를 403 으로 막고,
+    #    옛 판은 그걸 «남의 것»으로 읽어 50개 후보를 전멸시켰다(mx=105 에서 S106~S155).
+    #    번호를 못 받으면 사람은 손으로 센다 — 이 시스템이 막으려던 바로 그 사고다.
+    if ! out="$(git push origin "${obj}:refs/rule-claims/${ns}/$(printf '%04d' "$num")" 2>&1)"; then
+      case "$out" in
+        *403*|*"hung up"*|*"Permission denied"*|*"not authorized"*|*"pre-receive hook declined"*)
+          return 2 ;;    # 쓰기 자체가 막혔다 — 다음 번호를 시도해도 같다
+        *) return 1 ;;   # 이 번호는 남이 잡았다 — 다음 번호로
+      esac
+    fi
   fi
   printf '%s\t%s\n' "$owner" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$resv/${ns}-${num}"
   return 0
@@ -118,7 +128,16 @@ lt_rule_claim() {                        # $1=접두어 $2=주인
   mx="$(lt_rule_known_max "$ns")"
   for i in $(seq 1 50); do
     cand=$((mx + i))
-    if lt_rule_try_claim "$ns" "$cand" "$owner" "$online"; then echo "$cand"; return 0; fi
+    lt_rule_try_claim "$ns" "$cand" "$owner" "$online"; rc=$?
+    if [ "$rc" = "0" ]; then echo "$cand"; return 0; fi
+    if [ "$rc" = "2" ]; then
+      # 원격 예약이 이 환경에서는 안 열린다 — 로컬 장부로 내려가되 **말한다**.
+      echo "   🔺 origin 이 refs/rule-claims 쓰기를 거부합니다(403) — **로컬로만** 예약합니다." >&2
+      echo "      원격 세션(폰·웹)의 git 프록시가 이 네임스페이스를 막습니다. 다른 머신과" >&2
+      echo "      겹칠 수 있으니, 이 번호로 PR 을 낼 때 premerge-check ⓘ 를 꼭 보세요." >&2
+      online=0
+      lt_rule_try_claim "$ns" "$cand" "$owner" 0 && { echo "$cand"; return 0; }
+    fi
   done
   echo "   ❌ 50번 시도했는데 빈 번호를 못 잡았습니다 (mx=$mx)" >&2
   return 1

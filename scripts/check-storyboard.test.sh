@@ -1220,6 +1220,14 @@ echo "▶ 강제 문구의 소급 면제 (ADR-0088 일반화 · _dated)"
 #    같이 걸린다 — 그걸로 판정하면 이 시험이 «다른 규칙의 상태»를 재게 된다.
 NEWSOFT='동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요.'
 OLDSOFT='아이가 직접 만드는 동화책, 곧 나와요.//[[프로필 링크]]에서 먼저 알려드려요.'
+# 🔴 **«지금 값»은 상수에서 읽는다** (2026-09-19). 옛 판은 그것도 하드코딩해서, 문구를
+#    한 줄 얹을 때마다 이 시험이 깨졌다 — 시험이 규칙을 지키는 게 아니라 **문구를** 지켰다.
+NOWSOFT="$(python3 -c "
+import importlib.util
+spec = importlib.util.spec_from_file_location('cs', 'scripts/check-storyboard.py')
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+print(max(m.SOFT_HISTORY, key=lambda r: r[0])[1])
+")"
 soft16() { echo "$(run "$1")" | grep -c 'S16 soft'; }
 t "전환일 이전 편은 옛 문구를 요구한다"   "$(soft16 "$(mk soft_old   "cta['soft']='$OLDSOFT'" 2026-08-25)")" "^0$"
 t "전환일 이후 편은 새 문구를 요구한다"   "$(soft16 "$(mk soft_new   "cta['soft']='$NEWSOFT'" 2026-08-27)")" "^0$"
@@ -1230,7 +1238,7 @@ t "전환일 이후 편이 옛 문구를 쓰면 반려"  "$(soft16 "$(mk soft_st
 #    «갱신 금지» 장치였던 것이다. 이제 제작 계약은 **자기 날짜의 값과 지금 값 둘 다** 받고,
 #    «나가는 것이 낡았나»는 `ship-check.sh` ①-7 이 **지금 값 하나로** 본다.
 t "전환일 이전 편도 «지금 값»이면 통과한다 (ADR-0166)" \
-  "$(soft16 "$(mk soft_early "cta['soft']='$NEWSOFT'" 2026-08-25)")" "^0$"
+  "$(soft16 "$(mk soft_early "cta['soft']='$NOWSOFT'" 2026-08-25)")" "^0$"
 # 🔴 «둘 다 받는다»가 «아무거나 받는다»가 되면 안 된다 — 어느 시대에도 없는 문구는 여전히 반려다
 t "어느 시대에도 없는 soft 는 옛 편에서도 반려" \
   "$(soft16 "$(mk soft_junk "cta['soft']='아무 말이나 씁니다.//[[프로필 링크]]에서 먼저 알려드려요.'" 2026-08-25)")" "^1$"

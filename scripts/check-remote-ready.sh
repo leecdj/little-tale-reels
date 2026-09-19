@@ -61,14 +61,40 @@ if [ -n "$HF" ] && [ -x "$HF" ]; then
   #    (2026-09-16 실측 — 이 검사기가 한 번 그렇게 거짓 초록을 냈다).
   #    `model list` 는 토큰이 없으면 「Not authenticated.」라고 분명히 답한다.
   # 🔴 토큰 자체는 절대 찍지 않는다(`auth token` 을 부르지 않는다).
-  HFS="$(timeout "$TMO" "$HF" model list --video 2>&1 | head -3)"
-  case "$HFS" in
-    *[Nn]ot\ authenticated*|*auth\ login*|*[Uu]nauthor*|*401*)
-      no "higgsfield 로그인 없음 — 맥에서 받은 토큰을 환경변수 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3)" ;;
-    *) ok "higgsfield 로그인" ;;
-  esac
+  # 🔴 **위 문단은 고친 게 아니라 옮긴 것이었다** (2026-09-19 실측 · ADR-0439 후속).
+  #    `model list` 도 인증보다 **워크스페이스를 먼저** 본다 — 자격이 아예 없는 이 컨테이너에서
+  #    「Error: No workspace selected.」를 **exit 0** 으로 내고, 아는 오류에 안 걸려
+  #    `*)` 기본값이 **「✅ 전 구간 가능」** 을 찍었다. 시작 훅은 `--brief` 라 사장님 화면엔
+  #    경고가 한 줄도 안 떴다. 클립은 그림 **뒤에** 구우므로 그림값을 다 태우고 멈춘다.
+  #    → 셋을 고쳤다: ⓐ자격 파일을 **먼저** 본다 ⓑ워크스페이스 문구를 «아는 오류»에 넣는다
+  #      ⓒ**기본값을 no 로 뒤집는다** — 모르는 출력은 «통과»가 아니라 «모름»이다.
+  HFCRED="${HIGGSFIELD_CREDENTIALS_PATH:-$HOME/.higgsfield-cli/credentials.json}"
+  if [ -z "${HIGGSFIELD_CREDENTIALS_JSON:-}" ] && [ ! -s "$HFCRED" ]; then
+    no "higgsfield 로그인 없음 (자격 파일도 환경변수도 없다) — 맥의 ~/.higgsfield-cli/credentials.json 을 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3)"
+  else
+    HFS="$(timeout "$TMO" "$HF" model list --video 2>&1 | head -3)"
+    case "$HFS" in
+      *[Nn]ot\ authenticated*|*auth\ login*|*[Uu]nauthor*|*401*|*[Nn]o\ workspace*|*workspace\ set*)
+        no "higgsfield 로그인 없음 — 맥에서 받은 토큰을 환경변수 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3)" ;;
+      *[Vv]ideo*|*model*|*kling*|*[Ii][Dd]*)
+        ok "higgsfield 로그인" ;;
+      *)
+        no "higgsfield 상태를 못 읽었다 — 모르는 응답이라 «된다»로 치지 않는다: ${HFS%%$'\n'*}" ;;
+    esac
+  fi
 else
   no "higgsfield CLI 없음 — npm 패키지다: npm i -g @higgsfield/cli (brew formula 가 아니다 · P3)"
+fi
+
+# 🔴 **«끝 = main 도착»(절대룰 8)의 마지막 칸을 아무도 안 쟀다** (2026-09-19 실측).
+#    `branch-finish.sh` 는 `gh` 로 PR·머지를 하는데 원격 컨테이너엔 `gh` 가 없다.
+#    더 나쁜 건 순서다 — 그 스크립트의 «머지된 PR 로 push 금지» 가드가 `|| true` 라
+#    **판정 없이 통과**하고, push 는 **성공**하고, 그다음에 127 로 죽는다.
+#    위험한 일은 일어나고 가드는 침묵하고 끝은 안 난다.
+if command -v gh >/dev/null 2>&1; then
+  ok "gh CLI (branch-finish 가 PR·머지까지 간다)"
+else
+  no "gh 없음 — ./scripts/branch-finish.sh 가 PR 직전에 죽는다. 이 세션은 GitHub MCP 로 PR·머지한다 (push 는 스크립트가 이미 했다)"
 fi
 
 [ "$BRIEF" = 1 ] || echo "▶ 망"

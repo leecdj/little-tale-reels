@@ -44,6 +44,17 @@ def latest(d):
         for k, v in hand.items():
             if k in base and v is not None:
                 base[k] = v
+    # 🔴 **표시값과 비율은 다른 문제다** (2026-09-19).
+    #    표시는 «가장 나중에 잰 한 벌»이 맞다. 그러나 `follows` 는 Buffer 가 절대 안 주므로
+    #    **언제나 손 실측**이고, 그 짝인 도달도 **같은 캡처**여야 나눌 수 있다.
+    #    실측 사고: 친구가안놀아준대가 09-06 구두 어림값(30) ÷ 09-19 Buffer 도달(N)
+    #    = 0.58% 로 표에 서 있었다 — §기계 2 를 고치고도 이 갈래가 남아 있었다.
+    #    반대로 깜깜한방은 hand 안에 도달·팔로우가 **같은 캡처**로 있으니 셀 수 있다.
+    base["_ratio"] = ((num(hand.get("follows")), num(hand.get("reach")))
+                      if (num(hand.get("follows")) is not None and num(hand.get("reach")))
+                      else (num(d.get("follows")), num(d.get("reach")))
+                      if not hand.get("follows") and num(d.get("follows")) is not None and use_hand
+                      else (None, None))
     base["_src"] = "캡처" if use_hand else "buffer"
     base["duration_sec"] = d.get("duration_sec")
     return base
@@ -108,7 +119,8 @@ def main():
         cell = lambda k, w: f"{m.get(k):>{w}}" if num(m.get(k)) is not None else f"{'—':>{w}}"
         mark = "" if d.get("status") == "live" else (" ?" if d.get("status") == "live?" else " ⚰")
         _fo, _rc = num(m.get("follows")), num(m.get("reach"))
-        r2 = f"{_fo/_rc*100:6.2f}%" if (_rc and _fo is not None) else f"{'—':>7}"
+        _rf, _rr = m.get("_ratio", (None, None))      # 비율은 «같은 캡처의 짝»으로만 센다
+        r2 = f"{_rf/_rr*100:6.2f}%" if (_rr and _rf is not None) else f"{'—':>7}"
         _sd = num(m.get("sends"))
         sr = f"{_sd/_rc*100:5.2f}%" if (_rc and _sd is not None) else f"{'—':>6}"
         _aw, _du = num(m.get("avg_watch_sec")), num(m.get("duration_sec"))
