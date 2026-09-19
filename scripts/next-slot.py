@@ -170,6 +170,19 @@ def buffer_taken(now, channel=None, key=None):
     except Exception:
         return None
     out = {}
+    # 🔴 **채널을 안 가르면 다른 채널이 이 채널의 슬롯을 먹는다** (2026-09-19 실측).
+    #    스레드는 매일 나가고 인스타는 격일인데, `--channel` 없이 부르면 스레드 예약이
+    #    «찬 날»이 되어 인스타 자리가 계속 밀린다 — 실측으로 **9/22 가 10/1 로** 밀렸다.
+    #    `publish-buffer.sh` 는 채널을 넘기므로 안전하다. 손으로 부를 때가 위험하다.
+    #    막지는 않는다(계정이 하나뿐일 수도 있다) — 대신 **섞였다는 걸 말한다.**
+    if not channel:
+        _chans = {n.get("channelId") for e in edges
+                  for n in [(e or {}).get("node") or {}]
+                  if str(n.get("status") or "").lower() == "scheduled" and n.get("channelId")}
+        if len(_chans) > 1:
+            print(f"   🔺 채널이 {len(_chans)}개 섞여 있습니다 — 다른 채널 예약이 «찬 날»로 셉니다.",
+                  file=sys.stderr)
+            print(f"      이 채널만 보려면 --channel <id> (인스타는 docs/ACCOUNTS.md).", file=sys.stderr)
     for e in edges:
         n = (e or {}).get("node") or {}
         if str(n.get("status") or "").lower() != "scheduled":
