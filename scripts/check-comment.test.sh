@@ -672,5 +672,37 @@ else
   ok "v5 생성본은 cta.soft 가 있어도 제품 줄을 안 싣는다"
 fi
 
+# ⑧ 🔴 대사 두 개 대구 제목이 안 깨진다 — 실측 1위 문형이다 (2026-09-19 · ADR-0439)
+#    옛 판은 조각을 **이어 붙인 뒤** 따옴표를 벗겨서 가운데 것만 남겼다:
+#      `"오늘 뭐 했어?"//"몰라"` → `오늘 뭐 했어?" "몰라`  (팔로우 1위 편이 이 상태로 게시됐다)
+_FQ="$(python3 - <<'PYQ'
+import importlib.util
+spec = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+cc = importlib.util.module_from_spec(spec); spec.loader.exec_module(cc)
+print(cc._flat_quote('"오늘 뭐 했어?"//"몰라"'))
+PYQ
+)"
+if [ "$_FQ" = "오늘 뭐 했어? 몰라" ]; then
+  ok "대사 두 개 대구 제목이 안 깨진다 (_flat_quote)"
+else
+  ng "_flat_quote 가 대구 제목을 깨뜨린다: [$_FQ]"
+fi
+
+# ⑨ 🔴 **생성기와 같은 함수를 안 거치는 독립 가드**가 산다 — 검사기가 자기를 검사하면 안 된다
+_V7="$(python3 - <<'PYV'
+import importlib.util
+spec = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+cc = importlib.util.module_from_spec(spec); spec.loader.exec_module(cc)
+bad = '오늘 뭐 했어?" "몰라\n\n—\n🎬 Little Tale (@littletale_official) | 속마음 극장\n아이의 속마음을 들려주는 공간\n\n#육아'
+err, _ = cc.check_caption_v5(bad, "2026-09-25-몰라만해")
+print("CAUGHT" if any("V7" in e for e in err) else "MISSED")
+PYV
+)"
+if [ "$_V7" = "CAUGHT" ]; then
+  ok "깨진 첫 줄을 독립 가드(V7)가 잡는다"
+else
+  ng "V7 독립 가드가 깨진 첫 줄을 놓쳤다"
+fi
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]

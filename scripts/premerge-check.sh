@@ -297,6 +297,22 @@ fi
 
 # ── ⓗ ADR 인용 (하드 실패만) ──────────────────────────────────────
 # 🔺·🔸 경고는 사람 판정이라 머지를 막지 않는다. **없는 번호를 인용한 것**만 막는다.
+# 🔴 **원장 정합이 게이트에 없었다** (2026-09-19 실측 · ADR-0439 후속).
+#    어제 SCORECARD 에 규칙 두 줄을 넣으면서 **없는 상태 어휘를 지어냈고**, 그걸 보는 기계
+#    (`score-rules.py`)가 이 게이트에 **한 곳도 안 걸려 있어서** PR #332 가 깨진 원장을
+#    싣고 머지됐다. 규칙의 만료일·재판정 표본을 세는 유일한 기계다.
+if [ -f scripts/score-rules.py ]; then
+  echo "▶ score-rules.py — 규칙 원장 정합 (만료·모순·유령 배선)"
+  if python3 scripts/score-rules.py >"/tmp/lt-pm-score-$$.log" 2>&1; then
+    echo "   ✅ 원장 정합"
+  else
+    echo "   ❌ 원장이 깨졌다:"
+    sed -n '1,25p' "/tmp/lt-pm-score-$$.log" | sed 's/^/     /'
+    FAILS="$FAILS
+   · score-rules.py — 규칙 원장 정합 실패"
+  fi
+fi
+
 if [ -f scripts/check-adr-citations.py ]; then
   echo "▶ check-adr-citations.py"
   if python3 scripts/check-adr-citations.py >"/tmp/lt-pm-cite-$$.log" 2>&1; then

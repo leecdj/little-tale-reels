@@ -90,7 +90,13 @@ def write_episode(slug, skip, note, pv=None, fo=None, snap=None, at=None):
         ms = str(rec.get("measure_source") or "")
         if "hand" not in ms:
             rec["measure_source"] = (ms + " + hand").strip(" +") if ms else "hand"
-    if snap:
+    # 🔴 팔로우·프로필 방문은 **언제나 캡처에서 온다.** snap 이 비어도 `hand` 에 시각과 함께
+    #    남겨야 다음 사람이 «이 수가 언제 것인지»를 안다 (2026-09-19 · 짝 없는 비율 차단).
+    if snap is None:
+        snap = {}
+    if (fo is not None or pv is not None) and not snap:
+        snap = {}
+    if snap or fo is not None or pv is not None:
         # 🔴 캡처의 칸은 **한 덩이로** `hand` 에 들어간다 — 분자와 분모의 시각이 갈리지 않게.
         #    기계(collect-ig-metrics)는 `hand` 를 덮지 않는다. 최상위 숫자는 Buffer 것으로
         #    두고(그쪽이 스스로 갱신한다), 비율을 셀 때만 같은 시각의 짝인 여기를 본다.

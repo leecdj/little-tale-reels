@@ -677,17 +677,39 @@ def caption_is_v5(folder: str) -> bool:
 
 
 def _flat_quote(s: str) -> str:
-    """coverQuote → 캡션 첫 줄. `//` 는 공백, 마크업은 벗긴다."""
+    """coverQuote → 캡션 첫 줄. `//` 는 공백, 마크업은 벗긴다.
+
+    🔴 **따옴표는 «이어 붙인 뒤»가 아니라 «조각마다» 벗긴다** (2026-09-19 실측).
+       옛 판은 `//` 로 나눈 조각을 먼저 잇고 그 결과에 `.strip('"')` 를 걸었다. 그래서
+       대사 두 개를 대구로 놓은 제목이 **가운데 따옴표만 남기고 깨졌다**:
+         `"오늘 뭐 했어?"//"몰라"` → `오늘 뭐 했어?" "몰라`
+       팔로우 1위 편(몰라만해)의 캡션 첫 줄이 **그 상태로 게시됐다.**
+       🔴 그런데 아무도 못 봤다 — `make-caption.py` 가 **이 함수로 캡션을 만들고**
+       `check-comment.py` 가 **같은 함수로 «정답»을 만들어** 비교하니 늘 같았다.
+       생성기와 검사기가 같은 자를 쓰면 검사기는 자기 자신을 검사한다
+       (CLAUDE.md §커밋 위생 11 의 «헛도는 게이트»). 대사 두 개 대구는 실측 1위
+       문형이라 재발이 보장돼 있었다.
+    """
     out = str(s or "")
     for a in ("[[", "]]", "=="):
         out = out.replace(a, "")
-    return " ".join(x.strip() for x in out.split("//") if x.strip()).strip().strip('"\u201c\u201d')
+    parts = [x.strip().strip('"\u201c\u201d') for x in out.split("//")]
+    return " ".join(x for x in parts if x).strip()
 
 
 def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
     """v5 캡션 — 훅 한 줄 + 구분선 + 간판 두 줄 + 해시태그. 그 밖은 없다."""
     err: list[str] = []
     warn: list[str] = []
+    # 🔴 **생성기와 같은 함수로 «정답»을 만들어 비교하면 검사기는 자기를 검사한다**
+    #    (2026-09-19 실측 — `_flat_quote` 버그가 그렇게 넉 달 살았다). 그래서 함수를
+    #    거치지 않고 **결과를 직접** 본다: 첫 줄에 마크업 잔재가 남으면 실패다.
+    _first = (text or "").strip().splitlines()[0] if (text or "").strip() else ""
+    for _bad, _why in (('"', "따옴표"), ("“", "따옴표"), ("”", "따옴표"),
+                       ("//", "줄바꿈 마크업"), ("==", "강조 마크업"), ("[[", "치환 마크업")):
+        if _bad in _first:
+            err.append(f"V7 첫 줄에 {_why}가 남아 있다: {_first[:40]!r} — coverQuote 평탄화가 샜다")
+            break
     body = (text or "").strip()
     if not body:
         return (["caption.txt 가 비었다"], [])
