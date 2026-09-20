@@ -32,7 +32,7 @@
 |---|---|---|---|
 | **P1** | **환경변수 7개 넣기** — `GEMINI_API_KEY` · `R2_ACCOUNT_ID` `R2_ACCESS_KEY_ID` `R2_SECRET_ACCESS_KEY` `R2_BUCKET` `R2_PUBLIC_BASE` · `BUFFER_API_KEY` (맥 `~/dev/little-tale-marketing/.env` 의 값 그대로 · 이름도 같다) | 음성 · 그림 · 정지판 영상 · 예약 게시 | 10분 |
 | **P2** | **네트워크 허용 목록에 넣기** — Higgsfield API 호스트(**`api.higgsfield.ai` 로 확인됨** — 2026-09-16 실측 · 지금은 연결 자체가 안 선다) · `api.buffer.com` · `mcp.buffer.com` · `www.instagram.com` · `<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` | 클립 · 게시 · 벤치마크 취득 · 산출물 보관 | 10분 |
-| **P3** | ✅ **CLI 는 끝났다** (2026-09-16 · npm `@higgsfield/cli` · 훅이 자동으로 깐다). **남은 건 토큰 하나** — 맥에서 `cat ~/.higgsfield-cli/credentials.json` 한 줄, 나온 JSON 을 환경변수 `HIGGSFIELD_CREDENTIALS_JSON` 에 넣는다(아래 ③ · `auth token` 은 만료되는 access 토큰만 줘서 안 쓴다). 원격 컨테이너엔 브라우저가 없어 OAuth 로그인을 거기서 할 수 없다 | Kling 클립 · **오디오 구동 립싱크** | 3분 |
+| **P3** | ✅ **CLI 는 끝났다** (2026-09-16 · npm `@higgsfield/cli` · 훅이 자동으로 깐다). **남은 건 토큰 하나** — 맥에서 **`cat ~/.config/higgsfield/credentials.json`** 한 줄, 나온 JSON 을 환경변수 `HIGGSFIELD_CREDENTIALS_JSON` 에 넣는다 🔴 **경로가 정정됐다**(2026-09-20 · `strace -e openat higgsfield auth token` 실측): CLI 가 여는 것은 `$HOME/.config/higgsfield/` 뿐이다. `~/.higgsfield-cli/` 는 **CLI 가 한 번도 안 여는 경로**였다 — 맥·리눅스 **둘 다** `~/.config/higgsfield/` 다(`os.UserConfigDir()` 가 아니라 `$HOME/.config` 를 직접 쓴다. HOME 을 바꿔 실험해 확인했다)(아래 ③ · `auth token` 은 만료되는 access 토큰만 줘서 안 쓴다). 원격 컨테이너엔 브라우저가 없어 OAuth 로그인을 거기서 할 수 없다 | Kling 클립 · **오디오 구동 립싱크** | 3분 |
 | **P4** | **교정 책상 빌더 레포로 옮기기** — 맥에서 `cp -r ~/.claude/skills/copydesk .claude/skills/copydesk` 하고 커밋 | 게이트 ①-A 교정 책상 | 2분 |
 
 ### 🔴 먼저 이걸 돌린다 — 「지금 어디까지 되나」 한 명령 (2026-09-16 신설)
@@ -115,6 +115,18 @@ HIGGSFIELD_WORKSPACE_ID         ← (선택) `higgsfield workspace list` 의 id
 | `api.higgsfield.ai` | 클립 · 립싱크 | 처음 **000** → 허용 목록 뒤 **405** | 🟢 **열렸다** (405 = 서버까지 닿았다는 뜻). `cloud.higgsfield.ai` 도 **200** |
 | `higgsfield.ai` (맨 호스트) | OAuth 로그인 페이지 | **000** (거부) | 🔺 막혀 있지만 **상관없다** — 로그인은 원격에서 어차피 못 한다(브라우저가 없다). 토큰을 가져오는 길로 간다(③) |
 | `npm view higgsfield` | CLI 설치 경로 | **404 Not Found** | 🔴 **이름이 틀렸던 것이다.** 스코프 패키지 **`@higgsfield/cli`** 가 정답이고, 거기 **1.1.20** 이 있다(맥과 같은 판). `brew info higgsfield` 가 「formula 없다」던 것도 같은 이유 — 맥의 `/opt/homebrew/bin/higgsfield` 는 **brew 로 깐 node 의 전역 bin** 이었다 |
+
+🔴 **P2 는 안 닫혔다** (2026-09-20 실측 정정). 자격을 넣고 `higgsfield model list --video` 를
+돌리면 프록시가 거부한다:
+
+```
+connect_rejected  fnf-api-gw.higgsfield.ai:443      ← CLI 가 실제로 부르는 API 호스트
+connect_rejected  higgsfield.ai:443
+```
+
+열려 있는 것은 `api.higgsfield.ai`(405) · `cloud.higgsfield.ai`(301) 뿐이라 **CLI 가 쓰는
+호스트가 아니다.** 👉 환경 설정의 네트워크 허용 목록에 **`fnf-api-gw.higgsfield.ai`** 와
+**`higgsfield.ai`** 를 더해야 클립이 돈다. 자격만으로는 안 된다.
 
 👉 그래서 **P1·P2 는 닫혔고**, P3 도 CLI 는 닫혔다 — 남은 건 **토큰 한 개**뿐이다.
 👉 토큰이 들어오면 원격에서 **오디오 구동 립싱크**까지 된다. 그게 우리 TTS 를 입에 정확히 맞추는 **유일한** 길이다
