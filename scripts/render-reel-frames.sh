@@ -631,8 +631,18 @@ fi
 #    클립이 없으면 조용히 건너뛴다 = 옛 동작(정지 그림).
 if [ -f "$ROOT/brand/assets/character/milli-wave.raw.mp4" ] && [ -f "$DIR/frames/f-cta.png" ]; then
   rm -f "$DIR/frames/.cta-still.png"          # 방금 구운 판이 새 원본이다
-  python3 "$ROOT/scripts/wave-endcard.py" "$DIR" || {
-    echo "   🔺 엔드카드 영상 배선 실패 — 정지 그림으로 나갑니다" >&2
-    python3 "$ROOT/scripts/wave-endcard.py" "$DIR" --revert >/dev/null 2>&1 || true
+  # 🔴 **생짜 `python3` 로 부르면 안 된다** (2026-09-20 실측). 이 맥의 기본 python3 에는
+  #    numpy 가 없어서 `wave-endcard.py` 가 `ModuleNotFoundError` 로 죽었고, 아래 폴백이
+  #    그걸 받아 **정지 그림으로 조용히 내보냈다** — 사장님이 완성본을 보고 잡으셨다
+  #    (「손흔드는 영상으로 만들었다고 이미지 자체가 움직이는」). 이 레포는 그 병을 위해
+  #    `_resolve-py.sh` 를 이미 갖고 있다(`_resolve-chrome.sh`·`_resolve-higgsfield.sh` 와
+  #    같은 계열) — 이 파일만 그걸 안 쓰고 있었다.
+  #    🔴 소스하지 않고 **서브셸로 값만 받는다** — 그 파일은 못 찾으면 `exit 1` 이라
+  #    소스하면 프레임 렌더 전체가 죽는다. 여기서는 못 찾아도 옛 동작(정지)으로 간다.
+  WPY="$(bash -c '. "$1/scripts/_resolve-py.sh" >/dev/null 2>&1; printf "%s" "${PY:-}"' _ "$ROOT" 2>/dev/null || true)"
+  [ -n "$WPY" ] || WPY=python3
+  "$WPY" "$ROOT/scripts/wave-endcard.py" "$DIR" || {
+    echo "   🔺 엔드카드 영상 배선 실패 — **정지 그림으로 나갑니다**(손이 안 움직입니다) >&2" >&2
+    "$WPY" "$ROOT/scripts/wave-endcard.py" "$DIR" --revert >/dev/null 2>&1 || true
   }
 fi
