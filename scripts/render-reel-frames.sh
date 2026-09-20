@@ -133,9 +133,17 @@ if kinds - {"scene"}:
 # 그때는 그림이 아직 없다 — 거기서 요구하면 게이트를 통과할 수 없다. 렌더는 실제로 파일이 필요하다.
 import os
 scenes = os.path.join(os.path.dirname(sys.argv[1]), "scenes")
+# 🔴 **엔드카드가 장면을 안 쓰면 그 파일도 요구하지 않는다** (2026-09-20 · ADR-0442).
+#    기본 엔드카드는 이제 고정 인사 그림(`_cta-wave.png`)이라 `cta.img` 를 안 그린다.
+#    그런데 이 가드는 그대로 남아 **아무도 안 보는 그림**을 계속 요구했다 — 실측으로
+#    바로 걸렸다(이 ADR 작업 중 렌더가 여기서 죽었다). 쓰지 않는 것을 요구하는 가드는
+#    막는 게 아니라 **헛도는 것**이다(CLAUDE.md §커밋 위생 11).
+#    `meta.ctaArt == "scene"` 인 편만 실제로 그 그림을 그리므로 거기서만 존재를 본다.
 cta_img = (d.get("cta") or {}).get("img")
-if cta_img and not os.path.exists(os.path.join(scenes, cta_img)):
-    bad.append(f"cta.img 파일 없음: scenes/{cta_img} — 장면 생성(Phase 4)을 먼저 돌려라")
+if (d.get("meta") or {}).get("ctaArt") == "scene" and cta_img \
+        and not os.path.exists(os.path.join(scenes, cta_img)):
+    bad.append(f"cta.img 파일 없음: scenes/{cta_img} — 장면 생성(Phase 4)을 먼저 돌려라 "
+               "(meta.ctaArt='scene' 편만 이 그림을 쓴다)")
 # 착지 카드는 **마지막 컷 그림을 다시 쓴다**(새로 생성하지 않는다). 그 파일이 없으면
 # 카드가 빈 사각형으로 나가므로 여기서 막는다.
 #
@@ -245,6 +253,13 @@ cp brand/templates/reel-frame.html "brand/$RUN/_rfview.html"
 cp "$SRC" "brand/$RUN/_sb.json"
 python3 scripts/_apply_lang.py "brand/$RUN/_rfview.html" "brand/$RUN/_sb.json"
 [ -d "$DIR/scenes" ] && cp -R "$DIR/scenes" "brand/$RUN/_sbscenes" || mkdir -p "brand/$RUN/_sbscenes"
+# 🔴 **엔드카드 인사 그림은 편이 아니라 브랜드가 갖고 있다** (ADR-0442). 편의 `scenes/` 에
+#    없으므로 여기서 같이 깐다 — 템플릿이 `./_sbscenes/_cta-wave.png` 로 찾는다.
+#    이름이 `_` 로 시작하는 이유: 편 장면(`cut1.png`…)과 섞이지 않게 하려는 것이다.
+#    🔴 없으면 **조용히 빈 그림**이 나가므로 여기서 멈춘다(CLAUDE.md §커밋 위생 9).
+[ -f brand/assets/character/milli-wave.png ] \
+  || { echo "❌ brand/assets/character/milli-wave.png 없음 — 엔드카드 인사 그림이다 (ADR-0442)"; exit 1; }
+cp brand/assets/character/milli-wave.png "brand/$RUN/_sbscenes/_cta-wave.png"
 
 # 🔴 서버를 **재사용하지 않고 직접 띄운다.** 재사용이 곧 오염 경로였다.
 ( cd brand && exec python3 -m http.server "$PORT" >/tmp/lt-srv-$$.log 2>&1 ) &
