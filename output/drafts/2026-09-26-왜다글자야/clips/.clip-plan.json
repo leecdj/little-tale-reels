@@ -2,7 +2,7 @@
  "v": 1,
  "from": "script-sec",
  "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:f2540d2e7f9a109b5bf7754eb1d47ab0",
+ "scriptHash": "sha256:67a88357fe6728e5c20a90826165abe5",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,120 +13,104 @@
  "cuts": [
   {
    "n": 1,
-   "need": 1.45,
+   "need": 1.85,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.55,
+   "waste": 1.15,
    "lines": [
     {
      "i": 0,
-     "sec": 1.45,
+     "sec": 1.85,
      "off": 0.0
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.45,
+   "need": 1.85,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.55,
+   "waste": 1.15,
    "lines": [
     {
      "i": 0,
-     "sec": 1.45,
+     "sec": 1.85,
      "off": 0.0
     }
    ]
   },
   {
    "n": 3,
-   "need": 2.1,
-   "dur": 3,
+   "need": 3.2,
+   "dur": 4,
    "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 0.9,
+   "estCr": 7.0,
+   "waste": 0.8,
    "lines": [
     {
      "i": 0,
-     "sec": 1.05,
+     "sec": 1.6,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.05,
-     "off": 1.05
+     "sec": 1.6,
+     "off": 1.6
     }
    ]
   },
   {
    "n": 4,
-   "need": 2.1,
-   "dur": 3,
+   "need": 3.2,
+   "dur": 4,
    "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 0.9,
+   "estCr": 7.0,
+   "waste": 0.8,
    "lines": [
     {
      "i": 0,
-     "sec": 1.05,
+     "sec": 1.6,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.05,
-     "off": 1.05
+     "sec": 1.6,
+     "off": 1.6
     }
    ]
   },
   {
    "n": 5,
-   "need": 1.45,
+   "need": 1.85,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.55,
+   "waste": 1.15,
    "lines": [
     {
      "i": 0,
-     "sec": 1.45,
-     "off": 0.0
-    }
-   ]
-  },
-  {
-   "n": 8,
-   "need": 2.6,
-   "dur": 3,
-   "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 0.4,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 2.6,
+     "sec": 1.85,
      "off": 0.0
     }
    ]
   }
  ],
  "totals": {
-  "need": 11.15,
-  "dur": 18,
-  "waste": 6.85,
+  "need": 11.95,
+  "dur": 17,
+  "waste": 5.05,
   "clipFrom": 0,
-  "wastePct": 38.1,
-  "estCr": 31.5,
-  "actualCr": 27.0
+  "wastePct": 29.7,
+  "estCr": 29.75,
+  "actualCr": 25.5
  },
  "degraded": [
   1,
   2,
   3,
   4,
-  5,
-  8
+  5
  ]
 }
