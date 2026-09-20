@@ -255,7 +255,16 @@ for name, key in (("land", "landSec"), ("cta", None)):
     if not p.exists():
         continue
     sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
-    rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3)})
+    # 🔴 **엔드카드의 밀리는 손을 흔든다** (2026-09-20 사장님 지시 · ADR-0442 D2 를 영상으로).
+    #    「cta에서 밀리 사진이 정지된 게 아니라 영상으로 손 흔드는 걸 원하는 건데」.
+    #    새 갈래를 안 만든다 — 아래 «카드» 갈래는 `bg` 가 mp4 면 이미 `-stream_loop` 로
+    #    영상을 깐다(흉상 갈래가 쓰는 길 · ADR-0343 D5). `wave-endcard.py` 가 ①손 흔드는
+    #    클립을 아트 박스 자리에 앉힌 1080x1920 영상을 굽고 ②`f-cta.png` 의 그 자리를
+    #    둥근 모서리째 뚫어 둔다. 그래서 여기서는 **파일이 있으면 깔기만** 한다.
+    #    🔴 파일이 없으면 옛 동작 그대로(정지 그림)다 — 재고 편은 한 프레임도 안 바뀐다.
+    _wave = d_ / "frames" / "_cta-wave-bg.mp4"
+    rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3),
+                 "bg": str(_wave) if (name == "cta" and _wave.exists()) else ""})
 
 # 🔴 컷마다 «그 컷의 줄들이 쓰는 총 길이»와 «각 줄의 시작 오프셋»을 채운다.
 #    프레임 이름(f-{컷}-{줄})이 컷의 주소다 — rows 는 컷 경계를 안 들고 있다.
@@ -657,7 +666,14 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
       esac
       O=1
       # 극장 필터는 **그림 층**에만 — 흉상·자막(프레임)은 그 뒤에 얹히므로 안 먹는다
-      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${THEATERFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
+      # 🔴 **엔드카드에는 극장 필터를 안 건다** (2026-09-20 실측). 비네트·그레인은
+      #    «장면 층»의 것이다 — 장면은 화면을 꽉 채우므로 가장자리가 어두워지는 게 맞다.
+      #    그런데 엔드카드의 배경 영상은 **판 안의 작은 아트 박스**에만 보인다(ADR-0442 D2).
+      #    거기에 전면 비네트를 걸면 박스 «모서리만» 어두워져 판에서 그 자리만 파여 보이고,
+      #    그레인은 박스 안만 거칠어 경계가 드러난다. 실측 프레임으로 눈에 띄었다.
+      _TFC="$THEATERFC"
+      case "$FRAME" in *f-cta.png) _TFC="" ;; esac
+      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${_TFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
     fi
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       # 🔴 한 바퀴 0.30 → 0.75초 (2026-09-13 사용자 「입 모양이 너무 빨리 바뀐다 · 2~3배 느리게」 · 2.5배).
