@@ -1498,7 +1498,26 @@ def check_reel(folder):
 
         # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
         if p in CARD_FRAMES:
-            if (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
+            # 🔴 **손 흔드는 엔드카드는 일부러 뚫려 있다** (2026-09-20 · ADR-0442 D2 를 영상으로).
+            #    `wave-endcard.py` 가 아트 박스 자리를 둥근 모서리째 투명하게 파고, compose 가
+            #    그 자리에 `_cta-wave-bg.mp4` 를 깐다. 그러니 이 편에서 f-cta 가 꽉 차 있으면
+            #    오히려 **배선이 끊긴 것**이다 — 그래서 «뚫렸나»를 반대로 본다.
+            #    판정 근거는 그 편의 배경 영상 파일 하나다(있으면 뚫린 게 규격).
+            _waved = (p == "f-cta.png"
+                      and os.path.exists(os.path.join(folder, "frames", "_cta-wave-bg.mp4")))
+            if _waved:
+                _on = (a[:, :, 3] >= ALPHA_ON).mean()
+                if _on >= 0.99:
+                    fails.append(f"R11-1 손 흔드는 엔드카드인데 판이 안 뚫렸다: {p} — "
+                                 f"`_cta-wave-bg.mp4` 가 있는데 아트 박스가 막혀 있으면 "
+                                 f"영상이 안 보인다 (wave-endcard.py 를 다시 돌려라)")
+                elif _on < 0.40:
+                    # 🔴 실측 0.50 — 아트 박스(908x1134)가 프레임의 **49.7%** 다. 첫 판에
+                    #    0.55 를 적었다가 멀쩡한 판을 반려했다. 바닥은 «판이 통째로 사라진 것»을
+                    #    잡을 만큼만 낮춘다(0.40).
+                    fails.append(f"R11-1 손 흔드는 엔드카드가 너무 많이 뚫렸다: {p} — "
+                                 f"그려진 픽셀 {_on:.0%}. 아트 박스만 뚫려야 한다")
+            elif (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
                 fails.append(f"R11-1 카드 프레임이 불투명하지 않다: {p} — 꽉 찬 판이어야 한다")
             elif p == "f-cover.png":
                 # R11-8. 커버 제목이 **그리드 크롭 안**에 있는가 (세로 + 가로).

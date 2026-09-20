@@ -255,7 +255,18 @@ for name, key in (("land", "landSec"), ("cta", None)):
     if not p.exists():
         continue
     sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
-    rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3)})
+    # 🔴 **엔드카드의 밀리는 손을 흔든다** (2026-09-20 사장님 지시 · ADR-0442 D2 를 영상으로).
+    #    「cta에서 밀리 사진이 정지된 게 아니라 영상으로 손 흔드는 걸 원하는 건데」.
+    #    새 갈래를 안 만든다 — 아래 «카드» 갈래는 `bg` 가 mp4 면 이미 `-stream_loop` 로
+    #    영상을 깐다(흉상 갈래가 쓰는 길 · ADR-0343 D5). `wave-endcard.py` 가 ①손 흔드는
+    #    클립을 아트 박스 자리에 앉힌 1080x1920 영상을 굽고 ②`f-cta.png` 의 그 자리를
+    #    둥근 모서리째 뚫어 둔다. 그래서 여기서는 **파일이 있으면 깔기만** 한다.
+    #    🔴 파일이 없으면 옛 동작 그대로(정지 그림)다 — 재고 편은 한 프레임도 안 바뀐다.
+    #    🔴 배선·스크립트는 `claude/performance-review-system-upgrade-0wyc7e` 에서 이식했다
+    #    (먼저 심은 쪽을 살린다 · CLAUDE.md §커밋 위생 5). 그 브랜치가 머지되면 같은 코드다.
+    _wave = d_ / "frames" / "_cta-wave-bg.mp4"
+    rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3),
+                 "bg": str(_wave) if (name == "cta" and _wave.exists()) else ""})
 
 # 🔴 컷마다 «그 컷의 줄들이 쓰는 총 길이»와 «각 줄의 시작 오프셋»을 채운다.
 #    프레임 이름(f-{컷}-{줄})이 컷의 주소다 — rows 는 컷 경계를 안 들고 있다.
