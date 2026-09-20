@@ -26,6 +26,12 @@
          python3 scripts/restore-from-r2.py <편 폴더> --force  덮어쓴다
 """
 import argparse, json, subprocess, sys, urllib.request
+
+# 🔴 User-Agent 가 없으면 r2.dev 가 403 을 돌려준다 (2026-09-20 실측).
+# 같은 URL 을 curl 은 200, `Python-urllib/3.x` 는 403 으로 받았다 — 에이전트
+# 프록시가 아니라 Cloudflare 쪽이다(프록시의 recentRelayFailures 에 안 남았다).
+# 이걸 안 박아 두면 «원장도 있고 업로드도 됐는데 복원만 안 되는» 자리가 된다.
+UA = "little-tale-restore/1.0 (+https://github.com/leecdj/little-tale-marketing)"
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,7 +89,8 @@ def main():
                 continue
             p.parent.mkdir(parents=True, exist_ok=True)
             try:
-                with urllib.request.urlopen(url, timeout=60) as r, open(p, "wb") as w:
+                req = urllib.request.Request(url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=60) as r, open(p, "wb") as w:
                     w.write(r.read())
                 got += 1
             except Exception as e:
