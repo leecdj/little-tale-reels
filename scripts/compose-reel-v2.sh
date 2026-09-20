@@ -909,8 +909,16 @@ fi
 
 # 🔴 소리를 **영상 길이에 맞춰 채운 뒤** 자른다. apad 없이 -shortest 만 쓰면 소리가 짧을 때
 #    영상이 잘려 착지·CTA 가 통째로 사라진다 (실측 2026-08-23).
+# 🔴 **`+faststart` 가 여기 없었다** (2026-09-20 · 사장님 「버퍼에 올라간 거 폰에서 깨지게
+#    나온다. 클릭하면 영상은 열리지만」). 그 증상 그대로다 — 기본 먹스는 `moov` 를 **맨 뒤**에
+#    둔다(실측: ftyp free mdat moov). 썸네일·미리보기는 앞머리만 range 로 받아 메타데이터를
+#    읽으므로 **읽을 게 없어 깨지고**, 통째로 받는 재생은 멀쩡하다. 「열리니까 괜찮다」로
+#    넘어가기 쉬운 자리라 게이트도 같이 심었다(`ship-check` ③-8).
+#    🔴 중간 산출물에는 이미 붙어 있었다(위 `-movflags +faststart`) — **마지막 먹스만** 빠져서
+#    아무 검사에도 안 걸렸다. 파이프라인 끝이 제일 안 보이는 자리다.
 ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
-  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -shortest "$DIR/reel.mp4" >/dev/null 2>&1
+  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -movflags +faststart \
+  -shortest "$DIR/reel.mp4" >/dev/null 2>&1
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
 S=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$DIR/reel.mp4")
