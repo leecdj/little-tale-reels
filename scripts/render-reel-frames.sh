@@ -244,6 +244,21 @@ fi
 # 1호는 8장·F3 픽스처는 10장이라 안 걸렸다. **양이 늘면 통과했던 것이 깨진다.**
 # 클립 관문(gate-clips.sh)의 픽셀 게이트가 이걸 잡았다 — 없었으면 자막 없는 프레임으로 합성했다.
 BATCH="${FRAME_BATCH:-6}"
+# 🔴 **headless=new 는 창 높이에서 «가짜 창틀»을 뗀다** (2026-09-20 실측).
+#    `--window-size=1080,1920` 을 주면 화면(뷰포트)은 **1833px** 이고, 스크린샷은
+#    1920 으로 나오되 **아래 87px 이 투명**하다. 배치로 쌓아 찍으면 그 손실이
+#    **배치의 마지막 조각**에 떨어진다 — 자막 프레임에선 띠 아래라 아무도 못 봤고,
+#    꽉 찬 카드가 마지막에 온 날(커버) `check-render` R11-1 이 처음 잡았다.
+#    브라우저에서 잰 값은 멀쩡했다(프레임 1080×1920 · 이미지가 다 덮는다) — **레이아웃이
+#    아니라 «찍는 창»이 작았다.** 그래서 창을 그만큼 크게 잡고 위에서 자른다.
+CHROME_PAD="${LT_CHROME_PAD:-160}"
+
+# 🔴 한 장짜리 스크린샷은 창 높이(1920+CHROME_PAD)로 찍히므로 **규격대로 잘라서** 내보낸다.
+#    안 자르면 1080x2080 이 되고 `check-render` R11-1(치수)이 잡는다.
+_crop1920() {
+  ffmpeg -y -v error -i "$1" -vf "crop=1080:1920:0:0" "$2" || { echo "❌ 프레임 자르기 실패: $2"; exit 1; }
+  rm -f "$1"
+}
 echo "▶ 프레임 렌더 · ${N}장 · ${BATCH}장씩 나눠 찍는다 (한 번에 쌓으면 잘린다)"
 
 # 이 실행만의 방을 brand/ 아래에 만든다 — 한 단계 깊어지므로 템플릿의 `../tokens.css` 가
@@ -375,7 +390,7 @@ while [ "$i" -lt "$N" ]; do
   perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
     --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
     --default-background-color=00000000 \
-    --force-device-scale-factor=1 --window-size=1080,$BH --user-data-dir="$UDD" \
+    --force-device-scale-factor=1 --window-size=1080,$(( BH + CHROME_PAD )) --user-data-dir="$UDD" \
     --virtual-time-budget=12000 --screenshot="$SHOT" \
     "http://localhost:$PORT/$RUN/_rfview.html?from=$i&count=$CNT" >/dev/null 2>&1 || true
   _png_done "$SHOT" || { echo "❌ 렌더 실패 (배치 $i) — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
@@ -400,7 +415,9 @@ while [ "$i" -lt "$N" ]; do
   # 🔴 **찍힌 높이를 검사한다.** 잘렸으면 여기서 멈춘다 — 조용히 짧은 이미지를 자르면
   # 자막 없는 프레임이 나오고, 그건 합성 뒤에야 드러난다.
   GOT="$(ffprobe -v error -select_streams v -show_entries stream=height -of csv=p=0 "$SHOT")"
-  [ "$GOT" = "$BH" ] || { echo "❌ 스크린샷이 잘렸다 (배치 $i: ${GOT}px ≠ ${BH}px) — FRAME_BATCH 를 줄이세요"; exit 1; }
+  # 🔴 창을 CHROME_PAD 만큼 크게 잡았으므로 «정확히 BH» 가 아니라 «BH 이상»을 본다.
+  #    자르기는 위에서부터라 남는 아래는 그냥 버려진다.
+  [ "${GOT:-0}" -ge "$BH" ] || { echo "❌ 스크린샷이 잘렸다 (배치 $i: ${GOT}px < ${BH}px) — FRAME_BATCH 를 줄이세요"; exit 1; }
   j=0
   while [ "$j" -lt "$CNT" ]; do
     eval "name=\${$(( i + j + 1 ))}"
@@ -447,13 +464,13 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
     perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
       --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
       --default-background-color=00000000 \
-      --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+      --force-device-scale-factor=1 --window-size=1080,$(( 1920 + CHROME_PAD )) --user-data-dir="$UDD" \
       --virtual-time-budget=12000 --screenshot="$SHOT" \
       "http://localhost:$PORT/$RUN/_rfview.html?tchr=$MV" >/dev/null 2>&1 || true
     _png_done "$SHOT" || { echo "❌ 입 모션 프레임 렌더 실패 ($MV) — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
     PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
     [ "$PIX" = "rgba" ] || { echo "❌ 입 모션 프레임이 불투명하다 ($MV · $PIX)"; exit 1; }
-    mv "$SHOT" "$OUT/f-mouth-$MV.png"
+    _crop1920 "$SHOT" "$OUT/f-mouth-$MV.png"
   done
   echo "   👄 입 모션 프레임 2장"
 fi
@@ -498,13 +515,13 @@ if [ -n "$TPAD" ]; then
   perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
     --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
     --default-background-color=00000000 \
-    --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+    --force-device-scale-factor=1 --window-size=1080,$(( 1920 + CHROME_PAD )) --user-data-dir="$UDD" \
     --virtual-time-budget=12000 --screenshot="$SHOT" \
     "http://localhost:$PORT/$RUN/_rfview.html?ttlband=$TPAD" >/dev/null 2>&1 || true
   _png_done "$SHOT" || { echo "❌ 썸네일 띠 프레임 렌더 실패 — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
   PIX="$(ffprobe -v error -show_entries stream=pix_fmt -of csv=p=0 "$SHOT")"
   [ "$PIX" = "rgba" ] || { echo "❌ 썸네일 띠 프레임이 불투명하다 ($PIX)"; exit 1; }
-  mv "$SHOT" "$OUT/f-ttlband.png"
+  _crop1920 "$SHOT" "$OUT/f-ttlband.png"
   echo "   🖼  썸네일 띠 프레임 (padding ${TPAD}cqw)"
 fi
 
@@ -535,11 +552,11 @@ if [ -n "$BIDX" ]; then
       perl -e 'alarm 90; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
         --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
         --default-background-color=00000000 \
-        --force-device-scale-factor=1 --window-size=1080,1920 --user-data-dir="$UDD" \
+        --force-device-scale-factor=1 --window-size=1080,$(( 1920 + CHROME_PAD )) --user-data-dir="$UDD" \
         --virtual-time-budget=12000 --screenshot="$SHOT" \
         "http://localhost:$PORT/$RUN/_rfview.html?from=$BIDX&count=1&bars=$BF" >/dev/null 2>&1 || true
       _png_done "$SHOT" || { echo "❌ 막대 프레임 렌더 실패 ($BF) — 파일이 없거나 **반쯤 쓰였다**"; rm -f "$SHOT"; exit 1; }
-      mv "$SHOT" "$OUT/f-bars-$k.png"; k=$((k + 1))
+      _crop1920 "$SHOT" "$OUT/f-bars-$k.png"; k=$((k + 1))
     done
     echo "   📊 막대 차오름 프레임 3장 (기준 $(basename "$BASEF"))"
   else

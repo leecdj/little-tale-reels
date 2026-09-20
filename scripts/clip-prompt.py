@@ -411,6 +411,90 @@ def _speaking_window(group_cuts, d, meta, first_n):
             "a": f"{off:.1f}s", "b": f"{off + dur:.1f}s"}
 
 
+# ── Veo 갈래 (2026-09-20 신설 · `--veo`) ────────────────────────────────────────
+# 🔴 **모델이 바뀌면 프롬프트 «모양»도 바뀐다** (CLAUDE.md). 위 Kling 용 2,900자를 Veo 에
+#    그대로 주면 카메라·입 지시가 통째로 무시된다 — Veo 는 ①카메라 ②인물이 자리를 뜨는지
+#    ③입이 열리는지를 **맨 앞 세 문장**에서 읽는다. 그래서 그 셋을 앞에 세운다.
+# 🔴 **대사 원문을 따옴표로 넣지 않는다** (2026-09-20 실측 · 두 번 데였다):
+#    ⓐ 「third-party content」 가드레일이 통째로 거절한다(밥먹다일어나 컷1 · 두 번 재시도해도
+#       같았고, 같은 그림에 짧은 프롬프트를 주면 통과했다 — **그림이 아니라 따옴표가 문제였다**)
+#    ⓑ 통과해도 **화면에 자막으로 구워 버린다**(오분만 컷1 에 「멁히후에?」 같은 깨진 한글이
+#       박혀 나왔다. 프롬프트 맨 끝에 「no text, no subtitles」를 이미 적어 뒀는데도 그랬다).
+#    → 음절 수만 준다. 입이 그 박자로 움직이면 된다. 완전 매핑은 어차피 오디오 구동 립싱크뿐이다.
+VEO_EN = {"엄마": "the mother", "밀리": "the little girl", "아빠": "the father",
+          "선생님": "the teacher"}
+VEO_ROLE = {"parent": "엄마", "child": "밀리", "dad": "아빠"}
+
+
+def _veo_en(name):
+    return VEO_EN.get(name, name)
+
+
+def _veo_cam(cam):
+    move = (cam or {}).get("move", "static")
+    if move == "static":
+        return ("The camera is completely locked off for the whole shot: no pan, no tilt, "
+                "no zoom, no dolly, no handheld drift and no shake.")
+    if move in ("dolly-in", "push-in", "zoom-in"):
+        return ("The camera pushes in slowly and steadily, one single continuous move in one "
+                "direction, and it never pulls back, never pans and never shakes.")
+    if move in ("dolly-out", "pull-back", "zoom-out"):
+        return ("The camera pulls back slowly and steadily, one single continuous move in one "
+                "direction, and it never pushes in again, never pans and never shakes.")
+    return ("The camera holds a single steady framing for the whole shot with no pan, no zoom "
+            "and no shake.")
+
+
+def _veo_mouth(cut):
+    who = cut.get("voWho") or []
+    vo = cut.get("vo") or []
+    speakers = [VEO_ROLE.get(w, w) for w in who]
+    if speakers and vo:
+        counts = [sum(1 for ch in v if "\uac00" <= ch <= "\ud7a3") for v in vo]
+        counts = [n for n in counts if n]
+        beat = ", then a short pause, then ".join(f"{n} short syllables" for n in counts) \
+            if len(counts) > 1 else f"{counts[0] if counts else 7} short syllables"
+        return (f"Only {_veo_en(speakers[0])} speaks: her mouth opens and closes in small natural "
+                f"shapes, mouthing {beat}, and then stopping — and everyone else in the frame keeps "
+                f"their lips completely closed the whole time.")
+    return ("Nobody in this shot speaks: every mouth in the frame stays completely closed and the "
+            "lips never part, not once, for the entire shot — this is an inner thought, not dialogue.")
+
+
+def veo_prompt(cut):
+    parts = [_veo_cam(cut.get("cam")),
+             "Nobody and nothing enters or leaves the frame: no new person, no new object, and "
+             "nothing that is outside the first frame comes into it.",
+             _veo_mouth(cut),
+             "The shot starts exactly at the given first frame and moves once, smoothly, in one "
+             "direction — never performing the action twice, never reversing it and never returning "
+             "to the opening pose.",
+             "STYLE LOCK: every frame stays in the exact soft 3D rendered cartoon style of the first "
+             "frame — rounded 3D forms, soft global illumination. It never flattens into 2D line art "
+             "and never becomes photoreal. The room, framing, camera distance, clothes, hair and "
+             "light stay identical throughout.",
+             # 🔴 Veo 는 «남는 초»를 정지로 채운다 — trim-clips 이 살릴 창을 못 찾으면 다시 굽는
+             #    값이 그대로 나간다. 그래서 «끝까지 움직인다»를 프롬프트에 박는다.
+             "The movement runs continuously from the first frame to the very last frame: the shot "
+             "never settles, never pauses and never holds still, and it is still moving when the "
+             "clip ends.",
+             "Nobody looks at the camera. No face gains a smile that is not described below: a "
+             "neutral or worried face stays neutral or worried the whole way through."]
+    if cut.get("motion"):
+        parts.append("Director's note (Korean, follow it exactly): " + cut["motion"])
+    shift = cut.get("faceShift") or {}
+    for who, note in (cut.get("face") or {}).items():
+        line = f"{_veo_en(who)} ({who}) — {note}"
+        if who in shift:
+            line += f" / 컷이 끝날 때: {shift[who]}"
+        parts.append(line)
+    if cut.get("light"):
+        parts.append("Lighting (Korean, follow it): " + cut["light"])
+    parts.append("Do not draw any text, letters, numbers, captions, subtitles, speech bubbles, "
+                 "logos or watermarks anywhere in the frame. No cartoon speed lines or sweat drops.")
+    return " ".join(parts)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -420,8 +504,38 @@ def main():
                          "묶음 안에 말하는 구간이 있으면 잠금을 «구간»으로 바꾼다")
     ap.add_argument("--reserve", type=int, default=0,
                     help="호출자가 뒤에 더 붙일 글자 수 — 그만큼 상한을 당겨 잰다(탐침의 대사 줄)")
+    ap.add_argument("--veo", action="store_true",
+                    help="Veo 3.1 모양으로 낸다 (카메라·이탈·입을 맨 앞 세 문장에 · 대사 따옴표 없이). "
+                         "clips/.veo-prompts.json 도 같이 쓴다")
     a = ap.parse_args()
     folder = a.folder.rstrip("/")
+
+    if a.veo:
+        d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        planp = os.path.join(folder, "clips", ".clip-plan.json")
+        durs = {}
+        if os.path.exists(planp):
+            durs = {c["n"]: c["dur"] for c in json.load(open(planp, encoding="utf-8"))["cuts"]}
+        out = []
+        for c in (d.get("cuts") or []):
+            n = c.get("n")
+            if c.get("kind") != "scene" or c.get("rcard"):
+                continue
+            if a.cut is not None and n != a.cut:
+                continue
+            need = durs.get(n, 4)
+            # Veo 3.1 은 4·6·8초만 받는다 — 필요한 초를 덮는 제일 짧은 것
+            veo_sec = 4 if need <= 4 else (6 if need <= 6 else 8)
+            out.append({"n": n, "need": need, "veo": veo_sec, "prompt": veo_prompt(c)})
+        if a.cut is None:
+            os.makedirs(os.path.join(folder, "clips"), exist_ok=True)
+            with open(os.path.join(folder, "clips", ".veo-prompts.json"), "w",
+                      encoding="utf-8") as fh:
+                json.dump(out, fh, ensure_ascii=False, indent=1)
+        for o in out:
+            print(f"# 컷{o['n']} · 필요 {o['need']}초 → Veo {o['veo']}초")
+            print(o["prompt"])
+        return
 
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
     meta = d.get("meta") or {}

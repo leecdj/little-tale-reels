@@ -23,20 +23,31 @@ MODEL="${VEO_MODEL:-veo-3.1-generate-preview}"
 
 [ -f "$OUT" ] && { echo "  · $(basename "$OUT") 이미 있음(재사용)"; exit 0; }
 
-base64 -i "$IN" | tr -d '\n' > /tmp/veo-in.b64
-python3 - "$PROMPT" <<'PY'
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+base64 -i "$IN" | tr -d '\n' > "$TMP/in.b64"
+python3 - "$PROMPT" "$TMP" "${VEO_DURATION:-}" <<'PY'
 import json,sys
+tmp = sys.argv[2]
+# 🔴 초를 밖에서 고를 수 있게 뒀다 (2026-09-20). Veo 는 **초당 과금**이라 8초 기본값으로
+#    3초짜리 컷을 구우면 값이 두 배 넘게 나간다. VEO_DURATION 은 4·6·8 중 하나다.
+#    안 주면 옛 동작 그대로다(API 기본).
+# 🔴 `generateAudio` 는 **못 준다** — veo-3.1-fast 가 400 으로 거절한다
+#    (「`generateAudio` isn't supported by this model」 · 2026-09-20 실측).
+#    그래서 AI 소리가 딸려 온다. 합성기가 클립 오디오를 버리므로 화면에는 영향이 없다.
+params = {'aspectRatio': '9:16'}
+if sys.argv[3]:
+    params['durationSeconds'] = int(sys.argv[3])
 json.dump({
  'instances':[{
    'prompt': sys.argv[1] + ' No text, no letters, no subtitles, no watermark anywhere in the frame.',
-   'image':{'bytesBase64Encoded':open('/tmp/veo-in.b64').read().strip(),'mimeType':'image/png'}
+   'image':{'bytesBase64Encoded':open(tmp + '/in.b64').read().strip(),'mimeType':'image/png'}
  }],
- 'parameters':{'aspectRatio':'9:16'}
-}, open('/tmp/veo-req.json','w'))
+ 'parameters': params
+}, open(tmp + '/req.json','w'))
 PY
 
 OP=$(curl -s -X POST "$API/models/$MODEL:predictLongRunning?key=$KEY" \
-  -H 'Content-Type: application/json' --data @/tmp/veo-req.json | jq -r '.name // empty')
+  -H 'Content-Type: application/json' --data @"$TMP/req.json" | jq -r '.name // empty')
 [ -n "$OP" ] || { echo "❌ 작업 접수 실패"; exit 1; }
 echo "  ▶ 생성 중: $(basename "$OUT")"
 
