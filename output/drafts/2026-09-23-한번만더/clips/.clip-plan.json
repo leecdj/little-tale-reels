@@ -2,7 +2,7 @@
  "v": 1,
  "from": "script-sec",
  "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:09d4b6021da98f470caa748c693469e3",
+ "scriptHash": "sha256:655c1d14653e8984a17caa82b9db9a0b",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -43,15 +43,15 @@
   },
   {
    "n": 3,
-   "need": 1.8,
+   "need": 2.0,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.2,
+   "waste": 1.0,
    "lines": [
     {
      "i": 0,
-     "sec": 1.8,
+     "sec": 2.0,
      "off": 0.0
     }
    ]
@@ -73,16 +73,21 @@
   },
   {
    "n": 5,
-   "need": 2.1,
+   "need": 2.4,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.9,
+   "waste": 0.6,
    "lines": [
     {
      "i": 0,
-     "sec": 2.1,
+     "sec": 1.2,
      "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.2,
+     "off": 1.2
     }
    ]
   },
@@ -100,16 +105,36 @@
      "off": 0.0
     }
    ]
+  },
+  {
+   "n": 7,
+   "need": 1.8,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.2,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 0.9,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 0.9,
+     "off": 0.9
+    }
+   ]
   }
  ],
  "totals": {
-  "need": 10.7,
-  "dur": 18,
-  "waste": 7.3,
+  "need": 13.0,
+  "dur": 21,
+  "waste": 8.0,
   "clipFrom": 0,
-  "wastePct": 40.6,
-  "estCr": 31.5,
-  "actualCr": 27.0
+  "wastePct": 38.1,
+  "estCr": 36.75,
+  "actualCr": 31.5
  },
  "degraded": [
   1,
@@ -117,6 +142,7 @@
   3,
   4,
   5,
-  6
+  6,
+  7
  ]
 }
