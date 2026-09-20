@@ -61,12 +61,25 @@ else:
 #    (`docs/VIDEO-TOOLING.md` §4). 0 으로 두면 커튼이 통째로 꺼진다.
 #    🔴 속마음극장 편에만 건다(`meta.series`) — 재고 편은 한 프레임도 안 바뀐다.
 CURT_DIR="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/curtain"
+# 🔴 **여는 커튼은 2026-09-18 부터 기본이 «없음»이다** (사장님 지시 「커튼 다 없애자 ·
+#    바로 썸네일 0.2초 나오고 바로 영상으로 · **참고로 여는 커튼만** 없애는 거야」).
+#    왜: 여는 커튼 0.45초는 **첫 1초 이탈 구간을 통째로 먹는다.** 2026-09-18 실측에서
+#    머리가 `앞 썸네일 0.2 + 커튼 0.45` 라 본편이 0.65초에야 시작했다.
+#    🔴 **닫는 커튼은 그대로다** — 그건 `compose-reel-v2.sh` 의 `curtainCloseSec` 이고
+#    이 값과 **더는 한 손잡이가 아니다**(그 파일의 같은 날 주석을 보라).
+#    🔴 소급 안 한다 — 신설일 이전 편은 옛 기본(0.6)이고, 대본이 값을 적으면 그 값이 이긴다
+#    (되돌리려면 `meta.curtainSec` 에 초를 적으면 된다).
+CURTAIN_OPEN_OFF_SINCE="2026-09-18"
 OPEN="$(python3 -c "
-import json,sys
-try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+import json,sys,re,os
+d=sys.argv[1]
+try: m=json.load(open(d+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
-print(max(0.0, float(m.get('curtainSec', 0.6))))" "$D")"
+fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
+off = bool(fd and fd.group(1) >= sys.argv[2])
+v = m.get('curtainSec')
+print(max(0.0, float(v)) if v is not None else (0.0 if off else 0.6))" "$D" "$CURTAIN_OPEN_OFF_SINCE")"
 if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
   if [ -f "$CURT_DIR/halfL.png" ] || python3 scripts/gen-curtain.py >/dev/null 2>&1; then :; fi
   [ -f "$CURT_DIR/halfL.png" ] || { echo "🔺 커튼 에셋이 없어 커튼을 건너뜁니다 (python3 scripts/gen-curtain.py)" >&2; OPEN=0; }
@@ -85,7 +98,15 @@ import json,sys,re,os
 d=sys.argv[1]
 try: m=json.load(open(d+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
-if float(sys.argv[2]) == 0: print(0.0); raise SystemExit
+# 🔴 **여는 커튼이 꺼져도 앞 썸네일은 선다** (2026-09-18 실측 · c69245e1 의 놓친 자리).
+#    옛 판은 여기서 \`OPEN == 0 → LEAD = 0\` 으로 끊었다. 그 조건이 기댄 가정은
+#    «커튼 없음 = 옛 편 = 앞 썸네일도 없음» 인데, c69245e1 이 **새 편의 여는 커튼을 0 으로
+#    바꾸면서** 그 가정이 깨졌다 — 같은 커밋이 \`publish-buffer.sh\` ③ 에서 똑같은 가정을
+#    고쳐 놓고 이 파일은 지나쳤다. 그래서 \`SEC=0 · OPEN=0 · LEAD=0\` → **머리가 0초**가 되고
+#    커버 세그먼트에 스트림이 하나도 안 생겨 concat 이 「Output file does not contain any
+#    stream」으로 죽었다. 커밋 메시지는 「머리 0.2초」라고 적었지만 산출물로 확인된 적이 없다
+#    (원격엔 이진 산출물이 없어 굽지 못했다 · LESSONS §2).
+#    👉 이제 날짜(new)와 대본 값만 본다. OPEN 은 앞 썸네일과 무관하다.
 fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
 new = bool(fd and fd.group(1) >= sys.argv[3])
 v = m.get('coverLeadSec')
