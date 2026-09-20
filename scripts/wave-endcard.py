@@ -121,8 +121,11 @@ def main():
 
     raw = Path(a.raw)
     if not raw.exists():
-        sys.exit(f"❌ 손 흔드는 클립이 없다: {raw}\n"
-                 f"   ./scripts/gen-veo.sh brand/assets/character/milli-wave.png {raw} \"<모션>\"")
+        sys.exit(
+            f"❌ 손 흔드는 클립이 없다: {raw}\n"
+            f"   🔴 **Kling 으로 굽는다** — Veo 는 2026-09-20 부터 안 쓴다(단가 6배 · docs/COST.md).\n"
+            f"   higgsfield 로그인이 있어야 한다: HIGGSFIELD_CREDENTIALS_JSON (docs/USER-TASKS.md P3).\n"
+            f"   클립이 없으면 이 스크립트를 안 부르면 된다 — 엔드카드는 정지 그림으로 나간다(옛 동작).")
 
     sec = float(json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
                 .get("cta", {}).get("sec", 2.5))

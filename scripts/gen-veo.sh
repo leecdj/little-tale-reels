@@ -6,6 +6,18 @@
 #
 # 사용법: ./scripts/gen-veo.sh <입력이미지> <출력mp4> "<모션 설명(영문)>"
 set -euo pipefail
+# 🔴 **기본 차단 — 클립은 Kling 하나다** (2026-09-20 사장님 확정
+#    「veo 는 폰으로 할 때도 비싸니까 안 쓰고 항상 폰에서도 kling 을 쓰도록」).
+#    단가가 근거다: Veo 3.1 **$X/초** · Kling 8초 $X — **여섯 배가 넘는다.**
+#    🔴 **지우지 않는 이유**: 지우면 «왜 안 쓰는지»가 같이 사라지고, 다음 세션이
+#    「Veo 를 써 볼까」를 다시 생각한다. 막는 자리에 이유를 둔다.
+[ "${LT_ALLOW_VEO:-0}" = "1" ] || {
+  echo "❌ Veo 는 쓰지 않는다 — 클립은 **Kling** 하나다 (2026-09-20 사장님 확정)." >&2
+  echo "   단가: Veo 3.1 \$X/초 (8초 \$X) · Kling 8초 ≈\$X — 여섯 배가 넘는다." >&2
+  echo "   편 클립은 ./scripts/gen-clips.sh (원래부터 Kling 전용)." >&2
+  echo "   Kling 이 안 돌면 로그인을 먼저 풀어라 — HIGGSFIELD_CREDENTIALS_JSON (docs/USER-TASKS.md P3)." >&2
+  echo "   사장님이 명시하면: LT_ALLOW_VEO=1 ./scripts/gen-veo.sh …" >&2
+  exit 3; }
 IN="${1:?입력 이미지}"; OUT="${2:?출력 mp4}"; PROMPT="${3:?모션 설명}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$ROOT/.env" ] && set -a && . "$ROOT/.env" && set +a
