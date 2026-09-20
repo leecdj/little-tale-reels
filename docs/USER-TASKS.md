@@ -31,6 +31,18 @@ cat ~/.config/higgsfield/credentials.json
 낭독과 그림이 지금 예약본과 달라집니다. Veo 를 막은 이유가 **비용**인데 되굽기는 **돈을 더
 쓰는 쪽**이라 그대로 둡니다. 앞으로 나가는 편은 저리가부터 전부 Kling 입니다.
 
+### 지금 그 토큰을 기다리는 일 하나
+**② 오분만 컷1 을 다시 구워야 합니다** — 화면에 **엄마가 두 명** 나옵니다(앞쪽 오버숄더
+어깨를 모델이 사람으로 한 번 더 그렸습니다). 그림은 이미 다시 구워 고쳤고 **클립만** 남았습니다.
+`ship-check` 가 「클립이 그림보다 낡았다」로 정확히 막고 있어서 머지도 그 자리에 서 있습니다.
+토큰이 오면 제가 굽습니다. 맥에서 직접 하시려면:
+
+```bash
+cd ~/dev/little-tale-marketing && git fetch origin && git pull
+./scripts/gen-clips.sh output/drafts/2026-09-23-오분만 --cut 1
+python3 scripts/upload-r2.py 2026-09-23-오분만 output/drafts/2026-09-23-오분만/clips/cut1*.mp4
+```
+
 ---
 
 ## 🔥 지금 할 것 — 3개

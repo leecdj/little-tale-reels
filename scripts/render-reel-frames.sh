@@ -623,3 +623,16 @@ if [ "${LT_SKIP_FONT_GATE:-0}" != "1" ] && [ -d "$DIR/frames" ]; then
     exit 1
   }
 fi
+
+# 🔴 **엔드카드의 밀리는 손을 흔든다** (2026-09-20 사장님 지시 · ADR-0442 D2 를 영상으로).
+#    여기서 부른다 — «렌더 뒤에 손으로 한 번 더 돌려라»를 지시로 적으면 안 돌린다
+#    (CLAUDE.md §9 · make-reel 삽질방지 ⑨·⑯ 이 같은 처방을 두 번 썼다). 렌더가
+#    `f-cta.png` 를 새로 구울 때마다 뚫린 자리가 메워지므로, **뚫는 자리는 렌더 끝**이다.
+#    클립이 없으면 조용히 건너뛴다 = 옛 동작(정지 그림).
+if [ -f "$ROOT/brand/assets/character/milli-wave.raw.mp4" ] && [ -f "$DIR/frames/f-cta.png" ]; then
+  rm -f "$DIR/frames/.cta-still.png"          # 방금 구운 판이 새 원본이다
+  python3 "$ROOT/scripts/wave-endcard.py" "$DIR" || {
+    echo "   🔺 엔드카드 영상 배선 실패 — 정지 그림으로 나갑니다" >&2
+    python3 "$ROOT/scripts/wave-endcard.py" "$DIR" --revert >/dev/null 2>&1 || true
+  }
+fi

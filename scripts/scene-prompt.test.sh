@@ -73,7 +73,12 @@ has   "시작 프롬프트가 LIGHT SOURCE 를 든다"     "$S" "LIGHT SOURCE"
 hasnt "시작 — 어른을 «앞쪽 조각»으로 허가하지 않는다"  "$S" "FOREGROUND FRAGMENT"
 hasnt "시작 — 장면에 없는 엄마를 부르지 않는다"        "$S" "the MOTHER"
 has   "시작 — 밀리 단독을 못 박는다"                   "$S" "THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE"
-has   "시작 — 명단을 «이게 전부»로 준다"               "$S" "ARE EXACTLY: Milli — and NOBODY ELSE"
+# 🔴 2026-09-20 — 명단이 «머릿수»까지 말하게 되면서 문장이 갈렸다(사장님 「같은 사람을 두 번
+#    그리는 실수를 다시는 반복 안 하도록 강화하라」 · 오분만 컷1 에 엄마가 둘 나왔다).
+#    이 시험이 지키려는 것은 «명단을 닫는다»이므로 그 뜻을 그대로 두고 문장만 새 것으로 옮긴다.
+has   "시작 — 명단을 «이게 전부»로 준다"               "$S" "ARE EXACTLY: Milli — that is 1 person in total, and NOBODY ELSE"
+has   "시작 — 각자 «정확히 한 번»을 못 박는다"          "$S" "EACH OF THEM IS DRAWN EXACTLY ONCE"
+has   "시작 — 끝내기 전에 머리를 세라고 한다"           "$S" "COUNT THE HEADS IN THE PICTURE"
 # 🔴 끝 그림도 같은 병이었다 — 장면이 우연히 반대말을 해서 «대개» 이겼을 뿐이다
 hasnt "끝 — 어른 허가가 없다 (거울상 결함)"            "$E" "FOREGROUND FRAGMENT"
 hasnt "끝 — 표정표가 없는 엄마를 부르지 않는다"        "$E" "the MOTHER"

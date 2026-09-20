@@ -831,10 +831,26 @@ def _fit_milli(sig, scene):
 #    아무 데도 없었다. 그 빈칸을 FRAME 의 「어른은 앞쪽 조각으로」가 채웠다 —
 #    부부싸움 편 시작 그림 7장 중 5장에 대본에 없는 어른이 섰다(여럿은 화면 끝에 잘린 채).
 #    그래서 **양수(陽數) 명단**을 서명 바로 위에 박는다: 세어서 맞지 않으면 틀린 그림이다.
-ROSTER = ("\U0001F534 THE PEOPLE IN THIS PICTURE ARE EXACTLY: {names} — and NOBODY ELSE. No "
-          "extra adult, {nokid}and no hand, arm, shoulder, knee or lap belonging to "
+# 🔴 **명단은 «누가»만 말하고 «몇 번»을 안 말했다** (2026-09-20 신설 · 사장님 「가끔 이런
+#    실수 반복하던데 다시는 반복 안 하도록 강화하라」).
+#    실측: 오분만 컷1 에 **엄마가 두 명** 나왔다 — 화면 앞 오버숄더로 걸린 «엄마의 어깨»를
+#    모델이 사람으로 세지 않고, 소파에 엄마를 **한 번 더 통째로** 그렸다. 옛 문구는
+#    「명단에 없는 사람을 그리지 마라」라서 **명단에 있는 사람을 두 번 그리는 것**을 안 막는다.
+#    2026-09-17 에 같은 병이 «밀리가 두 명»으로 났고 사람이 손으로 프롬프트를 고쳐 넘겼다 —
+#    그때 배운 문장(「이 화면에 사람은 둘뿐, 밀리는 어깨만」)을 여기 박아 다시 안 나게 한다.
+#    👉 셋을 말한다: ①머릿수 ②각자 **정확히 한 번** ③앞쪽에 잘린 조각은 «그 사람»이다.
+ROSTER = ("\U0001F534 THE PEOPLE IN THIS PICTURE ARE EXACTLY: {names} — that is {count} "
+          "in total, and NOBODY ELSE.\n"
+          "\U0001F534 EACH OF THEM IS DRAWN EXACTLY ONCE. If a shoulder, back, arm, knee or "
+          "lap of one of them is cut by the frame edge in the foreground, that fragment IS "
+          "that person — do NOT draw the same person a second time, whole or seated, anywhere "
+          "else in the room. An over-the-shoulder foreground and the person it belongs to are "
+          "ONE person, not two.\n"
+          "\U0001F534 BEFORE YOU FINISH, COUNT THE HEADS IN THE PICTURE: there must be exactly "
+          "{count_n} — no more, not even blurred, not even far away, not even a reflection.\n"
+          "No extra adult, {nokid}and no hand, arm, shoulder, knee or lap belonging to "
           "anyone who is not on that list: not in the foreground, not sliced by the frame edge, "
-          "not blurred in the background. Count the people before you finish.\n")
+          "not blurred in the background.\n")
 
 
 def cast_here(cut, who=None, kids=()):
@@ -970,7 +986,9 @@ def cast_block(d, cut, who=None):
     _nokid = "" if any(n in _child_names and n != "밀리" for n in _who) else "no second child, "
     return ("\n\nCAST (fixed actors — draw them EXACTLY like this, never swap hair colour,\n"
             "hair length or clothing, and never blend two people into one):\n"
-            + ROSTER.format(names=", ".join(EN.get(n, n) for n in _who), nokid=_nokid)
+            + ROSTER.format(names=", ".join(EN.get(n, n) for n in _who), nokid=_nokid,
+                            count=("1 person" if len(_who) == 1 else f"{len(_who)} people"),
+                            count_n=len(_who))
             + lines)
 
 def mod(name, path):

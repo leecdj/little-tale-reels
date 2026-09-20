@@ -885,6 +885,43 @@ else
   printf '%s\n' "$OUT" | sed 's/^ */   /'; bad "지우라고 한 것이 마스터에 남아 있다"
 fi
 
+step "③-9 moov 가 앞에 있나 — 미리보기가 깨지는 자리 (2026-09-20 신설)"
+# 🔴 왜 생겼나: 사장님 「버퍼에 올라간 거 **폰에서 깨지게 나온다**. 클릭하면 영상은 열리지만」.
+#    `compose-reel-v2.sh` 의 **마지막 먹스에만** `-movflags +faststart` 가 빠져 있었고
+#    (중간 산출물엔 있었다), 그래서 `moov` 가 파일 **맨 뒤**로 갔다.
+#    썸네일·미리보기는 앞머리만 range 로 받아 메타데이터를 읽으므로 **읽을 게 없어 깨진다.**
+#    통째로 받는 재생은 멀쩡해서 「열리니까 괜찮다」로 넘어가기 쉬운, 전형적인 «조용히 틀린»
+#    자리다(CLAUDE.md §9). ③-7 이 같은 증상(인스타 검은 화면)을 다른 원인으로 이미 겪었다.
+if [ -f "$DIR/reel.mp4" ]; then
+  _MOOV="$(python3 - "$DIR/reel.mp4" <<'PYFS'
+import struct, sys
+order = []
+with open(sys.argv[1], "rb") as fh:
+    off = 0
+    while True:
+        fh.seek(off)
+        hdr = fh.read(8)
+        if len(hdr) < 8:
+            break
+        size = struct.unpack(">I", hdr[:4])[0]
+        typ = hdr[4:8].decode("latin1", "replace")
+        if size == 1:
+            size = struct.unpack(">Q", fh.read(8))[0]
+        order.append(typ)
+        if size <= 0:
+            break
+        off += size
+print("ok" if ("moov" in order and "mdat" in order
+               and order.index("moov") < order.index("mdat")) else " ".join(order))
+PYFS
+)"
+  if [ "$_MOOV" = "ok" ]; then
+    ok "moov 가 앞에 있다 (faststart)"
+  else
+    bad "미리보기가 깨진다 — moov 가 앞에 없다 (상자 순서: ${_MOOV}). 마지막 먹스에 -movflags +faststart 를 붙이고 다시 합성하세요. 고치려면: ffmpeg -i <입력> -c copy -movflags +faststart <출력>"
+  fi
+fi
+
 step "③-7 머리에 «영상 없는 한 프레임»이 있나 (2026-09-04 신설 · ADR-0294)"
 # 🔴 왜 생겼나: 사용자가 Buffer 웹에서 영상을 직접 갈아 끼우면 **인스타에서 검은 화면**이
 #    떴다. 파일은 멀쩡했다 — 첫 프레임 밝기 73/255(커버), 인코딩·faststart 다 정상.

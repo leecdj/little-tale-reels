@@ -39,6 +39,19 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": "_cta-wave-bg.mp4",
+        "writers": ["wave-endcard.py"],
+        "readers": ["compose-reel-v2.sh"],
+        "why": "엔드카드의 밀리를 «손 흔드는 영상»으로 깔아 주는 1080x1920 배경 "
+               "(2026-09-20 사장님 지시 · ADR-0442 D2 를 영상으로). 🔴 이 자리가 "
+               "«조용히 틀릴» 수 있는 자리다 — 파일이 없으면 compose 가 **아무 말 없이** "
+               "옛 동작(정지 그림)으로 돌아간다. 그게 재고 편을 안 건드리려고 고른 설계이자 "
+               "동시에 위험이다: `render-reel-frames.sh` 가 `f-cta.png` 를 새로 구울 때마다 "
+               "뚫어 둔 구멍이 메워지므로 **뚫는 일은 렌더 끝에서 같이** 일어나야 한다"
+               "(지시로 적어두면 안 돌린다 · CLAUDE.md §9). 되돌리기는 "
+               "`wave-endcard.py <폴더> --revert` 다.",
+    },
+    {
         "art": "threads/.queued.tsv",
         "writers": ["threads-refill.py"],
         "readers": ["threads-refill.py"],
@@ -174,8 +187,12 @@ CONTRACTS = [
     },
 ]
 
+# 🔴 **ffmpeg 도 «쓰는 쪽»이다** (2026-09-20 신설). `wave-endcard.py` 는 배경 영상을
+#    `subprocess` 로 ffmpeg 에 시켜 만드는데, 위 토큰은 전부 «파이썬이 직접 연다» 꼴이라
+#    하나도 안 걸렸다 — 계약이 «더 이상 쓰지 않는다»로 하드 실패했다. 쓰는 방법이
+#    늘어난 것이지 계약이 깨진 게 아니다.
 WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
-                r">\s*\"?\$", r"\.write\(")
+                r">\s*\"?\$", r"\.write\(", r"ffmpeg", r"str\(\s*\w+\s*\)\s*\]")
 # 🔴 쓰는/읽는 쪽이 **에이전트**인 계약이 있다 (`brief.skeleton.json` · `brief.en.md`).
 #    에이전트 파일은 산문이라 위의 «코드 모양» 토큰이 하나도 안 걸린다 — 그대로 두면
 #    모든 에이전트 계약이 «더 이상 쓰지 않는다»로 하드 실패한다. 그래서 액터 종류마다
