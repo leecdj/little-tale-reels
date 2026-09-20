@@ -112,7 +112,7 @@
       "voWho": [
         "parent"
       ],
-      "sec": 1.85,
+      "sec": 0.77,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -124,7 +124,10 @@
         "엄마": "눈이 밀리에게 머물고 눈썹 안쪽이 조금 올라간다"
       },
       "mirror": true,
-      "clip": "c1"
+      "clip": "c1",
+      "voSec": [
+        0.767
+      ]
     },
     {
       "n": 2,
@@ -141,7 +144,7 @@
       "vo": [
         "또 글자네"
       ],
-      "sec": 1.85,
+      "sec": 1.2,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -154,7 +157,10 @@
         "엄마": "눈이 새 면으로 내려간다"
       },
       "clip": "c2",
-      "clipChain": false
+      "clipChain": false,
+      "voSec": [
+        1.2
+      ]
     },
     {
       "n": 3,
@@ -168,7 +174,7 @@
         "글자가 너무 많아.",
         "읽기 힘들어."
       ],
-      "sec": 3.2,
+      "sec": 3.07,
       "cam": {
         "move": "dolly-in",
         "angle": "top",
@@ -177,7 +183,11 @@
       "emotion": "호기심",
       "light": "스탠드 하나가 왼쪽 위에서",
       "clip": "c3",
-      "clipChain": false
+      "clipChain": false,
+      "voSec": [
+        1.633,
+        1.434
+      ]
     },
     {
       "n": 4,
@@ -191,7 +201,7 @@
         "그림은 보기만 해도",
         "무슨 일인지 알겠는데."
       ],
-      "sec": 3.2,
+      "sec": 2.8,
       "cam": {
         "move": "static",
         "angle": "top",
@@ -200,7 +210,11 @@
       "emotion": "호기심",
       "light": "스탠드 하나가 왼쪽 위에서",
       "clip": "g45",
-      "clipChain": false
+      "clipChain": false,
+      "voSec": [
+        1.266,
+        1.534
+      ]
     },
     {
       "n": 5,
@@ -213,7 +227,7 @@
       "vo": [
         "그림부터 보면 안 돼?"
       ],
-      "sec": 1.85,
+      "sec": 1.27,
       "cam": {
         "move": "static",
         "angle": "top",
@@ -221,7 +235,10 @@
       },
       "emotion": "호기심",
       "light": "스탠드 하나가 왼쪽 위에서",
-      "clip": "g45"
+      "clip": "g45",
+      "voSec": [
+        1.266
+      ]
     },
     {
       "n": 6,
@@ -234,9 +251,13 @@
         "읽기가 서툰 아이에게",
         "글자는 어렵게 느껴져요."
       ],
-      "sec": 3.2,
+      "sec": 2.93,
       "emotion": "전개",
-      "bustBg": "strip"
+      "bustBg": "strip",
+      "voSec": [
+        1.333,
+        1.6
+      ]
     },
     {
       "n": 7,
@@ -249,9 +270,13 @@
         "그림을 먼저 보며",
         "이야기를 시작해 보세요."
       ],
-      "sec": 3.2,
+      "sec": 2.43,
       "emotion": "관계",
-      "bustBg": "strip"
+      "bustBg": "strip",
+      "voSec": [
+        1.2,
+        1.234
+      ]
     },
     {
       "n": 8,
@@ -264,9 +289,13 @@
         "그림으로 내용을 이해시킨 뒤",
         "짧은 문장부터 읽어 주세요."
       ],
-      "sec": 3.2,
+      "sec": 3.37,
       "emotion": "관계",
-      "bustBg": "strip"
+      "bustBg": "strip",
+      "voSec": [
+        1.7,
+        1.666
+      ]
     }
   ],
   "cta": {
