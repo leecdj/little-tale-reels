@@ -64,6 +64,8 @@ cp brand/templates/storyboard.html "brand/$RUN/_sbview.html"
 cp "$SRC" "brand/$RUN/_sb.json"
 # 생성한 장면 이미지는 output/ 아래에 있는데 서버 루트는 brand/ 다 → 렌더 동안만 복사한다
 [ -d "$DIR/scenes" ] && cp -R "$DIR/scenes" "brand/$RUN/_sbscenes" || mkdir -p "brand/$RUN/_sbscenes"
+# 엔드카드 인사 그림 — 왜는 render-reel-frames.sh 의 같은 자리(ADR-0442). 미리보기도 실물과 같아야 한다.
+cp brand/assets/character/milli-wave.png "brand/$RUN/_sbscenes/_cta-wave.png" 2>/dev/null || true
 
 # 🔴 서버를 **재사용하지 않고 직접 띄운다.** 재사용이 곧 오염 경로였다.
 ( cd brand && exec python3 -m http.server "$PORT" >/tmp/lt-srv-$$.log 2>&1 ) &

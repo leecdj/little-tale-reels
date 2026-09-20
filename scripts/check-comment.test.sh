@@ -653,6 +653,44 @@ if python3 scripts/check-comment.py "$_OLD" 2>&1 | grep -q "V4 간판\|V1 캡션
 else
   ok "v5 규칙은 2026-09-13 이전 편에 안 걸린다 (소급 금지)"
 fi
+# ══ 간판 둘째 줄이 배우 이름을 진다 (2026-09-21~ · ADR-0442) ══════════════════════
+# 🔴 **네 갈래를 다 민다.** 새 문장만 시험하면 «창»과 «소급 금지»가 헛돈다 —
+#    이 파일이 ⑤에서 이미 배운 것이다(규칙이 옛 편에 새면 재고가 전부 반려된다).
+_MILLI='엄마, 물 먹고 싶어
+
+—
+🎬 Little Tale (@littletale_official) | 속마음 극장
+여섯 살 밀리의 속마음을 들려주는 공간
+
+#육아 #훈육 #엄마마음 #아이마음 #리틀테일
+'
+# ⓐ 창 뒤(09-30~)는 **새 줄만** 통과한다
+run pass - "$(v5cap 2026-09-30-밀리간판 "$_MILLI")"
+# ⓑ 같은 날짜에 옛 줄이면 반려 — 양방향이라야 가드다
+run fail "V4 간판 두 줄이 다르다" "$(v5cap 2026-09-30-밀리없음 "$_V5OK")"
+# ⓒ 전환 창(09-21~09-29)은 **둘 다** 통과한다 — 이미 나간 편을 지키는 자리다
+run pass - "$(v5cap 2026-09-22-창새줄 "$_MILLI")"
+run pass - "$(v5cap 2026-09-22-창옛줄 "$_V5OK")"
+# ⓓ 🔴 **소급 금지 — 양방향.** 창 이전(~09-20) 편에 새 줄을 넣으면 반려여야 한다.
+#    안 그러면 재고 편의 캡션이 «둘 다 맞는» 상태가 되어 규격이 두 벌로 갈린다.
+run fail "V4 간판 두 줄이 다르다" "$(v5cap 2026-09-18-밀리너무이름 "$_MILLI")"
+# ⓔ 🔴 **생성기도 날짜를 따른다** — 검사기만 바뀌면 생성본이 자기 게이트에 걸린다
+_GENM="$TMP/fix/2026-09-30-밀리생성본"; mkdir -p "$_GENM"
+python3 - "$_GENM" <<'PYM'
+import json, os, sys
+json.dump({"meta": {"coverQuote": "엄마, 물//먹고 싶어", "series": "속마음 ==극장==",
+                    "title": "\"엄마, 물 먹고 싶어\"//그날 밤의 ==속마음=="},
+           "cuts": [{"n": 1, "kind": "scene", "vo": ["\"엄마, 물 먹고 싶어.\""]}],
+           "cta": {}}, open(os.path.join(sys.argv[1], "storyboard.json"), "w"), ensure_ascii=False)
+PYM
+python3 scripts/make-caption.py "$_GENM" >/dev/null 2>&1
+if grep -q "여섯 살 밀리" "$_GENM/caption.txt" 2>/dev/null \
+   && python3 scripts/check-comment.py "$_GENM" >/dev/null 2>&1; then
+  ok "09-30 편은 생성기가 밀리 간판을 내고 검사기를 통과한다 (배선)"
+else
+  ng "생성기↔검사기가 간판 둘째 줄에서 갈렸다 — 한쪽만 고쳤다"
+fi
+
 # ⑥ 🔴 **생성기 ↔ 검사기 배선** — build_v5 가 만든 것이 그대로 통과해야 한다
 _GEN="$TMP/fix/2026-09-18-v5생성본"; mkdir -p "$_GEN"   # 레포 안에 안 만든다 (위 v5cap 주석)
 python3 - "$_GEN" <<'PYG'

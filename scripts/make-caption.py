@@ -158,7 +158,11 @@ def build_v5(d, folder=None):
     if placeholder:
         notes.append("⚠️  해시태그가 **기본 자리표시자**입니다 — 편의 주제로 바꾸세요 "
                      "(3~5개 · 한글 · 니치 5만~50만 · ADR-0014/0031)")
-    parts = [hook, "—\n" + "\n".join([_cc.V5_SIG1, _cc.V5_SIG2]), tags]
+    # 🔴 간판 둘째 줄은 편 날짜가 고른다 — 2026-09-21 부터 배우 이름이 선다 (ADR-0442).
+    #    🔴 **검사기와 «같은 함수»를 쓴다.** 여기서 문장을 따로 적으면 생성기와 검사기가
+    #    각자의 정답을 갖게 되고, 그때 검사기는 자기 자신을 검사한다 — `_flat_quote` 주석이
+    #    적어 둔 그 «헛도는 게이트»가 이 줄에서 그대로 재발한다.
+    parts = [hook, "—\n" + "\n".join([_cc.V5_SIG1, _cc._sig2_allowed(folder or "")[0]]), tags]
     return "\n\n".join(parts) + "\n", notes
 
 
