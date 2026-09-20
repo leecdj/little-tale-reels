@@ -93,7 +93,7 @@ BUFFER_API_KEY="${BUFFER_API_KEY:-}"
 if [ -z "${BUFFER_THUMBNAIL_MS:-}" ]; then
   # 🔴 **커튼이 있는 편만** 계산한다. 옛 편은 예전처럼 0(=«안 정함»)이다 — 여기서
   #    전 편의 기본을 바꾸면 재고의 그리드 타일이 말없이 다른 프레임이 된다.
-  #    `publish-buffer.test.sh` 가 그 기본값을 핀으로 잡고 있다.
+  #    「publish-buffer.test.sh」 가 그 기본값을 핀으로 잡고 있다.
   BUFFER_THUMBNAIL_MS="$(python3 -c "
 import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
@@ -103,16 +103,22 @@ if not str(m.get('series') or '').strip():
 cur = float(m.get('curtainSec', 0.6) or 0)
 cov = max(0.4, float(m.get('coverSec') or 0.4))
 # 🔴 **앞 썸네일 기본값이 두 기계에서 갈려 있었다** (2026-09-18 실측).
-#    `prepend-cover.sh` 는 2026-09-14 이후 편에 앞 썸네일 **0.2초**를 기본으로 세우는데
+#    「prepend-cover.sh」 는 2026-09-14 이후 편에 앞 썸네일 **0.2초**를 기본으로 세우는데
 #    (HEAD_SPEC_SINCE), 이 스크립트는 그 기본을 **0** 으로 읽었다. 그래서 lead 갈래를
-#    안 타고 `커튼 + 커버/2` 로 갔고, 커튼 뒤 썸네일이 없어진 편(S105 · coverSec 0)에서는
+#    안 타고 「커튼 + 커버/2」 로 갔고, 커튼 뒤 썸네일이 없어진 편(S105 · coverSec 0)에서는
 #    그 지점이 **본편 한복판**이다 — 그리드 타일이 제목 없는 아무 프레임이 된다.
 #    👉 같은 날짜 기준을 여기서도 쓴다. 파생값이 두 곳에 있으면 반드시 갈린다(CLAUDE.md §9).
 import os, re
 _fd = re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(sys.argv[1].rstrip('/')))
 _new_head = bool(_fd and _fd.group(1) >= '2026-09-14')
 _lv = m.get('coverLeadSec')
-lead = 0.0 if cur == 0 else (max(0.0, float(_lv)) if _lv is not None else (0.2 if _new_head else 0.0))
+# 🔴 **여는 커튼이 꺼져도 앞 썸네일은 선다** (2026-09-20 실측 · PR #346 과 같은 자리).
+#    옛 조건 \`lead = 0.0 if cur == 0\` 은 «커튼 없음 = 옛 편 = 앞 썸네일 없음»에 기대고
+#    있었는데, 여는 커튼이 기본 0 이 되면서 그 가정이 깨졌다. 그러면 lead 갈래를 안 타고
+#    옛 식(cur + cov/2)으로 떨어지고, coverSec 0 이 \`or 0.4\` 에 걸려 **200ms** 가 나온다 —
+#    앞 썸네일이 0~199ms 라 200ms 는 **본편 첫 프레임**이다(실측: 2026-10-02-저리가).
+#    그리드 타일이 제목 없는 아무 프레임이 되는 건 이 값이 막으려던 바로 그 사고다.
+lead = (max(0.0, float(_lv)) if _lv is not None else (0.2 if _new_head else 0.0))
 print(int(round((lead / 2 if lead > 0 else cur + cov / 2) * 1000)))" "$DIR")"
   [ "${BUFFER_THUMBNAIL_MS}" = "0" ] || \
     echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms ($([ "${BUFFER_THUMBNAIL_MS}" -le 400 ] && echo '앞 썸네일 한가운데 · 2026-09-13' || echo '커튼 뒤 썸네일 한가운데'))"
