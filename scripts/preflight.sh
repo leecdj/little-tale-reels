@@ -49,7 +49,7 @@ echo "▶ 이 기계에서 무엇이 되나 · $(date +%F) · $(uname -s)"
 echo
 echo "① 외부 연결"
 echo "  ── 만드는 쪽 ──"
-probe generativelanguage.googleapis.com "장면 이미지 · TTS · Veo 클립"  만들기
+probe generativelanguage.googleapis.com "장면 이미지 · TTS"            만들기
 probe www.googleapis.com                "YouTube 실지표 수집"           만들기
 probe fonts.googleapis.com              "브랜드 폰트(고운돋움·주아)"    만들기
 probe pypi.org                          "ffmpeg·boto3 설치처"           만들기
@@ -112,7 +112,7 @@ key() { # key <이름> <용도>
   if [ -n "${!1:-}" ]; then printf '    ✅ %-22s %s\n' "$1" "$2"
   else printf '    ❌ %-22s %s\n' "$1" "$2"; KEY_BAD=$((KEY_BAD+1)); fi
 }
-key GEMINI_API_KEY      "장면·TTS·Veo"
+key GEMINI_API_KEY      "장면·TTS"
 key BUFFER_API_KEY      "큐 적재"
 key R2_ACCOUNT_ID       "R2"
 key R2_ACCESS_KEY_ID    "R2"

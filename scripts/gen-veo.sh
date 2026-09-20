@@ -1,10 +1,34 @@
 #!/usr/bin/env bash
-# Little Tale 마케팅 — Veo 3.1 image-to-video (핵심 컷 애니메이션)
+# ⛔ **폐기 — Veo 로는 클립을 굽지 않는다.** (2026-09-20 사장님 지시 · ADR-0008 복원)
 #
-# ⚠️ 유료(초당 과금)다. **전체 컷이 아니라 핵심 컷에만** 쓴다(훅·인터럽트·CTA).
-#    전체를 Veo로 만들면 1건에 수십 달러가 나온다(VIDEO.md).
+#    「veo 는 폰으로 할 때도 비싸니까 안 쓰고 항상 폰에서도 kling 을 쓰도록
+#      이번에 모든 규칙을 수정하라」
 #
-# 사용법: ./scripts/gen-veo.sh <입력이미지> <출력mp4> "<모션 설명(영문)>"
+#    클립의 유일한 길은 **Kling(higgsfield)** 이다 — 맥이든 폰이든 원격이든 같다:
+#        ./scripts/gen-clips.sh output/drafts/{슬러그}
+#
+#    원격에서 higgsfield 가 안 열리면 **여기로 새지 말고** 토큰을 받아 온다
+#    (`docs/USER-TASKS.md` P3 · `HIGGSFIELD_CREDENTIALS_JSON`). 그게 안 되면
+#    클립을 굽지 못하는 것이고, 그 사실을 사장님께 말하는 것이 답이다.
+#
+#    왜 막나 — Veo 3.1 은 **초당 과금**이라 편당 값이 Kling 의 몇 배다
+#    (ADR-0008: Veo 편당 $X vs Kling 편당 $X). 2026-09-16~20 에 원격에서
+#    higgsfield 가 막혔다는 이유로 이 길을 열었고, 그 사흘에 값과 사고가 같이 왔다
+#    (따옴표 대사 거절·화면에 구워진 한글 · `docs/LESSONS.md` §2).
+#
+#    본문은 **지우지 않고 남긴다** — 되살릴 일이 생기면 ADR 로 뒤집고 아래를 쓴다.
+#    (옛 사용법: ./scripts/gen-veo.sh <입력이미지> <출력mp4> "<모션 설명(영문)>")
+
+cat >&2 <<'MSG'
+⛔ gen-veo.sh 는 폐기됐습니다 — 클립은 **항상 Kling** 입니다 (2026-09-20 사장님 지시).
+
+   ./scripts/gen-clips.sh output/drafts/{슬러그}
+
+   원격(폰·웹)에서 higgsfield 가 안 열리면 Veo 로 새지 말고 토큰을 받아 오세요:
+   docs/USER-TASKS.md P3 (HIGGSFIELD_CREDENTIALS_JSON).
+MSG
+exit 1
+
 set -euo pipefail
 IN="${1:?입력 이미지}"; OUT="${2:?출력 mp4}"; PROMPT="${3:?모션 설명}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,20 +47,31 @@ MODEL="${VEO_MODEL:-veo-3.1-generate-preview}"
 
 [ -f "$OUT" ] && { echo "  · $(basename "$OUT") 이미 있음(재사용)"; exit 0; }
 
-base64 -i "$IN" | tr -d '\n' > /tmp/veo-in.b64
-python3 - "$PROMPT" <<'PY'
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+base64 -i "$IN" | tr -d '\n' > "$TMP/in.b64"
+python3 - "$PROMPT" "$TMP" "${VEO_DURATION:-}" <<'PY'
 import json,sys
+tmp = sys.argv[2]
+# 🔴 초를 밖에서 고를 수 있게 뒀다 (2026-09-20). Veo 는 **초당 과금**이라 8초 기본값으로
+#    3초짜리 컷을 구우면 값이 두 배 넘게 나간다. VEO_DURATION 은 4·6·8 중 하나다.
+#    안 주면 옛 동작 그대로다(API 기본).
+# 🔴 `generateAudio` 는 **못 준다** — veo-3.1-fast 가 400 으로 거절한다
+#    (「`generateAudio` isn't supported by this model」 · 2026-09-20 실측).
+#    그래서 AI 소리가 딸려 온다. 합성기가 클립 오디오를 버리므로 화면에는 영향이 없다.
+params = {'aspectRatio': '9:16'}
+if sys.argv[3]:
+    params['durationSeconds'] = int(sys.argv[3])
 json.dump({
  'instances':[{
    'prompt': sys.argv[1] + ' No text, no letters, no subtitles, no watermark anywhere in the frame.',
-   'image':{'bytesBase64Encoded':open('/tmp/veo-in.b64').read().strip(),'mimeType':'image/png'}
+   'image':{'bytesBase64Encoded':open(tmp + '/in.b64').read().strip(),'mimeType':'image/png'}
  }],
- 'parameters':{'aspectRatio':'9:16'}
-}, open('/tmp/veo-req.json','w'))
+ 'parameters': params
+}, open(tmp + '/req.json','w'))
 PY
 
 OP=$(curl -s -X POST "$API/models/$MODEL:predictLongRunning?key=$KEY" \
-  -H 'Content-Type: application/json' --data @/tmp/veo-req.json | jq -r '.name // empty')
+  -H 'Content-Type: application/json' --data @"$TMP/req.json" | jq -r '.name // empty')
 [ -n "$OP" ] || { echo "❌ 작업 접수 실패"; exit 1; }
 echo "  ▶ 생성 중: $(basename "$OUT")"
 
