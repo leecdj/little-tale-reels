@@ -1,8 +1,8 @@
 {
  "v": 1,
  "from": "measured",
- "voiceHash": "sha256:bdf9b5e87ab833e993a95eb45e52e78e",
- "scriptHash": "sha256:65712f1de8dc608ffa596ac2d010b227",
+ "voiceHash": "sha256:97f67251a0b2ebf6eb4602989759f191",
+ "scriptHash": "sha256:bd2229a66e4639ec1bc044b084cf8b90",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,107 +13,82 @@
  "cuts": [
   {
    "n": 1,
-   "need": 3.1,
-   "dur": 4,
+   "need": 2.07,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.9,
+   "estCr": 5.25,
+   "waste": 0.93,
    "lines": [
     {
      "i": 0,
-     "sec": 1.63,
+     "sec": 1.07,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.47,
-     "off": 1.63
+     "sec": 1.0,
+     "off": 1.07
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.3,
+   "need": 2.03,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.7,
+   "waste": 0.97,
    "lines": [
     {
      "i": 0,
-     "sec": 1.3,
+     "sec": 2.03,
      "off": 0.0
     }
    ]
   },
   {
    "n": 3,
-   "need": 3.33,
+   "need": 3.9,
    "dur": 4,
    "clipFrom": 0.0,
    "estCr": 7.0,
-   "waste": 0.67,
+   "waste": 0.1,
    "lines": [
     {
      "i": 0,
-     "sec": 1.8,
+     "sec": 1.73,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.53,
-     "off": 1.8
+     "sec": 2.17,
+     "off": 1.73
     }
    ]
   },
   {
    "n": 4,
-   "need": 3.13,
-   "dur": 4,
+   "need": 1.63,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.87,
+   "estCr": 5.25,
+   "waste": 1.37,
    "lines": [
     {
      "i": 0,
-     "sec": 1.4,
+     "sec": 1.63,
      "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.73,
-     "off": 1.4
-    }
-   ]
-  },
-  {
-   "n": 5,
-   "need": 3.4,
-   "dur": 4,
-   "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.6,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 2.27,
-     "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.13,
-     "off": 2.27
     }
    ]
   }
  ],
  "totals": {
-  "need": 14.26,
-  "dur": 19,
-  "waste": 4.74,
+  "need": 9.63,
+  "dur": 13,
+  "waste": 3.37,
   "clipFrom": 0,
-  "wastePct": 24.9,
-  "estCr": 33.25,
-  "actualCr": 28.5
+  "wastePct": 25.9,
+  "estCr": 22.75,
+  "actualCr": 19.5
  }
 }
