@@ -78,8 +78,20 @@ superseded-by:
 사장님 원문: 「cta에서 사진 있지 그걸 사진 대신 **밀리 얼굴로 정면 카메라를 바라보면서
 손 흔들고 있는** 식으로」.
 
-- 에셋: `brand/assets/character/milli-wave.png` — 정면 · 눈맞춤 · 손 흔들기 ·
-  우비 서명(`COSTUME_LOCK` 과 같은 옷) · 4:3(`.frame.c .art` 비율과 같다)
+- 에셋: `brand/assets/character/milli-wave.png` — **3D** · **상반신(bust · 가슴께 크롭)** ·
+  정면 · 눈맞춤 · 손 흔들기 · 우비 서명(`COSTUME_LOCK` 과 같은 옷) ·
+  4:3(`.frame.c .art` 비율과 같다)
+- 🔴 **화풍은 3D 다** (2026-09-20 사장님 정정 — 첫 판을 2D 플랫으로 구웠다).
+  근거는 편이다: 최근 14편 중 **12편이 `meta.cast: "3d"`** 다. 엔드카드가 본편과 화풍이
+  갈리면 «같은 아이»로 안 읽히고, 애착의 조건 ②(같은 존재로 알아본다)가 거기서 깨진다.
+  참조는 `brand/assets/character/3d/milli.png`(3D 시트가 정본), 화풍 문구는
+  `scene-prompt.py` `START_STYLE["3d"]` 와 같은 말을 쓴다.
+  다시 구우려면 `SCENE_STYLE` 로 통째 교체한다(`gen-scene.sh` §화풍 오버라이드) —
+  기본 `STYLE` 은 플랫 2D 라 그냥 부르면 **2D 가 나온다.** 프롬프트 원문은
+  `milli-wave.prompt.txt` 에 남는데 🔴 **`SCENE_STYLE` 은 거기 안 적힌다** — 그래서 이 줄이 있다.
+- 🔴 **상반신인 이유**: 전신은 얼굴이 작아져 눈맞춤이 안 읽힌다. 이 카드가 하는 일은
+  «밀리가 나를 본다» 하나뿐이라 얼굴이 판의 절반을 먹어야 한다.
+  3D 선생님 흉상(`3d/teacher-bust.png`)이 같은 이유로 이미 흉상이다.
 - 배선: `reel-frame.html` 이 `./_sbscenes/_cta-wave.png` 를 그리고,
   `render-reel-frames.sh` · `make-storyboard.sh` · `check-card-fit.sh` 가 같이 깐다.
   🔴 렌더 쪽은 **없으면 멈춘다** — 조용히 빈 그림이 나가는 게 더 나쁘다(CLAUDE.md §9).
