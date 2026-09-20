@@ -42,8 +42,21 @@ python3 scripts/fit-to-voice.py "$D" | tail -2
 python3 scripts/plan-clips.py "$D" | tail -2
 python3 scripts/check-storyboard.py "$D"
 
-W="$(mktemp -d "${TMPDIR:-/tmp}/lt-preview.$$.XXXXXX")"
-trap 'rm -rf "$W"' EXIT
+# 🔴 **사본 폴더는 «편의 슬러그 이름»을 달아야 한다** (2026-09-20 실측).
+#    이 레포의 날짜 갈림은 전부 **폴더 이름**에서 날짜를 읽는다
+#    (`prepend-cover.sh` 의 머리 규격·여는 커튼, `check-storyboard.py` 의 `_episode_date`
+#    → CTA 이력·자막 폭·`RESEARCH_LANDING_OPTIN` …). 사본 이름이 `lt-preview.28888.FnFUnl`
+#    이면 `re.match(r'\d{4}-\d{2}-\d{2}', ...)` 가 **전부 None** 이라 그 규칙들이
+#    «날짜 모르는 옛 편»으로 읽힌다 — 미리보기가 실물과 다른 것을 보여준다.
+#    실측: 여는 커튼을 끈 편에서 `SEC=0 · OPEN=0 · LEAD=0` 이 되어 머리가 0초가 되고
+#    `prepend-cover.sh` 가 「Output file does not contain any stream」으로 죽었다.
+#    실제 폴더에서는 LEAD 가 0.2 라 안 나는 실패다 — **미리보기에서만 나는 실패**가
+#    미리보기를 못 믿게 만든다(CLAUDE.md §9 의 «조용히 틀리는» 자리의 거울상이다).
+#    👉 고유한 부모(mktemp + `$$`) 밑에 **슬러그 이름 그대로** 작업 폴더를 판다.
+#       충돌 안전(커밋 위생 4)은 부모가 지고, 날짜는 자식 이름이 진다.
+W0="$(mktemp -d "${TMPDIR:-/tmp}/lt-preview.$$.XXXXXX")"
+trap 'rm -rf "$W0"' EXIT
+W="$W0/$(basename "${D%/}")"
 mkdir -p "$W/scenes" "$W/voice" "$W/clips" "$W/frames"
 cp "$D/storyboard.json" "$W/"
 cp "$D"/voice/v-*.mp3 "$W/voice/"

@@ -79,6 +79,7 @@
 
 | 주장 | 출처 | 확인일 | 만료일 | 우리 어디에 박혀 있나 |
 |---|---|---|---|---|
+| 🆕 **아이가 어려운 것을 계속 붙잡는지를 가른 것은 «마지막 성적»이 아니라 «점점 나아지는 게 보이는가»였다** — 미국 아동 **319명**(**4~6세**) · **사전등록 3실험**. 연구진이 아이 몰래 수행을 조작해 ⓐ점점 나아지는 것을 보는 조건 ⓑ계속 그대로인 것을 보는 조건을 만들고 어려운 과제를 **얼마나 오래 붙잡나**를 쟀다. ⓐ가 더 오래 버텼고 **마지막 성적을 똑같이 맞춰 놓아도** 그랬다. 효과를 민 쪽은 «그대로»의 **의욕을 꺾는 힘**이었다(*driven by the demotivating effect of constant performance*). 보상 조건·대면/온라인을 바꿔도 결과가 유지됐다. 🔴 **이 연구가 시험한 것은 «나아짐의 가시성»이지 «끝의 가시성»이 아니다** — 「끝을 보여주면 더 한다」로 바꿔 말하면 절대룰 7 위반이다. 🔴 **칭찬을 조작한 연구가 아니다** — 조작된 것은 아이가 **보는 자기 수행**이다. | Leonard JA, Cordrey SR, Liu HZ, Mackey AP. 「Young Children Calibrate Effort Based on the Trajectory of Their Performance」 *Developmental Psychology* **59(3), 2023, 609–619** · [PubMed 36174183](https://pubmed.ncbi.nlm.nih.gov/36174183/) · PsycNET 2023-05428-001 · 프리프린트 OSF PsyArXiv `hc62q` · 🔺 **확인 수준 = «검색 결과 교차»** — 이 세션은 egress 가 막혀(PubMed·OSF·저널·PMC·ResearchGate 전부 403) **원문도 초록 원문도 직접 못 열었다.** 제목·저자 4인·저널·권호·쪽수·연도·N=319·4~6세·사전등록 3실험·핵심 결과 문장은 **서로 다른 검색 네 번이 같은 값**을 돌려준 것이다. 👉 egress 가 열린 세션이 초록을 받아 글자 대조하고 이 칸을 «게재본 초록 전문 확인»으로 올린다 | 2026-09-19 | — (동료검토 연구 · 플랫폼 사실 아님) | `2026-09-25-다해야돼` 연구 카드 = 착지. 🔴 착지 문구는 「"끝까지 해" 대신 "아까보다 늘었네"면 돼요」다 — «잘했네»(능력 선언)가 아니라 **앞과 지금의 차이를 보이게 하는 말**이라야 이 연구가 만든 조건과 같다. 🔴 09-24 `잘그렸네` 편(능력 칭찬 뒤 아이가 멈춘다 · Mueller & Dweck 계열)과 **같은 축의 반대쪽**이라 서로 받친다 — 「잘한다」로 바꿔 쓰지 않는다. 🔴 **판에 안 올린 것**: 실험별 표본·버틴 초·효과크기(전문 미열람) · 「구체적으로 끝을 정해 주면 더 한다」(이 연구가 시험한 게 아니다) |
 | 🆕 **아이는 «만화 한 편»이 얼마나 긴지는 어른만큼 재는데, «5분»이라는 «말»에는 아직 길이가 안 붙어 있다** — 아동 **249명(3~7세)** + 성인 36명, 독립 표본 셋. 강제선택 과제(「1분 뛴 사람 vs 1시간 뛴 사람, 누가 더 뛰었나」)와 수직선 추정 과제로 쟀다. 원문 보고: *"We find that preschoolers infer the orderings of time words (e.g., hour>minute), but have little to no knowledge of the absolute durations they encode."* 🔴 **핵심 대비** — 지속시간 추정 기울기(성인=1.0)가 **시간어**는 5세 **0.15** · 6세 0.68 · 7세 0.87 인데 **사건**(만화 보기 등)은 5세 **0.86** · 6세 0.85 · 7세 0.88 이다. 실험 2: *"many 5-year-olds knew ... that an hour is longer than a minute (75% correct), but performed significantly worse when judging that 2 hours is more than 3 minutes (61% correct)."* | Tillman KA, Barner D. 「Learning the language of time: Children's acquisition of duration words」 [*Cognitive Psychology* 78, 2015, 57–77](https://doi.org/10.1016/j.cogpsych.2015.03.001) · [PubMed 25867093](https://pubmed.ncbi.nlm.nih.gov/25867093/) · ✅ **저자 원고 전문(11,836단어) 직접 확인** + PubMed efetch 초록 verbatim + Crossref 대조 | 2026-09-15 | — (동료검토 연구 · 플랫폼 사실 아님) | `2026-09-23-오분만` 연구 카드 = 착지. 🔴 **«참을성 문제가 아니다»를 이 논문 근거로 말하지 않는다** — 이 연구는 아이를 **기다리게 한 적이 없다.** 대기 행동·충동성·인내를 측정하지 않았다. 선생님 카드의 첫 줄(«참을성이 없어 보이죠»)은 «인정»이라 괜찮지만, **근거는 «5분이라는 말에 길이가 안 붙었다»에만 건다.** 🔴 **«아이는 시간을 못 느낀다»는 틀렸다** — 5세도 사건 길이는 0.86 으로 잰다. **못 느끼는 게 아니라 단어에 안 붙은 것**이고, 이 구분이 이 편의 새로움이다. 뭉개면 「애들은 원래 그래요」가 된다. 🔴 **«5분»은 실측 자극이 아니다** — 실제 자극은 초·분·시·일·주·달·해와 「2분/3시간/6분/9시간」이다. 가장 가까운 증거가 «2시간 vs 3분»이다. 🔴 **«7살이면 알아요» 같은 나이 컷 금지** — 7세도 숫자 붙은 추정은 ß=0.46 이다. 🔴 한국 아동 대상이 아니다(샌디에이고 영어권 편의표본) · **횡단연구**라 「크면서 좋아진다」는 인과가 아니다. 🔴 다중비교 보정 언급이 없다 — 사후 t검정을 묶어서 보고한 자리가 있다. 다만 핵심 주장은 거기 안 걸려 있다 |
 | 🆕 **«다 말해 봐»에 아무것도 못 꺼낸 아이도, 단서가 붙은 문항에서는 내용이 남아 있었다 — 가른 것은 기억력이 아니라 «말로 꺼내는 힘»이었다** — 아동 **44명**(4.00~7.99세 · 평균 5.48세 · 어린 집단 23 + 큰 집단 21)과 성인 38명이 처음 보는 애니메이션을 본 **직후** ⓐ단서 없는 자유 회상(녹음) ⓑ3지선다 재인 20문항·시간순서 40문항을 같은 아이 안에서 맞댔다. 원문 보고: *"many young children producing no verbal free recall whatsoever, although prompted recognition memory measures showed retention of material"* · *"Free recall was strongly predicted by verbal skills, suggesting that children's sparse recall reflects verbal skill development rather than a pure mnemonic deficit."* 본문 수치: **4~5세의 약 43%가 자유 회상에서 아무것도 못 말했다** · 아이 평균 세부 3.66개 vs 성인 40.61개 | Benear SL, Onwukanjo OJ, Olson IR, Newcombe NS. 「Children's Memory for Events: The Challenge of Free Recall」 [*Journal of Cognitive Neuroscience* 37(11), 2025, 1861–1872](https://doi.org/10.1162/jocn_a_02221) · [PubMed 39023369](https://pubmed.ncbi.nlm.nih.gov/39023369/) · PMC12175554 · ✅ **게재본 초록 전문 확인**(PubMed eutils 직수신). 🔴 **N=44 와 43% 는 게재본 초록에 없다** — 저자 공개 프리프린트(PsyArXiv `n39ju` v2, 2025-03) **전문**에서 확인했다. 게재본 전문은 유료라 미대조 | 2026-09-15 | — (동료검토 연구 · 플랫폼 사실 아님) | `2026-09-25-몰라만해` 연구 카드 = 착지. 🔴 **«구체적으로 물으면 더 말한다»는 이 연구가 증명한 게 아니다.** 여기서 *prompted* 는 부모의 질문이 아니라 **3지선다 객관식**이다. 화면에 쓸 수 있는 것은 **「기억을 못 하는 게 아니라, 통째로 꺼내는 말이 아직 안 자란 것」**까지다. «좁게 물으면 더 말해요»는 **연구 결과가 아니라 저자의 제안**이므로 착지(takeaway)에 «오늘 할 일»로만 쓰고 연구 카드에 안 쓴다. 🔴 **자기 하루가 아니라 «본 만화»를 회상했다** — 자전적 기억이 아니다. 「연구에 따르면 아이는 하루를 못 떠올려요」로 단정하지 않는다. 🔴 **지연 없이 본 직후 물었다** — 「시간이 지나 잊었다」 해석 금지. 🔴 **횡단 설계다** — 「크면서 좋아진다」는 같은 아이를 따라간 결과가 아니다 |
 | 🆕 **«능력 칭찬»과 «행위 칭찬»의 차이는 칭찬한 그 순간이 아니라 «다음에 틀렸을 때» 나타났다** — 유치원생 **135명**(5~6세 · 평균 5.7세 · SD 0.63)에게 인형 역할극으로 «그림 4장을 성공하는 장면»을 들려주고 선생님 인형이 **능력 칭찬**(*"You are a good drawer"*) 또는 **행위 칭찬**(*"You did a good job drawing"*)을 하게 했다. 두 칭찬의 «비율»을 5단계로 무작위 배정한 뒤 **실패 장면 2개**를 겪게 하고 자기평가·지속성을 쟀다. 🔴 **성공 직후에는 다섯 조건 사이에 차이가 없었다**: *"neither the type nor consistency of praise for successes influenced self-evaluation ratings prior to experiencing failure"* (F(4,130)=2.07, p=.09, n.s.). 갈린 것은 실패 뒤였다: *"Hearing even a small amount of generic praise reduced persistence, whereas hearing a small amount of nongeneric praise preserved self-evaluation."* (ηp²=.17 자기평가 · .19 지속성) | Zentall SR, Morris BJ. 「"Good job, you're so smart": The effects of inconsistency of praise type on young children's motivation」 [*Journal of Experimental Child Psychology* 107(2), 2010, 155–163](https://doi.org/10.1016/j.jecp.2010.04.015) · [PubMed 20570281](https://pubmed.ncbi.nlm.nih.gov/20570281/) · [본문 PDF](https://bmorri20.ehhs.kent.edu/bmorri20/Publications_files/Zentall%20&%20Morris%202010.pdf) · ✅ **본문 PDF 전문(18쪽) 직접 확인** — 표본·연령·절차 원문 대조 | 2026-09-15 | — (동료검토 연구 · 플랫폼 사실 아님) | `2026-09-24-잘그렸네` 연구 카드 = 착지. 🔴 **«칭찬한 그 순간 시무룩해진다»를 쓰지 않는다 — 이 연구가 정면으로 반박한다.** 성공 직후엔 차이가 없었다. 쓸 수 있는 것은 **«그날이 아니라 다음에 틀렸을 때 갈린다»** 까지다. 🔴 **아이들은 실제로 그림을 그리지 않았다** — 원문 Materials: *"No pictures were used or drawn."* 인형 2개로 읽어 주는 가상 시나리오 + 이지선다다. 「아이 행동을 관찰했다」로 쓰지 않는다. 🔴 **칭찬한 사람은 부모가 아니라 «선생님 인형»이다** — 「엄마가 이렇게 말하면」으로 옮기지 않는다. 🔴 **«칭찬하지 마라»가 아니다** — 다섯 조건 전부 칭찬을 받았고 **무칭찬 조건이 없다.** 🔴 **«물어보기»는 이 연구에 없다** — 비교된 것은 칭찬 A vs 칭찬 B 다. 질문의 효과는 **재지 않았다**. 대체 문장은 «질문»이 아니라 **행위 칭찬**으로 쓴다. 🔴 미국 중서부 공립 2곳 · **91% 백인 표본** — 한국 아이 일반화는 [확인 필요]. 🔴 본문의 χ² 값은 논문 자체의 오식으로 보인다 — **쓰지 않는다.** 쓸 수 있는 통계는 F값·ηp² 다 |
@@ -473,3 +474,98 @@ Psychology* 31(3), 1975, 479–486 ·
   **자막에서 나이를 단정하지 않는다.**
 - 「시키면 오히려 덜 나눈다」가 아니다 — 첫 나눔은 조건 사이에 크게 안 갈렸다.
   **차이는 «그다음»에 있다.** 문장을 이 선 밖으로 밀지 않는다.
+
+## 보고 있던 시간이 길수록 눈이 덜 떨어진다 (2026-09-19 · 「한 번만 더 보면 안 돼?」 편)
+
+출처: **Anderson DR, Choi HP, Lorch EP.** 「Attentional Inertia Reduces Distractibility
+During Young Children's TV Viewing」 *Child Development* **58**(3), 1987, 798–806 ·
+[PubMed 3608650](https://pubmed.ncbi.nlm.nih.gov/3608650/) ·
+[JSTOR 1130217](https://www.jstor.org/stable/1130217)
+
+🔴 **본문도 초록 페이지도 직접 못 열었다 — 이 환경이 외부 도메인 취득을 막는다**
+(sciencedirect·pubmed·jstor·dl.acm·ncbi 전부 `EGRESS_BLOCKED`). 아래 문장들은 PubMed·
+JSTOR·ResearchGate 초록이 **검색 결과로 세 번 같은 글자**로 돌아온 것이다 — **확인 = 초록(2차일치)**.
+🔴 그래서 **표본 수(몇 명인지)를 모른다.** → **화면에 사람 수를 쓰지 않는다.**
+다음 세션이 원문을 열면 그 칸부터 채운다. 〔확인 필요: 표본 수 · 조건별 인원〕
+
+표본: **3세와 5세** 아이들 · TV 를 보는 동안 **옆에서 소리와 그림이 같이 나오는 방해 자극**
+(external audiovisual distractor)을 켜고, **고개를 돌리는지**와 **돌리기까지 걸린 시간**을 쟀다.
+
+| 사실 | 원문(초록) | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **15초 넘게 보고 있던 아이는 옆에서 방해가 나와도 고개를 덜 돌렸다** | “The distractor was less effective in eliciting a head turn from the TV if it was presented after a look at the TV had been continuously maintained for at least 15 sec.” | 2026-09-19 | **이 편의 핵심** — 연구 보드 |
+| 🔥 **고개를 돌리더라도 «돌리는 데 걸린 시간»이 뚜렷하게 길어졌다** | “If a head turn to the distractor following such a maintained look did occur, its reaction time was significantly increased.” | 2026-09-19 | 연구 보드 · 변호 컷 |
+| 보던 시간이 길수록 **계속 볼 확률**이 올라간다 — 약 15초까지 빠르게, 그 뒤는 천천히. 이걸 «주의 관성»이라 부른다 | “The longer a look at TV is maintained, the conditional probability that it will be further maintained rapidly increases for about 15 sec, after which it increases slowly. This increase … is called attentional inertia.” | 2026-09-19 | 판 부제 · 기전 설명 |
+| 저자 결론: **보는 시간이 이어질수록 «빠져드는 정도»가 커진다** | “The results are interpreted as evidence of increasing attentional engagement as a look at TV is maintained.” | 2026-09-19 | 착지 |
+
+**연구 채택 게이트 4문** — ①직접성 ✅ 「왜 불러도 안 돌아보나 · 왜 못 떼나」를 **반응시간으로
+정면 측정**한 실험이다(유병률 조사가 아니다) · ②무게 ✅ *Child Development* · 「주의 관성」은
+아동 주의 연구의 **교과서 개념**이고 이 논문이 그 대표 실측이다 · ③장면성 ✅ 보드 3단으로
+그려진다(보기 시작 → 15초 → 옆에서 방해) · ④연령 ✅ **5세**가 유치원 나이대에 정면으로 걸친다
+(3세는 아래쪽 · 자막에서 나이를 단정하지 않는다).
+
+### 🔺 못 본 것 · 주의
+
+- 🔴 **방해한 것은 «엄마»가 아니라 장치다.** 초록은 `external audiovisual distractor` 까지다 —
+  「엄마가 불러도 안 돌아봤어요」로 쓰면 이 연구가 시험하지 않은 말이다(절대룰 7 · Lepper 1975
+  「감시자가 엄마가 아니라 실험자다」와 같은 처리). 화면 문구는 **「옆에서 다른 게 나와도」** 까지다.
+- 🔴 **표본 수·퍼센트를 쓰지 않는다** (위). 쓸 수 있는 건 **방향과 15초**뿐이다.
+- 🔴 **«중독»·«뇌가 망가진다»류 공포 문구 금지.** 이 논문이 잰 것은 **보는 동안의 주의 상태**이지
+  해로움이 아니다. 오히려 저자들은 주의 관성을 **이해하며 보는 능력의 신호**로 읽는다.
+- 🔴 이 연구는 **끄는 순간의 감정(울음·떼)을 재지 않았다.** 드라마가 그 장면을 그려도
+  연구 보드는 「눈이 늦게 떨어진다」선을 안 넘는다.
+- 1987년 TV 실험이다. 화면이 태블릿·유튜브로 바뀐 뒤의 재현은 **확인 안 했다** 〔확인 필요〕.
+  플랫폼 사실이 아니라 심리 실험이라 만료는 두지 않는다(연구 항목 관례).
+
+### 🔺 안 씀 — 확인 실패 (다음 세션이 다시 쫓지 않도록)
+
+- **Hiniker A, Suh H, Cao S, Kientz JA.** 「Screen Time Tantrums」 *CHI 2016* ·
+  [doi 10.1145/2858036.2858278](https://dl.acm.org/doi/10.1145/2858036.2858278) —
+  부모 27명 인터뷰 + 28가정 일기 연구. **「2분 뒤에 끈다」 예고를 받은 아이가 더 많이 울었고,
+  콘텐츠가 자기 끝에서 끝난 전환은 더 매끄러웠다」** 는 방향이 여러 2차 출처에서 일치한다
+  (UW 보도자료 계열). 🔴 **원문 PDF·ACM 페이지를 못 열었다**(egress 차단) — 수치를 확인하지
+  못했고, **학술지가 아니라 학회 논문**이다. → **화면·자막에 안 올린다.** 착지 문장의 방향을
+  받치는 **보조**로만 두고, 다음 세션이 원문을 열면 그때 카드 후보로 다시 본다.
+
+## 아이 눈은 그림책에서 «글자»에 거의 머물지 않는다 (2026-09-19 · 「책은 왜 다 글자야?」 편)
+
+출처: **Evans MA, Saint-Aubin J.** 「What Children Are Looking at During Shared Storybook
+Reading: Evidence From Eye Movement Monitoring」 *Psychological Science* 16(11), 2005,
+913–920 · doi:10.1111/j.1467-9280.2005.01636.x · PMID 16262779
+
+절차: 글자 배치와 그림의 풍부함이 다른 **그림책들**을 화면에 띄우고, **엄마 또는
+유치원 선생님**이 아이를 무릎에 앉힌 채 읽어 준다. 아이는 시선추적 헤드밴드(EyeLink)를
+쓰고 있고, **어디를 보는지**가 초 단위로 기록된다. 연구가 둘(Study 1·2)이다.
+
+| 사실 | 원문·보고 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **두 연구 모두에서, 아이는 글자를 거의 안 봤다 — 글자 배치와 그림의 풍부함을 어떻게 바꿔도 그랬다** | “In both studies, children spent very little time examining the print regardless of the nature of the print and illustrations.” | 2026-09-19 | **이 편의 핵심** — 자막·판 |
+| 🔥 **한 쪽에서 글자에 머문 시간은 175~669ms, 그림에 머문 시간은 7,235~18,065ms** | 인용 보고: “children spent on average 175–669 ms fixating the written text per page in a picture storybook versus 7235–18,065 ms fixating the pictures” | 2026-09-19 | 판(사다리) — 🔴 «글자엔 1초 미만, 그림엔 7초 넘게»까지만 쓴다 |
+| 글을 읽을 줄 아는 아이들이 아니었다 — 알파벳 26자 중 **평균 8자**를 아는 또래였다 | 인용 보고: “10 four-year-old children who were developing typically, with an average knowledge of 8 of the 26 alphabet letters” | 2026-09-19 | 아직 안 씀 — 표본이 갈려서 화면에 안 올린다(아래 주의) |
+| 🔴 **독립 재현이 있다** — 같은 해 다른 팀이 그림 중심 그림책에서 시선의 **2.7%**, 시간의 **2.5%** 만 글자 영역에 갔다고 보고했다 | Justice LM, Skibbe L, Canning A, Lankford C. 「Pre-schoolers, print and storybooks: an observational study using eye movement analysis」 *Journal of Research in Reading* 28(3), 2005, 229–243 · doi:10.1111/j.1467-9817.2005.00267.x | 2026-09-19 | 채택 게이트 ②(무게) 근거 — 화면에는 안 올린다(카드는 한 연구다) |
+
+**연구 채택 게이트 4문** — ①직접성 ✅ 이 편의 속마음 번역(「아이는 글자가 아니라 그림을
+보고 있다」)을 **변수 자체로** 시험한다. 유병률·설문이 아니라 시선추적 실험이다 ·
+②무게 ✅ APS *Psychological Science* 동료검토 + **같은 해 독립 재현**(Justice 외 2005) ·
+③장면성 ✅ 「글자에 머문 시간 : 그림에 머문 시간」이 그대로 사다리가 된다 ·
+④연령 ✅ 미취학 **4~5세** — 우리 타겟(4~8세) 안쪽이다.
+
+### 🔺 못 본 것 · 주의
+
+- 🔴 **원문도 초록도 직접 못 열었다** (2026-09-19 세션 · 이 컨테이너에서 `WebFetch` 가
+  **전 도메인 차단**이다 — pubmed·PMC·doi.org·Springer·Tandfonline·SemanticScholar·
+  Guelph 전부 `EGRESS_BLOCKED`). **서지(저널·권·호·쪽·DOI·PMID)와 핵심 결과는
+  독립된 복수 2차 학술 출처가 일치**한다. Main & Cassidy 1988 행과 같은 처리다.
+- 🔴 **표본 수가 2차 출처마다 갈린다** — 「typically developing **4세 10명**」과
+  「**48~61개월 프랑스어권 5명**」이 둘 다 이 논문을 가리킨다. 논문이 Study 1·2
+  **둘**이라 각각 맞을 수 있다. 👉 **참여 아동 수를 화면에 올리지 않는다.**
+  판의 타일은 «아이 나이»·«읽어 준 사람»·«무엇을 봤나»로 둔다.
+  **다음 세션이 다시 쫓지 마라** — 원문을 열 수 있는 환경이 생기면 그때 한 번에 정한다.
+- 🔴 퍼센트를 화면에 올리지 않는다. 2차 출처가 「5% 미만」·「6%」·「7%」·「90% 넘게 그림」으로
+  제각각이라 하나를 고르면 체리피킹이다. 🔴 **시간(ms)은 두 끝값이 모두 같은 방향**이라
+  «글자엔 1초 미만 · 그림엔 7초 넘게»는 어느 값을 잡아도 참이다 — 거기까지만 쓴다.
+- 🔴 **잰 것은 «눈이 어디에 머물렀나»다.** 「아이가 그림으로 이야기를 만든다」·「읽어 주면
+  방해가 된다」는 **이 연구가 시험한 게 아니다**(절대룰 7). 선생님 줄의 해석은
+  「아이한테 이야기는 아직 그림 쪽에 있다」선까지고, 그 이상 밀지 않는다.
+- 🔴 **「글자를 짚어 주면 는다」도 이 카드가 아니다.** 다른 연구(print referencing·
+  「If I point, do they look?」)가 그 축이고, 이 편은 **부모를 시키는 편이 아니다.**
