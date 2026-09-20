@@ -2,7 +2,7 @@
  "v": 1,
  "from": "script-sec",
  "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:c53d9c2f84bb72212a2e0cc39ca9c94c",
+ "scriptHash": "sha256:f2540d2e7f9a109b5bf7754eb1d47ab0",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,111 +13,36 @@
  "cuts": [
   {
    "n": 1,
-   "need": 1.4,
+   "need": 1.45,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.6,
+   "waste": 1.55,
    "lines": [
     {
      "i": 0,
-     "sec": 1.4,
+     "sec": 1.45,
      "off": 0.0
     }
-   ],
-   "group": "c1",
-   "sliceFrom": 0.0,
-   "sliceDur": 1.4
+   ]
   },
   {
    "n": 2,
-   "need": 2.2,
+   "need": 1.45,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.8,
+   "waste": 1.55,
    "lines": [
     {
      "i": 0,
-     "sec": 1.1,
+     "sec": 1.45,
      "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.1,
-     "off": 1.1
     }
-   ],
-   "group": "A",
-   "sliceFrom": 0.0,
-   "sliceDur": 2.2
+   ]
   },
   {
    "n": 3,
-   "need": 2.4,
-   "dur": 3,
-   "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 0.6,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 1.2,
-     "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.2,
-     "off": 1.2
-    }
-   ],
-   "group": "A",
-   "sliceFrom": 2.2,
-   "sliceDur": 2.4
-  },
-  {
-   "n": 4,
-   "need": 2.8,
-   "dur": 3,
-   "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 0.2,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 1.4,
-     "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.4,
-     "off": 1.4
-    }
-   ],
-   "group": "B",
-   "sliceFrom": 0.0,
-   "sliceDur": 2.8
-  },
-  {
-   "n": 5,
-   "need": 1.9,
-   "dur": 3,
-   "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 1.1,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 1.9,
-     "off": 0.0
-    }
-   ],
-   "group": "B",
-   "sliceFrom": 2.8,
-   "sliceDur": 1.9
-  },
-  {
-   "n": 9,
    "need": 2.1,
    "dur": 3,
    "clipFrom": 0.0,
@@ -126,93 +51,73 @@
    "lines": [
     {
      "i": 0,
-     "sec": 2.1,
-     "off": 0.0
-    }
-   ],
-   "group": "C",
-   "sliceFrom": 0.0,
-   "sliceDur": 2.1
-  },
-  {
-   "n": 10,
-   "need": 2.2,
-   "dur": 3,
-   "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 0.8,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 1.1,
+     "sec": 1.05,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.1,
-     "off": 1.1
+     "sec": 1.05,
+     "off": 1.05
     }
-   ],
-   "group": "C",
-   "sliceFrom": 2.1,
-   "sliceDur": 2.2
-  }
- ],
- "groups": [
+   ]
+  },
   {
-   "id": "c1",
-   "cuts": [
-    1
-   ],
-   "need": 1.4,
+   "n": 4,
+   "need": 2.1,
    "dur": 3,
+   "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.6,
-   "chain": false
+   "waste": 0.9,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.05,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.05,
+     "off": 1.05
+    }
+   ]
   },
   {
-   "id": "A",
-   "cuts": [
-    2,
-    3
-   ],
-   "need": 4.6,
-   "dur": 5,
-   "estCr": 8.75,
+   "n": 5,
+   "need": 1.45,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.55,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.45,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "need": 2.6,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
    "waste": 0.4,
-   "chain": false
-  },
-  {
-   "id": "B",
-   "cuts": [
-    4,
-    5
-   ],
-   "need": 4.7,
-   "dur": 5,
-   "estCr": 8.75,
-   "waste": 0.3,
-   "chain": false
-  },
-  {
-   "id": "C",
-   "cuts": [
-    9,
-    10
-   ],
-   "need": 4.3,
-   "dur": 5,
-   "estCr": 8.75,
-   "waste": 0.7,
-   "chain": false
+   "lines": [
+    {
+     "i": 0,
+     "sec": 2.6,
+     "off": 0.0
+    }
+   ]
   }
  ],
  "totals": {
-  "need": 15.0,
+  "need": 11.15,
   "dur": 18,
-  "waste": 3.0,
+  "waste": 6.85,
   "clipFrom": 0,
-  "wastePct": 16.7,
+  "wastePct": 38.1,
   "estCr": 31.5,
   "actualCr": 27.0
  },
@@ -222,7 +127,6 @@
   3,
   4,
   5,
-  9,
-  10
+  8
  ]
 }
