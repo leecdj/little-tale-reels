@@ -24,7 +24,10 @@
      "sec": 1.4,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "c1",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.4
   },
   {
    "n": 2,
@@ -39,7 +42,10 @@
      "sec": 1.8,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "c2",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.8
   },
   {
    "n": 3,
@@ -54,7 +60,10 @@
      "sec": 1.8,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "A",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.8
   },
   {
    "n": 4,
@@ -74,7 +83,10 @@
      "sec": 1.3,
      "off": 1.3
     }
-   ]
+   ],
+   "group": "A",
+   "sliceFrom": 1.8,
+   "sliceDur": 2.6
   },
   {
    "n": 8,
@@ -89,7 +101,10 @@
      "sec": 2.1,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "B",
+   "sliceFrom": 0.0,
+   "sliceDur": 2.1
   },
   {
    "n": 9,
@@ -109,17 +124,68 @@
      "sec": 1.1,
      "off": 1.1
     }
-   ]
+   ],
+   "group": "B",
+   "sliceFrom": 2.1,
+   "sliceDur": 2.2
+  }
+ ],
+ "groups": [
+  {
+   "id": "c1",
+   "cuts": [
+    1
+   ],
+   "need": 1.4,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.6,
+   "chain": false
+  },
+  {
+   "id": "c2",
+   "cuts": [
+    2
+   ],
+   "need": 1.8,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.2,
+   "chain": false
+  },
+  {
+   "id": "A",
+   "cuts": [
+    3,
+    4
+   ],
+   "need": 4.4,
+   "dur": 5,
+   "estCr": 8.75,
+   "waste": 0.6,
+   "chain": false
+  },
+  {
+   "id": "B",
+   "cuts": [
+    8,
+    9
+   ],
+   "need": 4.3,
+   "dur": 5,
+   "estCr": 8.75,
+   "waste": 0.7,
+   "chain": false
   }
  ],
  "totals": {
   "need": 11.9,
-  "dur": 18,
-  "waste": 6.1,
+  "dur": 16,
+  "waste": 4.1,
   "clipFrom": 0,
-  "wastePct": 33.9,
-  "estCr": 31.5,
-  "actualCr": 27.0
+  "wastePct": 25.6,
+  "estCr": 28.0,
+  "actualCr": 24.0
  },
  "degraded": [
   1,
