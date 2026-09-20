@@ -865,6 +865,37 @@ else
   echo "  ⚠️ 전환음 없음: $SFXF — 무음 경계로 나간다 (ADR-0117)"
 fi
 
+# ── 음량을 인스타 기준(−14 LUFS)으로 올린다 (2026-09-20 신설) ──────────────────
+# 🔴 왜 여기냐: 우리 편은 −18 LUFS 로 나가고 있었다. 인스타는 올린 영상을 **−14 로
+#    맞춰 재생**하므로 우리 영상만 남의 영상보다 작게 들린다 — 첫 3초에 소리가 작으면
+#    스크롤을 멈출 이유가 하나 줄어든다. `ship-check` ③-6 이 이걸 잡는데, 잡기만 하고
+#    고치는 자리가 없어서 사람이 매번 손으로 두 패스를 돌렸다. 굽는 자리에서 끝낸다.
+# 🔴 **두 패스다.** 한 패스(동적) loudnorm 은 조용한 구간을 끌어올려 숨소리를 키운다.
+# 🔴 `-ar 48000` 을 빼면 loudnorm 이 **96kHz** 로 내놓는다 (2026-09-19 실측).
+LNJ="$(ffmpeg -hide_banner -nostats -i "$AMIX" -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | awk '/^\{/,/^\}/')"
+LNV="$(printf '%s' "$LNJ" | python3 -c "
+import json,sys
+try:
+    d = json.load(sys.stdin)
+    print(d['input_i']); print(d['input_tp']); print(d['input_lra']); print(d['input_thresh'])
+except Exception:
+    pass
+" 2>/dev/null)"
+if [ "$(printf '%s\n' "$LNV" | grep -c .)" = "4" ]; then
+  M_I="$(printf '%s\n' "$LNV" | sed -n 1p)"; M_TP="$(printf '%s\n' "$LNV" | sed -n 2p)"
+  M_LRA="$(printf '%s\n' "$LNV" | sed -n 3p)"; M_TH="$(printf '%s\n' "$LNV" | sed -n 4p)"
+  if ffmpeg -y -v error -i "$AMIX" \
+      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true" \
+      -ar 48000 -c:a pcm_s16le "$W/audio-norm.wav" >/dev/null 2>&1; then
+    AMIX="$W/audio-norm.wav"
+    echo "  🔊 음량 $M_I → −14 LUFS (2패스)"
+  else
+    echo "  ⚠️ 음량 보정 실패 — 원본 음량으로 나간다 (ship-check ③-6 이 잡는다)"
+  fi
+else
+  echo "  ⚠️ 음량을 못 쟀다 — 원본 음량으로 나간다 (ship-check ③-6 이 잡는다)"
+fi
+
 # 🔴 소리를 **영상 길이에 맞춰 채운 뒤** 자른다. apad 없이 -shortest 만 쓰면 소리가 짧을 때
 #    영상이 잘려 착지·CTA 가 통째로 사라진다 (실측 2026-08-23).
 ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
