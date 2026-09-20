@@ -50,14 +50,23 @@ HFBIN="$(./scripts/_resolve-higgsfield.sh 2>/dev/null || true)"
 #    이 CLI 는 브라우저 OAuth 로만 로그인한다 — 원격 컨테이너엔 브라우저가 없다.
 #    그래서 맥에서 한 번 로그인한 자격 파일을 환경변수로 받아 **여기서 파일로 되돌린다.**
 #    (경로는 CLI 가 `HIGGSFIELD_CREDENTIALS_PATH` 로 바꿀 수 있지만 기본 자리에 그냥 쓴다.)
-if [ -n "${HIGGSFIELD_CREDENTIALS_JSON:-}" ] && [ ! -f "$HOME/.higgsfield-cli/credentials.json" ]; then
-  mkdir -p "$HOME/.higgsfield-cli" && chmod 700 "$HOME/.higgsfield-cli"
-  printf '%s' "$HIGGSFIELD_CREDENTIALS_JSON" > "$HOME/.higgsfield-cli/credentials.json"
-  chmod 600 "$HOME/.higgsfield-cli/credentials.json"
-  # 워크스페이스는 별도 칸이다 — 없으면 `account status` 가 「No workspace selected」로 죽는다.
-  [ -n "${HIGGSFIELD_WORKSPACE_ID:-}" ] \
-    && printf '{"workspace_id":"%s"}\n' "$HIGGSFIELD_WORKSPACE_ID" > "$HOME/.higgsfield-cli/config.json"
-  echo "✓ higgsfield 로그인 ← 환경변수"
+# 🔴 **두 자리에 다 쓴다** (2026-09-20 맥 실측). CLI 1.1.20 은 XDG 자리
+#    (`~/.config/higgsfield/`)를 쓰는데 이 훅은 `~/.higgsfield-cli/` 에만 썼다 —
+#    토큰을 제대로 넘겨받아도 **CLI 가 안 읽는 자리**에 놓였을 수 있다. 판마다 다를 수
+#    있으니 둘 다 깐다(값은 같고 비용은 0). 이게 「폰에서도 항상 Kling」의 전제다.
+if [ -n "${HIGGSFIELD_CREDENTIALS_JSON:-}" ]; then
+  _hf_wrote=""
+  for _hfd in "${XDG_CONFIG_HOME:-$HOME/.config}/higgsfield" "$HOME/.higgsfield-cli"; do
+    [ -f "$_hfd/credentials.json" ] && continue
+    mkdir -p "$_hfd" && chmod 700 "$_hfd"
+    printf '%s' "$HIGGSFIELD_CREDENTIALS_JSON" > "$_hfd/credentials.json"
+    chmod 600 "$_hfd/credentials.json"
+    # 워크스페이스는 별도 칸이다 — 없으면 `account status` 가 「No workspace selected」로 죽는다.
+    [ -n "${HIGGSFIELD_WORKSPACE_ID:-}" ] \
+      && printf '{"workspace_id":"%s"}\n' "$HIGGSFIELD_WORKSPACE_ID" > "$_hfd/config.json"
+    _hf_wrote="$_hf_wrote $_hfd"
+  done
+  [ -n "$_hf_wrote" ] && echo "✓ higgsfield 로그인 ← 환경변수 ($(echo $_hf_wrote | tr ' ' ','))"
 fi
 # ④ 키 — 환경변수에 있으면 .env 로 옮겨 적는다 (있는 것만 · 없으면 그 줄은 안 쓴다 · 커밋 안 됨: gitignore)
 if [ ! -f .env ]; then
