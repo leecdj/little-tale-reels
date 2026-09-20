@@ -159,6 +159,9 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
   · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/0186-buffer-upload-is-the-approval.md)).
     올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh`).
+    🔴 **MCP `edit_post` 로 «갈아끼우면» 그 한 몸이 끊긴다** (2026-09-20 실측 · 여섯 편이
+    조용히 빠졌다). 보관은 `publish-buffer.sh` 안에서만 불리므로, 예약의 영상만 바꿨을
+    때는 **손으로 부른다**: `./scripts/archive-reel.sh output/drafts/<슬러그>`.
     🔴 발행 규격(일요일 제외 20:00 · 캡션 한 줄 · 채널 명시)은
     [ADR-0185](docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)가 권위이고
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
