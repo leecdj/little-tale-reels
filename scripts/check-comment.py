@@ -670,6 +670,33 @@ CAPTION_V5_SINCE = date(2026, 9, 13)
 V5_SIG1 = "🎬 Little Tale (@littletale_official) | 속마음 극장"
 V5_SIG2 = "아이의 속마음을 들려주는 공간"
 
+# 🔴 **간판 둘째 줄이 배우 이름을 진다** (2026-09-20 사장님 지시 · ADR-0442).
+#    실측이 이 줄을 만들었다: 캡션 **47개 중 밀리라는 이름이 0개**, 화면(대사·제목·커버)은
+#    40편 중 3편. 밀리는 `cuts[].face` 로 **181회** 연기 지시를 받는데 **부모 쪽에는 이름이
+#    없다.** 부를 이름이 없으면 애착이 붙을 자리가 없다(`SCORECARD` **T6** 이 이미 그
+#    가설을 세워 두고 표본 0 으로 기다리고 있었다).
+#    🔴 **ADR-0157 D4 를 갈음하지 않는다.** 그 결정이 막은 것은 「간판을 밀리 **1인칭**으로
+#    쓰는 것」이고(「바이오를 다섯 살 1인칭으로 쓰면 부모가 읽을 문장이 안 된다」), 이 줄은
+#    밀리를 **3인칭으로 소개**한다. 간판의 화자는 여전히 브랜드다 — 밀리가 말하지 않는다.
+#    나이(여섯 살)는 `scene-prompt.py` 의 영문 서명(`a 6-year-old girl`)과 같은 값이다.
+V5_SIG2_MILLI = "여섯 살 밀리의 속마음을 들려주는 공간"
+SIG2_MILLI_SINCE = date(2026, 9, 21)     # 이 날짜 편부터 새 줄이 «맞는» 줄이다
+# 🔴 **전환 창** — 이미 폴더가 있는 편은 옛 줄로도 통과한다. 그중 셋(09-24·09-25·09-29)은
+#    **이미 게시됐고**, 폴더 날짜는 Buffer 슬롯이라 «나갔는지»를 말해 주지 않는다. 창이
+#    없으면 나간 편을 다시 구울 때 게이트가 캡션을 바꾸라고 요구한다 —
+#    ADR-0439 가 밟은 「이미 나간 편은 만지지 않는다」 함정이 캡션 쪽에 그대로 있다.
+SIG2_LEGACY_UNTIL = date(2026, 9, 29)
+
+
+def _sig2_allowed(folder: str) -> list[str]:
+    """이 편의 캡션 간판 둘째 줄로 허용되는 문장들 (첫 번째가 «권장»)."""
+    d = _ep_date(folder or "")
+    if not d or d < SIG2_MILLI_SINCE:
+        return [V5_SIG2]
+    if d <= SIG2_LEGACY_UNTIL:
+        return [V5_SIG2_MILLI, V5_SIG2]      # 전환 창 — 둘 다 통과
+    return [V5_SIG2_MILLI]
+
 
 def caption_is_v5(folder: str) -> bool:
     d = _ep_date(folder or "")
@@ -744,9 +771,10 @@ def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
     sig_lines = [l.strip() for l in sig.split("\n") if l.strip()]
     if sig_lines[:1] != ["—"]:
         err.append("V4 둘째 덩어리는 «—» 로 연다")
-    elif sig_lines[1:] != [V5_SIG1, V5_SIG2]:
+    elif not any(sig_lines[1:] == [V5_SIG1, s2] for s2 in _sig2_allowed(folder)):
+        want2 = _sig2_allowed(folder)[0]
         err.append("V4 간판 두 줄이 다르다 — 이대로여야 한다:\n"
-                   f"      {V5_SIG1}\n      {V5_SIG2}")
+                   f"      {V5_SIG1}\n      {want2}")
 
     # V5 — 해시태그 3~5개 · 한 줄
     tg = tags.split()

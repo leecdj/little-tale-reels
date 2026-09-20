@@ -344,8 +344,20 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        속마음극장을 코랄로 세운다. 색은 `.frame.c.series` 가 커튼 팔레트로 바꾼다.
        🔴 «강한 워딩»은 사용자 택1이다 — 「속마음에 자막을 달아요 · ==속마음극장==」.
        이 포맷이 실제로 하는 일이라 다른 계정이 못 베낀다. */
+    /* 🔴 **엔드카드 그림은 «편의 장면»이 아니라 «밀리의 인사»다** (2026-09-20 사장님 지시 ·
+       [ADR-0442]). 사장님 원문: 「cta에서 사진 있지 그걸 사진 대신 밀리 얼굴로 정면
+       카메라를 바라보면서 손 흔들고 있는 식으로」.
+       왜 «편마다 다른 장면»이 아니라 **고정 에셋**인가: 애착은 반복에서 온다. 매 편 끝에
+       같은 인사가 오면 그게 의식이 되고, 부모는 «또 그 계정»이 아니라 «밀리가 인사한다»로
+       읽는다. 편마다 그림이 바뀌면 그 자리가 다시 «정보의 끝»이 된다.
+       🔴 그리고 **여기서만 제4의 벽이 열린다** — 본편 컷 지시는 「아무도 카메라를 보지
+       않는다」 그대로다(엿보는 창이 속마음 축의 힘이고, 실측 상위 4편이 전부 이 축이다).
+       밀리가 관객을 보는 것은 **이야기 밖 엔드카드**뿐이다.
+       🔴 되돌리는 길: `meta.ctaArt: "scene"` 이면 옛 동작(편 장면 `cta.img`)으로 돌아간다.
+       재고 편을 다시 구울 때 옛 모양이 필요하면 그 한 줄을 대본에 적는다. */
+    const ctaArt = (m.ctaArt === "scene" && cta.img) ? esc(cta.img) : "_cta-wave.png";
     frames.push(`<div class="frame c${series ? " series" : ""}">
-      <div class="art"><img src="./_sbscenes/${esc(cta.img)}" alt=""></div>
+      <div class="art"><img src="./_sbscenes/${ctaArt}" alt=""></div>
       ${(cta.title && !series)?`<div class="title">${fmt(cta.title)}</div>`:""}
       <div class="promise">${fmt(cta.promise)}</div>
       <div class="fl">${esc(cta.follow)}</div>

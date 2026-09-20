@@ -47,6 +47,8 @@ cat >> "brand/$RUN/_fitview.html" <<'FITEOF'
 FITEOF
 cp "$SRC" "brand/$RUN/_sb.json"
 if [ -d "$DIR/scenes" ]; then cp -R "$DIR/scenes" "brand/$RUN/_sbscenes"; else mkdir -p "brand/$RUN/_sbscenes"; fi
+# 엔드카드 인사 그림 — 왜는 render-reel-frames.sh 의 같은 자리(ADR-0442). 넘침 검사도 실물과 같은 그림을 봐야 한다.
+cp brand/assets/character/milli-wave.png "brand/$RUN/_sbscenes/_cta-wave.png" 2>/dev/null || true
 
 ( cd brand && exec python3 -m http.server "$PORT" >/dev/null 2>&1 ) &
 SRVPID=$!
