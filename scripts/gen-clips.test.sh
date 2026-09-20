@@ -18,24 +18,26 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
 # 🔴 **그림 승인 게이트를 «우회하지 않고» 탄다** (2026-09-20 신설).
-#    `gen-clips.sh` 는 이제 굽기 전에 `approve-scenes.sh --check` 를 부른다
+#    `gen-clips.sh` 는 크레딧을 걸기 직전에 `approve-scenes.sh --check` 를 부른다
 #    (사장님 지시 「클립 굽기 전에 이미지 보여주고 허락 받고 진행 · **앞으로 항상**」).
-#    시험에 우회 스위치를 만들면 그 스위치가 규칙을 무력화한다 — 그래서 픽스처에서도
-#    **사람이 본 것처럼 기록을 남기고** 진짜 경로를 탄다. 기록은 부르기 직전에
-#    새로 쓴다(해시가 그림을 따라가야 하고, 픽스처는 중간에 그림이 늘어난다).
+#    시험에 우회 스위치를 만들면 **그 스위치가 규칙을 무력화한다** — 그래서 픽스처에도
+#    사람이 본 것처럼 기록을 남기고 진짜 문을 지난다.
+#    🔴 기록은 **부르기 직전에** 새로 쓴다 — 승인은 «그때 그 그림»의 해시에 묶이는데
+#    픽스처는 중간에 그림이 늘어난다(mkdir 때 써 두면 해시가 낡아 깨진다).
+#    🔴 파이프는 `set -u`·`pipefail` 아래서 **빈 폴더를 정상 입력으로** 받아야 한다 —
+#    첫 판이 여기서 죽어 시험 출력이 통째로 빈칸이 됐다(무엇이 막았는지도 안 보였다).
 _approve() {
-  local _d="$1"
+  _d="$1"
   mkdir -p "$_d/scenes"
-  # 🔴 `set -e`·`pipefail` 아래서 이 파이프가 비면 함수가 통째로 죽어 **출력이 0바이트**가
-  #    된다(첫 시험에서 그렇게 났다 — 「받음: 」이 전부 빈칸이었다). 빈 폴더도 정상 입력이다.
-  local _h=""
-  _h="$( { find "$_d/scenes" -maxdepth 1 -name 'cut*.png' -print0 2>/dev/null \
-             | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1; } || true )"
-  [ -n "$_h" ] || _h="empty"
+  _h=$(find "$_d/scenes" -maxdepth 1 -name 'cut*.png' -print0 2>/dev/null \
+         | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1)
+  [ -n "$_h" ] || _h=empty
   printf '%s\n시험\n' "$_h" > "$_d/scenes/.approved"
 }
-# 승인 뒤에 굽는다 — 시험의 모든 호출이 이 문을 지난다
-_gc() { _approve "$1"; _gc "$@"; }
+# 🔴 몸통은 **절대경로**로 부른다 — `./scripts/gen-clips.sh` 로 쓰면 이 파일의 호출을
+#    일괄 치환할 때 **자기 몸통까지 바뀌어 무한 재귀**가 된다(첫 판이 그랬고, 셸이
+#    세그폴트로 죽어 rc=139 · 출력 0바이트가 나왔다 — 실패 문구조차 안 보였다).
+_gc() { _approve "$1"; "$ROOT/scripts/gen-clips.sh" "$@"; }
 
 FAIL=0
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/lt-genclips-test-$$-XXXXXX")"
