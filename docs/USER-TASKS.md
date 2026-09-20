@@ -4,22 +4,23 @@
 > **막히면 이 목록만 보면 된다.** 새로 생길 때마다 여기에 추가한다.
 > 나머지는 전부 자동이거나 내가 한다 — 이 목록에 없는 건 신경 안 써도 된다.
 
-## ✅ 맥에서 할 일 없음 — 세 편 다 여기서 구웠습니다 (2026-09-20)
+## 🔴 P3 하나만 하시면 폰에서도 클립이 열립니다 (2026-09-20 개정)
 
-**클립 굽기를 맥으로 넘겼다가 되가져왔습니다.** higgsfield 로그인이 없는 것뿐이지
-`gen-veo.sh`(Veo 3.1 fast)가 **같은 `GEMINI_API_KEY`** 로 돕니다 — 원격에서 클립 11개를
-굽고 합성까지 끝냈습니다. 셋 다 `ship-check` 통과, 버퍼 교체 완료:
+**사장님 지시로 Veo 를 걷었습니다** — 「veo 는 폰으로 할 때도 비싸니까 안 쓰고 항상 폰에서도
+kling 을 쓰도록」. 그래서 원격(폰·웹)에서 클립을 구우려면 **higgsfield 토큰 한 줄**이 필요하고,
+그게 지금 **유일하게 막힌 칸**입니다. 아래 「폰에서 굽기」 **P3** 가 그것입니다.
 
-| 언제 | 편 | 길이 |
-|------|----|------|
-| 09-21(월) 20:00 | ② 오분만 | 25.3초 |
-| 09-22(화) 20:00 | ① 밥먹다일어나 | 24.1초 |
-| 09-24(목) 20:00 | ③ 안아파 | 19.1초 |
-| 09-29(화) 20:00 | 엄마앞에서 | 22.6초 |
+🔴 **붙여넣을 명령이 그동안 틀려 있었습니다** (2026-09-20 맥 실측). 문서가 시키던
+`~/.higgsfield-cli/credentials.json` 은 **이 맥에 없는 폴더**입니다 — 치면 「그런 파일 없음」이
+나오고 거기서 끝납니다. 진짜 자리는 이쪽입니다:
 
-🔴 **그래도 P3(higgsfield 자격 파일)은 남깁니다** — Veo 로는 **오디오 구동 립싱크**가 안 됩니다.
-입이 «대사 박자»로는 움직이는데 음절까지 맞지는 않습니다. 맥의
-`~/.higgsfield-cli/credentials.json` 을 넘겨주시면 그 칸이 열립니다(아래 「폰에서 굽기」 P3).
+```bash
+cat ~/.config/higgsfield/credentials.json
+```
+
+**09-20 이전에 Veo 로 구운 편이 넷 있습니다** — 오분만(09-21) · 밥먹다일어나(09-22) ·
+안아파(09-24) · 엄마앞에서(09-29). 넷 다 이미 버퍼에 들어가 있습니다. **그대로 둘지 Kling
+으로 다시 구울지는 사장님이 정하실 일**입니다(다시 구우면 편당 ≈20크레딧).
 
 ---
 
@@ -51,7 +52,7 @@
 |---|---|---|---|
 | **P1** | **환경변수 7개 넣기** — `GEMINI_API_KEY` · `R2_ACCOUNT_ID` `R2_ACCESS_KEY_ID` `R2_SECRET_ACCESS_KEY` `R2_BUCKET` `R2_PUBLIC_BASE` · `BUFFER_API_KEY` (맥 `~/dev/little-tale-marketing/.env` 의 값 그대로 · 이름도 같다) | 음성 · 그림 · 정지판 영상 · 예약 게시 | 10분 |
 | **P2** | **네트워크 허용 목록에 넣기** — Higgsfield API 호스트(**`api.higgsfield.ai` 로 확인됨** — 2026-09-16 실측 · 지금은 연결 자체가 안 선다) · `api.buffer.com` · `mcp.buffer.com` · `www.instagram.com` · `<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` | 클립 · 게시 · 벤치마크 취득 · 산출물 보관 | 10분 |
-| **P3** | ✅ **CLI 는 끝났다** (2026-09-16 · npm `@higgsfield/cli` · 훅이 자동으로 깐다). **남은 건 토큰 하나** — 맥에서 `cat ~/.higgsfield-cli/credentials.json` 한 줄, 나온 JSON 을 환경변수 `HIGGSFIELD_CREDENTIALS_JSON` 에 넣는다(아래 ③ · `auth token` 은 만료되는 access 토큰만 줘서 안 쓴다). 원격 컨테이너엔 브라우저가 없어 OAuth 로그인을 거기서 할 수 없다 | Kling 클립 · **오디오 구동 립싱크** | 3분 |
+| **P3** | ✅ **CLI 는 끝났다** (2026-09-16 · npm `@higgsfield/cli` · 훅이 자동으로 깐다). **남은 건 토큰 하나** — 맥에서 `cat ~/.config/higgsfield/credentials.json` 한 줄 (🔴 2026-09-20 정정 — 옛 문서의 `~/.higgsfield-cli/` 는 맥에 **없는 폴더**다), 나온 JSON 을 환경변수 `HIGGSFIELD_CREDENTIALS_JSON` 에 넣는다(아래 ③ · `auth token` 은 만료되는 access 토큰만 줘서 안 쓴다). 원격 컨테이너엔 브라우저가 없어 OAuth 로그인을 거기서 할 수 없다 | Kling 클립 · **오디오 구동 립싱크** | 3분 |
 | **P4** | **교정 책상 빌더 레포로 옮기기** — 맥에서 `cp -r ~/.claude/skills/copydesk .claude/skills/copydesk` 하고 커밋 | 게이트 ①-A 교정 책상 | 2분 |
 
 ### 🔴 먼저 이걸 돌린다 — 「지금 어디까지 되나」 한 명령 (2026-09-16 신설)
@@ -108,7 +109,7 @@ www.instagram.com
 맥에서 (터미널이 있는 자리에서) 한 줄:
 
 ```bash
-cat ~/.higgsfield-cli/credentials.json
+cat ~/.config/higgsfield/credentials.json   # 🔴 2026-09-20 정정 (옛 ~/.higgsfield-cli/ 는 없다)
 ```
 
 나온 **JSON 통째로**를 환경 설정에 새 환경변수로 넣는다:
@@ -137,7 +138,8 @@ HIGGSFIELD_WORKSPACE_ID         ← (선택) `higgsfield workspace list` 의 id
 
 👉 그래서 **P1·P2 는 닫혔고**, P3 도 CLI 는 닫혔다 — 남은 건 **토큰 한 개**뿐이다.
 👉 토큰이 들어오면 원격에서 **오디오 구동 립싱크**까지 된다. 그게 우리 TTS 를 입에 정확히 맞추는 **유일한** 길이다
-   (Veo 는 대사를 프롬프트에 넣어도 자기 속도로 말해서 우리 음성과 길이가 어긋난다 — 실측 1.8s vs 2.62s).
+   (🔴 Veo 는 2026-09-20 에 폐기됐다 — 사장님 지시 「항상 폰에서도 kling」 · ADR-0008 복원.
+   `gen-veo.sh` 는 이제 거부한다. 원격에서 클립이 막히면 **다른 모델로 새지 말고** P3 토큰을 받는다).
 
 P1 만 해도 그날부터 **음성 + 그림 + 켄번즈 정지판 영상**까지 원격에서 나온다. P2·P3 이 되면 클립·립싱크까지 맥이 필요 없다.
 🔴 P1 뒤 **새 세션**을 열어야 잡힌다(환경변수는 컨테이너가 뜰 때 읽는다). 확인은 `./scripts/check-keys.sh`.

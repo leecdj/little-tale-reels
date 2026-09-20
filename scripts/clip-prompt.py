@@ -411,7 +411,9 @@ def _speaking_window(group_cuts, d, meta, first_n):
             "a": f"{off:.1f}s", "b": f"{off + dur:.1f}s"}
 
 
-# ── Veo 갈래 (2026-09-20 신설 · `--veo`) ────────────────────────────────────────
+# ── ⛔ Veo 갈래 — 폐기 (2026-09-20 신설 · **같은 날 폐기** · ADR-0008 복원) ──────────
+# 🔴 사장님 지시 「항상 폰에서도 kling」. 아래는 **부를 수 없다** — `--veo` 가 거부한다.
+#    지우지 않는 이유는 되살릴 때 이 값을 다시 치지 않기 위해서다.
 # 🔴 **모델이 바뀌면 프롬프트 «모양»도 바뀐다** (CLAUDE.md). 위 Kling 용 2,900자를 Veo 에
 #    그대로 주면 카메라·입 지시가 통째로 무시된다 — Veo 는 ①카메라 ②인물이 자리를 뜨는지
 #    ③입이 열리는지를 **맨 앞 세 문장**에서 읽는다. 그래서 그 셋을 앞에 세운다.
@@ -505,12 +507,24 @@ def main():
     ap.add_argument("--reserve", type=int, default=0,
                     help="호출자가 뒤에 더 붙일 글자 수 — 그만큼 상한을 당겨 잰다(탐침의 대사 줄)")
     ap.add_argument("--veo", action="store_true",
-                    help="Veo 3.1 모양으로 낸다 (카메라·이탈·입을 맨 앞 세 문장에 · 대사 따옴표 없이). "
-                         "clips/.veo-prompts.json 도 같이 쓴다")
+                    help="⛔ 폐기 — Veo 로는 클립을 굽지 않는다 (2026-09-20 · ADR-0008 복원). "
+                         "붙이면 거부한다")
     a = ap.parse_args()
     folder = a.folder.rstrip("/")
 
+    # ⛔ Veo 갈래 폐기 (2026-09-20 사장님 지시 · ADR-0008 복원)
+    #    「veo 는 폰으로 할 때도 비싸니까 안 쓰고 항상 폰에서도 kling 을 쓰도록」
+    #    클립의 길은 Kling 하나다 — `gen-clips.sh`. 조립 코드는 아래에 남겨 두지만
+    #    부를 수 없다(되살리려면 ADR 로 뒤집는다).
     if a.veo:
+        sys.stderr.write(
+            "⛔ --veo 는 폐기됐습니다 — 클립은 **항상 Kling** 입니다 (2026-09-20 사장님 지시).\n"
+            "   ./scripts/gen-clips.sh output/drafts/{슬러그}\n"
+            "   원격에서 higgsfield 가 안 열리면 Veo 로 새지 말고 토큰을 받아 오세요"
+            " (docs/USER-TASKS.md P3).\n")
+        raise SystemExit(1)
+
+    if False:  # ← 위 거부가 먼저 선다. 본문은 기록으로 남긴다
         d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
         planp = os.path.join(folder, "clips", ".clip-plan.json")
         durs = {}
