@@ -24,7 +24,10 @@
      "sec": 1.9,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "c1",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.9
   },
   {
    "n": 2,
@@ -39,7 +42,10 @@
      "sec": 1.6,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "c2",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.6
   },
   {
    "n": 3,
@@ -54,7 +60,10 @@
      "sec": 2.0,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "A",
+   "sliceFrom": 0.0,
+   "sliceDur": 2.0
   },
   {
    "n": 4,
@@ -74,7 +83,10 @@
      "sec": 1.2,
      "off": 1.2
     }
-   ]
+   ],
+   "group": "A",
+   "sliceFrom": 2.0,
+   "sliceDur": 2.4
   },
   {
    "n": 5,
@@ -89,7 +101,10 @@
      "sec": 1.6,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "c5",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.6
   },
   {
    "n": 9,
@@ -104,7 +119,10 @@
      "sec": 1.9,
      "off": 0.0
     }
-   ]
+   ],
+   "group": "B",
+   "sliceFrom": 0.0,
+   "sliceDur": 1.9
   },
   {
    "n": 10,
@@ -124,17 +142,79 @@
      "sec": 1.05,
      "off": 1.05
     }
-   ]
+   ],
+   "group": "B",
+   "sliceFrom": 1.9,
+   "sliceDur": 2.1
+  }
+ ],
+ "groups": [
+  {
+   "id": "c1",
+   "cuts": [
+    1
+   ],
+   "need": 1.9,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.1,
+   "chain": false
+  },
+  {
+   "id": "c2",
+   "cuts": [
+    2
+   ],
+   "need": 1.6,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.4,
+   "chain": false
+  },
+  {
+   "id": "A",
+   "cuts": [
+    3,
+    4
+   ],
+   "need": 4.4,
+   "dur": 5,
+   "estCr": 8.75,
+   "waste": 0.6,
+   "chain": false
+  },
+  {
+   "id": "c5",
+   "cuts": [
+    5
+   ],
+   "need": 1.6,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 1.4,
+   "chain": false
+  },
+  {
+   "id": "B",
+   "cuts": [
+    9,
+    10
+   ],
+   "need": 4.0,
+   "dur": 4,
+   "estCr": 7.0,
+   "waste": 0.0,
+   "chain": false
   }
  ],
  "totals": {
   "need": 13.5,
-  "dur": 21,
-  "waste": 7.5,
+  "dur": 18,
+  "waste": 4.5,
   "clipFrom": 0,
-  "wastePct": 35.7,
-  "estCr": 36.75,
-  "actualCr": 31.5
+  "wastePct": 25.0,
+  "estCr": 31.5,
+  "actualCr": 27.0
  },
  "degraded": [
   1,
