@@ -79,4 +79,4 @@ No extra adult, no second child, and no hand, arm, shoulder, knee or lap belongi
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
 
---- 참조: brand/assets/character/sheets/3d/milli.png,brand/assets/character/sheets/3d/mom.png,/home/user/little-tale-marketing/brand/assets/style-anchors/3d.png · 비율: 9:16 · 배경: scene
+--- 참조: brand/assets/character/sheets/3d/milli.png,brand/assets/character/sheets/3d/mom.png,~/dev/little-tale-marketing/.claude/worktrees/agitated-khorana-63717d/brand/assets/style-anchors/3d.png · 비율: 9:16 · 배경: scene
