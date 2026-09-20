@@ -262,6 +262,8 @@ for name, key in (("land", "landSec"), ("cta", None)):
     #    클립을 아트 박스 자리에 앉힌 1080x1920 영상을 굽고 ②`f-cta.png` 의 그 자리를
     #    둥근 모서리째 뚫어 둔다. 그래서 여기서는 **파일이 있으면 깔기만** 한다.
     #    🔴 파일이 없으면 옛 동작 그대로(정지 그림)다 — 재고 편은 한 프레임도 안 바뀐다.
+    #    🔴 배선·스크립트는 `claude/performance-review-system-upgrade-0wyc7e` 에서 이식했다
+    #    (먼저 심은 쪽을 살린다 · CLAUDE.md §커밋 위생 5). 그 브랜치가 머지되면 같은 코드다.
     _wave = d_ / "frames" / "_cta-wave-bg.mp4"
     rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3),
                  "bg": str(_wave) if (name == "cta" and _wave.exists()) else ""})
@@ -666,14 +668,7 @@ sys.exit(0 if abs(round(got*30) - round(want*30)) <= 3 else 1)" || {
       esac
       O=1
       # 극장 필터는 **그림 층**에만 — 흉상·자막(프레임)은 그 뒤에 얹히므로 안 먹는다
-      # 🔴 **엔드카드에는 극장 필터를 안 건다** (2026-09-20 실측). 비네트·그레인은
-      #    «장면 층»의 것이다 — 장면은 화면을 꽉 채우므로 가장자리가 어두워지는 게 맞다.
-      #    그런데 엔드카드의 배경 영상은 **판 안의 작은 아트 박스**에만 보인다(ADR-0442 D2).
-      #    거기에 전면 비네트를 걸면 박스 «모서리만» 어두워져 판에서 그 자리만 파여 보이고,
-      #    그레인은 박스 안만 거칠어 경계가 드러난다. 실측 프레임으로 눈에 띄었다.
-      _TFC="$THEATERFC"
-      case "$FRAME" in *f-cta.png) _TFC="" ;; esac
-      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${_TFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
+      BASEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1${THEATERFC}[bg];[bg][1:v]overlay=0:0:format=auto[b];"
     fi
     if [ "$KIND" = "rcard" ] && [ -f "$M1" ] && [ -f "$M2" ]; then
       # 🔴 한 바퀴 0.30 → 0.75초 (2026-09-13 사용자 「입 모양이 너무 빨리 바뀐다 · 2~3배 느리게」 · 2.5배).
@@ -881,10 +876,49 @@ else
   echo "  ⚠️ 전환음 없음: $SFXF — 무음 경계로 나간다 (ADR-0117)"
 fi
 
+# ── 음량을 인스타 기준(−14 LUFS)으로 올린다 (2026-09-20 신설) ──────────────────
+# 🔴 왜 여기냐: 우리 편은 −18 LUFS 로 나가고 있었다. 인스타는 올린 영상을 **−14 로
+#    맞춰 재생**하므로 우리 영상만 남의 영상보다 작게 들린다 — 첫 3초에 소리가 작으면
+#    스크롤을 멈출 이유가 하나 줄어든다. `ship-check` ③-6 이 이걸 잡는데, 잡기만 하고
+#    고치는 자리가 없어서 사람이 매번 손으로 두 패스를 돌렸다. 굽는 자리에서 끝낸다.
+# 🔴 **두 패스다.** 한 패스(동적) loudnorm 은 조용한 구간을 끌어올려 숨소리를 키운다.
+# 🔴 `-ar 48000` 을 빼면 loudnorm 이 **96kHz** 로 내놓는다 (2026-09-19 실측).
+LNJ="$(ffmpeg -hide_banner -nostats -i "$AMIX" -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | awk '/^\{/,/^\}/')"
+LNV="$(printf '%s' "$LNJ" | python3 -c "
+import json,sys
+try:
+    d = json.load(sys.stdin)
+    print(d['input_i']); print(d['input_tp']); print(d['input_lra']); print(d['input_thresh'])
+except Exception:
+    pass
+" 2>/dev/null)"
+if [ "$(printf '%s\n' "$LNV" | grep -c .)" = "4" ]; then
+  M_I="$(printf '%s\n' "$LNV" | sed -n 1p)"; M_TP="$(printf '%s\n' "$LNV" | sed -n 2p)"
+  M_LRA="$(printf '%s\n' "$LNV" | sed -n 3p)"; M_TH="$(printf '%s\n' "$LNV" | sed -n 4p)"
+  if ffmpeg -y -v error -i "$AMIX" \
+      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true" \
+      -ar 48000 -c:a pcm_s16le "$W/audio-norm.wav" >/dev/null 2>&1; then
+    AMIX="$W/audio-norm.wav"
+    echo "  🔊 음량 $M_I → −14 LUFS (2패스)"
+  else
+    echo "  ⚠️ 음량 보정 실패 — 원본 음량으로 나간다 (ship-check ③-6 이 잡는다)"
+  fi
+else
+  echo "  ⚠️ 음량을 못 쟀다 — 원본 음량으로 나간다 (ship-check ③-6 이 잡는다)"
+fi
+
 # 🔴 소리를 **영상 길이에 맞춰 채운 뒤** 자른다. apad 없이 -shortest 만 쓰면 소리가 짧을 때
 #    영상이 잘려 착지·CTA 가 통째로 사라진다 (실측 2026-08-23).
+# 🔴 **`+faststart` 가 여기 없었다** (2026-09-20 · 사장님 「버퍼에 올라간 거 폰에서 깨지게
+#    나온다. 클릭하면 영상은 열리지만」). 그 증상 그대로다 — 기본 먹스는 `moov` 를 **맨 뒤**에
+#    둔다(실측: ftyp free mdat moov). 썸네일·미리보기는 앞머리만 range 로 받아 메타데이터를
+#    읽으므로 **읽을 게 없어 깨지고**, 통째로 받는 재생은 멀쩡하다. 「열리니까 괜찮다」로
+#    넘어가기 쉬운 자리라 게이트도 같이 심었다(`ship-check` ③-8).
+#    🔴 중간 산출물에는 이미 붙어 있었다(위 `-movflags +faststart`) — **마지막 먹스만** 빠져서
+#    아무 검사에도 안 걸렸다. 파이프라인 끝이 제일 안 보이는 자리다.
 ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
-  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -shortest "$DIR/reel.mp4" >/dev/null 2>&1
+  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -movflags +faststart \
+  -shortest "$DIR/reel.mp4" >/dev/null 2>&1
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
 S=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$DIR/reel.mp4")

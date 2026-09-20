@@ -108,7 +108,9 @@ def main():
     d = Path(a.folder)
     cta = d / "frames" / "f-cta.png"
     bg = d / "frames" / "_cta-wave-bg.mp4"
-    keep = d / "frames" / "f-cta.still.png"
+    # 🔴 `.cta-still.png` 이었다 — 그 이름은 `f-*.png` 라 **픽셀 게이트가 프레임으로 스캔**하고
+    #    「자막 없음」(R11-2)으로 반려한다(2026-09-20 실측). 점 접두어로 내려 스캔에서 뺀다.
+    keep = d / "frames" / ".cta-still.png"
     if not cta.exists():
         sys.exit(f"❌ {cta} 가 없다 — render-reel-frames.sh 를 먼저 돌려라")
 

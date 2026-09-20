@@ -14,7 +14,9 @@
 사용법:
   python3 scripts/check-style-pair.py output/drafts/{슬러그}            # 장면 컷 전부
   python3 scripts/check-style-pair.py output/drafts/{슬러그} --cut 0    # 한 컷만
-종료 코드: 0 = 전 컷 일치 · 1 = 어긋난 컷이 있다 (어느 쪽이 틀렸는지 찍어 준다)
+종료 코드: 0 = 전 컷 일치 **또는 판정할 짝이 아예 없다** · 1 = 어긋난 컷이 있다 (어느 쪽이 틀렸는지 찍어 준다)
+🔴 앵커(`scenes/.anchor.png`)는 **판정할 컷이 남았을 때만** 요구한다 — 짝이 0건인
+  편에서 «기준이 없다»로 막으면 설계대로 만든 것을 사고로 보는 것이다 (2026-09-20).
 """
 import argparse
 import base64
@@ -103,10 +105,6 @@ def main():
     a = ap.parse_args()
     folder = pathlib.Path(a.folder)
     d = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
-    ref = folder / "scenes" / ".anchor.png"
-    if not ref.exists():
-        # 앵커가 없으면(첫 장 생성 전) 첫 끝 프레임이 기준이다 — gen-scenes 와 같은 규칙
-        sys.exit(f"❌ 편 앵커 없음: {ref} — gen-scenes.sh 를 먼저 돌려라")
     # 🔴 **정지 컷은 안 본다** (`cuts[].still` · 2026-09-02 · K77 과 같은 판단).
     #    이 검사가 막는 사고는 「Kling 이 시작→끝 사이에서 옷을 갈아입힌다」다. 정지 컷은
     #    `stills-to-clips.sh` 가 **끝 그림 한 장**으로 켄번즈 클립을 굽는다 — 시작 그림은
@@ -139,6 +137,24 @@ def main():
         print("  ⏭  그림 짝이 없는 컷 %s — 이 검사의 대상이 아니다 "
               "(컷 하나에 그림 하나 · `cuts[].startImg` 로 부른다 · ADR-0199)"
               % ", ".join("컷%s" % n for n in _nopair))
+    # 🔴 **여기가 앵커를 요구하는 자리다 — 필터 «뒤»다** (2026-09-20 · 저리가 편 실측).
+    #    2026-09-02 에 위 두 필터(`still`·짝 없음)가 생길 때 앵커 검사는 맨 위에 그대로
+    #    남았다. 그래서 «판정할 것이 0건»인 편이 «기준이 없다»로 **막혔다** — 장면 컷 4개가
+    #    전부 `startImg` 를 안 켠 저리가 편이 여기서 죽었고, 사람이 우회로 끝 그림을
+    #    `.anchor.png` 로 복사했다. 그 앵커는 판정에 **한 번도 쓰이지 않는다**(잴 컷이
+    #    없으니 `judge()` 가 안 돈다) — 존재만으로 통과시킨 것이라 가드가 무의미해졌다.
+    #    🔴 `check-pair-motion.py` 는 같은 날 ADR-0199 로 이 자리를 옳게 고쳤다
+    #    («짝이 없는 컷은 «못 쟀다»가 아니라 **잴 것이 없다**»). 짝인 검사기 둘 중
+    #    하나만 고쳐진 것이고, 이 파일이 `still` 로 겪은 병(위 주석)의 재발이다.
+    if not cuts:
+        print("⏭  판정할 짝이 없다 — 이 편엔 시작·끝 두 그림을 잇는 컷이 없다 "
+              "(컷 하나에 그림 하나가 기본 · `cuts[].startImg` 로 부른다 · ADR-0199)")
+        return
+    ref = folder / "scenes" / ".anchor.png"
+    if not ref.exists():
+        # 앵커가 없으면(첫 장 생성 전) 첫 끝 프레임이 기준이다 — gen-scenes 와 같은 규칙
+        # 🔴 여기까지 왔다 = **실제로 판정할 컷이 남았다.** 그때만 하드로 막는다.
+        sys.exit(f"❌ 편 앵커 없음: {ref} — gen-scenes.sh 를 먼저 돌려라")
     key = env_key()
     bad = 0
     with tempfile.TemporaryDirectory() as td:
@@ -177,8 +193,7 @@ def main():
         print(f"❌ 어긋난 컷 {bad}개 — 그 그림을 다시 생성한 뒤에 클립을 태워라 "
               f"(의상이면 `scene-prompt.py` 의 장면 글·`meta.props` 부터 본다)")
         sys.exit(1)
-    print("✅ 전 컷 화풍·의상 일치" + (" (잰 컷 %d개)" % len(cuts) if cuts
-                                      else " — 짝이 있는 컷이 없다"))
+    print("✅ 전 컷 화풍·의상 일치 (잰 컷 %d개)" % len(cuts))
 
 
 if __name__ == "__main__":

@@ -68,13 +68,20 @@ if [ -n "$HF" ] && [ -x "$HF" ]; then
   #    경고가 한 줄도 안 떴다. 클립은 그림 **뒤에** 구우므로 그림값을 다 태우고 멈춘다.
   #    → 셋을 고쳤다: ⓐ자격 파일을 **먼저** 본다 ⓑ워크스페이스 문구를 «아는 오류»에 넣는다
   #      ⓒ**기본값을 no 로 뒤집는다** — 모르는 출력은 «통과»가 아니라 «모름»이다.
-  # 🔴 **CLI 가 읽는 자리는 `~/.config/higgsfield/` 다** (2026-09-20 · strace 실측).
-  #    옛 기본값 `~/.higgsfield-cli/credentials.json` 은 **CLI 가 안 여는 경로**였다 —
-  #    그래서 이 검사가 「자격 파일 있음」이라고 해도 CLI 는 Not authenticated 였다.
-  HFCRED="${HIGGSFIELD_CREDENTIALS_PATH:-$HOME/.config/higgsfield/credentials.json}"
-  [ -s "$HFCRED" ] || HFCRED="$HOME/.higgsfield-cli/credentials.json"   # 옛 자리도 본다
+  # 🔴 **자격 파일은 두 자리를 다 본다** (2026-09-20 맥 실측). CLI 1.1.20 은
+  #    `~/.config/higgsfield/credentials.json` 에 쓴다 — 이 레포가 그동안 적어 온
+  #    `~/.higgsfield-cli/` 는 **맥에 존재하지 않는 폴더**였다. 그래서 사장님이 시트대로
+  #    `cat` 을 쳐도 파일이 안 나왔고, 토큰이 원격에 영영 안 갔고, 그 빈자리를 Veo 가
+  #    메웠다(2026-09-20 에 그 우회를 걷었다 · ADR-0008 복원). 둘 다 본다 — 판 차이를 모른다.
+  HFCRED_XDG="${XDG_CONFIG_HOME:-$HOME/.config}/higgsfield/credentials.json"
+  HFCRED_OLD="$HOME/.higgsfield-cli/credentials.json"
+  HFCRED="${HIGGSFIELD_CREDENTIALS_PATH:-}"
+  if [ -z "$HFCRED" ]; then
+    if   [ -s "$HFCRED_XDG" ]; then HFCRED="$HFCRED_XDG"
+    else                            HFCRED="$HFCRED_OLD"; fi
+  fi
   if [ -z "${HIGGSFIELD_CREDENTIALS_JSON:-}" ] && [ ! -s "$HFCRED" ]; then
-    no "higgsfield 로그인 없음 (자격 파일도 환경변수도 없다) — 맥의 ~/.higgsfield-cli/credentials.json 을 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3)"
+    no "higgsfield 로그인 없음 (자격 파일도 환경변수도 없다) — 맥의 ~/.config/higgsfield/credentials.json 을 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3). 🔴 Veo 로 우회하지 않는다 — 클립은 Kling 하나다"
   else
     HFS="$(timeout "$TMO" "$HF" model list --video 2>&1 | head -3)"
     case "$HFS" in
@@ -102,7 +109,7 @@ else
 fi
 
 [ "$BRIEF" = 1 ] || echo "▶ 망"
-host "음성·그림·Veo 영상" generativelanguage.googleapis.com
+host "음성·그림" generativelanguage.googleapis.com   # 🔴 클립은 여기가 아니라 higgsfield 다 (Veo 폐기 · 2026-09-20)
 host "클립·립싱크(Higgsfield)" api.higgsfield.ai
 host "버퍼 적재"            api.buffer.com
 host "벤치마크 취득"        www.instagram.com
