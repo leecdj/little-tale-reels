@@ -68,7 +68,11 @@ if [ -n "$HF" ] && [ -x "$HF" ]; then
   #    경고가 한 줄도 안 떴다. 클립은 그림 **뒤에** 구우므로 그림값을 다 태우고 멈춘다.
   #    → 셋을 고쳤다: ⓐ자격 파일을 **먼저** 본다 ⓑ워크스페이스 문구를 «아는 오류»에 넣는다
   #      ⓒ**기본값을 no 로 뒤집는다** — 모르는 출력은 «통과»가 아니라 «모름»이다.
-  HFCRED="${HIGGSFIELD_CREDENTIALS_PATH:-$HOME/.higgsfield-cli/credentials.json}"
+  # 🔴 **CLI 가 읽는 자리는 `~/.config/higgsfield/` 다** (2026-09-20 · strace 실측).
+  #    옛 기본값 `~/.higgsfield-cli/credentials.json` 은 **CLI 가 안 여는 경로**였다 —
+  #    그래서 이 검사가 「자격 파일 있음」이라고 해도 CLI 는 Not authenticated 였다.
+  HFCRED="${HIGGSFIELD_CREDENTIALS_PATH:-$HOME/.config/higgsfield/credentials.json}"
+  [ -s "$HFCRED" ] || HFCRED="$HOME/.higgsfield-cli/credentials.json"   # 옛 자리도 본다
   if [ -z "${HIGGSFIELD_CREDENTIALS_JSON:-}" ] && [ ! -s "$HFCRED" ]; then
     no "higgsfield 로그인 없음 (자격 파일도 환경변수도 없다) — 맥의 ~/.higgsfield-cli/credentials.json 을 HIGGSFIELD_CREDENTIALS_JSON 에 넣는다 (P3)"
   else
