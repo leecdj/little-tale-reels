@@ -4,6 +4,55 @@
 > **막히면 이 목록만 보면 된다.** 새로 생길 때마다 여기에 추가한다.
 > 나머지는 전부 자동이거나 내가 한다 — 이 목록에 없는 건 신경 안 써도 된다.
 
+## 🍎 지금 맥에서 할 것 — **클립 굽기 세 번** (2026-09-20)
+
+사장님 지시: 「클립 굽는 건 맥에서 할게. 그 외로 할 수 있는 거 다 하자」.
+**대본·음성·그림·클립 계획은 다 만들어 뒀습니다.** 맥에서는 클립만 구우면 됩니다.
+견적은 `plan-clips` 실측으로 **세 편 합쳐 클립 $X**(그림값은 이미 썼습니다).
+
+```bash
+cd ~/dev/little-tale-marketing
+git fetch origin && git checkout feat/rebake-three-reels-new-speed && git pull
+
+# ① 그림·음성을 R2 에서 받습니다 (gitignore 라 git 으로는 안 따라옵니다)
+#    🔴 키에 내용 해시가 박혀 있어 이름을 되돌려 받습니다. 목록은 «최근 것부터»라
+#       먼저 받은 쪽(= 새것)이 이깁니다 — 옛 판이 새 그림을 덮지 않습니다.
+for d in 2026-09-22-밥먹다일어나 2026-09-23-오분만 2026-09-26-안아파; do
+  mkdir -p "output/drafts/$d/scenes" "output/drafts/$d/voice"
+  python3 scripts/upload-r2.py --list "$d/" | while IFS="$(printf '\t')" read -r key url; do
+    f="${key##*/}"; ext="${f##*.}"; name="${f%-*}"
+    case "$ext" in
+      png) out="output/drafts/$d/scenes/$name.png" ;;
+      mp3) out="output/drafts/$d/voice/$name.mp3" ;;
+      *)   continue ;;
+    esac
+    [ -f "$out" ] || curl -fsS "$url" -o "$out"
+  done
+  echo "$d — 그림 $(ls output/drafts/$d/scenes/cut*.png 2>/dev/null | wc -l)장 · 음성 $(ls output/drafts/$d/voice/v-*.mp3 2>/dev/null | wc -l)줄"
+done
+
+# ② 클립을 굽습니다 — 편마다 3~4개
+./scripts/gen-clips.sh output/drafts/2026-09-22-밥먹다일어나
+./scripts/gen-clips.sh output/drafts/2026-09-23-오분만
+./scripts/gen-clips.sh output/drafts/2026-09-26-안아파
+
+# ③ 구운 클립을 R2 에 올립니다 — 제가 거기서 이어받아 합성·적재합니다
+for d in 2026-09-22-밥먹다일어나 2026-09-23-오분만 2026-09-26-안아파; do
+  python3 scripts/upload-r2.py "$d" output/drafts/$d/clips/*.mp4
+done
+```
+
+끝나면 세션에 **「클립 올렸어」** 한마디만 주세요. 그 뒤(프레임 렌더 → 합성 → 게이트 →
+버퍼 적재)는 전부 제가 합니다.
+
+🔴 **`gen-clips.sh` 는 higgsfield 로그인이 필요합니다.** 맥에는 이미 로그인돼 있습니다
+(원격 컨테이너에만 없습니다 — 그래서 이 일이 맥으로 왔습니다).
+
+🔴 **②를 건너뛰고 싶으면** `./scripts/gen-scenes.sh <폴더>` 로 그림을 맥에서 다시 구워도
+됩니다(편당 $X). 다만 AI 그림은 매번 달라서, 제가 구워 검수한 것과 다른 그림이 나옵니다.
+
+---
+
 ## 🔥 지금 할 것 — 3개
 
 이것만 하면 됩니다. 나머지는 전부 제가 합니다.
