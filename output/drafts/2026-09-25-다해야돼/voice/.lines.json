@@ -1,14 +1,14 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|43668f1bb8|\"이거 다 해야 돼?\"",
-  "3-0": "ONETAKE|Zephyr|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|43668f1bb8|할 일이 너무 많아 보여서",
-  "3-1": "ONETAKE|Zephyr|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|43668f1bb8|어디부터 시작할 지 모르겠어",
-  "7-0": "ONETAKE|Zephyr|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|43668f1bb8|연필만 먼저 꺼내면 되는구나.",
-  "7-1": "ONETAKE|Zephyr|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|43668f1bb8|이건 할 수 있을 것 같아.",
-  "2-0": "ONETAKE|Kore|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|463c913405|\"응, 이것만 끝내자.\"",
-  "6-0": "ONETAKE|Kore|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|463c913405|\"우리 연필부터 꺼내보자.\"",
-  "8-0": "ONETAKE|Kore|1.4|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|463c913405|\"좋아, 이제 첫 번째 문제만 풀어보자.\"",
-  "4-0": "ONETAKE|Vindemiatrix|1.488|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a6155dfc75|할 일이 한꺼번에 보이면",
-  "4-1": "ONETAKE|Vindemiatrix|1.488|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a6155dfc75|과제 전체가 부담스러워요.",
-  "5-0": "ONETAKE|Vindemiatrix|1.488|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a6155dfc75|가장 먼저 할 작은 행동을",
-  "5-1": "ONETAKE|Vindemiatrix|1.488|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a6155dfc75|정해 주세요."
+  "1-0": "ONETAKE|Zephyr|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|17c7d8d237|\"이거 다 해야 돼?\"",
+  "3-0": "ONETAKE|Zephyr|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|17c7d8d237|할 일이 너무 많아 보여서",
+  "3-1": "ONETAKE|Zephyr|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|17c7d8d237|어디부터 시작할 지 모르겠어",
+  "7-0": "ONETAKE|Zephyr|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|17c7d8d237|연필만 먼저 꺼내면 되는구나.",
+  "7-1": "ONETAKE|Zephyr|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|17c7d8d237|이건 할 수 있을 것 같아.",
+  "2-0": "ONETAKE|Kore|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|96f07bb3d6|\"응, 이것만 끝내자.\"",
+  "6-0": "ONETAKE|Kore|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|96f07bb3d6|\"우리 연필부터 꺼내보자.\"",
+  "8-0": "ONETAKE|Kore|1.243|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|96f07bb3d6|\"좋아, 이제 첫 번째 문제만 풀어보자.\"",
+  "4-0": "ONETAKE|Vindemiatrix|1.321|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|16665dc8e4|할 일이 한꺼번에 보이면",
+  "4-1": "ONETAKE|Vindemiatrix|1.321|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|16665dc8e4|과제 전체가 부담스러워요.",
+  "5-0": "ONETAKE|Vindemiatrix|1.321|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|16665dc8e4|가장 먼저 할 작은 행동을",
+  "5-1": "ONETAKE|Vindemiatrix|1.321|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|16665dc8e4|정해 주세요."
 }
