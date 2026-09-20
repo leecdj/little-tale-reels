@@ -8,6 +8,19 @@
 set -euo pipefail
 IN="${1:?입력 이미지}"; OUT="${2:?출력 mp4}"; PROMPT="${3:?모션 설명}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# 🔴 **Veo 는 안 쓴다 — 클립 엔진은 Kling(higgsfield) 하나다** (2026-09-20 사장님 확정 ·
+#    CLAUDE.md 「폰이든 맥이든 Kling」). 값이 근거다: 4초 클립 하나가 Kling $X ·
+#    Veo fast $X 이다. 그리고 Veo 는 대사를 따옴표로 주면 ①거절하거나 ②화면에 자막을
+#    구워 버린다(실측 「멁히후에?」 · docs/LESSONS.md §2).
+#    🔴 **지우지 않고 잠근다** — 재고 편과 문서가 이 스크립트를 가리키고, 되살릴 날이 오면
+#    배운 것(프롬프트 모양·초 고르기)이 여기 있어야 한다. 열려면 이유를 손으로 적어야 한다.
+if [ "${ALLOW_VEO:-0}" != "1" ]; then
+  echo "❌ Veo 는 쓰지 않습니다 — 클립은 Kling(higgsfield) 으로 굽습니다 (2026-09-20 사장님 확정)." >&2
+  echo "   · 맥:   ./scripts/gen-clips.sh <편폴더>" >&2
+  echo "   · 원격: 맥의 ~/.higgsfield-cli/credentials.json 을 HIGGSFIELD_CREDENTIALS_JSON 으로 (docs/USER-TASKS.md P3)" >&2
+  echo "   그래도 돌려야 할 이유가 있으면 ALLOW_VEO=1 을 붙이고, 왜 열었는지 커밋 메시지에 적으세요." >&2
+  exit 3
+fi
 [ -f "$ROOT/.env" ] && set -a && . "$ROOT/.env" && set +a
 # 🔴 제품 키 폴백 제거 (USER-TASKS U13) — gen-scene.sh와 같은 이유.
 KEY="${GEMINI_API_KEY:-}"
