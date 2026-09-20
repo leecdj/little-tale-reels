@@ -2,7 +2,7 @@
  "v": 1,
  "from": "script-sec",
  "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:655c1d14653e8984a17caa82b9db9a0b",
+ "scriptHash": "sha256:23551e894de7aefc13999aca4a3979d7",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,60 +13,60 @@
  "cuts": [
   {
    "n": 1,
-   "need": 1.6,
+   "need": 1.7,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.4,
+   "waste": 1.3,
    "lines": [
     {
      "i": 0,
-     "sec": 1.6,
+     "sec": 1.7,
      "off": 0.0
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.4,
+   "need": 1.7,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.6,
+   "waste": 1.3,
    "lines": [
     {
      "i": 0,
-     "sec": 1.4,
+     "sec": 1.7,
      "off": 0.0
     }
    ]
   },
   {
    "n": 3,
-   "need": 2.0,
+   "need": 1.9,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.0,
+   "waste": 1.1,
    "lines": [
     {
      "i": 0,
-     "sec": 2.0,
+     "sec": 1.9,
      "off": 0.0
     }
    ]
   },
   {
    "n": 4,
-   "need": 2.2,
+   "need": 2.1,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.8,
+   "waste": 0.9,
    "lines": [
     {
      "i": 0,
-     "sec": 2.2,
+     "sec": 2.1,
      "off": 0.0
     }
    ]
@@ -81,58 +81,53 @@
    "lines": [
     {
      "i": 0,
-     "sec": 1.2,
-     "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.2,
-     "off": 1.2
-    }
-   ]
-  },
-  {
-   "n": 6,
-   "need": 1.6,
-   "dur": 3,
-   "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 1.4,
-   "lines": [
-    {
-     "i": 0,
-     "sec": 1.6,
+     "sec": 2.4,
      "off": 0.0
     }
    ]
   },
   {
-   "n": 7,
-   "need": 1.8,
+   "n": 9,
+   "need": 1.9,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.2,
+   "waste": 1.1,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.9,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "need": 2.2,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 0.8,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.1,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 1.1,
+     "off": 1.1
     }
    ]
   }
  ],
  "totals": {
-  "need": 13.0,
+  "need": 13.9,
   "dur": 21,
-  "waste": 8.0,
+  "waste": 7.1,
   "clipFrom": 0,
-  "wastePct": 38.1,
+  "wastePct": 33.8,
   "estCr": 36.75,
   "actualCr": 31.5
  },
@@ -142,7 +137,7 @@
   3,
   4,
   5,
-  6,
-  7
+  9,
+  10
  ]
 }
