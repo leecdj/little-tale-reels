@@ -1258,6 +1258,7 @@ def check_adr_chain(root, fails, notes):
 STANDALONE_CHECKERS = {
     "check-css.py":              "브랜드 토큰 점검용 손 도구 — 편 파이프라인에 안 걸린다 (다른 레인)",
     "check-profile.py":          "계정 간판(brand/profile.json) 전용 — 편이 아니라 프로필을 고칠 때 손으로 돌린다 (CLAUDE.md 지식 배선 표)",
+    "check-flow.py":             "대본 흐름(사건/상태) 진단 — 스프린트 중 규칙 번호를 못 받아 게이트 밖에 둔다 (ADR-0348 · 끝나면 승격 판단)",
 }
 
 

@@ -219,33 +219,34 @@ while IFS=$'\t' read -r n refs who; do
       [ -n "$CAST" ] && [ -f "$STYLE_ANCHOR" ] && use="$use,$STYLE_ANCHOR"
       # 🔴 **자기 자신을 다시 구울 때는 옛 앵커를 안 붙인다** — 붙이면 «틀려서
       #    다시 굽는 그 판»을 참조로 주는 셈이라 표류가 영원히 재생산된다.
-      if [ -f "$EP_ANCHOR" ] && [ "$(cat "$EP_ANCHOR_SRC" 2>/dev/null)" != "$n" ]; then
-        # 🔴 **얼굴만 오려서 준다** (2026-09-03 · ADR-0246 보강). 전신 앵커를 주면
-        #    모델이 «구도»까지 베낀다 — 정체성만 오라고 붙인 참조가 장면을 갈아치운다.
-        #    실측(자라고하면 컷0, 세 번): ①전신 앵커 → 밤 장면이 **대낮 방 + 컵**으로
-        #    통째로 바뀌었다(앵커였던 컷2 의 구도 그대로) ②전신 앵커 다시 → 장면은
-        #    맞았지만 `shot: close` 인데 앵커의 «침대 끝에 앉은 미디엄»을 따라갔다
-        #    ③**얼굴만 오린 앵커** → 클로즈업·밤·이불, 대본 그대로에 얼굴만 같았다.
-        #    🔴 프롬프트가 「앵커가 글로 쓴 지시를 이긴다」라서 앵커에 든 것은 **전부**
-        #    이긴다. 그러니 앵커에 «이겨도 되는 것»만 담는다 — 그게 얼굴이다.
-        #    띠는 `check-cast.py` 의 `FACE_BAND` 를 그대로 쓴다(두 곳에 적으면 갈린다).
-        #    🔺 `import` 로는 못 읽는다 — `check-cast.py` 는 PIL 이 없으면 **스스로 다시
-        #       실행**해서 import 가 그 재실행에 걸린다. 그래서 글자로 읽는다(출처는 여전히 한 곳).
-        _fb="$(sed -n 's/^FACE_BAND *= *(\([0-9.]*\), *\([0-9.]*\)).*/\1 \2/p' \
-                 "$ROOT/scripts/check-cast.py" | head -1)"
-        if [ -z "$_fb" ]; then
-          echo "   🔺 check-cast.py 의 FACE_BAND 를 못 읽었다 — 기본값 0.15~0.58 을 쓴다" >&2
-          _fb="0.15 0.58"
-        fi
-        _y0="${_fb%% *}"; _y1="${_fb##* }"
-        _AF="$DIR/scenes/.anchor.face.png"
-        if ffmpeg -v error -y -i "$EP_ANCHOR"              -vf "crop=iw:ih*($_y1-$_y0):0:ih*$_y0" "$_AF" 2>/dev/null && [ -s "$_AF" ]; then
-          use="$use,$_AF"
-        else
-          echo "   🔺 앵커 얼굴 오리기 실패 — 전신 앵커를 쓴다(구도가 샐 수 있다)" >&2
-          use="$use,$EP_ANCHOR"
-        fi
-      fi
+      # 🔴 **정체성 앵커는 «편»이 아니라 «배우»마다 둔다** (2026-09-20 · 사용자 지적
+      #    「왜 엄마 외모 실수를 이렇게 자주 하는 거지? 2명 이상 나올 때도 있고」).
+      #
+      #    옛 판은 편 앵커(첫 통과 컷) **한 장**의 가로 전체를 띠로 잘라 모든 컷에 붙였다.
+      #    앵커는 늘 **컷1** 이고, 컷1 에는 **밀리만** 있는 편이 대부분이다. 그래서:
+      #      · 엄마가 없는 띠가 «엄마 컷»의 정체성 참조로 붙는다 → 모델이 얼굴을 **지어낸다**
+      #      · 띠가 가로 전체라 **다른 몸이 같이 딸려 들어간다** → 엄마가 둘이 된다
+      #    그리고 프롬프트 규약이 「앵커 이미지가 글로 쓴 지시를 **이긴다**」라, 틀린 띠가
+      #    맞는 CAST 서명을 이겼다. 실측(2026-09-20 세 편):
+      #      한번만더 앵커 = 밀리 + 티브이 (**엄마 0명**) · 다해야돼 = 밀리 + 엄마 **뒤통수**
+      #      왜다글자야 = 엄마 얼굴 + 밀리 머리 → 셋 중 엄마가 안 흔들린 편은 **왜다글자야뿐**이다.
+      #
+      #    👉 배우마다 `.anchor.face.{배우}.png` 를 두고, **그 컷에 서는 배우의 것만** 붙인다.
+      #    🔴 채택은 **혼자 나온 컷에서만** 한다 — 둘이 든 띠는 «누구 얼굴인지»를 못 정한다.
+      #       그게 이 사고의 뿌리라, 여기서 관대해지면 같은 병이 그대로 돌아온다.
+      _AFS=""
+      _IFS_OLD="$IFS"; IFS='·'
+      for _w in $who; do
+        IFS="$_IFS_OLD"
+        [ -n "$_w" ] || continue
+        _af="$DIR/scenes/.anchor.face.$_w.png"
+        # 자기 자신을 다시 구울 때는 옛 판을 안 붙인다 — 표류가 영원히 재생산된다
+        [ "$(cat "$DIR/scenes/.anchor.face.$_w.src" 2>/dev/null)" = "$n" ] && { IFS='·'; continue; }
+        [ -s "$_af" ] && _AFS="$_AFS,$_af"
+        IFS='·'
+      done
+      IFS="$_IFS_OLD"
+      [ -n "$_AFS" ] && use="$use$_AFS"
     fi
     printf "  컷%s%s  ← %s  " "$n" "$kind" "$([ "$kind" = "-a" ] && echo "끝 그림" || echo "$who")"
     prompt="$(sed '/^--- 참조/,$d' "$pf")"
@@ -259,6 +260,27 @@ while IFS=$'\t' read -r n refs who; do
       echo "✓"; N=$((N+1))
       # 편 앵커 자동 채택 — 첫 성공 끝 그림. 더 좋은 컷이 나오면 사람이 갈아끼운다.
       if [ -z "$kind" ]; then
+        # 🔴 **배우 얼굴 앵커 채택 — «혼자 나온 컷»에서만** (2026-09-20 · 위 문단 참고).
+        #    둘 이상이 든 컷은 띠에서 얼굴을 누구 것으로 떼야 할지 정할 수 없다.
+        #    띠 규격(FACE_BAND)은 `check-cast.py` 한 곳에서 읽는다 — 두 곳에 적으면 갈린다.
+        case "$who" in
+          *·*) : ;;                       # 여럿 — 채택하지 않는다
+          "")  : ;;
+          *)
+            _fb="$(sed -n 's/^FACE_BAND *= *(\([0-9.]*\), *\([0-9.]*\)).*/\1 \2/p' \
+                     "$ROOT/scripts/check-cast.py" | head -1)"
+            [ -n "$_fb" ] || _fb="0.15 0.58"
+            _y0="${_fb%% *}"; _y1="${_fb##* }"
+            _af="$DIR/scenes/.anchor.face.$who.png"
+            _asrc_w="$(cat "$DIR/scenes/.anchor.face.$who.src" 2>/dev/null || echo "")"
+            if [ ! -s "$_af" ] || [ "$_asrc_w" = "$n" ]; then
+              if ffmpeg -v error -y -i "$out" -vf "crop=iw:ih*($_y1-$_y0):0:ih*$_y0" "$_af" 2>/dev/null \
+                 && [ -s "$_af" ]; then
+                printf '%s' "$n" > "$DIR/scenes/.anchor.face.$who.src"
+                [ -n "$_asrc_w" ] && echo "   🔴 «$who» 얼굴 앵커 갱신 — 컷$n 을 다시 구웠다"
+              fi
+            fi ;;
+        esac
         _asrc="$(cat "$EP_ANCHOR_SRC" 2>/dev/null || echo "")"
         if [ ! -f "$EP_ANCHOR" ] || [ "$_asrc" = "$n" ]; then
           cp "$out" "$EP_ANCHOR"; printf '%s' "$n" > "$EP_ANCHOR_SRC"
