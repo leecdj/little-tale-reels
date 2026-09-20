@@ -157,6 +157,19 @@ HIGGSFIELD_WORKSPACE_ID         ← (선택) `higgsfield workspace list` 의 id
 | `higgsfield.ai` (맨 호스트) | OAuth 로그인 페이지 | **000** (거부) | 🔺 막혀 있지만 **상관없다** — 로그인은 원격에서 어차피 못 한다(브라우저가 없다). 토큰을 가져오는 길로 간다(③) |
 | `npm view higgsfield` | CLI 설치 경로 | **404 Not Found** | 🔴 **이름이 틀렸던 것이다.** 스코프 패키지 **`@higgsfield/cli`** 가 정답이고, 거기 **1.1.20** 이 있다(맥과 같은 판). `brew info higgsfield` 가 「formula 없다」던 것도 같은 이유 — 맥의 `/opt/homebrew/bin/higgsfield` 는 **brew 로 깐 node 의 전역 bin** 이었다 |
 
+🔴 **P2 는 안 닫혀 있었다** (2026-09-20 실측). 자격을 넣어 인증은 통과하는데
+`higgsfield model list --video` 가 죽는다. 프록시 로그:
+
+```
+connect_rejected  fnf-api-gw.higgsfield.ai:443      ← CLI 가 실제로 부르는 API 호스트
+connect_rejected  higgsfield.ai:443
+```
+
+열린 것은 `api.higgsfield.ai`(405) · `cloud.higgsfield.ai`(301) 뿐이라 **CLI 가 쓰는
+호스트가 아니다.** 👉 환경 설정의 허용 목록에 **`fnf-api-gw.higgsfield.ai`** 와
+**`higgsfield.ai`** 를 더해야 클립이 돈다 — 자격만으로는 안 된다.
+🔴 설정은 **새 세션부터** 먹는다(창의 안내 그대로). 고치고 열려 있던 세션은 그대로 막혀 있다.
+
 👉 그래서 **P1·P2 는 닫혔고**, P3 도 CLI 는 닫혔다 — 남은 건 **토큰 한 개**뿐이다.
 👉 토큰이 들어오면 원격에서 **오디오 구동 립싱크**까지 된다. 그게 우리 TTS 를 입에 정확히 맞추는 **유일한** 길이다
    (🔴 Veo 는 2026-09-20 에 폐기됐다 — 사장님 지시 「항상 폰에서도 kling」 · ADR-0008 복원.

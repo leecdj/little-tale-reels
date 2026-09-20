@@ -16,6 +16,29 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
+
+# 🔴 **그림 승인 게이트를 «우회하지 않고» 탄다** (2026-09-20 신설).
+#    `gen-clips.sh` 는 크레딧을 걸기 직전에 `approve-scenes.sh --check` 를 부른다
+#    (사장님 지시 「클립 굽기 전에 이미지 보여주고 허락 받고 진행 · **앞으로 항상**」).
+#    시험에 우회 스위치를 만들면 **그 스위치가 규칙을 무력화한다** — 그래서 픽스처에도
+#    사람이 본 것처럼 기록을 남기고 진짜 문을 지난다.
+#    🔴 기록은 **부르기 직전에** 새로 쓴다 — 승인은 «그때 그 그림»의 해시에 묶이는데
+#    픽스처는 중간에 그림이 늘어난다(mkdir 때 써 두면 해시가 낡아 깨진다).
+#    🔴 파이프는 `set -u`·`pipefail` 아래서 **빈 폴더를 정상 입력으로** 받아야 한다 —
+#    첫 판이 여기서 죽어 시험 출력이 통째로 빈칸이 됐다(무엇이 막았는지도 안 보였다).
+_approve() {
+  _d="$1"
+  mkdir -p "$_d/scenes"
+  _h=$(find "$_d/scenes" -maxdepth 1 -name 'cut*.png' -print0 2>/dev/null \
+         | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1)
+  [ -n "$_h" ] || _h=empty
+  printf '%s\n시험\n' "$_h" > "$_d/scenes/.approved"
+}
+# 🔴 몸통은 **절대경로**로 부른다 — `./scripts/gen-clips.sh` 로 쓰면 이 파일의 호출을
+#    일괄 치환할 때 **자기 몸통까지 바뀌어 무한 재귀**가 된다(첫 판이 그랬고, 셸이
+#    세그폴트로 죽어 rc=139 · 출력 0바이트가 나왔다 — 실패 문구조차 안 보였다).
+_gc() { _approve "$1"; "$ROOT/scripts/gen-clips.sh" "$@"; }
+
 FAIL=0
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/lt-genclips-test-$$-XXXXXX")"
 HPID=""
@@ -117,14 +140,14 @@ cat > "$D0/storyboard.json" <<'JSON'
 { "meta": { "voiced": true, "speaker": "child" },
   "cuts": [ { "n": 0, "kind": "scene", "sec": 2.4, "voSec": [2.4], "vo": ["짧은 줄"] } ] }
 JSON
-OUT="$(./scripts/gen-clips.sh "$D0" --cost 2>&1)"; RC=$?
+OUT="$(_gc "$D0" --cost 2>&1)"; RC=$?
 t "계획 없으면 거부 문구"     "$OUT" '계획이 없거나 낡았거나 실측이 아닙니다'
 t "종료 코드 1"              "$RC"  '^1$'
 tn "계획 없는데 견적(generate cost)까지 가지 않는다" "$OUT" '견적: 0\.00cr \(stub\)'
 
 echo
 echo "── ② 계획이 신선하면 «그림 없음»까지 간다 (계획 검사가 원인이 아니어야 한다)"
-OUT="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"; RC=$?
+OUT="$(_gc "$D1" --cost 2>&1)"; RC=$?
 t "계획 신선 문구가 먼저 뜬다"   "$OUT" '계획이 신선합니다'
 # 🔴 **시작 그림은 없어도 굽는다** (2026-09-02 사용자 확정 「시작 그림 없이 굽는다」).
 #    옛 판은 여기서 하드 실패였다. 그 길을 연 이유: 시작 그림이 «끝과 다른 방·다른 옷»으로
@@ -146,7 +169,7 @@ open(sys.argv[1], 'wb').write(base64.b64decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
 " "$D1/scenes/cut0.png"
 LT_STUB_LOG="$TMP/stub-oneimg.log"; : > "$LT_STUB_LOG"; export LT_STUB_LOG
-OUT2="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"
+OUT2="$(_gc "$D1" --cost 2>&1)"
 ARGS2="$(cat "$LT_STUB_LOG")"; unset LT_STUB_LOG
 t "시작 그림이 없어도 안 죽는다"   "$OUT2" '시작 그림 없음 — 끝 그림 하나를'
 t "무엇을 잃는지 같이 말한다"      "$OUT2" '동작 «방향» 통제'
@@ -171,7 +194,7 @@ d["cuts"][0]["sec"] = 9.0
 d["cuts"][0]["voSec"] = [9.0]
 json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False)
 PY
-OUT="$(./scripts/gen-clips.sh "$D1" --cost 2>&1)"; RC=$?
+OUT="$(_gc "$D1" --cost 2>&1)"; RC=$?
 t "plan-clips.py 의 낡음 사유가 보인다"   "$OUT" '계획이 낡았습니다'
 t "gen-clips.sh 자체 거부 문구도 뜬다"    "$OUT" '계획이 없거나 낡았거나 실측이 아닙니다'
 t "종료 코드 1"                          "$RC"  '^1$'
@@ -186,7 +209,7 @@ JSON
 python3 scripts/plan-clips.py "$D3" --predict --json > "$D3/clips/.clip-plan.json"
 FROM=$(python3 -c "import json; print(json.load(open('$D3/clips/.clip-plan.json'))['from'])")
 t "저장한 계획의 from 이 predicted 다" "$FROM" '^predicted$'
-OUT="$(./scripts/gen-clips.sh "$D3" --cost 2>&1)"; RC=$?
+OUT="$(_gc "$D3" --cost 2>&1)"; RC=$?
 t "predicted 라는 사유가 보인다"          "$OUT" 'predicted'
 t "gen-clips.sh 자체 거부 문구가 뜬다"     "$OUT" '계획이 없거나 낡았거나 실측이 아닙니다'
 t "억지로 넘기지 말라는 안내가 있다"       "$OUT" '억지로 통과시키지'
@@ -196,7 +219,7 @@ echo
 echo "── ⑤ 컷마다 계획의 초가 --duration 으로 그대로 넘어간다 (하드코딩 5 아님)"
 touch "$D2/scenes/cut0-a.png" "$D2/scenes/cut0.png" "$D2/scenes/cut1-a.png" "$D2/scenes/cut1.png"
 LOG="$TMP/calls.log"
-OUT="$(LT_STUB_LOG="$LOG" ./scripts/gen-clips.sh "$D2" --cost 2>&1)"; RC=$?
+OUT="$(LT_STUB_LOG="$LOG" _gc "$D2" --cost 2>&1)"; RC=$?
 t "종료 코드 0"  "$RC" '^0$'
 CALLS=$(grep -oE -- '--duration [0-9]+' "$LOG" | paste -sd, -)
 t "컷0=3초 · 컷1=6초 순서로 견적을 물었다" "$CALLS" '^--duration 3,--duration 6$'
@@ -222,12 +245,12 @@ PORT=$(grep -oE 'port [0-9]+' "$TMP/http.log" | grep -oE '[0-9]+' | head -1)
 if [ -z "$PORT" ]; then
   echo "  ✗ 로컬 HTTP 서버가 안 떴다 — ⑥을 건너뜁니다"; FAIL=1
 else
-  OUT="$(LT_STUB_URL="http://127.0.0.1:$PORT/ok.mp4" ./scripts/gen-clips.sh "$D4" --force 2>&1)"; RC=$?
+  OUT="$(LT_STUB_URL="http://127.0.0.1:$PORT/ok.mp4" _gc "$D4" --force 2>&1)"; RC=$?
   t "실물이 계획과 맞으면 통과 문구"     "$OUT" '✓ 컷0'
   tn "맞는 케이스에 길이 불일치 문구가 없다" "$OUT" '컷 길이가 계획과 다릅니다'
   t "종료 코드 0"                       "$RC"  '^0$'
 
-  OUT="$(LT_STUB_URL="http://127.0.0.1:$PORT/bad.mp4" ./scripts/gen-clips.sh "$D4" --force 2>&1)"; RC=$?
+  OUT="$(LT_STUB_URL="http://127.0.0.1:$PORT/bad.mp4" _gc "$D4" --force 2>&1)"; RC=$?
   t "실물이 계획과 갈리면 그 자리에서 실패" "$OUT" '❌ 컷 길이가 계획과 다릅니다 — 요청 3\.0초, 실물 5\.00초'
   t "종료 코드 1"                          "$RC"  '^1$'
 fi
