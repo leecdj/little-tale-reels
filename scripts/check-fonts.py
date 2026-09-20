@@ -234,6 +234,25 @@ def check_frames(folder):
         m = re.match(r"f-(\d+)-\d+\.png$", os.path.basename(path))
         return bool(m) and int(m.group(1)) in _rc
 
+    # 🔴 **연기 자막이 두 갈래가 됐다** (2026-09-20 · 사장님 「대사는 뒤에 하얀 배경 없이
+    #    quote 로, 하얀색 폰트 + 검정 얇은 아웃라인」). 소리 내어 하는 말(`cuts[].voWho` 가
+    #    찬 컷)은 **형광펜을 벗고 흰 글자 + 외곽선**으로 그린다 — 선생님 자막과 같은 모양이다.
+    #    👉 **재는 자를 모양에 맞춰야 한다.** 형광펜은 «어두운 글자»를, 외곽선 자막은
+    #    «밝은 글자»를 잰다. 안 가르면 외곽선(얇다)을 글자로 재서 획이 0.27배로 떨어지고
+    #    멀쩡한 프레임이 F2 로 반려된다(실측 2.02 vs 중앙값 7.50).
+    #    그리고 **표본도 따로 센다** — 렌더 방식이 다르면 획 두께의 중앙값이 다른 게 정상이다.
+    _said = set()
+    try:
+        for _c in (_sb.get("cuts") or []):
+            if not _c.get("rcard") and (_c.get("voWho") or []):
+                _said.add(int(_c.get("n")))
+    except Exception:
+        pass
+
+    def _is_said(path):
+        m = re.match(r"f-(\d+)-\d+\.png$", os.path.basename(path))
+        return bool(m) and int(m.group(1)) in _said
+
     per = []
     for p in ps:
         a = np.asarray(Image.open(p).convert("RGBA"))
@@ -241,7 +260,7 @@ def check_frames(folder):
         # 글자 **뒤에** 깔리므로(paint-order:stroke fill) 여기 안 들어온다 — 재는 것은
         # 서체가 그린 획 그 자체다.
         # 🔴 형광펜 자막은 반대다 — 흰 것은 «상자»고 글자는 어둡다. 그래서 어두운 화소를 잰다.
-        if _is_rc(p):
+        if _is_rc(p) or _is_said(p):
             txt = (a[:, :, 3] >= 200) & (a[:, :, :3].max(axis=2) >= 200)
         else:
             txt = (a[:, :, 3] >= 200) & (a[:, :, :3].max(axis=2) < 110)
@@ -252,7 +271,7 @@ def check_frames(folder):
             continue
         per.append((os.path.basename(p), txt,
                     [(y0, y1, int(txt[y0:y1 + 1].sum())) for y0, y1 in cb],
-                    "선생님" if _is_rc(p) else "연기"))
+                    "선생님" if _is_rc(p) else ("대사" if _is_said(p) else "연기")))
     if len(per) < 3:
         print(f"   ✓ 자막 프레임 {len(per)}장 — 비교할 표본이 아닙니다")
         return []
@@ -273,7 +292,7 @@ def check_frames(folder):
         print(f"   ✓ 자막 프레임 {len(rows)}장 — 비교할 표본이 아닙니다")
         return []
     out = []
-    for kind in ("연기", "선생님"):
+    for kind in ("연기", "대사", "선생님"):
         grp = [(n, v) for n, v, k in rows if k == kind]
         if len(grp) < 3:
             if grp:
