@@ -42,18 +42,33 @@
 
 ### 🔴 인스타는 **두 계정**이다 — 언어로 갈린다 (2026-09-02 사용자 확정)
 
+🔴 **2026-09-21 — 한국 계정 핸들이 바뀌었다** (사장님 확정):
+**`@littletale_official` → `@littletale.kids`**. 🔴 **채널 ID 는 그대로다**(`BUFFER_CHANNEL_IG_KR…`) —
+바뀐 것은 «핸들»이지 «계정»이 아니다. 그리고 **영어 계정은 안 쓴다**(사장님:
+「영어 계정은 안 할 거야」 · 영문 트랙은 ADR-0348 로 이미 보관).
+
+🔴 **그래서 이 표가 한동안 «두 계정에 같은 핸들»로 읽힌다** — 옛 영어 계정이 그 핸들을
+쓰고 있었기 때문이다. 인스타 핸들은 유일하므로 **지금 `@littletale.kids` 는 한국 계정 하나뿐**이다.
+아래 영어 줄은 **쓰지 않는 채널의 기록**으로만 남긴다.
+
 | 언어 | 핸들 | 버퍼 채널 변수 | 편 폴더 |
 |---|---|---|---|
-| 한국어 | **`@littletale_official`** (2026-08-08 확정 · 계정 개설 2026-08-03 — USER-TASKS U2) | `BUFFER_CHANNEL_ID` | `output/drafts/…` |
-| 영어 | **`@littletale.kids`** | `BUFFER_CHANNEL_ID_EN` | `output/en/…` |
+| 한국어 | **`@littletale.kids`** (2026-09-21 변경 · 옛 `@littletale_official`) | `BUFFER_CHANNEL_ID` | `output/drafts/…` |
+| ~~영어~~ | 🔴 **안 쓴다** (2026-09-21) — 옛 핸들 기록만 남긴다 | `BUFFER_CHANNEL_ID_EN` | `output/en/…` |
 
-**버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회):
+**버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회 · 🔴 **ID 는 2026-09-21 에도 안 바뀌었다**):
 
 | 계정 | 서비스 | 채널 ID |
 |---|---|---|
-| `@littletale_official` (한국) | 인스타 | `BUFFER_CHANNEL_IG_KR` |
-| `@littletale.kids` (영어) | 인스타 | `BUFFER_CHANNEL_IG_EN_OLD` |
-| 🆕 `@littletale_official` (한국) | **스레드** | `BUFFER_CHANNEL_THREADS_OLD` |
+| **`@littletale.kids` (한국 · 현행)** | 인스타 | **`BUFFER_CHANNEL_IG_KR`** |
+| ~~영어 계정~~ (안 씀) | 인스타 | `BUFFER_CHANNEL_IG_EN_OLD` |
+| `@littletale.kids` (한국) | **스레드** | `BUFFER_CHANNEL_THREADS_OLD` |
+
+🔴 **핸들로 채널을 고르지 마라 — ID 로 고른다.** 2026-09-21 에 카드뉴스 1화를 올리다
+이 함정 바로 앞에서 멈췄다: `publish-buffer.sh` 를 `--channel` 없이 돌렸는데, 자동조회가
+«첫 인스타 채널»(영어)을 집는다는 아래 경고가 그대로 살아 있었다. **Buffer 의 rate limit 이
+막아 줘서** 영어 계정 큐에 안 꽂혔다 — 기계가 아니라 운이 막은 것이다.
+👉 **올릴 때는 언제나 `--channel BUFFER_CHANNEL_IG_KR`** 를 명시한다.
 
 **조직 ID**: `BUFFER_ORG_ID` (2026-09-04 실측)
 
