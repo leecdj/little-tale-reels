@@ -241,6 +241,30 @@ COSTUME_LOCK = (
 #    고르면 ADR-0145 가 푼 「프롬프트가 자기와 싸운다」가 그대로 재발한다 — 한 쪽만 둔다.
 
 
+# 🔴 **엄마는 얼굴만 고정이고 옷은 편마다 다르다** (2026-09-22 사장님 지시 · ADR-0474).
+#    「여기서 엄마가 나오는 편은 **외모는 다 동일**한데 **옷은 다 다르게** 할거야. 엄마
+#     스타일이지만 3040 화려할 때도 있고 상황에 따라 잠옷 입을 때도 있고 세련되고 잘 꾸미고
+#     집에서도 항상 옷이 다양하게 **모든 편 다**」
+#
+# 🔴 왜 지시가 필요한가: 참조 시트(`mom.png`)가 화풍을 지배하므로(gen-scenes.sh §73)
+#    모델이 **시트의 옷까지 베낀다.** 재고 편들이 전부 「연보라 긴팔 상의」인 이유가 그거다.
+#    `FACE_LOCK` 은 「Clothes … may change」라고 적어 두지만 그건 **밀리 시트**에 대고 하는
+#    말이고, 엄마에게는 «바꿔도 된다»가 아니라 **«바꿔라»**가 필요하다.
+# 🔴 밀리의 `COSTUME_LOCK` 과 **정반대 방향**이다 — 밀리는 옷이 서명이고, 엄마는 옷이
+#    상황이다. 두 사람에게 같은 규칙을 걸면 한쪽이 반드시 틀린다.
+# 🔴 «무엇을 입나»는 편이 정한다(`meta.props`). 여기서는 «시트의 옷을 베끼지 마라»와
+#    «그 사람이 어떤 사람인가»만 말한다 — 옷 목록을 여기 박으면 편마다 같은 옷이 돌아온다.
+MOM_STYLE = (
+    "· \U0001F534 MOM WARDROBE — the mother's FACE and HAIR are fixed by the character sheet "
+    "(same face shape, same eyes, same brown wavy hair ending at the shoulders), but her CLOTHES "
+    "are NOT. Do NOT copy the outfit from the sheet. She wears whatever THIS episode's "
+    "CONTINUITY note says, and it is different in every episode. She is a stylish Korean mother "
+    "in her thirties who dresses well even at home — some days that is a put-together blouse or "
+    "a knit and well-cut trousers, some days a relaxed but tasteful loungewear set, some days "
+    "pyjamas because it is the middle of the night. Read the CONTINUITY note and dress her from "
+    "that, not from the sheet."
+)
+
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
   face itself: the same face shape and jawline, the same eye size and the same spacing
   between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
@@ -1104,6 +1128,14 @@ def build(folder, only=None):
         #    자기와 싸웠다. 이제 조건이 없어서 갈릴 자리 자체가 없다.
         if not _prop_cut and _shot != "insert":
             frame += "\n" + FACE_LOCK + "\n" + COSTUME_LOCK
+            # 🔴 엄마가 그 컷에 서 있을 때만 붙인다 (2026-09-22 · ADR-0474). 없는 사람의
+            #    옷 지시를 깔면 모델이 «그럼 엄마를 넣어야겠네»로 읽는다 — P1 이 잡는 그 병이다.
+            try:
+                _here = set(faces_of(d, c))
+            except Exception:
+                _here = set()
+            if "엄마" in _here:
+                frame += "\n" + MOM_STYLE
         # 🔴 **카메라도 화자를 따른다** (2026-08-19 · 표정 배선과 같은 구멍).
         #    FRAME 은 「Milli's head is LARGE (30-45%)」로 밀리에 고정돼 있다. 부모 편에서
         #    그대로 두면 모델이 «밀리를 크게» + «엄마도 넣기»를 동시에 못 해서 둘 중 하나를 한다 —

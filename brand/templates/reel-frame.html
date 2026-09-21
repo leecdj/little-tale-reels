@@ -352,6 +352,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     </div>`);
   }
 
+  /* 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 위에서 부모에게 건네는 말 (2026-09-22 · ADR-0474).
+     사장님 지시: 「영상 끝나고 커튼 닫히면 커튼 위에 해줄 한마디 … 그다음 CTA 가 나오는 거야」.
+     🔴 **CTA 앞에 선다** — 여기 순서가 곧 `render-reel-frames.sh` 의 NAMES 순서다.
+     둘은 **인덱스로 짝지어져** 있어서 한쪽만 고치면 이름과 그림이 한 칸씩 밀린다
+     (2026-09-11 실측: f-cover 가 투명판이 되고 f-covov 가 불투명 카드가 됐다).
+     고칠 때는 반드시 둘 다. */
+  const sayLine = String(m.parentLine || "").trim();
+  if (sayLine) {
+    /* 라벨은 편마다 안 바꾼다 — 8편이 같은 글자여야 부모가 «이 자리»를 배운다.
+       그래도 손잡이는 남긴다(`meta.parentLabel`): 시리즈가 갈리면 라벨도 갈릴 수 있다. */
+    const sayLab = String(m.parentLabel || "이럴 땐, 이 한마디").trim();
+    frames.push(`<div class="frame y">
+      <div class="lab">${esc(sayLab)}</div>
+      <div class="say${sayLine.length > 16 ? " long" : ""}">${esc(`"${sayLine}"`)}</div>
+    </div>`);
+  }
+
   /* CTA 는 자막이 아니라 **이야기 밖 엔드카드**다 — 규격 권위는 ADR-0009(네 덩어리)이고
      §5 「자막 1종」의 적용 대상이 아니다. 여기서만 fmt() 의 [[강조]]를 쓴다. */
   const cta = d.cta;

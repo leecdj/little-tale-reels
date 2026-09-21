@@ -249,12 +249,27 @@ for c in sb["cuts"]:
                      "clipTail": float(c.get("clipTail") or 0),
                      "shiftY": int(c.get("shiftY") or 0),
                      "barsIn": False})
+# 🔴 「이럴 땐, 이 한마디」는 **행이 아니다** — 닫는 커튼 조각이 그만큼 길어지고
+#    글자가 그 위에 얹힌다 (2026-09-22 · ADR-0474). 사장님 말 그대로다:
+#    「영상 끝나고 **커튼 닫히면 커튼 위에** 해줄 한마디」.
+#    🔴 왜 별도 카드로 안 만드나: 커튼을 CSS 로 다시 그리면 주름 간격·밸런스 술이
+#    영상 커튼과 미세하게 달라 **이음매가 보인다**(첫 판 실측: 주름 주기 67px vs 122px).
+#    같은 픽셀 위에 얹으면 그 문제가 원천적으로 없다 — 커튼이 «닫히고 멈춘» 것이지
+#    화면이 바뀐 게 아니다. 파일 확인만 여기서 하고(일찍 죽는 게 싸다) 조각은 아래 커튼 블록이 만든다.
+_say_txt = str((sb.get("meta") or {}).get("parentLine") or "").strip()
+if _say_txt:
+    for _need, _how in ((d_ / "frames" / "f-say.png", "render-reel-frames.sh 를 다시 돌려라"),
+                        (d_ / "voice" / "v-say.mp3", "gen-voice-onetake.py 를 다시 돌려라 — 엄마 테이크 안에 들어간다")):
+        if not _need.exists():
+            sys.exit(f"❌ meta.parentLine 이 있는데 {_need.name} 이 없다 ({_how})")
+
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
     if not p.exists():
         continue
     sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
+    _voice = ""
     # 🔴 **엔드카드의 밀리는 손을 흔든다** (2026-09-20 사장님 지시 · ADR-0442 D2 를 영상으로).
     #    「cta에서 밀리 사진이 정지된 게 아니라 영상으로 손 흔드는 걸 원하는 건데」.
     #    새 갈래를 안 만든다 — 아래 «카드» 갈래는 `bg` 가 mp4 면 이미 `-stream_loop` 로
@@ -265,7 +280,7 @@ for name, key in (("land", "landSec"), ("cta", None)):
     #    🔴 배선·스크립트는 `claude/performance-review-system-upgrade-0wyc7e` 에서 이식했다
     #    (먼저 심은 쪽을 살린다 · CLAUDE.md §커밋 위생 5). 그 브랜치가 머지되면 같은 코드다.
     _wave = d_ / "frames" / "_cta-wave-bg.mp4"
-    rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": "", "sec": round(sec, 3),
+    rows.append({"kind": "card", "clip": "", "frame": str(p), "voice": _voice, "sec": round(sec, 3),
                  "bg": str(_wave) if (name == "cta" and _wave.exists()) else ""})
 
 # 🔴 컷마다 «그 컷의 줄들이 쓰는 총 길이»와 «각 줄의 시작 오프셋»을 채운다.
@@ -434,6 +449,16 @@ except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
 print(max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6)))))" "$DIR")
 [ -f "$CURTAIN_DIR/halfL.png" ] || CURTAIN_CLOSE=0
+# 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 위 글자 (ADR-0474). 커튼 조각이 이만큼 길어진다.
+SAY_TXT=$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(str(m.get('parentLine') or '').strip())" "$DIR")
+# 🔴 커튼이 없는 편에는 한마디를 얹을 자리가 없다 — 조용히 빠지지 않고 소리 내고 죽는다.
+if [ -n "$SAY_TXT" ] && [ "${CURTAIN_CLOSE:-0}" = "0" ]; then
+  echo "❌ meta.parentLine 이 있는데 닫는 커튼이 없다 (meta.series·curtainCloseSec 확인) — 한마디는 커튼 위에 선다" >&2
+  exit 1
+fi
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
@@ -742,23 +767,58 @@ if [ "$CLOSE_AT" != "-1" ]; then
   _prev=$((CLOSE_AT - 1))
   _src="$W/seg-$(printf %02d "$_prev").mp4"
   ffmpeg -y -v error -sseof -0.05 -i "$_src" -frames:v 1 "$W/close-last.png"
-  ffmpeg -y -v error -loop 1 -t "$CURTAIN_CLOSE" -r 30 -i "$W/close-last.png" \
+  # 🔴 「이럴 땐, 이 한마디」 — 커튼이 닫힌 **뒤** 그 위에 글자가 뜬다 (ADR-0474).
+  #    조각을 하나 더 만들지 않고 이 조각을 늘린다. 커튼 애니메이션은 `min(1,t/CLOSE)`
+  #    로 이미 클램프돼 있어서, 늘린 구간에서는 **닫힌 채 멈춰 있다.**
+  SAY_SEC=0; SAY_FRAME=""; SAY_VOICE=""
+  if [ -n "$SAY_TXT" ]; then
+    SAY_FRAME="$DIR/frames/f-say.png"; SAY_VOICE="$DIR/voice/v-say.mp3"
+    # 길이 = 말 + 여운(0.7초). 여운이 없으면 마지막 음절이 끝나자마자 CTA 가 덮어서
+    # 부모가 **따라 말할 틈**이 없다 — 이 자리가 존재하는 이유가 그 틈이다.
+    SAY_SEC=$(python3 -c "
+import json,subprocess,sys
+m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+d=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',sys.argv[2]],
+                       capture_output=True,text=True).stdout.strip() or 0)
+print('%.3f' % (round((float(m.get('saySec') or 0) or (d + 0.7))*30)/30))" "$DIR" "$SAY_VOICE")
+  fi
+  _CTOT=$(python3 -c "print('%.3f' % (float('$CURTAIN_CLOSE') + float('$SAY_SEC')))")
+  SAYIN=(); SAYFC="[v0]null[v]"
+  if [ -n "$SAY_TXT" ]; then
+    SAYIN=(-loop 1 -t "$_CTOT" -i "$SAY_FRAME")
+    # 🔴 커튼이 **다 닫힌 뒤에** 뜬다 — 닫히는 도중에 글자가 보이면 막이 글자를 덮고 지나간다.
+    SAYFC="[v0][4:v]overlay=x=0:y=0:enable='gte(t,$CURTAIN_CLOSE)'[v]"
+  fi
+  ffmpeg -y -v error -loop 1 -t "$_CTOT" -r 30 -i "$W/close-last.png" \
     -i "$CURTAIN_DIR/halfL.png" -i "$CURTAIN_DIR/halfR.png" -i "$CURTAIN_DIR/valance.png" \
+    ${SAYIN[@]+"${SAYIN[@]}"} \
     -filter_complex "\
 [0:v][1:v]overlay=x='-548+548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[a];\
 [a][2:v]overlay=x='1080-548*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':y=0:eval=frame[b];\
-[b][3:v]overlay=x=0:y='-250+250*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':eval=frame[v]" \
+[b][3:v]overlay=x=0:y='-250+250*(1-pow(1-min(1\,t/$CURTAIN_CLOSE)\,2))':eval=frame[v0];\
+$SAYFC" \
     -map "[v]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -preset veryfast "$W/seg-close.mp4"
   # 🔴 **닫는 하프** — 여는 것의 **거울상**이다(내려오는 글리산도). 같은 음들을 방향만
   #    바꾸면 귀가 «닫힌다»를 바로 안다 — 소리를 하나 더 만들 이유가 없다.
   if [ -f "$CURTAIN_DIR/close.wav" ]; then
     ffmpeg -y -v error -i "$CURTAIN_DIR/close.wav" \
-      -af "volume=0.55,aresample=44100,apad" -t "$CURTAIN_CLOSE" -ac 1 \
+      -af "volume=0.55,aresample=44100,apad" -t "$_CTOT" -ac 1 \
       -c:a pcm_s16le "$W/aud-close.wav"
     echo "  🎵 닫는 하프 (내려오는 글리산도)"
   else
-    ffmpeg -y -v error -f lavfi -t "$CURTAIN_CLOSE" -i anullsrc=r=44100:cl=mono \
+    ffmpeg -y -v error -f lavfi -t "$_CTOT" -i anullsrc=r=44100:cl=mono \
       -c:a pcm_s16le "$W/aud-close.wav"
+  fi
+  # 🔴 한마디는 **엄마 목소리로 읽어 준다** (2026-09-22 사장님 택1). 글자만 띄우면
+  #    문장은 남고 **말투가 안 남는다** — 부모가 가져가는 건 «어떤 톤으로 말하나»까지다.
+  #    하프 위에 겹쳐 깐다(하프는 0.55로 이미 낮다). 시작은 커튼이 다 닫힌 시점.
+  if [ -n "$SAY_TXT" ]; then
+    _SMS=$(python3 -c "print(int(float('$CURTAIN_CLOSE')*1000))")
+    ffmpeg -y -v error -i "$W/aud-close.wav" -i "$SAY_VOICE" -filter_complex \
+      "[1:a]aresample=44100,adelay=${_SMS}|${_SMS},apad[s];[0:a][s]amix=inputs=2:duration=first:normalize=0[a]" \
+      -map "[a]" -t "$_CTOT" -ac 1 -c:a pcm_s16le "$W/aud-close-say.wav" \
+      && mv "$W/aud-close-say.wav" "$W/aud-close.wav"
+    echo "  🗣  한마디 «$SAY_TXT» — 엄마 목소리 ${SAY_SEC}초"
   fi
   echo "  🎭 닫는 커튼 ${CURTAIN_CLOSE}초 — 조각 $CLOSE_AT(카드) 앞"
 fi
@@ -894,11 +954,16 @@ fi
 # 🔴 곡은 편 폴더의 `closing.mp3` 다. 없으면 조용히 건너뛴다(옛 편은 한 프레임도 안 바뀐다).
 #    새 곡은 `python3 scripts/gen-bgm.py <출력.mp3> --sec 6 --mood playful` 로 굽는다.
 if [ -f "$DIR/closing.mp3" ]; then
+  # 🔴 **한마디 카드가 있으면 노래는 CTA 구간만이다** (2026-09-22 · ADR-0474).
+  #    그 카드에는 엄마 목소리가 얹히는데, 노래를 커튼부터 깔면 **말 위에 음악**이 된다 —
+  #    ADR-0117 이 폐지한 바로 그것이다. 커튼에는 이미 제 소리(닫는 하프)가 있다.
+  #    한마디가 없는 편은 종전 그대로(닫는 커튼 + CTA)라 재고는 한 프레임도 안 바뀐다.
   _CLOSE_LEN="$(python3 -c "
 import json,sys
 sb=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
 cta=(sb.get('cta') or {}).get('sec') or 0
-print(f'{float(cta) + float(sys.argv[2]):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
+say=str((sb.get('meta') or {}).get('parentLine') or '').strip()
+print(f'{float(cta) + (0.0 if say else float(sys.argv[2])):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
   _TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
   _AT="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_CLOSE_LEN\")):.3f}')")"
   _MS="$(python3 -c "print(int(float(\"$_AT\")*1000))")"

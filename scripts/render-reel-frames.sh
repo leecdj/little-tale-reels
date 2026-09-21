@@ -215,6 +215,10 @@ _o = (m.get('landing') or 'resolved') == 'open'
 _series = str(m.get('series') or '').strip()
 if (not _series) and m.get('insight') and ((m.get('landQ') and len(m.get('landChoices') or []) == 2) if _o else m.get('takeaway')):
     n.append('land')
+# 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 카드 (2026-09-22 · ADR-0474). **CTA 바로 앞**이다.
+#    이 줄은 reel-frame.html 의 «if (sayLine)» 블록과 **한 쌍**이다 — 위 land 주석과 같은
+#    이유로, 한쪽만 고치면 이름과 그림이 한 칸씩 밀린다.
+if str(m.get('parentLine') or '').strip(): n.append('say')
 if d.get('cta'): n.append('cta')
 if m.get('title'): n.append('covov')   # 커버 오버레이 — 첫 컷 위 (투명 · ADR-0032)
 if m.get('title'): n.append('cover')   # 커버 카드 — 인스타 썸네일 (불투명)

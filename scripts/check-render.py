@@ -1486,6 +1486,34 @@ def check_reel(folder):
                              f"비어져 나온다 (meta.thumbBand 를 올려라)")
             continue
 
+        # ── R1122. 「이럴 땐, 이 한마디」 판 ── (2026-09-22 신설 · ADR-0474)
+        #
+        # 🔴 `f-say.png` 는 **닫힌 커튼 위에 얹는 투명판**이다 — 자막도 카드도 아니다.
+        #    합성이 닫는 커튼 조각을 늘려 그 위에 그대로 얹으므로(compose-reel-v2.sh),
+        #    불투명하면 커튼을 덮어 «커튼이 사라진 카드»가 된다. 커버 오버레이·입 모션
+        #    조각·띠 조각과 같은 지위다 — 자막 규격(밴드 위치·폭)을 대면 멀쩡한 판을 반려한다.
+        # 🔴 셋을 본다: ⓐ투명한가 ⓑ글자가 있는가 ⓒ인스타 UI 아래에 안 걸리는가.
+        #    ⓒ가 이 판 고유의 위험이다 — 이 판은 자막처럼 «정해진 밴드»가 없어서
+        #    글자가 어디로든 갈 수 있고, 하단 18%는 릴스 UI(좋아요·댓글·캡션)가 덮는다.
+        if p == "f-say.png":
+            _on = a[:, :, 3] >= ALPHA_ON
+            if _on.mean() > 0.5:
+                fails.append(f"R1122 한마디 판이 불투명하다: {p} 그려진 픽셀 {_on.mean():.0%} — "
+                             f"닫힌 커튼 **위에** 얹히는 투명판이다(ADR-0474 D2). 배경을 그리면 "
+                             f"커튼을 덮어 이음매가 보인다 (brand/reel-frame.css `.frame.y` "
+                             f"의 `background:none` 을 되살리지 마라)")
+            elif not _on.any():
+                fails.append(f"R1122 한마디 판이 비었다: {p} — 글자가 안 그려졌다 "
+                             f"(meta.parentLine 이 템플릿까지 안 갔다)")
+            else:
+                _rows = np.where(_on.any(axis=1))[0]
+                _ui = int(REEL_H * 0.82)          # 릴스 UI 가 덮는 하단 18%
+                if _rows.max() >= _ui:
+                    fails.append(f"R1122 한마디가 인스타 UI 밑으로 내려갔다: {p} 글자 끝 "
+                                 f"y{_rows.max()} (안전선 y{_ui}) — 부모가 **따라 말할 줄**인데 "
+                                 f"좋아요·캡션 버튼이 덮으면 못 읽는다")
+            continue
+
         if p.startswith("f-mouth-"):
             _on = a[:, :, 3] >= ALPHA_ON
             if _on.mean() > 0.02:

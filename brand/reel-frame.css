@@ -1404,3 +1404,41 @@
    0 → .20 은 눈에는 «조금 차분해진 가운데»로만 보인다. */
 .frame.covfree.covq::after{background:linear-gradient(180deg,
   rgba(23,19,31,.46) 0%,rgba(23,19,31,.10) 34%,rgba(23,19,31,.20) 48%,rgba(23,19,31,.64) 80%)}
+
+/* ══ 「이럴 땐, 이 한마디」 — 닫힌 커튼 위 글자 (.frame.y) ══════════════════
+   2026-09-22 · ADR-0474 · 사장님 지시 「영상 끝나고 커튼 닫히면 커튼 위에 해줄 한마디」.
+
+   자리: 마지막 속마음 → 🎭 커튼이 닫힌다 → **커튼이 닫힌 채 멈추고 이 글자가 뜬다** → CTA.
+   극이 끝나고 막이 내린 «뒤»라, 이 말은 이야기 안이 아니라 **부모에게 직접** 건네는 것이다.
+
+   🔴 왜 이 자리가 생겼나 (SCORECARD C5): 저장률 1~3위가 전부 «대체 문장» 보유,
+   저장 0인 4편이 전부 미보유. 지금까지 그 문장은 연구 컷 안에 묻혀 있었는데,
+   연구를 뺀 포맷(ADR-0334)에서는 **들어갈 자리가 아예 없었다.**
+
+   🔴 **배경을 그리지 않는다 — 투명판이다.** 첫 판은 커튼을 CSS 로 다시 그렸는데
+   주름 주기가 영상 커튼과 달라(67px vs 122px) 이음매가 보였다. 합성이 이 판을
+   **닫힌 커튼 영상 위에 그대로 얹으므로**(compose-reel-v2.sh 닫는 커튼 블록) 같은
+   픽셀 위에 글자만 올라간다 — 화면이 바뀌는 게 아니라 커튼이 멈춘 것이다.
+   🔴 그래서 여기에 background 를 되살리면 안 된다. 그 순간 이음매가 돌아온다. */
+.frame.y{
+  --y-gold: #F5C542;                 /* 커튼 밸런스 술과 같은 금색 (gen-curtain.GOLD) */
+  --y-ink:  #FFF4E2;
+  background:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:18% 9%;text-align:center}
+/* 🔴 라벨은 **8편이 같은 글자**다 (사장님 택1 2026-09-22). 반복이 서명이 된다 —
+   편마다 라벨이 갈리면 부모가 «이 자리가 뭐 하는 자리»인지 못 배운다. */
+.frame.y .lab{font-family:var(--font-display);font-size:4.4cqw;letter-spacing:.06em;
+  color:var(--y-gold);text-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.55)}
+.frame.y .lab::before,.frame.y .lab::after{content:"";display:inline-block;
+  width:7cqw;height:.28cqw;background:var(--y-gold);opacity:.55;
+  vertical-align:.34em;margin:0 2.4cqw}
+/* 한마디 본문 — 이 화면에서 제일 큰 것. 부모가 **그대로 따라 말할** 문장이라
+   따옴표를 글자로 박는다(«인용»이라는 걸 0.2초에 알아야 한다).
+   🔴 그림자를 세게 준다 — 뒤가 벨벳 주름이라 밝은 골이 글자와 겹치면 대비가 죽는다. */
+.frame.y .say{margin-top:6.4cqw;font-family:var(--font-display);font-size:8.2cqw;
+  color:var(--y-ink);line-height:1.34;letter-spacing:-.16cqw;word-break:keep-all;
+  text-shadow:0 .9cqw 3.4cqw rgba(0,0,0,.72), 0 0 1.2cqw rgba(0,0,0,.5)}
+/* 🔴 긴 한마디는 스스로 줄어든다 — 이 자리는 **두 줄**이 규격이라(S115),
+   세 줄이 되면 밸런스(위 천 13%)와 부딪힌다. 줄임은 자동, 판정은 S115 가 한다. */
+.frame.y .say.long{font-size:6.8cqw}

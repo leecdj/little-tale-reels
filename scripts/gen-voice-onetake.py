@@ -273,6 +273,10 @@ TAIL_MAX = 0.28   # 🔴 문장 끝 음절이 «들리는» 길이 상한(초) �
                   #    실측(Hayul · 엔진 char 타임스탬프 + 무음 검출): 음절 중앙값 0.12~0.13 · 깨끗한 끝 0.10~0.23 ·
                   #    sad ×1.8 의 끌림 0.29~0.36. 2.2배(0.28) 위면 테이크를 다시 굴린다 — 청음 심판은 이걸 못 잡았다(오디오에서 잰다).
 FPS = 30
+# 🔴 「이럴 땐, 이 한마디」 줄의 id (2026-09-22 · ADR-0474). 컷 줄은 `{컷}-{줄}` 인데
+#    이 줄은 **컷이 아니라 카드**라 번호가 없다 — 그래서 이름을 쓴다. 파일은 voice/v-say.mp3.
+#    숫자 lid 를 쓰면 «없는 컷»이 생겨 컷을 도는 검사들이 전부 그 컷을 찾는다.
+SAY_LID = "say"
 KEEP_TAIL_RUN = 0.25      # 구간 마지막 조각이 남기는 꼬리 무음 상한 — 전환음이 놓일 자리(SFX_MIN_GAP 0.15)
 # 🔴 줄 사이 **무음**이 길면 무음 한가운데를 걷어 상한으로 줄인다 — 자르지 않는 원칙은 «말»에 걸린 것이지
 #    «침묵»에 걸린 게 아니다. 모델은 줄 사이에서 0.5~1초를 쉬기도 하고(동생만좋아하잖아 컷5 +1.04초 실측),
@@ -1078,6 +1082,19 @@ def segments_of(d, vd):
                 groups[sp] = []
                 order.append(sp)
             groups[sp].append((lid, t))
+    # 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 위에서 **엄마가 읽는** 한 줄 (2026-09-22 · ADR-0474).
+    #    사장님 택1: 「엄마 목소리로 읽어 준다」 — 부모가 «어떤 톤으로 말하면 되는지»까지
+    #    가져가야 시연이 된다. 글자만 띄우면 문장은 남고 말투가 안 남는다.
+    #    🔴 **이 화자의 테이크 안에 넣는다** — 따로 부르면 낭독이 리롤되어 편 안에서
+    #    엄마가 두 사람으로 들린다(ADR-0039 가 잡은 그 병). 컷이 아니라 카드라서
+    #    `cuts[]` 를 도는 위 루프에 안 걸리므로, 여기서 그 화자 줄 끝에 붙인다.
+    _say = str(meta.get("parentLine") or "").strip()
+    if _say:
+        _sp = str(meta.get("parentVoice") or "parent").strip() or "parent"
+        if _sp not in groups:
+            groups[_sp] = []
+            order.append(_sp)
+        groups[_sp].append((SAY_LID, _say))
     return [(sp, groups[sp]) for sp in order]
 
 
@@ -1380,6 +1397,11 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
         n_lines = len(vd.lines_of(c))
         for i in range(n_lines):
             line_cut[f"{c['n']}-{i}"] = c["n"]
+    # 🔴 한마디 줄은 컷이 아니라 **카드**다 (ADR-0474) — 클립이 없으니 예산도 없다.
+    #    `budget` 에 안 넣는 것이 곧 «길이 제한 없음»이다(아래 조회는 전부 `in budget` 으로
+    #    막혀 있다). 여기 한 줄이 빠지면 `line_cut[lid]` 가 KeyError 로 죽는다.
+    if str((d.get("meta") or {}).get("parentLine") or "").strip():
+        line_cut[SAY_LID] = SAY_LID
         # 🔴 **클립이 없는 컷엔 클립 예산을 물리지 않는다** (2026-09-02).
         #    연구 카드(rcard)는 `kind == "scene"` 이지만 클립이 없다 — 카드가 화면을
         #    통째로 채운다(compose-reel-v2.sh 머리 주석이 그렇게 적어 뒀다).
