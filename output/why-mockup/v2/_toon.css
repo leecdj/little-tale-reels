@@ -81,3 +81,35 @@ body{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",san
   box-shadow:9px 9px 0 #241A14;text-align:center}
 .ctabar b{font-family:"Jua",sans-serif;font-size:52px;color:#fff}
 .softline{text-align:center;font-size:31px;color:#A98D7A;padding-bottom:42px}
+/* ── 노트형 v2 — 정렬·장식 강화 ── */
+.badge{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;
+  border-radius:50%;background:#F2542D;color:#fff;font-family:"Jua",sans-serif;font-size:36px;
+  box-shadow:0 4px 0 rgba(0,0,0,.14);margin-bottom:18px}
+.mark2{margin:0 56px;text-align:center}
+.mark2 .hlbox{display:inline-block;position:relative;padding:12px 34px}
+.mark2 .hlbox:before{content:"";position:absolute;left:0;right:0;top:14px;bottom:10px;background:#FFE14D;
+  border-radius:44% 56% 48% 52% / 58% 42% 58% 42%;transform:rotate(-.8deg);z-index:0}
+.mark2 .hlbox span{position:relative;z-index:1;font-family:"Jua",sans-serif;font-size:66px;
+  color:#241A14;line-height:1.26}
+.card2{position:relative;z-index:1;margin:40px 56px 0;padding:46px 44px;background:#fff;
+  border:3px solid #EAD9C8;border-radius:24px;box-shadow:0 10px 26px rgba(90,70,55,.14)}
+.card2 p{font-family:"Gowun Dodum",sans-serif;font-size:46px;line-height:1.64;color:#241A14;text-align:center}
+.card2 p+p{margin-top:28px}
+.rule{height:2px;background:#EFE2D4;margin:30px 60px}
+.cite{text-align:center;font-size:31px;color:#9A8A7E;margin-top:24px}
+/* 두 이야기 도해 — 정렬 */
+.two{display:flex;gap:34px;margin:40px 56px 0;align-items:stretch}
+.two .c{flex:1;border:5px solid #241A14;border-radius:22px;padding:34px 16px;text-align:center;
+  box-shadow:7px 7px 0 #241A14;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px}
+.two .c.x{background:#EFEAE6} .two .c.o{background:#FFF3D6}
+.two .c i{font-style:normal;font-family:"Jua",sans-serif;font-size:76px;line-height:1}
+.two .c.x i{color:#9A8C84} .two .c.o i{color:#F2542D}
+.two .c b{font-family:"Jua",sans-serif;font-size:35px;color:#241A14;line-height:1.3}
+.two .c em{font-style:normal;font-size:30px;color:#6B564A;line-height:1.42}
+/* 판정 도장 — 정렬 */
+.stamp3{border:12px solid #D62828;color:#D62828;border-radius:26px;padding:30px 66px;
+  font-family:"Jua",sans-serif;text-align:center;background:#FFFDF7;position:relative;
+  transform:rotate(-5deg);margin:0 auto}
+.stamp3:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:17px;opacity:.5}
+.stamp3 .sm{font-size:30px;letter-spacing:.42em;opacity:.72}
+.stamp3 .big{font-size:132px;line-height:1.04;letter-spacing:.06em}
