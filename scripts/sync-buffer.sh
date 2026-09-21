@@ -264,11 +264,18 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
 
   # 🔴 슬롯 감시 — editPost 가 돌려준 값이 아니라 «다시 물어서» 본다
-  local after now_status now_due
+  local after now_status now_due after_err
   after="$(gql "query { post(input:{id:\"$pid\"}) { status dueAt } }")"
+  after_err="$(printf '%s' "$after" | jq -r '.errors[0].message // empty')"
   now_status="$(printf '%s' "$after" | jq -r '.data.post.status // ""')"
   now_due="$(printf '%s' "$after" | jq -r '.data.post.dueAt // ""')"
-  if [ "$now_status" != "scheduled" ]; then
+  # 🔴 «못 읽음»을 «나갔음»으로 읽지 않는다 — 2026-09-21 에 rate limit 으로 status 가
+  #    빈 문자열이 왔고, 가드가 「나갔습니다」라고 거짓 경보를 울렸다.
+  #    조회가 실패한 것과 상태가 바뀐 것은 다른 사실이다.
+  if [ -n "$after_err" ] || [ -z "$now_status" ]; then
+    echo "   ⚠️  적재 뒤 상태를 못 읽었습니다${after_err:+ — $after_err}"
+    echo "      «나갔다»는 뜻이 아닙니다. 잠시 뒤 직접 확인하세요."
+  elif [ "$now_status" != "scheduled" ]; then
     echo "🔴🔴 $slug 이 «나갔습니다» — status=$now_status (고치는 사이에 발행됐습니다)"
     echo "     이미지는 인스타에서 교체할 수 없습니다. 사람이 판단해야 합니다."
   elif [ "$now_due" != "$was_due" ]; then
