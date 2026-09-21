@@ -313,6 +313,29 @@ def main():
         # 🔴 **첫 컷에서 `freezeOk` 는 «진짜 움직이는 클립»에만 열린다** (K2 · ADR-0307).
         #    막을 것은 «정지 이미지로 시작»이지 «잠깐 멈추는 클립»이 아니다 — 실측 근거는
         #    아래 K2_LIVE 문단에 있다. 정지(0.01~0.06)와 클립(3.9~20.9)은 자릿수가 다르다.
+        # 🔴 **립싱크 컷의 «정지»는 말 사이의 쉼이다** (2026-09-21 신설 · K86).
+        #    대사 컷은 `--sound on` 으로 굽는다(ADR 없음 · 사장님 「입모양이 최고 문제점」).
+        #    두 마디 사이에서 **입이 닫히고 얼굴이 잠깐 멎는다** — 그게 이 검사에 «정지»로
+        #    잡힌다. 실측(안졸려 컷1): 2.0초 지점 0.4초 정지인데, 립싱크 영수증이 재 둔
+        #    무음 구간이 **2.04~2.44초**다. 같은 자리다.
+        #    🔴 눈감고 통과시키지 않는다 — 영수증의 무음 구간과 **겹칠 때만** 연다.
+        #    거기 안 걸린 정지는 진짜 멈춘 것이라 그대로 반려된다.
+        #    없으면 이 갈래는 안 열린다(영수증이 없다 = 소리 없이 구웠다 = 쉼이 없다).
+        _ls = os.path.join(folder, "clips", f".lipsync-{n}.json")
+        if at is not None and os.path.exists(_ls):
+            try:
+                with open(_ls, encoding="utf-8") as _f:
+                    _sp = json.load(_f).get("kling") or []
+            except Exception:
+                _sp = []
+            _gaps = [(_sp[i][1], _sp[i + 1][0]) for i in range(len(_sp) - 1)]
+            _a, _b = at, at + run
+            _ov = max((min(_b, g1) - max(_a, g0) for g0, g1 in _gaps), default=0.0)
+            if run > 0 and _ov / run >= 0.6:
+                warns.append(f"컷{n} 정지 {run:.1f}초는 **말 사이의 쉼**이다 "
+                             f"({at:.1f}~{_b:.1f}초 · 영수증의 무음 구간과 {_ov/run:.0%} 겹친다) — "
+                             f"대사 컷이라 입이 닫히고 잠깐 멎는 자리다. 통과.")
+                continue
         if (isinstance(c.get("freezeOk"), str) and len(c["freezeOk"].strip()) >= 10
                 and not (_k2 and c is _first and avg < K2_LIVE)):
             warns.append(f"컷{n} 정지 {run:.1f}초를 **사람이 수용했다** — {c['freezeOk'].strip()}")
