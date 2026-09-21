@@ -1,45 +1,27 @@
 <title>육아 미스터리 WHY? 1화</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@400;700&display=swap">
 <style>
-:root{
-  --ground:#2A2522; --panel:#35302C; --edge:#46403A;
-  --ink:#F3EDE6; --muted:#A79889; --accent:#F2542D; --gold:#FFE14D;
-}
+:root{--ground:#2A2522;--panel:#35302C;--edge:#46403A;--ink:#F3EDE6;--muted:#A79889;--accent:#F2542D;--gold:#FFE14D}
 *{box-sizing:border-box}
-body{margin:0;background:var(--ground);color:var(--ink);
-     font-family:"Gowun Dodum","Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Gowun Dodum","Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1280px;margin:0 auto;padding:40px 24px 96px}
-header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px;
-  padding-bottom:26px;border-bottom:1px solid var(--edge);margin-bottom:30px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px;padding-bottom:26px;border-bottom:1px solid var(--edge);margin-bottom:30px}
 h1{font-family:"Jua",sans-serif;font-size:clamp(30px,4.2vw,42px);margin:0;line-height:1.2;text-wrap:balance}
 h1 em{font-style:normal;color:var(--accent)}
 .sub{color:var(--muted);font-size:15px;line-height:1.7;max-width:60ch;margin:8px 0 0}
 .tools{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
-button{font-family:"Jua",sans-serif;font-size:15px;color:var(--ink);background:var(--panel);
-  border:1px solid var(--edge);border-radius:999px;padding:11px 20px;cursor:pointer;transition:.16s}
+button{font-family:"Jua",sans-serif;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:11px 20px;cursor:pointer;transition:.16s}
 button:hover{border-color:var(--accent);color:#fff}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.hint{display:flex;gap:10px;background:var(--panel);border:1px solid var(--edge);
-  border-radius:14px;padding:14px 18px;color:var(--muted);font-size:14.5px;line-height:1.65;margin-bottom:30px}
+.hint{display:flex;gap:10px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px 18px;color:var(--muted);font-size:14.5px;line-height:1.65;margin-bottom:30px}
 .hint b{color:var(--gold)}
-.grid{display:grid;gap:34px 26px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
-figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.grid{display:grid;gap:34px 26px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
 figcaption{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);letter-spacing:.06em;padding-left:2px}
 figcaption b{font-family:"Jua",sans-serif;font-size:17px;color:var(--accent);letter-spacing:0}
-.stage{position:relative;aspect-ratio:1080/1350;overflow:hidden;border-radius:12px;
-  background:#FFF9F0;box-shadow:0 14px 34px rgba(0,0,0,.42)}
-.card{position:absolute;top:0;left:0;transform-origin:top left}
-[contenteditable="true"]{outline:none;border-radius:4px;transition:box-shadow .14s,background .14s}
-body.edit [contenteditable="true"]:hover{box-shadow:0 0 0 3px rgba(242,84,45,.45)}
-body.edit [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent);background:rgba(255,225,77,.22)}
-footer{margin-top:52px;padding-top:24px;border-top:1px solid var(--edge);color:var(--muted);font-size:13.5px;line-height:1.8}
-footer code{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:2px 7px;font-size:12.5px}
-
-/* ── 메모 ── */
-.note-field{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--edge);
-  border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.6;color:var(--ink);
-  min-height:44px;outline:none;transition:.16s;white-space:pre-wrap}
+.stage{position:relative;width:100%;min-width:0;aspect-ratio:1080/1350;overflow:hidden;border-radius:12px;background:#FFF9F0;box-shadow:0 14px 34px rgba(0,0,0,.42)}
+.note-field{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--edge);border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.6;color:var(--ink);min-height:44px;outline:none;transition:.16s;white-space:pre-wrap}
 .note-field:hover{border-color:#5B534B}
 .note-field:focus{border-left-color:var(--accent);border-color:var(--accent);background:#3C3630}
 .note-field:empty:before{content:attr(data-ph);color:#6E645B}
@@ -49,10 +31,13 @@ footer code{background:var(--panel);border:1px solid var(--edge);border-radius:5
 .notes-panel p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7}
 .notes-panel .note-field{min-height:150px;background:#2E2925}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.chip{font-family:"Gowun Dodum",sans-serif;font-size:13px;padding:7px 13px;border-radius:999px;
-  background:#2E2925;border:1px solid var(--edge);color:var(--muted);cursor:pointer;transition:.14s}
+.chip{font-family:"Gowun Dodum",sans-serif;font-size:13px;padding:7px 13px;border-radius:999px;background:#2E2925;border:1px solid var(--edge);color:var(--muted);cursor:pointer;transition:.14s}
 .chip:hover{border-color:var(--accent);color:var(--ink)}
-.saved{font-size:12.5px;color:#7E7268;margin-left:auto;align-self:center}
+footer{margin-top:52px;padding-top:24px;border-top:1px solid var(--edge);color:var(--muted);font-size:13.5px;line-height:1.8}
+footer code{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:2px 7px;font-size:12.5px}
+[contenteditable="true"]{outline:none;border-radius:4px;transition:box-shadow .14s,background .14s}
+body.edit .card [contenteditable="true"]:hover{box-shadow:0 0 0 3px rgba(242,84,45,.45)}
+body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent);background:rgba(255,225,77,.22)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .card{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",sans-serif;
      display:flex;flex-direction:column;position:relative;overflow:hidden}
@@ -243,97 +228,63 @@ footer code{background:var(--panel);border:1px solid var(--edge);border-radius:5
 .sigslot{height:54px;display:flex;align-items:center;justify-content:center;margin:0 52px}
 .sigslot span{font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#B08968}
 
+.stage > .card{position:absolute!important;top:0;left:0;transform-origin:top left!important;margin:0!important;flex:none!important}
 </style>
 <div class="wrap">
-<header class="top"><div><h1>육아 미스터리 <em>WHY?</em> — 1화 거짓말</h1><p class="sub">인스타 캐러셀 9장 · 1080×1350. 글자를 눌러 바로 고칠 수 있어요. 고친 내용은 <b>텍스트 복사</b>로 한 번에 가져가세요.</p></div><div class="tools"><button id="edit" class="on" aria-pressed="true">편집 켜짐</button><button id="copy">텍스트 복사</button><button id="copyn">메모만 복사</button></div></header><div class="hint"><span>✎</span><span>글자 위에 마우스를 올리면 테두리가 뜹니다. 눌러서 고치면 바로 반영돼요 — <b>그림은 그대로</b>고 글자만 바뀝니다. 각 장 아래 <b>메모 칸</b>에 「고칠 것·뺄 것」을 적어 두시면 「메모만 복사」로 한 번에 넘기실 수 있어요.</span></div><div class="grid"><figure><div class="stage"><div class="card cover"><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="full"><img src="s1-v1.png">
+<header class="top"><div><h1>육아 미스터리 <em>WHY?</em> — 1화 거짓말</h1><p class="sub">인스타 캐러셀 9장 · 1080×1350. 글자를 눌러 바로 고칠 수 있어요.</p></div><div class="tools"><button id="edit" class="on" aria-pressed="true">편집 켜짐</button><button id="copy">텍스트 복사</button><button id="copyn">메모만 복사</button></div></header><div class="hint"><span>✎</span><span>글자를 눌러 고치면 바로 반영돼요 — <b>그림은 그대로</b>고 글자만 바뀝니다. 각 장 아래 <b>메모 칸</b>에 「고칠 것·뺄 것」을 적어 두시면 「메모만 복사」로 한 번에 넘기실 수 있어요.</span></div><div class="grid"><figure><figcaption><b>1</b><span>제보 · 훅</span></figcaption><div class="stage"><div class="card cover"><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="full"><img src="s1-v1.png">
 <div class="bal l" style="left:5%;top:27%">“내가 안 했어.”</div>
 <div class="think r" style="right:5%;top:14%">뻔히 보이는데…</div>
-<div class="scrim"><div class="a">일곱살은 <span class="neon">왜</span></div><div class="b">뻔한 거짓말을 할까요?</div><div class="c">그리고 왜 <b style="color:#C6FF4D">혼내도</b> 거짓말이 안 줄까요?</div></div></div></div></div></div></div></div>
-<div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="scrim"><div class="a">일곱살은 <span class="neon">왜</span></div><div class="b">뻔한 거짓말을 할까요?</div><div class="c">그리고 왜 <b style="color:#C6FF4D">혼내도</b> 거짓말이 안 줄까요?</div></div></div></div></div><div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>명제 · 빈칸</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="sigslot"><span>스펀지처럼, 빈칸을 채워 보세요</span></div><div class="mark2"><span class="hlbox"><span>오늘의 명제</span></span></div>
 <div class="card2"><p class="bigprop">아이를 혼내면<br>거짓말 횟수가 <span class="blankline"></span></p></div>
 <div class="guess">부모 대부분은 여기에<br><b>“줄어든다”</b>를 넣어요.</div>
-<div class="ask2">정말 그럴까요?</div><img class="acc" src="acc-milli.png"></div></div></div></div>
-<div class="note-field" data-n="2" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="narr">우리는 보통 <b>이렇게 말해요</b></div>
+<div class="ask2">정말 그럴까요?</div><img class="acc" src="acc-milli.png"></div></div></div><div class="note-field" data-n="2" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>3</b><span>흔한 오해</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="narr">우리는 보통 <b>이렇게 말해요</b></div>
 <div class="panel"><img src="s3-v1.png">
 <div class="bal r" style="right:2%;top:-58px">“거짓말하면<br>안 된다고 했지.”</div>
 <div class="think l" style="left:2%;top:34%">혼날까 봐<br>그랬는데…</div></div>
-<div class="narr key">이렇게 말해도 <b>다음 날 또 해요.</b><br>우리가 잘못 키워서가 아니에요.</div><div class="pad"></div></div></div>
-<div class="narr key"><b>“거짓말하면 안 돼”</b>는 틀린 말이에요.<br>그런데 다음 날 또 해요.</div><div class="pad"></div></div></div>
-<div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="narr key">이렇게 말해도 <b>다음 날 또 해요.</b><br>우리가 잘못 키워서가 아니에요.</div><div class="pad"></div></div></div><div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ①</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="sigslot"><span>그래서 실제로 실험한 연구가 있어요.</span></div>
 <div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>정말 혼내면 줄까?</span></span></div>
 <div class="card2">
 <p><span class="blue">3~7세 아이 268명</span>에게<br>이야기를 하나씩 읽어줬어요.</p>
 <div class="rule"></div>
-<p>그다음 아이가 <b>진실을 말하는지</b> 봤어요.</p>
+<p>그다음 <b>진실을 말하는 아이가 늘었는지</b><br>세어 봤어요.</p>
 <div class="rule"></div>
-<p>혼나는 이야기를 들은 아이는<br><span class="red">달라지지 않았어요.</span></p>
+<p>혼나는 이야기를 들은 쪽은<br><span class="red">진실을 말하는 아이가 늘지 않았어요.</span></p>
 <p class="cite">Lee, Talwar 외, 2014 · Psychological Science</p></div>
-</div></div></div></div></div>
-<div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+</div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ②</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="sigslot"><span>그런데 이야기가 두 갈래였어요.</span></div>
 <div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>무엇이<br>갈랐을까요?</span></span></div>
 <div class="two">
 <div class="c x"><i>✕</i><b>거짓말하다<br>혼나는 이야기</b><em>피노키오<br>양치기 소년</em></div>
 <div class="c o"><i>○</i><b>정직해서<br>칭찬받는 이야기</b><em>워싱턴과<br>체리나무</em></div></div>
 <div class="card2" style="margin-top:34px">
-<p><span class="blue">칭찬받는 이야기</span>를 들은 아이만<br><b>진실을 말했어요.</b></p>
+<p><span class="blue">칭찬받는 이야기</span>를 들은 쪽만<br><b>진실을 말하는 아이가 늘었어요.</b></p>
 <div class="rule"></div>
-<p style="font-size:40px">겁을 주는 이야기는<br>아무것도 바꾸지 못했고요.</p></div></div></div></div>
-<div class="card2" style="margin-top:34px"><p>두 무리의 차이는<br><span class="blue">이야기 하나</span>뿐이었어요.</p></div></div></div></div>
-<div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="sig" style="margin-top:36px;font-size:44px">연구진이 한 가지를 더 해봤어요.</div>
+<p style="font-size:40px">겁을 주는 이야기는<br>아무것도 바꾸지 못했고요.</p></div></div></div></div><div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>반전</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="sig" style="margin-top:36px;font-size:44px">연구진이 한 가지를 더 해봤어요.</div>
 <div class="panel" style="margin-top:14px"><img src="s6-v1.png">
 <div class="bal r" style="right:2%;top:-58px">“옛날에<br>피노키오가…”</div>
 <div class="think l" style="left:2%;top:40%">또 그 얘기…</div></div>
 <div class="reveal">결말을 <b>나쁘게</b> 바꿨더니
-<small>칭찬받는 이야기였는데도<br><b>그 효과마저 사라졌어요.</b></small></div><div class="pad"></div></div></div>
-<div class="reveal">아니요. <b>반대였습니다.</b>
-<small>혼나는 이야기는 그대로였고,<br><b>칭찬받는 이야기만</b> 아이를 정직하게 만들었어요.</small></div><div class="pad"></div></div></div>
-<div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<small>칭찬받는 이야기였는데도<br><b>그 효과마저 사라졌어요.</b></small></div><div class="pad"></div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="claim2">“아이를 혼내면 거짓말 횟수가 줄어든다”</div>
 <div class="stampbox"><div class="stamp3"><div class="sm">판 정</div><div class="big">거 짓</div></div></div>
 <div class="card2">
-<p>혼내도, 겁을 줘도<br><span class="red">거짓말은 줄지 않았어요.</span></p>
+<p>혼내도, 겁을 줘도<br><span class="red">진실을 말하는 아이는 늘지 않았어요.</span></p>
 <div class="rule"></div>
 <p style="font-size:38px">3~7세 <span class="blue">268명</span>을 시험한<br>2014년 연구 하나가 그렇게 말해요.</p>
 <p class="cite">Psychological Science</p></div>
-</div></div></div></div>
-<div class="card2">
-<p>결말을 나쁘게 바꾸자<br><span class="red">그 효과마저 사라졌어요.</span></p>
-<div class="rule"></div>
-<p style="font-size:38px">근거 — 연구 1건 · 3~7세 <span class="blue">268명</span> · 2014년</p>
-<p class="cite">Psychological Science</p></div></div></div></div>
-<div class="note-field" data-n="7" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="narr">그럼 오늘 밤엔 <b>뭐라고 할까요?</b></div>
+</div></div></div><div class="note-field" data-n="7" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>8</b><span>행동</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="narr">그럼 오늘 밤엔 <b>뭐라고 할까요?</b></div>
 <div class="panel"><img src="s8-v1.png">
 <div class="bal r" style="right:2%;top:-58px">“말해줘서<br>고마워.”</div>
 <div class="bal l" style="left:2%;top:4%">“…내가 깼어.”</div></div>
-<div class="narr key">거짓말을 잡는 대신,<br><b>사실대로 말한 순간</b>을 칭찬해요.</div><div class="pad"></div></div></div>
-<div class="narr key">거짓말을 잡는 대신,<br><b>사실대로 말한 순간</b>을 칭찬해요.</div><div class="pad"></div></div></div>
-<div class="note-field" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="narr key">거짓말을 잡는 대신,<br><b>사실대로 말한 순간</b>을 칭찬해요.</div><div class="pad"></div></div></div><div class="note-field" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>9</b><span>예고 · CTA</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="mark2" style="margin-top:14px"><span class="hlbox"><span>오늘의 궁금증,<br>풀리셨나요?</span></span></div>
 <div class="nxt" style="flex:1"><div class="lb">다 음 질 문</div>
 <div class="qq">“한글은 일찍<br>가르칠수록 좋을까요?”</div></div>
 <div class="ctabar"><b>팔로우하고 매일 받기</b></div>
 <div class="softline">아이가 직접 만드는 동화책, 곧 나와요.</div>
-<img class="acc" style="left:12px;bottom:0;width:200px;opacity:.9" src="acc-milli.png"></div></div></div>
-<div class="ctabar"><b>팔로우하고 매일 받기</b></div>
-<div class="softline">아이가 직접 만드는 동화책, 곧 나와요.</div>
-<img class="acc" style="left:12px;bottom:0;width:200px;opacity:.9" src="acc-milli.png"></div></div></div>
-<div class="note-field" data-n="9" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure></div><section class="notes-panel">
-<h2>전체 메모</h2>
-<p>장 번호와 상관없는 것 — 흐름·톤·화풍·빼고 싶은 장치 등을 적어주세요. 아래 태그를 누르면 문구가 들어갑니다.</p>
-<div class="chips">
-<button class="chip" data-t="[빼기] ">빼기</button>
-<button class="chip" data-t="[바꾸기] ">바꾸기</button>
-<button class="chip" data-t="[순서] ">순서</button>
-<button class="chip" data-t="[그림 다시] ">그림 다시</button>
-<button class="chip" data-t="[색·폰트] ">색·폰트</button>
-<button class="chip" data-t="[여백] ">여백</button>
-</div>
-<div class="note-field" data-n="all" data-ph="예) 2장은 통째로 빼고 8장으로 가자 / 도장 색을 더 진하게 / 5장 도해는 세로로"></div>
-</section>
-<footer>근거 — Lee K, Talwar V 외. <i>Psychological Science</i> 25(8), 2014 · 3~7세 268명<br>판정 도장 3종 <code>거짓</code> <code>반은 사실</code> <code>사실</code> · 시그니처 「여기서 궁금한 게 하나 생겨요」 / 「아니요. 반대였습니다.」 / 「오늘의 궁금증, 풀리셨나요?」<br>교육 목적으로 정리한 내용이에요. 진단이 아니에요.</footer></div>
+<img class="acc" style="left:12px;bottom:0;width:200px;opacity:.9" src="acc-milli.png"></div></div></div><div class="note-field" data-n="9" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure></div><section class="notes-panel"><h2>전체 메모</h2><p>장 번호와 상관없는 것 — 흐름·톤·화풍·빼고 싶은 장치 등을 적어주세요. 아래 태그를 누르면 문구가 들어갑니다.</p><div class="chips"><button class="chip" data-t="[빼기] ">빼기</button><button class="chip" data-t="[바꾸기] ">바꾸기</button><button class="chip" data-t="[순서] ">순서</button><button class="chip" data-t="[그림 다시] ">그림 다시</button><button class="chip" data-t="[색·폰트] ">색·폰트</button><button class="chip" data-t="[여백] ">여백</button></div><div class="note-field" data-n="all" data-ph="예) 5장 도해는 세로로 / 도장 색을 더 진하게"></div></section><footer>근거 — Lee K, Talwar V 외. <i>Psychological Science</i> 25(8), 2014 · 3~7세 268명<br>판정 도장 3종 <code>거짓</code> <code>반은 사실</code> <code>사실</code><br>교육 목적으로 정리한 내용이에요. 진단이 아니에요.</footer></div>
 <script>
 var SEL = ['.bal','.think','.narr','.scrim .a','.scrim .b','.scrim .c','.mark2 span span',
   '.card2 p','.lay p','.guess','.ask2','.sigslot span','.two .c b','.two .c em',
@@ -342,107 +293,94 @@ function fit(){
   var list = document.querySelectorAll('.stage');
   for (var i=0;i<list.length;i++){
     var c = list[i].querySelector('.card');
-    if (c) c.style.transform = 'scale(' + (list[i].clientWidth/1080) + ')';
+    var w = list[i].clientWidth;
+    if (c && w > 0) c.style.transform = 'scale(' + (w/1080) + ')';
   }
 }
 window.addEventListener('resize', fit);
-var q = SEL.map(function(s){ return '.card ' + s; }).join(',');
-var eds = document.querySelectorAll(q);
+if (window.ResizeObserver){
+  var ro = new ResizeObserver(fit);
+  var g = document.querySelector('.grid');
+  if (g) ro.observe(g);
+}
+var eds = document.querySelectorAll(SEL.map(function(s){return '.card '+s;}).join(','));
 for (var j=0;j<eds.length;j++){
   eds[j].setAttribute('contenteditable','true');
   eds[j].setAttribute('spellcheck','false');
 }
-var eb = document.getElementById('edit');
-eb.addEventListener('click', function(){
-  var on = document.body.classList.toggle('edit');
-  eb.textContent = on ? '편집 켜짐' : '편집 꺼짐';
-  eb.classList.toggle('on', on);
-  eb.setAttribute('aria-pressed', String(on));
-  var all = document.querySelectorAll('.card [contenteditable]');
-  for (var k=0;k<all.length;k++) all[k].setAttribute('contenteditable', String(on));
-});
-document.getElementById('copy').addEventListener('click', function(){
-  var out = [], figs = document.querySelectorAll('figure');
-  for (var i=0;i<figs.length;i++){
-    var n = figs[i].querySelector('figcaption b').textContent;
-    var r = figs[i].querySelector('figcaption span').textContent;
-    out.push('\u2500\u2500 ' + n + '\uc7a5 \u00b7 ' + r + ' \u2500\u2500');
-    var els = figs[i].querySelectorAll('[contenteditable]:not(.note-field)');
-    for (var m=0;m<els.length;m++){
-      var t = els[m].innerText.trim();
-      if (t) out.push(t);
-    }
-    out.push('');
-  }
-  var nn = collectNotes();
-  if (nn) out.push('\u2550\u2550 \uba54\ubaa8 \u2550\u2550', nn);
-  var ta = document.createElement('textarea');
-  ta.value = out.join('\n');
-  ta.style.cssText = 'position:fixed;opacity:0';
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); } catch(e) {}
-  document.body.removeChild(ta);
-  var b = this, o = b.textContent;
-  b.textContent = '\ubcf5\uc0ac\ud588\uc5b4\uc694';
-  setTimeout(function(){ b.textContent = o; }, 1400);
-});
-
-function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;} }
 var notes = document.querySelectorAll('.note-field');
-for (var i=0;i<notes.length;i++){
+for (var i2=0;i2<notes.length;i2++){
   (function(el){
     el.setAttribute('contenteditable','true');
     el.setAttribute('spellcheck','false');
-    var key = 'why1-note-' + el.getAttribute('data-n');
-    var v = ls(key);
-    if (v) { el.textContent = v; el.classList.add('has'); }
+    var key='why1-note-'+el.getAttribute('data-n');
+    var v=ls(key);
+    if (v){ el.textContent=v; el.classList.add('has'); }
     el.addEventListener('input', function(){
-      var t = el.innerText.trim();
-      ls(key, t);
-      el.classList.toggle('has', !!t);
+      var t=el.innerText.trim(); ls(key,t); el.classList.toggle('has', !!t);
     });
-  })(notes[i]);
+  })(notes[i2]);
 }
-var chips = document.querySelectorAll('.chip');
-for (var c=0;c<chips.length;c++){
-  chips[c].addEventListener('click', function(){
-    var box = document.querySelector('.notes-panel .note-field');
+var chips=document.querySelectorAll('.chip');
+for (var c2=0;c2<chips.length;c2++){
+  chips[c2].addEventListener('click', function(){
+    var box=document.querySelector('.notes-panel .note-field');
     box.focus();
-    var cur = box.innerText.replace(/\s+$/,'');
-    box.innerText = (cur ? cur + '\n' : '') + this.getAttribute('data-t');
+    var cur=box.innerText.replace(/\s+$/,'');
+    box.innerText=(cur?cur+'\n':'')+this.getAttribute('data-t');
     box.dispatchEvent(new Event('input'));
-    var r = document.createRange(); r.selectNodeContents(box); r.collapse(false);
-    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    var r=document.createRange(); r.selectNodeContents(box); r.collapse(false);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
   });
 }
 function collectNotes(){
-  var out = [], figs = document.querySelectorAll('figure');
-  for (var i=0;i<figs.length;i++){
-    var nf = figs[i].querySelector('.note-field');
-    var t = nf ? nf.innerText.trim() : '';
-    if (t) out.push(figs[i].querySelector('figcaption b').textContent + '\uc7a5 \u2014 ' + t);
+  var out=[], figs=document.querySelectorAll('figure');
+  for (var i3=0;i3<figs.length;i3++){
+    var nf=figs[i3].querySelector('.note-field');
+    var t=nf?nf.innerText.trim():'';
+    if (t) out.push(figs[i3].querySelector('figcaption b').textContent+'장 — '+t);
   }
-  var all = document.querySelector('.notes-panel .note-field');
-  var at = all ? all.innerText.trim() : '';
-  if (at) out.push('', '\uc804\uccb4 \u2014', at);
-  return out.length ? out.join('\n') : '';
+  var all=document.querySelector('.notes-panel .note-field');
+  var at=all?all.innerText.trim():'';
+  if (at) out.push('', '전체 —', at);
+  return out.join('\n');
 }
 function toClip(txt, btn){
-  var ta = document.createElement('textarea');
-  ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+  var ta=document.createElement('textarea');
+  ta.value=txt; ta.style.cssText='position:fixed;opacity:0';
   document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); } catch(e) {}
+  try{ document.execCommand('copy'); }catch(e){}
   document.body.removeChild(ta);
-  var o = btn.textContent; btn.textContent = '\ubcf5\uc0ac\ud588\uc5b4\uc694';
-  setTimeout(function(){ btn.textContent = o; }, 1400);
+  var o=btn.textContent; btn.textContent='복사했어요';
+  setTimeout(function(){ btn.textContent=o; },1400);
 }
-document.getElementById('copyn').addEventListener('click', function(){
-  var n = collectNotes();
-  toClip(n || '(\uc801\uc740 \uba54\ubaa8\uac00 \uc5c6\uc5b4\uc694)', this);
+var eb=document.getElementById('edit');
+eb.addEventListener('click', function(){
+  var on=document.body.classList.toggle('edit');
+  eb.textContent=on?'편집 켜짐':'편집 꺼짐';
+  eb.classList.toggle('on',on);
+  eb.setAttribute('aria-pressed',String(on));
+  var all=document.querySelectorAll('.card [contenteditable]');
+  for (var k=0;k<all.length;k++) all[k].setAttribute('contenteditable',String(on));
 });
-
+document.getElementById('copy').addEventListener('click', function(){
+  var out=[], figs=document.querySelectorAll('figure');
+  for (var i4=0;i4<figs.length;i4++){
+    out.push('── '+figs[i4].querySelector('figcaption b').textContent+'장 · '+figs[i4].querySelector('figcaption span').textContent+' ──');
+    var els=figs[i4].querySelectorAll('.card [contenteditable]');
+    for (var m=0;m<els.length;m++){ var t=els[m].innerText.trim(); if (t) out.push(t); }
+    out.push('');
+  }
+  var nn=collectNotes();
+  if (nn) out.push('══ 메모 ══', nn);
+  toClip(out.join('\n'), this);
+});
+document.getElementById('copyn').addEventListener('click', function(){
+  toClip(collectNotes() || '(적은 메모가 없어요)', this);
+});
 document.body.classList.add('edit');
 fit();
 window.addEventListener('load', fit);
-setTimeout(fit, 500);
+setTimeout(fit, 300); setTimeout(fit, 1200);
 </script>
