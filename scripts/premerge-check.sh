@@ -110,12 +110,35 @@ if [[ "$_today" > "2026-09-07" && "$_today" < "2026-09-22" ]]; then
 fi
 
 # 편 산출물 폴더 추리기
+# 🔴 **두 벌이다** (2026-09-21 · ADR-0472):
+#      EPISODES   = 이 머지가 «싣고 가는» 편 — 알림(ⓓ)용. 캡션만 고쳐도 여기엔 뜬다.
+#      BUILD_EPS  = 그중 **빌드 입력이 바뀐** 편 — 하드 게이트(ⓖ ship-check)는 이쪽만 본다.
+#    ship-check 가 보는 것은 «A 를 고쳤는데 파생 B 가 낡았나»다(그 스크립트 머리 주석).
+#    `caption.txt` 와 메모(`*.md`)에는 **파생이 하나도 없다** — 렌더도 합성도 그것을 안 읽는다.
+#    그 둘만 바뀐 편에 ship-check 를 거는 것은 이 게이트의 목적 밖이고, 값은 컸다:
+#    2026-09-21 실측 — 예약된 9편의 캡션만 고치는 브랜치가 막혔는데, 실패 내용은 전부
+#    **캡션과 무관한 기존 결함**이었다(잘그렸네 14건 · 저리가 5건 · 산출물을 다 채운 뒤에도).
+#    통과시키려면 **이미 승인되고 예약된 영상을 다시 구워야** 한다 —
+#    「완성본은 잘라 쓴다, 다시 굽지 않는다」가 막는 바로 그 일이다.
+#    🔺 ADR-0177 을 **뒤집지 않는다.** 빌드 입력이 하나라도 바뀌면 여기는 그대로 하드다.
 EPISODES=""
+BUILD_EPS=""
 for f in ${CHANGED[@]+"${CHANGED[@]}"}; do
   case "$f" in
     output/drafts/*)
       d="${f#output/drafts/}"; d="output/drafts/${d%%/*}"
-      case "$EPISODES" in *"|$d|"*) ;; *) EPISODES="${EPISODES}|$d|" ;; esac ;;
+      case "$EPISODES" in *"|$d|"*) ;; *) EPISODES="${EPISODES}|$d|" ;; esac
+      _build=1
+      case "$f" in
+        */caption.txt|*.md) _build=0 ;;
+        */storyboard.json)
+          # 연구 메타(meta.research · meta.captionResearch)만 바뀌었으면 렌더되는 게 없다.
+          # 판정은 `_sb_build_diff.py` 가 하고 **fail-closed** 다 — 모르면 빌드 입력이다.
+          python3 scripts/_sb_build_diff.py "$BASE" "$f" 2>/dev/null && _build=0 ;;
+      esac
+      if [ "$_build" = 1 ]; then
+        case "$BUILD_EPS" in *"|$d|"*) ;; *) BUILD_EPS="${BUILD_EPS}|$d|" ;; esac
+      fi ;;
   esac
 done
 
@@ -157,6 +180,13 @@ if [ -n "$EPISODES" ]; then
   EPS="$(printf '%s' "$EPISODES" | tr '|' '\n' | grep -v '^$' | sort -u)"
   echo "   📦 이 머지가 싣고 가는 편:"
   echo "$EPS" | sed 's/^/     /'
+  # 🔴 **빌드 입력이 안 바뀐 편은 여기서 말하고 지나간다** (ADR-0472). 조용히 건너뛰면
+  #    다음 사람이 «ship-check 가 돌았다»고 믿는다 — 헛도는 게이트와 겉이 같아진다.
+  for _d in $EPS; do
+    case "$BUILD_EPS" in *"|$_d|"*) ;; *)
+      note "ⓘ $_d — 빌드 입력이 안 바뀌어 ship-check 를 건너뜁니다 (캡션·메모만)";;
+    esac
+  done
 fi
 
 # 구조 게이트가 깨졌으면 비싼 검사는 안 돌린다 (합치기 전 결과는 어차피 못 믿는다)
@@ -205,8 +235,9 @@ done
 #    🔴 대가를 미리 적어 둔다: 재고 5편이 전부 실패 상태다(2026-09-02 실측 · 4~9건씩).
 #    그 편들을 만지는 브랜치는 **고치기 전엔 못 머지한다.** 그게 이 선택의 값이고,
 #    남는 일은 ADR-0170 「남는 것」이 아니라 ADR-0177 이 받는다.
-if [ -n "$EPISODES" ] && [ -x scripts/ship-check.sh ]; then
-  for d in $(printf '%s' "$EPISODES" | tr '|' '\n' | grep -v '^$' | sort -u); do
+# 🔴 **BUILD_EPS 다 — EPISODES 가 아니다** (ADR-0472 · 위 «두 벌이다» 주석).
+if [ -n "$BUILD_EPS" ] && [ -x scripts/ship-check.sh ]; then
+  for d in $(printf '%s' "$BUILD_EPS" | tr '|' '\n' | grep -v '^$' | sort -u); do
     [ -f "$d/storyboard.json" ] || continue
     echo "▶ ship-check: $d"
     lg="/tmp/lt-pm-ship-$$.log"
