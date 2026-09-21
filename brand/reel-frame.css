@@ -411,7 +411,15 @@
 /* 🔴 판을 벗으면 잉크가 **13px 위**로 올라간다 — 형광펜은 줄상자(글자보다 큰)를 그리고
    여기는 글자만 그리기 때문이다. 픽셀 게이트 R11-2 는 «자막 아랫변 1547 ± 12» 를 보므로
    그만큼 내려 둘을 같은 자리에 세운다. 안 내리면 1534 로 나와 13px 차로 반려된다(실측). */
-.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px)}
+/* 🔴 **대사는 속마음보다 크다** (2026-09-21 사장님 「대사부분은 폰트 키우자 속마음보다
+   크게 조금 더」). 2026-09-20 에는 「바뀌는 것은 색뿐」이었는데 그 선이 오늘 풀렸다.
+   6.0 → **6.6cqw**(+10%) — «조금 더»라 한 눈금만 올린다.
+   🔴 이건 색과 달리 **딸린 자리가 셋**이다. 하나만 고치면 멀쩡한 프레임이 막힌다:
+     ① 줄바꿈 저울 — `brCap` 의 `CAP_ONE_LINE`(13.5 @6.0cqw)이 대사에선 **12.27** 이다
+     ② 계약 폭    — `edit-texts` 의 대사 줄 상한도 같은 비율로 좁다
+     ③ 픽셀 게이트 — 잉크가 커지니 `CAP_TOP_MIN`·높이 상한을 실측으로 다시 잡는다
+   셋은 `reel-frame.js` · `check-render.py` 에 짝으로 적어 뒀다. */
+.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px);font-size:6.6cqw}
 .frame.s:not(.rc) .cap.said .ci{
   background:none;box-shadow:none;padding:0;
   color:var(--reel-cap-ink);
@@ -882,16 +890,22 @@
    기존 편(3~4칸)은 이 규칙에 안 걸리므로 한 픽셀도 안 바뀐다.
    🔴 조이는 곳은 **여백**이지 글자가 아니다. 사다리 글자(.sl)는 그대로 둔다 —
    판을 읽으라고 만든 줄이 제일 먼저 작아지면 조인 의미가 없다. */
-.rcard:has(.steps > .st:nth-of-type(5)) .jr{margin-bottom:1.6cqw;padding:.8cqw 2.2cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .q{font-size:4.5cqw;margin-bottom:1.2cqw;padding-top:1.6cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .q::after{margin-top:1.3cqw;height:.7cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tiles{margin:1.8cqw 0 2.2cqw;gap:1.6cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tile{padding:2cqw 1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tile b{font-size:4.1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .fig{margin-bottom:0}
-.rcard:has(.steps > .st:nth-of-type(5)) .steps{gap:1.1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .st{padding:2.2cqw 3cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .src{margin-top:2cqw;padding-top:1.4cqw}
+/* 🔴 **내용이 길면 5칸 밀도를 그대로 쓴다** (2026-09-21 · 사장님이 판을 직접 쓰신 뒤).
+   꼬리표가 「어떻게 실험했나」로 바뀌면서 가운데 칸이 방법을 설명한다 — 3칸인데도
+   글이 5칸짜리보다 많다(실측 62자). 그래서 넘쳤다(FITFAIL 8/8).
+   🔴 **새 밀도 값을 만들지 않는다** — 2026-08-26 에 5칸용으로 이미 재서 맞춘 표가 있고,
+   문제는 «칸 수»가 아니라 «글의 양»이었다. 같은 처방을 조건만 넓혀 쓴다.
+   `.dense` 는 `fitCards()` 가 **넘칠 때만** 붙인다 — 안 넘치는 재고 편은 1픽셀도 안 움직인다. */
+.rcard.dense .jr,.rcard:has(.steps > .st:nth-of-type(5)) .jr{margin-bottom:1.6cqw;padding:.8cqw 2.2cqw}
+.rcard.dense .q,.rcard:has(.steps > .st:nth-of-type(5)) .q{font-size:4.5cqw;margin-bottom:1.2cqw;padding-top:1.6cqw}
+.rcard.dense .q::after,.rcard:has(.steps > .st:nth-of-type(5)) .q::after{margin-top:1.3cqw;height:.7cqw}
+.rcard.dense .tiles,.rcard:has(.steps > .st:nth-of-type(5)) .tiles{margin:1.8cqw 0 2.2cqw;gap:1.6cqw}
+.rcard.dense .tile,.rcard:has(.steps > .st:nth-of-type(5)) .tile{padding:2cqw 1cqw}
+.rcard.dense .tile b,.rcard:has(.steps > .st:nth-of-type(5)) .tile b{font-size:4.1cqw}
+.rcard.dense .fig,.rcard:has(.steps > .st:nth-of-type(5)) .fig{margin-bottom:0}
+.rcard.dense .steps,.rcard:has(.steps > .st:nth-of-type(5)) .steps{gap:1.1cqw}
+.rcard.dense .st,.rcard:has(.steps > .st:nth-of-type(5)) .st{padding:2.2cqw 3cqw}
+.rcard.dense .src,.rcard:has(.steps > .st:nth-of-type(5)) .src{margin-top:2cqw;padding-top:1.4cqw}
 /* 🔴 연구보드 v2 (2026-08-28 사용자 «연구보드 더 구조적으로 시각적으로 이쁘게»).
    위계를 셋으로 가른다 — ①머리(저널 칩 + 질문 + 코랄 밑줄) ②데이터(타일·막대)
    ③출처(푸터). 실측 결함도 같이 고쳤다: 막대 라벨의 낱말 중간 줄바꿈(«여덟/살»),
