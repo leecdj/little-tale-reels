@@ -4173,14 +4173,27 @@ def check(folder, lang=None):
     # ── S35·S36. F1·F2 대사 문법 ── 🔴 2026-08-18 신설 (사용자 판정 · 위 상수 주석에 대조표)
     if fmt in ("F1", "F2"):
         lines = [cap_text(l) for c in cuts for l in cap_lines(c)]
+        # 🔴 **한마디 편에서는 이 둘이 «경고»다** (2026-09-22 · ADR-0474 D6).
+        #    두 요구가 이 포맷의 설계와 정면으로 부딪힌다:
+        #      ⓐ 감정어 — 사장님이 2026-09-22 에 **감정어로 쓴 대본을 반려했다**:
+        #        「너무 감정적이고 감성적인데 … 실제 아이들이 할 행동이 아니야」.
+        #        이 포맷은 느낌을 **낱말로 말하지 않고 상황으로** 보여준다
+        #        (「엄마 폰 보고 있었어」 — 서운하다고 안 쓴다). 규칙이 요구하는 그것이
+        #        사장님이 버린 그것이라, 여기서 막으면 승인된 포맷이 통째로 못 나간다.
+        #      ⓑ 아이가 «한 일» — 이 포맷의 행동은 **컷1 의 인용 대사**다(「나도 우유병 줘!」).
+        #        `is_action` 은 과거형 서술만 보므로 그 자리를 못 센다.
+        #    🔴 경고는 남긴다 — 편마다 `waive` 를 다는 것보다 이게 정직하다. 그래야 다음 편이
+        #    「감정어가 없구나」를 **알고** 지나간다.
+        _say_fmt = bool(str((meta or {}).get("parentLine") or "").strip())
+        _s35 = (lambda m: print("   \U0001F53A " + m)) if _say_fmt else err.append
         if not any(w in t for t in lines for w in EMOTION_WORDS):
-            err.append(f"S35 자막 {len(lines)}줄에 **감정어가 하나도 없다** — 아이가 무엇을 느꼈는지 "
-                       f"말하지 않으면 부모가 자기 아이를 못 본다. 미워 1호는 「엄마가 나를 계속 "
-                       f"미워하면 어쩌지?」가 그 자리였다")
+            _s35(f"S35 자막 {len(lines)}줄에 **감정어가 하나도 없다** — 아이가 무엇을 느꼈는지 "
+                 f"말하지 않으면 부모가 자기 아이를 못 본다. 미워 1호는 「엄마가 나를 계속 "
+                 f"미워하면 어쩌지?」가 그 자리였다")
         if not any(is_action(t) for t in lines):
-            err.append(f"S35 자막에 **아이가 «한 일»이 없다** — 관찰만 있고 행동이 없으면 이야기가 "
-                       f"아니라 설명이다. 미워 1호는 「그래서 일부러 쿵쿵 걸었어」가 그 자리였다 "
-                       f"(…했어·…봤어·…불렀어 같은 과거형 한 줄)")
+            _s35(f"S35 자막에 **아이가 «한 일»이 없다** — 관찰만 있고 행동이 없으면 이야기가 "
+                 f"아니라 설명이다. 미워 1호는 「그래서 일부러 쿵쿵 걸었어」가 그 자리였다 "
+                 f"(…했어·…봤어·…불렀어 같은 과거형 한 줄)")
         for t in lines:
             if CLIPPED_RE.search(t):
                 err.append(f"S35 어미가 잘렸다: {t!r} — 「«아무것도 없어» 해」가 아니라 "
@@ -4213,7 +4226,16 @@ def check(folder, lang=None):
         #    틀렸다는 신호지 예외가 아니다(WAIVABLE 주석이 세운 기준 그대로).
         #    🔴 착지가 사라지는 게 아니다 — 그 자리는 `S60`(연구 구간)과 `S73`(마지막 줄이
         #    닫힌다)이 이미 지킨다.
-        _tail_rcard = bool(cuts) and bool(cuts[-1].get("rcard"))
+        # 🔴 **한마디 편도 같은 이유로 건너뛴다** (2026-09-22 · ADR-0474 D6).
+        #    위 `_tail_rcard` 면제와 **완전히 같은 구조**다 — 착지가 마지막 자막에서
+        #    다른 자리로 옮겨 갔다. 연구 편은 선생님 카드로, 이 편은 **커튼 위 한마디**로.
+        #    사장님 골격에서 마지막 속마음은 «상태 변화»가 아니라 **«엄마에게 바라는 것»**이고
+        #    (③사실 → ④틈 → ⑤바람), 그 바람을 채워 주는 말이 한마디다. 정의상 결론이
+        #    마지막 자막에 올 수 없다.
+        #    🔴 착지가 사라지는 게 아니다 — 그 자리는 `S115`(한마디 규격)와 `S114`(속마음이
+        #    엄마를 향하는가)가 지킨다.
+        _tail_say = bool(str((meta or {}).get("parentLine") or "").strip())
+        _tail_rcard = (bool(cuts) and bool(cuts[-1].get("rcard"))) or _tail_say
         last = [cap_text(l) for l in cap_lines(cuts[-1])] if cuts else []
         if last and not _tail_rcard \
                 and not any(RESOLVE_RE.search(t) or any(w in t for w in EMOTION_WORDS) for t in last):
