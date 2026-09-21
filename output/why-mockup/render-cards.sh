@@ -32,12 +32,25 @@ CH="$(bash -c ". '$ROOT/scripts/_resolve-chrome.sh' >/dev/null 2>&1; echo \"\${C
 [ -z "$CH" ] && CH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CH" ] || { echo "🔴 크롬을 못 찾았습니다: $CH"; exit 1; }
 
+# 🔴 크롬은 스크린샷을 «쓰고도 안 죽는다» (헤드리스 미종료 행).
+#    alarm 으로만 끊으면 장당 90초를 꼬박 기다린다 — 18장이면 27분이다.
+#    그래서 «파일 크기가 두 번 연속 같으면» 쓰기가 끝난 것으로 보고 끊는다.
 shoot() {   # shoot <카드번호> <출력경로>
-  local n="$1" dest="$2"
-  perl -e 'alarm 90; exec @ARGV' "$CH" --headless --disable-gpu --hide-scrollbars \
+  local n="$1" dest="$2" pid last=0 cur i=0
+  rm -f "$dest"
+  "$CH" --headless --disable-gpu --hide-scrollbars \
     --window-size=1080,1350 --virtual-time-budget=15000 \
     --screenshot="$dest" --user-data-dir="/tmp/cr-$OUT-$$-$n" \
-    "file://$V2/$PREFIX$n.html" >/dev/null 2>&1 || true
+    "file://$V2/$PREFIX$n.html" >/dev/null 2>&1 &
+  pid=$!
+  while [ "$i" -lt 180 ]; do                      # 최대 90초
+    cur=$(stat -f%z "$dest" 2>/dev/null || echo 0)
+    if [ "$cur" -gt 1000 ] && [ "$cur" = "$last" ]; then break; fi
+    last="$cur"; sleep 0.5; i=$((i+1))
+  done
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  [ -s "$dest" ]
 }
 
 echo "──── ${PREFIX}1~9 → ${OUT}1~9 (폰트 대기) ────"

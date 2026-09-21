@@ -425,3 +425,20 @@ body.cover .scrim{padding-top:190px!important}
   linear-gradient(0deg, #F2542D 0 22px, transparent 22px),
   linear-gradient(#FFFBF4, #FFF6EA) !important}
 .bg-band:before{display:none!important}
+
+/* ══════════════════════════════════════════════════════════════
+   🔴 배경 확정 (2026-09-21 사장님 — 「1번 1번으로 가자」)
+     2·7장 명제/판정 = 모눈(방안지)    ← 「재 본다」의 결
+     4·5·6장 추적     = 연습장 노트     ← 그대로
+     9장 예고/CTA     = 코랄 번짐      ← 브랜드 색으로 조용히 닫는다
+   모든 편에 같은 규칙으로 적용한다.
+   ══════════════════════════════════════════════════════════════ */
+.note.claim{background:
+  linear-gradient(rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  linear-gradient(90deg, rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  #FBF5E8 !important}
+.note.claim:before{display:none!important}
+
+.note.end{background:
+  radial-gradient(120% 78% at 50% 0%, #FFE6DC 0%, #FFF4EC 46%, #FFF9F2 100%) !important}
+.note.end:before{display:none!important}

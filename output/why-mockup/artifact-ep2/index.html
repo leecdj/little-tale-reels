@@ -401,13 +401,97 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 /* 8장 — 하단 나레이션이 세 줄 */
 .narr.key{line-height:1.5}
 
+/* ══════════════════════════════════════════════════════════════
+   장 역할별 규칙 (2026-09-21 사장님 지시 · 모든 편 공통)
+     · .note.claim  — 2장(명제) · 7장(판정)   배경이 다르다
+     · .note.track  — 4·5·6장(추적)          배경 유지 + 자리 고정
+     · .note.end    — 9장(예고·CTA)           배경이 또 다르다
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 4·5·6장 : «자리»를 고정한다 ──────────────────────────────
+   세로 가운데 정렬이라 내용 높이에 따라 배지·헤딩이 장마다 다른 곳에 섰다.
+   위에서부터 쌓고, 하단 카드는 바닥에 붙인다 → 넷이 항상 같은 자리다. */
+.note.track{justify-content:flex-start!important;padding-top:62px!important}
+.note.track>.mark2{margin-top:0!important}
+.note.track>.tiles3,
+.note.track>.bars,
+.note.track>.two,
+.note.track>.flip{margin-top:40px!important}
+.note.track>.card2{margin-top:auto!important;margin-bottom:58px!important}
+.note.track>.card2.method{margin-top:40px!important;margin-bottom:auto!important}
+
+/* 5장 막대 — 오른쪽으로 몰려 있던 것을 왼쪽으로 당긴다 */
+.bars{margin:0 56px 0 40px!important}
+.bar .lb{flex:0 0 340px!important}
+.bar>b{flex:0 0 124px!important}
+
+/* ══ 배경 시안 — 2·7장(명제/판정) 3안 ══════════════════════════ */
+/* ① 모눈 — 실험 노트·방안지. 「재 본다」는 결 */
+.bg-grid{background:
+  linear-gradient(rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  linear-gradient(90deg, rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  #FBF5E8 !important}
+.bg-grid:before{display:none!important}
+
+/* ② 코르크 보드 — 따뜻한 베이지 알갱이. 「붙여 놓은 명제」 */
+.bg-cork{background:
+  radial-gradient(circle at 30% 30%, rgba(146,102,58,.16) 1.6px, transparent 2.2px) 0 0/19px 19px,
+  radial-gradient(circle at 70% 65%, rgba(120,84,48,.12) 2px, transparent 2.6px) 9px 12px/27px 27px,
+  radial-gradient(circle at 50% 50%, rgba(170,130,85,.10) 1.2px, transparent 1.8px) 5px 3px/13px 13px,
+  #EFDFC4 !important}
+.bg-cork:before{display:none!important}
+
+/* ③ 크래프트 — 사선 결이 있는 재생지. 「스크랩」 */
+.bg-kraft{background:
+  repeating-linear-gradient(115deg, rgba(120,84,48,.055) 0 2px, transparent 2px 9px),
+  repeating-linear-gradient(-115deg, rgba(120,84,48,.035) 0 1px, transparent 1px 11px),
+  linear-gradient(160deg, #EADCC2, #E2CFAC) !important}
+.bg-kraft:before{display:none!important}
+
+/* ══ 배경 시안 — 9장(예고·CTA) 3안 ═══════════════════════════ */
+/* ① 코랄 번짐 — 브랜드 색으로 «끝»을 알린다 */
+.bg-coral{background:
+  radial-gradient(120% 78% at 50% 0%, #FFE6DC 0%, #FFF4EC 46%, #FFF9F2 100%) !important}
+.bg-coral:before{display:none!important}
+
+/* ② 물방울 — 가볍고 경쾌한 마무리 */
+.bg-dots{background:
+  radial-gradient(circle, rgba(242,84,45,.13) 4px, transparent 4.6px) 0 0/58px 58px,
+  radial-gradient(circle, rgba(255,225,77,.22) 3px, transparent 3.6px) 29px 29px/58px 58px,
+  #FFFBF4 !important}
+.bg-dots:before{display:none!important}
+
+/* ③ 상하 띠 — 액자처럼 닫는다 */
+.bg-band{background:
+  linear-gradient(#F2542D 0 22px, transparent 22px),
+  linear-gradient(0deg, #F2542D 0 22px, transparent 22px),
+  linear-gradient(#FFFBF4, #FFF6EA) !important}
+.bg-band:before{display:none!important}
+
+/* ══════════════════════════════════════════════════════════════
+   🔴 배경 확정 (2026-09-21 사장님 — 「1번 1번으로 가자」)
+     2·7장 명제/판정 = 모눈(방안지)    ← 「재 본다」의 결
+     4·5·6장 추적     = 연습장 노트     ← 그대로
+     9장 예고/CTA     = 코랄 번짐      ← 브랜드 색으로 조용히 닫는다
+   모든 편에 같은 규칙으로 적용한다.
+   ══════════════════════════════════════════════════════════════ */
+.note.claim{background:
+  linear-gradient(rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  linear-gradient(90deg, rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  #FBF5E8 !important}
+.note.claim:before{display:none!important}
+
+.note.end{background:
+  radial-gradient(120% 78% at 50% 0%, #FFE6DC 0%, #FFF4EC 46%, #FFF9F2 100%) !important}
+.note.end:before{display:none!important}
+
 .stage > .card{position:absolute!important;top:0;left:0;transform-origin:top left!important;margin:0!important;flex:none!important}
 </style>
 <div class="wrap">
 <header class="top"><div><h1>육아 미스터리 <em>WHY?</em> — 2화 어린이집</h1><p class="sub">인스타 캐러셀 9장 · 1080×1350. 카드 안의 <b>모든 글자</b>를 눌러 고칠 수 있어요.</p></div><div class="tools"><button id="edit" class="on" aria-pressed="true">편집 켜짐</button><button id="copy">텍스트 복사</button><button id="copyn">메모만 복사</button><button id="reset">원래대로</button></div></header><div class="hint"><span>✎</span><span>고치신 글자는 <b>이 브라우저에 저장돼요</b> — 새로고침해도 남습니다(그림은 그대로고 글자만 바뀝니다). 다만 <b>제 대본 파일에는 자동으로 안 들어가요.</b> 다 고치신 뒤 <b>「텍스트 복사」</b>를 눌러 채팅에 붙여넣어 주시면 대본에 반영합니다. 잘못 고치셨으면 <b>「원래대로」</b>를 누르시면 됩니다.</span></div><div class="grid"><figure><figcaption><b>1</b><span>제보 · 훅</span></figcaption><div class="stage"><div class="card cover"><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="full"><img src="d1-v1.png">
 <div class="bal l" style="left:6%;top:31%">“엄마 가지 마!”</div>
 <div class="think r" style="right:3%;top:4%">옆집 애는 안 우는데…</div>
-<div class="scrim"><div class="a">어린이집에서 <span class="hot">우는</span> 아이는</div><div class="b">적응을 못 하는 걸까요?</div><div class="c">그리고 <b class="hot">우는 양</b>이 적응의 눈금일까요?</div></div></div></div></div><div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>명제 · 빈칸</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+<div class="scrim"><div class="a">어린이집에서 <span class="hot">우는</span> 아이는</div><div class="b">적응을 못 하는 걸까요?</div><div class="c">그리고 <b class="hot">우는 양</b>이 적응의 눈금일까요?</div></div></div></div></div><div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>명제 · 빈칸</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note claim">
 <div class="board"><span class="tab">오늘의 명제</span>
 <i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
 <div class="inner"><p class="bigprop">어린이집에서 덜 우는 아이가<br>더 잘 <span class="blankline"></span></p></div></div>
@@ -416,7 +500,7 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 <div class="panel"><img src="d3-v1.png">
 <div class="bal r" style="right:2%;top:-58px">“이제 그만 울고<br>들어가자.”</div>
 <div class="think l" style="left:2%;top:34%">가면 안 올 것<br>같아…</div></div>
-<div class="narr key">뒤돌아서면 마음이 더 안 좋아요.<br><b>우리가 뭘 잘못한 걸까요?</b></div><div class="pad"></div></div></div><div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ① 방법</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+<div class="narr key">뒤돌아서면 마음이 더 안 좋아요.<br><b>우리가 뭘 잘못한 걸까요?</b></div><div class="pad"></div></div></div><div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ① 방법</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note track">
 <div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>아기들을 관찰해 보았어요</span></span></div>
 <div class="tiles3">
 <div class="tile"><div class="l">아이 나이</div><div class="v">15개월</div></div>
@@ -428,21 +512,21 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 <div class="rule"></div>
 <p>엄마와 <span class="blue">함께</span> 다닌 기간(평균 <b>9일</b>) →<br>엄마 없이 다닌 <b>9일</b> → 그리고 <b>5개월 뒤</b>까지요.</p>
 <p class="cite">Ahnert, Gunnar, Lamb &amp; Barthel, 2004 · Child Development</p></div>
-</div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ② 결과</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+</div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ② 결과</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note track">
 <div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>엄마가 나간 뒤 60분</span></span></div>
 <div class="flip">
 <div class="fq">아이 몸속 <b>스트레스 호르몬</b>이<br>집에 있을 때보다</div>
 <div class="fn"><div class="fi"><b class="now">75~100%</b><span>더 높아졌어요</span></div></div>
 </div>
 <div class="card2"><p>울든 안 울든,<br><span class="red">몸은 이미 반응하고 있었어요.</span></p></div>
-</div></div></div><div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>반전</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+</div></div></div><div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>반전</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note track">
 <div class="mark2"><span class="badge">3</span><br><span class="hlbox"><span>그런데 더 많이 운 쪽은</span></span></div>
 <div class="two">
 <div class="c o"><i>○</i><b>더 많이 운 아이</b><em>울음과 몸의 반응이<br><b>같이</b> 움직였어요</em></div>
 <div class="c x"><i>✕</i><b>덜 운 아이</b><em>울음과 몸이<br><b>따로</b> 놀았고요</em></div>
 </div>
 <div class="card2" style="margin-top:32px"><p>많이 운 쪽이<br><span class="blue">엄마와 더 단단히 이어진</span> 아이였어요.<br><span class="red">우는 양은 적응의 눈금이 아니었어요.</span></p></div>
-</div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+</div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note claim">
 <div class="board judged"><span class="tab">오늘의 명제</span>
 <i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
 <div class="inner"><p class="bigprop">어린이집에서 덜 우는 아이가<br>더 잘 <span class="filled hot">적응한 거다</span></p></div>
