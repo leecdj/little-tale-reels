@@ -51,7 +51,7 @@ STORYLINE — this is ONE continuous film; this shot is scene 3 of 6.
 · ABOUT TO HAPPEN (next shot): 🔴 **화면에 어른은 엄마 한 명뿐이다** — 왼쪽 앞이든 뒤든 어디에도 다른 어른의 머리·어깨·얼굴이 없다. 앞쪽에 들어오는 것은 **밀리의 빨간 뽀글머리 뒤통수** 하나뿐이고, 그건 어른 머리가 아니라 **아이 머리**다(작고 짧은 빨간 곱슬). 🔴 **화면에 글자
 🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
 
-SCENE: 거실 식탁 낮. 밀리(짧은 빨간 뽀글머리가 귀를 안 넘는다, 노란 우비, 빨간 장화, 맨다리)가 의자에 앉아 식탁 위 펼친 **문제집**을 내려다보고 있다. 문제집은 흰 종이에 네모 칸과 짧은 줄만 있는 **민무늬 연습장**이고 옆에 노란 연필 한 자루가 놓여 있다. 밀리의 두 손이 문제집을 활짝 펴서 양쪽 면이 다 보이고, 밀리 얼굴이 화면 위쪽 절반에 있다. 🔴 시선은 펼친 면에 가 있다 — 카메라를 보지 않는다. 엄마는 이 컷에 없다. 화면 아래 30%는 자막 자리라 책상 위 여백만 둔다. 🔴 화면에 글자·숫자·말풍선을 그리지 않는다. 🔴 만화식 속도선·효과선·땀방울을 그리지 않는다.
+SCENE: 거실 식탁 낮. 밀리(짧은 빨간 뽀글머리가 귀를 안 넘는다, 노란 우비, 빨간 장화, 맨다리)가 의자에 앉아 식탁 위 펼친 **문제집**을 내려다보고 있다. 문제집은 흰 종이에 네모 칸과 짧은 줄만 있는 **민무늬 연습장**이고 옆에 노란 연필 한 자루가 놓여 있다. 밀리의 두 손이 문제집을 활짝 펴서 양쪽 면이 다 보이고, 밀리 얼굴이 화면 위쪽 절반에 있다. 🔴 **허리 위까지 보이는 넓은 샷이다 — 얼굴로 당기지 않는다.** 식탁 상판과 밀리의 두 팔이 다 보인다. 🔴 시선은 펼친 면에 가 있다 — 카메라를 보지 않는다. 엄마는 이 컷에 없다. 화면 아래 30%는 자막 자리라 책상 위 여백만 둔다. 🔴 화면에 글자·숫자·말풍선을 그리지 않는다. 🔴 만화식 속도선·효과선·땀방울을 그리지 않는다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리(짧은 빨간 뽀글머리가 귀를 안 넘는다, 노란 우비, 빨간 장화, 맨다리) — 편 내내 같다(ADR-0273 우비 상시 · 실내·낮도 예외 없다). 🔴 이 편에 사람은 **밀리와 엄마 둘뿐**이다. 🔴 문제집은 **민무늬**다 — 네모 칸과 짧은 줄만 그리고 글자·숫자를 한 자도 그리지 않는다(P4). 노란 연필 한 자루가 편 내내 같은 연필이다.
 LIGHT SOURCE (same in every cut — never move it): 무대가 하나라 빛도 하나다 — 늦은 오후 낮, 거실 창에서 한 방향으로 들어오는 밝은 빛이고 러그 위 그림자가 **같은 방향으로** 짧게 눕는다. 🔴 어느 컷도 밤이 되지 않고 조명 색이 바뀌지 않는다. 컷6~8 은 연구 카드 구간이라 조명이 앞 컷 화면을 그대로 물려받는다.
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): neutral temperature, flat even light
@@ -65,10 +65,14 @@ COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colou
 
 BODY: 밀리의 두 손이 문제집을 양쪽으로 펴서 편다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
-· Milli: 🔴 **입은 붙어 있다 — 속마음 컷이다.** 눈이 펼친 면을 훑는, 아직 아무렇지 않은 얼굴
+· Milli: 🔴 **입은 붙어 있다 — 속마음 컷이다**(ADR-0345). 🔴 **눈은 아래, 펼친 문제집 면을 본다. 카메라를 절대 보지 않는다** — 고개도 들지 않는다. 🔴 **연구 직전 마지막 컷이라 표정이 또렷하다**: 내리깐 눈 위로 눈썹 안쪽이 올라가 팔자가 되고, 눈동자가 면 위 이쪽저쪽을 옮겨 다니며 한 곳에 머물지 못한다. 「어디부터 하지?」 하는 **막막한 얼굴** — 웃지 않고, 무표정도 아니다.
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli — that is 1 person in total, and NOBODY ELSE.
+🔴 EACH OF THEM IS DRAWN EXACTLY ONCE. If a shoulder, back, arm, knee or lap of one of them is cut by the frame edge in the foreground, that fragment IS that person — do NOT draw the same person a second time, whole or seated, anywhere else in the room. An over-the-shoulder foreground and the person it belongs to are ONE person, not two.
+🔴 BEFORE YOU FINISH, COUNT THE HEADS IN THE PICTURE: there must be exactly 1 — no more, not even blurred, not even far away, not even a reflection.
+No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background.
+🔴 BODY PROPORTIONS (stylised 3D child, NOT a bobblehead): the head INCLUDING the hair is **never wider than the torso**, and the legs are at least as long as the torso. A full-body or knee-up shot shows a child who can actually stand — not a large head on stumpy legs. Keep the same proportions as the reference sheet even when the body is far from the camera.
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers

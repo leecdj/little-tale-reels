@@ -67,13 +67,15 @@ COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colou
 BODY: 엄마가 손가락으로 한 칸을 짚고, 밀리의 눈이 그 손가락을 따라간다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
 · Milli: 🔴 **입은 붙어 있다.** 눈이 엄마 손가락 끝에 붙은, 다시 보는 얼굴
-· the MOTHER: 🔴 **입이 말한다 — 「이 한 문제만 풀어볼까」 열 음절대로 벌어지고 닫힌다.** 눈이 짚은 칸에 내려가 있고 턱이 조금 당겨진, 같이 앉은 얼굴. 🔴 흐뭇하게 웃지 않는다
+· the MOTHER: 🔴 **입이 말한다 — 「우리 연필부터 꺼내보자.」 열 음절대로 벌어지고 닫힌다.** 눈이 짚은 칸에 내려가 있고 턱이 조금 당겨진, 같이 앉은 얼굴. 🔴 흐뭇하게 웃지 않는다
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
 hair length or clothing, and never blend two people into one):
-🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli, the MOTHER — and NOBODY ELSE. No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background. Count the people before you finish.
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli, the MOTHER — that is 2 people in total, and NOBODY ELSE.
+🔴 EACH OF THEM IS DRAWN EXACTLY ONCE. If a shoulder, back, arm, knee or lap of one of them is cut by the frame edge in the foreground, that fragment IS that person — do NOT draw the same person a second time, whole or seated, anywhere else in the room. An over-the-shoulder foreground and the person it belongs to are ONE person, not two.
+🔴 BEFORE YOU FINISH, COUNT THE HEADS IN THE PICTURE: there must be exactly 2 — no more, not even blurred, not even far away, not even a reflection.
+No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background.
+🔴 BODY PROPORTIONS (stylised 3D child, NOT a bobblehead): the head INCLUDING the hair is **never wider than the torso**, and the legs are at least as long as the torso. A full-body or knee-up shot shows a child who can actually stand — not a large head on stumpy legs. Keep the same proportions as the reference sheet even when the body is far from the camera.
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
-
---- 참조: brand/assets/character/sheets/3d/milli.png,brand/assets/character/sheets/3d/mom.png,/home/user/little-tale-marketing/brand/assets/style-anchors/3d.png · 비율: 9:16 · 배경: scene
