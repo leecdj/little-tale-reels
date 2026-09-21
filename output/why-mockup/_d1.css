@@ -1,0 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@700&family=Black+Han+Sans&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1350px;background:#1C2B3A;font-family:"Gowun Dodum",sans-serif;
+     display:flex;flex-direction:column;position:relative;overflow:hidden}
+body:before{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.028) 46px 92px)}
+.wrap{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
+.h1{font-family:"Black Han Sans",sans-serif;font-size:106px;color:#fff;line-height:1.14;
+    text-align:center;padding:74px 60px 0;letter-spacing:-.02em;
+    text-shadow:6px 6px 0 #0E1922}
+.h1 em{font-style:normal;background:#FFE14D;color:#16212B;padding:4px 20px;border-radius:10px;text-shadow:none;
+       box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.pill{background:#FFE14D;margin:44px 56px 0;padding:36px 40px;border-radius:26px;
+      font-family:"Jua",sans-serif;font-size:54px;line-height:1.42;color:#16212B;text-align:center;
+      box-shadow:9px 9px 0 rgba(0,0,0,.30)}
+.art{flex:1;margin:32px 64px 0;border:4px dashed rgba(255,255,255,.26);border-radius:26px;
+     display:flex;align-items:center;justify-content:center}
+.art b{font-family:"Jua",sans-serif;font-size:34px;color:rgba(255,255,255,.42);text-align:center;line-height:1.55}
+.note{margin:26px 68px 0;font-size:38px;line-height:1.6;color:#C6D4E0;text-align:center}
+.src{display:block;font-size:30px;color:#7E93A6;margin-top:12px}
+.stamp{position:absolute;right:52px;top:44px;width:196px;height:196px;border-radius:50%;
+       border:8px solid #FF4A3D;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       transform:rotate(-14deg);background:rgba(255,74,61,.10)}
+.stamp .w{font-family:"Black Han Sans",sans-serif;font-size:60px;color:#FF4A3D;line-height:.94}
+.stamp .n{font-family:"Jua",sans-serif;font-size:29px;color:#FF7A70;letter-spacing:.14em;margin-top:6px}
+.foot{padding:20px 0 54px;text-align:center;font-family:"Jua",sans-serif;
+      font-size:31px;color:#6F8296;letter-spacing:.08em}
