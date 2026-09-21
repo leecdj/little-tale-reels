@@ -2,7 +2,7 @@
  "v": 1,
  "from": "script-sec",
  "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:25577011d1c507c4a47f1a4b102a486e",
+ "scriptHash": "sha256:29a17eb630e661aba216afcf0306f4b6",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,135 +13,157 @@
  "cuts": [
   {
    "n": 1,
-   "need": 3.3,
-   "dur": 4,
+   "need": 1.26,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.7,
+   "estCr": 5.25,
+   "waste": 1.74,
    "lines": [
     {
      "i": 0,
-     "sec": 1.65,
+     "sec": 1.26,
      "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.65,
-     "off": 1.65
     }
    ]
   },
   {
    "n": 2,
-   "need": 2.3,
+   "need": 1.66,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.7,
+   "waste": 1.34,
    "lines": [
     {
      "i": 0,
-     "sec": 2.3,
+     "sec": 1.66,
      "off": 0.0
     }
    ]
   },
   {
    "n": 3,
-   "need": 4.0,
-   "dur": 4,
+   "need": 2.92,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.0,
+   "estCr": 5.25,
+   "waste": 0.08,
    "lines": [
     {
      "i": 0,
-     "sec": 2.0,
+     "sec": 1.46,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 2.0,
-     "off": 2.0
+     "sec": 1.46,
+     "off": 1.46
     }
    ]
   },
   {
    "n": 4,
-   "need": 3.5,
-   "dur": 4,
+   "need": 1.94,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.5,
+   "estCr": 5.25,
+   "waste": 1.06,
    "lines": [
     {
      "i": 0,
-     "sec": 1.75,
+     "sec": 0.97,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.75,
-     "off": 1.75
+     "sec": 0.97,
+     "off": 0.97
     }
    ]
   },
   {
-   "n": 5,
-   "need": 3.7,
-   "dur": 4,
+   "n": 7,
+   "need": 1.7,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.3,
+   "estCr": 5.25,
+   "waste": 1.3,
    "lines": [
     {
      "i": 0,
-     "sec": 1.85,
+     "sec": 1.7,
      "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.85,
-     "off": 1.85
     }
    ]
   },
   {
-   "n": 6,
-   "need": 3.6,
-   "dur": 4,
+   "n": 8,
+   "need": 2.54,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.4,
+   "estCr": 5.25,
+   "waste": 0.46,
    "lines": [
     {
      "i": 0,
-     "sec": 1.8,
+     "sec": 1.27,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.8,
-     "off": 1.8
+     "sec": 1.27,
+     "off": 1.27
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "need": 1.08,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.92,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.08,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "need": 1.23,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.77,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.23,
+     "off": 0.0
     }
    ]
   }
  ],
  "totals": {
-  "need": 20.4,
-  "dur": 23,
-  "waste": 2.6,
+  "need": 14.33,
+  "dur": 24,
+  "waste": 9.67,
   "clipFrom": 0,
-  "wastePct": 11.3,
-  "estCr": 40.25,
-  "actualCr": 34.5
+  "wastePct": 40.3,
+  "estCr": 42.0,
+  "actualCr": 36.0
  },
  "degraded": [
   1,
   2,
   3,
   4,
-  5,
-  6
+  7,
+  8,
+  9,
+  10
  ]
 }
