@@ -356,6 +356,33 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
    «나중»이라 이긴다. 출처는 항상 제일 구체적인 선택자로 못박는다. */
 .card2.method p.cite{font-size:30px!important;line-height:1.5!important}
 
+/* ══ A안 — 근거를 «아이 행동»을 센 연구로 갈아끼움 (2026-09-21 14:42) ══ */
+
+/* 5장 — 거짓말한 아이 비율 (가로 막대) */
+.bars{margin:34px 52px 0;display:flex;flex-direction:column;gap:24px}
+.bar{display:flex;align-items:center;gap:20px}
+.bar .lb{flex:0 0 330px;text-align:right;font-family:"Gowun Dodum",sans-serif;
+  font-size:32px;line-height:1.34;color:#5C4A3C}
+.bar .lb b{color:#241A14}
+.bar .tr{flex:1;height:66px;background:#F3EBE0;border:4px solid #241A14;
+  border-radius:10px;overflow:hidden;box-shadow:5px 5px 0 rgba(36,26,20,.85)}
+.bar .tr i{display:block;height:100%;background:#D9C6B6}
+.bar>b{flex:0 0 130px;font-family:"Jua",sans-serif;font-size:52px;color:#241A14;text-align:right}
+.bar.bad .tr i{background:#D62828} .bar.bad>b{color:#D62828}
+.bar.good .tr i{background:#2E8B57} .bar.good>b{color:#2E8B57}
+
+/* 6장 — 한 마디가 뒤집은 숫자 */
+.flip{position:relative;z-index:1;margin:36px 52px 0;padding:36px 40px;background:#fff;
+  border:6px solid #241A14;border-radius:22px;box-shadow:10px 10px 0 rgba(36,26,20,.9)}
+.fq{font-family:"Gowun Dodum",sans-serif;font-size:40px;line-height:1.5;
+  color:#241A14;text-align:center}
+.fn{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:26px}
+.fn b{font-family:"Jua",sans-serif;font-size:104px;line-height:1}
+.fn .was{color:#2E8B57} .fn .now{color:#D62828}
+.fn em{font-style:normal;font-family:"Jua",sans-serif;font-size:66px;color:#8C7A6C}
+.fc{text-align:center;font-size:30px;color:#9A8A7E;margin-top:12px}
+.note>.bars,.note>.flip{position:relative;z-index:1}
+
 .stage > .card{position:absolute!important;top:0;left:0;transform-origin:top left!important;margin:0!important;flex:none!important}
 </style>
 <div class="wrap">
@@ -372,46 +399,47 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 <div class="bal r" style="right:2%;top:-58px">“거짓말하면<br>안 된다고 했지.”</div>
 <div class="think l" style="left:2%;top:34%">혼날까 봐<br>그랬는데…</div></div>
 <div class="narr key">이렇게 말해도 <b>다음 날 또 해요.</b><br>우리가 잘못 키워서가 아니에요.</div><div class="pad"></div></div></div><div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ① 방법</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
-<div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>정말 혼내면 줄까?</span></span></div>
+<div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>진짜로 세어 봤어요</span></span></div>
 <div class="tiles3">
-<div class="tile"><div class="l">아이 나이</div><div class="v">3~7세</div></div>
-<div class="tile"><div class="l">참여 아동</div><div class="v">268명</div></div>
-<div class="tile key wide"><div class="l">무엇을 봤나</div><div class="v">진실을 말하는가</div></div>
+<div class="tile"><div class="l">아이 나이</div><div class="v">4~8세</div></div>
+<div class="tile"><div class="l">참여 아동</div><div class="v">372명</div></div>
+<div class="tile key wide"><div class="l">무엇을 봤나</div><div class="v">실제로 거짓말하는가</div></div>
 </div>
 <div class="card2 method">
-<p>아이는 <b>등을 돌리고 앉아</b><br>소리만 듣고 장난감을 맞혔어요.<br>어른은 새 장난감을 올려두고<br><span class="red">“뒤돌아보면 안 돼”</span> 하며 <b>1분</b> 나갔어요.</p>
+<p>아이는 <b>등을 돌리고 앉아</b> 소리만 듣고<br>장난감을 맞히는 게임을 했어요.<br>어른이 <span class="red">“뒤돌아보면 안 돼”</span> 하고 1분 나가면<br><b>숨은 카메라</b>가 그 1분을 지켜봤고요.</p>
 <div class="rule"></div>
-<p><b>숨은 카메라</b>가 그 1분을 지켜봤고요.<br>돌아온 어른은 <b>아이가 봤는지 모른 채</b><br>이야기를 읽어준 뒤 물었어요. <span class="blue">“봤니?”</span></p>
-<p class="cite">Lee, Talwar 외, 2014 · Psychological Science</p></div>
+<p>돌아와 물었어요. <span class="blue">“봤니?”</span><br>딱 하나만 달랐어요 — <b>묻기 직전에 해준 한 마디.</b></p>
+<p class="cite">Talwar, Arruda &amp; Yachison, 2015 · J. Exp. Child Psychol.</p></div>
 </div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ② 결과</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
-<div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>무엇이 갈랐을까요?</span></span></div>
-<div class="two">
-<div class="c x"><i>✕</i><b>거짓말하다<br>혼나는 이야기</b><em>피노키오<br>양치기 소년</em></div>
-<div class="c o"><i>○</i><b>정직해서<br>칭찬받는 이야기</b><em>워싱턴과<br>벚나무</em></div>
+<div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>거짓말한 아이 비율</span></span></div>
+<div class="bars">
+<div class="bar bad"><div class="lb">아무 말 없이<br>바로 물었더니</div><div class="tr"><i style="width:87%"></i></div><b>87%</b></div>
+<div class="bar"><div class="lb">“사실대로 말하면<br><b>네가</b> 뿌듯할 거야”</div><div class="tr"><i style="width:66%"></i></div><b>66%</b></div>
+<div class="bar good"><div class="lb">“사실대로 말하면<br><b>내가</b> 기쁠 거야”</div><div class="tr"><i style="width:46%"></i></div><b>46%</b></div>
 </div>
-<div class="card2" style="margin-top:36px;padding:40px 44px">
-<p><span class="blue">칭찬받는 이야기</span>를 들은 아이가<br>사실대로 말한 건 <span class="red">3배</span>였어요.</p>
-<div class="rule"></div>
-<p style="font-size:38px">혼나는 이야기는 <b>아무 이야기</b>와<br>다를 게 없었고요.</p></div>
-</div></div></div><div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>반전</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="sig" style="margin-top:36px;font-size:44px">연구진이 한 가지를 더 해봤어요.</div>
-<div class="panel" style="margin-top:14px"><img src="s6-v1.png">
-<div class="bal r" style="right:2%;top:-58px">“옛날에<br>피노키오가…”</div>
-<div class="think l" style="left:2%;top:40%">또 그 얘기…</div></div>
-<div class="reveal">결말을 <b>나쁘게</b> 바꿨더니
-<small>칭찬받는 이야기였는데도<br><b>그 효과마저 사라졌어요.</b></small></div><div class="pad"></div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+<div class="card2"><p>야단도, 벌도 없었어요.<br><span class="red">묻기 직전의 한 마디</span>가 갈랐어요.</p></div>
+</div></div></div><div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>반전</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
+<div class="mark2"><span class="badge">3</span><br><span class="hlbox"><span>그런데 여기서</span></span></div>
+<div class="flip">
+<div class="fq">“네가 뿌듯할 거야”에<br><span class="red">“혼날 줄 알아”</span> 한 마디를 붙였더니</div>
+<div class="fn"><b class="was">45%</b><em>→</em><b class="now">86%</b></div>
+<div class="fc">거짓말한 아이 비율</div>
+</div>
+<div class="card2"><p>솔직해지게 만들던 말이<br><span class="red">한 마디에 통째로 죽었어요.</span></p></div>
+</div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
 <div class="board judged"><span class="tab">오늘의 명제</span>
 <i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
 <div class="inner"><p class="bigprop">아이를 혼내면<br>거짓말 횟수가 <span class="filled hot">줄어든다</span></p></div>
 <div class="stamp3 onboard"><div class="sm">판 정</div><div class="big">거 짓</div></div></div>
 <div class="card2 understamp">
-<p>겁을 주는 이야기를 들려줘도,<br>혼나는 이야기를 들려줘도<br><span class="red">사실대로 말하는 아이는 늘지 않았어요.</span></p>
+<p>혼낸다는 말은 거짓말을 줄이지 않았어요.<br><span class="red">솔직해지게 만들던 말을 막았어요.</span></p>
 <div class="rule"></div>
-<p style="font-size:38px">정직과 <b>아무 상관없는 우화</b>를 들은 아이와<br>다를 게 없었고요.</p></div>
+<p style="font-size:38px">4~8세 <b>372명</b>이 실제로 어떻게 했는지<br>숨은 카메라로 센 결과예요.</p></div>
 </div></div></div><div class="note-field" data-n="7" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>8</b><span>행동</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="narr">그럼 오늘 밤엔 <b>뭐라고 할까요?</b></div>
 <div class="panel"><img src="s8-v1.png">
 <div class="bal r" style="right:2%;top:-58px">“말해줘서<br>고마워.”</div>
 <div class="bal l" style="left:2%;top:4%">“…내가 깼어.”</div></div>
-<div class="narr key">거짓말을 잡는 대신,<br><b>사실대로 말한 순간</b>을 칭찬해요.</div><div class="pad"></div></div></div><div class="note-field" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>9</b><span>예고 · CTA</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note end">
+<div class="narr key"><b>“혼날 줄 알아”</b>를 빼고,<br><b>“말해주면 엄마가 기뻐”</b>를 먼저 넣어요.</div><div class="pad"></div></div></div><div class="note-field" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>9</b><span>예고 · CTA</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note end">
 <div class="mark2"><span class="hlbox"><span>오늘의 궁금증,<br>풀리셨나요?</span></span></div>
 <div class="nxt"><div class="lb">다음 질문</div>
 <div class="qq">“한글은 일찍<br>가르칠수록 좋을까요?”</div></div>

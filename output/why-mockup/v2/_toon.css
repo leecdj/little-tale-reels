@@ -313,3 +313,30 @@ body.cover .scrim{padding-top:190px!important}
 /* 🔴 특이도 함정 세 번째 — .card2.method p (0,2,1) 가 .card2 p.cite (0,2,1) 를
    «나중»이라 이긴다. 출처는 항상 제일 구체적인 선택자로 못박는다. */
 .card2.method p.cite{font-size:30px!important;line-height:1.5!important}
+
+/* ══ A안 — 근거를 «아이 행동»을 센 연구로 갈아끼움 (2026-09-21 14:42) ══ */
+
+/* 5장 — 거짓말한 아이 비율 (가로 막대) */
+.bars{margin:34px 52px 0;display:flex;flex-direction:column;gap:24px}
+.bar{display:flex;align-items:center;gap:20px}
+.bar .lb{flex:0 0 330px;text-align:right;font-family:"Gowun Dodum",sans-serif;
+  font-size:32px;line-height:1.34;color:#5C4A3C}
+.bar .lb b{color:#241A14}
+.bar .tr{flex:1;height:66px;background:#F3EBE0;border:4px solid #241A14;
+  border-radius:10px;overflow:hidden;box-shadow:5px 5px 0 rgba(36,26,20,.85)}
+.bar .tr i{display:block;height:100%;background:#D9C6B6}
+.bar>b{flex:0 0 130px;font-family:"Jua",sans-serif;font-size:52px;color:#241A14;text-align:right}
+.bar.bad .tr i{background:#D62828} .bar.bad>b{color:#D62828}
+.bar.good .tr i{background:#2E8B57} .bar.good>b{color:#2E8B57}
+
+/* 6장 — 한 마디가 뒤집은 숫자 */
+.flip{position:relative;z-index:1;margin:36px 52px 0;padding:36px 40px;background:#fff;
+  border:6px solid #241A14;border-radius:22px;box-shadow:10px 10px 0 rgba(36,26,20,.9)}
+.fq{font-family:"Gowun Dodum",sans-serif;font-size:40px;line-height:1.5;
+  color:#241A14;text-align:center}
+.fn{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:26px}
+.fn b{font-family:"Jua",sans-serif;font-size:104px;line-height:1}
+.fn .was{color:#2E8B57} .fn .now{color:#D62828}
+.fn em{font-style:normal;font-family:"Jua",sans-serif;font-size:66px;color:#8C7A6C}
+.fc{text-align:center;font-size:30px;color:#9A8A7E;margin-top:12px}
+.note>.bars,.note>.flip{position:relative;z-index:1}
