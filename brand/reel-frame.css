@@ -1001,6 +1001,45 @@
 .rcard .st .sl.lg{font-size:3.3cqw;line-height:1.22}   /* 긴 칸 — 글자를 더 받는다 (2026-09-17) */
 .rcard .st.hi .sg{color:var(--reel-accent)}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
+
+/* ══ 연구 판 «사다리» 판형 (2026-09-21 사장님 확정 · F안 개선판) ═══════════════════
+   사장님 지적 셋: ①「그래서 할 말」 카드가 위 행들과 horizontal align 이 안 된다
+   ②「어떻게 실험했나」의 오른쪽 글과 「연구 결과는」의 오른쪽 글이 다른 x 에서 시작한다
+   ③ 참여 아동 등 타일 3개의 간격이 좁다.
+
+   🔴 ②의 원인: 꼬리표 칸이 `min-width` 였다 — 「어떻게 실험했나」(7자)가 그 폭을 넘으면
+      **그 행의 오른쪽 글만** 밀렸다. 고정 폭 + **grid** 로 바꿔 구조로 고정한다.
+   🔴 ①의 원인: 코랄 카드에 음수 마진 + 다른 패딩을 줘서 «맞추려» 했다. 값이 한 군데만
+      틀어져도 다시 어긋난다(실측으로 두 번 어긋났다 · 잉크 x 95 vs 132).
+      👉 **모든 행이 같은 좌우 패딩**을 갖고 카드는 «행 상자 그대로»를 채운다.
+         맞출 값이 없으므로 문장 길이가 바뀌어도 안 틀어진다.
+      실측(1080 프레임): 꼬리표 135·140·134 · 본문 360·360 — 한 열에 선다.
+   🔴 **사다리 판에만 건다**(`:has(.steps)`) — 막대·행 판은 1픽셀도 안 움직인다.
+   🔴 「FIGURE 1」을 뺀다: 배지 + 「이 논문이 본 것」 + 「FIGURE 1」로 라벨 체계가 셋이라
+      판이 시끄러웠다(사장님 「너무 복잡해 보인다」). 둘로 줄인다. */
+.rcard:has(.steps) .fig{display:none}
+.rcard:has(.steps) .tiles{gap:5.6cqw;margin:2.6cqw 0 4cqw}
+.rcard:has(.steps) .tile{flex:0 1 auto;background:transparent;border:0;border-radius:0;
+  text-align:left;padding:0}
+.rcard:has(.steps) .tile b{font-size:4.1cqw;line-height:1.1;color:#2E2822}
+.rcard:has(.steps) .tile i{font-size:2.45cqw;margin-top:.7cqw;color:#9A8E82}
+
+.rcard .steps{gap:.6cqw;padding-left:0}
+.rcard .steps::before{display:none}
+.rcard .steps .st{display:grid;grid-template-columns:21cqw 1fr;align-items:start;
+  gap:0;padding:2cqw 3.4cqw;background:transparent;border-radius:0;box-shadow:none}
+.rcard .steps .st .sn{display:none}
+.rcard .steps .st .sg{grid-column:1;min-width:0;font-size:2.9cqw;font-weight:700;
+  color:#9A8E82;padding-top:.45cqw;white-space:nowrap}
+.rcard .steps .st .sl{grid-column:2;font-size:3.5cqw;line-height:1.36;color:#3D372F}
+.rcard .steps .st .sl.lg{font-size:3.3cqw;line-height:1.34}
+
+/* 「그래서 할 말」 — 판에서 눈이 갈 곳 하나. 코랄은 제목 띠와 안 싸우게 반 톤 낮춘다 */
+.rcard .steps .st.hi{background:#DC5B36;border-radius:2.4cqw;box-shadow:none;
+  margin-top:1.6cqw;padding:2.9cqw 3.4cqw;align-items:center}
+.rcard .steps .st.hi .sg{color:#FFFFFF;opacity:.8;padding-top:0}
+.rcard .steps .st.hi .sl{color:#FFFFFF;font-size:3.9cqw;line-height:1.3}
+/* ══════════════════════════════════════════════════════════════════════════════ */
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
 .rcard .st.hi .sl{color:#D65A34}
 .rcard .st.hi .sg{color:#D65A34}
