@@ -102,6 +102,34 @@ run fail "A18 «오늘의 한마디»가 연구 카드와 다르다" "$FIX/2026-
 #    끝난 캡션 열 개가 한꺼번에 반려된다(폴더 날짜는 Buffer 슬롯이 아니다).
 run pass - "$FIX/2026-10-05-pass-v6-간판달면v5"
 
+echo "── v6 출처 대조 (ADR-0470 · R3 의 둘째 강제 자리)"
+# 🔴 왜 있나 (2026-09-21 실측): `check_caption_research` 가 v6 캡션을 **한 줄도 안 봤다.**
+#    세 겹으로 막혀 있었고 셋 다 조용했다 — ①`_v4()` early return ②`CITE_RE` 가 괄호
+#    인용만 본다(v6 은 「📎 …」) ③`has_rcard` 면 통째로 건너뛴다.
+#    ③은 v4·v5 에선 옳았다(캡션이 연구를 안 졌다). **v6 은 캡션도 연구를 진다.**
+#    그래서 예약 9편 중 rcard 를 가진 **8편의 캡션 인용을 아무도 대조하지 않았다.**
+run pass - "$FIX/2026-10-06-pass-v6-출처원장에있음"
+run fail "R3 캡션이 인용한" "$FIX/2026-10-06-fail-v6-출처원장에없음"
+# 🔴 **«첫 저자의 성»으로 맞춘다.** 캡션은 「Anderson et al.」 인데 원장은
+#    「Anderson DR, Choi HP, Lorch EP」 다 — 통째로 맞추려 하면 멀쩡한 9편 중 5편이 떨어진다.
+t_surname() {
+  local got
+  got="$(python3 - "$1" <<'PYS'
+import importlib.util, sys
+_s = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+_m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
+print(_m._cite_surname(sys.argv[1]))
+PYS
+)"
+  if [ "$got" = "$2" ]; then ok "성 추출: $2"; else ng "성 추출: «$1» → «$got» (기대 «$2»)"; fi
+}
+t_surname "Anderson et al., Child Development, 1987"              "Anderson"
+t_surname "Evans & Saint-Aubin, Psychological Science, 2005"      "Evans"
+t_surname "Meuwissen & Carlson, J. Applied Dev. Psychology, 2019" "Meuwissen"
+# 🔴 인용이 **없으면** 실패가 아니다 — A16 이 경고로 들고, 사장님 원고(잠만자잖아)가
+#    일부러 연구 줄을 뺐다. 하드로 걸면 규격을 준 사람의 원고가 반려된다(ADR-0061).
+run pass - "$FIX/2026-10-05-pass-v6-잠만자-해볼말먼저"
+
 echo "── 언어 배선 회귀 (T8 리뷰 F1)"
 # 🔴 왜 있나: 위의 8단언(_locale.test.sh)은 표에 이름이 «있다»만 본다 — 표가
 #   `check-comment.py` 안에서 실제로 **읽히는지**는 증명하지 못한다. 심판이

@@ -767,6 +767,70 @@ def _norm_quote(s: str) -> str:
     return re.sub(r"\s+", "", s).rstrip(".!?。")
 
 
+# ── v6 출처 대조 — R3 의 **둘째 강제 자리** ── (2026-09-21 · ADR-0470)
+# 🔴 왜 따로 있나: `check_caption_research` 는 v6 캡션을 **한 줄도 안 본다.**
+#    막힌 곳이 셋이었고 셋 다 조용했다(CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리):
+#      ① `_v4()` 가 2026-09-01 이후 편을 전부 True 로 잡아 R1 에서 early return 한다.
+#         (v4·v5 는 캡션이 연구를 안 져서 옳았다 — v6 이 되살렸는데 이 문이 그대로 있었다)
+#      ② `CITE_RE` 는 괄호 인용 `(저자, 저널, 연도)` 만 본다. v6 의 출처는 「📎 …」 꼴이라
+#         **애초에 «인용이 없다»로 읽힌다.**
+#      ③ `has_rcard` 면 통째로 건너뛴다 — 「화면이 지면 캡션에 또 안 쓴다」(ADR-0087 §2).
+#         v4·v5 에선 참이었다. **v6 은 캡션도 연구를 진다.**
+#    실측(2026-09-21): 예약 릴스 9편 중 **8편이 rcard 를 갖고 있고, 그 8편의 캡션 인용을
+#    아무도 원장과 대조하지 않았다.** 절대룰 7 이 걸린 자리가 통째로 비어 있었다.
+#
+# 🔴 **원장 대조는 «첫 저자의 성» 하나로 한다.** 캡션은 「Anderson et al.」 인데 원장은
+#    「Anderson DR, Choi HP, Lorch EP」 다 — 문자열을 통째로 맞추려 하면 **멀쩡한 9편 중
+#    5편이 반려된다**(실측). 원장 문구와 캡션 문구는 같을 필요가 없고, 같기를 요구하면
+#    둘이 붙어버린다(`check_caption_research` 의 R3 주석이 같은 말을 한다).
+CITE_V6 = re.compile(r"^[ \t]*\U0001F4CE[ \t]*(\S.*)$", re.M)
+
+
+def _cite_surname(s: str) -> str:
+    """인용 문자열 → **첫 저자의 성** 하나. 「Anderson et al.」·「Evans & Saint-Aubin」 둘 다."""
+    who = re.split(r"[,(·]", str(s or ""))[0]
+    who = re.sub(r"\bet\s+al\.?", " ", who)
+    who = re.split(r"&", who)[0].strip()
+    return who.split()[0].strip(".") if who.split() else ""
+
+
+def check_caption_cite_v6(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """v6 캡션의 「📎 저자, 저널, 연도」가 **원장에 있는 연구**를 가리키는가 (절대룰 7)."""
+    err: list[str] = []
+    warn: list[str] = []
+    m = CITE_V6.search(text or "")
+    if not m:
+        # 🔴 **여기서 «인용이 없다»를 실패로 걸지 않는다.** A16 이 이미 경고로 든다.
+        #    그리고 사장님 원고(잠만자잖아)가 **일부러** 연구 줄을 뺐다 — 카드와 내레이션이
+        #    엇갈려서다. 하드로 걸면 규격을 준 사람의 원고가 반려된다(ADR-0061).
+        return (err, warn)
+    who = _cite_surname(m.group(1))
+    if not who:
+        err.append(f"R2 출처 줄에서 저자를 못 읽었다: {m.group(1)[:50]!r} — "
+                   f"「📎 저자, 저널, 연도」 꼴이다")
+        return (err, warn)
+
+    sb = os.path.join(folder or "", "storyboard.json")
+    led = "docs/EXTERNAL-FACTS.md"
+    if os.path.exists(sb):
+        try:
+            _m = (json.load(open(sb, encoding="utf-8")) or {}).get("meta") or {}
+        except (OSError, ValueError):
+            _m = {}
+        led = ((_m.get("captionResearch") or {}).get("ledger")) or led
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    led_p = led if os.path.isabs(led) else os.path.join(root, led)
+    try:
+        txt = open(led_p, encoding="utf-8").read()
+    except OSError:
+        err.append(f"R3 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
+        return (err, warn)
+    if who not in txt:
+        err.append(f"R3 캡션이 인용한 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
+                   f"(절차·수치·확인일·못 본 것). 출처 없는 연구는 절대룰 7 위반이다")
+    return (err, warn)
+
+
 def check_caption_v6(text: str, folder: str) -> tuple[list[str], list[str]]:
     """v6 캡션 — 규칙 A13~A22. 답안지는 `tests/fixtures/caption/*v6*` 아홉 개다."""
     err: list[str] = []
@@ -1582,6 +1646,13 @@ def main() -> int:
                 e2, w2 = check_caption_research(_cap, d)
                 e += e2
                 w += w2
+                # 🔴 **v6 의 출처 대조는 여기서만 돈다** — 위 `check_caption_research` 는
+                #    v6 캡션을 한 줄도 안 본다(세 겹으로 막혀 있다 · `check_caption_cite_v6`
+                #    머리 주석). 둘 다 부르는 이유는 v4·v5 경로를 한 글자도 안 건드리기
+                #    위해서다 — 회귀 0 이 확인된 방식이다(기존 78편 diff 0).
+                e3, w3 = check_caption_cite_v6(_cap, d)
+                e += e3
+                w += w3
             elif caption_is_v5(d):
                 e, w = check_caption_v5(_cap, d)
                 e2, w2 = check_caption_research(_cap, d)
