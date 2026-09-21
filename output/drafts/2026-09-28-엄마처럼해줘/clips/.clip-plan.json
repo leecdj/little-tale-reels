@@ -1,0 +1,132 @@
+{
+ "v": 1,
+ "from": "script-sec",
+ "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
+ "scriptHash": "sha256:877273244bb04ec1afa2bd9a4ee87836",
+ "clipMin": 3,
+ "clipMax": 15,
+ "stageMax": 6.0,
+ "creditsPerSec": {
+  "est": 1.75,
+  "actual": 1.5
+ },
+ "cuts": [
+  {
+   "n": 1,
+   "need": 1.08,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.92,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.08,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "need": 1.47,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.53,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.47,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "need": 2.96,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 0.04,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.48,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.48,
+     "off": 1.48
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "need": 2.88,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 0.12,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.44,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.44,
+     "off": 1.44
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "need": 1.45,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.55,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.45,
+     "off": 0.0
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "need": 1.4,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.6,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.4,
+     "off": 0.0
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "need": 11.24,
+  "dur": 18,
+  "waste": 6.76,
+  "clipFrom": 0,
+  "wastePct": 37.6,
+  "estCr": 31.5,
+  "actualCr": 27.0
+ },
+ "degraded": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ]
+}
