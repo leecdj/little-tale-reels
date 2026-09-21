@@ -155,8 +155,6 @@ body.cover .hdr .no{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.5)!im
 body.cover .full{flex:1;margin-top:0}
 /* 커버 상단 정리 + 스크림 강화 */
 body.cover .hdr .no{display:none}
-body.cover .hdr>div:first-child:after{content:"#01";font-family:"Jua",sans-serif;font-size:26px;
-  color:#B9A79A;margin-left:4px}
 body.cover .scrim{background:linear-gradient(to bottom,rgba(18,10,6,0) 0%,rgba(18,10,6,.55) 30%,rgba(18,10,6,.86) 62%,rgba(18,10,6,.96) 100%)!important;
   padding:210px 52px 58px!important}
 body.cover .scrim .a{text-shadow:0 3px 12px rgba(0,0,0,.6)}
@@ -248,3 +246,46 @@ body.cover .scrim{padding-top:190px!important}
 .tile.wide{flex:1.5}
 .tile.wide .v{font-size:42px;white-space:nowrap}
 .tiles3{margin-top:36px!important}
+
+/* ══ 사장님 메모 2차 (2026-09-21 14:05) ══ */
+
+
+/* 2장 — 추측 줄을 우리 메인 폰트(Jua)로 */
+.guess{font-family:"Jua",sans-serif!important;font-weight:400!important;
+       font-size:46px!important;line-height:1.42!important;color:#5C4A3C!important}
+
+/* 7장 — 2장 명제 보드를 그대로 가져와 빈칸을 채우고, 그 위에 판정을 찍는다.
+   2장에서 독자가 «줄어든다»를 넣었고, 7장이 그 칸을 채워 «거짓» 도장을 찍는다. */
+.board.judged{margin-top:78px}
+.board .filled{display:inline-block;font-family:"Gaegu",cursive;font-weight:700;
+  color:#1F5FA8;border-bottom:9px solid #241A14;min-width:250px;
+  padding:0 16px;margin:0 8px;transform:rotate(-1.6deg)}
+.stamp3.onboard{position:absolute;right:-18px;bottom:-62px;z-index:3;
+  transform:rotate(-9deg);padding:18px 42px;border-width:10px;
+  background:rgba(255,253,247,.96);box-shadow:0 8px 22px rgba(90,70,55,.18)}
+.stamp3.onboard .sm{font-size:24px!important}
+.stamp3.onboard .big{font-size:88px!important}
+
+/* 9장 — 「다음 질문」을 손글씨 라벨에서 코랄 테이프로 (보드 탭과 같은 어휘) */
+.nxt{gap:30px!important}
+.nxt .lb{font-family:"Jua",sans-serif!important;font-size:34px!important;
+  letter-spacing:.2em!important;color:#fff!important;background:#F2542D;
+  border:5px solid #241A14;border-radius:5px;padding:9px 30px;
+  transform:rotate(-1.2deg);box-shadow:6px 6px 0 rgba(36,26,20,.85)}
+.nxt .qq{font-size:84px!important}
+.ctabar b{font-size:46px!important}
+
+/* ── 7장 : 도장이 「줄어든다」를 가리던 것 — 보드 아래 여백으로 내린다 ── */
+.stamp3.onboard{right:60px!important;bottom:-118px!important}
+
+/* ── 9장 : 제목이 위에 붙고 가운데가 텅 비던 것 ──
+   .nxt{flex:1} 이 남는 높이를 다 먹어서 제목은 천장에, 질문은 중앙에 걸렸다.
+   흐름 전체를 한 덩어리로 놓고 .note 의 세로 가운데 정렬에 맡긴다. */
+.note.end>.nxt{flex:none!important;margin:66px 0 58px}
+.note.end>.mark2{margin-top:0!important}
+.note>.nxt,.note>.ctabar,.note>.softline{position:relative;z-index:1}
+
+/* 🔴 .card2{margin:...!important} 가 인라인 style 을 이긴다 — 클래스로 준다
+   (2장 .mark2 도 같은 병이었다: !important 룰 > 인라인 비-important) */
+.note>.card2.understamp{margin-top:176px!important}
+.board.judged{z-index:2}
