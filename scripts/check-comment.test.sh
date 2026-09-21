@@ -81,6 +81,55 @@ run fail "A10 «하는 일» 한 줄이 없다"          "$FIX/fail-하는일옛
 #    이미읽고있어요4 — 문장은 전부 달랐다). 겹침은 «표현»의 문제고 서지는 표현이 아니다.
 run pass - "$FIX/cite-편ㄱ" "$FIX/cite-편ㄴ"
 
+echo "── v6 캡션 (2026-09-21 사장님 확정 · A13~A22)"
+# 🔴 **이 아홉은 사장님이 직접 쓴 원고다** — 「지금 캡션 규칙 다삭제 릴스 캡션은 앞으로
+#    이렇게 작성한다」와 같이 온 영상 3편 × 안 3개. 규격의 출처가 문서가 아니라 원고라,
+#    **게이트가 이걸 반려하면 틀린 건 게이트다**(ADR-0061). 그 자리를 여기서 못 박는다.
+#    실측으로 걸렸던 것: 길이 「250~400자」를 ❌ 로 걸면 아홉 중 **일곱이 반려된다**
+#    (실제 111~269자). 그래서 A20 길이는 ⚠️ 목표지 합격선이 아니다.
+for _f in "$FIX"/2026-10-05-pass-v6-*; do run pass - "$_f"; done
+
+# 🔴 반례는 **각자 제 규칙으로** 떨어져야 한다. 처음엔 「과장」·「부모탓」 표본이 길이(A20)에
+#    먼저 걸려서 정작 재려던 규칙을 한 번도 안 쟀다 — 통과처럼 보이는 헛도는 게이트다.
+run fail "A22 해시태그는 5개다"          "$FIX/2026-10-05-fail-v6-태그6개"
+run fail "A17 일반화"                    "$FIX/2026-10-05-fail-v6-과장"
+run fail "A19 부모 탓"                   "$FIX/2026-10-05-fail-v6-부모탓"
+run fail "A21 CTA 는 하나다"             "$FIX/2026-10-05-fail-v6-cta둘"
+# 🔴 A18 — 캡션의 «오늘의 한마디»가 연구 카드의 «그래서 할 말» 과 갈리는 것을 막는다.
+#    영상이 시킨 말과 캡션이 시킨 말이 다르면 저장한 부모가 엉뚱한 말을 한다.
+run fail "A18 «오늘의 한마디»가 연구 카드와 다르다" "$FIX/2026-10-05-fail-v6-한마디다름"
+# 🔴 **간판을 달고 쓰인 글은 그 시대의 자로 잰다.** 이 조항이 없으면 이미 쓰여 예약까지
+#    끝난 캡션 열 개가 한꺼번에 반려된다(폴더 날짜는 Buffer 슬롯이 아니다).
+run pass - "$FIX/2026-10-05-pass-v6-간판달면v5"
+
+echo "── v6 출처 대조 (ADR-0470 · R3 의 둘째 강제 자리)"
+# 🔴 왜 있나 (2026-09-21 실측): `check_caption_research` 가 v6 캡션을 **한 줄도 안 봤다.**
+#    세 겹으로 막혀 있었고 셋 다 조용했다 — ①`_v4()` early return ②`CITE_RE` 가 괄호
+#    인용만 본다(v6 은 「📎 …」) ③`has_rcard` 면 통째로 건너뛴다.
+#    ③은 v4·v5 에선 옳았다(캡션이 연구를 안 졌다). **v6 은 캡션도 연구를 진다.**
+#    그래서 예약 9편 중 rcard 를 가진 **8편의 캡션 인용을 아무도 대조하지 않았다.**
+run pass - "$FIX/2026-10-06-pass-v6-출처원장에있음"
+run fail "R3 캡션이 인용한" "$FIX/2026-10-06-fail-v6-출처원장에없음"
+# 🔴 **«첫 저자의 성»으로 맞춘다.** 캡션은 「Anderson et al.」 인데 원장은
+#    「Anderson DR, Choi HP, Lorch EP」 다 — 통째로 맞추려 하면 멀쩡한 9편 중 5편이 떨어진다.
+t_surname() {
+  local got
+  got="$(python3 - "$1" <<'PYS'
+import importlib.util, sys
+_s = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+_m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
+print(_m._cite_surname(sys.argv[1]))
+PYS
+)"
+  if [ "$got" = "$2" ]; then ok "성 추출: $2"; else ng "성 추출: «$1» → «$got» (기대 «$2»)"; fi
+}
+t_surname "Anderson et al., Child Development, 1987"              "Anderson"
+t_surname "Evans & Saint-Aubin, Psychological Science, 2005"      "Evans"
+t_surname "Meuwissen & Carlson, J. Applied Dev. Psychology, 2019" "Meuwissen"
+# 🔴 인용이 **없으면** 실패가 아니다 — A16 이 경고로 들고, 사장님 원고(잠만자잖아)가
+#    일부러 연구 줄을 뺐다. 하드로 걸면 규격을 준 사람의 원고가 반려된다(ADR-0061).
+run pass - "$FIX/2026-10-05-pass-v6-잠만자-해볼말먼저"
+
 echo "── 언어 배선 회귀 (T8 리뷰 F1)"
 # 🔴 왜 있나: 위의 8단언(_locale.test.sh)은 표에 이름이 «있다»만 본다 — 표가
 #   `check-comment.py` 안에서 실제로 **읽히는지**는 증명하지 못한다. 심판이
@@ -684,12 +733,34 @@ json.dump({"meta": {"coverQuote": "엄마, 물//먹고 싶어", "series": "속�
            "cta": {}}, open(os.path.join(sys.argv[1], "storyboard.json"), "w"), ensure_ascii=False)
 PYM
 python3 scripts/make-caption.py "$_GENM" >/dev/null 2>&1
-if grep -q "여섯 살 밀리" "$_GENM/caption.txt" 2>/dev/null \
-   && python3 scripts/check-comment.py "$_GENM" >/dev/null 2>&1; then
-  ok "09-30 편은 생성기가 밀리 간판을 내고 검사기를 통과한다 (배선)"
+# 🔴 **2026-09-21 에 이 단언이 뒤집혔다** (사장님 「지금 캡션 규칙 다삭제」). 09-30 편은
+#    이제 v6 이라 **간판이 아예 없다** — 옛 판은 「여섯 살 밀리」가 나오기를 요구했고,
+#    규격이 갈린 뒤에도 그대로 두면 **시험이 죽은 규격을 지키며 새 생성기를 반려한다.**
+#    축은 그대로 살린다: «생성기와 검사기가 같은 시대를 보는가».
+if grep -q "Little Tale (@\|리틀테일 (@" "$_GENM/caption.txt" 2>/dev/null; then
+  ng "09-30 편(v6)인데 생성기가 간판을 달았다 — 생성기가 옛 시대에 남았다"
+elif python3 scripts/check-comment.py "$_GENM" 2>&1 | grep -qE "· caption · (A1[4-9]|A2[0-2]|V[1-9])"; then
+  ng "생성기↔검사기가 갈렸다 — v6 생성본이 A13(자리표시자) 밖의 규칙에 걸린다"
+  python3 scripts/check-comment.py "$_GENM" 2>&1 | sed 's/^/      /'
 else
-  ng "생성기↔검사기가 간판 둘째 줄에서 갈렸다 — 한쪽만 고쳤다"
+  ok "09-30 편은 생성기가 v6 뼈대(간판 없음)를 내고, 자리표시자 말고는 안 걸린다 (배선)"
 fi
+# 🔴 그리고 **자리표시자를 채우면 통과해야 한다** — 뼈대가 규격 밖이면 사람이 채워도 못 낸다.
+_GENF="$TMP/fix/2026-09-30-v6채운본"; mkdir -p "$_GENF"
+# 🔴 자리표시자를 **전부** 채운다 — 하나라도 남기면 A13 에 걸려서 이 시험이 «채운 뼈대»가
+#    아니라 «덜 채운 뼈대»를 재게 된다. 이 대본 표본은 속마음·연구 칸도 비어 나온다.
+python3 - "$_GENM/caption.txt" "$_GENF/caption.txt" <<'PYF'
+import re, sys
+t = open(sys.argv[1], encoding="utf-8").read()
+fill = ["왜 자꾸 다시 물을까요?", '"목마른 건 아닌데 엄마가 한 번 더 왔으면 했어"',
+        "4~6세 아이를 본 연구에서, 잠들기 전 요청은 목마름보다 곁에 있어 달라는 신호였어요",
+        '"한 번만 더 안아 줄까?"']
+for f in fill:
+    t = re.sub(r"\[[^\]]{4,}\]", lambda m, v=f: v, t, count=1)
+assert "[" not in re.sub(r"#\S+", "", t), "자리표시자가 남았다 — fill 을 늘려라"
+open(sys.argv[2], "w", encoding="utf-8").write(t)
+PYF
+run pass - "$_GENF"
 
 # ⑥ 🔴 **생성기 ↔ 검사기 배선** — build_v5 가 만든 것이 그대로 통과해야 한다
 _GEN="$TMP/fix/2026-09-18-v5생성본"; mkdir -p "$_GEN"   # 레포 안에 안 만든다 (위 v5cap 주석)

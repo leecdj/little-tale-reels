@@ -939,10 +939,17 @@ if [ "$(printf '%s\n' "$LNV" | grep -c .)" = "4" ]; then
   #    없으면 그 과정에서 깨진다.
   #    🔴 `ship-check` ③-6 은 이걸 **통과시켰다** — 그쪽 문턱이 0 dBFS 라 −0.45 는 초록이다.
   #    「규격을 적어 둔 값」과 「기계가 막는 값」이 달랐던 자리다.
+  # 🔴 **리미터를 «마지막 표본율»에서 돈다 — `aresample=48000` 이 그 사이에 선다**
+  #    (2026-09-21 실측 · 엄마처럼해줘 편이 `ship-check` ③-6 에 막혔다: 트루 피크 **−0.4 dBFS**).
+  #    위 줄이 리미터를 「정규화 뒤」에 놓아 고쳤다고 적어 놓고도 값이 안 지켜진 이유는
+  #    **loudnorm 이 192kHz 로 내놓기 때문**이다(실측). 리미터는 192k 에서 −1.5 를 지키는데,
+  #    그 뒤 인코더가 48k 로 내리면서 표본 사이에 숨어 있던 봉우리가 **실제 표본이 된다** —
+  #    1.1dB 가 그렇게 돌아왔다. 리미터가 «마지막»이 아니라 «마지막에서 둘째»였던 것이다.
+  #    👉 내려놓고 누른다. 순서가 규격이다.
   # 👉 정규화 **뒤에** 리미터를 한 번 더 건다. `level=disabled` 라 메이크업 게인이 없어
   #    넘는 봉우리만 눌리고 나머지 레벨(−14 LUFS)은 그대로다.
   if ffmpeg -y -v error -i "$AMIX" \
-      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,alimiter=limit=-1.5dB:level=disabled" \
+      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,aresample=48000,alimiter=limit=-1.5dB:level=disabled" \
       -ar 48000 -c:a pcm_s16le "$W/audio-norm.wav" >/dev/null 2>&1; then
     AMIX="$W/audio-norm.wav"
     echo "  🔊 음량 $M_I → −14 LUFS (2패스)"
