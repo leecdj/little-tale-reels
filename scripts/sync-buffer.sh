@@ -139,10 +139,10 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   local msg; msg="$(printf '%s' "$cur" | jq -r '.errors[0].message // empty')"
   [ -z "$msg" ] || { echo "❌ $slug 조회 실패: $msg"; return 1; }
 
-  # 🔴 2026-09-21 사고 — 예약(9/23)이던 1화가 «편집 도중» 오늘 20:53 에 발행됐다.
-  #    Buffer 는 editPost 를 받으면 큐 순서를 다시 셈하면서 슬롯을 앞으로 당길 수 있다
-  #    (릴스 「오분만」은 19분 뒤 나갔다 · LESSONS §2). 그래서 둘을 본다:
-  #    ⓐ 손대기 «전»에 예약 상태인가  ⓑ 손댄 «뒤»에 슬롯이 그대로인가
+  # 🔴 이미 나간 글은 editPost 가 «거절»한다 — 2026-09-21 에 10장을 R2 에 다 올린 뒤
+  #    `Account is not allowed to perform this action on post` 로 되돌아왔다.
+  #    거절 메시지만으로는 사람이 다음에 뭘 해야 할지 모른다. 그래서 손대기 «전»에 본다.
+  #    (조회는 새로 늘지 않는다 — 원래 읽던 쿼리에 status·dueAt 을 더했을 뿐이다.)
   local was_status was_due
   was_status="$(printf '%s' "$cur" | jq -r '.data.post.status // ""')"
   was_due="$(printf '%s' "$cur" | jq -r '.data.post.dueAt // ""')"
@@ -263,27 +263,10 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   [ "$got_urls" = "$src_urls" ] || { echo "   ❌ 에셋 URL 이 보낸 것과 다릅니다"; ok=0; }
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
 
-  # 🔴 슬롯 감시 — editPost 가 돌려준 값이 아니라 «다시 물어서» 본다
-  local after now_status now_due after_err
-  after="$(gql "query { post(input:{id:\"$pid\"}) { status dueAt } }")"
-  after_err="$(printf '%s' "$after" | jq -r '.errors[0].message // empty')"
-  now_status="$(printf '%s' "$after" | jq -r '.data.post.status // ""')"
-  now_due="$(printf '%s' "$after" | jq -r '.data.post.dueAt // ""')"
-  # 🔴 «못 읽음»을 «나갔음»으로 읽지 않는다 — 2026-09-21 에 rate limit 으로 status 가
-  #    빈 문자열이 왔고, 가드가 「나갔습니다」라고 거짓 경보를 울렸다.
-  #    조회가 실패한 것과 상태가 바뀐 것은 다른 사실이다.
-  if [ -n "$after_err" ] || [ -z "$now_status" ]; then
-    echo "   ⚠️  적재 뒤 상태를 못 읽었습니다${after_err:+ — $after_err}"
-    echo "      «나갔다»는 뜻이 아닙니다. 잠시 뒤 직접 확인하세요."
-  elif [ "$now_status" != "scheduled" ]; then
-    echo "🔴🔴 $slug 이 «나갔습니다» — status=$now_status (고치는 사이에 발행됐습니다)"
-    echo "     이미지는 인스타에서 교체할 수 없습니다. 사람이 판단해야 합니다."
-  elif [ "$now_due" != "$was_due" ]; then
-    echo "🔴 $slug 의 예약이 옮겨졌습니다: $was_due → $now_due"
-    echo "   Buffer 가 큐를 다시 셈했습니다. 원하던 자리면 두고, 아니면 다시 잡으세요."
-  else
-    echo "   ⏰ 예약 그대로: $now_due"
-  fi
+  # 🔺 «편집 뒤 재조회» 가드는 걷었다 (2026-09-21).
+  #    ⓐ 호출을 편마다 하나씩 늘려 24시간 rate limit 을 불렀고 다른 세션까지 막았다
+  #    ⓑ 이 계정에서는 사장님이 «일부러» 시각을 옮기고 발행하신다 — 그걸 사고로 알리면 소음이다
+  #    슬롯을 꼭 확인해야 하면 여러 편을 만진 «뒤 한 번» 묶어서 본다.
 
   # ── 보관함 — **영상을 갈아끼웠으면 보관본도 갈아끼운다** (2026-09-02 신설 · ADR-0167) ──
   # 🔴 왜 생겼나: 사용자 지시(2026-09-01)는 「buffer에 영상을 넣은 후에는 **항상**
