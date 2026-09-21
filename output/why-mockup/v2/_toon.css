@@ -188,3 +188,10 @@ body.cover .scrim .b{text-shadow:0 3px 12px rgba(0,0,0,.6)}
 /* 4·5장 뱃지 자리 통일 */
 .sigslot{height:54px;display:flex;align-items:center;justify-content:center;margin:0 52px}
 .sigslot span{font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#B08968}
+/* 타일 3칸 — 연구가 본 것 (릴스 연구 판 규격 이식) */
+.tiles3{display:flex;gap:22px;margin:34px 56px 0}
+.tile{flex:1;background:#fff;border:4px solid #241A14;border-radius:18px;padding:22px 10px;
+      text-align:center;box-shadow:6px 6px 0 #241A14}
+.tile .l{font-family:"Gowun Dodum",sans-serif;font-size:28px;color:#8C7A6C;letter-spacing:.02em}
+.tile .v{font-family:"Jua",sans-serif;font-size:50px;color:#241A14;margin-top:10px;line-height:1.16}
+.tile.key{background:#FFF3D6} .tile.key .v{color:#D62828}

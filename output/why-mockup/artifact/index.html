@@ -227,6 +227,13 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 /* 4·5장 뱃지 자리 통일 */
 .sigslot{height:54px;display:flex;align-items:center;justify-content:center;margin:0 52px}
 .sigslot span{font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#B08968}
+/* 타일 3칸 — 연구가 본 것 (릴스 연구 판 규격 이식) */
+.tiles3{display:flex;gap:22px;margin:34px 56px 0}
+.tile{flex:1;background:#fff;border:4px solid #241A14;border-radius:18px;padding:22px 10px;
+      text-align:center;box-shadow:6px 6px 0 #241A14}
+.tile .l{font-family:"Gowun Dodum",sans-serif;font-size:28px;color:#8C7A6C;letter-spacing:.02em}
+.tile .v{font-family:"Jua",sans-serif;font-size:50px;color:#241A14;margin-top:10px;line-height:1.16}
+.tile.key{background:#FFF3D6} .tile.key .v{color:#D62828}
 
 .stage > .card{position:absolute!important;top:0;left:0;transform-origin:top left!important;margin:0!important;flex:none!important}
 </style>
@@ -245,12 +252,15 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 <div class="narr key">이렇게 말해도 <b>다음 날 또 해요.</b><br>우리가 잘못 키워서가 아니에요.</div><div class="pad"></div></div></div><div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ①</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="sigslot"><span>그래서 실제로 실험한 연구가 있어요.</span></div>
 <div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>정말 혼내면 줄까?</span></span></div>
-<div class="card2">
-<p><span class="blue">3~7세 아이 268명</span>에게<br>이야기를 하나씩 읽어줬어요.</p>
+<div class="tiles3">
+<div class="tile"><div class="l">아이 나이</div><div class="v">3~7세</div></div>
+<div class="tile"><div class="l">참여 아동</div><div class="v">268명</div></div>
+<div class="tile key"><div class="l">무엇을 봤나</div><div class="v">진실<br>말하기</div></div>
+</div>
+<div class="card2" style="margin-top:30px;padding:38px 42px">
+<p>아이마다 이야기를 <b>딱 하나씩</b> 읽어주고<br>그 뒤에 <span class="blue">진실을 말하는지</span> 봤어요.</p>
 <div class="rule"></div>
-<p>그다음 <b>진실을 말하는 아이가 늘었는지</b><br>세어 봤어요.</p>
-<div class="rule"></div>
-<p>혼나는 이야기를 들은 쪽은<br><span class="red">진실을 말하는 아이가 늘지 않았어요.</span></p>
+<p>혼나는 이야기를 들은 쪽은<br><span class="red">늘지 않았어요.</span></p>
 <p class="cite">Lee, Talwar 외, 2014 · Psychological Science</p></div>
 </div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ②</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
 <div class="sigslot"><span>그런데 이야기가 두 갈래였어요.</span></div>
