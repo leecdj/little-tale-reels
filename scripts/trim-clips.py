@@ -97,6 +97,14 @@ def main():
             continue
         raw = d / "clips" / f"cut{n}.raw.mp4"
         out = d / "clips" / f"cut{n}.mp4"
+        # 🔴 **립싱크 컷은 건드리지 않는다** (2026-09-21 신설 · ADR 없음 · 사장님 지시로 생긴 길).
+        #    대사 컷은 `--sound on` 으로 구워 **입이 그 소리에 맞아 있다**. 여기서 «살아 있는
+        #    창»을 찾아 다시 자르면 그 맞춤이 통째로 깨진다 — 입은 여전히 움직이는데 어느
+        #    음절을 말하는지가 어긋난다. 그 컷의 주인은 `lipsync-align.py` 다.
+        #    영수증(`.lipsync-N.json`)이 있으면 그쪽이 이미 `cutN.mp4` 를 썼다는 뜻이다.
+        if (d / "clips" / f".lipsync-{n}.json").exists():
+            print(f"  ⏭  컷{n} — 립싱크 컷이라 건너뜁니다 (주인은 lipsync-align.py)")
+            continue
         if not raw.exists():
             continue
         sec = float(c.get("sec") or 0)

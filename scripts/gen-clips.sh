@@ -105,6 +105,25 @@ for u in $NS; do
   #    frame end frame 때문에 다 이상하다」고 한 바로 그 경로로 조용히 되돌아갔다.
   #    끈 사람은 껐다고 믿고, 화면은 안 바뀐다. 실패하지 않는 자리다(CLAUDE.md §9).
   #    👉 대본이 그 컷에 `startImg` 를 켰을 때만 `-a` 를 본다.
+  # 🔴 **대사 컷은 «소리를 켜고» 굽는다** (2026-09-21 신설 · 사장님 「입모양이 최고 문제점」).
+  #    Kling 3.0 은 `--sound on` 이면 한국어를 음절대로 말하고 **입이 자기 소리에 맞는다**
+  #    (실측: 무음 구간에 입이 완전히 닫혔다 — wan3_0 를 기각한 그 자를 통과했다).
+  #    합성은 그 소리를 버리고 우리 TTS 를 얹지만, 잰 어긋남이 0.20초(≈5프레임)라 그대로
+  #    쓸 만하다. 판정은 `lipsync-align.py` 가 한다.
+  #    🔴 **컷마다 다르다** — 전역 `HF_SOUND` 는 실험용으로 남기고, 대본이 그 컷에
+  #    `lipsync: true` 를 켰을 때만 켠다. 속마음 컷에 소리를 켜면 값만 더 낸다(+1크레딧).
+  _LIPSYNC=$("$PY" -c "
+import json,sys
+d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+ns=[int(x) for x in sys.argv[2].split()]
+print('1' if any((c.get('lipsync') and c.get('voWho'))
+                 for c in d['cuts'] if c.get('n') in ns) else '0')" "$DIR" "$UCUTS" 2>/dev/null || echo 0)
+  if [ "$_LIPSYNC" = 1 ]; then SND=on; else SND="${HF_SOUND:-off}"; fi
+  # 🔴 `[ ... ] && echo` 로 쓰지 않는다 — 조건이 거짓이면 목록 상태가 1 이고 `set -e` 가
+  #    거기서 스크립트를 죽인다. 속마음 컷에서 굽기가 통째로 멎는 꼴이다.
+  if [ "$SND" = on ]; then
+    echo "  🔊 $LBL 은 대사 컷입니다 — 네이티브 오디오로 굽습니다(+1크레딧 · 입이 소리에 맞습니다)"
+  fi
   _WANT_A=$("$PY" -c "
 import json,sys
 d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
@@ -194,12 +213,12 @@ print('1' if c.get('startImg') else '0')" "$DIR" "$UF" 2>/dev/null || echo 0)
   if [ "$COST" = 1 ]; then
     printf "  %-16s (%s초) 견적: " "$LBL" "$SEC"
     "$HF" generate cost kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
-        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "${HF_SOUND:-off}" 2>&1 | tail -1
+        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "$SND" 2>&1 | tail -1
     continue
   fi
   echo "▶ $LBL 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
   RES=$("$HF" generate create kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
-        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "${HF_SOUND:-off}" \
+        --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "$SND" \
         --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
     echo "❌ $LBL 생성 실패"; echo "$RES" | tail -20; exit 1; }
   URL=$(printf %s "$RES" | "$PY" "$ROOT/scripts/_hf-result-url.py")
@@ -219,10 +238,10 @@ if abs(got - want) > 0.2:
   # 🔴 소리 스위치 (2026-09-06 · ADR-0344): 기본은 off — 파이프라인이 TTS+합성 전제다.
   #    `HF_SOUND=on` 은 Kling 3.0 네이티브 오디오 «실험»용이다(_probe-kling-audio.sh 가 켠다).
   #    실험 통과 전에 본 굽기에서 켜면 fit-to-voice·S13·compose 가 클립 오디오를 모른 채 돈다.
-  if [ "${HF_SOUND:-off}" = off ]; then
+  if [ "$SND" = off ]; then
     [ -z "$AUD" ] || echo "  ⚠️  $LBL 에 오디오가 있습니다 — --sound off 가 안 먹었습니다"
   else
-    [ -n "$AUD" ] || echo "  ⚠️  $LBL 에 오디오가 없습니다 — HF_SOUND=on 인데 소리가 안 왔습니다"
+    [ -n "$AUD" ] || echo "  ⚠️  $LBL 에 오디오가 없습니다 — 소리를 켜고 구웠는데 안 왔습니다"
   fi
   # 🔴 **묶음을 컷 자리로 잘라 낸다** (2026-09-15). 합성(`compose-reel-v2.sh`)은 예나
   #    지금이나 `clips/cutN.mp4` 를 **컷마다 하나씩** 기대한다 — 그 계약을 안 건드리고

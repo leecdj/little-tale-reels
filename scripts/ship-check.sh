@@ -340,6 +340,34 @@ step "①-8 완성본에서 «화면이 되풀이되나» (2026-09-08 신설 · 
 #    되돌아감·두 번 하기는 «움직임»이라 저 게이트를 통과한다.
 python3 "$ROOT/scripts/check-repeat.py" "$DIR" || FAIL=1
 
+step "①-10 대사 컷의 입이 우리 소리에 맞나 (2026-09-21 신설)"
+# 🔴 사장님 판정: 「내가 생각하는 우리 영상 최고 문제점이 **입모양이 안맞는거야**」.
+#    원인은 모델이 아니라 배선이었다 — `gen-clips.sh` 가 `--sound off` 로 구워서
+#    **입을 움직이게 하는 소리가 아예 없었고**, 우리 TTS 는 합성에서 그 위에 얹힐 뿐이었다.
+#    이제 대사 컷(`lipsync: true` + `voWho`)은 `--sound on` 으로 굽고, 입은 Kling 자신의
+#    소리에 맞아 나온다(실측: 무음 구간에 입이 완전히 닫혔다).
+# 🔴 이 게이트가 보는 것은 «맞췄나»가 아니라 **«얼마나 어긋났나»**다. 2026-09-21 에
+#    사장님이 «늘려 맞춘 판»과 «손 안 댄 판»을 나란히 보고 **손 안 댄 쪽**을 골랐다 —
+#    어긋남 0.20초는 눈에 안 띄는데 쉼을 4.3배 늘린 자리는 걸렸다. 그래서 기본은
+#    늘리지 않는 것이고, 재서 판정선을 넘을 때만 사람이 본다.
+# 🔴 영수증이 없으면 **소리 없이 구운 것**이다 — 그 편은 이 개선을 아예 안 받았다.
+_LS_CUTS=$(python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+print(' '.join(str(c['n']) for c in d['cuts'] if c.get('lipsync') and c.get('voWho')))" "$DIR" 2>/dev/null || echo "")
+if [ -z "$_LS_CUTS" ]; then
+  echo "   · 대사 컷이 없다 — 볼 것 없음"
+else
+  python3 "$ROOT/scripts/lipsync-align.py" "$DIR" --dry-run || FAIL=1
+  for _n in $_LS_CUTS; do
+    if [ ! -f "$DIR/clips/.lipsync-$_n.json" ]; then
+      echo "   ❌ 컷$_n — 립싱크 영수증이 없다. 소리 없이 구웠거나 재지 않았다:" >&2
+      echo "      HF_SOUND=on ./scripts/gen-clips.sh $DIR --cut $_n  →  python3 scripts/lipsync-align.py $DIR --cut $_n" >&2
+      FAIL=1
+    fi
+  done
+fi
+
 step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
 # 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,
 #    그때 **다른 말이 나가는 영상**이 만들어진다. 2026-08-19 에 실제로 났다 —
