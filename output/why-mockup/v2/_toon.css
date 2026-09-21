@@ -16,7 +16,6 @@ body{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",san
 .scrim .a{font-family:"Jua",sans-serif;font-size:78px;color:#fff;line-height:1.14;text-align:center}
 .scrim .b{font-family:"Jua",sans-serif;font-size:92px;line-height:1.14;text-align:center;margin-top:8px}
 .scrim .c{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#FFD9CC;text-align:center;margin-top:14px}
-.neon{color:#C6FF4D}
 /* ── 말풍선 ── */
 .bal{position:absolute;background:#fff;border:5px solid #241A14;border-radius:28px;padding:20px 26px;
      font-family:"Jua",sans-serif;font-size:37px;line-height:1.34;color:#241A14;text-align:center;
@@ -195,3 +194,57 @@ body.cover .scrim .b{text-shadow:0 3px 12px rgba(0,0,0,.6)}
 .tile .l{font-family:"Gowun Dodum",sans-serif;font-size:28px;color:#8C7A6C;letter-spacing:.02em}
 .tile .v{font-family:"Jua",sans-serif;font-size:50px;color:#241A14;margin-top:10px;line-height:1.16}
 .tile.key{background:#FFF3D6} .tile.key .v{color:#D62828}
+
+/* ══ 사장님 메모 반영 (2026-09-21 13:46) ══ */
+
+/* 1장 — 부제를 키우고 메인색으로 (#F2542D = 헤더와 같은 브랜드 코랄) */
+.hot{color:#FF6A3D}
+.scrim .c{font-size:54px!important;line-height:1.3!important;margin-top:24px!important}
+body.cover .scrim .c{text-shadow:0 3px 12px rgba(0,0,0,.65)}
+body.cover .scrim{padding-top:190px!important}
+
+/* 2장 — 스펀지형 명제 보드 (사각 · 이중 프레임 · 탭 · 압정 · 하드 섀도) */
+.board{position:relative;z-index:1;margin:52px 56px 0;background:#FFFDF7;
+  border:8px solid #241A14;border-radius:6px;box-shadow:13px 13px 0 rgba(36,26,20,.88)}
+.board:before{content:"";position:absolute;inset:11px;border:3px solid #241A14;
+  border-radius:2px;opacity:.3;pointer-events:none}
+.board .tab{position:absolute;left:50%;top:-34px;transform:translateX(-50%) rotate(-1.4deg);
+  background:#F2542D;color:#fff;font-family:"Jua",sans-serif;font-size:36px;letter-spacing:.16em;
+  padding:11px 38px;border:5px solid #241A14;border-radius:5px;white-space:nowrap;
+  box-shadow:6px 6px 0 rgba(36,26,20,.85)}
+.board .inner{padding:74px 40px 54px;
+  background:repeating-linear-gradient(45deg,rgba(242,84,45,.055) 0 15px,transparent 15px 30px)}
+.board .dot{position:absolute;width:19px;height:19px;border-radius:50%;background:#241A14;
+  box-shadow:inset 0 -3px 0 rgba(255,255,255,.28)}
+.board .dot.tl{left:24px;top:24px} .board .dot.tr{right:24px;top:24px}
+.board .dot.bl{left:24px;bottom:24px} .board .dot.br{right:24px;bottom:24px}
+.guess{font-size:48px!important;margin-top:44px!important;padding:26px 32px!important}
+
+/* 4장 — 판정 칸을 좌우로 키워 한 줄 */
+.tile.wide{flex:1.62}
+.tile.wide .v{font-size:44px;white-space:nowrap}
+
+/* ── 1장 : 제목 둘째 줄이 검정이라 어두운 스크림에 묻혔다 ── */
+.scrim .b{color:#fff}
+
+/* ── 공통 : 노트 마진선(position:absolute)이 내용 «위»로 그려지던 것 ──
+   내용 블록이 static 이라 positioned :before 보다 아래에 깔렸다. */
+.note:before{z-index:0}
+/* 🔴 «*» 로 걸면 .acc(position:absolute) 까지 relative 로 덮어써서
+   밀리가 바닥에서 떨어져 흐름 위로 뜬다 — 블록만 이름으로 올린다. */
+.note>.sigslot,.note>.mark2,.note>.tiles3,.note>.card2,.note>.two,
+.note>.guess,.note>.ask2,.note>.board,.note>.claim2,.note>.lay{position:relative;z-index:1}
+.note>.acc{position:absolute;z-index:1}
+
+/* ── 공통 : 출처 줄이 본문 크기로 나오던 것 ──
+   .card2 p (0,1,1) 가 .cite (0,1,0) 를 특이도로 이겨서 !important 가 무력했다.
+   4장 출처가 두 줄로 넘쳐 카드 아래가 잘린 원인. */
+.card2 p.cite{font-size:30px!important;line-height:1.5!important;margin-top:26px!important}
+
+/* ── 공통 : 형광펜은 한 줄 기준 — 두 줄이면 글자를 덮는다 ── */
+.mark2 .hlbox:before{top:18px;bottom:14px}
+
+/* ── 4장 : 규격 스페이싱 + 판정 칸 ── */
+.tile.wide{flex:1.5}
+.tile.wide .v{font-size:42px;white-space:nowrap}
+.tiles3{margin-top:36px!important}

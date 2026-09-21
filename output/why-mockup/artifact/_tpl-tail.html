@@ -1,0 +1,101 @@
+</div><!-- .grid 닫기 — 카드 뒤 -->
+<section class="notes-panel"><h2>전체 메모</h2><p>장 번호와 상관없는 것 — 흐름·톤·화풍·빼고 싶은 장치 등을 적어주세요. 아래 태그를 누르면 문구가 들어갑니다.</p><div class="chips"><button class="chip" data-t="[빼기] ">빼기</button><button class="chip" data-t="[바꾸기] ">바꾸기</button><button class="chip" data-t="[순서] ">순서</button><button class="chip" data-t="[그림 다시] ">그림 다시</button><button class="chip" data-t="[색·폰트] ">색·폰트</button><button class="chip" data-t="[여백] ">여백</button></div><div class="note-field" data-n="all" data-ph="예) 5장 도해는 세로로 / 도장 색을 더 진하게"></div></section><footer>근거 — Lee K, Talwar V 외. <i>Psychological Science</i> 25(8), 2014 · 3~7세 268명<br>판정 도장 3종 <code>거짓</code> <code>반은 사실</code> <code>사실</code><br>교육 목적으로 정리한 내용이에요. 진단이 아니에요.</footer></div>
+<script>
+var SEL = ['.bal','.think','.narr','.scrim .a','.scrim .b','.scrim .c','.mark2 span span',
+  '.card2 p','.lay p','.guess','.ask2','.sigslot span','.two .c b','.two .c em',
+  '.reveal','.reveal small','.claim2','.stamp3 .big','.nxt .qq','.ctabar b','.softline','.cite','.bigprop','.tile .v','.board .tab'];
+function fit(){
+  var list = document.querySelectorAll('.stage');
+  for (var i=0;i<list.length;i++){
+    var c = list[i].querySelector('.card');
+    var w = list[i].clientWidth;
+    if (c && w > 0) c.style.transform = 'scale(' + (w/1080) + ')';
+  }
+}
+window.addEventListener('resize', fit);
+if (window.ResizeObserver){
+  var ro = new ResizeObserver(fit);
+  var g = document.querySelector('.grid');
+  if (g) ro.observe(g);
+}
+var eds = document.querySelectorAll(SEL.map(function(s){return '.card '+s;}).join(','));
+for (var j=0;j<eds.length;j++){
+  eds[j].setAttribute('contenteditable','true');
+  eds[j].setAttribute('spellcheck','false');
+}
+function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;} }
+var notes = document.querySelectorAll('.note-field');
+for (var i2=0;i2<notes.length;i2++){
+  (function(el){
+    el.setAttribute('contenteditable','true');
+    el.setAttribute('spellcheck','false');
+    var key='why1-note-'+el.getAttribute('data-n');
+    var v=ls(key);
+    if (v){ el.textContent=v; el.classList.add('has'); }
+    el.addEventListener('input', function(){
+      var t=el.innerText.trim(); ls(key,t); el.classList.toggle('has', !!t);
+    });
+  })(notes[i2]);
+}
+var chips=document.querySelectorAll('.chip');
+for (var c2=0;c2<chips.length;c2++){
+  chips[c2].addEventListener('click', function(){
+    var box=document.querySelector('.notes-panel .note-field');
+    box.focus();
+    var cur=box.innerText.replace(/\s+$/,'');
+    box.innerText=(cur?cur+'\n':'')+this.getAttribute('data-t');
+    box.dispatchEvent(new Event('input'));
+    var r=document.createRange(); r.selectNodeContents(box); r.collapse(false);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+}
+function collectNotes(){
+  var out=[], figs=document.querySelectorAll('figure');
+  for (var i3=0;i3<figs.length;i3++){
+    var nf=figs[i3].querySelector('.note-field');
+    var t=nf?nf.innerText.trim():'';
+    if (t) out.push(figs[i3].querySelector('figcaption b').textContent+'장 — '+t);
+  }
+  var all=document.querySelector('.notes-panel .note-field');
+  var at=all?all.innerText.trim():'';
+  if (at) out.push('', '전체 —', at);
+  return out.join('\n');
+}
+function toClip(txt, btn){
+  var ta=document.createElement('textarea');
+  ta.value=txt; ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  var o=btn.textContent; btn.textContent='복사했어요';
+  setTimeout(function(){ btn.textContent=o; },1400);
+}
+var eb=document.getElementById('edit');
+eb.addEventListener('click', function(){
+  var on=document.body.classList.toggle('edit');
+  eb.textContent=on?'편집 켜짐':'편집 꺼짐';
+  eb.classList.toggle('on',on);
+  eb.setAttribute('aria-pressed',String(on));
+  var all=document.querySelectorAll('.card [contenteditable]');
+  for (var k=0;k<all.length;k++) all[k].setAttribute('contenteditable',String(on));
+});
+document.getElementById('copy').addEventListener('click', function(){
+  var out=[], figs=document.querySelectorAll('figure');
+  for (var i4=0;i4<figs.length;i4++){
+    out.push('── '+figs[i4].querySelector('figcaption b').textContent+'장 · '+figs[i4].querySelector('figcaption span').textContent+' ──');
+    var els=figs[i4].querySelectorAll('.card [contenteditable]');
+    for (var m=0;m<els.length;m++){ var t=els[m].innerText.trim(); if (t) out.push(t); }
+    out.push('');
+  }
+  var nn=collectNotes();
+  if (nn) out.push('══ 메모 ══', nn);
+  toClip(out.join('\n'), this);
+});
+document.getElementById('copyn').addEventListener('click', function(){
+  toClip(collectNotes() || '(적은 메모가 없어요)', this);
+});
+document.body.classList.add('edit');
+fit();
+window.addEventListener('load', fit);
+setTimeout(fit, 300); setTimeout(fit, 1200);
+</script>

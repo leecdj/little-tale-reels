@@ -120,6 +120,37 @@ F1·F2 와 같은 것이 되고, 형식을 셋으로 늘린 이유가 사라진�
 
 ---
 
+## 확보된 근거 — 한글은 일찍 뗄수록 좋을까 (3호 · T1)
+
+> **수요(④):** `책·읽기` **77회 (2위)** — 수요 원장에서 훈육(51회)보다 위다.
+> 🔴 **2026-09-21 에 찾아서 채웠다.** 그 전까지 이 칸은 「Sénéchal & LeFevre 2002」라는
+> **이름만** 있었고 사실이 한 줄도 없었다. 원장이 비어 있던 건 «근거가 없어서»가 아니라
+> **아무도 찾아본 적이 없어서**였다 — 한 번 치니 바로 열렸다.
+
+| 항목 | 사실 | 출처 | 티어 |
+|---|---|---|---|
+| ① 일찍 시작하면 처음엔 앞선다 | 5세에 읽기 수업을 시작한 집단이 글자 이름·비단어·단어·지문 읽기에서 **초반에 앞섰다** | [Suggate, Schaughency & Reese 2013, *Early Childhood Research Quarterly*](https://eric.ed.gov/?id=EJ1007877) · 아동 **287명** · 입학 후 6년 추적 | T1 |
+| ② 🔥 **그 차이가 11세에 사라졌다** | 원문: *"this difference in reading skill disappeared by age 11"* | 같은 곳 — ✅ **ERIC·York 두 곳에서 같은 문장 확인**(2026-09-21) | T1 |
+| ③ 🔥 **오히려 늦게 시작한 쪽이 «이해»가 나았다** | 원문: *"the later RIA had generally greater reading comprehension"* | 같은 곳 | T1 |
+| ④ 집에서 하는 일은 **두 갈래**다 — 글자 가르치기 | 원문: *"Parents' literacy teaching related to early literacy skills, which predicted grade 1 word reading and indirectly predicted grade 3 reading."* | [Sénéchal & LeFevre 2002, *Child Development* 73(2) 445–460](https://onlinelibrary.wiley.com/doi/10.1111/1467-8624.00417) · **168명** · 5년 추적 · [ERIC](https://eric.ed.gov/?id=EJ651056) | T1 |
+| ⑤ 🔥 두 갈래 — **책 읽어주기** | 원문: *"children's book exposure related to vocabulary development and listening comprehension, and that these skills related directly to grade 3 reading"* | 같은 곳 — ✅ ERIC·Oxford Academic 두 곳 대조 | T1 |
+| ⑥ 🔺 듣기가 읽기보다 단어를 더 남겼다 | 2·4학년이 **혼자 읽을 때보다 들을 때** 새 단어를 더 배웠다 | [Suggate, Lenhard, Neudecker & Schneider 2013, *First Language* 33(6) 551–571](https://doi.org/10.1177/0142723713503144) | 🔴 **n≈37 — 소규모.** 「경향」으로만 쓴다. 판에 숫자로 올리지 않는다 |
+
+> 🔥 ④⑤ 가 이 편의 **페이오프**다. 「한글을 가르치는 일」과 「책을 읽어주는 일」은
+> **다른 일이고 다른 것을 키운다** — 글자는 «지금 단어 읽기»로 가고, 읽어주기는
+> «나중 이해»로 간다. 제품을 한마디도 말하지 않으면서 제품이 하는 일에 착지한다.
+
+### 🔴 쓸 때 조심할 것
+
+| 무엇 | 왜 |
+|---|---|
+| 「일찍 가르치면 소용없다」로 쓰면 **틀린다** | ①이 초반 이점을 **실제로 보여준다.** 판정은 「거짓」이 아니라 **「반은 사실」**이다 — 앞서는 건 맞고, **그 앞섬이 남지 않는다**가 결과다 |
+| Suggate 의 **리뷰**(RoSE, 2013)를 인용하지 않는다 | 실린 곳이 **슈타이너 교육 저널**이고 저자가 비교 대상 학교 진영이다. 같은 내용을 **원논문**(ECRQ·First Language)이 들고 있으니 거기서만 인용한다 |
+| Kern & Friedman 2009 (조기 입학 ↔ 이른 사망) | **기각.** 표본이 영재(Terman 코호트)고, 육아 카드에 올리면 공포 조장이다. 우리 판에 안 올린다 |
+| 「듣기가 읽기보다 낫다」를 **숫자로** 쓰지 않는다 | ⑥ 은 n≈37 이다. 🔴 SAGE 초록을 직접 못 열었다(2026-09-21 · 403) — **표본 수를 판에 쓰려면 먼저 원문 초록을 열 것** |
+
+---
+
 ## 쓰는 법
 
 1. **주제를 고른다** — 위 표에서 ⬜ 중 ①~④가 가장 높은 것. 브랜드 거리로 고르지 않는다
