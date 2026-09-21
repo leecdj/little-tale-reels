@@ -185,20 +185,41 @@ _VOWHO_QUOTED = _re2.compile(r'^\s*["\u201c\u300c].*["\u201d\u300d"]\s*$')
 #    그 음절다운 입이 나온다. 값은 0원이다(프롬프트만 길어진다).
 #    🔴 이것은 **동기가 아니다** — 우리 TTS 와 초 단위로 맞지는 않는다. 그건 네이티브 오디오
 #    (`--sound on`)의 몫인데 2026-09-16 실측에서 그 기능이 **최소 프롬프트로도 failed** 였다.
-def _say_clause(line):
-    """대사 한 줄 → 프롬프트 조각. 없으면 빈 문자열이라 옛 프롬프트와 바이트가 같다."""
-    return f'Korean line: "{line}" — mouth those syllables, then stop. ' if line else ""
+#    🔴 **마디가 여럿이면 전부 싣는다** (2026-09-21 · 스크립터 검수가 잡았다).
+#    옛 판은 `_spoken_line()` 이 **첫 인용에서 return** 해서 한 마디만 실었고, 그 뒤의
+#    `then stop` 이 **둘째 마디 내내 입을 닫아** 버렸다. 실측으로 두 편이 같은 자리를
+#    앓았다 — 이 편 컷1(두 마디)과 **원장 1위 `물먹고싶어` 컷1(두 마디)**. CLAUDE.md 가
+#    「대사 컷 클립 프롬프트에는 대사 원문을 따옴표로 넣는다 — 그래야 입이 그 음절로
+#    움직인다」라고 적는데 그 «원문»이 절반만 가 있었다. 🔴 한 마디짜리 컷은 아래 분기에서
+#    **바이트가 그대로**라 재고 프롬프트가 안 흔들린다.
+def _say_clause(lines):
+    """대사 줄 → 프롬프트 조각. 없으면 빈 문자열이라 옛 프롬프트와 바이트가 같다."""
+    if isinstance(lines, str):
+        lines = [lines] if lines else []
+    lines = [l for l in (lines or []) if l]
+    if not lines:
+        return ""
+    if len(lines) == 1:
+        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. '
+    _body = ", then a one-beat pause with the lips together, then ".join(
+        f'"{l}"' for l in lines)
+    return (f"Korean lines in this order: {_body} — mouth those syllables in that order, then "
+            "stop. The mouth keeps moving through every one of those lines; it does not stay "
+            "closed after the first. ")
 
 
 def _spoken_line(c):
-    """그 컷에서 **소리 내어 말하는** 줄 — 온전한 인용이고 `voWho` 가 화자를 적은 줄만."""
+    """그 컷에서 **소리 내어 말하는** 줄 전부 — 온전한 인용이고 `voWho` 가 화자를 적은 줄만.
+
+    🔴 이름은 단수로 뒀다 — 부르는 쪽이 둘이고 돌려준 값을 읽는 건 `_say_clause` 뿐이다.
+       돌려주는 것은 **목록**이다. 빈 목록이면 대사 컷이 아니다.
+    """
     _ls = [str(x).strip() if isinstance(x, str) else str((x or {}).get("text", "")).strip()
            for x in (c.get("vo") or [])]
     _who = c.get("voWho") if isinstance(c.get("voWho"), list) else []
-    for _i, _t in enumerate(_ls):
-        if _i < len(_who) and str(_who[_i] or "").strip() and _VOWHO_QUOTED.match(_t):
-            return _t.strip('"\u201c\u201d\u300c\u300d')
-    return ""
+    return [_t.strip('"\u201c\u201d\u300c\u300d')
+            for _i, _t in enumerate(_ls)
+            if _i < len(_who) and str(_who[_i] or "").strip() and _VOWHO_QUOTED.match(_t)]
 
 
 PERSON = (
