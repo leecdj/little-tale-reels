@@ -56,6 +56,50 @@
 | 한국어 | **`@littletale.kids`** (2026-09-21 변경 · 옛 `@littletale_official`) | `BUFFER_CHANNEL_ID` | `output/drafts/…` |
 | ~~영어~~ | 🔴 **안 쓴다** (2026-09-21) — 옛 핸들 기록만 남긴다 | `BUFFER_CHANNEL_ID_EN` | `output/en/…` |
 
+🔴 **2026-09-21 19:36 — 사장님이 ① 로 확정했다: 「기존 계정 이름만 바꾼 거」.**
+그래서 **이사는 없다.** 아래 편집장 세션(같은 날 낮)의 «`.kids` 로 옮긴다» 계획은
+**전제가 틀렸다** — 옮길 곳이 이미 우리 계정이 아니라 **옛 영어 계정**이다.
+
+| 무엇 | 실제 |
+|---|---|
+| 한국 계정 | **`BUFFER_CHANNEL_IG_KR`** — 인스타 사용자명이 `@littletale_official` → **`@littletale.kids`** 로 바뀌었다 |
+| Buffer 표시명 | 🔴 **아직 `littletale_official` 이다** — Buffer 가 옛 이름을 들고 있을 뿐이다. 재연결하면 따라온다 |
+| `BUFFER_CHANNEL_IG_EN_OLD` | **옛 영어 계정.** 표시명이 `littletale.kids` 라 **헷갈리기 딱 좋다.** 안 쓴다 |
+
+🔴 **그래서 「Buffer 채널 목록에서 `littletale.kids` 를 고른다」가 제일 위험한 동작이다** —
+그 이름으로 뜨는 건 **옛 영어 계정**이고, 진짜 한국 계정은 아직 옛 이름으로 떠 있다.
+👉 **이름을 보지 말고 ID 를 본다: 한국 = `BUFFER_CHANNEL_IG_KR…`.**
+
+---
+
+### 📎 아래는 같은 날 낮 편집장 세션의 실측·결정이다 (기록으로 남긴다)
+
+그 세션이 본 것은 **사실이다** — 두 채널이 따로 살아 있고, `.kids` 채널은 API 권한이 없다.
+틀린 것은 «한국 발행을 그쪽으로 옮긴다»는 **결론**뿐이다(사장님 ① 확정으로 취소).
+
+```
+instagram  littletale.kids       BUFFER_CHANNEL_IG_EN_OLD   ← 옛 영어 계정 · 글 0건
+instagram  littletale_official   BUFFER_CHANNEL_IG_KR   ← 한국(현행) · 76건
+threads    littletale_official   BUFFER_CHANNEL_THREADS_OLD
+```
+
+```
+posts(filter:{channelIds:["BUFFER_CHANNEL_IG_EN_OLD…"]})  → ERR: Actor can not access the specified channels.
+channel(id:"BUFFER_CHANNEL_IG_EN_OLD…")                   → {name: littletale.kids, isDisconnected: false}   ← 읽기는 된다
+```
+
+🔴 **채널 «목록»에는 뜨는데 그 채널의 글은 못 읽는다.** 이 키의 actor 에게 그 채널 권한이 없다.
+→ ① 확정으로 **이 권한은 필요 없어졌다.** 다만 `docs/USER-TASKS.md` 에 남긴 «권한 확인» 항목은
+**Buffer 표시명 갱신(재연결)**으로 바꿔 두면 다음 사람이 안 헤맨다.
+
+⚠️ 과거 기록(`docs/audits/*` · `docs/LESSONS.md` · 이미 나간 편의 `caption.txt`)은 **고치지 않는다.**
+그때 실제로 그렇게 나갔다.
+
+⚠️ 앱 랜딩(`wonder-words-ai` `src/lib/businessInfo.ts` · PR #1493)이 `@littletale.kids` 를
+가리키게 바뀐 것은 **① 기준으로 맞다** — 사용자명이 그거니까.
+
+---
+
 **버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회 · 🔴 **ID 는 2026-09-21 에도 안 바뀌었다**):
 
 | 계정 | 서비스 | 채널 ID |

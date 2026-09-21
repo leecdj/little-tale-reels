@@ -469,9 +469,16 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
     CLEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$CLIP")
     # 컷의 창 = 클립 끝에서 «컷 전체»만큼 (끝이 클립 끝에 붙는다 — «사건 후» 프레임이
     # 컷의 마지막이어야 한다는 규약 그대로). 그 안에서 이 줄의 자리로 이어 간다.
+    # 🔴 **고정소수점으로 찍는다 — `print(float)` 은 아주 작은 값을 «8e-06» 으로 쓴다**
+    #    (2026-09-21 실측 · ffmpeg 8.1.2). `-ss 8.000000000008e-06` 에 ffmpeg 이
+    #    「Invalid duration for option ss」로 죽는다 — 과학적 표기를 안 받는다.
+    #    이 자리는 «클립 길이 − 컷 길이»라, 클립이 컷에 **딱 맞게 잘려 있으면**(묶음
+    #    클립을 `gen-clips` 가 컷 자리대로 잘라 놓은 편이 그렇다) 0 에 아주 가까운
+    #    값이 나온다. 즉 **잘 만들어진 편일수록** 이 버그를 밟는다.
+    #    실측: 왜다글자야 컷1(클립 0.833008초 · 컷 0.833초)에서 합성이 rc=234 로 죽었다.
     SS=$(python3 -c "
 span = float('$CUTSPAN') or float('$SEC')
-print(max(0.0, $CLEN - span + float('$CUTOFF')))")
+print('%.6f' % max(0.0, $CLEN - span + float('$CUTOFF')))")
     # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
     #    앞부분(옷이 다른 구간)을 안 쓴다.
     #    🔴 처음 판은 `setpts` 로 **늘였다**. 사용자 반려(2026-08-29 「슬로우 모션 이상해,
@@ -484,7 +491,7 @@ print(max(0.0, $CLEN - span + float('$CUTOFF')))")
     #    **꼬리는 쓸 수 있는 만큼 길게 잡는다**(이음매 수 = ceil(SEC/CLIPTAIL) − 1).
     LOOPIN=()
     if python3 -c "exit(0 if float('$CLIPTAIL') > 0 else 1)"; then
-      SS=$(python3 -c "print(max(0.0, $CLEN - float('$CLIPTAIL')))")
+      SS=$(python3 -c "print('%.6f' % max(0.0, $CLEN - float('$CLIPTAIL')))")  # 위와 같은 이유로 고정소수점
       TAILMP4="$W/tail-$(printf %02d "$i").mp4"
       # 🔴 꼬리를 **30fps 로 정규화해서** 뜬다 — 클립이 24fps 라 그냥 이어 붙이면
       #    반복 경계마다 프레임 격자가 어긋난다(ADR-0129 와 같은 병).

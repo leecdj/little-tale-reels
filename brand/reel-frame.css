@@ -411,7 +411,15 @@
 /* 🔴 판을 벗으면 잉크가 **13px 위**로 올라간다 — 형광펜은 줄상자(글자보다 큰)를 그리고
    여기는 글자만 그리기 때문이다. 픽셀 게이트 R11-2 는 «자막 아랫변 1547 ± 12» 를 보므로
    그만큼 내려 둘을 같은 자리에 세운다. 안 내리면 1534 로 나와 13px 차로 반려된다(실측). */
-.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px)}
+/* 🔴 **대사는 속마음보다 크다** (2026-09-21 사장님 「대사부분은 폰트 키우자 속마음보다
+   크게 조금 더」). 2026-09-20 에는 「바뀌는 것은 색뿐」이었는데 그 선이 오늘 풀렸다.
+   6.0 → **6.6cqw**(+10%) — «조금 더»라 한 눈금만 올린다.
+   🔴 이건 색과 달리 **딸린 자리가 셋**이다. 하나만 고치면 멀쩡한 프레임이 막힌다:
+     ① 줄바꿈 저울 — `brCap` 의 `CAP_ONE_LINE`(13.5 @6.0cqw)이 대사에선 **12.27** 이다
+     ② 계약 폭    — `edit-texts` 의 대사 줄 상한도 같은 비율로 좁다
+     ③ 픽셀 게이트 — 잉크가 커지니 `CAP_TOP_MIN`·높이 상한을 실측으로 다시 잡는다
+   셋은 `reel-frame.js` · `check-render.py` 에 짝으로 적어 뒀다. */
+.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px);font-size:6.6cqw}
 .frame.s:not(.rc) .cap.said .ci{
   background:none;box-shadow:none;padding:0;
   color:var(--reel-cap-ink);
@@ -882,16 +890,22 @@
    기존 편(3~4칸)은 이 규칙에 안 걸리므로 한 픽셀도 안 바뀐다.
    🔴 조이는 곳은 **여백**이지 글자가 아니다. 사다리 글자(.sl)는 그대로 둔다 —
    판을 읽으라고 만든 줄이 제일 먼저 작아지면 조인 의미가 없다. */
-.rcard:has(.steps > .st:nth-of-type(5)) .jr{margin-bottom:1.6cqw;padding:.8cqw 2.2cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .q{font-size:4.5cqw;margin-bottom:1.2cqw;padding-top:1.6cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .q::after{margin-top:1.3cqw;height:.7cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tiles{margin:1.8cqw 0 2.2cqw;gap:1.6cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tile{padding:2cqw 1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tile b{font-size:4.1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .fig{margin-bottom:0}
-.rcard:has(.steps > .st:nth-of-type(5)) .steps{gap:1.1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .st{padding:2.2cqw 3cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .src{margin-top:2cqw;padding-top:1.4cqw}
+/* 🔴 **내용이 길면 5칸 밀도를 그대로 쓴다** (2026-09-21 · 사장님이 판을 직접 쓰신 뒤).
+   꼬리표가 「어떻게 실험했나」로 바뀌면서 가운데 칸이 방법을 설명한다 — 3칸인데도
+   글이 5칸짜리보다 많다(실측 62자). 그래서 넘쳤다(FITFAIL 8/8).
+   🔴 **새 밀도 값을 만들지 않는다** — 2026-08-26 에 5칸용으로 이미 재서 맞춘 표가 있고,
+   문제는 «칸 수»가 아니라 «글의 양»이었다. 같은 처방을 조건만 넓혀 쓴다.
+   `.dense` 는 `fitCards()` 가 **넘칠 때만** 붙인다 — 안 넘치는 재고 편은 1픽셀도 안 움직인다. */
+.rcard.dense .jr,.rcard:has(.steps > .st:nth-of-type(5)) .jr{margin-bottom:1.6cqw;padding:.8cqw 2.2cqw}
+.rcard.dense .q,.rcard:has(.steps > .st:nth-of-type(5)) .q{font-size:4.5cqw;margin-bottom:1.2cqw;padding-top:1.6cqw}
+.rcard.dense .q::after,.rcard:has(.steps > .st:nth-of-type(5)) .q::after{margin-top:1.3cqw;height:.7cqw}
+.rcard.dense .tiles,.rcard:has(.steps > .st:nth-of-type(5)) .tiles{margin:1.8cqw 0 2.2cqw;gap:1.6cqw}
+.rcard.dense .tile,.rcard:has(.steps > .st:nth-of-type(5)) .tile{padding:2cqw 1cqw}
+.rcard.dense .tile b,.rcard:has(.steps > .st:nth-of-type(5)) .tile b{font-size:4.1cqw}
+.rcard.dense .fig,.rcard:has(.steps > .st:nth-of-type(5)) .fig{margin-bottom:0}
+.rcard.dense .steps,.rcard:has(.steps > .st:nth-of-type(5)) .steps{gap:1.1cqw}
+.rcard.dense .st,.rcard:has(.steps > .st:nth-of-type(5)) .st{padding:2.2cqw 3cqw}
+.rcard.dense .src,.rcard:has(.steps > .st:nth-of-type(5)) .src{margin-top:2cqw;padding-top:1.4cqw}
 /* 🔴 연구보드 v2 (2026-08-28 사용자 «연구보드 더 구조적으로 시각적으로 이쁘게»).
    위계를 셋으로 가른다 — ①머리(저널 칩 + 질문 + 코랄 밑줄) ②데이터(타일·막대)
    ③출처(푸터). 실측 결함도 같이 고쳤다: 막대 라벨의 낱말 중간 줄바꿈(«여덟/살»),
@@ -987,6 +1001,45 @@
 .rcard .st .sl.lg{font-size:3.3cqw;line-height:1.22}   /* 긴 칸 — 글자를 더 받는다 (2026-09-17) */
 .rcard .st.hi .sg{color:var(--reel-accent)}
 .rcard .st.hi{background:#FDEFE9;box-shadow:inset 0 0 0 .25cqw #F3D3C6}
+
+/* ══ 연구 판 «사다리» 판형 (2026-09-21 사장님 확정 · F안 개선판) ═══════════════════
+   사장님 지적 셋: ①「그래서 할 말」 카드가 위 행들과 horizontal align 이 안 된다
+   ②「어떻게 실험했나」의 오른쪽 글과 「연구 결과는」의 오른쪽 글이 다른 x 에서 시작한다
+   ③ 참여 아동 등 타일 3개의 간격이 좁다.
+
+   🔴 ②의 원인: 꼬리표 칸이 `min-width` 였다 — 「어떻게 실험했나」(7자)가 그 폭을 넘으면
+      **그 행의 오른쪽 글만** 밀렸다. 고정 폭 + **grid** 로 바꿔 구조로 고정한다.
+   🔴 ①의 원인: 코랄 카드에 음수 마진 + 다른 패딩을 줘서 «맞추려» 했다. 값이 한 군데만
+      틀어져도 다시 어긋난다(실측으로 두 번 어긋났다 · 잉크 x 95 vs 132).
+      👉 **모든 행이 같은 좌우 패딩**을 갖고 카드는 «행 상자 그대로»를 채운다.
+         맞출 값이 없으므로 문장 길이가 바뀌어도 안 틀어진다.
+      실측(1080 프레임): 꼬리표 135·140·134 · 본문 360·360 — 한 열에 선다.
+   🔴 **사다리 판에만 건다**(`:has(.steps)`) — 막대·행 판은 1픽셀도 안 움직인다.
+   🔴 「FIGURE 1」을 뺀다: 배지 + 「이 논문이 본 것」 + 「FIGURE 1」로 라벨 체계가 셋이라
+      판이 시끄러웠다(사장님 「너무 복잡해 보인다」). 둘로 줄인다. */
+.rcard:has(.steps) .fig{display:none}
+.rcard:has(.steps) .tiles{gap:5.6cqw;margin:2.6cqw 0 4cqw}
+.rcard:has(.steps) .tile{flex:0 1 auto;background:transparent;border:0;border-radius:0;
+  text-align:left;padding:0}
+.rcard:has(.steps) .tile b{font-size:4.1cqw;line-height:1.1;color:#2E2822}
+.rcard:has(.steps) .tile i{font-size:2.45cqw;margin-top:.7cqw;color:#9A8E82}
+
+.rcard .steps{gap:.6cqw;padding-left:0}
+.rcard .steps::before{display:none}
+.rcard .steps .st{display:grid;grid-template-columns:21cqw 1fr;align-items:start;
+  gap:0;padding:2cqw 3.4cqw;background:transparent;border-radius:0;box-shadow:none}
+.rcard .steps .st .sn{display:none}
+.rcard .steps .st .sg{grid-column:1;min-width:0;font-size:2.9cqw;font-weight:700;
+  color:#9A8E82;padding-top:.45cqw;white-space:nowrap}
+.rcard .steps .st .sl{grid-column:2;font-size:3.5cqw;line-height:1.36;color:#3D372F}
+.rcard .steps .st .sl.lg{font-size:3.3cqw;line-height:1.34}
+
+/* 「그래서 할 말」 — 판에서 눈이 갈 곳 하나. 코랄은 제목 띠와 안 싸우게 반 톤 낮춘다 */
+.rcard .steps .st.hi{background:#DC5B36;border-radius:2.4cqw;box-shadow:none;
+  margin-top:1.6cqw;padding:2.9cqw 3.4cqw;align-items:center}
+.rcard .steps .st.hi .sg{color:#FFFFFF;opacity:.8;padding-top:0}
+.rcard .steps .st.hi .sl{color:#FFFFFF;font-size:3.9cqw;line-height:1.3}
+/* ══════════════════════════════════════════════════════════════════════════════ */
 .rcard .st.hi .sn{background:var(--reel-accent);color:#fff}
 .rcard .st.hi .sl{color:#D65A34}
 .rcard .st.hi .sg{color:#D65A34}

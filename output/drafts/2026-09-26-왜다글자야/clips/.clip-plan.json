@@ -1,0 +1,171 @@
+{
+ "v": 1,
+ "from": "measured",
+ "voiceHash": "sha256:b54107ef26ed38076d9b57c1075256c0",
+ "scriptHash": "sha256:550a1be26253bada07df3f70bb61f6ad",
+ "clipMin": 3,
+ "clipMax": 15,
+ "stageMax": 6.0,
+ "creditsPerSec": {
+  "est": 1.75,
+  "actual": 1.5
+ },
+ "cuts": [
+  {
+   "n": 1,
+   "need": 0.83,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 2.17,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 0.83,
+     "off": 0.0
+    }
+   ],
+   "group": "c1",
+   "sliceFrom": 0.0,
+   "sliceDur": 0.83
+  },
+  {
+   "n": 2,
+   "need": 0.87,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 2.13,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 0.87,
+     "off": 0.0
+    }
+   ],
+   "group": "c2",
+   "sliceFrom": 0.0,
+   "sliceDur": 0.87
+  },
+  {
+   "n": 3,
+   "need": 2.34,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 0.66,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.37,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 0.97,
+     "off": 1.37
+    }
+   ],
+   "group": "c3",
+   "sliceFrom": 0.0,
+   "sliceDur": 2.34
+  },
+  {
+   "n": 4,
+   "need": 3.1,
+   "dur": 4,
+   "clipFrom": 0.0,
+   "estCr": 7.0,
+   "waste": 0.9,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.63,
+     "off": 0.0
+    },
+    {
+     "i": 1,
+     "sec": 1.47,
+     "off": 1.63
+    }
+   ],
+   "group": "g45",
+   "sliceFrom": 0.0,
+   "sliceDur": 3.1
+  },
+  {
+   "n": 5,
+   "need": 1.4,
+   "dur": 3,
+   "clipFrom": 0.0,
+   "estCr": 5.25,
+   "waste": 1.6,
+   "lines": [
+    {
+     "i": 0,
+     "sec": 1.4,
+     "off": 0.0
+    }
+   ],
+   "group": "g45",
+   "sliceFrom": 3.1,
+   "sliceDur": 1.4
+  }
+ ],
+ "groups": [
+  {
+   "id": "c1",
+   "cuts": [
+    1
+   ],
+   "need": 0.83,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 2.17,
+   "chain": false
+  },
+  {
+   "id": "c2",
+   "cuts": [
+    2
+   ],
+   "need": 0.87,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 2.13,
+   "chain": false
+  },
+  {
+   "id": "c3",
+   "cuts": [
+    3
+   ],
+   "need": 2.34,
+   "dur": 3,
+   "estCr": 5.25,
+   "waste": 0.66,
+   "chain": false
+  },
+  {
+   "id": "g45",
+   "cuts": [
+    4,
+    5
+   ],
+   "need": 4.5,
+   "dur": 5,
+   "estCr": 8.75,
+   "waste": 0.5,
+   "chain": false
+  }
+ ],
+ "totals": {
+  "need": 8.54,
+  "dur": 14,
+  "waste": 5.46,
+  "clipFrom": 0,
+  "wastePct": 39.0,
+  "estCr": 24.5,
+  "actualCr": 21.0
+ }
+}
