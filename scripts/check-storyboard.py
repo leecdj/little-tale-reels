@@ -4320,8 +4320,18 @@ def check(folder, lang=None):
                         _screen.append((f"research.rows[{_i}]", _v))
 
         # ① 영어 — 화면에 라틴 문자가 두 글자 이상 이어지면 그건 옮겨 붙인 원문이다.
+        # 🔴 **부모가 실제로 그렇게 쓰는 낱말은 뺀다** (2026-09-21 · 사장님 원고가 막혔다).
+        #    이 규칙이 잡으려는 것은 «논문 용어를 그대로 옮긴 것»(attentional inertia)이지
+        #    한국어에 들어와 라틴 글자로 굳은 낱말이 아니다 — 「TV 보기 전후」를 「티브이」나
+        #    「텔레비전」으로 풀면 오히려 사람들이 안 쓰는 말이 된다(S90 이 반대쪽에서 그걸 본다).
+        #    🔴 목록으로만 연다 — «영어면 통과»가 아니라 «이 낱말들은 통과»다. 늘릴 때는
+        #    사장님 원고에 실제로 나온 것만 넣는다(추측으로 넓히면 규칙이 헐거워진다).
+        _EVERYDAY = ("TV",)
         for _where, _txt in _screen:
-            _m = re.search(r"[A-Za-z]{2,}", _txt)
+            _probe = _txt
+            for _w in _EVERYDAY:
+                _probe = _probe.replace(_w, "")
+            _m = re.search(r"[A-Za-z]{2,}", _probe)
             if _m:
                 err.append(f"S74 연구 화면에 영어가 있다 — {_where}: {_txt.strip()[:40]!r} "
                            f"(«{_m.group(0)}»). 논문 용어를 그대로 옮기지 말고 우리말로 푼다. "
@@ -4394,9 +4404,16 @@ def check(folder, lang=None):
         #    🔴 상한을 없애지는 않는다 — 판이 넘치면 R11 이 픽셀에서 잡고, 그건 경고가 아니다.
         if isinstance(_res73, dict):
             for _i, _st in enumerate(_res73.get("steps") or []):
-                if len(str(_st.get("t", ""))) > 26:
-                    print(f"   🔺 S74 research.steps[{_i}].t 가 26자를 넘는다 "
-                          f"({len(str(_st.get('t')))}자) — 판도 한 줄은 한눈에 들어와야 한다")
+                # 🔴 26 → **70** (2026-09-21 · 사장님이 직접 쓰신 판이 규격이다).
+                #    사장님 원고 실측: 한번만더 45자 · 다해야돼 62자 · 왜다글자야 39자.
+                #    꼬리표가 「어떻게 실험했나 / 연구 결과는 / 그래서 할 말」이라 가운데 칸이
+                #    **방법을 실제로 설명한다** — 짧게 쓰라는 문턱이 그 스타일과 정면으로 싸운다.
+                #    🔴 **판이 넘치는지는 글자 수가 아니라 픽셀이 판정한다** —
+                #    `check-card-fit.sh` 가 렌더해서 `FITFAIL` 로 막는다(하드). 여기는 경고다.
+                #    그래서 문턱은 «오타로 400자가 들어온 것»만 잡는 선으로 둔다.
+                if len(str(_st.get("t", ""))) > 70:
+                    print(f"   🔺 S74 research.steps[{_i}].t 가 70자를 넘는다 "
+                          f"({len(str(_st.get('t')))}자) — 판이 넘치는지는 check-card-fit 이 본다")
             for _i, _t in enumerate(_res73.get("tiles") or []):
                 _lab = str(_t.get("l") or _t.get("k") or "")
                 if len(_lab) > 18:

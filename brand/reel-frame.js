@@ -282,6 +282,17 @@ function fitCards(root) {
     var inner = card.querySelector(".rcin");
     if (!inner) return;
     var k = 1;
+    /* 🔴 **글자를 줄이기 «전»에 여백부터 조인다** (2026-09-21). 사장님이 판을 직접 쓰신
+       뒤 사다리 가운데 칸이 «방법 설명»이 되어 글이 길어졌고(실측 62자), 축소만으로는
+       0.60 하한에 부딪혀 **FITFAIL 8/8** 이 났다. 그런데 이 카드에는 아직 줄일 여백이
+       남아 있었다 — 2026-08-26 에 5칸용으로 재 둔 밀도 표가 그것이다.
+       순서가 중요하다: 여백을 먼저 조이면 **글자 크기를 지킨 채** 들어간다.
+       글자부터 줄이면 사장님이 요구한 «가독성»을 먼저 깎는 셈이다.
+       안 넘치는 편에는 안 붙는다 — 재고 편은 1픽셀도 안 움직인다. */
+    if (inner.scrollHeight > inner.clientHeight + 1) {
+      card.classList.add("dense");
+      inner = card.querySelector(".rcin") || inner;
+    }
     /* 넘치는 동안 2%씩 줄인다. .rcin 을 (100/k)% 로 눕히므로 clientHeight 도 같이
        늘어나고, 넘침 판정은 «내용 > 눕힌 높이» 하나로 계속 유효하다.
        하한 0.6 — 여기까지 줄여도 안 들어가면 축소가 아니라 대본이 문제다(S61). */

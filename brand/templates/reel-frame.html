@@ -548,8 +548,19 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       const _qw = (line, marks) => Array.from(line).reduce(function (w, ch) {
         return w + (/\s/.test(ch) ? 0.274 : /[가-힣]/.test(ch) ? 0.783 : 0.431);
       }, 0) + 0.50 * marks;
+      /* 🔴 **따옴표 쌍의 개수는 줄이 정한다** (2026-09-21 사장님 — 「"그만보자" "한 편만 더"
+         이렇게 썸네일에 quote 쌍이 2개 있어야지」). 편마다 다르다:
+           · 한번만더  = **두 사람의 말 두 개** → 줄마다 제 쌍  (쌍 2개)
+           · 다해야돼·왜다글자야 = **한 문장을 두 줄로** → 두 줄이 한 쌍  (쌍 1개)
+         그래서 값이 말하게 둔다 — 줄이 통째로 따옴표에 싸여 있으면 그 줄이 제 쌍을 갖고,
+         아니면 예전처럼 첫 줄이 열고 끝 줄이 닫는다. 감싸지 않은 채 섞여 있는 따옴표만
+         걷는다(그게 흰 따옴표로 한 번 더 그려지던 자리다). */
+      const _qOwn = (l) => /^["\u201C][\s\S]*["\u201D]$/.test(String(l).trim());
+      const _qTxt = (l) => { const t = String(l).trim();
+        return _qOwn(t) ? t.slice(1, -1).trim() : noQuotes(t); };
       const _qls = _q.split("//").map(function (l, i, a) {
-        return _qw(l.trim(), (i === 0 ? 1 : 0) + (i === a.length - 1 ? 1 : 0));
+        return _qOwn(l) ? _qw(_qTxt(l), 2)
+                        : _qw(_qTxt(l), (i === 0 ? 1 : 0) + (i === a.length - 1 ? 1 : 0));
       });
       const _qmax = Math.max.apply(null, _qls.concat([0.01]));
       /* 🔴 87.5 → **86.2** (2026-09-14). 인용에 `-webkit-text-stroke:.42cqw` 를 덧댔더니
@@ -558,18 +569,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       const _qsz = Math.min(17.6, 86.2 / _qmax);   /* 상자 89cqw − 여유 1.5 − 획 1.3 */
       const _qBody = _q
         ? `<div class="ttl qt" style="--q-size:${_qsz.toFixed(2)}cqw">` +
-          _q.split("//").map((l, i, a) =>
-            /* \uD83D\uDD34 **\uC778\uC6A9 \u00AB\uC548\u00BB\uC758 \uB530\uC634\uD45C\uB97C \uBE80\uB2E4** (2026-09-21 \uC0AC\uC7A5\uB2D8 \uC9C0\uC801 \u2014 \u300C\uB178\uB780 quote \uB9CC
-               \uC788\uC5B4\uC57C \uD558\uB294\uB370 \uD558\uC580 quote \uB3C4 \uB4E4\uC5B4\uAC14\uB2E4\u300D \u00B7 \uD55C\uBC88\uB9CC\uB354\u00B7\uB2E4\uD574\uC57C\uB3FC \uB458 \uB2E4).
-               \uC5EC\uB2EB\uC774(`.qo`\u00B7`.qc`)\uB294 **\uC5EC\uAE30\uAC00 \uBD99\uC5EC \uC900\uB2E4** \u2014 \uB178\uB780 \uD070\uB530\uC634\uD45C\uB2E4. \uADF8\uB7F0\uB370
-               `coverQuote` \uAC12\uC5D0 `"` \uAC00 \uB4E4\uC5B4 \uC788\uC73C\uBA74 \uADF8\uAC74 `esc()` \uB97C \uD0C0\uACE0 **\uBCF8\uBB38 \uC0C9(\uD770)**
-               \uC73C\uB85C \uD55C \uBC88 \uB354 \uADF8\uB824\uC838, \uD654\uBA74\uC5D0 \u00AB\uB178\uB791 \u201C + \uD558\uC580 "\u00BB \uAC00 \uACB9\uCCD0 \uB098\uC628\uB2E4.
-               \uC2E4\uCE21: `coverQuote = '"\uADF8\uB9CC \uBCF4\uC790"//"\uD55C \uBC88\uB9CC \uB354"'` \u2192 \uD654\uBA74\uC5D0 \uB530\uC634\uD45C\uAC00 \uB124 \uAC1C.
-               \uAC12\uC774 \u00AB\uB9D0 \uADF8 \uC790\uCCB4\u00BB\uBA74 \uC5EC\uAE30\uC11C \uC9C0\uC6CC\uB3C4 \uC783\uB294 \uAC8C \uC5C6\uB2E4 \u2014 \uB530\uC634\uD45C\uB294 \uC774 \uC790\uB9AC\uC758 \uC7A5\uC2DD\uC774\uB2E4.
-               `noQuotes()` \uB294 `../reel-frame.js` \uC758 \uACF5\uC6A9 \uD5EC\uD37C\uB2E4(\uC790\uB9C9\uC774 \uC4F0\uB294 \uAC83\uACFC \uAC19\uB2E4). */
-            `<span class="ql">${i === 0 ? '<span class="qo">\u201C</span>' : ""}` +
-            `${esc(noQuotes(l.trim()))}` +
-            `${i === a.length - 1 ? '<span class="qc">\u201D</span>' : ""}</span>`).join("") +
+          _q.split("//").map((l, i, a) => {
+            const own = _qOwn(l);
+            const open  = (own || i === 0)            ? '<span class="qo">\u201C</span>' : "";
+            const close = (own || i === a.length - 1) ? '<span class="qc">\u201D</span>' : "";
+            return `<span class="ql">${open}${esc(_qTxt(l))}${close}</span>`;
+          }).join("") +
           `</div>`
         : `<div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>`;
       frames.push(`<div class="frame s covfree covttl${_q ? " covq" : ""}" style="${_topVar}${_covVars}${_scrimVars}">

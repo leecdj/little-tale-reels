@@ -890,16 +890,22 @@
    기존 편(3~4칸)은 이 규칙에 안 걸리므로 한 픽셀도 안 바뀐다.
    🔴 조이는 곳은 **여백**이지 글자가 아니다. 사다리 글자(.sl)는 그대로 둔다 —
    판을 읽으라고 만든 줄이 제일 먼저 작아지면 조인 의미가 없다. */
-.rcard:has(.steps > .st:nth-of-type(5)) .jr{margin-bottom:1.6cqw;padding:.8cqw 2.2cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .q{font-size:4.5cqw;margin-bottom:1.2cqw;padding-top:1.6cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .q::after{margin-top:1.3cqw;height:.7cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tiles{margin:1.8cqw 0 2.2cqw;gap:1.6cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tile{padding:2cqw 1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .tile b{font-size:4.1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .fig{margin-bottom:0}
-.rcard:has(.steps > .st:nth-of-type(5)) .steps{gap:1.1cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .st{padding:2.2cqw 3cqw}
-.rcard:has(.steps > .st:nth-of-type(5)) .src{margin-top:2cqw;padding-top:1.4cqw}
+/* 🔴 **내용이 길면 5칸 밀도를 그대로 쓴다** (2026-09-21 · 사장님이 판을 직접 쓰신 뒤).
+   꼬리표가 「어떻게 실험했나」로 바뀌면서 가운데 칸이 방법을 설명한다 — 3칸인데도
+   글이 5칸짜리보다 많다(실측 62자). 그래서 넘쳤다(FITFAIL 8/8).
+   🔴 **새 밀도 값을 만들지 않는다** — 2026-08-26 에 5칸용으로 이미 재서 맞춘 표가 있고,
+   문제는 «칸 수»가 아니라 «글의 양»이었다. 같은 처방을 조건만 넓혀 쓴다.
+   `.dense` 는 `fitCards()` 가 **넘칠 때만** 붙인다 — 안 넘치는 재고 편은 1픽셀도 안 움직인다. */
+.rcard.dense .jr,.rcard:has(.steps > .st:nth-of-type(5)) .jr{margin-bottom:1.6cqw;padding:.8cqw 2.2cqw}
+.rcard.dense .q,.rcard:has(.steps > .st:nth-of-type(5)) .q{font-size:4.5cqw;margin-bottom:1.2cqw;padding-top:1.6cqw}
+.rcard.dense .q::after,.rcard:has(.steps > .st:nth-of-type(5)) .q::after{margin-top:1.3cqw;height:.7cqw}
+.rcard.dense .tiles,.rcard:has(.steps > .st:nth-of-type(5)) .tiles{margin:1.8cqw 0 2.2cqw;gap:1.6cqw}
+.rcard.dense .tile,.rcard:has(.steps > .st:nth-of-type(5)) .tile{padding:2cqw 1cqw}
+.rcard.dense .tile b,.rcard:has(.steps > .st:nth-of-type(5)) .tile b{font-size:4.1cqw}
+.rcard.dense .fig,.rcard:has(.steps > .st:nth-of-type(5)) .fig{margin-bottom:0}
+.rcard.dense .steps,.rcard:has(.steps > .st:nth-of-type(5)) .steps{gap:1.1cqw}
+.rcard.dense .st,.rcard:has(.steps > .st:nth-of-type(5)) .st{padding:2.2cqw 3cqw}
+.rcard.dense .src,.rcard:has(.steps > .st:nth-of-type(5)) .src{margin-top:2cqw;padding-top:1.4cqw}
 /* 🔴 연구보드 v2 (2026-08-28 사용자 «연구보드 더 구조적으로 시각적으로 이쁘게»).
    위계를 셋으로 가른다 — ①머리(저널 칩 + 질문 + 코랄 밑줄) ②데이터(타일·막대)
    ③출처(푸터). 실측 결함도 같이 고쳤다: 막대 라벨의 낱말 중간 줄바꿈(«여덟/살»),
