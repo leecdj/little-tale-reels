@@ -898,13 +898,7 @@ WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", 
 #    🔴 **면제(WAIVABLE)를 주지 않는다** — 「이번엔 기록 안 함」이 가능하면 기록이 안 쌓인다.
 #       바꾸는 게 없는 편은 `test_variable: "none"` 을 적으면 된다. 그것도 기록이다.
 S103_ROLES = {"reach", "follow", "save", "share", "trust"}
-#    🔴 **`speaker` 를 더했다** (2026-09-20 · `2026-09-28-아빠말고엄마`). 목록은 신설 당시
-#       «화자를 바꿔 보는 편»을 상정하지 않았는데, 재고의 아빠 화자 표본이 1편(F3 리스트)
-#       뿐이라 «아빠라서»인지 «F3 라서»인지 갈리지 않는다. 그걸 가르려고 승자 골격을 그대로
-#       두고 화자만 돌린 편이 나왔고, 그 편이 여기서 막혔다. 허용 목록에 없다고 거짓 라벨
-#       (`none`·`hook`)을 적게 하면 **이 규칙이 만들려던 원장 자체가 오염된다** — 규칙 신설이
-#       아니라 칸 하나를 넓힌 것이다(게이트가 옳은 원고를 반려하면 틀린 건 게이트다).
-S103_VARS = {"none", "topic", "title", "quote", "hook", "length", "speaker",
+S103_VARS = {"none", "topic", "title", "quote", "hook", "length",
              "body_speed", "body_structure", "payoff_position", "payoff_wording", "cta", "role"}
 
 
