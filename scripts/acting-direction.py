@@ -425,7 +425,41 @@ STYLE_MAX = 110
 # 왜 파생 지점에서 막나: 속도는 acting-map 의 `base.speed` + 톤 `voice.speed` 델타로
 #    합쳐진다. 어느 한쪽만 건드려도 합이 조용히 1.0 아래로 내려가고, **소리는 나므로**
 #    렌더도 게이트도 통과한다. 사람이 들어야만 잡히는 병은 기계가 앞에서 잡는다.
-SPEED_FLOOR = 1.10
+# 🔴 **하한은 «절대값»이 아니라 base 에 매달린다** (2026-09-20 · 전제가 바뀌었다).
+#    바로 위 문단이 자기 전제를 적어 뒀다 — 「지금 파생값은 1.10~1.35(**base 1.25** +
+#    톤 가감)」. 그 base 가 2026-09-20 에 사용자 지시로 **1.11 로 내려갔다**
+#    (「기존 속도의 퀄리티는 동일하게 유지하되 속도만 낮추는 거야」 · 말 빠르기
+#    6.76 → 6.00 글자/초 · 벤치마크 5.96). 그러자 「훅-털어놓기」(−0.1)가 **1.01** 이 되어
+#    이 하한에 걸렸고, **그림 생성이 통째로 막혔다** — 사용자가 내린 결정을 그 결정 전에
+#    만든 가드가 막아선 것이다.
+#    🔴 make-reel 삽질방지 ⑰ 이 적어 둔 그 자리다: 「규칙을 만든 전제가 바뀌면 그 규칙을
+#       같이 본다.」 (그때 사례도 «자리가 고정일 때» 나온 자막 폭 13 이 자리가 음성을
+#       따라가게 된 뒤에도 살아남아 사용자가 쓰려던 훅을 막은 것이었다.)
+#    👉 하한이 지키려던 것은 «base 아래로 톤이 얼마나 끌어내릴 수 있나»지 «오디오의
+#       절대 속도»가 아니다. 1.10 / 1.25 = 0.88 — 그 **비율**을 지킨다. base 가 1.25 로
+#       돌아가면 하한도 정확히 1.10 으로 돌아온다.
+#    🔴 이미 구운 음성은 안 바뀐다 — `gen-voice-onetake.py` 는 `base × 역할 배수`라는
+#       **다른 식**을 쓴다(이 파생은 연기 지시·그림 프롬프트 쪽이다).
+#    🔴 **그리고 톤 델타도 같이 줄여야 한다** — 이게 09-20 변경이 놓친 자리다.
+#       그 변경 노트는 곱셈 표(`speeds` 의 역할 배수 1.12·1.19)를 「전역만 내리면 그
+#       결정이 전부 살아남는다」로 **옳게** 지켰는데, `rules[].voice.speed` 는
+#       **덧셈**이라 같이 안 줄었다. base 1.25 → 1.11 (×0.888)인데 델타 −0.15 는 그대로라
+#       그 톤만 혼자 13.5% 를 더 깎아 0.96 이 됐다 — «착지 여운을 조금 늦춘다»가
+#       «혼자 1.0 아래로 떨어진다»로 바뀐 것이다.
+#       👉 델타를 **정해질 당시의 base(1.25) 기준 비율**로 읽는다. base 1.25 에서는
+#          옛 값과 **글자까지 같고**(1.25−0.15 = 1.10 = 1.25×0.88), base 가 움직이면
+#          톤 사이의 «상대 관계»가 그대로 따라온다. 곱셈 표에 쓴 논리와 같다.
+SPEED_DELTA_REF = 1.25            # 톤 델타가 정해진 시점의 base
+SPEED_FLOOR_RATIO = 1.10 / 1.25   # = 0.88 — 톤이 base 아래로 끌어내릴 수 있는 한계
+
+
+def speed_floor(vmap):
+    return round(base_speed(vmap) * SPEED_FLOOR_RATIO, 3)
+
+
+def tone_speed(vmap, delta):
+    """base + 톤 델타 — 델타는 `SPEED_DELTA_REF` 기준 «비율»로 읽는다."""
+    return round(base_speed(vmap) * (1 + float(delta) / SPEED_DELTA_REF), 3)
 
 
 def direct(vmap, d, cut, i, text):
@@ -437,10 +471,12 @@ def direct(vmap, d, cut, i, text):
     v = r.get("voice") or {}
     # 🔴 «안 잰 언어»는 여기서 죽는다 — 옛 코드의 `base.get("speed", 1.25)` 는 한국어
     #    수치를 조용히 물려주는 자리였다 (위 `base_speed`).
-    speed = round(base_speed(vmap) + float(v.get("speed", 0)), 3)
-    if speed < SPEED_FLOOR:
+    speed = tone_speed(vmap, v.get("speed", 0))
+    _floor = speed_floor(vmap)
+    if speed < _floor - 1e-6:      # 제일 깊은 델타는 하한과 **같다** — 부동소수로 떨어뜨리지 않는다
         raise SystemExit(
-            f"❌ 읽기 속도가 {speed} 다 (하한 {SPEED_FLOOR}). 톤 «{r.get('tone')}» 에서 나왔다.\n"
+            f"❌ 읽기 속도가 {speed} 다 (하한 {_floor} = base {base_speed(vmap)} × {SPEED_FLOOR_RATIO:.2f}). "
+            f"톤 «{r.get('tone')}» 에서 나왔다.\n"
             f"   고칠 곳: {vmap.get('_src', '연기맵')} 의 base.speed({base.get('speed')}) 또는 "
             f"그 톤의 voice.speed({v.get('speed', 0)}).\n"
             f"   1.0 은 사용자 청음에서 «너무 느리다»로 기각됐다 (2026-08-19).")

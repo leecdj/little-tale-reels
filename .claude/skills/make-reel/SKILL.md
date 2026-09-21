@@ -789,6 +789,18 @@ Agent(subagent_type="teacher-voice")  →  output/drafts/{slug}/teacher-voice.md
 
 ## Phase 2-5: 대본 심판 (reel-referee) — 게이트 ① 직전, 비용 0원
 
+🔴 **심판을 부르기 전에 흐름을 재서 그 출력을 프롬프트에 같이 넣는다** (2026-09-20 신설):
+
+```bash
+python3 scripts/check-flow.py output/drafts/{slug}     # 이 편 — 사건/상태
+python3 scripts/check-flow.py --winners                # 원장 상위 편의 같은 값
+```
+
+왜: 2026-09-20 에 세 편이 **네 번 연속 반려**됐는데(「흐름이 너무 중복되고 별로야」) 그
+대본들은 **계약 80개 + 심판 판정 여섯 개를 전부 통과**했다. 심판의 칸이 전부 «있나 없나»라
+**«앞으로 가나»를 묻는 자리가 없었다.** 심판은 `Read`·`Write` 만 있어 스스로 못 돌린다 —
+**부르는 쪽이 재서 넘긴다.**
+
 ```
 Agent(subagent_type="reel-referee")  →  output/drafts/{slug}/referee.md
 Agent(subagent_type="follow-reason-referee")  →  output/drafts/{slug}/follow.md   # 🆕 «오늘 저녁 달라지는 것» 한 줄 (ADR-0346 · F1 실패는 단독 재작)

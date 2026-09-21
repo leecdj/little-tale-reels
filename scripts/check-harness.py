@@ -39,6 +39,19 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": ".assets-r2.json",
+        "writers": ["restore-from-r2.py"],
+        "readers": ["restore-from-r2.py"],
+        "why": "편의 그림·음성을 R2 에 올린 «이름→URL» 원장. 🔴 ADR-0236 의 **원격판**이다 — "
+               "그 ADR 은 「워크트리에서 태어난 산출물은 워크트리를 지우면 같이 죽는다」를 "
+               "잡았는데 원격 컨테이너는 더 나쁘다: **되살릴 수 없다.** 실측(2026-09-20) 세 편의 "
+               "그림 16장($X)과 음성 40줄이 gitignore 라 컨테이너에만 있었고, 환경 설정을 "
+               "고치려면 새 세션을 열어야 하는데 새 세션은 main 에서 시작한다 — 그대로 열었으면 "
+               "다시 굽는 값을 또 냈다. 🔴 쓰는 쪽과 읽는 쪽이 같은 파일인 이유는 "
+               "`threads/.queued.tsv` 와 같다: 이건 «세션 간 기억»이라 배선이 두 파일에 갈리면 "
+               "올리는 쪽이 사라져도 안 터진다.",
+    },
+    {
         "art": "_cta-wave-bg.mp4",
         "writers": ["wave-endcard.py"],
         "readers": ["compose-reel-v2.sh"],
@@ -1258,6 +1271,7 @@ def check_adr_chain(root, fails, notes):
 STANDALONE_CHECKERS = {
     "check-css.py":              "브랜드 토큰 점검용 손 도구 — 편 파이프라인에 안 걸린다 (다른 레인)",
     "check-profile.py":          "계정 간판(brand/profile.json) 전용 — 편이 아니라 프로필을 고칠 때 손으로 돌린다 (CLAUDE.md 지식 배선 표)",
+    "check-flow.py":             "대본 흐름(사건/상태) 진단 — 스프린트 중 규칙 번호를 못 받아 게이트 밖에 둔다 (ADR-0348 · 끝나면 승격 판단)",
 }
 
 

@@ -43,8 +43,22 @@ t "거울 컷은 거울-관찰"          "$(run "$D")"    "2-0  거울-관찰"
 t "마지막 컷은 착지-여운"        "$(run "$D")"    "3-0  착지-여운"
 
 echo "▶ 속도 — 훅은 기준보다 느리고, 기쁨은 빠르다"
-t "훅이 1.15배(기준 1.25 −0.1)"  "$(tsv "$D")"    "^0-0	훅-털어놓기	1.15"
-t "착지가 1.1배"                 "$(tsv "$D")"    "^3-0	착지-여운	1.1	"
+# ?? **기대값을 숫자로 박지 않는다 — base.speed 에서 판다** (2026-09-20).
+#    이 세 줄은 `base 1.25` 를 글자로 들고 있었다. 2026-09-20 에 사용자 지시로 base 가
+#    **1.11 로 내려가자 이 시험이 통째로 빨개졌고**(실측 10건), 그 빨강은 «코드가 틀렸다»가
+#    아니라 «시험이 옛 base 를 기억한다»였다. 시험이 상수를 들면 사용자가 상수를 바꾸는
+#    날 시험이 그 결정을 반대한다 — `SPEED_FLOOR` 가 같은 날 같은 병으로 그림 생성을
+#    막았던 것과 **같은 자리**다(acting-direction.py 의 그 문단).
+#    ?? 보는 것은 «값»이 아니라 «관계»다: 훅은 기준보다 느리고 착지는 그보다 더 느리다.
+_SPD="$(python3 -c "
+import importlib.util as u
+sp=u.spec_from_file_location('ad','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+vm=m.load_map_for({'meta':{}})
+print(m.tone_speed(vm,-0.10), m.tone_speed(vm,-0.15))")"
+_HOOK="${_SPD%% *}"; _LAND="${_SPD##* }"
+t "훅이 base−0.10 비율이다 ($_HOOK)"   "$(tsv "$D")"    "^0-0	훅-털어놓기	$_HOOK"
+t "착지가 base−0.15 비율이다 ($_LAND)" "$(tsv "$D")"    "^3-0	착지-여운	$_LAND	"
+t "착지가 훅보다 느리다"              "$(python3 -c "print('yes' if $_LAND < $_HOOK else 'no')")" "^yes$"
 t "스타일에 페르소나가 붙는다"    "$(tsv "$D")"    "일곱 살 여자아이"
 
 echo "▶ 표정 — 컷당 3단(전·전환·후) + 클립 전환 문장"
@@ -184,7 +198,15 @@ old={'base':{'speed':1.25},'speeds':{'teacher':1.19,'_default':1.0}}
 print(m.pace_of(old,'teacher'), m.nominal_speed(old,'teacher'))
 "; }
 O="$(_pace gemini)"
-t "세 목소리 다 pace 가 꺼져 옛 식이다 (아이 1.25×1.12=1.4 · 선생님 1.25×1.19×rate 1.1=1.636 · 2026-09-13 23:49 자라고하면 조건 통일)" "$O" '^nosay - 1\.4 1\.636'
+# ?? 여기도 base 에서 판다 — 위 문단과 같은 이유다. 보는 것은 «옛 식(base × 배수)을
+#    쓰나»이지 그 곱이 얼마냐가 아니다. (역할 배수 1.12·1.19 는 사용자가 따로 정한
+#    상대값이라 그대로 들고, base 만 맵에서 읽는다.)
+_NOM="$(python3 -c "
+import importlib.util as u
+sp=u.spec_from_file_location('ad','scripts/acting-direction.py'); m=u.module_from_spec(sp); sp.loader.exec_module(m)
+vm=m.load_map_for({'meta':{}})
+print(m.nominal_speed(vm,'child'), m.nominal_speed(vm,'teacher',1.1))")"
+t "세 목소리 다 pace 가 꺼져 옛 식이다 (base × 역할 배수 = $_NOM)" "$O" "^nosay - $_NOM\$"
 t "pace 가 없는 맵은 옛 식(base × 배수)이다" "$O" '^None 1\.4875$'
 O="$(_pace typecast)"
 t "typecast 화자의 명목 속도는 tempo 다 (아이 1.25 · 선생님 1.15 × rate 1.1 = 1.265 · 아이 pace 는 꺼짐)" "$O" '^nosay - 1\.25 1\.265$'
