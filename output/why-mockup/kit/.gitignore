@@ -1,0 +1,9 @@
+# npm 으로 다시 깐다 — ./setup.sh
+fonts/
+# 구우면 나온다
+reels/out/
+reels/ep*.html
+reels/meta.json
+reels/sfx*.json
+reels/scenes*.json
+cards/*/out/

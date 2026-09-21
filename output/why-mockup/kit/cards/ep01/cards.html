@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts/x_fontsource-black-han-sans-5.3.0/index.css">
+<link rel="stylesheet" href="fonts/x_fontsource-gaegu-5.3.0/700.css">
+<style>
+@font-face{font-family:P;font-weight:400;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-Regular.otf)}
+@font-face{font-family:P;font-weight:500;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-Medium.otf)}
+@font-face{font-family:P;font-weight:600;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-SemiBold.otf)}
+@font-face{font-family:P;font-weight:700;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-Bold.otf)}
+@font-face{font-family:P;font-weight:800;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-ExtraBold.otf)}
+@font-face{font-family:P;font-weight:900;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-Black.otf)}
+@font-face{font-family:Q;src:url(fonts/x_pretendard-1.3.9/dist/public/static/Pretendard-Black.otf);unicode-range:U+0022,U+0027,U+2018-201D}
+:root{--ink:#1A1512;--paper:#FFF4E4;--tomato:#FF4A26;--sun:#FFD233;--good:#16A460;--muted:#8C7C6D;--line:#E9DCC8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#555;font-family:P,sans-serif;color:var(--ink);word-break:keep-all}
+.card{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--paper);margin:0 0 40px}
+.pad{position:absolute;inset:0;padding:130px 72px 90px}
+.d{font-family:Q,'Black Han Sans',P,sans-serif;font-weight:400;letter-spacing:-1px;line-height:1.12}
+.hand{font-family:'Gaegu',P,sans-serif;font-weight:700}
+/* top bar */
+.top{position:absolute;top:44px;left:72px;right:72px;display:flex;justify-content:space-between;align-items:center;z-index:20;font-weight:800;font-size:26px}
+.tag{display:inline-flex;gap:10px;align-items:center;background:var(--ink);color:var(--paper);padding:10px 20px 10px 18px;border-radius:999px}
+.tag b{color:var(--sun);font-family:'Black Han Sans';font-weight:400;font-size:28px;letter-spacing:0}
+.pg{font-variant-numeric:tabular-nums;letter-spacing:1px}
+.dark .tag{background:var(--paper);color:var(--ink)} .dark .tag b{color:var(--tomato)}
+.dark{background:var(--ink);color:var(--paper)} .dark .pg{color:var(--paper)}
+.swipe{position:absolute;right:72px;bottom:48px;font-weight:800;font-size:26px;display:flex;gap:10px;align-items:center;z-index:20}
+.swipe i{display:inline-block;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--paper);font-style:normal;text-align:center;line-height:52px;font-size:30px}
+.dark .swipe i{background:var(--sun);color:var(--ink)}
+.src{position:absolute;left:72px;bottom:58px;font-size:22px;color:var(--muted);font-weight:500}
+.dark .src{color:#A89A8C}
+.chip{display:inline-block;font-family:'Black Han Sans';font-size:34px;padding:8px 22px 6px;background:var(--tomato);color:#fff;border:5px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform:rotate(-2deg)}
+.frame{border:6px solid var(--ink);border-radius:30px;box-shadow:14px 14px 0 var(--ink);overflow:hidden;background:#fff;position:relative}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.bub{position:absolute;color:var(--ink);background:#fff;border:5px solid var(--ink);border-radius:26px;padding:16px 26px;font-weight:800;font-size:36px;box-shadow:6px 6px 0 var(--ink);z-index:5;white-space:nowrap}
+.think{position:absolute;color:var(--ink);background:#FFFDF6;border:4px dashed var(--ink);border-radius:30px;padding:10px 24px;font-size:40px;z-index:5;white-space:nowrap;line-height:1.15}
+.hl{background:linear-gradient(transparent 58%,var(--sun) 58%,var(--sun) 92%,transparent 92%);padding:0 4px}
+.red{color:var(--tomato)} .grn{color:var(--good)}
+</style></head><body>
+
+<!-- 1 COVER -->
+<section class="card dark" id="c1">
+  <img src="img/cover.png" style="position:absolute;left:0;top:86px;width:1080px">
+  <div style="position:absolute;left:0;right:0;top:0;height:560px;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 478px,0 518px);z-index:2"></div>
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span></div>
+  <div style="position:absolute;left:72px;right:72px;top:128px;z-index:3">
+    <div style="font-size:44px;font-weight:900;color:var(--sun)">아이의 뻔한 거짓말,</div>
+    <div class="d" style="font-size:124px;line-height:1.05;margin-top:14px"><span style="color:var(--tomato)">혼내도</span> 안 줄어요</div>
+    <div style="font-size:38px;font-weight:700;line-height:1.35;margin-top:18px;color:#fff">거짓말을 절반으로 줄인 건<br><span style="background:var(--sun);color:var(--ink);padding:0 8px;font-weight:900">딱 한마디</span>였어요.</div>
+  </div>
+  <div class="bub" style="left:36px;top:560px;font-size:40px">“내가 안 했어.”</div>
+  <div class="swipe" style="top:392px;bottom:auto;z-index:4;color:var(--paper)">그 한마디 <i>→</i></div>
+</section>
+
+<!-- 2 CONTEXT -->
+<section class="card" id="c2">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">02 / 10</span></div>
+  <div class="pad" style="padding-top:185px">
+    <div style="font-size:34px;font-weight:900;color:var(--tomato)">이런 적 있죠?</div>
+    <div style="font-size:44px;font-weight:700;line-height:1.45;margin-top:22px">바닥에 컵이 깨져 있어서<br>“네가 그랬어?” 물었더니,</div>
+    <div class="d" style="font-size:104px;margin-top:18px">“내가 안 했어.”</div>
+    <div style="font-size:44px;font-weight:700;line-height:1.45;margin-top:40px">뻔히 보이는 거짓말.<br>그래서 우리는 보통 이렇게 말하죠.</div>
+    <div style="position:relative;margin-top:86px">
+      <div class="frame" style="height:465px;box-shadow:none;border-width:5px"><img src="img/scold.png" style="object-position:50% 26%"></div>
+      <div class="bub" style="right:-24px;top:-52px;font-size:36px;background:var(--sun)">“거짓말하면 혼난다고 했지!”</div>
+      <div class="think hand" style="left:-24px;bottom:34px;font-size:42px">혼날까 봐 그런 건데…</div>
+    </div>
+  </div>
+  <div class="swipe" style="bottom:36px">그런데 <i>→</i></div>
+</section>
+
+<!-- 3 SUPER HOOK -->
+<section class="card dark" id="c3">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">03 / 10</span></div>
+  <div class="pad" style="padding-top:185px">
+    <div style="font-size:44px;font-weight:800;color:var(--sun)">그런데,</div>
+    <div style="font-size:48px;font-weight:700;line-height:1.45;margin-top:20px">4~8세 아이 372명을 실험해 보니</div>
+    <div class="d" style="font-size:100px;margin-top:22px">‘혼난다’는 말은<br><span style="color:var(--tomato)">거짓말을 줄이지<br>못했어요.</span></div>
+    <div style="height:4px;background:#3A322C;margin:64px 0 56px"></div>
+    <div style="font-size:48px;font-weight:700;line-height:1.45">대신 <span style="color:var(--sun);font-weight:900">딱 한마디</span>를 들은 아이들은<br>거짓말한 비율이 이만큼 줄었어요.</div>
+    <div style="display:flex;align-items:center;gap:34px;margin-top:34px">
+      <div class="d" style="font-size:150px;line-height:1;color:var(--tomato)">87%</div>
+      <div class="d" style="font-size:80px;color:#6E6259">→</div>
+      <div class="d" style="font-size:150px;line-height:1;color:var(--good)">46%</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:72px;bottom:48px;font-size:44px;font-weight:900;color:var(--sun)">그 한마디, 뭘까요?</div>
+  <div class="swipe" style="color:var(--paper)">퀴즈 <i>→</i></div>
+</section>
+
+<!-- 3 QUIZ -->
+<section class="card" id="c4" style="background:var(--sun)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">04 / 10</span></div>
+  <div class="pad">
+    <span class="chip">QUIZ</span>
+    <div class="d" style="font-size:84px;margin-top:34px">어떤 한마디가<br>아이를 더 솔직하게<br>만들까요?</div>
+    <div style="display:flex;flex-direction:column;gap:30px;margin-top:56px">
+      <div class="opt">A<span>“거짓말하면 혼날 줄 알아.”</span></div>
+      <div class="opt">B<span>“사실대로 말하는 게 옳은 일이야.”</span></div>
+      <div class="opt">C<span>“사실대로 말해주면 난 정말 기쁠 거야.”</span></div>
+    </div>
+    <div style="margin-top:60px;font-size:36px;font-weight:800">댓글에 A·B·C 남기고 넘겨보세요. <span style="border-bottom:5px solid var(--ink)">정답은 6장</span></div>
+  </div>
+  <style>.opt{font-family:Q,'Black Han Sans'!important;display:flex;align-items:center;gap:28px;background:#fff;border:6px solid var(--ink);border-radius:24px;box-shadow:10px 10px 0 var(--ink);padding:24px 30px;font-family:'Black Han Sans';font-size:60px}
+  .opt span{font-family:P;font-weight:800;font-size:40px;letter-spacing:-.5px}</style>
+  <div class="swipe">정답 보기 <i>→</i></div>
+</section>
+
+<!-- 4 EXPERIMENT -->
+<section class="card" id="c5">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">05 / 10</span></div>
+  <div class="pad">
+    <span class="chip">실험</span>
+    <div class="d" style="font-size:88px;margin-top:34px">4~8세 372명,<br>숨은 카메라 실험</div>
+    <div class="steps">
+      <div class="st"><em>1</em><p>등 돌리고 앉아<br><b>소리만 듣고 장난감 맞히기</b></p></div>
+      <div class="st"><em>2</em><p>어른이 <b class="red">“뒤돌아보면 안 돼”</b><br>하고 방을 나가요</p></div>
+      <div class="st"><em>3</em><p>숨은 카메라로 보니<br><b>아이 <span class="hl">67%가 몰래 봤어요</span></b></p></div>
+    </div>
+    <div style="background:var(--ink);color:var(--paper);border-radius:26px;padding:38px 44px;font-size:40px;font-weight:700;line-height:1.5;margin-top:36px">
+      돌아온 어른은 <span style="color:var(--sun)">“봤니?”</span> 묻기 직전,<br>아이마다 <span style="color:var(--sun);font-weight:900">다른 한마디</span>를 건넸어요.
+    </div>
+  </div>
+  <style>.steps{margin-top:44px;display:flex;flex-direction:column;gap:20px}
+  .st{display:flex;align-items:center;gap:30px;border:5px solid var(--ink);border-radius:24px;background:#fff;padding:24px 30px}
+  .st em{font-style:normal;flex:none;width:76px;height:76px;border-radius:50%;background:var(--tomato);color:#fff;font-family:'Black Han Sans';font-size:44px;display:flex;align-items:center;justify-content:center;border:5px solid var(--ink)}
+  .st p{font-size:38px;line-height:1.4;font-weight:500}.st b{font-weight:800}</style>
+  <div class="src">Talwar, Arruda &amp; Yachison (2015), 캐나다 맥길대</div>
+  <div class="swipe">결과 <i>→</i></div>
+</section>
+
+<!-- 5 RESULT -->
+<section class="card" id="c6">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">06 / 10</span></div>
+  <div class="pad">
+    <span class="chip">결과</span>
+    <div class="d" style="font-size:82px;margin-top:34px">몰래 본 아이 중<br>거짓말한 비율</div>
+    <div class="bars">
+      <div class="br"><div class="lb"><b>한마디 없음</b><small>‘혼날 거야’만 들은 아이 포함</small></div><div class="tr"><div class="fl" style="width:87%;background:var(--tomato)"></div></div><div class="pc red">87%</div></div>
+      <div class="br"><div class="lb"><b>B 옳은 일이야</b><small>“말하는 게 옳은 일이야”</small></div><div class="tr"><div class="fl" style="width:66%;background:#B9A898"></div></div><div class="pc">66%</div></div>
+      <div class="br"><div class="lb"><b>C 난 기쁠 거야</b><small>“말해주면 난 정말 기쁠 거야”</small></div><div class="tr"><div class="fl" style="width:46%;background:var(--good)"></div></div><div class="pc grn">46%</div></div>
+    </div>
+    <div style="display:flex;gap:36px;align-items:center;margin-top:100px">
+      <div style="flex:none;background:var(--good);color:#fff;border:6px solid var(--ink);box-shadow:10px 10px 0 var(--ink);border-radius:26px;padding:22px 30px;text-align:center;transform:rotate(-3deg)"><div style="font-weight:800;font-size:30px">정답</div><div class="d" style="font-size:110px;line-height:1">C</div></div>
+      <div style="font-size:39px;font-weight:600;line-height:1.5">‘혼날 거야’ 경고만으로는<br><b style="font-weight:900" class="red">거짓말이 줄지 않았어요.</b><br>줄인 건 <span class="hl" style="font-weight:900">‘기쁠 거야’</span> 한마디.</div>
+    </div>
+  </div>
+  <style>.bars{margin-top:80px;display:flex;flex-direction:column;gap:56px}
+  .br{display:grid;grid-template-columns:300px 1fr 150px;align-items:center;gap:22px}
+  .lb b{display:block;font-size:34px;font-weight:900}.lb small{display:block;font-size:22px;color:var(--muted);font-weight:600;margin-top:4px}
+  .tr{height:70px;border:5px solid var(--ink);border-radius:16px;background:#fff;overflow:hidden}.fl{height:100%;border-right:5px solid var(--ink)}
+  .pc{font-family:'Black Han Sans';font-size:72px;text-align:right}</style>
+  <div class="src">‘한마디’는 실험 연구자가 건넨 말이에요</div>
+  <div class="swipe">반전 <i>→</i></div>
+</section>
+
+<!-- 6 TWIST -->
+<section class="card dark" id="c7">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">07 / 10</span></div>
+  <div class="pad">
+    <span class="chip" style="background:var(--sun);color:var(--ink);border-color:var(--sun);box-shadow:6px 6px 0 var(--tomato)">반전</span>
+    <div class="d" style="font-size:84px;margin-top:34px">‘옳은 일이야’에<br><span style="color:var(--tomato)">‘혼날 줄 알아’</span>를 더하면</div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:110px;padding:0 10px">
+      <div style="text-align:center"><div class="d" style="font-size:190px;line-height:1;color:var(--good)">45%</div><div style="font-size:30px;font-weight:700;margin-top:14px;color:#D9CCBC">‘옳은 일이야’만</div></div>
+      <div class="d" style="font-size:90px;color:#6E6259;padding-bottom:70px">→</div>
+      <div style="text-align:center"><div class="d" style="font-size:190px;line-height:1;color:var(--tomato)">86%</div><div style="font-size:30px;font-weight:700;margin-top:14px;color:#D9CCBC">+ ‘혼날 줄 알아’</div></div>
+    </div>
+    <div style="text-align:center;font-size:28px;color:#A89A8C;margin-top:18px;font-weight:600">몰래 본 아이 중 거짓말한 비율</div>
+    <div style="margin-top:90px;border-top:3px solid #3A322C;padding-top:60px;font-size:48px;font-weight:700;line-height:1.5">
+      겁이 나면, <span style="color:var(--sun);font-weight:900">‘옳은 일’은 들리지 않아요.</span><br>
+      <span style="font-size:38px;font-weight:500;color:#D9CCBC;display:block;margin-top:14px">반면 ‘난 기쁠 거야’는 경고가 붙어도<br>효과가 사라지지 않았어요.</span>
+    </div>
+  </div>
+  <div class="swipe" style="color:var(--paper)">판정 <i>→</i></div>
+</section>
+
+<!-- 7 VERDICT -->
+<section class="card" id="c8" style="background:var(--tomato)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg" style="color:#fff">08 / 10</span></div>
+  <div class="pad">
+    <div style="background:var(--paper);border:6px solid var(--ink);box-shadow:16px 16px 0 var(--ink);border-radius:28px;padding:56px 50px 60px;position:relative;margin-top:40px">
+      <div style="position:absolute;top:-34px;left:50px" class="chip">오늘의 명제</div>
+      <div class="d" style="font-size:96px;line-height:1.15;margin-top:10px">혼내면<br>거짓말이 줄어든다</div>
+      <div style="position:absolute;right:-16px;bottom:-165px;transform:rotate(-10deg);border:10px solid #D7261E;color:#D7261E;border-radius:26px;padding:6px 40px 10px;background:rgba(255,244,228,.92);text-align:center">
+        <div style="font-weight:900;font-size:28px;letter-spacing:14px">판정</div>
+        <div class="d" style="font-size:150px;line-height:1;letter-spacing:10px">거짓</div>
+      </div>
+    </div>
+    <div class="take" style="margin-top:200px">
+      <div><em class="x">✕</em><p>벌 주겠다는 경고만으로는<br><b>거짓말이 줄지 않았어요</b></p></div>
+      <div><em class="x">✕</em><p>겁을 준 뒤엔 ‘옳은 일이야’도<br><b>효과가 사라졌어요</b></p></div>
+      <div><em class="o">○</em><p>“말해주면 기쁠 거야”<br><b>솔직함이 기쁨이 된다는 신호</b></p></div>
+    </div>
+  </div>
+  <style>.take{display:flex;flex-direction:column;gap:22px}
+  .take>div{display:flex;gap:26px;align-items:center;background:var(--ink);color:var(--paper);border-radius:22px;padding:22px 30px}
+  .take em{flex:none;font-style:normal;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900}
+  .take .x{background:#4A3F38;color:#FF8B73}.take .o{background:var(--good);color:#fff}
+  .take p{font-size:34px;line-height:1.4;font-weight:500}.take b{font-weight:800}</style>
+  <div class="swipe" style="color:#fff">오늘 밤엔? <i>→</i></div>
+</section>
+
+<!-- 8 SCRIPT -->
+<section class="card" id="c9">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">09 / 10</span></div>
+  <div class="pad">
+    <div class="d" style="font-size:74px">그래서 오늘 밤엔<br><span class="hl">이렇게</span> 말해요</div>
+    <div class="scr" style="margin-top:36px">
+      <div class="no"><span>이 말 대신</span><s>“거짓말하면 혼날 줄 알아.”</s></div>
+      <div class="yes"><span>이 한마디</span><b>“사실대로 말해주면<br>엄마는 정말 기쁠 거야.”</b></div>
+    </div>
+    <div style="font-size:40px;font-weight:700;margin-top:38px;line-height:1.45">아이가 털어놓으면, 치우는 건 나중에.<br>먼저 이렇게 말해주세요.</div>
+    <div style="position:relative;margin-top:78px">
+      <div class="frame" style="height:445px;box-shadow:none;border-width:5px"><img src="img/thanks.png" style="object-position:50% 55%"></div>
+      <div class="bub" style="left:-24px;top:-50px;font-size:34px">“…내가 깼어.”</div>
+      <div class="bub" style="right:-24px;top:-50px;font-size:36px;background:var(--sun)">“말해줘서 고마워!”</div>
+    </div>
+  </div>
+  <style>.scr{display:flex;flex-direction:column;gap:18px}
+  .scr>div{display:flex;align-items:center;gap:26px;border-radius:22px;padding:18px 28px}
+  .scr span{flex:none;font-size:26px;font-weight:900;padding:8px 14px;border-radius:10px}
+  .no{background:#EFE3D2}.no span{background:#CDBBA6;color:#fff}.no s{font-size:36px;font-weight:700;color:#9A8A7B;text-decoration-thickness:4px;text-decoration-color:var(--tomato)}
+  .yes{background:#fff;border:6px solid var(--ink);box-shadow:10px 10px 0 var(--good)}.yes span{background:var(--good);color:#fff}.yes b{font-size:38px;font-weight:900;line-height:1.3}</style>
+  <div class="swipe" style="bottom:36px">저장 <i>→</i></div>
+</section>
+
+<!-- 9 SAVE / CTA -->
+<section class="card dark" id="c10">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b></span><span class="pg">10 / 10</span></div>
+  <div class="pad">
+    <div class="d" style="font-size:96px">저장해두고<br><span style="color:var(--sun)">그 순간</span> 꺼내 쓰세요</div>
+    <div style="background:var(--paper);color:var(--ink);border-radius:28px;border:6px solid var(--sun);padding:44px 46px;margin-top:52px;position:relative">
+      <div style="font-weight:900;font-size:30px;color:var(--tomato)">거짓말이 보일 때, 묻기 직전</div>
+      <div class="d" style="font-size:62px;margin-top:16px;line-height:1.25">“사실대로 말해주면<br>엄마는 정말 기쁠 거야.”</div>
+      <div style="font-size:30px;font-weight:600;margin-top:22px;color:#5E5147">‘혼날 줄 알아’는 빼기 · 말해주면 “고마워” 먼저</div>
+      <img src="img/reading.png" style="position:absolute;right:-30px;top:-150px;width:250px;transform:rotate(6deg)">
+    </div>
+    <div style="margin-top:56px;border:3px dashed #5A4E45;border-radius:24px;padding:30px 36px">
+      <div style="font-weight:900;font-size:28px;color:var(--sun)">다음 WHY? </div>
+      <div style="font-size:42px;font-weight:800;margin-top:10px;line-height:1.4">어린이집에서 우는 아이는<br>적응을 못 하는 걸까요?</div>
+    </div>
+    <div style="display:flex;gap:18px;margin-top:40px;font-weight:900;font-size:34px">
+      <div class="cta" style="background:var(--sun);color:var(--ink)">저장</div>
+      <div class="cta">공유</div>
+      <div class="cta" style="flex:1.8">팔로우 @littletale.kids</div>
+    </div>
+  </div>
+  <style>.cta{flex:1;text-align:center;border:4px solid var(--paper);border-radius:999px;padding:20px 0}</style>
+  <div class="src" style="bottom:40px">Talwar, Arruda &amp; Yachison (2015). J. Exp. Child Psychol.</div>
+</section>
+
+</body></html>
