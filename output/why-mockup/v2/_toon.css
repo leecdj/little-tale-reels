@@ -11,8 +11,8 @@ body{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",san
 /* ── 풀블리드 커버 ── */
 .full{flex:1;position:relative;overflow:hidden}
 .full img{width:100%;height:100%;object-fit:cover;display:block}
-.scrim{position:absolute;left:0;right:0;bottom:0;padding:230px 56px 52px;
-       background:linear-gradient(to bottom,rgba(20,12,8,0) 0%,rgba(20,12,8,.62) 42%,rgba(20,12,8,.9) 100%)}
+.scrim{position:absolute;left:0;right:0;bottom:0;padding:150px 56px 44px;
+       background:linear-gradient(to bottom,rgba(20,12,8,0) 0%,rgba(20,12,8,.55) 46%,rgba(20,12,8,.9) 100%)}
 .scrim .a{font-family:"Jua",sans-serif;font-size:78px;color:#fff;line-height:1.14;text-align:center}
 .scrim .b{font-family:"Jua",sans-serif;font-size:92px;line-height:1.14;text-align:center;margin-top:8px}
 .scrim .c{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#FFD9CC;text-align:center;margin-top:14px}
@@ -38,3 +38,46 @@ body{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",san
 .panel img{width:100%;height:100%;object-fit:cover;display:block}
 .pad{height:30px}
 .hl{background:linear-gradient(transparent 52%, #FFE14D 52%);padding:0 6px}
+/* ── 노트형 (benchmark_l) ── */
+.note{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  background:repeating-linear-gradient(transparent,transparent 62px,#DCE6F2 62px,#DCE6F2 64px),#FFFDF6}
+.note:before{content:"";position:absolute;left:96px;top:0;bottom:0;width:3px;background:#E79A9A}
+.mark{position:relative;margin:0 62px;text-align:center}
+.mark span{display:inline-block;background:#FFE14D;padding:14px 36px;
+  border-radius:40% 60% 45% 55% / 55% 45% 60% 40%;transform:rotate(-1.2deg);
+  font-family:"Jua",sans-serif;font-size:68px;color:#241A14;line-height:1.24;box-shadow:0 3px 0 rgba(0,0,0,.06)}
+.lay{position:relative;z-index:1;margin:44px 56px 0;padding:52px 46px;background:rgba(255,255,255,.92);
+  border-radius:26px;box-shadow:0 9px 26px rgba(90,70,55,.16)}
+.lay p{font-family:"Gowun Dodum",sans-serif;font-size:47px;line-height:1.66;color:#241A14;text-align:center}
+.lay p+p{margin-top:34px}
+.blue{color:#1F5FA8;font-weight:700} .red{color:#D62828;font-weight:700}
+.blankline{display:inline-block;min-width:250px;border-bottom:9px solid #241A14;height:.88em;vertical-align:-.05em;margin:0 8px}
+.ask2{font-family:"Gaegu",cursive;font-weight:700;font-size:48px;color:#8C6F5E;text-align:center;margin-top:36px}
+.acc{position:absolute;left:14px;bottom:0;width:250px;opacity:.95;z-index:0}
+.src2{display:block;font-size:30px;color:#9A8A7E;margin-top:20px;text-align:center}
+/* ── 두 책 도해 ── */
+.bookrow{display:flex;gap:40px;margin:46px 56px 0;align-items:stretch}
+.bkc{flex:1;border:6px solid #241A14;border-radius:22px;background:#fff;padding:42px 18px;text-align:center;
+     box-shadow:9px 9px 0 #241A14}
+.bkc.no{background:#EFEAE6;transform:rotate(-2deg)} .bkc.ok{background:#FFF3D6;transform:rotate(2deg)}
+.bkc i{font-style:normal;display:block;font-family:"Jua",sans-serif;font-size:82px;line-height:1}
+.bkc.no i{color:#9A8C84} .bkc.ok i{color:#F2542D}
+.bkc b{display:block;font-family:"Jua",sans-serif;font-size:36px;color:#241A14;margin-top:14px;line-height:1.32}
+.bkc span{display:block;font-size:30px;color:#6B564A;margin-top:12px;line-height:1.4}
+/* ── 판정 도장 ── */
+.claim2{margin:0 60px;padding:26px 30px;border:5px dashed #C9A98F;border-radius:22px;
+  font-family:"Gowun Dodum",sans-serif;font-size:42px;line-height:1.4;color:#6B564A;text-align:center}
+.stampbox{display:flex;align-items:center;justify-content:center;margin:46px 0 0}
+.stamp2{border:12px solid #D62828;color:#D62828;border-radius:28px;padding:32px 70px;transform:rotate(-8deg);
+  font-family:"Jua",sans-serif;text-align:center;background:#FFFDF7;position:relative}
+.stamp2:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:19px;opacity:.5}
+.stamp2 .sm{font-size:32px;letter-spacing:.42em;opacity:.72}
+.stamp2 .big{font-size:140px;line-height:1.02;letter-spacing:.06em}
+/* ── 예고 + CTA ── */
+.nxt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:0 60px}
+.nxt .lb{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#B08968;letter-spacing:.08em}
+.nxt .qq{font-family:"Jua",sans-serif;font-size:86px;color:#241A14;line-height:1.26;text-align:center}
+.ctabar{margin:0 62px 18px;padding:28px;background:#F2542D;border:6px solid #241A14;border-radius:999px;
+  box-shadow:9px 9px 0 #241A14;text-align:center}
+.ctabar b{font-family:"Jua",sans-serif;font-size:52px;color:#fff}
+.softline{text-align:center;font-size:31px;color:#A98D7A;padding-bottom:42px}
