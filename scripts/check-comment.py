@@ -655,7 +655,7 @@ def _is_brief(folder: str) -> bool:
 #      엄마는 동생만 좋아하잖아          ← 훅 한 줄 = meta.coverQuote 를 한 줄로 편 것
 #                                       (질문 아님 · 부름표 «[같이 이야기해요 💬]» 없음)
 #      —
-#      🎬 Little Tale (@littletale_official) | 속마음 극장
+#      🎬 Little Tale (@littletale.kids) | 속마음 극장
 #      아이의 속마음을 들려주는 공간
 #
 #      #육아 #훈육 #엄마마음 #아이마음 #리틀테일
@@ -667,7 +667,7 @@ def _is_brief(folder: str) -> bool:
 #    되고 안 돌려도 된다. 대신 **첫 줄이 영상의 훅과 같은 말인가**를 본다(V3).
 # 🔴 **소급하지 않는다** — 편 날짜가 이 날 이전이면 v4 규칙 그대로다.
 CAPTION_V5_SINCE = date(2026, 9, 13)
-V5_SIG1 = "🎬 Little Tale (@littletale_official) | 속마음 극장"
+V5_SIG1 = "🎬 Little Tale (@littletale.kids) | 속마음 극장"
 V5_SIG2 = "아이의 속마음을 들려주는 공간"
 
 # 🔴 **간판 둘째 줄이 배우 이름을 진다** (2026-09-20 사장님 지시 · ADR-0442).
@@ -686,6 +686,26 @@ SIG2_MILLI_SINCE = date(2026, 9, 21)     # 이 날짜 편부터 새 줄이 «맞
 #    없으면 나간 편을 다시 구울 때 게이트가 캡션을 바꾸라고 요구한다 —
 #    ADR-0439 가 밟은 「이미 나간 편은 만지지 않는다」 함정이 캡션 쪽에 그대로 있다.
 SIG2_LEGACY_UNTIL = date(2026, 9, 29)
+
+
+# 🔴 **시리즈가 둘이 됐다** (2026-09-21 사장님 지시 — 「항상 저렇게 나오도록」).
+#    「육아 미스터리 WHY?」는 릴스가 아니라 카드뉴스 정보성 트랙이라 간판이 다르다.
+#    🔴 **판정은 `series.txt` 한 줄이 가른다. 없으면 «속마음 극장»이다** —
+#    그래야 기존 릴스 편 47개의 판정이 **한 글자도 안 바뀐다**(사장님: 「릴스 캡션은
+#    스타일 유지해」). 새 시리즈를 열 때 여기에 두 줄을 추가하고 편 폴더에 series.txt 를 둔다.
+SERIES_SIG = {
+    "why": ("🔍 Little Tale (@littletale.kids) | 육아 미스터리 WHY?",
+            "육아 속설, 연구로 확인해요."),
+}
+
+
+def _series_of(folder: str) -> str:
+    """편 폴더의 series.txt 한 줄 (없으면 빈 문자열 = 속마음 극장)."""
+    try:
+        with open(os.path.join(folder or "", "series.txt"), encoding="utf-8") as f:
+            return f.read().strip().lower()
+    except OSError:
+        return ""
 
 
 def _sig2_allowed(folder: str) -> list[str]:
@@ -752,7 +772,10 @@ def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
     hook, sig, tags = blocks
     if "\n" in hook:
         err.append("V2 첫 덩어리는 **한 줄**이다 — 훅을 여러 줄로 쪼개지 않는다")
-    if hook.startswith("[") or "💬" in hook:
+    # 🔴 「육아 미스터리 WHY?」는 훅 앞에 **판정 꼬리표**를 단다 (「[진실 vs. 거짓] …」).
+    #    막으려던 건 v2 부름표 «[같이 이야기해요 💬]» 지 대괄호 자체가 아니다.
+    _ser = _series_of(folder)
+    if (hook.startswith("[") and _ser not in SERIES_SIG) or "💬" in hook:
         err.append("V2 부름표 «[같이 이야기해요 💬]» 는 v5 에서 빠졌다 — 훅만 남긴다")
 
     # V3 — 첫 줄이 영상의 훅과 같은 말인가 (대본이 있을 때만)
@@ -771,6 +794,11 @@ def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
     sig_lines = [l.strip() for l in sig.split("\n") if l.strip()]
     if sig_lines[:1] != ["—"]:
         err.append("V4 둘째 덩어리는 «—» 로 연다")
+    elif _ser in SERIES_SIG:
+        want = list(SERIES_SIG[_ser])
+        if sig_lines[1:] != want:
+            err.append("V4 간판 두 줄이 다르다 — 이대로여야 한다:\n"
+                       f"      {want[0]}\n      {want[1]}")
     elif not any(sig_lines[1:] == [V5_SIG1, s2] for s2 in _sig2_allowed(folder)):
         want2 = _sig2_allowed(folder)[0]
         err.append("V4 간판 두 줄이 다르다 — 이대로여야 한다:\n"
