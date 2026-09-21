@@ -113,3 +113,15 @@ body{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",san
 .stamp3:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:17px;opacity:.5}
 .stamp3 .sm{font-size:30px;letter-spacing:.42em;opacity:.72}
 .stamp3 .big{font-size:132px;line-height:1.04;letter-spacing:.06em}
+/* 시그니처 나레이션 */
+.sig{font-family:"Gaegu",cursive;font-weight:700;font-size:40px;color:#B08968;text-align:center;
+     margin:0 56px 4px;letter-spacing:.02em}
+/* 빈칸 명제 — 추측 유도 */
+.guess{margin:34px 56px 0;padding:22px 30px;background:#FFF3D6;border:3px dashed #D9B98C;border-radius:20px;
+       font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#6B564A;text-align:center;line-height:1.36}
+.bigprop{font-family:"Jua",sans-serif;font-size:66px;color:#241A14;line-height:1.38;text-align:center}
+/* 공개 순간 */
+.reveal{margin:24px 46px 0;padding:30px 30px;border:6px solid #D62828;border-radius:20px;background:#FFF0EE;
+        font-family:"Jua",sans-serif;font-size:62px;color:#D62828;text-align:center;line-height:1.24;
+        box-shadow:8px 8px 0 rgba(214,40,40,.22)}
+.reveal small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:36px;color:#5C4F49;margin-top:14px;line-height:1.5}
