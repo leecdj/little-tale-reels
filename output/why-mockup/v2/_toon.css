@@ -289,3 +289,27 @@ body.cover .scrim{padding-top:190px!important}
    (2장 .mark2 도 같은 병이었다: !important 룰 > 인라인 비-important) */
 .note>.card2.understamp{margin-top:176px!important}
 .board.judged{z-index:2}
+
+/* ══ 사장님 메모 3차 (2026-09-21 14:30) ══ */
+
+/* 🔴 대사 말풍선의 검정 삼각형 꼬리를 뗀다 (전 카드) — 속마음의 ● ● 는 남긴다 */
+.bal:after{display:none!important}
+
+/* 2장 — 「정말 그럴까요?」 한 사이즈 키움 */
+.ask2{font-size:52px!important}
+
+/* 7장 — 채워 넣은 답을 브랜드 코랄로 */
+.board .filled.hot{color:#F2542D!important}
+
+/* 4장 — 규격 스페이싱: 블록 사이 간격을 36px 로 통일 */
+.note>.mark2{margin-top:0!important}
+.note>.tiles3{margin-top:36px!important}
+.note>.card2{margin-top:36px!important}
+.note>.card2.understamp{margin-top:176px!important}
+.card2 .rule{margin:26px 60px!important}
+/* 4장 본문은 절차라 줄이 많다 — 한 단계 작게 (사장님 「4장은 더 길어도 돼」) */
+.card2.method p{font-size:42px!important;line-height:1.56!important}
+.card2.method{padding:36px 40px!important}
+/* 🔴 특이도 함정 세 번째 — .card2.method p (0,2,1) 가 .card2 p.cite (0,2,1) 를
+   «나중»이라 이긴다. 출처는 항상 제일 구체적인 선택자로 못박는다. */
+.card2.method p.cite{font-size:30px!important;line-height:1.5!important}

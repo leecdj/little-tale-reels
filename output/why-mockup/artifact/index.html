@@ -332,12 +332,36 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 .note>.card2.understamp{margin-top:176px!important}
 .board.judged{z-index:2}
 
+/* ══ 사장님 메모 3차 (2026-09-21 14:30) ══ */
+
+/* 🔴 대사 말풍선의 검정 삼각형 꼬리를 뗀다 (전 카드) — 속마음의 ● ● 는 남긴다 */
+.bal:after{display:none!important}
+
+/* 2장 — 「정말 그럴까요?」 한 사이즈 키움 */
+.ask2{font-size:52px!important}
+
+/* 7장 — 채워 넣은 답을 브랜드 코랄로 */
+.board .filled.hot{color:#F2542D!important}
+
+/* 4장 — 규격 스페이싱: 블록 사이 간격을 36px 로 통일 */
+.note>.mark2{margin-top:0!important}
+.note>.tiles3{margin-top:36px!important}
+.note>.card2{margin-top:36px!important}
+.note>.card2.understamp{margin-top:176px!important}
+.card2 .rule{margin:26px 60px!important}
+/* 4장 본문은 절차라 줄이 많다 — 한 단계 작게 (사장님 「4장은 더 길어도 돼」) */
+.card2.method p{font-size:42px!important;line-height:1.56!important}
+.card2.method{padding:36px 40px!important}
+/* 🔴 특이도 함정 세 번째 — .card2.method p (0,2,1) 가 .card2 p.cite (0,2,1) 를
+   «나중»이라 이긴다. 출처는 항상 제일 구체적인 선택자로 못박는다. */
+.card2.method p.cite{font-size:30px!important;line-height:1.5!important}
+
 .stage > .card{position:absolute!important;top:0;left:0;transform-origin:top left!important;margin:0!important;flex:none!important}
 </style>
 <div class="wrap">
 <header class="top"><div><h1>육아 미스터리 <em>WHY?</em> — 1화 거짓말</h1><p class="sub">인스타 캐러셀 9장 · 1080×1350. 카드 안의 <b>모든 글자</b>를 눌러 고칠 수 있어요.</p></div><div class="tools"><button id="edit" class="on" aria-pressed="true">편집 켜짐</button><button id="copy">텍스트 복사</button><button id="copyn">메모만 복사</button><button id="reset">원래대로</button></div></header><div class="hint"><span>✎</span><span>고치신 글자는 <b>이 브라우저에 저장돼요</b> — 새로고침해도 남습니다(그림은 그대로고 글자만 바뀝니다). 다만 <b>제 대본 파일에는 자동으로 안 들어가요.</b> 다 고치신 뒤 <b>「텍스트 복사」</b>를 눌러 채팅에 붙여넣어 주시면 대본에 반영합니다. 잘못 고치셨으면 <b>「원래대로」</b>를 누르시면 됩니다.</span></div><div class="grid"><figure><figcaption><b>1</b><span>제보 · 훅</span></figcaption><div class="stage"><div class="card cover"><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="full"><img src="s1-v1.png">
-<div class="bal l" style="left:5%;top:30.5%">“내가 안 했어.”</div>
-<div class="think r" style="right:5%;top:17.5%">뻔히 보이는데…</div>
+<div class="bal l" style="left:9%;top:32.3%">“내가 안 했어.”</div>
+<div class="think r" style="right:5%;top:21%">뻔히 보이는데…</div>
 <div class="scrim"><div class="a">일곱살은 <span class="hot">왜</span></div><div class="b">뻔한 거짓말을 할까요?</div><div class="c">그리고 <b class="hot">왜</b> <b class="hot">혼내도</b> 거짓말이 안 줄까요?</div></div></div></div></div><div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>명제 · 빈칸</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
 <div class="board"><span class="tab">오늘의 명제</span>
 <i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
@@ -354,10 +378,10 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 <div class="tile"><div class="l">참여 아동</div><div class="v">268명</div></div>
 <div class="tile key wide"><div class="l">무엇을 봤나</div><div class="v">진실을 말하는가</div></div>
 </div>
-<div class="card2" style="margin-top:34px;padding:40px 44px">
-<p>소리로 <b>장난감을 맞히는 게임</b>을 하다가,<br>어른이 그 <b>장난감을 책상에 두고</b> 나갔어요.<br><span class="red">“이거 보면 안 돼.”</span> — <b>1분</b> 동안요.</p>
+<div class="card2 method">
+<p>아이는 <b>등을 돌리고 앉아</b><br>소리만 듣고 장난감을 맞혔어요.<br>어른은 새 장난감을 올려두고<br><span class="red">“뒤돌아보면 안 돼”</span> 하며 <b>1분</b> 나갔어요.</p>
 <div class="rule"></div>
-<p>돌아와 이야기를 하나 읽어준 뒤<br>물었어요. <span class="blue">“봤니?”</span></p>
+<p><b>숨은 카메라</b>가 그 1분을 지켜봤고요.<br>돌아온 어른은 <b>아이가 봤는지 모른 채</b><br>이야기를 읽어준 뒤 물었어요. <span class="blue">“봤니?”</span></p>
 <p class="cite">Lee, Talwar 외, 2014 · Psychological Science</p></div>
 </div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ② 결과</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
 <div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>무엇이 갈랐을까요?</span></span></div>
@@ -377,7 +401,7 @@ body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent
 <small>칭찬받는 이야기였는데도<br><b>그 효과마저 사라졌어요.</b></small></div><div class="pad"></div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note">
 <div class="board judged"><span class="tab">오늘의 명제</span>
 <i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
-<div class="inner"><p class="bigprop">아이를 혼내면<br>거짓말 횟수가 <span class="filled">줄어든다</span></p></div>
+<div class="inner"><p class="bigprop">아이를 혼내면<br>거짓말 횟수가 <span class="filled hot">줄어든다</span></p></div>
 <div class="stamp3 onboard"><div class="sm">판 정</div><div class="big">거 짓</div></div></div>
 <div class="card2 understamp">
 <p>겁을 주는 이야기를 들려줘도,<br>혼나는 이야기를 들려줘도<br><span class="red">사실대로 말하는 아이는 늘지 않았어요.</span></p>
