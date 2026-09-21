@@ -850,7 +850,18 @@ ROSTER = ("\U0001F534 THE PEOPLE IN THIS PICTURE ARE EXACTLY: {names} — that i
           "{count_n} — no more, not even blurred, not even far away, not even a reflection.\n"
           "No extra adult, {nokid}and no hand, arm, shoulder, knee or lap belonging to "
           "anyone who is not on that list: not in the foreground, not sliced by the frame edge, "
-          "not blurred in the background.\n")
+          "not blurred in the background.\n"
+          # 🔴 **대두 방지** (2026-09-20 사장님 반려 「밀리가 대두로 나왔잖아」).
+          #    참조 시트가 «가슴께 흉상»이라, 모델이 전신을 그릴 때 **머리 크기를 시트에서
+          #    가져오고 몸만 줄인다** — 머리카락 덩어리가 몸통보다 넓고 다리가 그루터기가 된다
+          #    (한번만더 컷4 실물). 화풍 문구로는 안 잡힌다: 3D 스타일 아이는 원래 머리가 크고,
+          #    「귀엽게」가 그 방향을 더 민다. 👉 **잴 수 있는 말**로 막는다 — 비율은 판정이
+          #    가능해야 모델이 따른다(「대두로 그리지 마라」는 판정 불가라 안 먹는다).
+          "\U0001F534 BODY PROPORTIONS (stylised 3D child, NOT a bobblehead): the head "
+          "INCLUDING the hair is **never wider than the torso**, and the legs are at least "
+          "as long as the torso. A full-body or knee-up shot shows a child who can actually "
+          "stand — not a large head on stumpy legs. Keep the same proportions as the reference "
+          "sheet even when the body is far from the camera.\n")
 
 
 def cast_here(cut, who=None, kids=()):
