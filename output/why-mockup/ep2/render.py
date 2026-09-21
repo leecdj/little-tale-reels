@@ -1,5 +1,6 @@
 import asyncio, sys, pathlib
 from playwright.async_api import async_playwright
+from PIL import Image
 HERE = pathlib.Path(__file__).parent
 
 # 🔴 폰트 판정은 document.fonts.check 로 하지 않는다 (2026-09-21).
@@ -17,6 +18,25 @@ PROBE = """() => {
            gae: meas("Gaegu,sans-serif", t) !== base };
 }"""
 
+# 🔴 locator.screenshot 으로 찍지 않는다 (2026-09-21 · 3화 3장 사고).
+#    요소를 뷰포트로 «스크롤»한 뒤 찍는데, 카드 높이(1350)가 뷰포트와 같아 경계 타일의
+#    합성이 안 끝난 채 찍혔다 — 카드 한복판에 body 배경(#555)이 띠로 들어갔다.
+#    그래서 «그 장만 남기고 나머지를 숨긴 뒤» 스크롤 0 에서 페이지를 찍는다.
+ONLY = """(n) => {
+  document.querySelectorAll('section.card').forEach((s,j)=>{ s.style.display = (j===n-1)?'block':'none'; });
+  window.scrollTo(0,0);
+}"""
+
+def bad_gray(path, tol=8, limit=0.005):
+    """body 배경(#555)이 카드 안에 찍혔으면 그 장은 실패다."""
+    im = Image.open(path).convert("RGB")
+    px = im.load(); w, h = im.size; hit = 0
+    for y in range(0, h, 7):
+        for x in range(0, w, 7):
+            r, g, b = px[x, y]
+            if abs(r-85) <= tol and abs(g-85) <= tol and abs(b-85) <= tol: hit += 1
+    return hit / ((h//7+1) * (w//7+1)) > limit
+
 async def main():
     async with async_playwright() as p:
         try:    b = await p.chromium.launch()
@@ -30,8 +50,18 @@ async def main():
         if not all(ok.values()):
             print("🔴 폰트가 안 붙었습니다 — 굽지 않습니다"); await b.close(); sys.exit(1)
         (HERE/'out').mkdir(exist_ok=True)
-        for i in range(1,10):
-            await pg.locator(f'#c{i}').screenshot(path=str(HERE/'out'/f'{i:02d}.png'))
-        print("✓ 9장")
+        bad = []
+        for i in range(1, 10):
+            dest = HERE/'out'/f'{i:02d}.png'
+            for attempt in range(3):
+                await pg.evaluate(ONLY, i)
+                await pg.wait_for_timeout(180)
+                await pg.screenshot(path=str(dest), clip={'x':0,'y':0,'width':1080,'height':1350})
+                if not bad_gray(dest): break
+                print(f"  ⟳ {i:02d} 다시 (합성 덜 됨)")
+            else:
+                bad.append(i)
+        print("✓ 9장" if not bad else f"🔴 {bad} 장이 계속 깨집니다")
         await b.close()
+        if bad: sys.exit(1)
 asyncio.run(main())
