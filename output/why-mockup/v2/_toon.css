@@ -358,3 +358,70 @@ body.cover .scrim{padding-top:190px!important}
 .flip .fq b{color:#D62828}
 /* 8장 — 하단 나레이션이 세 줄 */
 .narr.key{line-height:1.5}
+
+/* ══════════════════════════════════════════════════════════════
+   장 역할별 규칙 (2026-09-21 사장님 지시 · 모든 편 공통)
+     · .note.claim  — 2장(명제) · 7장(판정)   배경이 다르다
+     · .note.track  — 4·5·6장(추적)          배경 유지 + 자리 고정
+     · .note.end    — 9장(예고·CTA)           배경이 또 다르다
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 4·5·6장 : «자리»를 고정한다 ──────────────────────────────
+   세로 가운데 정렬이라 내용 높이에 따라 배지·헤딩이 장마다 다른 곳에 섰다.
+   위에서부터 쌓고, 하단 카드는 바닥에 붙인다 → 넷이 항상 같은 자리다. */
+.note.track{justify-content:flex-start!important;padding-top:62px!important}
+.note.track>.mark2{margin-top:0!important}
+.note.track>.tiles3,
+.note.track>.bars,
+.note.track>.two,
+.note.track>.flip{margin-top:40px!important}
+.note.track>.card2{margin-top:auto!important;margin-bottom:58px!important}
+.note.track>.card2.method{margin-top:40px!important;margin-bottom:auto!important}
+
+/* 5장 막대 — 오른쪽으로 몰려 있던 것을 왼쪽으로 당긴다 */
+.bars{margin:0 56px 0 40px!important}
+.bar .lb{flex:0 0 340px!important}
+.bar>b{flex:0 0 124px!important}
+
+/* ══ 배경 시안 — 2·7장(명제/판정) 3안 ══════════════════════════ */
+/* ① 모눈 — 실험 노트·방안지. 「재 본다」는 결 */
+.bg-grid{background:
+  linear-gradient(rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  linear-gradient(90deg, rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  #FBF5E8 !important}
+.bg-grid:before{display:none!important}
+
+/* ② 코르크 보드 — 따뜻한 베이지 알갱이. 「붙여 놓은 명제」 */
+.bg-cork{background:
+  radial-gradient(circle at 30% 30%, rgba(146,102,58,.16) 1.6px, transparent 2.2px) 0 0/19px 19px,
+  radial-gradient(circle at 70% 65%, rgba(120,84,48,.12) 2px, transparent 2.6px) 9px 12px/27px 27px,
+  radial-gradient(circle at 50% 50%, rgba(170,130,85,.10) 1.2px, transparent 1.8px) 5px 3px/13px 13px,
+  #EFDFC4 !important}
+.bg-cork:before{display:none!important}
+
+/* ③ 크래프트 — 사선 결이 있는 재생지. 「스크랩」 */
+.bg-kraft{background:
+  repeating-linear-gradient(115deg, rgba(120,84,48,.055) 0 2px, transparent 2px 9px),
+  repeating-linear-gradient(-115deg, rgba(120,84,48,.035) 0 1px, transparent 1px 11px),
+  linear-gradient(160deg, #EADCC2, #E2CFAC) !important}
+.bg-kraft:before{display:none!important}
+
+/* ══ 배경 시안 — 9장(예고·CTA) 3안 ═══════════════════════════ */
+/* ① 코랄 번짐 — 브랜드 색으로 «끝»을 알린다 */
+.bg-coral{background:
+  radial-gradient(120% 78% at 50% 0%, #FFE6DC 0%, #FFF4EC 46%, #FFF9F2 100%) !important}
+.bg-coral:before{display:none!important}
+
+/* ② 물방울 — 가볍고 경쾌한 마무리 */
+.bg-dots{background:
+  radial-gradient(circle, rgba(242,84,45,.13) 4px, transparent 4.6px) 0 0/58px 58px,
+  radial-gradient(circle, rgba(255,225,77,.22) 3px, transparent 3.6px) 29px 29px/58px 58px,
+  #FFFBF4 !important}
+.bg-dots:before{display:none!important}
+
+/* ③ 상하 띠 — 액자처럼 닫는다 */
+.bg-band{background:
+  linear-gradient(#F2542D 0 22px, transparent 22px),
+  linear-gradient(0deg, #F2542D 0 22px, transparent 22px),
+  linear-gradient(#FFFBF4, #FFF6EA) !important}
+.bg-band:before{display:none!important}
