@@ -1,0 +1,84 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of every episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A27655 (muted red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter; Tori's spiky hair is DARK BROWN #603830. The two children's hair colours must stay clearly different.
+🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
+🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. Outdoors, foliage or textured sky continues to the very top edge; indoors, the wall or ceiling continues. A flat empty strip reads as a broken render, not as air.
+
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· Milli's head is LARGE: head width is about 30-45% of the picture width.
+· 🔴 THE TOP 31.0% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
+  room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
+  Anything drawn inside that strip is destroyed later — a head that reaches into it comes
+  out with the top sliced off. Leave it as bare background.
+· Because of that strip, the top of her hair starts at its lower edge — about the 31.0%
+  height line — and never above it.
+· 🔴 Her LEGS and BOOTS are fully drawn and clearly separated from whatever surrounds them.
+  If anything covers her lap or legs, draw it following their shape so a viewer still reads
+  two legs — never let the legs dissolve into a shapeless drape.
+· Her chin ends above the 55% height line.
+· The bottom 28% of the frame holds no face and no key prop — fill it with the floor,
+  furniture or whatever the scene already describes, drawn like any other part of the room.
+· 🔴 NEVER slice a person at the LEFT or RIGHT edge, and never let a torso, legs or an arm
+  run off the side of the picture. A person may be cut ONLY by the BOTTOM edge, and only
+  below the waist. If an adult does not fit, move them further INTO the frame and show them
+  from the waist up — do not push them half out of the side.
+· 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
+  floating, no leg or arm ending in mid-air where the frame does not cut it.
+· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us.
+· No text, letters, numbers, UI, arrows or logos anywhere in the picture.
+· 🔴 THE NUMBERS IN THIS FRAME BLOCK ARE INSTRUCTIONS FOR YOU, NOT CONTENT. Never draw a percentage, a number, a measuring line, a guide, a caption, a label, a watermark or any text ANYWHERE in the picture — not in the sky, not on a wall, not floating over the scene. (Measured 2026-09-03: «31.0%» and «55%» — the two layout percentages from these very lines — came back rendered as white text with leader lines across the sky.)
+· 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
+· 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
+  letter any part of this text — especially not the Korean sentences — inside the picture.
+  If you are tempted to write a label, draw the thing instead.
+· 🔴 TWO-SHOT. Both people from about the waist up, close enough that both faces read clearly. No ceiling, no empty wall above them.
+· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
+  face itself: the same face shape and jawline, the same eye size and the same spacing
+  between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
+  the same place, and hair with the same curl size, the same length and the same volume.
+  Clothes, room, lighting, expression and head angle may all change — the FACE may not.
+  A viewer must recognise the same child in every cut of the episode.
+· 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
+· 🔴 MILLI is the subject of this shot and is never cut at a side edge.
+· 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm, a hand or a knee entering from the frame edge, closest to us, drawn slightly softer and darker than Milli. That fragment IS allowed to be cropped by the edge: it is deliberate framing, not a slicing error. Never draw the adult's whole body competing with Milli for width, and never place the adult's face as the large one. If the scene needs the adult's face, show it small and further back.
+
+STORYLINE — this is ONE continuous film; this shot is scene 3 of 7.
+· The episode in one line: 되감기 — 「무시하는 말」을 지우고 「본 것까지만 셌다」를 넣는다
+· JUST HAPPENED (previous shot): 같은 거실, 아빠 얼굴에 붙은 오버숄더 화면. 🔴 **이 화면에 사람은 둘이다 — 아빠 한 명, 밀리 한 명.** 아빠(짧은 검은 머리, 둥근 갈색테 안경, 하늘색 니트) 얼굴이 화면 가로의 40~50%를 차지하고 소파 쿠션에 머리를 댄 채 밀리 쪽으로 고개를 돌리고 
+· ABOUT TO HAPPEN (next shot): 새벽 현관. 🔴 **이 화면에 사람은 아빠 한 명뿐이다** — 밀리도 다른 어른도 그리지 않는다. 아빠(짧은 검은 머리, 둥근 갈색테 안경, 하늘색 니트, 남색 바지)가 흰 현관문 앞에서 한쪽 무릎을 굽히고 신발을 신고 있다. 옆에 낮은 신발장이 있고 그 위에 **작은
+🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
+
+SCENE: 같은 거실, 두 사람이 다 보이는 화면. 🔴 **이 화면에 사람은 둘이다 — 밀리 한 명, 아빠 한 명.** 화면 왼쪽 **안쪽**에 밀리(짧은 빨간 뽀글머리가 귀를 안 넘는다, 노란 우비, 빨간 장화, 맨다리)가 소파 옆에 서 있고 — 가장자리에서 한 뼘 떨어져 서서 몸이 잘리지 않는다 — 화면 오른쪽 회베이지 소파에 아빠(짧은 검은 머리, 둥근 갈색테 안경, 하늘색 니트, 남색 바지)가 모로 누워 있다. 밀리 얼굴이 화면 가로의 35~45%를 차지하고, 한 손이 소파 등받이를 짚고 있다. 🔴 밀리의 시선은 누운 아빠에게 가 있다 — 카메라를 보지 않는다. 뒤로 커튼이 반쯤 걷힌 창 하나, 앞에 낮은 원목 테이블과 유리 물컵 하나. 🔴 **빨래 바구니·빨래·청소기·청소 도구를 그리지 않는다** — 자막이 엄마를 말해도 화면에 엄마도 그 물건도 세우지 않는다. 화면 아래 30%는 자막 자리라 테이블 면과 러그만 둔다. 🔴 화면에 글자·숫자·말풍선을 그리지 않는다. 만화식 속도선·효과선·땀방울을 그리지 않는다.
+🔴 CONTINUITY (identical in every cut of this episode — never drift): 밀리(**여자아이** · 짧은 빨간 뽀글머리가 귀를 안 넘는다, 노란 우비, 빨간 장화, 맨다리) — 편 내내 같다(ADR-0273 우비 상시 · 실내·저녁도 예외 없다). 아빠(짧은 검은 머리, 둥근 갈색테 안경, 하늘색 니트, 남색 바지) — 편 내내 같다(P3 · 컷마다 옷이 갈리는 것을 막는다). 🔴 **이 편에 아이는 밀리 한 명, 어른은 아빠 한 명이다. ** 엄마·다른 아이·다른 어른을 그리지 않는다 — 자막이 엄마를 말해도(컷3) 화면에는 안 세운다. 🔴 **빨래 바구니·빨래·청소기·청소 도구를 그리지 않는다** — 자막이 말하는 것을 화면이 또 말하면 편의 축이 «아이가 본 범위»에서 «누가 더 하나»로 넘어간다. 무대는 둘이고 편 내내 고정이다. **① 집 거실**(컷1·2·3·7) — 화면 오른쪽에 회베이지 3인용 소파 하나, 그 위에 접힌 회색 담요 한 장. 소파 앞에 낮은 원목 테이블 하나와 그 위 유리 물컵 하나. 밀리가 서는 자리는 소파 왼쪽이다. 뒤로 커튼이 반쯤 걷힌 창 하나. 벽은 베이지, 소파는 회베이지, 담요는 회색, 테이블은 원목이다. **② 아이가 못 본 하루**(컷4·5·6) — 같은 집 현관(컷4·6)과 주차된 차 운전석(컷5) 둘뿐이다. 현관: 흰 현관문 하나, 낮은 신발장, 그 위에 **작은 빨간 장화 한 켤레**가 나란히 놓여 있다(밀리는 자고 있다는 표시 · 밀리는 이 세 컷에 안 나온다). 차: 남색 시트, 무릎 위 편의점 도시락 하나, 나무젓가락, 종이컵 하나. 🔴 이 색들과 물건 자리는 편 내내 안 바뀐다. 🔴 화면에 글자·숫자·말풍선을 그리지 않는다. 만화식 속도선·효과선·땀방울을 그리지 않는다.
+LIGHT SOURCE (same in every cut — never move it): 무대가 둘이고 시간은 셋이다. ①거실 저녁(컷1·2·3) — 창으로 낮게 든 저녁빛이 옆에서 들어오고 실내등 하나가 켜져 있다. ②아이가 못 본 하루(컷4 새벽 — 어둑한 파란빛에 현관 등 하나 / 컷5 낮 — 앞유리로 드는 밝은 흰빛 / 컷6 밤 — 현관 등 하나만 켜진 어두운 집). ③거실 밤(컷7) — 실내등이 꺼져 있고 창밖 가로등 빛만 바닥에 한 줄 눕는다. 🔴 컷4→5→6 은 **한 하루**다 — 새벽·낮·밤이 이 순서로만 간다. 컷8~10 은 연구 카드 구간이라 조명이 앞 컷 화면을 그대로 물려받는다.
+COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the coolest and dimmest point of the episode, saturation at its lowest
+🔴 That grade is a RELATIVE shift inside the episode's own light, never an absolute brightness. It may not add or imply a light source that the LIGHT SOURCE line does not name, may not raise the room above the brightness that line allows, and may never turn night into day or a dark room into a lit one. If the light source says the ceiling light is off, the room stays dark in THIS cut too — the grade only tilts the warmth and saturation of that darkness.
+DEPTH — build the frame in three layers so it does not read flat:
+· FOREGROUND: something of THIS room closest to us, cropped by the frame edge and drawn slightly softer and darker. 🔴 Choose it from the furniture the SCENE and CONTINUITY lines actually name for this place — never invent a fixture that this room would not have. It must not cover any face, and it must stay out of the bottom 30% of the frame.
+· 🔴 NOBODY IS DRAWN TWICE. Each person named below appears EXACTLY ONCE in the picture. If a person stands in the foreground, that is their only appearance — do not also place them in the midground, and never draw a second, darker copy of someone to fill the foreground layer. When in doubt, make the foreground an OBJECT, not a person.
+· MIDGROUND: the people. This is the sharpest, most saturated layer — the eye lands here.
+· BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
+COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
+
+BODY: 밀리가 소파 등받이를 짚고 한 걸음 다가서며 말하고, 말이 끝난 뒤 입을 다문다.
+🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
+· Milli: 🔴 **첫 줄에서 입이 말한다 — 「엄마는 빨래도 청소도 하는데」 열두 음절대로 벌어지고 닫힌 뒤, 둘째 줄에서는 입이 다물린다(속마음 줄이다).** 눈썹 안쪽이 올라가고 눈이 아빠에게 붙은, 납득이 안 되는 얼굴. 🔴 떼쓰지 않는다
+· the MOTHER: 상대가 풀죽은 걸 본 얼굴 — 입꼬리가 내려가고 눈썹 안쪽이 올라간다, 말은 안 한다
+· the FATHER: 🔴 **입은 붙어 있다.** 눈이 반쯤 감긴 채 천장 쪽으로 가 있는, 말을 고르는 얼굴
+Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
+
+CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
+hair length or clothing, and never blend two people into one):
+🔴 THE PEOPLE IN THIS PICTURE ARE EXACTLY: Milli, the MOTHER, the FATHER — that is 3 people in total, and NOBODY ELSE.
+🔴 EACH OF THEM IS DRAWN EXACTLY ONCE. If a shoulder, back, arm, knee or lap of one of them is cut by the frame edge in the foreground, that fragment IS that person — do NOT draw the same person a second time, whole or seated, anywhere else in the room. An over-the-shoulder foreground and the person it belongs to are ONE person, not two.
+🔴 BEFORE YOU FINISH, COUNT THE HEADS IN THE PICTURE: there must be exactly 3 — no more, not even blurred, not even far away, not even a reflection.
+No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background.
+· Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
+· Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob) wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES — an adult never wears Milli's red rain boots
+· Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and GREY SLIPPERS at home / BROWN LOAFERS outdoors
+
+--- 참조: brand/assets/character/sheets/3d/milli.png,brand/assets/character/sheets/3d/mom.png,brand/assets/character/sheets/3d/dad.png,~/dev/little-tale-marketing/.claude/worktrees/reels-episode-2-dad-milli-2f99cc/brand/assets/style-anchors/3d.png · 비율: 9:16 · 배경: scene
