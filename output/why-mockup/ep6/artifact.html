@@ -1,0 +1,383 @@
+<title>혼잣말하는 아이</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap">
+<style>
+@font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2');font-display:block}@font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2');font-display:block}@font-face{font-family:Pretendard;font-weight:700;src:url(fonts/Pretendard-Bold.woff2) format('woff2');font-display:block}@font-face{font-family:Pretendard;font-weight:800;src:url(fonts/Pretendard-ExtraBold.woff2) format('woff2');font-display:block}@font-face{font-family:Pretendard;font-weight:900;src:url(fonts/Pretendard-Black.woff2) format('woff2');font-display:block}@font-face{font-family:P;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2');font-display:block}@font-face{font-family:P;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2');font-display:block}@font-face{font-family:P;font-weight:700;src:url(fonts/Pretendard-Bold.woff2) format('woff2');font-display:block}@font-face{font-family:P;font-weight:800;src:url(fonts/Pretendard-ExtraBold.woff2) format('woff2');font-display:block}@font-face{font-family:P;font-weight:900;src:url(fonts/Pretendard-Black.woff2) format('woff2');font-display:block}@font-face{font-family:Q;src:url(fonts/Pretendard-Black.woff2) format('woff2');unicode-range:U+0022,U+0027,U+2018-201D}
+:root{--bg:#F4EFE6;--fg:#1A1512;--dim:#7A6C5E;--edge:#E2D7C6;--accent:#FF4A26;--card:#FFFFFF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130F;--fg:#F3EADC;--dim:#9C8C7C;--edge:#332A22;--accent:#FF7A5C;--card:#201A15}}
+:root[data-theme="dark"]{--bg:#17130F;--fg:#F3EADC;--dim:#9C8C7C;--edge:#332A22;--accent:#FF7A5C;--card:#201A15}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);
+     font-family:Pretendard,'Noto Sans KR',-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1180px;margin:0 auto;padding:44px 22px 120px}
+header h1{font-size:clamp(28px,5vw,42px);font-weight:900;letter-spacing:-1px;margin:0 0 10px;text-wrap:balance}
+header h1 em{font-style:normal;color:var(--accent)}
+header p{margin:0;color:var(--dim);font-size:16px;line-height:1.65;font-weight:500}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px;align-items:center}
+button{font:inherit;font-weight:800;font-size:14px;padding:11px 18px;border-radius:999px;
+       border:2px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer}
+button.go{background:var(--fg);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--dim);font-size:13.5px;font-weight:600}
+figure{margin:52px 0 0}
+figcaption{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+figcaption b{width:34px;height:34px;border-radius:50%;background:var(--fg);color:var(--bg);
+             display:grid;place-items:center;font-size:15px;font-weight:900;flex:none}
+figcaption span{font-size:15px;font-weight:800;color:var(--dim);letter-spacing:.02em}
+.stage{width:100%;aspect-ratio:1080/1350;position:relative;overflow:hidden;
+       border:2px solid var(--edge);border-radius:14px;background:#FFF4E4}
+.stage .card{position:absolute;top:0;left:0;transform-origin:0 0}
+.memo{margin-top:12px;min-height:46px;border:2px dashed var(--edge);border-radius:12px;
+      padding:12px 14px;font-size:15px;font-weight:600;line-height:1.6;color:var(--fg);background:var(--card)}
+.memo:empty:before{content:attr(data-ph);color:var(--dim);font-weight:500}
+.memo:focus,[contenteditable]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.card [contenteditable]:hover{outline:1px dashed rgba(255,74,38,.55)}
+footer{margin-top:60px;border-top:2px solid var(--edge);padding-top:22px;color:var(--dim);
+       font-size:13.5px;line-height:1.75;font-weight:500}
+
+:root{
+  /* 고정 토큰 */
+  --ink:#1A1512;--paper:#FFF4E4;--bad:#FF4A26;--good:#16A460;--muted:#8C7C6D;
+  /* EP06 테마 슬롯 */
+  --th:#7B4FE0;      /* primary: violet */
+  --th2:#D4F55C;     /* secondary: lime */
+  --stripe:#F2E7D4;  /* paper texture: 가로 줄 */
+}
+.card,.card *{box-sizing:border-box;margin:0;padding:0}
+
+.card{font-family:P,'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all;width:1080px;height:1350px;position:relative;overflow:hidden;margin:0 0 40px;
+  background:var(--paper);
+  background-image:repeating-linear-gradient(0deg,var(--stripe) 0 2px,transparent 2px 30px)}
+.pad{position:absolute;inset:0;padding:130px 72px 90px}
+.pad.t{padding-top:185px}
+.d{font-family:Q,'Black Han Sans',P,sans-serif;font-weight:400;letter-spacing:-1px;line-height:1.12}
+.hand{font-family:'Gaegu',P,sans-serif;font-weight:700}
+.top{position:absolute;top:44px;left:72px;right:72px;display:flex;justify-content:space-between;align-items:center;z-index:20;font-weight:800;font-size:26px}
+.tag{display:inline-flex;gap:10px;align-items:center;background:var(--ink);color:var(--paper);padding:10px 20px 10px 18px;border-radius:999px}
+.tag b{color:var(--th);font-family:'Black Han Sans';font-weight:400;font-size:28px}
+.tag em{font-style:normal;background:var(--th2);color:var(--ink);border-radius:999px;padding:2px 12px;font-size:22px;font-weight:900}
+.pg{font-variant-numeric:tabular-nums;letter-spacing:1px}
+.dark{background:var(--ink)!important;color:var(--paper)} .dark .tag{background:var(--paper);color:var(--ink)}
+.solid{background-image:none!important}
+/* EP06 변주: 넘기기 = 라임 사각 버튼 */
+.swipe{position:absolute;right:72px;bottom:44px;z-index:20;font-weight:900;font-size:26px;display:flex;gap:12px;align-items:center;
+  background:var(--th2);color:var(--ink);border:4px solid var(--ink);border-radius:6px;padding:12px 24px;box-shadow:6px 6px 0 var(--ink)}
+.swipe i{font-style:normal;font-size:28px}
+.dark .swipe{border-color:var(--ink)}
+.src{position:absolute;left:72px;bottom:56px;font-size:22px;color:var(--muted);font-weight:500}
+.dark .src{color:#A89A8C}
+/* EP06 변주: 칩 = 모서리 잘린 각진 배지 */
+.chip{display:inline-block;font-family:'Black Han Sans';font-size:34px;padding:10px 30px 8px;background:var(--th);color:#fff;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  filter:drop-shadow(5px 5px 0 var(--ink))}
+.frame{border:5px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;position:relative}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.bub{position:absolute;color:var(--ink);background:#fff;border:5px solid var(--ink);border-radius:18px;padding:14px 26px;font-weight:800;font-size:36px;box-shadow:6px 6px 0 var(--ink);z-index:5;white-space:nowrap}
+.think{position:absolute;color:var(--ink);background:#FFFDF6;border:4px dashed var(--ink);border-radius:30px;padding:10px 24px;font-size:40px;z-index:5;white-space:nowrap;line-height:1.15}
+/* EP06 변주: 하이라이트 = 라임 블록 */
+.hl{background:var(--th2);padding:2px 8px;box-shadow:3px 3px 0 var(--ink);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* 🔴 라임 배경 위에서는 라임 하이라이트가 사라진다 — 흰 블록으로 바꾼다 */
+.solid .hl{background:#fff}
+.lead{font-size:40px;font-weight:900;color:#5B34C0}
+.dark .lead{color:var(--th)}
+.txt{font-size:46px;font-weight:700;line-height:1.45}
+.bad{color:var(--bad)} .good{color:var(--good)}
+
+</style>
+<div class="wrap">
+<header>
+  <h1>육아 미스터리 <em>WHY?</em> — 6화 혼잣말하는 아이</h1>
+  <p>v4 규격 10장 · EP06 변주(바이올렛+라임 · 혼잣말 말풍선 커버 · 가로 줄 배경 · 원형 도장).</p>
+</header>
+<div class="bar">
+  <button class="go" id="copy">원고 복사</button>
+  <button id="reset">원래대로</button>
+  <span class="hint" id="stat"></span>
+</div>
+<figure><figcaption><b>1</b><span>훅 · 커버</span></figcaption><div class="stage"><section class="card solid" id="c1" style="background:var(--th2)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span></div>
+  <div style="position:absolute;left:72px;right:72px;top:136px;z-index:3">
+    <div style="font-size:40px;font-weight:900;color:#5B34C0">혼자 중얼중얼하는 아이,</div>
+    <div class="d" style="font-size:130px;line-height:1.06;margin-top:12px">미숙한 게<br>아니었어요</div>
+    <div style="font-size:38px;font-weight:700;line-height:1.45;margin-top:24px">소리 내서 <span class="hl" style="font-weight:900">자기를 조종하는 중</span>이에요.</div>
+    <span class="chip" style="margin-top:30px">아이 72명 · 같은 과제 두 번</span>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:582px;overflow:hidden;border-top:6px solid var(--ink)">
+    <img src="img/alone.png" style="width:100%;height:auto;margin-top:-22%">
+  </div>
+  <div class="mut" style="left:56px;bottom:452px;transform:rotate(-4deg)">“빨간 거 먼저…”</div>
+  <div class="mut" style="right:52px;bottom:352px;transform:rotate(3deg)">“아니다, 이거부터”</div>
+  <div class="mut" style="left:88px;bottom:212px;transform:rotate(2deg)">“됐다!”</div>
+  <style>.mut{position:absolute;z-index:6;font-family:'Gaegu',P,sans-serif;font-weight:700;font-size:40px;
+    background:#FFFDF6;border:4px dashed var(--ink);border-radius:26px;padding:8px 22px;white-space:nowrap}</style>
+  <div class="swipe" style="z-index:20">왜 그럴까? <i>→</i></div>
+</section></div><div class="memo" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>맥락 · 슈퍼 훅 ①</span></figcaption><div class="stage"><section class="card" id="c2">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">02 / 10</span></div>
+  <div class="pad t">
+    <div class="lead">이런 적 있죠?</div>
+    <div class="txt" style="margin-top:20px">블록을 쌓으면서 혼자 중얼중얼.<br>퍼즐을 맞추면서도 계속 말해요.</div>
+    <div class="d" style="font-size:96px;margin-top:20px">“누구랑 얘기해?”</div>
+    <div class="txt" style="margin-top:34px">물어봐도 대답이 없어요.<br>혼자 하는 말이거든요.</div>
+    <div style="position:relative;margin-top:66px">
+      <div class="frame" style="height:445px"><img src="img/watch.png" style="object-position:50% 46%;transform:scale(1.12);transform-origin:50% 46%"></div>
+      <div class="bub" style="right:-24px;top:-52px;font-size:34px;background:var(--th);color:#fff">“혼자 뭐라고 하는 거야?”</div>
+      <div class="think hand" style="left:-24px;bottom:30px;font-size:40px">다음은 파란 거…</div>
+    </div>
+  </div>
+  <div class="swipe">그런데 <i>→</i></div>
+</section></div><div class="memo" data-n="2" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>3</b><span>뒤집기 · 슈퍼 훅 ②</span></figcaption><div class="stage"><section class="card dark" id="c3">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">03 / 10</span></div>
+  <div class="pad t">
+    <div class="lead">그런데,</div>
+    <div class="txt" style="margin-top:18px">아이 72명에게 같은 과제를 두 번 시켜 봤더니</div>
+    <div class="d" style="font-size:98px;margin-top:20px">소리 내서 말하며<br>할 때 <span style="color:var(--th2)">더 잘했어요.</span></div>
+    <div style="height:4px;background:#3A322C;margin:56px 0 46px"></div>
+    <div class="two">
+      <div><div class="q">한 번은</div><div class="a" style="color:#8C7C6D">말없이</div></div>
+      <div><div class="q">또 한 번은</div><div class="a" style="color:var(--th2)">말하면서</div></div>
+    </div>
+    <div class="txt" style="margin-top:36px;font-size:40px">같은 아이가, 같은 과제를 두 번 했어요.<br>바뀐 건 <span style="color:var(--th2);font-weight:900">말을 하느냐</span>뿐이었고요.</div>
+  </div>
+  <style>.two{display:flex;gap:24px}
+  .two>div{flex:1;border:4px solid #3A322C;border-radius:16px;padding:26px 24px 30px;background:#241E1A;text-align:center}
+  .two .q{font-size:26px;font-weight:700;color:#A89A8C}
+  .two .a{font-family:Q,'Black Han Sans',P,sans-serif;font-size:62px;line-height:1.1;margin-top:10px}</style>
+  <div style="position:absolute;left:72px;bottom:118px;font-size:42px;font-weight:900;color:var(--th2)">혼잣말이 뭘 하는 걸까요?</div>
+  <div class="swipe">퀴즈 <i>→</i></div>
+</section></div><div class="memo" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>퀴즈</span></figcaption><div class="stage"><section class="card solid" id="c4" style="background:var(--th2)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">04 / 10</span></div>
+  <div class="pad">
+    <span class="chip">QUIZ</span>
+    <div class="d" style="font-size:84px;margin-top:40px">아이가 혼잣말을<br>«더 많이» 하는 건<br>어떤 때였을까요?</div>
+    <div class="opts">
+      <div class="opt">A<span>“심심할 때”</span></div>
+      <div class="opt">B<span>“혼자 있을 때”</span></div>
+      <div class="opt">C<span>“하는 일이 어려울 때”</span></div>
+    </div>
+    <div style="margin-top:56px;font-size:36px;font-weight:800">댓글에 A·B·C 남기고 넘겨보세요. <span class="hl">정답은 6장</span></div>
+  </div>
+  <style>.opts{display:flex;flex-direction:column;gap:28px;margin-top:52px}
+  .opt{display:flex;align-items:center;gap:26px;background:#fff;border:5px solid var(--ink);border-radius:14px;box-shadow:8px 8px 0 var(--ink);padding:22px 28px;font-family:Q,'Black Han Sans',P,sans-serif;font-size:58px}
+  .opt span{font-family:P,'Noto Sans KR';font-weight:800;font-size:37px;letter-spacing:-.5px}</style>
+  <div class="swipe">실험 <i>→</i></div>
+</section></div><div class="memo" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>실험 · 근거</span></figcaption><div class="stage"><section class="card" id="c5">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">05 / 10</span></div>
+  <div class="pad">
+    <span class="chip">실험</span>
+    <div class="d" style="font-size:86px;margin-top:40px">아이 72명,<br>같은 과제를 두 번</div>
+    <div class="steps">
+      <div class="st"><em>1</em><p>손으로 <b>순서를 따라 하는</b> 과제와<br>숫자만큼 <b>두드리는</b> 과제를 줬어요</p></div>
+      <div class="st"><em>2</em><p>한 번은 <b>말없이</b>,<br>또 한 번은 <b>소리 내서 말하며</b></p></div>
+      <div class="st"><em>3</em><p>같은 아이가<br><b>두 번 다</b> 했어요</p></div>
+    </div>
+    <div class="punch">바뀐 건 <span style="color:var(--th2);font-weight:900">말을 하느냐</span>뿐이었어요.</div>
+  </div>
+  <style>.steps{margin-top:40px;display:flex;flex-direction:column;gap:18px}
+  .st{display:flex;align-items:center;gap:28px;border:5px solid var(--ink);border-radius:14px;background:#fff;padding:22px 28px}
+  .st em{font-style:normal;flex:none;width:72px;height:72px;border-radius:50%;background:var(--th);color:#fff;font-family:'Black Han Sans';font-size:42px;display:flex;align-items:center;justify-content:center;border:5px solid var(--ink)}
+  .st p{font-size:36px;line-height:1.4;font-weight:500}.st b{font-weight:800}
+  .punch{background:var(--ink);color:var(--paper);border-radius:14px;padding:34px 40px;font-size:38px;font-weight:700;line-height:1.5;margin-top:32px}</style>
+  <div class="src">Winsler, Manfra &amp; Diaz (2007) · 미취학 아동 72명</div>
+  <div class="swipe">결과 <i>→</i></div>
+</section></div><div class="memo" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>정답 · 데이터</span></figcaption><div class="stage"><section class="card" id="c6">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">06 / 10</span></div>
+  <div class="pad">
+    <span class="chip">결과</span>
+    <div class="d" style="font-size:80px;margin-top:40px">말하며 했을 때</div>
+    <div style="margin-top:44px;background:#fff;border:5px solid var(--ink);border-radius:14px;box-shadow:12px 12px 0 var(--ink);padding:40px 44px 44px">
+      <div class="d" style="font-size:78px;line-height:1.18;color:var(--good)">두 집단 모두<br>더 잘했어요</div>
+      <div style="font-size:32px;font-weight:600;color:var(--muted);margin-top:18px">그리고 혼잣말은 <b style="color:var(--th)">하는 일이 어려울수록</b> 늘어났어요.</div>
+    </div>
+    <div style="display:flex;gap:32px;align-items:center;margin-top:104px">
+      <div style="flex:none;background:var(--good);color:#fff;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);border-radius:14px;padding:20px 28px;text-align:center;transform:rotate(-3deg)"><div style="font-weight:800;font-size:28px">정답</div><div class="d" style="font-size:100px;line-height:1">C</div></div>
+      <div style="font-size:37px;font-weight:600;line-height:1.5">혼잣말은 막아야 할 버릇이 아니라<br><span class="hl" style="font-weight:900">쓰고 있는 도구</span>였어요.</div>
+    </div>
+  </div>
+  <div class="src">두 과제를 각각 말없이 한 번, 말하며 한 번 — 같은 아이가 두 번 다 했어요</div>
+  <div class="swipe">그런데 <i>→</i></div>
+</section></div><div class="memo" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>반전 · 뉘앙스</span></figcaption><div class="stage"><section class="card dark" id="c7">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">07 / 10</span></div>
+  <div class="pad t">
+    <span class="chip" style="background:var(--th2);color:var(--ink)">하나 더</span>
+    <div class="d" style="font-size:86px;margin-top:34px">혼잣말이 유난히<br>많던 아이들은</div>
+    <div style="margin-top:70px;display:flex;flex-direction:column;gap:22px">
+      <div class="row"><i style="background:var(--th2);color:var(--ink)">＋</i><p>스스로 하는 혼잣말이 <b>더 많았고</b></p></div>
+      <div class="row"><i style="background:var(--good);color:#fff">＝</i><p>과제 성적은 <b>다른 아이들과 같았어요</b></p></div>
+    </div>
+    <div style="margin-top:76px;border-top:3px solid #3A322C;padding-top:52px;font-size:44px;font-weight:700;line-height:1.5">
+      혼잣말은 뒤처진 표시가 아니라<br><span style="color:var(--th2);font-weight:900">따라잡는 도구</span>였어요.
+      <span style="font-size:34px;font-weight:500;color:#D9CCBC;display:block;margin-top:14px">네 살에서 여섯 살 사이에 가장 많고,<br>그 뒤엔 소리가 작아지다 속으로 들어가요.</span>
+    </div>
+  </div>
+  <style>.row{display:flex;gap:24px;align-items:center;background:#241E1A;border:4px solid #3A322C;border-radius:14px;padding:22px 28px}
+  .row i{flex:none;font-style:normal;width:58px;height:58px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900}
+  .row p{font-size:36px;font-weight:600;line-height:1.35;color:var(--paper)}.row b{font-weight:900;color:var(--th2)}</style>
+  <div class="swipe">판정 <i>→</i></div>
+</section></div><div class="memo" data-n="7" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>8</b><span>판정</span></figcaption><div class="stage"><section class="card solid" id="c8" style="background:var(--th)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg" style="color:#fff">08 / 10</span></div>
+  <div class="pad">
+    <div style="background:var(--paper);border:5px solid var(--ink);box-shadow:14px 14px 0 var(--ink);border-radius:16px;padding:54px 46px 58px;position:relative;margin-top:44px">
+      <div style="position:absolute;top:-32px;left:44px" class="chip">오늘의 명제</div>
+      <div class="d" style="font-size:86px;line-height:1.16;margin-top:14px">혼잣말하는 아이는<br>아직 미숙한 거다</div>
+      <div class="stamp"><div class="s1">판 정</div><div class="d s2">거짓</div></div>
+    </div>
+    <div class="take" style="margin-top:196px">
+      <div><em class="x">✕</em><p>말하며 했을 때<br><b>성적이 더 좋았어요</b></p></div>
+      <div><em class="x">✕</em><p>혼잣말이 많다고<br><b>뒤처지지 않았어요</b></p></div>
+      <div><em class="o">○</em><p>소리 내서<br><b>자기를 조종하는 연습이에요</b></p></div>
+    </div>
+  </div>
+  <style>/* EP06 변주: 도장 = 원형 이중 테두리 */
+  .stamp{position:absolute;right:-22px;bottom:-172px;transform:rotate(-8deg);width:248px;height:248px;border-radius:50%;
+    border:9px solid #D7261E;outline:4px solid #D7261E;outline-offset:8px;color:#D7261E;background:rgba(255,244,228,.94);
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .stamp .s1{font-weight:900;font-size:24px;letter-spacing:10px}
+  .stamp .s2{font-size:104px;line-height:1;letter-spacing:6px}
+  .take{display:flex;flex-direction:column;gap:20px}
+  .take>div{display:flex;gap:24px;align-items:center;background:var(--ink);color:var(--paper);border-radius:14px;padding:20px 28px}
+  .take em{flex:none;font-style:normal;width:60px;height:60px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
+  .take .x{background:#4A3F38;color:#C9A8FF}.take .o{background:var(--good);color:#fff}
+  .take p{font-size:33px;line-height:1.4;font-weight:500}.take b{font-weight:800}</style>
+  <div class="swipe" style="color:var(--ink)">그럼 어떻게? <i>→</i></div>
+</section></div><div class="memo" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>9</b><span>오늘 쓸 대사</span></figcaption><div class="stage"><section class="card" id="c9">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">09 / 10</span></div>
+  <div class="pad">
+    <div class="d" style="font-size:74px">그래서 중얼거릴 땐<br><span class="hl">이렇게</span> 해요</div>
+    <div class="scr" style="margin-top:34px">
+      <div class="no"><span>이 말 대신</span><s>“조용히 해. 혼자 뭐라는 거야.”</s></div>
+      <div class="yes"><span>이 한마디</span><b>“말하면서 해도 돼.”</b></div>
+    </div>
+    <div style="font-size:38px;font-weight:700;margin-top:34px;line-height:1.45">어려운 걸 할 때 더 많이 나와요.<br>막지 않는 게 도와주는 거예요.</div>
+    <div style="position:relative;margin-top:58px">
+      <div class="frame" style="height:425px"><img src="img/let.png" style="object-position:50% 48%;transform:scale(1.14);transform-origin:50% 48%"></div>
+      <div class="bub" style="left:-22px;top:-48px;font-size:33px">“이거 여기에…”</div>
+      <div class="bub" style="right:-22px;top:-48px;font-size:34px;background:var(--th);color:#fff">(그냥 지켜봐요)</div>
+    </div>
+  </div>
+  <style>.scr{display:flex;flex-direction:column;gap:16px}
+  .scr>div{display:flex;align-items:center;gap:24px;border-radius:14px;padding:18px 26px}
+  .scr span{flex:none;font-size:25px;font-weight:900;padding:8px 14px;border-radius:8px}
+  .no{background:#EFE3D2}.no span{background:#CDBBA6;color:#fff}.no s{font-size:34px;font-weight:700;color:#9A8A7B;text-decoration-thickness:4px;text-decoration-color:var(--th)}
+  .yes{background:#fff;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--good)}.yes span{background:var(--good);color:#fff}.yes b{font-size:40px;font-weight:900;line-height:1.3}</style>
+  <div class="swipe">저장 <i>→</i></div>
+</section></div><div class="memo" data-n="9" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>10</b><span>저장 · 예고</span></figcaption><div class="stage"><section class="card dark" id="c10">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#06</em></span><span class="pg">10 / 10</span></div>
+  <div class="pad">
+    <div class="d" style="font-size:90px">저장해 두고<br><span style="color:var(--th2)">그 순간</span> 꺼내세요</div>
+    <div style="background:var(--paper);color:var(--ink);border-radius:16px;border:5px solid var(--th2);padding:40px 44px;margin-top:48px;position:relative">
+      <div style="font-weight:900;font-size:29px;color:var(--th)">혼자 중얼거리고 있을 때</div>
+      <div class="d" style="font-size:60px;margin-top:14px;line-height:1.25">“말하면서 해도 돼.”</div>
+      <div style="font-size:29px;font-weight:600;margin-top:20px;color:#5E5147">‘조용히 해’는 빼기 · 어려울수록 더 나와요</div>
+      <img src="img/acc.png" style="position:absolute;right:-42px;top:-128px;width:212px;transform:rotate(6deg)">
+    </div>
+    <div style="margin-top:50px;border:3px dashed #5A4E45;border-radius:16px;padding:28px 34px">
+      <div style="font-weight:900;font-size:27px;color:var(--th2)">다음 WHY? #07</div>
+      <div style="font-size:38px;font-weight:800;margin-top:10px;line-height:1.4">어떤 육아 속설이 궁금하세요?<br>댓글로 알려주시면 연구로 확인해 볼게요.</div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:36px;font-weight:900;font-size:32px">
+      <div class="cta" style="background:var(--th2);color:var(--ink)">저장</div>
+      <div class="cta">공유</div>
+      <div class="cta" style="flex:1.8">팔로우 @littletale.kids</div>
+    </div>
+  </div>
+  <style>.cta{flex:1;text-align:center;border:4px solid var(--paper);border-radius:999px;padding:18px 0}</style>
+  <div class="src" style="bottom:38px">Winsler A, Manfra L &amp; Diaz RM (2007). Early Childhood Research Quarterly 22(2).</div>
+</section></div><div class="memo" data-n="10" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure>
+<footer>
+근거 — Winsler A, Manfra L &amp; Diaz RM. <i>Early Childhood Research Quarterly</i> 22(2), 2007 · 미취학 아동 72명<br>
+발행 예정 — 인스타그램 캐러셀 10장 · 1080×1350 · @littletale.kids
+</footer>
+</div>
+<script>
+(function(){
+  var KEY = 'why-b076eff321';
+  function fit(){
+    document.querySelectorAll('.stage').forEach(function(st){
+      var c = st.querySelector('.card'); if(!c) return;
+      c.style.transform = 'scale(' + (st.clientWidth/1080) + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  fit();
+
+  var INLINE = {SPAN:1,B:1,I:1,EM:1,S:1,SMALL:1,BR:1,U:1,STRONG:1};
+  var spots = [];
+  document.querySelectorAll('.card *').forEach(function(el){
+    if (el.tagName === 'IMG' || el.tagName === 'STYLE') return;
+    if (!el.textContent.trim()) return;
+    // 🔴 조상이 이미 편집 대상이면 건너뛴다 — 중첩되면 「원고 복사」가 같은 줄을
+    //    두 번 뱉고, 자식에 속성이 붙으면서 부모 innerHTML 이 변해 저장 판정이 헛돈다
+    if (el.parentElement && el.parentElement.closest('[contenteditable="true"]')) return;
+    for (var i=0;i<el.children.length;i++) if (!INLINE[el.children[i].tagName]) return;
+    el.contentEditable = 'true';
+    el.setAttribute('data-k', spots.length);
+    spots.push(el);
+  });
+  var memos = [].slice.call(document.querySelectorAll('.memo'));
+  memos.forEach(function(m){ m.contentEditable = 'true'; });
+
+  var orig = spots.map(function(el){ return el.innerHTML; });
+  var stat = document.getElementById('stat');
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY); if(!raw) return 0;
+      var d = JSON.parse(raw), n = 0;
+      Object.keys(d.t||{}).forEach(function(k){ if(spots[k]){ spots[k].innerHTML = d.t[k]; n++; } });
+      Object.keys(d.m||{}).forEach(function(k){ if(memos[k]){ memos[k].innerHTML = d.m[k]; n++; } });
+      return n;
+    } catch(e){ return 0; }
+  }
+  function save(){
+    try {
+      var t = {}, m = {};
+      spots.forEach(function(el,i){ if(el.innerHTML !== orig[i]) t[i] = el.innerHTML; });
+      memos.forEach(function(el,i){ if(el.innerHTML.trim()) m[i] = el.innerHTML; });
+      localStorage.setItem(KEY, JSON.stringify({t:t,m:m}));
+      var n = Object.keys(t).length;
+      stat.textContent = n ? ('고친 곳 ' + n + '군데 · 저장됨') : '';
+    } catch(e){ stat.textContent = '이 브라우저에선 저장이 안 돼요'; }
+  }
+  if (load()) stat.textContent = '지난번 고친 내용을 불러왔어요';
+  fit();
+
+  var timer;
+  document.addEventListener('input', function(e){
+    if (!e.target.closest('.card') && !e.target.classList.contains('memo')) return;
+    clearTimeout(timer); timer = setTimeout(save, 400);
+  });
+  document.addEventListener('paste', function(e){
+    var t = e.target;
+    if (!t.closest || (!t.closest('.card') && !t.classList.contains('memo'))) return;
+    e.preventDefault();
+    document.execCommand('insertText', false, (e.clipboardData||window.clipboardData).getData('text'));
+  });
+
+  document.getElementById('reset').addEventListener('click', function(){
+    if (!confirm('고친 내용을 모두 버리고 처음 상태로 돌릴까요?')) return;
+    try { localStorage.removeItem(KEY); } catch(e){}
+    spots.forEach(function(el,i){ el.innerHTML = orig[i]; });
+    memos.forEach(function(el){ el.innerHTML = ''; });
+    stat.textContent = '처음 상태로 돌렸어요'; fit();
+  });
+
+  document.getElementById('copy').addEventListener('click', function(){
+    var out = [];
+    document.querySelectorAll('figure').forEach(function(f, i){
+      var card = f.querySelector('.card'), memo = f.querySelector('.memo'), lines = [];
+      card.querySelectorAll('[data-k]').forEach(function(el){
+        var s = el.innerText.replace(/\s*\n\s*/g, ' / ').trim();
+        if (s) lines.push(s);
+      });
+      out.push('── ' + (i+1) + '장 · ' + f.querySelector('figcaption span').textContent + ' ──');
+      out.push(lines.join('\n'));
+      if (memo.innerText.trim()) out.push('[메모] ' + memo.innerText.trim());
+      out.push('');
+    });
+    var txt = out.join('\n');
+    var done = function(){ stat.textContent = '원고를 복사했어요'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, function(){ alert(txt); });
+    else alert(txt);
+  });
+})();
+</script>
