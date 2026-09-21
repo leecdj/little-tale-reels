@@ -204,6 +204,50 @@ KCI · 구글 스칼라 캐시 · 이 논문을 인용한 리뷰([Springer 2026 
 
 ---
 
+## 확보된 근거 — 어린이집에서 우는 아이 (4호 · T1 · 2026-09-21)
+
+> **수요(④):** `기관 적응` **43회 — 수요 원장 1위**다.
+> 부모 원문: 「어린이집에 안가려고 해요」 · 「아기 어린이집 안가려는이유」 · 「어린이집 안가려고 우는 아이」
+>
+> 🔴 **2화 「한글」을 버리고 온 자리다.** 사장님 판정 「주제 자체가 재미없어」 —
+> 한글 편의 결론이 「책 읽어주세요」라 **부모가 이미 아는 말**이었고 낙차가 0이었다.
+> 👉 **재미의 조건**: ①부모가 «반대로» 알고 있고 ②아이 편을 들고 ③아이 행동을 센 연구가 있을 것.
+
+**출처 하나로 간다** — [Ahnert, Gunnar, Lamb & Barthel 2004, *Child Development* 75(3), 639–650](https://srcd.onlinelibrary.wiley.com/doi/abs/10.1111/j.1467-8624.2004.00698.x)
+([전문 PDF](https://www.lieselotte-ahnert.de/files/59/ahnert-gunnar-lamb-barthel-2004.pdf) ✅ **직접 읽음** 2026-09-21)
+
+| 항목 | 사실 (원문) | 티어 |
+|---|---|---|
+| ① 설계 | *"Seventy 15-month-old infants were studied at home before starting child care, during **adaptation (mothers present)** and **separation (first 9 days without mothers)** phases, and 5 months later."* 침으로 코르티솔을 쟀고 아이를 비디오로 찍었다 | T1 |
+| ② 적응 기간 | *"the toddlers attended part-time and were accompanied by their mothers for approximately 2 weeks (**M = 9 days**, SD = 6.9)"* | T1 |
+| ③ 🔥 몸이 말한 것 | *"salivary cortisol rose over the first **60 min** following the mothers' departures to levels that were **75% to 100% higher than at home**."* | T1 |
+| ④ 🔥🔥 **더 운 쪽이 «안정» 애착이었다** | *"Compared with insecure infants, **secure infants had markedly lower cortisol levels during the adaptation phase and higher fuss and cry levels during the separation phase**, and **their fuss and cry levels were significantly correlated with their cortisol levels**."* | T1 |
+| ⑤ 🔥 오래 남은 것 | *"**Attachments remained secure or became secure if mothers spent more days adapting** their children to child care."* | T1 |
+
+> 🔥 **④ 가 이 편의 페이오프다.** 울음과 몸의 반응이 **같이 움직인 건 안정 애착 아이뿐**이었다.
+> 부모가 부러워하는 「안 우는 아이」는 편해서가 아닐 수 있다.
+
+### 🔴 4호에서 «말하면 안 되는 것»
+
+| 쓰고 싶어지는 말 | 왜 안 되나 |
+|---|---|
+| 「적응 기간을 늘리면 아이 스트레스가 준다」 | 🔴 **정반대로 적혀 있다** — *"the number of days mothers spent in child care **did not affect cortisol levels**"*. ⑤ 에서 바뀐 건 **애착**이지 그날의 호르몬이 아니다. 8장은 **「남은 건 관계였어요」**로 착지한다 |
+| 「안 우는 아이는 애착에 문제가 있다」 | **공포 조장이고 과장이다.** 연구가 말한 건 «우는 양이 적응의 척도가 아니다»이지 «안 울면 문제»가 아니다. 🔴 부모를 겁주는 문장은 이 시리즈에서 제일 위험한 종류다 |
+| 「몰래 나가면 안 된다」 | 🔴 **근거를 못 찾았다.** 검색으로 나온 건 전부 유치원 블로그·육아 매체(T3)이고 *"Research is consistent that…"* 라고 쓰면서 **출처를 대지 않는다.** 널리 퍼진 조언이지만 우리 판엔 못 올린다 |
+| 회피 애착의 «감정 억제» 해석을 단정으로 | Cassidy 1994 는 Ahnert 가 **인용한 이론**이지 이 연구가 시험한 게 아니다. 우리가 쓸 수 있는 건 **직접 잰 것** — 「울음과 코르티솔이 같이 움직인 건 안정 애착 아이뿐」 |
+| 나이를 안 밝히고 쓰기 | 🔴 **15개월(11~20개월)**이다. 4~8세가 아니다. 카드에 **나이를 적는다.** 수요 원장에 「아기 어린이집」 질문이 있어 대상은 맞지만, 다섯 살 이야기인 척하지 않는다 |
+
+### 🔴 G7 검산
+
+| | |
+|---|---|
+| **명제(2장)** | 「어린이집에서 **덜 우는 아이**가 더 잘 적응한 아이다」 |
+| **4·5·6장** | 이 연구가 **우는 양**과 **애착 안정성**과 **스트레스 호르몬**을 **같이 쟀다** → ✅ 명제를 직접 시험 |
+
+**통과.**
+
+---
+
 ## 쓰는 법
 
 1. **주제를 고른다** — 위 표에서 ⬜ 중 ①~④가 가장 높은 것. 브랜드 거리로 고르지 않는다
