@@ -13,9 +13,14 @@ PROBE = """() => {
     s.textContent=txt; document.body.appendChild(s); const w=s.offsetWidth; s.remove(); return w; };
   const t='많이 운 아이가';
   const base = meas('sans-serif', t);
-  return { bhs: meas("'Black Han Sans',sans-serif", t) !== base,
-           pre: meas("P,Pretendard,sans-serif", t) !== base,
-           gae: meas("Gaegu,sans-serif", t) !== base };
+  // 🔴 안 쓰는 폰트는 검사하지 않는다 — 2026-09-22 에 손글씨(.hand)를 안 쓰는 회차에서
+  //    Gaegu 가 «안 붙었다»고 굽기를 막았다. 선언돼 있어도 쓰이지 않으면 브라우저가
+  //    받지 않는다. 자는 「이 문서가 그 폰트를 쓰는가」여야 한다.
+  const usesHand = !!document.querySelector('.hand');
+  const r = { bhs: meas("'Black Han Sans',sans-serif", t) !== base,
+              pre: meas("P,Pretendard,sans-serif", t) !== base };
+  if (usesHand) r.gae = meas("Gaegu,sans-serif", t) !== base;
+  return r;
 }"""
 
 # 🔴 locator.screenshot 으로 찍지 않는다 (2026-09-21 · 3화 3장 사고).
