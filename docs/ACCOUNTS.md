@@ -47,6 +47,61 @@
 | 한국어 | **`@littletale_official`** (2026-08-08 확정 · 계정 개설 2026-08-03 — USER-TASKS U2) | `BUFFER_CHANNEL_ID` | `output/drafts/…` |
 | 영어 | **`@littletale.kids`** | `BUFFER_CHANNEL_ID_EN` | `output/en/…` |
 
+🔴 **2026-09-21 — 앱 랜딩은 이제 `@littletale.kids` 를 가리킨다.** 편집장 지시로
+`wonder-words-ai` 의 `src/lib/businessInfo.ts` 를 바꿨다(상단바 아이콘 · 푸터 줄, PR #1493).
+지시의 근거는 「한국 계정이 바뀌었다」였는데, **같은 날 버퍼 실측은 그렇게 보이지 않는다**:
+
+```
+instagram  littletale.kids       BUFFER_CHANNEL_IG_EN_OLD
+instagram  littletale_official   BUFFER_CHANNEL_IG_KR
+threads    littletale_official   BUFFER_CHANNEL_THREADS_OLD
+```
+
+**두 인스타 계정이 여전히 따로 살아 있다.** 그래서 이 문서의 언어 표(위)와 채널 ID 표(아래)를
+**고치지 않았다** — 발행 배선을 「한국 = .kids」로 바꿔 적으면 한국 편이 영어 계정 큐에 꽂히고
+**에러가 안 난다**(ADR-0185 D4 가 실제로 겪은 사고 그대로다). 글로 적힌 배선이 실물보다
+먼저 바뀌는 것이 가장 위험하다.
+
+⚠️ **편집장 결정 (2026-09-21): 한국 발행도 `.kids` 로 옮긴다.** 그런데 **오늘은 못 옮긴다** —
+버퍼 API 가 그 채널을 거부한다(같은 키·같은 조직, 2회 재현):
+
+```
+posts(filter:{channelIds:["BUFFER_CHANNEL_IG_EN_OLD…"]})  → ERR: Actor can not access the specified channels.
+channel(id:"BUFFER_CHANNEL_IG_EN_OLD…")                   → {name: littletale.kids, isDisconnected: false}   ← 읽기는 된다
+조직 전체 posts 100건 집계                → littletale.kids **0건**
+                                            littletale_official 인스타 76 (sent 71 · scheduled 4 · draft 1)
+                                            littletale_official 스레드 24 (sent 14 · scheduled 10)
+```
+
+🔴 **채널 «목록»에는 뜨는데 그 채널의 글은 못 읽는다.** 이 키의 actor 에게 `.kids` 채널
+권한이 없다는 뜻이다. 글쓰기(`createPost`)가 되는지는 **시험할 수 없다 — 시험이 곧 실제 게시**다.
+→ 사람 몫으로 `docs/USER-TASKS.md` 에 넣었다(버퍼 콘솔에서 그 채널의 권한·소유 확인/재연결).
+
+**권한이 풀린 뒤에 «한 번에» 바꾼다.** 먼저 바꾸면 「서명은 .kids, 글은 _official」이 된다:
+
+| 무엇 | 지금 | 이사 후 |
+|---|---|---|
+| 한국 발행 채널 | `--channel BUFFER_CHANNEL_IG_KR…` | `BUFFER_CHANNEL_IG_EN_OLD…` |
+| 캡션 정체성 | `scripts/make-caption.py:76` `IDENTITY` | `@littletale.kids` |
+| 간판 2줄 | `brand/voice.md:96` (ADR-0206) | 〃 |
+| 프로필 원장 | `brand/profile.json:6` · `brand/brand-doc.html:227` | 〃 |
+| 캡션 규격 예시 | `docs/CAPTION-COMMENT.md` | 〃 |
+| 위 언어 표 · 채널 ID 표 | `_official` = 한국 | `.kids` = 한국 |
+
+🔴 **스레드는 같이 옮기지 않는다.** 스레드 계정은 여전히 `@littletale_official`(BUFFER_CHANNEL_THREADS_OLD…).
+다만 핸들이 갈리는 순간 `docs/THREADS.md:414` 의 「인스타와 같은 핸들이라 **교차 유입**이
+붙는다」가 **거짓이 된다** — 이사할 때 같이 고친다.
+
+🔴 **이미 잡힌 예약은 옮길 수 없다.** `editPost` 는 `channelId` 를 안 받는다(ADR-0185 D4).
+`_official` 에 **scheduled 4 · draft 1** 이 있다 — 지우고 다시 올리는 것은 사람 몫이다.
+
+🔴 **영어 발행은 갈 곳이 없어진다.** `BUFFER_CHANNEL_ID_EN` 이 가리키던 채널이 곧 한국 채널이
+된다. `publish-buffer.sh` 는 영문 편에 `_EN` 이 없으면 **폴백 없이 멈추므로**(설계대로) 조용한
+오배송은 안 나지만, 영문 편(`output/en/` 1편)은 **결정 전까지 발행 불가**다.
+
+⚠️ 과거 기록(`docs/audits/*` · `docs/LESSONS.md` · 이미 나간 편의 `caption.txt`)은 **고치지 않는다.**
+그때 실제로 그렇게 나갔다.
+
 **버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회):
 
 | 계정 | 서비스 | 채널 ID |
