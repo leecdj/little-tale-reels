@@ -47,6 +47,27 @@
 | 한국어 | **`@littletale_official`** (2026-08-08 확정 · 계정 개설 2026-08-03 — USER-TASKS U2) | `BUFFER_CHANNEL_ID` | `output/drafts/…` |
 | 영어 | **`@littletale.kids`** | `BUFFER_CHANNEL_ID_EN` | `output/en/…` |
 
+🔴 **2026-09-21 — 앱 랜딩은 이제 `@littletale.kids` 를 가리킨다.** 편집장 지시로
+`wonder-words-ai` 의 `src/lib/businessInfo.ts` 를 바꿨다(상단바 아이콘 · 푸터 줄, PR #1493).
+지시의 근거는 「한국 계정이 바뀌었다」였는데, **같은 날 버퍼 실측은 그렇게 보이지 않는다**:
+
+```
+instagram  littletale.kids       BUFFER_CHANNEL_IG_EN_OLD
+instagram  littletale_official   BUFFER_CHANNEL_IG_KR
+threads    littletale_official   BUFFER_CHANNEL_THREADS_OLD
+```
+
+**두 인스타 계정이 여전히 따로 살아 있다.** 그래서 이 문서의 언어 표(위)와 채널 ID 표(아래)를
+**고치지 않았다** — 발행 배선을 「한국 = .kids」로 바꿔 적으면 한국 편이 영어 계정 큐에 꽂히고
+**에러가 안 난다**(ADR-0185 D4 가 실제로 겪은 사고 그대로다). 글로 적힌 배선이 실물보다
+먼저 바뀌는 것이 가장 위험하다.
+
+⚠️ **따라서 지금 상태는 「랜딩이 가리키는 계정 ≠ 한국 발행 계정」이다.** 둘 중 하나다 —
+① 랜딩만 영어 계정을 가리키는 것이 의도다 → 이 문서는 이대로 맞다.
+② 한국 발행도 `.kids` 로 옮긴다 → 그때 채널 ID·캡션 정체성(`make-caption.py` 의
+`IDENTITY = "리틀테일 (@littletale_official)"`)·이미 나간 편들을 **한 번에** 바꿔야 한다.
+편집장 확인 전에는 발행은 종전대로 `--channel BUFFER_CHANNEL_IG_KR`(한국) 로 명시한다.
+
 **버퍼 채널 ID** (2026-09-02 실측 · `channels` 조회):
 
 | 계정 | 서비스 | 채널 ID |
