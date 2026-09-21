@@ -293,3 +293,38 @@ t  "exit 1 로 죽는다"                          "$(code "$D2")" '^1$'
 tn "reel.mp4 를 안 남긴다"                     "$(ls "$D2")" 'reel\.mp4'
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
+
+# ══ 닫는 커튼 0초는 «안 그린다» ══════════════════════════════════════════════
+# 🔴 2026-09-22 실측 — 합성이 **끝나지도 죽지도 않고 38분을 매달렸다.**
+#    커튼 필터는 `t/$CURTAIN_CLOSE` 로 진행도를 재는데 값이 0 이면 **0으로 나눈다**.
+#    `-loop 1 -t 0.0` 과 겹쳐 ffmpeg 이 영원히 돈다 — 로그도 종료 코드도 안 남는
+#    **정지**라 실패보다 나쁘다.
+#    🔴 가드는 있었다: `[ "${CURTAIN_CLOSE:-0}" != "0" ]`. 그런데 **문자열 비교**라
+#    `0.0` 이 «0이 아니다»로 통과했다. 안전한 척하는 가드다(CLAUDE.md §8).
+#    🔴 어쩌다 0 이 되나: 길이 폴백이 `curtainCloseSec` 이 없으면 **여는 커튼값**을
+#    물려받는데(`m.get('curtainCloseSec', m.get('curtainSec', 0.6))`), 새 머리 규격은
+#    여는 커튼을 0 으로 끈다. 날짜 없는 폴더(시트콤)에서 그걸 대본에 적는 순간 둘 다 0 이다.
+echo "▶ 닫는 커튼 길이 0 은 숫자로 걸러진다"
+_cc() { python3 -c "
+import json,sys,subprocess,re
+m=json.loads(sys.argv[1])
+v=max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6))))
+# 본체와 같은 셈: awk 로 0.01 이하면 0 으로 눕힌다
+r=subprocess.run(['awk','-v','v=%s'%v,'BEGIN{exit (v+0 > 0.01)?1:0}'])
+print('0' if r.returncode==0 else '%g'%v)" "$1"; }
+for pair in '{"curtainSec":0}:0' '{"curtainSec":0.0}:0' '{"curtainCloseSec":0}:0' \
+            '{"curtainSec":0,"curtainCloseSec":0.6}:0.6' '{}:0.6'; do
+  _in="${pair%:*}"; _want="${pair##*:}"; _got="$(_cc "$_in")"
+  if [ "$_got" = "$_want" ]; then echo "  ✓ $_in → $_got"
+  else echo "  ✗ $_in → $_got (기대 $_want)"; FAIL=1; fi
+done
+# 🔴 **여기가 본체와 묶인 유일한 줄이다.** 위 다섯 줄(`_cc`)은 셈법의 «뜻»을 적어 둔
+#    문서에 가깝다 — 같은 계산을 다시 쓴 것이라 본체를 지워도 초록이다. 이 grep 이
+#    빠지면 시험 전체가 헛돈다(실측: 본체를 main 판으로 되돌리면 **이 줄만** 빨개진다).
+# 🔴 본체가 실제로 «숫자로» 거르는지 — 문자열 비교로 되돌아가면 여기서 잡힌다
+if grep -q "awk -v v=\"\${CURTAIN_CLOSE:-0}\"" scripts/compose-reel-v2.sh; then
+  echo "  ✓ 본체가 숫자 비교로 눕힌다"
+else
+  echo "  ✗ 본체에 숫자 비교가 없다 — 0.0 이 다시 새어 나간다"; FAIL=1
+fi
+[ "${FAIL:-0}" = 0 ] && echo "✅ 닫는 커튼 가드 통과" || { echo "❌ 닫는 커튼 가드 실패"; exit 1; }
