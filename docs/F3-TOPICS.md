@@ -81,6 +81,9 @@ F1·F2 와 같은 것이 되고, 형식을 셋으로 늘린 이유가 사라진�
 | 왜 가능해지나 | 거짓말이 성립하려면 **남의 머릿속에 틀린 믿음을 심을 수 있어야** 한다(마음이론 1차) | Talwar & Lee 2008 · [종단 연구 (Frontiers 2021)](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.766891/full) | T1 |
 | 왜 금방 들통나나 | **8세 미만은 첫 부정 이후를 유지하기 어렵다.** 6~8세에 «의미 누출 통제»가 늘어난다 | 같은 종단 연구 | T1 |
 | 관여하는 능력 | 억제 통제·작업기억 등 **실행기능**이 함께 관여한다 | [메타분석 Sai et al. 2021](https://onlinelibrary.wiley.com/doi/abs/10.1111/desc.13096) | T1 |
+| 🆕 **어떻게 실험했나** | 소리로 **장난감을 맞히는 게임**을 하다가, 실험자가 「책 가지러 간다」며 **1분간 방을 나간다** — 나가며 **책상 위 장난감을 보지 말라**고 한다. 돌아와 넷 중 하나를 읽어 준다(토끼와 거북이 · 양치기 소년 · 피노키오 · **조지 워싱턴과 벚나무**). 읽어 준 **뒤에** 「봤니?」를 물어 사실대로 말하는지 본다 | [APS 보도자료](https://www.psychologicalscience.org/news/releases/moral-tales-with-positive-outcomes-motivate-kids-to-be-honest.html)(**학회 = 이 저널 발행처**) · [ScienceDaily](https://www.sciencedaily.com/releases/2014/06/140618072048.htm) — ✅ **두 곳 직접 열어 문장 대조**(2026-09-21) | T1 |
+| 🆕 🔴 **«3배»는 쓸 수 있다** | 원문: *"Children who heard the tale in which the future first president is praised for confessing his transgression were **three times more likely to tell the truth** than their peers who heard other stories."* 🔴 **비교 대상은 «다른 이야기를 들은 또래»** 다 — 「혼내는 것보다 3배」가 아니다 | 위 두 출처 (문장 동일) | T1 |
+| 🆕 **대조군이 있었다** | 「토끼와 거북이」는 **정직과 무관한 우화**다 — 피노키오·양치기 소년은 그 대조군보다 **나을 게 없었다**(*"no more effective ... than a fable unrelated to honesty"*) | 위 두 출처 | T1 |
 | 🔥 무엇이 먹히나 | **피노키오·양치기 소년은 거짓말을 줄이지 못했다.** 「조지 워싱턴과 체리나무」(정직해서 **칭찬받는** 이야기)만 진실 말하기를 유의미하게 늘렸다. 결말을 부정적으로 바꾸면 효과가 사라졌다 (3~7세 268명) | [Lee, Talwar et al. 2014, Psychological Science](https://journals.sagepub.com/doi/abs/10.1177/0956797614536401) · [U of T 보도](https://www.utoronto.ca/news/moral-story-spare-kids-those-cautionary-tales) | T1 |
 
 > 🔥 마지막 줄이 이 편의 **페이오프**다. 「어떤 이야기를 읽어주느냐」가 정직을 만든다 —
