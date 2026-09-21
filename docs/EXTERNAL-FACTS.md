@@ -573,3 +573,40 @@ Reading: Evidence From Eye Movement Monitoring」 *Psychological Science* 16(11)
   「아이한테 이야기는 아직 그림 쪽에 있다」선까지고, 그 이상 밀지 않는다.
 - 🔴 **「글자를 짚어 주면 는다」도 이 카드가 아니다.** 다른 연구(print referencing·
   「If I point, do they look?」)가 그 축이고, 이 편은 **부모를 시키는 편이 아니다.**
+
+## 부모가 «물러서 주면» 아이의 자기조절이 는다 (2026-09-21 · 「엄마, 저리 가!」 편)
+
+출처: **Meuwissen AS, Carlson SM.** 「An experimental study of the effects of autonomy
+support on preschoolers' self-regulation」 *Journal of Applied Developmental Psychology*
+60, 2019, 11–23 · doi:10.1016/j.appdev.2018.10.001
+캡션 표기: `📎 Meuwissen & Carlson, J. Applied Developmental Psychology, 2019`
+
+절차: 부모·아이 **128쌍**(아빠가 절반)이 온다. 먼저 평소 모습을 재고, 부모를 **무작위로**
+둘로 갈라 «어려운 퍼즐»을 아이와 같이 하게 한다 — 한쪽은 **최대한 물러서 주는 방식**,
+다른 쪽은 **최대한 끌고 가는 방식**이다. 그다음 아이 행동을 다시 잰다. 아이는 **3세**다.
+
+| 사실 | 원문·보고 | 확인일 | 쓰는 곳 |
+|---|---|---|---|
+| 🔥 **부모를 무작위로 배정했는데도, 부모 행동이 바뀌자 아이 행동이 달라졌다** | “Results showed that parents were able to change their behavior according to the instructions given… Changes in parenting affected child behavior during the dyadic puzzle.” (초록) | 2026-09-21 | **이 편의 핵심** — 캡션 연구 줄 |
+| 🔥 **짧은 개입으로 부모의 자율성 지지가 늘자 아이의 자기조절도 늘었다** | 저자가 겹치는 후속 논문이 이 연구를 이렇게 진술한다: “In a later training study, we found that a brief intervention increased parent autonomy support and child self-regulation.” | 2026-09-21 | 캡션 연구 줄 — **결과의 «방향»은 여기서 받는다** |
+| 원래 덜 물러서 주던 부모가 가장 많이 바뀌었다 | “parents who were lower in autonomy support at baseline benefiting most from the autonomy support training” (초록) | 2026-09-21 | 아직 안 씀 |
+| 엄마와 아빠의 «평소» 양육 질은 비슷했다 | “Mothers and fathers had similar parenting quality at baseline.” (초록) | 2026-09-21 | 아직 안 씀 |
+| 자율성 지지 중 **«고르게 해 주기»**가 아이 실행기능을 가장 잘 예측했다 | Frontiers in Psychology 2021 (PMC8802749): “only the Offering Choice subscale predicted children's EF over and above child age and the other autonomy support subscales.” | 2026-09-21 | 「그래서 할 말」을 **고르게 해 주는 문장**으로 고른 근거 — 화면엔 안 올린다(다른 연구다) |
+
+**연구 채택 게이트 4문** — ①직접성 🔺 **부분**. 이 편의 속마음 번역은 「밀어내는 게 아니라
+혼자 해보고 싶은 것」인데, 이 연구가 시험한 것은 «아이가 왜 밀어내나»가 아니라 **«부모가
+물러서면 무엇이 달라지나»**다. 다만 무작위 배정 실험이라 «부모 → 아이» 방향은 분명하다 ·
+②무게 ✅ 동료검토 저널 + 저자가 겹치는 후속 동료검토 논문이 결과를 재진술 ·
+③장면성 ✅ 「퍼즐을 같이 하는데 물러서느냐 끌고 가느냐」가 그대로 장면이 된다 ·
+④연령 🔺 **3세 — 우리 타겟(4~8세) 밖이다.**
+
+### 🔺 못 본 것 · 주의
+🔴 **원문 본문을 못 열었다** — ScienceDirect 가 403, 공개 PDF 사본이 509 였다.
+서지와 초록은 **University of Minnesota 기관 리포지터리**(Experts@Minnesota)에서 받았고,
+결과의 «방향»은 저자가 겹치는 **동료검토 후속 논문**(Frontiers in Psychology 2021 ·
+PMC8802749)이 같은 연구를 진술한 문장에서 받았다. **효과 크기는 안 봤다 — 그래서 숫자를
+안 쓴다.** 처리는 Main & Cassidy 1988 행과 같다.
+🔴 **나이가 우리 타겟 밖이다** — 참여 아동이 **3세**고 밀리는 여섯 살이다.
+카드에 «3세»를 그대로 적고 「여섯 살도 그렇다」로 넓히지 않는다.
+🔴 **«혼자 해보고 싶은 거예요»는 이 연구가 시험한 게 아니다.** 그건 이 편의 말이다.
+연구 줄은 **물러서 준 쪽에서 아이가 달라졌다**에서 멈춘다 (절대룰 7).
