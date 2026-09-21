@@ -158,11 +158,28 @@ try: m=json.load(open('$D/storyboard.json')).get('meta') or {}
 except Exception: m={}
 print(m.get('sfx') or 'sfx-tick')")
   SFXP="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXN}.wav"
+  # 🔴 **커버가 살짝 빠지며 본편으로 넘어간다** (2026-09-22 · ADR-0478). 사장님 지시
+  #    「더 트렌디하게 예쁘게」. 지금은 정지 그림 한 장이 몇 프레임 서 있다가 툭 끊긴다 —
+  #    진입 임팩트가 0 이다. 아주 느린 줌아웃을 걸면 «시작한다»는 신호가 생긴다.
+  #    🔴 `crop` 으로 민다 — `zoompan` 은 길이를 안 보존한다(compose-reel-v2 가 겪은 그 사고).
+  #    🔴 기본 0 — 대본이 `meta.coverZoom` 을 적은 편만 움직인다. 재고는 안 바뀐다.
+  CZ=$(python3 -c "
+import json
+try: m=json.load(open('$D/storyboard.json')).get('meta') or {}
+except Exception: m={}
+print('%.3f' % max(0.0, min(0.20, float(m.get('coverZoom', 0) or 0))))")
+  CZFC=""
+  if python3 -c "exit(0 if float('$CZ') > 0 else 1)"; then
+    # 🔴 `crop` 은 시간 표현식을 못 받는다 — `zoompan` 을 길이 보존 모드로 쓴다
+    #    (`d=1`·`fps`·`s` 셋을 주면 프레임 수가 1:1 이다 · compose-reel-v2 PUNCHFC 와 같은 판정).
+    CZFC=",zoompan=z='1+${CZ}*max(0\,1-(on/${FPS})/${HEAD})':d=1:fps=${FPS}:s=1080x1920:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)',setsar=1"
+    echo "   🎬 커버가 $(python3 -c "print(f'{float(\"$CZ\")*100:.0f}%')") 에서 천천히 빠집니다"
+  fi
   if [ -f "$SFXP" ]; then
     # 소리를 커버 «끝»에 붙인다 — 경계 그 자리다. adelay 는 ms.
     DMS=$(python3 -c "print(int(max(0.0, $HEAD - 0.10) * 1000))")
     ffmpeg -y -v error -loop 1 -t "$HEAD" -i "$COVER" -i "$SFXP" \
-      -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
+      -vf "scale=1080:1920,setsar=1,fps=${FPS}${CZFC}" \
       -af "adelay=${DMS}|${DMS},apad,aresample=${SR}" -ac "$CH" -t "$HEAD" \
       -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
       "$TMP/cover-seg.mp4"
