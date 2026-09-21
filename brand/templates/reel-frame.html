@@ -263,15 +263,19 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          🔴 `//` 손잡이(ADR-0246)도 그 공용 `brCap` 안에 있다 — 여기서 갈렸던
          사본은 병합 때 공용 파일 쪽으로 이식했다(같은 날 두 ADR 가 같은 함수를
          다른 자리에서 고쳤다). */
-      const cap = brCap(esc(t).replace(/==([^=]+)==/g, "<em>$1</em>"));
       /* 🔴 **대사 자막과 속마음 자막을 가른다** (2026-09-20 사장님 「영상 안에서 대사와
          속마음을 자막으로 구별할 방안」). 판정은 대본의 `cuts[].voWho` 하나다 —
          **소리 내어 하는 말에만** 그 칸이 찬다(속마음 컷은 비어 있다). 새 필드를 만들지
          않는다: 같은 판정이 두 곳에 있으면 갈린다(CLAUDE.md §9).
-         🔴 바뀌는 것은 **색뿐**이다 — 크기·자리·모양은 그대로라 픽셀 게이트 상수
-         (check-render CAP_BOTTOM·CAP_H1·CAP_TOP_MIN)가 그대로 선다. ADR-0034 ④ 가
-         강조에 대해 세운 규칙(「색 하나만 바꾼다」)을 자막 종류에도 그대로 쓴다. */
+         🔴 2026-09-20 엔 「바뀌는 것은 **색뿐**」이었다. 2026-09-21 에 사장님이 그 선을
+         풀었다 — 「대사부분은 폰트 키우자 속마음보다 크게 조금 더」. 그래서 이제
+         **크기도 갈린다**(`.cap.said` 6.6cqw). 딸린 자리는 `reel-frame.css` 의 그 블록에
+         셋으로 적어 뒀다.
+         🔴 **`said` 를 `brCap` «앞»으로 올렸다** — 줄바꿈 문턱이 크기에 딸리기 때문이다.
+            뒤에 두면 대사 줄이 옛 문턱(13.5)으로 갈라져 CSS 가 한 번 더 꺾는다. */
       const said = Array.isArray(c.voWho) && c.voWho.length > 0 ? " said" : "";
+      const cap = brCap(esc(t).replace(/==([^=]+)==/g, "<em>$1</em>"),
+                        said ? CAP_ONE_LINE_SAID : CAP_ONE_LINE_DEFAULT);
       /* 🔴 **따옴표를 제 글자로 바꾼다** (2026-09-20 사장님 「quote 가 지금 꺼가 안 이뻐」).
          대본은 곧은 따옴표(")를 쓰는데 Jua 는 그 자리를 **얇은 막대 두 개**로 그린다 —
          ADR-0129 가 커버 인용(`.qo/.qc`)에서 이미 배워 «그 글자만 본문 폰트로» 갈아 끼웠다.
@@ -555,8 +559,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       const _qBody = _q
         ? `<div class="ttl qt" style="--q-size:${_qsz.toFixed(2)}cqw">` +
           _q.split("//").map((l, i, a) =>
+            /* \uD83D\uDD34 **\uC778\uC6A9 \u00AB\uC548\u00BB\uC758 \uB530\uC634\uD45C\uB97C \uBE80\uB2E4** (2026-09-21 \uC0AC\uC7A5\uB2D8 \uC9C0\uC801 \u2014 \u300C\uB178\uB780 quote \uB9CC
+               \uC788\uC5B4\uC57C \uD558\uB294\uB370 \uD558\uC580 quote \uB3C4 \uB4E4\uC5B4\uAC14\uB2E4\u300D \u00B7 \uD55C\uBC88\uB9CC\uB354\u00B7\uB2E4\uD574\uC57C\uB3FC \uB458 \uB2E4).
+               \uC5EC\uB2EB\uC774(`.qo`\u00B7`.qc`)\uB294 **\uC5EC\uAE30\uAC00 \uBD99\uC5EC \uC900\uB2E4** \u2014 \uB178\uB780 \uD070\uB530\uC634\uD45C\uB2E4. \uADF8\uB7F0\uB370
+               `coverQuote` \uAC12\uC5D0 `"` \uAC00 \uB4E4\uC5B4 \uC788\uC73C\uBA74 \uADF8\uAC74 `esc()` \uB97C \uD0C0\uACE0 **\uBCF8\uBB38 \uC0C9(\uD770)**
+               \uC73C\uB85C \uD55C \uBC88 \uB354 \uADF8\uB824\uC838, \uD654\uBA74\uC5D0 \u00AB\uB178\uB791 \u201C + \uD558\uC580 "\u00BB \uAC00 \uACB9\uCCD0 \uB098\uC628\uB2E4.
+               \uC2E4\uCE21: `coverQuote = '"\uADF8\uB9CC \uBCF4\uC790"//"\uD55C \uBC88\uB9CC \uB354"'` \u2192 \uD654\uBA74\uC5D0 \uB530\uC634\uD45C\uAC00 \uB124 \uAC1C.
+               \uAC12\uC774 \u00AB\uB9D0 \uADF8 \uC790\uCCB4\u00BB\uBA74 \uC5EC\uAE30\uC11C \uC9C0\uC6CC\uB3C4 \uC783\uB294 \uAC8C \uC5C6\uB2E4 \u2014 \uB530\uC634\uD45C\uB294 \uC774 \uC790\uB9AC\uC758 \uC7A5\uC2DD\uC774\uB2E4.
+               `noQuotes()` \uB294 `../reel-frame.js` \uC758 \uACF5\uC6A9 \uD5EC\uD37C\uB2E4(\uC790\uB9C9\uC774 \uC4F0\uB294 \uAC83\uACFC \uAC19\uB2E4). */
             `<span class="ql">${i === 0 ? '<span class="qo">\u201C</span>' : ""}` +
-            `${esc(l.trim())}` +
+            `${esc(noQuotes(l.trim()))}` +
             `${i === a.length - 1 ? '<span class="qc">\u201D</span>' : ""}</span>`).join("") +
           `</div>`
         : `<div class="ttl">${covTtl.replace(/^<div class="ttl">|<\/div>$/g, "")}</div>`;

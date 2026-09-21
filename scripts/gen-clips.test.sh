@@ -26,11 +26,13 @@ ROOT="$(pwd)"
 #    픽스처는 중간에 그림이 늘어난다(mkdir 때 써 두면 해시가 낡아 깨진다).
 #    🔴 파이프는 `set -u`·`pipefail` 아래서 **빈 폴더를 정상 입력으로** 받아야 한다 —
 #    첫 판이 여기서 죽어 시험 출력이 통째로 빈칸이 됐다(무엇이 막았는지도 안 보였다).
+#    🔴 해시는 **몸통에게 물어본다**(`--hash`) — 여기 베껴 두면 판정이 둘로 갈린다.
+#    2026-09-21 에 몸통을 «경로무관» 해시로 고쳤는데, 베낀 판이 남아 있으면 시험이
+#    옛 판정으로 자기 픽스처를 만들어 **몸통을 안 통과시키면서 초록**이 된다.
 _approve() {
   _d="$1"
   mkdir -p "$_d/scenes"
-  _h=$(find "$_d/scenes" -maxdepth 1 -name 'cut*.png' -print0 2>/dev/null \
-         | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1)
+  _h="$("$ROOT/scripts/approve-scenes.sh" "$_d" --hash 2>/dev/null || true)"
   [ -n "$_h" ] || _h=empty
   printf '%s\n시험\n' "$_h" > "$_d/scenes/.approved"
 }

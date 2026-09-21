@@ -4354,18 +4354,26 @@ def check(folder, lang=None):
 
         # ⑤ 판 글귀 길이 — 🔺 경고. 판은 «읽는» 화면이라 한 줄이 길면 그 자리에서 놓친다.
         #    자막 폭은 이미 다른 규칙이 보므로 여기선 **판만** 본다.
+        # 🔴 **문턱을 넓혔다** (2026-09-21 사장님 — 「연구보드가 너무 짧아서 대사는 짧더라도
+        #    보드는 가독성 있게 내용들이 다 있어야 한다」 · 「보드에 길이 규칙이 있다면 확장하고」).
+        #    20/14/16 은 «판은 훑는 화면»이라는 전제에서 나온 값인데, 사장님 판정은 그 전제를
+        #    뒤집는다 — 판은 **읽는** 화면이고, 대사가 짧을수록 판이 내용을 져야 한다.
+        #    26/18/22 로 올린다(각각 +30%쯤). 경고라 막지는 않지만, 문턱이 낮으면 글쓴이가
+        #    거기 맞춰 내용을 깎는다 — 실제로 세 편이 전부 사다리 5칸 중 **3칸만** 썼다
+        #    (CSS 는 2026-08-26 부터 5칸을 그린다: `.rcard:has(.steps > .st:nth-of-type(5))`).
+        #    🔴 상한을 없애지는 않는다 — 판이 넘치면 R11 이 픽셀에서 잡고, 그건 경고가 아니다.
         if isinstance(_res73, dict):
             for _i, _st in enumerate(_res73.get("steps") or []):
-                if len(str(_st.get("t", ""))) > 20:
-                    print(f"   🔺 S74 research.steps[{_i}].t 가 20자를 넘는다 "
-                          f"({len(str(_st.get('t')))}자) — 판은 훑는 화면이다")
+                if len(str(_st.get("t", ""))) > 26:
+                    print(f"   🔺 S74 research.steps[{_i}].t 가 26자를 넘는다 "
+                          f"({len(str(_st.get('t')))}자) — 판도 한 줄은 한눈에 들어와야 한다")
             for _i, _t in enumerate(_res73.get("tiles") or []):
                 _lab = str(_t.get("l") or _t.get("k") or "")
-                if len(_lab) > 14:
-                    print(f"   🔺 S74 research.tiles[{_i}] 라벨이 14자를 넘는다 ({len(_lab)}자)")
+                if len(_lab) > 18:
+                    print(f"   🔺 S74 research.tiles[{_i}] 라벨이 18자를 넘는다 ({len(_lab)}자)")
             for _i, _b in enumerate(_res73.get("bars") or []):
-                if len(str(_b.get("name", ""))) > 16:
-                    print(f"   🔺 S74 research.bars[{_i}].name 이 16자를 넘는다 "
+                if len(str(_b.get("name", ""))) > 22:
+                    print(f"   🔺 S74 research.bars[{_i}].name 이 22자를 넘는다 "
                           f"({len(str(_b.get('name')))}자)")
 
     # ── S90. 자막은 «사람들이 실제로 쓰는 말»로 쓴다 ── (2026-09-05 신설 · ADR-0301)
