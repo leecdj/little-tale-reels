@@ -1,0 +1,429 @@
+<title>육아 미스터리 WHY? 1화</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@400;700&display=swap">
+<style>
+:root{
+  --ground:#2A2522; --panel:#35302C; --edge:#46403A;
+  --ink:#F3EDE6; --muted:#A79889; --accent:#F2542D; --gold:#FFE14D;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+     font-family:"Gowun Dodum","Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:40px 24px 96px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px;
+  padding-bottom:26px;border-bottom:1px solid var(--edge);margin-bottom:30px}
+h1{font-family:"Jua",sans-serif;font-size:clamp(30px,4.2vw,42px);margin:0;line-height:1.2;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);font-size:15px;line-height:1.7;max-width:60ch;margin:8px 0 0}
+.tools{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+button{font-family:"Jua",sans-serif;font-size:15px;color:var(--ink);background:var(--panel);
+  border:1px solid var(--edge);border-radius:999px;padding:11px 20px;cursor:pointer;transition:.16s}
+button:hover{border-color:var(--accent);color:#fff}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{display:flex;gap:10px;background:var(--panel);border:1px solid var(--edge);
+  border-radius:14px;padding:14px 18px;color:var(--muted);font-size:14.5px;line-height:1.65;margin-bottom:30px}
+.hint b{color:var(--gold)}
+.grid{display:grid;gap:34px 26px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figcaption{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);letter-spacing:.06em;padding-left:2px}
+figcaption b{font-family:"Jua",sans-serif;font-size:17px;color:var(--accent);letter-spacing:0}
+.stage{position:relative;aspect-ratio:1080/1350;overflow:hidden;border-radius:12px;
+  background:#FFF9F0;box-shadow:0 14px 34px rgba(0,0,0,.42)}
+.card{position:absolute;top:0;left:0;transform-origin:top left}
+[contenteditable="true"]{outline:none;border-radius:4px;transition:box-shadow .14s,background .14s}
+body.edit [contenteditable="true"]:hover{box-shadow:0 0 0 3px rgba(242,84,45,.45)}
+body.edit [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent);background:rgba(255,225,77,.22)}
+footer{margin-top:52px;padding-top:24px;border-top:1px solid var(--edge);color:var(--muted);font-size:13.5px;line-height:1.8}
+footer code{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:2px 7px;font-size:12.5px}
+
+/* ── 메모 ── */
+.note-field{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--edge);
+  border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.6;color:var(--ink);
+  min-height:44px;outline:none;transition:.16s;white-space:pre-wrap}
+.note-field:hover{border-color:#5B534B}
+.note-field:focus{border-left-color:var(--accent);border-color:var(--accent);background:#3C3630}
+.note-field:empty:before{content:attr(data-ph);color:#6E645B}
+.note-field.has{border-left-color:var(--gold)}
+.notes-panel{margin-top:46px;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:22px 24px}
+.notes-panel h2{font-family:"Jua",sans-serif;font-size:20px;margin:0 0 6px;color:var(--gold)}
+.notes-panel p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7}
+.notes-panel .note-field{min-height:150px;background:#2E2925}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{font-family:"Gowun Dodum",sans-serif;font-size:13px;padding:7px 13px;border-radius:999px;
+  background:#2E2925;border:1px solid var(--edge);color:var(--muted);cursor:pointer;transition:.14s}
+.chip:hover{border-color:var(--accent);color:var(--ink)}
+.saved{font-size:12.5px;color:#7E7268;margin-left:auto;align-self:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.card{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",sans-serif;
+     display:flex;flex-direction:column;position:relative;overflow:hidden}
+.hdr{background:#F2542D;height:96px;display:flex;align-items:center;justify-content:space-between;
+     padding:0 44px;box-shadow:0 4px 0 rgba(0,0,0,.13);z-index:5}
+.hdr .nm{font-family:"Jua",sans-serif;font-size:40px;color:#fff;letter-spacing:.04em}
+.hdr .why{font-family:"Jua",sans-serif;font-size:54px;color:#FFE14D;margin-left:18px;
+          text-shadow:4px 4px 0 rgba(0,0,0,.22)}
+.hdr .no{font-family:"Jua",sans-serif;font-size:38px;color:#FFD9CC}
+/* ── 풀블리드 커버 ── */
+.full{flex:1;position:relative;overflow:hidden}
+.full img{width:100%;height:100%;object-fit:cover;display:block}
+.scrim{position:absolute;left:0;right:0;bottom:0;padding:150px 56px 44px;
+       background:linear-gradient(to bottom,rgba(20,12,8,0) 0%,rgba(20,12,8,.55) 46%,rgba(20,12,8,.9) 100%)}
+.scrim .a{font-family:"Jua",sans-serif;font-size:78px;color:#fff;line-height:1.14;text-align:center}
+.scrim .b{font-family:"Jua",sans-serif;font-size:92px;line-height:1.14;text-align:center;margin-top:8px}
+.scrim .c{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#FFD9CC;text-align:center;margin-top:14px}
+.neon{color:#C6FF4D}
+/* ── 말풍선 ── */
+.bal{position:absolute;background:#fff;border:5px solid #241A14;border-radius:28px;padding:20px 26px;
+     font-family:"Jua",sans-serif;font-size:37px;line-height:1.34;color:#241A14;text-align:center;
+     box-shadow:7px 7px 0 rgba(36,26,20,.9);max-width:44%}
+.bal:after{content:"";position:absolute;bottom:-26px;width:0;height:0;border:17px solid transparent;
+           border-top-color:#241A14;border-bottom:0}
+.bal.l:after{left:44px} .bal.r:after{right:44px}
+.think{position:absolute;background:#FFF3D6;border:5px dashed #8C6F5E;border-radius:44px;padding:20px 26px;
+       font-family:"Gaegu",cursive;font-weight:700;font-size:40px;line-height:1.3;color:#6B564A;
+       text-align:center;max-width:46%}
+.think:after{content:"● ●";position:absolute;bottom:-40px;font-size:20px;color:#8C6F5E;letter-spacing:8px}
+.think.l:after{left:34px} .think.r:after{right:34px}
+/* ── 나레이션 액자 + 만화 칸 ── */
+.narr{margin:26px 46px 0;padding:22px 28px;border:5px solid #241A14;border-radius:18px;background:#fff;
+      font-family:"Gowun Dodum",sans-serif;font-size:40px;line-height:1.46;color:#241A14;text-align:center}
+.narr.key{background:#FFF3D6}
+.narr b{color:#D62828}
+.panel{flex:1;position:relative;margin:24px 46px 0;border:6px solid #241A14;border-radius:12px;overflow:hidden;min-height:0}
+.panel img{width:100%;height:100%;object-fit:cover;display:block}
+.pad{height:30px}
+.hl{background:linear-gradient(transparent 52%, #FFE14D 52%);padding:0 6px}
+/* ── 노트형 (benchmark_l) ── */
+.note{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  background:repeating-linear-gradient(transparent,transparent 62px,#DCE6F2 62px,#DCE6F2 64px),#FFFDF6}
+.note:before{content:"";position:absolute;left:96px;top:0;bottom:0;width:3px;background:#E79A9A}
+.mark{position:relative;margin:0 62px;text-align:center}
+.mark span{display:inline-block;background:#FFE14D;padding:14px 36px;
+  border-radius:40% 60% 45% 55% / 55% 45% 60% 40%;transform:rotate(-1.2deg);
+  font-family:"Jua",sans-serif;font-size:68px;color:#241A14;line-height:1.24;box-shadow:0 3px 0 rgba(0,0,0,.06)}
+.lay{position:relative;z-index:1;margin:44px 56px 0;padding:52px 46px;background:rgba(255,255,255,.92);
+  border-radius:26px;box-shadow:0 9px 26px rgba(90,70,55,.16)}
+.lay p{font-family:"Gowun Dodum",sans-serif;font-size:47px;line-height:1.66;color:#241A14;text-align:center}
+.lay p+p{margin-top:34px}
+.blue{color:#1F5FA8;font-weight:700} .red{color:#D62828;font-weight:700}
+.blankline{display:inline-block;min-width:250px;border-bottom:9px solid #241A14;height:.88em;vertical-align:-.05em;margin:0 8px}
+.ask2{font-family:"Gaegu",cursive;font-weight:700;font-size:48px;color:#8C6F5E;text-align:center;margin-top:36px}
+.acc{position:absolute;left:14px;bottom:0;width:250px;opacity:.95;z-index:0}
+.src2{display:block;font-size:30px;color:#9A8A7E;margin-top:20px;text-align:center}
+/* ── 두 책 도해 ── */
+.bookrow{display:flex;gap:40px;margin:46px 56px 0;align-items:stretch}
+.bkc{flex:1;border:6px solid #241A14;border-radius:22px;background:#fff;padding:42px 18px;text-align:center;
+     box-shadow:9px 9px 0 #241A14}
+.bkc.no{background:#EFEAE6;transform:rotate(-2deg)} .bkc.ok{background:#FFF3D6;transform:rotate(2deg)}
+.bkc i{font-style:normal;display:block;font-family:"Jua",sans-serif;font-size:82px;line-height:1}
+.bkc.no i{color:#9A8C84} .bkc.ok i{color:#F2542D}
+.bkc b{display:block;font-family:"Jua",sans-serif;font-size:36px;color:#241A14;margin-top:14px;line-height:1.32}
+.bkc span{display:block;font-size:30px;color:#6B564A;margin-top:12px;line-height:1.4}
+/* ── 판정 도장 ── */
+.claim2{margin:0 60px;padding:26px 30px;border:5px dashed #C9A98F;border-radius:22px;
+  font-family:"Gowun Dodum",sans-serif;font-size:42px;line-height:1.4;color:#6B564A;text-align:center}
+.stampbox{display:flex;align-items:center;justify-content:center;margin:46px 0 0}
+.stamp2{border:12px solid #D62828;color:#D62828;border-radius:28px;padding:32px 70px;transform:rotate(-8deg);
+  font-family:"Jua",sans-serif;text-align:center;background:#FFFDF7;position:relative}
+.stamp2:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:19px;opacity:.5}
+.stamp2 .sm{font-size:32px;letter-spacing:.42em;opacity:.72}
+.stamp2 .big{font-size:140px;line-height:1.02;letter-spacing:.06em}
+/* ── 예고 + CTA ── */
+.nxt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:0 60px}
+.nxt .lb{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#B08968;letter-spacing:.08em}
+.nxt .qq{font-family:"Jua",sans-serif;font-size:86px;color:#241A14;line-height:1.26;text-align:center}
+.ctabar{margin:0 62px 18px;padding:28px;background:#F2542D;border:6px solid #241A14;border-radius:999px;
+  box-shadow:9px 9px 0 #241A14;text-align:center}
+.ctabar b{font-family:"Jua",sans-serif;font-size:52px;color:#fff}
+.softline{text-align:center;font-size:31px;color:#A98D7A;padding-bottom:42px}
+/* ── 노트형 v2 — 정렬·장식 강화 ── */
+.badge{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;
+  border-radius:50%;background:#F2542D;color:#fff;font-family:"Jua",sans-serif;font-size:36px;
+  box-shadow:0 4px 0 rgba(0,0,0,.14);margin-bottom:18px}
+.mark2{margin:0 56px;text-align:center}
+.mark2 .hlbox{display:inline-block;position:relative;padding:12px 34px}
+.mark2 .hlbox:before{content:"";position:absolute;left:0;right:0;top:14px;bottom:10px;background:#FFE14D;
+  border-radius:44% 56% 48% 52% / 58% 42% 58% 42%;transform:rotate(-.8deg);z-index:0}
+.mark2 .hlbox span{position:relative;z-index:1;font-family:"Jua",sans-serif;font-size:66px;
+  color:#241A14;line-height:1.26}
+.card2{position:relative;z-index:1;margin:40px 56px 0;padding:46px 44px;background:#fff;
+  border:3px solid #EAD9C8;border-radius:24px;box-shadow:0 10px 26px rgba(90,70,55,.14)}
+.card2 p{font-family:"Gowun Dodum",sans-serif;font-size:46px;line-height:1.64;color:#241A14;text-align:center}
+.card2 p+p{margin-top:28px}
+.rule{height:2px;background:#EFE2D4;margin:30px 60px}
+.cite{text-align:center;font-size:31px;color:#9A8A7E;margin-top:24px}
+/* 두 이야기 도해 — 정렬 */
+.two{display:flex;gap:34px;margin:40px 56px 0;align-items:stretch}
+.two .c{flex:1;border:5px solid #241A14;border-radius:22px;padding:34px 16px;text-align:center;
+  box-shadow:7px 7px 0 #241A14;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px}
+.two .c.x{background:#EFEAE6} .two .c.o{background:#FFF3D6}
+.two .c i{font-style:normal;font-family:"Jua",sans-serif;font-size:76px;line-height:1}
+.two .c.x i{color:#9A8C84} .two .c.o i{color:#F2542D}
+.two .c b{font-family:"Jua",sans-serif;font-size:35px;color:#241A14;line-height:1.3}
+.two .c em{font-style:normal;font-size:30px;color:#6B564A;line-height:1.42}
+/* 판정 도장 — 정렬 */
+.stamp3{border:12px solid #D62828;color:#D62828;border-radius:26px;padding:30px 66px;
+  font-family:"Jua",sans-serif;text-align:center;background:#FFFDF7;position:relative;
+  transform:rotate(-5deg);margin:0 auto}
+.stamp3:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:17px;opacity:.5}
+.stamp3 .sm{font-size:30px;letter-spacing:.42em;opacity:.72}
+.stamp3 .big{font-size:132px;line-height:1.04;letter-spacing:.06em}
+/* 시그니처 나레이션 */
+.sig{font-family:"Gaegu",cursive;font-weight:700;font-size:40px;color:#B08968;text-align:center;
+     margin:0 56px 4px;letter-spacing:.02em}
+/* 빈칸 명제 — 추측 유도 */
+.guess{margin:34px 56px 0;padding:22px 30px;background:#FFF3D6;border:3px dashed #D9B98C;border-radius:20px;
+       font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#6B564A;text-align:center;line-height:1.36}
+.bigprop{font-family:"Jua",sans-serif;font-size:66px;color:#241A14;line-height:1.38;text-align:center}
+/* 공개 순간 */
+.reveal{margin:24px 46px 0;padding:30px 30px;border:6px solid #D62828;border-radius:20px;background:#FFF0EE;
+        font-family:"Jua",sans-serif;font-size:62px;color:#D62828;text-align:center;line-height:1.24;
+        box-shadow:8px 8px 0 rgba(214,40,40,.22)}
+.reveal small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:36px;color:#5C4F49;margin-top:14px;line-height:1.5}
+/* ══ 리디자인 — 가벼운 헤더 · 여유 스페이싱 · 말풍선이 칸을 뚫는다 ══ */
+.hdr{background:transparent!important;height:auto!important;box-shadow:none!important;
+     padding:30px 44px 0!important;justify-content:center!important;position:relative}
+.hdr .nm,.hdr .why,.hdr .no{color:#241A14!important;text-shadow:none!important}
+.hdr>div:first-child{background:#fff;border:4px solid #241A14;border-radius:999px;
+     padding:9px 26px;display:flex;align-items:baseline;gap:12px;box-shadow:4px 4px 0 #241A14}
+.hdr .nm{font-size:30px!important;letter-spacing:.04em}
+.hdr .why{font-size:38px!important;color:#F2542D!important;margin-left:0!important}
+.hdr .no{position:absolute;right:46px;top:44px;font-size:30px!important;color:#B9A79A!important}
+/* 여유 스페이싱 */
+.narr{margin:34px 52px 0!important;padding:26px 30px!important;font-size:40px!important;border-radius:20px!important}
+.panel{margin:40px 52px 0!important;overflow:visible!important;border-radius:14px!important}
+.panel img{border-radius:9px}
+.pad{height:44px!important}
+/* 말풍선이 칸 밖으로 걸친다 (만화 문법) */
+.panel .bal{z-index:4;box-shadow:6px 6px 0 rgba(36,26,20,.92)}
+.panel .think{z-index:4;background:#FFF6E0}
+.note{padding-top:8px}
+.mark2{margin:0 52px!important}
+.card2{margin:40px 52px 0!important;padding:44px 42px!important}
+.two{margin:40px 52px 0!important}
+.claim2{margin:0 56px!important}
+.guess{margin:32px 52px 0!important}
+.scrim{padding:170px 52px 56px!important}
+/* 커버 전용 — 배지를 그림 위에 얹는다 (풀블리드 유지) */
+.card.cover .hdr{position:absolute;top:0;left:0;right:0;z-index:6;padding:26px 40px 0!important}
+.card.cover .hdr>div:first-child{background:rgba(255,255,255,.94);backdrop-filter:blur(2px)}
+.card.cover .hdr .no{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.5)!important;top:40px}
+.card.cover .full{flex:1;margin-top:0}
+/* 커버 상단 정리 + 스크림 강화 */
+.card.cover .hdr .no{display:none}
+.card.cover .hdr>div:first-child:after{content:"#01";font-family:"Jua",sans-serif;font-size:26px;
+  color:#B9A79A;margin-left:4px}
+.card.cover .scrim{background:linear-gradient(to bottom,rgba(18,10,6,0) 0%,rgba(18,10,6,.55) 30%,rgba(18,10,6,.86) 62%,rgba(18,10,6,.96) 100%)!important;
+  padding:210px 52px 58px!important}
+.card.cover .scrim .a{text-shadow:0 3px 12px rgba(0,0,0,.6)}
+.card.cover .scrim .b{text-shadow:0 3px 12px rgba(0,0,0,.6)}
+/* ══ 타입 스케일 고정 — 폰트 중구난방 해소 ══
+   Jua = 제목·대사·판정 (또렷)  ·  Gowun Dodum = 본문·출처  ·  Gaegu = 속마음·시그니처(손글씨) */
+:root{--t1:92px; --t2:64px; --t3:46px; --t4:38px; --t5:31px; --bal:36px}
+.scrim .a{font-size:var(--t1)!important;line-height:1.18!important}
+.scrim .b{font-size:var(--t1)!important;line-height:1.18!important;margin-top:10px!important}
+.scrim .c{font-size:42px!important;margin-top:20px!important;color:#FFE8DC!important}
+.mark2 .hlbox span{font-size:var(--t2)!important}
+.bigprop{font-size:var(--t2)!important}
+.narr{font-size:var(--t3)!important}
+.card2 p{font-size:var(--t3)!important}
+.lay p{font-size:var(--t3)!important}
+.note .sig{font-size:42px!important}
+.ask2{font-size:44px!important}
+.guess{font-size:40px!important}
+.cite,.src2{font-size:var(--t5)!important}
+.bal{font-size:var(--bal)!important;font-family:"Jua",sans-serif!important}
+.think{font-size:var(--bal)!important;font-family:"Gaegu",cursive!important;font-weight:700!important}
+.two .c b{font-size:34px!important} .two .c em{font-size:29px!important}
+.reveal{font-size:var(--t2)!important} .reveal small{font-size:var(--t4)!important}
+.stamp3 .big{font-size:120px!important}
+.nxt .qq{font-size:78px!important}
+.ctabar b{font-size:50px!important}
+.softline{font-size:var(--t5)!important}
+/* 4·5장 뱃지 자리 통일 */
+.sigslot{height:54px;display:flex;align-items:center;justify-content:center;margin:0 52px}
+.sigslot span{font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#B08968}
+
+</style>
+<div class="wrap">
+<header class="top"><div><h1>육아 미스터리 <em>WHY?</em> — 1화 거짓말</h1><p class="sub">인스타 캐러셀 9장 · 1080×1350. 글자를 눌러 바로 고칠 수 있어요. 고친 내용은 <b>텍스트 복사</b>로 한 번에 가져가세요.</p></div><div class="tools"><button id="edit" class="on" aria-pressed="true">편집 켜짐</button><button id="copy">텍스트 복사</button><button id="copyn">메모만 복사</button></div></header><div class="hint"><span>✎</span><span>글자 위에 마우스를 올리면 테두리가 뜹니다. 눌러서 고치면 바로 반영돼요 — <b>그림은 그대로</b>고 글자만 바뀝니다. 각 장 아래 <b>메모 칸</b>에 「고칠 것·뺄 것」을 적어 두시면 「메모만 복사」로 한 번에 넘기실 수 있어요.</span></div><div class="grid"><figure><figcaption><b>1</b><span>제보 · 훅</span></figcaption><div class="stage"><div class="card cover"><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="full"><img src="s1-v1.png">
+<div class="bal l" style="left:5%;top:27%">“내가 안 했어.”</div>
+<div class="think r" style="right:5%;top:14%">뻔히 보이는데…</div>
+<div class="scrim"><div class="a">일곱살은 <span class="neon">왜</span></div><div class="b">뻔한 거짓말을 할까요?</div><div class="c">그리고 왜 <b style="color:#C6FF4D">혼내도</b> 거짓말이 안 줄까요?</div></div></div></div></div>
+<div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>명제 · 빈칸</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="sigslot"><span>스펀지처럼, 빈칸을 채워 보세요</span></div><div class="mark2"><span class="hlbox"><span>오늘의 명제</span></span></div>
+<div class="card2"><p class="bigprop">혼내면<br>거짓말이 <span class="blankline"></span></p></div>
+<div class="guess">부모 대부분은 여기에<br><b>“준다”</b>를 넣어요.</div>
+<div class="ask2">정말 그럴까요?</div><div class="card2" style="margin-top:30px;padding:30px 40px"><p>아이 <span class="blue">268명</span>에게<br><b>직접 시험해 본 사람들</b>이 있어요.</p></div><img class="acc" src="acc-milli.png"></div></div></div>
+<div class="note-field" data-n="2" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>3</b><span>흔한 오해</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="narr">우리는 보통 <b>이렇게 말해요</b></div>
+<div class="panel"><img src="s3-v1.png">
+<div class="bal r" style="right:2%;top:-58px">“거짓말하면<br>안 된다고 했지.”</div>
+<div class="think l" style="left:2%;top:34%">혼날까 봐<br>그랬는데…</div></div>
+<div class="narr key"><b>“거짓말하면 안 돼”</b>는 틀린 말이에요.<br>그런데 다음 날 또 해요.</div><div class="pad"></div></div></div>
+<div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ①</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="sigslot"><span>여기서 궁금한 게 하나 생겨요.</span></div>
+<div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>정말 혼내면 줄까?</span></span></div>
+<div class="card2">
+<p><span class="blue">3~7세 아이 268명</span>을<br>한 명씩 방으로 불렀어요.</p>
+<div class="rule"></div>
+<p>이야기를 <span class="blue">딱 하나</span> 읽어주고<br>아이를 혼자 두었어요.</p>
+<p>그리고 돌아와 물었어요. <span class="red">“봤어?”</span></p>
+<p class="cite">Lee, Talwar 외, 2014 · Psychological Science</p></div></div></div></div>
+<div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ②</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="sigslot"><span>그런데 이야기가 두 갈래였어요.</span></div>
+<div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>읽어준 이야기는<br>두 종류였어요</span></span></div>
+<div class="two">
+<div class="c x"><i>✕</i><b>거짓말하다<br>혼나는 이야기</b><em>피노키오<br>양치기 소년</em></div>
+<div class="c o"><i>○</i><b>정직해서<br>칭찬받는 이야기</b><em>워싱턴과<br>체리나무</em></div></div>
+<div class="card2" style="margin-top:34px"><p>두 무리의 차이는<br><span class="blue">이야기 하나</span>뿐이었어요.</p></div></div></div></div>
+<div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>공개</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="sig" style="margin-top:36px;font-size:44px">그래서 결과는—</div>
+<div class="panel" style="margin-top:14px"><img src="s6-v1.png">
+<div class="bal r" style="right:2%;top:-58px">“옛날에<br>피노키오가…”</div>
+<div class="think l" style="left:2%;top:40%">또 그 얘기…</div></div>
+<div class="reveal">아니요. <b>반대였습니다.</b>
+<small>혼나는 이야기는 그대로였고,<br><b>칭찬받는 이야기만</b> 아이를 정직하게 만들었어요.</small></div><div class="pad"></div></div></div>
+<div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="claim2">“혼내면 거짓말이 준다”</div>
+<div class="stampbox"><div class="stamp3"><div class="sm">판 정</div><div class="big">거 짓</div></div></div>
+<div class="card2">
+<p>결말을 나쁘게 바꾸자<br><span class="red">그 효과마저 사라졌어요.</span></p>
+<div class="rule"></div>
+<p style="font-size:38px">근거 — 연구 1건 · 3~7세 <span class="blue">268명</span> · 2014년</p>
+<p class="cite">Psychological Science</p></div></div></div></div>
+<div class="note-field" data-n="7" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>8</b><span>행동</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="narr">그럼 오늘 밤엔 <b>뭐라고 할까요?</b></div>
+<div class="panel"><img src="s8-v1.png">
+<div class="bal r" style="right:2%;top:-58px">“말해줘서<br>고마워.”</div>
+<div class="bal l" style="left:2%;top:4%">“…내가 깼어.”</div></div>
+<div class="narr key">거짓말을 잡는 대신,<br><b>사실대로 말한 순간</b>을 칭찬해요.</div><div class="pad"></div></div></div>
+<div class="note-field" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>9</b><span>예고 · CTA</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div><span class="no">#01</span></div><div class="note">
+<div class="mark2" style="margin-top:14px"><span class="hlbox"><span>오늘의 궁금증,<br>풀리셨나요?</span></span></div>
+<div class="nxt" style="flex:1"><div class="lb">다 음 질 문</div>
+<div class="qq">“한글은 일찍<br>가르칠수록 좋을까요?”</div></div>
+<div class="ctabar"><b>팔로우하고 매일 받기</b></div>
+<div class="softline">아이가 직접 만드는 동화책, 곧 나와요.</div>
+<img class="acc" style="left:12px;bottom:0;width:200px;opacity:.9" src="acc-milli.png"></div></div></div>
+<div class="note-field" data-n="9" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure></div><section class="notes-panel">
+<h2>전체 메모</h2>
+<p>장 번호와 상관없는 것 — 흐름·톤·화풍·빼고 싶은 장치 등을 적어주세요. 아래 태그를 누르면 문구가 들어갑니다.</p>
+<div class="chips">
+<button class="chip" data-t="[빼기] ">빼기</button>
+<button class="chip" data-t="[바꾸기] ">바꾸기</button>
+<button class="chip" data-t="[순서] ">순서</button>
+<button class="chip" data-t="[그림 다시] ">그림 다시</button>
+<button class="chip" data-t="[색·폰트] ">색·폰트</button>
+<button class="chip" data-t="[여백] ">여백</button>
+</div>
+<div class="note-field" data-n="all" data-ph="예) 2장은 통째로 빼고 8장으로 가자 / 도장 색을 더 진하게 / 5장 도해는 세로로"></div>
+</section>
+<footer>근거 — Lee K, Talwar V 외. <i>Psychological Science</i> 25(8), 2014 · 3~7세 268명<br>판정 도장 3종 <code>거짓</code> <code>반은 사실</code> <code>사실</code> · 시그니처 「여기서 궁금한 게 하나 생겨요」 / 「아니요. 반대였습니다.」 / 「오늘의 궁금증, 풀리셨나요?」<br>교육 목적으로 정리한 내용이에요. 진단이 아니에요.</footer></div>
+<script>
+var SEL = ['.bal','.think','.narr','.scrim .a','.scrim .b','.scrim .c','.mark2 span span',
+  '.card2 p','.lay p','.guess','.ask2','.sigslot span','.two .c b','.two .c em',
+  '.reveal','.reveal small','.claim2','.stamp3 .big','.nxt .qq','.ctabar b','.softline','.cite','.bigprop'];
+function fit(){
+  var list = document.querySelectorAll('.stage');
+  for (var i=0;i<list.length;i++){
+    var c = list[i].querySelector('.card');
+    if (c) c.style.transform = 'scale(' + (list[i].clientWidth/1080) + ')';
+  }
+}
+window.addEventListener('resize', fit);
+var q = SEL.map(function(s){ return '.card ' + s; }).join(',');
+var eds = document.querySelectorAll(q);
+for (var j=0;j<eds.length;j++){
+  eds[j].setAttribute('contenteditable','true');
+  eds[j].setAttribute('spellcheck','false');
+}
+var eb = document.getElementById('edit');
+eb.addEventListener('click', function(){
+  var on = document.body.classList.toggle('edit');
+  eb.textContent = on ? '편집 켜짐' : '편집 꺼짐';
+  eb.classList.toggle('on', on);
+  eb.setAttribute('aria-pressed', String(on));
+  var all = document.querySelectorAll('.card [contenteditable]');
+  for (var k=0;k<all.length;k++) all[k].setAttribute('contenteditable', String(on));
+});
+document.getElementById('copy').addEventListener('click', function(){
+  var out = [], figs = document.querySelectorAll('figure');
+  for (var i=0;i<figs.length;i++){
+    var n = figs[i].querySelector('figcaption b').textContent;
+    var r = figs[i].querySelector('figcaption span').textContent;
+    out.push('\u2500\u2500 ' + n + '\uc7a5 \u00b7 ' + r + ' \u2500\u2500');
+    var els = figs[i].querySelectorAll('[contenteditable]:not(.note-field)');
+    for (var m=0;m<els.length;m++){
+      var t = els[m].innerText.trim();
+      if (t) out.push(t);
+    }
+    out.push('');
+  }
+  var nn = collectNotes();
+  if (nn) out.push('\u2550\u2550 \uba54\ubaa8 \u2550\u2550', nn);
+  var ta = document.createElement('textarea');
+  ta.value = out.join('\n');
+  ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+  var b = this, o = b.textContent;
+  b.textContent = '\ubcf5\uc0ac\ud588\uc5b4\uc694';
+  setTimeout(function(){ b.textContent = o; }, 1400);
+});
+
+function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+var notes = document.querySelectorAll('.note-field');
+for (var i=0;i<notes.length;i++){
+  (function(el){
+    el.setAttribute('contenteditable','true');
+    el.setAttribute('spellcheck','false');
+    var key = 'why1-note-' + el.getAttribute('data-n');
+    var v = ls(key);
+    if (v) { el.textContent = v; el.classList.add('has'); }
+    el.addEventListener('input', function(){
+      var t = el.innerText.trim();
+      ls(key, t);
+      el.classList.toggle('has', !!t);
+    });
+  })(notes[i]);
+}
+var chips = document.querySelectorAll('.chip');
+for (var c=0;c<chips.length;c++){
+  chips[c].addEventListener('click', function(){
+    var box = document.querySelector('.notes-panel .note-field');
+    box.focus();
+    var cur = box.innerText.replace(/\s+$/,'');
+    box.innerText = (cur ? cur + '\n' : '') + this.getAttribute('data-t');
+    box.dispatchEvent(new Event('input'));
+    var r = document.createRange(); r.selectNodeContents(box); r.collapse(false);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  });
+}
+function collectNotes(){
+  var out = [], figs = document.querySelectorAll('figure');
+  for (var i=0;i<figs.length;i++){
+    var nf = figs[i].querySelector('.note-field');
+    var t = nf ? nf.innerText.trim() : '';
+    if (t) out.push(figs[i].querySelector('figcaption b').textContent + '\uc7a5 \u2014 ' + t);
+  }
+  var all = document.querySelector('.notes-panel .note-field');
+  var at = all ? all.innerText.trim() : '';
+  if (at) out.push('', '\uc804\uccb4 \u2014', at);
+  return out.length ? out.join('\n') : '';
+}
+function toClip(txt, btn){
+  var ta = document.createElement('textarea');
+  ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+  var o = btn.textContent; btn.textContent = '\ubcf5\uc0ac\ud588\uc5b4\uc694';
+  setTimeout(function(){ btn.textContent = o; }, 1400);
+}
+document.getElementById('copyn').addEventListener('click', function(){
+  var n = collectNotes();
+  toClip(n || '(\uc801\uc740 \uba54\ubaa8\uac00 \uc5c6\uc5b4\uc694)', this);
+});
+
+document.body.classList.add('edit');
+fit();
+window.addEventListener('load', fit);
+setTimeout(fit, 500);
+</script>

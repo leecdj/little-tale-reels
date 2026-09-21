@@ -162,3 +162,29 @@ body.cover .scrim{background:linear-gradient(to bottom,rgba(18,10,6,0) 0%,rgba(1
   padding:210px 52px 58px!important}
 body.cover .scrim .a{text-shadow:0 3px 12px rgba(0,0,0,.6)}
 body.cover .scrim .b{text-shadow:0 3px 12px rgba(0,0,0,.6)}
+/* ══ 타입 스케일 고정 — 폰트 중구난방 해소 ══
+   Jua = 제목·대사·판정 (또렷)  ·  Gowun Dodum = 본문·출처  ·  Gaegu = 속마음·시그니처(손글씨) */
+:root{--t1:92px; --t2:64px; --t3:46px; --t4:38px; --t5:31px; --bal:36px}
+.scrim .a{font-size:var(--t1)!important;line-height:1.18!important}
+.scrim .b{font-size:var(--t1)!important;line-height:1.18!important;margin-top:10px!important}
+.scrim .c{font-size:42px!important;margin-top:20px!important;color:#FFE8DC!important}
+.mark2 .hlbox span{font-size:var(--t2)!important}
+.bigprop{font-size:var(--t2)!important}
+.narr{font-size:var(--t3)!important}
+.card2 p{font-size:var(--t3)!important}
+.lay p{font-size:var(--t3)!important}
+.note .sig{font-size:42px!important}
+.ask2{font-size:44px!important}
+.guess{font-size:40px!important}
+.cite,.src2{font-size:var(--t5)!important}
+.bal{font-size:var(--bal)!important;font-family:"Jua",sans-serif!important}
+.think{font-size:var(--bal)!important;font-family:"Gaegu",cursive!important;font-weight:700!important}
+.two .c b{font-size:34px!important} .two .c em{font-size:29px!important}
+.reveal{font-size:var(--t2)!important} .reveal small{font-size:var(--t4)!important}
+.stamp3 .big{font-size:120px!important}
+.nxt .qq{font-size:78px!important}
+.ctabar b{font-size:50px!important}
+.softline{font-size:var(--t5)!important}
+/* 4·5장 뱃지 자리 통일 */
+.sigslot{height:54px;display:flex;align-items:center;justify-content:center;margin:0 52px}
+.sigslot span{font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#B08968}
