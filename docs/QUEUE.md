@@ -55,6 +55,8 @@
 | https://www.instagram.com/p/DcazoRlEjEM/ | 2026-08-25 | 사용자 지정 · @benchmark_n 「실패가 무서운 아이와 아빠의 밤 대화」 (좋아요 N · 참여율 0.0078) · 화풍·구성까지 이식 지시 | 제작 |
 | https://www.instagram.com/p/RefPost0012/ | 2026-08-16 | 좋아한 UI 스타일 | 대기 |
 | https://www.instagram.com/p/RefPost0006/ | 2026-08-16 | 좋아한 UI 스타일 (캐러셀 10장) | 대기 |
+| https://www.instagram.com/p/RefPost0024/ | 2026-09-21 | 사용자 지정 · @benchmark_al 「STOP SAYING "IT'S OKAY"」 캐러셀 11장 (♥1756 · 참여율 0.012) · **레이아웃 이식** — 3층(제목/흰박스 핵심/설명+출처) · 금지형 커버 · 매 장 계정명 | **해부됨** → [글쓰기규격](superpowers/specs/2026-09-21-궁금한이야기-글쓰기규격.md) |
+| https://www.instagram.com/p/RefPost0025/ | 2026-09-21 | 사용자 지정 · 같은 계정 「calming podcasts」 캐러셀 20장 (♥1616 · **참여율 0.0254**) | 취득됨 · 미해부 |
 
 ## 상태 값
 

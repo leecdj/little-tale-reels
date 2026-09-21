@@ -1,0 +1,730 @@
+<title>육아 미스터리 WHY? 2화</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@400;700&display=swap">
+<style>
+:root{--ground:#2A2522;--panel:#35302C;--edge:#46403A;--ink:#F3EDE6;--muted:#A79889;--accent:#F2542D;--gold:#FFE14D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Gowun Dodum","Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:40px 24px 96px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px;padding-bottom:26px;border-bottom:1px solid var(--edge);margin-bottom:30px}
+h1{font-family:"Jua",sans-serif;font-size:clamp(30px,4.2vw,42px);margin:0;line-height:1.2;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);font-size:15px;line-height:1.7;max-width:60ch;margin:8px 0 0}
+.tools{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+button{font-family:"Jua",sans-serif;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:11px 20px;cursor:pointer;transition:.16s}
+button:hover{border-color:var(--accent);color:#fff}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{display:flex;gap:10px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px 18px;color:var(--muted);font-size:14.5px;line-height:1.65;margin-bottom:30px}
+.hint b{color:var(--gold)}
+.grid{display:grid;gap:34px 26px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+figcaption{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);letter-spacing:.06em;padding-left:2px}
+figcaption b{font-family:"Jua",sans-serif;font-size:17px;color:var(--accent);letter-spacing:0}
+.stage{position:relative;width:100%;min-width:0;aspect-ratio:1080/1350;overflow:hidden;border-radius:12px;background:#FFF9F0;box-shadow:0 14px 34px rgba(0,0,0,.42)}
+.note-field{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--edge);border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.6;color:var(--ink);min-height:44px;outline:none;transition:.16s;white-space:pre-wrap}
+.note-field:hover{border-color:#5B534B}
+.note-field:focus{border-left-color:var(--accent);border-color:var(--accent);background:#3C3630}
+.note-field:empty:before{content:attr(data-ph);color:#6E645B}
+.note-field.has{border-left-color:var(--gold)}
+.notes-panel{margin-top:46px;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:22px 24px}
+.notes-panel h2{font-family:"Jua",sans-serif;font-size:20px;margin:0 0 6px;color:var(--gold)}
+.notes-panel p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7}
+.notes-panel .note-field{min-height:150px;background:#2E2925}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{font-family:"Gowun Dodum",sans-serif;font-size:13px;padding:7px 13px;border-radius:999px;background:#2E2925;border:1px solid var(--edge);color:var(--muted);cursor:pointer;transition:.14s}
+.chip:hover{border-color:var(--accent);color:var(--ink)}
+footer{margin-top:52px;padding-top:24px;border-top:1px solid var(--edge);color:var(--muted);font-size:13.5px;line-height:1.8}
+footer code{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:2px 7px;font-size:12.5px}
+[contenteditable="true"]{outline:none;border-radius:4px;transition:box-shadow .14s,background .14s}
+body.edit .card [contenteditable="true"]{box-shadow:0 0 0 2px rgba(242,84,45,.22)}
+body.edit .card [contenteditable="true"].edited{box-shadow:0 0 0 3px var(--gold)}
+body.edit .card [contenteditable="true"]:hover{box-shadow:0 0 0 3px rgba(242,84,45,.45)}
+body.edit .card [contenteditable="true"]:focus{box-shadow:0 0 0 3px var(--accent);background:rgba(255,225,77,.22)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.card *{margin:0;padding:0;box-sizing:border-box}
+.card{width:1080px;height:1350px;background:#FFF9F0;font-family:"Gowun Dodum",sans-serif;
+     display:flex;flex-direction:column;position:relative;overflow:hidden}
+.hdr{background:#F2542D;height:96px;display:flex;align-items:center;justify-content:space-between;
+     padding:0 44px;box-shadow:0 4px 0 rgba(0,0,0,.13);z-index:5}
+.hdr .nm{font-family:"Jua",sans-serif;font-size:40px;color:#fff;letter-spacing:.04em}
+.hdr .why{font-family:"Jua",sans-serif;font-size:54px;color:#FFE14D;margin-left:18px;
+          text-shadow:4px 4px 0 rgba(0,0,0,.22)}
+.hdr .no{font-family:"Jua",sans-serif;font-size:38px;color:#FFD9CC}
+/* ── 풀블리드 커버 ── */
+.full{flex:1;position:relative;overflow:hidden}
+.full img{width:100%;height:100%;object-fit:cover;display:block}
+.scrim{position:absolute;left:0;right:0;bottom:0;padding:150px 56px 44px;
+       background:linear-gradient(to bottom,rgba(20,12,8,0) 0%,rgba(20,12,8,.55) 46%,rgba(20,12,8,.9) 100%)}
+.scrim .a{font-family:"Jua",sans-serif;font-size:78px;color:#fff;line-height:1.14;text-align:center}
+.scrim .b{font-family:"Jua",sans-serif;font-size:92px;line-height:1.14;text-align:center;margin-top:8px}
+.scrim .c{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#FFD9CC;text-align:center;margin-top:14px}
+/* ── 말풍선 ── */
+.bal{position:absolute;background:#fff;border:5px solid #241A14;border-radius:28px;padding:20px 26px;
+     font-family:"Jua",sans-serif;font-size:37px;line-height:1.34;color:#241A14;text-align:center;
+     box-shadow:7px 7px 0 rgba(36,26,20,.9);max-width:44%}
+.bal:after{content:"";position:absolute;bottom:-26px;width:0;height:0;border:17px solid transparent;
+           border-top-color:#241A14;border-bottom:0}
+.bal.l:after{left:44px} .bal.r:after{right:44px}
+.think{position:absolute;background:#FFF3D6;border:5px dashed #8C6F5E;border-radius:44px;padding:20px 26px;
+       font-family:"Gaegu",cursive;font-weight:700;font-size:40px;line-height:1.3;color:#6B564A;
+       text-align:center;max-width:46%}
+.think:after{content:"● ●";position:absolute;bottom:-40px;font-size:20px;color:#8C6F5E;letter-spacing:8px}
+.think.l:after{left:34px} .think.r:after{right:34px}
+/* ── 나레이션 액자 + 만화 칸 ── */
+.narr{margin:26px 46px 0;padding:22px 28px;border:5px solid #241A14;border-radius:18px;background:#fff;
+      font-family:"Gowun Dodum",sans-serif;font-size:40px;line-height:1.46;color:#241A14;text-align:center}
+.narr.key{background:#FFF3D6}
+.narr b{color:#D62828}
+.panel{flex:1;position:relative;margin:24px 46px 0;border:6px solid #241A14;border-radius:12px;overflow:hidden;min-height:0}
+.panel img{width:100%;height:100%;object-fit:cover;display:block}
+.pad{height:30px}
+.hl{background:linear-gradient(transparent 52%, #FFE14D 52%);padding:0 6px}
+/* ── 노트형 (benchmark_l) ── */
+.note{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  background:repeating-linear-gradient(transparent,transparent 62px,#DCE6F2 62px,#DCE6F2 64px),#FFFDF6}
+.note:before{content:"";position:absolute;left:96px;top:0;bottom:0;width:3px;background:#E79A9A}
+.mark{position:relative;margin:0 62px;text-align:center}
+.mark span{display:inline-block;background:#FFE14D;padding:14px 36px;
+  border-radius:40% 60% 45% 55% / 55% 45% 60% 40%;transform:rotate(-1.2deg);
+  font-family:"Jua",sans-serif;font-size:68px;color:#241A14;line-height:1.24;box-shadow:0 3px 0 rgba(0,0,0,.06)}
+.lay{position:relative;z-index:1;margin:44px 56px 0;padding:52px 46px;background:rgba(255,255,255,.92);
+  border-radius:26px;box-shadow:0 9px 26px rgba(90,70,55,.16)}
+.lay p{font-family:"Gowun Dodum",sans-serif;font-size:47px;line-height:1.66;color:#241A14;text-align:center}
+.lay p+p{margin-top:34px}
+.blue{color:#1F5FA8;font-weight:700} .red{color:#D62828;font-weight:700}
+.blankline{display:inline-block;min-width:250px;border-bottom:9px solid #241A14;height:.88em;vertical-align:-.05em;margin:0 8px}
+.ask2{font-family:"Gaegu",cursive;font-weight:700;font-size:48px;color:#8C6F5E;text-align:center;margin-top:36px}
+.acc{position:absolute;left:14px;bottom:0;width:250px;opacity:.95;z-index:0}
+.src2{display:block;font-size:30px;color:#9A8A7E;margin-top:20px;text-align:center}
+/* ── 두 책 도해 ── */
+.bookrow{display:flex;gap:40px;margin:46px 56px 0;align-items:stretch}
+.bkc{flex:1;border:6px solid #241A14;border-radius:22px;background:#fff;padding:42px 18px;text-align:center;
+     box-shadow:9px 9px 0 #241A14}
+.bkc.no{background:#EFEAE6;transform:rotate(-2deg)} .bkc.ok{background:#FFF3D6;transform:rotate(2deg)}
+.bkc i{font-style:normal;display:block;font-family:"Jua",sans-serif;font-size:82px;line-height:1}
+.bkc.no i{color:#9A8C84} .bkc.ok i{color:#F2542D}
+.bkc b{display:block;font-family:"Jua",sans-serif;font-size:36px;color:#241A14;margin-top:14px;line-height:1.32}
+.bkc span{display:block;font-size:30px;color:#6B564A;margin-top:12px;line-height:1.4}
+/* ── 판정 도장 ── */
+.claim2{margin:0 60px;padding:26px 30px;border:5px dashed #C9A98F;border-radius:22px;
+  font-family:"Gowun Dodum",sans-serif;font-size:42px;line-height:1.4;color:#6B564A;text-align:center}
+.stampbox{display:flex;align-items:center;justify-content:center;margin:46px 0 0}
+.stamp2{border:12px solid #D62828;color:#D62828;border-radius:28px;padding:32px 70px;transform:rotate(-8deg);
+  font-family:"Jua",sans-serif;text-align:center;background:#FFFDF7;position:relative}
+.stamp2:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:19px;opacity:.5}
+.stamp2 .sm{font-size:32px;letter-spacing:.42em;opacity:.72}
+.stamp2 .big{font-size:140px;line-height:1.02;letter-spacing:.06em}
+/* ── 예고 + CTA ── */
+.nxt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:0 60px}
+.nxt .lb{font-family:"Gaegu",cursive;font-weight:700;font-size:44px;color:#B08968;letter-spacing:.08em}
+.nxt .qq{font-family:"Jua",sans-serif;font-size:86px;color:#241A14;line-height:1.26;text-align:center}
+.ctabar{margin:0 62px 18px;padding:28px;background:#F2542D;border:6px solid #241A14;border-radius:999px;
+  box-shadow:9px 9px 0 #241A14;text-align:center}
+.ctabar b{font-family:"Jua",sans-serif;font-size:52px;color:#fff}
+.softline{text-align:center;font-size:31px;color:#A98D7A;padding-bottom:42px}
+/* ── 노트형 v2 — 정렬·장식 강화 ── */
+.badge{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;
+  border-radius:50%;background:#F2542D;color:#fff;font-family:"Jua",sans-serif;font-size:36px;
+  box-shadow:0 4px 0 rgba(0,0,0,.14);margin-bottom:18px}
+.mark2{margin:0 56px;text-align:center}
+.mark2 .hlbox{display:inline-block;position:relative;padding:12px 34px}
+.mark2 .hlbox:before{content:"";position:absolute;left:0;right:0;top:14px;bottom:10px;background:#FFE14D;
+  border-radius:44% 56% 48% 52% / 58% 42% 58% 42%;transform:rotate(-.8deg);z-index:0}
+.mark2 .hlbox span{position:relative;z-index:1;font-family:"Jua",sans-serif;font-size:66px;
+  color:#241A14;line-height:1.26}
+.card2{position:relative;z-index:1;margin:40px 56px 0;padding:46px 44px;background:#fff;
+  border:3px solid #EAD9C8;border-radius:24px;box-shadow:0 10px 26px rgba(90,70,55,.14)}
+.card2 p{font-family:"Gowun Dodum",sans-serif;font-size:46px;line-height:1.64;color:#241A14;text-align:center}
+.card2 p+p{margin-top:28px}
+.rule{height:2px;background:#EFE2D4;margin:30px 60px}
+.cite{text-align:center;font-size:31px;color:#9A8A7E;margin-top:24px}
+/* 두 이야기 도해 — 정렬 */
+.two{display:flex;gap:34px;margin:40px 56px 0;align-items:stretch}
+.two .c{flex:1;border:5px solid #241A14;border-radius:22px;padding:34px 16px;text-align:center;
+  box-shadow:7px 7px 0 #241A14;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px}
+.two .c.x{background:#EFEAE6} .two .c.o{background:#FFF3D6}
+.two .c i{font-style:normal;font-family:"Jua",sans-serif;font-size:76px;line-height:1}
+.two .c.x i{color:#9A8C84} .two .c.o i{color:#F2542D}
+.two .c b{font-family:"Jua",sans-serif;font-size:35px;color:#241A14;line-height:1.3}
+.two .c em{font-style:normal;font-size:30px;color:#6B564A;line-height:1.42}
+/* 판정 도장 — 정렬 */
+.stamp3{border:12px solid #D62828;color:#D62828;border-radius:26px;padding:30px 66px;
+  font-family:"Jua",sans-serif;text-align:center;background:#FFFDF7;position:relative;
+  transform:rotate(-5deg);margin:0 auto}
+.stamp3:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:17px;opacity:.5}
+.stamp3 .sm{font-size:30px;letter-spacing:.42em;opacity:.72}
+.stamp3 .big{font-size:132px;line-height:1.04;letter-spacing:.06em}
+/* 시그니처 나레이션 */
+.sig{font-family:"Gaegu",cursive;font-weight:700;font-size:40px;color:#B08968;text-align:center;
+     margin:0 56px 4px;letter-spacing:.02em}
+/* 빈칸 명제 — 추측 유도 */
+.guess{margin:34px 56px 0;padding:22px 30px;background:#FFF3D6;border:3px dashed #D9B98C;border-radius:20px;
+       font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#6B564A;text-align:center;line-height:1.36}
+.bigprop{font-family:"Jua",sans-serif;font-size:66px;color:#241A14;line-height:1.38;text-align:center}
+/* 공개 순간 */
+.reveal{margin:24px 46px 0;padding:30px 30px;border:6px solid #D62828;border-radius:20px;background:#FFF0EE;
+        font-family:"Jua",sans-serif;font-size:62px;color:#D62828;text-align:center;line-height:1.24;
+        box-shadow:8px 8px 0 rgba(214,40,40,.22)}
+.reveal small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:36px;color:#5C4F49;margin-top:14px;line-height:1.5}
+/* ══ 리디자인 — 가벼운 헤더 · 여유 스페이싱 · 말풍선이 칸을 뚫는다 ══ */
+.hdr{background:transparent!important;height:auto!important;box-shadow:none!important;
+     padding:30px 44px 0!important;justify-content:center!important;position:relative}
+.hdr .nm,.hdr .why,.hdr .no{color:#241A14!important;text-shadow:none!important}
+.hdr>div:first-child{background:#fff;border:4px solid #241A14;border-radius:999px;
+     padding:9px 26px;display:flex;align-items:baseline;gap:12px;box-shadow:4px 4px 0 #241A14}
+.hdr .nm{font-size:30px!important;letter-spacing:.04em}
+.hdr .why{font-size:38px!important;color:#F2542D!important;margin-left:0!important}
+.hdr .no{position:absolute;right:46px;top:44px;font-size:30px!important;color:#B9A79A!important}
+/* 여유 스페이싱 */
+.narr{margin:34px 52px 0!important;padding:26px 30px!important;font-size:40px!important;border-radius:20px!important}
+.panel{margin:40px 52px 0!important;overflow:visible!important;border-radius:14px!important}
+.panel img{border-radius:9px}
+.pad{height:44px!important}
+/* 말풍선이 칸 밖으로 걸친다 (만화 문법) */
+.panel .bal{z-index:4;box-shadow:6px 6px 0 rgba(36,26,20,.92)}
+.panel .think{z-index:4;background:#FFF6E0}
+.note{padding-top:8px}
+.mark2{margin:0 52px!important}
+.card2{margin:40px 52px 0!important;padding:44px 42px!important}
+.two{margin:40px 52px 0!important}
+.claim2{margin:0 56px!important}
+.guess{margin:32px 52px 0!important}
+.scrim{padding:170px 52px 56px!important}
+/* 커버 전용 — 배지를 그림 위에 얹는다 (풀블리드 유지) */
+.card.cover .hdr{position:absolute;top:0;left:0;right:0;z-index:6;padding:26px 40px 0!important}
+.card.cover .hdr>div:first-child{background:rgba(255,255,255,.94);backdrop-filter:blur(2px)}
+.card.cover .hdr .no{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.5)!important;top:40px}
+.card.cover .full{flex:1;margin-top:0}
+/* 커버 상단 정리 + 스크림 강화 */
+.card.cover .hdr .no{display:none}
+.card.cover .scrim{background:linear-gradient(to bottom,rgba(18,10,6,0) 0%,rgba(18,10,6,.55) 30%,rgba(18,10,6,.86) 62%,rgba(18,10,6,.96) 100%)!important;
+  padding:210px 52px 58px!important}
+.card.cover .scrim .a{text-shadow:0 3px 12px rgba(0,0,0,.6)}
+.card.cover .scrim .b{text-shadow:0 3px 12px rgba(0,0,0,.6)}
+/* ══ 타입 스케일 고정 — 폰트 중구난방 해소 ══
+   Jua = 제목·대사·판정 (또렷)  ·  Gowun Dodum = 본문·출처  ·  Gaegu = 속마음·시그니처(손글씨) */
+:root{--t1:92px; --t2:64px; --t3:46px; --t4:38px; --t5:31px; --bal:36px}
+.scrim .a{font-size:var(--t1)!important;line-height:1.18!important}
+.scrim .b{font-size:var(--t1)!important;line-height:1.18!important;margin-top:10px!important}
+.scrim .c{font-size:42px!important;margin-top:20px!important;color:#FFE8DC!important}
+.mark2 .hlbox span{font-size:var(--t2)!important}
+.bigprop{font-size:var(--t2)!important}
+.narr{font-size:var(--t3)!important}
+.card2 p{font-size:var(--t3)!important}
+.lay p{font-size:var(--t3)!important}
+.note .sig{font-size:42px!important}
+.ask2{font-size:44px!important}
+.guess{font-size:40px!important}
+.cite,.src2{font-size:var(--t5)!important}
+.bal{font-size:var(--bal)!important;font-family:"Jua",sans-serif!important}
+.think{font-size:var(--bal)!important;font-family:"Gaegu",cursive!important;font-weight:700!important}
+.two .c b{font-size:34px!important} .two .c em{font-size:29px!important}
+.reveal{font-size:var(--t2)!important} .reveal small{font-size:var(--t4)!important}
+.stamp3 .big{font-size:120px!important}
+.nxt .qq{font-size:78px!important}
+.ctabar b{font-size:50px!important}
+.softline{font-size:var(--t5)!important}
+/* 4·5장 뱃지 자리 통일 */
+.sigslot{height:54px;display:flex;align-items:center;justify-content:center;margin:0 52px}
+.sigslot span{font-family:"Gaegu",cursive;font-weight:700;font-size:42px;color:#B08968}
+/* 타일 3칸 — 연구가 본 것 (릴스 연구 판 규격 이식) */
+.tiles3{display:flex;gap:22px;margin:34px 56px 0}
+.tile{flex:1;background:#fff;border:4px solid #241A14;border-radius:18px;padding:22px 10px;
+      text-align:center;box-shadow:6px 6px 0 #241A14}
+.tile .l{font-family:"Gowun Dodum",sans-serif;font-size:28px;color:#8C7A6C;letter-spacing:.02em}
+.tile .v{font-family:"Jua",sans-serif;font-size:50px;color:#241A14;margin-top:10px;line-height:1.16}
+.tile.key{background:#FFF3D6} .tile.key .v{color:#D62828}
+
+/* ══ 사장님 메모 반영 (2026-09-21 13:46) ══ */
+
+/* 1장 — 부제를 키우고 메인색으로 (#F2542D = 헤더와 같은 브랜드 코랄) */
+.hot{color:#FF6A3D}
+.scrim .c{font-size:54px!important;line-height:1.3!important;margin-top:24px!important}
+.card.cover .scrim .c{text-shadow:0 3px 12px rgba(0,0,0,.65)}
+.card.cover .scrim{padding-top:190px!important}
+
+/* 2장 — 스펀지형 명제 보드 (사각 · 이중 프레임 · 탭 · 압정 · 하드 섀도) */
+.board{position:relative;z-index:1;margin:52px 56px 0;background:#FFFDF7;
+  border:8px solid #241A14;border-radius:6px;box-shadow:13px 13px 0 rgba(36,26,20,.88)}
+.board:before{content:"";position:absolute;inset:11px;border:3px solid #241A14;
+  border-radius:2px;opacity:.3;pointer-events:none}
+.board .tab{position:absolute;left:50%;top:-34px;transform:translateX(-50%) rotate(-1.4deg);
+  background:#F2542D;color:#fff;font-family:"Jua",sans-serif;font-size:36px;letter-spacing:.16em;
+  padding:11px 38px;border:5px solid #241A14;border-radius:5px;white-space:nowrap;
+  box-shadow:6px 6px 0 rgba(36,26,20,.85)}
+.board .inner{padding:74px 40px 54px;
+  background:repeating-linear-gradient(45deg,rgba(242,84,45,.055) 0 15px,transparent 15px 30px)}
+.board .dot{position:absolute;width:19px;height:19px;border-radius:50%;background:#241A14;
+  box-shadow:inset 0 -3px 0 rgba(255,255,255,.28)}
+.board .dot.tl{left:24px;top:24px} .board .dot.tr{right:24px;top:24px}
+.board .dot.bl{left:24px;bottom:24px} .board .dot.br{right:24px;bottom:24px}
+.guess{font-size:48px!important;margin-top:44px!important;padding:26px 32px!important}
+
+/* 4장 — 판정 칸을 좌우로 키워 한 줄 */
+.tile.wide{flex:1.62}
+.tile.wide .v{font-size:44px;white-space:nowrap}
+
+/* ── 1장 : 제목 둘째 줄이 검정이라 어두운 스크림에 묻혔다 ── */
+.scrim .b{color:#fff}
+
+/* ── 공통 : 노트 마진선(position:absolute)이 내용 «위»로 그려지던 것 ──
+   내용 블록이 static 이라 positioned :before 보다 아래에 깔렸다. */
+.note:before{z-index:0}
+/* 🔴 «*» 로 걸면 .acc(position:absolute) 까지 relative 로 덮어써서
+   밀리가 바닥에서 떨어져 흐름 위로 뜬다 — 블록만 이름으로 올린다. */
+.note>.sigslot,.note>.mark2,.note>.tiles3,.note>.card2,.note>.two,
+.note>.guess,.note>.ask2,.note>.board,.note>.claim2,.note>.lay{position:relative;z-index:1}
+.note>.acc{position:absolute;z-index:1}
+
+/* ── 공통 : 출처 줄이 본문 크기로 나오던 것 ──
+   .card2 p (0,1,1) 가 .cite (0,1,0) 를 특이도로 이겨서 !important 가 무력했다.
+   4장 출처가 두 줄로 넘쳐 카드 아래가 잘린 원인. */
+.card2 p.cite{font-size:30px!important;line-height:1.5!important;margin-top:26px!important}
+
+/* ── 공통 : 형광펜은 한 줄 기준 — 두 줄이면 글자를 덮는다 ── */
+.mark2 .hlbox:before{top:18px;bottom:14px}
+
+/* ── 4장 : 규격 스페이싱 + 판정 칸 ── */
+.tile.wide{flex:1.5}
+.tile.wide .v{font-size:42px;white-space:nowrap}
+.tiles3{margin-top:36px!important}
+
+/* ══ 사장님 메모 2차 (2026-09-21 14:05) ══ */
+
+
+/* 2장 — 추측 줄을 우리 메인 폰트(Jua)로 */
+.guess{font-family:"Jua",sans-serif!important;font-weight:400!important;
+       font-size:46px!important;line-height:1.42!important;color:#5C4A3C!important}
+
+/* 7장 — 2장 명제 보드를 그대로 가져와 빈칸을 채우고, 그 위에 판정을 찍는다.
+   2장에서 독자가 «줄어든다»를 넣었고, 7장이 그 칸을 채워 «거짓» 도장을 찍는다. */
+.board.judged{margin-top:78px}
+.board .filled{display:inline-block;font-family:"Gaegu",cursive;font-weight:700;
+  color:#1F5FA8;border-bottom:9px solid #241A14;min-width:250px;
+  padding:0 16px;margin:0 8px;transform:rotate(-1.6deg)}
+.stamp3.onboard{position:absolute;right:-18px;bottom:-62px;z-index:3;
+  transform:rotate(-9deg);padding:18px 42px;border-width:10px;
+  background:rgba(255,253,247,.96);box-shadow:0 8px 22px rgba(90,70,55,.18)}
+.stamp3.onboard .sm{font-size:24px!important}
+.stamp3.onboard .big{font-size:88px!important}
+
+/* 9장 — 「다음 질문」을 손글씨 라벨에서 코랄 테이프로 (보드 탭과 같은 어휘) */
+.nxt{gap:30px!important}
+.nxt .lb{font-family:"Jua",sans-serif!important;font-size:34px!important;
+  letter-spacing:.2em!important;color:#fff!important;background:#F2542D;
+  border:5px solid #241A14;border-radius:5px;padding:9px 30px;
+  transform:rotate(-1.2deg);box-shadow:6px 6px 0 rgba(36,26,20,.85)}
+.nxt .qq{font-size:84px!important}
+.ctabar b{font-size:46px!important}
+
+/* ── 7장 : 도장이 「줄어든다」를 가리던 것 — 보드 아래 여백으로 내린다 ── */
+.stamp3.onboard{right:60px!important;bottom:-118px!important}
+
+/* ── 9장 : 제목이 위에 붙고 가운데가 텅 비던 것 ──
+   .nxt{flex:1} 이 남는 높이를 다 먹어서 제목은 천장에, 질문은 중앙에 걸렸다.
+   흐름 전체를 한 덩어리로 놓고 .note 의 세로 가운데 정렬에 맡긴다. */
+.note.end>.nxt{flex:none!important;margin:66px 0 58px}
+.note.end>.mark2{margin-top:0!important}
+.note>.nxt,.note>.ctabar,.note>.softline{position:relative;z-index:1}
+
+/* 🔴 .card2{margin:...!important} 가 인라인 style 을 이긴다 — 클래스로 준다
+   (2장 .mark2 도 같은 병이었다: !important 룰 > 인라인 비-important) */
+.note>.card2.understamp{margin-top:176px!important}
+.board.judged{z-index:2}
+
+/* ══ 사장님 메모 3차 (2026-09-21 14:30) ══ */
+
+/* 🔴 대사 말풍선의 검정 삼각형 꼬리를 뗀다 (전 카드) — 속마음의 ● ● 는 남긴다 */
+.bal:after{display:none!important}
+
+/* 2장 — 「정말 그럴까요?」 한 사이즈 키움 */
+.ask2{font-size:52px!important}
+
+/* 7장 — 채워 넣은 답을 브랜드 코랄로 */
+.board .filled.hot{color:#F2542D!important}
+
+/* 4장 — 규격 스페이싱: 블록 사이 간격을 36px 로 통일 */
+.note>.mark2{margin-top:0!important}
+.note>.tiles3{margin-top:36px!important}
+.note>.card2{margin-top:36px!important}
+.note>.card2.understamp{margin-top:176px!important}
+.card2 .rule{margin:26px 60px!important}
+/* 4장 본문은 절차라 줄이 많다 — 한 단계 작게 (사장님 「4장은 더 길어도 돼」) */
+.card2.method p{font-size:42px!important;line-height:1.56!important}
+.card2.method{padding:36px 40px!important}
+/* 🔴 특이도 함정 세 번째 — .card2.method p (0,2,1) 가 .card2 p.cite (0,2,1) 를
+   «나중»이라 이긴다. 출처는 항상 제일 구체적인 선택자로 못박는다. */
+.card2.method p.cite{font-size:30px!important;line-height:1.5!important}
+
+/* ══ A안 — 근거를 «아이 행동»을 센 연구로 갈아끼움 (2026-09-21 14:42) ══ */
+
+/* 5장 — 거짓말한 아이 비율 (가로 막대) */
+.bars{margin:34px 52px 0;display:flex;flex-direction:column;gap:24px}
+.bar{display:flex;align-items:center;gap:20px}
+.bar .lb{flex:0 0 330px;text-align:right;font-family:"Gowun Dodum",sans-serif;
+  font-size:32px;line-height:1.34;color:#5C4A3C}
+.bar .lb b{color:#241A14}
+.bar .tr{flex:1;height:66px;background:#F3EBE0;border:4px solid #241A14;
+  border-radius:10px;overflow:hidden;box-shadow:5px 5px 0 rgba(36,26,20,.85)}
+.bar .tr i{display:block;height:100%;background:#D9C6B6}
+.bar>b{flex:0 0 130px;font-family:"Jua",sans-serif;font-size:52px;color:#241A14;text-align:right}
+.bar.bad .tr i{background:#D62828} .bar.bad>b{color:#D62828}
+.bar.good .tr i{background:#2E8B57} .bar.good>b{color:#2E8B57}
+
+/* 6장 — 한 마디가 뒤집은 숫자 */
+.flip{position:relative;z-index:1;margin:36px 52px 0;padding:36px 40px;background:#fff;
+  border:6px solid #241A14;border-radius:22px;box-shadow:10px 10px 0 rgba(36,26,20,.9)}
+.fq{font-family:"Gowun Dodum",sans-serif;font-size:40px;line-height:1.5;
+  color:#241A14;text-align:center}
+.fn{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:26px}
+.fn b{font-family:"Jua",sans-serif;font-size:104px;line-height:1}
+.fn .was{color:#2E8B57} .fn .now{color:#D62828}
+.fn em{font-style:normal;font-family:"Jua",sans-serif;font-size:66px;color:#8C7A6C}
+.fc{text-align:center;font-size:30px;color:#9A8A7E;margin-top:12px}
+.note>.bars,.note>.flip{position:relative;z-index:1}
+
+/* ══ 사장님 최종 원고 (2026-09-21 15:43) ══ */
+/* 5장 — 라벨이 세 줄로 늘었다 */
+.bar .lb{flex:0 0 380px!important;font-size:30px!important;line-height:1.3!important}
+.bars{gap:26px!important}
+/* 6장 — 45%·86% 가 «어느 집단인지» 보이게 (5장 66% 와 이어 읽히도록) */
+.fn .fi{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fn .fi span{font-family:"Gowun Dodum",sans-serif;font-size:27px;color:#7A685C;white-space:nowrap}
+.fn b{font-size:92px!important}
+/* 9장 — 소프트 라인이 두 줄 (North Star 문장) */
+.softline{line-height:1.6!important;padding-bottom:36px!important}
+
+/* ══ 2화 「어린이집」 ══ */
+/* 5장 — 숫자 하나짜리 flip (1화의 45%→86% 와 같은 판, 화살표 없이) */
+.fn .fi b.now{font-size:96px!important}
+.flip .fq b{color:#D62828}
+/* 8장 — 하단 나레이션이 세 줄 */
+.narr.key{line-height:1.5}
+
+/* ══════════════════════════════════════════════════════════════
+   장 역할별 규칙 (2026-09-21 사장님 지시 · 모든 편 공통)
+     · .note.claim  — 2장(명제) · 7장(판정)   배경이 다르다
+     · .note.track  — 4·5·6장(추적)          배경 유지 + 자리 고정
+     · .note.end    — 9장(예고·CTA)           배경이 또 다르다
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 4·5·6장 : «자리»를 고정한다 ──────────────────────────────
+   세로 가운데 정렬이라 내용 높이에 따라 배지·헤딩이 장마다 다른 곳에 섰다.
+   위에서부터 쌓고, 하단 카드는 바닥에 붙인다 → 넷이 항상 같은 자리다. */
+.note.track{justify-content:flex-start!important;padding-top:62px!important}
+.note.track>.mark2{margin-top:0!important}
+.note.track>.tiles3,
+.note.track>.bars,
+.note.track>.two,
+.note.track>.flip{margin-top:40px!important}
+.note.track>.card2{margin-top:auto!important;margin-bottom:58px!important}
+.note.track>.card2.method{margin-top:40px!important;margin-bottom:auto!important}
+
+/* 5장 막대 — 오른쪽으로 몰려 있던 것을 왼쪽으로 당긴다 */
+.bars{margin:0 56px 0 40px!important}
+.bar .lb{flex:0 0 340px!important}
+.bar>b{flex:0 0 124px!important}
+
+/* ══ 배경 시안 — 2·7장(명제/판정) 3안 ══════════════════════════ */
+/* ① 모눈 — 실험 노트·방안지. 「재 본다」는 결 */
+.bg-grid{background:
+  linear-gradient(rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  linear-gradient(90deg, rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  #FBF5E8 !important}
+.bg-grid:before{display:none!important}
+
+/* ② 코르크 보드 — 따뜻한 베이지 알갱이. 「붙여 놓은 명제」 */
+.bg-cork{background:
+  radial-gradient(circle at 30% 30%, rgba(146,102,58,.16) 1.6px, transparent 2.2px) 0 0/19px 19px,
+  radial-gradient(circle at 70% 65%, rgba(120,84,48,.12) 2px, transparent 2.6px) 9px 12px/27px 27px,
+  radial-gradient(circle at 50% 50%, rgba(170,130,85,.10) 1.2px, transparent 1.8px) 5px 3px/13px 13px,
+  #EFDFC4 !important}
+.bg-cork:before{display:none!important}
+
+/* ③ 크래프트 — 사선 결이 있는 재생지. 「스크랩」 */
+.bg-kraft{background:
+  repeating-linear-gradient(115deg, rgba(120,84,48,.055) 0 2px, transparent 2px 9px),
+  repeating-linear-gradient(-115deg, rgba(120,84,48,.035) 0 1px, transparent 1px 11px),
+  linear-gradient(160deg, #EADCC2, #E2CFAC) !important}
+.bg-kraft:before{display:none!important}
+
+/* ══ 배경 시안 — 9장(예고·CTA) 3안 ═══════════════════════════ */
+/* ① 코랄 번짐 — 브랜드 색으로 «끝»을 알린다 */
+.bg-coral{background:
+  radial-gradient(120% 78% at 50% 0%, #FFE6DC 0%, #FFF4EC 46%, #FFF9F2 100%) !important}
+.bg-coral:before{display:none!important}
+
+/* ② 물방울 — 가볍고 경쾌한 마무리 */
+.bg-dots{background:
+  radial-gradient(circle, rgba(242,84,45,.13) 4px, transparent 4.6px) 0 0/58px 58px,
+  radial-gradient(circle, rgba(255,225,77,.22) 3px, transparent 3.6px) 29px 29px/58px 58px,
+  #FFFBF4 !important}
+.bg-dots:before{display:none!important}
+
+/* ③ 상하 띠 — 액자처럼 닫는다 */
+.bg-band{background:
+  linear-gradient(#F2542D 0 22px, transparent 22px),
+  linear-gradient(0deg, #F2542D 0 22px, transparent 22px),
+  linear-gradient(#FFFBF4, #FFF6EA) !important}
+.bg-band:before{display:none!important}
+
+/* ══════════════════════════════════════════════════════════════
+   🔴 배경 확정 (2026-09-21 사장님 — 「1번 1번으로 가자」)
+     2·7장 명제/판정 = 모눈(방안지)    ← 「재 본다」의 결
+     4·5·6장 추적     = 연습장 노트     ← 그대로
+     9장 예고/CTA     = 코랄 번짐      ← 브랜드 색으로 조용히 닫는다
+   모든 편에 같은 규칙으로 적용한다.
+   ══════════════════════════════════════════════════════════════ */
+.note.claim{background:
+  linear-gradient(rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  linear-gradient(90deg, rgba(150,132,105,.20) 1px, transparent 1px) 0 0/54px 54px,
+  #FBF5E8 !important}
+.note.claim:before{display:none!important}
+
+.note.end{background:
+  radial-gradient(120% 78% at 50% 0%, #FFE6DC 0%, #FFF4EC 46%, #FFF9F2 100%) !important}
+.note.end:before{display:none!important}
+
+.stage > .card{position:absolute!important;top:0;left:0;transform-origin:top left!important;margin:0!important;flex:none!important}
+</style>
+<div class="wrap">
+<header class="top"><div><h1>육아 미스터리 <em>WHY?</em> — 2화 어린이집</h1><p class="sub">인스타 캐러셀 9장 · 1080×1350. 카드 안의 <b>모든 글자</b>를 눌러 고칠 수 있어요.</p></div><div class="tools"><button id="edit" class="on" aria-pressed="true">편집 켜짐</button><button id="copy">텍스트 복사</button><button id="copyn">메모만 복사</button><button id="reset">원래대로</button></div></header><div class="hint"><span>✎</span><span>고치신 글자는 <b>이 브라우저에 저장돼요</b> — 새로고침해도 남습니다(그림은 그대로고 글자만 바뀝니다). 다만 <b>제 대본 파일에는 자동으로 안 들어가요.</b> 다 고치신 뒤 <b>「텍스트 복사」</b>를 눌러 채팅에 붙여넣어 주시면 대본에 반영합니다. 잘못 고치셨으면 <b>「원래대로」</b>를 누르시면 됩니다.</span></div><div class="grid"><figure><figcaption><b>1</b><span>제보 · 훅</span></figcaption><div class="stage"><div class="card cover"><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="full"><img src="d1-v1.png">
+<div class="bal l" style="left:6%;top:31%">“엄마 가지 마!”</div>
+<div class="think r" style="right:3%;top:4%">옆집 애는 안 우는데…</div>
+<div class="scrim"><div class="a">어린이집에서 <span class="hot">우는</span> 아이는</div><div class="b">적응을 못 하는 걸까요?</div><div class="c">그리고 <b class="hot">우는 양</b>이 적응의 눈금일까요?</div></div></div></div></div><div class="note-field" data-n="1" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>2</b><span>명제 · 빈칸</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note claim">
+<div class="board"><span class="tab">오늘의 명제</span>
+<i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
+<div class="inner"><p class="bigprop">어린이집에서 덜 우는 아이가<br>더 잘 <span class="blankline"></span></p></div></div>
+<div class="guess">부모 대부분은<br><b>“적응한 거다”</b>가 답이라고 생각해요.</div>
+<div class="ask2">정말 그럴까요?</div><img class="acc" src="acc-milli.png"></div></div></div><div class="note-field" data-n="2" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>3</b><span>흔한 오해</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="narr">아침마다 <b>같은 자리, 같은 장면</b>이에요</div>
+<div class="panel"><img src="d3-v1.png">
+<div class="bal r" style="right:2%;top:-58px">“이제 그만 울고<br>들어가자.”</div>
+<div class="think l" style="left:2%;top:34%">가면 안 올 것<br>같아…</div></div>
+<div class="narr key">뒤돌아서면 마음이 더 안 좋아요.<br><b>우리가 뭘 잘못한 걸까요?</b></div><div class="pad"></div></div></div><div class="note-field" data-n="3" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>4</b><span>추적 ① 방법</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note track">
+<div class="mark2"><span class="badge">1</span><br><span class="hlbox"><span>아기들을 관찰해 보았어요</span></span></div>
+<div class="tiles3">
+<div class="tile"><div class="l">아이 나이</div><div class="v">15개월</div></div>
+<div class="tile"><div class="l">참여 아동</div><div class="v">70명</div></div>
+<div class="tile key wide"><div class="l">무엇을 쟀나</div><div class="v">침 속 스트레스 호르몬</div></div>
+</div>
+<div class="card2 method">
+<p>집에서 한 번, 어린이집에서 여러 번<br>아이의 <b>침을 받아</b> 스트레스 호르몬을 쟀어요.</p>
+<div class="rule"></div>
+<p>엄마와 <span class="blue">함께</span> 다닌 기간(평균 <b>9일</b>) →<br>엄마 없이 다닌 <b>9일</b> → 그리고 <b>5개월 뒤</b>까지요.</p>
+<p class="cite">Ahnert, Gunnar, Lamb &amp; Barthel, 2004 · Child Development</p></div>
+</div></div></div><div class="note-field" data-n="4" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>5</b><span>추적 ② 결과</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note track">
+<div class="mark2"><span class="badge">2</span><br><span class="hlbox"><span>엄마가 나간 뒤 60분</span></span></div>
+<div class="flip">
+<div class="fq">아이 몸속 <b>스트레스 호르몬</b>이<br>집에 있을 때보다</div>
+<div class="fn"><div class="fi"><b class="now">75~100%</b><span>더 높아졌어요</span></div></div>
+</div>
+<div class="card2"><p>울든 안 울든,<br><span class="red">몸은 이미 반응하고 있었어요.</span></p></div>
+</div></div></div><div class="note-field" data-n="5" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>6</b><span>반전</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note track">
+<div class="mark2"><span class="badge">3</span><br><span class="hlbox"><span>그런데 더 많이 운 쪽은</span></span></div>
+<div class="two">
+<div class="c o"><i>○</i><b>더 많이 운 아이</b><em>울음과 몸의 반응이<br><b>같이</b> 움직였어요</em></div>
+<div class="c x"><i>✕</i><b>덜 운 아이</b><em>울음과 몸이<br><b>따로</b> 놀았고요</em></div>
+</div>
+<div class="card2" style="margin-top:32px"><p>많이 운 쪽이<br><span class="blue">엄마와 더 단단히 이어진</span> 아이였어요.<br><span class="red">우는 양은 적응의 눈금이 아니었어요.</span></p></div>
+</div></div></div><div class="note-field" data-n="6" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>7</b><span>판정</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note claim">
+<div class="board judged"><span class="tab">오늘의 명제</span>
+<i class="dot tl"></i><i class="dot tr"></i><i class="dot bl"></i><i class="dot br"></i>
+<div class="inner"><p class="bigprop">어린이집에서 덜 우는 아이가<br>더 잘 <span class="filled hot">적응한 거다</span></p></div>
+<div class="stamp3 onboard"><div class="sm">판 정</div><div class="big">거 짓</div></div></div>
+<div class="card2 understamp">
+<p>덜 운 게 편했다는 뜻은 아니었어요.<br><span class="red">우는 양으로는 알 수 없었어요.</span></p>
+<div class="rule"></div>
+<p style="font-size:38px">15개월 아기 <b>70명</b>의 침을 받아<br>실제로 잰 결과예요.</p></div>
+</div></div></div><div class="note-field" data-n="7" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>8</b><span>행동</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="narr">그럼 내일 아침엔 <b>뭘 하면 될까요?</b></div>
+<div class="panel"><img src="d8-v1.png">
+<div class="bal r" style="right:2%;top:-58px">“오늘은 조금<br>더 있다 갈게.”</div>
+<div class="bal l" style="left:2%;top:4%">“같이 놀자.”</div></div>
+<div class="narr key">엄마가 적응에 <b>더 많은 날</b>을 쓴 아이는<br>엄마와의 사이가 <b>단단하게 남았어요.</b><br>그날의 울음이 준 건 아니에요.<br>남은 건 <b>관계</b>였어요.</div><div class="pad"></div></div></div><div class="note-field" data-n="8" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure><figure><figcaption><b>9</b><span>예고 · CTA</span></figcaption><div class="stage"><div class="card "><div class="hdr"><div style="display:flex;align-items:baseline"><span class="nm">육아 미스터리</span><span class="why">WHY?</span></div></div><div class="note end">
+<div class="mark2"><span class="hlbox"><span>오늘의 궁금증,<br>풀리셨나요?</span></span></div>
+<div class="nxt"><div class="lb">다음 질문</div>
+<div class="qq">“다섯 살이 10분도<br>못 앉아 있는 게 정상일까요?”</div></div>
+<div class="ctabar"><b>팔로우하고 다음 편 보기</b></div>
+<div class="softline">동화를 읽는 아이에서, 직접 만드는 아이로.<br>곧 나와요. 프로필에서 알려드릴게요.</div>
+</div></div></div><div class="note-field" data-n="9" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure></div><!-- .grid 닫기 — 카드 뒤 -->
+<section class="notes-panel"><h2>전체 메모</h2><p>장 번호와 상관없는 것 — 흐름·톤·화풍·빼고 싶은 장치 등을 적어주세요. 아래 태그를 누르면 문구가 들어갑니다.</p><div class="chips"><button class="chip" data-t="[빼기] ">빼기</button><button class="chip" data-t="[바꾸기] ">바꾸기</button><button class="chip" data-t="[순서] ">순서</button><button class="chip" data-t="[그림 다시] ">그림 다시</button><button class="chip" data-t="[색·폰트] ">색·폰트</button><button class="chip" data-t="[여백] ">여백</button></div><div class="note-field" data-n="all" data-ph="예) 5장 도해는 세로로 / 도장 색을 더 진하게"></div></section><footer>근거 — Ahnert L, Gunnar MR, Lamb ME, Barthel M. <i>Child Development</i> 75(3), 2004 · 15개월 70명<br>판정 도장 3종 <code>거짓</code> <code>반은 사실</code> <code>사실</code><br>교육 목적으로 정리한 내용이에요. 진단이 아니에요.</footer></div>
+<script>
+/* ── 카드를 화면 폭에 맞춘다 ───────────────────────────────── */
+function fit(){
+  var list = document.querySelectorAll('.stage');
+  for (var i=0;i<list.length;i++){
+    var c = list[i].querySelector('.card');
+    var w = list[i].clientWidth;
+    if (c && w > 0) c.style.transform = 'scale(' + (w/1080) + ')';
+  }
+}
+window.addEventListener('resize', fit);
+if (window.ResizeObserver){
+  var ro = new ResizeObserver(fit);
+  var g = document.querySelector('.grid');
+  if (g) ro.observe(g);
+}
+
+/* ── 편집 대상을 «자동으로» 찾는다 ──────────────────────────
+   선택자 목록을 손으로 관리하면 카드를 고칠 때마다 빠지는 자리가 생긴다.
+   규칙: 자식에 블록 요소가 있으면 «담는 그릇»이라 건너뛰고, 없으면 «글자 덩어리»라 편집 대상.
+   이미 조상이 편집 대상이면 건너뛴다(중첩 편집영역은 편집을 방해한다).           */
+var BLOCKY = {DIV:1,P:1,SECTION:1,UL:1,OL:1,LI:1,FIGURE:1,HEADER:1,FOOTER:1};
+var FORCE_CONTAINER = '.mark2';   /* 뱃지와 제목이 한 덩어리로 묶이는 것을 푼다 */
+/* 시리즈 간판은 9장에 똑같이 반복된다 — 한 장에서 고쳐도 나머지가 안 따라와
+   오히려 헷갈리고, 복사글에도 장마다 두 줄씩 군더더기로 붙는다. 이름을 바꾸려면
+   말씀만 하시면 9장을 한꺼번에 바꾼다. */
+var SKIP = '.hdr';
+
+function findEditables(card){
+  var out = [], all = card.getElementsByTagName('*');
+  for (var i=0;i<all.length;i++){
+    var el = all[i], t = el.tagName;
+    if (t === 'IMG' || t === 'BR') continue;
+    if (!el.textContent.replace(/\s/g,'')) continue;              /* 글자 없는 장식 */
+    if (el.parentNode && el.parentNode.closest &&
+        el.parentNode.closest('[data-ed="1"]')) continue;          /* 조상이 이미 대상 */
+    if (el.closest && el.closest(SKIP)) continue;                  /* 손대지 않는 자리 */
+    var container = el.matches && el.matches(FORCE_CONTAINER);
+    if (!container){
+      for (var c=0;c<el.children.length;c++){
+        if (BLOCKY[el.children[c].tagName]) { container = true; break; }
+      }
+    }
+    if (container) continue;
+    el.setAttribute('data-ed','1');
+    out.push(el);
+  }
+  return out;
+}
+
+function ls(k,v){
+  try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }
+  catch(e){ return null; }
+}
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function hash(s){
+  var x = 5381;
+  for (var i=0;i<s.length;i++) x = ((x<<5) + x + s.charCodeAt(i)) >>> 0;
+  return x.toString(36);
+}
+
+/* 고친 글자를 이 브라우저에 남긴다.
+   🔴 키에 «원문 해시»를 넣는다 — 내가 그 문장을 새로 쓰면 해시가 달라져
+   옛 수정이 엉뚱한 자리에 붙지 않는다(사라지는 쪽이 맞다). */
+var ORIGINALS = [];
+var figs = document.querySelectorAll('figure');
+for (var f=0; f<figs.length; f++){
+  var card = figs[f].querySelector('.card');
+  if (!card) continue;
+  var eds = findEditables(card);
+  for (var e=0; e<eds.length; e++){
+    (function(el, fi, ei){
+      var orig = el.innerHTML;
+      var key  = 'why1-txt-' + fi + '-' + ei + '-' + hash(orig);
+      ORIGINALS.push({el:el, html:orig, key:key});
+      el.setAttribute('contenteditable','true');
+      el.setAttribute('spellcheck','false');
+      var saved = ls(key);
+      if (saved !== null && saved !== orig) el.innerHTML = saved;
+      el.addEventListener('input', function(){
+        if (el.innerHTML === orig) lsDel(key); else ls(key, el.innerHTML);
+        el.classList.toggle('edited', el.innerHTML !== orig);
+      });
+      el.classList.toggle('edited', el.innerHTML !== orig);
+    })(eds[e], f+1, e);
+  }
+}
+
+/* ── 메모 칸 ─────────────────────────────────────────────── */
+var notes = document.querySelectorAll('.note-field');
+for (var i2=0;i2<notes.length;i2++){
+  (function(el){
+    el.setAttribute('contenteditable','true');
+    el.setAttribute('spellcheck','false');
+    var key='why1-note-'+el.getAttribute('data-n');
+    var v=ls(key);
+    if (v){ el.textContent=v; el.classList.add('has'); }
+    el.addEventListener('input', function(){
+      var t=el.innerText.trim(); ls(key,t); el.classList.toggle('has', !!t);
+    });
+  })(notes[i2]);
+}
+var chips=document.querySelectorAll('.chip');
+for (var c2=0;c2<chips.length;c2++){
+  chips[c2].addEventListener('click', function(){
+    var box=document.querySelector('.notes-panel .note-field');
+    box.focus();
+    var cur=box.innerText.replace(/\s+$/,'');
+    box.innerText=(cur?cur+'\n':'')+this.getAttribute('data-t');
+    box.dispatchEvent(new Event('input'));
+    var r=document.createRange(); r.selectNodeContents(box); r.collapse(false);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+}
+
+/* ── 복사 ────────────────────────────────────────────────── */
+function collectNotes(){
+  var out=[], fg=document.querySelectorAll('figure');
+  for (var i3=0;i3<fg.length;i3++){
+    var nf=fg[i3].querySelector('.note-field');
+    var t=nf?nf.innerText.trim():'';
+    if (t) out.push(fg[i3].querySelector('figcaption b').textContent+'장 — '+t);
+  }
+  var all=document.querySelector('.notes-panel .note-field');
+  var at=all?all.innerText.trim():'';
+  if (at) out.push('', '전체 —', at);
+  return out.join('\n');
+}
+function toClip(txt, btn){
+  var ta=document.createElement('textarea');
+  ta.value=txt; ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  var o=btn.textContent; btn.textContent='복사했어요';
+  setTimeout(function(){ btn.textContent=o; },1400);
+}
+
+var eb=document.getElementById('edit');
+eb.addEventListener('click', function(){
+  var on=document.body.classList.toggle('edit');
+  eb.textContent=on?'편집 켜짐':'편집 꺼짐';
+  eb.classList.toggle('on',on);
+  eb.setAttribute('aria-pressed',String(on));
+  var all=document.querySelectorAll('.card [contenteditable]');
+  for (var k=0;k<all.length;k++) all[k].setAttribute('contenteditable',String(on));
+});
+
+document.getElementById('copy').addEventListener('click', function(){
+  var out=[], fg=document.querySelectorAll('figure');
+  for (var i4=0;i4<fg.length;i4++){
+    out.push('── '+fg[i4].querySelector('figcaption b').textContent+'장 · '+fg[i4].querySelector('figcaption span').textContent+' ──');
+    var els=fg[i4].querySelectorAll('.card [contenteditable]');
+    for (var m=0;m<els.length;m++){ var t=els[m].innerText.trim(); if (t) out.push(t); }
+    out.push('');
+  }
+  var nn=collectNotes();
+  if (nn) out.push('══ 메모 ══', nn);
+  toClip(out.join('\n'), this);
+});
+document.getElementById('copyn').addEventListener('click', function(){
+  toClip(collectNotes() || '(적은 메모가 없어요)', this);
+});
+
+/* 잘못 고쳤을 때 — 카드 글자만 원문으로. 메모는 건드리지 않는다. */
+document.getElementById('reset').addEventListener('click', function(){
+  if (!window.confirm('카드 안에서 고치신 «글자»를 전부 원래대로 되돌립니다.\n메모 칸은 그대로 남습니다. 되돌릴까요?')) return;
+  for (var r=0;r<ORIGINALS.length;r++){
+    ORIGINALS[r].el.innerHTML = ORIGINALS[r].html;
+    ORIGINALS[r].el.classList.remove('edited');
+    lsDel(ORIGINALS[r].key);
+  }
+  var o=this.textContent; this.textContent='되돌렸어요';
+  var b=this; setTimeout(function(){ b.textContent=o; },1400);
+});
+
+document.body.classList.add('edit');
+fit();
+window.addEventListener('load', fit);
+setTimeout(fit, 300); setTimeout(fit, 1200);
+</script>

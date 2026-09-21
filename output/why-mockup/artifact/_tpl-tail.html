@@ -1,0 +1,183 @@
+</div><!-- .grid 닫기 — 카드 뒤 -->
+<section class="notes-panel"><h2>전체 메모</h2><p>장 번호와 상관없는 것 — 흐름·톤·화풍·빼고 싶은 장치 등을 적어주세요. 아래 태그를 누르면 문구가 들어갑니다.</p><div class="chips"><button class="chip" data-t="[빼기] ">빼기</button><button class="chip" data-t="[바꾸기] ">바꾸기</button><button class="chip" data-t="[순서] ">순서</button><button class="chip" data-t="[그림 다시] ">그림 다시</button><button class="chip" data-t="[색·폰트] ">색·폰트</button><button class="chip" data-t="[여백] ">여백</button></div><div class="note-field" data-n="all" data-ph="예) 5장 도해는 세로로 / 도장 색을 더 진하게"></div></section><footer>근거 — Lee K, Talwar V 외. <i>Psychological Science</i> 25(8), 2014 · 3~7세 268명<br>판정 도장 3종 <code>거짓</code> <code>반은 사실</code> <code>사실</code><br>교육 목적으로 정리한 내용이에요. 진단이 아니에요.</footer></div>
+<script>
+/* ── 카드를 화면 폭에 맞춘다 ───────────────────────────────── */
+function fit(){
+  var list = document.querySelectorAll('.stage');
+  for (var i=0;i<list.length;i++){
+    var c = list[i].querySelector('.card');
+    var w = list[i].clientWidth;
+    if (c && w > 0) c.style.transform = 'scale(' + (w/1080) + ')';
+  }
+}
+window.addEventListener('resize', fit);
+if (window.ResizeObserver){
+  var ro = new ResizeObserver(fit);
+  var g = document.querySelector('.grid');
+  if (g) ro.observe(g);
+}
+
+/* ── 편집 대상을 «자동으로» 찾는다 ──────────────────────────
+   선택자 목록을 손으로 관리하면 카드를 고칠 때마다 빠지는 자리가 생긴다.
+   규칙: 자식에 블록 요소가 있으면 «담는 그릇»이라 건너뛰고, 없으면 «글자 덩어리»라 편집 대상.
+   이미 조상이 편집 대상이면 건너뛴다(중첩 편집영역은 편집을 방해한다).           */
+var BLOCKY = {DIV:1,P:1,SECTION:1,UL:1,OL:1,LI:1,FIGURE:1,HEADER:1,FOOTER:1};
+var FORCE_CONTAINER = '.mark2';   /* 뱃지와 제목이 한 덩어리로 묶이는 것을 푼다 */
+/* 시리즈 간판은 9장에 똑같이 반복된다 — 한 장에서 고쳐도 나머지가 안 따라와
+   오히려 헷갈리고, 복사글에도 장마다 두 줄씩 군더더기로 붙는다. 이름을 바꾸려면
+   말씀만 하시면 9장을 한꺼번에 바꾼다. */
+var SKIP = '.hdr';
+
+function findEditables(card){
+  var out = [], all = card.getElementsByTagName('*');
+  for (var i=0;i<all.length;i++){
+    var el = all[i], t = el.tagName;
+    if (t === 'IMG' || t === 'BR') continue;
+    if (!el.textContent.replace(/\s/g,'')) continue;              /* 글자 없는 장식 */
+    if (el.parentNode && el.parentNode.closest &&
+        el.parentNode.closest('[data-ed="1"]')) continue;          /* 조상이 이미 대상 */
+    if (el.closest && el.closest(SKIP)) continue;                  /* 손대지 않는 자리 */
+    var container = el.matches && el.matches(FORCE_CONTAINER);
+    if (!container){
+      for (var c=0;c<el.children.length;c++){
+        if (BLOCKY[el.children[c].tagName]) { container = true; break; }
+      }
+    }
+    if (container) continue;
+    el.setAttribute('data-ed','1');
+    out.push(el);
+  }
+  return out;
+}
+
+function ls(k,v){
+  try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }
+  catch(e){ return null; }
+}
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function hash(s){
+  var x = 5381;
+  for (var i=0;i<s.length;i++) x = ((x<<5) + x + s.charCodeAt(i)) >>> 0;
+  return x.toString(36);
+}
+
+/* 고친 글자를 이 브라우저에 남긴다.
+   🔴 키에 «원문 해시»를 넣는다 — 내가 그 문장을 새로 쓰면 해시가 달라져
+   옛 수정이 엉뚱한 자리에 붙지 않는다(사라지는 쪽이 맞다). */
+var ORIGINALS = [];
+var figs = document.querySelectorAll('figure');
+for (var f=0; f<figs.length; f++){
+  var card = figs[f].querySelector('.card');
+  if (!card) continue;
+  var eds = findEditables(card);
+  for (var e=0; e<eds.length; e++){
+    (function(el, fi, ei){
+      var orig = el.innerHTML;
+      var key  = 'why1-txt-' + fi + '-' + ei + '-' + hash(orig);
+      ORIGINALS.push({el:el, html:orig, key:key});
+      el.setAttribute('contenteditable','true');
+      el.setAttribute('spellcheck','false');
+      var saved = ls(key);
+      if (saved !== null && saved !== orig) el.innerHTML = saved;
+      el.addEventListener('input', function(){
+        if (el.innerHTML === orig) lsDel(key); else ls(key, el.innerHTML);
+        el.classList.toggle('edited', el.innerHTML !== orig);
+      });
+      el.classList.toggle('edited', el.innerHTML !== orig);
+    })(eds[e], f+1, e);
+  }
+}
+
+/* ── 메모 칸 ─────────────────────────────────────────────── */
+var notes = document.querySelectorAll('.note-field');
+for (var i2=0;i2<notes.length;i2++){
+  (function(el){
+    el.setAttribute('contenteditable','true');
+    el.setAttribute('spellcheck','false');
+    var key='why1-note-'+el.getAttribute('data-n');
+    var v=ls(key);
+    if (v){ el.textContent=v; el.classList.add('has'); }
+    el.addEventListener('input', function(){
+      var t=el.innerText.trim(); ls(key,t); el.classList.toggle('has', !!t);
+    });
+  })(notes[i2]);
+}
+var chips=document.querySelectorAll('.chip');
+for (var c2=0;c2<chips.length;c2++){
+  chips[c2].addEventListener('click', function(){
+    var box=document.querySelector('.notes-panel .note-field');
+    box.focus();
+    var cur=box.innerText.replace(/\s+$/,'');
+    box.innerText=(cur?cur+'\n':'')+this.getAttribute('data-t');
+    box.dispatchEvent(new Event('input'));
+    var r=document.createRange(); r.selectNodeContents(box); r.collapse(false);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+}
+
+/* ── 복사 ────────────────────────────────────────────────── */
+function collectNotes(){
+  var out=[], fg=document.querySelectorAll('figure');
+  for (var i3=0;i3<fg.length;i3++){
+    var nf=fg[i3].querySelector('.note-field');
+    var t=nf?nf.innerText.trim():'';
+    if (t) out.push(fg[i3].querySelector('figcaption b').textContent+'장 — '+t);
+  }
+  var all=document.querySelector('.notes-panel .note-field');
+  var at=all?all.innerText.trim():'';
+  if (at) out.push('', '전체 —', at);
+  return out.join('\n');
+}
+function toClip(txt, btn){
+  var ta=document.createElement('textarea');
+  ta.value=txt; ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  var o=btn.textContent; btn.textContent='복사했어요';
+  setTimeout(function(){ btn.textContent=o; },1400);
+}
+
+var eb=document.getElementById('edit');
+eb.addEventListener('click', function(){
+  var on=document.body.classList.toggle('edit');
+  eb.textContent=on?'편집 켜짐':'편집 꺼짐';
+  eb.classList.toggle('on',on);
+  eb.setAttribute('aria-pressed',String(on));
+  var all=document.querySelectorAll('.card [contenteditable]');
+  for (var k=0;k<all.length;k++) all[k].setAttribute('contenteditable',String(on));
+});
+
+document.getElementById('copy').addEventListener('click', function(){
+  var out=[], fg=document.querySelectorAll('figure');
+  for (var i4=0;i4<fg.length;i4++){
+    out.push('── '+fg[i4].querySelector('figcaption b').textContent+'장 · '+fg[i4].querySelector('figcaption span').textContent+' ──');
+    var els=fg[i4].querySelectorAll('.card [contenteditable]');
+    for (var m=0;m<els.length;m++){ var t=els[m].innerText.trim(); if (t) out.push(t); }
+    out.push('');
+  }
+  var nn=collectNotes();
+  if (nn) out.push('══ 메모 ══', nn);
+  toClip(out.join('\n'), this);
+});
+document.getElementById('copyn').addEventListener('click', function(){
+  toClip(collectNotes() || '(적은 메모가 없어요)', this);
+});
+
+/* 잘못 고쳤을 때 — 카드 글자만 원문으로. 메모는 건드리지 않는다. */
+document.getElementById('reset').addEventListener('click', function(){
+  if (!window.confirm('카드 안에서 고치신 «글자»를 전부 원래대로 되돌립니다.\n메모 칸은 그대로 남습니다. 되돌릴까요?')) return;
+  for (var r=0;r<ORIGINALS.length;r++){
+    ORIGINALS[r].el.innerHTML = ORIGINALS[r].html;
+    ORIGINALS[r].el.classList.remove('edited');
+    lsDel(ORIGINALS[r].key);
+  }
+  var o=this.textContent; this.textContent='되돌렸어요';
+  var b=this; setTimeout(function(){ b.textContent=o; },1400);
+});
+
+document.body.classList.add('edit');
+fit();
+window.addEventListener('load', fit);
+setTimeout(fit, 300); setTimeout(fit, 1200);
+</script>
