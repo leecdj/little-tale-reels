@@ -609,7 +609,7 @@ PYV
 _V5OK='엄마, 물 먹고 싶어
 
 —
-🎬 Little Tale (@littletale_official) | 속마음 극장
+🎬 Little Tale (@littletale.kids) | 속마음 극장
 아이의 속마음을 들려주는 공간
 
 #육아 #훈육 #엄마마음 #아이마음 #리틀테일
@@ -623,7 +623,7 @@ run fail "V1 캡션은 **덩어리 셋**이다" "$(v5cap 2026-09-18-v5네덩어�
 run fail "V2 부름표" "$(v5cap 2026-09-18-v5부름표 '[같이 이야기해요 💬] 어떻게 하세요?
 
 —
-🎬 Little Tale (@littletale_official) | 속마음 극장
+🎬 Little Tale (@littletale.kids) | 속마음 극장
 아이의 속마음을 들려주는 공간
 
 #육아 #훈육 #엄마마음
@@ -632,7 +632,7 @@ run fail "V2 부름표" "$(v5cap 2026-09-18-v5부름표 '[같이 이야기해요
 run fail "V4 간판 두 줄이 다르다" "$(v5cap 2026-09-18-v5간판틀림 '엄마, 물 먹고 싶어
 
 —
-리틀테일 (@littletale_official)
+리틀테일 (@littletale.kids)
 아이의 속마음을 들려주는 공간
 
 #육아 #훈육 #엄마마음
@@ -641,7 +641,7 @@ run fail "V4 간판 두 줄이 다르다" "$(v5cap 2026-09-18-v5간판틀림 '�
 run fail "V5 해시태그는 3~5개다" "$(v5cap 2026-09-18-v5태그둘 '엄마, 물 먹고 싶어
 
 —
-🎬 Little Tale (@littletale_official) | 속마음 극장
+🎬 Little Tale (@littletale.kids) | 속마음 극장
 아이의 속마음을 들려주는 공간
 
 #육아 #훈육
@@ -659,7 +659,7 @@ fi
 _MILLI='엄마, 물 먹고 싶어
 
 —
-🎬 Little Tale (@littletale_official) | 속마음 극장
+🎬 Little Tale (@littletale.kids) | 속마음 극장
 여섯 살 밀리의 속마음을 들려주는 공간
 
 #육아 #훈육 #엄마마음 #아이마음 #리틀테일
@@ -736,7 +736,7 @@ _V7="$(python3 - <<'PYV'
 import importlib.util
 spec = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
 cc = importlib.util.module_from_spec(spec); spec.loader.exec_module(cc)
-bad = '오늘 뭐 했어?" "몰라\n\n—\n🎬 Little Tale (@littletale_official) | 속마음 극장\n아이의 속마음을 들려주는 공간\n\n#육아'
+bad = '오늘 뭐 했어?" "몰라\n\n—\n🎬 Little Tale (@littletale.kids) | 속마음 극장\n아이의 속마음을 들려주는 공간\n\n#육아'
 err, _ = cc.check_caption_v5(bad, "2026-09-25-몰라만해")
 print("CAUGHT" if any("V7" in e for e in err) else "MISSED")
 PYV
