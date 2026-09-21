@@ -876,6 +876,36 @@ else
   echo "  ⚠️ 전환음 없음: $SFXF — 무음 경계로 나간다 (ADR-0117)"
 fi
 
+# ── 클로징 노래 — 엔드카드 구간에만 (2026-09-21 신설 · 사장님 확정) ───────────────
+# 🔴 **BGM 폐지(ADR-0117)와 충돌하지 않는다.** 그 결정은 「대사 위에 깔리는 배경음악」을
+#    없앤 것이고, 이건 **대사가 끝난 뒤** 닫는 커튼 + CTA 카드 구간에만 깔리는 «극장 클로징»이다.
+#    사장님 지시(2026-09-21): 「cta화면에서는 bye bye bye처럼 대사 있고 극장 클로징 노래를
+#    넣고싶은데」 → 후보 3종 중 **playful** 채택.
+# 🔴 **손으로 섞지 않는다.** 2026-09-21 에 오분만을 손 ffmpeg 으로 섞었는데, 그러면
+#    다음 편에서 아무도 그 단계를 모른다(규격이 사람 기억에 산다). 굽는 자리에 둔다.
+# 🔴 음량 정규화 **앞**에 넣는다 — 뒤에 넣으면 노래만 −14 밖에 남아 천장을 친다.
+# 🔴 곡은 편 폴더의 `closing.mp3` 다. 없으면 조용히 건너뛴다(옛 편은 한 프레임도 안 바뀐다).
+#    새 곡은 `python3 scripts/gen-bgm.py <출력.mp3> --sec 6 --mood playful` 로 굽는다.
+if [ -f "$DIR/closing.mp3" ]; then
+  _CLOSE_LEN="$(python3 -c "
+import json,sys
+sb=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+cta=(sb.get('cta') or {}).get('sec') or 0
+print(f'{float(cta) + float(sys.argv[2]):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
+  _TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
+  _AT="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_CLOSE_LEN\")):.3f}')")"
+  _MS="$(python3 -c "print(int(float(\"$_AT\")*1000))")"
+  _FO="$(python3 -c "print(f'{max(0.1, float(\"$_CLOSE_LEN\") - 0.7):.2f}')")"
+  if ffmpeg -y -v error -i "$AMIX" -i "$DIR/closing.mp3" -filter_complex \
+      "[1:a]atrim=0:${_CLOSE_LEN},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.35,afade=t=out:st=${_FO}:d=0.7,volume=${LT_CLOSING_VOL:-0.45},adelay=${_MS}|${_MS},apad[s];[0:a][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=-1.5dB:level=disabled[a]" \
+      -map "[a]" -c:a pcm_s16le "$W/audio-closing.wav" >/dev/null 2>&1; then
+    AMIX="$W/audio-closing.wav"
+    echo "  🎵 클로징 노래 ${_AT}초부터 ${_CLOSE_LEN}초 (닫는 커튼 + CTA)"
+  else
+    echo "  🔺 클로징 노래를 못 섞었습니다 — 노래 없이 나갑니다: $DIR/closing.mp3" >&2
+  fi
+fi
+
 # ── 음량을 인스타 기준(−14 LUFS)으로 올린다 (2026-09-20 신설) ──────────────────
 # 🔴 왜 여기냐: 우리 편은 −18 LUFS 로 나가고 있었다. 인스타는 올린 영상을 **−14 로
 #    맞춰 재생**하므로 우리 영상만 남의 영상보다 작게 들린다 — 첫 3초에 소리가 작으면
@@ -895,8 +925,17 @@ except Exception:
 if [ "$(printf '%s\n' "$LNV" | grep -c .)" = "4" ]; then
   M_I="$(printf '%s\n' "$LNV" | sed -n 1p)"; M_TP="$(printf '%s\n' "$LNV" | sed -n 2p)"
   M_LRA="$(printf '%s\n' "$LNV" | sed -n 3p)"; M_TH="$(printf '%s\n' "$LNV" | sed -n 4p)"
+  # 🔴 **`linear=true` 는 천장을 안 지킨다** (2026-09-21 실측 · 사장님 지적).
+  #    두 패스 loudnorm 의 둘째 패스는 «고정 게인»이라, 잰 값대로 올리다가 `TP=-1.5` 를
+  #    넘겨도 눌러 주지 않는다. 실측(오분만): 완성본 트루 피크 **−0.45 dBFS** — `TP=-1.5`
+  #    를 적어 놓고도 1dB 넘게 넘었다. 인스타는 올린 영상을 다시 인코딩하므로 이 여유가
+  #    없으면 그 과정에서 깨진다.
+  #    🔴 `ship-check` ③-6 은 이걸 **통과시켰다** — 그쪽 문턱이 0 dBFS 라 −0.45 는 초록이다.
+  #    「규격을 적어 둔 값」과 「기계가 막는 값」이 달랐던 자리다.
+  # 👉 정규화 **뒤에** 리미터를 한 번 더 건다. `level=disabled` 라 메이크업 게인이 없어
+  #    넘는 봉우리만 눌리고 나머지 레벨(−14 LUFS)은 그대로다.
   if ffmpeg -y -v error -i "$AMIX" \
-      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true" \
+      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,alimiter=limit=-1.5dB:level=disabled" \
       -ar 48000 -c:a pcm_s16le "$W/audio-norm.wav" >/dev/null 2>&1; then
     AMIX="$W/audio-norm.wav"
     echo "  🔊 음량 $M_I → −14 LUFS (2패스)"
