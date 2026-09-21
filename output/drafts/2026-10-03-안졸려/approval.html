@@ -1,0 +1,323 @@
+<title>안 졸려 — 셋업 이식 판정</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{
+  --paper:#F7F4EE; --card:#FFFDF8; --rule:#E2DCD0; --rule-2:#EFEAE0;
+  --ink:#1D1A15; --ink-2:#55503F; --ink-3:#8B8472;
+  --lamp:#C1762B;          /* 머리맡 스탠드 주황 */
+  --lamp-soft:#F6E9D6;
+  --hall:#4E739B;          /* 문틈 푸른빛 */
+  --hall-soft:#E2EAF3;
+  --swell:#A83E28;         /* 붉은 물듦 */
+  --swell-soft:#F7E4DE;
+  --ok:#3F6B4A;
+  --shade:0 1px 2px rgb(29 26 21/.05), 0 12px 32px rgb(29 26 21/.07);
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --paper:#141519; --card:#1C1E24; --rule:#30333B; --rule-2:#25282F;
+  --ink:#ECE7DC; --ink-2:#ABA595; --ink-3:#7B7668;
+  --lamp:#E0A05A; --lamp-soft:#3A2D1D;
+  --hall:#87AEDB; --hall-soft:#1E2833;
+  --swell:#DE8067; --swell-soft:#33211C;
+  --ok:#82B58F;
+  --shade:0 1px 2px rgb(0 0 0/.3), 0 12px 32px rgb(0 0 0/.35);
+}}
+:root[data-theme="dark"]{
+  --paper:#141519; --card:#1C1E24; --rule:#30333B; --rule-2:#25282F;
+  --ink:#ECE7DC; --ink-2:#ABA595; --ink-3:#7B7668;
+  --lamp:#E0A05A; --lamp-soft:#3A2D1D;
+  --hall:#87AEDB; --hall-soft:#1E2833;
+  --swell:#DE8067; --swell-soft:#33211C;
+  --ok:#82B58F;
+  --shade:0 1px 2px rgb(0 0 0/.3), 0 12px 32px rgb(0 0 0/.35);
+}
+
+body{background:var(--paper);color:var(--ink);
+  font-family:"Gowun Dodum","Apple SD Gothic Neo",-apple-system,sans-serif;
+  line-height:1.72;font-size:15.5px;}
+.wrap{max-width:60rem;margin:0 auto;padding:2.4rem 1.25rem 5rem;
+  display:flex;flex-direction:column;gap:2.4rem;}
+h1,h2,h3,.jua{font-family:"Jua","Apple SD Gothic Neo",sans-serif;font-weight:400;}
+h1{font-size:2.05rem;line-height:1.28;margin:0;text-wrap:balance;letter-spacing:-.01em;}
+h2{font-size:1.2rem;margin:0 0 .15rem;letter-spacing:-.005em;}
+p{margin:0 0 .7rem;}
+p:last-child{margin-bottom:0;}
+a{color:var(--hall);}
+.lede{color:var(--ink-2);font-size:1.02rem;margin:.55rem 0 0;max-width:46rem;}
+.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);margin:0 0 .5rem;}
+
+section{display:flex;flex-direction:column;gap:.9rem;}
+.sechead{display:flex;flex-direction:column;gap:.1rem;
+  border-top:2px solid var(--ink);padding-top:.65rem;}
+.sechead .sub{color:var(--ink-3);font-size:.86rem;}
+
+.card{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);
+  padding:1.05rem 1.15rem;box-shadow:var(--shade);}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:34rem;}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule-2);
+  vertical-align:top;}
+thead th{font-family:"Jua",sans-serif;font-size:.8rem;color:var(--ink-2);
+  border-bottom:1px solid var(--rule);white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap;}
+td.setup{font-family:"Jua",sans-serif;color:var(--lamp);white-space:nowrap;}
+
+/* 대본 */
+.script{display:flex;flex-direction:column;gap:.1rem;}
+.beat{display:grid;grid-template-columns:5.1rem 1fr;gap:.8rem;
+  padding:.62rem 0;border-bottom:1px solid var(--rule-2);align-items:start;}
+.beat:last-child{border-bottom:none;}
+.beat .tag{font-family:"Jua",sans-serif;font-size:.78rem;color:var(--ink-3);
+  line-height:1.5;padding-top:.15rem;font-variant-numeric:tabular-nums;}
+.beat .lines{display:flex;flex-direction:column;gap:.12rem;}
+.beat .lines b{font-weight:400;font-size:1.06rem;}
+.spoken b{color:var(--lamp);}
+.beat .note{font-size:.79rem;color:var(--ink-3);margin-top:.2rem;}
+.beat.hot{background:linear-gradient(90deg,var(--swell-soft),transparent 72%);
+  margin:0 -.5rem;padding-left:.5rem;padding-right:.5rem;border-radius:6px;}
+.beat.cold{background:linear-gradient(90deg,var(--hall-soft),transparent 72%);
+  margin:0 -.5rem;padding-left:.5rem;padding-right:.5rem;border-radius:6px;}
+
+ul{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:.35rem;}
+li::marker{color:var(--ink-3);}
+
+.pill{display:inline-block;font-family:"Jua",sans-serif;font-size:.74rem;
+  padding:.1rem .48rem;border-radius:999px;line-height:1.7;white-space:nowrap;}
+.pill.pass{background:var(--lamp-soft);color:var(--lamp);}
+.pill.fail{background:var(--swell-soft);color:var(--swell);}
+.pill.fixed{background:var(--hall-soft);color:var(--hall);}
+
+.q{display:grid;grid-template-columns:2rem 1fr;gap:.7rem;padding:.6rem 0;
+  border-bottom:1px solid var(--rule-2);}
+.q:last-child{border-bottom:none;}
+.q .k{font-family:"Jua",sans-serif;color:var(--ink-3);}
+.q .a{display:flex;flex-direction:column;gap:.18rem;}
+.q .a .qq{font-size:.82rem;color:var(--ink-3);}
+
+blockquote{margin:0;padding:.15rem 0 .15rem .85rem;border-left:3px solid var(--rule);
+  color:var(--ink-2);font-size:.92rem;}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.9rem;}
+.decide{border:1px solid var(--lamp);background:var(--lamp-soft);
+  border-radius:var(--r);padding:1.05rem 1.15rem;color:var(--ink);}
+.decide h2{color:var(--lamp);}
+.cost{font-family:"Jua",sans-serif;font-size:1.55rem;color:var(--lamp);
+  font-variant-numeric:tabular-nums;}
+.foot{color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--rule);padding-top:.9rem;}
+</style>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">게이트 ①-A · 대본 승인 · 비용 0원</p>
+  <h1>"엄마, 나 아직 안 졸려"<br>그날 밤의 속마음</h1>
+  <p class="lede">
+    벤치마크(<span class="jua">@benchmark_u</span> · 27.6초)의 <b>앵글·구도·배경만</b> 재서 옮기고,
+    대사는 원장 1위 훅 골격으로 새로 썼습니다. 승인하시면 그림 11장 · 클립 6개를 굽습니다.
+  </p>
+</header>
+
+<section>
+  <div class="sechead"><h2>이식한 것 — 셋업 5개</h2>
+    <span class="sub">1fps 전수 필름스트립 + R−B 채널 실측에서 뜬 값입니다. 문장·그림·클립은 전부 새로 만듭니다.</span></div>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>셋업</th><th class="num">원본</th><th>앵글 · 구도</th><th>배경</th><th class="num">우리</th></tr></thead>
+      <tbody>
+        <tr><td class="setup">A</td><td class="num">0.0–6.2s</td>
+          <td>눈높이 정면 <b>미디엄 클로즈업</b> · 아이가 화면 중앙 상반신 · 아래 1/3 이불</td>
+          <td>왼쪽 스탠드 · 뒤 선반(곰인형) · 오른쪽 위 액자 2개</td>
+          <td class="num">컷1+2<br>4.57s</td></tr>
+        <tr><td class="setup">B</td><td class="num">6.2–12.3s</td>
+          <td><b>와이드</b> · 아이가 화면 왼쪽 아래로 1/3 크기까지 작아짐 · 문 쪽을 올려다봄</td>
+          <td>오른쪽 뒤 <b>열린 문 역광 + 엄마 실루엣</b> · 왼쪽 창문 · 벽에 나뭇가지 그림자</td>
+          <td class="num">컷3<br>4.10s</td></tr>
+        <tr><td class="setup">C</td><td class="num">12.3–15.8s</td>
+          <td>A 로 복귀 · 눈을 비볐다 <b>다시 뜬다</b></td>
+          <td>A 와 같음</td>
+          <td class="num">컷4<br>2.73s</td></tr>
+        <tr><td class="setup">D</td><td class="num">15.8–21.7s</td>
+          <td><b>오버숄더</b> · 오른쪽 앞에 엄마 뒤통수·어깨(아웃포커스)가 화면 1/3 을 막음</td>
+          <td>A 와 같음 — <b>배경이 한 픽셀도 안 바뀐다</b></td>
+          <td class="num">컷5<br>2.73s</td></tr>
+        <tr><td class="setup">E</td><td class="num">21.7–27.6s</td>
+          <td><b>투샷</b> · 엄마가 앉아 안고 있고 손이 아이 머리에</td>
+          <td>A 와 같음</td>
+          <td class="num">컷6<br>3.20s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <p><b>이 편의 장치는 «배경을 안 바꾸고 인물만 들여보내 구도를 바꾸는 것»입니다.</b>
+      C→D 에서 엄마 어깨가 프레임 오른쪽 앞으로 들어올 뿐 배경이 안 바뀝니다 —
+      원본도 그래서 <b>하드 컷은 4개인데 셋업은 5개</b>입니다(전환 검출이 C→D 를 못 잡습니다).</p>
+    <p><b>붉은 물듦</b> — 원본은 13.4초부터 차올라 14.7초에 피크(R−B 44→96), 15.8초에 돌아옵니다.
+      우리는 <b>컷4 구간에 합성에서 얹습니다</b>. 클립에 구워 넣지 않습니다(Kling 이 못 맞춥니다).</p>
+    <p><b>컷1·2 가 한 자리입니다</b> — 원본 셋업 A 를 둘로 갈랐습니다.
+      대사 컷(입이 움직인다)과 속마음 컷(입이 닫히고 카메라가 다가간다)은 한 클립에 못 담습니다.
+      앵글·구도·배경은 한 자리를 쓰므로 이식은 안 깨집니다.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>자막 전문</h2>
+    <span class="sub">시청자가 받는 전부입니다 — 이어서 한 번 읽어 보세요. 주황 = 아이가 소리 내어 하는 말(입이 움직입니다).</span></div>
+  <div class="card script">
+    <div class="beat spoken"><div class="tag">컷1<br>2.97s</div><div class="lines">
+      <b>"엄마, 나 아직 안 졸려."</b><b>"불 켜 놓고 자면 안 돼?"</b>
+      <span class="note">셋업 A · 정면 클로즈업 · 카메라 고정 · 립싱크</span></div></div>
+    <div class="beat"><div class="tag">컷2<br>1.60s</div><div class="lines">
+      <b>더 놀고 싶은 줄 알았죠?</b>
+      <span class="note">셋업 A · 같은 자리에서 얼굴로 다가감(속마음)</span></div></div>
+    <div class="beat cold"><div class="tag">컷3<br>4.10s</div><div class="lines">
+      <b>엄마가 방에서 나가요</b><b>눈 감으면 엄마가 없어져서</b><b>무서워요</b>
+      <span class="note">셋업 B · 와이드 · 문간에 엄마 실루엣 · <b>이 편에서 유일하게 차가운 구간</b></span></div></div>
+    <div class="beat hot"><div class="tag">컷4<br>2.73s</div><div class="lines">
+      <b>자꾸 눈을 떠서</b><b>엄마 있나 보는 거예요</b>
+      <span class="note">셋업 C · 클로즈업 복귀 · <b>붉은 물듦 피크</b> · 이 편의 낙차</span></div></div>
+    <div class="beat"><div class="tag">컷5<br>2.73s</div><div class="lines">
+      <b>엄마가 한숨을 쉬어요</b><b>나도 자고 싶은데요</b>
+      <span class="note">셋업 D · 오버숄더 · 엄마 어깨가 들어옴</span></div></div>
+    <div class="beat"><div class="tag">컷6<br>3.20s</div><div class="lines">
+      <b>엄마가 오 분만 누우면</b><b>그제야 눈이 감겨요</b>
+      <span class="note">셋업 E · 투샷 · <b>착지</b></span></div></div>
+  </div>
+  <p style="color:var(--ink-3);font-size:.86rem;margin:0;">
+    본편 17.3초 + CTA 2.5초 = <b>19.8초</b> · 원장 1위(물먹고싶어)가 12.1초, 팔로우 1위(몰라만해)가 22.4초입니다.
+  </p>
+</section>
+
+<section>
+  <div class="sechead"><h2>훅 두 벌</h2>
+    <span class="sub">원장 1위 구조를 씁니다 — 아이 대사 → 「~인 줄 알았죠?」 → 사실은</span></div>
+  <div class="two">
+    <div class="card">
+      <p class="eyebrow" style="color:var(--lamp)">고른 쪽</p>
+      <p style="font-size:1.06rem;margin:0 0 .45rem"><b>"엄마, 나 아직 안 졸려."</b><br><b>"불 켜 놓고 자면 안 돼?"</b></p>
+      <p style="font-size:.85rem;color:var(--ink-2);margin:0">두 마디가 <b>서로 다른 수작</b>입니다 — 버티기 + 불 켜기.
+        둘째 마디가 컷3(엄마가 나가고 방이 어두워짐)으로 이어집니다.</p>
+    </div>
+    <div class="card" style="opacity:.72">
+      <p class="eyebrow">버린 쪽</p>
+      <p style="font-size:1.06rem;margin:0 0 .45rem"><b>"엄마, 나 아직 안 졸려."</b><br><b>"조금만 더 있다 잘래."</b></p>
+      <p style="font-size:.85rem;color:var(--ink-2);margin:0">심판 판정 — <b>1번 줄을 어미만 바꿔 되풀이</b>합니다.
+        원장 1위는 같은 자리를 「물 먹고 싶어 / 쉬 마려워」로 둘로 갈랐습니다.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>내용 3문</h2>
+    <span class="sub">기계는 «있는가»만 봅니다. «볼 이유»는 이 표가 봅니다.</span></div>
+  <div class="card">
+    <div class="q"><div class="k">Q1</div><div class="a">
+      <span class="qq">부모가 새로 알게 되는 것 한 줄</span>
+      <b>밤에 아이가 자꾸 눈을 뜨는 건 버티는 게 아니라 «엄마가 아직 있나» 확인하는 것이다.</b></div></div>
+    <div class="q"><div class="k">Q2</div><div class="a">
+      <span class="qq">그 줄이 몇 번 컷 자막에 있나</span>
+      <b>컷4 — 「자꾸 눈을 떠서 / 엄마 있나 보는 거예요」</b>
+      <span class="qq">6컷 중 4번째, 화면 한가운데이고 붉은 물듦 피크가 같은 자리입니다.</span></div></div>
+    <div class="q"><div class="k">Q3</div><div class="a">
+      <span class="qq">배우자에게 보내는 이유 — 거울인가 밀도인가</span>
+      <b>거울.</b>
+      <span class="qq">「어젯밤 우리 애가 딱 이랬는데」가 성립하는 장면입니다 — 나가는 엄마, 눈 비비고 다시 뜨는 아이, 한숨.</span></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>심판 둘</h2>
+    <span class="sub">굽기 전 · 비용 0원 지점에서 돌렸습니다. 둘이 짚은 자리를 <b>이미 고쳤고</b>, 아래 «고침»이 그 표시입니다.</span></div>
+  <div class="card">
+    <p><span class="pill pass">대본 심판 · 게이트 상정 가능</span> ①·③ 동시 실패 아님 → 재작 권고 없음.
+      제0규칙 ⓪ 통과 — 첫 줄에 「왜 안 졸리다고 하지?」가 서고 «왜?»가 아이를 향합니다.</p>
+    <blockquote>이동성 2/10 옮겨짐 — 나머지 여덟 줄이 «그 장면에서만 일어나는 동사»로 못 박혀 있다.
+      이 편이 제일 잘한 자리다.</blockquote>
+    <p style="margin-top:.7rem"><span class="pill fixed">고침</span> 훅 둘째 줄이 첫 줄의 되풀이 → 「불 켜 놓고 자면 안 돼?」</p>
+    <p><span class="pill fixed">고침</span> 컷3 이 원장 1위(물먹고싶어) 착지와 <b>같은 말</b>이었음 → 「눈 감으면 엄마가 없어져서 / 무서워요」로 갈아 <b>분리</b>를 명시</p>
+  </div>
+  <div class="card">
+    <p><span class="pill pass">팔로우 이유 심판 · 조건부 통과</span> F1·F2·F3·F4 통과 · F5 실패.
+      연구 선생님 컷이 없는데도 F1·F2 가 안 흔들렸습니다.</p>
+    <blockquote>컷4 가 <b>이름</b>(버틴다가 아니라 확인 중), 컷5 가 <b>안 할 것</b>, 컷6 이 <b>할 것</b>.
+      해설이 질 말을 장면 자막 셋이 이미 지고 있다.</blockquote>
+    <p style="margin-top:.7rem"><span class="pill fixed">고침</span> 끝-1 컷이 「그럼 더 안 졸려요」로 <b>부모를 찔렀음</b>(같은 짓을 한 잘그렸네 팔/도달 0.11%)
+      → 「나도 자고 싶은데요」로 <b>아이를 변호하는 줄</b>로 교체</p>
+    <p><span class="pill fixed">고침</span> 면제 사유서가 착지라고 적은 「딱 오 분만」이 자막에 없었음 → 컷6 을 「엄마가 <b>오 분만</b> 누우면」으로</p>
+    <p style="margin-top:.7rem"><b>예측</b> — 팔/도달 중앙(0.17%) 위 · 0.17~0.30% 대.
+      제목이 아이 편이라 0.22% 무리인데, F5 자리가 규격과 달라 1위(0.65%)까지는 안 본다는 판정입니다.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>기계가 남긴 것 — 사장님이 보실 세 가지</h2>
+    <span class="sub">전부 «이식의 대가»라 제 선에서 못 닫는 자리입니다.</span></div>
+  <div class="card">
+    <p><b>① 연구 선생님 컷이 없습니다</b> <span class="pill fail">S59·S60·S101 편 예외</span><br>
+      사장님이 「CTA만 붙인다」를 택하셔서 뺐습니다. 다만 <b>S101 은 2026-09-11 사장님 확정</b>
+      (「속마음극장은 항상 연구 선생님이 선다」)이라 오늘 지시가 그 지시를 이 편에서 덮는 꼴입니다.
+      규칙은 안 지우고 편 단위로만 면제했습니다.
+      <b>잃는 것</b> — 부모가 «내 아이를 더 잘 읽게 되는» 해설 자리 셋이 없어집니다.
+      대신 컷4 가 그 일을 하는지를 이 편으로 잽니다.</p>
+    <p style="margin-top:.75rem"><b>② 변호 줄이 규격 자리가 아닙니다</b> <span class="pill fail">F5</span><br>
+      아이를 변호하는 줄(컷4)이 끝-1 이 아니라 한 칸 앞입니다.
+      컷4·5 의 그림이 원본 셋업 C(눈 비비기 · 붉은 물듦)·D(엄마 어깨가 들어옴)에 못 박혀 있어
+      <b>두 줄을 맞바꾸면 그림과 말이 어긋납니다</b>. 「동일한 구도」 지시의 직접 귀결입니다.</p>
+    <p style="margin-top:.75rem"><b>③ 길이가 원본의 2/3 입니다</b><br>
+      한국어가 촘촘하고 낭독이 1.12배라 17.3초로 떨어졌습니다(원본 27.6초).
+      <b>앵글·구도·배경은 1:1 이지만 «호흡»은 원본보다 빠릅니다.</b>
+      원본 박자를 그대로 가져가려면 컷마다 말을 더 얹거나 정지 구간을 넣어야 하는데,
+      원장 1위가 12.1초라 저는 줄이는 쪽이 낫다고 봅니다 — 판단은 사장님 몫입니다.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>승인하면 나가는 돈</h2>
+    <span class="sub">그림 + 클립을 같이 냅니다. 여기가 마지막 0원 지점입니다.</span></div>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>컷</th><th>첫 자막</th><th class="num">필요초</th><th class="num">클립초</th><th class="num">견적</th><th class="num">정지로 내리면</th></tr></thead>
+      <tbody>
+        <tr><td class="setup">1</td><td>"엄마, 나 아직 안 졸려."</td><td class="num">2.97</td><td class="num">4</td><td class="num">7.00cr</td><td class="num">−7.00cr</td></tr>
+        <tr><td class="setup">2</td><td>더 놀고 싶은 줄 알았죠?</td><td class="num">1.75</td><td class="num">3</td><td class="num">5.25cr</td><td class="num">−5.25cr</td></tr>
+        <tr><td class="setup">3</td><td>엄마가 방에서 나가요</td><td class="num">4.38</td><td class="num">5</td><td class="num">8.75cr</td><td class="num">−8.75cr</td></tr>
+        <tr><td class="setup">4</td><td>자꾸 눈을 떠서</td><td class="num">2.77</td><td class="num">3</td><td class="num">5.25cr</td><td class="num">−5.25cr</td></tr>
+        <tr><td class="setup">5</td><td>엄마가 한숨을 쉬어요</td><td class="num">3.00</td><td class="num">3</td><td class="num">5.25cr</td><td class="num">−5.25cr</td></tr>
+        <tr><td class="setup">6</td><td>엄마가 오 분만 누우면</td><td class="num">3.05</td><td class="num">4</td><td class="num">7.00cr</td><td class="num">−7.00cr</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="card"><p class="eyebrow">그림</p>
+      <p class="cost">$X</p>
+      <p style="font-size:.85rem;color:var(--ink-2);margin:.2rem 0 0">6장 필요 · 재생성 1.8배 = 11장.<br>CTA 는 은행에서 꺼냅니다(R4-3d · 생성 0장).</p></div>
+    <div class="card"><p class="eyebrow">클립</p>
+      <p class="cost">$X</p>
+      <p style="font-size:.85rem;color:var(--ink-2);margin:.2rem 0 0">6개 · 굽는 초 22 · 38.5크레딧(실청구 ≈33.0).<br>낭비 3.4초(15.5%)는 trim 으로 살아 있는 창을 고릅니다.</p></div>
+    <div class="decide"><p class="eyebrow" style="color:var(--lamp)">합계</p>
+      <p class="cost" style="font-size:2rem">$X</p>
+      <p style="font-size:.85rem;margin:.2rem 0 0">전부 정지로 내리면 $X — 대신 사건이 안 움직입니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><h2>다음 두 걸음</h2></div>
+  <div class="card">
+    <p><b>① 교정 책상에서 워딩을 고쳐 주세요.</b> 칸 12개가 그대로 있습니다.
+      <b>고치신 뒤 «근거 + 수정본 복사»를 꼭 눌러 주세요</b> — 안 누르면 브라우저에만 남고 저한테 안 옵니다.</p>
+    <p><b>② 승인하시면</b> 그림 11장을 굽고, <b>클립 전에 그림을 먼저 보여 드립니다</b>.
+      그림 승인 없이는 크레딧이 한 장도 안 나갑니다.</p>
+  </div>
+</section>
+
+<p class="foot">
+  원본 <span class="jua">instagram.com/p/RefPost0018</span> · @benchmark_u · 2026-08-06 · 좋아요 N<br>
+  해부·실측 <span class="jua">data/inbox/ref/RefPost0018/analysis.md</span> ·
+  대본 <span class="jua">output/drafts/2026-10-03-안졸려/storyboard.json</span><br>
+  계약 통과 · 19.83 / 38.0초 · 장면 6컷 · 자막 12장(1종) · 형식 F2 · 화자 아이 · CTA R4
+</p>
+
+</div>

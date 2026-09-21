@@ -1,0 +1,513 @@
+<title>"엄마, 나 아직 안 졸려"//그날 밤의 ==속마음==</title>
+<style>
+/* 교정지 — 종이 바탕, 교정 잉크로 고친 칸을 표시한다.
+   고침=청록 잉크(편집자 파란 펜) · 한계 초과=주홍. 둘은 다른 뜻이라 다른 색이다. */
+:root{
+  --paper:#F5F6F2; --card:#FFFFFF; --rule:#DCE0D8; --rule-2:#EDEFEA;
+  --ink:#171A17; --ink-2:#4C534C; --ink-3:#818880;
+  --mark:#14566B; --mark-2:#0E4254; --mark-soft:#E3EFF4;
+  --over:#A33A22; --over-soft:#FAEAE5;
+  --shade:0 1px 2px rgb(23 26 23 / .04), 0 10px 28px rgb(23 26 23 / .06);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --paper:#14171A; --card:#1C2023; --rule:#2E3438; --rule-2:#242A2E;
+  --ink:#E9EBE7; --ink-2:#AAB1AD; --ink-3:#7C8481;
+  --mark:#74C4DD; --mark-2:#A6DCEC; --mark-soft:#16323D;
+  --over:#E68B6E; --over-soft:#3A211A;
+  --shade:0 1px 2px rgb(0 0 0 / .34), 0 10px 28px rgb(0 0 0 / .3);
+}}
+:root[data-theme="dark"]{
+  --paper:#14171A; --card:#1C2023; --rule:#2E3438; --rule-2:#242A2E;
+  --ink:#E9EBE7; --ink-2:#AAB1AD; --ink-3:#7C8481;
+  --mark:#74C4DD; --mark-2:#A6DCEC; --mark-soft:#16323D;
+  --over:#E68B6E; --over-soft:#3A211A;
+  --shade:0 1px 2px rgb(0 0 0 / .34), 0 10px 28px rgb(0 0 0 / .3);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  font-size:15px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 108px}
+
+header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--paper) 90%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
+.bar{max-width:1120px;margin:0 auto;padding:13px 20px;display:flex;align-items:center;
+  gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:-.02em;flex:1;min-width:220px;
+  text-wrap:balance}
+h1 .kick{display:block;font-weight:600;font-size:11px;color:var(--ink-3);letter-spacing:.14em;
+  text-transform:uppercase;margin-bottom:3px}
+.tally{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tally b{color:var(--mark);font-weight:750}
+button{font:inherit;font-weight:650;border-radius:8px;border:1px solid transparent;
+  padding:8px 15px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.primary{background:var(--mark);color:#fff}
+:root[data-theme="dark"] .primary,
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .primary{color:#0B1A20}}
+.primary:hover{background:var(--mark-2)}
+.ghost{background:transparent;color:var(--ink-2);border-color:var(--rule)}
+.ghost:hover{color:var(--ink);border-color:var(--ink-3)}
+.ghost[disabled]{opacity:.4;cursor:default}
+
+/* 한눈에 — 고친 칸만 모아 보여준다. 없으면 접혀 있다. */
+#sum{margin:22px 0 0;border:1px solid var(--rule);border-radius:14px;background:var(--card);
+  box-shadow:var(--shade);overflow:hidden}
+#sum[hidden]{display:none}
+#sum .cap{padding:12px 18px;border-bottom:1px solid var(--rule-2);display:flex;
+  align-items:baseline;gap:10px}
+#sum .cap h2{margin:0;font-size:13px;letter-spacing:.02em}
+#sum .cap span{font-size:12px;color:var(--ink-3)}
+#sum ol{margin:0;padding:6px 0;list-style:none}
+#sum li{padding:9px 18px;display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:start;
+  border-top:1px solid var(--rule-2)}
+#sum li:first-child{border-top:0}
+#sum .slot{font-size:11.5px;color:var(--mark);font-weight:700;padding-top:2px}
+#sum .pair{display:flex;flex-direction:column;gap:2px;min-width:0}
+#sum .old{font-size:12.5px;color:var(--ink-3);text-decoration:line-through;
+  text-decoration-color:var(--ink-3);overflow-wrap:anywhere}
+#sum .new{font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
+
+.hint{margin:18px 0 0;border-left:2px solid var(--mark);padding:2px 0 2px 13px;
+  font-size:13px;color:var(--ink-2);max-width:64ch}
+
+/* 왜 이 흐름인가 · 무엇에 근거했나 — 워딩을 고치려면 이걸 먼저 알아야 한다 */
+.brief{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:800px){ .brief{grid-template-columns:1fr} }
+.brief > section{background:var(--card);border:1px solid var(--rule);border-radius:14px;
+  box-shadow:var(--shade);overflow:hidden}
+.brief h2{margin:0;padding:12px 18px;font-size:12.5px;letter-spacing:.02em;
+  border-bottom:1px solid var(--rule-2);display:flex;gap:9px;align-items:baseline}
+.brief h2 em{font-style:normal;font-size:11px;color:var(--ink-3);font-weight:500}
+.brief dl{margin:0;padding:6px 0}
+.brief div.r{padding:9px 18px;border-top:1px solid var(--rule-2);
+  display:grid;grid-template-columns:104px 1fr;gap:12px}
+.brief div.r:first-child{border-top:0}
+.brief dt{font-size:11.5px;color:var(--ink-3);font-weight:700;padding-top:2px}
+.brief dd{margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.brief dd .why{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
+/* 🔴 근거는 «주소»가 아니라 «원문»이다. 링크를 나열하면 아무도 안 열어 보고,
+   그러면 근거가 있는 척만 하는 화면이 된다. 실제 문장을 그대로 보여준다. */
+.brief .quote{display:block;margin-top:7px;padding:8px 11px;border-radius:7px;
+  background:var(--paper);border:1px solid var(--rule-2);
+  border-left:2px solid var(--mark);font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.brief .quote .orig{display:block;font-style:italic;overflow-wrap:anywhere}
+.brief .quote .trans{display:block;margin-top:4px;color:var(--ink)}
+.brief .by{display:block;margin-top:5px;font-size:11.5px;color:var(--ink-3)}
+.brief a{color:var(--ink-3);text-decoration:none;
+  border-bottom:1px dotted color-mix(in srgb,var(--ink-3) 55%,transparent);font-size:11.5px}
+.brief a:hover{color:var(--mark);border-bottom-color:var(--mark)}
+.srcs{padding:4px 0}
+.srcs .s{padding:9px 18px;border-top:1px solid var(--rule-2)}
+.srcs .s:first-child{border-top:0}
+.srcs .nm{font-size:13px;font-weight:650}
+.srcs .wt{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
+
+/* 메모 — 무엇을 왜 바꿨나 · 아직 결정이 필요한 것 */
+.memos{margin-top:22px;display:flex;flex-direction:column;gap:14px}
+.memo{background:var(--card);border:1px solid var(--rule);border-radius:14px;
+  box-shadow:var(--shade);overflow:hidden}
+.memo h2{margin:0;padding:12px 18px;font-size:12.5px;letter-spacing:.02em;
+  border-bottom:1px solid var(--rule-2);display:flex;gap:9px;align-items:baseline}
+.memo h2 em{font-style:normal;font-size:11px;color:var(--ink-3);font-weight:500}
+.memo ul{margin:0;padding:10px 18px 14px 34px;display:flex;flex-direction:column;gap:6px}
+.memo li{font-size:13.5px;line-height:1.6}
+.memo li b{color:var(--mark)}
+
+/* 장 카드 머리 — 이 장이 하는 일 */
+.role{padding:11px 19px;border-bottom:1px solid var(--rule-2);display:flex;gap:10px;
+  align-items:baseline;flex-wrap:wrap;background:var(--card)}
+.role b{font-size:12.5px;font-weight:700}
+.role span{font-size:12px;color:var(--ink-3)}
+
+/* 장 */
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;
+  box-shadow:var(--shade);margin-top:18px;overflow:hidden}
+.card > .grid{display:grid;grid-template-columns:264px 1fr}
+@media (max-width:800px){ .card > .grid{grid-template-columns:1fr} }
+.shot{padding:18px;background:var(--paper);border-right:1px solid var(--rule)}
+@media (max-width:800px){ .shot{border-right:0;border-bottom:1px solid var(--rule)} }
+.shot img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--rule)}
+.shot .tag{display:flex;align-items:baseline;gap:9px;margin-bottom:11px}
+.shot .n{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+  line-height:1}
+.shot .kind{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+  font-weight:700}
+.slots{padding:17px 19px;display:flex;flex-direction:column;gap:15px}
+
+.f{display:flex;flex-direction:column;gap:5px}
+.f .top{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.f .key{font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-3)}
+.f .why{font-size:11.5px;color:var(--ink-3)}
+/* 🔴 사실 / 관찰 / 해석 — 어디까지가 사실이고 어디부터 우리가 만든 문장인지.
+   이걸 안 가르면 «해석»이 «사실»의 신뢰를 빌려 쓴다. */
+.tag{font-size:10px;font-weight:750;letter-spacing:.08em;padding:2px 6px;border-radius:4px;
+  border:1px solid;white-space:nowrap}
+.tag.fact{color:var(--mark);border-color:color-mix(in srgb,var(--mark) 40%,transparent);
+  background:var(--mark-soft)}
+.tag.obs{color:#6B5A16;border-color:#D8C88A;background:#FBF5E2}
+.tag.interp{color:var(--over);border-color:color-mix(in srgb,var(--over) 40%,transparent);
+  background:var(--over-soft)}
+:root[data-theme="dark"] .tag.obs{color:#E4CE87;border-color:#6A5A24;background:#302911}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .tag.obs{
+  color:#E4CE87;border-color:#6A5A24;background:#302911} }
+.src{display:block;font-size:11.5px;color:var(--ink-3);padding-left:2px}
+.f .cnt{font-size:11.5px;color:var(--ink-3);margin-left:auto;font-variant-numeric:tabular-nums;
+  white-space:nowrap}
+.f .undo{margin-left:6px;padding:1px 7px;font-size:11px;font-weight:650;border-radius:6px;
+  border:1px solid var(--rule);background:transparent;color:var(--ink-3)}
+.f .undo:hover{color:var(--ink);border-color:var(--ink-3)}
+.f:not(.edited) .undo{display:none}
+.f.edited .key{color:var(--mark)}
+/* 🎙 화자 칩 — 대사별 «누가 말하는지» (2026-08-28 사용자 지시 · 스펙 fields[].speaker 선택) */
+.f .spk{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
+  border:1px solid var(--rule);color:var(--ink-3);white-space:nowrap}
+.f.over .cnt{color:var(--over);font-weight:750}
+/* 🔴 «대본만» — 고치는 대로 실시간으로 다시 조립되는 통짜 대본 (2026-08-26 사용자 지시:
+   «하단에 내가 대본만 복사할 수 있도록, 내가 수정하는 대로 실시간 반영»).
+   왜 따로 있나: 위쪽 «근거 + 수정본 복사»는 **고친 칸만** 낸다 — 되박기용이라 그게 맞다.
+   그런데 사람이 소리 내어 읽어 보거나 남에게 보여줄 때 필요한 건 «이어 붙은 전문»이다.
+   둘은 다른 물건이라 버튼을 나눈다. */
+#full{margin:34px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#full .cap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+#full .cap h2{margin:0;font-size:15px}
+#full .cap .note{font-size:13px;color:var(--dim);flex:1 1 auto}
+#full textarea{border:0;border-radius:0;background:transparent;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:13.5px;line-height:1.75;min-height:240px;resize:vertical;white-space:pre;overflow-x:auto}
+#full textarea:focus{outline:none;border:0;background:transparent}
+textarea{width:100%;font:inherit;font-size:15px;line-height:1.55;color:var(--ink);
+  background:var(--paper);border:1.5px solid var(--rule);border-radius:8px;padding:9px 11px;
+  resize:none;overflow:hidden;transition:border-color .15s,background .15s}
+textarea:focus{outline:none;border-color:var(--mark);background:var(--card)}
+.f.edited textarea{background:var(--mark-soft);border-color:var(--mark)}
+.f.over textarea{background:var(--over-soft);border-color:var(--over)}
+.was{font-size:12.5px;color:var(--ink-3);padding-left:2px;overflow-wrap:anywhere}
+.was s{text-decoration-color:var(--ink-3)}
+.orphan{font-size:12.5px;color:var(--over);padding:7px 9px;border-radius:6px;
+  background:var(--over-soft);overflow-wrap:anywhere}
+.orphan button{margin-left:4px}
+
+footer{position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:color-mix(in srgb,var(--paper) 93%,transparent);backdrop-filter:blur(14px);
+  border-top:1px solid var(--rule)}
+footer .bar{padding:11px 20px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(8px);
+  background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;
+  font-size:13px;font-weight:650;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;z-index:40}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header><div class="bar">
+  <h1><span class="kick">릴스 자막 — 워딩 고치기</span>"엄마, 나 아직 안 졸려"//그날 밤의 ==속마음==</h1>
+  <span class="tally"><b id="nEdit">0</b>칸 고침</span>
+  <button class="ghost" id="reset" disabled>전부 되돌리기</button>
+  <button class="primary" data-copy>근거 + 수정본 복사</button>
+</div></header>
+
+<div class="wrap">
+  <p class="hint">칸을 직접 고치세요. 되돌리기를 누르면 제안(B안)으로 돌아갑니다 — 현행(A안)은 칸 아래 회색 글씨입니다.</p>
+  
+  <div class="brief"><section><h2>왜 이 흐름인가 <em>설계</em></h2><dl><div class="r"><dt>원본</dt><dd>instagram.com/p/RefPost0018 (@benchmark_u · 27.6초)<span class="why">사용자 지시 「완전 동일한 각도 동일한 구도 동일한 배경 으로 만들되 대사는 한국어로 우리 후킹 스타일대로 개선」</span></dd></div><div class="r"><dt>이식한 것</dt><dd>앵글 · 구도 · 배경뿐<span class="why">원본 셋업 5개(A 클로즈업 / B 와이드+문간 엄마 / C 클로즈업+붉은 물듦 / D 오버숄더 / E 투샷)를 컷 6개에 옮겼다. 문장·그림·클립은 전부 새로 만든다(절대룰 4)</span></dd></div><div class="r"><dt>컷1·2 가 한 자리</dt><dd>원본 셋업 A 를 둘로 갈랐다<span class="why">대사 컷(입이 움직인다)과 속마음 컷(입이 닫히고 카메라가 다가간다)은 한 클립에 못 담는다(ADR-0345·0335). 앵글·구도·배경은 한 자리를 쓰므로 이식은 안 깨진다</span></dd></div><div class="r"><dt>이 편의 장치</dt><dd>배경을 안 바꾸고 인물만 들여보내 구도를 바꾼다<span class="why">컷4→컷5 에서 엄마 어깨가 프레임 오른쪽 앞으로 들어올 뿐 배경이 한 픽셀도 안 바뀐다. 원본도 그래서 하드 컷이 4개인데 셋업은 5개다</span></dd></div><div class="r"><dt>붉은 물듦</dt><dd>컷4 구간 — 합성에서 얹는다<span class="why">원본은 13.4s 부터 차올라 14.7s 피크(R−B 44→96), 15.8s 복귀. 클립에 구워 넣지 않는다(Kling 이 못 맞춘다)</span></dd></div><div class="r"><dt>형식</dt><dd>F2<span class="why">잠이 안 오는 게 아니라, 눈을 감으면 엄마가 없어지는 밤</span></dd></div><div class="r"><dt>화자</dt><dd>아이<span class="why">한 편에 한 목소리 (ADR-0033) — 연구 구간도 같은 목소리로 읽는다</span></dd></div><div class="r"><dt>꼬리</dt><dd>훅 → 약속 → 본문 → CTA (연구 구간 없음)<span class="why">사용자가 2026-09-21 에 「CTA만 붙인다」를 택했다 — 원본에 해설자 구간이 없다. S59·S60·S101 편 예외이고 착지는 마지막 장면 컷(컷6)이 진다</span></dd></div><div class="r"><dt>아이 쪽 한 줄</dt><dd>눈을 감으면 엄마가 없어지는 것 같아요<span class="why">연구 주제가 여기서 나온다 (ADR-0046 §4) · 캡션·첫 댓글도 이 줄을 읽는다</span></dd></div></dl></section><section><h2>무엇에 근거했나 <em>원문</em></h2><dl><div class="r"><dt>훅 골격</dt><dd>아이 대사 → 「~인 줄 알았죠?」 → 사실은<span class="why">2026-09-18 사장님 확정 · 원장 1위(물먹고싶어 · 조회 N)의 구조</span></dd></div><div class="r"><dt>형식 F2</dt><dd>최근 3편이 전부 F1<span class="why">recent-reels 가 「축을 바꿔라」</span></dd></div><div class="r"><dt>심판이 고치게 한 것</dt><dd>세 자리 (0원 · 게이트 전)<span class="why">①훅 둘째 줄이 첫 줄의 되풀이였다 → 「불 켜 놓고 자면 안 돼?」 ②끝-1 컷이 부모를 찔렀다(잘그렸네 0.11%) → 「나도 자고 싶은데요」 ③컷3 이 물먹고싶어 착지와 같은 말이었다 → 「눈 감으면 엄마가 없어져서」</span></dd></div><div class="r"><dt>근거 (화면에 안 올린다)</dt><dd>분리불안 · 취침 저항<span class="why">분리불안 증상은 8세의 최대 절반이 보고하고 발병 정점이 7~9세다(Hanna 2006). 취침 저항 아동에게 «한 번은 불러도 된다»는 확신을 주자 부르고 나오는 횟수와 잠들기까지 시간이 줄었다(Moore 2007 · 3~6세 19명 RCT). 🔴 연구 컷이 없으므로 자막은 연구를 인용하지 않는다</span></dd></div></dl></section><section><h2>어디서 왔나 <em>3곳</em></h2><div class="srcs"><div class="s"><span class="nm">원본 해부 · 실측: data/inbox/ref/RefPost0018/analysis.md</span></div><div class="s"><span class="nm">Hanna GL et al. Pediatrics in Review N(2), 2006 — docs/EXTERNAL-FACTS.md</span></div><div class="s"><span class="nm">Moore BA et al. J Pediatr Psychol 32(3), 2007, 283–287 — docs/EXTERNAL-FACTS.md</span></div></div></section></div>
+
+  <section id="sum" hidden>
+    <div class="cap"><h2>고친 칸 <span id="sumN">0</span></h2>
+      <span>위가 본래, 아래가 고친 것</span></div>
+    <ol id="sumList"></ol>
+  </section>
+
+  <div id="app"></div>
+
+  <section id="full">
+    <div class="cap">
+      <h2>대본 전문</h2>
+      <span class="note">고치는 대로 여기가 바뀝니다 — 시청자가 받는 순서 그대로예요</span>
+      <button class="ghost" type="button" data-copy-full>대본만 복사</button>
+    </div>
+    <textarea id="fullOut" readonly spellcheck="false"></textarea>
+  </section>
+</div>
+
+<footer><div class="bar">
+  <span class="tally" id="overMsg"></span>
+  <button class="primary" data-copy>근거 + 수정본 복사</button>
+</div></footer>
+<div id="toast"></div>
+
+<script>const DATA = {"slug": "2026-10-03-안졸려", "rows": [{"n": 1, "kind": "H", "img": "", "role": "", "why": "그림: 밀리의 방, 밤. **머리맡 벽을 정면으로 보는 미디엄 클로즈업** — 카메라는 침대 발치 쪽 밀리 눈높이에 있다. 밀리가 이불을 배까지 덮고 침대에 앉아 있고,… / 움직임: 밀리가 이불을 두 손으로 쥐고 첫 마디, 한 박자 쉬고 고개를 화면 왼쪽 아래로 돌리며 둘째 마디. 카메라 고정.", "fields": [{"key": "vo[0]", "value": "\"엄마, 나 아직 안 졸려.\"", "max": null, "note": "폭 11.6/27.0", "speaker": "엄마 (인용)"}, {"key": "vo[1]", "value": "\"불 켜 놓고 자면 안 돼?\"", "max": null, "note": "폭 11.4/27.0", "speaker": "엄마 (인용)"}]}, {"n": 2, "kind": "P", "img": "", "role": "", "why": "그림: 컷1 과 **완전히 같은 자리·같은 배경**이다 — 머리맡 벽 정면, 스탠드는 화면 왼쪽 뒤, 곰인형 선반, 오른쪽 위 액자 두 개, 아래 1/3 체크 이불. 달… / 움직임: 밀리는 앉은 자세 그대로 눈만 한 번 깜빡이고 시선이 화면 왼쪽 아래에서 아주 조금 내려간다. 카메라가 천천히 다가간다.", "fields": [{"key": "vo[0]", "value": "더 놀고 싶은 줄 알았죠?", "max": null, "note": "폭 10.9/27.0", "speaker": "밀리"}]}, {"n": 3, "kind": "B", "img": "", "role": "", "why": "그림: 🔴 **카메라가 방의 반대쪽 벽으로 돌아간다 — 이 편에서 유일한 와이드샷이다.** 밀리 눈높이는 그대로인데 카메라가 뒤로 크게 빠져 밀리가 **화면 왼쪽 아래*… / 움직임: 밀리가 이불을 조금 더 끌어당기며 고개를 문 쪽으로 든다. 엄마 실루엣은 문간에 선 채 움직이지 않는다. 카메라 고정.", "fields": [{"key": "vo[0]", "value": "엄마가 방에서 나가요", "max": null, "note": "폭 9.7/27.0", "speaker": "밀리"}, {"key": "vo[1]", "value": "눈 감으면 엄마가 없어져서", "max": null, "note": "폭 12.0/27.0", "speaker": "밀리"}, {"key": "vo[2]", "value": "무서워요", "max": null, "note": "폭 4.0/27.0", "speaker": "밀리"}]}, {"n": 4, "kind": "B", "img": "", "role": "", "why": "그림: 🔴 **컷1·2 와 같은 자리·같은 배경으로 돌아온다** — 머리맡 벽 정면 클로즈업, 화면 왼쪽 뒤 스탠드, 곰인형 선반, 오른쪽 위 액자 두 개, 아래 1/3… / 움직임: 밀리가 눈을 감았다가 주먹으로 눈을 비비고 다시 눈을 뜬다 — 뜬 눈이 화면 왼쪽 아래를 확인하듯 훑는다. 카메라가 얼굴 쪽으", "fields": [{"key": "vo[0]", "value": "자꾸 눈을 떠서", "max": null, "note": "폭 6.7/27.0", "speaker": "밀리"}, {"key": "vo[1]", "value": "엄마 있나 보는 거예요", "max": null, "note": "폭 10.0/27.0", "speaker": "밀리"}]}, {"n": 5, "kind": "B", "img": "", "role": "", "why": "그림: 🔴 **배경은 컷4 와 한 치도 안 바뀐다 — 바뀌는 건 엄마가 프레임에 들어온 것뿐이다.** 머리맡 벽 정면, 화면 왼쪽 뒤 스탠드, 곰인형 선반, 오른쪽 위 … / 움직임: 엄마 어깨가 앞쪽에서 한 번 크게 올라갔다 내려간다(한숨). 밀리는 누운 채 그 어깨 쪽으로 시선을 옮기고 이불 끝을 쥔 손에", "fields": [{"key": "vo[0]", "value": "엄마가 한숨을 쉬어요", "max": null, "note": "폭 9.7/27.0", "speaker": "밀리"}, {"key": "vo[1]", "value": "나도 자고 싶은데요", "max": null, "note": "폭 8.7/27.0", "speaker": "밀리"}]}, {"n": 6, "kind": "B", "img": "", "role": "", "why": "그림: 🔴 **배경은 컷4·5 와 같다** — 머리맡 벽 정면, 화면 왼쪽 뒤 스탠드, 곰인형 선반, 오른쪽 위 액자 두 개, 아래 1/3 체크 이불. 카메라가 조금 물… / 움직임: 엄마가 밀리 머리를 한 번 쓸어내리고, 밀리의 어깨에서 힘이 풀린다. 카메라 고정.", "fields": [{"key": "vo[0]", "value": "엄마가 오 분만 누우면", "max": null, "note": "폭 10.0/27.0", "speaker": "밀리"}, {"key": "vo[1]", "value": "그제야 눈이 감겨요", "max": null, "note": "폭 8.7/27.0", "speaker": "밀리"}]}], "design": [{"label": "원본", "value": "instagram.com/p/RefPost0018 (@benchmark_u · 27.6초)", "why": "사용자 지시 「완전 동일한 각도 동일한 구도 동일한 배경 으로 만들되 대사는 한국어로 우리 후킹 스타일대로 개선」"}, {"label": "이식한 것", "value": "앵글 · 구도 · 배경뿐", "why": "원본 셋업 5개(A 클로즈업 / B 와이드+문간 엄마 / C 클로즈업+붉은 물듦 / D 오버숄더 / E 투샷)를 컷 6개에 옮겼다. 문장·그림·클립은 전부 새로 만든다(절대룰 4)"}, {"label": "컷1·2 가 한 자리", "value": "원본 셋업 A 를 둘로 갈랐다", "why": "대사 컷(입이 움직인다)과 속마음 컷(입이 닫히고 카메라가 다가간다)은 한 클립에 못 담는다(ADR-0345·0335). 앵글·구도·배경은 한 자리를 쓰므로 이식은 안 깨진다"}, {"label": "이 편의 장치", "value": "배경을 안 바꾸고 인물만 들여보내 구도를 바꾼다", "why": "컷4→컷5 에서 엄마 어깨가 프레임 오른쪽 앞으로 들어올 뿐 배경이 한 픽셀도 안 바뀐다. 원본도 그래서 하드 컷이 4개인데 셋업은 5개다"}, {"label": "붉은 물듦", "value": "컷4 구간 — 합성에서 얹는다", "why": "원본은 13.4s 부터 차올라 14.7s 피크(R−B 44→96), 15.8s 복귀. 클립에 구워 넣지 않는다(Kling 이 못 맞춘다)"}, {"label": "형식", "value": "F2", "why": "잠이 안 오는 게 아니라, 눈을 감으면 엄마가 없어지는 밤"}, {"label": "화자", "value": "아이", "why": "한 편에 한 목소리 (ADR-0033) — 연구 구간도 같은 목소리로 읽는다"}, {"label": "꼬리", "value": "훅 → 약속 → 본문 → CTA (연구 구간 없음)", "why": "사용자가 2026-09-21 에 「CTA만 붙인다」를 택했다 — 원본에 해설자 구간이 없다. S59·S60·S101 편 예외이고 착지는 마지막 장면 컷(컷6)이 진다"}, {"label": "아이 쪽 한 줄", "value": "눈을 감으면 엄마가 없어지는 것 같아요", "why": "연구 주제가 여기서 나온다 (ADR-0046 §4) · 캡션·첫 댓글도 이 줄을 읽는다"}], "basis": [{"label": "훅 골격", "value": "아이 대사 → 「~인 줄 알았죠?」 → 사실은", "why": "2026-09-18 사장님 확정 · 원장 1위(물먹고싶어 · 조회 N)의 구조"}, {"label": "형식 F2", "value": "최근 3편이 전부 F1", "why": "recent-reels 가 「축을 바꿔라」"}, {"label": "심판이 고치게 한 것", "value": "세 자리 (0원 · 게이트 전)", "why": "①훅 둘째 줄이 첫 줄의 되풀이였다 → 「불 켜 놓고 자면 안 돼?」 ②끝-1 컷이 부모를 찔렀다(잘그렸네 0.11%) → 「나도 자고 싶은데요」 ③컷3 이 물먹고싶어 착지와 같은 말이었다 → 「눈 감으면 엄마가 없어져서」"}, {"label": "근거 (화면에 안 올린다)", "value": "분리불안 · 취침 저항", "why": "분리불안 증상은 8세의 최대 절반이 보고하고 발병 정점이 7~9세다(Hanna 2006). 취침 저항 아동에게 «한 번은 불러도 된다»는 확신을 주자 부르고 나오는 횟수와 잠들기까지 시간이 줄었다(Moore 2007 · 3~6세 19명 RCT). 🔴 연구 컷이 없으므로 자막은 연구를 인용하지 않는다"}], "sources": ["원본 해부 · 실측: data/inbox/ref/RefPost0018/analysis.md", "Hanna GL et al. Pediatrics in Review N(2), 2006 — docs/EXTERNAL-FACTS.md", "Moore BA et al. J Pediatr Psychol 32(3), 2007, 283–287 — docs/EXTERNAL-FACTS.md"], "notes": []};</script>
+<script>
+// 🔴 고친 것은 **항상 저장된다** (2026-08-19). 탭을 떠났다 와도, 새로고침해도 남는다.
+//    wonder-words-ai sound_board 방식 — localStorage 에 슬롯별 저장, 열 때 복원.
+// 🔴 저장 키에 **내용 지문**을 붙인다 (2026-08-23 실측 버그).
+//    예전엔 키가 슬러그 하나였다. 그래서 에이전트가 고친 워딩을 적용해 다시 올려도
+//    아래 복원 줄이 **브라우저에 남은 옛 편집으로 덮어써서**, 사용자 화면에는
+//    「적용이 안 된 것」처럼 보였다 (사용자: «artifact 에는 적용한 거로 안 보여주던데»).
+//    지문이 바뀌면 옛 편집은 자동으로 버려진다 — 내용이 바뀌었으면 그게 맞다.
+// 🔴 저장 키는 슬러그 하나다 — 지문(rows 전체의 해시)을 더 안 쓴다 (2026-09-04 실측 사고).
+//    지문 방식은 «아무 칸이나 하나 바뀌면 덱 전체의 저장을 버린다» — 에이전트가 한 칸을
+//    고쳐 다시 퍼블리시할 때마다 사람이 **다른** 칸에 적어 둔 메모까지 통째로 미아가 됐다
+//    (사용자: «내가 적어둔거 많은데 왜 반영안됫어»). 대신 **칸마다** 「이 칸의 원본이
+//    그대로인가」를 잰다(아래 forOrig) — 안 바뀐 칸은 안전하게 복원하고, 바뀐 칸은
+//    자동으로 덮지 않고 «이전에 적어 둔 것»으로 따로 보여준다(2026-08-23 사고 — 몰래
+//    덮으면 에이전트가 고친 게 안 먹힌 것처럼 보인다 — 는 그대로 막는다).
+const LS_KEY = 'copydesk:' + (DATA.slug || location.pathname);
+let SAVED = {}; try { SAVED = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch(e) {}
+function stash(id, v, orig){
+  if (v === orig) delete SAVED[id]; else SAVED[id] = {v: v, forOrig: orig};
+  try { localStorage.setItem(LS_KEY, JSON.stringify(SAVED)); } catch(e) {}
+}
+
+const $ = (s,r)=> (r||document).querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const app = $('#app');
+
+DATA.rows.forEach(row => {
+  const card = document.createElement('section');
+  card.className = 'card';
+  const shot = row.img
+    ? `<div class="shot"><div class="tag"><span class="n">${row.n}</span>
+         <span class="kind">${esc(row.kind||'')}</span></div>
+       <img src="${row.img}" alt="${row.n}장 미리보기"></div>`
+    : `<div class="shot"><div class="tag"><span class="n">${row.n}</span>
+         <span class="kind">${esc(row.kind||'')}</span></div></div>`;
+  const role = (row.role || row.why)
+    ? `<div class="role">${row.role ? `<b>${esc(row.role)}</b>` : ''}
+         ${row.why ? `<span>${esc(row.why)}</span>` : ''}</div>` : '';
+  card.innerHTML = `${role}<div class="grid">${shot}<div class="slots"></div></div>`;
+  const slots = $('.slots', card);
+
+  row.fields.forEach(f => {
+    const id = row.n + '.' + f.key;
+    const wrap = document.createElement('div');
+    wrap.className = 'f';
+    wrap.dataset.id = id;
+    wrap.dataset.orig = f.value;
+    const lim = (f.max||f.min)
+      ? `<span class="cnt" data-cnt>0${f.max?' / '+f.max:''}</span>` : '';
+    const TAG = {fact:['fact','사실'], observed:['obs','관찰'], interp:['interp','해석']};
+    const tg = TAG[f.tag] ? `<span class="tag ${TAG[f.tag][0]}">${TAG[f.tag][1]}</span>` : '';
+    if (f.speaker) wrap.dataset.speaker = f.speaker;
+    wrap.innerHTML = `
+      <div class="top">
+        <span class="key mono">${esc(f.key)}</span>
+        ${f.speaker ? `<span class="spk">🎙 ${esc(f.speaker)}</span>` : ''}
+        ${tg}
+        ${f.note ? `<span class="why">${esc(f.note)}</span>` : ''}
+        ${lim}
+        <button class="undo" type="button" title="이 칸만 되돌리기">되돌리기</button>
+      </div>
+      <textarea rows="1" spellcheck="false"></textarea>
+      ${f.src ? `<span class="src">${esc(f.src)}</span>` : ''}
+      <div class="was" hidden></div>
+      <div class="orphan" hidden></div>`;
+    const ta = $('textarea', wrap);
+    ta.value = f.value;
+    wrap.__f = f;
+    slots.appendChild(wrap);
+    // 🔴 고친 것은 **항상 저장된다** (2026-08-19 사용자 지적 — 탭을 떠났다 오면 다 사라졌다).
+    //    이 칸의 원본이 저장 당시와 같을 때만 자동 복원한다 — 원본이 그새 바뀌었으면
+    //    (에이전트가 이 칸을 다시 썼으면) 몰래 덮지 않고 .orphan 에 남겨 사람이 고른다.
+    //    🔴 그리고 **이미 반영된 메모는 버린다** (2026-09-04 사용자 지적 「내가
+    //    예전에 적은 게 다 있잖아」). 저장분이 지금 원본과 «같으면» 에이전트가 그
+    //    워딩을 실제로 심은 것이다 — 소임을 다했는데 남겨 두면 다음 판에서도
+    //    orphan 으로 떠서, 사람은 «반영이 안 됐나»로 읽는다.
+    const saved = SAVED[wrap.dataset.id];
+    if (saved !== undefined) {
+      if (saved.v === f.value) {                      // 반영 완료 — 저장분을 비운다
+        delete SAVED[wrap.dataset.id];
+        try { localStorage.setItem(LS_KEY, JSON.stringify(SAVED)); } catch(e) {}
+      }
+      else if (saved.forOrig === f.value) { ta.value = saved.v; }
+      else { wrap.__orphan = saved.v; }
+    }
+    ta.addEventListener('input', () => { stash(wrap.dataset.id, ta.value, wrap.dataset.orig); paint(wrap); });
+    $('.undo', wrap).addEventListener('click', () => {
+      ta.value = wrap.dataset.orig; stash(wrap.dataset.id, ta.value, wrap.dataset.orig); paint(wrap); ta.focus();
+    });
+    paint(wrap);
+  });
+  app.appendChild(card);
+});
+
+function grow(ta){ ta.style.height='auto'; ta.style.height = ta.scrollHeight+'px'; }
+
+function paint(wrap){
+  const ta = $('textarea', wrap), f = wrap.__f;
+  grow(ta);
+  const v = ta.value, n = v.replace(/\n/g,'').length;
+  const changed = v !== wrap.dataset.orig;
+  wrap.classList.toggle('edited', changed);
+  const over = (f.max && n > f.max) || (f.min && n < f.min);
+  wrap.classList.toggle('over', !!over);
+  const cnt = $('[data-cnt]', wrap);
+  if (cnt) cnt.textContent = f.max ? `${n} / ${f.max}` : (f.min ? `${n} · 하한 ${f.min}` : n);
+  const was = $('.was', wrap);
+  was.hidden = !changed;
+  if (changed) was.innerHTML = '본래 <s>' + esc(wrap.dataset.orig.replace(/\n/g,' ⏎ ')) + '</s>';
+  const orph = $('.orphan', wrap);
+  if (wrap.__orphan && !changed) {
+    orph.hidden = false;
+    orph.innerHTML = '⚠ 이 칸 원본이 바뀐 뒤라 자동 적용 안 함 — 이전에 적어 둔 것: '
+      + esc(wrap.__orphan.replace(/\n/g,' ⏎ '))
+      + ' <button class="undo" type="button" data-restore>되살리기</button>';
+    const btn = $('[data-restore]', orph);
+    if (btn) btn.addEventListener('click', () => {
+      ta.value = wrap.__orphan; wrap.__orphan = null;
+      stash(wrap.dataset.id, ta.value, wrap.dataset.orig); paint(wrap); ta.focus();
+    });
+  } else {
+    orph.hidden = true;
+  }
+  tally();
+}
+
+function edits(){
+  return [...document.querySelectorAll('.f')]
+    .filter(w => $('textarea', w).value !== w.dataset.orig)
+    .map(w => ({id: w.dataset.id, from: w.dataset.orig, to: $('textarea', w).value,
+                spk: w.dataset.speaker || ''}));
+}
+
+/* 🔴 대본 전문 — 칸을 고칠 때마다 다시 조립한다 (2026-08-26).
+   `edits()` 가 «달라진 칸»을 보는 것과 달리 여기는 **전부**를 순서대로 읽는다. */
+function fullText(){
+  const out = [];
+  document.querySelectorAll('#app .card').forEach(card => {
+    const n = $('.tag .n', card), kind = $('.tag .kind', card);
+    const role = $('.role b', card);
+    const head = '[' + (n ? n.textContent.trim() : '') +
+                 (kind && kind.textContent.trim() ? ' · ' + kind.textContent.trim() : '') + ']' +
+                 (role ? '  ' + role.textContent.trim() : '');
+    const lines = [];
+    /* 🎙 화자 포함 — «전체 복사에도 화자가 나와야 한다» (2026-08-28 사용자 지시) */
+    card.querySelectorAll('.f').forEach(fl => {
+      const spk = fl.dataset.speaker || '';
+      $('textarea', fl).value.split('\n').forEach(l => {
+        if (l.trim()) lines.push((spk ? spk + ': ' : '') + l.trim());
+      });
+    });
+    if (lines.length) out.push(head + '\n' + lines.join('\n'));
+  });
+  return out.join('\n\n');
+}
+
+function renderFull(){
+  const box = $('#fullOut');
+  if (box) box.value = fullText();
+}
+
+async function copyFull(){
+  const t = fullText();
+  try { await navigator.clipboard.writeText(t); toast('대본 전문을 복사했습니다'); }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); toast('대본 전문을 복사했습니다');
+  }
+}
+
+function tally(){
+  const e = edits();
+  renderFull();
+  $('#nEdit').textContent = e.length;
+  const over = document.querySelectorAll('.f.over').length;
+  $('#overMsg').textContent = over ? `${over}칸이 글자 수 한계를 벗어났습니다` : '';
+  $('#reset').disabled = !e.length;
+  const sum = $('#sum');
+  sum.hidden = !e.length;
+  if (e.length){
+    $('#sumN').textContent = e.length;
+    $('#sumList').innerHTML = e.map(x => `
+      <li><span class="slot mono">${esc(x.id)}</span>
+        <span class="pair">
+          <span class="old">${esc(x.from.replace(/\n/g,' ⏎ '))}</span>
+          <span class="new">${esc(x.to.replace(/\n/g,' ⏎ '))}</span>
+        </span></li>`).join('');
+  }
+}
+
+/* 🔴 한 번에 복사 — 왜 이 흐름인지 · 무엇에 근거했는지 · 고친 칸이 한 덩어리로 나온다.
+   따로 복사하게 두면 근거 없이 워딩만 돌아다니고, 그러면 다음 사람이 왜 그렇게 썼는지 모른다. */
+function sheet(){
+  const e = edits();
+  const L = [`# ${DATA.slug} — 워딩 검수`];
+
+  if (DATA.design && DATA.design.length){
+    L.push('', '## 왜 이 흐름인가');
+    DATA.design.forEach(d => L.push(`- ${d.label}: ${d.value}${d.why ? `  — ${d.why}` : ''}`));
+  }
+  if (DATA.basis && DATA.basis.length){
+    L.push('', '## 무엇에 근거했나');
+    DATA.basis.forEach(b => {
+      L.push(`- ${b.label}: ${b.value}`);
+      if (b.quote) L.push(`  원문  ${b.quote}`);
+      if (b.trans) L.push(`  뜻    ${b.trans}`);
+      if (b.by)    L.push(`  출처  ${b.by}${b.src ? ` · ${b.src}` : ''}`);
+    });
+  }
+  if (DATA.rows.some(r => r.role || r.why)){
+    L.push('', '## 장별');
+    DATA.rows.forEach(r => {
+      if (!r.role && !r.why) return;
+      L.push(`- ${r.n} ${r.kind || ''} — ${r.role || ''}${r.why ? ` · ${r.why}` : ''}`.replace(/\s+/g,' '));
+    });
+  }
+  if (DATA.sources && DATA.sources.length){
+    L.push('', '## 어디서 왔나');
+    DATA.sources.forEach(s => {
+      if (typeof s === 'string') { L.push(`- ${s}`); return; }
+      L.push(`- ${s.name}${s.what ? ` — ${s.what}` : ''}${s.src ? `  ${s.src}` : ''}`);
+    });
+  }
+
+  if (DATA.notes && DATA.notes.length){
+    DATA.notes.forEach(nb => {
+      L.push('', `## ${nb.title}`);
+      nb.items.forEach(t => L.push(`- ${t}`));
+    });
+  }
+
+  L.push('', `## 고친 칸 (${e.length})`);
+  /* 🔴 빈 칸은 «(없음)» 으로 내보낸다 (2026-09-04). 그냥 비우면 복사본이
+     `5.lead[1]: ` 로 나가 **삭제인지 실수로 지운 건지 구분이 안 된다** —
+     받는 쪽이 «못 읽었나» 하고 원래 문장을 그대로 두게 된다.
+     스킬 규약이 이미 「지움 = (없음)」이라 그 말로 맞춘다. */
+  if (e.length) e.forEach(x => L.push(`${x.id}${x.spk ? ` (${x.spk})` : ''}: ${
+    x.to.trim() === '' ? '(없음)' : x.to.replace(/\n/g,'//')}`));
+  else L.push('(없음 — 워딩 그대로 간다)');
+  return L.join('\n');
+}
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t.__h); t.__h = setTimeout(()=>t.classList.remove('on'), 1900);
+}
+
+async function copy(){
+  const s = sheet(), n = edits().length;
+  const msg = n ? `근거와 ${n}칸을 복사했습니다` : '근거를 복사했습니다 (고친 칸 없음)';
+  try { await navigator.clipboard.writeText(s); toast(msg); }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = s; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); toast(msg);
+  }
+}
+
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', copy));
+$('#reset').addEventListener('click', () => {
+  SAVED = {}; try { localStorage.removeItem(LS_KEY); } catch(e) {}
+  if (!edits().length) return;
+  document.querySelectorAll('.f').forEach(w => {
+    $('textarea', w).value = w.dataset.orig; paint(w);
+  });
+  toast('전부 되돌렸습니다');
+});
+document.querySelectorAll('[data-copy-full]').forEach(b => b.addEventListener('click', copyFull));
+renderFull();
+addEventListener('resize', () => document.querySelectorAll('textarea').forEach(grow));
+tally();
+</script>
