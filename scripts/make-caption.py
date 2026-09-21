@@ -13,7 +13,7 @@
     └ 부름표(고정) + 질문(편마다 다르다) — 🔴 **한 줄**이다 (2026-09-02 사용자 확정)
     (빈 줄)
     —
-    리틀테일 (@littletale_official)
+    리틀테일 (@littletale.kids)
     해외 아동발달 연구를 기반으로, 아이의 속마음을 동화로 풀어내요.
     다음 편이 궁금하면 팔로우해 두세요.
     (빈 줄)
@@ -45,6 +45,7 @@
 import argparse
 import json
 import os
+import re
 import importlib.util
 import sys
 
@@ -73,7 +74,7 @@ def plain(s):
 # 🔴 **정기성 약속을 뺐다** (2026-09-01 사용자 확정 · ADR-0162):
 #    *「매일밤 한편 올리는게 어려울거같아서」*. 「매일 밤 한 편, 리틀테일」은 지킬 수
 #    없는 약속이라 **깨질 때 정체성까지 같이 깨진다.** 계정 이름과 핸들만 남긴다.
-IDENTITY = "리틀테일 (@littletale_official)"
+IDENTITY = "리틀테일 (@littletale.kids)"
 # 🔴 **팔로우 한 줄은 «사본»을 두지 않는다** (2026-09-02). 옛 판은 여기와
 #    `check-comment.py` 에 같은 리터럴을 둘로 두고 「글자까지 같아야 한다」를 주석으로만
 #    걸었다. 2026-09-02 에 문구가 바뀌자 그 주석이 못 막았다 — 검사기는 **편 날짜의
@@ -134,6 +135,120 @@ def question_of(folder, meta):
     return plain(meta.get("ask")).strip(), False
 
 
+def _cite_line(research):
+    """연구 카드의 `src` → 「📎 저자, 저널, 연도」 한 줄 (A16).
+
+    🔴 **best-effort 다.** `src` 는 사람이 쓴 자유 서식이라 늘 맞게 쪼개지지 않는다 —
+       못 쪼개면 빈 줄을 돌려주고 호출부가 «사람이 적으세요» 로 알린다. 지어내지 않는다
+       (절대룰 7). 잘못 쪼갠 줄을 조용히 내보내면 출처가 틀린 채 나간다.
+    """
+    src = str((research or {}).get("src") or "").strip()
+    if not src:
+        return ""
+    head = re.split(r"[「『]", src)[0].strip().rstrip(",")
+    names = [a.strip() for a in head.split(",") if a.strip()]
+    surnames = [n.split()[0] for n in names if n.split()]
+    if not surnames:
+        return ""
+    who = surnames[0] + " et al." if len(surnames) >= 3 else " & ".join(surnames)
+    tail = src.split("\n")[-1] if "\n" in src else src
+    ym = re.search(r"(19|20)\d{2}", tail)
+    if not ym:
+        return ""
+    year = ym.group(0)
+    journal = tail[:ym.start()].strip()
+    journal = re.sub(r"[\s,·]*\d+(\(\d+\))?[\s,]*$", "", journal).strip(" ,·")
+    if not journal:
+        return ""
+    return f"\U0001F4CE {who}, {journal}, {year}"
+
+
+def build_v6(d, folder=None):
+    """v6 캡션 뼈대 — 훅 → 속마음 → 연구 → 오늘의 한마디 → CTA·출처·해시태그.
+
+    🔴 **채울 수 있는 칸만 채운다.** 훅의 «오해 뒤집기»와 연구 한두 줄은 사람의 문장이라
+       뼈대로만 깔고 알린다 — 이 파일의 주인은 사람이다(`main()` 의 «안 덮는다» 주석).
+       규격의 출처는 2026-09-21 사장님 지시와 원고 아홉 개
+       (`tests/fixtures/caption/*v6*`)이고, 판정은 `check-comment.check_caption_v6` 이 진다.
+    """
+    m = d.get("meta") or {}
+    r = m.get("research") or {}
+    notes = []
+
+    hook = _cc._flat_quote(m.get("coverQuote"))
+    if not hook:
+        hook = plain(m.get("title")).split("\n")[0].strip().strip('"\u201c\u201d')
+    if not hook:
+        return "", notes
+    # 훅은 두 줄이다 — 첫 줄이 대사, 둘째 줄이 «그래서 뭐가 궁금한가».
+    hook_block = f'"{hook}"\n[둘째 줄 — 부모가 멈출 한 줄을 적으세요]'
+    notes.append("⚠️  훅 **둘째 줄**은 사람이 씁니다 — 대사를 받아 「…왜 …할까요?」 나 "
+                 "「…가 아니에요」 로 엽니다 (A14 · 첫 줄 25자 안팎)")
+
+    # 속마음 — 대본의 속마음 컷 대사를 그대로 가져온다
+    inner = ""
+    for c in (d.get("cuts") or []):
+        vo = c.get("vo")
+        lines = vo if isinstance(vo, list) else ([vo] if vo else [])
+        txt = " ".join(plain(x) for x in lines).strip()
+        if txt and not txt.startswith('"'):
+            inner = txt
+            break
+    inner_block = (f'아이 마음속에서는 이래요.\n"{inner}"' if inner
+                   else '아이 마음속에서는 이래요.\n"[속마음 컷 대사를 적으세요]"')
+
+    # 연구 — 카드의 «연구 결과는» 칸을 깐다 (카드 밖 숫자를 넣지 않는다 · A17)
+    # 🔴 태그 문구가 편마다 다르다 — 「연구 결과는」·「연구에서는」 둘 다 쓴다. 어휘로
+    #    가르면 한쪽을 놓치므로(오분만이 그랬다) **`hi` 가 아닌 마지막 칸**으로 받는다.
+    res = ""
+    for st in (r.get("steps") or []):
+        if not st.get("hi"):
+            res = plain(st.get("t")).strip()
+    # 🔴 타일은 **숫자가 든 것만** 쓴다. 「엄마·선생님」·「눈이 머문 곳」 같은 서술 타일까지
+    #    이어 붙이면 「… 눈이 머문 곳 을 본 연구에서」 같은 비문이 나간다(실측).
+    tiles = [str(t.get("v")).strip() for t in (r.get("tiles") or [])
+             if t.get("v") and re.search(r"\d", str(t.get("v")))]
+    res_block = (f"{' '.join(tiles)} 아이를 본 연구에서, {res}" if (res and tiles)
+                 else res) or "[연구 한두 줄 — 카드의 나이·인원·결과만 옮기세요]"
+    if not res:
+        notes.append("⚠️  연구 줄을 못 찾았습니다 — 카드의 «연구 결과는» 칸을 한두 줄로 "
+                     "옮기세요. **카드에 없는 숫자·일반화는 쓰지 않습니다** (A16·A17)")
+
+    # 오늘의 한마디 — 카드의 «그래서 할 말» 을 글자 그대로 (A18)
+    say = ""
+    for st in (r.get("steps") or []):
+        if st.get("hi"):
+            say = plain(st.get("t")).strip()
+            break
+    say_block = (f"오늘은 이렇게 말해 보세요.\n{say}" if say
+                 else "오늘은 이렇게 말해 보세요.\n[카드의 «그래서 할 말» 을 그대로]")
+    if not say:
+        notes.append("⚠️  카드에 «그래서 할 말»(`research.steps[].hi`)이 없습니다 — "
+                     "A18 은 그 말을 **글자 그대로** 요구합니다")
+
+    # CTA(하나) + 출처
+    tail_lines = ["저장해 두세요."]
+    cite = _cite_line(r)
+    if cite:
+        tail_lines.append(cite)
+    elif r:
+        notes.append("⚠️  출처 줄(📎)을 `research.src` 에서 못 쪼갰습니다 — "
+                     "「📎 저자, 저널, 연도」 한 줄을 손으로 적으세요 (A16)")
+
+    tags, placeholder = hashtags_of(folder)
+    tg = tags.split()
+    if _cc._V6_TAG_FIXED not in tg:
+        tg = [_cc._V6_TAG_FIXED] + [t for t in tg if t != "#리틀테일"]
+    tg = tg[:_cc._V6_TAGS_N]
+    if len(tg) < _cc._V6_TAGS_N or placeholder:
+        notes.append(f"⚠️  해시태그를 편의 주제로 바꾸세요 — **{_cc._V6_TAGS_N}개** · "
+                     f"«{_cc._V6_TAG_FIXED}» 고정 + 주제·일반 {_cc._V6_TAGS_N - 1}개 (A22)")
+
+    parts = [hook_block, inner_block, res_block, say_block,
+             "\n".join(tail_lines), " ".join(tg)]
+    return "\n\n".join(parts) + "\n", notes
+
+
 def build_v5(d, folder=None):
     """v5 캡션 — **훅 한 줄 + 간판 + 해시태그**. 2026-09-13 부터 이게 규격이다.
 
@@ -167,7 +282,16 @@ def build_v5(d, folder=None):
 
 
 def build(d, folder=None):
-    """(캡션, 알림 목록). 편 날짜가 v5 면 그쪽으로 간다 — 소급하지 않는다."""
+    """(캡션, 알림 목록). 편 날짜가 고른다 — v6 → v5 → v4. 소급하지 않는다.
+
+    🔴 생성기는 **날짜만** 본다. 검사기(`caption_is_v6`)는 «날짜 + 간판의 유무» 를 보는데,
+       새로 뽑는 캡션에는 간판이 애초에 없으므로 둘의 판정이 같다. 검사기 쪽에 간판 조항이
+       있는 이유는 **이미 간판을 달고 쓰인 옛 글**을 그 시대의 자로 재기 위해서다.
+    """
+    from datetime import date as _date
+    _d = _cc._ep_date(folder or "")
+    if _d and _d >= _cc.CAPTION_V6_SINCE:
+        return build_v6(d, folder)
     if _cc.caption_is_v5(folder or ""):
         return build_v5(d, folder)
     m = d.get("meta") or {}

@@ -161,7 +161,13 @@ SOFT_QUOTE = re.compile(r"['‘’]")
 #    긴 문장을 쉼표에서 끊어 두 줄로 쓴다(「…돌리고 있길래,」 / 「순간 너무 놀라서 …」).
 #    그건 통과다. 막는 건 「그때 알았어요. 저는 …」처럼 **한 줄이 두 문장을 무는 것**이다.
 SENT_END = re.compile(r"(?<![.…])[.!?](?=\s+\S)")
-CITE_ONLY = re.compile(r"\([^()]*\)")
+# 🔴 **v6 의 출처 줄은 괄호가 아니라 「📎 저자, 저널, 연도」다** (2026-09-21 · A16).
+#    ADR-0113 이 「출처 표기는 겹쳐도 된다」를 세울 때는 인용 꼴이 괄호 하나뿐이라
+#    이 정규식이 그걸 다 덮었다. v6 이 새 표기를 들여오면서 **같은 병이 새 꼴로 재발할
+#    자리**가 생겼다 — 두 편이 같은 연구를 지면 그 줄은 **글자까지 같아야 맞는데**
+#    `cross_check` 가 그걸 중복으로 신고한다(실측으로 확인하고 넓혔다).
+#    겹침은 «표현»의 문제고 서지는 표현이 아니다.
+CITE_ONLY = re.compile(r"\([^()]*\)|\U0001F4CE\s*.{0,120}")
 # 🔴 소급 면제 — 이미 나간 편을 새 규격으로 반려하지 않는다(A7·ADR-0088 과 같은 장치).
 #    2026-08-25 로 잡은 이유: 그날부터의 편이 전부 v2 고백 골격이고, **오늘 그 편들을
 #    전부 새 규격으로 다시 써서 통과를 확인한 뒤** 걸었다. 날짜가 없는 폴더는 신규로 본다.
@@ -655,7 +661,7 @@ def _is_brief(folder: str) -> bool:
 #      엄마는 동생만 좋아하잖아          ← 훅 한 줄 = meta.coverQuote 를 한 줄로 편 것
 #                                       (질문 아님 · 부름표 «[같이 이야기해요 💬]» 없음)
 #      —
-#      🎬 Little Tale (@littletale_official) | 속마음 극장
+#      🎬 Little Tale (@littletale.kids) | 속마음 극장
 #      아이의 속마음을 들려주는 공간
 #
 #      #육아 #훈육 #엄마마음 #아이마음 #리틀테일
@@ -666,8 +672,266 @@ def _is_brief(folder: str) -> bool:
 #    그래서 v5 에서는 `caption-question.json`(Q1) 이 캡션의 당사자가 아니다 — 채굴은 돌려도
 #    되고 안 돌려도 된다. 대신 **첫 줄이 영상의 훅과 같은 말인가**를 본다(V3).
 # 🔴 **소급하지 않는다** — 편 날짜가 이 날 이전이면 v4 규칙 그대로다.
+# ══════════════════════════════════════════════════════════════════════════════
+#  v6 — **릴스 캡션은 다섯 덩어리다** (2026-09-21 사장님 확정)
+# ══════════════════════════════════════════════════════════════════════════════
+# 🔴 지시는 한 줄이었다: 「지금 캡션 규칙 다삭제 릴스 캡션은 앞으로 이렇게 작성한다」.
+#    그리고 규격 본문과 **사장님이 직접 쓴 원고 아홉 개**(영상 3편 × 안 3개)가 같이 왔다.
+#    그 아홉이 `tests/fixtures/caption/*v6*` 에 있고, **그게 이 검사기의 답안지다.**
+#
+#    훅(1~2줄) → 아이 속마음(따옴표 1줄) → 연구 1~2줄 → 오늘의 한마디 → CTA·출처·해시태그
+#
+# 🔴 **v5 에서 통째로 빠진 것 둘 — 되살리지 않는다:**
+#    ① 간판(서명) 블록 「🎬 Little Tale (@…) | 속마음 극장」 + 소개 한 줄
+#    ② 팔로우 유도 — v6 의 CTA 는 **저장·공유·댓글 중 하나**다
+#    🔺 둘 다 근거가 있던 줄이라 무엇을 잃는지 적어 둔다(되돌릴 때 여기를 본다):
+#       간판은 시청자 피드백 ①「계정 정체성을 알기 어려움」이 세웠고(ADR-0074),
+#       둘째 줄은 **어제** 배우 이름을 받았다(ADR-0442 · 캡션 47개에 「밀리」가 0개였다).
+#       팔로우 한 줄은 «훅에서 이탈한 사람도 읽는 두 번째 팔로우 경로»였다(A6).
+#       팔로우 자체는 **엔드카드가 계속 든다** — 캡션만 저장·공유 쪽으로 옮긴 것이다.
+#
+# 🔴 **연구는 캡션으로 돌아왔다.** v4 가 A7 을 폐지했던 이유(질문 한 줄에 자리가 없다)가
+#    v6 에서는 사라졌다 — 연구 줄이 골격의 셋째 칸이다. 원장 대조(R2~R4 · 절대룰 7)는
+#    그대로 산다.
+#
+# 🔴 **가르는 자는 «날짜 + 간판의 유무»다.** 날짜만으로 가르면 못 가른다 —
+#    폴더 날짜는 Buffer 슬롯이라 «나갔는지»를 말해 주지 않고(`저리가` 는 폴더가 10-02 인데
+#    슬롯은 09-25 다), 그 자리에서 이미 쓰여 예약까지 끝난 캡션 열 개가 한꺼번에 반려된다.
+#    그래서 **이미 간판을 달고 쓰인 글은 그 시대의 자로 잰다.** 새로 쓰는 캡션에는 간판이
+#    없으니 자동으로 v6 자를 받는다. 소급이 0 인 게 확인된 방식이다(78편 전수).
+CAPTION_V6_SINCE = date(2026, 9, 21)
+# 옛 간판/서명 줄 — 「🎬 Little Tale (@…」·「🔍 Little Tale (@…」·「리틀테일 (@…」
+_OLD_SIGN = re.compile(r"^.{0,4}(Little Tale|리틀테일)\s*\(@", re.M)
+
+# 이모지 — 길이 규칙 A20 이 센다. 「📎」(출처 표지)도 이모지로 센다(사장님 원고가 1개다).
+_EMOJI = re.compile(
+    "[\U0001F300-\U0001FAFF\U0001F000-\U0001F0FF☀-➿⬀-⯿️]")
+
+# A17 — 카드에 없는 말. 「연구가 그렇게 말한 적 없는데 그렇게 들리는」 문형이다.
+_V6_OVERCLAIM = [
+    (re.compile(r"모든\s*아이(는|들은|가)"), "일반화 — 「모든 아이는」"),
+    (re.compile(r"(뇌과학|과학|연구)(이|가)\s*(증명|입증)"), "과장 — 「…이 증명」"),
+    (re.compile(r"반드시|무조건|100\s*%|틀림없"), "과장 — 단정어"),
+]
+# A19 — 부모를 탓하거나 죄책감을 주는 말
+_V6_BLAME = [
+    # 🔴 «하셨죠» 로만 잡으면 「소리치셨죠?」·「참으셨죠?」를 놓친다 — 어간을 열어 둔다.
+    (re.compile(r"[가-힣]([셨시]죠|[셨시]잖아요)\s*[?？]"), "부모 탓 — 「…셨죠?」"),
+    (re.compile(r"그러면\s*안\s*[돼되]|하면\s*안\s*[돼되]요"), "부모 탓 — 「그러면 안 돼요」"),
+    (re.compile(r"부모(의)?\s*잘못|엄마\s*잘못|아빠\s*잘못"), "부모 탓 — 「…잘못」"),
+]
+# A21 — CTA 표지. 저장·공유·댓글 셋뿐이고, **최대 하나**다.
+#       🔴 «정확히 하나»가 아니다 — 사장님 원고 중 「엄마처럼해줘 ①」에는 CTA 가 없다.
+_V6_CTA = [
+    (re.compile(r"저장해\s*(두세요|주세요|놓으세요)"), "저장"),
+    (re.compile(r"공유해\s*(주세요|보세요)|보내\s*주세요"), "공유"),
+    (re.compile(r"댓글(로|에)"), "댓글"),
+]
+# A21 — 제품 홍보 (절대룰 2). 캡션 본문은 제품을 말하지 않는다.
+_V6_PRODUCT = re.compile(r"리틀테일|Little\s*Tale|프로필\s*링크|동화를\s*읽는\s*아이")
+_V6_TAG_FIXED = "#속마음극장"
+_V6_TAGS_N = 5                      # 🔴 2026-09-21 사장님 지시 「해시태그만 5개로 줄여라」
+
+
+def caption_is_v6(folder: str, text: str) -> bool:
+    """이 캡션을 v6 자로 재는가 — 날짜가 지났고, 옛 간판이 **없을** 때."""
+    d = _ep_date(folder or "")
+    if not d or d < CAPTION_V6_SINCE:
+        return False
+    return not _OLD_SIGN.search(text or "")
+
+
+def _v6_hi_line(folder: str) -> str:
+    """연구 카드의 «그래서 할 말» — `research.steps` 중 `hi` 가 참인 칸 (A18 의 답)."""
+    sb = os.path.join(folder or "", "storyboard.json")
+    if not os.path.exists(sb):
+        return ""
+    try:
+        m = (json.load(open(sb, encoding="utf-8")) or {}).get("meta") or {}
+    except (OSError, ValueError):
+        return ""
+    for st in ((m.get("research") or {}).get("steps") or []):
+        if st.get("hi"):
+            return str(st.get("t") or "")
+    return ""
+
+
+def _norm_quote(s: str) -> str:
+    """따옴표·끝 문장부호·공백을 벗긴 알맹이 — A18 비교용.
+
+    🔴 **끝 문장부호를 벗기는 이유**: 사장님 원고 「오분만 ③」이 카드의 `"이 노래 끝나면"`
+       을 `"이 노래 끝나면."` 으로 (마침표를 따옴표 안에) 썼다. 글자 그대로를 요구하면
+       **사장님 원고가 반려된다** — 그건 게이트가 틀린 것이다(ADR-0061).
+    """
+    s = re.sub(r"[\"“”«»「」'‘’]", "", str(s or ""))
+    return re.sub(r"\s+", "", s).rstrip(".!?。")
+
+
+# ── v6 출처 대조 — R3 의 **둘째 강제 자리** ── (2026-09-21 · ADR-0470)
+# 🔴 왜 따로 있나: `check_caption_research` 는 v6 캡션을 **한 줄도 안 본다.**
+#    막힌 곳이 셋이었고 셋 다 조용했다(CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리):
+#      ① `_v4()` 가 2026-09-01 이후 편을 전부 True 로 잡아 R1 에서 early return 한다.
+#         (v4·v5 는 캡션이 연구를 안 져서 옳았다 — v6 이 되살렸는데 이 문이 그대로 있었다)
+#      ② `CITE_RE` 는 괄호 인용 `(저자, 저널, 연도)` 만 본다. v6 의 출처는 「📎 …」 꼴이라
+#         **애초에 «인용이 없다»로 읽힌다.**
+#      ③ `has_rcard` 면 통째로 건너뛴다 — 「화면이 지면 캡션에 또 안 쓴다」(ADR-0087 §2).
+#         v4·v5 에선 참이었다. **v6 은 캡션도 연구를 진다.**
+#    실측(2026-09-21): 예약 릴스 9편 중 **8편이 rcard 를 갖고 있고, 그 8편의 캡션 인용을
+#    아무도 원장과 대조하지 않았다.** 절대룰 7 이 걸린 자리가 통째로 비어 있었다.
+#
+# 🔴 **원장 대조는 «첫 저자의 성» 하나로 한다.** 캡션은 「Anderson et al.」 인데 원장은
+#    「Anderson DR, Choi HP, Lorch EP」 다 — 문자열을 통째로 맞추려 하면 **멀쩡한 9편 중
+#    5편이 반려된다**(실측). 원장 문구와 캡션 문구는 같을 필요가 없고, 같기를 요구하면
+#    둘이 붙어버린다(`check_caption_research` 의 R3 주석이 같은 말을 한다).
+CITE_V6 = re.compile(r"^[ \t]*\U0001F4CE[ \t]*(\S.*)$", re.M)
+
+
+def _cite_surname(s: str) -> str:
+    """인용 문자열 → **첫 저자의 성** 하나. 「Anderson et al.」·「Evans & Saint-Aubin」 둘 다."""
+    who = re.split(r"[,(·]", str(s or ""))[0]
+    who = re.sub(r"\bet\s+al\.?", " ", who)
+    who = re.split(r"&", who)[0].strip()
+    return who.split()[0].strip(".") if who.split() else ""
+
+
+def check_caption_cite_v6(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """v6 캡션의 「📎 저자, 저널, 연도」가 **원장에 있는 연구**를 가리키는가 (절대룰 7)."""
+    err: list[str] = []
+    warn: list[str] = []
+    m = CITE_V6.search(text or "")
+    if not m:
+        # 🔴 **여기서 «인용이 없다»를 실패로 걸지 않는다.** A16 이 이미 경고로 든다.
+        #    그리고 사장님 원고(잠만자잖아)가 **일부러** 연구 줄을 뺐다 — 카드와 내레이션이
+        #    엇갈려서다. 하드로 걸면 규격을 준 사람의 원고가 반려된다(ADR-0061).
+        return (err, warn)
+    who = _cite_surname(m.group(1))
+    if not who:
+        err.append(f"R2 출처 줄에서 저자를 못 읽었다: {m.group(1)[:50]!r} — "
+                   f"「📎 저자, 저널, 연도」 꼴이다")
+        return (err, warn)
+
+    sb = os.path.join(folder or "", "storyboard.json")
+    led = "docs/EXTERNAL-FACTS.md"
+    if os.path.exists(sb):
+        try:
+            _m = (json.load(open(sb, encoding="utf-8")) or {}).get("meta") or {}
+        except (OSError, ValueError):
+            _m = {}
+        led = ((_m.get("captionResearch") or {}).get("ledger")) or led
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    led_p = led if os.path.isabs(led) else os.path.join(root, led)
+    try:
+        txt = open(led_p, encoding="utf-8").read()
+    except OSError:
+        err.append(f"R3 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
+        return (err, warn)
+    if who not in txt:
+        err.append(f"R3 캡션이 인용한 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
+                   f"(절차·수치·확인일·못 본 것). 출처 없는 연구는 절대룰 7 위반이다")
+    return (err, warn)
+
+
+def check_caption_v6(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """v6 캡션 — 규칙 A13~A22. 답안지는 `tests/fixtures/caption/*v6*` 아홉 개다."""
+    err: list[str] = []
+    warn: list[str] = []
+    body_all = (text or "").strip()
+    if not body_all:
+        return (["caption.txt 가 비었다"], [])
+    if HAPNIDA.search(body_all):
+        err.append("절대룰 1 — 합니다체가 섞였다")
+    # 🔴 둘째 방어선이다 — 간판이 있으면 `caption_is_v6` 가 이미 v5 로 보내므로 평소엔
+    #    여기 안 온다. 이 함수를 직접 부르는 자리(생성기 자가검사·시험)를 위해 남긴다.
+    if _OLD_SIGN.search(body_all):
+        err.append("v5 간판(서명) 블록이 남아 있다 — v6 캡션에는 간판이 없다")
+
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", body_all) if b.strip()]
+
+    # ── A13. 구조 — 덩어리 3~7개 · 끝은 해시태그 한 줄 ── (2026-09-21)
+    if not 3 <= len(blocks) <= 7:
+        err.append(f"A13 캡션은 덩어리 3~7개다 (지금 {len(blocks)}개) — "
+                   f"훅 → 속마음 → 연구 → 오늘의 한마디 → CTA·출처·해시태그")
+        return (err, warn)
+    hook, tags = blocks[0], blocks[-1]
+    body = "\n".join(blocks[:-1])
+
+    # 🔴 생성기(`make-caption.build_v6`)가 깐 **자리표시자가 남아 있으면 실패다.**
+    #    없으면 `cross_check` 가 「B3 중복」이라는 **엉뚱한 이름으로** 걸어 준다 — 두 편의
+    #    뼈대에 같은 자리표시자가 있으니 중복으로 보이는 것이다(실측). 규칙이 제 이름으로
+    #    걸려야 사람이 무엇을 고칠지 안다.
+    ph = re.findall(r"\[[^\]]{4,}\]", body)
+    if ph:
+        err.append(f"A13 뼈대의 자리표시자가 남아 있다 — {ph[0]} · 사람이 채우는 칸이다")
+
+    # ── A22. 해시태그 — 맨 끝 한 줄 · 정확히 5개 · #속마음극장 ── (2026-09-21)
+    tg = tags.split()
+    if "\n" in tags or not tg or any(not t.startswith("#") for t in tg):
+        err.append("A22 마지막 덩어리는 해시태그 한 줄이다 (전부 «#» 로 시작)")
+    else:
+        if len(tg) != _V6_TAGS_N:
+            err.append(f"A22 해시태그는 {_V6_TAGS_N}개다 (지금 {len(tg)}개)")
+        if _V6_TAG_FIXED not in tg:
+            err.append(f"A22 «{_V6_TAG_FIXED}» 이 없다 — 고정 태그 1개 + 주제·일반 4개")
+    if HASHTAG.findall(body):
+        err.append("A22 해시태그가 본문에 있다 — 맨 끝 한 줄이다")
+
+    # ── A14. 훅 — 1~2줄 · 첫 줄 30자 이하 ── (2026-09-21)
+    hl = [l for l in hook.splitlines() if l.strip()]
+    if len(hl) > 2:
+        warn.append(f"A14 훅은 1~2줄이다 (지금 {len(hl)}줄) — 첫 줄에서 멈추게 하는 자리다")
+    if len(hl[0]) > 30:
+        warn.append(f"A14 첫 줄이 {len(hl[0])}자다 — 25자 안팎으로 접는다 "
+                    f"(인스타는 «더 보기» 위에 두 줄만 보여준다)")
+
+    # ── A15. 아이 속마음 — 따옴표 대사가 최소 1개 ── (2026-09-21)
+    if not QUOTED.search(body):
+        warn.append("A15 아이 속마음을 따옴표 한 줄로 넣는다 — 영상의 그 대사다")
+
+    # ── A18. 오늘의 한마디 — 카드의 «그래서 할 말» 그대로 ── (2026-09-21)
+    hi = _v6_hi_line(folder)
+    if hi and _norm_quote(hi) not in _norm_quote(body):
+        err.append(f"A18 «오늘의 한마디»가 연구 카드와 다르다 — 카드의 «그래서 할 말» 은 "
+                   f"{hi.strip()} 다. 캡션은 이 말을 **글자 그대로** 따옴표로 쓴다")
+
+    # ── A17. 과장·일반화 금지 ── (2026-09-21)
+    for rx, why in _V6_OVERCLAIM:
+        if rx.search(body):
+            err.append(f"A17 {why} — 카드에 적힌 숫자·나이·대상·결과만 쓴다")
+    # ── A19. 부모를 탓하지 않는다 ── (2026-09-21)
+    for rx, why in _V6_BLAME:
+        if rx.search(body):
+            err.append(f"A19 {why} — 아이도 부모도 나쁘지 않다는 자리를 지킨다")
+
+    # ── A21. CTA 최대 1개 · 제품 홍보 금지 ── (2026-09-21)
+    hits = [n for rx, n in _V6_CTA if rx.search(body)]
+    if len(hits) > 1:
+        err.append(f"A21 CTA 는 하나다 — 지금 {len(hits)}개다 ({' · '.join(hits)}). "
+                   f"저장·공유·댓글 중 하나만 고른다")
+    if _V6_PRODUCT.search(body):
+        err.append("A21 절대룰 2 — 캡션 본문에 제품·브랜드를 말하지 않는다")
+
+    # ── A20. 길이·이모지 ── (2026-09-21)
+    n = len(body)
+    if not 100 <= n <= 500:
+        err.append(f"A20 본문이 {n}자다 — 100~500자 밖이다 (목표 250~400)")
+    elif not 250 <= n <= 400:
+        warn.append(f"A20 본문이 {n}자다 — 목표는 250~400자다 "
+                    f"(사장님 원고 아홉은 111~269자라 «합격선»이 아니라 목표로 둔다)")
+    emo = len(_EMOJI.findall(body_all))
+    if emo > 2:
+        err.append(f"A20 이모지가 {emo}개다 — 0~2개다")
+
+    # ── A16. 연구 한두 줄 ── (2026-09-21)
+    src = [l for l in body.splitlines() if l.strip().startswith("\U0001F4CE")]
+    if src and not re.search(r",\s*\d{4}\s*$", src[0].strip()):
+        warn.append(f"A16 출처 줄은 「📎 저자, 저널, 연도」 한 줄이다 — 지금: {src[0].strip()[:50]!r}")
+    if not re.search(r"\d", body):
+        warn.append("A16 연구 줄이 안 보인다 — 나이·인원·결과 중 잰 것을 한두 줄로 넣는다")
+    return (err, warn)
+
+
 CAPTION_V5_SINCE = date(2026, 9, 13)
-V5_SIG1 = "🎬 Little Tale (@littletale_official) | 속마음 극장"
+V5_SIG1 = "🎬 Little Tale (@littletale.kids) | 속마음 극장"
 V5_SIG2 = "아이의 속마음을 들려주는 공간"
 
 # 🔴 **간판 둘째 줄이 배우 이름을 진다** (2026-09-20 사장님 지시 · ADR-0442).
@@ -686,6 +950,26 @@ SIG2_MILLI_SINCE = date(2026, 9, 21)     # 이 날짜 편부터 새 줄이 «맞
 #    없으면 나간 편을 다시 구울 때 게이트가 캡션을 바꾸라고 요구한다 —
 #    ADR-0439 가 밟은 「이미 나간 편은 만지지 않는다」 함정이 캡션 쪽에 그대로 있다.
 SIG2_LEGACY_UNTIL = date(2026, 9, 29)
+
+
+# 🔴 **시리즈가 둘이 됐다** (2026-09-21 사장님 지시 — 「항상 저렇게 나오도록」).
+#    「육아 미스터리 WHY?」는 릴스가 아니라 카드뉴스 정보성 트랙이라 간판이 다르다.
+#    🔴 **판정은 `series.txt` 한 줄이 가른다. 없으면 «속마음 극장»이다** —
+#    그래야 기존 릴스 편 47개의 판정이 **한 글자도 안 바뀐다**(사장님: 「릴스 캡션은
+#    스타일 유지해」). 새 시리즈를 열 때 여기에 두 줄을 추가하고 편 폴더에 series.txt 를 둔다.
+SERIES_SIG = {
+    "why": ("🔍 Little Tale (@littletale.kids) | 육아 미스터리 WHY?",
+            "육아 속설, 연구로 확인해요."),
+}
+
+
+def _series_of(folder: str) -> str:
+    """편 폴더의 series.txt 한 줄 (없으면 빈 문자열 = 속마음 극장)."""
+    try:
+        with open(os.path.join(folder or "", "series.txt"), encoding="utf-8") as f:
+            return f.read().strip().lower()
+    except OSError:
+        return ""
 
 
 def _sig2_allowed(folder: str) -> list[str]:
@@ -752,7 +1036,10 @@ def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
     hook, sig, tags = blocks
     if "\n" in hook:
         err.append("V2 첫 덩어리는 **한 줄**이다 — 훅을 여러 줄로 쪼개지 않는다")
-    if hook.startswith("[") or "💬" in hook:
+    # 🔴 「육아 미스터리 WHY?」는 훅 앞에 **판정 꼬리표**를 단다 (「[진실 vs. 거짓] …」).
+    #    막으려던 건 v2 부름표 «[같이 이야기해요 💬]» 지 대괄호 자체가 아니다.
+    _ser = _series_of(folder)
+    if (hook.startswith("[") and _ser not in SERIES_SIG) or "💬" in hook:
         err.append("V2 부름표 «[같이 이야기해요 💬]» 는 v5 에서 빠졌다 — 훅만 남긴다")
 
     # V3 — 첫 줄이 영상의 훅과 같은 말인가 (대본이 있을 때만)
@@ -771,6 +1058,11 @@ def check_caption_v5(text: str, folder: str) -> tuple[list[str], list[str]]:
     sig_lines = [l.strip() for l in sig.split("\n") if l.strip()]
     if sig_lines[:1] != ["—"]:
         err.append("V4 둘째 덩어리는 «—» 로 연다")
+    elif _ser in SERIES_SIG:
+        want = list(SERIES_SIG[_ser])
+        if sig_lines[1:] != want:
+            err.append("V4 간판 두 줄이 다르다 — 이대로여야 한다:\n"
+                       f"      {want[0]}\n      {want[1]}")
     elif not any(sig_lines[1:] == [V5_SIG1, s2] for s2 in _sig2_allowed(folder)):
         want2 = _sig2_allowed(folder)[0]
         err.append("V4 간판 두 줄이 다르다 — 이대로여야 한다:\n"
@@ -1345,7 +1637,23 @@ def main() -> int:
             #    v4 규칙(A·Q 계열)은 «질문 한 줄 + 팔로우 + 제품 줄»을 전제로 서 있어서
             #    v5 캡션에 대면 **전부 반려한다.** 섞어 돌리지 않고 갈래를 가른다.
             #    연구 검사(R)는 v5 에도 산다 — 캡션에 연구를 쓰지 않는 건 그대로다.
-            if caption_is_v5(d):
+            # 🔴 **v6 을 맨 앞에서 가른다** (2026-09-21 사장님 확정 — 「지금 캡션 규칙
+            #    다삭제 릴스 캡션은 앞으로 이렇게 작성한다」). v5 자를 먼저 대면 간판이
+            #    없는 v6 캡션이 «V4 간판 두 줄이 다르다» 로 반려된다 — 옛 규격이 새 원고를
+            #    반려하는, 이 검사기가 세 번 앓은 바로 그 병이다(check-comment.test.sh 머리).
+            if caption_is_v6(d, _cap):
+                e, w = check_caption_v6(_cap, d)
+                e2, w2 = check_caption_research(_cap, d)
+                e += e2
+                w += w2
+                # 🔴 **v6 의 출처 대조는 여기서만 돈다** — 위 `check_caption_research` 는
+                #    v6 캡션을 한 줄도 안 본다(세 겹으로 막혀 있다 · `check_caption_cite_v6`
+                #    머리 주석). 둘 다 부르는 이유는 v4·v5 경로를 한 글자도 안 건드리기
+                #    위해서다 — 회귀 0 이 확인된 방식이다(기존 78편 diff 0).
+                e3, w3 = check_caption_cite_v6(_cap, d)
+                e += e3
+                w += w3
+            elif caption_is_v5(d):
                 e, w = check_caption_v5(_cap, d)
                 e2, w2 = check_caption_research(_cap, d)
                 e += e2

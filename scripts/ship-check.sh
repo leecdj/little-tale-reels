@@ -164,6 +164,33 @@ else
   ok "무성 편 — 베드 계약 해당 없음"
 fi
 
+step "①-9 클로징 노래가 «붙어서» 나갔나 (2026-09-21 신설)"
+# 🔴 왜 생겼나 — 사장님 지적(2026-09-21): 「cta에서는 노래 나온다는 거 여러 번 수십 번
+#    말했는데 왜 규칙을 안 지키는 거지? 내가 시스템 규칙을 업데이트해서 매번 확인하도록
+#    만들어 뒀는데」. 확인해 보니 **규칙을 보는 기계가 한 곳도 없었다.**
+#    `compose-reel-v2.sh` 는 「곡은 편 폴더의 closing.mp3 다. **없으면 조용히 건너뛴다**」
+#    라고 적혀 있다 — 파일이 없으면 실패가 아니라 «한 줄 안 찍고» 지나간다. 그래서
+#    길이·자막·픽셀·음량 게이트를 **전부 초록으로** 통과한 편이 노래 없이 나갔다.
+#    CLAUDE.md §9 「안 터지고 조용히 틀리는 자리는 기계가 본다」의 교과서 사례다.
+# 🔴 존재만 보지 않는다 — **합성 뒤에 곡을 구운** 편은 파일이 있어도 완성본엔 없다.
+#    그래서 `reel.mp4` 가 `closing.mp3` 보다 새로운지까지 본다.
+#    (`*.mp3` 는 gitignore 라 git 이 mtime 을 다시 쓰지 않는다 — ③ 의 내용 대조가
+#     필요한 자리와 다르다.)
+# 🔴 소급 안 한다 — 규격이 선 날(2026-09-21) 이후 편만 본다. 그 전 편은 다시 합성하면
+#    승인된 본편이 바뀐다(옛 편은 `scripts/add-closing-song.sh` 로 소리만 얹는다).
+_EPDATE="$(basename "$DIR" | cut -c1-10)"
+if ! printf '%s' "$_EPDATE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+  note "편 날짜를 폴더 이름에서 못 읽었다 ($_EPDATE) — 클로징 노래 검사를 건너뛴다"
+elif [ "$_EPDATE" \< "2026-09-21" ]; then
+  ok "$_EPDATE 편 — 클로징 노래 규격(2026-09-21) 이전이라 해당 없음"
+elif [ ! -f "$DIR/closing.mp3" ]; then
+  bad "closing.mp3 가 없다 — CTA 구간에 극장 클로징이 안 깔린 채 나간다. compose 는 조용히 건너뛴다(실패 안 남김). 굽기: python3 scripts/gen-bgm.py \"$DIR/closing.mp3\" --sec 6 --mood playful  → 그다음 ./scripts/compose-reel-v2.sh \"$DIR\" && ./scripts/prepend-cover.sh \"$DIR\""
+elif [ -f "$DIR/reel.mp4" ] && [ "$DIR/closing.mp3" -nt "$DIR/reel.mp4" ]; then
+  bad "closing.mp3 가 reel.mp4 보다 새롭다 — 곡을 굽기 «전»에 합성한 완성본이라 노래가 안 들어 있다. 다시 합성해라: ./scripts/compose-reel-v2.sh \"$DIR\" && ./scripts/prepend-cover.sh \"$DIR\""
+else
+  ok "클로징 노래 있음 — CTA 구간에 깔린다 ($(basename "$DIR/closing.mp3"))"
+fi
+
 step "①-4 CTA 화풍이 편과 같나 (2026-08-27 신설)"
 # 🔴 왜 생겼나 — 이 편은 `meta.cast:"3d"` 인데 CTA 만 은행의 **평면 2D** 그림이 나갔다.
 #    본문 열 컷이 실사 3D 인데 마지막 2.5초가 그림책 삽화라 «다른 계정»으로 읽히고,

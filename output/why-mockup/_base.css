@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1350px;background:#F7EDE8;font-family:"Gowun Dodum",sans-serif;
+     display:flex;flex-direction:column;position:relative;overflow:hidden}
+.top{padding:78px 70px 0;text-align:center}
+.title{font-family:"Jua",sans-serif;color:#231F1D;line-height:1.12;letter-spacing:-.01em}
+.q{color:#E1674C}
+.sub{font-family:"Gaegu",cursive;font-weight:700;font-size:46px;color:#8A7A72;margin-top:18px}
+.blankbox{display:inline-block;min-width:270px;border-bottom:9px solid #231F1D;height:.92em;
+          vertical-align:-.06em;margin:0 6px}
+.art{flex:1;margin:34px 62px 0;border:4px dashed #D8C6BC;border-radius:34px;
+     display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.art b{font-family:"Jua",sans-serif;font-size:40px;color:#C3AEA3}
+.art span{font-size:29px;color:#C3AEA3}
+.bottom{padding:0 62px 62px;display:flex;align-items:center;justify-content:center;
+        position:relative;margin-top:34px}
+.badge{background:#fff;border-radius:999px;padding:24px 52px;display:flex;align-items:baseline;gap:18px;
+       box-shadow:0 5px 20px rgba(80,50,40,.09)}
+.badge .nm{font-family:"Jua",sans-serif;font-size:35px;color:#4A403B;letter-spacing:.02em}
+.badge .why{font-family:"Jua",sans-serif;font-size:50px;color:#E1674C;
+            transform:rotate(-7deg);display:inline-block;letter-spacing:.04em;
+            text-shadow:3px 3px 0 #FBD9CF}
+.badge .no{font-family:"Jua",sans-serif;font-size:31px;color:#B6A49B}
+.arrow{position:absolute;right:62px;bottom:-4px;font-size:68px;color:#E1674C;line-height:1}
+/* ── 3층 본문 ── */
+.body-top{padding:84px 74px 0;text-align:center}
+.h1{font-family:"Jua",sans-serif;font-size:96px;color:#231F1D;line-height:1.14;letter-spacing:-.01em}
+.pill{background:#fff;border-radius:38px;padding:34px 44px;margin:42px 58px 0;
+      box-shadow:0 5px 20px rgba(80,50,40,.08);font-family:"Gowun Dodum",sans-serif;
+      font-size:48px;line-height:1.5;color:#2E2723;text-align:center}
+.note{margin:auto 74px 0;padding-bottom:12px;font-family:"Gowun Dodum",sans-serif;
+      font-size:38px;line-height:1.62;color:#7D6D65;text-align:center}
+.src{display:block;font-size:31px;color:#A89791;margin-top:14px}
+.artmini{flex:1;margin:30px 70px 0;border:4px dashed #D8C6BC;border-radius:30px;
+     display:flex;align-items:center;justify-content:center}
+.artmini b{font-family:"Jua",sans-serif;font-size:34px;color:#C3AEA3;text-align:center;line-height:1.5}
+/* ── 별점 카드 ── */
+.verdict{font-family:"Gowun Dodum",sans-serif;font-size:52px;color:#5C4F49;margin-top:96px;text-align:center}
+.stars{font-size:126px;letter-spacing:16px;color:#E1674C;margin:46px 0 26px;text-align:center}
+.ruling{font-family:"Jua",sans-serif;font-size:82px;color:#231F1D;text-align:center;line-height:1.2}

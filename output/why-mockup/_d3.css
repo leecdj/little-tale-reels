@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1350px;background:#FFF6E9;font-family:"Gowun Dodum",sans-serif;
+     display:flex;flex-direction:column;position:relative;overflow:hidden}
+body:before{content:"";position:absolute;left:-30%;top:-10%;width:160%;height:80%;
+  background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,138,101,.10) 0 2deg,transparent 2deg 7deg)}
+/* ── 수평 시리즈 띠 ── */
+.hdr{position:relative;z-index:3;background:#F2542D;height:104px;display:flex;align-items:center;
+     justify-content:space-between;padding:0 46px;box-shadow:0 5px 0 rgba(0,0,0,.13)}
+.hdr .l{display:flex;align-items:baseline;gap:20px}
+.hdr .nm{font-family:"Jua",sans-serif;font-size:42px;color:#fff;letter-spacing:.04em}
+.hdr .why{font-family:"Jua",sans-serif;font-size:56px;color:#FFE14D;letter-spacing:.06em;
+          text-shadow:4px 4px 0 rgba(0,0,0,.22)}
+.hdr .no{font-family:"Jua",sans-serif;font-size:40px;color:#FFD9CC;letter-spacing:.06em}
+.wrap{position:relative;z-index:1;display:flex;flex-direction:column;flex:1}
+.h1{font-family:"Jua",sans-serif;font-size:112px;color:#241A14;line-height:1.1;text-align:center;
+    padding:66px 54px 0;transform:rotate(-1.4deg);text-shadow:7px 7px 0 #FFC7A8}
+.h1 em{font-style:normal;color:#F2542D}
+.cv{font-family:"Jua",sans-serif;text-align:center;padding:96px 56px 0;transform:rotate(-1.4deg)}
+.cv .a{font-size:112px;color:#241A14;line-height:1.1;text-shadow:7px 7px 0 #FFC7A8}
+.cv .b{font-size:74px;color:#241A14;margin-top:20px;text-shadow:6px 6px 0 #FFC7A8}
+.cv .c{font-family:"Gaegu",cursive;font-weight:700;font-size:48px;color:#8C6F5E;margin-top:20px}
+.pill{background:#fff;margin:44px 54px 0;padding:34px 40px;border:6px solid #241A14;border-radius:34px;
+      font-family:"Jua",sans-serif;font-size:54px;line-height:1.42;color:#241A14;text-align:center;
+      box-shadow:11px 11px 0 #241A14;position:relative}
+.pill:after{content:"";position:absolute;left:96px;bottom:-34px;width:0;height:0;
+  border:22px solid transparent;border-top-color:#241A14;border-bottom:0}
+.art{flex:1;margin:44px 62px 0;border:5px dashed #E0BFA6;border-radius:28px;
+     display:flex;align-items:center;justify-content:center}
+.art b{font-family:"Jua",sans-serif;font-size:34px;color:#C9A98F;text-align:center;line-height:1.55}
+.note{margin:26px 70px 0;font-size:38px;line-height:1.6;color:#6B564A;text-align:center}
+.src{display:block;font-size:30px;color:#A98D7A;margin-top:12px}
+.foot{padding:16px 0 46px;text-align:center;font-family:"Gaegu",cursive;font-weight:700;
+      font-size:36px;color:#B08968}
+/* ── 판정 도장 ── */
+.claim{margin:64px 74px 0;padding:28px 34px;border:5px dashed #C9A98F;border-radius:24px;
+       font-family:"Gowun Dodum",sans-serif;font-size:44px;line-height:1.42;color:#6B564A;text-align:center}
+.stampwrap{flex:1;display:flex;align-items:center;justify-content:center}
+.stamp{border:12px solid;border-radius:30px;padding:36px 74px;transform:rotate(-8deg);
+       font-family:"Jua",sans-serif;text-align:center;position:relative;background:#FFFDF7}
+.stamp .big{font-size:132px;line-height:1.02;letter-spacing:.04em}
+.stamp .sm{font-size:32px;letter-spacing:.42em;opacity:.72;margin-bottom:6px}
+.stamp:before{content:"";position:absolute;inset:9px;border:3px solid currentColor;border-radius:20px;opacity:.5}
+.stamp.f{border-color:#D62828;color:#D62828}
+.stamp.h{border-color:#E08900;color:#E08900}
+.stamp.t{border-color:#2E8B57;color:#2E8B57}
+.limit{margin:0 68px;padding:24px 30px;background:#fff;border:4px solid #241A14;border-radius:22px;
+       font-family:"Gowun Dodum",sans-serif;font-size:34px;line-height:1.55;color:#4A3B32;text-align:center;
+       box-shadow:7px 7px 0 #241A14}
+.artimg{flex:1;margin:30px 52px 0;display:flex;align-items:center;justify-content:center;min-height:0}
+.artimg img{max-width:100%;max-height:100%;object-fit:contain}
+/* 명제(빈칸) */
+.prop{font-family:"Jua",sans-serif;font-size:94px;color:#241A14;line-height:1.24;text-align:center;
+      padding:150px 60px 0;transform:rotate(-1.2deg);text-shadow:7px 7px 0 #FFC7A8}
+.blank{display:inline-block;min-width:290px;border-bottom:11px solid #241A14;height:.9em;
+       vertical-align:-.05em;margin:0 8px}
+.ask{font-family:"Gaegu",cursive;font-weight:700;font-size:52px;color:#8C6F5E;text-align:center;margin-top:44px}
+.qmark{font-family:"Jua",sans-serif;font-size:360px;color:#F2542D;opacity:.24;text-align:center;
+       line-height:.78;margin-top:auto;padding-bottom:54px;transform:rotate(-6deg)}
+/* 인용 블록 */
+.quote{margin:40px 60px 0;padding:34px 40px;background:#fff;border:6px solid #241A14;border-radius:30px;
+       font-family:"Jua",sans-serif;font-size:50px;line-height:1.4;color:#241A14;text-align:center;
+       box-shadow:11px 11px 0 #241A14;position:relative;transform:rotate(.7deg)}
+.quote:after{content:"";position:absolute;left:88px;bottom:-32px;width:0;height:0;
+  border:21px solid transparent;border-top-color:#241A14;border-bottom:0}
+.side{margin:56px 66px 0;font-size:40px;line-height:1.6;color:#6B564A;text-align:center}
+/* 책 두 권 도해 */
+.books{flex:1;margin:38px 60px 0;display:flex;align-items:center;justify-content:center;gap:46px}
+.bk{flex:1;max-width:330px;aspect-ratio:3/4;border:7px solid #241A14;border-radius:20px;background:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-shadow:10px 10px 0 #241A14}
+.bk.no{transform:rotate(-3deg);background:#EFEAE6}
+.bk.yes{transform:rotate(2.5deg);background:#FFF3D6}
+.bk span{font-family:"Jua",sans-serif;font-size:36px;color:#241A14;text-align:center;line-height:1.35}
+.bk i{font-style:normal;font-size:96px;line-height:1;font-family:"Jua",sans-serif}
+.bk.no i{color:#9A8C84} .bk.yes i{color:#F2542D}
+/* 두 갈래 */
+.paths{flex:1;margin:34px 56px 0;display:flex;align-items:stretch;justify-content:center;gap:36px}
+.pth{flex:1;border:7px solid #241A14;border-radius:24px;background:#fff;padding:28px 20px;
+     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:10px 10px 0 #241A14}
+.pth.warm{background:#FFF3D6;transform:rotate(1.6deg)} .pth.cool{transform:rotate(-1.6deg)}
+.pth .cap{font-family:"Jua",sans-serif;font-size:38px;color:#241A14;text-align:center;line-height:1.3}
+.pth .ar{font-size:54px;color:#F2542D;line-height:1}
+.pth .res{font-size:33px;color:#6B564A;text-align:center;line-height:1.4}
+/* 예고 + CTA */
+.nx{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 58px;gap:26px}
+.nx .lab{font-family:"Gaegu",cursive;font-weight:700;font-size:46px;color:#B08968;letter-spacing:.06em}
+.nx .q{font-family:"Jua",sans-serif;font-size:82px;color:#241A14;line-height:1.24;text-align:center;
+       text-shadow:7px 7px 0 #FFC7A8;transform:rotate(-1.2deg)}
+.cta{margin:0 60px 20px;padding:30px;background:#F2542D;border:6px solid #241A14;border-radius:999px;
+     box-shadow:10px 10px 0 #241A14;text-align:center}
+.cta b{font-family:"Jua",sans-serif;font-size:56px;color:#fff;letter-spacing:.02em}
+.soft{text-align:center;font-size:32px;color:#A98D7A;padding:0 0 46px}
