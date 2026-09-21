@@ -248,6 +248,69 @@ KCI · 구글 스칼라 캐시 · 이 논문을 인용한 리뷰([Springer 2026 
 
 ---
 
+## 확보된 근거 — 산만한 건 아이일까 방일까 (5호 · T1 · 2026-09-21)
+
+> **수요(④):** `집중력·산만` **31회 (3위)**.
+> 부모 원문: 「산만한 아이 집중력 기르는 방법?」 · 「집중력 5세학습지 하는 아이들은 낮은 편인지」
+> · 「조용한 여자 아이인데, 집중력이 너무 부족한 것 같아요」
+
+### 🔴 먼저 — **예고에 걸어 둔 질문은 근거가 없다**
+
+2화 9장 예고를 「**다섯 살이 10분도 못 앉아 있는 게 정상일까요?**」로 걸어 뒀는데,
+그 답이 되려면 «유아의 주의 지속 시간 규준»이 필요하다. **찾아보니 1차 출처가 없다.**
+
+검색으로 나온 것은 전부 **육아 매체·치료실·ABA 업체 블로그(T3)** 였고
+(`happiestbaby` · `brainbalance` · `teis-ei` · `thetreetop` · 심리학자 개인 블로그),
+널리 인용되는 **「나이 × 2~3분」 규칙**의 **1차 연구를 한 곳도 대지 않는다.**
+🔺 1화의 「몰래 나가면 안 된다」와 **같은 자리**다 — 널리 퍼졌는데 출처가 없다.
+
+👉 **§7-2 ② 대로 질문을 바꾼다.** 근거가 주제를 정하지, 주제가 근거를 정하지 않는다.
+새 질문: **「우리 애가 산만한 걸까요, 방이 산만한 걸까요?」**
+
+### 확보된 근거 — [Fisher, Godwin & Seltman 2014, *Psychological Science*](https://journals.sagepub.com/doi/abs/10.1177/0956797614533801)
+
+*"Visual Environment, Attention Allocation, and Learning in Young Children: When Too Much of a Good Thing May Be Bad"*
+([APS 보도자료](https://www.psychologicalscience.org/news/releases/heavily-decorated-classrooms-disrupt-attention-and-learning-in-young-children.html) ✅ 직접 열어 문장·숫자 대조 · 2026-09-21)
+
+| 항목 | 사실 (원문) | 티어 |
+|---|---|---|
+| ① 설계 | *"24 kindergarten students were placed in laboratory classrooms for six introductory science lessons"* — **같은 아이**가 여섯 번 수업을 받았다 | T1 |
+| ② 무엇을 바꿨나 | *"Three lessons were taught in a **heavily decorated** classroom, and three lessons were given in a **sparse** classroom."* | T1 |
+| ③ 🔥 딴짓한 시간 | *"the rate of off-task behavior was higher in the decorated classroom (**38.6%** time spent off-task) than in the sparse classroom (**28.4%** time spent off-task)"* | T1 |
+| ④ 🔥 배운 양 | *"children's accuracy on the test questions was higher in the sparse classroom (**55%** correct) than in the decorated classroom (**42%** correct)"* | T1 |
+
+> 🔥 **페이오프는 ①이다** — **같은 아이, 같은 선생님, 같은 수업.** 바뀐 건 **벽**뿐이었다.
+> 아이의 집중력을 잰 게 아니라 **환경이 같은 아이를 어떻게 바꾸는지**를 쟀다.
+> 그래서 이 편은 **아이 편을 든다**(stance = `defend-child` · ADR-0439 가 팔로우 2.55배를 본 축).
+
+### 🔴 5호에서 «말하면 안 되는 것»
+
+| 쓰고 싶어지는 말 | 왜 안 되나 |
+|---|---|
+| 「집을 꾸미지 마세요」 | 🔴 **교실 연구다.** 집·아이 방은 재지 않았다. 「공부하는 자리」까지가 우리가 말할 수 있는 범위다 |
+| 「장식은 나쁘다」 | 논문 제목이 **«Too Much of a Good Thing»** 이다 — 문제는 «너무 많음»이지 장식 자체가 아니다 |
+| 「우리 애는 산만한 게 아니에요」로 단정 | 이 연구는 **개인차를 안 다뤘다.** 말할 수 있는 건 「환경이 같은 아이를 바꿨다」까지다 |
+| 표본을 안 밝히기 | 🔴 **24명이다.** 작다. 카드에 그대로 적는다 |
+| 「다섯 살 집중 시간은 N분」 | 🔴 **1차 출처가 없다**(위 참조). 어떤 숫자도 쓰지 않는다 |
+
+### 🔴 G7 검산
+
+| | |
+|---|---|
+| **명제(2장)** | 「아이 공부 자리를 예쁘게 꾸며주면 집중이 **잘 된다**」 |
+| **4·5장** | 이 연구가 **장식 많은 교실 vs 민 교실**에서 **딴짓 시간과 시험 점수를 실제로 쟀다** → ✅ 명제를 직접 시험 |
+
+**통과.**
+
+### 🔺 같이 찾았지만 아직 못 연 것
+
+[Sustained Attention in Three-Year-Old Children: The Impact of Teaching Conditions and Choice](https://link.springer.com/article/10.1007/s10643-025-01985-w)
+(*Early Childhood Education Journal*, 2025) — 검색 요약에 **「아이가 고르면 제일 길고, 어른이 제시하면 제일 짧다」**가 있다.
+🔴 **Springer 로그인 벽(303)** 이라 초록을 직접 못 봤다 — **2026-09-21 · 재시도할 자리**다.
+열리면 6장 반전 재료가 된다(환경 → 선택권). 지금은 **쓰지 않는다.**
+
+---
+
 ## 쓰는 법
 
 1. **주제를 고른다** — 위 표에서 ⬜ 중 ①~④가 가장 높은 것. 브랜드 거리로 고르지 않는다
