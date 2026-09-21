@@ -14,7 +14,7 @@ PROBE = """() => {
   const t='많이 운 아이가';
   const base = meas('sans-serif', t);
   return { bhs: meas("'Black Han Sans',sans-serif", t) !== base,
-           pre: meas("Pretendard,sans-serif", t) !== base,
+           pre: meas("P,Pretendard,sans-serif", t) !== base,
            gae: meas("Gaegu,sans-serif", t) !== base };
 }"""
 

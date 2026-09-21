@@ -34,16 +34,23 @@ def build(ep: pathlib.Path, title: str, name: str, source: str, lead: str) -> st
     src = (ep / "cards.html").read_text(encoding="utf-8")
 
     css = re.search(r"<style>(.*?)</style>", src, re.S).group(1)
-    css = re.sub(r"@font-face\{font-family:Q;[^}]*\}", "", css)      # Q 는 로컬 파일로 다시 건다
-    css = css.replace("body{background:#555;font-family:Pretendard,'Noto Sans KR',sans-serif;"
-                      "color:var(--ink);word-break:keep-all}", "")
+
+    # 🔴 폰트는 이 스크립트가 다시 건다 — 카드 쪽 @font-face 는 CDN(렌더용)을 가리킨다
+    css = re.sub(r"@font-face\{font-family:[PQ](?:retendard)?;[^}]*\}\s*", "", css)
+
+    # 🔴 `body{}` 룰은 아티팩트 셸의 body 를 덮어쓴다 — 카드 스코프로 옮긴다
+    body = re.search(r"(?m)^body\{([^}]*)\}", css)
+    if not body:
+        sys.exit("🔴 cards.html 에서 body 룰을 못 찾았습니다 — 카드 스코프를 못 만듭니다")
+    inherit = ";".join(d for d in body.group(1).split(";")
+                       if d.strip() and not d.strip().startswith("background"))
+    css = css[:body.start()] + css[body.end():]
+
     css = css.replace("*{box-sizing:border-box;margin:0;padding:0}",
                       ".card,.card *{box-sizing:border-box;margin:0;padding:0}")
-    css = css.replace(
-        ".card{width:1080px;height:1350px;position:relative;overflow:hidden;"
-        "background:var(--paper);margin:0 0 40px}",
-        ".card{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--paper);"
-        "font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all}")
+    if not re.search(r"(?m)^\.card\{", css):
+        sys.exit("🔴 cards.html 에서 .card 룰을 못 찾았습니다")
+    css = re.sub(r"(?m)^\.card\{", ".card{" + inherit + ";", css, count=1)
 
     cards = re.findall(r'(<section class="card.*?</section>)', src, re.S)
     if len(cards) not in (9, 10):
@@ -51,9 +58,9 @@ def build(ep: pathlib.Path, title: str, name: str, source: str, lead: str) -> st
     role = ROLE if len(cards) == 10 else ROLE9
 
     face = "".join(
-        f"@font-face{{font-family:Pretendard;font-weight:{w};"
+        f"@font-face{{font-family:{fam};font-weight:{w};"
         f"src:url(fonts/Pretendard-{n}.woff2) format('woff2');font-display:block}}"
-        for w, n in WEIGHTS)
+        for fam in ("Pretendard", "P") for w, n in WEIGHTS)
     face += ("@font-face{font-family:Q;src:url(fonts/Pretendard-Black.woff2) format('woff2');"
              "unicode-range:U+0022,U+0027,U+2018-201D}")
 

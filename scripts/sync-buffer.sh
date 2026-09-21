@@ -132,12 +132,26 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   # ── 현재 상태 — 에셋 URL 과 인스타 type 을 그대로 되돌려 보내려고 읽는다 ──────
   local cur
   cur="$(gql "query { post(input:{id:\"$pid\"}) {
-      text
+      text status dueAt
       metadata { ... on InstagramPostMetadata { type shouldShareToFeed firstComment } }
       assets { __typename ... on ImageAsset { source } ... on VideoAsset { source } }
     } }")"
   local msg; msg="$(printf '%s' "$cur" | jq -r '.errors[0].message // empty')"
   [ -z "$msg" ] || { echo "❌ $slug 조회 실패: $msg"; return 1; }
+
+  # 🔴 2026-09-21 사고 — 예약(9/23)이던 1화가 «편집 도중» 오늘 20:53 에 발행됐다.
+  #    Buffer 는 editPost 를 받으면 큐 순서를 다시 셈하면서 슬롯을 앞으로 당길 수 있다
+  #    (릴스 「오분만」은 19분 뒤 나갔다 · LESSONS §2). 그래서 둘을 본다:
+  #    ⓐ 손대기 «전»에 예약 상태인가  ⓑ 손댄 «뒤»에 슬롯이 그대로인가
+  local was_status was_due
+  was_status="$(printf '%s' "$cur" | jq -r '.data.post.status // ""')"
+  was_due="$(printf '%s' "$cur" | jq -r '.data.post.dueAt // ""')"
+  if [ "$was_status" != "scheduled" ]; then
+    echo "🔴 $slug 은 예약본이 아닙니다 (status=$was_status) — 고칠 수 없습니다."
+    echo "   이미 나간 글은 Buffer 로 못 고칩니다. 캡션은 인스타 앱에서, 그림은 교체 불가입니다."
+    echo "   다시 내보내려면: 인스타에서 지우고 ./scripts/publish-buffer.sh 로 새로 적재하세요."
+    return 1
+  fi
 
   local n_assets kind ig_type
   n_assets="$(printf '%s' "$cur" | jq '.data.post.assets | length')"
@@ -248,6 +262,21 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   local got_urls; got_urls="$(printf '%s' "$res" | jq -r '.data.editPost.post.assets[].source')"
   [ "$got_urls" = "$src_urls" ] || { echo "   ❌ 에셋 URL 이 보낸 것과 다릅니다"; ok=0; }
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
+
+  # 🔴 슬롯 감시 — editPost 가 돌려준 값이 아니라 «다시 물어서» 본다
+  local after now_status now_due
+  after="$(gql "query { post(input:{id:\"$pid\"}) { status dueAt } }")"
+  now_status="$(printf '%s' "$after" | jq -r '.data.post.status // ""')"
+  now_due="$(printf '%s' "$after" | jq -r '.data.post.dueAt // ""')"
+  if [ "$now_status" != "scheduled" ]; then
+    echo "🔴🔴 $slug 이 «나갔습니다» — status=$now_status (고치는 사이에 발행됐습니다)"
+    echo "     이미지는 인스타에서 교체할 수 없습니다. 사람이 판단해야 합니다."
+  elif [ "$now_due" != "$was_due" ]; then
+    echo "🔴 $slug 의 예약이 옮겨졌습니다: $was_due → $now_due"
+    echo "   Buffer 가 큐를 다시 셈했습니다. 원하던 자리면 두고, 아니면 다시 잡으세요."
+  else
+    echo "   ⏰ 예약 그대로: $now_due"
+  fi
 
   # ── 보관함 — **영상을 갈아끼웠으면 보관본도 갈아끼운다** (2026-09-02 신설 · ADR-0167) ──
   # 🔴 왜 생겼나: 사용자 지시(2026-09-01)는 「buffer에 영상을 넣은 후에는 **항상**
