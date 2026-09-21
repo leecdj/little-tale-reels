@@ -479,6 +479,18 @@ except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
 print(max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6)))))" "$DIR")
 [ -f "$CURTAIN_DIR/halfL.png" ] || CURTAIN_CLOSE=0
+# 🔴 **0초 커튼은 «안 그리는 것»이지 «0초짜리를 그리는 것»이 아니다** (2026-09-22 실측).
+#    아래 커튼 필터는 `t/$CURTAIN_CLOSE` 로 진행도를 잰다 — 0 이면 **0으로 나눈다.**
+#    `-loop 1 -t 0.0` 과 겹쳐 ffmpeg 이 **끝나지도 죽지도 않고 매달렸다**(38분 뒤 손으로
+#    죽였다). 실패가 아니라 **정지**라 로그도 종료 코드도 안 남는다 — 사람이
+#    「왜 아직도 합성 중이지」로만 알아챈다.
+#    🔴 가드는 아래 `[ "${CURTAIN_CLOSE:-0}" != "0" ]` 로 **있었다.** 그런데 문자열
+#    비교라 값이 `0.0` 이면 「0이 아니다」로 통과한다 — 안전한 척하는 가드다(CLAUDE.md §8).
+#    🔴 어쩌다 0 이 되나: 위 길이 폴백이 `curtainCloseSec` 이 없으면 **여는 커튼값**
+#    (`curtainSec`)을 물려받는다. S107 이후 머리 규격은 여는 커튼을 0 으로 끄므로,
+#    날짜 없는 폴더(시트콤)에서 그걸 대본에 적는 순간 **닫는 커튼까지 0** 이 된다.
+awk -v v="${CURTAIN_CLOSE:-0}" 'BEGIN{exit (v+0 > 0.01)?1:0}' && CURTAIN_CLOSE=0
+
 # 🔴 **연출 손잡이 — 컷 펀치 · 낙차 플래시 · 간판 등장** (2026-09-22 · ADR-0478).
 #    사장님 지시 「더 트렌디하게 예쁘게」. 셋 다 **기본이 꺼져 있다** — 재고 편은 한
 #    프레임도 안 바뀐다. 켜는 것은 대본 한 줄(`meta.punch`·`meta.flashCut`·`meta.signDrop`)이다.
