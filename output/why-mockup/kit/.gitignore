@@ -7,3 +7,5 @@ reels/meta.json
 reels/sfx*.json
 reels/scenes*.json
 cards/*/out/
+cards/*/fonts
+reels/fonts
