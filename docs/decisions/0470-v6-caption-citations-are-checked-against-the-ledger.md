@@ -1,3 +1,12 @@
+---
+adr: 0470
+status: accepted
+date: 2026-09-21
+topic: caption
+supersedes:
+superseded-by:
+---
+
 # ADR-0470 — v6 캡션의 인용도 원장과 대조한다
 
 - 날짜: 2026-09-21
