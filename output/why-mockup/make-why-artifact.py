@@ -2,7 +2,7 @@
 """<편 폴더>/cards.html → <편 폴더>/artifact.html 을 «통째로» 다시 짓는다.
 
 사장님이 1화 리뉴얼(`why1-renewal.zip`)로 확정한 디자인 시스템 전용이다.
-카드 9장은 `cards.html` 하나에 `<section class="card" id="cN">` 로 들어 있고,
+카드 9~10장은 `cards.html` 하나에 `<section class="card" id="cN">` 로 들어 있고,
 이 스크립트는 그 머리(토큰·컴포넌트 CSS)를 그대로 아티팩트 스코프로 옮긴다.
 
 🔴 폰트가 두 갈래다:
@@ -19,8 +19,12 @@
 """
 import argparse, hashlib, pathlib, re, sys
 
-ROLE = ["훅 · 커버", "공감 · 장면", "퀴즈", "실험 · 방법", "결과 · 정답",
-        "반전", "판정", "행동 · 대사", "저장 · 예고"]
+# 🔴 v3.1(2026-09-21 사장님 확정) — 9장 → 10장. 2·3장이 «슈퍼 훅»으로 새로 생겼고
+#    퀴즈가 4장, 정답이 6장으로 밀렸다. 구 9장 편은 ROLE9 로 떨어진다.
+ROLE = ["훅 · 커버", "맥락 · 슈퍼 훅 ①", "뒤집기 · 슈퍼 훅 ②", "퀴즈", "실험 · 근거",
+        "정답 · 데이터", "반전 · 뉘앙스", "판정", "오늘 쓸 대사", "저장 · 예고"]
+ROLE9 = ["훅 · 커버", "공감 · 장면", "퀴즈", "실험 · 방법", "결과 · 정답",
+         "반전", "판정", "행동 · 대사", "저장 · 예고"]
 
 WEIGHTS = ((500, 'Medium'), (600, 'SemiBold'), (700, 'Bold'),
            (800, 'ExtraBold'), (900, 'Black'))
@@ -42,8 +46,9 @@ def build(ep: pathlib.Path, title: str, name: str, source: str, lead: str) -> st
         "font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all}")
 
     cards = re.findall(r'(<section class="card.*?</section>)', src, re.S)
-    if len(cards) != 9:
-        sys.exit(f"🔴 카드가 9장이 아닙니다: {len(cards)}장")
+    if len(cards) not in (9, 10):
+        sys.exit(f"🔴 카드가 9장도 10장도 아닙니다: {len(cards)}장")
+    role = ROLE if len(cards) == 10 else ROLE9
 
     face = "".join(
         f"@font-face{{font-family:Pretendard;font-weight:{w};"
@@ -53,16 +58,16 @@ def build(ep: pathlib.Path, title: str, name: str, source: str, lead: str) -> st
              "unicode-range:U+0022,U+0027,U+2018-201D}")
 
     figs = "".join(
-        f'<figure><figcaption><b>{i+1}</b><span>{ROLE[i]}</span></figcaption>'
+        f'<figure><figcaption><b>{i+1}</b><span>{role[i]}</span></figcaption>'
         f'<div class="stage">{c}</div>'
         f'<div class="memo" data-n="{i+1}" data-ph="이 장에서 고칠 것 · 뺄 것"></div></figure>'
         for i, c in enumerate(cards))
 
     key = "why-" + hashlib.sha1("".join(cards).encode()).hexdigest()[:10]
     out = TEMPLATE.format(name=name, face=face, css=css, title=title,
-                          lead=lead, figs=figs, source=source, key=key)
+                          lead=lead, figs=figs, source=source, key=key, n=len(cards))
     (ep / "artifact.html").write_text(out, encoding="utf-8")
-    return f"{ep.name}/artifact.html {len(out):,}바이트 · 카드 9장 · 키 {key}"
+    return f"{ep.name}/artifact.html {len(out):,}바이트 · 카드 {len(cards)}장 · 키 {key}"
 
 
 TEMPLATE = """<title>{name}</title>
@@ -115,7 +120,7 @@ footer{{margin-top:60px;border-top:2px solid var(--edge);padding-top:22px;color:
 {figs}
 <footer>
 근거 — {source}<br>
-발행 예정 — 인스타그램 캐러셀 9장 · 1080×1350 · @littletale.kids
+발행 예정 — 인스타그램 캐러셀 {n}장 · 1080×1350 · @littletale.kids
 </footer>
 </div>
 <script>

@@ -50,8 +50,9 @@ async def main():
         if not all(ok.values()):
             print("🔴 폰트가 안 붙었습니다 — 굽지 않습니다"); await b.close(); sys.exit(1)
         (HERE/'out').mkdir(exist_ok=True)
+        n_cards = await pg.evaluate("() => document.querySelectorAll('section.card').length")
         bad = []
-        for i in range(1, 10):
+        for i in range(1, n_cards + 1):
             dest = HERE/'out'/f'{i:02d}.png'
             for attempt in range(3):
                 await pg.evaluate(ONLY, i)
@@ -61,7 +62,7 @@ async def main():
                 print(f"  ⟳ {i:02d} 다시 (합성 덜 됨)")
             else:
                 bad.append(i)
-        print("✓ 9장" if not bad else f"🔴 {bad} 장이 계속 깨집니다")
+        print(f"✓ {n_cards}장" if not bad else f"🔴 {bad} 장이 계속 깨집니다")
         await b.close()
         if bad: sys.exit(1)
 asyncio.run(main())
