@@ -27,12 +27,12 @@ ROOT="$(pwd)"
 #    🔴 파이프는 `set -u`·`pipefail` 아래서 **빈 폴더를 정상 입력으로** 받아야 한다 —
 #    첫 판이 여기서 죽어 시험 출력이 통째로 빈칸이 됐다(무엇이 막았는지도 안 보였다).
 _approve() {
-  _d="$1"
-  mkdir -p "$_d/scenes"
-  _h=$(find "$_d/scenes" -maxdepth 1 -name 'cut*.png' -print0 2>/dev/null \
-         | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1)
-  [ -n "$_h" ] || _h=empty
-  printf '%s\n시험\n' "$_h" > "$_d/scenes/.approved"
+  # 🔴 **해시 계산을 베끼지 않는다** — 진짜 승인 스크립트를 부른다 (2026-09-21).
+  #    첫 판은 `sha256sum` 파이프라인을 여기에 복사해 뒀는데, 그러면 본체의 셈법이
+  #    바뀌는 날 **시험만 옛 셈법으로 남아** 초록인 채 규격을 안 지키게 된다
+  #    (CLAUDE.md §9 「남의 시험이 내 규칙의 증거가 된다」와 같은 자리다).
+  mkdir -p "$1/scenes"
+  "$ROOT/scripts/approve-scenes.sh" "$1" >/dev/null 2>&1
 }
 # 🔴 몸통은 **절대경로**로 부른다 — `./scripts/gen-clips.sh` 로 쓰면 이 파일의 호출을
 #    일괄 치환할 때 **자기 몸통까지 바뀌어 무한 재귀**가 된다(첫 판이 그랬고, 셸이
