@@ -168,6 +168,31 @@ F1·F2 와 같은 것이 되고, 형식을 셋으로 늘린 이유가 사라진�
 > **다른 일이고 다른 것을 키운다** — 글자는 «지금 단어 읽기»로 가고, 읽어주기는
 > «나중 이해»로 간다. 제품을 한마디도 말하지 않으면서 제품이 하는 일에 착지한다.
 
+### 🆕 한국 아이 데이터 — 「한글을 떼게 해준 능력」은 고학년에 남지 않았다 (2026-09-21)
+
+| 항목 | 사실 | 출처 | 티어 |
+|---|---|---|---|
+| ⑦ 한글은 **투명한 철자**다 | 글자와 소리가 **1:1로 대응**해 읽기 규칙이 단순하다. 그래서 한국 유치원생은 이미 단어 읽기가 능숙한 경우가 많다 | [Frontiers in Psychology 2022 · Hangul 철자 단위 연구](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.797874/full) | T2 |
+| ⑧ 🔥 **읽기 정확도** | *"Visual cognition, phonological awareness, naming speed and receptive vocabulary significantly predicted reading accuracy in children in Grades 1 and 2, whereas visual cognition, phonological awareness and rapid naming speed **did not predict** reading accuracy in children in higher grades."* → 고학년에 남은 건 **수용 어휘**뿐이다 | [Park 2015, *Dyslexia* 21, 235–253](https://doi.org/10.1002/dys.1500) · 한국 아동 **1~4학년** | T1 |
+| ⑨ 🔥 **읽기 유창성** | *"Phonological awareness, rapid naming speed and receptive vocabulary were crucial abilities in children in Grades 1 to 3, whereas **phonological awareness was not a significant predictor in children in Grade 4**."* | 같은 곳 | T1 |
+
+🔴 **막힌 것 — 다시 시도해 볼 자리** (2026-09-21)
+Park 2015 의 **표본 수(N)를 못 찾았다.** 막힌 경로: PubMed(쿠키 차단) · Wiley(403) ·
+EuropePMC(403) · Semantic Scholar(빈 페이지) · 검색 요약 3회(숫자 없음).
+👉 **그래서 카드에 표본 수를 쓰지 않는다.** 다시 시도할 곳: ResearchGate 전문 요청 ·
+KCI · 구글 스칼라 캐시 · 이 논문을 인용한 리뷰([Springer 2026 Hangul 읽기 발달 장](https://link.springer.com/rwe/10.1007/978-3-032-01973-8_21)).
+🔺 ⑧⑨ 의 문장은 **검색 요약이 두 번 같은 문장을 돌려준 것**이고 초록 원문을 직접 열지는 못했다 —
+숫자를 인용할 때 한 번 더 확인한다.
+
+### 🔴 2화에서 «말하면 안 되는 것»
+
+| 쓰고 싶어지는 말 | 왜 안 되나 |
+|---|---|
+| 「한글 가르치기는 소용없다」 | ④ 에서 글자 가르치기는 **1학년 단어 읽기를 예측했고** 3학년 읽기로 **간접적으로 이어졌다.** 「소용없다」가 아니라 **「가는 길이 다르다」**다 |
+| 「어휘가 «이해»를 가른다」 (Park 인용으로) | 🔴 Park 2015 에는 **읽기 이해 측정이 없다** — 정확도·유창성·철자뿐이다. 「이해」는 ⑤(Sénéchal)에서만 말한다 |
+| 「한글은 늦게 가르쳐야 한다」 | 어느 연구도 «늦게»를 권하지 않았다. ①~③(Suggate)은 **영어권 학교 수업 시작 나이**이고, 한글은 투명한 철자라 습득 곡선이 다르다 — **한글에 그대로 붙이지 않는다** |
+| Park 2015 의 표본 수 | 🔴 **미확인.** 위 「막힌 것」 참조 |
+
 ### 🔴 쓸 때 조심할 것
 
 | 무엇 | 왜 |
