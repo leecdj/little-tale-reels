@@ -222,7 +222,9 @@ KCI · 구글 스칼라 캐시 · 이 논문을 인용한 리뷰([Springer 2026 
 | ② 적응 기간 | *"the toddlers attended part-time and were accompanied by their mothers for approximately 2 weeks (**M = 9 days**, SD = 6.9)"* | T1 |
 | ③ 🔥 몸이 말한 것 | *"salivary cortisol rose over the first **60 min** following the mothers' departures to levels that were **75% to 100% higher than at home**."* | T1 |
 | ④ 🔥🔥 **더 운 쪽이 «안정» 애착이었다** | *"Compared with insecure infants, **secure infants had markedly lower cortisol levels during the adaptation phase and higher fuss and cry levels during the separation phase**, and **their fuss and cry levels were significantly correlated with their cortisol levels**."* | T1 |
-| ⑤ 🔥 오래 남은 것 | *"**Attachments remained secure or became secure if mothers spent more days adapting** their children to child care."* | T1 |
+| ⑤ 🔥 오래 남은 것 | *"**Attachments remained secure or became secure if mothers spent more days adapting** their children to child care."* 🔴 **애착은 적응 전과 «3개월 뒤»에 쟀다** — 코르티솔 추적이 5개월 뒤까지인 것과 시점이 다르다(2026-09-21 사장님이 잡으심) | T1 |
+| ⑥ 🔴 «덜 운 아이»는 편했나 | **아니다.** 분리 첫 며칠 코르티솔은 애착 그룹 간 **차이가 없었다** — 덜 울어도 수치는 비슷하게 높았다. 울음-코르티솔 상관이 없던 쪽이 불안정 애착이다 | T1 |
+| ⑦ 🔴 5개월 뒤 | 코르티솔은 줄었지만 **여전히 집보다 높았다** | T1 |
 
 > 🔥 **④ 가 이 편의 페이오프다.** 울음과 몸의 반응이 **같이 움직인 건 안정 애착 아이뿐**이었다.
 > 부모가 부러워하는 「안 우는 아이」는 편해서가 아닐 수 있다.
@@ -231,6 +233,8 @@ KCI · 구글 스칼라 캐시 · 이 논문을 인용한 리뷰([Springer 2026 
 
 | 쓰고 싶어지는 말 | 왜 안 되나 |
 |---|---|
+| 🔴 「엄마가 현관에서 조금 더 머물러라」 | **연구가 잰 건 «적응 기간의 일수»다** — 등원 당일 현관에서 더 버티는 게 아니다. 2026-09-21 에 내가 이 둘을 섞어 9장 대사를 「엄마 조금만 더 있다 갈게」로 썼고 사장님이 잡으셨다. 정본은 **「울어도 괜찮아. 이따 꼭 데리러 올게.」 + 「적응기는 넉넉히」** 다 |
+| 「울음과 몸이 같이 간다 = 관계가 살아 있다는 신호」 | **해석이 한 겹 얹혔다.** 잰 것은 「안정 애착 아이는 울음이 실제 스트레스를 그대로 반영했다」이지 «살아 있다는 신호»가 아니다 |
 | 「적응 기간을 늘리면 아이 스트레스가 준다」 | 🔴 **정반대로 적혀 있다** — *"the number of days mothers spent in child care **did not affect cortisol levels**"*. ⑤ 에서 바뀐 건 **애착**이지 그날의 호르몬이 아니다. 8장은 **「남은 건 관계였어요」**로 착지한다 |
 | 「안 우는 아이는 애착에 문제가 있다」 | **공포 조장이고 과장이다.** 연구가 말한 건 «우는 양이 적응의 척도가 아니다»이지 «안 울면 문제»가 아니다. 🔴 부모를 겁주는 문장은 이 시리즈에서 제일 위험한 종류다 |
 | 「몰래 나가면 안 된다」 | 🔴 **근거를 못 찾았다.** 검색으로 나온 건 전부 유치원 블로그·육아 매체(T3)이고 *"Research is consistent that…"* 라고 쓰면서 **출처를 대지 않는다.** 널리 퍼진 조언이지만 우리 판엔 못 올린다 |
@@ -274,7 +278,7 @@ KCI · 구글 스칼라 캐시 · 이 논문을 인용한 리뷰([Springer 2026 
 
 | 항목 | 사실 (원문) | 티어 |
 |---|---|---|
-| ① 설계 | *"24 kindergarten students were placed in laboratory classrooms for six introductory science lessons"* — **같은 아이**가 여섯 번 수업을 받았다 | T1 |
+| ① 설계 | *"24 kindergarten students were placed in **laboratory classrooms** for six introductory science lessons"* — **같은 아이**가 여섯 번 수업을 받았다. 🔴 **«대학 부설 실험 교실»이다** — 다니던 유치원이 아니다. 카드에 그대로 적는다(2026-09-21 사장님 지적) | T1 |
 | ② 무엇을 바꿨나 | *"Three lessons were taught in a **heavily decorated** classroom, and three lessons were given in a **sparse** classroom."* | T1 |
 | ③ 🔥 딴짓한 시간 | *"the rate of off-task behavior was higher in the decorated classroom (**38.6%** time spent off-task) than in the sparse classroom (**28.4%** time spent off-task)"* | T1 |
 | ④ 🔥 배운 양 | *"children's accuracy on the test questions was higher in the sparse classroom (**55%** correct) than in the decorated classroom (**42%** correct)"* | T1 |
