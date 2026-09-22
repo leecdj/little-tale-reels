@@ -898,7 +898,10 @@ if pop > 0:
         out.append(\"[%d:v]crop=1080:%d:0:%d,format=rgba,fade=t=in:st=%.3f:d=%s:alpha=1[fc%d]\"
                    % (k + 1, 1920 - sp, sp, off, os.environ['CAPPOP'], k))
         y = \"'%d+22*(1-min(1,max(0,t-%.3f)/%s))'\" % (sp, off, os.environ['CAPPOP'])
-        out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
+        # 🔴 **반닫힌 구간이다** (2026-09-23 · ship-check ③-3 이 잡았다). `between` 은
+        #    **양끝을 포함**해서 맞닿은 두 창이 경계 프레임에 둘 다 참이 된다 — 자막 두 장이
+        #    한 프레임에 겹쳐 거기만 1.1~1.5 어두워진다(번쩍임). 실측 물줘 9.43초 · 봐봐 9.47초.
+        out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='gte(t,%.3f)*lt(t,%.3f)'[oa%d]\"
                    % (src, k, y, off, off + sec, k + 1))
         src = 'oa%d' % (k + 1)
 else:
@@ -906,7 +909,7 @@ else:
     #    화면 규격을 가정하지 않으므로 어떤 크기에서도 돈다(짝 시험은 108x192 로 돈다).
     src = 'v'
     for k, (f, off, sec) in enumerate(fr):
-        out.append(\"[%s][%d:v]overlay=0:0:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
+        out.append(\"[%s][%d:v]overlay=0:0:format=auto:enable='gte(t,%.3f)*lt(t,%.3f)'[oa%d]\"
                    % (src, k + 1, off, off + sec, k + 1))
         src = 'oa%d' % (k + 1)
 out.append('[%s]null[oa]' % src)
