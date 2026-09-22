@@ -1,8 +1,8 @@
 {
  "v": 1,
  "from": "measured",
- "voiceHash": "sha256:81974c52a98bd5d5253bcabc506a6330",
- "scriptHash": "sha256:7ae3c5a53738bc63cc52ffad9252f955",
+ "voiceHash": "sha256:e1473a69aef348963b9c9fb0ac6a24d0",
+ "scriptHash": "sha256:9cbffd1e07f7c4dff76c3c25bbf69177",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,97 +13,97 @@
  "cuts": [
   {
    "n": 1,
-   "need": 0.77,
+   "need": 0.9,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 2.23,
+   "waste": 2.1,
    "lines": [
     {
      "i": 0,
-     "sec": 0.77,
+     "sec": 0.9,
      "off": 0.0
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.6,
+   "need": 1.57,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.4,
+   "waste": 1.43,
    "lines": [
     {
      "i": 0,
-     "sec": 1.6,
+     "sec": 1.57,
      "off": 0.0
     }
    ]
   },
   {
    "n": 3,
-   "need": 2.63,
+   "need": 2.1,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.37,
+   "waste": 0.9,
    "lines": [
     {
      "i": 0,
-     "sec": 2.63,
+     "sec": 2.1,
      "off": 0.0
     }
    ]
   },
   {
    "n": 4,
-   "need": 2.86,
+   "need": 2.43,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.14,
+   "waste": 0.57,
    "lines": [
     {
      "i": 0,
-     "sec": 1.53,
+     "sec": 1.6,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.33,
-     "off": 1.53
+     "sec": 0.83,
+     "off": 1.6
     }
    ]
   },
   {
    "n": 5,
-   "need": 3.04,
-   "dur": 4,
+   "need": 2.93,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.96,
+   "estCr": 5.25,
+   "waste": 0.07,
    "lines": [
     {
      "i": 0,
-     "sec": 1.57,
+     "sec": 1.43,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.47,
-     "off": 1.57
+     "sec": 1.5,
+     "off": 1.43
     }
    ]
   }
  ],
  "totals": {
-  "need": 10.9,
-  "dur": 16,
-  "waste": 5.1,
+  "need": 9.93,
+  "dur": 15,
+  "waste": 5.07,
   "clipFrom": 0,
-  "wastePct": 31.9,
-  "estCr": 28.0,
-  "actualCr": 24.0
+  "wastePct": 33.8,
+  "estCr": 26.25,
+  "actualCr": 22.5
  }
 }
