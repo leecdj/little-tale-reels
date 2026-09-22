@@ -199,6 +199,40 @@ _VOWHO_QUOTED = _re2.compile(r'^\s*["\u201c\u300c].*["\u201d\u300d"]\s*$')
 #    그래서 «몇 초 안에 끝내라»를 프롬프트에 넣어 애초에 가깝게 굽는다.
 #    🔴 초는 **대본이 잰 값**이다(`voSec` 합 = 우리 TTS 실측) — 지어내지 않는다.
 #    🔴 값이 없으면 한 글자도 안 붙는다 — 재고 프롬프트는 바이트가 그대로다.
+# 🔴 **음절 분해를 프롬프트에 적는다** (2026-09-23 · 근거 `docs/EXTERNAL-FACTS.md` 의
+#    2026-09-05 대조 실험). 결론이 둘이었다:
+#      ① `audio_references` 는 **입을 몰지 않는다** — 오디오를 «말 0.7초 + 무음 1.3초»로
+#         만들어 보니 **말할 때 다물고 무음에서 벌렸다.** 오디오 구동 립싱크는 없다.
+#      ② 되는 것은 **프롬프트의 음절 분해**다 — 「짧은 문장을 외친다」로만 쓰면 아무 입이나
+#         벌리는데, 음절과 입 모양을 적으면 음절다운 입이 나온다(실측 대조). **비용 0원.**
+#    🔴 그 결론이 **프롬프트에 한 번도 안 들어가 있었다** — 기록은 있는데 기계가 없던 자리다.
+_JUNG_SHAPE = (
+    "open", "spread", "open", "spread", "open", "spread", "open", "spread",
+    "round", "open", "spread", "round", "round", "round", "round", "spread",
+    "round", "round", "flat", "flat", "spread",
+)
+# 🔴 짧게 쓴다 — 긴 판(150자)은 컷1 프롬프트를 상한 2480자 위로 25자 밀어냈다.
+#    모델은 open/round/spread/flat 네 낱말로 충분히 알아듣는다(뜻은 음절이 진다).
+_SHAPE_EN = {"open": "open", "round": "round", "spread": "spread", "flat": "flat"}
+
+
+def _syllable_clause(lines):
+    """대사의 음절마다 입 모양 — 같은 모양끼리 묶어 짧게. 한글이 없으면 빈 문자열."""
+    buckets = {}
+    for t in (lines or []):
+        for ch in str(t):
+            if not ("가" <= ch <= "힣"):
+                continue
+            buckets.setdefault(_JUNG_SHAPE[(ord(ch) - 0xAC00) % 588 // 28], []).append(ch)
+    if not buckets:
+        return ""
+    parts = []
+    for shape in ("open", "round", "spread", "flat"):
+        got = buckets.get(shape)
+        if got:
+            parts.append(_SHAPE_EN[shape] + " on " + "·".join(dict.fromkeys(got)))
+    return "Mouth shape per syllable — " + " / ".join(parts) + ". "
+
 def _pace_clause(sec):
     if not sec or float(sec) <= 0:
         return ""
@@ -213,13 +247,14 @@ def _say_clause(lines, sec=None):
     if not lines:
         return ""
     _pace = _pace_clause(sec)
+    _syl = _syllable_clause(lines)
     if len(lines) == 1:
-        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. {_pace}'
+        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. {_syl}{_pace}'
     _body = ", then a one-beat pause with the lips together, then ".join(
         f'"{l}"' for l in lines)
     return (f"Korean lines in this order: {_body} — mouth those syllables in that order, then "
             "stop. The mouth keeps moving through every one of those lines; it does not stay "
-            f"closed after the first. {_pace}")
+            f"closed after the first. {_syl}{_pace}")
 
 
 def _spoken_line(c):
