@@ -24,6 +24,14 @@ KST = timezone(timedelta(hours=9))
 # 신호등 문턱 — 중앙값 대비 배수
 GOOD, BAD = 1.5, 0.7
 
+# 🔴 실결제 시작일. 이 날 «전»의 결제는 테스트다.
+#    2026-09-22 실측: 확정 결제 3건 · N원 이 잡히는데 8/5·9/4·9/16·9/17 로 흩어져
+#    있고 그 날들의 `books` 가 전부 0 이다(결제했는데 책이 안 나왔다). 피치(9/16)에도
+#    「매출 0 · 카드사 심사 중」이라 적혀 있다 — 사장님이 흐름을 시험한 것으로 본다.
+#    🔴 None 이면 «확인 필요»로 표시하고 매출로 안 센다. 지어내지 않는다(절대룰 7).
+#    실결제가 열리는 날 이 값을 적으면 그때부터 진짜로 센다.
+LIVE_PAYMENTS_FROM = None       # 예: "2026-10-05"
+
 
 # ── .env ──────────────────────────────────────────────────────────
 def env() -> dict:
@@ -185,13 +193,39 @@ def brief_lines(rows: list[dict], m: dict) -> list[str]:
 
     # D-100 — 중단선 (인터뷰 확정)
     dday = (datetime(2026, 12, 31, tzinfo=KST) - today).days
-    kpi = admin("admin_kpi_summary", p_days=30, p_from=None, p_to=None, p_market=None)
-    if kpi:
+    kpi = admin("admin_kpi_summary", p_days=3650, p_from=None, p_to=None, p_market=None)
+    if not kpi:
+        L.append(f"첫 결제까지 D-{dday}. (제품 숫자를 못 읽어요 — `ops/probe-wwai.py` 로 확인하세요)")
+    else:
         pay = kpi.get("payment") or {}
         got = pay.get("confirmed") or 0
-        L.append(f"첫 결제까지 D-{dday}. 지금 확정 결제 {got}건 · 매출 {pay.get('revenue', 0):,}원.")
-    else:
-        L.append(f"첫 결제까지 D-{dday}. (제품 숫자는 아직 못 읽어요 — PR #1495 머지·적용 대기)")
+        if LIVE_PAYMENTS_FROM:
+            L.append(f"첫 결제까지 D-{dday}. 실결제 확정 {got}건 · {pay.get('revenue', 0):,}원 "
+                     f"({LIVE_PAYMENTS_FROM} 부터).")
+        elif got:
+            L.append(f"🔴 첫 결제까지 D-{dday}. **아직 실결제 0건입니다** — 원장에 확정 {got}건"
+                     f"({pay.get('revenue', 0):,}원)이 있지만 **테스트로 봅니다**"
+                     f"(결제일이 흩어져 있고 책 생성 0건). 실결제가 열리면 "
+                     f"`ops/room.py` 의 LIVE_PAYMENTS_FROM 에 날짜를 적어 주세요.")
+        else:
+            L.append(f"첫 결제까지 D-{dday}. 아직 0건.")
+
+        # 🔴 콘텐츠가 매출을 만드는지 — 이게 ADR-0475 D8 이 말한 «유일한 다리»다
+        src = admin("admin_source_stats", p_days=90, p_from=None, p_to=None) or []
+        ig = [r for r in src if "insta" in str(r.get("source", "")).lower()
+              or "ig" == str(r.get("source", "")).lower()]
+        if not ig:
+            unknown = sum(r.get("visits") or 0 for r in src
+                          if str(r.get("source")) in ("other", "direct", "", "None"))
+            L.append(f"🔴 **인스타 → 제품 귀속이 아직 안 잡힙니다** — 유입 {unknown:,}건이 "
+                     f"«other·direct» 로만 들어옵니다. UTM 이 안 붙어서 「콘텐츠가 돈을 "
+                     f"만드나」를 잴 방법이 지금 없습니다.")
+
+        ue = admin("admin_unit_economics", p_days=3650) or {}
+        buyers = ue.get("buyers") or 0
+        if buyers and buyers < 10:
+            L.append(f"🔺 재구매율 {ue.get('repeat_rate')}% 로 보이지만 **구매자가 {buyers}명**이라 "
+                     f"판정할 수 없습니다 (표본 10명 이상부터 봅니다).")
 
     # 최근 편
     if rows:
