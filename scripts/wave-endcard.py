@@ -22,8 +22,27 @@ ADR-0442 D2 가 엔드카드 그림을 `brand/assets/character/milli-wave.png` �
 
 사용법:  python3 scripts/wave-endcard.py <편 폴더> [--raw <클립mp4>] [--ss 초] [--revert]
 """
-import argparse, json, os, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys
 from pathlib import Path
+
+# 🔴 **numpy/PIL 있는 파이썬으로 스스로 갈아탄다** (2026-09-23 실측). 맥 기본 python3 에는
+#    PIL 이 없어서 `python3 scripts/wave-endcard.py` 가 ModuleNotFoundError 로 죽고,
+#    짝 시험도 같은 이유로 빨갰다 — «안 터지고 기능만 죽는» 게 아니라 아예 못 부르는 자리다.
+#    목록은 `compose-reel-v2.sh` 의 `MPY` 와 같다(둘이 갈리면 한쪽만 도는 날이 온다).
+try:
+    import numpy, PIL  # noqa: F401
+except ModuleNotFoundError:
+    if not os.environ.get("_LT_WAVE_REEXEC"):
+        for _c in ("~/opt/anaconda3/bin/python3",
+                   "/opt/homebrew/bin/python3", "python3"):
+            _p = shutil.which(_c) or (_c if os.access(_c, os.X_OK) else None)
+            if not _p or os.path.realpath(_p) == os.path.realpath(sys.executable):
+                continue
+            if subprocess.run([_p, "-c", "import numpy, PIL"],
+                              capture_output=True).returncode == 0:
+                os.execve(_p, [_p, os.path.abspath(__file__)] + sys.argv[1:],
+                          dict(os.environ, _LT_WAVE_REEXEC="1"))
+    sys.exit("❌ numpy · PIL 이 있는 python3 을 못 찾았다 — pip3 install pillow numpy")
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -35,8 +54,32 @@ RATIO_TOL = 0.02
 RADIUS_CQW = 4.2          # border-radius:4.2cqw · 컨테이너 = 프레임 너비
 
 
+def art_box_marked(png: Path):
+    """`?ctabox=1` 로 구운 자리표 장에서 아트 박스를 **읽는다** → (x, y, w, h) 또는 None.
+
+    🔴 **찾는 게 아니라 읽는 것이다** (2026-09-22 · ADR-0496 D5). 아래 `art_box` 는
+       명암 가장자리로 «찾고» 있었는데, CTA 규격이 `cta-full` 로 바뀌며 `.art` 비율이
+       4/5 → 4/3 이 되자 그대로 죽었다 — 「아트 박스 가로를 못 찾았다 (168px)」.
+       그런데 그 레이아웃은 **우리가 쓴 것**이다. 화면에서 되찾을 이유가 없다.
+       템플릿이 아트 박스만 마젠타로 칠한 같은 장을 내고, 여기서는 그 색의 사각형을
+       읽는다. 다음에 규격이 또 바뀌어도 이 길은 안 깨진다.
+    """
+    if not png.exists():
+        return None
+    a = np.array(Image.open(png).convert("RGB"))
+    m = (a[:, :, 0] > 200) & (a[:, :, 1] < 60) & (a[:, :, 2] > 200)
+    if m.sum() < 5000:                     # 자리표가 안 칠해졌다 — 옛 길로 간다
+        return None
+    ys, xs = np.where(m)
+    x, y = int(xs.min()), int(ys.min())
+    return x, y, int(xs.max()) - x + 1, int(ys.max()) - y + 1
+
+
 def art_box(png: Path):
-    """렌더된 CTA 프레임에서 아트 박스 사각형을 잰다 → (x, y, w, h)."""
+    """렌더된 CTA 프레임에서 아트 박스 사각형을 잰다 → (x, y, w, h).
+
+    🔴 **옛 길이다** — 자리표 장(`f-ctabox.png`)이 없는 편(재고)에서만 쓴다.
+    """
     im = np.array(Image.open(png).convert("RGB")).astype(float)
     H, W, _ = im.shape
     band = im[int(H * 0.15):int(H * 0.55)]
@@ -130,14 +173,20 @@ def main():
             f"   클립이 없으면 이 스크립트를 안 부르면 된다 — 엔드카드는 정지 그림으로 나간다(옛 동작).")
 
     sec = float(json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
-                .get("cta", {}).get("sec", 2.5))
+                .get("cta", {}).get("sec", 4.0))   # 🔴 4초 (2026-09-22 사장님)
 
     # 🔴 «뚫기»는 원본이 아니라 사본에 한다 — 되돌릴 길을 남긴다(삽질방지 ④)
     if not keep.exists():
         keep.write_bytes(cta.read_bytes())
     src = Image.open(keep).convert("RGBA")
     W, H = src.size
-    x, y, w, h = art_box(keep)
+    # 🔴 자리표 장이 있으면 **읽고**, 없으면(재고 편) 옛 길로 «찾는다».
+    _mk = art_box_marked(cta.parent / "f-ctabox.png")
+    if _mk:
+        x, y, w, h = _mk
+        print(f"   📐 아트 박스를 자리표에서 읽었다 — {w}x{h} @ {x},{y}")
+    else:
+        x, y, w, h = art_box(keep)
     rad = int(round(RADIUS_CQW / 100 * W))
 
     # ① 배경 영상 — 클립을 아트 박스 자리에 cover 로 앉힌 1080x1920
@@ -165,9 +214,27 @@ def main():
     # ② 판에 둥근 구멍 — 그 자리만 알파 0
     mask = Image.new("L", (W, H), 255)
     ImageDraw.Draw(mask).rounded_rectangle([x, y, x + w, y + h], radius=rad, fill=0)
+    _m = Image.fromarray(np.array(mask))
+    def _punch(path):
+        """그 장의 아트 박스를 같은 모양으로 뚫는다 — 안 뚫으면 그 장이 얹히는 동안
+        **손 흔드는 영상이 가려져 화면이 멈춘다.**"""
+        im = Image.open(path).convert("RGBA")
+        im.putalpha(Image.fromarray(np.minimum(np.array(im.getchannel("A")), np.array(_m))))
+        im.save(path)
     out = src.copy()
     out.putalpha(Image.fromarray(np.minimum(np.array(src.getchannel("A")), np.array(mask))))
     out.save(cta)
+    # 🔴 **CTA 위에 겹치는 장들도 같이 뚫는다** (2026-09-22 사장님 「CTA 밀리 영상이
+    #    끊긴다」). 탭 물결 6장(`f-ctatap-*.png`)은 `f-cta.png` 와 같은 자리에 얹히는데
+    #    구멍이 없어서, 그 장이 떠 있는 0.27초 동안 밀리가 **정지 그림으로 덮였다.**
+    #    실측(물줘 CTA 끝 2.5초): 변화량이 42.5 로 튀었다가 **0 이 여덟 프레임** 이어졌다 —
+    #    덮이고 · 얼고 · 벗겨지는 그 꼴이 사장님이 보신 «끊김»이다.
+    #    🔴 구멍은 «f-cta 하나»가 아니라 **그 자리에 얹히는 전부**의 문제다.
+    _extra = sorted((d / "frames").glob("f-ctatap-*.png"))
+    for _p in _extra:
+        _punch(_p)
+    if _extra:
+        print(f"   🕳  같이 뚫음 {len(_extra)}장 — 탭 물결이 밀리를 안 가린다")
 
     print(f"✅ 엔드카드가 «손 흔드는 영상»이 된다")
     print(f"   아트 박스  x{x} y{y} {w}x{h} (비율 {w/h:.3f}) · 모서리 {rad}px")

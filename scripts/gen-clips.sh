@@ -96,7 +96,18 @@ for u in $NS; do
   else n="$u"; LBL="컷$u"; OUT="$DIR/clips/cut$n.raw.mp4"; fi
   # `--cut` 으로 하나만 고를 때는 그 컷이 속한 묶음을 고른다
   if [ -n "$ONLY" ]; then case " $UCUTS " in *" $ONLY "*) : ;; *) continue ;; esac; fi
-  if [ -f "$OUT" ] && [ "$FORCE" = 0 ]; then echo "  ⏭  $LBL (있음)"; continue; fi
+  if [ -f "$OUT" ] && [ "$FORCE" = 0 ]; then
+    # 🔴 **건너뛰는 컷도 이어 둔다** — 안 그러면 「있음」인데 합성이 못 찾는다(2026-09-22).
+    if [ "$GROUPED" = 0 ]; then
+      _F="$DIR/clips/cut$n.mp4"
+      # 🔴 **복제다 — 하드링크가 아니다** (2026-09-23 실측). 링크로 이으면 둘이 «같은
+      #    파일»이라, 뒤에서 `ffmpeg -i cutN.raw.mp4 … cutN.mp4` 를 하는 도구
+      #    (`lipsync-align.py`)가 읽는 중인 파일을 잘라 **raw 까지 같이 죽인다.**
+      #    실측으로 8편 16개가 3.04초 → 0.17초가 됐고, ffmpeg 은 성공으로 끝났다.
+      [ -f "$_F" ] || cp "$OUT" "$_F"
+    fi
+    echo "  ⏭  $LBL (있음)"; continue
+  fi
   SEC=$(unit_field "$u" dur)
   # 🔴 묶음은 **첫 컷에서 시작해 끝 컷으로 간다** — 한 테이크가 그 사이를 지난다
   # 🔴 **`cutN-a.png` 가 «파일로» 있다고 시작 그림으로 쓰지 않는다** (2026-09-17 실측).
@@ -219,8 +230,20 @@ print('1' if c.get('startImg') else '0')" "$DIR" "$UF" 2>/dev/null || echo 0)
   echo "▶ $LBL 굽는 중 ($SEC초 · 견적 $("$PY" -c "print(round($SEC*1.75,2))")크레딧)"
   RES=$("$HF" generate create kling3_0 --prompt "$P" "${IMG_ARGS[@]}" \
         --aspect-ratio 9:16 --duration "$SEC" --mode pro --sound "$SND" \
-        --wait --wait-timeout 20m --wait-interval 5s --json 2>&1) || {
-    echo "❌ $LBL 생성 실패"; echo "$RES" | tail -20; exit 1; }
+        --wait --wait-timeout "${HF_WAIT_TIMEOUT:-20m}" --wait-interval 5s --json 2>&1) || {
+    # 🔴 **«실패»와 «아직 안 끝남»은 다르다** (2026-09-22 실측). 20분이 박혀 있었는데
+    #    Kling 큐가 그보다 길어지자 우리가 먼저 포기했다 — **크레딧은 나갔고 파일은 없고
+    #    작업은 살아서 돌고 있었다.** 그대로 두면 40개를 그 상태로 태운다.
+    #    그래서 ①대기 시간을 환경변수로 풀고 ②포기할 때 **작업 ID 를 남긴다**.
+    #    그 ID 로 나중에 0원에 받아 온다: ./scripts/fetch-clip.sh <편> <컷> <job_id>
+    _JOB=$(printf %s "$RES" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+    echo "❌ $LBL 생성 실패"; echo "$RES" | tail -20
+    if [ -n "$_JOB" ]; then
+      printf '%s\t%s\t%s\n' "$DIR" "$LBL" "$_JOB" >> "$DIR/clips/.pending-jobs.tsv"
+      echo "   🔵 작업 ID 를 남겼습니다: $_JOB — 아직 도는 중이면 나중에 0원에 받습니다"
+      echo "      ./scripts/fetch-clip.sh \"$DIR\" \"$LBL\" $_JOB"
+    fi
+    exit 1; }
   URL=$(printf %s "$RES" | "$PY" "$ROOT/scripts/_hf-result-url.py")
   [ -n "$URL" ] || { echo "❌ $LBL 결과 URL 을 못 찾았습니다"; echo "$RES" | tail -30; exit 1; }
   curl -fsSL --max-time 300 -o "$OUT" "$URL" || { echo "❌ $LBL 내려받기 실패: $URL"; exit 1; }
@@ -250,6 +273,23 @@ if abs(got - want) > 0.2:
   #    🔴 자르는 자리는 계획이 정한다(`sliceFrom`·`sliceDur`) — 여기서 다시 세지 않는다.
   #    🔴 다시 인코딩한다(`-c:v libx264`). 스트림 복사는 키프레임에서만 잘려 컷 경계가
   #    최대 1초까지 밀린다 — 자막과 어긋나는 그 사고를 만들지 않는다.
+  # 🔴 **«이어 두는 것»까지가 클립 단계다 — 그런데 기계가 없었다** (2026-09-22 실측).
+  #    `compose-reel-v2.sh` 주석이 「gen-clips 는 cutN.raw.mp4 를 내므로 자르기 전이면
+  #    clips/cutN.mp4 로 이어 두는 것까지가 클립 단계다」라고 **옳게** 적어 뒀는데,
+  #    그 «이어 두기»를 하는 코드가 **묶음 편에만** 있었다. 안 묶은 편은 사람이 손으로
+  #    복사해 왔고, 안 하면 합성이 「조각 0(scene) 에 클립이 없다」로 죽는다.
+  #    실측: 8편을 굽고 합성에서 전부 이 자리에 걸렸다 — 클립값은 이미 다 낸 뒤였다.
+  #    👉 자를 게 없으면 **그대로 복제한다.** 자를 게 있으면 아래가 한다.
+  #    🔴 **하드링크로 잇지 않는다** (2026-09-23 실측). 링크면 둘이 «같은 파일»이라
+  #    `lipsync-align.py` 의 `ffmpeg -i raw … cutN.mp4` 가 제 입력을 잘라 버린다 —
+  #    8편 16개가 3.04초 → 0.17초가 됐고 **raw 도 같이** 죽었다(실패는 안 났다).
+  if [ "$GROUPED" = 0 ] && [ "$COST" = 0 ] && [ -f "$OUT" ]; then
+    _FINAL="$DIR/clips/cut$n.mp4"
+    if [ ! -f "$_FINAL" ]; then
+      cp "$OUT" "$_FINAL"
+      echo "  📄 $LBL → $(basename "$_FINAL") (자를 게 없어 그대로 복제합니다)"
+    fi
+  fi
   if [ "$GROUPED" = 1 ] && [ "$COST" = 0 ]; then
     for m in $UCUTS; do
       FR=$("$PY" -c "import json,sys
@@ -266,4 +306,30 @@ c=next(c for c in p['cuts'] if c['n']==m); print(c['sliceDur'])" "$PLANF" "$m")
     done
   fi
 done
+# ── 🔴 **입모양은 굽는 자리에서 끝낸다** (2026-09-23 사장님 「클링 구울 때부터 해결하는
+#    방법을 찾아 **항상 0.00초** 입모양 립싱크되도록」) ─────────────────────────────
+#    왜 여기인가: Kling 은 `--sound on` 으로 제 소리에 입을 맞춰 굽는데, **그 소리는
+#    화면에 안 나간다** — 합성이 우리 TTS 를 얹는다. 두 말 속도가 다르면 맞았던 입이
+#    그 순간 어긋난다. 실측(EP.14~21 대사 컷 16개): Kling 이 우리보다 **1.2~4.4배 느리다**
+#    (클립은 3초를 사는데 우리 줄은 0.8~2.3초라 모델이 느긋하게 읽는다).
+#    전에는 이 맞추기가 **사람이 따로 부르는 단계**였고, 그래서 여덟 편이 한 번도 안 불린 채
+#    합성까지 갔다 — 「규칙은 있는데 기계가 없다」(CLAUDE.md §커밋 위생 6)의 그 자리다.
+#    👉 클립이 나오자마자 **여기서** 맞춘다. 합성·게이트는 이미 맞은 클립만 본다.
+#    🔴 `--retime` 은 «늘리기»가 아니라 «우리 자리에 앉히기»다 — 쉼은 `GAP_MAX` 로 묶여 있어
+#       2026-09-21 에 사장님이 반려한 «4.3배로 늘어난 쉼»은 구조적으로 안 나온다.
+#    🔴 끄려면 `LT_LIPSYNC=off`. 대사 컷(`voWho`)이 없는 편은 아무 일도 안 한다.
+if [ "${LT_LIPSYNC:-on}" != "off" ]; then
+  _LSC=$("$PY" -c "
+import json, sys
+try: d = json.load(open(sys.argv[1] + '/storyboard.json', encoding='utf-8'))
+except Exception: raise SystemExit
+print(' '.join(str(c['n']) for c in d.get('cuts', []) if c.get('voWho')))" "$DIR" 2>/dev/null || echo "")
+  if [ -n "$_LSC" ]; then
+    echo "👄 대사 컷 입모양 맞추기 — 우리 TTS 자리에 앉힙니다 (크레딧 0)"
+    for _n in $_LSC; do
+      [ -f "$DIR/clips/cut$_n.raw.mp4" ] || continue
+      "$PY" "$ROOT/scripts/lipsync-align.py" "$DIR" --cut "$_n" --retime 2>&1         | grep -E "어긋남|❌" | sed "s/^/  /" || true
+    done
+  fi
+fi
 echo "✅ 완료 · 잔액: $("$HF" account status 2>&1 | tail -1)"

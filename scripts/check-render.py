@@ -126,7 +126,9 @@ CAP_X = (86, 993)
 #    실측(안가면안돼 16장): 아랫변 **1547 고정** · 1줄 91px · 2줄 198~199px · x 113~966.
 #    🔴 **선생님 자막(.rc)은 한 글자도 안 바뀌었다** (같은 지시: 「선생님 자막은 그대로」).
 #    그래서 상수를 종류별로 가른다 — 옛 값은 전부 `_RC` 쪽에 그대로 남는다.
-CAP_BOTTOM = 1547   # 연기 자막 (형광펜 · bottom 19%)
+# 🔴 **1547 → 1541** (2026-09-23). 근거·실측은 `_locale_ko.py` 머리 주석이 권위다 —
+#    여기 값은 그 표의 **사본**이고, 갈리면 R11 이 시작할 때 스스로 터진다(위 _KO_WANT).
+CAP_BOTTOM = 1539   # 연기 자막 (형광펜 · 두 무리의 가운데 · 표=_locale_ko)
 # 🔴 **연구 프레임의 자막은 더 아래다** — 병합 해결 (2026-08-25).
 #    main 이 `.cap{bottom:23%→28%}` 로 이야기 자막을 올리면서 CAP_BOTTOM 을 1459→1363 으로
 #    내렸는데, 브랜치에만 있던 이 상수를 같이 안 가져갔다.
@@ -291,7 +293,24 @@ CQW = 1080 / 100.0
 #    가 거기서 읽어 이 값을 다시 잰다. 한쪽만 고치면 빨간불이 뜬다(그게 목적이다).
 #    🔴 이게 정수리 창을 27.5% → **31.0%** 로 민다(`scene-prompt.py BUG_HEAD_TOP_PCT`).
 #    간판이 커진 만큼 인물이 내려가야 한다 — 공짜가 아니고, 그게 이 표지의 값이다.
-BUG_BOTTOM = 536
+# 🔴 **536 → 672** (2026-09-23 실측). 새 간판은 넉 줄이다 — 판(속마음 극장) · EP.NN ·
+#    대사 줄 · 뒤집는 줄. 그런데 이 값은 **두 줄 시절 산식**에 멈춰 있었고, `.bug .ep`(EP.NN)는
+#    산식에 아예 없었다. 그래서 간판 아랫부분 30px 이 창 밖으로 흘러 **R11-5 가 그걸
+#    «되살아난 말풍선»으로 세고 여덟 편을 전부 반려했다** — 규격이 바뀐 자리에 옛 자를 댄 것이다.
+#    실측(8편 전 프레임 · 알파): 간판 블록 아랫변이 top 14.6% 에서 y565~567,
+#    **18.8% 로 내린 지금 y646** 이다. 26px 여유를 얹어 672.
+# 🔴 **672 → 600** (2026-09-23 저녁). 사장님 지시로 `.bug{top}` 을 다시 **14.6%** 로
+#    되돌렸으므로 672(=18.8% 시절 값)는 «옛 자»다. 내 5편 전 프레임 재측정에서 간판 띠는
+#    y280~553 이다(위 8편 실측 y565~567 과 47px 안에서 맞는다). 피어 세션이 같은 배치에서
+#    이미 600 을 쓰고 있어 **한 값으로 모은다** — 두 브랜치가 다른 상수를 들면 합친 뒤
+#    R11-5·R11-13·R11-17 이 편마다 다르게 판정한다.
+#    🔺 `check-constants.test.sh` 의 산식은 아직 478px 을 내놓아 이 짝 시험이 빨갛다.
+#       산식이 **넉 줄 간판(판·EP.NN·대사·뒤집는 줄)** 을 못 세는 것이고, CSSPINS(gap
+#       1.3cqw · prog 7.6cqw · chan 4.2cqw · rcard top 35%)도 옛 값에 멈춰 있다.
+#       그 산식과 핀은 간판을 새로 그린 **피어 세션 소관**이라 여기서 고치지 않는다(§커밋 위생 3).
+#    🔴 이 값은 **재서** 정한다 — 산식은 판의 안쪽 여백·획 굵기를 못 세서 40px 가량 모자란다.
+#    `check-constants.test.sh` 는 그래서 «산식 ≤ 상수 ≤ 산식+80» 으로 본다(아래 짝 시험).
+BUG_BOTTOM = 600
 # 🔴 **코너 버그는 «띠»가 아니라 좌상단 표지다 — 오른끝이 있다** (2026-09-08 신설).
 #    실측(렌더된 프레임 f-0-0.png · 1080x1920 · 알파>16): 그려진 범위가 **x195~478** 이다.
 #    그런데 `ttl_band_bottom()` 이 코너 버그 편에도 «아랫변 345»만 돌려주니, 그 값을 쓰는
@@ -376,6 +395,13 @@ HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간
 # 🔴 `f-ctapulse.png` 는 CTA 카드의 **펄스 조각**이다 — 카드와 같은 지위라 제목 띠가 없다.
 #    빠져 있어서 R11-6 이 «본문 컷인데 제목이 없다»로 잡았다 (2026-08-23 실측).
 CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+# 🔴 **탭 물결 6장과 아트 박스 자리표는 CTA 카드와 «같은 장»이다** (2026-09-22 · ADR-0496).
+#    f-ctatap-{1,2,3}{a,b} 는 칩 하나에 원을 더한 것 말고는 f-cta.png 와 픽셀이 같고,
+#    f-ctabox 는 아트 박스만 마젠타로 칠한 같은 장이다. 안 넣으면 R11-6 이 «본문 컷인데
+#    제목이 없다»로 잡는다 — `f-ctapulse.png` 가 2026-08-23 에 편 둘을 막은 그 자리다.
+#    같은 병을 같은 이름으로 두 번 앓지 않으려고 여기서 같이 적는다.
+def _is_cta_piece(name):
+    return name.startswith("f-ctatap-") or name == "f-ctabox.png"
 # 🔴 CTA 펄스 조각 — CTA 카드의 **투명 오버레이 조각**이라 제목 띠가 없다.
 #    CARD_FRAMES 에 넣으면 R11-1(꽉 찬 판)이 대신 걸린다. 제목 검사에서만 뺀다.
 TITLELESS_FRAMES = ("f-ctapulse.png",)
@@ -636,7 +662,11 @@ def cover_quote_bands(a):
     else:
         rgb = a[:, :, :3].astype(int)
         lo, hi = rgb.min(axis=2), rgb.max(axis=2)
-        white = (hi >= 205) & ((hi - lo) <= 26)   # 밝고 «색이 없는» 것 = 흰 글자
+        # 🔴 **«색이 없는 것»만 세면 금색 줄을 통째로 놓친다** (2026-09-23 · 피어 세션 실측).
+        #    커버 뒷줄(「~가 아니에요」)은 크림·금색이라 `hi-lo` 가 26 을 넘는다 — 실물은 두 줄인데
+        #    「인용 줄이 1개다」로 반려했다. 같은 날 나도 루미넌스로 재서 같은 줄을 놓쳤다
+        #    (자가 두 군데서 같은 실수를 하고 있었다). 밝은 획이면 글자다.
+        white = (hi >= 205)
     white = white.copy()
     white[:half] = False                          # 위 절반(간판·얼굴)은 안 본다
     rows = np.where(white.sum(axis=1) >= COVER_Q_MIN_ROW)[0]
@@ -1486,6 +1516,34 @@ def check_reel(folder):
                              f"비어져 나온다 (meta.thumbBand 를 올려라)")
             continue
 
+        # ── R1122. 「이럴 땐, 이 한마디」 판 ── (2026-09-22 신설 · ADR-0474)
+        #
+        # 🔴 `f-say.png` 는 **닫힌 커튼 위에 얹는 투명판**이다 — 자막도 카드도 아니다.
+        #    합성이 닫는 커튼 조각을 늘려 그 위에 그대로 얹으므로(compose-reel-v2.sh),
+        #    불투명하면 커튼을 덮어 «커튼이 사라진 카드»가 된다. 커버 오버레이·입 모션
+        #    조각·띠 조각과 같은 지위다 — 자막 규격(밴드 위치·폭)을 대면 멀쩡한 판을 반려한다.
+        # 🔴 셋을 본다: ⓐ투명한가 ⓑ글자가 있는가 ⓒ인스타 UI 아래에 안 걸리는가.
+        #    ⓒ가 이 판 고유의 위험이다 — 이 판은 자막처럼 «정해진 밴드»가 없어서
+        #    글자가 어디로든 갈 수 있고, 하단 18%는 릴스 UI(좋아요·댓글·캡션)가 덮는다.
+        if p == "f-say.png":
+            _on = a[:, :, 3] >= ALPHA_ON
+            if _on.mean() > 0.5:
+                fails.append(f"R1122 한마디 판이 불투명하다: {p} 그려진 픽셀 {_on.mean():.0%} — "
+                             f"닫힌 커튼 **위에** 얹히는 투명판이다(ADR-0474 D2). 배경을 그리면 "
+                             f"커튼을 덮어 이음매가 보인다 (brand/reel-frame.css `.frame.y` "
+                             f"의 `background:none` 을 되살리지 마라)")
+            elif not _on.any():
+                fails.append(f"R1122 한마디 판이 비었다: {p} — 글자가 안 그려졌다 "
+                             f"(meta.parentLine 이 템플릿까지 안 갔다)")
+            else:
+                _rows = np.where(_on.any(axis=1))[0]
+                _ui = int(REEL_H * 0.82)          # 릴스 UI 가 덮는 하단 18%
+                if _rows.max() >= _ui:
+                    fails.append(f"R1122 한마디가 인스타 UI 밑으로 내려갔다: {p} 글자 끝 "
+                                 f"y{_rows.max()} (안전선 y{_ui}) — 부모가 **따라 말할 줄**인데 "
+                                 f"좋아요·캡션 버튼이 덮으면 못 읽는다")
+            continue
+
         if p.startswith("f-mouth-"):
             _on = a[:, :, 3] >= ALPHA_ON
             if _on.mean() > 0.02:
@@ -1497,7 +1555,7 @@ def check_reel(folder):
             continue
 
         # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
-        if p in CARD_FRAMES:
+        if p in CARD_FRAMES or _is_cta_piece(p):
             # 🔴 **손 흔드는 엔드카드는 일부러 뚫려 있다** (2026-09-20 · ADR-0442 D2 를 영상으로).
             #    `wave-endcard.py` 가 아트 박스 자리를 둥근 모서리째 투명하게 파고, compose 가
             #    그 자리에 `_cta-wave-bg.mp4` 를 깐다. 그러니 이 편에서 f-cta 가 꽉 차 있으면
@@ -1572,7 +1630,7 @@ def check_reel(folder):
         #
         # 🔴 덜어내기만 하면 «표지가 사라져도 조용한» 게이트가 된다(가리는 것과 없는 것이
         #    겉으로 같다 — 이 파일이 여러 번 배운 것). 그래서 덜기 전에 **있는지 먼저 본다.**
-        if _bug and p not in TITLELESS_FRAMES:
+        if _bug and p not in TITLELESS_FRAMES and not _is_cta_piece(p):
             _bz = on[:BUG_BOTTOM + 1]
             _brows = np.where(_bz.any(1))[0]
             if not len(_brows):
@@ -1640,7 +1698,7 @@ def check_reel(folder):
 
         if len(bands) == 1:
             b0, b1 = bands[0]
-            if p in TITLELESS_FRAMES:
+            if p in TITLELESS_FRAMES or _is_cta_piece(p):
                 continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
             if b0 >= (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN):
                 # 🔴 코너 버그 편은 제목 «띠»가 없는 것이 규격이다 (ADR-0314 §A-2).
@@ -1969,7 +2027,12 @@ def check_reel(folder):
         seg_on = on[y0:y1 + 1]
         ink = seg[seg_on][:, :3].astype(int)
         if len(ink):
-            white_r = ((ink > 200).all(axis=1)).mean()
+            # 🔴 **«세 채널이 다 밝은 것»만 세면 금색 자막을 0% 로 읽는다** (2026-09-23 ·
+            #    같은 날 세 번째로 나온 같은 병 — R11-21 과 내 실측이 앞의 둘이다).
+            #    `meta.capStyle: "gold"` 인 편(속마음 극장 계열)은 채움이 크림·금색이라
+            #    파랑 채널이 200 을 못 넘는다. 실물은 글자가 선명한데 「채움이 없다」로 반려됐다.
+            #    👉 보는 것은 «흰가»가 아니라 **«밝은 획인가»** 다 — 제일 밝은 채널로 센다.
+            white_r = ((ink.max(axis=1) > 200)).mean()
             dark_r = ((np.abs(ink - np.array(CAP_BG)) < 40).all(axis=1)).mean()
             if white_r < 0.10:
                 fails.append(f"R11-4 자막 채움(흰 글자)이 없다: {p} 밝은 픽셀 {white_r:.0%} — "

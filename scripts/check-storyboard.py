@@ -626,7 +626,9 @@ LINE_MAX_SEC = 2.2
 #    꼬리가 고정이라 총 길이가 줄면 비율이 올라간다. 깜깜한방은 정지를 14.5 → 5.0초로
 #    줄여도 비율이 29.1% 라 20% 상한에 걸린다. 한 편만 통과시키는 자는 틀린 자다.
 TAIL_STILL_MAX = 5.0
-CTA_SEC = 2.5      # ADR-0032 ④ — ADR-0009 네 덩어리는 그대로. 초만 준다
+CTA_SEC = 4.0      # 🔴 2.5 → 4.0 (2026-09-23). 엔드카드가 «손 흔드는 영상 + 부탁 셋 +
+                   #    다음 편 + 계정 + 제품 줄»로 커지면서 2.5초에 다 안 읽힌다.
+                   #    릴스 세션이 8편을 4.0 으로 굽고 있어 값을 맞춘다(ADR-0032 ④ 갱신 대상).
 LAND_STILL = 2.5   # 열린 착지 카드만. 닫힌 착지는 마지막 컷 자막으로 흡수한다(정지 0)
 COVER_STILL = 0.0  # 커버는 정지가 아니라 **첫 컷 위 오버레이**다 (compose-reel.sh)
 
@@ -4214,14 +4216,27 @@ def check(folder, lang=None):
     # ── S35·S36. F1·F2 대사 문법 ── 🔴 2026-08-18 신설 (사용자 판정 · 위 상수 주석에 대조표)
     if fmt in ("F1", "F2"):
         lines = [cap_text(l) for c in cuts for l in cap_lines(c)]
+        # 🔴 **한마디 편에서는 이 둘이 «경고»다** (2026-09-22 · ADR-0474 D6).
+        #    두 요구가 이 포맷의 설계와 정면으로 부딪힌다:
+        #      ⓐ 감정어 — 사장님이 2026-09-22 에 **감정어로 쓴 대본을 반려했다**:
+        #        「너무 감정적이고 감성적인데 … 실제 아이들이 할 행동이 아니야」.
+        #        이 포맷은 느낌을 **낱말로 말하지 않고 상황으로** 보여준다
+        #        (「엄마 폰 보고 있었어」 — 서운하다고 안 쓴다). 규칙이 요구하는 그것이
+        #        사장님이 버린 그것이라, 여기서 막으면 승인된 포맷이 통째로 못 나간다.
+        #      ⓑ 아이가 «한 일» — 이 포맷의 행동은 **컷1 의 인용 대사**다(「나도 우유병 줘!」).
+        #        `is_action` 은 과거형 서술만 보므로 그 자리를 못 센다.
+        #    🔴 경고는 남긴다 — 편마다 `waive` 를 다는 것보다 이게 정직하다. 그래야 다음 편이
+        #    「감정어가 없구나」를 **알고** 지나간다.
+        _say_fmt = bool(str((meta or {}).get("parentLine") or "").strip())
+        _s35 = (lambda m: print("   \U0001F53A " + m)) if _say_fmt else err.append
         if not any(w in t for t in lines for w in EMOTION_WORDS):
-            err.append(f"S35 자막 {len(lines)}줄에 **감정어가 하나도 없다** — 아이가 무엇을 느꼈는지 "
-                       f"말하지 않으면 부모가 자기 아이를 못 본다. 미워 1호는 「엄마가 나를 계속 "
-                       f"미워하면 어쩌지?」가 그 자리였다")
+            _s35(f"S35 자막 {len(lines)}줄에 **감정어가 하나도 없다** — 아이가 무엇을 느꼈는지 "
+                 f"말하지 않으면 부모가 자기 아이를 못 본다. 미워 1호는 「엄마가 나를 계속 "
+                 f"미워하면 어쩌지?」가 그 자리였다")
         if not any(is_action(t) for t in lines):
-            err.append(f"S35 자막에 **아이가 «한 일»이 없다** — 관찰만 있고 행동이 없으면 이야기가 "
-                       f"아니라 설명이다. 미워 1호는 「그래서 일부러 쿵쿵 걸었어」가 그 자리였다 "
-                       f"(…했어·…봤어·…불렀어 같은 과거형 한 줄)")
+            _s35(f"S35 자막에 **아이가 «한 일»이 없다** — 관찰만 있고 행동이 없으면 이야기가 "
+                 f"아니라 설명이다. 미워 1호는 「그래서 일부러 쿵쿵 걸었어」가 그 자리였다 "
+                 f"(…했어·…봤어·…불렀어 같은 과거형 한 줄)")
         for t in lines:
             if CLIPPED_RE.search(t):
                 err.append(f"S35 어미가 잘렸다: {t!r} — 「«아무것도 없어» 해」가 아니라 "
@@ -4254,7 +4269,16 @@ def check(folder, lang=None):
         #    틀렸다는 신호지 예외가 아니다(WAIVABLE 주석이 세운 기준 그대로).
         #    🔴 착지가 사라지는 게 아니다 — 그 자리는 `S60`(연구 구간)과 `S73`(마지막 줄이
         #    닫힌다)이 이미 지킨다.
-        _tail_rcard = bool(cuts) and bool(cuts[-1].get("rcard"))
+        # 🔴 **한마디 편도 같은 이유로 건너뛴다** (2026-09-22 · ADR-0474 D6).
+        #    위 `_tail_rcard` 면제와 **완전히 같은 구조**다 — 착지가 마지막 자막에서
+        #    다른 자리로 옮겨 갔다. 연구 편은 선생님 카드로, 이 편은 **커튼 위 한마디**로.
+        #    사장님 골격에서 마지막 속마음은 «상태 변화»가 아니라 **«엄마에게 바라는 것»**이고
+        #    (③사실 → ④틈 → ⑤바람), 그 바람을 채워 주는 말이 한마디다. 정의상 결론이
+        #    마지막 자막에 올 수 없다.
+        #    🔴 착지가 사라지는 게 아니다 — 그 자리는 `S115`(한마디 규격)와 `S114`(속마음이
+        #    엄마를 향하는가)가 지킨다.
+        _tail_say = bool(str((meta or {}).get("parentLine") or "").strip())
+        _tail_rcard = (bool(cuts) and bool(cuts[-1].get("rcard"))) or _tail_say
         last = [cap_text(l) for l in cap_lines(cuts[-1])] if cuts else []
         if last and not _tail_rcard \
                 and not any(RESOLVE_RE.search(t) or any(w in t for w in EMOTION_WORDS) for t in last):
@@ -4756,7 +4780,12 @@ def check(folder, lang=None):
             if _c.get("n") == _last_scene_n:
                 continue
             for _l in (_c.get("vo") or []):
-                _t = str(_l).strip()
+                # 🔴 **강조 표시자는 글자가 아니다** (2026-09-22 수정 · ADR-0034 ④).
+                #    `==강조==` 는 **색 지시**라 화면에 안 나오는데 `len()` 이 4글자로 셌다.
+                #    같은 규칙의 첫 검사(`cap_width`)는 1239행에서 이미 벗기고 있었다 —
+                #    한 규칙 안에서 두 저울이 갈려 있던 자리다. 강조를 쓴 편에서만
+                #    드러나서 넉 달 동안 안 보였다(`tts_clean` 이 앓던 것과 같은 병).
+                _t = EMPH_RE.sub(r"\1", str(_l)).strip()
                 if _t[:1] in ('"', "'", "\u201c", "\u2018", "\u300c"):
                     continue
                 if len(_t) > _S93_MAX:
@@ -4862,7 +4891,22 @@ def check(folder, lang=None):
     #    싶어. 아무런 유용함이 없어」). 그래서 형식 규칙이 아니라 **값의 규칙**이다.
     #
     # 면제는 `meta.waive.S101` — 선생님 없이 가야 할 편이 생기면 이유를 적는다.
-    if str((meta or {}).get("series") or "").strip():
+    #
+    # 🔴 **형식이 둘이 됐다** (2026-09-22 사장님 확정 · ADR-0474 를 일반화).
+    #    「연구 있는 속마음극장 / 없는 속마음극장 **두 형식**으로 구분하고, **없는 편을 더
+    #    많이** 낸다」. 그래서 `waive` 로 넘기면 **면제가 다수가 된다** — 그건 규칙이 아니라
+    #    예외 더미이고, 쌓이는 순간 이 검사는 아무것도 안 지킨다(EP.22~ 세션이 편마다
+    #    `waive.S101` 을 달기 직전에 이 자리를 짚어 줬다).
+    #
+    # 🔴 **그런데 값의 규칙은 안 무른다.** 위 문단이 세운 것은 「선생님이 서야 한다」가
+    #    아니라 **「부모가 가져갈 것이 있어야 한다」**이다 — 선생님은 그 자리를 채우던
+    #    하나의 방법이었다. 연구 없는 형식에서는 **커튼 위 한마디**(`meta.parentLine`)가
+    #    그 자리를 진다(ADR-0474: 엄마 목소리로 읽어 주는 한 줄).
+    #    👉 그래서 면제 조건이 «연구를 뺐다»가 아니라 **«뺐고, 대신 한마디가 있다»**다.
+    #       `noResearch` 만 켜고 한마디가 없으면 부모가 가져갈 게 0 이라 그대로 반려한다.
+    _no_tch = (bool((meta or {}).get("noResearch"))
+               and bool(str((meta or {}).get("parentLine") or "").strip()))
+    if str((meta or {}).get("series") or "").strip() and not _no_tch:
         _tch = [c for c in cuts if c.get("rcard") or c.get("bustBg") or c.get("bust")]
         if not _tch and not waived(meta, "S101"):
             err.append(
@@ -5071,15 +5115,26 @@ def check(folder, lang=None):
         #    🔴 판정은 **마지막 연구 컷의 자막에 따옴표가 든 줄이 있나** 하나다 — 「"앉아" 대신
         #    "다 먹었어?"면 돼요」는 있고, 「손은 잡아주고, 시선을 다른 곳으로 돌려주세요」는 없다.
         #    «건네는 말»과 «시키는 행동»을 기계가 가르는 자리가 따옴표다.
+        # 🔴 **건네는 말이 커튼 위로 옮겨 갔다** (2026-09-22 · ADR-0474). 「이럴 땐, 이 한마디」는
+        #    마지막 연구 컷의 자막이 아니라 `meta.parentLine` 이고, 닫힌 커튼 위에서 **엄마
+        #    목소리로** 나간다. 이 규칙은 따옴표를 «마지막 연구 컷»에서만 찾으므로, 할 말을
+        #    옮긴 편은 **주는 게 있는데 없다고 판정**돼 약속을 낮추라고 반려한다(실측: 엄마처럼해줘).
+        #    👉 `S35` 는 같은 날 `_say_fmt` 로 풀렸는데 여기만 손이 안 갔다. 같은 자를 댄다.
+        #    🔴 자리가 바뀐 것이지 **주는 것이 줄지 않았다** — 오히려 목소리까지 준다.
+        _hand = _has_handoff_line(cuts) or bool(str(meta.get("parentLine") or "").strip())
         if (_episode_date(folder) or PROMISE_BRANCH_SINCE) >= PROMISE_BRANCH_SINCE:
-            _pro = (PROMISE_HISTORY[0][1] if (meta.get("research") and _has_handoff_line(cuts))
-                    else PROMISE_HISTORY[1][1])
+            # 🔴 **갈래를 걷는다 — 하나로 통일한다** (2026-09-23 사장님 「속마음에 자막을
+            #    다는 으로 통일해」). 옛 판은 «연구 + 건네는 말이 있으면 「속마음부터 할
+            #    말까지」»로 갈랐는데, 그 갈래 때문에 `ship-check`(늘 「자막을 다는」을 요구)와
+            #    **정반대를 요구하는** 상태가 됐다 — 어느 쪽에 맞춰도 하나는 빨갛다.
+            #    사장님이 하나로 정하셨으므로 갈래를 없앤다.
+            _pro = PROMISE_HISTORY[1][1]
             if cta.get("promise", "") != _pro:
                 err.append(
                     f"S16 promise 가 이 편이 주는 것과 안 맞는다 — 마지막 연구 컷에 "
                     f"«따옴표로 건네는 말»이 "
-                    f"{'있으므로' if _has_handoff_line(cuts) else '없고 연구 카드도 ' + ('있으' if meta.get('research') else '없으')}"
-                    f"{'' if _has_handoff_line(cuts) else '므로'} "
+                    f"{'있으므로' if _hand else '없고 연구 카드도 ' + ('있으' if meta.get('research') else '없으')}"
+                    f"{'' if _hand else '므로'} "
                     f"{_pro!r} 여야 한다 (2026-09-16 · 약속은 편이 실제로 주는 것을 따라 갈린다). "
                     f"지금 값: {cta.get('promise','')!r}")
             _pro = None          # 아래 옛 갈래를 건너뛴다
@@ -5170,6 +5225,97 @@ def check(folder, lang=None):
                        f"label 은 부모가 붙이는 «틀린 이름표»(떼쓴다·말을 안 듣는다)이고 "
                        f"insight 는 그걸 벗긴 «아이의 진짜 이유»다. 둘이 같으면 뒤집을 것이 없다")
 
+    # ── S115. 「이럴 땐, 이 한마디」는 ⑤의 바람을 채워 주는 말이다 ── (2026-09-22 신설 · ADR-0474)
+    #
+    # 🔴 사장님이 이 자리를 만들었다: 「영상 끝나고 커튼 닫히면 커튼 위에 해줄 한마디 …
+    #    그다음 CTA 가 나오는 거야」. 근거는 SCORECARD **C5** — 저장률 1~3위가 전부
+    #    «대체 문장» 보유, 저장 N인 4편이 전부 미보유. 연구를 뺀 포맷(ADR-0334)에서는
+    #    그 문장이 들어갈 자리가 **아예 없었다.**
+    #
+    # 🔴 **해요체를 요구하지 않는다** — 절대룰 1 은 «우리가 부모에게 하는 말»의 규칙이고,
+    #    이 줄은 **부모가 아이에게 할 말**이라 인용이다(「쏟았네, 같이 닦자.」). 여기에
+    #    해요체를 물리면 사장님이 직접 쓰신 여덟 줄이 전부 반려된다.
+    # 🔴 따옴표는 **템플릿이 붙인다**(reel-frame.html `.frame.y`) — 대본에 또 적으면 겹친다.
+    _S115_SAY = str((meta or {}).get("parentLine") or "").strip()
+    if _S115_SAY:
+        if _S115_SAY[0] in "\"'“‘" or _S115_SAY[-1] in "\"'”’":
+            err.append(f"S115 meta.parentLine 에 따옴표가 박혀 있다: {_S115_SAY!r} — "
+                       f"따옴표는 카드가 붙인다(reel-frame.html `.frame.y`). 두 겹이 된다")
+        # 🔴 상한 24자 = **두 줄 안**이다. `.frame.y .say` 는 8.2cqw(16자 넘으면 6.8cqw)라
+        #    24자를 넘으면 세 줄이 되고 밸런스(위 천 13%)와 부딪힌다. 픽셀 판정은
+        #    `check-render.py` R1122 가 하고, 여기서는 굽기 전에 싸게 막는다.
+        if len(_S115_SAY) > 24:
+            err.append(f"S115 meta.parentLine 이 {len(_S115_SAY)}자다 (상한 24) — 커튼 카드는 "
+                       f"**두 줄**이 규격이다. 부모가 그대로 따라 말할 한마디라 길면 못 외운다: "
+                       f"{_S115_SAY!r}")
+        # 🔴 한마디는 «설명»이 아니라 «말»이다 — 부모가 아이에게 **직접** 하는 소리여야 한다.
+        #    해설체(「~해 주세요」·「~하면 돼요」)가 오면 그건 우리가 부모에게 하는 말이고,
+        #    그 자리는 이미 CTA 다. 실패 문구를 두 벌 준다(사장님 원고 그대로가 정답이다).
+        if re.search(r"(주세요|하세요|해요|됩니다|보세요)\s*\.?$", _S115_SAY):
+            err.append(f"S115 meta.parentLine 이 **부모에게 하는 설명**이다: {_S115_SAY!r} — "
+                       f"이 줄은 부모가 **아이에게 그대로 할 말**이다(「쏟았네, 같이 닦자.」). "
+                       f"설명은 CTA 자리다")
+
+    # ── S114. 마지막 속마음은 «엄마에게 바라는 것»으로 닫는다 ── (2026-09-22 신설 · ADR-0474)
+    #
+    # 🔴 사장님이 2026-09-22 에 직접 고정한 규칙이다: 「②와 ⑤가 좋았던 이유는 속말의
+    #    결론이 **엄마를 향해 있어서**예요. 나머지 넷은 맛·컵·양말·옷처럼 **물건 얘기로
+    #    끝나서** 「그래서 뭐?」가 됐어요」.
+    #    ③사실(엄마가 못 본 일) → ④틈(모르는 것) → **⑤바람(엄마에게 바라는 것 하나)**.
+    #    「⑤에는 반드시 「엄마」가 들어가요. 물건이나 맛, 자기 얘기로 끝나면 탈락이에요.」
+    #
+    # 🔴 왜 기계가 보나: 이건 **매 편 같은 자리에서 새는** 규칙이다. 지침으로 두면
+    #    3편째에 샌다(CLAUDE.md §9 · LESSONS 「반복되는 지적 = 기계가 없다」).
+    # 🔴 문형은 안 본다 — 「엄마」가 서 있는지만 본다. 문형까지 grep 하면 체크리스트가 되어
+    #    대본이 규칙을 맞추러 간다(SUBSTANCE §0-B 가 막은 그것).
+    #
+    # 🔴 **문턱을 «마지막 줄»이 아니라 «속마음 구간»에 건다** (2026-09-22 실측).
+    #    사장님 문장은 「⑤에는 반드시 「엄마」가 들어가요」인데, 같은 메시지에서 모범으로
+    #    드신 **⑤ 화장실 편의 ⑤줄에 「엄마」가 없다**(「언제 나오는지만 알면 기다릴 수 있어」).
+    #    앞줄에서 「문 닫히면 **엄마가** 안 보여」로 이미 엄마를 세워 뒀기 때문에 생략된 것이다.
+    #    👉 규칙이 사장님 원고를 반려하면 틀린 건 규칙이다(ADR-0078 · 0061 · 0168).
+    #    그래서 **실패는 「물건 얘기로 끝나는 편」**(속마음 구간 전체에 엄마가 0번)에만 걸고,
+    #    마지막 줄에 없는 것은 **경고**로 사람에게 보인다. 사장님이 실제로 탈락시킨 것은
+    #    맛·컵·양말·옷 편이었고 그 넷은 속마음 구간 어디에도 엄마가 없다.
+    # 🔴 적용 범위는 **한마디가 있는 편**이다(= 이 포맷). 재고는 손대지 않는다.
+    if _S115_SAY:
+        # 🔴 제 정규식을 든다 — `_VOWHO_QUOTED` 는 S95 블록 **안에서** 만들어져서
+        #    그 분기를 안 타는 편(F4·재고)에서는 이름이 없다(NameError).
+        _S114_Q = re.compile(r'^\s*["“][^"”]*["”]\s*$')
+        _S114_CALL = ("엄마", "아빠")
+        _inner, _last, _blk = [], None, None
+        for _c in cuts:
+            if _c.get("rcard") or _c.get("quote"):
+                continue
+            _here = []
+            for _i, _x in enumerate(cap_lines(_c)):
+                _t = cap_text(_x)
+                _w = _c.get("voWho") if isinstance(_c.get("voWho"), list) else []
+                # 인용 줄(아이·엄마가 소리 내어 하는 말)은 속마음이 아니다
+                if (_i < len(_w) and str(_w[_i]).strip()) or _S114_Q.match(_t):
+                    continue
+                _inner.append((_c.get("n"), _t))
+                _last = (_c.get("n"), _t)
+                _here.append(_t)
+            # 🔴 경고의 저울은 «마지막 줄»이 아니라 **마지막 컷**이다 (2026-09-22 실측).
+            #    ⑤ 바람은 한 컷 안에서 두 줄에 걸쳐 선다 — 물줘 편 컷5 가 「엄마 한 번만 더 /
+            #    보고 싶단 말이야」다. 줄로 재면 엄마를 세워 둔 편 셋이 헛경고를 받았고,
+            #    그러면 다음 세션이 **멀쩡한 대본을 고치러** 간다. 화장실 편은 마지막 컷의
+            #    두 줄 어디에도 엄마가 없으므로 이 저울로도 그대로 경고다(짝 시험이 못 박는다).
+            if _here:
+                _blk = (_c.get("n"), " ".join(_here))
+        _hit = [t for _n, t in _inner if any(w in t for w in _S114_CALL)]
+        if _inner and not _hit:
+            err.append(
+                f"S114 속마음 구간 어디에도 «엄마»가 없다 — 마지막 줄 컷{_last[0]} 「{_last[1]}」. "
+                f"사장님 규칙(2026-09-22): 속말의 결론은 **엄마를 향해** 있어야 한다. "
+                f"물건·맛·자기 얘기로 끝나면 부모가 받는 반전(「떼쓰는 줄 알았는데 "
+                f"**나를 원한 거였구나**」)이 안 서고 「그래서 뭐?」가 된다")
+        elif _blk and not any(w in _blk[1] for w in _S114_CALL):
+            print(f"   \U0001F53A S114 마지막 속마음 컷에 «엄마»가 없다 — "
+                  f"컷{_blk[0]} 「{_blk[1]}」. 앞 컷이 엄마를 세워 뒀으면 그대로 간다"
+                  f"(⑤ 화장실 편이 그렇다). 물건·자기 얘기로 닫히는 것이면 고쳐라")
+
     caps = sum(len(cap_lines(c)) for c in cuts)
     # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
     #    호출 자리는 들여쓰기가 제각각이라 감싸다가 멀쩡한 편을 반려시켰다(2026-08-26 실측).
@@ -5199,6 +5345,20 @@ def main():
     #    이 플래그는 **덮어쓰기**다. 여기에 "ko" 를 박으면 영문 대본이 조용히 한국어로 검사된다.
     ap.add_argument("--lang", choices=["ko", "en"], default=None,
                     help="기본값은 storyboard.meta.lang (없으면 ko)")
+    # 🔴 **경고를 파일로 옮기는 자리** (2026-09-22 · 하네스 다이어트 ②).
+    #    사장님: 「규칙이나 하네스가 너무 많아서 자율성을 안 주는 것 같다」.
+    #    실측(재고 50편 전수): 계약 규칙 **220개 중 43개만** 입을 열고 177개는 침묵한다.
+    #    그리고 입을 여는 43개 중 **30개가 경고**다 — `S41` 23편 · `S73` 22편 · `S81` 14편…
+    #    전부 「사람이 판단하라」인데, 스물세 번 뜨면 **아무도 판단하지 않는다.**
+    #    그 습관이 진짜 경고까지 같이 삼킨다.
+    # 🔴 **끄지 않는다 — 자리를 옮긴다.** `--brief` 면 경고를 `{편}/notes.md` 에 쌓고
+    #    화면에는 「🔺 N건 → notes.md」 한 줄만 낸다. 정보는 하나도 안 잃는다.
+    # 🔴 **기본 동작은 안 바꾼다** — 짝 시험들이 이 출력의 `🔺` 를 grep 한다
+    #    (`check-storyboard.test.sh` S86·S113…). 기본을 바꾸면 그 시험이 통째로 깨진다.
+    # 🔴 **편 예외(waive)는 `--brief` 에서도 화면에 남는다** — 「면제는 조용하지 않다」가
+    #    ADR-0079 의 설계다. 승인자가 못 보고 지나치면 그게 곧 조용한 통과다.
+    ap.add_argument("--brief", action="store_true",
+                    help="경고를 {편}/notes.md 로 옮기고 화면엔 한 줄만 (편 예외는 그대로 남는다)")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
         # 🔴 **조용히 죽지 않는다.** 옛 코드는 메시지 없이 2 로 나갔다 — storyboard.json 경로를
@@ -5207,7 +5367,32 @@ def main():
         print(f"❌ 폴더가 아닙니다: {a.folder}{hint}")
         sys.exit(2)
 
-    err, info = check(a.folder, a.lang)
+    if a.brief:
+        import io, contextlib
+        _buf = io.StringIO()
+        with contextlib.redirect_stdout(_buf):
+            err, info = check(a.folder, a.lang)
+        _notes, _keep = [], []
+        for _l in _buf.getvalue().splitlines():
+            # 편 예외는 남긴다(ADR-0079) · 나머지 경고만 옮긴다
+            (_keep if ("\U0001F53A" not in _l or "편 예외" in _l) else _notes).append(_l)
+        for _l in _keep:
+            print(_l)
+        _np = os.path.join(a.folder, "notes.md")
+        if _notes:
+            with open(_np, "w", encoding="utf-8") as _f:
+                _f.write("# 경고 — 사람이 판단할 것\n\n"
+                         "> `check-storyboard.py --brief` 가 옮겨 적었다. 반려가 아니라 «보라»는 말이다.\n\n")
+                for _l in _notes:
+                    _f.write("- " + _l.strip().lstrip("\U0001F53A").strip() + "\n")
+            print(f"   \U0001F53A 경고 {len(_notes)}건 → {_np}")
+        elif os.path.exists(_np):
+            os.remove(_np)      # 다 고쳤으면 낡은 목록을 안 남긴다
+    else:
+        err, info = check(a.folder, a.lang)
+    # 🔴 main 이 `_drop_retired` 를 심었다(은퇴 규칙 숨김). `--brief` 가 갈래를 둘로
+    #    나눈 자리라, 한쪽에만 걸면 다른 쪽에서 은퇴 규칙이 되살아난다 — 두 갈래가
+    #    합쳐진 **여기 한 곳**에 건다.
     err = _drop_retired(err)
     if err:
         print("❌ 계약 검사 실패:")

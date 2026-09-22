@@ -77,7 +77,13 @@ try: m=json.load(open(d+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
 fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
-off = bool(fd and fd.group(1) >= sys.argv[2])
+# 🔴 **날짜가 없으면 «새 편»이다** (2026-09-22 수정 · 시트콤 레인 제보).
+#    `check-storyboard` S107 은 날짜가 없으면 **새 편**으로 보는데 여기는 **옛 편**으로 봤다 —
+#    같은 질문에 기계 둘이 반대로 답하고 있었다. 그래서 날짜 없는 폴더(시트콤 `밀리는못말려-1화-…`
+#    · 비교용 폴더)가 **규격과 정반대인 머리**로 나갔고, 아무것도 실패하지 않았다.
+#    실측(2026-09-22): 자막 3안 비교본 세 편이 전부 여는 커튼 0.6초를 달고 나왔다.
+#    👉 «없으면 어느 쪽인가»를 한쪽으로 모은다 — 새 편이다.
+off = (not fd) or fd.group(1) >= sys.argv[2]
 v = m.get('curtainSec')
 print(max(0.0, float(v)) if v is not None else (0.0 if off else 0.6))" "$D" "$CURTAIN_OPEN_OFF_SINCE")"
 if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
@@ -158,11 +164,28 @@ try: m=json.load(open('$D/storyboard.json')).get('meta') or {}
 except Exception: m={}
 print(m.get('sfx') or 'sfx-tick')")
   SFXP="$(cd "$(dirname "$0")/.." && pwd)/brand/assets/sfx/${SFXN}.wav"
+  # 🔴 **커버가 살짝 빠지며 본편으로 넘어간다** (2026-09-22 · ADR-0478). 사장님 지시
+  #    「더 트렌디하게 예쁘게」. 지금은 정지 그림 한 장이 몇 프레임 서 있다가 툭 끊긴다 —
+  #    진입 임팩트가 0 이다. 아주 느린 줌아웃을 걸면 «시작한다»는 신호가 생긴다.
+  #    🔴 `crop` 으로 민다 — `zoompan` 은 길이를 안 보존한다(compose-reel-v2 가 겪은 그 사고).
+  #    🔴 기본 0 — 대본이 `meta.coverZoom` 을 적은 편만 움직인다. 재고는 안 바뀐다.
+  CZ=$(python3 -c "
+import json
+try: m=json.load(open('$D/storyboard.json')).get('meta') or {}
+except Exception: m={}
+print('%.3f' % max(0.0, min(0.20, float(m.get('coverZoom', 0) or 0))))")
+  CZFC=""
+  if python3 -c "exit(0 if float('$CZ') > 0 else 1)"; then
+    # 🔴 `crop` 은 시간 표현식을 못 받는다 — `zoompan` 을 길이 보존 모드로 쓴다
+    #    (`d=1`·`fps`·`s` 셋을 주면 프레임 수가 1:1 이다 · compose-reel-v2 PUNCHFC 와 같은 판정).
+    CZFC=",zoompan=z='1+${CZ}*max(0\,1-(on/${FPS})/${HEAD})':d=1:fps=${FPS}:s=1080x1920:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)',setsar=1"
+    echo "   🎬 커버가 $(python3 -c "print(f'{float(\"$CZ\")*100:.0f}%')") 에서 천천히 빠집니다"
+  fi
   if [ -f "$SFXP" ]; then
     # 소리를 커버 «끝»에 붙인다 — 경계 그 자리다. adelay 는 ms.
     DMS=$(python3 -c "print(int(max(0.0, $HEAD - 0.10) * 1000))")
     ffmpeg -y -v error -loop 1 -t "$HEAD" -i "$COVER" -i "$SFXP" \
-      -vf "scale=1080:1920,setsar=1,fps=${FPS}" \
+      -vf "scale=1080:1920,setsar=1,fps=${FPS}${CZFC}" \
       -af "adelay=${DMS}|${DMS},apad,aresample=${SR}" -ac "$CH" -t "$HEAD" \
       -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -c:a aac -b:a 160k \
       "$TMP/cover-seg.mp4"
@@ -205,8 +228,30 @@ if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
 fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다
-cp "$V" "$D/.reel.pre-cover.mp4"
-printf "file '%s'\nfile '%s'\n" "$TMP/cover-seg.mp4" "$(cd "$(dirname "$V")" && pwd)/$(basename "$V")" > "$TMP/list.txt"
+# 🔴 **두 번 부르면 커버가 겹쳐 붙는다** (2026-09-23 실측 — 물줘가 17.12 → 17.34 → 17.56초).
+#    백업을 «현재 reel.mp4» 로 덮어써서, 두 번째 호출은 **이미 커버가 붙은 것**을 원본으로
+#    삼는다. 커버를 고쳐 다시 굽는 일(그리드 크롭 수정 같은)은 흔한데, 그때마다 편이
+#    0.2초씩 길어지고 **맨 앞에 같은 그림이 두 번** 뜬다 — 실패는 안 난다.
+#    👉 백업이 이미 있고 지금 reel 이 그보다 «머리»만큼 길면, 그 백업이 진짜 본편이다.
+BODY="$V"          # 들어올 자리(본편). 나갈 자리는 `V` 다 — 아래 주석 참조.
+if [ -f "$D/.reel.pre-cover.mp4" ]; then
+  _BL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$D/.reel.pre-cover.mp4" 2>/dev/null || echo 0)
+  _VL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V" 2>/dev/null || echo 0)
+  if python3 -c "
+import sys
+b,v,h=float('$_BL'),float('$_VL'),float('${HEAD:-0.2}')
+sys.exit(0 if b > 0.1 and abs((v-b)-h) < 0.05 else 1)"; then
+    echo "   ↩︎ 커버가 이미 붙어 있습니다 — 본편(.reel.pre-cover.mp4)에서 다시 붙입니다"
+    BODY="$D/.reel.pre-cover.mp4"
+  fi
+fi
+# 🔴 **`V` 는 «나갈 자리»다 — 들어올 자리가 아니다** (2026-09-23 실측 · 내가 여기서 한 번 틀렸다).
+#    맨 아래가 `mv "$TMP/out.mp4" "$V"` 라, 가드가 `V` 를 백업으로 돌려놓자 **완성본이
+#    백업 파일에 쓰이고 `reel.mp4` 는 한 번도 안 바뀌었다.** 일곱 편이 그렇게 «성공»으로
+#    끝났고 로그도 새 길이를 찍었다 — 파일만 옛것이었다(CLAUDE.md §9 의 그 자리다).
+#    👉 들어올 자리는 `BODY`, 나갈 자리는 `V`. 둘을 절대 같은 변수로 쓰지 않는다.
+[ "$BODY" = "$D/.reel.pre-cover.mp4" ] || cp "$BODY" "$D/.reel.pre-cover.mp4"
+printf "file '%s'\nfile '%s'\n" "$TMP/cover-seg.mp4" "$(cd "$(dirname "$BODY")" && pwd)/$(basename "$BODY")" > "$TMP/list.txt"
 ffmpeg -y -v error -f concat -safe 0 -i "$TMP/list.txt" \
   -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -bf 0 -c:a aac -b:a 160k \
   -movflags +faststart "$TMP/out.mp4"

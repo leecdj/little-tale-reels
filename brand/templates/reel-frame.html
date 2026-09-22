@@ -68,11 +68,42 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      사장님 지시는 «실제 영상에서는» 이었다: 커버(훅 썸네일)는 이미 큰 인용으로 제목 몫을
      하고 있어서 좌상단에 제목을 또 넣으면 같은 말이 한 화면에 두 번 선다. 커버는 계정
      이름을 지고, 제목은 커버가 사라진 **본편**이 진다. */
+  /* 🔴 **좌상단은 «극장 간판 · 회차 · 편 제목» 세 줄이다** (2026-09-22 사장님 택1 · 회차 C).
+     옛 판은 두 줄(시리즈 + 제목)에 금색 세로선이었는데, 세로선은 **뉴스 자막바 문법**이라
+     「프로그램 이름」이 아니라 「자막 하나」로 읽혔다. 이제 벨벳 간판 판이 선다.
+     🔴 회차는 `meta.ep` — 없으면 그 줄이 통째로 빠진다(재고가 안 깨진다).
+     🔴 제목 줄은 `meta.epTitle`(한 줄짜리 짧은 제목)이 있으면 그걸 쓴다. 왜 필요한가:
+        `meta.title` 은 `//` 로 두 줄이라 배지가 **`BUG_BOTTOM`(536px) 계약을 넘는다** —
+        그 선을 넘으면 정수리 규격(`scene-prompt` 28%)까지 같이 옮겨야 해서 그림을 다시 그린다.
+        없으면 옛 동작(제목 전문) 그대로다. */
+  const _ep = String(m.ep || "").trim();
+  const _bugT = String(m.epTitle || "").trim();
   const _bug = (line2) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
+      (_ep ? `<span class="ep">${esc(_ep)}</span>` : "") +
       `<span class="chan">${line2}</span></div>`;
-  const bugTitle = String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE";
+  /* 🔴 **배지 셋째·넷째 줄 — 대사(금색)와 뒤집는 줄(흰색)** (2026-09-22 사장님 확정 ·
+     20:08 「대사도 나와야지」 · 20:14 「서브제목은 하얀색으로」). `meta.epTitle` 을
+     `"아이 대사"//~가 아니에요` 꼴로 적고 `//` 에서 갈라 색을 달리 준다 — 같은 색이면
+     넉 줄이 **한 문장으로 읽힌다.** 커버 제목을 두 색으로 가른 것과 같은 논리다.
+     🔴 **`.chan` 의 두 줄 예산(`--chan-lines:2`) 안이라 배지 높이가 안 변한다** —
+     `BUG_BOTTOM` · 정수리 규격(R11-13)이 그대로이고 그림을 다시 굴 필요가 없다.
+     🔴 `esc()` → `brTitle()` 은 버그 수정이다 — 옆의 `series`·`title` 은 이미 `brTitle`
+     인데 이 줄만 빠져 있어서 `//` 가 글자로 나왔다. 바꾸면 `==강조==` 도 같이 먹는다.
+     🔴 구현은 EP.22~ 세션이 먼저 심고 실측했다 — 먼저 심은 쪽을 살린다(§커밋위생 5). */
+  const _bugLines = _bugT.split("//");
+  const _bugSplit = _bugLines.length > 1
+      ? `<span class="q">${brTitle(_bugLines[0])}</span>`
+        + `<span class="s">${brTitle(_bugLines.slice(1).join("//"))}</span>`
+      : brTitle(_bugT);
+  const bugTitle = _bugT ? _bugSplit
+      : (String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE");
   const ttl = series ? _bug(bugTitle) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
-  const ttlCover = series ? _bug("LITTLE TALE") : "";
+  /* 🔴 **커버에도 편 제목이 선다** (2026-09-22 사장님 지시 「커버에도 편 제목 넣어줘」).
+     옛 판정(2026-09-14)은 「커버는 큰 인용이 제목 몫을 하니 좌상단엔 계정 이름」이었는데,
+     배지가 **간판 · 회차 · 제목** 세 줄 한 덩어리가 되면서 그 셋째 줄만 다른 글자가 되면
+     커버와 본편이 **다른 물건**으로 보인다. 배지는 편 내내 같은 것이어야 한다.
+     🔴 나중 판정이 이긴다 — 되돌리려면 이 줄을 `_bug("LITTLE TALE")` 로 돌린다. */
+  const ttlCover = series ? _bug(bugTitle) : "";
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
      일도 안 일어난다 — **CSS 기본은 23.7cqw = 481px** 이고 그게 곧 상한이다
@@ -274,6 +305,15 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          🔴 **`said` 를 `brCap` «앞»으로 올렸다** — 줄바꿈 문턱이 크기에 딸리기 때문이다.
             뒤에 두면 대사 줄이 옛 문턱(13.5)으로 갈라져 CSS 가 한 번 더 꺾는다. */
       const said = Array.isArray(c.voWho) && c.voWho.length > 0 ? " said" : "";
+      /* 🔴 **자막 3안 비교용 손잡이** (2026-09-22). `meta.capStyle` 이 없으면 지금 그대로다.
+         · chip  — 화자를 가른다 (아이=금색 점 · 엄마=회색 점)
+         · motion— 모션으로 가른다 (합성 쪽 `meta.capPopSec` 가 함께 갈린다)
+         · bare  — 속마음에서 형광펜을 걷는다 */
+      const _cs = String(m.capStyle || "").trim();
+      const _csC = _cs ? " cs-" + _cs : "";
+      /* 화자 점 색을 가르려면 «누가 말했나»를 프레임이 알아야 한다 */
+      const _who = (Array.isArray(c.voWho) && c.voWho[0]) ? String(c.voWho[0]) : "";
+      const _whoC = (_cs === "chip" && _who && _who !== "child") ? " who-parent" : "";
       const cap = brCap(esc(t).replace(/==([^=]+)==/g, "<em>$1</em>"),
                         said ? CAP_ONE_LINE_SAID : CAP_ONE_LINE_DEFAULT);
       /* 🔴 **따옴표를 제 글자로 바꾼다** (2026-09-20 사장님 「quote 가 지금 꺼가 안 이뻐」).
@@ -304,7 +344,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
         ? `<div class="frame s rc${BUST ? " bust" : ""}">${ttl}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
-        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
+        : `<div class="frame s${_csC}${_whoC}">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap${said}"><span class="ci">${said?qcap(cap):cap}</span></div>`:""}</div>`);
     });
   });
@@ -352,6 +392,36 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     </div>`);
   }
 
+  /* 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 위에서 부모에게 건네는 말 (2026-09-22 · ADR-0474).
+     사장님 지시: 「영상 끝나고 커튼 닫히면 커튼 위에 해줄 한마디 … 그다음 CTA 가 나오는 거야」.
+     🔴 **CTA 앞에 선다** — 여기 순서가 곧 `render-reel-frames.sh` 의 NAMES 순서다.
+     둘은 **인덱스로 짝지어져** 있어서 한쪽만 고치면 이름과 그림이 한 칸씩 밀린다
+     (2026-09-11 실측: f-cover 가 투명판이 되고 f-covov 가 불투명 카드가 됐다).
+     고칠 때는 반드시 둘 다. */
+  const sayLine = String(m.parentLine || "").trim();
+  if (sayLine) {
+    /* 라벨은 편마다 안 바꾼다 — 8편이 같은 글자여야 부모가 «이 자리»를 배운다.
+       그래도 손잡이는 남긴다(`meta.parentLabel`): 시리즈가 갈리면 라벨도 갈릴 수 있다. */
+    const sayLab = String(m.parentLabel || "이럴 땐, 이 한마디").trim();
+    /* 🔴 **간판 한 덩어리**다 (2026-09-22 사장님 「너무 안 보이는데 더 화려하게 강조해야지」).
+       라벨이 판 밖에 떠 있으면 둘이 따로 읽힌다 — 리본으로 판 안에 넣어 하나로 만든다. */
+    frames.push(`<div class="frame y">
+      <div class="plq">
+        <div class="lab">${esc(sayLab)}</div>
+        <div class="say${sayLine.replace(/\/\//g,"").length > 14 ? " long" : ""}">${
+          /* 🔴 **끊을 자리는 사람이 정한다** (2026-09-22 사장님 「이상한 곳에 끊지 말고
+             실제 끊을 만한 곳에 끊고」). 자동 줄바꿈은 폭만 보고 끊어서 「자기 전에 한 번 더
+             / 올게.」처럼 **서술어만 혼자** 남겼다. `//` 를 적으면 거기서 끊고, 안 적으면
+             **한 줄로 둔다**(짧으면 안 끊는 게 제일 낫다 — 24자 상한은 S115 가 지킨다). */
+          sayLine.includes("//")
+            ? sayLine.split("//").map((x, i, a) =>
+                esc((i === 0 ? '"' : "") + x.trim() + (i === a.length - 1 ? '"' : ""))).join("<br>")
+            : esc(`"${sayLine}"`)
+        }</div>
+      </div>
+    </div>`);
+  }
+
   /* CTA 는 자막이 아니라 **이야기 밖 엔드카드**다 — 규격 권위는 ADR-0009(네 덩어리)이고
      §5 「자막 1종」의 적용 대상이 아니다. 여기서만 fmt() 의 [[강조]]를 쓴다. */
   const cta = d.cta;
@@ -375,12 +445,42 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        🔴 되돌리는 길: `meta.ctaArt: "scene"` 이면 옛 동작(편 장면 `cta.img`)으로 돌아간다.
        재고 편을 다시 구울 때 옛 모양이 필요하면 그 한 줄을 대본에 적는다. */
     const ctaArt = (m.ctaArt === "scene" && cta.img) ? esc(cta.img) : "_cta-wave.png";
-    frames.push(`<div class="frame c${series ? " series" : ""}">
+    /* 🔴 **엔드카드 규격** (2026-09-22 · 사장님 「cta 한 장 있는 거, 그 규격을 좀 바꾸자」).
+       카드·색·붉은 버튼은 그대로다 — 바뀌는 건 «밀리가 차지하는 넓이»와 그 자리에 들어갈 것.
+       · 없음   — 지금 그대로 (아트 4:5 · 제품 두 줄)
+       · wide   — 아트 4:3 으로 낮추고, 아무도 안 읽는 제품 두 줄 자리에 **다음 편 카드**
+       · chips  — 아트를 **원형 서명**으로 줄이고 저장·공유·팔로우 셋 + 다음 편 + 계정명
+       🔴 `meta.ctaNext`(=`{ep, title}`)가 없으면 다음 편 카드는 안 그린다 — 예고가
+       거짓말이 되는 것이 제일 비싸다(큐가 흔들리면 다음 편이 바뀐다). */
+    const _spec = String(m.ctaSpec || "").trim();
+    const _nx = m.ctaNext || null;
+    const _nextCard = (_nx && _nx.title)
+      ? `<div class="nextep"><div class="n">다음 ${esc(_nx.ep || "")}</div>` +
+        `<div class="t">${brTitle(String(_nx.title))}</div></div>` : "";
+    /* 🔴 아이콘은 **도형**이다 — 이모지는 컬러 글리프라 브랜드 팔레트 밖 그림이 화면에 뜬다
+       (2026-09-22 실물 확인: 🔖 가 빨강·노랑 그림으로 구워졌다). CSS 로 그린다. */
+    const _chip = (kind, lb, hi, fol) =>
+      `<div class="chip${hi ? " hi" : ""}${fol ? " fol" : ""}">` +
+      `<i class="ic ${kind}"></i>${lb}</div>`;
+    const _chips = `<div class="ctachips">${_chip("save","저장",false,false)}` +
+      `${_chip("share","공유",false,false)}${_chip("plus","팔로우",false,true)}</div>`;
+    const _softBlk = cta.soft ? `<div class="soft">${fmt(cta.soft)}</div>` : "";
+    const _handle = m.handle ? `<div class="ctahandle">${esc(m.handle)}</div>` : "";
+    const _ctaBody =
+        _spec === "wide"  ? (_nextCard || _softBlk)
+      : _spec === "chips" ? (_chips + _nextCard + _handle)
+      /* 🔴 **full** — 사장님 지시 「wide 랑 2번째 거 합치자」(2026-09-22):
+         밀리는 wide 의 4:3 을 지키고(얼굴이 살아야 한다), 그 아래 부탁 셋 · 다음 편 ·
+         계정 아이디 · 제품 한 줄이 다 선다. 제품 줄은 사장님이 되살리라고 하신 것이다 —
+         「동화를 만드는 아이로, 곧 나와요. 프로필에서 알려드려요」. */
+      : _spec === "full"  ? (_chips + _nextCard + _handle + _softBlk)
+      : _softBlk;
+    frames.push(`<div class="frame c${series ? " series" : ""}${_spec ? " cta-" + _spec : ""}">
       <div class="art"><img src="./_sbscenes/${ctaArt}" alt=""></div>
       ${(cta.title && !series)?`<div class="title">${fmt(cta.title)}</div>`:""}
       <div class="promise">${fmt(cta.promise)}</div>
-      <div class="fl">${esc(cta.follow)}</div>
-      ${cta.soft?`<div class="soft">${fmt(cta.soft)}</div>`:""}
+      ${_spec === "chips" ? "" : `<div class="fl">${esc(cta.follow)}</div>`}
+      ${_ctaBody}
     </div>`);
   }
 
@@ -566,7 +666,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       /* 🔴 87.5 → **86.2** (2026-09-14). 인용에 `-webkit-text-stroke:.42cqw` 를 덧댔더니
          잉크가 양쪽으로 .42cqw 씩 자란다 — 재는 쪽(글자 수 산식)은 그걸 모르므로 상자를
          그만큼 좁혀 준다. 한쪽만 고치면 R11-21 이 «넘쳤다»로 반려한다(CSS 주석과 짝). */
-      const _qsz = Math.min(17.6, 86.2 / _qmax);   /* 상자 89cqw − 여유 1.5 − 획 1.3 */
+      /* 🔴 **상한 17.6 → 15.6cqw · 여유 86.2 → 80.5** (2026-09-22 사장님 실물 지적 —
+         「제목이 quote 가 넘어가잖아」 + 「폰트 크기를 조금만 작게」).
+         두 지적이 같은 자리다: 따옴표(`.qo`·`.qc`)는 **1.34em** 이라 글자보다 큰데
+         폭 산식(`_qmax`)은 **글자만** 센다. 그래서 상자에 «들어간다»고 판정한 줄이
+         따옴표 때문에 실제로는 가장자리를 넘었다. 여유를 따옴표 몫만큼 더 뺀다. */
+      const _qsz = Math.min(15.6, 80.5 / _qmax);   /* 상자 89cqw − 여유 1.5 − 획 1.3 − 따옴표 5.7 */
       const _qBody = _q
         ? `<div class="ttl qt" style="--q-size:${_qsz.toFixed(2)}cqw">` +
           _q.split("//").map((l, i, a) => {
@@ -627,6 +732,24 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     const h = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
     document.getElementById("stage").textContent =
       JSON.stringify(frames.map(f => h(salt + f)));
+    return;
+  }
+  if (Q.get("ctabox")) {
+    /* 🔴 **아트 박스를 픽셀로 «찾지» 않는다** (2026-09-22). `wave-endcard.py` 가
+       명암 가장자리로 재고 있었는데, CTA 를 `cta-full` 로 바꾸며 `.art` 비율이
+       4/5 → 4/3 이 되자 그대로 죽었다(「아트 박스 가로를 못 찾았다 168px」).
+       레이아웃은 **우리 것**이다 — 찾게 하지 말고 알려 준다. 이 장은 아트 박스만
+       단색으로 칠한 같은 프레임이고, 재는 쪽은 그 색의 사각형을 읽으면 끝이다.
+       다음에 규격이 또 바뀌어도 이 배선은 안 깨진다. */
+    document.getElementById("stage").innerHTML =
+      (frames.find(f => f.includes('class="frame c')) || "")
+        .replace('class="frame c', 'class="frame c ctabox');
+    return;
+  }
+  if (Q.get("ctatap")) {
+    /* CTA 한 장만 — 합성이 이 장을 «그 순간»에만 겹친다(연구 컷 입모양과 같은 길) */
+    document.getElementById("stage").innerHTML =
+      frames.find(f => f.includes('class="frame c')) || "";
     return;
   }
   if (CTAP) {

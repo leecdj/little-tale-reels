@@ -223,7 +223,7 @@ CSSPINS='
 커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|var(--q-size,17.6cqw)|🔴 실제 크기는 CSS 가 아니라 reel-frame.html 의 _qsz 가 글자 수로 계산한다(한글 .783em · 따옴표 .50em · 상자 87.5cqw). 여기 17.6 은 «상한 겸 폴백»이다. 판정은 check-render.py R11-21 이 픽셀로 한다 — ADR-0362
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
-연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
+연구 카드 자리|.frame.rc .rcard|top|35%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24) — 🔴 27.5%→35% (2026-09-23): 간판이 넉 줄이 되면서 14.6% 에서 아랫변이 y553 이라 옛 자리(y528)면 판이 간판을 덮는다. 아랫변도 20.5% 로 같이 내렸다 — top 만 내리면 판이 154px 짧아져 FITFAIL 이 난다
 연구 자막 자리|.frame.rc .cap|bottom|15%|check-render.py CAP_BOTTOM_RC(1611)
 리스트 판 자리|.lst|top|40%|check-render.py LST_Y(740~1265)
 '

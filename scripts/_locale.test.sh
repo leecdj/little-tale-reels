@@ -83,7 +83,7 @@ t "en 옛 폭은 None 그대로"   "$(py 'print(_locale.load("en").CAP_WIDTH_OLD
 # 🔴 ko 는 **회귀 0** 이 걸린 자리다: `check-render.py` 의 상수를 글자까지 옮긴 값이라
 #    하나라도 바뀌면 한국어 편 판정이 달라진다 (그 파일이 시작할 때 스스로 대조한다).
 t "ko 자막 상자 높이 91"     "$(py 'print(_locale.load("ko").CAP_H1)')"           "^91$"
-t "ko 자막 아랫변 1547"      "$(py 'print(_locale.load("ko").CAP_BOTTOM)')"       "^1547$"
+t "ko 자막 아랫변 1539"      "$(py 'print(_locale.load("ko").CAP_BOTTOM)')"       "^1539$"
 t "ko 연구 자막 아랫변 1611" "$(py 'print(_locale.load("ko").CAP_BOTTOM_RC)')"    "^1611$"
 # 🔴 en 은 5.6cqw 렌더에서 픽셀로 잰 값이다 (1줄 86px · 2줄 167px · 아랫변 y1558).
 t "en 자막 상자 높이 86 (실측)"  "$(py 'print(_locale.load("en").CAP_H1)')"        "^86$"
