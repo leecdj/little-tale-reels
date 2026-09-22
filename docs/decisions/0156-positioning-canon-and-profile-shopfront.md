@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-01
 topic: brand
 supersedes:
-superseded-by:
+superseded-by: 0493 (D6 프로필 링크만)
 ---
 
 # ADR-0156: 포지셔닝은 실측이 이미 골랐다 — 없는 것은 «간판»이다
