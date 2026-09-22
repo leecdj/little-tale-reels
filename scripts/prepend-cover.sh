@@ -77,7 +77,13 @@ try: m=json.load(open(d+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
 fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
-off = bool(fd and fd.group(1) >= sys.argv[2])
+# 🔴 **날짜가 없으면 «새 편»이다** (2026-09-22 수정 · 시트콤 레인 제보).
+#    `check-storyboard` S107 은 날짜가 없으면 **새 편**으로 보는데 여기는 **옛 편**으로 봤다 —
+#    같은 질문에 기계 둘이 반대로 답하고 있었다. 그래서 날짜 없는 폴더(시트콤 `밀리는못말려-1화-…`
+#    · 비교용 폴더)가 **규격과 정반대인 머리**로 나갔고, 아무것도 실패하지 않았다.
+#    실측(2026-09-22): 자막 3안 비교본 세 편이 전부 여는 커튼 0.6초를 달고 나왔다.
+#    👉 «없으면 어느 쪽인가»를 한쪽으로 모은다 — 새 편이다.
+off = (not fd) or fd.group(1) >= sys.argv[2]
 v = m.get('curtainSec')
 print(max(0.0, float(v)) if v is not None else (0.0 if off else 0.6))" "$D" "$CURTAIN_OPEN_OFF_SINCE")"
 if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then

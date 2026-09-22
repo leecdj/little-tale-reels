@@ -441,7 +441,12 @@
      ② 계약 폭    — `edit-texts` 의 대사 줄 상한도 같은 비율로 좁다
      ③ 픽셀 게이트 — 잉크가 커지니 `CAP_TOP_MIN`·높이 상한을 실측으로 다시 잡는다
    셋은 `reel-frame.js` · `check-render.py` 에 짝으로 적어 뒀다. */
-.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px);font-size:6.6cqw}
+/* 🔴 **6.6 → 7.6cqw** (2026-09-22 사장님 「대사는 폰트 더 크게 하자 좀 더 차이 있도록」).
+   🔴 **같은 요청의 두 번째다.** 2026-09-21 에 「속마음보다 크게」를 받아 6.0 → 6.6 으로
+   올렸는데 **10% 는 눈에 안 띄었다** — 같은 지적이 두 번 오면 값이 모자란 것이다.
+   이번엔 속마음(6.0) 대비 **+27%** 로 벌린다. 색(흰↔금)과 크기가 같이 가르므로
+   두 목소리가 겹쳐 읽힐 자리가 없다. */
+.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px);font-size:7.6cqw}
 .frame.s:not(.rc) .cap.said .ci{
   background:none;box-shadow:none;padding:0;
   color:var(--reel-cap-ink);
@@ -1516,3 +1521,57 @@
    두 줄 편과 다른 물건이 된다. `:last-child` 가 곧 `:first-child` 인 경우를 되돌린다. */
 .frame.covfree.covq .ttl .ql:first-child:last-child{color:var(--reel-cover-l1,#fff)}
 .frame.covfree.covq .ttl .ql:first-child:last-child .qc{color:inherit}
+
+
+/* ══ 자막 3안 — 「무엇으로 더 가를까」 (2026-09-22 · 사장님 비교용) ═══════════════
+   지금 이미 **두 목소리**가 갈려 있다(2026-09-20·21 사장님 확정):
+     · 속마음 = 흰 형광펜 판 + 어두운 글자
+     · 대사   = 판을 벗고 흰 글자 + 얇은 검은 획 + 따옴표, 한 눈금 크게
+   제작키트는 이걸 **네 모양**으로 가르는데(말·속마음·선생님·해볼말) 우리 편엔 목소리가
+   둘뿐이라 넷은 과하다. 그래서 «더 가르는» 축을 셋으로 나눠 실물로 견준다.
+   🔴 `meta.capStyle` 이 없으면 **지금 그대로**다 — 재고는 한 프레임도 안 바뀐다. */
+
+/* ── A. 화자를 가른다 ── 지금은 아이 말과 엄마 말이 **같은 모양**이다.
+   아이=금색 점 · 엄마=회색 점을 따옴표 앞에 찍어, 누가 한 말인지 0.2초에 보이게 한다.
+   키트의 «화자 칩»을 우리 조판으로 옮긴 것이다(칩 대신 점 — 칩은 상자라 «판을 벗는다»와 싸운다). */
+.frame.s:not(.rc).cs-chip .cap.said .ci::before{
+  content:"";display:inline-block;width:1.5cqw;height:1.5cqw;border-radius:50%;
+  background:var(--reel-ttl-lead);vertical-align:.18em;margin-right:1.2cqw;
+  box-shadow:0 0 0 .28cqw rgba(23,19,31,.55)}
+.frame.s:not(.rc).cs-chip.who-parent .cap.said .ci::before{background:#CFC3B4}
+
+/* ── C. 형광펜을 걷는다 ── 속마음은 **소리가 아니다** — 그런데 지금은 흰 판에 담겨 있어
+   화면에 «얹힌 해설»로 읽힌다. 판을 걷고 큰 글자 + 부드러운 그림자만 남기면
+   생각이 화면에 **스며든다**. 🔴 대가: 밝은 장면에서 대비가 획에만 기댄다. */
+.frame.s:not(.rc).cs-bare .cap .ci{
+  background:none;box-shadow:none;padding:0;
+  color:#fff;paint-order:stroke fill;
+  -webkit-text-stroke:.5cqw rgba(23,19,31,.82);
+  text-shadow:0 .3cqw 1.6cqw rgba(0,0,0,.72)}
+.frame.s:not(.rc).cs-bare .cap .ci em{color:var(--reel-ttl-lead)}
+
+
+/* ── D. 색으로 가른다 ── 「흰색 = 밖으로 나온 말 · 금색 = 안에서 나는 말」
+   (2026-09-22 사장님 「대사랑 속마음이 구분되게 이쁘면 좋겠어」).
+
+   🔴 **계정 전체가 한 규칙으로 묶인다.** 커버 제목이 이미 그렇게 서 있다 —
+   앞줄 흰색(아이가 소리 낸 말) · 뒷줄 금색. 자막이 같은 규칙을 쓰면 커버·본편·간판이
+   **한 사람 손**에서 나온 것으로 읽힌다: 금색은 이 계정에서 «속»을 뜻하는 색이 된다.
+   🔴 형태는 **둘 다 판 없음**이다(C 위에 선다) — 모양이 같고 색만 다르니 화면이 조용하다.
+   🔴 획은 어둡게 간다 — 금색 글자에 흰 획을 두르면 금색이 죽는다(커버에서 같은 자리를 겪었다). */
+.frame.s:not(.rc).cs-gold .cap .ci{
+  background:none;box-shadow:none;padding:0;
+  color:var(--reel-ttl-lead);paint-order:stroke fill;
+  -webkit-text-stroke:.52cqw rgba(23,19,31,.88);
+  text-shadow:0 .3cqw 1.5cqw rgba(0,0,0,.7)}
+/* 속마음 안의 강조는 **흰색**이다 — 금색 위에 금색을 얹을 수 없다. 대비가 뒤집힌다 */
+.frame.s:not(.rc).cs-gold .cap .ci em{color:#fff}
+/* 대사는 흰 글자 그대로 — 기본 `.said` 규칙이 이미 그렇다. 획만 한 눈금 두껍게 해서
+   금색 줄과 같은 무게로 선다(안 그러면 속마음이 더 굵어 보인다). */
+/* 🔴 **대사의 흰색을 다시 못 박는다** (2026-09-22 실물 확인). 위 `.cs-gold .cap .ci` 가
+   클래스 하나만큼 더 구체적이라 기본 `.cap.said .ci` 의 흰색을 **덮어서 대사까지 금색**이
+   됐다 — 「흰색 = 밖으로 나온 말」이 통째로 무너진 자리다. 색은 여기서 다시 선언한다. */
+.frame.s:not(.rc).cs-gold .cap.said .ci{
+  color:var(--reel-cap-ink);
+  -webkit-text-stroke:.46cqw rgba(23,19,31,.86)}
+.frame.s:not(.rc).cs-gold .cap.said .ci em{color:var(--reel-ttl-lead)}

@@ -291,6 +291,15 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          🔴 **`said` 를 `brCap` «앞»으로 올렸다** — 줄바꿈 문턱이 크기에 딸리기 때문이다.
             뒤에 두면 대사 줄이 옛 문턱(13.5)으로 갈라져 CSS 가 한 번 더 꺾는다. */
       const said = Array.isArray(c.voWho) && c.voWho.length > 0 ? " said" : "";
+      /* 🔴 **자막 3안 비교용 손잡이** (2026-09-22). `meta.capStyle` 이 없으면 지금 그대로다.
+         · chip  — 화자를 가른다 (아이=금색 점 · 엄마=회색 점)
+         · motion— 모션으로 가른다 (합성 쪽 `meta.capPopSec` 가 함께 갈린다)
+         · bare  — 속마음에서 형광펜을 걷는다 */
+      const _cs = String(m.capStyle || "").trim();
+      const _csC = _cs ? " cs-" + _cs : "";
+      /* 화자 점 색을 가르려면 «누가 말했나»를 프레임이 알아야 한다 */
+      const _who = (Array.isArray(c.voWho) && c.voWho[0]) ? String(c.voWho[0]) : "";
+      const _whoC = (_cs === "chip" && _who && _who !== "child") ? " who-parent" : "";
       const cap = brCap(esc(t).replace(/==([^=]+)==/g, "<em>$1</em>"),
                         said ? CAP_ONE_LINE_SAID : CAP_ONE_LINE_DEFAULT);
       /* 🔴 **따옴표를 제 글자로 바꾼다** (2026-09-20 사장님 「quote 가 지금 꺼가 안 이뻐」).
@@ -321,7 +330,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
         ? `<div class="frame s rc${BUST ? " bust" : ""}">${ttl}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
-        : `<div class="frame s">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
+        : `<div class="frame s${_csC}${_whoC}">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap${said}"><span class="ci">${said?qcap(cap):cap}</span></div>`:""}</div>`);
     });
   });

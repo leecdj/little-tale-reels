@@ -64,7 +64,11 @@ for f in .gaps.json .lines.json; do [ -f "$D/voice/$f" ] && cp "$D/voice/$f" "$W
 if [ -d "$D/scenes" ]; then
   find "$D/scenes" -maxdepth 1 -name '*.png' -exec cp {} "$W/scenes/" \;
 fi
-for f in cover.png caption.txt; do [ -f "$D/$f" ] && cp "$D/$f" "$W/"; done
+# 🔴 `closing.mp3` 를 빠뜨리면 **프리뷰에서만 끝이 무음**이다 (2026-09-22 실측).
+#    편은 멀쩡한데 이 게이트가 「목소리·자막·타이밍은 완성본과 같다」고 말하면서
+#    **엔드카드 구간을 다르게** 보여 준다 — 승인자가 못 들은 것이 나가는 자리다.
+#    실측: 물줘 프리뷰 끝 3.37초가 −91dB(완전 무음)이었다.
+for f in cover.png caption.txt closing.mp3; do [ -f "$D/$f" ] && cp "$D/$f" "$W/"; done
 python3 scripts/_preview_placeholders.py "$W"
 
 # 🔴 켄번즈 클립은 «제일 긴 컷 + 1초» 로 굽는다 — 상수 5.04 로 굽으면 그보다 긴 컷에서
