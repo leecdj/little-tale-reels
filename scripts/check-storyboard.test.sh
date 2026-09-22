@@ -69,7 +69,7 @@ d = {
      "scene": "교실 앞", "emotion": "기쁨",
      "vo": ["이제 하나도 안 무서워"]},
   ],
-  "cta": {"sec": 2.5, "variant": "R1", "img": "cta.png",   # ADR-0032 ④ — 5초에서 줄였다
+  "cta": {"sec": 4.0, "variant": "R1", "img": "cta.png",   # 2026-09-22 사장님 — ADR-0032 ④ 의 2.5 를 갈음
           "title": "이런 질문은 늘 갑자기 와요",
           "promise": "답할 말을 [[매일 밤 한 장]]씩 올려요.",
           "follow": "팔로우하고 받기",
@@ -709,7 +709,7 @@ t "컷이 3초를 넘으면 잡는다" \
   "$(run "$(mk b_cut  'cuts[0]["sec"]=3.4')")"                                    "S40 컷0"
 t "컷이 클립 가용을 넘으면 잡는다" \
   "$(run "$(mk b_clip 'cuts[0]["sec"]=2.9; cuts[0]["clipFrom"]=3.0')")"           "S38 컷0"
-t "CTA 초가 2.5 가 아니면 잡는다" \
+t "CTA 초가 4.0 이 아니면 잡는다 (2026-09-22 사장님 — 2.5 를 갈음)" \
   "$(run "$(mk b_cta  'cta["sec"]=5')")"                                          "S47 cta.sec"
 t "예상 총 길이가 형식 상한을 넘으면 잡는다" \
   "$(run "$(mk b_tot  'meta["voiced"]=True; cuts.extend([dict(cuts[-1], n=20+i) for i in range(5)]); [c.__setitem__("sec", 4.0) for c in cuts]')")" "S47 예상 총 길이"

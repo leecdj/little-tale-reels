@@ -100,7 +100,11 @@ for u in $NS; do
     # 🔴 **건너뛰는 컷도 이어 둔다** — 안 그러면 「있음」인데 합성이 못 찾는다(2026-09-22).
     if [ "$GROUPED" = 0 ]; then
       _F="$DIR/clips/cut$n.mp4"
-      [ -f "$_F" ] || { ln "$OUT" "$_F" 2>/dev/null || cp "$OUT" "$_F"; }
+      # 🔴 **복제다 — 하드링크가 아니다** (2026-09-23 실측). 링크로 이으면 둘이 «같은
+      #    파일»이라, 뒤에서 `ffmpeg -i cutN.raw.mp4 … cutN.mp4` 를 하는 도구
+      #    (`lipsync-align.py`)가 읽는 중인 파일을 잘라 **raw 까지 같이 죽인다.**
+      #    실측으로 8편 16개가 3.04초 → 0.17초가 됐고, ffmpeg 은 성공으로 끝났다.
+      [ -f "$_F" ] || cp "$OUT" "$_F"
     fi
     echo "  ⏭  $LBL (있음)"; continue
   fi
@@ -275,12 +279,15 @@ if abs(got - want) > 0.2:
   #    그 «이어 두기»를 하는 코드가 **묶음 편에만** 있었다. 안 묶은 편은 사람이 손으로
   #    복사해 왔고, 안 하면 합성이 「조각 0(scene) 에 클립이 없다」로 죽는다.
   #    실측: 8편을 굽고 합성에서 전부 이 자리에 걸렸다 — 클립값은 이미 다 낸 뒤였다.
-  #    👉 자를 게 없으면 **그대로 잇는다**(하드링크 · 0바이트). 자를 게 있으면 아래가 한다.
+  #    👉 자를 게 없으면 **그대로 복제한다.** 자를 게 있으면 아래가 한다.
+  #    🔴 **하드링크로 잇지 않는다** (2026-09-23 실측). 링크면 둘이 «같은 파일»이라
+  #    `lipsync-align.py` 의 `ffmpeg -i raw … cutN.mp4` 가 제 입력을 잘라 버린다 —
+  #    8편 16개가 3.04초 → 0.17초가 됐고 **raw 도 같이** 죽었다(실패는 안 났다).
   if [ "$GROUPED" = 0 ] && [ "$COST" = 0 ] && [ -f "$OUT" ]; then
     _FINAL="$DIR/clips/cut$n.mp4"
     if [ ! -f "$_FINAL" ]; then
-      ln "$OUT" "$_FINAL" 2>/dev/null || cp "$OUT" "$_FINAL"
-      echo "  🔗 $LBL → $(basename "$_FINAL") (자를 게 없어 그대로 잇습니다)"
+      cp "$OUT" "$_FINAL"
+      echo "  📄 $LBL → $(basename "$_FINAL") (자를 게 없어 그대로 복제합니다)"
     fi
   fi
   if [ "$GROUPED" = 1 ] && [ "$COST" = 0 ]; then

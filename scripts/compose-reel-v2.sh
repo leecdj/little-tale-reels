@@ -630,6 +630,29 @@ print(str(m.get('clipWindow') or '').strip())" "$DIR")
     #       움직이는 자리를 고른다. 모델이 바뀌어도 이 배선은 안 낡는다.
     #    🔴 `meta.clipWindow: "end"` 를 적으면 옛 동작(끝에 붙이기)으로 돌아간다 —
     #       승인된 재고를 그대로 다시 구워야 할 때의 출구다.
+    # 🔴 **소리 내어 말하는 컷은 «입»부터 맞춘다** (2026-09-22 사장님 · 「손만 말고 입모양
+    #    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 «--sound on» 으로 구워서 **Kling 이 제
+    #    소리에 맞춰 입을 움직인다** — 그 소리는 화면에 안 나가고 우리 TTS 가 얹힌다.
+    #    그런데 창을 «제일 움직이는 자리»로만 고르면 **입이 우리 말보다 늦게 열린다.**
+    #    실측(EP.14 컷2): 입 0.54초 · 우리 말 0.02초 → 0.52초 늦음 → 맞춘 뒤 **0.02초**.
+    #    🔴 **자는 한 곳뿐이다** — `lipsync-align.py --print-ss` 가 그 자리를 정하고,
+    #       `ship-check` 의 립싱크 게이트도 **같은 값**으로 판정한다. 두 곳에서 각각 재면
+    #       조용히 갈린다(CLAUDE.md §9 — 이 레포가 여러 번 밟은 자리다).
+    #    🔴 소리 내지 않는 컷(속마음 나레이션)은 이 길을 안 탄다 — 입이 닫혀 있는 게 맞다
+    #       (ADR-0335). 클립에 소리가 없거나 못 재면 아래 «움직임 판정»으로 조용히 돌아간다.
+    _LSSS=""
+    if python3 -c "
+import json, sys
+try: _sb = json.load(open(sys.argv[1] + '/storyboard.json', encoding='utf-8'))
+except Exception: raise SystemExit(1)
+raise SystemExit(0 if any(str(c.get('n')) == sys.argv[2] and (c.get('voWho') or [])
+                          for c in _sb.get('cuts', [])) else 1)" "$DIR" "$CUTN" 2>/dev/null; then
+      _LSSS=$(python3 "$ROOT/scripts/lipsync-align.py" "$DIR" --cut "$CUTN" --print-ss 2>/dev/null || true)
+    fi
+    if [ -n "$_LSSS" ]; then
+      printf "  👄 컷 %s 입모양 맞춤 — 창 %s초부터 (lipsync-align 이 잰 자리)\n" "$CUTN" "$_LSSS"
+      SS=$(python3 -c "print('%.6f' % (float('$_LSSS') + float('$CUTOFF')))")
+    else
     SS=$(CLEN="$CLEN" SPAN="${CUTSPAN:-$SEC}" SEC="$SEC" CUTOFF="$CUTOFF"          CLIP="$CLIP" MODE="$CLIPWIN" W="$W" I="$i" DIR="$DIR" CUTN="$CUTN" python3 -c "
 import os, subprocess, json, math, array
 CLEN=float(os.environ['CLEN']); SPAN=float(os.environ['SPAN'] or os.environ['SEC'])
@@ -638,54 +661,6 @@ room = CLEN - SPAN
 if MODE == 'end' or room <= 0.05:
     print('%.6f' % max(0.0, room + CUTOFF)); raise SystemExit
 
-# 🔴 **소리 내어 말하는 컷은 «입»부터 맞춘다** (2026-09-22 사장님 · 「손만 말고 입모양
-#    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 «--sound on» 으로 구워서 **Kling 이 제
-#    소리에 맞춰 입을 움직인다** — 그 소리는 화면에 안 나가고 우리 TTS 가 얹힌다.
-#    그런데 창을 «제일 움직이는 자리»로만 고르면 **입이 우리 말보다 늦게 열린다.**
-#    실측(EP.14): 컷1 입 0.55초·말 0.01초 → **0.54초** 늦음 · 컷2 는 0.36초 늦음.
-#    👉 클립의 «말이 시작되는 자리»와 우리 줄의 «말이 시작되는 자리»를 포개서 창을 잡는다.
-#       속도를 안 건드리므로 움직임의 결이 안 변한다(«--retime» 은 사장님이 기각했다).
-#    🔴 소리 내지 않는 컷(속마음 나레이션)은 이 길을 안 탄다 — 입이 닫혀 있는 게 맞다
-#       (ADR-0335). 클립에 소리가 없으면(옛 편·복구한 클립) 조용히 아래 움직임 판정으로 간다.
-def _onset(path, ss=0.0, dur=None):
-    try:
-        if not subprocess.run(['ffprobe','-v','error','-select_streams','a','-show_entries',
-                               'stream=codec_name','-of','csv=p=0',path],
-                              capture_output=True, text=True).stdout.strip():
-            return None
-        cmd=['ffmpeg','-v','error']
-        if ss: cmd+=['-ss','%.3f'%ss]
-        cmd+=['-i',path]
-        if dur: cmd+=['-t','%.3f'%dur]
-        raw=subprocess.run(cmd+['-ac','1','-ar','16000','-f','s16le','-'],
-                           capture_output=True, timeout=90).stdout
-        a=array.array('h'); a.frombytes(raw[:len(raw)//2*2])
-        win=160; e=[]
-        for i in range(0, len(a)-win, win):
-            c=a[i:i+win]; e.append(math.sqrt(sum(x*x for x in c)/len(c)))
-        if not e: return None
-        thr=max(max(e)*0.12, 250.0)
-        for i,x in enumerate(e):
-            if x > thr: return i/100.0
-    except Exception:
-        return None
-    return None
-
-try:
-    _sb=json.load(open(os.environ['DIR']+'/storyboard.json', encoding='utf-8'))
-    _spoken=any(str(c.get('n'))==os.environ['CUTN'] and (c.get('voWho') or [])
-                for c in _sb.get('cuts', []))
-except Exception:
-    _spoken=False
-if _spoken:
-    _rows=json.load(open(os.environ['W']+'/rows.json', encoding='utf-8'))
-    _v=(_rows[int(os.environ['I'])].get('voice') or '')
-    _mouth=_onset(CLIP); _say=_onset(_v) if _v else None
-    if _mouth is not None and _say is not None:
-        _ss=min(max(0.0, _mouth - _say), room)
-        with open(os.environ['W']+'/.lipsync.txt','a') as _f:
-            _f.write('%s %.3f %.3f %.3f\n' % (os.environ['CUTN'], _mouth, _say, _ss))
-        print('%.6f' % (_ss + CUTOFF)); raise SystemExit
 # 🔴 **창은 «이어지게» 두되, 뒷부분까지 살아 있는 자리로 고른다** (2026-09-22 사장님 지적).
 #    자막 줄마다 영상을 따로 잘라 이어 붙이므로, 한 컷의 창은 **줄들이 나눠 쓴다.**
 #    창 «전체 평균»으로 고르면 앞 절반만 살아 있는 자리가 뽑혀서 **둘째 줄이 통째로
@@ -717,10 +692,6 @@ def score(ss):
     return worst
 cands = [room * i / 6.0 for i in range(7)]
 print('%.6f' % max(0.0, max(cands, key=score) + CUTOFF))")
-    if [ -f "$W/.lipsync.txt" ] && grep -q "^$CUTN " "$W/.lipsync.txt" 2>/dev/null; then
-      awk -v c="$CUTN" '$1==c{printf "  👄 컷 %s 입모양 맞춤 — 클립의 말 %.2f초 · 우리 말 %.2f초 → 창 %.2f초부터\n", $1, $2, $3, $4}' "$W/.lipsync.txt"
-      grep -v "^$CUTN " "$W/.lipsync.txt" > "$W/.lipsync.tmp" || true
-      mv "$W/.lipsync.tmp" "$W/.lipsync.txt"
     fi
     # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
     #    앞부분(옷이 다른 구간)을 안 쓴다.
