@@ -417,15 +417,25 @@ def main():
         #    소리 자는 배경음에 속아 말 구간을 토막으로 잡는다(위 `mouth_span` 주석).
         #    실측(EP.20 컷1): 소리로는 말이 0.32초인데 **입은 1.75초** 움직인다 —
         #    우리 줄(약 2.0초)과 15% 차이지 «2배»가 아니었다. 속도가 아니라 **자리** 문제다.
+        # 🔴 **입이 «열리는 순간»을 맞추고, 말보다 조금 «먼저» 오게 둔다** (2026-09-23 사장님).
+        #    곡선 상관(`mouth_lag`)도 써 봤는데 사장님 판정이 「입이 더 늦게 움직인다」였다 —
+        #    상관은 말 전체의 리듬을 맞추느라 **시작을 뒤로 미룬다.** 사람 눈이 보는 것은
+        #    리듬이 아니라 **첫 순간**이다.
+        #    실측(EP.20 컷1 · 입 열림 0.542초): 창 0.375 → 입이 +0.167초 늦음(반려) ·
+        #    창 0.522 → +0.020초(「조금 안 맞는다」) · 창 0.622 → 입이 **80ms 먼저**.
+        #    🔴 방향은 대칭이 아니다 — 방송 기준도 소리가 늦는 건 ~125ms 까지 봐주고
+        #    앞서는 건 ~45ms 만 봐준다. 즉 **입이 먼저인 쪽이 안전하다.**
+        #    조절은 `LT_MOUTH_LEAD`(초). 곡선 상관은 입을 못 찾을 때의 뒷받침으로 남긴다.
         _room2 = max(0.0, clip_len - cut_sec)
-        _lag = mouth_lag(raw, ours, _room2)
-        if _lag is not None:
-            ss = min(max(0.0, _lag), _room2)
+        _lead = float(os.environ.get("LT_MOUTH_LEAD", "0.08"))
+        _ms = mouth_span(raw)
+        if _ms is not None:
+            _ours0 = tg[0][0] if tg else 0.0
+            ss = min(max(0.0, _ms[0] - _ours0 + _lead), _room2)
         else:
-            _ms = mouth_span(raw)
-            if _ms is not None:
-                _ours0 = tg[0][0] if tg else 0.0
-                ss = min(max(0.0, _ms[0] - _ours0), _room2)
+            _lag = mouth_lag(raw, ours, _room2)
+            if _lag is not None:
+                ss = min(max(0.0, _lag), _room2)
         # 🔴 우리 목소리 임시 wav 는 **창을 고른 뒤에** 지운다 — `mouth_lag` 가 그 파일을 읽는다
         tmp.unlink(missing_ok=True)
         if a.print_ss:
