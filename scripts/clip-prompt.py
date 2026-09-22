@@ -734,6 +734,21 @@ def main():
         if len(out) > budget and "say" in _kw_seen and _kw_seen["say"]:
             body = body.replace(shift, "", 1) if shift and shift in body else body
             out = _assemble(False, False); trimmed.append("얼굴 전환")
+        # 🔴 사다리 **넷째 칸** — 깊이 3층 설명을 뗀다 (2026-09-22 신설).
+        #    대사 컷에서 어른 조각까지 있으면 셋째 칸으로도 모자랐다(실측 2524·2527자).
+        #    뗄 순서는 그대로 «뜻이 겹치는 것»부터다: 깊이는 **시작 그림이 이미 들고 있다** —
+        #    앞·중간·뒤가 그 그림에 그려져 있고 클립은 그걸 움직일 뿐이다. 카메라도 안 움직이는
+        #    대사 컷이라 깊이가 새로 만들어질 일도 없다.
+        #    🔴 그냥 죽이면 **그 컷이 통째로 빠진다** — 오늘 그걸로 두 편이 클립 0개가 됐다.
+        if len(out) > budget:
+            # 🔴 **어른 조각 설명(239자)을 뗀다.** 뜻이 겹치기 때문이다 — 그 조각은
+            #    **시작 그림에 이미 그려져 있고**, 클립은 그걸 움직일 뿐이다. 카메라도
+            #    안 움직이는 대사 컷이라 새 조각이 생길 일도 없다.
+            if ADULT_FRAGMENT and ADULT_FRAGMENT in body:
+                body = body.replace(ADULT_FRAGMENT, "", 1)
+                out = _assemble(False, False)
+                if len(out) <= budget:
+                    trimmed.append("어른 조각 설명")
         if len(out) > budget:
             print(f"❌ 컷{n} 클립 프롬프트 {len(out)}자 > 상한 {budget}자 (Kling 3.0 은 2500자 넘으면 "
                   f"사유 없이 failed · 2026-09-14 실측). 이미 뗀 것: {', '.join(trimmed) or '없음'}. "

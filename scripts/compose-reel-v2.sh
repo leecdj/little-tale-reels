@@ -550,9 +550,16 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
   #    (`f-{컷}-{줄}`) — 줄 0 이면 컷이 여기서 시작한다. 컷 펀치·낙차 플래시는 이 자리에만
   #    걸린다. 줄마다 걸면 한 컷 안에서 화면이 여러 번 튀어 «어지럽다»가 된다.
   CUTN=$(basename "$FRAME"); CUTN=${CUTN#f-}; CUTLINE=${CUTN#*-}; CUTLINE=${CUTLINE%%.*}; CUTN=${CUTN%%-*}
+  CLIPWIN=$(python3 -c "
+import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(str(m.get('clipWindow') or '').strip())" "$DIR")
   CUTSTART=0; [ "$CUTLINE" = "0" ] && CUTSTART=1
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
-    # 🔴 클립 **끝에서** SEC 만큼 떼어 쓴다 — 움직임이 뒤에 몰려 있다
+    # 🔴 클립에서 SEC 만큼 떼어 쓴다 — **어디서 뜰지는 아래에서 «재서» 고른다.**
+    #    (이 줄은 2026-09-22 까지 「움직임이 뒤에 몰려 있다」였다. 실측으로 틀린 게
+    #     드러났다 — Kling 3.0 은 동작을 마치고 가라앉으며 끝난다.)
     # 🔴 `cuts[].shiftY` — 그 컷만 화면을 **아래로** 민다 (2026-08-25).
     #    제목 띠가 커지면서(ADR-0049 · y0~495) 어른 얼굴 윗부분이 띠에 잘리는 컷이 생겼다.
     #    위 495px 는 띠가 불투명하게 덮으므로 그만큼 밀어도 **보이는 손실이 없다** —
@@ -569,9 +576,38 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
     #    클립을 `gen-clips` 가 컷 자리대로 잘라 놓은 편이 그렇다) 0 에 아주 가까운
     #    값이 나온다. 즉 **잘 만들어진 편일수록** 이 버그를 밟는다.
     #    실측: 왜다글자야 컷1(클립 0.833008초 · 컷 0.833초)에서 합성이 rc=234 로 죽었다.
-    SS=$(python3 -c "
-span = float('$CUTSPAN') or float('$SEC')
-print('%.6f' % max(0.0, $CLEN - span + float('$CUTOFF')))")
+    # 🔴 **«움직임이 뒤에 몰려 있다»는 틀렸다** (2026-09-22 실측 · Kling 3.0).
+    #    바로 위 주석이 그렇게 적혀 있었는데, 같은 클립을 0.8초씩 끊어 재니 반대였다:
+    #        0~0.8초 0.695 · 0.8~1.6초 **1.032** · 1.6~2.4초 0.982 · 2.2~3.0초 **0.442**
+    #    끝이 가운데의 **절반 이하**다 — Kling 은 동작을 마치고 **가라앉으며** 끝낸다.
+    #    그래서 창을 끝에 붙이면 짧은 컷일수록 «제일 죽은 구간»만 쓴다. 실측으로도
+    #    같은 0.9초를 끝에서 뜨면 0.316, 가운데서 뜨면 0.588 — **86% 차이**다.
+    #    EP.22~ 세션이 「줄0 은 전부 끝에서 멈추고 줄1 은 안 멈춘다」로 먼저 잡아 줬고,
+    #    그쪽 편들은 클립 여유가 +1.87초나 되는 컷도 0.40초 멈췄다(«클립이 짧아서»가 아니다).
+    #
+    #    👉 **가정하지 말고 잰다.** 후보 창 다섯 개의 평균 프레임 변화량을 재서 제일
+    #       움직이는 자리를 고른다. 모델이 바뀌어도 이 배선은 안 낡는다.
+    #    🔴 `meta.clipWindow: "end"` 를 적으면 옛 동작(끝에 붙이기)으로 돌아간다 —
+    #       승인된 재고를 그대로 다시 구워야 할 때의 출구다.
+    SS=$(CLEN="$CLEN" SPAN="${CUTSPAN:-$SEC}" SEC="$SEC" CUTOFF="$CUTOFF"          CLIP="$CLIP" MODE="$CLIPWIN" python3 -c "
+import os, subprocess
+CLEN=float(os.environ['CLEN']); SPAN=float(os.environ['SPAN'] or os.environ['SEC'])
+CUTOFF=float(os.environ['CUTOFF']); CLIP=os.environ['CLIP']; MODE=os.environ['MODE']
+room = CLEN - SPAN
+if MODE == 'end' or room <= 0.05:
+    print('%.6f' % max(0.0, room + CUTOFF)); raise SystemExit
+def motion(ss):
+    try:
+        r = subprocess.run(['ffmpeg','-v','error','-ss','%.6f'%ss,'-t','%.3f'%SPAN,'-i',CLIP,
+             '-vf','signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-','-f','null','-'],
+            capture_output=True, text=True, timeout=60).stdout
+        v=[float(l.strip().split('=')[-1]) for l in r.splitlines() if 'YDIF' in l]
+        return sum(v)/len(v) if v else 0.0
+    except Exception:
+        return 0.0
+cands=[room*i/4.0 for i in range(5)]
+best=max(cands, key=motion)
+print('%.6f' % max(0.0, best + CUTOFF))")
     # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
     #    앞부분(옷이 다른 구간)을 안 쓴다.
     #    🔴 처음 판은 `setpts` 로 **늘였다**. 사용자 반려(2026-08-29 「슬로우 모션 이상해,
@@ -649,7 +685,23 @@ except SystemExit:
     raise
 except Exception:
     pass
-STILL, PUSH_FOR_STILL = 2.2, 0.035      # 문턱·기본값 — 위 실측에서 나왔다
+# 🔴 **«평균»으로 재면 멈춤이 안 잡힌다** (2026-09-22 사장님 지적 · 실측).
+#    옛 판은 프레임 차이의 **평균**이 2.2 밑일 때만 밀었다. 그런데 Kling 클립은
+#    «대부분 얼어 있다가 가끔 확 움직이는» 꼴이라 평균이 문턱을 넘는다 —
+#    실측: EP.14 컷1 은 프레임의 **82%가 정지**인데 평균이 2.2 를 넘어 밀기가 안 걸렸다.
+#    사장님이 보시는 것은 평균이 아니라 **멈춰 있는 그 1.4초**다.
+#    👉 **정지 프레임 «비율»과 «최장 연속»으로 판정한다.** 둘 중 하나만 걸려도 민다.
+#    ⚠️ 값은 일부러 작다(3.5%) — 목적은 «연출»이 아니라 «얼어붙지 않게» 하는 것이다.
+# 🔴 **성기게 재면 멈춤이 안 보인다** (2026-09-22 두 번째 실측). 위 판정을 비율·연속으로
+#    바꾸고도 안 걸렸다 — `fps=4` 로 떠서 0.9초 창의 **비교가 3개뿐**이었기 때문이다.
+#    0.5초 멈춤을 3개로는 못 잡는다. 초당 12장으로 뜨고 흐림을 걸어(그레인 제거) 다시 쟀다:
+#        컷1 정지 60% · 최장 0.50초   컷2 48% · 0.67초   컷5(다가가는 컷) **0% · 0.00초**
+#    문턱은 그 실측에서 나왔다.
+SAMPLE_FPS = 12                          # 초당 이만큼 떠서 본다 (옛 판 4 → 0.5초를 못 봄)
+STILL, PUSH_FOR_STILL = 2.2, 0.035      # 평균 문턱(옛 판 · 남겨 둔다)·기본 밀기
+FRAME_STILL = 0.9                        # 프레임 하나가 «안 움직였다»고 볼 차이 (12fps 기준)
+STILL_RATIO = 0.35                       # 정지 프레임이 이 비율을 넘으면 민다
+STILL_RUN_SEC = 0.3                      # 또는 이만큼 연속으로 멈추면 민다
 try:
     import numpy as np
     from PIL import Image
@@ -657,13 +709,24 @@ except Exception:
     print("0"); raise SystemExit
 with tempfile.TemporaryDirectory() as td:
     subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{ss:.3f}", "-t", f"{sec:.3f}",
-                    "-i", clip, "-vf", "fps=4,scale=240:-2", f"{td}/%03d.png"], check=True)
+                    "-i", clip, "-vf", f"fps={SAMPLE_FPS},scale=160:-2,boxblur=1:1",
+                    f"{td}/%03d.png"], check=True)
     fs = sorted(glob.glob(f"{td}/*.png"))
     if len(fs) < 3:
         print("0"); raise SystemExit
     a = [np.asarray(Image.open(f).convert("L"), dtype=float) for f in fs]
-    mv = float(np.mean([np.abs(a[i] - a[i - 1]).mean() for i in range(1, len(a))]))
-print(f"{PUSH_FOR_STILL:.4f}" if mv < STILL else "0")
+    diffs = [float(np.abs(a[i] - a[i - 1]).mean()) for i in range(1, len(a))]
+    mv = float(np.mean(diffs))
+    # 한 칸이 1/SAMPLE_FPS 초다
+    still = [d < FRAME_STILL for d in diffs]
+    ratio = sum(still) / len(still)
+    run = cur = 0
+    for x in still:
+        cur = cur + 1 if x else 0
+        run = max(run, cur)
+    run_sec = run / float(SAMPLE_FPS)
+print(f"{PUSH_FOR_STILL:.4f}"
+      if (mv < STILL or ratio >= STILL_RATIO or run_sec >= STILL_RUN_SEC) else "0")
 PYMOTION
 )
       CUTPUSH="${CUTPUSH:-0}"
