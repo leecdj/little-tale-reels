@@ -50,8 +50,15 @@
   },
   "signDrop": 0.28,
   "coverZoom": 0.06,
-  "ep": "EP.01",
-  "epTitle": "엄마, 물 줘!"
+  "ep": "EP.14",
+  "epTitle": "핑계가 아니에요",
+  "capStyle": "gold",
+  "ctaSpec": "full",
+  "handle": "@littletale.kids",
+  "ctaNext": {
+   "ep": "EP.15",
+   "title": "\"엄마, 나 봐! 봐봐!\"//보채는 게 아니에요"
+  }
  },
  "cuts": [
   {

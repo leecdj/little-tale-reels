@@ -50,8 +50,15 @@
   },
   "signDrop": 0.28,
   "coverZoom": 0.06,
-  "ep": "EP.04",
-  "epTitle": "먹여 줘."
+  "ep": "EP.17",
+  "epTitle": "게으른 게 아니에요",
+  "capStyle": "gold",
+  "ctaSpec": "full",
+  "handle": "@littletale.kids",
+  "ctaNext": {
+   "ep": "EP.18",
+   "title": "\"안아 줘!\"//어리광이 아니에요"
+  }
  },
  "cuts": [
   {

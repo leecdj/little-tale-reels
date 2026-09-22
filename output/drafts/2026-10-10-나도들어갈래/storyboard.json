@@ -50,8 +50,15 @@
   },
   "signDrop": 0.28,
   "coverZoom": 0.06,
-  "ep": "EP.07",
-  "epTitle": "나도 들어갈래!"
+  "ep": "EP.20",
+  "epTitle": "떼쓰는 게 아니에요",
+  "capStyle": "gold",
+  "ctaSpec": "full",
+  "handle": "@littletale.kids",
+  "ctaNext": {
+   "ep": "EP.21",
+   "title": "\"여기 아파. 반창고!\"//엄살이 아니에요"
+  }
  },
  "cuts": [
   {

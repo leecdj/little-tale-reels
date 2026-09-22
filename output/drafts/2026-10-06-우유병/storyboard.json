@@ -50,8 +50,15 @@
   },
   "signDrop": 0.28,
   "coverZoom": 0.06,
-  "ep": "EP.03",
-  "epTitle": "나도 우유병 줘!"
+  "ep": "EP.16",
+  "epTitle": "아기가 된 게 아니에요",
+  "capStyle": "gold",
+  "ctaSpec": "full",
+  "handle": "@littletale.kids",
+  "ctaNext": {
+   "ep": "EP.17",
+   "title": "\"먹여 줘.\"//게으른 게 아니에요"
+  }
  },
  "cuts": [
   {

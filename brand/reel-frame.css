@@ -1575,3 +1575,87 @@
   color:var(--reel-cap-ink);
   -webkit-text-stroke:.46cqw rgba(23,19,31,.86)}
 .frame.s:not(.rc).cs-gold .cap.said .ci em{color:var(--reel-ttl-lead)}
+
+
+/* ══ 엔드카드 규격 (2026-09-22 · 사장님 「cta 한 장 있는 거, 그 규격을 좀 바꾸자」) ═══
+   🔴 **카드는 그대로다** — 크림 바탕·붉은 버튼·금색은 2026-09-12 사장님 택1 «다» 그대로.
+   바뀌는 건 «밀리가 차지하는 넓이»와 그 자리에 들어갈 것뿐이다.
+   지금 아트는 4:5 라 **화면의 약 60%** 를 쓰고, 그 아래 제품 두 줄은 7.5px 이라
+   2.5초에 아무도 안 읽는다 — 그 자리는 **비어 있는 것과 같다.**
+   🔴 원장이 그 자리를 가리킨다: `C4`「다음 편을 주면 전환이 는다」는 **표본 0편**이고,
+   회차(EP.14~)를 매긴 지금이 처음으로 가능해진 순간이다. */
+
+/* ── 다음 편 카드 — 두 규격이 같이 쓴다 ─────────────────── */
+.frame.c.series .nextep{width:100%;margin-top:3.4cqw;background:#fff;border-radius:2.2cqw;
+  padding:2.6cqw 3.2cqw;text-align:left;border-left:.85cqw solid var(--reel-ttl-lead);
+  box-shadow:0 .5cqw 2.2cqw rgba(42,31,26,.12)}
+.frame.c.series .nextep .n{font-family:var(--font-marquee);font-size:2.7cqw;
+  letter-spacing:.2em;color:#B08428}
+.frame.c.series .nextep .t{font-family:var(--font-wordmark);font-weight:700;
+  font-size:4.1cqw;line-height:1.34;margin-top:.5cqw;color:#2A1F1A;word-break:keep-all}
+
+/* ── wide — 아트를 낮추고 다음 편을 넣는다 ──────────────── */
+.frame.c.series.cta-wide .art{aspect-ratio:4/3}
+
+/* ── chips — 아트를 «원형 서명»으로 줄이고 부탁 셋 ────────── */
+.frame.c.series.cta-chips{padding:7% 8% 6%}
+.frame.c.series.cta-chips .art{width:26cqw;height:26cqw;aspect-ratio:1;border-radius:50%;
+  border:.6cqw solid var(--reel-ttl-lead);box-shadow:0 .8cqw 3cqw rgba(42,31,26,.22)}
+.frame.c.series.cta-chips .promise{margin-top:3.4cqw;font-size:5.6cqw}
+.frame.c.series .ctachips{display:flex;gap:2cqw;width:100%;margin-top:3.4cqw}
+.frame.c.series.cta-full .ctachips{margin-top:4.4cqw;gap:2.4cqw}
+.frame.c.series.cta-full .ctachips .chip{font-size:3.6cqw;padding:2.8cqw .6cqw;border-radius:2.8cqw}
+.frame.c.series.cta-full .ctachips .chip span{font-size:4.8cqw}
+.frame.c.series.cta-full .ctachips .chip .ic{width:4.2cqw;height:4.2cqw;margin-bottom:1cqw}
+.frame.c.series.cta-full .nextep{margin-top:4.4cqw;padding:3.6cqw 4cqw;border-radius:2.8cqw;gap:3cqw}
+.frame.c.series.cta-full .nextep .n{font-size:3.3cqw;padding:1.1cqw 2.6cqw}
+.frame.c.series.cta-full .nextep .t{font-size:4.7cqw}
+.frame.c.series .ctachips .chip{flex:1;background:#fff;border:.26cqw solid rgba(42,31,26,.16);
+  border-radius:2.2cqw;font-family:var(--font-marquee);font-size:3.1cqw;line-height:1.25;
+  padding:2cqw .6cqw;color:#2A1F1A;text-align:center;
+  box-shadow:0 .4cqw 1.6cqw rgba(42,31,26,.10)}
+.frame.c.series .ctachips .chip span{display:block;font-size:4.2cqw;margin-bottom:.4cqw}
+.frame.c.series .ctachips .chip.hi{background:var(--velvet-btn,#9B1C1C);color:#FFF4E2;
+  border-color:#9B1C1C;box-shadow:0 .5cqw 2.2cqw rgba(155,28,28,.32)}
+.frame.c.series .ctahandle{font-family:var(--font-marquee);font-size:3.2cqw;
+  color:#2A1F1A;opacity:.86;margin-top:2.8cqw}
+
+
+/* ══ full — wide + chips 를 합친 규격 (2026-09-22 사장님 「둘을 합치자」) ═══════════
+   밀리는 4:3 그대로(얼굴이 살아야 한다) · 그 아래 부탁 셋 → 다음 편 → 계정 → 제품 한 줄.
+   🔴 팔로우 버튼(`.fl`)은 칩이 대신한다 — 같은 부탁이 두 번 서면 둘 다 약해진다. */
+/* 🔴 **여백을 걷는다** (2026-09-22 사장님 「지금 비어 있어서」 · 실측: 위 323px · 아래 286px
+   — 카드의 **3분의 1**이 빈 채였다). 카드는 `justify-content:center` 라 내용이 가운데로
+   모이는데, 내용 자체가 작아서 위아래가 남았다. 패딩을 줄이고 그림·글자를 키워 채운다. */
+.frame.c.series.cta-full{padding:3.2% 6% 3.2%}
+.frame.c.series.cta-full .art{aspect-ratio:4/3;border-radius:3.4cqw}
+.frame.c.series.cta-full .promise{margin-top:4.4cqw;font-size:6.6cqw}
+.frame.c.series.cta-full .fl{display:none}
+
+/* 🔴 **아이콘은 CSS 도형이다** — 이모지는 컬러 글리프라 브랜드 밖 그림이 구워진다
+   (실물 확인: 🔖 가 빨강·노랑으로 나왔다). 획 색은 글자색을 따라간다. */
+.frame.c.series .ctachips .chip .ic{display:block;margin:0 auto .7cqw;
+  width:3.4cqw;height:3.4cqw;background:currentColor}
+.frame.c.series .ctachips .chip .ic.save{
+  clip-path:polygon(15% 0,85% 0,85% 100%,50% 72%,15% 100%)}
+.frame.c.series .ctachips .chip .ic.share{
+  clip-path:polygon(0 0,100% 50%,0 100%,22% 50%)}
+.frame.c.series .ctachips .chip .ic.plus{
+  clip-path:polygon(41% 0,59% 0,59% 41%,100% 41%,100% 59%,59% 59%,59% 100%,41% 100%,41% 59%,0 59%,0 41%,41% 41%)}
+
+/* 🔴 **회차를 세운다** (사장님 「ep 좀 더 예쁘게 강조」). 금색 알약에 어두운 글자 —
+   커버 뒷줄·간판 테두리와 같은 금색이라 계정 색으로 읽힌다. */
+.frame.c.series .nextep{display:flex;align-items:flex-start;gap:2.6cqw;
+  border-left:0;padding:2.8cqw 3.2cqw}
+.frame.c.series .nextep .n{flex:0 0 auto;background:var(--reel-ttl-lead);color:#2A1F1A;
+  border-radius:99px;padding:.9cqw 2.2cqw;font-size:2.9cqw;letter-spacing:.1em;
+  box-shadow:0 .3cqw 1.2cqw rgba(201,153,44,.34)}
+.frame.c.series .nextep .t{margin-top:.2cqw}
+
+/* 🔴 **계정 아이디를 세운다** (사장님 「샘플 영상처럼 더 예쁘게」). 레퍼런스는 큰 굵은
+   글씨 하나로 계정을 각인시킨다 — 우리도 작은 회색 줄이 아니라 **한 덩어리**로 세운다. */
+.frame.c.series.cta-full .ctahandle{font-size:5.2cqw;opacity:1;margin-top:3.4cqw;
+  color:#9B1C1C;letter-spacing:-.01em}
+/* 제품 줄 — 되살린다. 위에 얇은 선을 둬서 «이야기 밖»임을 표시한다 */
+.frame.c.series.cta-full .soft{margin-top:2.4cqw;padding-top:2.4cqw;font-size:3.3cqw;
+  border-top:.22cqw solid rgba(42,31,26,.16);line-height:1.5}
