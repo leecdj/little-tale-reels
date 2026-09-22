@@ -15,7 +15,7 @@
    특히 follows 는 Buffer 가 안 준다 — 손 실측(앱 캡처)만 있다.
 """
 from __future__ import annotations
-import json, os, statistics as st, sys, urllib.request, urllib.error
+import json, os, statistics as st, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,19 +45,34 @@ E = env()
 
 
 # ── 구글 다리 ─────────────────────────────────────────────────────
-def bridge(action: str, **kw):
-    """Apps Script 웹앱에 말을 건다. 설치 전이면 None."""
+def bridge(action: str, tries: int = 3, **kw):
+    """Apps Script 웹앱에 말을 건다. 설치 전이면 None.
+
+    🔴 재시도가 있는 이유 (2026-09-22 실측): Apps Script 는 응답을 302 로 넘겨주는데
+       그 리디렉션 대상이 **가끔 404 로 온다.** 같은 호출이 곧바로 다시 하면 된다.
+       아침 작업이 이걸로 조용히 실패하면 시트가 어제 값으로 남는다.
+    """
     url, tok = E.get("OPSROOM_URL"), E.get("OPSROOM_TOKEN")
     if not url or not tok:
         return None
     body = json.dumps({"action": action, "token": tok, **kw}).encode()
-    req = urllib.request.Request(url, data=body,
-                                 headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=60) as r:
-        res = json.loads(r.read().decode())
-    if not res.get("ok"):
-        raise RuntimeError(f"다리 오류: {res.get('error')}")
-    return res
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(
+                url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=60) as r:
+                res = json.loads(r.read().decode())
+            if not res.get("ok"):
+                raise RuntimeError(f"다리 오류: {res.get('error')}")   # 이건 재시도해도 같다
+            return res
+        except RuntimeError:
+            raise
+        except Exception as e:
+            last = e
+            if i < tries - 1:
+                time.sleep(1.5 * (i + 1))
+    raise RuntimeError(f"다리에 {tries}번 말을 걸었는데 다 실패: {type(last).__name__} {last}")
 
 
 # ── 제품 admin ────────────────────────────────────────────────────
