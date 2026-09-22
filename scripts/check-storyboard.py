@@ -4737,7 +4737,12 @@ def check(folder, lang=None):
             if _c.get("n") == _last_scene_n:
                 continue
             for _l in (_c.get("vo") or []):
-                _t = str(_l).strip()
+                # 🔴 **강조 표시자는 글자가 아니다** (2026-09-22 수정 · ADR-0034 ④).
+                #    `==강조==` 는 **색 지시**라 화면에 안 나오는데 `len()` 이 4글자로 셌다.
+                #    같은 규칙의 첫 검사(`cap_width`)는 1239행에서 이미 벗기고 있었다 —
+                #    한 규칙 안에서 두 저울이 갈려 있던 자리다. 강조를 쓴 편에서만
+                #    드러나서 넉 달 동안 안 보였다(`tts_clean` 이 앓던 것과 같은 병).
+                _t = EMPH_RE.sub(r"\1", str(_l)).strip()
                 if _t[:1] in ('"', "'", "\u201c", "\u2018", "\u300c"):
                     continue
                 if len(_t) > _S93_MAX:
