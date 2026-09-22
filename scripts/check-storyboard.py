@@ -5214,10 +5214,11 @@ def check(folder, lang=None):
         #    그 분기를 안 타는 편(F4·재고)에서는 이름이 없다(NameError).
         _S114_Q = re.compile(r'^\s*["“][^"”]*["”]\s*$')
         _S114_CALL = ("엄마", "아빠")
-        _inner, _last = [], None
+        _inner, _last, _blk = [], None, None
         for _c in cuts:
             if _c.get("rcard") or _c.get("quote"):
                 continue
+            _here = []
             for _i, _x in enumerate(cap_lines(_c)):
                 _t = cap_text(_x)
                 _w = _c.get("voWho") if isinstance(_c.get("voWho"), list) else []
@@ -5226,6 +5227,14 @@ def check(folder, lang=None):
                     continue
                 _inner.append((_c.get("n"), _t))
                 _last = (_c.get("n"), _t)
+                _here.append(_t)
+            # 🔴 경고의 저울은 «마지막 줄»이 아니라 **마지막 컷**이다 (2026-09-22 실측).
+            #    ⑤ 바람은 한 컷 안에서 두 줄에 걸쳐 선다 — 물줘 편 컷5 가 「엄마 한 번만 더 /
+            #    보고 싶단 말이야」다. 줄로 재면 엄마를 세워 둔 편 셋이 헛경고를 받았고,
+            #    그러면 다음 세션이 **멀쩡한 대본을 고치러** 간다. 화장실 편은 마지막 컷의
+            #    두 줄 어디에도 엄마가 없으므로 이 저울로도 그대로 경고다(짝 시험이 못 박는다).
+            if _here:
+                _blk = (_c.get("n"), " ".join(_here))
         _hit = [t for _n, t in _inner if any(w in t for w in _S114_CALL)]
         if _inner and not _hit:
             err.append(
@@ -5233,9 +5242,9 @@ def check(folder, lang=None):
                 f"사장님 규칙(2026-09-22): 속말의 결론은 **엄마를 향해** 있어야 한다. "
                 f"물건·맛·자기 얘기로 끝나면 부모가 받는 반전(「떼쓰는 줄 알았는데 "
                 f"**나를 원한 거였구나**」)이 안 서고 「그래서 뭐?」가 된다")
-        elif _last and not any(w in _last[1] for w in _S114_CALL):
-            print(f"   \U0001F53A S114 마지막 속마음 줄에 «엄마»가 없다 — "
-                  f"컷{_last[0]} 「{_last[1]}」. 앞줄이 엄마를 세워 뒀으면 그대로 간다"
+        elif _blk and not any(w in _blk[1] for w in _S114_CALL):
+            print(f"   \U0001F53A S114 마지막 속마음 컷에 «엄마»가 없다 — "
+                  f"컷{_blk[0]} 「{_blk[1]}」. 앞 컷이 엄마를 세워 뒀으면 그대로 간다"
                   f"(⑤ 화장실 편이 그렇다). 물건·자기 얘기로 닫히는 것이면 고쳐라")
 
     caps = sum(len(cap_lines(c)) for c in cuts)
