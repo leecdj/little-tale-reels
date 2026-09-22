@@ -9,8 +9,14 @@
  *   ① 구글 시트 새로 만들기 (이름: 리틀테일 운영실)
  *   ② 확장 프로그램 → Apps Script → 이 파일 전체를 붙여넣기
  *   ③ 아래 TOKEN 을 아무 문자열로 바꾼다 (20자 이상 · 남이 못 맞힐 것)
- *   ④ 위쪽 함수 목록에서 `setup` 을 골라 ▶ 실행  (권한 물으면 허용)
+ *   ④ 위쪽 함수 목록에서 `setup` 을 골라 ▶ 실행
+ *      🔴 권한 화면이 두 번 나온다. 두 번째가 무섭게 생겼는데 **정상**이다:
+ *         「이 앱은 Google에서 확인하지 않았습니다」
+ *           → 왼쪽 아래 **고급** → **<프로젝트 이름>(으)로 이동(안전하지 않음)** → 허용
+ *         (사장님 본인이 방금 붙여넣은 코드라 «확인되지 않은 앱»으로 뜨는 것이다.
+ *          구글에 심사를 안 낸 개인 스크립트는 전부 이렇게 뜬다.)
  *      → 탭 5개가 생긴다
+ *   ④-b `selfTest` 를 골라 ▶ 실행하면 «어디까지 됐나»가 로그에 찍힌다 (배포 전 확인)
  *   ⑤ 배포 → 새 배포 → 유형 «웹 앱»
  *        · 실행 사용자  : 나
  *        · 액세스 권한  : 나만  ← ⚠️ 이게 중요하다. 아래 «왜 나만인가» 참고
@@ -55,7 +61,37 @@ function setup() {
   if (['시트1', 'Sheet1'].indexOf(first.getName()) >= 0 && first.getLastRow() === 0) {
     ss.deleteSheet(first);
   }
-  SpreadsheetApp.getUi().alert('운영실 탭 ' + Object.keys(TABS).length + '개 준비 완료.\n\n다음: 배포 → 새 배포 → 웹 앱');
+  // 🔴 getUi() 는 «시트에서 연» 경우에만 된다. 스크립트 편집기에서 ▶ 실행하면
+  //    "Cannot call SpreadsheetApp.getUi() from this context" 로 죽는다 —
+  //    탭은 이미 다 만들어졌는데 빨간 오류만 보여서 «실패한 줄 안다». 그래서 감싼다.
+  var msg = '✅ 운영실 탭 ' + Object.keys(TABS).length + '개 준비 완료. 다음: 배포 → 새 배포 → 웹 앱';
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* 편집기에서 실행 — 로그로 충분하다 */ }
+  return msg;
+}
+
+
+/**
+ * 설치가 됐는지 «배포 전에» 확인한다. 편집기에서 ▶ 실행하고 실행 로그를 본다.
+ * 여기서 초록이 뜨면 권한은 끝난 것이고, 남은 건 배포뿐이다.
+ */
+function selfTest() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var names = ss.getSheets().map(function (s) { return s.getName(); });
+  var missing = Object.keys(TABS).filter(function (t) { return names.indexOf(t) < 0; });
+  var cal = '';
+  try { cal = CalendarApp.getDefaultCalendar().getName(); }
+  catch (e) { cal = '❌ 캘린더 권한 없음 — setup 을 다시 실행하고 권한을 허용하세요'; }
+  var tokenOk = TOKEN && TOKEN !== 'PASTE_A_LONG_RANDOM_STRING_HERE' && TOKEN.length >= 12;
+  var out = [
+    '시트   : ' + ss.getName(),
+    '탭     : ' + (missing.length ? '❌ 없음 → ' + missing.join(', ') + ' (setup 실행)' : '✅ ' + names.join(', ')),
+    '캘린더 : ' + cal,
+    'TOKEN  : ' + (tokenOk ? '✅ 정했음 (' + TOKEN.length + '자)' : '❌ 맨 위 TOKEN 을 아무 문자열로 바꾸세요'),
+  ].join('\n');
+  Logger.log(out);
+  try { SpreadsheetApp.getUi().alert(out); } catch (e) {}
+  return out;
 }
 
 // ── 다리 ──────────────────────────────────────────────────────────
