@@ -259,6 +259,40 @@ def build(video, segs, out, fps=24):
     return r.returncode == 0, r.stderr.strip()[-400:]
 
 
+def mouth_span(clip):
+    """입이 **실제로 움직이는** 구간 (초) — 소리가 아니라 화면으로 잰다.
+
+    🔴 왜 소리로 안 재나 (2026-09-23 실측 · 사장님 파일럿 반려에서 드러났다):
+       Kling 산출물은 배경음이 끝까지 깔려 있어 포락선이 0 으로 안 떨어진다. 그러면
+       `spans()` 가 **제일 큰 봉우리 하나**만 «말»로 잡는다 — EP.20 컷1 에서 실제 입은
+       1.75초를 움직이는데 소리로는 **0.32초**로 잡혔고, 거기서 나온 «2.0배»를 믿고
+       `--retime` 이 영상을 2배로 늘려 **슬로모션**을 만들었다. 자가 틀리면 고치는 손이
+       망가뜨린다.
+    🔴 화면은 안 속는다 — 말하는 컷은 입 주변이 움직이는 유일한 곳이다. 얼굴 가운데
+       아래(가로 1/3 · 세로 1/6 · y 45%)만 떼어 프레임 차이를 본다. 배경음도, 음량도
+       이 자를 못 흔든다.
+    못 재면 `None` 을 돌려준다 — 부르는 쪽이 소리 자로 되돌아간다.
+    """
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(clip),
+             "-vf", "crop=iw/3:ih/6:iw/3:ih*0.45,fps=24,scale=64:-2,boxblur=1:1,"
+                    "signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-",
+             "-f", "null", "-"], capture_output=True, text=True, timeout=90).stdout
+        v = [float(l.strip().split("=")[-1]) for l in r.splitlines() if "YDIF" in l]
+    except Exception:
+        return None
+    if len(v) < 8:
+        return None
+    pk = max(v)
+    if pk <= 0:
+        return None
+    on = [i for i, x in enumerate(v) if x / pk > 0.18]
+    if not on:
+        return None
+    return on[0] / 24.0, on[-1] / 24.0
+
+
 def main():
     ap = argparse.ArgumentParser(description="대사 컷 클립을 우리 TTS 자리에 맞춘다")
     ap.add_argument("folder")
@@ -322,6 +356,15 @@ def main():
         #    클립이 컷보다 길다는 것(Kling 최소 3초)이 이 여유의 출처다.
         _room = max(0.0, clip_len - cut_sec)
         ss = min(max(0.0, kl[0][0] - tg[0][0]), _room)
+        # 🔴 **창은 «입이 움직이기 시작하는 자리»에 포갠다 — 화면으로 잰다** (2026-09-23).
+        #    소리 자는 배경음에 속아 말 구간을 토막으로 잡는다(위 `mouth_span` 주석).
+        #    실측(EP.20 컷1): 소리로는 말이 0.32초인데 **입은 1.75초** 움직인다 —
+        #    우리 줄(약 2.0초)과 15% 차이지 «2배»가 아니었다. 속도가 아니라 **자리** 문제다.
+        _ms = mouth_span(raw)
+        if _ms is not None:
+            _room2 = max(0.0, clip_len - cut_sec)
+            _ours0 = tg[0][0] if tg else 0.0
+            ss = min(max(0.0, _ms[0] - _ours0), _room2)
         if a.print_ss:
             # 🔴 **늘려 맞춘 컷은 창이 0 이다.** `--retime` 은 클립을 «우리 자리»로 다시
             #    지으므로 말이 이미 0초에서 시작한다 — 거기서 또 밀면 두 번 맞추는 꼴이다.
