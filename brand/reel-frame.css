@@ -1369,7 +1369,9 @@
    🔴 **위가 아니라 아래에 앉는다.** 위쪽은 간판 자리고, 커버 그림은 클로즈업(사용자
    택1 «(다) 인물 클로즈업 + 단색 배경»)이라 얼굴이 위 2/3 을 쓴다. bottom 15.5% =
    잉크 아랫변 y1622 근처 — 그리드 하단 크롭(y1680)과 자막 자리를 둘 다 피한다. */
-.frame.covfree.covq .ttl{top:auto;bottom:15.5%;left:5.5cqw;right:5.5cqw;padding:0;
+/* 🔴 **15.5% → 12%** (2026-09-22 사장님 「조금 밑에 있으면 좋겠어」). 글자가 작아진 만큼
+   (17.6 → 15.6cqw) 블록이 짧아져서 내려도 그리드 아랫선(3:4 크롭 y1680)을 안 넘는다. */
+.frame.covfree.covq .ttl{top:auto;bottom:12%;left:5.5cqw;right:5.5cqw;padding:0;
   text-align:left;text-shadow:0 .35cqw 1.4cqw rgb(0 0 0 / .72)}
 .frame.covfree.covq .ttl::before{display:none}   /* 겹 대신 스크림이 진다 — 아래 covq 스크림 */
 /* 🔴 `width:max-content` — **재려고** 준다 (2026-09-11). `fitTitle` 이 넘침을
