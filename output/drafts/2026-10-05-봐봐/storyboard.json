@@ -69,7 +69,7 @@
       "vo": [
         "\"엄마, 나 봐! 봐봐!\""
       ],
-      "sec": 2.0,
+      "sec": 1.9,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        2.0
+        1.9
       ],
       "who": [
         "밀리",
@@ -105,7 +105,7 @@
       "vo": [
         "\"응, 봤어 봤어.\""
       ],
-      "sec": 0.9,
+      "sec": 1.03,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -119,7 +119,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        0.9
+        1.033
       ],
       "who": [
         "엄마",
@@ -141,7 +141,7 @@
         "나 방금 처음으로",
         "물구나무 성공했어."
       ],
-      "sec": 3.1,
+      "sec": 2.67,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -151,8 +151,8 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        1.6,
-        1.5
+        0.967,
+        1.7
       ]
     },
     {
@@ -169,7 +169,7 @@
       "vo": [
         "근데 엄마 ==폰== 보고 있었어."
       ],
-      "sec": 2.13,
+      "sec": 1.43,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -179,7 +179,7 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        2.133
+        1.433
       ]
     },
     {
@@ -197,7 +197,7 @@
         "처음 한 건 ==엄마가==",
         "봐야 된단 말이야."
       ],
-      "sec": 3.13,
+      "sec": 3.27,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -208,8 +208,8 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        1.834,
-        1.3
+        1.767,
+        1.5
       ]
     }
   ],

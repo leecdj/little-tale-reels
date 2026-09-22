@@ -69,7 +69,7 @@
       "vo": [
         "\"내가 안 했어!\""
       ],
-      "sec": 1.23,
+      "sec": 1.17,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.233
+        1.167
       ],
       "who": [
         "밀리",
@@ -105,7 +105,7 @@
       "vo": [
         "\"거짓말하면 안 돼.\""
       ],
-      "sec": 1.27,
+      "sec": 1.43,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -119,7 +119,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.267
+        1.433
       ],
       "who": [
         "엄마",
@@ -140,7 +140,7 @@
       "vo": [
         "저번에 우유 쏟았을 때"
       ],
-      "sec": 1.93,
+      "sec": 1.57,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -150,7 +150,7 @@
       "flashback": false,
       "emotion": "불안",
       "voSec": [
-        1.934
+        1.566
       ]
     },
     {
@@ -167,7 +167,7 @@
       "vo": [
         "엄마 ==목소리==가 엄청 커졌어."
       ],
-      "sec": 2.37,
+      "sec": 1.9,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -177,7 +177,7 @@
       "flashback": false,
       "emotion": "불안",
       "voSec": [
-        2.366
+        1.9
       ]
     },
     {
@@ -195,7 +195,7 @@
         "그 목소리 ==또== 들을까 봐",
         "그랬단 말이야."
       ],
-      "sec": 3.0,
+      "sec": 2.87,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -206,8 +206,8 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        1.734,
-        1.266
+        1.567,
+        1.3
       ]
     }
   ],

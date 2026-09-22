@@ -69,7 +69,7 @@
       "vo": [
         "\"엄마, 안아 줘!\""
       ],
-      "sec": 0.9,
+      "sec": 1.5,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        0.9
+        1.5
       ],
       "who": [
         "밀리",
@@ -105,7 +105,7 @@
       "vo": [
         "\"다 컸는데 걸어야지.\""
       ],
-      "sec": 1.57,
+      "sec": 1.7,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -119,7 +119,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.567
+        1.7
       ],
       "who": [
         "엄마",
@@ -140,7 +140,7 @@
       "vo": [
         "사람 많으면 엄마가 ==안 보여==."
       ],
-      "sec": 2.1,
+      "sec": 2.07,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -150,7 +150,7 @@
       "flashback": false,
       "emotion": "불안",
       "voSec": [
-        2.1
+        2.067
       ]
     },
     {
@@ -168,7 +168,7 @@
         "안기면 엄마 얼굴이",
         "바로 보여."
       ],
-      "sec": 2.43,
+      "sec": 2.47,
       "cam": {
         "move": "dolly-in",
         "angle": "low",
@@ -178,8 +178,8 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        1.6,
-        0.833
+        1.666,
+        0.8
       ]
     },
     {
@@ -197,7 +197,7 @@
         "==엄마 얼굴==이 보여야",
         "마음이 놓인단 말이야."
       ],
-      "sec": 2.93,
+      "sec": 2.83,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -208,8 +208,8 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        1.434,
-        1.5
+        1.5,
+        1.334
       ]
     }
   ],

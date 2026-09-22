@@ -69,7 +69,7 @@
       "vo": [
         "\"여기 아파, 반창고!\""
       ],
-      "sec": 1.63,
+      "sec": 1.83,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.633
+        1.833
       ],
       "who": [
         "밀리",
@@ -108,7 +108,7 @@
       "vo": [
         "\"피도 안 나는데?\""
       ],
-      "sec": 0.97,
+      "sec": 1.03,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -122,7 +122,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        0.967
+        1.033
       ],
       "who": [
         "엄마",
@@ -143,7 +143,7 @@
       "vo": [
         "아까 문에 여기 ==쿵== 했어."
       ],
-      "sec": 1.87,
+      "sec": 1.9,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -153,7 +153,7 @@
       "flashback": false,
       "emotion": "궁금",
       "voSec": [
-        1.867
+        1.9
       ]
     },
     {
@@ -170,7 +170,7 @@
       "vo": [
         "피는 안 나도 아팠어."
       ],
-      "sec": 1.97,
+      "sec": 1.63,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -180,7 +180,7 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        1.967
+        1.634
       ]
     },
     {
@@ -198,7 +198,7 @@
         "아팠던 거 ==엄마가==",
         "알아야 된단 말이야."
       ],
-      "sec": 3.27,
+      "sec": 3.07,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -209,7 +209,7 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        1.8,
+        1.6,
         1.466
       ]
     }

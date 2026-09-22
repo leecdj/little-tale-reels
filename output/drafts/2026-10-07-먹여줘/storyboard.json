@@ -69,7 +69,7 @@
       "vo": [
         "\"엄마, 먹여 줘.\""
       ],
-      "sec": 1.2,
+      "sec": 1.47,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.2
+        1.467
       ],
       "who": [
         "밀리",
@@ -105,7 +105,7 @@
       "vo": [
         "\"혼자 먹을 수 있잖아.\""
       ],
-      "sec": 1.47,
+      "sec": 1.23,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -119,7 +119,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.467
+        1.233
       ],
       "who": [
         "엄마",
@@ -141,7 +141,7 @@
         "혼자 먹으면",
         "엄마가 ==부엌에== 가."
       ],
-      "sec": 2.63,
+      "sec": 2.87,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -151,8 +151,8 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        1.233,
-        1.4
+        1.433,
+        1.433
       ]
     },
     {
@@ -169,7 +169,7 @@
       "vo": [
         "먹여 주면 엄마가 옆에 있어."
       ],
-      "sec": 2.0,
+      "sec": 2.33,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -179,7 +179,7 @@
       "flashback": false,
       "emotion": "궁금",
       "voSec": [
-        2.0
+        2.334
       ]
     },
     {
@@ -197,7 +197,7 @@
         "==엄마 옆에==",
         "있고 싶단 말이야."
       ],
-      "sec": 2.07,
+      "sec": 2.43,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -208,8 +208,8 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        0.867,
-        1.2
+        0.9,
+        1.533
       ]
     }
   ],

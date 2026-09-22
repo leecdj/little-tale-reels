@@ -69,7 +69,7 @@
       "vo": [
         "\"나도 우유병 줘!\""
       ],
-      "sec": 1.53,
+      "sec": 1.6,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.533
+        1.6
       ],
       "who": [
         "밀리",
@@ -105,7 +105,7 @@
       "vo": [
         "\"넌 언니잖아.\""
       ],
-      "sec": 1.27,
+      "sec": 1.07,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -119,7 +119,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.267
+        1.067
       ],
       "who": [
         "엄마",
@@ -140,7 +140,7 @@
       "vo": [
         "동생이 ==울면== 엄마가 바로 가."
       ],
-      "sec": 2.17,
+      "sec": 2.2,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -150,7 +150,7 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        2.167
+        2.2
       ]
     },
     {
@@ -168,7 +168,7 @@
         "나는 안 우니까",
         "엄마가 안 와."
       ],
-      "sec": 2.07,
+      "sec": 2.2,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -178,8 +178,8 @@
       "flashback": false,
       "emotion": "궁금",
       "voSec": [
-        1.167,
-        0.9
+        1.333,
+        0.867
       ]
     },
     {
@@ -197,7 +197,7 @@
         "나도 ==아기처럼== 굴면",
         "엄마가 바로 오겠지?"
       ],
-      "sec": 3.1,
+      "sec": 3.17,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -208,8 +208,8 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        1.766,
-        1.334
+        1.733,
+        1.434
       ]
     }
   ],
