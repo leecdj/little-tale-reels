@@ -676,6 +676,27 @@ def main():
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
+        # 🔴 **마지막 컷은 «표정»으로 끝난다** (2026-09-22 사장님 지시).
+        #    「사진을 클립으로 구울 때 표정이 제일 중요하다. 특히 **마지막 사진 클립이
+        #    표정으로 줌인되면서 상황을 끝내야 한다**」. 그 전까지는 사건이 화면을 끌지만
+        #    마지막 몇 초는 **얼굴 하나**가 편을 닫는다 — 부모가 가져가는 게 사건이 아니라
+        #    「아이가 그때 이런 얼굴이었구나」이기 때문이다(ADR-0342 가 시트콤을 되돌린
+        #    그 판정과 같은 축이다: 웃음이 아니라 «내 아이를 읽게 되는 자리»가 남는다).
+        #    🔴 지시로 두면 샌다 — 편마다 손으로 적게 하지 않고 **마지막 장면 컷에 기계가**
+        #    붙인다. 대본이 `cuts[].endOnFace: false` 를 적으면 그 편만 빠진다.
+        _scene_cuts = [x for x in (d.get("cuts") or [])
+                       if x.get("kind") == "scene" and not x.get("rcard")]
+        _is_last = bool(_scene_cuts) and _scene_cuts[-1].get("n") == c.get("n")
+        _end_face = ""
+        if _is_last and c.get("endOnFace") is not False and not is_prop:
+            # 🔴 **짧아야 한다.** 첫 판은 480자였는데 그게 컷5 를 Kling 상한(2480자) 밖으로
+            #    밀어내서 **그 컷이 통째로 빠졌다** — 마지막을 얼굴로 닫으라는 줄이 마지막
+            #    컷을 없앤 것이다(2026-09-22 실측). 프롬프트는 예산이 있는 칸이라
+            #    **한 줄을 넣으면 어딘가 한 줄이 빠진다.**
+            _end_face = (
+                " \U0001F534 LAST SHOT — it ends on the face: move steadily closer until the "
+                "face fills the frame, the expression deepening, and rest the final second on "
+                "the eyes. Never pull back or end wide.")
         # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
         # 🔴 촬영 문법(ADR-0344): `cam.move` 가 있으면 잠금 첫 문장만 카메라 문장으로 바꾼다.
         #    나머지 잠금 조항은 그대로다. 필드가 없으면 이 줄은 옛 문장과 바이트 단위로 같다.
@@ -692,6 +713,9 @@ def main():
             o = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
             if motion:
                 o += f" Director's note (Korean, follow it): {motion}"
+            # 🔴 편을 닫는 얼굴은 **맨 끝**에 둔다 — 앞에 두면 긴 브리프에서 묻힌다
+            #    (LESSONS 「뒤쪽 지시가 앞쪽에 묻힌다」의 뒤집은 쪽이다: 마지막 줄이 제일 세다).
+            o += _end_face
             if _light and with_light:
                 o += f" Lighting for this shot (Korean, follow it): {_light}"
             return o

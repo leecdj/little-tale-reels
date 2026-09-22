@@ -243,7 +243,9 @@ def build_v6(d, folder=None):
     #    영상에서 엄마 목소리로 나가는 그 줄이 곧 부모가 가져가는 말이라, 캡션에 다른
     #    문장을 새로 지으면 영상과 캡션이 두 가지를 말하게 된다.
     if not say:
-        say = plain(m.get("parentLine") or "").strip()
+        # 🔴 `//` 는 **카드의 줄바꿈 지시**다 — 캡션에서는 글자로 나가면 안 된다
+        #    (소리 쪽은 `tts_clean` 이 이미 벗긴다 · 같은 병의 세 번째 자리다).
+        say = plain(m.get("parentLine") or "").replace("//", " ").strip()
     say_block = (f"오늘은 이렇게 말해 보세요.\n{say}" if say
                  else "오늘은 이렇게 말해 보세요.\n[카드의 «그래서 할 말» 을 그대로]")
     if not say:

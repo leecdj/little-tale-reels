@@ -255,14 +255,14 @@ COSTUME_LOCK = (
 # 🔴 «무엇을 입나»는 편이 정한다(`meta.props`). 여기서는 «시트의 옷을 베끼지 마라»와
 #    «그 사람이 어떤 사람인가»만 말한다 — 옷 목록을 여기 박으면 편마다 같은 옷이 돌아온다.
 MOM_STYLE = (
-    "· \U0001F534 MOM WARDROBE — the mother's FACE and HAIR are fixed by the character sheet "
-    "(same face shape, same eyes, same brown wavy hair ending at the shoulders), but her CLOTHES "
-    "are NOT. Do NOT copy the outfit from the sheet. She wears whatever THIS episode's "
-    "CONTINUITY note says, and it is different in every episode. She is a stylish Korean mother "
-    "in her thirties who dresses well even at home — some days that is a put-together blouse or "
-    "a knit and well-cut trousers, some days a relaxed but tasteful loungewear set, some days "
-    "pyjamas because it is the middle of the night. Read the CONTINUITY note and dress her from "
-    "that, not from the sheet."
+    "· \U0001F534 MOM COSTUME LOCK — the mother wears the SAME thing in every cut of every "
+    "episode, exactly like Milli: her signature RASPBERRY-PINK POLKA-DOT APRON (cream dots, "
+    "ruffled hem, big sash bow at the back, stuffed front pocket) over a plain neutral "
+    "long-sleeve tee and dark slim trousers. She wears it indoors, outdoors, at the table and "
+    "in the middle of the night — it is a cartoon signature, not weather-appropriate dressing. "
+    "🔴 Never swap it for a cardigan, a dress, a knit or pyjamas, not even in a night scene. "
+    "🔴 NOTHING she wears is yellow — that colour belongs to Milli's raincoat and the two must "
+    "never share it. Take her face, hair AND this costume from the attached sheet."
 )
 
 FACE_LOCK = """· 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
@@ -424,6 +424,23 @@ EN = {"밀리": "Milli", "엄마": "the MOTHER", "아빠": "the FATHER",
 #    안 잡히고 앞 배우의 서명에 이어 붙었다.** 터지지 않고 조용히 틀렸다 —
 #    `check-harness.py` 가 이제 이 목록 ↔ README 블록을 대조한다(목록 계약).
 SIGN_NAMES = ("밀리", "엄마", "아빠", "호두", "오냐")
+
+# 🔴 «이 편에서 …를 입고» — 편이 그 배우의 옷을 직접 정했나 (2026-09-22)
+def _ep_dressed_names(props):
+    """편이 «이 편에서 …를 입고» 로 옷을 직접 정한 배우 이름들.
+
+    🔴 findall 에 그룹이 둘이면 **튜플 목록**이 돌아온다 — 2026-09-22 에 그걸로
+       한 번 헛돌았다(이름이 안 잡혀 시트 옷이 그대로 나갔다). 그래서 이름별로 따로 센다.
+    """
+    t = str(props or "")
+    out = []
+    for nm in SIGN_NAMES:
+        if __import__("re").search(nm + r"\([^)]*\)[^.]{0,80}?이 편에서", t):
+            out.append(nm)
+    return out
+# 시트 서명에서 «옷» 절만 도려낸다 — 얼굴·머리는 남는다
+_re_wearing = __import__("re").compile(r"wearing .*?(?= — an adult| — never|$)", __import__("re").S)
+
 
 
 def signatures():
@@ -1014,7 +1031,22 @@ def cast_block(d, cut, who=None):
     _text = str(cut.get("scene", "")) + str(cut.get("motion", ""))
     _kids = [str(x).strip() for x in ((d.get("meta") or {}).get("kidCast") or [])]
     _who = cast_here(cut, who, _kids)
-    lines = "\n".join("· " + (_fit_milli(sig[n], _text) if n == "밀리" else sig[n])
+    # 🔴 **편이 옷을 정했으면 시트의 옷 문구를 «내보내지 않는다»** (2026-09-22 실측).
+    #    엄마 서명에는 「wearing a YELLOW CARDIGAN over a MINT DRESS」가 박혀 있는데,
+    #    CONTINUITY 는 「이 편에서 짙은 남색 파자마」라고 한다 — **두 줄이 정면으로 싸운다.**
+    #    모델은 싸우는 두 지시 중 하나를 고르고, 실측에서는 **시트 쪽이 이겼다**(엄마가
+    #    밤 방에 노란 가디건을 입고 나왔다). 글로 「시트에서 베끼지 마라」라고 덧붙여도
+    #    소용없었다 — 덧붙이는 게 아니라 **한쪽을 지워야** 한다(ADR-0145 ④).
+    #    👉 얼굴·머리는 남기고 옷 절만 «CONTINUITY 를 보라»로 갈음한다.
+    _ep_dressed = _ep_dressed_names(((d.get("meta") or {}).get("props")) or "")
+    def _sigline(n):
+        _t = _fit_milli(sig[n], _text) if n == "밀리" else sig[n]
+        if n in _ep_dressed:
+            _t = _re_wearing.sub(
+                "— for CLOTHES read the CONTINUITY line of THIS episode and dress "
+                "%s from that, NOT from the sheet —" % ("her" if n == "엄마" else "them"), _t, count=1)
+        return _t
+    lines = "\n".join("· " + _sigline(n)
                       for n in _who if n in sig)
     # 🔴 명단에 아이가 둘 이상이면 «no second child» 는 자기 명단과 싸운다 — 그때만 뺀다.
     _child_names = set(CHILD_NAMES) | set(_kids)
@@ -1223,7 +1255,13 @@ def build(folder, only=None):
                 #    FACE_OFF 와 정면으로 싸운다. 모순은 «한 쪽만 내보낸다»(ADR-0145 ④).
                 + (" If the scene needs the adult's face, show it small and further back."
                    if [w for w in _adults if w not in _hidden] else ""))
-        elif speaker == "parent" and str(c.get("shotOf") or "").strip() != "밀리":
+        # 🔴 **«편의 화자»가 아니라 «이 컷의 주인공»으로 가른다** (2026-09-22 실측).
+        #    옛 조건은 `speaker == "parent"`(편 단위)뿐이라, 아이가 화자인 편에서 엄마가
+        #    말하는 컷은 **아무 갈래도 안 탔다** — 프레임은 「밀리 머리가 55~65%」를
+        #    그대로 요구하는데 장면 글은 「엄마 얼굴이 45%」라 둘이 싸웠고, 실측에서
+        #    엄마가 전신으로 작게 나왔다. `cuts[].who` 첫 사람이 어른이면 그쪽이 주인공이다.
+        elif ((_frame_subject == "adult" or speaker == "parent")
+              and str(c.get("shotOf") or "").strip() != "밀리"):
             # 🔴 2026-08-25 — 여기가 «엄마»로 박혀 있었다. `meta.casting` 을 안 읽어서
             #    아빠 편(`2026-08-25-울컥하는순간`)이 «The MOTHER is the subject» 를 받았다.
             #    아빠 편이 이번이 처음이라 여태 안 드러난 자리다. 대명사까지 같이 간다 —
@@ -1386,12 +1424,30 @@ def build(folder, only=None):
             f"STORYLINE — this is ONE continuous film; this shot is scene "
             f"{_pos + 1} of {len(_live_cuts)}.\n"
             f"· The episode in one line: {str((d.get('meta') or {}).get('concept', ''))}\n"
-            + (f"· JUST HAPPENED (previous shot): {str(_prevc.get('scene', ''))[:150]}\n"
+            + (f"· JUST HAPPENED (previous shot): {str(_prevc.get('scene', ''))[:300]}\n"
                if _prevc is not None else
                "· This is the OPENING shot — the event must read in under a second.\n")
-            + (f"· ABOUT TO HAPPEN (next shot): {str(_nextc.get('scene', ''))[:150]}\n"
+            + (f"· ABOUT TO HAPPEN (next shot): {str(_nextc.get('scene', ''))[:300]}\n"
                if _nextc is not None else
                "· This is the LAST live shot — the story lands here.\n")
+            # 🔴 **드라마로 굽는다** (2026-09-22 사장님 확정). 「앞 컷 · 다음 컷」을 보여 주는
+            #    것만으로는 안 이어졌다 — 실측에서 밀리가 컷1 침대에 앉았다가 컷3 에 서 있고,
+            #    방 구조가 컷마다 달라졌다. 모델은 컷을 **따로** 그리므로 「같은 장면이다」를
+            #    글로 적어도 매번 새로 짓는다. 그래서 **무엇이 바뀌고 무엇이 안 바뀌는지**를
+            #    못 박는다: 바뀌는 건 «그 순간 벌어진 일»뿐이다.
+            + ("\U0001F534 THIS IS A DRAMA, NOT FIVE PORTRAITS. The five shots of this episode "
+               "are ONE scene playing out in time, in one room, in one unbroken take that we "
+               "cut into.\n"
+               "\u00b7 WHAT CHANGES between shots: only what the SCENE line says just happened "
+               "— a person moves a step, a door closes further, a light narrows, a face turns.\n"
+               "\u00b7 \U0001F534 WHAT NEVER CHANGES: the room layout and where the camera thinks "
+               "it is — the bed, the door, the lamp and the window stay on the SAME side of the "
+               "frame in every shot; every prop stays where the CONTINUITY line put it; each "
+               "person stays where the previous shot left them unless THIS scene line says they "
+               "moved; clothes, hair and time of day are identical.\n"
+               "\u00b7 \U0001F534 If the previous shot had the child sitting on the bed, she is "
+               "STILL on the bed here unless THIS scene line says she got up. Never re-stage "
+               "the room.\n")
             + "🔴 CONTINUITY: unless the SCENE line below says the place or the time of day "
               "changed, this happens in the SAME home, at the SAME hour, with the SAME props "
               "and clothes as the previous shot. Compose so the previous shot could cut INTO "

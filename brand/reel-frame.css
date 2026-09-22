@@ -314,6 +314,11 @@
   paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
   color:var(--reel-ttl-lead);letter-spacing:0;white-space:nowrap}
 /* 제목 안의 `==강조==` — 프로그램 이름과 같은 문법으로 코랄이 된다 */
+/* 🔴 배지 안에서 축을 색으로 가른다 (2026-09-22 사장님 20:14 「서브제목은 하얀색으로」).
+   대사 = 금색 · 뒤집는 줄 = 흰색. `.chan` 본체의 획·크기는 안 건드리고 자식에서 색만 덮는다 —
+   `--chan-lines:2` 예산 그대로라 BUG_BOTTOM·정수리 규격이 안 변한다. */
+.bug .chan .q{display:block;color:var(--reel-ttl-lead)}
+.bug .chan .s{display:block;color:#fff}
 .bug .chan em{color:var(--reel-accent);font-style:normal;
   font-weight:inherit;font-size:inherit}
 
@@ -1638,6 +1643,10 @@
 /* 벨벳 칩(저장)은 바탕이 어두워서 물결도 밝은 쪽이어야 보인다 */
 .frame.c.series.ctatap .ctachips .chip.hi.tap::after{
   background:radial-gradient(circle,rgba(255,244,226,.42) 0%,rgba(255,244,226,.20) 58%,rgba(255,244,226,0) 100%)}
+
+/* 한마디는 «줄을 안 넘긴다» — 끊을 자리는 대본의 `//` 가 정한다 */
+.frame.y .plq .say{white-space:nowrap}
+.frame.y .plq .say.long{white-space:normal}
 
 .frame.c.series .ctahandle{font-family:var(--font-marquee);font-size:3.2cqw;
   color:#2A1F1A;opacity:.86;margin-top:2.8cqw}

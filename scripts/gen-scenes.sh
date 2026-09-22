@@ -124,10 +124,19 @@ _styles = set()
 for c in d.get("cuts", []):
     if c.get("kind") != "scene":
         continue
-    try:
-        who = list((ad.faces(vmap, d, c) or {}).keys())
-    except Exception:
-        who = ["밀리"]
+    # 🔴 **`cuts[].who` 가 있으면 그게 명단이다** (2026-09-22 · ADR-0188 의 나머지 반쪽).
+    #    `scene-prompt.py` 는 이미 `who` 로 프레임 주인공을 정하는데 **여기는 안 읽고 있었다** —
+    #    그래서 엄마가 주인공인 컷(오버숄더 리버스)에 **엄마 시트가 안 붙었고**, 모델이
+    #    엄마를 제가 아는 기본 옷(시트의 노란 가디건)으로 그렸다. 아래 주석이 「판정을
+    #    옮길 땐 그 판정을 쓰는 곳을 전부 센다」고 적어 둔 그 자리를 또 밟았다.
+    _wc = c.get("who")
+    if isinstance(_wc, list) and _wc:
+        who = [str(x).strip() for x in _wc if str(x).strip()]
+    else:
+        try:
+            who = list((ad.faces(vmap, d, c) or {}).keys())
+        except Exception:
+            who = ["밀리"]
     # 🔴 **장면에 안 적힌 배우는 참조도 안 붙인다** (2026-08-24 · scene-prompt.py `cast_block` 과
     #    같은 판정). `faces()` 는 `speaker=parent` 편에서 엄마를 **항상** 넣는다 — 그래서
     #    「어린이집 놀이 매트, 아이 셋이…」처럼 어른이 없는 컷에도 엄마 시트가 붙었고
@@ -138,6 +147,12 @@ for c in d.get("cuts", []):
     who = [w for w in who if w == "밀리" or w in _txt] or ["밀리"]
     refs = []
     for w in who:
+        # 🔴 **편별 의상 시트는 안 쓴다** (2026-09-22 사장님 확정 — 「엄마 옷도 밀리처럼
+        #    항상 동일하게」). 한때 편마다 엄마 옷을 갈려고 `ep-wardrobe.sh` 로 시트를
+        #    한 장씩 구웠는데, 사장님 판단은 **옷을 캐릭터로 고정하는 것**이었다 —
+        #    엄마의 물방울 앞치마가 밀리의 노란 우비와 같은 자리다. 그래서 캐스팅 시트
+        #    하나면 되고, 편당 $X 도 안 든다. 스크립트는 남겨 둔다(나중에 배역이
+        #    늘거나 특별편이 생기면 그 자리가 있다) — **부르는 곳만 없앴다.**
         _sh, _st = sheet_of(w)
         if _sh:
             refs.append(f"brand/assets/character/{_sh}"); _styles.add(_st)
