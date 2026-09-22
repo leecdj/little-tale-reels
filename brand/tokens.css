@@ -28,6 +28,16 @@
   src:url("fonts/Gaegu-400.woff2") format("woff2")}
 @font-face{font-family:"Gowun Batang";font-style:normal;font-weight:700;font-display:block;
   src:url("fonts/GowunBatang-700.woff2") format("woff2")}
+/* 🔴 **검은고딕 — 극장 간판 전용** (2026-09-22 사장님 확정 · 마키 방향 안 01).
+   획이 두껍고 속공간이 좁아 **좌상단 12px 에서도 안 뭉갠다** — 간판·회차가 그 크기로 산다.
+   Jua 는 둥글어서 작아지면 «자막 하나»로 읽히는데, 이 얼굴은 «프로그램 이름»으로 읽힌다.
+   🔴 출처는 제작키트 `05_템플릿_도구/fonts/black-han-sans/files/…-korean-400-normal.woff2` 이고
+   OFL 1.1 이다(`fonts/_license/BlackHanSans-OFL.txt`). **네트워크로 안 받는다** — 위 머리말의 이유. */
+@font-face{font-family:"Black Han Sans";font-style:normal;font-weight:400;font-display:block;
+  src:url("./fonts/BlackHanSans-400.woff2") format("woff2")}
+@font-face{font-family:"Black Han Sans";font-style:normal;font-weight:400;font-display:block;
+  src:url("./fonts/BlackHanSans-latin-400.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
 @font-face{font-family:"Gowun Dodum";font-style:normal;font-weight:400;font-display:block;
   src:url("./fonts/GowunDodum-400.woff2") format("woff2")}
 @font-face{font-family:"Quicksand";font-style:normal;font-weight:400;font-display:block;
@@ -84,6 +94,9 @@
   --font-kr:      "Gowun Dodum", "Quicksand", ui-sans-serif, system-ui, sans-serif; /* 본문 */
   --font-quote:   "Gaegu", "Jua", ui-sans-serif, system-ui, sans-serif;            /* 커버 인용 — 아이 손글씨 */
   --font-wordmark:"Gowun Batang", "Jua", ui-serif, serif;                          /* 워드마크 — 극장 명조 */
+  /* 🔴 간판·회차 — 좌상단 배지가 쓰는 얼굴 (2026-09-22). 커버 제목은 `--font-wordmark`(고운바탕)라
+     둘이 **목소리로 갈린다**: 시끄러운 프로그램 이름 · 조용한 오늘 이야기. */
+  --font-marquee: "Black Han Sans", "Jua", ui-sans-serif, system-ui, sans-serif;
   --fs-hook:    92px;   /* 🔴 폐기 예정(2026-08-15) — 1장 훅이 72px(`.slide.hook .hl`, cardnews.html)로 바뀌었다.
                            이 토큰은 풀블리드 시절 값이라 이제 안 쓸 수 있으나, 다른 참조처가 있을 수 있어
                            확인 전엔 값을 바꾸지 않는다(범위 밖). */

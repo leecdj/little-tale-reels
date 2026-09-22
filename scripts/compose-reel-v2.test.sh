@@ -42,7 +42,12 @@ for c in sb["cuts"]:
     for i, sec in enumerate(c.pop("_mp3", [])):
         ff("-f", "lavfi", "-t", str(sec), "-i", "anullsrc=r=44100:cl=mono",
            "-c:a", "libmp3lame", str(d / "voice" / f"v-{n}-{i}.mp3"))
-        ff("-f", "lavfi", "-i", "color=c=black@0.0:s=108x192,format=rgba",
+        # 🔴 프레임은 **실물 크기(1080x1920)** 로 굽는다 (2026-09-23).
+        #    108x192 로 줄여 놨더니, 줄마다 프레임을 «잘라 얹는» 새 합성 경로가
+        #    `crop=1080:620:0:1300` 에서 죽었다(exit 234 · ffmpeg 메시지만 남고
+        #    스크립트는 조용했다). 클립은 어차피 scale 을 타므로 작아도 된다 —
+        #    **잘리는 입력만** 실물 크기여야 이 시험이 진짜 경로를 지난다.
+        ff("-f", "lavfi", "-i", "color=c=black@0.0:s=1080x1920,format=rgba",
            "-frames:v", "1", str(d / "frames" / f"f-{n}-{i}.png"))
     cl = c.pop("_clip", 0)
     if cl:

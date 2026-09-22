@@ -215,6 +215,10 @@ _o = (m.get('landing') or 'resolved') == 'open'
 _series = str(m.get('series') or '').strip()
 if (not _series) and m.get('insight') and ((m.get('landQ') and len(m.get('landChoices') or []) == 2) if _o else m.get('takeaway')):
     n.append('land')
+# 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 카드 (2026-09-22 · ADR-0474). **CTA 바로 앞**이다.
+#    이 줄은 reel-frame.html 의 «if (sayLine)» 블록과 **한 쌍**이다 — 위 land 주석과 같은
+#    이유로, 한쪽만 고치면 이름과 그림이 한 칸씩 밀린다.
+if str(m.get('parentLine') or '').strip(): n.append('say')
 if d.get('cta'): n.append('cta')
 if m.get('title'): n.append('covov')   # 커버 오버레이 — 첫 컷 위 (투명 · ADR-0032)
 if m.get('title'): n.append('cover')   # 커버 카드 — 인스타 썸네일 (불투명)
@@ -231,6 +235,7 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 if [ "${N:-0}" -ge 1 ]; then
   KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
           printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\nf-ttlband.png\n'
+          printf 'f-ctabox.png\n'
           printf 'f-bars-1.png\nf-bars-2.png\nf-bars-3.png\n')"
   for f in "$OUT"/f-*.png; do
     [ -e "$f" ] || continue
@@ -475,6 +480,34 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
+# 🔴 **아트 박스 자리표** — `wave-endcard.py` 가 손 흔드는 영상을 앉힐 자리다.
+#    옛 길은 명암 가장자리로 «찾았고», CTA 규격이 `cta-full` 로 바뀌자 죽었다
+#    (「아트 박스 가로를 못 찾았다」 → **정지 그림으로 나간다**). 이제 알려 준다.
+#    🔴 **조건을 걸지 않는다** (2026-09-22 실측). 처음엔 탭 물결과 같이 `meta.ctaTap`
+#    아래 뒀는데, 사장님이 탭을 빼라고 하셔서 끄자 **자리표까지 같이 꺼져** 엔드카드가
+#    정지 그림이 됐다. 자리표는 «모션»이 아니라 **손 흔드는 영상의 전제**다 —
+#    둘을 한 스위치에 묶은 것이 잘못이었다.
+if [ -f "$OUT/f-cta.png" ]; then
+  _CTAH="$(md5 -q "$OUT/f-cta.png" 2>/dev/null || md5sum "$OUT/f-cta.png" | cut -d' ' -f1)"
+  _TSTAMP="$OUT/.ctabox-$CSSH-$_CTAH"
+  if [ -f "$_TSTAMP" ] && [ -f "$OUT/f-ctabox.png" ]; then
+    echo "   ♻︎ 아트 박스 자리표 그대로 (CTA·CSS 안 바뀜)"
+  else
+    rm -f "$OUT"/.ctabox-*
+    rm -rf "$UDD"; SHOT="/tmp/lt-ctabox-$$.png"
+    perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
+      --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
+      --default-background-color=00000000 \
+      --force-device-scale-factor=1 --window-size=1080,$(( 1920 + CHROME_PAD )) --user-data-dir="$UDD" \
+      --virtual-time-budget=12000 --screenshot="$SHOT" \
+      "http://localhost:$PORT/$RUN/_rfview.html?ctabox=1" >/dev/null 2>&1 || true
+    _png_done "$SHOT" || { echo "❌ 아트 박스 자리표 렌더 실패"; rm -f "$SHOT"; exit 1; }
+    _crop1920 "$SHOT" "$OUT/f-ctabox.png"
+    : > "$_TSTAMP"
+    echo "   📐 아트 박스 자리표"
+  fi
+fi
+
 # 🔴 **썸네일 띠 프레임** (2026-08-26 · 사용자 「첫장 썸네일만 … 원컷으로」).
 #    띠만 높인 투명 프레임 한 장. 합성이 첫 컷 앞 0.4초에 얹어, 그리드 썸네일에서만
 #    제목 두 줄이 온전히 보이게 한다(영상 본편은 표준 399px 그대로).
@@ -589,6 +622,11 @@ if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.
   #    지켜 주면 낡은 띠가 영원히 남아 첫 0.4초에 얹힌다(위 주석 실측).
   [ -n "$TPAD" ] && KEEP="$KEEP f-ttlband.png "
 fi
+# 🔴 **자리표는 조건 없이 지킨다** (2026-09-22 실측). 탭 물결과 한 스위치에 묶여 있어서,
+#    사장님이 탭을 빼라고 하신 순간 자리표도 같이 지워졌다 — **굽자마자 청소가 지우고**
+#    엔드카드가 정지 그림이 됐다(「아트 박스 가로를 못 찾았다」). 이 파일 주석이 경고하던
+#    바로 그 자리를 그대로 밟았다. 자리표는 «모션»이 아니라 **손 흔드는 영상의 전제**다.
+KEEP="$KEEP f-ctabox.png "
 STALE=0
 for f in "$OUT"/*.png; do
   [ -e "$f" ] || continue

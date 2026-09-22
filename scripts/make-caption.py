@@ -181,9 +181,25 @@ def build_v6(d, folder=None):
     if not hook:
         return "", notes
     # 훅은 두 줄이다 — 첫 줄이 대사, 둘째 줄이 «그래서 뭐가 궁금한가».
-    hook_block = f'"{hook}"\n[둘째 줄 — 부모가 멈출 한 줄을 적으세요]'
-    notes.append("⚠️  훅 **둘째 줄**은 사람이 씁니다 — 대사를 받아 「…왜 …할까요?」 나 "
-                 "「…가 아니에요」 로 엽니다 (A14 · 첫 줄 25자 안팎)")
+    # 🔴 **회차가 맨 앞에 선다** (2026-09-22 사장님 지시 「캡션에도 [EP.13] 이렇게 캡션
+    #    시작하거나 해야 하는데」). 인스타는 «더 보기» 위에 **두 줄**만 보여 주므로
+    #    회차를 따로 한 줄 쓰면 훅이 접힌 아래로 밀린다 — 대사와 **같은 줄**에 붙인다.
+    #    🔴 `meta.ep` 가 없으면 아무것도 안 붙는다(재고 캡션은 한 글자도 안 바뀐다).
+    _ep = str(m.get("ep") or "").strip()
+    _tag = f"[{_ep}] " if _ep else ""
+    # 🔴 훅 둘째 줄은 이 포맷에 **이미 있다** — 좌상단 간판의 셋째 줄(`meta.epTitle`)이
+    #    바로 「…가 아니에요」다 (2026-09-22). 알림이 사람에게 요구하던 문장을 우리가
+    #    영상에 이미 써 놨으므로, 캡션에 다른 문장을 새로 지으면 **간판과 캡션이 갈린다.**
+    # 🔴 **`epTitle` 이 «"대사"//서브» 두 줄이 되면서 대사가 캡션에 두 번 나온다**
+    #    (2026-09-23 실물). 훅 첫 줄이 이미 그 대사라, 여기서는 **뒷줄(서브)만** 쓴다.
+    _et = plain(m.get("epTitle") or "").strip()
+    if "//" in str(m.get("epTitle") or ""):
+        _et = plain(str(m.get("epTitle")).split("//", 1)[1]).strip()
+    hook_block = (f'{_tag}"{hook}"\n{_et}' if _et
+                  else f'{_tag}"{hook}"\n[둘째 줄 — 부모가 멈출 한 줄을 적으세요]')
+    if not _et:
+        notes.append("⚠️  훅 **둘째 줄**은 사람이 씁니다 — 대사를 받아 「…왜 …할까요?」 나 "
+                     "「…가 아니에요」 로 엽니다 (A14 · 첫 줄 25자 안팎)")
 
     # 속마음 — 대본의 속마음 컷 대사를 그대로 가져온다
     inner = ""
@@ -210,7 +226,14 @@ def build_v6(d, folder=None):
              if t.get("v") and re.search(r"\d", str(t.get("v")))]
     res_block = (f"{' '.join(tiles)} 아이를 본 연구에서, {res}" if (res and tiles)
                  else res) or "[연구 한두 줄 — 카드의 나이·인원·결과만 옮기세요]"
-    if not res:
+    # 🔴 **연구 없는 편에는 연구 덩어리가 없다** (2026-09-22 · `meta.noResearch` · ADR-0334 C형).
+    #    이 포맷은 아이 대사 · 엄마 대사 · 속마음 세 줄로만 서므로 카드가 애초에 없다.
+    #    자리표시자를 깔아 두면 A13 이 「채우세요」라고 하는데 **채울 카드가 없어서**
+    #    사람이 지우는 수밖에 없다 — 기계가 사람에게 시키는 헛일이다.
+    _no_res = bool(m.get("noResearch"))
+    if _no_res:
+        res_block = ""
+    if not res and not _no_res:
         notes.append("⚠️  연구 줄을 못 찾았습니다 — 카드의 «연구 결과는» 칸을 한두 줄로 "
                      "옮기세요. **카드에 없는 숫자·일반화는 쓰지 않습니다** (A16·A17)")
 
@@ -220,6 +243,18 @@ def build_v6(d, folder=None):
         if st.get("hi"):
             say = plain(st.get("t")).strip()
             break
+    # 🔴 연구 없는 편에서 «그래서 할 말» 의 자리는 **커튼 위 한마디**다 (ADR-0474).
+    #    영상에서 엄마 목소리로 나가는 그 줄이 곧 부모가 가져가는 말이라, 캡션에 다른
+    #    문장을 새로 지으면 영상과 캡션이 두 가지를 말하게 된다.
+    # 🔴 **`parentLine` 이 있으면 그것이 이긴다** (2026-09-23 실물 지적).
+    #    옛 판은 «연구 없는 편에서만» 썼는데, 연구가 있는 편은 카드의 옛 문장이 이겨서
+    #    **영상은 「하나씩 차근차근 해보자」라고 말하는데 캡션엔 「한 문제만 풀어보자」**가
+    #    나갔다. 화면에 실제로 나가는 줄이 정본이다 — 사장님이 고쳐 확정한 것도 그쪽이다.
+    #    🔴 `//` 는 카드의 줄바꿈 지시라 캡션에서는 글자로 나가면 안 된다
+    #    (소리 쪽은 `tts_clean` 이 이미 벗긴다 · 같은 병의 세 번째 자리다).
+    _pl = plain(m.get("parentLine") or "").replace("//", " ").strip()
+    if _pl:
+        say = _pl
     say_block = (f"오늘은 이렇게 말해 보세요.\n{say}" if say
                  else "오늘은 이렇게 말해 보세요.\n[카드의 «그래서 할 말» 을 그대로]")
     if not say:
@@ -244,8 +279,8 @@ def build_v6(d, folder=None):
         notes.append(f"⚠️  해시태그를 편의 주제로 바꾸세요 — **{_cc._V6_TAGS_N}개** · "
                      f"«{_cc._V6_TAG_FIXED}» 고정 + 주제·일반 {_cc._V6_TAGS_N - 1}개 (A22)")
 
-    parts = [hook_block, inner_block, res_block, say_block,
-             "\n".join(tail_lines), " ".join(tg)]
+    parts = [p for p in (hook_block, inner_block, res_block, say_block,
+                         "\n".join(tail_lines), " ".join(tg)) if p]
     return "\n\n".join(parts) + "\n", notes
 
 
