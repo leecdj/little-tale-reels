@@ -259,6 +259,64 @@ def build(video, segs, out, fps=24):
     return r.returncode == 0, r.stderr.strip()[-400:]
 
 
+def mouth_curve(clip, fps=24):
+    """입 주변의 프레임 차이 곡선 — `mouth_span` 과 같은 창, 값을 그대로 돌려준다."""
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(clip),
+             "-vf", f"crop=iw/3:ih/6:iw/3:ih*0.45,fps={fps},scale=64:-2,boxblur=1:1,"
+                    "signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-",
+             "-f", "null", "-"], capture_output=True, text=True, timeout=90).stdout
+        return [float(l.strip().split("=")[-1]) for l in r.splitlines() if "YDIF" in l]
+    except Exception:
+        return []
+
+
+def _z(v):
+    if not v:
+        return []
+    m = sum(v) / len(v)
+    sd = (sum((x - m) ** 2 for x in v) / len(v)) ** 0.5 or 1.0
+    return [(x - m) / sd for x in v]
+
+
+def mouth_lag(clip, ours_wav, room, fps=24):
+    """입 움직임 곡선과 우리 목소리 세기 곡선이 **제일 잘 포개지는** 창 시작(초).
+
+    🔴 왜 «시작점 하나»로 안 맞추나 (2026-09-23 사장님 「조금 안 맞는다」):
+       입이 열리기 직전에 고개가 먼저 움직이기도 하고, 우리 줄의 첫 자음이 약하기도 하다.
+       한 점으로 맞추면 그 오차가 그대로 남는다 — 실측(EP.20 컷1) 시작점 기준 0.522초 대
+       곡선 기준 **0.375초**로 3.5프레임 차이였다.
+    👉 두 곡선을 표준화해 한 프레임씩 밀어 보고 **상관이 제일 큰 자리**를 고른다.
+       한 점이 아니라 말 전체의 리듬이 맞는 자리다. 못 재면 `None`.
+    """
+    M = _z(mouth_curve(clip, fps))
+    if len(M) < 8:
+        return None
+    try:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(ours_wav),
+                              "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                             capture_output=True, timeout=90).stdout
+        import array as _ar
+        a = _ar.array("h"); a.frombytes(raw[:len(raw) // 2 * 2])
+        w = 16000 // fps
+        V = _z([math.sqrt(sum(x * x for x in a[i:i + w]) / w)
+                for i in range(0, len(a) - w, w)])
+    except Exception:
+        return None
+    if len(V) < 4:
+        return None
+    best, best_lag = None, None
+    for lag in range(0, int(round(room * fps)) + 1):
+        seg = M[lag:lag + len(V)]
+        if len(seg) < len(V):
+            break
+        c = sum(x * y for x, y in zip(seg, V)) / len(V)
+        if best is None or c > best:
+            best, best_lag = c, lag
+    return None if best_lag is None else best_lag / float(fps)
+
+
 def mouth_span(clip):
     """입이 **실제로 움직이는** 구간 (초) — 소리가 아니라 화면으로 잰다.
 
@@ -347,7 +405,6 @@ def main():
         if len(kl) != len(tg):                     # 갈리면 많은 쪽을 적은 쪽에 맞춘다
             want = min(len(kl), len(tg))
             kl, tg = spans(ke_env, want), spans(ou_env, want)
-        tmp.unlink(missing_ok=True)
         if not kl or len(kl) != len(tg):
             print(f"❌ 컷{n} — 말 구간이 Kling {len(kl)}개 · 우리 {len(tg)}개. 손으로 본다"); bad += 1; continue
 
@@ -360,11 +417,17 @@ def main():
         #    소리 자는 배경음에 속아 말 구간을 토막으로 잡는다(위 `mouth_span` 주석).
         #    실측(EP.20 컷1): 소리로는 말이 0.32초인데 **입은 1.75초** 움직인다 —
         #    우리 줄(약 2.0초)과 15% 차이지 «2배»가 아니었다. 속도가 아니라 **자리** 문제다.
-        _ms = mouth_span(raw)
-        if _ms is not None:
-            _room2 = max(0.0, clip_len - cut_sec)
-            _ours0 = tg[0][0] if tg else 0.0
-            ss = min(max(0.0, _ms[0] - _ours0), _room2)
+        _room2 = max(0.0, clip_len - cut_sec)
+        _lag = mouth_lag(raw, ours, _room2)
+        if _lag is not None:
+            ss = min(max(0.0, _lag), _room2)
+        else:
+            _ms = mouth_span(raw)
+            if _ms is not None:
+                _ours0 = tg[0][0] if tg else 0.0
+                ss = min(max(0.0, _ms[0] - _ours0), _room2)
+        # 🔴 우리 목소리 임시 wav 는 **창을 고른 뒤에** 지운다 — `mouth_lag` 가 그 파일을 읽는다
+        tmp.unlink(missing_ok=True)
         if a.print_ss:
             # 🔴 **늘려 맞춘 컷은 창이 0 이다.** `--retime` 은 클립을 «우리 자리»로 다시
             #    지으므로 말이 이미 0초에서 시작한다 — 거기서 또 밀면 두 번 맞추는 꼴이다.
