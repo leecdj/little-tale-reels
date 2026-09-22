@@ -182,6 +182,15 @@ def plan(kl, tg, clip_len, cut_sec):
         prev_k, prev_t = ke, te
     if clip_len - prev_k > 1e-3:          # 꼬리
         segs.append((prev_k, clip_len, max(0.0, cut_sec - prev_t), "꼬리"))
+    # 🔴 **꼬리를 뗄 원본이 없으면 마지막 토막을 늘려 컷 길이를 채운다** (2026-09-23 실측).
+    #    Kling 이 클립 끝까지 말하면 위 `if` 가 안 걸려서 **산출물이 컷보다 짧게** 나온다 —
+    #    반창고 컷2 가 0.92초인데 컷은 1.03초였고, 합성이 「클립이 컷보다 짧습니다」로 죽었다.
+    #    컷의 꼬리 침묵(숨)은 우리 음성 쪽 사정이라 Kling 클립엔 대응하는 그림이 없다.
+    #    그 몫은 **마지막 그림을 조금 더 붙잡는 것**이 맞다(입은 이미 다물려 있다).
+    _tot = sum(w for (_a, _b, w, _l) in segs)
+    if segs and cut_sec - _tot > 1e-3:
+        a_, b_, w_, l_ = segs[-1]
+        segs[-1] = (a_, b_, w_ + (cut_sec - _tot), l_)
     return segs
 
 
