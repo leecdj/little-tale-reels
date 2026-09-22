@@ -1106,14 +1106,17 @@ if [ "$CLOSE_AT" != "-1" ]; then
   SAY_SEC=0; SAY_FRAME=""; SAY_VOICE=""
   if [ -n "$SAY_TXT" ]; then
     SAY_FRAME="$DIR/frames/f-say.png"; SAY_VOICE="$DIR/voice/v-say.mp3"
-    # 길이 = 말 + 여운(0.7초). 여운이 없으면 마지막 음절이 끝나자마자 CTA 가 덮어서
+    # 길이 = 말 + 0.1초 (2026-09-23 사장님 「한마디 다 읽으면 0.1초 후에 바로 CTA」).
+  #    🔴 옛 값은 0.7 이었고 이유는 「부모가 따라 말할 틈」이었는데, 실물에서 그 0.7초는
+  #    **닫힌 커튼 위 정지 화면**이라 «여운»이 아니라 «끊김»으로 읽혔다. 따라 말할 틈은
+  #    CTA 4초가 이미 준다. 원래 주석: 여운이 없으면 마지막 음절이 끝나자마자 CTA 가 덮어서
     # 부모가 **따라 말할 틈**이 없다 — 이 자리가 존재하는 이유가 그 틈이다.
     SAY_SEC=$(python3 -c "
 import json,subprocess,sys
 m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 d=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',sys.argv[2]],
                        capture_output=True,text=True).stdout.strip() or 0)
-print('%.3f' % (round((float(m.get('saySec') or 0) or (d + 0.7 + float(sys.argv[3])))*30)/30))" "$DIR" "$SAY_VOICE" "${SIGN_DROP:-0}")
+print('%.3f' % (round((float(m.get('saySec') or 0) or (d + 0.1 + float(sys.argv[3])))*30)/30))" "$DIR" "$SAY_VOICE" "${SIGN_DROP:-0}")
   fi
   _CTOT=$(python3 -c "print('%.3f' % (float('$CURTAIN_CLOSE') + float('$SAY_SEC')))")
   SAYIN=(); SAYFC="[v0]null[v]"
