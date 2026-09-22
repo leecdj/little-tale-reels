@@ -235,8 +235,7 @@ N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 if [ "${N:-0}" -ge 1 ]; then
   KEEP="$(for x in $NAMES; do printf 'f-%s.png\n' "$x"; done
           printf 'f-mouth-m1.png\nf-mouth-m2.png\nf-ctapulse.png\nf-ttlband.png\n'
-          printf 'f-ctatap-1a.png\nf-ctatap-1b.png\nf-ctatap-2a.png\n'
-          printf 'f-ctatap-2b.png\nf-ctatap-3a.png\nf-ctatap-3b.png\nf-ctabox.png\n'
+          printf 'f-ctabox.png\n'
           printf 'f-bars-1.png\nf-bars-2.png\nf-bars-3.png\n')"
   for f in "$OUT"/f-*.png; do
     [ -e "$f" ] || continue
@@ -481,32 +480,20 @@ if [ "$SKIP_ASSETS" = "0" ] && python3 -c "import json,sys; d=json.load(open('$S
   echo "   👄 입 모션 프레임 2장"
 fi
 
-# 🔴 **탭 물결 프레임** (2026-09-22 · 사장님 「저장, 팔로우 버튼 클릭하도록」 · ADR-0496).
-#    칩 셋 × 두 단계(a 작게 → b 크게) = 6장. 합성이 시간창으로 겹친다.
-#    🔴 입 모션과 달리 `SKIP_ASSETS` 를 안 쓴다 — 이 장들은 CSS 뿐 아니라 **CTA 내용**
-#       (다음 편 제목·계정·제품 줄)에 달려 있다. 대본이 바뀌면 같이 낡는다.
-#       그래서 도장을 «CSS 해시 + f-cta.png 의 지문»으로 찍는다.
-if python3 -c "import json,sys; m=json.load(open('$SRC',encoding='utf-8')).get('meta') or {}; sys.exit(0 if m.get('ctaTap') else 1)" \
-   && [ -f "$OUT/f-cta.png" ]; then
+# 🔴 **아트 박스 자리표** — `wave-endcard.py` 가 손 흔드는 영상을 앉힐 자리다.
+#    옛 길은 명암 가장자리로 «찾았고», CTA 규격이 `cta-full` 로 바뀌자 죽었다
+#    (「아트 박스 가로를 못 찾았다」 → **정지 그림으로 나간다**). 이제 알려 준다.
+#    🔴 **조건을 걸지 않는다** (2026-09-22 실측). 처음엔 탭 물결과 같이 `meta.ctaTap`
+#    아래 뒀는데, 사장님이 탭을 빼라고 하셔서 끄자 **자리표까지 같이 꺼져** 엔드카드가
+#    정지 그림이 됐다. 자리표는 «모션»이 아니라 **손 흔드는 영상의 전제**다 —
+#    둘을 한 스위치에 묶은 것이 잘못이었다.
+if [ -f "$OUT/f-cta.png" ]; then
   _CTAH="$(md5 -q "$OUT/f-cta.png" 2>/dev/null || md5sum "$OUT/f-cta.png" | cut -d' ' -f1)"
-  _TSTAMP="$OUT/.ctatap-$CSSH-$_CTAH"
-  if [ -f "$_TSTAMP" ] && [ -f "$OUT/f-ctatap-3b.png" ]; then
-    echo "   ♻︎ 탭 물결 6장 그대로 (CTA·CSS 안 바뀜)"
+  _TSTAMP="$OUT/.ctabox-$CSSH-$_CTAH"
+  if [ -f "$_TSTAMP" ] && [ -f "$OUT/f-ctabox.png" ]; then
+    echo "   ♻︎ 아트 박스 자리표 그대로 (CTA·CSS 안 바뀜)"
   else
-    rm -f "$OUT"/.ctatap-*
-    for TP in 1a 1b 2a 2b 3a 3b; do
-      rm -rf "$UDD"; SHOT="/tmp/lt-ctatap-$$-$TP.png"
-      perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
-        --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
-        --default-background-color=00000000 \
-        --force-device-scale-factor=1 --window-size=1080,$(( 1920 + CHROME_PAD )) --user-data-dir="$UDD" \
-        --virtual-time-budget=12000 --screenshot="$SHOT" \
-        "http://localhost:$PORT/$RUN/_rfview.html?ctatap=$TP" >/dev/null 2>&1 || true
-      _png_done "$SHOT" || { echo "❌ 탭 물결 프레임 렌더 실패 ($TP)"; rm -f "$SHOT"; exit 1; }
-      _crop1920 "$SHOT" "$OUT/f-ctatap-$TP.png"
-    done
-    # 🔴 **아트 박스 자리표** — `wave-endcard.py` 가 손 흔드는 영상을 앉힐 자리다.
-    #    옛 길은 명암 가장자리로 «찾았고», CTA 규격이 바뀌자 죽었다. 이제 알려 준다.
+    rm -f "$OUT"/.ctabox-*
     rm -rf "$UDD"; SHOT="/tmp/lt-ctabox-$$.png"
     perl -e 'alarm 60; exec @ARGV' "$CHROME" --headless=new --no-sandbox --disable-gpu \
       --no-first-run --no-default-browser-check --hide-scrollbars --disable-extensions \
@@ -517,7 +504,7 @@ if python3 -c "import json,sys; m=json.load(open('$SRC',encoding='utf-8')).get('
     _png_done "$SHOT" || { echo "❌ 아트 박스 자리표 렌더 실패"; rm -f "$SHOT"; exit 1; }
     _crop1920 "$SHOT" "$OUT/f-ctabox.png"
     : > "$_TSTAMP"
-    echo "   👆 탭 물결 프레임 6장 + 아트 박스 자리표"
+    echo "   📐 아트 박스 자리표"
   fi
 fi
 
@@ -631,15 +618,15 @@ if python3 -c "import json,sys; d=json.load(open('$SRC',encoding='utf-8')); sys.
   # 🔴 막대 차오름 프레임(ADR-0065)도 여기 들어가야 한다 — 안 넣으면 바로 위에서
   #    구운 것을 이 청소가 지우고, 다음 실행이 또 굽는다(브라우저 3회가 매번 낭비된다).
   KEEP="$KEEP f-mouth-m1.png f-mouth-m2.png f-bars-1.png f-bars-2.png f-bars-3.png "
-fi
-# 🔴 탭 물결은 **연구 컷과 무관**하다 — 위 `if` 안에 두면 연구 없는 편(이 포맷이 그렇다)에서
-#    굽자마자 청소가 지운다. 그래서 제 `if` 로 뺀다.
-if python3 -c "import json,sys; m=json.load(open('$SRC',encoding='utf-8')).get('meta') or {}; sys.exit(0 if m.get('ctaTap') else 1)"; then
-  KEEP="$KEEP f-ctatap-1a.png f-ctatap-1b.png f-ctatap-2a.png f-ctatap-2b.png f-ctatap-3a.png f-ctatap-3b.png f-ctabox.png "
   # 🔴 `f-ttlband.png` 는 **`thumbBand` 를 적은 편만** 지킨다 — 안 적은 편에서
   #    지켜 주면 낡은 띠가 영원히 남아 첫 0.4초에 얹힌다(위 주석 실측).
   [ -n "$TPAD" ] && KEEP="$KEEP f-ttlband.png "
 fi
+# 🔴 **자리표는 조건 없이 지킨다** (2026-09-22 실측). 탭 물결과 한 스위치에 묶여 있어서,
+#    사장님이 탭을 빼라고 하신 순간 자리표도 같이 지워졌다 — **굽자마자 청소가 지우고**
+#    엔드카드가 정지 그림이 됐다(「아트 박스 가로를 못 찾았다」). 이 파일 주석이 경고하던
+#    바로 그 자리를 그대로 밟았다. 자리표는 «모션»이 아니라 **손 흔드는 영상의 전제**다.
+KEEP="$KEEP f-ctabox.png "
 STALE=0
 for f in "$OUT"/*.png; do
   [ -e "$f" ] || continue

@@ -1320,7 +1320,9 @@
    여유가 41px 다. 3줄이면 더 내려가므로 그 편은 `coverTitleTop` 으로 따로 잡는다.
    🔴 판정은 픽셀이 한다 — `check-render.py` R11-8(그리드 크롭)·R11-16(첫 줄 앵커)이
    렌더에서 다시 잰다. 이 주석의 산수는 «왜 63 인가»의 근거고 합격 판정이 아니다. */
-.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,63%);left:0;right:0;
+/* 🔴 커버 제목을 **1cm 위로** (2026-09-22 사장님). 화면 1920px ≈ 13cm 이므로
+   1cm ≈ 148px ≈ 세로의 7.7% — 63% → 55.3% 로 올린다. */
+.frame.covfree .ttl{position:absolute;top:var(--cover-ttl-top,55.3%);left:0;right:0;
   padding:0 4cqw;background:none}
 /* 🔴 **편 단위로 끌 수 있다** (`meta.coverTitleVeil` 0~1 · 2026-08-27 사용자
    「뒤에 검은 색깔 배경 채워져 있는 거 없애」). 기본 .52 는 그대로다.
@@ -1626,27 +1628,15 @@
 .frame.c.ctabox .art{background:#FF00FF !important;box-shadow:none !important}
 .frame.c.ctabox .art *{visibility:hidden !important}
 
-/* ══ 탭 물결 — 버튼이 눌리는 것처럼 (2026-09-22 · ADR-0496) ══════════════════
-   🔴 2026-08-23 에 뺀 CTA 모션과 **다른 것**이다. 그때 뺀 것은 카드 전체가 커지는
-      줌·펄스였고(F3-GOLDEN §6), 이건 버튼 하나 안에서만 번지는 원이라 카드가
-      안 흔들린다. 샘플(WHY02 릴스)을 재서 옮겼다 — 거기도 원이 번질 뿐 버튼은
-      제자리에 있다.
-   🔴 `overflow:hidden` 이 물결을 칩 안에 가둔다(바깥 그림자는 제 요소 것이라 안 깎인다).
-   🔴 두 단계(a 작게 → b 크게)를 각각 한 장씩 굽고, **언제 누가 눌리는지는 합성이**
-      시간창으로 정한다 — 연구 컷 입모양이 쓰는 그 길이다. */
-.frame.c.series .ctachips .chip{position:relative;overflow:hidden}
-.frame.c.series.ctatap .ctachips .chip.tap::after{content:"";position:absolute;
-  left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);
-  background:radial-gradient(circle,rgba(42,31,26,.34) 0%,rgba(42,31,26,.17) 58%,rgba(42,31,26,0) 100%)}
-.frame.c.series.ctatap .ctachips .chip.tap.a::after{width:7cqw;height:7cqw}
-.frame.c.series.ctatap .ctachips .chip.tap.b::after{width:19cqw;height:19cqw;opacity:.5}
-/* 벨벳 칩(저장)은 바탕이 어두워서 물결도 밝은 쪽이어야 보인다 */
-.frame.c.series.ctatap .ctachips .chip.hi.tap::after{
-  background:radial-gradient(circle,rgba(255,244,226,.42) 0%,rgba(255,244,226,.20) 58%,rgba(255,244,226,0) 100%)}
-
-/* 한마디는 «줄을 안 넘긴다» — 끊을 자리는 대본의 `//` 가 정한다 */
-.frame.y .plq .say{white-space:nowrap}
-.frame.y .plq .say.long{white-space:normal}
+/* 🔴 **탭 물결은 걷었다** (2026-09-22 사장님 「저장·공유·팔로워 하나씩 클릭하는 거
+   다 없애고」). 2026-08-23 의 「CTA 는 움직이지 않는다」로 돌아간 셈이다 — ADR-0496 은
+   이 줄로 **되돌려진다**. 색으로만 가른다: 저장·공유 흰색 · 팔로우 빨강. */
+.frame.c.series .ctachips .chip{position:relative}
+/* 저장·공유 = 흰 칩 (기본 .chip 이 이미 흰색이다) · 팔로우 = 빨강 */
+.frame.c.series .ctachips .chip.hi{background:#fff;color:#2A1F1A;
+  border-color:rgba(42,31,26,.16);box-shadow:0 .4cqw 1.6cqw rgba(42,31,26,.10)}
+.frame.c.series .ctachips .chip.fol{background:var(--velvet-btn,#9B1C1C);color:#FFF4E2;
+  border-color:#9B1C1C;box-shadow:0 .5cqw 2.2cqw rgba(155,28,28,.32)}
 
 .frame.c.series .ctahandle{font-family:var(--font-marquee);font-size:3.2cqw;
   color:#2A1F1A;opacity:.86;margin-top:2.8cqw}

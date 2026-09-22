@@ -154,7 +154,7 @@ def main():
             f"   클립이 없으면 이 스크립트를 안 부르면 된다 — 엔드카드는 정지 그림으로 나간다(옛 동작).")
 
     sec = float(json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
-                .get("cta", {}).get("sec", 2.5))
+                .get("cta", {}).get("sec", 4.0))   # 🔴 4초 (2026-09-22 사장님)
 
     # 🔴 «뚫기»는 원본이 아니라 사본에 한다 — 되돌릴 길을 남긴다(삽질방지 ④)
     if not keep.exists():
@@ -195,9 +195,27 @@ def main():
     # ② 판에 둥근 구멍 — 그 자리만 알파 0
     mask = Image.new("L", (W, H), 255)
     ImageDraw.Draw(mask).rounded_rectangle([x, y, x + w, y + h], radius=rad, fill=0)
+    _m = Image.fromarray(np.array(mask))
+    def _punch(path):
+        """그 장의 아트 박스를 같은 모양으로 뚫는다 — 안 뚫으면 그 장이 얹히는 동안
+        **손 흔드는 영상이 가려져 화면이 멈춘다.**"""
+        im = Image.open(path).convert("RGBA")
+        im.putalpha(Image.fromarray(np.minimum(np.array(im.getchannel("A")), np.array(_m))))
+        im.save(path)
     out = src.copy()
     out.putalpha(Image.fromarray(np.minimum(np.array(src.getchannel("A")), np.array(mask))))
     out.save(cta)
+    # 🔴 **CTA 위에 겹치는 장들도 같이 뚫는다** (2026-09-22 사장님 「CTA 밀리 영상이
+    #    끊긴다」). 탭 물결 6장(`f-ctatap-*.png`)은 `f-cta.png` 와 같은 자리에 얹히는데
+    #    구멍이 없어서, 그 장이 떠 있는 0.27초 동안 밀리가 **정지 그림으로 덮였다.**
+    #    실측(물줘 CTA 끝 2.5초): 변화량이 42.5 로 튀었다가 **0 이 여덟 프레임** 이어졌다 —
+    #    덮이고 · 얼고 · 벗겨지는 그 꼴이 사장님이 보신 «끊김»이다.
+    #    🔴 구멍은 «f-cta 하나»가 아니라 **그 자리에 얹히는 전부**의 문제다.
+    _extra = sorted((d / "frames").glob("f-ctatap-*.png"))
+    for _p in _extra:
+        _punch(_p)
+    if _extra:
+        print(f"   🕳  같이 뚫음 {len(_extra)}장 — 탭 물결이 밀리를 안 가린다")
 
     print(f"✅ 엔드카드가 «손 흔드는 영상»이 된다")
     print(f"   아트 박스  x{x} y{y} {w}x{h} (비율 {w/h:.3f}) · 모서리 {rad}px")

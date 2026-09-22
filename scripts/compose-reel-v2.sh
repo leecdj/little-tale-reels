@@ -293,12 +293,45 @@ if _bcut and _bsec:
     rows[_prev_idx]["sec"] = grid(float(rows[_prev_idx]["sec"]) + _bsec)
     print(f"  🫁 숨 {_bsec}초 — 컷 {_bcut} «치기» 직전 (조각 {_prev_idx} 가 그만큼 더 선다)")
 
+# 🔴 **한 컷은 한 영상이다 — 자막 줄마다 영상을 자르지 않는다** (2026-09-22 사장님 지적).
+#    「같은 하나의 클립을 쓰는 건데 왜 다음 대사로 넘어갈 때 끊겼다가 새로 움직이나.
+#     대사는 그냥 얹혀지기만 하는 거거든」 — 정확한 지적이었다.
+#    자막이 줄마다 다르니 «자막이 구워진 영상»도 줄마다 따로 만들고 있었고, 같은 클립인데도
+#    매번 새로 seek 하고 새로 인코딩해서 이음매가 생겼다.
+#    👉 같은 컷·같은 클립인 연속 줄은 **영상 조각 하나**로 굽고, **자막 PNG 만**
+#       `enable=between(t,a,b)` 로 겹친다. 대사가 «얹히기만» 하게 된다.
+#    🔴 소리는 그대로 줄 단위다 — 영상·소리 목록을 따로 이어 붙이므로 총 길이만 맞으면 된다.
+import re as _re3
+_gs = None
+for _i, _r in enumerate(rows):
+    _m3 = _re3.search(r"f-(\d+)-(\d+)\.png$", str(_r.get("frame", "")))
+    _cn = int(_m3.group(1)) if _m3 else None
+    _ln = int(_m3.group(2)) if _m3 else None
+    _ok = (_r.get("kind") == "scene" and _r.get("clip") and _cn is not None)
+    if _ok and _ln == 0:
+        _gs = _i
+        _r["vframes"] = [[str(_r["frame"]), 0.0, float(_r["sec"])]]
+        _r["vsec"] = float(_r["sec"])
+    elif _ok and _ln and _gs is not None and rows[_gs].get("clip") == _r.get("clip"):
+        _off = rows[_gs]["vsec"]
+        rows[_gs]["vframes"].append([str(_r["frame"]), _off, float(_r["sec"])])
+        rows[_gs]["vsec"] = grid(_off + float(_r["sec"]))
+        _r["vskip"] = 1
+    else:
+        _gs = None
+_mg = sum(1 for _r in rows if _r.get("vskip"))
+if _mg:
+    print(f"  🔗 자막 줄 {_mg}개를 컷 영상에 얹는다 — 줄이 바뀌어도 영상이 안 끊긴다")
+
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
     if not p.exists():
         continue
-    sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 2.5))
+    # 🔴 **CTA 는 4초다** (2026-09-22 사장님 「cta는 4초동안있도록하자」 · ADR-0032 ④ 의 2.5 를 갈음).
+    #    엔드카드에서 밀리가 손을 흔들고 저장·공유·팔로우를 읽을 시간이 2.5초로는 모자랐다.
+    #    🔴 소급 없음 — 재고 편의 storyboard 에 적힌 값이 우선이고, 기본값만 4.0 이다.
+    sec = float(sb["meta"].get("landSec", 2.5)) if key else float(sb.get("cta", {}).get("sec", 4.0))
     _voice = ""
     # 🔴 **엔드카드의 밀리는 손을 흔든다** (2026-09-20 사장님 지시 · ADR-0442 D2 를 영상으로).
     #    「cta에서 밀리 사진이 정지된 게 아니라 영상으로 손 흔드는 걸 원하는 건데」.
@@ -531,6 +564,14 @@ print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
       1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
       r.get('clipTail') or 0, r.get('bgss') or 0, r.get('bg') or '-')")"
   [ "$BG" = "-" ] && BG=""
+  VSKIP=$(python3 -c "import json;print(1 if json.load(open('$W/rows.json'))[$i].get('vskip') else 0)")
+  if [ "$VSKIP" = "1" ]; then
+    printf "  %s %s (컷 영상에 얹힘)\n" "$(printf %02d "$i")" "$KIND"; continue
+  fi
+  VNF=$(python3 -c "import json;r=json.load(open('$W/rows.json'))[$i];print(len(r.get('vframes') or []))")
+  if [ "${VNF:-0}" -gt 1 ]; then
+    SEC=$(python3 -c "import json;print(json.load(open('$W/rows.json'))[$i]['vsec'])")
+  fi
   OUT="$W/seg-$(printf %02d "$i").mp4"
   # 🔴 **프레임 수를 못박는다** (2026-08-28 · ADR-0129). `-t $SEC` 만으로는 길이가 안
   #    맞는다 — **클립이 24fps 인데 출력은 30fps** 라 소스에서 읽히는 프레임 수가
@@ -589,25 +630,98 @@ print(str(m.get('clipWindow') or '').strip())" "$DIR")
     #       움직이는 자리를 고른다. 모델이 바뀌어도 이 배선은 안 낡는다.
     #    🔴 `meta.clipWindow: "end"` 를 적으면 옛 동작(끝에 붙이기)으로 돌아간다 —
     #       승인된 재고를 그대로 다시 구워야 할 때의 출구다.
-    SS=$(CLEN="$CLEN" SPAN="${CUTSPAN:-$SEC}" SEC="$SEC" CUTOFF="$CUTOFF"          CLIP="$CLIP" MODE="$CLIPWIN" python3 -c "
-import os, subprocess
+    SS=$(CLEN="$CLEN" SPAN="${CUTSPAN:-$SEC}" SEC="$SEC" CUTOFF="$CUTOFF"          CLIP="$CLIP" MODE="$CLIPWIN" W="$W" I="$i" DIR="$DIR" CUTN="$CUTN" python3 -c "
+import os, subprocess, json, math, array
 CLEN=float(os.environ['CLEN']); SPAN=float(os.environ['SPAN'] or os.environ['SEC'])
 CUTOFF=float(os.environ['CUTOFF']); CLIP=os.environ['CLIP']; MODE=os.environ['MODE']
 room = CLEN - SPAN
 if MODE == 'end' or room <= 0.05:
     print('%.6f' % max(0.0, room + CUTOFF)); raise SystemExit
-def motion(ss):
+
+# 🔴 **소리 내어 말하는 컷은 «입»부터 맞춘다** (2026-09-22 사장님 · 「손만 말고 입모양
+#    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 `--sound on` 으로 구워서 **Kling 이 제
+#    소리에 맞춰 입을 움직인다** — 그 소리는 화면에 안 나가고 우리 TTS 가 얹힌다.
+#    그런데 창을 «제일 움직이는 자리»로만 고르면 **입이 우리 말보다 늦게 열린다.**
+#    실측(EP.14): 컷1 입 0.55초·말 0.01초 → **0.54초** 늦음 · 컷2 는 0.36초 늦음.
+#    👉 클립의 «말이 시작되는 자리»와 우리 줄의 «말이 시작되는 자리»를 포개서 창을 잡는다.
+#       속도를 안 건드리므로 움직임의 결이 안 변한다(`--retime` 은 사장님이 기각했다).
+#    🔴 소리 내지 않는 컷(속마음 나레이션)은 이 길을 안 탄다 — 입이 닫혀 있는 게 맞다
+#       (ADR-0335). 클립에 소리가 없으면(옛 편·복구한 클립) 조용히 아래 움직임 판정으로 간다.
+def _onset(path, ss=0.0, dur=None):
+    try:
+        if not subprocess.run(['ffprobe','-v','error','-select_streams','a','-show_entries',
+                               'stream=codec_name','-of','csv=p=0',path],
+                              capture_output=True, text=True).stdout.strip():
+            return None
+        cmd=['ffmpeg','-v','error']
+        if ss: cmd+=['-ss','%.3f'%ss]
+        cmd+=['-i',path]
+        if dur: cmd+=['-t','%.3f'%dur]
+        raw=subprocess.run(cmd+['-ac','1','-ar','16000','-f','s16le','-'],
+                           capture_output=True, timeout=90).stdout
+        a=array.array('h'); a.frombytes(raw[:len(raw)//2*2])
+        win=160; e=[]
+        for i in range(0, len(a)-win, win):
+            c=a[i:i+win]; e.append(math.sqrt(sum(x*x for x in c)/len(c)))
+        if not e: return None
+        thr=max(max(e)*0.12, 250.0)
+        for i,x in enumerate(e):
+            if x > thr: return i/100.0
+    except Exception:
+        return None
+    return None
+
+try:
+    _sb=json.load(open(os.environ['DIR']+'/storyboard.json', encoding='utf-8'))
+    _spoken=any(str(c.get('n'))==os.environ['CUTN'] and (c.get('voWho') or [])
+                for c in _sb.get('cuts', []))
+except Exception:
+    _spoken=False
+if _spoken:
+    _rows=json.load(open(os.environ['W']+'/rows.json', encoding='utf-8'))
+    _v=(_rows[int(os.environ['I'])].get('voice') or '')
+    _mouth=_onset(CLIP); _say=_onset(_v) if _v else None
+    if _mouth is not None and _say is not None:
+        _ss=min(max(0.0, _mouth - _say), room)
+        with open(os.environ['W']+'/.lipsync.txt','a') as _f:
+            _f.write('%s %.3f %.3f %.3f\n' % (os.environ['CUTN'], _mouth, _say, _ss))
+        print('%.6f' % (_ss + CUTOFF)); raise SystemExit
+# 🔴 **창은 «이어지게» 두되, 뒷부분까지 살아 있는 자리로 고른다** (2026-09-22 사장님 지적).
+#    자막 줄마다 영상을 따로 잘라 이어 붙이므로, 한 컷의 창은 **줄들이 나눠 쓴다.**
+#    창 «전체 평균»으로 고르면 앞 절반만 살아 있는 자리가 뽑혀서 **둘째 줄이 통째로
+#    죽은 데로 떨어진다** — 사장님 말씀 「물 달라고 하면 하고 정지되고 엄마가 또 와
+#    이렇게 다시 되고」가 그것이다. 실측(물줘 컷4): 줄0 끝 정지 0.00초 · 줄1 끝 **0.47초**.
+#    🔴 **줄마다 따로 고르는 길은 안 쓴다** — 그러면 줄이 바뀔 때 클립의 다른 데서
+#    가져와 «점프컷»이 된다(사장님 「다음 대사 나올 때 영상이 끊기게 연결된다」).
+#    👉 창은 한 덩어리로 두고, **점수를 «제일 죽은 토막»으로 매긴다**(최소값 최대화).
+#       그러면 앞뒤가 고르게 살아 있는 자리가 뽑히고, 이음매는 원본 그대로라 안 보인다.
+CHUNK = 0.45
+def score(ss):
     try:
         r = subprocess.run(['ffmpeg','-v','error','-ss','%.6f'%ss,'-t','%.3f'%SPAN,'-i',CLIP,
-             '-vf','signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-','-f','null','-'],
-            capture_output=True, text=True, timeout=60).stdout
+             '-vf','fps=12,scale=96:171,boxblur=1:1,signalstats,'
+                   'metadata=print:key=lavfi.signalstats.YDIF:file=-','-f','null','-'],
+            capture_output=True, text=True, timeout=90).stdout
         v=[float(l.strip().split('=')[-1]) for l in r.splitlines() if 'YDIF' in l]
-        return sum(v)/len(v) if v else 0.0
     except Exception:
-        return 0.0
-cands=[room*i/4.0 for i in range(5)]
-best=max(cands, key=motion)
-print('%.6f' % max(0.0, best + CUTOFF))")
+        return -1.0
+    if not v:
+        return -1.0
+    k = max(2, int(CHUNK * 12))
+    worst = 1.0
+    for i in range(0, max(1, len(v) - k + 1), max(1, k // 2)):
+        ch = v[i:i+k]
+        if len(ch) < 2:
+            continue
+        worst = min(worst, sum(1 for x in ch if x >= 0.9) / len(ch))
+    return worst
+cands = [room * i / 6.0 for i in range(7)]
+print('%.6f' % max(0.0, max(cands, key=score) + CUTOFF))")
+    if [ -f "$W/.lipsync.txt" ] && grep -q "^$CUTN " "$W/.lipsync.txt" 2>/dev/null; then
+      awk -v c="$CUTN" '$1==c{printf "  👄 컷 %s 입모양 맞춤 — 클립의 말 %.2f초 · 우리 말 %.2f초 → 창 %.2f초부터\n", $1, $2, $3, $4}' "$W/.lipsync.txt"
+      grep -v "^$CUTN " "$W/.lipsync.txt" > "$W/.lipsync.tmp" || true
+      mv "$W/.lipsync.tmp" "$W/.lipsync.txt"
+    fi
     # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
     #    앞부분(옷이 다른 구간)을 안 쓴다.
     #    🔴 처음 판은 `setpts` 로 **늘였다**. 사용자 반려(2026-08-29 「슬로우 모션 이상해,
@@ -760,7 +874,17 @@ PYMOTION
     #    ⓒ5%만 민다. 줄마다 걸면 한 컷 안에서 화면이 여러 번 튄다.
     #    🔴 `crop` 으로 민다 — `zoompan` 은 길이를 안 보존한다(위 PUSHFC 주석의 그 사고).
     PUNCHFC=""
-    if [ "$KIND" = "scene" ] && [ "${PUNCH_AMT:-0}" != "0" ] && [ "$CUTSTART" = "1" ]; then
+    # 🔴 **가드가 또 문자열 비교였다** (2026-09-22 · da3888a6 에서 같은 병을 고쳐 놓고
+    #    바로 다음 커밋에서 새로 만들었다). `PUNCH_AMT` 는 `'%.3f'` 로 찍혀서 꺼져 있을 때
+    #    **"0.000"** 인데, `!= "0"` 은 그걸 「0이 아니다」로 읽는다 — **손잡이를 껐는데
+    #    zoompan 이 모든 컷 첫 줄에 걸렸다.**
+    #    🔴 그게 오늘의 「대사 중간에 영상이 멈춘다」의 실체다. 이분 탐색으로 찍었다:
+    #        9fdd0475 0.27초 · 07b0f3cf 0.27초 · da3888a6 0.27초 · **99c9c036 1.30초**
+    #    같은 파일의 `PUSHFC` 주석이 「zoompan 은 타이밍을 다시 잡는다 — 쓰지 마라」고
+    #    적어 두었는데, 그 경고를 옆에 두고 같은 필터를 켠 채로 내보냈다.
+    #    🔴 그래서 숫자로 잰다 — 이 레포에서 **세 번째** 같은 사고다.
+    if [ "$KIND" = "scene" ] && [ "$CUTSTART" = "1" ] \
+       && awk -v v="${PUNCH_AMT:-0}" 'BEGIN{exit (v+0 > 0.001)?0:1}'; then
       # 🔴 **`crop` 은 시간 표현식을 못 받는다** (2026-09-22 실측). `crop` 의 `w`·`h` 는
       #    **설정할 때 한 번만** 계산되고 그 자리엔 `t` 가 없다 — ffmpeg 이
       #    「Error when evaluating the expression」로 죽는다(첫 판이 그렇게 죽었다).
@@ -779,30 +903,67 @@ PYMOTION
       FLASHFC=",fade=t=in:st=0:d=${FLASH_SEC}:color=white"
     fi
     # 자막 층을 갈라 «떠오르게» 한다 — 위 CAPPOP 문단. 0 이면 옛 한 층 그대로다.
-    if [ "$CAPPOP" != "0" ]; then
+    # 🔴 **한 컷은 한 영상이다** (2026-09-22 사장님). 같은 클립을 쓰는 줄들이 «조각»으로
+    #    갈려 있어서, 줄이 바뀔 때마다 새로 seek·인코딩된 토막이 이어 붙었다 — 그 이음매가
+    #    「대사 중간에 영상이 멈췄다 다시 움직인다」였다. 이제 줄이 여럿이면 영상은 하나로
+    #    굽고 **자막 장만** 시간창(`enable=`)으로 얹는다. 대사가 «얹히기만» 한다.
+    NFRIN=1
+    if [ "${VNF:-1}" -gt 1 ]; then
+      OVFC=$(W="$W" I="$i" CAPPOP="$CAPPOP" CAPSPLIT="$CAPSPLIT" python3 -c "
+import json, os
+r = json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I'])]
+fr = r['vframes']; pop = float(os.environ['CAPPOP']); sp = int(os.environ['CAPSPLIT'])
+out = []
+# 윗층(간판·제목 띠)은 줄이 바뀌어도 **같은 그림**이라 한 번만 얹는다.
+out.append('[1:v]crop=1080:%d:0:0[ftop]' % sp)
+out.append('[v][ftop]overlay=0:0:format=auto[oa0]')
+src = 'oa0'
+for k, (f, off, sec) in enumerate(fr):
+    j = k + 1
+    if pop > 0:
+        out.append(\"[%d:v]crop=1080:%d:0:%d,format=rgba,fade=t=in:st=%.3f:d=%s:alpha=1[fc%d]\"
+                   % (j, 1920 - sp, sp, off, os.environ['CAPPOP'], k))
+        y = \"'%d+22*(1-min(1,max(0,t-%.3f)/%s))'\" % (sp, off, os.environ['CAPPOP'])
+        out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
+                   % (src, k, y, off, off + sec, k + 1))
+    else:
+        out.append('[%d:v]crop=1080:%d:0:%d[fc%d]' % (j, 1920 - sp, sp, k))
+        out.append(\"[%s][fc%d]overlay=0:%d:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
+                   % (src, k, sp, off, off + sec, k + 1))
+    src = 'oa%d' % (k + 1)
+out.append('[%s]null[oa]' % src)
+print(';'.join(out))")
+      FRIN=()
+      while IFS= read -r _f; do FRIN+=(-loop 1 -t "$SEC" -r 30 -i "$_f"); done < <(
+        W="$W" I="$i" python3 -c "
+import json, os
+for f, _, _ in json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I'])]['vframes']:
+    print(f)")
+      NFRIN=$VNF
+    elif [ "$CAPPOP" != "0" ]; then
       OVFC="[1:v]crop=1080:$CAPSPLIT:0:0[ftop];[1:v]crop=1080:$((1920-CAPSPLIT)):0:$CAPSPLIT,format=rgba,fade=t=in:st=0:d=$CAPPOP:alpha=1[fcap];[v][ftop]overlay=0:0:format=auto[o1];[o1][fcap]overlay=x=0:y='$CAPSPLIT+22*(1-min(1,t/$CAPPOP))':eval=frame:format=auto[oa]"
+      # 🔴 **자막이 떠오르려면 프레임 입력이 «흐르는 영상»이어야 한다** (2026-09-11 실측).
+      #    `-i "$FRAME"` 은 PNG 한 장이라 **t=0 프레임 하나**만 낸다. 옛 한 층 합성에서는
+      #    overlay 의 `eof_action=repeat` 이 그 한 장을 끝까지 되풀이해서 아무 문제가 없었다.
+      #    그런데 `fade=t=in` 을 걸면 그 **유일한 프레임의 알파가 0** 이 되고, 되풀이되는 것도
+      #    그 0짜리 프레임이라 **자막이 영상 내내 안 보인다.** 사용자가 첫 산출물에서 바로
+      #    잡았다(「자막 안 나오던데」). 픽셀로 확인: 자막 자리 흰 화소 **0개**.
+      #    🔴 합성은 성공으로 끝났고 조각 길이 계약도 통과했다 — CLAUDE.md §9 의 그 자리다.
+      FRIN=(-loop 1 -t "$SEC" -r 30 -i "$FRAME")
     else
       OVFC="[v][1:v]overlay=0:0:format=auto[oa]"
-    fi
-    TBFC=";[oa]null[o]"
-    TBIN=()
-    if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
-      TBIN=(-loop 1 -t "$SEC" -i "$DIR/frames/f-ttlband.png")
-      TBFC=";[oa][2:v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
+      FRIN=(-i "$FRAME")
     fi
     # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로
     #    죽는다(2026-08-27 실측 — 조각 01 에서 합성이 멈췄다).
-    # 🔴 **자막이 떠오르려면 프레임 입력이 «흐르는 영상»이어야 한다** (2026-09-11 실측).
-    #    `-i "$FRAME"` 은 PNG 한 장이라 **t=0 프레임 하나**만 낸다. 옛 한 층 합성에서는
-    #    overlay 의 `eof_action=repeat` 이 그 한 장을 끝까지 되풀이해서 아무 문제가 없었다.
-    #    그런데 `fade=t=in` 을 걸면 그 **유일한 프레임의 알파가 0** 이 되고, 되풀이되는 것도
-    #    그 0짜리 프레임이라 **자막이 영상 내내 안 보인다.** 사용자가 첫 산출물에서 바로
-    #    잡았다(「자막 안 나오던데」). 픽셀로 확인: 자막 자리 흰 화소 **0개**.
-    #    🔴 합성은 성공으로 끝났고 조각 길이 계약도 통과했다 — CLAUDE.md §9 의 그 자리다.
-    #    👉 팝인을 켠 조각에서만 프레임을 **루프 입력**으로 받는다(끄면 옛 동작 그대로).
-    FRIN=(-i "$FRAME")
-    [ "$CAPPOP" != "0" ] && FRIN=(-loop 1 -t "$SEC" -r 30 -i "$FRAME")
+    TBFC=";[oa]null[o]"
+    TBIN=()
+    if [ "$i" = "0" ] && [ "$WANT_TB" = "1" ] && [ -f "$DIR/frames/f-ttlband.png" ]; then
+      TBIN=(-loop 1 -t "$SEC" -i "$DIR/frames/f-ttlband.png")
+      # 🔴 입력 번호는 **자막 장 수 + 1** 이다(줄이 여럿이면 2 가 아니다).
+      TBFC=";[oa][$((NFRIN + 1)):v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
+    fi
     ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
       "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
@@ -953,7 +1114,12 @@ if [ -n "${CURTAIN_DIR:-}" ] && [ "${CURTAIN_CLOSE:-0}" != "0" ]; then
   [ "$CLOSE_AT" = "-1" ] && CLOSE_AT=$N        # 카드가 없으면 맨 뒤
 fi
 if [ "$CLOSE_AT" != "-1" ]; then
+  # 🔴 **병합된 줄은 영상 조각이 없다** — 뒤로 걸어가 실제로 있는 조각을 찾는다
+  #    (2026-09-22 · 컷 영상 병합을 넣으면서 이 자리가 깨졌다: seg-06 이 없는데 찾았다).
   _prev=$((CLOSE_AT - 1))
+  while [ "$_prev" -ge 0 ] && [ ! -f "$W/seg-$(printf %02d "$_prev").mp4" ]; do
+    _prev=$((_prev - 1))
+  done
   _src="$W/seg-$(printf %02d "$_prev").mp4"
   ffmpeg -y -v error -sseof -0.05 -i "$_src" -frames:v 1 "$W/close-last.png"
   # 🔴 「이럴 땐, 이 한마디」 — 커튼이 닫힌 **뒤** 그 위에 글자가 뜬다 (ADR-0474).
@@ -1043,7 +1209,9 @@ for i in $(seq 0 $((N - 1))); do
     echo "file '$W/seg-close.mp4'" >> "$W/vlist.txt"
     echo "file '$W/aud-close.wav'" >> "$W/alist.txt"
   fi
-  echo "file '$W/seg-$(printf %02d "$i").mp4'" >> "$W/vlist.txt"
+  if [ "$(python3 -c "import json;print(1 if json.load(open('$W/rows.json'))[$i].get('vskip') else 0)")" != "1" ]; then
+    echo "file '$W/seg-$(printf %02d "$i").mp4'" >> "$W/vlist.txt"
+  fi
   echo "file '$W/aud-$(printf %02d "$i").wav'" >> "$W/alist.txt"
 done
 if [ "$CLOSE_AT" = "$N" ]; then
