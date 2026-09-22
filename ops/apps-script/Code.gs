@@ -6,22 +6,22 @@
  * 구글 클라우드 콘솔은 안 들어간다 — 시트에서 바로 붙여넣고 배포하면 끝이다.
  *
  * 설치 (5분 · 한 번만):
- *   ① 구글 시트 새로 만들기 (이름: 리틀테일 운영실)
- *   ② 확장 프로그램 → Apps Script → 이 파일 전체를 붙여넣기
- *   ③ 아래 TOKEN 을 아무 문자열로 바꾼다 (20자 이상 · 남이 못 맞힐 것)
- *   ④ 위쪽 함수 목록에서 `setup` 을 골라 ▶ 실행
+ *   ① script.google.com → 새 프로젝트 → 이 파일 전체를 붙여넣기
+ *      (시트는 안 만들어도 된다 — setup 이 스스로 만든다)
+ *   ② 아래 TOKEN 을 아무 문자열로 바꾼다 (20자 이상 · 남이 못 맞힐 것)
+ *   ③ 위쪽 함수 목록에서 `setup` 을 골라 ▶ 실행
  *      🔴 권한 화면이 두 번 나온다. 두 번째가 무섭게 생겼는데 **정상**이다:
  *         「이 앱은 Google에서 확인하지 않았습니다」
  *           → 왼쪽 아래 **고급** → **<프로젝트 이름>(으)로 이동(안전하지 않음)** → 허용
  *         (사장님 본인이 방금 붙여넣은 코드라 «확인되지 않은 앱»으로 뜨는 것이다.
  *          구글에 심사를 안 낸 개인 스크립트는 전부 이렇게 뜬다.)
  *      → 탭 5개가 생긴다
- *   ④-b `selfTest` 를 골라 ▶ 실행하면 «어디까지 됐나»가 로그에 찍힌다 (배포 전 확인)
- *   ⑤ 배포 → 새 배포 → 유형 «웹 앱»
+ *   ③-b `selfTest` 를 골라 ▶ 실행하면 «어디까지 됐나»가 로그에 찍힌다 (배포 전 확인)
+ *   ④ 배포 → 새 배포 → 유형 «웹 앱»
  *        · 실행 사용자  : 나
  *        · 액세스 권한  : 나만  ← ⚠️ 이게 중요하다. 아래 «왜 나만인가» 참고
  *      → 나온 URL 을 복사
- *   ⑥ 마케팅 레포 .env 에 두 줄:
+ *   ⑤ 마케팅 레포 .env 에 두 줄:
  *        OPSROOM_URL=<복사한 URL>
  *        OPSROOM_TOKEN=<③에서 정한 문자열>
  *
@@ -50,17 +50,34 @@ const TOKEN = 'PASTE_A_LONG_RANDOM_STRING_HERE';
 const SHEET_ID = '';
 
 
-/** 시트를 연다 — 붙어 있든 따로 있든 한 길로. */
+/**
+ * 시트를 연다 — 세 길을 다 받는다.
+ *   ① SHEET_ID 가 적혀 있으면 그걸 연다
+ *   ② 시트에 «붙은» 스크립트면 그 시트
+ *   ③ 둘 다 아니면 **스스로 만든다** (그리고 id 를 기억해 둔다)
+ *
+ * 🔴 ③ 이 있는 이유: script.google.com 에서 새 프로젝트로 만들면 활성 시트가 없다.
+ *    사장님이 시트를 먼저 만들고 URL 에서 id 를 찾아 붙여넣는 단계는 **틀리기 쉽다** —
+ *    실제로 여기서 막혔다. 만들 수 있는 것을 사람에게 찾으라고 하지 않는다.
+ */
 function ss() {
   if (SHEET_ID) return SpreadsheetApp.openById(SHEET_ID);
+
   const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (!active) {
-    throw new Error(
-      '시트를 못 찾았습니다. 둘 중 하나를 하세요:\n' +
-      '  ⓐ 맨 위 SHEET_ID 에 시트 URL 의 id 를 넣는다 (/d/ 와 /edit 사이)\n' +
-      '  ⓑ 시트에서 «확장 프로그램 → Apps Script» 로 열어 코드를 붙여넣는다');
+  if (active) return active;
+
+  // 지난번에 스스로 만든 것이 있으면 그걸 계속 쓴다 (매번 새로 만들면 안 된다)
+  const props = PropertiesService.getScriptProperties();
+  const saved = props.getProperty('OPSROOM_SHEET_ID');
+  if (saved) {
+    try { return SpreadsheetApp.openById(saved); }
+    catch (e) { props.deleteProperty('OPSROOM_SHEET_ID'); }
   }
-  return active;
+
+  const made = SpreadsheetApp.create('리틀테일 운영실');
+  props.setProperty('OPSROOM_SHEET_ID', made.getId());
+  Logger.log('🆕 시트를 새로 만들었습니다: ' + made.getUrl());
+  return made;
 }
 
 /** 탭 구조 — 운영실 설계도 §08 */
@@ -92,7 +109,9 @@ function setup() {
   // 🔴 getUi() 는 «시트에서 연» 경우에만 된다. 스크립트 편집기에서 ▶ 실행하면
   //    "Cannot call SpreadsheetApp.getUi() from this context" 로 죽는다 —
   //    탭은 이미 다 만들어졌는데 빨간 오류만 보여서 «실패한 줄 안다». 그래서 감싼다.
-  var msg = '✅ 운영실 탭 ' + Object.keys(TABS).length + '개 준비 완료. 다음: 배포 → 새 배포 → 웹 앱';
+  var msg = '✅ 운영실 탭 ' + Object.keys(TABS).length + '개 준비 완료.\n'
+          + '시트: ' + book.getUrl() + '\n'
+          + '다음: 배포 → 새 배포 → 웹 앱';
   Logger.log(msg);
   try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* 편집기에서 실행 — 로그로 충분하다 */ }
   return msg;
@@ -114,7 +133,7 @@ function selfTest() {
   catch (e) { cal = '❌ 캘린더 권한 없음 — setup 을 다시 실행하고 권한을 허용하세요'; }
   var tokenOk = TOKEN && TOKEN !== 'PASTE_A_LONG_RANDOM_STRING_HERE' && TOKEN.length >= 12;
   var out = [
-    '시트   : ' + book.getName(),
+    '시트   : ' + book.getName() + '  ' + book.getUrl(),
     '탭     : ' + (missing.length ? '❌ 없음 → ' + missing.join(', ') + ' (setup 실행)' : '✅ ' + names.join(', ')),
     '캘린더 : ' + cal,
     'TOKEN  : ' + (tokenOk ? '✅ 정했음 (' + TOKEN.length + '자)' : '❌ 맨 위 TOKEN 을 아무 문자열로 바꾸세요'),
