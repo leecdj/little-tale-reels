@@ -51,14 +51,15 @@
     "signDrop": 0.28,
     "coverZoom": 0.06,
     "ep": "EP.19",
-    "epTitle": "거짓말이 아니에요",
+    "epTitle": "거짓말하는 게 아니에요",
     "capStyle": "gold",
     "ctaSpec": "full",
     "handle": "@littletale.kids",
     "ctaNext": {
       "ep": "EP.20",
-      "title": "\"나도 들어갈래!\"//떼쓰는 게 아니에요"
-    }
+      "title": "\"나도 화장실 들어갈래!\"//엄마를 괴롭히는 게 아니에요"
+    },
+    "ctaTap": true
   },
   "cuts": [
     {

@@ -51,14 +51,15 @@
     "signDrop": 0.28,
     "coverZoom": 0.06,
     "ep": "EP.14",
-    "epTitle": "핑계가 아니에요",
+    "epTitle": "안 자려는 핑계가 아니에요",
     "capStyle": "gold",
     "ctaSpec": "full",
     "handle": "@littletale.kids",
     "ctaNext": {
       "ep": "EP.15",
-      "title": "\"엄마, 나 봐! 봐봐!\"//보채는 게 아니에요"
-    }
+      "title": "\"엄마, 나 봐! 봐봐!\"//관심받으려는 게 아니에요"
+    },
+    "ctaTap": true
   },
   "cuts": [
     {

@@ -51,10 +51,15 @@
     "signDrop": 0.28,
     "coverZoom": 0.06,
     "ep": "EP.21",
-    "epTitle": "엄살이 아니에요",
+    "epTitle": "엄살 부리는 게 아니에요",
     "capStyle": "gold",
     "ctaSpec": "full",
-    "handle": "@littletale.kids"
+    "handle": "@littletale.kids",
+    "ctaNext": {
+      "ep": "EP.22",
+      "title": "\"안 아팠는데 계속 무서웠어\"//달래도 소용없는 게 아니에요"
+    },
+    "ctaTap": true
   },
   "cuts": [
     {

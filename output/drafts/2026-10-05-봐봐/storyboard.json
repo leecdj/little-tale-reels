@@ -51,14 +51,15 @@
     "signDrop": 0.28,
     "coverZoom": 0.06,
     "ep": "EP.15",
-    "epTitle": "보채는 게 아니에요",
+    "epTitle": "관심받으려는 게 아니에요",
     "capStyle": "gold",
     "ctaSpec": "full",
     "handle": "@littletale.kids",
     "ctaNext": {
       "ep": "EP.16",
-      "title": "\"나도 우유병 줘!\"//아기가 된 게 아니에요"
-    }
+      "title": "\"나도 우유병 줘!\"//동생을 샘내는 게 아니에요"
+    },
+    "ctaTap": true
   },
   "cuts": [
     {
