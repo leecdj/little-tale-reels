@@ -5267,6 +5267,20 @@ def main():
     #    이 플래그는 **덮어쓰기**다. 여기에 "ko" 를 박으면 영문 대본이 조용히 한국어로 검사된다.
     ap.add_argument("--lang", choices=["ko", "en"], default=None,
                     help="기본값은 storyboard.meta.lang (없으면 ko)")
+    # 🔴 **경고를 파일로 옮기는 자리** (2026-09-22 · 하네스 다이어트 ②).
+    #    사장님: 「규칙이나 하네스가 너무 많아서 자율성을 안 주는 것 같다」.
+    #    실측(재고 50편 전수): 계약 규칙 **220개 중 43개만** 입을 열고 177개는 침묵한다.
+    #    그리고 입을 여는 43개 중 **30개가 경고**다 — `S41` 23편 · `S73` 22편 · `S81` 14편…
+    #    전부 「사람이 판단하라」인데, 스물세 번 뜨면 **아무도 판단하지 않는다.**
+    #    그 습관이 진짜 경고까지 같이 삼킨다.
+    # 🔴 **끄지 않는다 — 자리를 옮긴다.** `--brief` 면 경고를 `{편}/notes.md` 에 쌓고
+    #    화면에는 「🔺 N건 → notes.md」 한 줄만 낸다. 정보는 하나도 안 잃는다.
+    # 🔴 **기본 동작은 안 바꾼다** — 짝 시험들이 이 출력의 `🔺` 를 grep 한다
+    #    (`check-storyboard.test.sh` S86·S113…). 기본을 바꾸면 그 시험이 통째로 깨진다.
+    # 🔴 **편 예외(waive)는 `--brief` 에서도 화면에 남는다** — 「면제는 조용하지 않다」가
+    #    ADR-0079 의 설계다. 승인자가 못 보고 지나치면 그게 곧 조용한 통과다.
+    ap.add_argument("--brief", action="store_true",
+                    help="경고를 {편}/notes.md 로 옮기고 화면엔 한 줄만 (편 예외는 그대로 남는다)")
     a = ap.parse_args()
     if not os.path.isdir(a.folder):
         # 🔴 **조용히 죽지 않는다.** 옛 코드는 메시지 없이 2 로 나갔다 — storyboard.json 경로를
@@ -5275,7 +5289,29 @@ def main():
         print(f"❌ 폴더가 아닙니다: {a.folder}{hint}")
         sys.exit(2)
 
-    err, info = check(a.folder, a.lang)
+    if a.brief:
+        import io, contextlib
+        _buf = io.StringIO()
+        with contextlib.redirect_stdout(_buf):
+            err, info = check(a.folder, a.lang)
+        _notes, _keep = [], []
+        for _l in _buf.getvalue().splitlines():
+            # 편 예외는 남긴다(ADR-0079) · 나머지 경고만 옮긴다
+            (_keep if ("\U0001F53A" not in _l or "편 예외" in _l) else _notes).append(_l)
+        for _l in _keep:
+            print(_l)
+        _np = os.path.join(a.folder, "notes.md")
+        if _notes:
+            with open(_np, "w", encoding="utf-8") as _f:
+                _f.write("# 경고 — 사람이 판단할 것\n\n"
+                         "> `check-storyboard.py --brief` 가 옮겨 적었다. 반려가 아니라 «보라»는 말이다.\n\n")
+                for _l in _notes:
+                    _f.write("- " + _l.strip().lstrip("\U0001F53A").strip() + "\n")
+            print(f"   \U0001F53A 경고 {len(_notes)}건 → {_np}")
+        elif os.path.exists(_np):
+            os.remove(_np)      # 다 고쳤으면 낡은 목록을 안 남긴다
+    else:
+        err, info = check(a.folder, a.lang)
     if err:
         print("❌ 계약 검사 실패:")
         for e in err:

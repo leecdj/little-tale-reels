@@ -84,7 +84,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const bugTitle = _bugT ? esc(_bugT)
       : (String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE");
   const ttl = series ? _bug(bugTitle) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
-  const ttlCover = series ? _bug("LITTLE TALE") : "";
+  /* 🔴 **커버에도 편 제목이 선다** (2026-09-22 사장님 지시 「커버에도 편 제목 넣어줘」).
+     옛 판정(2026-09-14)은 「커버는 큰 인용이 제목 몫을 하니 좌상단엔 계정 이름」이었는데,
+     배지가 **간판 · 회차 · 제목** 세 줄 한 덩어리가 되면서 그 셋째 줄만 다른 글자가 되면
+     커버와 본편이 **다른 물건**으로 보인다. 배지는 편 내내 같은 것이어야 한다.
+     🔴 나중 판정이 이긴다 — 되돌리려면 이 줄을 `_bug("LITTLE TALE")` 로 돌린다. */
+  const ttlCover = series ? _bug(bugTitle) : "";
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
      일도 안 일어난다 — **CSS 기본은 23.7cqw = 481px** 이고 그게 곧 상한이다

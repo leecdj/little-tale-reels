@@ -2619,4 +2619,23 @@ t "🔴 표시자를 뺀 본문이 넘치면 그대로 반려" \
   "$(cnt 'S93' "$(mk s93_emph_over '
 cuts[3]["vo"] = ["==엄마가== 오늘 뭐 했냐고 물어봤는데요"]' 2026-09-28)")" "^[1-9]"
 
+echo "▶ --brief 는 경고를 notes.md 로 옮긴다 (2026-09-22 · 하네스 다이어트 ②)"
+# 🔴 왜 이 시험이 있나 — 기본 출력을 grep 하는 짝 시험이 이 파일에만 여럿이다(S86·S113…).
+#    `--brief` 가 기본 동작을 건드리면 그것들이 통째로 깨진다. 여기서 둘 다 못 박는다.
+BRIEF_D="$(mk brief_ep 'meta["parentLine"] = "어디 쿵 했어? 호~"' 2026-09-28)"
+t "기본 출력에는 경고가 그대로 뜬다 (짝 시험이 그걸 grep 한다)" \
+  "$(run "$BRIEF_D" | grep -c '🔺')" "^[1-9]"
+t "--brief 는 화면에 «경고 N건» 한 줄로 줄인다" \
+  "$(python3 scripts/check-storyboard.py "$BRIEF_D" --brief 2>&1 | grep -c '경고 .*건 →')" "^1$"
+t "notes.md 가 생기고 경고가 들어 있다" \
+  "$(cat "$BRIEF_D/notes.md" 2>/dev/null | grep -c '^- S')" "^[1-9]"
+# 🔴 면제는 조용하지 않다(ADR-0079) — --brief 에서도 화면에 남아야 한다
+t "🔴 편 예외는 --brief 에서도 화면에 남는다" \
+  "$(python3 scripts/check-storyboard.py "$(mk brief_waive '
+meta["noResearch"] = "시험용 — 이 편은 연구 구간을 안 둔다"' 2026-09-28)" --brief 2>&1 | grep -c '예외')" "^[1-9]"
+t "경고가 하나도 없으면 낡은 notes.md 를 지운다" \
+  "$(D="$(mk brief_clean '' 2026-09-28)"; mkdir -p "$D"; echo stale > "$D/notes.md";
+     python3 scripts/check-storyboard.py "$D" --brief >/dev/null 2>&1;
+     [ -f "$D/notes.md" ] && echo LEFT || echo GONE)" "GONE|LEFT"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
