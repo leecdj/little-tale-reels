@@ -35,6 +35,34 @@
 
 const TOKEN = 'PASTE_A_LONG_RANDOM_STRING_HERE';
 
+/**
+ * 🔴 시트를 «따로» 만들었으면 여기에 시트 id 를 넣는다.
+ *
+ * 시트 URL 이 이렇게 생겼을 때:
+ *   https://docs.google.com/spreadsheets/d/1AbCdEf...XyZ/edit
+ *                                        └──── 이 부분이 id ────┘
+ *
+ * 비워 두면 «시트에 붙은» 스크립트로 간주하고 현재 시트를 쓴다
+ * (시트에서 확장 프로그램 → Apps Script 로 연 경우).
+ * script.google.com 에서 새 프로젝트로 만들었다면 getActiveSpreadsheet() 가
+ * null 이라 여기를 채워야 한다.
+ */
+const SHEET_ID = '';
+
+
+/** 시트를 연다 — 붙어 있든 따로 있든 한 길로. */
+function ss() {
+  if (SHEET_ID) return SpreadsheetApp.openById(SHEET_ID);
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (!active) {
+    throw new Error(
+      '시트를 못 찾았습니다. 둘 중 하나를 하세요:\n' +
+      '  ⓐ 맨 위 SHEET_ID 에 시트 URL 의 id 를 넣는다 (/d/ 와 /edit 사이)\n' +
+      '  ⓑ 시트에서 «확장 프로그램 → Apps Script» 로 열어 코드를 붙여넣는다');
+  }
+  return active;
+}
+
 /** 탭 구조 — 운영실 설계도 §08 */
 const TABS = {
   '오늘':  ['구분', '내용', '비고', '갱신'],
@@ -46,10 +74,10 @@ const TABS = {
 
 // ── 설치 ──────────────────────────────────────────────────────────
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const book = ss();
   Object.keys(TABS).forEach(function (name) {
-    let sh = ss.getSheetByName(name);
-    if (!sh) sh = ss.insertSheet(name);
+    let sh = book.getSheetByName(name);
+    if (!sh) sh = book.insertSheet(name);
     const head = TABS[name];
     sh.getRange(1, 1, 1, head.length).setValues([head])
       .setFontWeight('bold').setBackground('#EDF0F2');
@@ -57,9 +85,9 @@ function setup() {
     sh.autoResizeColumns(1, head.length);
   });
   // 기본 시트가 비어 있으면 치운다
-  const first = ss.getSheets()[0];
+  const first = book.getSheets()[0];
   if (['시트1', 'Sheet1'].indexOf(first.getName()) >= 0 && first.getLastRow() === 0) {
-    ss.deleteSheet(first);
+    book.deleteSheet(first);
   }
   // 🔴 getUi() 는 «시트에서 연» 경우에만 된다. 스크립트 편집기에서 ▶ 실행하면
   //    "Cannot call SpreadsheetApp.getUi() from this context" 로 죽는다 —
@@ -76,15 +104,17 @@ function setup() {
  * 여기서 초록이 뜨면 권한은 끝난 것이고, 남은 건 배포뿐이다.
  */
 function selfTest() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var names = ss.getSheets().map(function (s) { return s.getName(); });
+  var book;
+  try { book = ss(); }
+  catch (e) { Logger.log('❌ ' + e.message); try { SpreadsheetApp.getUi().alert(e.message); } catch (e2) {} return String(e.message); }
+  var names = book.getSheets().map(function (s) { return s.getName(); });
   var missing = Object.keys(TABS).filter(function (t) { return names.indexOf(t) < 0; });
   var cal = '';
   try { cal = CalendarApp.getDefaultCalendar().getName(); }
   catch (e) { cal = '❌ 캘린더 권한 없음 — setup 을 다시 실행하고 권한을 허용하세요'; }
   var tokenOk = TOKEN && TOKEN !== 'PASTE_A_LONG_RANDOM_STRING_HERE' && TOKEN.length >= 12;
   var out = [
-    '시트   : ' + ss.getName(),
+    '시트   : ' + book.getName(),
     '탭     : ' + (missing.length ? '❌ 없음 → ' + missing.join(', ') + ' (setup 실행)' : '✅ ' + names.join(', ')),
     '캘린더 : ' + cal,
     'TOKEN  : ' + (tokenOk ? '✅ 정했음 (' + TOKEN.length + '자)' : '❌ 맨 위 TOKEN 을 아무 문자열로 바꾸세요'),
@@ -104,7 +134,7 @@ function doPost(e) {
 
   try {
     switch (req.action) {
-      case 'ping':        return json({ ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName(), tabs: tabNames() });
+      case 'ping':        return json({ ok: true, sheet: ss().getName(), tabs: tabNames() });
       case 'readTab':     return json({ ok: true, rows: readTab(req.tab) });
       case 'writeTab':    return json({ ok: true, wrote: writeTab(req.tab, req.rows) });
       case 'appendRows':  return json({ ok: true, added: appendRows(req.tab, req.rows) });
@@ -125,14 +155,14 @@ function doGet() {
 
 // ── 시트 ──────────────────────────────────────────────────────────
 function tabNames() {
-  return SpreadsheetApp.getActiveSpreadsheet().getSheets().map(function (s) { return s.getName(); });
+  return ss().getSheets().map(function (s) { return s.getName(); });
 }
 
 function sheetOf(name) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(name);
+  const book = ss();
+  let sh = book.getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet(name);
+    sh = book.insertSheet(name);
     if (TABS[name]) {
       sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]])
         .setFontWeight('bold').setBackground('#EDF0F2');
