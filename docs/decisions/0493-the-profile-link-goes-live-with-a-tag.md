@@ -3,7 +3,7 @@ adr: 0493
 status: accepted
 date: 2026-09-22
 topic: funnel
-supersedes: 0156
+supersedes: 0156 (D6 프로필 링크만)
 superseded-by:
 ---
 
