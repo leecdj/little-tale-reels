@@ -217,9 +217,21 @@ def brief_lines(rows: list[dict], m: dict) -> list[str]:
         if not ig:
             unknown = sum(r.get("visits") or 0 for r in src
                           if str(r.get("source")) in ("other", "direct", "", "None"))
-            L.append(f"🔴 **인스타 → 제품 귀속이 아직 안 잡힙니다** — 유입 {unknown:,}건이 "
-                     f"«other·direct» 로만 들어옵니다. UTM 이 안 붙어서 「콘텐츠가 돈을 "
-                     f"만드나」를 잴 방법이 지금 없습니다.")
+            # 🔴 왜 안 잡히나를 같이 말한다 — 「안 잡힌다」만 매일 뜨면 소음이 된다
+            try:
+                import io as _io, json as _json
+                _lk = (_json.load(_io.open(os.path.join(REPO, "brand/profile.json"),
+                                           encoding="utf-8")).get("link") or {})
+            except Exception:
+                _lk = {}
+            why = ("프로필 링크가 **비어 있습니다** — 릴스를 본 부모가 갈 곳이 없어요"
+                   if not _lk.get("url") else
+                   "프로필 링크에 꼬리표(`?src=igbio`)가 없습니다"
+                   if "src=" not in str(_lk.get("url")) else
+                   "링크는 붙었는데 아직 유입이 안 잡힙니다")
+            L.append(f"🔴 **인스타 → 제품 귀속이 안 잡힙니다** — 유입 {unknown:,}건이 "
+                     f"«other·direct» 로만 들어옵니다. {why}. "
+                     f"(고치는 법: `python3 ops/link.py --check`)")
 
         ue = admin("admin_unit_economics", p_days=3650) or {}
         buyers = ue.get("buyers") or 0
