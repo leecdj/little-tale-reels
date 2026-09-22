@@ -9,10 +9,19 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/lt-wave-test.$$.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 D="$W/2026-09-23-시험편"; mkdir -p "$D/frames"
 FAIL=0
+# 🔴 **이 시험은 PIL 이 있는 파이썬으로 가짜 판을 그린다** (2026-09-23). 맥 기본 python3 엔
+#    PIL 이 없어서 시험이 첫 줄에서 죽었다 — 「기계가 본다」가 안 돌고 있던 자리다.
+#    `wave-endcard.py` 는 스스로 갈아타지만, 시험이 쓰는 **제 파이썬**은 여기서 고른다.
+PPY=""
+for _c in ~/opt/anaconda3/bin/python3 /opt/homebrew/bin/python3 python3; do
+  command -v "$_c" >/dev/null 2>&1 || [ -x "$_c" ] || continue
+  "$_c" -c 'import numpy, PIL' >/dev/null 2>&1 && { PPY="$_c"; break; }
+done
+[ -n "$PPY" ] || { echo "❌ numpy·PIL 이 있는 python3 이 없다 — pip3 install pillow numpy"; exit 1; }
 ok(){ echo "  ✓ $1"; }; no(){ echo "  ❌ $1"; FAIL=1; }
 
 # 가짜 판: 1080x1920 크림 배경 + x85 y180 908x1134 둥근 아트 박스(다른 색)
-python3 - "$D" <<'PY'
+"$PPY" - "$D" <<'PY'
 import sys
 from PIL import Image, ImageDraw
 d = sys.argv[1]
@@ -33,7 +42,7 @@ OUT="$(python3 "$ROOT/scripts/wave-endcard.py" "$D" --raw "$W/raw.mp4" --ss 0 2>
 #    이 가짜 판 x84 y179 909x1135. 둘 다 맞다. 1px 을 시험이 틀렸다고 하면 «맞는
 #    코드를 고치게» 되고, 그게 이 레포가 제일 비싸게 배운 종류의 실패다.
 #    정말 봐야 하는 건 «상수를 박았나»(자리)와 «비율»(4:5)이고 둘 다 아래에서 본다.
-python3 - "$OUT" <<'PY' && ok "잰 값이 맞다 (상수가 아니라 잰 값 · ±2px · 비율 4:5)" || { echo "$OUT"; no "잰 값이 틀리다"; }
+"$PPY" - "$OUT" <<'PY' && ok "잰 값이 맞다 (상수가 아니라 잰 값 · ±2px · 비율 4:5)" || { echo "$OUT"; no "잰 값이 틀리다"; }
 import re, sys
 m = re.search(r"x(\d+) y(\d+) (\d+)x(\d+) \(비율 ([\d.]+)\)", sys.argv[1])
 if not m:
@@ -46,7 +55,7 @@ if abs(r - 0.8) > 0.02: print(f"   비율 {r} 가 4:5 가 아니다"); sys.exit(
 PY
 
 echo "② 구멍과 영상이 맞나"
-python3 - "$D" <<'PY' || exit 1
+"$PPY" - "$D" <<'PY' || exit 1
 import sys, subprocess, io
 import numpy as np
 from PIL import Image
@@ -68,7 +77,7 @@ PY
 echo "③ 클립이 없으면 옛 동작인가"
 python3 "$ROOT/scripts/wave-endcard.py" "$D" --revert >/dev/null
 [ -f "$D/frames/_cta-wave-bg.mp4" ] && no "되돌렸는데 배경 영상이 남아 있다" || ok "되돌리면 배경 영상이 사라진다"
-python3 -c "
+"$PPY" -c "
 import sys, numpy as np
 from PIL import Image
 a = np.array(Image.open('$D/frames/f-cta.png').convert('RGBA'))[:, :, 3]

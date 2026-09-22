@@ -22,8 +22,27 @@ ADR-0442 D2 가 엔드카드 그림을 `brand/assets/character/milli-wave.png` �
 
 사용법:  python3 scripts/wave-endcard.py <편 폴더> [--raw <클립mp4>] [--ss 초] [--revert]
 """
-import argparse, json, os, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys
 from pathlib import Path
+
+# 🔴 **numpy/PIL 있는 파이썬으로 스스로 갈아탄다** (2026-09-23 실측). 맥 기본 python3 에는
+#    PIL 이 없어서 `python3 scripts/wave-endcard.py` 가 ModuleNotFoundError 로 죽고,
+#    짝 시험도 같은 이유로 빨갰다 — «안 터지고 기능만 죽는» 게 아니라 아예 못 부르는 자리다.
+#    목록은 `compose-reel-v2.sh` 의 `MPY` 와 같다(둘이 갈리면 한쪽만 도는 날이 온다).
+try:
+    import numpy, PIL  # noqa: F401
+except ModuleNotFoundError:
+    if not os.environ.get("_LT_WAVE_REEXEC"):
+        for _c in ("~/opt/anaconda3/bin/python3",
+                   "/opt/homebrew/bin/python3", "python3"):
+            _p = shutil.which(_c) or (_c if os.access(_c, os.X_OK) else None)
+            if not _p or os.path.realpath(_p) == os.path.realpath(sys.executable):
+                continue
+            if subprocess.run([_p, "-c", "import numpy, PIL"],
+                              capture_output=True).returncode == 0:
+                os.execve(_p, [_p, os.path.abspath(__file__)] + sys.argv[1:],
+                          dict(os.environ, _LT_WAVE_REEXEC="1"))
+    sys.exit("❌ numpy · PIL 이 있는 python3 을 못 찾았다 — pip3 install pillow numpy")
 
 import numpy as np
 from PIL import Image, ImageDraw

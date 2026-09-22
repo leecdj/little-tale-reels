@@ -639,12 +639,12 @@ if MODE == 'end' or room <= 0.05:
     print('%.6f' % max(0.0, room + CUTOFF)); raise SystemExit
 
 # 🔴 **소리 내어 말하는 컷은 «입»부터 맞춘다** (2026-09-22 사장님 · 「손만 말고 입모양
-#    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 `--sound on` 으로 구워서 **Kling 이 제
+#    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 «--sound on» 으로 구워서 **Kling 이 제
 #    소리에 맞춰 입을 움직인다** — 그 소리는 화면에 안 나가고 우리 TTS 가 얹힌다.
 #    그런데 창을 «제일 움직이는 자리»로만 고르면 **입이 우리 말보다 늦게 열린다.**
 #    실측(EP.14): 컷1 입 0.55초·말 0.01초 → **0.54초** 늦음 · 컷2 는 0.36초 늦음.
 #    👉 클립의 «말이 시작되는 자리»와 우리 줄의 «말이 시작되는 자리»를 포개서 창을 잡는다.
-#       속도를 안 건드리므로 움직임의 결이 안 변한다(`--retime` 은 사장님이 기각했다).
+#       속도를 안 건드리므로 움직임의 결이 안 변한다(«--retime» 은 사장님이 기각했다).
 #    🔴 소리 내지 않는 컷(속마음 나레이션)은 이 길을 안 탄다 — 입이 닫혀 있는 게 맞다
 #       (ADR-0335). 클립에 소리가 없으면(옛 편·복구한 클립) 조용히 아래 움직임 판정으로 간다.
 def _onset(path, ss=0.0, dur=None):
@@ -914,23 +914,27 @@ import json, os
 r = json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I'])]
 fr = r['vframes']; pop = float(os.environ['CAPPOP']); sp = int(os.environ['CAPSPLIT'])
 out = []
-# 윗층(간판·제목 띠)은 줄이 바뀌어도 **같은 그림**이라 한 번만 얹는다.
-out.append('[1:v]crop=1080:%d:0:0[ftop]' % sp)
-out.append('[v][ftop]overlay=0:0:format=auto[oa0]')
-src = 'oa0'
-for k, (f, off, sec) in enumerate(fr):
-    j = k + 1
-    if pop > 0:
+if pop > 0:
+    # 윗층(간판·제목 띠)은 줄이 바뀌어도 **같은 그림**이라 한 번만 얹는다.
+    # 🔴 이 자르기는 1080x1920 을 전제한다 — 그래서 «떠오름»을 켠 편에서만 쓴다.
+    out.append('[1:v]crop=1080:%d:0:0[ftop]' % sp)
+    out.append('[v][ftop]overlay=0:0:format=auto[oa0]')
+    src = 'oa0'
+    for k, (f, off, sec) in enumerate(fr):
         out.append(\"[%d:v]crop=1080:%d:0:%d,format=rgba,fade=t=in:st=%.3f:d=%s:alpha=1[fc%d]\"
-                   % (j, 1920 - sp, sp, off, os.environ['CAPPOP'], k))
+                   % (k + 1, 1920 - sp, sp, off, os.environ['CAPPOP'], k))
         y = \"'%d+22*(1-min(1,max(0,t-%.3f)/%s))'\" % (sp, off, os.environ['CAPPOP'])
         out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
                    % (src, k, y, off, off + sec, k + 1))
-    else:
-        out.append('[%d:v]crop=1080:%d:0:%d[fc%d]' % (j, 1920 - sp, sp, k))
-        out.append(\"[%s][fc%d]overlay=0:%d:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
-                   % (src, k, sp, off, off + sec, k + 1))
-    src = 'oa%d' % (k + 1)
+        src = 'oa%d' % (k + 1)
+else:
+    # 🔴 떠오름이 꺼진 편은 **안 자른다** — 프레임을 통째로 시간창으로 얹는다.
+    #    화면 규격을 가정하지 않으므로 어떤 크기에서도 돈다(짝 시험은 108x192 로 돈다).
+    src = 'v'
+    for k, (f, off, sec) in enumerate(fr):
+        out.append(\"[%s][%d:v]overlay=0:0:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
+                   % (src, k + 1, off, off + sec, k + 1))
+        src = 'oa%d' % (k + 1)
 out.append('[%s]null[oa]' % src)
 print(';'.join(out))")
       FRIN=()
