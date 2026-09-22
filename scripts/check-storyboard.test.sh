@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# 🔴 은퇴한 규칙도 전부 시험한다 (ADR-0483) — 되살릴 때 증거가 있어야 한다
+export CHECK_ALL_RULES=1
+
 # check-storyboard.py 동작 검증 (이 저장소엔 테스트 프레임워크가 없다 — 실행 기반 검증)
 #
 # 🔴 왜 생겼나: 2026-08-16까지 이 계약은 `make-storyboard.sh` 안 히어독 파이썬이었고
@@ -2503,5 +2506,44 @@ import importlib.util
 s = importlib.util.spec_from_file_location('cs', 'scripts/check-storyboard.py')
 m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 print(m.PROMISE_BRANCH_SINCE.isoformat())")" '^2026-09-22$'
+
+echo "▶ S113 연구 판 뒤는 «정지 그림»이다 (2026-09-21 · 사장님 확정)"
+# 🔴 왜 이 시험이 있나 — 규칙은 사장님이 「수십 번 말했다」고 한 것인데 기계가 0개였다.
+#    그래서 `bustBg:"strip"`(=장면 클립을 이어 붙인 영상)이 두 편에 조용히 남아 있었다.
+#    이 시험이 죽으면 그 자리가 그대로 돌아온다.
+# 연구 컷 셋을 붙인다 — 실제 편의 모양(끝에 rcard 세 컷)과 같게 만든다.
+S113_RCARDS='
+_r = [dict(cuts[-1], n=90 + i, seg="B", rcard=True, bustBg=f"cut{i}.png") for i in range(3)]
+cuts.extend(_r)'
+
+t "연구 컷마다 다른 그림을 깔면 통과" \
+  "$(cnt 'S113' "$(mk s113_ok "$S113_RCARDS" 2026-09-28)")" "^0$"
+t "🔴 strip(영상)이면 반려" \
+  "$(cnt 'S113' "$(mk s113_strip "$S113_RCARDS"'
+for c in cuts:
+    if c.get("rcard"): c["bustBg"] = "strip"' 2026-09-28)")" "^3$"
+t "왜 막는지 말해 준다 — «정지 이미지»" \
+  "$(run "$(mk s113_why "$S113_RCARDS"'
+cuts[-1]["bustBg"] = "strip"' 2026-09-28)" | grep 'S113')" '정지 이미지'
+t "clips/ 경로도 영상이라 반려" \
+  "$(cnt 'S113' "$(mk s113_clip "$S113_RCARDS"'
+cuts[-1]["bustBg"] = "clips/cut3.mp4"' 2026-09-28)")" "^1$"
+t "연구 컷 셋이 같은 그림이면 반려 (K97 자리)" \
+  "$(run "$(mk s113_same "$S113_RCARDS"'
+for c in cuts:
+    if c.get("rcard"): c["bustBg"] = "cut3.png"' 2026-09-28)" | grep 'S113')" '같은 그림'
+t "장면 컷의 bustBg 는 안 본다 (연구 컷만이다)" \
+  "$(cnt 'S113' "$(mk s113_scene "$S113_RCARDS"'
+cuts[0]["bustBg"] = "strip"' 2026-09-28)")" "^0$"
+# 🔴 소급 안 한다 — 이미 나간 편을 되굽게 만들면 승인된 본편이 바뀐다
+t "신설일 이전 편에는 안 걸린다" \
+  "$(cnt 'S113' "$(mk s113_old "$S113_RCARDS"'
+for c in cuts:
+    if c.get("rcard"): c["bustBg"] = "strip"' 2026-09-20)")" "^0$"
+# 🔺 안 적은 것은 «경고»다 — 하드로 막으면 그게 곧 소급이 된다
+t "bustBg 를 안 적으면 경고까지만 (반려 아님)" \
+  "$(run "$(mk s113_blank "$S113_RCARDS"'
+for c in cuts:
+    if c.get("rcard"): c.pop("bustBg", None)' 2026-09-28)" | grep 'S113')" '🔺'
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

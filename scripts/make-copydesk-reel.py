@@ -86,6 +86,16 @@ def main():
                      "dad": "아빠"}.get(str(m.get("speaker") or ""), "밀리")
         _quote_spk = (str(m.get("casting") or "엄마") if m.get("speaker") == "child"
                       else "밀리") + " (인용)"
+        # 🔴 **`cuts[].voWho` 가 있으면 그게 이긴다** (2026-09-21 신설 · 사용자가 잡았다).
+        #    위 `_quote_spk` 는 ADR-0335(나레이터는 인용 줄을 안 든다)를 «화자가 아이면
+        #    인용은 무조건 상대역»으로 읽는다. 그런데 사장님이 확정한 훅 골격
+        #    (2026-09-18 · 「컷1 = 아이가 소리 내어 하는 말」)과 원장 1위 `물먹고싶어` 는
+        #    **아이가 인용 줄을 직접 든다** — `voWho: ["child"]` 로 그 사실을 적고 있다.
+        #    그 필드를 안 읽어서 책상이 밀리의 대사를 「엄마 (인용)」으로 찍었고,
+        #    사장님이 「이거는 밀리가 말해야하네」로 잡았다. 추정보다 **적힌 값**이 먼저다.
+        _WHO = {"child": "밀리", "parent": str(m.get("casting") or "엄마"),
+                "mom": "엄마", "dad": "아빠", "teacher": "선생님"}
+        _vowho = c.get("voWho") or []
         # 제안이 줄을 늘리면 그 수만큼 칸을 만든다
         extra = [k for k in prop if k.startswith(f"컷{n}.vo[") and k not in keys]
         for k in keys + sorted(extra):
@@ -95,7 +105,9 @@ def main():
             note = f"폭 {width(val)}/{cap}"
             if val != cur:
                 note += f" · 현행: {cur}" if cur else " · 🆕 늘린 줄"
+            _named = _WHO.get(str(_vowho[i])) if i < len(_vowho) else None
             _spk = ("선생님" if c.get("rcard")
+                    else (_named + " (인용)") if _named
                     else _quote_spk if any(q in str(val) for q in '"“”«»')
                     else _base_spk)
             fields.append({"key": f"vo[{i}]", "value": val, "max": None,

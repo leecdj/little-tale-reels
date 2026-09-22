@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""lipsync-align.py — **입이 우리 소리에 맞게** 대사 컷 클립의 시간을 다시 잰다.
+
+    python3 scripts/lipsync-align.py <편 폴더> [--cut N] [--dry-run]
+
+🔴 **무엇을 푸는가.** `gen-clips.sh` 를 `HF_SOUND=on` 으로 굽으면 Kling 3.0 이 한국어를
+   음절대로 말하고 **입이 자기 소리에 맞는다**(2026-09-21 실측: 무음 구간 2.10~2.40초에
+   입이 완전히 닫혔다 — wan3_0 를 기각한 그 자를 통과했다). 그런데 합성은 그 소리를 버리고
+   **우리 TTS** 를 얹는다. 두 소리의 말 구간이 다르므로, 맞았던 입이 그 순간 어긋난다.
+
+🔴 **그런데 «맞추는» 것이 기본이 아니다 — 재는 것이 기본이다** (2026-09-21 사장님 판정).
+   처음엔 토막마다 `setpts` 로 늘려 우리 자리에 앉혔다. 그런데 사장님이 두 판을 나란히 보고
+   **손 안 댄 쪽**을 골랐다: 어긋남이 0.1~0.2초뿐이라 눈에 안 띄는데, 0.12초짜리 쉼을
+   0.52초로(4.3배) 늘린 자리는 **화면에서 걸렸다.** 얻은 것보다 잃은 것이 컸다.
+
+   👉 그래서 기본은 **재고 판정하는 것**이다. `--sound on` 으로 구운 것 자체가 이미 대부분을
+   가져간다. 늘리기(`--retime`)는 **많이 어긋난 컷에만** 손으로 건다. 어느 쪽이든 크레딧 0이다.
+
+🔴 **상수를 박지 않는다 — 매번 잰다.** 설계할 때는 「Kling 이 우리보다 느리다(+12%/+45%)」
+   를 전제했는데(EXTERNAL-FACTS 2026-09-14), 2026-09-21 안졸려 컷1 은 **반대**였다:
+   마디1 은 우리가 33% 길고 마디2 는 우리가 6% 짧았다. **한 컷 안에서도 방향이 갈린다.**
+   그래서 `atempo` 한 번으로는 원리적으로 못 맞추고, 구간마다 따로 재서 따로 맞춰야 한다.
+
+🔴 **왜 silencedetect 를 안 쓰나.** Kling 산출물은 배경 소리가 끝까지 깔려 있어
+   `-30dB` 로도 무음이 한 곳도 안 잡힌다(실측). 그래서 **최댓값 기준 상대 문턱**으로
+   포락선을 직접 읽는다.
+
+산출:
+  clips/cutN.mp4            시간을 맞춘 영상 (소리 없음 — 합성이 우리 TTS 를 얹는다)
+  clips/.lipsync-N.json     영수증 — 잰 값·늘린 배수·남은 오차. `ship-check` 가 읽는다.
+
+계약(하네스): 쓰는 쪽 = 이 파일, 읽는 쪽 = `trim-clips.py`(건너뛴다) · `ship-check.sh`.
+"""
+from __future__ import annotations
+import argparse
+import json
+import math
+import pathlib
+import struct
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# ── 포락선 문턱 ────────────────────────────────────────────────────
+# 🔴 절대 dBFS 가 아니라 **그 클립의 최댓값 대비**다. Kling 은 편마다 음량이 다르고
+#    배경 소리도 다르다 — 절대값으로 자르면 어떤 편은 전부 «말», 어떤 편은 전부 «무음»이 된다.
+REL_DB = 25.0       # 최댓값보다 이만큼 아래면 «말 아님»
+# 🔴 문턱은 **둘 중 높은 쪽**이다 — 최댓값 기준만 쓰면 한 마디의 조용한 앞뒤가 잘린다
+#    (2026-09-21 실측: 18dB 로 재니 마디2 가 1.89초 → 1.10초로 깎였고 배수가 1.61 로 튀었다).
+#    바닥소음 기준을 같이 둬서, 배경음이 큰 편에서도 «말»이 통째로 번지지 않게 막는다.
+FLOOR_DB = 8.0      # 바닥소음보다 이만큼 위여야 «말»
+WIN = 0.02          # 포락선 창 (초)
+MIN_SPAN = 0.12     # 이보다 짧은 «말»은 잡음으로 버린다
+MERGE_GAP = 0.10    # 이보다 짧은 쉼은 한 마디 안의 숨으로 본다
+# 🔴 쉼을 이보다 크게 늘리지 않는다 — 늘린 쉼이 화면에서 «멈춘 것»으로 읽힌다(사장님 판정).
+#    넘치는 만큼은 **앞 말 구간에서 빌려** 메운다(입이 닫힌 자리라 티가 덜 난다).
+GAP_MAX = 2.0
+# 🔴 판정선 — 말 구간 경계가 우리 소리와 이만큼 넘게 어긋나면 사람이 본다.
+#    2026-09-21 안졸려 컷1 실측 최대 **0.20초**이고 사장님이 그 판을 «좋다»고 했다.
+#    그래서 0.20 은 통과여야 한다. 표본이 쌓이면 다시 잰다.
+OFF_WARN = 0.25
+OFF_FAIL = 0.40
+
+
+def sh(*a, **kw):
+    return subprocess.run(a, capture_output=True, text=True, **kw)
+
+
+def dur(path) -> float:
+    r = sh("ffprobe", "-v", "error", "-show_entries", "format=duration",
+           "-of", "csv=p=0", str(path))
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def envelope(video: pathlib.Path, sr: int = 16000):
+    """클립 소리의 RMS 포락선 → [(초, dB)] · 소리가 없으면 빈 목록."""
+    p = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vn",
+                        "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"],
+                       capture_output=True)
+    raw = p.stdout
+    n = len(raw) // 2
+    if n == 0:
+        return []
+    s = struct.unpack(f"<{n}h", raw[:n * 2])
+    w = max(1, int(sr * WIN))
+    out = []
+    for i in range(0, n - w + 1, w):
+        seg = s[i:i + w]
+        r = math.sqrt(sum(x * x for x in seg) / len(seg))
+        out.append((i / sr, 20 * math.log10(r / 32768) if r > 0 else -99.0))
+    return out
+
+
+def spans(env, want: int):
+    """포락선 → 말 구간 목록. `want` 마디에 맞춰 **쉼이 짧은 쪽부터** 합친다.
+
+    🔴 구간 수를 억지로 맞추는 이유: 모델이 한 마디 안에서도 숨을 쉰다(실측 — 마디 둘짜리
+       컷에서 구간 셋이 나왔다). 줄 수는 대본이 아는 값이므로 그쪽을 믿고 합친다.
+    """
+    if not env:
+        return []
+    top = max(db for _, db in env)
+    _sorted = sorted(db for _, db in env)
+    floor = _sorted[max(0, len(_sorted) // 10)]      # 10 분위 = 바닥소음
+    # 🔴 **문턱이 최댓값에 붙으면 안 된다** (짝 시험이 찾았다 · 2026-09-21).
+    #    말이 거의 끊기지 않는 클립에서는 10 분위가 **말 안쪽**에 앉는다 — 그러면
+    #    `floor + FLOOR_DB` 가 최댓값을 넘어서 **말 구간이 0개**가 된다. 실제 클립엔
+    #    무음이 넉넉해서 안 드러났을 뿐이고, 드러났어도 «못 쟀다»로 조용히 끝났을 자리다.
+    cut = min(max(top - REL_DB, floor + FLOOR_DB), top - 6.0)
+    runs, cur = [], None
+    for t, db in env:
+        if db >= cut:
+            cur = [t, t + WIN] if cur is None else [cur[0], t + WIN]
+        elif cur is not None:
+            runs.append(cur); cur = None
+    if cur is not None:
+        runs.append(cur)
+    runs = [r for r in runs if r[1] - r[0] >= MIN_SPAN]
+    # 짧은 쉼은 한 마디 안의 숨
+    merged = []
+    for r in runs:
+        if merged and r[0] - merged[-1][1] < MERGE_GAP:
+            merged[-1][1] = r[1]
+        else:
+            merged.append(list(r))
+    # 아직 많으면 **제일 짧은 쉼부터** 합쳐 줄 수에 맞춘다
+    while want and len(merged) > want:
+        gaps = [(merged[i + 1][0] - merged[i][1], i) for i in range(len(merged) - 1)]
+        _, i = min(gaps)
+        merged[i][1] = merged[i + 1][1]
+        del merged[i + 1]
+    return [tuple(r) for r in merged]
+
+
+def our_track(d: pathlib.Path, cut: dict, tmp: pathlib.Path):
+    """그 컷의 우리 TTS 를 **합성과 같은 순서로** 이어 붙여 하나의 wav 로 만든다.
+
+    🔴 `voSec`(줄 길이)만 보면 안 된다 — 줄 파일 **안에도 쉼이 있다.** 실측(안졸려 컷1):
+       우리 마디1 은 0.00~0.45 와 1.00~2.05 두 덩어리이고 그 사이 0.5초가 무음이다.
+       줄 단위로 늘리면 그 0.5초 동안 **입이 계속 움직인다** — 고치려던 바로 그 병이다.
+    """
+    gaps = {}
+    g = d / "voice" / ".gaps.json"
+    if g.exists():
+        gaps = json.loads(g.read_text())
+    n = int(cut["n"])
+    parts, pre = [], []
+    for i in range(len(cut.get("vo") or [])):
+        f = d / "voice" / f"v-{n}-{i}.mp3"
+        if not f.exists():
+            return None
+        parts.append(f)
+        pre.append(float(gaps.get(f"{n}-{i}") or 0.0))
+    if not parts:
+        return None
+    ins, filt, lab = [], [], []
+    for i, f in enumerate(parts):
+        ins += ["-i", str(f)]
+        if pre[i] > 0:
+            filt.append(f"[{i}:a]adelay={int(pre[i]*1000)}|{int(pre[i]*1000)}[p{i}]")
+            lab.append(f"[p{i}]")
+        else:
+            lab.append(f"[{i}:a]")
+    filt.append("".join(lab) + f"concat=n={len(parts)}:v=0:a=1[a]")
+    r = sh("ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", ";".join(filt),
+           "-map", "[a]", "-ac", "1", "-ar", "16000", str(tmp))
+    return tmp if r.returncode == 0 else None
+
+
+def plan(kl, tg, clip_len, cut_sec):
+    """토막 계획 — [(클립시작, 클립끝, 목표길이, 라벨)]."""
+    segs, prev_k, prev_t = [], 0.0, 0.0
+    for i, ((ks, ke), (ts, te)) in enumerate(zip(kl, tg)):
+        if ks - prev_k > 1e-3:           # 말 앞의 쉼
+            segs.append((prev_k, ks, max(0.0, ts - prev_t), f"쉼{i}"))
+        segs.append((ks, ke, te - ts, f"말{i + 1}"))
+        prev_k, prev_t = ke, te
+    if clip_len - prev_k > 1e-3:          # 꼬리
+        segs.append((prev_k, clip_len, max(0.0, cut_sec - prev_t), "꼬리"))
+    return segs
+
+
+def clamp_gaps(segs):
+    """쉼 토막의 배수를 `GAP_MAX` 로 묶고, 남는 시간은 **바로 앞 토막**이 진다.
+
+    🔴 왜: 늘린 쉼은 화면에서 «멈춘 것»으로 읽힌다(2026-09-21 사장님 판정 — 4.3배 자리가
+       걸렸다). 입이 닫힌 구간이라 몇 프레임 더 붙는 것은 티가 덜 난다.
+    """
+    out = list(segs)
+    for i, (a_, b_, want, lbl) in enumerate(out):
+        src = b_ - a_
+        if src <= 1e-3 or not lbl.startswith("쉼"):
+            continue
+        cap = src * GAP_MAX
+        if want > cap and i > 0:
+            pa, pb, pw, pl = out[i - 1]
+            out[i] = (a_, b_, cap, lbl)
+            out[i - 1] = (pa, pb, pw + (want - cap), pl)
+    return out
+
+
+def build(video, segs, out, fps=24):
+    """토막마다 setpts 를 걸어 이어 붙인다. 목표 0초인 토막은 **버린다**(잘라내기)."""
+    parts, filt, n = [], [], 0
+    for (a, b, want, _lbl) in segs:
+        src = b - a
+        if src <= 1e-3 or want <= 1e-3:
+            continue
+        k = want / src
+        filt.append(f"[0:v]trim=start={a:.4f}:end={b:.4f},setpts=(PTS-STARTPTS)*{k:.6f}[v{n}]")
+        parts.append(f"[v{n}]")
+        n += 1
+    if not parts:
+        return False, "붙일 토막이 없다"
+    filt.append("".join(parts) + f"concat=n={n}:v=1:a=0[out]")
+    r = sh("ffmpeg", "-y", "-v", "error", "-i", str(video),
+           "-filter_complex", ";".join(filt), "-map", "[out]",
+           "-r", str(fps), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+           "-an", "-movflags", "+faststart", str(out))
+    return r.returncode == 0, r.stderr.strip()[-400:]
+
+
+def main():
+    ap = argparse.ArgumentParser(description="대사 컷 클립을 우리 TTS 자리에 맞춘다")
+    ap.add_argument("folder")
+    ap.add_argument("--cut", type=int, help="컷 번호 (없으면 대사 컷 전부)")
+    ap.add_argument("--dry-run", action="store_true", help="재기만 하고 파일을 안 쓴다")
+    ap.add_argument("--retime", action="store_true",
+                    help="영상을 우리 소리 자리에 늘려 맞춘다 — 많이 어긋난 컷에만 (기본 꺼짐)")
+    a = ap.parse_args()
+
+    d = pathlib.Path(a.folder)
+    sb = json.loads((d / "storyboard.json").read_text())
+    cuts = [c for c in sb["cuts"] if c.get("voWho")]
+    if a.cut:
+        cuts = [c for c in cuts if int(c["n"]) == a.cut]
+    if not cuts:
+        print("· 대사 컷이 없다 — 할 일 없음"); return 0
+
+    bad = 0
+    for c in cuts:
+        n = int(c["n"])
+        raw = d / "clips" / f"cut{n}.raw.mp4"
+        if not raw.exists():
+            print(f"❌ 컷{n} — {raw.name} 이 없다. `HF_SOUND=on ./scripts/gen-clips.sh {d} --cut {n}`"); bad += 1; continue
+        env = envelope(raw)
+        if not env:
+            print(f"❌ 컷{n} — 클립에 **소리가 없다**. 이 길은 `HF_SOUND=on` 으로 구운 클립에만 선다"); bad += 1; continue
+        tmp = d / "clips" / f".lipsync-{n}.ours.wav"
+        ours = our_track(d, c, tmp)
+        if ours is None:
+            print(f"❌ 컷{n} — 우리 TTS 줄 파일이 모자란다 (voice/v-{n}-*.mp3)"); bad += 1; continue
+        # 🔴 **양쪽을 같은 자로 잰다.** 줄 수가 아니라 «말 구간 수»가 짝이다.
+        ke_env, ou_env = env, envelope(ours)
+        kl, tg = spans(ke_env, 0), spans(ou_env, 0)
+        if len(kl) != len(tg):                     # 갈리면 많은 쪽을 적은 쪽에 맞춘다
+            want = min(len(kl), len(tg))
+            kl, tg = spans(ke_env, want), spans(ou_env, want)
+        tmp.unlink(missing_ok=True)
+        if not kl or len(kl) != len(tg):
+            print(f"❌ 컷{n} — 말 구간이 Kling {len(kl)}개 · 우리 {len(tg)}개. 손으로 본다"); bad += 1; continue
+
+        clip_len, cut_sec = dur(raw), float(c.get("sec") or 0)
+        segs = plan(kl, tg, clip_len, cut_sec)
+        print(f"\n── 컷{n} · 클립 {clip_len:.2f}초 → 컷 자리 {cut_sec:.2f}초 · 말 구간 {len(kl)}개")
+        print(f"   {'구간':<8}{'Kling':<18}{'우리 TTS':<18}{'배수':>7}")
+        worst, gap_worst = 0.0, 0.0
+        pk, pt = 0.0, 0.0
+        for i, ((ks, ke), (ts, te)) in enumerate(zip(kl, tg)):
+            if ks - pk > 1e-3 and ts - pt > 1e-3:      # 사이의 쉼 — 입이 닫혀 있는 자리
+                gk = (ts - pt) / (ks - pk)
+                gap_worst = max(gap_worst, abs(math.log(gk)))
+                print(f"   {'쉼':<8}{pk:.2f}–{ks:.2f} ({ks-pk:.2f}s)  "
+                      f"{pt:.2f}–{ts:.2f} ({ts-pt:.2f}s)  {gk:>7.3f}")
+            k = (te - ts) / (ke - ks)
+            worst = max(worst, abs(math.log(k)))
+            print(f"   {'말'+str(i+1):<8}{ks:.2f}–{ke:.2f} ({ke-ks:.2f}s)  "
+                  f"{ts:.2f}–{te:.2f} ({te-ts:.2f}s)  {k:>7.3f}")
+            pk, pt = ke, te
+        stretch, gap_stretch = math.exp(worst), math.exp(gap_worst)
+
+        # 🔴 **판정은 «배수»가 아니라 «어긋남»이다.** 늘리지 않는 것이 기본이므로, 사람이
+        #    알아야 하는 값은 «얼마나 늘려야 하나»가 아니라 «지금 얼마나 어긋나 있나»다.
+        offs = []
+        for (ks, ke), (ts, te) in zip(kl, tg):
+            offs += [ks - ts, ke - te]
+        off = max(abs(x) for x in offs)
+        mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
+                else "❌ 너무 어긋났다")
+        print(f"   말 구간 경계 최대 어긋남 **{off:.3f}초** ({off*24:.1f}프레임) {mark}")
+        print(f"   (맞추려면 말 {stretch:.3f}배 · 쉼 {gap_stretch:.3f}배 — `--retime` 을 줄 때만 한다)")
+
+        if a.dry_run:
+            continue
+        out = d / "clips" / f"cut{n}.mp4"
+        if a.retime:
+            segs = clamp_gaps(segs)
+            ok, err = build(raw, segs, out)
+            if not ok:
+                print(f"❌ 컷{n} 합성 실패: {err}"); bad += 1; continue
+            how = "retime"
+        else:
+            # 🔴 손을 안 댄다 — `--sound on` 으로 구운 그림 그대로가 산출물이다.
+            #    소리는 뗀다(합성이 우리 TTS 를 얹는다 · 클립 오디오가 남으면 겹쳐 들린다).
+            r = sh("ffmpeg", "-y", "-v", "error", "-i", str(raw), "-c:v", "copy",
+                   "-an", "-movflags", "+faststart", str(out))
+            if r.returncode != 0:
+                print(f"❌ 컷{n} 소리 떼기 실패: {r.stderr.strip()[-300:]}"); bad += 1; continue
+            how = "as-baked"
+        got = dur(out)
+        rec = {"cut": n, "how": how, "clip": clip_len, "cutSec": cut_sec, "out": round(got, 3),
+               "offsetMax": round(off, 3), "offsetFrames": round(off * 24, 1),
+               "kling": [[round(x, 3) for x in s_] for s_ in kl],
+               "ours": [[round(x, 3) for x in s_] for s_ in tg],
+               "stretch": round(stretch, 4), "gapStretch": round(gap_stretch, 4),
+               "why": ("Kling 네이티브 오디오로 구운 클립이다. 입은 그 소리에 맞춰 움직이고, "
+                       "합성이 우리 TTS 를 얹는다. 어긋남이 판정선 안이라 **늘리지 않았다** "
+                       "(2026-09-21 사장님 판정: 늘린 판보다 손 안 댄 판이 낫다)")
+               if how == "as-baked" else
+               "어긋남이 커서 말 구간을 우리 자리에 늘려 맞췄다 (크레딧 0)"}
+        (d / "clips" / f".lipsync-{n}.json").write_text(
+            json.dumps(rec, ensure_ascii=False, indent=1))
+        print(f"   ✓ {out.name} {got:.2f}초 ({how}) · 영수증 .lipsync-{n}.json")
+        if off > OFF_FAIL:
+            bad += 1
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

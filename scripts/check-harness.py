@@ -39,6 +39,19 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": ".lipsync-",
+        "writers": ["lipsync-align.py"],
+        "readers": ["trim-clips.py", "ship-check.sh"],
+        "why": "대사 컷 클립의 **입↔소리 영수증** (2026-09-21 신설 · 사장님 「내가 생각하는 "
+               "우리 영상 최고 문제점이 입모양이 안맞는거야」). 잰 값(Kling 말 구간 · 우리 TTS "
+               "말 구간 · 최대 어긋남)과 «손댔나 안 댔나»가 여기 남는다. 🔴 읽는 쪽이 둘인 "
+               "이유가 다르다: `trim-clips.py` 는 이 파일이 있으면 **그 컷을 건드리지 않는다** "
+               "— 거기서 «살아 있는 창»을 다시 찾아 자르면 맞아 있던 입이 통째로 깨진다. "
+               "`ship-check.sh` ①-10 은 이 파일이 **없으면 실패**한다 — 없다는 건 소리 없이 "
+               "구웠다는 뜻이고, 그 편은 이 개선을 아예 안 받은 것이다. 🔴 조용히 틀릴 자리라 "
+               "표에 적는다: 영수증이 사라져도 클립 파일은 멀쩡히 있어서 아무것도 안 터진다.",
+    },
+    {
         "art": ".assets-r2.json",
         "writers": ["restore-from-r2.py"],
         "readers": ["restore-from-r2.py"],

@@ -164,6 +164,33 @@ else
   ok "무성 편 — 베드 계약 해당 없음"
 fi
 
+step "①-9 클로징 노래가 «붙어서» 나갔나 (2026-09-21 신설)"
+# 🔴 왜 생겼나 — 사장님 지적(2026-09-21): 「cta에서는 노래 나온다는 거 여러 번 수십 번
+#    말했는데 왜 규칙을 안 지키는 거지? 내가 시스템 규칙을 업데이트해서 매번 확인하도록
+#    만들어 뒀는데」. 확인해 보니 **규칙을 보는 기계가 한 곳도 없었다.**
+#    `compose-reel-v2.sh` 는 「곡은 편 폴더의 closing.mp3 다. **없으면 조용히 건너뛴다**」
+#    라고 적혀 있다 — 파일이 없으면 실패가 아니라 «한 줄 안 찍고» 지나간다. 그래서
+#    길이·자막·픽셀·음량 게이트를 **전부 초록으로** 통과한 편이 노래 없이 나갔다.
+#    CLAUDE.md §9 「안 터지고 조용히 틀리는 자리는 기계가 본다」의 교과서 사례다.
+# 🔴 존재만 보지 않는다 — **합성 뒤에 곡을 구운** 편은 파일이 있어도 완성본엔 없다.
+#    그래서 `reel.mp4` 가 `closing.mp3` 보다 새로운지까지 본다.
+#    (`*.mp3` 는 gitignore 라 git 이 mtime 을 다시 쓰지 않는다 — ③ 의 내용 대조가
+#     필요한 자리와 다르다.)
+# 🔴 소급 안 한다 — 규격이 선 날(2026-09-21) 이후 편만 본다. 그 전 편은 다시 합성하면
+#    승인된 본편이 바뀐다(옛 편은 `scripts/add-closing-song.sh` 로 소리만 얹는다).
+_EPDATE="$(basename "$DIR" | cut -c1-10)"
+if ! printf '%s' "$_EPDATE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+  note "편 날짜를 폴더 이름에서 못 읽었다 ($_EPDATE) — 클로징 노래 검사를 건너뛴다"
+elif [ "$_EPDATE" \< "2026-09-21" ]; then
+  ok "$_EPDATE 편 — 클로징 노래 규격(2026-09-21) 이전이라 해당 없음"
+elif [ ! -f "$DIR/closing.mp3" ]; then
+  bad "closing.mp3 가 없다 — CTA 구간에 극장 클로징이 안 깔린 채 나간다. compose 는 조용히 건너뛴다(실패 안 남김). 굽기: python3 scripts/gen-bgm.py \"$DIR/closing.mp3\" --sec 6 --mood playful  → 그다음 ./scripts/compose-reel-v2.sh \"$DIR\" && ./scripts/prepend-cover.sh \"$DIR\""
+elif [ -f "$DIR/reel.mp4" ] && [ "$DIR/closing.mp3" -nt "$DIR/reel.mp4" ]; then
+  bad "closing.mp3 가 reel.mp4 보다 새롭다 — 곡을 굽기 «전»에 합성한 완성본이라 노래가 안 들어 있다. 다시 합성해라: ./scripts/compose-reel-v2.sh \"$DIR\" && ./scripts/prepend-cover.sh \"$DIR\""
+else
+  ok "클로징 노래 있음 — CTA 구간에 깔린다 ($(basename "$DIR/closing.mp3"))"
+fi
+
 step "①-4 CTA 화풍이 편과 같나 (2026-08-27 신설)"
 # 🔴 왜 생겼나 — 이 편은 `meta.cast:"3d"` 인데 CTA 만 은행의 **평면 2D** 그림이 나갔다.
 #    본문 열 컷이 실사 3D 인데 마지막 2.5초가 그림책 삽화라 «다른 계정»으로 읽히고,
@@ -339,6 +366,34 @@ step "①-8 완성본에서 «화면이 되풀이되나» (2026-09-08 신설 · 
 # 🔴 `check-clip-motion`(①-6)과 **다른 질문**이다: 저기는 «멈췄나», 여기는 «되풀이되나».
 #    되돌아감·두 번 하기는 «움직임»이라 저 게이트를 통과한다.
 python3 "$ROOT/scripts/check-repeat.py" "$DIR" || FAIL=1
+
+step "①-10 대사 컷의 입이 우리 소리에 맞나 (2026-09-21 신설)"
+# 🔴 사장님 판정: 「내가 생각하는 우리 영상 최고 문제점이 **입모양이 안맞는거야**」.
+#    원인은 모델이 아니라 배선이었다 — `gen-clips.sh` 가 `--sound off` 로 구워서
+#    **입을 움직이게 하는 소리가 아예 없었고**, 우리 TTS 는 합성에서 그 위에 얹힐 뿐이었다.
+#    이제 대사 컷(`lipsync: true` + `voWho`)은 `--sound on` 으로 굽고, 입은 Kling 자신의
+#    소리에 맞아 나온다(실측: 무음 구간에 입이 완전히 닫혔다).
+# 🔴 이 게이트가 보는 것은 «맞췄나»가 아니라 **«얼마나 어긋났나»**다. 2026-09-21 에
+#    사장님이 «늘려 맞춘 판»과 «손 안 댄 판»을 나란히 보고 **손 안 댄 쪽**을 골랐다 —
+#    어긋남 0.20초는 눈에 안 띄는데 쉼을 4.3배 늘린 자리는 걸렸다. 그래서 기본은
+#    늘리지 않는 것이고, 재서 판정선을 넘을 때만 사람이 본다.
+# 🔴 영수증이 없으면 **소리 없이 구운 것**이다 — 그 편은 이 개선을 아예 안 받았다.
+_LS_CUTS=$(python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+print(' '.join(str(c['n']) for c in d['cuts'] if c.get('lipsync') and c.get('voWho')))" "$DIR" 2>/dev/null || echo "")
+if [ -z "$_LS_CUTS" ]; then
+  echo "   · 대사 컷이 없다 — 볼 것 없음"
+else
+  python3 "$ROOT/scripts/lipsync-align.py" "$DIR" --dry-run || FAIL=1
+  for _n in $_LS_CUTS; do
+    if [ ! -f "$DIR/clips/.lipsync-$_n.json" ]; then
+      echo "   ❌ 컷$_n — 립싱크 영수증이 없다. 소리 없이 구웠거나 재지 않았다:" >&2
+      echo "      HF_SOUND=on ./scripts/gen-clips.sh $DIR --cut $_n  →  python3 scripts/lipsync-align.py $DIR --cut $_n" >&2
+      FAIL=1
+    fi
+  done
+fi
 
 step "②-2 자막과 음성이 «같은 문장»인가 (2026-08-19 신설)"
 # 🔴 ② 는 **길이**만 본다. 자막을 고치고 음성을 안 다시 구우면 길이는 우연히 맞을 수 있고,

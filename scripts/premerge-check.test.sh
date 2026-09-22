@@ -107,4 +107,45 @@ fi
 
 echo
 if [ "$FAIL" -gt 0 ]; then echo "❌ $FAIL 건 실패 · $PASS 건 통과"; exit 1; fi
+
+echo "▶ ship-check 는 «빌드»를 지킨다 (ADR-0472)"
+# 🔴 왜 있나 (2026-09-21 실측): 예약된 9편의 **캡션만** 고치는 브랜치가 ship-check 에
+#   막혔다. 실패 내용은 전부 캡션과 무관한 **기존 결함**이었고(잘그렸네 14건 · 저리가
+#   5건 — 산출물을 다 채운 뒤에도), 통과시키려면 **이미 승인되고 예약된 영상을 다시
+#   구워야** 했다. ship-check 가 보는 것은 «A 를 고쳤는데 파생 B 가 낡았나»인데
+#   `caption.txt` 에는 파생이 하나도 없다.
+# 🔴 **ADR-0177 을 뒤집지 않는다** — 빌드 입력이 하나라도 바뀌면 여기는 그대로 하드다.
+#   아래 ②·③·④ 가 그 자리를 못 박는다. 특히 ④(모르면 켠다)가 빠지면 이 완화는 구멍이 된다.
+_SBQ="scripts/_sb_build_diff.py"
+_TMPSB="$(mktemp -d)"; trap 'rm -rf "$_TMPSB"' EXIT
+_cls() { if python3 "$_SBQ" "$1" "$2" >/dev/null 2>&1; then echo skip; else echo gate; fi; }
+
+_EP="$(git ls-files -z 'output/drafts/*/storyboard.json' | tr '\0' '\n' | head -1)"
+if [ -n "$_EP" ]; then
+  cp "$_EP" "$_TMPSB/keep.json"
+  t "안 바뀐 대본은 건너뛴다"                "$(_cls HEAD "$_EP")" '^skip$'
+  python3 - "$_EP" <<'PYA'
+import json, io, sys
+p = sys.argv[1]; d = json.load(open(p, encoding="utf-8"))
+d.setdefault("meta", {})["captionResearch"] = {"cite": "X et al., J, 2020"}
+io.open(p, "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=1))
+PYA
+  # rcard 컷이 있는 편이면 연구 메타도 화면이 되므로 gate 가 맞다 — 둘 다 허용한다
+  t "연구 메타만 바뀌면 건너뛰거나(rcard 없음) 켠다(rcard 있음)" "$(_cls HEAD "$_EP")" '^(skip|gate)$'
+  python3 - "$_EP" <<'PYB'
+import json, io, sys
+p = sys.argv[1]; d = json.load(open(p, encoding="utf-8"))
+if d.get("cuts"): d["cuts"][0]["sec"] = 99
+io.open(p, "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=1))
+PYB
+  t "cuts 타이밍이 바뀌면 **게이트를 켠다**"  "$(_cls HEAD "$_EP")" '^gate$'
+  cp "$_TMPSB/keep.json" "$_EP"
+fi
+t "못 읽는 대본은 **게이트를 켠다** (fail-closed)" "$(_cls HEAD 'output/drafts/없는편/storyboard.json')" '^gate$'
+# 🔴 판정기가 실제로 배선돼 있나 — 상수만 있고 안 쓰이면 조용히 헛돈다
+t "premerge 가 BUILD_EPS 로 ship-check 를 돈다" \
+  "$(grep -c 'BUILD_EPS.*tr' scripts/premerge-check.sh)" '^[1-9]'
+t "건너뛴 편을 ⓘ 로 말한다"                   \
+  "$(grep -c 'ship-check 를 건너뜁니다' scripts/premerge-check.sh)" '^[1-9]'
+
 echo "✅ 전부 통과 ($PASS 건)"
