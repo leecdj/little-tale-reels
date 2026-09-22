@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.01",
+  "epTitle": "엄마, 물 줘!"
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"엄마, 물 줘!\""
    ],
-   "sec": 0,
+   "sec": 0.9,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    0.9
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"아까 마셨잖아. 자야지.\""
    ],
-   "sec": 0,
+   "sec": 2.3,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    2.3
+   ]
   },
   {
    "n": 3,
@@ -123,7 +131,7 @@
    "vo": [
     "불 끄면 엄마 방에 가잖아."
    ],
-   "sec": 0,
+   "sec": 1.7,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -131,7 +139,10 @@
    },
    "light": "무대가 하나라 빛도 하나다",
    "flashback": false,
-   "emotion": "불안"
+   "emotion": "불안",
+   "voSec": [
+    1.7
+   ]
   },
   {
    "n": 4,
@@ -148,7 +159,7 @@
     "물 달라고 하면",
     "엄마가 ==또== 와."
    ],
-   "sec": 0,
+   "sec": 1.87,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -156,7 +167,11 @@
    },
    "light": "무대가 하나라 빛도 하나다",
    "flashback": false,
-   "emotion": "쓸쓸"
+   "emotion": "쓸쓸",
+   "voSec": [
+    0.967,
+    0.9
+   ]
   },
   {
    "n": 5,
@@ -173,7 +188,7 @@
     "엄마 ==한 번만 더==",
     "보고 싶단 말이야."
    ],
-   "sec": 0,
+   "sec": 2.07,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -182,7 +197,11 @@
    "light": "무대가 하나라 빛도 하나다",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    0.966,
+    1.1
+   ]
   }
  ],
  "cta": {

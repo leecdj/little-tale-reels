@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.08",
+  "epTitle": "여기 아파. 반창고!"
  },
  "cuts": [
   {
@@ -129,7 +131,7 @@
    "vo": [
     "아까 문에 여기 ==쿵== 했어."
    ],
-   "sec": 2.2,
+   "sec": 1.87,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -139,7 +141,7 @@
    "flashback": false,
    "emotion": "골똘",
    "voSec": [
-    2.2
+    1.867
    ]
   },
   {
@@ -156,7 +158,7 @@
    "vo": [
     "피는 안 나도 아팠어."
    ],
-   "sec": 1.57,
+   "sec": 1.97,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -166,7 +168,7 @@
    "flashback": false,
    "emotion": "쓸쓸",
    "voSec": [
-    1.567
+    1.967
    ]
   },
   {
@@ -184,7 +186,7 @@
     "아팠던 거 ==엄마가==",
     "알아야 된단 말이야."
    ],
-   "sec": 3.2,
+   "sec": 3.27,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -195,8 +197,8 @@
    "emotion": "간절",
    "reveal": true,
    "voSec": [
-    1.7,
-    1.5
+    1.8,
+    1.466
    ]
   }
  ],

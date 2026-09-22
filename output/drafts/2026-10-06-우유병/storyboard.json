@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.03",
+  "epTitle": "나도 우유병 줘!"
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"나도 우유병 줘!\""
    ],
-   "sec": 0,
+   "sec": 1.53,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    1.533
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"넌 언니잖아.\""
    ],
-   "sec": 0,
+   "sec": 1.27,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    1.267
+   ]
   },
   {
    "n": 3,
@@ -123,7 +131,7 @@
    "vo": [
     "동생이 ==울면== 엄마가 바로 가."
    ],
-   "sec": 0,
+   "sec": 2.17,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -131,7 +139,10 @@
    },
    "light": "창에서 들어오는 부드러운 낮 빛이 거실 전체를 고르게 밝힌다. 그림자는 ",
    "flashback": false,
-   "emotion": "쓸쓸"
+   "emotion": "쓸쓸",
+   "voSec": [
+    2.167
+   ]
   },
   {
    "n": 4,
@@ -148,7 +159,7 @@
     "나는 안 우니까",
     "엄마가 안 와."
    ],
-   "sec": 0,
+   "sec": 2.07,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -156,7 +167,11 @@
    },
    "light": "창에서 들어오는 부드러운 낮 빛이 거실 전체를 고르게 밝힌다. 그림자는 ",
    "flashback": false,
-   "emotion": "골똘"
+   "emotion": "골똘",
+   "voSec": [
+    1.167,
+    0.9
+   ]
   },
   {
    "n": 5,
@@ -173,7 +188,7 @@
     "나도 ==아기처럼== 굴면",
     "엄마가 바로 오겠지?"
    ],
-   "sec": 0,
+   "sec": 3.1,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -182,7 +197,11 @@
    "light": "창에서 들어오는 부드러운 낮 빛이 거실 전체를 고르게 밝힌다. 그림자는 ",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    1.766,
+    1.334
+   ]
   }
  ],
  "cta": {

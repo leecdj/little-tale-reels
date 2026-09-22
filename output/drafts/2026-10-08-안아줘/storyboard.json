@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.05",
+  "epTitle": "안아 줘!"
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"안아 줘!\""
    ],
-   "sec": 0,
+   "sec": 0.77,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    0.767
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"다 컸는데 걸어야지.\""
    ],
-   "sec": 0,
+   "sec": 1.6,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    1.6
+   ]
   },
   {
    "n": 3,
@@ -123,7 +131,7 @@
    "vo": [
     "사람 많으면 엄마가 ==안 보여==."
    ],
-   "sec": 0,
+   "sec": 2.63,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -131,7 +139,10 @@
    },
    "light": "구름 낀 낮의 고른 빛. 상점 유리에서 반사광이 약하게 돌아온다. 그림자",
    "flashback": false,
-   "emotion": "불안"
+   "emotion": "불안",
+   "voSec": [
+    2.633
+   ]
   },
   {
    "n": 4,
@@ -148,7 +159,7 @@
     "안기면 엄마 얼굴이",
     "바로 보여."
    ],
-   "sec": 0,
+   "sec": 2.87,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -156,7 +167,11 @@
    },
    "light": "구름 낀 낮의 고른 빛. 상점 유리에서 반사광이 약하게 돌아온다. 그림자",
    "flashback": false,
-   "emotion": "쓸쓸"
+   "emotion": "쓸쓸",
+   "voSec": [
+    1.534,
+    1.333
+   ]
   },
   {
    "n": 5,
@@ -173,7 +188,7 @@
     "==엄마 얼굴==이 보여야",
     "마음이 놓인단 말이야."
    ],
-   "sec": 0,
+   "sec": 3.03,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -182,7 +197,11 @@
    "light": "구름 낀 낮의 고른 빛. 상점 유리에서 반사광이 약하게 돌아온다. 그림자",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    1.567,
+    1.466
+   ]
   }
  ],
  "cta": {

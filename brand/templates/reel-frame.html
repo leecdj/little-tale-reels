@@ -68,9 +68,21 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      사장님 지시는 «실제 영상에서는» 이었다: 커버(훅 썸네일)는 이미 큰 인용으로 제목 몫을
      하고 있어서 좌상단에 제목을 또 넣으면 같은 말이 한 화면에 두 번 선다. 커버는 계정
      이름을 지고, 제목은 커버가 사라진 **본편**이 진다. */
+  /* 🔴 **좌상단은 «극장 간판 · 회차 · 편 제목» 세 줄이다** (2026-09-22 사장님 택1 · 회차 C).
+     옛 판은 두 줄(시리즈 + 제목)에 금색 세로선이었는데, 세로선은 **뉴스 자막바 문법**이라
+     「프로그램 이름」이 아니라 「자막 하나」로 읽혔다. 이제 벨벳 간판 판이 선다.
+     🔴 회차는 `meta.ep` — 없으면 그 줄이 통째로 빠진다(재고가 안 깨진다).
+     🔴 제목 줄은 `meta.epTitle`(한 줄짜리 짧은 제목)이 있으면 그걸 쓴다. 왜 필요한가:
+        `meta.title` 은 `//` 로 두 줄이라 배지가 **`BUG_BOTTOM`(536px) 계약을 넘는다** —
+        그 선을 넘으면 정수리 규격(`scene-prompt` 28%)까지 같이 옮겨야 해서 그림을 다시 그린다.
+        없으면 옛 동작(제목 전문) 그대로다. */
+  const _ep = String(m.ep || "").trim();
+  const _bugT = String(m.epTitle || "").trim();
   const _bug = (line2) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
+      (_ep ? `<span class="ep">${esc(_ep)}</span>` : "") +
       `<span class="chan">${line2}</span></div>`;
-  const bugTitle = String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE";
+  const bugTitle = _bugT ? esc(_bugT)
+      : (String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE");
   const ttl = series ? _bug(bugTitle) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
   const ttlCover = series ? _bug("LITTLE TALE") : "";
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안

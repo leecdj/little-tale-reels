@@ -236,8 +236,9 @@
      `check-render.py BUG_BOTTOM` · `scene-prompt.py BUG_HEAD_TOP_PCT` 가 그 아래 짝이다.
      줄 수를 바꾸면 셋을 같이 잰다. 2 는 «최악의 경우»라 한 줄짜리 제목도 안전하다. */
   --chan-lines:2;
-  display:flex;flex-direction:column;gap:2.4cqw;pointer-events:none;
-  border-left:.62cqw solid var(--reel-ttl-lead);padding-left:2.2cqw;
+  /* 🔴 금색 세로 막대를 걷었다 (2026-09-22) — 간판 판 자체가 «물건»이라 막대가 겹친다.
+     `align-items:flex-start` 라 간판이 글자 폭만큼만 차지한다(inline-block 과 짝). */
+  display:flex;flex-direction:column;align-items:flex-start;gap:1.3cqw;pointer-events:none;
   text-shadow:0 .3cqw 1.2cqw rgb(0 0 0 / .8), 0 0 .5cqw rgb(0 0 0 / .6)}
 /* 🔴 **표지도 제목 팔레트를 쓴다 — 흰·주황·노랑** (2026-09-05 사용자 지시 ·
    「색깔은 제목색 우리 원래대로 하얀 주황 노랑 섞어서 하자」).
@@ -275,12 +276,33 @@
    🔴 2026-09-11 에 명조(Gowun Batang)를 고른 자리를 되돌린다 — 그때 이유는
    「이름이 «극장»인데 얼굴이 예능 자막이다」였고, 지금 이유는 **한 계정의 한 얼굴**이다.
    나중 판정이 이긴다. 명조가 필요해지면 `--font-wordmark` 가 토큰에 그대로 있다. */
-.bug .prog{display:block;font-family:var(--font-display);
-  font-size:10.4cqw;line-height:1;font-weight:700;
-  paint-order:stroke fill;-webkit-text-stroke:.8cqw rgba(23,19,31,.78);
-  color:#fff;letter-spacing:-.012em;white-space:nowrap}
-.bug .prog em{color:var(--reel-accent);font-style:normal;
+/* 🔴 **간판이 됐다 — 글자가 아니라 물건이다** (2026-09-22 사장님 택1 · 마키 방향).
+   옛 판은 흰 글자 + 금색 세로선이었는데, 그건 **뉴스 자막바 문법**이라 「프로그램 이름」이
+   아니라 「자막 하나」로 읽혔다. 극장 간판은 **전구가 박힌 벨벳 판**이다 — 글자를 못 읽어도
+   무엇인지 안다. 색은 `gen-curtain.py` 의 커튼 값과 같다(한쪽만 바꾸면 커튼과 간판이 갈린다).
+   🔴 얼굴은 `--font-marquee`(검은고딕)다. Jua 는 둥글어서 이 크기(7.6cqw)에서 «자막»으로
+   읽히는데, 검은고딕은 획이 두껍고 속공간이 좁아 «간판»으로 읽힌다. */
+.bug .prog{display:inline-block;font-family:var(--font-marquee);
+  font-size:7.6cqw;line-height:1.02;font-weight:400;
+  color:#FFE9A8;letter-spacing:.01em;white-space:nowrap;position:relative;
+  padding:1.5cqw 2.4cqw 1.3cqw;border-radius:.6cqw;
+  background:linear-gradient(180deg,#C42A2A,#9B1C1C 55%,#7B1313);
+  border:.34cqw solid var(--reel-ttl-lead);
+  text-shadow:0 .2cqw 0 rgba(0,0,0,.42)}
+/* 전구 띠 — 간판 위아래. 판이 작아도 «극장»이라고 말하는 건 이 점들이다 */
+.bug .prog::before,.bug .prog::after{content:"";position:absolute;left:1.2cqw;right:1.2cqw;
+  height:.5cqw;background-image:radial-gradient(circle,#FFE9A8 34%,transparent 38%);
+  background-size:1.7cqw .5cqw}
+.bug .prog::before{top:.45cqw} .bug .prog::after{bottom:.45cqw}
+.bug .prog em{color:var(--reel-ttl-lead);font-style:normal;
   font-weight:inherit;font-size:inherit}
+/* 🔴 **회차 줄** (2026-09-22 · 사장님 택1 «회차 C» — 회차가 제목 위에 선다).
+   금색 + 넓은 자간 + 검은고딕. 간판(굵음) → 회차(금색 작음) → 제목(흰 글자)로
+   **위에서 아래로 좁아져** 위계가 눈에 바로 보인다. `meta.ep` 가 없으면 이 줄은 안 나온다. */
+.bug .ep{display:block;font-family:var(--font-marquee);
+  font-size:3.1cqw;line-height:1;letter-spacing:.24em;
+  color:var(--reel-ttl-lead);white-space:nowrap;
+  paint-order:stroke fill;-webkit-text-stroke:.3cqw rgba(23,19,31,.8)}
 /* 🔴 **제목 줄** — 옛 「LITTLE TALE」 자리다 (2026-09-14 사장님 지시로 내용이 바뀌었다).
    폰트(`--font-display` = Jua)와 색(금색)은 그대로 두고 **크기만** 3.9 → 4.6cqw 로 키웠다.
    한글은 라틴 대문자보다 잉크가 빽빽해서 같은 cqw 라도 더 커 보이고, 제목은 읽혀야 한다.
@@ -288,7 +310,7 @@
    한글 제목에 걸면 낱말이 흩어진다.
    🔴 줄 수는 `--chan-lines` 가 계약으로 들고 있다(위 `.bug` 주석) — line-height 1.1 과 짝이다. */
 .bug .chan{display:block;font-family:var(--font-display);
-  font-size:4.6cqw;line-height:1.1;font-weight:600;
+  font-size:4.2cqw;line-height:1.12;font-weight:600;
   paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
   color:var(--reel-ttl-lead);letter-spacing:0;white-space:nowrap}
 /* 제목 안의 `==강조==` — 프로그램 이름과 같은 문법으로 코랄이 된다 */
@@ -1363,7 +1385,7 @@
      윗줄 기준선이 1.02em 위라, 남는 틈이 0.02em 이었다.
      👉 1.32 로 연다 — 0.3em 이 비어 따옴표가 제 줄 안에 앉는다. 아래에서 올라오는
      조판이라 블록이 커져도 **위로만** 자라고 그리드 아랫선을 안 건드린다. */
-  font-size:var(--q-size,17.6cqw);line-height:1.32;color:#fff;letter-spacing:-.025em;
+  font-size:var(--q-size,17.6cqw);line-height:1.32;color:var(--reel-cover-l1,#fff);letter-spacing:-.025em;
   /* 🔴 **획을 덧댄다** (2026-09-14 사장님 「너무 얇아서」 · 택1 «획을 더한다, 손글씨 유지»).
      Gaegu 는 손글씨라 굵기 축이 없다 — `font-weight:700` 을 줘도 브라우저가 합성 굵기를
      못 만들고 얇은 채로 그린다. 그래서 **글자 자기 색으로 테두리를 덧대** 두껍게 만든다.
@@ -1466,3 +1488,29 @@
 /* 🔴 긴 한마디는 스스로 줄어든다 — 이 자리는 **두 줄**이 규격이라(S115),
    세 줄이 되면 판이 커져 커튼을 덮는다. 줄임은 자동, 판정은 S115·R1122 가 한다. */
 .frame.y .say.long{font-size:7.6cqw}
+
+
+/* ══ 커버 제목 — 두 줄 두 색 (2026-09-22 사장님 택1) ═══════════════════════════
+   우리 제목은 **언제나 앞줄이 열고 뒷줄이 닫는다** — 「엄마, 나 / 아직 안 졸려」.
+   색이 그 구조를 그대로 그린다: 앞줄 크림, **뒷줄 금색**.
+   🔴 «예뻐서»가 아니라 **구조가 이미 거기 있어서**다 — 편이 바뀌어도 규칙이 안 흔들린다.
+   그리고 금색 면적이 넓어 프로필 그리드에서 **계정 색**이 생긴다.
+   🔴 금색은 `--reel-ttl-lead` 그대로다. 간판 테두리·커튼 술과 같은 색이라 화면이 한 팔레트로 묶인다.
+
+   🔴 **얼굴을 Gaegu → 고운바탕 700 으로 바꿨다.** 2026-09-11 에 Gaegu(아이 손글씨)를 고른
+   자리인데, 좌상단 간판이 검은고딕이 되면서 한 화면에 손글씨·고딕·자막까지 **얼굴이 셋**이
+   된다. 두 얼굴로 줄이고 **목소리를 가른다** — 시끄러운 간판(고딕) · 조용한 오늘 이야기(명조).
+   되돌리는 길: `--font-quote` 가 토큰에 그대로 있다. */
+.frame.covfree.covq .ttl .ql{font-family:"Gowun Batang","Jua",ui-serif,serif}
+.frame.covfree.covq .ttl .ql:last-child{color:var(--reel-ttl-lead)}
+.frame.covfree.covq .ttl .ql:last-child .qc{color:var(--reel-ttl-lead)}
+/* 🔴 **금색 줄의 테는 흰색이면 안 된다** (2026-09-22 실물 확인). 위 `.ql` 은 획을
+   `#fff` 로 **박아** 뒀는데(2026-09-14 「너무 얇아서」), 그 흰 테가 금색 글자를 둘러싸
+   **금색이 죽는다** — 두 줄 두 색의 요점이 색 차이인데 테가 그 차이를 덮는다.
+   뒷줄만 어두운 테로 바꾼다: 금색이 살고 대비는 오히려 오른다(어두운 장면 위에서도). */
+.frame.covfree.covq .ttl .ql:last-child{-webkit-text-stroke:.42cqw rgba(58,7,10,.92)}
+.frame.covfree.covq .ttl .ql:first-child:last-child{-webkit-text-stroke:.42cqw #fff}
+/* 🔴 한 줄짜리 제목은 **안 칠한다** — 칠할 «뒷줄»이 없는데 통째로 금색이 되면
+   두 줄 편과 다른 물건이 된다. `:last-child` 가 곧 `:first-child` 인 경우를 되돌린다. */
+.frame.covfree.covq .ttl .ql:first-child:last-child{color:var(--reel-cover-l1,#fff)}
+.frame.covfree.covq .ttl .ql:first-child:last-child .qc{color:inherit}

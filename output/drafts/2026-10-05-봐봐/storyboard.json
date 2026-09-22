@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.02",
+  "epTitle": "엄마 봐! 봐봐!"
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"엄마 봐! 봐봐!\""
    ],
-   "sec": 0,
+   "sec": 1.0,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    1.0
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"응, 봤어 봤어.\""
    ],
-   "sec": 0,
+   "sec": 0.9,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    0.9
+   ]
   },
   {
    "n": 3,
@@ -124,7 +132,7 @@
     "나 방금 처음으로",
     "물구나무 성공했어."
    ],
-   "sec": 0,
+   "sec": 2.67,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -132,7 +140,11 @@
    },
    "light": "플로어 스탠드의 따뜻한 빛이 소파 쪽을 밝히고 러그 쪽으로 갈수록 어두워",
    "flashback": false,
-   "emotion": "실망"
+   "emotion": "실망",
+   "voSec": [
+    1.4,
+    1.267
+   ]
   },
   {
    "n": 4,
@@ -148,7 +160,7 @@
    "vo": [
     "근데 엄마 ==폰== 보고 있었어."
    ],
-   "sec": 0,
+   "sec": 1.7,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -156,7 +168,10 @@
    },
    "light": "플로어 스탠드의 따뜻한 빛이 소파 쪽을 밝히고 러그 쪽으로 갈수록 어두워",
    "flashback": false,
-   "emotion": "쓸쓸"
+   "emotion": "쓸쓸",
+   "voSec": [
+    1.7
+   ]
   },
   {
    "n": 5,
@@ -173,7 +188,7 @@
     "처음 한 건 ==엄마가==",
     "봐야 된단 말이야."
    ],
-   "sec": 0,
+   "sec": 2.57,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -182,7 +197,11 @@
    "light": "플로어 스탠드의 따뜻한 빛이 소파 쪽을 밝히고 러그 쪽으로 갈수록 어두워",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    1.233,
+    1.333
+   ]
   }
  ],
  "cta": {

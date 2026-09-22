@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.07",
+  "epTitle": "나도 들어갈래!"
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"나도 들어갈래!\""
    ],
-   "sec": 0,
+   "sec": 1.0,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    1.0
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"엄마 화장실 좀 가자...\""
    ],
-   "sec": 0,
+   "sec": 1.43,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    1.433
+   ]
   },
   {
    "n": 3,
@@ -123,7 +131,7 @@
    "vo": [
     "문 닫히면 엄마가 ==안 보여==."
    ],
-   "sec": 0,
+   "sec": 2.03,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -131,7 +139,10 @@
    },
    "light": "거실 쪽에서 들어오는 낮 빛이 복도를 고르게 밝히고 화장실 문 쪽으로 갈",
    "flashback": false,
-   "emotion": "쓸쓸"
+   "emotion": "쓸쓸",
+   "voSec": [
+    2.033
+   ]
   },
   {
    "n": 4,
@@ -147,7 +158,7 @@
    "vo": [
     "언제 나오는지도 몰라."
    ],
-   "sec": 0,
+   "sec": 1.43,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -155,7 +166,10 @@
    },
    "light": "거실 쪽에서 들어오는 낮 빛이 복도를 고르게 밝히고 화장실 문 쪽으로 갈",
    "flashback": false,
-   "emotion": "골똘"
+   "emotion": "골똘",
+   "voSec": [
+    1.434
+   ]
   },
   {
    "n": 5,
@@ -172,7 +186,7 @@
     "==언제 나오는지==만 알면",
     "기다릴 수 있어."
    ],
-   "sec": 0,
+   "sec": 2.7,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -181,7 +195,11 @@
    "light": "거실 쪽에서 들어오는 낮 빛이 복도를 고르게 밝히고 화장실 문 쪽으로 갈",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    1.433,
+    1.267
+   ]
   }
  ],
  "cta": {

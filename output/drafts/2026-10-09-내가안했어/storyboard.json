@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.06",
+  "epTitle": "내가 안 했어!"
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"내가 안 했어!\""
    ],
-   "sec": 0,
+   "sec": 1.23,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    1.233
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"거짓말하면 안 돼.\""
    ],
-   "sec": 0,
+   "sec": 1.27,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    1.267
+   ]
   },
   {
    "n": 3,
@@ -123,7 +131,7 @@
    "vo": [
     "저번에 우유 쏟았을 때"
    ],
-   "sec": 0,
+   "sec": 1.93,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -131,7 +139,10 @@
    },
    "light": "창에서 들어오는 낮 빛이 러그의 흰 자국을 밝게 드러낸다. 그림자는 옅다",
    "flashback": false,
-   "emotion": "불안"
+   "emotion": "불안",
+   "voSec": [
+    1.934
+   ]
   },
   {
    "n": 4,
@@ -147,7 +158,7 @@
    "vo": [
     "엄마 ==목소리==가 엄청 커졌어."
    ],
-   "sec": 0,
+   "sec": 2.37,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -155,7 +166,10 @@
    },
    "light": "창에서 들어오는 낮 빛이 러그의 흰 자국을 밝게 드러낸다. 그림자는 옅다",
    "flashback": false,
-   "emotion": "불안"
+   "emotion": "불안",
+   "voSec": [
+    2.366
+   ]
   },
   {
    "n": 5,
@@ -172,7 +186,7 @@
     "그 목소리 ==또== 들을까 봐",
     "그랬단 말이야."
    ],
-   "sec": 0,
+   "sec": 3.0,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -181,7 +195,11 @@
    "light": "창에서 들어오는 낮 빛이 러그의 흰 자국을 밝게 드러낸다. 그림자는 옅다",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    1.734,
+    1.266
+   ]
   }
  ],
  "cta": {

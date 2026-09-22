@@ -49,7 +49,9 @@
    "sec": 0.45
   },
   "signDrop": 0.28,
-  "coverZoom": 0.06
+  "coverZoom": 0.06,
+  "ep": "EP.04",
+  "epTitle": "먹여 줘."
  },
  "cuts": [
   {
@@ -66,7 +68,7 @@
    "vo": [
     "\"먹여 줘.\""
    ],
-   "sec": 0,
+   "sec": 0.93,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -79,7 +81,10 @@
     "child"
    ],
    "lipsync": true,
-   "mirror": true
+   "mirror": true,
+   "voSec": [
+    0.933
+   ]
   },
   {
    "n": 2,
@@ -95,7 +100,7 @@
    "vo": [
     "\"혼자 먹을 수 있잖아.\""
    ],
-   "sec": 0,
+   "sec": 1.43,
    "cam": {
     "move": "static",
     "angle": "eye",
@@ -107,7 +112,10 @@
    "voWho": [
     "parent"
    ],
-   "lipsync": true
+   "lipsync": true,
+   "voSec": [
+    1.433
+   ]
   },
   {
    "n": 3,
@@ -124,7 +132,7 @@
     "혼자 먹으면",
     "엄마가 ==부엌에== 가."
    ],
-   "sec": 0,
+   "sec": 2.53,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -132,7 +140,11 @@
    },
    "light": "창에서 들어오는 맑은 아침 빛이 식탁 위를 밝게 비추고 싱크대 쪽은 한 ",
    "flashback": false,
-   "emotion": "쓸쓸"
+   "emotion": "쓸쓸",
+   "voSec": [
+    1.067,
+    1.467
+   ]
   },
   {
    "n": 4,
@@ -148,7 +160,7 @@
    "vo": [
     "먹여 주면 엄마가 옆에 있어."
    ],
-   "sec": 0,
+   "sec": 2.57,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -156,7 +168,10 @@
    },
    "light": "창에서 들어오는 맑은 아침 빛이 식탁 위를 밝게 비추고 싱크대 쪽은 한 ",
    "flashback": false,
-   "emotion": "골똘"
+   "emotion": "골똘",
+   "voSec": [
+    2.566
+   ]
   },
   {
    "n": 5,
@@ -173,7 +188,7 @@
     "==엄마 옆에==",
     "있고 싶단 말이야."
    ],
-   "sec": 0,
+   "sec": 2.33,
    "cam": {
     "move": "dolly-in",
     "angle": "eye",
@@ -182,7 +197,11 @@
    "light": "창에서 들어오는 맑은 아침 빛이 식탁 위를 밝게 비추고 싱크대 쪽은 한 ",
    "flashback": false,
    "emotion": "간절",
-   "reveal": true
+   "reveal": true,
+   "voSec": [
+    0.967,
+    1.367
+   ]
   }
  ],
  "cta": {
