@@ -162,4 +162,34 @@ GOUT="$(python3 scripts/check-comment.py "$D4" 2>&1)"; GRC=$?
 if [ "$GRC" -eq 0 ]; then echo "  ✓ 생성본이 check-comment.py 를 통과한다"
 else echo "  ✗ 생성본이 게이트에 반려됐다"; printf '%s\n' "$GOUT" | sed 's/^/      /'; FAIL=1; fi
 
+
+echo "▶ v6 — 연구 없는 편(meta.noResearch)은 빈칸을 안 남긴다 (2026-09-22 · ADR-0474)"
+# 🔴 왜 생겼나: 이 포맷엔 연구 카드가 **없다.** 그런데 뼈대가 연구 칸·「그래서 할 말」 칸을
+#    자리표시자로 깔아서, A13 이 「채우세요」라고 하는데 **채울 카드가 없었다**(실측 8편).
+#    셋 다 이미 대본에 있는 값이다 — 간판 셋째 줄 · 커튼 위 한마디 · 연구 없음.
+V6MUT='
+meta["ep"] = "EP.14"
+meta["coverQuote"] = "엄마,//물 줘!"
+meta["epTitle"] = "핑계가 아니에요"
+meta["parentLine"] = "자기 전에 한 번 더 올게."
+meta["noResearch"] = True
+cuts[0]["vo"] = ["불 끄면 엄마 방에 가잖아."]'
+V6D="$(mk 2026-09-28-noresearch "meta = d['meta']; cuts = d['cuts']$(printf '\n%s' "$V6MUT")")"
+V6OUT="$(cap "$V6D")"
+t "회차가 훅 첫 줄 맨 앞에 붙는다"       "$(echo "$V6OUT" | sed -n '2p')" '^\[EP\.14\] "엄마, 물 줘!"$'
+t "훅 둘째 줄이 간판 셋째 줄이다"        "$(echo "$V6OUT" | sed -n '3p')" '^핑계가 아니에요$'
+t "«그래서 할 말» 자리에 커튼 위 한마디" "$(echo "$V6OUT" | grep -A1 '오늘은 이렇게' | tail -1)" '^자기 전에 한 번 더 올게\.$'
+t "🔴 연구 자리표시자를 안 깐다"         "$(echo "$V6OUT" | grep -c '연구 한두 줄')" "^0$"
+t "🔴 «그래서 할 말» 자리표시자도 없다"  "$(echo "$V6OUT" | grep -c '카드의 «그래서 할 말»')" "^0$"
+t "🔴 생성본이 A13 을 통과한다 (배선)"   "$(echo "$V6OUT" | python3 -c "
+import sys, pathlib
+sys.path.insert(0, 'scripts')
+import importlib
+cc = importlib.import_module('check-comment')
+e, w = cc.check_caption_v6(sys.stdin.read(), '$V6D')
+print(' '.join(x for x in e if x.startswith('A13')) or 'A13없음')")" "^A13없음$"
+# 🔴 회차표는 자리표시자가 아니다 — 모양이 같아서 A13 에 걸렸다(2026-09-22 실측).
+t "🔴 연구 있는 편의 빈칸은 그대로 걸린다" \
+  "$(cap "$(mk 2026-09-28-withresearch "meta = d['meta']; meta['coverQuote'] = '엄마,//물 줘!'")" | grep -c '연구 한두 줄')" "^1$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
