@@ -204,6 +204,25 @@ def clamp_gaps(segs):
     return out
 
 
+def achieved(segs, tg):
+    """늘려 맞춘 «뒤»의 말 구간 경계 어긋남 — 계획에서 그대로 나온다.
+
+    🔴 왜 계산으로 하나: 늘려 맞춘 산출물은 **소리를 떼고** 나가므로(합성이 우리 TTS 를
+       얹는다) 거기서 다시 «말»을 잴 수가 없다. 그런데 `plan` 은 토막마다 «목표 길이»를
+       들고 있으므로, 그것을 이어 붙인 시각이 곧 나가는 시각이다. 프레임 격자(1/24초)만큼은
+       반올림이 남는다.
+    """
+    t, got = 0.0, []
+    for (_a, _b, want, lbl) in segs:
+        if lbl.startswith("말"):
+            got.append((t, t + want))
+        t += want
+    offs = []
+    for (gs, ge), (ts, te) in zip(got, tg):
+        offs += [gs - ts, ge - te]
+    return max(abs(x) for x in offs) if offs else 0.0
+
+
 def build(video, segs, out, fps=24):
     """토막마다 setpts 를 걸어 이어 붙인다. 목표 0초인 토막은 **버린다**(잘라내기)."""
     parts, filt, n = [], [], 0
@@ -232,6 +251,11 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="재기만 하고 파일을 안 쓴다")
     ap.add_argument("--retime", action="store_true",
                     help="영상을 우리 소리 자리에 늘려 맞춘다 — 많이 어긋난 컷에만 (기본 꺼짐)")
+    # 🔴 **판정선을 넘은 컷«만»** 맞춘다 (2026-09-23). `--retime` 을 편 전체에 걸면
+    #    이미 붙어 있는 컷(어긋남 0.02초)까지 건드려 얻을 것 없이 결을 바꾼다.
+    #    사람이 컷 번호를 세어 손으로 고르는 것도 답이 아니다 — 그러면 안 한다.
+    ap.add_argument("--retime-bad", action="store_true",
+                    help=f"어긋남이 {OFF_FAIL}초를 넘는 컷만 늘려 맞춘다 (나머지는 손 안 댄다)")
     # 🔴 **합성이 «클립의 어디부터 쓸지»를 여기서 받아 간다** (2026-09-22 사장님 ·
     #    「대사를 실제로 말하는 경우 입모양 맞추기로 했잖아 — 해결이 안 됐네」).
     #    창을 «제일 움직이는 자리»로 고르면 입이 우리 말보다 늦게 열린다 — 실측 0.36~0.54초.
@@ -284,6 +308,16 @@ def main():
         _room = max(0.0, clip_len - cut_sec)
         ss = min(max(0.0, kl[0][0] - tg[0][0]), _room)
         if a.print_ss:
+            # 🔴 **늘려 맞춘 컷은 창이 0 이다.** `--retime` 은 클립을 «우리 자리»로 다시
+            #    지으므로 말이 이미 0초에서 시작한다 — 거기서 또 밀면 두 번 맞추는 꼴이다.
+            #    영수증(`clips/.lipsync-N.json`)이 그 사실을 들고 있다.
+            _rec = d / "clips" / f".lipsync-{n}.json"
+            if _rec.exists():
+                try:
+                    if json.loads(_rec.read_text()).get("how") == "retime":
+                        ss = 0.0
+                except Exception:
+                    pass
             print("%.6f" % ss, file=_real)
             sys.stdout = _real
             return 0
@@ -320,13 +354,36 @@ def main():
         off_raw = max(abs(x) for x in offs_raw)
         mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
                 else "❌ 너무 어긋났다")
-        print(f"   창 {ss:.2f}초부터 쓴다 (입이 우리 말과 같이 열리는 자리)")
-        print(f"   말 구간 경계 최대 어긋남 **{off:.3f}초** ({off*24:.1f}프레임) {mark}"
-              f"   · 창 맞추기 전 {off_raw:.3f}초")
+        # 🔴 **이미 늘려 맞춰 나간 컷은 그 뒤의 값으로 판정한다.** 판정은 «원본 클립이
+        #    얼마나 어긋났나»가 아니라 «화면에 나가는 것이 얼마나 어긋났나»다.
+        #    영수증이 그 값을 들고 있다(`--dry-run` 은 다시 계산할 재료가 없다).
+        _rec = d / "clips" / f".lipsync-{n}.json"
+        _after = None
+        if _rec.exists():
+            try:
+                _r = json.loads(_rec.read_text())
+                if _r.get("how") == "retime" and _r.get("offsetAfter") is not None:
+                    _after = float(_r["offsetAfter"])
+            except Exception:
+                pass
+        if _after is not None:
+            off = _after
+            mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
+                    else "❌ 너무 어긋났다")
+            print(f"   창 0초부터 쓴다 (늘려 맞춘 컷 — 말이 0초에서 시작한다)")
+            print(f"   말 구간 경계 최대 어긋남 **{off:.3f}초** ({off*24:.1f}프레임) {mark}"
+                  f"   · 늘려 맞추기 전 {off_raw:.3f}초")
+        else:
+            print(f"   창 {ss:.2f}초부터 쓴다 (입이 우리 말과 같이 열리는 자리)")
+            print(f"   말 구간 경계 최대 어긋남 **{off:.3f}초** ({off*24:.1f}프레임) {mark}"
+                  f"   · 창 맞추기 전 {off_raw:.3f}초")
         print(f"   (맞추려면 말 {stretch:.3f}배 · 쉼 {gap_stretch:.3f}배 — `--retime` 을 줄 때만 한다)")
 
         if a.dry_run:
             continue
+        _do_retime = a.retime or (a.retime_bad and off > OFF_FAIL)
+        if a.retime_bad and not _do_retime:
+            print("   · 판정선 안이라 손 안 댄다 (--retime-bad)")
         out = d / "clips" / f"cut{n}.mp4"
         # 🔴 **제 입력 위에 쓰지 않는다** (2026-09-23 실측 — 클립 16개를 0.17초로 날렸다).
         #    `gen-clips.sh` 가 `cutN.mp4` 를 `cutN.raw.mp4` 의 **하드링크**로 만든다.
@@ -335,8 +392,10 @@ def main():
         #    실패도 안 한다: ffmpeg 은 성공으로 끝나고 다음 굽기에서야 「클립이 짧다」가 뜬다.
         #    👉 임시 파일에 굽고 **제자리에 옮긴다.** 옮기기는 링크를 끊으므로 raw 가 산다.
         tmp_out = out.with_suffix(".part.mp4")
-        if a.retime:
+        off_after = None
+        if _do_retime:
             segs = clamp_gaps(segs)
+            off_after = achieved(segs, tg)
             ok, err = build(raw, segs, tmp_out)
             if not ok:
                 tmp_out.unlink(missing_ok=True)
@@ -354,6 +413,7 @@ def main():
         os.replace(tmp_out, out)
         got = dur(out)
         rec = {"cut": n, "how": how, "clip": clip_len, "cutSec": cut_sec, "out": round(got, 3),
+               "offsetAfter": (round(off_after, 3) if off_after is not None else None),
                "offsetMax": round(off, 3), "offsetFrames": round(off * 24, 1),
                "kling": [[round(x, 3) for x in s_] for s_ in kl],
                "ours": [[round(x, 3) for x in s_] for s_ in tg],
