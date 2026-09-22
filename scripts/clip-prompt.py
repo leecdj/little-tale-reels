@@ -192,20 +192,34 @@ _VOWHO_QUOTED = _re2.compile(r'^\s*["\u201c\u300c].*["\u201d\u300d"]\s*$')
 #    「대사 컷 클립 프롬프트에는 대사 원문을 따옴표로 넣는다 — 그래야 입이 그 음절로
 #    움직인다」라고 적는데 그 «원문»이 절반만 가 있었다. 🔴 한 마디짜리 컷은 아래 분기에서
 #    **바이트가 그대로**라 재고 프롬프트가 안 흔들린다.
-def _say_clause(lines):
+# 🔴 **얼마나 빨리 말하는지도 적는다** (2026-09-23 사장님 「클링 구울 때부터 해결해서
+#    항상 0.00초 립싱크」). 실측(EP.14~21 대사 컷 16개): Kling 이 우리 TTS 보다 **1.2~4.4배
+#    느리게** 말한다 — 클립을 3초(모델 최소)로 사니 모델이 그 3초를 채우려고 느긋하게 읽는다.
+#    합성이 뒤에서 맞추긴 하지만(`lipsync-align --retime`), **맞출 폭이 작을수록 결이 안 변한다.**
+#    그래서 «몇 초 안에 끝내라»를 프롬프트에 넣어 애초에 가깝게 굽는다.
+#    🔴 초는 **대본이 잰 값**이다(`voSec` 합 = 우리 TTS 실측) — 지어내지 않는다.
+#    🔴 값이 없으면 한 글자도 안 붙는다 — 재고 프롬프트는 바이트가 그대로다.
+def _pace_clause(sec):
+    if not sec or float(sec) <= 0:
+        return ""
+    return f"Say it briskly — the whole line lands within {float(sec):.1f} seconds. "
+
+
+def _say_clause(lines, sec=None):
     """대사 줄 → 프롬프트 조각. 없으면 빈 문자열이라 옛 프롬프트와 바이트가 같다."""
     if isinstance(lines, str):
         lines = [lines] if lines else []
     lines = [l for l in (lines or []) if l]
     if not lines:
         return ""
+    _pace = _pace_clause(sec)
     if len(lines) == 1:
-        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. '
+        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. {_pace}'
     _body = ", then a one-beat pause with the lips together, then ".join(
         f'"{l}"' for l in lines)
     return (f"Korean lines in this order: {_body} — mouth those syllables in that order, then "
             "stop. The mouth keeps moving through every one of those lines; it does not stay "
-            "closed after the first. ")
+            f"closed after the first. {_pace}")
 
 
 def _spoken_line(c):
@@ -657,7 +671,8 @@ def main():
             _win = _speaking_window(a.group_cuts, d, meta, n) if not is_prop else None
             if _win:
                 _sc = next((x for x in d["cuts"] if x.get("n") == _win.get("cut")), None)
-                _say = _say_clause(_spoken_line(_sc) if _sc else "")
+                _say = _say_clause(_spoken_line(_sc) if _sc else "",
+                                   sum(_sc.get("voSec") or []) if _sc else 0)
                 _kw_seen = {"say": _say}
                 body = INNER_WINDOW.format(
                     shift=shift, speaker=_win["speaker"], say=_say,
@@ -668,7 +683,7 @@ def main():
                 _kw = dict(who=who, shift=shift,
                            body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
                 if _tpl is PERSON:
-                    _kw["say"] = _say_clause(_spoken_line(c))
+                    _kw["say"] = _say_clause(_spoken_line(c), sum(c.get("voSec") or []))
                 _kw_seen = {"say": _kw.get("say", "")}
                 body = _tpl.format(**_kw)
         if _frag and not is_prop and not _insert:

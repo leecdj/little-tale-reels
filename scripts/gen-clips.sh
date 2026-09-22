@@ -306,4 +306,30 @@ c=next(c for c in p['cuts'] if c['n']==m); print(c['sliceDur'])" "$PLANF" "$m")
     done
   fi
 done
+# ── 🔴 **입모양은 굽는 자리에서 끝낸다** (2026-09-23 사장님 「클링 구울 때부터 해결하는
+#    방법을 찾아 **항상 0.00초** 입모양 립싱크되도록」) ─────────────────────────────
+#    왜 여기인가: Kling 은 `--sound on` 으로 제 소리에 입을 맞춰 굽는데, **그 소리는
+#    화면에 안 나간다** — 합성이 우리 TTS 를 얹는다. 두 말 속도가 다르면 맞았던 입이
+#    그 순간 어긋난다. 실측(EP.14~21 대사 컷 16개): Kling 이 우리보다 **1.2~4.4배 느리다**
+#    (클립은 3초를 사는데 우리 줄은 0.8~2.3초라 모델이 느긋하게 읽는다).
+#    전에는 이 맞추기가 **사람이 따로 부르는 단계**였고, 그래서 여덟 편이 한 번도 안 불린 채
+#    합성까지 갔다 — 「규칙은 있는데 기계가 없다」(CLAUDE.md §커밋 위생 6)의 그 자리다.
+#    👉 클립이 나오자마자 **여기서** 맞춘다. 합성·게이트는 이미 맞은 클립만 본다.
+#    🔴 `--retime` 은 «늘리기»가 아니라 «우리 자리에 앉히기»다 — 쉼은 `GAP_MAX` 로 묶여 있어
+#       2026-09-21 에 사장님이 반려한 «4.3배로 늘어난 쉼»은 구조적으로 안 나온다.
+#    🔴 끄려면 `LT_LIPSYNC=off`. 대사 컷(`voWho`)이 없는 편은 아무 일도 안 한다.
+if [ "${LT_LIPSYNC:-on}" != "off" ]; then
+  _LSC=$("$PY" -c "
+import json, sys
+try: d = json.load(open(sys.argv[1] + '/storyboard.json', encoding='utf-8'))
+except Exception: raise SystemExit
+print(' '.join(str(c['n']) for c in d.get('cuts', []) if c.get('voWho')))" "$DIR" 2>/dev/null || echo "")
+  if [ -n "$_LSC" ]; then
+    echo "👄 대사 컷 입모양 맞추기 — 우리 TTS 자리에 앉힙니다 (크레딧 0)"
+    for _n in $_LSC; do
+      [ -f "$DIR/clips/cut$_n.raw.mp4" ] || continue
+      "$PY" "$ROOT/scripts/lipsync-align.py" "$DIR" --cut "$_n" --retime 2>&1         | grep -E "어긋남|❌" | sed "s/^/  /" || true
+    done
+  fi
+fi
 echo "✅ 완료 · 잔액: $("$HF" account status 2>&1 | tail -1)"

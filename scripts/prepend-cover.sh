@@ -228,6 +228,22 @@ if [ "$OPEN" != "0" ] && [ "$OPEN" != "0.0" ]; then
 fi
 
 # concat + 전체 재인코딩 — 파라미터가 같아도 copy-concat 은 경계 프레임이 깨질 수 있다
+# 🔴 **두 번 부르면 커버가 겹쳐 붙는다** (2026-09-23 실측 — 물줘가 17.12 → 17.34 → 17.56초).
+#    백업을 «현재 reel.mp4» 로 덮어써서, 두 번째 호출은 **이미 커버가 붙은 것**을 원본으로
+#    삼는다. 커버를 고쳐 다시 굽는 일(그리드 크롭 수정 같은)은 흔한데, 그때마다 편이
+#    0.2초씩 길어지고 **맨 앞에 같은 그림이 두 번** 뜬다 — 실패는 안 난다.
+#    👉 백업이 이미 있고 지금 reel 이 그보다 «머리»만큼 길면, 그 백업이 진짜 본편이다.
+if [ -f "$D/.reel.pre-cover.mp4" ]; then
+  _BL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$D/.reel.pre-cover.mp4" 2>/dev/null || echo 0)
+  _VL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V" 2>/dev/null || echo 0)
+  if python3 -c "
+import sys
+b,v,h=float('$_BL'),float('$_VL'),float('${HEAD:-0.2}')
+sys.exit(0 if b > 0.1 and abs((v-b)-h) < 0.05 else 1)"; then
+    echo "   ↩︎ 커버가 이미 붙어 있습니다 — 본편(.reel.pre-cover.mp4)에서 다시 붙입니다"
+    V="$D/.reel.pre-cover.mp4"
+  fi
+fi
 cp "$V" "$D/.reel.pre-cover.mp4"
 printf "file '%s'\nfile '%s'\n" "$TMP/cover-seg.mp4" "$(cd "$(dirname "$V")" && pwd)/$(basename "$V")" > "$TMP/list.txt"
 ffmpeg -y -v error -f concat -safe 0 -i "$TMP/list.txt" \
