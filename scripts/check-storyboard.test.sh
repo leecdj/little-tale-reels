@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# 🔴 은퇴한 규칙도 전부 시험한다 (ADR-0483) — 되살릴 때 증거가 있어야 한다
+export CHECK_ALL_RULES=1
+
 # check-storyboard.py 동작 검증 (이 저장소엔 테스트 프레임워크가 없다 — 실행 기반 검증)
 #
 # 🔴 왜 생겼나: 2026-08-16까지 이 계약은 `make-storyboard.sh` 안 히어독 파이썬이었고
