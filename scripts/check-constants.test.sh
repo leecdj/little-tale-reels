@@ -216,7 +216,7 @@ fi
 CSSPINS='
 자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
 제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
-코너 버그 자리|.bug|top|18.8%|check-render.py BUG_BOTTOM(672) · scene-prompt.py BUG_HEAD_TOP_PCT(35.0) — ADR-0314 §A-2 · ADR-0362 · 2026-09-14 제목 줄
+코너 버그 자리|.bug|top|14.6%|check-render.py BUG_BOTTOM(600) · scene-prompt.py BUG_HEAD_TOP_PCT(31.3) — ADR-0314 §A-2 · ADR-0362 · 2026-09-14 제목 줄
 코너 버그 간격|.bug|gap|1.3cqw|BUG_BOTTOM 산식의 «간격» 몫
 코너 버그 프로그램|.bug .prog|font-size|7.6cqw|BUG_BOTTOM 산식의 «속마음극장» 몫 (커버·본문 동일)
 코너 버그 제목|.bug .chan|font-size|4.2cqw|BUG_BOTTOM 산식의 «편 제목» 몫 — 2026-09-14 사장님 지시로 LITTLE TALE 에서 제목으로 바뀌었다 (커버·본문 동일 · 줄 수는 .bug --chan-lines)
