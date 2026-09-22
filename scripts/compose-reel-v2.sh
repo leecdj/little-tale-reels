@@ -901,6 +901,10 @@ if pop > 0:
         # 🔴 **반닫힌 구간이다** (2026-09-23 · ship-check ③-3 이 잡았다). `between` 은
         #    **양끝을 포함**해서 맞닿은 두 창이 경계 프레임에 둘 다 참이 된다 — 자막 두 장이
         #    한 프레임에 겹쳐 거기만 1.1~1.5 어두워진다(번쩍임). 실측 물줘 9.43초 · 봐봐 9.47초.
+        # 🔴 **끝을 «떠오름»만큼 늘린다 — 그 사이가 크로스페이드다** (2026-09-23).
+        #    반닫힘으로 겹침은 없앴는데, 들어오는 줄의 알파가 0 에서 시작하니 경계 프레임에
+        #    **글자가 한 장도 없는** 순간이 생겨 그 프레임이 도로 어두워졌다(자막은 밝다).
+        #    나가는 줄을 그 램프 동안 남겨 두면 «둘 다 없음»도 «둘 다 꽉 참»도 아니게 된다.
         out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='gte(t,%.3f)*lt(t,%.3f)'[oa%d]\"
                    % (src, k, y, off, off + sec, k + 1))
         src = 'oa%d' % (k + 1)
@@ -1407,8 +1411,14 @@ if [ "$(printf '%s\n' "$LNV" | grep -c .)" = "4" ]; then
   #    👉 내려놓고 누른다. 순서가 규격이다.
   # 👉 정규화 **뒤에** 리미터를 한 번 더 건다. `level=disabled` 라 메이크업 게인이 없어
   #    넘는 봉우리만 눌리고 나머지 레벨(−14 LUFS)은 그대로다.
+  # 🔴 **천장이 −1.5 → −2.5 다** (2026-09-23 실측). `alimiter` 가 누르는 것은 **표본 봉우리**인데
+  #    게이트(③-6)와 loudnorm 이 보는 것은 **트루 피크**다 — 표본 사이에 숨은 봉우리가
+  #    오버샘플링에서 살아나 둘 사이에 약 1dB 가 벌어진다. 실측: 표본 −1.5 로 눌렀는데
+  #    트루 피크가 우유병 **−0.45** · 물줘 −1.46 · 반창고 −1.38 이었고, 우유병이 천장(−0.5)을 넘었다.
+  #    즉 «−1.5 로 눌렀다»와 «트루 피크가 −1.5 다»는 다른 말이다. 1dB 낮춰 그 차이를 덮는다.
+  #    🔺 잃는 것은 최대 1dB 의 봉우리뿐이다 — 음량(−14 LUFS)은 `level=disabled` 라 안 바뀐다.
   if ffmpeg -y -v error -i "$AMIX" \
-      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,aresample=48000,alimiter=limit=-1.5dB:level=disabled" \
+      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,aresample=48000,alimiter=limit=-2.5dB:level=disabled" \
       -ar 48000 -c:a pcm_s16le "$W/audio-norm.wav" >/dev/null 2>&1; then
     AMIX="$W/audio-norm.wav"
     echo "  🔊 음량 $M_I → −14 LUFS (2패스)"
