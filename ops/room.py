@@ -201,6 +201,48 @@ def brief_lines(rows: list[dict], m: dict) -> list[str]:
 
 
 # ── 명령 ──────────────────────────────────────────────────────────
+def cmd_dash():
+    """웹 대시보드가 읽을 JSON. 시트가 진실이고 이건 «보기»다."""
+    rows = ledger()
+    m = medians(rows)
+    top = sorted(rows, key=lambda d: -d["reach"])
+    def cell(d):
+        fpr = (d["follows"] / d["reach"] * 100
+               if isinstance(d.get("follows"), (int, float)) and d.get("reach") else None)
+        return {
+            "slug": d["slug"][11:] if len(d["slug"]) > 11 else d["slug"],
+            "date": d["slug"][:10],
+            "format": d.get("format") or "—",
+            "reach": d.get("reach"),
+            "saves": d.get("saves"),
+            "shares": d.get("shares"),
+            "follows": d.get("follows") if isinstance(d.get("follows"), (int, float)) else None,
+            "fpr": round(fpr, 2) if fpr is not None else None,
+            "retention": round(d["retention"]) if d.get("retention") else None,
+            "v": {k: verdict(v, m[k2]) for k, (v, k2) in {
+                "reach": (d.get("reach"), "reach"),
+                "fpr": (fpr, "fpr"),
+                "retention": (d.get("retention"), "retention"),
+            }.items()},
+        }
+    today = datetime.now(KST)
+    byfmt = {}
+    for d in rows:
+        byfmt.setdefault(d.get("format") or "—", []).append(d["reach"])
+    return {
+        "updatedAt": today.isoformat(),
+        "dday": (datetime(2026, 12, 31, tzinfo=KST) - today).days,
+        "counts": {"live": len(rows),
+                   "noFollowData": sum(1 for d in rows
+                                       if not isinstance(d.get("follows"), (int, float)))},
+        "medians": {k: (round(v, 2) if v else None) for k, v in m.items()},
+        "formats": {k: {"n": len(v), "median": round(st.median(v))}
+                    for k, v in sorted(byfmt.items()) if len(v) >= 2},
+        "episodes": [cell(d) for d in top],
+        "product": None,   # PR #1495 머지 뒤 admin_kpi_summary 가 여기 들어온다
+    }
+
+
 def cmd_ping():
     print("· 구글 다리 :", end=" ")
     if not E.get("OPSROOM_URL"):
@@ -256,6 +298,8 @@ def main():
         cmd_ping()
     elif cmd == "perf":
         cmd_perf(dry)
+    elif cmd == "dash":
+        print(json.dumps(cmd_dash(), ensure_ascii=False, indent=2))
     elif cmd == "brief":
         cmd_brief(dry)
     elif cmd == "morning":
