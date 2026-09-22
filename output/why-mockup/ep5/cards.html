@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>육아 미스터리 WHY? 5화 — 왜냐고 묻는 아이</title>
+<title>육아 미스터리 WHY? 5화 — 왜냐고 묻는 아이</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap">
+<style>
+@font-face{font-family:P;font-weight:400;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2) format('woff2')}
+@font-face{font-family:P;font-weight:500;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Medium.woff2) format('woff2')}
+@font-face{font-family:P;font-weight:600;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2) format('woff2')}
+@font-face{font-family:P;font-weight:700;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2) format('woff2')}
+@font-face{font-family:P;font-weight:800;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-ExtraBold.woff2) format('woff2')}
+@font-face{font-family:P;font-weight:900;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Black.woff2) format('woff2')}
+@font-face{font-family:Q;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Black.woff2) format('woff2');unicode-range:U+0022,U+0027,U+2018-201D}
+
+:root{
+  /* 고정 토큰 */
+  --ink:#1A1512;--paper:#FFF4E4;--bad:#FF4A26;--good:#16A460;--muted:#8C7C6D;
+  /* EP05 테마 슬롯 */
+  --th:#E8385A;      /* primary: cherry */
+  --th2:#FFE68A;     /* secondary: cream yellow */
+  --stripe:#F4E9D6;  /* paper texture: 세로 줄 */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#555;font-family:P,'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all}
+.card{width:1080px;height:1350px;position:relative;overflow:hidden;margin:0 0 40px;
+  background:var(--paper);
+  background-image:repeating-linear-gradient(90deg,var(--stripe) 0 2px,transparent 2px 32px)}
+.pad{position:absolute;inset:0;padding:130px 72px 90px}
+.pad.t{padding-top:185px}
+.d{font-family:Q,'Black Han Sans',P,sans-serif;font-weight:400;letter-spacing:-1px;line-height:1.12}
+.hand{font-family:'Gaegu',P,sans-serif;font-weight:700}
+.top{position:absolute;top:44px;left:72px;right:72px;display:flex;justify-content:space-between;align-items:center;z-index:20;font-weight:800;font-size:26px}
+.tag{display:inline-flex;gap:10px;align-items:center;background:var(--ink);color:var(--paper);padding:10px 20px 10px 18px;border-radius:999px}
+.tag b{color:var(--th);font-family:'Black Han Sans';font-weight:400;font-size:28px}
+.tag em{font-style:normal;background:var(--th2);color:var(--ink);border-radius:999px;padding:2px 12px;font-size:22px;font-weight:900}
+.pg{font-variant-numeric:tabular-nums;letter-spacing:1px}
+.dark{background:var(--ink)!important;color:var(--paper)} .dark .tag{background:var(--paper);color:var(--ink)}
+.solid{background-image:none!important}
+/* EP05 변주: 넘기기 = 밑줄 친 글자 + 화살표 */
+.swipe{position:absolute;right:72px;bottom:48px;z-index:20;font-weight:900;font-size:30px;display:flex;gap:14px;align-items:center;color:var(--ink);border-bottom:6px solid var(--th);padding-bottom:8px}
+.swipe i{font-style:normal;font-size:34px;color:var(--th)}
+.dark .swipe{color:var(--paper);border-bottom-color:var(--th2)} .dark .swipe i{color:var(--th2)}
+.src{position:absolute;left:72px;bottom:56px;font-size:22px;color:var(--muted);font-weight:500}
+.dark .src{color:#A89A8C}
+/* EP05 변주: 칩 = 꼬리 달린 말풍선 */
+.chip{position:relative;display:inline-block;font-family:'Black Han Sans';font-size:34px;padding:10px 28px 8px;background:var(--th);color:#fff;
+  border:4px solid var(--ink);border-radius:999px;box-shadow:5px 5px 0 var(--ink)}
+.chip:after{content:'';position:absolute;left:30px;bottom:-19px;width:0;height:0;
+  border:10px solid transparent;border-top:16px solid var(--ink)}
+.frame{border:5px solid var(--ink);border-radius:34px;overflow:hidden;background:#fff;position:relative}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.bub{position:absolute;color:var(--ink);background:#fff;border:5px solid var(--ink);border-radius:30px;padding:14px 26px;font-weight:800;font-size:36px;box-shadow:6px 6px 0 var(--ink);z-index:5;white-space:nowrap}
+.think{position:absolute;color:var(--ink);background:#FFFDF6;border:4px dashed var(--ink);border-radius:30px;padding:10px 24px;font-size:40px;z-index:5;white-space:nowrap;line-height:1.15}
+/* EP05 변주: 하이라이트 = 두 줄 밑줄 */
+.hl{background:linear-gradient(transparent 84%,var(--th) 84%,var(--th) 90%,transparent 90%),
+    linear-gradient(transparent 96%,var(--th) 96%,var(--th) 99%,transparent 99%);padding:0 4px}
+.lead{font-size:40px;font-weight:900;color:#C41F41}
+.dark .lead{color:var(--th)}
+.txt{font-size:46px;font-weight:700;line-height:1.45}
+.bad{color:var(--bad)} .good{color:var(--good)}
+</style><style>.opts{display:flex;flex-direction:column;gap:28px;margin-top:52px}
+  .opt{display:flex;align-items:center;gap:26px;background:#fff;border:5px solid var(--ink);border-radius:30px;box-shadow:8px 8px 0 var(--ink);padding:22px 28px;font-family:Q,'Black Han Sans',P,sans-serif;font-size:58px}
+  .opt span{font-family:P,'Noto Sans KR';font-weight:800;font-size:37px;letter-spacing:-.5px}.steps{margin-top:40px;display:flex;flex-direction:column;gap:18px}
+  .st{display:flex;align-items:center;gap:28px;border:5px solid var(--ink);border-radius:26px;background:#fff;padding:22px 28px}
+  .st em{font-style:normal;flex:none;width:72px;height:72px;border-radius:50%;background:var(--th);color:#fff;font-family:'Black Han Sans';font-size:42px;display:flex;align-items:center;justify-content:center;border:5px solid var(--ink)}
+  .st p{font-size:36px;line-height:1.4;font-weight:500}.st b{font-weight:800}
+  .punch{background:var(--ink);color:var(--paper);border-radius:26px;padding:34px 40px;font-size:38px;font-weight:700;line-height:1.5;margin-top:32px}/* EP05 변주: 도장 = 깃발형 */
+  .stamp{position:absolute;right:-12px;bottom:-146px;transform:rotate(-7deg);border:9px solid #D7261E;color:#D7261E;
+    padding:10px 40px 14px;background:rgba(255,244,228,.94);text-align:center;
+    clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%)}
+  .stamp .s1{font-weight:900;font-size:26px;letter-spacing:12px}
+  .stamp .s2{font-size:132px;line-height:1;letter-spacing:8px}
+  .take{display:flex;flex-direction:column;gap:20px}
+  .take>div{display:flex;gap:24px;align-items:center;background:var(--ink);color:var(--paper);border-radius:26px;padding:20px 28px}
+  .take em{flex:none;font-style:normal;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
+  .take .x{background:#4A3F38;color:#FF9FB2}.take .o{background:var(--good);color:#fff}
+  .take p{font-size:33px;line-height:1.4;font-weight:500}.take b{font-weight:800}.scr{display:flex;flex-direction:column;gap:16px}
+  .scr>div{display:flex;align-items:center;gap:24px;border-radius:26px;padding:18px 26px}
+  .scr span{flex:none;font-size:30px;font-weight:900;padding:8px 14px;border-radius:10px}
+  .no{background:#EFE3D2}.no span{background:#CDBBA6;color:#fff}.no s{font-size:34px;font-weight:700;color:#9A8A7B;text-decoration-thickness:4px;text-decoration-color:var(--th)}
+  .yes{background:#fff;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--good)}.yes span{background:var(--good);color:#fff}.yes b{font-size:37px;font-weight:900;line-height:1.3}.cta{flex:1;text-align:center;border:4px solid var(--paper);border-radius:999px;padding:18px 0}
+.vd{position:absolute;left:72px;right:72px;bottom:130px;background:var(--paper);color:var(--ink);border:5px solid var(--ink);border-radius:22px;padding:24px 30px 26px;box-shadow:10px 10px 0 var(--th)}
+.vd small{display:block;font-weight:900;font-size:26px;color:var(--muted);letter-spacing:1px}
+.vd p{font-family:Q,'Black Han Sans',P,sans-serif;font-size:50px;line-height:1.15;margin-top:6px}
+.vst{position:absolute;right:22px;top:50%;transform:translateY(-50%) rotate(-10deg);border:8px solid #D7261E;color:#D7261E;font-family:'Black Han Sans';font-size:82px;line-height:1;padding:8px 20px 4px;border-radius:14px;background:rgba(255,253,246,.92)}
+.badge{flex:none;background:var(--good);color:#fff;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);border-radius:22px;padding:18px 26px;text-align:center;transform:rotate(-3deg)}
+.badge div:first-child{font-weight:800;font-size:30px}.badge div:last-child{font-family:'Black Han Sans';font-size:96px;line-height:1}
+.big2{display:flex;align-items:flex-end;justify-content:space-around}
+.big2 .n{font-family:'Black Han Sans';line-height:1;white-space:nowrap}
+.big2 .l{font-size:34px;font-weight:800;margin-top:12px;text-align:center}
+.nx{display:flex;align-items:center;gap:18px;margin-top:30px;font-size:30px;font-weight:800;line-height:1.35}
+.nx b{flex:none;font-family:'Black Han Sans';font-weight:400;font-size:30px;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:10px}
+.ctar{display:flex;gap:14px;margin-top:26px;font-weight:900;font-size:30px}
+.ctar div{flex:1;text-align:center;border:4px solid var(--ink);border-radius:999px;padding:14px 0;background:#fff}
+.ctar div:first-child{background:var(--th);color:#fff}
+.cmp{display:flex;gap:22px;margin-top:40px}
+.cmp>div{flex:1;border:5px solid var(--ink);border-radius:24px;padding:26px 24px;background:#fff;box-shadow:8px 8px 0 var(--ink)}
+.cmp small{display:block;font-size:28px;font-weight:900}
+.cmp p{font-family:Q,'Black Han Sans',P,sans-serif;font-size:46px;line-height:1.2;margin-top:14px}
+.cmp .r{font-size:30px;font-weight:800;margin-top:14px}
+</style></head><body>
+
+<!-- 1 COVER : 타이포 주인공 + 그림 스티커 -->
+
+<!-- 1 COVER — EP04 변주: ④ 대화 캡처형 -->
+
+<!-- 1 COVER — EP05 변주: ① 제목 상단 + 풀블리드 그림 -->
+<section class="card solid" id="c1" style="background:var(--th2)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span></div>
+  <div style="position:absolute;left:72px;right:72px;top:136px;z-index:3">
+    <div style="font-size:40px;font-weight:900;color:#B31438">“왜? 왜? 왜?” 하루 종일 묻는 아이,</div>
+    <div class="d" style="font-size:126px;line-height:1.06;margin-top:12px">관심 끌려는 게<br>아니었어요</div>
+    <div style="font-size:38px;font-weight:700;line-height:1.45;margin-top:24px">몽땅 세어 봤더니, <span class="hl" style="font-weight:900">진짜 궁금해서</span>였어요.</div>
+    <span class="chip" style="margin-top:30px">30초에 한 번 “왜?” 😵</span>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:600px;overflow:hidden;border-top:6px solid var(--ink)">
+    <img src="img/cover.png" style="width:100%;height:auto;margin-top:-16%">
+  </div>
+  <div class="swipe" style="z-index:20;background:rgba(255,244,228,.94);padding:8px 20px 10px;border-radius:14px;border-bottom-width:6px">진짜? <i>→</i></div>
+</section>
+<section class="card dark" id="c2">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span><span class="pg">02 / 07</span></div>
+  <div class="pad t">
+    <div class="lead">집 대화를 녹음해서 질문만 셌더니</div>
+    <div class="d" style="font-size:120px;margin-top:24px">한 시간에<br><span style="color:var(--th2)">107개</span> 😵</div>
+    <div class="txt" style="margin-top:20px">30초에 한 번꼴이에요.</div>
+    <div style="height:4px;background:#3A322C;margin:60px 0 54px"></div>
+    <div class="d" style="font-size:78px">그중 <span style="color:var(--good)">76개</span>는<br>진짜 궁금해서였어요</div>
+  </div>
+  <div style="position:absolute;left:72px;bottom:130px;font-family:'Black Han Sans';font-size:60px;color:var(--th2)">그럼 대답해 주면, 멈출까요?</div>
+  <div class="swipe">맞혀 보기 <i>→</i></div>
+</section>
+<section class="card solid" id="c3" style="background:var(--th2)">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span><span class="pg">03 / 07</span></div>
+  <div class="pad t">
+    <span class="chip">QUIZ</span>
+    <div class="d" style="font-size:92px;margin-top:34px">제대로 대답해 주면<br>아이는?</div>
+    <div class="opts"><div class="opt">A<span>신나서 더 물어요</span></div><div class="opt">B<span>그래도 똑같이 물어요</span></div><div class="opt">C<span>“아~” 하고 넘어가요</span></div></div>
+    <div style="margin-top:50px;font-size:36px;font-weight:800">댓글로 먼저 찍고 넘기기 👇</div>
+  </div>
+  <div class="swipe">정답 <i>→</i></div>
+</section>
+<section class="card" id="c4">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span><span class="pg">04 / 07</span></div>
+  <div class="pad t">
+    <div style="display:flex;gap:30px;align-items:center">
+      <div class="badge"><div>정답</div><div>C</div></div>
+      <div class="d" style="font-size:80px">“아~” 하고<br><span class="hl">넘어갔어요</span></div>
+    </div>
+    <div class="cmp" style="margin-top:100px">
+      <div><small style="color:var(--good)">제대로 대답하면</small><p>“아~<br>그렇구나!”</p><div class="r" style="color:var(--good)">→ 그 질문 끝</div></div>
+      <div><small style="color:var(--th)">“그냥 그래” 하면</small><p>“왜?<br>왜애??”</p><div class="r" style="color:var(--th)">→ 바로 또 물어요</div></div>
+    </div>
+    <div class="d" style="font-size:66px;margin-top:130px">아이가 원한 건<br>관심이 아니라 <span class="hl">답</span>이었어요</div>
+  </div>
+  <div class="src">Chouinard (2007) · 집 대화 녹음 분석</div>
+  <div class="swipe">하나 더 <i>→</i></div>
+</section>
+<section class="card dark" id="c5">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span><span class="pg">05 / 07</span></div>
+  <div class="pad t">
+    <div class="d" style="font-size:96px">크면서 “왜?”가<br><span style="color:var(--th2)">늘어나요</span></div>
+    <div style="font-size:34px;font-weight:800;color:#A89A8C;margin-top:56px">아이 질문 중 “왜?”로 묻는 질문</div>
+    <div class="big2" style="margin-top:30px">
+      <div><div class="l" style="color:#fff;margin:0 0 12px">어릴 땐</div><div class="n" style="font-size:110px;color:#8C7C6D">거의 0</div></div>
+      <div class="d" style="font-size:70px;color:#6E6259;padding-bottom:10px">→</div>
+      <div><div class="l" style="color:#fff;margin:0 0 12px">크면서</div><div class="n" style="font-size:110px;color:var(--th2)">4개 중 1개</div></div>
+    </div>
+        <div class="txt" style="margin-top:40px;color:var(--th2);font-weight:900">“왜?”가 늘었다면, 잘 크고 있는 거예요.</div>
+  </div>
+  <div class="vd"><small>오늘의 판정</small><p>“왜?”를 반복하는 건<br>관심 끌려는 거다</p><div class="vst">거짓</div></div>
+  <div class="swipe">그럼? <i>→</i></div>
+</section>
+<section class="card" id="c6">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span><span class="pg">06 / 07</span></div>
+  <div class="pad t">
+    <div class="d" style="font-size:78px">“왜?”가 또 오면<br><span class="hl">이렇게</span></div>
+    <div class="scr" style="margin-top:34px">
+      <div class="no"><span>이 말 대신</span><s>“그건 그냥 그런 거야.”</s></div>
+      <div class="yes"><span>이 한마디</span><b>“음, 왜 그럴까?<br>같이 찾아볼까?”</b></div>
+    </div>
+    <div style="font-size:34px;font-weight:700;margin-top:22px;color:#5E5147">모르면 모른다고 해도 괜찮아요.</div>
+    <div style="position:relative;margin-top:80px">
+      <div class="frame" style="height:470px"><img src="img/together.png" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%"></div>
+      <div class="bub" style="left:-18px;top:-44px;font-size:31px">“이게 왜 이래?”</div>
+      <div class="bub" style="right:-18px;top:-44px;font-size:32px;background:var(--th);color:#fff">“같이 찾아볼까?”</div>
+    </div>
+  </div>
+  <div class="swipe">저장 <i>→</i></div>
+</section>
+<section class="card dark" id="c7">
+  <div class="top"><span class="tag">육아 미스터리 <b>WHY?</b> <em>#05</em></span><span class="pg">07 / 07</span></div>
+  <div class="pad">
+    <div class="d" style="font-size:90px">저장해 두고<br><span style="color:var(--th2)">그 순간</span> 꺼내세요</div>
+    <div style="background:var(--paper);color:var(--ink);border-radius:32px;border:5px solid var(--th2);padding:40px 44px;margin-top:48px;position:relative">
+      <div style="font-weight:900;font-size:33px;color:var(--th)">“왜?”가 또 올 때</div>
+      <div class="d" style="font-size:56px;margin-top:14px;line-height:1.25">“음, 왜 그럴까?<br>같이 찾아볼까?”</div>
+      <div style="font-size:33px;font-weight:600;margin-top:20px;color:#5E5147">‘그냥 그런 거야’ 대신 · 모르면 같이 찾기</div>
+      <img src="img/acc.png" style="position:absolute;right:-42px;top:-128px;width:212px;transform:rotate(6deg)">
+    </div>
+    <div style="margin-top:50px;border:3px dashed #5A4E45;border-radius:26px;padding:28px 34px">
+      <div style="font-weight:900;font-size:31px;color:var(--th2)">다음 WHY? #06</div>
+      <div style="font-size:40px;font-weight:800;margin-top:10px;line-height:1.4">“만지지 마!”<br>세게 혼내야 안 만질까요?</div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:36px;font-weight:900;font-size:32px">
+      <div class="cta" style="background:var(--th2);color:var(--ink)">저장</div>
+      <div class="cta">공유</div>
+      <div class="cta" style="flex:1.8">팔로우 @littletale.kids</div>
+    </div>
+  </div>
+  <style>.cta{flex:1;text-align:center;border:4px solid var(--paper);border-radius:999px;padding:18px 0}</style>
+  <div class="src" style="bottom:38px">Chouinard MM (2007). Children's questions: a mechanism for cognitive development. Monogr. Soc. Res. Child Dev. 72(1).</div>
+</section>
+
+</body></html>

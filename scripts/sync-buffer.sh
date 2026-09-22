@@ -132,12 +132,26 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   # ── 현재 상태 — 에셋 URL 과 인스타 type 을 그대로 되돌려 보내려고 읽는다 ──────
   local cur
   cur="$(gql "query { post(input:{id:\"$pid\"}) {
-      text
+      text status dueAt
       metadata { ... on InstagramPostMetadata { type shouldShareToFeed firstComment } }
       assets { __typename ... on ImageAsset { source } ... on VideoAsset { source } }
     } }")"
   local msg; msg="$(printf '%s' "$cur" | jq -r '.errors[0].message // empty')"
   [ -z "$msg" ] || { echo "❌ $slug 조회 실패: $msg"; return 1; }
+
+  # 🔴 이미 나간 글은 editPost 가 «거절»한다 — 2026-09-21 에 10장을 R2 에 다 올린 뒤
+  #    `Account is not allowed to perform this action on post` 로 되돌아왔다.
+  #    거절 메시지만으로는 사람이 다음에 뭘 해야 할지 모른다. 그래서 손대기 «전»에 본다.
+  #    (조회는 새로 늘지 않는다 — 원래 읽던 쿼리에 status·dueAt 을 더했을 뿐이다.)
+  local was_status was_due
+  was_status="$(printf '%s' "$cur" | jq -r '.data.post.status // ""')"
+  was_due="$(printf '%s' "$cur" | jq -r '.data.post.dueAt // ""')"
+  if [ "$was_status" != "scheduled" ]; then
+    echo "🔴 $slug 은 예약본이 아닙니다 (status=$was_status) — 고칠 수 없습니다."
+    echo "   이미 나간 글은 Buffer 로 못 고칩니다. 캡션은 인스타 앱에서, 그림은 교체 불가입니다."
+    echo "   다시 내보내려면: 인스타에서 지우고 ./scripts/publish-buffer.sh 로 새로 적재하세요."
+    return 1
+  fi
 
   local n_assets kind ig_type
   n_assets="$(printf '%s' "$cur" | jq '.data.post.assets | length')"
@@ -248,6 +262,11 @@ sync_one() { # sync_one <post_id> <폴더> <dry:0|1> [media:0|1] [media_only:0|1
   local got_urls; got_urls="$(printf '%s' "$res" | jq -r '.data.editPost.post.assets[].source')"
   [ "$got_urls" = "$src_urls" ] || { echo "   ❌ 에셋 URL 이 보낸 것과 다릅니다"; ok=0; }
   [ "$ok" -eq 1 ] && echo "   ✅ 반영 확인 (캡션·첫댓글·에셋 ${got_n}개)" || return 1
+
+  # 🔺 «편집 뒤 재조회» 가드는 걷었다 (2026-09-21).
+  #    ⓐ 호출을 편마다 하나씩 늘려 24시간 rate limit 을 불렀고 다른 세션까지 막았다
+  #    ⓑ 이 계정에서는 사장님이 «일부러» 시각을 옮기고 발행하신다 — 그걸 사고로 알리면 소음이다
+  #    슬롯을 꼭 확인해야 하면 여러 편을 만진 «뒤 한 번» 묶어서 본다.
 
   # ── 보관함 — **영상을 갈아끼웠으면 보관본도 갈아끼운다** (2026-09-02 신설 · ADR-0167) ──
   # 🔴 왜 생겼나: 사용자 지시(2026-09-01)는 「buffer에 영상을 넣은 후에는 **항상**
