@@ -233,6 +233,7 @@ fi
 #    삼는다. 커버를 고쳐 다시 굽는 일(그리드 크롭 수정 같은)은 흔한데, 그때마다 편이
 #    0.2초씩 길어지고 **맨 앞에 같은 그림이 두 번** 뜬다 — 실패는 안 난다.
 #    👉 백업이 이미 있고 지금 reel 이 그보다 «머리»만큼 길면, 그 백업이 진짜 본편이다.
+BODY="$V"          # 들어올 자리(본편). 나갈 자리는 `V` 다 — 아래 주석 참조.
 if [ -f "$D/.reel.pre-cover.mp4" ]; then
   _BL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$D/.reel.pre-cover.mp4" 2>/dev/null || echo 0)
   _VL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V" 2>/dev/null || echo 0)
@@ -241,11 +242,16 @@ import sys
 b,v,h=float('$_BL'),float('$_VL'),float('${HEAD:-0.2}')
 sys.exit(0 if b > 0.1 and abs((v-b)-h) < 0.05 else 1)"; then
     echo "   ↩︎ 커버가 이미 붙어 있습니다 — 본편(.reel.pre-cover.mp4)에서 다시 붙입니다"
-    V="$D/.reel.pre-cover.mp4"
+    BODY="$D/.reel.pre-cover.mp4"
   fi
 fi
-cp "$V" "$D/.reel.pre-cover.mp4"
-printf "file '%s'\nfile '%s'\n" "$TMP/cover-seg.mp4" "$(cd "$(dirname "$V")" && pwd)/$(basename "$V")" > "$TMP/list.txt"
+# 🔴 **`V` 는 «나갈 자리»다 — 들어올 자리가 아니다** (2026-09-23 실측 · 내가 여기서 한 번 틀렸다).
+#    맨 아래가 `mv "$TMP/out.mp4" "$V"` 라, 가드가 `V` 를 백업으로 돌려놓자 **완성본이
+#    백업 파일에 쓰이고 `reel.mp4` 는 한 번도 안 바뀌었다.** 일곱 편이 그렇게 «성공»으로
+#    끝났고 로그도 새 길이를 찍었다 — 파일만 옛것이었다(CLAUDE.md §9 의 그 자리다).
+#    👉 들어올 자리는 `BODY`, 나갈 자리는 `V`. 둘을 절대 같은 변수로 쓰지 않는다.
+[ "$BODY" = "$D/.reel.pre-cover.mp4" ] || cp "$BODY" "$D/.reel.pre-cover.mp4"
+printf "file '%s'\nfile '%s'\n" "$TMP/cover-seg.mp4" "$(cd "$(dirname "$BODY")" && pwd)/$(basename "$BODY")" > "$TMP/list.txt"
 ffmpeg -y -v error -f concat -safe 0 -i "$TMP/list.txt" \
   -c:v libx264 -pix_fmt yuv420p -preset medium -crf 20 -bf 0 -c:a aac -b:a 160k \
   -movflags +faststart "$TMP/out.mp4"
