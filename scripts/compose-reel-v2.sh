@@ -819,9 +819,41 @@ $BFC\
 [m2][$((3 + O)):v]overlay=0:0:enable='between(mod(t,$P),0.5625,0.75)'[o]" \
         -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     else
+    # 🔴 **탭 물결** (2026-09-22 · ADR-0496). CTA 카드에서 칩 셋이 차례로 «눌린다».
+    #    연구 컷 입모양이 쓰는 길 그대로다 — 같은 크기의 전체 프레임을 `enable=` 시간창으로
+    #    겹친다. 물결은 칩 안에만 있으므로 카드는 한 픽셀도 안 흔들린다.
+    #    🔴 밑에 깔린 손 흔드는 영상은 **끊기지 않는다** — 겹치는 장들도 아트 박스가
+    #       뚫려 있어서 같은 자리가 계속 투명하다.
+    _TAPD="$(dirname "$FRAME")"
+    if [ "$KIND" = "card" ] && [ "$(basename "$FRAME")" = "f-cta.png" ] \
+       && [ -f "$_TAPD/f-ctatap-1a.png" ]; then
+      # 칩 하나당 0.30초(작게 .12 → 크게 .18), 칩 사이 0.22초 쉼. 첫 물결은 0.45초 뒤 —
+      # 카드가 눈에 들어올 틈을 주고 나서 누른다(샘플도 카드가 먼저 선다).
+      TAPFC=""; TAPIN=(); k=0
+      for _n in 1 2 3; do
+        for _st in a b; do
+          TAPIN+=(-loop 1 -t "$SEC" -i "$_TAPD/f-ctatap-$_n$_st.png")
+          _at=$(python3 -c "
+n,st=int('$_n'),'$_st'
+base=0.45+(n-1)*0.52
+print('%.3f %.3f' % ((base,base+0.12) if st=='a' else (base+0.12,base+0.30)))")
+          _a=${_at%% *}; _b=${_at##* }
+          _src=$([ "$k" = 0 ] && echo "b" || echo "tp$k")
+          k=$((k+1))
+          TAPFC="$TAPFC[$_src][$((k + O)):v]overlay=0:0:enable='between(t,$_a,$_b)'[tp$k];"
+        done
+      done
+      # shellcheck disable=SC2086
+      ffmpeg -y ${BGIN[@]+"${BGIN[@]}"} -loop 1 -t "$SEC" -i "$FRAME" \
+        ${TAPIN[@]+"${TAPIN[@]}"} -filter_complex \
+        "${BASEFC}${TAPFC}[tp$k]null[o]" \
+        -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
+      echo "    👆 탭 물결 3회"; : > "$W/f-cta-taps"
+    else
     ffmpeg -y ${BGIN[@]+"${BGIN[@]}"} -loop 1 -t "$SEC" -i "$FRAME" -filter_complex \
       "${BASEFC}[b]null[o]" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
+    fi
     fi
   fi
   printf "  %s %s %.2fs\n" "$(printf %02d "$i")" "$KIND" "$SEC"
@@ -1093,6 +1125,35 @@ print(f'{float(cta) + (0.0 if say else float(sys.argv[2])):.2f}')" "$DIR" "${CUR
     echo "  🎵 클로징 노래 ${_AT}초부터 ${_CLOSE_LEN}초 (닫는 커튼 + CTA)"
   else
     echo "  🔺 클로징 노래를 못 섞었습니다 — 노래 없이 나갑니다: $DIR/closing.mp3" >&2
+  fi
+fi
+
+# ── 탭음 — 물결이 번지는 그 순간 (2026-09-22 · ADR-0496) ──────────────────────
+# 🔴 **새 소리를 만들지 않는다** — 이미 있는 `brand/sfx/pop.wav`(0.14초)를 쓴다.
+#    간판 등장음이 `sfx-sparkle-ding` 을 그대로 쓴 것과 같은 규율이다.
+# 🔴 자리는 **CTA 구간의 시작 + 물결 시각**이다. 영상 쪽(`enable=`)과 같은 산식을
+#    쓴다 — 두 자리에 숫자를 따로 적으면 갈라지고, 갈라진 날 소리가 물결보다 먼저 난다.
+# 🔴 정규화 **앞**이다(노래와 같은 이유).
+_POP="$ROOT/brand/sfx/pop.wav"
+if [ -f "$_POP" ] && [ -f "$W/f-cta-taps" ]; then
+  _CTASEC="$(python3 -c "
+import json,sys; print(float((json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('cta') or {}).get('sec') or 0))" "$DIR")"
+  _T2="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
+  _CTA_AT="$(python3 -c "print(f'{max(0.0, float(\"$_T2\") - float(\"$_CTASEC\")):.3f}')")"
+  _PFC="$(python3 -c "
+at=float('$_CTA_AT')
+parts=[]; mix=['[0:a]']
+for n in range(3):
+    ms=int((at + 0.45 + n*0.52 + 0.02)*1000)
+    parts.append(f'[{n+1}:a]aresample=44100,volume=0.34,adelay={ms}|{ms},apad[p{n}]')
+    mix.append(f'[p{n}]')
+print(';'.join(parts) + ';' + ''.join(mix) + 'amix=inputs=4:duration=first:normalize=0[a]')")"
+  if ffmpeg -y -v error -i "$AMIX" -i "$_POP" -i "$_POP" -i "$_POP" \
+      -filter_complex "$_PFC" -map "[a]" -c:a pcm_s16le "$W/audio-taps.wav" >/dev/null 2>&1; then
+    AMIX="$W/audio-taps.wav"
+    echo "  👆 탭음 3회 (${_CTA_AT}초부터)"
+  else
+    echo "  🔺 탭음을 못 섞었습니다 — 소리 없이 물결만 나갑니다" >&2
   fi
 fi
 

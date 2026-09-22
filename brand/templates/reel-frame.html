@@ -436,10 +436,20 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         `<div class="t">${brTitle(String(_nx.title))}</div></div>` : "";
     /* 🔴 아이콘은 **도형**이다 — 이모지는 컬러 글리프라 브랜드 팔레트 밖 그림이 화면에 뜬다
        (2026-09-22 실물 확인: 🔖 가 빨강·노랑 그림으로 구워졌다). CSS 로 그린다. */
-    const _chip = (kind, lb, hi) =>
-      `<div class="chip${hi ? " hi" : ""}"><i class="ic ${kind}"></i>${lb}</div>`;
-    const _chips = `<div class="ctachips">${_chip("save","저장",true)}` +
-      `${_chip("share","공유",false)}${_chip("plus","팔로우",false)}</div>`;
+    /* 🔴 **탭 물결** (`?ctatap=<칩><단계>` · 2026-09-22 사장님 「저장, 팔로우 버튼
+       클릭하도록」). 2026-08-23 에 뺐던 CTA 모션을 되살리는 자리다(ADR-0496) — 그때
+       뺀 것은 «카드 전체가 확대·펄스»였고, 이건 **버튼 하나에 번지는 물결**이라
+       화면이 안 흔들린다. 샘플(WHY02 릴스)을 재서 옮겼다: 원이 버튼 가운데서
+       퍼졌다 사라지고, 카드는 가만히 있다.
+       🔴 표식만 단다 — 어느 칩이 언제 눌리는지는 **합성이 시간창으로** 정한다. */
+    const _tap = (Q.get("ctatap") || "").trim();        // 예: "2b" = 둘째 칩 · 큰 물결
+    const _tapN = _tap ? parseInt(_tap[0], 10) : 0;
+    const _tapS = _tap ? (_tap[1] || "a") : "";
+    const _chip = (kind, lb, hi, n) =>
+      `<div class="chip${hi ? " hi" : ""}${n === _tapN ? " tap " + _tapS : ""}">` +
+      `<i class="ic ${kind}"></i>${lb}</div>`;
+    const _chips = `<div class="ctachips">${_chip("save","저장",true,1)}` +
+      `${_chip("share","공유",false,2)}${_chip("plus","팔로우",false,3)}</div>`;
     const _softBlk = cta.soft ? `<div class="soft">${fmt(cta.soft)}</div>` : "";
     const _handle = m.handle ? `<div class="ctahandle">${esc(m.handle)}</div>` : "";
     const _ctaBody =
@@ -451,7 +461,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          「동화를 만드는 아이로, 곧 나와요. 프로필에서 알려드려요」. */
       : _spec === "full"  ? (_chips + _nextCard + _handle + _softBlk)
       : _softBlk;
-    frames.push(`<div class="frame c${series ? " series" : ""}${_spec ? " cta-" + _spec : ""}">
+    frames.push(`<div class="frame c${series ? " series" : ""}${_spec ? " cta-" + _spec : ""}${_tap ? " ctatap" : ""}">
       <div class="art"><img src="./_sbscenes/${ctaArt}" alt=""></div>
       ${(cta.title && !series)?`<div class="title">${fmt(cta.title)}</div>`:""}
       <div class="promise">${fmt(cta.promise)}</div>
@@ -708,6 +718,24 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     const h = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
     document.getElementById("stage").textContent =
       JSON.stringify(frames.map(f => h(salt + f)));
+    return;
+  }
+  if (Q.get("ctabox")) {
+    /* 🔴 **아트 박스를 픽셀로 «찾지» 않는다** (2026-09-22). `wave-endcard.py` 가
+       명암 가장자리로 재고 있었는데, CTA 를 `cta-full` 로 바꾸며 `.art` 비율이
+       4/5 → 4/3 이 되자 그대로 죽었다(「아트 박스 가로를 못 찾았다 168px」).
+       레이아웃은 **우리 것**이다 — 찾게 하지 말고 알려 준다. 이 장은 아트 박스만
+       단색으로 칠한 같은 프레임이고, 재는 쪽은 그 색의 사각형을 읽으면 끝이다.
+       다음에 규격이 또 바뀌어도 이 배선은 안 깨진다. */
+    document.getElementById("stage").innerHTML =
+      (frames.find(f => f.includes('class="frame c')) || "")
+        .replace('class="frame c', 'class="frame c ctabox');
+    return;
+  }
+  if (Q.get("ctatap")) {
+    /* CTA 한 장만 — 합성이 이 장을 «그 순간»에만 겹친다(연구 컷 입모양과 같은 길) */
+    document.getElementById("stage").innerHTML =
+      frames.find(f => f.includes('class="frame c')) || "";
     return;
   }
   if (CTAP) {

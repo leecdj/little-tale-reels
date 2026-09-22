@@ -376,6 +376,13 @@ HAIR_GAP = 12        # 이보다 떨어지면 다른 덩어리 (머리 vs 빨간
 # 🔴 `f-ctapulse.png` 는 CTA 카드의 **펄스 조각**이다 — 카드와 같은 지위라 제목 띠가 없다.
 #    빠져 있어서 R11-6 이 «본문 컷인데 제목이 없다»로 잡았다 (2026-08-23 실측).
 CARD_FRAMES = ("f-cta.png", "f-land.png", "f-cover.png")
+# 🔴 **탭 물결 6장과 아트 박스 자리표는 CTA 카드와 «같은 장»이다** (2026-09-22 · ADR-0496).
+#    f-ctatap-{1,2,3}{a,b} 는 칩 하나에 원을 더한 것 말고는 f-cta.png 와 픽셀이 같고,
+#    f-ctabox 는 아트 박스만 마젠타로 칠한 같은 장이다. 안 넣으면 R11-6 이 «본문 컷인데
+#    제목이 없다»로 잡는다 — `f-ctapulse.png` 가 2026-08-23 에 편 둘을 막은 그 자리다.
+#    같은 병을 같은 이름으로 두 번 앓지 않으려고 여기서 같이 적는다.
+def _is_cta_piece(name):
+    return name.startswith("f-ctatap-") or name == "f-ctabox.png"
 # 🔴 CTA 펄스 조각 — CTA 카드의 **투명 오버레이 조각**이라 제목 띠가 없다.
 #    CARD_FRAMES 에 넣으면 R11-1(꽉 찬 판)이 대신 걸린다. 제목 검사에서만 뺀다.
 TITLELESS_FRAMES = ("f-ctapulse.png",)
@@ -1525,7 +1532,7 @@ def check_reel(folder):
             continue
 
         # 카드 프레임(CTA·착지)은 자막이 아니라 이야기 밖 판이다 — "불투명하게 찍혔나"만 본다.
-        if p in CARD_FRAMES:
+        if p in CARD_FRAMES or _is_cta_piece(p):
             # 🔴 **손 흔드는 엔드카드는 일부러 뚫려 있다** (2026-09-20 · ADR-0442 D2 를 영상으로).
             #    `wave-endcard.py` 가 아트 박스 자리를 둥근 모서리째 투명하게 파고, compose 가
             #    그 자리에 `_cta-wave-bg.mp4` 를 깐다. 그러니 이 편에서 f-cta 가 꽉 차 있으면
@@ -1600,7 +1607,7 @@ def check_reel(folder):
         #
         # 🔴 덜어내기만 하면 «표지가 사라져도 조용한» 게이트가 된다(가리는 것과 없는 것이
         #    겉으로 같다 — 이 파일이 여러 번 배운 것). 그래서 덜기 전에 **있는지 먼저 본다.**
-        if _bug and p not in TITLELESS_FRAMES:
+        if _bug and p not in TITLELESS_FRAMES and not _is_cta_piece(p):
             _bz = on[:BUG_BOTTOM + 1]
             _brows = np.where(_bz.any(1))[0]
             if not len(_brows):
@@ -1668,7 +1675,7 @@ def check_reel(folder):
 
         if len(bands) == 1:
             b0, b1 = bands[0]
-            if p in TITLELESS_FRAMES:
+            if p in TITLELESS_FRAMES or _is_cta_piece(p):
                 continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
             if b0 >= (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN):
                 # 🔴 코너 버그 편은 제목 «띠»가 없는 것이 규격이다 (ADR-0314 §A-2).

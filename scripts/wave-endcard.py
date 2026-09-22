@@ -35,8 +35,32 @@ RATIO_TOL = 0.02
 RADIUS_CQW = 4.2          # border-radius:4.2cqw · 컨테이너 = 프레임 너비
 
 
+def art_box_marked(png: Path):
+    """`?ctabox=1` 로 구운 자리표 장에서 아트 박스를 **읽는다** → (x, y, w, h) 또는 None.
+
+    🔴 **찾는 게 아니라 읽는 것이다** (2026-09-22 · ADR-0496 D5). 아래 `art_box` 는
+       명암 가장자리로 «찾고» 있었는데, CTA 규격이 `cta-full` 로 바뀌며 `.art` 비율이
+       4/5 → 4/3 이 되자 그대로 죽었다 — 「아트 박스 가로를 못 찾았다 (168px)」.
+       그런데 그 레이아웃은 **우리가 쓴 것**이다. 화면에서 되찾을 이유가 없다.
+       템플릿이 아트 박스만 마젠타로 칠한 같은 장을 내고, 여기서는 그 색의 사각형을
+       읽는다. 다음에 규격이 또 바뀌어도 이 길은 안 깨진다.
+    """
+    if not png.exists():
+        return None
+    a = np.array(Image.open(png).convert("RGB"))
+    m = (a[:, :, 0] > 200) & (a[:, :, 1] < 60) & (a[:, :, 2] > 200)
+    if m.sum() < 5000:                     # 자리표가 안 칠해졌다 — 옛 길로 간다
+        return None
+    ys, xs = np.where(m)
+    x, y = int(xs.min()), int(ys.min())
+    return x, y, int(xs.max()) - x + 1, int(ys.max()) - y + 1
+
+
 def art_box(png: Path):
-    """렌더된 CTA 프레임에서 아트 박스 사각형을 잰다 → (x, y, w, h)."""
+    """렌더된 CTA 프레임에서 아트 박스 사각형을 잰다 → (x, y, w, h).
+
+    🔴 **옛 길이다** — 자리표 장(`f-ctabox.png`)이 없는 편(재고)에서만 쓴다.
+    """
     im = np.array(Image.open(png).convert("RGB")).astype(float)
     H, W, _ = im.shape
     band = im[int(H * 0.15):int(H * 0.55)]
@@ -137,7 +161,13 @@ def main():
         keep.write_bytes(cta.read_bytes())
     src = Image.open(keep).convert("RGBA")
     W, H = src.size
-    x, y, w, h = art_box(keep)
+    # 🔴 자리표 장이 있으면 **읽고**, 없으면(재고 편) 옛 길로 «찾는다».
+    _mk = art_box_marked(cta.parent / "f-ctabox.png")
+    if _mk:
+        x, y, w, h = _mk
+        print(f"   📐 아트 박스를 자리표에서 읽었다 — {w}x{h} @ {x},{y}")
+    else:
+        x, y, w, h = art_box(keep)
     rad = int(round(RADIUS_CQW / 100 * W))
 
     # ① 배경 영상 — 클립을 아트 박스 자리에 cover 로 앉힌 1080x1920
