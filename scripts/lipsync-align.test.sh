@@ -49,7 +49,17 @@ cl = m.clamp_gaps(segs)
 out["gap_capped"] = round(cl[1][2], 3)          # 0.1 * GAP_MAX(2.0) = 0.2
 out["prev_absorbs"] = round(cl[0][2], 3)        # 1.0 + (0.5-0.2) = 1.3
 
-# ⑥ 토막 계획 — 앞쪽 쉼·꼬리가 들어가나
+# ⑥ 앞머리의 «말 아닌 소리»를 뗀다 (2026-09-23 · EP.16 컷1)
+#    짧고(0.24초) 뒤가 길게 비면(0.80초) 문 닫는 소리지 말이 아니다.
+#    이걸 «말»로 세면 창이 1초 앞으로 끌려가 입이 그만큼 늦게 열린다.
+out["blip_dropped"] = [[round(x, 2) for x in s] for s in
+                       m.drop_head_blip([(0.0, 0.24), (1.04, 2.78)])]
+#    반대로 **첫 구간이 진짜 말**이면 안 뗀다 — 길거나, 뒤가 바로 이어지거나
+out["real_first_kept"] = len(m.drop_head_blip([(0.9, 1.66), (1.88, 2.82)]))
+out["short_gap_kept"] = len(m.drop_head_blip([(0.3, 0.5), (0.72, 1.4)]))
+out["single_kept"] = len(m.drop_head_blip([(0.0, 0.2)]))
+
+# ⑦ 토막 계획 — 앞쪽 쉼·꼬리가 들어가나
 kl = [(0.2, 1.0), (1.4, 2.0)]
 tg = [(0.0, 0.9), (1.2, 2.0)]
 pl = m.plan(kl, tg, 2.4, 2.0)
@@ -72,6 +82,12 @@ t "둘로 시키면 **짧은 쉼부터** 합쳐 둘"      "$(g forced_two)" "2"
 echo "▶ lipsync-align — 쉼을 크게 늘리지 않는다 (2026-09-21 사장님 판정)"
 t "쉼 배수가 GAP_MAX 로 묶인다"              "$(g gap_capped)" "0.2"
 t "넘치는 몫은 앞 토막이 진다"               "$(g prev_absorbs)" "1.3"
+
+echo "▶ lipsync-align — 앞머리 잡음 떼기 (2026-09-23)"
+t "짧고 뒤가 빈 첫 구간은 «말»이 아니다"     "$(g blip_dropped)" "[[1.04, 2.78]]"
+t "긴 첫 구간은 그대로 둔다"                 "$(g real_first_kept)" "2"
+t "뒤가 바로 이어지면 그대로 둔다"           "$(g short_gap_kept)" "2"
+t "구간이 하나뿐이면 안 뗀다"                "$(g single_kept)" "1"
 
 echo "▶ lipsync-align — 토막 계획"
 t "앞쪽 쉼·말·꼬리가 순서대로 선다"          "$(g plan_labels)" "['쉼0', '말1', '쉼1', '말2', '꼬리']"

@@ -323,6 +323,30 @@ _mg = sum(1 for _r in rows if _r.get("vskip"))
 if _mg:
     print(f"  🔗 자막 줄 {_mg}개를 컷 영상에 얹는다 — 줄이 바뀌어도 영상이 안 끊긴다")
 
+# 🔴 **자막 줄이 «실제로» 뜨는 시각을 영수증으로 남긴다** (2026-09-23 · ship-check ③-3).
+#    ③-3 은 «한 프레임만 어두운 자리»를 찾는데, 줄이 바뀌는 프레임은 들어오는 자막의
+#    알파가 0 이라 구조적으로 어둡다 — 그래서 그 자리를 건너뛴다. 그런데 게이트는 그
+#    시각을 `cuts[].voSec` 을 더해서 **따로 계산하고 있었다.** 두 곳에서 각각 재면
+#    조용히 갈린다(CLAUDE.md §9): `meta.beat`(숨)가 조각 하나를 0.45초 늘리자 게이트의
+#    산식만 그만큼 앞서서, 멀쩡한 줄 경계(물줘 9.43초)를 ❌ 로 반려했다.
+#    👉 자는 여기 하나다. 합성이 쓰고 게이트가 읽는다 (머리는 게이트가 따로 잰다).
+_cap_t, _cap_starts = 0.0, []
+for _r in rows:
+    if _r.get("vskip"):
+        continue                       # 시간은 묶인 조각(vsec)이 들고 있다
+    if _r.get("vframes"):
+        for _f3, _off3, _s3 in _r["vframes"]:
+            _cap_starts.append(round(_cap_t + float(_off3), 3))
+        _cap_t += float(_r["vsec"])
+    else:
+        if _r.get("kind") in ("scene", "rcard"):
+            _cap_starts.append(round(_cap_t, 3))
+        _cap_t += float(_r["sec"])
+(d_ / ".cap-times.json").write_text(json.dumps(
+    {"lineStarts": _cap_starts, "sceneEnd": round(_cap_t, 3),
+     "note": "합성 직후(커버 前) 타임라인 · ship-check ③-3 이 읽는다"},
+    ensure_ascii=False))
+
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -905,6 +929,12 @@ if pop > 0:
         #    반닫힘으로 겹침은 없앴는데, 들어오는 줄의 알파가 0 에서 시작하니 경계 프레임에
         #    **글자가 한 장도 없는** 순간이 생겨 그 프레임이 도로 어두워졌다(자막은 밝다).
         #    나가는 줄을 그 램프 동안 남겨 두면 «둘 다 없음»도 «둘 다 꽉 참»도 아니게 된다.
+        # 🔺 **«크로스페이드»를 시도했다가 걷었다** (2026-09-23 · 실물을 보고).
+        #    나가는 줄을 `pop` 만큼 남겨 두면 «빈 프레임»은 없어진다 — 그런데 나가는 줄은
+        #    **안 흐려진다**(fade 는 들어오는 쪽에만 걸려 있다). 그래서 3~4 프레임 동안
+        #    두 문장이 **또렷하게 겹쳐** 읽을 수 없는 덩어리가 됐다. 실물 캡처로 확인했다.
+        #    남은 «한 프레임 빔»은 33ms 짜리고, 들어오는 줄이 알파 0 에서 시작하는 한
+        #    구조적으로 생긴다. 겹친 글자보다 이쪽이 훨씬 작은 값이다.
         out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='gte(t,%.3f)*lt(t,%.3f)'[oa%d]\"
                    % (src, k, y, off, off + sec, k + 1))
         src = 'oa%d' % (k + 1)

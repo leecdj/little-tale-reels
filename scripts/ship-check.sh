@@ -831,16 +831,37 @@ if str(_m.get("series") or "").strip() if _m.get("capPop") is None else bool(_m.
 _win = max(0.30, _pop + 0.20)
 skip, _t = set(), _head
 skip.update(range(0, int(round(_head * FPS)) + 3))   # 머리(커튼·썸네일)는 통째로 뺀다
-for _c in _d.get("cuts", []):
-    _sec = float(_c.get("sec") or 0)
-    _vs = _c.get("voSec")
-    _vs = [float(x) for x in _vs] if isinstance(_vs, list) and _vs else [_sec]
-    _o = 0.0
-    for _ls in _vs:                       # 줄마다 시작 자리를 뺀다
-        _f = int(round((_t + _o) * FPS))
+# 🔴 **줄이 뜨는 시각은 «합성이 남긴 영수증»에서 읽는다** (2026-09-23 · CLAUDE.md §9).
+#    여기서 `voSec` 을 더해 다시 계산하면 합성이 넣은 것(`meta.beat` 의 숨 0.45초 등)을
+#    모르는 채 같은 값을 «두 번째로» 재게 된다 — 그러면 조용히 갈린다. 실측: 물줘 9.43초가
+#    멀쩡한 줄 경계인데 ❌ 로 반려됐다(자막 두 장이 겹친 게 아니라 **한 장도 없는**
+#    프레임이었고, 그건 떠오름(fade-in)의 구조적 비용이다).
+#    영수증이 없는 옛 편은 아래 옛 산식으로 떨어진다 — 그 편들엔 숨이 없다.
+_ct = f"{D}/.cap-times.json"
+_starts = None
+if os.path.exists(_ct):
+    try:
+        _starts = [float(x) for x in (json.load(open(_ct, encoding="utf-8")).get("lineStarts") or [])]
+    except Exception:
+        _starts = None
+if _starts:
+    for _st in _starts:
+        _f = int(round((_head + _st) * FPS))
         skip.update(range(_f - 2, _f + int(round(_win * FPS)) + 1))
-        _o += _ls
-    _t += _sec
+    # 장면 구간의 끝 = 착지·CTA 가 시작하는 자리. 그 이음매도 영수증이 들고 있다.
+    _t = _head + float((json.load(open(_ct, encoding="utf-8")).get("sceneEnd")
+                        or (max(_starts) if _starts else 0.0)))
+else:
+    for _c in _d.get("cuts", []):
+        _sec = float(_c.get("sec") or 0)
+        _vs = _c.get("voSec")
+        _vs = [float(x) for x in _vs] if isinstance(_vs, list) and _vs else [_sec]
+        _o = 0.0
+        for _ls in _vs:                       # 줄마다 시작 자리를 뺀다
+            _f = int(round((_t + _o) * FPS))
+            skip.update(range(_f - 2, _f + int(round(_win * FPS)) + 1))
+            _o += _ls
+        _t += _sec
 skip.update(range(int(round(_t * FPS)) - 2, n))          # CTA 이음매·끝 페이드
 
 bad = [(i/FPS, min(m[i-1], m[i+1]) - m[i])

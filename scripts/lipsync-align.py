@@ -259,6 +259,26 @@ def build(video, segs, out, fps=24):
     return r.returncode == 0, r.stderr.strip()[-400:]
 
 
+HEAD_BLIP = 0.35        # 이보다 짧고
+HEAD_GAP = 0.50         # 뒤에 이만큼 쉬면 — 말이 아니라 «머리의 소리»다
+
+
+def drop_head_blip(sp):
+    """클립 맨 앞의 **말 아닌 소리**를 떼어낸다 (문 닫는 소리 · 인코더 클릭 · 효과음).
+
+    🔴 왜 필요한가 (2026-09-23 실측 · EP.16 컷1): 클립 소리가
+       `[(0.00,0.24), (1.04,2.78)]` 인데 우리 줄은 한 마디다. 구간 수를 맞추느라
+       둘을 합치면 말의 시작이 **1.04초에서 0.00초로** 끌려가고, 합성이 그 자리부터
+       창을 잡아 입이 1초 늦게 열린다. 첫 구간이 **짧고 · 뒤가 길게 비면** 말이 아니다.
+    """
+    if len(sp) < 2:
+        return sp
+    (a0, a1), (b0, _) = sp[0], sp[1]
+    if (a1 - a0) < HEAD_BLIP and (b0 - a1) >= HEAD_GAP:
+        return sp[1:]
+    return sp
+
+
 def mouth_curve(clip, fps=24):
     """입 주변의 프레임 차이 곡선 — `mouth_span` 과 같은 창, 값을 그대로 돌려준다."""
     try:
@@ -401,41 +421,37 @@ def main():
             print(f"❌ 컷{n} — 우리 TTS 줄 파일이 모자란다 (voice/v-{n}-*.mp3)"); bad += 1; continue
         # 🔴 **양쪽을 같은 자로 잰다.** 줄 수가 아니라 «말 구간 수»가 짝이다.
         ke_env, ou_env = env, envelope(ours)
-        kl, tg = spans(ke_env, 0), spans(ou_env, 0)
+        kl, tg = drop_head_blip(spans(ke_env, 0)), spans(ou_env, 0)
         if len(kl) != len(tg):                     # 갈리면 많은 쪽을 적은 쪽에 맞춘다
             want = min(len(kl), len(tg))
-            kl, tg = spans(ke_env, want), spans(ou_env, want)
+            kl, tg = drop_head_blip(spans(ke_env, want + 1))[:want] or \
+                     drop_head_blip(spans(ke_env, want)), spans(ou_env, want)
+            if len(kl) != want:
+                kl = drop_head_blip(spans(ke_env, want))
         if not kl or len(kl) != len(tg):
             print(f"❌ 컷{n} — 말 구간이 Kling {len(kl)}개 · 우리 {len(tg)}개. 손으로 본다"); bad += 1; continue
 
         clip_len, cut_sec = dur(raw), float(c.get("sec") or 0)
-        # 🔴 **창을 «말이 시작되는 자리»에 포갠다.** 합성이 이 값을 받아 `-ss` 로 쓴다.
+        # 🔴 **창을 «입이 열리는 자리»에 포갠다.** 합성이 이 값을 받아 `-ss` 로 쓴다.
         #    클립이 컷보다 길다는 것(Kling 최소 3초)이 이 여유의 출처다.
+        #
+        # 🔴 **입의 시각은 «클립 자신의 소리»다** (2026-09-23 · 화면 자를 걷어낸 자리).
+        #    `--sound on` 으로 구우면 Kling 이 소리와 입을 **한 번에** 만든다 — 그 소리가
+        #    울리는 순간이 곧 입이 열리는 순간이고, 이건 재는 게 아니라 **구조상 참**이다.
+        #    검출기도 얼굴 찾기도 필요 없고, 화자가 아이든 엄마든 화면 어디에 서 있든 같다.
+        #
+        # 🔴 화면으로 재던 자를 **걷었다.** `crop=iw/3:ih/6:iw/3:ih*0.45` 는 «얼굴 가운데
+        #    아래»가 아니라 **화면의 고정된 한 칸**이었다. 컷1(밀리 클로즈업)에서는 우연히
+        #    입 근처였지만, 컷2(엄마가 문간에 서서 말하는 컷)에서는 그 칸이 **침대와 벽**이다.
+        #    그래서 컷1 은 맞고 컷2 만 틀리는 병이 났다 — 사장님 「첫번째 대사는 맞는데
+        #    두번째는 원래 맞았던 게 다시 안 맞는다」(2026-09-23). 실측 어긋남:
+        #      EP.14 컷2 소리 0.540 vs 화면 0.625 · EP.15 컷2 0.540 vs 0.292
+        #      EP.19 컷2 0.700 vs 0.458 · EP.16 컷2 1.240 vs 화면이 못 잡음
+        #    검출기가 엄마를 못 찾은 게 아니다 — **자가 아무도 안 보고 있었다.**
+        # 🔺 `mouth_span`·`mouth_curve`·`mouth_lag` 는 **소리 없는 클립**의 뒷받침으로만
+        #    남긴다(지금 길은 `--sound on` 뿐이라 거기까지 안 간다).
         _room = max(0.0, clip_len - cut_sec)
         ss = min(max(0.0, kl[0][0] - tg[0][0]), _room)
-        # 🔴 **창은 «입이 움직이기 시작하는 자리»에 포갠다 — 화면으로 잰다** (2026-09-23).
-        #    소리 자는 배경음에 속아 말 구간을 토막으로 잡는다(위 `mouth_span` 주석).
-        #    실측(EP.20 컷1): 소리로는 말이 0.32초인데 **입은 1.75초** 움직인다 —
-        #    우리 줄(약 2.0초)과 15% 차이지 «2배»가 아니었다. 속도가 아니라 **자리** 문제다.
-        # 🔴 **입이 «열리는 순간»을 맞추고, 말보다 조금 «먼저» 오게 둔다** (2026-09-23 사장님).
-        #    곡선 상관(`mouth_lag`)도 써 봤는데 사장님 판정이 「입이 더 늦게 움직인다」였다 —
-        #    상관은 말 전체의 리듬을 맞추느라 **시작을 뒤로 미룬다.** 사람 눈이 보는 것은
-        #    리듬이 아니라 **첫 순간**이다.
-        #    실측(EP.20 컷1 · 입 열림 0.542초): 창 0.375 → 입이 +0.167초 늦음(반려) ·
-        #    창 0.522 → +0.020초(「조금 안 맞는다」) · 창 0.622 → 입이 **80ms 먼저**.
-        #    🔴 방향은 대칭이 아니다 — 방송 기준도 소리가 늦는 건 ~125ms 까지 봐주고
-        #    앞서는 건 ~45ms 만 봐준다. 즉 **입이 먼저인 쪽이 안전하다.**
-        #    조절은 `LT_MOUTH_LEAD`(초). 곡선 상관은 입을 못 찾을 때의 뒷받침으로 남긴다.
-        _room2 = max(0.0, clip_len - cut_sec)
-        _lead = float(os.environ.get("LT_MOUTH_LEAD", "0.08"))
-        _ms = mouth_span(raw)
-        if _ms is not None:
-            _ours0 = tg[0][0] if tg else 0.0
-            ss = min(max(0.0, _ms[0] - _ours0 + _lead), _room2)
-        else:
-            _lag = mouth_lag(raw, ours, _room2)
-            if _lag is not None:
-                ss = min(max(0.0, _lag), _room2)
         # 🔴 우리 목소리 임시 wav 는 **창을 고른 뒤에** 지운다 — `mouth_lag` 가 그 파일을 읽는다
         tmp.unlink(missing_ok=True)
         if a.print_ss:
