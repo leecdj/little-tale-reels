@@ -59,7 +59,16 @@ out["real_first_kept"] = len(m.drop_head_blip([(0.9, 1.66), (1.88, 2.82)]))
 out["short_gap_kept"] = len(m.drop_head_blip([(0.3, 0.5), (0.72, 1.4)]))
 out["single_kept"] = len(m.drop_head_blip([(0.0, 0.2)]))
 
-# ⑦ 토막 계획 — 앞쪽 쉼·꼬리가 들어가나
+# ⑦ 화자의 입이 화면 밖이면 «어긋남»을 판정 안 한다 (2026-09-23 · 엄마 편 파일럿)
+#    🔴 관용구: **이유가 있어야** 열린다. `true`·빈 값·짧은 말로는 안 열린다.
+out["offscr_open"] = m.offscreen_reason(
+    {"voOffScreen": "엄마가 뒷모습으로만 말한다 — 얼굴이 화면 밖이다"}) or ""
+out["offscr_true"] = m.offscreen_reason({"voOffScreen": True}) or "안 열림"
+out["offscr_empty"] = m.offscreen_reason({"voOffScreen": "  "}) or "안 열림"
+out["offscr_short"] = m.offscreen_reason({"voOffScreen": "뒷모습"}) or "안 열림"
+out["offscr_none"] = m.offscreen_reason({}) or "안 열림"
+
+# ⑧ 토막 계획 — 앞쪽 쉼·꼬리가 들어가나
 kl = [(0.2, 1.0), (1.4, 2.0)]
 tg = [(0.0, 0.9), (1.2, 2.0)]
 pl = m.plan(kl, tg, 2.4, 2.0)
@@ -88,6 +97,13 @@ t "짧고 뒤가 빈 첫 구간은 «말»이 아니다"     "$(g blip_dropped)"
 t "긴 첫 구간은 그대로 둔다"                 "$(g real_first_kept)" "2"
 t "뒤가 바로 이어지면 그대로 둔다"           "$(g short_gap_kept)" "2"
 t "구간이 하나뿐이면 안 뗀다"                "$(g single_kept)" "1"
+
+echo "▶ lipsync-align — 입이 화면 밖인 컷의 면제 (2026-09-23)"
+t "이유를 적으면 열린다"                     "$(g offscr_open)" "엄마가 뒷모습으로만 말한다 — 얼굴이 화면 밖이다"
+t "🔴 true 로는 안 열린다"                   "$(g offscr_true)" "안 열림"
+t "🔴 빈 값으로는 안 열린다"                 "$(g offscr_empty)" "안 열림"
+t "🔴 짧은 말로는 안 열린다"                 "$(g offscr_short)" "안 열림"
+t "칸이 없으면 안 열린다"                    "$(g offscr_none)" "안 열림"
 
 echo "▶ lipsync-align — 토막 계획"
 t "앞쪽 쉼·말·꼬리가 순서대로 선다"          "$(g plan_labels)" "['쉼0', '말1', '쉼1', '말2', '꼬리']"

@@ -279,6 +279,22 @@ def drop_head_blip(sp):
     return sp
 
 
+OFFSCREEN_MIN = 10      # 이유가 이보다 짧으면 안 열린다 (빈 값·true 도 마찬가지)
+
+
+def offscreen_reason(cut):
+    """`cuts[].voOffScreen` 의 **이유**를 돌려준다 — 없거나 이유가 아니면 `None`.
+
+    🔴 관용구다(`cuts[].freezeOk`·`meta.overLength`·`check-prompts` P11 과 같은 칸):
+       **면제는 조용하지 않다** — 이유를 적어야 열리고, 열린 사실을 화면에 찍는다.
+       `true` 나 빈 문자열로는 안 열린다.
+    """
+    v = cut.get("voOffScreen")
+    if isinstance(v, str) and len(v.strip()) >= OFFSCREEN_MIN:
+        return v.strip()
+    return None
+
+
 def mouth_curve(clip, fps=24):
     """입 주변의 프레임 차이 곡선 — `mouth_span` 과 같은 창, 값을 그대로 돌려준다."""
     try:
@@ -499,8 +515,22 @@ def main():
             offs += [ks - ss - ts, ke - ss - te]
         off = max(abs(x) for x in offs)
         off_raw = max(abs(x) for x in offs_raw)
+        # 🔴 **화자의 입이 화면에 없으면 «어긋남»을 판정하지 않는다** (2026-09-23 · 엄마 편
+        #    파일럿 실측 · `cuts[].voOffScreen`). 이 값이 재는 것은 «입이 우리 말과 같이
+        #    움직이나»인데, 엄마 편은 엄마가 **뒷모습으로만** 말한다 — 볼 입이 없다.
+        #    실측(EP.28 컷2): 어긋남 1.140초로 ❌ 가 찍혔는데 그 컷엔 입이 한 프레임도 없다.
+        #    고칠 수 없는 실패로 게이트를 빨갛게 두면 사람이 검사기를 안 믿게 된다(A6).
+        #    🔴 **창은 그대로 잡는다 — 건너뛰지 않는다.** 창은 «입»이 아니라 «그 사람이 제
+        #    소리에 맞춰 움직이는 자리»를 고르는 것이라, 얼굴이 안 보여도 몸짓·고갯짓이
+        #    우리 말과 같이 간다. 그리고 `check-clip-motion` ①-6 이 이 창을 읽으므로,
+        #    여기서 건너뛰면 그 검사가 **화면에 안 나가는 구간**으로 되돌아간다(오늘 고친 자리).
+        #    👉 면제는 **판정 한 줄**뿐이고, 관용구대로 **이유가 있어야** 열린다
+        #       (빈 값·`true` 로는 안 열린다 · `check-prompts` P11 과 같은 칸을 읽는다).
+        _offscr = offscreen_reason(c)
         mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
                 else "❌ 너무 어긋났다")
+        if _offscr:
+            mark = f"— 입이 화면 밖이라 **판정 안 함**: {_offscr}"
         # 🔴 **이미 늘려 맞춰 나간 컷은 그 뒤의 값으로 판정한다.** 판정은 «원본 클립이
         #    얼마나 어긋났나»가 아니라 «화면에 나가는 것이 얼마나 어긋났나»다.
         #    영수증이 그 값을 들고 있다(`--dry-run` 은 다시 계산할 재료가 없다).
@@ -517,6 +547,8 @@ def main():
             off = _after
             mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
                     else "❌ 너무 어긋났다")
+            if _offscr:
+                mark = f"— 입이 화면 밖이라 **판정 안 함**: {_offscr}"
             print(f"   창 0초부터 쓴다 (늘려 맞춘 컷 — 말이 0초에서 시작한다)")
             print(f"   말 구간 경계 최대 어긋남 **{off:.3f}초** ({off*24:.1f}프레임) {mark}"
                   f"   · 늘려 맞추기 전 {off_raw:.3f}초")
@@ -580,6 +612,8 @@ def main():
         os.replace(tmp_out, out)
         got = dur(out)
         rec = {"cut": n, "how": how, "clip": clip_len, "cutSec": cut_sec, "out": round(got, 3),
+               # 면제를 영수증에도 적는다 — 나중에 「왜 이 컷만 안 빨갛나」를 되물을 자리다
+               **({"offScreen": _offscr} if _offscr else {}),
                "offsetAfter": (round(off_after, 3) if off_after is not None else None),
                "offsetMax": round(off, 3), "offsetFrames": round(off * 24, 1),
                "kling": [[round(x, 3) for x in s_] for s_ in kl],
@@ -593,7 +627,7 @@ def main():
         (d / "clips" / f".lipsync-{n}.json").write_text(
             json.dumps(rec, ensure_ascii=False, indent=1))
         print(f"   ✓ {out.name} {got:.2f}초 ({how}) · 영수증 .lipsync-{n}.json")
-        if off > OFF_FAIL:
+        if off > OFF_FAIL and not _offscr:
             bad += 1
     return 1 if bad else 0
 
