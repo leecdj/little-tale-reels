@@ -55,8 +55,31 @@ PRODUCT = ("세제", "스프레이", "튜브", "캡슐", "음료", "접착제", 
 PLAIN = ("민무늬", "라벨이 없", "라벨 없", "글자", "상표", "무지")
 # 🔴 P8 용 — 프롬프트는 영어라 배우를 영문 이름으로 부른다(`scene-prompt.EN`).
 #    「대본에 없는 배우를 프롬프트가 부르나」를 보려면 두 이름을 이어야 한다.
-ACTORS_EN = {"엄마": "the MOTHER", "아빠": "the FATHER",
-             "토리": "Tori", "오냐": "Grandma Onya"}
+# 🔴 **사본을 두지 않는다 — 정본(`scene-prompt`)에서 읽는다** (2026-09-23).
+#    여기 손으로 박아 둔 목록이 조용히 낡았다: 엄마 편 배우 셋을 정본에 등록했는데 이
+#    목록만 옛 넷이라, `외할머니`가 선 컷을 **«어른이 없는 장면»**으로 읽고 「없던 어른이
+#    화면 끝에 잘린 채 선다」로 반려했다. 배우가 늘 때마다 새는 자리라(하루에 네 번째다 —
+#    README·scene-prompt·gen-scenes·acting-direction) 목록을 이어 붙이지 않고 출처를 하나로 만든다.
+#    🔴 이름이 «ACTORS_EN» 이라 전 배우처럼 보이지만 **어른 목록**이다 — P8 ② 가 쓰는 자를
+#    뜻대로 부른다(`_ADULTS`). 아이를 넣으면 아이 혼자 있는 장면이 «어른이 있는 장면»이 되어
+#    그 가드가 헛돈다. 못 읽으면 옛 넷으로 떨어진다(fail-safe).
+def _adults_en():
+    _en, _names = {}, ("엄마", "아빠", "오냐")
+    try:
+        _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scene-prompt.py")
+        _sp = importlib.util.spec_from_file_location("_scene_prompt_canon", _p)
+        _m = importlib.util.module_from_spec(_sp)
+        _sp.loader.exec_module(_m)
+        _en = dict(getattr(_m, "EN", {}) or {})
+        _names = tuple(getattr(_m, "ADULTS", ()) or _names)
+    except Exception:
+        pass
+    _out = {n: _en[n] for n in _names if n in _en}
+    return _out or {"엄마": "the MOTHER", "아빠": "the FATHER", "오냐": "Grandma Onya"}
+
+
+_ADULTS = _adults_en()
+ACTORS_EN = _ADULTS
 # 프롬프트가 **어른을 허가**하는 문구
 ADULT_OK = "FOREGROUND FRAGMENT"
 
