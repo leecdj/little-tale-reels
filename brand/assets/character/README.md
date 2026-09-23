@@ -52,6 +52,20 @@
 오냐  Grandma Onya, a grandmother in her 70s with GRAY HAIR IN A LOW BUN and ROUND
       GLASSES, slightly hunched, wearing a PLUM-PURPLE CARDIGAN over a MUSTARD blouse
       and a LONG GRAY SKIRT with comfy slippers
+큰밀리  Teen Milli, the same girl at 15, with the SAME SHORT CURLY AUBURN hair
+      (still short, not passing her chin), wearing a NAVY school blazer over a white
+      shirt, a GREY PLEATED SCHOOL SKIRT above the knee, BLACK KNEE SOCKS and BROWN
+      LOAFERS, a TAN BACKPACK and white wireless earbuds — she is clearly Milli grown
+      up: identical hair colour and curl size, but a teenager's long limbs and a
+      visible jawline, NEVER a small child's round face
+어린엄마  Little Mom, Mom as a 6-year-old girl in the 1990s, with WAVY BROWN hair in two
+      low pigtails, wearing a MINT top-and-bottom set with a small YELLOW collar — she
+      is clearly the MOTHER as a small child: same wavy brown hair colour and face
+      shape, and she is NOT Milli (never auburn curls, never a yellow raincoat)
+외할머니  Young Grandma, Mom's mother in her early 30s in the 1990s, with SHORT PERMED
+      dark brown hair, wearing a WINE-RED knit vest over a cream blouse and a LONG BEIGE
+      SKIRT with pale yellow flats — a different person from the MOTHER, though they
+      share a warm face and eye shape
 ```
 
 ## 🔴 화풍 = 2D 기본 · 3D 는 3편에 1편 (2026-09-04 · [ADR-0273](../../../docs/decisions/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md))

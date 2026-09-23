@@ -209,6 +209,21 @@ $roster
 · the MOTHER: 굳어 있는 얼굴")
 run "얼굴이 보이는 엄마의 표정은 통과한다" "$d" ""
 
+echo "▶ P11 화자가 화면 밖인 컷 — 엄마 편 (2026-09-23)"
+# 🔴 이 규칙은 「대사는 입」(ADR-0335)에서 왔고 전제가 «화자가 화면에 있다»다.
+#    엄마 편은 엄마가 **얼굴 없이**(뒷모습·손만) 말하고, 문 뒤에서 나는 목소리도 있다.
+#    이유를 적으면 건너뛰되, **화자가 화면에 서는 컷은 그대로 걸려야 한다.**
+p11_scene='밤 거실. 엄마가 소파에 뒷모습으로 앉아 있고 밀리가 복도에 서 있다.'
+d=$(mk p11bad "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"$p11_scene\",\"vo\":[\"\\\"오늘은 혼자 자 볼까?\\\"\"],\"voWho\":[\"parent\"]}]}" \
+  "SCENE: $p11_scene")
+run "화자 얼굴 크기가 없으면 잡는다" "$d" "P11"
+d=$(mk p11off "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"$p11_scene\",\"vo\":[\"\\\"오늘은 혼자 자 볼까?\\\"\"],\"voWho\":[\"parent\"],\"voOffScreen\":\"엄마 편은 엄마 얼굴이 어느 컷에도 안 나온다 — 뒷모습으로 말한다\"}]}" \
+  "SCENE: $p11_scene")
+run "이유를 적으면 건너뛴다" "$d" ""
+d=$(mk p11empty "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",\"scene\":\"$p11_scene\",\"vo\":[\"\\\"오늘은 혼자 자 볼까?\\\"\"],\"voWho\":[\"parent\"],\"voOffScreen\":true}]}" \
+  "SCENE: $p11_scene")
+run "true 로는 안 열린다 (이유가 있어야 한다)" "$d" "P11"
+
 echo "▶ 굽는 명령에 묶여 있나 — 관문을 건너뛸 수 없어야 한다"
 if grep -q "check-prompts.py" scripts/gen-scenes.sh; then
   echo "  ✓ gen-scenes.sh 가 관문을 부른다"; PASS=$((PASS+1))
