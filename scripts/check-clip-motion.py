@@ -279,6 +279,25 @@ def main():
         #    **한 번도 화면에 안 나가는 구간**을 재고 있었다 — 통과도 반려도 근거가 없었다.
         #    👉 창의 끝을 클립 끝에 붙인다. 클립이 컷보다 짧으면(반복·늘림) 0 에서 시작한다.
         cf = max(0.0, clip_len - sec)
+        # 🔴 **대사 컷은 «끝에 붙이는» 창을 안 쓴다** (2026-09-23 · 같은 병의 두 번째 재발).
+        #    ADR-0253 이 이 자리를 한 번 고쳤는데(「합성기가 실제로 쓰는 창을 잰다」), 그 뒤에
+        #    입모양 맞추기가 들어오면서 합성기는 `voWho` 컷의 창을 **`lipsync-align --print-ss`**
+        #    에서 받아 간다 — 이 검사만 옛 규칙에 남아 있었다.
+        #    실측(EP.15 컷2): 검사가 본 창 1.87~2.90초, 화면에 나간 창 **0.54~1.57초**.
+        #    검사는 한 번도 안 나가는 구간을 보고 「어느 창으로도 안 된다」고 반려했다.
+        #    👉 자는 한 곳이다 — 합성기와 **같은 명령**을 부른다(값을 다시 계산하지 않는다).
+        if c.get("voWho"):
+            try:
+                _r = subprocess.run(
+                    [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                  "lipsync-align.py"),
+                     folder, "--cut", str(n), "--print-ss"],
+                    capture_output=True, text=True, timeout=180)
+                _v = (_r.stdout or "").strip().splitlines()
+                if _v:
+                    cf = max(0.0, min(float(_v[-1]), max(0.0, clip_len - sec)))
+            except Exception:
+                pass
         _declared = float(c.get("clipFrom") or 0)
         if _declared and abs(_declared - cf) > 0.05:
             print(f"     🔺 컷{n} `clipFrom: {_declared}` 은 합성기가 안 읽는다 — "
