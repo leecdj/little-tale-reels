@@ -203,6 +203,15 @@ def main():
     ap.add_argument("--say", type=float, default=SAY_K)
     ap.add_argument("--gap", type=float, default=GAP_K)
     ap.add_argument("--dry-run", action="store_true")
+    # 🔴 **`voice_change` 는 이제 꺼져 있다** (2026-09-23 사장님 판정). 목소리를 바꾸면
+    #    짧고 센 줄에서 **말이 망가진다** — 되읽기 가드로 걸러 봤지만 STT 닮음으로는 못 가른다
+    #    (실측: EP.19 0.83 · EP.20 0.78 · EP.21 0.80 이 다 «통과»였는데 귀에는 틀렸다).
+    #    👉 사장님이 고른 길은 **Kling 목소리를 프롬프트로 고치는 것**이다 —
+    #    「여섯 살」 + 「느낌표 빼기」(`clip-prompt._voice_clause` · `_calm_line`).
+    #    대사와 속마음의 목소리가 갈리는 것은 **받아들인 값**이다.
+    #    배선은 남긴다(`--voice`) — 복제 목소리가 좋아지면 다시 켜면 된다.
+    ap.add_argument("--voice", action="store_true",
+                    help="복제 목소리로 갈아끼운다 (기본 꺼짐 — 말이 망가진다)")
     a = ap.parse_args()
     d = pathlib.Path(a.folder)
     sb = json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
@@ -233,6 +242,24 @@ def main():
         print(f"\n── 컷{n} · {who}({name}) · 자막 {len(lines)}줄 · 클립 {la.dur(raw):.2f}초")
         if a.dry_run:
             print(f"   (dry-run) voice_change → 말 {a.say}배 · 쉼 {a.gap}배"); continue
+        if not a.voice:
+            _src = raw
+            c.pop("clipVoiceKept", None)
+            print(f"   · Kling 목소리를 그대로 쓴다 (`--voice` 없음 · 크레딧 0)")
+            br = d / "clips" / f"cut{n}.brisk.mp4"
+            _, err = brisk(_src, br, a.say, a.gap)
+            if err:
+                print(f"❌ 컷{n} 속도: {err}"); bad += 1; continue
+            got, err = split_lines(br, d, n, len(lines))
+            if err:
+                print(f"❌ 컷{n} 줄 자르기: {err}"); bad += 1; continue
+            shutil.copy2(br, d / "clips" / f"cut{n}.mp4")
+            for k, v in got:
+                contig[k] = v
+            c["clipVoice"] = True
+            print(f"   ✓ {la.dur(raw):.2f}초 → {la.dur(br):.2f}초 · 줄 자리 "
+                  + " · ".join(f"{k} {v:.2f}초" for k, v in got))
+            continue
         vo = d / "clips" / f"cut{n}.voiced.mp4"
         # 🔴 **이미 목소리를 바꿔 둔 파일이 있으면 다시 안 산다** — 속도·가장자리만 고치는
         #    재시도가 크레딧을 또 태우면 안 된다(1크레딧/컷이지만 값의 문제가 아니라 습관이다).
