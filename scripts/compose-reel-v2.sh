@@ -979,8 +979,21 @@ for f, _, _ in json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I
       # 🔴 입력 번호는 **자막 장 수 + 1** 이다(줄이 여럿이면 2 가 아니다).
       TBFC=";[oa][$((NFRIN + 1)):v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
     fi
+    # 🔴 **`shiftY` 는 위로도 민다** (2026-09-23 사장님 「밀리 얼굴이 너무 밑에 있다 —
+    #    영상을 새로 굽는 게 아니라 얼굴이 더 위에 뜨도록」 · EP.18 컷5).
+    #    그 컷은 Kling 이 얼굴을 낮게 잡아서 **자막 상자가 입을 덮었다.** 줌은 답이 아니었다 —
+    #    머리가 이미 화면 폭의 87% 라 확대하면 머리카락이 좌우로 잘리고, 가운데 아래에 있는
+    #    점은 확대해도 잘 안 올라간다(위로 1px 올리려면 확대로 5.7px 이 필요하다 · 실측).
+    #    👉 **올리고 아래를 메운다.** 메우는 자리는 노란 우비·흐린 보도라 `fillborders=smear`
+    #    한 줄이면 이음매가 안 보인다(180px 로 실물 확인).
+    #    🔴 아래 «자동 내림»(ADR-0305)과 싸우지 않는다 — 그건 `shiftY` 가 0 일 때만 돈다.
+    if [ "$SHIFTY" -lt 0 ]; then
+      SHIFTFC="crop=1080:$((1920 + SHIFTY)):0:$((-SHIFTY)),pad=1080:1920:0:0,fillborders=bottom=$((-SHIFTY)):mode=smear"
+    else
+      SHIFTFC="pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0"
+    fi
     ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
