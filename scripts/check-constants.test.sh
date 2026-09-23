@@ -131,9 +131,26 @@ fi
 # 🔴 배우 명단 사본 — 세 파일에 있다. 한 곳만 배우를 더하면 새 배우가 조용히 반려되거나
 #    프롬프트에서 빠진다 (2026-08-19 토리·오냐 등록 때 네 곳을 손으로 맞췄다).
 echo "▶ 배우 명단이 세 파일에서 같나"
-C1="$(grep -oE 'CAST = \([^)]*\)' scripts/acting-direction.py | head -1)"
-C2="$(grep -oE 'CAST = \([^)]*\)' scripts/check-storyboard.py | head -1)"
-if [ -n "$C1" ] && [ "$C1" = "$C2" ]; then
+# 🔴 **줄바꿈 하나에 이 계약이 죽었다** (2026-09-23 실측). 옛 자는 `grep -oE` 였고
+#    grep 은 **줄 단위**라, 배우가 늘어 튜플이 두 줄로 갈리는 순간 `[^)]*\)` 가 영영
+#    안 맞아 **양쪽이 빈 문자열**로 읽혔다 — 그러면 「CAST 가 다르다」로 떨어지고,
+#    빈 값끼리 같았다면 더 나빴다(**아무 배우도 안 들어 있는 명단**이 «일치»가 된다).
+#    엄마 편 배우 셋을 등록하며 줄이 갈렸고 그 자리에서 났다.
+#    👉 파이썬으로 **여러 줄에 걸친 튜플**을 읽고, 이름만 뽑아 정규화해서 견준다.
+_cast_of() { python3 -c "
+import re, sys
+t = open(sys.argv[1], encoding='utf-8').read()
+m = re.search(r'^\s*CAST\s*=\s*\(([^)]*)\)', t, re.M | re.S)
+if not m:
+    sys.exit(0)
+print(' '.join(sorted(re.findall(r'\"([^\"]+)\"', m.group(1)))))" "$1"; }
+C1="$(_cast_of scripts/acting-direction.py)"
+C2="$(_cast_of scripts/check-storyboard.py)"
+# 🔴 **빈 값은 «일치»가 아니다** — 읽기가 실패한 것이다. 둘 다 비면 위 옛 자에서
+#    「아무 배우도 안 든 명단끼리 같다」로 통과할 뻔했다(조용히 헛도는 게이트).
+if [ -z "$C1" ] || [ -z "$C2" ]; then
+  bad "배우 명단을 못 읽었다 — acting-direction:[$C1] check-storyboard:[$C2]. CAST 튜플의 꼴이 바뀌었으면 위 _cast_of 도 같이 고쳐라"
+elif [ "$C1" = "$C2" ]; then
   MISS=""
   for n in 밀리 엄마 아빠 토리 오냐; do
     echo "$C1" | grep -q "$n" || continue
