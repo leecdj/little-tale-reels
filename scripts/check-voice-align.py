@@ -208,6 +208,22 @@ def prime_leak(text, heard, prime):
     return None
 
 
+def ledger_sortkey(k):
+    """`voice/.lines.json` 의 id 정렬 — «컷-줄»이 아닌 것도 받는다.
+
+    🔴 **원장에 «컷-줄» 이 아닌 id 가 들어온다** (2026-09-23 실측). 「이럴 땐, 이 한마디」
+       (`meta.parentLine` · ADR-0474)가 `say` 로 들어오면서 이 자리가 **ValueError 로
+       터졌다** — 판정이 아니라 크래시라 `ship-check` 가 편 8개를 통째로 막았는데
+       화면에는 ❌ 한 줄도 안 찍혔다(파이썬 스택만 나왔다). 숫자가 아닌 id 는 뒤로
+       보낸다 — 그 줄도 검사는 받는다(파일이 `v-say.mp3` 로 실제로 있다).
+    """
+    try:
+        x, y = k.split("-")
+        return (0, int(x), int(y), "")
+    except ValueError:
+        return (1, 0, 0, str(k))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
@@ -217,14 +233,12 @@ def main():
     ledger = json.loads((folder / "voice/.lines.json").read_text(encoding="utf-8"))
     key = env_key()
 
-    def sortkey(k):
-        x, y = k.split("-"); return (int(x), int(y))
 
     bad = warn = 0
     PRIME = prime_text()
     if PRIME is None:
         print("  ⚠️ 프라임 문구를 못 읽었다 — 누출 검사를 **안 돌렸다** (gen-voice-onetake.py 확인)")
-    for lid in sorted(ledger, key=sortkey):
+    for lid in sorted(ledger, key=ledger_sortkey):
         text = ledger[lid].split("|")[-1]
         f = folder / f"voice/v-{lid}.mp3"
         if not f.exists():

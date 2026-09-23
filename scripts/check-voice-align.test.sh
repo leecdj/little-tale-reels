@@ -97,4 +97,16 @@ t "STT 오인식은 안 잡는다 (떼도 안 좋아진다)" \
 t "자막이 원래 그렇게 시작하면 안 잡는다" \
   "$(leak '할게요 라고 말했어요' '할게요 라고 말했어요')" "^없음$"
 
+# ── 원장 정렬 (2026-09-23) ──────────────────────────────────────────────────
+#    🔴 「이럴 땐, 이 한마디」가 `say` 로 들어오자 정렬이 **ValueError 로 터졌다.**
+#       판정이 아니라 크래시라 ship-check 가 편 8개를 막았는데 화면엔 ❌ 한 줄도 없었다.
+#       «컷-줄»이 아닌 id 도 받아서 **뒤로** 보내야 한다(그 줄도 검사는 받는다).
+echo "▶ 원장에 «컷-줄» 아닌 id 가 섞여도 안 터진다"
+t "say 가 섞인 원장이 정렬된다 (뒤로 간다)" \
+  "$(python3 -c "
+import importlib.util as u
+s=u.spec_from_file_location('va','scripts/check-voice-align.py')
+m=u.module_from_spec(s); s.loader.exec_module(m)
+print(','.join(sorted(['1-0','say','10-1','2-0'], key=m.ledger_sortkey)))")" "1-0,2-0,10-1,say"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
