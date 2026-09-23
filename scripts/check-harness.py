@@ -39,6 +39,19 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": ".cap-times.json",
+        "writers": ["compose-reel-v2.sh"],
+        "readers": ["ship-check.sh"],
+        "why": "자막 줄이 **실제로 뜨는 시각**(합성 직후 타임라인). ship-check ③-3 은 «한 "
+               "프레임만 어두운 자리»를 찾는데, 줄이 바뀌는 프레임은 들어오는 자막의 알파가 "
+               "0 이라 구조적으로 어둡다 — 그 자리를 건너뛰려면 시각을 알아야 한다. 🔴 예전엔 "
+               "게이트가 `cuts[].voSec` 을 더해 **따로 계산했고**, 합성이 넣은 숨"
+               "(`meta.beat` · ADR-0478)을 모른 채 0.45초 앞선 자리를 재서 멀쩡한 줄 경계를 "
+               "반려했다(물줘 9.43초). 같은 값을 두 곳에서 재면 조용히 갈린다(CLAUDE.md §9) — "
+               "그래서 자는 합성 한 곳이다. 🔴 이 파일이 없는 옛 편은 게이트가 옛 산식으로 "
+               "떨어진다(그 편들엔 숨이 없어 두 값이 같다).",
+    },
+    {
         "art": ".lipsync-",
         "writers": ["lipsync-align.py"],
         "readers": ["trim-clips.py", "ship-check.sh"],

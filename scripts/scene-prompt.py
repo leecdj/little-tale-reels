@@ -56,7 +56,7 @@ HEAD_TOP_PCT = "28.2"   # 정수리 하한 y541 = 띠 481 + 여유 60px — R11-
 #    제목은 두 줄이 될 수 있어 블록이 자랐고, 아랫변이 468 → **536** 이다.
 #    그래서 이 두 값도 같이 내려간다 — 표지가 커진 만큼 인물이 아래에서 시작해야 한다.
 BUG_BAND_PCT = "28"     # 코너 버그가 덮는 구간 y0~536 (=27.9%) — check-render.py BUG_BOTTOM
-BUG_HEAD_TOP_PCT = "35.0" # 정수리 하한 y595 = 버그 536 + 여유 60px
+BUG_HEAD_TOP_PCT = "31.3" # 정수리 하한 y595 = 버그 536 + 여유 60px
 
 
 def geom(meta):
@@ -439,6 +439,23 @@ ADULTS = ("엄마", "아빠", "오냐", "외할머니")
 
 SIGN_NAMES = ("밀리", "엄마", "아빠", "호두", "오냐",
               "큰밀리", "어린엄마", "외할머니")
+
+# 🔴 «이 편에서 …를 입고» — 편이 그 배우의 옷을 직접 정했나 (2026-09-22)
+def _ep_dressed_names(props):
+    """편이 «이 편에서 …를 입고» 로 옷을 직접 정한 배우 이름들.
+
+    🔴 findall 에 그룹이 둘이면 **튜플 목록**이 돌아온다 — 2026-09-22 에 그걸로
+       한 번 헛돌았다(이름이 안 잡혀 시트 옷이 그대로 나갔다). 그래서 이름별로 따로 센다.
+    """
+    t = str(props or "")
+    out = []
+    for nm in SIGN_NAMES:
+        if __import__("re").search(nm + r"\([^)]*\)[^.]{0,80}?이 편에서", t):
+            out.append(nm)
+    return out
+# 시트 서명에서 «옷» 절만 도려낸다 — 얼굴·머리는 남는다
+_re_wearing = __import__("re").compile(r"wearing .*?(?= — an adult| — never|$)", __import__("re").S)
+
 
 # 🔴 «이 편에서 …를 입고» — 편이 그 배우의 옷을 직접 정했나 (2026-09-22)
 def _ep_dressed_names(props):

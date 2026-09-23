@@ -709,7 +709,7 @@ t "컷이 3초를 넘으면 잡는다" \
   "$(run "$(mk b_cut  'cuts[0]["sec"]=3.4')")"                                    "S40 컷0"
 t "컷이 클립 가용을 넘으면 잡는다" \
   "$(run "$(mk b_clip 'cuts[0]["sec"]=2.9; cuts[0]["clipFrom"]=3.0')")"           "S38 컷0"
-t "CTA 초가 2.5 가 아니면 잡는다" \
+t "CTA 초가 4.0 이 아니면 잡는다 (2026-09-22 사장님 — 2.5 를 갈음)" \
   "$(run "$(mk b_cta  'cta["sec"]=5')")"                                          "S47 cta.sec"
 t "예상 총 길이가 형식 상한을 넘으면 잡는다" \
   "$(run "$(mk b_tot  'meta["voiced"]=True; cuts.extend([dict(cuts[-1], n=20+i) for i in range(5)]); [c.__setitem__("sec", 4.0) for c in cuts]')")" "S47 예상 총 길이"
@@ -2280,7 +2280,7 @@ d["meta"]["format"] = "SC"
 for _c, _s in zip(cuts, ["close", "close", "close", "close", "close"]):
     _c["shot"] = _s' 2026-09-05)")" "^0$"
 echo "▶ S97 — 숏츠 규격: 한 사건 · 한 방 (2026-09-06 · ADR-0338 · SC 전용)"
-# 🔴 기본 픽스처는 장면 5컷 · 각 2.0초 + CTA 2.5 = 12.5초라 규격 안이다(대조군이 성립한다).
+# 🔴 기본 픽스처는 장면 5컷 · 각 2.0초 + CTA 4.0 = 14.0초라 규격 안이다(대조군이 성립한다).
 # 🔴 기본 픽스처 컷3 의 scene 이 「다음 날 아침」이라 S97 의 시간 점프에 걸린다 —
 #    그건 옛 F1 픽스처의 흔적이라 SC 갈래에서는 같은 무대로 되돌려 놓고 잰다.
 SC97='

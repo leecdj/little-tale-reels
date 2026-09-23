@@ -61,6 +61,9 @@ GAP_MAX = 2.0
 #    2026-09-21 안졸려 컷1 실측 최대 **0.20초**이고 사장님이 그 판을 «좋다»고 했다.
 #    그래서 0.20 은 통과여야 한다. 표본이 쌓이면 다시 잰다.
 OFF_WARN = 0.25
+# 🔴 **늘림비가 이 밖이면 손대지 않는다** (2026-09-23). 1.25 는 «눈에 안 띄는» 폭이다 —
+#    2026-09-21 에 사장님이 받아들인 판이 1.0~1.2 자리였고, 2.0 자리는 오늘 반려됐다.
+RETIME_MAX_K = 1.40
 OFF_FAIL = 0.40
 
 
@@ -182,6 +185,18 @@ def plan(kl, tg, clip_len, cut_sec):
         prev_k, prev_t = ke, te
     if clip_len - prev_k > 1e-3:          # 꼬리
         segs.append((prev_k, clip_len, max(0.0, cut_sec - prev_t), "꼬리"))
+    # 🔴 **꼬리를 뗄 원본이 없으면 마지막 토막을 늘려 컷 길이를 채운다** (2026-09-23 실측).
+    #    Kling 이 클립 끝까지 말하면 위 `if` 가 안 걸려서 **산출물이 컷보다 짧게** 나온다 —
+    #    반창고 컷2 가 0.92초인데 컷은 1.03초였고, 합성이 「클립이 컷보다 짧습니다」로 죽었다.
+    #    컷의 꼬리 침묵(숨)은 우리 음성 쪽 사정이라 Kling 클립엔 대응하는 그림이 없다.
+    #    그 몫은 **마지막 그림을 조금 더 붙잡는 것**이 맞다(입은 이미 다물려 있다).
+    # 🔺 여기에 «한 프레임 더»를 얹어 봤다가 **걷었다** (2026-09-23): 산출물 길이가 한 치도
+    #    안 변했고(1.88 그대로), `ship-check` ③-1 이 이미 **0.05초를 봐준다** — 남은 0.02초는
+    #    24fps 격자의 반올림이지 «끝이 잘림»이 아니다. 안 듣는 코드에 근거 주석을 달지 않는다.
+    _tot = sum(w for (_a, _b, w, _l) in segs)
+    if segs and cut_sec - _tot > 1e-3:
+        a_, b_, w_, l_ = segs[-1]
+        segs[-1] = (a_, b_, w_ + (cut_sec - _tot), l_)
     return segs
 
 
@@ -244,6 +259,134 @@ def build(video, segs, out, fps=24):
     return r.returncode == 0, r.stderr.strip()[-400:]
 
 
+HEAD_BLIP = 0.35        # 이보다 짧고
+HEAD_GAP = 0.50         # 뒤에 이만큼 쉬면 — 말이 아니라 «머리의 소리»다
+
+
+def drop_head_blip(sp):
+    """클립 맨 앞의 **말 아닌 소리**를 떼어낸다 (문 닫는 소리 · 인코더 클릭 · 효과음).
+
+    🔴 왜 필요한가 (2026-09-23 실측 · EP.16 컷1): 클립 소리가
+       `[(0.00,0.24), (1.04,2.78)]` 인데 우리 줄은 한 마디다. 구간 수를 맞추느라
+       둘을 합치면 말의 시작이 **1.04초에서 0.00초로** 끌려가고, 합성이 그 자리부터
+       창을 잡아 입이 1초 늦게 열린다. 첫 구간이 **짧고 · 뒤가 길게 비면** 말이 아니다.
+    """
+    if len(sp) < 2:
+        return sp
+    (a0, a1), (b0, _) = sp[0], sp[1]
+    if (a1 - a0) < HEAD_BLIP and (b0 - a1) >= HEAD_GAP:
+        return sp[1:]
+    return sp
+
+
+OFFSCREEN_MIN = 10      # 이유가 이보다 짧으면 안 열린다 (빈 값·true 도 마찬가지)
+
+
+def offscreen_reason(cut):
+    """`cuts[].voOffScreen` 의 **이유**를 돌려준다 — 없거나 이유가 아니면 `None`.
+
+    🔴 관용구다(`cuts[].freezeOk`·`meta.overLength`·`check-prompts` P11 과 같은 칸):
+       **면제는 조용하지 않다** — 이유를 적어야 열리고, 열린 사실을 화면에 찍는다.
+       `true` 나 빈 문자열로는 안 열린다.
+    """
+    v = cut.get("voOffScreen")
+    if isinstance(v, str) and len(v.strip()) >= OFFSCREEN_MIN:
+        return v.strip()
+    return None
+
+
+def mouth_curve(clip, fps=24):
+    """입 주변의 프레임 차이 곡선 — `mouth_span` 과 같은 창, 값을 그대로 돌려준다."""
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(clip),
+             "-vf", f"crop=iw/3:ih/6:iw/3:ih*0.45,fps={fps},scale=64:-2,boxblur=1:1,"
+                    "signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-",
+             "-f", "null", "-"], capture_output=True, text=True, timeout=90).stdout
+        return [float(l.strip().split("=")[-1]) for l in r.splitlines() if "YDIF" in l]
+    except Exception:
+        return []
+
+
+def _z(v):
+    if not v:
+        return []
+    m = sum(v) / len(v)
+    sd = (sum((x - m) ** 2 for x in v) / len(v)) ** 0.5 or 1.0
+    return [(x - m) / sd for x in v]
+
+
+def mouth_lag(clip, ours_wav, room, fps=24):
+    """입 움직임 곡선과 우리 목소리 세기 곡선이 **제일 잘 포개지는** 창 시작(초).
+
+    🔴 왜 «시작점 하나»로 안 맞추나 (2026-09-23 사장님 「조금 안 맞는다」):
+       입이 열리기 직전에 고개가 먼저 움직이기도 하고, 우리 줄의 첫 자음이 약하기도 하다.
+       한 점으로 맞추면 그 오차가 그대로 남는다 — 실측(EP.20 컷1) 시작점 기준 0.522초 대
+       곡선 기준 **0.375초**로 3.5프레임 차이였다.
+    👉 두 곡선을 표준화해 한 프레임씩 밀어 보고 **상관이 제일 큰 자리**를 고른다.
+       한 점이 아니라 말 전체의 리듬이 맞는 자리다. 못 재면 `None`.
+    """
+    M = _z(mouth_curve(clip, fps))
+    if len(M) < 8:
+        return None
+    try:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(ours_wav),
+                              "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                             capture_output=True, timeout=90).stdout
+        import array as _ar
+        a = _ar.array("h"); a.frombytes(raw[:len(raw) // 2 * 2])
+        w = 16000 // fps
+        V = _z([math.sqrt(sum(x * x for x in a[i:i + w]) / w)
+                for i in range(0, len(a) - w, w)])
+    except Exception:
+        return None
+    if len(V) < 4:
+        return None
+    best, best_lag = None, None
+    for lag in range(0, int(round(room * fps)) + 1):
+        seg = M[lag:lag + len(V)]
+        if len(seg) < len(V):
+            break
+        c = sum(x * y for x, y in zip(seg, V)) / len(V)
+        if best is None or c > best:
+            best, best_lag = c, lag
+    return None if best_lag is None else best_lag / float(fps)
+
+
+def mouth_span(clip):
+    """입이 **실제로 움직이는** 구간 (초) — 소리가 아니라 화면으로 잰다.
+
+    🔴 왜 소리로 안 재나 (2026-09-23 실측 · 사장님 파일럿 반려에서 드러났다):
+       Kling 산출물은 배경음이 끝까지 깔려 있어 포락선이 0 으로 안 떨어진다. 그러면
+       `spans()` 가 **제일 큰 봉우리 하나**만 «말»로 잡는다 — EP.20 컷1 에서 실제 입은
+       1.75초를 움직이는데 소리로는 **0.32초**로 잡혔고, 거기서 나온 «2.0배»를 믿고
+       `--retime` 이 영상을 2배로 늘려 **슬로모션**을 만들었다. 자가 틀리면 고치는 손이
+       망가뜨린다.
+    🔴 화면은 안 속는다 — 말하는 컷은 입 주변이 움직이는 유일한 곳이다. 얼굴 가운데
+       아래(가로 1/3 · 세로 1/6 · y 45%)만 떼어 프레임 차이를 본다. 배경음도, 음량도
+       이 자를 못 흔든다.
+    못 재면 `None` 을 돌려준다 — 부르는 쪽이 소리 자로 되돌아간다.
+    """
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(clip),
+             "-vf", "crop=iw/3:ih/6:iw/3:ih*0.45,fps=24,scale=64:-2,boxblur=1:1,"
+                    "signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-",
+             "-f", "null", "-"], capture_output=True, text=True, timeout=90).stdout
+        v = [float(l.strip().split("=")[-1]) for l in r.splitlines() if "YDIF" in l]
+    except Exception:
+        return None
+    if len(v) < 8:
+        return None
+    pk = max(v)
+    if pk <= 0:
+        return None
+    on = [i for i, x in enumerate(v) if x / pk > 0.18]
+    if not on:
+        return None
+    return on[0] / 24.0, on[-1] / 24.0
+
+
 def main():
     ap = argparse.ArgumentParser(description="대사 컷 클립을 우리 TTS 자리에 맞춘다")
     ap.add_argument("folder")
@@ -294,19 +437,39 @@ def main():
             print(f"❌ 컷{n} — 우리 TTS 줄 파일이 모자란다 (voice/v-{n}-*.mp3)"); bad += 1; continue
         # 🔴 **양쪽을 같은 자로 잰다.** 줄 수가 아니라 «말 구간 수»가 짝이다.
         ke_env, ou_env = env, envelope(ours)
-        kl, tg = spans(ke_env, 0), spans(ou_env, 0)
+        kl, tg = drop_head_blip(spans(ke_env, 0)), spans(ou_env, 0)
         if len(kl) != len(tg):                     # 갈리면 많은 쪽을 적은 쪽에 맞춘다
             want = min(len(kl), len(tg))
-            kl, tg = spans(ke_env, want), spans(ou_env, want)
-        tmp.unlink(missing_ok=True)
+            kl, tg = drop_head_blip(spans(ke_env, want + 1))[:want] or \
+                     drop_head_blip(spans(ke_env, want)), spans(ou_env, want)
+            if len(kl) != want:
+                kl = drop_head_blip(spans(ke_env, want))
         if not kl or len(kl) != len(tg):
             print(f"❌ 컷{n} — 말 구간이 Kling {len(kl)}개 · 우리 {len(tg)}개. 손으로 본다"); bad += 1; continue
 
         clip_len, cut_sec = dur(raw), float(c.get("sec") or 0)
-        # 🔴 **창을 «말이 시작되는 자리»에 포갠다.** 합성이 이 값을 받아 `-ss` 로 쓴다.
+        # 🔴 **창을 «입이 열리는 자리»에 포갠다.** 합성이 이 값을 받아 `-ss` 로 쓴다.
         #    클립이 컷보다 길다는 것(Kling 최소 3초)이 이 여유의 출처다.
+        #
+        # 🔴 **입의 시각은 «클립 자신의 소리»다** (2026-09-23 · 화면 자를 걷어낸 자리).
+        #    `--sound on` 으로 구우면 Kling 이 소리와 입을 **한 번에** 만든다 — 그 소리가
+        #    울리는 순간이 곧 입이 열리는 순간이고, 이건 재는 게 아니라 **구조상 참**이다.
+        #    검출기도 얼굴 찾기도 필요 없고, 화자가 아이든 엄마든 화면 어디에 서 있든 같다.
+        #
+        # 🔴 화면으로 재던 자를 **걷었다.** `crop=iw/3:ih/6:iw/3:ih*0.45` 는 «얼굴 가운데
+        #    아래»가 아니라 **화면의 고정된 한 칸**이었다. 컷1(밀리 클로즈업)에서는 우연히
+        #    입 근처였지만, 컷2(엄마가 문간에 서서 말하는 컷)에서는 그 칸이 **침대와 벽**이다.
+        #    그래서 컷1 은 맞고 컷2 만 틀리는 병이 났다 — 사장님 「첫번째 대사는 맞는데
+        #    두번째는 원래 맞았던 게 다시 안 맞는다」(2026-09-23). 실측 어긋남:
+        #      EP.14 컷2 소리 0.540 vs 화면 0.625 · EP.15 컷2 0.540 vs 0.292
+        #      EP.19 컷2 0.700 vs 0.458 · EP.16 컷2 1.240 vs 화면이 못 잡음
+        #    검출기가 엄마를 못 찾은 게 아니다 — **자가 아무도 안 보고 있었다.**
+        # 🔺 `mouth_span`·`mouth_curve`·`mouth_lag` 는 **소리 없는 클립**의 뒷받침으로만
+        #    남긴다(지금 길은 `--sound on` 뿐이라 거기까지 안 간다).
         _room = max(0.0, clip_len - cut_sec)
         ss = min(max(0.0, kl[0][0] - tg[0][0]), _room)
+        # 🔴 우리 목소리 임시 wav 는 **창을 고른 뒤에** 지운다 — `mouth_lag` 가 그 파일을 읽는다
+        tmp.unlink(missing_ok=True)
         if a.print_ss:
             # 🔴 **늘려 맞춘 컷은 창이 0 이다.** `--retime` 은 클립을 «우리 자리»로 다시
             #    지으므로 말이 이미 0초에서 시작한다 — 거기서 또 밀면 두 번 맞추는 꼴이다.
@@ -352,8 +515,22 @@ def main():
             offs += [ks - ss - ts, ke - ss - te]
         off = max(abs(x) for x in offs)
         off_raw = max(abs(x) for x in offs_raw)
+        # 🔴 **화자의 입이 화면에 없으면 «어긋남»을 판정하지 않는다** (2026-09-23 · 엄마 편
+        #    파일럿 실측 · `cuts[].voOffScreen`). 이 값이 재는 것은 «입이 우리 말과 같이
+        #    움직이나»인데, 엄마 편은 엄마가 **뒷모습으로만** 말한다 — 볼 입이 없다.
+        #    실측(EP.28 컷2): 어긋남 1.140초로 ❌ 가 찍혔는데 그 컷엔 입이 한 프레임도 없다.
+        #    고칠 수 없는 실패로 게이트를 빨갛게 두면 사람이 검사기를 안 믿게 된다(A6).
+        #    🔴 **창은 그대로 잡는다 — 건너뛰지 않는다.** 창은 «입»이 아니라 «그 사람이 제
+        #    소리에 맞춰 움직이는 자리»를 고르는 것이라, 얼굴이 안 보여도 몸짓·고갯짓이
+        #    우리 말과 같이 간다. 그리고 `check-clip-motion` ①-6 이 이 창을 읽으므로,
+        #    여기서 건너뛰면 그 검사가 **화면에 안 나가는 구간**으로 되돌아간다(오늘 고친 자리).
+        #    👉 면제는 **판정 한 줄**뿐이고, 관용구대로 **이유가 있어야** 열린다
+        #       (빈 값·`true` 로는 안 열린다 · `check-prompts` P11 과 같은 칸을 읽는다).
+        _offscr = offscreen_reason(c)
         mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
                 else "❌ 너무 어긋났다")
+        if _offscr:
+            mark = f"— 입이 화면 밖이라 **판정 안 함**: {_offscr}"
         # 🔴 **이미 늘려 맞춰 나간 컷은 그 뒤의 값으로 판정한다.** 판정은 «원본 클립이
         #    얼마나 어긋났나»가 아니라 «화면에 나가는 것이 얼마나 어긋났나»다.
         #    영수증이 그 값을 들고 있다(`--dry-run` 은 다시 계산할 재료가 없다).
@@ -370,6 +547,8 @@ def main():
             off = _after
             mark = ("✓" if off <= OFF_WARN else "🔺 사람이 본다" if off <= OFF_FAIL
                     else "❌ 너무 어긋났다")
+            if _offscr:
+                mark = f"— 입이 화면 밖이라 **판정 안 함**: {_offscr}"
             print(f"   창 0초부터 쓴다 (늘려 맞춘 컷 — 말이 0초에서 시작한다)")
             print(f"   말 구간 경계 최대 어긋남 **{off:.3f}초** ({off*24:.1f}프레임) {mark}"
                   f"   · 늘려 맞추기 전 {off_raw:.3f}초")
@@ -381,7 +560,27 @@ def main():
 
         if a.dry_run:
             continue
-        _do_retime = a.retime or (a.retime_bad and off > OFF_FAIL)
+        # 🔴 **많이 어긋난 컷은 오히려 손대지 않는다** (2026-09-23 사장님 판정 · 파일럿 반려).
+        #    `--retime` 은 «우리 자리에 앉히기»라 길이는 0.00초로 맞는데, 그러려고 영상을
+        #    **늘리거나 줄인다.** 2~4배 자리에서는 그게 눈에 보인다:
+        #      · Kling 이 느리면 → 압축 → **입이 2~4배 빨리 감긴다**(사장님 「립싱크가 안 맞다」)
+        #      · Kling 이 빠르거나 잘못 재면 → 확대 → **영상이 슬로모션**(「영상 자체가 너무 느리다」)
+        #    실측(EP.20 컷1 파일럿): 늘리기 2.0배를 걸자 사장님 판정이 「립싱크 더 안 좋아졌다」였다.
+        #    이 도구는 0.1~0.2초 어긋남을 위해 만들어진 것이고, 그 밖에서는 **고치는 게 아니라
+        #    망가뜨린다.** 그래서 배수가 창 밖이면 손을 떼고 **말한다**(조용히 지나가지 않는다).
+        # 🔺 **«입이 짧으면 늘려서 덮는다» 갈래는 걷었다** (2026-09-23). 그 갈래는 입의 길이를
+        #    `mouth_span`(화면의 고정된 한 칸)으로 쟀는데, 그 자가 **아무도 안 보고 있었다** —
+        #    같은 날 위 창 블록에서 걷어낸 그 자다. 근거가 사라진 코드를 «혹시 몰라» 남기면
+        #    다음 사람이 그걸 근거로 읽는다. 입이 우리 말보다 짧아 마지막 낱말에 입이 없는
+        #    문제는 **남아 있고**, 지금의 답은 «프롬프트의 음절 분해»이지 합성에서 늘리는 것이
+        #    아니다(사장님이 늘리기를 반려했다).
+        _k = max(stretch, 1.0 / stretch) if stretch else 1.0
+        _too_far = _k > RETIME_MAX_K
+        _do_retime = (a.retime or (a.retime_bad and off > OFF_FAIL)) and not _too_far
+        if (a.retime or a.retime_bad) and _too_far:
+            print(f"   ⏭ 늘림비 {stretch:.2f}배는 창({RETIME_MAX_K}배) 밖이라 **손 안 댄다** — "
+                  f"여기서 맞추면 영상이 눈에 띄게 빨라지거나 느려진다. "
+                  f"고칠 곳은 «클립을 우리 말 속도로 굽는 것»이지 합성이 아니다")
         if a.retime_bad and not _do_retime:
             print("   · 판정선 안이라 손 안 댄다 (--retime-bad)")
         out = d / "clips" / f"cut{n}.mp4"
@@ -413,6 +612,8 @@ def main():
         os.replace(tmp_out, out)
         got = dur(out)
         rec = {"cut": n, "how": how, "clip": clip_len, "cutSec": cut_sec, "out": round(got, 3),
+               # 면제를 영수증에도 적는다 — 나중에 「왜 이 컷만 안 빨갛나」를 되물을 자리다
+               **({"offScreen": _offscr} if _offscr else {}),
                "offsetAfter": (round(off_after, 3) if off_after is not None else None),
                "offsetMax": round(off, 3), "offsetFrames": round(off * 24, 1),
                "kling": [[round(x, 3) for x in s_] for s_ in kl],
@@ -426,7 +627,7 @@ def main():
         (d / "clips" / f".lipsync-{n}.json").write_text(
             json.dumps(rec, ensure_ascii=False, indent=1))
         print(f"   ✓ {out.name} {got:.2f}초 ({how}) · 영수증 .lipsync-{n}.json")
-        if off > OFF_FAIL:
+        if off > OFF_FAIL and not _offscr:
             bad += 1
     return 1 if bad else 0
 

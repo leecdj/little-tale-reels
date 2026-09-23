@@ -40,9 +40,13 @@
       hair must not pass her ears), wearing a yellow raincoat and red rain boots
       with BARE LEGS between the coat hem and the boots — never leggings, never tights,
       never trousers
-엄마  Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob)
-      wearing a YELLOW CARDIGAN over a MINT DRESS, and PALE YELLOW FLAT SHOES
-      — an adult never wears Milli's red rain boots
+엄마  Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob),
+      ALWAYS wearing her signature RASPBERRY-PINK POLKA-DOT APRON — a full bib apron with
+      CREAM dots, a gently ruffled hem, a wide sash tied in a big bow at her back and a
+      stuffed front pocket. She wears it in EVERY episode, indoors and outdoors, in daylight
+      and in the middle of the night, exactly the way Milli always wears her raincoat.
+      Under it a plain long-sleeve tee and dark slim trousers in a quiet neutral, and dark
+      flat shoes — an adult never wears Milli's red rain boots. NOTHING she wears is yellow.
 아빠  Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing
       ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers
       and GREY SLIPPERS at home / BROWN LOAFERS outdoors

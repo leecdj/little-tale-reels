@@ -9,6 +9,15 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/lt-wave-test.$$.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 D="$W/2026-09-23-시험편"; mkdir -p "$D/frames"
 FAIL=0
+# 🔴 **이 시험은 PIL 이 있는 파이썬으로 가짜 판을 그린다** (2026-09-23). 맥 기본 python3 엔
+#    PIL 이 없어서 시험이 첫 줄에서 죽었다 — 「기계가 본다」가 안 돌고 있던 자리다.
+#    `wave-endcard.py` 는 스스로 갈아타지만, 시험이 쓰는 **제 파이썬**은 여기서 고른다.
+PPY=""
+for _c in ~/opt/anaconda3/bin/python3 /opt/homebrew/bin/python3 python3; do
+  command -v "$_c" >/dev/null 2>&1 || [ -x "$_c" ] || continue
+  "$_c" -c 'import numpy, PIL' >/dev/null 2>&1 && { PPY="$_c"; break; }
+done
+[ -n "$PPY" ] || { echo "❌ numpy·PIL 이 있는 python3 이 없다 — pip3 install pillow numpy"; exit 1; }
 ok(){ echo "  ✓ $1"; }; no(){ echo "  ❌ $1"; FAIL=1; }
 
 # 🔴 픽스처를 구울 파이썬을 먼저 찾는다 — 맨 `python3` 엔 numpy·PIL 이 없다

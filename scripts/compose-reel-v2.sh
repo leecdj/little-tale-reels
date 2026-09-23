@@ -323,6 +323,30 @@ _mg = sum(1 for _r in rows if _r.get("vskip"))
 if _mg:
     print(f"  🔗 자막 줄 {_mg}개를 컷 영상에 얹는다 — 줄이 바뀌어도 영상이 안 끊긴다")
 
+# 🔴 **자막 줄이 «실제로» 뜨는 시각을 영수증으로 남긴다** (2026-09-23 · ship-check ③-3).
+#    ③-3 은 «한 프레임만 어두운 자리»를 찾는데, 줄이 바뀌는 프레임은 들어오는 자막의
+#    알파가 0 이라 구조적으로 어둡다 — 그래서 그 자리를 건너뛴다. 그런데 게이트는 그
+#    시각을 `cuts[].voSec` 을 더해서 **따로 계산하고 있었다.** 두 곳에서 각각 재면
+#    조용히 갈린다(CLAUDE.md §9): `meta.beat`(숨)가 조각 하나를 0.45초 늘리자 게이트의
+#    산식만 그만큼 앞서서, 멀쩡한 줄 경계(물줘 9.43초)를 ❌ 로 반려했다.
+#    👉 자는 여기 하나다. 합성이 쓰고 게이트가 읽는다 (머리는 게이트가 따로 잰다).
+_cap_t, _cap_starts = 0.0, []
+for _r in rows:
+    if _r.get("vskip"):
+        continue                       # 시간은 묶인 조각(vsec)이 들고 있다
+    if _r.get("vframes"):
+        for _f3, _off3, _s3 in _r["vframes"]:
+            _cap_starts.append(round(_cap_t + float(_off3), 3))
+        _cap_t += float(_r["vsec"])
+    else:
+        if _r.get("kind") in ("scene", "rcard"):
+            _cap_starts.append(round(_cap_t, 3))
+        _cap_t += float(_r["sec"])
+(d_ / ".cap-times.json").write_text(json.dumps(
+    {"lineStarts": _cap_starts, "sceneEnd": round(_cap_t, 3),
+     "note": "합성 직후(커버 前) 타임라인 · ship-check ③-3 이 읽는다"},
+    ensure_ascii=False))
+
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -630,6 +654,29 @@ print(str(m.get('clipWindow') or '').strip())" "$DIR")
     #       움직이는 자리를 고른다. 모델이 바뀌어도 이 배선은 안 낡는다.
     #    🔴 `meta.clipWindow: "end"` 를 적으면 옛 동작(끝에 붙이기)으로 돌아간다 —
     #       승인된 재고를 그대로 다시 구워야 할 때의 출구다.
+    # 🔴 **소리 내어 말하는 컷은 «입»부터 맞춘다** (2026-09-22 사장님 · 「손만 말고 입모양
+    #    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 «--sound on» 으로 구워서 **Kling 이 제
+    #    소리에 맞춰 입을 움직인다** — 그 소리는 화면에 안 나가고 우리 TTS 가 얹힌다.
+    #    그런데 창을 «제일 움직이는 자리»로만 고르면 **입이 우리 말보다 늦게 열린다.**
+    #    실측(EP.14 컷2): 입 0.54초 · 우리 말 0.02초 → 0.52초 늦음 → 맞춘 뒤 **0.02초**.
+    #    🔴 **자는 한 곳뿐이다** — `lipsync-align.py --print-ss` 가 그 자리를 정하고,
+    #       `ship-check` 의 립싱크 게이트도 **같은 값**으로 판정한다. 두 곳에서 각각 재면
+    #       조용히 갈린다(CLAUDE.md §9 — 이 레포가 여러 번 밟은 자리다).
+    #    🔴 소리 내지 않는 컷(속마음 나레이션)은 이 길을 안 탄다 — 입이 닫혀 있는 게 맞다
+    #       (ADR-0335). 클립에 소리가 없거나 못 재면 아래 «움직임 판정»으로 조용히 돌아간다.
+    _LSSS=""
+    if python3 -c "
+import json, sys
+try: _sb = json.load(open(sys.argv[1] + '/storyboard.json', encoding='utf-8'))
+except Exception: raise SystemExit(1)
+raise SystemExit(0 if any(str(c.get('n')) == sys.argv[2] and (c.get('voWho') or [])
+                          for c in _sb.get('cuts', [])) else 1)" "$DIR" "$CUTN" 2>/dev/null; then
+      _LSSS=$(python3 "$ROOT/scripts/lipsync-align.py" "$DIR" --cut "$CUTN" --print-ss 2>/dev/null || true)
+    fi
+    if [ -n "$_LSSS" ]; then
+      printf "  👄 컷 %s 입모양 맞춤 — 창 %s초부터 (lipsync-align 이 잰 자리)\n" "$CUTN" "$_LSSS"
+      SS=$(python3 -c "print('%.6f' % (float('$_LSSS') + float('$CUTOFF')))")
+    else
     SS=$(CLEN="$CLEN" SPAN="${CUTSPAN:-$SEC}" SEC="$SEC" CUTOFF="$CUTOFF"          CLIP="$CLIP" MODE="$CLIPWIN" W="$W" I="$i" DIR="$DIR" CUTN="$CUTN" python3 -c "
 import os, subprocess, json, math, array
 CLEN=float(os.environ['CLEN']); SPAN=float(os.environ['SPAN'] or os.environ['SEC'])
@@ -638,60 +685,6 @@ room = CLEN - SPAN
 if MODE == 'end' or room <= 0.05:
     print('%.6f' % max(0.0, room + CUTOFF)); raise SystemExit
 
-# 🔴 **소리 내어 말하는 컷은 «입»부터 맞춘다** (2026-09-22 사장님 · 「손만 말고 입모양
-#    맞추기로 했잖아 … 해결이 안 됐네」). 클립은 «--sound on» 으로 구워서 **Kling 이 제
-#    소리에 맞춰 입을 움직인다** — 그 소리는 화면에 안 나가고 우리 TTS 가 얹힌다.
-#    그런데 창을 «제일 움직이는 자리»로만 고르면 **입이 우리 말보다 늦게 열린다.**
-#    실측(EP.14): 컷1 입 0.55초·말 0.01초 → **0.54초** 늦음 · 컷2 는 0.36초 늦음.
-#    👉 클립의 «말이 시작되는 자리»와 우리 줄의 «말이 시작되는 자리»를 포개서 창을 잡는다.
-#       속도를 안 건드리므로 움직임의 결이 안 변한다(«--retime» 은 사장님이 기각했다).
-#    🔴 소리 내지 않는 컷(속마음 나레이션)은 이 길을 안 탄다 — 입이 닫혀 있는 게 맞다
-#       (ADR-0335). 클립에 소리가 없으면(옛 편·복구한 클립) 조용히 아래 움직임 판정으로 간다.
-# 🔴 **이 블록은 «python3 -c "..."» 안이다 — 주석에도 백틱을 쓰지 마라.**
-#    큰따옴표 안의 백틱은 bash 가 «명령»으로 읽는다. 2026-09-23 에 위 두 줄의
-#    코드표시 백틱 때문에 bash 가 «--sound on» 과 «--retime» 을 실행하려 들었고
-#    (「command not found」 두 줄) 파이썬 원본에서 그 자리가 **빈 문자열로 바뀌었다.**
-#    편은 우연히 구워졌지만 «compose-reel-v2.test.sh» 가 exit 234 로 죽었다.
-#    코드 이름은 «--sound on» 처럼 겹화살괄호로 적는다(이 파일이 이미 쓰는 표기다).
-def _onset(path, ss=0.0, dur=None):
-    try:
-        if not subprocess.run(['ffprobe','-v','error','-select_streams','a','-show_entries',
-                               'stream=codec_name','-of','csv=p=0',path],
-                              capture_output=True, text=True).stdout.strip():
-            return None
-        cmd=['ffmpeg','-v','error']
-        if ss: cmd+=['-ss','%.3f'%ss]
-        cmd+=['-i',path]
-        if dur: cmd+=['-t','%.3f'%dur]
-        raw=subprocess.run(cmd+['-ac','1','-ar','16000','-f','s16le','-'],
-                           capture_output=True, timeout=90).stdout
-        a=array.array('h'); a.frombytes(raw[:len(raw)//2*2])
-        win=160; e=[]
-        for i in range(0, len(a)-win, win):
-            c=a[i:i+win]; e.append(math.sqrt(sum(x*x for x in c)/len(c)))
-        if not e: return None
-        thr=max(max(e)*0.12, 250.0)
-        for i,x in enumerate(e):
-            if x > thr: return i/100.0
-    except Exception:
-        return None
-    return None
-
-try:
-    _sb=json.load(open(os.environ['DIR']+'/storyboard.json', encoding='utf-8'))
-    _spoken=any(str(c.get('n'))==os.environ['CUTN'] and (c.get('voWho') or [])
-                for c in _sb.get('cuts', []))
-except Exception:
-    _spoken=False
-if _spoken:
-    _rows=json.load(open(os.environ['W']+'/rows.json', encoding='utf-8'))
-    _v=(_rows[int(os.environ['I'])].get('voice') or '')
-    _mouth=_onset(CLIP); _say=_onset(_v) if _v else None
-    if _mouth is not None and _say is not None:
-        _ss=min(max(0.0, _mouth - _say), room)
-        with open(os.environ['W']+'/.lipsync.txt','a') as _f:
-            _f.write('%s %.3f %.3f %.3f\n' % (os.environ['CUTN'], _mouth, _say, _ss))
-        print('%.6f' % (_ss + CUTOFF)); raise SystemExit
 # 🔴 **창은 «이어지게» 두되, 뒷부분까지 살아 있는 자리로 고른다** (2026-09-22 사장님 지적).
 #    자막 줄마다 영상을 따로 잘라 이어 붙이므로, 한 컷의 창은 **줄들이 나눠 쓴다.**
 #    창 «전체 평균»으로 고르면 앞 절반만 살아 있는 자리가 뽑혀서 **둘째 줄이 통째로
@@ -723,12 +716,8 @@ def score(ss):
     return worst
 cands = [room * i / 6.0 for i in range(7)]
 print('%.6f' % max(0.0, max(cands, key=score) + CUTOFF))")
-    if [ -f "$W/.lipsync.txt" ] && grep -q "^$CUTN " "$W/.lipsync.txt" 2>/dev/null; then
-      awk -v c="$CUTN" '$1==c{printf "  👄 컷 %s 입모양 맞춤 — 클립의 말 %.2f초 · 우리 말 %.2f초 → 창 %.2f초부터\n", $1, $2, $3, $4}' "$W/.lipsync.txt"
-      grep -v "^$CUTN " "$W/.lipsync.txt" > "$W/.lipsync.tmp" || true
-      mv "$W/.lipsync.tmp" "$W/.lipsync.txt"
     fi
-    # 🔴 «clipTail» 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
+    # 🔴 `clipTail` 이 있으면 **꼬리만 떼어 컷 길이가 찰 때까지 반복**한다 —
     #    앞부분(옷이 다른 구간)을 안 쓴다.
     #    🔴 처음 판은 «setpts» 로 **늘였다**. 사용자 반려(2026-08-29 「슬로우 모션 이상해,
     #    차라리 그냥 반복으로 바꾸자」) — 또읽어줘 컷9 는 1.0초를 2.31초로 폈으니
@@ -903,6 +892,9 @@ PYMOTION
     # 🔴 **낙차 플래시는 편에 한 번뿐이다** (ADR-0478). `meta.flashCut` 이 가리키는 컷의
     #    첫 줄에서만 흰빛이 한 번 스친다 — 「사실은」이 열리는 그 자리다. 컷마다 넣으면
     #    그게 곧 «어지럽다»이고, 한 번만 있으면 **그 컷이 이 편의 사건**이라고 말한다.
+    # 🔴 **낙차 플래시는 껐다** (2026-09-23 사장님 「속마음 대사 나오는 장면 클립 나오기 전에
+    #    flash 같은 화면 전환이 있는데 없애」). 켜려면 대본에 `meta.flashCut` 을 다시 적는다 —
+    #    **기본은 없음**이고, 여덟 편의 대본에서도 그 칸을 지웠다.
     FLASHFC=""
     if [ "$KIND" = "scene" ] && [ -n "${FLASH_CUT:-}" ] && [ "$CUTSTART" = "1" ] \
        && [ "$CUTN" = "$FLASH_CUT" ]; then
@@ -920,23 +912,40 @@ import json, os
 r = json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I'])]
 fr = r['vframes']; pop = float(os.environ['CAPPOP']); sp = int(os.environ['CAPSPLIT'])
 out = []
-# 윗층(간판·제목 띠)은 줄이 바뀌어도 **같은 그림**이라 한 번만 얹는다.
-out.append('[1:v]crop=1080:%d:0:0[ftop]' % sp)
-out.append('[v][ftop]overlay=0:0:format=auto[oa0]')
-src = 'oa0'
-for k, (f, off, sec) in enumerate(fr):
-    j = k + 1
-    if pop > 0:
+if pop > 0:
+    # 윗층(간판·제목 띠)은 줄이 바뀌어도 **같은 그림**이라 한 번만 얹는다.
+    # 🔴 이 자르기는 1080x1920 을 전제한다 — 그래서 «떠오름»을 켠 편에서만 쓴다.
+    out.append('[1:v]crop=1080:%d:0:0[ftop]' % sp)
+    out.append('[v][ftop]overlay=0:0:format=auto[oa0]')
+    src = 'oa0'
+    for k, (f, off, sec) in enumerate(fr):
         out.append(\"[%d:v]crop=1080:%d:0:%d,format=rgba,fade=t=in:st=%.3f:d=%s:alpha=1[fc%d]\"
-                   % (j, 1920 - sp, sp, off, os.environ['CAPPOP'], k))
+                   % (k + 1, 1920 - sp, sp, off, os.environ['CAPPOP'], k))
         y = \"'%d+22*(1-min(1,max(0,t-%.3f)/%s))'\" % (sp, off, os.environ['CAPPOP'])
-        out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
+        # 🔴 **반닫힌 구간이다** (2026-09-23 · ship-check ③-3 이 잡았다). «between» 은
+        #    **양끝을 포함**해서 맞닿은 두 창이 경계 프레임에 둘 다 참이 된다 — 자막 두 장이
+        #    한 프레임에 겹쳐 거기만 1.1~1.5 어두워진다(번쩍임). 실측 물줘 9.43초 · 봐봐 9.47초.
+        # 🔴 **끝을 «떠오름»만큼 늘린다 — 그 사이가 크로스페이드다** (2026-09-23).
+        #    반닫힘으로 겹침은 없앴는데, 들어오는 줄의 알파가 0 에서 시작하니 경계 프레임에
+        #    **글자가 한 장도 없는** 순간이 생겨 그 프레임이 도로 어두워졌다(자막은 밝다).
+        #    나가는 줄을 그 램프 동안 남겨 두면 «둘 다 없음»도 «둘 다 꽉 참»도 아니게 된다.
+        # 🔺 **«크로스페이드»를 시도했다가 걷었다** (2026-09-23 · 실물을 보고).
+        #    나가는 줄을 `pop` 만큼 남겨 두면 «빈 프레임»은 없어진다 — 그런데 나가는 줄은
+        #    **안 흐려진다**(fade 는 들어오는 쪽에만 걸려 있다). 그래서 3~4 프레임 동안
+        #    두 문장이 **또렷하게 겹쳐** 읽을 수 없는 덩어리가 됐다. 실물 캡처로 확인했다.
+        #    남은 «한 프레임 빔»은 33ms 짜리고, 들어오는 줄이 알파 0 에서 시작하는 한
+        #    구조적으로 생긴다. 겹친 글자보다 이쪽이 훨씬 작은 값이다.
+        out.append(\"[%s][fc%d]overlay=x=0:y=%s:eval=frame:format=auto:enable='gte(t,%.3f)*lt(t,%.3f)'[oa%d]\"
                    % (src, k, y, off, off + sec, k + 1))
-    else:
-        out.append('[%d:v]crop=1080:%d:0:%d[fc%d]' % (j, 1920 - sp, sp, k))
-        out.append(\"[%s][fc%d]overlay=0:%d:format=auto:enable='between(t,%.3f,%.3f)'[oa%d]\"
-                   % (src, k, sp, off, off + sec, k + 1))
-    src = 'oa%d' % (k + 1)
+        src = 'oa%d' % (k + 1)
+else:
+    # 🔴 떠오름이 꺼진 편은 **안 자른다** — 프레임을 통째로 시간창으로 얹는다.
+    #    화면 규격을 가정하지 않으므로 어떤 크기에서도 돈다(짝 시험은 108x192 로 돈다).
+    src = 'v'
+    for k, (f, off, sec) in enumerate(fr):
+        out.append(\"[%s][%d:v]overlay=0:0:format=auto:enable='gte(t,%.3f)*lt(t,%.3f)'[oa%d]\"
+                   % (src, k + 1, off, off + sec, k + 1))
+        src = 'oa%d' % (k + 1)
 out.append('[%s]null[oa]' % src)
 print(';'.join(out))")
       FRIN=()
@@ -970,8 +979,21 @@ for f, _, _ in json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I
       # 🔴 입력 번호는 **자막 장 수 + 1** 이다(줄이 여럿이면 2 가 아니다).
       TBFC=";[oa][$((NFRIN + 1)):v]overlay=0:0:enable='lt(n,$THUMB_FRAMES)'[o]"
     fi
+    # 🔴 **`shiftY` 는 위로도 민다** (2026-09-23 사장님 「밀리 얼굴이 너무 밑에 있다 —
+    #    영상을 새로 굽는 게 아니라 얼굴이 더 위에 뜨도록」 · EP.18 컷5).
+    #    그 컷은 Kling 이 얼굴을 낮게 잡아서 **자막 상자가 입을 덮었다.** 줌은 답이 아니었다 —
+    #    머리가 이미 화면 폭의 87% 라 확대하면 머리카락이 좌우로 잘리고, 가운데 아래에 있는
+    #    점은 확대해도 잘 안 올라간다(위로 1px 올리려면 확대로 5.7px 이 필요하다 · 실측).
+    #    👉 **올리고 아래를 메운다.** 메우는 자리는 노란 우비·흐린 보도라 `fillborders=smear`
+    #    한 줄이면 이음매가 안 보인다(180px 로 실물 확인).
+    #    🔴 아래 «자동 내림»(ADR-0305)과 싸우지 않는다 — 그건 `shiftY` 가 0 일 때만 돈다.
+    if [ "$SHIFTY" -lt 0 ]; then
+      SHIFTFC="crop=1080:$((1920 + SHIFTY)):0:$((-SHIFTY)),pad=1080:1920:0:0,fillborders=bottom=$((-SHIFTY)):mode=smear"
+    else
+      SHIFTFC="pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0"
+    fi
     ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
+      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
@@ -1431,8 +1453,14 @@ if [ "$(printf '%s\n' "$LNV" | grep -c .)" = "4" ]; then
   #    👉 내려놓고 누른다. 순서가 규격이다.
   # 👉 정규화 **뒤에** 리미터를 한 번 더 건다. `level=disabled` 라 메이크업 게인이 없어
   #    넘는 봉우리만 눌리고 나머지 레벨(−14 LUFS)은 그대로다.
+  # 🔴 **천장이 −1.5 → −2.5 다** (2026-09-23 실측). `alimiter` 가 누르는 것은 **표본 봉우리**인데
+  #    게이트(③-6)와 loudnorm 이 보는 것은 **트루 피크**다 — 표본 사이에 숨은 봉우리가
+  #    오버샘플링에서 살아나 둘 사이에 약 1dB 가 벌어진다. 실측: 표본 −1.5 로 눌렀는데
+  #    트루 피크가 우유병 **−0.45** · 물줘 −1.46 · 반창고 −1.38 이었고, 우유병이 천장(−0.5)을 넘었다.
+  #    즉 «−1.5 로 눌렀다»와 «트루 피크가 −1.5 다»는 다른 말이다. 1dB 낮춰 그 차이를 덮는다.
+  #    🔺 잃는 것은 최대 1dB 의 봉우리뿐이다 — 음량(−14 LUFS)은 `level=disabled` 라 안 바뀐다.
   if ffmpeg -y -v error -i "$AMIX" \
-      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,aresample=48000,alimiter=limit=-1.5dB:level=disabled" \
+      -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$M_I:measured_TP=$M_TP:measured_LRA=$M_LRA:measured_thresh=$M_TH:linear=true,aresample=48000,alimiter=limit=-2.5dB:level=disabled" \
       -ar 48000 -c:a pcm_s16le "$W/audio-norm.wav" >/dev/null 2>&1; then
     AMIX="$W/audio-norm.wav"
     echo "  🔊 음량 $M_I → −14 LUFS (2패스)"

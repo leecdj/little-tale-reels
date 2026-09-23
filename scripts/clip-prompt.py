@@ -192,20 +192,69 @@ _VOWHO_QUOTED = _re2.compile(r'^\s*["\u201c\u300c].*["\u201d\u300d"]\s*$')
 #    「대사 컷 클립 프롬프트에는 대사 원문을 따옴표로 넣는다 — 그래야 입이 그 음절로
 #    움직인다」라고 적는데 그 «원문»이 절반만 가 있었다. 🔴 한 마디짜리 컷은 아래 분기에서
 #    **바이트가 그대로**라 재고 프롬프트가 안 흔들린다.
-def _say_clause(lines):
+# 🔴 **얼마나 빨리 말하는지도 적는다** (2026-09-23 사장님 「클링 구울 때부터 해결해서
+#    항상 0.00초 립싱크」). 실측(EP.14~21 대사 컷 16개): Kling 이 우리 TTS 보다 **1.2~4.4배
+#    느리게** 말한다 — 클립을 3초(모델 최소)로 사니 모델이 그 3초를 채우려고 느긋하게 읽는다.
+#    합성이 뒤에서 맞추긴 하지만(`lipsync-align --retime`), **맞출 폭이 작을수록 결이 안 변한다.**
+#    그래서 «몇 초 안에 끝내라»를 프롬프트에 넣어 애초에 가깝게 굽는다.
+#    🔴 초는 **대본이 잰 값**이다(`voSec` 합 = 우리 TTS 실측) — 지어내지 않는다.
+#    🔴 값이 없으면 한 글자도 안 붙는다 — 재고 프롬프트는 바이트가 그대로다.
+# 🔴 **음절 분해를 프롬프트에 적는다** (2026-09-23 · 근거 `docs/EXTERNAL-FACTS.md` 의
+#    2026-09-05 대조 실험). 결론이 둘이었다:
+#      ① `audio_references` 는 **입을 몰지 않는다** — 오디오를 «말 0.7초 + 무음 1.3초»로
+#         만들어 보니 **말할 때 다물고 무음에서 벌렸다.** 오디오 구동 립싱크는 없다.
+#      ② 되는 것은 **프롬프트의 음절 분해**다 — 「짧은 문장을 외친다」로만 쓰면 아무 입이나
+#         벌리는데, 음절과 입 모양을 적으면 음절다운 입이 나온다(실측 대조). **비용 0원.**
+#    🔴 그 결론이 **프롬프트에 한 번도 안 들어가 있었다** — 기록은 있는데 기계가 없던 자리다.
+_JUNG_SHAPE = (
+    "open", "spread", "open", "spread", "open", "spread", "open", "spread",
+    "round", "open", "spread", "round", "round", "round", "round", "spread",
+    "round", "round", "flat", "flat", "spread",
+)
+# 🔴 짧게 쓴다 — 긴 판(150자)은 컷1 프롬프트를 상한 2480자 위로 25자 밀어냈다.
+#    모델은 open/round/spread/flat 네 낱말로 충분히 알아듣는다(뜻은 음절이 진다).
+_SHAPE_EN = {"open": "open", "round": "round", "spread": "spread", "flat": "flat"}
+
+
+def _syllable_clause(lines):
+    """대사의 음절마다 입 모양 — 같은 모양끼리 묶어 짧게. 한글이 없으면 빈 문자열."""
+    buckets = {}
+    for t in (lines or []):
+        for ch in str(t):
+            if not ("가" <= ch <= "힣"):
+                continue
+            buckets.setdefault(_JUNG_SHAPE[(ord(ch) - 0xAC00) % 588 // 28], []).append(ch)
+    if not buckets:
+        return ""
+    parts = []
+    for shape in ("open", "round", "spread", "flat"):
+        got = buckets.get(shape)
+        if got:
+            parts.append(_SHAPE_EN[shape] + " on " + "·".join(dict.fromkeys(got)))
+    return "Mouth shape per syllable — " + " / ".join(parts) + ". "
+
+def _pace_clause(sec):
+    if not sec or float(sec) <= 0:
+        return ""
+    return f"Say it briskly — the whole line lands within {float(sec):.1f} seconds. "
+
+
+def _say_clause(lines, sec=None):
     """대사 줄 → 프롬프트 조각. 없으면 빈 문자열이라 옛 프롬프트와 바이트가 같다."""
     if isinstance(lines, str):
         lines = [lines] if lines else []
     lines = [l for l in (lines or []) if l]
     if not lines:
         return ""
+    _pace = _pace_clause(sec)
+    _syl = _syllable_clause(lines)
     if len(lines) == 1:
-        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. '
+        return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. {_syl}{_pace}'
     _body = ", then a one-beat pause with the lips together, then ".join(
         f'"{l}"' for l in lines)
     return (f"Korean lines in this order: {_body} — mouth those syllables in that order, then "
             "stop. The mouth keeps moving through every one of those lines; it does not stay "
-            "closed after the first. ")
+            f"closed after the first. {_syl}{_pace}")
 
 
 def _spoken_line(c):
@@ -657,7 +706,8 @@ def main():
             _win = _speaking_window(a.group_cuts, d, meta, n) if not is_prop else None
             if _win:
                 _sc = next((x for x in d["cuts"] if x.get("n") == _win.get("cut")), None)
-                _say = _say_clause(_spoken_line(_sc) if _sc else "")
+                _say = _say_clause(_spoken_line(_sc) if _sc else "",
+                                   sum(_sc.get("voSec") or []) if _sc else 0)
                 _kw_seen = {"say": _say}
                 body = INNER_WINDOW.format(
                     shift=shift, speaker=_win["speaker"], say=_say,
@@ -668,7 +718,7 @@ def main():
                 _kw = dict(who=who, shift=shift,
                            body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
                 if _tpl is PERSON:
-                    _kw["say"] = _say_clause(_spoken_line(c))
+                    _kw["say"] = _say_clause(_spoken_line(c), sum(c.get("voSec") or []))
                 _kw_seen = {"say": _kw.get("say", "")}
                 body = _tpl.format(**_kw)
         if _frag and not is_prop and not _insert:
@@ -676,6 +726,27 @@ def main():
         _style = STYLE_HOLD.get(str(meta.get("cast") or ""), "")
         # 대본의 `motion` 을 마지막에 한 번 더 얹는다 — 작가가 쓴 말이 최종 권위다
         motion = str(c.get("motion") or "").strip()
+        # 🔴 **마지막 컷은 «표정»으로 끝난다** (2026-09-22 사장님 지시).
+        #    「사진을 클립으로 구울 때 표정이 제일 중요하다. 특히 **마지막 사진 클립이
+        #    표정으로 줌인되면서 상황을 끝내야 한다**」. 그 전까지는 사건이 화면을 끌지만
+        #    마지막 몇 초는 **얼굴 하나**가 편을 닫는다 — 부모가 가져가는 게 사건이 아니라
+        #    「아이가 그때 이런 얼굴이었구나」이기 때문이다(ADR-0342 가 시트콤을 되돌린
+        #    그 판정과 같은 축이다: 웃음이 아니라 «내 아이를 읽게 되는 자리»가 남는다).
+        #    🔴 지시로 두면 샌다 — 편마다 손으로 적게 하지 않고 **마지막 장면 컷에 기계가**
+        #    붙인다. 대본이 `cuts[].endOnFace: false` 를 적으면 그 편만 빠진다.
+        _scene_cuts = [x for x in (d.get("cuts") or [])
+                       if x.get("kind") == "scene" and not x.get("rcard")]
+        _is_last = bool(_scene_cuts) and _scene_cuts[-1].get("n") == c.get("n")
+        _end_face = ""
+        if _is_last and c.get("endOnFace") is not False and not is_prop:
+            # 🔴 **짧아야 한다.** 첫 판은 480자였는데 그게 컷5 를 Kling 상한(2480자) 밖으로
+            #    밀어내서 **그 컷이 통째로 빠졌다** — 마지막을 얼굴로 닫으라는 줄이 마지막
+            #    컷을 없앤 것이다(2026-09-22 실측). 프롬프트는 예산이 있는 칸이라
+            #    **한 줄을 넣으면 어딘가 한 줄이 빠진다.**
+            _end_face = (
+                " \U0001F534 LAST SHOT — it ends on the face: move steadily closer until the "
+                "face fills the frame, the expression deepening, and rest the final second on "
+                "the eyes. Never pull back or end wide.")
         # 🔴 «표류 금지»는 늘 붙고, «자세»는 `motion` 유무로 갈린다 (2026-09-01 · K73 후속)
         # 🔴 촬영 문법(ADR-0344): `cam.move` 가 있으면 잠금 첫 문장만 카메라 문장으로 바꾼다.
         #    나머지 잠금 조항은 그대로다. 필드가 없으면 이 줄은 옛 문장과 바이트 단위로 같다.
@@ -692,6 +763,9 @@ def main():
             o = f"{_pose} {_style} {body}" if _style else f"{_pose} {body}"
             if motion:
                 o += f" Director's note (Korean, follow it): {motion}"
+            # 🔴 편을 닫는 얼굴은 **맨 끝**에 둔다 — 앞에 두면 긴 브리프에서 묻힌다
+            #    (LESSONS 「뒤쪽 지시가 앞쪽에 묻힌다」의 뒤집은 쪽이다: 마지막 줄이 제일 세다).
+            o += _end_face
             if _light and with_light:
                 o += f" Lighting for this shot (Korean, follow it): {_light}"
             return o
@@ -710,6 +784,21 @@ def main():
         if len(out) > budget and "say" in _kw_seen and _kw_seen["say"]:
             body = body.replace(shift, "", 1) if shift and shift in body else body
             out = _assemble(False, False); trimmed.append("얼굴 전환")
+        # 🔴 사다리 **넷째 칸** — 깊이 3층 설명을 뗀다 (2026-09-22 신설).
+        #    대사 컷에서 어른 조각까지 있으면 셋째 칸으로도 모자랐다(실측 2524·2527자).
+        #    뗄 순서는 그대로 «뜻이 겹치는 것»부터다: 깊이는 **시작 그림이 이미 들고 있다** —
+        #    앞·중간·뒤가 그 그림에 그려져 있고 클립은 그걸 움직일 뿐이다. 카메라도 안 움직이는
+        #    대사 컷이라 깊이가 새로 만들어질 일도 없다.
+        #    🔴 그냥 죽이면 **그 컷이 통째로 빠진다** — 오늘 그걸로 두 편이 클립 0개가 됐다.
+        if len(out) > budget:
+            # 🔴 **어른 조각 설명(239자)을 뗀다.** 뜻이 겹치기 때문이다 — 그 조각은
+            #    **시작 그림에 이미 그려져 있고**, 클립은 그걸 움직일 뿐이다. 카메라도
+            #    안 움직이는 대사 컷이라 새 조각이 생길 일도 없다.
+            if ADULT_FRAGMENT and ADULT_FRAGMENT in body:
+                body = body.replace(ADULT_FRAGMENT, "", 1)
+                out = _assemble(False, False)
+                if len(out) <= budget:
+                    trimmed.append("어른 조각 설명")
         if len(out) > budget:
             print(f"❌ 컷{n} 클립 프롬프트 {len(out)}자 > 상한 {budget}자 (Kling 3.0 은 2500자 넘으면 "
                   f"사유 없이 failed · 2026-09-14 실측). 이미 뗀 것: {', '.join(trimmed) or '없음'}. "
