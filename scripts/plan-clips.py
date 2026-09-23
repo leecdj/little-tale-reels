@@ -334,6 +334,17 @@ def slots_measured(folder, cut, gaps):
     `gaps` 는 `fit-to-voice.gaps_of(folder)` 를 **build() 가 컷 루프 밖에서 한 번만
     읽어** 넘겨준다 — 안 그러면 컷마다·줄마다 `.gaps.json` 을 다시 읽는다."""
     ls = lines_of(cut)
+    # 🔴 **자막이 «일부러» 없는 컷은 «음성이 빠진» 컷이 아니다** (2026-09-23 신설).
+    #    아래 `n_lines = max(1, len(ls))` 가 0줄 컷을 **1줄로 세어** 없는 mp3 를 찾고,
+    #    그래서 계획이 `degraded` 로 찍혀 `gen-clips` 가 굽기를 거부했다 — 무음은
+    #    설계된 상태지 사고가 아니다(엄마 편 셋: 시간 점프 뒤 되돌아오는 컷 · 불 꺼지고
+    #    달빛만 남는 마지막 컷). 이런 컷의 길이는 말이 아니라 **대본의 `sec`** 이 정한다.
+    #    🔴 줄이 **있는데** mp3 가 없는 컷은 그대로 degraded 다 — 그건 진짜로 빠진 것이다.
+    #       짝 시험이 양쪽을 다 못 박는다.
+    if not ls:
+        _sec = float(cut.get("sec") or 0)
+        if _sec > 0:
+            return [round(_sec, 2)], False
     n_lines = max(1, len(ls))
     vs = cut.get("voSec")
     has_voSec = isinstance(vs, list) and len(vs) == n_lines and all(

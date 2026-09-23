@@ -217,6 +217,22 @@ d=json.load(sys.stdin)
 print('OK' if d.get('degraded')==[0] else f'BAD:{d.get(\"degraded\")}')")
 t "degraded 컷 번호(0)가 남는다" "$J8" '^OK$'
 
+# 🔴 **자막이 «일부러» 없는 컷은 degraded 가 아니다** (2026-09-23 · 엄마 편 신설).
+#    0줄 컷을 1줄로 세어 없는 mp3 를 찾던 자리다 — 무음은 설계된 상태지 «빠진 음성»이
+#    아니다(시간 점프 뒤 되돌아오는 컷 · 불 꺼지고 달빛만 남는 마지막 컷).
+#    🔴 아래 «줄이 있는데 mp3 가 없으면 그대로 degraded» 는 위 부분오디오 케이스가 지킨다 —
+#    이 완화가 그것까지 같이 죽이면 안 된다.
+D9="$TMP/silent"; mkdir -p "$D9/voice" "$D9/clips"
+printf '%s' '{"meta":{"title":"무음컷편","voiced":true,"speaker":"parent"},"cuts":[{"n":0,"kind":"scene","sec":2.0}]}' > "$D9/storyboard.json"
+O=$(python3 scripts/plan-clips.py "$D9" --json 2>&1; echo "rc=$?")
+t "자막 0줄 컷은 하드 실패도 degrade 도 아니다" "$O" 'rc=0'
+if printf '%s' "$O" | grep -qE '"degraded": \[[0-9]'; then
+  echo "  ✗ 무음 컷이 degraded 로 찍힌다"; FAIL=1
+else
+  echo "  ✓ 무음 컷은 degraded 목록에 안 들어간다"
+fi
+t "무음 컷의 필요초는 대본 sec 이다 (2.0)" "$O" '"need": 2\.0'
+
 # Important 2 — 스퀴즈 교착 재현 + 해소. fit-to-voice 는 클립이 필요초보다 짧으면
 # 줄 사이 숨을 균일하게 줄이고(squeeze) 그 축소값을 voSec 에 쓴다. plan-clips 가
 # voSec 을 재측정(slot_seconds, 원본값)과 그대로 대조하면 스퀴즈된 편은 매번
