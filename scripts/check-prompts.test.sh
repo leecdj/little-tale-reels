@@ -146,6 +146,21 @@ d=$(mk2 p8c "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_
 · 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm.")
 run "어른 없는 장면의 어른 허가를 잡는다" "$d" "P8"
 
+# 🔴 **어른 목록은 정본에서 온다** (2026-09-23). 옛 판은 이 파일 안에 넷을 손으로
+#    박아 둬서, 새 어른(외할머니)이 선 컷을 «어른 없는 장면»으로 읽고 반려했다.
+#    🔴 P8 ② 가 보는 것은 **대본의 scene·motion** 이다(프롬프트가 아니다) — 그래서
+#    픽스처의 장면 글을 바꾼다. 아래 둘이 양쪽을 다 못 박는다.
+gma='"scene":"1990년대 방. 외할머니가 부채를 부친다.","motion":"외할머니가 부채질을 한다.","face":{"외할머니":"고개가 꾸벅 떨어진다"}'
+d=$(mk2 p8c_new "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$gma}]}" "$good_end" \
+  "SCENE: 1990년대 방. 외할머니가 부채를 부친다.
+· 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm.")
+run "정본에 새로 오른 어른이 장면에 있으면 통과한다" "$d" ""
+teen='"scene":"밤 아이 방. 큰밀리가 혼자 문 앞에 앉아 있다.","motion":"큰밀리가 귀를 문에 댄다.","face":{"큰밀리":"눈이 크게 열린다"}'
+d=$(mk2 p8c_kid "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$teen}]}" "$good_end" \
+  "SCENE: 밤 아이 방. 큰밀리가 혼자 문 앞에 앉아 있다.
+· 🔴 An adult in this scene appears as a FOREGROUND FRAGMENT — a shoulder, an upper arm.")
+run "아이·청소년만 있으면 그대로 잡는다 (어른 목록에 아이를 넣지 않는다)" "$d" "P8"
+
 echo "▶ P8-⑤ 제대로 된 한 쌍은 통과한다"
 d=$(mk2 p8ok "{$base_meta,\"cuts\":[{\"n\":0,\"kind\":\"scene\",$solo}]}" "$good_end" "$good_start")
 run "장면을 든 시작 프롬프트는 통과한다" "$d" ""
