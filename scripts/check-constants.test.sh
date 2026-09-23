@@ -238,10 +238,10 @@ fi
 CSSPINS='
 자막 글자 크기|.cap|font-size|7.4cqw|check-storyboard.py CAP_WIDTH_MAX(27.0) · check-render.py CAP_H1(91)
 제목 띠 여백|.ttl|padding|var(--ttl-pad,23.7cqw) 4cqw 1.2cqw|check-render.py TTL_BAND_BOTTOM · ttl_band_bottom() 기본값 · TTL_SAFE_TOP(108)
-코너 버그 자리|.bug|top|14.6%|check-render.py BUG_BOTTOM(600) · scene-prompt.py BUG_HEAD_TOP_PCT(31.3) — ADR-0314 §A-2 · ADR-0362 · 2026-09-14 제목 줄
+코너 버그 자리|.bug|top|17.5%|check-render.py BUG_BOTTOM(672) · scene-prompt.py BUG_HEAD_TOP_PCT(35.0) — ADR-0314 §A-2 · ADR-0362 · 2026-09-14 제목 줄
 코너 버그 간격|.bug|gap|1.3cqw|BUG_BOTTOM 산식의 «간격» 몫
-코너 버그 프로그램|.bug .prog|font-size|7.6cqw|BUG_BOTTOM 산식의 «속마음극장» 몫 (커버·본문 동일)
-코너 버그 제목|.bug .chan|font-size|4.2cqw|BUG_BOTTOM 산식의 «편 제목» 몫 — 2026-09-14 사장님 지시로 LITTLE TALE 에서 제목으로 바뀌었다 (커버·본문 동일 · 줄 수는 .bug --chan-lines)
+코너 버그 프로그램|.bug .prog|font-size|9.12cqw|BUG_BOTTOM 산식의 «속마음극장» 몫 (커버·본문 동일)
+코너 버그 제목|.bug .chan|font-size|5.3cqw|BUG_BOTTOM 산식의 «편 제목» 몫 — 2026-09-14 사장님 지시로 LITTLE TALE 에서 제목으로 바뀌었다 (커버·본문 동일 · 줄 수는 .bug --chan-lines)
 커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|var(--q-size,17.6cqw)|🔴 실제 크기는 CSS 가 아니라 reel-frame.html 의 _qsz 가 글자 수로 계산한다(한글 .783em · 따옴표 .50em · 상자 87.5cqw). 여기 17.6 은 «상한 겸 폴백»이다. 판정은 check-render.py R11-21 이 픽셀로 한다 — ADR-0362
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
@@ -354,14 +354,27 @@ _ml=re.search(r'--chan-lines\s*:\s*([\d.]+)',blk); lines=float(_ml.group(1)) if 
 _cb=re.search(r'(?:^|\})\s*\.bug \.chan\s*\{([^}]*)\}',css,re.M).group(1)
 _lh=re.search(r'line-height\s*:\s*([\d.]+)',_cb); lh=float(_lh.group(1)) if _lh else 1.0
 _eb=re.search(r'(?:^|\})\s*\.bug \.ep\s*\{([^}]*)\}',css,re.M)
-# 🔴 **EP.NN 줄이 산식에 아예 없었다** (2026-09-23). 넉 줄짜리 새 간판에서 이 줄과 둘째
-#    간격이 빠져 산식이 40px 모자랐고, BUG_BOTTOM 이 옛 값에 멈춘 채 R11-5 가 터졌다.
+# 🔴 **회차는 이제 제 «줄»을 안 쓴다** (2026-09-23 밤 · 사장님 「ep 바로 옆에 제목」).
+#    «.bugrow» 가 «회차 | (대사/뒤집는 줄)» 을 한 줄에 놓으므로 그 줄의 높이는 «.chan» 이
+#    정한다. 옛 산식은 회차를 따로 한 줄로 세서 **40px 을 두 번 셌다.**
 _ep = 0.0
-if _eb:
+if _eb and not re.search(r'(?:^|\})\s*\.bug \.bugrow\s*\{', css, re.M):
     _ef=d(_eb.group(1),'font-size') or 0.0
     _el=re.search(r'line-height\s*:\s*([\d.]+)',_eb.group(1))
     _ep=_ef*(float(_el.group(1)) if _el else 1.0)+gap
-print(int(round(top_px+(fs('.bug .prog')+gap+_ep+fs('.bug .chan')*lines*lh)*10.8)))")
+# 🔴 **판(«.prog»)은 글자만이 아니다** (2026-09-23 밤). 안쪽 여백과 테두리가 높이를 만든다 —
+#    (역따옴표 금지 — 이 블록은 python3 -c "..." 안이라 셸이 명령으로 실행한다. 파일 머리의
+#     같은 경고를 읽고도 또 밟았다: 2026-09-23 실측 «.prog: command not found».)
+#    판을 1.2배로 키우면서 그 몫이 같이 자랐는데 산식이 글자만 세어 60px 이 모자랐다.
+#    (그 차이를 «+80 여유» 로 덮으면 계약이 무뎌진다 — 여백을 세는 게 옳다.)
+_pb=re.search(r'(?:^|\})\s*\.bug \.prog\s*\{([^}]*)\}',css,re.M).group(1)
+_plh=re.search(r'line-height\s*:\s*([\d.]+)',_pb)
+_ppad=re.search(r'padding\s*:\s*([\d.]+)cqw\s+[\d.]+cqw\s+([\d.]+)cqw',_pb)
+_pbor=re.search(r'border\s*:\s*([\d.]+)cqw',_pb)
+_prog=fs('.bug .prog')*(float(_plh.group(1)) if _plh else 1.0)
+if _ppad: _prog+=float(_ppad.group(1))+float(_ppad.group(2))
+if _pbor: _prog+=float(_pbor.group(1))*2
+print(int(round(top_px+(_prog+gap+_ep+fs('.bug .chan')*lines*lh)*10.8)))")
 _bug_const=$(python3 -c "
 import re
 print(re.search(r'^BUG_BOTTOM = (\d+)', open('scripts/check-render.py',encoding='utf-8').read(), re.M).group(1))")

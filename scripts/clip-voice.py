@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""clip-voice.py — 대사 컷의 «소리»를 클립 자신의 것으로 바꾼다 (입모양 100%).
+
+    python3 scripts/clip-voice.py <편 폴더> [--cut N] [--say 1.2] [--gap 3.0] [--dry-run]
+
+🔴 **무엇을 푸는가** (2026-09-23 사장님 지시 · I안 채택).
+   지금까지는 Kling 이 «자기 소리»에 맞춰 입을 움직인 클립에 **우리 TTS 를 얹었다.**
+   두 목소리의 속도가 달라서, 어느 한 점을 맞추면 나머지가 벌어졌다 — 창 맞추기·retime·
+   DTW·후시 립싱크를 다 해봤지만 **구조상 못 이긴다**(들리는 소리가 입을 만든 소리가 아니다).
+
+👉 그래서 **입을 만든 그 소리를 그대로 쓴다.** 세 단계다:
+   ① `voice_change` — Kling 소리를 **우리 목소리(복제본)**로 갈아끼운다. 목소리 변환이라
+      **타이밍이 안 변한다** (실측: 말 구간 0.90→0.90 · 1.66→1.64 · 2.82→2.82).
+   ② 속도 — **영상과 소리를 같은 배수로 같이** 민다. 둘의 관계가 안 변하니 입이 안 깨진다.
+      쉼은 더 세게 줄인다(입이 닫혀 멈춘 자리라 티가 안 난다 — 「느리다」의 절반이 침묵이다).
+   ③ 그 소리를 **줄별 mp3 로 잘라 `voice/v-N-i.mp3` 에 넣는다.** 그러면 뒤의 기계
+      (`fit-to-voice` → 자리 → 자막 창 → 합성)가 **하나도 안 바뀐 채** 새 타이밍을 따라간다.
+      자리 계산은 `.contig.json`(=조각 길이 그대로)에 등록해 `slot_seconds` 가 그대로 쓰게 한다.
+
+🔴 컷의 영상과 소리가 **같은 파일에서 나오므로 창(`-ss`)은 0 이다.** `cuts[].clipVoice` 가
+   그 사실을 들고 있고 `lipsync-align --print-ss` 가 그걸 보고 0 을 돌려준다(맞출 게 없다).
+
+계약(하네스): 쓰는 쪽 = 이 파일, 읽는 쪽 = `lipsync-align.py` · `compose-reel-v2.sh`.
+"""
+from __future__ import annotations
+import argparse, importlib.util, json, os, pathlib, shutil, subprocess, sys, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("la", ROOT / "scripts" / "lipsync-align.py")
+la = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(la)
+
+# 🔴 복제 목소리는 사장님이 higgsfield 웹에서 한 번 만든 것이다(40크레딧/개 · 2026-09-23).
+#    이름으로 찾는다 — id 를 박아 두면 다시 만들었을 때 조용히 옛 것을 쓴다.
+VOICE_NAME = {"child": "Milly", "parent": "MillyMom", "dad": "MillyMom"}
+SAY_K, GAP_K, GAP_MIN = 1.2, 3.0, 0.10       # 사장님 택1 «I» (2026-09-23)
+
+
+def sh(*a, **kw):
+    return subprocess.run(a, capture_output=True, text=True, **kw)
+
+
+def voices():
+    r = sh("higgsfield", "voices", "list")
+    out = {}
+    for ln in r.stdout.splitlines()[1:]:
+        p = ln.split()
+        if len(p) >= 3 and p[2] == "element":
+            out[p[1]] = p[0]
+    return out
+
+
+def voice_change(clip: pathlib.Path, vid: str, out: pathlib.Path):
+    r = sh("higgsfield", "generate", "workflow", "voice_change",
+           "--video", str(clip), "--voice-id", vid, "--voice-type", "element")
+    job = (r.stdout or "").strip().splitlines()[-1] if r.stdout.strip() else ""
+    if not job or " " in job:
+        return None, (r.stderr or r.stdout)[-300:]
+    w = sh("higgsfield", "generate", "wait", job)
+    url = next((l.strip() for l in reversed((w.stdout or "").splitlines())
+                if l.strip().startswith("http")), "")
+    if not url:
+        return None, (w.stderr or w.stdout)[-300:]
+    urllib.request.urlretrieve(url, out)
+    return out, None
+
+
+def chain(k):
+    parts, kk = [], k
+    while kk > 2.0: parts.append("atempo=2.0"); kk /= 2.0
+    while kk < 0.5: parts.append("atempo=0.5"); kk /= 0.5
+    parts.append("atempo=%.6f" % kk)
+    return ",".join(parts)
+
+
+def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
+    """말은 `k_say`, 쉼은 `k_gap` 배로 민다 — **영상과 소리를 같이** 민다."""
+    sp = la.drop_head_blip(la.spans(la.envelope(src), 0))
+    if not sp:
+        return None, "말 구간을 못 찾았다"
+    total, segs, prev = la.dur(src), [], 0.0
+    for a, b in sp:
+        if a - prev > 1e-3: segs.append((prev, a, k_gap, False))
+        segs.append((a, b, k_say, True)); prev = b
+    if total - prev > 1e-3: segs.append((prev, total, k_gap, False))
+    vf, af, vl, al = [], [], [], []
+    for i, (a, b, k, is_say) in enumerate(segs):
+        have = b - a
+        kk = k if is_say or have / k >= GAP_MIN else max(1.0, have / GAP_MIN)
+        vf.append(f"[0:v]trim=start={a:.4f}:end={b:.4f},setpts=(PTS-STARTPTS)/{kk:.6f}[v{i}]")
+        af.append(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)}[a{i}]")
+        vl.append(f"[v{i}]"); al.append(f"[a{i}]")
+    # 🔴 **가장자리를 재운다** (2026-09-23 사장님 「클립 넘어갈 때 화면 전환음이 생겼다」).
+    #    클립 소리는 방 소음을 안고 온다 — TTS 줄의 바닥(−70dBFS)보다 **12~17dB 시끄럽다.**
+    #    그 상태로 컷이 바뀌면 바닥이 계단처럼 뚝 떨어져 «전환음»으로 들린다. 게다가 Kling
+    #    오디오는 **첫 프레임이 −41dB** 로 시작하는데(디코더 아티팩트), 쉼을 3배로 압축하면
+    #    그게 맨 앞 30ms 에 붙어 «탁» 소리가 된다. 실측: 컷1 머리 −34.3dB · 컷2 꼬리 −26.6dB.
+    #    👉 컷 소리의 **머리와 꼬리만** 재운다. 컷 «안»은 안 건드린다 — 줄 조각은 같은 소리를
+    #       이어 자른 것이라 그 경계엔 계단이 없다(거기까지 재우면 없던 딥이 생긴다).
+    #    🔴 `highpass` 는 방 소음의 저역(에어컨·핸들링)을 걷는다 — 말은 안 건드린다.
+    #    🔴 재우는 길이는 **그 컷의 쉼 안에서** 정한다 — 상수로 박으면 쉼이 짧은 컷에서
+    #       말의 첫 음절을 먹는다. 앞뒤 쉼의 80% 까지만 쓰고 0.15초를 넘기지 않는다.
+    def _out_len(a, b, k, is_say):
+        have = b - a
+        return have / (k if is_say or have / k >= GAP_MIN else max(1.0, have / GAP_MIN))
+    _lens = [_out_len(*g) for g in segs]
+    _head_room = _lens[0] if not segs[0][3] else 0.0
+    _tail_room = _lens[-1] if not segs[-1][3] else 0.0
+    _fi = min(0.15, max(0.02, _head_room * 0.8))
+    _fo = min(0.12, max(0.02, _tail_room * 0.8))
+    _total = sum(_lens)
+    _end = max(0.0, _total - _fo)
+    af.append(f"[0:a]anull[_ignore]" if False else "")
+    af = [x for x in af if x]
+    fc = ";".join(vf + af) + ";" + "".join(v + a for v, a in zip(vl, al)) + \
+         f"concat=n={len(vl)}:v=1:a=1[v][ac];" \
+         f"[ac]highpass=f=70,afade=t=in:st=0:d={_fi:.3f}," \
+         f"afade=t=out:st={_end:.3f}:d={_fo:.3f}[a]"
+    r = sh("ffmpeg", "-y", "-v", "error", "-i", str(src), "-filter_complex", fc,
+           "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18",
+           "-pix_fmt", "yuv420p", "-r", "24", str(out))
+    return (out, None) if r.returncode == 0 else (None, r.stderr[-300:])
+
+
+def split_lines(clip: pathlib.Path, d: pathlib.Path, n: int, nlines: int):
+    """클립 소리를 **줄 수에 맞춰** 잘라 `voice/v-N-i.mp3` 로 쓴다.
+
+    🔴 조각은 «앞 쉼 + 말»이다 — 이어 붙이면 클립 소리 그대로가 된다. 그래야 자리와
+       화면이 한 치도 안 어긋난다(마지막 조각은 꼬리 침묵까지 안는다).
+    🔴 자리 계산은 `.contig.json` 에 등록해 `slot_seconds` 가 **조각 길이 그대로** 쓰게 한다 —
+       `.gaps.json` 의 숨 보정은 «따로 구운 TTS» 를 위한 것이라 여기선 자를 두 번 대는 셈이다.
+    """
+    env = la.envelope(clip)
+    sp = la.drop_head_blip(la.spans(env, 0))
+    if len(sp) != nlines:
+        sp = la.drop_head_blip(la.spans(env, nlines))
+        if len(sp) != nlines:
+            return None, f"말 구간 {len(sp)}개 ≠ 자막 {nlines}줄"
+    total = la.dur(clip)
+    cuts, prev = [], 0.0
+    for i, (a, b) in enumerate(sp):
+        end = total if i == len(sp) - 1 else b + (sp[i + 1][0] - b) / 2.0
+        cuts.append((prev, end)); prev = end
+    out = []
+    for i, (a, b) in enumerate(cuts):
+        p = d / "voice" / f"v-{n}-{i}.mp3"
+        r = sh("ffmpeg", "-y", "-v", "error", "-i", str(clip), "-ss", f"{a:.4f}",
+               "-t", f"{b - a:.4f}", "-vn", "-ac", "1", "-ar", "44100",
+               "-c:a", "libmp3lame", "-b:a", "192k", str(p))
+        if r.returncode:
+            return None, r.stderr[-200:]
+        out.append((f"{n}-{i}", round(la.dur(p), 3)))
+    return out, None
+
+
+def main():
+    ap = argparse.ArgumentParser(description="대사 컷의 소리를 클립 자신의 것으로 바꾼다")
+    ap.add_argument("folder"); ap.add_argument("--cut", type=int)
+    ap.add_argument("--say", type=float, default=SAY_K)
+    ap.add_argument("--gap", type=float, default=GAP_K)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    d = pathlib.Path(a.folder)
+    sb = json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
+    cuts = [c for c in sb["cuts"] if c.get("voWho")]
+    if a.cut:
+        cuts = [c for c in cuts if int(c["n"]) == a.cut]
+    if not cuts:
+        print("· 대사 컷이 없다 — 할 일 없음"); return 0
+    vm = voices()
+    miss = {VOICE_NAME.get((c.get("voWho") or ["child"])[0], "Milly") for c in cuts} - set(vm)
+    if miss:
+        sys.exit(f"❌ 복제 목소리가 없다: {sorted(miss)} — higgsfield 웹에서 만든 뒤 다시 부른다\n"
+                 f"   지금 있는 것: {sorted(vm) or '없음'}")
+
+    contig = {}
+    cp = d / "voice" / ".contig.json"
+    if cp.exists():
+        try: contig = json.loads(cp.read_text())
+        except Exception: contig = {}
+    bad = 0
+    for c in cuts:
+        n = int(c["n"]); who = (c.get("voWho") or ["child"])[0]
+        name = VOICE_NAME.get(who, "Milly")
+        raw = d / "clips" / f"cut{n}.raw.mp4"
+        if not raw.exists():
+            print(f"❌ 컷{n} — {raw.name} 이 없다"); bad += 1; continue
+        lines = [l for l in (c.get("vo") or []) if str(l).strip()]
+        print(f"\n── 컷{n} · {who}({name}) · 자막 {len(lines)}줄 · 클립 {la.dur(raw):.2f}초")
+        if a.dry_run:
+            print(f"   (dry-run) voice_change → 말 {a.say}배 · 쉼 {a.gap}배"); continue
+        vo = d / "clips" / f"cut{n}.voiced.mp4"
+        # 🔴 **이미 목소리를 바꿔 둔 파일이 있으면 다시 안 산다** — 속도·가장자리만 고치는
+        #    재시도가 크레딧을 또 태우면 안 된다(1크레딧/컷이지만 값의 문제가 아니라 습관이다).
+        if vo.exists() and la.dur(vo) > 0.5:
+            print(f"   · 이미 바꾼 목소리를 쓴다 ({vo.name}) — 크레딧 0")
+        else:
+            _, err = voice_change(raw, vm[name], vo)
+            if err:
+                print(f"❌ 컷{n} voice_change: {err}"); bad += 1; continue
+        br = d / "clips" / f"cut{n}.brisk.mp4"
+        _, err = brisk(vo, br, a.say, a.gap)
+        if err:
+            print(f"❌ 컷{n} 속도: {err}"); bad += 1; continue
+        got, err = split_lines(br, d, n, len(lines))
+        if err:
+            print(f"❌ 컷{n} 줄 자르기: {err}"); bad += 1; continue
+        shutil.copy2(br, d / "clips" / f"cut{n}.mp4")
+        for k, v in got:
+            contig[k] = v
+        c["clipVoice"] = True
+        print(f"   ✓ {la.dur(raw):.2f}초 → {la.dur(br):.2f}초 · 줄 자리 "
+              + " · ".join(f"{k} {v:.2f}초" for k, v in got))
+    if not a.dry_run:
+        cp.write_text(json.dumps(contig, ensure_ascii=False, indent=1))
+        (d / "storyboard.json").write_text(json.dumps(sb, ensure_ascii=False, indent=1) + "\n")
+        print(f"\n✓ `.contig.json` · `storyboard.json`(clipVoice) 갱신 — "
+              f"이제 `fit-to-voice.py` 를 돌려 자리를 다시 잰다")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

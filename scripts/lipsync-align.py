@@ -425,6 +425,15 @@ def main():
     bad = 0
     for c in cuts:
         n = int(c["n"])
+        # 🔴 **소리가 클립 자신의 것이면 맞출 게 없다** (2026-09-23 · `clip-voice.py`).
+        #    그 컷은 영상과 소리가 **같은 파일**에서 나온다 — 입은 구조상 맞아 있고 창은 0 이다.
+        #    여기서 다시 재면 «맞아 있는 것»에 손대는 꼴이고, `--print-ss` 가 0 이 아닌 값을
+        #    내면 합성이 소리와 다른 자리를 잘라 **맞던 입을 깨뜨린다.**
+        if c.get("clipVoice"):
+            if a.print_ss:
+                print("0.000000", file=_real); sys.stdout = _real; return 0
+            print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · 맞출 것 없음")
+            continue
         raw = d / "clips" / f"cut{n}.raw.mp4"
         if not raw.exists():
             print(f"❌ 컷{n} — {raw.name} 이 없다. `HF_SOUND=on ./scripts/gen-clips.sh {d} --cut {n}`"); bad += 1; continue

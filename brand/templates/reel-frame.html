@@ -78,9 +78,15 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         없으면 옛 동작(제목 전문) 그대로다. */
   const _ep = String(m.ep || "").trim();
   const _bugT = String(m.epTitle || "").trim();
-  const _bug = (line2) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
+  /* 🔴 **회차 + 대사가 한 줄, 뒤집는 줄은 그 아래 «왼쪽 끝»** (2026-09-23 사장님 두 번째 판정:
+     「ep. 바로 밑에 있는 거야, ep.랑 vertically left align 되게」).
+     첫 판은 뒤집는 줄을 `.chan` 안에 두어 **대사 밑에 들여쓰기**가 됐다 — 사장님이 그걸
+     잡았다. 이제 셋이 형제다: 간판 · (회차|대사) · 뒤집는 줄. 왼쪽 끝이 다 같아진다. */
+  const _bug = (q, sub) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
+      `<span class="bugrow">` +
       (_ep ? `<span class="ep">${esc(_ep)}</span>` : "") +
-      `<span class="chan">${line2}</span></div>`;
+      `<span class="chan">${q}</span></span>` +
+      (sub ? `<span class="chan">${sub}</span>` : "") + `</div>`;
   /* 🔴 **배지 셋째·넷째 줄 — 대사(금색)와 뒤집는 줄(흰색)** (2026-09-22 사장님 확정 ·
      20:08 「대사도 나와야지」 · 20:14 「서브제목은 하얀색으로」). `meta.epTitle` 을
      `"아이 대사"//~가 아니에요` 꼴로 적고 `//` 에서 갈라 색을 달리 준다 — 같은 색이면
@@ -91,19 +97,18 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      인데 이 줄만 빠져 있어서 `//` 가 글자로 나왔다. 바꾸면 `==강조==` 도 같이 먹는다.
      🔴 구현은 EP.22~ 세션이 먼저 심고 실측했다 — 먼저 심은 쪽을 살린다(§커밋위생 5). */
   const _bugLines = _bugT.split("//");
-  const _bugSplit = _bugLines.length > 1
+  const _bugQ = _bugT
       ? `<span class="q">${brTitle(_bugLines[0])}</span>`
-        + `<span class="s">${brTitle(_bugLines.slice(1).join("//"))}</span>`
-      : brTitle(_bugT);
-  const bugTitle = _bugT ? _bugSplit
       : (String(m.title || "").trim() ? brTitle(String(m.title).trim()) : "LITTLE TALE");
-  const ttl = series ? _bug(bugTitle) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
+  const _bugS = (_bugT && _bugLines.length > 1)
+      ? `<span class="s">${brTitle(_bugLines.slice(1).join("//"))}</span>` : "";
+  const ttl = series ? _bug(_bugQ, _bugS) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
   /* 🔴 **커버에도 편 제목이 선다** (2026-09-22 사장님 지시 「커버에도 편 제목 넣어줘」).
      옛 판정(2026-09-14)은 「커버는 큰 인용이 제목 몫을 하니 좌상단엔 계정 이름」이었는데,
      배지가 **간판 · 회차 · 제목** 세 줄 한 덩어리가 되면서 그 셋째 줄만 다른 글자가 되면
      커버와 본편이 **다른 물건**으로 보인다. 배지는 편 내내 같은 것이어야 한다.
-     🔴 나중 판정이 이긴다 — 되돌리려면 이 줄을 `_bug("LITTLE TALE")` 로 돌린다. */
-  const ttlCover = series ? _bug(bugTitle) : "";
+     🔴 나중 판정이 이긴다 — 되돌리려면 이 줄을 `_bug("LITTLE TALE", "")` 로 돌린다. */
+  const ttlCover = series ? _bug(_bugQ, _bugS) : "";
   /* 🔴 **편 단위 제목 띠** (`meta.ttlBand`, cqw · 2026-08-27). 썸네일 머리 프레임을 안
      쓰는 편은 그리드 타일이 곧 첫 프레임이라 띠가 제목을 지켜야 한다. 안 적으면 아무
      일도 안 일어난다 — **CSS 기본은 23.7cqw = 481px** 이고 그게 곧 상한이다
