@@ -69,7 +69,7 @@
       "vo": [
         "\"엄마, 먹여 줘.\""
       ],
-      "sec": 1.47,
+      "sec": 2.02,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,12 +84,14 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.467
+        2.02
       ],
       "who": [
         "밀리",
         "엄마"
-      ]
+      ],
+      "clipVoice": true,
+      "clipVoiceKept": true
     },
     {
       "n": 2,
@@ -105,7 +107,7 @@
       "vo": [
         "\"혼자 먹을 수 있잖아.\""
       ],
-      "sec": 1.23,
+      "sec": 1.81,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -119,12 +121,13 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.233
+        1.811
       ],
       "who": [
         "엄마",
         "밀리"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 3,

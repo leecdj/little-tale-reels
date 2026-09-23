@@ -69,7 +69,7 @@
       "vo": [
         "\"내가 안 했어!\""
       ],
-      "sec": 1.2,
+      "sec": 2.28,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -84,12 +84,13 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.2
+        2.276
       ],
       "who": [
         "밀리",
         "엄마"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 2,
@@ -105,7 +106,7 @@
       "vo": [
         "\"거짓말하면 안 돼.\""
       ],
-      "sec": 1.33,
+      "sec": 1.83,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -119,12 +120,13 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.333
+        1.834
       ],
       "who": [
         "엄마",
         "밀리"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 3,

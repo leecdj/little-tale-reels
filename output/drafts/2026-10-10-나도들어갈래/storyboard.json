@@ -69,7 +69,7 @@
       "vo": [
         "\"나도 화장실 들어갈래!\""
       ],
-      "sec": 2.2,
+      "sec": 2.39,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        2.2
+        2.392
       ],
       "who": [
         "밀리",
@@ -92,7 +92,8 @@
       ],
       "faceShift": {
         "밀리": "입이 벌어지고 눈이 위로 올라온다"
-      }
+      },
+      "clipVoice": true
     },
     {
       "n": 2,
@@ -108,7 +109,7 @@
       "vo": [
         "\"엄마 화장실 좀 가자...\""
       ],
-      "sec": 2.0,
+      "sec": 1.81,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -122,12 +123,13 @@
       ],
       "lipsync": true,
       "voSec": [
-        2.0
+        1.811
       ],
       "who": [
         "엄마",
         "밀리"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 3,

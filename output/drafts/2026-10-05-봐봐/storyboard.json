@@ -69,7 +69,7 @@
       "vo": [
         "\"엄마, 나 봐! 봐봐!\""
       ],
-      "sec": 1.5,
+      "sec": 2.21,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,12 +84,14 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.5
+        2.206
       ],
       "who": [
         "밀리",
         "엄마"
-      ]
+      ],
+      "clipVoice": true,
+      "clipVoiceKept": true
     },
     {
       "n": 2,
@@ -105,7 +107,7 @@
       "vo": [
         "\"응, 봤어 봤어.\""
       ],
-      "sec": 1.03,
+      "sec": 1.86,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -119,12 +121,14 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.033
+        1.858
       ],
       "who": [
         "엄마",
         "밀리"
-      ]
+      ],
+      "clipVoice": true,
+      "clipVoiceKept": true
     },
     {
       "n": 3,

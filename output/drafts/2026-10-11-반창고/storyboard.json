@@ -69,7 +69,7 @@
       "vo": [
         "\"여기 아파, 반창고!\""
       ],
-      "sec": 1.83,
+      "sec": 2.25,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,7 +84,7 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.833
+        2.252
       ],
       "who": [
         "밀리",
@@ -92,7 +92,9 @@
       ],
       "faceShift": {
         "밀리": "입이 벌어지고 눈이 위로 올라온다"
-      }
+      },
+      "clipVoiceKept": true,
+      "clipVoice": true
     },
     {
       "n": 2,
@@ -108,7 +110,7 @@
       "vo": [
         "\"피도 안 나는데?\""
       ],
-      "sec": 1.03,
+      "sec": 1.86,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -122,12 +124,13 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.033
+        1.858
       ],
       "who": [
         "엄마",
         "밀리"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 3,
