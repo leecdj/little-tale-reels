@@ -33,7 +33,9 @@ print("같음" if k == e else f"다름 ko만={sorted(k-e)} en만={sorted(e-k)}")
 echo "▶ 로케일 표"
 t "ko 폭 상한 27.0"        "$(py 'print(_locale.load("ko").CAP_WIDTH_MAX)')"        "^27\.0$"
 t "ko 라틴 가중치 0.55"     "$(py 'print(_locale.load("ko").CAP_W_LATIN)')"          "^0\.55$"
-t "ko 속도 1.25"           "$(py 'print(_locale.load("ko").VOICE_SPEED)')"          "^1\.25$"
+# 🔴 1.25 → 1.0 (2026-09-13 · ADR-0376 — 속도는 지시가 만들고 atempo 는 미세보정뿐이다).
+#    표는 그날 바뀌었는데 이 줄만 안 따라와 **머지된 채로 빨갛게** 있었다.
+t "ko 속도 1.0"            "$(py 'print(_locale.load("ko").VOICE_SPEED)')"          "^1\.0$"
 t "ko 서수 «첫째»"          "$(py 'print(_locale.load("ko").ordinal_word("list", 1))')" "^첫째$"
 t "ko 서수 «3위»"           "$(py 'print(_locale.load("ko").ordinal_word("rank", 3))')" "^3위$"
 # 🔴 기대값이 «웃습니다» 가 아니라 «습니다» 다 — 브리프의 기대값이 틀렸다.
@@ -51,8 +53,10 @@ t "en 폭 상한 13.4 (실측)"  "$(py 'print(_locale.load("en").CAP_WIDTH_MAX)'
 #    (늦고 비싸다). brCap 상한은 템플릿에서 **읽어 온다** — 베끼면 갈린다.
 t "en 폭 상한이 템플릿 brCap 천장 아래다" "$(py '
 import re
-lim = float(re.search(r"capW\(str\) <= ([0-9.]+)",
-                      open("brand/templates/reel-frame.html", encoding="utf-8").read()).group(1))
+# 🔴 천장이 템플릿에서 **공용 JS** 로 옮겨 갔다 (brand/reel-frame.js). 템플릿에는
+#    이제 그 숫자가 없어서 이 정규식이 None 을 집고 AttributeError 로 죽고 있었다.
+lim = float(re.search(r"CAP_ONE_LINE_DEFAULT = ([0-9.]+)",
+                      open("brand/reel-frame.js", encoding="utf-8").read()).group(1))
 print("아래" if _locale.load("en").CAP_WIDTH_MAX < lim else f"넘음(brCap {lim})")')" "^아래$"
 t "en 서수 «First»"        "$(py 'print(_locale.load("en").ordinal_word("list", 1))')" "^First$"
 t "en 서수 «#3»"           "$(py 'print(_locale.load("en").ordinal_word("rank", 3))')" "^#3$"
@@ -82,8 +86,9 @@ t "en 옛 폭은 None 그대로"   "$(py 'print(_locale.load("en").CAP_WIDTH_OLD
 # ── 픽셀 게이트 좌표 (T8b · ADR-0159) — `check-render.py` 가 프레임에서 재는 값 ──────
 # 🔴 ko 는 **회귀 0** 이 걸린 자리다: `check-render.py` 의 상수를 글자까지 옮긴 값이라
 #    하나라도 바뀌면 한국어 편 판정이 달라진다 (그 파일이 시작할 때 스스로 대조한다).
-t "ko 자막 상자 높이 91"     "$(py 'print(_locale.load("ko").CAP_H1)')"           "^91$"
-t "ko 자막 아랫변 1547"      "$(py 'print(_locale.load("ko").CAP_BOTTOM)')"       "^1547$"
+# 🔴 91 → 75 (2026-09-20 · T11 v4 — 사장님 「자막 height 가 너무 큰 것 같아」).
+t "ko 자막 상자 높이 75"     "$(py 'print(_locale.load("ko").CAP_H1)')"           "^75$"
+t "ko 자막 아랫변 1539"      "$(py 'print(_locale.load("ko").CAP_BOTTOM)')"       "^1539$"
 t "ko 연구 자막 아랫변 1611" "$(py 'print(_locale.load("ko").CAP_BOTTOM_RC)')"    "^1611$"
 # 🔴 en 은 5.6cqw 렌더에서 픽셀로 잰 값이다 (1줄 86px · 2줄 167px · 아랫변 y1558).
 t "en 자막 상자 높이 86 (실측)"  "$(py 'print(_locale.load("en").CAP_H1)')"        "^86$"
@@ -208,9 +213,11 @@ t "en A6 문구에 «팔로우 한 줄» 이 없다" "$(py 'print("있음" if "�
 # ── A10 «하는 일» 한 줄 (2026-09-02 · ADR-0206) ──────────────────────────────────
 # 🔴 ko 는 이력에 갈래가 없다 — 사용자가 게시분까지 전부 고치기로 했다(USER-TASKS U19).
 #    그래도 **표의 꼴은 FOLLOW_HISTORY 와 같다**: 다음에 문구가 바뀌면 줄을 쌓는다.
+# 🔴 시대가 **둘**이 됐다 (2026-09-04 문구 교체). 위 주석의 「갈래가 없다」는 «게시분까지
+#    전부 고친다»는 뜻이지 «이력이 한 줄»이라는 뜻이 아니었는데, 이 줄이 그렇게 읽고 있었다.
 t "ko 하는 일 지금 값" "$(py 'print(_locale.load("ko").WHAT_WE_DO)')" \
-  "^해외 아동발달 연구를 기반으로, 아이의 속마음을 동화로 풀어내요\.$"
-t "ko 하는 일 이력이 한 시대" "$(py 'print(len(_locale.load("ko").WHAT_WE_DO_HISTORY))')" "^1$"
+  "^AI 시대에 아이에게 무엇이 필요한지, 근거를 찾아 정리해요\.$"
+t "ko 하는 일 이력이 두 시대" "$(py 'print(len(_locale.load("ko").WHAT_WE_DO_HISTORY))')" "^2$"
 t "ko 하는 일 지금 값 = 이력 맨 위" "$(py 'ko=_locale.load("ko"); print(ko.WHAT_WE_DO == ko.WHAT_WE_DO_HISTORY[0][1])')" "^True$"
 # 🔴 **en 은 이 자리가 «없다»** — 빈 이력이 그 뜻이다(`_locale_en` 주석). 「아직 안 정했다」와
 #    구분되는 자리라 시험이 못 박는다: 값이 실수로 채워지면 영문 캡션이 같은 말을 두 번 한다
@@ -245,7 +252,11 @@ print("|".join([
   "^다음 편이 궁금하면 팔로우해 두세요\.\|내일 밤 편이 궁금하면 팔로우해 두세요\.\|For parents raising little minds\.\|For parents raising little minds\.\|내일 밤 편이 궁금하면 팔로우해 두세요\.\$"
 
 echo "▶ 파일 계약"
-t "source.json 이 표에 있다"        "$(grep -c 'source.json' scripts/check-harness.py)"        "^[1-9]"
+# 🔴 이 줄은 **걷는다** — `source.json` 은 영문 트랙의 계약이고, 그 트랙은 2026-09-07 에
+#    보관됐다(ADR-0348 · CLAUDE.md 지식 배선). 계약 표에서 같이 내려간 것이 맞다.
+#    「되살리면 하네스 계약 셋(source.json · brief.skeleton.json · brief.en.md)도 되살린다」가
+#    커널에 적혀 있으므로, 되살리는 날 이 줄도 같이 돌아온다.
+t "영문 계약은 트랙과 함께 보관됐다" "$(grep -c 'source.json' scripts/check-harness.py)"        "^0$"
 
 [ "$FAIL" -eq 0 ] && echo "✅ _locale" || echo "❌ _locale"
 exit "$FAIL"

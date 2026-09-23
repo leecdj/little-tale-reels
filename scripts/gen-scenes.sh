@@ -87,7 +87,11 @@ CAST2D = CAST in ("2d", "paint")
 #    🔴 **동생 토리는 시트가 아직 없다** — 아래 NO_SHEET 가 시끄럽게 멈춘다. 조용히 None 으로
 #    떨어지면 참조 없이 구워져 배우가 편마다 달라진다(실측: 재고 58장 중 40장이 그랬다).
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
-            "호두": "3d/hodu.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png"}
+            "호두": "3d/hodu.png", "오냐": "3d/onya.png", "선생님": "3d/teacher.png",
+            # 🔴 엄마 편 배우 셋 (2026-09-23 · 사장님 승인). 3D 시트만 있다 —
+            #    2D·flat 편에는 안 선다(그 화풍의 시트를 안 만들었다).
+            "큰밀리": "3d/teen_milli.png", "어린엄마": "3d/little_mom.png",
+            "외할머니": "3d/young_grandma.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "호두": "hodu-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
 NO_SHEET = {"토리": "동생 토리(다섯 살)는 참조 시트가 아직 없다. 2026-09-06 에 새로 생긴 배우다 — "
@@ -97,7 +101,10 @@ NO_SHEET = {"토리": "동생 토리(다섯 살)는 참조 시트가 아직 없�
 #    측면을 그릴 근거가 없어 각도가 도는 컷마다 배우가 흔들렸다. 4뷰 + 표정 4종이다.
 #    🔴 여기 없는 배우(토리·오냐·선생님)는 아직 턴어라운드가 없어 옛 시트로 떨어진다 —
 #    다 넣으면 없는 파일을 집어 그 배우가 **시트 없이** 구워진다.
-SHEET_TURN = {"밀리": "milli.png", "엄마": "mom.png", "아빠": "dad.png"}
+SHEET_TURN = {"밀리": "milli.png", "엄마": "mom.png", "아빠": "dad.png",
+              # 🔴 엄마 편 셋도 턴어라운드(4뷰 + 표정 4종)로 구웠다
+              "큰밀리": "teen_milli.png", "어린엄마": "little_mom.png",
+              "외할머니": "young_grandma.png"}
 def sheet_of(w):
     """턴어라운드 > 3D > 2D. 없는 배우는 None — 단 NO_SHEET 배역은 멈춘다."""
     if w in NO_SHEET:

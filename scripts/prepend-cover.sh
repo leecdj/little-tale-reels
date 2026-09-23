@@ -78,7 +78,7 @@ except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
 fd=re.match(r'(\d{4}-\d{2}-\d{2})', os.path.basename(d.rstrip('/')))
 # 🔴 **날짜가 없으면 «새 편»이다** (2026-09-22 수정 · 시트콤 레인 제보).
-#    🔴 이 블록 안에 **역따옴표를 쓰지 마라** — `python3 -c "…"` 안이라 셸이 명령으로
+#    🔴 이 블록 안에 **역따옴표를 쓰지 마라** — «python3 -c "…"» 안이라 셸이 명령으로
 #       실행한다(2026-09-23 실측: 매 합성마다 «command not found» 두 줄이 찍히고 있었다).
 #    «check-storyboard» S107 은 날짜가 없으면 **새 편**으로 보는데 여기는 **옛 편**으로 봤다 —
 #    같은 질문에 기계 둘이 반대로 답하고 있었다. 그래서 날짜 없는 폴더(시트콤 «밀리는못말려-1화-…»

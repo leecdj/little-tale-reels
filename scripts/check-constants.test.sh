@@ -87,7 +87,12 @@ echo "▶ 폐기된 보정이 되살아나지 않았나 (ADR-0032 ③ · ADR-013
 COMPOSER=scripts/compose-reel-v2.sh
 if [ ! -f "$COMPOSER" ]; then
   bad "$COMPOSER 가 없다 — 합성기를 옮겼으면 이 가드도 같이 옮겨라 (없는 파일 grep 은 조용히 통과한다)"
-elif grep -qE 'tpad=|setpts=PTS' "$COMPOSER"; then
+# 🔴 **`asetpts` 는 이 가드의 대상이 아니다** (2026-09-23). 옛 자 `setpts=PTS` 는
+#    닫는 커튼 소리의 `[1:a]…,asetpts=PTS-STARTPTS,…` 안에서 «setpts=PTS» 를 집어
+#    **origin/main 이 이 시험을 빨간 채로 들고 있었다.** `asetpts` 는 오디오 타임스탬프를
+#    0 으로 되돌리는 것이지 슬로모가 아니다 — 막으려는 것은 **영상**의 `setpts` 다.
+#    👉 앞 글자가 알파벳이면 다른 필터다. 진짜 `,setpts=PTS*2` 는 여전히 걸린다.
+elif grep -qE '(^|[^a-z])tpad=|(^|[^a-z])setpts=PTS' "$COMPOSER"; then
   bad "$(basename "$COMPOSER") 에 tpad/setpts 가 있다 — 슬로모·정지 보정은 폐지됐다(ADR-0032 ③ · ADR-0136)"
 else
   ok "$(basename "$COMPOSER") 에 tpad·setpts 없음"
@@ -223,7 +228,7 @@ CSSPINS='
 커버 인용 크기|.frame.covfree.covq .ttl .ql|font-size|var(--q-size,17.6cqw)|🔴 실제 크기는 CSS 가 아니라 reel-frame.html 의 _qsz 가 글자 수로 계산한다(한글 .783em · 따옴표 .50em · 상자 87.5cqw). 여기 17.6 은 «상한 겸 폴백»이다. 판정은 check-render.py R11-21 이 픽셀로 한다 — ADR-0362
 제목 앞줄 크기|.ttl .lead|font-size|5.5cqw|check-render.py TTL_Y(0,560) · 띠 산식의 «잉크 아래 고정분 225»
 제목 본줄 크기|.ttl .main|font-size|11.05cqw|check-render.py TTL_Y(0,560)·TTL_Y2_MAX
-연구 카드 자리|.frame.rc .rcard|top|27.5%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24)
+연구 카드 자리|.frame.rc .rcard|top|35%|check-render.py RC_Y 윗변(362)·RC_GAP_MIN(24) — 🔴 27.5%→35% (2026-09-23): 간판이 넉 줄이 되면서 14.6% 에서 아랫변이 y553 이라 옛 자리(y528)면 판이 간판을 덮는다. 아랫변도 20.5% 로 같이 내렸다 — top 만 내리면 판이 154px 짧아져 FITFAIL 이 난다
 연구 자막 자리|.frame.rc .cap|bottom|15%|check-render.py CAP_BOTTOM_RC(1611)
 리스트 판 자리|.lst|top|40%|check-render.py LST_Y(740~1265)
 '

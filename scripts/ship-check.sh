@@ -243,8 +243,15 @@ if cta.get("variant") == "R5":
 #    마지막 연구 컷이 «따옴표로 건네는 말»을 주면 「속마음부터 할 말까지」, 안 주면 옛 문구다 —
 #    약속이 편이 주는 것보다 크면 그게 거짓말이라서다. 이 검사는 그 갈래를 몰라서
 #    **대체말 없는 편을 전부 «낡았다»로 반려**했다(1주차 다섯 편 중 둘). 계약과 같은 함수를 쓴다.
+# 🔴 **갈래를 걷었다** (2026-09-23 사장님 「속마음에 자막을 다는 으로 통일해」).
+#    `PROMISE_BRANCH_SINCE`(09-22) 이후 편은 갈래 없이 한 문구다 — `check-storyboard`
+#    S16 이 같은 날 같은 자로 바뀌었다. 여기만 옛 갈래를 들고 있으면 **두 게이트가
+#    정반대를 요구해** 어느 쪽에 맞춰도 하나는 빨갛다(실측: 오분만 — S16 통과 · 여기 반려).
 _pro_now = cs.PROMISE_HISTORY[0][1]
-if hasattr(cs, "_has_handoff_line") and not cs._has_handoff_line(d.get("cuts")):
+_edate = cs._episode_date(D) if hasattr(cs, "_episode_date") else None
+if hasattr(cs, "PROMISE_BRANCH_SINCE") and (_edate or cs.PROMISE_BRANCH_SINCE) >= cs.PROMISE_BRANCH_SINCE:
+    _pro_now = cs.PROMISE_HISTORY[1][1]
+elif hasattr(cs, "_has_handoff_line") and not cs._has_handoff_line(d.get("cuts")):
     _pro_now = cs.PROMISE_HISTORY[1][1] if len(cs.PROMISE_HISTORY) > 1 else _pro_now
 want = {"promise": _pro_now,
         "follow":  cs.FOLLOW_HISTORY[0][1],
