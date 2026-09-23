@@ -121,6 +121,51 @@ def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
     return (out, None) if r.returncode == 0 else (None, r.stderr[-300:])
 
 
+# 🔴 **자는 «대본과 닮았나»가 아니라 «바꾸고 나서 더 나빠졌나»다** (2026-09-23 두 번째 실측).
+#    처음엔 대본과의 닮음에 0.55 문턱을 걸었는데 **틀린 컷이 통과했다**:
+#      · 우유병 컷1  0.62 「나도 **우엽땅** 줘!」  · 먹여줘 컷1  0.67 「엄마 **밥** 줘」
+#    STT 는 원래 조금씩 잘못 듣는다 — 그 잡음까지 문턱 하나로 가르려니 안 됐다.
+#    👉 **Kling 원본도 같이 되읽어** 둘을 견준다. 원본이 0.95 인데 바꾼 게 0.62 면
+#    **바꾸면서 망가진 것**이고, 원본도 0.65 면 STT 가 원래 그렇게 듣는 것이다.
+SAY_DROP = 0.15     # 원본보다 이만큼 넘게 떨어지면 «바꾸다 망가졌다»
+SAY_FLOOR = 0.50    # 그리고 이 아래로 내려가면 원본이 뭐든 안 쓴다
+
+
+def heard_ok(clip: pathlib.Path, want: str):
+    """목소리를 바꾼 뒤 **되읽어서** 대본과 대조한다 — (닮음, 들린 말) 또는 (None, 이유).
+
+    🔴 **왜 필요한가** (2026-09-23 실측 · 사장님 「EP.15 는 한국어로 말 안 한다」).
+       `voice_change` 는 목소리만 입히는 게 아니라 **음소를 다시 만든다.** 짧고 세게
+       외치는 줄에서 한국어를 놓친다:
+         · EP.15 컷1  Kling 「엄마! 나 봐! 봐봐!」 → 바꾼 뒤 **「올라 납작 타다」**
+         · EP.18 컷1  Kling 「엄마 안아줘」     → 바꾼 뒤 **「엘리나 앉아 줘」**
+         · EP.14 컷1  Kling 「엄마 물 줘」      → 바꾼 뒤 「엄마 물 줘」   ← 그래서 멀쩡했다
+       🔴 **EP.14 하나가 잘 나왔다고 16컷에 그대로 걸었다.** 「한 컷 먼저 굽고 확인」을
+       하고도 한 컷으로 판정한 것이다 — 표본 하나로 모델을 고르면 틀린다(삽질방지 ④).
+    👉 안 맞으면 그 컷은 **원본 Kling 소리를 그대로 쓴다.** 목소리가 조금 달라지는 것보다
+       **말이 뭉개지는 것이 훨씬 비싸다.** 자막과 다른 말이 나가면 편이 통째로 죽는다.
+    """
+    try:
+        _spec = importlib.util.spec_from_file_location(
+            "va", ROOT / "scripts" / "check-voice-align.py")
+        va = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(va)
+        key = va.env_key()
+        if not key:
+            return None, "STT 키가 없다"
+        tmp = clip.with_suffix(".heard.mp3")
+        r = sh("ffmpeg", "-y", "-v", "error", "-i", str(clip), "-vn", "-ac", "1",
+               "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "128k", str(tmp))
+        if r.returncode:
+            return None, "소리를 못 뗐다"
+        heard = va.transcribe(key, tmp)
+        tmp.unlink(missing_ok=True)
+        if not heard:
+            return None, "못 알아들었다"
+        return va.similarity(want, heard), heard
+    except Exception as e:
+        return None, f"되읽기 실패: {e}"
+
+
 def split_lines(clip: pathlib.Path, d: pathlib.Path, n: int, nlines: int):
     """클립 소리를 **줄 수에 맞춰** 잘라 `voice/v-N-i.mp3` 로 쓴다.
 
@@ -197,8 +242,24 @@ def main():
             _, err = voice_change(raw, vm[name], vo)
             if err:
                 print(f"❌ 컷{n} voice_change: {err}"); bad += 1; continue
+        # 🔴 **되읽어 대조한다 — 안 맞으면 원본 소리로 돌아간다** (위 `heard_ok` 주석).
+        _want = " ".join(str(x) for x in lines)
+        _s0, _h0 = heard_ok(raw, _want)      # Kling 원본
+        _s1, _h1 = heard_ok(vo, _want)       # 목소리 바꾼 뒤
+        _src = vo
+        if _s1 is None or _s0 is None:
+            print(f"   🔺 되읽기를 못 했다 — 바꾼 목소리를 그대로 쓴다")
+        elif _s1 < SAY_FLOOR or (_s0 - _s1) > SAY_DROP:
+            print(f"   🔴 목소리를 바꾸니 말이 망가졌다 — 원본 {_s0:.2f}「{_h0}」 → "
+                  f"바꾼 뒤 {_s1:.2f}「{_h1}」")
+            print(f"   👉 이 컷은 **Kling 원본 소리**를 쓴다 (목소리는 달라도 말은 산다)")
+            _src = raw
+            c["clipVoiceKept"] = True
+        else:
+            print(f"   ✓ 말이 살아 있다 — 원본 {_s0:.2f} → 바꾼 뒤 {_s1:.2f}「{_h1}」")
+            c.pop("clipVoiceKept", None)
         br = d / "clips" / f"cut{n}.brisk.mp4"
-        _, err = brisk(vo, br, a.say, a.gap)
+        _, err = brisk(_src, br, a.say, a.gap)
         if err:
             print(f"❌ 컷{n} 속도: {err}"); bad += 1; continue
         got, err = split_lines(br, d, n, len(lines))
