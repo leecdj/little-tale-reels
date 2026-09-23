@@ -69,7 +69,7 @@
       "vo": [
         "\"나도 우유병 줘!\""
       ],
-      "sec": 1.93,
+      "sec": 1.74,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -84,14 +84,17 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        1.927
+        1.741
       ],
       "who": [
         "밀리",
         "엄마"
       ],
       "clipVoice": true,
-      "clipVoiceKept": true
+      "sayWindow": [
+        0.75,
+        3.04
+      ]
     },
     {
       "n": 2,
@@ -107,7 +110,7 @@
       "vo": [
         "\"넌 언니잖아.\""
       ],
-      "sec": 1.67,
+      "sec": 2.18,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -121,7 +124,7 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.672
+        2.183
       ],
       "who": [
         "엄마",

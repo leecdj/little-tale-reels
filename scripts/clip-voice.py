@@ -32,6 +32,11 @@ la = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(la)
 # 🔴 복제 목소리는 사장님이 higgsfield 웹에서 한 번 만든 것이다(40크레딧/개 · 2026-09-23).
 #    이름으로 찾는다 — id 를 박아 두면 다시 만들었을 때 조용히 옛 것을 쓴다.
 VOICE_NAME = {"child": "Milly", "parent": "MillyMom", "dad": "MillyMom"}
+# 🔴 **대사와 속마음은 속도가 다르고, 그게 맞다** (2026-09-23 사장님 확정).
+#    실측: 대사(Kling ×1.2) **3.5 음절/초** · 속마음(Gemini 1.4배) **4.1~5.9 음절/초**.
+#    한 편 안에서 둘이 갈리는데, 사장님 판정은 「그대로 둔다 — 대사는 또박또박, 속마음은
+#    빠르게. 소리 내어 하는 말 vs 머릿속 생각이라 이게 자연스럽다」였다.
+#    👉 **맞추려 들지 마라.** 이 값을 흔들기 전에 이 줄을 먼저 읽는다.
 SAY_K, GAP_K, GAP_MIN = 1.2, 3.0, 0.10       # 사장님 택1 «I» (2026-09-23)
 
 
@@ -87,7 +92,19 @@ def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
         have = b - a
         kk = k if is_say or have / k >= GAP_MIN else max(1.0, have / GAP_MIN)
         vf.append(f"[0:v]trim=start={a:.4f}:end={b:.4f},setpts=(PTS-STARTPTS)/{kk:.6f}[v{i}]")
-        af.append(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)}[a{i}]")
+        # 🔴 **말이 아닌 구간은 «소리를 지운다»** (2026-09-23 사장님 「앞으로 클립 구울 때
+        #    대사 말고 아무 소리 안 들리게」). 재우기만 하면 방 소음·문 소리·딴 목소리가
+        #    작게라도 남는다 — 실측 EP.16 컷1 은 대사 앞에 「어?」가 0.36초 붙어 있었다.
+        #    🔴 프롬프트로 막는 길은 지금 막혀 있다 — 클립 프롬프트가 상한(2480자)에 붙어
+        #    있어서 한 줄을 더 넣으려면 다른 규칙을 빼야 한다. 여기는 **확실하고 0원**이다.
+        #    말 구간의 앞뒤 8ms 는 재운다(무음으로 뚝 끊기면 «탁» 소리가 난다).
+        if is_say:
+            _d = (b - a) / kk
+            af.append(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)},"
+                      f"afade=t=in:st=0:d=0.008,afade=t=out:st={max(0.0, _d - 0.008):.4f}:d=0.008[a{i}]")
+        else:
+            af.append(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)},"
+                      f"volume=0[a{i}]")
         vl.append(f"[v{i}]"); al.append(f"[a{i}]")
     # 🔴 **가장자리를 재운다** (2026-09-23 사장님 「클립 넘어갈 때 화면 전환음이 생겼다」).
     #    클립 소리는 방 소음을 안고 온다 — TTS 줄의 바닥(−70dBFS)보다 **12~17dB 시끄럽다.**
@@ -239,6 +256,22 @@ def main():
         if not raw.exists():
             print(f"❌ 컷{n} — {raw.name} 이 없다"); bad += 1; continue
         lines = [l for l in (c.get("vo") or []) if str(l).strip()]
+        # 🔴 **`cuts[].sayWindow: [a, b]` — 클립의 어느 구간만 쓸지 대본이 정한다**
+        #    (2026-09-23 사장님 「그 부분 안 들리게 크롭해서」). Kling 이 대사 앞뒤에
+        #    **딴 말**을 붙일 때가 있다 — 실측: EP.16 컷1 앞에 「어?」 0.36초 ·
+        #    EP.21 컷2 뒤에 「토나」 0.74초. 둘 다 본 대사와 0.5초 넘게 떨어진 딴 덩어리다.
+        #    🔴 자동으로 못 가른다 — 물줘 컷1 은 같은 한 줄을 **두 덩어리로** 말한다.
+        #    「짧은 것을 버려라」로 하면 그 편이 깨진다. 그래서 **사람이 적는 칸**이다.
+        _sw = c.get("sayWindow")
+        if isinstance(_sw, list) and len(_sw) == 2:
+            _cut = d / "clips" / f"cut{n}.win.mp4"
+            _r = sh("ffmpeg", "-y", "-v", "error", "-ss", f"{float(_sw[0]):.3f}",
+                    "-to", f"{float(_sw[1]):.3f}", "-i", str(raw), "-c:v", "libx264",
+                    "-crf", "18", "-pix_fmt", "yuv420p", "-r", "24", "-c:a", "aac", str(_cut))
+            if _r.returncode:
+                print(f"❌ 컷{n} sayWindow 자르기 실패: {_r.stderr[-200:]}"); bad += 1; continue
+            print(f"   ✂︎ sayWindow {_sw[0]}~{_sw[1]}초만 쓴다 ({la.dur(raw):.2f} → {la.dur(_cut):.2f}초)")
+            raw = _cut
         print(f"\n── 컷{n} · {who}({name}) · 자막 {len(lines)}줄 · 클립 {la.dur(raw):.2f}초")
         if a.dry_run:
             print(f"   (dry-run) voice_change → 말 {a.say}배 · 쉼 {a.gap}배"); continue
