@@ -626,6 +626,15 @@ def main():
                          "묶음 안에 말하는 구간이 있으면 잠금을 «구간»으로 바꾼다")
     ap.add_argument("--reserve", type=int, default=0,
                     help="호출자가 뒤에 더 붙일 글자 수 — 그만큼 상한을 당겨 잰다(탐침의 대사 줄)")
+    # 🔴 **상한은 Kling 의 것이다 — 다른 모델로 구우면 그 모델의 값을 말한다**
+    #    (2026-09-24 신설). 이름부터 `KLING_PROMPT_MAX` 인데 그 값이 **모든 호출자**에게
+    #    걸려 있었다. 대사 컷을 `wan2_7` 로 굽기 시작하자(ADR 없음 · `gen-say-clips.py`)
+    #    멀쩡한 컷 둘이 「2556자 > 상한 2480」으로 막혔다 — Wan 은 오늘 3,231자짜리를
+    #    여러 번 받아 구웠는데도. 🔺 Wan 의 **문서화된** 상한은 모른다. 실측으로 3,231자가
+    #    되는 것만 안다 — 그래서 기본값은 건드리지 않고, 아는 쪽이 말하게 한다.
+    ap.add_argument("--prompt-max", type=int, default=KLING_PROMPT_MAX,
+                    help=f"이 모델의 프롬프트 상한 (기본 {KLING_PROMPT_MAX} = Kling 3.0). "
+                         f"다른 모델로 구우면 그 값을 넘긴다")
     ap.add_argument("--veo", action="store_true",
                     help="⛔ 폐기 — Veo 로는 클립을 굽지 않는다 (2026-09-20 · ADR-0008 복원). "
                          "붙이면 거부한다")
@@ -822,7 +831,7 @@ def main():
                 o += f" Lighting for this shot (Korean, follow it): {_light}"
             return o
 
-        budget = KLING_PROMPT_MAX - KLING_PROMPT_MARGIN - max(0, a.reserve)
+        budget = a.prompt_max - KLING_PROMPT_MARGIN - max(0, a.reserve)
         out = _assemble(True, True)
         trimmed = []
         if len(out) > budget:
