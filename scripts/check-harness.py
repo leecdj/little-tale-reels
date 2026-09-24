@@ -39,6 +39,19 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": ".stage.png",
+        "writers": ["gen-stage.sh"],
+        "readers": ["gen-scenes.sh"],
+        "why": "편이 서는 **방을 사람 없이 그린 한 장** — 모든 끝 그림의 배경 참조다 "
+               "(2026-09-24 · ADR-0514 · 사장님 「영상 클립별로 배경 등이 잘 연결이 안 돼」). "
+               "🔴 조용히 틀릴 자리라 표에 적는다: 이 판이 안 붙어도 그림은 **다 나온다.** "
+               "터지는 것도 비는 것도 없고, 컷마다 방이 조금씩 다른 완성본이 그대로 게이트를 "
+               "통과한다 — 사람이 영상을 봐야 안다. 실제로 그렇게 여러 편이 나갔고 사장님이 "
+               "찾았다. 🔴 `gen-scene.sh` 는 읽는 쪽에 안 적는다 — 바이트는 거기서 읽지만 "
+               "경로를 `SCENE_PLACE_REF` **환경변수**로 받으므로 이 파일 이름이 거기 없다. "
+               "배선이 끊기면 `gen-scenes.sh` 쪽이 먼저 끊긴다(판을 굽지도, 넘기지도 않게 된다).",
+    },
+    {
         "art": ".cap-times.json",
         "writers": ["compose-reel-v2.sh"],
         "readers": ["ship-check.sh"],

@@ -190,6 +190,23 @@ The reference is a cut-out sticker with a white border around it. That white bor
 character — never draw a white outline, halo, sticker edge or die-cut rim around anyone in the scene.
 People must sit directly in the room, with nothing separating them from the background."
 
+# 🔴 **무대 판은 다른 칸이다** (2026-09-24 · ADR-0514). 위 REFNOTE 는 참조를 전부 «사람»으로
+#    읽고 「배경은 베끼지 마라」라고 말한다 — 시트에는 옳은 말이다. 그런데 배경이 컷마다
+#    갈리는 문제를 풀려면 **베껴야 하는 참조**가 하나 필요하다. 같은 칸에 두 뜻을 넣으면
+#    모델이 어느 쪽을 읽을지 우리가 모른다(이 레포가 «자가 둘» 이라고 부르는 그 병이다).
+#    👉 무대 판은 `SCENE_PLACE_REF` 로 따로 받고, 안내문도 따로다. 안 넘기면 한 글자도 안 바뀐다.
+PLACENOTE="🔴 THE LAST ATTACHED REFERENCE IS NOT A PERSON — IT IS THE ROOM.
+This episode stands in one single room, and every cut must be recognisably that same room.
+From that last image take the ROOM ONLY: wall colour and what hangs on the walls, the floor,
+the furniture and where each piece sits, the window and the light coming through it, and the
+overall palette. Keep those the same as in that image.
+It is drawn empty on purpose. The people of THIS cut come from the character references and
+from the scene text — never from the room image, which has none.
+Take nothing else from the room image: not its camera angle, not its framing, not its
+composition. The scene text says where the camera stands inside that room.
+🔴 The instruction above about ignoring a reference's background applies to the CHARACTER
+references only. This last image IS the background you must keep."
+
 # 참조는 쉼표로 여러 개 줄 수 있다 — 장면에 부모와 아이가 같이 나오면 둘 다 고정해야 한다.
 # 하나만 주면 나머지 인물은 모델이 지어내고, 그 순간 캐스팅이 깨진다(2026-08-04 실측).
 if [ -n "$REF" ]; then
@@ -205,25 +222,51 @@ else
   echo "▶ 생성(참조 없음) · $RATIO · $BGMODE"
 fi
 
-PROMPT="$PROMPT" REF="$REF" REFNOTE="$REFNOTE" RATIO="$RATIO" TMP="$TMP" "$PY" - <<'PY'
+# 무대 판(선택) — 없으면 빈 문자열이라 아래 파이썬이 그냥 건너뛴다
+PLACE="${SCENE_PLACE_REF:-}"
+if [ -n "$PLACE" ]; then
+  [ -f "$PLACE" ] || { echo "❌ 무대 판 없음: $PLACE" >&2; exit 1; }
+  echo "  ↳ 무대 판: $(basename "$PLACE")"
+fi
+
+PROMPT="$PROMPT" REF="$REF" REFNOTE="$REFNOTE" PLACE="$PLACE" PLACENOTE="$PLACENOTE" RATIO="$RATIO" TMP="$TMP" "$PY" - <<'PY'
 import base64, io, json, os
 from PIL import Image
 
 prompt, ref, note = os.environ["PROMPT"], os.environ["REF"], os.environ["REFNOTE"]
+place, placenote = os.environ.get("PLACE", ""), os.environ.get("PLACENOTE", "")
 parts = []
-refs = [r for r in ref.split(",") if r]
-for r in refs:
-    im = Image.open(r).convert("RGB")            # 알파는 참조에 불필요
+
+def attach(path):
+    im = Image.open(path).convert("RGB")         # 알파는 참조에 불필요
     im.thumbnail((512, 512))
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=88)
     parts.append({"inline_data": {"mime_type": "image/jpeg",
                                   "data": base64.b64encode(buf.getvalue()).decode()}})
+
+refs = [r for r in ref.split(",") if r]
+for r in refs:
+    attach(r)
+# 🔴 무대 판은 **맨 뒤**다 — 안내문이 「THE LAST ATTACHED REFERENCE」라고 가리키기 때문이다.
+#    순서와 문구는 한 쌍이라 한쪽만 바꾸면 모델이 엉뚱한 참조를 방으로 읽는다.
+if place:
+    attach(place)
+
+notes = []
 if refs:
+    notes.append(note)
     if len(refs) > 1:
-        note += ("\nThere are %d reference images, one per character. Match EACH person in the scene "
-                 "to their own reference — do not blend two references into one person, and do not give "
-                 "one character another's hair, clothing or colours." % len(refs))
-    prompt = prompt + "\n\n" + note
+        # 🔴 무대 판이 붙으면 «전부»가 아니라 «앞의 N 장»이다 — 아니면 이 문장이 방을
+        #    사람으로 세고, 바로 아래 PLACENOTE 와 정면으로 싸운다.
+        lead = ("The first %d reference images are one per character."
+                if place else "There are %d reference images, one per character.") % len(refs)
+        notes.append(lead + " Match EACH person in the scene "
+                     "to their own reference — do not blend two references into one person, and do not give "
+                     "one character another's hair, clothing or colours.")
+if place and placenote:
+    notes.append(placenote)
+if notes:
+    prompt = prompt + "\n\n" + "\n".join(notes)
 parts.append({"text": prompt})
 
 json.dump({"contents": [{"parts": parts}],
