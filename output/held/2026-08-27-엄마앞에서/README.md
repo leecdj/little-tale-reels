@@ -1,3 +1,9 @@
+> 🔴 **이 편은 2026-09-16 에 발행됐다** — https://www.instagram.com/reel/DdWatl0CDga/
+> `held/` 에 있는 것은 «보류»라서가 아니라 **다시 구울 수 없어서**다. 그림·클립·음성이
+> 태어난 워크트리와 함께 사라졌고(ADR-0236 의 그 자리), 남은 것은 대본과 원장뿐이다.
+> `drafts/` 에 두면 ship-check 가 없는 mp4 를 요구해 머지를 막는다 — 이미 나간 편을.
+> 성과 원장은 `data/insights/2026-08-27-엄마앞에서.json` 이 계속 권위다.
+
 # 엄마 앞에서 — 벤치마크 1:1 이식본
 
 원본: https://www.instagram.com/reel/RefPost0023/ (@benchmark_w · 좋아요 N · 참여율 0.0109)

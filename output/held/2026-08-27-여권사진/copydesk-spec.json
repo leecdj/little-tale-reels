@@ -1,0 +1,166 @@
+{
+ "slug": "2026-08-27-여권사진",
+ "title": "\"이게 저 맞아요?\"//엄마의 ==속마음==",
+ "kicker": "규격 밖 실험 · 7컷 24.0초 · 자막 4박자",
+ "hint": "대사 음성까지 얹은 판입니다. 칸을 고치시면 왼쪽 아래 배지가 저장을 알리고, 음성은 고친 워딩으로 다시 굽습니다 — 복사 버튼도 그대로 있습니다.",
+ "design": [
+  {
+   "label": "이번 편의 성격",
+   "value": "규격 밖 실험",
+   "why": "주인공이 아이가 아니라 부모다. 우리 규격(S69·아이 주인공)을 일부러 어긴 두 편이고, 대조군은 번아웃(주인공=부모 · 반응 0). n=1 을 n=3 으로 만든다"
+  },
+  {
+   "label": "화자",
+   "value": "부모의 자백",
+   "why": "훅 규칙은 「첫 줄이 대사 **또는** 부모의 자백」이다. 자백 훅은 공유를 만드는 승자 패턴 — 공유율 1위 「또읽어줘」(0.62%)가 그 구조다"
+  },
+  {
+   "label": "자막 수",
+   "value": "4박자뿐",
+   "why": "🔴 자막은 화면에 없는 것만 말한다. 처음엔 9줄이었는데 화면이 보여주는 걸 자막이 또 말해서 둘 다 죽었다"
+  },
+  {
+   "label": "무자막 컷",
+   "value": "일부러 비운 자리",
+   "why": "칸이 비어 있는 컷은 실수가 아니다. 감정이 차는 자리이고, 캡컷에서 음악이 설 몸통이다. 채우면 그 자리가 없어진다"
+  },
+  {
+   "label": "착지",
+   "value": "내일 쓸 대체 문장",
+   "why": "저장률 1~3위가 전부 이 구조다 — 「\"또 질투야?\" 대신 \"네 자리 여기야\"」. 마지막 칸은 **부모가 실제로 쓸 수 있는 말**이어야 한다"
+  },
+  {
+   "label": "소리",
+   "value": "엄마 목소리 + 커튼 하프",
+   "why": "대사는 원테이크 음성으로 읽는다(엄마 한 목소리). 전환음·배경음악은 뺐고 무자막 컷은 그대로 무음이다 — 음악은 사장님이 캡컷에서 얹는다"
+  },
+  {
+   "label": "이 편의 축",
+   "value": "컷4 「저 얼굴을 저도 오랜만에 봤어요」",
+   "why": "억울한 게 심사관의 눈이 아니라 **자기도 그 얼굴을 오랜만에 봤다**는 것. 여기서 자백이 뒤집힌다. 한 줄만 고른다면 이 줄이다"
+  },
+  {
+   "label": "버린 컷",
+   "value": "옛 컷5(정적 대치)·컷8(심사관 인정)",
+   "why": "개그 반응 숏이라 이 이야기엔 자리가 없었다. 영상은 다시 굽지 않고 남은 원본을 다시 잘랐다"
+  }
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "kind": "H",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut1.png",
+   "role": "",
+   "why": "그림: 심사대 와이드. 지친 엄마가 아기 밀리를 안고 다가온다. 크게 하품한다… / 움직임: A tired mother stands at an airport counter holding her baby. ONLY her",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "여권 사진 속 저는",
+     "max": null,
+     "note": "폭 8.0/27.0",
+     "speaker": "엄마"
+    },
+    {
+     "key": "vo[1]",
+     "value": "지금이랑 안 닮았어요",
+     "max": null,
+     "note": "폭 9.7/27.0",
+     "speaker": "엄마"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "kind": "P",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut2.png",
+   "role": "",
+   "why": "그림: 카운터 위 손 클로즈업. 여권을 놓고 펼친다 → 사진면에 «공식 엄마»가 나타난다… / 움직임: Two hands on a counter open a closed navy passport booklet, and the pa",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "여권 속 저 사람",
+     "max": null,
+     "note": "폭 7.0/27.0",
+     "speaker": "엄마"
+    },
+    {
+     "key": "vo[1]",
+     "value": "저예요",
+     "max": null,
+     "note": "폭 3.0/27.0",
+     "speaker": "엄마"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut3.png",
+   "role": "",
+   "why": "그림: 심사관 클로즈업. 여권 ↔ 엄마를 번갈아 본다. 한쪽 눈썹이 올라간다… / 움직임: A uniformed officer holding an open passport slowly raises ONLY his ey",
+   "fields": []
+  },
+  {
+   "n": 4,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut4.png",
+   "role": "",
+   "why": "그림: 엄마 클로즈업. 입을 오므리고 눈이 커진다. 아기 밀리는 카메라를 보고 방긋… / 움직임: A mother holding a baby reacts: her eyes stretch wide open and slide s",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "저 얼굴을",
+     "max": null,
+     "note": "폭 4.3/27.0",
+     "speaker": "엄마"
+    },
+    {
+     "key": "vo[1]",
+     "value": "저도 오랜만에 봤어요",
+     "max": null,
+     "note": "폭 9.7/27.0",
+     "speaker": "엄마"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut6.png",
+   "role": "",
+   "why": "그림: 엄마가 가방을 뒤진다 → 립스틱 → 마스카라 → 머리를 푼다. 아기 밀리는 어깨에서 잠들었다… / 움직임: A mother pulls her arm out of an open handbag and does her make-up at ",
+   "fields": []
+  },
+  {
+   "n": 6,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut7.png",
+   "role": "",
+   "why": "그림: 리빌. 정갈한 웨이브 + 여민 노란 가디건. 여권 사진과 똑같은 미소… / 움직임: A woman with her hair down slowly lifts her chin and a bright closed-l",
+   "fields": []
+  },
+  {
+   "n": 7,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-여권사진/scenes/cut9.png",
+   "role": "",
+   "why": "그림: 여권을 받고 만족한 미소. 아기 밀리를 안고 걸어 나가며 살짝 돌아본다… / 움직임: A woman wheeling a suitcase with a sleeping baby on her shoulder walks",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "아이 엄마가 됐어도,",
+     "max": null,
+     "note": "폭 9.2/27.0",
+     "speaker": "밀리 (인용)"
+    },
+    {
+     "key": "vo[1]",
+     "value": "나도 여전히 예쁘고 싶어요",
+     "max": null,
+     "note": "폭 12.0/27.0",
+     "speaker": "밀리 (인용)"
+    }
+   ]
+  }
+ ]
+}
