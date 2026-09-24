@@ -1,0 +1,15 @@
+{
+  "id": "rules-ghost-wiring",
+  "asked_at": "2026-09-14T09:00+09:00",
+  "by": "주간 편성회의 (조민혁 «규칙 원장»)",
+  "question": "score-rules 가 실패 10건(유령 배선)을 내요 — T1~T6 · T13(카드뉴스 절) · T17 이 보관된 check-slides.py · RECIPES.md · manuscript-referee.md 를 가리켜요. 어떻게 고치나요?",
+  "why": "시스템 다이어트(ADR-0348 D2-A2)가 카드뉴스 트랙을 _archive/ 로 옮기면서 생겼어요. 지난주엔 «정합»이었고 이번 주 10건이에요. 파일은 지워진 게 아니라 scripts/_archive/ · docs/_archive/ · .claude/_archive/agents/ 에 있어요. 🔴 스프린트(09-08~09-21) 중이라 새 규칙 번호·새 문서·새 상태 어휘는 0 — 셋 다 «고침» 범위예요. T13 릴스 절(check-storyboard S31)과 T17 의 S54 는 살아 있어서 그 포인터는 남겨요. 덤: T1 의 사유 «대조군 없음(아이 화자 편을 일부러 안 만든다)»은 이제 사실이 아니에요(원장 child 6 · parent 2, 이번 네 편 2:2) — 없는 건 profile_visits 실측이에요.",
+  "options": [
+    {"key": "demote", "label": "🚫판정불가로 강등 + 사유 «트랙 보관(ADR-0348) · 재개 조건 = 카드뉴스 트랙 재개» · T13·T17 은 보관된 포인터만 떼고 살아 있는 S31·S54 를 남김 · T1 사유 문구 고침", "gain": "실패 0 · 헛도는 게이트가 안 생겨요 · 상태 어휘는 기존 것(🚫판정불가) · 문장 편집만이라 스프린트 안", "lose": "SCORECARD 표 9줄을 손봐요 · 카드뉴스 재개 때 되살릴 줄을 기억해야 해요(사유란에 적어 둠)"},
+    {"key": "repoint", "label": "경로만 _archive/ 로 갱신", "gain": "손이 제일 적어요 · 실패 0", "lose": "«보관된 검사기가 배선»이라 잴 수 없는 규칙이 ✅배선됨으로 남아요 — 헛도는 게이트(CLAUDE.md §11 «막는 게이트와 헛도는 게이트는 겉이 같다»)"},
+    {"key": "later", "label": "스프린트 뒤(B 단계 · 09-22~)로 미루고 지금은 실패 10건을 둬요", "gain": "스프린트 중 문서를 안 건드려요", "lose": "score-rules 가 매 회의 10건을 내서 진짜 실패가 묻혀요"}
+  ],
+  "recommended": "demote",
+  "chosen": null,
+  "decided_at": null
+}
