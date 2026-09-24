@@ -1485,6 +1485,26 @@ def check_reel(folder):
     #    불투명 판이라 이건 규칙이 틀린 게 아니라 **안 돈** 것이다(CLAUDE.md §9).
     layout_fails = check_scene_layout(folder, band_only=(fmt != "F3"))
 
+    # 🔴 **간판이 서기 시작하는 컷** (2026-09-25 · ADR-0520 D2). 산식은 렌더러·합성기와
+    #    **한 곳**에서 나온다 — `scripts/_reel_cuts.first_inner_cut`. 여기서 다시 세면
+    #    갈린다(CLAUDE.md §9). 필드가 없는 편은 None 이라 아래 검사가 통째로 안 돈다.
+    _bug_inner_from = None
+    if str(_meta.get("bugFrom") or "") == "inner":
+        try:
+            import importlib.util as _ilu
+            _sp = _ilu.spec_from_file_location(
+                "_reel_cuts", os.path.join(os.path.dirname(os.path.abspath(__file__)), "_reel_cuts.py"))
+            _rcm = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_rcm)
+            with open(os.path.join(folder, "storyboard.json"), encoding="utf-8") as _f:
+                _bug_inner_from = _rcm.first_inner_cut(json.load(_f))
+        except Exception:
+            _bug_inner_from = None
+
+    def _scene_cut_of(name):
+        """`f-{컷}-{줄}.png` 에서 컷 번호. 그 꼴이 아니면 None (커버·CTA·조각 판)."""
+        _m = re.match(r"^f-(\d+)-\d+\.png$", name)
+        return int(_m.group(1)) if _m else None
+
     caps = 0
     for p in pngs:
         im = Image.open(os.path.join(frames_dir, p)).convert("RGBA")
@@ -1609,7 +1629,7 @@ def check_reel(folder):
                 if _bug_on > 4000:
                     fails.append(f"R1123 여는 판에 간판이 서 있다: {p} 좌상단 "
                                  f"x{_bx0}~{_bx1}·y{_by0}~{_by1} 에 획 {_bug_on}px — "
-                                 f"첫 {_meta.get('openSec')}초는 **글자가 인용 하나**여야 한다 "
+                                 f"앞 {_meta.get('openCuts')}컷은 **글자가 인용 하나**여야 한다 "
                                  f"(brand/reel-frame.css `.openq` 에 `.bug` 가 들어왔나)")
                 # ⓓ 인용이 그리드 4:5 안인가 — 이 판의 첫 프레임이 곧 그리드 타일이다
                 _rows = np.where(_on.any(axis=1))[0]
@@ -1620,6 +1640,28 @@ def check_reel(folder):
                                  f"그리드 타일**이다. 4:5 크롭은 위아래 240px 를 잘라내므로 "
                                  f"y{COVER_Q_SAFE_Y[0]}~{COVER_Q_SAFE_Y[1]} 안에 있어야 한다")
             continue
+
+        # ── R1123-b. 간판이 «첫 속마음 컷»부터 서는가 ── (2026-09-25 · ADR-0520 D2)
+        #
+        # 🔴 사장님 지시: 「좌상단 간판은 영상중에 항상 **속마음 대사가 나오는 클립부터**
+        #    나오는 거야」. 이건 CSS 한 줄이면 도로 전 컷에 서고, 그래도 **렌더는 성공한다** —
+        #    그러면 테스트가 「바꿨다고 적고 안 바꾼 편」이 된다. 그래서 픽셀로 본다.
+        # 🔴 자는 «그 앞 컷엔 없고, 그 컷엔 있다» 둘이다. 한쪽만 보면 «간판이 통째로 사라진
+        #    편»(전부 없음)과 «안 바뀐 편»(전부 있음)을 못 가른다.
+        if _bug_inner_from is not None and p.startswith("f-") and _scene_cut_of(p) is not None:
+            _cn = _scene_cut_of(p)
+            _on = a[:, :, 3] >= ALPHA_ON
+            _bx0, _bx1 = 0, int(REEL_W * 0.55)
+            _by0, _by1 = int(REEL_H * 0.14), BUG_BOTTOM
+            _ink = int(_on[_by0:_by1, _bx0:_bx1].sum())
+            if _cn < _bug_inner_from and _ink > 4000:
+                fails.append(f"R1123 간판이 너무 일찍 선다: {p} (컷 {_cn}) 좌상단 획 {_ink}px — "
+                             f"간판은 **첫 속마음 컷 {_bug_inner_from}**부터여야 한다 "
+                             f"(meta.bugFrom=\"inner\" · ADR-0520 D2)")
+            elif _cn >= _bug_inner_from and _ink <= 4000:
+                fails.append(f"R1123 간판이 안 선다: {p} (컷 {_cn}) 좌상단 획 {_ink}px — "
+                             f"첫 속마음 컷({_bug_inner_from})부터는 간판이 있어야 한다. "
+                             f"통째로 사라졌으면 `meta.series`·`meta.ep` 를 확인해라")
 
         if p.startswith("f-mouth-"):
             _on = a[:, :, 3] >= ALPHA_ON
@@ -1707,7 +1749,17 @@ def check_reel(folder):
         #
         # 🔴 덜어내기만 하면 «표지가 사라져도 조용한» 게이트가 된다(가리는 것과 없는 것이
         #    겉으로 같다 — 이 파일이 여러 번 배운 것). 그래서 덜기 전에 **있는지 먼저 본다.**
-        if _bug and p not in TITLELESS_FRAMES and not _is_cta_piece(p):
+        # 🔴 **간판이 «없는 게 규격»인 컷이 생겼다** (2026-09-25 · ADR-0520 D2).
+        #    `meta.bugFrom: "inner"` 편은 첫 속마음 컷 **전** 컷에 간판을 안 그린다
+        #    (사장님 「좌상단 간판은 속마음 대사가 나오는 클립부터」). R11-17 은 2026-09-05
+        #    에 «간판이 사라지면 조용한 게이트»를 막으려고 생긴 규칙이라, 그대로 두면
+        #    **규격대로 만든 편을 반려한다** — 실측으로 f-1-0·f-2-0 두 장이 그렇게 걸렸다.
+        #    🔴 그렇다고 그냥 봐주면 안 된다: «없어야 할 컷에 없나»와 «있어야 할 컷에
+        #       있나»는 위 R1123 이 **둘 다** 본다. 여기서는 «없어야 할 컷»만 비켜 준다.
+        _bug_off_cut = (_bug_inner_from is not None
+                        and _scene_cut_of(p) is not None
+                        and _scene_cut_of(p) < _bug_inner_from)
+        if _bug and not _bug_off_cut and p not in TITLELESS_FRAMES and not _is_cta_piece(p):
             _bz = on[:BUG_BOTTOM + 1]
             _brows = np.where(_bz.any(1))[0]
             if not len(_brows):

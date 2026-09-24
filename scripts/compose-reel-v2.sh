@@ -347,78 +347,65 @@ for _r in rows:
      "note": "합성 직후(커버 前) 타임라인 · ship-check ③-3 이 읽는다"},
     ensure_ascii=False))
 
-# 🔴 **여는 구간 — 첫 몇 초는 «큰 손글씨 인용 한 줄»만 뜬다** (meta.openSec · 2026-09-24 · ADR-0520)
+# 🔴 **여는 구간 — 앞 몇 «컷»은 큰 손글씨 인용 한 줄만 뜬다** (meta.openCuts · ADR-0520)
 #
 #    진단 실측(앱 유지 그래프 · EP.14·15·16·때린게아닌데 네 편): **2초에 41~53% 가 넘긴다.**
 #    포맷·길이·커튼 유무와 상관없이 넷이 같았다. 그 2초에 우리가 내보내던 것은 정지 커버
-#    0.2초 + 간판 3줄이고, 셋째 줄은 **답을 먼저 말한다**(「~가 아니에요」). 벤치마크
-#    (@benchmark_o · 조회 N~50.4만)는 0초에 «움직임 + 소리»고 글자는 한 줄이다.
+#    0.2초 + 간판 3줄이고, 셋째 줄은 답을 먼저 말한다. 벤치마크는 «움직임 + 소리 + 한 줄»이다.
 #
-#    🔴 **자는 여기 하나다.** 렌더러는 「여는 판 한 장」(f-open.png)만 굽고, 어느 조각까지가
-#       여는 구간인지는 합성기가 잰다. 양쪽이 각자 세면 조용히 갈린다 — 이 레포가
-#       .gaps.json·썸네일 오프셋에서 이미 두 번 밟은 자리다 (CLAUDE.md §9).
-#
-#    🔴 **묶기(vframes) «뒤»에 선다.** 앞에 두면 f-open.png 가 «f-{컷}-{줄}» 이름 규칙을
-#       안 따라서 위 묶기가 그 조각을 못 묶고, 여는 구간이 조각마다 새로 seek·인코딩된다 —
-#       2026-09-22 사장님이 잡은 「대사 넘어갈 때 끊겼다가 새로 움직인다」가 **하필 첫 2초에**
-#       재발한다. 갈아 끼우는 건 «얹는 PNG» 뿐이고 영상 조각은 한 몸 그대로다.
-#
-#    🔴 **조각 경계에 붙인다.** 자막 PNG 는 줄 단위로 얹히므로 2.000초 한복판에서 못 간다.
-#       openSec 에 **제일 가까운** 줄 경계를 고른다 — 늘 뒤로 미루면 간판이 규격보다 늘 늦고
-#       (한 줄이 2.6초면 2.6초), 늘 앞이면 늘 이르다. 고른 자리는 `.open-at.json` 에 남긴다
-#       (판정이 대본 숫자가 아니라 **실제로 간 자리**를 읽게).
-_open_want = 0.0
+#    🔴 **«초»가 아니라 «컷»이다** (2026-09-25 개정). 자막 PNG 는 컷 단위로만 갈아끼워지는데
+#       실측 세 편의 첫 컷이 1.2~1.5초라 「2.000초」인 자리가 아예 없었다. 초로 적으면 렌더와
+#       합성이 각자 반올림하게 되고 그 둘은 반드시 갈린다(CLAUDE.md §9). 컷으로 적으면
+#       양쪽이 **같은 정수**를 본다 — 반올림할 것이 없다.
+#    🔴 갈아 끼우는 건 «얹는 PNG»(`ovframe`) 뿐이고 영상 조각은 한 몸 그대로다. `frame` 은
+#       컷의 주소라 안 건드린다 — 갈면 아래 셸이 컷 번호를 «open.png» 로 읽어 립싱크가
+#       조용히 꺼진다(2026-09-24 실측).
+_open_cuts_n = 0
 try:
-    _open_want = float((sb.get("meta") or {}).get("openSec") or 0)
+    _open_cuts_n = int((sb.get("meta") or {}).get("openCuts") or 0)
 except (TypeError, ValueError):
-    _open_want = 0.0
-_open_at, _n_open, _open_cuts = 0.0, 0, []
-import re as _re4
-if _open_want > 0:
+    _open_cuts_n = 0
+_open_at, _open_cuts = 0.0, []
+_bug_from = _rc.first_inner_cut(sb) if str((sb.get("meta") or {}).get("bugFrom") or "") == "inner" else None
+_bug_at = None
+if _open_cuts_n > 0:
     _openp = d_ / "frames" / "f-open.png"
     if not _openp.exists():
-        sys.exit(f"❌ meta.openSec={_open_want} 인데 {_openp} 가 없다 — "
+        sys.exit(f"❌ meta.openCuts={_open_cuts_n} 인데 {_openp} 가 없다 — "
                  f"render-reel-frames.sh 를 먼저 돌려라 (meta.coverQuote 도 있어야 그린다)")
-    # 🔴 **경계는 «줄»이 아니라 «컷»에 붙인다** (2026-09-24 실측으로 고친 자리).
-    #    처음엔 자막 줄 경계(`_cap_starts`)에 붙였는데, 한 컷이 여러 줄이면 그 컷 안에서
-    #    갈리게 된다. 그러면 아래 합성이 깨진다 — «떠오름»(CAPPOP) 갈래는 **윗층(간판)을
-    #    첫 자막 장에서 한 번만 잘라** 쓰므로(`[1:v]crop`), 그 장이 여는 판이면 **그 컷
-    #    나머지 내내 간판이 사라진다.** 터지지도 비지도 않는다 — 조용히 틀린다(§9).
-    #    👉 컷 경계에만 붙이면 한 컷은 «전부 여는 판»이거나 «전부 아니거나» 둘 중 하나다.
-    _starts, _t = [], 0.0
-    for _r in rows:
-        if _r.get("vskip"):
-            continue                       # 시간은 묶인 조각(vsec)이 들고 있다
-        _starts.append((_t, _r))
-        _t = grid(_t + float(_r.get("vsec") or _r["sec"]))
-    _edges = [x for x, _ in _starts] + [round(_t, 3)]
-    _open_at = min(_edges, key=lambda e: (abs(e - _open_want), e))
-    for _t0, _r in _starts:
-        if _t0 + 1e-6 >= _open_at:
-            continue
-        # 🔴 `frame` 은 **컷의 주소**다 — 여기를 갈면 안 된다. 아래 셸이 파일 이름에서
-        #    컷 번호를 뽑아 립싱크·컷 펀치·낙차 플래시를 건다(`f-{컷}-{줄}`). 그래서
-        #    «얹는 그림»만 따로 들고 간다: `ovframe`.
+_scene_ns = [c["n"] for c in sb["cuts"]]
+_open_ns = set(_scene_ns[:_open_cuts_n]) if _open_cuts_n > 0 else set()
+_t = 0.0
+import re as _re4
+for _r in rows:
+    if _r.get("vskip"):
+        continue                       # 시간은 묶인 조각(vsec)이 들고 있다
+    _mo = _re4.search(r"f-(\d+)-", str(_r.get("frame") or ""))
+    _cn = int(_mo.group(1)) if _mo else None
+    if _cn is not None and _cn in _open_ns:
         _r["ovframe"] = str(_openp)
         for _k in range(len(_r.get("vframes") or [])):
             _f3, _off3, _s3 = _r["vframes"][_k]
             _r["vframes"][_k] = [str(_openp), _off3, _s3]
-        _n_open += 1
-        # 🔴 **어느 컷이 가려졌는지 적어 둔다.** `check-deleted.py` ③ 은 「살린 컷의 자막이
-        #    마스터 어딘가에 있어야 한다」를 픽셀로 보는데, 여는 구간의 컷은 **일부러**
-        #    없다 — 적어 두지 않으면 그 게이트가 «과삭제»로 반려한다(2026-09-24 실측).
-        _mo = _re4.search(r"f-(\d+)-", str(_r.get("frame") or ""))
-        if _mo:
-            _open_cuts.append(int(_mo.group(1)))
-    if _n_open == 0:
-        sys.exit(f"❌ meta.openSec={_open_want} 인데 여는 구간에 든 컷이 0개다 — "
-                 f"제일 가까운 컷 경계가 0초로 붙었다. openSec 을 줄이거나 첫 컷을 짧게 써라")
-    print(f"  \U0001f3ac 여는 구간 {_open_at:.2f}초 (대본 {_open_want:.2f}초 · 컷 {_n_open}개) "
+        _open_cuts.append(_cn)
+        _open_at = grid(_t + float(_r.get("vsec") or _r["sec"]))
+    if _bug_from is not None and _cn == _bug_from and _bug_at is None:
+        _bug_at = round(_t, 3)
+    _t = grid(_t + float(_r.get("vsec") or _r["sec"]))
+if _open_cuts_n > 0:
+    if not _open_cuts:
+        sys.exit(f"❌ meta.openCuts={_open_cuts_n} 인데 갈아 끼운 컷이 0개다 — "
+                 f"대본의 첫 컷 번호를 확인해라")
+    print(f"  \U0001f3ac 여는 구간 컷 {sorted(set(_open_cuts))} · {_open_at:.2f}초까지 "
           f"— 큰 손글씨 인용만 · 간판·자막 없음")
+if _bug_from is not None:
+    print(f"  \U0001f3ad 간판은 컷 {_bug_from}(첫 속마음)부터 — "
+          + (f"{_bug_at:.2f}초" if _bug_at is not None else "그 컷을 못 찾았다"))
 (d_ / ".open-at.json").write_text(json.dumps(
-    {"openSec": _open_want, "openAt": round(_open_at, 3), "cuts": _n_open,
-     "cutNs": sorted(set(_open_cuts)),
-     "note": "합성 직후(머리 前) 타임라인 · 간판·자막이 실제로 돌아오는 시각"},
+    {"openCuts": _open_cuts_n, "openCutNs": sorted(set(_open_cuts)),
+     "openAt": round(_open_at, 3),
+     "bugFromCut": _bug_from, "bugAt": _bug_at,
+     "note": "합성 직후(머리 前) 타임라인 · 인용이 끝나는 시각과 간판이 서는 시각"},
     ensure_ascii=False))
 
 # 착지 · CTA — 목소리가 없는 정지 카드

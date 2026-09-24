@@ -2109,7 +2109,7 @@ def check(folder, lang=None):
                 "그 커튼은 **커버 위에서** 열려 화면이 «썸네일 → 커튼 → 썸네일»이 된다 "
                 "(2026-09-21 실측). 이 줄을 **지워라** — 기본이 «커버 0.2초 → 바로 본편»이다")
 
-    # ── S118. 첫 2초는 «움직임 + 소리 + 글자 한 줄»이다 ── (2026-09-24 신설 · ADR-0520)
+    # ── S118. 여는 구간은 «움직임 + 소리 + 글자 한 줄»이다 ── (2026-09-24 신설 · ADR-0520)
     #
     # 🔴 근거는 **앱 유지 그래프 실측**이다 (2026-09-24 진단 · 사장님 캡처 5장).
     #    EP.14 47% · EP.15 57% · EP.16 59% · 때린게아닌데 58% — **2초에 41~53% 가 넘긴다.**
@@ -2122,37 +2122,84 @@ def check(folder, lang=None):
     #    `openSec` 만 켜고 머리를 안 걷으면 0.2초 정지 커버가 그대로 앞에 서고(그 2초의 10%),
     #    `bugTitle` 을 안 끄면 2초 뒤에 답이 다시 먼저 나온다. 그래서 넷을 **한 묶음**으로 본다.
     #
-    # 🔴 소급 없음 — `openSec` 을 안 적은 편은 이 규칙이 한 줄도 안 건드린다(재고 불변).
-    _open = (meta or {}).get("openSec")
+    # 🔴 소급 없음 — `openCuts` 를 안 적은 편은 이 규칙이 한 줄도 안 건드린다(재고 불변).
+    # ── 이 규격의 표식은 `meta.bugTitle: false` 다 (간판 두 줄) ──
+    if (meta or {}).get("bugTitle") is False:
+        if not str((meta or {}).get("ep") or "").strip():
+            err.append(
+                "S118 meta.bugTitle:false 인데 meta.ep 가 없다 — 간판이 「속마음 극장」 "
+                "한 줄만 남는다. 두 줄 규격은 «간판 + 회차»다 (ADR-0520 D2)")
+        _lead = (meta or {}).get("coverLeadSec")
+        if _lead is None:
+            err.append(
+                "S118 meta.coverLeadSec 을 명시해라 — 그리드 타일이 무엇이 될지를 편이 "
+                "정하는 칸이다. 0 이면 본편 첫 프레임, 0보다 크면 그 길이만큼 커버가 "
+                "머리에 선다(`publish-buffer.sh` 가 그 한가운데를 썸네일로 잡는다)")
+        else:
+            _lf = float(_lead)
+            if _lf != 0 and not (0.1 <= _lf <= 0.4):
+                err.append(
+                    f"S118 meta.coverLeadSec={_lead} — 0 이거나 0.1~0.4 여야 한다. "
+                    "🔴 실측: **1프레임(42ms)은 인스타 재인코딩이 놓친다**(그리드가 엉뚱한 "
+                    "프레임으로 잡힌 사고). 0.4 가 그 뒤 정한 안전선이고 0.2 는 EP.14~16 이 "
+                    "쓴 값이다. 그보다 얇게 가려면 **발행 뒤 그리드를 눈으로 확인**해야 한다")
+        # 🔴 그리드 제목은 **두 줄이다** — 세 줄이 되려면 `//` 가 둘이어야 한다.
+        #    `.ql` 이 nowrap 이라 자동 줄바꿈으로는 안 늘어나고, 늘릴 수 있는 건 이 필드뿐이다.
+        #    픽셀에서는 R11-21 이 다시 본다(띠가 둘이 아니면 반려) — 여기서 먼저 잡으면
+        #    9분짜리 렌더를 안 돌린다.
+        _cq = str((meta or {}).get("coverQuote") or "")
+        if _cq and len([x for x in _cq.split("//") if x.strip()]) != 2:
+            err.append(
+                f"S118 meta.coverQuote 가 두 줄이 아니다: «{_cq}» — `//` 하나로 정확히 "
+                "두 줄로 갈라라 (사장님 「항상 2줄은 절대 넘지 않도록」 · 2026-09-25)")
+
+    _open = (meta or {}).get("openCuts")
     if _open is not None:
         try:
-            _openf = float(_open)
+            _openn = int(_open)
         except (TypeError, ValueError):
-            _openf = -1.0
-        if not (0.8 <= _openf <= 4.0):
+            _openn = -1
+        _nscene = len(cuts)
+        if not (1 <= _openn <= max(1, _nscene // 2)):
             err.append(
-                f"S118 meta.openSec={_open!r} — 0.8~4.0초 사이여야 한다. 근거가 되는 "
-                "이탈 구간이 «2초»다(2026-09-24 앱 유지 그래프 실측). 그보다 길면 자막이 "
-                "한참 안 뜨고, 짧으면 바꾼 게 화면에 안 남는다")
+                f"S118 meta.openCuts={_open!r} — 1 이상, 전체 컷의 절반 이하여야 한다 "
+                f"(이 편 컷 {_nscene}개). 여는 구간은 **훅 한 덩어리**이지 편의 절반이 아니다")
         if not str((meta or {}).get("coverQuote") or "").strip():
             err.append(
-                "S118 meta.openSec 을 적었는데 meta.coverQuote 가 없다 — 여는 판은 "
-                "그 인용 한 줄이 전부다. 없으면 `f-open` 이 안 그려지고 openSec 은 "
+                "S118 meta.openCuts 를 적었는데 meta.coverQuote 가 없다 — 여는 판은 "
+                "그 인용 한 줄이 전부다. 없으면 `f-open` 이 안 그려지고 openCuts 는 "
                 "**아무 일도 안 한다**(조용히 옛 규격으로 나간다)")
         if (meta or {}).get("bugTitle") is not False:
             err.append(
-                "S118 meta.openSec 을 적었으면 meta.bugTitle 을 false 로 둬라 — 간판 "
-                "셋째 줄(「~가 아니에요」)은 **답을 먼저 말한다.** 2초를 비워 놓고 "
-                "2.01초에 답을 주면 바꾼 게 없다 (진단 §6-1 ⑤ · ADR-0520 D2)")
-        _head = {k: (meta or {}).get(k)
-                 for k in ("coverLeadSec", "coverSec", "curtainSec")}
-        _on = {k: v for k, v in _head.items() if v is not None and float(v) != 0}
+                "S118 meta.openCuts 를 적었으면 meta.bugTitle 을 false 로 둬라 — 간판 "
+                "셋째 줄(「~가 아니에요」)은 **답을 먼저 말한다.** 앞을 비워 놓고 간판이 "
+                "서자마자 답을 주면 바꾼 게 없다 (진단 §6-1 ⑤ · ADR-0520 D2)")
+        _inner = next((c.get("n") for c in cuts if not (c.get("voWho"))), None)
+        if _inner is None:
+            err.append(
+                "S118 이 편엔 **속마음 컷이 하나도 없다** — 컷마다 `voWho` 가 차 있다. "
+                "간판이 설 자리가 없어 여는 구간이 끝까지 간다. 속마음 줄을 두거나 "
+                "`openCuts`·`bugFrom` 을 빼라 (ADR-0520 D2)")
+        elif _openn > 0 and _inner <= (cuts[_openn - 1].get("n") if _openn <= len(cuts) else 0):
+            err.append(
+                f"S118 첫 속마음 컷({_inner})이 여는 구간 안에 있다 — 여는 구간은 컷 "
+                f"{[c.get('n') for c in cuts[:_openn]]} 이다. 간판이 서야 할 컷을 인용이 "
+                "덮고 있으니 `openCuts` 를 줄여라")
+        if str((meta or {}).get("bugFrom") or "") != "inner":
+            err.append(
+                'S118 meta.openCuts 를 적었으면 meta.bugFrom 을 "inner" 로 둬라 — '
+                "간판은 **첫 속마음 컷**부터 선다 (2026-09-25 사장님 「좌상단 간판은 영상중에 "
+                "항상 속마음 대사가 나오는 클립부터 나오는 거야」 · ADR-0520 D2). "
+                "안 적으면 간판이 0초부터 서서 여는 판 위에 겹친다")
         if (meta or {}).get("coverLeadSec") is None:
             err.append(
-                "S118 meta.openSec 을 적었으면 meta.coverLeadSec: 0 을 같이 적어라 — "
+                "S118 meta.openCuts 를 적었으면 meta.coverLeadSec: 0 을 같이 적어라 — "
                 "안 적으면 `prepend-cover.sh` 가 2026-09-14 기본값(0.2초 정지 커버)을 "
                 "머리에 붙인다. 그 0.2초가 바로 이 테스트가 걷어내려는 자리다 "
                 "(진단 §6-1 ① · ADR-0520 D3)")
+        _head = {k: (meta or {}).get(k)
+                 for k in ("coverLeadSec", "coverSec", "curtainSec")}
+        _on = {k: v for k, v in _head.items() if v is not None and float(v) != 0}
         if _on:
             err.append(
                 f"S118 여는 구간 편인데 머리가 남아 있다: {_on} — 전부 0 이어야 한다. "

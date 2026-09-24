@@ -57,3 +57,34 @@ def is_bust_episode(sb):
     cuts = (sb or {}).get("cuts") or []
     return (not has_research((sb or {}).get("meta"))) and any(c.get("rcard") for c in cuts)
 
+
+
+def is_spoken_cut(cut):
+    """이 컷이 «소리 내어 하는 말»인가 — `voWho` 가 찬 컷이다.
+
+    같은 칸을 자막 색·크기(ADR-0495 D3)와 립싱크(compose-reel-v2)가 이미 본다.
+    새 필드를 만들지 않는다 — 같은 질문에 칸이 둘이면 갈린다(CLAUDE.md §9).
+    """
+    return bool(cut.get("voWho"))
+
+
+def first_inner_cut(sb):
+    """🔴 **간판이 서기 시작하는 컷** — 첫 속마음 컷 (2026-09-25 사장님 확정 · ADR-0520).
+
+    사장님 지시: 「좌상단 간판은 영상중에 항상 **속마음 대사가 나오는 클립부터** 나오는
+    거야, 그때부터 나오기 시작하도록 하자」.
+
+    🔴 이 규칙이 «2초»를 갈음한다. 진단 문서는 초로 적었는데(「2초에 간판 등장」) 자막은
+    **컷 단위**로만 갈아낄 수 있고 실측 세 편의 첫 컷이 1.2~1.5초라 2.000초인 자리가
+    아예 없었다. 구조로 적으면 그 문제가 사라진다 — 그리고 뜻도 이쪽이 맞는다:
+    간판 이름이 «속마음 극장»이라 속마음이 시작할 때 서는 게 이름값이다.
+
+    쓰는 쪽이 둘이라 여기 둔다 — 템플릿(간판을 안 그릴 컷)과 합성(간판이 실제로 뜬 시각을
+    영수증에 적는다). 각자 세면 갈린다.
+
+    속마음 컷이 하나도 없으면 `None` — 그 편은 옛 동작(0초부터 간판)이다.
+    """
+    for c in (sb or {}).get("cuts") or []:
+        if not is_spoken_cut(c):
+            return c.get("n")
+    return None
