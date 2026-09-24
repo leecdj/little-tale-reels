@@ -114,6 +114,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
   const _bugS = (!_bugOff && _bugT && _bugLines.length > 1)
       ? `<span class="s">${brTitle(_bugLines.slice(1).join("//"))}</span>` : "";
   const ttl = series ? _bug(_bugQ, _bugS) : buildTitle(m, esc);   /* 원본 = brand/reel-frame.js */
+  /* 🔴 **간판은 «첫 속마음 컷»부터 선다** (`meta.bugFrom: "inner"` · 2026-09-25 · ADR-0520).
+     사장님 지시: 「좌상단 간판은 영상중에 항상 **속마음 대사가 나오는 클립부터** 나오는
+     거야, 그때부터 나오기 시작하도록 하자」.
+     🔴 이 규칙이 진단 문서의 «2초»를 갈음한다 — 자막은 컷 단위로만 갈아끼워지는데 실측
+     세 편의 첫 컷이 1.2~1.5초라 2.000초인 자리가 아예 없었다. 그리고 뜻도 이쪽이 맞는다:
+     간판 이름이 «속마음 극장»이라 속마음이 시작할 때 서는 게 이름값이다.
+     🔴 판정은 `voWho`(소리 내어 한 말) 하나다 — `scripts/_reel_cuts.first_inner_cut` 과
+     **같은 산식**이어야 한다. 합성기가 그 파일을 읽어 영수증(`.open-at.json`)을 쓴다.
+     필드가 없으면 지금 그대로 전 컷에 선다(재고 불변). */
+  const _bugInner = String(m.bugFrom || "") === "inner";
+  let _bugFromN = null;
+  if (_bugInner) {
+    const _fi = (d.cuts || []).find(c => !(Array.isArray(c.voWho) && c.voWho.length > 0));
+    _bugFromN = _fi ? _fi.n : null;
+  }
+  /* 이 컷에 간판을 얹나 — 첫 속마음 컷 «전»이면 안 얹는다 */
+  const ttlOf = (c) => (_bugFromN != null && c && c.n != null && c.n < _bugFromN) ? "" : ttl;
   /* 🔴 **커버에도 편 제목이 선다** (2026-09-22 사장님 지시 「커버에도 편 제목 넣어줘」).
      옛 판정(2026-09-14)은 「커버는 큰 인용이 제목 몫을 하니 좌상단엔 계정 이름」이었는데,
      배지가 **간판 · 회차 · 제목** 세 줄 한 덩어리가 되면서 그 셋째 줄만 다른 글자가 되면
@@ -187,7 +204,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          두 지적이 같은 자리다: 따옴표(`.qo`·`.qc`)는 **1.34em** 이라 글자보다 큰데
          폭 산식(`_qmax`)은 **글자만** 센다. 그래서 상자에 «들어간다»고 판정한 줄이
          따옴표 때문에 실제로는 가장자리를 넘었다. 여유를 따옴표 몫만큼 더 뺀다. */
-      const _qsz = Math.min(15.6, 80.5 / _qmax);   /* 상자 89cqw − 여유 1.5 − 획 1.3 − 따옴표 5.7 */
+      /* 🔴 **상한 15.6 → 17.2cqw · 여유 80.5 → 79.7** (2026-09-25 사장님 「그리드에서
+         제목 폰트 bold 그리고 한 사이즈 텍스트 키우자」).
+           · 상한(+10%) — 짧은 인용이 그리드에서 더 크게 선다. 긴 인용은 폭이 먼저 걸려
+             어차피 상한에 안 닿으므로 «안 넘치는» 쪽은 안 바뀐다.
+           · 여유(−0.8) — 획을 .42 → .60cqw 로 덧댔다(CSS). 잉크가 양쪽으로 자라니
+             상자를 그만큼 좁혀 준다. 한쪽만 고치면 R11-21 이 넘침으로 반려한다.
+         🔴 **두 줄은 절대 안 넘는다** — `.ql` 이 `white-space:nowrap` 이고 줄은 대본의
+            `//` 하나로만 갈린다. 세 줄이 되려면 `//` 가 둘이어야 하는데 그건 S118 이 막고
+            R11-21 이 픽셀에서 다시 본다(띠가 둘이 아니면 반려). */
+      const _qsz = Math.min(17.2, 79.7 / _qmax);   /* 상자 89cqw − 여유 1.5 − 획 1.9 − 따옴표 5.9 */
       return _q
         ? `<div class="ttl qt" style="--q-size:${_qsz.toFixed(2)}cqw">` +
           _q.split("//").map((l, i, a) => {
@@ -409,11 +435,12 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          선생님이 없는 컷 이야기고, 선생님이 «나온» 예고 컷은 흐린 보드가 선다.
          카드 조립은 연구 컷과 같은 rcard() — CSS .peek 가 카드만 흐린다(blur 6px,
          선생님·라벨은 형제라 안 걸린다). 하루 왕복 두 번째 상수다 — 인용까지 남긴다. */
+      const _ct = ttlOf(c);   /* 🔴 간판은 컷마다 다르다 — 첫 속마음 컷 전에는 없다 (ADR-0520) */
       frames.push(c.rpeek
-        ? `<div class="frame s rc peek">${ttl}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
+        ? `<div class="frame s rc peek">${_ct}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
-        ? `<div class="frame s rc${BUST ? " bust" : ""}">${ttl}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
-        : `<div class="frame s${_csC}${_whoC}">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
+        ? `<div class="frame s rc${BUST ? " bust" : ""}">${_ct}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
+        : `<div class="frame s${_csC}${_whoC}">${_ct}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap${said}"${(+c.capY) ? ` style="--cap-dy:${+c.capY}px"` : ""}><span class="ci">${said?qcap(cap):cap}</span></div>`:""}</div>`);
     });
   });
@@ -731,8 +758,11 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     </div>`);
   }
 
-  /* 🔴 **여는 판** (`meta.openSec` · 2026-09-24 · ADR-0520) ─────────────────────────
-     첫 `openSec` 초 동안 화면에 서는 **글자 하나**다: 큰 손글씨 인용 한 줄.
+  /* 🔴 **여는 판** (`meta.openCuts` · 2026-09-24 · ADR-0520) ────────────────────────
+     앞 `openCuts` 개 컷 동안 화면에 서는 **글자 하나**다: 큰 손글씨 인용 한 줄.
+     🔴 «초»가 아니라 «컷»이다 (2026-09-25 개정) — 자막 PNG 는 컷 단위로만 갈아끼워지는데
+        실측 세 편의 첫 컷이 1.2~1.5초라 「2.000초」인 자리가 아예 없었다. 초로 적으면
+        렌더와 합성이 각자 반올림하게 되고, 그 둘은 반드시 갈린다(CLAUDE.md §9).
      간판도 자막도 없다 — 클립은 0초부터 이미 움직이고, 글자는 이것뿐이다.
 
      왜 — 앱 유지 그래프 실측(2026-09-24 · EP.14·15·16·때린게아닌데 네 편)에서
@@ -745,8 +775,8 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         게 규격이고(«글자 덩어리 하나»), 그래야 합성이 «이 조각은 여는 구간인가» 한
         가지만 보면 된다. 어느 조각까지가 여는 구간인지는 **합성기가 혼자 잰다**
         (`compose-reel-v2.sh` — 자가 둘이면 갈린다 · CLAUDE.md §9).
-     🔴 `coverQuote` 가 없으면 안 그린다 — 그러면 `openSec` 도 일을 안 한다(S118 이 잡는다). */
-  if (parseFloat(m.openSec) > 0) {
+     🔴 `coverQuote` 가 없으면 안 그린다 — 그러면 `openCuts` 도 일을 안 한다(S118 이 잡는다). */
+  if (parseInt(m.openCuts, 10) > 0) {
     const _oq = buildQuote(m.coverQuote);
     if (_oq) frames.push(`<div class="frame s covfree covq openq">${_oq}</div>`);
   }

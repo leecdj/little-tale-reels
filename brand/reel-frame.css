@@ -327,8 +327,13 @@
    👉 `.chan` 과 **같은 값**을 쓴다 — 얼굴(Jua) · 크기(5.3cqw) · 줄높이(1.12) · 굵기 ·
    테두리까지. 그래야 「EP.21 "여기 아파, 반창고!"」가 **한 줄의 한 문장**으로 읽힌다.
    자간만 .03em 남긴다 — 숫자가 붙어 보이는 걸 막는 최소값이다. */
+/* 🔴 **5.3 → 6.1cqw** (2026-09-25 사장님 「속마음 극장 ep.17만 두니까 ep.17도 폰트
+   한 사이즈 키우자」). 셋째·넷째 줄(`meta.bugTitle:false`)이 빠지면서 이 줄이 간판의
+   **본문**이 됐다 — 둘만 남았는데 아래 줄이 작으면 간판이 «머리만 있는» 꼴이 된다.
+   🔴 키워도 `BUG_BOTTOM`(672) 안이다 — 두 줄 간판은 넉 줄일 때보다 훨씬 짧다.
+   `.chan` 은 **안 건드린다**: 그 줄을 쓰는 편(재고)은 넉 줄이라 여유가 없다. */
 .bug .ep{display:block;font-family:var(--font-display);
-  font-size:5.3cqw;line-height:1.12;font-weight:600;letter-spacing:.03em;
+  font-size:6.1cqw;line-height:1.12;font-weight:600;letter-spacing:.03em;
   color:var(--reel-ttl-lead);white-space:nowrap;flex:0 0 auto;
   paint-order:stroke fill;-webkit-text-stroke:.5cqw rgba(23,19,31,.78)}
 /* 🔴 **제목 줄** — 옛 「LITTLE TALE」 자리다 (2026-09-14 사장님 지시로 내용이 바뀌었다).
@@ -1467,7 +1472,11 @@
      먹어 「엄」 같은 글자의 속공간이 메워진다.
      🔴 획은 양쪽으로 자라므로 잉크 폭이 커진다 — `reel-frame.html` 의 `_qsz` 상자를
      87.5 → 86.2cqw 로 같이 좁혔다(계약: 한쪽만 고치면 R11-21 이 넘침으로 반려한다). */
-  -webkit-text-stroke:.42cqw #fff;paint-order:stroke fill}
+  /* 🔴 **.42 → .60cqw** (2026-09-25 사장님 「그리드에서 제목 폰트 bold」). Gaegu 는 굵기
+     축이 없어서 «bold» 는 획을 더 덧대는 것으로만 만든다(위 문단이 그 처방이다).
+     🔴 잉크가 양쪽으로 자라므로 `reel-frame.html` 의 `_qsz` 폭 예산을 같이 줄였다 —
+     한쪽만 고치면 R11-21 이 «넘쳤다»로 반려한다(계약). */
+  -webkit-text-stroke:.60cqw #fff;paint-order:stroke fill}
 /* 따옴표 — 금색 · 1.34배 (사용자 「따옴표 크기도 키우자」). `line-height:0` 이라 큰
    따옴표가 줄상자를 안 밀고, 여는 쪽은 음수 여백으로 글자 왼끝과 광학 정렬한다. */
 /* 🔴 **따옴표는 본문 폰트로 갈아 끼운다** — 이 레포가 ADR-0129 에서 이미 배운 처방이다
