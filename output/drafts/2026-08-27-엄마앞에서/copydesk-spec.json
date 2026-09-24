@@ -1,0 +1,151 @@
+{
+ "slug": "2026-08-27-엄마앞에서",
+ "title": "\"엄마가 보고 싶어서요\"//그날 밤의 ==속마음==",
+ "kicker": "규격 밖 실험 · 6컷 24.9초 · 자막 4박자",
+ "hint": "대사 음성까지 얹은 판입니다. 칸을 고치시면 왼쪽 아래 배지가 저장을 알리고, 음성은 고친 워딩으로 다시 굽습니다 — 복사 버튼도 그대로 있습니다.",
+ "design": [
+  {
+   "label": "이번 편의 성격",
+   "value": "규격 밖 실험",
+   "why": "주인공이 아이가 아니라 부모다. 우리 규격(S69·아이 주인공)을 일부러 어긴 두 편이고, 대조군은 번아웃(주인공=부모 · 반응 0). n=1 을 n=3 으로 만든다"
+  },
+  {
+   "label": "화자",
+   "value": "부모의 자백",
+   "why": "훅 규칙은 「첫 줄이 대사 **또는** 부모의 자백」이다. 자백 훅은 공유를 만드는 승자 패턴 — 공유율 1위 「또읽어줘」(0.62%)가 그 구조다"
+  },
+  {
+   "label": "자막 수",
+   "value": "4박자뿐",
+   "why": "🔴 자막은 화면에 없는 것만 말한다. 처음엔 9줄이었는데 화면이 보여주는 걸 자막이 또 말해서 둘 다 죽었다"
+  },
+  {
+   "label": "무자막 컷",
+   "value": "일부러 비운 자리",
+   "why": "칸이 비어 있는 컷은 실수가 아니다. 감정이 차는 자리이고, 캡컷에서 음악이 설 몸통이다. 채우면 그 자리가 없어진다"
+  },
+  {
+   "label": "착지",
+   "value": "내일 쓸 대체 문장",
+   "why": "저장률 1~3위가 전부 이 구조다 — 「\"또 질투야?\" 대신 \"네 자리 여기야\"」. 마지막 칸은 **부모가 실제로 쓸 수 있는 말**이어야 한다"
+  },
+  {
+   "label": "소리",
+   "value": "엄마 목소리 + 커튼 하프",
+   "why": "대사는 원테이크 음성으로 읽는다(엄마 한 목소리). 전환음·배경음악은 뺐고 무자막 컷은 그대로 무음이다 — 음악은 사장님이 캡컷에서 얹는다"
+  },
+  {
+   "label": "이 편의 축",
+   "value": "컷2 「그냥 엄마가 보고 싶어서요」",
+   "why": "설거지하다 손이 멈춘 이유. 이 한 줄이 나머지를 전부 설명한다"
+  },
+  {
+   "label": "여권사진 편과 한 쌍",
+   "value": "연작",
+   "why": "「엄마도 예뻤던 적이 있었다」와 「엄마도 누군가의 딸이었다」 — 같은 문장의 두 반쪽이다. 어투가 두 편에서 같아야 한다"
+  }
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "kind": "H",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-엄마앞에서/scenes/cut1.png",
+   "role": "",
+   "why": "그림: 밤 거실 와이드. TV가 켜져 있고 밀리가 러그에서 논다. 카메라가 오른쪽으로 흘러 부엌 싱크대의 엄마를 잡는다… / 움직임: A warm living room at night. The camera drifts very slowly to the righ",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "설거지하다",
+     "max": null,
+     "note": "폭 5.0/27.0",
+     "speaker": "엄마"
+    },
+    {
+     "key": "vo[1]",
+     "value": "손이 멈출 때가 있어요",
+     "max": null,
+     "note": "폭 10.0/27.0",
+     "speaker": "엄마"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "kind": "P",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-엄마앞에서/scenes/cut2.png",
+   "role": "",
+   "why": "그림: 엄마 클로즈업. 거품 묻은 손이 멈춘다 → 눈이 커진다 → 그리운 미소… / 움직임: A tired mother washing up at a kitchen sink slowly stops. Her soapy ha",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "그냥 엄마가 보고 싶어서요",
+     "max": null,
+     "note": "폭 12.0/27.0",
+     "speaker": "엄마"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-엄마앞에서/scenes/cut3.png",
+   "role": "",
+   "why": "그림: 뒷모습. 엄마가 맨발로 복도를 달린다. 발밑에서 금빛 반짝임이 올라오고 달리는 동안 몸이 작아진다 → 민트 원피스의 어린 여자아이… / 움직임: Seen from behind, a barefoot grown woman runs away from the camera dow",
+   "fields": []
+  },
+  {
+   "n": 4,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-엄마앞에서/scenes/cut4.png",
+   "role": "",
+   "why": "그림: 어린 엄마 익스트림 클로즈업. 🔴 복도가 없다 — 어두운 남색 + 금빛 별빛뿐이라 방향이 안 읽힌다. 빛은 카메라 쪽(문 쪽)에서 온다… / 움직임: A little girl with two brown pigtails runs happily TOWARD the camera t",
+   "fields": []
+  },
+  {
+   "n": 5,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-엄마앞에서/scenes/cut5.png",
+   "role": "",
+   "why": "그림: 어두운 현관문 앞 뒷모습 → 문이 열리고 따뜻한 빛 → 오냐 할머니가 몸을 숙여 팔을 벌린다… / 움직임: A dark closed front door at the end of a hallway, with a small girl st",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "엄마 앞에서는",
+     "max": null,
+     "note": "폭 6.3/27.0",
+     "speaker": "엄마"
+    },
+    {
+     "key": "vo[1]",
+     "value": "나이를 안 먹더라고요",
+     "max": null,
+     "note": "폭 9.7/27.0",
+     "speaker": "엄마"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "kind": "B",
+   "img": "~/dev/little-tale-marketing/.claude/worktrees/two-viral-reels-get-lines/output/drafts/2026-08-27-엄마앞에서/scenes/cut6.png",
+   "role": "",
+   "why": "그림: 포옹 클로즈업. 할머니는 눈을 감고 미소, 아이 얼굴이 가슴에 묻힌다… / 움직임: A grandmother and a small girl close into a full embrace: the grandmot",
+   "fields": [
+    {
+     "key": "vo[0]",
+     "value": "아이를 낳고도,",
+     "max": null,
+     "note": "폭 6.9/27.0",
+     "speaker": "밀리 (인용)"
+    },
+    {
+     "key": "vo[1]",
+     "value": "엄마 앞에선 그냥 아이가 되니까",
+     "max": null,
+     "note": "폭 14.4/27.0",
+     "speaker": "밀리 (인용)"
+    }
+   ]
+  }
+ ]
+}
