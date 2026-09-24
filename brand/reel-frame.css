@@ -1501,6 +1501,33 @@
 .frame.covfree.covq::after{background:linear-gradient(180deg,
   rgba(23,19,31,.46) 0%,rgba(23,19,31,.10) 34%,rgba(23,19,31,.20) 48%,rgba(23,19,31,.64) 80%)}
 
+/* ══ 여는 판 (`.openq`) — 첫 `meta.openSec` 초의 **유일한 글자** ═══════════════════
+   2026-09-24 · ADR-0520 · 진단 §6-1 ④⑤⑥ (앱 유지 그래프 실측).
+
+   커버와 **같은 글·같은 얼굴·같은 크기**다(`buildQuote` 한 곳에서 나온다). 다른 건 셋:
+     ⓐ 투명 오버레이다 — 그림이 아니라 **움직이는 클립** 위에 얹힌다(`.frame.s`)
+     ⓑ 간판이 없다 — 0~2초엔 좌상단이 비어 있는 게 규격이다
+     ⓒ **가운데에 앉는다** — 커버는 `bottom:16%`(그리드 4:5 크롭 · ADR-0362)인데
+        이건 그리드에 안 뜨는 판이라 그 제약이 없고, 사장님 진단문이 「가운데 큰
+        손글씨」다. 가운데면 4:5·1:1 어느 크롭에서도 안 잘리므로 **첫 프레임이 곧
+        그리드 타일**이 되는 새 머리 규격(커버 세그먼트 없음)과도 맞는다.
+
+   🔴 스크림을 **가운데로 옮긴다.** 커버 스크림은 위아래 두 끝을 누르는데(간판 · 아래
+      인용), 여는 판은 글자가 한가운데라 그 자리가 눌려야 흰 손글씨가 읽힌다.
+      위아래를 덜 누르면 얼굴·움직임이 그대로 보인다 — 0초에 팔아야 하는 건 그거다. */
+.frame.covfree.covq.openq .ttl{top:0;bottom:0;display:flex;flex-direction:column;
+  justify-content:center;text-align:center}
+.frame.covfree.covq.openq .ttl .ql{margin-inline:auto}
+/* 🔴 `content:""` 를 **여기서 다시 선언한다.** 커버의 스크림은 `.frame.covttl::after`
+   가 열어 주는데(그 줄에 `content` 가 있다) 여는 판은 `covttl` 이 아니다 — 커버가 아니라
+   오버레이라서 그 클래스를 안 단다. 처음 심었을 때 이걸 빠뜨려 **스크림이 한 픽셀도 안
+   그려졌다**(실측: 첫 렌더가 글자만 떠 있었다). 배경 규칙만 덮어쓰면 «있는 것처럼
+   보이는데 없는» 자리가 된다. */
+.frame.covfree.covq.openq::after{content:"";position:absolute;inset:0;z-index:1;
+  pointer-events:none;background:linear-gradient(180deg,
+  rgba(23,19,31,.12) 0%,rgba(23,19,31,.10) 22%,rgba(23,19,31,.48) 50%,
+  rgba(23,19,31,.10) 78%,rgba(23,19,31,.12) 100%)}
+
 /* ══ 「이럴 땐, 이 한마디」 — 닫힌 커튼 위 극장 간판 (.frame.y) ═══════════════
    2026-09-22 · ADR-0474 · 사장님 지시 「영상 끝나고 커튼 닫히면 커튼 위에 해줄 한마디」.
 

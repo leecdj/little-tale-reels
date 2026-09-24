@@ -949,6 +949,72 @@ COVPY
   fi
 fi
 
+step "③-4c 여는 구간이 «실물»에서 그 자리인가 (2026-09-24 신설 · ADR-0520)"
+# 🔴 진단 §6-1 의 테스트 변수는 **첫 2초 하나**다. 그게 실물에서 안 지켜지면 EP.17~19 의
+#    숫자는 아무것도 말해 주지 않는다 — 「바꿨다고 적고 안 바꾼 편」으로 원장이 오염된다.
+#    그래서 셋을 실물에서 본다:
+#      ⓐ 합성이 여는 구간을 실제로 잡았나 (`.open-at.json`)
+#      ⓑ 그 자리가 대본이 시킨 초에 가까운가 (조각 경계에 붙으므로 ±0.6초)
+#      ⓒ **커버가 머리에 안 붙었나** — ③-4b 의 거울상이다. 저건 coverSec>0 편만 도는데
+#        이 규격은 coverSec 이 0 이라 **아무 검사도 안 받는 채**로 나갈 수 있었다.
+_OPENW="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('openSec') or 0)" 2>/dev/null || echo 0)"
+if awk -v x="$_OPENW" 'BEGIN{exit (x>0)?0:1}'; then
+  if [ ! -f "$DIR/.open-at.json" ]; then
+    bad "meta.openSec=$_OPENW 인데 .open-at.json 이 없다 — 합성이 여는 구간을 안 잡았다 "\
+"(compose-reel-v2.sh 를 다시 돌려라). 그 편은 첫 2초가 **옛 규격 그대로** 나간다"
+  else
+    _OA="$(python3 -c "import json;print(json.load(open('$DIR/.open-at.json',encoding='utf-8')).get('openAt') or 0)")"
+    _OL="$(python3 -c "import json;print(json.load(open('$DIR/.open-at.json',encoding='utf-8')).get('cuts') or 0)")"
+    if awk -v a="$_OA" -v w="$_OPENW" 'BEGIN{d=a-w; if(d<0)d=-d; exit (d>0.6)?0:1}'; then
+      bad "여는 구간이 ${_OA}초에 끝난다 — 대본은 ${_OPENW}초다 (차이 0.6초 초과). "\
+"자막 PNG 는 **줄 단위**로 얹히므로 경계는 줄 길이가 정한다. 첫 줄(들)의 길이를 "\
+"손봐서 경계가 ${_OPENW}초 근처에 오게 하라 — 그래야 EP.14~16 과 같은 자로 비교된다"
+    else
+      ok "여는 구간 ${_OA}초 (대본 ${_OPENW}초 · 컷 ${_OL}개) — 큰 손글씨 인용만"
+    fi
+  fi
+  # ⓒ 커버가 머리에 «안» 붙었나 — ③-4b 와 같은 자를 반대로 읽는다
+  if [ -f "$DIR/cover.png" ] && [ -f "$DIR/reel.mp4" ]; then
+    _OPY="$(python3 -c "
+import glob, os, subprocess
+for q in ['python3'] + sorted(sum((glob.glob(os.path.expanduser(p)) for p in
+        ('~/*conda*/bin/python3', '~/opt/*conda*/bin/python3', '/opt/*conda*/bin/python3')), [])):
+    try:
+        subprocess.run([q, '-c', 'import PIL, numpy'], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(q); break
+    except Exception:
+        pass
+")"
+    if [ -z "$_OPY" ]; then
+      bad "머리 대조를 못 쟀다 — PIL·numpy 가 있는 python 을 못 찾았다. 못 재는 것을 통과로 세지 않는다"
+    else
+      _ODIFF="$("$_OPY" - "$DIR" <<'OPENPY'
+import os, subprocess, sys, tempfile
+from PIL import Image
+import numpy as np
+d = sys.argv[1]
+tmp = tempfile.mkdtemp(); shot = os.path.join(tmp, "head.png")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.05", "-i",
+                os.path.join(d, "reel.mp4"), "-frames:v", "1", shot], check=True)
+def small(p):
+    return np.asarray(Image.open(p).convert("RGB").resize((64, 114))).astype(float)
+print("%.1f" % float(np.abs(small(shot) - small(os.path.join(d, "cover.png"))).mean()))
+OPENPY
+)" || _ODIFF=""
+      if [ -z "$_ODIFF" ]; then
+        bad "머리 대조가 실패했다 (측정값 없음) — 못 재는 것을 통과로 세지 않는다"
+      elif awk -v x="$_ODIFF" 'BEGIN{exit (x<=18)?0:1}'; then
+        bad "머리 0.05초가 아직 **커버 정지 그림**이다 (평균 차이 $_ODIFF ≤ 18) — "\
+"여는 구간 편은 0초부터 이미 움직이는 장면이어야 한다. meta.coverLeadSec 을 0 으로 두고 "\
+"prepend-cover.sh 를 다시 돌려라 (ADR-0520 D3)"
+      else
+        ok "머리에 커버가 안 붙어 있다 — 0.05초가 본편이다 (평균 차이 $_ODIFF)"
+      fi
+    fi
+  fi
+fi
+
 step "③-4 지우라고 한 것이 «실물»에서 없어졌나 (2026-08-27 신설 · ADR-0100)"
 # 🔴 왜 생겼나: 사용자가 완성본에서 「저 옛날 훅 섬네일이 0.1초 컷 프레임으로 나온다 …
 #    계속 이런 식으로 내가 삭제하라는 거를 제대로 삭제 안 하는 경우가 있다」를 잡아냈다.

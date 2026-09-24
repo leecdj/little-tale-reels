@@ -124,6 +124,23 @@ else:
     print(max(0.0, float(v)))" "$D" "$OPEN" "$HEAD_SPEC_SINCE")"
 HEAD="$(python3 -c "print(f'{$SEC + $OPEN + $LEAD:.3f}')")"
 
+# 🔴 **머리가 0 이면 아무 일도 안 하고 끝낸다** (2026-09-24 · ADR-0520).
+#    진단 §6-1 ①: EP.17~ 는 **커버를 영상 앞에 안 붙인다** — 0초부터 이미 움직이는 장면이
+#    나와야 한다(앱 유지 그래프: 2초에 41~53% 이탈). 그래서 `meta.coverLeadSec: 0` 이다.
+#    🔴 그런데 옛 코드는 여기서 **죽었다.** `-loop 1 -t 0` 은 프레임을 하나도 안 내므로
+#       커버 세그먼트에 스트림이 없고, concat 이 「Output file does not contain any stream」
+#       으로 끝난다 — 이 파일 안의 c69245e1 주석이 적어 둔 바로 그 사고다. 그때는 «앞
+#       썸네일이 서게» 고쳤지만, 이제는 **0 이 규격인 편**이 생겼다.
+#    🔴 커버 png 는 계속 굽는다(`cover.png`) — 게시 커버·보관용이다. 영상에만 안 붙는다.
+#    🔴 그리드 썸네일은 이제 **본편 첫 프레임**이 된다. 새 규격은 그 자리에 여는 판
+#       (`f-open` · 큰 손글씨 인용이 화면 한가운데)이 서 있어서 4:5 크롭에 온전히 든다.
+if python3 -c "import sys; sys.exit(0 if float('$HEAD') <= 0 else 1)"; then
+  echo "▶ 머리 0초 — 커버를 안 붙입니다 (meta.coverLeadSec=0 · ADR-0520). cover.png 는 그대로 있습니다"
+  ffprobe -v error -select_streams v:0 -show_entries format=duration -of csv=p=0 "$V" \
+    | awk -v s="$D" '{printf "✅ %s/reel.mp4 · %.2f초 (머리 없음)\n", s, $1}'
+  exit 0
+fi
+
 # 소스 규격을 그대로 따른다 — fps·해상도가 갈리면 concat 에서 티가 난다
 FPS=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$V" | awk -F/ '{printf "%d", $1/$2}')
 SR=$(ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of csv=p=0 "$V")

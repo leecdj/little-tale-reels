@@ -222,6 +222,13 @@ if str(m.get('parentLine') or '').strip(): n.append('say')
 if d.get('cta'): n.append('cta')
 if m.get('title'): n.append('covov')   # 커버 오버레이 — 첫 컷 위 (투명 · ADR-0032)
 if m.get('title'): n.append('cover')   # 커버 카드 — 인스타 썸네일 (불투명)
+# 🔴 **여는 판** (meta.openSec · 2026-09-24 · ADR-0520) — 첫 몇 초에 뜨는 큰 손글씨 인용
+#    한 장. 이 줄은 reel-frame.html 의 «if (parseFloat(m.openSec) > 0)» 와 **한 쌍**이다 —
+#    위 land·say 주석과 같은 이유로, 한쪽만 고치면 이름과 그림이 한 칸씩 밀린다.
+#    조건도 같아야 한다: openSec 이 0 보다 크고 coverQuote 가 있어야 그린다.
+try: _op = float(m.get('openSec') or 0)
+except Exception: _op = 0.0
+if _op > 0 and str(m.get('coverQuote') or '').strip(): n.append('open')
 print(' '.join(n))")"
 N="$(echo "$NAMES" | wc -w | tr -d ' ')"
 # 🔴 **대본이 더는 안 쓰는 프레임은 지운다** (2026-08-25). `NAMES` 가 «이 대본이 원하는
