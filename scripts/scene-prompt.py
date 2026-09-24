@@ -874,6 +874,36 @@ def props_block(d, cut=None):
             + props + "\n")
 
 
+def stage_block(d):
+    """편이 서는 **무대** (`meta.stage`) — 모든 컷에 같은 글자로 들어간다.
+
+    🔴 왜 생겼나 (2026-09-24 · 사장님 「영상 클립별로 배경 등이 잘 연결이 안 돼」).
+      실측 EP.14: 네 컷이 **같은 방**인데 `cuts[].scene` 이 412·367·336·447자로 각각
+      **처음부터** 그 방을 다시 묘사했다. 창이 어디고 침대가 어느 쪽인지가 매번 다른
+      문장으로 들어가니 모델이 매번 다르게 해석한다 — 컷마다 새 방이 지어졌다.
+      🔴 **배우는 안 바뀌었다.** `meta.props` 가 한 곳에 한 번 적혀 모든 컷에 같은
+      글자로 들어가기 때문이다. 장치는 이미 있었고 **배경에만 안 걸려 있었다.**
+
+    🔴 같은 회사에 답이 있다 — `wonder-words-ai` 의 동화책 배경은 산문이 아니라
+      **축의 곱**이다(`배경 = theme × seed × goal × act`). 배경이 «글»이 아니라
+      «주소»라 흔들릴 수가 없다. 릴스만 산문으로 가고 있었다.
+
+    👉 작가는 `meta.stage` 에 **방을 한 번** 쓴다(벽·창·가구 배치·바닥·색).
+       `cuts[].scene` 은 그 무대에서 **카메라 자리와 인물 동작만** 쓴다.
+    🔴 소급 없음 — 안 적은 편은 빈 문자열이라 전과 한 글자도 안 바뀐다.
+    """
+    stage = str(((d or {}).get("meta") or {}).get("stage") or "").strip()
+    if not stage:
+        return ""
+    # 🔴 **이름이 겹치지 않게 «STANDING SET» 이다** — 이 파일엔 이미 `STAGE` 상수가 있고
+    #    그건 **시작 그림**의 「같은 방, 한 순간 전」이라는 다른 뜻이다(376줄). 같은
+    #    프롬프트에 「STAGE」가 두 뜻으로 들어가면 모델이 어느 쪽을 읽을지 우리가 모른다.
+    #    대본의 칸 이름은 `meta.stage`(무대) 그대로 두고, **모델에게 가는 말만** 가른다.
+    return ("🔴 STANDING SET (the ONE room this episode stands in — identical in every cut, "
+            "never re-invented; the SCENE line only says where the camera stands in it): "
+            + stage + "\n")
+
+
 # 🔴 2026-08-25 신설 — 서명이 «정체»와 «옷»을 한 덩어리로 묶고 있었다.
 #    ① 나이: 서명이 «a 6-year-old girl» 로 못박혀서 같은 아이의 «다섯 살 ↔ 일곱 살»을
 #       그릴 수 없었다. 대비형(ADR-0059) 편이 처음 그걸 요구했다.
@@ -1489,7 +1519,7 @@ def build(folder, only=None):
         endp = (_anchor + "\n"
                 + ANCHOR_NOTE + BG_LOCK + "\n"
                 f"{frame}\n\n"
-                + _story +
+                + _story + stage_block(d) +
                 f"SCENE: {c.get('scene','')}\n"
                 # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
                 #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
@@ -1533,7 +1563,7 @@ def build(folder, only=None):
         #      · `BODY`(motion) — 시작은 그게 **안 일어난** 순간이다. 아래 diff 가 인용한다.
         #      · `STORYLINE` — 「직전 컷 / 다음 컷」은 이 컷의 «끝»을 기준으로 쓴 글이라,
         #        한 프레임 앞을 그리는 자리에 주면 시점이 하나 밀린다.
-        _stage = (STAGE
+        _stage = (STAGE + stage_block(d)
                   + f"SCENE: {c.get('scene','')}\n"
                   + ("" if _prop_cut else props_block(d, c))
                   + lighting_block(d, c))
