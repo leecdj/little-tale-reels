@@ -213,6 +213,16 @@ EP_ANCHOR_SRC="$DIR/scenes/.anchor.src"
 [ -n "$CAST" ] && [ ! -f "$STYLE_ANCHOR" ] && \
   echo "⚠️  화풍 정본이 없다: brand/assets/style-anchors/${CAST}.png — 이 화풍의 첫 승인 컷을 넣어라 (ADR-0120)" >&2
 
+# 🔴 **무대 판** (2026-09-24 · ADR-0514). 위 앵커 셋은 전부 «사람»을 잡는다 — 방을 잡는
+#    참조가 한 장도 없어서 컷마다 모델이 방을 새로 지었다(사장님 「배경이 잘 연결이 안 돼」).
+#    `meta.stage` 를 쓴 편은 그 방을 사람 없이 한 장 구워 **모든 끝 그림의 참조**로 쓴다.
+#    🔴 판을 못 구우면 **여기서 멈춘다.** 판 없이 컷을 구우면 돈은 다 나가고 배경은
+#    컷마다 갈리는데 **아무것도 안 터진다** — 사람이 완성본을 봐야 아는 자리다(CLAUDE.md §9).
+#    🔴 무대를 안 쓴 편은 gen-stage.sh 가 0 으로 끝나고 판이 없다 — 전과 한 글자도 안 바뀐다.
+./scripts/gen-stage.sh "$DIR"
+STAGE_PLATE="$DIR/scenes/.stage.png"
+[ -s "$STAGE_PLATE" ] || STAGE_PLATE=""
+
 echo "▶ 장면 생성 · $(basename "$DIR")"
 N=0; FAILED=0
 while IFS=$'\t' read -r n refs who; do
@@ -232,10 +242,15 @@ while IFS=$'\t' read -r n refs who; do
       continue
     fi
     # 🔴 시작 그림은 **끝 그림**을 참조한다 (배경·조명 연결 · Phase 4)
+    # 🔴 무대 판은 **끝 그림에만** 붙는다 — 시작 그림의 참조는 그 컷의 끝 그림이고,
+    #    그 끝 그림이 이미 이 방에서 그려졌다. 둘 다 붙이면 방을 두 번 말하는 셈이고
+    #    끝 그림의 «같은 방, 한 순간 전» 계약이 판과 경쟁한다.
+    PLACE=""
     if [ "$kind" = "-a" ]; then
       use="$DIR/scenes/cut${n}.png"
       [ -f "$use" ] || { echo "  ⚠️ 컷$n 끝 그림이 없어 시작을 건너뜁니다"; continue; }
     else
+      PLACE="$STAGE_PLATE"
       use="$refs"
       # 2중 앵커 부착 (끝 그림에만 — 시작 그림은 끝 그림 자체가 앵커다)
       [ -n "$CAST" ] && [ -f "$STYLE_ANCHOR" ] && use="$use,$STYLE_ANCHOR"
@@ -278,7 +293,7 @@ while IFS=$'\t' read -r n refs who; do
     #    멈춘 것이었는데, 컷 표만 보고는 알 방법이 없어 추적으로 찾았다.
     #    → stdout 은 컷 표니 그대로 조용히 두고, **이유는 stderr 로** 낸다.
     #    🔴 `gen-scene.sh` 는 오류도 stdout 에 쓴다(27·188·232줄) — 두 스트림을 같이 받는 이유다.
-    if ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >"$LOG" 2>&1; then
+    if SCENE_PLACE_REF="$PLACE" ./scripts/gen-scene.sh "$out" "$prompt" "$use" 9:16 scene >"$LOG" 2>&1; then
       echo "✓"; N=$((N+1))
       # 편 앵커 자동 채택 — 첫 성공 끝 그림. 더 좋은 컷이 나오면 사람이 갈아끼운다.
       if [ -z "$kind" ]; then
