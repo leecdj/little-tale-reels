@@ -200,6 +200,17 @@ d["meta"]["waive"] = {"S35": "그냥"}')")" "S35 자막"
 #    `WAIVABLE` 에 이름을 안 넣었더니 면제가 **조용히 무시**됐다 — 대본에 이유를 적어
 #    뒀는데 게이트는 그대로 막았고, 「면제를 썼다」와 「면제가 없다」가 겉으로 같았다.
 #    둘 중 하나만 있으면 여기서 걸린다.
+# 🔴 S117 — 4컷 골격 (2026-09-24 사장님 확정). 잠그는 것 셋:
+#    ①골격대로면 통과 ②순서가 틀리면 잡는다 ③**4컷이 아닌 편은 안 건드린다**(소급 없음).
+#    ③ 이 제일 중요하다 — 재고 대부분이 5~8컷이라 여기가 새면 통째로 막힌다.
+t "S117 이 4컷 골격을 잠근다" \
+  "$(python3 -c "
+import importlib.util, os
+spec = importlib.util.spec_from_file_location('cs', os.path.join(os.getcwd(), 'scripts', 'check-storyboard.py'))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+ok = 'S117' in m.WAIVABLE and m.waived({'waive': {'S117': '이 편은 어른이 여는 구조다'}}, 'S117') != ''
+print(ok)")" "True"
+
 t "면제 목록에 S114 가 있다 (가드만 넣고 목록을 빼먹지 않았나)" \
   "$(python3 -c "
 import importlib.util, os
