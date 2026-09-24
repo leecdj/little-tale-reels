@@ -462,6 +462,27 @@ def build(folder, sb, predict=False):
     #    다시 열었다 — fit-to-voice.py 의 main() 은 이미 이렇게 하고 있었는데
     #    여기만 놓쳤다.
     gaps = None if predict else _ftv.gaps_of(folder)
+    # 🔴 **숨(`meta.beat`)은 앞 컷의 클립이 물어야 한다** (2026-09-24 · EP.18 실측).
+    #    `meta.beat: {cut: N, sec: S}` 는 합성기가 **컷 N 직전 조각을 S초 늘리는** 지시다
+    #    (`compose-reel-v2.sh` 275~292줄). 그 조각은 앞 컷의 마지막 줄이므로, 앞 컷의
+    #    클립은 `need + S` 만큼 있어야 한다. 그런데 이 파일엔 `beat` 가 **등장 0회**였다 —
+    #    `clipFrom` 이 똑같은 병을 앓던 자리(아래 주석)와 같은 모양이다.
+    #    실측: EP.18 은 `beat {cut:5, sec:0.45}` 라 컷4 조각이 2.80 → 3.25초가 되는데
+    #    계획은 2.80 으로 재서 3초를 구웠다. 합성기는 「클립 3.04 < 필요 3.27」로 울고,
+    #    그 밀림이 **프레임↔마스터 불일치**로 번져 게이트 셋이 한꺼번에 반려했다.
+    #    🔴 그리고 그 반려는 **고칠 수가 없었다** — 다시 구워도 계획이 또 3초를 시켜서
+    #    같은 3.04초가 나온다. «자가 둘»이면 한쪽을 고쳐도 다른 쪽이 되돌린다.
+    #    🔴 **«직전»은 번호가 아니라 자리다** (2026-09-24 두 번째 실측 · EP.20).
+    #       처음엔 `beat.cut` 을 컷 목록에서 «찾아서» 그 앞을 집었는데, 컷5 를 지운 편은
+    #       `beat.cut: 5` 가 목록에 없어 **조용히 건너뛰었다** — 고친 기계가 고쳐야 할
+    #       편에서만 안 도는, 제일 나쁜 모양이다. 합성기는 번호를 찾지 않고 «그 앞의
+    #       마지막 조각»을 늘리므로(EP.20 실측: 컷5 가 없는데 조각 3 이 늘었다),
+    #       여기도 같게 센다: **`beat.cut` 보다 작은 컷 중 마지막**.
+    _beat = (meta or {}).get("beat") or {}
+    _beat_prev, _beat_sec = None, float(_beat.get("sec") or 0)
+    if _beat_sec > 0 and _beat.get("cut"):
+        _before = [c["n"] for c in scene_cuts(sb) if c["n"] < int(_beat["cut"])]
+        _beat_prev = _before[-1] if _before else None
     cuts, errs, degraded_cuts = [], [], []
     for c in scene_cuts(sb):
         try:
@@ -473,6 +494,8 @@ def build(folder, sb, predict=False):
             errs.append(str(e))
             continue
         need = round(sum(slots), 2)
+        if c["n"] == _beat_prev:
+            need = round(need + _beat_sec, 2)      # 숨은 이 컷의 클립이 문다 (위 주석)
         if need > STAGE_MAX + 0.001 and len(over) < 10:
             errs.append(f"컷{c['n']} 이 {need}초 — 연출 상한 {STAGE_MAX}초다. 컷을 쪼개거나 "
                         f"meta.overLength 에 이유를 적어라")

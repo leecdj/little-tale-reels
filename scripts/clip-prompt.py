@@ -481,13 +481,24 @@ def mouth_owner(cut, meta, names):
     입도 하나뿐이라 고를 수밖에 없다 — 두 입을 다 움직이면 ADR-0129 §3 의 금지
     («다른 사람 입은 완전히 닫힌다»)가 무너진다. 둘 다 연기시키려면 **컷을 나눈다**
     (ADR-0169 D2 와 같은 처방).
+
+    🔴 **«화면에 선 사람»은 `face` 가 아니라 `who` 다** (2026-09-24 실측 · 아래 사고).
+    `voWho` 가 이긴다는 규칙은 맞게 적혀 있었는데, 그 사람이 화면에 있나를 **`face` 의
+    키**로 봤다. `face` 는 «감정을 연기하는 사람»이라 **화면에 선 사람의 부분집합**이다 —
+    EP.21 컷2 는 `who: ["엄마","밀리"]` 인데 `face` 에 밀리만 있어서, 엄마 대사인
+    「"피도 안 나는데?"」에 **밀리 입이 잡혔다.** 사장님이 잡은 두 건(EP.21 컷2 에 없는
+    말 「도나」· EP.19 컷2 엄마 입 안 맞음)이 여기서 났다. 규칙이 틀린 게 아니라
+    **명단을 엉뚱한 칸에서 읽었다.**
+    👉 명단은 `who` 를 먼저 보고, 없으면 종전대로 `names`(=`face`) 로 떨어진다.
+       «화면에 없는 사람은 못 든다»(테스트 ④)는 그대로 산다.
     """
     who = names[0] if names else ((meta or {}).get("casting") or KID)
     if '"' in " ".join(cut.get("vo") or []) and KID in names:
         who = KID
+    _roster = [str(x).strip() for x in (cut.get("who") or []) if str(x).strip()] or list(names)
     for w in (cut.get("voWho") or []):
         nm = SPEAKER_KO.get(str(w or "").strip())
-        if nm and nm in names:
+        if nm and nm in _roster:
             return nm
     return who
 

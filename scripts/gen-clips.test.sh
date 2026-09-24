@@ -320,6 +320,16 @@ eq(cp.mouth_owner({"vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"]
 # ⑤ voWho 가 없으면 종전 파생 그대로
 eq(cp.mouth_owner({"vo": ["앞의 말 하나만 기억에 남아요"]}, M, NAMES), "엄마",
    "인용도 voWho 도 없는 컷의 판정이 바뀌었다")
+# ⑥ 🔴 «화면에 선 사람»은 face 가 아니라 who 다 (2026-09-24 · EP.21 컷2 실측)
+#    face 는 «감정을 연기하는 사람»이라 부분집합이다 — 그걸 명단으로 쓰면 대사의
+#    주인이 명단에서 탈락하고 입이 엉뚱한 사람에게 간다.
+eq(cp.mouth_owner({"vo": ['"피도 안 나는데?"'], "voWho": ["parent"],
+                   "who": ["엄마", "밀리"]}, M, ["밀리"]), "엄마",
+   "who 에 엄마가 있는데 face 에 없다고 밀리 입을 잡았다 — EP.21 컷2 의 그 사고")
+# ⑦ who 가 비어 있으면 종전대로 face 로 떨어진다 (④ 가 계속 산다)
+eq(cp.mouth_owner({"vo": ['"거실에서 뛰면 안 돼!"'], "voWho": ["parent"],
+                   "who": []}, M, ["밀리"]), "밀리",
+   "who 가 비었는데 face 로 안 떨어졌다")
 if bad == 0:
     print("  ✓ 입의 주인 = 들리는 말의 주인 (voWho > 인용추론 > face 첫 키)")
 sys.exit(1 if bad else 0)

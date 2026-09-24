@@ -350,7 +350,7 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         : c.rcard
         ? `<div class="frame s rc${BUST ? " bust" : ""}">${ttl}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : `<div class="frame s${_csC}${_whoC}">${ttl}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
-          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap${said}"><span class="ci">${said?qcap(cap):cap}</span></div>`:""}</div>`);
+          `${t && evCut(c)?_evHtml:""}${t?`<div class="cap${said}"${(+c.capY) ? ` style="--cap-dy:${+c.capY}px"` : ""}><span class="ci">${said?qcap(cap):cap}</span></div>`:""}</div>`);
     });
   });
 

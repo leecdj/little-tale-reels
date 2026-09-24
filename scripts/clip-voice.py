@@ -38,6 +38,7 @@ VOICE_NAME = {"child": "Milly", "parent": "MillyMom", "dad": "MillyMom"}
 #    빠르게. 소리 내어 하는 말 vs 머릿속 생각이라 이게 자연스럽다」였다.
 #    👉 **맞추려 들지 마라.** 이 값을 흔들기 전에 이 줄을 먼저 읽는다.
 SAY_K, GAP_K, GAP_MIN = 1.2, 3.0, 0.10       # 사장님 택1 «I» (2026-09-23)
+HEAD_PAUSE_MAX = 0.12                        # 첫 쉼은 이만큼만 남긴다 (아래 brisk 주석)
 
 
 def sh(*a, **kw):
@@ -87,6 +88,16 @@ def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
         if a - prev > 1e-3: segs.append((prev, a, k_gap, False))
         segs.append((a, b, k_say, True)); prev = b
     if total - prev > 1e-3: segs.append((prev, total, k_gap, False))
+    # 🔴 **첫 쉼은 «줄이는» 게 아니라 «잘라낸다»** (2026-09-24 사장님 「엄마 립싱크가
+    #    퇴화했다」 · 구조 분석). 입과 소리는 같은 파일이라 서로는 완벽히 맞는데, **둘 다
+    #    자막보다 늦게** 시작해서 어긋난 것처럼 보였다. 실측(EP.19 컷2): 클립이 앞에서
+    #    1.22초를 쉬는데 3배로만 줄이니 **0.41초가 남았고**, 자막은 컷 시작(0.00초)에 뜬다.
+    #    그 구간은 **입이 닫혀 멈춰 있다** — 버려도 잃는 게 없다. 한 프레임 남짓만 남긴다.
+    #    🔺 0 으로 만들지는 않는다 — 컷이 바뀌자마자 말이 터지면 급하게 읽힌다.
+    if segs and not segs[0][3]:
+        a, b, k, _ = segs[0]
+        keep = min(b - a, HEAD_PAUSE_MAX)
+        segs[0] = (b - keep, b, 1.0, False)
     vf, af, vl, al = [], [], [], []
     for i, (a, b, k, is_say) in enumerate(segs):
         have = b - a

@@ -990,7 +990,11 @@ for f, _, _ in json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I
     if [ "$SHIFTY" -lt 0 ]; then
       SHIFTFC="crop=1080:$((1920 + SHIFTY)):0:$((-SHIFTY)),pad=1080:1920:0:0,fillborders=bottom=$((-SHIFTY)):mode=smear"
     else
-      SHIFTFC="pad=1080:$((1920+SHIFTY)):0:$SHIFTY:color=0x14161B,crop=1080:1920:0:0"
+      # 🔴 **위에 생기는 빈 자리는 «검정»이 아니라 «번짐»이다** (2026-09-24).
+      #    음수 방향은 처음부터 `fillborders=...:mode=smear` 로 메우고 있었는데 양수만
+      #    단색이었다 — 300px 을 밀면 화면 위 15%가 검은 띠가 되고, 간판 바로 위라
+      #    눈에 제일 먼저 들어온다. 번짐은 맨 윗줄 픽셀을 늘려 «벽이 이어진» 것처럼 보인다.
+      SHIFTFC="pad=1080:$((1920+SHIFTY)):0:$SHIFTY,crop=1080:1920:0:0,fillborders=top=$SHIFTY:mode=smear"
     fi
     ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
       "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
@@ -1480,9 +1484,46 @@ fi
 #    넘어가기 쉬운 자리라 게이트도 같이 심었다(`ship-check` ③-8).
 #    🔴 중간 산출물에는 이미 붙어 있었다(위 `-movflags +faststart`) — **마지막 먹스만** 빠져서
 #    아무 검사에도 안 걸렸다. 파이프라인 끝이 제일 안 보이는 자리다.
-ffmpeg -y -i "$W/video.mp4" -i "$AMIX" -filter_complex "[1:a]apad[a]" \
+# 🔴 **리미터를 여기서 한 번 더 건다 — 여기가 진짜 마지막이다** (2026-09-24 실측 · EP.20).
+#    위 정규화 블록에도 `alimiter` 가 있고 로그도 「음량 보정 완료」를 찍는데, EP.20 의
+#    완성본은 **표본 +0.19 dBFS** 로 나왔다(물줘는 −2.43 이라 같은 코드가 편마다 달랐다).
+#    실측으로 가른 것: ①같은 소리에 리미터를 먹이면 −2.50 으로 정확히 눌린다 ②그걸 AAC
+#    128k 로 구워도 −2.43 이다(인코딩 손실 0.07dB). 즉 **리미터는 멀쩡한데 그 소리에 안
+#    닿았다** — 위 블록이 «성공»을 찍고도 눌리지 않은 길이 있다는 뜻이다.
+#    🔴 원인을 다 밝히기 전에도 **천장은 지켜야 한다.** 인스타는 올린 영상을 다시
+#    인코딩하므로 0dB 를 넘긴 소리는 거기서 «지직»으로 깨진다(사장님이 EP.19 에서
+#    들으신 그 소리다). 그래서 위 블록은 그대로 두고, **인코더 바로 앞**에 하나 더 세운다.
+#    `level=disabled` 라 넘는 봉우리만 눌리고 −14 LUFS 는 안 바뀐다 — 이미 눌린 편은
+#    한 샘플도 안 변한다(물줘 실측 −2.43 → −2.43).
+ffmpeg -y -i "$W/video.mp4" -i "$AMIX" \
+  -filter_complex "[1:a]apad,alimiter=limit=-2.5dB:level=disabled[a]" \
   -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -movflags +faststart \
   -shortest "$DIR/reel.mp4" >/dev/null 2>&1
+
+# 🔴 **먹스한 것을 다시 재서, 넘쳤으면 한 번 더 누른다** (2026-09-24 · 원인 미상).
+#    위 `alimiter` 는 **손으로 같은 명령을 돌리면 −2.44 를 낸다**(EP.17 오디오로 실측).
+#    그런데 이 스크립트 안에서 돌면 편에 따라 **+0.49 dBFS** 가 나온다 — EP.20 은 −2.36,
+#    EP.17 은 +0.49 로 같은 코드가 갈렸다. AAC 오버슈트도 아니고(128k 실측 0.1dB)
+#    리미터가 고장난 것도 아니다(같은 소리에 먹이면 정확히 −2.50). **이유를 못 찾았다.**
+#    🔴 그래서 설명 대신 **보장**을 건다: 결과를 재고 천장을 넘었으면 다시 눌러 덮는다.
+#    넘친 소리는 인스타 재인코딩에서 «지직»으로 깨진다(사장님이 EP.19 에서 들으신 그것).
+#    안 넘친 편은 이 갈래를 안 타므로 한 프레임도 안 바뀐다.
+#    🔺 이 자리가 조용해지면 원인을 못 찾은 채로 묻힌다 — 고칠 사람을 위해 실측을 위에 남긴다.
+_PK=$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af "aresample=192000,astats=metadata=1:reset=0" \
+        -f null - 2>&1 | grep -m1 "Peak level dB" | sed 's/.*: *//')
+if [ -n "$_PK" ] && awk -v v="$_PK" 'BEGIN{exit (v+0 > -1.0)?0:1}'; then
+  echo "  🔎 트루 피크 ${_PK} dBFS — 천장을 넘었다. 한 번 더 누른다"
+  if ffmpeg -y -v error -i "$DIR/reel.mp4" \
+       -af "alimiter=limit=-2.5dB:level=disabled" \
+       -map 0:v -map 0:a -c:v copy -c:a aac -b:a 128k -movflags +faststart \
+       "$W/reel-lim.mp4" && mv "$W/reel-lim.mp4" "$DIR/reel.mp4"; then
+    _PK2=$(ffmpeg -hide_banner -i "$DIR/reel.mp4" -af "aresample=192000,astats=metadata=1:reset=0" \
+             -f null - 2>&1 | grep -m1 "Peak level dB" | sed 's/.*: *//')
+    echo "  🔊 다시 누름 → ${_PK2} dBFS"
+  else
+    echo "  ⚠️ 다시 누르기 실패 — ship-check ③-6 이 막는다"
+  fi
+fi
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
 S=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$DIR/reel.mp4")

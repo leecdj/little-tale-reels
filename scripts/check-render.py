@@ -142,6 +142,11 @@ CAP_BOTTOM_RC = 1611
 #    **1줄 75px · 2줄 162px · 아랫변 1549 고정 · 2줄 윗변 1388.**
 #    🔴 **연기 자막만 움직였다** — `.rc`(선생님)는 「그대로」가 사용자 확정이라 `_RC` 값은 안 건드린다.
 CAP_H1 = 75          # 연기 자막 — 형광펜 상자 높이(실측 75 · T11 v4). v3 은 91 이었다
+# 🔴 **대사 자막은 따로 잰다** (2026-09-24 · 대사 8.4cqw · 속마음 6.0cqw).
+#    하나의 상수로 둘을 재면 **어느 쪽을 재도 늘 어긋나** 경고가 상시로 뜬다 — 상시 경고는
+#    진짜 어긋남을 덮는다(이 레포가 여러 번 데인 모양이다). 실측: 대사 1줄 93px · 속마음 1줄 60px.
+CAP_H1_SAID = 93     # 대사 자막 1줄 (판 없는 흰 글자 · 8.4cqw)
+CAP_H1_INNER = 60    # 속마음 1줄 (판 없는 금색 글자 · 6.0cqw · cs-gold)
 CAP_H1_RC = 75       # 선생님 자막 — 예전 그대로(잉크)
 # 🔴 8 → 12 (2026-08-25 실측). 잉크 아랫변은 글리프 받침에 따라 흔들린다 —
 #    같은 편 33프레임에서 1358~1372(14px 폭). ±8 은 「요」 받침류에서 1~9px 차로
@@ -163,7 +168,12 @@ EMPH_TOL = 45
 #    1288 은 62px 여유다. 3줄이면 이 선 위로 올라가지만, 3줄은 CAP_H_MAX 가 먼저 막는다.
 # 🔴 T11 v4 로 2줄 윗변이 1350 → **1388** 로 내려왔다. 옛 값(1288)과 같은 62px 여유를 둔다 —
 #    안 내리면 자막 위에 뜬 딴 요소가 «자막»으로 접혀 검출이 죽는다(2026-08-28 에 배운 그 자리다).
-CAP_TOP_MIN = 1326      # 연기 자막 (T11 v4 · 2줄 윗변 1388 − 62)
+# 🔴 **1326 → 1244** (2026-09-24 · 대사 8.4cqw). 이 값은 «여기 아래는 자막이다»를
+#    가르는 선이고, R11-5 가 **두 줄 자막을 한 덩어리로 묶을 때** 쓰는 문턱이기도 하다
+#    (아래 `_cap` 병합). 대사 글자가 커지자 두 줄 자막의 윗변이 **y1306** 까지 올라갔는데
+#    문턱이 1326 이라 첫 줄이 «자막»에서 탈락했고, 멀쩡한 프레임이 「오버레이 덩어리 2개」로
+#    반려됐다. 산식은 그대로다 — 실측 윗변 1306 − 여유 62.
+CAP_TOP_MIN = 1244      # 연기 자막 (2줄 윗변 실측 1306 − 62)
 CAP_TOP_MIN_RC = 1104   # 선생님 자막 — 예전 그대로
 ALPHA_ON = 200       # 이 이상이면 "그려진 픽셀". 라운드 코너의 부분 알파는 뺀다
 
@@ -1366,6 +1376,8 @@ def check_reel(folder):
     #    산식은 `_reel_cuts.is_bust_episode` 하나다 — 템플릿(`BUST = !R`)·합성(`rows[].bg`)과 같다.
     bust_frames = set()
     silent_frames = set()
+    said_frames = set()
+    cap_dy = {}
     # 🔴 연구 «티저» 프레임 (2026-08-24 · ADR-0048 §3). 첫 연구 컷 **앞의 모든 컷**에
     #    「질문 + 빈 칸」 판이 하나 더 얹힌다 — 제목·자막에 이은 **세 번째 덩어리**다.
     #    템플릿과 **같은 파생**으로 센다(`meta.research` 있음 + 첫 rcard 앞 · 배열 인덱스
@@ -1391,6 +1403,21 @@ def check_reel(folder):
                 if _c.get("kind") == "scene" and not is_rc_cut(_c) \
                         and not (_c.get("vo") or []):
                     silent_frames.add(f"f-{_c.get('n')}-0.png")
+            # 🔴 **대사 프레임** — `voWho` 가 적힌 컷의 프레임은 자막 규격이 다르다
+            #    (판 없는 흰 글자 · 8.4cqw). 대본이 화자를 적어 둔 그 칸에서 읽는다 —
+            #    템플릿(`said`)과 같은 출처라야 둘이 안 갈린다.
+            for _c in _cuts:
+                if _c.get("voWho") and not is_rc_cut(_c):
+                    for _i in range(len(_c.get("vo") or [])):
+                        said_frames.add(f"f-{_c.get('n')}-{_i}.png")
+            # 🔴 **`cuts[].capY` 는 그 컷의 자막만 픽셀로 민다** (2026-09-24 · EP.15 컷1).
+            #    CSS 가 `--cap-dy` 로 `bottom` 을 옮기므로 **기대 아랫변도 같이 옮긴다** —
+            #    안 옮기면 규격대로 만든 프레임이 R11-2 에 막힌다(딸린 자리 셋 중 하나다).
+            for _c in _cuts:
+                _dy = int(_c.get("capY") or 0)
+                if _dy and not is_rc_cut(_c):
+                    for _i in range(len(_c.get("vo") or [])):
+                        cap_dy[f"f-{_c.get('n')}-{_i}.png"] = _dy
             for _c in _cuts:
                 if not is_rc_cut(_c):
                     continue
@@ -1698,7 +1725,11 @@ def check_reel(folder):
                  else (0 if _bug else 1)) + (1 if p in badge_frames else 0)
         _rest = bands[_head:]
         # 🔴 자막 종류마다 선이 다르다 (ADR-0129) — 연기 자막은 형광펜으로 184px 내려갔다
-        _top_min = CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN
+        # 🔴 `cuts[].capY` 는 **여기도** 밀어야 한다 (2026-09-24 · 딸린 자리 셋째).
+        #    이 문턱은 «여기 아래는 자막이다»를 가르고, 두 줄 자막을 한 덩어리로 묶는
+        #    자리이기도 하다. 자막만 올려 두고 문턱을 그대로 두면 올린 자막이 «자막»에서
+        #    탈락해 「오버레이 덩어리가 2개」로 반려된다 — 실측으로 한 번 그렇게 막혔다.
+        _top_min = (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN) + cap_dy.get(p, 0)
         _cap = [b for b in _rest if b[0] >= _top_min]
         if len(_cap) > 1:
             bands = bands[:_head] + [b for b in _rest if b[0] < _top_min] \
@@ -1708,7 +1739,9 @@ def check_reel(folder):
             b0, b1 = bands[0]
             if p in TITLELESS_FRAMES or _is_cta_piece(p):
                 continue                      # CTA 조각 — 제목 띠가 없는 게 규격이다
-            if b0 >= (CAP_TOP_MIN_RC if p in rcard_frames else CAP_TOP_MIN):
+            # 🔴 `_top_min` 을 다시 쓴다 — 위에서 이미 `capY` 를 실어 계산했다.
+            #    여기서 상수를 새로 읽으면 올린 자막이 「상단 덩어리」로 오진된다(실측).
+            if b0 >= _top_min:
                 # 🔴 코너 버그 편은 제목 «띠»가 없는 것이 규격이다 (ADR-0314 §A-2).
                 #    표지는 위에서 R11-17 이 이미 봤고 `on` 에서 덜어 냈으므로 남은 덩어리는
                 #    자막 하나다.
@@ -1998,7 +2031,8 @@ def check_reel(folder):
         #   ③ 중앙 — 폭도 세로도 맞는데 치우쳤다면 그건 위치가 틀린 것이다.
         # 🔴 「윗변이 CAP_TOP_MIN 아래인가」는 이제 R11-5(중간 지대)가 본다 — 여기 남겨두면
         #    같은 위반을 두 곳에서 판정하게 되고, 진단 메시지가 갈린다.
-        _cap_bottom = _CAP_BOTTOM_RC if p in rcard_frames else _CAP_BOTTOM
+        _cap_bottom = (_CAP_BOTTOM_RC if p in rcard_frames else _CAP_BOTTOM) \
+            + cap_dy.get(p, 0)          # cuts[].capY — 그 컷만 자막을 민다
         if abs(y1 - _cap_bottom) > CAP_TOL:
             fails.append(
                 f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{_cap_bottom} "
@@ -2017,7 +2051,8 @@ def check_reel(folder):
             continue
 
         # R11-3. 위치·폭은 맞다 — 이제 두 줄로 자랐는지 본다 (공백이 있으면 이쪽으로 터진다)
-        _h1 = _CAP_H1_RC if p in rcard_frames else _CAP_H1
+        _h1 = (_CAP_H1_RC if p in rcard_frames
+               else CAP_H1_SAID if p in said_frames else CAP_H1_INNER)
         _hmax = _CAP_H_MAX_RC if p in rcard_frames else CAP_H_MAX
         if h > _hmax:
             fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {_h1}px 다 "
