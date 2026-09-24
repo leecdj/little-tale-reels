@@ -1,8 +1,8 @@
 {
  "v": 1,
  "from": "measured",
- "voiceHash": "sha256:4a533b8e2a49b900a9bf97e6fe3c87a5",
- "scriptHash": "sha256:43b19d57ab889b11645361bb54f10c94",
+ "voiceHash": "sha256:31faff9a1fdaa8a1e508db299a5c674f",
+ "scriptHash": "sha256:9d069de440ec5fd495be2ddc962465c6",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,111 +13,106 @@
  "cuts": [
   {
    "n": 1,
-   "need": 1.17,
+   "need": 1.37,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.83,
+   "waste": 1.63,
    "lines": [
     {
      "i": 0,
-     "sec": 1.17,
+     "sec": 1.37,
      "off": 0.0
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.07,
+   "need": 1.47,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.93,
+   "waste": 1.53,
    "lines": [
     {
      "i": 0,
-     "sec": 1.07,
+     "sec": 1.47,
      "off": 0.0
     }
    ]
   },
   {
    "n": 3,
-   "need": 3.63,
-   "dur": 4,
+   "need": 4.5,
+   "dur": 5,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.37,
+   "estCr": 8.75,
+   "waste": 0.5,
    "lines": [
     {
      "i": 0,
-     "sec": 1.83,
+     "sec": 2.17,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.8,
-     "off": 1.83
+     "sec": 2.33,
+     "off": 2.17
     }
    ]
   },
   {
    "n": 6,
-   "need": 1.43,
+   "need": 1.8,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.57,
+   "waste": 1.2,
    "lines": [
     {
      "i": 0,
-     "sec": 1.43,
+     "sec": 1.8,
      "off": 0.0
     }
    ]
   },
   {
    "n": 7,
-   "need": 3.93,
-   "dur": 4,
+   "need": 2.5,
+   "dur": 3,
    "clipFrom": 0.0,
-   "estCr": 7.0,
-   "waste": 0.07,
+   "estCr": 5.25,
+   "waste": 0.5,
    "lines": [
     {
      "i": 0,
-     "sec": 2.1,
+     "sec": 2.5,
      "off": 0.0
-    },
-    {
-     "i": 1,
-     "sec": 1.83,
-     "off": 2.1
     }
    ]
   },
   {
    "n": 8,
-   "need": 2.33,
+   "need": 2.67,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.67,
+   "waste": 0.33,
    "lines": [
     {
      "i": 0,
-     "sec": 2.33,
+     "sec": 2.67,
      "off": 0.0
     }
    ]
   }
  ],
  "totals": {
-  "need": 13.56,
+  "need": 14.31,
   "dur": 20,
-  "waste": 6.44,
+  "waste": 5.69,
   "clipFrom": 0,
-  "wastePct": 32.2,
+  "wastePct": 28.4,
   "estCr": 35.0,
   "actualCr": 30.0
  }

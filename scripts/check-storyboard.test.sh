@@ -196,6 +196,16 @@ d["meta"]["waive"] = {"S35": "이 편은 감정 호명이 아니라 관찰 보�
 t "이유가 짧으면 안 열린다" \
   "$(run "$(mk wv_short "$NOFEEL"'
 d["meta"]["waive"] = {"S35": "그냥"}')")" "S35 자막"
+# 🔴 **가드와 목록은 짝이다** (2026-09-24 실측). S114 에 `waived()` 가드를 넣고
+#    `WAIVABLE` 에 이름을 안 넣었더니 면제가 **조용히 무시**됐다 — 대본에 이유를 적어
+#    뒀는데 게이트는 그대로 막았고, 「면제를 썼다」와 「면제가 없다」가 겉으로 같았다.
+#    둘 중 하나만 있으면 여기서 걸린다.
+t "면제 목록에 S114 가 있다 (가드만 넣고 목록을 빼먹지 않았나)" \
+  "$(python3 -c "
+import importlib.util, os
+spec = importlib.util.spec_from_file_location('cs', os.path.join(os.getcwd(), 'scripts', 'check-storyboard.py'))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+print('S114' in m.WAIVABLE and m.waived({'waive': {'S114': '사장님이 그 줄을 직접 지우셨다'}}, 'S114') != '')")" "True"
 # 🔴 실측 게이트는 목록 밖이다 — 자막 폭(S13)·총 길이(S47)·연구 카드 시간(S66)·픽셀.
 #    여기가 열리면 «화면에서 실제로 깨지는 것»을 이유 한 줄로 통과시키게 된다.
 t "실측 게이트(S47)는 면제 목록에 없다" \

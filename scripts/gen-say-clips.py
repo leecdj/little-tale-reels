@@ -39,8 +39,23 @@ import shutil
 import subprocess
 import sys
 
+ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load(name, mod):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(mod, os.path.join(ROOT, name))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+# 🔴 **줄 사이 숨의 권위는 `fit-to-voice` 다** — 사본을 만들지 않는다 (CLAUDE.md §5).
+#    `plan-clips.py` 가 같은 이유로 같은 방식으로 빌려 쓴다.
+_ftv = _load("fit-to-voice.py", "_fit_to_voice")
+
 MODEL = "wan2_7"
 MIN_DUR = 2          # wan2_7 하한
+WAN_PROMPT_MAX = 4000   # 실측 3,231자 통과 · 문서값은 미확인
 TAIL = 0.35          # 말이 끝난 뒤 입이 닫힐 여유
 RES = "720p"
 AR = "9:16"
@@ -128,7 +143,11 @@ def clip_prompt(folder, n):
          소리가 이미 그 둘을 정한다 — 글로 또 정하면 **자가 둘**이 된다(이 레포가 제일 크게
          데인 모양이다). 지시와 소리가 다르면 모델이 어느 쪽을 들을지 우리가 모른다.
     """
-    r = sh(sys.executable, "scripts/clip-prompt.py", folder, "--cut", str(n))
+    # 🔴 **Kling 의 상한을 물려받지 않는다** — 우리는 `wan2_7` 로 굽는다 (2026-09-24).
+    #    실측: 3,231자 프롬프트가 여러 번 통과했다. 문서화된 상한은 모르므로 4,000 으로
+    #    잡아 둔다 — 넉넉하지만 «무한»은 아니라, 프롬프트가 이상하게 부풀면 그래도 걸린다.
+    r = sh(sys.executable, "scripts/clip-prompt.py", folder, "--cut", str(n),
+           "--prompt-max", str(WAN_PROMPT_MAX))
     if r.returncode != 0:
         raise SystemExit(f"❌ clip-prompt.py 실패 (컷{n})\n{r.stderr}")
     p = r.stdout.strip()
@@ -148,14 +167,30 @@ def build_audio(folder, cut, out, dur):
     missing = [str(p) for p in lines if not p.exists()]
     if missing:
         raise SystemExit(f"❌ 컷{n}: 줄 mp3 가 없다 — {missing}. gen-voice-onetake.py 를 먼저 돌려라")
-    if len(lines) != 1:
-        # 🔴 조용히 이어 붙이지 않는다. 줄 사이 «숨»은 `voice/.gaps.json` 이 정하는데
-        #    그 값을 여기서 다시 계산하면 자가 둘이 된다. 대사 컷은 지금 전부 한 줄이다.
-        raise SystemExit(f"❌ 컷{n}: 대사가 {len(lines)}줄이다 — 이 스크립트는 한 줄만 안다. "
-                         f"줄 사이 숨의 권위는 voice/.gaps.json 이고 그걸 읽는 길이 아직 없다")
-    r = sh("ffmpeg", "-v", "error", "-y", "-i", str(lines[0]),
-           "-af", f"apad=whole_dur={dur}", "-t", str(dur),
-           "-ar", "44100", "-ac", "1", "-b:a", "192k", str(out))
+    # 🔴 **한 컷에 두 줄이면 그 사이 «숨»을 넣어 이어 붙인다** (2026-09-24 · EP.25 컷1).
+    #    처음엔 여기서 거부했다 — 숨을 추측하면 입과 자막이 갈리기 때문이다. 이제는
+    #    추측하지 않고 **원장을 읽는다**: `voice/.gaps.json` 이 줄마다 «그 줄 뒤 쉼»을
+    #    실측으로 들고 있고, 합성기도 같은 값을 쓴다. 자가 하나여야 입이 자막과 맞는다.
+    #    🔴 마지막 줄 뒤 숨은 안 넣는다 — 뒤는 `apad` 가 클립 길이까지 채운다.
+    gaps = _ftv.gaps_of(folder) or {}
+    if len(lines) == 1:
+        fc = f"apad=whole_dur={dur}"
+        ins = ["-i", str(lines[0])]
+    else:
+        ins, parts = [], []
+        for i, f in enumerate(lines):
+            ins += ["-i", str(f)]
+            parts.append(f"[{i}:a]")
+            g = float(gaps.get(f"{n}-{i}", 0) or 0)
+            if i < len(lines) - 1 and g > 0.001:
+                ins += ["-f", "lavfi", "-t", f"{g:.3f}", "-i", "anullsrc=r=44100:cl=mono"]
+                parts.append(f"[{len(ins)//2 - 1}:a]")
+        fc = ("".join(parts) + f"concat=n={len(parts)}:v=0:a=1[c];"
+              f"[c]apad=whole_dur={dur}")
+    r = sh("ffmpeg", "-v", "error", "-y", *ins,
+           *(["-filter_complex", fc, "-map", "[out]"] if False else ["-af", fc] if len(lines) == 1
+             else ["-filter_complex", fc]),
+           "-t", str(dur), "-ar", "44100", "-ac", "1", "-b:a", "192k", str(out))
     if r.returncode != 0:
         raise SystemExit(f"❌ 컷{n}: 오디오 준비 실패\n{r.stderr}")
     return out
