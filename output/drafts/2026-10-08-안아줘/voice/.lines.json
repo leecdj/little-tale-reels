@@ -1,10 +1,10 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a5cf8feb66|\"엄마, 안아 줘!\"",
-  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a5cf8feb66|사람 많으면 엄마가 ==안 보여==.",
-  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a5cf8feb66|안기면 엄마 얼굴이",
-  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a5cf8feb66|바로 보여.",
-  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a5cf8feb66|==엄마 얼굴==이 보여야",
-  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a5cf8feb66|마음이 놓인단 말이야.",
-  "2-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|b804c8c3d1|\"다 컸는데 걸어야지.\"",
-  "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|b804c8c3d1|손 꼭 잡고 가자."
+  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|ce33a043ab|\"엄마, 안아 줘!\"",
+  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|ce33a043ab|나 걷기 싫어서 그러는 거 아니야",
+  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|ce33a043ab|사람 많으면 엄마가",
+  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|ce33a043ab|안 보여...",
+  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|ce33a043ab|엄마 얼굴이 보여야",
+  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|ce33a043ab|마음이 놓인단 말이야",
+  "2-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|16f8cdf6b4|\"다 컸는데 걸어야지.\"",
+  "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|16f8cdf6b4|엄마 손 꼭//잡고 가자."
 }

@@ -173,7 +173,7 @@ def main():
             f"   클립이 없으면 이 스크립트를 안 부르면 된다 — 엔드카드는 정지 그림으로 나간다(옛 동작).")
 
     sec = float(json.loads((d / "storyboard.json").read_text(encoding="utf-8"))
-                .get("cta", {}).get("sec", 4.0))   # 🔴 4초 (2026-09-22 사장님)
+                .get("cta", {}).get("sec", 2.5))   # 🔴 2.5초 (2026-09-24 사장님이 되돌림)
 
     # 🔴 «뚫기»는 원본이 아니라 사본에 한다 — 되돌릴 길을 남긴다(삽질방지 ④)
     if not keep.exists():

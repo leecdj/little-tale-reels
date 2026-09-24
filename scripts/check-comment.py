@@ -733,6 +733,65 @@ _V6_TAG_FIXED = "#속마음극장"
 _V6_TAGS_N = 5                      # 🔴 2026-09-21 사장님 지시 「해시태그만 5개로 줄여라」
 
 
+# ── A23·A24. 정보형 캡션 v7 ── (2026-09-23 · 사장님 확정)
+#
+# 🔴 사장님 지시 그대로: 「버퍼 업로드 시, 캡션을 **또 다른 하나의 컨텐츠**라고 생각하고
+#    심리학적·뇌과학적으로 부모한테 정보를 줘야 해. **규칙은 단 하나야** — 캡션 시작할 때
+#    EP 번호를 적어 둔다. 이모지를 다양하게 써서 잘 보이게 한다. 그 외로는 항상 다양하게
+#    부모한테 도움되도록 작성하면 돼.」
+#
+# 🔴 **그래서 이 자는 둘만 본다.** v5·v6 의 자(훅 1~2줄 · 본문 100~500자 · 이모지 0~2개 ·
+#    해시태그 다섯 개로 끝)를 여기 대면 **사장님 원고가 전부 반려된다** — 실측으로 EP.14
+#    원고에 ❌ 셋이 붙었다(A22·A20 길이·A20 이모지). 이 검사기가 세 번 앓은 그 병이다
+#    (파일 머리 주석): **게이트가 사장님 원고를 반려하면 틀린 건 게이트다.**
+#    길이·문단 수·해시태그는 이제 사장님의 자유다 — 「그 외로는 항상 다양하게」가 그 뜻이다.
+#
+# 🔴 안 푸는 것: 절대룰 1(해요체) · 옛 간판 금지 · 가격 금지. 그건 캡션 규격이 아니라
+#    **브랜드 규격**이라 형식이 바뀌어도 산다.
+_V7_HEAD = re.compile(r"^\s*\[\s*EP\.\s*\d+\s*\]")
+_V7_EMOJI_MIN = 3          # 「다양하게」의 기계 값 — **서로 다른** 이모지 개수
+
+
+def caption_is_v7(text: str) -> bool:
+    """이 캡션을 v7 자로 재는가 — **머리가 `[EP.NN]` 이면** 그렇다.
+
+    🔴 날짜가 아니라 **원고 자신**으로 가른다. v5·v6 은 편 날짜로 갈랐는데, 그러면
+       「오늘부터」를 어딘가에 또 적어야 하고 재고 편을 소급으로 건드리게 된다.
+       사장님이 준 규칙이 「머리에 EP 번호」라 그 자체가 판별자다 — 자를 두 곳에 안 둔다.
+    """
+    return bool(_V7_HEAD.match((text or "").lstrip()))
+
+
+def check_caption_v7(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """v7 정보형 캡션 — 규칙 A23·A24 + 브랜드 규격."""
+    err: list[str] = []
+    warn: list[str] = []
+    body = (text or "").strip()
+    if not body:
+        return (["caption.txt 가 비었다"], [])
+    if HAPNIDA.search(body):
+        err.append("절대룰 1 — 합니다체가 섞였다")
+    if _OLD_SIGN.search(body):
+        err.append("옛 간판 두 줄이 남아 있다 — v7 캡션은 간판을 안 단다")
+    if re.search(r"\d[\d,]*\s*원", body):
+        err.append("절대룰 5 — 가격이 적혔다")
+    # ── A23. 머리에 EP 번호 ── (사장님 규칙 ①)
+    if not _V7_HEAD.match(body):
+        err.append("A23 캡션은 «[EP.NN]» 으로 시작한다 (사장님 확정 2026-09-23)")
+    # ── A24. 이모지를 다양하게 ── (사장님 규칙 ②)
+    _emo = EMOJI.findall(body)
+    if len(set(_emo)) < _V7_EMOJI_MIN:
+        err.append(f"A24 이모지가 {len(set(_emo))}종이다 — 서로 다른 것으로 "
+                   f"{_V7_EMOJI_MIN}종 이상 써서 눈에 띄게 한다")
+    # 🔺 길이는 **안 막는다** — 「또 하나의 컨텐츠」라 길어야 한다. 다만 인스타 상한(2200자)은
+    #    플랫폼의 값이라 그건 말한다(넘으면 잘려 나간다).
+    if len(body) > 2200:
+        err.append(f"본문이 {len(body)}자다 — 인스타 캡션 상한 2200자를 넘으면 잘린다")
+    elif len(body) < 300:
+        warn.append(f"본문이 {len(body)}자다 — 정보형 캡션치고 짧다 (사장님 원고는 1300자 안팎)")
+    return err, warn
+
+
 def caption_is_v6(folder: str, text: str) -> bool:
     """이 캡션을 v6 자로 재는가 — 날짜가 지났고, 옛 간판이 **없을** 때."""
     d = _ep_date(folder or "")
@@ -1645,7 +1704,11 @@ def main() -> int:
             #    다삭제 릴스 캡션은 앞으로 이렇게 작성한다」). v5 자를 먼저 대면 간판이
             #    없는 v6 캡션이 «V4 간판 두 줄이 다르다» 로 반려된다 — 옛 규격이 새 원고를
             #    반려하는, 이 검사기가 세 번 앓은 바로 그 병이다(check-comment.test.sh 머리).
-            if caption_is_v6(d, _cap):
+            if caption_is_v7(_cap):
+                # 🔴 **v7 을 맨 앞에서 가른다** — 아래 v6·v5 자를 먼저 대면 사장님 원고가
+                #    길이·이모지·해시태그로 전부 반려된다(실측 ❌ 셋). 같은 병의 네 번째다.
+                e, w = check_caption_v7(_cap, d)
+            elif caption_is_v6(d, _cap):
                 e, w = check_caption_v6(_cap, d)
                 e2, w2 = check_caption_research(_cap, d)
                 e += e2

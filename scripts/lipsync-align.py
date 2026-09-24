@@ -276,6 +276,12 @@ def drop_head_blip(sp):
     (a0, a1), (b0, _) = sp[0], sp[1]
     if (a1 - a0) < HEAD_BLIP and (b0 - a1) >= HEAD_GAP:
         return sp[1:]
+    # 🔴 **t=0 에 붙은 아주 짧은 것은 디코더 자국이다** (2026-09-24 실측 · EP.18 컷2).
+    #    Kling 오디오는 첫 프레임이 −41dB 로 시작한다 — 그게 0.12초짜리 «말 구간»으로
+    #    잡히면 위 규칙(쉼 0.50초)에 안 걸려서 **말이 0.24초 늦게 시작하는 것처럼** 남는다.
+    #    맨 앞의 0.15초 이하짜리는 말이 아니다 — 사람이 그 짧게 말하고 쉬지 않는다.
+    if a0 < 0.05 and (a1 - a0) <= 0.15:
+        return sp[1:]
     return sp
 
 
@@ -425,6 +431,15 @@ def main():
     bad = 0
     for c in cuts:
         n = int(c["n"])
+        # 🔴 **소리가 클립 자신의 것이면 맞출 게 없다** (2026-09-23 · `clip-voice.py`).
+        #    그 컷은 영상과 소리가 **같은 파일**에서 나온다 — 입은 구조상 맞아 있고 창은 0 이다.
+        #    여기서 다시 재면 «맞아 있는 것»에 손대는 꼴이고, `--print-ss` 가 0 이 아닌 값을
+        #    내면 합성이 소리와 다른 자리를 잘라 **맞던 입을 깨뜨린다.**
+        if c.get("clipVoice"):
+            if a.print_ss:
+                print("0.000000", file=_real); sys.stdout = _real; return 0
+            print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · 맞출 것 없음")
+            continue
         raw = d / "clips" / f"cut{n}.raw.mp4"
         if not raw.exists():
             print(f"❌ 컷{n} — {raw.name} 이 없다. `HF_SOUND=on ./scripts/gen-clips.sh {d} --cut {n}`"); bad += 1; continue

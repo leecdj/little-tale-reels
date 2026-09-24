@@ -235,7 +235,7 @@
    **470px 내려** 엄마 얼굴이 통째로 잘리고 위쪽이 검게 남는다 — 5px 을 살리려고
    한 화면을 버리는 거래다. 👉 **자리는 그대로 두고, 잘리는 5px 은 사장님 판단으로 남긴다.**
    (내리려면 그 세 컷 그림을 다시 굽거나 `band-shift` 를 코너 갈래에서 꺼야 한다.) */
-.bug{position:absolute;left:5.5cqw;top:14.6%;z-index:3;
+.bug{position:absolute;left:5.5cqw;top:17.5%;z-index:3;
   /* 🔴 **둘째 줄은 «편 제목»이다** (2026-09-14 사장님 지시 — 「little tale 대신 영상 제목을
      넣는거지 폰트는 유지하고」). 커튼 뒤 썸네일을 없앤 대신 제목이 갈 자리가 여기밖에 없다.
      제목은 `//` 로 두 줄이 될 수 있어서 블록이 그만큼 자란다 — `--chan-lines` 가 그 줄 수다.
@@ -289,27 +289,48 @@
    무엇인지 안다. 색은 `gen-curtain.py` 의 커튼 값과 같다(한쪽만 바꾸면 커튼과 간판이 갈린다).
    🔴 얼굴은 `--font-marquee`(검은고딕)다. Jua 는 둥글어서 이 크기(7.6cqw)에서 «자막»으로
    읽히는데, 검은고딕은 획이 두껍고 속공간이 좁아 «간판»으로 읽힌다. */
+/* 🔴 **판을 1.2배로 키웠다** (2026-09-23 사장님 「height 1.2배 늘리고 width도 1.2배,
+   거기에 따라 속마음 극장 텍스트도」). 글자·안쪽여백·테두리·전구를 **같은 배율**로 올린다 —
+   하나만 올리면 판의 비례가 깨진다(글자만 키우면 여백이 상대적으로 좁아진다).
+     글자 7.6 → 9.12 · 여백 1.5/2.4/1.3 → 1.8/2.88/1.56 · 테두리 .34 → .41 · 모서리 .6 → .72 */
 .bug .prog{display:inline-block;font-family:var(--font-marquee);
-  font-size:7.6cqw;line-height:1.02;font-weight:400;
+  font-size:9.12cqw;line-height:1.02;font-weight:400;
   color:#FFE9A8;letter-spacing:.01em;white-space:nowrap;position:relative;
-  padding:1.5cqw 2.4cqw 1.3cqw;border-radius:.6cqw;
+  padding:1.8cqw 2.88cqw 1.56cqw;border-radius:.72cqw;
   background:linear-gradient(180deg,#C42A2A,#9B1C1C 55%,#7B1313);
-  border:.34cqw solid var(--reel-ttl-lead);
-  text-shadow:0 .2cqw 0 rgba(0,0,0,.42)}
+  border:.41cqw solid var(--reel-ttl-lead);
+  text-shadow:0 .24cqw 0 rgba(0,0,0,.42)}
 /* 전구 띠 — 간판 위아래. 판이 작아도 «극장»이라고 말하는 건 이 점들이다 */
-.bug .prog::before,.bug .prog::after{content:"";position:absolute;left:1.2cqw;right:1.2cqw;
-  height:.5cqw;background-image:radial-gradient(circle,#FFE9A8 34%,transparent 38%);
-  background-size:1.7cqw .5cqw}
-.bug .prog::before{top:.45cqw} .bug .prog::after{bottom:.45cqw}
+.bug .prog::before,.bug .prog::after{content:"";position:absolute;left:1.44cqw;right:1.44cqw;
+  height:.6cqw;background-image:radial-gradient(circle,#FFE9A8 34%,transparent 38%);
+  background-size:2.04cqw .6cqw}
+.bug .prog::before{top:.54cqw} .bug .prog::after{bottom:.54cqw}
 .bug .prog em{color:var(--reel-ttl-lead);font-style:normal;
   font-weight:inherit;font-size:inherit}
 /* 🔴 **회차 줄** (2026-09-22 · 사장님 택1 «회차 C» — 회차가 제목 위에 선다).
    금색 + 넓은 자간 + 검은고딕. 간판(굵음) → 회차(금색 작음) → 제목(흰 글자)로
    **위에서 아래로 좁아져** 위계가 눈에 바로 보인다. `meta.ep` 가 없으면 이 줄은 안 나온다. */
-.bug .ep{display:block;font-family:var(--font-marquee);
-  font-size:3.1cqw;line-height:1;letter-spacing:.24em;
-  color:var(--reel-ttl-lead);white-space:nowrap;
-  paint-order:stroke fill;-webkit-text-stroke:.3cqw rgba(23,19,31,.8)}
+/* 🔴 **회차가 제목 «옆»에 선다** (2026-09-23 사장님 「ep.21 바로 옆에 제목 붙이고
+   그 밑에 부제목이 들어간다」). 옛 판은 회차·대사·뒤집는 줄이 **세 줄**로 쌓여서
+   위에서 아래로 좁아지는 계단이었는데, 사장님이 회차와 대사를 한 줄로 묶으라고 했다.
+   👉 `.bugrow` 한 줄에 «회차 | (대사 / 뒤집는 줄)» 을 놓는다. 밑변을 맞춰야 회차가
+   대사에 «붙어» 보인다 — `align-items:baseline` 이 그 일을 한다(center 로 하면 두 줄짜리
+   `.chan` 의 가운데에 회차가 떠서 어디에도 안 붙는다).
+   🔴 블록 높이는 **한 줄 줄어든다** — 회차가 제 줄을 안 쓴다. 판을 1.2배 키운 몫을
+   이쪽이 거의 상쇄한다(아래 BUG_BOTTOM 산식이 그 계산이다). */
+.bug .bugrow{display:flex;align-items:baseline;gap:1.5cqw}
+/* 🔴 **회차를 제목과 «같은 글자»로 만든다** (2026-09-23 사장님 「같은 폰트 같은 크기
+   맞아? align 이 안 돼 있고 숫자가 작아 보여서」). 그 지적이 맞았다 — 회차만 검은고딕
+   3.9cqw 에 자간 .24em 이고 제목은 Jua 5.3cqw 였다. **얼굴도 크기도 자간도 달랐고**,
+   얼굴이 다르면 `align-items:baseline` 을 걸어도 두 글자의 밑선이 눈에 안 맞는다
+   (폰트마다 baseline 아래 여유가 다르다).
+   👉 `.chan` 과 **같은 값**을 쓴다 — 얼굴(Jua) · 크기(5.3cqw) · 줄높이(1.12) · 굵기 ·
+   테두리까지. 그래야 「EP.21 "여기 아파, 반창고!"」가 **한 줄의 한 문장**으로 읽힌다.
+   자간만 .03em 남긴다 — 숫자가 붙어 보이는 걸 막는 최소값이다. */
+.bug .ep{display:block;font-family:var(--font-display);
+  font-size:5.3cqw;line-height:1.12;font-weight:600;letter-spacing:.03em;
+  color:var(--reel-ttl-lead);white-space:nowrap;flex:0 0 auto;
+  paint-order:stroke fill;-webkit-text-stroke:.5cqw rgba(23,19,31,.78)}
 /* 🔴 **제목 줄** — 옛 「LITTLE TALE」 자리다 (2026-09-14 사장님 지시로 내용이 바뀌었다).
    폰트(`--font-display` = Jua)와 색(금색)은 그대로 두고 **크기만** 3.9 → 4.6cqw 로 키웠다.
    한글은 라틴 대문자보다 잉크가 빽빽해서 같은 cqw 라도 더 커 보이고, 제목은 읽혀야 한다.
@@ -317,8 +338,8 @@
    한글 제목에 걸면 낱말이 흩어진다.
    🔴 줄 수는 `--chan-lines` 가 계약으로 들고 있다(위 `.bug` 주석) — line-height 1.1 과 짝이다. */
 .bug .chan{display:block;font-family:var(--font-display);
-  font-size:4.2cqw;line-height:1.12;font-weight:600;
-  paint-order:stroke fill;-webkit-text-stroke:.42cqw rgba(23,19,31,.78);
+  font-size:5.3cqw;line-height:1.12;font-weight:600;
+  paint-order:stroke fill;-webkit-text-stroke:.5cqw rgba(23,19,31,.78);
   color:var(--reel-ttl-lead);letter-spacing:0;white-space:nowrap}
 /* 제목 안의 `==강조==` — 프로그램 이름과 같은 문법으로 코랄이 된다 */
 /* 🔴 배지 안에서 축을 색으로 가른다 (2026-09-22 사장님 20:14 「서브제목은 하얀색으로」).
@@ -411,8 +432,15 @@
    🔴 **선생님 자막은 손대지 않는다** (같은 지시: 「선생님 자막은 그대로」). 그래서
    `:not(.rc)` 로 가른다 — 연구 프레임(.frame.s.rc)은 위치·형태가 예전 그대로다.
    픽셀 게이트도 이미 둘을 가른다(check-render.py CAP_BOTTOM ↔ CAP_BOTTOM_RC). */
+/* 🔴 **컷 하나만 자막을 올리는 손잡이** (2026-09-24 · EP.15 컷1).
+   물구나무 컷은 **얼굴이 아래, 옷이 위**라 자막이 정확히 얼굴에 앉는다. 화면을 내리는
+   `shiftY` 로는 못 푼다 — 자막은 프레임(오버레이)에 있고 화면과 같이 안 움직인다.
+   `cuts[].capY` 가 그 컷의 자막만 픽셀로 민다(음수 = 위). 안 적은 컷은 0 이라 전과 같다.
+   🔴 딸린 자리 둘을 같이 옮겼다 — 템플릿(`reel-frame.html` 이 `--cap-dy` 를 심는다)과
+      픽셀 게이트(`check-render.py` 가 그 컷의 기대 아랫변을 같이 민다). 하나만 고치면
+      멀쩡한 프레임이 R11-2 에 막힌다. */
 .frame.s:not(.rc) .cap{
-  bottom:19%;                    /* 🔴 28% → 19% (사용자 「자막이 좀더 아래에 · 구조적으로
+  bottom:calc(19% - var(--cap-dy, 0px));                    /* 🔴 28% → 19% (사용자 「자막이 좀더 아래에 · 구조적으로
                                     항상」). 인스타 하단 UI 가 ~18% 를 덮으므로 19% 가 최저선 */
   /* 🔴 **T11 v4 — 7.4 → 6.0cqw** (2026-09-20 사장님 「현재 자막 height 가 너무 큰 것 같아」).
      v3(7.4)은 2026-08-21 에 같은 분이 고른 값인데, 형광펜(ADR-0129)이 들어오면서 글자
@@ -458,7 +486,12 @@
    올렸는데 **10% 는 눈에 안 띄었다** — 같은 지적이 두 번 오면 값이 모자란 것이다.
    이번엔 속마음(6.0) 대비 **+27%** 로 벌린다. 색(흰↔금)과 크기가 같이 가르므로
    두 목소리가 겹쳐 읽힐 자리가 없다. */
-.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px);font-size:7.6cqw}
+/* 🔴 **7.6 → 8.4cqw** (2026-09-24 사장님 「대사 폰트는 한 사이즈 더 키운다」).
+   같은 요청의 **세 번째**다 — 6.0→6.6(9/21) → 7.6(9/22) → 8.4(오늘). 눈금은 계속 +10%
+   언저리이고, 속마음(6.0) 대비 **+40%** 가 된다. 딸린 자리 둘을 같이 옮겼다:
+     ① `reel-frame.js` 의 `CAP_ONE_LINE_SAID` — 13.5 × (6.0 ÷ 8.4) = **9.64**
+     ② `check-render.py` 의 자막 높이 상수 — 실측으로 다시 잡는다(추정으로 두지 않는다) */
+.frame.s:not(.rc) .cap.said{bottom:calc(19% - 13px - var(--cap-dy, 0px));font-size:8.4cqw}
 .frame.s:not(.rc) .cap.said .ci{
   background:none;box-shadow:none;padding:0;
   color:var(--reel-cap-ink);
@@ -1542,7 +1575,11 @@
    자리인데, 좌상단 간판이 검은고딕이 되면서 한 화면에 손글씨·고딕·자막까지 **얼굴이 셋**이
    된다. 두 얼굴로 줄이고 **목소리를 가른다** — 시끄러운 간판(고딕) · 조용한 오늘 이야기(명조).
    되돌리는 길: `--font-quote` 가 토큰에 그대로 있다. */
-.frame.covfree.covq .ttl .ql{font-family:"Gowun Batang","Jua",ui-serif,serif}
+/* 🔴 **되돌렸다 — 다시 `--font-quote`(Gaegu)다** (2026-09-24 사장님 지시 · 안졸려 편을
+   가리키며 「이번에 개편하기 전 해당 영상의 글쓰기 폰트로 다시 돌리고 싶어」).
+   위 문단이 고운바탕으로 바꾼 이유(「한 화면에 얼굴이 셋」)는 그대로 적어 둔다 —
+   그 판단이 틀렸다기보다 **사장님이 손글씨 쪽을 고르셨다**. 나중 판정이 이긴다. */
+.frame.covfree.covq .ttl .ql{font-family:var(--font-quote)}
 .frame.covfree.covq .ttl .ql:last-child{color:var(--reel-ttl-lead)}
 .frame.covfree.covq .ttl .ql:last-child .qc{color:var(--reel-ttl-lead)}
 /* 🔴 **금색 줄의 테는 흰색이면 안 된다** (2026-09-22 실물 확인). 위 `.ql` 은 획을
@@ -1598,8 +1635,14 @@
   color:var(--reel-ttl-lead);paint-order:stroke fill;
   -webkit-text-stroke:.52cqw rgba(23,19,31,.88);
   text-shadow:0 .3cqw 1.5cqw rgba(0,0,0,.7)}
-/* 속마음 안의 강조는 **흰색**이다 — 금색 위에 금색을 얹을 수 없다. 대비가 뒤집힌다 */
-.frame.s:not(.rc).cs-gold .cap .ci em{color:#fff}
+/* 🔴 **속마음은 한 색이다 — 강조도 금색이다** (2026-09-24 사장님 「속마음 폰트는 한
+   색깔로만 한다. 하얀색 쓰지마, 하얀색은 대사용이야」).
+   🔺 이 줄은 원래 「금색 위에 금색을 얹을 수 없다」며 강조를 **흰색**으로 뒀다. 그게
+   이 블록이 세운 규칙(«흰색 = 밖으로 나온 말»)을 **속마음 안에서 스스로 깼다** — 속마음
+   한복판에 «소리 낸 말»의 색이 박혀 있었다. 대비보다 규칙이 먼저다: 강조는 이제 색으로
+   안 하고 **말 자체와 조판**이 한다(획·그림자는 그대로라 금색은 어두운 획 위에서 읽힌다).
+   👉 `==강조==` 는 이제 화면에서 안 보인다. 대본에 남겨 둬도 해는 없다. */
+.frame.s:not(.rc).cs-gold .cap .ci em{color:inherit}
 /* 대사는 흰 글자 그대로 — 기본 `.said` 규칙이 이미 그렇다. 획만 한 눈금 두껍게 해서
    금색 줄과 같은 무게로 선다(안 그러면 속마음이 더 굵어 보인다). */
 /* 🔴 **대사의 흰색을 다시 못 박는다** (2026-09-22 실물 확인). 위 `.cs-gold .cap .ci` 가

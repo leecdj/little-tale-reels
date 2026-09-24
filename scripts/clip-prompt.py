@@ -236,17 +236,54 @@ def _syllable_clause(lines):
 def _pace_clause(sec):
     if not sec or float(sec) <= 0:
         return ""
-    return f"Say it briskly — the whole line lands within {float(sec):.1f} seconds. "
+    # 🔴 «briskly» 만 주면 모델이 **세게** 읽는 쪽으로 간다 (2026-09-23 사장님 「찢어지는 고함」).
+    #    빠른 것과 큰 것은 다른 축인데 지시가 하나뿐이라 둘이 붙어 버렸다 — 갈라 준다.
+    return f"Briskly but softly — the line lands within {float(sec):.1f} seconds. "
 
 
-def _say_clause(lines, sec=None):
+def _voice_clause(who):
+    """그 화자의 «목소리» 지시 — `brand/acting-map.json` `personas.voiceEn` 이 정본.
+
+    🔴 **여태 목소리 지시가 한 줄도 없었다** (2026-09-23 사장님 지적). `--sound on` 으로
+       구우면 Kling 이 제 음성을 만드는데, 프롬프트는 **입 모양만** 말하고 있었다.
+       그러면 대사에 「!」가 붙고 장면이 감정적일 때 모델이 **비명 쪽으로** 간다 —
+       사장님 말 그대로 「쪼금 찢어지는 고함」이다.
+    🔴 컷마다 손으로 적게 하지 않는다 — 화자에서 파생한다(삽질방지 ⑬ · ADR-0018).
+    """
+    try:
+        _am = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "brand", "acting-map.json")
+        with open(_am, encoding="utf-8") as _f:
+            _m = json.load(_f)
+        v = ((_m.get("personas") or {}).get("voiceEn") or {}).get(str(who or "").strip())
+    except Exception:
+        v = None
+    return (str(v).strip() + " ") if v else ""
+
+
+def _calm_line(t):
+    """Kling 에 주는 줄에서 **느낌표를 뺀다** (2026-09-23 사장님 택1).
+
+    🔴 「!」가 모델을 **고함 쪽으로 민다** — 사장님 「쪼금 찢어지는 고함처럼 들린다」의
+       한 원인이다. 자막·TTS 는 그대로 「!」를 쓴다(화면에서는 그 세기가 맞다). 여기서만
+       뺀다 — 모델은 문장부호를 **연기 지시로** 읽기 때문이다.
+    """
+    t = str(t or "").replace("!", "")
+    t = _re2.sub(r"\s+([\"\u201d\u2019])", r"\1", t).strip()
+    if t and t[-1] not in ".?\"\u201d\u2019":
+        t += "."
+    return t
+
+
+def _say_clause(lines, sec=None, who=None):
     """대사 줄 → 프롬프트 조각. 없으면 빈 문자열이라 옛 프롬프트와 바이트가 같다."""
     if isinstance(lines, str):
         lines = [lines] if lines else []
-    lines = [l for l in (lines or []) if l]
+    lines = [_calm_line(l) for l in (lines or []) if l]
+    lines = [l for l in lines if l]
     if not lines:
         return ""
-    _pace = _pace_clause(sec)
+    _pace = _pace_clause(sec) + _voice_clause(who)
     _syl = _syllable_clause(lines)
     if len(lines) == 1:
         return f'Korean line: "{lines[0]}" — mouth those syllables, then stop. {_syl}{_pace}'
@@ -272,8 +309,10 @@ def _spoken_line(c):
 
 
 PERSON = (
-    "ONLY the following moves. {who}'s mouth opens and closes as if speaking, in small natural "
-    "shapes — this is the whole point of the shot. {say}{shift} {body_rule} "
+    # 🔴 **여기서 33자를 줄였다** (2026-09-23) — 목소리 지시(`_voice_clause`)를 넣을 자리를
+    #    만들려고 같은 뜻의 군더더기를 걷었다. 「이 샷의 요점」은 바로 다음 문장이 이미 말한다.
+    "ONLY the following moves. {who}'s mouth opens and closes with the syllables, in small "
+    "natural shapes. {say}{shift} {body_rule} "
     # 🔴 «다른 입은 닫는다»를 명시한다 (2026-08-28 사용자 실측 「아이가 말하는 장면에서
     #    엄마 입모양이 움직여 — 아이 입만 움직여야해」). «{who}의 입만»이라고 써도 Kling 은
     #    프레임에 얼굴이 둘이면 둘 다 움직였다 — 허용만 쓰고 금지를 안 쓰면 안 지킨다.
@@ -442,13 +481,24 @@ def mouth_owner(cut, meta, names):
     입도 하나뿐이라 고를 수밖에 없다 — 두 입을 다 움직이면 ADR-0129 §3 의 금지
     («다른 사람 입은 완전히 닫힌다»)가 무너진다. 둘 다 연기시키려면 **컷을 나눈다**
     (ADR-0169 D2 와 같은 처방).
+
+    🔴 **«화면에 선 사람»은 `face` 가 아니라 `who` 다** (2026-09-24 실측 · 아래 사고).
+    `voWho` 가 이긴다는 규칙은 맞게 적혀 있었는데, 그 사람이 화면에 있나를 **`face` 의
+    키**로 봤다. `face` 는 «감정을 연기하는 사람»이라 **화면에 선 사람의 부분집합**이다 —
+    EP.21 컷2 는 `who: ["엄마","밀리"]` 인데 `face` 에 밀리만 있어서, 엄마 대사인
+    「"피도 안 나는데?"」에 **밀리 입이 잡혔다.** 사장님이 잡은 두 건(EP.21 컷2 에 없는
+    말 「도나」· EP.19 컷2 엄마 입 안 맞음)이 여기서 났다. 규칙이 틀린 게 아니라
+    **명단을 엉뚱한 칸에서 읽었다.**
+    👉 명단은 `who` 를 먼저 보고, 없으면 종전대로 `names`(=`face`) 로 떨어진다.
+       «화면에 없는 사람은 못 든다»(테스트 ④)는 그대로 산다.
     """
     who = names[0] if names else ((meta or {}).get("casting") or KID)
     if '"' in " ".join(cut.get("vo") or []) and KID in names:
         who = KID
+    _roster = [str(x).strip() for x in (cut.get("who") or []) if str(x).strip()] or list(names)
     for w in (cut.get("voWho") or []):
         nm = SPEAKER_KO.get(str(w or "").strip())
-        if nm and nm in names:
+        if nm and nm in _roster:
             return nm
     return who
 
@@ -707,7 +757,8 @@ def main():
             if _win:
                 _sc = next((x for x in d["cuts"] if x.get("n") == _win.get("cut")), None)
                 _say = _say_clause(_spoken_line(_sc) if _sc else "",
-                                   sum(_sc.get("voSec") or []) if _sc else 0)
+                                   sum(_sc.get("voSec") or []) if _sc else 0,
+                                   (_sc.get("voWho") or [None])[0] if _sc else None)
                 _kw_seen = {"say": _say}
                 body = INNER_WINDOW.format(
                     shift=shift, speaker=_win["speaker"], say=_say,
@@ -718,7 +769,8 @@ def main():
                 _kw = dict(who=who, shift=shift,
                            body_rule=(BODY_TRAVEL if str(c.get("motion") or "").strip() else BODY_HOLD))
                 if _tpl is PERSON:
-                    _kw["say"] = _say_clause(_spoken_line(c), sum(c.get("voSec") or []))
+                    _kw["say"] = _say_clause(_spoken_line(c), sum(c.get("voSec") or []),
+                                             (c.get("voWho") or [None])[0])
                 _kw_seen = {"say": _kw.get("say", "")}
                 body = _tpl.format(**_kw)
         if _frag and not is_prop and not _insert:

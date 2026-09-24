@@ -45,7 +45,7 @@
     "signDrop": 0.28,
     "coverZoom": 0.06,
     "ep": "EP.19",
-    "epTitle": "\"내가 안 했어!\"//거짓말하는 게 아니에요",
+    "epTitle": "\"내가 안 했어!\"//괜히 발뺌하는 게 아니에요",
     "capStyle": "gold",
     "ctaSpec": "full",
     "handle": "@littletale.kids",
@@ -89,7 +89,8 @@
       "who": [
         "밀리",
         "엄마"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 2,
@@ -124,7 +125,8 @@
       "who": [
         "엄마",
         "밀리"
-      ]
+      ],
+      "clipVoice": true
     },
     {
       "n": 3,
@@ -212,7 +214,7 @@
     }
   ],
   "cta": {
-    "sec": 4.0,
+    "sec": 2.5,
     "variant": "R2",
     "img": "cut5.png",
     "promise": "속마음에 자막을 다는, ==속마음 극장==",

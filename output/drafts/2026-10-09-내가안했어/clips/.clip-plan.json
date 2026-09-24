@@ -58,11 +58,11 @@
   },
   {
    "n": 4,
-   "need": 2.33,
+   "need": 2.78,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 0.67,
+   "waste": 0.22,
    "lines": [
     {
      "i": 0,
@@ -93,11 +93,11 @@
   }
  ],
  "totals": {
-  "need": 9.16,
+  "need": 9.61,
   "dur": 15,
-  "waste": 5.84,
+  "waste": 5.39,
   "clipFrom": 0,
-  "wastePct": 38.9,
+  "wastePct": 35.9,
   "estCr": 26.25,
   "actualCr": 22.5
  }

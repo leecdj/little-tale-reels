@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""대사 컷을 **우리 목소리로** 굽는다 — Wan 2.7 오디오 구동 (2026-09-24 신설).
+
+🔴 **왜 따로 있나.** `gen-clips.sh`(Kling 3.0)는 모델이 **제 소리와 제 입을 같이** 만든다.
+   입은 구조상 맞지만 **목소리를 고를 수가 없다** — 사장님 판정 「찢어지는 고함처럼 들린다」가
+   그 자리였다. 반대로 우리 TTS 를 나중에 얹으면 입이 이미 **다른 소리**에 굳어 있어서
+   아무리 창을 밀어도 둘째 음절부터 벌어진다(`lipsync-align.py` 가 몇 주 매달린 자리다).
+
+   👉 셋째 길이 있다: **소리를 먼저 주고 굽는다.** `wan2_7` 은 `--audio` 로 받은 파일을
+   **한 샘플도 안 바꾸고** 돌려주면서 그 소리로 입을 움직인다. 2026-09-24 실측:
+
+     · 넣은 파일과 돌아온 파일의 무음 지도가 동일 (silencedetect · 5회 전부)
+     · 같은 그림·같은 지시에 **소리만 0.7초 뒤로** 밀었더니 입도 같이 밀렸다
+       (0.08초 시작 → 0.58초 시작) — 우연이 아니라 구동이다
+     · 둥근 소리(「나도 우유병 줘」)는 입술이 오므라들고, 벌어지는 소리(「여기 아파」)는
+       입이 네모지게 열린다. 말 사이 **0.12초 쉼에서 입술이 붙는다** — 음소 단위다
+     · 값도 싸다: 2초 3크레딧 · 3초 4.5 (Kling 3.0 은 3초 5.25)
+
+🔴 **안 되는 모델은 다시 시험하지 마라** (같은 날 실측):
+   `seedance_2_0` · `seedance_2_0_mini` 는 오디오를 «참조»로만 먹고 **제 소리를 새로 만든다**.
+   Kling Avatar 2.0 · Sync Lipsync 2 Pro 는 웹 화면에만 있고 CLI 에 없다(모델 93 · 워크플로 22 전수).
+
+🔴 **소리는 클립이 들고 간다** (`cuts[].clipVoice: true`). 합성기는 그 갈래에서 클립 오디오를
+   그대로 쓰므로, 영상과 소리가 **한 파일**에 있으면 배치 로직이 둘을 갈라놓을 수가 없다.
+   그래서 마지막에 **우리 mp3 를 다시 얹는다** — 돌아온 AAC 가 아니라 원본이 나간다.
+
+🔴 **머리에 무음을 넣지 않는다.** 줄 mp3 의 제 앞머리 무음(≈0.13초)이 곧 합성기가 그 줄을
+   놓는 자리라, 뒤로만 채우면(`apad`) 입과 자막이 **구조상** 같은 시각에 선다.
+
+    사용법:  python3 scripts/gen-say-clips.py <편 폴더> [--cut N] [--dry-run]
+"""
+import argparse
+import json
+import math
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+MODEL = "wan2_7"
+MIN_DUR = 2          # wan2_7 하한
+TAIL = 0.35          # 말이 끝난 뒤 입이 닫힐 여유
+RES = "720p"
+AR = "9:16"
+
+# 🔴 오디오 잠금 — 「@benchmark_ar」 이 공개한 교정 프롬프트를 우리 쓰임에 맞춰 줄였다.
+#    (원문은 씨댄스용이고 노래·번역 조항이 있다. 우리는 한 줄 대사라 그 조항이 없다.)
+LOCK = (
+    "\n\nUse the attached audio exactly as it is — do not trim, loop, stretch or pitch-shift it, "
+    "and add no other sound of any kind: no room tone, no music, no second voice. "
+    "The mouth follows that audio phoneme by phoneme with zero delay and zero offset — the lips "
+    "round and push forward on rounded vowels, spread or open on open vowels, and come together "
+    "on the bilabials. While the audio is silent the lips stay closed. If the visual and the "
+    "audio ever disagree, always follow the audio."
+    # 🔴 **몸은 계속 살아 있다** (2026-09-24 · EP.15 컷2 실측). 카메라를 잠그고 입만
+    #    움직이게 하면, 대본의 `motion` 이 «눈만 든다」처럼 작은 컷에서 몸이 통째로 멈춘다 —
+    #    `check-clip-motion` 이 0.4초 정지로 반려했다. Kling 은 제 맘대로 흔들어서 이 자리가
+    #    안 났는데, Wan 은 시킨 것만 해서 **지시에 없는 것은 일어나지 않는다.**
+    #    👉 연출을 바꾸지 않는다 — 연기 «밑에» 깔리는 미세 동작을 따로 시킨다.
+    "\n\nUnderneath that staged action the body stays alive for every frame: quiet breathing "
+    "lifts and lowers the chest and shoulders, the head settles by a hair, hair and clothing "
+    "shift a little, and the eyes make small natural movements. No frame is ever identical to "
+    "the one before it. This micro-movement never replaces, enlarges or repeats the staged "
+    "action above — it happens underneath it, and the camera still does not move.")
+
+
+def sh(*a, **kw):
+    return subprocess.run(a, capture_output=True, text=True, **kw)
+
+
+def dur_of(p):
+    r = sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p))
+    return float(r.stdout.strip() or 0)
+
+
+def _gaps(path, floor="-45dB"):
+    """말이 아닌 구간(무음)의 목록. 없으면 빈 리스트."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af",
+                        f"silencedetect=n={floor}:d=0.08", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    out, start = [], None
+    for line in r.stderr.splitlines():
+        if "silence_start:" in line:
+            start = float(line.split("silence_start:")[1].split()[0])
+        elif "silence_end:" in line and start is not None:
+            out.append((start, float(line.split("silence_end:")[1].split()[0]))); start = None
+    return out
+
+
+def _rms_db(path, a, b):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}",
+                        "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    for line in r.stderr.splitlines():
+        if "mean_volume:" in line:
+            return float(line.split("mean_volume:")[1].split()[0])
+    return None
+
+
+def _quiet_gap(got, src, slack=12.0):
+    """원본의 «말 사이 무음»이 돌아온 파일에서도 그만큼 조용한가.
+
+    🔴 **가장 긴 안쪽 무음 하나만 본다.** 머리·꼬리 무음은 클립 길이가 달라 비교가
+       안 되고(뒤로 채운 자리다), 짧은 틈은 창이 말을 물어 늘 시끄럽게 나온다 —
+       0.1초짜리 창으로 0.11초 틈을 재면 양쪽 말이 섞여 들어와 «소리가 있다»가 된다.
+       그 자리에서 내가 한 번 오판했다(2026-09-24).
+    """
+    gs = [(a, b) for a, b in _gaps(src) if a > 0.02 and (b - a) >= 0.18]
+    if not gs:
+        return None
+    a, b = max(gs, key=lambda g: g[1] - g[0])
+    a, b = a + 0.04, b - 0.04          # 가장자리를 물지 않게 안쪽으로
+    s_db, g_db = _rms_db(src, a, b), _rms_db(got, a, b)
+    if s_db is None or g_db is None:
+        return None
+    return (s_db, g_db) if g_db > s_db + slack else None
+
+
+def clip_prompt(folder, n):
+    """`clip-prompt.py` 가 만든 그 컷의 지시를 가져와 **오디오 구동용으로** 고친다.
+
+    🔴 손대는 곳을 여기 다 적는다 — 조용히 고치면 다음 사람이 두 벌을 관리하게 된다:
+      ① `VOICE: …` 한 문장을 뗀다. 목소리는 우리가 파일로 준다(모델이 지어내면 안 된다).
+      ② 「for the entire N seconds」→「for the entire clip」. 초가 컷마다 다르다.
+      ③ 음절 분해(`Mouth shape per syllable …`)와 속도 지시(`the line lands within …`)를 뗀다.
+         소리가 이미 그 둘을 정한다 — 글로 또 정하면 **자가 둘**이 된다(이 레포가 제일 크게
+         데인 모양이다). 지시와 소리가 다르면 모델이 어느 쪽을 들을지 우리가 모른다.
+    """
+    r = sh(sys.executable, "scripts/clip-prompt.py", folder, "--cut", str(n))
+    if r.returncode != 0:
+        raise SystemExit(f"❌ clip-prompt.py 실패 (컷{n})\n{r.stderr}")
+    p = r.stdout.strip()
+    if not p:
+        raise SystemExit(f"❌ 컷{n} 프롬프트가 비었다")
+    p = re.sub(r"VOICE: [^.]*\.\s*", "", p)                      # ①
+    p = re.sub(r"for the entire \d+ seconds", "for the entire clip", p)   # ②
+    p = re.sub(r"Mouth shape per syllable[^.]*\.\s*", "", p)     # ③
+    p = re.sub(r"Briskly but softly[^.]*\.\s*", "", p)           # ③
+    return p.strip() + LOCK
+
+
+def build_audio(folder, cut, out, dur):
+    """그 컷의 줄 mp3 를 **뒤로만** 채워 clip 길이에 맞춘다."""
+    n = cut["n"]
+    lines = [pathlib.Path(folder) / "voice" / f"v-{n}-{i}.mp3" for i in range(len(cut.get("vo") or []))]
+    missing = [str(p) for p in lines if not p.exists()]
+    if missing:
+        raise SystemExit(f"❌ 컷{n}: 줄 mp3 가 없다 — {missing}. gen-voice-onetake.py 를 먼저 돌려라")
+    if len(lines) != 1:
+        # 🔴 조용히 이어 붙이지 않는다. 줄 사이 «숨»은 `voice/.gaps.json` 이 정하는데
+        #    그 값을 여기서 다시 계산하면 자가 둘이 된다. 대사 컷은 지금 전부 한 줄이다.
+        raise SystemExit(f"❌ 컷{n}: 대사가 {len(lines)}줄이다 — 이 스크립트는 한 줄만 안다. "
+                         f"줄 사이 숨의 권위는 voice/.gaps.json 이고 그걸 읽는 길이 아직 없다")
+    r = sh("ffmpeg", "-v", "error", "-y", "-i", str(lines[0]),
+           "-af", f"apad=whole_dur={dur}", "-t", str(dur),
+           "-ar", "44100", "-ac", "1", "-b:a", "192k", str(out))
+    if r.returncode != 0:
+        raise SystemExit(f"❌ 컷{n}: 오디오 준비 실패\n{r.stderr}")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--cut", type=int, default=None)
+    ap.add_argument("--dry-run", action="store_true", help="굽지 않고 견적·프롬프트만 찍는다")
+    a = ap.parse_args()
+
+    folder = a.folder.rstrip("/")
+    d = json.loads((pathlib.Path(folder) / "storyboard.json").read_text(encoding="utf-8"))
+    work = pathlib.Path(folder) / "clips"
+    work.mkdir(exist_ok=True)
+
+    todo = [c for c in d["cuts"]
+            if c.get("voWho") and c.get("kind") == "scene" and not c.get("rcard")
+            and (a.cut is None or c.get("n") == a.cut)]
+    if not todo:
+        print("대사 컷이 없다"); return
+
+    total = 0.0
+    for c in todo:
+        n = c["n"]
+        img = pathlib.Path(folder) / "scenes" / f"cut{n}.png"
+        if not img.exists():
+            raise SystemExit(f"❌ 컷{n}: {img} 가 없다")
+        need = float(c.get("sec") or 0)
+        dur = max(MIN_DUR, math.ceil(need + TAIL))
+        aud = build_audio(folder, c, work / f".say-{n}.mp3", dur)
+        prompt = clip_prompt(folder, n)
+
+        cost = sh("higgsfield", "generate", "cost", MODEL, "--prompt", prompt,
+                  "--start-image", str(img.resolve()), "--audio", str(aud.resolve()),
+                  "--duration", str(dur), "--resolution", RES, "--aspect-ratio", AR)
+        cr = cost.stdout.strip().splitlines()[-1] if cost.stdout.strip() else cost.stderr.strip()
+        print(f"── 컷{n} · 말 {need}초 → 클립 {dur}초 · {cr} · 프롬프트 {len(prompt)}자")
+        try:
+            total += float(cr.split()[0])
+        except Exception:
+            pass
+        if a.dry_run:
+            continue
+
+        job = sh("higgsfield", "generate", "create", MODEL, "--prompt", prompt,
+                 "--start-image", str(img.resolve()), "--audio", str(aud.resolve()),
+                 "--duration", str(dur), "--resolution", RES, "--aspect-ratio", AR)
+        jid = (job.stdout.strip().splitlines() or [""])[-1].strip()
+        if not re.fullmatch(r"[0-9a-f-]{36}", jid):
+            raise SystemExit(f"❌ 컷{n}: 작업을 못 만들었다 — {job.stdout}{job.stderr}")
+        print(f"   ▷ {jid} 기다리는 중…")
+        w = sh("higgsfield", "generate", "wait", jid)
+        url = (w.stdout.strip().splitlines() or [""])[-1].strip()
+        if not url.startswith("http"):
+            raise SystemExit(f"❌ 컷{n}: 실패 — {w.stdout}{w.stderr}")
+
+        raw = work / f"cut{n}.raw.mp4"
+        if sh("curl", "-sL", "-o", str(raw), url).returncode != 0 or not raw.exists():
+            raise SystemExit(f"❌ 컷{n}: 내려받기 실패")
+
+        # 🔴 **우리 mp3 를 다시 얹는다.** 돌아온 AAC 는 모델이 다시 인코딩한 것이라
+        #    파형이 우리 것과 비트로 같지 않다. 입은 우리 소리로 만들어졌으니 원본을 붙인다.
+        out = work / f"cut{n}.mp4"
+        r = sh("ffmpeg", "-v", "error", "-y", "-i", str(raw), "-i", str(aud),
+               "-map", "0:v:0", "-map", "1:a:0", "-t", f"{need:.3f}",
+               "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "192k", str(out))
+        if r.returncode != 0:
+            raise SystemExit(f"❌ 컷{n}: 소리 얹기 실패\n{r.stderr}")
+        # 🔴 **대사 말고 아무 소리도 없어야 한다** (2026-09-24 사장님 지시).
+        #    프롬프트로 «다른 소리를 넣지 마라»라고 적어 두는 것은 **부탁이지 보장이 아니다**.
+        #    돌려받은 소리를 우리 mp3 와 **재서** 확인한다 — 말 사이 무음이 원본만큼
+        #    조용한가. 모델이 방 소리·숨·둘째 목소리를 얹었으면 여기서 걸린다.
+        #    (합성기는 클립 소리를 `-an` 으로 버리므로 완성본엔 못 가지만, 그건 합성기의
+        #     사정이지 이 단계의 보장이 아니다. 굽는 자리에서 굽는 것을 본다.)
+        _q = _quiet_gap(raw, aud)
+        if _q is not None:
+            print(f"   🔺 컷{n}: 모델이 무음 구간에 소리를 얹었다 — 원본 {_q[0]:.0f}dB "
+                  f"vs 돌아온 것 {_q[1]:.0f}dB. 귀로 확인하고 필요하면 다시 구워라")
+        print(f"   ✓ {out} · {dur_of(out):.2f}초 (말 {need}초)")
+        c["clipVoice"] = True     # 소리는 클립이 들고 간다
+
+    (pathlib.Path(folder) / "storyboard.json").write_text(
+        json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"\n합계 {total:g} 크레딧" + (" (견적만)" if a.dry_run else ""))
+
+
+if __name__ == "__main__":
+    main()
