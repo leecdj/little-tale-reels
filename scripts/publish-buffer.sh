@@ -119,6 +119,17 @@ _lv = m.get('coverLeadSec')
 #    앞 썸네일이 0~199ms 라 200ms 는 **본편 첫 프레임**이다(실측: 2026-10-02-저리가).
 #    그리드 타일이 제목 없는 아무 프레임이 되는 건 이 값이 막으려던 바로 그 사고다.
 lead = (max(0.0, float(_lv)) if _lv is not None else (0.2 if _new_head else 0.0))
+# 🔴 **머리가 통째로 없는 편이 생겼다** (2026-09-24 · ADR-0520). 진단 §6-1 ①: EP.17~ 는
+#    커버를 영상 앞에 안 붙인다(coverLeadSec 0) — 0초부터 이미 움직이는 장면이 나와야 한다.
+#    그러면 오프셋을 «고르면 안 된다»: 위 식은 lead 가 0 이면 옛 갈래(cur + cov/2)로 떨어지고,
+#    cov 가 \`max(0.4, …)\` 라 커버가 없어도 **200ms** 를 찍는다 — 본편 한복판 프레임이다.
+#    👉 머리를 prepend-cover.sh 와 **같은 식으로** 다시 세서, 0 이면 0(=«안 정함»)을 준다.
+#    0 이면 인스타·Buffer 가 **첫 프레임**을 쓴다. 새 규격은 그 자리에 여는 판(f-open ·
+#    큰 손글씨 인용이 화면 한가운데)이 서 있어서 그리드 4:5 크롭에 온전히 든다.
+_cv = m.get('coverSec')
+_sec_head = (0.0 if _cv is None else max(0.0, float(_cv))) if _new_head else cov
+if _sec_head + cur + lead <= 0:
+    print(0); raise SystemExit
 print(int(round((lead / 2 if lead > 0 else cur + cov / 2) * 1000)))" "$DIR")"
   [ "${BUFFER_THUMBNAIL_MS}" = "0" ] || \
     echo "   🖼  그리드 썸네일 = ${BUFFER_THUMBNAIL_MS}ms ($([ "${BUFFER_THUMBNAIL_MS}" -le 400 ] && echo '앞 썸네일 한가운데 · 2026-09-13' || echo '커튼 뒤 썸네일 한가운데'))"

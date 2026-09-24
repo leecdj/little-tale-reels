@@ -52,6 +52,19 @@ CONTRACTS = [
                "배선이 끊기면 `gen-scenes.sh` 쪽이 먼저 끊긴다(판을 굽지도, 넘기지도 않게 된다).",
     },
     {
+        "art": ".open-at.json",
+        "writers": ["compose-reel-v2.sh"],
+        "readers": ["ship-check.sh"],
+        "why": "**여는 구간이 실제로 끝난 시각** (2026-09-24 · ADR-0520). 진단의 테스트 "
+               "변수는 «첫 2초» 하나인데, 자막 PNG 는 줄 단위로 얹히므로 2.000초 한복판에서 "
+               "못 간다 — 합성이 제일 가까운 줄 경계를 골라 여기 적는다. 🔴 조용히 틀릴 "
+               "자리라 표에 적는다: 이 파일이 없어도 영상은 **다 나온다**(옛 규격 그대로). "
+               "터지는 것도 비는 것도 없고, 첫 2초만 안 바뀐 편이 게이트를 통과한다 — 그러면 "
+               "EP.17~19 원장이 「바꿨다고 적고 안 바꾼 편」으로 오염된다. ship-check ③-4c 가 "
+               "그걸 본다. 🔴 대본의 `meta.openSec` 을 게이트가 따로 계산하면 안 된다 — "
+               "`.cap-times.json` 이 이미 배운 자리다(CLAUDE.md §9).",
+    },
+    {
         "art": ".cap-times.json",
         "writers": ["compose-reel-v2.sh"],
         "readers": ["ship-check.sh"],

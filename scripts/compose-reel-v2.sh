@@ -347,6 +347,80 @@ for _r in rows:
      "note": "합성 직후(커버 前) 타임라인 · ship-check ③-3 이 읽는다"},
     ensure_ascii=False))
 
+# 🔴 **여는 구간 — 첫 몇 초는 «큰 손글씨 인용 한 줄»만 뜬다** (meta.openSec · 2026-09-24 · ADR-0520)
+#
+#    진단 실측(앱 유지 그래프 · EP.14·15·16·때린게아닌데 네 편): **2초에 41~53% 가 넘긴다.**
+#    포맷·길이·커튼 유무와 상관없이 넷이 같았다. 그 2초에 우리가 내보내던 것은 정지 커버
+#    0.2초 + 간판 3줄이고, 셋째 줄은 **답을 먼저 말한다**(「~가 아니에요」). 벤치마크
+#    (@benchmark_o · 조회 N~50.4만)는 0초에 «움직임 + 소리»고 글자는 한 줄이다.
+#
+#    🔴 **자는 여기 하나다.** 렌더러는 「여는 판 한 장」(f-open.png)만 굽고, 어느 조각까지가
+#       여는 구간인지는 합성기가 잰다. 양쪽이 각자 세면 조용히 갈린다 — 이 레포가
+#       .gaps.json·썸네일 오프셋에서 이미 두 번 밟은 자리다 (CLAUDE.md §9).
+#
+#    🔴 **묶기(vframes) «뒤»에 선다.** 앞에 두면 f-open.png 가 «f-{컷}-{줄}» 이름 규칙을
+#       안 따라서 위 묶기가 그 조각을 못 묶고, 여는 구간이 조각마다 새로 seek·인코딩된다 —
+#       2026-09-22 사장님이 잡은 「대사 넘어갈 때 끊겼다가 새로 움직인다」가 **하필 첫 2초에**
+#       재발한다. 갈아 끼우는 건 «얹는 PNG» 뿐이고 영상 조각은 한 몸 그대로다.
+#
+#    🔴 **조각 경계에 붙인다.** 자막 PNG 는 줄 단위로 얹히므로 2.000초 한복판에서 못 간다.
+#       openSec 에 **제일 가까운** 줄 경계를 고른다 — 늘 뒤로 미루면 간판이 규격보다 늘 늦고
+#       (한 줄이 2.6초면 2.6초), 늘 앞이면 늘 이르다. 고른 자리는 `.open-at.json` 에 남긴다
+#       (판정이 대본 숫자가 아니라 **실제로 간 자리**를 읽게).
+_open_want = 0.0
+try:
+    _open_want = float((sb.get("meta") or {}).get("openSec") or 0)
+except (TypeError, ValueError):
+    _open_want = 0.0
+_open_at, _n_open, _open_cuts = 0.0, 0, []
+import re as _re4
+if _open_want > 0:
+    _openp = d_ / "frames" / "f-open.png"
+    if not _openp.exists():
+        sys.exit(f"❌ meta.openSec={_open_want} 인데 {_openp} 가 없다 — "
+                 f"render-reel-frames.sh 를 먼저 돌려라 (meta.coverQuote 도 있어야 그린다)")
+    # 🔴 **경계는 «줄»이 아니라 «컷»에 붙인다** (2026-09-24 실측으로 고친 자리).
+    #    처음엔 자막 줄 경계(`_cap_starts`)에 붙였는데, 한 컷이 여러 줄이면 그 컷 안에서
+    #    갈리게 된다. 그러면 아래 합성이 깨진다 — «떠오름»(CAPPOP) 갈래는 **윗층(간판)을
+    #    첫 자막 장에서 한 번만 잘라** 쓰므로(`[1:v]crop`), 그 장이 여는 판이면 **그 컷
+    #    나머지 내내 간판이 사라진다.** 터지지도 비지도 않는다 — 조용히 틀린다(§9).
+    #    👉 컷 경계에만 붙이면 한 컷은 «전부 여는 판»이거나 «전부 아니거나» 둘 중 하나다.
+    _starts, _t = [], 0.0
+    for _r in rows:
+        if _r.get("vskip"):
+            continue                       # 시간은 묶인 조각(vsec)이 들고 있다
+        _starts.append((_t, _r))
+        _t = grid(_t + float(_r.get("vsec") or _r["sec"]))
+    _edges = [x for x, _ in _starts] + [round(_t, 3)]
+    _open_at = min(_edges, key=lambda e: (abs(e - _open_want), e))
+    for _t0, _r in _starts:
+        if _t0 + 1e-6 >= _open_at:
+            continue
+        # 🔴 `frame` 은 **컷의 주소**다 — 여기를 갈면 안 된다. 아래 셸이 파일 이름에서
+        #    컷 번호를 뽑아 립싱크·컷 펀치·낙차 플래시를 건다(`f-{컷}-{줄}`). 그래서
+        #    «얹는 그림»만 따로 들고 간다: `ovframe`.
+        _r["ovframe"] = str(_openp)
+        for _k in range(len(_r.get("vframes") or [])):
+            _f3, _off3, _s3 = _r["vframes"][_k]
+            _r["vframes"][_k] = [str(_openp), _off3, _s3]
+        _n_open += 1
+        # 🔴 **어느 컷이 가려졌는지 적어 둔다.** `check-deleted.py` ③ 은 「살린 컷의 자막이
+        #    마스터 어딘가에 있어야 한다」를 픽셀로 보는데, 여는 구간의 컷은 **일부러**
+        #    없다 — 적어 두지 않으면 그 게이트가 «과삭제»로 반려한다(2026-09-24 실측).
+        _mo = _re4.search(r"f-(\d+)-", str(_r.get("frame") or ""))
+        if _mo:
+            _open_cuts.append(int(_mo.group(1)))
+    if _n_open == 0:
+        sys.exit(f"❌ meta.openSec={_open_want} 인데 여는 구간에 든 컷이 0개다 — "
+                 f"제일 가까운 컷 경계가 0초로 붙었다. openSec 을 줄이거나 첫 컷을 짧게 써라")
+    print(f"  \U0001f3ac 여는 구간 {_open_at:.2f}초 (대본 {_open_want:.2f}초 · 컷 {_n_open}개) "
+          f"— 큰 손글씨 인용만 · 간판·자막 없음")
+(d_ / ".open-at.json").write_text(json.dumps(
+    {"openSec": _open_want, "openAt": round(_open_at, 3), "cuts": _n_open,
+     "cutNs": sorted(set(_open_cuts)),
+     "note": "합성 직후(머리 前) 타임라인 · 간판·자막이 실제로 돌아오는 시각"},
+    ensure_ascii=False))
+
 # 착지 · CTA — 목소리가 없는 정지 카드
 for name, key in (("land", "landSec"), ("cta", None)):
     p = d_ / "frames" / f"f-{name}.png"
@@ -582,9 +656,14 @@ fi
 
 # ── 조각마다 영상 한 토막 ─────────────────────────────────────────────────────
 for i in $(seq 0 $((N - 1))); do
-  read -r KIND CLIP FRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BGSS BG <<<"$(python3 -c "
+  # 🔴 **«컷의 주소»와 «얹는 그림»은 다른 칸이다** (2026-09-24 · ADR-0520).
+  #    `FRAME` 은 주소다 — 아래에서 파일 이름(`f-{컷}-{줄}`)으로 컷 번호를 뽑아 립싱크·컷
+  #    펀치·낙차 플래시를 건다. 여는 구간(`meta.openSec`)은 **얹는 그림만** 여는 판으로
+  #    바꾸므로, 그 자리를 `OVFRAME` 이 따로 든다(기본은 FRAME 과 같다).
+  #    🔴 한 칸으로 두면 여는 컷의 CUTN 이 «open.png» 가 되어 립싱크가 조용히 꺼진다.
+  read -r KIND CLIP FRAME OVFRAME SEC SHIFTY BARSIN CUTSPAN CUTOFF CLIPTAIL BGSS BG <<<"$(python3 -c "
 import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['kind'], r['clip'] or '-', r['frame'], r['sec'], r.get('shiftY') or 0,
+print(r['kind'], r['clip'] or '-', r['frame'], r.get('ovframe') or r['frame'], r['sec'], r.get('shiftY') or 0,
       1 if r.get('barsIn') else 0, r.get('cutSpan') or 0, r.get('cutOff') or 0,
       r.get('clipTail') or 0, r.get('bgss') or 0, r.get('bg') or '-')")"
   [ "$BG" = "-" ] && BG=""
@@ -964,10 +1043,10 @@ for f, _, _ in json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I
       #    그 0짜리 프레임이라 **자막이 영상 내내 안 보인다.** 사용자가 첫 산출물에서 바로
       #    잡았다(「자막 안 나오던데」). 픽셀로 확인: 자막 자리 흰 화소 **0개**.
       #    🔴 합성은 성공으로 끝났고 조각 길이 계약도 통과했다 — CLAUDE.md §9 의 그 자리다.
-      FRIN=(-loop 1 -t "$SEC" -r 30 -i "$FRAME")
+      FRIN=(-loop 1 -t "$SEC" -r 30 -i "$OVFRAME")
     else
       OVFC="[v][1:v]overlay=0:0:format=auto[oa]"
-      FRIN=(-i "$FRAME")
+      FRIN=(-i "$OVFRAME")
     fi
     # 🔴 `${TBIN[@]+...}` — macOS 기본 bash 3.2 는 **빈 배열 확장을 «미설정»으로 본다.**
     #    `set -u` 아래서 `"${TBIN[@]}"` 만 쓰면 첫 조각 다음에 곧바로 unbound variable 로

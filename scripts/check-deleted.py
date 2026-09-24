@@ -217,11 +217,30 @@ def main():
         why = (c.get("excuseNote") or "대본에 excise: true 로 적혀 있습니다").split("(")[0][:150]
         for i in range(max(1, len(c.get("vo") or []))):
             want.append((f"{D}/frames/f-{c['n']}-{i}.png", f"도려낸 컷{c['n']} 자막{i}", True, why))
+    # 🔴 **여는 구간의 컷은 자막이 «일부러» 없다** (2026-09-24 · ADR-0520).
+    #    첫 `meta.openSec` 초는 큰 손글씨 인용 한 장(`f-open.png`)만 뜨고 그 컷들의
+    #    자막 판은 마스터에 한 프레임도 안 나온다. 적어 두지 않으면 아래 ③ 이 그걸
+    #    «과삭제»로 반려한다 — 실측으로 두 컷이 그렇게 걸렸다.
+    #    🔴 **어느 컷인지는 합성기가 적는다**(`.open-at.json` `cutNs`). 여기서 초를 다시
+    #       세면 자가 둘이 되고, 그 둘은 반드시 갈린다(CLAUDE.md §9).
+    _open_cuts = set()
+    _openj = f"{D}/.open-at.json"
+    if os.path.exists(_openj):
+        try:
+            with open(_openj, encoding="utf-8") as _f:
+                _open_cuts = {int(x) for x in (json.load(_f).get("cutNs") or [])}
+        except Exception:
+            _open_cuts = set()
     for c in scenes:                      # ③ 살린 컷 — 있어야 한다 (과삭제를 잡는다)
-        if c.get("excise"):
+        if c.get("excise") or c.get("n") in _open_cuts:
             continue
         want.append((f"{D}/frames/f-{c['n']}-0.png", f"살린 컷{c['n']}", False,
                      "이 컷은 지우라고 한 적이 없습니다"))
+    # 🔴 대신 **여는 판 자체가 마스터에 있어야 한다** — 빼기만 하면 «안 보는» 자리가 된다.
+    #    이 한 줄이 「여는 구간이 실물에 실제로 실렸나」를 픽셀로 증명한다.
+    if _open_cuts:
+        want.append((f"{D}/frames/f-open.png", "여는 판", False,
+                     "meta.openSec 편은 첫 몇 초가 이 판이어야 합니다 (ADR-0520)"))
 
     plates, skipped = [], []
     for png, label, gone, why in want:
