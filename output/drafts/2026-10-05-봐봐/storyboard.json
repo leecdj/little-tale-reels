@@ -69,7 +69,7 @@
       "vo": [
         "\"엄마, 나 봐! 봐봐!\""
       ],
-      "sec": 2.21,
+      "sec": 1.5,
       "cam": {
         "move": "static",
         "angle": "low",
@@ -84,14 +84,14 @@
       "lipsync": true,
       "mirror": true,
       "voSec": [
-        2.206
+        1.5
       ],
       "who": [
         "밀리",
         "엄마"
       ],
       "clipVoice": true,
-      "clipVoiceKept": true
+      "capY": -380
     },
     {
       "n": 2,
@@ -107,7 +107,7 @@
       "vo": [
         "\"응, 봤어 봤어.\""
       ],
-      "sec": 1.86,
+      "sec": 1.03,
       "cam": {
         "move": "static",
         "angle": "eye",
@@ -121,14 +121,13 @@
       ],
       "lipsync": true,
       "voSec": [
-        1.858
+        1.033
       ],
       "who": [
         "엄마",
         "밀리"
       ],
-      "clipVoice": true,
-      "clipVoiceKept": true
+      "clipVoice": true
     },
     {
       "n": 3,
@@ -155,8 +154,8 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        1.567,
-        1.3
+        1.467,
+        1.4
       ]
     },
     {
@@ -173,7 +172,7 @@
       "vo": [
         "근데 엄마 ==폰== 보고 있었어."
       ],
-      "sec": 1.67,
+      "sec": 1.53,
       "cam": {
         "move": "dolly-in",
         "angle": "high",
@@ -183,7 +182,7 @@
       "flashback": false,
       "emotion": "좌절",
       "voSec": [
-        1.666
+        1.533
       ]
     },
     {
@@ -201,7 +200,7 @@
         "처음 한 건 ==엄마가==",
         "봐야 된단 말이야."
       ],
-      "sec": 2.8,
+      "sec": 3.17,
       "cam": {
         "move": "dolly-in",
         "angle": "eye",
@@ -212,13 +211,13 @@
       "emotion": "이별",
       "reveal": true,
       "voSec": [
-        1.467,
-        1.333
+        1.833,
+        1.334
       ]
     }
   ],
   "cta": {
-    "sec": 4.0,
+    "sec": 2.5,
     "variant": "R2",
     "img": "cut5.png",
     "promise": "속마음에 자막을 다는, ==속마음 극장==",
