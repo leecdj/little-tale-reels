@@ -339,8 +339,13 @@ if [ -f scripts/score-rules.py ]; then
   else
     echo "   ❌ 원장이 깨졌다:"
     sed -n '1,25p' "/tmp/lt-pm-score-$$.log" | sed 's/^/     /'
-    FAILS="$FAILS
-   · score-rules.py — 규칙 원장 정합 실패"
+    # 🔴 **여기 있던 `FAILS="$FAILS …"` 는 게이트를 통째로 죽이고 있었다** (2026-09-29 실측).
+    #    이 스크립트의 실패 기록은 `fail()`(FAIL_N·FAIL_MSG)인데 이 한 자리만 `FAILS` 라는
+    #    **아무도 안 읽는 변수**를 썼다. 초기화가 없으니 `set -u` 아래서 우변이 unbound 로
+    #    터지고, 그 순간 **뒤에 남은 게이트가 한 줄도 안 돈다**(check-adr-citations · ship-check…).
+    #    실패 하나가 나머지 판정을 통째로 가려 왔다 — 실패하지 않고 «안 보이는» 자리라
+    #    CLAUDE.md §9 가 부르는 그 병이다. 실측: 원장 상한 초과 한 건에 스크립트가 죽었다.
+    fail "score-rules.py — 규칙 원장 정합 실패"
   fi
 fi
 
