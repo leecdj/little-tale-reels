@@ -24,6 +24,11 @@ import argparse, json, os, re, subprocess, sys, urllib.request
 
 API = "https://api.buffer.com"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+import importlib.util as _ilu, os as _os
+_s = _ilu.spec_from_file_location("_tr", _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "_threads_retired.py"))
+_TR = _ilu.module_from_spec(_s); _s.loader.exec_module(_TR)
 LEDGER = os.path.join(ROOT, "output", "threads", ".queued.tsv")
 ORG = "BUFFER_ORG_ID"
 
@@ -127,6 +132,7 @@ def fetch_posts(channel, fields="id status"):
 
 
 def main():
+    _TR.die_if_retired("스레드 큐 자동 적재(threads-refill.py)")
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=10, help="목표 대기 수 (무료 플랜 상한 10)")
     ap.add_argument("--channel", default=None)

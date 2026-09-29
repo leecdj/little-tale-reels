@@ -41,6 +41,11 @@ import argparse, json, os, re, subprocess, sys, urllib.request
 API = "https://api.buffer.com"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+import importlib.util as _ilu, os as _os
+_s = _ilu.spec_from_file_location("_tr", _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "_threads_retired.py"))
+_TR = _ilu.module_from_spec(_s); _s.loader.exec_module(_TR)
+
 
 def die(msg, code=1):
     print(f"❌ {msg}", file=sys.stderr)
@@ -143,6 +148,7 @@ def gql_str(s):
 
 
 def main():
+    _TR.die_if_retired("스레드 Buffer 적재(publish-threads.py)")
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--channel", default=os.environ.get("BUFFER_CHANNEL_ID_THREADS"))

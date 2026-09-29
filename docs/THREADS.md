@@ -1,5 +1,21 @@
 # THREADS — 스레드 문법 (실행 규격)
 
+> 🔴🔴 **2026-09-29 — 스레드 Buffer 자동 발행 폐지. 스레드는 Aside 가 직접 발행. 되살리지 않는다.**
+>
+> 사용자 지시(2026-09-29)로 **Buffer 를 통한 스레드 예약·발행을 접었다.** 그날 Buffer 스레드
+> 채널(`BUFFER_CHANNEL_THREADS_OLD`)의 예약 **10건을 삭제**했고, 매일 20:23 루틴
+> (`threads-queue-refill`)을 **해제**했다. 기존 글은 사용자가 전부 보관(Archive)했다.
+> 발행분 21건은 Buffer 에 기록으로 남아 있다(안 지웠다).
+>
+> **기계로 막혀 있다** — `threads-write.py` · `threads-refill.py` · `publish-threads.py` ·
+> `threads-resync.py` 는 `scripts/_threads_retired.py` 가드가 **거부한다**(`exit 1`).
+> 읽기 전용 심판(`check-threads-readable.py` · `check-threads-overlap.py` ·
+> `make-threads-copydesk.py`)은 그대로 돈다.
+>
+> 🔴 **아래 문법은 «폐기»가 아니라 «채널이 바뀐 것»이다** — 글을 어떻게 쓰나는 그대로
+> 유효하고, **올리는 손만 Aside 로 옮겼다.** 되살리려면 사용자 지시가 있어야 하고,
+> 그때는 가드를 지우기 전에 **ADR 로 갈음을 적는다**(P3).
+
 > 🔴 **채널 정의의 권위는 여기가 아니다** — [`POSITIONING.md` §10](POSITIONING.md) 이
 > 「스레드는 텍스트 훅 + 되묻기 · 화자는 엄마 · 착지는 질문」을 확정했다.
 > **이 문서는 그 확정값을 «어떻게 쓰나»로 푼 실행 규격**이고, 결정은

@@ -152,10 +152,17 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 - ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · **Reddit·X·Google 니치 리서치**(트랙 C)
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 프레임 렌더·합성
-- 🆕 ✅ **스레드는 생성·적재·발행이 전부 자동이다** — 이 경계의 **유일한 예외**
-  ([`docs/THREADS.md`](docs/THREADS.md) §6-2 · 2026-09-04 사용자 「항상 알아서 10편 끝나면
-  생성해서 넣는걸로」). 큐가 10편(≈10일치)이라 **나가기 열흘 전에 눈에 띈다**는 완충이 근거다.
-  🔴 **인스타 릴스는 해당 없다** — 편당 비용·시간이 다르고, 게이트 ②는 그대로다.
+- 🔴 **스레드 Buffer 자동 발행은 폐지됐다 (2026-09-29 · 사용자 지시).**
+  **스레드는 이제 Aside 가 스레드에 직접 예약·발행한다. 되살리지 않는다.**
+  그날 Buffer 스레드 채널(`BUFFER_CHANNEL_THREADS_OLD`)의 예약 **10건을 지웠고**, 매일 20:23
+  루틴(`threads-queue-refill`)을 **해제**했다. 기존 글은 사장님이 전부 보관(Archive)했다.
+  🔴 **기계가 막는다** — `threads-write.py` · `threads-refill.py` · `publish-threads.py` ·
+  `threads-resync.py` 는 `scripts/_threads_retired.py` 가드가 **거부한다.** 문서에만 적으면
+  낡은 문서를 읽은 다른 세션이 한 줄로 되살린다(§세션이 여럿이다).
+  🔴 **글 «문법»은 안 죽었다** — `docs/THREADS.md` 는 그대로 유효하고 **올리는 손만 옮겼다.**
+  읽기 전용 심판(`check-threads-readable.py` · `check-threads-overlap.py` ·
+  `make-threads-copydesk.py`)은 계속 쓴다. 되살리려면 **ADR 로 갈음을 적는 게 먼저다**(P3).
+  ~~🆕 ✅ 스레드는 생성·적재·발행이 전부 자동이다~~ (2026-09-04 결정 · 위가 갈음했다)
 - ❌ 사람 필요: 🆕 **클립 굽기 전 그림 승인** (2026-09-20 사장님 지시 「매번 앞으로 클립
   굽기 전에 나한테 이미지 보여주고 허락 받고 진행해 **앞으로 항상**」). 사람에게 컷 그림을
   **보여준 뒤** `./scripts/approve-scenes.sh <편 폴더>` 를 남긴다 — `gen-clips.sh` 가 그
@@ -388,7 +395,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 | 🔴 **대본 제0규칙** (첫 줄 정지력 · 끝까지 · 내 이야기 · 몰입) | `docs/SUBSTANCE.md` **§0-A** — 2026-09-16 사용자 확정. **다른 모든 대본 규칙보다 위**다 | **대본을 쓸 때 · 굽기 전 심판 · 구운 뒤 재검수** — 자를 세 자리에서 댄다 |
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
 | **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다 | **캡션이나 첫 댓글을 쓸 때마다** |
-| **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) | **스레드 글·사진을 만들 때마다** |
+| **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) · 🔴 **2026-09-29 Buffer 자동 발행 폐지 — Aside 가 직접 발행. 되살리지 않는다**(문서 머리말) | **스레드 글을 쓸 때마다** — 올리는 건 사람(Aside)이다 |
 | ~~영문 어투 규격~~ **보관** (2026-09-07 · ADR-0348 · 산출 0편) | `docs/_archive/EN-VOICE.md` · 직원·스크립트는 `.claude/_archive/agents/en-*` · `scripts/_archive/*-en*`. 되살리면 하네스 계약 셋(source.json · brief.skeleton.json · brief.en.md)도 되살린다 | 영문 트랙을 다시 열 때 |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
 | **성공 기준 · 규칙 판정 일정** | `docs/SCORECARD.md` | **이식 규칙을 채택·승격·기각하려 할 때** — 합격선·표본·만료의 **유일한 권위**. `python3 scripts/score-rules.py`가 기계로 본다 |

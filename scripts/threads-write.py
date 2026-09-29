@@ -21,6 +21,11 @@ import argparse, importlib.util, json, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+import importlib.util as _ilu, os as _os
+_s = _ilu.spec_from_file_location("_tr", _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "_threads_retired.py"))
+_TR = _ilu.module_from_spec(_s); _s.loader.exec_module(_TR)
+
 
 def _load(name, path):
     s = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "scripts", path))
@@ -234,6 +239,7 @@ def post_md(slug, draft, mat):
 
 
 def main():
+    _TR.die_if_retired("스레드 편 자동 생성(threads-write.py)")
     ap = argparse.ArgumentParser()
     ap.add_argument("draft", help="릴스 편 폴더 (output/drafts/<편>)")
     ap.add_argument("-n", "--num", type=int, default=5, help="쓸 판 수 (기본 5)")
