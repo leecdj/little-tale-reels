@@ -962,7 +962,12 @@ WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", 
 #       바꾸는 게 없는 편은 `test_variable: "none"` 을 적으면 된다. 그것도 기록이다.
 S103_ROLES = {"reach", "follow", "save", "share", "trust"}
 S103_VARS = {"none", "topic", "title", "quote", "hook", "length",
-             "body_speed", "body_structure", "payoff_position", "payoff_wording", "cta", "role"}
+             "body_speed", "body_structure", "payoff_position", "payoff_wording", "cta", "role",
+             # 🔴 무대 축 8편 테스트의 두 변수 (2026-09-29 · ADR-0532 D4 · SCORECARD C16·C17).
+             #    `place` = 집 안이냐 집 밖이냐 · `hook_motion` = 첫 컷이 움직이나 멈춰 있나.
+             #    둘을 한 칸에 합치지 않는다 — 합치면 8편을 내고도 어느 쪽이 움직였는지 못 묻는다
+             #    (그게 S103 이 생긴 이유다).
+             "place", "hook_motion"}
 
 
 def waived(meta, rule):
@@ -1218,6 +1223,23 @@ PROMISE_HISTORY = [
     #    「속마음부터 할 말까지」로 줄였다. 뜻(속마음 → 할 말)은 그대로다.
     #    🔴 시행일이 09-16 이 아니라 **09-22** 인 이유: 09-16·09-18 편이 이미 옛 문구로
     #    버퍼에 예약돼 있다. 나간 편을 소급해서 틀리게 만들지 않는다.
+    # 🔴 **시리즈 이름이 바뀐다 — 「속마음 극장」 → 「속마음 동화」** (2026-09-29 사장님 확정 ·
+    #    [ADR-0531] D2). 사장님 지시: 「Change the current series title … The goal is to connect
+    #    the Instagram content more directly to Little Tale's core product」.
+    #    🔴 앞절도 같이 바뀐다 — 옛 문구 「속마음에 **자막**을 다는」은 **형식**을 약속했고,
+    #    그 약속이 ADR-0532 의 «그림이 더 말하게 한다»와 정면으로 어긋난다. 새 앞절은
+    #    캡션 정체성 둘째 줄(「아이의 속마음을 동화로 풀어내요」 · ADR-0206)과 **같은 말**이다 —
+    #    POSITIONING §3 이 「한 계정이 두 말을 한다」고 적어 두고 비워 둔 자리를 이걸로 닫는다.
+    #
+    #    🔴 **시행일이 10-12 인 이유** — 위 09-22 문단과 같은 장치다. 이 레포의 슬러그 날짜는
+    #    «구운 날»이 아니라 **«나갈 예정일»**이라, 지금 존재하는 편의 슬러그가 이미 10-11
+    #    (`반창고`)까지 차 있다. 시행일을 그보다 앞에 두면 **이미 나갔거나 예약된 편이
+    #    한꺼번에 빨개진다** — 그중 여럿은 인스타가 영상 교체를 안 받아서 **고칠 수단이 없다**
+    #    (ADR-0531 D3). 👉 수리해서 다시 내보내는 편(`다해야돼`·`엄마처럼해줘`·`오분만`)은
+    #    새 8편 뒤에 나가므로 **슬러그를 10-12 이후로 옮겨서** 이 값을 받는다.
+    #    🔴 글자 폭: 옛 문구와 같은 열두 자 + 이름 다섯 자라 `white-space:nowrap` 인
+    #    `.frame.c.series .promise` 를 안 넘는다(09-16 에 1380px 로 한 번 넘겼던 자리다).
+    (date(2026, 10, 12), "아이 속마음을 동화로 읽는, ==속마음 동화=="),
     (date(2026, 9, 22), "속마음부터 할 말까지, ==속마음 극장=="),
     (date(2026, 9, 13), "속마음에 자막을 다는, ==속마음 극장=="),
     (date(2026, 9, 12), "속마음에 자막을 다는, ==속마음극장=="),
@@ -1240,6 +1262,27 @@ PROMISE_HISTORY = [
 #    🔴 날짜가 없는 폴더는 새 규칙으로 본다 — `_dated()` 도 날짜가 없으면 최신값을 주므로
 #    «어느 문구를 기다리나»와 «어떻게 재나»가 같은 시대를 가리킨다(갈리면 조용히 틀린다).
 PROMISE_EXACT_SINCE = date(2026, 9, 1)
+
+# 🔴 **문구를 «위치 색인»으로 가리키지 않는다** (2026-09-29 신설 · ADR-0531).
+#    `PROMISE_HISTORY[1][1]` 이 「속마음에 자막을 다는, ==속마음 극장==」을 뜻한다고
+#    **두 게이트와 한 시험이 믿고 있었다**(S16 · `ship-check.sh` ②-1 · `check-storyboard.test.sh` ⑥-b).
+#    이력에 한 줄을 얹는 순간 그 색인이 **다른 문구를 가리킨다** — 2026-09-29 에 「속마음 동화」를
+#    얹자 `[1]` 이 「할 말까지」로 밀렸고, 그러면 **09-22 이후 편 전부가 요구받는 문구가
+#    조용히 바뀐다.** 실패하지 않고 «다른 것을 요구»하는 자리라 CLAUDE.md §9 가 부르는 그 병이다.
+#    👉 이름으로 잡는다. 문구를 바꿀 일이 생기면 이 상수를 바꾼다.
+PROMISE_UNIFIED_0923 = "속마음에 자막을 다는, ==속마음 극장=="
+
+# 🔴 시리즈 이름이 「속마음 극장」에서 「속마음 동화」로 바뀌는 날 (ADR-0531 D1·D2).
+#    시행일 근거는 위 PROMISE_HISTORY 의 10-12 항목 주석에 있다 — 슬러그 날짜가
+#    «나갈 예정일»이라 이미 10-11 까지 차 있고, 그보다 앞에 두면 나간 편이 빨개진다.
+SERIES_RENAME_SINCE = date(2026, 10, 12)
+
+# 🔴 «첫 컷의 큰 몸 동작» 어휘 (S119 · ADR-0532 D2). 게시 26편 실측에서 1만을 넘은 셋이
+#    쓴 동작 + `SCENE-DIRECTING.md` §첫 컷 체크리스트 ①이 든 예다.
+#    🔴 **목록은 실측으로만 늘린다** — 「움직인다」·「본다」 같은 일반어를 넣으면 전부 통과해서
+#    규칙이 헛돈다(CLAUDE.md §9 「헛도는 게이트」). 늘릴 때는 실제로 터진 편의 낱말을 넣는다.
+_BIG_MOTION = ("뻗", "뒤집", "드러눕", "매달", "뛰", "흔들", "밀어", "던지",
+               "달려", "껴안", "올라", "넘어", "쏟", "휘둘")
 
 # 🔴 아래 셋은 «지금 값»이다 — 검사는 `_dated()` 로 **편 날짜의 값**을 본다.
 #    다른 스크립트가 import 해서 쓰는 이름이라 남긴다(가장 최신 = history[0]).
@@ -4025,6 +4068,15 @@ def check(folder, lang=None):
     #    신설일 이후 편만 본다 — 새 편이 축을 통째로 빠뜨리는 건 이걸로 잡힌다.
     _shot_new = (_episode_date(folder) or SHOT_CUTOFF) >= SHOT_CUTOFF
     _kinds = {str(c.get("shot") or "") for c in _shot_cuts}
+    # 🔴 **2종도 드라마가 아니다** (2026-09-29 · ADR-0532 D3). 하드는 «전부 같을 때»뿐이라
+    #    `close·two` 두 종만 돌려 써도 통과했다 — 2026-09-22 실측에서 8편이 **글자 하나 안
+    #    틀리고** `two·two·close·close·close` 였던 그 자리다. 하드를 올리면 재고가 막히므로
+    #    **경고로 한 칸 위를 본다**: 4컷 이상인데 샷이 2종 이하면 띄운다.
+    if _shot_new and len(_shot_cuts) >= 4 and 1 < len(_kinds) <= 2:
+        print(f"   \U0001F53A S67 장면 {len(_shot_cuts)}컷이 샷 {len(_kinds)}종"
+              f"({'·'.join(sorted(_k or '미지정' for _k in _kinds))})으로만 돌아간다 — "
+              f"얼굴·손·방이 안 갈리면 편끼리도 같아 보인다. `wide`(방 전체)나 "
+              f"`insert`(손과 물건만)를 한 컷 섞어라 (SCENE-DIRECTING §0)")
     if _shot_new and len(_shot_cuts) >= 4 and len(_kinds) == 1:
         err.append(f"S67 장면 {len(_shot_cuts)}컷이 **전부 같은 샷**이다 "
                    f"({sorted(_kinds)[0] or '미지정'}) — 크기가 안 바뀌면 드라마가 아니라 "
@@ -5241,13 +5293,27 @@ def check(folder, lang=None):
         #    👉 `S35` 는 같은 날 `_say_fmt` 로 풀렸는데 여기만 손이 안 갔다. 같은 자를 댄다.
         #    🔴 자리가 바뀐 것이지 **주는 것이 줄지 않았다** — 오히려 목소리까지 준다.
         _hand = _has_handoff_line(cuts) or bool(str(meta.get("parentLine") or "").strip())
-        if (_episode_date(folder) or PROMISE_BRANCH_SINCE) >= PROMISE_BRANCH_SINCE:
+        _ed16 = _episode_date(folder) or PROMISE_BRANCH_SINCE
+        if _ed16 >= SERIES_RENAME_SINCE:
+            # 🔴 **새 이름 시대는 이력이 곧 답이다** (2026-09-29 · ADR-0531 D2).
+            #    아래 «통일» 갈래는 09-22~10-11 편만 붙잡는다 — 그 시대의 문구는
+            #    이력의 첫 줄이 아니라서 이름으로 잡아야 했다(PROMISE_UNIFIED_0923).
+            #    10-12 부터는 이력의 첫 줄이 그대로 답이라 `_dated()` 로 읽는다.
+            _pro = _dated(PROMISE_HISTORY, folder)
+            if cta.get("promise", "") != _pro:
+                err.append(
+                    f"S16 promise 가 낡았다 — 2026-10-12 부터 시리즈 이름이 «속마음 동화»다 "
+                    f"(ADR-0531 D2). {_pro!r} 여야 한다. 지금 값: {cta.get('promise','')!r}")
+            _pro = None          # 아래 옛 갈래를 건너뛴다
+        elif _ed16 >= PROMISE_BRANCH_SINCE:
             # 🔴 **갈래를 걷는다 — 하나로 통일한다** (2026-09-23 사장님 「속마음에 자막을
             #    다는 으로 통일해」). 옛 판은 «연구 + 건네는 말이 있으면 「속마음부터 할
             #    말까지」»로 갈랐는데, 그 갈래 때문에 `ship-check`(늘 「자막을 다는」을 요구)와
             #    **정반대를 요구하는** 상태가 됐다 — 어느 쪽에 맞춰도 하나는 빨갛다.
             #    사장님이 하나로 정하셨으므로 갈래를 없앤다.
-            _pro = PROMISE_HISTORY[1][1]
+            #    🔴 위치 색인(`PROMISE_HISTORY[1][1]`)에서 **이름**으로 바꿨다 (2026-09-29) —
+            #    이력에 줄을 얹으면 색인이 가리키는 문구가 조용히 바뀐다(상수 주석 참조).
+            _pro = PROMISE_UNIFIED_0923
             if cta.get("promise", "") != _pro:
                 err.append(
                     f"S16 promise 가 이 편이 주는 것과 안 맞는다 — 마지막 연구 컷에 "
@@ -5484,6 +5550,65 @@ def check(folder, lang=None):
             print(f"   \U0001F53A S114 마지막 속마음 컷에 «엄마»가 없다 — "
                   f"컷{_blk[0]} 「{_blk[1]}」. 앞 컷이 엄마를 세워 뒀으면 그대로 간다"
                   f"(⑤ 화장실 편이 그렇다). 물건·자기 얘기로 닫히는 것이면 고쳐라")
+
+    # ── S119. 첫 컷은 움직인다 ── (2026-09-29 신설 · ADR-0532 D2·D3)
+    # ── S120. 한 편에 같은 앵글을 세 번 넘게 쓰지 않는다 ── (2026-09-29 신설 · ADR-0532 D2)
+    #
+    # 🔴 왜 생겼나: 게시 26편 전수(2026-09-29)에서 1만을 넘은 셋이 **전부 첫 컷에 큰 몸
+    #    동작**이었다(EP.18 팔 뻗고 욺 37,630 · EP.15 물구나무 32,083 · 물먹고싶어 부모
+    #    흔들기 20,159). 나머지 23편은 대부분 서 있거나 앉아 있거나 눈을 감은 정지였고
+    #    조회 중앙이 N 이다. 같은 소재 쌍이 9배 갈린 자리도 있다 — 「물 먹고 싶어」
+    #    (20,159 · 부모를 흔든다) vs EP.14 「물 줘」(2,171 · 앉아 있다).
+    #
+    # 🔴 **경고다. 하드가 아니다** (사장님 택1 · 2026-09-29). 표본이 **셋**이고 그 셋이
+    #    장소·동작·게시 시점을 한꺼번에 바꿔서 **무엇이 움직였는지 아직 안 갈렸다.**
+    #    규칙을 근거보다 세게 걸지 않는다. 승격 조건은 SCORECARD `C16` 에 있다 —
+    #    8편 2×2 에서 큰 동작 4편 중앙 ≥ 정지 4편 중앙 × 1.5.
+    #
+    # 🔴 `SCENE-DIRECTING.md` §3 은 2026-09-22 에 「한 편 안에서 같은 앵글을 두 번 넘게
+    #    쓰지 않는다」고 **옳게 적혀 있었는데 세는 기계가 없었다.** 같은 문서 §0 의 실측이
+    #    그 대가다 — 8편이 전부 눈높이였고 샷 순서가 글자 하나 안 틀리고 같았다.
+    #
+    # 🔴 소급 면제 2026-09-29 — 이전 편은 안 본다(S103·S117 과 같은 장치).
+    _S119_CUT = date(2026, 9, 29)
+    if (_episode_date(folder) or _S119_CUT) >= _S119_CUT:
+        _scn = [c for c in cuts if c.get("kind") == "scene" and not c.get("rcard")]
+        if _scn:
+            _c0 = _scn[0]
+            _mv = str(((_c0.get("cam") or {}).get("move") or "static")).strip()
+            _mo = str(_c0.get("motion") or "")
+            if _mv in ("", "static") and not any(w in _mo for w in _BIG_MOTION):
+                print(f"   \U0001F53A S119 첫 장면 컷{_c0.get('n')} 이 멈춰 있다 — "
+                      f"`cam.move` 가 «{_mv or 'static'}» 이고 `motion` 에 큰 동작이 없다. "
+                      f"1만을 넘은 세 편은 전부 첫 컷에 큰 몸 동작이 있었다"
+                      f"({'·'.join(_BIG_MOTION[:6])} …). 카메라를 켜거나 동작을 넣어라 "
+                      f"(ADR-0532 D2 · 가설이라 막지는 않는다 · SCORECARD C16)")
+        _ang = [str(((c.get("cam") or {}).get("angle") or "eye")) for c in _scn]
+        for _a in set(_ang):
+            if _ang.count(_a) > 3 and len(_scn) >= 4:
+                print(f"   \U0001F53A S120 장면 {len(_scn)}컷 중 {_ang.count(_a)}컷이 같은 앵글"
+                      f"(«{_a}»)이다 — 화면이 한 번도 안 뒤집히면 지루함이 안 끊긴다. "
+                      f"`cam.angle` 은 eye·low·high 셋이다 (SCENE-DIRECTING §3)")
+
+    # ── S121. 무대가 최근 편과 겹친다 ── (2026-09-29 신설 · ADR-0532 D1)
+    #
+    # 🔴 왜 생겼나: `SCENE-DIRECTING.md` §2 가 「무대는 편마다 겹치지 않게」라고 적었는데
+    #    **세는 기계가 없다.** 같은 문서 §0 실측이 그 결과다 — 8편 중 **셋이 같은 낮 거실**.
+    #    2026-09-29 에 EP.22~26 을 다시 재니 집 밖 무대가 **1/5** 였고, 게시 26편 중
+    #    첫 장면이 집 밖인 편은 **둘**이었다.
+    # 🔴 **이 검사는 그 편 폴더만 본다** — 옆 편을 읽으면 브랜치마다 답이 달라진다.
+    #    그래서 «최근 편과 겹치나»가 아니라 **«무대를 적었나»**를 본다. 안 적으면 모델이
+    #    컷마다 방을 새로 짓고, 그게 배경이 안 이어지는 진짜 원인이었다(ADR-0514).
+    _S121_CUT = date(2026, 9, 29)
+    if (_episode_date(folder) or _S121_CUT) >= _S121_CUT:
+        if not str(meta.get("stage") or "").strip():
+            print(f"   \U0001F53A S121 `meta.stage` 가 비어 있다 — 편이 서는 **방**을 한 번 적어라"
+                  f"(벽·창·가구 배치·바닥·색). 안 적으면 `scene-prompt` 가 컷마다 방을 새로 "
+                  f"짓고 배경이 안 이어진다(ADR-0514). 야외 편이면 「야외다 — 실내가 아니다」와 "
+                  f"«실내 물건은 화면에 하나도 없다»를 같이 적는다 (SCENE-DIRECTING §8)")
+        if not str(meta.get("place") or "").strip():
+            print(f"   \U0001F53A S121 `meta.place` 가 비어 있다 — 원장이 집 안/밖을 못 센다"
+                  f"(ADR-0532 D5 · rank-performance.py 의 장소 칸)")
 
     caps = sum(len(cap_lines(c)) for c in cuts)
     # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
