@@ -113,7 +113,7 @@ def main():
     print(f"{'조회':>6} {'도달':>6} {'공유':>4} {'공유율':>6} {'저장':>4} "
           f"{'체류':>5} {'평균':>5} "
           f"{'팔로우':>5} {'팔/도달':>7}  "
-          f"{'편':<7}{'형식':<4}{'훅문형':<13}{'길이':>6}  슬러그")
+          f"{'편':<7}{'형식':<4}{'무대':<12}{'훅문형':<13}{'길이':>6}  슬러그")
     for d in shown:
         m = latest(d)     # 🔴 한 벌은 한 시각에서 통째로 온다 — 칸끼리 섞지 않는다
         cell = lambda k, w: f"{m.get(k):>{w}}" if num(m.get(k)) is not None else f"{'—':>{w}}"
@@ -131,6 +131,9 @@ def main():
               f"{str(_fo) if _fo is not None else '—':>5} {r2}  "
               f"{ {'defend-child':'아이','correct-parent':'부모','inform':'정보'}.get(d.get('stance'),'—'):<5}"
               f"{str(d.get('format') or '—'):<4}"
+              # 🔴 무대 칸 (2026-09-29 · ADR-0532 D5). 집 안/밖을 원장이 못 세면
+              #    8편 2×2 를 돌려도 사람이 손으로 세고, 그러다 틀린다.
+              f"{str(d.get('place') or '—')[:11]:<12}"
               f"{str(d.get('hook_formula') or '—'):<13}{cell('duration_sec', 6)}  {d.get('slug', '?')}{mark}")
 
     print("\n🔴 축 판정은 사람이 한다 — 상위 편의 공통 프레임(속마음 번역)은 ADR-0114 Context.")

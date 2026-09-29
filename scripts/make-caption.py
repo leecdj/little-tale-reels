@@ -272,12 +272,15 @@ def build_v6(d, folder=None):
 
     tags, placeholder = hashtags_of(folder)
     tg = tags.split()
-    if _cc._V6_TAG_FIXED not in tg:
-        tg = [_cc._V6_TAG_FIXED] + [t for t in tg if t != "#리틀테일"]
+    # 🔴 고정 태그는 **편 날짜**가 고른다 (2026-09-29 · ADR-0531 D1 — 시리즈 개명).
+    #    상수를 직접 읽으면 10-12 이후 편에 옛 이름이 붙고 A22 가 반려한다.
+    _fixed = _cc._fixed_tag(folder) if hasattr(_cc, "_fixed_tag") else _cc._V6_TAG_FIXED
+    if _fixed not in tg:
+        tg = [_fixed] + [t for t in tg if t != "#리틀테일"]
     tg = tg[:_cc._V6_TAGS_N]
     if len(tg) < _cc._V6_TAGS_N or placeholder:
         notes.append(f"⚠️  해시태그를 편의 주제로 바꾸세요 — **{_cc._V6_TAGS_N}개** · "
-                     f"«{_cc._V6_TAG_FIXED}» 고정 + 주제·일반 {_cc._V6_TAGS_N - 1}개 (A22)")
+                     f"«{_fixed}» 고정 + 주제·일반 {_cc._V6_TAGS_N - 1}개 (A22)")
 
     parts = [p for p in (hook_block, inner_block, res_block, say_block,
                          "\n".join(tail_lines), " ".join(tg)) if p]

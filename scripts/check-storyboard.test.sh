@@ -1355,18 +1355,25 @@ t "옛 시대 편도 «지금 값» follow 는 통과한다 (ADR-0166)" \
 #    예약된 편 셋(09-15·09-16·09-18)이 전부 반려**됐다. 오류 문장은 그때도
 #    「_pro 또는 지금 값」이라고 말하고 있었다 — 틀린 건 문장이 아니라 비교였다.
 #    🔴 날짜·문구를 여기 베껴 적지 않는다. 정본에서 «직전 시대»를 읽어 온다.
+#    🔴 **위치 색인 `[1]` 에서 «조건»으로 바꿨다** (2026-09-29 · ADR-0531). `[1]` 은
+#       이력에 줄이 얹힐 때마다 **다른 시대를 가리킨다** — 09-29 에 「속마음 동화」를
+#       얹자 `[1]` 이 09-13 에서 09-22 로 밀렸고, 09-22 이후는 «통일» 갈래가 따로
+#       붙잡는 구간이라 이 시험이 엉뚱한 자리를 재게 된다.
+#       👉 고르는 조건은 **«갈래가 생기기 전의 시대»** 다 — 거기가 `_dated()` 가
+#       그대로 답인 유일한 구간이라 이 시험의 뜻과 맞는다.
 ERAPRO="$(python3 - <<'_PY'
 import importlib.util
 s=importlib.util.spec_from_file_location("cs","scripts/check-storyboard.py")
 m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
-print(m.PROMISE_HISTORY[1][1])
+print([t for (d, t) in m.PROMISE_HISTORY if d < m.PROMISE_BRANCH_SINCE][0])
 _PY
 )"
 ERADAY="$(python3 - <<'_PY'
 import importlib.util, datetime
 s=importlib.util.spec_from_file_location("cs","scripts/check-storyboard.py")
 m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
-print((m.PROMISE_HISTORY[1][0] + datetime.timedelta(days=1)).isoformat())
+print(([d for (d, t) in m.PROMISE_HISTORY if d < m.PROMISE_BRANCH_SINCE][0]
+       + datetime.timedelta(days=1)).isoformat())
 _PY
 )"
 t "그 편 시대의 promise 는 통과한다 (지금 값이 아니어도)" \

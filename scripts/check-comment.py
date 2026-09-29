@@ -730,6 +730,18 @@ _V6_CTA = [
 # A21 — 제품 홍보 (절대룰 2). 캡션 본문은 제품을 말하지 않는다.
 _V6_PRODUCT = re.compile(r"리틀테일|Little\s*Tale|프로필\s*링크|동화를\s*읽는\s*아이")
 _V6_TAG_FIXED = "#속마음극장"
+# 🔴 **시리즈 이름이 바뀐다 — 「속마음 극장」 → 「속마음 동화」** (2026-09-29 · ADR-0531 D1).
+#    고정 해시태그도 이름의 일부라 같이 간다. 🔴 **날짜로 가른다** — 이미 나간 캡션을
+#    소급해서 빨갛게 만들지 않는다(시행일 근거는 `check-storyboard.SERIES_RENAME_SINCE`).
+#    인스타는 캡션은 고쳐 주지만(영상과 달리), 나간 편을 전부 손으로 고칠 일은 아니다.
+_V6_TAG_FIXED_NEW = "#속마음동화"
+_SERIES_RENAME_SINCE = date(2026, 10, 12)
+
+
+def _fixed_tag(folder: str) -> str:
+    """이 편이 달아야 하는 고정 해시태그 — 편 날짜로 가른다 (ADR-0531 D1)."""
+    d = _ep_date(folder or "")
+    return _V6_TAG_FIXED_NEW if (d or date(2026, 1, 1)) >= _SERIES_RENAME_SINCE else _V6_TAG_FIXED
 _V6_TAGS_N = 5                      # 🔴 2026-09-21 사장님 지시 「해시태그만 5개로 줄여라」
 
 
@@ -933,8 +945,11 @@ def check_caption_v6(text: str, folder: str) -> tuple[list[str], list[str]]:
     else:
         if len(tg) != _V6_TAGS_N:
             err.append(f"A22 해시태그는 {_V6_TAGS_N}개다 (지금 {len(tg)}개)")
-        if _V6_TAG_FIXED not in tg:
-            err.append(f"A22 «{_V6_TAG_FIXED}» 이 없다 — 고정 태그 1개 + 주제·일반 4개")
+        _want_tag = _fixed_tag(folder)
+        if _want_tag not in tg:
+            err.append(f"A22 «{_want_tag}» 이 없다 — 고정 태그 1개 + 주제·일반 4개"
+                       + ("  (2026-10-12 부터 시리즈 이름이 «속마음 동화»다 · ADR-0531)"
+                          if _want_tag == _V6_TAG_FIXED_NEW else ""))
     if HASHTAG.findall(body):
         err.append("A22 해시태그가 본문에 있다 — 맨 끝 한 줄이다")
 
