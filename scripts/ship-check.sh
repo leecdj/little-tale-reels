@@ -247,12 +247,19 @@ if cta.get("variant") == "R5":
 #    `PROMISE_BRANCH_SINCE`(09-22) 이후 편은 갈래 없이 한 문구다 — `check-storyboard`
 #    S16 이 같은 날 같은 자로 바뀌었다. 여기만 옛 갈래를 들고 있으면 **두 게이트가
 #    정반대를 요구해** 어느 쪽에 맞춰도 하나는 빨갛다(실측: 오분만 — S16 통과 · 여기 반려).
+# 🔴 **이름으로 잡는다 — 위치 색인은 이력이 자라면 다른 문구를 가리킨다** (2026-09-29 · ADR-0531).
+#    `PROMISE_HISTORY[1][1]` 이 「속마음에 자막을 다는」을 뜻한다고 여기와 S16 과 시험이
+#    같이 믿고 있었다. 09-29 에 「속마음 동화」를 한 줄 얹자 그 색인이 밀렸다 —
+#    실패가 아니라 **조용히 다른 것을 요구**하는 자리다.
 _pro_now = cs.PROMISE_HISTORY[0][1]
 _edate = cs._episode_date(D) if hasattr(cs, "_episode_date") else None
-if hasattr(cs, "PROMISE_BRANCH_SINCE") and (_edate or cs.PROMISE_BRANCH_SINCE) >= cs.PROMISE_BRANCH_SINCE:
-    _pro_now = cs.PROMISE_HISTORY[1][1]
+_ed = _edate or cs.PROMISE_BRANCH_SINCE
+if hasattr(cs, "SERIES_RENAME_SINCE") and _ed >= cs.SERIES_RENAME_SINCE:
+    _pro_now = cs.PROMISE_HISTORY[0][1]        # 새 이름 시대 — 이력의 첫 줄이 답이다
+elif hasattr(cs, "PROMISE_BRANCH_SINCE") and _ed >= cs.PROMISE_BRANCH_SINCE:
+    _pro_now = cs.PROMISE_UNIFIED_0923
 elif hasattr(cs, "_has_handoff_line") and not cs._has_handoff_line(d.get("cuts")):
-    _pro_now = cs.PROMISE_HISTORY[1][1] if len(cs.PROMISE_HISTORY) > 1 else _pro_now
+    _pro_now = cs.PROMISE_UNIFIED_0923
 want = {"promise": _pro_now,
         "follow":  cs.FOLLOW_HISTORY[0][1],
         "soft":    cs.SOFT_HISTORY[0][1]}
