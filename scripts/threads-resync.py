@@ -19,6 +19,11 @@
 import argparse, importlib.util, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+import importlib.util as _ilu, os as _os
+_s = _ilu.spec_from_file_location("_tr", _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "_threads_retired.py"))
+_TR = _ilu.module_from_spec(_s); _s.loader.exec_module(_TR)
 CHANNEL = "BUFFER_CHANNEL_THREADS_OLD"
 
 
@@ -81,6 +86,7 @@ def build(slug, node):
 
 
 def main():
+    _TR.die_if_retired("스레드 Buffer 예약 동기화(threads-resync.py)")
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only", default=None, help="슬러그 하나만")

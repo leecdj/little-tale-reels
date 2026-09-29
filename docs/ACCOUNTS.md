@@ -106,7 +106,12 @@ channel(id:"BUFFER_CHANNEL_IG_EN_OLD…")                   → {name: littletal
 |---|---|---|
 | **`@littletale.kids` (한국 · 현행)** | 인스타 | **`BUFFER_CHANNEL_IG_KR`** |
 | ~~영어 계정~~ (안 씀) | 인스타 | `BUFFER_CHANNEL_IG_EN_OLD` |
-| `@littletale.kids` (한국) | **스레드** | `BUFFER_CHANNEL_THREADS_OLD` |
+| ~~`@littletale.kids` (한국)~~ **스레드 — 2026-09-29 폐지** | 스레드 | ~~`BUFFER_CHANNEL_THREADS_OLD`~~ |
+
+🔴 **스레드 Buffer 자동 발행은 2026-09-29 에 폐지됐다 — 스레드는 Aside 가 직접 발행한다.**
+그날 이 채널의 예약 **10건을 지웠다**(발행분 21건은 기록으로 남겼다). **되살리지 않는다** —
+`scripts/_threads_retired.py` 가 적재 스크립트를 거부한다. 근거는 `CLAUDE.md` · `docs/THREADS.md` 머리말.
+👉 **채널 한도(무료 3)를 세는 아래 계산은 이제 인스타 둘만 해당한다.**
 
 🔴 **핸들로 채널을 고르지 마라 — ID 로 고른다.** 2026-09-21 에 카드뉴스 1화를 올리다
 이 함정 바로 앞에서 멈췄다: `publish-buffer.sh` 를 `--channel` 없이 돌렸는데, 자동조회가
