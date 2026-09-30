@@ -57,6 +57,11 @@ MODEL = "wan2_7"
 MIN_DUR = 2          # wan2_7 하한
 WAN_PROMPT_MAX = 4000   # 실측 3,231자 통과 · 문서값은 미확인
 TAIL = 0.35          # 말이 끝난 뒤 입이 닫힐 여유
+# 🔴 **해상도는 인자로 받는다** (2026-09-30 · 사장님 「1080p 로 다시 굽는다」).
+#    모델이 720p 로 내면 716×1284 인데 우리 화면은 1080×1920 이라 **1.5배 확대**된다 —
+#    오늘 걷어낸 변환 중 **이것만 공짜로 안 됐다**(나머지는 후처리라 0원이었다).
+#    값: 2초에 720p 3크레딧 · 1080p **5크레딧**.
+#    🔺 기본값은 아직 720p 다 — 한 편으로 견줘 보고 정한다.
 RES = "720p"
 AR = "9:16"
 
@@ -201,6 +206,8 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--cut", type=int, default=None)
     ap.add_argument("--dry-run", action="store_true", help="굽지 않고 견적·프롬프트만 찍는다")
+    ap.add_argument("--resolution", default=RES, choices=("720p", "1080p"),
+                    help=f"모델 해상도 (기본 {RES} · 1080p 는 2초에 5크레딧 vs 3)")
     a = ap.parse_args()
 
     folder = a.folder.rstrip("/")
@@ -227,7 +234,7 @@ def main():
 
         cost = sh("higgsfield", "generate", "cost", MODEL, "--prompt", prompt,
                   "--start-image", str(img.resolve()), "--audio", str(aud.resolve()),
-                  "--duration", str(dur), "--resolution", RES, "--aspect-ratio", AR)
+                  "--duration", str(dur), "--resolution", a.resolution, "--aspect-ratio", AR)
         cr = cost.stdout.strip().splitlines()[-1] if cost.stdout.strip() else cost.stderr.strip()
         print(f"── 컷{n} · 말 {need}초 → 클립 {dur}초 · {cr} · 프롬프트 {len(prompt)}자")
         try:
@@ -239,7 +246,7 @@ def main():
 
         job = sh("higgsfield", "generate", "create", MODEL, "--prompt", prompt,
                  "--start-image", str(img.resolve()), "--audio", str(aud.resolve()),
-                 "--duration", str(dur), "--resolution", RES, "--aspect-ratio", AR)
+                 "--duration", str(dur), "--resolution", a.resolution, "--aspect-ratio", AR)
         jid = (job.stdout.strip().splitlines() or [""])[-1].strip()
         if not re.fullmatch(r"[0-9a-f-]{36}", jid):
             raise SystemExit(f"❌ 컷{n}: 작업을 못 만들었다 — {job.stdout}{job.stderr}")
