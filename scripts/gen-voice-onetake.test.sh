@@ -482,7 +482,7 @@ except SystemExit: pass
 d = pathlib.Path(tempfile.mkdtemp())
 (d/"voice").mkdir()
 # 무음 mp3 두 개 — 하나는 속마음(1-0), 하나는 대사(2-0)
-for lid in ("1-0", "2-0"):
+for lid in ("1-0", "2-0", "say"):   # 🔴 say = 커튼 뒤 «엄마 한마디»(meta.parentLine)
     subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","anullsrc=r=44100:cl=mono",
                     "-t","2.0","-c:a","libmp3lame","-q:a","2",str(d/"voice"/f"v-{lid}.mp3")],check=True)
 sb = {"cuts":[{"n":1,"vo":["속마음 한 줄"]},
@@ -498,6 +498,10 @@ print("SECOND_NOOP", abs(t2 - t1) < 0.01)
 print("THIRD_NOOP", abs(t3 - t1) < 0.01)
 print("SAY_UNTOUCHED", abs(dur("2-0") - s0) < 0.01)
 print("MARKER", (d/"voice"/".paced.json").is_file())
+# 🔴 **엄마 한마디는 속마음이 아니다** (2026-10-01 · 사장님 「엄마말 한마디가 … 왜 이렇게 빨라진 거지」)
+#    `v-say.mp3` 는 lid 가 `say` 라 «대사 줄» 집합(`{컷}-{줄}`)에 안 들어간다. 그래서 옛 판은
+#    그걸 **속마음으로 세고 1.071배 당겼다** — 엄마가 소리 내어 하는 말에 머릿속 생각 속도가 걸렸다.
+print("SAY_LINE_UNTOUCHED", abs(dur("say") - 2.0) < 0.01)
 shutil.rmtree(d, ignore_errors=True)
 IDPY
 )"
@@ -506,6 +510,7 @@ chk "두 번째 실행은 아무것도 안 한다"    "SECOND_NOOP True"
 chk "세 번째도 그대로다"               "THIRD_NOOP True"
 chk "대사 줄은 손대지 않는다"           "SAY_UNTOUCHED True"
 chk "걸었다는 것을 파일로 남긴다"        "MARKER True"
+chk "엄마 한마디(v-say)는 안 당긴다"     "SAY_LINE_UNTOUCHED True"
 
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
