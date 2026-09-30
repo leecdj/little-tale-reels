@@ -1,0 +1,9 @@
+{
+  "_why": "Veo 3.1 fast · durationSeconds 4 · 9:16 · 실측으로 찾은 유일한 통과 문형이다 (2026-09-19).",
+  "_rule": "🔴 입·입술·말(mouth/lips/speak/talk/lip sync)을 한 단어라도 쓰면 third-party content 가드레일에 걸려 통째로 필터된다 — 부드럽게 써도 막힌다(실측 3회). 그런데 안 쓰면 Veo 가 우는 얼굴의 입을 열어 버린다. 갇힌 자리를 여는 문형이 이것이다: 사람을 «사진처럼 얼린다». 입을 언급하지 않고 입이 닫힌 채로 남는다. 통과 + 입 닫힘을 프레임 전수로 확인했다.",
+  "_recipe": "Only the camera moves, {MOVE}. Everything else is completely frozen, like a still photograph.",
+  "cut1": "Only the camera moves, pushing in very slowly. Everything else is completely frozen, like a still photograph.",
+  "cut2": "Only the camera moves, pushing in very slowly. Everything else is completely frozen, like a still photograph.",
+  "cut3": "Only the camera moves, pushing in very slowly. Everything else is completely frozen, like a still photograph.",
+  "cut4": "Only the camera drifts in very slightly. Everything else is completely frozen, like a still photograph."
+}

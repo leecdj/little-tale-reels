@@ -1,0 +1,57 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY. From those sheets take BOTH the identity AND the rendering technique — the volumetric 3D geometry, the skin shading, the fabric thickness, the lighting and the floor shadow. Render the room and every prop in that same 3D technique, never as a flat drawing behind a 3D figure. STYLE LOCK (identical in every cut of this episode): Pixar-quality 3D animation render — real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light, gentle contact shadows on the floor. NO outlines and NO cel-shading — this is a 3D render, never a flat vector illustration and never a sticker. Soft pastel palette. COLOUR LOCK: Milli's curly bob is AUBURN #A27655 (muted red-brown) — NEVER blonde, NEVER golden, NEVER pale apricot — if in doubt go REDDER and DARKER, not lighter.
+🔴 Among the attached references there may be a FINISHED FRAME of this episode or of this art style (a 'style anchor'). Match its rendering technique, line treatment, palette, and the actors' exact faces and outfits. The anchor IMAGE outranks any written style description below.
+🔴 THE BACKGROUND FILLS THE FRAME TO ALL FOUR EDGES. Never leave a blank white or grey band — especially across the TOP of the frame. The wall, ceiling or room continues to the very edge. A flat empty strip reads as a broken render, not as air.
+
+ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
+picture, no border, no second scene stacked below. One continuous moment in one room.
+
+🔴 CONTINUITY (identical in every cut of this episode — never drift):
+· MILLI — a 5-year-old girl, SHORT CURLY AUBURN bob (the hair must NOT pass her ears), wearing a
+  PALE BUTTER-YELLOW HOODED RAINCOAT with five small white round buttons down the front,
+  BARE LEGS and RED RUBBER RAIN BOOTS. No leggings, no tights, no socks.
+· MOM — SHOULDER-LENGTH WAVY BROWN hair, a SOFT LILAC LONG-SLEEVED KNIT top, dark grey trousers.
+· PLACE — the same living room of a warm family home, in the EVENING. Honey-coloured wood floor
+  with a woven rug, cream walls, a low sofa, a bookshelf, a floor lamp with a warm amber shade.
+  Never daytime, never outdoors.
+· LIGHT — one warm amber floor lamp, low and from the LEFT. 🔴 The episode gets BRIGHTER in one
+  direction only: cuts 1–3 are dim and low, cut 4 is the warmest and clearest. It never goes back.
+· 🔴 NO name tag, NO lettering on any clothing.
+
+🔴 MOUTH LOCK — THE MOST IMPORTANT RULE IN THIS EPISODE:
+Every word in this film is UNSPOKEN INNER THOUGHT. Nobody says anything out loud, so
+🔴 EVERY MOUTH IS CLOSED IN EVERY CUT. Milli's lips stay together; Mom's lips stay together.
+· NEVER draw an open mouth, parted lips, a gap between the lips, visible teeth, a visible
+  tongue, or a mouth caught mid-word. Not even slightly open.
+· The feeling is carried by the EYES, the EYEBROWS, the CHIN and the CHEEKS — never by the mouth.
+  A closed mouth can still act: it can press into a flat line, tighten at the corners, pull the
+  corners down, or tremble with a dimpled chin. Use those.
+· This holds even when she is crying. A child holding it in cries with a CLOSED, PRESSED mouth.
+
+FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
+· 🔴 THE TOP 27.5% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling or open room.
+  NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture. Anything
+  drawn inside it is destroyed later — a head that reaches into it comes out with the top sliced off.
+· Because of that strip, the top of the hair starts at its lower edge — about the 27.5% height
+  line — and never above it.
+· 🔴 The BOTTOM 24.5% of the frame holds no face and no key prop — fill it with the floor,
+  furniture, or whatever the scene already describes, drawn like any other part of the room.
+· 🔴 NEVER slice a person at the LEFT or RIGHT edge. A person may be cut ONLY by the BOTTOM edge.
+· 🔴 NO text, NO numbers, NO speech bubbles, NO cartoon motion lines, NO sweat drops, NO stars,
+  NO watermark anywhere in the picture.
+
+· 🔴 CAMERA: TIGHT FACE CLOSE-UP — her face fills the frame. Milli's head width is about 55-65%
+  of the picture width. Only her face, her curls and her joined hands at the very bottom edge are
+  in frame. Do not show her body. The background is melted into soft warm blur.
+· 🔴 NO fire in this cut. It is gone from the picture.
+
+SCENE (END FRAME — the moment after the event): Milli has brought BOTH HANDS UP TOGETHER just
+under her chin, the fingers loosely interlaced, small and tucked in at the very bottom edge of
+the frame. She is looking slightly UP and past the camera, at an adult who is not in shot.
+FACE (this is the acting): the fight has gone out of her and only the crying is left. TEARS ARE
+RUNNING CLEARLY down both cheeks, one catching the light on the way. 🔴 HER MOUTH IS CLOSED, the lips pressed
+together and the lower lip pushed up a little so the chin puckers — the face of a breath that
+never became a word. No gap between the lips, no teeth. Her EYES ARE LARGE
+AND WET AND STILL. Her EYEBROWS ARE LIFTED at the INNER ENDS.
+🔴 NO grin, NO shouting mouth. She is alone in this picture.
+
+--- 참조: brand/assets/character/3d/milli.png,output/drafts/2026-09-29-때릴때/scenes/.anchor.png · 비율: 9:16 · 배경: scene
