@@ -1,9 +1,9 @@
 ---
 adr: 0356
-status: accepted
+status: proposed
 date: 2026-09-08
 topic: positioning
-supersedes: 0156 (§D6 «링크가 생기면 소개글 넷째 줄을 링크 유도로 바꾼다» — 그 조항 하나만. 「링크는 하나다」와 팔로우 1순위는 그대로 산다)
+supersedes:
 superseded-by:
 ---
 
@@ -23,6 +23,16 @@ superseded-by:
 >
 > 👉 **사장님 확인이 필요하다** — 이 ADR 의 축 정련이 아직 서는가, 아니면 뒤의 결정들이
 > 이미 갈음했는가. 확인 전까지 **인용하지 마라.** 기록으로 건져 온 것이지 되살린 것이 아니다.
+>
+> 🔴 **frontmatter 두 칸을 고쳤다 — 본문은 한 글자도 안 건드렸다.**
+> · `status: accepted` → **`proposed`**. main 에 온 적이 없으니 «받아들여진» 적도 없다.
+> · `supersedes: 0156 (§D6 …)` → **비움.** 그 갈음은 **[ADR-0493](0493-the-profile-link-goes-live-with-a-tag.md) 이
+>   먼저 했고 main 에 있다**(ADR-0156 의 `superseded-by:` 가 0493 을 가리킨다).
+>   여기 남겨 두면 한 조항을 둘이 갈음한 것처럼 읽히고, `check-harness` **C7** 이 그걸 잡는다
+>   (실제로 잡혔다 — 2026-09-30).
+>   🔺 원래 적혀 있던 문장은 이것이다, 기록으로 남긴다:
+>   「0156 (§D6 «링크가 생기면 소개글 넷째 줄을 링크 유도로 바꾼다» — 그 조항 하나만.
+>   「링크는 하나다」와 팔로우 1순위는 그대로 산다)」
 
 > 🔴 **제작 스프린트 중 새 ADR 이다**([ADR-0348](0348-production-sprint-and-the-system-diet.md) 는 신설 0 을 걸었다).
 > 예외로 쓴 이유: 이건 새 기계가 아니라 **간판 정본의 뒤집기**다. `docs/decisions/` 가
