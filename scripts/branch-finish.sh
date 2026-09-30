@@ -187,6 +187,7 @@ case "${PR_STATE:-NONE}" in
       #    한 뒤로 머지가 PR 을 닫으므로, 이 자리는 **한 브랜치에 커밋을 두 번 얹을
       #    때마다** 걸린다 — 드문 사고가 아니라 **평시 경로**다.
       #    👉 아는 것은 기계가 한다. 실패하면 옛 안내로 되돌아간다(아래 else).
+      _OLDPR="$PR_NUM"
       _NEW=""
       _i=2
       while [ "$_i" -lt 30 ]; do
@@ -207,8 +208,19 @@ case "${PR_STATE:-NONE}" in
         done
         if [ "$_ok" = "1" ]; then
           BR="$_NEW"
+          # 🔴 **옛 PR 을 잊는다** (2026-09-30 · 이 회전 기능이 낸 사고를 같은 날 고쳤다).
+          #    $PR_STATE 는 아직 **옛 브랜치의** MERGED 다. 안 지우면 아래 ⑥ 의
+          #    `MERGED|CLOSED)` 칸이 「이 커밋들은 이미 origin/main 에 있습니다」를 찍고
+          #    **exit 0 으로 끝난다** — 새 브랜치엔 PR 이 없으니 그건 거짓이다.
+          #    실측: `chore/two-early-sends-are-gone-2` 가 push 까지 되고 «끝»이라고
+          #    답했는데 커밋은 main 에 없었다. ⑥ 머리의 주석이 경고한 **바로 그
+          #    거짓 성공**(PR #21 로 회수한 그 사고)을 이 기능이 되살린 것이다.
+          #    ⑥ 의 「나쁜 경우는 ④ 가 이미 걸렀다」는 전제가 회전으로 깨졌다 —
+          #    ④ 는 이제 «거르는» 게 아니라 **«고치는»** 자리다.
+          PR_NUM=""; PR_STATE=""
           echo "   ✅ $BR 로 옮겼습니다 (origin/main 에서 새로 땄고 커밋 $(echo "$_PICKS" | grep -c .) 개를 얹었습니다)"
           echo "   🔺 옛 브랜치는 그대로 둡니다 — 되돌릴 자리가 필요하면 거기 있습니다."
+          echo "   🔺 PR 은 **새로 엽니다** — 옛 PR #$_OLDPR 은 이 커밋을 안 실어 갑니다."
         else
           git cherry-pick --abort >/dev/null 2>&1 || true
           git switch - >/dev/null 2>&1 || true
@@ -259,8 +271,10 @@ case "${PR_STATE:-NONE}" in
     echo "✅ 이미 열린 PR #$PR_NUM — 커밋만 추가됐습니다"
     gh pr view "$PR_NUM" --json url --jq .url ;;
   MERGED|CLOSED)
-    # 🔴 나쁜 경우(main 에 못 가는 커밋)는 ④ 가 **밀기 전에** 이미 걸렀다.
-    #    여기까지 왔다면 올릴 것이 이미 main 에 있다는 뜻이다.
+    # 🔴 나쁜 경우(main 에 못 가는 커밋)는 ④ 가 **밀기 전에** 고쳤고(새 브랜치로 옮겨 심고
+    #    `PR_STATE` 를 지운다), 그러면 여기 안 온다. 그래서 이 칸까지 왔다는 것은
+    #    **올릴 것이 없다**는 뜻이다 — 회전이 돌았으면 `*)` 로 가서 PR 을 새로 연다.
+    #    🔴 2026-09-30: 회전이 `PR_STATE` 를 안 지워서 이 칸이 «끝났다»고 거짓말했다.
     echo "✅ PR #$PR_NUM 는 $PR_STATE 이고, 이 커밋들은 이미 origin/main 에 있습니다"
     exit 0 ;;
   *)
