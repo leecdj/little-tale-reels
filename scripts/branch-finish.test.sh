@@ -24,12 +24,16 @@ ROOT="$PWD"
 FAIL=0
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+tn() { if echo "$2" | grep -qF "$3"; then echo "  ✗ $1 — 있으면 안 됨: '$3'"; FAIL=1; else echo "  ✓ $1"; fi; }
 
 # ── 가짜 gh — 상태를 $GH_STATE 로 준다 ──────────────────────────────
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/gh" <<'GH'
 #!/usr/bin/env bash
 # `gh pr list --head <br> --state all --json number|state --jq ...` 만 흉내낸다
+# 🔴 **무엇으로 불렸는지 남긴다** — 그래야 «PR 을 새로 열었나»를 잴 수 있다.
+#    안 남기던 때 회전 기능이 PR 단계를 건너뛰는 사고를 냈다(2026-09-30).
+[ -n "${GH_LOG:-}" ] && echo "$*" >> "$GH_LOG"
 for a in "$@"; do case "$a" in number) echo "${GH_NUM:-99}"; exit 0 ;; state) echo "${GH_STATE:-}"; exit 0 ;; esac; done
 exit 0
 GH
@@ -74,6 +78,23 @@ t "커밋 내용이 그대로 온다"   "$(git log -1 --pretty=%s)"             
 t "옛 브랜치를 안 지운다"     "$(git rev-parse fix/이미머지됨)"                   "^$_ORIG_HEAD$"
 # 🔴 옛 계약의 핵심은 지킨다 — **닫힌 PR 의 브랜치**에는 여전히 안 민다
 t "닫힌 PR 브랜치엔 안 민다"  "$(git ls-remote --heads origin 'refs/heads/fix/이미머지됨' | wc -l | tr -d ' ')" "^0$"
+
+# 🔴 **회전 뒤에 PR 을 «새로» 여는가** (2026-09-30 · 이 회전 기능이 낸 사고)
+#    위 시험은 `--push-only` 라 ⑥(PR 단계)을 **한 번도 안 지났다.** 그래서 놓쳤다:
+#    회전이 `PR_STATE` 를 안 지워서 ⑥ 의 `MERGED|CLOSED)` 칸이
+#    「이 커밋들은 이미 origin/main 에 있습니다」를 찍고 **exit 0** 으로 끝났다.
+#    실측: `chore/two-early-sends-are-gone-2` 가 push 까지 되고 «끝»이라고 답했는데
+#    커밋은 main 에 없었다 — ⑥ 머리 주석이 경고한 그 거짓 성공(PR #21)의 재발이다.
+echo "▶ 회전한 뒤에는 PR 을 새로 연다 (옛 PR 을 잊는다)"
+git switch -q main
+git switch -qc fix/회전뒤피알
+echo 회전뒤 > r.txt
+git add r.txt && git commit -qm "회전 뒤에도 PR 은 열려야 한다"
+GH_LOG="$TMP/gh1.log" GH_STATE=MERGED GH_NUM=41 ./scripts/branch-finish.sh >"$TMP/o1b.txt" 2>&1 || true
+t "«-2» 로 옮겼다"            "$(git rev-parse --abbrev-ref HEAD)"           "^fix/회전뒤피알-2$"
+tn "«이미 main 에 있습니다»로 끝내지 않는다" "$(cat "$TMP/o1b.txt")" "이미 origin/main 에 있습니다"
+t "PR 을 새로 연다"           "$(grep -c 'pr create' "$TMP/gh1.log")"        "^[1-9]"
+t "새로 연다고 사람에게 말한다" "$(grep -c 'PR 은 \*\*새로 엽니다\*\*' "$TMP/o1b.txt")" "^[1-9]"
 
 echo "▶ PR 이 MERGED 이고 올릴 게 이미 main 에 있을 때 (정상 종료)"
 git switch -q main
