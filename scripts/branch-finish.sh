@@ -177,14 +177,53 @@ PR_STATE="$(gh pr list --head "$BR" --state all --json state --jq '.[0].state' 2
 case "${PR_STATE:-NONE}" in
   MERGED|CLOSED)
     if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
-      echo "🔴 이 브랜치의 PR #$PR_NUM 는 이미 **$PR_STATE** 입니다 — **밀지 않았습니다.**"
-      echo "   지금 커밋 $(git rev-list --count origin/main..HEAD)개는 **아무 PR 도 안 실어 갑니다.**"
-      echo "   닫힌 PR 은 새 커밋을 안 가져갑니다 — push 가 성공해도 main 에는 안 들어갑니다."
-      echo
-      echo "   → origin/main 에서 새 브랜치를 따서 옮겨 심으세요:"
-      echo "       ./scripts/branch-start.sh <새이름>"
-      echo "       git cherry-pick origin/main..$BR"
-      exit 1
+      _N="$(git rev-list --count origin/main..HEAD)"
+      echo "🔺 이 브랜치의 PR #$PR_NUM 는 이미 **$PR_STATE** 입니다 — 닫힌 PR 은 새 커밋을 안 실어 갑니다."
+      echo "   커밋 $_N 개가 갈 길이 없습니다. **옮겨 심습니다.**"
+      # ── 🔴 예전엔 여기서 «이렇게 하세요»만 찍고 죽었다 (2026-09-30 개정) ──
+      #    그 안내가 옳았지만, **스크립트가 이미 아는 것을 사람에게 시키는 자리**였다.
+      #    실측(2026-09-30): 안정화 작업 하루에 **다섯 번** 걸렸고 매번 사람이
+      #    branch-start + cherry-pick 을 손으로 쳤다. 절대룰 8 이 «끝은 도착»이라고
+      #    한 뒤로 머지가 PR 을 닫으므로, 이 자리는 **한 브랜치에 커밋을 두 번 얹을
+      #    때마다** 걸린다 — 드문 사고가 아니라 **평시 경로**다.
+      #    👉 아는 것은 기계가 한다. 실패하면 옛 안내로 되돌아간다(아래 else).
+      _NEW=""
+      _i=2
+      while [ "$_i" -lt 30 ]; do
+        _cand="$BR-$_i"
+        if ! git show-ref --verify --quiet "refs/heads/$_cand" \
+           && ! git show-ref --verify --quiet "refs/remotes/origin/$_cand"; then
+          _NEW="$_cand"; break
+        fi
+        _i=$((_i + 1))
+      done
+      # 🔴 **옮길 커밋에서 머지 커밋을 뺀다** — 이 스크립트가 바로 위에서 origin/main 을
+      #    합쳐 두므로 범위에 머지가 섞인다. cherry-pick 은 그걸 못 집는다.
+      _PICKS="$(git log --no-merges --reverse --format=%H origin/main..HEAD)"
+      if [ -n "$_NEW" ] && [ -n "$_PICKS" ] && git switch -c "$_NEW" origin/main >/dev/null 2>&1; then
+        _ok=1
+        for _c in $_PICKS; do
+          if ! git cherry-pick "$_c" >/dev/null 2>&1; then _ok=0; break; fi
+        done
+        if [ "$_ok" = "1" ]; then
+          BR="$_NEW"
+          echo "   ✅ $BR 로 옮겼습니다 (origin/main 에서 새로 땄고 커밋 $(echo "$_PICKS" | grep -c .) 개를 얹었습니다)"
+          echo "   🔺 옛 브랜치는 그대로 둡니다 — 되돌릴 자리가 필요하면 거기 있습니다."
+        else
+          git cherry-pick --abort >/dev/null 2>&1 || true
+          git switch - >/dev/null 2>&1 || true
+          git branch -D "$_NEW" >/dev/null 2>&1 || true
+          _NEW=""
+        fi
+      else
+        _NEW=""
+      fi
+      if [ -z "$_NEW" ]; then
+        echo "❌ 옮겨 심지 못했습니다 — 손으로 하세요:"
+        echo "       ./scripts/branch-start.sh <새이름>"
+        echo "       git cherry-pick origin/main..$BR"
+        exit 1
+      fi
     fi ;;
 esac
 

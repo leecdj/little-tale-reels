@@ -56,15 +56,24 @@ git switch -qc fix/이미머지됨
 echo 뒤늦은작업 > b.txt
 git add b.txt && git commit -qm "머지 뒤에 얹은 커밋"
 
-echo "▶ PR 이 이미 MERGED 인데 커밋이 더 있을 때"
-GH_STATE=MERGED GH_NUM=37 ./scripts/branch-finish.sh >"$TMP/o1.txt" 2>&1; RC=$?
+echo "▶ PR 이 이미 MERGED 인데 커밋이 더 있을 때 — **옮겨 심는다** (2026-09-30 개정)"
+# 🔴 **옛 계약은 «거부한다»였다.** 안내는 옳았지만 스크립트가 이미 아는 것을 사람에게
+#    시키는 자리였고, 절대룰 8(«끝은 도착») 뒤로는 머지가 PR 을 닫으므로 **한 브랜치에
+#    커밋을 두 번 얹을 때마다** 걸린다 — 실측 2026-09-30 하루에 다섯 번.
+#    👉 이제 origin/main 에서 `<브랜치>-2` 를 따서 커밋을 얹고 **평소 경로로 이어간다.**
+_ORIG_HEAD="$(git rev-parse HEAD)"
+GH_STATE=MERGED GH_NUM=37 ./scripts/branch-finish.sh --push-only >"$TMP/o1.txt" 2>&1; RC=$?
 
-t "거부한다"                "$RC"                                        "^[1-9]"
-t "«밀지 않았다»고 말한다"   "$(grep -c '밀지 않았습니다' "$TMP/o1.txt")"  "^[1-9]"
-t "PR 번호를 댄다"           "$(grep -c '#37' "$TMP/o1.txt")"             "^[1-9]"
-t "옮겨 심는 길을 알려준다"  "$(grep -c 'cherry-pick' "$TMP/o1.txt")"     "^[1-9]"
-# 🔴 이게 이 테스트의 전부다 — 예전 코드는 여기서 **원격에 브랜치가 생겼다**
-t "원격에 밀지 않았다"       "$(git ls-remote --heads origin 'refs/heads/fix/이미머지됨' | wc -l | tr -d ' ')" "^0$"
+t "거부하지 않는다 (옮겨 심고 이어간다)" "$RC"                                  "^0$"
+t "PR 번호를 댄다"           "$(grep -c '#37' "$TMP/o1.txt")"                    "^[1-9]"
+t "옮겼다고 말한다"          "$(grep -c '옮겼습니다' "$TMP/o1.txt")"             "^[1-9]"
+t "«-2» 브랜치로 옮긴다"     "$(git rev-parse --abbrev-ref HEAD)"                "^fix/이미머지됨-2$"
+t "origin/main 에서 새로 땄다" "$(git rev-list --count origin/main..HEAD)"       "^1$"
+t "커밋 내용이 그대로 온다"   "$(git log -1 --pretty=%s)"                        "머지 뒤에 얹은 커밋"
+# 🔴 옛 브랜치는 그대로 둔다 — 되돌릴 자리가 필요하다
+t "옛 브랜치를 안 지운다"     "$(git rev-parse fix/이미머지됨)"                   "^$_ORIG_HEAD$"
+# 🔴 옛 계약의 핵심은 지킨다 — **닫힌 PR 의 브랜치**에는 여전히 안 민다
+t "닫힌 PR 브랜치엔 안 민다"  "$(git ls-remote --heads origin 'refs/heads/fix/이미머지됨' | wc -l | tr -d ' ')" "^0$"
 
 echo "▶ PR 이 MERGED 이고 올릴 게 이미 main 에 있을 때 (정상 종료)"
 git switch -q main
