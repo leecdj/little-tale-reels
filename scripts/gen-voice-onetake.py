@@ -1196,15 +1196,39 @@ INNER_PACE = 1.2 / 1.12      # 낭독 1.12배 위에 얹어 최종 1.2배가 되
 
 
 def pace_inner(d, folder):
-    """속마음 줄만 `INNER_PACE` 만큼 더 당긴다 — 대사 줄은 손대지 않는다."""
-    import subprocess as _sp
+    """속마음 줄만 `INNER_PACE` 만큼 더 당긴다 — 대사 줄은 손대지 않는다.
+
+    🔴 **두 번 걸면 두 번 빨라진다 — 그래서 «걸었다»를 파일로 남긴다** (2026-10-01 신설).
+       이 함수는 `voice/v-*.mp3` 를 **제자리에서 덮어쓴다.** 그런데 이 스크립트는
+       대본이 안 바뀌면 원테이크를 다시 안 뜨고(«원테이크 그대로») **그 줄 파일을
+       그대로 둔 채** 여기까지 온다. 그러면 이미 당긴 파일을 또 당긴다.
+       실측(2026-10-01): 같은 폴더에 두 번 돌리자 1.256 → 1.181 → 1.113초.
+       **매 실행 6%씩 복리로 빨라진다.** 아무것도 실패하지 않는다 —
+       CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리다.
+       실제로 파일럿 한 편을 만들며 네 번 돌려 **약 1.3배 빠른 소리**가 나갔고,
+       사장님이 「속도가 왜 이렇게 빨라진 거지」로 잡았다.
+       👉 `voice/.paced.json` 에 **줄마다 (원본 크기·최종 길이)** 를 적는다.
+       다음 실행에서 그 줄 파일이 **그대로면 건너뛰고**, 다시 떠져서 달라졌으면 건다.
+    """
+    import subprocess as _sp, json as _json, hashlib as _hl
     out = folder / "voice"
     say_lids = {f"{c['n']}-{i}" for c in d.get("cuts", []) if c.get("voWho")
                 for i in range(len(c.get("vo") or []))}
-    done = 0
+    mark = out / ".paced.json"
+    try:
+        seen = _json.loads(mark.read_text())
+        if not isinstance(seen, dict): seen = {}
+    except Exception:
+        seen = {}
+    _sig = lambda f: f"{f.stat().st_size}:{_hl.sha1(f.read_bytes()).hexdigest()[:12]}"
+    done = skipped = 0
     for f in sorted(out.glob("v-*.mp3")):
         lid = f.stem[2:]
         if lid in say_lids:                      # 대사 줄 — 입이 그 속도로 움직인다
+            continue
+        # 🔴 이미 당긴 그 파일 그대로면 두 번 걸지 않는다
+        if seen.get(lid) == _sig(f):
+            skipped += 1
             continue
         tmp = f.with_suffix(".pace.mp3")
         r = _sp.run(["ffmpeg", "-v", "error", "-y", "-i", str(f),
@@ -1213,12 +1237,20 @@ def pace_inner(d, folder):
                     capture_output=True, text=True)
         if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
             tmp.replace(f); done += 1
+            seen[lid] = _sig(f)                  # 당긴 «결과»를 적는다 — 다음 실행의 자다
         else:
             tmp.unlink(missing_ok=True)
             print(f"  🔺 {f.name} 속마음 당김 실패 — 원본 속도로 둔다")
+    try:
+        mark.write_text(_json.dumps(seen, ensure_ascii=False, indent=1))
+    except Exception as e:
+        print(f"  🔺 .paced.json 을 못 썼다({e}) — 다음 실행에서 또 당길 수 있다")
     if done:
         print(f"  · 속마음 {done}줄을 {INNER_PACE:.3f}배 더 당겼다 "
               f"(낭독 위에 얹어 최종 1.2배 · ADR-0548 D5) · 대사 {len(say_lids)}줄은 그대로")
+    if skipped:
+        print(f"  · 속마음 {skipped}줄은 **이미 당겨져 있어** 건너뛴다 "
+              f"(두 번 걸면 두 번 빨라진다 · `voice/.paced.json`)")
 
 
 def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
