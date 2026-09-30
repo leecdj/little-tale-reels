@@ -1181,6 +1181,44 @@ def main():
             bake_lines_typecast(a, d, vd, vmap, folder, ls, sp, tag, all_lids, _ecfg)
         else:
             bake(a, d, vd, vmap, folder, ls, sp, tag, all_lids, base)
+    # 🔴 **속마음만 한 번 더 당긴다** (2026-09-30 사장님 「속마음은 좀 더 빠르게 하자 1.2배로」
+    #    · ADR-0548 D5). 모든 화자 구간이 끝난 **뒤에** 한 번만 돈다.
+    pace_inner(d, folder)
+
+
+# 🔴 **왜 원테이크 «안»에서 못 하나.** `write_contig_lines` 는 한 화자 구간을 **통째로**
+#    처리해 격자 시각에서 **연속으로** 자른다 — 줄마다 다른 배속을 넣으면 그 연속성이 깨진다.
+#    그리고 같은 아이가 대사도 속마음도 하므로 **화자별 배수로도 못 가른다**(`speed_of`).
+#    👉 끝난 줄 파일에 거는 **뒷손질**이 맞는 자리다.
+# 🔴 그리고 이건 ADR-0039 가 경계한 «속도 널뛰기»가 **아니다** — 줄마다 값이 다른 게 아니라
+#    **종류마다 하나**다(대사 1.0 · 속마음 INNER_PACE). 한 편 안에서 두 값뿐이다.
+INNER_PACE = 1.2 / 1.12      # 낭독 1.12배 위에 얹어 최종 1.2배가 되게 한다
+
+
+def pace_inner(d, folder):
+    """속마음 줄만 `INNER_PACE` 만큼 더 당긴다 — 대사 줄은 손대지 않는다."""
+    import subprocess as _sp
+    out = folder / "voice"
+    say_lids = {f"{c['n']}-{i}" for c in d.get("cuts", []) if c.get("voWho")
+                for i in range(len(c.get("vo") or []))}
+    done = 0
+    for f in sorted(out.glob("v-*.mp3")):
+        lid = f.stem[2:]
+        if lid in say_lids:                      # 대사 줄 — 입이 그 속도로 움직인다
+            continue
+        tmp = f.with_suffix(".pace.mp3")
+        r = _sp.run(["ffmpeg", "-v", "error", "-y", "-i", str(f),
+                     "-filter:a", f"atempo={INNER_PACE:.6f}",
+                     "-c:a", "libmp3lame", "-q:a", "2", str(tmp)],
+                    capture_output=True, text=True)
+        if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
+            tmp.replace(f); done += 1
+        else:
+            tmp.unlink(missing_ok=True)
+            print(f"  🔺 {f.name} 속마음 당김 실패 — 원본 속도로 둔다")
+    if done:
+        print(f"  · 속마음 {done}줄을 {INNER_PACE:.3f}배 더 당겼다 "
+              f"(낭독 위에 얹어 최종 1.2배 · ADR-0548 D5) · 대사 {len(say_lids)}줄은 그대로")
 
 
 def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):

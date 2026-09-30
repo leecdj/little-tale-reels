@@ -432,5 +432,37 @@ else
   ng "tc_assemble 이 틀렸습니다 — $ASM"
 fi
 
+
+echo "── 속마음만 더 당긴다 (2026-09-30 · ADR-0548 D5) ─────────────────"
+OUT="$(python3 - <<'PACE_EOF'
+import importlib.util, json, pathlib, subprocess, tempfile
+s = importlib.util.spec_from_file_location("g", "scripts/gen-voice-onetake.py")
+g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
+d = pathlib.Path(tempfile.mkdtemp()); (d / "voice").mkdir()
+def mk(name, sec):
+    subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",
+                    f"sine=frequency=440:duration={sec}","-c:a","libmp3lame","-q:a","2",
+                    str(d/"voice"/name)], check=True)
+mk("v-1-0.mp3", 2.0)   # 대사 줄 (voWho 있음)  — 그대로여야 한다
+mk("v-3-0.mp3", 2.0)   # 속마음 줄            — 더 당겨야 한다
+sb = {"cuts": [{"n": 1, "vo": ["대사"], "voWho": ["child"]},
+               {"n": 3, "vo": ["속마음"]}]}
+g.pace_inner(sb, d)
+def dur(p):
+    r = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+                        "-of","csv=p=0",str(p)], capture_output=True, text=True)
+    return float(r.stdout.strip())
+say, inner = dur(d/"voice"/"v-1-0.mp3"), dur(d/"voice"/"v-3-0.mp3")
+print("SAY", round(say, 2))
+print("INNER_SHORTER", inner < say - 0.05)
+print("RATIO_OK", abs(say / inner - g.INNER_PACE) < 0.03)
+print("PACE", round(g.INNER_PACE, 4))
+PACE_EOF
+)"
+chk(){ if echo "$OUT" | grep -q "^$2$"; then ok "$1"; else ng "$1 — 받음: $(echo "$OUT" | grep "^${2%% *}" || echo 없음)"; fi }
+chk "대사 줄은 안 건드린다"          "SAY 2.0"
+chk "속마음 줄이 짧아진다"           "INNER_SHORTER True"
+chk "당긴 배수가 INNER_PACE 와 같다" "RATIO_OK True"
+chk "최종 1.2배가 되는 배수다"       "PACE 1.0714"
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
