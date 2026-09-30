@@ -90,6 +90,14 @@ LIPSYNC_SOUND_LATE_MAX = 0.125       # −125 ms — 소리가 늦는 쪽 (너�
 LIPSYNC_ACCEPT_AHEAD = 0.090
 LIPSYNC_ACCEPT_LATE = 0.185
 
+# 🔴 **입이 몇 배까지 빨라도 되나** (2026-09-30 · ADR-0534 D5).
+#    🔺 우리 실측도 표준도 없다. 1.25 는 **이 레포가 이미 쓰던 값**에서 왔다 —
+#    `lipsync-align.RETIME_MAX_K` 주석: 「1.25 는 «눈에 안 띄는» 폭이다」(2026-09-23,
+#    사장님이 받아들인 판이 1.0~1.2 자리였고 2.0 자리는 반려됐다).
+#    지금 `clip-voice.SAY_K` 가 **1.2** 라 문턱 바로 아래에 붙어 있다 — 그게 이 자리의 긴장이다.
+#    👉 사장님이 「빠른 게 어색하다」고 판정하면 이 값을 내린다. 그때까지는 경고만.
+MOUTH_SPEED_WARN = 1.25
+
 
 def sh(*a, **kw):
     return subprocess.run(a, capture_output=True, text=True, **kw)
@@ -506,43 +514,62 @@ def main():
         if c.get("clipVoice"):
             if a.print_ss:
                 print("0.000000", file=_real); sys.stdout = _real; return 0
-            # 🔴 **«맞출 것 없음»과 «잴 것 없음»은 다른 칸이다** (2026-09-30 신설 · ADR-0534).
-            #    옛 판은 여기서 바로 `continue` 했다 — 창을 0 으로 두는 건 옳은데(맞아 있는
-            #    것에 손대면 깨진다) **재지도 않았다.** 그 사이에 두 손이 더 지나간다:
-            #      ① `clip-voice.brisk` 가 영상을 **말 1.2배 · 쉼 3배**로 당기고 첫 쉼은 잘라낸다
-            #      ② `gen-say-clips` 는 돌아온 AAC 를 버리고 **우리 원본 mp3 를 다시 얹는다**
-            #    둘 다 «구조상 맞다»는 전제가 성립하던 시점 **뒤**에 일어난다.
-            #    🔴 그래서 사장님이 「대사 말할 때 입모양이 안 맞는다」고 다섯 번 말하는 동안
-            #    이 기계는 매번 «맞출 것 없음»이라고 답했다. 실패하지 않고 조용히 틀리는
-            #    자리다(CLAUDE.md §9). 👉 **창은 0 으로 두되, 잰다.**
-            _clip = d / "clips" / f"cut{n}.mp4"
-            _tmp = d / "clips" / f".lipsync-{n}.ours.wav"
-            _ours = our_track(d, c, _tmp) if _clip.exists() else None
-            _lag, _raw = (mouth_lag_stable(_clip, _ours, 0.35, back=0.35)
-                          if _ours else (None, []))
-            if _lag is None:
-                _shown = " / ".join(f"{v*1000:+.0f}" if v is not None else "?" for v in _raw)
-                print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 "
-                      f"🔺 **어긋남을 못 쟀다** — 24·48·96fps 로 잰 값이 안 모인다"
-                      f"{f' ({_shown} ms)' if _raw else ' (입 곡선이 짧거나 줄 mp3 가 없다)'}. "
-                      f"🔴 **흔들리는 값을 믿고 고치지 마라** — 그게 옛날에 슬로모션을 만든 길이다")
-                continue
-            _ms = _lag * 1000.0
-            if _lag >= 0:
-                _det, _acc, _dir = (LIPSYNC_SOUND_AHEAD_MAX, LIPSYNC_ACCEPT_AHEAD,
-                                    "**소리가 앞선다**(입이 늦다) — 사람이 제일 예민한 쪽")
-            else:
-                _det, _acc, _dir = (LIPSYNC_SOUND_LATE_MAX, LIPSYNC_ACCEPT_LATE,
-                                    "**소리가 늦는다**(입이 앞선다)")
-            if abs(_lag) <= _det:
+            # 🔴 **픽셀로 «입»을 재려던 자를 내린다** (2026-09-30 · ADR-0534 D4 재개정).
+            #
+            #    2026-09-30 에 `mouth_lag` 을 배선하고 「여덟 컷 중 일곱이 어긋난다」고
+            #    보고했다. **그 보고가 틀렸다.** 같은 날 소리 사슬을 끝까지 재 보니
+            #    한 군데도 안 어긋났다:
+            #      먹인 소리 → 구운 원본 → 당긴 것 → 최종 영상 속 소리 → 나가는 줄 mp3
+            #      말 구간이 **전부 같다**(실측 4컷에서 차이 **+0 ms**).
+            #    즉 `wan2_7` 은 먹인 소리 그대로 입을 만들고, `brisk` 는 영상과 소리를
+            #    **같이** 밀고, 합성은 그 소리를 그대로 얹는다. **desync 가 아니다.**
+            #
+            # 🔴 그러면 292~354 ms 는 무엇이었나 — **입이 아닌 움직임**이다.
+            #    `mouth_curve` 는 화면 가운데 아래 1/3 의 프레임 차이를 본다. 투샷에서
+            #    거기는 손·식탁·상대역이다. EP.22 컷8 은 그 구간 움직임이 다른 컷의
+            #    **4~10배**인데 「엄마가 손가락으로 짚는」 컷이었다.
+            #    리서치가 미리 경고한 자리다 — 표준 자(SyncNet 계열)조차 «입 크롭·화질·
+            #    밝기»에 휘둘린다(`data/trends/2026-09-30-lipsync-research.md` §2).
+            #
+            # 🔴 **그래서 재는 대상을 바꾼다.** 픽셀로 입을 쫓는 대신, 이 컷의 입이
+            #    **몇 배로 당겨졌나**를 말한다 — 그건 `brisk` 의 `k_say` 라서 거짓말을 못 한다.
+            #    사장님이 본 「대사 말할 때 입모양이 안 맞아」의 남은 설명이 그것이다:
+            #    입은 소리와 맞는데 **사람 말 속도보다 1.2배 빠르다.** 속마음 컷이
+            #    괜찮은 이유와도 맞는다 — 거긴 입이 안 움직인다.
+            # 🔴 **«클립 배수»가 아니라 «말 배수»다** (2026-09-30 · 같은 날 두 번째 정정).
+            #    첫 판은 클립 전체 길이의 비를 냈는데 그건 **쉼까지 센 값**이다 —
+            #    `brisk` 는 말을 1.2배, 쉼을 3배로 밀고 첫 쉼은 **잘라낸다.** 입은 말할 때만
+            #    움직이므로 «입이 몇 배 빠른가»는 **말 구간의 비**다.
+            #    실측 차이가 크다: EP.22 컷1 은 클립 1.47배인데 말은 **1.22배**다.
+            _rawc = d / "clips" / f"cut{n}.raw.mp4"
+            _finc = d / "clips" / f"cut{n}.mp4"
+            if not (_rawc.exists() and _finc.exists()):
                 print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · "
-                      f"✅ {_ms:+.0f}ms (탐지 문턱 {_det * 1000:.0f}ms 안 · ITU-R BT.1359-1)")
-            else:
-                _over = " · 🔴 **수용 문턱도 넘었다**" if abs(_lag) > _acc else ""
-                print(f"\n── 컷{n} · 🔺 **입과 소리가 {_ms:+.0f}ms 어긋난다** — {_dir} "
-                      f"(탐지 문턱 {_det * 1000:.0f}ms{_over} · ITU-R BT.1359-1). "
-                      f"창은 0 그대로 둔다 — 여기서 자르면 더 깨진다 (ADR-0534)")
+                      f"🔺 원본·최종 클립이 없어 말 배수를 못 잰다")
+                continue
+            _sr = sum(y - x for x, y in spans(envelope(_rawc), 0))
+            _sf = sum(y - x for x, y in spans(envelope(_finc), 0))
+            if _sf <= 0.01:
+                # 🔴 `clipVoice` 인데 최종 클립에 **말이 없다** — 소리를 클립이 들고 간다는
+                #    전제가 그 컷에서 깨진 것이다. 합성이 우리 mp3 를 따로 얹어 화면엔
+                #    소리가 나므로 **안 터지고 조용히 틀린다**(CLAUDE.md §9).
+                print(f"\n── 컷{n} · 🔺 **`clipVoice` 인데 최종 클립에 말이 없다** "
+                      f"(원본엔 {_sr:.2f}s 있다). 소리를 클립이 들고 간다는 전제가 이 컷에선 "
+                      f"깨졌다 — 합성이 우리 mp3 를 따로 얹어서 **화면으론 안 드러난다** "
+                      f"(ADR-0534 D5)")
                 bad += 1
+                continue
+            _k = _sr / _sf
+            if _k > MOUTH_SPEED_WARN:
+                print(f"\n── 컷{n} · 🔺 **입이 {_k:.2f}배로 당겨졌다** "
+                      f"(말 {_sr:.2f}s → {_sf:.2f}s). 🔴 **소리와는 맞는다** — 사슬을 끝까지 "
+                      f"재서 확인했다(먹인 소리 = 구운 원본 = 최종 = 나가는 줄). 어색하면 그건 "
+                      f"«안 맞는» 게 아니라 **빠른** 것이다. 고칠 자리는 `clip-voice.SAY_K` "
+                      f"이거나 컷 길이다 (ADR-0534 D5)")
+                bad += 1
+            else:
+                print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · "
+                      f"✅ 입 당김 {_k:.2f}배 (문턱 {MOUTH_SPEED_WARN:.2f} · 말 {_sr:.2f}→{_sf:.2f}s)")
             continue
         raw = d / "clips" / f"cut{n}.raw.mp4"
         if not raw.exists():

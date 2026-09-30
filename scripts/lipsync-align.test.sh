@@ -141,5 +141,11 @@ t "하나라도 못 재면 «못 쟀다»"        "$(echo "$OUT" | grep '^PARTIA
 t "잰 값 셋을 같이 돌려준다"          "$(echo "$OUT" | grep '^RAW')"     "RAW 3"
 t "판정선은 ITU 표준에서 온다 (비대칭)" "$(grep -c 'LIPSYNC_SOUND_AHEAD_MAX = 0.045' scripts/lipsync-align.py)" "1"
 t "소리 지연 쪽이 더 너그럽다"        "$(grep -c 'LIPSYNC_SOUND_LATE_MAX = 0.125' scripts/lipsync-align.py)" "1"
+echo "▶ clipVoice 컷은 «말 배수»를 본다 — 픽셀로 입을 쫓지 않는다 (2026-09-30 정정)"
+t "말 배수 문턱이 상수로 있다"        "$(grep -c 'MOUTH_SPEED_WARN = 1.25' scripts/lipsync-align.py)" "1"
+t "클립 배수가 아니라 말 구간으로 잰다" "$(grep -c '_sr / _sf' scripts/lipsync-align.py)" "1"
+t "말이 없는 clipVoice 컷을 잡는다"    "$(grep -c 'clipVoice` 인데 최종 클립에 말이 없다' scripts/lipsync-align.py)" "1"
+t "픽셀 자로 판정하지 않는다"          "$(grep -c 'mouth_lag_stable(_clip' scripts/lipsync-align.py)" "0"
+
 if [ "$NG" -gt 0 ]; then echo "❌ $NG 건 실패 · $OK 건 통과"; exit 1; fi
 echo "✅ 전부 통과 ($OK 건)"
