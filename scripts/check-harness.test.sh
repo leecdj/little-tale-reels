@@ -123,6 +123,42 @@ t "규칙: 원격 예약도 본다"                   "$(cat scripts/_rule_numbe
 t "규칙: 모르는 접두어는 거부한다"           "$(lt_rule_claim ZZ test 2>&1)" "모르는 접두어"
 t "규칙: 접두어↔검사기 표가 대본을 안다"     "$(lt_rule_file S)" "check-storyboard.py"
 
+echo "▶ C19 예약 원장 ↔ 실물 — 2026-09-30 사고를 재현해 잡는가 (ADR-0562)"
+# 🔴 그날 `rule-claim.sh C` 가 C13·C14 를 내줬다. 둘 다 `docs/SCORECARD.md` 가 이미 쓰는
+#    번호인데 예약 ref 는 C14 까지였고, 발급기는 **뒤처진 쪽**을 보고 셌다.
+#    여기서는 예약을 «C14 까지»로 되돌려 놓고 C19 가 빨개지는지 본다.
+OUT="$(python3 - <<'PY'
+import importlib.util, re
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+
+# ① 뽑개 — 문서 원장 «정의 행»만 센다
+print("ROW", ch._DOC_RULE_ROW.match("| **C18** | `HYPOTHESIS` | 저장 |").group(1))
+print("CITE", ch._DOC_RULE_ROW.match("C12·C14 는 팔로우를 키운다") is None)
+# ② 접두어를 주고 물어야 R11-21 이 안 헷갈린다
+print("NS11", ch._ns_num("R11-21", "R11"), ch._ns_num("R11-21", "R"))
+# ③ 실물은 SCORECARD 의 C18 을 안다
+real = ch._rule_real_max(ch.repo_root())
+print("REAL", real["C"] >= 18, real["K"] >= 85)
+# ④ 예약이 C14 에서 멈춰 있으면 — 그날 상태 — 빨개져야 한다
+ch._rule_claimed_max = lambda: {ns: (14 if ns == "C" else 999) for ns in ch._RULE_NS}
+fails, notes = [], []
+ch.check_rule_ledger(ch.repo_root(), fails, notes)
+print("BEHIND", [f[:60] for f in fails if f.startswith("C19")])
+# ⑤ 원격을 못 읽으면 막지 않는다 — 번호를 못 받아 손으로 세는 게 더 나쁘다
+ch._rule_claimed_max = lambda: None
+fails, notes = [], []
+ch.check_rule_ledger(ch.repo_root(), fails, notes)
+print("OFFLINE", len(fails), "|".join(notes))
+PY
+)"
+t "C19: 표 첫 칸 «| **C18** |» 을 정의로 읽는다" "$OUT" "ROW C18"
+t "C19: 본문 인용은 정의가 아니다"               "$OUT" "CITE True"
+t "C19: R11-21 은 R11 의 21 이다 (R 의 11 이 아니라)" "$OUT" "NS11 21 None"
+t "C19: 실물이 SCORECARD·검사기를 다 읽는다"     "$OUT" "REAL True True"
+t "C19: 예약이 C14 에서 멈추면 반려한다"         "$OUT" "BEHIND.*C19.*«C».*예약 C14 / 실물 C1[89]"
+t "C19: 오프라인이면 막지 않고 말한다"           "$OUT" "OFFLINE 0 .*오프라인"
+
 
 echo "▶ 이름 계약 — 오늘의 사고를 재현해 잡는가"
 # 🔴 2026-08-25 실측 재현: 병합이 `brTitle` **정의만** 지우고 호출 2개를 남겼다.

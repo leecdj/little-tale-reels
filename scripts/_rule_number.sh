@@ -40,8 +40,9 @@ lt_rule_file() {
   esac
 }
 
-# 규칙 번호를 한 파일에서 뽑는다 — 머리글(`# ── S77.`)과 반려 문구(`"S77 …"`) 둘 다.
-# 🔴 한쪽만 보면 샌다: 머리글 없이 문구만 있는 규칙도, 그 반대도 실제로 있다.
+# 규칙 번호를 줄에서 뽑는다 — 머리글(`# ── S77.`) · 반려 문구(`"S77 …"`) · 문서 정의 행.
+# 🔴 셋을 다 봐야 한다. 하나만 보면 샌다 — 머리글 없이 문구만 있는 규칙도, 그 반대도,
+#    **코드에 한 줄도 없이 문서에만 사는 규칙도** 실제로 있다(아래 `lt_rule_known_max` ⑥).
 lt_rule_nums_in() {                      # $1=접두어  (stdin 으로 파일 내용)
   # 🔴 **접두어와 번호 사이의 «-» 를 같이 본다** (2026-09-05 · ADR-0323).
   #    옛 판은 `R11N` 만 봤는데 픽셀 규칙은 처음부터 **`R11-N`** 으로 쓰여 있었다.
@@ -50,30 +51,63 @@ lt_rule_nums_in() {                      # $1=접두어  (stdin 으로 파일 �
   #    이미 사는 번호다. 실측: R111·R112 두 개가 그렇게 나갔다(둘 다 아직 안 심겼다).
   #    🔴 ADR-0193 이 죽이려던 병이 **ADR-0193 을 구현한 도구 안에서** 살아 있었다.
   #    번호가 겹치면 시험이 규칙을 번호로 grep 하므로 **남의 시험이 내 규칙의 증거**가 된다.
+  # 🔴 **세 번째 줄(문서 정의 행)은 2026-09-30 에 붙었다** (ADR-0562). 규칙 원장의 절반은
+  #    마크다운 표다 — `docs/SCORECARD.md`(이식 규칙 C·예약 S) · `docs/LESSONS.md`(K) ·
+  #    `docs/CAPTION-COMMENT.md`(A·B·Q). 그 표의 **첫 칸**이 번호면 그건 «정의»다.
+  #    본문 인용(「C12·C14 는 …」)은 일부러 안 센다 — 그걸 세면 아무 문서의 아무 토큰이
+  #    번호를 태우고, 실측에서 E 가 27 → **402** 로 튀었다.
   local ns="$1"
   sed -n \
     -e "s/.*# ── ${ns}-\{0,1\}\([0-9]\{1,3\}\)[.-].*/\1/p" \
-    -e "s/.*[\"']${ns}-\{0,1\}\([0-9]\{1,3\}\)[ :].*/\1/p"
+    -e "s/.*[\"']${ns}-\{0,1\}\([0-9]\{1,3\}\)[ :].*/\1/p" \
+    -e "s/^|[[:space:]]*\**\`\{0,1\}${ns}-\{0,1\}0*\([0-9]\{1,3\}\)\`\{0,1\}\**[[:space:]]*|.*/\1/p"
 }
 
 lt_rule_resv_dir() { echo "$(git rev-parse --git-common-dir)/rule-reserved"; }
 
+# ── 규칙 번호가 «실물»로 사는 자리 ──────────────────────────────────
+# 🔴 검사기 **한 파일**이 아니다 (2026-09-30 실측 · ADR-0562). 옛 판은 `lt_rule_file` 이
+#    준 파일 하나만 훑었고, 그래서 `rule-claim.sh C` 가 **C13·C14 를 내줬다** — 둘 다
+#    `docs/SCORECARD.md` 가 이미 쓰는 번호다. 전수로 재니 병이 셋이었다:
+#      · `C`  — 검사기 12 / 문서 **18**   (SCORECARD 이식 규칙 원장)
+#      · `K`  — 배선된 검사기 2 / 실물 **97** (`check-clip-prompts.py` K84·K85 + LESSONS)
+#      · `R`  — 검사기 11 / 문서 **40**   (`_archive/check-slides.py` R24~R40)
+#    👉 그래서 **접두어 하나가 파일 하나**라는 전제를 버린다. `lt_rule_file` 은 이제
+#       «새 규칙을 어디 심나»를 **안내**할 뿐이고, 발급의 심판은 아래 전수 훑기다.
+_LT_RULE_CODE_DIR="scripts"
+_LT_RULE_DOC_DIR="docs"
+
+# 한 체크아웃(본 체크아웃이든 워크트리든)에서 후보 줄을 뽑는다 — **안 커밋된 것까지.**
+_lt_rule_lines_at() {                    # $1=루트 $2=접두어
+  local root="$1" ns="$2"
+  find "$root/$_LT_RULE_CODE_DIR" -name '*.py' -type f -print0 2>/dev/null \
+    | xargs -0 grep -hIE -- "${ns}-?[0-9]" 2>/dev/null
+  find "$root/$_LT_RULE_DOC_DIR" -name '*.md' -type f -print0 2>/dev/null \
+    | xargs -0 grep -hIE -- "${ns}-?[0-9]" 2>/dev/null
+}
+
 # ── 지금까지 «알려진» 최댓값 ────────────────────────────────────────
 # 여섯 군데를 본다. 하나라도 빠지면 그 자리가 겹침의 입구다.
+# 🔴 ⑥ 이 없어서 2026-09-30 에 C13·C14 가 두 번째 주인을 얻었다 (ADR-0562).
 lt_rule_known_max() {                    # $1=접두어
-  local ns="$1" f mx=0 n resv r
-  f="$(lt_rule_file "$ns")"; resv="$(lt_rule_resv_dir)"
+  local ns="$1" mx=0 n resv refs w
+  resv="$(lt_rule_resv_dir)"
+  refs="$(git for-each-ref --format='%(refname)' refs/heads refs/remotes/origin 2>/dev/null \
+            | tr '\n' ' ')"
   for n in $(
-    # ① 지금 워킹트리
-    cat "$f" 2>/dev/null | lt_rule_nums_in "$ns"
-    # ② 🔴 **모든 브랜치 끝의** 같은 파일 — 안 머지된 남의 규칙이 여기 있다
-    for r in $(git for-each-ref --format='%(refname)' \
-                 refs/heads refs/remotes/origin 2>/dev/null); do
-      git show "$r:$f" 2>/dev/null | lt_rule_nums_in "$ns"
-    done
-    # ③ 다른 워크트리의 **안 커밋된** 것 (브랜치 끝에도 없는 손 작업)
-    git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
-      | while read -r w; do cat "$w/$f" 2>/dev/null | lt_rule_nums_in "$ns"; done
+    {
+      # ①③⑥ 본 체크아웃 + **모든 워크트리** 의 검사기·문서 — 안 커밋된 것까지.
+      #   🔴 `git worktree list` 의 첫 줄이 본 체크아웃이라 둘을 따로 훑지 않는다.
+      git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
+        | while read -r w; do _lt_rule_lines_at "$w" "$ns"; done
+      # ② 🔴 **모든 브랜치 끝** — 안 머지된 남의 규칙이 여기 있다.
+      #   🔴 ref 마다 `git show` 를 돌리면 428개 × 파일 수가 되어 분 단위가 된다.
+      #      `git grep` 한 번이면 같은 일이 0.5초다(2026-09-30 실측: 14초 → 0.5초).
+      if [ -n "$refs" ]; then
+        git grep -hIE -- "${ns}-?[0-9]" $refs \
+          -- "$_LT_RULE_CODE_DIR/*.py" "$_LT_RULE_DOC_DIR/*.md" 2>/dev/null
+      fi
+    } | lt_rule_nums_in "$ns"
     # ④ 로컬 예약 장부
     ls "$resv" 2>/dev/null | sed -n "s#^${ns}-\([0-9]\{1,3\}\)\$#\1#p"
     # ⑤ 🔴 원격 예약 — 안 밀린 브랜치도 «예약»은 여기 있다
@@ -112,6 +146,65 @@ lt_rule_try_claim() {                    # $1=접두어 $2=번호 $3=주인 $4=�
   fi
   printf '%s\t%s\n' "$owner" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$resv/${ns}-${num}"
   return 0
+}
+
+# ── 아는 접두어 전부 ────────────────────────────────────────────────
+lt_rule_prefixes() { echo "S P R11 R C A B Q K E"; }
+
+# ── 지금 «실물»로 쓰이는 번호 전부 (최댓값이 아니라 집합) ──────────
+# 본 체크아웃만 본다 — 메우기는 «지금 main 이 아는 것»을 원장에 옮기는 일이라
+# 남의 안 밀린 브랜치까지 끌어오면 남의 번호를 내 이름으로 예약하게 된다.
+lt_rule_inuse() {                        # $1=접두어
+  _lt_rule_lines_at "$PWD" "$1" | lt_rule_nums_in "$1" | sort -n -u
+}
+
+# ── 원장 메우기 — 실물에 있는데 예약이 없는 번호를 채운다 ──────────
+# 🔴 왜 필요한가 (2026-09-30 · ADR-0562): 예약 원장과 실물이 갈려 있었다.
+#    `refs/rule-claims/C/*` 는 **C14 까지**인데 `docs/SCORECARD.md` 는 **C18** 까지 가 있었고,
+#    그 갈림 위에서 발급기가 C13·C14 를 다시 내줬다. 원장이 실물을 못 따라가면
+#    «받는다»가 «센다»로 되돌아간다 — ADR-0193 이 막으려던 자리다.
+# 🔴 예약은 **한 번의 push** 로 민다. 번호마다 한 번씩 밀면 227개가 2분이고,
+#    도중에 끊기면 «반쯤 메운» 원장이 남는다. push 는 기본이 비원자적이라
+#    남이 이미 잡은 번호만 거부되고 나머지는 들어간다.
+lt_rule_backfill() {                     # $1=--dry-run(선택)
+  local dry="${1:-}" ns nums n resv have refspecs=0 obj
+  resv="$(lt_rule_resv_dir)"; mkdir -p "$resv"
+  : > "$resv/.backfill.$$"; : > "$resv/.show.$$"
+  for ns in $(lt_rule_prefixes); do
+    have="$(git ls-remote origin "refs/rule-claims/${ns}/*" 2>/dev/null \
+              | sed -n "s#.*refs/rule-claims/${ns}/0*\([0-9]\{1,3\}\).*#\1#p" | sort -n -u)"
+    nums="$(lt_rule_inuse "$ns")"
+    for n in $nums; do
+      n=$((10#$n))
+      case " $(echo "$have" | tr '\n' ' ') " in *" $n "*) continue ;; esac
+      echo "${ns} ${n}" >> "$resv/.backfill.$$"
+      # 🔴 보여줄 때는 접두어가 숫자로 끝나면 «-» 를 낀다 — `R11 3` 을 «R113» 으로
+      #    붙여 놓으면 사람이 세 자리 번호로 읽는다(실제 ref 는 R11/0003 이다).
+      case "$ns" in *[0-9]) echo "${ns}-${n}" ;; *) echo "${ns}${n}" ;; esac >> "$resv/.show.$$"
+      refspecs=$((refspecs + 1))
+    done
+  done
+  if [ "$refspecs" = 0 ]; then
+    rm -f "$resv/.backfill.$$" "$resv/.show.$$"; echo "✅ 메울 것 없음 — 예약 원장이 실물을 다 안다"; return 0
+  fi
+  echo "▶ 실물에 있는데 예약이 없는 번호 ${refspecs}개"
+  tr '\n' ' ' < "$resv/.show.$$" | fold -s -w 78 | sed 's/^/   /'; echo
+  if [ "$dry" = "--dry-run" ]; then
+    rm -f "$resv/.backfill.$$" "$resv/.show.$$"; echo "   (--dry-run — 밀지 않았습니다)"; return 0
+  fi
+  set --
+  while read -r ns n; do
+    # 🔴 «고유» 객체여야 한다 — 같은 객체를 두 세션이 밀면 git 이 no-op 으로 받아
+    #    둘 다 이겼다고 믿는다 (`lt_rule_try_claim` 이 같은 자리에서 배운 것).
+    obj="$(git commit-tree "$(git hash-object -t tree -w /dev/null)" \
+            -m "rule-backfill ${ns}${n} · $(date -u +%Y-%m-%dT%H:%M:%SZ) · pid$$·$RANDOM" \
+            </dev/null 2>/dev/null)" || continue
+    set -- "$@" "${obj}:refs/rule-claims/${ns}/$(printf '%04d' "$n")"
+    printf '%s\t%s\n' "backfill" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$resv/${ns}-${n}"
+  done < "$resv/.backfill.$$"
+  rm -f "$resv/.backfill.$$" "$resv/.show.$$"
+  git push origin "$@" 2>&1 | tail -5
+  echo "✅ ${refspecs}개를 원장에 올렸습니다"
 }
 
 # ── 발급 — 이 파일의 유일한 공개 함수 ──────────────────────────────
