@@ -30,6 +30,7 @@
 import os
 import re
 import pathlib
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1110,6 +1111,99 @@ def check_rule_numbers(root, fails, notes):
         notes.append(f"  ✓ 규칙 머리글 {seen}개 — 한 번호가 두 규칙이 된 자리 없다")
 
 
+# ── C19. 예약 원장이 «실물»보다 뒤처졌나 ── (2026-09-30 신설 · ADR-0562)
+# 🔴 C8 은 **한 파일 안에서** 같은 번호가 두 규칙이 된 자리를 본다. 그런데 2026-09-30 의
+#    사고는 그 밖에서 났다 — `./scripts/rule-claim.sh C` 가 **C13·C14 를 내줬고**, 둘 다
+#    `docs/SCORECARD.md` 가 이미 쓰는 번호였다. C8 은 아무 말도 안 했다: 두 번호가 **다른
+#    파일**에 있었고 한쪽은 `.py` 도 아니었다.
+# 🔴 뿌리는 «원장이 둘인데 서로를 모른다»다. 예약 ref(`refs/rule-claims/*`)는 C14 까지였고
+#    실물은 C18 까지였다. 발급기는 뒤처진 쪽을 보고 셌다 — «받는다»가 «센다»로 되돌아간 것이다.
+# 🔴 그래서 여기서 재는 것은 겹침이 아니라 **뒤처짐**이다. 접두어마다
+#    「예약 최댓값 ≥ 실물 최댓값」이면 다음 발급은 반드시 빈 번호다.
+#    실물 = `scripts/**/*.py` 의 규칙 머리글 + `docs/**/*.md` 의 **원장 정의 행**
+#           (표의 **첫 칸**이 번호인 줄. 본문 인용은 안 센다 — 세면 아무 토큰이 번호를 태운다).
+# 🔴 원격을 못 읽으면 **막지 않고 말한다.** 번호를 못 받아 사람이 손으로 세는 게 더 나쁘다
+#    (`_rule_number.sh` 가 403 에서 배운 것과 같은 판단).
+_RULE_NS = ("S", "P", "R11", "R", "C", "A", "B", "Q", "K", "E")
+_DOC_RULE_ROW = re.compile(r"^\|\s*\*{0,2}`?([A-Z]{1,3}-?[0-9]{1,3})`?\*{0,2}\s*\|")
+
+
+def _ns_num(token, ns):
+    """«R11-21» 이 R11 의 21 인가 R 의 11 인가 — 접두어를 주고 물어야 안 헷갈린다."""
+    m = re.match("^" + ns + r"-?([0-9]{1,3})$", token)
+    return int(m.group(1)) if m else None
+
+
+def _rule_real_max(root):
+    """실물 최댓값 {접두어: 번호} — 코드 머리글 + 문서 원장 정의 행."""
+    mx = {ns: 0 for ns in _RULE_NS}
+
+    def take(token):
+        for ns in _RULE_NS:                     # R11 이 R 보다 앞에 있어야 한다
+            n = _ns_num(token, ns)
+            if n is not None:
+                mx[ns] = max(mx[ns], n)
+                return
+
+    for rel in repo_files():
+        if rel.endswith(".py"):
+            rx = _RULE_DEF
+        elif rel.endswith(".md"):
+            rx = _DOC_RULE_ROW
+        else:
+            continue
+        try:
+            lines = open(os.path.join(root, rel), encoding="utf-8",
+                         errors="ignore").read().split("\n")
+        except OSError:
+            continue
+        for ln in lines:
+            m = rx.match(ln)
+            if m:
+                take(m.group(1))
+    return mx
+
+
+def _rule_claimed_max():
+    """원격 예약 최댓값 {접두어: 번호}. 원격을 못 읽으면 None."""
+    try:
+        out = subprocess.run(["git", "ls-remote", "origin", "refs/rule-claims/*"],
+                             capture_output=True, text=True, timeout=25)
+    except Exception:
+        return None
+    if out.returncode != 0:
+        return None
+    mx = {ns: 0 for ns in _RULE_NS}
+    for line in out.stdout.split("\n"):
+        m = re.search(r"refs/rule-claims/([A-Z0-9]{1,3})/0*([0-9]{1,3})\b", line)
+        if m and m.group(1) in mx:
+            mx[m.group(1)] = max(mx[m.group(1)], int(m.group(2)))
+    return mx
+
+
+def check_rule_ledger(root, fails, notes):
+    real = _rule_real_max(root)
+    if sum(1 for v in real.values() if v) < 6:
+        fails.append(f"C19 실물 규칙 번호를 접두어 {sum(1 for v in real.values() if v)}개에서밖에 "
+                     f"못 읽었다 — 머리글(`# ── SNN.`)이나 원장 표 표기가 바뀌었는지 "
+                     f"`_DOC_RULE_ROW` 를 확인하라. 이 절이 헛돌고 있다")
+        return
+    claimed = _rule_claimed_max()
+    if claimed is None:
+        notes.append("  🔺 C19 origin 의 예약 원장을 못 읽었다(오프라인) — 뒤처짐을 못 쟀다")
+        return
+    behind = [(ns, claimed[ns], real[ns]) for ns in _RULE_NS if claimed[ns] < real[ns]]
+    for ns, c, r in behind:
+        fails.append(
+            f"C19 🔴 «{ns}» 예약 원장이 실물보다 뒤처졌다 — 예약 {ns}{c} / 실물 {ns}{r}. "
+            f"이 상태에서 `./scripts/rule-claim.sh {ns}` 는 **{ns}{c + 1} 부터** 내주는데 "
+            f"그 번호는 이미 남의 것이다(2026-09-30 에 C13·C14 가 그렇게 두 번째 주인을 "
+            f"얻었다 · ADR-0562). 메우려면 `./scripts/rule-claim.sh --backfill`")
+    if not behind:
+        notes.append(f"  ✓ 예약 원장이 실물을 다 안다 — 접두어 {len(_RULE_NS)}개 "
+                     f"(가장 앞선 곳: S{real['S']} · K{real['K']} · C{real['C']})")
+
+
 # ══ ⑥ 합성 경로 계약 ═════════════════════════════════════════════════════
 # 🔴 2026-08-29 실측 (ADR-0138). `recompose-reel.sh` ⑦ 이 **v1**(`compose-reel.sh`)을
 #    부르고 있었다. 편은 전부 v2 로 굽는데(음성·전환음·연구 카드 입 모션·막대·썸네일 띠가
@@ -1539,8 +1633,9 @@ def main():
     print("▶ ⑤ 규칙 계약 — 검사기가 내는 문구 ↔ 시험이 단언하는 문구")
     check_rule_contracts(root, fails, notes)
     print("\n".join(notes)); notes.clear()
-    print("▶ ⑤-b 규칙 번호 계약 — 한 번호가 두 규칙이 아닌가")
+    print("▶ ⑤-b 규칙 번호 계약 — 한 번호가 두 규칙이 아닌가 · 원장이 실물을 아는가")
     check_rule_numbers(root, fails, notes)
+    check_rule_ledger(root, fails, notes)
     print("\n".join(notes)); notes.clear()
     print("▶ ⑥ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
     check_compose_chain(root, fails, notes)
