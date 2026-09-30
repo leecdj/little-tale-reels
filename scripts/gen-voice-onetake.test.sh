@@ -464,5 +464,48 @@ chk "대사 줄은 안 건드린다"          "SAY 2.0"
 chk "속마음 줄이 짧아진다"           "INNER_SHORTER True"
 chk "당긴 배수가 INNER_PACE 와 같다" "RATIO_OK True"
 chk "최종 1.2배가 되는 배수다"       "PACE 1.0714"
+
+# 🔴 **두 번 걸면 두 번 빨라진다** (2026-10-01 실측 · 사장님 「속도가 왜 이렇게 빨라진 거지」)
+#    `pace_inner` 가 `voice/v-*.mp3` 를 제자리에서 덮어쓰는데, 대본이 안 바뀌면 이 스크립트가
+#    원테이크를 다시 안 뜬다(«원테이크 그대로»). 그러면 **이미 당긴 파일을 또 당긴다.**
+#    실측: 같은 폴더에 두 번 돌리자 1.256 → 1.181 → 1.113초 — 매 실행 6%씩 복리다.
+#    한 편을 만들며 네 번 돌아 **약 1.3배 빠른 소리**가 나갔고 아무것도 실패하지 않았다.
+echo "▶ 같은 폴더에 두 번 돌려도 더 안 빨라진다 (복리 금지)"
+OUT="$(python3 - <<'IDPY' 2>&1
+import importlib.util as u, pathlib, tempfile, shutil, subprocess, json, sys
+spec = u.spec_from_file_location("gv", "scripts/gen-voice-onetake.py")
+gv = u.module_from_spec(spec)
+sys.argv = ["gen-voice-onetake.py"]
+try: spec.loader.exec_module(gv)
+except SystemExit: pass
+
+d = pathlib.Path(tempfile.mkdtemp())
+(d/"voice").mkdir()
+# 무음 mp3 두 개 — 하나는 속마음(1-0), 하나는 대사(2-0)
+for lid in ("1-0", "2-0"):
+    subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","anullsrc=r=44100:cl=mono",
+                    "-t","2.0","-c:a","libmp3lame","-q:a","2",str(d/"voice"/f"v-{lid}.mp3")],check=True)
+sb = {"cuts":[{"n":1,"vo":["속마음 한 줄"]},
+              {"n":2,"vo":['"대사 한 줄"'],"voWho":"child"}]}
+dur = lambda lid: float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+      "-of","csv=p=0",str(d/"voice"/f"v-{lid}.mp3")],capture_output=True,text=True).stdout)
+t0 = dur("1-0"); s0 = dur("2-0")
+gv.pace_inner(sb, d); t1 = dur("1-0")
+gv.pace_inner(sb, d); t2 = dur("1-0")
+gv.pace_inner(sb, d); t3 = dur("1-0")
+print("FIRST_SHORTENS", t1 < t0 - 0.05)
+print("SECOND_NOOP", abs(t2 - t1) < 0.01)
+print("THIRD_NOOP", abs(t3 - t1) < 0.01)
+print("SAY_UNTOUCHED", abs(dur("2-0") - s0) < 0.01)
+print("MARKER", (d/"voice"/".paced.json").is_file())
+shutil.rmtree(d, ignore_errors=True)
+IDPY
+)"
+chk "첫 실행은 당긴다"                 "FIRST_SHORTENS True"
+chk "두 번째 실행은 아무것도 안 한다"    "SECOND_NOOP True"
+chk "세 번째도 그대로다"               "THIRD_NOOP True"
+chk "대사 줄은 손대지 않는다"           "SAY_UNTOUCHED True"
+chk "걸었다는 것을 파일로 남긴다"        "MARKER True"
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
