@@ -97,6 +97,21 @@ def chain(k):
     return ",".join(parts)
 
 
+def _src_fps(src: pathlib.Path, default="30") -> str:
+    """원본의 프레임률을 그대로 돌려준다 — 바꾸면 프레임을 버리거나 지어낸다."""
+    r = sh("ffprobe", "-v", "error", "-select_streams", "v",
+           "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", str(src))
+    v = (r.stdout or "").strip()
+    if "/" in v:
+        try:
+            a, b = v.split("/")
+            if float(b) and 1 <= float(a) / float(b) <= 120:
+                return v
+        except (ValueError, ZeroDivisionError):
+            pass
+    return default
+
+
 def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap, asrc: pathlib.Path = None):
     """말은 `k_say`, 쉼은 `k_gap` 배로 민다 — **영상과 소리를 같이** 민다.
 
@@ -189,7 +204,13 @@ def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap, asrc: pathlib.Path
            #    그게 그대로 나간다. 실측: 먹인 192 kbps 가 산출물에서 **59 kbps** 였다.
            #    소리를 원본에서 떠 오게 고쳐 놓고도(asrc) 이 한 줄이 없어 헛수고였다.
            "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
-           "-pix_fmt", "yuv420p", "-r", "24", str(out))
+           # 🔴 **프레임률을 바꾸지 않는다** (2026-09-30 · ADR-0548 D6). 옛 값은 `-r 24`
+           #    였는데 모델은 **30fps** 로 내고 합성은 **다시 30fps** 로 올린다 —
+           #    30 → 24 → 30 이라 **프레임을 20% 버렸다가 다시 채웠다.** 입이 떨리는 자리다.
+           #    실측(EP.22 컷6): 원본 90프레임 → brisk 47 → 합성 30fps.
+           #    사장님 지적 「원본 영상 그대로 안 쓰는 것 같은데, 거기서 뭔가를 더 하는 것 같은데」.
+           #    👉 원본의 프레임률을 읽어 그대로 쓴다. 못 읽으면 30 으로 둔다(모델의 기본값).
+           "-pix_fmt", "yuv420p", "-r", _src_fps(src), str(out))
     return (out, None) if r.returncode == 0 else (None, r.stderr[-300:])
 
 
