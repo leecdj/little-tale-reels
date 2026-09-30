@@ -224,7 +224,7 @@ lt_return_artifacts() {
 
   drifted="$(lt__drifted_eps "$wtabs" "$main" "$mainhead")"
 
-  local sub pat label d ep dkey src dst n have
+  local sub pat label d ep dkey src dst n have mine
   while IFS=: read -r sub pat label; do
     if [ -z "$sub" ]; then continue; fi
     n=0
@@ -240,6 +240,23 @@ lt_return_artifacts() {
       # 🔴 판정 키 — 루트(`.`)면 «편» 그 자체다. `$ep/.` 는 드리프트 목록에 없는 문자열이라
       #    그대로 쓰면 루트가 **드리프트 판정을 아예 안 탄다**(조용히 통과한다).
       if [ "$sub" = "." ]; then dkey="$ep"; else dkey="$ep/$sub"; fi
+      # 🔴 **보낼 게 없는 자리는 «세지» 않는다** (2026-10-01 · 세 세션 실측).
+      #    아래 두 셈(`drift_n`·`born_n`)이 `$have`(본 체크아웃 쪽)만 보고 갈려서, 워크트리에
+      #    옮길 파일이 **한 개도 없는** 자리까지 「다른 판이 있어 안 섞었습니다 — 손으로
+      #    고르세요」로 올렸다. 고를 것이 없는데 사람을 부르는 것이다.
+      #    실측(2026-09-30~10-01): 세 세션이 각각 **46 · 46 · 32** 를 받았고 **셋 다 고를 게
+      #    하나도 없었다.** 결정적인 것은 두 세션의 워크트리 상태가 **정반대**였다는 것이다 —
+      #    한쪽은 `scenes/*.png` 가 **0개**, 다른 쪽은 **153개**인데 **같은 46** 이 나왔다.
+      #    이 수는 `$d`(워크트리)를 아예 안 본다.
+      #    🔴 **매번 뜨는 가짜 🔺 는 진짜를 묻는다** — 실제로 한 세션은 32곳을 받고 보러
+      #    갔다가 아무것도 없어 그냥 넘어갔다. 다음에 진짜 드리프트가 나도 같은 자리에 선다.
+      #    🔴 고친 것은 **세는 자리뿐**이고 아래 `continue` 가드는 그대로다 — 그건 워크트리의
+      #    갈린 사본이 본 체크아웃의 이진 마스터를 덮는 걸 막는 자리다(ADR-0236 계열).
+      mine=0
+      for src in "$d"/$pat; do
+        [ -f "$src" ] && mine=$((mine + 1))
+      done
+      if [ "$mine" -eq 0 ]; then continue; fi
       have=0
       for src in "$main"/"$ep"/"$sub"/$pat; do
         [ -f "$src" ] && have=$((have + 1))
