@@ -66,6 +66,15 @@ OFF_WARN = 0.25
 RETIME_MAX_K = 1.40
 OFF_FAIL = 0.40
 
+# 🔴 `clipVoice` 컷의 어긋남 판정선 (2026-09-30 신설 · ADR-0534).
+#    `OFF_WARN`(0.25)은 **말 구간 «경계»**의 자라 여기 못 쓴다 — 그 자는 「우리 소리와
+#    클립 소리의 마디가 어디서 시작하나」를 재는데, `clipVoice` 컷은 소리가 하나뿐이라
+#    경계가 정의상 같다. 여기서 재는 것은 **입 움직임 곡선과 소리 세기 곡선의 밀림**이다.
+#    👉 2프레임(24fps 기준 0.083초)을 선으로 잡는다. 사람 눈이 립싱크 어긋남을 알아채는
+#    문턱이 대략 그 언저리라는 게 업계 통설이고, 🔺 **우리 실측은 아직 없다** —
+#    표본이 쌓이면 다시 잰다(SCORECARD 에 올리기 전까지 이 값은 «경고»만 만든다).
+LIPSYNC_CLIPVOICE_WARN = 0.083
+
 
 def sh(*a, **kw):
     return subprocess.run(a, capture_output=True, text=True, **kw)
@@ -322,7 +331,7 @@ def _z(v):
     return [(x - m) / sd for x in v]
 
 
-def mouth_lag(clip, ours_wav, room, fps=24):
+def mouth_lag(clip, ours_wav, room, fps=24, back=0.0):
     """입 움직임 곡선과 우리 목소리 세기 곡선이 **제일 잘 포개지는** 창 시작(초).
 
     🔴 왜 «시작점 하나»로 안 맞추나 (2026-09-23 사장님 「조금 안 맞는다」):
@@ -348,11 +357,22 @@ def mouth_lag(clip, ours_wav, room, fps=24):
         return None
     if len(V) < 4:
         return None
+    # 🔴 **뒤로도 찾는다** (2026-09-30 신설 · ADR-0534). 옛 판은 `range(0, …)` 이라
+    #    «입이 소리보다 **늦는**» 쪽만 봤다. 그런데 `clip-voice.brisk` 는 영상을 말 1.2배로
+    #    당기므로 어긋나면 **입이 앞선다** — 그 자리를 이 함수가 구조상 못 봤다.
+    #    대칭으로 본다. `back=0` 이면 옛 동작 그대로다.
+    lo = -int(round(back * fps))
     best, best_lag = None, None
-    for lag in range(0, int(round(room * fps)) + 1):
-        seg = M[lag:lag + len(V)]
+    for lag in range(lo, int(round(room * fps)) + 1):
+        if lag >= 0:
+            seg = M[lag:lag + len(V)]
+        else:
+            seg = M[:len(V) + lag]
+            if len(seg) < len(V) + lag or len(V) + lag < 4:
+                continue
+            seg = ([0.0] * (-lag)) + seg
         if len(seg) < len(V):
-            break
+            continue
         c = sum(x * y for x, y in zip(seg, V)) / len(V)
         if best is None or c > best:
             best, best_lag = c, lag
@@ -438,7 +458,33 @@ def main():
         if c.get("clipVoice"):
             if a.print_ss:
                 print("0.000000", file=_real); sys.stdout = _real; return 0
-            print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · 맞출 것 없음")
+            # 🔴 **«맞출 것 없음»과 «잴 것 없음»은 다른 칸이다** (2026-09-30 신설 · ADR-0534).
+            #    옛 판은 여기서 바로 `continue` 했다 — 창을 0 으로 두는 건 옳은데(맞아 있는
+            #    것에 손대면 깨진다) **재지도 않았다.** 그 사이에 두 손이 더 지나간다:
+            #      ① `clip-voice.brisk` 가 영상을 **말 1.2배 · 쉼 3배**로 당기고 첫 쉼은 잘라낸다
+            #      ② `gen-say-clips` 는 돌아온 AAC 를 버리고 **우리 원본 mp3 를 다시 얹는다**
+            #    둘 다 «구조상 맞다»는 전제가 성립하던 시점 **뒤**에 일어난다.
+            #    🔴 그래서 사장님이 「대사 말할 때 입모양이 안 맞는다」고 다섯 번 말하는 동안
+            #    이 기계는 매번 «맞출 것 없음»이라고 답했다. 실패하지 않고 조용히 틀리는
+            #    자리다(CLAUDE.md §9). 👉 **창은 0 으로 두되, 잰다.**
+            _clip = d / "clips" / f"cut{n}.mp4"
+            _tmp = d / "clips" / f".lipsync-{n}.ours.wav"
+            _ours = our_track(d, c, _tmp) if _clip.exists() else None
+            _lag = mouth_lag(_clip, _ours, 0.35, back=0.35) if _ours else None
+            if _lag is None:
+                print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 "
+                      f"🔺 **어긋남을 못 쟀다** (입 곡선이 짧거나 줄 mp3 가 없다)")
+            elif abs(_lag) > LIPSYNC_CLIPVOICE_WARN:
+                _dir = "입이 소리보다 **앞선다**" if _lag < 0 else "입이 소리보다 **늦는다**"
+                print(f"\n── 컷{n} · 🔺 **입과 소리가 {abs(_lag):.3f}초 어긋난다** — {_dir} "
+                      f"(판정선 {LIPSYNC_CLIPVOICE_WARN:.3f}초 · {abs(_lag) * 24:.1f}프레임 @24fps). "
+                      f"창은 0 그대로 둔다 — 여기서 자르면 더 깨진다. "
+                      f"고칠 자리는 `clip-voice.py` 의 당김(SAY_K·GAP_K)이거나 그 컷을 "
+                      f"다시 굽는 것이다 (ADR-0534)")
+                bad += 1
+            else:
+                print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · "
+                      f"✅ 어긋남 {abs(_lag):.3f}초 (판정선 {LIPSYNC_CLIPVOICE_WARN:.3f})")
             continue
         raw = d / "clips" / f"cut{n}.raw.mp4"
         if not raw.exists():
