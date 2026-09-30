@@ -48,7 +48,15 @@ VOICE_NAME = {"child": "Milly", "parent": "MillyMom", "dad": "MillyMom"}
 #    🔴 **위 문단을 지우지 않는다** — 「왜 1.2 였나」의 답이 거기 있다(PRINCIPLES P7).
 #    🔺 **쉼은 그대로 3배로 민다** — 입이 닫혀 멈춘 자리라 당겨도 티가 안 나고,
 #       전환음·잡소리를 막는 장치가 거기 걸려 있다.
-SAY_K, GAP_K, GAP_MIN = 1.0, 3.0, 0.10       # 말 1.0 (ADR-0546) · 쉼 3.0 (2026-09-23 택1 «I»)
+# 🔴 **쉼도 안 당긴다 — 1.0** (2026-09-30 · ADR-0548). 사장님 지적: 보내 주신 모델 원본과
+#    우리 최종을 견줘 「여기선 대사 안 씹히는데」. 재 보니 **말은 한 글자도 안 잃었고
+#    쉼이 눌려 있었다** — 「우리 연필부터 **0.26초** 꺼내보자」가 우리 판에서 **0.12초**였다.
+#    단어가 붙어 들리는 게 «씹힘»의 실체다. 👉 말도 쉼도 안 건드린다.
+SAY_K, GAP_K, GAP_MIN = 1.0, 1.0, 0.10       # 말·쉼 모두 1.0 (ADR-0546 · ADR-0548)
+# 🔴 **대사가 끝나면 컷도 끝난다** (2026-09-30 사장님 지시 · ADR-0548).
+#    「대사 끝나고도 엄마 얼굴을 줌인하네」 — EP.22 컷8 은 말이 2.34초에 끝나는데 클립이
+#    2.92초였다. 남은 0.58초가 `endOnFace` 자동 줌이었다. 숨 한 번만 남기고 끊는다.
+TAIL_AFTER_SAY = 0.16
 HEAD_PAUSE_MAX = 0.12                        # 첫 쉼은 이만큼만 남긴다 (아래 brisk 주석)
 
 
@@ -89,12 +97,24 @@ def chain(k):
     return ",".join(parts)
 
 
-def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
-    """말은 `k_say`, 쉼은 `k_gap` 배로 민다 — **영상과 소리를 같이** 민다."""
+def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap, asrc: pathlib.Path = None):
+    """말은 `k_say`, 쉼은 `k_gap` 배로 민다 — **영상과 소리를 같이** 민다.
+
+    🔴 `asrc` — **소리를 어디서 떠 오나** (2026-09-30 신설 · ADR-0548).
+       안 주면 클립 자신의 소리를 쓴다(옛 동작). 주면 그 파일에서 뜬다.
+       왜 필요한가: 대사 컷의 클립은 `wan2_7` 이 **78 kbps AAC** 로 돌려준 것인데,
+       그 소리는 **우리가 먹인 192 kbps mp3 를 다시 인코딩한 것**이다. 시간은 같고
+       음질만 깎였다. 사장님 지적(2026-09-30): 「클립에서는 대사가 뭉개져서」.
+       👉 **시간은 클립에서, 소리는 원본에서** 뜬다. 같은 구간을 같은 배수로 미므로
+       둘의 관계는 안 변한다.
+       🔺 `k_say ≠ 1.0` 이면 `atempo` 가 원본에도 걸린다 — 그래도 클립 소리에 걸던 것과
+       같은 값이라 어긋나지 않는다."""
     sp = la.drop_head_blip(la.spans(la.envelope(src), 0))
     if not sp:
         return None, "말 구간을 못 찾았다"
-    total, segs, prev = la.dur(src), [], 0.0
+    # 🔴 **대사가 끝나면 컷도 끝난다** (ADR-0548). 마지막 말 뒤를 숨 한 번만 남기고 자른다.
+    total = min(la.dur(src), sp[-1][1] + TAIL_AFTER_SAY)
+    segs, prev = [], 0.0
     for a, b in sp:
         if a - prev > 1e-3: segs.append((prev, a, k_gap, False))
         segs.append((a, b, k_say, True)); prev = b
@@ -120,13 +140,20 @@ def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
         #    🔴 프롬프트로 막는 길은 지금 막혀 있다 — 클립 프롬프트가 상한(2480자)에 붙어
         #    있어서 한 줄을 더 넣으려면 다른 규칙을 빼야 한다. 여기는 **확실하고 0원**이다.
         #    말 구간의 앞뒤 8ms 는 재운다(무음으로 뚝 끊기면 «탁» 소리가 난다).
+        _A = 1 if asrc else 0
         if is_say:
             _d = (b - a) / kk
-            af.append(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)},"
+            af.append(f"[{_A}:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)},"
                       f"afade=t=in:st=0:d=0.008,afade=t=out:st={max(0.0, _d - 0.008):.4f}:d=0.008[a{i}]")
         else:
-            af.append(f"[0:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)},"
-                      f"volume=0[a{i}]")
+            # 🔴 **음소거는 «클립 소리를 쓸 때»의 장치다** (2026-09-30 · ADR-0548).
+            #    2026-09-23 에 사장님이 「대사 말고 아무 소리 안 들리게」라고 한 것은
+            #    Kling 클립이 **방 소음·문 소리·딴 목소리**를 안고 왔기 때문이다.
+            #    이제 소리를 우리 TTS 원본에서 뜬다(`asrc`) — 거기엔 지울 잡음이 없고,
+            #    지우면 **앞 단어의 여운까지 잘려 씹혀 들린다.** 그래서 원본을 쓸 땐 안 지운다.
+            _mute = "" if asrc else ",volume=0"
+            af.append(f"[{_A}:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{chain(kk)}"
+                      f"{_mute}[a{i}]")
         vl.append(f"[v{i}]"); al.append(f"[a{i}]")
     # 🔴 **가장자리를 재운다** (2026-09-23 사장님 「클립 넘어갈 때 화면 전환음이 생겼다」).
     #    클립 소리는 방 소음을 안고 온다 — TTS 줄의 바닥(−70dBFS)보다 **12~17dB 시끄럽다.**
@@ -154,8 +181,14 @@ def brisk(src: pathlib.Path, out: pathlib.Path, k_say, k_gap):
          f"concat=n={len(vl)}:v=1:a=1[v][ac];" \
          f"[ac]highpass=f=70,afade=t=in:st=0:d={_fi:.3f}," \
          f"afade=t=out:st={_end:.3f}:d={_fo:.3f}[a]"
-    r = sh("ffmpeg", "-y", "-v", "error", "-i", str(src), "-filter_complex", fc,
+    _ins = ["-i", str(src)] + (["-i", str(asrc)] if asrc else [])
+    r = sh("ffmpeg", "-y", "-v", "error", *_ins, "-filter_complex", fc,
            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18",
+           # 🔴 **소리 설정을 주지 않으면 ffmpeg 이 기본값으로 떨어뜨린다** (2026-09-30 실측).
+           #    `clipVoice` 컷은 **합성이 클립의 소리를 그대로 쓴다** — 여기서 깎이면
+           #    그게 그대로 나간다. 실측: 먹인 192 kbps 가 산출물에서 **59 kbps** 였다.
+           #    소리를 원본에서 떠 오게 고쳐 놓고도(asrc) 이 한 줄이 없어 헛수고였다.
+           "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
            "-pix_fmt", "yuv420p", "-r", "24", str(out))
     return (out, None) if r.returncode == 0 else (None, r.stderr[-300:])
 
@@ -302,7 +335,12 @@ def main():
             c.pop("clipVoiceKept", None)
             print(f"   · Kling 목소리를 그대로 쓴다 (`--voice` 없음 · 크레딧 0)")
             br = d / "clips" / f"cut{n}.brisk.mp4"
-            _, err = brisk(_src, br, a.say, a.gap)
+            # 🔴 **소리는 «먹인 원본»에서 뜬다** (2026-09-30 · ADR-0548).
+            #    `.say-N.mp3` 는 `gen-say-clips` 가 모델에 먹인 그 파일이다(192 kbps).
+            #    클립이 돌려준 것은 같은 소리의 78 kbps AAC 다 — 시간은 같고 음질만 깎였다.
+            _asrc = d / "clips" / f".say-{n}.mp3"
+            _asrc = _asrc if _asrc.exists() else None
+            _, err = brisk(_src, br, a.say, a.gap, asrc=_asrc)
             if err:
                 print(f"❌ 컷{n} 속도: {err}"); bad += 1; continue
             got, err = split_lines(br, d, n, len(lines))
