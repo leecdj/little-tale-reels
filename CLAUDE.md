@@ -98,11 +98,28 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 시작 훅에 걸려 있다. 막힌 게 있으면 그 줄만 뜬다. 사람이 명령을 칠 필요가 없다
 (사장님은 앱을 쓰고 **터미널이 없다** — 「이 명령을 돌리세요」는 안내가 아니다).
 
-🔴 **클립은 Kling 하나다 — Veo 는 안 쓴다** (2026-09-20 사장님 지시 · [ADR-0008](docs/decisions/0008-video-kling-subscription-over-veo.md) 복원).
+🔴 **클립은 higgsfield 하나다 — Veo 는 안 쓴다** (2026-09-20 사장님 지시 · [ADR-0008](docs/decisions/0008-video-kling-subscription-over-veo.md) 복원).
 「veo 는 폰으로 할 때도 비싸니까 안 쓰고 **항상 폰에서도 kling** 을 쓰도록 이번에 모든 규칙을
 수정하라」. Veo 3.1 은 **초당 과금**이라 편당 값이 몇 배다(ADR-0008 실측: Veo $X vs Kling $X).
-맥이든 폰이든 원격이든 길은 하나다 — `./scripts/gen-clips.sh output/drafts/{슬러그}`.
 `gen-veo.sh` 와 `clip-prompt.py --veo` 는 이제 **거부한다**(지우지 않고 막아 뒀다).
+🔴 **그런데 «Kling 하나»는 이제 틀린 말이다 — 컷 종류가 모델을 고른다**
+([ADR-0534](docs/decisions/0534-dialogue-clips-are-audio-driven-and-lipsync-gets-measured.md) · 2026-09-30).
+그 문장은 «Veo 를 안 쓴다»는 뜻이었는데, 2026-09-24 부터 **대사 컷이 갈라졌다.**
+넷째 날 갈라진 것을 커널이 몰라서, 다음 세션이 여기만 읽으면 **기각된 길로 되돌아간다.**
+
+| 컷 | 모델 | 부르는 것 |
+|---|---|---|
+| **대사 컷** | **`wan2_7`** — 우리 TTS 를 `--audio` 로 **먼저 주고** 굽는다 | `./scripts/gen-say-clips.py <폴더> [--cut N]` |
+| 그 밖(속마음·무대·선생님) | **Kling 3.0** | `./scripts/gen-clips.sh output/drafts/{슬러그}` |
+
+🔴 **Kling 이 제 소리로 말하게 하는 길은 기각됐다** — 입은 맞는데 **목소리를 못 고른다**
+(2026-09-23 사장님 「찢어지는 고함처럼 들린다」). **우리 TTS 를 나중에 얹는 길도 기각됐다** —
+들리는 소리가 입을 만든 소리가 아니라 **구조상 못 이긴다**(몇 주 매달린 자리다).
+👉 남은 길은 하나다: **소리를 먼저 주고 굽는다.**
+🔴 **그리고 «구조상 맞다»를 믿지 않는다** — `gen-say-clips` 뒤에 `clip-voice.brisk`(영상을 말
+1.2배·쉼 3배로 당김)와 합성(우리 mp3 를 다시 얹음)이 더 지나간다. `lipsync-align.py` 가
+`clipVoice` 컷에서 **아무것도 안 재고** 「맞출 것 없음」만 찍고 있었고, 그동안 사장님은 같은
+지적을 반복했다. 이제 잰다 — 판정선 **2프레임(0.083초)** · 경고. 실측(2026-09-30): **여덟 컷 중 일곱이 넘었다.**
 
 🔴 **그래서 원격에서 higgsfield 가 안 열리면 «다른 모델»로 새지 않는다** — 토큰을 받아 온다
 (`docs/USER-TASKS.md` P3 · `HIGGSFIELD_CREDENTIALS_JSON`). 그것도 안 되면 그 세션은 클립을
