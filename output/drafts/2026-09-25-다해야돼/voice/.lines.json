@@ -1,10 +1,9 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|\"이거 다 해야 돼?\"",
-  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|사실 하기 싫은 게 아니라",
-  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|어디부터 시작할 지 모르겠어",
-  "7-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|연필만 먼저 꺼내면 되는구나.",
-  "2-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|\"응, 이것만 끝내자.\"",
-  "6-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|\"우리 연필부터 꺼내보자.\"",
-  "8-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|\"좋아, 이제 첫 번째 문제만 풀어보자.\"",
-  "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|하나씩 차근차근 해보자."
+ "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|\"이거 다 해야 돼?\"",
+ "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|사실 하기 싫은 게 아니라",
+ "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|어디부터 시작할 지 모르겠어",
+ "7-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|67a7e1a25b|연필만 먼저 꺼내면 되는구나.",
+ "6-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|\"우리 연필부터 꺼내보자.\"",
+ "8-0": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|\"좋아, 이제 첫 번째 문제만 풀어보자.\"",
+ "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|32770b608f|하나씩 차근차근 해보자."
 }
