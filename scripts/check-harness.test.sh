@@ -118,7 +118,11 @@ rm -f "$RRESV/S-997"
 t "규칙: 예약된 번호를 센다 (커밋 전이어도)" "$RAFTER" "^997$"
 t "규칙: 예약을 지우면 되돌아온다"           "$(lt_rule_known_max S)" "^$RBEFORE$"
 t "규칙: 지금 검사기의 최댓값을 읽는다"      "$RBEFORE" "^[1-9][0-9]"
-t "규칙: 모든 브랜치 끝을 본다"              "$(cat scripts/_rule_number.sh)" "git show"
+# 🔴 옛 판은 `git show` 를 grep 했는데, 훑기가 `git grep` 한 번으로 바뀌자 빨개졌다
+#    (2026-09-30 · ADR-0562). «문자열이 있나»를 재는 시험은 구현을 바꾸면 거짓 반려를 낸다 —
+#    여기서는 «안 머지된 브랜치 끝과 **문서 원장**을 보는가»를 잰다.
+t "규칙: 안 머지된 브랜치 끝을 본다"         "$(cat scripts/_rule_number.sh)" "no-merged"
+t "규칙: 문서 원장도 본다 (ADR-0562)"        "$(cat scripts/_rule_number.sh)" "_LT_RULE_DOC_DIR"
 t "규칙: 원격 예약도 본다"                   "$(cat scripts/_rule_number.sh)" "refs/rule-claims"
 t "규칙: 모르는 접두어는 거부한다"           "$(lt_rule_claim ZZ test 2>&1)" "모르는 접두어"
 t "규칙: 접두어↔검사기 표가 대본을 안다"     "$(lt_rule_file S)" "check-storyboard.py"

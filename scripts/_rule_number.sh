@@ -77,46 +77,92 @@ lt_rule_resv_dir() { echo "$(git rev-parse --git-common-dir)/rule-reserved"; }
 _LT_RULE_CODE_DIR="scripts"
 _LT_RULE_DOC_DIR="docs"
 
-# 한 체크아웃(본 체크아웃이든 워크트리든)에서 후보 줄을 뽑는다 — **안 커밋된 것까지.**
-_lt_rule_lines_at() {                    # $1=루트 $2=접두어
-  local root="$1" ns="$2"
-  find "$root/$_LT_RULE_CODE_DIR" -name '*.py' -type f -print0 2>/dev/null \
-    | xargs -0 grep -hIE -- "${ns}-?[0-9]" 2>/dev/null
-  find "$root/$_LT_RULE_DOC_DIR" -name '*.md' -type f -print0 2>/dev/null \
-    | xargs -0 grep -hIE -- "${ns}-?[0-9]" 2>/dev/null
+# ── 후보 줄을 고르는 자 — **접두어와 무관하다** ───────────────────
+# 🔴 접두어마다 428개 ref 를 다시 훑으면 같은 일을 열 번 한다(실측: 한 접두어 5초 ·
+#    CPU 40초 → 열이면 CPU 7분). 코퍼스를 **한 번** 모아 두고 접두어별 자(`lt_rule_nums_in`)
+#    를 대는 게 같은 답에 10분의 1이다.
+# 세 꼴만 고른다 — 머리글 · 반려 문구 · 문서 원장 표의 첫 칸. `lt_rule_nums_in` 이 뽑는 것과
+# **같은 세 꼴**이라 이 거르개는 답을 바꾸지 않는다(2026-09-30 실측으로 전 접두어 동일 확인).
+_LT_RULE_LINE_RX="(──[[:space:]]*[A-Z]{1,3}-?[0-9]{1,3}[.-])|([\"'][A-Z]{1,3}-?[0-9]{1,3}[ :])|(^\|[[:space:]]*\**\`?[A-Z]{1,3}-?[0-9]{1,3}\`?\**[[:space:]]*\|)"
+
+# 한 체크아웃의 검사기·문서에서 후보 줄을 뽑는다 — **안 커밋된 것까지.**
+_lt_rule_lines_at() {                    # $1=루트
+  { find "$1/$_LT_RULE_CODE_DIR" -name '*.py' -type f 2>/dev/null
+    find "$1/$_LT_RULE_DOC_DIR"  -name '*.md' -type f 2>/dev/null
+  } | tr '\n' '\0' | xargs -0 grep -hIE -- "$_LT_RULE_LINE_RX" 2>/dev/null
+}
+
+# 🔴 코퍼스는 프로세스 안에서 **한 번만** 만든다.
+#    **파일이 아니라 변수에 담는다** — 이 파일은 `source` 되므로 `trap` 을 걸 자리가 없고,
+#    `.git/` 에 남는 임시 파일은 치울 주인이 없다.
+_LT_RULE_CORPUS=""; _LT_RULE_CORPUS_DONE=0
+_lt_rule_corpus() {
+  local refs w
+  if [ "$_LT_RULE_CORPUS_DONE" = 0 ]; then
+    # 🔴 **안 머지된 ref 만** 본다 (+ origin/main). 머지된 브랜치의 내용은 이미
+    #    origin/main 에 있고, 그건 워킹트리가 안다. 실측: 413 → 50 · 20초 → 1.6초 ·
+    #    **번호는 한 접두어도 안 달라졌다.** 이 훑기가 잡으려는 것은 「안 밀린 남의 규칙」뿐이다.
+    refs="$( { git for-each-ref --no-merged origin/main --format='%(objectname)' \
+                 refs/heads refs/remotes/origin 2>/dev/null
+               git rev-parse origin/main 2>/dev/null
+             } | sort -u | tr '\n' ' ')"
+    _LT_RULE_CORPUS="$(
+      {
+        # ①③⑥ 본 체크아웃 + **모든 워크트리** — `git worktree list` 첫 줄이 본 체크아웃이다
+        git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
+          | while read -r w; do _lt_rule_lines_at "$w"; done
+        # ② 안 머지된 브랜치 끝 — 남이 안 밀린 채 심은 규칙이 여기 있다
+        [ -n "$refs" ] && git grep -hIE -- "$_LT_RULE_LINE_RX" $refs \
+            -- "$_LT_RULE_CODE_DIR/*.py" "$_LT_RULE_DOC_DIR/*.md" 2>/dev/null
+      } | sort -u
+    )"
+    _LT_RULE_CORPUS_DONE=1
+  fi
+  printf '%s\n' "$_LT_RULE_CORPUS"
+}
+
+# 🔴 원격 예약 목록도 한 번만 받는다 — 접두어마다 치면 네트워크 왕복이 열 번이다.
+_LT_RULE_REMOTE=""; _LT_RULE_REMOTE_DONE=0
+_lt_rule_remote_ls() {
+  if [ "$_LT_RULE_REMOTE_DONE" = 0 ]; then
+    _LT_RULE_REMOTE="$(git ls-remote origin 'refs/rule-claims/*' 2>/dev/null)"
+    _LT_RULE_REMOTE_DONE=1
+  fi
+  printf '%s\n' "$_LT_RULE_REMOTE"
+}
+
+# 🔴 캐시를 버린다 — 예약을 민 **뒤**에 다시 세야 할 때 (`--backfill` 이 그렇다).
+lt_rule_cache_drop() {
+  _LT_RULE_REMOTE=""; _LT_RULE_REMOTE_DONE=0
+  _LT_RULE_CORPUS=""; _LT_RULE_CORPUS_DONE=0
 }
 
 # ── 지금까지 «알려진» 최댓값 ────────────────────────────────────────
 # 여섯 군데를 본다. 하나라도 빠지면 그 자리가 겹침의 입구다.
+#   ① 워킹트리  ② 안 머지된 브랜치 끝  ③ 다른 워크트리의 미커밋
+#   ④ 로컬 예약  ⑤ 원격 예약  ⑥ 🆕 **문서 원장**(표 첫 칸)
 # 🔴 ⑥ 이 없어서 2026-09-30 에 C13·C14 가 두 번째 주인을 얻었다 (ADR-0562).
 lt_rule_known_max() {                    # $1=접두어
-  local ns="$1" mx=0 n resv refs w
+  local ns="$1" mx=0 n resv
   resv="$(lt_rule_resv_dir)"
-  refs="$(git for-each-ref --format='%(refname)' refs/heads refs/remotes/origin 2>/dev/null \
-            | tr '\n' ' ')"
   for n in $(
-    {
-      # ①③⑥ 본 체크아웃 + **모든 워크트리** 의 검사기·문서 — 안 커밋된 것까지.
-      #   🔴 `git worktree list` 의 첫 줄이 본 체크아웃이라 둘을 따로 훑지 않는다.
-      git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
-        | while read -r w; do _lt_rule_lines_at "$w" "$ns"; done
-      # ② 🔴 **모든 브랜치 끝** — 안 머지된 남의 규칙이 여기 있다.
-      #   🔴 ref 마다 `git show` 를 돌리면 428개 × 파일 수가 되어 분 단위가 된다.
-      #      `git grep` 한 번이면 같은 일이 0.5초다(2026-09-30 실측: 14초 → 0.5초).
-      if [ -n "$refs" ]; then
-        git grep -hIE -- "${ns}-?[0-9]" $refs \
-          -- "$_LT_RULE_CODE_DIR/*.py" "$_LT_RULE_DOC_DIR/*.md" 2>/dev/null
-      fi
-    } | lt_rule_nums_in "$ns"
+    _lt_rule_corpus | lt_rule_nums_in "$ns"
     # ④ 로컬 예약 장부
     ls "$resv" 2>/dev/null | sed -n "s#^${ns}-\([0-9]\{1,3\}\)\$#\1#p"
     # ⑤ 🔴 원격 예약 — 안 밀린 브랜치도 «예약»은 여기 있다
-    git ls-remote origin "refs/rule-claims/${ns}/*" 2>/dev/null \
-      | sed -n "s#.*refs/rule-claims/${ns}/0*\([0-9]\{1,3\}\).*#\1#p"
+    _lt_rule_remote_ls | sed -n "s#.*refs/rule-claims/${ns}/0*\([0-9]\{1,3\}\)\$#\1#p"
   ); do
     n=$((10#$n)); [ "$n" -gt "$mx" ] && mx=$n
   done
   echo "$mx"
+}
+
+# 🔴 접두어를 여럿 물을 때는 **이걸로** 묻는다 — `$(lt_rule_known_max …)` 는 매번
+#    서브셸이라 캐시가 안 산다. 열 번 물으면 코퍼스를 열 번 만든다.
+lt_rule_known_max_all() {                # → "접두어 최댓값" 줄들
+  local ns
+  _lt_rule_corpus >/dev/null; _lt_rule_remote_ls >/dev/null   # 캐시를 이 프로세스에 세운다
+  for ns in $(lt_rule_prefixes); do printf '%s %s\n' "$ns" "$(lt_rule_known_max "$ns")"; done
 }
 
 lt_rule_remote_up() { git ls-remote --exit-code origin HEAD >/dev/null 2>&1; }
@@ -155,7 +201,7 @@ lt_rule_prefixes() { echo "S P R11 R C A B Q K E"; }
 # 본 체크아웃만 본다 — 메우기는 «지금 main 이 아는 것»을 원장에 옮기는 일이라
 # 남의 안 밀린 브랜치까지 끌어오면 남의 번호를 내 이름으로 예약하게 된다.
 lt_rule_inuse() {                        # $1=접두어
-  _lt_rule_lines_at "$PWD" "$1" | lt_rule_nums_in "$1" | sort -n -u
+  _lt_rule_lines_at "$PWD" | lt_rule_nums_in "$1" | sort -n -u
 }
 
 # ── 원장 메우기 — 실물에 있는데 예약이 없는 번호를 채운다 ──────────
@@ -171,8 +217,8 @@ lt_rule_backfill() {                     # $1=--dry-run(선택)
   resv="$(lt_rule_resv_dir)"; mkdir -p "$resv"
   : > "$resv/.backfill.$$"; : > "$resv/.show.$$"
   for ns in $(lt_rule_prefixes); do
-    have="$(git ls-remote origin "refs/rule-claims/${ns}/*" 2>/dev/null \
-              | sed -n "s#.*refs/rule-claims/${ns}/0*\([0-9]\{1,3\}\).*#\1#p" | sort -n -u)"
+    have="$(_lt_rule_remote_ls \
+              | sed -n "s#.*refs/rule-claims/${ns}/0*\([0-9]\{1,3\}\)\$#\1#p" | sort -n -u)"
     nums="$(lt_rule_inuse "$ns")"
     for n in $nums; do
       n=$((10#$n))
@@ -204,6 +250,7 @@ lt_rule_backfill() {                     # $1=--dry-run(선택)
   done < "$resv/.backfill.$$"
   rm -f "$resv/.backfill.$$" "$resv/.show.$$"
   git push origin "$@" 2>&1 | tail -5
+  lt_rule_cache_drop           # 방금 민 예약을 다음 셈이 봐야 한다
   echo "✅ ${refspecs}개를 원장에 올렸습니다"
 }
 
