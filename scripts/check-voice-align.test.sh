@@ -109,4 +109,66 @@ s=u.spec_from_file_location('va','scripts/check-voice-align.py')
 m=u.module_from_spec(s); s.loader.exec_module(m)
 print(','.join(sorted(['1-0','say','10-1','2-0'], key=m.ledger_sortkey)))")" "1-0,2-0,10-1,say"
 
+
+# 🔴 **일시적 HTTP 실패가 «편의 결함»으로 읽히던 자리** (2026-09-30 실측)
+#    이 검사기는 ship-check 안에서 돌고 ship-check 는 머지 게이트의 **하드**다.
+#    Gemini 가 **503** 한 번을 주자 traceback 이 그대로 올라가 「ship-check 실패 1건」이
+#    됐고 머지가 막혔다. 편에는 아무 문제가 없었다 — 다시 부르니 통과했다.
+#    🔴 나쁜 것은 «막았다»가 아니라 **«내용 결함과 구별이 안 됐다»**는 것이다
+#    (로그에 ❌ 가 한 줄도 없어서, 열어 봐도 무엇이 틀렸는지 안 보였다).
+#    위 머리말 「API 를 안 부른다」는 그대로다 — 여기서도 **urlopen 을 가짜로 세운다.**
+echo "▶ 429·5xx 는 물러서서 다시 묻는다"
+OUT_RT="$(python3 - <<'RTPY' 2>/dev/null
+import importlib.util as u, urllib.error, urllib.request, sys
+sys.argv = ["check-voice-align.py"]
+spec = u.spec_from_file_location("cv", "scripts/check-voice-align.py")
+cv = u.module_from_spec(spec)
+try: spec.loader.exec_module(cv)
+except SystemExit: pass
+cv._RETRY_WAITS = (0, 0, 0)          # 시험은 안 기다린다
+n = {"i": 0}
+
+def flaky(req, timeout=None):
+    n["i"] += 1
+    if n["i"] <= 2:
+        raise urllib.error.HTTPError("u", 503, "Service Unavailable", {}, None)
+    class R:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"ok":true}'
+    return R()
+urllib.request.urlopen = flaky
+got = cv._urlopen_retrying(urllib.request.Request("http://x"))
+print("recovered=%s tries=%d" % (got.get("ok"), n["i"]))
+
+n["i"] = 0
+def dead(req, timeout=None):
+    n["i"] += 1
+    raise urllib.error.HTTPError("u", 503, "Service Unavailable", {}, None)
+urllib.request.urlopen = dead
+try:
+    cv._urlopen_retrying(urllib.request.Request("http://x"))
+    print("gaveup=False")
+except SystemExit as e:
+    print("gaveup_tries=%d" % n["i"])
+    print("gaveup_msg=%s" % ("편의 결함이 아닙니다" in str(e)))
+    print("gaveup_marked=%s" % str(e).startswith("❌"))
+
+n["i"] = 0
+def bad(req, timeout=None):
+    n["i"] += 1
+    raise urllib.error.HTTPError("u", 400, "Bad Request", {}, None)
+urllib.request.urlopen = bad
+try:
+    cv._urlopen_retrying(urllib.request.Request("http://x"))
+except urllib.error.HTTPError as e:
+    print("nonretry_code=%d nonretry_tries=%d" % (e.code, n["i"]))
+RTPY
+)"
+t "503 두 번을 넘기고 답을 받는다"        "$OUT_RT" "recovered=True tries=3"
+t "계속 안 되면 세 번 만에 포기한다"      "$OUT_RT" "gaveup_tries=3"
+t "«편의 결함이 아니다»라고 말한다"       "$OUT_RT" "gaveup_msg=True"
+t "❌ 로 적어 ship-check 로그에 이유가 남는다" "$OUT_RT" "gaveup_marked=True"
+t "400 같은 건 바로 올린다 (세 번 안 묻는다)"  "$OUT_RT" "nonretry_code=400 nonretry_tries=1"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

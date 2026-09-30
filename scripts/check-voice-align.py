@@ -25,6 +25,7 @@ import os
 import pathlib
 import re
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -48,6 +49,46 @@ def env_key():
     return v
 
 
+# 🔴 **일시적인 HTTP 실패는 «판정»이 아니다** (2026-09-30 실측 · ADR-0197 의 같은 처방).
+#    이 검사기는 `ship-check` 안에서 돌고 `ship-check` 는 머지 게이트의 **하드**다.
+#    그날 밤 Gemini 가 **503 Service Unavailable** 한 번을 주자 파이썬 traceback 이 그대로
+#    올라가 「ship-check 실패 1건」이 됐고 **머지가 막혔다.** 편에는 아무 문제가 없었다 —
+#    같은 명령을 다시 부르니 「✓ 자막과 음성이 1:1 로 맞는다 (14줄)」로 통과했다.
+#    🔴 여기서 나쁜 것은 «막았다»가 아니라 **«내용 결함과 구별이 안 됐다»**는 것이다.
+#    로그에 ❌ 한 줄도 없이 실패했으므로, 사람이 로그를 열어도 무엇이 틀렸는지 안 보인다.
+#    👉 429·5xx 는 물러서서 다시 묻는다. 그래도 안 되면 **그때는 판정이 아니라고 말하고** 죽는다.
+_RETRY_CODES = (429, 500, 502, 503, 504)
+_RETRY_WAITS = (2, 5, 12)
+
+
+def _urlopen_retrying(req):
+    import time
+    last = None
+    for i, wait in enumerate(_RETRY_WAITS):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in _RETRY_CODES:
+                raise
+            ra = (e.headers or {}).get("Retry-After")
+            try:
+                wait = min(60, max(wait, int(ra))) if ra else wait
+            except ValueError:
+                pass
+            if i == len(_RETRY_WAITS) - 1:
+                break
+            print(f"   🔺 Gemini {e.code} — {wait}초 뒤 다시 묻습니다 "
+                  f"({i + 2}/{len(_RETRY_WAITS)})", file=sys.stderr)
+            time.sleep(wait)
+    # 🔴 **«편이 틀렸다»가 아니라 «못 쟀다»로 말하고 죽는다** — 로그에 ❌ 가 남아야
+    #    머지를 막은 이유가 보인다(옛 판은 traceback 만 남겨 이유가 안 보였다).
+    sys.exit(f"❌ 자막↔음성 대조를 못 했습니다 — Gemini 가 {last.code} 로 답합니다 "
+             f"({len(_RETRY_WAITS)}번 물었습니다). **편의 결함이 아닙니다.** "
+             f"잠시 뒤 같은 명령을 다시 부르세요.")
+
+
 def gemini(key, parts, response_json=False):
     gen = {"temperature": 0}
     if response_json:
@@ -57,8 +98,7 @@ def gemini(key, parts, response_json=False):
     req = urllib.request.Request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{STT_MODEL}:generateContent?key={key}",
         data=body, method="POST", headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        resp = json.load(r)
+    resp = _urlopen_retrying(req)
     return "".join(p.get("text", "")
                    for p in resp.get("candidates", [{}])[0].get("content", {}).get("parts", []))
 
