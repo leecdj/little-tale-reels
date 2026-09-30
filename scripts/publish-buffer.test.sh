@@ -222,6 +222,34 @@ else
   echo "  ✗ 원장에 먼저 적고 나서 판정한다 — 안 나갈 편이 «적재 완료»로 남는다"; FAIL=1
 fi
 
+
+# 🔴 «나갔다»를 성공으로 읽지 않는가 (2026-09-30 · 세 편이 적재 57~61초 뒤에 발행됐다)
+#    5초 시점엔 scheduled/20:00 이라 아무 이상이 없었고, 원장에도 20:00 이 적혔다.
+#    그 시각 이미 인스타에 올라가 있었다 — 되돌릴 수 없는 쪽으로 조용히 틀렸다.
+echo
+echo "▶ 예약이 발행으로 바뀐 것을 잡는가"
+if grep -q 'for _w in 5 10' scripts/publish-buffer.sh; then
+  echo "  ✓ 큐가 정착할 틈을 5초보다 길게 준다"
+else
+  echo "  ✗ 5초만 기다린다 — 그 뒤에 Buffer 가 옮기면 못 본다"; FAIL=1
+fi
+if grep -q 'SENT_EARLY=1' scripts/publish-buffer.sh; then
+  echo "  ✓ 부탁한 자리가 먼 미래인데 나갔으면 사고로 표시한다"
+else
+  echo "  ✗ sent 를 그냥 성공으로 읽는다"; FAIL=1
+fi
+if grep -q '예약이 아니라 바로 나갔습니다' scripts/publish-buffer.sh; then
+  echo "  ✓ 되돌릴 수 없다는 것을 사람이 보는 자리에 찍는다"
+else
+  echo "  ✗ 사고를 조용히 넘긴다"; FAIL=1
+fi
+# 판정이 «sending|sent» 를 따로 보는 case 를 가져야 한다 (옛 판은 scheduled 와 한 칸이었다)
+if grep -q '^  sending|sent)' scripts/publish-buffer.sh; then
+  echo "  ✓ sent 를 scheduled 와 다른 칸으로 본다"
+else
+  echo "  ✗ sent 가 scheduled 와 같은 칸이다 — 사고가 성공으로 읽힌다"; FAIL=1
+fi
+
 echo
 [ "$FAIL" -eq 0 ] && echo "✅ 전부 통과" || echo "❌ 실패 있음"
 exit "$FAIL"
