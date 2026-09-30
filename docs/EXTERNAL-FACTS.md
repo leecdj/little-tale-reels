@@ -636,3 +636,25 @@ PMC8802749)이 같은 연구를 진술한 문장에서 받았다. **효과 크�
 | **공공장소 육아 숏폼의 «대박» 사례** | 조사 범위에서 못 찾았다. 검색에 노출된 공개 릴스는 좋아요 N~652건 수준이었다. 「밖이 터진다」의 **외부 근거로 쓸 수 없다** — 우리가 가진 건 EP.18 한 편의 실측이다 |
 | **「스마트폰 42.7%」(2024년 조사 · 3~9세)** | 위 표의 74.3%(2022년 · 0~6세)와 **상충이 아니라 다른 조사**다. 조사기관·연도·대상 연령이 전부 다르다. 한 줄에 나란히 쓰지 않는다 |
 | **「첫 컷의 큰 동작이 조회를 만든다」** | 표본이 **우리 편 셋**이고 장소·동작·게시 시점이 한꺼번에 달랐다. **원인으로 쓰지 않는다** — [SCORECARD](SCORECARD.md) `C16`·`C17` 이 가르는 자리다 |
+
+---
+
+## 립싱크 — 사람이 어긋남을 언제 알아채나 (2026-09-30 · [ADR-0534](decisions/0534-dialogue-clips-are-audio-driven-and-lipsync-gets-measured.md) D4)
+
+> 리서치 전문은 [`data/trends/2026-09-30-lipsync-research.md`](../data/trends/2026-09-30-lipsync-research.md).
+> 🔴 이 표는 **기계의 판정선**으로 쓴다 — 화면의 연구 카드가 아니다(채택 게이트 ① 밖이다).
+
+| 사실 | 출처 | 확인일 | 만료 | 쓰는 곳 |
+|---|---|---|---|---|
+| **소리와 화면이 어긋난 것을 사람이 알아채는 문턱은 «소리가 앞설 때 +45 ms · 소리가 늦을 때 −125 ms»이고, 거슬린다고 답하는 문턱은 «+90 ms · −185 ms»다.** 부호 규약 원문: *"a positive value indicates that sound is advanced with respect to vision"*. 🔴 **비대칭이 핵심이다** — 사람은 소리가 **늦는** 쪽을 거의 **3배** 너그럽게 듣는다. 각 문턱은 5점 척도에서 평가자 50%가 위 점수를, 50%가 아래 점수를 준 자리다 | ITU-R BT.1359-1 «Relative timing of sound and vision for broadcasting» (국제전기통신연합 방송 권고 · 1998-11) · [ITU 공식 문서](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1359-1-199811-I!!MSW-E.doc) · ✅ **원문 직접 확인** — 부호 규약 문장까지 대조 | 2026-09-30 | — (국제 표준 · 플랫폼 사실 아님) | `lipsync-align.py` 의 `LIPSYNC_SOUND_AHEAD_MAX`·`LIPSYNC_SOUND_LATE_MAX`. 🔴 **한 값으로 된 자는 한쪽이 반드시 틀린다** — 옛 판(83 ms 대칭)이 그랬다. 🔺 **방송 기준이지 숏폼 기준이 아니다** — 세로 화면에서 얼굴이 크면 더 예민할 수 있다. 우리 실측이 쌓이면 다시 잰다 |
+| **립싱크 자동 평가의 표준 지표(SyncNet 계열 LSE-D·LSE-C)는 사람 평가와 상관이 제한적이고, 립싱크가 아닌 것에 휘둘린다 — «입 크롭 · 화질 · 밝기»** | [A Comparative Study of Perceptual Quality Metrics for Audio-driven Talking Head Videos](https://arxiv.org/pdf/2403.06421) · [THEval: Evaluation Framework for Talking Head Video Generation](https://arxiv.org/pdf/2511.04520) · 🔺 **초록·본문 요약 수준 확인** (전문 미열람) | 2026-09-30 | 2027-09-30 | 🔴 **우리 자를 고치는 근거다.** `mouth_curve` 가 화면 가운데 아래를 크롭해 재는데 그게 정확히 「크롭에 휘둘린다」는 자리다 — 실측에서 어긋남이 샷 종류와 붙어 있었다(클로즈업 2~3프레임 · 투샷 4~8프레임). 👉 **표준 자를 가져와도 같은 병을 앓으므로 SyncNet 을 붙이는 게 답이 아니다.** 자는 거르개고 판사는 사람이다 |
+| **더빙 업계는 «늘리기»를 입을 굽기 전에 한다** — HeyGen 의 Dynamic Duration 은 줄마다 최대 **20%** 늘리거나 줄여 원본 타이밍에 맞춘 **뒤** 립싱크 엔진이 그 음소로 입을 프레임 단위로 다시 렌더한다 | [higgsfield 블로그 «How to Make Realistic AI Talking & LipSync Videos in 2026»](https://higgsfield.ai/blog/make-ai-lipsync-videos) · 🔺 **벤더 문서** — 독립 검증 없음 | 2026-09-30 | 2027-03-30 | 🔴 **우리는 반대다** — `clip-voice.brisk()` 가 `wan2_7` 이 입을 다 구운 **뒤에** 말 1.2배·쉼 3배로 당긴다. 방식 테스트 ⓐ(당김 끄기)의 근거 |
+| **Kling Avatar v2 는 한국어를 명시 지원하고 만화 캐릭터도 받는다** (한·중·영·일 · Pro $X/초 · Standard $X/초) | [fal.ai 모델 카드](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/pro) · [imagine.art](https://www.imagine.art/features/kling-ai-avatar-2-0) · 🔺 **벤더 문서** — 품질 비교 실측은 못 찾았다 | 2026-09-30 | 2027-03-30 | 🔴 **2026-09-24 전수 확인으로는 우리 CLI 에 없다**(모델 93 · 워크플로 22 · `gen-say-clips.py` 머리글) — 웹에서 손으로 굽는 건 파이프라인 밖이다. 모델 목록은 자주 바뀌니 **다시 세어 볼 값은 있다** |
+
+### 🔺 안 씀 — 확인 실패
+
+| 항목 | 왜 안 쓰나 |
+|---|---|
+| **한국어 립싱크 품질의 모델별 공개 비교** | 못 찾았다. 벤더가 「지원한다」고 적은 것뿐이고 **품질 비교는 미확인**이다 |
+| **AI 인플루언서 제작자의 실제 워크플로** | 인터뷰·후기 형태로는 못 찾았다. 나온 것은 전부 **도구 비교 리스티클**이고 광고성이 섞여 있다 — 근거로 쓰지 않는다 |
+| **「우리 어긋남의 원인은 brisk 의 당김이다」** | **가설이다.** 영상과 소리를 같은 배수로 밀면 원리적으로 관계가 안 변하는데 실측은 167~333ms 가 어긋난다고 말한다. 둘 중 하나가 틀렸고 **아직 어느 쪽인지 모른다** — 방식 테스트 ⓐ 가 가른다 |

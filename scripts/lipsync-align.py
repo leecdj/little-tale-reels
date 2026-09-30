@@ -66,14 +66,29 @@ OFF_WARN = 0.25
 RETIME_MAX_K = 1.40
 OFF_FAIL = 0.40
 
-# 🔴 `clipVoice` 컷의 어긋남 판정선 (2026-09-30 신설 · ADR-0534).
-#    `OFF_WARN`(0.25)은 **말 구간 «경계»**의 자라 여기 못 쓴다 — 그 자는 「우리 소리와
-#    클립 소리의 마디가 어디서 시작하나」를 재는데, `clipVoice` 컷은 소리가 하나뿐이라
-#    경계가 정의상 같다. 여기서 재는 것은 **입 움직임 곡선과 소리 세기 곡선의 밀림**이다.
-#    👉 2프레임(24fps 기준 0.083초)을 선으로 잡는다. 사람 눈이 립싱크 어긋남을 알아채는
-#    문턱이 대략 그 언저리라는 게 업계 통설이고, 🔺 **우리 실측은 아직 없다** —
-#    표본이 쌓이면 다시 잰다(SCORECARD 에 올리기 전까지 이 값은 «경고»만 만든다).
-LIPSYNC_CLIPVOICE_WARN = 0.083
+# 🔴 `clipVoice` 컷의 어긋남 판정선 — **표준에서 가져온다** (2026-09-30 · ADR-0534 D4 개정).
+#
+# 🔴 **첫 판은 «2프레임(0.083초)» 대칭이었고 그건 틀렸다.** 근거를 「업계 통설」이라고만
+#    적어 뒀는데, 찾아보니 **진짜 표준이 있고 값이 비대칭이다** —
+#    ITU-R BT.1359-1 (1998, 국제전기통신연합 방송 권고):
+#      · **탐지 문턱**  +45 ms ~ −125 ms
+#      · **수용 문턱**  +90 ms ~ −185 ms
+#      · 부호 규약: 원문 *"a positive value indicates that sound is advanced with respect
+#        to vision"* — **양수 = 소리가 화면보다 앞선다.**
+#
+# 🔴 **사람 귀는 «소리가 늦는» 쪽을 훨씬 너그럽게 듣는다** — 선행 45ms 대 지연 125ms 로
+#    거의 **3배**다. 천둥이 번개보다 늦게 오는 세상에 살아서 그렇다는 게 통설이지만,
+#    우리한테 중요한 건 이유가 아니라 **자를 한 값으로 두면 한쪽이 반드시 틀린다**는 것이다.
+#    옛 0.083 은 선행 쪽에 **너무 느슨하고**(45 를 83 으로 봐줬다) 지연 쪽에 **너무 빡빡했다**
+#    (125 를 83 으로 죄었다).
+#
+# 🔴 우리 부호는 ITU 와 같다 — `mouth_lag` 의 양수는 «입이 소리보다 늦다» = 소리가 먼저다.
+LIPSYNC_SOUND_AHEAD_MAX = 0.045      # +45 ms — 소리가 앞서는 쪽 (예민하다)
+LIPSYNC_SOUND_LATE_MAX = 0.125       # −125 ms — 소리가 늦는 쪽 (너그럽다)
+# 🔺 **수용 문턱은 «경고의 경고»로만 쓴다** — 여기를 넘으면 표준이 「평균적인 시청자가
+#    거슬린다고 답한 자리」라고 말한다. 반려는 여전히 안 한다(ADR-0534 D4).
+LIPSYNC_ACCEPT_AHEAD = 0.090
+LIPSYNC_ACCEPT_LATE = 0.185
 
 
 def sh(*a, **kw):
@@ -474,17 +489,23 @@ def main():
             if _lag is None:
                 print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 "
                       f"🔺 **어긋남을 못 쟀다** (입 곡선이 짧거나 줄 mp3 가 없다)")
-            elif abs(_lag) > LIPSYNC_CLIPVOICE_WARN:
-                _dir = "입이 소리보다 **앞선다**" if _lag < 0 else "입이 소리보다 **늦는다**"
-                print(f"\n── 컷{n} · 🔺 **입과 소리가 {abs(_lag):.3f}초 어긋난다** — {_dir} "
-                      f"(판정선 {LIPSYNC_CLIPVOICE_WARN:.3f}초 · {abs(_lag) * 24:.1f}프레임 @24fps). "
-                      f"창은 0 그대로 둔다 — 여기서 자르면 더 깨진다. "
-                      f"고칠 자리는 `clip-voice.py` 의 당김(SAY_K·GAP_K)이거나 그 컷을 "
-                      f"다시 굽는 것이다 (ADR-0534)")
-                bad += 1
+                continue
+            _ms = _lag * 1000.0
+            if _lag >= 0:
+                _det, _acc, _dir = (LIPSYNC_SOUND_AHEAD_MAX, LIPSYNC_ACCEPT_AHEAD,
+                                    "**소리가 앞선다**(입이 늦다) — 사람이 제일 예민한 쪽")
             else:
+                _det, _acc, _dir = (LIPSYNC_SOUND_LATE_MAX, LIPSYNC_ACCEPT_LATE,
+                                    "**소리가 늦는다**(입이 앞선다)")
+            if abs(_lag) <= _det:
                 print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 · "
-                      f"✅ 어긋남 {abs(_lag):.3f}초 (판정선 {LIPSYNC_CLIPVOICE_WARN:.3f})")
+                      f"✅ {_ms:+.0f}ms (탐지 문턱 {_det * 1000:.0f}ms 안 · ITU-R BT.1359-1)")
+            else:
+                _over = " · 🔴 **수용 문턱도 넘었다**" if abs(_lag) > _acc else ""
+                print(f"\n── 컷{n} · 🔺 **입과 소리가 {_ms:+.0f}ms 어긋난다** — {_dir} "
+                      f"(탐지 문턱 {_det * 1000:.0f}ms{_over} · ITU-R BT.1359-1). "
+                      f"창은 0 그대로 둔다 — 여기서 자르면 더 깨진다 (ADR-0534)")
+                bad += 1
             continue
         raw = d / "clips" / f"cut{n}.raw.mp4"
         if not raw.exists():
