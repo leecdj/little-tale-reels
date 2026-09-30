@@ -423,3 +423,54 @@ t "C9 게이트에 걸면 통과한다"                    "$(_wire gate)" "MISS
 t "C9 «짝 시험»은 배선으로 안 센다"              "$(_wire test)" "HIT"
 
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
+
+echo "▶ C10·C11·C12 — 문서 ↔ 코드 계약 (2026-09-30 신설 · ADR-0534 를 쓰다가 드러난 자리)"
+OUT="$(python3 - <<'C10_EOF'
+import importlib.util, os, pathlib, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+
+# ── C10 — 없는 스크립트를 시키는 문서를 잡나
+d = tempfile.mkdtemp()
+(pathlib.Path(d) / "docs").mkdir()
+for i in range(12):                       # 10개 문턱을 넘겨 «glob 이 죽었나» 오탐을 피한다
+    (pathlib.Path(d) / "docs" / f"D{i}.md").write_text("본문뿐")
+(pathlib.Path(d) / "docs" / "BAD.md").write_text("돌려라: `scripts/없는것.sh`\n")
+(pathlib.Path(d) / "scripts").mkdir()
+(pathlib.Path(d) / "scripts" / "있는것.py").touch()
+(pathlib.Path(d) / "docs" / "OK.md").write_text("돌려라: `scripts/있는것.py`\n")
+f, n = [], []
+ch.check_doc_commands(d, f, n)
+print("C10MISS", sum(1 for x in f if x.startswith("C10") and "없는것.sh" in x))
+print("C10OK", all("있는것.py" not in x for x in f))
+
+# 🔴 문서가 열 개도 안 읽히면 «glob 이 죽은 것»이라 그것도 실패다 (조용히 통과 방지)
+f2, n2 = [], []
+ch.check_doc_commands(tempfile.mkdtemp(), f2, n2)
+print("C10DEAD", any(x.startswith("C10") and "못 읽었다" in x for x in f2))
+
+# ── C12 — 성과 기록은 있는데 폴더가 없는 편을 잡나
+e = tempfile.mkdtemp()
+ins = pathlib.Path(e) / "data" / "insights"; ins.mkdir(parents=True)
+(ins / "2026-09-29-나간편.json").write_text("{}")      # 폴더 없음 → 걸려야 한다
+(ins / "2026-08-19-옛편.json").write_text("{}")        # 소급 면제일 이전 → 안 걸린다
+(ins / "_account.json").write_text("{}")               # 계정 단위 → 편이 아니다
+(ins / "2026-09-10-있는편.json").write_text("{}")
+(pathlib.Path(e) / "output" / "held" / "2026-09-10-있는편").mkdir(parents=True)
+f3, n3 = [], []
+ch.check_published_episodes(e, f3, n3)
+msg = " ".join(f3)
+print("C12HIT", "2026-09-29-나간편" in msg)
+print("C12OLD", "2026-08-19-옛편" not in msg)
+print("C12HELD", "2026-09-10-있는편" not in msg)
+print("C12ACC", "_account" not in msg)
+C10_EOF
+)"
+t "C10 없는 스크립트를 시키는 문서를 잡는다"      "$OUT" "C10MISS 1"
+t "C10 실재하는 스크립트는 안 잡는다 (거짓 반려)"  "$OUT" "C10OK True"
+t "C10 문서를 못 읽으면 그것도 실패다 (조용한 통과 방지)" "$OUT" "C10DEAD True"
+t "C12 폴더 없는 발행 편을 잡는다"                 "$OUT" "C12HIT True"
+t "C12 소급 면제일 이전 편은 안 잡는다"            "$OUT" "C12OLD True"
+t "C12 held/ 에 있으면 통과다"                     "$OUT" "C12HELD True"
+t "C12 _account.json 은 편이 아니다"               "$OUT" "C12ACC True"
+t "C11 «ADR 없음»이 남아 있으면 반려 문구를 낸다"  "$(grep -c 'C11 코드가 «ADR 없음»' scripts/check-harness.py)" "^1$"

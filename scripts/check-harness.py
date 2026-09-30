@@ -29,6 +29,7 @@
 """
 import os
 import re
+import pathlib
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1384,6 +1385,133 @@ def check_gate_wiring(root, fails, notes):
             )
 
 
+# ── C10. 살아 있는 지시 문서가 «없는 스크립트»를 시키지 않는가 ──────────
+# ── C11. 코드가 스스로 «ADR 없음»이라 적어 둔 자리 ──────────────────────
+# ── C12. 발행된 편의 대본이 레포에 있는가 ────────────────────────────────
+#   (2026-09-30 신설 · ADR-0534 를 쓰다가 드러난 자리들)
+#
+# 🔴 **왜 셋을 한 자리에 두나.** 사장님 지적이 근인이다 — 「계속 세션별로 하는 말이 달라서」.
+#    2026-09-30 에 그 원인을 전수로 재 보니 꼴이 하나였다: **같은 사실에 권위가 둘 있고,
+#    어느 쪽도 다른 쪽을 안 본다.** 그래서 세션은 각자 읽은 쪽을 믿고 다른 답을 낸다.
+#    그날 찾은 다섯 중 셋이 **코드나 문서가 스스로 적어 둔 것을 아무도 안 읽어서** 생겼다:
+#      · 커널은 「클립은 Kling 하나」인데 나흘 전부터 대사 컷은 `wan2_7` 이었다
+#        — `clip-prompt.py` 가 「**ADR 없음**」이라고 적어 뒀는데 아무도 안 읽었다 (→ C11)
+#      · 커널은 「카드뉴스 트랙은 보관」인데 매일 나가고 있었다 (→ C10 의 이웃 자리)
+#      · 발행된 편(`때릴때`)의 **대본이 브랜치 하나에만** 있었다 (→ C12)
+#    👉 사람 눈에만 있던 자를 기계로 옮긴다.
+
+# 🔴 **«살아 있는 지시 문서»만 본다.** ADR·계획서·감사 리포트는 «그때 그랬다»는 **기록**이라
+#    없어진 스크립트를 말해도 옳다. 전수로 재면 51종이 걸리는데 그중 47종이 그런 기록이다
+#    (2026-09-30 실측). 기록을 반려하면 이 검사가 소음이 되고, 소음이 된 검사는 안 읽힌다.
+LIVE_DOC_GLOBS = ("CLAUDE.md", "docs/*.md",
+                  ".claude/skills/*/SKILL.md", ".claude/skills/*/refs/*.md")
+# 🔴 **글자 범위를 ASCII 로 묶지 않는다** — 이 레포가 여러 번 데인 자리다(CLAUDE.md §9:
+#    `git ls-files` 가 한글 경로를 건너뛰고 «0건 ✓»라고 거짓 보고했다). 실측
+#    (2026-09-30): 첫 판이 `[A-Za-z0-9_.-]` 라 짝 시험의 한글 이름을 **못 잡았다** —
+#    시험이 아니었으면 「참조가 전부 실재한다」로 조용히 통과했을 자리다.
+_SCRIPT_REF = re.compile(r"(?:\./)?(scripts/[^\s`'\"()\[\],;]+\.(?:sh|py))")
+
+
+def check_doc_commands(root, fails, notes):
+    """살아 있는 문서가 가리키는 `scripts/…` 가 실재하는가 (C10)."""
+    seen = 0
+    for g in LIVE_DOC_GLOBS:
+        for p in sorted(pathlib.Path(root).glob(g)):
+            if not p.is_file():
+                continue
+            seen += 1
+            try:
+                txt = p.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            rel = str(p.relative_to(root))
+            for ref in sorted(set(_SCRIPT_REF.findall(txt))):
+                # 🔴 **와일드카드·자리표시자는 명령이 아니다** — 「`scripts/*.test.sh` 를
+                #    돌려라」는 산문이지 특정 파일을 가리키는 게 아니다. 이걸 안 거르면
+                #    검사가 산문을 반려하고, 그러면 사람이 검사를 끈다(2026-09-30 실측).
+                if any(c in ref for c in "*?{}<>"):
+                    continue
+                if (pathlib.Path(root) / ref).exists():
+                    continue
+                fails.append(
+                    f"C10 {rel} 이 `{ref}` 를 시키는데 **그 파일이 없다** — "
+                    f"문서가 없는 명령을 시키면 다음 세션이 «내가 뭘 잘못했나»를 찾는다. "
+                    f"보관됐으면 `scripts/_archive/…` 로 고치고 «보관»이라고 적어라")
+    if seen < 10:
+        fails.append(f"C10 살아 있는 지시 문서를 {seen}개밖에 못 읽었다 — glob 이 바뀌었는지 본다")
+    else:
+        notes.append(f"  ✓ C10 지시 문서 {seen}개의 `scripts/…` 참조가 전부 실재한다")
+
+
+# 🔴 코드가 스스로 «이 결정엔 ADR 이 없다»고 적어 둔 자리. 그 줄은 **다음 사람에게
+#    보내는 편지**인데, 코드 주석이라 아무도 안 읽는다. 2026-09-30 에 그중 하나가
+#    나흘 동안 커널과 어긋나 있었다(ADR-0534 가 그 자리다).
+_NO_ADR = re.compile(r"ADR\s*(?:이|가)?\s*없|ADR\s*로\s*안\s*적")
+
+
+def check_undocumented_decisions(root, fails, notes):
+    """코드에 «ADR 없음»이라고 적힌 자리가 남아 있는가 (C11)."""
+    hits = []
+    for p in repo_files(under="scripts"):
+        sp = str(p)
+        # 🔴 **짝 시험은 그 문구를 인용해야 한다** — 안 그러면 이 규칙을 시험할 수가 없다.
+        #    실측(2026-09-30): 시험을 쓰자마자 C11 이 **자기 시험을 잡아** 레포가 빨개졌다.
+        #    `C5` 가 「시험이 규칙을 번호로 grep 한다」로 앓은 것과 같은 병이다.
+        if "_archive" in sp or sp.endswith(("check-harness.py", ".test.sh")):
+            continue
+        try:
+            lines = (pathlib.Path(root) / sp).read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for i, ln in enumerate(lines, 1):
+            if _NO_ADR.search(ln):
+                hits.append(f"{sp}:{i}")
+    if hits:
+        fails.append(
+            f"C11 코드가 «ADR 없음»이라고 적어 둔 자리가 {len(hits)}곳 — {', '.join(hits[:4])}"
+            f"{' …' if len(hits) > 4 else ''}. "
+            f"결정의 유일한 권위는 `docs/decisions/` 다(CLAUDE.md 지식 배선). "
+            f"ADR 을 쓰고 그 번호를 주석에 적거나, 결정이 아니면 그 문구를 지워라 — "
+            f"**둘 다 안 하면 커널과 코드가 갈린다**(2026-09-30 에 나흘 갈려 있었다)")
+    else:
+        notes.append("  ✓ C11 «ADR 없음»이라고 적힌 자리가 없다")
+
+
+# 🔴 발행된 편의 대본이 레포에 있어야 한다. 실측(2026-09-30): `2026-09-29-때릴때` 는
+#    성과 기록이 있는데(=나갔다) 폴더 전체가 **브랜치 하나에만** 있었다. 그 브랜치를
+#    지웠으면 «무엇을 내보냈는지»를 영영 못 찾는다. 2026-09-24 에도 같은 일이 있었다.
+# 🔴 소급 면제 — 이 날짜 이전 편은 «드래프트 폴더»라는 관례가 굳기 전이다(실측 4건).
+EPISODE_FOLDER_SINCE = "2026-09-01"
+
+
+def check_published_episodes(root, fails, notes):
+    """성과 기록이 있는 편의 폴더가 레포에 있는가 (C12)."""
+    ins = pathlib.Path(root) / "data" / "insights"
+    if not ins.is_dir():
+        return
+    missing, seen = [], 0
+    for f in sorted(ins.glob("*.json")):
+        slug = f.stem
+        if slug.startswith("_"):
+            continue
+        if slug[:10] < EPISODE_FOLDER_SINCE:
+            continue
+        seen += 1
+        if any((pathlib.Path(root) / d / slug).is_dir()
+               for d in ("output/drafts", "output/held")):
+            continue
+        missing.append(slug)
+    if missing:
+        fails.append(
+            f"C12 성과 기록은 있는데 **폴더가 레포에 없는 편** {len(missing)}편 — "
+            f"{', '.join(missing[:4])}{' …' if len(missing) > 4 else ''}. "
+            f"기록이 있다는 건 **나갔다는 뜻**이다. 대본이 브랜치에만 있으면 그 브랜치를 "
+            f"지우는 순간 «무엇을 내보냈는지»를 못 찾는다 — 2026-09-24 와 09-30 에 두 번 났다. "
+            f"`output/drafts/` 나 `output/held/` 로 건져 와라")
+    else:
+        notes.append(f"  ✓ C12 {EPISODE_FOLDER_SINCE} 이후 발행 편 {seen}편의 폴더가 다 있다")
+
+
 def main():
     root = repo_root()
     fails, notes = [], []
@@ -1422,6 +1550,11 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ⑧ 게이트 배선 계약 — 검사기를 부르는 곳이 있는가")
     check_gate_wiring(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ⑨ 문서 ↔ 코드 계약 — 둘이 같은 말을 하는가")
+    check_doc_commands(root, fails, notes)
+    check_undocumented_decisions(root, fails, notes)
+    check_published_episodes(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")
