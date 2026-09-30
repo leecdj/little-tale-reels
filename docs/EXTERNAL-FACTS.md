@@ -29,7 +29,7 @@
    [ADR-0258](decisions/0258-brief-facts-come-from-an-id-ledger.md)).
    아래 §「AI 시대 교육 축」 표가 그것이고, `brief.json` 은 그 id 로만 사실을 참조한다.
    🔴 **옛 행에 id 를 소급으로 붙이지 않는다** — 릴스는 지금처럼 쓰고, 브리프는 새 표만 쓴다.
-   기계는 `python3 scripts/index-facts.py --check`.
+   기계는 `python3 scripts/_archive/index-facts.py --check` — 🔺 **보관됐다**(브리프 트랙 · ADR-0348). 지금은 사람이 본다.
 
 
 ## AI 시대 교육 축 — 브리프 트랙 원장 (2026-09-03 신설 · id 가 붙는 표)
