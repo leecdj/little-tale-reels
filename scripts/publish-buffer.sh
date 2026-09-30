@@ -426,6 +426,7 @@ if [ "$DRY" -eq 1 ]; then
   exit 0
 fi
 
+SENT_EARLY=0
 RES="$(gql "$MUTATION")"
 gql_check "$RES" "createPost"
 ERR="$(printf '%s' "$RES" | jq -r '.data.createPost.message // empty')"
@@ -459,15 +460,58 @@ DUE="$(printf '%s' "$RES" | jq -r '.data.createPost.post.dueAt // empty')"
 #    아무것도 실패하지 않은 채로(CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리다).
 #    👉 그래서 **한 번 더 묻는다.** 큐가 정착할 틈을 주고 게시물을 다시 읽는다.
 #    실패해도 죽지 않는다 — 예약은 이미 들어갔고 그건 못 무른다. 대신 소리내어 알린다.
-sleep 5
-CONF="$(gql 'query{post(input:{id:"'"$POST_ID"'"}){id dueAt status}}' 2>/dev/null || true)"
-CDUE="$(printf '%s' "$CONF" | jq -r '.data.post.dueAt // empty' 2>/dev/null || true)"
+# 🔴 **그리고 5초는 짧았다** (2026-09-30 실측 · 이 교훈의 세 번째 칸).
+#    같은 날 세 편을 올렸는데 그중 «오늘 나갈» 한 편이 **적재 57초 뒤에 그냥 나가 버렸다.**
+#    5초 시점에는 `status: scheduled` · `dueAt: 오늘 20:00` 이라 아무 이상이 없었다 —
+#    원장에 20:00 이 적히고, 나는 사장님께 「20:00 에 예약됐습니다」라고 보고했다.
+#    **그 시각 이미 인스타에 올라가 있었다.** 되돌릴 수 없다(인스타는 영상을 안 바꿔 준다).
+#    같은 병을 앞서 두 편이 앓았고 아무도 못 봤다: 09-23-오분만은 **새벽 0:54**에,
+#    09-25-다해야돼는 원장이 «09-26» 이라고 적힌 채 **09-21 19:43**에 나갔다.
+#    그래서 사장님 기억은 「EP.22~26 안 올렸다」인데 **둘은 올라가 있었다.**
+#    👉 **틈을 90초까지 준다.** 상태가 굳으면 바로 빠져나오므로 보통은 5초에 끝난다.
+#    (ADR-0553 D2)
+BSTAT=""; BDUE=""
+for _w in 5 10 15 20 20 20; do
+  sleep "$_w"
+  CONF="$(gql 'query{post(input:{id:"'"$POST_ID"'"}){id dueAt status}}' 2>/dev/null || true)"
+  BDUE="$(printf '%s' "$CONF" | jq -r '.data.post.dueAt // empty' 2>/dev/null || true)"
+  BSTAT="$(printf '%s' "$CONF" | jq -r '.data.post.status // empty' 2>/dev/null || true)"
+  # 나갔거나 나가는 중이면 더 기다릴 게 없다 — 그리고 이게 우리가 찾는 사고다
+  case "$BSTAT" in sending|sent) break ;; esac
+  # 자리가 옮겨졌으면 큐가 정착한 것이다
+  [ -n "$BDUE" ] && [ -n "$DUE" ] && [ "$BDUE" != "$DUE" ] && break
+done
+CONF="$(printf '%s' "$CONF")"
+CDUE="$BDUE"
 # 🔴 **`dueAt` 만 보면 «예약됨»과 «draft» 가 겉이 같다** (2026-09-19 실측 · ADR-0439 후속).
 #    draft 도 `dueAt` 을 갖는다 — 그런데 **시각이 와도 절대 안 나간다.** 실측으로 인스타
 #    대기 12건 중 9건이 draft 였고, 그중엔 **그날 20:00 에 나갈 편**도 있었다. 아무것도
 #    실패하지 않았고 원장에는 «적재 완료»로 적혀 있었다. 위 문단이 「우리 로그는 증인이
 #    아니다」까지 갔는데, 증인에게 **묻는 질문이 하나 모자랐다.**
-CSTAT="$(printf '%s' "$CONF" | jq -r '.data.post.status // empty' 2>/dev/null || true)"
+CSTAT="$BSTAT"
+# 🔴 **`sent` 는 성공이 아니다 — 우리가 «나중»을 부탁했을 때는 사고다** (2026-09-30 신설).
+#    옛 판은 `scheduled|sending|sent` 를 한 칸에 묶어 «다 괜찮다»로 읽었다. 그래서 적재가
+#    곧 발행이 돼 버린 세 편을 **한 번도 소리내어 말하지 않았다.** 예약을 부탁했는데 나갔으면
+#    그건 예약 실패이고, **되돌릴 수 없는 쪽으로** 실패한 것이다. 원장에도 그대로 적는다.
+#    근거: docs/decisions/0553-sent-is-not-a-success-when-we-asked-for-later.md
+case "$CSTAT" in
+  sending|sent)
+    _now="$(date -u +%s)"
+    _at="$(TZ=UTC date -j -f '%Y-%m-%dT%H:%M:%SZ' "${AT%%.*}Z" +%s 2>/dev/null \
+           || date -u -d "$AT" +%s 2>/dev/null || echo 0)"
+    if [ -n "$AT" ] && [ "$_at" -gt 0 ] && [ $((_at - _now)) -gt 600 ]; then
+      echo ""
+      echo "🔴🔴 **예약이 아니라 바로 나갔습니다** — 이 편은 이미 인스타에 올라가 있습니다."
+      echo "     부탁한 자리: $AT"
+      echo "     Buffer 의 답: status=$CSTAT · dueAt=${CDUE:-?}"
+      echo "     🔴 **되돌릴 수 없습니다** — 인스타는 올라간 영상을 갈아 주지 않습니다."
+      echo "        지우려면 인스타 앱에서 직접 지워야 하고, 도달은 이미 났습니다."
+      echo "     post_id: $POST_ID"
+      echo "     원인: createPost 가 \`schedulingType: automatic\` 이라 Buffer 가 자리를"
+      echo "           자기 큐로 옮긴다 — 옮긴 자리가 «지금»이면 그대로 나갑니다."
+      SENT_EARLY=1
+    fi ;;
+esac
 case "$CSTAT" in
   scheduled|sending|sent) : ;;
   "") echo "   🔺 상태를 못 읽었습니다 — Buffer 화면에서 «예약됨»인지 직접 보세요" ;;
@@ -521,4 +565,10 @@ fi
 # 함께 `comment.txt` 를 통째로 찍었다. 🔴 안 싣기로 한 뒤에도 그 안내가 남으면
 # **매번** 「손으로 다세요」가 뜨고, 안 채운 골격이 그 화면에서 복사돼 나간다 —
 # 자동 경로를 막고 손 경로를 열어 두는 셈이다. 그래서 같이 지웠다.
-echo "→ https://publish.buffer.com/ 에서 확인하고 발행하세요."
+if [ "${SENT_EARLY:-0}" -eq 1 ]; then
+  echo ""
+  echo "🔴 **이 편은 예약된 게 아니라 이미 발행됐습니다.** 위 경고를 사장님께 그대로 전하세요."
+  echo "   원장의 dueAt 은 «부탁한 자리»가 아니라 «Buffer 가 보낸 시각»입니다."
+else
+  echo "→ https://publish.buffer.com/ 에서 확인하고 발행하세요."
+fi
