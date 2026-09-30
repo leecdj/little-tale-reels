@@ -394,6 +394,39 @@ def mouth_lag(clip, ours_wav, room, fps=24, back=0.0):
     return None if best_lag is None else best_lag / float(fps)
 
 
+# 🔴 **자는 «세 번 재서 같은 말을 할 때만» 말한다** (2026-09-30 신설 · ADR-0534 D4 개정).
+#
+#    근거는 리서치와 실측 둘 다다:
+#    · 리서치 — 립싱크 자동 평가의 **표준** 자(SyncNet 계열 LSE-D·LSE-C)도 사람 평가와
+#      상관이 제한적이고 **입 크롭 · 화질 · 밝기에 휘둘린다**
+#      (`data/trends/2026-09-30-lipsync-research.md` §2).
+#    · 실측 — 같은 클립을 24·48·96 fps 로 재니 **최대 125 ms 가 흔들렸다**
+#      (EP.22 컷2: 0 / −125 / −31). 수렴하는 컷(EP.22 컷8: −292 / −312 / −312)과
+#      **한 표에 나란히 있었다** — 값만 보면 둘을 못 가른다.
+#
+# 🔴 **그래서 «못 쟀다»를 답으로 인정한다.** 흔들리는 값을 내놓으면 사람이 그걸 믿고
+#    없는 문제를 고친다 — 이 레포가 `mouth_span` 주석에 적어 둔 그 사고다
+#    (틀린 자를 믿고 영상을 2배로 늘려 슬로모션을 만들었다).
+MOUTH_LAG_RATES = (24, 48, 96)
+# 세 값의 폭이 24 fps 한 프레임(≈41.7 ms)을 넘으면 «안 맞는다»로 본다.
+MOUTH_LAG_SPREAD_MAX = 1.0 / 24
+
+
+def mouth_lag_stable(clip, ours_wav, room, back=0.0):
+    """여러 샘플링 속도로 재서 **셋이 모일 때만** 값을 준다 — 아니면 `None`.
+
+    돌려주는 것: `(초, 잰 값들)` · 못 쟀으면 `(None, 잰 값들)`.
+    부르는 쪽이 «왜 못 쟀나»를 화면에 보일 수 있게 원자료를 같이 준다.
+    """
+    vals = [mouth_lag(clip, ours_wav, room, fps=f, back=back) for f in MOUTH_LAG_RATES]
+    got = [v for v in vals if v is not None]
+    if len(got) < len(MOUTH_LAG_RATES):
+        return None, vals
+    if max(got) - min(got) > MOUTH_LAG_SPREAD_MAX:
+        return None, vals
+    return sorted(got)[len(got) // 2], vals      # 중앙값
+
+
 def mouth_span(clip):
     """입이 **실제로 움직이는** 구간 (초) — 소리가 아니라 화면으로 잰다.
 
@@ -485,10 +518,14 @@ def main():
             _clip = d / "clips" / f"cut{n}.mp4"
             _tmp = d / "clips" / f".lipsync-{n}.ours.wav"
             _ours = our_track(d, c, _tmp) if _clip.exists() else None
-            _lag = mouth_lag(_clip, _ours, 0.35, back=0.35) if _ours else None
+            _lag, _raw = (mouth_lag_stable(_clip, _ours, 0.35, back=0.35)
+                          if _ours else (None, []))
             if _lag is None:
+                _shown = " / ".join(f"{v*1000:+.0f}" if v is not None else "?" for v in _raw)
                 print(f"\n── 컷{n} · 소리가 클립 자신의 것이다 (`clipVoice`) — 창 0 "
-                      f"🔺 **어긋남을 못 쟀다** (입 곡선이 짧거나 줄 mp3 가 없다)")
+                      f"🔺 **어긋남을 못 쟀다** — 24·48·96fps 로 잰 값이 안 모인다"
+                      f"{f' ({_shown} ms)' if _raw else ' (입 곡선이 짧거나 줄 mp3 가 없다)'}. "
+                      f"🔴 **흔들리는 값을 믿고 고치지 마라** — 그게 옛날에 슬로모션을 만든 길이다")
                 continue
             _ms = _lag * 1000.0
             if _lag >= 0:

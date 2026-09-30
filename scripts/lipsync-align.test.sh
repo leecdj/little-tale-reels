@@ -109,5 +109,37 @@ echo "▶ lipsync-align — 토막 계획"
 t "앞쪽 쉼·말·꼬리가 순서대로 선다"          "$(g plan_labels)" "['쉼0', '말1', '쉼1', '말2', '꼬리']"
 
 echo
+
+echo "▶ mouth_lag_stable — 세 번 재서 모일 때만 말한다 (2026-09-30 · ADR-0534 D4)"
+OUT="$(python3 - <<'MLS_EOF'
+import importlib.util
+s = importlib.util.spec_from_file_location("la", "scripts/lipsync-align.py")
+la = importlib.util.module_from_spec(s); s.loader.exec_module(la)
+
+_vals = {}
+la.mouth_lag = lambda clip, wav, room, fps=24, back=0.0: _vals.get(fps)
+
+# ① 셋이 모이면 중앙값을 준다
+_vals.clear(); _vals.update({24: 0.020, 48: 0.030, 96: 0.025})
+print("AGREE", la.mouth_lag_stable("c", "w", 0.3)[0])
+
+# ② 한 프레임(41.7ms)을 넘게 벌어지면 «못 쟀다»
+_vals.clear(); _vals.update({24: 0.000, 48: -0.125, 96: -0.031})
+print("SPREAD", la.mouth_lag_stable("c", "w", 0.3)[0])
+
+# ③ 하나라도 못 재면 «못 쟀다» — 남은 둘이 모여도 그렇다
+_vals.clear(); _vals.update({24: 0.020, 48: 0.021, 96: None})
+print("PARTIAL", la.mouth_lag_stable("c", "w", 0.3)[0])
+
+# ④ 원자료를 같이 돌려준다 — 화면에 «왜 못 쟀나»를 보이려면 필요하다
+print("RAW", len(la.mouth_lag_stable("c", "w", 0.3)[1]))
+MLS_EOF
+)"
+t "셋이 모이면 중앙값을 준다"        "$(echo "$OUT" | grep '^AGREE')"   "AGREE 0.025"
+t "폭이 한 프레임을 넘으면 «못 쟀다»" "$(echo "$OUT" | grep '^SPREAD')"  "SPREAD None"
+t "하나라도 못 재면 «못 쟀다»"        "$(echo "$OUT" | grep '^PARTIAL')" "PARTIAL None"
+t "잰 값 셋을 같이 돌려준다"          "$(echo "$OUT" | grep '^RAW')"     "RAW 3"
+t "판정선은 ITU 표준에서 온다 (비대칭)" "$(grep -c 'LIPSYNC_SOUND_AHEAD_MAX = 0.045' scripts/lipsync-align.py)" "1"
+t "소리 지연 쪽이 더 너그럽다"        "$(grep -c 'LIPSYNC_SOUND_LATE_MAX = 0.125' scripts/lipsync-align.py)" "1"
 if [ "$NG" -gt 0 ]; then echo "❌ $NG 건 실패 · $OK 건 통과"; exit 1; fi
 echo "✅ 전부 통과 ($OK 건)"
