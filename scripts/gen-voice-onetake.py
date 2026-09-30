@@ -1192,6 +1192,7 @@ def main():
 #    👉 끝난 줄 파일에 거는 **뒷손질**이 맞는 자리다.
 # 🔴 그리고 이건 ADR-0039 가 경계한 «속도 널뛰기»가 **아니다** — 줄마다 값이 다른 게 아니라
 #    **종류마다 하나**다(대사 1.0 · 속마음 INNER_PACE). 한 편 안에서 두 값뿐이다.
+_LINE_LID = __import__("re").compile(r"^\d+-\d+$")   # 컷 줄만 속마음이다 (v-say 등 제외)
 INNER_PACE = 1.2 / 1.12      # 낭독 1.12배 위에 얹어 최종 1.2배가 되게 한다
 
 
@@ -1215,6 +1216,7 @@ def pace_inner(d, folder):
     say_lids = {f"{c['n']}-{i}" for c in d.get("cuts", []) if c.get("voWho")
                 for i in range(len(c.get("vo") or []))}
     mark = out / ".paced.json"
+    other = 0
     try:
         seen = _json.loads(mark.read_text())
         if not isinstance(seen, dict): seen = {}
@@ -1225,6 +1227,19 @@ def pace_inner(d, folder):
     for f in sorted(out.glob("v-*.mp3")):
         lid = f.stem[2:]
         if lid in say_lids:                      # 대사 줄 — 입이 그 속도로 움직인다
+            continue
+        # 🔴 **«속마음»은 컷 줄뿐이다 — `{컷}-{줄}` 꼴이 아니면 손대지 않는다**
+        #    (2026-10-01 · 사장님 「**엄마말 한마디**가 이상하게 녹음됫다 속도가 왜이렇게 빨라진거지」).
+        #    `voice/v-say.mp3` 는 커튼 뒤에 나가는 **엄마 한마디**(`meta.parentLine` · ADR-0474)다.
+        #    그런데 이 함수는 «대사면 건너뛴다»를 `say_lids`(=`{n}-{i}` 집합)로만 판정해서,
+        #    lid 가 `say` 인 그 줄을 **속마음으로 세고 1.071배 당겼다.**
+        #    실측(2026-10-01): 속마음 2.000→1.846 · 대사 2.000→2.000 · **한마디 2.000→1.846**.
+        #    엄마가 «소리 내어 하는 말»인데 «머릿속 생각» 속도가 걸린 것이다 — ADR-0548 D5 가
+        #    1.2배를 준 대상은 속마음이지 한마디가 아니다.
+        #    🔴 «say» 를 이름으로 막지 않고 **꼴로** 막는다. 앞으로 다른 특수 줄이 생겨도
+        #    같은 사고가 안 난다 — 모르는 이름은 «안 당긴다»가 안전한 쪽이다.
+        if not _LINE_LID.match(lid):
+            other += 1
             continue
         # 🔴 이미 당긴 그 파일 그대로면 두 번 걸지 않는다
         if seen.get(lid) == _sig(f):
@@ -1251,6 +1266,9 @@ def pace_inner(d, folder):
     if skipped:
         print(f"  · 속마음 {skipped}줄은 **이미 당겨져 있어** 건너뛴다 "
               f"(두 번 걸면 두 번 빨라진다 · `voice/.paced.json`)")
+    if other:
+        print(f"  · 컷 줄이 아닌 {other}개(`v-say` 등)는 **속마음이 아니라** 안 당긴다 "
+              f"— 엄마 한마디는 소리 내어 하는 말이다")
 
 
 def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
