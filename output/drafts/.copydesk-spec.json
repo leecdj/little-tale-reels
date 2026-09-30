@@ -1,0 +1,559 @@
+{
+ "slug": "reels-5-inner-voice-first",
+ "title": "속마음 먼저 — 릴스 5편 대사 고치기",
+ "kicker": "LITTLE TALE · 속마음 동화 · 워딩 고치기",
+ "hint": "칸을 직접 고치세요. 🔒 표시된 대사는 입이 그 음절로 구워져 있어 고치면 클립을 다시 구워야 합니다. 글자 수 한계는 그 컷 클립 길이에서 계산한 값입니다 — 넘으면 줄 사이 숨이 눌려 «씹혀» 들립니다.",
+ "design": [
+  {
+   "label": "구성",
+   "value": "1번은 항상 속마음 · 대사는 2~3번에 한 줄 · 그 뒤 다시 속마음 · 4~6줄",
+   "why": "사장님 확정(2026-09-30) — 제일 후킹한 장면을 제일 먼저 본다"
+  },
+  {
+   "label": "무대",
+   "value": "신규 3편은 전부 야외 (식당 · 마트 · 놀이터)",
+   "why": "부모가 «어 나도 그랬어»를 느끼는 건 밖에서 창피했던 기억이다. ADR-0532 의 불편 장소 순위 — 식당 50.5% · 카페 24.3% · 마트 23.9%"
+  },
+  {
+   "label": "파일럿 2편",
+   "value": "클립을 다시 안 굽는다 — 순서만 바꾸고 속마음 줄만 갈아 끼운다",
+   "why": "클립 크레딧 0. 대사 컷은 입이 구워져 있어 손대지 않는다"
+  }
+ ],
+ "basis": [
+  {
+   "label": "우리 계정 실측 (2026-09-30 · 26편)",
+   "value": "저장 ↔ 팔로우는 도달을 뺀 편상관 ρ=+0.69 · 공유율 −0.11 · 좋아요율 +0.04",
+   "why": "저장이 팔로우를 따라간다. 주제를 그 축에서 골랐다 (SCORECARD C18)"
+  },
+  {
+   "label": "기각된 축",
+   "value": "«제목이 누구 편인가»(C12)는 표본 26편에서 기각됐다",
+   "why": "우리 편의 88%가 한 칸이라 못 잰다. 그래서 제목 규칙으로 고르지 않았다"
+  },
+  {
+   "label": "1위 편",
+   "value": "EP.18 안아줘 — 조회 N · 팔로우 N · 무대는 «햇빛 드는 길, 야외»",
+   "why": "계정 팔로워 N 중 184 가 이 한 편에서 나왔다"
+  }
+ ],
+ "sources": [
+  "https://www.instagram.com/littletale.kids/"
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "kind": "파일럿1 안아줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/ebc3144a54.jpg",
+   "role": "여는 속마음 — 제일 후킹한 줄",
+   "why": "그림이 «손을 잡고 있다»를 이미 말한다. 그래서 한 줄이면 된다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마가 안 보여",
+     "max": 15,
+     "min": null,
+     "note": "한 줄 · 클립 3.04초 → **15자**까지 (지금 8자)"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "kind": "파일럿1 안아줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/13d98ed67d.jpg",
+   "role": "아이 대사",
+   "why": "속마음 다음 2번 자리",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"엄마, 안아 줘!\"",
+     "max": null,
+     "min": null,
+     "note": "🔒 이 대사는 입이 그 음절로 구워져 있다 — 고치면 그 클립을 다시 구워야 한다(크레딧)"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "kind": "파일럿1 안아줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/2f1b9885c2.jpg",
+   "role": "엄마 대사",
+   "why": "3번 자리",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"다 컸는데 걸어야지.\"",
+     "max": null,
+     "min": null,
+     "note": "🔒 이 대사는 입이 그 음절로 구워져 있다 — 고치면 그 클립을 다시 구워야 한다(크레딧)"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "kind": "파일럿1 안아줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/a71997b07a.jpg",
+   "role": "뒤집기",
+   "why": "🔺 지금 22자 — 한계를 1자 넘어 숨이 눌린다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "걷기 싫은 게 아니야",
+     "max": 21,
+     "min": null,
+     "note": "1번째 줄 · 클립 4.04초 → **두 줄 합쳐 21자**까지 (지금 24자 🔴 넘음)"
+    },
+    {
+     "key": "line2",
+     "value": "사람들 가방밖에 안 보여",
+     "max": 21,
+     "min": null,
+     "note": "2번째 줄 · 클립 4.04초 → **두 줄 합쳐 21자**까지 (지금 24자 🔴 넘음)"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "kind": "파일럿1 안아줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/db76a42d06.jpg",
+   "role": "착지 — 부모가 가져갈 것",
+   "why": "마지막은 얼굴 클로즈업",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마가 안아줘야",
+     "max": 21,
+     "min": null,
+     "note": "1번째 줄 · 클립 4.04초 → **두 줄 합쳐 21자**까지 (지금 16자)"
+    },
+    {
+     "key": "line2",
+     "value": "얼굴이 보이잖아",
+     "max": 21,
+     "min": null,
+     "note": "2번째 줄 · 클립 4.04초 → **두 줄 합쳐 21자**까지 (지금 16자)"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "kind": "파일럿2 엄마처럼해줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/9dc9a2d36b.jpg",
+   "role": "여는 속마음",
+   "why": "아이가 자기 마음을 모르는 상태 — 아빠가 제일 멈추는 자리",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "아빠도 다 해주는데",
+     "max": 15,
+     "min": null,
+     "note": "1번째 줄 · 클립 3.04초 → **두 줄 합쳐 15자**까지 (지금 23자 🔴 넘음)"
+    },
+    {
+     "key": "line2",
+     "value": "나는 왜 싫은지 모르겠어",
+     "max": 15,
+     "min": null,
+     "note": "2번째 줄 · 클립 3.04초 → **두 줄 합쳐 15자**까지 (지금 23자 🔴 넘음)"
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "kind": "파일럿2 엄마처럼해줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/87070f01f1.jpg",
+   "role": "아이 대사",
+   "why": "2번 자리",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"엄마처럼 해줘.\"",
+     "max": null,
+     "min": null,
+     "note": "🔒 이 대사는 입이 그 음절로 구워져 있다 — 고치면 그 클립을 다시 구워야 한다(크레딧)"
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "kind": "파일럿2 엄마처럼해줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/d4ffefd3d0.jpg",
+   "role": "아빠 대사",
+   "why": "3번 자리",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"엄마처럼?\"",
+     "max": null,
+     "min": null,
+     "note": "🔒 이 대사는 입이 그 음절로 구워져 있다 — 고치면 그 클립을 다시 구워야 한다(크레딧)"
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "kind": "파일럿2 엄마처럼해줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/fd00e2f07b.jpg",
+   "role": "구체 1 — 아침 식탁",
+   "why": "터무니없이 구체적이어야 웃긴다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마는 우유부터 따라 주는데",
+     "max": 21,
+     "min": null,
+     "note": "1번째 줄 · 클립 4.04초 → **두 줄 합쳐 21자**까지 (지금 25자 🔴 넘음)"
+    },
+    {
+     "key": "line2",
+     "value": "아빠는 빵부터 잘라",
+     "max": 21,
+     "min": null,
+     "note": "2번째 줄 · 클립 4.04초 → **두 줄 합쳐 21자**까지 (지금 25자 🔴 넘음)"
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "kind": "파일럿2 엄마처럼해줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/0abd1d4845.jpg",
+   "role": "구체 2 — 밤 침실",
+   "why": "무대가 바뀌는 유일한 컷",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마는 책 읽고 불 끄는데",
+     "max": 27,
+     "min": null,
+     "note": "1번째 줄 · 클립 5.04초 → **두 줄 합쳐 27자**까지 (지금 27자)"
+    },
+    {
+     "key": "line2",
+     "value": "아빠는 불 끄고 책 읽어",
+     "max": 27,
+     "min": null,
+     "note": "2번째 줄 · 클립 5.04초 → **두 줄 합쳐 27자**까지 (지금 27자)"
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "kind": "파일럿2 엄마처럼해줘",
+   "img": "/private/tmp/claude-501/-Users-jueunlee-dev-little-tale-marketing--claude-worktrees-agitated-khorana-63717d/d47bd332-9476-4e3a-a722-c25f8f5e6922/scratchpad/thumbs/9688ef405a.jpg",
+   "role": "착지",
+   "why": "사장님 수정본",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "아빠가 싫은 게 아니라",
+     "max": 15,
+     "min": null,
+     "note": "1번째 줄 · 클립 3.04초 → **두 줄 합쳐 15자**까지 (지금 21자 🔴 넘음)"
+    },
+    {
+     "key": "line2",
+     "value": "순서가 어색한거야",
+     "max": 15,
+     "min": null,
+     "note": "2번째 줄 · 클립 3.04초 → **두 줄 합쳐 15자**까지 (지금 21자 🔴 넘음)"
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "kind": "신규1 엄마어디가 · 식당",
+   "img": null,
+   "role": "여는 속마음",
+   "why": "은유 빼고 그대로",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마가 문을 닫으면",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "나는 엄마가 어디 있는지 몰라",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "kind": "신규1 엄마어디가 · 식당",
+   "img": null,
+   "role": "아이 대사",
+   "why": "다른 테이블이 다 쳐다보는 그 순간",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"엄마 어디 가!\"",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 14,
+   "kind": "신규1 엄마어디가 · 식당",
+   "img": null,
+   "role": "뒤집기",
+   "why": "",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "안 보이면",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "없는 거랑 똑같아",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "kind": "신규1 엄마어디가 · 식당",
+   "img": null,
+   "role": "부모가 쓸 것",
+   "why": "",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "어디 갔는지 알면",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "안 울 텐데",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "kind": "신규1 엄마어디가 · 식당",
+   "img": null,
+   "role": "착지",
+   "why": "무대가 식당이라 «문 앞»을 고쳤다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "그래서 엄마 화장실 앞까지",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "따라가는 거야",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "kind": "신규2 그거언제사줘 · 마트",
+   "img": null,
+   "role": "여는 속마음",
+   "why": "뜨끔함이 저장을 만든다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마는 잊었지만",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "나는 매일 세고 있어",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "kind": "신규2 그거언제사줘 · 마트",
+   "img": null,
+   "role": "아이 대사",
+   "why": "계산대 줄에서 큰 소리로",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"그거 언제 사줘?\"",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 19,
+   "kind": "신규2 그거언제사줘 · 마트",
+   "img": null,
+   "role": "뒤집기",
+   "why": "",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "«나중에»가 며칠인지",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "아무도 안 알려줘",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "kind": "신규2 그거언제사줘 · 마트",
+   "img": null,
+   "role": "행동 설명",
+   "why": "",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "그래서 매일 물어보는 거야",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 21,
+   "kind": "신규2 그거언제사줘 · 마트",
+   "img": null,
+   "role": "착지 — 부모가 쓸 말",
+   "why": "",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "잊은 게 아니라고 해주면",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "안 물어볼 텐데",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 22,
+   "kind": "신규3 나못해 · 놀이터",
+   "img": null,
+   "role": "여는 속마음",
+   "why": "한 줄로 치고 들어간다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "할 줄 알아",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 23,
+   "kind": "신규3 나못해 · 놀이터",
+   "img": null,
+   "role": "속마음 2",
+   "why": "대사가 3번에 오는 편",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "그냥 엄마가",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    },
+    {
+     "key": "line2",
+     "value": "해줬으면 좋겠어",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 24,
+   "kind": "신규3 나못해 · 놀이터",
+   "img": null,
+   "role": "아이 대사",
+   "why": "뒤에 아이들이 줄 서 있다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "\"나 못 해.\"",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 25,
+   "kind": "신규3 나못해 · 놀이터",
+   "img": null,
+   "role": "뒤집기 앞머리",
+   "why": "",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "혼자 다 할 수 있게 되면",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  },
+  {
+   "n": 26,
+   "kind": "신규3 나못해 · 놀이터",
+   "img": null,
+   "role": "착지",
+   "why": "퇴행은 후퇴가 아니라 확인이다",
+   "fields": [
+    {
+     "key": "line1",
+     "value": "엄마가 안 와줄까 봐",
+     "max": 28,
+     "min": null,
+     "note": "아직 안 구운 편 — 클립을 필요한 길이로 산다. 두 줄 합쳐 28자 안쪽 권장"
+    }
+   ]
+  }
+ ]
+}
