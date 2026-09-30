@@ -196,6 +196,60 @@ t "채널 안 주면 다른 채널도 센다" "$OUT_CH" "mixed_days=2"
 t "채널 주면 그 채널만 센다"     "$OUT_CH" "one_day=1"
 t "섞였으면 사람에게 말한다"     "$OUT_CH" "채널이 2개 섞여"
 
+# 🔴 **기본 출처가 Buffer 인가** (2026-09-30 · ADR-0197 ②를 기본값으로 배선했다)
+#    그 결정은 「자리는 Buffer 에 묻는다」인데 **기본값이 원장이었다.** 그래서
+#    `--from-buffer` 를 붙인 publish-buffer.sh 만 옳은 답을 받고, 사람이 복사하는 줄
+#    (ship-check 인계 명령 · 스킬 문서)은 전부 원장을 봤다.
+#    실측: 원장 **10-10** vs Buffer **10-03** — 나간 편 아홉 줄이 이레를 밀어냈다.
+echo "▶ 기본 출처는 Buffer 다 (원장으로 조용히 안 떨어진다)"
+OUT_DEF="$(BUFFER_API_KEY= python3 scripts/next-slot.py --kind reel --now "$NOW" 2>&1)"
+[ $? -ne 0 ] && echo "  ✓ 인자 없이 부르면 Buffer 를 본다 (키 없으니 멈춘다)" \
+             || { echo "  ✗ 인자 없이 불렀는데 답을 줬다 — 원장으로 떨어졌다"; FAIL=1; }
+tn "자리를 «찍지» 않는다 (기본 경로)" "$OUT_DEF" "T11:00:00.000Z"
+t "원장으로 세려면 명시하라고 말한다" "$OUT_DEF" "from-log"
+# `--log <경로>` 는 그 자체가 «원장으로 세라»는 뜻이다 — 플래그를 또 붙이게 하면
+# «경로는 줬는데 Buffer 를 보는» 자리가 생긴다
+t "--log 를 주면 원장으로 센다" "$(slot reel "$L" "$NOW")" "T11:00:00.000Z"
+
+# 🔴 **일시적 HTTP 실패는 «못 물었다»가 아니다** (2026-09-30 · 같은 날 429 와 503 에 두 번 데였다)
+echo "▶ 429·5xx 는 물러서서 다시 묻는다"
+OUT_RT="$(python3 - <<'RTPY' 2>&1
+import datetime, importlib.util, urllib.error, io
+spec = importlib.util.spec_from_file_location("ns", "scripts/next-slot.py")
+ns = importlib.util.module_from_spec(spec); spec.loader.exec_module(ns)
+ns._RETRY_WAITS = (0, 0, 0)          # 시험은 안 기다린다
+tries = {"n": 0}
+def flaky(req, timeout=None):
+    tries["n"] += 1
+    if tries["n"] <= 2:
+        raise urllib.error.HTTPError(ns.BUFFER_API, 429, "Too Many Requests", {}, None)
+    class R:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"data":{"ok":true}}'
+    return R()
+import urllib.request
+urllib.request.urlopen = flaky
+got = ns._gql("query { ok }", "dummy")
+print("tries=%d ok=%s" % (tries["n"], got.get("data", {}).get("ok")))
+
+# 재시도할 코드가 아니면 바로 올린다 (401 을 세 번 물으면 사람이 이유를 못 본다)
+tries["n"] = 0
+def unauth(req, timeout=None):
+    tries["n"] += 1
+    raise urllib.error.HTTPError(ns.BUFFER_API, 401, "Unauthorized", {}, None)
+urllib.request.urlopen = unauth
+try:
+    ns._gql("query { ok }", "dummy")
+    print("auth_raised=False")
+except urllib.error.HTTPError as e:
+    print("auth_raised=%s auth_tries=%d" % (e.code == 401, tries["n"]))
+RTPY
+)"
+t "429 를 넘기고 답을 받는다"        "$OUT_RT" "tries=3 ok=True"
+t "재시도 아닌 코드는 바로 올린다"   "$OUT_RT" "auth_raised=True"
+t "401 을 세 번 묻지 않는다"        "$OUT_RT" "auth_tries=1"
+
 [ "$FAIL" = 0 ] && echo "✅ next-slot.py 통과" || echo "❌ 실패 있음"
 
 exit "$FAIL"

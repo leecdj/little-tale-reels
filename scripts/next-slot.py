@@ -11,7 +11,8 @@
   **연속으로 나온 두 편**이다. 주말을 사이에 뒀다고 다른 편처럼 보이지 않는다.
 
 사용법:
-  python3 scripts/next-slot.py --kind reel|cardnews [--log output/queued.log] [--now <ISO8601Z>]
+  python3 scripts/next-slot.py --kind reel|cardnews [--now <ISO8601Z>]
+    기본은 **Buffer 에 묻는다**(ADR-0197 ②). 원장으로 세려면 --from-log 또는 --log <경로>.
   → 표준출력에 dueAt (UTC ISO8601, 밀리초까지): 2026-08-19T11:00:00.000Z
   종료 코드: 0 = 슬롯 찾음 · 1 = 못 찾음(큐 상한 등)
 
@@ -106,14 +107,42 @@ def neighbours(d: datetime.date, taken):
 BUFFER_API = "https://api.buffer.com"   # 🔴 루트다. `/2/graphql` 은 빈 응답을 준다(실측)
 
 
+# 🔴 **일시적인 HTTP 실패는 «못 물었다»가 아니다** (2026-09-30 실측).
+#    Buffer 를 기본 출처로 올린 그날, 같은 세션에서 많이 묻다 **429 Too Many Requests** 를
+#    받았고 자리 계산이 통째로 멈췄다. 같은 날 `check-voice-align` 은 Gemini **503** 으로
+#    죽어 머지 게이트를 헛 실패시켰다 — **두 번 다 재시도 한 번이면 지나갈 자리**였다.
+#    👉 429·5xx 는 물러서서 다시 묻는다. 그래도 안 되면 그때 None 이다(조용한 폴백은 여전히 없다).
+_RETRY_CODES = (429, 500, 502, 503, 504)
+_RETRY_WAITS = (1, 3, 8)   # 초 · 마지막 시도 뒤에는 안 기다린다
+
+
 def _gql(query, key):
-    import json as _json, urllib.request
+    import json as _json, urllib.request, urllib.error, time
     req = urllib.request.Request(
         BUFFER_API, method="POST",
         data=_json.dumps({"query": query}).encode(),
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return _json.loads(r.read().decode())
+    last = None
+    for i, wait in enumerate(_RETRY_WAITS):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return _json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in _RETRY_CODES:
+                raise
+            # 🔴 서버가 얼마나 기다리라고 하면 그 말을 듣는다 (상한 30초 — 그 위는 사람이 볼 일)
+            ra = (e.headers or {}).get("Retry-After")
+            try:
+                wait = min(30, max(wait, int(ra))) if ra else wait
+            except ValueError:
+                pass
+            if i == len(_RETRY_WAITS) - 1:
+                break
+            print(f"🔺 Buffer {e.code} — {wait}초 뒤 다시 묻습니다 "
+                  f"({i + 2}/{len(_RETRY_WAITS)})", file=sys.stderr)
+            time.sleep(wait)
+    raise last
 
 
 def buffer_taken(now, channel=None, key=None):
@@ -252,12 +281,25 @@ def next_slot(kind, taken, now):
 def main():
     ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~토 20:00 KST · 일요일 제외)")
     ap.add_argument("--kind", required=True, choices=["reel", "cardnews"])
-    ap.add_argument("--log", default="output/queued.log")
+    # 🔴 `--log <경로>` 를 **주면 그것이 곧 «원장으로 세라»는 뜻**이다 — 기본값을
+    #    안 둔 이유다. 플래그를 따로 붙이게 하면 «경로는 줬는데 Buffer 를 보는» 자리가
+    #    생기고, 그게 이 스크립트가 고치려는 모양 그 자체다.
+    ap.add_argument("--log", default=None,
+                    help="이 원장으로 «찬 날»을 센다 (주면 Buffer 대신 원장을 본다)")
     ap.add_argument("--now", default=None,
                     help="«지금»을 주입한다 (ISO8601 UTC). 테스트가 오늘 날짜에 안 흔들리게.")
     ap.add_argument("--why", action="store_true", help="고른 이유를 stderr 에 적는다")
+    # 🔴 **Buffer 가 기본이다** (2026-09-30 · ADR-0197 ②를 «기본값»으로 배선했다).
+    #    그 결정은 「자리 판정은 Buffer 에 묻는다」인데 **기본값이 반대였다.** 그래서
+    #    `--from-buffer` 를 붙인 호출부(publish-buffer.sh)만 옳은 답을 받고, 사람이
+    #    복사하는 줄(ship-check 인계 명령 · 스킬 문서)은 전부 원장을 봤다.
+    #    실측(2026-09-30 20:2x): 원장은 **10-10**, Buffer 는 **10-03** 이라고 답했다 —
+    #    원장에 이미 나간 편 아홉 줄이 «찬 자리»로 남아 이레를 밀어냈다.
     ap.add_argument("--from-buffer", action="store_true",
-                    help="Buffer 큐를 조회해 «찬 날»을 판정한다 (BUFFER_API_KEY 필요)")
+                    help="(기본값이라 붙일 필요 없다 — 옛 호출부 호환용으로 남긴다)")
+    ap.add_argument("--from-log", action="store_true",
+                    help="🔺 원장(queued.log)으로 센다 — 낡은 줄이 섞여 있어 틀린 답을 "
+                         "자신 있게 준다. Buffer 를 못 물을 때만, 확인하고 쓴다")
     ap.add_argument("--channel", default=os.environ.get("BUFFER_CHANNEL_ID", "") or None,
                     help="그 채널만 본다 — 계정이 둘이면 필수")
     a = ap.parse_args()
@@ -272,17 +314,19 @@ def main():
     # 🔴 출처를 **말한다.** 어느 쪽을 봤는지 안 찍으면, 원장이 틀렸을 때 사람이
     #    「계산기가 이상하다」로 읽는다(실제로 그렇게 30분을 썼다).
     taken, src = None, "원장"
-    if a.from_buffer:
+    if a.from_log or a.log:
+        taken = read_queue(a.log or "output/queued.log", now)
+        print("🔺 원장으로 셌습니다 — 이미 나간 편의 낡은 줄이 «찬 자리»로 남아 있을 수 "
+              "있습니다. 이 답은 Buffer 화면과 견주고 쓰세요 (ADR-0197 ③).", file=sys.stderr)
+    else:
         taken = buffer_taken(now, a.channel)
         if taken is None:
             print("❌ Buffer 큐를 못 물었습니다 (BUFFER_API_KEY / 네트워크). "
                   "원장으로 조용히 떨어지지 않습니다 — 원장은 «-» 줄과 옛 요청값이 섞여 "
-                  "있어 틀린 답을 자신 있게 줍니다. `--from-buffer` 를 빼고 다시 부르면 "
-                  "원장으로 계산하되, 그 답은 **확인하고** 쓰세요.", file=sys.stderr)
+                  "있어 틀린 답을 자신 있게 줍니다. 원장으로 세야 한다면 `--from-log` 를 "
+                  "**명시**하고, 그 답은 **확인하고** 쓰세요.", file=sys.stderr)
             return 1
         src = f"Buffer{'(' + a.channel[:8] + '…)' if a.channel else ''}"
-    else:
-        taken = read_queue(a.log, now)
     try:
         slot = next_slot(a.kind, taken, now)
     except RuntimeError as e:
