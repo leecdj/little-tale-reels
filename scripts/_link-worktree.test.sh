@@ -250,6 +250,34 @@ t "갈린 루트의 완성본은 안 덮는다" "$(cat "$MAIN/output/drafts/한�
 t "루트도 갈렸다고 말한다"        "$(grep -c '안 섞었습니다' "$TMP/o9b.txt")"                      "^1$"
 git -C "$MAIN" checkout -- output/drafts/한글편/storyboard.json
 
+# ── ⑩-c 🔴 보낼 게 0개인 자리는 «세지도» 않는다 (2026-10-01) ───────────────
+# 🔴 왜: 이 셈(`drift_n`·`born_n`)이 `$have`(본 체크아웃 쪽)만 보고 갈려서, 워크트리에 옮길
+#    파일이 **한 개도 없는** 자리까지 「손으로 고르세요」로 올렸다. 고를 게 없는데 사람을 부른다.
+#    실측: 세 세션이 각각 46·46·32 를 받았고 셋 다 고를 게 없었다. 🔴 두 세션의 워크트리가
+#    **정반대**(`*.png` 0개 · 153개)인데 **같은 46** 이었다 — 이 수가 워크트리를 안 본다는 증거다.
+# 🔴 **증분으로 잰다** — 앞 단계들이 이미 진짜 드리프트를 남겨 둔 상태라 절대값은 0 이 아니다.
+# 🔴 판정 자리는 **편 루트**다. 하위폴더로 하면 안 잡힌다 — 본 체크아웃에 통째로 새 편이면
+#    `git status` 가 폴더 하나(`output/drafts/격리편/`)로 **접어서** 내므로 드리프트 키가
+#    루트까지만 생긴다(awk NF=4). 초판 시험이 여기서 헛돌았다.
+# 🔴 문구를 세지 않고 **수를 읽는다** — 구현 문자열을 세는 시험은 구현이 바뀌면 거짓 반려한다.
+driftn() { lt_return_artifacts "$1" 2>&1 | sed -n 's/.*🔺 \([0-9][0-9]*\) 곳은.*안 섞었습니다.*/\1/p' | head -1; }
+echo "▶ 워크트리에 보낼 게 0개인데 본 체크아웃은 갈렸을 때"
+D0="$(driftn "$WT5")"; D0="${D0:-0}"
+mkdir -p "$WT5/output/drafts/격리편" "$MAIN/output/drafts/격리편"
+echo '{"meta":{"title":"격리//편"}}' > "$WT5/output/drafts/격리편/storyboard.json"  # «편»의 표식
+echo 집완성본  > "$MAIN/output/drafts/격리편/reel.mp4"    # 본 체크아웃엔 있다 (have=1)
+echo 드리프트  > "$MAIN/output/drafts/격리편/drift.txt"   # 이 편을 «갈린» 것으로 만든다
+# 워크트리엔 reel.mp4 가 없다 (mine=0) — 보낼 게 없으니 셀 자리가 아니다
+D1="$(driftn "$WT5")"; D1="${D1:-0}"
+t "0개인 자리는 안 센다"            "$((D1 - D0))"                                                "^0$"
+
+# 대조군 — 같은 갈림인데 워크트리에 보낼 게 «있으면» 정확히 하나 는다 (막는 자리는 안 건드렸다)
+echo 섞이면안됨 > "$WT5/output/drafts/격리편/reel.mp4"
+touch -t 202609010000 "$WT5/output/drafts/격리편/reel.mp4"
+D2="$(driftn "$WT5")"; D2="${D2:-0}"
+t "있으면 그때는 하나 는다"          "$((D2 - D1))"                                                "^1$"
+t "가드는 그대로 — 마스터를 안 덮는다" "$(cat "$MAIN/output/drafts/격리편/reel.mp4")"               "^집완성본$"
+
 # ── ⑪ return-artifacts.sh 도 같은 걸 한다 (부르는 길이 둘이다) ──────────
 echo "▶ return-artifacts.sh 로도 부른다"
 echo 두번째그림 > "$WT5/output/drafts/새편/scenes/cut1.png"
