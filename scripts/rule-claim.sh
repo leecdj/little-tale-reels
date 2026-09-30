@@ -11,23 +11,33 @@
 #   ./scripts/rule-claim.sh S -n 2         # 둘
 #   ./scripts/rule-claim.sh R11            # 픽셀 규칙(check-render.py)
 #   ./scripts/rule-claim.sh --list         # 지금 예약된 번호 보기
+#   ./scripts/rule-claim.sh --backfill     # 🆕 실물에 있는데 예약이 없는 번호를 메운다
+#                                          #    (`--backfill --dry-run` 이면 보기만)
 #
 # 접두어 ↔ 검사기 표는 `scripts/_rule_number.sh` 의 `lt_rule_file` 에 있다.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 . "$(git rev-parse --show-toplevel)/scripts/_rule_number.sh"
 
-NS=""; N=1; OWNER=""; LIST=0
+NS=""; N=1; OWNER=""; LIST=0; BACKFILL=0; DRY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -n) N="${2:-1}"; shift 2 ;;
     --owner) OWNER="${2:-}"; shift 2 ;;
     --list) LIST=1; shift ;;
-    -h|--help) sed -n '1,20p' "$0"; exit 0 ;;
+    --backfill) BACKFILL=1; shift ;;
+    --dry-run) DRY="--dry-run"; shift ;;
+    -h|--help) sed -n '1,22p' "$0"; exit 0 ;;
     -*) echo "❌ 모르는 인자: $1"; exit 1 ;;
     *) NS="$1"; shift ;;
   esac
 done
+
+# 🔴 메우기 — 예약 원장이 실물보다 뒤처지면 발급기가 남의 번호를 내준다 (ADR-0562).
+#    `check-harness` **C19** 가 그 뒤처짐을 재고, 걸리면 여기로 보낸다.
+if [ "$BACKFILL" = "1" ]; then
+  lt_rule_backfill "$DRY"; exit $?
+fi
 
 if [ "$LIST" = "1" ]; then
   RESV="$(lt_rule_resv_dir)"
