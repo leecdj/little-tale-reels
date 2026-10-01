@@ -61,6 +61,32 @@ fi
 
 mkdir -p "$DIR/scenes"
 
+# 🔴 **무대 판도 3D 로 굽는다** (2026-10-01 · 사장님 「2편은 배경 때문에 3D 가 아닌데」).
+#    `gen-scene.sh` 의 기본 화풍 블록은 「**첨부된 참조**에서 렌더링 기법을 가져와라」인데
+#    이 스크립트는 참조 없이(`""`) 부른다 — 그러면 가져올 데가 없어서 **평면 일러스트로
+#    떨어진다.** 즉 무대 판은 **구조상 항상 2D** 였고, 그 판이 모든 컷의 배경 참조라
+#    환경이 넓은 컷(마트 계산대)에서는 **배우 시트(3D)보다 그 판이 이겼다.**
+#    👉 편이 `meta.cast: "3d"` 면 **참조에 기대지 않는** 3D 화풍을 직접 준다.
+#    `gen-scene.sh` 가 `SCENE_STYLE` 을 보면 기본 블록 대신 그걸 쓴다(그 파일 60행).
+CAST3D="$(python3 - "$DIR" <<'CASTPY'
+import json, os, sys
+try:
+    m = json.load(open(os.path.join(sys.argv[1], "storyboard.json"), encoding="utf-8")).get("meta") or {}
+    print("1" if str(m.get("cast") or "") == "3d" else "")
+except Exception:
+    print("")
+CASTPY
+)"
+if [ -n "$CAST3D" ]; then
+  export SCENE_STYLE='ART STYLE — Pixar-quality 3D animation render.
+Real volumetric geometry with depth, soft global illumination, materials with visible
+thickness and texture (wood grain, fabric weave, brushed metal, tile sheen), cinematic soft
+key light with a warm rim, gentle contact shadows where every object meets the floor.
+🔴 NO outlines, NO cel-shading, NO flat vector fills — this is a rendered 3D set, never a
+flat illustration and never a sticker. Soft pastel palette, shallow depth of field at the back.
+Absolutely NO text, NO letters, NO numbers, NO watermark anywhere in the image.'
+fi
+
 PROMPT="THE ROOM ONLY — this is a place plate, not a scene. Nothing happens in it.
 
 🔴 NO PEOPLE. Not one person, not a hand, not a face, not a silhouette, no pets.
