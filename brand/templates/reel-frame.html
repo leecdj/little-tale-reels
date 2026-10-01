@@ -570,6 +570,14 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          계정 아이디 · 제품 한 줄이 다 선다. 제품 줄은 사장님이 되살리라고 하신 것이다 —
          「동화를 만드는 아이로, 곧 나와요. 프로필에서 알려드려요」. */
       : _spec === "full"  ? (_chips + _nextCard + _handle + _softBlk)
+      /* 🔴 **이 가지는 «옛 엔드카드»다 — 기본값이 아니라 재고 전용이다** (2026-10-01).
+         사장님 「cta 도 왜 바뀐 거지? 예전 규칙을 물고 있네」의 자리가 정확히 여기였다.
+         `meta.ctaSpec` 을 안 적은 새 편이 **말없이** 이 가지로 떨어져, 저장·공유·팔로우
+         셋도 다음 편 카드도 계정명도 안 그려졌다. 템플릿은 틀렸다고 말한 적이 없다.
+         👉 이제 «없음»은 **재고(2026-10-20 이전)만** 허용된다 — 새 편은
+         `check-storyboard` **S123** 과 `render-reel-frames.sh` 가 앞에서 막는다.
+         여기서 터뜨리지 않는 이유는 재고 37편의 재렌더를 깨지 않기 위해서다
+         (새 규칙은 앞으로만 적용한다). 침묵은 **이 가지가 아니라 앞의 두 자리**에서 걷었다. */
       : _softBlk;
     frames.push(`<div class="frame c${series ? " series" : ""}${_spec ? " cta-" + _spec : ""}">
       <div class="art"><img src="./_sbscenes/${ctaArt}" alt=""></div>
