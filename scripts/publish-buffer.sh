@@ -48,6 +48,9 @@ while [ $# -gt 0 ]; do
     #    확정 「영상 머리에 커버 0.4초」· EXTERNAL-FACTS 그리드 크롭 행).
     --thumb) echo "❌ --thumb 는 폐기됐다 — Buffer 가 thumbnailUrl 을 거절한다 (위 주석). 커버는 영상 머리 0.4초 + BUFFER_THUMBNAIL_MS=200 으로 넣어라"; exit 1 ;;
     --dry-run) DRY=1; shift ;;
+    # 🔴 **옛 시대 캡션을 일부러 올릴 때의 문** (2026-10-02 · ADR-0604 D6). «왜»를 반드시
+    #    적는다 — 이유 없는 문은 금방 기본값이 된다(`meta.defaultsWaive` 와 같은 관용구).
+    --caption-era-waive) CAP_WAIVE="${2:?--caption-era-waive 에는 «왜» 한 줄이 필요합니다}"; shift 2 ;;
     -*) echo "❌ 모르는 옵션: $1"; exit 1 ;;
     *) DIR="$1"; shift ;;
   esac
@@ -261,6 +264,62 @@ _NV=0; for _k in ${KINDS[@]+"${KINDS[@]}"}; do [ "$_k" = "v" ] && _NV=$((_NV+1))
 # 🔴 `${_NV:+…}` 를 쓰면 «0» 도 비어 있지 않아서 「영상 0칸」이 찍힌다 (짝 시험이 잡았다)
 _VN=""; [ "$_NV" -gt 0 ] && _VN=" (영상 $_NV칸)"
 echo "▶ $SLUG · $KIND · ${#FILES[@]}개 파일$_VN"
+
+# ── 1-a) 🔴 **캡션 자는 적재 직전에 선다** ── (2026-10-02 사장님 지시 · ADR-0604 D6) ──────
+# 사장님 지시 원문: 「항상 캡션은 이렇게 작성해야한다고 **버퍼에 올릴때**」.
+# 🔴 그 「항상」이 지켜지는 자리는 문서가 아니라 **여기**다. 이 스크립트는 캡션을 Buffer 로
+#    나르면서 **규격을 한 줄도 안 보고 있었다** — 「규칙은 있고 배선이 없던 자리」(§3-b)의
+#    네 번째 사례이고, 캡션은 적재되면 그 뒤로 사람이 손으로 고치는 수밖에 없다.
+# 🔴 **R2 업로드보다 앞에 선다.** 무료 검사를 먼저 돌려야 반려될 캡션에 업로드를 안 태운다
+#    (`gen-clips.sh` 의 승인 가드가 `generate cost` 바로 앞에 선 것과 같은 이유다).
+# 🔴 **릴스만 본다.** 카드뉴스는 다른 트랙이고 캡션 꼴도 시리즈마다 다르다
+#    (`.claude/skills/make-cardnews/SKILL.md` §3 — 릴스 자를 대면 전부 반려된다).
+# 🔴 소급 0: 옛 정보형 캡션(🧠 1️⃣ 2️⃣ ✨ 📌)을 **일부러** 다시 올릴 일이 있으면
+#    `--caption-era-waive "<왜>"` 로 «왜»를 남긴다. 이유 없는 문은 기본값이 된다.
+if [ "$KIND" = "reel" ]; then
+  CAP_OUT="$(python3 - "$ROOT/scripts/check-comment.py" "$CAPTION_FILE" "$DIR" <<'PYCAP'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("cc", sys.argv[1])
+cc = importlib.util.module_from_spec(spec); spec.loader.exec_module(cc)
+text = open(sys.argv[2], encoding="utf-8").read()
+folder = sys.argv[3]
+if cc.caption_is_v7_story(text):
+    err, warn = cc.check_caption_v7_story(text, folder)
+    for e in err:
+        print("ERR\t" + e)
+    for w in warn:
+        print("WARN\t" + w)
+elif cc.caption_is_v7(text):
+    print("ERR\t옛 v7 정보형 캡션이다 (🧠 1️⃣ 2️⃣ ✨ 📌 칸 나열형) — 버퍼에 올리는 릴스 "
+          "캡션은 **항상** v7 이야기형이다 (사장님 확정 2026-10-02)")
+else:
+    print("ERR\tv7 이야기형이 아니다 — 첫 줄이 «[EP.NN]» 으로 시작하고 🙋 🧠 💡 💬 💾 ❤️ 가 "
+          "순서대로 서야 한다 (docs/CAPTION-COMMENT.md §v7)")
+PYCAP
+)"
+  CAP_ERRS="$(printf '%s\n' "$CAP_OUT" | grep -c '^ERR' || true)"
+  printf '%s\n' "$CAP_OUT" | while IFS=$'\t' read -r lvl msg; do
+    [ -n "${msg:-}" ] || continue
+    case "$lvl" in WARN) echo "  🔺 캡션 · $msg" ;; esac
+  done
+  if [ "$CAP_ERRS" -gt 0 ]; then
+    if [ -n "${CAP_WAIVE:-}" ]; then
+      echo "  🔺 캡션 자를 면제합니다 — «$CAP_WAIVE» (--caption-era-waive)"
+      printf '%s\n' "$CAP_OUT" | while IFS=$'\t' read -r lvl msg; do
+        [ "$lvl" = "ERR" ] && echo "     · $msg"
+      done
+    else
+      echo "❌ 캡션이 v7 이야기형 규격에 안 맞습니다 — **버퍼에 올리기 전에** 고칩니다:" >&2
+      printf '%s\n' "$CAP_OUT" | while IFS=$'\t' read -r lvl msg; do
+        [ "$lvl" = "ERR" ] && echo "   · $msg" >&2
+      done
+      echo "   → 규격: docs/CAPTION-COMMENT.md §v7 · 판정: python3 scripts/check-comment.py $DIR" >&2
+      echo "   → 뼈대: python3 scripts/make-caption.py $DIR" >&2
+      echo "   → 옛 시대 캡션을 **일부러** 다시 올리는 것이면: --caption-era-waive \"<왜>\"" >&2
+      exit 1
+    fi
+  fi
+fi
 
 # ── 1) R2 업로드 → 공개 URL ────────────────────────────────────────────────────
 # macOS 기본 bash 3.2 + set -u 에서 «빈 배열 전개»는 unbound 로 죽는다 → 인자를 문자열로 둔다
