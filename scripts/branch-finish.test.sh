@@ -102,6 +102,11 @@ git switch -qc fix/이미반영됨
 GH_STATE=MERGED GH_NUM=30 ./scripts/branch-finish.sh >"$TMP/o2.txt" 2>&1; RC2=$?
 t "성공으로 끝난다"          "$RC2"                                       "^0$"
 t "이미 main 에 있다고 말한다" "$(grep -c '이미 origin/main 에 있습니다' "$TMP/o2.txt")" "^[1-9]"
+# 🔴 **화석을 만들지 않는다** (2026-10-01 신설). 옛 코드는 §④ 가 «HEAD 가 조상이 아닐 때만»
+#    돌아서 이 경우 그냥 지나갔고, §⑤ 의 `git push -u origin` 이 **조건 없이** 돌아
+#    머지 때 지웠던 원격 브랜치를 **되살렸다.** 그러고도 §⑥ 이 exit 0 으로 «성공»이라 했다.
+#    그 화석이 §커밋 위생 6 이 경고하는 자리다 — 다른 세션이 「머지됐는데 살아 있는 브랜치」로 본다.
+t "화석 원격 브랜치를 안 만든다" "$(git ls-remote --heads origin 'refs/heads/fix/이미반영됨' | wc -l | tr -d ' ')" "^0$"
 
 echo "▶ PR 이 아직 없을 때 (평소 경로 — 밀어야 한다)"
 git switch -q main
@@ -157,5 +162,23 @@ GH_STATE= ./scripts/branch-finish.sh --push-only >"$TMP/o6.txt" 2>&1; RC6=$?
 t "막는다"                   "$RC6"                                        "^[1-9]"
 t "잊은 파일을 지목한다"      "$(grep -c 'g\.txt' "$TMP/o6.txt")"           "^[1-9]"
 t "원격에 밀지 않았다"        "$(git ls-remote --heads origin 'refs/heads/fix/스테이지만하고잊음' | wc -l | tr -d ' ')" "^0$"
+
+echo "▶ 🔴 올릴 커밋이 0인데 내 파일이 더러우면 — 밀지 말고 커밋부터 시킨다"
+# 🔴 §① 의 «내 범위»는 `git diff origin/main...HEAD` 다. 커밋이 0이면 그게 **빈 배열**이라
+#    staged 도 아닌 내 수정은 «남의 것일 수 있음»(경고만)으로 떨어진다 — 가드가 못 잡는다.
+#    그 상태로 밀면 셋이 한꺼번에 난다: ⓐ 내 수정이 조용히 안 올라가고 ⓑ 화석이 남고
+#    ⓒ 스크립트가 «성공»이라고 말한다. 하필 「더러우니 한 번 돌려 볼까」 싶은 상태다.
+git reset -q                           # 🔴 앞 블록이 남긴 staged g.txt 를 턴다 — 안 털면 그걸로 막혀 이 케이스가 안 돈다
+rm -f g.txt
+git switch -q main
+git switch -qc fix/커밋은없고더럽다
+echo 안커밋한수정 >> a.txt            # 추적 중인 파일을 고쳤는데 커밋을 안 했다
+GH_STATE= ./scripts/branch-finish.sh --push-only >"$TMP/o7.txt" 2>&1; RC7=$?
+git checkout -q -- a.txt
+
+t "원격에 밀지 않았다"        "$(git ls-remote --heads origin 'refs/heads/fix/커밋은없고더럽다' | wc -l | tr -d ' ')" "^0$"
+t "올릴 게 없다고 말한다"     "$(grep -c '올릴 커밋이 없습니다' "$TMP/o7.txt")"  "^[1-9]"
+t "커밋부터 하라고 말한다"    "$(grep -c '커밋하고 다시 부르세요' "$TMP/o7.txt")" "^[1-9]"
+t "«성공»이라고 거짓말하지 않는다" "$RC7"                                      "^[1-9]"
 
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
