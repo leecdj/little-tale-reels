@@ -116,6 +116,25 @@ def _load_acting_direction():
         return None
 
 
+def _reel_defaults_mod():
+    """`scripts/_reel_defaults.py` 를 모듈로 연다 — 정본(`brand/reel-defaults.json`)의
+    유일한 문이다. S123 이 쓴다.
+
+    🔴 **정본을 여기서 다시 읽지 않는다.** 같은 값이 두 곳에 있으면 갈린다 —
+       생성기(`make-storyboard.sh`)와 이 검사기가 **같은 문**을 써야
+       「생성기가 낸 것을 검사기가 반려하는」 자리가 안 생긴다.
+    """
+    import importlib.util
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_reel_defaults.py")
+    try:
+        s = importlib.util.spec_from_file_location("_reel_defaults_s123", p)
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        return m
+    except Exception:
+        return None
+
+
 # 🔴 **«웃지 않는다»를 웃음으로 읽지 않는다.** 맵의 상대역 지시에는 부정형이 흔하다
 #    (「🔴 웃지 않는다 — 방금 처음 들은 얼굴이다」). 낱말만 찾으면 그 줄이 통째로
 #    «웃는다»가 되어 규칙이 정반대로 돈다 — 실패가 아니라 뒤집힌 판정이라 더 나쁘다.
@@ -2180,12 +2199,18 @@ def check(folder, lang=None):
                 "머리에 선다(`publish-buffer.sh` 가 그 한가운데를 썸네일로 잡는다)")
         else:
             _lf = float(_lead)
-            if _lf != 0 and not (0.1 <= _lf <= 0.4):
+            # 🔴 **하한이 0.1 → 0.05 로 내려갔다** (2026-10-01 · 사장님 확정).
+            #    내린 근거는 추정이 아니라 **눈으로 본 것**이다 — 0.1 짜리 편이 프로필
+            #    그리드에 제대로 잡히는 것을 사장님이 확인하고 「0.05 로 할게」라고 정했다.
+            #    옛 문구의 「1프레임(42ms)은 놓친다」는 **24fps 가정**이었고, 지금 우리
+            #    영상은 **30fps** 라 0.05초가 1.5프레임이다. 여전히 얇다 —
+            #    🔺 첫 편 발행 뒤 그리드를 **한 번 더** 확인하고, 놓쳤으면 0.1 로 되돌린다.
+            if _lf != 0 and not (0.05 <= _lf <= 0.4):
                 err.append(
-                    f"S118 meta.coverLeadSec={_lead} — 0 이거나 0.1~0.4 여야 한다. "
-                    "🔴 실측: **1프레임(42ms)은 인스타 재인코딩이 놓친다**(그리드가 엉뚱한 "
-                    "프레임으로 잡힌 사고). 0.4 가 그 뒤 정한 안전선이고 0.2 는 EP.14~16 이 "
-                    "쓴 값이다. 그보다 얇게 가려면 **발행 뒤 그리드를 눈으로 확인**해야 한다")
+                    f"S118 meta.coverLeadSec={_lead} — 0 이거나 0.05~0.4 여야 한다. "
+                    "🔴 0.05 는 30fps 에서 1.5프레임이라 **발행 뒤 그리드를 눈으로 "
+                    "확인**해야 하는 값이다(0.1 은 2026-10-01 에 확인됐다). 0.4 가 "
+                    "재인코딩까지 견디는 안전선이다")
         # 🔴 그리드 제목은 **두 줄이다** — 세 줄이 되려면 `//` 가 둘이어야 한다.
         #    `.ql` 이 nowrap 이라 자동 줄바꿈으로는 안 늘어나고, 늘릴 수 있는 건 이 필드뿐이다.
         #    픽셀에서는 R11-21 이 다시 본다(띠가 둘이 아니면 반려) — 여기서 먼저 잡으면
@@ -2195,6 +2220,35 @@ def check(folder, lang=None):
             err.append(
                 f"S118 meta.coverQuote 가 두 줄이 아니다: «{_cq}» — `//` 하나로 정확히 "
                 "두 줄로 갈라라 (사장님 「항상 2줄은 절대 넘지 않도록」 · 2026-09-25)")
+
+    # ── S123. 정본 칸이 비었거나 정본과 다르다 ── (2026-10-01 신설 · ADR-0575)
+    #
+    # 🔴 **왜 생겼나 — 사장님 지적 여섯 중 다섯이 한 병이었다.**
+    #    「좌상단 제목이 왜 이렇게 길어졌나」·「CTA 가 왜 바뀌었나, 예전 규칙을 물고 있네」가
+    #    같은 자리였다. `meta.series` 에 CTA 약속문이 들어가 간판이 화면 밖으로 잘렸고,
+    #    `meta.ctaSpec`·`meta.handle` 이 비어 템플릿이 **말없이 옛 엔드카드**를 그렸다.
+    #
+    # 🔴 **그런데 손으로 지어서 난 사고가 아니다.** 전수로 보니 침묵이 세 겹이었다:
+    #      ① `make-storyboard.sh` 가 그 다섯 칸을 **한 글자도 안 쓴다**
+    #      ② 여기(검사기)가 비어도 통과시킨다
+    #      ③ `reel-frame.html` 의 마지막 가지가 `: _softBlk` 라 옛 설계로 떨어진다
+    #    셋 다 «없음»을 **정상**으로 봤다. 정식 길로 가도 옛 모양이 나왔다는 뜻이다.
+    #
+    # 🔴 **빈 칸과 «다른 값»을 가른다.** 다른 값은 사람이 그렇게 쓴 것이라
+    #    `meta.defaultsWaive` 한 줄로 통과한다. **빈 칸은 못 지나간다** — 빈 칸이
+    #    사고의 통로였고, 거기엔 «왜»가 아예 없다.
+    #
+    # 🔴 소급 없음 — 2026-10-20 **이후 편만** 본다. 재고 51편은 한 줄도 안 건드린다
+    #    (새 규칙은 앞으로만 적용한다 · 되사는 값이 규칙의 이유보다 크다).
+    _S123_CUT = date(2026, 10, 20)
+    if (_episode_date(folder) or _S123_CUT) >= _S123_CUT:
+        _rd = _reel_defaults_mod()
+        if _rd is None:
+            err.append("S123 brand/reel-defaults.json 을 읽는 모듈을 못 불렀다 — "
+                       "scripts/_reel_defaults.py 가 있어야 한다")
+        else:
+            for _bad in _rd.diff(meta or {}, d.get("cta") or {}):
+                err.append(f"S123 {_bad}")
 
     _open = (meta or {}).get("openCuts")
     if _open is not None:

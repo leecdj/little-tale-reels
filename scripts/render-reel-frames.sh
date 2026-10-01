@@ -57,6 +57,25 @@ ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위
 SRC="$DIR/storyboard.json"
 [ -f "$SRC" ] || { echo "❌ storyboard.json 없음: $SRC"; exit 1; }
 
+# 🔴 **정본 칸이 비면 여기서 멈춘다** (2026-10-01 신설 · ADR-0575).
+#    `reel-frame.html` 은 빈 칸을 «옛 설계»로 조용히 그린다 — 그래서 사장님이
+#    「CTA 가 왜 바뀌었나, 예전 규칙을 물고 있네」를 보셨다. 템플릿을 터뜨리면
+#    재고 37편의 재렌더가 깨지므로, **새 편만** 여기서 막는다.
+#    `check-storyboard` S123 이 대본 단계에서 이미 보지만, 렌더는 대본을 안 거치고도
+#    불릴 수 있다 — «규칙은 있는데 기계가 한 줄도 없다»를 또 만들지 않는다.
+if python3 "$ROOT/scripts/_reel_defaults.py" --check "$DIR" >/tmp/lt-rd-$$.log 2>&1; then :; else
+  _RDD="$(basename "$DIR")"
+  case "$_RDD" in
+    2026-1[0-9]-2[0-9]*|2026-1[1-2]-*|202[7-9]-*)
+      echo "❌ 정본 칸이 어긋나 렌더를 멈췄습니다 — $_RDD" >&2
+      sed 's/^/   /' /tmp/lt-rd-$$.log >&2
+      echo "   🔴 빈 칸은 «실패»가 아니라 «옛 설계»로 그려집니다. 정본: brand/reel-defaults.json" >&2
+      rm -f /tmp/lt-rd-$$.log; exit 1 ;;
+    *) : ;;   # 재고는 경고도 안 한다 — 새 규칙은 앞으로만 적용한다
+  esac
+fi
+rm -f /tmp/lt-rd-$$.log
+
 CHROME="${CHROME:-$("$ROOT/scripts/_resolve-chrome.sh")}"   # 원격 세션(리눅스)은 _resolve-chrome.sh 가 /opt/pw-browsers/chromium 을 찾는다 (2026-09-13). 🔴 $ROOT 로 — 이 스크립트는 자기를 /tmp 로 복사해 돌므로 $(dirname "$0") 는 /tmp 다 (2026-09-14 실측: 물먹고싶어 편이 여기서 막혔다)
 
 # 🔴 **실행마다 고유해야 하는 것들** (2026-08-18 · 다른 세션이 실측으로 잡아준 사고).
