@@ -192,4 +192,37 @@ print(' '.join(x for x in e if x.startswith('A13')) or 'A13없음')")" "^A13없�
 t "🔴 연구 있는 편의 빈칸은 그대로 걸린다" \
   "$(cap "$(mk 2026-09-28-withresearch "meta = d['meta']; meta['coverQuote'] = '엄마,//물 줘!'")" | grep -c '연구 한두 줄')" "^1$"
 
+echo "▶ v7 이야기형 — 🙋·🧠 는 자리표시자, 💡 의 큰따옴표 한 줄은 자동 (2026-10-02 · ADR-0604)"
+# 🔴 편 날짜가 v7 경계(2026-10-02) 뒤면 이 뼈대가 나온다. 소급 0 — 09-21~10-01 편은 v6 다.
+V7MUT="meta['ep'] = 'EP.28'
+meta['coverQuote'] = '나 혼자//못 해'
+meta['parentLine'] = '엄마 여기서 볼게.//다 올라가면 손 흔들어 줘.'"
+V7D="$(mk 2026-10-25-v7s "meta = d['meta']$(printf '\n%s' "$V7MUT")")"
+V7OUT="$(cap "$V7D")"
+t "첫 줄에 회차가 선다"                "$(echo "$V7OUT" | sed -n '2p')" '^\[EP\.28\] '
+t "🙋 칸 머리가 있다"                  "$(echo "$V7OUT" | grep -c '^🙋 이런 적 있으시죠?$')" "^1$"
+t "🧠 칸 머리가 있다"                  "$(echo "$V7OUT" | grep -c '^🧠 ')" "^1$"
+t "💬 💾 ❤️ 꼬리 셋이 있다"            "$(echo "$V7OUT" | grep -cE '^(💬|💾|❤️) ')" "^3$"
+# 🔴 `//` 는 카드의 줄바꿈 지시다 — 먼저 공백으로 바꾼다. `plain()` 을 먼저 부르면
+#    큰따옴표 한 줄이 **두 줄로 쪼개진다**(2026-10-02 실측: EP.27).
+t "💡 의 큰따옴표가 한 줄이다"         "$(echo "$V7OUT" | grep -c '^"엄마 여기서 볼게. 다 올라가면 손 흔들어 줘."$')" "^1$"
+# 🔴 v6 의 잔재가 없어야 한다 — 해시태그·연구 줄·CTA 한 줄은 v7 이 안 쓴다.
+t "해시태그를 안 깐다"                 "$(echo "$V7OUT" | grep -c '^#')" "^0$"
+t "v6 연구 자리표시자가 없다"          "$(echo "$V7OUT" | grep -c '연구 한두 줄')" "^0$"
+# 🔴 **생성본은 «자리표시자»로만 걸린다** (배선). 뼈대가 자기 게이트의 다른 규칙에
+#    걸리면 사람이 못 고치는 실패가 된다 — 실측(2026-10-02)으로 뼈대 안의 «»(꺾쇠)가
+#    A30 에 걸렸고, 그래서 자리표시자 문구에서 꺾쇠를 뺐다.
+t "🔴 생성본은 A29 자리표시자로만 걸린다 (배선)" "$(python3 - "$V7D" <<'PYW'
+import importlib.util, json, sys
+s = importlib.util.spec_from_file_location("mc", "scripts/make-caption.py")
+mc = importlib.util.module_from_spec(s); s.loader.exec_module(mc)
+cc = mc._cc
+d = json.load(open(sys.argv[1] + "/storyboard.json", encoding="utf-8"))
+cap, _ = mc.build(d, sys.argv[1])
+err, _w = cc.check_caption_v7_story(cap, sys.argv[1])
+other = [e for e in err if "자리표시자" not in e]
+print("자리표시자만" if (err and not other) else "다른것도:" + "|".join(other))
+PYW
+)" "^자리표시자만$"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

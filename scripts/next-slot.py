@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""다음 발행 슬롯을 계산한다 — 월~토 20:00 KST (일요일 제외) (설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
+"""다음 발행 슬롯을 계산한다 — **릴스 매일 19:00 · 카드뉴스 매일 21:00 KST**
+(설계: docs/superpowers/specs/2026-08-18-approval-pipeline-design.md §5)
 
-왜 기계가 하나 (사용자 지시 2026-08-18):
-  주 5편(카드뉴스 3~4 + 릴스 1~2)을 내보내는데 **릴스가 연속으로 나오면 안 된다.**
-  Buffer 큐는 시간표에 순서대로 꽂을 뿐이라 그냥 넣으면 릴스 두 편이 붙는다.
-  «규칙은 있는데 아무도 안 보는» 자리를 안 만들려고 여기서 계산한다.
+🔴 **2026-10-02 사장님 확정 — 시각이 종류마다 갈렸다** (ADR-0604 가 ADR-0185 D1·D2 를 갈음):
+  「릴스는 매일 19:00(일요일 포함), 카드뉴스(Aside 담당)는 매일 21:00.
+   릴스를 21:00 슬롯에 넣지 않는다 — 21:00 은 카드뉴스 자리다.」
+  Buffer 인스타 채널 슬롯은 Aside 가 이미 19:00·21:00 으로 바꿔 뒀다(실측: 10-05·10-06
+  예약이 19:00 에 서 있다).
 
-🔴 인접은 «달력»이 아니라 «슬롯 순서»로 본다.
-  금요일 릴스의 다음 슬롯은 월요일이다 — 달력으로 3일 떨어져 있어도 보는 사람에게는
-  **연속으로 나온 두 편**이다. 주말을 사이에 뒀다고 다른 편처럼 보이지 않는다.
+🔴 그래서 «찬 자리»는 **날짜**가 아니라 (날짜, 시각)이다. 날짜로만 세면 그날 21:00 에
+  카드뉴스가 있다는 이유로 19:00 릴스 자리가 막힌다 — 두 트랙이 매일 같이 나가는 것이
+  새 리듬이므로 그건 틀린 답이다.
+
+🔺 **옛 규칙 둘은 걷혔다** (지우되 이유는 남긴다 · PRINCIPLES P7):
+  ①일요일 제외(ADR-0185 D1) ②릴스 연속 금지·주당 2편(ADR-0185 D2 에서 이미 «알리기»로
+  내려갔다). 새 리듬이 «매일»이라 릴스가 매일 붙는 것이 당연한 결과이고, 그 경고는
+  **모든 호출에서 뜨는 잡음**이 된다. 옛 근거는 2026-08-18 지시(「주 5편, 릴스가 연속으로
+  나오면 안 된다」)였고 그 편성 자체가 바뀌었다.
 
 사용법:
   python3 scripts/next-slot.py --kind reel|cardnews [--now <ISO8601Z>]
@@ -29,7 +37,9 @@ import sys
 KST = datetime.timezone(datetime.timedelta(hours=9))
 UTC = datetime.timezone.utc
 
-POST_HOUR_KST = 20        # 저녁 8시
+# 🔴 **종류가 시각을 고른다** (2026-10-02 사장님 확정 · ADR-0604). 릴스 19:00 · 카드뉴스 21:00.
+#    이 표가 유일한 권위다 — 호출부에 숫자를 베껴 두면 한쪽만 고치는 사고가 난다.
+POST_HOUR_KST = {"reel": 19, "cardnews": 21}
 # 🔴 **10 은 «무료 플랜» 값이다** (EXTERNAL-FACTS: Essentials 가 «대기 10개 한도 해제»).
 #    2026-08-20 에 유료 계정으로 12편을 밀다가 11번째부터 이 상수에 걸렸다 —
 #    Buffer 가 막은 게 아니라 **우리가 막았다.** 플랜은 환경이지 코드가 아니므로 밖으로 뺀다.
@@ -38,30 +48,28 @@ MAX_QUEUE = int(os.environ.get("LT_BUFFER_QUEUE_MAX", "0")) or 10**9
 # 🔴 Buffer `posts` 페이지 크기·상한 (ADR-0263). 기본 10 이라 **반드시 명시**한다.
 BUFFER_PAGE = 100
 BUFFER_MAX_PAGES = 20      # 2,000건 — 커서가 안 움직이는 서버 버그의 무한 루프 방지
-MAX_REELS_PER_WEEK = 2    # 주 5편 중 릴스 1~2
-LOOKAHEAD_DAYS = 90       # 무한 루프 방지. 90일이면 슬롯 ~64개
+LOOKAHEAD_DAYS = 90       # 무한 루프 방지. 90일이면 슬롯 ~90개
 
 
-def slot_at(d: datetime.date) -> datetime.datetime:
-    """그 날의 20:00 KST 를 UTC 로."""
-    return datetime.datetime(d.year, d.month, d.day, POST_HOUR_KST, 0, 0, tzinfo=KST).astimezone(UTC)
+def hour_of(kind: str) -> int:
+    """그 종류의 발행 시각(KST 시). 모르는 종류는 없다 — `--kind` 가 choices 로 막는다."""
+    return POST_HOUR_KST[kind]
 
 
-def is_weekday(d: datetime.date) -> bool:
-    """발행하는 날인가 — **일요일만 뺀다** (2026-09-02 사용자 확정).
-
-    🔴 옛 값은 `d.weekday() < 5`(월~금)였다. 사용자 지시는 「항상 제일 이른 날 저녁
-    8시로 올린다, 다만 **일요일에는 안 올린다**」이므로 **토요일이 열린다.**
-    이름은 그대로 둔다 — 부르는 곳이 넷이고 뜻은 「발행 요일인가」로 같다.
-    """
-    return d.weekday() != 6   # 일(6)만 뺀다 — 월~토 발행
+def slot_at(d: datetime.date, kind: str) -> datetime.datetime:
+    """그 날 그 종류의 시각(KST)을 UTC 로. 릴스 19:00 · 카드뉴스 21:00."""
+    return datetime.datetime(d.year, d.month, d.day, hour_of(kind), 0, 0,
+                             tzinfo=KST).astimezone(UTC)
 
 
 def read_queue(path, now):
-    """대기 중인 편만 돌려준다 — {날짜(KST): 종류}.
+    """대기 중인 편만 돌려준다 — {(날짜(KST), 시각): 종류}.
 
     🔴 지나간 슬롯은 «대기»가 아니다. 발행되면 Buffer 큐에서 자리가 도니까
        (동시 대기 10개는 총량이 아니다), 지난 줄까지 세면 큐가 영영 가득 찬 것으로 보인다.
+    🔴 **키가 (날짜, 시각)이다** (2026-10-02 · ADR-0604). 날짜로만 세던 옛 판을 새 리듬에
+       그대로 두면 그날 21:00 카드뉴스가 19:00 릴스 자리를 막는다 — 매일 둘이 같이 나가는
+       것이 새 편성이라 그건 틀린 답이다.
     """
     out = {}
     if not path or not os.path.exists(path):
@@ -79,19 +87,9 @@ def read_queue(path, now):
                 due = due.replace(tzinfo=UTC)
             if due <= now:
                 continue                      # 지나갔다
-            out[due.astimezone(KST).date()] = (parts[2].strip() or "cardnews")
+            k = due.astimezone(KST)
+            out[(k.date(), k.hour)] = (parts[2].strip() or "cardnews")
     return out
-
-
-def neighbours(d: datetime.date, taken):
-    """슬롯 순서상 바로 앞·바로 뒤의 «평일» 날짜. 주말은 슬롯이 아니라 건너뛴다."""
-    prev = d - datetime.timedelta(days=1)
-    while not is_weekday(prev):
-        prev -= datetime.timedelta(days=1)
-    nxt = d + datetime.timedelta(days=1)
-    while not is_weekday(nxt):
-        nxt += datetime.timedelta(days=1)
-    return prev, nxt
 
 
 # ── Buffer 가 진실이다 — 원장은 «우리가 쓰는 것»이다 (2026-09-02 신설 · ADR-0197) ──
@@ -229,7 +227,11 @@ def buffer_taken(now, channel=None, key=None):
             due = due.replace(tzinfo=UTC)
         if due <= now:
             continue
-        out[due.astimezone(KST).date()] = "reel"   # 종류는 Buffer 가 모른다
+        # 🔴 키는 **(날짜, 시각)**이다 (ADR-0604 · `read_queue` 와 같은 꼴).
+        #    종류는 Buffer 가 모르지만 **시각이 말해 준다** — 19:00 릴스 · 21:00 카드뉴스.
+        #    그 밖의 시각(옛 20:00·21:30 예약)은 «그 자리를 쓴 무엇»으로만 센다.
+        k = due.astimezone(KST)
+        out[(k.date(), k.hour)] = {19: "reel", 21: "cardnews"}.get(k.hour, "other")
     return out
 
 
@@ -244,42 +246,24 @@ def next_slot(kind, taken, now):
     #    사람이 첫 댓글을 준비할 시간이 없다.
     start = now.astimezone(KST).date() + datetime.timedelta(days=1)
 
+    # 🔴 **요일을 안 뺀다** (2026-10-02 사장님 확정 — 「매일 19:00, 일요일 포함」).
+    #    옛 `is_weekday()`(일요일 제외 · ADR-0185 D1)는 걷혔다. 릴스 간격 경고(연달아 금지 ·
+    #    주당 2편)도 같이 걷었다 — 매일 나가는 리듬에서는 **모든 호출에서 뜨는 잡음**이고,
+    #    그 규칙이 섰던 편성(주 5편 · 릴스 1~2)이 바뀌었다. 근거는 파일 머리 주석에 남겼다.
+    h = hour_of(kind)
     for i in range(LOOKAHEAD_DAYS):
         d = start + datetime.timedelta(days=i)
-        if not is_weekday(d):
+        # 🔴 **그 종류의 시각 자리**만 본다. 같은 날 21:00 카드뉴스가 있어도 19:00 릴스는 빈다.
+        if (d, h) in taken:
             continue
-        if d in taken:
-            continue
-        # 🔴 **간격 규칙은 이제 «막지» 않고 «알린다»** (2026-09-02 사용자 확정).
-        #    지시: 「버퍼는 항상 **제일 이른 날** 저녁 8시로 올린다, 다만 일요일에는 안 올린다」.
-        #    예외를 일요일 하나로 못박았으므로, 릴스 간격(연달아 금지 · 주당 상한)이
-        #    그보다 위에 설 수 없다. 편성 리듬이 «주 2편»에서 «일요일 빼고 매일»로 바뀌면
-        #    릴스가 연달아 붙는 건 규칙 위반이 아니라 **새 리듬의 당연한 결과**다.
-        #    🔴 그래도 지우지 않고 **찍는다** — 무엇을 넘겼는지 안 보이면 다음 사람이
-        #    「간격 규칙이 있었다」는 사실 자체를 잃는다(PRINCIPLES P7: 폐기가 아니라 보류).
-        if kind == "reel":
-            prev, nxt = neighbours(d, taken)
-            year, week, _ = d.isocalendar()
-            same_week_reels = sum(
-                1 for dd, kk in taken.items()
-                if kk == "reel" and dd.isocalendar()[:2] == (year, week)
-            )
-            why = []
-            if taken.get(prev) == "reel" or taken.get(nxt) == "reel":
-                why.append("바로 옆날이 릴스")
-            if same_week_reels >= MAX_REELS_PER_WEEK:
-                why.append(f"그 주 릴스 {same_week_reels}편(상한 {MAX_REELS_PER_WEEK})")
-            if why:
-                print(f"   🔺 {d}({'월화수목금토일'[d.weekday()]}) — 옛 간격 규칙이면 걸렀을 자리다"
-                      f" ({' · '.join(why)}). «제일 이른 날» 지시가 위다 (2026-09-02)",
-                      file=sys.stderr)
-        return slot_at(d)
+        return slot_at(d, kind)
 
     raise RuntimeError(f"{LOOKAHEAD_DAYS}일 안에 조건에 맞는 슬롯이 없어요 — 편성 규칙을 다시 보세요.")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="다음 발행 슬롯 (월~토 20:00 KST · 일요일 제외)")
+    ap = argparse.ArgumentParser(
+        description="다음 발행 슬롯 (릴스 매일 19:00 · 카드뉴스 매일 21:00 KST · ADR-0604)")
     ap.add_argument("--kind", required=True, choices=["reel", "cardnews"])
     # 🔴 `--log <경로>` 를 **주면 그것이 곧 «원장으로 세라»는 뜻**이다 — 기본값을
     #    안 둔 이유다. 플래그를 따로 붙이게 하면 «경로는 줬는데 Buffer 를 보는» 자리가
@@ -342,9 +326,9 @@ def main():
 
     if a.why:
         kst = slot.astimezone(KST)
-        print(f"   출처={src} · 찬 날 {sorted(taken)[:6]}", file=sys.stderr)
-        print(f"   {kst:%Y-%m-%d}({'월화수목금토일'[kst.weekday()]}) 20:00 KST "
-              f"· 대기 {len(taken)}/{MAX_QUEUE}", file=sys.stderr)
+        print(f"   출처={src} · 찬 자리 {sorted(taken)[:6]}", file=sys.stderr)
+        print(f"   {kst:%Y-%m-%d}({'월화수목금토일'[kst.weekday()]}) {kst:%H:%M} KST "
+              f"({a.kind}) · 대기 {len(taken)}/{MAX_QUEUE}", file=sys.stderr)
     print(slot.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
     return 0
 

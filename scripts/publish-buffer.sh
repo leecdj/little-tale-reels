@@ -370,8 +370,9 @@ fi
 # 🔴 옛 동작: `--at` 이 없으면 `mode: addToQueue` 로 **Buffer 가** 자리를 정했다. 그래서
 #    ① 원장 5열에 «-» 가 남아 그날 뭐가 있는지 다음 사람이 못 보고
 #    ② 사람이 손으로 `--at` 을 계산하다 **이미 찬 날**을 골랐다(2026-09-02 실측: 9/5 겹침).
-#    발행 규격(월~토 20:00 · 일요일 제외 · 찬 날은 건너뛴다 · ADR-0185)은 `next-slot.py` 에
-#    이미 있었는데 **아무도 안 불렀다.** 규칙은 있고 배선이 없던 자리다.
+#    발행 규격(릴스 매일 19:00 · 카드뉴스 매일 21:00 · 찬 자리는 건너뛴다 · ADR-0604 가
+#    ADR-0185 D1·D2 를 갈음)은 `next-slot.py` 에 이미 있었는데 **아무도 안 불렀다.**
+#    규칙은 있고 배선이 없던 자리다.
 # 🔴 원장이 아니라 **Buffer 에 묻는다** — 원장은 «-» 줄과 옛 요청값이 섞여 있다.
 #    못 물으면 **멈춘다.** 조용히 addToQueue 로 떨어지면 옛 사고로 그대로 돌아간다.
 if [ -z "$AT" ] && [ "$DRY" -eq 0 ]; then
@@ -394,7 +395,28 @@ if [ -z "$AT" ] && [ "$DRY" -eq 0 ]; then
     echo "   «--at <ISO8601Z>» 로 직접 주거나, BUFFER_API_KEY 를 확인하세요." >&2
     exit 1
   fi
-  echo "  ✓ 자리 $AT (월~토 20:00 KST · 일요일 제외 · 찬 날 건너뜀 · Buffer 조회)"
+  echo "  ✓ 자리 $AT ($KIND · $([ "$KIND" = reel ] && echo 19 || echo 21):00 KST 매일 · 찬 자리 건너뜀 · Buffer 조회)"
+fi
+
+# 🔴 **릴스는 21:00 슬롯에 안 들어간다 — 거기는 카드뉴스 자리다** (2026-10-02 사장님 확정 ·
+#    ADR-0604). `next-slot.py` 가 고른 자리는 애초에 맞지만, **`--at` 은 사람이 준다** —
+#    규칙이 자동 경로에만 있으면 손으로 주는 자리에서 그대로 깨진다(이 파일 §3-b 의
+#    「규칙은 있고 배선이 없던 자리」와 같은 모양이다). 그래서 들어오는 값을 본다.
+if [ -n "$AT" ]; then
+  AT_H="$(python3 -c '
+import datetime,sys
+d=datetime.datetime.fromisoformat(sys.argv[1].replace("Z","+00:00"))
+print(d.astimezone(datetime.timezone(datetime.timedelta(hours=9))).hour)' "$AT" 2>/dev/null || echo "")"
+  if [ "$KIND" = "reel" ] && [ "$AT_H" = "21" ]; then
+    echo "❌ 릴스를 21:00 KST 에 넣으려 합니다 — 21:00 은 카드뉴스 자리입니다 (ADR-0604)." >&2
+    echo "   릴스는 매일 19:00 입니다. 자리는 손으로 세지 말고:" >&2
+    echo "   python3 scripts/next-slot.py --kind reel --channel \$BUFFER_CHANNEL_ID" >&2
+    exit 1
+  fi
+  if [ "$KIND" = "cardnews" ] && [ "$AT_H" = "19" ]; then
+    echo "🔺 카드뉴스를 19:00 KST 에 넣습니다 — 19:00 은 릴스 자리입니다 (ADR-0604)." >&2
+    echo "   카드뉴스는 매일 21:00 입니다. 일부러라면 그대로 갑니다." >&2
+  fi
 fi
 
 if [ -n "$AT" ]; then SCHED="mode: customScheduled

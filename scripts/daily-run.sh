@@ -197,7 +197,7 @@ Phase 3-5(humanizer + 논리·문형 검수)를 반드시 거치고, 🔴 항목
   ;;
 
 remind)
-  # 🔴 발행 시각(20:00)에 «지금» 한 통을 보낸다 (ADR-0029 조항 6 · 통2).
+  # 🔴 발행 시각(릴스 19:00 · ADR-0604)에 «지금» 한 통을 보낸다 (ADR-0029 조항 6 · 통2).
   #    승인 버튼 폴러(approve-poll)를 대신한다 — 승인이 챗으로 옮겨져 누를 버튼이 없다.
   #    원장 5열째(dueAt)가 «오늘»인 편만 고른다. 자리를 모르는 줄(4열·`-`)은 건너뛴다.
   QLOG="output/queued.log"
@@ -206,7 +206,7 @@ remind)
   SENT=0
   while IFS=$'\t' read -r _d slug _kind _pid due; do
     [ -n "${due:-}" ] && [ "$due" != "-" ] || continue
-    # dueAt 은 UTC 다. KST 로 옮겨 «오늘»인지 본다 (20:00 KST = 11:00 UTC — 날짜가 갈린다)
+    # dueAt 은 UTC 다. KST 로 옮겨 «오늘»인지 본다 (19:00 KST = 10:00 UTC — 날짜가 갈린다)
     DUE_KST="$(python3 -c '
 import datetime,sys
 d=datetime.datetime.fromisoformat(sys.argv[1].replace("Z","+00:00"))
