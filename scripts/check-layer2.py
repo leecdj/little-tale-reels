@@ -43,7 +43,9 @@ F3 1호에서도 층 2를 건너뛰고 4장을 먼저 보냈다. **두 번 같�
 import argparse
 import glob
 import json
+import io
 import os
+import subprocess
 import re
 import sys
 
@@ -179,9 +181,43 @@ def main():
     #    13시간 낡은 판정으로 클립을 태울 뻔했다(8컷 ≈ 64크레딧).
     #    이 세션 되돌림의 대표 형태다: **A 를 고쳤는데 A 에서 파생된 B 가 옛것.**
     #    `ship-check.sh` 에는 「파생 신선도」 검사가 있는데 여기엔 없었다.
+    #    🔴 **그런데 그 자(mtime)가 워크트리에서 거짓말을 한다** (2026-10-01 실측 ·
+    #       [ADR-0601](../../docs/decisions/0601-the-parent-line-had-no-handle.md)).
+    #       워크트리를 새로 열면 `_link-worktree.sh` 가 그림을 **복제**하므로(§8) 그림의
+    #       mtime 은 전부 «복사한 시각»이다. `layer2.md` 는 git 이 깔아 주고 그림은 그 뒤에
+    #       복사되니, **아무것도 다시 안 구웠는데** 네 컷이 다 「판정 뒤에 구워졌다」로 떴다.
+    #       실측 EP.25: layer2.md 22:28:37 · scenes 22:29:02 — 25초 차이가 전부였고
+    #       그림 네 장은 본 체크아웃과 **해시가 같았다**.
+    #       👉 그래서 **내용을 먼저 본다.** 사람이 그림을 보고 남긴 기록
+    #       (`scenes/.approved` · `approve-scenes.sh`)은 **해시**라 복사에 안 흔들린다.
+    #       그 해시가 지금 그림과 같으면 그림은 승인 뒤로 한 장도 안 바뀐 것이고,
+    #       승인(①-A)은 층 2 판정 **뒤**에 오므로 판정은 이 그림들에 대해 쓰인 것이다.
+    #       해시가 다르거나 기록이 없을 때만 옛 자(mtime)로 돌아간다.
+    _appr_p = os.path.join(a.folder, "scenes", ".approved")
+    _appr = ""
+    try:
+        _appr = io.open(_appr_p, encoding="utf-8").read().split("\n")[0].strip()
+    except Exception:
+        pass
+    # 🔴 산식은 베끼지 않는다 — `approve-scenes.sh` 의 `_now()` **그 줄**을 그대로 돌린다
+    #    (2026-09-21 에 경로 문자열 하나로 뚫린 자리다 · 그 주석 참조).
+    _cur = ""
+    if _appr:
+        try:
+            _cur = subprocess.run(
+                ["bash", "-c", "cd \"$1/scenes\" && find . -maxdepth 1 -name 'cut*.png' -print0 "
+                               "| sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1",
+                 "_", a.folder], capture_output=True, text=True, timeout=120).stdout.strip()
+        except Exception:
+            _cur = ""
     _vt = os.path.getmtime(path)
-    _stale = [c for c in cuts
-              if os.path.getmtime(os.path.join(a.folder, "scenes", c + ".png")) > _vt + 1]
+    if _appr and _cur and _appr == _cur:
+        _stale = []
+        print(f"· 그림은 사람이 승인한 그 그림이다 (해시 {_cur[:10]}) — mtime 은 안 본다",
+              file=sys.stderr)
+    else:
+        _stale = [c for c in cuts
+                  if os.path.getmtime(os.path.join(a.folder, "scenes", c + ".png")) > _vt + 1]
     if _stale:
         sys.exit(f"❌ 판정이 그림보다 낡았습니다 — {len(_stale)}컷이 판정 뒤에 다시 구워졌습니다\n"
                  f"   ({', '.join(_stale[:5])}{'…' if len(_stale) > 5 else ''})\n"

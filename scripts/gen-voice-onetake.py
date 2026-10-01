@@ -1939,6 +1939,33 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
     # 👉 **구운 테이크를 재서 배수를 파생한다.** 테이크는 그대로 쓰므로 **재굽기 0원**.
     #    `meta.speechRate` 가 없으면 예전 그대로다(재고 편 무영향).
     _rate = float((d.get("meta") or {}).get("speechRate") or 0)
+    # 🔴 **«엄마 한 마디»만 따로 미는 칸 — `meta.sayRate`(목표 글자/초)**
+    #    (2026-10-01 · 사장님 「엄마 어디가 대신할 한 마디에서 너무 말이 빠른데 다른 데랑
+    #     속도가 다른가」). 실측으로 사장님 귀가 맞았다 — 같은 자로 세 편을 재니:
+    #
+    #        EP.25 「이 노래 끝날 때까지 올게.」   7.02 글자/초
+    #        EP.26 「갖고 싶구나 하지만 오늘은 안 사.」 5.00
+    #        EP.27 「혼자 해도 엄마 안 가.」        5.29
+    #
+    #    🔴 **테이크 운이 아니었다** — 같은 글을 네 번 다시 굴려도 6.88~7.68 이었고,
+    #       끊는 자리(`//`)를 옮겨도 그대로다(그건 화면 줄바꿈이라 TTS 가 안 본다).
+    #       **그 엔진이 그 문장을 그 속도로 읽는다.** 쉼 때문도 아니다(−32dB 0.12초
+    #       무음이 세 편 다 0.00초).
+    #
+    #    🔴 **그런데 손잡이가 없었다 — 있는 줄 알았는데 헛돌았다.** `meta.speechRate` 는
+    #       바로 아래 `elif _rate and not PACE:` 가 쓰는데, **엄마 한 마디는 `CONTIG`** 라
+    #       그 줄에 영영 안 닿는다(위 `if CONTIG:` 에서 갈라진다). 5.15 를 적고 돌려도
+    #       로그에 목표 줄이 한 번도 안 찍혔다 — 실패가 아니라 «조용한 통과»다(CLAUDE.md §9).
+    #       `cuts[].rate` 는 **컷**의 것이고 엄마 한 마디는 «카드»라 번호가 없다.
+    #
+    #    👉 그래서 CONTIG 에도 닿는 칸을 둔다. 둘을 지킨다:
+    #       ⓐ **목표값이다**(배수가 아니다) — `speechRate` 와 같은 말이라 외울 게 안 늘고,
+    #         구운 테이크를 **재서** 배수를 파생하니 테이크마다 흔들리는 낭독 속도가 상쇄된다.
+    #       ⓑ **`take_id` 에 안 들어간다** — 자를 때만 걸리니 **재굽기 0원**이고, 값을
+    #         조금 바꿔 다시 돌려도 «다른 낭독»이 섞이지 않는다(그래서 비교가 성립한다).
+    #    🔺 `speechRate` 를 CONTIG 로 넓히지는 **않았다** — 그러면 같은 편의 아이 구간까지
+    #       같이 움직여, 승인된 편의 소리가 조용히 바뀐다(«승인된 표본이 규격이다»).
+    _say = float((d.get("meta") or {}).get("sayRate") or 0) if speaker in ("parent", "dad") else 0.0
     SP_EFF = SP
     if PACE:
         # 🔴 pace 경로(ADR-0376): 원속도(1.0)로 자르고, 아래 «둘째 판»이 다듬은 파일을 재서
@@ -1957,6 +1984,22 @@ def bake(a, d, vd, vmap, folder, lines, speaker, tag, all_lids, base):
             #    자라고하면(09-03) 조건으로 되돌린 아이가 이 clamp 에 걸려 1.4 가 아니라 1.1 로 나갔다 — 5.2 글자/초).
             SP_EFF = round(float(SP_EFF), 3)
         print(f"  · 이어 붙은 조각 · 당김 {SP_EFF}" + ("" if PACE or ENGINE == "typecast" else " (역할 배수 그대로)"))
+        if _say and not PACE:
+            # 🔴 위 `meta.sayRate` 주석 — 구운 테이크를 재서 목표 글자/초로 간다(재굽기 0원).
+            _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
+            _speech = sum(b - a for a, b in segs)
+            if _speech > 0.1 and _chars:
+                _at1 = _chars / _speech
+                SP_EFF = round(max(0.6, min(1.8, _say / _at1)), 3)
+                print(f"  · `meta.sayRate` 목표 {_say:.2f} 글자/초 · 이 테이크는 원속도에서 "
+                      f"{_at1:.2f} → atempo **{SP_EFF}** (역할 배수 {SP} 를 갈음)")
+                if not 0.6 - 1e-9 <= _say / _at1 <= 1.8 + 1e-9:
+                    print("    🔺 상·하한(0.6~1.8)에 걸렸습니다 — 목표를 그대로 못 맞춥니다")
+                elif not 0.9 <= SP_EFF <= 1.1:
+                    # 🔴 pace 경로가 «보정»에 허락한 폭이 ±10% 다 — 그 밖이면 이건 보정이
+                    #    아니라 **늘리기·줄이기**다(WSOLA). 소리가 상할 수 있으니 적어 둔다.
+                    print(f"    🔺 {SP_EFF} 는 ±10% 밖입니다 — 느리게 «읽은» 게 아니라 "
+                          f"테이크를 늘린 것입니다(엔진이 이 문장을 {_at1:.2f} 로 읽습니다)")
     elif _rate and not PACE:
         _chars = sum(len(re.sub(r"[^가-힣0-9]", "", t)) for _, t in lines)
         _speech = sum(b - a for a, b in segs)
