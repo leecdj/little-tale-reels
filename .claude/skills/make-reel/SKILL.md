@@ -24,6 +24,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 
 | 언제 | 어디 | 누가 |
 |---|---|---|
+| **편을 열 때** | **Phase 2 앞** | 🔴 `./scripts/new-reel.sh <슬러그>` — 옛 편을 베끼지 않는다 (ADR-0575) |
 | 대본을 쓸 때 | Phase 2 | `reel-writer` 제0규칙 |
 | 굽기 전 심판 | **Phase 2-5** | `reel-referee` **판정 ⓪** |
 | 🆕 **구워진 실물을 보고** | **Phase 6-0** | 오케스트레이터 — mp4 를 보고 다시 쓴다 |
