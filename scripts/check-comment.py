@@ -745,7 +745,172 @@ def _fixed_tag(folder: str) -> str:
 _V6_TAGS_N = 5                      # 🔴 2026-09-21 사장님 지시 「해시태그만 5개로 줄여라」
 
 
-# ── A23·A24. 정보형 캡션 v7 ── (2026-09-23 · 사장님 확정)
+# ── A29. v7 이야기형 — 여섯 칸의 머리와 순서 ── (2026-10-02 · ADR-0604)
+#
+# 🔴 사장님 확정 2026-10-02. 지시문은 `docs/CAPTION-COMMENT.md` §v7 머리에 그대로 있다:
+#    「팁만 나열한 캡션보다 «부모가 겪는 상황을 먼저 알아주고 → 그때 아이 마음을 설명하고
+#    → 팁을 주는» 이야기형 캡션에 댓글이 훨씬 많이 달린다」(벤치마크 @benchmark_j).
+#    그래서 아래 **정보형 v7(A23·A24)은 은퇴**했다 — 지우지 않는 이유는 그 자로 쓰여
+#    **이미 나간 편 열다섯**이 있어서다(소급 0 · `new-rules-apply-forward-not-backward`).
+#
+# 🔴 **사장님 문서의 C1~C5 가 여기 A29~A33 이다.** 번호를 바꿔 다는 이유는 이 레포에서
+#    `C` 접두어가 **하네스 규칙**(check-harness · SCORECARD)의 것이고 C1~C9 가 이미
+#    쓰이고 있기 때문이다 — 캡션은 `A`·`B`·`Q` 다(CLAUDE.md §세션이 여럿이다 6).
+#    같은 번호를 두 규칙이 쓰면 **남의 시험이 내 규칙의 증거**가 된다(ADR-0193).
+#    대응표: C1=A29 · C2=A30 · C3=A31 · C4=A32 · C5=A33.
+#
+# 🔴 **검사는 다섯뿐이다 — 문장 표현은 묶지 않는다.** 사장님 지시 그대로:
+#    「§4 C1~C5만 검사로 넣는다. 문장 표현은 검사로 묶지 않는다(창의성을 막지 않기 위해)」.
+#    §2 의 화자·문체(부모인 척 금지 · 은유 금지 · 처방 말투 금지)는 사람이 보는 칸이고,
+#    그중 **기계로 이진 판정이 되는 것만**(부모인 척 · 부모 탓) A32 가 든다.
+_V7S_HEADS = ("🙋", "🧠", "💡", "💬", "💾", "❤️")
+# 옛 «칸 나열형»(정보형 v7)의 지문 — 이게 있으면 그 시대의 자로 잰다.
+# 🔴 **가르는 자를 «날짜»로 두지 않았다.** 폴더 날짜는 Buffer 슬롯이 아니라서 «나갔는지»를
+#    말해 주지 않는다(v6 이 같은 자리에서 앓았다 · CAPTION_V6_SINCE 주석). 그리고
+#    **«빈 칸»이 옛 설계가 되면 안 된다**(ADR-0575) — 머리를 하나 빠뜨린 새 캡션이 조용히
+#    정보형으로 떨어지면 A29 가 한 번도 안 걸린다. 그래서 **[EP.NN] 캡션의 기본은
+#    이야기형**이고, 정보형은 **자기 지문을 들고 있을 때만** 예외다.
+_V7S_INFO_MARK = re.compile(r"1️⃣|2️⃣|✨\s*왜\s*효과|📌\s*실천|───")
+# 🔴 이 날짜는 **생성기(`make-caption.build`)만** 쓴다 — 어느 뼈대를 깔지 고르는 자리다.
+#    검사기는 날짜를 안 본다(바로 위 주석). 자를 두 곳에 두는 게 아니라, 두 질문이 다르다:
+#    «무엇을 깔까»는 날짜가 답하고 «무엇으로 잴까»는 원고 자신이 답한다.
+CAPTION_V7S_SINCE = date(2026, 10, 2)
+# A30 — 꺾쇠 괄호 · 강조용 작은따옴표 · 마크다운 굵게. 말과 생각은 **큰따옴표만** 쓴다.
+_V7S_ANGLE = re.compile(r"[「」『』«»《》]")
+_V7S_EMPH_SQ = re.compile(r"['‘’][^'‘’\n]{1,40}['‘’]")
+_V7S_BOLD = re.compile(r"\*\*")
+# A31 — 줄표. 사장님 문서는 «—» 를 들지만 en dash·horizontal bar 도 같은 자리에 선다.
+_V7S_DASH = re.compile(r"[—―–]")
+# A32 — 화자는 Little Tale 팀이다. 부모인 척하지 않고, 부모를 탓하지 않는다.
+_V7S_PRETEND = [
+    (re.compile(r"저도\s*(엄마|아빠|부모)"), "부모인 척 — 「저도 엄마라」"),
+    (re.compile(r"저희\s*(애|아이|아들|딸)"), "부모인 척 — 「저희 애도」"),
+    (re.compile(r"우리\s*(애|아이)도"), "부모인 척 — 「우리 아이도」"),
+]
+# 🔴 **부모 탓은 `_V6_BLAME` 을 그대로 쓰되 🙋 머리 줄은 뺀다** — 그러지 않으면
+#    사장님 원고 **일곱 편이 전부 반려된다.** 실측(2026-10-02): 「🙋 이런 적 있으시죠?」가
+#    `[셨시]죠\s*\?` 에 걸린다. 그 줄은 탓이 아니라 **이 포맷의 초대말**이고, 포맷이
+#    고정한 문장이라 편마다 같다. 게이트가 규격을 준 사람의 원고를 반려하면 틀린 건
+#    게이트다(ADR-0061 · 이 파일 머리 주석의 그 병이 네 번째로 같은 모양으로 왔다).
+_V7S_INVITE_OK = re.compile(r"있으(시|셨)죠")
+# A33 — 해시태그·링크·제품 홍보 0 (절대룰 2) · 인스타 상한 2,200자.
+_V7S_URL = re.compile(r"https?://|\bwww\.|\.com\b|프로필\s*링크")
+_V7S_LEN_MAX = 2200
+# 🔴 경고선은 **사장님 원고 일곱의 실측**에서 왔다 — 592~710자(문서는 「600~750자 안팎,
+#    엄격하지 않음」). 양쪽으로 넉넉히 벌려 둔다. 실패는 2,200자 하나뿐이다.
+_V7S_WARN_LO, _V7S_WARN_HI = 450, 1200
+
+
+def caption_is_v7_story(text: str) -> bool:
+    """이 캡션을 v7 이야기형 자로 재는가 — `[EP.NN]` 머리를 달았고 옛 정보형 지문이 없을 때."""
+    if not caption_is_v7(text):
+        return False
+    return not _V7S_INFO_MARK.search(text or "")
+
+
+def _v7s_head_lines(body: str) -> list[int]:
+    """여섯 머리가 **줄 맨 앞에** 선 줄 번호 — 없으면 -1 (순서 판정용)."""
+    lines = body.splitlines()
+    out = []
+    for h in _V7S_HEADS:
+        idx = -1
+        for i, ln in enumerate(lines):
+            if ln.lstrip().startswith(h):
+                idx = i
+                break
+        out.append(idx)
+    return out
+
+
+def check_caption_v7_story(text: str, folder: str) -> tuple[list[str], list[str]]:
+    """v7 이야기형 캡션 — 규칙 A29~A33 (= 사장님 문서 C1~C5) + 브랜드 규격."""
+    err: list[str] = []
+    warn: list[str] = []
+    body = (text or "").strip()
+    if not body:
+        return (["caption.txt 가 비었다"], [])
+
+    # 브랜드 규격 — 형식이 바뀌어도 사는 것들 (캡션 규격이 아니라 브랜드 규격이다)
+    if HAPNIDA.search(body):
+        err.append("절대룰 1 — 합니다체가 섞였다")
+    if _OLD_SIGN.search(body):
+        err.append("옛 간판 두 줄이 남아 있다 — v7 캡션은 간판을 안 단다")
+    if re.search(r"\d[\d,]*\s*원", body):
+        err.append("절대룰 5 — 가격이 적혔다")
+
+    # ── A29. 여섯 칸의 머리와 순서 ── (첫 줄 [EP.NN] + 머리 여섯이 순서대로)
+    if not _V7_HEAD.match(body):
+        err.append("A29 캡션은 «[EP.NN]» 으로 시작한다")
+    idxs = _v7s_head_lines(body)
+    missing = [h for h, i in zip(_V7S_HEADS, idxs) if i < 0]
+    if missing:
+        err.append(f"A29 칸 머리가 없다: {' '.join(missing)} — "
+                   f"여섯은 «{' '.join(_V7S_HEADS)}» 이고 줄 맨 앞에 선다")
+    else:
+        seq = [i for i in idxs]
+        if seq != sorted(seq):
+            order = " ".join(h for h, _ in sorted(zip(_V7S_HEADS, seq), key=lambda x: x[1]))
+            err.append(f"A29 칸 순서가 «{order}» 다 — «{' '.join(_V7S_HEADS)}» 순서로 둔다")
+
+    # 🔴 생성기(`make-caption.build_v7_story`)가 깐 **자리표시자가 남으면 실패다.**
+    #    사장님 지시 그대로: 「🙋·🧠·💡 칸은 자리표시자로 두고 사람이 채운다. 자리표시자가
+    #    남으면 반려」. 없으면 뼈대가 그대로 인스타로 나간다.
+    #    🔴 `[저장]`·`[공유]`·`[EP.NN]` 은 자리표시자가 **아니다** — 포맷이 쓰는 완성된 값이다.
+    #    v6 의 A13 과 **같은 자**를 쓴다(안쪽 4자 이상): `[저장]` 은 2자라 안 걸린다.
+    ph = [x for x in re.findall(r"\[[^\]]{4,}\]", body)
+          if not re.fullmatch(r"\[EP\.\s*\d+\]", x)]
+    if ph:
+        err.append(f"A29 뼈대의 자리표시자가 남아 있다 — {ph[0]} · 사람이 채우는 칸이다")
+
+    # ── A30. 꺾쇠·강조 부호는 쓰지 않는다 ── (꺾쇠 · 작은따옴표 · 굵게)
+    if _V7S_ANGLE.search(body):
+        err.append(f"A30 꺾쇠 괄호가 있다: {''.join(sorted(set(_V7S_ANGLE.findall(body))))} "
+                   f"— 말과 생각은 큰따옴표만 쓴다")
+    m = _V7S_EMPH_SQ.search(body)
+    if m:
+        err.append(f"A30 강조용 작은따옴표가 있다: {m.group(0)[:24]!r} — 큰따옴표만 쓴다")
+    if _V7S_BOLD.search(body):
+        err.append("A30 마크다운 굵게(**)가 있다 — 인스타에는 굵게가 없다, 글자로 나간다")
+
+    # ── A31. 줄표(—)를 쓰지 않는다 ──
+    if _V7S_DASH.search(body):
+        err.append("A31 줄표(—)가 있다 — 쓰지 않는다")
+
+    # ── A32. 부모인 척도, 부모 탓도 하지 않는다 ──
+    for rx, why in _V7S_PRETEND:
+        if rx.search(body):
+            err.append(f"A32 {why} — 화자는 Little Tale 팀이다")
+    # 🔴 🙋 머리 줄은 **뺀다** (위 `_V7S_INVITE_OK` 주석 — 원고 일곱이 여기 걸렸다)
+    for ln in body.splitlines():
+        s = ln.strip()
+        if not s or s.startswith(_V7S_HEADS[0]) or _V7S_INVITE_OK.search(s):
+            continue
+        for rx, why in _V6_BLAME:
+            if rx.search(s):
+                err.append(f"A32 {why} — 부모를 탓하지 않는다: {s[:28]!r}")
+                break
+
+    # ── A33. 해시태그·링크·제품 홍보 없이, 2,200자 안 ──
+    tags = HASHTAG.findall(body)
+    if tags:
+        err.append(f"A33 해시태그가 {len(tags)}개 있다 — v7 캡션은 해시태그를 안 단다")
+    if _V7S_URL.search(body):
+        err.append("A33 링크가 있다 — 캡션에 링크를 안 넣는다")
+    if _V6_PRODUCT.search(body):
+        err.append("A33 제품 홍보가 있다 (절대룰 2) — 캡션 본문은 100% 가치·후킹이다")
+    if len(body) >= _V7S_LEN_MAX:
+        err.append(f"본문이 {len(body)}자다 — 인스타 캡션 상한 {_V7S_LEN_MAX}자를 넘으면 잘린다")
+    elif not (_V7S_WARN_LO <= len(body) <= _V7S_WARN_HI):
+        warn.append(f"본문이 {len(body)}자다 — 600~750자 안팎이 목표다 "
+                    f"(사장님 원고 일곱은 592~710자 · 합격선은 아니다)")
+    return err, warn
+
+
+# ── A23·A24. 정보형 캡션 v7 — 🔴 **은퇴했다** (2026-10-02 · ADR-0604) ──
+#
+# 🔴 이 자는 **이미 나간 편**에만 쓴다. 2026-09-23 ~ 10-01 에 이 자로 열다섯 편을 썼고
+#    그중 열셋이 나갔다 — 그 글을 소급해서 빨갛게 만들지 않는다. 새 캡션은 위 A29~A33 이다.
+#    가르는 자는 **옛 정보형의 지문**(`_V7S_INFO_MARK`)이다.
 #
 # 🔴 사장님 지시 그대로: 「버퍼 업로드 시, 캡션을 **또 다른 하나의 컨텐츠**라고 생각하고
 #    심리학적·뇌과학적으로 부모한테 정보를 줘야 해. **규칙은 단 하나야** — 캡션 시작할 때
@@ -1719,7 +1884,13 @@ def main() -> int:
             #    다삭제 릴스 캡션은 앞으로 이렇게 작성한다」). v5 자를 먼저 대면 간판이
             #    없는 v6 캡션이 «V4 간판 두 줄이 다르다» 로 반려된다 — 옛 규격이 새 원고를
             #    반려하는, 이 검사기가 세 번 앓은 바로 그 병이다(check-comment.test.sh 머리).
-            if caption_is_v7(_cap):
+            if caption_is_v7_story(_cap):
+                # 🔴 **v7 이야기형이 맨 앞이다** (2026-10-02 사장님 확정 · ADR-0604).
+                #    「이 규칙이 «항상» 적용되도록 … 옛 규칙이 한 곳이라도 남으면 그게
+                #    이긴다」 — 그래서 `[EP.NN]` 캡션의 **기본**이 이 갈래다. 옛 정보형은
+                #    자기 지문을 들고 있을 때만 아래로 떨어진다.
+                e, w = check_caption_v7_story(_cap, d)
+            elif caption_is_v7(_cap):
                 # 🔴 **v7 을 맨 앞에서 가른다** — 아래 v6·v5 자를 먼저 대면 사장님 원고가
                 #    길이·이모지·해시태그로 전부 반려된다(실측 ❌ 셋). 같은 병의 네 번째다.
                 e, w = check_caption_v7(_cap, d)
@@ -1757,6 +1928,15 @@ def main() -> int:
             #    🔴 서명 블록(구분선 «—» 아래)은 편마다 **글자까지 같으므로** 반드시 뺀다.
             #    안 빼면 모든 편 쌍이 중복으로 잡혀 검사가 통째로 쓸모없어진다.
             _hook = SEPARATOR.split(_cap.strip(), maxsplit=1)[0].strip()
+            # 🔴 **v7 이야기형은 «칸 머리 줄»을 먹이에서 뺀다** (2026-10-02 · ADR-0604).
+            #    이 포맷은 여섯 머리의 문장이 편마다 같아도 된다 — 「🧠 그런데 그때 아이
+            #    마음은 이래요.」는 정규화하면 14자라 **두 편만 있어도 중복으로 잡힌다.**
+            #    위 문단이 서명 블록에서 걸러낸 것과 같은 종류다: 포맷이 고정한 문장은
+            #    «표현의 겹침»이 아니다. 머리 아래 본문(= 실제로 쓴 글)은 그대로 본다.
+            if caption_is_v7_story(_cap):
+                _hook = "\n".join(
+                    ln for ln in _cap.splitlines()
+                    if not ln.lstrip().startswith(_V7S_HEADS)).strip()
             if _hook:
                 corpus.append((name, "caption", _hook))
 

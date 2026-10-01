@@ -163,6 +163,97 @@ def _cite_line(research):
     return f"\U0001F4CE {who}, {journal}, {year}"
 
 
+def build_v7_story(d, folder=None):
+    """v7 이야기형 뼈대 — 🙋 알아주기 → 🧠 아이 마음 → 💡 해볼 말 → 💬 질문 → 💾 저장 → ❤️ 공유.
+
+    🔴 사장님 확정 2026-10-02(ADR-0604). 규격·근거는 `docs/CAPTION-COMMENT.md` §v7 이고
+       판정은 `check-comment.check_caption_v7_story`(A29~A33)가 진다. 여기에 사본을 두지 않는다.
+
+    🔴 **🙋·🧠 칸은 자리표시자로 둔다 — 사람(Claude)이 채운다.** 사장님 지시 그대로다.
+       이 둘은 «부모가 겪는 장면»과 «아이 마음»이라 대본에서 뽑아낼 값이 아니다. 뽑는 척하면
+       기계가 지어낸 문장이 그대로 나간다(절대룰 7). 자리표시자가 남으면 A29 가 반려한다.
+    🔴 **💡 의 큰따옴표 한 줄은 자동이다** — 화면에서 엄마 목소리로 나가는 줄(`meta.parentLine`)
+       이 정본이다. 캡션이 다른 문장을 새로 지으면 **저장해 둔 부모가 오늘 저녁에 엉뚱한 말을
+       한다** (v6 A18 이 못 박은 자리와 같다 · 영상과 캡션은 한 가지를 말한다).
+    """
+    m = d.get("meta") or {}
+    notes = []
+
+    # ① 첫 줄 — [EP.NN] + 아이가 하는 행동 한 줄 + 이모지 하나
+    ep = str(m.get("ep") or "").strip()
+    if not ep:
+        notes.append("⚠️  `meta.ep` 가 없습니다 — 첫 줄은 «[EP.NN]» 으로 시작해야 합니다 (A29)")
+    # 🔴 `epTitle` 이 «"대사"//서브» 꼴이면 뒷줄(서브)이 «행동 한 줄»에 가장 가깝다.
+    _et_raw = str(m.get("epTitle") or "")
+    _et = plain(_et_raw.split("//", 1)[1]).strip() if "//" in _et_raw else plain(_et_raw).strip()
+    quote = _cc._flat_quote(m.get("coverQuote"))
+    if _et:
+        head_line = f"[{ep or 'EP.NN'}] {_et}"
+        notes.append("⚠️  첫 줄은 **아이가 하는 행동**으로 다듬고 이모지 하나를 붙이세요 — "
+                     "지금은 간판 셋째 줄(`meta.epTitle`)을 깔아 둔 것입니다")
+    elif quote:
+        head_line = f'[{ep or "EP.NN"}] "{quote}" 하는 아이 [이모지 하나를 고르세요]'
+    else:
+        head_line = f"[{ep or 'EP.NN'}] [아이가 하는 행동 한 줄 · 끝에 이모지 하나]"
+
+    # ② 🙋 — 부모가 겪는 장면 · 그때 한 말 · 그래서 든 감정
+    ask_block = "\n".join([
+        "🙋 이런 적 있으시죠?",
+        "[부모가 겪는 장면 1~2줄 · 언제, 어디서, 아이가 뭐라고 했는지]",
+        "[그때 부모가 한 말이나 속으로 든 생각 한 줄]",
+        # 🔴 자리표시자 안에서도 꺾쇠(«»)를 쓰지 않는다 — A30 이 캡션 전체를 본다.
+        #    실측(2026-10-02): 뼈대가 자기 게이트의 A30 에 걸렸다.
+        "[그래서 든 감정 한 줄 · ~하셨을 거예요 꼴로]",
+    ])
+
+    # ③ 🧠 — 아이 마음 2~4줄 (육아 컨설턴트가 설명하듯)
+    mind_block = "\n".join([
+        "🧠 그런데 그때 아이 마음은 이래요.",
+        "[이 나이 아이는 일반적으로 어떤지 · 그래서 이 장면에서 이 행동이 나온다 · 2~4줄]",
+    ])
+    # 대본의 속마음 컷 대사는 **힌트**로만 넘긴다 — 캡션 문장으로 그대로 쓰면 영상과 겹친다.
+    for c in (d.get("cuts") or []):
+        vo = c.get("vo")
+        lines = vo if isinstance(vo, list) else ([vo] if vo else [])
+        txt = " ".join(plain(x) for x in lines).strip()
+        if txt and not txt.startswith('"'):
+            notes.append(f"💡 🧠 칸 힌트 — 대본의 속마음 줄: «{txt[:40]}». "
+                         f"**그대로 베끼지 말고** 왜 그런지를 설명으로 풀어 쓰세요")
+            break
+
+    # ④ 💡 — 부모가 그대로 따라 할 말 한 줄 + 왜 효과적인지
+    # 🔴 `//` 는 **카드의 줄바꿈 지시**다 — 먼저 공백으로 바꾼 뒤 마크업을 벗긴다.
+    #    `plain()` 을 먼저 부르면 `//` 가 줄바꿈이 되어 캡션의 큰따옴표 한 줄이 두 줄로
+    #    쪼개진다(실측: EP.27 「"혼자 해도\n엄마 안 가."」). 순서가 규격이다.
+    _pl = plain(str(m.get("parentLine") or "").replace("//", " ")).strip()
+    if not _pl:
+        for st in ((m.get("research") or {}).get("steps") or []):
+            if st.get("hi"):
+                _pl = plain(str(st.get("t") or "").replace("//", " ")).strip()
+                break
+    say_block = "\n".join([
+        "💡 이렇게 말해 보세요.",
+        f'"{_pl}"' if _pl else '"[부모가 그대로 따라 할 말 한 줄]"',
+        "[왜 효과적인지 + 상황이 다를 때의 변형 2~3줄 · 이어지는 문장으로]",
+    ])
+    if not _pl:
+        notes.append("⚠️  `meta.parentLine` 이 없습니다 — 💡 의 큰따옴표 한 줄은 **화면에서 "
+                     "나가는 그 말**이어야 합니다 (영상과 캡션이 두 가지를 말하면 안 됩니다)")
+
+    # ⑤ 💬 💾 ❤️ — 꼬리 셋. 문장은 편마다 다르고 머리와 순서는 고정이다.
+    tail_block = "\n".join([
+        "💬 [부모가 자기 아이 이야기를 꺼낼 수 있는 열린 질문]? 댓글로 들려주세요.",
+        "💾 [언제 다시 볼지] 다시 보려면 [저장]해 두세요.",
+        "❤️ [누구에게] [공유]해 주세요.",
+    ])
+
+    notes.append("👤 🙋·🧠 칸과 대괄호 자리는 **사람이 채웁니다** — 남아 있으면 A29 가 "
+                 "반려합니다. 화자는 Little Tale 팀이고 부모인 척하지 않습니다 "
+                 "(docs/CAPTION-COMMENT.md §v7-2)")
+    parts = [head_line, ask_block, mind_block, say_block, tail_block]
+    return "\n\n".join(parts) + "\n", notes
+
+
 def build_v6(d, folder=None):
     """v6 캡션 뼈대 — 훅 → 속마음 → 연구 → 오늘의 한마디 → CTA·출처·해시태그.
 
@@ -328,6 +419,10 @@ def build(d, folder=None):
     """
     from datetime import date as _date
     _d = _cc._ep_date(folder or "")
+    # 🔴 **v7 이야기형이 지금 정본이다** (2026-10-02 사장님 확정 · ADR-0604).
+    #    소급하지 않는다 — 09-21~10-01 편은 그대로 v6 뼈대를 받는다(그 시대의 자다).
+    if _d and _d >= _cc.CAPTION_V7S_SINCE:
+        return build_v7_story(d, folder)
     if _d and _d >= _cc.CAPTION_V6_SINCE:
         return build_v6(d, folder)
     if _cc.caption_is_v5(folder or ""):

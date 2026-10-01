@@ -818,5 +818,53 @@ else
   ng "V7 독립 가드가 깨진 첫 줄을 놓쳤다"
 fi
 
+echo "── v7 이야기형 (2026-10-02 사장님 확정 · A29~A33 = 사장님 문서 C1~C5)"
+# 🔴 **이 일곱은 사장님 쪽에서 이미 쓰여 나간 글이다** — 인스타 게시 EP.19·21·22·23·25 와
+#    Buffer 예약 EP.26·27. 규격 문서(`docs/CAPTION-COMMENT.md` §v7)보다 이쪽이 정본이고,
+#    **게이트가 이걸 반려하면 틀린 건 게이트다**(ADR-0061).
+#    실측으로 걸렸던 것(2026-10-02): 옛 A19 부모탓 자(`[셨시]죠\s*\?`)를 그대로 대면
+#    포맷의 초대말 「🙋 이런 적 있으시죠?」에 걸려 **일곱이 전부 반려된다.**
+for _f in "$FIX"/2026-10-25-pass-v7s-ep*; do run pass - "$_f"; done
+
+# 🔴 반례는 **각자 제 규칙으로만** 떨어진다 (v6 표본에서 배운 것 — 길이에 먼저 걸려
+#    정작 재려던 규칙을 한 번도 안 재는 일이 있었다).
+run fail "A29 칸 머리가 없다"     "$FIX/2026-10-25-fail-v7s-머리빠짐"
+run fail "A29 칸 순서가"          "$FIX/2026-10-25-fail-v7s-순서바뀜"
+run fail "A30 꺾쇠 괄호가 있다"    "$FIX/2026-10-25-fail-v7s-꺾쇠"
+run fail "A30 강조용 작은따옴표"   "$FIX/2026-10-25-fail-v7s-작은따옴표"
+run fail "A31 줄표"               "$FIX/2026-10-25-fail-v7s-줄표"
+run fail "A32 부모인 척"          "$FIX/2026-10-25-fail-v7s-부모인척"
+run fail "A32 부모 탓"            "$FIX/2026-10-25-fail-v7s-부모탓"
+run fail "A33 해시태그가"          "$FIX/2026-10-25-fail-v7s-해시태그"
+
+# 🔴 **기계가 안 보는 자리를 숨기지 않는다.** 사장님 지시: 「문장 표현은 검사로 묶지
+#    않는다(창의성을 막지 않기 위해)」. 그래서 §2 의 «은유 금지»는 **사람이 보는 칸**이고
+#    이 표본은 기계로는 통과한다 — 그 사실 자체를 시험으로 박아 둔다. 통과가 **뒤집히면**
+#    누군가 검사를 §2 까지 넓힌 것이니, 그때는 이 줄과 사장님 지시를 같이 읽어야 한다.
+run pass - "$FIX/2026-10-25-pass-v7s-은유는기계가안본다"
+
+# 🔴 **옛 정보형은 그 시대의 자로 잰다** (소급 0). 열다섯 편이 그 자로 쓰였고 열셋이 나갔다.
+_INFO="$(python3 - <<'PYI'
+import importlib.util
+s = importlib.util.spec_from_file_location("cc", "scripts/check-comment.py")
+cc = importlib.util.module_from_spec(s); s.loader.exec_module(cc)
+info = open("output/drafts/2026-10-04-물줘/caption.txt", encoding="utf-8").read()
+story = open("tests/fixtures/caption/2026-10-25-pass-v7s-ep22-다해야돼/caption.txt",
+             encoding="utf-8").read()
+print("OK" if (not cc.caption_is_v7_story(info) and cc.caption_is_v7(info)
+               and cc.caption_is_v7_story(story)) else "BAD")
+PYI
+)"
+if [ "$_INFO" = "OK" ]; then
+  ok "옛 정보형(1️⃣ ✨ 📌)은 정보형 자로, 이야기형은 이야기형 자로 간다"
+else
+  ng "갈래 가르기가 틀렸다 — 정보형 캡션이 이야기형 자를 받거나 그 반대다"
+fi
+
+# 🔴 **칸 머리가 편마다 같아도 중복이 아니다.** 「🧠 그런데 그때 아이 마음은 이래요.」는
+#    정규화하면 14자라 두 편만 있어도 B3 중복으로 잡힌다 — 포맷이 고정한 문장은 «표현의
+#    겹침»이 아니다. 서명 블록을 먹이에서 뺀 것과 같은 자리다.
+run pass - "$FIX/2026-10-25-pass-v7s-ep19-내가안했어" "$FIX/2026-10-25-pass-v7s-ep22-다해야돼"
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" -eq 0 ]

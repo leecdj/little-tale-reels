@@ -11,8 +11,10 @@ read -r -d '' JOBS <<EOF || true
 0 7 * * 1 cd $ROOT && ./scripts/daily-run.sh weekly $TAG
 0 9 * * * cd $ROOT && ./scripts/daily-run.sh create $TAG
 # 🔴 5분 폴러(approve-poll)를 뺐다 — 승인이 챗으로 옮겨져 누를 버튼이 없다 (ADR-0029).
-#    대신 월~금 20:00 에 «지금 나갑니다» 한 통을 보낸다. Buffer 발행 시각과 같은 시각이다.
-0 20 * * 1-5 cd $ROOT && ./scripts/daily-run.sh remind $TAG
+#    대신 **매일 19:00** 에 «지금 나갑니다» 한 통을 보낸다. 릴스 발행 시각과 같은 시각이다
+#    (2026-10-02 사장님 확정 · ADR-0604 — 옛 값은 월~금 20:00 이었다. 시각이 갈리면서
+#    이 알림도 같이 옮겼다. 안 옮기면 «발행 시각과 같은 시각»이라는 이 줄이 거짓이 된다).
+0 19 * * * cd $ROOT && ./scripts/daily-run.sh remind $TAG
 0 21 * * * cd $ROOT && ./scripts/daily-run.sh publish $TAG
 EOF
 

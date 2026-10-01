@@ -225,9 +225,12 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
     🔴 **MCP `edit_post` 로 «갈아끼우면» 그 한 몸이 끊긴다** (2026-09-20 실측 · 여섯 편이
     조용히 빠졌다). 보관은 `publish-buffer.sh` 안에서만 불리므로, 예약의 영상만 바꿨을
     때는 **손으로 부른다**: `./scripts/archive-reel.sh output/drafts/<슬러그>`.
-    🔴 발행 규격(일요일 제외 20:00 · 캡션 한 줄 · 채널 명시)은
-    [ADR-0185](docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)가 권위이고
-    슬롯은 **손으로 세지 말고 `scripts/next-slot.py`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
+    🔴 **발행 시각은 종류마다 갈렸다 — 릴스 매일 19:00 · 카드뉴스 매일 21:00 · 일요일 포함**
+    (2026-10-02 사장님 확정 · [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md)
+    가 [ADR-0185](docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)
+    **D1·D2 를 갈음**했다 — 「일요일 제외 20:00」과 릴스 간격 경고는 죽었다. **D4 채널 명시는 산다**).
+    🔴 **릴스를 21:00 에 넣지 않는다** — 거기는 카드뉴스(Aside 담당) 자리고 `publish-buffer.sh` 가 거절한다.
+    슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
   · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
     이 [ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
     사장님이 **화자로 서는** 편(작가·자기 소개)만 직접 녹음한다:
@@ -454,7 +457,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
 | **F3 골든 스펙** (사용자 확정 최종 형식) | `docs/F3-GOLDEN.md` — 「아이가 거짓말하는 순간 Top 3」를 해부한 것. **F3 를 쓰기 전에 먼저 읽는다** | F3 기획·대본을 시작할 때 |
 | 🔴 **대본 제0규칙** (첫 줄 정지력 · 끝까지 · 내 이야기 · 몰입) | `docs/SUBSTANCE.md` **§0-A** — 2026-09-16 사용자 확정. **다른 모든 대본 규칙보다 위**다 | **대본을 쓸 때 · 굽기 전 심판 · 구운 뒤 재검수** — 자를 세 자리에서 댄다 |
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
-| **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다 | **캡션이나 첫 댓글을 쓸 때마다** |
+| **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다. 🔴 **릴스 캡션은 v7 이야기형(🙋 🧠 💡 💬 💾 ❤️)** 이다 — 쓸 때마다 **§v7 을 먼저 읽는다**(2026-10-02 사장님 확정 · [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md)). v6(다섯 덩어리)과 v7-정보형(🧠 1️⃣ 2️⃣ ✨ 📌 칸 나열형)은 **은퇴**했고 나간 편을 읽을 때만 본다. 기계는 **A29~A33**(= 사장님 문서의 C1~C5) | **캡션이나 첫 댓글을 쓸 때마다** |
 | **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) · 🔴 **2026-09-29 Buffer 자동 발행 폐지 — Aside 가 직접 발행. 되살리지 않는다**(문서 머리말) | **스레드 글을 쓸 때마다** — 올리는 건 사람(Aside)이다 |
 | ~~영문 어투 규격~~ **보관** (2026-09-07 · ADR-0348 · 산출 0편) | `docs/_archive/EN-VOICE.md` · 직원·스크립트는 `.claude/_archive/agents/en-*` · `scripts/_archive/*-en*`. 되살리면 하네스 계약 셋(source.json · brief.skeleton.json · brief.en.md)도 되살린다 | 영문 트랙을 다시 열 때 |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
