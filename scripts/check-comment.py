@@ -691,7 +691,7 @@ def _is_brief(folder: str) -> bool:
 #       팔로우 자체는 **엔드카드가 계속 든다** — 캡션만 저장·공유 쪽으로 옮긴 것이다.
 #
 # 🔴 **연구는 캡션으로 돌아왔다.** v4 가 A7 을 폐지했던 이유(질문 한 줄에 자리가 없다)가
-#    v6 에서는 사라졌다 — 연구 줄이 골격의 셋째 칸이다. 원장 대조(R2~R4 · 절대룰 7)는
+#    v6 에서는 사라졌다 — 연구 줄이 골격의 셋째 칸이다. 원장 대조(R2~A28 · 절대룰 7)는
 #    그대로 산다.
 #
 # 🔴 **가르는 자는 «날짜 + 간판의 유무»다.** 날짜만으로 가르면 못 가른다 —
@@ -841,7 +841,7 @@ def _norm_quote(s: str) -> str:
 # ── v6 출처 대조 — R3 의 **둘째 강제 자리** ── (2026-09-21 · ADR-0470)
 # 🔴 왜 따로 있나: `check_caption_research` 는 v6 캡션을 **한 줄도 안 본다.**
 #    막힌 곳이 셋이었고 셋 다 조용했다(CLAUDE.md §9 의 «안 터지고 조용히 틀리는» 자리):
-#      ① `_v4()` 가 2026-09-01 이후 편을 전부 True 로 잡아 R1 에서 early return 한다.
+#      ① `_v4()` 가 2026-09-01 이후 편을 전부 True 로 잡아 A25 에서 early return 한다.
 #         (v4·v5 는 캡션이 연구를 안 져서 옳았다 — v6 이 되살렸는데 이 문이 그대로 있었다)
 #      ② `CITE_RE` 는 괄호 인용 `(저자, 저널, 연도)` 만 본다. v6 의 출처는 「📎 …」 꼴이라
 #         **애초에 «인용이 없다»로 읽힌다.**
@@ -877,7 +877,7 @@ def check_caption_cite_v6(text: str, folder: str) -> tuple[list[str], list[str]]
         return (err, warn)
     who = _cite_surname(m.group(1))
     if not who:
-        err.append(f"R2 출처 줄에서 저자를 못 읽었다: {m.group(1)[:50]!r} — "
+        err.append(f"A26 출처 줄에서 저자를 못 읽었다: {m.group(1)[:50]!r} — "
                    f"「📎 저자, 저널, 연도」 꼴이다")
         return (err, warn)
 
@@ -894,10 +894,10 @@ def check_caption_cite_v6(text: str, folder: str) -> tuple[list[str], list[str]]
     try:
         txt = open(led_p, encoding="utf-8").read()
     except OSError:
-        err.append(f"R3 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
+        err.append(f"A27 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
         return (err, warn)
     if who not in txt:
-        err.append(f"R3 캡션이 인용한 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
+        err.append(f"A27 캡션이 인용한 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
                    f"(절차·수치·확인일·못 본 것). 출처 없는 연구는 절대룰 7 위반이다")
     return (err, warn)
 
@@ -1371,7 +1371,7 @@ def check_caption(text: str, kind: str, name: str = "",
     #   많아, 근데 상황 적합하게 3~4개는 있어야 해」* 였다. 그래서 세는 자리를 **고백부**로
     #   옮겼다 — 🌙 는 편마다 안 바뀌는 서명이라 «상황»을 지지 않는다.
     # 🔴 소급은 V3_DATE 로 면제한다. 안 걸면 옛 편이 한꺼번에 반려된다 — 그 편들은 서명
-    #    블록(🌙)이 생기기 전이라 이모지가 구조적으로 0개다 (SUBSTANCE R2).
+    #    블록(🌙)이 생기기 전이라 이모지가 구조적으로 0개다 (SUBSTANCE A26).
     # 🔴 **v4 에서는 «3~4개»가 성립하지 않는다** (2026-09-01 · ADR-0162). 저 규격의 근거는
     #    「자리는 문단 끝, 한 문단에 하나」였다 — 고백부가 문단 넷일 때 셋~넷이 나온다.
     #    v4 훅부는 **문단 하나**라 같은 규칙을 그대로 적용하면 상한이 **1개**다. 규격을
@@ -1463,14 +1463,14 @@ def _check_a7(hook: str, name: str, script: str,
     #    A7 첫 판은 「연구에 따르면」을 실패로 잡았는데, 같은 날 사용자가 손으로 쓴
     #    2026-08-27-충전완료 캡션이 정확히 그 형태였다 — *「실제로 400여 명을 조사한
     #    연구에 따르면, …」*. 그리고 그 문장은 **표본과 절차를 이미 말하고 있다**
-    #    (SUBSTANCE R3 이 원하는 바로 그것). 막아야 할 건 «연결어»가 아니라
+    #    (SUBSTANCE A27 이 원하는 바로 그것). 막아야 할 건 «연결어»가 아니라
     #    «절차 없이 결론만 옮기는 것»인데, 그건 어휘로 못 잰다. → 경고로 내린다.
     #    (원칙: 기계가 통과시킨 카피를 사람이 다시 쓰면 규격 문제고, 사람이 쓴 카피를
     #     기계가 반려하면 **기계 문제**다.)
     m = NEWSY.search(hook)
     if m:
         warn.append(f"A7 «{m.group(0).strip()}» — 뉴스체 도입이다. 「{{표본}}에게 {{무엇}}을 "
-                    f"해 본 실험이 있어요」처럼 **절차**로 여는 쪽이 기본이다(SUBSTANCE R3). "
+                    f"해 본 실험이 있어요」처럼 **절차**로 여는 쪽이 기본이다(SUBSTANCE A27). "
                     f"표본·절차가 이 문장 안에 이미 있으면 그대로 둬도 된다")
 
     # 캡션에만 있는 연구는 지어낸 것일 수 있다 — 대본에 같은 저자가 있는지 본다 (경고)
@@ -1539,17 +1539,17 @@ def check_caption_research(text: str, folder: str) -> tuple[list[str], list[str]
     hook = re.split(r"^\s*—\s*$", text.strip(), maxsplit=1, flags=re.M)[0]
     if not CITE_RE.search(hook):
         # 🔴 **A7 과 같은 지시를 두 세션이 따로 구현한 자리다** (이 파일 `main()` 주석).
-        #    그러면 갈음도 **양쪽에 걸어야 한다** — A7 만 v4 로 풀고 R1 을 두면 v4 편이
+        #    그러면 갈음도 **양쪽에 걸어야 한다** — A7 만 v4 로 풀고 A25 을 두면 v4 편이
         #    여기서 대신 반려된다. 규칙이 «실패»가 아니라 **옆문으로 되살아나는** 모양이고,
         #    고친 사람은 A7 만 보고 있어서 원인을 못 찾는다 (2026-09-01 · ADR-0162).
         if _v4(os.path.basename(folder.rstrip("/"))):
             return (err, warn)
-        err.append("R1 연구 컷이 없는 편인데 캡션에 **연구 인용이 없다** — 「(저자, 저널, "
+        err.append("A25 연구 컷이 없는 편인데 캡션에 **연구 인용이 없다** — 「(저자, 저널, "
                    "연도)」 꼴로 한 문단을 넣는다. 연구 컷도 없고 캡션에도 없으면 "
                    "이 편은 근거가 **아무 데도 없다** (ADR-0087 §2 의 빈틈 · 2026-08-27)")
         return (err, warn)
     if not cr.get("cite"):
-        err.append("R2 캡션에 인용이 있는데 `meta.captionResearch.cite` 가 없다 — "
+        err.append("A26 캡션에 인용이 있는데 `meta.captionResearch.cite` 가 없다 — "
                    "무엇을 인용했는지 대본에 안 적으면 다음 사람이 못 찾는다")
         return (err, warn)
     # 🔴 절대룰 7 — 출처가 레포 원장에 있어야 한다. 문장이 아니라 **저자 이름**으로 찾는다
@@ -1561,13 +1561,13 @@ def check_caption_research(text: str, folder: str) -> tuple[list[str], list[str]
     try:
         txt = open(led_p, encoding="utf-8").read()
     except OSError:
-        err.append(f"R3 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
+        err.append(f"A27 원장을 못 읽었다: {led} — 출처 없는 연구는 절대룰 7 위반이다")
         return (err, warn)
     if who and who not in txt:
-        err.append(f"R3 인용 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
+        err.append(f"A27 인용 «{who}» 가 {led} 에 없다 — 원장에 먼저 적는다 "
                    f"(확인일·만료일 포함). 출처 없는 연구는 절대룰 7 위반이다")
     if who and who not in text:
-        warn.append(f"R4 `captionResearch.cite` 의 «{who}» 가 캡션 본문에 안 보인다 — "
+        warn.append(f"A28 `captionResearch.cite` 의 «{who}» 가 캡션 본문에 안 보인다 — "
                     f"대본과 캡션이 다른 연구를 가리키고 있을 수 있다")
     return (err, warn)
 
@@ -1702,7 +1702,7 @@ def main() -> int:
         if os.path.exists(cap_p):
             _cap = open(cap_p, encoding="utf-8").read()
             # 🔴 **두 세션이 같은 요구를 따로 구현했다** (2026-08-27 병합에서 발견).
-            #    ADR-0093(A7) 과 R1~R4 는 같은 지시(「캡션에 무조건 연구」)에서 나왔는데
+            #    ADR-0093(A7) 과 R1~A28 는 같은 지시(「캡션에 무조건 연구」)에서 나왔는데
             #    재는 게 다르다 — **둘 다 돌린다** (CLAUDE.md §5: 먼저 심은 쪽을 살리되
             #    옆 구현이 더 재는 게 있으면 버리지 않는다).
             #    · A7  = 캡션의 **형태** — 인용이 있나 · 몇 개인가 · 실토 다음인가 (모든 편)

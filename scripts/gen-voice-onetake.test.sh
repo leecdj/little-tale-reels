@@ -512,5 +512,21 @@ chk "대사 줄은 손대지 않는다"           "SAY_UNTOUCHED True"
 chk "걸었다는 것을 파일로 남긴다"        "MARKER True"
 chk "엄마 한마디(v-say)는 안 당긴다"     "SAY_LINE_UNTOUCHED True"
 
+
+# ── --say-only. 엄마 한 마디만 굽는다 ── (2026-10-01 · ADR-0587)
+#
+# 🔴 왜 — `meta.parentLine` 은 커튼 뒤 엄마 목소리 한 줄인데 **음성 단계(승인 뒤)**에
+#    생겨서 사장님이 완성본에서 처음 들으셨다. 그때 고치면 길이가 바뀌고, 길이가
+#    바뀌면 fit-to-voice·프레임·합성이 다 따라 움직인다.
+# 🔴 **아이 줄을 안 건드리는지**가 이 깃발의 전부다 — 건드리면 승인받은 소리가
+#    조용히 바뀐다. `--plan` 으로 재면 TTS 를 한 번도 안 부른다.
+echo "▶ --say-only (ADR-0587)"
+_SO_D=output/drafts/2026-10-17-오분만
+_so(){ python3 scripts/gen-voice-onetake.py "$_SO_D" ${1:-} --plan 2>&1 | grep -cE '^  (child|teacher|parent)	'; }
+_so_who(){ python3 scripts/gen-voice-onetake.py "$_SO_D" --say-only --plan 2>&1 | grep -E '^  [a-z]+	' | cut -f1 | tr -d ' '; }
+if [ "$(_so)" -ge 2 ]; then ok "보통은 화자 구간이 여럿이다"; else ng "보통은 화자 구간이 여럿이다 — 받음 $(_so)"; fi
+if [ "$(_so --say-only)" = 1 ]; then ok "🔴 --say-only 는 구간이 하나로 줄어든다"; else ng "--say-only 가 구간을 안 줄였다 — 받음 $(_so --say-only)"; fi
+if [ "$(_so_who)" = "parent" ]; then ok "남는 구간이 parent 다 (아이가 아니다)"; else ng "남는 구간이 parent 가 아니다 — 받음 $(_so_who)"; fi
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]

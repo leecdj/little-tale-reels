@@ -36,6 +36,14 @@ fi
 rm -f "$0" 2>/dev/null || true   # 사본은 fd 로 이미 열려 있어 지워도 끝까지 돈다
 unset LT_SELF                    # 🔴 자식 스크립트도 자기 가드를 타야 한다 — 물려주면 자식은 무방비다
 DIR="${1:?폴더 경로가 필요합니다}"
+# 🔴 `--fix` — «아직 안 한 일»만 그 자리에서 돌린다 (2026-10-01 · ADR-0586).
+#    🔴 **결함은 안 고친다.** 픽셀·프레임·립싱크는 사람이 보고 판단할 자리다 —
+#    검사기가 고치기 시작하면 «무엇이 왜 바뀌었나»를 아무도 못 찾는다(감사는 파일을
+#    고치지 않는다 · PRINCIPLES P8 과 같은 줄).
+#    그래서 이 깃발이 돌리는 것은 **명령이 적힌 todo 뿐**이고, 돌린 뒤에는 다시
+#    검사하라고 말하고 끝낸다(스스로 재귀하지 않는다 — 끝없이 도는 자리를 안 만든다).
+LT_FIX=0
+for _a in "$@"; do [ "$_a" = "--fix" ] && LT_FIX=1; done
 ROOT="${LT_ROOT:?}"; cd "$ROOT"   # 가드가 항상 물려준다 — 사본 위치로 파생하면 깨진다
 SB="$DIR/storyboard.json"
 [ -f "$SB" ] || { echo "❌ storyboard.json 없음: $SB"; exit 1; }
@@ -43,6 +51,22 @@ SB="$DIR/storyboard.json"
 FAIL=0
 step() { printf '\n▶ %s\n' "$1"; }
 bad()  { printf '   ❌ %s\n' "$1"; FAIL=1; }
+# 🔴 **«아직 안 한 일»과 «결함»을 가른다** (2026-10-01 신설 · ADR-0586).
+#    실측: 마트 편에 돌린 ❌ 9건 중 **8건이 결함이 아니라 «아직 안 돌렸다»**였다
+#    (closing.mp3 · CTA 그림 · 커버 · 표정표 · layer2). 진짜 결함은 픽셀 1건뿐인데
+#    사람은 9줄을 읽고 어느 게 진짜인지 골라야 했다. #461 을 막은 18건도 같은 성격 —
+#    「1편이 아직 안 끝났다」는 **한 가지 사실**을 18줄로 말한 것이다.
+# 🔴 **그래도 게이트는 막는다.** 안 한 일은 안 한 것이다 — 통과시키면 closing.mp3
+#    없는 편이 그대로 나간다. 바뀌는 건 «막느냐»가 아니라 **«어떻게 말하느냐»**다.
+#    둘째 인자에 그 자리를 메우는 명령을 적으면 끝에서 한 덩어리로 모아 준다.
+TODO_N=0; TODO_LIST=""; TODO_CMDS=""
+todo() {
+  TODO_N=$((TODO_N+1)); FAIL=1
+  printf '   🔧 %s\n' "$1"
+  TODO_LIST="${TODO_LIST}   ${TODO_N}. $1\n"
+  [ -n "${2:-}" ] && TODO_CMDS="${TODO_CMDS}$2\n"
+  return 0
+}
 ok()   { printf '   ✓ %s\n' "$1"; }
 note() { printf '   🔺 %s\n' "$1"; }
 
@@ -184,7 +208,8 @@ if ! printf '%s' "$_EPDATE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
 elif [ "$_EPDATE" \< "2026-09-21" ]; then
   ok "$_EPDATE 편 — 클로징 노래 규격(2026-09-21) 이전이라 해당 없음"
 elif [ ! -f "$DIR/closing.mp3" ]; then
-  bad "closing.mp3 가 없다 — CTA 구간에 극장 클로징이 안 깔린 채 나간다. compose 는 조용히 건너뛴다(실패 안 남김). 굽기: python3 scripts/gen-bgm.py \"$DIR/closing.mp3\" --sec 6 --mood playful  → 그다음 ./scripts/compose-reel-v2.sh \"$DIR\" && ./scripts/prepend-cover.sh \"$DIR\""
+  todo "closing.mp3 가 없다 — CTA 구간에 극장 클로징이 안 깔린 채 나간다(compose 는 조용히 건너뛴다 · 실패도 안 남긴다)" \
+       "python3 scripts/gen-bgm.py \"$DIR/closing.mp3\" --sec 6 --mood playful"
 elif [ -f "$DIR/reel.mp4" ] && [ "$DIR/closing.mp3" -nt "$DIR/reel.mp4" ]; then
   bad "closing.mp3 가 reel.mp4 보다 새롭다 — 곡을 굽기 «전»에 합성한 완성본이라 노래가 안 들어 있다. 다시 합성해라: ./scripts/compose-reel-v2.sh \"$DIR\" && ./scripts/prepend-cover.sh \"$DIR\""
 else
@@ -1002,9 +1027,10 @@ OPENPY
       bad "머리 대조가 실패했다 (측정값 없음) — 못 재는 것을 통과로 세지 않는다"
     elif awk -v l="$_LEADS" 'BEGIN{exit (l>0)?0:1}'; then
       if awk -v x="$_ODIFF" 'BEGIN{exit (x>18)?0:1}'; then
-        bad "그리드용 커버가 머리에 없다 (${_AT}초에서 평균 차이 $_ODIFF > 18) — "\
-"meta.coverLeadSec=${_LEADS} 인데 그 자리가 커버가 아니다. ./scripts/prepend-cover.sh $DIR 를 돌려라. "\
-"🔴 이 프레임이 곧 **인스타 그리드 타일**이다 (publish-buffer 가 ${_AT}초를 오프셋으로 준다)"
+        todo "그리드용 커버가 머리에 없다 (${_AT}초에서 평균 차이 $_ODIFF > 18) — "\
+"meta.coverLeadSec=${_LEADS} 인데 그 자리가 커버가 아니다. "\
+"🔴 이 프레임이 곧 **인스타 그리드 타일**이다 (publish-buffer 가 ${_AT}초를 오프셋으로 준다)" \
+             "./scripts/prepend-cover.sh $DIR"
       else
         ok "그리드용 커버가 머리 ${_LEADS}초에 붙어 있다 (${_AT}초 · 평균 차이 $_ODIFF)"
       fi
@@ -1210,7 +1236,7 @@ if [ "$FMT" = "F3" ]; then
 fi
 CUTS="$(ls "$DIR"/scenes/cut*.png 2>/dev/null | grep -vc -- "-a\.png" || echo 0)"
 FACES="$(ls "$DIR"/faces/cut*.png 2>/dev/null | wc -l | tr -d ' ')"
-if [ "$FACES" -lt "$CUTS" ]; then bad "표정 대조표가 $FACES/$CUTS — ./scripts/face-sheet.sh $DIR"
+if [ "$FACES" -lt "$CUTS" ]; then todo "표정 대조표가 $FACES/$CUTS 뿐이다" "./scripts/face-sheet.sh $DIR"
 else ok "표정 대조표 ${FACES}컷 — 👤 섞인 감정은 전환에만 있다"; fi   # ⚠️ 중괄호 필수 — bash 3.2 는 "$FACES컷" 을 변수명으로 읽는다 (daily-run.sh 와 같은 함정)
 
 step "⑥ 층 2 검수"
@@ -1240,6 +1266,40 @@ if [ "$FAIL" = 0 ]; then
   echo "   ./scripts/publish-buffer.sh $DIR --at \"\$AT\"          # Buffer 큐 적재"
   echo "   ./scripts/send-telegram.sh $DIR --stage queued   # 그 전까지는 이쪽"
 else
-  echo "❌ 게시 전 점검 실패 — 위 ❌ 를 먼저 고치세요"
+  # 🔴 **끝에서 «아직 안 한 일»을 한 덩어리로 모은다** (2026-10-01 · ADR-0586).
+  #    위에서 `todo()` 로 잡힌 것에 더해, **파이썬 블록이 직접 찍는 자리**는 여기서
+  #    다시 물어 채운다 — 그 블록들을 고치려면 heredoc 을 손대야 해서 값이 안 맞는다.
+  #    되묻는 비용은 파일 존재 확인 두 번이다.
+  if [ ! -f "$DIR/scenes/.cta-src" ] && [ -f "$DIR/storyboard.json" ]; then
+    todo "CTA 그림을 은행에서 안 꺼냈다 (scenes/.cta-src 가 없다)" "./scripts/use-cta.sh $DIR" >/dev/null
+  fi
+  if [ ! -f "$DIR/layer2.md" ]; then
+    todo "layer2.md 가 없다 — 층 2 검수를 아직 안 썼다" "" >/dev/null
+  fi
+
+  _DEF=$((0))
+  if [ "$TODO_N" -gt 0 ]; then
+    printf '\n🔧 **아직 안 한 일 %s건** — 결함이 아니라 «순서가 안 끝났다»입니다\n' "$TODO_N"
+    printf "$TODO_LIST"
+    if [ -n "$TODO_CMDS" ]; then
+      printf '\n   붙여넣어 한 번에 돌리세요:\n'
+      printf "$TODO_CMDS" | sed 's/^/     /'
+      printf '     ./scripts/compose-reel-v2.sh "%s" \\\n       && ./scripts/prepend-cover.sh "%s"\n' "$DIR" "$DIR"
+      printf '\n   또는: ./scripts/ship-check.sh %s --fix\n' "$DIR"
+      if [ "$LT_FIX" = 1 ]; then
+        printf '\n🔧 --fix — 위 명령을 돌립니다 (결함은 안 건드립니다)\n'
+        printf "$TODO_CMDS" | while IFS= read -r _c; do
+          [ -z "$_c" ] && continue
+          printf '   ▶ %s\n' "$_c"
+          eval "$_c" </dev/null 2>&1 | sed 's/^/     /' | tail -3 || true
+        done
+        printf '\n   ✅ 돌렸습니다 — 합성·커버는 손으로 이어 가세요:\n'
+        printf '     ./scripts/compose-reel-v2.sh "%s" && ./scripts/prepend-cover.sh "%s"\n' "$DIR" "$DIR"
+        printf '   그다음 다시: ./scripts/ship-check.sh %s\n' "$DIR"
+      fi
+    fi
+  fi
+  echo ""
+  echo "❌ 게시 전 점검 실패 — 🔧 는 돌리면 되고, ❌ 는 고쳐야 합니다"
 fi
 exit "$FAIL"

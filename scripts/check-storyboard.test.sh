@@ -2750,4 +2750,80 @@ t "경고가 하나도 없으면 낡은 notes.md 를 지운다" \
      python3 scripts/check-storyboard.py "$D" --brief >/dev/null 2>&1;
      [ -f "$D/notes.md" ] && echo LEFT || echo GONE)" "GONE|LEFT"
 
+
+# ── S123. 정본 칸이 비었거나 다르다 ── (2026-10-01 · ADR-0575)
+#
+# 🔴 왜 이 시험이 있나 — 2026-10-01 에 사장님이 짚은 여섯 중 다섯이 한 병이었다:
+#    «칸이 비면 실패가 아니라 옛 기본값이 된다». `meta.ctaSpec` 이 없으면 템플릿이
+#    말없이 옛 엔드카드를 그렸고, `meta.series` 에 CTA 약속문이 들어가 간판이 잘렸다.
+#    그래서 여기서 **셋**을 못 박는다: ①새 편의 빈 칸은 막는다 ②재고는 안 건드린다
+#    ③`TODO` 를 «채워졌다»로 읽지 않는다(뼈대가 그대로 발행되는 길).
+echo "▶ S123 — 정본 칸 (ADR-0575)"
+
+S123_FULL='
+meta["series"] = "속마음 ==동화=="
+meta["bugTitle"] = False
+meta["ctaSpec"] = "full"
+meta["handle"] = "@littletale.kids"
+meta["coverLeadSec"] = 0.05
+meta["coverScrim"] = 0
+meta["coverImg"] = 1
+cta["promise"] = "아이 속마음을 동화로 읽는, ==속마음 동화=="
+cta["follow"] = "팔로우하고 다음 편 보기"
+cta["soft"] = "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필]]에서 먼저 알려드려요."
+cta["sec"] = 2.5'
+
+tn "정본을 다 채운 새 편은 S123 이 조용하다" \
+  "$(run "$(mk s123_ok "$S123_FULL" 2026-10-25)")" "S123"
+
+t "🔴 ctaSpec 이 비면 막는다 — 비우면 템플릿이 옛 엔드카드를 그린다" \
+  "$(run "$(mk s123_nospec "$S123_FULL
+del meta[\"ctaSpec\"]" 2026-10-25)")" "S123.*ctaSpec"
+
+t "🔴 series 가 정본과 다르면 막는다 — 간판이 화면 밖으로 잘린 그 자리다" \
+  "$(run "$(mk s123_series "$S123_FULL
+meta[\"series\"] = \"아이 속마음을 동화로 읽는, ==속마음 동화==\"" 2026-10-25)")" "S123.*series"
+
+t "🔴 coverImg 가 TODO 면 «채워졌다»로 안 읽는다 (뼈대가 그대로 나가는 길)" \
+  "$(run "$(mk s123_todo "$S123_FULL
+meta[\"coverImg\"] = \"TODO 컷 번호\"" 2026-10-25)")" "S123.*coverImg"
+
+t "🔴 다른 값은 defaultsWaive 한 줄로 지나간다 (빈 칸은 안 된다)" \
+  "$(run "$(mk s123_waive "$S123_FULL
+meta[\"series\"] = \"속마음 ==극장==\"
+meta[\"defaultsWaive\"] = \"시험용 — 옛 간판을 일부러 쓴다\"" 2026-10-25)" | grep -c "S123.*series")" "^0$"
+
+tn "🔴 재고(2026-10-20 이전)는 한 줄도 안 건드린다 — 새 규칙은 앞으로만" \
+  "$(run "$(mk s123_old '' 2026-09-28)")" "S123"
+
+
+# ── S124·S125. 굽기 전에 서는 두 자 ── (2026-10-01 · ADR-0583)
+#
+# 🔴 왜 — 2026-10-01 에 `cam.move:"push"` 가 7컷에 있었고, 어휘 밖 값은 조립기가
+#    **«카메라 고정»으로 떨어뜨린다**(실패가 아니다). K84 가 같은 것을 보지만
+#    **클립 굽기 직전**이라 그 전에 그림값이 이미 나간다.
+echo "▶ S124·S125 (ADR-0583)"
+
+t "🔴 어휘 밖 cam.move 를 대본 단계에서 잡는다" \
+  "$(run "$(mk s124_push '
+cuts[0]["cam"] = {"move": "push", "angle": "eye", "note": "얼굴로 다가간다"}')")" \
+  "S124.*push"
+
+tn "어휘 안의 값은 조용하다" \
+  "$(run "$(mk s124_ok '
+cuts[0]["cam"] = {"move": "dolly-in", "angle": "eye", "note": "얼굴로 다가간다"}')")" \
+  "S124"
+
+t "🔴 표정 지시가 세 컷 내내 글자 그대로 같으면 말한다" \
+  "$(run "$(mk s125_same '
+for _c in cuts[:4]:
+    _c["face"] = {"밀리": "입이 닫혀 있다. 웃지 않는다"}')")" \
+  "S125"
+
+tn "컷마다 다르면 조용하다" \
+  "$(run "$(mk s125_diff '
+for _i, _c in enumerate(cuts[:4]):
+    _c["face"] = {"밀리": f"{_i}번 얼굴 — 눈썹과 입이 다르게 움직인다"}')")" \
+  "S125"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

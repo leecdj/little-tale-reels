@@ -76,6 +76,14 @@ RETIRED_RULES = {
     "S93",                                       # 자막 글자수 → S13 폭이 갈음
     "S20",                                       # 제목 길이 → 렌더 R11-2 가 갈음
     "S25", "S64",                                # F3 전용 (ADR-0479)
+    # 🔴 **F3·SC 전용 나머지** (2026-10-01 · ADR-0579 · 사장님 「아예 지운다」).
+    #    코드를 도려내지 않고 이 집합에 이름만 넣는다 — 위 ⓐⓑ 가 세운 규율 그대로다.
+    #    근거는 실측이다: **F3 는 2026-09-02 이후 0편**(9/15 이후 F1 13 · F2 9 뿐),
+    #    **SC 는 drafts 에 한 편도 없다**(트랙 보관 · ADR-0348).
+    #    🔺 되살리는 조건 — F3 를 편성에 다시 넣거나(ADR-0479 를 뒤집거나)
+    #       시트콤을 재개하면(ADR-0342 D4) **이 줄들에서 이름을 빼는 것이 첫 단계**다.
+    "S22", "S24", "S26", "S33", "S39", "S57",    # F3 전용 — 항목·판 글귀·밀도
+    "S52", "S53", "S55", "S96", "S97",           # SC(시트콤) 전용 — 보관 트랙
 }
 
 
@@ -113,6 +121,25 @@ def _load_acting_direction():
     except Exception:
         # 🔴 못 열면 **판정하지 않는다.** 검사기가 자기 부품을 못 찾은 것을 «대본이
         #    옳다»로도 «틀렸다»로도 읽으면 안 된다 — 다른 게이트가 그걸 본다.
+        return None
+
+
+def _reel_defaults_mod():
+    """`scripts/_reel_defaults.py` 를 모듈로 연다 — 정본(`brand/reel-defaults.json`)의
+    유일한 문이다. S123 이 쓴다.
+
+    🔴 **정본을 여기서 다시 읽지 않는다.** 같은 값이 두 곳에 있으면 갈린다 —
+       생성기(`make-storyboard.sh`)와 이 검사기가 **같은 문**을 써야
+       「생성기가 낸 것을 검사기가 반려하는」 자리가 안 생긴다.
+    """
+    import importlib.util
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_reel_defaults.py")
+    try:
+        s = importlib.util.spec_from_file_location("_reel_defaults_s123", p)
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        return m
+    except Exception:
         return None
 
 
@@ -2180,12 +2207,18 @@ def check(folder, lang=None):
                 "머리에 선다(`publish-buffer.sh` 가 그 한가운데를 썸네일로 잡는다)")
         else:
             _lf = float(_lead)
-            if _lf != 0 and not (0.1 <= _lf <= 0.4):
+            # 🔴 **하한이 0.1 → 0.05 로 내려갔다** (2026-10-01 · 사장님 확정).
+            #    내린 근거는 추정이 아니라 **눈으로 본 것**이다 — 0.1 짜리 편이 프로필
+            #    그리드에 제대로 잡히는 것을 사장님이 확인하고 「0.05 로 할게」라고 정했다.
+            #    옛 문구의 「1프레임(42ms)은 놓친다」는 **24fps 가정**이었고, 지금 우리
+            #    영상은 **30fps** 라 0.05초가 1.5프레임이다. 여전히 얇다 —
+            #    🔺 첫 편 발행 뒤 그리드를 **한 번 더** 확인하고, 놓쳤으면 0.1 로 되돌린다.
+            if _lf != 0 and not (0.05 <= _lf <= 0.4):
                 err.append(
-                    f"S118 meta.coverLeadSec={_lead} — 0 이거나 0.1~0.4 여야 한다. "
-                    "🔴 실측: **1프레임(42ms)은 인스타 재인코딩이 놓친다**(그리드가 엉뚱한 "
-                    "프레임으로 잡힌 사고). 0.4 가 그 뒤 정한 안전선이고 0.2 는 EP.14~16 이 "
-                    "쓴 값이다. 그보다 얇게 가려면 **발행 뒤 그리드를 눈으로 확인**해야 한다")
+                    f"S118 meta.coverLeadSec={_lead} — 0 이거나 0.05~0.4 여야 한다. "
+                    "🔴 0.05 는 30fps 에서 1.5프레임이라 **발행 뒤 그리드를 눈으로 "
+                    "확인**해야 하는 값이다(0.1 은 2026-10-01 에 확인됐다). 0.4 가 "
+                    "재인코딩까지 견디는 안전선이다")
         # 🔴 그리드 제목은 **두 줄이다** — 세 줄이 되려면 `//` 가 둘이어야 한다.
         #    `.ql` 이 nowrap 이라 자동 줄바꿈으로는 안 늘어나고, 늘릴 수 있는 건 이 필드뿐이다.
         #    픽셀에서는 R11-21 이 다시 본다(띠가 둘이 아니면 반려) — 여기서 먼저 잡으면
@@ -2195,6 +2228,35 @@ def check(folder, lang=None):
             err.append(
                 f"S118 meta.coverQuote 가 두 줄이 아니다: «{_cq}» — `//` 하나로 정확히 "
                 "두 줄로 갈라라 (사장님 「항상 2줄은 절대 넘지 않도록」 · 2026-09-25)")
+
+    # ── S123. 정본 칸이 비었거나 정본과 다르다 ── (2026-10-01 신설 · ADR-0575)
+    #
+    # 🔴 **왜 생겼나 — 사장님 지적 여섯 중 다섯이 한 병이었다.**
+    #    「좌상단 제목이 왜 이렇게 길어졌나」·「CTA 가 왜 바뀌었나, 예전 규칙을 물고 있네」가
+    #    같은 자리였다. `meta.series` 에 CTA 약속문이 들어가 간판이 화면 밖으로 잘렸고,
+    #    `meta.ctaSpec`·`meta.handle` 이 비어 템플릿이 **말없이 옛 엔드카드**를 그렸다.
+    #
+    # 🔴 **그런데 손으로 지어서 난 사고가 아니다.** 전수로 보니 침묵이 세 겹이었다:
+    #      ① `make-storyboard.sh` 가 그 다섯 칸을 **한 글자도 안 쓴다**
+    #      ② 여기(검사기)가 비어도 통과시킨다
+    #      ③ `reel-frame.html` 의 마지막 가지가 `: _softBlk` 라 옛 설계로 떨어진다
+    #    셋 다 «없음»을 **정상**으로 봤다. 정식 길로 가도 옛 모양이 나왔다는 뜻이다.
+    #
+    # 🔴 **빈 칸과 «다른 값»을 가른다.** 다른 값은 사람이 그렇게 쓴 것이라
+    #    `meta.defaultsWaive` 한 줄로 통과한다. **빈 칸은 못 지나간다** — 빈 칸이
+    #    사고의 통로였고, 거기엔 «왜»가 아예 없다.
+    #
+    # 🔴 소급 없음 — 2026-10-20 **이후 편만** 본다. 재고 51편은 한 줄도 안 건드린다
+    #    (새 규칙은 앞으로만 적용한다 · 되사는 값이 규칙의 이유보다 크다).
+    _S123_CUT = date(2026, 10, 20)
+    if (_episode_date(folder) or _S123_CUT) >= _S123_CUT:
+        _rd = _reel_defaults_mod()
+        if _rd is None:
+            err.append("S123 brand/reel-defaults.json 을 읽는 모듈을 못 불렀다 — "
+                       "scripts/_reel_defaults.py 가 있어야 한다")
+        else:
+            for _bad in _rd.diff(meta or {}, d.get("cta") or {}):
+                err.append(f"S123 {_bad}")
 
     _open = (meta or {}).get("openCuts")
     if _open is not None:
@@ -4063,6 +4125,79 @@ def check(folder, lang=None):
         if _sv is not None and str(_sv) not in _SHOTS:
             err.append(f"S67 컷{c.get('n')}.shot={_sv!r} — {'·'.join(_SHOTS)} 중 하나다 "
                        f"(close 얼굴 · two 투샷 · wide 방 전체 · insert 손과 물건만)")
+
+    # ── S124. `cam.move` 어휘를 **대본 단계에서** 본다 ── (2026-10-01 · ADR-0583)
+    #
+    # 🔴 **왜 여기로 당겼나** — 2026-10-01 실측. 두 편 합쳐 **7컷**이 `cam.move:"push"`
+    #    였다. `push` 는 CINEMATOGRAPHY §2 어휘 밖이고, 조립기가 모르는 값은 **실패가
+    #    아니라 «카메라 고정»으로 떨어진다.** 그래서 「속마음 컷 — 얼굴로 천천히
+    #    다가간다」라고 적어 놓고 카메라가 **한 번도 안 움직였다.**
+    #
+    # 🔴 `K84` 가 같은 것을 보지만 **클립 굽기 직전**에 선다. 그 사이에 그림값이 이미
+    #    나간다(장당 $X · 두 편이면 10장). 어휘가 정해진 칸은 **대본을 쓰는 그
+    #    순간** 알 수 있다 — 0.4초짜리 검사라 앞에 한 번 더 두는 값이 공짜다.
+    #    👉 K84 를 **걷지 않는다.** 뒤의 자가 앞의 자를 믿지 않는 것이 이 레포의 규율이고
+    #       (ADR-0132 와 같은 꼴), 렌더·클립은 대본을 안 거치고도 불릴 수 있다.
+    #
+    # 🔴 **어휘를 복사하지 않는다** — `clip-prompt.CAM_EN` 과 **같은 문**을 쓴다.
+    #    같은 목록이 두 곳에 있으면 갈린다(CLAUDE.md §5). 문을 못 열면 **판정하지
+    #    않는다** — 검사기가 제 부품을 못 찾은 것을 «옳다»로도 «틀렸다»로도 읽지 않는다.
+    _cam_vocab = ()
+    try:
+        import importlib.util as _ilu
+        _cp_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clip-prompt.py")
+        _cp_s = _ilu.spec_from_file_location("_clip_prompt_s124", _cp_p)
+        _cp_m = _ilu.module_from_spec(_cp_s)
+        _cp_s.loader.exec_module(_cp_m)
+        _cam_vocab = tuple(getattr(_cp_m, "CAM_EN", {}).keys())
+    except Exception:
+        _cam_vocab = ()
+    if _cam_vocab:
+        for c in _shot_cuts:
+            _cm = (c.get("cam") or {})
+            if not isinstance(_cm, dict):
+                continue
+            _mv = str(_cm.get("move") or "").strip()
+            if _mv and _mv not in _cam_vocab:
+                err.append(
+                    f"S124 컷{c.get('n')}.cam.move={_mv!r} — 어휘 밖이다. "
+                    f"{'·'.join(_cam_vocab)} 중 하나다 (CINEMATOGRAPHY §2). "
+                    f"🔴 조립기가 모르는 값은 **실패가 아니라 «카메라 고정»**으로 "
+                    f"떨어진다 — 「다가간다」고 적고도 안 움직인다(2026-10-01 에 7컷이 "
+                    f"그랬다). 「얼굴로 다가간다」는 `dolly-in` 이다")
+
+    # ── S125. 한 편의 표정이 **전부 같은 말**이다 ── (2026-10-01 · ADR-0583)
+    #
+    # 🔴 **왜 생겼나** — 2026-10-01 실측. EP.26·27 의 `cuts[].face` 가 다섯 컷 내내
+    #    **글자 그대로 같은 한 줄**이었다: 「입이 닫혀 있다. 🔴 웃지 않는다」.
+    #    `meta.lighting` 에는 궁금→다짐→좌절→불안→좌절 곡선을 적어 놓고 **빛만 그
+    #    곡선을 타고 얼굴은 안 탔다.** 사장님이 「표정 유의해서 구워」라고 하신 자리다.
+    #
+    # 🔴 뿌리는 «덮어쓰기»다. `acting-map.json` 이 감정마다 끝 얼굴을 파생해 주는데
+    #    (「눈이 한 점에 고정돼 깜빡이지 않고, 눈썹 안쪽이 모여 미간에 세로 주름이
+    #    지며…」) `cuts[].face` 가 그 칸을 **통째로 덮는다**. 입을 닫으려고 한 줄을
+    #    넣었다가 감정별 얼굴을 다 지운 것이다.
+    #
+    # 🔴 **경고다.** 같은 얼굴이 옳은 편이 있다(편 내내 잠든 부모 · 무표정으로 가는
+    #    연출). 막으면 그 편이 면제를 쓰고, 면제가 늘면 규칙이 죽는다 — 사람이 본다.
+    _face_say = {}
+    for c in _shot_cuts:
+        for _who, _txt in (c.get("face") or {}).items():
+            _t = re.sub(r"\s+", " ", str(_txt)).strip()
+            if _t:
+                _face_say.setdefault(str(_who), []).append((c.get("n"), _t))
+    for _who, _rows in _face_say.items():
+        if len(_rows) < 3:
+            continue
+        _uniq = {t for _, t in _rows}
+        if len(_uniq) == 1:
+            print(f"   \U0001F53A S125 «{_who}» 의 표정 지시가 {len(_rows)}컷 내내 "
+                  f"**글자 그대로 같습니다** — 「{_rows[0][1][:34]}…」. 감정이 컷마다 "
+                  f"다른데 얼굴이 한 줄이면 `acting-map` 이 감정별로 파생해 주는 끝 "
+                  f"얼굴을 **덮어쓴 것**입니다(불안-조임·다짐-결심은 서로 다른 얼굴이고, "
+                  f"그 문장이 `cuts[].face` 에 적힌 한 줄보다 셉니다). "
+                  f"입을 닫으려는 것이면 감정별 얼굴 **뒤에** 「입은 닫힌 채」를 "
+                  f"붙이세요 — 지우지 말고")
     # 🔴 **소급 적용 안 한다** (ADR-0080 · S54·S59·S60 과 같은 장치). 재고는 `shot` 이
     #    없어 «전부 미지정»이고, 소급하면 이미 나간 편과 **모든 테스트 픽스처**가 터진다.
     #    신설일 이후 편만 본다 — 새 편이 축을 통째로 빠뜨리는 건 이걸로 잡힌다.
