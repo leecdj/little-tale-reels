@@ -160,7 +160,9 @@ t "C19: 표 첫 칸 «| **C18** |» 을 정의로 읽는다" "$OUT" "ROW C18"
 t "C19: 본문 인용은 정의가 아니다"               "$OUT" "CITE True"
 t "C19: R11-21 은 R11 의 21 이다 (R 의 11 이 아니라)" "$OUT" "NS11 21 None"
 t "C19: 실물이 SCORECARD·검사기를 다 읽는다"     "$OUT" "REAL True True"
-t "C19: 예약이 C14 에서 멈추면 반려한다"         "$OUT" "BEHIND.*C19.*«C».*예약 C14 / 실물 C1[89]"
+# 🔴 «실물 C18» 로 박아 뒀더니 C20 을 받는 순간 이 시험이 깨졌다 — 시험이 «움직이는 값»에
+#    묶여 있었다. C19 가 재는 것은 «뒤처짐»이지 특정 번호가 아니다.
+t "C19: 예약이 C14 에서 멈추면 반려한다"         "$OUT" "BEHIND.*C19.*«C».*예약 C14 / 실물 C[0-9]+"
 t "C19: 오프라인이면 막지 않고 말한다"           "$OUT" "OFFLINE 0 .*오프라인"
 
 
@@ -484,7 +486,6 @@ t "일부러 만든 충돌(ZZ1)을 잡는다"  "$C8B_OUT" "ZZ1 이 두 검사기
 t "어느 두 파일인지 말한다"         "$C8B_OUT" "check-zzc8btesta.py"
 t "치운 뒤에는 겹침이 없다"         "$(python3 scripts/check-harness.py 2>&1)" "번호가 파일을 건너 겹치는 자리 없다"
 
-[ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
 
 echo "▶ C10·C11·C12 — 문서 ↔ 코드 계약 (2026-09-30 신설 · ADR-0534 를 쓰다가 드러난 자리)"
 OUT="$(python3 - <<'C10_EOF'
@@ -536,3 +537,119 @@ t "C12 소급 면제일 이전 편은 안 잡는다"            "$OUT" "C12OLD T
 t "C12 held/ 에 있으면 통과다"                     "$OUT" "C12HELD True"
 t "C12 _account.json 은 편이 아니다"               "$OUT" "C12ACC True"
 t "C11 «ADR 없음»이 남아 있으면 반려 문구를 낸다"  "$(grep -c 'C11 코드가 «ADR 없음»' scripts/check-harness.py)" "^1$"
+
+echo "▶ C20 쉘 인용 계약 — bash 실측과 «같은 답»을 내는가 (2026-10-01 신설 · ADR-0603)"
+# 🔴 출발점: 2026-10-01 재합성 로그의 `pop: command not found` 세 줄. `python3 -c "` 블록의
+#    **파이썬 주석**에 적힌 백틱을 bash 가 명령 치환으로 읽었다.
+# 🔴 이 판정기는 «쉘 문법을 흉내냈다»로는 못 믿는다 — 순진한 정규식을 한 번 써 봤더니
+#    거짓 양성이 150건이었고 **대부분이 쉘 주석 안의 백틱**(무해한 자리)이었다.
+#    그래서 합격선을 **bash 실측**으로 둔다: 꾸민 입력을 실제로 돌려 `pop` 이 몇 번
+#    실행되는지 세고, 판정기가 센 수와 같은지 본다. 여덟 자리가 위험하고 여섯이 안전하다.
+C20FIX="$TMPD/c20-fixture.sh"
+cat > "$C20FIX" <<'C20_FIXTURE'
+#!/bin/bash
+# 안전 ⓐ 쉘 주석 안의 `pop` — 거짓 양성의 대부분이 여기였다
+echo "위험 ① 큰따옴표 속 `pop`"
+echo "안전 ⓑ 막아 둔 것 \`pop\`"
+echo '안전 ⓒ 작은따옴표 `pop`'
+X=$'안전 ⓓ ansi-C `pop`'
+python3 - <<'PYQ'
+# 안전 ⓔ 막힌 히어독은 글자 그대로다 `pop`
+print("`pop`")
+PYQ
+python3 - <<PYU
+# 위험 ② 안 막힌 히어독 `pop`
+PYU
+cat <<-"EOFQ"
+안전 ⓕ 막힌 들여쓰기 히어독 `pop`
+EOFQ
+V="pre $(echo "위험 ③ 중첩 큰따옴표 `pop`") post"
+W="${LT_C20_UNSET:-위험 ④ 기본값 `pop`}"
+echo "안전 ⓖ 산술 $(( 1 + 2 ))"
+Y=$(python3 -c "
+# 위험 ⑤ python 주석 — ADR-0601 이 난 자리 그대로 `pop`
+print(1)
+")
+Z=$(python3 -c '
+# 안전 ⓗ 작은따옴표 python `pop`
+print(1)
+')
+echo "위험 ⑥ 여러 줄
+큰따옴표 `pop`"
+echo "위험 ⑦ 큰따옴표 «안»의 # 은 주석이 아니다 `pop`"
+cat <<< "위험 ⑧ 히어스트링 `pop`"
+C20_FIXTURE
+
+# bash 가 진실이다 — `pop` 이 실제로 실행된 횟수
+C20_BASH="$(bash "$C20FIX" 2>&1 >/dev/null | grep -c 'pop: command not found')"
+C20_MINE="$(python3 - "$C20FIX" <<'C20_EOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+src = open(sys.argv[1], encoding="utf-8").read()
+hits = ch.shell_expanding_backticks(src)
+print(len([h for h in hits if h[1].strip() == "pop"]))
+C20_EOF
+)"
+t "C20: bash 가 실제로 «pop» 을 8번 돌린다 (꾸민 입력이 병을 담고 있다)" "$C20_BASH" "^8$"
+t "C20: 판정기도 **똑같이 8건**을 센다 (놓침 0 · 거짓 양성 0)"          "$C20_MINE" "^8$"
+t "C20: 둘이 같은 수다"                                                 "$C20_MINE" "^$C20_BASH\$"
+
+# 🔴 `bash -n` 으로는 못 잡는다 — 그래서 이 규칙이 따로 있어야 한다.
+#    문법은 **통과**하고 런타임에만 조용히 틀린다(CLAUDE.md §9).
+bash -n "$C20FIX" 2>/dev/null && C20_SYNTAX=ok || C20_SYNTAX=no
+t "C20: «bash -n» 은 이 병을 통과시킨다 (렉서가 따로 필요한 이유)" "$C20_SYNTAX" "^ok$"
+
+OUT="$(python3 - <<'C20B_EOF'
+import importlib.util, os, tempfile
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+L = ch.shell_expanding_backticks
+
+# ⓐ 문맥마다 제대로 가리는가 — 종류까지 본다
+print("DQ", [k for _, _, k in L('echo "x `pop`"')])
+print("HD", [k for _, _, k in L('cat <<PY\n`pop`\nPY\n')])
+print("HDQ", L("cat <<'PY'\n`pop`\nPY\n"))
+print("CMT", L("# `pop`\n"))
+print("ESC", L('echo "\\`pop\\`"'))
+print("SQ", L("echo '`pop`'"))
+print("ANSI", L("X=$'`pop`'"))
+print("PARAM", [k for _, _, k in L('echo "${V:-`pop`}"')])
+print("HDASH", L('cat <<-"PY"\n\t`pop`\nPY\n'))
+# ⓑ 맨 명령 문맥의 백틱은 안 센다 — 거긴 문법 오류로 바로 터지는 쪽이다
+print("BARE", L("echo `date`"))
+# ⓒ 줄번호가 맞는가 — 사람이 그 줄을 열어야 한다
+print("LINE", [ln for ln, _, _ in L('a\nb\necho "x `pop`"\n')])
+# ⓓ 아픈 파일을 넣으면 **반려**하고 처방을 말한다
+d = tempfile.mkdtemp()
+open(os.path.join(d, "sick.sh"), "w", encoding="utf-8").write('echo "x `pop`"\n')
+fails, notes = [], []
+ch.repo_files = lambda: ["sick.sh"]
+ch.check_shell_backticks(d, fails, notes)
+print("SICK", len(fails), "«»" in (fails[0] if fails else ""))
+# ⓔ 멀쩡한 파일은 통과하고 «0건»을 찍는다 (조용한 통과가 아니라 긍정 증거)
+open(os.path.join(d, "well.sh"), "w", encoding="utf-8").write('echo "x «pop»"\n# `pop`\n')
+ch.repo_files = lambda: ["well.sh"]
+fails, notes = [], []
+ch.check_shell_backticks(d, fails, notes)
+print("WELL", len(fails), "0건" in " ".join(notes))
+C20B_EOF
+)"
+t "C20: 큰따옴표 속을 잡는다"                        "$OUT" "DQ \['dq'\]"
+t "C20: 안 막힌 히어독 «<<PY» 본문을 잡는다"          "$OUT" "HD \['heredoc<<PY'\]"
+t "C20: 막힌 히어독 «<<'PY'» 은 안전하다"             "$OUT" "HDQ \[\]"
+t "C20: 쉘 주석 안의 백틱은 무해하다 (거짓 양성 0)"   "$OUT" "CMT \[\]"
+t "C20: 막아 둔 \\\` 는 안전하다"                     "$OUT" "ESC \[\]"
+t "C20: 작은따옴표는 안전하다"                        "$OUT" "SQ \[\]"
+t "C20: \$'...' 는 안전하다"                          "$OUT" "ANSI \[\]"
+t "C20: \${V:-...} 기본값도 확장된다"                 "$OUT" "PARAM \['paramexp'\]"
+t "C20: <<-\"PY\" 도 막힌 것이다"                     "$OUT" "HDASH \[\]"
+t "C20: 맨 명령 문맥의 백틱은 안 센다"                "$OUT" "BARE \[\]"
+t "C20: 줄번호를 맞게 집는다"                         "$OUT" "LINE \[3\]"
+t "C20: 아픈 파일을 반려하고 «» 처방을 말한다"        "$OUT" "SICK 1 True"
+t "C20: 멀쩡한 파일은 «0건» 긍정 증거를 남긴다"       "$OUT" "WELL 0 True"
+
+# 🔴 판정은 **맨 끝**이다. 2026-10-01 까지 이 줄이 487행에 박혀 있어서, 그 뒤에 붙은
+#    C10·C11·C12 시험은 `✗` 를 찍고도 **exit 0** 이었다 — 「막는 게이트」와 「헛도는
+#    게이트」는 겉이 같다(CLAUDE.md §11). 새 시험은 이 줄 **위에** 붙인다.
+[ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

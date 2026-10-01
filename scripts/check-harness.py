@@ -1238,6 +1238,279 @@ def check_rule_ledger(root, fails, notes):
                      f"(가장 앞선 곳: S{real['S']} · K{real['K']} · C{real['C']})")
 
 
+# ══ ⑤-c 쉘 인용 계약 ═════════════════════════════════════════════════════
+# ── C20. 쉘의 «확장되는» 자리에 든 안 막힌 백틱 ── (2026-10-01 신설 · ADR-0603)
+#
+# 🔴 2026-10-01 재합성 로그에 이게 세 번 찍혔다:
+#       ./scripts/compose-reel-v2.sh: line 1016: pop: command not found
+#    `OVFC=$(... python3 -c "` 블록 안, **파이썬 주석**에 `pop` 이라고 적혀 있었다.
+#    그 큰따옴표는 **쉘의 것**이라 bash 가 백틱을 명령 치환으로 읽고 `pop` 을 실행했다.
+#    그땐 주석이라 산출물이 안 상했다. 하지만 같은 병이 **글을 지우는** 자리도 있었다:
+#      `scripts/publish-buffer.sh` 의 도움말이 「`--at <ISO8601Z>` 로 직접 주거나」였는데,
+#      실제로 찍히는 건 「로 직접 주거나」였다 — **알려 주려던 플래그 이름이 사라진다.**
+#    (`<ISO8601Z>` 는 백틱 안에서 «리다이렉트»라 문법 오류가 났다. 뒤에 낱말이
+#     하나만 더 있었다면 `>` 가 **그 이름의 파일을 비웠을 것이다.**)
+#
+# 🔴 공통 성질은 CLAUDE.md §9 그대로다 — **아무것도 실패하지 않는다.** 백틱 안의 말이
+#    진짜 명령이면 그게 돌고, 치환 결과가 코드 줄 안에 있었으면 필터 문자열이 조용히 망가진다.
+#
+# 🔴 순진한 정규식으로는 못 잡는다 — 한 번 해 봤더니 거짓 양성이 150건이었다.
+#    **쉘 주석 안의 백틱은 무해한데**(이 레포는 주석을 마크다운처럼 쓴다 — 백틱 4002개 ·
+#    143개 파일) 거짓 양성의 대부분이 거기였다. 그래서 상태 기계로 읽는다:
+#      · 히어독    — `<<'PY'` 는 안전 · `<<PY` 는 **본문이 확장된다**
+#      · 작은따옴표 · `$'...'` — 안전
+#      · `#` 주석  — 안전 (낱말 머리에서만 주석이다. 큰따옴표 «안»의 `#` 은 주석이 아니다)
+#      · `\`` 로 막아 둔 것 — 안전
+#      · 중첩 `$( )` · `${ }` · `$(( ))` — 각자 제 문맥으로 다시 읽는다
+#
+# 🔺 **백틱 명령 치환 자체는 금지가 아니다.** 다만 이 레포는 전수로 **0건**이다(전부
+#    `$( )`). 그래서 확장되는 자리의 백틱은 사실상 «말»이고, 관례는 «» 로 감싸는 것이다.
+#    일부러 백틱 치환을 쓸 일이 생기면 `$( )` 로 쓰면 된다 — 그게 이미 이 레포의 문법이다.
+_SH_WORDBREAK = set(" \t\n;|&(){}<>")
+
+
+class _ShellLexer:
+    """쉘을 «인용 상태»로 읽어 확장 문맥의 백틱만 골라낸다.
+
+    짝 시험(`check-harness.test.sh`)은 이걸 **bash 실측과 견준다** — 꾸민 입력을
+    실제로 돌려 `command not found` 가 몇 번 찍히는지 세고, 그 수와 맞는지 본다.
+    「문법을 흉내냈다」가 아니라 「bash 와 같은 답을 낸다」가 이 판정기의 합격선이다.
+    """
+
+    def __init__(self, src):
+        self.s = src
+        self.n = len(src)
+        self.i = 0
+        self.line = 1
+        self.hits = []        # (줄번호, 백틱 안의 말, 어떤 문맥)
+        self.pending = []     # 대기 중인 히어독 (구분자, 막혔나, 탭 떼나)
+
+    def adv(self, k=1):
+        for _ in range(k):
+            if self.i < self.n and self.s[self.i] == "\n":
+                self.line += 1
+            self.i += 1
+
+    def _eat_backtick(self, kind):
+        """백틱 한 쌍을 먹고 기록한다. 쉘과 같게 — 다음 «안 막힌» 백틱까지가 내용이다."""
+        startline = self.line
+        self.adv()
+        buf = []
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\\" and self.i + 1 < self.n:
+                buf.append(self.s[self.i + 1]); self.adv(2); continue
+            if c == "`":
+                self.adv(); break
+            buf.append(c); self.adv()
+        self.hits.append((startline, "".join(buf), kind))
+
+    def _expanding(self, stop_dq, kind):
+        """확장되는 덩어리 — 큰따옴표 속 · 안 막힌 히어독 본문.
+        특수문자는 `$` `` ` `` `\\` 뿐이다. **작은따옴표는 글자 그대로다.**"""
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\\":
+                nxt = self.s[self.i + 1] if self.i + 1 < self.n else ""
+                self.adv(2 if nxt else 1)
+                continue
+            if c == '"' and stop_dq:
+                self.adv(); return
+            if c == "`":
+                self._eat_backtick(kind); continue
+            if c == "$" and self.i + 1 < self.n:
+                nxt = self.s[self.i + 1]
+                if nxt == "(":
+                    if self.s[self.i + 2:self.i + 3] == "(":
+                        self.adv(3); self._arith(); continue
+                    self.adv(2); self.cmd(nested=True); continue
+                if nxt == "{":
+                    self.adv(2); self._braceexp(); continue
+            self.adv()
+
+    def _arith(self):
+        d = 0
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "(":
+                d += 1
+            elif c == ")":
+                if d == 0:
+                    self.adv(2); return
+                d -= 1
+            self.adv()
+
+    def _braceexp(self):
+        # ${VAR:-...} 의 기본값도 확장된다 — 여기 백틱도 돈다
+        d = 0
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\\":
+                self.adv(2); continue
+            if c == "'":
+                self.adv(); self._single(); continue
+            if c == '"':
+                self.adv(); self._expanding(True, "dq"); continue
+            if c == "`":
+                self._eat_backtick("paramexp"); continue
+            if c == "{":
+                d += 1
+            elif c == "}":
+                if d == 0:
+                    self.adv(); return
+                d -= 1
+            self.adv()
+
+    def _single(self):
+        while self.i < self.n and self.s[self.i] != "'":
+            self.adv()
+        self.adv()
+
+    def _ansi(self):
+        # $'...' — `\` 가 막고 확장은 없다
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\\":
+                self.adv(2); continue
+            if c == "'":
+                self.adv(); return
+            self.adv()
+
+    def _heredoc_op(self):
+        """`<<` 바로 뒤를 읽어 (구분자, 막혔나, 탭 떼나). 히어독이 아니면 None."""
+        strip = False
+        if self.i < self.n and self.s[self.i] == "-":
+            strip = True; self.adv()
+        while self.i < self.n and self.s[self.i] in " \t":
+            self.adv()
+        if self.i < self.n and self.s[self.i] in "<&":
+            return None                       # `<<<`(히어스트링) · `<<&` 는 히어독이 아니다
+        quoted = False
+        delim = []
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c in ("'", '"'):
+                quoted = True
+                q = c; self.adv()
+                while self.i < self.n and self.s[self.i] != q:
+                    delim.append(self.s[self.i]); self.adv()
+                self.adv(); continue
+            if c == "\\":
+                quoted = True; self.adv()
+                if self.i < self.n:
+                    delim.append(self.s[self.i]); self.adv()
+                continue
+            if c in _SH_WORDBREAK:
+                break
+            delim.append(c); self.adv()
+        return ("".join(delim), quoted, strip) if delim else None
+
+    def _heredoc_bodies(self):
+        for delim, quoted, strip in self.pending:
+            start = self.i
+            end = self.n
+            while self.i < self.n:
+                eol = self.s.find("\n", self.i)
+                if eol == -1:
+                    eol = self.n
+                raw = self.s[self.i:eol]
+                probe = raw.lstrip("\t") if strip else raw
+                if probe.rstrip("\r") == delim:
+                    end = self.i
+                    self.adv(eol - self.i + (1 if eol < self.n else 0))
+                    break
+                self.adv(eol - self.i + (1 if eol < self.n else 0))
+            if quoted:
+                continue                      # `<<'PY'` — 본문은 글자 그대로다
+            sub = _ShellLexer(self.s[start:end])
+            sub._expanding(False, "heredoc<<%s" % delim)
+            base = self.s[:start].count("\n")
+            for ln, content, kind in sub.hits:
+                self.hits.append((base + ln, content, kind))
+        self.pending = []
+
+    def cmd(self, nested=False):
+        """명령 문맥. `nested` 면 짝이 안 맞는 `)` 에서 돌아온다(`$( )` 안)."""
+        prev = "\n"
+        pdepth = 0
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\n":
+                self.adv()
+                if self.pending:
+                    self._heredoc_bodies()
+                prev = "\n"; continue
+            if c == "\\":
+                self.adv(2); prev = "x"; continue
+            if c == "#" and prev in _SH_WORDBREAK:
+                while self.i < self.n and self.s[self.i] != "\n":
+                    self.adv()
+                prev = "\n"; continue
+            if c == "'":
+                self.adv(); self._single(); prev = "x"; continue
+            if c == '"':
+                self.adv(); self._expanding(True, "dq"); prev = "x"; continue
+            if c == "$" and self.i + 1 < self.n:
+                nxt = self.s[self.i + 1]
+                if nxt == "'":
+                    self.adv(2); self._ansi(); prev = "x"; continue
+                if nxt == '"':
+                    self.adv(2); self._expanding(True, "dq"); prev = "x"; continue
+                if nxt == "(":
+                    if self.s[self.i + 2:self.i + 3] == "(":
+                        self.adv(3); self._arith(); prev = "x"; continue
+                    self.adv(2); self.cmd(nested=True); prev = "x"; continue
+                if nxt == "{":
+                    self.adv(2); self._braceexp(); prev = "x"; continue
+            if c == "`":
+                self._eat_backtick("bare"); prev = "x"; continue
+            if c == "<" and self.s[self.i + 1:self.i + 2] == "<":
+                self.adv(2)
+                op = self._heredoc_op()
+                if op:
+                    self.pending.append(op)
+                prev = "x"; continue
+            if nested:
+                if c == "(":
+                    pdepth += 1
+                elif c == ")":
+                    if pdepth == 0:
+                        self.adv(); return
+                    pdepth -= 1
+            self.adv()
+            prev = c
+        if self.pending:
+            self._heredoc_bodies()
+
+
+def shell_expanding_backticks(src):
+    """확장 문맥의 백틱을 [(줄, 내용, 문맥)] 으로. 맨 명령 문맥(`bare`)은 빼고 돌려준다 —
+    거기 백틱은 «문법 오류로 바로 터지는» 쪽이라 이 규칙이 잡으려는 침묵이 아니다."""
+    lx = _ShellLexer(src)
+    lx.cmd()
+    return [h for h in lx.hits if h[2] != "bare"]
+
+
+def check_shell_backticks(root, fails, notes):
+    bad = []
+    for rel in repo_files():
+        if not rel.endswith(".sh"):
+            continue
+        try:
+            src = open(os.path.join(root, rel), encoding="utf-8", errors="ignore").read()
+        except OSError:
+            continue
+        for ln, content, kind in shell_expanding_backticks(src):
+            flat = " ".join(content.split())
+            bad.append("C20 «%s»: %s:%d — 확장되는 자리(%s)의 안 막힌 백틱 "
+                       "`%s` — 쉘이 명령으로 실행합니다. «» 로 감싸세요"
+                       % (rel.rsplit("/", 1)[-1], rel, ln, kind, flat[:60]))
+    if bad:
+        fails.extend(bad)
+    else:
+        notes.append("  ✓ C20 확장 문맥의 안 막힌 백틱 0건 (.sh 전수)")
+
+
 # ══ ⑥ 합성 경로 계약 ═════════════════════════════════════════════════════
 # 🔴 2026-08-29 실측 (ADR-0138). `recompose-reel.sh` ⑦ 이 **v1**(`compose-reel.sh`)을
 #    부르고 있었다. 편은 전부 v2 로 굽는데(음성·전환음·연구 카드 입 모션·막대·썸네일 띠가
@@ -1670,6 +1943,9 @@ def main():
     print("▶ ⑤-b 규칙 번호 계약 — 한 번호가 두 규칙이 아닌가 · 원장이 실물을 아는가")
     check_rule_numbers(root, fails, notes)
     check_rule_ledger(root, fails, notes)
+    print("\n".join(notes)); notes.clear()
+    print("▶ ⑤-c 쉘 인용 계약 — 확장되는 자리에 «말»로 쓴 백틱이 없는가")
+    check_shell_backticks(root, fails, notes)
     print("\n".join(notes)); notes.clear()
     print("▶ ⑥ 합성 경로 계약 — 대본을 굽는 체인이 한 벌인가")
     check_compose_chain(root, fails, notes)
