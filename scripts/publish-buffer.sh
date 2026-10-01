@@ -391,7 +391,7 @@ if [ -z "$AT" ] && [ "$DRY" -eq 0 ]; then
   if [ -z "$AT" ]; then
     echo "❌ 자리를 못 골랐습니다 — Buffer 큐 조회가 안 됩니다." >&2
     echo "   Buffer 가 진실이라 원장으로 대신 세지 않습니다(원장엔 «-» 줄과 옛 요청값이 섞여 있습니다)." >&2
-    echo "   `--at <ISO8601Z>` 로 직접 주거나, BUFFER_API_KEY 를 확인하세요." >&2
+    echo "   «--at <ISO8601Z>» 로 직접 주거나, BUFFER_API_KEY 를 확인하세요." >&2
     exit 1
   fi
   echo "  ✓ 자리 $AT (월~토 20:00 KST · 일요일 제외 · 찬 날 건너뜀 · Buffer 조회)"
