@@ -59,6 +59,16 @@
      그게 문제였다 — 민트는 제품의 **secondary**(sage mint, index.css:44)이고
      브랜드 주색은 코랄 --primary 다. secondary 가 primary 자리를 뺏고 있었다. */
   --reel-accent:  var(--accent);           /* 코랄 = 브랜드 주색 (로고 #EC7051) */
+  /* 🔴 **속마음 자막은 코랄이 아니라 주황이다** (2026-10-01 사장님 「속마음 자막 색이
+     이상해, 주황톤으로」). 처음엔 `--reel-accent`(코랄 #EC7051)를 그대로 썼는데,
+     그건 **로고의 붉은 주색**이라 큰 글자로 깔리면 «주황»이 아니라 «연한 빨강»으로
+     읽힌다. 실물 네 판을 나란히 놓고 사장님이 **#F58634** 를 고르셨다.
+     🔴 **금색과의 거리를 남기는 값이다** — 강조(`.cap .ci em`)가
+     `--reel-ttl-lead`(#F5C542) 라, 본문이 앰버(#F5A623)로 가면 둘이 한 눈에 안 갈린다.
+     색상환에서 본문 25° · 강조 45° 로 벌려 둔다.
+     🔴 `--reel-accent` 는 **안 건드린다** — CTA 버튼·제목 강조·간판이 그 색을 쓴다.
+     자막만 따로 떼는 것이 이 토큰의 전부다. */
+  --reel-cap-inner: #F58634;               /* 속마음 자막 — 주황 (코랄 아님) */
   --reel-ink:     #F4F0EA;
   --reel-ink-dim: #B8AEC4;
 
@@ -500,7 +510,7 @@
 .frame.s:not(.rc) .cap .ci{
   display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;
   background:none;box-shadow:none;padding:0;
-  color:var(--reel-accent);
+  color:var(--reel-cap-inner);
   paint-order:stroke fill;-webkit-text-stroke:0.34cqw var(--reel-cap-bg);
   text-shadow:0 0.25cqw 1.1cqw rgba(23,19,31,.45)}
 /* 🔴 **소리 내어 하는 말은 «형광펜을 벗는다»** (2026-09-20 사장님 택1:
