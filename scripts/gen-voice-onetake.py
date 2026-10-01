@@ -1159,6 +1159,14 @@ def main():
     segs = segments_of(d, vd)
     if not segs:
         sys.exit("❌ 자막 줄이 없다")
+    # 🔴 **원장을 쳐내는 자(`all_lids`)는 «편 전체»에서 온다** — 거르기 **전**에 잡는다.
+    #    2026-10-01 에 `--say-only` 를 넣으면서 거른 뒤의 segs 로 잡았고, 그래서
+    #    `all_lids` 가 `{say}` 하나가 되어 **원장이 그 한 줄만 남았다**(mp3 는 8개인데
+    #    원장은 1개 → ship-check 가 「자막과 음성이 다른 문장이다」로 무너졌다).
+    #    🔴 바로 아래 2073행 주석이 **이 사고를 미리 적어 뒀다**: 「구간이 «자기 줄»만
+    #    남기면 … 원장이 마지막 구간만 남는다 — ship-check 가 무너진다」(ADR-0047).
+    #    같은 자리를 다른 문으로 다시 밟은 것이다.
+    _all_lids_full = {lid for _, ls in segs for lid, _ in ls}
     if a.say_only:
         # 🔴 «엄마 한 마디»는 컷 줄이 아니라 **카드**라 lid 가 `v-say` 다(번호가 없다).
         #    그 줄만 남긴다 — 구간이 하나로 줄어드니 뒤의 흐름이 그대로 돈다.
@@ -1181,7 +1189,7 @@ def main():
                   f"\t속도={spd}\t{len(ls)}줄")
         return
     base = base_speed(vd, vmap)   # 🔴 안 잰 언어면 여기서 큰 소리로 죽는다 (T12)
-    all_lids = {lid for _, ls in segs for lid, _ in ls}
+    all_lids = _all_lids_full      # 🔴 거르기 전의 «편 전체» — 위 문단 참고
     if a.import_audio and a.takes:
         sys.exit("❌ --import-audio 와 --takes 를 같이 쓸 수 없다 — 테이크의 출처가 둘이 된다")
     if a.import_audio and len(segs) > 1:
