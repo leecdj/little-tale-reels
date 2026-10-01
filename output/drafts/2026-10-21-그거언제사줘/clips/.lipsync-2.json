@@ -1,0 +1,25 @@
+{
+ "cut": 2,
+ "how": "retime",
+ "clip": 2.02,
+ "cutSec": 1.17,
+ "out": 1.25,
+ "offsetAfter": 0.0,
+ "offsetMax": 0.0,
+ "offsetFrames": 0.0,
+ "kling": [
+  [
+   0.14,
+   1.06
+  ]
+ ],
+ "ours": [
+  [
+   0.14,
+   1.06
+  ]
+ ],
+ "stretch": 1.0,
+ "gapStretch": 1.0,
+ "why": "어긋남이 커서 말 구간을 우리 자리에 늘려 맞췄다 (크레딧 0)"
+}
