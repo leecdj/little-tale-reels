@@ -528,5 +528,23 @@ if [ "$(_so)" -ge 2 ]; then ok "보통은 화자 구간이 여럿이다"; else n
 if [ "$(_so --say-only)" = 1 ]; then ok "🔴 --say-only 는 구간이 하나로 줄어든다"; else ng "--say-only 가 구간을 안 줄였다 — 받음 $(_so --say-only)"; fi
 if [ "$(_so_who)" = "parent" ]; then ok "남는 구간이 parent 다 (아이가 아니다)"; else ng "남는 구간이 parent 가 아니다 — 받음 $(_so_who)"; fi
 
+# 🔴 **원장을 지우지 않는가** — 2026-10-01 실측 사고.
+#    `--say-only` 가 `segs` 를 거르자 `all_lids` 가 `{say}` 하나가 되어 원장을 그
+#    한 줄만 남기고 쳐냈다(mp3 8개 · 원장 1개 → ship-check 가 「자막과 음성이 다른
+#    문장이다」로 무너졌다). 🔴 2073행 주석이 **그 사고를 미리 적어 뒀는데**
+#    (「구간이 «자기 줄»만 남기면 … 원장이 마지막 구간만 남는다」· ADR-0047)
+#    같은 자리를 다른 문으로 다시 밟았다. 그래서 여기서 **수로** 못 박는다.
+_SO_T="$(mktemp -d)/ep"; mkdir -p "$_SO_T"
+cp output/drafts/2026-10-17-오분만/storyboard.json "$_SO_T/"
+cp -R output/drafts/2026-10-17-오분만/voice "$_SO_T/"
+_SO_BEFORE="$(python3 -c "import json,io,sys;print(len(json.load(io.open(sys.argv[1],encoding='utf-8'))))" "$_SO_T/voice/.lines.json")"
+python3 scripts/gen-voice-onetake.py "$_SO_T" --say-only >/dev/null 2>&1 || true
+_SO_AFTER="$(python3 -c "import json,io,sys;print(len(json.load(io.open(sys.argv[1],encoding='utf-8'))))" "$_SO_T/voice/.lines.json")"
+if [ "$_SO_BEFORE" -gt 3 ]; then ok "표본 원장이 멀쩡하다 ($_SO_BEFORE줄)"
+else ng "표본 원장이 이미 깨졌다 ($_SO_BEFORE줄) — 이 시험이 아무것도 못 잰다"; fi
+if [ "$_SO_AFTER" = "$_SO_BEFORE" ]; then ok "🔴 --say-only 가 원장을 안 지운다 ($_SO_BEFORE→$_SO_AFTER)"
+else ng "원장이 줄었다 $_SO_BEFORE→$_SO_AFTER — all_lids 를 거르기 전에 잡아라"; fi
+rm -rf "$(dirname "$_SO_T")"
+
 echo "합계: ✓ $PASS  ✗ $FAIL"
 [ "$FAIL" -eq 0 ]
