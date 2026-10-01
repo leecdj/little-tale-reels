@@ -59,8 +59,13 @@ variant "가격 (N4)"               fail "N4" "d['bio'][3]='지금 9,900원에 �
 variant "할인 (N4)"               fail "N4" "d['bio'][3]='이번 주만 할인해요'"
 variant "AI (N5)"                 fail "N5" "d['name']='리틀테일 · AI 동화책'"
 variant "인공지능 (N5)"           fail "N5" "d['bio'][1]='인공지능이 동화를 만들어요'"
-variant "미확정인데 url (N6)"     fail "N6 링크 state 가 «미확정» 인데 url 이 있다" "d['link']['url']='https://example.com'"
-variant "확정인데 url 없음 (N6)"  fail "N6 링크 state 가 «확정» 인데 url 이 비었다" "d['link']['state']='확정'"
+# 🔴 **변형문이 두 칸을 같이 움직여야 한다** (2026-10-01 고침).
+#    ADR-0493 이 실물 `brand/profile.json` 을 «미확정·빈칸» → «확정·url 있음»으로
+#    바꿨는데 이 두 변형문은 안 고쳤다. 그래서 표본이 이미 «확정»인 채로 url 만
+#    덮어써서 **검사기의 그 가지에 닿지도 못했고**, 시험은 그 뒤로 계속 빨갰다.
+#    🔴 규칙이 틀린 게 아니라 **시험이 낡았다** — 고칠 곳은 검사기가 아니다.
+variant "미확정인데 url (N6)"     fail "N6 링크 state 가 «미확정» 인데 url 이 있다" "d['link']['state']='미확정'; d['link']['url']='https://example.com'"
+variant "확정인데 url 없음 (N6)"  fail "N6 링크 state 가 «확정» 인데 url 이 비었다" "d['link']['state']='확정'; d['link']['url']=''"
 variant "하이라이트 4개 (N7)"     fail "N7 하이라이트가" "d['highlights']=d['highlights']+[{'title':'넷째'}]"
 variant "핀 2칸 (N8)"             fail "N8 고정 게시물이" "d['pinned']=d['pinned'][:2]"
 variant "유령 핀 (N9)"            fail "N9 핀" "d['pinned'][2]['slug']='2099-01-01-없는편'"
