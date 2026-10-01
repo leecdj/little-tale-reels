@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""릴스 «적어야 사는 칸»의 정본을 읽는다 — `brand/reel-defaults.json` 한 곳.
+
+    python3 scripts/_reel_defaults.py --print          # 정본 값을 본다
+    python3 scripts/_reel_defaults.py --check <폴더>    # 그 편이 정본을 따르나
+
+🔴 **왜 생겼나** (2026-10-01 · 사장님 지적 여섯).
+   여섯 중 다섯의 뿌리가 하나였다 — **칸이 비면 «실패»가 아니라 «옛 기본값»이 된다.**
+   침묵이 세 겹이었다:
+     ① `make-storyboard.sh` 가 `series`·`ctaSpec`·`handle`·`coverImg`·`coverLeadSec` 를
+        **한 글자도 안 쓴다**(전수 확인).
+     ② `check-storyboard` 가 그 칸이 비어도 통과시킨다.
+     ③ `reel-frame.html` 의 마지막 가지가 `: _softBlk` 라 **옛 엔드카드를 조용히 그린다.**
+   그래서 **정식 길로 가도 옛 모양이 나왔다.** 손으로 지어서 난 사고가 아니었다.
+
+   이 파일은 ①의 재료다. ②는 `check-storyboard` **S123**, ③은 템플릿의 폴백 제거가 맡는다.
+   `brand/cast.json` 이 배우 외모에 한 일을 간판·엔드카드·커버에 한다 — 편을 하나도
+   안 건드리고 수렴한다.
+
+🔴 **편이 일부러 다르게 갈 수 있다.** `meta.defaultsWaive` 에 «왜»를 한 줄 적으면
+   S123 이 통과시킨다. 빈 칸은 못 지나간다 — 빈 칸이 사고의 통로였기 때문이다.
+
+계약(하네스): 쓰는 쪽 = `brand/reel-defaults.json`,
+             읽는 쪽 = 이 파일 · `check-storyboard.py` S123 · `make-storyboard.sh`.
+"""
+from __future__ import annotations
+import argparse
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PATH = os.path.join(ROOT, "brand", "reel-defaults.json")
+
+# 🔴 `coverImg` 는 **일부러 정본에 없다** — 편마다 «제일 후킹한 장면»이 달라서
+#    상수로 둘 수 없다. 대신 «비워 두지 마라»를 S123 이 따로 본다.
+MUST_CHOOSE = ("coverImg",)
+
+
+def load() -> dict:
+    """정본을 읽는다. 없으면 빈 사전 — 호출부가 «정본 없음»을 말하게 둔다."""
+    try:
+        with open(PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+    except Exception as e:                      # 깨진 JSON 은 조용히 넘기지 않는다
+        sys.exit(f"❌ {PATH} 를 못 읽었다 — {e}")
+
+
+def meta_defaults() -> dict:
+    return dict((load().get("meta") or {}))
+
+
+def cta_defaults() -> dict:
+    return dict((load().get("cta") or {}))
+
+
+def diff(meta: dict, cta: dict) -> list[str]:
+    """정본과 어긋난 자리를 말한다. 빈 칸과 «다른 값»을 **갈라서** 돌려준다.
+
+    🔴 빈 칸이 더 나쁘다 — 다른 값은 사람이 그렇게 쓴 것이고, 빈 칸은 **아무도 안 본 것**이다.
+    """
+    out = []
+    waive = str((meta or {}).get("defaultsWaive") or "").strip()
+    for k, want in meta_defaults().items():
+        got = (meta or {}).get(k)
+        if got is None or got == "":
+            out.append(f"meta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")
+        elif got != want and not waive:
+            out.append(f"meta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
+                       f"≠ {json.dumps(want, ensure_ascii=False)}")
+    for k, want in cta_defaults().items():
+        got = (cta or {}).get(k)
+        if got is None or got == "":
+            out.append(f"cta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")
+        elif got != want and not waive:
+            out.append(f"cta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
+                       f"≠ {json.dumps(want, ensure_ascii=False)}")
+    for k in MUST_CHOOSE:
+        got = (meta or {}).get(k)
+        # 🔴 **`TODO` 를 «채워졌다»로 읽지 않는다.** 뼈대(`new-reel.sh`)가 TODO 를 심는데,
+        #    그게 통과하면 뼈대가 **그대로 발행되는** 길이 생긴다 — 빈 칸을 막으려고 만든
+        #    규칙이 빈 칸의 새 얼굴을 통과시키는 꼴이다.
+        if not got or str(got).strip().upper().startswith("TODO"):
+            out.append(f"meta.{k} 를 **편마다 골라라** — 비우면 무조건 첫 컷이 커버가 된다. "
+                       f"표정이 센 편이면 그 클로즈업 컷 번호, 자리가 센 편이면 그 넓은 컷 번호")
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--print", dest="show", action="store_true")
+    ap.add_argument("--check", metavar="폴더")
+    a = ap.parse_args()
+
+    if a.show:
+        d = load()
+        if not d:
+            print(f"❌ 정본이 없다: {PATH}")
+            return 2
+        print(f"정본 — {PATH}")
+        for sec in ("meta", "cta"):
+            for k, v in (d.get(sec) or {}).items():
+                print(f"  {sec}.{k:14s} = {json.dumps(v, ensure_ascii=False)}")
+        return 0
+
+    if a.check:
+        p = os.path.join(a.check, "storyboard.json")
+        try:
+            with open(p, encoding="utf-8") as f:
+                sb = json.load(f)
+        except Exception as e:
+            print(f"❌ {p} — {e}")
+            return 2
+        bad = diff(sb.get("meta") or {}, sb.get("cta") or {})
+        if bad:
+            print("❌ 정본과 어긋남:")
+            for b in bad:
+                print(f"   · {b}")
+            return 1
+        print("✓ 정본을 따른다")
+        return 0
+
+    ap.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
