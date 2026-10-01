@@ -1103,6 +1103,40 @@ def check_rule_numbers(root, fails, notes):
                 f"남의 시험으로 만족돼 헛돈다. 나중에 심은 쪽을 옮겨라 — "
                 f"번호는 `./scripts/rule-claim.sh {re.sub(r'[0-9].*', '', rule) or 'S'}` "
                 f"로 **받는다**(세지 않는다 · ADR-0193)")
+    # ── C8-b. 같은 번호가 **파일을 건너** 두 뜻이 되는 자리 ── (2026-10-01 · ADR-0580)
+    #
+    # 🔴 위 절은 «한 파일 안»만 본다. 그래서 **파일을 건넌 충돌은 구조적으로 못 봤다.**
+    #    2026-10-01 전수 실측으로 **13개**가 나왔다:
+    #      · `P1`  = 「장면에 사람이 몇인가」(check-prompts) ↔ 「이름칸이 비었다」(check-profile)
+    #      · `R1`  = 「치수」(check-render) ↔ 「연구 인용이 없다」(check-comment)
+    #      · `S1~S5` = 대본(check-storyboard) ↔ 자막·장면 대조(check-scene-subtitle)
+    #    병은 C8 본절과 **같다** — 시험이 규칙을 번호로 grep 하니 **남의 시험이 내 규칙의
+    #    증거**가 된다. `S61` 이 그 병으로 **열흘 넘게** 안 보였다.
+    # 🔴 메시지 앞머리로 센다(머리글이 아니라). 검사기 대부분이 머리글을 안 달기 때문이다 —
+    #    `check-storyboard.py` 는 규칙 92개에 머리글이 **둘뿐**이다. 머리글로만 보면 이
+    #    절도 조용히 0건이 된다(위 `seen < 40` 가드가 지키는 그 병).
+    import glob as _glob          # 🔴 이 파일은 glob 을 함수 안에서 들여온다(1460줄과 같은 꼴)
+    _MSG_RID = re.compile(r'append\(\s*f?"([A-Z]{1,2}\d{1,3}(?:-\d+)?)\s')
+    _owner = {}
+    for cp in sorted(_glob.glob(os.path.join(root, "scripts", "check-*.py"))):
+        try:
+            _src = open(cp, encoding="utf-8").read()
+        except Exception:
+            continue
+        for _rid in set(_MSG_RID.findall(_src)):
+            _owner.setdefault(_rid, set()).add(os.path.basename(cp))
+    _cross = {k: sorted(v) for k, v in _owner.items() if len(v) > 1}
+    if _cross:
+        for _rid, _files in sorted(_cross.items()):
+            fails.append(
+                f"C8 🔴 **{_rid} 이 두 검사기에서 다른 뜻**이다 — {' ↔ '.join(_files)}. "
+                f"시험이 규칙을 **번호로** 찾으므로 남의 시험이 내 규칙의 증거가 된다"
+                f"(S61 이 그 병으로 열흘 넘게 안 보였다). 나중에 심은 쪽을 옮겨라 — "
+                f"번호는 `./scripts/rule-claim.sh <접두어>` 로 **받는다**(ADR-0193)")
+    else:
+        notes.append(f"  ✓ 번호가 파일을 건너 겹치는 자리 없다 — 검사기 "
+                     f"{len({f for v in _owner.values() for f in v})}개 전수")
+
     # 🔴 이 절이 헛돌면 그것 자체가 병이다 — 머리글 문법이 바뀌면 조용히 0건이 된다.
     if seen < 40:
         fails.append(f"C8 규칙 머리글을 {seen}개밖에 못 읽었다 — `# ── SNN.` 표기가 "

@@ -1119,6 +1119,16 @@ def main():
     ap.add_argument("--plan", action="store_true",
                     help="굽지 않고 고른 연기맵·화자·보이스·속도만 찍는다 (TTS 호출 0회)")
     ap.add_argument("--takes", help="사람 녹음 폴더 — 화자 구간마다 take{tag}.mp3 (ADR-0158)")
+    # 🔴 **엄마 한 마디만 먼저 굽는다** (2026-10-01 신설 · ADR-0587).
+    #    사장님 지적: 「이럴 때 말 한마디는 앞으로 **항상 대본 검수할 때 같이** 줘야 해」.
+    #    `meta.parentLine` 은 커튼 뒤에 나가는 엄마 목소리 한 줄인데, 지금 구조에서는
+    #    **음성 단계(승인 뒤)**에 생겨서 사장님이 다 구워진 뒤에야 듣는다. 그때는
+    #    고치면 편 전체를 다시 굽는 자리다.
+    #    👉 이 깃발은 **그 한 줄만** 굽는다 — 아이 속마음 9줄은 안 건드린다. TTS 한 번이라
+    #    승인 전에 들려 드리는 값이 거의 0 이다.
+    ap.add_argument("--say-only", action="store_true",
+                    help="엄마 한 마디(meta.parentLine)만 굽는다 — 대본 승인 때 같이 들려드리려고 "
+                         "(아이 줄은 안 건드린다 · ADR-0587)")
     ap.add_argument("--print-script", action="store_true",
                     help="녹음 대본만 출력하고 끝낸다 — TTS·STT 를 한 번도 안 부른다")
     a = ap.parse_args()
@@ -1149,6 +1159,14 @@ def main():
     segs = segments_of(d, vd)
     if not segs:
         sys.exit("❌ 자막 줄이 없다")
+    if a.say_only:
+        # 🔴 «엄마 한 마디»는 컷 줄이 아니라 **카드**라 lid 가 `v-say` 다(번호가 없다).
+        #    그 줄만 남긴다 — 구간이 하나로 줄어드니 뒤의 흐름이 그대로 돈다.
+        segs = [(sp, [(lid, t) for lid, t in ls if not _LINE_LID.match(lid)])
+                for sp, ls in segs]
+        segs = [(sp, ls) for sp, ls in segs if ls]
+        if not segs:
+            sys.exit("❌ --say-only 인데 `meta.parentLine` 이 없다 — 구울 한 줄이 없다")
     if a.plan:
         # 🔴 속도는 «안 잰 언어»면 죽는 값이라, 계획 표에서는 죽이지 말고 **그 사실을 찍는다**
         #    (배선 확인이 속도 실측을 기다릴 이유가 없다). 진짜 굽기는 아래에서 죽는다.

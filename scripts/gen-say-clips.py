@@ -227,7 +227,22 @@ def main():
         img = pathlib.Path(folder) / "scenes" / f"cut{n}.png"
         if not img.exists():
             raise SystemExit(f"❌ 컷{n}: {img} 가 없다")
-        need = float(c.get("sec") or 0)
+        # 🔴 **`sec` 이 없으면 굽지 않는다** (2026-10-01 신설 · ADR-0583).
+        #    옛 판은 `float(c.get("sec") or 0)` 으로 읽어 **0 초**를 그냥 받았다. 그러면
+        #    아래 mux 가 `-t 0.000` 으로 돌아 **262바이트짜리 빈 mp4** 가 나온다 —
+        #    그런데 **클립은 이미 구워진 뒤**라 크레딧 3은 나갔다(2026-10-01 실측).
+        #    터지지도 않는다: 빈 파일이 그대로 합성까지 간다.
+        # 🔴 `sec` 은 `fit-to-voice.py` 가 쓴다. 즉 이 거부는 **순서를 못 박는 것**이다:
+        #      gen-voice → **fit-to-voice** → gen-say-clips → gen-clips
+        #    그 순서를 문서에만 적어 두면 다음 사람이 또 빠뜨린다(CLAUDE.md §9).
+        _sec = c.get("sec")
+        if _sec is None or float(_sec) <= 0:
+            raise SystemExit(
+                f"❌ 컷{n}: `cuts[].sec` 이 없다({_sec!r}) — 말 길이를 모르면 **0초짜리**를 "
+                f"굽고 크레딧만 나간다(2026-10-01 에 262바이트 mp4 가 그렇게 나왔다).\n"
+                f"   👉 먼저: python3 scripts/fit-to-voice.py {folder}\n"
+                f"   순서는 gen-voice → **fit-to-voice** → gen-say-clips → gen-clips 다")
+        need = float(_sec)
         dur = max(MIN_DUR, math.ceil(need + TAIL))
         aud = build_audio(folder, c, work / f".say-{n}.mp3", dur)
         prompt = clip_prompt(folder, n)

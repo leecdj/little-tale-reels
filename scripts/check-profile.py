@@ -58,92 +58,92 @@ def _fields(d):
 def check(path):
     fails, notes = [], []
     if not os.path.exists(path):
-        return [f"P0 `{path}` 이 없다 — 간판 정본이 없으면 검사가 «0건 통과» 가 된다"], []
+        return [f"N0 `{path}` 이 없다 — 간판 정본이 없으면 검사가 «0건 통과» 가 된다"], []
     try:
         d = json.loads(open(path, encoding="utf-8").read())
     except json.JSONDecodeError as e:
-        return [f"P0 `{path}` 이 JSON 이 아니다 — {e}"], []
+        return [f"N0 `{path}` 이 JSON 이 아니다 — {e}"], []
 
     name = (d.get("name") or "").strip()
     bio = d.get("bio") or []
 
-    # P1 이름칸 — 검색되는 유일한 칸
+    # N1 이름칸 — 검색되는 유일한 칸
     if not name:
-        fails.append("P1 이름칸이 비었다 — 검색에 걸리는 유일한 칸이다 (POSITIONING §9-1)")
+        fails.append("N1 이름칸이 비었다 — 검색에 걸리는 유일한 칸이다 (POSITIONING §9-1)")
     elif len(name) > NAME_MAX:
-        fails.append(f"P1 이름칸이 {len(name)}자 — 상한 {NAME_MAX}자")
+        fails.append(f"N1 이름칸이 {len(name)}자 — 상한 {NAME_MAX}자")
     elif "·" not in name and " " not in name:
         notes.append(f"  🔺 이름칸에 «무엇을 하는 곳인지» 가 안 보인다: {name!r} — "
                      f"브랜드명만 두면 아무도 모르는 이름이라 검색에서 죽는다")
     else:
         notes.append(f"  ✓ 이름칸 {len(name)}/{NAME_MAX}자  {name}")
 
-    # P2 소개글 — 네 줄, 한 줄에 한 가지 일
+    # N2 소개글 — 네 줄, 한 줄에 한 가지 일
     if len(bio) != BIO_LINES:
-        fails.append(f"P2 소개글이 {len(bio)}줄 — {BIO_LINES}줄이어야 한다 "
+        fails.append(f"N2 소개글이 {len(bio)}줄 — {BIO_LINES}줄이어야 한다 "
                      f"(누구 / 무엇을 얻나 / 왜 여기 / 행동 하나)")
     total = sum(len(x) for x in bio) + max(0, len(bio) - 1)
     if total > BIO_MAX:
-        fails.append(f"P2 소개글 총 {total}자 — 상한 {BIO_MAX}자")
+        fails.append(f"N2 소개글 총 {total}자 — 상한 {BIO_MAX}자")
     for i, line in enumerate(bio, 1):
         if not line.strip():
-            fails.append(f"P2 소개글 {i}줄이 비었다")
+            fails.append(f"N2 소개글 {i}줄이 비었다")
         elif len(line) > BIO_LINE_MAX:
-            fails.append(f"P2 소개글 {i}줄이 {len(line)}자 — 한 줄 상한 {BIO_LINE_MAX}자. "
+            fails.append(f"N2 소개글 {i}줄이 {len(line)}자 — 한 줄 상한 {BIO_LINE_MAX}자. "
                          f"줄이 접히면 «한 줄 한 가지» 가 깨진다")
     roles = d.get("bio_roles") or []
     if len(roles) != len(bio):
-        fails.append(f"P2 bio_roles 가 {len(roles)}개 — 소개글 {len(bio)}줄과 짝이 안 맞는다")
+        fails.append(f"N2 bio_roles 가 {len(roles)}개 — 소개글 {len(bio)}줄과 짝이 안 맞는다")
     if len(bio) == BIO_LINES and total <= BIO_MAX:
         notes.append(f"  ✓ 소개글 {BIO_LINES}줄 {total}/{BIO_MAX}자")
 
-    # P3~P5 — 문장 단위 금지
+    # N3~N5 — 문장 단위 금지
     for label, text in _fields(d):
         if HAPNIDA.search(text.strip()):
-            fails.append(f"P3 {label}에 합니다체: {text!r} — 해요체 하나로 (절대룰 1)")
+            fails.append(f"N3 {label}에 합니다체: {text!r} — 해요체 하나로 (절대룰 1)")
         if MONEY.search(text):
-            fails.append(f"P4 {label}에 가격·프로모: {text!r} — 절대룰 5")
+            fails.append(f"N4 {label}에 가격·프로모: {text!r} — 절대룰 5")
         if AI_WORDS.search(text):
-            fails.append(f"P5 {label}에 AI 를 걸었다: {text!r} — 간판에 AI 를 세우면 "
+            fails.append(f"N5 {label}에 AI 를 걸었다: {text!r} — 간판에 AI 를 세우면 "
                          f"경쟁 대안이 «다른 AI 서비스 전부» 로 넓어진다 (ADR-0156 D4)")
 
-    # P6 링크 — 하나만, 상태와 값이 같이 움직인다
+    # N6 링크 — 하나만, 상태와 값이 같이 움직인다
     lk = d.get("link") or {}
     state, url = lk.get("state"), lk.get("url")
     if isinstance(url, list):
-        fails.append(f"P6 링크가 {len(url)}개 — 선택지가 늘면 아무것도 안 고른다. 하나만")
+        fails.append(f"N6 링크가 {len(url)}개 — 선택지가 늘면 아무것도 안 고른다. 하나만")
     elif state == "확정" and not url:
-        fails.append("P6 링크 state 가 «확정» 인데 url 이 비었다")
+        fails.append("N6 링크 state 가 «확정» 인데 url 이 비었다")
     elif state == "미확정" and url:
-        fails.append(f"P6 링크 state 가 «미확정» 인데 url 이 있다: {url!r} — "
+        fails.append(f"N6 링크 state 가 «미확정» 인데 url 이 있다: {url!r} — "
                      f"두 자리가 같이 움직여야 한다 (ADR-0156 D6)")
     elif state not in ("확정", "미확정"):
-        fails.append(f"P6 링크 state 가 {state!r} — «확정» 또는 «미확정»")
+        fails.append(f"N6 링크 state 가 {state!r} — «확정» 또는 «미확정»")
     else:
         notes.append(f"  ✓ 링크 {state}")
 
-    # P7 하이라이트 셋
+    # N7 하이라이트 셋
     hl = d.get("highlights") or []
     if len(hl) != 3:
-        fails.append(f"P7 하이라이트가 {len(hl)}개 — 3개다. 10개 만들면 아무도 안 누른다")
+        fails.append(f"N7 하이라이트가 {len(hl)}개 — 3개다. 10개 만들면 아무도 안 누른다")
     for h in hl:
         if not (h.get("title") or "").strip():
-            fails.append("P7 하이라이트 제목이 비었다")
+            fails.append("N7 하이라이트 제목이 비었다")
 
-    # P8·P9 고정 게시물 셋 — 유령 핀을 막는다
+    # N8·N9 고정 게시물 셋 — 유령 핀을 막는다
     pinned = d.get("pinned") or []
     if len(pinned) != 3:
-        fails.append(f"P8 고정 게시물이 {len(pinned)}칸 — 3칸이다 (프로필 핀이 3개다)")
+        fails.append(f"N8 고정 게시물이 {len(pinned)}칸 — 3칸이다 (프로필 핀이 3개다)")
     for i, p in enumerate(pinned, 1):
         if not (p.get("role") or "").strip():
-            fails.append(f"P8 핀 {i}칸에 역할이 없다 — 낯선 사람 / 믿게 / 사게")
+            fails.append(f"N8 핀 {i}칸에 역할이 없다 — 낯선 사람 / 믿게 / 사게")
         slug = p.get("slug")
         if slug is None:
             notes.append(f"  ✓ 핀 {i}칸 비움 — {p.get('role')}")
             continue
         ledger = os.path.join(ROOT, "data", "insights", f"{slug}.json")
         if not os.path.exists(ledger):
-            fails.append(f"P9 핀 {i}칸 슬러그가 원장에 없다: {slug} — "
+            fails.append(f"N9 핀 {i}칸 슬러그가 원장에 없다: {slug} — "
                          f"data/insights/{slug}.json 이 없다. 유령 핀이다")
         else:
             notes.append(f"  ✓ 핀 {i}칸 {slug}")

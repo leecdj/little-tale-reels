@@ -34,6 +34,15 @@ lt_rule_file() {
     C)   echo "scripts/check-harness.py" ;;
     A|B|Q) echo "scripts/check-comment.py" ;;
     K)   echo "scripts/check-clip-motion.py" ;;
+    # 🔴 간판(프로필) 검사기 — 2026-10-01 신설. 전에는 `P` 를 썼는데 그 접두어가
+    #    **세 가지 뜻**이었다: 그림 프롬프트(check-prompts) · 간판(check-profile) ·
+    #    문서 원칙(docs/PRINCIPLES.md P0~P8). 시험이 규칙을 **번호로 grep** 하므로
+    #    번호가 같으면 **남의 시험이 내 규칙의 증거**가 된다(S61 이 그 병으로 열흘
+    #    넘게 안 보였다). 간판을 `N` 으로 떼어 낸다 (ADR-0580).
+    N)   echo "scripts/check-profile.py" ;;
+    # 🔴 자막↔장면 대조 검사기 — 2026-10-01 신설. 전에는 `S` 를 써서 대본 검사기의
+    #    S1~S5 와 **같은 번호가 다른 뜻**이었다 (ADR-0580).
+    D)   echo "scripts/check-scene-subtitle.py" ;;
     # 🆕 브리프 트랙(AI 시대 교육 카드뉴스) 계약 — 2026-09-03 신설 (ADR-0258)
     E)   echo "scripts/check-brief.py" ;;
     *)   echo "" ;;

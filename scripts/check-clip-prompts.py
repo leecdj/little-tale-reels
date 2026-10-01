@@ -184,6 +184,51 @@ K84_FIXED_WORDS = ("카메라는 고정", "카메라 고정", "카메라는 움�
                    "사람도 카메라도")
 
 
+
+# ── K99. 전환문장이 속마음 컷에서 **입을 벌린다** ── (2026-10-01 신설 · ADR-0583)
+#
+# 🔴 **왜 생겼나** — 2026-10-01 실측. 속마음 컷의 프롬프트에 두 문장이 같이 들어갔다:
+#      · 잠금 — "Every person keeps their lips CLOSED and TOUCHING for the entire clip"
+#      · 전환 — "다문 입에서 **털어놓는 입으로 벌어지고**, 눈이 아래에서 앞으로 올라온다"
+#    전환문장은 `acting-map.json` 이 감정(훅-털어놓기)에서 파생한 것이고, 그 감정의
+#    끝 얼굴이 원래 «입을 벌린 얼굴»이라 이렇게 나온다. 둘은 **정면으로 싸운다.**
+#
+# 🔴 모순된 프롬프트는 Kling 이 **사유 없이 failed** 를 준다 — 로그를 봐도 원인이
+#    안 나온다(CLAUDE.md 가 K84 자리에 적어 둔 그 함정). 운 좋게 구워져도 둘 중
+#    하나가 이기므로 **어느 쪽이 이길지 컷마다 다르다.**
+#
+# 🔴 **읽는 자리는 `scenes/cutN.shift.txt` 다.** 클립 프롬프트가 실제로 쓰는 칸이
+#    끝 얼굴(`cuts[].face`)이 아니라 이 전환문장이기 때문이다 — `cuts[].face` 만
+#    고치면 그림은 바뀌고 **클립은 안 바뀐다**(2026-10-01 에 그렇게 헛손질했다).
+#    👉 고치는 길은 `cuts[].faceShift` 로 덮어쓰는 것이다.
+# 🔴 조사를 좁게 잡으면 못 잡는다 — 실제 파생 문장이 「다문 입**에서** 털어놓는
+#    입**으로** 벌어지고」다. 「입」과 「벌어」 사이에 조사·수식이 몇 자 끼므로
+#    사이를 열어 둔다(문장 부호는 안 넘는다 — 다른 절의 «벌어»를 끌어오면 안 된다).
+K99_OPEN = __import__("re").compile(r"입[^.·,\n]{0,8}?(?:벌어|벌려|열리|열어|떼[어고])")
+
+
+def check_shift(n, cut, folder):
+    """속마음 컷인데 전환문장이 입을 벌리나."""
+    if not is_inner(cut):
+        return []
+    import os as _os
+    p = _os.path.join(folder, "scenes", f"cut{n}.shift.txt")
+    try:
+        txt = open(p, encoding="utf-8").read()
+    except Exception:
+        # 🔴 없으면 판정하지 않는다 — scene-prompt 를 안 돌린 상태이고, 그건 P5 가 본다.
+        return []
+    bad = [ln.strip() for ln in txt.splitlines()
+           if ln.strip() and K99_OPEN.search(ln)]
+    if not bad:
+        return []
+    return [f"컷{n}: K99 속마음 컷인데 전환문장이 **입을 벌린다** — 「{bad[0][:52]}」. "
+            f"같은 프롬프트에 «입을 다문 채로 끝까지»가 같이 들어가 **정면으로 싸운다** "
+            f"— 모순된 프롬프트는 Kling 이 사유 없이 failed 를 준다. "
+            f"`cuts[].faceShift` 로 그 배우의 전환을 덮어써라(끝 얼굴 `face` 를 고쳐도 "
+            f"**클립은 안 바뀐다** — 클립이 읽는 칸은 scenes/cutN.shift.txt 다)"]
+
+
 def check_cam(n, cut, meta, cp=None):
     """대본 필드 `cam`·`light` 를 본다. 프롬프트가 아니라 **대본**을 보는 K 규칙이다."""
     errs = []
@@ -329,6 +374,7 @@ def main():
         errs.extend(check_inner(n, p, c))
         errs.extend(check_cam(n, c, d.get("meta") or {}, cp))   # K84 · 대본 필드
         errs.extend(check_direct(n, c, a.folder, cp))            # K85 · 연출 파생을 껐나
+        errs.extend(check_shift(n, c, a.folder))                 # K99 · 전환 ↔ 입 잠금
 
     if errs:
         print("❌ 클립 프롬프트 관문 실패:")
