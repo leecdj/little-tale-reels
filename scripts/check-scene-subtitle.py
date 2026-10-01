@@ -105,7 +105,7 @@ def main():
             continue
         want = c.get("top") if sl["anchor"] == "t" else c.get("bottom")
         if want is not None and abs(want - sl["edge"]) > 1:
-            err.append(f"S4 칸 «{name}» 이 CSS({want}px)와 계약({sl['edge']}px)에서 다릅니다 — "
+            err.append(f"D4 칸 «{name}» 이 CSS({want}px)와 계약({sl['edge']}px)에서 다릅니다 — "
                        f"검사기가 렌더가 안 보는 자리를 재게 됩니다")
 
     for r in plan["rows"]:
@@ -114,7 +114,7 @@ def main():
             continue
         png = os.path.join(d, f"slide-{i}.png")
         if not os.path.exists(png):
-            err.append(f"S2 {i+1}장 렌더가 없습니다: {png}")
+            err.append(f"D2 {i+1}장 렌더가 없습니다: {png}")
             continue
         im = np.asarray(Image.open(png).convert("RGB")).astype(float)
         L = lum(im)
@@ -140,7 +140,7 @@ def main():
         rowsum = ink.sum(axis=1)
         hot = np.where(rowsum > 25)[0]
         if hot.size < 20:
-            err.append(f"S2 {i+1}장: 자막 글자를 못 찾았습니다 (지면 {r['ground']}) — "
+            err.append(f"D2 {i+1}장: 자막 글자를 못 찾았습니다 (지면 {r['ground']}) — "
                        f"자막이 안 그려졌거나 테두리가 규격 밖입니다")
             continue
         # 가장 큰 «연속 행 덩어리» 를 자막으로 본다
@@ -164,7 +164,7 @@ def main():
         n_pure = int((blk_l > PURE_WHITE).sum())
         n_dark = int((blk_l < DARK).sum())
         if n_pure + n_dark < 40:
-            err.append(f"S2 {i+1}장: 자막 채움을 못 찾았습니다 — 테두리만 있고 심이 없습니다")
+            err.append(f"D2 {i+1}장: 자막 채움을 못 찾았습니다 — 테두리만 있고 심이 없습니다")
             continue
         white_fill = n_pure >= WHITE_FILL_RATIO * max(n_dark, 1)
         drew = "흰" if white_fill else "잉크"
@@ -172,7 +172,7 @@ def main():
         #      이게 갈리면 대비는 거의 항상 무너진다(내사람 1장 옛 판이 바로 이 경우다).
         want = "흰" if r["ground"] != "light" else "잉크"
         if drew != want:
-            err.append(f"S5 {i+1}장: 계획은 지면 «{r['ground']}» → «{want} 글자» 인데 "
+            err.append(f"D5 {i+1}장: 계획은 지면 «{r['ground']}» → «{want} 글자» 인데 "
                        f"렌더는 «{drew} 글자» 를 그렸습니다 — 계획과 렌더가 갈렸습니다")
         # 채움이 정해졌으면 마스크는 그냥 그쪽 극단이다 — 반대극은 테두리라 안 섞인다.
         blk = (blk_l > FILL_WHITE) if white_fill else (blk_l < DARK)
@@ -190,7 +190,7 @@ def main():
         got = ratio(fg, bg)
         mark = "" if got >= MIN_RATIO else "  ❌"
         if got < MIN_RATIO:
-            err.append(f"S1 {i+1}장 자막 대비 {got:.2f}:1 — 최소 {MIN_RATIO}:1 입니다 "
+            err.append(f"D1 {i+1}장 자막 대비 {got:.2f}:1 — 최소 {MIN_RATIO}:1 입니다 "
                        f"(지면 {r['ground']} · 칸 {r['at']} · {r['px']}px)")
         gh = y1 - y0 + 1
         print(f"  {i+1}장 {r['at']:2s} {r['px']:>2}px · 지면 {r['ground']:5s} · "
@@ -200,7 +200,7 @@ def main():
     # S3 — 같은 자리가 3장 연속
     for k in range(len(seen) - 2):
         if seen[k] == seen[k + 1] == seen[k + 2]:
-            warn.append(f"S3 «{seen[k]}» 자리가 {k+1}~{k+3}장 연속입니다 — "
+            warn.append(f"D3 «{seen[k]}» 자리가 {k+1}~{k+3}장 연속입니다 — "
                         f"자리가 굳으면 컷이 넘어간 게 안 느껴집니다")
             break
 
