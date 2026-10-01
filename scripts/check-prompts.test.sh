@@ -248,5 +248,25 @@ fi
 
 echo
 echo "합계: 통과 $PASS · 실패 $FAIL"
+
+# ── P13. 얼굴이 화면 밖인 사람을 머릿수에 센다 ── (2026-10-01 · ADR-0583)
+#
+# 🔴 왜 — EP.27 컷5 는 「밀리 클로즈업 55% · 엄마는 손과 팔만 · 얼굴은 화면 밖」인데
+#    **전신 투샷 + 엄마 머리**가 나왔다. `motion` 에 「엄마의 손」이라고 이름이 적혀
+#    파생이 그를 화면에 세웠고, ROSTER 가 «that is 2 people» 로 세자 모델이 통째로
+#    그렸다. `cuts[].who` 로 1명을 못 박으니 조각으로 돌아왔다.
+# 🔴 이 파일은 `t()` 가 없다 — 제 꼴(inline if)로 쓴다.
+echo "▶ P13 머릿수 ↔ 화면 밖 얼굴"
+_p13() {  # <이름> <기대개수> <grep 패턴>
+  if [ "$(grep -c "$3" scripts/check-prompts.py)" = "$2" ]; then
+    echo "  ✓ $1"; PASS=$((PASS+1))
+  else
+    echo "  ✗ $1 — 받음 $(grep -c "$3" scripts/check-prompts.py)"; FAIL=$((FAIL+1))
+  fi
+}
+_p13 "검사기에 P13 자리가 있다"                        1 'P13 컷{n}'
+_p13 "🔴 who 가 있으면 건너뛴다 (사람이 이미 못 박았다)" 1 'not c.get("who")'
+_p13 "«얼굴은 화면 밖» 표기를 본다"                     1 'r"얼굴'
+
 [ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }
 echo "✅ 전부 통과"

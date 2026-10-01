@@ -4125,6 +4125,79 @@ def check(folder, lang=None):
         if _sv is not None and str(_sv) not in _SHOTS:
             err.append(f"S67 컷{c.get('n')}.shot={_sv!r} — {'·'.join(_SHOTS)} 중 하나다 "
                        f"(close 얼굴 · two 투샷 · wide 방 전체 · insert 손과 물건만)")
+
+    # ── S124. `cam.move` 어휘를 **대본 단계에서** 본다 ── (2026-10-01 · ADR-0583)
+    #
+    # 🔴 **왜 여기로 당겼나** — 2026-10-01 실측. 두 편 합쳐 **7컷**이 `cam.move:"push"`
+    #    였다. `push` 는 CINEMATOGRAPHY §2 어휘 밖이고, 조립기가 모르는 값은 **실패가
+    #    아니라 «카메라 고정»으로 떨어진다.** 그래서 「속마음 컷 — 얼굴로 천천히
+    #    다가간다」라고 적어 놓고 카메라가 **한 번도 안 움직였다.**
+    #
+    # 🔴 `K84` 가 같은 것을 보지만 **클립 굽기 직전**에 선다. 그 사이에 그림값이 이미
+    #    나간다(장당 $X · 두 편이면 10장). 어휘가 정해진 칸은 **대본을 쓰는 그
+    #    순간** 알 수 있다 — 0.4초짜리 검사라 앞에 한 번 더 두는 값이 공짜다.
+    #    👉 K84 를 **걷지 않는다.** 뒤의 자가 앞의 자를 믿지 않는 것이 이 레포의 규율이고
+    #       (ADR-0132 와 같은 꼴), 렌더·클립은 대본을 안 거치고도 불릴 수 있다.
+    #
+    # 🔴 **어휘를 복사하지 않는다** — `clip-prompt.CAM_EN` 과 **같은 문**을 쓴다.
+    #    같은 목록이 두 곳에 있으면 갈린다(CLAUDE.md §5). 문을 못 열면 **판정하지
+    #    않는다** — 검사기가 제 부품을 못 찾은 것을 «옳다»로도 «틀렸다»로도 읽지 않는다.
+    _cam_vocab = ()
+    try:
+        import importlib.util as _ilu
+        _cp_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clip-prompt.py")
+        _cp_s = _ilu.spec_from_file_location("_clip_prompt_s124", _cp_p)
+        _cp_m = _ilu.module_from_spec(_cp_s)
+        _cp_s.loader.exec_module(_cp_m)
+        _cam_vocab = tuple(getattr(_cp_m, "CAM_EN", {}).keys())
+    except Exception:
+        _cam_vocab = ()
+    if _cam_vocab:
+        for c in _shot_cuts:
+            _cm = (c.get("cam") or {})
+            if not isinstance(_cm, dict):
+                continue
+            _mv = str(_cm.get("move") or "").strip()
+            if _mv and _mv not in _cam_vocab:
+                err.append(
+                    f"S124 컷{c.get('n')}.cam.move={_mv!r} — 어휘 밖이다. "
+                    f"{'·'.join(_cam_vocab)} 중 하나다 (CINEMATOGRAPHY §2). "
+                    f"🔴 조립기가 모르는 값은 **실패가 아니라 «카메라 고정»**으로 "
+                    f"떨어진다 — 「다가간다」고 적고도 안 움직인다(2026-10-01 에 7컷이 "
+                    f"그랬다). 「얼굴로 다가간다」는 `dolly-in` 이다")
+
+    # ── S125. 한 편의 표정이 **전부 같은 말**이다 ── (2026-10-01 · ADR-0583)
+    #
+    # 🔴 **왜 생겼나** — 2026-10-01 실측. EP.26·27 의 `cuts[].face` 가 다섯 컷 내내
+    #    **글자 그대로 같은 한 줄**이었다: 「입이 닫혀 있다. 🔴 웃지 않는다」.
+    #    `meta.lighting` 에는 궁금→다짐→좌절→불안→좌절 곡선을 적어 놓고 **빛만 그
+    #    곡선을 타고 얼굴은 안 탔다.** 사장님이 「표정 유의해서 구워」라고 하신 자리다.
+    #
+    # 🔴 뿌리는 «덮어쓰기»다. `acting-map.json` 이 감정마다 끝 얼굴을 파생해 주는데
+    #    (「눈이 한 점에 고정돼 깜빡이지 않고, 눈썹 안쪽이 모여 미간에 세로 주름이
+    #    지며…」) `cuts[].face` 가 그 칸을 **통째로 덮는다**. 입을 닫으려고 한 줄을
+    #    넣었다가 감정별 얼굴을 다 지운 것이다.
+    #
+    # 🔴 **경고다.** 같은 얼굴이 옳은 편이 있다(편 내내 잠든 부모 · 무표정으로 가는
+    #    연출). 막으면 그 편이 면제를 쓰고, 면제가 늘면 규칙이 죽는다 — 사람이 본다.
+    _face_say = {}
+    for c in _shot_cuts:
+        for _who, _txt in (c.get("face") or {}).items():
+            _t = re.sub(r"\s+", " ", str(_txt)).strip()
+            if _t:
+                _face_say.setdefault(str(_who), []).append((c.get("n"), _t))
+    for _who, _rows in _face_say.items():
+        if len(_rows) < 3:
+            continue
+        _uniq = {t for _, t in _rows}
+        if len(_uniq) == 1:
+            print(f"   \U0001F53A S125 «{_who}» 의 표정 지시가 {len(_rows)}컷 내내 "
+                  f"**글자 그대로 같습니다** — 「{_rows[0][1][:34]}…」. 감정이 컷마다 "
+                  f"다른데 얼굴이 한 줄이면 `acting-map` 이 감정별로 파생해 주는 끝 "
+                  f"얼굴을 **덮어쓴 것**입니다(불안-조임·다짐-결심은 서로 다른 얼굴이고, "
+                  f"그 문장이 `cuts[].face` 에 적힌 한 줄보다 셉니다). "
+                  f"입을 닫으려는 것이면 감정별 얼굴 **뒤에** 「입은 닫힌 채」를 "
+                  f"붙이세요 — 지우지 말고")
     # 🔴 **소급 적용 안 한다** (ADR-0080 · S54·S59·S60 과 같은 장치). 재고는 `shot` 이
     #    없어 «전부 미지정»이고, 소급하면 이미 나간 편과 **모든 테스트 픽스처**가 터진다.
     #    신설일 이후 편만 본다 — 새 편이 축을 통째로 빠뜨리는 건 이걸로 잡힌다.
