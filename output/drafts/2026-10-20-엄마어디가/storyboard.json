@@ -48,7 +48,9 @@
         "엄마가 일어났어"
       ],
       "img": "cut1.png",
-      "emotionNote": "낯섦"
+      "emotionNote": "낯섦",
+      "kind": "scene",
+      "seg": "H"
     },
     {
       "n": 2,
@@ -70,7 +72,9 @@
       ],
       "voWho": "child",
       "img": "cut2.png",
-      "emotionNote": "외침"
+      "emotionNote": "외침",
+      "kind": "scene",
+      "seg": "P"
     },
     {
       "n": 3,
@@ -93,7 +97,9 @@
       ],
       "prevRef": true,
       "img": "cut3.png",
-      "emotionNote": "공포"
+      "emotionNote": "공포",
+      "kind": "scene",
+      "seg": "B"
     },
     {
       "n": 4,
@@ -116,7 +122,9 @@
       ],
       "prevRef": true,
       "img": "cut4.png",
-      "emotionNote": "체념"
+      "emotionNote": "체념",
+      "kind": "scene",
+      "seg": "B"
     }
   ],
   "cta": {

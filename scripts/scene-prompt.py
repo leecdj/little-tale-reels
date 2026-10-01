@@ -834,6 +834,46 @@ def faces_of(d, cut):
     return list((ad.faces(vmap, d, cut) or {}).keys())
 
 
+_CAST_JSON = None
+
+
+def _cast_override(props):
+    """편의 `meta.props` 에서 «이름(…)» 꼴 배우 묘사를 걷고 `brand/cast.json` 것으로 바꾼다."""
+    global _CAST_JSON
+    import json as _json, re as _re
+    if _CAST_JSON is None:
+        # 🔴 `ROOT` 는 **문자열**이다 — `Path` 로 착각해 `/` 를 쓰면 TypeError 가 나고
+        #    아래 except 가 그걸 삼켜 **조용히 아무 일도 안 한다**(2026-10-01 실측).
+        import os as _os
+        _p = _os.path.join(str(ROOT), "brand", "cast.json")
+        try:
+            with open(_p, encoding="utf-8") as _f:
+                _CAST_JSON = _json.load(_f)
+        except FileNotFoundError:
+            _CAST_JSON = {}
+        except Exception as _e:
+            # 🔴 **읽다 깨진 것과 «없는 것»은 다른 칸이다.** 조용히 비우면 배우 묘사가
+            #    통째로 사라진 프롬프트가 나가고, 아무것도 실패하지 않는다.
+            print(f"  🔺 brand/cast.json 을 못 읽었다({_e}) — 편의 묘사를 그대로 쓴다",
+                  file=sys.stderr)
+            _CAST_JSON = {}
+    actors = (_CAST_JSON or {}).get("actors") or {}
+    if not actors:
+        return props                       # 원장이 없으면 옛 동작 그대로 — 조용히 비우지 않는다
+    seen, out = [], props
+    for name in actors:
+        # 「밀리(…)」 한 덩어리를 통째로 걷는다. 뒤따르는 «— 편 내내 같다(…)» 꼬리까지.
+        pat = _re.compile(_re.escape(name) + r"\([^)]*\)(\s*[—-][^.]*)?\.?[\s·]*")
+        if pat.search(out):
+            seen.append(name)
+            out = pat.sub("", out)
+    if not seen:
+        return props                       # 편이 배우를 안 적었다 — 그대로 둔다
+    lines = [f"{n}({actors[n]})" for n in seen]
+    tail = out.strip(" ·.\n")
+    return " · ".join(lines) + ((". " + tail) if tail else ".")
+
+
 def props_block(d, cut=None):
     """편 전체를 관통하는 **연속 소품·상태** (`meta.props`).
 
@@ -844,6 +884,15 @@ def props_block(d, cut=None):
       작가는 `meta.props` 에 한 번만 쓰고, 여기가 모든 컷에 넣는다.
     """
     props = str((d.get("meta") or {}).get("props") or "").strip()
+    # 🔴 **배우 묘사는 편이 아니라 `brand/cast.json` 에서 온다** (2026-10-01 신설).
+    #    왜: 같은 배우를 편마다 손으로 다시 적어서 **묘사가 갈렸다.** 전수 실측 —
+    #    엄마가 4가지(노란가디건 52편 · 베이지니트 5 · 옷 없음 7), 밀리가 4가지(80·12·12·7).
+    #    그리고 두 묘사가 한 프롬프트에 같이 들어가면 모델이 흘린다 — 2026-10-01 에
+    #    「베이지 니트」라고 적힌 편에서 **시트에 없는 분홍 앞치마**가 나왔다.
+    #    👉 편이 적어 둔 **배우 묘사 문장만 걷어 내고** 그 자리에 이 파일 것을 넣는다.
+    #    소품(물컵·가방 같은 것)은 편의 것이므로 **안 걷는다** — 걷는 건 «이름(…)» 꼴뿐이다.
+    #    🔴 이러면 52편을 한 줄도 안 고치고 전부 한 묘사로 모인다.
+    props = _cast_override(props)
     if not props:
         return ""
     # 🔴 **그 컷에 안 나오는 배우의 줄은 뺀다** (2026-08-20 실측).
@@ -1520,7 +1569,7 @@ def build(folder, only=None):
                 + ANCHOR_NOTE + BG_LOCK + "\n"
                 f"{frame}\n\n"
                 + _story + stage_block(d) +
-                f"SCENE: {c.get('scene','')}\n"
+                f"SCENE: {_cast_override(c.get('scene','') or '')}\n"
                 # 🔴 물건 컷에는 «편을 관통하는 연속성»을 주지 않는다 (ADR-0082 ⑥).
                 #    그 줄은 사람 이야기다 — 실측: 밀리 의상 고정 줄이 스프레이 컷
                 #    프롬프트에 CONTINUITY 로 들어갔다(모델이 사람을 부를 이유가 된다).
@@ -1564,7 +1613,7 @@ def build(folder, only=None):
         #      · `STORYLINE` — 「직전 컷 / 다음 컷」은 이 컷의 «끝»을 기준으로 쓴 글이라,
         #        한 프레임 앞을 그리는 자리에 주면 시점이 하나 밀린다.
         _stage = (STAGE + stage_block(d)
-                  + f"SCENE: {c.get('scene','')}\n"
+                  + f"SCENE: {_cast_override(c.get('scene','') or '')}\n"
                   + ("" if _prop_cut else props_block(d, c))
                   + lighting_block(d, c))
         # 🔴 인서트 컷은 **얼굴 이야기를 안 한다** (2026-08-31 · ADR-0145). 끝 프롬프트는

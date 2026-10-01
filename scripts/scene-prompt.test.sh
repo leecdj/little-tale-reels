@@ -351,6 +351,41 @@ PY3
 t2 "KEPT True" "\`--cut N\` 이 다른 컷의 프롬프트를 안 지운다"
 
 echo
+
+# 🔴 **배우 묘사는 `brand/cast.json` 에서만 온다** (2026-10-01 신설)
+#    왜: 같은 배우를 편마다 손으로 다시 적어서 묘사가 갈렸다 — 전수 실측에서 엄마가
+#    4가지(노란가디건 52편 · 베이지니트 5 · 옷 없음 7), 밀리가 4가지였다. 그리고 두 묘사가
+#    한 프롬프트에 같이 들어가면 모델이 흘린다(엄마가 시트에 없는 분홍 앞치마로 나왔다).
+echo "▶ 배우 묘사를 cast.json 것으로 갈아 끼운다"
+CAST_OUT="$(python3 - <<'CASTPY' 2>&1
+import importlib.util as u, sys
+spec = u.spec_from_file_location("sp", "scripts/scene-prompt.py")
+m = u.module_from_spec(spec); sys.argv = ["scene-prompt.py"]
+try: spec.loader.exec_module(m)
+except SystemExit: pass
+old = ("밀리(짧은 빨간 뽀글머리) — 편 내내 같다. 엄마(갈색 웨이브, 베이지 니트, 긴 치마) "
+       "— 편 내내 같다. 소품: 물컵 · 엄마 가방(의자 등받이에 걸림).")
+out = m._cast_override(old)
+print("OLD_GONE", "베이지 니트" not in out)
+print("NEW_IN", "물방울 앞치마" in out)
+print("PROPS_KEPT", "물컵" in out and "엄마 가방" in out)
+plain = "밀리는 한 짝만 신었다. 식탁에 빵 접시."
+print("UNTOUCHED", m._cast_override(plain) == plain)
+m._CAST_JSON = {}
+print("NO_LEDGER_KEEPS", m._cast_override(old) == old)
+CASTPY
+)"
+castchk() {
+  if echo "$CAST_OUT" | grep -qF "$2"; then echo "  ✓ $1"; PASS=$((PASS+1))
+  else echo "  ✗ $1 — 받음: $(echo "$CAST_OUT" | grep "${2%% *}" || echo 없음)"; FAIL=$((FAIL+1)); fi
+}
+castchk "편이 적은 옛 묘사가 사라진다"       "OLD_GONE True"
+castchk "cast.json 의 묘사가 들어간다"       "NEW_IN True"
+castchk "소품(물컵·가방)은 안 걷는다"         "PROPS_KEPT True"
+castchk "배우를 안 적은 편은 손대지 않는다"    "UNTOUCHED True"
+castchk "원장을 못 읽으면 편 것을 그대로 쓴다" "NO_LEDGER_KEEPS True"
+
 echo "합계: 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }
 echo "✅ 전부 통과"
+
