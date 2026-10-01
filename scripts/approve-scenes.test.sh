@@ -51,5 +51,28 @@ mv "$EP/scenes/cut1.png" "$EP/scenes/cut2.png"
 EP2="$TMP/ep2"; mkdir -p "$EP2/scenes"; printf 'z' > "$EP2/scenes/cut0.png"
 ./scripts/approve-scenes.sh "$EP2" --check >/dev/null 2>&1 && no "⑤ 승인이 없는데 통과한다" || ok "⑤ 승인이 없으면 막는다"
 
+
+# ── 그림 0장 ── (2026-10-01 신설 · ADR-0589)
+#
+# 🔴 **이 경우가 이 파일에 없었다.** 그래서 2026-10-01 에 **그림 0장인 폴더가
+#    승인을 받았다** — 기록 파일에 「그림 0장 — 사람이 보고 승인」이라고 적혔다.
+#    옛 가드는 `[ -n "$H" ]`(해시가 비었나)였는데 **빈 입력도 해시는 나온다**:
+#      printf '' | sha256sum  →  e3b0c442…
+#    즉 **절대 실패할 수 없는 가드**였다. 크레딧은 gen-clips 의 파일 확인이 막았다 —
+#    승인 게이트가 아니라 **그 뒤의 자**가. 그래서 장수로 세도록 고쳤다.
+echo "▶ 그림 0장은 승인할 것이 없다"
+EMPTY="$TMP/empty"; mkdir -p "$EMPTY/scenes"
+./scripts/approve-scenes.sh "$EMPTY" >/dev/null 2>&1
+if [ "$?" = 1 ]; then ok "🔴 그림 0장이면 exit 1"; else no "그림 0장인데 통과했다"; fi
+if [ -f "$EMPTY/scenes/.approved" ]; then no "그림 0장인데 승인 파일을 남겼다"; else ok "승인 파일도 안 남긴다"; fi
+# 🔴 왜 옛 가드가 못 잡았는지를 **값으로** 못 박는다 — 이 값이 바뀌면 설명이 틀린 것이다
+_E="$(printf '' | sha256sum | cut -d' ' -f1)"
+if [ "$_E" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" ]; then
+  ok "빈 입력도 해시는 나온다 (옛 가드가 못 잡은 이유)"
+else no "빈 입력 해시가 예상과 다르다 — $_E"; fi
+# 기록에 장수가 적히는가 (0장이 적히던 자리)
+if grep -q "그림 2장" "$EP/scenes/.approved" 2>/dev/null; then ok "기록에 실제 장수를 적는다"
+else no "기록의 장수가 틀렸다 — $(tail -1 "$EP/scenes/.approved" 2>/dev/null)"; fi
+
 [ "$FAIL" = 0 ] && { echo "✅ approve-scenes.sh 전부 통과"; exit 0; }
 echo "❌ 실패한 항목이 있습니다"; exit 1
