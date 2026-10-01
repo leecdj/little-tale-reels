@@ -2765,7 +2765,7 @@ meta["series"] = "속마음 ==동화=="
 meta["bugTitle"] = False
 meta["ctaSpec"] = "full"
 meta["handle"] = "@littletale.kids"
-meta["coverLeadSec"] = 0.05
+meta["coverLeadSec"] = 0.1
 meta["coverScrim"] = 0
 meta["coverImg"] = 1
 cta["promise"] = "아이 속마음을 동화로 읽는, ==속마음 동화=="
