@@ -28,7 +28,24 @@ _now() { ( cd "$D/scenes" && find . -maxdepth 1 -name 'cut*.png' -print0 \
              | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1 ); }
 
 H="$(_now)"
-[ -n "$H" ] || { echo "❌ 그림이 한 장도 없다" >&2; exit 1; }
+# 🔴 **«해시가 비었나»로는 못 잰다** (2026-10-01 실측 · ADR-0589).
+#    옛 가드는 `[ -n "$H" ]` 였는데 **절대 실패할 수 없었다** — 파일이 0개여도
+#    `sha256sum` 은 빈 입력의 해시를 꼬박꼬박 내놓는다:
+#      $ printf '' | sha256sum
+#      e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+#    그래서 **그림 0장인 폴더가 «승인»을 받았다.** 기록 파일에는 그 해시와 함께
+#    「그림 0장 — 사람이 보고 승인」이라고 적혔다. 사람은 아무것도 안 봤는데.
+#    실측: 워크트리를 새로 열면 이진 산출물이 안 따라오는데(§8), 그 상태로
+#    `approve-scenes.sh` 가 통과했다. 크레딧은 `gen-clips` 의 파일 확인이 막았다 —
+#    **승인 게이트가 아니라 그 뒤의 자가 막은 것**이다.
+# 🔴 그러니 **머릿수로 센다.** 「해시가 나왔나」가 아니라 「그림이 몇 장인가」다.
+N="$(find "$D/scenes" -maxdepth 1 -name 'cut*.png' | wc -l | tr -d ' ')"
+[ "$N" -gt 0 ] || {
+  echo "❌ 그림이 한 장도 없다 ($D/scenes) — 승인할 것이 없다." >&2
+  echo "   🔴 빈 폴더도 해시는 나온다(e3b0c442… = 빈 입력). 그래서 장수로 센다." >&2
+  echo "   워크트리를 새로 열었다면 이진 산출물이 안 따라온 것일 수 있다:" >&2
+  echo "   ./scripts/return-artifacts.sh  또는 본 체크아웃에서 복사" >&2
+  exit 1; }
 
 if [ "$MODE" = "--check" ]; then
   [ -s "$A" ] || {
@@ -46,6 +63,6 @@ if [ "$MODE" = "--check" ]; then
 fi
 
 printf '%s\n%s\n%s\n' "$H" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  "그림 $(find "$D/scenes" -maxdepth 1 -name 'cut*.png' | wc -l | tr -d ' ')장 — 사람이 보고 승인" > "$A"
+  "그림 ${N}장 — 사람이 보고 승인" > "$A"
 echo "✅ 그림 승인 기록 · $A"
 echo "   이제 클립을 구울 수 있다. 🔴 컷을 하나라도 다시 구우면 승인이 깨진다(해시가 달라진다)."
