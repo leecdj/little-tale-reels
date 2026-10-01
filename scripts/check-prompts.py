@@ -163,7 +163,21 @@ def main():
             if who not in propcast:
                 seen[who] = seen.get(who, 0) + 1
     multi = sorted(w for w, n in seen.items() if n >= 2)
-    missing = [w for w in multi if w not in props_txt]
+    # 🔴 **`brand/cast.json` 에 있는 배우는 편이 안 적어도 된다** (2026-10-01 신설).
+    #    그 원장이 생기면서 `scene-prompt` 가 편의 배우 묘사를 **걷어 내고** 원장 것으로
+    #    갈아 끼운다. 그런데 이 관문은 그걸 몰라서 «편에 적어라»고 막았다 —
+    #    묘사를 한 곳으로 모으자 **그 모은 것을 쓰지 말라고 막는** 꼴이 됐다.
+    #    (CLAUDE.md §9 의 거울상: 규칙을 세우려던 가드가 그 규칙을 막는 자리다)
+    _ledger = set()
+    try:
+        import json as _json, os as _os
+        with open(_os.path.join(str(ROOT), "brand", "cast.json"), encoding="utf-8") as _f:
+            _ledger = set((_json.load(_f).get("actors") or {}).keys())
+    except FileNotFoundError:
+        pass
+    except Exception as _e:
+        print(f"  🔺 brand/cast.json 을 못 읽었다({_e}) — 편에 적혔는지로만 본다", file=sys.stderr)
+    missing = [w for w in multi if w not in props_txt and w not in _ledger]
     if missing:
         err.append(f"P3 {missing} 가 2컷 이상 나오는데 `meta.props` 에 없다 — "
                    f"의상·머리·소품 상태를 **편 단위로** 박아라(그 필드가 모든 컷 "
