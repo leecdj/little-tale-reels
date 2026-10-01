@@ -462,6 +462,28 @@ t "C9 배선 없는 검사기를 잡는다"                 "$(_wire none)" "HIT
 t "C9 게이트에 걸면 통과한다"                    "$(_wire gate)" "MISS"
 t "C9 «짝 시험»은 배선으로 안 센다"              "$(_wire test)" "HIT"
 
+
+# ── C8-b. 번호가 파일을 건너 겹치는 자리 ── (2026-10-01 · ADR-0580)
+#
+# 🔴 왜 이 시험이 있나 — C8 본절은 «한 파일 안»만 본다. 그래서 2026-10-01 전수에서
+#    **13개**가 파일을 건너 겹쳐 있었는데 아무 검사도 못 봤다(P1·R1·S1~S5 …).
+#    🔴 «지금 겹침 0» 만 시험하면 이 절이 헛돌아도 초록이다 — 그래서 **일부러 충돌을
+#    만들어 잡는지**를 먼저 본다. 바닥을 «연» 쪽을 재는 tn 과 같은 규율이다.
+# 🔴 사본이 아니라 **진짜 레포**에서 잰다 — check-harness.py 는 `_repo_files` 를 들여오고
+#    repo_root() 로 자리를 잡아서 임시 폴더에 복사하면 import 부터 죽는다. 그래서 임시
+#    검사기 둘을 scripts/ 에 **잠깐** 두고, trap 으로 반드시 치운다.
+echo "▶ C8-b 번호가 파일을 건너 겹치는 자리"
+C8B_A="scripts/check-zzc8btesta.py"; C8B_B="scripts/check-zzc8btestb.py"
+c8b_clean() { rm -f "$C8B_A" "$C8B_B"; }
+trap c8b_clean EXIT
+printf 'err.append(f"ZZ1 %s")\n' 'x' > "$C8B_A"
+printf 'err.append(f"ZZ1 %s")\n' 'y' > "$C8B_B"
+C8B_OUT="$(python3 scripts/check-harness.py 2>&1 || true)"
+c8b_clean; trap - EXIT
+t "일부러 만든 충돌(ZZ1)을 잡는다"  "$C8B_OUT" "ZZ1 이 두 검사기에서 다른 뜻"
+t "어느 두 파일인지 말한다"         "$C8B_OUT" "check-zzc8btesta.py"
+t "치운 뒤에는 겹침이 없다"         "$(python3 scripts/check-harness.py 2>&1)" "번호가 파일을 건너 겹치는 자리 없다"
+
 [ "$FAIL" = "0" ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
 
 echo "▶ C10·C11·C12 — 문서 ↔ 코드 계약 (2026-09-30 신설 · ADR-0534 를 쓰다가 드러난 자리)"
