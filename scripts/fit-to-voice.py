@@ -285,6 +285,25 @@ def main():
             else:
                 too_short.append((c["n"], avail_real, round(bare, 2)))
 
+        # 🔴 **`clipVoice` 컷은 클립이 길이를 정한다** (2026-10-02 · ADR-0534 갈래).
+        #    대사 컷은 합성에서 **클립 자신의 소리**를 쓴다(`lipsync-align` 이 「소리가 클립
+        #    자신의 것이다」로 찍는다). 그런데 이 파일엔 `clipVoice` 가 **한 글자도 없어서**
+        #    우리 TTS 길이로 컷을 재고 있었다 — 그 mp3 는 화면에 안 나가는 소리다.
+        #    🔴 실측(2026-10-02 · EP.26): 대본을 고쳐 음성을 다시 굽자 같은 대사 줄의
+        #       TTS 가 1.20초 → **1.40초**로 흔들렸고(모델이 매번 조금 다르게 읽는다),
+        #       컷이 1.4초가 되어 **1.2초짜리 클립보다 길어졌다.** 합성이 「클립이 컷보다
+        #       짧습니다」로 죽었다. 자막 글자는 한 자도 안 바뀌었는데 터진 자리다.
+        #    👉 클립 길이를 그대로 쓴다. 늘리지도 줄이지도 않는다.
+        if c.get("clipVoice"):
+            _cp = os.path.join(a.folder, "clips", f"cut{c['n']}.mp4")
+            if os.path.exists(_cp):
+                _cd = round(dur(_cp), 2)
+                if _cd > 0 and abs(_cd - after) > 0.01:
+                    print(f"   · 컷{c['n']}: 소리가 클립 것이라 길이를 클립에 맞춥니다 "
+                          f"({after}초 → {_cd}초)")
+                    after = _cd
+                    slots = [round(_cd / max(1, len(slots)), 2)] * len(slots)
+
         total_before += before
         total_after += after
         c["voSec"] = slots
