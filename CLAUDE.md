@@ -230,6 +230,10 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
     가 [ADR-0185](docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)
     **D1·D2 를 갈음**했다 — 「일요일 제외 20:00」과 릴스 간격 경고는 죽었다. **D4 채널 명시는 산다**).
     🔴 **릴스를 21:00 에 넣지 않는다** — 거기는 카드뉴스(Aside 담당) 자리고 `publish-buffer.sh` 가 거절한다.
+    🔴 **버퍼에 올릴 때 캡션은 «항상» v7 이야기형이다** (2026-10-02 사장님 지시 · ADR-0604 **D6**).
+    `publish-buffer.sh` 가 **R2 업로드보다 먼저** 캡션 자를 돌리고 안 맞으면 **거절한다** —
+    `[EP.NN]` 머리가 없거나 · 옛 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)이거나 · 뼈대 자리표시자가 남았으면 멈춘다.
+    이미 나간 편을 일부러 다시 올릴 때만 `--caption-era-waive "<왜>"` (카드뉴스에는 안 걸린다).
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
   · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
     이 [ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
