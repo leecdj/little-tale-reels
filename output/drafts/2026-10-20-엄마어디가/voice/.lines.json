@@ -1,10 +1,9 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|밥 먹다 말고",
-  "1-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|엄마가 일어났어",
-  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|\"엄마 어디 가!\"",
-  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|나 떼쓰는 거 아니야",
-  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|아는 얼굴이 엄마뿐이야",
-  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|==엄마==가 어디 가는지",
-  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|5c28c2f8d1|알아야 된단 말이야",
+  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|73bb0ef07e|엄마가 갑자기 일어났어",
+  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|73bb0ef07e|\"엄마 어디 가!\"",
+  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|73bb0ef07e|나 떼쓰는 거 아니야",
+  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|73bb0ef07e|여긴 아는 사람이 엄마뿐",
+  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|73bb0ef07e|==엄마==가 어디 가는지",
+  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|73bb0ef07e|알아야 된단 말이야",
   "say": "ONETAKE|Kore|0.816|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|597a038e9d|이 노래//끝날 때까지 올게."
 }

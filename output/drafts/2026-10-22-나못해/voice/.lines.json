@@ -1,10 +1,9 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|어제는 혼자 올라갔는데",
-  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|\"나 혼자서 못 해.\"",
-  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|나 못 해서",
-  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|그러는 거 아니야",
-  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|사실은 혼자 할 수 있어",
-  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|==엄마==가 봐 줘야",
-  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|4b4515520d|올라갈 수 있단 말이야",
+  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|6e3e338ad1|어제까진 혼자 했는데",
+  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|6e3e338ad1|\"나 혼자서 못 해.\"",
+  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|6e3e338ad1|==엄마==가 보고 있잖아",
+  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|6e3e338ad1|잘못하면 웃을까 봐",
+  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|6e3e338ad1|나 잘하는 것처럼",
+  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|6e3e338ad1|보이고 싶어",
   "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|fbd487d66a|혼자 해도//엄마 안 가."
 }

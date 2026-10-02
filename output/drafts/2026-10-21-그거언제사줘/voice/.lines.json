@@ -1,12 +1,12 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|마트만 오면",
-  "1-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|저 인형이 보여",
-  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|\"인형 언제 사줘?\"",
-  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|나 조르는 거 아니야",
-  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|사 준다고 했잖아",
-  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|근데 ==나중에==가",
-  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|언제인지 모르겠어",
-  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|==엄마==, 안 될 거면",
-  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|a058fb164c|안 된다고 해 줘",
+  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|마트만 오면",
+  "1-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|저 인형이 보여",
+  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|\"인형 언제 사줘?\"",
+  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|나 조르는 거 아니야",
+  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|사 준다고 약속 했잖아",
+  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|근데 ==나중에==가",
+  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|언제인지 몰라",
+  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|==엄마가==, 약속을",
+  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|2098605b2e|지켜주면 좋겠어",
   "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|98fb6cefb4|갖고 싶구나//하지만 오늘은 안 사."
 }

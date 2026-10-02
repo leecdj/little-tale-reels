@@ -5852,6 +5852,87 @@ def check(folder, lang=None):
             print(f"   \U0001F53A S121 `meta.place` 가 비어 있다 — 원장이 집 안/밖을 못 센다"
                   f"(ADR-0532 D5 · rank-performance.py 의 장소 칸)")
 
+    # ── S128. 이 대본이 그 클립에 들어가나 — **굽기 전에** 센다 ── (2026-10-02 · ADR-0612)
+    # 🔴 사장님 「너무 뒤에 체크하는 게이트가 많다 … 수정하고 고치고 시간만 오래 걸린다」.
+    #    실측(2026-10-02): 「대사만 새로 굽고 순서만 바꿔라」 한 줄에 **왕복이 다섯 번** 났다.
+    #    매번 음성(2분) → 프레임(8분) → 합성(3분)을 다 지나고 **그제서야** 「클립이 컷보다
+    #    짧습니다」가 나왔다. 그 판정은 **글자 수와 클립 길이만 있으면 2초면 나온다.**
+    # 🔴 **배수를 짐작하지 않는다 — 이 편의 제 음성으로 잰다.** 글자당 초는 글자마다 다르다
+    #    (실측 0.165~0.277). 내가 0.145 로 짐작해 사장님께 「27자 쓸 수 있다」고 알렸는데
+    #    실제 한계는 20자였고, 그 말을 믿고 쓰신 줄이 넘쳤다. **짐작한 자가 사람을 속였다.**
+    #    👉 `voice/v-N-M.mp3` 가 이미 있으면 그걸로 «이 편의 글자당 초»를 재고, 없으면
+    #       재고 편 중앙값(0.21)으로 본다. 재는 쪽이 있으면 언제나 재는 쪽이 이긴다.
+    # 🔺 **경고다** — 굽고 나면 `fit-to-voice` 가 실제 길이로 다시 잰다. 여기서 막으면
+    #    아직 음성이 없는 새 편이 한 글자도 못 쓴다. 여기 일은 «미리 알려 주는 것»이다.
+    # 🔴 **짐작은 줄이고 «이미 잰 것»을 쓴다** (2026-10-02 두 번째 판). 첫 판은 글자당 초의
+    #    중앙값으로 전부 짐작해서 **헛경보를 냈다**(EP.26 컷3 을 3.2초로 봤는데 실제 2.8초).
+    #    울리는 늑대는 없느니만 못하다 — 사장님이 치우라는 게 바로 그런 게이트다.
+    #    👉 `voice/.lines.json` 이 **줄마다 그때 읽은 글**을 적어 둔다. 글이 그대로면 그 줄의
+    #       mp3 길이가 **정답**이고, 바뀐 줄만 글자당 초로 짐작한다.
+    #    🔺 `clipVoice`(대사) 컷은 뺀다 — `fit-to-voice` 가 10% 안이면 당겨서 맞춘다.
+    _S128_FALLBACK = 0.21
+    def _s128_dur(_p):
+        try:
+            return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                                         "format=duration", "-of", "csv=p=0", _p],
+                                        capture_output=True, text=True).stdout.strip() or 0)
+        except Exception:
+            return 0.0
+    def _s128_ch(_t):
+        return len(re.sub(r"[^가-힣A-Za-z0-9?!.]", "", str(_t).replace("==", "")))
+    try:
+        _led = json.load(open(os.path.join(folder, "voice", ".lines.json"), encoding="utf-8"))
+    except Exception:
+        _led = {}
+    _rates, _s128 = [], []
+    for _c2 in cuts:                                   # ① 이 편의 글자당 초를 «안 바뀐 줄»로 잰다
+        for _i2, _t2 in enumerate(cap_lines(_c2)):
+            _key = f"{_c2.get('n')}-{_i2}"
+            _mp = os.path.join(folder, "voice", f"v-{_key}.mp3")
+            if str(_led.get(_key, "")).split("|")[-1] != str(_t2) or not os.path.exists(_mp):
+                continue
+            _k2, _d2 = _s128_ch(_t2), _s128_dur(_mp)
+            if _k2 and _d2 > 0:
+                _rates.append(_d2 / _k2)
+    _rate = sorted(_rates)[len(_rates) // 2] if _rates else _S128_FALLBACK
+    for c in cuts:
+        if c.get("rcard") or c.get("clipVoice"):
+            continue
+        _cp = os.path.join(folder, "clips", f"cut{c.get('n')}.mp4")
+        if not os.path.exists(_cp):
+            continue
+        _cd = _s128_dur(_cp)
+        if _cd <= 0:
+            continue
+        _ls = cap_lines(c)
+        _need, _guessed = 0.15 * max(0, len(_ls) - 1), 0
+        for _i, _t in enumerate(_ls):
+            _key = f"{c.get('n')}-{_i}"
+            _mp = os.path.join(folder, "voice", f"v-{_key}.mp3")
+            if str(_led.get(_key, "")).split("|")[-1] == str(_t) and os.path.exists(_mp):
+                _need += _s128_dur(_mp)                # 글이 그대로다 — 잰 값이 정답
+            else:
+                _need += _s128_ch(_t) * _rate          # 바뀐 줄만 짐작
+                _guessed += 1
+        # 🔴 **짐작이 하나라도 섞이면 입을 다문다** (2026-10-02 세 번째 판 · 실측으로 배웠다).
+        #    글자당 초는 줄마다 0.165~0.277 로 갈린다 — 같은 편 안에서도 1.7배다. 그래서
+        #    «새로 쓴 줄»은 글자 수로 못 맞힌다. 실제로 아까 넘쳤던 대본을 다시 넣어 봤더니
+        #    **이 검사가 못 잡았다**(3.45초로 봤는데 실제 4.30초였다).
+        #    👉 못 맞히는 자리에서 조용한 쪽을 고른다. 울리는 늑대는 없느니만 못하다 —
+        #       사장님이 치우라는 게 바로 그런 게이트다.
+        #    🔴 **그래도 쓸모가 남는다**: 글을 안 바꾸고 «순서만» 옮기는 일(오늘 EP.27)에서는
+        #       모든 줄이 잰 값이라 **정확하다.** 굽기 전에 2초면 답이 나온다.
+        #    🔺 새로 쓴 줄은 `fit-to-voice` 가 음성을 굽고 **프레임 가기 전에** 잡는다.
+        if _guessed:
+            continue
+        if _need > _cd + 0.05:
+            _s128.append(f"컷{c.get('n')} {_need:.1f}초 > 클립 {_cd:.1f}초 "
+                         f"({_need - _cd:+.1f}초" + (f" · 새 줄 {_guessed}개는 {_rate:.3f}초/자로 짐작" if _guessed else " · 전부 잰 값") + ")")
+    if _s128:
+        print("   \U0001F53A S128 대본이 클립보다 깁니다 — **굽기 전에** 줄이세요 (ADR-0612):")
+        for _m in _s128:
+            print(f"      · {_m}")
+
     caps = sum(len(cap_lines(c)) for c in cuts)
     # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
     #    호출 자리는 들여쓰기가 제각각이라 감싸다가 멀쩡한 편을 반려시켰다(2026-08-26 실측).

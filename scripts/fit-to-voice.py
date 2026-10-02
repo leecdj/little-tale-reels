@@ -298,11 +298,62 @@ def main():
             _cp = os.path.join(a.folder, "clips", f"cut{c['n']}.mp4")
             if os.path.exists(_cp):
                 _cd = round(dur(_cp), 2)
+                # 🔴 **깎되, 말을 자르면서 깎지는 않는다** (2026-10-02 · 사장님 「대사 부분이
+                #    뒤에 씹혀서 다음 장면 대사가 나온다」). 처음엔 그냥 클립 길이로 깎았는데
+                #    그 줄의 TTS 가 1.40초라 **0.2초가 잘려 다음 컷으로 넘어갔다.**
+                #    조용히 깎는 것이 바로 그 사고였다 — 이제 소리를 내고 멈춘다.
+                _spoken = max((dur(os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3"))
+                               for i in range(len(slots))
+                               if os.path.exists(os.path.join(a.folder, "voice",
+                                                              f"v-{c['n']}-{i}.mp3"))), default=0.0)
+                # 🔴 **10% 안이면 당겨서 맞춘다 — 넘으면 멈춘다** (2026-10-02).
+                #    TTS 는 같은 글을 매번 조금 다르게 읽는다(실측: 같은 대사 줄이 1.27 →
+                #    1.50초). 대사 클립은 길이가 고정이라 그 흔들림이 **매번 터진다.**
+                #    재굴림은 운에 맡기는 것이라 결정적이지 않다 — 그래서 **잰 만큼 당긴다.**
+                #    🔺 10% 는 귀로 못 가르는 폭이다(실측 4.7% 로 맞췄다). 그보다 크면
+                #       당겨서 될 일이 아니라 **대본이 그 칸에 안 맞는 것**이므로 멈춘다.
+                #    🔴 묵음을 떼는 길은 없다 — 이 mp3 는 파이프라인이 이미 깎아서 통째로 말이다
+                #       (실측: -55dB 문턱에서도 묵음 0구간).
+                if _cd > 0 and _spoken > _cd + 0.02:
+                    _k = _spoken / _cd
+                    if _k > 1.10:
+                        sys.exit(
+                            f"❌ 컷{c['n']}: 대사 음성 {_spoken:.2f}초가 클립 {_cd:.2f}초보다 "
+                            f"{(_k - 1) * 100:.0f}% 깁니다 — 당겨서 될 폭이 아닙니다.\n"
+                            f"   자막을 줄이거나 대사 클립을 다시 구우세요(크레딧).")
+                    for i in range(len(slots)):
+                        _m = os.path.join(a.folder, "voice", f"v-{c['n']}-{i}.mp3")
+                        if not os.path.exists(_m):
+                            continue
+                        _tmp = _m + ".fit.mp3"
+                        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", _m,
+                                        "-filter:a", f"atempo={_k:.4f}", _tmp], check=True)
+                        os.replace(_tmp, _m)
+                    print(f"   · 컷{c['n']}: 대사 음성을 {_k:.3f}배 당겨 클립에 맞췄습니다 "
+                          f"({_spoken:.2f}초 → {_cd:.2f}초)")
                 if _cd > 0 and abs(_cd - after) > 0.01:
                     print(f"   · 컷{c['n']}: 소리가 클립 것이라 길이를 클립에 맞춥니다 "
                           f"({after}초 → {_cd}초)")
                     after = _cd
                     slots = [round(_cd / max(1, len(slots)), 2)] * len(slots)
+
+        # 🔴 **클립보다 긴 컷은 여기서 멈춘다 — 프레임 8분을 태우기 전에** (2026-10-02 · ADR-0612).
+        #    사장님 「너무 뒤에 체크하는 게이트가 많다 … 시간만 오래 걸린다」. 실측: 오늘
+        #    「클립이 컷보다 짧습니다」가 **합성에서** 두 번 터졌고, 그때마다 음성(2분) +
+        #    프레임(8분) + 합성(3분)을 다 태운 뒤였다. 그 판정에 필요한 둘(컷 길이·클립 길이)은
+        #    **바로 이 줄에서 이미 손에 있다.**
+        #    🔺 글자 수로 미리 맞히는 길은 안 된다 — 글자당 초가 줄마다 0.165~0.277 로 갈린다
+        #       (실측). 그래서 «굽고 나서, 그리는 건 전에» 가 제일 앞 자리다.
+        _cp2 = clip_path(a.folder, c["n"])
+        if _cp2 and os.path.exists(_cp2):
+            _cd2 = dur(_cp2)
+            if _cd2 > 0 and after > _cd2 + 0.05:
+                _r2 = (after - _cd2)
+                sys.exit(
+                    f"❌ 컷{c['n']}: 자막·음성이 {after:.2f}초인데 클립이 {_cd2:.2f}초입니다 "
+                    f"({_r2:+.2f}초).\n"
+                    f"   자막을 {_r2 / max(0.12, after / max(1, sum(len(str(x)) for x in (c.get('vo') or [])))):.0f}자쯤 "
+                    f"줄이세요. 지금 줄: " + " / ".join(str(x) for x in (c.get("vo") or [])))
 
         total_before += before
         total_after += after
