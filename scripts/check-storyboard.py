@@ -4173,6 +4173,58 @@ def check(folder, lang=None):
                     f"떨어진다 — 「다가간다」고 적고도 안 움직인다(2026-10-01 에 7컷이 "
                     f"그랬다). 「얼굴로 다가간다」는 `dolly-in` 이다")
 
+    # ── S126. 훅 박스 문구(`meta.hook`) ── (2026-10-02 · ADR-0607)
+    # 🔴 v2 화면의 **맨 위 한 줄**이다 — 0.0초부터 끝까지 서 있고, 그 편이 «무엇에 대한
+    #    이야기인지»를 혼자 말한다. 벤치마크 12편 중 9편이 쓰는 자리이고 우리 화면엔 없었다.
+    #    형식: [넓은 장소·일상 장면] + 아이가 + [부모 말로 된 행동] + 할 때.
+    # 🔺 **옵트인 편만 본다** — `meta.layout: "hookbox-v2"` 가 없으면 이 절은 통째로 건너뛴다.
+    if str((meta or {}).get("layout") or "") == "hookbox-v2":
+        _hk = str((meta or {}).get("hook") or "").strip()
+        if not _hk:
+            err.append("S126 meta.hook 이 비었다 — v2 화면의 맨 위 줄이다. "
+                       "「마트에서 아이가//==인형 사 달라고== 조를 때」 꼴로 적어라 "
+                       "(장소·장면 + 아이가 + 부모 말로 된 행동 + 할 때)")
+        else:
+            _lines = _hk.split("//")
+            if len(_lines) != 2:
+                err.append(f"S126 meta.hook 은 **두 줄**이다 — `//` 가 {len(_lines) - 1}개다: {_hk!r}")
+            # 🔴 한 줄 한계는 **글자수가 아니라 폭**에서 온다 — 좌우 여백 5cqw 씩이라 90cqw 가
+            #    남고, 한글은 글자폭이 거의 1em 이라 8cqw 글자로 11.25자다(brand/reel-frame.css).
+            #    여기 숫자는 그 기하를 **올림 없이** 옮긴 것이다(산문에 규격을 복제하지 않는다).
+            for _i, _ln in enumerate(_lines):
+                _n = len(re.sub(r"[^가-힣A-Za-z0-9?!]", "", _ln.replace("==", "")))
+                if _n > 11:
+                    err.append(f"S126 meta.hook {_i + 1}번째 줄이 {_n}자다 — 11자를 넘으면 "
+                               f"줄이 넘치거나 글자가 줄어든다: {_ln!r}")
+            if _hk.count("==") != 2:
+                err.append("S126 meta.hook 의 `==강조==` 는 **정확히 한 덩어리**다 — "
+                           "행동 부분에만 건다")
+            if any(q in _hk for q in ('"', "'", "\u201c", "\u201d")):
+                err.append("S126 meta.hook 에 따옴표를 쓰지 않는다 — 아이 대사를 인용하면 "
+                           "«무엇에 대한 이야기인가»가 아니라 «무슨 말을 했나»가 된다")
+
+    # ── S127. 그리드 썸네일 자리(`meta.thumbAt`) ── (2026-10-02 · ADR-0607)
+    # 🔴 v2 는 **앞 커버를 안 붙인다**(0.0초부터 본편). 그래서 프로필 그리드에 뜰 한 장을
+    #    «영상 안의 프레임»으로 고른다 — Buffer `thumbnailOffset` 으로 넘긴다.
+    #    비우면 Buffer 가 **첫 프레임**을 잡는데, 그건 거의 늘 컷1 의 시작이라 얼굴이 작다.
+    if str((meta or {}).get("layout") or "") == "hookbox-v2":
+        _ta = (meta or {}).get("thumbAt")
+        if _ta is None:
+            err.append("S127 meta.thumbAt 이 없다 — v2 는 앞 커버가 없어서 그리드에 뜰 "
+                       "프레임을 편마다 고른다(ms). 아이 얼굴 감정이 크게 보이고 "
+                       "눈 감김·컷 전환 중간이 아닌 자리로")
+        else:
+            try:
+                _tf = float(_ta)
+            except (TypeError, ValueError):
+                _tf = -1
+            _body = sum(float(c.get("sec") or 0) for c in (d.get("cuts") or []))
+            if _tf < 0:
+                err.append(f"S127 meta.thumbAt 은 **밀리초 숫자**다: {_ta!r}")
+            elif _body and _tf > _body * 1000:
+                err.append(f"S127 meta.thumbAt({_tf:.0f}ms)이 본문({_body * 1000:.0f}ms)보다 "
+                           f"뒤다 — CTA·엔드카드 구간이 그리드에 뜬다")
+
     # ── S125. 한 편의 표정이 **전부 같은 말**이다 ── (2026-10-01 · ADR-0583)
     #
     # 🔴 **왜 생겼나** — 2026-10-01 실측. EP.26·27 의 `cuts[].face` 가 다섯 컷 내내

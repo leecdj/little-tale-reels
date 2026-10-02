@@ -38,6 +38,21 @@
 @font-face{font-family:"Black Han Sans";font-style:normal;font-weight:400;font-display:block;
   src:url("./fonts/BlackHanSans-latin-400.woff2") format("woff2");
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+/* 🔴 **Pretendard — 훅 박스와 자막 2종의 얼굴** (2026-10-02 사장님 확정 · ADR-0607).
+   왜 바꾸나: 3040 엄마가 보는 화면인데 주아(둥근 굵은체)는 **아이용으로 읽힌다.**
+   벤치마크 12편 중 9편이 «그 편의 상황 한 줄»을 상단에 고정하고, 고급스러운 쪽은
+   글자와 장면을 **검은 판으로 분리**하고 외곽선 대신 **그늘**을 쓴다.
+   🔴 세 굵기를 쓰는 이유가 각각 다르다 — ExtraBold 는 **소리 낸 말**(제일 앞으로 나온다),
+      Bold 는 **훅 박스**(읽히되 자막을 안 이긴다), Medium 은 **속마음**(박스가 대비를 내므로
+      획을 가늘게 둬야 «생각»으로 읽힌다). 굵기를 하나로 줄이면 그 셋이 한 소리가 된다.
+   🔴 네트워크로 안 불러온다 — 레포에 심는다 (ADR-0089). 라이선스는
+      `brand/fonts/_license/Pretendard-OFL.txt` (SIL OFL 1.1). */
+@font-face{font-family:"Pretendard";font-style:normal;font-weight:500;font-display:block;
+  src:url("./fonts/Pretendard-Medium.woff2") format("woff2")}
+@font-face{font-family:"Pretendard";font-style:normal;font-weight:700;font-display:block;
+  src:url("./fonts/Pretendard-Bold.woff2") format("woff2")}
+@font-face{font-family:"Pretendard";font-style:normal;font-weight:800;font-display:block;
+  src:url("./fonts/Pretendard-ExtraBold.woff2") format("woff2")}
 @font-face{font-family:"Gowun Dodum";font-style:normal;font-weight:400;font-display:block;
   src:url("./fonts/GowunDodum-400.woff2") format("woff2")}
 @font-face{font-family:"Quicksand";font-style:normal;font-weight:400;font-display:block;
@@ -97,6 +112,9 @@
   /* 🔴 간판·회차 — 좌상단 배지가 쓰는 얼굴 (2026-09-22). 커버 제목은 `--font-wordmark`(고운바탕)라
      둘이 **목소리로 갈린다**: 시끄러운 프로그램 이름 · 조용한 오늘 이야기. */
   --font-marquee: "Black Han Sans", "Jua", ui-sans-serif, system-ui, sans-serif;
+  /* 🔴 훅 박스·자막 2종 (ADR-0607). 굵기는 쓰는 자리에서 고른다 — 여기는 얼굴만 정한다. */
+  --font-hook:    "Pretendard", "Gowun Dodum", ui-sans-serif, system-ui, sans-serif;
+  --font-cap:     "Pretendard", "Gowun Dodum", ui-sans-serif, system-ui, sans-serif;
   --fs-hook:    92px;   /* 🔴 폐기 예정(2026-08-15) — 1장 훅이 72px(`.slide.hook .hl`, cardnews.html)로 바뀌었다.
                            이 토큰은 풀블리드 시절 값이라 이제 안 쓸 수 있으나, 다른 참조처가 있을 수 있어
                            확인 전엔 값을 바꾸지 않는다(범위 밖). */

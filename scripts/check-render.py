@@ -157,6 +157,24 @@ CAP_H1_RC = 75       # 선생님 자막 — 예전 그대로(잉크)
 #    검사기 자신의 자로 잰 실측: 속마음 11.5~14.1% · 대사 **9.5%**.
 #    외곽선이 **없으면** 0~2% 라 이 값은 «삼켜진 스트로크»를 그대로 잡는다.
 R11_4_DARK_MIN = 0.06
+# ── 훅 박스 v2 (2026-10-02 · ADR-0607) ─────────────────────────────────────
+# 🔴 v2 는 **대사 자막에 외곽선이 없다** — 대비를 그늘 3겹이 낸다. 그래서 R11-4 의
+#    «어두운 획»(dark_r)이 구조적으로 0% 이고, 옛 자를 그대로 대면 **멀쩡한 화면을 반려한다.**
+#    대신 **그늘**을 잰다. 실측(2026-10-02 · 두 편 16프레임):
+#        대사  흰 61.5~63.3% · 그늘 68.2~71.5%
+#        속마음 흰 12.4~16.4% · 그늘 81.6~85.7%
+#    그늘이 통째로 삼켜지면(text-shadow 가 안 걸리면) 이 값이 한 자릿수로 떨어진다.
+R11_4_V2_SHADE_MIN = 0.45      # 실측 최저 68.2% 의 2/3 — «삼켜짐»만 잡고 미세 조정은 안 잡는다
+# 🔴 자막 아랫변이 v2 에서 내려갔다 — 속마음이 **박스**가 되면서 아래 패딩이 붙었다.
+#    실측: 속마음 y1446~1558 · 대사 y1454~1541 (두 편 16프레임 전부 같은 값).
+#    대사는 옛 CAP_BOTTOM(1539)+오차 안에 들어온다 — 속마음만 새 값이 필요하다.
+CAP_BOTTOM_V2_INNER = 1558
+# 🔴 v2 자막은 **한 줄이 113px** 이다(실측 · 두 편 16프레임). 옛 값 75(연기 자막 형광펜
+#    상자)는 글자가 작고 박스 패딩이 없던 시절의 것이라 v2 에선 **모든 프레임이 걸린다.**
+#    규격은 「한 화면 최대 2줄」이므로 두 줄(214px)까지 받고 세 줄에서 막는다.
+#    실측: 1줄 113 · 2줄 214 → 문턱은 그 사이가 아니라 **2줄 위**다(230).
+CAP_H1_V2 = 113
+CAP_H_MAX_V2 = 230
 CAP_TOL = 12          # 반올림·안티에일리어싱 여유
 CAP_H_MAX = 120      # 연기: 1줄(75) 과 2줄(162) 사이 — 넘으면 세 줄이다 (T11 v4)
 CAP_H_MAX_RC = 140   # 선생님: 1줄(75) 과 2줄(≈185) 사이 (T11 v3 · 그대로)
@@ -1241,6 +1259,14 @@ def check_reel(folder):
         except (OSError, ValueError):
             pass
     _CAP_H1, _CAP_BOTTOM, _CAP_BOTTOM_RC = _LC.CAP_H1, _LC.CAP_BOTTOM, _LC.CAP_BOTTOM_RC
+    # 🔴 훅 박스 v2 (ADR-0607) — 자막 두 종의 «모양»이 바뀌어 두 자를 가른다 (위 상수 주석)
+    _V2 = False
+    if _sj0:
+        try:
+            _V2 = str((json.load(open(_sj0, encoding="utf-8")).get("meta") or {})
+                      .get("layout") or "") == "hookbox-v2"
+        except (OSError, ValueError):
+            pass
     # 🔴 연구 자막 규격도 언어가 든다 (ADR-0160) — 자면이 갈리면 «두 줄»의 높이가 갈린다
     _CAP_H1_RC, _CAP_H_MAX_RC = _LC.CAP_H1_RC, _LC.CAP_H_MAX_RC
 
@@ -2131,6 +2157,10 @@ def check_reel(folder):
         #    같은 위반을 두 곳에서 판정하게 되고, 진단 메시지가 갈린다.
         _cap_bottom = (_CAP_BOTTOM_RC if p in rcard_frames else _CAP_BOTTOM) \
             + cap_dy.get(p, 0)          # cuts[].capY — 그 컷만 자막을 민다
+        # 🔴 v2 **속마음**은 박스라 아래 패딩만큼 더 내려간다 (실측 1558 · 위 상수 주석).
+        #    대사는 박스가 없어 옛 값(±12) 안에 그대로 든다 — 그래서 갈래로 가른다.
+        if _V2 and p not in rcard_frames and p not in said_frames:
+            _cap_bottom = CAP_BOTTOM_V2_INNER + cap_dy.get(p, 0)
         if abs(y1 - _cap_bottom) > CAP_TOL:
             fails.append(
                 f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{_cap_bottom} "
@@ -2152,6 +2182,10 @@ def check_reel(folder):
         _h1 = (_CAP_H1_RC if p in rcard_frames
                else CAP_H1_SAID if p in said_frames else CAP_H1_INNER)
         _hmax = _CAP_H_MAX_RC if p in rcard_frames else CAP_H_MAX
+        # 🔴 v2 는 글자가 크고 속마음에 박스 패딩이 붙어 한 줄이 113px 이다 (위 상수 주석).
+        #    규격이 **최대 두 줄**을 허락하므로 두 줄까지 받는다.
+        if _V2 and p not in rcard_frames:
+            _h1, _hmax = CAP_H1_V2, CAP_H_MAX_V2
         if h > _hmax:
             fails.append(f"R11-3 자막 줄바꿈: {p} 박스 높이 {h}px — 한 줄은 {_h1}px 다 "
                          f"(글자수를 줄여라 · check-storyboard.py CAP_MAX)")
@@ -2187,7 +2221,30 @@ def check_reel(folder):
             #    0~2% 다(채움색만 남는다). 0.06 은 그 위에 있고 실측 최저(9.5%)보다 아래라,
             #    «삼켜진 스트로크»는 여전히 잡고 «얇은 스트로크»는 안 잡는다.
             #    짝 시험이 그 둘을 **각각** 못 박는다(없는 것은 잡는가 · 있는 것은 통과하는가).
-            if white_r < 0.10:
+            # 🔴 **v2 대사 자막엔 외곽선이 없다 — 그늘이 그 일을 한다** (ADR-0607).
+            #    그래서 `dark_r` 이 구조적으로 0% 다. 옛 자를 대면 멀쩡한 화면을 반려한다.
+            #    여기서 보는 것은 **그늘이 통째로 삼켜졌나**이고, 자는 위 R11_4_V2_SHADE_MIN 이다.
+            _v2_said = _V2 and p in said_frames
+            if _v2_said:
+                # 🔴 **그늘은 `ink` 안에 없다** (2026-10-02 · 첫 판이 0.0% 를 냈다).
+                #    `ink` 는 `on`(알파 ≥ ALPHA_ON)인 **불투명** 화소만 담는데, text-shadow 는
+                #    흐릿한 **반투명** 테두리다 — 그 자가 그늘을 **구조적으로 못 본다.**
+                #    👉 띠 전체에서 «알파가 있고 어두운» 화소를 센다. 실측(두 편 16프레임):
+                #       대사 68.2~71.5% · 속마음 81.6~85.7% · 그늘이 삼켜지면 한 자릿수.
+                _seg_a = a[y0:y1 + 1]
+                _al = _seg_a[:, :, 3]
+                _l = (0.299 * _seg_a[:, :, 0] + 0.587 * _seg_a[:, :, 1]
+                      + 0.114 * _seg_a[:, :, 2])
+                _any = _al > 40
+                shade_r = float(((_al > 40) & (_l < 90))[_any].mean()) if _any.any() else 0.0
+                if white_r < 0.10:
+                    fails.append(f"R11-4 자막 채움(흰 글자)이 없다: {p} 밝은 픽셀 {white_r:.0%} — "
+                                 f"reel-frame.css .cap 의 color 가 삼켜졌는지 확인")
+                elif shade_r < R11_4_V2_SHADE_MIN:
+                    fails.append(f"R11-4 자막 그늘이 없다: {p} 어두운 픽셀 {shade_r:.1%} "
+                                 f"(문턱 {R11_4_V2_SHADE_MIN:.0%}) — v2 대사 자막은 외곽선 대신 "
+                                 f"text-shadow 3겹이 대비를 낸다. 그게 삼켜지면 밝은 장면에서 안 읽힌다")
+            elif white_r < 0.10:
                 fails.append(f"R11-4 자막 채움(흰 글자)이 없다: {p} 밝은 픽셀 {white_r:.0%} — "
                              f"reel-frame.css .cap 의 color 가 삼켜졌는지 확인")
             elif dark_r < R11_4_DARK_MIN:

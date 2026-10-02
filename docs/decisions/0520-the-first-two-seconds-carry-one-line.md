@@ -4,7 +4,7 @@ status: accepted
 date: 2026-09-24
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0607
 ---
 
 # ADR-0520: 간판은 두 줄, 머리 커버는 0.1초 — EP.17~19 «첫 화면» 테스트

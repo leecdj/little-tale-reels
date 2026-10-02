@@ -581,6 +581,24 @@ print(',vignette=angle=%.4f:mode=forward,noise=alls=%d:allf=t+u' % (ang, int(rou
 #    이 갈래를 안 탄다(아래 rcard/bust 분기).
 #    끄려면 `meta.capPop: false`, 시간은 `meta.capPopSec`(기본 0.14).
 CAPSPLIT=1300
+# 🔴 **훅 박스 v2 — 영상이 화면을 다 안 쓴다** (2026-10-02 · ADR-0607).
+#    `meta.layout: "hookbox-v2"` 인 편은 화면 맨 위 25.5% 가 **검은 훅 박스**이고 영상은
+#    그 아래 74.5% 에만 산다. 프레임 PNG 는 **투명 오버레이**라 CSS 로는 이 자리를 못 만든다 —
+#    클립을 1080x1430 으로 깔고 y=490 에 놓는 건 **여기서만** 할 수 있다.
+#    🔴 **세로 기준점 75%** (2026-10-02 사장님 「영상 얼굴들 잘 보이게 위로 좀 옮기면서
+#       대사와 제목 띠에 얼굴들이 안 가려지게」). 왜 75 인가 —
+#       그림·클립은 **1920 화면에 자막이 y1446 에 온다는 전제**로 구도를 잡았다. 그런데 v2 는
+#       같은 그림을 490px 아래로 밀므로 **얼굴이 통째로 294px 내려가** 자막 상자가 입·턱을 덮는다
+#       (실측: 나못해 컷5 에서 「그냥 혼자 다 해내면,」 상자가 입을 가렸다).
+#       기준점 1.0(=위를 490 다 버림)이면 **옛 자리로 정확히 돌아가지만** 클로즈업은 머리가 잘린다
+#       (그 컷의 머리끝이 원본 y406 이라 490 선 위다). 0.75 = 367px 올림 — 294 를 넘겨 자막에서
+#       떼어내면서 머리끝 위로 123px 을 남긴다. 그 밖의 예외는 컷별 `shiftY` 가 맡는다.
+#    🔺 `shiftY` 는 그대로 산다. 다만 1920 이 아니라 **1430 칸 안에서** 민다.
+V2LAYOUT=$(python3 -c "import json,sys
+print('1' if (json.load(open(sys.argv[1]))['meta'].get('layout') or '')=='hookbox-v2' else '0')" \
+  "$DIR/storyboard.json" 2>/dev/null || echo 0)
+V2_H=1430     # 1920 - round(1920*0.255)  ← 정본은 brand/reel-frame.css 의 25.5%
+V2_Y=490
 CAPPOP=$(python3 -c "import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
@@ -812,6 +830,7 @@ print('%.6f' % max(0.0, max(cands, key=score) + CUTOFF))")
     #    👉 대본이 값을 적었으면 그게 이긴다. 안 적었으면 **쓰는 창을 재서** 채운다.
     #    🔴 `--clip "$CLIP"` — clipTail 이면 CLIP 은 이미 임시 꼬리다. 원본을 재면
     #       화면에 안 나가는 구간을 재게 된다(ADR-0253 이 잡은 그 병).
+    SHIFTY_SB="$SHIFTY"      # 대본이 적은 값 — v2 는 자동 내림 대신 «자르는 자리»를 옮긴다
     if [ "$SHIFTY" = "0" ]; then
       CUTN=$(basename "$FRAME"); CUTN=${CUTN#f-}; CUTN=${CUTN%%-*}
       AUTOSY=$(python3 "$ROOT/scripts/band-shift.py" "$DIR" --cut "$CUTN" \
@@ -1062,8 +1081,59 @@ for f, _, _ in json.load(open(os.environ['W'] + '/rows.json'))[int(os.environ['I
       #    눈에 제일 먼저 들어온다. 번짐은 맨 윗줄 픽셀을 늘려 «벽이 이어진» 것처럼 보인다.
       SHIFTFC="pad=1080:$((1920+SHIFTY)):0:$SHIFTY,crop=1080:1920:0:0,fillborders=top=$SHIFTY:mode=smear"
     fi
+    # 🔴 v2 는 1430 칸 · 그 밖은 1920 칸 (위 V2LAYOUT 주석)
+    if [ "$V2LAYOUT" = "1" ]; then
+      # 🔴 **자르는 자리를 정수리가 정한다** (2026-10-02 사장님 「엄마 어디가 대답할 때
+      #    상단 띠에 얼굴이 가려진다」). 고정 0.75 는 클로즈업에서 머리를 깎는다.
+      #    ADR-0305 의 자동 내림(`band-shift.py`)이 이미 **정수리를 재고 있다** — v2 에선
+      #    그 답을 «내리기»가 아니라 **«위를 얼마나 버릴까»**로 쓴다. 내리면 위가 번짐으로
+      #    메워지는데, 자르는 자리를 옮기면 **원래 있던 그림**이 그대로 들어온다.
+      #      화면 y = 490 + (원본 y − 자르는 자리)
+      #      정수리가 띠 아래로 30px 들어오려면  자르는 자리 ≤ 정수리 − 30
+      #      그리고 얼굴을 자막에서 떼려면 자르는 자리는 **클수록** 좋다 → min(490, …)
+      #    못 쟀으면 옛 값(367 = 0.75)으로 간다 — «안 봤다»를 «없다»로 안 읽는다.
+      #    🔺 **자동은 아직 못 믿는다** — `band-shift.py` 의 정수리 검출은 밀리의 «밝은
+      #       주황 곱슬»에 맞춰져 있어 어두운 실내(EP.25 식당)에선 한 컷도 안 잡힌다
+      #       (실측: 세 편 14컷 전부 ⏭). 그래서 **대본이 적은 값이 먼저**고, 없으면
+      #       정수리 기록, 그것도 없으면 0.75 다. 검출기를 v2 로 넓히는 건 따로 연다.
+      V2OFF=$(CUTN="$CUTN" DIR="$DIR" python3 -c "
+import json, os
+D, n = os.environ['DIR'], os.environ['CUTN']
+# ① 대본이 적은 값 — cuts[].v2Anchor (0~1). 사람이 일부러 정한 자리는 기계가 안 뒤집는다
+try:
+    sb = json.load(open(D + '/storyboard.json', encoding='utf-8'))
+    for c in sb.get('cuts') or []:
+        if str(c.get('n')) == n and c.get('v2Anchor') is not None:
+            print(int(round(max(0.0, min(1.0, float(c['v2Anchor']))) * 490))); raise SystemExit
+except SystemExit:
+    raise
+except Exception:
+    pass
+# ② 잰 정수리 — 화면 y = 490 + (원본 y − 자르는 자리). 띠 아래로 30px 들어오게
+try:
+    rec = json.load(open(D + '/clips/.band-shift.json', encoding='utf-8'))
+    print(max(0, min(490, int(rec[n]['crown']) - 30))); raise SystemExit
+except SystemExit:
+    raise
+except Exception:
+    pass
+print(367)" 2>/dev/null || echo 367)
+      case "$V2OFF" in ''|*[!0-9]*) V2OFF=367 ;; esac
+      [ "$V2OFF" = "367" ] || echo "  · 조각 $i(컷$CUTN): 정수리를 지키려고 위를 ${V2OFF}px 만 버립니다 (ADR-0305 · v2)"
+      # 🔴 v2 는 자동 내림을 **안 쓴다** — 자르는 자리가 그 일을 한다. 대본이 손으로 적은
+      #    값은 그대로 산다(사람이 일부러 민 자리는 기계가 뒤집지 않는다).
+      SHIFTY="$SHIFTY_SB"
+      if [ "$SHIFTY" -lt 0 ]; then
+        V2SHIFT="crop=1080:$((V2_H + SHIFTY)):0:$((-SHIFTY)),pad=1080:$V2_H:0:0,fillborders=bottom=$((-SHIFTY)):mode=smear"
+      else
+        V2SHIFT="pad=1080:$((V2_H+SHIFTY)):0:$SHIFTY,crop=1080:$V2_H:0:0,fillborders=top=$SHIFTY:mode=smear"
+      fi
+      SCENEFC="[0:v]scale=1080:${V2_H}:force_original_aspect_ratio=increase,crop=1080:${V2_H}:(in_w-1080)/2:${V2OFF},setsar=1,${V2SHIFT},setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC},pad=1080:1920:0:${V2_Y}:color=0x121016,setsar=1"
+    else
+      SCENEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}"
+    fi
     ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
-      "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}[v];$OVFC$TBFC" \
+      "${SCENEFC}[v];$OVFC$TBFC" \
       -map "[o]" -an -c:v libx264 -pix_fmt yuv420p -r 30 -frames:v "$NFR" -preset veryfast "$OUT" >/dev/null 2>&1
     # 🔴 **조각 길이가 계약이다** (2026-08-28 신설). 자막은 이 영상에 구워져 있고 음성은
     #    따로 붙으므로, 조각이 기대 길이와 다르면 그 뒤 전부가 밀려 **자막↔음성이 어긋난다.**
