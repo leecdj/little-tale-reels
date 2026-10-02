@@ -1910,6 +1910,13 @@
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
 .frame.s.v2 .cap:not(.said) .ci em{color:var(--v2-gold,#F2C14E);font-style:normal;font-weight:700}
 
-/* 자막 자리 — 하단 19%, 한 화면 최대 2줄 (옛 값과 같다) */
+/* 🔴 **19% 로 되돌렸다 — 15% 는 없는 병을 고치던 값이었다** (2026-10-02).
+   오후에 「영상이 좌우로 찌부된다」를 보고 «띠가 490px 을 가져가니 위아래 중 하나는
+   포기해야 한다»고 읽어 자막을 77px 내렸다. **그 전제가 틀렸다** — 찌부의 원인은 띠가
+   아니라 연출 필터(`PUSHFC`·`PUNCHFC`)가 1430 짜리 장면을 1920 으로 늘린 것이었고
+   (compose-reel-v2.sh `FRH` 주석), 고치고 나니 포기할 것이 없다.
+   🔴 15% 는 인스타 하단 UI(18%) 안으로 들어간다 — 되돌릴 이유가 하나 더 있다.
+   🔴 `check-render.py` 의 CAP_BOTTOM_V2_INNER(1558) 과 **계약 관계**다. 이 값을 다시
+      움직이면 거기도 같이 움직여야 한다(그걸 안 해서 ship-check 가 빨갰다). */
 .frame.s.v2 .cap{bottom:19%}
 .frame.s.v2 .cap.said{bottom:19%;font-size:7.6cqw}

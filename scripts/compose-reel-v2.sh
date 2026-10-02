@@ -599,6 +599,19 @@ print('1' if (json.load(open(sys.argv[1]))['meta'].get('layout') or '')=='hookbo
   "$DIR/storyboard.json" 2>/dev/null || echo 0)
 V2_H=1430     # 1920 - round(1920*0.255)  ← 정본은 brand/reel-frame.css 의 25.5%
 V2_Y=490
+# 🔴 **장면 칸 높이는 한 곳에서만 말한다** (2026-10-02 · 사장님 「좌우로 찌부되었잖아」).
+#    연출 필터(`PUSHFC`·`PUNCHFC`)가 끝에 **`1920` 을 박아** 두고 있었다. v1 에선 장면 칸이
+#    곧 화면이라 맞았는데, v2 는 장면 칸이 **1430** 이라 1430짜리 그림을 1920 으로
+#    **세로로 1.343배 늘려** 내보냈다 — 눈에는 «좌우로 찌부»로 보인다.
+#    🔴 실측(EP.27 컷3): 푸시 없이 영상 행 490~1919(1430) · 푸시 걸고 **0~1919(1920)**.
+#    🔴 **왜 대사 컷에서만이었나** — 푸시는 「움직임이 적은 조각이 얼어붙지 않게」 자동으로
+#       걸린다(아래 CUTPUSH). 대사 컷은 카메라가 서 있어 거의 전부 걸리고, 속마음(Kling)
+#       컷은 카메라가 움직여 안 걸린다. 사장님이 「속마음 말고 대사 말할 때만」이라고
+#       정확히 짚은 자리다. 나는 그걸 `v2Anchor` 문제로 읽고 컷마다 자르는 자리를 만졌다 —
+#       **증상을 고치고 있었다.**
+#    👉 그래서 숫자를 지우고 **변수 하나**로 만든다. 필터가 캔버스를 다시 말하지 않는다.
+FRH=1920
+[ "$V2LAYOUT" = "1" ] && FRH=$V2_H
 CAPPOP=$(python3 -c "import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
@@ -944,7 +957,8 @@ PYMOTION
       #    `fps=30` 을 줘도 2.067초로 더 나빠졌다 — 이 필터는 길이를 보존하지 않는다.
       #    👉 **crop 으로 민다.** 프레임을 새로 만들지 않고 매 프레임을 잘라 들어가므로
       #    길이가 1프레임도 안 변한다(같은 조건 실측 2.633초 = 입력 그대로).
-      PUSHFC=",scale=2160:3840,crop=w='floor(2160/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':h='floor(3840/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':x='(in_w-out_w)/2':y='(in_h-out_h)/2',scale=1080:1920,setsar=1"
+      PUSH_W2=2160; PUSH_H2=$((FRH * 2))
+      PUSHFC=",scale=${PUSH_W2}:${PUSH_H2},crop=w='floor(${PUSH_W2}/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':h='floor(${PUSH_H2}/(1+${CUTPUSH}*min(t/${SEC}\,1))/2)*2':x='(in_w-out_w)/2':y='(in_h-out_h)/2',scale=1080:${FRH},setsar=1"
     fi
     # 🔴 **컷 펀치 — 컷이 바뀌는 순간에만 살짝 밀려 들어온다** (2026-09-22 · ADR-0478).
     #    사장님 지시: 「더 트렌디하게 예쁘게」. 지금 컷 경계는 전환이 아니라 **끊김**이다 —
@@ -972,7 +986,7 @@ PYMOTION
       #    `fps=30`·`s=1080x1920` 을 박으면 이 필터가 타이밍을 다시 잡지 않는다.
       #    (위 PUSHFC 주석의 «zoompan 은 6% 짧아진다»는 **그 셋을 안 준** 경우다 — 실측으로
       #    2초 60프레임이 그대로 나오는 것을 확인했다.) 시간은 `on/30`(프레임 번호)으로 센다.
-      PUNCHFC=",zoompan=z='1+${PUNCH_AMT}*max(0\,1-(on/30)/${PUNCH_SEC})':d=1:fps=30:s=1080x1920:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)',setsar=1"
+      PUNCHFC=",zoompan=z='1+${PUNCH_AMT}*max(0\,1-(on/30)/${PUNCH_SEC})':d=1:fps=30:s=1080x${FRH}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)',setsar=1"
     fi
     # 🔴 **낙차 플래시는 편에 한 번뿐이다** (ADR-0478). `meta.flashCut` 이 가리키는 컷의
     #    첫 줄에서만 흰빛이 한 번 스친다 — 「사실은」이 열리는 그 자리다. 컷마다 넣으면
@@ -1117,9 +1131,9 @@ except SystemExit:
     raise
 except Exception:
     pass
-print(367)" 2>/dev/null || echo 367)
-      case "$V2OFF" in ''|*[!0-9]*) V2OFF=367 ;; esac
-      [ "$V2OFF" = "367" ] || echo "  · 조각 $i(컷$CUTN): 정수리를 지키려고 위를 ${V2OFF}px 만 버립니다 (ADR-0305 · v2)"
+print(490)" 2>/dev/null || echo 490)
+      case "$V2OFF" in ''|*[!0-9]*) V2OFF=490 ;; esac
+      [ "$V2OFF" = "490" ] || echo "  · 조각 $i(컷$CUTN): 정수리를 지키려고 위를 ${V2OFF}px 만 버립니다 (ADR-0305 · v2)"
       # 🔴 v2 는 자동 내림을 **안 쓴다** — 자르는 자리가 그 일을 한다. 대본이 손으로 적은
       #    값은 그대로 산다(사람이 일부러 민 자리는 기계가 뒤집지 않는다).
       SHIFTY="$SHIFTY_SB"
@@ -1129,6 +1143,22 @@ print(367)" 2>/dev/null || echo 367)
         V2SHIFT="pad=1080:$((V2_H+SHIFTY)):0:$SHIFTY,crop=1080:$V2_H:0:0,fillborders=top=$SHIFTY:mode=smear"
       fi
       SCENEFC="[0:v]scale=1080:${V2_H}:force_original_aspect_ratio=increase,crop=1080:${V2_H}:(in_w-1080)/2:${V2OFF},setsar=1,${V2SHIFT},setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC},pad=1080:1920:0:${V2_Y}:color=0x121016,setsar=1"
+      # 🔴 **마지막 pad 앞에서 캔버스가 1430 이 아니면 비율이 깨진 것이다** (2026-10-02).
+      #    연출 필터가 끝에 제 캔버스를 다시 말하면(`scale=1080:1920`·`s=1080x1920`) 1430
+      #    짜리 그림이 1920 으로 늘어난다 — 합성은 **성공하고** 그림만 찌그러진다
+      #    (CLAUDE.md §9 「안 터지고 조용히 틀리는 자리」). 그래서 **숫자로** 센다:
+      #    pad 앞 구간의 모든 `scale=1080:N`·`s=1080xN` 은 N = $V2_H 여야 한다.
+      #    🔺 문자열 비교가 아니다 — 이 파일은 그 병을 세 번 앓았다(PUNCH_AMT 주석).
+      V2BAD=$(SFC="${SCENEFC%%,pad=1080:1920*}" H="$V2_H" python3 -c "
+import os, re
+bad = [n for n in re.findall(r'(?:scale=1080:|s=1080x)(\d+)', os.environ['SFC'])
+       if int(n) != int(os.environ['H'])]
+print(' '.join(bad))")
+      if [ -n "$V2BAD" ]; then
+        echo "  ❌ v2 장면 캔버스가 틀렸습니다 — 조각 $i(컷$CUTN): ${V2BAD} (있어야 할 값 $V2_H)" >&2
+        echo "     연출 필터(PUSHFC·PUNCHFC)가 \$FRH 가 아니라 숫자를 박았습니다." >&2
+        exit 1
+      fi
     else
       SCENEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}"
     fi
