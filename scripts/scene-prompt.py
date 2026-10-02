@@ -1216,6 +1216,29 @@ SAY_START = (
 )
 
 
+# 🔴 **마지막 컷은 자막이 설 자리를 남긴다** (2026-10-02 · ADR-0609).
+#    훅 박스 v2 는 위에서 490px 을 가져가고 인스타 UI 가 아래 320px 을 덮는다 — 그림이
+#    실제로 보이는 칸은 **y490~1600** 이고, 자막(두 줄)은 그 중 **y1387~1600** 을 쓴다.
+#    그래서 얼굴에 남는 칸은 **897px**, 원본 높이(1933)의 **46%** 다.
+#    🔴 실측(2026-10-02 · 마지막 컷 3개): EP.25 c4 · EP.27 c5 의 머리가 **1250px(65%)** 라
+#       보이는 칸을 통째로 넘었다 — 자막을 안전선 끝까지 내려도 **입 위**였다.
+#       사장님 지적 「마지막 클립이 속마음이라서 얼굴이 줌인되잖아」가 정확히 이 자리다.
+#    🔴 **자리로는 못 푼다.** 자막을 더 내리면 좋아요·캡션 버튼이 먹고, 영상을 더 올리면
+#       정수리가 띠에 깎인다. 고칠 수 있는 자리는 **샷 크기** 하나다.
+#    🔺 「속마음은 얼굴로 다가간다」(ADR-0345)와 부딪히지 않는다 — «다가감»은 넓은 컷
+#       대비의 말이고, 가슴 위 샷도 충분히 다가간 것이다. 꽉 찬 얼굴만 금지다.
+#    🔺 그림 쪽 규칙이라 **다시 뽑는 편부터** 적용된다(재고는 그대로다).
+LAST_ROOM = (
+    "\n\U0001F534 THIS IS THE FINAL SHOT, AND A CAPTION WILL SIT OVER ITS LOWER THIRD.\n"
+    "· Frame this as a CHEST-UP shot, not a face-filling close-up. From the top of the "
+    "head to the chin must take up NO MORE THAN 45% of the image height — the shoulders "
+    "and upper chest stay in frame below.\n"
+    "· Leave the bottom third of the image free of the face: the caption lands there and "
+    "must not cover the mouth.\n"
+    "· Keep the head in the UPPER half of the frame, just below the top edge."
+)
+
+
 def _say_start_block(c):
     """대사 컷이면 위 SAY_START 를 붙인다. 아니면 빈 문자열."""
     who = [w for w in (c.get("voWho") or []) if w]
@@ -1664,6 +1687,7 @@ def build(folder, only=None):
             + f"This is the moment BEFORE the event of the shot.")) \
             + ("" if _prop_cut else cast_block(d, c, who)) \
             + _say_start_block(c) \
+            + ("" if (_prop_cut or _nextc is not None) else LAST_ROOM) \
             + _page_block(c.get('overlay'))
         out.append((n, tone, endp, startp, shift))
     return out

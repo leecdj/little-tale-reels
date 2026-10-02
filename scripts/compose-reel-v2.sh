@@ -661,11 +661,18 @@ if [ "${PUNCH_AMT:-0}" != "0.000" ]; then
 fi
 [ -n "$FLASH_CUT" ] && echo "  ⚡️ 낙차 플래시 — 컷 $FLASH_CUT 에 한 번 (${FLASH_SEC}초)"
 
-# 🔴 「이럴 땐, 이 한마디」 — 닫힌 커튼 위 글자 (ADR-0474). 커튼 조각이 이만큼 길어진다.
+# 🔴 **「이럴 땐, 이 한마디」 카드는 화면에서 내렸다** (2026-10-02 사장님 「엄마 말 한마디
+#    없애자 그냥 커튼 닫히면 바로 CTA 나오게 하자」). ADR-0474 의 «닫힌 커튼 위 글자»
+#    조항을 갈음한다 — 커튼이 닫히면 **바로 CTA** 다.
+#    🔴 **`meta.parentLine` 자체는 안 지운다.** 그 값은 두 곳에서 더 일한다:
+#      ⓐ 캡션의 💡 큰따옴표 줄이 여기서 자동으로 나온다 (`make-caption.py` · v7 정본)
+#      ⓑ `check-storyboard` **S101** 의 면제 조건 — 「연구 선생님을 뺐고, **대신** 부모가
+#         가져갈 한 줄이 있다」. 값을 지우면 세 편이 그대로 반려된다.
+#    👉 그래서 지우는 것은 «화면에 얹는 일»뿐이고, 되살리는 길은 `meta.sayCard` 다.
 SAY_TXT=$(python3 -c "import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
-print(str(m.get('parentLine') or '').strip())" "$DIR")
+print(str(m.get('parentLine') or '').strip() if m.get('sayCard') else '')" "$DIR")
 # 🔴 커튼이 없는 편에는 한마디를 얹을 자리가 없다 — 조용히 빠지지 않고 소리 내고 죽는다.
 if [ -n "$SAY_TXT" ] && [ "${CURTAIN_CLOSE:-0}" = "0" ]; then
   echo "❌ meta.parentLine 이 있는데 닫는 커튼이 없다 (meta.series·curtainCloseSec 확인) — 한마디는 커튼 위에 선다" >&2
