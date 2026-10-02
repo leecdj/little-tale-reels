@@ -1840,3 +1840,76 @@
 /* 제품 줄 — 되살린다. 위에 얇은 선을 둬서 «이야기 밖»임을 표시한다 */
 .frame.c.series.cta-full .soft{margin-top:2.4cqw;padding-top:2.4cqw;font-size:3.3cqw;
   border-top:.22cqw solid rgba(42,31,26,.16);line-height:1.5}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   🔴 훅 박스 v2 — `meta.layout: "hookbox-v2"` 인 편만 (2026-10-02 · ADR-0607)
+   ══════════════════════════════════════════════════════════════════════════
+   사장님 확정. 왜 바꾸나 — 앱 유지 그래프상 **2초에 41~53%가 넘긴다**(ADR-0520 실측).
+   그 2초에 옛 화면은 «0.1초 손글씨 커버 → 서체 4종 → 무슨 이야기인지 알려 주는 줄 없음»
+   이었다. 벤치마크 12편 중 **9편**이 그 편의 상황 한 줄을 **처음부터 끝까지 상단 고정**하고,
+   고급스러운 쪽은 글자와 장면을 **판으로 분리**하고 외곽선 대신 **그늘**을 쓴다.
+
+   🔴 **옵트인이다.** `meta.bugTitle` 때와 같은 방식 — 이 클래스가 없는 편은 한 픽셀도
+      안 바뀐다. 재고 51편은 그대로 간다(소급 없음 · ADR-0575 와 같은 결).
+   🔴 **박스 있음 = 속마음, 박스 없음 = 소리 낸 말.** 이 한 줄이 자막 2종의 전부다 —
+      색·크기로 가르면 밝은 장면에서 둘이 섞인다.
+   🔴 숫자의 정본은 **여기**다. 문서엔 포인터만 둔다(산문에 숫자 복제 금지). */
+
+/* 훅 박스 — 0.0초부터 끝까지, 화면 맨 위 0~25.5% */
+.frame.s.v2 .hookbox{
+  position:absolute;left:0;right:0;top:0;height:25.5%;z-index:4;
+  background:var(--v2-ink,#121016);
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:0 5cqw 2.6cqw;box-sizing:border-box;pointer-events:none}
+.frame.s.v2 .hookbox .hk{
+  /* 🔴 **글자만 키웠다 — 박스 높이(25.5%)는 안 건드린다** (2026-10-02 사장님).
+     두 줄 × 1.26 = 2.52em. 8.0cqw 면 2줄이 약 20.2cqw(화면 세로로 11.4%)라 25.5% 안에
+     여유가 남는다 — 줄이 셋이 돼도 든다. 가로가 먼저 걸린다: 좌우 여백 5cqw 씩이라
+     **한 줄에 쓸 수 있는 폭이 90cqw = 11.25자**(한글은 글자폭이 거의 1em 이다). */
+  font-family:var(--font-hook);font-weight:700;font-size:8cqw;line-height:1.26;
+  letter-spacing:-.03em;color:#fff;text-align:center;word-break:keep-all;
+  text-wrap:balance}
+.frame.s.v2 .hookbox .hk em{color:var(--v2-gold,#F2C14E);font-style:normal;font-weight:inherit}
+
+/* 장면 — 훅 박스 아래를 꽉 채운다. 세로 기준점 40% (얼굴이 위쪽에 서는 구도가 많다) */
+.frame.s.v2 > img{position:absolute;left:0;top:25.5%;width:100%;height:74.5%;
+  object-fit:cover;object-position:50% 75%}  /* compose 의 기준점과 같은 값 */
+
+/* 속마음 동화 배지 — 훅 박스 아랫변에서 2cqw 아래, 왼쪽 5cqw (영상 위에 걸친다)
+   🔴 크기는 옛 간판(9.12cqw)과 v2 시안(4.4cqw) **사이**다 (2026-10-02 사장님 지시).
+   🔴 **글자가 세로 가운데에 안 선다 — 그리고 방향을 한 번 틀렸다.**
+      처음엔 「한글이 위로 앉으니 위를 깎자」로 1.55/2.05 를 넣었는데 사장님이 다시 잡으셨다.
+      **재 봤더니 반대였다** (2026-10-02 · f-1-0.png 픽셀 계측):
+
+        판 112px  ·  점선 위 +6~+11  ·  **글자 +18~+74**  ·  점선 아래 +100~+106
+        글자 위 여백 18px  ·  아래 여백 37px   → 글자가 **위로 9.5px(0.88cqw)** 치우쳤다
+
+      검은고딕은 글자가 em 박스 **위쪽**에 앉는다. 그러면 아래가 남으니 **위 패딩을 키워
+      글자를 내려야** 한다 — 내가 한 건 그 반대였다. 합(3.60cqw)은 그대로라 판 높이·점선
+      자리는 안 바뀐다.
+      🔴 **눈으로 고치지 말고 재라** — 같은 자리를 두 번 틀린 이유가 그것이다. */
+.frame.s.v2 .bug{top:calc(25.5% + 2cqw);left:5cqw;gap:0}
+.frame.s.v2 .bug .prog{font-size:6.8cqw;padding:2.43cqw 2.6cqw 1.17cqw;line-height:1}
+.frame.s.v2 .bug .bugrow,.frame.s.v2 .bug > .chan{display:none}
+
+/* 자막 ① 소리 낸 말 — 바탕 없음 · **외곽선 없음** · 그늘 3겹
+   🔴 외곽선을 뺀 이유: 획이 글자를 두껍게 만들어 «아이 글씨»로 읽힌다. 대비는 그늘이 낸다.
+      그래서 `check-render` R11-4(밝은 채움 + 어두운 획)를 이 갈래에선 **안 잰다** —
+      전제가 사라졌다. 대신 그늘 대비를 잰다. */
+.frame.s.v2 .cap.said .ci,.frame.s.v2 .cap.said{
+  font-family:var(--font-cap);font-weight:800;font-size:7.6cqw;line-height:1.3;
+  letter-spacing:-.035em;color:#fff;background:none;-webkit-text-stroke:0;
+  text-shadow:0 0 .5cqw rgba(0,0,0,.55),0 .3cqw 1.6cqw rgba(0,0,0,.6),0 0 4cqw rgba(0,0,0,.35)}
+.frame.s.v2 .cap.said em{color:var(--v2-gold,#F2C14E);font-style:normal;font-weight:inherit}
+
+/* 자막 ② 속마음 — 박스 · 따옴표 없음 */
+.frame.s.v2 .cap:not(.said) .ci{
+  font-family:var(--font-cap);font-weight:500;font-size:6.4cqw;line-height:1.4;
+  letter-spacing:-.02em;color:#FFF1D2;-webkit-text-stroke:0;text-shadow:none;
+  background:rgba(18,16,22,.8);padding:1.4cqw 3.4cqw;border-radius:1.2cqw;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.frame.s.v2 .cap:not(.said) .ci em{color:var(--v2-gold,#F2C14E);font-style:normal;font-weight:700}
+
+/* 자막 자리 — 하단 19%, 한 화면 최대 2줄 (옛 값과 같다) */
+.frame.s.v2 .cap{bottom:19%}
+.frame.s.v2 .cap.said{bottom:19%;font-size:7.6cqw}

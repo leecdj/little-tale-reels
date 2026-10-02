@@ -982,6 +982,35 @@ COVPY
 fi
 
 step "③-4c 머리·간판이 «실물»에서 규격대로인가 (2026-09-24 신설 · ADR-0520)"
+# 🔴 **훅 박스 v2 는 머리가 없다** (2026-10-02 · ADR-0607). 앞 커버를 안 붙이고
+#    0.0초부터 본편이 나오므로 «커버가 머리에 붙어 있나»는 물을 것이 없는 질문이 된다.
+#    지우지 않고 **갈라서 건너뛴다** — 재고 51편은 이 검사가 계속 봐야 한다.
+#    대신 v2 에서는 **훅 박스가 0.0초에 서 있나**를 본다(없으면 그 편은 제목이 없는 편이다).
+if python3 -c "
+import json,sys
+m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+raise SystemExit(0 if str(m.get('layout') or '')=='hookbox-v2' else 1)" "$DIR" 2>/dev/null; then
+  # 🔴 고정 이름은 세션끼리 부딪힌다 — `$$` 로 가른다 (CLAUDE.md §커밋위생 4)
+  _v2first="${TMPDIR:-/tmp}/lt-v2first.$$.png"
+  ffmpeg -v error -i "$DIR/reel.mp4" -vf "select='eq(n\,0)'" -vsync 0 -frames:v 1 "$_v2first" -y 2>/dev/null
+  _v2ok="$(LT_PY=1 python3 -c "
+import sys
+try:
+    from PIL import Image
+except ImportError:
+    print('skip'); raise SystemExit
+import numpy as np
+a=np.array(Image.open(sys.argv[1]).convert('RGB')).astype(int)
+# 훅 박스 = 화면 맨 위 25.5% 의 먹색 판. 그 띠의 중앙값이 어두운가 + 흰 글자가 있는가
+band=a[:int(a.shape[0]*0.255)]
+lum=(0.299*band[...,0]+0.587*band[...,1]+0.114*band[...,2])
+print('ok' if (np.median(lum)<40 and (lum>200).mean()>0.01) else 'bad')" "$_v2first" 2>/dev/null)"
+  case "$_v2ok" in
+    ok)   ok "0.0초에 훅 박스가 서 있다 (커버 없음 · v2)" ;;
+    skip) warn "PIL 이 없어 훅 박스를 못 쟀다 — 눈으로 보라" ;;
+    *)    bad "0.0초에 훅 박스가 없다 — v2 는 커버 없이 **훅 박스 + 본편**으로 연다. 프레임을 다시 렌더·합성하라" ;;
+  esac
+else
 # 🔴 진단 §6-1 의 테스트 변수는 **머리 하나**다. 그게 실물에서 안 지켜지면 EP.17~19 의
 #    숫자는 아무것도 말해 주지 않는다 — 「바꿨다고 적고 안 바꾼 편」으로 원장이 오염된다.
 # 🔴 **③-4b 의 거울상이자 보충이다.** 저건 `coverSec > 0`(커튼 뒤 썸네일) 편만 도는데
@@ -1044,6 +1073,7 @@ OPENPY
     fi
   fi
 fi
+fi   # ③-4c 의 v2 갈래 닫기 (위 「훅 박스 v2 는 머리가 없다」 주석)
 # 🔴 여는 판(`meta.openCuts`)을 쓰는 편은 그 영수증도 본다 — 지금 규격은 안 쓴다(옵트인)
 _OPENW="$(python3 -c "import json;print((json.load(open('$SB',encoding='utf-8')).get('meta') or {}).get('openCuts') or 0)" 2>/dev/null || echo 0)"
 if awk -v x="$_OPENW" 'BEGIN{exit (x>0)?0:1}'; then

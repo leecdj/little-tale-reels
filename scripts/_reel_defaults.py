@@ -63,7 +63,17 @@ def diff(meta: dict, cta: dict) -> list[str]:
     """
     out = []
     waive = str((meta or {}).get("defaultsWaive") or "").strip()
+    # 🔴 **앞 커버를 안 붙이는 판(`layout: "hookbox-v2"`)은 커버 칸을 안 본다**
+    #    (2026-10-02 · ADR-0607). `coverLeadSec`·`coverScrim` 은 «영상 머리에 붙이는
+    #    커버»의 규격인데 v2 는 그 커버를 **아예 안 붙인다**(0.0초부터 본편 + 훅 박스,
+    #    그리드 썸네일은 `meta.thumbAt` 이 고른다). 없는 물건의 규격을 강제하면 정본이
+    #    **거짓말**을 하게 된다 — 그게 ADR-0575 가 잡으려던 바로 그 병의 거울상이다.
+    #    🔺 v2 가 아닌 편에서는 그대로 하드다(재고 51편 불변).
+    _skip = {"coverLeadSec", "coverScrim"} if str(
+        (meta or {}).get("layout") or "") == "hookbox-v2" else set()
     for k, want in meta_defaults().items():
+        if k in _skip:
+            continue
         got = (meta or {}).get(k)
         if got is None or got == "":
             out.append(f"meta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")

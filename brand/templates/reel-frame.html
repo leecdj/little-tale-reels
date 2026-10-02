@@ -88,6 +88,16 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
      필드가 없으면 지금 그대로다(재고 불변).
      🔴 `q` 가 비면 `.chan` 을 **아예 안 그린다** — 빈 span 을 두면 줄높이만큼
         판이 자라서 «둘»이 아니라 «둘 + 빈칸»이 된다. */
+  /* 🔴 **훅 박스 v2** (`meta.layout: "hookbox-v2"` · 2026-10-02 · ADR-0607).
+     그 편의 «상황 한 줄»을 0.0초부터 끝까지 화면 맨 위에 고정한다. 벤치마크 12편 중
+     9편이 쓰는 모양이고, 우리 화면엔 **무엇에 대한 이야기인지 알려 주는 줄이 없었다.**
+     🔴 옵트인이다 — 이 칸이 없는 편은 한 픽셀도 안 바뀐다(`bugTitle` 때와 같은 방식).
+     🔴 간판 셋째·넷째 줄(회차·대사·뒤집는 줄)은 v2 에서 **안 그린다** — 배지 하나만 남는다.
+        CSS 가 `.bugrow`·`.chan` 을 숨기므로 여기선 클래스만 얹는다. */
+  const V2 = String(m.layout || "") === "hookbox-v2";
+  const _hookBox = V2 && String(m.hook || "").trim()
+      ? `<div class="hookbox"><span class="hk">${brTitle(String(m.hook).trim())}</span></div>`
+      : "";
   const _bug = (q, sub) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
       `<span class="bugrow">` +
       (_ep ? `<span class="ep">${esc(_ep)}</span>` : "") +
@@ -437,10 +447,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          선생님·라벨은 형제라 안 걸린다). 하루 왕복 두 번째 상수다 — 인용까지 남긴다. */
       const _ct = ttlOf(c);   /* 🔴 간판은 컷마다 다르다 — 첫 속마음 컷 전에는 없다 (ADR-0520) */
       frames.push(c.rpeek
-        ? `<div class="frame s rc peek">${_ct}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
+        ? `<div class="frame s rc peek${V2 ? " v2" : ""}">${_hookBox}${_ct}${rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
         : c.rcard
-        ? `<div class="frame s rc${BUST ? " bust" : ""}">${_ct}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
-        : `<div class="frame s${_csC}${_whoC}">${_ct}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
+        ? `<div class="frame s rc${BUST ? " bust" : ""}${V2 ? " v2" : ""}">${_hookBox}${_ct}${BUST ? bust(d.cuts.indexOf(c)) : rcard(d.cuts.indexOf(c))}${t?`<div class="cap"><span class="ci">${cap}</span></div>`:""}</div>`
+        : `<div class="frame s${_csC}${_whoC}${V2 ? " v2" : ""}">${_hookBox}${_ct}${tease(d.cuts.indexOf(c))}${listPanel(c.rank || (+m.hookBoard || 0), isLast, c.n)}` +
           `${t && evCut(c)?_evHtml:""}${t?`<div class="cap${said}"${(+c.capY) ? ` style="--cap-dy:${+c.capY}px"` : ""}><span class="ci">${said?qcap(cap):cap}</span></div>`:""}</div>`);
     });
   });

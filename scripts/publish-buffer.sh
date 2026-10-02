@@ -98,6 +98,12 @@ if [ -z "${BUFFER_THUMBNAIL_MS:-}" ]; then
 import json,sys
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
+# 🔴 **훅 박스 v2 는 «meta.thumbAt» 이 정한다** (2026-10-02 · ADR-0607).
+#    v2 엔 앞 커버가 없다 — 그리드에 뜰 한 장을 «영상 안의 프레임»으로 사람이 고르고
+#    그 값을 여기서 Buffer «thumbnailOffset» 으로 넘긴다. 아래 커튼 계산은 커버가
+#    있던 시절의 산식이라 v2 에선 뜻이 없다. «check-storyboard» S127 이 이 칸을 본다.
+if str(m.get('layout') or '') == 'hookbox-v2':
+    print(int(float(m.get('thumbAt') or 0))); raise SystemExit
 if not str(m.get('series') or '').strip():
     print(0); raise SystemExit
 cur = float(m.get('curtainSec', 0.6) or 0)

@@ -132,8 +132,11 @@ def check_static():
                          f"brand/fonts/ 의 파일을 @font-face 로 쓰세요 (ADR-0089)")
     # 🔴 Gaegu·GowunBatang 은 2026-09-11 «속마음극장 커버 규격»이 더한 얼굴이다
     #    (인용 = 아이 손글씨 · 워드마크 = 극장 명조). 빠지면 조용히 대체 서체가 된다.
+    # 🔴 Pretendard 셋은 2026-10-02 «훅 박스 v2» 가 더한 얼굴이다 (ADR-0607) —
+    #    ExtraBold 소리 낸 말 · Bold 훅 박스 · Medium 속마음. 셋이 각각 다른 일을 한다.
     for f in ("Jua-400", "GowunDodum-400", "Quicksand-400", "Quicksand-500",
-              "Quicksand-600", "Quicksand-700", "Gaegu-400", "GowunBatang-700"):
+              "Quicksand-600", "Quicksand-700", "Gaegu-400", "GowunBatang-700",
+              "Pretendard-Medium", "Pretendard-Bold", "Pretendard-ExtraBold"):
         p = os.path.join(ROOT, "brand", "fonts", f + ".woff2")
         if not os.path.exists(p):
             fails.append(f"F1 brand/fonts/{f}.woff2 없음 — @font-face 가 가리키는 파일이 "
