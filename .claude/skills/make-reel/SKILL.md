@@ -263,6 +263,14 @@ python3 scripts/reel-diagnose.py        # 편별 A/B/C/D + «이번에 바꿀 �
 - 릴스에 불리한 주제(개념 설명·수치 위주)는 카드뉴스로 돌린다
 
 ## Phase 1-5: 구성 3안 (reel-strategist) — 게이트 ⓪
+
+🔴🔴 **이 절은 2026-10-02 에 보관됐다 — 돌리지 마라** ([ADR-0614](../../../docs/decisions/0614-the-script-system-is-one-input-one-number-one-human.md)).
+사장님 「규칙을 너무 많이 두고 싶지 않아. 대본 생성 시스템을 약하게, 필요한 것만」.
+대본 단계에 남은 것은 **셋뿐**이다 — ⓪ 이긴 편 읽기(입력) · ① 사건 비율(숫자 · 안 막음) ·
+② **사장님이 대본을 한 번 본다**(유일한 관문). 정본은 `docs/REEL-MASTER.md` §2 다.
+직원은 `.claude/_archive/agents/` 에 있다.
+
+
 - 출력: `output/drafts/{slug}/concepts.md` — **같은 질문을 다르게 푸는 3안** + 추천 1개
 - 🔴 **대본이 아니다.** 형식(F1/F2) · 한 줄 요약 · 🎯**부모가 가져갈 것** · 장면 흐름 4줄 ·
   거울 자리 · 노리는 감정 · 약한 점
@@ -315,6 +323,14 @@ Agent(subagent_type="teacher-voice")  →  output/drafts/{slug}/teacher-voice.md
 - 🔴 실존 인물의 이름·프로그램·시그니처 문구 금지 — 눈높이만 이식한다(절대룰 4)
 
 ## Phase 2-5: 대본 심판 (reel-referee) — 게이트 ① 직전, 비용 0원
+
+🔴🔴 **이 절은 2026-10-02 에 보관됐다 — 돌리지 마라** ([ADR-0614](../../../docs/decisions/0614-the-script-system-is-one-input-one-number-one-human.md)).
+사장님 「규칙을 너무 많이 두고 싶지 않아. 대본 생성 시스템을 약하게, 필요한 것만」.
+대본 단계에 남은 것은 **셋뿐**이다 — ⓪ 이긴 편 읽기(입력) · ① 사건 비율(숫자 · 안 막음) ·
+② **사장님이 대본을 한 번 본다**(유일한 관문). 정본은 `docs/REEL-MASTER.md` §2 다.
+직원은 `.claude/_archive/agents/` 에 있다.
+
+
 
 🔴 **심판을 부르기 전에 흐름을 재서 그 출력을 프롬프트에 같이 넣는다** (2026-09-20 신설):
 

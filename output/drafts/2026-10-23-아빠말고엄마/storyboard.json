@@ -1,0 +1,72 @@
+{
+  "meta": {
+    "series": "속마음 ==동화==",
+    "bugTitle": false,
+    "ctaSpec": "full",
+    "handle": "@littletale.kids",
+    "coverLeadSec": 0.1,
+    "coverScrim": 0,
+    "title": "아빠 말고 엄마//아빠가 싫은 게 아니에요",
+    "coverTitle": "TODO 제목//두 줄",
+    "coverQuote": "아빠 말고//엄마!",
+    "ep": "EP.28",
+    "coverImg": "2",
+    "coverImgWhy": "대사 컷이 이 편에서 얼굴이 제일 크다",
+    "format": "F2",
+    "hook_type": "M",
+    "speaker": "child",
+    "casting": "아빠",
+    "cast": "3d",
+    "voiced": true,
+    "landing": "resolved",
+    "theme": "애착",
+    "place": "집",
+    "topic": "아빠가 달래려는데 아이가 엄마만 찾는 순간",
+    "stage": "거실 — 낮은 소파와 러그, 창은 왼쪽, 저녁이라 주광등 하나만 켜져 있다",
+    "lighting": "소파 쪽이 환하고 복도 쪽은 어둡다",
+    "props": "무릎 담요 · 넘어진 장난감 자동차",
+    "label": "아빠를 싫어한다",
+    "role": "save",
+    "hypothesis": "아빠 편이 아빠 계정 유입을 만드는가",
+    "test_variable": "none",
+    "insight": "아플 땐 제일 많이 안겼던 쪽이 먼저 나와요",
+    "payoff": 4,
+    "noResearch": true,
+    "parentLine": "아빠가 여기//있을게.",
+    "hook": "아빠가 안아 주면//==엄마를 찾으며== 울 때",
+    "takeaway": "\"아빠가 여기 있을게\" — 바꾸려 하지 말고 곁에",
+    "thumbAt": 4500
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "kind": "scene",
+      "seg": "H",
+      "shot": "close",
+      "vo": [
+        "넘어져서 아픈데",
+        "아빠가 먼저 왔어"
+      ],
+      "emotion": "전개",
+      "cam": {
+        "move": "dolly-in",
+        "angle": "eye",
+        "note": "속마음 컷 — 얼굴로 천천히 다가간다"
+      },
+      "light": "TODO 20자 안",
+      "motion": "TODO 큰 몸 동작",
+      "scene": "TODO 이 화면에 사람은 N명이다 …",
+      "face": {
+        "밀리": "TODO 감정별 끝 얼굴 + 입은 닫힌 채"
+      }
+    }
+  ],
+  "cta": {
+    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
+    "follow": "팔로우하고 다음 편 보기",
+    "soft": "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필]]에서 먼저 알려드려요.",
+    "sec": 2.5,
+    "img": "TODO cutN.png",
+    "variant": "TODO R1~R4"
+  }
+}

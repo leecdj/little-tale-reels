@@ -1,0 +1,72 @@
+{
+  "meta": {
+    "series": "속마음 ==동화==",
+    "bugTitle": false,
+    "ctaSpec": "full",
+    "handle": "@littletale.kids",
+    "coverLeadSec": 0.1,
+    "coverScrim": 0,
+    "title": "나 배 아파//꾀병이 아니에요",
+    "coverTitle": "TODO 제목//두 줄",
+    "coverQuote": "엄마, 나//배 아파.",
+    "ep": "EP.30",
+    "coverImg": "2",
+    "coverImgWhy": "대사 컷이 이 편에서 얼굴이 제일 크다",
+    "format": "F2",
+    "hook_type": "M",
+    "speaker": "child",
+    "casting": "엄마",
+    "cast": "3d",
+    "voiced": true,
+    "landing": "resolved",
+    "theme": "분리",
+    "place": "현관",
+    "topic": "등원 직전에만 아이가 배가 아프다고 하는 순간",
+    "stage": "현관 — 신발장은 오른쪽, 문은 정면, 아침 해가 문틈으로 들어온다",
+    "lighting": "문 쪽이 환하고 신발장 아래가 어둡다",
+    "props": "가방 · 한 짝만 신은 운동화",
+    "label": "꾀병이다",
+    "role": "save",
+    "hypothesis": "몸 증상을 다루는 편이 저장을 올리는가",
+    "test_variable": "none",
+    "insight": "걱정이 배로 와요 — 진짜로 아픈 거예요",
+    "payoff": 4,
+    "noResearch": true,
+    "parentLine": "아프구나.//선생님께 말하자.",
+    "hook": "유치원 가기 전에만//==배가 아프다고== 할 때",
+    "takeaway": "\"아프구나\" 를 먼저, 그다음에 \"선생님께 말하자\"",
+    "thumbAt": 4500
+  },
+  "cuts": [
+    {
+      "n": 1,
+      "kind": "scene",
+      "seg": "H",
+      "shot": "close",
+      "vo": [
+        "가방 메고 신발 신는데",
+        "갑자기 배가 쿡 아파"
+      ],
+      "emotion": "전개",
+      "cam": {
+        "move": "dolly-in",
+        "angle": "eye",
+        "note": "속마음 컷 — 얼굴로 천천히 다가간다"
+      },
+      "light": "TODO 20자 안",
+      "motion": "TODO 큰 몸 동작",
+      "scene": "TODO 이 화면에 사람은 N명이다 …",
+      "face": {
+        "밀리": "TODO 감정별 끝 얼굴 + 입은 닫힌 채"
+      }
+    }
+  ],
+  "cta": {
+    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
+    "follow": "팔로우하고 다음 편 보기",
+    "soft": "동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.//[[프로필]]에서 먼저 알려드려요.",
+    "sec": 2.5,
+    "img": "TODO cutN.png",
+    "variant": "TODO R1~R4"
+  }
+}
