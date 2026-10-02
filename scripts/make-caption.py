@@ -179,22 +179,22 @@ def build_v7_story(d, folder=None):
     m = d.get("meta") or {}
     notes = []
 
-    # ① 첫 줄 — [EP.NN] + 아이가 하는 행동 한 줄 + 이모지 하나
-    ep = str(m.get("ep") or "").strip()
-    if not ep:
-        notes.append("⚠️  `meta.ep` 가 없습니다 — 첫 줄은 «[EP.NN]» 으로 시작해야 합니다 (A29)")
+    # ① 첫 줄 — 아이가 하는 행동 한 줄 + 이모지 하나
+    # 🔴 **회차 번호(`[EP.NN]`)는 걷었다** (2026-10-02 사장님 「ep.25 이거 번호는 캡션에서
+    #    이제 없애는거야」 · ADR-0610). 화면에서 번호를 뗀 ADR-0607 과 같은 자리다 —
+    #    간판은 「속마음 동화」 하나다. `meta.ep` 는 원장·파일 이름에서 계속 쓰므로 안 지운다.
     # 🔴 `epTitle` 이 «"대사"//서브» 꼴이면 뒷줄(서브)이 «행동 한 줄»에 가장 가깝다.
     _et_raw = str(m.get("epTitle") or "")
     _et = plain(_et_raw.split("//", 1)[1]).strip() if "//" in _et_raw else plain(_et_raw).strip()
     quote = _cc._flat_quote(m.get("coverQuote"))
     if _et:
-        head_line = f"[{ep or 'EP.NN'}] {_et}"
+        head_line = _et
         notes.append("⚠️  첫 줄은 **아이가 하는 행동**으로 다듬고 이모지 하나를 붙이세요 — "
                      "지금은 간판 셋째 줄(`meta.epTitle`)을 깔아 둔 것입니다")
     elif quote:
-        head_line = f'[{ep or "EP.NN"}] "{quote}" 하는 아이 [이모지 하나를 고르세요]'
+        head_line = f'"{quote}" 하는 아이 [이모지 하나를 고르세요]'
     else:
-        head_line = f"[{ep or 'EP.NN'}] [아이가 하는 행동 한 줄 · 끝에 이모지 하나]"
+        head_line = "[아이가 하는 행동 한 줄 · 끝에 이모지 하나]"
 
     # ② 🙋 — 부모가 겪는 장면 · 그때 한 말 · 그래서 든 감정
     ask_block = "\n".join([
