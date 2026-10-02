@@ -1655,11 +1655,20 @@ def check_adr_chain(root, fails, notes):
     if not os.path.isdir(d):
         fails.append(f"C7 {ADR_DIR} 폴더가 없다 — 결정의 유일한 권위가 사라졌다")
         return
+    # 🔴 **보관함(`_archive/`)까지 센다** (2026-10-02). 쓰지 않는 결정을 내려 두기
+    #    시작했는데, 한 층만 보면 ⓐ보관된 번호를 «없는 번호»로 읽고 ⓑ같은 번호가
+    #    본 폴더와 보관함에 하나씩 있어도 못 잡는다. 보관은 «지금 길에서 내려오는 것»이지
+    #    번호가 풀리는 게 아니다.
     by_num = {}                                   # 번호 → [파일명…]
-    for name in sorted(os.listdir(d)):
-        m = _ADR_FILE_RE.match(name)
-        if m:
-            by_num.setdefault(m.group(1), []).append(name)
+    _dirs = [(d, "")]
+    _arch = os.path.join(d, "_archive")
+    if os.path.isdir(_arch):
+        _dirs.append((_arch, "_archive/"))
+    for _dd, _pre in _dirs:
+        for name in sorted(os.listdir(_dd)):
+            m = _ADR_FILE_RE.match(name)
+            if m:
+                by_num.setdefault(m.group(1), []).append(_pre + name)
 
     # ④ 같은 번호 파일 2개 — 두 세션이 같은 번호를 받은 흔적이다 (CLAUDE.md §7 실측)
     for num, names in sorted(by_num.items()):

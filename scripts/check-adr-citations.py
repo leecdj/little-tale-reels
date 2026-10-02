@@ -209,16 +209,30 @@ def blame_times(path):
 
 # ── 수집 ─────────────────────────────────────────────────────────────────────
 def load_decisions(dec_dir):
+    """ADR 본문을 번호로 모은다 — **보관함(`_archive/`)까지 같이 읽는다.**
+
+    🔴 2026-10-02 신설. 쓰지 않는 결정을 `_archive/` 로 내리기 시작했는데, 여기는
+       `os.listdir` 로 **한 층만** 보고 있었다. 그대로 옮겼으면 코드 주석이 인용한
+       번호가 통째로 «없는 번호»가 되어 **하드 실패**한다 — 보관은 «결정이 사라지는
+       것»이 아니라 «지금 길에서 내려오는 것»이고, 인용은 계속 닿아야 한다.
+    🔴 보관된 번호도 **재사용 금지**다(ADR-0174: 필요한 건 최댓값이 아니라 유일성).
+       여기서 같이 읽는 것이 그 유일성을 지키는 자리이기도 하다.
+    """
     docs = {}
     if not os.path.isdir(dec_dir):
         return docs
-    for name in sorted(os.listdir(dec_dir)):
-        m = re.match(r"(\d{4})-.*\.md$", name)
-        if not m:
-            continue
-        p = os.path.join(dec_dir, name)
-        with open(p, encoding="utf-8", errors="replace") as f:
-            docs[m.group(1)] = {"path": p, "text": f.read().lower(), "mtime": None}
+    dirs = [dec_dir]
+    arch = os.path.join(dec_dir, "_archive")
+    if os.path.isdir(arch):
+        dirs.append(arch)
+    for d in dirs:
+        for name in sorted(os.listdir(d)):
+            m = re.match(r"(\d{4})-.*\.md$", name)
+            if not m:
+                continue
+            p = os.path.join(d, name)
+            with open(p, encoding="utf-8", errors="replace") as f:
+                docs[m.group(1)] = {"path": p, "text": f.read().lower(), "mtime": None}
     return docs
 
 

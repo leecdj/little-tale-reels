@@ -40,8 +40,10 @@ lt_adr_known_max() {
     # ① 레포 전체의 커밋된 ADR (머지 안 된 브랜치 포함)
     git log --all --name-only --pretty=format: -- 'docs/decisions/*.md' 2>/dev/null \
       | sed -n 's#.*/\([0-9]\{4\}\)-.*#\1#p'
-    # ② 지금 워킹트리
-    ls docs/decisions/ 2>/dev/null | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'
+    # ② 지금 워킹트리 — 🔴 **보관함(`_archive/`)까지 본다** (2026-10-02).
+    #    보관은 «번호가 풀린다»가 아니다. 쓰지 않는 결정도 번호는 영구히 그 결정 것이다
+    #    (ADR-0174: 필요한 건 최댓값이 아니라 유일성). 한 층만 보면 보관된 번호를 다시 내준다.
+    ls docs/decisions/ docs/decisions/_archive/ 2>/dev/null | sed -n 's#^\([0-9]\{4\}\)-.*#\1#p'
     # ③ 다른 워크트리의 안 커밋된 것 (예약을 안 거친 손 작업)
     git worktree list --porcelain 2>/dev/null | sed -n 's#^worktree ##p' \
       | while read -r w; do ls "$w/docs/decisions" 2>/dev/null; done \
