@@ -802,8 +802,19 @@ _V7S_WARN_LO, _V7S_WARN_HI = 450, 1200
 
 
 def caption_is_v7_story(text: str) -> bool:
-    """이 캡션을 v7 이야기형 자로 재는가 — `[EP.NN]` 머리를 달았고 옛 정보형 지문이 없을 때."""
-    if not caption_is_v7(text):
+    """이 캡션을 v7 이야기형 자로 재는가 — **🙋 머리가 있고** 옛 정보형 지문이 없을 때.
+
+    🔴 **판별자가 `[EP.NN]` 에서 🙋 로 옮겨 왔다** (2026-10-02 · ADR-0610).
+       사장님 「ep.25 이거 번호는 캡션에서 이제 없애는거야」. 번호가 사라지면 그걸
+       판별자로 쓰던 자리가 **조용히 무너진다** — 번호 없는 새 캡션이 v7 이야기형이
+       아닌 것으로 떨어져 A29~A33 이 **한 번도 안 걸린다**(ADR-0575 의 「빈 칸은
+       실패가 아니라 옛 설계가 된다」가 정확히 이 모양이다).
+    🔴 🙋 가 더 좋은 판별자다 — 이 머리는 **이야기형에만** 있다. v6(다섯 덩어리)도
+       v7 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)도 안 쓴다. 번호는 포맷의 장식이었지 정체성이 아니었다.
+    🔺 이미 나간 이야기형 캡션 아홉은 번호를 달고 있는데, 이 판별자로도 **그대로
+       이야기형으로 재진다**(🙋 가 있으니까). 자가 바뀌어도 과거 판정이 안 뒤집힌다.
+    """
+    if "🙋" not in (text or ""):
         return False
     return not _V7S_INFO_MARK.search(text or "")
 
@@ -838,9 +849,18 @@ def check_caption_v7_story(text: str, folder: str) -> tuple[list[str], list[str]
     if re.search(r"\d[\d,]*\s*원", body):
         err.append("절대룰 5 — 가격이 적혔다")
 
-    # ── A29. 여섯 칸의 머리와 순서 ── (첫 줄 [EP.NN] + 머리 여섯이 순서대로)
-    if not _V7_HEAD.match(body):
-        err.append("A29 캡션은 «[EP.NN]» 으로 시작한다")
+    # ── A29. 여섯 칸의 머리와 순서 ── (첫 줄 = 훅 한 줄 + 머리 여섯이 순서대로)
+    # 🔴 **회차 번호는 캡션에서 걷었다** (2026-10-02 사장님 · ADR-0610).
+    #    훅 박스 v2 가 화면에서 번호를 뗀 그 결정(ADR-0607)과 같은 자리다 — 간판은
+    #    「속마음 동화」 하나이고 회차는 어디에도 안 선다.
+    #    🔴 **막는 쪽으로 심는다.** 생성기만 고치면 낡은 문서를 읽은 다음 세션이 한 줄로
+    #       되살린다(CLAUDE.md §스레드 폐지 자리의 그 교훈).
+    _first = (body.splitlines() or [""])[0].strip()
+    if _V7_HEAD.match(body):
+        err.append("A29 캡션 머리의 «[EP.NN]» 은 걷었다 (2026-10-02 · ADR-0610) — "
+                   "첫 줄은 아이가 하는 행동 한 줄 + 이모지 하나다")
+    elif not _first or any(_first.startswith(h) for h in _V7S_HEADS):
+        err.append("A29 첫 줄이 없다 — 여섯 머리 앞에 «아이가 하는 행동 한 줄 + 이모지 하나»가 선다")
     idxs = _v7s_head_lines(body)
     missing = [h for h, i in zip(_V7S_HEADS, idxs) if i < 0]
     if missing:

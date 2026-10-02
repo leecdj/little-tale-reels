@@ -1197,6 +1197,58 @@ def _is_call_cut(d, c):
     return False
 
 
+# 🔴 **대사 컷의 «시작 그림»은 입을 다문 중립 얼굴이다** (2026-10-02 사장님 피드백).
+#    왜 — 대사 컷은 `wan2_7` 이 **우리 오디오를 받아** 입을 만든다(ADR-0534). 그런데 시작
+#    그림에 입이 **이미 벌어져** 있으면 모델은 그 입에서 출발해야 하므로, 소리가 시작되기 전
+#    0.3초 동안도 벌어진 입이 떠 있고 첫 음절의 모양이 그 입에 눌린다. 실측(2026-10-02):
+#    **대사 컷 14개 전부** 시작 그림에서 입이 벌어져 있었다.
+#    그리고 얼굴이 작으면 입이 몇 픽셀이라 어떤 모델도 음절을 못 만든다 — 실측 **20~37%** 였다.
+#    👉 입은 **닫고**, 얼굴은 **화면 가로의 40% 이상**으로. 그 둘이 립싱크의 전제다.
+#    🔺 이건 «그림» 쪽 규칙이라 **다시 뽑는 편부터** 적용된다(재고는 그대로다).
+SAY_START = (
+    "\n\U0001F534 THIS IS A SPEAKING SHOT, AND THIS IS THE FRAME BEFORE THE FIRST SOUND.\n"
+    "· {who}'s mouth is CLOSED — the lips are together and relaxed, teeth not visible, "
+    "jaw at rest. Not pursed, not smiling, not about to speak. A neutral resting mouth.\n"
+    "· {who}'s head fills the frame: the face measures at least 40% of the image WIDTH "
+    "from cheek to cheek. Come closer rather than wider — the eyes, brows and mouth must "
+    "each be large enough to read.\n"
+    "· Everyone else in the frame also keeps their mouth closed."
+)
+
+
+# 🔴 **마지막 컷은 자막이 설 자리를 남긴다** (2026-10-02 · ADR-0609).
+#    훅 박스 v2 는 위에서 490px 을 가져가고 인스타 UI 가 아래 320px 을 덮는다 — 그림이
+#    실제로 보이는 칸은 **y490~1600** 이고, 자막(두 줄)은 그 중 **y1387~1600** 을 쓴다.
+#    그래서 얼굴에 남는 칸은 **897px**, 원본 높이(1933)의 **46%** 다.
+#    🔴 실측(2026-10-02 · 마지막 컷 3개): EP.25 c4 · EP.27 c5 의 머리가 **1250px(65%)** 라
+#       보이는 칸을 통째로 넘었다 — 자막을 안전선 끝까지 내려도 **입 위**였다.
+#       사장님 지적 「마지막 클립이 속마음이라서 얼굴이 줌인되잖아」가 정확히 이 자리다.
+#    🔴 **자리로는 못 푼다.** 자막을 더 내리면 좋아요·캡션 버튼이 먹고, 영상을 더 올리면
+#       정수리가 띠에 깎인다. 고칠 수 있는 자리는 **샷 크기** 하나다.
+#    🔺 「속마음은 얼굴로 다가간다」(ADR-0345)와 부딪히지 않는다 — «다가감»은 넓은 컷
+#       대비의 말이고, 가슴 위 샷도 충분히 다가간 것이다. 꽉 찬 얼굴만 금지다.
+#    🔺 그림 쪽 규칙이라 **다시 뽑는 편부터** 적용된다(재고는 그대로다).
+LAST_ROOM = (
+    "\n\U0001F534 THIS IS THE FINAL SHOT, AND A CAPTION WILL SIT OVER ITS LOWER THIRD.\n"
+    "· Frame this as a CHEST-UP shot, not a face-filling close-up. From the top of the "
+    "head to the chin must take up NO MORE THAN 45% of the image height — the shoulders "
+    "and upper chest stay in frame below.\n"
+    "· Leave the bottom third of the image free of the face: the caption lands there and "
+    "must not cover the mouth.\n"
+    "· Keep the head in the UPPER half of the frame, just below the top edge."
+)
+
+
+def _say_start_block(c):
+    """대사 컷이면 위 SAY_START 를 붙인다. 아니면 빈 문자열."""
+    who = [w for w in (c.get("voWho") or []) if w]
+    if not who:
+        return ""
+    nm = {"child": "Milli", "parent": "the MOTHER", "dad": "the FATHER",
+          "teacher": "the RESEARCHER"}.get(who[0], who[0])
+    return SAY_START.format(who=nm)
+
+
 def build(folder, only=None):
     vd = mod("vd", os.path.join(ROOT, "scripts", "acting-direction.py"))
     d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
@@ -1634,6 +1686,8 @@ def build(folder, only=None):
                f"from the reference, not just their faces.\n" if _undo else "")
             + f"This is the moment BEFORE the event of the shot.")) \
             + ("" if _prop_cut else cast_block(d, c, who)) \
+            + _say_start_block(c) \
+            + ("" if (_prop_cut or _nextc is not None) else LAST_ROOM) \
             + _page_block(c.get('overlay'))
         out.append((n, tone, endp, startp, shift))
     return out

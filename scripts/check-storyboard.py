@@ -981,7 +981,7 @@ WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", 
             #    직접 지우는 편이 생겼다(EP.22 컷7). 규칙은 그대로 기본값이고, 편마다
             #    이유를 적어야 열린다. 목록에 없으면 `waived()` 가 애초에 안 읽는다 —
             #    S114 쪽에만 가드를 넣고 여기를 빼먹어서 면제가 조용히 무시됐다(실측).
-            "S114", "S117")
+            "S114", "S129")
 
 # 🔴 S103 «편마다 무엇을 시험했나» 의 허용 값 (2026-09-15 · Content OS Phase 1).
 #    Role 은 사용자 §13 의 다섯, 변수는 §20 의 목록에서 왔다.
@@ -1492,6 +1492,31 @@ def format_history(folder):
     # 「F3 연속」이라고 반려했다. 통과하던 편이 **다른 세션이 새 폴더를 만들자 깨졌다.**
     mine = os.path.basename(here)
     return [f for n, f in sorted(found) if n < mine]
+
+
+# 🔴 ── 규칙의 세 단 ── (2026-10-02 · ADR-0611) ────────────────────────────────
+#    사장님 「창의성을 죽이는 것들은 없애자. 꼭 맞춰야 하는 위치·규격 말고는」.
+#    이 파일은 그날까지 **판정 243건이 전부 ❌ 반려**였다(`warn.append` 0건). 그래서
+#    「자막 한 줄이 15자다」가 「클립이 없다」와 **같은 무게**로 대본을 되돌렸다.
+#    👉 자는 하나다 — **«깨지면 영상을 못 쓰는가»**.
+#      ❌ 하드  : 산출물이 못 쓰게 되거나 계약이 깨진다 (폰트에 없는 글자 · 클립 계획 없음
+#                · 명단 밖 배우 · 실존 상호 · 어휘 밖 값 · 길이/위치 규격)
+#      🔺 경고  : 취향·가설·대본 품질. **깨져도 영상은 나간다.** 사람이 보고 판단한다
+#      📦 보관  : 지금 안 만드는 포맷(SC 시트콤 · 리스트형 F3 · 연구 선생님)의 규칙.
+#                지우지 않는다 — 그 포맷을 되살리면 그대로 선다
+#    🔴 **지우지 않고 «내린다».** 규칙 본문은 그대로고 무게만 바뀐다 — 되돌리는 값이 싸야
+#       다음 사람이 무서워하지 않고 조정한다.
+SOFT_RULES = frozenset(["S4", "S6", "S10", "S17", "S18", "S19", "S20", "S21", "S23", "S24", "S28", "S32", "S34", "S35", "S36", "S37", "S43", "S48", "S69", "S71", "S72", "S73", "S80", "S82", "S92", "S93", "S96", "S98", "S101", "S109", "S110", "S113", "S114", "S129"])
+# 🔴 **보관 단은 비어 있다 — 그래야 맞다** (2026-10-02 실측).
+#    처음엔 「지금 안 만드는 포맷(SC·F3·연구)의 규칙 21개」를 여기 넣었는데, 짝 시험이
+#    바로 빨개졌다: **그 규칙들의 시험은 그 포맷의 편을 쓴다.** 리스트형 편에게 S22 는
+#    여전히 하드가 맞다.
+#    🔴 그리고 그 21개는 **이미 포맷 관문 뒤에 있다** — `listKind`·`format=="SC"`·
+#       `rcard` 가 앞을 막고 있어서 속마음 동화(F2) 편에는 애초에 안 걸린다. 실측:
+#       EP.25·26·27 이 그 21개를 한 번도 안 만났다.
+#    👉 **고칠 것이 없었다.** 「보관 포맷의 규칙이 지금 편을 막는다」는 내 짐작이 틀렸다.
+#       이 집합은 자리만 남긴다 — 정말로 «포맷과 무관하게 걸리는» 낡은 규칙이 나오면 여기 넣는다.
+ARCHIVED_RULES = frozenset()
 
 
 def check(folder, lang=None):
@@ -5635,7 +5660,13 @@ def check(folder, lang=None):
                        f"이 줄은 부모가 **아이에게 그대로 할 말**이다(「쏟았네, 같이 닦자.」). "
                        f"설명은 CTA 자리다")
 
-    # ── S117. 골격 — 속마음 → 대사 → 속마음 → 속마음(+바람) ── (2026-09-24 신설 · 2026-10-01 개정 · ADR-0570)
+    # ── S129. 골격 — 본문 4~6줄 · 대사는 2~3번 자리 ── (2026-10-02 신설 · ADR-0611)
+    # 🔴 **S117 은 은퇴했다 — 번호를 물려받지 않고 새로 받았다** (2026-10-02).
+    #    S117 은 「속마음 → 대사 → 속마음 → 속마음」 **골격을 통째로 강제**하던 규칙이고,
+    #    그 핵심(①「1번은 언제나 속마음」)이 원장 실측으로 걷혔다(ADR-0611). 남은 두 조항
+    #    (대사 자리·본문 길이)만 들고 같은 번호를 쓰면 **번호에 새 뜻을 얹는 것**이라
+    #    `premerge-check` 가 반려한다(ADR-0193). 실제로 반려당해서 번호를 옮겼다.
+    #    🔺 S117 은 다시 쓰지 않는다 — 번호는 영구히 그 결정 것이다.
     #
     # 🔴 **2026-10-01 에 사장님이 골격을 뒤집었다.** 옛 골격은 «훅(아이 대사) → 대사 →
     #    진짜 속마음 → 바람» 이었다(2026-09-24 확정). 새 골격은 이렇다:
@@ -5659,29 +5690,35 @@ def check(folder, lang=None):
     #    앞쪽이고, 「⑤는 엄마에게 바라는 것 하나로 닫는다」(2026-09-22 · ADR-0474)는 그대로다.
     #
     # 🔴 **소급 없음** (CLAUDE.md 「새 규칙은 앞으로만」). 이미 나간 편은 옛 골격이다.
-    _S117 = [c for c in cuts if not c.get("rcard")]
-    if str((meta or {}).get("format") or "") == "F2" and 4 <= len(_S117) <= 6 \
-            and not waived(meta, "S117"):
-        _spoke = [i + 1 for i, c in enumerate(_S117) if c.get("voWho")]
-        # ① 1번은 **언제나** 속마음이다 — 이게 이 개정의 핵심이다
-        if _S117[0].get("voWho"):
-            err.append(
-                f"S117 1번이 대사다 — **1번은 언제나 속마음**이다 (2026-10-01 사장님 확정 · ADR-0570). "
-                f"「제일 후킹한 장면을 제일 먼저 보도록」이 이 칸의 이유다. "
-                f"대사로 열어야 하는 편이면 `meta.waive.S117` 에 이유를 적어라")
+    _S129 = [c for c in cuts if not c.get("rcard")]
+    if str((meta or {}).get("format") or "") == "F2" and 4 <= len(_S129) <= 6 \
+            and not waived(meta, "S129"):
+        _spoke = [i + 1 for i, c in enumerate(_S129) if c.get("voWho")]
+        # 🔴 **①번 「1번은 언제나 속마음」은 걷었다** (2026-10-02 · ADR-0611).
+        #    그 칸은 2026-10-01 에 «그게 좋았을걸» 이라는 짐작으로 섰고, 바로 위 주석이
+        #    스스로 「이 규칙은 아직 실측으로 검증 안 됐다」고 적어 두었다.
+        #    🔴 **그 사이 원장이 반대로 말했다** (2026-10-02 실측 · rank-performance):
+        #        1위 안아줘   조회 N · 팔로우 N — **대사로 연다**
+        #        2위 봐봐     조회 N · 팔로우 N — **대사로 연다**
+        #        4위 반창고   조회  N · 팔로우  N — **대사로 연다**
+        #        3위 물먹고싶어 N — 속마음으로 열되 2번이 「~줄 알았죠?」
+        #      3위 아래로는 6배 절벽이다. 상위가 전부 **반전형**이고, 그중 셋이 대사로 연다.
+        #    👉 **골격은 이제 검사가 아니라 대본이 든다** — 「~한 거 아니야」 반전형은
+        #       `.claude/agents/reel-writer.md` 와 `docs/REEL-MASTER.md` 가 가르친다.
+        #       여기 남은 ②③(대사 자리 · 본문 길이)은 **경고**로 선다(SOFT_RULES).
         # ② 대사는 2~3번 자리에만 선다 (없어도 된다)
         _bad = [n for n in _spoke if n not in (2, 3)]
         if _bad:
             err.append(
-                f"S117 대사가 {', '.join(str(n) for n in _bad)}번에 있다 — **대사는 2~3번 자리**다 "
+                f"S129 대사가 {', '.join(str(n) for n in _bad)}번에 있다 — **대사는 2~3번 자리**다 "
                 f"(2026-10-01 사장님 확정). 그 뒤는 다시 속마음으로 간다. "
                 f"대사는 아예 없어도 된다 — 속마음만으로 가는 편도 골격 안이다")
         # ③ 4~6줄 밖이면 위 `if` 가 애초에 안 들어온다. 여기서 한 번 더 말해 준다
-    elif str((meta or {}).get("format") or "") == "F2" and len(_S117) > 6 \
-            and not waived(meta, "S117"):
+    elif str((meta or {}).get("format") or "") == "F2" and len(_S129) > 6 \
+            and not waived(meta, "S129"):
         err.append(
-            f"S117 본문이 {len(_S117)}컷이다 — **4~6줄 안에 다 끝난다** "
-            f"(2026-10-01 사장님 확정 · ADR-0570). 길면 `meta.waive.S117` 에 이유를 적어라")
+            f"S129 본문이 {len(_S129)}컷이다 — **4~6줄 안에 다 끝난다** "
+            f"(2026-10-01 사장님 확정 · ADR-0570). 길면 `meta.waive.S129` 에 이유를 적어라")
 
     # ── S114. 마지막 속마음은 «엄마에게 바라는 것»으로 닫는다 ── (2026-09-22 신설 · ADR-0474)
     #
@@ -5820,6 +5857,87 @@ def check(folder, lang=None):
             print(f"   \U0001F53A S121 `meta.place` 가 비어 있다 — 원장이 집 안/밖을 못 센다"
                   f"(ADR-0532 D5 · rank-performance.py 의 장소 칸)")
 
+    # ── S128. 이 대본이 그 클립에 들어가나 — **굽기 전에** 센다 ── (2026-10-02 · ADR-0612)
+    # 🔴 사장님 「너무 뒤에 체크하는 게이트가 많다 … 수정하고 고치고 시간만 오래 걸린다」.
+    #    실측(2026-10-02): 「대사만 새로 굽고 순서만 바꿔라」 한 줄에 **왕복이 다섯 번** 났다.
+    #    매번 음성(2분) → 프레임(8분) → 합성(3분)을 다 지나고 **그제서야** 「클립이 컷보다
+    #    짧습니다」가 나왔다. 그 판정은 **글자 수와 클립 길이만 있으면 2초면 나온다.**
+    # 🔴 **배수를 짐작하지 않는다 — 이 편의 제 음성으로 잰다.** 글자당 초는 글자마다 다르다
+    #    (실측 0.165~0.277). 내가 0.145 로 짐작해 사장님께 「27자 쓸 수 있다」고 알렸는데
+    #    실제 한계는 20자였고, 그 말을 믿고 쓰신 줄이 넘쳤다. **짐작한 자가 사람을 속였다.**
+    #    👉 `voice/v-N-M.mp3` 가 이미 있으면 그걸로 «이 편의 글자당 초»를 재고, 없으면
+    #       재고 편 중앙값(0.21)으로 본다. 재는 쪽이 있으면 언제나 재는 쪽이 이긴다.
+    # 🔺 **경고다** — 굽고 나면 `fit-to-voice` 가 실제 길이로 다시 잰다. 여기서 막으면
+    #    아직 음성이 없는 새 편이 한 글자도 못 쓴다. 여기 일은 «미리 알려 주는 것»이다.
+    # 🔴 **짐작은 줄이고 «이미 잰 것»을 쓴다** (2026-10-02 두 번째 판). 첫 판은 글자당 초의
+    #    중앙값으로 전부 짐작해서 **헛경보를 냈다**(EP.26 컷3 을 3.2초로 봤는데 실제 2.8초).
+    #    울리는 늑대는 없느니만 못하다 — 사장님이 치우라는 게 바로 그런 게이트다.
+    #    👉 `voice/.lines.json` 이 **줄마다 그때 읽은 글**을 적어 둔다. 글이 그대로면 그 줄의
+    #       mp3 길이가 **정답**이고, 바뀐 줄만 글자당 초로 짐작한다.
+    #    🔺 `clipVoice`(대사) 컷은 뺀다 — `fit-to-voice` 가 10% 안이면 당겨서 맞춘다.
+    _S128_FALLBACK = 0.21
+    def _s128_dur(_p):
+        try:
+            return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                                         "format=duration", "-of", "csv=p=0", _p],
+                                        capture_output=True, text=True).stdout.strip() or 0)
+        except Exception:
+            return 0.0
+    def _s128_ch(_t):
+        return len(re.sub(r"[^가-힣A-Za-z0-9?!.]", "", str(_t).replace("==", "")))
+    try:
+        _led = json.load(open(os.path.join(folder, "voice", ".lines.json"), encoding="utf-8"))
+    except Exception:
+        _led = {}
+    _rates, _s128 = [], []
+    for _c2 in cuts:                                   # ① 이 편의 글자당 초를 «안 바뀐 줄»로 잰다
+        for _i2, _t2 in enumerate(cap_lines(_c2)):
+            _key = f"{_c2.get('n')}-{_i2}"
+            _mp = os.path.join(folder, "voice", f"v-{_key}.mp3")
+            if str(_led.get(_key, "")).split("|")[-1] != str(_t2) or not os.path.exists(_mp):
+                continue
+            _k2, _d2 = _s128_ch(_t2), _s128_dur(_mp)
+            if _k2 and _d2 > 0:
+                _rates.append(_d2 / _k2)
+    _rate = sorted(_rates)[len(_rates) // 2] if _rates else _S128_FALLBACK
+    for c in cuts:
+        if c.get("rcard") or c.get("clipVoice"):
+            continue
+        _cp = os.path.join(folder, "clips", f"cut{c.get('n')}.mp4")
+        if not os.path.exists(_cp):
+            continue
+        _cd = _s128_dur(_cp)
+        if _cd <= 0:
+            continue
+        _ls = cap_lines(c)
+        _need, _guessed = 0.15 * max(0, len(_ls) - 1), 0
+        for _i, _t in enumerate(_ls):
+            _key = f"{c.get('n')}-{_i}"
+            _mp = os.path.join(folder, "voice", f"v-{_key}.mp3")
+            if str(_led.get(_key, "")).split("|")[-1] == str(_t) and os.path.exists(_mp):
+                _need += _s128_dur(_mp)                # 글이 그대로다 — 잰 값이 정답
+            else:
+                _need += _s128_ch(_t) * _rate          # 바뀐 줄만 짐작
+                _guessed += 1
+        # 🔴 **짐작이 하나라도 섞이면 입을 다문다** (2026-10-02 세 번째 판 · 실측으로 배웠다).
+        #    글자당 초는 줄마다 0.165~0.277 로 갈린다 — 같은 편 안에서도 1.7배다. 그래서
+        #    «새로 쓴 줄»은 글자 수로 못 맞힌다. 실제로 아까 넘쳤던 대본을 다시 넣어 봤더니
+        #    **이 검사가 못 잡았다**(3.45초로 봤는데 실제 4.30초였다).
+        #    👉 못 맞히는 자리에서 조용한 쪽을 고른다. 울리는 늑대는 없느니만 못하다 —
+        #       사장님이 치우라는 게 바로 그런 게이트다.
+        #    🔴 **그래도 쓸모가 남는다**: 글을 안 바꾸고 «순서만» 옮기는 일(오늘 EP.27)에서는
+        #       모든 줄이 잰 값이라 **정확하다.** 굽기 전에 2초면 답이 나온다.
+        #    🔺 새로 쓴 줄은 `fit-to-voice` 가 음성을 굽고 **프레임 가기 전에** 잡는다.
+        if _guessed:
+            continue
+        if _need > _cd + 0.05:
+            _s128.append(f"컷{c.get('n')} {_need:.1f}초 > 클립 {_cd:.1f}초 "
+                         f"({_need - _cd:+.1f}초" + (f" · 새 줄 {_guessed}개는 {_rate:.3f}초/자로 짐작" if _guessed else " · 전부 잰 값") + ")")
+    if _s128:
+        print("   \U0001F53A S128 대본이 클립보다 깁니다 — **굽기 전에** 줄이세요 (ADR-0612):")
+        for _m in _s128:
+            print(f"      · {_m}")
+
     caps = sum(len(cap_lines(c)) for c in cuts)
     # 🔴 **편 단위 예외를 여기서 거른다** (ADR-0079). 규칙 하나하나를 감싸지 않는다 —
     #    호출 자리는 들여쓰기가 제각각이라 감싸다가 멀쩡한 편을 반려시켰다(2026-08-26 실측).
@@ -5834,7 +5952,21 @@ def check(folder, lang=None):
             _kept.append(_e)
     err = _kept
 
-    return err, {"secs": secs, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
+    # 🔴 **여기서 세 단으로 가른다** (위 SOFT_RULES 주석 · ADR-0611). 규칙 하나하나를
+    #    고쳐 쓰지 않는다 — 5,900줄에 흩어진 `err.append` 를 손으로 옮기면 그 과정에서
+    #    반드시 몇 개가 조용히 사라진다. 끝에서 한 번 가르면 **무엇이 어느 단인지가
+    #    한 곳에 적힌다**(목록이 곧 원장이다).
+    _hard, _soft, _arch = [], [], []
+    for _e in err:
+        _r = _e.split(" ", 1)[0] if _e else ""
+        (_soft if _r in SOFT_RULES else _arch if _r in ARCHIVED_RULES else _hard).append(_e)
+    for _e in _soft:
+        print(f"   \U0001F53A {_e}")
+    for _e in _arch:
+        print(f"   \U0001F4E6 {_e.split(' ', 1)[0]} — 지금 안 만드는 포맷의 규칙이다 (ADR-0611)")
+    err = _hard
+
+    return err, {"secs": secs, "soft": _soft, "archived": _arch, "cap": TOTAL_MAX.get(fmt, "—"), "cuts": len(cuts), "caps": caps,
                  "format": fmt, "speaker": speaker, "variant": cta.get("variant"),
                  # 🔴 «어느 표로 쟀나»를 호출부가 볼 수 있게 같이 돌려준다. main() 의 요약
                  #    문구는 안 바꾼다 — 한국어 편의 출력이 한 글자도 달라지면 안 된다.

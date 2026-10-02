@@ -340,6 +340,17 @@ for c in d.get("cuts", []):
     vo = c.get("vo") if isinstance(c.get("vo"), list) else [c.get("vo")]
     if len(vs) != len(vo):
         bad.append(f"컷{c['n']}: voSec {len(vs)}개 ≠ 자막 {len(vo)}줄"); continue
+    # 🔴 **소리가 클립 것인 컷은 우리 mp3 와 견주지 않는다** (2026-10-02 · ADR-0534 갈래).
+    #    대사 컷(`clipVoice`)은 합성이 **클립 자신의 소리**를 쓴다 — `voice/v-N-M.mp3` 는
+    #    화면에 안 나간다. 그걸 자로 대면 **멀쩡한 편을 반려한다.**
+    #    🔴 실측(2026-10-02 · EP.26): 대본을 고쳐 음성을 다시 굽자 **같은 대사 줄**의 TTS 가
+    #       1.20초 → 1.40초로 흔들려(모델이 매번 조금 다르게 읽는다) 여기서 하드 실패했다.
+    #       자막 글자는 한 자도 안 바뀐 줄이다.
+    #    🔺 오늘 **같은 뿌리로 세 곳이 틀렸다** — `fit-to-voice`(길이 계산) · ship-check ①-10
+    #       (선택자가 `lipsync` 만 봐서 아예 헛돌았다) · 여기. 「우리 TTS = 들리는 소리」라는
+    #       전제가 2026-09-24 wan2_7 갈래가 생기면서 깨졌는데 **아무도 안 고쳤다.**
+    if c.get("clipVoice"):
+        continue
     for i, w in enumerate(vs):
         p = f"{D}/voice/v-{c['n']}-{i}.mp3"
         if not os.path.exists(p):
@@ -417,16 +428,28 @@ step "①-10 대사 컷의 입이 우리 소리에 맞나 (2026-09-21 신설)"
 #    어긋남 0.20초는 눈에 안 띄는데 쉼을 4.3배 늘린 자리는 걸렸다. 그래서 기본은
 #    늘리지 않는 것이고, 재서 판정선을 넘을 때만 사람이 본다.
 # 🔴 영수증이 없으면 **소리 없이 구운 것**이다 — 그 편은 이 개선을 아예 안 받았다.
+# 🔴 **선택자가 낡아서 이 게이트는 한 번도 안 돌았다** (2026-10-02 실측).
+#    `lipsync: true` 는 Kling 갈래의 칸인데, 2026-09-24 부터 대사 컷은 **wan2_7**
+#    (`clipVoice` · 우리 소리를 먼저 주고 굽는다 · ADR-0534)로 갈라졌다. 그 컷들은
+#    `lipsync` 칸을 안 쓴다 — 그래서 EP.25·26·27 에서 「대사 컷이 없다 — 볼 것 없음」만
+#    찍혔다. **대사 컷이 셋 다 있었다.** 실패가 아니라 **헛돌았다**(CLAUDE.md §9).
+#    👉 두 갈래를 다 센다. `clipVoice` 컷은 영수증을 요구하지 않는다 — 소리가 클립
+#       자신의 것이라 «맞출 것»이 구조적으로 없고, `lipsync-align` 이 그렇게 찍는다.
 _LS_CUTS=$(python3 -c "
 import json,sys
 d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
-print(' '.join(str(c['n']) for c in d['cuts'] if c.get('lipsync') and c.get('voWho')))" "$DIR" 2>/dev/null || echo "")
+print(' '.join(str(c['n']) for c in d['cuts']
+               if c.get('voWho') and (c.get('lipsync') or c.get('clipVoice'))))" "$DIR" 2>/dev/null || echo "")
 if [ -z "$_LS_CUTS" ]; then
   echo "   · 대사 컷이 없다 — 볼 것 없음"
 else
   python3 "$ROOT/scripts/lipsync-align.py" "$DIR" --dry-run || FAIL=1
   for _n in $_LS_CUTS; do
-    if [ ! -f "$DIR/clips/.lipsync-$_n.json" ]; then
+    _CV=$(python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+print('1' if any(str(c.get('n'))==sys.argv[2] and c.get('clipVoice') for c in d['cuts']) else '')" "$DIR" "$_n" 2>/dev/null || echo "")
+    if [ -z "$_CV" ] && [ ! -f "$DIR/clips/.lipsync-$_n.json" ]; then
       echo "   ❌ 컷$_n — 립싱크 영수증이 없다. 소리 없이 구웠거나 재지 않았다:" >&2
       echo "      HF_SOUND=on ./scripts/gen-clips.sh $DIR --cut $_n  →  python3 scripts/lipsync-align.py $DIR --cut $_n" >&2
       FAIL=1

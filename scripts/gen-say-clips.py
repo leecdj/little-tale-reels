@@ -61,8 +61,14 @@ TAIL = 0.35          # 말이 끝난 뒤 입이 닫힐 여유
 #    모델이 720p 로 내면 716×1284 인데 우리 화면은 1080×1920 이라 **1.5배 확대**된다 —
 #    오늘 걷어낸 변환 중 **이것만 공짜로 안 됐다**(나머지는 후처리라 0원이었다).
 #    값: 2초에 720p 3크레딧 · 1080p **5크레딧**.
-#    🔺 기본값은 아직 720p 다 — 한 편으로 견줘 보고 정한다.
-RES = "720p"
+#    🔴 **기본값은 1080p 다** (2026-10-02 사장님 확정 「1080p 로 가고 앞으로 항상 이렇게」).
+#       한 컷으로 견줘 보고 정했다 — EP.25 컷2 를 두 해상도로 굽고 실측:
+#           720p   716 × 1284   → 화면에 올리려면 **1.51배 확대** (흐려진다)
+#           1080p  1076 × 1926  → **속마음 컷(Kling)과 같은 해상도** · 확대 0
+#       그 1.51배가 두 가지를 만들고 있었다: ①대사 컷만 흐리다 ②대사 컷만 구도가 달라
+#       («위를 얼마나 버리나»를 컷마다 따로 잡아야 했다 · ADR-0607 `v2Anchor`).
+#       값 차이는 2초에 **2크레딧**이고, 그걸로 둘이 같이 사라진다.
+RES = "1080p"
 AR = "9:16"
 
 # 🔴 오디오 잠금 — 「@benchmark_ar」 이 공개한 교정 프롬프트를 우리 쓰임에 맞춰 줄였다.
@@ -138,6 +144,65 @@ def _quiet_gap(got, src, slack=12.0):
     return (s_db, g_db) if g_db > s_db + slack else None
 
 
+# 🔴 **문장을 뗄 때 «소수점»에서 멈추지 않는다** (2026-10-02 실측 · ADR-0607 후속).
+#    옛 식은 `r"Briskly but softly[^.]*\.\s*"` 였는데 뒤 문장이
+#      「Briskly but softly — the line lands within 1.3 seconds.」
+#    라서 **「1.」까지만 지우고 「3 seconds.」를 남겼다.** 대사 컷 29개 전부 그랬다 —
+#    프롬프트에 엉뚱한 숫자 한 조각이 떠 있었고, 아무것도 실패하지 않았다(§9).
+#    👉 마침표 뒤가 **숫자면 문장 끝이 아니다.** 그 한 줄이 이 함수의 전부다.
+#    🔺 그리고 **따옴표 안의 마침표**도 문장 끝이 아니다 — 「Korean line: "엄마 어디 가."」
+#       에서 `가.` 의 마침표에 멈추면 `" — mouth those syllables…` 가 남는다(실측).
+#    🔺 대사는 `?`·`!` 로도 끝난다 — 마침표만 보면 「"…안 돼?" — mouth those syllables」가
+#       통째로 남는다(실측 5편).
+_SENT_END = re.compile(r"[.?!](?![\d\"\u201d])\s*")
+
+
+def _drop(p, marker):
+    """`marker` 로 시작하는 **문장 하나**를 통째로 뗀다. 없으면 그대로 돌려준다."""
+    i = p.find(marker)
+    if i < 0:
+        return p
+    m = _SENT_END.search(p, i + len(marker))
+    return (p[:i] + p[m.end():]) if m else p[:i]
+
+
+def _drop_through(p, marker, inner):
+    """`marker` 부터 `inner` 가 든 문장의 **끝**까지 뗀다 — 중간 마침표를 건너뛴다."""
+    i = p.find(marker)
+    if i < 0:
+        return p
+    j = p.find(inner, i)
+    if j < 0:
+        return _drop(p, marker)
+    m = _SENT_END.search(p, j + len(inner))
+    return (p[:i] + p[m.end():]) if m else p[:i]
+
+
+# 🔴 **입 대신 «시간대별 연기»를 준다** (2026-10-02 사장님 피드백).
+#    입에 대한 글 지시를 다 떼면 모델이 얼굴을 **아무것도 안 하는** 상태로 둘 수 있다.
+#    그래서 입이 아닌 것 — 눈·눈썹·턱 — 을 **시간대로** 적는다. 감정 단어는 안 쓴다
+#    (「슬프게」는 모델마다 다른 얼굴이 되고, 「눈꺼풀이 반쯤 내려온다」는 한 얼굴이다).
+def _acting(folder, n):
+    try:
+        d = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
+        cut = next(c for c in (d.get("cuts") or []) if int(c.get("n", 0)) == int(n))
+        sec = float(cut.get("sec") or 0) or None
+    except Exception:
+        sec = None
+    head = "0.0~0.3s" if not sec else "0.0~%.1fs" % min(0.3, sec * 0.2)
+    return (
+        "\n\nActing beats, in this order — these are about the eyes, brows and jaw, "
+        "never about the mouth shape:\n"
+        f"· {head} (before the voice starts): lips together and still, jaw relaxed, "
+        "one slow blink, eyes already on whoever is being addressed.\n"
+        "· While the voice runs: the brows carry the line — the inner ends lift or draw "
+        "together as the sentence turns; the gaze stays on the same point and does not "
+        "wander; the chin rises a little on the loudest word.\n"
+        "· After the voice stops: lips come together and stay closed, the brows settle "
+        "back one notch, and the eyes hold on that same point for the rest of the clip."
+    )
+
+
 def clip_prompt(folder, n):
     """`clip-prompt.py` 가 만든 그 컷의 지시를 가져와 **오디오 구동용으로** 고친다.
 
@@ -158,11 +223,48 @@ def clip_prompt(folder, n):
     p = r.stdout.strip()
     if not p:
         raise SystemExit(f"❌ 컷{n} 프롬프트가 비었다")
-    p = re.sub(r"VOICE: [^.]*\.\s*", "", p)                      # ①
-    p = re.sub(r"for the entire \d+ seconds", "for the entire clip", p)   # ②
-    p = re.sub(r"Mouth shape per syllable[^.]*\.\s*", "", p)     # ③
-    p = re.sub(r"Briskly but softly[^.]*\.\s*", "", p)           # ③
-    return p.strip() + LOCK
+    p = _drop(p, "VOICE:")                                       # ①
+    p = re.sub(r"for the entire \d+(?:\.\d+)? seconds", "for the entire clip", p)   # ②
+    # ③ 입에 대한 **글 지시**를 전부 뗀다 — 입은 오디오만 따라간다
+    p = _drop(p, "Mouth shape per syllable")
+    p = _drop(p, "Briskly but softly")
+    #    🔺 `Korean line:` 은 **대사 원문을 품고 있어** 보통 문장 자르기로는 못 뗀다 —
+    #       「"엄마. 물 주고 자야지."」처럼 **따옴표 안에 마침표**가 있으면 거기서 끊겨
+    #       「자야지." — mouth those syllables…」가 남는다(실측 4편).
+    #       그래서 «mouth those syllables» 가 든 문장의 **끝**까지를 한 덩어리로 뗀다.
+    #       🔺 줄이 둘 이상인 컷은 머리가 「Korean lines in this order:」다 — 둘 다 받는다.
+    for _mk in ("Korean lines in this order:", "Korean line:"):
+        p = _drop_through(p, _mk, "mouth those syllables")
+    #       그 뒤에 「The mouth keeps moving …」 같은 입 문장이 더 붙는 컷이 있다.
+    p = _drop(p, "The mouth keeps moving")
+    p = re.sub(r"[^.]*?'s mouth opens and closes with the syllables[^.]*\.\s*", "", p)
+    # ④ POSE TRAVEL — 끝 그림을 2026-09-17 부터 안 보내므로 «마지막 프레임으로 가라»가
+    #    가리키는 것이 없다. 남겨 두면 모델이 없는 목표를 향해 몸을 끌고 간다.
+    #    한 문장이 아니라 **문단**이다 — 「POSE TRAVEL … do not hold the opening pose.」
+    #    까지가 한 덩어리다. 첫 문장만 떼면 「The hands, arms … travel between them」이 남아
+    #    여전히 없는 끝 그림을 가리킨다(실측).
+    p = re.sub(r"🔴 POSE TRAVEL.*?do not hold the opening pose\.\s*", "", p, flags=re.S)
+    #    같은 이유로 몸 설명의 «끝 프레임» 조항도 뗀다 — 문장은 살리고 그 구절만 걷는다.
+    p = p.replace(", travelling from the first frame's pose to the last frame's pose", "")
+    p = p.replace("Everything the two frames share", "Everything already in the first frame")
+    # ⑤ **한국어 지시 안의 «입» 구절도 뗀다** — 말하는 사람 쪽만. 영어로 안 쓰고 한국어로
+    #    썼다고 자가 둘인 건 똑같다. 듣는 사람의 「입이 다물린다」는 **남긴다** —
+    #    그건 오디오가 못 정하는 것이고(그 사람은 말을 안 한다) 실제로 필요한 지시다.
+    #    실측(EP.25 컷2): 「밀리가 수저를 놓고 몸을 앞으로 내밀며 입을 크게 벌린다」 →
+    #    「밀리가 수저를 놓고 몸을 앞으로 내민다」.
+    #    사이에 부사가 끼고(「살짝」·「크게」) 피동형도 쓴다(「입이 벌어져」·「입이 열리고」).
+    #    그래서 **입 + 0~2 어절 + 벌/열/떼 동사**를 한 패턴으로 본다.
+    #    🔺 음절 단위로 적으면 어미를 놓친다 — 「벌리」는 「벌린다」에 안 맞는다(벌·린·다).
+    #       그래서 **동사의 첫 음절**만 잡고 뒤는 한글 몇 자로 받는다.
+    _MOUTH_V = r"(?:벌|열|떼)[가-힣]{0,3}"
+    p = re.sub(r"(?:,\s*)?\s*입(?:을|이)\s*(?:[가-힣]{1,3}\s*){0,2}" + _MOUTH_V
+               + r"(?:\s*말하는\s*모양이\s*된다)?", "", p)
+    #    「— 아래턱이 내려가고 아랫니가 살짝 보인다」처럼 입 묘사를 잇는 줄표 구절도 뗀다
+    p = re.sub(r"\s*—\s*아래턱이[^.\n]*", "", p)
+    #    떼고 남은 어미를 다듬는다 — 「내밀」처럼 끊기면 모델이 문장을 지어낸다
+    p = re.sub(r"(내밀|숙이|들|젖히|기울이)\s*\.", r"\1다.", p)
+    p = re.sub(r"\s{2,}", " ", p)
+    return p.strip() + _acting(folder, n) + LOCK
 
 
 def build_audio(folder, cut, out, dur):

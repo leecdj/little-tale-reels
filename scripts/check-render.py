@@ -166,9 +166,16 @@ R11_4_DARK_MIN = 0.06
 #    그늘이 통째로 삼켜지면(text-shadow 가 안 걸리면) 이 값이 한 자릿수로 떨어진다.
 R11_4_V2_SHADE_MIN = 0.45      # 실측 최저 68.2% 의 2/3 — «삼켜짐»만 잡고 미세 조정은 안 잡는다
 # 🔴 자막 아랫변이 v2 에서 내려갔다 — 속마음이 **박스**가 되면서 아래 패딩이 붙었다.
-#    실측: 속마음 y1446~1558 · 대사 y1454~1541 (두 편 16프레임 전부 같은 값).
-#    대사는 옛 CAP_BOTTOM(1539)+오차 안에 들어온다 — 속마음만 새 값이 필요하다.
-CAP_BOTTOM_V2_INNER = 1558
+# 🔴 **그리고 2026-10-02 에 한 번 더 내려갔다** (사장님 「얼굴 밑으로 대사를 내리자 인스타에서
+#    잘 보이는 선 안에서」). `.frame.s.v2 .cap{bottom:19% → 16.81%}` — 42px.
+#    한계는 실측 하단 안전선 ≈320px(docs/EXTERNAL-FACTS.md 2026-08-25) 이고, 16.81% 가
+#    거기다. **더 내릴 자리는 없다.**
+#    실측(2026-10-02 · 세 편 재렌더): 속마음 y1488~**1600** · 대사 y1497~**1580**.
+#    🔴 이제 **대사도 옛 CAP_BOTTOM(1539) 밖**이다 — 전에는 ±12 안에 들어와서 갈래가
+#       하나였는데, 내리면서 둘 다 v2 전용 값이 필요해졌다. 한쪽만 고치면 대사 프레임이
+#       전부 빨개진다(오늘 그 자리를 한 번 밟았다).
+CAP_BOTTOM_V2_INNER = 1600
+CAP_BOTTOM_V2_SAID = 1580
 # 🔴 v2 자막은 **한 줄이 113px** 이다(실측 · 두 편 16프레임). 옛 값 75(연기 자막 형광펜
 #    상자)는 글자가 작고 박스 패딩이 없던 시절의 것이라 v2 에선 **모든 프레임이 걸린다.**
 #    규격은 「한 화면 최대 2줄」이므로 두 줄(214px)까지 받고 세 줄에서 막는다.
@@ -2157,10 +2164,11 @@ def check_reel(folder):
         #    같은 위반을 두 곳에서 판정하게 되고, 진단 메시지가 갈린다.
         _cap_bottom = (_CAP_BOTTOM_RC if p in rcard_frames else _CAP_BOTTOM) \
             + cap_dy.get(p, 0)          # cuts[].capY — 그 컷만 자막을 민다
-        # 🔴 v2 **속마음**은 박스라 아래 패딩만큼 더 내려간다 (실측 1558 · 위 상수 주석).
-        #    대사는 박스가 없어 옛 값(±12) 안에 그대로 든다 — 그래서 갈래로 가른다.
-        if _V2 and p not in rcard_frames and p not in said_frames:
-            _cap_bottom = CAP_BOTTOM_V2_INNER + cap_dy.get(p, 0)
+        # 🔴 v2 는 속마음·대사 **둘 다** 전용 값이다 (실측 1600 / 1580 · 위 상수 주석).
+        #    속마음은 박스라 아래 패딩만큼 더 내려가고, 대사는 그늘만 있어 조금 덜 내려간다.
+        if _V2 and p not in rcard_frames:
+            _cap_bottom = (CAP_BOTTOM_V2_SAID if p in said_frames
+                           else CAP_BOTTOM_V2_INNER) + cap_dy.get(p, 0)
         if abs(y1 - _cap_bottom) > CAP_TOL:
             fails.append(
                 f"R11-2 자막 위치: {p} 아래 덩어리가 y{y0}~{y1} — 자막 박스 아랫변은 y{_cap_bottom} "
