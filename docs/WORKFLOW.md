@@ -19,7 +19,7 @@
 | **인스타 벤치마크** | 스크린샷을 **채팅에 붙여넣기** | 후킹·구조 분석 → SWIPE-FILE |
 | 주제만 먼저 보고 싶을 때 | "다음 주제 뭐가 좋을까" | 트렌드+TOPICS로 후보 3개 제안 |
 | 부분 수정 | "3번 카피만 다시" / "디자인만 다시" | 해당 단계만 재실행 |
-| **토론형 카드뉴스** (휴면) | "이 주제로 토론형 카드뉴스" | 갈림 지수 판정 → R7 레시피 → `fork` 착지 ([ADR-0022](decisions/0022-cardnews-debate-format.md)). 🔴 **«우리 답»의 자리는 보류다** — 첫 댓글이 폐지되며([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)) 갈 데가 없어졌고, 카드뉴스 트랙 중단이라 재개할 때 정한다([ADR-0152](decisions/0152-cardnews-track-paused.md) §4) |
+| **토론형 카드뉴스** (휴면) | "이 주제로 토론형 카드뉴스" | 갈림 지수 판정 → R7 레시피 → `fork` 착지 ([ADR-0022](decisions/_archive/0022-cardnews-debate-format.md)). 🔴 **«우리 답»의 자리는 보류다** — 첫 댓글이 폐지되며([ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)) 갈 데가 없어졌고, 카드뉴스 트랙 중단이라 재개할 때 정한다([ADR-0152](decisions/_archive/0152-cardnews-track-paused.md) §4) |
 | **카드뉴스 글자 고치기** | "카드뉴스 텍스트 긁어줘" → 고쳐서 주기 | 시트 왕복 → 8장 전부 재렌더 → 검사 (`rerender-cardnews.sh` · **렌더 0원**) |
 | **릴스 글자 고치기** | "릴스 텍스트 긁어줘" → 고쳐서 주기 | 🔴 **클립 전이면** `recompose-reel.sh --preview`(애니매틱 · 0원 · ADR-0377). 클립 뒤면 시트 왕복 → 프레임 재렌더 → **그 화자 전체** 음성 → 재합성 (`recompose-reel.sh` · 클립 재생성 0) |
 | 승인 | "승인할게" | `drafts` → `approved` 이동 |
@@ -71,7 +71,7 @@ output/
 > 예전엔 같은 그림이 네 벌이었고 승인 방식·체크리스트 개수·cron 시각이 벌마다 달랐다.
 > 다른 문서는 「그림은 WORKFLOW」 라고만 가리킨다.
 
-**지금 나가는 것은 릴스다** — 카드뉴스 트랙은 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)).
+**지금 나가는 것은 릴스다** — 카드뉴스 트랙은 중단([ADR-0152](decisions/_archive/0152-cardnews-track-paused.md)).
 아래 카드뉴스 흐름은 **휴면 트랙의 기록**이고, 재개하면 그대로 정본이다.
 
 ```
@@ -89,7 +89,7 @@ output/
 ### 릴스는 흐름이 다르다 — 사람 구간이 셋이다
 
 카드뉴스는 승인 한 번이지만, 릴스는 **크레딧을 태우기 전에** 두 번 더 묻는다.
-권위는 [ADR-0016](decisions/0016-reel-handoff-three-outputs-capcut-audio.md) · 절차는 `make-reel` 스킬.
+권위는 [ADR-0016](decisions/_archive/0016-reel-handoff-three-outputs-capcut-audio.md) · 절차는 `make-reel` 스킬.
 
 ```
 ① 질문 고르기      ✅

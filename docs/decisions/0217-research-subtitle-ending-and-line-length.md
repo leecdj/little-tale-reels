@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-[ADR-0211](0211-research-segment-is-three-beats.md) 이 사용자의 «연구 구간 3단 지침»을
+[ADR-0211](0211-the-research-segment-is-three-beats.md) 이 사용자의 «연구 구간 3단 지침»을
 심을 때 **1항(3단 자리)** 과 **3항(맞춤법 둘)** 은 기계가 됐는데, **2항은 반쯤 남았다.**
 
 > 2. 어조 및 화자 규칙 — 종결어미: **구어체 해요체**(~했어요·~했대요·~해 준답니다)로 통일 /
@@ -60,8 +60,8 @@ superseded-by:
 | 16자 | 19 | 23 | 25 | **30** |
 
 **가장 긴 30자 줄이 사용자가 직접 쓴 원고**다(내가하려고했는데 컷5).
-게이트가 사용자 원고를 반려하면 틀린 건 게이트다([ADR-0061](0061-user-rewrite-is-the-spec.md)·
-[ADR-0168](0168-waivable-rules-are-craft-rules.md)). 그래서 경고이고, 문턱도 **p93 인 24자**에 둔다 —
+게이트가 사용자 원고를 반려하면 틀린 건 게이트다([ADR-0061](0061-user-rewrite-outranks-two-gates.md)·
+[ADR-0168](0168-craft-rules-take-episode-waivers.md)). 그래서 경고이고, 문턱도 **p93 인 24자**에 둔다 —
 지침을 보이게 하되 원고를 안 막는다.
 
 ## Consequences

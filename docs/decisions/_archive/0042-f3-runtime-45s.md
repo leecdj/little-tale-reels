@@ -23,7 +23,7 @@ ADR-0032 의 F3 30초는 비용·리텐션 «판단»이었고 완주율 실측�
 ## Decision
 
 - `TOTAL_MAX["F3"] = 45.0` (SC 와 동일). 사용자 확정 2026-08-21.
-  > 🔴 45 는 [ADR-0061](0061-user-rewrite-outranks-two-gates.md)로 **50** 이 됐다
+  > 🔴 45 는 [ADR-0061](../0061-user-rewrite-outranks-two-gates.md)로 **50** 이 됐다
   > (2026-08-25 사용자 확정 「상한 열고」 — `check-storyboard.py` `TOTAL_MAX` 주석).
   > «상한 개방이지 목표가 아니다»는 그대로다.
 - 🔴 **상한 개방이지 목표가 아니다.** 내용(항목 수·페이오프 3컷·되짚는 컷)이 요구할 때만

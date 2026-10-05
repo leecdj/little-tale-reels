@@ -30,7 +30,7 @@ superseded-by:
 
 ### ① 왜 못 봤나 — 우리가 기다린 5초가 짧았다
 
-[ADR-0185](0185-publishing-cadence-caption-line-and-explicit-channel.md) 계열의 교훈이
+[ADR-0185](_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) 계열의 교훈이
 세 칸까지 가 있었다: ⓐ보낸 값이 아니라 받은 값을 적어라 → ⓑ받은 값도 임시다, 다시 물어라
 → ⓒ`dueAt` 만 묻지 말고 `status` 도 물어라(draft 함정).
 

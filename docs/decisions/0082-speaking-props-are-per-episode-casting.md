@@ -50,14 +50,14 @@ superseded-by:
 (`밀리·엄마·아빠·토리·오냐`)으로 잠근다. 물건 이름을 쓰면 **하드 실패**다.
 
 그 잠금은 옳다 — 고정 캐스팅이 편을 가로질러 같아야 피드가 한 계정으로 읽힌다
-([ADR-0007](0007-art-style-flat-cartoon-fixed-casting.md)). 문제는 **물건이 고정될 수
+([ADR-0007](_archive/0007-art-style-flat-cartoon-fixed-casting.md)). 문제는 **물건이 고정될 수
 없다**는 것이다. 이 편은 스프레이·순간접착제·세탁세제 캡슐·뜨거운 음료이고, 다음 편은 다른 물건이다.
 `brand/assets/character/README.md`(캐스팅 정본)에 넣으면 정본이 편마다 늘어난다.
 
 ### 막힌 자리 ② — 연구 구간이 빠질 수 없다 (S60·S61)
 
-[ADR-0046](0046-research-card-in-every-reel.md)이 연구 카드를 **전 형식**으로 넓히고
-[ADR-0055](0055-research-card-is-the-landing.md)가 그걸 **착지**로 만들었다. 그래서
+[ADR-0046](_archive/0046-research-card-in-every-reel.md)이 연구 카드를 **전 형식**으로 넓히고
+[ADR-0055](_archive/0055-research-card-is-the-landing.md)가 그걸 **착지**로 만들었다. 그래서
 `S60`(연구 구간)·`S61`(예고 컷)이 F3 에 전수로 걸린다. 사용자가 이 편에서 그걸 뺐다.
 
 원본에도 연구 구간이 없다 — 항목 5개가 끝나면 바로 CTA 다(38.5s).
@@ -166,9 +166,9 @@ S50 의 전제는 「뒤로 갈수록 짧아져야 텐션이 오른다」인데 
 사용자 지시대로 **넷을 다 가른다.** 🔴 **새 기계는 필요 없었다** —
 `gen-voice-onetake.py` 의 `segments_of()` 가 이미 «화자가 바뀌는 자리에서만» 끊고
 `voice = vmap["voices"][speaker]` 로 고른다. `cuts[].speaker` 에 물건 열쇠를 적으면
-**물건당 한 테이크**가 통짜로 구워진다. [ADR-0039](0039-reel-voice-one-take.md)가 고친 병은
+**물건당 한 테이크**가 통짜로 구워진다. [ADR-0039](_archive/0039-reel-voice-one-take.md)가 고친 병은
 «줄마다 따로 굽기»였고 이건 그게 아니다 — 원테이크의 단위가 «편»에서 «화자»로 내려간 것은
-[ADR-0047](0047-one-take-per-speaker.md)이 이미 한 일이다.
+[ADR-0047](_archive/0047-one-take-per-speaker.md)이 이미 한 일이다.
 
 `brand/acting-map.json`: spray=Autonoe · glue=Charon · pod=Aoede · drink=Sulafat +
 `tones.prop` 신설. 🔴 **목소리는 후보다** — 이 레포의 확정 방법은 「같은 줄로 비교해

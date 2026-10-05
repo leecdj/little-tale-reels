@@ -15,7 +15,7 @@ superseded-by: 0114, 0338 (§길이·편성 — «45초·3편» 전제만. 비�
 > 달라졌는지»부터. 아래 «상태: 승인»은 당시 기록이다.
 
 - 상태: 승인 (2026-08-19 · 사용자 4결정)
-- 관련: [스펙](../superpowers/specs/2026-08-19-reel-sitcom-universe-design.md) ·
+- 관련: [스펙](../../superpowers/specs/2026-08-19-reel-sitcom-universe-design.md) ·
   ADR-0032(예산)·0033(화자)·0034(자극)·0035(표정) 위에 얹힌다 · K1(화풍)·K10(크롤링) 유지
 
 ## 맥락

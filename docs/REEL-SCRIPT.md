@@ -1,14 +1,14 @@
 # REEL-SCRIPT — 릴스 대본 포맷 (`storyboard.json`)
 
 > **이 문서는 필드 사전이다.** 어떤 필드가 있고 무엇을 담는지만 적는다.
-> 개정 **2026-08-18** — 길이·정지 예산([ADR-0032](decisions/0032-reel-runtime-budget-measured-on-mp4.md)) · 화자 축([ADR-0033](decisions/0033-reel-speaker-axis-one-voice-per-episode.md)) · 자극 4종([ADR-0034](decisions/0034-reel-stimulus-four-devices.md))
-> 개정 **2026-09-01** (통폐합) — `sec` 상한([ADR-0132](decisions/0132-clip-duration-from-dialogue.md)) · `coverSec` 부활([ADR-0129](decisions/0129-viewer-feedback-structural-fixes.md) §8) · 로테이션 폐기([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md)) · `dad` 화자 · CTA 문구 포인터화
+> 개정 **2026-08-18** — 길이·정지 예산([ADR-0032](decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md)) · 화자 축([ADR-0033](decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md)) · 자극 4종([ADR-0034](decisions/_archive/0034-reel-stimulus-four-devices.md))
+> 개정 **2026-09-01** (통폐합) — `sec` 상한([ADR-0132](decisions/0132-clip-duration-from-dialogue.md)) · `coverSec` 부활([ADR-0129](decisions/_archive/0129-viewer-feedback-structural-fixes.md) §8) · 로테이션 폐기([ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md)) · `dad` 화자 · CTA 문구 포인터화
 >
 > 🔴 **왜 그렇게 쓰는가는 여기 없다** — 권위가 갈리면 둘 다 못 믿게 된다:
 > - **문법·구조·자막** → [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md) (릴스 문법 v2)
 > - **기계 계약** → `scripts/check-storyboard.py` (규칙 본문 · 테스트 `check-storyboard.test.sh`)
-> - **CTA 문구** → [`REEL-CTA-VARIANTS.md`](REEL-CTA-VARIANTS.md) · [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md)
-> - **화풍·캐스팅** → [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) · [ADR-0116](decisions/0116-style-roulette-and-promise-word.md)/[0118](decisions/0118-four-styles-soft-flat.md)(화풍 4종 룰렛 · `meta.cast`) · `DESIGN-STANDARD` §6
+> - **CTA 문구** → [`REEL-CTA-VARIANTS.md`](REEL-CTA-VARIANTS.md) · [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md)
+> - **화풍·캐스팅** → [ADR-0007](decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) · [ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md)/[0118](decisions/_archive/0118-four-styles-soft-flat.md)(화풍 4종 룰렛 · `meta.cast`) · `DESIGN-STANDARD` §6
 
 ---
 
@@ -102,7 +102,7 @@
 | `board` · `sub` | 2026-08-16 | 해설(칠판) 프레임 폐기. 해설자를 지웠다 |
 | `midCta` | 2026-08-08 | 폐기 — 페이오프를 깔고 앉았다 |
 | `caption` (`❌` 마커) | 2026-08-16 | `mirror: true` — 장면은 남기되 판결을 안 붙인다 |
-| `beat` (기승전결) | 2026-08-16 | `seg`(H·P·B) — 기승전결은 기계가 못 잰다. 🔴 **SC 편은 예외** — `beat` 가 부활했다 ([ADR-0037](decisions/0037-reel-sitcom-universe-pilot.md) · `S52` 가 존재·순서를 강제) |
+| `beat` (기승전결) | 2026-08-16 | `seg`(H·P·B) — 기승전결은 기계가 못 잰다. 🔴 **SC 편은 예외** — `beat` 가 부활했다 ([ADR-0037](decisions/_archive/0037-reel-sitcom-universe-pilot.md) · `S52` 가 존재·순서를 강제) |
 | `teacherCommentary` | 2026-08-16 | 해설자 삭제. 착지는 아이의 선택 |
 | `vo[].speaker` | 2026-08-16 | 자막이 **해설**로 바뀌었다 — 목소리가 밀리 하나라 화자 표시가 필요 없다 |
 | `voice` | 2026-08-08 | `vo[]` 배열 — 대사 한 줄에 프레임 하나 |

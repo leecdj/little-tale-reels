@@ -12,7 +12,7 @@ superseded-by:
 ## Context
 
 발행 규격은 이미 서 있었다 — 월~토 20:00 KST · 일요일 제외 · 그날 다른 릴스가 있으면
-건너뛰고 빈 자리로([ADR-0185](0185-publishing-cadence-caption-line-and-explicit-channel.md)).
+건너뛰고 빈 자리로([ADR-0185](_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md)).
 `scripts/next-slot.py` 가 그 규칙을 정확히 구현하고 있었다.
 
 **그런데 아무도 안 불렀다.** `publish-buffer.sh` 는 `--at` 이 없으면 `mode: addToQueue` 로

@@ -28,7 +28,7 @@ superseded-by:
 ### ② 제목 자리 — `--cover-ttl-top` **55.4% → 63%**
 
 🔴 **«1cm» 을 눈으로 찍지 않았다 — 값이 이미 실측돼 있었다.**
-[ADR-0163](0163-cover-title-anchors-on-the-first-line.md)이 앵커를 «첫 줄 윗변»으로
+[ADR-0163](0163-cover-title-sits-on-its-top-edge.md)이 앵커를 «첫 줄 윗변»으로
 옮기며 남긴 재보정 산식이 그것이다:
 
 > 옛 앵커 y1075 · 새 앵커 **63% 에서 y1221** → `63 − 146/19.2 = 55.4`
@@ -53,7 +53,7 @@ superseded-by:
 - 🔴 **예약분은 «커버만» 간다 — 다시 굽지 않는다.** 편을 다시 구우면 컷 길이·음성·전환이
   전부 다시 계산돼 사용자가 승인한 완성본이 아니게 된다. 그래서 머리 정지 구간만 새 커버로
   덮는 `scripts/swap-head-cover.sh` 를 심었다(`--measure` 로 그 구간이 몇 프레임인지 잰다).
-  [ADR-0099](0099-cardnews-reel-cover-uses-reel-canon.md) §3 의 `swap-reel-cover.sh` 는
+  [ADR-0099](_archive/0099-cardnews-reel-cover-uses-reel-canon.md) §3 의 `swap-reel-cover.sh` 는
   **카드뉴스→릴스** 머리(정지 19 + 크로스페이드 12 = 31프레임)를 전제해서 우리 릴스에는
   못 쓴다 — `prepend-cover.sh` 의 머리는 크로스페이드가 없는 하드컷이다.
   오디오는 `-c:a copy` 로 그대로 둔다. 사람이 CapCut 에서 손본 판에도 쓸 수 있다(아래).

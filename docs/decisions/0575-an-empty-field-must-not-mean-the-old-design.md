@@ -127,7 +127,7 @@ CLAUDE.md §9 「안 터지고 조용히 틀리는 자리는 기계가 본다」
   전면 스크림이 아니라 **제목 뒤 국부 겹**(`--cover-ttl-veil`)이 진다 —
   [ADR-0261](0261-the-thumbnail-photo-gets-brighter-and-the-title-gets-an-outline.md)
   이 둘을 이미 갈라 놨다.
-- `coverLeadSec: 0.05`. [ADR-0520](0520-the-first-two-seconds-carry-one-line.md) **D3** 의
+- `coverLeadSec: 0.05`. [ADR-0520](_archive/0520-the-first-two-seconds-carry-one-line.md) **D3** 의
   0.1 을 갈음한다. 🔴 **근거는 추정이 아니라 눈으로 본 것이다** — 0.1 짜리 편이 프로필
   그리드에 제대로 잡히는 것을 사장님이 확인하고 절반으로 내렸다. `S118` 의 하한도
   0.1 → 0.05 로 같이 내렸다.

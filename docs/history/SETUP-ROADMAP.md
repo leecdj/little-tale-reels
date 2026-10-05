@@ -2,7 +2,7 @@
 
 > 🗄️ **아카이브 (2026-09-01 이동 · `docs/` → `docs/history/`).** 체크박스 상태를 근거로 쓰지 말 것 — 실제보다 낡았다.
 > **아카이브 사유:** 전 항목이 `USER-TASKS.md` 와 중복인데 상태가 더 낡았다 — 1-1 「인스타 신규 계정 생성」이 미체크인데 실제 개설은 2026-08-03이고, 호스팅 「Supabase Storage 확정」은 ADR-0025(R2 경유 Buffer)가 갈음했으며, STEP 2.5 「폰 승인」은 ADR-0029 로 개념 자체가 사라졌다(통폐합 감사 p1-process #8·#10·#15·#25).
-> **현행 정본:** 사람이 할 일 = [`../USER-TASKS.md`](../USER-TASKS.md) · 자동화 배선·게시 경로 = [`../AUTOMATION.md`](../AUTOMATION.md) · 집행 알림 설정 = [`../PHONE-APPROVAL.md`](../PHONE-APPROVAL.md) · 호스팅 결정 = [`../decisions/0025-buffer-queue-via-r2.md`](../decisions/0025-buffer-queue-via-r2.md).
+> **현행 정본:** 사람이 할 일 = [`../USER-TASKS.md`](../USER-TASKS.md) · 자동화 배선·게시 경로 = [`../AUTOMATION.md`](../AUTOMATION.md) · 집행 알림 설정 = [`../PHONE-APPROVAL.md`](../PHONE-APPROVAL.md) · 호스팅 결정 = [`../decisions/0025-buffer-queue-via-r2.md`](../decisions/_archive/0025-buffer-queue-via-r2.md).
 
 
 > 확정(2026-08-02): 인스타 **신규 계정** · 호스팅 **Supabase Storage** · 검수 대기 중 **수동 게시로 콘텐츠 축적**

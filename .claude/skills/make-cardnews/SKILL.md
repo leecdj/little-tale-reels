@@ -165,7 +165,7 @@ Little Tale @littletale.kids
 
 | 무엇 | 어디 |
 |---|---|
-| 발행 규격(일요일 제외·20:00·채널 명시) | [ADR-0185](../../../docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md) |
+| 발행 규격(일요일 제외·20:00·채널 명시) | [ADR-0185](../../../docs/decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) |
 | 혼합 캐러셀(한 칸만 영상) | [ADR-0259](../../../docs/decisions/0259-video-slide-costs-a-carousel-seat.md) |
 | 외부 사실 원장 | [`docs/EXTERNAL-FACTS.md`](../../../docs/EXTERNAL-FACTS.md) |
 | 재론 금지·함정 | [`docs/LESSONS.md`](../../../docs/LESSONS.md) |

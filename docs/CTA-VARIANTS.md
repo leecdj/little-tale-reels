@@ -3,13 +3,13 @@
 > 🔴 **이 문서는 동결 보관본이다 (2026-09-01).**
 >
 > 1. **카드뉴스 트랙이 중단이라 실행 경로가 없다**
->    ([ADR-0152](decisions/0152-cardnews-track-paused.md)). 폐기가 아니라 **휴면**이다 —
+>    ([ADR-0152](decisions/_archive/0152-cardnews-track-paused.md)). 폐기가 아니라 **휴면**이다 —
 >    재개하면 그대로 정본이고, 그때 아래 문구를 현행 값으로 맞춰 되살린다.
 > 2. **릴스의 CTA 정본은 여기가 아니다** — [`REEL-CTA-VARIANTS.md`](REEL-CTA-VARIANTS.md).
 > 3. 🔴 **문구의 기계 정본은 `scripts/check-storyboard.py` 의 `SOFT_HISTORY`·`PROMISE_HISTORY` 다.**
 >    아래 표의 문구는 **2026-08-26·08-28 이전 값**이라 지금 그대로 쓰면 게이트가 떨어뜨린다:
 >    · 제품 줄 `아이가 직접 만드는 동화책, 곧 나와요.` → **`동화를 읽는 아이에서 동화를 만드는 아이로, 곧 나와요.`** ([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) · `SOFT_HISTORY` 2026-08-26)
->    · `매일 밤 한 장` → **`매일 밤 한 편`** ([ADR-0116](decisions/0116-style-roulette-and-promise-word.md) D5 · `PROMISE_HISTORY` 2026-08-28)
+>    · `매일 밤 한 장` → **`매일 밤 한 편`** ([ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md) D5 · `PROMISE_HISTORY` 2026-08-28)
 > 4. 🔴 아래 「**변경 금지**」·「**판정선**」 같은 낱말이 **ADR 을 이기지 않는다.**
 >    문구를 못 박은 건 그날의 결정이고, 결정의 유일한 권위는 [`docs/decisions/`](decisions/) 다.
 > 5. 합격선·표본·만료의 유일한 권위는 [`SCORECARD.md`](SCORECARD.md) 다 — 아래 §판정선은
@@ -17,7 +17,7 @@
 
 > **왜 있었나:** CTA를 매번 감으로 쓰면 뭐가 이겼는지 영원히 모른다.
 > 4종을 **미리 정해두고 순서대로 돌린 뒤**, 성과를 비교해 이긴 것을 기본값으로 올린다.
-> 구조는 [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md)가 정한 4덩어리를 그대로 쓴다 — **바꾸는 건 문구뿐이다.**
+> 구조는 [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md)가 정한 4덩어리를 그대로 쓴다 — **바꾸는 건 문구뿐이다.**
 
 ## 고정 (4종 공통 · 편 안에서 바꾸지 않는다)
 

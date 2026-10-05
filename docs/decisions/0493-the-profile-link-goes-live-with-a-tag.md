@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-[ADR-0156](0156-positioning-canon-and-profile-shopfront.md) **D6** 이 프로필 링크를
+[ADR-0156](_archive/0156-positioning-canon-and-profile-shopfront.md) **D6** 이 프로필 링크를
 비워 뒀다: 「제품 미출시 + 랜딩 TBD. 아무 데나 거는 것보다 비운다.」 그때는 맞았다.
 
 2026-09-22 에 제품 계측이 열리면서 그 값이 드러났다:

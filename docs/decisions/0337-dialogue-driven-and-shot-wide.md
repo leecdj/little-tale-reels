@@ -23,7 +23,7 @@ superseded-by:
 
 ### ③이 하루 전 결정을 뒤집는다
 
-[ADR-0335](0335-the-narrator-never-moves-their-mouth.md)(같은 날 오전)는 **내레이션 포맷**의
+[ADR-0335](_archive/0335-the-narrator-never-moves-their-mouth.md)(같은 날 오전)는 **내레이션 포맷**의
 규칙이었다 — 내레이터가 편을 이끌고, 타인은 인용 한두 줄만. ③은 그 전제를 바꾼다:
 **인물이 서로에게 말하는 극**이다. 그러면 인용 상한은 족쇄고, 「나레이터는 인용을 안 든다」는
 나레이터가 없는 편에서 뜻이 없다.
@@ -78,7 +78,7 @@ superseded-by:
 세운다. 세로로 긴 무대(복도·계단·현관)를 고르고, 카메라 높이는 **아이 눈높이**다.
 기계는 넷을 본다: 줌 낱말 · close 상한 · wide 최소 2컷 · 첫 컷이 close 가 아님. 시험 7건.
 
-🔴 **그래서 SC 편은 [ADR-0314](0314-reels-become-a-vertical-drama.md) §A-3·A-4 의
+🔴 **그래서 SC 편은 [ADR-0314](_archive/0314-reels-become-a-vertical-drama.md) §A-3·A-4 의
 «무대사 색면 클로즈업 오프닝»을 쓰지 않는다.** 그 오프닝은 립싱크 제약에서 나온 장치였고,
 와이드 대사극에서는 **첫 컷이 마스터**여야 한다(C5).
 

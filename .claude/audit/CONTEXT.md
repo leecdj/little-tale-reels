@@ -28,7 +28,7 @@
 
 - **콘텐츠를 보는 사람 = 부모** (4~8세 자녀). 아이가 아니다. 아이 개인정보·얼굴·음성은 수집하지 않는다.
 - **팔로우하는 이유 3가지**(`FUNNEL.md`): ① 안심 ② 실용 ③ 공감. 개선안은 이 중 하나를 건드려야 한다.
-- **계정 정체성 = "매일 밤 한 장, 리틀테일"** — 정기성 약속이 CTA의 주인공. ([ADR-0003](../../docs/decisions/0003-cta-v2-regularity-promise.md))
+- **계정 정체성 = "매일 밤 한 장, 리틀테일"** — 정기성 약속이 CTA의 주인공. ([ADR-0003](../../docs/decisions/_archive/0003-cta-v2-regularity-promise.md))
 
 ## 3. 채널·계정
 
@@ -77,9 +77,9 @@
 | ~~마케팅이 제품 Gemini 키를 공유~~ | ✅ **해결 (2026-08-06)** — 마케팅 전용 키 + `gen-scene.sh:20-26`이 제품 폴백을 `exit 1`로 차단 | `USER-TASKS.md` U13 |
 | Meta 앱 검수 (인스타 자동 게시) | 미신청/대기 — 검수 2~4주 | `USER-TASKS.md` U3·U4 |
 | 텔레그램 봇 토큰 | 미발급 | `USER-TASKS.md` U1 |
-| `REEL.md §6 음성 규격`이 낡음 | 나레이션 폐기 결정과 모순 (PRINCIPLES **P2** 위반) | [ADR-0006](../../docs/decisions/0006-reel-no-narration-subtitles-only.md) |
+| `REEL.md §6 음성 규격`이 낡음 | 나레이션 폐기 결정과 모순 (PRINCIPLES **P2** 위반) | [ADR-0006](../../docs/decisions/_archive/0006-reel-no-narration-subtitles-only.md) |
 | 유입 계측 | 제품 측 전환 계측 없음. UTM만 붙일 수 있음 | `FUNNEL.md` |
-| 크레용 화풍 시절 산출물 | 소급 재생성 안 함 → 초기 편과 현재 편의 화풍이 갈린다 | [ADR-0007](../../docs/decisions/0007-art-style-flat-cartoon-fixed-casting.md) |
+| 크레용 화풍 시절 산출물 | 소급 재생성 안 함 → 초기 편과 현재 편의 화풍이 갈린다 | [ADR-0007](../../docs/decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) |
 
 ## 8. 사람이 채워야 할 칸 (비어 있으면 감사가 가정한다)
 

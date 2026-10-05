@@ -67,7 +67,7 @@ casting 한 낱말이 도로 켰다.
 긍정이면 넣는다(「엄마 뒷모습이 서 있다. 얼굴은 안 보인다」 = 엄마 있음).
 
 🔴 **이건 파생의 안전망이지 정본이 아니다.** `cuts[].who`
-([ADR-0188](0188-who-is-on-screen-is-written-not-guessed.md))를 적었으면 여기까지 안 온다.
+([ADR-0188](_archive/0188-who-is-on-screen-is-a-cut-field.md))를 적었으면 여기까지 안 온다.
 작가가 쓴 것이 언제나 이긴다.
 
 ## Consequences

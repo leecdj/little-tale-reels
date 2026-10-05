@@ -62,7 +62,7 @@ cd ~/dev/little-tale-marketing && ./scripts/setup-cron.sh install
 인스타 API 도 Buffer 도 로컬 파일을 못 받고 **공개·직링크 URL만** 받는다
 (Buffer 는 예약 시점이 아니라 **발행 시점**에 가지러 오므로 만료 URL 도 못 쓴다 — `EXTERNAL-FACTS`).
 
-🔴 **결정은 났다: Cloudflare R2** ([ADR-0025](decisions/0025-buffer-queue-via-r2.md) — 「R2 를 앞에 두는
+🔴 **결정은 났다: Cloudflare R2** ([ADR-0025](decisions/_archive/0025-buffer-queue-via-r2.md) — 「R2 를 앞에 두는
 유일한 이유」). 구현은 `scripts/upload-r2.py`. Supabase Storage·GitHub raw 는 검토 후 **기각**이다.
 
 발급 후 `.env`에:
@@ -75,7 +75,7 @@ PUBLIC_IMAGE_BASE=https://your-host.example.com/cardnews
 ## Buffer 큐 적재 (검수를 안 기다리는 길) — 2026-08-18 신설
 
 위 6단계 중 **4번(앱 검수 2~4주)이 게시를 막고 있다.** Buffer 를 거치면 그 구간을 안 기다린다 —
-Buffer 가 이미 승인받은 앱이고, 우리는 채널 연결과 API 키 발급만 하면 된다 ([ADR-0025](decisions/0025-buffer-queue-via-r2.md)).
+Buffer 가 이미 승인받은 앱이고, 우리는 채널 연결과 API 키 발급만 하면 된다 ([ADR-0025](decisions/_archive/0025-buffer-queue-via-r2.md)).
 
 ```bash
 ./scripts/publish-buffer.sh output/drafts/2026-08-16-미워                    # 큐 다음 자리
@@ -125,7 +125,7 @@ BUFFER_CHANNEL_ID=          # 비워두면 인스타 채널을 자동으로 찾�
 ### 무료 플랜에서 알고 있어야 할 것
 - **채널 3개 · 채널당 대기 10개.** 발행되면 자리가 도니 «총 10개»가 아니라 «동시 대기 10개»다.
 - ~~**첫 댓글 자동 등록이 없다**~~ → 🔴 **이제 무관하다.** 첫 댓글 자체를 폐지했고 그 내용은
-  캡션이 진다([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md), 2026-08-27) —
+  캡션이 진다([ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md), 2026-08-27) —
   `comment.txt` 가 없는 것이 정상이다. (무료 플랜에 첫 댓글 자동 등록이 없다는 **플랜 사실 자체**는
   여전히 참이고 `EXTERNAL-FACTS` 에 남아 있다. 우리가 그걸 안 쓸 뿐이다.)
 - 인스타 음악·효과가 붙은 영상은 자동발행이 아니라 **폰 알림 발행**으로 떨어진다. 우리 릴스는

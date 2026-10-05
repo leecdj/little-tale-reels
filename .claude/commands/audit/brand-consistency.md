@@ -22,7 +22,7 @@ allowed-tools: Read, Grep, Glob, Write, Bash, Task
 반대로 과하게 똑같으면 재미가 없다 — 이 감사는 **무엇이 고정이고 무엇이 변해야 하는지**의 경계를 본다.
 
 > 고정: 폰트·색·브랜드마크·화풍·배우·어투 / 변화: 흐름 레시피·레이아웃 타입·배경 팔레트
-> ([ADR-0002](../../../docs/decisions/0002-cardnews-8-slides-type-rhythm.md)·[0007](../../../docs/decisions/0007-art-style-flat-cartoon-fixed-casting.md))
+> ([ADR-0002](../../../docs/decisions/0002-cardnews-8-slides-type-rhythm.md)·[0007](../../../docs/decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md))
 
 ---
 

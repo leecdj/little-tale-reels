@@ -11,8 +11,8 @@ superseded-by:
 
 - 상태: 채택 (2026-08-25)
 - 갈음: 없음. [ADR-0021](0021-f3-list-kinds.md) 이 이름만 정의하고 비워둔 `compare` 칸을 채운다
-- 관련: [ADR-0032](0032-reel-runtime-budget-measured-on-mp4.md)(항목 2컷의 원형) ·
-  [ADR-0044](0044-f3-item-three-beats.md)(현행 3컷 골격) · [ADR-0055](0055-research-card-is-the-landing.md)(착지=연구)
+- 관련: [ADR-0032](_archive/0032-reel-runtime-budget-measured-on-mp4.md)(항목 2컷의 원형) ·
+  [ADR-0044](0044-f3-item-three-beats.md)(현행 3컷 골격) · [ADR-0055](_archive/0055-research-card-is-the-landing.md)(착지=연구)
 
 ## 맥락
 

@@ -41,7 +41,7 @@ superseded-by:
 
 `WAIVABLE = (S5, S22, S26, S35, S39, S61)`. 면제되면 **실패가 아니라 경고**로 찍히고
 이유가 화면에 같이 나온다. 이유는 **10자 이상**이어야 한다 — 필드만 달아 통과시키는
-길을 막는다([ADR-0062](0062-transplant-episodes-exempt-from-format-rotation.md) 가
+길을 막는다([ADR-0062](_archive/0062-transplant-episodes-exempt-from-format-rotation.md) 가
 `benchmark.why` 에서 쓴 장치와 같다).
 
 🔴 **목록이 닫혀 있는 게 이 결정의 본체다.** 여섯은 전부 «한 가지 작법을 전제한 규칙»이다.

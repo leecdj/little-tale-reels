@@ -58,13 +58,13 @@
 ```
 
 `brand/profile.json` 의 `link.state` 가 `"미확정"`·`url` 이 `null` 이라 **가리킬 데가 없다**
-(링크를 비우는 것 자체는 [ADR-0156](../../decisions/0156-positioning-canon-and-profile-shopfront.md) D6 결정 — 뒤집지 않는다).
+(링크를 비우는 것 자체는 [ADR-0156](../../decisions/_archive/0156-positioning-canon-and-profile-shopfront.md) D6 결정 — 뒤집지 않는다).
 해당 편 **15편**(위 표 🔺). 현행 v5 캡션에는 이 줄이 **이미 없다** — 규칙은 맞고 옛 편만 남았다.
 
 ## ② Buffer draft 5건 삭제 (카드뉴스)
 
 `6a8f0c36` · `6a85e180` · `6a8f5c4e` · `6a85e171` · `6a85e127`
-→ 전부 카드뉴스이고 트랙은 보관됐다([ADR-0348](../../decisions/0348-production-sprint-and-the-system-diet.md) · 중단 [ADR-0152](../../decisions/0152-cardnews-track-paused.md)).
+→ 전부 카드뉴스이고 트랙은 보관됐다([ADR-0348](../../decisions/0348-production-sprint-and-the-system-diet.md) · 중단 [ADR-0152](../../decisions/_archive/0152-cardnews-track-paused.md)).
 캡션도 옛 세대다. 자세한 목록은 `FEED-P0-001.md` ①.
 
 ## ③ 커버 마크(①·④)는 **소급하지 않는다** — 그 대신
@@ -110,5 +110,5 @@ PY
 
 - `docs/USER-TASKS.md` **U19** — 이 패치가 그것의 확장이다. 끝나면 U19 를 닫는다.
 - [ADR-0206](../../decisions/0206-caption-what-we-do-line-is-one-source.md) 「캡션 «무엇을 하는 곳» 한 줄은 하나」 — 이 패치가 그 결정의 미완 부분이다.
-- [ADR-0156](../../decisions/0156-positioning-canon-and-profile-shopfront.md) D6 「링크는 비운다」 — 뒤집지 않는다. **비운 채로 가리키는 것**만 고친다.
+- [ADR-0156](../../decisions/_archive/0156-positioning-canon-and-profile-shopfront.md) D6 「링크는 비운다」 — 뒤집지 않는다. **비운 채로 가리키는 것**만 고친다.
 - `scripts/check-comment.py` `V5_SIG1` — 새 편에는 이미 걸려 있다. 바꾸지 않는다.

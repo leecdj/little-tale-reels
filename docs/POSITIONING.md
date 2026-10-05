@@ -1,8 +1,8 @@
 # POSITIONING — 브랜드 정의 (안정 컨텍스트)
 
 > **성격:** 「Little Tale 은 무엇을 파는 브랜드인가」와 「간판에 뭐라고 쓰는가」의
-> **유일한 권위**(P2). 결정은 [ADR-0156](decisions/0156-positioning-canon-and-profile-shopfront.md)
-> (자리·간판) + [ADR-0157](decisions/0157-brand-axis-coach-milly-voice.md)(축·화자·라인).
+> **유일한 권위**(P2). 결정은 [ADR-0156](decisions/_archive/0156-positioning-canon-and-profile-shopfront.md)
+> (자리·간판) + [ADR-0157](decisions/_archive/0157-brand-axis-coach-milly-voice.md)(축·화자·라인).
 > 간판 문안의 실물 값은 [`brand/profile.json`](../brand/profile.json) 이고
 > `python3 scripts/check-profile.py` 가 형태를 본다.
 >
@@ -137,7 +137,7 @@ Little Tale  내 아이 이야기에서 «직접 본다»
 허용하고, **실측 1위(친구가안놀아준대 N)가 바로 parent 화자 + 아이 말 인용**이다 —
 새 형식이 아니라 이미 이긴 형식이다.
 
-🔴 **목소리는 셋 다 사장님이 낸다** ([ADR-0158](decisions/0158-voice-is-the-owner-face-stays-milly.md)).
+🔴 **목소리는 셋 다 사장님이 낸다** ([ADR-0158](decisions/_archive/0158-voice-is-the-owner-face-stays-milly.md)).
 얼굴은 밀리 그대로고 더빙만 사람이다 — 계정에 «사람»이 생기는 자리가 여기다.
 화자 구분은 연기가 아니라 **화자별 피치 + 화면에 선 얼굴**이 진다(ADR-0129).
 🔴 **실제 아이 얼굴·목소리는 쓰지 않는다** — 절대룰 6 은 법적 근거이고, 「아이 개인정보를
@@ -195,7 +195,7 @@ Little Tale  내 아이 이야기에서 «직접 본다»
 | # | 칸 | 값 |
 |:-:|---|---|
 | ① | **경쟁 대안** (계정) | ⓐ맘카페·블로그 검색 ⓑ전문가 유튜브 ⓒ**그냥 넘어가기** |
-| ② | **고유 속성** | ⓐ아이의 **대사**가 중심 ⓑ편마다 **연구 1편**([ADR-0046](decisions/0046-research-card-in-every-reel.md)) ⓒ**같은 배우**([ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md)) ⓓ**매일 밤** |
+| ② | **고유 속성** | ⓐ아이의 **대사**가 중심 ⓑ편마다 **연구 1편**([ADR-0046](decisions/_archive/0046-research-card-in-every-reel.md)) ⓒ**같은 배우**([ADR-0007](decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md)) ⓓ**매일 밤** |
 | ③ | **가치** | 검색은 「어떻게 하세요」를 주고, 우리는 **「왜 그러는지」와 읽는 법**을 준다 |
 | ④ | **최적 타겟** | 「왜 그러는지 모르겠어」가 잦아진 **4~8세 아이 부모**. 특히 첫아이 |
 | ⑤ | **카테고리** | **«아이 말 읽는 법»을 주는 곳**. 「육아 정보 계정」에 서면 ⓐⓑ와 같은 칸이라 ②가 안 보인다 |
@@ -227,7 +227,7 @@ Little Tale  내 아이 이야기에서 «직접 본다»
 | 마크 | 영문 `Little Tale` | [ADR-0030](decisions/0030-wordmark-english-only.md) |
 | 색·글꼴 | 코랄 + 파스텔 · Gowun Dodum · Jua | `BRAND.md` §3 |
 | 리듬 | 매일 밤 한 편 | [ADR-0115](decisions/0115-cover-scrim-mid-and-gemini-copy.md) D4 |
-| 목소리 | **사장님 육성**(전 화자) | [ADR-0158](decisions/0158-voice-is-the-owner-face-stays-milly.md) |
+| 목소리 | **사장님 육성**(전 화자) | [ADR-0158](decisions/_archive/0158-voice-is-the-owner-face-stays-milly.md) |
 | 종결 | 「~거든요 / ~더라고요」 | `brand/voice.md` §2 |
 
 ---

@@ -19,7 +19,7 @@
 「익명 1회성, 로그인 없음」으로 25일간 남아 있었다(PRODUCT-BRIEF §13-B 가 2026-08-06 에 이미 지적).
 **상충하면 제품 원본이 우선이다**(CLAUDE.md).
 
-🔴 **「고정 댓글」은 없다** — 첫 댓글은 [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)
+🔴 **「고정 댓글」은 없다** — 첫 댓글은 [ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)
 (2026-08-27)이 폐지했고 그 내용은 캡션이 진다. 링크 유도 경로는 **프로필 링크 + 캡션** 둘뿐이다.
 
 **성장 레버 = 가격이 아니라 무료 퍼널 + 리퍼럴.** 초반엔 전환보다 **오디언스 성장**이 우선.
@@ -76,12 +76,12 @@
 
 🔴 **브랜드 슬로건은 이제 예외다** ([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md),
 2026-08-27 사용자 확정). 슬로건은 행동 요청 자리가 아니라 **간판 자리**인 `soft` 하단에 산다.
-캡션 착지도 같다 — [ADR-0074](decisions/0074-caption-comment-structure-v2.md) §1 은 착지에
+캡션 착지도 같다 — [ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md) §1 은 착지에
 North Star 세 줄을 두고 「본문에 넣지 말라는 것이지 **간판에 걸지 말라는 게 아니다**」라고 적었다.
 옛 규칙(「브랜드 슬로건은 CTA 슬라이드에 넣지 않는다 — 작은 서명 블록마저 ADR-0009 가 삭제했다」)은
 **0088 이 갈음했다.** 지워진 것은 `sign` **블록**이지 슬로건이 아니다.
 
-### CTA 슬라이드 구성 (구조 = [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md) v3 · 문구 = [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md))
+### CTA 슬라이드 구성 (구조 = [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md) v3 · 문구 = [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md))
 
 🔴 **여기에 문구를 복제하지 않는다.** 강제되는 문구의 정본은
 `scripts/check-storyboard.py` 의 **날짜별 이력 상수**(`SOFT_HISTORY`·`PROMISE_HISTORY`·`FOLLOW_HISTORY`)이고,
@@ -91,13 +91,13 @@ S16 이 편 날짜에 맞는 값과 글자 단위로 비교한다. 문구를 바
 | 요소 | 역할 | 원칙 |
 |---|---|---|
 | `title` | 호명 | **내일도 볼 이유**(오늘 편이 준 이득이 아니라). 우리 자랑 금지 |
-| `promise` | **팔로우 이유 (핵심)** | 계정 정체성(정기성 약속) + 무엇을 매일 받는지. 약속 낱말은 `PROMISE_HISTORY` 가 정본([ADR-0116](decisions/0116-style-roulette-and-promise-word.md) 이 발행 단위를 「장」→「편」으로 바꿨다) |
+| `promise` | **팔로우 이유 (핵심)** | 계정 정체성(정기성 약속) + 무엇을 매일 받는지. 약속 낱말은 `PROMISE_HISTORY` 가 정본([ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md) 이 발행 단위를 「장」→「편」으로 바꿨다) |
 | `follow` | 행동 유도 | 버튼 문구는 `FOLLOW_HISTORY` 가 정본. 정기성 낱말은 `promise` 에서 이미 썼으니 반복 금지 |
 | `soft` | 제품 예고 + **간판** | 전 편 동일(구조는 0009 §4 그대로). 문구는 `SOFT_HISTORY` 가 정본 — 2026-08-26 편부터 브랜드 슬로건이 첫 줄이다([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md)) |
 
 ### 팔로우를 부르는 것 = **정기성 약속**
 - ✅ "**매일 밤 한 편**, 리틀테일. 재우기 전에 써먹는 한 마디를 매일 올려요."
-  (「한 편」의 근거는 [ADR-0116](decisions/0116-style-roulette-and-promise-word.md) D5 — 발행 단위가
+  (「한 편」의 근거는 [ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md) D5 — 발행 단위가
   카드 「장」이 아니라 릴스 「편」이 됐다. **옛 편은 자기 날짜의 값으로 계속 통과한다.**)
 - ❌ "더 보려면 팔로우" — 뭘 더 보는지 없으면 안 누른다.
 > 계정 정체성 원본은 `ACCOUNTS.md`. 모든 CTA가 같은 약속을 반복해야 각인된다.
@@ -118,7 +118,7 @@ S16 이 편 날짜에 맞는 값과 글자 단위로 비교한다. 문구를 바
 - **CTA 최대 2개**(팔로우 + 제품 링크). 저장은 판정 축(위 §"성공 판정 축")의
   지표일 뿐, 문구로 구걸하는 CTA가 아니다(2026-08-15, [ADR-0013](decisions/0013-share-over-save.md)).
 - **링크 배치**: 인스타·틱톡은 캡션 클릭링크 제약 → **프로필 링크 + 캡션**으로 유도.
-  첫 댓글은 [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)이 폐지했다 —
+  첫 댓글은 [ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)이 폐지했다 —
   `comment.txt` 가 없는 것이 정상이고, 캡션 골격의 권위는 [`CAPTION-COMMENT.md`](CAPTION-COMMENT.md)다.
 - ⚠️ **욕망은 CTA 장에서 만들어지지 않는다.** 1~7장이 유용·공감이어야 8장이 먹힌다.
   CTA가 약한 게 아니라 앞이 약한 경우가 많다 — 앞부터 점검할 것.

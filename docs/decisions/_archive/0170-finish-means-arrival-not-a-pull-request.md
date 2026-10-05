@@ -185,7 +185,7 @@ $ ... | grep -c '^output/drafts/.*/storyboard\.json$'
 ## 남는 것
 
 - ship-check 실패 5편을 어떻게 줄일지 — 면제(ADR-0168)로 받을지, 고칠지.
-- ✅ **ADR 번호 발급 — [ADR-0174](0174-adr-numbers-are-claimed-not-counted.md) 로 해소.**
+- ✅ **ADR 번호 발급 — [ADR-0174](../0174-adr-numbers-are-claimed-not-counted.md) 로 해소.**
   🔴 **위 ③ 과 여기 적었던 진단은 틀렸다.** 「`git log --all` 이 안 밀린 브랜치를 못 본다」
   고 썼는데, 실측하니 `.git/adr-reserved/` 예약 장부가 **이미 있었고 잘 돌고 있었다**(그날만
   92건). 기계가 아니라 **사람이 그 기계를 안 거친 것**이 원인이었다 — 브랜치 «도중»에
