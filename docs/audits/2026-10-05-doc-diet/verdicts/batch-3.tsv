@@ -1,0 +1,21 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+0168	absorbed	scripts/check-storyboard.py (WAIVABLE)		작법 규칙(S36·S64)은 편마다 10자 이유를 적고 면제받는다 — WAIVABLE 목록에 산다. S64 는 그 뒤 은퇴(ADR-0479).	scripts/check-storyboard.py:978 · scripts/check-storyboard.test.sh:283
+0169	absorbed	scripts/check-storyboard.py (S76) · scripts/gen-voice-onetake.py · scripts/clip-prompt.py		줄마다 화자를 cuts[].voWho 로 적는다(따옴표로는 못 가른다) — S76 과 낭독·입·승인화면 배선에 산다.	scripts/check-storyboard.py:2058 · scripts/gen-voice-onetake.py:1020 · scripts/clip-prompt.py:462
+0171	absorbed	scripts/check-storyboard.py (S77)		판을 그리는 편은 listPanel:onCall + hookPanel:false 다 — S77 에 산다. 판·F3 포맷 자체는 REEL-MASTER 에서 보관.	scripts/check-storyboard.py:2748 · docs/REEL-MASTER.md:164
+0172	absorbed	scripts/check-storyboard.py (S75)		cuts[].img 는 cut{n}.png 여야 한다(굽는 쪽이 컷 번호로만 쓴다) · 그림 공유는 안 한다 — S75 에 산다.	scripts/check-storyboard.py:2817
+0182	absorbed	scripts/check-storyboard.py (RCARD_RUN_MAX · S66)		연구 구간 상한 12 → 15초(카드가 «읽는 것»이 됐다) — 값은 RCARD_RUN_MAX 한 곳. 연구 트랙은 REEL-MASTER 에서 보관.	scripts/check-storyboard.py:1086 · scripts/gen-voice-onetake.py:1897
+0183	absorbed	scripts/gen-voice-onetake.py (LUFS_TARGET·TP_CEIL·NORM_VER) · scripts/ship-check.sh §③-6		목소리는 -18 LUFS·트루피크 -1.5 로 순수 게인 하나만 걸어 정규화하고, 나가는 파일에서 ship-check ③-6 이 잰다.	scripts/gen-voice-onetake.py:159 · scripts/ship-check.sh:1255
+0184	absorbed	scripts/gen-voice-onetake.py (quietest·verify_take) · brand/acting-map.json (pitches.child)		줄 경계는 «상대적으로 제일 조용한 곳»에서 자르고 꼬리 잘림(85% 미만)도 반려 — quietest·verify_take·피치 1.06 에 산다.	scripts/gen-voice-onetake.py:938 · scripts/gen-voice-onetake.py:1786 · brand/acting-map.json:968
+0195	incident	scripts/acting-direction.py (_named_present)		「엄마는 없다」를 «엄마 있음»으로 읽던 배우 파생 — 절 단위 _named_present 와 frameSubject 가 고쳤다.	scripts/acting-direction.py:103 · scripts/acting-direction.py:143
+0196	absorbed	scripts/check-clip-prompts.py (C1~C3) · scripts/gen-clips.sh		클립 프롬프트의 잠금↔감독노트 모순(C1~C3)을 크레딧 태우기 전에 본다 — gen-clips.sh 안에 묶여 있다.	scripts/check-clip-prompts.py:50 · scripts/gen-clips.sh:86
+0197	absorbed	scripts/next-slot.py · scripts/publish-buffer.sh		발행 자리는 우리가 고르고 원장이 아니라 Buffer 에 묻는다 · 못 물으면 멈춘다 — next-slot.py 의 기본값이 됐다.	scripts/next-slot.py:276 · scripts/publish-buffer.sh:434
+0200	absorbed	scripts/check-storyboard.py (S79)		항목의 호명 컷은 전부 클립이거나 전부 정지여야 한다(무게를 맞춰라) — S79 에 산다. F3 포맷은 보관.	scripts/check-storyboard.py:2781 · docs/REEL-MASTER.md:164
+0211	absorbed	scripts/check-storyboard.py (S81) · docs/REEL-GRAMMAR.md §연구 구간은 3단		연구 구간은 3단(절차·원인 → 아이 심리 → 착지)이고 rcard 에만 답니다·처방을 연다 — S81 에 산다. 연구 트랙은 보관.	scripts/check-storyboard.py:5531 · docs/REEL-GRAMMAR.md:442
+0217	absorbed	scripts/check-storyboard.py (S83)		연구 착지 자막은 요·죠·답니다·랍니다로 닫고 24자 초과는 경고(지침 20자는 하드 아님) — S83 에 산다.	scripts/check-storyboard.py:3778
+0221	absorbed	brand/reel-frame.js (brCap·CAP_BOUND·CAP_DET) · scripts/check-storyboard.py (S85)		자막 줄바꿈은 reel-frame.js brCap 한 곳이 정하고(관형사 뒤 금지) 미리보기가 같은 함수를 탄다 · 답 없는 줄은 S85 경고.	brand/reel-frame.js:399 · brand/templates/storyboard.html:196 · scripts/check-storyboard.py:3832
+0222	incident	scripts/make-storyboard.sh		잘림을 찾고도 ✅로 끝났던 스토리보드 렌더 — 이제 창을 40%씩 최대 3회 키우고 그래도 잘리면 하드 실패한다.	scripts/make-storyboard.sh:141 · scripts/make-storyboard.sh:139
+0228	incident	brand/templates/storyboard.html		승인 미리보기가 커버를 실물과 다른 클래스로 그려 옛 규칙을 보여줬다 — 이제 covfree covttl 과 CSS 변수를 빌려 쓴다.	brand/templates/storyboard.html:341 · brand/templates/storyboard.html:300
+0230	absorbed	scripts/scene-prompt.py (CHILD_NAMES · meta.kidCast)		「밀리가 아니면 어른」을 끊었다 — 아이 명단 CHILD_NAMES(밀리·토리) + 편 단위 meta.kidCast 가 scene-prompt.py 에 산다.	scripts/scene-prompt.py:866 · scripts/scene-prompt.py:1206
+0232	incident	scripts/gen-clips.sh (IMG_ARGS)		그림이 하나인 컷은 그 그림을 --start-image 로 준다(끝 그림만 주면 Kling 이 사유 없이 실패) — IMG_ARGS 가 빈 배열도 없앴다.	scripts/gen-clips.sh:193 · scripts/gen-clips.sh:170
+0241	incident	scripts/scene-prompt.py (SHOTS wide) · scripts/gate-clips.sh §4-5b · scripts/check-harness.py §⑧		와이드 샷이 색 잠금을 풀어 줬고 check-cast 를 부르는 곳이 없었다 — 셋 다 배선됐다(픽셀 자동 판정은 여전히 기각).	scripts/scene-prompt.py:602 · scripts/gate-clips.sh:68 · scripts/check-harness.py:2024
+0242	incident	scripts/check-voice-align.py · scripts/gen-voice-onetake.py (PRIME)		희생 줄(PRIME) 꼬리가 첫 줄 머리에 새던 자리 — 유사도로는 못 보므로 서명 둘로 잡고, 못 돌리면 통과로 안 찍는다.	scripts/check-voice-align.py:190 · scripts/gen-voice-onetake.py:222
