@@ -4,9 +4,9 @@
 
 ## 🔴 먼저 — 이건 닫힌 결정을 다시 여는 게 아니다
 
-[ADR-0067](../../decisions/0067-reel-two-bottlenecks-follow-conversion.md) **D2**
+[ADR-0067](../../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) **D2**
 (「promise 를 다음 편 구체 예고로」)는
-[ADR-0161](../../decisions/0161-cta-promise-is-an-identity-declaration.md) 이
+[ADR-0161](../../decisions/_archive/0161-cta-promise-is-an-identity-declaration.md) 이
 **제3의 길(정체성 선언)로 닫았다.** 이 패치는 그 결정을 **건드리지 않는다**:
 
 - `cta.promise` 상수 — **그대로.**
@@ -50,7 +50,7 @@ if "다음 편" not in cta.get("promise", ""):
 
 ## 제안 — 탐색 슬롯 2편으로 재 본다
 
-[ADR-0114](../../decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) 의 릴스 배분은
+[ADR-0114](../../decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) 의 릴스 배분은
 **10편 중 «탐색 실험» 2편**이다(`docs/TOPICS.md:138-142`). 그 두 칸을 이 시험에 쓴다.
 
 | 무엇 | 값 |
@@ -127,9 +127,9 @@ R5 시험 2편 중 **한 편은 CTA 로, 한 편은 본문 마지막 컷으로**
 
 ## 이 변경이 건드리는 다른 규칙
 
-- [ADR-0161](../../decisions/0161-cta-promise-is-an-identity-declaration.md) — **뒤집지 않는다.** R1~R4 편의 promise 상수·S16 토씨 일치는 그대로.
+- [ADR-0161](../../decisions/_archive/0161-cta-promise-is-an-identity-declaration.md) — **뒤집지 않는다.** R1~R4 편의 promise 상수·S16 토씨 일치는 그대로.
 - [ADR-0037](../../decisions/) R5 신설 · [ADR-0348](../../decisions/0348-production-sprint-and-the-system-diet.md) SC 보관 — R5 의 «주인»을 옮기는 것이라 둘 다 살아 있다.
-- [ADR-0114](../../decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) 탐색 슬롯 2/10 — **그 칸을 쓰는 것**이다.
+- [ADR-0114](../../decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) 탐색 슬롯 2/10 — **그 칸을 쓰는 것**이다.
 - [ADR-0439](../../decisions/0439-three-gates-and-whose-side-the-title-takes.md) D3 — 판정 축은 ③만. 체류로 갈음하지 않는다.
 - 절대룰 3 — CTA 최대 2개. R5 는 promise + follow 둘이라 안쪽이다.
 - `docs/SCORECARD.md` — 합격선·표본·만료의 유일한 권위. 이 패치는 표본만 제안한다.

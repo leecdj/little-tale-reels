@@ -79,7 +79,7 @@ CAST 서명(「NO raincoat」)이 서로 반대말을 하고 있었고, 0145 는
 
 🔴 규칙 번호는 `./scripts/rule-claim.sh S` 로 **받았다**(S87 은 `claude/ai-era-content-plan-hfrjbr`
 가 ADR-0265 로 쓰고 있다 — 손으로 셌으면 밟았을 자리다 ·
-[ADR-0193](0193-rule-numbers-are-claimed-not-counted.md)).
+[ADR-0193](../0193-rule-numbers-are-claimed-not-counted.md)).
 
 ### ③ 화풍은 `2d` · `3d` 둘이다 — `2d` 는 은퇴를 푼다
 

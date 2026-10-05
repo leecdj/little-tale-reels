@@ -28,7 +28,7 @@ natural shapes — this is the whole point of the shot.
 
 그래서 **부모 화자 편의 내레이션 컷 전부**가 「입을 움직여라」로 구워졌다. 자막은
 「오늘도 결국 / 소리를 질렀어요」인데 화면에서는 엄마가 **그 문장을 입으로 말하고 있다.**
-속마음이 대사가 되는 셈이라, 4비트 구조([ADR-0314](0314-reels-become-a-vertical-drama.md))가
+속마음이 대사가 되는 셈이라, 4비트 구조([ADR-0314](_archive/0314-reels-become-a-vertical-drama.md))가
 세운 «화면은 장면 · 목소리는 머릿속»이 화면에서 무너진다.
 
 이건 대본의 실수가 아니다 — 대본에는 이미 구분이 **있었다.** 실제 대사 컷은 자막에
@@ -49,7 +49,7 @@ natural shapes — this is the whole point of the shot.
 삽질방지 ⑬ 그대로다 — **사람이 컷마다 손으로 고르게 만들면 결국 안 고른다.** 대본에 이미
 있는 신호(`voWho`·따옴표)로 파생하고, 필요하면 `voWho` 로 덮어쓴다.
 
-🔴 자막이 **아예 없는 컷**(무대사 오프닝 · [ADR-0314](0314-reels-become-a-vertical-drama.md) §A-3)도
+🔴 자막이 **아예 없는 컷**(무대사 오프닝 · [ADR-0314](_archive/0314-reels-become-a-vertical-drama.md) §A-3)도
 속마음 쪽이다. 말할 자막이 없는데 입을 움직이면 그게 제일 이상하다.
 
 ### ② `INNER` 템플릿 — 입을 막고, **대신 움직일 곳을 준다**

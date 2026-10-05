@@ -15,22 +15,22 @@
 
 | # | 폐기된 접근 | 언제 | 왜 죽었나 | 권위 |
 |---|---|---|---|---|
-| K1 | **크레용 파스텔 화풍** | 2026-08-02 | 제품 마스코트(플랫 카툰)와 갈려 유입된 부모가 다른 브랜드로 느낀다 | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) |
-| K2 | ~~**릴스 나레이션 / TTS 전면 배제**~~ → **개정**: 죽은 것은 **Typecast 시절의 직렬 TTS 의존**이다. 🔴 **2026-09-13 재시험 → 기각** ([ADR-0380](decisions/0380-tts-engine-is-typecast-the-app-cast-line-by-line.md)): 제품 배우(Lindsay·Leehyun·Yuri)로 4편을 줄단위·tempo 1.3 으로 구웠더니 사용자 「꽥꽥거리고 발음·높낮이가 이상」. 승인된 표본(원테이크 1.15)과 다른 변수 둘을 바꿔 내보낸 게 사고의 반이다. 배선(`VOICE_ENGINE=typecast`)만 남았다 — 다시 제안하려면 «원테이크 1.15 표본 그대로 한 편»부터. 🔴 **같은 날 저녁 «아이만» 되살림** (`engine.speakers.child = typecast` · Hayul · 원테이크 1.15 · 문장 단위 + sad ×0.6 + 엔진 타임스탬프 — §2 「자막 조각을 TTS 에 넘기면」). 엄마·선생님은 Gemini 그대로 | 2026-08-02 · **2026-08-27 개정** · **2026-09-13 재개정** | 옛 사유(한국어 TTS 어색 · 제작이 직렬로 느려짐)는 **Typecast 경로**의 것이고 그 경로는 은퇴했다(`gen-voice.py` 를 부르는 곳이 0). 지금은 **한 편에 한 목소리**로 Gemini TTS 원테이크를 굽는다 — §2 「목소리(Gemini TTS)」·「목소리를 얹는 편」이 그 실측이다. **여전히 참인 것:** 인스타는 무음 시청이 기본이라 **자막이 없어지지 않는다.** **되살리면 안 되는 것:** 컷마다 따로 굽는 직렬 파이프라인 · 한 편 안에서 화자를 섞는 것 | [ADR-0033](decisions/0033-reel-speaker-axis-one-voice-per-episode.md) (0006 §1 갈음) · [ADR-0039](decisions/0039-reel-voice-one-take.md) |
-| K3 | **카드뉴스를 9:16으로 재렌더한 슬라이드쇼 릴스** | 2026-08-02 | 실제로 만들어봤고 "영상만의 가치가 없다"가 결론 | [ADR-0004](decisions/0004-reel-separate-topic-from-cardnews.md)·[0005](decisions/0005-reel-format-storybook-page-turn.md) |
-| K4 | **일러스트로 실사 릴스 문법 흉내**(토킹헤드·중앙 대문짝 자막) | 2026-08-02 | 실사 문법을 일러스트로 따라하면 항상 열등한 복제가 된다 | [ADR-0005](decisions/0005-reel-format-storybook-page-turn.md) |
-| K5 | **"나중에 꺼내보세요"류 저장 유도 CTA** | 2026-08-01 | 사람들은 저장한 카드를 다시 꺼내보지 않는다. 읽는 사람에게 이득 0인 빈 문장 | [ADR-0003](decisions/0003-cta-v2-regularity-promise.md) |
-| K6 | **브랜드 슬로건을 CTA 헤드라인(`title`)으로** | 2026-08-01 · **2026-08-27 배치 개정** | 핵심 금지는 그대로 유효하다 — 슬로건은 우리가 하고 싶은 말이지 팔로우할 이유가 아니라서 **호명 자리에 못 선다.** 낡은 건 「서명으로 강등」 쪽이다: `sign` 블록은 ADR-0009 가 지웠고, 지금 슬로건은 **`cta.soft` 하단 + 캡션 착지**에 산다 | [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) · [ADR-0074](decisions/0074-caption-comment-structure-v2.md) — 둘이 [ADR-0003](decisions/0003-cta-v2-regularity-promise.md) 의 배치 조항을 갈음 |
+| K1 | **크레용 파스텔 화풍** | 2026-08-02 | 제품 마스코트(플랫 카툰)와 갈려 유입된 부모가 다른 브랜드로 느낀다 | [ADR-0007](decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) |
+| K2 | ~~**릴스 나레이션 / TTS 전면 배제**~~ → **개정**: 죽은 것은 **Typecast 시절의 직렬 TTS 의존**이다. 🔴 **2026-09-13 재시험 → 기각** ([ADR-0380](decisions/0380-tts-engine-is-typecast-the-app-cast-line-by-line.md)): 제품 배우(Lindsay·Leehyun·Yuri)로 4편을 줄단위·tempo 1.3 으로 구웠더니 사용자 「꽥꽥거리고 발음·높낮이가 이상」. 승인된 표본(원테이크 1.15)과 다른 변수 둘을 바꿔 내보낸 게 사고의 반이다. 배선(`VOICE_ENGINE=typecast`)만 남았다 — 다시 제안하려면 «원테이크 1.15 표본 그대로 한 편»부터. 🔴 **같은 날 저녁 «아이만» 되살림** (`engine.speakers.child = typecast` · Hayul · 원테이크 1.15 · 문장 단위 + sad ×0.6 + 엔진 타임스탬프 — §2 「자막 조각을 TTS 에 넘기면」). 엄마·선생님은 Gemini 그대로 | 2026-08-02 · **2026-08-27 개정** · **2026-09-13 재개정** | 옛 사유(한국어 TTS 어색 · 제작이 직렬로 느려짐)는 **Typecast 경로**의 것이고 그 경로는 은퇴했다(`gen-voice.py` 를 부르는 곳이 0). 지금은 **한 편에 한 목소리**로 Gemini TTS 원테이크를 굽는다 — §2 「목소리(Gemini TTS)」·「목소리를 얹는 편」이 그 실측이다. **여전히 참인 것:** 인스타는 무음 시청이 기본이라 **자막이 없어지지 않는다.** **되살리면 안 되는 것:** 컷마다 따로 굽는 직렬 파이프라인 · 한 편 안에서 화자를 섞는 것 | [ADR-0033](decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md) (0006 §1 갈음) · [ADR-0039](decisions/_archive/0039-reel-voice-one-take.md) |
+| K3 | **카드뉴스를 9:16으로 재렌더한 슬라이드쇼 릴스** | 2026-08-02 | 실제로 만들어봤고 "영상만의 가치가 없다"가 결론 | [ADR-0004](decisions/_archive/0004-reel-separate-topic-from-cardnews.md)·[0005](decisions/_archive/0005-reel-format-storybook-page-turn.md) |
+| K4 | **일러스트로 실사 릴스 문법 흉내**(토킹헤드·중앙 대문짝 자막) | 2026-08-02 | 실사 문법을 일러스트로 따라하면 항상 열등한 복제가 된다 | [ADR-0005](decisions/_archive/0005-reel-format-storybook-page-turn.md) |
+| K5 | **"나중에 꺼내보세요"류 저장 유도 CTA** | 2026-08-01 | 사람들은 저장한 카드를 다시 꺼내보지 않는다. 읽는 사람에게 이득 0인 빈 문장 | [ADR-0003](decisions/_archive/0003-cta-v2-regularity-promise.md) |
+| K6 | **브랜드 슬로건을 CTA 헤드라인(`title`)으로** | 2026-08-01 · **2026-08-27 배치 개정** | 핵심 금지는 그대로 유효하다 — 슬로건은 우리가 하고 싶은 말이지 팔로우할 이유가 아니라서 **호명 자리에 못 선다.** 낡은 건 「서명으로 강등」 쪽이다: `sign` 블록은 ADR-0009 가 지웠고, 지금 슬로건은 **`cta.soft` 하단 + 캡션 착지**에 산다 | [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) · [ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md) — 둘이 [ADR-0003](decisions/_archive/0003-cta-v2-regularity-promise.md) 의 배치 조항을 갈음 |
 | K7 | **4장 텍스트온리 / 6장 카드뉴스** | 2026-08-01 | 반전·근거·실천을 못 담고, 6장이 다 같은 레이아웃이면 넘길 이유가 없다 | [ADR-0002](decisions/0002-cardnews-8-slides-type-rhythm.md) |
 | K8 | **Veo 3.1 종량제 영상** | 2026-08-02 | 편당 $X → 월 15편에 $X. 상한 $X을 넘고 발행 리듬을 못 지킨다 | [ADR-0008](decisions/0008-video-kling-subscription-over-veo.md) |
 | K9 | **합니다체 / 어투 혼용** | 2026-08-01 | 한 게시물 안에서 어투가 갈리면 계정 목소리가 무너진다 | [ADR-0001](decisions/0001-honorific-haeyo-only.md) |
 | K10 | **인스타 로그인 스크래핑·쿠키 주입·가짜 계정** | 2026-08-01 · 2026-08-23 개정 | 공개·로그아웃 취득은 열렸다([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)). 로그인 영역은 판례가 안 덮고 계정 제재 경로가 직접적이라 계속 금지 | [ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2 |
 | K11 | **가격·할인 프로모 언급** | 2026-08-01 | N원 단일가. 폐기된 할인 정책을 마케팅이 되살리면 제품과 어긋난다 | `CLAUDE.md` 절대룰 #5 |
-| K12 | **`gen-illustration.sh`** (독립 일러스트 생성) | 2026-08-02 | 캐릭터 참조를 못 받아 편마다 배우 얼굴이 달라졌다. `gen-scene.sh`로 통합 · `scripts/_archive/`로 은퇴 | [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) |
-| K13 | **동화책 페이지 넘김 릴스**(표지→본문→뒷표지, `slideleft`) | 2026-08-07 | 실제로 만들었고 10페이지가 일러스트 4장을 돌려썼다. 정지 이미지 + zoompan 1.06배 = **움직임의 정보량 0** → "카드뉴스에서 스와이프 통제권만 뺏은 물건" | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) (0005를 갈음) |
-| K14 | **릴스 6컷 전부를 Kling 클립으로** | 2026-08-07 | 편당 원가 2배 + 화풍 붕괴 위험이 6컷으로 늘고, **문구를 고칠 때마다 클립을 다시 산다.** 해설을 HTML로 빼면 수정 비용이 0 | [ADR-0010](decisions/0010-reel-format-hybrid-storyboard.md) §3 |
+| K12 | **`gen-illustration.sh`** (독립 일러스트 생성) | 2026-08-02 | 캐릭터 참조를 못 받아 편마다 배우 얼굴이 달라졌다. `gen-scene.sh`로 통합 · `scripts/_archive/`로 은퇴 | [ADR-0007](decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) |
+| K13 | **동화책 페이지 넘김 릴스**(표지→본문→뒷표지, `slideleft`) | 2026-08-07 | 실제로 만들었고 10페이지가 일러스트 4장을 돌려썼다. 정지 이미지 + zoompan 1.06배 = **움직임의 정보량 0** → "카드뉴스에서 스와이프 통제권만 뺏은 물건" | [ADR-0010](decisions/_archive/0010-reel-format-hybrid-storyboard.md) (0005를 갈음) |
+| K14 | **릴스 6컷 전부를 Kling 클립으로** | 2026-08-07 | 편당 원가 2배 + 화풍 붕괴 위험이 6컷으로 늘고, **문구를 고칠 때마다 클립을 다시 산다.** 해설을 HTML로 빼면 수정 비용이 0 | [ADR-0010](decisions/_archive/0010-reel-format-hybrid-storyboard.md) §3 |
 | K15 | **릴스 34~42초 길이 고정** | 2026-08-15 | 알고리즘은 길이가 아니라 리텐션을 본다. 우리는 완주율을 측정한 적조차 없었다 | [EXTERNAL-FACTS](EXTERNAL-FACTS.md) 기각됨 |
-| K16 | **해시태그 계층 믹스 10개** | 2026-08-15 | 해시태그는 도달 레버가 아니고 상한도 3~5개다 | [ADR-0014](decisions/0014-hashtags-first-comment.md) |
+| K16 | **해시태그 계층 믹스 10개** | 2026-08-15 | 해시태그는 도달 레버가 아니고 상한도 3~5개다 | [ADR-0014](decisions/_archive/0014-hashtags-first-comment.md) |
 
 ---
 
@@ -406,7 +406,7 @@ voiceHash  저장 != 지금   ← 음성이 다르다
 예약본과 달라진다.** 사장님 판정은 「그대로 둔다」였다. Veo 를 막은 이유가 비용인데
 되굽기가 돈을 더 쓰는 쪽이라서다.
 
-**이건 [ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md) 의
+**이건 [ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md) 의
 «원격판»이고, 그쪽은 기계가 있는데 이쪽은 없다.** `return-artifacts.sh` 는 워크트리↔본
 체크아웃만 안다. 원격 컨테이너에서 태어난 이진 산출물은 **R2 에 올리지 않으면 세션이
 끝나는 순간 사라진다** — git 에 든 텍스트(storyboard·원장·프롬프트)만 남아서, 겉보기엔
@@ -600,7 +600,7 @@ src 가 언제나 같은 창 안이라 **어느 프레임을 가져와도 자막
   + 다른 편 완성본 릴스 8개**(그말이안나와·동생만좋아하잖아·때릴때·소리친밤·왜폰만봐)다.
   완성본은 자막·커버가 구워져 있어 **부품이 아니다.**
 
-원인은 새 것이 아니다 — [ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)
+원인은 새 것이 아니다 — [ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)
 그대로다(워크트리에서 태어나 안 돌아왔다). 다만 **«그러면 재고로 때우자»가 왜 막히는지**는
 여기 안 적혀 있었다. 재고가 없다. 클립을 바꾸려면 **그 컷을 다시 굽는 것 말고 길이 없다.**
 
@@ -1211,7 +1211,7 @@ if (SAVED[id] !== undefined) ta.value = SAVED[id];  // 곧바로 옛 편집으�
 | 🔴 그 보정이 **긴 줄을 망가뜨렸다** | 「무음이면 다음 테이크부터 보정을 켠다」로 넓혔더니 폭 11.8 짜리가 3.09 → 3.85 → **6.63초**가 됐다. TTS 가 말줄임표에서 긴 침묵을 만든다 | **폭 8.0 미만에서만** 보정한다. 🔴 교훈: **좁은 병을 고치는 장치를 넓히면 넓은 곳을 깬다** — 조건을 넓힐 땐 넓힌 쪽을 실측한다 |
 | 실패 이유가 화면에 안 보임 | `synth` 가 에러를 stdout 에 찍는데 호출부가 `D="$(synth …)"` 로 **통째로 캡처**해 변수 안으로 삼켰다 | 함수의 에러는 **stderr** 로. 명령 치환으로 값을 받는 함수는 특히 |
 | 🔴 **「읽기가 느리다」의 범인이 배속이 아니었다** | 사용자 반려 「TTS 읽기가 너무 느려」를 배속 문제로 읽고 엉뚱한 파일(`gen-voice.py` — **부르는 곳이 하나도 없는** 옛 Typecast 경로)을 고쳤다. 릴스 실제 속도는 이미 1.10~1.25 였다. 범인은 **한 줄**이었다: 「근데 내 눈엔 보여」(7자)가 **5.98초** | 🔴 **먼저 줄마다 «글자/초»를 재라.** 그 편은 1.96~4.41 로 갈렸다(2.25배). 배속 파라미터 폭은 14% 뿐이라 원인일 수 없다. 이상치는 배속이 아니라 **테이크 재굴림**으로 잡는다(6번 굴려 3.57초) |
-| 🔴 **같은 아이가 컷마다 다른 사람으로 들린다** | 줄마다 **다른 스타일 지시문으로 독립 요청**을 보내니 Gemini 가 톤을 «음역대 변경»으로 연기한다. 자기상관 실측: 한 편 6줄의 음높이가 **208~390Hz(폭 88%, 거의 한 옥타브)** | ✅ **[ADR-0039](decisions/0039-reel-voice-one-take.md)로 종결** — 편 전체 원테이크 + 무음 분할(`gen-voice-onetake.py`). 3-way 청취로 확정. 🔴 지시문 총길이 상한 110자는 여전하다 |
+| 🔴 **같은 아이가 컷마다 다른 사람으로 들린다** | 줄마다 **다른 스타일 지시문으로 독립 요청**을 보내니 Gemini 가 톤을 «음역대 변경»으로 연기한다. 자기상관 실측: 한 편 6줄의 음높이가 **208~390Hz(폭 88%, 거의 한 옥타브)** | ✅ **[ADR-0039](decisions/_archive/0039-reel-voice-one-take.md)로 종결** — 편 전체 원테이크 + 무음 분할(`gen-voice-onetake.py`). 3-way 청취로 확정. 🔴 지시문 총길이 상한 110자는 여전하다 |
 | 🔴 **API 키가 루프 변수에 덮여 전량 실패** | 대장 서명을 `KEY="$tone\|$speed\|$text"` 로 담았는데 상단에 `KEY=$GEMINI_API_KEY` 가 있었다. URL 에 자막이 키로 들어가 400 이 났다 | 🔴 **이미 있는 이름을 재사용하지 않는다.** 이 레포는 같은 병을 `UID`(telegram-poll)에서 이미 겪었다 — 스크립트가 길어지면 상단 상수를 잊는다 |
 
 ### 생성 이미지 (Gemini)
@@ -1253,8 +1253,8 @@ if (SAVED[id] !== undefined) ta.value = SAVED[id];  // 곧바로 옛 편집으�
 |---|---|---|
 | 줌이 폭증/과대 스케일 | `zoompan` 파라미터 계산 오류 | 켄번스는 1.0↔1.12 범위. 홀짝 교차 |
 | 합성이 조용히 실패 | 합성 인자에 **NUL 누락** | 인자 조립 후 실제 실행 명령을 로그로 남긴다 |
-| 좌우가 잘림 | 16:9 일러스트를 9:16에 사용 | **세로 9:16 전용 생성** ([ADR-0005](decisions/0005-reel-format-storybook-page-turn.md)) |
-| 🔴 **모자란 시간을 정지로 때우면 아무도 모른다** | 컷이 클립보다 길면 `setpts`(1.25배) + `tpad=stop_mode=clone` 으로 조용히 채웠다. 렌더도 계약도 통과했고 **넉 달 동안 못 봤다** — 실측하니 정지가 편의 절반 안팎이었다 | 보정을 없애고 **하드 실패**로 바꿨다 ([ADR-0032](decisions/0032-reel-runtime-budget-measured-on-mp4.md)). 「나중에 확인한다」고 주석에 적어둔 검사는 **안 본다** |
+| 좌우가 잘림 | 16:9 일러스트를 9:16에 사용 | **세로 9:16 전용 생성** ([ADR-0005](decisions/_archive/0005-reel-format-storybook-page-turn.md)) |
+| 🔴 **모자란 시간을 정지로 때우면 아무도 모른다** | 컷이 클립보다 길면 `setpts`(1.25배) + `tpad=stop_mode=clone` 으로 조용히 채웠다. 렌더도 계약도 통과했고 **넉 달 동안 못 봤다** — 실측하니 정지가 편의 절반 안팎이었다 | 보정을 없애고 **하드 실패**로 바꿨다 ([ADR-0032](decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md)). 「나중에 확인한다」고 주석에 적어둔 검사는 **안 본다** |
 | 🔴 **`freezedetect` 가 «끝에서 안 끝난» 정지를 안 센다** | 스트림 끝에서 종료되지 않은 구간의 `freeze_duration` 을 안 찍는데 그게 하필 **CTA 전체**였다. 순진하게 더하면 **5초씩 과소 집계**된다. 하루에 **두 세션이** 같은 자리에 걸렸다(한쪽은 0% 가 나와 남의 실측을 「틀렸다」고 보고할 뻔했다) | 마지막 `freeze_start` 가 열려 있으면 `총 길이 − freeze_start` 를 더한다. `ship-check.sh` ③-2 가 그렇게 한다 |
 | 🔴 **`freezedetect` 의 `n` 은 감도가 아니라 «허용 오차»다** | 크게 잡을수록 정지로 **더 많이** 센다. `n=0.003` 은 Kling 클립의 저모션까지 정지로 셌다(클립 하나가 5.04초 중 1.83초) — 그 값으로 목표를 잡으면 도달 불가능한 게이트가 된다 | `n=0.001` 에서 움직이는 클립이 **0.00초**로 읽힌다. 임계와 상한은 **한 쌍**이라 하나를 바꾸면 둘 다 다시 잡는다 |
 | 🔴 **히어독(stdin) 파이썬에도 `__file__` 이 있다** | 값이 «\<stdin\>» 이라 `abspath` 로 레포 루트를 찾으면 **엉뚱한 상위 폴더**를 가리킨다. 효과음이 조용히 0개로 나갔고 합성은 성공으로 끝났다 | 셸이 `cd "$ROOT"` 를 하면 **상대경로**를 쓴다. `"__file__" in dir()` 로 가르려 하지 마라 — 참이다 |
@@ -2134,7 +2134,7 @@ SKILL.md 가 참이 된다) ⓑ SKILL.md 에서 «라이브로 읽는다»를 �
 
 ### 🔴 산출물을 R2 로 살려 뒀는데 **복원만 403** 이었다 — 갈라진 것은 User-Agent 하나 (2026-09-20)
 
-컨테이너는 워크트리와 달리 **되살릴 수 없다**([ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)
+컨테이너는 워크트리와 달리 **되살릴 수 없다**([ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)
 의 원격판). 그래서 세 편의 그림 16장·음성 40줄을 R2 에 올리고 `.assets-r2.json` 을 커밋해
 「새 세션이 `restore-from-r2.py` 한 줄로 받는다」고 인계문을 썼다.
 
@@ -2233,7 +2233,7 @@ ship-check 를 아예 안 타고, 451줄의 `reel.mp4` 없음 검사까지 가�
 
 | 관찰 | 표본 | 우리 대응 |
 |---|---|---|
-| 쇼츠 31~45초 구간이 상대적으로 약하다 | 유튜브 쇼츠 95편 수집 (2026-08-02) | 🔴 **옛 대응(「34~42초를 유지한다」)은 `K15` 로 기각됐다** — 알고리즘은 길이가 아니라 리텐션을 본다([EXTERNAL-FACTS](EXTERNAL-FACTS.md) 기각됨). 현행 대응은 **[ADR-0032](decisions/0032-reel-runtime-budget-measured-on-mp4.md) 의 길이 상한(드라마 20 / 정보 30초, 실측 mp4 로 판정)** 이고, 컷 길이는 [ADR-0132](decisions/0132-clip-duration-from-dialogue.md) 가 대사에서 낸다. 판정은 SCORECARD `T14`. 22초 패턴 인터럽트(`REEL-PSYCHOLOGY.md`)는 **미검증 가설**로 남아 있다 |
+| 쇼츠 31~45초 구간이 상대적으로 약하다 | 유튜브 쇼츠 95편 수집 (2026-08-02) | 🔴 **옛 대응(「34~42초를 유지한다」)은 `K15` 로 기각됐다** — 알고리즘은 길이가 아니라 리텐션을 본다([EXTERNAL-FACTS](EXTERNAL-FACTS.md) 기각됨). 현행 대응은 **[ADR-0032](decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md) 의 길이 상한(드라마 20 / 정보 30초, 실측 mp4 로 판정)** 이고, 컷 길이는 [ADR-0132](decisions/0132-clip-duration-from-dialogue.md) 가 대사에서 낸다. 판정은 SCORECARD `T14`. 22초 패턴 인터럽트(`REEL-PSYCHOLOGY.md`)는 **미검증 가설**로 남아 있다 |
 
 ---
 

@@ -54,7 +54,7 @@
 | **화자** | 선생님이 처음부터 해설 | 🔴 **해설자 삭제.** 장면이 말한다 | `C0` C-4 (컷 0 `vo.speaker=teacher`) |
 | **착지** | 선생님 해설 = 설교 | **아이의 선택**으로 끝난다 | `C0` · North Star |
 | **훅** | 상황 라벨 + 3.8초 정지 | **0.5초에 사건** + 3~5초에 약속 | `C0` C-1 · EXTERNAL-FACTS |
-| **자막** | 6종 혼재 | 🔴 ~~1종 (검은 라운드 박스)~~ → **2종** — 연기=흰 형광펜 / 선생님=검은 박스 (2026-08-28 · §5) | `T11` · [ADR-0129](decisions/0129-viewer-feedback-structural-fixes.md) §9 |
+| **자막** | 6종 혼재 | 🔴 ~~1종 (검은 라운드 박스)~~ → **2종** — 연기=흰 형광펜 / 선생님=검은 박스 (2026-08-28 · §5) | `T11` · [ADR-0129](decisions/_archive/0129-viewer-feedback-structural-fixes.md) §9 |
 | **루프** | 없음 | 🔴 **보류** — CTA 엔드카드와 양립 불가 (§2) | 사용자 확정 2026-08-16 |
 | **저장 장치** | 없음 | **연재 고리 + 가져갈 것 1개** | EXTERNAL-FACTS |
 | **다양성** | 매번 다른 레시피 | **정체성 고정 · 형식 탐색**(F1·F2 2개) | `R5` 정정 — §6 |
@@ -82,7 +82,7 @@
 | 닫는 커튼 | 1.1초 — **그대로 둔다**(여는 커튼과 다른 손잡이다) | `compose-reel-v2.sh` `curtainCloseSec` |
 
 🔴 **`meta.bugTitle: false` 편은 위 «머리» 줄의 0.2초가 0.1초가 된다** (2026-09-25 ·
-[ADR-0520](decisions/0520-the-first-two-seconds-carry-one-line.md)). 근거는 앱 유지 그래프
+[ADR-0520](decisions/_archive/0520-the-first-two-seconds-carry-one-line.md)). 근거는 앱 유지 그래프
 실측이다: EP.14·15·16·때린게아닌데 **네 편 모두 2초에 41~53% 가 넘긴다**(포맷·길이·커튼
 유무와 무관). 그 2초에 우리가 내보내던 건 «정지 커버 0.2초 + 글자 덩어리 넷»이고,
 벤치마크(@benchmark_o · 조회 N~50.4만)는 «움직임 + 소리 + 글자 한 줄»이다.
@@ -103,7 +103,7 @@
 🔴 **여는 커튼과 닫는 커튼은 한 손잡이가 아니다.** 2026-09-18 사장님 지시는
 「커튼 다 없애자 · 바로 썸네일 0.2초 나오고 바로 영상으로 · **참고로 여는 커튼만**」이었다.
 
-🔴 **클로징 노래는 BGM 폐지([ADR-0117](decisions/0117-transition-sound-instead-of-bgm.md))와 안 부딪힌다.**
+🔴 **클로징 노래는 BGM 폐지([ADR-0117](decisions/_archive/0117-no-bgm-one-transition-sound.md))와 안 부딪힌다.**
 그 결정은 «대사 위에 깔리는 배경음악»을 없앤 것이고, 이건 대사가 끝난 뒤 엔드카드 구간에만 깔린다.
 새 곡: `python3 scripts/gen-bgm.py <편>/closing.mp3 --sec 6 --mood playful` (Lyria 3 · 저작권 0).
 
@@ -149,13 +149,13 @@
 4. 훅 유형은 [`HOOKS.md`](HOOKS.md) 3극을 따른다 — 릴스는 **거울형(M)이 기본**이다
    (`T2` — 공유를 만드는 건 "우리 얘기네"이고, 릴스의 1순위 신호가 공유다)
 5. 🔴 **게이트 ① 승인 요청에 «음소거 1.5초» 판정을 첨부한다**
-   ([ADR-0067](decisions/0067-reel-two-bottlenecks-follow-conversion.md) D1) — 완성본 훅 컷의
+   ([ADR-0067](decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) D1) — 완성본 훅 컷의
    첫 1.5초에서 프레임 3장(0.0 · 0.75 · 1.5s)을 뽑아 넣고, 소리·맥락 없이
    **«넘기던 엄지가 멈추는가»**를 사람이 판정한다. 근거: 첫 실측 7편의 평균 시청이
    길이(8~42초)와 무관하게 3~7초였다([REEL-DIAGNOSIS §6](REEL-DIAGNOSIS.md) C-9).
    제작비 0 — 이미 있는 mp4 에서 뽑는다
 
-### 🏆 커버·제목 승자 문형 — «속마음 번역» (2026-08-27 실측 · [ADR-0114](decisions/0114-reel-system-v2-mindreading-axis-and-cast.md))
+### 🏆 커버·제목 승자 문형 — «속마음 번역» (2026-08-27 실측 · [ADR-0114](decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md))
 
 그리드 9편 실측에서 상위 4편(N·1,868·N·1,062)의 커버 제목이 **한 문형**이었다:
 
@@ -184,7 +184,7 @@
 
 | | 남기면 얻는 것 | 잃는 것 |
 |---|---|---|
-| **CTA 엔드카드** ✅ 채택 | 팔로우 전환 장치 · `T7`(정기성 약속) 표본 · [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md) 네 덩어리 | 루프 |
+| **CTA 엔드카드** ✅ 채택 | 팔로우 전환 장치 · `T7`(정기성 약속) 표본 · [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md) 네 덩어리 | 루프 |
 | 심리스 루프 | 재시청 · 1순위 신호(공유)와 같은 방향 | 릴스에서 팔로우를 부를 자리가 없어진다 |
 
 **CTA를 골랐다.** 근거(2026-08-16 당시): ① 당시 게시 0편이라 팔로우 장치를 먼저 빼는 건 순서가 아니었다
@@ -235,11 +235,11 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 ⚠️ **"저장하세요"는 안 쓴다** (§0 재론 차단).
 
 > 🔴 **연재 고리는 2026-08-25 에 «저장 장치»에서 «팔로우 장치»로 승격됐다**
-> ([ADR-0067](decisions/0067-reel-two-bottlenecks-follow-conversion.md) D2).
+> ([ADR-0067](decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) D2).
 > 첫 실측 7편이 전부 단발 완결이었고 팔로우는 +2 — **조회는 소재가 만들고 팔로우는
 > «다음 화»가 만든다**(쏘피·미코·Litterbox·마곰홈 사례 리서치, ADR-0067 Context).
 > 형태: CTA `promise` 칸을 정기성 일반문에서 **다음 편 구체 예고**로
-> ([ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md) 부분 개정) +
+> ([ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md) 부분 개정) +
 > 시리즈명 고정(🔴 사용자 확정 대기 — ADR-0067 Open 1).
 > [HOOKS §6](HOOKS.md) 의 #5 보류는 릴스 한정 해제됐다.
 
@@ -256,7 +256,7 @@ relatability가 선다. 우리는 선생님이 고쳐서 *"자기를 보는데 �
 > 🔴 화면에 나가는 문구가 **아니다.** 자막으로 그대로 쓰면 그게 §5가 금지한 설교다 —
 > 가져갈 것은 **장면 안에 있어야** 한다.
 
-### 🔴 착지는 **연구 구간이 겸한다** — `meta.landing: "research"` (2026-08-24 · [ADR-0055](decisions/0055-research-card-is-the-landing.md))
+### 🔴 착지는 **연구 구간이 겸한다** — `meta.landing: "research"` (2026-08-24 · [ADR-0055](decisions/_archive/0055-research-card-is-the-landing.md))
 
 🔴 **투표 착지는 폐지됐다.** 사용자 지시(2026-08-24): *«cta 뒤에서 두 번째 장에 토론 투표는
 없애고, 그 자리에서 선생님이 상황에 맞게 연구 가져와서 설명»*. 꼬리는 이제 하나다:
@@ -320,7 +320,7 @@ CSS `.frame.k .q`/`.opts` · 시트 `edit-texts.py` (`landQ`·`choice0`·`choice
 
 @benchmark_a 이식(2026-08-16)으로 한 편 6종(`C0` C-2)을 1종으로 줄였고,
 **2026-08-28 사용자 확정 «B안»으로 두 종류가 됐다**
-([ADR-0129](decisions/0129-viewer-feedback-structural-fixes.md) §9 — 「대사가 그림과 겹쳐
+([ADR-0129](decisions/_archive/0129-viewer-feedback-structural-fixes.md) §9 — 「대사가 그림과 겹쳐
 지저분하다」의 원인은 색이 아니라 **구조**였다: 줄마다 상자가 따로라 폭이 들쭉날쭉했고,
 그 상자가 그림 한가운데 떠서 배경과 충돌했다).
 
@@ -457,7 +457,7 @@ v3(7.4cqw)에서 **1줄 91 → 75px** 로 내려왔다(세로 여백도 0.4 → 
   🔴 **이 셋이 기존 규칙 둘을 이긴다** (2026-09-03 · ADR-0211): `S73` 의 전달체 금지에서
   「…대요·…래요」가 빠졌고(남는 건 「…느냐고요·…냬요·…자고요」), `S14` 의 합니다체 금지가
   **연구 컷에서만** 「답니다·랍니다」를 연다. 밀리·엄마 자막과 CTA 는 그대로 해요체다.
-- 🔴 **착지는 여전히 3/3 이 겸한다** ([ADR-0055](decisions/0055-research-card-is-the-landing.md)) —
+- 🔴 **착지는 여전히 3/3 이 겸한다** ([ADR-0055](decisions/_archive/0055-research-card-is-the-landing.md)) —
   이 3단은 그 착지를 **어떻게 세우나**를 정한 것이지 착지를 옮긴 게 아니다.
 
 **집 맞춤법 둘** (`S82`):
@@ -502,12 +502,12 @@ v3(7.4cqw)에서 **1줄 91 → 75px** 로 내려왔다(세로 여백도 0.4 → 
 합격선·표본은 [`SCORECARD.md`](SCORECARD.md) 가 권위 (`T11` · `✅배선됨`).
 
 > ⚠️ **CTA 엔드카드는 이 규격의 대상이 아니다** — 이야기 밖 프레임이고 권위는
-> [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md)다. 픽셀 게이트도 "불투명하게 찍혔나"만 본다.
+> [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md)다. 픽셀 게이트도 "불투명하게 찍혔나"만 본다.
 >
 > ✅ **해설자도 지워졌다** (스키마 v2 · 2026-08-16). §5가 지운 건 해설자의 **자막 모양**이고,
 > 화자를 지운 건 §1이다 — `check-storyboard.py` 가 `speaker` 를 `child`·`parent`·`dad` 로 막고
 > `teacherCommentary` 를 폐기 필드로 거절한다. 그 선생님은 고정 캐스팅 3인에 없어
-> [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 위반이기도 했다.
+> [ADR-0007](decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) 위반이기도 했다.
 
 ### 🔴 자막에 «고유어로 읽는 숫자»를 쓰지 않는다 — `S71` (2026-08-29 · [ADR-0137](decisions/0137-native-numerals-spelled-out-in-subtitles.md))
 
@@ -681,14 +681,14 @@ F1·F2 둘 다 재현물이라 「알려주는」 축이 메뉴에서 통째로 
 🔴 **⑤ 두 번째 줄은 조건이 아니라 이유다.** 정보성에서 부모가 알아야 할 건
    «언제»가 아니라 **«왜»**다. 조건절은 레퍼런스의 문형이지 정보의 형태가 아니다.
 
-### 🔴 연구 구간 — 근거를 «보여준다» (2026-08-22 · [ADR-0043](decisions/0043-research-card-in-f3.md) → 범위는 [ADR-0046](decisions/0046-research-card-in-every-reel.md))
+### 🔴 연구 구간 — 근거를 «보여준다» (2026-08-22 · [ADR-0043](decisions/_archive/0043-research-card-in-f3.md) → 범위는 [ADR-0046](decisions/_archive/0046-research-card-in-every-reel.md))
 
 ```
 훅 → 약속 → 본문(항목 N개) → **연구 구간(카드)** → 착지
 ```
 
 🔴 **모든 릴스에 넣는다 — 드라마(F1·F2)·시트콤(SC) 포함**
-([ADR-0046](decisions/0046-research-card-in-every-reel.md) 이 ADR-0043 §1 의 «드라마엔 넣지
+([ADR-0046](decisions/_archive/0046-research-card-in-every-reel.md) 이 ADR-0043 §1 의 «드라마엔 넣지
 않는다»를 갈음했다). 연구 구간은 «이 편의 볼 이유»가 아니라 **«이 계정의 전문성 서명»**이라
 편의 형식과 무관하다. §4 「착지는 연구 구간이 겸한다」(ADR-0055)와 같은 방향이고,
 ADR-0043 의 나머지 규칙(아래 표)은 그대로 산다. 2026-08-23 이전 드라마 재고는 면제다.
@@ -784,7 +784,7 @@ ADR-0043 의 나머지 규칙(아래 표)은 그대로 산다. 2026-08-23 이전
 > **주제가 더 알맞는걸 택하는거야**」
 
 여드레에 세 번 막았고 세 번 다 편이 틀린 게 아니었다 — 면제 ADR 이 둘 붙었고
-([0023](decisions/0023-f3-rotation-waiver-once.md) 1회 면제 · [0062](decisions/0062-transplant-episodes-exempt-from-format-rotation.md) 이식편 면제),
+([0023](decisions/0023-f3-rotation-waiver-once.md) 1회 면제 · [0062](decisions/_archive/0062-transplant-episodes-exempt-from-format-rotation.md) 이식편 면제),
 **자란 예외 목록이 규칙이 틀렸다는 증거**였다([ADR-0060](decisions/0060-speaker-rotation-retired.md) 이 화자축에서 세운 판정 기준).
 
 **지금 형식을 고르는 법 — 주제가 고른다:**
@@ -842,10 +842,10 @@ ADR-0043 의 나머지 규칙(아래 표)은 그대로 산다. 2026-08-23 이전
 | 22초 패턴 인터럽트 효과 | `EXTERNAL-FACTS` 미검증 그대로. 이 문서는 그걸 근거로 쓰지 않는다 |
 | 루프가 우리 화풍에서 자연스러운가 | 루프는 보류 중(§2 L) — CTA 없는 대조군 실측이 없다 |
 
-## §7 첫 댓글 — ⛔ **폐지** (2026-08-27 · [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md))
+## §7 첫 댓글 — ⛔ **폐지** (2026-08-27 · [ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md))
 
-> 🔴 **첫 댓글 자체가 폐지됐다** ([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)
-> 이 [ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md) 를 갈음).
+> 🔴 **첫 댓글 자체가 폐지됐다** ([ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)
+> 이 [ADR-0154](decisions/_archive/0154-first-comment-is-confession-not-ballot.md) 를 갈음).
 > `comment.txt` 가 **없는 것이 정상**이고, 그 내용(장면 고백 · 실토 · 연구 · 질문 · 서명)은
 > **캡션이 진다** — 첫 댓글은 자동화 경계 밖에 남은 마지막 손일이었다.
 > 규격의 유일한 권위는 [`docs/CAPTION-COMMENT.md`](CAPTION-COMMENT.md) 다
@@ -858,7 +858,7 @@ ADR-0043 의 나머지 규칙(아래 표)은 그대로 산다. 2026-08-23 이전
 
 ---
 
-## §8 길이와 정지 (2026-08-18 · [ADR-0032](decisions/0032-reel-runtime-budget-measured-on-mp4.md) → 상한 현행화 [ADR-0132](decisions/0132-clip-duration-from-dialogue.md))
+## §8 길이와 정지 (2026-08-18 · [ADR-0032](decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md) → 상한 현행화 [ADR-0132](decisions/0132-clip-duration-from-dialogue.md))
 
 정본은 기계다 — `scripts/check-storyboard.py` (상수 옆 주석이 개정 경위의 원장이다):
 
@@ -902,7 +902,7 @@ ADR-0043 의 나머지 규칙(아래 표)은 그대로 산다. 2026-08-23 이전
 
 | 자리 | 값 |
 |---|---|
-| 커버 | 🔴 **훅썸네일은 최종 영상의 일부다** — `meta.coverSec`(기본 **0.4초**) 세그먼트를 `prepend-cover.sh` 가 `reel.mp4` **앞에 붙인다.** 합성 체인의 **필수 마지막 단계** ([ADR-0129 §8](decisions/0129-viewer-feedback-structural-fixes.md) · [ADR-0138](decisions/0138-one-compose-chain-for-make-and-fix.md) — 빠지면 글자 한 번 고칠 때마다 커버가 조용히 사라진다) |
+| 커버 | 🔴 **훅썸네일은 최종 영상의 일부다** — `meta.coverSec`(기본 **0.4초**) 세그먼트를 `prepend-cover.sh` 가 `reel.mp4` **앞에 붙인다.** 합성 체인의 **필수 마지막 단계** ([ADR-0129 §8](decisions/_archive/0129-viewer-feedback-structural-fixes.md) · [ADR-0138](decisions/0138-one-compose-chain-for-make-and-fix.md) — 빠지면 글자 한 번 고칠 때마다 커버가 조용히 사라진다) |
 | 착지 | **연구 구간이 겸한다** (§4 · ADR-0055) — 별도 착지 카드 없음. ~~`open` 정지 카드 2.5초~~ 는 2026-08-24 이전 재고 전용 |
 | CTA | **4초** (2026-09-22 사장님 · ~~2.5초~~ ADR-0032 ④ 를 갈음 · ADR-0009 네 덩어리는 그대로) |
 
@@ -912,13 +912,13 @@ ADR-0129 §8 이 갈음했다(두 편이 커버 없이 나간 사고가 근거�
 **배선:** 계약 `S38`·`S40`·`S47`·`S29` · 실물 `ship-check.sh` ③-2 (`freezedetect n=0.001`) ·
 픽셀 `R11-12` · 판정 [`SCORECARD.md`](SCORECARD.md) `T14`·`T15`
 
-## §9 화자 (2026-08-18 · [ADR-0033](decisions/0033-reel-speaker-axis-one-voice-per-episode.md))
+## §9 화자 (2026-08-18 · [ADR-0033](decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md))
 
 `meta.speaker` = `child` | `parent` | `dad`. 🔴 **한 편 안에서는 화자가 하나다** — 목소리는
 «편과 편 사이»에서 갈린다. 「둘 다」는 없다.
 `dad` 는 2026-08-26 신설(사용자 확정 · `check-storyboard.py` `SPEAKERS`) — **parent 의
 대체**지 추가가 아니다(아빠가 화자인 편은 엄마가 안 나온다). parent·dad 화자 편에서
-아이의 말은 인용으로 선다([ADR-0114](decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) D3).
+아이의 말은 인용으로 선다([ADR-0114](decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) D3).
 
 §5 「어른은 자막으로 말하지 않는다」를 `speaker` 로 갈라 적용한다: `child` 편은 어른이,
 `parent` 편은 **아이가** 자막으로 말하지 않는다. 착지는 **언제나 아이**다(North Star).
@@ -926,7 +926,7 @@ ADR-0129 §8 이 갈음했다(두 편이 커버 없이 나간 사고가 근거�
 
 **배선:** 계약 `S44`·`S45`·`S46` · 판정 `SCORECARD` `T16`
 
-### 🔴 나레이터는 입을 안 움직인다 — 최우선 규칙 (2026-09-06 · [ADR-0335](decisions/0335-the-narrator-never-moves-their-mouth.md))
+### 🔴 나레이터는 입을 안 움직인다 — 최우선 규칙 (2026-09-06 · [ADR-0335](decisions/_archive/0335-the-narrator-never-moves-their-mouth.md))
 
 사용자가 **「항상 지켜야 하는 최우선 규칙」**으로 못 박은 셋이다:
 
@@ -952,13 +952,13 @@ ADR-0129 §8 이 갈음했다(두 편이 커버 없이 나간 사고가 근거�
 **배선:** 계약 `S95` (소급 안 함 · 2026-09-06 이후 폴더 · F4·`quote` 컷 제외) ·
 시험 `check-storyboard.test.sh` 7건
 
-## §10 자극 (2026-08-18 · [ADR-0034](decisions/0034-reel-stimulus-four-devices.md))
+## §10 자극 (2026-08-18 · [ADR-0034](decisions/_archive/0034-reel-stimulus-four-devices.md))
 
 | 장치 | 규칙 | 계약 |
 |---|---|---|
 | 컷 전환 | 컷 상한은 §8(4.5/6.0 · ADR-0132) · 같은 클립 인접 컷은 `clipFrom` 간격 ≥0.5초(점프컷) | `S40`·`S42` |
 | 훅 강도 | 훅 자막에 `?` · 숫자 · 부정어 중 하나 | `S41` |
-| 전환음 | `brand/assets/sfx/` 은행에서 **편당 1종 공통** — 기본 `sfx-tick` · `meta.sfx` 로 덮어쓰기 ([ADR-0117](decisions/0117-no-bgm-one-transition-sound.md) · [ADR-0129 §6](decisions/0129-viewer-feedback-structural-fixes.md)). 🔴 **BGM 은 없다**(신규 편 · ADR-0117) · 🔴 세 자리는 무음이다 — 커버 직후 · 착지/CTA 직전 · 연구 낭독 중 (ADR-0129 §11 · 실측 11곳→7곳) | 합성 `compose-reel-v2.sh` |
+| 전환음 | `brand/assets/sfx/` 은행에서 **편당 1종 공통** — 기본 `sfx-tick` · `meta.sfx` 로 덮어쓰기 ([ADR-0117](decisions/_archive/0117-no-bgm-one-transition-sound.md) · [ADR-0129 §6](decisions/_archive/0129-viewer-feedback-structural-fixes.md)). 🔴 **BGM 은 없다**(신규 편 · ADR-0117) · 🔴 세 자리는 무음이다 — 커버 직후 · 착지/CTA 직전 · 연구 낭독 중 (ADR-0129 §11 · 실측 11곳→7곳) | 합성 `compose-reel-v2.sh` |
 | 자막 강조 | `==낱말==` **하나만 코랄**. 컷당 1 · 편당 3 | `S43` · `R11-11` |
 
 🔴 §5 자막 규격에서 **색 하나만** 열렸다. 크기·굵기·폰트·위치·상자는 그대로다.
@@ -974,7 +974,7 @@ ADR-0129 §8 이 갈음했다(두 편이 커버 없이 나간 사고가 근거�
 
 > 피드 조화는 "똑같이 만들기"가 아니라 **"같은 가족처럼 보이되 지루하지 않게"**다.
 > 전수 판정은 `/audit:feed-cohesion` 이 한다. 릴스 커버(그리드 썸네일)의 규격 자체는
-> 커버 캐논([ADR-0099](decisions/0099-cardnews-reel-cover-uses-reel-canon.md))이 권위다.
+> 커버 캐논([ADR-0099](decisions/_archive/0099-cardnews-reel-cover-uses-reel-canon.md))이 권위다.
 
 ## §12 발행 후 기록 (REEL.md §9 에서 이관 · 2026-09-01)
 

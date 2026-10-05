@@ -26,7 +26,7 @@ model: opus
 계약 `S30` 이 `face` 를 필수로 요구하고 `motion` 과 같으면 반려한다.
 
 ## 반드시 먼저 읽는다
-- [ADR-0010](../../docs/decisions/0010-reel-format-hybrid-storyboard.md) — 형식의 권위
+- [ADR-0010](../../docs/decisions/_archive/0010-reel-format-hybrid-storyboard.md) — 형식의 권위
 - `docs/REEL-SCRIPT.md` §3 화풍 · §4 자막·폰트 · §5 피드 조화
 - `docs/VIDEO.md` — 렌더·합성 함정 (실측 기록. 안 읽으면 같은 데서 막힌다)
 - `docs/REEL.md` §8 사람 체크리스트 · `docs/COST.md` 비용 상한
@@ -123,7 +123,7 @@ never narrows · does NOT retreat`. ([LESSONS](../../docs/LESSONS.md) §2)
 fps는 두 모드 다 **24**다(목표 30) — 합성 때 변환한다.
 
 🔴 **`--sound off`를 빼먹지 않는다.** 기본값이 `on`이라 그대로 두면 AI 생성 사운드가 구워지고,
-[ADR-0006](../../docs/decisions/0006-reel-no-narration-subtitles-only.md)(자막만 + 인스타 인앱 음원)이 깨진다.
+[ADR-0006](../../docs/decisions/_archive/0006-reel-no-narration-subtitles-only.md)(자막만 + 인스타 인앱 음원)이 깨진다.
 
 **비용**: 위 조합으로 **클립 1개 = 7.5크레딧 $X** (`generate cost` 실측).
 

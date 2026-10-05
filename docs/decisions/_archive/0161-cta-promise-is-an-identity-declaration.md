@@ -43,14 +43,14 @@ superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
 같은 병을 [ADR-0067](0067-reel-two-bottlenecks-follow-conversion.md) D2 가 이미 짚고 있었다
 (「연재 고리를 릴스 한정 해제한다 … CTA `promise` 칸을 «정기성 일반문»에서 «다음 편 구체
 예고»로 교체」). **진단은 같았고 처방만 갈렸다.** D2 는 선행 조건인 시리즈명이
-[ADR-0115](0115-cover-scrim-mid-and-gemini-copy.md)(«시리즈명도 달지 않는다»)와
+[ADR-0115](../0115-cover-scrim-mid-and-gemini-copy.md)(«시리즈명도 달지 않는다»)와
 [ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) Open 1 사이에 떠서
 **판정 대기 상태로 남아 있었다** (`REEL-CTA-VARIANTS.md` 의 🔶 표기).
 
 ## Decision
 
 **1. `promise` 는 정기성 약속을 버리고 정체성 선언 한 문장이 된다.** 사용자 원고 그대로
-   ([ADR-0061](0061-user-rewrite-outranks-two-gates.md) — 사용자 리라이트가 규격이다):
+   ([ADR-0061](../0061-user-rewrite-outranks-two-gates.md) — 사용자 리라이트가 규격이다):
 
 > 아이 속마음을 들려주는 짧은 동화, 아이를 더 이해하고 싶은 부모를 위해
 
@@ -82,7 +82,7 @@ superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
    행 추가 + `PROMISE_EXACT_SINCE`. 시험: `scripts/check-storyboard.test.sh`
    「CTA promise·follow 세대교체」 11건 (양방향 · 「앞뒤에 말이 붙으면 반려」 포함).
 
-**6. 소급하지 않는다.** 편 날짜로 갈린다 ([ADR-0088](0088-cta-soft-is-the-slogan-dated.md)
+**6. 소급하지 않는다.** 편 날짜로 갈린다 ([ADR-0088](../0088-cta-soft-is-the-slogan-dated.md)
    이 세운 이력 상수 기제). **재렌더는 없다** — 재고 12편의 판정은 개정 전후가 동일하다
    (실측 대조: 반려 7편 → 7편, 판정이 달라진 편 0). 이미 나간 편은 그 자리에서 일관됐다.
 

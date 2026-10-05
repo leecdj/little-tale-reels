@@ -90,7 +90,7 @@ Read:  docs/BRAND.md, docs/FUNNEL.md, docs/SWIPE-FILE.md
 ### C5. CTA 문장
 - **정기성 약속**이 주인공인가 ("매일 밤 한 장, 리틀테일" + 무엇을 매일 받는지)
 - 브랜드 슬로건이 **헤드라인 자리**에 있는가 → 위반
-- **"나중에 꺼내보세요"류**가 있는가 → 위반 ([ADR-0003](../../../docs/decisions/0003-cta-v2-regularity-promise.md))
+- **"나중에 꺼내보세요"류**가 있는가 → 위반 ([ADR-0003](../../../docs/decisions/_archive/0003-cta-v2-regularity-promise.md))
 - CTA가 3개 이상인가 → 위반
 - 제품 링크가 **기능 설명**인가 → 혜택 프레이밍이어야 한다
 

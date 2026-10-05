@@ -21,7 +21,7 @@ superseded-by: 0273 (§화풍 목록 조항만 — clay 폐기는 그대로 산�
 넓히면서 클레이를 신설했다. 그런데 **한 편도 안 나갔다.** 그 사이 clay 가 만든 것은
 비용과 마찰뿐이었다:
 
-- `brand/assets/style-anchors/clay.png` 가 없어서 [ADR-0120](0120-two-anchors-per-scene.md)
+- `brand/assets/style-anchors/clay.png` 가 없어서 [ADR-0120](../0120-image-anchors-and-two-strike-cap.md)
   의 2중 앵커 중 하나가 빈 채로 굽게 된다 — 「앵커 없이 태운 실패는 모델 실패가 아니라
   시스템 실패다」에 정면으로 걸린다.
 - CTA 은행에 `R{n}-clay.png` 가 한 장도 없다.
@@ -53,7 +53,7 @@ superseded-by: 0273 (§화풍 목록 조항만 — clay 폐기는 그대로 산�
   같은 날 ②편이 쓰므로 **`flat`** 으로 잡았다 — flat 은 화풍 정본이 이미 있어 앵커가
   빈 채 굽는 위험이 같이 사라졌다.
 - **살아 있는 화풍 셋(flat·3d·paint)은 전부 앵커가 있다.** 그래서
-  `plan-clips.py --predict` 의 「화풍 정본이 없다」 경고([ADR-0203](0203-estimates-are-image-plus-clip-and-stills-are-structural.md))는
+  `plan-clips.py --predict` 의 「화풍 정본이 없다」 경고([ADR-0203](../0203-estimates-are-image-plus-clip-and-stills-are-structural.md))는
   이제 **앞으로 새로 여는 화풍에서만** 뜬다. 그 시험(`plan-clips.test.sh`)의 픽스처를
   실재하지 않는 이름(`newstyle`)으로 바꿨다 — 폐기된 화풍으로 시험을 세워 두면 다음
   사람이 clay 가 살아 있다고 읽는다.

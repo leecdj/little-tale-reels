@@ -20,7 +20,7 @@ superseded-by:
 | 언제 | 무엇이 막혔나 | 어떻게 풀었나 |
 |---|---|---|
 | 2026-08-18 | 화자 통일 효과를 먼저 보려던 F3 연속 | [ADR-0023](0023-f3-rotation-waiver-once.md) — **1회 면제** |
-| 2026-08-25 | 이식편 `잘크는신호`(원본이 5항목 리스티클이라 F3 외엔 이식할 게 없다) | [ADR-0062](0062-transplant-episodes-exempt-from-format-rotation.md) — **`meta.benchmark` 면제** |
+| 2026-08-25 | 이식편 `잘크는신호`(원본이 5항목 리스티클이라 F3 외엔 이식할 게 없다) | [ADR-0062](_archive/0062-transplant-episodes-exempt-from-format-rotation.md) — **`meta.benchmark` 면제** |
 | 2026-08-26 | 「한글 떼기」 편 — 직전 드라마가 F1 이라 F2 를 요구했다 | 이 ADR |
 
 [ADR-0060](0060-speaker-rotation-retired.md) 이 화자 로테이션(`S46`)을 폐기하며 자기 대안
@@ -58,7 +58,7 @@ superseded-by:
   그쪽 근거가 끊긴다 (PRINCIPLES P7 — 지우지 않고 보류로 표시한다).
 - `previous_format()` 은 지운다 — `S12` 전용 한 줄이었고 부르는 데가 없다.
 
-[ADR-0062](0062-transplant-episodes-exempt-from-format-rotation.md) 는 **갈음된다.**
+[ADR-0062](_archive/0062-transplant-episodes-exempt-from-format-rotation.md) 는 **갈음된다.**
 로테이션이 없으면 「로테이션 면제」도 없다. `meta.benchmark` 필드 자체는
 이식 출처 기록용으로 계속 산다 — 검사를 피하는 용도가 없어질 뿐이다.
 

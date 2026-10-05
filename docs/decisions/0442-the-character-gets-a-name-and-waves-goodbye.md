@@ -62,7 +62,7 @@ superseded-by:
 - 판정: **`T6` 의 첫 시험**이 된다 — 표본 0 → 3편. 합격선은 이미 원장에 있다(고유명 평균 ≥
   미언급 평균 × 1.2, 팔로우 전환율).
 
-🔴 **[ADR-0157](0157-account-axis-speaker-and-message-layers.md) D4 를 갈음하지 않는다.**
+🔴 **[ADR-0157](_archive/0157-brand-axis-coach-milly-voice.md) D4 를 갈음하지 않는다.**
 그 결정이 막은 것은 간판을 밀리 **1인칭**으로 쓰는 것이고(「바이오를 다섯 살 1인칭으로 쓰면
 부모가 읽을 문장이 안 된다」), 이 줄은 밀리를 **3인칭으로 소개**한다.
 간판의 화자는 여전히 브랜드다 — 밀리가 말하지 않는다.
@@ -105,7 +105,7 @@ superseded-by:
 
 본편 컷 지시 「🔴 아무도 카메라를 보지 않는다」는 **그대로 둔다.**
 「엿보는 창」이 속마음 축의 힘이고 실측 상위 4편이 전부 이 축이다
-([ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) · [ADR-0342](0342-the-axis-returns-to-mind-reading.md)).
+([ADR-0114](_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) · [ADR-0342](0342-the-axis-returns-to-mind-reading.md)).
 밀리가 본편에서 카메라를 보면 엿보기가 **교육 프로그램**이 된다.
 
 밀리가 관객을 보는 자리는 **이야기 밖 엔드카드 하나**다. 절대룰 3 그대로 CTA 는 둘을 안 넘고,
@@ -115,7 +115,7 @@ superseded-by:
 
 - 🔴 **의상 고정을 «다시» 하지 않는다 — 이미 돼 있다.**
   분석 단계에서 「편마다 옷이 다르다(외형 표기 22종)」로 읽고 고치려 했는데 **틀렸다.**
-  `COSTUME_LOCK` 이 [ADR-0273](0273-style-roulette.md) 으로 **조건 없이** 모든 컷·모든 편에
+  `COSTUME_LOCK` 이 [ADR-0273](_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md) 으로 **조건 없이** 모든 컷·모든 편에
   붙고 있었고(`scene-prompt.py`), 실측하니 **2026-09-04 이후 편 16/16 전부 우비 서명**이었다.
   22종은 잠금 «이전» 편을 센 값이다. CLAUDE.md §커밋 위생 5 —
   **중복 구현이 제일 비싸다.**

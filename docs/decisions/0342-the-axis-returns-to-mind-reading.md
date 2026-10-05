@@ -50,7 +50,7 @@ superseded-by:
 
 ### D1 — 릴스의 기본 형식은 다시 **속마음 번역**(F1·F3)이다
 
-[ADR-0336](0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음한다.
+[ADR-0336](_archive/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음한다.
 형식은 **주제가 고른다**([ADR-0077](0077-format-chosen-by-topic-not-rotation.md)) — 그 규칙은
 그대로고, 되돌리는 것은 «기본값»이다.
 
@@ -64,7 +64,7 @@ superseded-by:
 
 ### D3 — 보류했던 «속마음» 3편을 **깨운다**
 
-[ADR-0336](0336-the-track-turns-into-a-family-sitcom-series.md) D6 을 갈음한다.
+[ADR-0336](_archive/0336-the-track-turns-into-a-family-sitcom-series.md) D6 을 갈음한다.
 `2026-09-15-그말이안나와` · `2026-09-16-안된다고했어` · `2026-09-17-먼저미안하다고` —
 셋 다 F1 · 9컷 · 아이 화자로 **이미 계약을 통과한 상태**다. 게이트 ①-A 로 다시 올린다.
 

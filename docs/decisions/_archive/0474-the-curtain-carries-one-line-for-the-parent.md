@@ -110,7 +110,7 @@ superseded-by: 0608
 들어가요」인데, **같은 메시지에서 모범으로 드신 ⑤ 화장실 편의 ⑤줄에 「엄마」가 없다**
 (「언제 나오는지만 알면 기다릴 수 있어」 — 앞줄 「문 닫히면 **엄마가** 안 보여」가 이미
 엄마를 세워 뒀기 때문에 생략된 것이다). **규칙이 사장님 원고를 반려하면 틀린 건 규칙이다**
-([ADR-0078](0078-script-final-cut-belongs-to-user.md) · [ADR-0061](0061-user-rewrite-outranks-two-gates.md)).
+([ADR-0078](../0078-script-final-cut-belongs-to-user.md) · [ADR-0061](../0061-user-rewrite-outranks-two-gates.md)).
 사장님이 실제로 탈락시킨 넷(맛·컵·양말·옷)은 속마음 구간 **어디에도** 엄마가 없다 —
 그게 진짜 문턱이다.
 

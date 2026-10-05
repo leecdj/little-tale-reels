@@ -78,4 +78,4 @@
 
 - 로그인·쿠키·가짜 계정으로 받지 않는다 ([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) §2)
 - 댓글 «본문»을 받지 않는다 — 좋아요·댓글수·참여율만 쓴다
-- 받아온 문장·이미지·클립을 산출물에 쓰지 않는다 ([ADR-0012](decisions/0012-benchmark-boundary.md) §2)
+- 받아온 문장·이미지·클립을 산출물에 쓰지 않는다 ([ADR-0012](decisions/_archive/0012-benchmark-boundary.md) §2)

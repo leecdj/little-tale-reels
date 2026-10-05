@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-캡션은 v2 골격([ADR-0074](0074-caption-comment-structure-v2.md)) 이후로 **두 갈래**로 닫고
+캡션은 v2 골격([ADR-0074](_archive/0074-caption-comment-structure-v2.md)) 이후로 **두 갈래**로 닫고
 있었다 —「그냥 또 읽어주시나요, 짚어가며 가르치시나요?」 꼴이다.
 
 **실측 (2026-08-31 · 워크트리 `.claude/worktrees/caption-question-mining` · 브랜치
@@ -101,7 +101,7 @@ superseded-by:
 
 ### 갈음
 
-[ADR-0074](0074-caption-comment-structure-v2.md) §2(「질문 — 물음표 1~2개 · 두 갈래를
+[ADR-0074](_archive/0074-caption-comment-structure-v2.md) §2(「질문 — 물음표 1~2개 · 두 갈래를
 물음표로 갈라 써도 된다」)와 §3-2(「착지 질문은 캡션 질문과 같은 갈림이어야 한다」)를
 이 결정이 갈음한다. §3-2 는 **대상이 없어져서** 함께 폐기했다 — 릴스 착지 카드
 (`choices`)가 최근 storyboard 4편에서 0개다. 「캡션과 첫 댓글의 갈림을 맞춘다」는
@@ -113,10 +113,10 @@ superseded-by:
 - **릴스 착지 카드 문법** — `check-storyboard.py` 의 `CHOICES_N=2` 는 그대로다. 이 결정은
   **캡션의 질문**만 다룬다. 스토리보드가 다시 갈림형 착지를 쓰게 되면 그건 이 ADR 과
   별개로 판단한다.
-- **토론형 카드뉴스의 `fork`** — [ADR-0022](0022-cardnews-debate-format.md) 의 갈림길
+- **토론형 카드뉴스의 `fork`** — [ADR-0022](_archive/0022-cardnews-debate-format.md) 의 갈림길
   착지는 카드뉴스 본문(슬라이드)의 구조이지 캡션 질문이 아니다. 안 건드린다.
 - **첫 댓글 B5 «보기» 규칙** — `check-comment.py` 의 `CHOICE` 정규식과 B5 체크리스트는
-  살아 있다. 첫 댓글은 [ADR-0087](0087-first-comment-abolished-caption-carries-it.md)
+  살아 있다. 첫 댓글은 [ADR-0087](_archive/0087-first-comment-abolished-caption-carries-it.md)
   이후 신규 편에는 없지만, **옛 편에만 남아 있는 `comment.txt`** 를 검사할 때 여전히
   쓴다. 폐지 대상이 아니다.
 

@@ -11,7 +11,7 @@ superseded-by:
 
 - 날짜: 2026-09-21
 - 상태: 채택
-- 갈음: 없음 ([ADR-0087](0087-first-comment-abolished-caption-carries-it.md) §2 의 전제가
+- 갈음: 없음 ([ADR-0087](_archive/0087-first-comment-abolished-caption-carries-it.md) §2 의 전제가
   v6 에서 바뀐 것을 반영한다)
 
 ## 문제
@@ -24,7 +24,7 @@ v6 캡션(2026-09-21~)은 골격의 셋째 칸으로 **연구 한두 줄과 출�
    v4·v5 에서는 옳았다 — 그 시대의 캡션은 연구를 안 졌다([ADR-0162](0162-caption-is-one-question.md)).
 2. `CITE_RE` 는 괄호 인용 `(저자, 저널, 연도)` 만 본다. v6 의 출처는 **「📎 저자, 저널, 연도」**
    라 애초에 «인용이 없다»로 읽힌다.
-3. `has_rcard` 면 통째로 건너뛴다 — 「화면이 지면 캡션에 또 안 쓴다」([ADR-0087](0087-first-comment-abolished-caption-carries-it.md) §2).
+3. `has_rcard` 면 통째로 건너뛴다 — 「화면이 지면 캡션에 또 안 쓴다」([ADR-0087](_archive/0087-first-comment-abolished-caption-carries-it.md) §2).
    **이것이 v6 에서 깨진 전제다.** v6 은 화면에 연구 컷이 있어도 **캡션이 따로 연구를 진다.**
 
 실측(2026-09-21): 예약된 릴스 9편 중 **8편이 `rcard` 를 갖고 있고, 그 8편의 캡션 인용을

@@ -15,7 +15,7 @@
 | 🤖 AI 시대, 아이를 위한 새로운 교육 | 🆕 **카드뉴스** — 이 설계가 만드는 것 |
 | ✍️ 작가 주은 \| Ex-AI Consultant | 🆕 두 트랙 공통 **화자**가 생겼다 |
 
-카드뉴스는 [ADR-0152](../../decisions/0152-cardnews-track-paused.md) 로 **중단** 상태였고,
+카드뉴스는 [ADR-0152](../../decisions/_archive/0152-cardnews-track-paused.md) 로 **중단** 상태였고,
 그 문서가 요구한 재개 조건은 「무엇이 달라졌는지부터」다. 답이 위 표다 — 옛 카드뉴스의
 재개가 아니라 **같은 지면에 다른 축을 세우는 일**이다.
 
@@ -267,7 +267,7 @@ docs/QUEUE.md ─▶ rank-brief.py ─▶ brief.json ─▶ check-brief.py ─�
 | Buffer 의 인스타 검증기 | 🔴 **모른다.** `validate`·`preview`·`dryRun` 성격의 뮤테이션이 **하나도 없다** | 같은 인트로스펙션 |
 
 🔴 **마지막 칸을 여기서 못 채운다.** 확인하려면 실제 `createPost` 를 쏴야 하는데, 이
-레포에서 **Buffer 적재가 곧 승인**이다([ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md)).
+레포에서 **Buffer 적재가 곧 승인**이다([ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md)).
 기계가 자기 시험을 위해 그 문을 열 수 없다. → **사람이 첫 실사용에서 확인한다.**
 
 #### 그래서 지면이 지는 제약 셋
@@ -359,7 +359,7 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 |---|---|
 | 산출물 | ✅ `rank-brief.py`(+짝 시험 14건) · `agents/brief-writer.md`·`brief-referee.md` · `skills/make-brief/SKILL.md` · `docs/BRIEF.md` · `docs/BRIEF-TOPICS.md` · `extract-manuscript.py` 에 브리프 장 6종 등재 |
 | 성공기준 | ✅ **완료 (2026-09-03)** — 파일럿이 `check-brief.py`·`extract-manuscript.py` 를 통과하고 산문이 8문단으로 이어진다. 전 짝 시험 초록 |
-| 🔴 설계에서 바뀐 것 | `rank-brief.py` 가 **점수를 안 매긴다.** 원래 「FOMO × 번역가능성 × 근거충족」 세 축으로 랭크할 계획이었는데, [ADR-0114](../../decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) 가 릴스에서 「정렬만 한다 · 가중치는 표본 20편까지 만들지 않는다」를 세워 뒀다. 브리프는 게시 실측이 **0편**이라 더하다 — 지금 점수를 지어내면 그게 다음 편의 근거가 되고 출처를 아무도 못 찾는다. 대신 **재고를 센다**(안 쓴 근거 · 만료 임박 · 못 쓰는 훅 극) |
+| 🔴 설계에서 바뀐 것 | `rank-brief.py` 가 **점수를 안 매긴다.** 원래 「FOMO × 번역가능성 × 근거충족」 세 축으로 랭크할 계획이었는데, [ADR-0114](../../decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) 가 릴스에서 「정렬만 한다 · 가중치는 표본 20편까지 만들지 않는다」를 세워 뒀다. 브리프는 게시 실측이 **0편**이라 더하다 — 지금 점수를 지어내면 그게 다음 편의 근거가 되고 출처를 아무도 못 찾는다. 대신 **재고를 센다**(안 쓴 근거 · 만료 임박 · 못 쓰는 훅 극) |
 | 🔴 이 트랙이 막히는 자리 | 재고판이 첫 실행에서 바로 말했다 — **안 쓴 근거 2행(바닥선 3)**. 이 트랙은 아이디어가 아니라 **1차 출처**에서 막힌다. 그래서 Phase 0 이 「무엇으로 만들 수 있나」이고, 모자라면 Phase 1(근거 적재)로 돌아간다 |
 | 🔴 조용히 틀릴 뻔한 것 | `extract-manuscript.py` 의 `field_lines` 가 **맨 dict** 필드(`paper.quote`)를 어느 갈래에도 안 걸어 **빈 목록**으로 넘겼다. 화면엔 인용이 떠 있는데 산문엔 없어서, 심판 ④(근거가 주장을 지탱하나)가 판정할 근거를 못 받는 상태였다. `sheet.groups` 가 2026-08-25 에 앓은 병과 같은 모양인데, 그때는 장이 통째로 비어 **죽기라도 했다** — 이번 건 안 죽고 틀린다. 이제 아는 모양이면 뽑고 모르는 모양이면 **예외를 던진다** |
 | 판정 | `brief-referee` 4문 전부 통과 (인용 포함) |
@@ -394,7 +394,7 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 - `check-slides.py` 를 안 늘린다 · 기존 카드뉴스 편을 소급 변환하지 않는다
 - 옛 `EXTERNAL-FACTS.md` 행에 id 를 소급으로 붙이지 않는다
 - 영문 브리프 트랙을 안 만든다
-- 자동 게시를 안 만든다 — 게이트 ② 는 사람이다 ([ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md))
+- 자동 게시를 안 만든다 — 게이트 ② 는 사람이다 ([ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md))
 
 ## 위험
 
@@ -404,4 +404,4 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 | 혼합 캐러셀 미지원 | P0 이 먼저 판정한다 |
 | 두 축이 피드에서 갈라 보인다 | P3 성공기준 ③ 이 9그리드로 본다 |
 | **공용 파일 충돌** — `tokens.css`·`cardnews.html`·`next-slot.py`·`_rule_number.sh` | 만지기 전 `git diff HEAD origin/main`, 스코프 밖 금지, 다른 세션에 `ListAgents`→`SendMessage` 로 알린다 (CLAUDE.md §커밋 위생 2·4) |
-| 워크트리에서 태어난 산출물이 집에 못 온다 | 마칠 때 `./scripts/return-artifacts.sh` ([ADR-0236](../../decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)) |
+| 워크트리에서 태어난 산출물이 집에 못 온다 | 마칠 때 `./scripts/return-artifacts.sh` ([ADR-0236](../../decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)) |

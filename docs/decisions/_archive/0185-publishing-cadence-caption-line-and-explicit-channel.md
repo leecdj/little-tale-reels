@@ -9,7 +9,7 @@ superseded-by: 0604 (부분 — D1 발행 요일·시각, D2 릴스 간격)
 
 # ADR-0185: 일요일만 빼고 매일 20:00 · 캡션 질문은 부름표와 한 줄 · 채널은 명시한다
 
-> 🔴 **D1·D2 는 [ADR-0604](0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md) 가
+> 🔴 **D1·D2 는 [ADR-0604](../0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md) 가
 > 갈음했다** (2026-10-02 사장님 확정). 발행 시각이 **종류마다 갈렸다** — 릴스 매일 19:00 ·
 > 카드뉴스 매일 21:00 · **일요일 포함**. D2 의 릴스 간격 경고는 걷혔다(매일 나가는 리듬에서는
 > 모든 호출에서 뜨는 잡음이다). **D3(캡션 한 줄)도 v4 시대의 것이라 죽었다** — 릴스 캡션

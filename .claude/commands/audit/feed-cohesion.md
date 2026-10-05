@@ -79,7 +79,7 @@ Read:  docs/SWIPE-FILE.md                                    # 제작 로그(레
 `TOPICS.md` 6기둥에 발행분을 매핑한다.
 - 한 기둥에 **몰려 있는가** — 몰리면 다양성이 죽고, 흩어지면 정체성이 죽는다
 - 최근 5편에 **같은 서브토픽**이 있는가
-- 카드뉴스와 릴스가 **같은 날 같은 서브토픽**을 쓴 적이 있는가 ([ADR-0004](../../../docs/decisions/0004-reel-separate-topic-from-cardnews.md) 위반)
+- 카드뉴스와 릴스가 **같은 날 같은 서브토픽**을 쓴 적이 있는가 ([ADR-0004](../../../docs/decisions/_archive/0004-reel-separate-topic-from-cardnews.md) 위반)
 - 남은 소재를 세어본다 — **6주 뒤에 쓸 것이 있는가**
 
 ### F4. 레시피 반복
@@ -89,12 +89,12 @@ Read:  docs/SWIPE-FILE.md                                    # 제작 로그(레
 ### F5. 발행 리듬
 - `output/posted.log`와 `output/queued.log`(슬롯 원장)를 대조한다
 - **카드뉴스 ↔ 릴스 격일**이 지켜지는가
-- 빈 날이 있는가 — **정기성 약속이 CTA의 핵심**이라 결손은 신뢰 손실이다 ([ADR-0003](../../../docs/decisions/0003-cta-v2-regularity-promise.md))
+- 빈 날이 있는가 — **정기성 약속이 CTA의 핵심**이라 결손은 신뢰 손실이다 ([ADR-0003](../../../docs/decisions/_archive/0003-cta-v2-regularity-promise.md))
 - 밀렸다면 원인이 파이프라인인가 승인인가
 
 ### F6. 포맷 간 역할 분담
 - 카드뉴스와 릴스가 **서로 다른 일**을 하고 있는가
-- 릴스가 카드뉴스의 요약처럼 보이지 않는가 (그러면 [ADR-0004](../../../docs/decisions/0004-reel-separate-topic-from-cardnews.md) 취지 상실)
+- 릴스가 카드뉴스의 요약처럼 보이지 않는가 (그러면 [ADR-0004](../../../docs/decisions/_archive/0004-reel-separate-topic-from-cardnews.md) 취지 상실)
 - 저장 유도(카드뉴스) ↔ 도달 확대(릴스) 역할이 실제로 갈리는가
 
 ---

@@ -27,7 +27,7 @@
 
 **규격**: 1080×1920 (9:16) · 30fps · yuv420p · **자막 + 편별 원테이크 음성**(ADR-0039·0047·0129 —
 ~~나레이션 없음·자막만~~ 은 ADR-0006 시절) · **BGM 없음, 전환음 1종만**
-([ADR-0117](decisions/0117-no-bgm-one-transition-sound.md) · 기본 `sfx-tick` — ~~음악은 인스타 앱에서~~ 폐기).
+([ADR-0117](decisions/_archive/0117-no-bgm-one-transition-sound.md) · 기본 `sfx-tick` — ~~음악은 인스타 앱에서~~ 폐기).
 
 ### 🔴 Higgsfield는 MCP가 아니라 CLI다 (2026-08-07)
 

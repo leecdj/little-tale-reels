@@ -40,7 +40,7 @@ superseded-by:
 
 ### D2 — 속마음 번역 7편 안에서 **F2 5 · F1 2**
 
-[ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) 의 배분(속마음 7 · 제품 1 · 탐색 2)은
+[ADR-0114](_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) 의 배분(속마음 7 · 제품 1 · 탐색 2)은
 **프레임** 축이라 안 뒤집는다. 그 아래 **형식** 층을 새로 얹는다.
 
 | 슬롯 | 편 | 형식 |

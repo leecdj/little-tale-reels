@@ -32,8 +32,8 @@
   처방은 BRAND 의 비주얼 절을 DESIGN-STANDARD 로 흡수하는 것이다(통폐합 감사 p1-design #3·#4·#9·#12).
 - **✅ 해소된 위반 (2026-09-01):** ~~`REEL.md §6 음성 규격`이 같은 문서의 「나레이션 없음」과 부딪힌다~~
   → REEL.md 에 「음성 규격」 절은 더 이상 없고(§6 은 2026-08-16 비주얼 규격으로 갱신됨),
-  [ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md) §1 자체를
-  [ADR-0033](decisions/0033-reel-speaker-axis-one-voice-per-episode.md) 이 갈음했다.
+  [ADR-0006](decisions/_archive/0006-reel-no-narration-subtitles-only.md) §1 자체를
+  [ADR-0033](decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md) 이 갈음했다.
   🔴 **이 예시가 낡은 채 「현재」로 떠 있던 것 자체가 P4 위반이었다** — 위반 목록도 자기 지위를 밝혀야 한다.
 - **✅ 해소된 위반:** 이 문서 자체가 P0~P7을 wonder-words-ai와 복제하고 있었다. 2026-08-08 canon 이관으로 해소.
 

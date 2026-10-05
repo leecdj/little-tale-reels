@@ -63,7 +63,7 @@ Read:  scripts/publish-instagram.sh                 # 게시 시 캡션 조립 �
 ## 3. 반드시 검사할 것
 
 ### G1. CTA 구조 준수
-`FUNNEL.md` + [ADR-0003](../../../docs/decisions/0003-cta-v2-regularity-promise.md)에 편별로 댄다.
+`FUNNEL.md` + [ADR-0003](../../../docs/decisions/_archive/0003-cta-v2-regularity-promise.md)에 편별로 댄다.
 - `title`(사용자 이득) · `promise`(정기성) · `follow`+`hint` · `soft`(제품) · `sign` 5요소가 있는가
 - **정기성 약속이 주인공**인가, 슬로건이 헤드라인을 차지했는가
 - **CTA 2개 이하**인가

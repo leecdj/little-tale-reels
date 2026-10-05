@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-[ADR-0314](0314-reels-become-a-vertical-drama.md) §A-2 가 제목 띠를 걷고 좌상단 표지
+[ADR-0314](_archive/0314-reels-become-a-vertical-drama.md) §A-2 가 제목 띠를 걷고 좌상단 표지
 (프로그램명 + 채널명)를 세웠다. 그때 픽셀 게이트에 상수 셋을 심었다:
 
 ```python

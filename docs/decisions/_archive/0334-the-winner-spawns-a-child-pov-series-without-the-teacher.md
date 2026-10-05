@@ -58,10 +58,10 @@ C형은 그 조건을 가장 세게 만족한다(자막 전 줄이 아이의 속
 
 ### D2 — 연구를 빼는 길은 `meta.noResearch` 하나다. 착지는 **마지막 장면 컷**이 진다
 
-[ADR-0082](0082-speaking-props-are-per-episode-casting.md) ② 가 이미 낸 길을 쓴다 —
+[ADR-0082](../0082-speaking-props-are-per-episode-casting.md) ② 가 이미 낸 길을 쓴다 —
 `meta.noResearch` 에 «왜»를 10자 이상 적으면 `S60`·`S78` 이 그 편만 비켜 가고,
 `landing` 은 `resolved` 로 간다(`compose-reel` 이 착지 카드를 안 붙이므로 꼬리에 CTA 만 남는다).
-[ADR-0302](0302-a-drama-may-land-without-the-teacher.md) 가 편 단위 예외로 연 자리를,
+[ADR-0302](../0302-a-drama-may-land-without-the-teacher.md) 가 편 단위 예외로 연 자리를,
 **이 시리즈는 세 편 연속으로** 쓴다.
 
 🔴 **공짜가 아니다.** 프로필 약속(「해외 아동발달 연구 기반」)의 화면 증거가 이 세 편엔 없다.
@@ -141,7 +141,7 @@ North Star(「동화를 읽는 아이에서 만드는 아이로」)가 이 시�
   같은 시점의 재탕은 축을 시험하지 못한다.
 - **선생님을 빼는 대신 부모 해설을 넣는다** — 기각. 그러면 다시 «어른이 설명하는 편»이고
   ADR-0114 가 죽인 하위 5편의 형태로 돌아간다.
-- **연구를 캡션으로 내린다** — 기각. [ADR-0162](0162-caption-is-one-question.md) 가 캡션을
+- **연구를 캡션으로 내린다** — 기각. [ADR-0162](../0162-caption-is-one-question.md) 가 캡션을
   질문 한 줄로 좁혔다. 갈 데가 없다(ADR-0302 가 이미 같은 이유로 기각했다).
 - **네 편 이상 만든다** — 보류. 네 번째 후보(「나만 빼고 놀았어」 — 배제)는 원장에 근거가 없다.
   근거 없이 «북극성에 가깝다»는 이유로 올리지 않는다(CLAUDE.md North Star 절).

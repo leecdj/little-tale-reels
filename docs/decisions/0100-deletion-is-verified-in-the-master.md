@@ -11,7 +11,7 @@ superseded-by:
 
 - 날짜: 2026-08-27
 - 상태: 채택
-- 관련: [ADR-0097](0097-peek-off-research-stays.md) (옛 covov 한 장을 걷은 결정) ·
+- 관련: [ADR-0097](_archive/0097-peek-off-research-stays.md) (옛 covov 한 장을 걷은 결정) ·
   CLAUDE.md §9 (조용히 틀리는 자리는 기계가 본다) ·
   memory `edit-master-not-pipeline` · `verify-at-full-resolution`
 

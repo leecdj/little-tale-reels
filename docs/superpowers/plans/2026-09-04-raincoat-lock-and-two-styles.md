@@ -9,7 +9,7 @@
 **Tech Stack:** Python 3 (프레임워크 없음 · 실행 기반 `*.test.sh`) · bash 3.2 (macOS 기본) · Gemini 이미지 생성(`gen-scene.sh`)
 
 **Spec:** [docs/superpowers/specs/2026-09-04-raincoat-lock-and-two-styles-design.md](../specs/2026-09-04-raincoat-lock-and-two-styles-design.md)
-**Decision:** [ADR-0273](../../decisions/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)
+**Decision:** [ADR-0273](../../decisions/_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)
 
 ## Global Constraints
 

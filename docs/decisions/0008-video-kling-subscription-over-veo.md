@@ -64,7 +64,7 @@ superseded-by:
 ## Alternatives
 
 - **Veo 3.1 유지**: 품질은 위지만 월 $X로 상한을 넘고, 릴스 편수를 줄여야 한다.
-  발행 리듬(매일 하나)이 CTA 정기성 약속([ADR-0003](0003-cta-v2-regularity-promise.md))의
+  발행 리듬(매일 하나)이 CTA 정기성 약속([ADR-0003](_archive/0003-cta-v2-regularity-promise.md))의
   전제라 편수를 줄이는 선택지가 없었다. 기각.
 - **영상 없이 정지 이미지 슬라이드쇼**: 비용 0이지만 릴스로서 가치가 없다. 기각 —
   **재론 금지**(`LESSONS.md`).
