@@ -270,6 +270,32 @@ t "아무 시험도 안 재는 규칙을 잡는다"      "$OUT" "UNTESTED Z7"
 t "짝 시험이 아예 없는 검사기를 잡는다"    "$OUT" "^ORPHAN orphan.py$"
 t "그 검사기의 규칙을 전부 센다"          "$OUT" "ORPHANRULES Y1,Y2"
 
+# 🔴 부정 헬퍼는 이름이 **둘**이다 — `tn` 77곳 · `nt` 6곳 (2026-10-05 실측).
+#    첫 판은 `n?t` 라 `tn` 을 **못 알아봤고**, 그래서 `tn` 줄에서 둘이 한꺼번에 샜다:
+#      ⓐ 「안 나와야 한다」 건너뛰기가 안 걸린다 (부정 단언이 전부 오탐 후보가 된다)
+#      ⓑ 「첫 큰따옴표 덩이 = 시험 이름」 pop 이 안 돈다 → **제목**이 패턴으로 읽힌다
+#    그래서 `tn "S130 은 6컷을 안 잡는다"` 처럼 제목을 규칙 번호로 열면 🔺 C5 가 떴다.
+#    기존 `tn` 77곳이 전부 다른 낱말로 시작한 건 규율이 아니라 **그 버그를 피한 흔적**이고,
+#    아무도 왜인지 안 적어 뒀다 — 그래서 ADR-0616 이 그 자리를 한 번 밟았다.
+cat > "$TMPD/tn.test.sh" <<'TN_SH'
+t  "맞는 단언"                 "$o" "Z9 컷3 이 예고 컷"
+tn "Z9 는 6컷을 안 잡는다"     "$o" "Z9 낡은 문구는 안 나온다"
+nt "Z8 도 안 되살아난다"       "$o" "Z8 폐지된 문구"
+TN_SH
+
+OUT="$(python3 - "$TMPD" <<'TN_EOF'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+d = sys.argv[1]
+py, sh = os.path.join(d, "fake.py"), os.path.join(d, "tn.test.sh")
+print("TNGREPS", "|".join(sorted(g for _, g in ch.rule_greps(sh) if g[:1] in "YZ")))
+print("TNSTALE", len(ch.stale_assertions(sh, py)))
+TN_EOF
+)"
+t "C5 tn 의 제목이 패턴으로 안 읽힌다"     "$OUT" "^TNGREPS Z9 컷3 이 예고 컷$"
+t "C5 tn·nt 둘 다 «안 나와야 한다»로 뺀다" "$OUT" "^TNSTALE 0$"
+
 echo "▶ ⑤ 지금 레포 — 절이 실제로 돌고 있는가 (헛돌면 이 절도 위 셋과 같은 병이다)"
 OUT="$(python3 scripts/check-harness.py 2>&1)"
 t "절이 출력에 있다"        "$OUT" "⑤ 규칙 계약"
