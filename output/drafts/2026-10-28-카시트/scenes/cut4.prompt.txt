@@ -58,7 +58,7 @@ STORYLINE — this is ONE continuous film; this shot is scene 4 of 4.
 🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
 
 🔴 STANDING SET (the ONE room this episode stands in — identical in every cut, never re-invented; the SCENE line only says where the camera stands in it): 오후 대형 마트 야외 주차장. 화면 가운데에 작은 하늘색 해치백의 뒷좌석 문이 열려 있고, 그 안 뒷좌석에 회색 아이 카시트가 있다. 카시트에는 빨간 버클이 달려 있다. 차 옆 바닥에 흰 주차선. 배경으로 주차된 차 두세 대, 쇼핑카트 보관대, 멀리 마트 입구가 흐리게 보인다. 간판·번호판에 글자가 없다. 모든 컷이 이 차 문 앞과 뒷좌석에서 일어난다.
-SCENE: 같은 차 문 앞. 카시트의 밀리가 빨간 버클을 채우고 엄마를 올려다본다. 엄마는 열린 차 문에 몸을 숙인 옆모습으로 화면 안에 있고 엄지를 들고 있다. 장바구니는 엄마 발치 바닥에 있다. 아무도 카메라를 보지 않는다.
+SCENE: 같은 차 문 앞. 카시트의 밀리는 노란 우비 차림 그대로이고, 빨간 버클을 채우고 엄마를 올려다본다. 밀리의 두 다리가 몸에서 이어져 카시트 앞으로 나와 있고 그 끝에 빨간 장화가 신겨져 있다 — 장화는 다리에 붙어 있고 공중에 떠 있지 않다. 엄마는 열린 차 문에 몸을 숙인 옆모습으로 화면 안에 있고 엄지를 들고 있다. 장바구니는 엄마 발치 바닥에 있다. 아무도 카메라를 보지 않는다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 카시트의 빨간 버클(모든 컷 같은 자리) · 엄마 손의 장바구니(컷1 손에, 컷4 바닥에) · 열린 뒷좌석 문.
 LIGHT SOURCE (same in every cut — never move it): ①차 안 그늘, 밀리 얼굴에 차가운 그늘빛 → ②밀리 얼굴만 정면 반사광 → ③창으로 든 오후 햇빛이 손과 버클에 닿기 시작 → ④햇빛이 밀리 얼굴과 엄마 손에 따뜻하게.
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): bright and warm, the highest key in the episode
@@ -70,7 +70,7 @@ DEPTH — build the frame in three layers so it does not read flat:
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 밀리가 빨간 버클을 스스로 눌러 딸깍 채우고, 엄마가 엄지를 들어 준다.
+BODY: 밀리가 빨간 버클을 스스로 눌러 잠그고, 엄마가 엄지를 들어 준다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
 · Milli: 입이 벌어지며 양 입꼬리가 올라가고 눈이 커진다. 눈은 엄마를 올려다본다
 · the MOTHER: 옆모습. 어깨가 내려가고 입꼬리가 한쪽만 올라간다. 눈은 밀리를 본다
@@ -85,3 +85,5 @@ No extra adult, no second child, and no hand, arm, shoulder, knee or lap belongi
 🔴 BODY PROPORTIONS (stylised 3D child, NOT a bobblehead): the head INCLUDING the hair is **never wider than the torso**, and the legs are at least as long as the torso. A full-body or knee-up shot shows a child who can actually stand — not a large head on stumpy legs. Keep the same proportions as the reference sheet even when the body is far from the camera.
 · Milli, a 6-year-old girl with SHORT CURLY AUBURN hair (not long, not straight, hair must not pass her ears), wearing a yellow raincoat and red rain boots with BARE LEGS between the coat hem and the boots — never leggings, never tights, never trousers
 · Mom with SHOULDER-LENGTH WAVY BROWN hair (reaching her shoulders, not a short bob), ALWAYS wearing her signature RASPBERRY-PINK POLKA-DOT APRON — a full bib apron with CREAM dots, a gently ruffled hem, a wide sash tied in a big bow at her back and a stuffed front pocket. She wears it in EVERY episode, indoors and outdoors, in daylight and in the middle of the night, exactly the way Milli always wears her raincoat. Under it a plain long-sleeve tee and dark slim trousers in a quiet neutral, and dark flat shoes — an adult never wears Milli's red rain boots. NOTHING she wears is yellow.
+
+--- 참조: brand/assets/character/sheets/3d/milli.png,brand/assets/character/sheets/3d/mom.png,~/dev/little-tale-marketing/.claude/worktrees/marketing-video-captions-75c2f5/brand/assets/style-anchors/3d.png,output/drafts/2026-10-28-카시트/scenes/.anchor.face.밀리.png · 비율: 9:16 · 배경: scene
