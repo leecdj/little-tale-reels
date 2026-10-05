@@ -17,6 +17,10 @@ t "0035 는 auto-keep — 커널이 가리킨다" "$(awk -F'\t' '$2=="0035"{prin
 t "빈 id 없음" "$(awk -F'\t' 'NR>1 && $2==""' "$TMP/inv.tsv" | wc -l | tr -d ' ')" "^0$"
 t "doc 행 있음" "$(awk -F'\t' '$1=="doc"' "$TMP/inv.tsv" | wc -l | tr -d ' ')" "^[1-9][0-9]*$"
 t "audit 행 있음" "$(awk -F'\t' '$1=="audit"' "$TMP/inv.tsv" | wc -l | tr -d ' ')" "^[1-9][0-9]*$"
+# 🔴 이 줄이 바로 그 함정이다 — **이 시험 파일 자신이** `PERSONA.md` 를 이름으로 부른다.
+#    커밋 전엔 untracked 라 git ls-files 에 없어서 통과했고, 커밋하자 «코드가 부르는
+#    문서»로 세어져 auto-keep 이 됐다. 시험은 계약이 아니라 **예시**다 — 안 센다.
 t "PERSONA.md 는 read (인용 0)" "$(awk -F'\t' '$2=="PERSONA.md"{print $NF}' "$TMP/inv.tsv")" "^read$"
+t "PERSONA.md 를 코드가 부른다고 안 센다 (시험 파일은 층이 아니다)" "$(awk -F'\t' '$2=="PERSONA.md"{print $10}' "$TMP/inv.tsv")" "^0$"
 t "요약이 세 종류를 찍는다" "$OUT" "^adr .*auto-keep"
 [ "$FAIL" = 0 ] && echo "✅ adr-inventory" || { echo "❌ adr-inventory"; exit 1; }

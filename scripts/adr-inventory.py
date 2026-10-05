@@ -26,12 +26,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADR_RE = re.compile(r"ADR-(\d{4})")
 TEXT_EXT = (".md", ".py", ".sh", ".js", ".mjs", ".ts", ".html", ".css", ".json")
 BUCKETS = ("kernel", "skill", "code", "doc", "adr", "archived")
+# 이 다이어트 묶음의 소스 — 주석·docstring 이 문서 이름을 적으므로 층으로 안 센다.
+SELF_EXEMPT = {"adr-inventory.py", "adr-relink.py", "adr-archive.py"}
 COLS = ["kind", "id", "path", "lines", "date", "topic", "status"] + \
        [f"by_{b}" for b in BUCKETS] + ["only_archived", "provisional"]
 
 
 def bucket_of(p):
     """인용한 쪽이 어느 층인가. 보관함(어디든 `_archive/`)은 산 인용이 아니다."""
+    # 🔴 **짝 시험과 이 다이어트 도구 자신은 어느 층도 아니다.** 거기 적힌 문서 이름은
+    #    계약이 아니라 **픽스처·단정·주석**이다. 실측(2026-10-05): 짝 시험이 「이 문서는
+    #    인용 0 이다」를 단정하려고 그 이름을 적었고, 커밋되어 추적되자 **자기 단정을
+    #    거짓으로 만들었다**(코드가 부르는 문서로 세어져 auto-keep). 그 주석을 쓰다가
+    #    같은 함정을 **한 번 더** 밟았다 — 설명이 이름을 다시 적었기 때문이다.
+    #    👉 레포 전체에서 이름을 찾는 기계는 **자기 소스를 세는 대상에서 뺀다.**
+    if p.endswith(".test.sh") or os.path.basename(p) in SELF_EXEMPT:
+        return None
     if "/_archive/" in p or p.startswith(("docs/_archive/", "scripts/_archive/", ".claude/_archive/")):
         return "archived"
     if p == "CLAUDE.md":
