@@ -11,6 +11,9 @@
 보관함에 둘 있으면(C7 이 잡는 사고) 고르지 않고 알린다.
 🔴 `docs/decisions` 아래로 **풀리는** 링크만 본다 — `specs/2026-09-03-x.md` 같은 날짜 파일명도
    `\\d{4}-` 로 시작해 겉이 같다. 링크 글자가 아니라 «어디로 풀리나»(상위 폴더)로 가른다.
+🔴 **코드 울타리(```) 안은 안 본다.** 거기 있는 링크는 사람이 클릭하는 길이 아니라 계획서·문서의
+   **픽스처 문자열**이다. 실측(2026-10-05): 첫 실행이 이 계획서의 시험 픽스처를 고쳐 놨고,
+   그 줄은 «없는 파일을 가리켜야» 시험이 성립하는 줄이었다 — 고치면 시험이 거짓 초록이 된다.
 
 사용법:
   python3 scripts/adr-relink.py            # 고친다 · 고친 링크·파일 수를 찍는다 · 못 고친 곳 있으면 exit 1
@@ -28,6 +31,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEC = os.path.join("docs", "decisions")
 # ]( 접두어 NNNN-슬러그.md [#앵커] )
 LINK = re.compile(r"(\]\()([^)\s#]*?)(\d{4})-([A-Za-z0-9._-]+?\.md)((?:#[^)\s]*)?\))")
+
+
+# ``` 또는 ~~~ 로 여닫는 울타리 (앞에 공백 들여쓰기 허용)
+FENCE = re.compile("^[ \t]*(`{3,}|~{3,})")
+
+
+def fenced_lines(text):
+    """울타리 «안»인 줄 번호(1-based) 집합. 여는 표식과 닫는 표식 줄도 안으로 센다."""
+    inside, marker, out = False, "", set()
+    for i, ln in enumerate(text.split("\n"), 1):
+        m = FENCE.match(ln)
+        if m and not inside:
+            inside, marker = True, m.group(1)[0]
+            out.add(i)
+        elif m and inside and m.group(1)[0] == marker:
+            inside = False
+            out.add(i)
+        elif inside:
+            out.add(i)
+    return out
 
 
 def adr_index(root):
@@ -63,8 +86,11 @@ def scan(root, fix):
             continue
         srcdir = os.path.dirname(src)
         state = {"fixed": 0}
+        fenced = fenced_lines(text)
 
         def sub(m):
+            if text.count("\n", 0, m.start()) + 1 in fenced:
+                return m.group(0)                        # 코드 울타리 안 — 클릭하는 링크가 아니다
             path = m.group(2) + m.group(3) + "-" + m.group(4)
             tgt = os.path.normpath(os.path.join(srcdir, path))
             if not (tgt == DEC or tgt.startswith(DEC + os.sep)):

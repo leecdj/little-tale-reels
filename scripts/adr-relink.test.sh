@@ -18,6 +18,20 @@ ok [a](decisions/0001-alive.md) · moved [b](decisions/0002-gone.md#s1) · spec 
 MD
 printf '[a](../0001-alive.md) [b](0002-gone.md)\n' > "$TMP/docs/decisions/_archive/README.md"
 printf '[b](../../../docs/decisions/0002-gone.md)\n' > "$TMP/.claude/skills/x/SKILL.md"
+# 🔴 코드 울타리 안의 링크는 «클릭하는 링크»가 아니다 — 계획서·문서의 픽스처 문자열이다.
+cat > "$TMP/docs/FENCE.md" <<'MD'
+살아있는 링크 [a](decisions/0002-gone.md)
+
+```bash
+printf '[b](decisions/0002-gone.md)' > fixture.md
+```
+
+들여쓴 울타리:
+
+  ```
+  [c](decisions/0002-gone.md)
+  ```
+MD
 
 C1="$(python3 scripts/adr-relink.py --root "$TMP" --check 2>&1)"; RC1=$?
 t "check: 깨진 것이 있으면 exit 1" "$RC1" "^1$"
@@ -36,6 +50,11 @@ t "fix: 둘 있는 번호 링크는 원문 그대로" "$X" "\(decisions/0003-ren
 t "fix: 없는 번호는 알린다" "$F" "0009-never.md"
 t "fix: 보관함 README 의 ../ 링크는 그대로" "$(cat "$TMP/docs/decisions/_archive/README.md")" "\(\.\./0001-alive.md\)"
 t "fix: 보관함 README 의 같은 폴더 링크는 그대로" "$(cat "$TMP/docs/decisions/_archive/README.md")" "\(0002-gone.md\)"
+FENCE="$(cat "$TMP/docs/FENCE.md")"
+t "fix: 울타리 밖 링크는 고친다" "$FENCE" "\[a\]\(decisions/_archive/0002-gone.md\)"
+t "fix: 울타리 안 링크는 그대로" "$FENCE" "\[b\]\(decisions/0002-gone.md\)"
+t "fix: 들여쓴 울타리 안도 그대로" "$FENCE" "\[c\]\(decisions/0002-gone.md\)"
+t "check: 울타리 안은 깨진 것으로 안 센다" "$(echo "$C1" | grep -c 'FENCE.md')" "^1$"
 t "fix: 스킬의 ../../../ 링크도 보관함으로" "$(cat "$TMP/.claude/skills/x/SKILL.md")" "\(\.\./\.\./\.\./docs/decisions/_archive/0002-gone.md\)"
 C2="$(python3 scripts/adr-relink.py --root "$TMP" --check 2>&1 | tail -1)"
 t "다시 check: 남은 것은 둘(dup·never)" "$C2" "깨진 곳 2$"
