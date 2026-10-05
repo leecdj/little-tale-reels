@@ -1,8 +1,8 @@
 # QUESTIONS — 아이 질문 은행 (릴스 전용 · 2026-08-18 개편)
 
 > 아이의 질문은 릴스의 **진입문 하나**다 — 🔴 **독점이 아니다.**
-> [ADR-0114](decisions/0114-reel-system-v2-mindreading-axis-and-cast.md)(2026-08-27)가
-> [ADR-0004](decisions/0004-reel-separate-topic-from-cardnews.md) 의 «릴스 주제 은행의
+> [ADR-0114](decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md)(2026-08-27)가
+> [ADR-0004](decisions/_archive/0004-reel-separate-topic-from-cardnews.md) 의 «릴스 주제 은행의
 > 진입문 독점»을 **부분 갈음**했다 — 승자 축은 **속마음 번역**이고(릴스 10편 중 7),
 > 카드뉴스 소재도 그 프레임으로 변환하면 들어온다(0114 D6).
 > 🔴 **주제 축은 여기 없다 — [`TOPICS.md`](TOPICS.md) 하나다.** 여기는 그 주제를
@@ -52,7 +52,7 @@
 ## 주제별 «아이의 한 줄» — TOPICS.md 순서를 따른다
 
 > 🔴 **괄호 안 숫자는 «외부 수요»(지식iN·카페 실측 · `rank-questions.py`)이고, 그건
-> **1순위가 아니다**([ADR-0114](decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) Context).
+> **1순위가 아니다**([ADR-0114](decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) Context).
 > 주제 선정은 **우리 게시 성과 원장부터** — `python3 scripts/rank-performance.py`.
 > 실측: 친구·사회성은 외부 수요 15(B티어)인데 우리 성과 1위 + 팔로워 +15 였고, 외부 수요
 > 1위(기관 적응 43)로 만든 편은 아카이브됐다. **외부 수요는 우리 성과를 예측하지 못했다** —
@@ -79,7 +79,7 @@
 | **미디어·영상** (10) ⭐ | "이거 한 번만 더 보면 안 돼?" | 놀이 | "안 돼. 그만 봐." | "다 보고 나면 네가 뭘 만들어볼래?" |
 | **형제·질투** (4) | "엄마는 내가 없을 때 뭐 해?" | 이별 | "엄마도 바빠. 금방 올게." | "엄마는 네 생각하면서 일해." |
 
-### 제품 축 ⭐ — 비중으로만 (릴스 **10편 중 1편** · [TOPICS.md §릴스 편성 v2](TOPICS.md) · [ADR-0114](decisions/0114-reel-system-v2-mindreading-axis-and-cast.md))
+### 제품 축 ⭐ — 비중으로만 (릴스 **10편 중 1편** · [TOPICS.md §릴스 편성 v2](TOPICS.md) · [ADR-0114](decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md))
 
 수요 클러스터가 아직 안 뭉친 자리다. **티어를 올려서 넣지 않는다.**
 

@@ -11,7 +11,7 @@ superseded-by:
 
 - 날짜: 2026-08-27
 - 상태: 확정 (사용자 지시)
-- 갈음: [ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) §4 의 **문구 내용**
+- 갈음: [ADR-0009](_archive/0009-cta-v3-three-blocks-launch-teaser.md) §4 의 **문구 내용**
   (구조 — 네 덩어리 · 전 편 동일 — 는 그대로 살아 있다)
 
 ## 무엇을 정했나

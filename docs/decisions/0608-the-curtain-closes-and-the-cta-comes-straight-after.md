@@ -14,7 +14,7 @@ superseded-by:
 ### 사장님 지시 (2026-10-02 14:53)
 > 「엄마말 한마디 없애자 그냥 커튼 닫히면 바로 cta나오게 하자」
 
-[ADR-0474](0474-the-curtain-carries-one-line-for-the-parent.md) 는 닫힌 커튼
+[ADR-0474](_archive/0474-the-curtain-carries-one-line-for-the-parent.md) 는 닫힌 커튼
 위에 `meta.parentLine` 을 띄우고 **엄마 목소리로 읽어 줬다.** 그 조항을 걷는다.
 
 🔴 **그런데 `meta.parentLine` 은 화면에서만 일하는 값이 아니었다.** 지우려다 보니 두 곳이

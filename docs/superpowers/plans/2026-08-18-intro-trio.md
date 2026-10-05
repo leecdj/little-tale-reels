@@ -92,7 +92,7 @@ ls docs/decisions/ | grep -E '^00[0-9]{2}-' | sort | tail -3
 | Context | 프로필에 「여긴 뭐 하는 데야」에 답하는 자리가 없다. `FUNNEL.md`·`ACCOUNTS.md` 의 「고정」은 전부 **고정 댓글**이고 고정 게시물은 없다 |
 | Decision 1 | `intro` 계급 신설. **정원 3편.** 절대룰 2 본문은 고치지 않는다 |
 | Decision 2 | 금액 숫자 0개 · CTA 팔로우 1순위 · 해요체 — **절대룰 1·3·5는 예외 없다** |
-| Decision 3 | **형식 번호를 주지 않는다.** `F4` 를 만들면 게시 0편 상태에서 F1~F3 표본이 더 흩어진다 — [ADR-0017](../../decisions/0017-open-landing.md)이 같은 이유로 `F4` 를 이미 기각했다. `SCORECARD` 표본에서 제외한다 |
+| Decision 3 | **형식 번호를 주지 않는다.** `F4` 를 만들면 게시 0편 상태에서 F1~F3 표본이 더 흩어진다 — [ADR-0017](../../decisions/_archive/0017-open-landing.md)이 같은 이유로 `F4` 를 이미 기각했다. `SCORECARD` 표본에서 제외한다 |
 | Decision 4 | **커버 3종은 한 세트다.** 고정 = 레이아웃·밀리 크기와 각도·글자 크기·번호 뱃지 위치 / 변경 = 색·번호·글자. 색은 ①`--bg-peach` ②`--bg-sky` ③`--bg-lilac` (전부 `tokens.css` 기존 값) |
 | Decision 5 | 릴스 커버 훅 글자는 **중앙 `1080×1440`** 안. 3:4 그리드 크롭에서 위아래 240px씩 날아간다 (`EXTERNAL-FACTS.md` 확인 2026-08-15 · 만료 2027-02-15) |
 | Consequences | **성과를 못 잰다** (표본 제외). 프로필 방문 대비 팔로우 전환 계측 수단이 지금 없다 |

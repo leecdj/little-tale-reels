@@ -2,7 +2,7 @@
 
 > 🔴 **상태: 중단 (2026-08-07).** Task 0·2·3만 실행됐고(989e5a4·dc14e56·aa78c42)
 > 나머지는 **폐기한다.** 형식이 6컷 Kling에서 **상황↔해설 교차 7프레임**으로 바뀌었다 —
-> [ADR-0010](../../decisions/0010-reel-format-hybrid-storyboard.md)이 권위다.
+> [ADR-0010](../../decisions/_archive/0010-reel-format-hybrid-storyboard.md)이 권위다.
 > **Task 4~9를 실행하지 마라.** `reel-cover.html`·`reel-subtitle.html`·`make-story-reel.sh`는
 > 만들지 않는다. 현행 파이프라인은 `.claude/skills/make-reel/SKILL.md`가 정본이다.
 > 살아있는 것: Task 1(Kling 화풍 검증 게이트)은 **아직 유효한 미실행 과제**다.

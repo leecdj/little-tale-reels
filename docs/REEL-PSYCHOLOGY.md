@@ -15,7 +15,7 @@
 | **인지 재평가** (같은 사실을 다르게 — 재정의 착지) | [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §6 «끝은 되묻고 재정의한다» |
 | **각성원 = 경이·놀람·웃음 (안도는 착지)** | [ADR-0011](decisions/0011-brand-tone-high-arousal.md) |
 | 첫 3초 브랜드마크 금지 · 훅 규칙 | [`REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §2 H |
-| 자극 장치 (컷 전환 · 전환음 · 강조) | [ADR-0034](decisions/0034-reel-stimulus-four-devices.md) · GRAMMAR §10 |
+| 자극 장치 (컷 전환 · 전환음 · 강조) | [ADR-0034](decisions/_archive/0034-reel-stimulus-four-devices.md) · GRAMMAR §10 |
 
 ## 기각된 것 (되살리지 마라)
 

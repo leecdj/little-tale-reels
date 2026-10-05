@@ -91,7 +91,7 @@ fi
 
 ## 이 변경이 건드리는 다른 규칙
 
-- [ADR-0185](../../decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md) — 뒤집지 않는다. **처음으로 시행되게** 하는 것이다.
+- [ADR-0185](../../decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) — 뒤집지 않는다. **처음으로 시행되게** 하는 것이다.
 - [ADR-0263](../../decisions/) Buffer 전수 페이지네이션 — 2-a 의 `first:100` 이 같은 함정에 안 빠지게 한다.
 - `scripts/next-slot.py` 의 `MAX_REELS_PER_WEEK = 2` — 지금은 릴스 단일 트랙이라 이 상수의 뜻이 달라졌다. 2-b 를 하면서 같이 본다(이 감사는 안 건드린다).
 - `docs/LESSONS.md` §2 — 관측 결과가 나오면 그쪽에 한 줄.

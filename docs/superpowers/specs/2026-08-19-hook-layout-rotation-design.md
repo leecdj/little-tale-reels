@@ -7,7 +7,7 @@
 - [`docs/DESIGN-STANDARD.md`](../../DESIGN-STANDARD.md) §1-2 「절대 고정 — 1장」 · §6 「1장 = 그림 + 찢어 붙인 종이」
 - [`docs/HOOKS.md`](../../HOOKS.md) — 훅 **워딩** 3극(M·D·MD). 🔴 이 문서와 **다른 축**이다
 - [`docs/SCORECARD.md`](../../SCORECARD.md) `T2` — 거울형 vs 선언형 판정 (진행 중)
-- [ADR-0007](../../decisions/0007-art-style-flat-cartoon-fixed-casting.md) 화풍·고정 캐스팅
+- [ADR-0007](../../decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) 화풍·고정 캐스팅
 
 ---
 

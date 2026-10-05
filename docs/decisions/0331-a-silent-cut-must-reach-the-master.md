@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-[ADR-0314](0314-reels-become-a-vertical-drama.md) §A-4 가 **무대사 오프닝**을 세웠다:
+[ADR-0314](_archive/0314-reels-become-a-vertical-drama.md) §A-4 가 **무대사 오프닝**을 세웠다:
 
 > 「첫 훅은 **대사 없이 표정만으로** 그 감정을 연기하도록 하자 … 훅 장에서는 대사 없이
 > 노래만 있는 거야」 (사용자 확정)

@@ -14,11 +14,11 @@
 |---|---|
 | 문장 규칙 · 어투 | [ADR-0001](../decisions/0001-honorific-haeyo-only.md) |
 | 6장 구조 → 타입 9종 → 8장 기본 → 타입 11종 | [ADR-0002](../decisions/0002-cardnews-8-slides-type-rhythm.md) |
-| CTA 재설계 v2 | [ADR-0003](../decisions/0003-cta-v2-regularity-promise.md) |
-| 릴스 전용 포맷 분리 · 릴스 스펙 신설 | [ADR-0004](../decisions/0004-reel-separate-topic-from-cardnews.md) |
-| 릴스 형식 전면 전환(동화책) | [ADR-0005](../decisions/0005-reel-format-storybook-page-turn.md) |
-| 나레이션 추가 → **제거** | [ADR-0006](../decisions/0006-reel-no-narration-subtitles-only.md) |
-| 화풍 전환 + 고정 캐스팅 | [ADR-0007](../decisions/0007-art-style-flat-cartoon-fixed-casting.md) |
+| CTA 재설계 v2 | [ADR-0003](../decisions/_archive/0003-cta-v2-regularity-promise.md) |
+| 릴스 전용 포맷 분리 · 릴스 스펙 신설 | [ADR-0004](../decisions/_archive/0004-reel-separate-topic-from-cardnews.md) |
+| 릴스 형식 전면 전환(동화책) | [ADR-0005](../decisions/_archive/0005-reel-format-storybook-page-turn.md) |
+| 나레이션 추가 → **제거** | [ADR-0006](../decisions/_archive/0006-reel-no-narration-subtitles-only.md) |
+| 화풍 전환 + 고정 캐스팅 | [ADR-0007](../decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) |
 | Veo → Kling 전환 | [ADR-0008](../decisions/0008-video-kling-subscription-over-veo.md) |
 
 ---

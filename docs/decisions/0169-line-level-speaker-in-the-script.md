@@ -18,7 +18,7 @@ superseded-by:
 아이 화자 편(`meta.speaker: "child"`)인데 자막 22줄 중 **두 줄만 엄마의 말**이었다.
 그런데 그걸 **적을 자리가 대본에 없었다.**
 
-[ADR-0129](0129-viewer-feedback-structural-fixes.md) 가 만든 `line_speaker()` 는
+[ADR-0129](_archive/0129-viewer-feedback-structural-fixes.md) 가 만든 `line_speaker()` 는
 한 방향만 안다 — **부모 화자 편**에서 «아이가 실제로 한 말»(따옴표)을 아이 목소리로 돌린다.
 근거는 「누가 한 말인지가 귀로 안 갈린다」였고 그건 옳다. 다만 구현이 이랬다:
 
@@ -62,12 +62,12 @@ return "child" if _QUOTED.match(text) else base
 ### D2. 덮어쓸 수 있는 줄은 **온전한 인용**뿐이다
 
 해설(내레이션) 줄은 편의 화자가 끝까지 진다. 안 좁히면 한 편 안에서 해설자가 줄마다
-바뀌고, 그게 [ADR-0039](0039-reel-voice-one-take.md) 가 원테이크로 얻으려던
+바뀌고, 그게 [ADR-0039](_archive/0039-reel-voice-one-take.md) 가 원테이크로 얻으려던
 «한 사람으로 들리는 연속성»을 정면으로 깬다. 화자를 바꾸고 싶으면 **컷을 나눈다.**
 
 ### D3. 연구 컷(`rcard`)에는 못 붙인다
 
-«연구 구간 = 선생님 구간»은 [ADR-0043](0043-research-card-in-f3.md) §2 가 이미 정한
+«연구 구간 = 선생님 구간»은 [ADR-0043](_archive/0043-research-card-in-f3.md) §2 가 이미 정한
 사실이고 `speaker_of()` 가 `rcard` 하나로 가른다. 여기서 뒤집을 수 있게 두면
 **같은 사실을 두 곳이 다르게 알게 된다** (CLAUDE.md §9 가 부르는 그 병).
 
@@ -105,7 +105,7 @@ return "child" if _QUOTED.match(text) else base
   엄마 얼굴이 온전히 들어가게 했다). 목소리와 그림은 **다른 축**이라 한 필드로 묶지 않는다.
 - **자막에 화자 이름을 찍지 않는다.** 자막 1종은 [REEL-GRAMMAR](../REEL-GRAMMAR.md) §5 이고
   「엄마:」 같은 라벨은 말풍선의 다른 이름이다. 화자는 **귀(피치)와 화면(입)**이 가른다
-  ([ADR-0158](0158-voice-is-the-owner-face-stays-milly.md) D3 와 같은 판단).
+  ([ADR-0158](_archive/0158-voice-is-the-owner-face-stays-milly.md) D3 와 같은 판단).
 - **사람 녹음 경로(`--takes`)를 따로 손대지 않는다.** 구간이 화자별이라 `voWho` 가 만든
   parent 구간이 그대로 `take{tag}` 하나가 된다 — 녹음하는 사람에게는 「엄마 구간」이 하나
   더 생길 뿐이다.
@@ -117,7 +117,7 @@ return "child" if _QUOTED.match(text) else base
 - 🔴 **테이크가 하나 더 늘면 TTS 호출도 하나 더 는다.** 비용은 ≈0 이지만 굽는 시간이
   구간 수만큼 는다. 줄 둘 때문에 구간 하나를 더 여는 게 아까워 보이면, 그건
   **컷을 나눌 자리**라는 신호다(D2 와 같은 처방).
-- 반증: 한 사람이 다 읽는 [ADR-0158](0158-voice-is-the-owner-face-stays-milly.md) 경로가
+- 반증: 한 사람이 다 읽는 [ADR-0158](_archive/0158-voice-is-the-owner-face-stays-milly.md) 경로가
   기본이 되면 이 필드의 값은 «피치 배정»으로만 남는다. 그때도 D1 은 유지된다 —
   녹음 대본이 「이 줄은 엄마로」를 사람에게 알려주는 자리가 되기 때문이다.
 

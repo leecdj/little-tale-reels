@@ -119,7 +119,7 @@ CLAUDE.md 가 이미 적어 둔 문장이 실측으로 확인된 자리다:
 이유를 줬나). `scripts/rank-performance.py` 가 셋을 한 표에 나란히 세운다. 한 축으로
 줄 세우면 «무엇이 부족한 편인지»가 안 보인다.
 
-🔴 **점수화·가중치는 여전히 만들지 않는다** ([ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md)
+🔴 **점수화·가중치는 여전히 만들지 않는다** ([ADR-0114](_archive/0114-reel-system-v2-mindreading-axis-and-cast.md)
 «하지 않는 것» · 표본 20편까지). 셋을 **같이 보이게** 할 뿐이다.
 
 ### D2 — 제목·커버는 **아이를 변호한다.** 부모를 교정하지 않는다

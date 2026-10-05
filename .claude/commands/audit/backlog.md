@@ -65,7 +65,7 @@ Bash:  git log --oneline -30
 ### K1. 권위 중복 (P2) — 가장 먼저
 같은 주제에 "이게 기준"이라 주장하는 문서가 둘 이상인가.
 - 각 규칙 주제(어투·CTA·화풍·8장·릴스 길이·비용)마다 **권위 문서를 하나만** 지목할 수 있는가
-- **알려진 위반**: `REEL.md §6 음성 규격` vs [ADR-0006](../../../docs/decisions/0006-reel-no-narration-subtitles-only.md) — 해결됐는가?
+- **알려진 위반**: `REEL.md §6 음성 규격` vs [ADR-0006](../../../docs/decisions/_archive/0006-reel-no-narration-subtitles-only.md) — 해결됐는가?
 - 에이전트·스킬 프롬프트가 문서 내용을 **복제**하고 있는가 (P1 위반)
 
 ### K2. 낡음 (P4·P7)

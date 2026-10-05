@@ -94,7 +94,7 @@
   - 공개 중인 22편 본문은 **손대지 않는다**(P8 — 게시물 수정은 영상이 날아간다 · U19 실측).
   - 패치: `docs/audits/patches/GRW-P0-001.md`
 - **기존 결정과의 충돌**: [ADR-0088](../decisions/0088-cta-soft-is-the-slogan-dated.md)(soft 문구는 날짜 이력이 정본) ·
-  [ADR-0156](../decisions/0156-positioning-canon-and-profile-shopfront.md) D6(링크 없으면 비운다).
+  [ADR-0156](../decisions/_archive/0156-positioning-canon-and-profile-shopfront.md) D6(링크 없으면 비운다).
   **뒤집는 것이 아니라 0156 D6 을 엔드카드까지 일관시키는 것**이다 — 0156 은 프로필만 비웠다.
 - **구현 난이도**: **S**
 - **기대 효과**: 「없는 링크로 보내기」가 0이 된다. 측정: 링크가 서는 날 `SOFT_HISTORY` 에
@@ -134,8 +134,8 @@
      (규칙 번호는 `./scripts/rule-claim.sh P` 로 **받는다** — 세지 않는다.)
   3. 핀 1칸의 `why` 를 현재 실측(N · 30)으로 갱신한다.
   - 패치: `docs/audits/patches/GRW-P0-002.md`
-- **기존 결정과의 충돌**: 없음. [ADR-0156](../decisions/0156-positioning-canon-and-profile-shopfront.md) ·
-  [ADR-0157](../decisions/0157-brand-axis-coach-milly-voice.md) 을 **집행**하는 것이다.
+- **기존 결정과의 충돌**: 없음. [ADR-0156](../decisions/_archive/0156-positioning-canon-and-profile-shopfront.md) ·
+  [ADR-0157](../decisions/_archive/0157-brand-axis-coach-milly-voice.md) 을 **집행**하는 것이다.
 - **구현 난이도**: **S** (사람 5분 + 검사기 10줄)
 - **기대 효과**: 월 130명의 착지면이 처음으로 설계대로 선다. 측정: 적용일 전후 4주의
   `_account.json` 프로필 방문·순 팔로워를 견준다(POSITIONING §9-7 이 이미 이 방법을 적어 뒀다).
@@ -338,7 +338,7 @@
      실측이 붙으면 `performance-analyst` 가 맞췄는지 센다. 예측이 없으면 영원히 보정이 안 된다.
   3. 🔴 **F3 의 자를 당장 고치지는 않는다.** 표본 1이다. 5편이 모인 뒤 판정한다
      (`docs/SCORECARD.md` 규칙 원장에 새 줄로 등재 — 번호는 `rule-claim.sh` 로 받는다).
-- **기존 결정과의 충돌**: [ADR-0346](../decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md)(심판 신설) ·
+- **기존 결정과의 충돌**: [ADR-0346](../decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md)(심판 신설) ·
   [ADR-0348](../decisions/0348-production-sprint-and-the-system-diet.md)(스프린트 중 새 직원·새 문서 0).
   **새 직원도 새 문서도 만들지 않는다** — 있는 심판을 더 자주 돌리고 판정문에 한 줄을 더할 뿐이다.
 - **구현 난이도**: **S**
@@ -378,7 +378,7 @@
   2. `docs/SCORECARD.md` 규칙 원장에 **「고정 약속이 팔/도달을 올린다」를 판정 대상으로 등재**한다.
      표본 8편 · 기준 = 문구가 고정된 구간의 팔/도달 중앙값 대 그 전 구간.
      지금은 **가정이 규칙으로 서 있다.**
-- **기존 결정과의 충돌**: [ADR-0161](../decisions/0161-cta-promise-is-an-identity-declaration.md) 을
+- **기존 결정과의 충돌**: [ADR-0161](../decisions/_archive/0161-cta-promise-is-an-identity-declaration.md) 을
   **뒤집지 않는다** — 오히려 그 결정이 요구하는 «전 편 고정»을 실제로 성립시키자는 것이다.
   달라진 것: 2026-09-16 의 갈래 규칙이 들어오면서 «고정»이 실질적으로 깨졌고, 그 사실이 실측으로 보였다.
 - **구현 난이도**: **S** (문구 동결) / **M** (규칙 등재)
@@ -403,7 +403,7 @@
   `Q1~Q3` 검사, `mine-questions.py` 가 아직 파이프라인에 있다.
 - **보는 사람의 머릿속**: 「댓글 달면 답 해주나? …아니겠지」 하고 넘긴다.
   4~8세 부모는 공개 계정 댓글에 자기 육아를 안 적는다 — 그건 첫 댓글(고백형)이 했어야 할 일이고,
-  그건 [ADR-0087](../decisions/0087-first-comment-abolished-caption-carries-it.md) 이 폐지했다.
+  그건 [ADR-0087](../decisions/_archive/0087-first-comment-abolished-caption-carries-it.md) 이 폐지했다.
 - **재현 경로**: 공개 중인 v4 편 아무거나의 댓글 수를 본다 → 0
 - **세계 최고 수준이라면**: @benchmark_y 은 댓글률 **1.3%** 다 — 우리(0.009%)의 **144배**.
   그 계정의 댓글은 캡션이 부탁해서 나는 게 아니라 **본문이 답을 안 주고 끝나서** 난다.
@@ -514,7 +514,7 @@
 >
 > - 이미 **월 130명**이 그 문 앞에 선다. 새 도달을 한 명도 안 만들고 고칠 수 있는 유일한 칸이다.
 > - 문안은 **이미 써 있다**(`brand/profile.json`). 만드는 게 아니라 **옮기는** 일이다.
-> - 같은 자리를 [ADR-0067](../decisions/0067-reel-two-bottlenecks-follow-conversion.md) D4 가
+> - 같은 자리를 [ADR-0067](../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) D4 가
 >   2026-09-01 에 이미 지목했다 — 「조회 N 에 팔로우 N — 새는 자리가 **착지면**이다」.
 >   그로부터 18일 동안 **조회는 3배가 됐고 착지면은 그대로다.**
 > - 🔴 **효과를 재려면 GRW-P1-003(편별 프로필 방문 캡처)이 먼저 서야 한다** — 지금 고치면
@@ -585,7 +585,7 @@
 
 | 무엇 | 왜 | 확인하려면 |
 |---|---|---|
-| 🔴 **렌더된 산출물(PNG·MP4)을 한 장도 못 열었다** | 이 체크아웃에 **`.png` 0개 · `.mp4` 0개**다(전수 확인). 산출물이 워크트리에서 태어나 본 체크아웃에 없거나 gitignore 다 — [ADR-0236](../decisions/0236-artifacts-born-in-a-worktree-must-come-home.md) 이 적은 그 병. **DOCTRINE §10 의 완료 게이트 하나를 채우지 못했다** | `./scripts/return-artifacts.sh --all` 뒤 재감사. 엔드카드 판정(GRW-P1-002)은 **템플릿 코드로만** 했다 |
+| 🔴 **렌더된 산출물(PNG·MP4)을 한 장도 못 열었다** | 이 체크아웃에 **`.png` 0개 · `.mp4` 0개**다(전수 확인). 산출물이 워크트리에서 태어나 본 체크아웃에 없거나 gitignore 다 — [ADR-0236](../decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md) 이 적은 그 병. **DOCTRINE §10 의 완료 게이트 하나를 채우지 못했다** | `./scripts/return-artifacts.sh --all` 뒤 재감사. 엔드카드 판정(GRW-P1-002)은 **템플릿 코드로만** 했다 |
 | 실물 인스타 프로필의 현재 상태 | 공개·로그아웃 취득을 시도했으나 **HTTP 429**(`curl https://www.instagram.com/littletale_official/`). 레포에는 인스타를 읽는 경로가 없다(`POSITIONING.md:347`) | 사장님 프로필 화면 캡처 1장 (요청은 GRW-P0-002 와 **묶어서 1회**) |
 | 편별 «건너뛰기»·이탈 지점 | 앱 인사이트 안에만 있고 캡처 없음. `_account.json` 이 전 편 55~75% 라고만 적는다 | 참여 탭 캡처(M1)에 같이 온다 |
 | `2026-09-20-왜폰만봐`·`2026-09-29-때릴때` 의 대본·캡션 | `storyboard.json`·`caption.txt` 가 **둘 다 없다**(원격 세션에서 구운 편). 그래서 두 편은 stance 외 라벨이 전부 비어 있다 | 두 편을 원장 라벨로만 다룬다 — 대본 소급은 ADR-0439 D5 가 금지 |

@@ -384,13 +384,13 @@ scenes/cutN.png (자막 없음)  →  ./scripts/threads-image.sh <편폴더> <�
 4:5 를 쓰는 이유는 **피드에서 세로 공간을 제일 많이 먹기 때문**이고, 사용자가 그걸 택했다
 (2026-09-03). 실제로 잘리는지는 §9 에서 실측한다.
 
-🔴 **그림이 안 남은 편이 있다** — 워크트리에서 태어난 편은 장면을 잃었다([ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)).
+🔴 **그림이 안 남은 편이 있다** — 워크트리에서 태어난 편은 장면을 잃었다([ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)).
 `scenes/*.png` 가 남은 편부터 돌린다.
 
 ### 5-1. 🔴 화풍이 갈린다 — 편성 순서로 푼다 (2026-09-03 전수 실측)
 
 첫 14편의 그림을 전수로 보니 **화풍이 두 갈래**였다. 3D(클레이)는
-[ADR-0209](decisions/0209-clay-is-retired-before-it-opened.md) 로 은퇴했지만
+[ADR-0209](decisions/_archive/0209-clay-is-retired-before-it-opened.md) 로 은퇴했지만
 **그 전에 만든 편의 그림은 3D 로 남아 있다.**
 
 | 화풍 | 편 | 수 |
@@ -533,7 +533,7 @@ python3 scripts/check-threads-overlap.py <기존 편> <새 편>
 ### 🔴 이건 자동화 경계를 한 칸 옮긴 것이다
 
 `CLAUDE.md` 자동화 경계는 「최종 승인 · 게시 = 사람 필요」이고
-[ADR-0186](decisions/0186-buffer-upload-is-the-approval.md)은 「버퍼 적재 = 승인」이다.
+[ADR-0186](decisions/_archive/0186-buffer-upload-is-the-approval.md)은 「버퍼 적재 = 승인」이다.
 **스레드는 그 승인마저 기계가 한다** — 사람이 안 본 글이 큐에 들어가고 자동 발행된다.
 
 받아들인 근거는 하나다: **큐가 10편(≈10일치)이라 고칠 시간이 길다.**
@@ -543,7 +543,7 @@ python3 scripts/check-threads-overlap.py <기존 편> <새 편>
 이 경계는 **스레드에만** 적용된다 — 인스타 릴스는 그대로 사람이 승인한다(비용이 다르다:
 릴스는 편당 수 달러와 수십 분이 들고, 스레드 편은 기존 대본에서 파생되는 텍스트다).
 
-🔺 **20:00 은 인스타 슬롯과 같은 시각이다** ([ADR-0185](decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md) — 일요일 제외 20:00).
+🔺 **20:00 은 인스타 슬롯과 같은 시각이다** ([ADR-0185](decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) — 일요일 제외 20:00).
 같은 부모가 두 알림을 같은 분에 받는다. 문제인지 아닌지는 **재 봐야 안다** — §9 에 넣었다.
 
 ---

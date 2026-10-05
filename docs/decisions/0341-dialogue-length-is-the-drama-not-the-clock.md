@@ -15,7 +15,7 @@ superseded-by:
 
 > 「**22초 이상 되어도 되니까** 상황을 더 잘 **연기하게**, **실제 드라마 대사 길이만큼**」
 
-바로 앞 결정([ADR-0340](0340-dialogue-needs-room-and-the-series-needs-one-look.md))이
+바로 앞 결정([ADR-0340](_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md))이
 자수·컷·줄을 열었는데도 **22초가 그대로라 실제로는 안 열렸다.** 재작 두 편이 21.4초·21.7초로
 상한에 딱 붙어 끝났다 — 늘릴 자리가 남아 있지 않았다.
 
@@ -68,7 +68,7 @@ superseded-by:
 ### D4 — 안 건드리는 것
 
 **한 사건 · 한 무대 · 한 시간대 · 시간 점프 금지 · 편 안 콜백 금지 · 3d 고정 ·
-정의문 지시문 금지([ADR-0340](0340-dialogue-needs-room-and-the-series-needs-one-look.md) D3).**
+정의문 지시문 금지([ADR-0340](_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md) D3).**
 길이를 열었다고 «이야기»를 늘리라는 뜻이 아니다 — **같은 사건을 더 연기하라**는 뜻이다.
 
 ## Consequences

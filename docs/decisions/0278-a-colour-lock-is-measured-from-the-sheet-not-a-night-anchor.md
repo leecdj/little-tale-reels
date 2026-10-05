@@ -11,14 +11,14 @@ superseded-by:
 
 ## Context
 
-[ADR-0226](0226-colour-lock-is-measured-per-style.md)이 색 잠금을 화풍별로 갈랐고,
+[ADR-0226](_archive/0226-colour-lock-is-measured-per-style.md)이 색 잠금을 화풍별로 갈랐고,
 측정 대상을 **「각 앵커 중앙값」**으로 정했다. 그때 값은 이랬다:
 
 ```
 flat #C15E39 · 3d #A27655 · paint #854627 · 2d #A1543D
 ```
 
-[ADR-0273](0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)이 `2d` 를
+[ADR-0273](_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)이 `2d` 를
 되살리면서 **턴어라운드 시트와 앵커를 새로 만들었는데, 잠금은 안 다시 쟀다.**
 옛 `#A1543D` 는 **은퇴 전 2d 에셋**에서 잰 값이라 새 시트보다 훨씬 어둡고 탁하다.
 

@@ -112,12 +112,12 @@ LUFS_TARGET = -18.0     TP_CEIL = -1.5 dBFS
 
 🔴 **고역 에너지 지표로는 못 가린다.** 「아이 컷0~3 의 6kHz+ 상위10%가 41%」로 튀어
 보였지만 **새로 구운 테이크도 같은 값**이었고, 치찰음이 없는 컷7 은 1.5% 였다 —
-내용(ㅅ·ㅆ·ㅈ)이지 결함이 아니다. [ADR-0129](0129-viewer-feedback-structural-fixes.md)가
+내용(ㅅ·ㅆ·ㅈ)이지 결함이 아니다. [ADR-0129](_archive/0129-viewer-feedback-structural-fixes.md)가
 「그 지표는 앨리어싱과 정상 이동을 못 가른다」고 이미 기각한 자리를 한 번 더 밟았다.
 **판정은 트루피크 하나로 한다.**
 
 🔴 고칠 때 **다시 합성하지 않았다.** 깜깜한방은 `scenes`·`clips` 가 사라져
-([ADR-0236](0236-artifacts-born-in-a-worktree-must-come-home.md)) `compose-reel-v2` 를
+([ADR-0236](_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)) `compose-reel-v2` 를
 못 돌린다 — 옛 마스터에서 **줄 시작 시각을 실측**해 새 줄을 그 자리에 놓고 오디오만
 갈아끼웠다(영상 스트림 md5 동일 · 676프레임 · 22.5663초 그대로). 말안듣는은 천장만
 넘은 것이라 **순수 게인 한 번**이면 됐다 — 위 Alternatives 가 `alimiter` 를 기각한

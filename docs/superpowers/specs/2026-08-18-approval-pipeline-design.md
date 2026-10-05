@@ -39,7 +39,7 @@
 
 **④ `daily-run.sh` 가 생성 직후 바로 폰으로 쏜다** (112·180행). 확정 단계가 그 사이에 없다.
 
-그리고 **나가는 쪽이 막혀 있다** — [ADR-0025](../../decisions/0025-buffer-queue-via-r2.md) 는 설계만 확정이고
+그리고 **나가는 쪽이 막혀 있다** — [ADR-0025](../../decisions/_archive/0025-buffer-queue-via-r2.md) 는 설계만 확정이고
 `.env` 에 `BUFFER_API_KEY`·`R2_*` 5종이 전부 없다. `queued.log` 도 없다. **한 번도 안 돌았다.**
 
 ---
@@ -79,7 +79,7 @@ Buffer 는 API 제약으로 음원을 못 붙인다(외부 사실 · §7). 음�
 
 ### 2-2. ADR-0025 의 「발행 버튼은 사람이」 조항을 릴스에 한해 푼다
 
-[ADR-0025](../../decisions/0025-buffer-queue-via-r2.md) 는 PRINCIPLES **P8**(대외 노출물은 되돌리기 비용이 다르다)을 근거로
+[ADR-0025](../../decisions/_archive/0025-buffer-queue-via-r2.md) 는 PRINCIPLES **P8**(대외 노출물은 되돌리기 비용이 다르다)을 근거로
 발행 버튼을 사람에게 남겼다. 릴스 자동 발행은 그 조항을 어긴다 — **다만 승인이 사라진 게 아니라 앞당겨진 것이다.**
 
 확정 시점에 사람이 보는 것: `ship-check.sh` 7단계 통과 + `board.png`·`faces/` 육안 + `edit.html` +
@@ -258,7 +258,7 @@ grep -q 'class="b">Little Tale<' brand/templates/reel-frame.html || exit 1
 
 ### 8-1. 해시태그를 캡션으로 (ADR-0014 뒤집기)
 
-[ADR-0014](../../decisions/0014-hashtags-first-comment.md) 는 2026-08-15 에 「캡션은 깨끗하게, 해시태그는 첫 댓글」로 정했다.
+[ADR-0014](../../decisions/_archive/0014-hashtags-first-comment.md) 는 2026-08-15 에 「캡션은 깨끗하게, 해시태그는 첫 댓글」로 정했다.
 **뒤집는다 — 캡션 맨 끝에 한 줄.**
 
 - 개수 **3~5개** · 니치 규모 **5만~50만** · **한글** — 세 조항은 그대로 살린다.
@@ -268,7 +268,7 @@ grep -q 'class="b">Little Tale<' brand/templates/reel-frame.html || exit 1
 
 ### 8-2. 첫 댓글 = 우리 말 + 글자 투표 (ADR-0026 정정)
 
-[ADR-0026](../../decisions/0026-offscreen-text-as-poll.md) 본문에 **「인스타 댓글에는 투표 기능이 있다」**가 원장 근거 없이 들어가 있다.
+[ADR-0026](../../decisions/_archive/0026-offscreen-text-as-poll.md) 본문에 **「인스타 댓글에는 투표 기능이 있다」**가 원장 근거 없이 들어가 있다.
 2026-08-18 확인 결과: 그 기능은 **점진 롤아웃 중이고 우리 계정에는 안 열려 있다**(사용자 확인).
 저커버그 공지 원문도 「작은 테스트 → 곧 전 계정 배포」였다.
 

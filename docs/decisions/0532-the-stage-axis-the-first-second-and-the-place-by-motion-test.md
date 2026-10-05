@@ -48,7 +48,7 @@ EP.14 「엄마, 물 줘!」(2,171)는 둘 다 «자기 전에 물 달라는 아
 
 ### D1 — 편성에 **무대 축**을 한 층 얹는다 — 집 안 50 / 집 밖 50
 
-[ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) 의 **프레임 축**(속마음 7 · 제품 1 · 탐색 2)과
+[ADR-0114](_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) 의 **프레임 축**(속마음 7 · 제품 1 · 탐색 2)과
 [ADR-0479](0479-f3-retires-and-the-series-gets-a-name.md) 의 **형식 축**(F2 5 · F1 2)은 안 뒤집는다.
 그 아래 **무대 축**을 새로 연다: 10편 중 **집 안 5 · 집 밖 5**.
 

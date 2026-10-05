@@ -272,7 +272,7 @@ python3 scripts/check-flow.py output/drafts/{slug}
     한다. 댓글은 공유 다음 신호이고, 우리가 답을 주면 부모는 읽고 끝낸다.
     🔴 `resolved`(처방을 주는 착지)를 쓰려면 **왜 열지 않았는지**를 `meta.note` 에 적는다 —
     근거가 한쪽으로만 나온 주제(체벌 같은 것)가 그 경우다. 그건 거짓 균형이 된다.
-19. 🔴 **`meta.landing`** — 착지를 **닫을지 열지** 고릅니다 (2026-08-18 · [ADR-0017](../../docs/decisions/0017-open-landing.md))
+19. 🔴 **`meta.landing`** — 착지를 **닫을지 열지** 고릅니다 (2026-08-18 · [ADR-0017](../../docs/decisions/_archive/0017-open-landing.md))
 
     | 값 | ② 자리에 무엇을 쓰나 | 언제 고르나 |
     |---|---|---|
@@ -350,7 +350,7 @@ python3 scripts/check-flow.py output/drafts/{slug}
 
 🔴 **`ask` 의 「어떻게 하세요」류 금지는 `comment.txt` 안에서만 유효하다** (2026-08-31 ·
 [ADR-0144](../../docs/decisions/0144-caption-question-from-mom-cafe.md)). 첫 댓글은
-[ADR-0087](../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md) 로
+[ADR-0087](../../docs/decisions/_archive/0087-first-comment-abolished-caption-carries-it.md) 로
 폐지됐고 이 세 필드는 **옛 편의 `comment.txt`** 만 먹인다.
 
 ## 🔴 캡션 문체 — v7 이야기형 (2026-10-02 사장님 확정 · [ADR-0604](../../docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md))

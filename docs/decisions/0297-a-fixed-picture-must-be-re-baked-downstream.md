@@ -35,7 +35,7 @@ frames/f-cover.png   19:36   🔴 옛 그림으로 만든 커버
 🔴 **곁가지 하나가 더 드러났다.** 그 3차본은 표정은 맞았는데 **화풍이 흔들려**
 있었다(머리 `#A93F2F` — 컷1 `#D1764A` 보다 훨씬 어둡다). 그리고 그것이
 `scenes/.anchor.png` 로 박혀 있어서 **다음 컷으로 번질 자리**였다
-([ADR-0246](0246-an-anchor-can-fossilise.md) 의 «앵커가 화석이 된다»의 다른 얼굴이다 —
+([ADR-0246](0246-the-episode-anchor-fossilises-and-subtitles-get-a-break-handle.md) 의 «앵커가 화석이 된다»의 다른 얼굴이다 —
 거기서는 옛 통과본이 굳었고, 여기서는 **틀린 새 판**이 굳었다).
 
 ## Decision
@@ -76,6 +76,6 @@ frames/f-cover.png   19:36   🔴 옛 그림으로 만든 커버
 - 🔴 **앵커도 같이 되돌렸다.** 흔들린 3차본이 `scenes/.anchor.png` 였다. 컷1(화풍
   정본)으로 바꾸고 `refExtra` 로 붙여 다시 뽑아 5차에서 `#CE7648`(컷1 `#D1764A`)로
   맞췄다. **틀린 컷을 다시 구울 때 그 컷이 앵커면 앵커도 같이 옮긴다** —
-  [ADR-0246](0246-an-anchor-can-fossilise.md) 이 세운 조항이 이 방향으로도 성립한다.
+  [ADR-0246](0246-the-episode-anchor-fossilises-and-subtitles-get-a-break-handle.md) 이 세운 조항이 이 방향으로도 성립한다.
 - 🔴 **이 검사는 «무엇을 고쳤나»를 모른다.** 층2 표에 «고쳤다»고 적는 것과 실제로
   다시 굽는 것 사이의 간격을 메울 뿐이다. 그림의 내용이 맞는지는 여전히 사람이 본다.

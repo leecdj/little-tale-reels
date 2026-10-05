@@ -14,7 +14,7 @@
 「한 편」 → 현재값으로 **세 번 낡았고**, 그때마다 실물(`PROMISE_HISTORY`)과 갈렸다.
 위 문장은 **읽는 사람을 위한 스냅샷**이고 강제되는 정본은 아래 문단이 가리키는 곳이다.
 
-🔴 **「한 장」 → 「한 편」** (2026-08-27 사용자 확정 · [ADR-0116](decisions/0116-style-roulette-and-promise-word.md) D5) —
+🔴 **「한 장」 → 「한 편」** (2026-08-27 사용자 확정 · [ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md) D5) —
 발행 단위가 카드 「장」이 아니라 릴스 「편」이 됐다. **강제되는 문구의 정본은
 `scripts/check-storyboard.py` 의 `PROMISE_HISTORY`** 이고(날짜별 이력 · [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md)),
 옛 편은 자기 날짜의 값으로 계속 통과한다.
@@ -31,11 +31,11 @@
 
 | 채널 | 상태 | 주 산출물 | 링크 전략 |
 |------|------|----------|----------|
-| 인스타그램 | ✅ **운영 중** (2026-08-03 개설 · 게시 실측 있음) | **릴스** — 카드뉴스 트랙은 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)) | 프로필 링크 + **캡션** |
+| 인스타그램 | ✅ **운영 중** (2026-08-03 개설 · 게시 실측 있음) | **릴스** — 카드뉴스 트랙은 중단([ADR-0152](decisions/_archive/0152-cardnews-track-paused.md)) | 프로필 링크 + **캡션** |
 | 스레드 | ✅ **운영 시작** — 10편 예약 완료, **첫 발행 2026-09-04(금) 20:00** | **원글 + 자답 체인** ([`THREADS.md`](THREADS.md)) | 본문 링크 가능 |
 | 틱톡 | 계획 (계정 미개설) | 숏폼 영상 (다음 단계) | 프로필 링크 + 캡션 |
 
-🔴 **「고정 댓글」은 없다** — 첫 댓글은 [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)(2026-08-27)이
+🔴 **「고정 댓글」은 없다** — 첫 댓글은 [ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)(2026-08-27)이
 폐지했고 그 내용은 캡션이 진다. `comment.txt` 가 없는 것이 정상이다.
 
 ## 계정 핸들 / 링크
@@ -170,7 +170,7 @@ channel(id:"BUFFER_CHANNEL_IG_EN_OLD…")                   → {name: littletal
 (`scripts/check-comment.py` 가 기계로 본다). 이 문서는 **계정 상태**만 진다.
 
 해시태그만 짚어 두면: **캡션 맨 끝에 3~5개**다
-([ADR-0031](decisions/0031-hashtags-in-caption.md), 2026-08-18 — [ADR-0014](decisions/0014-hashtags-first-comment.md) 승계).
+([ADR-0031](decisions/0031-hashtags-in-caption.md), 2026-08-18 — [ADR-0014](decisions/_archive/0014-hashtags-first-comment.md) 승계).
 
 > 🔴 **2026-09-01 정정.** 이 절이 「캡션에 해시태그를 쓰지 않는다 … 규칙 12가 하나라도 있으면
 > 실패시킨다」로 남아 **기계 게이트와 정반대를 가르치고 있었다.** 실제 `check-slides.py` 규칙 12는

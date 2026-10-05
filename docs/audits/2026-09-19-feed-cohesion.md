@@ -123,7 +123,7 @@
   - 앞으로 10일(09-20~09-29) 중 발행일(월~토 · ADR-0185)은 8일인데 **예약된 날은 3일**이다.
   - 실측 공백: `data/insights/` 전수에서 09-09 20:02 → 09-14 19:27 = **5.0일 무발행**.
 - **왜 문제인가**: 계정 정체성이 「매일 밤 한 편」이다(`brand/profile.json:bio[2]` ·
-  [ADR-0003](../decisions/0003-cta-v2-regularity-promise.md)). 약속을 캡션에 적어 놓고
+  [ADR-0003](../decisions/_archive/0003-cta-v2-regularity-promise.md)). 약속을 캡션에 적어 놓고
   지키지 않으면, CTA 「내일 밤 편이 궁금하면 팔로우해 두세요」가 **거짓말이 된다.**
   팔로우는 «다음 편이 온다»는 예측 위에만 눌린다.
 - **보는 사람의 머릿속**: (09-18 에 몰라만해를 보고 팔로우한 부모가 09-20 밤에) *"어제는 왜 없었지.
@@ -140,7 +140,7 @@
     그리고 **큐 잔량 감시**: 예약된 발행일이 3일 미만이면 경고 — `scripts/next-slot.py`
     가 이미 Buffer 를 전수로 읽으므로(`--from-buffer` · ADR-0263) 같은 자리에 붙는다.
     제안서: `docs/audits/patches/FEED-P0-001.md`
-- **기존 결정과의 충돌**: 없음. [ADR-0185](../decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)
+- **기존 결정과의 충돌**: 없음. [ADR-0185](../decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md)
   를 **지키기 위한** 기계다.
 - **구현 난이도**: S (사람 5분 + 스크립트 반나절 미만)
 - **기대 효과**: 발행 공백 0. 측정 = `data/insights/` 의 `posted_at` 인접 간격이 20~28h 안.
@@ -189,7 +189,7 @@
     `queued.log` 6열에 **실제 발행 시각**을 채워 넣고, `next-slot.py` 가 예약이 아니라
     **실제 발행 간격**으로 다음 자리를 고르게 한다.
   - 제안서: `docs/audits/patches/FEED-P0-002.md`
-- **기존 결정과의 충돌**: [ADR-0185](../decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)
+- **기존 결정과의 충돌**: [ADR-0185](../decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md)
   를 뒤집지 않는다 — **지금 그 결정이 실행되지 않고 있다**는 보고다.
 - **구현 난이도**: S(관측) / M(대응 B)
 - **기대 효과**: 발행 간격의 표준편차가 줄고, ADR-0185 가 처음으로 «시행»된다.
@@ -307,7 +307,7 @@
     `output/drafts/2026-08-24-친구가안놀아준대/caption.txt` 도 그중 하나다.
   - `docs/USER-TASKS.md` **U18**(🔥) 이 열린 채다 — 근거란에
     *"팔로우의 지배 경로가 프로필 방문(방문→팔로우 평균 13.5%)인데 조회 N 에 팔로우 N"*.
-    그 결정은 [ADR-0067](../decisions/0067-reel-two-bottlenecks-follow-conversion.md) **D4**
+    그 결정은 [ADR-0067](../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) **D4**
     (2026-08월)다 — **한 달 넘게 안 섰다.**
   - 핀 후보의 근거가 낡았다: `profile.json:pinned[0].why` = *"조회 N · 유일한 팔로우 다발(+15)"*.
     현 원장은 친구가안놀아준대 **조회 N · 도달 N · 팔로우 N(0.58%)** 이고,
@@ -333,7 +333,7 @@
   - (캡션) 링크가 설 때까지 「프로필 링크에서 먼저 알려드려요」를 **새 편에서 뺀다.**
     현행 v5 캡션은 이미 그 줄이 없다 — 즉 **규칙은 이미 맞고, 옛 편 15개만 남은 것**이다.
     FEED-P0-003 의 캡션 손보기와 **같은 작업에서 같이 지운다.**
-- **기존 결정과의 충돌**: [ADR-0156](../decisions/0156-positioning-canon-and-profile-shopfront.md) D6
+- **기존 결정과의 충돌**: [ADR-0156](../decisions/_archive/0156-positioning-canon-and-profile-shopfront.md) D6
   이 「링크는 비운다」를 정했다 — **뒤집지 않는다.** 비우는 건 맞고, **비워 둔 채로 가리키는 게** 틀렸다.
   핀 재선정은 ADR-0439 로 원장이 바뀐 것이 «무엇이 달라졌는지»다(DOCTRINE §2-8).
 - **구현 난이도**: S(사람) + M(캡션 15편)
@@ -484,9 +484,9 @@
     본다(다음 편 예고의 유무). 엔드카드의 훅·리텐션 판정은 그 감사 몫이다.
   - 제안서: `docs/audits/patches/FEED-P1-009.md`
 - **기존 결정과의 충돌**: 🔴 **있다. 그래서 먼저 «무엇이 달라졌는지»를 쓴다**(DOCTRINE §2-8).
-  [ADR-0067](../decisions/0067-reel-two-bottlenecks-follow-conversion.md) **D2** 가
+  [ADR-0067](../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) **D2** 가
   「promise 를 다음 편 구체 예고로」를 제안했고
-  [ADR-0161](../decisions/0161-cta-promise-is-an-identity-declaration.md) 이 **제3의 길
+  [ADR-0161](../decisions/_archive/0161-cta-promise-is-an-identity-declaration.md) 이 **제3의 길
   (정체성 선언)로 닫았다.** 그 결정을 **뒤집지 않는다** — promise 상수·S16 토씨 일치·
   「정기성을 다시 약속하지 않는다」는 그대로 둔다.
   **달라진 것 셋**: ①[ADR-0439](../decisions/0439-three-gates-and-whose-side-the-title-takes.md)
@@ -512,7 +512,7 @@
 - **왜 문제인가**: 절대룰 8 — *"«끝» = main 도착"*. 이미 **게시된** 편이 main 에 없으면
   ①다른 세션이 그 편의 커버·제목을 못 보고 겹치는 편을 만든다 ②이 감사가 그리드 1번 칸을
   판정하지 못했다(위 표 «확인 불가») ③워크트리가 지워지면 이진 산출물과 함께 죽는다
-  (`CLAUDE.md` §8 · [ADR-0236](../decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)).
+  (`CLAUDE.md` §8 · [ADR-0236](../decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)).
 - **재현 경로**: 위 두 명령.
 - **개선 방향**: 그 브랜치를 `./scripts/branch-finish.sh` 로 닫는다. **이 감사는 하지 않는다** —
   남의 레인이다(`CLAUDE.md` 커밋 위생 §2·3).
@@ -598,7 +598,7 @@
 | 21~27s | 나머지 6편 | 647 ~ N |
 
 **가장 짧은 두 편이 1위와 꼴찌다.** 길이는 도달을 가르지 못한다.
-→ 🔴 [ADR-0067](../decisions/0067-reel-two-bottlenecks-follow-conversion.md) 「하지 않는 것」의
+→ 🔴 [ADR-0067](../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) 「하지 않는 것」의
 *"길이 단축으로 시청률을 화장하지 않는다"* 가 실측으로 재확인됐다. **짧게 만드는 것 자체는 지렛대가 아니다.**
 
 ### ② 컷 수 ↔ 어느 관문이든 : **상관 없다**
@@ -646,7 +646,7 @@ ADR-0439 발견 ②(체류는 팔로우를 예측하지 못한다)와 같은 자
 
 ## 다음 12편 편성안 (제안일 뿐 — 감사는 파일을 고치지 않는다)
 
-배분 근거: [ADR-0114](../decisions/0114-reel-system-v2-mindreading-axis-and-cast.md)
+배분 근거: [ADR-0114](../decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md)
 (10편 중 속마음 번역 7 · 탐색 2 · 제품 1) × [ADR-0439](../decisions/0439-three-gates-and-whose-side-the-title-takes.md)
 D2(제목은 아이를 변호한다) · D4(답이 6초 안 가설 2편). 커버 꼬리는 **4편 이상 떨어뜨렸다**(FEED-P1-006).
 

@@ -10,7 +10,7 @@
 
 **Spec:** [`docs/superpowers/specs/2026-08-18-reel-shortform-speaker-design.md`](../specs/2026-08-18-reel-shortform-speaker-design.md)
 
-**ADR:** [0032](../../decisions/0032-reel-runtime-budget-measured-on-mp4.md) 길이·정지 예산 · [0033](../../decisions/0033-reel-speaker-axis-one-voice-per-episode.md) 화자 축 · [0034](../../decisions/0034-reel-stimulus-four-devices.md) 자극 4종
+**ADR:** [0032](../../decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md) 길이·정지 예산 · [0033](../../decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md) 화자 축 · [0034](../../decisions/_archive/0034-reel-stimulus-four-devices.md) 자극 4종
 
 ---
 

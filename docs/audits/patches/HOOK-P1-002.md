@@ -36,7 +36,7 @@
 ### ① 다음 2편 — 승인은 Buffer, **발행만** 손으로
 
 1. 평소대로 `publish-buffer.sh` 로 적재한다 → **이것이 승인이다**
-   ([ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md) 그대로)
+   ([ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md) 그대로)
 2. 예약 시각 **전에** Buffer 에서 그 게시물을 지우고, 사장님이 앱에서 같은 영상·같은 캡션으로 올린다
 3. 🔴 지우는 것은 **사람 몫**이다(`EXTERNAL-FACTS` — `editPost` 는 채널을 못 바꾸고 예약 삭제도 사람 몫)
 
@@ -73,9 +73,9 @@ python3 scripts/log-insight.py 2026-09-18-물먹고싶어 --publish-path app
 
 ## 건드리는 다른 규칙
 
-- [ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md) 「버퍼 적재가 승인이다」 —
+- [ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md) 「버퍼 적재가 승인이다」 —
   **그대로 선다.** 승인 신호는 Buffer 적재이고, 바뀌는 것은 «발행 손»뿐이다
-- [ADR-0185](../../decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md) D1
+- [ADR-0185](../../decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) D1
   「일요일 제외 20:00」 — **지킨다.** 앱에서도 같은 시각에 올린다(변수를 하나만 바꾼다)
 - `CLAUDE.md` 자동화 경계 「게시 = 사람 필요」 — 원래 사람 칸이다. 넓히지 않는다
 

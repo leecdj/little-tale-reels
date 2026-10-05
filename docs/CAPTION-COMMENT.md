@@ -236,7 +236,7 @@ python3 scripts/next-slot.py --kind reel --channel $BUFFER_CHANNEL_ID   # 자리
 ② **팔로우 유도** — v6 의 CTA 는 저장·공유·댓글 중 하나다
 
 🔺 **무엇을 잃는지 적어 둔다** (되돌릴 때 여기를 본다):
-간판은 시청자 피드백 ①「계정 정체성을 알기 어려움」이 세웠고([ADR-0074](decisions/0074-caption-comment-structure-v2.md)),
+간판은 시청자 피드백 ①「계정 정체성을 알기 어려움」이 세웠고([ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md)),
 둘째 줄은 **하루 전(2026-09-20)** 배우 이름을 받았다([ADR-0442](decisions/0442-the-character-gets-a-name-and-waves-goodbye.md) —
 캡션 47개에 「밀리」가 0개라서 세운 줄이다). v6 의 경계가 09-21 이라 **ADR-0442 의
 간판 줄은 실제로 한 편도 안 나가고 대체됐다.**
@@ -299,14 +299,14 @@ python3 scripts/check-comment.py <편폴더>     # A13~A22 판정
 > **정본 = v4** ([ADR-0162](decisions/0162-caption-is-one-question.md) · 2026-09-01 사용자 확정).
 > 검사: `python3 scripts/check-comment.py <편폴더>` · 표본 시험: `./scripts/check-comment.test.sh`
 
-> 🔴 **첫 댓글(`comment.txt`)은 2026-08-27 에 폐지됐다** ([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)).
+> 🔴 **첫 댓글(`comment.txt`)은 2026-08-27 에 폐지됐다** ([ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)).
 > 파일이 **없는 것이 정상**이다. 옛 편에는 남아 있고, 그 편들의 규격은 §5 에 있다.
 
 **계보 (지층이 아니라 이력이다 — 현행은 v4 하나다):**
-[ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md) 7층 고백 →
-[ADR-0074](decisions/0074-caption-comment-structure-v2.md) v2 골격 →
-[ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md) 첫 댓글 폐지 →
-[ADR-0093](decisions/0093-caption-always-carries-research.md) 연구 항상 →
+[ADR-0154](decisions/_archive/0154-first-comment-is-confession-not-ballot.md) 7층 고백 →
+[ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md) v2 골격 →
+[ADR-0087](decisions/_archive/0087-first-comment-abolished-caption-carries-it.md) 첫 댓글 폐지 →
+[ADR-0093](decisions/_archive/0093-caption-always-carries-research.md) 연구 항상 →
 [ADR-0113](decisions/0113-caption-reads-as-told-not-transcribed.md) v3 문장 규격 →
 [ADR-0144](decisions/0144-caption-question-from-mom-cafe.md) 단일 열린 질문 →
 🔴 **[ADR-0162](decisions/0162-caption-is-one-question.md) v4 — 질문 한 줄**.
@@ -435,7 +435,7 @@ python3 scripts/make-caption.py   <편폴더>                          # ③ 채
 
 ### 3-1. 🔴 A7(캡션 연구 한 문단)은 v4 에서 **폐지됐다**
 
-[ADR-0093](decisions/0093-caption-always-carries-research.md) 은 「캡션은 **항상** 연구를 진다」였다.
+[ADR-0093](decisions/_archive/0093-caption-always-carries-research.md) 은 「캡션은 **항상** 연구를 진다」였다.
 v4 훅부가 질문 한 줄이면 연구 문단이 들어갈 자리가 없다 — A2 상한과 A7 강제를 같이 켜 두면
 v4 편은 **어느 쪽으로도 통과할 수 없다.** 그래서 [ADR-0162](decisions/0162-caption-is-one-question.md) 이
 ADR-0093 §1·§2·§4 를 갈음한다. 같은 요구의 다른 구현인 **R1**(연구 컷 없는 편은 캡션이
@@ -508,7 +508,7 @@ ADR-0093 §1·§2·§4 를 갈음한다. 같은 요구의 다른 구현인 **R1*
 | G2 | **팁 냄새** (「이렇게 해보세요」·번호 매긴 방법) | 우리가 «위»가 되는 순간 상호성이 끊긴다 |
 | G3 | **「궁금해요」로 닫기** | 질문이 아니라 인사다. 착지는 **맘카페에서 실제로 갈리는 질문**이어야 답이 온다 |
 | G4 | **압축 헤드라인체** | 주어·연결어·감정이 같이 날아간다 (A1) |
-| G5 | **투표 골격** (1️⃣/2️⃣ + 「숫자만 남겨주세요」) | 숫자 한 글자는 «못 한 말»이 아니다 ([ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md)) |
+| G5 | **투표 골격** (1️⃣/2️⃣ + 「숫자만 남겨주세요」) | 숫자 한 글자는 «못 한 말»이 아니다 ([ADR-0154](decisions/_archive/0154-first-comment-is-confession-not-ballot.md)) |
 | G6 | **합니다체 한 줄이라도** | 절대룰 1 |
 | G7 | **본문에 제품 언급** | 절대룰 2 — 서명 블록에서만 |
 
@@ -543,11 +543,11 @@ ADR-0093 §1·§2·§4 를 갈음한다. 같은 요구의 다른 구현인 **R1*
 
 덩어리마다 빈 줄, 문장마다 줄바꿈, 고백부에 이모지 3~4개(연구 문단은 비움).
 서명 첫 줄은 「매일 밤 한 장/한 편, 리틀테일 (@littletale_official)」이었다.
-그 골격의 규격은 [ADR-0074](decisions/0074-caption-comment-structure-v2.md) ·
-[ADR-0093](decisions/0093-caption-always-carries-research.md) ·
+그 골격의 규격은 [ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md) ·
+[ADR-0093](decisions/_archive/0093-caption-always-carries-research.md) ·
 [ADR-0113](decisions/0113-caption-reads-as-told-not-transcribed.md) 에 있다.
 
-### 첫 댓글 N층 (`comment.txt` 가 있는 편만 · [ADR-0154](decisions/0154-first-comment-is-confession-not-ballot.md))
+### 첫 댓글 N층 (`comment.txt` 가 있는 편만 · [ADR-0154](decisions/_archive/0154-first-comment-is-confession-not-ballot.md))
 
 | 층 | 하는 일 | 규격 |
 |---|---|---|
@@ -586,5 +586,5 @@ ADR-0093 §1·§2·§4 를 갈음한다. 같은 요구의 다른 구현인 **R1*
 | 서명 블록의 «하는 일» 한 줄 | `scripts/_locale_ko.py` 의 `WHAT_WE_DO_HISTORY` ([ADR-0206](decisions/0206-caption-what-we-do-line-is-one-source.md)) — 언어 표가 들고 날짜로 고른다(`check-comment.what_we_do_for`). **여기 사본을 만들지 않는다** |
 | 서명 블록의 North Star 착지 문구 | `scripts/check-storyboard.py` 의 `SOFT_HISTORY` ([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md)) — 날짜로 갈린다. **여기 사본을 만들지 않는다** |
 | 해시태그 권위 | `reach.json` 이 있으면 그게 이긴다 ([ADR-0031](decisions/0031-hashtags-in-caption.md) §4) · 없으면 `make-caption.py` 가 자리표시자를 깔고 **바꾸라고 찍는다** |
-| 화면 쪽 연구 규격 | [SUBSTANCE R3](SUBSTANCE.md) · [ADR-0043](decisions/0043-research-card-in-f3.md) · [ADR-0055](decisions/0055-research-card-is-the-landing.md) — 🔴 v4 에서 근거는 **여기서만** 값을 치른다 |
-| 토론형 카드뉴스의 «우리 답» | 🔴 **보류** ([ADR-0152](decisions/0152-cardnews-track-paused.md) §4) — 첫 댓글이 폐지되면서 [ADR-0022](decisions/0022-cardnews-debate-format.md) 조항 4 의 자리가 없어졌다. 카드뉴스 재개 때 정한다 |
+| 화면 쪽 연구 규격 | [SUBSTANCE R3](SUBSTANCE.md) · [ADR-0043](decisions/_archive/0043-research-card-in-f3.md) · [ADR-0055](decisions/_archive/0055-research-card-is-the-landing.md) — 🔴 v4 에서 근거는 **여기서만** 값을 치른다 |
+| 토론형 카드뉴스의 «우리 답» | 🔴 **보류** ([ADR-0152](decisions/_archive/0152-cardnews-track-paused.md) §4) — 첫 댓글이 폐지되면서 [ADR-0022](decisions/_archive/0022-cardnews-debate-format.md) 조항 4 의 자리가 없어졌다. 카드뉴스 재개 때 정한다 |

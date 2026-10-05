@@ -46,7 +46,7 @@ superseded-by:
 ⚠️ 3줄 제목은 이 여유를 먹는다 — 그 편은 `coverTitleTop` 을 따로 잡는다(ADR-0210 이 이미
 경고한 자리이고, 이 결정이 그 여유를 41px → 10px 로 좁혔다).
 
-🔴 **넘치는 편은 저절로 되돌아온다.** `fitTitle`([ADR-0129](0129-viewer-feedback-structural-fixes.md))
+🔴 **넘치는 편은 저절로 되돌아온다.** `fitTitle`([ADR-0129](_archive/0129-viewer-feedback-structural-fixes.md))
 이 줄 단위로 폭을 재서 3%씩 줄인다. 앞줄이 이미 폭 상한(994px)에 붙은 편은 1.3 을 다 못
 먹고 멈출 뿐 **줄바꿈도 잘림도 안 난다.** 그래서 이 값은 «항상 1.3»이 아니라
 **«최대 1.3 까지»** 라는 뜻이다 — 1.45 실측에서 실제로 fitTitle 이 걸렸다(1.30→1.45 의

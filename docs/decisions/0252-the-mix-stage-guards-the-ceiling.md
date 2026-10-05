@@ -12,7 +12,7 @@ superseded-by:
 ## Context
 
 피어 세션(`jolly-zhukovsky`)이 [ADR-0248](0248-the-voice-chain-stays-lossless-until-the-last-encode.md)
-을 반영해 편을 다시 굽자 `ship-check ③-6`([ADR-0183](0183-nothing-may-exceed-full-scale.md))에 걸렸다:
+을 반영해 편을 다시 굽자 `ship-check ③-6`([ADR-0183](0183-voice-is-normalized-and-never-touches-full-scale.md))에 걸렸다:
 
 | | 트루 피크 |
 |---|---|

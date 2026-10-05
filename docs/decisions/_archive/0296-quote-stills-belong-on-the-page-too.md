@@ -12,7 +12,7 @@ extends: 0265 (D1 을 «지면»으로 넓힌다 — 갈음이 아니다. 릴스
 
 ## Context
 
-[ADR-0265](0265-quote-reel-external-clip-with-attribution.md) 가 「인용편」을 열었다.
+[ADR-0265](../0265-quote-reel-external-clip-with-attribution.md) 가 「인용편」을 열었다.
 외부 공개 영상의 발췌를 **출처와 함께** 컷으로 싣는 형식이고, 조건 넷이 전부 **초 단위**다
 (한 토막 20초 · 한 편 40초 · 사이에 우리 컷 · 우리 화면 1/3 이상). 그래서 그 ADR 은
 **릴스에만** 걸린다 — 지면에는 옮길 자가 없다.

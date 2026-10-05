@@ -14,7 +14,7 @@ superseded-by:
 `RECIPES.md` 규칙 1 = 「최근 3편과 같은 레시피를 쓰지 않는다」. `check-slides.py` 의 **A1** 이
 `HIST_N=3` 창으로 기계 강제한다. 이 규칙은 **브랜드가 지루해 보이는 문제**를 막으려고 만들었다.
 
-그런데 [ADR-0022](0022-cardnews-debate-format.md) 가 토론형 `R7` 을 신설하면서 A1 이
+그런데 [ADR-0022](_archive/0022-cardnews-debate-format.md) 가 토론형 `R7` 을 신설하면서 A1 이
 **R7 도 일곱 형제 중 하나로** 세게 됐다. 그 결과:
 
 ```

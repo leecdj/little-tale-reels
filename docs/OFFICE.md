@@ -9,7 +9,7 @@
 > 신설 2026-09-06 · CEO 결정: 「**별도 웹앱**을 원하고, 진짜 회사처럼 **외모도 캐릭터화**해서 계속 일해야 해.
 > 진짜 회사는 CEO 가 없어도 일해야 하잖아. 너네들끼리 **주간 미팅**이나 자주 미팅해서 토론한 결과를
 > 나한테 **리포트**로 보고하고, CEO 한테 보고하듯 **의사결정해야 하는 걸** 주는 거야」
-> [ADR-0347](decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) 이 [ADR-0346](decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md) D4(아티팩트 회의실)를 갈음한다.
+> [ADR-0347](decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) 이 [ADR-0346](decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md) D4(아티팩트 회의실)를 갈음한다.
 > 회사 전체는 [`COMPANY.md`](COMPANY.md), 데이터 계약은 [`office/README.md`](../office/README.md).
 
 ## 0. 순서가 거꾸로면 빈 창이 된다
