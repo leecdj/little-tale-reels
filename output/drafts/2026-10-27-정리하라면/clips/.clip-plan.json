@@ -2,7 +2,7 @@
  "v": 1,
  "from": "measured",
  "voiceHash": "sha256:0f357571de44fdcacdef5a53b238c61a",
- "scriptHash": "sha256:27578adce5f9a137b488c236f81a68ff",
+ "scriptHash": "sha256:fc0b14af28cc21ab61c9a2614d7a4594",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -21,13 +21,13 @@
    "lines": [
     {
      "i": 0,
-     "sec": 2.833,
+     "sec": 2.83,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.467,
-     "off": 2.833
+     "sec": 1.47,
+     "off": 2.83
     }
    ]
   },
@@ -41,13 +41,13 @@
    "lines": [
     {
      "i": 0,
-     "sec": 1.833,
+     "sec": 1.83,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 2.667,
-     "off": 1.833
+     "sec": 2.67,
+     "off": 1.83
     }
    ]
   },
@@ -61,13 +61,13 @@
    "lines": [
     {
      "i": 0,
-     "sec": 1.267,
+     "sec": 1.27,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 1.433,
-     "off": 1.267
+     "sec": 1.43,
+     "off": 1.27
     }
    ]
   },
