@@ -1,0 +1,291 @@
+kind	id	path	lines	date	topic	status	by_kernel	by_skill	by_code	by_doc	by_adr	by_archived	only_archived	provisional
+adr	0001	docs/decisions/0001-honorific-haeyo-only.md	37	2026-08-01	brand	accepted	0	2	1	5	2	1	0	auto-keep
+adr	0002	docs/decisions/0002-cardnews-8-slides-type-rhythm.md	44	2026-08-01	cardnews	accepted	0	2	0	5	1	0	0	auto-keep
+adr	0008	docs/decisions/0008-video-kling-subscription-over-veo.md	71	2026-08-02	cost	accepted	1	1	3	5	2	1	0	auto-keep
+adr	0011	docs/decisions/0011-brand-tone-high-arousal.md	71	2026-08-15	brand	accepted	0	1	0	10	2	11	0	auto-keep
+adr	0013	docs/decisions/0013-share-over-save.md	66	2026-08-15	funnel	accepted	0	0	0	6	2	6	0	read
+adr	0015	docs/decisions/0015-narrow-to-three-pillars.md	62	2026-08-15	content	accepted	0	0	0	1	1	3	0	read
+adr	0018	docs/decisions/0018-reel-acting-derived-from-emotion.md	116	2026-08-18	reel	accepted	1	1	12	7	5	7	0	auto-keep
+adr	0019	docs/decisions/0019-face-acting-three-beats.md	78	2026-08-18	reel	accepted	0	1	2	1	0	1	0	auto-keep
+adr	0021	docs/decisions/0021-f3-list-kinds.md	60	2026-08-18	reel	accepted	0	1	4	3	1	0	0	auto-keep
+adr	0023	docs/decisions/0023-f3-rotation-waiver-once.md	49	2026-08-18	reel	obsolete	0	0	0	1	1	0	0	read
+adr	0024	docs/decisions/0024-intro-class-pinned-trio.md	132	2026-08-18	funnel	accepted	0	0	4	4	0	6	0	read
+adr	0027	docs/decisions/0027-r7-out-of-recipe-rotation.md	92	2026-08-18	cardnews	accepted	0	0	0	0	0	2	1	read
+adr	0028	docs/decisions/0028-content-axis-parenting-dilemma.md	99	2026-08-18	content-strategy	accepted	0	0	0	0	0	3	1	read
+adr	0029	docs/decisions/0029-confirm-in-chat-telegram-executes.md	119	2026-08-18	pipeline	accepted	0	0	6	13	1	4	0	read
+adr	0030	docs/decisions/0030-wordmark-english-only.md	81	2026-08-18	brand	accepted	0	0	4	2	2	3	0	read
+adr	0031	docs/decisions/0031-hashtags-in-caption.md	86	2026-08-18	funnel	accepted	0	0	6	7	2	7	0	read
+adr	0035	docs/decisions/0035-every-face-on-screen-acts.md	96	2026-08-19	art	accepted	1	1	6	5	6	5	0	auto-keep
+adr	0036	docs/decisions/0036-landing-question-optional.md	79	2026-08-19	cardnews	accepted	0	0	0	0	0	2	1	read
+adr	0038	docs/decisions/0038-hook-layout-trim-machinery.md	90	2026-08-19	cardnews	accepted	0	0	1	4	0	5	0	read
+adr	0040	docs/decisions/0040-substance-gates-from-external-library.md	54	2026-08-20	content	accepted	1	2	2	2	0	2	0	auto-keep
+adr	0044	docs/decisions/0044-f3-item-three-beats.md	85	2026-08-22	reel	accepted	0	1	4	1	1	1	0	auto-keep
+adr	0045	docs/decisions/0045-public-logged-out-fetch-allowed.md	70	2026-08-23	pipeline	accepted	1	2	9	10	2	4	0	auto-keep
+adr	0049	docs/decisions/0049-title-band-as-hook.md	88	2026-08-24	reel	accepted	0	0	9	3	0	0	0	read
+adr	0053	docs/decisions/0053-research-must-support-the-story.md	95	2026-08-25	reel	accepted	0	0	0	1	0	0	0	read
+adr	0054	docs/decisions/0054-delivery-tightened-to-benchmark.md	81	2026-08-25	reel	accepted	0	0	3	2	0	2	0	read
+adr	0057	docs/decisions/0057-pause-comes-from-the-take.md	65	2026-08-24	reel	accepted	0	0	4	1	2	0	0	read
+adr	0059	docs/decisions/0059-f3-compare-item-two-cuts.md	85	2026-08-25	reel	accepted	0	0	3	0	2	0	0	read
+adr	0060	docs/decisions/0060-speaker-rotation-retired.md	80	2026-08-25	reel	accepted	0	0	1	2	2	2	0	read
+adr	0061	docs/decisions/0061-user-rewrite-outranks-two-gates.md	112	2026-08-25	reel	accepted	0	0	7	3	14	6	0	read
+adr	0063	docs/decisions/0063-research-teacher-label.md	87	2026-08-25	reel	accepted	0	0	2	0	0	0	0	read
+adr	0064	docs/decisions/0064-teacher-3d-and-mouth-motion.md	92	2026-08-25	art	accepted	0	0	6	2	0	0	0	read
+adr	0065	docs/decisions/0065-research-bars-fill-in.md	89	2026-08-25	reel	accepted	0	0	5	1	1	1	0	read
+adr	0066	docs/decisions/0066-scene-story-cardnews-format.md	97	2026-08-25	cardnews	accepted	0	0	1	0	0	3	0	read
+adr	0077	docs/decisions/0077-format-chosen-by-topic-not-rotation.md	87	2026-08-26	reel	accepted	0	2	4	6	3	3	0	auto-keep
+adr	0078	docs/decisions/0078-script-final-cut-belongs-to-user.md	60	2026-08-26	reel	accepted	0	1	2	1	3	2	0	auto-keep
+adr	0079	docs/decisions/0079-per-episode-waiver-for-craft-rules.md	87	2026-08-26	reel	accepted	0	0	2	0	3	0	0	read
+adr	0080	docs/decisions/0080-shot-size-is-an-axis.md	72	2026-08-26	reel	accepted	0	0	4	1	3	0	0	read
+adr	0081	docs/decisions/0081-text-in-scenes-is-composited-not-generated.md	70	2026-08-26	reel	accepted	0	0	0	0	1	0	0	read
+adr	0082	docs/decisions/0082-speaking-props-are-per-episode-casting.md	186	2026-08-26	reel	accepted	0	0	4	1	0	3	0	read
+adr	0084	docs/decisions/0084-scene-is-camera-space-event.md	75	2026-08-26	reel	accepted	0	0	1	0	1	0	0	read
+adr	0088	docs/decisions/0088-cta-soft-is-the-slogan-dated.md	113	2026-08-27	funnel	accepted	0	0	4	14	1	2	0	read
+adr	0089	docs/decisions/0089-fonts-live-in-the-repo.md	131	2026-08-27	brand	accepted	0	0	5	2	1	3	0	read
+adr	0100	docs/decisions/0100-deletion-is-verified-in-the-master.md	107	2026-08-27	pipeline	accepted	0	0	2	1	1	0	0	read
+adr	0105	docs/decisions/0105-subtitle-gate-finds-outlined-glyph.md	162	2026-08-27	pipeline	accepted	0	0	2	1	1	2	0	read
+adr	0113	docs/decisions/0113-caption-reads-as-told-not-transcribed.md	105	2026-08-27	cardnews	accepted	0	0	4	2	2	2	0	read
+adr	0115	docs/decisions/0115-cover-scrim-mid-and-gemini-copy.md	55	2026-08-27	reel	accepted	0	1	3	10	2	2	0	auto-keep
+adr	0119	docs/decisions/0119-no-research-peek-and-desk-speakers.md	52	2026-08-28	reel	accepted	0	1	5	5	1	0	0	auto-keep
+adr	0120	docs/decisions/0120-image-anchors-and-two-strike-cap.md	47	2026-08-28	reel	accepted	0	1	6	1	2	2	0	auto-keep
+adr	0121	docs/decisions/0121-research-adoption-gate.md	53	2026-08-28	reel	accepted	0	1	0	2	0	0	0	auto-keep
+adr	0132	docs/decisions/0132-clip-duration-from-dialogue.md	289	2026-08-29	reel	accepted	0	3	16	9	2	0	0	auto-keep
+adr	0135	docs/decisions/0135-clip-name-resolved-in-one-place.md	115	2026-08-29	pipeline	accepted	0	0	6	2	0	1	0	read
+adr	0136	docs/decisions/0136-cliptail-repeats-not-slows.md	74	2026-08-29	reel	accepted	0	0	1	0	0	0	0	read
+adr	0137	docs/decisions/0137-native-numerals-spelled-out-in-subtitles.md	126	2026-08-29	reel	accepted	0	1	8	4	1	1	0	auto-keep
+adr	0138	docs/decisions/0138-one-compose-chain-for-make-and-fix.md	102	2026-08-29	pipeline	accepted	0	2	7	6	1	3	0	auto-keep
+adr	0144	docs/decisions/0144-caption-question-from-mom-cafe.md	148	2026-08-31	caption	accepted	0	2	7	8	2	2	0	auto-keep
+adr	0148	docs/decisions/0148-pair-must-carry-the-promised-motion.md	174	2026-08-29	pipeline	accepted	0	0	3	0	0	0	0	read
+adr	0149	docs/decisions/0149-face-visibility-is-its-own-judgement.md	174	2026-08-31	art	accepted	0	0	4	0	0	0	0	read
+adr	0153	docs/decisions/0153-title-band-481-and-crown-window.md	135	2026-09-01	reel	accepted	0	0	8	0	2	1	0	read
+adr	0159	docs/decisions/0159-en-caption-size-and-per-language-render-gate.md	166	2026-09-01	reel	accepted	0	0	6	0	1	1	0	read
+adr	0160	docs/decisions/0160-en-research-caption-size-and-per-language-two-line-guard.md	173	2026-09-02	reel	accepted	0	0	6	1	1	0	0	read
+adr	0162	docs/decisions/0162-caption-is-one-question.md	183	2026-09-01	caption	accepted	0	2	5	2	4	3	0	auto-keep
+adr	0163	docs/decisions/0163-cover-title-sits-on-its-top-edge.md	222	2026-09-01	reel	accepted	0	0	6	0	4	1	0	read
+adr	0166	docs/decisions/0166-cta-copy-is-dated-by-ship-day.md	90	2026-09-02	reel	accepted	0	1	3	0	2	0	0	auto-keep
+adr	0167	docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md	80	2026-09-02	pipeline	accepted	0	1	2	0	0	0	0	auto-keep
+adr	0168	docs/decisions/0168-craft-rules-take-episode-waivers.md	100	2026-09-02	reel	accepted	0	0	2	0	3	2	0	read
+adr	0169	docs/decisions/0169-line-level-speaker-in-the-script.md	130	2026-09-02	reel	accepted	0	0	10	2	2	2	0	read
+adr	0171	docs/decisions/0171-the-board-shows-only-when-called.md	95	2026-09-02	reel	accepted	0	0	5	0	1	0	0	read
+adr	0172	docs/decisions/0172-img-is-the-cut-number.md	87	2026-09-02	reel	accepted	0	0	2	0	0	0	0	read
+adr	0173	docs/decisions/0173-research-segment-speaks-plainly.md	96	2026-09-02	reel	accepted	0	1	4	3	4	2	0	auto-keep
+adr	0174	docs/decisions/0174-adr-numbers-are-claimed-not-counted.md	127	2026-09-02	harness	accepted	1	0	5	1	2	3	0	auto-keep
+adr	0177	docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md	96	2026-09-02	harness	accepted	1	1	5	4	2	1	0	auto-keep
+adr	0180	docs/decisions/0180-research-teacher-speaks-in-commentary-tone.md	86	2026-09-02	reel	accepted	1	3	4	2	6	1	0	auto-keep
+adr	0182	docs/decisions/0182-research-run-ceiling-follows-what-the-card-asks-you-to-read.md	88	2026-09-02	reel	accepted	0	0	2	1	0	0	0	read
+adr	0183	docs/decisions/0183-voice-is-normalized-and-never-touches-full-scale.md	150	2026-09-02	reel	accepted	0	0	4	1	1	0	0	read
+adr	0184	docs/decisions/0184-line-boundaries-cut-at-the-quietest-point.md	102	2026-09-02	reel	accepted	0	0	0	0	0	0	0	read
+adr	0193	docs/decisions/0193-rule-numbers-are-claimed-not-counted.md	131	2026-09-02	harness	accepted	1	1	9	9	9	1	0	auto-keep
+adr	0195	docs/decisions/0195-absence-is-not-presence.md	95	2026-09-02	reel	accepted	0	0	0	0	0	0	0	read
+adr	0196	docs/decisions/0196-clip-prompt-contradiction-gate.md	87	2026-09-02	reel	accepted	0	0	2	0	0	0	0	read
+adr	0197	docs/decisions/0197-slot-asks-buffer-not-the-ledger.md	108	2026-09-02	pipeline	accepted	0	0	6	0	3	0	0	read
+adr	0199	docs/decisions/0199-one-image-per-cut.md	151	2026-09-02	reel	accepted	0	2	13	2	3	1	0	auto-keep
+adr	0200	docs/decisions/0200-items-carry-the-same-weight.md	59	2026-09-02	reel	accepted	0	0	2	0	0	0	0	read
+adr	0203	docs/decisions/0203-estimates-are-image-plus-clip-and-stills-are-structural.md	75	2026-09-02	reel	accepted	0	2	4	0	0	1	0	auto-keep
+adr	0205	docs/decisions/0205-a-clean-worktree-is-not-an-unused-one.md	108	2026-09-02	harness	accepted	1	1	2	0	0	1	0	auto-keep
+adr	0206	docs/decisions/0206-caption-what-we-do-line-is-one-source.md	112	2026-09-02	brand	accepted	0	1	10	5	2	3	0	auto-keep
+adr	0208	docs/decisions/0208-scene-plan-is-rechecked-before-baking.md	70	2026-09-03	reel	accepted	0	1	2	0	0	0	0	auto-keep
+adr	0210	docs/decisions/0210-cover-title-sits-lower-and-the-veil-is-lighter.md	79	2026-09-03	reel	accepted	1	0	8	1	4	2	0	auto-keep
+adr	0211	docs/decisions/0211-the-research-segment-is-three-beats.md	86	2026-09-03	reel	accepted	0	0	2	3	1	2	0	read
+adr	0217	docs/decisions/0217-research-subtitle-ending-and-line-length.md	81	2026-09-03	reel	accepted	0	0	2	0	0	0	0	read
+adr	0221	docs/decisions/0221-one-place-decides-the-caption-line-break.md	96	2026-09-03	reel	accepted	0	0	4	1	0	0	0	read
+adr	0222	docs/decisions/0222-the-truncation-detector-acts-on-its-own-finding.md	51	2026-09-03	reel	accepted	0	0	1	0	0	0	0	read
+adr	0228	docs/decisions/0228-the-approval-preview-draws-the-cover-the-real-way.md	58	2026-09-03	reel	accepted	0	0	2	0	2	0	0	read
+adr	0230	docs/decisions/0230-a-second-child-is-not-an-adult.md	83	2026-09-03	reel	accepted	0	0	2	1	0	0	0	read
+adr	0232	docs/decisions/0232-one-image-cuts-pass-it-as-the-start-frame.md	78	2026-09-03	reel	accepted	0	0	2	0	0	0	0	read
+adr	0241	docs/decisions/0241-identity-holds-when-the-face-is-small-and-a-gate-nobody-calls-is-not-a-gate.md	89				0	0	5	1	3	1	0	read
+adr	0242	docs/decisions/0242-the-sacrificial-line-leaks-and-similarity-cannot-see-it.md	82				0	0	3	0	0	1	0	read
+adr	0246	docs/decisions/0246-the-episode-anchor-fossilises-and-subtitles-get-a-break-handle.md	74				0	0	8	0	3	0	0	read
+adr	0247	docs/decisions/0247-a-measured-zero-gap-means-unmeasured-and-a-word-the-tts-keeps-misreading.md	83				0	0	3	0	1	0	0	read
+adr	0248	docs/decisions/0248-the-voice-chain-stays-lossless-until-the-last-encode.md	86	2026-09-03	reel	accepted	0	0	3	0	1	0	0	read
+adr	0250	docs/decisions/0250-stills-never-overwrite-a-paid-clip.md	80	2026-09-03	reel	accepted	0	0	2	0	0	0	0	read
+adr	0252	docs/decisions/0252-the-mix-stage-guards-the-ceiling.md	86	2026-09-03	reel	accepted	0	0	3	0	0	0	0	read
+adr	0253	docs/decisions/0253-the-still-gate-was-measuring-a-window-that-never-ships.md	79				0	0	3	0	1	0	0	read
+adr	0254	docs/decisions/0254-brief-lands-on-tonight-not-fear.md	45	2026-09-03	brand	accepted	0	0	0	0	1	2	0	read
+adr	0255	docs/decisions/0255-brief-track-contract-compiles-to-slides.md	61	2026-09-03	harness	accepted	0	0	4	0	0	5	0	read
+adr	0258	docs/decisions/0258-brief-facts-come-from-an-id-ledger.md	60	2026-09-03	harness	accepted	0	0	1	1	1	3	0	read
+adr	0259	docs/decisions/0259-video-slide-costs-a-carousel-seat.md	38	2026-09-03	harness	accepted	0	1	2	1	0	1	0	auto-keep
+adr	0260	docs/decisions/0260-the-cover-lead-line-is-big-by-default.md	93	2026-09-03	reel	accepted	0	0	5	0	1	0	0	read
+adr	0261	docs/decisions/0261-the-thumbnail-photo-gets-brighter-and-the-title-gets-an-outline.md	126	2026-09-03	reel	accepted	0	0	5	0	2	0	0	read
+adr	0262	docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md	152	2026-09-03	pipeline	accepted	1	0	2	3	1	0	0	auto-keep
+adr	0263	docs/decisions/0263-the-queue-answer-was-only-the-first-page.md	71	2026-09-04	pipeline	accepted	0	0	4	5	0	0	0	read
+adr	0265	docs/decisions/0265-quote-reel-external-clip-with-attribution.md	127	2026-09-03	reel	accepted	0	0	6	0	1	4	0	read
+adr	0266	docs/decisions/0266-cardnews-resumes-for-quote-episodes.md	64	2026-09-04	cardnews	accepted	0	0	0	1	0	2	0	read
+adr	0277	docs/decisions/0277-still-cuts-have-no-clip-plan-in-all-three-checkers.md	57	2026-09-04	reel	accepted	0	0	2	0	0	0	0	read
+adr	0278	docs/decisions/0278-a-colour-lock-is-measured-from-the-sheet-not-a-night-anchor.md	63	2026-09-04	art	accepted	0	0	0	0	0	0	0	read
+adr	0280	docs/decisions/0280-brief-caption-is-a-summary-block.md	86	2026-09-04	brand	accepted	0	0	1	1	1	0	0	read
+adr	0281	docs/decisions/0281-what-we-do-line-widens-for-the-brief-track.md	67	2026-09-04	brand	accepted	0	0	1	1	0	0	0	read
+adr	0285	docs/decisions/0285-the-follow-button-leads-with-the-action.md	58	2026-09-04	reel	accepted	0	0	2	0	0	0	0	read
+adr	0286	docs/decisions/0286-brief-page-spec-is-measured-not-taste.md	55	2026-09-04	brand	accepted	0	0	0	0	1	2	0	read
+adr	0287	docs/decisions/0287-brief-landing-need-not-be-a-question.md	50	2026-09-04	brand	accepted	0	0	0	0	0	2	1	read
+adr	0289	docs/decisions/0289-brief-cover-is-a-photo-and-the-page-has-a-referee.md	142	2026-09-04	cardnews	accepted	0	0	0	0	0	7	1	read
+adr	0291	docs/decisions/0291-a-quote-is-verified-by-characters-not-by-reading.md	97	2026-09-04	harness	accepted	0	0	0	1	0	2	0	read
+adr	0292	docs/decisions/0292-the-research-board-must-say-what-the-subtitles-say.md	87	2026-09-04	reel	accepted	0	0	2	2	0	0	0	read
+adr	0294	docs/decisions/0294-a-reel-must-have-a-picture-at-time-zero.md	84	2026-09-04	reel	accepted	0	0	2	0	0	0	0	read
+adr	0297	docs/decisions/0297-a-fixed-picture-must-be-re-baked-downstream.md	81	2026-09-05	reel	accepted	0	0	3	0	0	0	0	read
+adr	0298	docs/decisions/0298-the-editors-take-is-the-only-place-a-forecast-lives.md	127	2026-09-05	brief	accepted	0	0	1	0	0	6	0	read
+adr	0300	docs/decisions/0300-the-cover-opens-like-a-reel-and-a-face-can-carry-a-quote.md	132	2026-09-05	cardnews	accepted	0	0	1	0	0	4	0	read
+adr	0301	docs/decisions/0301-subtitles-use-words-people-actually-say.md	105	2026-09-05	reel	accepted	0	0	2	0	0	2	0	read
+adr	0302	docs/decisions/0302-a-drama-may-land-without-the-teacher.md	79	2026-09-05	reel	accepted	0	0	2	0	0	1	0	read
+adr	0305	docs/decisions/0305-the-title-band-gate-ignores-format-and-compose-drops-the-frame-itself.md	175	2026-09-05	reel	accepted	0	0	6	0	0	0	0	read
+adr	0306	docs/decisions/0306-a-counterpart-face-override-may-not-smile-over-the-derivation.md	133	2026-09-05	reel	accepted	0	0	2	0	2	0	0	read
+adr	0307	docs/decisions/0307-the-first-cut-does-not-open-on-a-freeze.md	115	2026-09-05	reel	accepted	0	0	2	0	0	0	0	read
+adr	0320	docs/decisions/0320-inner-voice-moves-no-mouth.md	100	2026-09-05	reel	accepted	0	2	4	2	4	1	0	auto-keep
+adr	0323	docs/decisions/0323-the-corner-bug-is-not-a-title-band.md	114	2026-09-05	reel	accepted	0	0	3	0	1	0	0	read
+adr	0325	docs/decisions/0325-a-quote-beside-narration-is-a-thought.md	69	2026-09-05	reel	accepted	0	0	3	1	1	1	0	read
+adr	0329	docs/decisions/0329-the-corner-bug-carries-the-title-palette.md	81	2026-09-05	reel	accepted	0	0	1	0	0	0	0	read
+adr	0331	docs/decisions/0331-a-silent-cut-must-reach-the-master.md	89	2026-09-05	reel	accepted	0	0	4	0	0	0	0	read
+adr	0337	docs/decisions/0337-dialogue-driven-and-shot-wide.md	141	2026-09-06	reel	accepted	0	0	4	3	1	7	0	read
+adr	0339	docs/decisions/0339-the-child-can-be-the-joke.md	96	2026-09-06	reel	accepted	0	0	0	1	0	6	0	read
+adr	0341	docs/decisions/0341-dialogue-length-is-the-drama-not-the-clock.md	100	2026-09-06	reel	accepted	0	0	2	1	0	3	0	read
+adr	0342	docs/decisions/0342-the-axis-returns-to-mind-reading.md	108	2026-09-06	reel	accepted	1	1	2	6	6	6	0	auto-keep
+adr	0343	docs/decisions/0343-rewind-format-and-the-teacher-voice.md	129	2026-09-06	reel	accepted	1	2	13	3	1	1	0	auto-keep
+adr	0344	docs/decisions/0344-cinematography-fields-and-the-native-audio-experiment.md	107	2026-09-06	reel	accepted	0	1	5	2	1	0	0	auto-keep
+adr	0345	docs/decisions/0345-a-directing-department-inner-voice-approaches-the-face.md	99	2026-09-06	reel	accepted	1	2	5	4	1	0	0	auto-keep
+adr	0347	docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md	48	2026-09-06	harness	accepted	1	0	0	1	0	1	0	auto-keep
+adr	0348	docs/decisions/0348-production-sprint-and-the-system-diet.md	106	2026-09-07	harness	accepted	1	2	8	24	5	3	0	auto-keep
+adr	0350	docs/decisions/0350-mind-inside-is-a-promise-word.md	88	2026-09-06	reel	accepted	0	0	2	0	0	0	0	read
+adr	0352	docs/decisions/0352-a-frozen-screen-has-a-budget.md	111	2026-09-08	reel	accepted	0	0	3	0	1	0	0	read
+adr	0353	docs/decisions/0353-one-judge-for-the-inner-voice.md	72	2026-09-08	reel	accepted	0	0	3	0	1	0	0	read
+adr	0354	docs/decisions/0354-a-directed-face-is-not-a-fragment.md	84	2026-09-08	reel	accepted	0	0	2	0	0	0	0	read
+adr	0355	docs/decisions/0355-tail-mode-plays-the-same-footage-twice.md	89	2026-09-08	reel	accepted	0	0	2	0	0	0	0	read
+adr	0356	docs/decisions/0356-the-inner-voice-shows-up-in-the-childs-choice.md	218	2026-09-08	positioning	proposed	0	0	0	0	0	0	0	read
+adr	0358	docs/decisions/0358-threads-voice-comes-from-a-real-corpus.md	92	2026-09-11	content	accepted	0	0	1	2	1	0	0	read
+adr	0359	docs/decisions/0359-the-writer-cannot-judge-readability.md	68	2026-09-11	content	accepted	0	0	1	1	0	0	0	read
+adr	0362	docs/decisions/0362-the-signboard-and-the-quote-cover.md	142	2026-09-11	reel	accepted	0	0	16	4	0	1	0	read
+adr	0376	docs/decisions/0376-voice-pace-comes-from-the-instruction.md	66	2026-09-13	reel	accepted	0	1	12	1	1	0	0	auto-keep
+adr	0377	docs/decisions/0377-the-animatic-gate-hear-it-before-clips.md	51	2026-09-13	pipeline	accepted	0	1	4	1	0	0	0	auto-keep
+adr	0379	docs/decisions/0379-same-speaker-lines-are-never-cut.md	59	2026-09-13	reel	accepted	0	0	1	1	0	0	0	read
+adr	0380	docs/decisions/0380-tts-engine-is-typecast-the-app-cast-line-by-line.md	83	2026-09-13	reel	rejected	0	1	7	1	1	0	0	auto-keep
+adr	0439	docs/decisions/0439-three-gates-and-whose-side-the-title-takes.md	210	2026-09-19	performance	accepted	1	0	14	28	7	2	0	auto-keep
+adr	0442	docs/decisions/0442-the-character-gets-a-name-and-waves-goodbye.md	136	2026-09-20	branding	accepted	0	0	13	1	0	0	0	read
+adr	0470	docs/decisions/0470-v6-caption-citations-are-checked-against-the-ledger.md	60	2026-09-21	caption	accepted	0	0	2	1	0	0	0	read
+adr	0472	docs/decisions/0472-ship-check-gates-the-build-not-the-caption.md	65	2026-09-21	harness	accepted	0	1	3	0	0	0	0	auto-keep
+adr	0475	docs/decisions/0475-commerce-is-a-third-layer-not-a-new-axis.md	134	2026-09-22	brand	accepted	1	0	0	1	1	1	0	auto-keep
+adr	0478	docs/decisions/0478-the-cut-holds-then-hits.md	116	2026-09-22	reel	accepted	0	0	3	1	0	0	0	read
+adr	0479	docs/decisions/0479-f3-retires-and-the-series-gets-a-name.md	96	2026-09-22	reel	accepted	0	0	1	1	6	0	0	read
+adr	0481	docs/decisions/0481-the-operations-room.md	114	2026-09-22	pipeline	accepted	0	0	0	0	0	0	0	read
+adr	0483	docs/decisions/0483-the-harness-is-heavy-not-fat.md	111	2026-09-22	pipeline	accepted	0	5	2	2	0	0	0	auto-keep
+adr	0493	docs/decisions/0493-the-profile-link-goes-live-with-a-tag.md	88	2026-09-22	funnel	accepted	0	0	2	1	1	0	0	read
+adr	0496	docs/decisions/0496-the-cta-buttons-get-tapped.md	72	2026-09-22	reel	accepted	0	0	4	0	0	0	0	read
+adr	0514	docs/decisions/0514-the-room-gets-a-reference-picture-too.md	97	2026-09-24	art	accepted	0	0	6	0	1	0	0	read
+adr	0531	docs/decisions/0531-the-series-is-renamed-to-sokmaeum-donghwa.md	137	2026-09-29	brand	accepted	0	1	5	0	3	0	0	auto-keep
+adr	0532	docs/decisions/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md	151	2026-09-29	reel	accepted	0	0	3	4	2	1	0	read
+adr	0534	docs/decisions/0534-dialogue-clips-are-audio-driven-and-lipsync-gets-measured.md	141	2026-09-30	reel	accepted	1	0	10	1	1	0	0	auto-keep
+adr	0546	docs/decisions/0546-the-dialogue-mouth-runs-at-natural-speed.md	114	2026-09-30	reel	accepted	0	0	2	0	1	0	0	read
+adr	0548	docs/decisions/0548-the-dialogue-audio-is-left-alone.md	127	2026-09-30	reel	accepted	0	0	3	0	0	0	0	read
+adr	0553	docs/decisions/0553-sent-is-not-a-success-when-we-asked-for-later.md	165	2026-09-30	publish	accepted	0	0	2	1	0	0	0	read
+adr	0562	docs/decisions/0562-the-issuer-reads-the-whole-ledger-not-one-file.md	106	2026-09-30	harness	accepted	1	0	6	0	0	0	0	auto-keep
+adr	0575	docs/decisions/0575-an-empty-field-must-not-mean-the-old-design.md	146	2026-10-01	reel	accepted	1	1	7	1	6	0	0	auto-keep
+adr	0579	docs/decisions/0579-the-dead-weight-was-in-the-backlog-not-the-new-format.md	76	2026-10-01	harness	accepted	0	0	1	0	1	0	0	read
+adr	0580	docs/decisions/0580-one-number-one-rule-across-files.md	68	2026-10-01	harness	accepted	0	0	3	0	0	0	0	read
+adr	0583	docs/decisions/0583-the-gates-move-in-front-of-the-credits.md	80	2026-10-01	reel	accepted	0	0	7	0	0	0	0	read
+adr	0586	docs/decisions/0586-ship-check-splits-the-todo-from-the-defect.md	74	2026-10-01	harness	accepted	0	0	2	0	0	0	0	read
+adr	0587	docs/decisions/0587-the-parent-line-is-heard-before-approval.md	69	2026-10-01	reel	accepted	0	1	2	0	1	0	0	auto-keep
+adr	0589	docs/decisions/0589-approval-counts-pictures-not-the-hash.md	86	2026-10-01	reel	accepted	0	0	2	0	0	0	0	read
+adr	0591	docs/decisions/0591-the-cover-head-needs-three-frames.md	63	2026-10-01	reel	accepted	0	0	0	0	0	0	0	read
+adr	0593	docs/decisions/0593-r11-4-threshold-was-set-when-the-letters-were-small.md	69	2026-10-01	reel	accepted	0	0	2	0	0	0	0	read
+adr	0595	docs/decisions/0595-say-only-erased-the-voice-ledger.md	74	2026-10-01	reel	accepted	0	0	0	0	0	0	0	read
+adr	0601	docs/decisions/0601-the-parent-line-had-no-handle.md	117	2026-10-01	reel	accepted	0	0	2	0	0	0	0	read
+adr	0603	docs/decisions/0603-prose-backticks-in-shell-double-quotes-execute.md	101	2026-10-01	harness	accepted	0	0	3	0	0	0	0	read
+adr	0604	docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md	184	2026-10-02	brand	accepted	1	3	9	2	2	1	0	auto-keep
+adr	0607	docs/decisions/0607-the-hook-box-replaces-the-signboard.md	67	2026-10-02	reel	accepted	1	0	16	4	4	0	0	auto-keep
+adr	0608	docs/decisions/0608-the-curtain-closes-and-the-cta-comes-straight-after.md	56	2026-10-02	reel	accepted	1	0	0	0	0	0	0	auto-keep
+adr	0609	docs/decisions/0609-the-last-shot-leaves-room-for-the-caption.md	70	2026-10-02	reel	accepted	0	0	1	1	0	0	0	auto-keep
+adr	0610	docs/decisions/0610-the-caption-drops-the-episode-number.md	56	2026-10-02	reel	accepted	1	0	4	2	0	0	0	auto-keep
+adr	0611	docs/decisions/0611-rules-get-three-tiers-and-the-reversal-shape-comes-from-the-ledger.md	114	2026-10-02	reel	accepted	1	1	2	1	4	0	0	auto-keep
+adr	0612	docs/decisions/0612-the-gate-moves-to-where-the-answer-is-known.md	67	2026-10-02	pipeline	accepted	0	0	2	0	0	0	0	read
+adr	0614	docs/decisions/0614-the-script-system-is-one-input-one-number-one-human.md	83	2026-10-02	reel	accepted	1	2	0	1	2	0	0	auto-keep
+adr	0616	docs/decisions/0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md	244	2026-10-05	reel	accepted	0	0	4	0	2	0	0	read
+adr	0621	docs/decisions/0621-a-count-carries-its-scope.md	93	2026-10-05	harness	accepted	0	0	0	0	1	0	0	read
+adr	0626	docs/decisions/0626-the-tail-is-all-of-it-or-none-of-it.md	202	2026-10-05	reel	accepted	0	0	8	2	2	0	0	auto-keep
+adr	0629	docs/decisions/0629-the-child-can-look-the-parent-in-the-eye.md	163	2026-10-05	reel	accepted	0	0	4	2	1	0	0	auto-keep
+adr	0630	docs/decisions/0630-a-gate-must-not-ask-for-the-spec-of-a-card-that-is-not-there.md	95	2026-10-05	reel	accepted	0	0	3	0	0	0	0	read
+doc	ACCOUNTS.md	docs/ACCOUNTS.md	187				0	3	4	20	1	14	0	auto-keep
+doc	APPROVAL-ARTIFACT.md	docs/APPROVAL-ARTIFACT.md	51				0	1	0	1	0	2	0	auto-keep
+doc	AUTOMATION.md	docs/AUTOMATION.md	161				0	0	7	7	0	4	0	auto-keep
+doc	BENCHMARKS.md	docs/BENCHMARKS.md	130				0	8	0	11	0	3	0	auto-keep
+doc	BRAND.md	docs/BRAND.md	76				0	3	0	10	0	4	0	auto-keep
+doc	CAPTION-COMMENT.md	docs/CAPTION-COMMENT.md	590				1	3	9	20	9	10	0	auto-keep
+doc	CARDNEWS-STYLES.md	docs/CARDNEWS-STYLES.md	38				0	0	0	2	0	0	0	read
+doc	CINEMATOGRAPHY.md	docs/CINEMATOGRAPHY.md	96				1	2	2	4	1	0	0	auto-keep
+doc	COMPANY.md	docs/COMPANY.md	84				1	0	0	2	0	1	0	auto-keep
+doc	COST.md	docs/COST.md	140				0	5	6	11	5	8	0	auto-keep
+doc	CTA-VARIANTS.md	docs/CTA-VARIANTS.md	79				0	3	2	11	0	5	0	auto-keep
+doc	DIRECTION.md	docs/DIRECTION.md	340				1	0	0	0	1	0	0	auto-keep
+doc	EXTERNAL-FACTS.md	docs/EXTERNAL-FACTS.md	660				1	4	14	36	16	30	0	auto-keep
+doc	F3-GOLDEN.md	docs/F3-GOLDEN.md	159				1	2	0	6	2	0	0	auto-keep
+doc	F3-TOPICS.md	docs/F3-TOPICS.md	356				0	2	0	8	0	1	0	auto-keep
+doc	FUNNEL.md	docs/FUNNEL.md	133				0	3	0	13	4	9	0	auto-keep
+doc	HOOK-BANK.md	docs/HOOK-BANK.md	98				0	1	2	6	1	0	0	auto-keep
+doc	HOOKS.md	docs/HOOKS.md	176				1	0	1	16	2	9	0	auto-keep
+doc	LESSONS.md	docs/LESSONS.md	2248				1	7	6	34	14	16	0	auto-keep
+doc	OFFICE.md	docs/OFFICE.md	78				1	0	0	0	1	1	0	auto-keep
+doc	PERSONA.md	docs/PERSONA.md	284				0	0	0	2	0	0	0	read
+doc	PHONE-APPROVAL.md	docs/PHONE-APPROVAL.md	132				0	0	2	7	0	1	0	auto-keep
+doc	POSITIONING.md	docs/POSITIONING.md	347				1	0	3	9	8	4	0	auto-keep
+doc	PRINCIPLES.md	docs/PRINCIPLES.md	83				1	2	1	5	3	0	0	auto-keep
+doc	PRODUCTION.md	docs/PRODUCTION.md	168				1	2	2	2	1	0	0	auto-keep
+doc	QUESTIONS.md	docs/QUESTIONS.md	107				0	3	0	13	0	6	0	auto-keep
+doc	QUEUE.md	docs/QUEUE.md	81				1	3	0	9	2	2	0	auto-keep
+doc	REEL-CTA-VARIANTS.md	docs/REEL-CTA-VARIANTS.md	163				0	3	1	10	0	2	0	auto-keep
+doc	REEL-EMOTION.md	docs/REEL-EMOTION.md	125				0	2	0	2	0	0	0	auto-keep
+doc	REEL-GRAMMAR.md	docs/REEL-GRAMMAR.md	1007				0	2	2	23	4	10	0	auto-keep
+doc	REEL-MASTER.md	docs/REEL-MASTER.md	186				1	1	0	3	2	0	0	auto-keep
+doc	REEL-PSYCHOLOGY.md	docs/REEL-PSYCHOLOGY.md	24				1	2	0	8	2	1	0	auto-keep
+doc	REEL-SCRIPT.md	docs/REEL-SCRIPT.md	148				1	4	0	8	0	3	0	auto-keep
+doc	REEL.md	docs/REEL.md	37				1	7	1	12	0	3	0	auto-keep
+doc	SCENE-DIRECTING.md	docs/SCENE-DIRECTING.md	229				1	0	1	1	1	0	0	auto-keep
+doc	SCORECARD.md	docs/SCORECARD.md	316				1	4	6	38	10	17	0	auto-keep
+doc	SERIES-BIBLE.md	docs/SERIES-BIBLE.md	259				1	0	0	4	0	9	0	auto-keep
+doc	SUBSTANCE.md	docs/SUBSTANCE.md	401				1	2	2	16	1	7	0	auto-keep
+doc	SWIPE-FILE.md	docs/SWIPE-FILE.md	170				0	8	3	27	2	14	0	auto-keep
+doc	TEACHER-VOICE.md	docs/TEACHER-VOICE.md	76				1	3	1	1	1	0	0	auto-keep
+doc	THREADS.md	docs/THREADS.md	636				1	0	6	5	3	0	0	auto-keep
+doc	TOPICS.md	docs/TOPICS.md	234				1	6	4	31	3	16	0	auto-keep
+doc	USER-TASKS.md	docs/USER-TASKS.md	277				1	4	12	21	3	5	0	auto-keep
+doc	VIDEO-TOOLING.md	docs/VIDEO-TOOLING.md	176				0	0	1	2	1	0	0	auto-keep
+doc	VIDEO.md	docs/VIDEO.md	138				0	2	3	4	0	1	0	auto-keep
+doc	WORKFLOW.md	docs/WORKFLOW.md	227				1	0	0	8	0	2	0	auto-keep
+doc	WRITERS-ROOM.md	docs/WRITERS-ROOM.md	116				0	0	0	3	1	4	0	read
+doc	rule-triage.md	docs/rule-triage.md	137				0	0	0	0	1	0	0	read
+audit	docs/audits/2026-08-06-backlog.md	docs/audits/2026-08-06-backlog.md	214				0	0	0	1	0	0	0	read
+audit	docs/audits/2026-08-19-density-labeling.md	docs/audits/2026-08-19-density-labeling.md	418				0	1	2	3	0	5	0	auto-keep
+audit	docs/audits/2026-08-31-caption-gate-baseline.md	docs/audits/2026-08-31-caption-gate-baseline.md	114				0	0	1	2	0	0	0	auto-keep
+audit	docs/audits/2026-08-31-consolidation/p0-baseline.md	docs/audits/2026-08-31-consolidation/p0-baseline.md	24				0	0	0	1	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-adr.md	docs/audits/2026-08-31-consolidation/p1-adr.md	201				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-caption.md	docs/audits/2026-08-31-consolidation/p1-caption.md	111				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-design.md	docs/audits/2026-08-31-consolidation/p1-design.md	98				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-gates.md	docs/audits/2026-08-31-consolidation/p1-gates.md	149				0	0	0	0	1	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-knowledge.md	docs/audits/2026-08-31-consolidation/p1-knowledge.md	98				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-mechanical.md	docs/audits/2026-08-31-consolidation/p1-mechanical.md	67				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-process.md	docs/audits/2026-08-31-consolidation/p1-process.md	63				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-reel.md	docs/audits/2026-08-31-consolidation/p1-reel.md	74				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-08-31-consolidation/p1-summary.md	docs/audits/2026-08-31-consolidation/p1-summary.md	57				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-09-19-backlog.md	docs/audits/2026-09-19-backlog.md	374				0	0	0	6	0	0	0	read
+audit	docs/audits/2026-09-19-copy.md	docs/audits/2026-09-19-copy.md	543				0	0	0	0	0	0	0	read
+audit	docs/audits/2026-09-19-feed-cohesion.md	docs/audits/2026-09-19-feed-cohesion.md	786				0	0	0	5	0	0	0	read
+audit	docs/audits/2026-09-19-growth-funnel.md	docs/audits/2026-09-19-growth-funnel.md	643				0	0	0	5	0	0	0	read
+audit	docs/audits/2026-09-19-hook-retention.md	docs/audits/2026-09-19-hook-retention.md	386				0	0	0	7	1	0	0	read
+audit	docs/audits/ep17-19-first-two-seconds.md	docs/audits/ep17-19-first-two-seconds.md	83				0	1	0	1	0	0	0	auto-keep
+audit	docs/audits/patches/BKL-P0-001.md	docs/audits/patches/BKL-P0-001.md	66				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/BKL-P0-002.md	docs/audits/patches/BKL-P0-002.md	96				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/BKL-P0-003.md	docs/audits/patches/BKL-P0-003.md	138				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/BKL-P0-004.md	docs/audits/patches/BKL-P0-004.md	121				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/BKL-P0-005.md	docs/audits/patches/BKL-P0-005.md	115				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/FEED-P0-001.md	docs/audits/patches/FEED-P0-001.md	120				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/FEED-P0-002.md	docs/audits/patches/FEED-P0-002.md	97				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/FEED-P0-003.md	docs/audits/patches/FEED-P0-003.md	114				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/FEED-P1-007.md	docs/audits/patches/FEED-P1-007.md	175				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/FEED-P1-009.md	docs/audits/patches/FEED-P1-009.md	135				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/GRW-P0-001.md	docs/audits/patches/GRW-P0-001.md	61				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/GRW-P0-002.md	docs/audits/patches/GRW-P0-002.md	129				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/GRW-P1-001.md	docs/audits/patches/GRW-P1-001.md	146				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/GRW-P1-002.md	docs/audits/patches/GRW-P1-002.md	85				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/GRW-P1-003.md	docs/audits/patches/GRW-P1-003.md	135				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P0-001.md	docs/audits/patches/HOOK-P0-001.md	101				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P0-002.md	docs/audits/patches/HOOK-P0-002.md	97				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P1-002.md	docs/audits/patches/HOOK-P1-002.md	84				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P1-003.md	docs/audits/patches/HOOK-P1-003.md	106				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P1-004.md	docs/audits/patches/HOOK-P1-004.md	80				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P1-005.md	docs/audits/patches/HOOK-P1-005.md	70				0	0	0	1	0	0	0	read
+audit	docs/audits/patches/HOOK-P1-006.md	docs/audits/patches/HOOK-P1-006.md	70				0	0	0	1	0	0	0	read

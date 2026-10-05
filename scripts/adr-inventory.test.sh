@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# 재고는 판정하지 않는다 — auto-keep 과 read 둘뿐이고, 0266 은 read 다 (인용 0 ≠ 죽음).
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 1
+FAIL=0
+t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+
+OUT="$(python3 scripts/adr-inventory.py --out "$TMP/inv.tsv" --summary 2>&1)"; RC=$?
+t "exit 0" "$RC" "^0$"
+N_ADR="$(ls docs/decisions/[0-9]*.md | wc -l | tr -d ' ')"
+N_ROWS="$(awk -F'\t' 'NR>1 && $1=="adr"' "$TMP/inv.tsv" | wc -l | tr -d ' ')"
+t "활성 ADR 수 = adr 행 수 ($N_ADR)" "$N_ROWS" "^${N_ADR}$"
+t "provisional 어휘는 둘뿐" "$(awk -F'\t' 'NR>1{print $NF}' "$TMP/inv.tsv" | sort -u | tr '\n' ' ')" "^auto-keep read $"
+t "0266 은 read — 아무도 번호로 안 불러도 자동 보관 칸은 없다" "$(awk -F'\t' '$2=="0266"{print $NF}' "$TMP/inv.tsv")" "^read$"
+t "0035 는 auto-keep — 커널이 가리킨다" "$(awk -F'\t' '$2=="0035"{print $NF}' "$TMP/inv.tsv")" "^auto-keep$"
+t "빈 id 없음" "$(awk -F'\t' 'NR>1 && $2==""' "$TMP/inv.tsv" | wc -l | tr -d ' ')" "^0$"
+t "doc 행 있음" "$(awk -F'\t' '$1=="doc"' "$TMP/inv.tsv" | wc -l | tr -d ' ')" "^[1-9][0-9]*$"
+t "audit 행 있음" "$(awk -F'\t' '$1=="audit"' "$TMP/inv.tsv" | wc -l | tr -d ' ')" "^[1-9][0-9]*$"
+t "PERSONA.md 는 read (인용 0)" "$(awk -F'\t' '$2=="PERSONA.md"{print $NF}' "$TMP/inv.tsv")" "^read$"
+t "요약이 세 종류를 찍는다" "$OUT" "^adr .*auto-keep"
+[ "$FAIL" = 0 ] && echo "✅ adr-inventory" || { echo "❌ adr-inventory"; exit 1; }
