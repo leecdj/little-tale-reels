@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""ADR 경로 링크를 실존 파일로 다시 잇는다 — 보관함으로 내린 번호를 쫓아간다.
+
+🔴 왜 있나 (2026-10-05 · ADR-0634): 10-02 에 78편을 `_archive/` 로 내렸을 때 **경로 링크는
+   아무도 안 고쳤다** — 실측 1,255곳 중 652곳이 없는 파일을 가리킨 채 사흘을 지났고 어떤
+   검사기도 안 울렸다. 번호 인용(`ADR-0634`)은 `check-adr-citations` 가 보관함까지 읽어
+   멀쩡했지만, 사람이 클릭하는 **경로**는 다른 자다. 이 스크립트가 고치고, `check-harness`
+   C21 이 같은 `scan()` 으로 지킨다(자는 한 곳에).
+
+판정은 **번호**로 한다 — 슬러그가 아니라(파일명이 바뀐 자리도 낫는다). 같은 번호가 본 폴더와
+보관함에 둘 있으면(C7 이 잡는 사고) 고르지 않고 알린다.
+🔴 `docs/decisions` 아래로 **풀리는** 링크만 본다 — `specs/2026-09-03-x.md` 같은 날짜 파일명도
+   `\\d{4}-` 로 시작해 겉이 같다. 링크 글자가 아니라 «어디로 풀리나»(상위 폴더)로 가른다.
+
+사용법:
+  python3 scripts/adr-relink.py            # 고친다 · 고친 링크·파일 수를 찍는다 · 못 고친 곳 있으면 exit 1
+  python3 scripts/adr-relink.py --check    # 고치지 않는다 · 깨진 곳을 나열 · 있으면 exit 1
+  python3 scripts/adr-relink.py --root DIR # 시험용 뿌리 (레포 밖이면 os.walk 로 .md 를 모은다)
+"""
+import argparse
+import glob
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEC = os.path.join("docs", "decisions")
+# ]( 접두어 NNNN-슬러그.md [#앵커] )
+LINK = re.compile(r"(\]\()([^)\s#]*?)(\d{4})-([A-Za-z0-9._-]+?\.md)((?:#[^)\s]*)?\))")
+
+
+def adr_index(root):
+    """번호 → [레포 상대경로…]. 본 폴더와 보관함을 같이 센다."""
+    idx = {}
+    for d in (DEC, os.path.join(DEC, "_archive")):
+        for p in glob.glob(os.path.join(root, d, "[0-9][0-9][0-9][0-9]-*.md")):
+            idx.setdefault(os.path.basename(p)[:4], []).append(os.path.relpath(p, root))
+    return idx
+
+
+def md_files(root):
+    if os.path.realpath(root) == os.path.realpath(ROOT):
+        from _repo_files import repo_files
+        return [p for p in repo_files() if p.endswith(".md")]
+    out = []
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [d for d in dn if d != ".git"]
+        out += [os.path.relpath(os.path.join(dp, f), root) for f in fn if f.endswith(".md")]
+    return sorted(out)
+
+
+def scan(root, fix):
+    """(broken, fixed, touched). broken = [(src, lineno, link)] — fix=False 면 고칠 수 있는 것도 broken 이다."""
+    idx = adr_index(root)
+    broken, fixed, touched = [], 0, 0
+    for src in md_files(root):
+        ap = os.path.join(root, src)
+        try:
+            with open(ap, encoding="utf-8") as f:
+                text = f.read()
+        except (OSError, UnicodeDecodeError):
+            continue
+        srcdir = os.path.dirname(src)
+        state = {"fixed": 0}
+
+        def sub(m):
+            path = m.group(2) + m.group(3) + "-" + m.group(4)
+            tgt = os.path.normpath(os.path.join(srcdir, path))
+            if not (tgt == DEC or tgt.startswith(DEC + os.sep)):
+                return m.group(0)                        # ADR 링크가 아니다 (날짜 파일명 등)
+            if os.path.exists(os.path.join(root, tgt)):
+                return m.group(0)                        # 산 링크
+            lineno = text.count("\n", 0, m.start()) + 1
+            cands = idx.get(m.group(3), [])
+            if len(cands) != 1 or not fix:
+                broken.append((src, lineno, path))
+                return m.group(0)
+            new = os.path.relpath(cands[0], srcdir or ".").replace(os.sep, "/")
+            state["fixed"] += 1
+            return m.group(1) + new + m.group(5)
+
+        out = LINK.sub(sub, text)
+        if fix and state["fixed"]:
+            with open(ap, "w", encoding="utf-8") as f:
+                f.write(out)
+            fixed += state["fixed"]
+            touched += 1
+    return broken, fixed, touched
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--root", default=ROOT)
+    a = ap.parse_args()
+    broken, fixed, touched = scan(a.root, fix=not a.check)
+    for s, ln, p in broken:
+        print(f"  ✗ {s}:{ln} → {p}")
+    if a.check:
+        print(f"ADR 경로 링크 — 깨진 곳 {len(broken)}")
+    else:
+        print(f"고친 링크 {fixed} · 파일 {touched} · 못 고친 곳 {len(broken)} (번호 파일이 없거나 둘)")
+    sys.exit(1 if broken else 0)
+
+
+if __name__ == "__main__":
+    main()
