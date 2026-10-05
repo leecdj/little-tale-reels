@@ -200,7 +200,7 @@ adr	0621	docs/decisions/0621-a-count-carries-its-scope.md	93	2026-10-05	harness	
 adr	0626	docs/decisions/0626-the-tail-is-all-of-it-or-none-of-it.md	202	2026-10-05	reel	accepted	0	0	5	2	2	0	0	auto-keep
 adr	0629	docs/decisions/0629-the-child-can-look-the-parent-in-the-eye.md	163	2026-10-05	reel	accepted	0	0	3	2	1	0	0	auto-keep
 adr	0630	docs/decisions/0630-a-gate-must-not-ask-for-the-spec-of-a-card-that-is-not-there.md	95	2026-10-05	reel	accepted	0	0	2	0	0	0	0	read
-adr	0634	docs/decisions/0634-document-diet-the-ruler-is-whether-a-new-session-can-make-an-episode-without-it.md	71	2026-10-05	harness	accepted	0	0	1	1	0	0	0	read
+adr	0634	docs/decisions/0634-document-diet-the-ruler-is-whether-a-new-session-can-make-an-episode-without-it.md	78	2026-10-05	harness	accepted	0	0	1	1	0	0	0	read
 doc	ACCOUNTS.md	docs/ACCOUNTS.md	187				0	3	4	20	1	13	0	auto-keep
 doc	APPROVAL-ARTIFACT.md	docs/APPROVAL-ARTIFACT.md	51				0	1	0	1	0	2	0	auto-keep
 doc	AUTOMATION.md	docs/AUTOMATION.md	161				0	0	6	7	0	4	0	auto-keep

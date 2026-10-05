@@ -1,0 +1,17 @@
+docs/decisions/0548-the-dialogue-audio-is-left-alone.md
+docs/decisions/0553-sent-is-not-a-success-when-we-asked-for-later.md
+docs/decisions/0579-the-dead-weight-was-in-the-backlog-not-the-new-format.md
+docs/decisions/0580-one-number-one-rule-across-files.md
+docs/decisions/0583-the-gates-move-in-front-of-the-credits.md
+docs/decisions/0586-ship-check-splits-the-todo-from-the-defect.md
+docs/decisions/0589-approval-counts-pictures-not-the-hash.md
+docs/decisions/0591-the-cover-head-needs-three-frames.md
+docs/decisions/0593-r11-4-threshold-was-set-when-the-letters-were-small.md
+docs/decisions/0595-say-only-erased-the-voice-ledger.md
+docs/decisions/0601-the-parent-line-had-no-handle.md
+docs/decisions/0603-prose-backticks-in-shell-double-quotes-execute.md
+docs/decisions/0612-the-gate-moves-to-where-the-answer-is-known.md
+docs/decisions/0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md
+docs/decisions/0621-a-count-carries-its-scope.md
+docs/decisions/0630-a-gate-must-not-ask-for-the-spec-of-a-card-that-is-not-there.md
+docs/decisions/0634-document-diet-the-ruler-is-whether-a-new-session-can-make-an-episode-without-it.md
