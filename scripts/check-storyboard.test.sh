@@ -200,46 +200,67 @@ d["meta"]["waive"] = {"S35": "그냥"}')")" "S35 자막"
 #    `WAIVABLE` 에 이름을 안 넣었더니 면제가 **조용히 무시**됐다 — 대본에 이유를 적어
 #    뒀는데 게이트는 그대로 막았고, 「면제를 썼다」와 「면제가 없다」가 겉으로 같았다.
 #    둘 중 하나만 있으면 여기서 걸린다.
-# 🔴 S129 — 골격 **본문 4~6줄 · 대사는 2~3번 자리** (2026-10-02 신설 · ADR-0611)
-#    🔴 **옛 S117 은 은퇴했다.** 그 규칙의 핵심은 ①「1번은 언제나 속마음」이었는데
-#       원장이 반대로 말했다 — 1위 안아줘(N·팔로우 N)·2위 봐봐·4위 반창고가
-#       **전부 대사로 연다.** 그 조항은 「좋았을걸」이라는 짐작으로 섰고 규칙 자신의
-#       주석이 「아직 실측으로 검증 안 됐다」고 적어 두었다(ADR-0611).
-#    🔴 **번호를 물려받지 않고 새로 받았다** — 남은 두 조항만 들고 S117 을 쓰면 번호에
-#       «새 뜻»을 얹는 것이라 `premerge-check` 가 반려한다(ADR-0193). 실제로 반려당했다.
-#    잠그는 것 셋: ①대사가 2~3번 밖이면 잡는다
-#    ②**4~6컷 밖인 편은 안 건드린다**(소급 없음 — 재고가 5~8컷이라 여기가 새면 통째로 막힌다)
-#    ③면제가 열린다. 🔺 셋 다 **경고**다(SOFT_RULES) — 골격은 이제 검사가 아니라 대본이 든다.
-t "S129 가 4컷 골격을 잠근다" \
+# 🔴 S130 — **본문은 4~6컷 안에 다 끝난다** (2026-10-05 신설 · ADR-0616)
+#    🔴 **옛 S129 는 은퇴했다.** 조항이 둘이었는데(②대사는 2~3번 자리 · ③본문 4~6줄)
+#       ② 가 죽고 ③ 만 새 번호로 왔다. ② 를 죽인 것은 **자기 ADR** 이다 — ADR-0611 §2 가
+#       그 조항을 살려 뒀는데 **같은 ADR §3** 이 못 박은 골격이 「컷1 대사 → 컷2 대사 → …」다.
+#       원장도 같은 쪽이고(1·2·4위가 전부 대사로 연다) 실측으로 편 3/3 이 이 경고를 띄웠다.
+#    🔴 **번호를 물려받지 않았다** — 남은 한 조항을 들고 S129 를 쓰면 번호에 «새 뜻»을
+#       얹는 것이라 `premerge-check` 가 반려한다(ADR-0193). S117 → S129 때 이미 밟은 자리다.
+#
+# 🔴🔴 **여기 있던 S129 시험 둘은 한 번도 돈 적이 없다** (2026-10-05 실측 · ADR-0616).
+#    `t "…" "$(python3 -c "… {'n':1,'vo':[…],'voWho':[…]} …")" "True|SKIP"` 꼴이었는데,
+#    **중괄호 안에 쉼표가 있으면 bash 가 brace expansion 으로 그 낱말을 쪼갠다.** 그래서
+#    `t` 가 인자를 **12개** 받았고 `$2`(출력)·`$3`(패턴)이 **둘 다 빈 문자열**이 됐다.
+#    `grep -qE ""` 는 **무엇이든 맞으므로** 두 시험은 무조건 ✓ 였다 — 실제로는 python 이
+#    SyntaxError 로 죽어 stdout 이 비어 있었다(전수 확인: 이 파일에서 쪼개진 호출은 이 둘뿐).
+#    🔺 쉼표가 없는 `{'waive': {'S129': '…'}}` 는 **안 쪼개진다** — 그래서 세 시험 중 하나는
+#       멀쩡했고, 겉으로는 「S129 시험 셋이 다 초록」으로 보였다.
+#    👉 **교훈: 인라인 python 에 dict 리터럴을 쓰지 않는다.** 아래 시험은 이 파일의
+#       정석(`mk` 가 진짜 폴더를 만들고 `run` 이 검사기를 돌린다)으로 간다 — `mk` 의 변형문은
+#       **홑따옴표**라 bash 가 건드리지 못하고, 검사기를 실물로 돌리니 헛돌면 바로 보인다.
+t "S130 면제 목록·가드가 짝이다 (S129 는 목록에서 빠졌다)" \
   "$(python3 -c "
 import importlib.util, os
 spec = importlib.util.spec_from_file_location('cs', os.path.join(os.getcwd(), 'scripts', 'check-storyboard.py'))
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-ok = 'S129' in m.WAIVABLE and m.waived({'waive': {'S129': '이 편은 어른이 여는 구조다'}}, 'S129') != ''
-print(ok)")" "True"
+live = 'S130' in m.WAIVABLE and m.waived(dict(waive=dict(S130='사장님이 7컷으로 직접 쓰신 편이다')), 'S130') != ''
+gone = 'S129' not in m.WAIVABLE and 'S129' not in m.SOFT_RULES
+print(live and gone)")" "^True$"
 
-# 🔴 개정의 핵심 — «1번은 언제나 속마음»이 실제로 잡히는가
-t "S129 는 «1번 대사»를 **더는 안 잡는다** (ADR-0611 이 그 조항을 걷었다)" \
-  "$(python3 -c "
-import importlib.util, os
-spec = importlib.util.spec_from_file_location('cs', os.path.join(os.getcwd(), 'scripts', 'check-storyboard.py'))
-m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-sb = {'meta': {'format': 'F2'},
-      'cuts': [{'n':1,'vo':['\"대사\"'],'voWho':['child']}, {'n':2,'vo':['속']},
-               {'n':3,'vo':['속']}, {'n':4,'vo':['엄마 안아 줘']}]}
-e = m.check(sb) if hasattr(m,'check') else None
-print('SKIP' if e is None else any('1번이 대사' in str(x) for x in e))")" "False|SKIP"
+# 🔴 **살아남은 조항이 실제로 잡는가** — S129 때 이 시험이 **없었다.** 조항 ③ 은 판정 코드가
+#    있는데 짝 시험이 한 줄도 없었고, 있던 시험 둘은 위대로 헛돌았다. 즉 그 규칙은
+#    «한 번도 증거가 없었다». 새 번호로 옮기면서 먼저 이 자리를 메운다.
+S130LONG='d["meta"]["format"]="F2"; cuts.append(dict(cuts[-1], n=5)); cuts.append(dict(cuts[-1], n=6))'
+t "S130 이 본문 7컷을 잡는다" \
+  "$(run "$(mk s130_long "$S130LONG")")" "S130 본문이 7컷이다"
+# 🔴 패턴을 «계약 통과»로 두면 **규칙을 지워도 통과한다** (돌연변이로 확인했다).
+#    면제가 «일어났다»는 증거는 화면에 찍히는 **이유 한 줄**이다 — 그것만 본다.
+t "S130 은 이유를 적으면 그 편만 통과하고, 이유가 화면에 찍힌다" \
+  "$(run "$(mk s130_wv "$S130LONG"'; d["meta"]["waive"]=dict(S130="사장님이 7컷으로 직접 쓰신 편이다")')")" \
+  "편 예외 — 사장님이 7컷으로"
 
-t "S129 가 «대사가 4번»을 잡는다" \
-  "$(python3 -c "
-import importlib.util, os
-spec = importlib.util.spec_from_file_location('cs', os.path.join(os.getcwd(), 'scripts', 'check-storyboard.py'))
-m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-sb = {'meta': {'format': 'F2'},
-      'cuts': [{'n':1,'vo':['속']}, {'n':2,'vo':['속']}, {'n':3,'vo':['속']},
-               {'n':4,'vo':['\"대사\"'],'voWho':['child']}]}
-e = m.check(sb) if hasattr(m,'check') else None
-print('SKIP' if e is None else any('S129' in str(x) and '4번에 있다' in str(x) for x in e))")" "True|SKIP"
+# 🔴 **바닥을 «연» 자리는 `tn` 으로 지킨다** — 상한을 6 → 5 로 조이면 여기서 빨개진다.
+#    «막는다»만 시험하면 상수를 더 조여도 초록이라 무엇이 좁아졌는지 아무도 못 본다.
+# 🔺 **`tn` 제목을 규칙 번호로 시작하지 않는다.** `check-harness` **C5** 는 `t`/`nt` 의 첫
+#    따옴표 덩이를 «시험 이름»으로 보고 건너뛰는데, 이 파일의 부정 헬퍼는 **`tn`** 이라
+#    그 가름(`n?t`)에 안 걸린다 — 제목이 규칙 번호로 시작하면 C5 가 그걸 «검사기가 내야 할
+#    문구»로 읽고 🔺 를 낸다. 이 파일의 기존 `tn` 73곳이 전부 다른 낱말로 시작하는 이유다.
+#    (C5 쪽을 고치는 건 공용 하네스 변경이라 여기서 안 한다 — ADR-0616 §Consequences.)
+tn "본문 6컷은 S130 이 안 잡는다 (상한이 6이다)" \
+  "$(run "$(mk s130_six 'd["meta"]["format"]="F2"; cuts.append(dict(cuts[-1], n=5))')")" "S130"
+tn "하한은 S130 이 안 잰다 (4컷 미만도 이 규칙으로는 안 막는다)" \
+  "$(run "$(mk s130_three 'd["meta"]["format"]="F2"; del cuts[4]; del cuts[3]')")" "S130"
+
+# 🔴 **은퇴의 핵심 — «대사가 몇 번 칸인가»를 더는 아무도 안 잰다.**
+#    사장님 대본 규칙의 구조표는 겉말(아이 대사) = 0.0~1.5초 = **1번 칸**이고 엄마의 오해
+#    (부모 대사) = **2번 칸**이다. 그 꼴을 그대로 넣어 자리 판정이 안 나오는지 본다.
+#    🔺 `tn` 이다 — 되살아나면 여기서 빨개진다. 번호(S129)로도, 문구로도 같이 막는다.
+S130SAY='d["meta"]["format"]="F2"; cuts[0]["voWho"]=["child"]; cuts[1]["voWho"]=["parent"]'
+tn "대사가 1·2번이어도 자리로 안 잡는다 (사장님 규칙의 겉말→오해 꼴)" \
+  "$(run "$(mk s130_say "$S130SAY")")" "2~3번 자리|번에 있다"
+tn "은퇴한 번호 S129 가 판정에 안 나온다" \
+  "$(run "$(mk s130_say2 "$S130SAY")")" "S129"
 
 t "면제 목록에 S114 가 있다 (가드만 넣고 목록을 빼먹지 않았나)" \
   "$(python3 -c "
