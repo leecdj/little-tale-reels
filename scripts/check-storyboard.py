@@ -992,6 +992,15 @@ WAIVABLE = ("S5", "S9", "S21", "S22", "S26", "S28", "S35", "S36", "S39", "S50", 
 S103_ROLES = {"reach", "follow", "save", "share", "trust"}
 S103_VARS = {"none", "topic", "title", "quote", "hook", "length",
              "body_speed", "body_structure", "payoff_position", "payoff_wording", "cta", "role",
+             # 🔴 **A/B 엔딩 파일럿의 변수** (2026-10-05 · 사장님 확정 · ADR-0626).
+             #    「1-3편 처럼 유지하는 것과 4-6편처럼 속마음 클립만 보이고 커튼이랑 cta
+             #     없는 편 2개 다 테스트하려는 거야」. 즉 바꾸는 것은 **꼬리 전체**다 —
+             #    커튼 + 착지 카드 + CTA 엔드카드 + 엔딩곡이 한 덩어리로 있거나 없다.
+             #    🔴 기존 `cta` 값과 **합치지 않는다.** `cta` 는 「엔드카드의 문구·변형을
+             #    바꿨다」는 뜻이라 «카드가 있다»가 전제다. 둘을 한 칸에 넣으면 6편을 내고도
+             #    「문구가 움직였나, 카드 자체가 움직였나」를 못 묻는다 — 그게 S103 이 생긴
+             #    이유 그대로다(ADR-0532 D4 가 place·hook_motion 을 가른 것과 같은 자).
+             "ending",
              # 🔴 무대 축 8편 테스트의 두 변수 (2026-09-29 · ADR-0532 D4 · SCORECARD C16·C17).
              #    `place` = 집 안이냐 집 밖이냐 · `hook_motion` = 첫 컷이 움직이나 멈춰 있나.
              #    둘을 한 칸에 합치지 않는다 — 합치면 8편을 내고도 어느 쪽이 움직였는지 못 묻는다
@@ -2291,6 +2300,75 @@ def check(folder, lang=None):
         else:
             for _bad in _rd.diff(meta or {}, d.get("cta") or {}):
                 err.append(f"S123 {_bad}")
+
+    # ── S131. 꼬리는 통째로 있거나 통째로 없다 ── (2026-10-05 신설 · ADR-0626)
+    #
+    # 🔴 **무엇을 막나.** 사장님이 엔딩 둘을 A/B 로 돌리신다 (2026-10-05):
+    #      · `ending: "full"`  (기본) — 닫는 커튼 → CTA 엔드카드 → 엔딩곡
+    #      · `ending: "punch"`        — 전부 없이 **펀치 클로즈업에서 끝난다**
+    #    꼬리는 **네 조각이 한 덩어리**다(커튼 · 착지 카드 · 엔드카드 · 엔딩곡). 그런데
+    #    조각마다 손잡이가 **따로** 있다 — `meta.curtainCloseSec` · `cta` 블록 ·
+    #    `closing.mp3` 파일 · `meta.sayCard`. 그래서 «반쯤 켜진 꼬리»가 만들기 쉽다.
+    #
+    # 🔴 **그리고 반쯤 켜지면 아무것도 실패하지 않는다** — 이 레포가 제일 비싸게 배운 꼴이다
+    #    (CLAUDE.md §9 «안 터지고 조용히 틀리는 자리»). 실측으로 센 침묵 셋:
+    #      ① `cta` 를 지웠는데 `curtainCloseSec` 을 안 적으면 폴백이 **0.6** 이라
+    #         커튼이 닫히고 **그 뒤에 아무것도 없다** — 빨간 막으로 끝나는 영상이 나간다.
+    #      ② `cta` 를 남긴 채 커튼만 끄면 엔드카드가 **맥락 없이 튀어나온다.**
+    #      ③ `closing.mp3` 는 compose 가 「없으면 **조용히** 건너뛴다」 — 반대로 남아 있으면
+    #         카드도 커튼도 없는 본편 끝에 **노래만** 깔린다.
+    #    셋 다 렌더·픽셀·길이 게이트를 통과한다. 꼬리의 «켜짐»을 재는 자가 없었기 때문이다.
+    #
+    # 🔴 **하드다** (REEL-MASTER §6 의 자 — 「깨지면 영상을 못 쓰는가」). 위 셋은 전부
+    #    **못 쓰는 영상**이다. 취향이 아니라 계약이 깨진 상태다.
+    # 🔺 소급 없음 — `ending` 을 안 적은 편은 `full` 이고 재고 51편은 한 줄도 안 바뀐다.
+    _END_OK = ("full", "punch")
+    _end = (meta or {}).get("ending")
+    if _end is not None and str(_end) not in _END_OK:
+        # 🔴 오타가 제일 위험하다 — `"Punch"`·`"none"`·`""` 는 아래에서 조용히 `full` 로
+        #    떨어져 **커튼이 그려진다.** 어휘 밖 값은 여기서 죽인다.
+        err.append(f"S131 meta.ending={_end!r} 은 어휘 밖이다 — {_END_OK} 중 하나다 "
+                   f"(ADR-0626). 비우면 'full'(커튼+엔드카드+엔딩곡)이다")
+    elif str(_end or "full") == "punch":
+        if d.get("cta"):
+            err.append("S131 meta.ending='punch' 인데 cta 블록이 있다 — 펀치 엔딩은 "
+                       "엔드카드가 **없는** 편이다. `cta` 를 통째로 지워라. "
+                       "(남기면 ship-check ①-4·CTA 문구 검사가 «있는 편»으로 갈라져 "
+                       "없는 카드의 화풍·문구를 재려 든다 · ADR-0626)")
+        # 🔴 **커튼은 «안 적음»이 «끔»이 아니다.** compose 의 폴백이
+        #    `curtainCloseSec` → `curtainSec` → **0.6** 이라, 빈 칸이면 커튼이 닫힌다.
+        #    그래서 **0 을 명시**하게 만든다 — ADR-0575 의 「빈 칸은 실패가 아니라 옛 설계」
+        #    를 이 자리에 그대로 적용한 것이다.
+        _cc = (meta or {}).get("curtainCloseSec")
+        if _cc is None:
+            err.append("S131 meta.ending='punch' 인데 meta.curtainCloseSec 이 없다 — "
+                       "compose 폴백이 0.6 이라 **커튼이 닫힌 뒤 아무것도 없는** 영상이 "
+                       "나간다. `\"curtainCloseSec\": 0` 을 명시해라 (ADR-0626)")
+        else:
+            try:
+                _ccv = float(_cc)
+            except (TypeError, ValueError):
+                _ccv = -1.0
+            if _ccv > 0.01:
+                err.append(f"S131 meta.ending='punch' 인데 meta.curtainCloseSec={_cc!r} "
+                           f"다 — 펀치 엔딩에는 닫는 커튼이 없다. 0 으로 둬라 (ADR-0626)")
+        if (meta or {}).get("sayCard"):
+            # 🔴 한마디 카드는 **닫힌 커튼 위**에 선다(ADR-0474). 커튼이 없으면 설 자리가
+            #    없어서 `compose-reel-v2.sh` 가 ❌ 로 죽는다 — 여기서 먼저, 0원에 잡는다.
+            err.append("S131 meta.ending='punch' 인데 meta.sayCard 가 켜져 있다 — "
+                       "한마디 카드는 닫힌 커튼 위에 서는 물건이라 설 자리가 없다. "
+                       "(compose 가 ❌ 로 죽는다 · meta.parentLine 값 자체는 캡션 💡 와 "
+                       "S101 면제가 쓰므로 **지우지 마라** · ADR-0626)")
+        _th = (meta or {}).get("tailHoldSec")
+        if _th is not None:
+            try:
+                _thv = float(_th)
+            except (TypeError, ValueError):
+                _thv = -1.0
+            if not 0.0 <= _thv <= 2.0:
+                err.append(f"S131 meta.tailHoldSec={_th!r} 는 0~2초 사이다 — 펀치 뒤 "
+                           f"정지는 «여운»이고 그 이상은 «때우기»다 (ADR-0032 의 꼬리 정지 "
+                           f"예산과 같은 자 · ADR-0626)")
 
     _open = (meta or {}).get("openCuts")
     if _open is not None:
@@ -5470,10 +5548,22 @@ def check(folder, lang=None):
     #    자리인데, 시리즈 CTA 에서는 그 자리를 **이름**이 가져간다 — 사용자 지시가
     #    「이런 거 없애고 한 줄로만 해서 속마음극장을 강조」였다. 덩어리가 셋으로
     #    줄어드는 게 아니라 **공감 → 정체성**으로 바뀐 것이다.
+    # 🔴 **B 펀치 엔딩 편에는 엔드카드가 없다 — S15·S16 을 건너뛴다** (2026-10-05 · ADR-0626).
+    #    사장님 A/B 엔딩 파일럿의 «없는 편»은 커튼·착지 카드·CTA 엔드카드·엔딩곡이
+    #    **한 덩어리로 없고** 펀치 클로즈업에서 끝난다. S15·S16 은 「엔드카드 네 덩어리가
+    #    규격대로 적혔나」를 보는 자라, 카드가 없는 편에 대면 **없는 물건의 문구**를 조른다.
+    #    🔴 「그럼 빈 cta 를 채워 두면 되지 않나」가 함정이다 — `cta.sec` 이 생기는 순간
+    #    ship-check ①-4(CTA 화풍)와 CTA 문구 검사가 「있는 편」으로 갈라져 **없는 카드의
+    #    화풍을 재려 든다**(둘 다 `if not cta.get("sec")` 로 갈린다). 그래서 «없음»을
+    #    «없음»으로 둔다.
+    #    🔴 거꾸로, 펀치 편에 `cta` 가 **있으면** S131 이 반려한다 — 반쯤 켜진 꼬리가
+    #    제일 나쁘다(커튼 없이 엔드카드만 뜨거나, 카드 없이 엔딩곡만 깔린다).
+    #    🔺 `ending` 을 안 적은 편은 `full` 이다 — 재고 51편은 한 줄도 안 바뀐다.
+    _punch_tail = str((meta or {}).get("ending") or "full") == "punch"
     _cta_keys = ("promise", "follow", "soft", "variant")
     if not str((meta or {}).get("series") or "").strip():
         _cta_keys = ("title",) + _cta_keys
-    for k in _cta_keys:
+    for k in (() if _punch_tail else _cta_keys):
         if not cta.get(k):
             err.append(f"S15 cta.{k} 누락 — ADR-0009 네 덩어리 + 변형 표기")
     # 🔴 **파일이 있는지는 안 본다 — 이름이 적혔는지만 본다.** (2026-08-16 릴스 1호에서 발견)
@@ -5481,11 +5571,13 @@ def check(folder, lang=None):
     #    파일 존재를 여기서 요구하면 게이트 ①을 원리적으로 통과할 수 없고, 그러면
     #    "그림 만들기 전에 대본을 승인한다"는 게이트의 취지 자체가 무너진다.
     #    실제 파일은 렌더가 필요할 때 `render-reel-frames.sh` 가 본다.
-    if not cta.get("img"):
+    if not _punch_tail and not cta.get("img"):
         err.append("S15 cta.img 누락 — CTA에 장면 그림이 없으면 카드뉴스보다 확실히 약하다")
     # 🔴 R5(연재형·SC 전용)는 정체성 문구가 다르다 — «매일 밤 한 장»(발행 리듬) 대신
     #    «다음 편»(연재)이 정체성이다 (ADR-0037 · REEL-CTA-VARIANTS R5).
-    if cta.get("variant") == "R5":
+    if _punch_tail:
+        pass          # 🔴 엔드카드가 없으니 약속 문구를 잴 것이 없다 (ADR-0626)
+    elif cta.get("variant") == "R5":
         if fmt != "SC":
             err.append("S16 R5(연재형)는 SC 시트콤 전용이다 — F1~F3 은 R1~R4 로테이션 (ADR-0037)")
         if "다음 편" not in cta.get("promise", ""):

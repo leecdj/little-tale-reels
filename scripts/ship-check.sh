@@ -202,8 +202,25 @@ step "①-9 클로징 노래가 «붙어서» 나갔나 (2026-09-21 신설)"
 #     필요한 자리와 다르다.)
 # 🔴 소급 안 한다 — 규격이 선 날(2026-09-21) 이후 편만 본다. 그 전 편은 다시 합성하면
 #    승인된 본편이 바뀐다(옛 편은 `scripts/add-closing-song.sh` 로 소리만 얹는다).
+# 🔴 **B 펀치 엔딩 편에는 엔딩곡이 없다** (2026-10-05 · ADR-0626). 사장님 A/B 파일럿의
+#    «없는 편»은 커튼·엔드카드·엔딩곡이 **한 덩어리로** 없고 펀치 클로즈업에서 끝난다.
+#    노래는 「커튼 + CTA 구간」에만 깔리는 극장 클로징이라(compose §클로징) 그 구간이
+#    없으면 **깔 자리가 없다.** 없는 물건을 조르면 이 게이트가 거짓말을 한다.
+# 🔴 **거꾸로가 더 위험해서 같이 본다** — 펀치 편에 `closing.mp3` 가 남아 있으면 compose 가
+#    그걸 집어서 **카드도 커튼도 없는 본편 끝에 노래만** 깐다. 이쪽은 `bad` 다(아직 안 한
+#    일이 아니라 실제 결함이다 · ADR-0586 의 todo↔bad 구분).
+_ENDING="$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(str(m.get('ending') or 'full'))" "$DIR" 2>/dev/null || echo full)"
 _EPDATE="$(basename "$DIR" | cut -c1-10)"
-if ! printf '%s' "$_EPDATE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+if [ "$_ENDING" = "punch" ]; then
+  if [ -f "$DIR/closing.mp3" ]; then
+    bad "meta.ending='punch' 인데 closing.mp3 가 있다 — 커튼도 엔드카드도 없는 본편 끝에 노래만 깔린다. 지워라: rm \"$DIR/closing.mp3\" && ./scripts/compose-reel-v2.sh \"$DIR\""
+  else
+    ok "펀치 엔딩 — 엔딩곡 없음이 규격이다 (커튼·엔드카드·엔딩곡 한 덩어리로 없다 · ADR-0626)"
+  fi
+elif ! printf '%s' "$_EPDATE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
   note "편 날짜를 폴더 이름에서 못 읽었다 ($_EPDATE) — 클로징 노래 검사를 건너뛴다"
 elif [ "$_EPDATE" \< "2026-09-21" ]; then
   ok "$_EPDATE 편 — 클로징 노래 규격(2026-09-21) 이전이라 해당 없음"
@@ -1323,7 +1340,16 @@ else
   #    위에서 `todo()` 로 잡힌 것에 더해, **파이썬 블록이 직접 찍는 자리**는 여기서
   #    다시 물어 채운다 — 그 블록들을 고치려면 heredoc 을 손대야 해서 값이 안 맞는다.
   #    되묻는 비용은 파일 존재 확인 두 번이다.
-  if [ ! -f "$DIR/scenes/.cta-src" ] && [ -f "$DIR/storyboard.json" ]; then
+  # 🔴 **CTA 가 없는 편에는 꺼낼 그림이 없다** (2026-10-05 · ADR-0626). 위 ①-4 는
+  #    `if not cta.get("sec")` 로 갈라서 「CTA 없는 편 — 해당 없음」이라고 **옳게** 찍는데,
+  #    여기서 그걸 다시 물으면서 그 갈래를 **안 물려받았다** — 그래서 펀치 편이 ①-4 는
+  #    통과하고 이 줄에서 할 일 하나를 받아 **발행이 막혔다.** 같은 질문을 두 곳에서
+  #    다른 자로 재던 자리다(CLAUDE.md §9 「조용히 틀리는」의 모양 그대로).
+  if [ ! -f "$DIR/scenes/.cta-src" ] && [ -f "$DIR/storyboard.json" ] \
+     && python3 -c "import json,sys
+try: d=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
+except Exception: sys.exit(0)
+sys.exit(0 if (d.get('cta') or {}).get('sec') else 1)" "$DIR"; then
     todo "CTA 그림을 은행에서 안 꺼냈다 (scenes/.cta-src 가 없다)" "./scripts/use-cta.sh $DIR" >/dev/null
   fi
   if [ ! -f "$DIR/layer2.md" ]; then

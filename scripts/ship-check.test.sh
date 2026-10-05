@@ -35,5 +35,42 @@ t  "끝 줄이 둘을 가른다"                   "$OUT" "🔧 는 돌리면 �
 t  "명령 없는 할 일도 목록에는 뜬다"       "$OUT" "layer2.md 가 없다"
 tn "그런데 명령 블록에 가짜 명령을 안 만든다" "$(echo "$OUT" | sed -n '/붙여넣어/,/또는:/p')" "layer2"
 
+# ══ 🔴 ①-9 × B 펀치 엔딩 — 엔딩곡이 «없는 것»이 규격이다 (2026-10-05 · ADR-0626) ══
+# 🔴 왜 묶나 — ①-9 는 「`closing.mp3` 가 없으면 **할 일**」이라고 판정한다(위 28행).
+#    그런데 사장님 B 엔딩 편에는 커튼·엔드카드·엔딩곡이 **한 덩어리로 없다.** 노래는
+#    「커튼 + CTA 구간」에만 깔리는 극장 클로징이라 그 구간이 없으면 **깔 자리가 없다** —
+#    없는 물건을 조르면 이 게이트가 거짓말을 하고, 펀치 편은 영원히 발행이 막힌다.
+# 🔴 **거꾸로가 더 위험해서 같이 본다.** 펀치 편에 `closing.mp3` 가 남아 있으면 compose 가
+#    그걸 집어서 **카드도 커튼도 없는 본편 끝에 노래만** 깐다. 그건 «아직 안 한 일»이
+#    아니라 **결함**이라 `bad`(❌)여야 한다 — ADR-0586 의 todo↔bad 구분이 여기도 선다.
+DP="$TMP/2026-10-26-펀치"; mkdir -p "$DP"
+python3 - "$DP" <<'PY'
+import json, pathlib, sys
+d = pathlib.Path(sys.argv[1])
+sb = json.loads(pathlib.Path("output/drafts/2026-10-17-오분만/storyboard.json").read_text(encoding="utf-8"))
+sb["meta"]["ending"] = "punch"
+sb["meta"]["curtainCloseSec"] = 0
+sb["meta"].pop("sayCard", None)
+sb.pop("cta", None)
+(d / "storyboard.json").write_text(json.dumps(sb, ensure_ascii=False, indent=2), encoding="utf-8")
+PY
+OUTP="$(./scripts/ship-check.sh "$DP" 2>&1 || true)"
+
+echo "▶ ①-9 × 펀치 엔딩 (ADR-0626)"
+t  "🔴 펀치 편에 엔딩곡을 조르지 않는다"       "$OUTP" "펀치 엔딩 — 엔딩곡 없음이 규격이다"
+tn "그래서 gen-bgm 할 일이 안 선다"             "$OUTP" "gen-bgm\.py"
+tn "CTA 그림도 안 조른다 (카드가 없다)"         "$OUTP" "use-cta\.sh"
+
+# 🔴 거꾸로 — 노래가 남아 있으면 **결함**이다
+: > "$DP/closing.mp3"
+OUTP2="$(./scripts/ship-check.sh "$DP" 2>&1 || true)"
+t  "🔴 펀치 편에 closing.mp3 가 있으면 ❌ 로 잡는다" "$OUTP2" "closing\.mp3 가 있다"
+t  "지우는 명령을 알려 준다"                          "$OUTP2" "rm .*closing\.mp3"
+tn "그걸 «할 일»로 내리지 않는다 (결함이다)"          "$OUTP2" "🔧 .*closing\.mp3 가 있다"
+rm -f "$DP/closing.mp3"
+
+# 🔴 바닥이 펀치에만 열렸나 — `full` 편(맨 위 $OUT)은 그대로 엔딩곡을 조른다
+t  "🔴 full 편은 여전히 엔딩곡을 조른다 (면제가 새지 않는다)" "$OUT" "gen-bgm\.py"
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" = 0 ]
