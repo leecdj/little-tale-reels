@@ -42,11 +42,21 @@ td.d{color:var(--mute);font-size:.78rem;white-space:nowrap}
 td.v{white-space:nowrap;font-size:.82rem}
 .v-keep{color:var(--keep)}.v-absorbed,.v-superseded,.v-incident{color:var(--arch)}
 td.where{color:var(--mute);font-size:.8rem;word-break:break-all;max-width:230px}
-td.ev{color:var(--mute);font-size:.73rem;word-break:break-all;max-width:190px}
+td.ev{color:var(--mute);font-size:.73rem;word-break:break-all;max-width:170px}
+td.why{min-width:30ch}  /* 판단이 걸리는 칸 — 좁아지면 안 된다 */
 .tag{display:inline-block;margin-left:5px;font-size:.68rem;font-weight:600;padding:1px 5px;border-radius:4px;white-space:nowrap}
 .tag.new{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .tag.low{background:color-mix(in srgb,var(--arch) 16%,transparent);color:var(--arch)}
 input[type=checkbox]{width:17px;height:17px;accent-color:var(--arch);cursor:pointer}
+:where(button,input,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px;font-size:.82rem;color:var(--mute)}
+.bar b{color:var(--fg);font-variant-numeric:tabular-nums}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.filters button{font:inherit;font-size:.8rem;padding:5px 11px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:5px;cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--arch);color:var(--arch);background:color-mix(in srgb,var(--arch) 8%,transparent)}
+tr[hidden]{display:none}
+td.id{font-variant-numeric:tabular-nums}
+td.d{font-variant-numeric:tabular-nums}
 .out{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:12px 0 0;margin-top:20px}
 textarea{width:100%;min-height:4.5em;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px}
 .tally{font-size:.85rem;color:var(--mute);margin:6px 0 0}
@@ -92,7 +102,13 @@ def main():
          "<nav>" + "".join(
              f'<button data-tab="{i}"{" aria-current=true" if i == 0 else ""}>{html.escape(n)} '
              f'<span style="opacity:.6">{sum(1 for x in r if x["verdict"] != "keep")}/{len(r)}</span></button>'
-             for i, (n, r) in enumerate(data)) + "</nav>"]
+             for i, (n, r) in enumerate(data)) + "</nav>",
+         '<div class="filters"><span style="font-size:.8rem;color:var(--mute);align-self:center;margin-right:2px">걸러보기</span>'
+         '<button data-f="all" aria-pressed="true">전부</button>'
+         '<button data-f="new">🆕 최근인데 보관</button>'
+         '<button data-f="low">🔺 흔들림</button>'
+         '<button data-f="arch">보관 제안만</button>'
+         '<button data-f="keep">남는 것만</button></div>']
 
     for i, (n, rs) in enumerate(data):
         o.append(f'<section data-tab="{i}"{"" if i == 0 else " hidden"}><div class="wrap"><table>'
@@ -112,7 +128,7 @@ def main():
                      f'<td class="d">{html.escape(d)}</td>'
                      f'<td class="v v-{v}">{WHY.get(v, v)}</td>'
                      f'<td class="where">{html.escape(where)}</td>'
-                     f'<td>{html.escape(r.get("one_line", ""))}</td>'
+                     f'<td class="why">{html.escape(r.get("one_line", ""))}</td>'
                      f'<td class="ev">{html.escape(r.get("evidence", ""))}</td></tr>')
         o.append("</tbody></table></div></section>")
 
@@ -120,6 +136,16 @@ def main():
 <textarea id="out" readonly></textarea><p class="tally" id="t"></p></div>
 <script>
 const secs=[...document.querySelectorAll('section')],btns=[...document.querySelectorAll('nav button')];
+const fbtns=[...document.querySelectorAll('.filters button')];let filter='all';
+fbtns.forEach(b=>b.onclick=()=>{filter=b.dataset.f;fbtns.forEach(x=>x.setAttribute('aria-pressed',x===b));applyFilter()});
+function applyFilter(){
+  document.querySelectorAll('tbody tr').forEach(tr=>{
+    const isNew=!!tr.querySelector('.tag.new'),isLow=!!tr.querySelector('.tag.low'),
+          hasCb=!!tr.querySelector('input[type=checkbox]');
+    tr.hidden = filter==='new'?!isNew : filter==='low'?!isLow
+              : filter==='arch'?!hasCb : filter==='keep'?hasCb : false;
+  });
+}
 btns.forEach(b=>b.onclick=()=>{secs.forEach(s=>s.hidden=s.dataset.tab!==b.dataset.tab);btns.forEach(x=>x.setAttribute('aria-current',x===b))});
 const NAMES=['ADR','문서','감사'];
 function refresh(){
@@ -133,7 +159,7 @@ function refresh(){
     ||'(전부 판정대로 — 붙일 것 없습니다)';
   document.getElementById('t').innerHTML='보관 <b>'+on+'</b>개 · 남김 <b>'+keptN+'</b>개';
 }
-document.addEventListener('change',refresh);refresh();
+document.addEventListener('change',refresh);refresh();applyFilter();
 </script>""")
     p = os.path.join(D, "review.html")
     with open(p, "w", encoding="utf-8") as f:
