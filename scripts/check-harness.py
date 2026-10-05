@@ -1112,9 +1112,40 @@ def check_rule_numbers(root, fails, notes):
                 f"남의 시험으로 만족돼 헛돈다. 나중에 심은 쪽을 옮겨라 — "
                 f"번호는 `./scripts/rule-claim.sh {re.sub(r'[0-9].*', '', rule) or 'S'}` "
                 f"로 **받는다**(세지 않는다 · ADR-0193)")
+
+    # 🔴 이 절이 헛돌면 그것 자체가 병이다 — 머리글 문법이 바뀌면 조용히 0건이 된다.
+    if seen < 40:
+        fails.append(f"C8 규칙 머리글을 {seen}개밖에 못 읽었다 — `# ── SNN.` 표기가 "
+                     f"바뀌었는지 `_RULE_DEF` 를 확인하라. 이 절이 헛돌고 있다")
+    else:
+        notes.append(f"  ✓ 규칙 머리글 {seen}개 — 한 번호가 두 규칙이 된 자리 없다")
+
+
+def check_rule_numbers_cross(root, fails, notes):
+    """C8-b — 같은 번호가 **파일을 건너** 두 뜻이 되는 자리.
+
+    🔴 왜 C8 본절과 **다른 함수**인가 (2026-10-05 · 이 절의 «시험»이 사고를 냈다):
+       이 절은 `root` 밑을 glob 으로만 세므로 **임시 폴더로도 잰다.** 그런데 본절과 한
+       함수에 있던 동안은 시험이 그 길을 못 봤다 — 본절이 `repo_files()`(cwd 의 git 을
+       본다)를 쓰기 때문이다. 그래서 시험은 픽스처 둘을 **레포 안 `scripts/` 에** 잠깐
+       두고 harness 를 통째로 돌렸고, 그 몇 초 사이에 **같은 체크아웃을 쓰는** 다른
+       세션이 `check-harness.py` 를 돌리면 그 픽스처를 **진짜 검사기로 읽어 유령 반려**를
+       받았다. 워크트리는 작업 파일을 가르지만 본 체크아웃은 워크트리를 안 판 세션이 다
+       같이 쓰고, `premerge-check.sh` 도 거기서 이 검사기를 돌린다. 실측 2026-10-05
+       (`fix/c5-knows-both-negative-helpers` 세션): 「C8 한 번호가 두 규칙」 + 미배선
+       2건이 뜨는데 전부 유령이고, **반려가 가리키는 파일은 몇 초 뒤 사라져 있다** —
+       디버깅이 제일 비싼 꼴이다. CLAUDE.md §「세션이 여럿이다」 4 가 적은 그 자리인데
+       하필 그 규칙을 재는 시험 자신에게 안 걸려 있었다.
+       👉 절을 떼니 시험이 레포를 **안 건드린다** — 충돌이 줄어든 게 아니라 없어졌다.
+          («고정 이름»을 `$$` 로 가르는 것으로는 안 풀린다: 이름이 갈려도 그 파일은
+          여전히 `scripts/` 안이라 남의 harness 가 읽는다.)
+    🔺 C8 **본절은 같이 안 떼었다.** 본절은 `repo_files()` 로 세고 그건 cwd 의 git 을
+       보므로 임시 root 로는 못 잰다 — 떼어도 시험이 레포 밖으로 못 나간다. 본절의
+       시험은 `rule_definitions()` 를 직접 불러 임시 파일로 잰다(그 길이 이미 있다).
+    """
     # ── C8-b. 같은 번호가 **파일을 건너** 두 뜻이 되는 자리 ── (2026-10-01 · ADR-0580)
     #
-    # 🔴 위 절은 «한 파일 안»만 본다. 그래서 **파일을 건넌 충돌은 구조적으로 못 봤다.**
+    # 🔴 C8 본절은 «한 파일 안»만 본다. 그래서 **파일을 건넌 충돌은 구조적으로 못 봤다.**
     #    2026-10-01 전수 실측으로 **13개**가 나왔다:
     #      · `P1`  = 「장면에 사람이 몇인가」(check-prompts) ↔ 「이름칸이 비었다」(check-profile)
     #      · `R1`  = 「치수」(check-render) ↔ 「연구 인용이 없다」(check-comment)
@@ -1145,13 +1176,6 @@ def check_rule_numbers(root, fails, notes):
     else:
         notes.append(f"  ✓ 번호가 파일을 건너 겹치는 자리 없다 — 검사기 "
                      f"{len({f for v in _owner.values() for f in v})}개 전수")
-
-    # 🔴 이 절이 헛돌면 그것 자체가 병이다 — 머리글 문법이 바뀌면 조용히 0건이 된다.
-    if seen < 40:
-        fails.append(f"C8 규칙 머리글을 {seen}개밖에 못 읽었다 — `# ── SNN.` 표기가 "
-                     f"바뀌었는지 `_RULE_DEF` 를 확인하라. 이 절이 헛돌고 있다")
-    else:
-        notes.append(f"  ✓ 규칙 머리글 {seen}개 — 한 번호가 두 규칙이 된 자리 없다")
 
 
 # ── C19. 예약 원장이 «실물»보다 뒤처졌나 ── (2026-09-30 신설 · ADR-0562)
@@ -1960,6 +1984,7 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ⑤-b 규칙 번호 계약 — 한 번호가 두 규칙이 아닌가 · 원장이 실물을 아는가")
     check_rule_numbers(root, fails, notes)
+    check_rule_numbers_cross(root, fails, notes)
     check_rule_ledger(root, fails, notes)
     print("\n".join(notes)); notes.clear()
     print("▶ ⑤-c 쉘 인용 계약 — 확장되는 자리에 «말»로 쓴 백틱이 없는가")

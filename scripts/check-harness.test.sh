@@ -7,6 +7,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 FAIL=0
+# 🔴 치우는 자리는 **한 곳**이다 — `trap ... EXIT` 은 스택이 아니라 한 칸이라, 뒤에서
+#    다시 걸면 앞의 것이 조용히 **날아간다.** 2026-10-05 까지 이 파일이 그 꼴이었다:
+#    C9 가 `trap 'rm -rf "$ORPH"'` 로 이 줄을 덮고, C8-b 가 또 덮고, 끝에 `trap - EXIT`
+#    으로 **통째로 지워서** `$TMPD`·`$ORPH` 가 매 실행 남았다. 임시 폴더는 전부 `$TMPD`
+#    밑에 파고 트랩은 이 줄 하나만 둔다.
 TMPD="$(mktemp -d)"; trap 'rm -rf "$TMPD"' EXIT
 t() { if echo "$2" | grep -qE "$3"; then echo "  ✓ $1"; else echo "  ✗ $1 — 받음: '$2'"; FAIL=1; fi; }
 
@@ -465,7 +470,7 @@ t "C8 절이 헛돌면 그 자체를 반려한다"           "$OUT" "IDLE True"
 #    🔴 이 검사는 «헛돌 뻔한» 이력이 있다 — 첫 판이 `.md` 문서와 `.test.sh` 와
 #    **제 허용목록 표 자신**을 「부르는 곳」으로 세어 고아 셋을 전부 통과시켰다.
 #    그래서 시험이 넷을 본다: 잡나 · 배선되면 통과하나 · 시험은 안 세나 · 표는 안 세나.
-ORPH="$(mktemp -d)"; trap 'rm -rf "$ORPH"' EXIT
+ORPH="$TMPD/orph"; mkdir -p "$ORPH"      # 🔴 트랩을 새로 걸지 않는다 — 위 한 줄이 치운다
 mkdir -p "$ORPH/scripts" "$ORPH/.claude"
 cp scripts/check-harness.py scripts/_repo_files.py "$ORPH/scripts/"
 echo "x=1" > "$ORPH/scripts/check-fake.py"
@@ -497,20 +502,48 @@ t "C9 «짝 시험»은 배선으로 안 센다"              "$(_wire test)" "H
 #    **13개**가 파일을 건너 겹쳐 있었는데 아무 검사도 못 봤다(P1·R1·S1~S5 …).
 #    🔴 «지금 겹침 0» 만 시험하면 이 절이 헛돌아도 초록이다 — 그래서 **일부러 충돌을
 #    만들어 잡는지**를 먼저 본다. 바닥을 «연» 쪽을 재는 tn 과 같은 규율이다.
-# 🔴 사본이 아니라 **진짜 레포**에서 잰다 — check-harness.py 는 `_repo_files` 를 들여오고
-#    repo_root() 로 자리를 잡아서 임시 폴더에 복사하면 import 부터 죽는다. 그래서 임시
-#    검사기 둘을 scripts/ 에 **잠깐** 두고, trap 으로 반드시 치운다.
+#
+# 🔴 **픽스처를 레포 안에 두지 않는다** (2026-10-05 · 이 시험이 남의 게이트를 빨갛게 했다).
+#    옛 판은 `scripts/check-zzc8btest{a,b}.py` 를 레포 안에 «잠깐» 두고 harness 를 통째로
+#    돌렸다. 그 몇 초 사이에 **같은 체크아웃을 쓰는** 다른 세션이
+#    `python3 scripts/check-harness.py` 를 돌리면 그 픽스처를 **진짜 검사기로 읽어 유령
+#    반려**를 받는다(워크트리는 작업 파일을 가르지만 본 체크아웃은 워크트리를 안 판 세션이
+#    다 같이 쓰고, `premerge-check.sh` 도 거기서 이걸 돌린다) — 실측(`fix/c5-knows-both-negative-
+#    helpers` 세션): 「C8 한 번호가 두 규칙」 + 미배선 2건이 전부 유령이고, **반려가
+#    가리키는 파일은 몇 초 뒤 사라져 있다.** 디버깅이 제일 비싼 꼴이다.
+#    CLAUDE.md §「세션이 여럿이다」 4 가 적은 그 자리인데 **이 시험 자신에게는 안 걸려 있었다.**
+# 🔴 `$$` 로 이름만 가르는 것으론 **안 풀린다** — 이름이 갈려도 그 파일은 여전히 `scripts/`
+#    안이고, 남의 harness 는 `check-*.py` 를 glob 으로 센다. 고쳐야 할 건 이름이 아니라 **자리**다.
+# 🔴 옛 주석의 「임시 폴더에 복사하면 import 부터 죽는다」는 **틀렸다** — 바로 위 C9 시험이
+#    같은 파일을 `mktemp -d` 로 복사해 돌리고 있다. 진짜 제약은 C8 **본절**의
+#    `repo_files()`(cwd 의 git 을 본다)였고 그건 C8-b 와 **다른 절**이다. C8-b 는
+#    `glob(root/scripts/check-*.py)` 로만 세므로 root 를 주면 임시 폴더로 잰다.
+#    👉 그래서 검사기 쪽에서 `check_rule_numbers_cross()` 로 떼었고, 여기선 그걸 부른다.
 echo "▶ C8-b 번호가 파일을 건너 겹치는 자리"
-C8B_A="scripts/check-zzc8btesta.py"; C8B_B="scripts/check-zzc8btestb.py"
-c8b_clean() { rm -f "$C8B_A" "$C8B_B"; }
-trap c8b_clean EXIT
-printf 'err.append(f"ZZ1 %s")\n' 'x' > "$C8B_A"
-printf 'err.append(f"ZZ1 %s")\n' 'y' > "$C8B_B"
-C8B_OUT="$(python3 scripts/check-harness.py 2>&1 || true)"
-c8b_clean; trap - EXIT
+C8B_ROOT="$TMPD/c8b"; mkdir -p "$C8B_ROOT/scripts"
+C8B_A=check-zzc8btesta.py; C8B_B=check-zzc8btestb.py
+printf 'err.append(f"ZZ1 %s")\n' 'x' > "$C8B_ROOT/scripts/$C8B_A"
+printf 'err.append(f"ZZ1 %s")\n' 'y' > "$C8B_ROOT/scripts/$C8B_B"
+# root 를 받아 그 아래만 세는 절이다 — 레포를 한 글자도 안 건드린다
+_c8b() { python3 - "$1" <<'C8B_EOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+fails, notes = [], []
+ch.check_rule_numbers_cross(sys.argv[1], fails, notes)
+print("\n".join(fails + notes))
+C8B_EOF
+}
+C8B_OUT="$(_c8b "$C8B_ROOT")"
 t "일부러 만든 충돌(ZZ1)을 잡는다"  "$C8B_OUT" "ZZ1 이 두 검사기에서 다른 뜻"
-t "어느 두 파일인지 말한다"         "$C8B_OUT" "check-zzc8btesta.py"
-t "치운 뒤에는 겹침이 없다"         "$(python3 scripts/check-harness.py 2>&1)" "번호가 파일을 건너 겹치는 자리 없다"
+# 🔴 단언에 파일 이름을 **문자열로 박지 않는다** — 이름을 갈면 시험이 조용히 헛돈다
+#    (ADR-0616 §D4 가 다룬 그 병). 픽스처를 만든 **변수**를 그대로 패턴에 넣는다.
+t "어느 두 파일인지 말한다"         "$C8B_OUT" "$C8B_A"
+t "둘째 파일도 말한다"              "$C8B_OUT" "$C8B_B"
+t "지금 레포엔 겹침이 없다"         "$(_c8b "$PWD")" "번호가 파일을 건너 겹치는 자리 없다"
+# 🔴 절을 떼면 «부르는 곳»이 사라질 수 있다 — main 배선을 같이 못 박는다(안 하면 이
+#    시험만 초록이고 게이트는 그 절을 영원히 안 돈다 · C9 는 파일 단위라 못 잡는다).
+t "main 이 C8-b 를 부른다"          "$(grep -c '^    check_rule_numbers_cross(root, fails, notes)$' scripts/check-harness.py)" "^1$"
 
 
 echo "▶ C10·C11·C12 — 문서 ↔ 코드 계약 (2026-09-30 신설 · ADR-0534 를 쓰다가 드러난 자리)"
