@@ -63,6 +63,17 @@ def diff(meta: dict, cta: dict) -> list[str]:
     """
     out = []
     waive = str((meta or {}).get("defaultsWaive") or "").strip()
+    # 🔴 **B 펀치 엔딩(`meta.ending: "punch"`)은 엔드카드 칸을 안 본다** (2026-10-05 · ADR-0626).
+    #    그 편에는 CTA 카드가 **아예 없다** — 커튼도 착지 카드도 엔드카드도 엔딩곡도 없이
+    #    펀치 클로즈업에서 끝난다(사장님 결정 · A/B 엔딩 파일럿). 그러니 `cta.*` 와
+    #    `meta.ctaSpec`·`meta.handle` 은 **없는 물건의 규격**이다.
+    #    🔴 위 `_skip`(hookbox-v2 의 커버 칸)과 **같은 논리이고 같은 선례다** — 없는 물건의
+    #    규격을 강제하면 정본이 **거짓말**을 하게 된다. 그게 ADR-0575 가 잡으려던 병의
+    #    거울상이다: 저쪽은 «빈 칸이 옛 설계가 되는 것», 이쪽은 «안 쓰는 칸을 채우라는 것».
+    #    실제로 채우면 더 나쁘다 — `cta.sec` 이 있으면 ship-check ①-4·CTA 문구 검사가
+    #    「CTA 있는 편」으로 갈라져 **없는 카드의 화풍과 문구를 재려 든다.**
+    #    🔺 `ending` 을 안 적은 편은 `full` 이다 — 재고 51편은 한 줄도 안 바뀐다.
+    _punch = str((meta or {}).get("ending") or "full") == "punch"
     # 🔴 **앞 커버를 안 붙이는 판(`layout: "hookbox-v2"`)은 커버 칸을 안 본다**
     #    (2026-10-02 · ADR-0607). `coverLeadSec`·`coverScrim` 은 «영상 머리에 붙이는
     #    커버»의 규격인데 v2 는 그 커버를 **아예 안 붙인다**(0.0초부터 본편 + 훅 박스,
@@ -71,6 +82,8 @@ def diff(meta: dict, cta: dict) -> list[str]:
     #    🔺 v2 가 아닌 편에서는 그대로 하드다(재고 51편 불변).
     _skip = {"coverLeadSec", "coverScrim"} if str(
         (meta or {}).get("layout") or "") == "hookbox-v2" else set()
+    if _punch:
+        _skip |= {"ctaSpec", "handle"}
     for k, want in meta_defaults().items():
         if k in _skip:
             continue
@@ -80,13 +93,22 @@ def diff(meta: dict, cta: dict) -> list[str]:
         elif got != want and not waive:
             out.append(f"meta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
                        f"≠ {json.dumps(want, ensure_ascii=False)}")
-    for k, want in cta_defaults().items():
-        got = (cta or {}).get(k)
-        if got is None or got == "":
-            out.append(f"cta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")
-        elif got != want and not waive:
-            out.append(f"cta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
-                       f"≠ {json.dumps(want, ensure_ascii=False)}")
+    # 🔴 펀치 엔딩은 `cta` 블록 자체가 없다 — 칸을 하나씩 조르지 않는다.
+    #    «있는데 낡았다»와 «의도적으로 없다»는 다른 상태다. 없는 쪽은 S131 이 본다
+    #    (거기서는 거꾸로 — `cta` 가 **있으면** 반려한다. 반쯤 켜진 편이 제일 나쁘다).
+    # 🔴 **여기서 `return` 하지 않는다.** 첫 판이 `if _punch: return out` 이었는데, 그러면
+    #    아래 `MUST_CHOOSE`(coverImg)까지 같이 꺼졌다 — **커버 그림은 엔딩과 아무 상관이
+    #    없다**(그리드 썸네일을 고르는 칸이다). 꼬리 하나를 면제하려다 커버 칸의 바닥을
+    #    열면 「비우면 무조건 첫 컷」이 펀치 편으로 되살아난다(ADR-0575 가 잡은 그 병).
+    #    면제는 **면제할 것에만** 붙인다.
+    if not _punch:
+        for k, want in cta_defaults().items():
+            got = (cta or {}).get(k)
+            if got is None or got == "":
+                out.append(f"cta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")
+            elif got != want and not waive:
+                out.append(f"cta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
+                           f"≠ {json.dumps(want, ensure_ascii=False)}")
     for k in MUST_CHOOSE:
         got = (meta or {}).get(k)
         # 🔴 **`TODO` 를 «채워졌다»로 읽지 않는다.** 뼈대(`new-reel.sh`)가 TODO 를 심는데,

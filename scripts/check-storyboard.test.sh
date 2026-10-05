@@ -2856,4 +2856,104 @@ for _i, _c in enumerate(cuts[:4]):
     _c["face"] = {"밀리": f"{_i}번 얼굴 — 눈썹과 입이 다르게 움직인다"}')")" \
   "S125"
 
+# ── 🔴 S131 — 꼬리는 통째로 있거나 통째로 없다 (2026-10-05 신설 · ADR-0626) ──────────
+# 🔴 중괄호 리터럴을 안 쓴다 — `dict(a=1, b=2)` 로 적는다. 인라인 파이썬에 «중괄호 안
+#    쉼표»가 있으면 bash brace expansion 이 그 낱말을 쪼개 `t` 가 인자를 더 받고
+#    `$2`·`$3` 이 빈 칸으로 밀린다 — 빈 grep 패턴은 **무엇이든 맞아서** 시험이 영원히
+#    초록이 된다(2026-10-05 핸드오프의 그 함정).
+
+# 펀치 엔딩으로 바꾸는 변형 — cta 를 지우고 커튼을 끈다 (규격대로)
+PUNCH='d["meta"]["ending"]="punch"; d["meta"]["curtainCloseSec"]=0; d.pop("cta", None)'
+
+tn "S131 규격대로 쓴 펀치 엔딩 편은 조용하다" \
+  "$(run "$(mk s131_ok "$PUNCH")")" "S131"
+
+t "S131 펀치 편은 S15 cta 누락으로 안 막힌다 (없는 물건을 안 조른다)" \
+  "$(run "$(mk s131_nos15 "$PUNCH")")" "계약 통과"
+
+tn "S131 펀치 편에 S16 약속 문구 판정이 안 돈다" \
+  "$(run "$(mk s131_nos16 "$PUNCH")")" "S16 promise"
+
+t "S131 어휘 밖 값을 잡는다 (오타가 조용히 full 로 떨어지는 자리)" \
+  "$(run "$(mk s131_vocab 'd["meta"]["ending"]="Punch"')")" "S131 meta.ending.*어휘 밖"
+
+t "S131 펀치 편에 cta 블록이 남아 있으면 잡는다 (반쯤 켜진 꼬리)" \
+  "$(run "$(mk s131_halfcta 'd["meta"]["ending"]="punch"; d["meta"]["curtainCloseSec"]=0')")" \
+  "S131 meta.ending='punch' 인데 cta 블록이 있다"
+
+t "S131 커튼을 «안 적은» 펀치 편을 잡는다 (폴백 0.6 이라 커튼이 닫힌다)" \
+  "$(run "$(mk s131_nocurtain 'd["meta"]["ending"]="punch"; d.pop("cta", None)')")" \
+  "meta.curtainCloseSec 이 없다"
+
+t "S131 커튼이 0 이 아닌 펀치 편을 잡는다" \
+  "$(run "$(mk s131_curtainon "$PUNCH"'; d["meta"]["curtainCloseSec"]=0.6')")" \
+  "meta.curtainCloseSec=0.6"
+
+t "S131 펀치 편의 sayCard 를 잡는다 (커튼이 없어 설 자리가 없다)" \
+  "$(run "$(mk s131_saycard "$PUNCH"'; d["meta"]["sayCard"]=True')")" \
+  "meta.sayCard 가 켜져 있다"
+
+t "S131 tailHoldSec 범위를 본다" \
+  "$(run "$(mk s131_hold "$PUNCH"'; d["meta"]["tailHoldSec"]=3')")" \
+  "tailHoldSec.*0~2초"
+
+tn "S131 tailHoldSec 0.5 는 조용하다" \
+  "$(run "$(mk s131_hold_ok "$PUNCH"'; d["meta"]["tailHoldSec"]=0.5')")" "S131"
+
+# 🔴 **바닥을 연 쪽도 지킨다** — `full` 편에서 S15 가 여전히 막아야 한다.
+#    안 그러면 「cta 를 안 써도 통과」가 전 편으로 새고, 그게 ADR-0575 가 잡은 그 병이다.
+t "S131 이 열어 준 길이 full 편으로 새지 않는다 (S15 는 그대로 막는다)" \
+  "$(run "$(mk s131_full_still 'd.pop("cta", None)')")" "S15 cta.promise 누락"
+
+# ── 🔴 S103 — `ending` 이 허용 값이다 (ADR-0626) ────────────────────────────────
+# 🔴 **날짜를 2026-09-16 으로 준다.** mk 기본 날짜(2026-08-20)는 S103 신설일(09-15) 이전이라
+#    규칙이 아예 안 돈다 — 그 날짜로 `tn` 을 쓰면 «안 나왔다»가 **공허하게** 통과한다.
+#    (첫 판이 실제로 그랬다. 아래 «어휘 밖» 짝 시험이 그걸 잡아 줬다 — 두 방향을 같이
+#     시험해야 바닥이 열렸는지 보인다.)
+t "S103 test_variable='ending' 을 받는다" \
+  "$(cnt 'S103' "$(mk s103_ending "$S103_OK"'
+meta["test_variable"] = "ending"' 2026-09-16)")" "^0$"
+
+t "S103 은 여전히 어휘 밖 값을 잡는다 (바닥이 'ending' 한 칸만 열렸다)" \
+  "$(run "$(mk s103_endingg "$S103_OK"'
+meta["test_variable"] = "endingg"' 2026-09-16)" | grep 'S103')" 'meta.test_variable'
+
+# ── 🔴 S123 × 펀치 엔딩 — 정본이 «없는 물건»을 조르지 않는다 (ADR-0626) ───────────
+# 🔴 **날짜를 2026-10-25 로 준다.** S123 은 2026-10-20 이후 편만 보므로 기본 날짜로는
+#    안 돈다 — `_reel_defaults.diff()` 의 펀치 갈래가 **한 번도 안 불린다.**
+#    (4~6편은 10-10~12 라 지금은 이 길을 안 타지만, 다음 B 편은 탄다. 안 열어 두면
+#     그때 「cta.promise 가 비었다」로 막히고 원인이 ADR 두 개 건너에 있다.)
+S123_PUNCH="$S123_FULL"'
+meta["ending"] = "punch"
+meta["curtainCloseSec"] = 0
+del meta["ctaSpec"]
+del meta["handle"]
+d.pop("cta", None)'
+
+tn "S123 이 펀치 편의 ctaSpec·handle·cta.* 를 안 조른다" \
+  "$(run "$(mk s123_punch "$S123_PUNCH" 2026-10-25)")" "S123"
+
+t "S123 은 full 편에서 그대로 막는다 (바닥이 펀치에만 열렸다)" \
+  "$(run "$(mk s123_full_still "$S123_FULL"'
+del meta["ctaSpec"]' 2026-10-25)")" "S123.*ctaSpec"
+
+tn "S123 펀치 편도 series 는 그대로 본다 (꼬리만 면제다)" \
+  "$(run "$(mk s123_punch_series "$S123_PUNCH" 2026-10-25)")" "S123.*series"
+
+t "S123 펀치 편의 series 가 틀리면 여전히 잡는다" \
+  "$(run "$(mk s123_punch_badseries "$S123_PUNCH"'
+meta["series"] = "속마음 극장"' 2026-10-25)")" "S123.*series"
+
+# 🔴 **면제는 면제할 것에만 붙는다** — 첫 판이 `if _punch: return out` 이라 아래
+#    `MUST_CHOOSE`(coverImg)까지 같이 꺼졌다. 커버 그림은 그리드 썸네일을 고르는 칸이고
+#    **엔딩과 아무 상관이 없다.** 꼬리 하나를 면제하려다 「비우면 무조건 첫 컷」이
+#    펀치 편으로 되살아나는 자리였다(ADR-0575 가 잡은 그 병). 그래서 짝으로 시험한다.
+t "🔴 S123 펀치 편도 coverImg 는 반드시 고른다 (면제가 새지 않는다)" \
+  "$(run "$(mk s123_punch_cover "$S123_PUNCH"'
+del meta["coverImg"]' 2026-10-25)")" "S123.*coverImg"
+
+t "🔴 S123 펀치 편의 coverImg TODO 도 잡는다" \
+  "$(run "$(mk s123_punch_todo "$S123_PUNCH"'
+meta["coverImg"] = "TODO 컷 번호"' 2026-10-25)")" "S123.*coverImg"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }

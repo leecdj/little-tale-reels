@@ -71,6 +71,8 @@
 | `meta.speaker` | `child` \| `parent` \| `dad` | **한 편 안에서는 하나.** 「둘 다」는 없다 (ADR-0033 · `S44`~`S46`). `dad` 는 parent 의 **대체**(2026-08-26 신설 · `SPEAKERS`) |
 | `meta.coverSec` | 초 (기본 `0.4`) | 🆕 커버(훅썸네일) 세그먼트 길이 — `prepend-cover.sh` 가 읽어 `reel.mp4` **앞에 붙인다.** 합성 체인의 필수 마지막 단계 (ADR-0129 §8 · ADR-0138) |
 | `meta.landing` | `research` (2026-08-24~) | 🆕 착지 카드 폐지 — **연구 구간이 겸한다** (ADR-0055 · `S31`·`S59`). `landQ`·`landChoices`·`landSec`·`takeaway` 가 남으면 반려한다. 옛값 `open`·`resolved` 는 재고 전용 |
+| `meta.ending` | `full` (기본) \| `punch` | 🆕 **꼬리 전체를 켜고 끈다** ([ADR-0626](decisions/0626-the-tail-is-all-of-it-or-none-of-it.md) · `S131` 하드). `full` = 닫는 커튼 + CTA 엔드카드 + 엔딩곡. `punch` = **전부 없이** 펀치 클로즈업에서 끝 — 그때 `curtainCloseSec: 0` 을 **명시**하고 `cta` 블록을 통째로 지우고 `sayCard` 를 켜지 않는다(셋이 한 묶음이다). 🔴 `parentLine` 은 **지우지 않는다**(캡션 💡 와 `S101` 면제가 쓴다). 안 적으면 `full` — 재고 불변 |
+| `meta.tailHoldSec` | 초 `0`~`2` (기본 `0.5`) | 🆕 `ending: "punch"` 전용 — 마지막 프레임을 그만큼 들고 끝낸다(`compose-reel-v2.sh` 맨 끝 · `tpad`+`apad`). 커튼도 카드도 없어 영상이 **뚝** 끊기므로 그 0.5초가 「끝났다」는 신호 전부다. 🔴 컷 `sec` 에 더하지 않는다 — 더하면 「클립 ≥ 컷」 검사가 멀쩡한 클립을 반려한다(ADR-0626 ⓓ) |
 | `cuts[].rcard` | `true` | 🆕 연구 컷 표시. 리스트 판·SC 비트 시트·`motion`·클립 굽기에서 **전부 빠진다** (ADR-0043 §5 · ADR-0055) |
 | `cuts[].clip` | 정수 (기본 = `n`) | 🆕 같은 클립을 쓰는 인접 컷은 `clipFrom` 간격 **≥0.5초**(점프컷). 이어 붙이면 컷이 아니라 연속 재생이다 (`S42`) |
 | `cuts[].sec` | **4.5초 이하**(자막판) · **6.0초 이하**(음성판 — 연출 상한, `meta.overLength` 로 예외) · 클립 계획(`clips/.clip-plan.json`) 이하 | 슬로모·tpad 보정은 폐지 — 넘치면 하드 실패 (ADR-0032 ③ · [ADR-0132](decisions/0132-clip-duration-from-dialogue.md) · `S38`·`S40`). ~~3.0초~~ 는 2026-08-18 값 |

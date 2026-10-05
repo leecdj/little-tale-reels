@@ -1698,6 +1698,39 @@ if [ -n "$_PK" ] && awk -v v="$_PK" 'BEGIN{exit (v+0 > -1.0)?0:1}'; then
   fi
 fi
 
+# ── 🔴 펀치 엔딩의 «여운 정지» — 마지막 프레임을 조금 더 들고 끝낸다 (2026-10-05 · ADR-0626) ──
+#    사장님 B 엔딩 규격: 「컷5 펀치 클로즈업 **0.5초 정지** 후 바로 끝」. 커튼도 카드도
+#    없으니 영상이 대사 끝에서 **뚝** 끊긴다 — 그 0.5초가 «끝났다»는 신호 전부다.
+# 🔴 **왜 여기인가.** 컷 조각(`seg-NN.mp4`)을 늘리면 그 컷의 «클립 길이 ≥ 컷 길이» 검사와
+#    자막 타이밍이 같이 밀린다(위 「클립이 컷보다 짧습니다」가 그 자리다). 완성본 뒤에
+#    붙이면 **대본·자막·음성 타임라인을 한 칸도 안 건드린다** — `prepend-cover.sh` 가
+#    머리에 하는 일의 거울상이다.
+# 🔴 재인코딩이 한 번 더 들어간다(`tpad` 는 copy 로 안 된다). 그래서 **펀치 편에서만** 돈다 —
+#    `full` 편은 이 갈래를 안 타고 한 프레임도 안 바뀐다.
+# 🔴 소리도 같이 늘린다(`apad`) — 안 늘리면 `-shortest` 없이 먹스된 파일에서 영상만 길어져
+#    마지막 0.5초에 스트림 길이가 어긋난다. 정지 구간은 **무음**이 맞다(음악이 없는 편이다).
+read -r _ENDKIND _TAILHOLD <<EOF
+$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+e=str(m.get('ending') or 'full')
+print(e, '%.3f' % max(0.0, min(2.0, float(m.get('tailHoldSec', 0.5) or 0))))" "$DIR")
+EOF
+if [ "$_ENDKIND" = "punch" ] && awk -v v="${_TAILHOLD:-0}" 'BEGIN{exit (v+0 > 0.01)?0:1}'; then
+  if ffmpeg -y -v error -i "$DIR/reel.mp4" \
+       -vf "tpad=stop_mode=clone:stop_duration=$_TAILHOLD" \
+       -af "apad=pad_dur=$_TAILHOLD" \
+       -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+       -c:a aac -b:a 128k -movflags +faststart \
+       "$W/reel-hold.mp4" && mv "$W/reel-hold.mp4" "$DIR/reel.mp4"; then
+    echo "  ⏹  펀치 여운 ${_TAILHOLD}초 — 마지막 프레임을 들고 끝낸다 (커튼·카드·엔딩곡 없음)"
+  else
+    # 🔴 조용히 넘기지 않는다 — 실패하면 «뚝 끊기는» 영상이 그대로 나간다.
+    echo "  ❌ 펀치 여운 정지를 못 붙였다 — reel.mp4 는 대사 끝에서 바로 끊긴다" >&2
+    exit 1
+  fi
+fi
+
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
 S=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$DIR/reel.mp4")
 printf "\n✅ %s/reel.mp4 · %s · %.1f초\n" "$DIR" "$S" "$D"
