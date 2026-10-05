@@ -107,10 +107,24 @@ def cam_sentence(cut, folder=None):
     return ang + head
 
 
+# ── 시선 — 기본은 «카메라로 돌지 않는다», v2 편의 그 컷만 뒤집는다 (2026-10-05 · ADR-0629)
+#
+# 🔴 두 문장이 **한 자리를 다툰다.** 깃발(`cuts[].gazeCamera`)이 선 컷에서 금지문이 그대로
+#    남으면, 그림은 카메라를 보는데(scene-prompt 가 허가문을 줬다) 클립이 「카메라로 돌지
+#    마라」를 받아 **첫 프레임의 시선을 깨고** 고개를 돌린다. 그림과 클립이 정면으로 싸우는
+#    꼴이고(이 파일 머리 주석 §32 가 적은 그 병) 크레딧을 태운 뒤에 보인다.
+# 🔴 그래서 금지문을 상수로 떼어 **바꿔 끼울 자리**를 만든다. `POSE_HOLD` 의 「시선은
+#    첫 프레임이 둔 자리에 그대로」는 **안 건드린다** — 깃발이 선 컷의 첫 프레임은 이미
+#    카메라를 보고 있으니, 그 줄은 거기서도 맞는 말이다.
+CLIP_GAZE_BAN = ("If someone is looking down or to the side, they keep looking there and "
+                 "NEVER turn toward the camera. ")
+CLIP_GAZE_CAMERA = ("She is looking straight into the camera lens in the first frame and she "
+                    "KEEPS looking into it for the whole shot — the camera is the parent she is "
+                    "talking to. She never turns her face away from it. ")
+
 POSE_COMMON = (
     "The camera is locked off: no pan, no zoom, no dolly, no drift, no shake. "
-    "If someone is looking down or to the side, they keep looking there and "
-    "NEVER turn toward the camera. "
+    + CLIP_GAZE_BAN +
     "🔴 NOBODY AND NOTHING ENTERS OR LEAVES the frame — no new person, no new object, and "
     "nothing that is out of frame in the first frame comes into it. "
     "Do not add text, captions, subtitles, logos or watermarks anywhere."
@@ -818,6 +832,13 @@ def main():
             if not with_note:
                 _cs = _re.sub(r"Camera note \(Korean, follow it\): .*?(?= $|$)", "", _cs).rstrip() + " "
             _common = POSE_COMMON.replace(CAM_EN["static"], _cs, 1)
+            # 🔴 v2 직접 말하기 — 이 컷만 카메라를 본다 (ADR-0629). 그림 쪽
+            #    (`scene-prompt.apply_gaze`)과 **한 깃발**을 읽는다.
+            if c.get("gazeCamera"):
+                if CLIP_GAZE_BAN not in _common:
+                    sys.exit(f"❌ 컷{c.get('n')}: gazeCamera 가 켜져 있는데 클립 프롬프트에 "
+                             f"시선 금지문이 없다 — 바꿔 끼울 자리가 사라졌다 (ADR-0629)")
+                _common = _common.replace(CLIP_GAZE_BAN, CLIP_GAZE_CAMERA, 1)
             if c.get("flashback") is True:
                 _common = FLASHBACK_EN + _common
             _pose = _common + (POSE_TRAVEL if motion else POSE_HOLD)

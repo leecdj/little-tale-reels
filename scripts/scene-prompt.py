@@ -81,6 +81,51 @@ def apply_geom(text, meta):
         return text
     return (text.replace(HEAD_TOP_PCT + "%", _head + "%")
                 .replace(TTL_BAND_PCT + "%", _band + "%"))
+
+
+# ── 시선 — 기본은 «아무도 카메라를 안 본다», v2 편의 그 컷만 뒤집는다 ──────────────
+#    (2026-10-05 신설 · ADR-0629)
+#
+# 🔴 **왜 상수로 뗐나.** 금지문이 `FRAME` 안의 네 줄짜리 문단이라, 예외를 두려면
+#    그 문단을 글자 단위로 다시 적어 맞춰야 했다. 그러면 사본이 둘이 되고 — 이 레포가
+#    「같은 지시의 사본이 셋」으로 이미 앓은 자리다(이 파일 머리 주석 §47) — 한쪽을
+#    고치면 다른 쪽이 조용히 낡는다. 그래서 **금지문의 집을 여기 하나로** 두고
+#    `FRAME` 은 `{GAZE}` 자리만 비워 둔다. 바꿔 끼우는 쪽도 같은 상수를 쓴다.
+#
+# 🔴 **왜 편 단위가 아니라 컷 단위인가.** v2 편에서도 **마지막 해결 컷은 카메라를 안 본다**
+#    (세 시트 전부 컷4 가 그렇다 — 아이와 부모가 서로를 본다). 편 단위 손잡이였으면
+#    그 컷까지 같이 뒤집혀서, 「반쯤 켜진 꼬리」(S131)와 같은 모양의 사고가 **시선에서**
+#    난다. 그러니 손잡이는 `cuts[].gazeCamera` 다.
+GAZE_BAN = """· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
+  line says they look at. If the scene does not say, they look at the other person in the
+  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
+  someone addressing us."""
+
+# 🔴 길이를 금지문과 비슷하게 맞춘다 — 프롬프트는 예산이 있는 칸이고, 한 줄을 넣으면
+#    어딘가 한 줄이 밀린다(clip-prompt.py 의 「컷5 가 통째로 빠졌다」 실측).
+GAZE_CAMERA = """· 🔴 GAZE — she looks STRAIGHT INTO THE CAMERA LENS, eyes meeting the viewer's. The camera
+  is the parent she is speaking to, so her face is turned fully to it and her pupils are
+  centred on it — not past it, not at the floor. Everyone ELSE in the picture looks where
+  the SCENE line says, never at the camera."""
+
+
+def apply_gaze(text, cut):
+    """그 컷이 `gazeCamera` 면 시선 금지문을 «카메라를 본다»로 바꿔 끼운다.
+
+    🔴 **못 찾으면 조용히 지나가지 않고 죽는다.** 금지문이 안 박힌 프롬프트(인서트·물건
+       컷의 `PROP_FRAME`)에 이 깃발이 서면, 바꿀 것이 없으니 **금지문도 허가문도 없는**
+       브리프가 나간다 — 모델이 알아서 고르고, 아무것도 실패하지 않는다. 이 레포가
+       제일 비싸게 배운 꼴이라(CLAUDE.md §9) 여기서 멈춘다. 계약 쪽은 `S132` 가 본다.
+    """
+    if not cut.get("gazeCamera"):
+        return text
+    if GAZE_BAN not in text:
+        sys.exit(f"❌ 컷{cut.get('n')}: cuts[].gazeCamera 가 켜져 있는데 이 프롬프트에 시선 "
+                 f"금지문이 없다 — 얼굴이 없는 컷(인서트·물건)에는 시선이 없다. "
+                 f"깃발을 내려라 (ADR-0629 · S132)")
+    return text.replace(GAZE_BAN, GAZE_CAMERA, 1)
+
+
 FRAME = """ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across the
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
@@ -104,17 +149,14 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
   from the waist up — do not push them half out of the side.
 · 🔴 Every visible body reads as one whole body: head, torso and limbs connected, nothing
   floating, no leg or arm ending in mid-air where the frame does not cut it.
-· 🔴 GAZE — nobody looks at the camera. Each person looks at whoever or whatever the SCENE
-  line says they look at. If the scene does not say, they look at the other person in the
-  room. A face turned to the viewer breaks the shot: this is a scene being overheard, not
-  someone addressing us.
+{GAZE}
 · No text, letters, numbers, UI, arrows or logos anywhere in the picture.
 · 🔴 THE NUMBERS IN THIS FRAME BLOCK ARE INSTRUCTIONS FOR YOU, NOT CONTENT. Never draw a percentage, a number, a measuring line, a guide, a caption, a label, a watermark or any text ANYWHERE in the picture — not in the sky, not on a wall, not floating over the scene. (Measured 2026-09-03: «28.2%» and «55%» — the two layout percentages from these very lines — came back rendered as white text with leader lines across the sky.)
 · 🔴 THE PROPS ARE WHERE TEXT LEAKS IN. Book spines, worksheet pages, name tags, backpack patches, wall posters, calendars, toy blocks and box labels must be BLANK or carry only a small drawn picture — never Korean syllables, never Latin words like «Name». If a prop would normally be printed, draw it printed with a PICTURE instead. (Measured 2026-08-26: a worksheet and a backpack both came back with broken lettering while this line was missing.)
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead.""".replace(
-    "{HEADTOP}", HEAD_TOP_PCT)
+    "{HEADTOP}", HEAD_TOP_PCT).replace("{GAZE}", GAZE_BAN)
 
 # 🔴 **한 자리만 글자를 허용한다 — 펼친 그림책 안** (2026-08-26 사용자 「글 읽는 장면할 때
 #    한국어로 실제 동화책 한 줄과 그림이 있도록 진짜 책처럼 보이게 해」).
@@ -1689,6 +1731,14 @@ def build(folder, only=None):
             + _say_start_block(c) \
             + ("" if (_prop_cut or _nextc is not None) else LAST_ROOM) \
             + _page_block(c.get('overlay'))
+        # 🔴 v2 직접 말하기 — 이 컷만 카메라를 본다 (ADR-0629). **조립 끝에서** 한 번
+        #    지나간다(`apply_geom` 과 같은 자리·같은 이유): 금지문이 모듈 로드 때 큰
+        #    문자열에 박히므로, 컷마다 바꾸려면 로드 시점이 아니라 쓰는 시점이어야 한다.
+        # 🔴 `main()` 이 아니라 `build()` 에 둔 이유 — `--show`(사람이 읽는 화면)와
+        #    파일로 굽는 쪽이 **같은 글**이어야 한다. `main()` 에 두면 `--show` 는 옛
+        #    금지문을 보여 주고 실제로는 허가문이 구워진다 = 승인자가 못 본 것이 나간다.
+        endp = apply_gaze(endp, c)
+        startp = apply_gaze(startp, c)
         out.append((n, tone, endp, startp, shift))
     return out
 
