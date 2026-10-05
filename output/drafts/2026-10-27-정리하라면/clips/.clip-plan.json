@@ -1,8 +1,8 @@
 {
  "v": 1,
- "from": "script-sec",
- "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:90cb073efe1166c333436854b1331325",
+ "from": "measured",
+ "voiceHash": "sha256:0f357571de44fdcacdef5a53b238c61a",
+ "scriptHash": "sha256:27578adce5f9a137b488c236f81a68ff",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,93 +13,87 @@
  "cuts": [
   {
    "n": 1,
-   "need": 1.8,
-   "dur": 3,
+   "need": 4.3,
+   "dur": 5,
    "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 1.2,
+   "estCr": 8.75,
+   "waste": 0.7,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 2.833,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 1.467,
+     "off": 2.833
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.8,
-   "dur": 3,
+   "need": 4.5,
+   "dur": 5,
    "clipFrom": 0.0,
-   "estCr": 5.25,
-   "waste": 1.2,
+   "estCr": 8.75,
+   "waste": 0.5,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.833,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 2.667,
+     "off": 1.833
     }
    ]
   },
   {
    "n": 3,
-   "need": 1.8,
+   "need": 2.7,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.2,
+   "waste": 0.3,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.267,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 1.433,
+     "off": 1.267
     }
    ]
   },
   {
    "n": 4,
-   "need": 0.9,
+   "need": 2.0,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 2.1,
+   "waste": 1.0,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 2.0,
      "off": 0.0
     }
    ]
   }
  ],
  "totals": {
-  "need": 6.3,
-  "dur": 12,
-  "waste": 5.7,
+  "need": 13.5,
+  "dur": 16,
+  "waste": 2.5,
   "clipFrom": 0,
-  "wastePct": 47.5,
-  "estCr": 21.0,
-  "actualCr": 18.0
- },
- "degraded": [
-  1,
-  2,
-  3,
-  4
- ]
+  "wastePct": 15.6,
+  "estCr": 28.0,
+  "actualCr": 24.0
+ }
 }

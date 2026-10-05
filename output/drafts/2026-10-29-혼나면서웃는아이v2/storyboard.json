@@ -178,7 +178,8 @@
       "faceShift": {
         "밀리": "얼굴의 긴장이 풀린다"
       },
-      "prevRef": true
+      "prevRef": true,
+      "sec": 2.0
     }
   ]
 }

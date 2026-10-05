@@ -179,7 +179,8 @@
         "밀리": "기대하던 얼굴이 안도하는 작은 웃음으로"
       },
       "prevRef": true,
-      "reveal": true
+      "reveal": true,
+      "sec": 2.0
     }
   ]
 }
