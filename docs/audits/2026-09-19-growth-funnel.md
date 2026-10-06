@@ -93,7 +93,7 @@
     약한 것이 A를 추천하는 이유다.
   - 공개 중인 22편 본문은 **손대지 않는다**(P8 — 게시물 수정은 영상이 날아간다 · U19 실측).
   - 패치: `docs/audits/patches/GRW-P0-001.md`
-- **기존 결정과의 충돌**: [ADR-0088](../decisions/0088-cta-soft-is-the-slogan-dated.md)(soft 문구는 날짜 이력이 정본) ·
+- **기존 결정과의 충돌**: [ADR-0088](../decisions/_archive/0088-cta-soft-is-the-slogan-dated.md)(soft 문구는 날짜 이력이 정본) ·
   [ADR-0156](../decisions/_archive/0156-positioning-canon-and-profile-shopfront.md) D6(링크 없으면 비운다).
   **뒤집는 것이 아니라 0156 D6 을 엔드카드까지 일관시키는 것**이다 — 0156 은 프로필만 비웠다.
 - **구현 난이도**: **S**
@@ -265,7 +265,7 @@
      8편 중 7편이 동일하다. 단, **ADR-0161 이 「두 칸을 같이 돌리면 원인을 못 가른다」**고
      적었으므로 한 칸씩 돌린다.
   - 패치: `docs/audits/patches/GRW-P1-002.md`
-- **기존 결정과의 충돌**: [ADR-0362](../decisions/0362-the-signboard-and-the-quote-cover.md) 를 **뒤집지 않는다** —
+- **기존 결정과의 충돌**: [ADR-0362](../decisions/_archive/0362-the-signboard-and-the-quote-cover.md) 를 **뒤집지 않는다** —
   호명 줄을 걷은 건 사용자 확정이다. 고치는 것은 **문서와 원장이 그 사실을 모른다는 것**이다.
 - **구현 난이도**: **S**
 - **기대 효과**: 원장 한 칸이 거짓을 안 나른다. 다음 성과평가가 없는 실험을 판정하지 않는다.

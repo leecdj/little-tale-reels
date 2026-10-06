@@ -224,7 +224,7 @@ Little Tale  내 아이 이야기에서 «직접 본다»
 |---|---|---|
 | 배우 | 밀리 · 엄마 · 아빠 · 이야기 선생님 | ADR-0007 · 0010 |
 | 문형 | 「[아이 말 인용] + **진짜 이유**」 | ADR-0114 D5 |
-| 마크 | 영문 `Little Tale` | [ADR-0030](decisions/0030-wordmark-english-only.md) |
+| 마크 | 영문 `Little Tale` | [ADR-0030](decisions/_archive/0030-wordmark-english-only.md) |
 | 색·글꼴 | 코랄 + 파스텔 · Gowun Dodum · Jua | `BRAND.md` §3 |
 | 리듬 | 매일 밤 한 편 | [ADR-0115](decisions/0115-cover-scrim-mid-and-gemini-copy.md) D4 |
 | 목소리 | **사장님 육성**(전 화자) | [ADR-0158](decisions/_archive/0158-voice-is-the-owner-face-stays-milly.md) |

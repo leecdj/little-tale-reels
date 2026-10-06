@@ -74,14 +74,14 @@
 ❌ 나쁨: "우리가 아이의 상상력을 키워요." — 우리 자랑. 사용자에겐 누를 이유가 없다.
 ✅ 좋음: "오늘 밤엔 소리 안 지르고 넘어갈 수 있어요." — 그들이 얻는 것.
 
-🔴 **브랜드 슬로건은 이제 예외다** ([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md),
+🔴 **브랜드 슬로건은 이제 예외다** ([ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md),
 2026-08-27 사용자 확정). 슬로건은 행동 요청 자리가 아니라 **간판 자리**인 `soft` 하단에 산다.
 캡션 착지도 같다 — [ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md) §1 은 착지에
 North Star 세 줄을 두고 「본문에 넣지 말라는 것이지 **간판에 걸지 말라는 게 아니다**」라고 적었다.
 옛 규칙(「브랜드 슬로건은 CTA 슬라이드에 넣지 않는다 — 작은 서명 블록마저 ADR-0009 가 삭제했다」)은
 **0088 이 갈음했다.** 지워진 것은 `sign` **블록**이지 슬로건이 아니다.
 
-### CTA 슬라이드 구성 (구조 = [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md) v3 · 문구 = [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md))
+### CTA 슬라이드 구성 (구조 = [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md) v3 · 문구 = [ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md))
 
 🔴 **여기에 문구를 복제하지 않는다.** 강제되는 문구의 정본은
 `scripts/check-storyboard.py` 의 **날짜별 이력 상수**(`SOFT_HISTORY`·`PROMISE_HISTORY`·`FOLLOW_HISTORY`)이고,
@@ -93,7 +93,7 @@ S16 이 편 날짜에 맞는 값과 글자 단위로 비교한다. 문구를 바
 | `title` | 호명 | **내일도 볼 이유**(오늘 편이 준 이득이 아니라). 우리 자랑 금지 |
 | `promise` | **팔로우 이유 (핵심)** | 계정 정체성(정기성 약속) + 무엇을 매일 받는지. 약속 낱말은 `PROMISE_HISTORY` 가 정본([ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md) 이 발행 단위를 「장」→「편」으로 바꿨다) |
 | `follow` | 행동 유도 | 버튼 문구는 `FOLLOW_HISTORY` 가 정본. 정기성 낱말은 `promise` 에서 이미 썼으니 반복 금지 |
-| `soft` | 제품 예고 + **간판** | 전 편 동일(구조는 0009 §4 그대로). 문구는 `SOFT_HISTORY` 가 정본 — 2026-08-26 편부터 브랜드 슬로건이 첫 줄이다([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md)) |
+| `soft` | 제품 예고 + **간판** | 전 편 동일(구조는 0009 §4 그대로). 문구는 `SOFT_HISTORY` 가 정본 — 2026-08-26 편부터 브랜드 슬로건이 첫 줄이다([ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md)) |
 
 ### 팔로우를 부르는 것 = **정기성 약속**
 - ✅ "**매일 밤 한 편**, 리틀테일. 재우기 전에 써먹는 한 마디를 매일 올려요."

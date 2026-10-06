@@ -57,7 +57,7 @@ output/
 | **월~금 20:00** | 「지금 나갑니다」 한 통 — **Buffer 발행 시각과 같은 시각** |
 | 매일 21:00 | 승인본 게시 경로 |
 
-🔴 **승인 버튼은 없다** ([ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md), 2026-08-18).
+🔴 **승인 버튼은 없다** ([ADR-0029](decisions/_archive/0029-confirm-in-chat-telegram-executes.md), 2026-08-18).
 **확정은 챗에서 하고, 텔레그램은 집행만 한다** — 5분 폴러(`approve-poll`)는 그때 제거됐다.
 그러니 승인은 채팅에 "승인할게" 라고 말하거나, Finder에서 `drafts` → `approved` 로 옮기는 것이다.
 설정·흐름의 정본은 [`PHONE-APPROVAL.md`](PHONE-APPROVAL.md).

@@ -13,7 +13,7 @@ superseded-by:
 
 `check-storyboard.py` 의 `_dated()` 는 강제 문구(`SOFT`·`FOLLOW`·`PROMISE`)를
 **[(언제부터, 무엇)] 이력**으로 두고, 편의 **폴더 날짜**로 값을 고른다. 이 장치는
-[ADR-0088](0088-cta-soft-is-the-slogan-dated.md) 이 만들었고 목적이 명확하다 —
+[ADR-0088](_archive/0088-cta-soft-is-the-slogan-dated.md) 이 만들었고 목적이 명확하다 —
 문구를 바꿀 때 **재고가 한꺼번에 떨어지지 않게** 하는 것이다(그때 7편이 동시에 반려됐다).
 
 ### 실측 — 그 장치가 반대쪽으로 틀렸다

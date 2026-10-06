@@ -20,7 +20,7 @@
 ```
 
 🔴 **확정 방법** — 텔레그램 [✅ 승인] 탭은 2026-08-18에 없어졌다
-([ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md)). 지금은:
+([ADR-0029](decisions/_archive/0029-confirm-in-chat-telegram-executes.md)). 지금은:
 - 채팅에서: **"승인할게"** → 내가 옮기고 큐에 적재한다
 - 직접: Finder에서 `output/drafts/{폴더}` → `output/approved/`로 드래그
 

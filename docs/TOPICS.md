@@ -143,7 +143,7 @@
 | 탐색 실험 | 2 | 새 형식 | 새 축·새 문형 검증. 실측 은행을 넓히는 슬롯 |
 | 제품 축 | 1 | F1·F2 중 | [QUESTIONS.md §제품 축](QUESTIONS.md) — 티어를 올리지 않는 자리 그대로 |
 
-🔴 **형식 층은 2026-09-22 신설** ([ADR-0479](decisions/0479-f3-retires-and-the-series-gets-a-name.md)).
+🔴 **형식 층은 2026-09-22 신설** ([ADR-0479](decisions/_archive/0479-f3-retires-and-the-series-gets-a-name.md)).
 위 프레임 배분(ADR-0114)은 **안 뒤집혔다** — 그 아래 형식이 붙었을 뿐이다.
 - **F3(정보성 리스트)는 편성에서 뺐다** — 7편 실측 도달 중앙 **298** (F2 N · F1 819 의 1/4).
   `F3-GOLDEN.md` 와 make-reel 의 F3 갈래는 **안 지운다**. 되살리는 조건은 ADR-0479 **D5**.
@@ -161,7 +161,7 @@
 - **캐스트는 2형뿐** — A(아이 대사+부모 대사+선생님) · B(아이 대사+선생님).
   기계는 `check-storyboard.py` S69.
 
-### 🆕 무대 축 — 집 안 5 / 집 밖 5 (2026-09-29 신설 · [ADR-0532](decisions/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md))
+### 🆕 무대 축 — 집 안 5 / 집 밖 5 (2026-09-29 신설 · [ADR-0532](decisions/_archive/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md))
 
 위 두 층(**프레임** ADR-0114 · **형식** ADR-0479)은 안 뒤집는다. 그 아래 **무대**가 한 층 더 붙는다.
 

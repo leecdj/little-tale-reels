@@ -15,9 +15,9 @@ superseded-by:
 > main 에 없던 동안 이 결정은 효력이 없었다** — `status: accepted` 를 그대로 믿지 마라.
 >
 > 🔺 **그 사이에 같은 자리를 건드린 결정이 둘 있다** — 읽기 전에 이것부터 본다:
-> · [ADR-0493](0493-the-profile-link-goes-live-with-a-tag.md) 이 **프로필 링크**를 열었다(2026-09-22 ·
+> · [ADR-0493](_archive/0493-the-profile-link-goes-live-with-a-tag.md) 이 **프로필 링크**를 열었다(2026-09-22 ·
 >   ADR-0156 D6 을 갈음). 아래 링크 조항과 **같은 땅**이다.
-> · [ADR-0479](0479-f3-retires-and-the-series-gets-a-name.md) 가 **시리즈 이름**을 세웠고,
+> · [ADR-0479](_archive/0479-f3-retires-and-the-series-gets-a-name.md) 가 **시리즈 이름**을 세웠고,
 >   [ADR-0531](0531-the-series-is-renamed-to-sokmaeum-donghwa.md) 이 그 이름을
 >   「속마음 동화」로 바꿨다(2026-09-30).
 >
@@ -26,7 +26,7 @@ superseded-by:
 >
 > 🔴 **frontmatter 두 칸을 고쳤다 — 본문은 한 글자도 안 건드렸다.**
 > · `status: accepted` → **`proposed`**. main 에 온 적이 없으니 «받아들여진» 적도 없다.
-> · `supersedes: 0156 (§D6 …)` → **비움.** 그 갈음은 **[ADR-0493](0493-the-profile-link-goes-live-with-a-tag.md) 이
+> · `supersedes: 0156 (§D6 …)` → **비움.** 그 갈음은 **[ADR-0493](_archive/0493-the-profile-link-goes-live-with-a-tag.md) 이
 >   먼저 했고 main 에 있다**(ADR-0156 의 `superseded-by:` 가 0493 을 가리킨다).
 >   여기 남겨 두면 한 조항을 둘이 갈음한 것처럼 읽히고, `check-harness` **C7** 이 그걸 잡는다
 >   (실제로 잡혔다 — 2026-09-30).

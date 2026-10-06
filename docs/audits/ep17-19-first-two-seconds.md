@@ -80,4 +80,4 @@ ADR-0495 D1(간판 셋째 줄 = 아이 편 드는 제목)을 이 편들에서 �
 - EP.14~16 의 7일 뒤 값 — 위 표의 ❌ 칸
 - 벤치마크 계정의 팔로우 전환율 (비공개)
 - 인스타 «시험용 릴스(Trial reels)»를 이 계정에서 쓸 수 있는지
-- 링크 클릭·사이트 유입 (`?src=igbio`) 수치 — [ADR-0493](../decisions/0493-the-profile-link-goes-live-with-a-tag.md)
+- 링크 클릭·사이트 유입 (`?src=igbio`) 수치 — [ADR-0493](../decisions/_archive/0493-the-profile-link-goes-live-with-a-tag.md)

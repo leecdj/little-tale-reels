@@ -51,7 +51,7 @@
 
 ---
 
-## 1-A. 🔴 첫 컷은 **동작의 한가운데**에서 연다 (2026-09-29 · [ADR-0532](decisions/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md))
+## 1-A. 🔴 첫 컷은 **동작의 한가운데**에서 연다 (2026-09-29 · [ADR-0532](decisions/_archive/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md))
 
 게시 26편을 전수로 재니 **1만을 넘은 셋이 전부 첫 컷에 큰 몸 동작**이었다.
 
