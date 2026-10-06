@@ -7,7 +7,7 @@
 > 조용히 다른 배우로 그려지는 것보다 멈추는 쪽을 골랐다.
 
 > 🆕 🔴 **시트콤(SC) 트랙은 3D 고정이다** (2026-09-06 사용자 「3d 화풍으로 맞출 거야」 ·
-> [ADR-0340](../../../docs/decisions/0340-dialogue-needs-room-and-the-series-needs-one-look.md) · `S70` 이 기계로 본다).
+> [ADR-0340](../../../docs/decisions/_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md) · `S70` 이 기계로 본다).
 > 화풍 룰렛(ADR-0273)은 **단편**의 장치라 연재물에 걸면 1화가 3D, 2화가 2D 로 나온다 — 실측으로 그렇게 났다.
 > 👉 **그래서 시트콤 배역의 새 시트는 `3d/` 한 장이면 된다**(2D 는 안 만들어도 된다).
 > 속마음 릴스·브리프는 룰렛 그대로라 2D 시트가 계속 필요하다.
@@ -72,7 +72,7 @@
       share a warm face and eye shape
 ```
 
-## 🔴 화풍 = 2D 기본 · 3D 는 3편에 1편 (2026-09-04 · [ADR-0273](../../../docs/decisions/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md))
+## 🔴 화풍 = 2D 기본 · 3D 는 3편에 1편 (2026-09-04 · [ADR-0273](../../../docs/decisions/_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md))
 
 화풍은 **둘**이다 — `2d`(외곽선 플랫 · 새 편의 기본)와 `3d`(3편에 1편).
 `flat`·`paint` 는 은퇴했고 재고 재렌더에만 쓴다. 편마다 `meta.cast` 가 정본이고
@@ -156,7 +156,7 @@ rendering technique … Do NOT copy the person. WHO TO DRAW: …"* 로 쓴다 (4
 - **최근 3편과 같은 부모를 연속으로 쓰지 않는다** (`docs/SWIPE-FILE.md` 제작 로그로 확인)
 - 부모의 **얼굴을 클로즈업하지 않는다**. 손·뒷모습·전신 중심 — 보는 부모가 자기를 투영해야 한다
 
-### 연구 선생님 (릴스 전용 · [ADR-0010](../../../docs/decisions/0010-reel-format-hybrid-storyboard.md))
+### 연구 선생님 (릴스 전용 · [ADR-0010](../../../docs/decisions/_archive/0010-reel-format-hybrid-storyboard.md))
 
 - **해설 프레임에만 나온다.** 상황 컷(영상 생성분)에 넣지 않는다 — 밀리와 같은 세계에 있으면
   안 된다. 선생님은 이야기 밖에서 부모에게 말하는 화자다
