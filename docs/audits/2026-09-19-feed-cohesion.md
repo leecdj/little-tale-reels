@@ -512,7 +512,7 @@
 - **왜 문제인가**: 절대룰 8 — *"«끝» = main 도착"*. 이미 **게시된** 편이 main 에 없으면
   ①다른 세션이 그 편의 커버·제목을 못 보고 겹치는 편을 만든다 ②이 감사가 그리드 1번 칸을
   판정하지 못했다(위 표 «확인 불가») ③워크트리가 지워지면 이진 산출물과 함께 죽는다
-  (`CLAUDE.md` §8 · [ADR-0236](../decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)).
+  (`CLAUDE.md` §8 · [ADR-0236](../decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)).
 - **재현 경로**: 위 두 명령.
 - **개선 방향**: 그 브랜치를 `./scripts/branch-finish.sh` 로 닫는다. **이 감사는 하지 않는다** —
   남의 레인이다(`CLAUDE.md` 커밋 위생 §2·3).

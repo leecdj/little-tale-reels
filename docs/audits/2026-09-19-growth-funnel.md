@@ -585,7 +585,7 @@
 
 | 무엇 | 왜 | 확인하려면 |
 |---|---|---|
-| 🔴 **렌더된 산출물(PNG·MP4)을 한 장도 못 열었다** | 이 체크아웃에 **`.png` 0개 · `.mp4` 0개**다(전수 확인). 산출물이 워크트리에서 태어나 본 체크아웃에 없거나 gitignore 다 — [ADR-0236](../decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md) 이 적은 그 병. **DOCTRINE §10 의 완료 게이트 하나를 채우지 못했다** | `./scripts/return-artifacts.sh --all` 뒤 재감사. 엔드카드 판정(GRW-P1-002)은 **템플릿 코드로만** 했다 |
+| 🔴 **렌더된 산출물(PNG·MP4)을 한 장도 못 열었다** | 이 체크아웃에 **`.png` 0개 · `.mp4` 0개**다(전수 확인). 산출물이 워크트리에서 태어나 본 체크아웃에 없거나 gitignore 다 — [ADR-0236](../decisions/0236-artifacts-born-in-a-worktree-must-come-home.md) 이 적은 그 병. **DOCTRINE §10 의 완료 게이트 하나를 채우지 못했다** | `./scripts/return-artifacts.sh --all` 뒤 재감사. 엔드카드 판정(GRW-P1-002)은 **템플릿 코드로만** 했다 |
 | 실물 인스타 프로필의 현재 상태 | 공개·로그아웃 취득을 시도했으나 **HTTP 429**(`curl https://www.instagram.com/littletale_official/`). 레포에는 인스타를 읽는 경로가 없다(`POSITIONING.md:347`) | 사장님 프로필 화면 캡처 1장 (요청은 GRW-P0-002 와 **묶어서 1회**) |
 | 편별 «건너뛰기»·이탈 지점 | 앱 인사이트 안에만 있고 캡처 없음. `_account.json` 이 전 편 55~75% 라고만 적는다 | 참여 탭 캡처(M1)에 같이 온다 |
 | `2026-09-20-왜폰만봐`·`2026-09-29-때릴때` 의 대본·캡션 | `storyboard.json`·`caption.txt` 가 **둘 다 없다**(원격 세션에서 구운 편). 그래서 두 편은 stance 외 라벨이 전부 비어 있다 | 두 편을 원장 라벨로만 다룬다 — 대본 소급은 ADR-0439 D5 가 금지 |

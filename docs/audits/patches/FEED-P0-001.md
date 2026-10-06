@@ -115,6 +115,6 @@ python3 scripts/next-slot.py --kind reel --from-buffer   # → 빈 날 경고
 ## 이 변경이 건드리는 다른 규칙
 
 - [ADR-0185](../../decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) — **지키는 쪽**이다. 뒤집지 않는다.
-- [ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md) 「버퍼 적재가 승인이다」 — `draft` 는 적재가 **안 된** 상태라 승인도 안 선다. 이 검사가 그 경계를 세운다.
+- [ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md) 「버퍼 적재가 승인이다」 — `draft` 는 적재가 **안 된** 상태라 승인도 안 선다. 이 검사가 그 경계를 세운다.
 - [ADR-0263](../../decisions/) 커서 페이지네이션 전수 — `booked_days` 도 전수여야 한다.
 - `CLAUDE.md` §9 «안 터지고 조용히 틀리는 자리는 기계가 본다» — 이 패치가 그 자리 하나를 덮는다.

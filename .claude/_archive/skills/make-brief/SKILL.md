@@ -183,7 +183,7 @@ python3 scripts/edit-brief.py --export output/drafts/{슬러그}
 python3 scripts/next-slot.py --kind brief      # 일요일·수요일 20:00
 ./scripts/publish-buffer.sh output/drafts/{슬러그}
 ```
-🔴 **Buffer 적재가 곧 승인이에요**([ADR-0186](../../../../docs/decisions/_archive/0186-buffer-upload-is-the-approval.md)).
+🔴 **Buffer 적재가 곧 승인이에요**([ADR-0186](../../../../docs/decisions/0186-buffer-upload-is-the-approval.md)).
 올리면 그 뒤는 한 몸 — 보관함 복사 → push → PR → 머지(`branch-finish.sh --merge-content`).
 
 ---

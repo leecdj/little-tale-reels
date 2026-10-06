@@ -451,7 +451,7 @@ voiceHash  저장 != 지금   ← 음성이 다르다
 예약본과 달라진다.** 사장님 판정은 「그대로 둔다」였다. Veo 를 막은 이유가 비용인데
 되굽기가 돈을 더 쓰는 쪽이라서다.
 
-**이건 [ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md) 의
+**이건 [ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md) 의
 «원격판»이고, 그쪽은 기계가 있는데 이쪽은 없다.** `return-artifacts.sh` 는 워크트리↔본
 체크아웃만 안다. 원격 컨테이너에서 태어난 이진 산출물은 **R2 에 올리지 않으면 세션이
 끝나는 순간 사라진다** — git 에 든 텍스트(storyboard·원장·프롬프트)만 남아서, 겉보기엔
@@ -645,7 +645,7 @@ src 가 언제나 같은 창 안이라 **어느 프레임을 가져와도 자막
   + 다른 편 완성본 릴스 8개**(그말이안나와·동생만좋아하잖아·때릴때·소리친밤·왜폰만봐)다.
   완성본은 자막·커버가 구워져 있어 **부품이 아니다.**
 
-원인은 새 것이 아니다 — [ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)
+원인은 새 것이 아니다 — [ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)
 그대로다(워크트리에서 태어나 안 돌아왔다). 다만 **«그러면 재고로 때우자»가 왜 막히는지**는
 여기 안 적혀 있었다. 재고가 없다. 클립을 바꾸려면 **그 컷을 다시 굽는 것 말고 길이 없다.**
 
@@ -2179,7 +2179,7 @@ SKILL.md 가 참이 된다) ⓑ SKILL.md 에서 «라이브로 읽는다»를 �
 
 ### 🔴 산출물을 R2 로 살려 뒀는데 **복원만 403** 이었다 — 갈라진 것은 User-Agent 하나 (2026-09-20)
 
-컨테이너는 워크트리와 달리 **되살릴 수 없다**([ADR-0236](decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)
+컨테이너는 워크트리와 달리 **되살릴 수 없다**([ADR-0236](decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)
 의 원격판). 그래서 세 편의 그림 16장·음성 40줄을 R2 에 올리고 `.assets-r2.json` 을 커밋해
 「새 세션이 `restore-from-r2.py` 한 줄로 받는다」고 인계문을 썼다.
 
