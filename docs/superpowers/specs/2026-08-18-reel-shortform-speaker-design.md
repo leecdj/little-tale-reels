@@ -13,7 +13,7 @@
 |---|---|
 | ✅ **이번에 한다** | 형식별 길이 상한 · 정지 예산 · 슬로모/tpad 폐지 · 꼬리 재설계(커버·착지·CTA) · F3 항목 2줄 융합 · 자극 4종 · 화자 축 `child`\|`parent` · 게이트 배선(계약 + 실물) |
 | ❌ **다음에 한다** | 「둘 다」 화자 · F4 이후 형식 · 착취기 전환(형식 고정) · 벤치마크 릴스 mp4 수집 |
-| ❌ **안 건드린다** | `send-telegram.sh` · `confirm.sh` · `next-slot.py` · `publish-buffer.sh` · `daily-run.sh` · `setup-cron.sh` (**[ADR-0029](../../decisions/0029-confirm-in-chat-telegram-executes.md) 소관 · 다른 세션**) · `brand/templates/storyboard.html` (**다른 세션 미커밋**) · 절대룰 1~7 본문 · `RECIPES.md` · `HOOKS.md` 3극 · F1~F3 골격 |
+| ❌ **안 건드린다** | `send-telegram.sh` · `confirm.sh` · `next-slot.py` · `publish-buffer.sh` · `daily-run.sh` · `setup-cron.sh` (**[ADR-0029](../../decisions/_archive/0029-confirm-in-chat-telegram-executes.md) 소관 · 다른 세션**) · `brand/templates/storyboard.html` (**다른 세션 미커밋**) · 절대룰 1~7 본문 · `RECIPES.md` · `HOOKS.md` 3극 · F1~F3 골격 |
 
 ---
 

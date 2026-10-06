@@ -36,7 +36,7 @@
 - **질문 채굴** — [ADR-0144](../../decisions/0144-caption-question-from-mom-cafe.md) +
   `scripts/mine-questions.py` (PR #116 · 2026-08-31 머지). 맘카페 실측 단일 열린 질문.
   P3는 «배선»만 한다(make-reel 파이프라인 정식 편입 + 캡션 v4 규격과 정합).
-- **문구 교체 장치** — [ADR-0088](../../decisions/0088-cta-soft-is-the-slogan-dated.md)의
+- **문구 교체 장치** — [ADR-0088](../../decisions/_archive/0088-cta-soft-is-the-slogan-dated.md)의
   날짜 소급 면제. CTA 문구 교체(P3-a)가 재사용한다.
 - **감사 규격** — `.claude/audit/DOCTRINE.md` + `audit:backlog` 스킬. P1이 따른다.
 

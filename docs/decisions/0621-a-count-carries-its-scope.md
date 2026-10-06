@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-[ADR-0616](0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md) §Consequences 가
+[ADR-0616](_archive/0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md) §Consequences 가
 `check-harness` 의 `C5` 를 「이름 오타가 있다 — 고치지 않고 비켜 갔다」로 넘겼다. 그 문단에
 두 가지가 들어 있었고 **둘 다 틀렸다.**
 

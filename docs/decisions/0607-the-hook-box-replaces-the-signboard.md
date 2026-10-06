@@ -3,7 +3,7 @@ adr: 0607
 status: accepted
 date: 2026-10-02
 topic: reel
-supersedes: 0520 0495
+supersedes: 0520 0495 0362
 superseded-by:
 ---
 

@@ -439,7 +439,7 @@ v3(7.4cqw)에서 **1줄 91 → 75px** 로 내려왔다(세로 여백도 0.4 → 
 
 `check-storyboard.py` **S74** 이 ①②④ 중 기계가 볼 수 있는 것(①·④·닫힘)을 막는다.
 
-### 🔴 연구 구간은 **3단**이고 컷마다 하는 일이 다르다 (2026-09-03 · [ADR-0211](decisions/0211-the-research-segment-is-three-beats.md))
+### 🔴 연구 구간은 **3단**이고 컷마다 하는 일이 다르다 (2026-09-03 · [ADR-0211](decisions/_archive/0211-the-research-segment-is-three-beats.md))
 
 §5 의 S73·S74 는 **한 컷 안의 문장**을 본다. 세 컷이 서로 **다른 일**을 하는지는 규격이
 없었고, 그래서 관찰·관찰·관찰로 나가도 통과했다. 사용자가 두 편의 연구 대사를 통째로
@@ -784,8 +784,8 @@ ADR-0043 의 나머지 규칙(아래 표)은 그대로 산다. 2026-08-23 이전
 > **주제가 더 알맞는걸 택하는거야**」
 
 여드레에 세 번 막았고 세 번 다 편이 틀린 게 아니었다 — 면제 ADR 이 둘 붙었고
-([0023](decisions/0023-f3-rotation-waiver-once.md) 1회 면제 · [0062](decisions/_archive/0062-transplant-episodes-exempt-from-format-rotation.md) 이식편 면제),
-**자란 예외 목록이 규칙이 틀렸다는 증거**였다([ADR-0060](decisions/0060-speaker-rotation-retired.md) 이 화자축에서 세운 판정 기준).
+([0023](decisions/_archive/0023-f3-rotation-waiver-once.md) 1회 면제 · [0062](decisions/_archive/0062-transplant-episodes-exempt-from-format-rotation.md) 이식편 면제),
+**자란 예외 목록이 규칙이 틀렸다는 증거**였다([ADR-0060](decisions/_archive/0060-speaker-rotation-retired.md) 이 화자축에서 세운 판정 기준).
 
 **지금 형식을 고르는 법 — 주제가 고른다:**
 
@@ -922,7 +922,7 @@ ADR-0129 §8 이 갈음했다(두 편이 커버 없이 나간 사고가 근거�
 
 §5 「어른은 자막으로 말하지 않는다」를 `speaker` 로 갈라 적용한다: `child` 편은 어른이,
 `parent` 편은 **아이가** 자막으로 말하지 않는다. 착지는 **언제나 아이**다(North Star).
-편성은 아이 2 : 부모 1이었다 — 그 화자 로테이션도 폐기됐다([ADR-0060](decisions/0060-speaker-rotation-retired.md)).
+편성은 아이 2 : 부모 1이었다 — 그 화자 로테이션도 폐기됐다([ADR-0060](decisions/_archive/0060-speaker-rotation-retired.md)).
 
 **배선:** 계약 `S44`·`S45`·`S46` · 판정 `SCORECARD` `T16`
 
@@ -933,13 +933,13 @@ ADR-0129 §8 이 갈음했다(두 편이 커버 없이 나간 사고가 근거�
 | # | 규칙 | 대본에서 |
 |---|---|---|
 | ① | 화자가 **나레이션**하는 형식의 숏드라마 | 인용부호 없는 줄은 전부 `meta.speaker` 의 **속마음**이다 |
-| ② | 화자가 아닌 **타인**은 인용으로 **한 번 또는 두 번** 말할 수 있다 | 온전한 인용 줄에 `cuts[].voWho`([ADR-0169](decisions/0169-line-level-speaker-in-the-script.md)) · **한 편에 두 줄까지** |
+| ② | 화자가 아닌 **타인**은 인용으로 **한 번 또는 두 번** 말할 수 있다 | 온전한 인용 줄에 `cuts[].voWho`([ADR-0169](decisions/_archive/0169-line-level-speaker-in-the-script.md)) · **한 편에 두 줄까지** |
 | ③ | 나레이터는 화면에서 **표정으로만** 연기한다 — 입모양 없이 | 🔴 **나레이터는 인용 줄을 들지 않는다** |
 
 > 「엄마가 나레이션이면 엄마는 입모양 안 움직이고 속으로 하는 생각처럼 … 밀리가 말을
 > 한다면 quote 로 말을 하는 거지, 영상에서도 입모양 매칭하고」
 
-🔴 **왜 ③이 규칙이 되어야 했나:** 파생([ADR-0320](decisions/0320-inner-voice-moves-no-mouth.md)·[ADR-0325](decisions/0325-a-quote-beside-narration-is-a-thought.md))이
+🔴 **왜 ③이 규칙이 되어야 했나:** 파생([ADR-0320](decisions/0320-inner-voice-moves-no-mouth.md)·[ADR-0325](decisions/_archive/0325-a-quote-beside-narration-is-a-thought.md))이
 «줄이 전부 인용이면 실제 대사»로 읽는다 — 그래서 **나레이터 자신의 인용 줄**은 나레이터
 입을 움직인다. 실측으로 2026-09-06 의 세 편이 전부 그 구멍에 빠져 있었고 계약을 통과했다.
 

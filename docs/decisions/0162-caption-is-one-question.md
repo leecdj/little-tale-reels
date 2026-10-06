@@ -102,10 +102,10 @@ make-caption.py   <편폴더>                        → 채택된 줄이 캡션
 | [ADR-0087](_archive/0087-first-comment-abolished-caption-carries-it.md) | **§1 의 «고백 골격»만** | 🔴 **첫 댓글 폐지(§1 첫 문장)는 그대로다** — `comment.txt` 는 여전히 없는 게 정상이다. §3 소급 면제도 산다 |
 | [ADR-0093](_archive/0093-caption-always-carries-research.md) | **§1 «항상» · §2 자리 · §4 3문장 규격** | §3(편당 하나) · §5(소급) 는 **인용이 있는 편에** 그대로 적용된다. 절대룰 7 원장 대조(R2~R4)는 **안 건드린다** |
 
-[ADR-0113](0113-caption-reads-as-told-not-transcribed.md)(A8·A9)와
+[ADR-0113](_archive/0113-caption-reads-as-told-not-transcribed.md)(A8·A9)와
 [ADR-0144](0144-caption-question-from-mom-cafe.md)(Q1~Q3),
 [ADR-0067](_archive/0067-reel-two-bottlenecks-follow-conversion.md) D3(A6),
-[ADR-0031](0031-hashtags-in-caption.md)(B7)는 **갈음하지 않는다 — 전부 v4 에서 그대로 산다.**
+[ADR-0031](_archive/0031-hashtags-in-caption.md)(B7)는 **갈음하지 않는다 — 전부 v4 에서 그대로 산다.**
 🔴 예외 하나: ADR-0113 의 «이모지 고백부 3~4개»는 고백부가 문단 넷이던 시절 값이라
 v4 에서 성립하지 않는다. 같은 규칙(«문단 끝에 하나»)을 문단 하나에 적용하면 **상한이 1**이다.
 
@@ -176,7 +176,7 @@ Q1~Q3 를 전부 통과한다**는 증거다.
 **② A2 상한을 경고로만 둔다.** 안 한다 — 근거는 Consequences 의 ①~③.
 
 **③ 연구 문단을 서명 블록 아래로 옮긴다.** 안 한다 — 구분선 아래는 «편마다 안 바뀌는 고정
-꼬리»라는 게 [ADR-0031](0031-hashtags-in-caption.md) 의 정의다. 편마다 다른 연구를 거기 넣으면
+꼬리»라는 게 [ADR-0031](_archive/0031-hashtags-in-caption.md) 의 정의다. 편마다 다른 연구를 거기 넣으면
 그 정의가 깨지고, 고정 꼬리라서 읽지 않게 된 자리에 근거를 넣는 셈이라 값도 못 치른다.
 
 **④ 정기성 약속을 「자주 올려요」류로 무르게 바꾼다.** 안 한다 — 지킬 수 있는지 없는지

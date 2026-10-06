@@ -1,0 +1,18 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+0548	incident	scripts/clip-voice.py · scripts/gen-voice-onetake.py		대사 소리가 쉼·음소거·비트레이트 세 곳에서 깎였다 — GAP_K 1.0·asrc 원본·192k·TAIL 0.16·속마음 1.2배는 지금 코드에 있다	scripts/clip-voice.py:55 · scripts/gen-voice-onetake.py:1211
+0553	absorbed	docs/LESSONS.md §적재가 곧 발행이 됐다 · scripts/publish-buffer.sh		«나중»을 부탁했는데 sent 면 사고다 — 90초 재확인·실측 dueAt 기록이 publish-buffer.sh 와 LESSONS 에 산다	docs/LESSONS.md:100 · scripts/publish-buffer.sh:579
+0579	absorbed	scripts/check-storyboard.py (RETIRED_RULES)		F3·SC 전용 규칙 11개를 코드를 도려내지 않고 은퇴시켰다 — 집합과 되살리는 조건이 RETIRED_RULES 에 있다	scripts/check-storyboard.py:79
+0580	absorbed	scripts/check-harness.py (C8-b) · scripts/_rule_number.sh		파일을 건넌 규칙 번호 겹침 13개를 N·D·A25~A28 로 갈랐다 — 발급기와 C8-b 가 지금 지킨다	scripts/check-harness.py:1146 · scripts/_rule_number.sh:41
+0583	absorbed	scripts/check-storyboard.py (S124·S125) · scripts/check-clip-prompts.py (K99) · scripts/check-prompts.py (P13)		굽기 직전에 서던 네 판정을 대본 단계로 당겼다 — S124·S125·K99·P13 과 gen-say-clips 의 sec 거부로 산다	scripts/check-storyboard.py:4344 · scripts/check-clip-prompts.py:188 · scripts/gen-say-clips.py:332
+0586	absorbed	scripts/ship-check.sh		ship-check 가 «아직 안 한 일»(🔧)과 «결함»(❌)을 가르고 --fix 는 할 일만 돌린다 — 전부 그 스크립트에 있다	scripts/ship-check.sh:54 · scripts/ship-check.test.sh:2
+0589	incident	scripts/approve-scenes.sh		빈 폴더도 sha256 을 내놔 그림 0장이 «승인»을 받았다 — 이제 cut*.png 머릿수로 센다	scripts/approve-scenes.sh:42 · scripts/approve-scenes.test.sh:55
+0591	incident	brand/reel-defaults.json · scripts/check-storyboard.py (S118)		coverLeadSec 0.05 는 커버가 한 프레임뿐이라 썸네일이 본편이 됐다 — 정본 0.1 은 reel-defaults 와 S118 에 있다	brand/reel-defaults.json:10 · scripts/check-storyboard.py:2307
+0593	incident	scripts/check-render.py (R11_4_DARK_MIN)		글자가 커지면 외곽선 비율이 내려간다 — R11-4 문턱 0.10→0.06 이 check-render 에 상수로 있다	scripts/check-render.py:156 · scripts/check-render.py:2236
+0595	incident	scripts/gen-voice-onetake.py		--say-only 가 거른 segs 로 음성 원장을 쳐내 줄이 사라졌다 — _all_lids_full 이 거르기 전에 잡는다	scripts/gen-voice-onetake.py:1169 · scripts/gen-voice-onetake.py:1192
+0601	incident	scripts/gen-voice-onetake.py (meta.sayRate) · scripts/check-layer2.py		엄마 한 마디만 미는 칸이 없었다 — meta.sayRate 와 «층2 판정은 해시로 본다»가 그 두 스크립트에 있다	scripts/gen-voice-onetake.py:1942 · scripts/check-layer2.py:185
+0603	incident	scripts/check-harness.py (C20)		큰따옴표 안의 백틱은 «말»이 아니라 명령이다(bash -n 은 통과) — 렉서 판정 C20 이 .sh 전수를 본다	scripts/check-harness.py:1275 · scripts/check-harness.test.sh:601
+0612	absorbed	scripts/fit-to-voice.py · scripts/check-storyboard.py (S128)		게이트는 답이 이미 나와 있는 자리로 옮긴다 — 「클립보다 긴 컷」을 fit-to-voice·S128 이 굽기 전에 잡는다	scripts/fit-to-voice.py:340 · scripts/check-storyboard.py:6045
+0616	absorbed	scripts/check-storyboard.py (S130 · SOFT_RULES)		「대사는 2~3번 자리」(옛 S129 ②)를 은퇴시키고 길이 조항만 S130 으로 옮겼다 — 둘 다 check-storyboard 에 있다	scripts/check-storyboard.py:5860 · scripts/check-storyboard.py:1566
+0621	keep			숫자는 범위를 같이 적는다 · «경고 수»로 고침을 못 잰다 — 기계가 없고 살아있는 문서가 안 들었다(LESSONS 이식 후보)	
+0630	incident	scripts/check-render.py · scripts/check-storyboard.py (S132)		앞 커버 없는 v2 편에 커버 규격을 묻던 R11-1 을 레이아웃으로 건너뛰고 S132 가 «렌즈»도 센다	scripts/check-render.py:1735 · scripts/check-storyboard.py:1028
+0634	keep			문서 다이어트의 자와 네 판정·보관 절차(D1~D6) — 이 감사가 지금 집행 중인 정본이다	

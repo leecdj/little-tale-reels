@@ -1,6 +1,6 @@
 # PHONE-APPROVAL — 폰으로 받는 것 (텔레그램)
 
-> 🔴 **2026-08-18 전면 개정 ([ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md)).**
+> 🔴 **2026-08-18 전면 개정 ([ADR-0029](decisions/_archive/0029-confirm-in-chat-telegram-executes.md)).**
 > 예전에는 여기가 **승인 게이트**였다 — 초안이 폰으로 오고 [✅ 승인] 버튼을 눌렀다.
 > **지금은 아니다.** 확정은 **챗에서** 하고, 텔레그램은 **집행만** 한다.
 > 승인/보류 버튼은 없어졌고 `telegram-notify.sh`·`telegram-poll.sh` 도 폐기됐다.
@@ -48,7 +48,7 @@
 | 번호 | 내용 | 카드뉴스 | 릴스 |
 |---|---|---|---|
 | 0️⃣ | 산출물 (슬라이드 앨범 / mp4 + 커버) | ✅ | ✅ |
-| 1️⃣ | 캡션 (**해시태그 포함** · [ADR-0031](decisions/0031-hashtags-in-caption.md)) | ✅ | ✅ |
+| 1️⃣ | 캡션 (**해시태그 포함** · [ADR-0031](decisions/_archive/0031-hashtags-in-caption.md)) | ✅ | ✅ |
 | 2️⃣ | 첫 댓글 (우리 말 + 글자 투표) | ✅ | ✅ |
 | 3️⃣ | 대체 텍스트 | ✅ | — |
 | 4️⃣ | 음원 후보 | ✅ | — (이미 입혀져 있다) |

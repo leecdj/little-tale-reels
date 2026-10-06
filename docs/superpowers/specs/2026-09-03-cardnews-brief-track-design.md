@@ -44,7 +44,7 @@
 | **3차** | 「철학 전공 실업률 3.2% vs 컴공 6.1%」 · 「DeepMind 가 철학자를 채용」 — **집계 블로그에서만 나왔다** |
 
 🔴 **3차가 이 축의 급소다.** 후킹은 제일 센데 원 출처를 못 봤다. 이 레포는 같은 병을
-[ADR-0211](../../decisions/0211-the-research-segment-is-three-beats.md) 에서 이미 앓았다 —
+[ADR-0211](../../decisions/_archive/0211-the-research-segment-is-three-beats.md) 에서 이미 앓았다 —
 사용자 원고의 「아이 268명」을 못 찾아 모양만 남기고 수치를 원장 값으로 되돌렸다.
 **그래서 이 트랙의 심장은 디자인이 아니라 «근거 원장»이다.**
 
@@ -226,7 +226,7 @@ docs/QUEUE.md ─▶ rank-brief.py ─▶ brief.json ─▶ check-brief.py ─�
 
 🔴 **기계가 안 보는 것**: 「이 다리가 진짜 4~8세인가」·「근거가 주장을 지탱하나」는
 기계가 못 본다. `brief-referee` 와 사람이 본다
-([ADR-0211](../../decisions/0211-the-research-segment-is-three-beats.md) 이 `S81` 에서
+([ADR-0211](../../decisions/_archive/0211-the-research-segment-is-three-beats.md) 이 `S81` 에서
 같은 선을 그은 그대로).
 
 ### 4-1. 심판 — `brief-referee`

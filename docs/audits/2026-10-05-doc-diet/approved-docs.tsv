@@ -1,0 +1,5 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+CARDNEWS-STYLES.md	absorbed	.claude/skills/make-cardnews/SKILL.md		옛 카드뉴스 «스타일 2개» 색인 — 지금 도는 것은 세 시리즈이고 정본은 make-cardnews 스킬이다	docs/CARDNEWS-STYLES.md:3 · .claude/skills/make-cardnews/SKILL.md
+PERSONA.md	keep			사장님 인터뷰 10문항 + 카톡 실측 12건에서 나온 «사장님이 말하는 법» — POSITIONING §5 는 화자만 들고 리듬·태도는 안 든다	docs/PERSONA.md:2 · docs/POSITIONING.md:124
+WRITERS-ROOM.md	keep			작가실 작업 순서의 유일한 권위 — PRODUCTION.md·COMPANY.md 가 가리킨다 (PRODUCTION 은 커널이 부른다)	docs/PRODUCTION.md:6 · docs/COMPANY.md:7
+rule-triage.md	absorbed	scripts/check-storyboard.py		규칙 세 단의 2026-10-02 스냅샷 — 정본은 SOFT_RULES 한 곳이고 ADR-0616 이 「낡았다」고 적었다	scripts/check-storyboard.py:1566 · docs/decisions/0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md:185

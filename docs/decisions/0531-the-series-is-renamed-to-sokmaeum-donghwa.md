@@ -17,7 +17,7 @@ superseded-by:
 > The goal is to connect the Instagram content more directly to Little Tale's core product:
 > children creating their own stories.
 
-이름을 화면에 세운 것은 [ADR-0479](0479-f3-retires-and-the-series-gets-a-name.md) **D3** 이고,
+이름을 화면에 세운 것은 [ADR-0479](_archive/0479-f3-retires-and-the-series-gets-a-name.md) **D3** 이고,
 그 ADR 은 「어디에 세우는지는 이 ADR 이 정하지 않는다」고 자리를 비워 뒀다. 이 결정이 그 자리를 채우면서
 이름 자체를 바꾼다.
 
@@ -62,7 +62,7 @@ superseded-by:
 사장님 택1 (2026-09-29 · 결정 시트 C=A안).
 
 옛 문구 「속마음에 **자막**을 다는, 속마음 극장」은 **형식**을 약속했다. 「자막을 단다」는
-[ADR-0532](0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md) 의 «그림이 더 말하게 한다»와
+[ADR-0532](_archive/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md) 의 «그림이 더 말하게 한다»와
 정면으로 어긋난다. 새 문구는 캡션 정체성 줄(ADR-0206)과 **한 글자도 안 어긋난다.**
 
 ### D3 — 소급하지 않는다. 발행분은 그대로 둔다

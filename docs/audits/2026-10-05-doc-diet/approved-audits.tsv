@@ -1,0 +1,42 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+docs/audits/2026-08-06-backlog.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-19-density-labeling.md	keep			감사 명령·직원이 이름으로 부른다 — 리포트가 아니라 참조 자료로 산다	.claude/commands/audit/ · .claude/agents/
+docs/audits/2026-08-31-caption-gate-baseline.md	keep			감사 명령·직원이 이름으로 부른다 — 리포트가 아니라 참조 자료로 산다	.claude/commands/audit/ · .claude/agents/
+docs/audits/2026-08-31-consolidation/p0-baseline.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-adr.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-caption.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-design.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-gates.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-knowledge.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-mechanical.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-process.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-reel.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-08-31-consolidation/p1-summary.md	incident	docs/audits/2026-09-19-backlog.md		1회성 감사 리포트 — 최신 백로그 감사가 그 발견을 잇는다 (DOCTRINE: 리포트는 1회성)	.claude/audit/DOCTRINE.md:149
+docs/audits/2026-09-19-backlog.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/2026-09-19-copy.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/2026-09-19-feed-cohesion.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/2026-09-19-growth-funnel.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/2026-09-19-hook-retention.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/ep17-19-first-two-seconds.md	keep			감사 명령·직원이 이름으로 부른다 — 리포트가 아니라 참조 자료로 산다	.claude/commands/audit/ · .claude/agents/
+docs/audits/patches/BKL-P0-001.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/BKL-P0-002.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/BKL-P0-003.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/BKL-P0-004.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/BKL-P0-005.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/FEED-P0-001.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/FEED-P0-002.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/FEED-P0-003.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/FEED-P1-007.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/FEED-P1-009.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/GRW-P0-001.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/GRW-P0-002.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/GRW-P1-001.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/GRW-P1-002.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/GRW-P1-003.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P0-001.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P0-002.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P1-002.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P1-003.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P1-004.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P1-005.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md
+docs/audits/patches/HOOK-P1-006.md	keep			최신 감사 묶음 또는 승인 대기 패치 — 아직 읽힌다	docs/audits/2026-09-19-backlog.md

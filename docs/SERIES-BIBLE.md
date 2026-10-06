@@ -10,7 +10,7 @@
 
 > 신설 2026-09-06 · **전면 개정 2026-09-06** (사용자: 나이·관계·대사극·카메라 확정).
 > 결정은 [ADR-0336](decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) ·
-> [ADR-0337](decisions/0337-dialogue-driven-and-shot-wide.md).
+> [ADR-0337](decisions/_archive/0337-dialogue-driven-and-shot-wide.md).
 > 🔴 **여기는 «누가 어떤 사람인가»의 정본이다** — 시리즈물은 인물이 **안 변해서** 웃긴다.
 > 작업 순서는 [`WRITERS-ROOM.md`](WRITERS-ROOM.md), 형식·비트·**카메라**는 [`REEL-SITCOM.md`](REEL-SITCOM.md).
 >
@@ -48,7 +48,7 @@
 **돌아갈 자리(status quo)** — 편이 끝나면 집은 원래대로다. 달라지는 건 하나:
 **그날의 미안함이 조금 덜어진다.** 🔴 아이는 **성장하지 않는다.** 화해한다.
 
-**웃음의 대상** — ✅ **아이도 선다**(2026-09-06 사용자 확정 · [ADR-0339](decisions/0339-the-child-can-be-the-joke.md)): 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」. 웃긴 건 이 아이가 **한 짓**이다 — 과잉·자신만만함·반 박자 빠른 손.
+**웃음의 대상** — ✅ **아이도 선다**(2026-09-06 사용자 확정 · [ADR-0339](decisions/_archive/0339-the-child-can-be-the-joke.md)): 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」. 웃긴 건 이 아이가 **한 짓**이다 — 과잉·자신만만함·반 박자 빠른 손.
 🔴 **선은 «대상»이 아니라 «존엄»이다** — 밀리는 웃음거리가 되어도 **초라해지지 않는다.** 반전 뒤에도 기가 안 죽는다(짱구의 실제 규칙이 그것이다). §8 금지선 넷을 본다.
 
 ## 3. 캐스트 — 코믹 관점으로 짠다
@@ -162,7 +162,7 @@
 > 사용자 확정: 「완전 숏츠처럼 **한방에 자극적으로 가는 하나** 에피소드여야 하는데」
 
 **45초 안 · 장면 5~12컷 · 자막 30줄 안(한 줄 27자) · 화풍 3d 고정 · 사고 하나.**
-🔴 길이·컷·줄·자수를 2026-09-06 에 두 번 늘렸다([ADR-0340](decisions/_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md) → [ADR-0341](decisions/0341-dialogue-length-is-the-drama-not-the-clock.md)) — 「저 대사 저게 다야?」 → 「22초 이상 되어도 되니까 상황을 더 잘 **연기하게**」. **늘어난 자리에 무엇을 쓰는지**는
+🔴 길이·컷·줄·자수를 2026-09-06 에 두 번 늘렸다([ADR-0340](decisions/_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md) → [ADR-0341](decisions/_archive/0341-dialogue-length-is-the-drama-not-the-clock.md)) — 「저 대사 저게 다야?」 → 「22초 이상 되어도 되니까 상황을 더 잘 **연기하게**」. **늘어난 자리에 무엇을 쓰는지**는
 [`REEL-SITCOM.md`](REEL-SITCOM.md) **§5-0**(리액션 줄·끼어들기·정의문 금지)이 진다. 규격의 권위는
 [`REEL-SITCOM.md`](REEL-SITCOM.md) §5(`S97`)이고, 비트는 §1(`S52`)이다.
 
@@ -195,8 +195,8 @@
 | | |
 |---|---|
 | 기본 | **인물이 서로에게 말한다.** 자막은 그 대사다 |
-| 화자 표시 | 🔴 대사 줄마다 `cuts[].voWho` — 누가 말하는지 대본이 든다([ADR-0169](decisions/0169-line-level-speaker-in-the-script.md)) |
-| 인용 상한 | 🔴 **폐지**([ADR-0337](decisions/0337-dialogue-driven-and-shot-wide.md)) — 「편당 한두 줄」은 내레이션 포맷의 규칙이었다 |
+| 화자 표시 | 🔴 대사 줄마다 `cuts[].voWho` — 누가 말하는지 대본이 든다([ADR-0169](decisions/_archive/0169-line-level-speaker-in-the-script.md)) |
+| 인용 상한 | 🔴 **폐지**([ADR-0337](decisions/_archive/0337-dialogue-driven-and-shot-wide.md)) — 「편당 한두 줄」은 내레이션 포맷의 규칙이었다 |
 | 내레이션 | 쓸 수 있지만 **예외**다. 쓰면 그 줄은 입이 안 움직인다([ADR-0320](decisions/0320-inner-voice-moves-no-mouth.md)) |
 | 한 컷 한 사람 | 🔴 **한 컷에서 입이 움직이는 사람은 하나**다 — 둘이 말하면 **컷을 나눈다** |
 | 길이 | 한 줄 14자 · 펀치 낱말은 **줄 끝** · 조크를 설명하지 않는다 |
@@ -208,7 +208,7 @@
 부모를 **애정으로** 그린다. 매 편 끝은 **화해**다.
 
 **절대 안 하는 것**
-- 🔴 **아이가 초라해지지 않는다** ([ADR-0339](decisions/0339-the-child-can-be-the-joke.md) 가 «아이를 조롱하지 않는다»를 갈았다). 넷이 금지다:
+- 🔴 **아이가 초라해지지 않는다** ([ADR-0339](decisions/_archive/0339-the-child-can-be-the-joke.md) 가 «아이를 조롱하지 않는다»를 갈았다). 넷이 금지다:
   ① **모욕·창피 주기** — 웃음거리가 되어도 **당당하다**
   ② **어른 편에 서서 아이를 비웃기** — 카메라가 아이를 내려다보지 않는다(아이 눈높이가 기본)
   ③ **아이의 «못하는 것»을 웃음거리로 삼기** — 밀리의 계산은 **맞는다.** 웃긴 건 순서지 능력이 아니다

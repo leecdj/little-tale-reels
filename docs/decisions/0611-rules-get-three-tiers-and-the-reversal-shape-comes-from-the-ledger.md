@@ -69,7 +69,7 @@ superseded-by: 0616 (§2 의 `S129` ② 「대사는 2~3번 자리」만 — 세
 남은 ②(대사는 2~3번)·③(본문 4~6줄)은 **경고**로 선다. 골격은 이제 검사가 아니라
 **대본이 든다** — `docs/REEL-MASTER.md` 와 `reel-writer` 가 가르친다.
 
-🔴 **정정 (2026-10-05 · [ADR-0616](0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md))
+🔴 **정정 (2026-10-05 · [ADR-0616](_archive/0616-the-dialogue-slot-rule-retires-and-length-gets-a-new-number.md))
 — ② 「대사는 2~3번 자리」는 은퇴했다.** 이 절이 그 조항을 살려 뒀는데 **바로 아래 §3** 이
 못 박은 골격이 「컷1 대사 → 컷2 대사 → …」다. 즉 한 문서 안에서 §2 가 §3 을 금지했다.
 실측으로 편 3/3 이 그 경고를 띄웠고(10-23·24·25), 구조상 피할 수 없었다 — 겉말이 1번 칸이다.

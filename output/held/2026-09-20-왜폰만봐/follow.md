@@ -94,7 +94,7 @@
 🔴 **그리고 이 둘은 «게이트가 틀린 자리»다.** 착지 세 줄은 사장님이 직접 쓴 원고이고,
 이 레포는 그 자리를 이미 정해 뒀다 — 게이트가 사용자 원고를 반려하면 틀린 건 게이트다
 ([ADR-0061](../../../docs/decisions/0061-user-rewrite-outranks-two-gates.md) ·
-[ADR-0168](../../../docs/decisions/0168-craft-rules-take-episode-waivers.md)).
+[ADR-0168](../../../docs/decisions/_archive/0168-craft-rules-take-episode-waivers.md)).
 심판 소견은 «기록»으로 남기고 원고는 원고대로 간다.
 
 🔺 **아직 열려 있는 소견 하나**(1·2차가 같이 짚었고 이번 수정과 무관하다):

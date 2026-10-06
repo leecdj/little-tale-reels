@@ -77,9 +77,9 @@ CTA 프레임을 **해설 프레임 재활용**(교실 톤 + 선생님 누끼)�
 |---|---|
 | 배경 | 크림 (`--bg-cream`) — 카드뉴스 마지막 장과 동일 |
 | 상단 그림(`img`) | 4:3 장면 — **훅의 고리를 닫는 순간**. 편마다 새로 생성 |
-| 약속(`promise`) | 🔴 **전 편 고정 · 정체성 선언 한 문장** (2026-09-01~ · [ADR-0161](decisions/_archive/0161-cta-promise-is-an-identity-declaration.md)). **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `PROMISE_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) 기제). `S16` 이 **토씨까지 일치**로 본다 |
+| 약속(`promise`) | 🔴 **전 편 고정 · 정체성 선언 한 문장** (2026-09-01~ · [ADR-0161](decisions/_archive/0161-cta-promise-is-an-identity-declaration.md)). **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `PROMISE_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md) 기제). `S16` 이 **토씨까지 일치**로 본다 |
 | 버튼(`follow`) | 🔴 **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `FOLLOW_HISTORY`(2026-09-01 에 바뀌었다 · ADR-0161). `S16` 이 토씨까지 강제한다 |
-| 제품 줄(`soft`) | 🔴 **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `SOFT_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) — `S16` 이 토씨까지 강제한다) |
+| 제품 줄(`soft`) | 🔴 **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `SOFT_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md) — `S16` 이 토씨까지 강제한다) |
 
 ## 변형 (이 한 줄만 바꾼다)
 
