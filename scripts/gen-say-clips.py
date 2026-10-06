@@ -249,9 +249,10 @@ def split_lines(folder, n, k, clip, lines=None):
         a, b = edges[i], edges[i + 1]
         out = pathlib.Path(folder) / "voice" / f"v-{n}-{i}.mp3"
         # 가장자리 6ms 페이드 — 이음매 «지직» 방지 (split-caption-lines.EDGE_FADE 와 같은 값)
-        _fd = _scl.EDGE_FADE
+        _fi = _scl.EDGE_FADE if i == 0 else 0.0            # 묶음 가장자리에만 — 안쪽은 맨 자르기 (합성기가 한 덩어리로 잇는다)
+        _fo = _scl.EDGE_FADE if i == k - 1 else 0.0
         r = sh("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.4f}", "-to", f"{b:.4f}", "-i", str(wav),
-               "-af", f"afade=t=in:st=0:d={_fd},afade=t=out:st={max(0.0, (b - a) - _fd):.4f}:d={_fd}",
+               "-af", f"afade=t=in:st=0:d={_fi},afade=t=out:st={max(0.0, (b - a) - _fo):.4f}:d={_fo}",
                "-ar", "44100", "-ac", "1", "-b:a", "192k", str(out))
         if r.returncode != 0:
             raise SystemExit(f"❌ 컷{n}: 줄 {i} 조각을 못 썼다\n{r.stderr}")

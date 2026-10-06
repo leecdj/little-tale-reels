@@ -250,12 +250,16 @@ def split_mp3(src, bounds, outs):
     total = dur(src)
     for i, out in enumerate(outs):
         a = bounds[i]; b = bounds[i + 1] if i + 1 < len(bounds) else total
+        # 🔴 페이드는 **묶음 가장자리에만**(첫 조각 머리 · 끝 조각 꼬리). 안쪽 경계는 맨 자르기다 — 합성기가 조각을
+        #    한 덩어리로 이어 붙이므로(2026-10-06) 안쪽에 페이드를 걸면 말 한가운데 12ms 골이 생긴다.
+        _fi = EDGE_FADE if i == 0 else 0.0
+        _fo = EDGE_FADE if i == len(outs) - 1 else 0.0
         # 🔴 **가장자리 6ms 를 재운다** (2026-10-06 사장님 「다음 대사 넘어갈 때 지직 끊긴다」). 아무 표본에서나
         #    자르면 이음매에서 파형이 뛴다(실측: 컷1-2 경계 점프 0.151 = 편 전체 99.9백분위). 옛 `clip-voice` 가
         #    「말 구간 앞뒤 8ms 를 재운다 — 뚝 끊기면 «탁» 소리가 난다」로 막던 자리인데 그 파일을 지우면서 같이 갔다.
         #    6ms 는 음절보다 훨씬 짧아 들리지 않고, 조각이 빈틈없이 이어지므로 이음매는 12ms 의 얕은 골이 된다.
         r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.4f}", "-to", f"{b:.4f}", "-i", str(src),
-                            "-af", f"afade=t=in:st=0:d={EDGE_FADE},afade=t=out:st={max(0.0, (b - a) - EDGE_FADE):.4f}:d={EDGE_FADE}",
+                            "-af", f"afade=t=in:st=0:d={_fi},afade=t=out:st={max(0.0, (b - a) - _fo):.4f}:d={_fo}",
                             "-ar", "44100", "-ac", "1", "-b:a", "192k", str(out)], capture_output=True, text=True)
         if r.returncode != 0:
             raise SystemExit(f"❌ 조각 쓰기 실패 {out}\n{r.stderr}")
@@ -283,9 +287,25 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--undo", action="store_true", help="마지막 --apply 전으로 되돌린다 (voice/.pre-split)")
-    ap.add_argument("--refade", action="store_true", help="이미 가른 조각의 가장자리만 다시 재운다 (경계는 안 옮긴다)")
+    ap.add_argument("--refade", action="store_true", help="(옛 손잡이) 조각마다 가장자리를 재운다 — 안쪽 골이 생기니 --recut 을 써라")
+    ap.add_argument("--recut", action="store_true", help="clipVoice 컷의 조각을 클립 소리에서 지금 voSec 경계대로 다시 뜬다 (안쪽 페이드 없음 · 경계는 안 옮긴다)")
     a = ap.parse_args()
     d_ = pathlib.Path(a.folder.rstrip("/"))
+    if a.recut:
+        sb_ = json.loads((d_ / "storyboard.json").read_text(encoding="utf-8")); n_ = 0
+        for c in sb_.get("cuts") or []:
+            vs = [float(x) for x in (c.get("voSec") or [])]
+            clip = d_ / "clips" / f"cut{c['n']}.mp4"
+            if not c.get("clipVoice") or not vs or not clip.exists():
+                continue
+            wav = d_ / "clips" / f".recut-{c['n']}.wav"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(clip), "-vn", "-ac", "1", "-ar", "44100", str(wav)], check=True)
+            bounds, acc = [0.0], 0.0
+            for x in vs[:-1]:
+                acc += x; bounds.append(round(acc, 3))
+            split_mp3(str(wav), bounds, [d_ / "voice" / f"v-{c['n']}-{i}.mp3" for i in range(len(vs))])
+            wav.unlink(); n_ += len(vs)
+        print(f"✓ clipVoice 조각 {n_}개를 클립 소리에서 다시 떴다 (안쪽 페이드 없음) — 다음: compose-reel-v2 → ship-check"); return
     if a.refade:
         n_ = 0
         for f in sorted((d_ / "voice").glob("v-*-*.mp3")):
