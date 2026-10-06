@@ -874,4 +874,51 @@ t "🔴 외곽선 0% 는 문턱 아래다"       "$(python3 -c 'print(0.0 < 0.06
 t "🔴 얇은 외곽선(9.5%)은 문턱 위다"  "$(python3 -c 'print(0.095 > 0.06)')" '^True$'
 t "🔴 옛 문턱(10%)이면 9.5% 가 막혔다" "$(python3 -c 'print(0.095 < 0.10)')" '^True$'
 
+# ── 훅 박스 v2 는 «띠»로 잰다 — v1 좌상단 간판 상자가 아니다 ── (2026-10-05) ────────
+# 🔴 v2 화면은 맨 위 25.5% 가 폭 전체 불투명 훅 박스이고 합성기가 원본에서 정확히 490px 를
+#    잘라낸다. 「속마음 동화」 배지는 그 **아래**(y≈512)에 앉는 작은 칩이라 머리를 덮는 자가
+#    아니다. 그런데 has_bug() 는 meta.series 만 보고 갈라서 v2 편에 v1 간판 상자
+#    (x40~620 · y0~672)를 댔고 **멀쩡한 컷을 반려했다** (2026-10-05 어린이집안갈래 컷3).
+# 🔺 R11-13 주석이 스스로 「멀쩡한 컷을 반려했다」를 두 번 적어 둔 자리다 — 세 번째다.
+echo "▶ 화면 갈래마다 «가리는 자»가 다르다"
+# 🔴 `check-render.py` 는 PIL 이 없으면 **스스로 다른 인터프리터로 exec** 한다 —
+#    importlib 로 불러도 그 자리에서 프로세스가 갈려 내 print 가 안 나온다.
+#    그래서 PIL 이 있는 인터프리터를 먼저 고른다(본체가 고르는 것과 같은 자).
+_PY13="$(for c in python3 ~/opt/anaconda3/bin/python3; do
+           "$c" -c 'import PIL' 2>/dev/null && { echo "$c"; break; }; done)"
+[ -n "${_PY13:-}" ] || _PY13=python3
+_band() { "$_PY13" -c "
+import importlib.util, json, sys
+sp = importlib.util.spec_from_file_location('cr','scripts/check-render.py')
+m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+meta = json.loads(sys.argv[1])
+print('%d|%s' % (m.ttl_band_bottom(meta), m.is_v2(meta)))" "$1" 2>/dev/null | grep -E '^[0-9]+\|'; }
+_c() { if [ "$2" = "$3" ]; then echo "  ✓ $1"; else echo "  ✗ $1 — 기대 «$3» 받음 «$2»"; FAIL=1; fi; }
+_c "v2 는 띠 아랫변 490 (25.5%)"        "$(_band '{"layout":"hookbox-v2","series":"속마음 동화"}')" "490|True"
+_c "v1 코너 간판 편은 672 그대로"        "$(_band '{"series":"속마음 동화"}')" "672|False"
+_c "옛 제목띠 편도 그대로"               "$(_band '{}')" "481|False"
+_c "R11-13 이 v2 에서 간판 상자를 안 댄다" \
+  "$(grep -c 'has_bug(_meta13) and not is_v2(_meta13)' scripts/check-render.py)" "1"
+# 🔴 게이트와 합성이 **같은 수**를 봐야 한다 — v2 의 «깎는 선»은 띠 아랫변이 아니라
+#    컷마다 움직이는 «자르는 자리»(cuts[].v2Anchor)다. 안 읽으면 합성이 이미 지켜 준
+#    머리를 게이트가 「깎인다」고 반려한다 (2026-10-05 실측 네 컷).
+_c "R11-13 이 cuts[].v2Anchor 를 읽는다" \
+  "$(grep -c '_c13.get("v2Anchor") is not None' scripts/check-render.py)" "1"
+# 🔴 v2 는 앞 커버를 안 붙인다 — 안 나가는 그림을 막지 않는다. 그리드 썸네일은
+#    meta.thumbAt → Buffer thumbnailOffset 이 맡는다(publish-buffer.sh).
+_c "v2 는 커버 규칙(R11-8·16·21)을 건너뛴다" \
+  "$(grep -c 'p == "f-cover.png" and is_v2(_meta)' scripts/check-render.py)" "1"
+# 🔴 v2 배지가 두 줄(간판 + 회차)이 되면서 회차 칩이 y673~682 에 앉는다. R11-17 이
+#    덜어내는 창이 BUG_BOTTOM(672)에서 끝나 **1px 차이로 밖에 남았고**, R11-5 가 그걸
+#    「되살아난 말풍선」으로 세어 세 편 전 프레임을 반려했다 (2026-10-05 · ADR-0623).
+#    같은 병을 2026-09-23 에 한 번 앓았다 — 규격이 바뀐 자리에 옛 자를 댄 것이다.
+_c "v2 배지 창이 회차 칩까지 내려간다" \
+  "$(grep -c 'V2_BUG_BOTTOM if is_v2(_meta) else BUG_BOTTOM' scripts/check-render.py)" "1"
+_c "v2 배지 창이 회차 칩(y682)보다 아래다" \
+  "$("$_PY13" -c "
+import importlib.util
+sp = importlib.util.spec_from_file_location('cr','scripts/check-render.py')
+m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+print('yes' if m.V2_BUG_BOTTOM > 682 else 'no')" 2>/dev/null | grep -E '^(yes|no)$')" "yes"
+
 [ $FAIL -eq 0 ] && echo "✅ 전부 통과" || { echo "❌ 실패 있음"; exit 1; }
