@@ -4,7 +4,7 @@ status: accepted
 date: 2026-10-06
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0662
 ---
 
 # ADR-0653: `wan3_0` 에는 프롬프트를 **손질하지 않고** 준다 — 그리고 이 길이 대사 컷의 유일한 길이다

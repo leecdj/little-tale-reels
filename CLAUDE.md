@@ -74,8 +74,8 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 
 ## 🔴 원격(폰·웹)에서 대사부터 버퍼 적재까지 된다
 세션을 열면 `check-remote-ready.sh` 가 «어디까지 되나»를 자동으로 찍는다(사장님은 터미널이 없다 — 「이 명령을 돌리세요」는 안내가 아니다).
-🔴 **컷 종류가 모델을 고른다** — 대사 컷은 `./scripts/gen-say-clips.py`(**`wan3_0`** · 우리 TTS 를 먼저 주고 굽는다 ·
-[ADR-0647](docs/decisions/0647-dialogue-clips-move-to-wan30.md) 이 [ADR-0534](docs/decisions/0534-dialogue-clips-are-audio-driven-and-lipsync-gets-measured.md) 의 모델 칸을 갈음), 그 밖은 `./scripts/gen-clips.sh`(Kling).
+🔴 **컷 종류가 모델을 고른다** — 대사 컷은 `./scripts/gen-say-clips.py`(**`minimax_h3_max`** · 그림 1장 + 우리 TTS 1개 → 클립 1개 · **돌아온 클립을 자르지도 소리를 갈아끼우지도 않는다** ·
+[ADR-0662](docs/decisions/0662-dialogue-cuts-are-one-image-one-audio-one-clip-untouched.md) 가 [ADR-0647](docs/decisions/0647-dialogue-clips-move-to-wan30.md)·[ADR-0653](docs/decisions/0653-wan30-gets-the-whole-prompt.md) 을 갈음 · 2026-10-06 사장님 「다 빼, 5로」), 그 밖은 `./scripts/gen-clips.sh`(Kling).
 **Veo 는 안 쓴다** ([ADR-0008](docs/decisions/0008-video-kling-subscription-over-veo.md) · 초당 과금이라 편당 값이 몇 배다).
 🔴 **원격에서 클립이 안 열리면 «다른 모델»로 새지 않는다** — 토큰을 받아 온다([`docs/USER-TASKS.md`](docs/USER-TASKS.md) P3).
    그것도 안 되면 **정지 그림으로 내보내지 말고 그 사실을 말한다.**

@@ -111,19 +111,19 @@
 `shot: "close"` · `cam.note: "대사 컷 — 카메라는 서서 대사가 끝날 때까지 안 움직인다"` ·
 **`faceShift` 는 비운다.**
 
-🔴 **눈을 감으라고 쓰면 안 된다 — 기계 이유가 있다.** 대사 컷은 `clipVoice`(wan3_0)로
+🔴 **눈을 감으라고 쓰면 안 된다 — 기계 이유가 있다.** 대사 컷은 `clipVoice`(minimax · ADR-0662)로
 굽고, 그 모델은 **우리 소리에 맞춰 말하는 얼굴을 다시 그린다.** 출발 그림의 눈이 감겨
 있으면 눈을 **새로 발명**하고, 발명하면 과장한다 — 실측(2026-10-06)에서 승인받은
 «질끈 감은 얼굴»이 완성본에서 **흰자까지 보이게 부릅뜬 얼굴**로 나왔다.
 👉 **게이트 ①-B(그림 승인)를 지나고 영상에서만 드러난다.** `S133`(하드)이 대본 단계에서 막는다.
 
-🔴 **대사 컷은 이 길 하나다** (2026-10-06 사장님 「앞으로 항상 모든 것이 이런 식으로」 ·
-[ADR-0653](decisions/0653-wan30-gets-the-whole-prompt.md)) — 음성 → `fit-to-voice` →
-`plan-clips` → `gen-say-clips.py` → 프레임 → 합성 → ship-check. **손으로 굽지 않는다.**
-그리고 `wan3_0` 에는 생성기 프롬프트를 **손질하지 않고** 준다 — 음절 지도·속도 지시를 떼면
-모델이 제 박자로 움직여 「입이 대사보다 느리다」가 된다(실측 2026-10-06).
+🔴 **대사 컷은 이 길 하나다** (2026-10-06 사장님 「다 빼, 5로 해서 다 진행하자」 ·
+[ADR-0662](decisions/0662-dialogue-cuts-are-one-image-one-audio-one-clip-untouched.md)) — 음성 → `fit-to-voice` →
+`gen-say-clips.py` → 프레임 → 합성 → ship-check. **손으로 굽지 않는다.**
+`gen-say-clips.py` 는 **그림 1장 + 소리 1개 → 클립 1개**를 받아 **자르지도 소리를 갈아끼우지도 않는다**
+(`clip-voice` 는 지웠다). 자막 자리는 **돌아온 소리**로 잰다. 프롬프트는 한 문단(≈400자)이다.
 
-🔴 **대사 컷의 모델은 `wan3_0` 이다** (2026-10-06 사장님 확정 · [ADR-0647](decisions/0647-dialogue-clips-move-to-wan30.md)) — 「앞으로 항상 모든 대사는 wan3_0 + 표정 잠금 이걸로」. 한 컷을 두 모델로 나란히 굽고 고르셨다: 입 모양이 **갈린다**(다묾 → 벌림 → 「오」로 오므림 → 이가 보임). **표정 잠금은 프롬프트가 든다** — 손으로 쓴 프롬프트로 구우면 웃음으로 샌다(실측). 그래서 `gen-say-clips.py` 가 `clip-prompt.py` 의 출력을 쓴다 — 거기에 「웃지 않는다」가 박혀 있다.
+🔴 **대사 컷의 모델은 `minimax_h3_max` 다** (2026-10-06 사장님 확정 · [ADR-0662](decisions/0662-dialogue-cuts-are-one-image-one-audio-one-clip-untouched.md) 가 [ADR-0647](decisions/0647-dialogue-clips-move-to-wan30.md)·[ADR-0653](decisions/0653-wan30-gets-the-whole-prompt.md) 을 갈음). 같은 그림·같은 소리로 다섯 판(wan3_0 긴/짧은 프롬프트 · prime · minimax)을 굽고 **사장님이 영상으로** 고르셨다 — 「완벽하다 좋다 이렇게 하자」. 다른 두 컷에 대도 같았다. minimax 는 우리 TTS 를 **참조**로 받아 복제 목소리로 **다시 말하며 입과 소리를 같이** 만든다 — 그래서 한 몸이다. 대가: 768p→1080p 확대 · 24→30fps · **5초 이상 정수**(2.5크레딧/초).
 
 ## 3-E. 🔴 EP 번호는 **받는다** — 세지 않는다 (2026-10-06 · ADR-0639)
 
@@ -164,7 +164,7 @@ python3 scripts/check-storyboard.py <폴더>        # ③ 계약 (❌ 61 · 🔺
 #                                                  👤 게이트 ①-B 사장님이 그림을 본다
 ./scripts/approve-scenes.sh <폴더>                #    승인 기록 — 없으면 클립이 한 크레딧도 안 탄다
 ./scripts/gen-clips.sh <폴더>                     # ⑤ 속마음 컷 (Kling 3.0)
-./scripts/gen-say-clips.py <폴더>                 #    대사 컷 (wan3_0 · 우리 소리를 먼저 주고 굽는다)
+./scripts/gen-say-clips.py <폴더>                 #    대사 컷 (minimax · 그림 1장 + 소리 1개 → 클립 1개 · 손 안 댐)
 #                                                  🔴 **손으로 higgsfield 를 치지 않는다** (ADR-0653)
 python3 scripts/gen-voice-onetake.py <폴더>       # ⑥ 음성 (TTS · 원테이크)
 ./scripts/render-reel-frames.sh <폴더>            # ⑦ 자막·띠 프레임

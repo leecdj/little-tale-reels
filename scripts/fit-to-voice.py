@@ -335,7 +335,15 @@ def main():
                     print(f"   · 컷{c['n']}: 소리가 클립 것이라 길이를 클립에 맞춥니다 "
                           f"({after}초 → {_cd}초)")
                     after = _cd
-                    slots = [round(_cd / max(1, len(slots)), 2)] * len(slots)
+                    # 🔴 **조각이 이미 클립을 꽉 채우면 그 자리를 그대로 쓴다** (2026-10-06 · ADR-0662).
+                    #    `gen-say-clips` 가 돌아온 소리를 줄 수만큼 잘라 `voSec` 에 적어 둔다 —
+                    #    자막 경계가 **실제 말 구간**이다. 여기서 등분으로 덮으면 둘째 줄 자막이
+                    #    말 한가운데로 간다. 합이 클립과 같을 때만 믿는다(옛 편은 그대로 등분).
+                    _vs = [float(x) for x in (c.get("voSec") or [])]
+                    if len(_vs) == len(slots) and abs(sum(_vs) - _cd) <= 0.05:
+                        slots = [round(x, 3) for x in _vs]
+                    else:
+                        slots = [round(_cd / max(1, len(slots)), 2)] * len(slots)
 
         # 🔴 **클립보다 긴 컷은 여기서 멈춘다 — 프레임 8분을 태우기 전에** (2026-10-02 · ADR-0612).
         #    사장님 「너무 뒤에 체크하는 게이트가 많다 … 시간만 오래 걸린다」. 실측: 오늘
