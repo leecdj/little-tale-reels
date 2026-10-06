@@ -40,7 +40,7 @@ texts.edit.txt   (사람이 글자를 고치는 시트 — Phase 4-9, 필요할 
 
 ## Phase 0-5: 벤치마크 URL 접수 (선택 · ADR-0045)
 
-> 🔴 **scene-story 이식이면 이 스킬의 장 문법 대신 [ADR-0066](../../../docs/decisions/0066-scene-story-cardnews-format.md) 이 정본이다**
+> 🔴 **scene-story 이식이면 이 스킬의 장 문법 대신 [ADR-0066](../../../../docs/decisions/0066-scene-story-cardnews-format.md) 이 정본이다**
 > (2026-08-26 사용자 best-practice 확정): §5 파이프라인(원문 장별 해부 → SCENE_STYLE 화풍
 > 통째 이식 → scene 재구성) · §6 A1 면제 · §7 연구 카드(훅 제외 · 두 문장 서사 · 검증된
 > 출처만) · 마무리는 copydesk 워딩 왕복 → Buffer. 렌더는 `rerender-cardnews.sh` 그대로.
@@ -103,7 +103,7 @@ Read 로 열어 **원본 문장을 장별로 받아 적는다.** 이게 «대사
   ⚠️ `RECIPES.md` 하단의 옛 A~D 표는 폐기됐다 — 권위는 DESIGN-STANDARD 하나다.
 - 고른 레시피와 이유를 `02_angles.md`에 기록하고 사용자에게 한 줄로 알린다.
 
-### 정보형(R1~R6) ↔ 토론형(R7) — 2026-08-18 신설 ([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md))
+### 정보형(R1~R6) ↔ 토론형(R7) — 2026-08-18 신설 ([ADR-0022](../../../../docs/decisions/_archive/0022-cardnews-debate-format.md))
 
 레시피를 고르기 **전에** 이 편이 어느 쪽인지부터 정한다. 둘은 주제 선정 축이 다르다.
 
@@ -407,7 +407,7 @@ python3 scripts/check-render.py              output/drafts/{slug}   # 픽셀
   — 스크립트가 `(date, subtopic, title)` 로 막는다. 그래서 재실행 때 플래그를 뺄 필요가 없다.
 - `hook_type`·`hook_ending` 은 **적을 필요 없다.** `slides.json` 1장에서 스크립트가 뽑아 같이 싣는다
   (원본은 `slides.json` 하나 — `meta.json` 에 또 적으면 어긋나는 순간 낡은 쪽으로 판단한다).
-- `kind:"intro"` 인 편은 일부러 안 쌓는다([ADR-0024](../../../docs/decisions/0024-intro-class-pinned-trio.md)).
+- `kind:"intro"` 인 편은 일부러 안 쌓는다([ADR-0024](../../../../docs/decisions/_archive/0024-intro-class-pinned-trio.md)).
 
 `check-render.py`가 보는 것 — R1 치수 1080×1350 · R2 **렌더 실패**(순백 배경 = 에러 페이지) ·
 R3 PNG 장수 = slides.json 장수 · R4 `img`/`art` 참조 파일 실재(404 방지) ·
@@ -430,17 +430,17 @@ R6 **좌우 34px 안전영역 침범**(가장자리 띠 자체가 균일할 때�
 
 ## Phase 4-5: 캡션 작성 (게시에 필수)
 
-> 🔴 **골격의 권위는 [ADR-0074](../../../docs/decisions/0074-caption-comment-structure-v2.md) 다**
+> 🔴 **골격의 권위는 [ADR-0074](../../../../docs/decisions/_archive/0074-caption-comment-structure-v2.md) 다**
 > (2026-08-26 · 사용자가 Buffer 에서 확정). 아래 절의 옛 성역 두 블록·「물음표 하나」·
 > 「투표 두 줄」은 **폐기됐다** — 새 골격은 [CAPTION-COMMENT.md §v2](../../../docs/CAPTION-COMMENT.md)
 > 가 정본이고 `check-slides.py`(성역 4블록)·`check-comment.py`(A2 · B6 문단 2~5)가 본다.
-> 🔴 **물음표는 신규 편 «1개»다** ([ADR-0144](../../../docs/decisions/0144-caption-question-from-mom-cafe.md) —
+> 🔴 **물음표는 신규 편 «1개»다** ([ADR-0144](../../../../docs/decisions/0144-caption-question-from-mom-cafe.md) —
 > 착지가 **단일 열린 질문**이 되면서 상한이 내려갔다). `check-comment.py` A2 가
 > `Q_DATE`(2026-08-31) 이후 폴더에 1개를 강제하고, 그 전·날짜 없는 폴더만 소급 면제로 2개다
 > (아래 §0144 절과 같은 값이다 — 예전엔 한 파일 안에 두 값이었다).
 > 카드뉴스를 릴스로 옮긴 편은 **같은 캡션·첫 댓글·같은 예약 시각**을 쓴다.
 
-> 🔴 **v3 — 문장 자체의 규격** ([ADR-0113](../../../docs/decisions/0113-caption-reads-as-told-not-transcribed.md) · 2026-08-27 사용자 확정).
+> 🔴 **v3 — 문장 자체의 규격** ([ADR-0113](../../../../docs/decisions/_archive/0113-caption-reads-as-told-not-transcribed.md) · 2026-08-27 사용자 확정).
 > 골격은 그대로고 **쓰는 법**이 셋 붙었다. `check-comment.py` 가 기계로 본다:
 > - **A8 인용부호 금지** — 대사는 간접화법. 「저는 «그거 위험해!» 하고 소리쳤어요」→
 >   「순간 너무 놀라서 **위험하다고** 크게 소리를 쳤어요」. 막는 글자: `« » “ ” " 「 」 『 』 《 》`.
@@ -466,7 +466,7 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 **질문 하나만** 놓고 끝낸다. 이야기는 이미 8장이 다 했다.
 
 > 🔴 **그 질문은 «맘카페 실측 단일 열린 질문»이다 — 전 편 적용** (2026-08-31 ·
-> [ADR-0144](../../../docs/decisions/0144-caption-question-from-mom-cafe.md)).
+> [ADR-0144](../../../../docs/decisions/0144-caption-question-from-mom-cafe.md)).
 > **갈림을 우리가 만들지 않는다.** 갈림을 미리 그어 놓으면 부모가 둘 중 하나를 고를 수는
 > 있어도 자기 사정(둘 다 아니다 · 상황마다 다르다)을 꺼낼 자리가 좁다. 맘카페에는 **이미
 > 갈리고 있는** 질문이 쌓여 있으니 그걸 가져온다 — 후보는 위의 `mine-questions.py` 가 내고,
@@ -486,7 +486,7 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 > <details><summary>🔴 폐기 기록 — 옛 규격은 «두 갈래»였다 (지우지 않는다)</summary>
 >
 > ~~그 질문은 «두 갈래»여야 한다 — 전 편 적용~~
-> ([ADR-0026](../../../docs/decisions/0026-offscreen-text-as-poll.md)).
+> ([ADR-0026](../../../../docs/decisions/_archive/0026-offscreen-text-as-poll.md)).
 > ~~열린 질문(`뭐라고 하세요?`)은 부모가 답을 **작문**해야 해서 참여 문턱이 높고, 인스타
 > 댓글의 **투표 기능**을 한 번도 못 쓴다. `~할까요 ~할까요?` 형으로 쓰되 물음표는 하나다.~~
 > ~~- ⭕ `그림만 보는 아이, 첫 장으로 돌릴까요 그냥 둘까요?`~~
@@ -498,19 +498,19 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 > 같은 두 갈래를 다시 세운다. 그 근거는 이제 값을 잃었다 — 투표 두 줄은 ADR-0074 §3 이
 > 폐지했고(갈림은 질문 안에 있다), 「작문 문턱」은 **부모가 자기 말을 꺼낼 자리**와 맞바꾼
 > 것이었다. 🔴 근거로 걸려 있던 **ADR-0026 자체가 이미 갈음된 번호**다 —
-> [ADR-0074](../../../docs/decisions/0074-caption-comment-structure-v2.md) frontmatter 가
+> [ADR-0074](../../../../docs/decisions/_archive/0074-caption-comment-structure-v2.md) frontmatter 가
 > `supersedes: 0009, 0026` 이다(2026-08-26). 갈음된 번호를 근거로 든 규칙이 이 SKILL
 > 안에서 닷새를 더 살았다 — **ADR 을 갈음할 때 그 번호를 인용한 SKILL·문서를 같이 훑지
 > 않으면 규칙은 문서에 남아 계속 시킨다.**
 > </details>
 
 🔴 **아래 골격은 낡았다 — 카드뉴스 트랙이 멈춘 사이 캡션 규격이 두 번 바뀌었다**
-(2026-09-02 · [ADR-0152](../../../docs/decisions/0152-cardnews-track-paused.md) 로 트랙이 멈춰 있어
+(2026-09-02 · [ADR-0152](../../../../docs/decisions/_archive/0152-cardnews-track-paused.md) 로 트랙이 멈춰 있어
 여기를 다시 쓰지 않는다). 트랙을 재개할 때 **[`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) §1
 (v4·v5 골격)에서 다시 가져온다.** 특히 둘째 줄(«하는 일»)의 정본은 문서도 여기도 아니라
 `scripts/_locale_ko.py` 의 `WHAT_WE_DO_HISTORY` 이고, 지금 값은
 「해외 아동발달 연구를 기반으로, 아이의 속마음을 동화로 풀어내요.」다
-([ADR-0206](../../../docs/decisions/0206-caption-what-we-do-line-is-one-source.md) · 기계는 규칙 A10).
+([ADR-0206](../../../../docs/decisions/0206-caption-what-we-do-line-is-one-source.md) · 기계는 규칙 A10).
 아래 블록은 **2026-08-18 당시의 기록**으로 남긴다.
 
 ```
@@ -526,7 +526,7 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 <해시태그 3~5개 한 줄 — ADR-0031. reach.json 과 글자 그대로 같다>
 ```
 
-> 🔴 둘째 줄이 2026-08-18에 바뀌었다 ([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md) 조항 6):
+> 🔴 둘째 줄이 2026-08-18에 바뀌었다 ([ADR-0022](../../../../docs/decisions/_archive/0022-cardnews-debate-format.md) 조항 6):
 > ~~하나씩 올려요~~(방송) → **같이 정해요**(토론). 계정이 답을 배달하는 곳이 아니라
 > 부모들이 답을 정하는 곳이라는 선언이다. 「매일 밤」은 윗줄이 이미 말했으니 또 넣지 않는다.
 
@@ -534,10 +534,10 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 > `"엄마, 나 친구가 없어." 이 말 들으면 뭐라고 물어보세요?`
 
 🔴 **토론형(R7)도 캡션 착지는 열린 질문 하나다** (2026-08-31 ·
-[ADR-0144](../../../docs/decisions/0144-caption-question-from-mom-cafe.md) 가 갈음).
+[ADR-0144](../../../../docs/decisions/0144-caption-question-from-mom-cafe.md) 가 갈음).
 ~~토론형이면 질문에 갈림을 드러낸다 — 「어떻게 하세요?」(열린 질문)가 아니라 두 갈래를
 보여주고 고르게 한다~~ 는 폐기됐다. `fork` **갈림길 착지는 슬라이드 본문의 구조로 그대로
-남는다**([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md) — ADR-0144 가
+남는다**([ADR-0022](../../../../docs/decisions/_archive/0022-cardnews-debate-format.md) — ADR-0144 가
 「안 바꾸는 것」에 명시했다). 바뀐 건 **캡션 질문**이고, 거기는 편의 포맷을 가리지 않는다.
 > ❌ `동생 생긴 뒤 아기처럼 구는 첫째, 받아줄까요 선을 그을까요?`
 >    — Q3 가 `err` 로 반려한다 (실측 발행편 `2026-08-18-아기가된첫째` 가 이 꼴이다)
@@ -553,7 +553,7 @@ python3 scripts/mine-questions.py output/drafts/{slug}    # ← 착지 질문 �
 | 3 | **물음표는 하나** — 질문 둘이면 고르게 만드는 게 아니라 헷갈리게 만든다 | 11 |
 | 4 | 본문(구분선 앞)에 **해시태그를 쓰지 않는다** — 자리는 구분선 아래 **맨 끝 한 줄**이다 (ADR-0031) | 12 |
 
-성역 두 블록(정기성 약속 · 런칭 예고 — [ADR-0009](../../../docs/decisions/0009-cta-v3-three-blocks-launch-teaser.md)
+성역 두 블록(정기성 약속 · 런칭 예고 — [ADR-0009](../../../../docs/decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md)
 토씨 변경 금지)과 구분선 `—`는 그대로 둔다. 규칙 12가 부재를 잡는다.
 
 > **변경 이력**: 2026-08-04 1,185자 캡션 사고 → 400자 상한 + 해시태그 12~15개.
@@ -575,7 +575,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
   --hashtags "#태그1" "#태그2" "#태그3"
 ```
 
-**규칙 셋 — [ADR-0031](../../../docs/decisions/0031-hashtags-in-caption.md)(0014 를 갈음) ·
+**규칙 셋 — [ADR-0031](../../../../docs/decisions/_archive/0031-hashtags-in-caption.md)(0014 를 갈음) ·
 `check-slides.py`가 기계로 잡는다:**
 
 | | 규칙 | 코드 |
@@ -600,7 +600,7 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 
 
 **계정 자체가 부모들의 토론장이다** — 「아이 말에 뭐라고 답할지 같이 정해요」.
-🔴 **2026-08-27 폐지** ([ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) — 첫 댓글을 안 단다. 아래 7층은 버려진 게 아니라 **캡션 안으로 옮겼다**: `장면 고백 → 실토 → 질문` 을 `caption.txt` 에 쓰고 `comment.txt` 는 만들지 않는다. 옛 편에 남아 있는 것은 그대로 둔다.
+🔴 **2026-08-27 폐지** ([ADR-0087](../../../../docs/decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)) — 첫 댓글을 안 단다. 아래 7층은 버려진 게 아니라 **캡션 안으로 옮겼다**: `장면 고백 → 실토 → 질문` 을 `caption.txt` 에 쓰고 `comment.txt` 는 만들지 않는다. 옛 편에 남아 있는 것은 그대로 둔다.
 없으면 규칙 29가 실패한다.
 
 > 🔴 **처음엔 토론형(R7)에만 걸었는데 그게 틀렸다** (2026-08-18 사용자 지적).
@@ -619,16 +619,16 @@ python3 scripts/make-reach.py output/drafts/{slug} \
 이랬다»는 자기 얘기다. 실패담이 성공담보다 잘 이어진다.
 
 🔴 **아래 «투표 선택지 두 줄»은 이미 폐기된 골격이다 — 새 편에 쓰지 않는다.**
-[ADR-0074](../../../docs/decisions/0074-caption-comment-structure-v2.md) §3 이 투표 두 줄을
-폐지했고(갈림은 질문 안에 있다), [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)
+[ADR-0074](../../../../docs/decisions/_archive/0074-caption-comment-structure-v2.md) §3 이 투표 두 줄을
+폐지했고(갈림은 질문 안에 있다), [ADR-0087](../../../../docs/decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)
 이 첫 댓글 자체를 폐지했다. 게다가 2026-08-31 이후로는 **가져올 «캡션의 갈림»도 없다**
-([ADR-0144](../../../docs/decisions/0144-caption-question-from-mom-cafe.md) — 캡션 착지는
+([ADR-0144](../../../../docs/decisions/0144-caption-question-from-mom-cafe.md) — 캡션 착지는
 갈림이 아니라 맘카페 실측 열린 질문 하나다). 🔴 **기록으로만 남긴다** — 옛 편의
 `comment.txt` 를 읽을 때 이 꼴이 왜 있는지 알아야 하고, `check-comment.py` 의 G5 가
 잔재(「1️⃣」)를 잡을 때 근거가 여기다.
 
 ~~그리고 답 밑에 «투표 선택지 두 줄»을 놓는다 — 전 편 적용~~
-([ADR-0026](../../../docs/decisions/0026-offscreen-text-as-poll.md), 2026-08-18 신설 ·
+([ADR-0026](../../../../docs/decisions/_archive/0026-offscreen-text-as-poll.md), 2026-08-18 신설 ·
 ADR-0074 가 갈음한 번호다).
 ~~**캡션이 물은 그 갈림을 그대로** 선택지로 놓는다 — 다른 걸 물으면 투표가 캡션과 무관해진다.~~
 
@@ -702,7 +702,7 @@ ADR-0074 가 갈음한 번호다).
 ## Phase 4-9: 텍스트 왕복 (사람이 글자를 직접 고친다 — 2026-08-18 신설)
 
 렌더된 PNG 를 보낸 뒤, 사용자가 글자를 고치고 싶어 하면 **JSON 을 열게 하지 않는다.**
-화면에 나가는 글자 전부를 한 파일로 뽑아 준다 ([ADR-0022](../../../docs/decisions/0022-cardnews-debate-format.md) 조항 7):
+화면에 나가는 글자 전부를 한 파일로 뽑아 준다 ([ADR-0022](../../../../docs/decisions/_archive/0022-cardnews-debate-format.md) 조항 7):
 
 ```bash
 python3 scripts/edit-slides.py --export output/drafts/{slug}

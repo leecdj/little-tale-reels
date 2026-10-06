@@ -22,7 +22,7 @@
 읽는 순서: [`WORKFLOW.md`](WORKFLOW.md) 「실제 흐름」 → 아래 「에이전트」·「스킬」 절.
 
 🔴 **승인 서술도 한 곳이다** — 확정은 **챗에서** 하고 텔레그램은 **집행만** 한다
-([ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md) · 정본 [`PHONE-APPROVAL.md`](PHONE-APPROVAL.md)).
+([ADR-0029](../decisions/_archive/0029-confirm-in-chat-telegram-executes.md) · 정본 [`PHONE-APPROVAL.md`](PHONE-APPROVAL.md)).
 옛 그림의 「폰 텔레그램 버튼」은 2026-08-18 에 없어졌다.
 
 ## 에이전트 — 각각 왜 필요한가
@@ -48,9 +48,9 @@
 
 | 스킬 | 역할 | 왜 스킬인가 |
 |---|---|---|
-| **make-reel** | 릴스 오케스트레이터 — 게이트 ⓪·①·①-A·② 를 순서대로 건다 | 지금 **실제로 도는 트랙**이다. 카드뉴스는 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)) |
+| **make-reel** | 릴스 오케스트레이터 — 게이트 ⓪·①·①-A·② 를 순서대로 건다 | 지금 **실제로 도는 트랙**이다. 카드뉴스는 중단([ADR-0152](../decisions/_archive/0152-cardnews-track-paused.md)) |
 | **make-cardnews** | 카드뉴스 오케스트레이터 (휴면 트랙) | "누가 언제 무엇을" = 절차. 매번 설명하지 않으려면 굳혀야 한다 |
-| **collect-trends** | 수집 SOP (3트랙: A 캡처 · B YouTube API · C Reddit·X·Google) | 수집은 **법적 경계**가 있다(ToS). 절차를 문서로 고정해야 실수가 안 난다. **인스타 공개·로그아웃 자동 취득은 열려 있다**([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)) — 로그인·가짜 계정만 막는다. 경계를 넓게 오독하면 쓸 수 있는 소스를 스스로 버린다 |
+| **collect-trends** | 수집 SOP (3트랙: A 캡처 · B YouTube API · C Reddit·X·Google) | 수집은 **법적 경계**가 있다(ToS). 절차를 문서로 고정해야 실수가 안 난다. **인스타 공개·로그아웃 자동 취득은 열려 있다**([ADR-0045](../decisions/0045-public-logged-out-fetch-allowed.md)) — 로그인·가짜 계정만 막는다. 경계를 넓게 오독하면 쓸 수 있는 소스를 스스로 버린다 |
 | **cardnews-design** | 렌더 절차 + 비주얼 규격 강제 | "예쁨"을 감에 맡기면 매번 흔들린다. **템플릿+토큰+체크리스트**로 고정 |
 
 > **에이전트 = 누가** / **스킬 = 어떻게**. 이 분리가 핵심이다.
@@ -83,7 +83,7 @@
 |---|---|
 | 에이전트 분리 구조(관찰 / 창작 / 검증) | 각 에이전트의 도메인 지식 |
 | 스킬 = 절차 구조 | `TOPICS.md` (주제 지도) |
-| 슬라이드 타입 · 레시피 로테이션 구조 (정보형 R1~R6 + 토론형 R7 · [ADR-0022](decisions/0022-cardnews-debate-format.md)) | `BENCHMARKS.md` (벤치마크 계정) |
+| 슬라이드 타입 · 레시피 로테이션 구조 (정보형 R1~R6 + 토론형 R7 · [ADR-0022](../decisions/_archive/0022-cardnews-debate-format.md)) | `BENCHMARKS.md` (벤치마크 계정) |
 | 렌더 파이프라인 (HTML→PNG→MP4) | `tokens.css` (컬러·폰트) |
 | 유튜브 수집 스크립트 | 수집 키워드 |
 | 자동화(cron·텔레그램·게시 API) | `CLAUDE.md` 절대룰 (어투·타겟·금지) |
@@ -170,7 +170,7 @@
    "나중에 꺼내보세요"류는 빈 문장이다.
 
 4. **인스타 크롤링이 "전부" 막힌 건 아니었다**
-   → 공개·로그아웃 자동 취득은 허용([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md),
+   → 공개·로그아웃 자동 취득은 허용([ADR-0045](../decisions/0045-public-logged-out-fetch-allowed.md),
    `scripts/fetch-ref.sh`). 로그인 스크래핑·쿠키 주입·가짜 계정만 계속 금지.
 
 5. **게시 API는 검수에 2~4주 걸린다**

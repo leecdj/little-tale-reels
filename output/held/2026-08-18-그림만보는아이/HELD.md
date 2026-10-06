@@ -20,6 +20,6 @@
 ## 이 편에서 나온 것 (버리지 않는다)
 
 - `data/banned-phrases.tsv` 4줄 (`앞으로 다시 가`·`앞에서 뒤로`·`앞장부터`·`장으로 다시 와`)
-- [ADR-0026](../../docs/decisions/0026-offscreen-text-as-poll.md) 화면 밖 텍스트 투표식
+- [ADR-0026](../../../docs/decisions/_archive/0026-offscreen-text-as-poll.md) 화면 밖 텍스트 투표식
 - `scripts/telegram-notify.sh` 재설계 (메시지 하나 = 복사 단위 하나)
 - `.claude/agents/cardnews-writer.md` · `copy-referee.md` 논항 검사

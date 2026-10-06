@@ -2,7 +2,7 @@
 
 > 질문 출처 `docs/QUESTIONS.md:51` 기관 적응(실측 수요 43회) · 감정 `이별`
 > 형식 **F1 거울 재현** (직전 편이 F3 → 드라마 차례 · 직전 드라마가 F2 이므로 F1)
-> 🆕 **화자 `parent`** — [ADR-0033](../../decisions/0033-reel-speaker-axis-one-voice-per-episode.md) 첫 적용
+> 🆕 **화자 `parent`** — [ADR-0033](../../../docs/decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md) 첫 적용
 >
 > 🔴 **이 편이 시험하는 것:** 부모 속마음으로 20초를 끌고 가되 **착지는 아이**여야 한다.
 > 부모 시점이 「부모의 깨달음」으로 미끄러지면 North Star 에서 멀어진다.

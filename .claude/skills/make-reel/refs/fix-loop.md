@@ -26,7 +26,7 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
 #   → 픽셀 게이트 → SRT·캡션 → compose-reel-v2.sh → prepend-cover.sh
 ```
 
-🔴 **재합성은 Phase 5 와 «같은 체인»으로 굽는다** (2026-08-29 · [ADR-0138](../../../docs/decisions/0138-one-compose-chain-for-make-and-fix.md)).
+🔴 **재합성은 Phase 5 와 «같은 체인»으로 굽는다** (2026-08-29 · [ADR-0138](../../../../docs/decisions/0138-one-compose-chain-for-make-and-fix.md)).
 2026-08-29 까지 이 자리는 옛 합성기(v1)를 부르고 커버를 안 붙였다 — 또읽어줘 컷9 의
 `cuts[].clipTail`(클립 꼬리만 쓴다)을 v1 이 모르는 필드로 무시해서 피하려던 구간이 다시
 나왔고, **스크립트는 성공으로 끝났다.** 지금은 두 자리가 갈리면
@@ -40,7 +40,7 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
   같은 지적을 두 번 받으면 그건 문장 문제가 아니라 **규칙이 없는 것**이다
 - 루프는 몇 번 돌아도 된다. 다만 **매번 mp4 를 보낸다** — 말로 «고쳤습니다»는 게이트가 아니다
 
-### 🔴 Phase 7-2: 이미 **예약된** 편을 고쳤으면 — 큐의 영상을 갈아끼운다 (2026-09-02 · [ADR-0167](../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md))
+### 🔴 Phase 7-2: 이미 **예약된** 편을 고쳤으면 — 큐의 영상을 갈아끼운다 (2026-09-02 · [ADR-0167](../../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md))
 
 `output/queued.log` 에 줄이 있으면 그 편은 이미 Buffer 큐에 있다. **다시 `publish-buffer.sh`
 를 부르지 않는다** — 큐에 두 개가 생긴다. 갈아끼우는 명령은 이쪽이다:
@@ -54,7 +54,7 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
   읽어서 그대로 되돌려 보낸다. 폴더 캡션이 예약본보다 낡았을 수 있고(다른 브랜치에서
   고쳤거나 사람이 Buffer 에서 지웠거나), `--media` 로 가면 그게 **조용히 되돌아간다.**
   문안도 같이 갱신할 때만 `--media` 를 쓴다.
-- 🔴 **보관함 복사는 자동이다** ([ADR-0167](../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md)).
+- 🔴 **보관함 복사는 자동이다** ([ADR-0167](../../../../docs/decisions/0167-replacing-the-video-replaces-the-archive-copy.md)).
   교체가 성공하면 `archive-reel.sh` 가
   `~/Desktop/little tale/marketing영상/<편이름>-<길이>초.mp4` 로 사본을 넣는다 —
   사용자 지시 「buffer에 영상을 넣은 후에는 **항상**」이 두 길(신규·교체) 모두에서 참이다.
@@ -76,7 +76,7 @@ python3 scripts/edit-texts.py --export output/drafts/{slug}   # ① 시트를 �
 - 🔴 **길이가 바뀌면 보관함에 옛 파일이 남는다** — 이름에 길이가 들어가기 때문이다
   (`부부싸움-29.9초.mov` 와 `부부싸움-28.5초.mp4`). 지우는 건 사람이 판단한다.
 
-### 🔴 Phase 7-3: CTA 문구는 **나가는 날**의 것이어야 한다 (2026-09-02 · [ADR-0166](../../../docs/decisions/0166-cta-copy-is-dated-by-ship-day.md))
+### 🔴 Phase 7-3: CTA 문구는 **나가는 날**의 것이어야 한다 (2026-09-02 · [ADR-0166](../../../../docs/decisions/0166-cta-copy-is-dated-by-ship-day.md))
 
 예약 큐가 있으므로 «만든 날»과 «나가는 날»은 항상 벌어진다. 그 사이에 CTA 문구가 바뀌면
 **폐기된 문구가 그대로 나간다** — 계약(`check-storyboard.py`)은 편 날짜의 값을 기다리므로

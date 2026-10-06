@@ -107,7 +107,7 @@ python3 scripts/rank-questions.py --top 20
   ```
 - **주인공은 아이다.** 부모가 서사를 미는 안은 이미 실패한 구조다 (`REEL-DIAGNOSIS` C-5)
 - **착지에서 어른이 정리하지 않는다.** 그건 설교다 (`C-4`)
-- **불안을 키워서 움직이지 않는다** — 각성은 경이·놀람·웃음에서 ([ADR-0011](../../docs/decisions/0011-brand-tone-high-arousal.md))
+- **불안을 키워서 움직이지 않는다** — 각성은 경이·놀람·웃음에서 ([ADR-0011](../../../docs/decisions/0011-brand-tone-high-arousal.md))
 - 동의를 위한 동의 금지 — 약한 안은 약하다고 말하고 왜인지 짚는다
 - 추측 금지. 근거 없이 "이게 잘 먹힌다"고 단정하지 않는다 (절대룰 7)
 

@@ -88,7 +88,7 @@ Milli has de move doos in the daycare halle, halli, this closed door has clicked
 
 🔴 **설교가 끝에만 있는 게 아니라 처음부터 있다.** 로드맵 「발견 B」는 "끝이 선생님 해설"이라고
 봤는데, 실측하니 **화자 자체가 처음부터 선생님**이다. 게다가 이 선생님(정장·안경)은
-고정 캐스팅 3인(밀리·엄마·아빠)에 **없는 인물**이다 → [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 위반.
+고정 캐스팅 3인(밀리·엄마·아빠)에 **없는 인물**이다 → [ADR-0007](../decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) 위반.
 
 ### ⑤ 주인공이 부모다 — 증거 있음
 
@@ -169,7 +169,7 @@ promise·팔로우 버튼·soft)이 전부 초록이었다.
 - **실제 완주율·이탈 지점** — 계정 인사이트에만 있다. 게시 0편이라 존재하지 않는다
 - **벤치마크 컷 밀도·훅 구성** — mp4가 없다. 화면녹화를 받으면 같은 자로 잰다
 - **소리** — 세 편 다 무음 구간 감지가 안 나왔다(BGM이 끊김 없이 깔려 있다).
-  인스타는 무음 시청이 기본이라([ADR-0006](decisions/0006-reel-no-narration-subtitles-only.md)) 이 축은 자막이 대신한다
+  인스타는 무음 시청이 기본이라([ADR-0006](../decisions/_archive/0006-reel-no-narration-subtitles-only.md)) 이 축은 자막이 대신한다
 
 ---
 
@@ -177,7 +177,7 @@ promise·팔로우 버튼·soft)이 전부 초록이었다.
 
 > §1~5는 게시 0편 시절의 초안 진단이었다. 여기부터는 **실측**이다 — 게시 릴스 7편의
 > 인사이트 스크린샷(2026-08-25 15:45)이 들어왔다. 원장: `data/insights/*.json`.
-> 결론이 실행으로 넘어간 자리: [ADR-0067](decisions/0067-reel-two-bottlenecks-follow-conversion.md).
+> 결론이 실행으로 넘어간 자리: [ADR-0067](../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md).
 
 **증상 (고정):** 도달 합 **N명** · 팔로우 **+2**(사용자 보고 순증 — 편별 화면 합산은 3, 언팔 1 추정 [확인 필요]) · **평균 시청 3~7초.**
 
@@ -249,7 +249,7 @@ CTA 엔드카드(정기성 약속 + 팔로우하고 받기)는 마지막 ~5초�
   훅이 아니라 본문 문제다 → 수정 대상이 바뀐다.
 - **C-10 반증:** 완주율이 실제 40%+ 인데 팔로우가 이 수준이면 CTA 자체가 죽은 거다.
 - 가장 싼 실험 = **스크린샷 한 묶음**: 편별 «참여» 탭(시청 유지율·팔로워/비팔로워 구성) +
-  «타겟» 탭 + 계정 «프로필 활동»(프로필 방문·팔로워 수). [ADR-0067](decisions/0067-reel-two-bottlenecks-follow-conversion.md) §실행에 목록.
+  «타겟» 탭 + 계정 «프로필 활동»(프로필 방문·팔로워 수). [ADR-0067](../decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) §실행에 목록.
 
 ### 이번에 도구가 못 본 것
 

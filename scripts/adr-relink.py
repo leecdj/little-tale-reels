@@ -54,12 +54,14 @@ def fenced_lines(text):
 
 
 def adr_index(root):
-    """번호 → [레포 상대경로…]. 본 폴더와 보관함을 같이 센다."""
-    idx = {}
+    """번호 → [레포 상대경로…] · 파일명 → [레포 상대경로…]. 본 폴더와 보관함을 같이 센다."""
+    idx, by_name = {}, {}
     for d in (DEC, os.path.join(DEC, "_archive")):
         for p in glob.glob(os.path.join(root, d, "[0-9][0-9][0-9][0-9]-*.md")):
-            idx.setdefault(os.path.basename(p)[:4], []).append(os.path.relpath(p, root))
-    return idx
+            rel = os.path.relpath(p, root)
+            idx.setdefault(os.path.basename(p)[:4], []).append(rel)
+            by_name.setdefault(os.path.basename(p), []).append(rel)
+    return idx, by_name
 
 
 def md_files(root):
@@ -75,7 +77,7 @@ def md_files(root):
 
 def scan(root, fix):
     """(broken, fixed, touched). broken = [(src, lineno, link)] — fix=False 면 고칠 수 있는 것도 broken 이다."""
-    idx = adr_index(root)
+    idx, by_name = adr_index(root)
     broken, fixed, touched = [], 0, 0
     for src in md_files(root):
         ap = os.path.join(root, src)
@@ -93,12 +95,21 @@ def scan(root, fix):
                 return m.group(0)                        # 코드 울타리 안 — 클릭하는 링크가 아니다
             path = m.group(2) + m.group(3) + "-" + m.group(4)
             tgt = os.path.normpath(os.path.join(srcdir, path))
-            if not (tgt == DEC or tgt.startswith(DEC + os.sep)):
-                return m.group(0)                        # ADR 링크가 아니다 (날짜 파일명 등)
+            under = tgt == DEC or tgt.startswith(DEC + os.sep)
             if os.path.exists(os.path.join(root, tgt)):
                 return m.group(0)                        # 산 링크
+            base = m.group(3) + "-" + m.group(4)
+            if not under:
+                # 🔴 **파일이 한 단 깊어지면 그 안의 ADR 링크는 docs/decisions 아래로 안 풀린다** —
+                #    가드가 깨지는 바로 그 순간 눈을 감는다(2026-10-06 실측: 감사 리포트를
+                #    보관함으로 옮기자 `../decisions/…` 가 `docs/audits/decisions/…` 가 됐다).
+                #    그렇다고 «4자리로 시작하는 깨진 링크»를 다 집으면 날짜 파일명
+                #    (`specs/2026-02-02-nope.md`)을 ADR 로 가로챈다. 안전한 자는 하나다 —
+                #    **파일명이 실존 ADR 과 글자까지 같을 때만** 쫓아간다.
+                if base not in by_name:
+                    return m.group(0)
             lineno = text.count("\n", 0, m.start()) + 1
-            cands = idx.get(m.group(3), [])
+            cands = idx.get(m.group(3), []) if under else by_name.get(base, [])
             if len(cands) != 1 or not fix:
                 broken.append((src, lineno, path))
                 return m.group(0)

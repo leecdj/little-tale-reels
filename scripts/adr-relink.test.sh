@@ -18,6 +18,10 @@ ok [a](decisions/0001-alive.md) · moved [b](decisions/0002-gone.md#s1) · spec 
 MD
 printf '[a](../0001-alive.md) [b](0002-gone.md)\n' > "$TMP/docs/decisions/_archive/README.md"
 printf '[b](../../../docs/decisions/0002-gone.md)\n' > "$TMP/.claude/skills/x/SKILL.md"
+# 🔴 파일이 «한 단 깊어지면» 그 안의 ADR 링크는 docs/decisions 아래로 안 풀린다 —
+#    가드가 깨지는 바로 그 순간 눈을 감는다. 파일명이 정확히 맞는 ADR 이 있으면 쫓아간다.
+mkdir -p "$TMP/docs/audits/_archive"
+printf '[d](../decisions/_archive/0002-gone.md) · [e](../decisions/0001-alive.md)\n' > "$TMP/docs/audits/_archive/r.md"
 # 🔴 코드 울타리 안의 링크는 «클릭하는 링크»가 아니다 — 계획서·문서의 픽스처 문자열이다.
 cat > "$TMP/docs/FENCE.md" <<'MD'
 살아있는 링크 [a](decisions/0002-gone.md)
@@ -56,6 +60,9 @@ t "fix: 울타리 안 링크는 그대로" "$FENCE" "\[b\]\(decisions/0002-gone.
 t "fix: 들여쓴 울타리 안도 그대로" "$FENCE" "\[c\]\(decisions/0002-gone.md\)"
 t "check: 울타리 안은 깨진 것으로 안 센다" "$(echo "$C1" | grep -c 'FENCE.md')" "^1$"
 t "fix: 스킬의 ../../../ 링크도 보관함으로" "$(cat "$TMP/.claude/skills/x/SKILL.md")" "\(\.\./\.\./\.\./docs/decisions/_archive/0002-gone.md\)"
+DEEP="$(cat "$TMP/docs/audits/_archive/r.md")"
+t "fix: 한 단 깊어진 파일의 ADR 링크도 쫓아간다" "$DEEP" "\(\.\./\.\./decisions/_archive/0002-gone.md\)"
+t "fix: 같은 파일의 산 ADR 링크도 맞춘다" "$DEEP" "\(\.\./\.\./decisions/0001-alive.md\)"
 C2="$(python3 scripts/adr-relink.py --root "$TMP" --check 2>&1 | tail -1)"
 t "다시 check: 남은 것은 둘(dup·never)" "$C2" "깨진 곳 2$"
 [ "$FAIL" = 0 ] && echo "✅ adr-relink" || { echo "❌ adr-relink"; exit 1; }

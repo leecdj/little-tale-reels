@@ -22,7 +22,7 @@
 
 ## 이 편에서 살릴 것 (버리지 않는다)
 
-- [ADR-0027](../../docs/decisions/0027-r7-out-of-recipe-rotation.md) — R7 을 A1 로테이션 창에서 뺐다.
+- [ADR-0027](../../../docs/decisions/_archive/0027-r7-out-of-recipe-rotation.md) — R7 을 A1 로테이션 창에서 뺐다.
   **토론형이 4편에 1편으로 상한**이던 구조를 푼 것이라 다음 편부터 그대로 유효하다
 - `data/banned-phrases.tsv` +2줄 (`달력이 아니었` · `시작할 날을 고른`)
 - 유튜브 훅 실측(부모 대상 77편, 상위25 vs 하위25 — 사람 등장 68% vs 36%)
