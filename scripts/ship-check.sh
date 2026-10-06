@@ -1047,7 +1047,7 @@ lum=(0.299*band[...,0]+0.587*band[...,1]+0.114*band[...,2])
 print('ok' if (np.median(lum)<40 and (lum>200).mean()>0.01) else 'bad')" "$_v2first" 2>/dev/null)"
   case "$_v2ok" in
     ok)   ok "0.0초에 훅 박스가 서 있다 (커버 없음 · v2)" ;;
-    skip) warn "PIL 이 없어 훅 박스를 못 쟀다 — 눈으로 보라" ;;
+    skip) note "PIL 이 없어 훅 박스를 못 쟀다 — 눈으로 보라" ;;   # 🔴 `warn` 은 이 파일에 없는 이름이다
     *)    bad "0.0초에 훅 박스가 없다 — v2 는 커버 없이 **훅 박스 + 본편**으로 연다. 프레임을 다시 렌더·합성하라" ;;
   esac
 else

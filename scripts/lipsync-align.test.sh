@@ -143,6 +143,16 @@ t "판정선은 ITU 표준에서 온다 (비대칭)" "$(grep -c 'LIPSYNC_SOUND_A
 t "소리 지연 쪽이 더 너그럽다"        "$(grep -c 'LIPSYNC_SOUND_LATE_MAX = 0.125' scripts/lipsync-align.py)" "1"
 echo "▶ clipVoice 컷은 «말 배수»를 본다 — 픽셀로 입을 쫓지 않는다 (2026-09-30 정정)"
 t "말 배수 문턱이 설계(1.0)에 맞다"   "$(grep -c 'MOUTH_SPEED_WARN = 1.15' scripts/lipsync-align.py)" "1"
+
+# 🔴 **입 당김은 «경고»다 — 세지만 막지 않는다** (2026-10-06 · ADR-0658).
+#    2026-09-30~10-06 사이 이 자리는 `bad += 1` 이라 **하드**였는데, 같은 자리의 다른 셋이
+#    전부 «경고»라고 말하고 있었다(🔺 표시 · 상수 이름 `MOUTH_SPEED_WARN` · 그 위 주석
+#    「여전히 경고만 한다」). 커널도 「판정선 2프레임 · 경고」다. 기계만 혼자 하드였다.
+#    👉 이 시험이 그 되돌림을 막는다. 여기가 빨개지면 누가 다시 하드로 올린 것이다.
+t "입 당김은 soft 로 센다 (bad 아님)" \
+  "$(grep -c 'soft += 1' scripts/lipsync-align.py)" "1"
+t "soft 는 종료 코드를 안 바꾼다" \
+  "$(grep -c 'return 1 if bad else 0' scripts/lipsync-align.py)" "1"
 t "클립 배수가 아니라 말 구간으로 잰다" "$(grep -c '_sr / _sf' scripts/lipsync-align.py)" "1"
 t "말이 없는 clipVoice 컷을 잡는다"    "$(grep -c 'clipVoice` 인데 최종 클립에 말이 없다' scripts/lipsync-align.py)" "1"
 t "픽셀 자로 판정하지 않는다"          "$(grep -c 'mouth_lag_stable(_clip' scripts/lipsync-align.py)" "0"
