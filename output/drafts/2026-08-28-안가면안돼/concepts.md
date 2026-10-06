@@ -1,6 +1,6 @@
 # 구성 3안 — 「오늘은 안 가면 안 돼?」 (게이트 ⓪)
 
-> 주제 확정: Phase 1-0 성과 원장 + [ADR-0114](../../../docs/decisions/0114-reel-system-v2-mindreading-axis-and-cast.md).
+> 주제 확정: Phase 1-0 성과 원장 + [ADR-0114](../../../docs/decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md).
 > **주제는 이 문서에서 바꾸지 않는다.** 여기서 고르는 것은 *같은 질문을 어떤 구성으로 푸는가*다.
 > 이 단계에서 방향을 바꾸면 0원. 대본을 쓴 뒤 바꾸면 그림·클립까지 다시 굽는다(편당 $X).
 
