@@ -69,6 +69,7 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 
 🔺 안 쓰는 결정은 `docs/decisions/_archive/` 에 있다 — **번호는 영구히 그 결정 것**이고 인용·발급기·`C7`·`C21`·`C22` 가
    보관함까지 읽는다. 안 보인다고 새로 받지 마라 ([ADR-0634](docs/decisions/0634-document-diet-the-ruler-is-whether-a-new-session-can-make-an-episode-without-it.md)).
+🔴 **소리 설정(엔진·배속·피치)의 권위는 `brand/acting-map.json` 하나다** — 숫자를 스크립트에 베끼지 않는다(`gen-voice.sh` 의 `SPEED` 사본이 그 전례다).
 **에이전트·스킬:** `.claude/agents/` · `.claude/skills/` 가 진실 — 여기 목록을 복제하지 않는다.
 
 ## 🔴 원격(폰·웹)에서 대사부터 버퍼 적재까지 된다
@@ -117,7 +118,9 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
     `publish-buffer.sh` 가 **R2 업로드보다 먼저** 캡션 자를 돌리고 안 맞으면 **거절한다** —
     v7 이야기형(🙋 🧠 💡 💬 💾 ❤️)이 아니거나 · 옛 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)이거나 · 뼈대 자리표시자가 남았으면 멈춘다.
     🔴 **캡션에 회차 번호를 쓰지 않는다**([ADR-0610](docs/decisions/0610-the-caption-drops-the-episode-number.md) · `A29` 가 막는다) — 화면 배지의 회차(ADR-0623)와 **다른 자리**다.
-    🔺 `publish-buffer.sh` 의 **거절 문구**는 아직 「`[EP.NN]` 으로 시작하고」라고 말한다 — **낡은 말이다**(실제 자는 번호를 안 본다).
+    🔴 **그 거절 문구를 믿지 마라** — `publish-buffer.sh` 는 「첫 줄이 `[EP.NN]` 으로 시작하고」라고
+    말하는데 **그대로 따르면 `A29` 가 반려한다**(실측 2026-10-06). 판별자는 **🙋** 다(ADR-0610).
+    고치는 법은 [`docs/CAPTION-COMMENT.md`](docs/CAPTION-COMMENT.md) §v7 에서 본다.
     이미 나간 편을 일부러 다시 올릴 때만 `--caption-era-waive "<왜>"` (카드뉴스에는 안 걸린다).
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
   · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
