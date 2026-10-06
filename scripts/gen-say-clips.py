@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""대사 컷을 **우리 목소리로** 굽는다 — Wan 2.7 오디오 구동 (2026-09-24 신설).
+"""대사 컷을 **우리 목소리로** 굽는다 — Wan 3.0 오디오 구동 (2026-09-24 신설 · 2026-10-06 모델 교체).
 
 🔴 **왜 따로 있나.** `gen-clips.sh`(Kling 3.0)는 모델이 **제 소리와 제 입을 같이** 만든다.
    입은 구조상 맞지만 **목소리를 고를 수가 없다** — 사장님 판정 「찢어지는 고함처럼 들린다」가
    그 자리였다. 반대로 우리 TTS 를 나중에 얹으면 입이 이미 **다른 소리**에 굳어 있어서
    아무리 창을 밀어도 둘째 음절부터 벌어진다(`lipsync-align.py` 가 몇 주 매달린 자리다).
 
-   👉 셋째 길이 있다: **소리를 먼저 주고 굽는다.** `wan2_7` 은 `--audio` 로 받은 파일을
+   👉 셋째 길이 있다: **소리를 먼저 주고 굽는다.** 이 모델은 `--audio` 로 받은 파일을
    **한 샘플도 안 바꾸고** 돌려주면서 그 소리로 입을 움직인다. 2026-09-24 실측:
 
      · 넣은 파일과 돌아온 파일의 무음 지도가 동일 (silencedetect · 5회 전부)
@@ -15,6 +15,12 @@
      · 둥근 소리(「나도 우유병 줘」)는 입술이 오므라들고, 벌어지는 소리(「여기 아파」)는
        입이 네모지게 열린다. 말 사이 **0.12초 쉼에서 입술이 붙는다** — 음소 단위다
      · 값도 싸다: 2초 3크레딧 · 3초 4.5 (Kling 3.0 은 3초 5.25)
+
+🔴 **2026-10-06 에 `wan2_7` → `wan3_0` 으로 갈았다** (사장님 확정 · ADR-0647).
+   「앞으로 항상 모든 대사는 wan3_0 + 표정 잠금 이걸로」. 위 2026-09-24 실측(오디오 구동이
+   맞다는 증거)은 그대로 유효하다 — **갈린 것은 «어느 오디오 구동 모델인가»뿐이다.**
+   🔴 `--start-image` 가 아니라 **`--image`**(image_references)로 넣는다. wan3_0 은 둘 다
+   받지만 립싱크가 서는 쪽은 `--image` 다.
 
 🔴 **안 되는 모델은 다시 시험하지 마라** (같은 날 실측):
    `seedance_2_0` · `seedance_2_0_mini` 는 오디오를 «참조»로만 먹고 **제 소리를 새로 만든다**.
@@ -53,8 +59,16 @@ def _load(name, mod):
 #    `plan-clips.py` 가 같은 이유로 같은 방식으로 빌려 쓴다.
 _ftv = _load("fit-to-voice.py", "_fit_to_voice")
 
-MODEL = "wan2_7"
-MIN_DUR = 2          # wan2_7 하한
+# 🔴 **대사 컷은 `wan3_0` 이다** (2026-10-06 사장님 확정 · ADR-0647).
+#    「앞으로 항상 모든 대사는 wan3_0 + 표정 잠금 이걸로 가도록」.
+#    한 컷을 두 모델로 나란히 구워 보고 고르셨다(같은 그림 · 같은 mp3 · 같은 프롬프트):
+#      · 입 — `wan3_0` 쪽이 **모양이 갈린다**: 다묾 → 크게 벌림 → 「오」로 오므림 → 이가 보임.
+#        `wan2_7` 은 벌림·다묾 위주였다.
+#      · 표정 — **둘 다** 눈물·올라간 눈썹을 지킨다. 첫 시험에서 wan3_0 이 웃음으로 샜는데
+#        그건 모델 탓이 아니라 **잠금 없는 프롬프트를 손으로 쓴 탓**이었다(아래 주석).
+#    🔴 값은 같은 자리다 — 3초 10.5크레딧(wan2_7 은 12.5였다).
+MODEL = "wan3_0"
+MIN_DUR = 2          # wan3_0 하한(2~30초)
 WAN_PROMPT_MAX = 4000   # 실측 3,231자 통과 · 문서값은 미확인
 TAIL = 0.35          # 말이 끝난 뒤 입이 닫힐 여유
 # 🔴 **해상도는 인자로 받는다** (2026-09-30 · 사장님 「1080p 로 다시 굽는다」).
@@ -213,7 +227,7 @@ def clip_prompt(folder, n):
          소리가 이미 그 둘을 정한다 — 글로 또 정하면 **자가 둘**이 된다(이 레포가 제일 크게
          데인 모양이다). 지시와 소리가 다르면 모델이 어느 쪽을 들을지 우리가 모른다.
     """
-    # 🔴 **Kling 의 상한을 물려받지 않는다** — 우리는 `wan2_7` 로 굽는다 (2026-09-24).
+    # 🔴 **Kling 의 상한을 물려받지 않는다** — 우리는 `wan3_0` 으로 굽는다 (2026-09-24 · 모델은 ADR-0647).
     #    실측: 3,231자 프롬프트가 여러 번 통과했다. 문서화된 상한은 모르므로 4,000 으로
     #    잡아 둔다 — 넉넉하지만 «무한»은 아니라, 프롬프트가 이상하게 부풀면 그래도 걸린다.
     r = sh(sys.executable, "scripts/clip-prompt.py", folder, "--cut", str(n),
@@ -350,7 +364,7 @@ def main():
         prompt = clip_prompt(folder, n)
 
         cost = sh("higgsfield", "generate", "cost", MODEL, "--prompt", prompt,
-                  "--start-image", str(img.resolve()), "--audio", str(aud.resolve()),
+                  "--image", str(img.resolve()), "--audio", str(aud.resolve()),
                   "--duration", str(dur), "--resolution", a.resolution, "--aspect-ratio", AR)
         cr = cost.stdout.strip().splitlines()[-1] if cost.stdout.strip() else cost.stderr.strip()
         print(f"── 컷{n} · 말 {need}초 → 클립 {dur}초 · {cr} · 프롬프트 {len(prompt)}자")
@@ -362,7 +376,7 @@ def main():
             continue
 
         job = sh("higgsfield", "generate", "create", MODEL, "--prompt", prompt,
-                 "--start-image", str(img.resolve()), "--audio", str(aud.resolve()),
+                 "--image", str(img.resolve()), "--audio", str(aud.resolve()),
                  "--duration", str(dur), "--resolution", a.resolution, "--aspect-ratio", AR)
         jid = (job.stdout.strip().splitlines() or [""])[-1].strip()
         if not re.fullmatch(r"[0-9a-f-]{36}", jid):
