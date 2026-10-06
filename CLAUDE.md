@@ -244,7 +244,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
   🔴 승인은 «그때 그 그림»에만 붙는다: 한 컷이라도 다시 구우면 해시가 달라져 승인이 깨진다
   (「한 장만 바꿨으니 괜찮겠지」가 제일 비싼 자리다).
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
-  · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/_archive/0186-buffer-upload-is-the-approval.md)).
+  · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/0186-buffer-upload-is-the-approval.md)).
     올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh`).
     🔴 **MCP `edit_post` 로 «갈아끼우면» 그 한 몸이 끊긴다** (2026-09-20 실측 · 여섯 편이
     조용히 빠졌다). 보관은 `publish-buffer.sh` 안에서만 불리므로, 예약의 영상만 바꿨을
@@ -259,7 +259,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
     `[EP.NN]` 머리가 없거나 · 옛 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)이거나 · 뼈대 자리표시자가 남았으면 멈춘다.
     이미 나간 편을 일부러 다시 올릴 때만 `--caption-era-waive "<왜>"` (카드뉴스에는 안 걸린다).
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
-  · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/_archive/0176-owner-voice-is-for-author-reels-only.md)
+  · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
     이 [ADR-0158](docs/decisions/_archive/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
     사장님이 **화자로 서는** 편(작가·자기 소개)만 직접 녹음한다:
     `python3 scripts/gen-voice-onetake.py <폴더> --print-script` → 녹음 → `--takes <폴더>`.
@@ -383,7 +383,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
        ⓒ`frames/*.png` 는 **일부러 안** 가져온다 — 렌더 게이트의 입력이라, 깔아 두면 내
        렌더가 조용히 실패해도 옛 프레임으로 통과한다.
    🔴 **그 기계가 «나가는 쪽» 한 방향뿐이었다 — 돌아오는 길이 없었다** (2026-09-03 신설 ·
-     [ADR-0236](docs/decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)).
+     [ADR-0236](docs/decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)).
      편이 **워크트리에서 태어나면** 이진 산출물이 본 체크아웃에 한 번도 안 오고, 그
      워크트리를 지우는 순간 **같이 죽는다.** git 이 든 텍스트만 남는다.
      실측: 예약된 릴스 세 편(깜깜한방·비교당할때·미워)의 `scenes`·`clips`·`voice` 가

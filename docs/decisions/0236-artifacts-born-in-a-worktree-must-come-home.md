@@ -21,12 +21,12 @@ builds-on: 0205 (깨끗하다 ≠ 안 쓴다) · 0210 (커버 규격)
 
 CLAUDE.md §「세션이 여럿이다」 8 이 이미 이름을 붙여 뒀다 —
 「격리되는 건 강제만이 아니다 — **산출물도 같이 격리된다**」.
-[ADR-0205](../0205-a-clean-worktree-is-not-an-unused-one.md) 도 같은 자리를 봤다.
+[ADR-0205](0205-a-clean-worktree-is-not-an-unused-one.md) 도 같은 자리를 봤다.
 **둘 다 «나가는 쪽»만 봤다.** 돌아오는 쪽이 비어 있다는 걸 아무도 안 적었다.
 
 ### 실측 — 값을 치렀다 (2026-09-03)
 
-커버 규격이 바뀌어([ADR-0210](../0210-cover-title-sits-lower-and-the-veil-is-lighter.md))
+커버 규격이 바뀌어([ADR-0210](0210-cover-title-sits-lower-and-the-veil-is-lighter.md))
 Buffer 에 예약된 릴스 5편의 커버를 갈아끼우려 했는데, **셋에서 멈췄다.**
 
 | 편 | scenes/*.png | clips | voice | frames | 추적되는 텍스트 |
@@ -48,7 +48,7 @@ git(`output/**/*.png` 무시) · 휴지통 · macOS 로컬 스냅샷. **어디�
 
 ### 그리고 이 구멍은 «막기»로 덮여 있었다
 
-[ADR-0205](../0205-a-clean-worktree-is-not-an-unused-one.md) 가 심은 `worktree-gc.sh` ④ 는
+[ADR-0205](0205-a-clean-worktree-is-not-an-unused-one.md) 가 심은 `worktree-gc.sh` ④ 는
 본 체크아웃에 없는 유료 산출물이 있으면 그 워크트리를 **안 지운다.** 옳다. 그런데
 **푸는 길이 없다** — 걸린 워크트리는 영영 못 지우는 자리가 되고, 그래서 워크트리가
 21개·11GB 까지 쌓였다. 사람은 그 상태에서 결국 손으로 지운다. 이번 손실의 모양이다.
@@ -100,7 +100,7 @@ git(`output/**/*.png` 무시) · 휴지통 · macOS 로컬 스냅샷. **어디�
 
 ### D3. `branch-finish.sh` 가 부른다 — «끝 = 도착»에 **산출물의 도착**을 넣는다
 
-[ADR-0170](0170-finish-means-arrival-not-a-pull-request.md)이 «끝»을 main 도착으로
+[ADR-0170](_archive/0170-finish-means-arrival-not-a-pull-request.md)이 «끝»을 main 도착으로
 옮겼는데, 커밋만 도착하고 산출물이 워크트리에 남으면 그 편은 **다시 못 굽는 편**이 된다.
 
 🔴 **판정보다 앞(§⓪-b)에 둔다.** 게이트가 막히든 `--no-merge` 로 끝내든 산출물은 집에
@@ -126,7 +126,7 @@ git(`output/**/*.png` 무시) · 휴지통 · macOS 로컬 스냅샷. **어디�
 - ✅ 실측 회수 (2026-09-03): 워크트리 8곳에 유일본으로만 있던 **450개 중 377개**를 집에
   보냈다. 남은 111개는 본 체크아웃에 이미 다른 판이 있어 안 섞은 것들이다 — 사람이 고를 자리다.
 - 🔴 이 브랜치에서 `_link-worktree.test.sh` 가 **썩어 있던 것도 고쳤다.** `branch-start.sh` 가
-  ADR 번호 예약([ADR-0174](../0174-adr-numbers-are-claimed-not-counted.md))을 붙이며
+  ADR 번호 예약([ADR-0174](0174-adr-numbers-are-claimed-not-counted.md))을 붙이며
   `_adr_number.sh` 를 source 하게 됐는데 샌드박스 목록은 안 늘었다. 그래서 시험이
   **대상을 한 번도 안 돌린 채** 단언 8개가 빨간불이었다 — CLAUDE.md §9 의
   「안 터지고 조용히 틀리는」 자리다. 의존을 늘리면 샌드박스도 늘린다.
