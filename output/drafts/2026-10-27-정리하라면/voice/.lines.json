@@ -1,9 +1,6 @@
 {
-  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|24888972b4|\"엄마, 내가 정리하라면 우는 건\"",
-  "1-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|24888972b4|\"하기 싫어서가 아니라,\"",
-  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|24888972b4|\"장난감이 너무 많으면\"",
-  "2-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|24888972b4|\"어디서부터 할지 머리가 하얘진단 말이야\"",
-  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|24888972b4|\"빨간 것만 먼저,\"",
-  "3-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|24888972b4|\"같이 담자고 해 줘\"",
+  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|42d9ae8d63|\"엄마, 나 정리하기 싫어서 우는 거 아니야\"",
+  "2-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|42d9ae8d63|\"너무 많아서 어디서부터 할지 모르겠단 말이야\"",
+  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|42d9ae8d63|\"빨간 것만 먼저 같이 담자고 해 줘\"",
   "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|b302b5f547|빨간 것만 먼저 같이 담자."
 }
