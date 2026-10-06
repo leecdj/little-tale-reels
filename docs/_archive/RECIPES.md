@@ -17,8 +17,8 @@
 ## 🔴 정보형·토론형 공통 — **착지 장은 댓글창을 연다** (2026-08-18 사용자 확정)
 
 계정이 부모들의 토론장이다(정체성 둘째 줄 —「해외 아동발달 연구를 기반으로, 아이의
-속마음을 동화로 풀어내요」 · [ADR-0206](decisions/0206-caption-what-we-do-line-is-one-source.md)
-이 [ADR-0074](decisions/0074-caption-comment-structure-v2.md) §1 의 문구를 갈음했다). 그런데 정보형은 처방 셋을 주고
+속마음을 동화로 풀어내요」 · [ADR-0206](../decisions/0206-caption-what-we-do-line-is-one-source.md)
+이 [ADR-0074](../decisions/_archive/0074-caption-comment-structure-v2.md) §1 의 문구를 갈음했다). 그런데 정보형은 처방 셋을 주고
 바로 CTA 로 끝나서, **질문이 캡션에만 있고 8장 안에는 없었다.** 그러면 편마다 계정 성격이 갈린다.
 
 | | 착지 | 본문이 닫는 법 |
@@ -30,10 +30,10 @@
   레시피마다 착지 타입이 다르다. `check-slides.py` 규칙 **35** 는 «착지 장의 산문 하나가
   물음표로 끝나는가»만 본다.
 - 🔴 **캡션 착지 질문과 겹치지 않게 한다.** 본문 되묻기와 캡션 착지 질문
-  ([ADR-0144](decisions/0144-caption-question-from-mom-cafe.md) — 맘카페 실측 단일 열린 질문)이
+  ([ADR-0144](../decisions/0144-caption-question-from-mom-cafe.md) — 맘카페 실측 단일 열린 질문)이
   같은 걸 물으면 둘 다 흐려진다. 옛 «본문=아이 쪽 / 첫 댓글=부모 쪽» 각도 가름은
-  [ADR-0074](decisions/0074-caption-comment-structure-v2.md) §3 이 폐기했고, 첫 댓글 자체가
-  [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md) 로 없어졌다.
+  [ADR-0074](../decisions/_archive/0074-caption-comment-structure-v2.md) §3 이 폐기했고, 첫 댓글 자체가
+  [ADR-0087](../decisions/_archive/0087-first-comment-abolished-caption-carries-it.md) 로 없어졌다.
 - 🔴 「댓글 남겨주세요」가 아니다(규칙 30). **질문 하나를 두는 것**이지 요청이 아니다.
 
 ## 규칙
@@ -122,7 +122,7 @@
 - 쓸 때: 습관·루틴을 제안할 때.
 - 예: "밤마다 10분, 한 달 뒤 달라지는 것"
 
-## R7. 토론형 (Debate) — 2026-08-18 신설 · [ADR-0022](decisions/0022-cardnews-debate-format.md)
+## R7. 토론형 (Debate) — 2026-08-18 신설 · [ADR-0022](../decisions/_archive/0022-cardnews-debate-format.md)
 > 처방을 주지 않고 **갈림길에서 멈춘다.** 판정은 부모들이 댓글에서 한다.
 
 `hook(사진) → quote → script → note → fork → big → note → cta`
@@ -147,9 +147,9 @@
 
 - 🔴 **「댓글 남겨주세요」를 쓰지 않는다.** 요청해서 느는 게 아니다(ADR-0013 조항 2와 같은
   논리). 토론은 문구가 아니라 구조 — 반대편이 있는 주제 + 판정하지 않는 착지 — 로 만든다.
-- 🔴 **«우리 답»의 자리는 보류다** ([ADR-0152](decisions/0152-cardnews-track-paused.md) §4 —
+- 🔴 **«우리 답»의 자리는 보류다** ([ADR-0152](../decisions/_archive/0152-cardnews-track-paused.md) §4 —
   카드뉴스 재개 시 결정). 옛 규격은 「첫 댓글(`comment.txt`)에 우리가 먼저 단다」였는데
-  첫 댓글이 폐지되면서([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md))
+  첫 댓글이 폐지되면서([ADR-0087](../decisions/_archive/0087-first-comment-abolished-caption-carries-it.md))
   갈 데가 없어졌다. **`fork` 착지 자체는 그대로다** — 판정을 미루는 구조는 안 건드린다.
 - 7장 착지 예: 「받아주는 집도, 선을 긋는 집도 아이를 사랑해서 그래요」(관점) —
   「이렇게 해보세요」(지시) ❌
@@ -168,7 +168,7 @@
 
 ---
 
-## R8. 역질문형 (Reframe) — 2026-08-18 신설 · [ADR-0028](decisions/0028-content-axis-parenting-dilemma.md)
+## R8. 역질문형 (Reframe) — 2026-08-18 신설 · [ADR-0028](../decisions/0028-content-axis-parenting-dilemma.md)
 
 부모가 **「어떻게 ~하죠?」**라고 묻는다. 우리는 답 대신 **그 질문을 바꾼다.**
 사용자 지목: *「오은영 박사같은 사람들이 부모한테 역질문하는 구조」*.
@@ -177,7 +177,7 @@
 |---|---|---|---|
 | 부모의 물음에 | **답을 준다** (처방 셋) | **답을 미룬다** (갈림길) | **물음을 바꾼다** |
 | 착지 | 처방 + 되묻기 한 줄 | `fork` + 판정 유보 | **바뀐 질문 한 줄** |
-| 우리 답이 있는 곳 | 7장 | **보류** ([ADR-0152](decisions/0152-cardnews-track-paused.md) §4) | **7장 (바뀐 질문 자체가 답이다)** |
+| 우리 답이 있는 곳 | 7장 | **보류** ([ADR-0152](../decisions/_archive/0152-cardnews-track-paused.md) §4) | **7장 (바뀐 질문 자체가 답이다)** |
 | 노리는 감정 | 안도 + 실행 | 소속 + 토론 | **뒤집힘 → 안도** |
 
 **흐름 (8장)**
@@ -213,4 +213,4 @@
 
 **3편 쌓이면** 정보형·토론형과 저장·공유를 비교한다. 그때까지는 **시험 포맷**이고,
 `meta.json` 에 `recipe: "R8"` 을 적는다. 🔴 R8 은 아직 **A1 로테이션 창에 넣지 않는다** —
-표본이 0이라 로테이션할 대상이 아니다([ADR-0027](decisions/0027-r7-out-of-recipe-rotation.md)이 R7 에 쓴 논리와 같다).
+표본이 0이라 로테이션할 대상이 아니다([ADR-0027](../decisions/_archive/0027-r7-out-of-recipe-rotation.md)이 R7 에 쓴 논리와 같다).

@@ -11,7 +11,7 @@ model: opus
 
 기계(`check-brief.py` E1~E14)는 **자리와 형태**를 봐요 — 장이 몇 개인가, 수치에 근거가
 붙었나, 다리 장이 있나. 「이 다리가 **진짜** 4~8세인가」·「근거가 주장을 지탱하나」는
-기계가 원리상 못 봐요. [ADR-0211](../../docs/decisions/0211-the-research-segment-is-three-beats.md)
+기계가 원리상 못 봐요. [ADR-0211](../../../docs/decisions/_archive/0211-the-research-segment-is-three-beats.md)
 이 릴스 `S81` 에서 그은 것과 같은 선이에요.
 
 그리고 이 트랙엔 고유한 실패 모양이 있어요: **어른 커리어 글이 유아 교육 글로 위장하는 것.**

@@ -70,14 +70,14 @@
 | 2026-08-18-깜깜한방 | 6 | 12 | 27 | **2.3** |
 | 2026-08-18-말안듣는게아니에요 | 6 | 12 | 17 | **1.4** |
 
-🔴 **견적은 «컷당 1장 × 1.8배»로 잡는다** (2026-09-02 현행화 · [ADR-0199](../../../docs/decisions/0199-one-image-per-cut.md)).
+🔴 **견적은 «컷당 1장 × 1.8배»로 잡는다** (2026-09-02 현행화 · [ADR-0199](../../../../docs/decisions/0199-one-image-per-cut.md)).
 위 표의 «필요(컷×2)» 열은 **컷당 두 장을 굽던 시절 값**이다 — 지금 기본은 한 장이고
 시작 그림은 `cuts[].startImg` 를 켠 컷에만 나온다. 배수 1.8 은 그대로 쓴다(재생성 실측).
 4배로 잡으면 두 배 넘게 부풀려 말하게 되고, 그러면 사용자가 안 해도 될 절약을 고민한다 —
 실제로 2026-08-19 에 그랬다.
 
 🔴 **견적은 «그림 + 클립»을 언제나 같이 낸다** (2026-09-02 · 사용자 지시 ·
-[ADR-0203](../../../docs/decisions/0203-estimates-are-image-plus-clip-and-stills-are-structural.md)).
+[ADR-0203](../../../../docs/decisions/0203-estimates-are-image-plus-clip-and-stills-are-structural.md)).
 크레딧만 말하면 그림값이 통째로 빠진다 — 2026-09-02 에 게이트 ①-A 에 그런 견적을 올렸고
 사용자가 잡았다. **손으로 더하지 말고 `plan-clips.py --predict` 가 찍는 합계를 쓴다**
 (단가는 `docs/COST.md` 한 곳이 정본이다). 같은 표가 컷마다 «정지로 내리면 −N크레딧»도
@@ -195,12 +195,12 @@ F3 1호는 **주제 선언이 제목 띠에만** 있었다. 둘 다 「무슨 �
      → prepend-cover.sh
 ```
 
-🔴 **음성이 그림보다 앞이다** (2026-08-28 · [ADR-0132](../../../docs/decisions/0132-clip-duration-from-dialogue.md)).
+🔴 **음성이 그림보다 앞이다** (2026-08-28 · [ADR-0132](../../../../docs/decisions/0132-clip-duration-from-dialogue.md)).
 컷마다 몇 초짜리 클립을 굽나는 `clips/.clip-plan.json` 이 정하고, 그 값은 **음성 실측**에서
 나온다. 필요초를 모르는 채 굽던 시절엔 컷마다 5초를 굽고 **절반 이상을 버렸다**
 (실측 53.4%). 음성은 그림에 의존하지 않으므로 순서를 바꿔도 잃는 게 없다.
 
-🔴 **음성은 원테이크다** ([ADR-0039](../../../docs/decisions/0039-reel-voice-one-take.md) ·
+🔴 **음성은 원테이크다** ([ADR-0039](../../../../docs/decisions/_archive/0039-reel-voice-one-take.md) ·
 2026-08-20 사용자 확정 «앞으로 전부 이 방식»). 편 전체를 1회 호출로 굽고 무음 경계에서
 줄 파일로 쪼갠다 — 줄단위 독립 호출(`gen-voice.sh`)은 호출마다 낭독이 리롤되어
 «컷마다 딴 사람»으로 들렸다(음높이 실측 한 옥타브). `gen-voice.sh` 는 `--say`
@@ -378,13 +378,13 @@ python3 scripts/make-actscript.py output/drafts/{slug}   # → actscript.md
 
 ---
 
-### ⑤-옛 캡션은 **질문 한 줄**이다 (v4 · 2026-09-13 이전 편에만) — [ADR-0162](../../../docs/decisions/0162-caption-is-one-question.md)
+### ⑤-옛 캡션은 **질문 한 줄**이다 (v4 · 2026-09-13 이전 편에만) — [ADR-0162](../../../../docs/decisions/0162-caption-is-one-question.md)
 
 > 🔴 **본문 규격의 권위는 [`docs/CAPTION-COMMENT.md`](../../../docs/CAPTION-COMMENT.md) 다**
 > (v4 골격 · 캡션 A1~A9 · Q1~Q3 · 금지 G1~G7 · 검사 `scripts/check-comment.py`).
 > 아래와 어긋나면 그 문서가 이긴다.
 >
-> 🔴 **`comment.txt` 를 쓰지 않는다 — 파일이 없는 것이 정상이다** ([ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)).
+> 🔴 **`comment.txt` 를 쓰지 않는다 — 파일이 없는 것이 정상이다** ([ADR-0087](../../../../docs/decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)).
 
 ```
 부모님들은 아이가 글자를 못 읽을 때 어떻게 하세요?      ← 훅부 = 질문 1줄. 이게 전부다

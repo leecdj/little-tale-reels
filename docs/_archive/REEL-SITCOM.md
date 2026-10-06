@@ -1,7 +1,7 @@
 # REEL-SITCOM — 밀리네 동네 시트콤 문법 (SC 형식의 권위)
 
 
-> 🔴 **2026-09-06 저녁 — SC 는 «곁가지»로 내려왔다** ([ADR-0342](decisions/0342-the-axis-returns-to-mind-reading.md)).
+> 🔴 **2026-09-06 저녁 — SC 는 «곁가지»로 내려왔다** ([ADR-0342](../decisions/0342-the-axis-returns-to-mind-reading.md)).
 > 같은 날 아침에 기본 형식으로 올렸다가(ADR-0336) 대본 두 편을 읽고 사용자가 되돌렸다 —
 > 「팔로우하고 싶은 욕구가 안 생긴다. **그래서 뭐 싶어. 아무런 유용함이 없어.**」
 > 성과 원장이 그 판정을 뒷받침한다: 상위 4편이 전부 속마음 축이고 **SC 한 편은 도달 N · 팔로우 N**.
@@ -9,11 +9,11 @@
 > 「릴스 만들어줘」는 이제 `make-reel` 이고, 시트콤은 **사용자가 명시할 때만** 간다.
 
 > ✅ **SC 는 2026-09-06 에 재개됐고, 이제 릴스의 기본 형식이다**
-> ([ADR-0336](decisions/0336-the-track-turns-into-a-family-sitcom-series.md) 가
+> ([ADR-0336](../decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) 가
 > ADR-0114 의 SC 중단 조항을 갈음했다 — 사용자가 축을 「가족 시트콤 연재」로 바꿨다).
 > 🔴 **세계관·인물은 [`SERIES-BIBLE.md`](SERIES-BIBLE.md) 가 권위다** — 이 문서는 **형식**만 진다.
 > 🔴 **연구 구간은 SC 에 없다**(ADR-0336 D1) · **최우선 규칙**(내레이터는 입을 안 움직이고
-> 인용은 타인의 것 · [ADR-0335](decisions/0335-the-narrator-never-moves-their-mouth.md))이 이 문법 위에 선다.
+> 인용은 타인의 것 · [ADR-0335](../decisions/_archive/0335-the-narrator-never-moves-their-mouth.md))이 이 문법 위에 선다.
 > 아래 «보류» 시절의 근거는 재개 판정의 재료로 남긴다: 파일럿 실측이 바닥이었다(마트드러눕기 도달 N).
 >
 > 신설 2026-08-19 (ADR-0037). F1~F3 은 `REEL-GRAMMAR.md`, **SC(시트콤) 편은 이 문서가 권위다.**
@@ -25,7 +25,7 @@
 모든 SC 컷은 `beat` 필드를 갖는다. 순서도 계약이 본다.
 
 🔴 **2026-09-06 부터 이 표는 «상한»이 아니라 «최소»로 읽는다**
-([ADR-0338](decisions/0338-a-short-is-one-gag-not-a-plot.md)) — 편은 **22초·5~7컷**이라
+([ADR-0338](../decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md)) — 편은 **22초·5~7컷**이라
 `esc` 는 **1~2**, `tag` 는 **0** 이 기본이다. 자세한 것은 §5 를 본다.
 
 | 비트 | 컷 수 | 무엇 | 작법 근거 |
@@ -74,7 +74,7 @@
   «계획이 여기서 끝났다»(반응) ✅. 중계는 그림이 이미 하고 있다.
 - 아이 대사는 인용(«») 으로만 들어간다 — 화자가 부모여도 아이 말은 인용으로 산다.
 - 유머의 금지선: 🔴 **아이가 초라해지지 않는다** — «웃음의 대상»이 아니라 «존엄»이 선이다
-  ([ADR-0339](decisions/0339-the-child-can-be-the-joke.md) · 2026-09-06 사용자: 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」).
+  ([ADR-0339](../decisions/_archive/0339-the-child-can-be-the-joke.md) · 2026-09-06 사용자: 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」).
   ✅ **밀리가 웃음의 대상이 되어도 된다** — 웃긴 건 이 아이가 **한 짓**이다.
   🔴 안 되는 넷은 [`SERIES-BIBLE.md`](SERIES-BIBLE.md) §8 이 진다(모욕·어른 편·못하는 것·혼내며 닫기).
 
@@ -88,7 +88,7 @@
 | 무음 시청 | 자막 1종 T11 그대로 |
 | 심리스 루프 | 🔴 **보류** — GRAMMAR §2 L 과 같은 논리다(사용자 확정 2026-08-16): SC 도 CTA 엔드카드(R5)로 끝나므로 마지막 프레임이 첫 프레임으로 돌아갈 수 없다. ~~`button` 그림을 `setup` 과 같은 구도로 — 권장~~ |
 
-## 5. 길이 — 🔴 **22초다** (`S97` · [ADR-0338](decisions/0338-a-short-is-one-gag-not-a-plot.md))
+## 5. 길이 — 🔴 **22초다** (`S97` · [ADR-0338](../decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md))
 
 > 사용자 지시 (2026-09-06): 「숏츠라서 좀 **직관적이고 깔끔한** 에피소드여야 하는데 이건
 > 너무 시간이 긴 에피소드라 **이해하기 오래 걸릴 것 같은데**. 완전 숏츠처럼 **한방에
@@ -96,7 +96,7 @@
 
 **숏츠는 «이야기»가 아니라 «한 방»이다.** 셋업 하나 · 펀치라인 하나 · 웃음 하나.
 
-| | ADR-0338 | **지금** ([ADR-0341](decisions/0341-dialogue-length-is-the-drama-not-the-clock.md)) |
+| | ADR-0338 | **지금** ([ADR-0341](../decisions/_archive/0341-dialogue-length-is-the-drama-not-the-clock.md)) |
 |---|---|---|
 | 길이 | 22초(`S97`) | 🔴 **45초** — 상한의 주인이 `TOTAL_MAX["SC"]`·`S47` 로 옮겼다 |
 | 장면 컷 | 5~7 | 🔴 **5~12컷** |
@@ -164,17 +164,17 @@ setup(1) → trigger(1) → esc(1~2) → turn(1) → button(1)     = 5~6컷
 무대·소품·인물 배치가 **첫 컷에서 다** 읽혀야 한다. 그래서 §7 의 마스터 샷이 여기서
 두 번 일한다(멀리서 찍으면 셋업이 자막 없이 선다).
 
-## 6. 편성 ([ADR-0336](decisions/0336-the-track-turns-into-a-family-sitcom-series.md) · [ADR-0338](decisions/0338-a-short-is-one-gag-not-a-plot.md) 가 ADR-0037 의 편성 조항을 갈음했다)
+## 6. 편성 ([ADR-0336](../decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) · [ADR-0338](../decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md) 가 ADR-0037 의 편성 조항을 갈음했다)
 
 - 🔴 **SC 는 더 이상 «별도 파일럿 트랙»이 아니다** — 릴스의 **기본 형식**이다(ADR-0336).
-  (F-로테이션 `S12`·화자 로테이션 `S46` 은 둘 다 폐기됐다 — [ADR-0077](decisions/0077-format-chosen-by-topic-not-rotation.md)·[ADR-0060](decisions/0060-speaker-rotation-retired.md). 편성 비중은 세지 않는다.)
+  (F-로테이션 `S12`·화자 로테이션 `S46` 은 둘 다 폐기됐다 — [ADR-0077](../decisions/0077-format-chosen-by-topic-not-rotation.md)·[ADR-0060](../decisions/_archive/0060-speaker-rotation-retired.md). 편성 비중은 세지 않는다.)
 - 🔴 **편이 짧아졌으니 편수로 간다**(ADR-0338) — 22초·5~7컷이면 편당 그림·클립값이 거의
   반이다. 시리즈물의 팔로우는 «한 편의 완성도»가 아니라 **«다음 편이 또 있다»**에서 나온다.
 - 🔴 **파일럿 3편은 여전히 판정 대상이다**(ADR-0336 반증) — 완주·공유·팔로우를 속마음 편과
   나란히 본다. 판정선은 1위 편의 절반이다.
 - CTA 는 **R5 연재형** 고정 — «다음 편: …» 예고. `REEL-CTA-VARIANTS.md` 참고.
 
-## 7. 🆕 카메라 — 코미디는 **멀리서** 찍는다 (2026-09-06 · [ADR-0337](decisions/0337-dialogue-driven-and-shot-wide.md))
+## 7. 🆕 카메라 — 코미디는 **멀리서** 찍는다 (2026-09-06 · [ADR-0337](../decisions/_archive/0337-dialogue-driven-and-shot-wide.md))
 
 사용자 지시: 「카메라도 **줌인 말고 멀리서** 진짜 숏폼 드라마처럼. 근데 배우가 애니메이션일
 뿐이야. **촬영 기법들 다 따라하자.**」

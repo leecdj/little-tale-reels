@@ -48,12 +48,12 @@
 `Wow ♡ Enchanted`(와우) · `可爱-104160`(뿅뿅) · `[Kirarin] Cute glitter chime`(반짝) ·
 `훅`(훅~) · `폭발`(펑) · `You Are Right_01`(띵동) · `卡通音效50`(뿅)
 
-🔴 **이 절의 전제가 바뀌었다** ([ADR-0117](decisions/0117-no-bgm-one-transition-sound.md) · 2026-08-27):
+🔴 **이 절의 전제가 바뀌었다** ([ADR-0117](../decisions/_archive/0117-no-bgm-one-transition-sound.md) · 2026-08-27):
 ~~BGM 한 겹(`gen-bgm.py`)~~ 은 신규 편에서 **폐지**됐고, 전환음 은행이 생겼다 —
 `brand/assets/sfx/` **자체 합성**(라이선스 프리 · ffmpeg)이라 ~~«저작권 확인된 출처를
 먼저 적재»~~ 하던 숙제도 불요해졌다(CC0 외부 라이브러리 도입 불요).
 
-- 현행: **편당 1종 공통** — 기본 `sfx-tick`([ADR-0129 §6](decisions/0129-viewer-feedback-structural-fixes.md)) ·
+- 현행: **편당 1종 공통** — 기본 `sfx-tick`([ADR-0129 §6](../decisions/_archive/0129-viewer-feedback-structural-fixes.md)) ·
   `meta.sfx` 로 덮어쓰기 · 무음 3자리(ADR-0129 §11). 규격은 GRAMMAR §10 이 정본이다.
 - 🟢 남은 후보 하나: **항목 호명 컷**(「첫째, …」)의 짧은 점 소리. 넷이 같은 소리면
   그게 리듬이 되고, 판이 한 칸씩 차는 것과 귀가 맞는다 — 필요해지면 은행에
@@ -83,7 +83,7 @@
 
 ## 6. 안 하는 것
 
-- 원본의 **문장·화면·음원을 그대로** 쓰지 않는다 ([ADR-0012](decisions/0012-benchmark-boundary.md) §2). 가져온 건 «무엇이 있나» 목록뿐이다
+- 원본의 **문장·화면·음원을 그대로** 쓰지 않는다 ([ADR-0012](../decisions/_archive/0012-benchmark-boundary.md) §2). 가져온 건 «무엇이 있나» 목록뿐이다
 - 효과를 **편마다 새로** 고르지 않는다 — 사람이 매번 고르는 것은 결국 안 고른다(make-reel ⑬).
   실제로 쓰는 효과가 정해지면 `storyboard.json` 필드에서 **파생**시키고 여기 표를 갱신한다
 - 자막 규격(`T11`)은 **ADR 없이** 안 건드린다

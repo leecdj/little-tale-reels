@@ -5,7 +5,7 @@ description: 🔴 곁가지 트랙 — 사용자가 시트콤을 «명시»할 �
 
 # make-sitcom — 「밀리는 못말려」 제작 오케스트레이터
 
-> 🔴 **이 트랙은 «곁가지»다** ([ADR-0342](../../../docs/decisions/0342-the-axis-returns-to-mind-reading.md) · 2026-09-06 저녁).
+> 🔴 **이 트랙은 «곁가지»다** ([ADR-0342](../../../../docs/decisions/0342-the-axis-returns-to-mind-reading.md) · 2026-09-06 저녁).
 > 릴스의 기본 축은 **속마음 번역**(`make-reel`)이고, 이 스킬은 **사용자가 「시트콤·다음 화·
 > 밀리는 못말려」를 명시할 때만** 탄다. 「릴스 만들어줘」로 여기 오면 안 된다.
 > 근거 — 성과 원장에서 상위 4편이 전부 속마음 축이고 **SC 한 편은 도달 N · 팔로우 N**.
@@ -20,21 +20,21 @@ description: 🔴 곁가지 트랙 — 사용자가 시트콤을 «명시»할 �
 
 1. 🔴 [`docs/SERIES-BIBLE.md`](../../../docs/SERIES-BIBLE.md) — **세계관의 유일한 권위.**
    캐릭터 want·fear·결함, 관계 조합표, 반복 장치 6종, 금지선. 🔴 **유행어를 만들지 않는다**(사용자 2026-09-06)
-   🆕 🔴 **웃음의 대상에 아이도 선다** ([ADR-0339](../../../docs/decisions/0339-the-child-can-be-the-joke.md) ·
+   🆕 🔴 **웃음의 대상에 아이도 선다** ([ADR-0339](../../../../docs/decisions/_archive/0339-the-child-can-be-the-joke.md) ·
    2026-09-06 사용자: 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」). 선은 «대상»이 아니라 **«존엄»**이다 —
    밀리는 웃음거리가 되어도 **초라해지지 않는다.** 금지 넷은 바이블 §8.
 2. [`docs/REEL-SITCOM.md`](../../../docs/REEL-SITCOM.md) — 비트 시트(`S52`) · 개그 장치 · 대사 작법(`S55`)
-3. [ADR-0336](../../../docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) — 왜 이 트랙인가 · 무엇을 갈음했나
-4. 🔴 [ADR-0337](../../../docs/decisions/0337-dialogue-driven-and-shot-wide.md) — **대사극 · 카메라**
+3. [ADR-0336](../../../../docs/decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) — 왜 이 트랙인가 · 무엇을 갈음했나
+4. 🔴 [ADR-0337](../../../../docs/decisions/_archive/0337-dialogue-driven-and-shot-wide.md) — **대사극 · 카메라**
 5. [`docs/WRITERS-ROOM.md`](../../../docs/WRITERS-ROOM.md) — 작업 순서(펀치업 패스가 여기 있다)
 
-## 🔴 숏츠다 — 한 편 = 한 방 (계약 `S97` · [ADR-0338](../../../docs/decisions/0338-a-short-is-one-gag-not-a-plot.md))
+## 🔴 숏츠다 — 한 편 = 한 방 (계약 `S97` · [ADR-0338](../../../../docs/decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md))
 
 사용자 확정: 「완전 숏츠처럼 **한방에 자극적으로 가는 하나** 에피소드여야 하는데」
 
 | | 값 |
 |---|---|
-| 길이 | 🔴 **45초 안** (`TOTAL_MAX["SC"]` · `S47`). 22초 상한은 [ADR-0341](../../../docs/decisions/0341-dialogue-length-is-the-drama-not-the-clock.md) 이 걷었다 |
+| 길이 | 🔴 **45초 안** (`TOTAL_MAX["SC"]` · `S47`). 22초 상한은 [ADR-0341](../../../../docs/decisions/_archive/0341-dialogue-length-is-the-drama-not-the-clock.md) 이 걷었다 |
 | 장면 컷 | **5~12** — 12 는 `SC_BEAT_MAX` 의 **합**이고 `S97`·`S4` 가 그 표를 읽는다 |
 | 자막 줄 | **30줄 안** · 한 줄 **27자**(SC 대사 · 한국어 화면 실측 상한) |
 | 화풍 | 🔴 **3d 고정** (`S70`) — `pick-cast.py` 를 **안 부른다.** 연재물은 한 화풍이다 |
@@ -130,7 +130,7 @@ Agent(subagent_type="bible-keeper")  →  bible.md   ← 그 인물이 맞나
 - **비트 시트**(setup~button 이 어느 컷인지) · 쓰는 **러닝 개그** · **닫는 꼴**
 - `python3 scripts/plan-clips.py {폴더} --predict` — 그림 + 클립 + 합계
 
-🔴 **교정 책상을 같이 낸다**([ADR-0078](../../../docs/decisions/0078-script-final-cut-belongs-to-user.md)) —
+🔴 **교정 책상을 같이 낸다**([ADR-0078](../../../../docs/decisions/0078-script-final-cut-belongs-to-user.md)) —
 대본의 최종 수정권은 사용자다.
 
 ## Phase 3~5 — 그림·클립·합성

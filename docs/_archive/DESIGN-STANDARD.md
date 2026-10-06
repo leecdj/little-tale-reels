@@ -27,7 +27,7 @@
 | `note` | 노트 질감 + 흰 카드 + 구석 캐릭터 | 반전·근거 |
 | `stat` | 큰 숫자 + 라벨 + 설명 | 전환점, 숨 고르기 |
 | `compare` | ❌ 빨강 / ⭕ 초록 두 박스 | **말 바꾸기** — 저장률 최고 |
-| `fork` | **좌우 동등 2열 + 가운데 「또는」** — 같은 흰 카드, ✕/○ 없음, 색 대비 없음 | **갈림길** — 토론형 R7 전용([ADR-0022](decisions/0022-cardnews-debate-format.md)). 🔴 `compare`와 정반대다: compare는 «한쪽이 틀렸다», fork는 «둘 다 맞다». 한쪽만 강조하면 정답 표시로 읽혀 토론이 죽는다 |
+| `fork` | **좌우 동등 2열 + 가운데 「또는」** — 같은 흰 카드, ✕/○ 없음, 색 대비 없음 | **갈림길** — 토론형 R7 전용([ADR-0022](../decisions/_archive/0022-cardnews-debate-format.md)). 🔴 `compare`와 정반대다: compare는 «한쪽이 틀렸다», fork는 «둘 다 맞다». 한쪽만 강조하면 정답 표시로 읽혀 토론이 죽는다 |
 | `script` | 말풍선 대화 (부모 코랄 / 아이 흰색) | "이렇게 말해보세요" 실천 |
 | `comic` | **2×2 네 컷 만화** — 컷 이미지 한 장 + 사분면 말풍선 | 대화가 흐르는 장면. `script`와 색 규약 공유 |
 | `list` | 컬러 번호 원 + 항목 박스 | 정리·요약 |
@@ -171,7 +171,7 @@
 | 체크박스 · 리스트 1행 배지 | ✅ **코랄 계열로 교체** (2026-08-16) |
 | `--bg-mint` 슬라이드 배경 (14장·7편) | ✅ **`--bg-butter hsl(48 80% 88%)` 로 교체 + 7편 재렌더** (2026-08-16) |
 | `.cmp.good` compare ⭕ 쪽 (14장·11편) | ✅ **예외로 확정 — 그대로 둔다** (2026-08-16 사용자 확정, 위 §예외) |
-| **엄마의 민트 원피스** | ⏸ **미결 — ADR급.** `mom-cut.png` 를 다시 만들면 [ADR-0007](decisions/0007-art-style-flat-cartoon-fixed-casting.md) 고정 캐스팅이 리셋되고, 이미 생성된 카드뉴스 그림들과 배우가 어긋난다 |
+| **엄마의 민트 원피스** | ⏸ **미결 — ADR급.** `mom-cut.png` 를 다시 만들면 [ADR-0007](../decisions/_archive/0007-art-style-flat-cartoon-fixed-casting.md) 고정 캐스팅이 리셋되고, 이미 생성된 카드뉴스 그림들과 배우가 어긋난다 |
 
 > ⚠️ 남은 1건은 "안 고쳤다"가 아니라 **혼자 못 고친다**이다 — 참조 시트를 다시 만드는 건
 > 되돌리기 어려운 결정이라 ADR이 먼저다.
@@ -231,8 +231,8 @@
 
 카드뉴스와 릴스가 **같은 배우**를 쓴다 — 그래야 피드가 한 계정으로 읽힌다.
 🔴 **화풍이 무엇인가는 여기서 말하지 않는다** — 아래 **«화풍 사전»** 표가 유일 권위다
-([ADR-0116](decisions/0116-style-roulette-and-promise-word.md) ·
-[ADR-0118](decisions/0118-four-styles-soft-flat.md)).
+([ADR-0116](../decisions/_archive/0116-style-roulette-and-promise-word.md) ·
+[ADR-0118](../decisions/_archive/0118-four-styles-soft-flat.md)).
 여기 있던 「플랫 카툰 — 굵은 갈색 아웃라인, 셀 셰이딩」은 지웠다: 그건 지금 `2d`(검정
 외곽선)의 서술인데 `2d` 는 **은퇴**했고, 현행 «플랫»은 `flat`(**소프트 플랫 v2 — 검정
 외곽선 없음**)이다. 두 곳에 화풍 정의를 두면 낡은 쪽으로 그리게 된다.
@@ -258,11 +258,11 @@
 
 | 명령어 (사용자가 부르는 말) | `meta.cast` | 실체 | 참조 편 |
 |---|---|---|---|
-| **«2d»** | `2d` | **검정 외곽선 플랫 — 새 편의 기본.** 2026-09-04 **은퇴 해제** ([ADR-0273](decisions/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)) | 깜깜한방 · 미워 · 거짓말 · 잘크는신호 |
+| **«2d»** | `2d` | **검정 외곽선 플랫 — 새 편의 기본.** 2026-09-04 **은퇴 해제** ([ADR-0273](../decisions/_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)) | 깜깜한방 · 미워 · 거짓말 · 잘크는신호 |
 | **«3D»** | `3d` | 3D 카툰 모션 (ADR-0050) — **3편에 1편** | 위험한물건 · 배터리 |
 | ~~«플랫»~~ | `flat` | 소프트 플랫 v2 (ADR-0118) — 🔴 **은퇴** (ADR-0273). 재고 9편이 있어 프롬프트·앵커·CTA 는 남기고 **룰렛·S70 에서만** 뺐다 | 안가면안돼 · 깜깜한방 · 미워 |
 | ~~«그림책»~~ | `paint` | 과슈·그림책 채색 — 🔴 **은퇴** (ADR-0273). 재고 7편, 처리는 flat 과 같다 | 이미읽고있어요4 (한글편) |
-| ~~«클레이»~~ | ~~`clay`~~ | 🔴 **폐기** (2026-09-03 · [ADR-0209](decisions/0209-clay-is-retired-before-it-opened.md)) — 사용자 「clay화풍은 아예 없애자 안할꺼야」. **한 편도 안 나갔다.** 2d 와 달리 재고가 0이라 사전·앵커·CTA 항까지 같이 지웠다(`pick-cast.py`·`check-storyboard.py` `CASTS` · `scene-prompt.py` · `clip-prompt.py`) | (없음) |
+| ~~«클레이»~~ | ~~`clay`~~ | 🔴 **폐기** (2026-09-03 · [ADR-0209](../decisions/_archive/0209-clay-is-retired-before-it-opened.md)) — 사용자 「clay화풍은 아예 없애자 안할꺼야」. **한 편도 안 나갔다.** 2d 와 달리 재고가 0이라 사전·앵커·CTA 항까지 같이 지웠다(`pick-cast.py`·`check-storyboard.py` `CASTS` · `scene-prompt.py` · `clip-prompt.py`) | (없음) |
 
 🔴 **은퇴는 폐기가 아니다.** `flat`·`paint` 는 사전·앵커·CTA·프롬프트가 **다 살아 있고**
 `RETIRE_CUTOFF`(2026-09-04) **이전** 편은 `S70` 을 그대로 통과한다 — 재고 재렌더를 막지

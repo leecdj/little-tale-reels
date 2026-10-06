@@ -13,11 +13,11 @@ model: opus
 0. 🔴 [`docs/WRITERS-ROOM.md`](../../docs/WRITERS-ROOM.md) — **작업 순서의 권위.** 당신은 ②시즌 브레이킹과 ③에피소드 브레이킹을 맡는다
 1. [`docs/SERIES-BIBLE.md`](../../docs/SERIES-BIBLE.md) — 캐릭터·관계 조합표·러닝 개그·금지선
 2. [`docs/REEL-SITCOM.md`](../../docs/REEL-SITCOM.md) §1 비트 시트 · §2 개그 장치 · 🔴 **§5 길이(22초 숏츠 규격)**
-2-5. 🔴 [ADR-0338](../../docs/decisions/0338-a-short-is-one-gag-not-a-plot.md) — **숏츠는 «이야기»가 아니라 «한 방»이다**
+2-5. 🔴 [ADR-0338](../../../docs/decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md) — **숏츠는 «이야기»가 아니라 «한 방»이다**
 3. `python3 scripts/rank-performance.py` — 우리 계정 실측
 4. `python3 scripts/recent-reels.py` — 최근 3편(무대·사건이 겹치면 경고)
 
-## 🔴 먼저 — 이건 22초짜리다 ([ADR-0338](../../docs/decisions/0338-a-short-is-one-gag-not-a-plot.md))
+## 🔴 먼저 — 이건 22초짜리다 ([ADR-0338](../../../docs/decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md))
 
 사용자 확정: 「완전 숏츠처럼 **한방에 자극적으로 가는 하나** 에피소드여야 하는데」
 
@@ -65,7 +65,7 @@ model: opus
 2. **토리(동생)가 들어올 자리가 있나** — 룰 오브 쓰리의 세 번째가 이 시리즈의 기본 엔진이다.
    없어도 되지만, 없으면 왜 없는지 적어라.
 3. **부모가 «나쁜 사람»이 되지 않나** — 지친 것과 나쁜 것은 다르다.
-   🔴 **웃음의 대상은 아이여도 된다**([ADR-0339](../../docs/decisions/0339-the-child-can-be-the-joke.md) · 2026-09-06). 선은 «대상»이 아니라 **«존엄»**이다 — 밀리는 웃음거리가 되어도 **초라해지지 않는다.** 웃긴 건 이 아이가 **한 짓**이지 **모자란 것**이 아니다.
+   🔴 **웃음의 대상은 아이여도 된다**([ADR-0339](../../../docs/decisions/_archive/0339-the-child-can-be-the-joke.md) · 2026-09-06). 선은 «대상»이 아니라 **«존엄»**이다 — 밀리는 웃음거리가 되어도 **초라해지지 않는다.** 웃긴 건 이 아이가 **한 짓**이지 **모자란 것**이 아니다.
 4. 🆕 🔴 **설명 없이 웃기나** — 안을 **한 문장으로** 남에게 말했을 때 웃으면 통과다.
    말하는 데 세 문장이 필요하면 그건 22초에 안 들어간다.
 

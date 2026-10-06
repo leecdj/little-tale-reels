@@ -5,7 +5,7 @@ description: 리틀테일 제작국의 «회의»를 연다 — 주간 편성회
 
 # office-meeting — CEO 없이 여는 회의
 
-> [ADR-0347](../../../docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) · 설계 [`docs/OFFICE.md`](../../../docs/OFFICE.md) · 데이터 계약 [`office/README.md`](../../../office/README.md).
+> [ADR-0347](../../../../docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) · 설계 [`docs/OFFICE.md`](../../../docs/OFFICE.md) · 데이터 계약 [`office/README.md`](../../../office/README.md).
 > 🔴 **결정은 CEO 것이다.** 회의는 추천까지만 낸다. 🔴 **점수화 금지**(ADR-0114 · 표본 20편까지).
 > 🔴 **토론은 연출된 것이다** — 심판 둘에 상반된 브리프를 준다. 자발적 잡담을 만들지 않는다.
 
