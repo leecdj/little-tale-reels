@@ -42,7 +42,8 @@
     "thumbAtWhy": "컷1, 밀리가 등을 젖힌 채 카메라를 올려다보는 순간. 얼굴이 크고 눈썹이 살아 있다",
     "ending": "punch",
     "curtainCloseSec": 0,
-    "tailHoldSec": 0.5
+    "tailHoldSec": 0.5,
+    "tailMusicCut": 4
   },
   "cuts": [
     {
@@ -51,10 +52,12 @@
       "seg": "H",
       "shot": "two",
       "vo": [
-        "\"엄마, 내가 카시트에서 버티는 건\"",
-        "\"말 안 들으려는 게 아니라,\""
+        "\"엄마,\"",
+        "\"내가 카시트에서\"",
+        "\"버티는 건\""
       ],
       "voWho": [
+        "child",
         "child",
         "child"
       ],
@@ -80,10 +83,11 @@
       },
       "gazeCamera": true,
       "voSec": [
-        2.41,
-        2.048
+        0.74,
+        1.02,
+        0.748
       ],
-      "sec": 4.46,
+      "sec": 2.49,
       "push": 0
     },
     {
@@ -93,9 +97,11 @@
       "shot": "close",
       "vo": [
         "\"벨트가 꽉 조이면\"",
-        "\"갇힌 것 같아서 무섭단 말이야\""
+        "\"갇힌 것 같아서\"",
+        "\"무섭단 말이야\""
       ],
       "voWho": [
+        "child",
         "child",
         "child"
       ],
@@ -123,7 +129,8 @@
       "prevRef": true,
       "voSec": [
         1.46,
-        2.069
+        0.96,
+        1.109
       ],
       "sec": 3.57,
       "push": 0
@@ -198,7 +205,14 @@
       "prevRef": true,
       "reveal": true,
       "sec": 2.0,
-      "voSec": []
+      "voSec": [],
+      "sfx": [
+        {
+          "name": "sfx-tick",
+          "at": 0.8,
+          "vol": 0.9
+        }
+      ]
     }
   ]
 }
