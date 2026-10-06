@@ -1541,6 +1541,59 @@ fi
 # 🔴 음량 정규화 **앞**에 넣는다 — 뒤에 넣으면 노래만 −14 밖에 남아 천장을 친다.
 # 🔴 곡은 편 폴더의 `closing.mp3` 다. 없으면 조용히 건너뛴다(옛 편은 한 프레임도 안 바뀐다).
 #    새 곡은 `python3 scripts/gen-bgm.py <출력.mp3> --sec 6 --mood playful` 로 굽는다.
+# 🔴 **컷 안 «그 순간»의 효과음** (2026-10-06 사장님 「대사 없는 절에 효과음이나 음악을」 · ADR-0670 후속).
+#    `cuts[].sfx: [{"name":"sfx-tick","at":0.8,"vol":0.9}]` — 이름은 brand/assets/sfx/<name>.wav,
+#    `at` 은 그 컷 시작부터의 초. 전환음(컷 경계 1종)과 다른 자리다 — 이건 **화면 속 사건**의 소리다
+#    (카시트 컷4: 버클이 꽂히는 「딸깍」). 컷 시작 시각은 rows.json 에서 센다 — 자막 자리 산식(.cap-times)과
+#    같은 격자라 어긋나지 않는다. 없으면 한 줄도 안 돈다.
+_SFXMIX="$(python3 - "$DIR" "$W/rows.json" "$ROOT/brand/assets/sfx" <<'PYSFX'
+import json, re, sys, os
+d, rows_p, sfxdir = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    sb = json.load(open(os.path.join(d, "storyboard.json"), encoding="utf-8"))
+    rows = json.load(open(rows_p, encoding="utf-8"))
+except Exception:
+    sys.exit(0)
+want = {int(c["n"]): c["sfx"] for c in (sb.get("cuts") or []) if isinstance(c.get("sfx"), list) and c["sfx"]}
+if not want:
+    sys.exit(0)
+t, starts = 0.0, {}
+for r in rows:
+    if r.get("vskip"):
+        continue
+    m = re.search(r"f-(\d+)-0\.png$", str(r.get("frame", "")))
+    if m:
+        starts.setdefault(int(m.group(1)), t)
+    t += float(r.get("vsec") if r.get("vframes") else r.get("sec") or 0)
+out = []
+for n, items in want.items():
+    if n not in starts:
+        continue
+    for it in items:
+        f = os.path.join(sfxdir, f"{it.get('name','sfx-tick')}.wav")
+        if not os.path.exists(f):
+            print(f"MISSING {f}", file=sys.stderr); continue
+        out.append(f"{f}|{int((starts[n] + float(it.get('at', 0))) * 1000)}|{float(it.get('vol', 0.9))}|{n}|{it.get('name','sfx-tick')}")
+print("\n".join(out))
+PYSFX
+)"
+if [ -n "$_SFXMIX" ]; then
+  _IN=(-i "$AMIX"); _FC=""; _LBL=""; _k=1
+  while IFS='|' read -r _f _ms _vol _n _nm; do
+    [ -z "$_f" ] && continue
+    _IN+=(-i "$_f"); _FC+="[${_k}:a]volume=${_vol},adelay=${_ms}|${_ms},apad[x${_k}];"; _LBL+="[x${_k}]"
+    echo "  🔔 효과음 ${_nm} — 컷${_n} +$(python3 -c "print(f'{int(\"$_ms\")/1000:.2f}')")초"
+    _k=$((_k + 1))
+  done <<<"$_SFXMIX"
+  if [ "$_k" -gt 1 ] && ffmpeg -y -v error "${_IN[@]}" -filter_complex \
+      "${_FC}[0:a]${_LBL}amix=inputs=${_k}:duration=first:normalize=0,alimiter=limit=-1.5dB:level=disabled[a]" \
+      -map "[a]" -c:a pcm_s16le "$W/audio-sfx.wav" >/dev/null 2>&1; then
+    AMIX="$W/audio-sfx.wav"
+  else
+    echo "  🔺 효과음을 못 섞었습니다 — 없이 나갑니다" >&2
+  fi
+fi
+
 if [ -f "$DIR/closing.mp3" ]; then
   # 🔴 **한마디 카드가 있으면 노래는 CTA 구간만이다** (2026-09-22 · ADR-0474).
   #    그 카드에는 엄마 목소리가 얹히는데, 노래를 커튼부터 깔면 **말 위에 음악**이 된다 —
@@ -1553,6 +1606,26 @@ cta=(sb.get('cta') or {}).get('sec') or 0
 say=str((sb.get('meta') or {}).get('parentLine') or '').strip()
 print(f'{float(cta) + (0.0 if say else float(sys.argv[2])):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
   _TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
+  # 🔴 **펀치 엔딩은 커튼도 CTA 도 없어 닫는 창이 0 이다** (ADR-0626). 사장님(2026-10-06)이 「뒤에 대사 없는
+  #    절에 음악을」 — `meta.tailMusicCut: N` 이면 컷 N 시작부터 끝까지가 창이다. 대사 위에는 안 깔린다.
+  if [ "$_CLOSE_LEN" = "0.00" ]; then
+    _TMC="$(python3 -c "import json,sys;m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {};print(int(m.get('tailMusicCut') or 0))" "$DIR")"
+    if [ "${_TMC:-0}" -gt 0 ]; then
+      _TMS="$(python3 - "$W/rows.json" "$_TMC" <<'PYTM'
+import json, re, sys
+rows = json.load(open(sys.argv[1], encoding="utf-8")); n = int(sys.argv[2]); t = 0.0
+for r in rows:
+    if r.get("vskip"): continue
+    m = re.search(r"f-(\d+)-0\.png$", str(r.get("frame", "")))
+    if m and int(m.group(1)) == n:
+        print(f"{t:.3f}"); break
+    t += float(r.get("vsec") if r.get("vframes") else r.get("sec") or 0)
+PYTM
+)"
+      [ -n "$_TMS" ] && _CLOSE_LEN="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_TMS\")):.2f}')")" \
+        && echo "  🎵 펀치 꼬리 음악 — 컷${_TMC}(${_TMS}초)부터 끝까지 ${_CLOSE_LEN}초"
+    fi
+  fi
   _AT="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_CLOSE_LEN\")):.3f}')")"
   _MS="$(python3 -c "print(int(float(\"$_AT\")*1000))")"
   _FO="$(python3 -c "print(f'{max(0.1, float(\"$_CLOSE_LEN\") - 0.7):.2f}')")"

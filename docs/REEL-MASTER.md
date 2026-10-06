@@ -120,6 +120,7 @@
 🔴 **대사 컷은 이 길 하나다** (2026-10-06 사장님 「다 빼, 5로 해서 다 진행하자」 ·
 [ADR-0662](decisions/0662-dialogue-cuts-are-one-image-one-audio-one-clip-untouched.md)) — 음성 → `fit-to-voice` →
 `gen-say-clips.py` → 프레임 → 합성 → ship-check. **손으로 굽지 않는다.**
+🔴 **자막은 한 줄이고 말을 따라 바뀐다** ([ADR-0670](decisions/0670-captions-are-one-line-and-they-change.md) · 사장님 「항상 한 줄만 · 아예 바뀌도록」) — `vo[i]` 는 한 줄 폭(대사 9.64 · 속마음 11.6)을 넘지 않는다(**S134** 하드). 넘으면 접지 말고 말이 쉬는 자리에서 가른다. 재고는 `scripts/split-caption-lines.py --apply`. 자막이 바뀌는 시각은 **받아쓰기**로 정한다.
 `gen-say-clips.py` 는 **그림 1장 + 소리 1개 → 클립 1개**를 받아 **자르지도 소리를 갈아끼우지도 않는다**
 (`clip-voice` 는 지웠다). 자막 자리는 **돌아온 소리**로 잰다. 프롬프트는 한 문단(≈400자)이다.
 
