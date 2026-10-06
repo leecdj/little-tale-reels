@@ -186,19 +186,23 @@ def main():
             # ② 줄 경계 — 한 컷 안에서 줄이 바뀔 때 영상이 되감기나
             if len(lines) >= 2 and vos:
                 acc = 0.0
-                for i in range(len(lines) - 1):
-                    s1 = t + acc
-                    acc += float(slots[i] if i < len(slots) else 0)
-                    s2 = t + acc
-                    v = cos(grab(mp4, s1 + EDGE), grab(mp4, s2 + EDGE))
-                    if v is None:
-                        skipped.append(f"컷{n} 줄{i}→줄{i+1}")
-                        continue
-                    rows.append(("LINE", f"컷{n} 줄{i}→줄{i+1}", v))
-                    if v > LINE_MAX:
-                        fails.append(f"LINE 컷{n} 줄{i}→줄{i+1} 이 같은 화면이다 ({v:.3f} > {LINE_MAX}) "
-                                     f"— 줄마다 클립 꼬리를 다시 트는 **옛 동작**이다. "
-                                     f"`meta.lineClip:\"tail\"` 을 지워라 (S100 · ADR-0129)")
+                # 🔴 **손 안 댄 대사 클립(`clipVoice`)은 줄 경계를 안 잰다** (2026-10-06 · ADR-0662). 줄은 한
+                #    연속 클립 위에 얹히므로(합성 「컷 영상에 얹힘」) 되감김이 **구조상 없다.** 카메라가 서 있는
+                #    토킹 컷은 줄0 시작 ↔ 줄1 시작 프레임이 당연히 닮는다(실측 0.96~0.98) — 되감긴 게 아니다.
+                if not c.get("clipVoice"):
+                    for i in range(len(lines) - 1):
+                        s1 = t + acc
+                        acc += float(slots[i] if i < len(slots) else 0)
+                        s2 = t + acc
+                        v = cos(grab(mp4, s1 + EDGE), grab(mp4, s2 + EDGE))
+                        if v is None:
+                            skipped.append(f"컷{n} 줄{i}→줄{i+1}")
+                            continue
+                        rows.append(("LINE", f"컷{n} 줄{i}→줄{i+1}", v))
+                        if v > LINE_MAX:
+                            fails.append(f"LINE 컷{n} 줄{i}→줄{i+1} 이 같은 화면이다 ({v:.3f} > {LINE_MAX}) "
+                                         f"— 줄마다 클립 꼬리를 다시 트는 **옛 동작**이다. "
+                                         f"`meta.lineClip:\"tail\"` 을 지워라 (S100 · ADR-0129)")
             # ③ 컷 안 되돌아옴 — 시작 자세로 돌아오면 «반복»으로 읽힌다
             v = cos(grab(mp4, t + EDGE), grab(mp4, t + span - EDGE))
             if v is None:
