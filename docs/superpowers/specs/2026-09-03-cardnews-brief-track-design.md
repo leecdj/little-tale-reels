@@ -267,7 +267,7 @@ docs/QUEUE.md ─▶ rank-brief.py ─▶ brief.json ─▶ check-brief.py ─�
 | Buffer 의 인스타 검증기 | 🔴 **모른다.** `validate`·`preview`·`dryRun` 성격의 뮤테이션이 **하나도 없다** | 같은 인트로스펙션 |
 
 🔴 **마지막 칸을 여기서 못 채운다.** 확인하려면 실제 `createPost` 를 쏴야 하는데, 이
-레포에서 **Buffer 적재가 곧 승인**이다([ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md)).
+레포에서 **Buffer 적재가 곧 승인**이다([ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md)).
 기계가 자기 시험을 위해 그 문을 열 수 없다. → **사람이 첫 실사용에서 확인한다.**
 
 #### 그래서 지면이 지는 제약 셋
@@ -394,7 +394,7 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 - `check-slides.py` 를 안 늘린다 · 기존 카드뉴스 편을 소급 변환하지 않는다
 - 옛 `EXTERNAL-FACTS.md` 행에 id 를 소급으로 붙이지 않는다
 - 영문 브리프 트랙을 안 만든다
-- 자동 게시를 안 만든다 — 게이트 ② 는 사람이다 ([ADR-0186](../../decisions/_archive/0186-buffer-upload-is-the-approval.md))
+- 자동 게시를 안 만든다 — 게이트 ② 는 사람이다 ([ADR-0186](../../decisions/0186-buffer-upload-is-the-approval.md))
 
 ## 위험
 
@@ -404,4 +404,4 @@ B 는 별도 편에서 열고, 그때 결과를 ADR-0259 에 적는다.
 | 혼합 캐러셀 미지원 | P0 이 먼저 판정한다 |
 | 두 축이 피드에서 갈라 보인다 | P3 성공기준 ③ 이 9그리드로 본다 |
 | **공용 파일 충돌** — `tokens.css`·`cardnews.html`·`next-slot.py`·`_rule_number.sh` | 만지기 전 `git diff HEAD origin/main`, 스코프 밖 금지, 다른 세션에 `ListAgents`→`SendMessage` 로 알린다 (CLAUDE.md §커밋 위생 2·4) |
-| 워크트리에서 태어난 산출물이 집에 못 온다 | 마칠 때 `./scripts/return-artifacts.sh` ([ADR-0236](../../decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)) |
+| 워크트리에서 태어난 산출물이 집에 못 온다 | 마칠 때 `./scripts/return-artifacts.sh` ([ADR-0236](../../decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)) |

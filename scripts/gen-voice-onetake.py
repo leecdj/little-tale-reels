@@ -1239,6 +1239,31 @@ def pace_inner(d, folder):
     """
     import subprocess as _sp, json as _json, hashlib as _hl
     out = folder / "voice"
+    # 🔴 **편마다 끌 수 있다 — `meta.innerPace`** (2026-10-05 · 사장님 「목소리가 너무 이상해
+    #    … 너무 빠르고」). 값은 «최종 배속»이고 `1.0` 이면 **이 뒷손질을 아예 안 건다.**
+    #
+    # 🔴 **왜 끄는 손잡이가 필요한가 — 원장이 갈라 준다.** 전수로 보니 성과 상위 세 편
+    #    (안아줘 1위 · 봐봐 2위 · 물먹고싶어 3위)에는 `voice/.paced.json` 이 **없다** —
+    #    그 편들은 이 당김이 **안 걸린 채** 나갔고 그게 사장님이 좋다고 한 소리다.
+    #    D5 가 선 2026-09-30 **뒤에** 구운 편(엄마어디가·나못해·이 편들)만 걸려 있다.
+    #
+    # 🔴 그리고 이건 레포가 이미 배운 자리다 — `atempo` **뒷손질**로 속도를 올리면
+    #    아이 목소리가 «이상»해진다(그 교훈의 요지: **속도는 지시로 받고, 배속으로 깎지 않는다**).
+    #    D5 는 그 교훈 뒤에 «뒷손질로 건다»를 다시 골랐고, 지금 사장님 귀가 그걸 잡았다.
+    #    👉 **기본값은 안 바꾼다**(D5 는 사장님 결정이다). 편이 빠져나갈 길만 연다 —
+    #       한 편씩 되돌려 들어 보고, 전 편으로 할지는 ADR 로 정한다(SCORECARD 의 자).
+    _ip = (d.get("meta") or {}).get("innerPace")
+    pace = INNER_PACE
+    if _ip is not None:
+        try:
+            pace = max(1.0, min(1.5, float(_ip))) / 1.12
+        except (TypeError, ValueError):
+            print(f"  🔺 meta.innerPace={_ip!r} 를 숫자로 못 읽었다 — 기본값으로 간다")
+    # 🔴 «1.0 배»는 «1.0 배로 거는 것»이 아니라 «안 거는 것»이다. atempo 1.0 도 한 번
+    #    더 인코딩해서 소리를 깎는다 — 0초 커튼이 «안 그리는 것»인 것과 같은 자리다.
+    if pace <= 1.001:
+        print(f"  · 속마음 당김 **끔** (meta.innerPace={_ip}) — 원장 상위 편과 같은 조건이다")
+        return
     say_lids = {f"{c['n']}-{i}" for c in d.get("cuts", []) if c.get("voWho")
                 for i in range(len(c.get("vo") or []))}
     mark = out / ".paced.json"
@@ -1273,7 +1298,7 @@ def pace_inner(d, folder):
             continue
         tmp = f.with_suffix(".pace.mp3")
         r = _sp.run(["ffmpeg", "-v", "error", "-y", "-i", str(f),
-                     "-filter:a", f"atempo={INNER_PACE:.6f}",
+                     "-filter:a", f"atempo={pace:.6f}",
                      "-c:a", "libmp3lame", "-q:a", "2", str(tmp)],
                     capture_output=True, text=True)
         if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
@@ -1287,8 +1312,8 @@ def pace_inner(d, folder):
     except Exception as e:
         print(f"  🔺 .paced.json 을 못 썼다({e}) — 다음 실행에서 또 당길 수 있다")
     if done:
-        print(f"  · 속마음 {done}줄을 {INNER_PACE:.3f}배 더 당겼다 "
-              f"(낭독 위에 얹어 최종 1.2배 · ADR-0548 D5) · 대사 {len(say_lids)}줄은 그대로")
+        print(f"  · 속마음 {done}줄을 {pace:.3f}배 더 당겼다 "
+              f"(낭독 위에 얹어 최종 {pace*1.12:.2f}배 · ADR-0548 D5) · 대사 {len(say_lids)}줄은 그대로")
     if skipped:
         print(f"  · 속마음 {skipped}줄은 **이미 당겨져 있어** 건너뛴다 "
               f"(두 번 걸면 두 번 빨라진다 · `voice/.paced.json`)")
