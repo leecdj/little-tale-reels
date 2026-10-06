@@ -381,9 +381,35 @@ def has_bug(meta):
     return bool(str((meta or {}).get("series") or "").strip())
 
 
+# 🔴 **훅 박스 v2 의 가리는 자는 «띠»다 — v1 좌상단 간판이 아니다** (2026-10-05 신설).
+#    v2 화면은 맨 위 25.5% 가 **폭 전체 불투명 훅 박스**이고(`brand/reel-frame.css`
+#    `.frame.s.v2 .hookbox{height:25.5%}`), 합성기는 원본에서 **정확히 490px** 를
+#    잘라낸다. 「속마음 동화」 배지는 그 **아래**(y≈512)에 앉는 작은 칩이라 머리를
+#    덮는 자가 아니다. 그런데 `has_bug()` 는 `meta.series` 만 보고 갈라서 v2 편에
+#    **v1 간판 상자(x40~620 · y0~672)**를 댔고, 멀쩡한 컷을 반려했다
+#    (2026-10-05 어린이집안갈래 컷3 — 합성 화면에서 머리가 온전했다).
+#    🔺 이 함수의 주석이 스스로 「멀쩡한 컷을 반려했다」를 **두 번** 적어 둔 자리다.
+V2_BAND_BOTTOM = 490   # = 25.5% × 1920 · compose-reel-v2.sh 의 V2OFF 기본값과 같은 수
+# 🔴 **v2 배지가 두 줄이 됐다 — 덜어내는 창도 같이 내려간다** (2026-10-05 · ADR-0623).
+#    사장님 지시로 「속마음 동화」 아래에 회차(EP.NN)가 돌아왔다. 그 칩이 실측 y673~682 에
+#    앉는데, R11-17 이 덜어내는 창은 `BUG_BOTTOM`(672)에서 끝난다 — **1px 차이로 밖에
+#    남아** R11-5 가 그걸 「되살아난 말풍선」으로 세고 세 편 전 프레임을 반려했다.
+#    같은 병을 2026-09-23 에 한 번 앓았다(「536 은 두 줄 시절 산식이고 `.bug .ep` 가
+#    산식에 아예 없었다」) — 규격이 바뀐 자리에 옛 자를 댄 것이고, 이번이 두 번째다.
+#    🔴 재서 정한다: 칩 아랫변 y682 + 여유 38px.
+V2_BUG_BOTTOM = 720
+
+
+def is_v2(meta):
+    """훅 박스 v2 갈래인가 — 템플릿·합성기와 같은 조건(`meta.layout`)이다."""
+    return str((meta or {}).get("layout") or "") == "hookbox-v2"
+
+
 def ttl_band_bottom(meta):
     # 🔴 이름은 옛것을 쓴다 — `band-shift.py` 가 이 함수를 불러 쓰므로 여기서 갈래를
     #    타면 그쪽이 **자동으로 따라온다**(상수를 두 곳에 안 적는다).
+    if is_v2(meta):
+        return V2_BAND_BOTTOM
     if has_bug(meta):
         return BUG_BOTTOM
     v = (meta or {}).get("ttlBand")
@@ -1146,6 +1172,23 @@ def check_scene_layout(folder, band_only=False):
         # 🔴 편이 `meta.ttlBand` 로 띠를 키웠으면 아랫변도 같이 내려간다 (2026-08-27)
         _meta13 = (_d9 or {}).get("meta") or {}
         _band = ttl_band_bottom(_meta13)
+        # 🔴 **v2 에서 «깎는 선»은 띠 아랫변이 아니라 «자르는 자리»다** (2026-10-05 신설).
+        #    v1 은 그림 위에 띠를 **덮어 그리므로** 띠 아랫변이 곧 깎는 선이다. v2 는
+        #    그 자리를 **잘라내고**, 자르는 자리는 `cuts[].v2Anchor` 로 **컷마다 움직인다**
+        #    (`compose-reel-v2.sh` V2OFF · 화면 y = 490 + (원본 y − 자르는 자리)).
+        #    그걸 안 읽으면 게이트와 합성이 **다른 수를 보고**, 합성이 이미 지켜 준 머리를
+        #    게이트가 「깎인다」고 반려한다 — 실측 2026-10-05 네 컷.
+        #    🔴 게이트와 합성이 같은 수를 말해야 사람이 로그로 판정할 수 있다
+        #       (`band-shift.crown_in_window` 가 같은 이유로 `check-render` 상수를 빌려 쓴다).
+        if is_v2(_meta13):
+            try:
+                _n13 = int(re.sub(r"\D", "", name.split(".")[0]) or 0)
+            except Exception:
+                _n13 = 0
+            for _c13 in (_d9 or {}).get("cuts") or []:
+                if _c13.get("n") == _n13 and _c13.get("v2Anchor") is not None:
+                    _band = int(round(max(0.0, min(1.0, float(_c13["v2Anchor"]))) * _band))
+                    break
         # 🔴 **코너 버그 편은 «선»이 아니라 «사각형»으로 잰다** (2026-09-11 · ADR-0362).
         #    이 규칙은 **폭 전체를 덮는 불투명 띠**를 전제하고 쓰였다 — 「정수리가 띠
         #    아랫변 위면 머리가 깎인다」. 표지는 띠가 아니라 **좌상단 사각형**이라
@@ -1157,7 +1200,7 @@ def check_scene_layout(folder, band_only=False):
         #    바로 왔다: 그말이안나와 컷1·컷7 이 반려됐는데, 여덟 컷을 전부 클립 위에
         #    합성해 보니 **간판이 어느 머리도 안 건드린다**(대조 시트 실측).
         #    👉 판정을 사각형 겹침으로 바꾼다. 띠 갈래는 옛 «선» 그대로다.
-        if has_bug(_meta13):
+        if has_bug(_meta13) and not is_v2(_meta13):
             _hit = int(hair[:BUG_BOTTOM, BUG_LEFT:BUG_RIGHT].sum())
             if _hit >= BUG_HIT_MIN:
                 _acc13 = os.path.join(sdir, name.replace(".png", ".r11-13.accept"))
@@ -1749,6 +1792,18 @@ def check_reel(folder):
                 pass
             elif (a[:, :, 3] >= ALPHA_ON).mean() < 0.99:
                 fails.append(f"R11-1 카드 프레임이 불투명하지 않다: {p} — 꽉 찬 판이어야 한다")
+            elif p == "f-cover.png" and is_v2(_meta):
+                # 🔴 **훅 박스 v2 는 앞 커버를 안 붙인다 — 안 나가는 그림을 막지 않는다**
+                #    (2026-10-05 신설 · ADR-0607). v2 는 0.0초부터 본편이고, 인스타 그리드
+                #    썸네일은 **영상 안의 프레임**이 맡는다(`meta.thumbAt` → Buffer
+                #    `thumbnailOffset` · `publish-buffer.sh`). `f-cover.png` 는 렌더되지만
+                #    완성본에도 발행에도 **한 번도 안 쓰인다.**
+                #    그런데 커버 규칙(R11-8·R11-16·R11-21)이 그대로 돌아서, 안 나가는 그림
+                #    하나 때문에 편이 반려됐다 — 2026-10-05 어린이집안갈래(R11-21 «인용
+                #    제목이 한 줄»). 실물은 두 줄이었고, 재는 자가 흰 앞줄을 못 본 것이다.
+                #    🔴 커버가 다시 붙는 날 이 가지를 걷는다 — `prepend-cover.sh` 를 v2 가
+                #       부르기 시작하면 그때가 그 날이다.
+                print(f"   ⏭ R11-8·R11-16·R11-21 {p} — v2 는 앞 커버를 안 붙인다 (ADR-0607)")
             elif p == "f-cover.png":
                 # R11-8. 커버 제목이 **그리드 크롭 안**에 있는가 (세로 + 가로).
                 # 🔴 가로가 2026-08-26 에 붙었다 — 그전엔 `bright.any(1)` 로 행만 재서
@@ -1813,10 +1868,12 @@ def check_reel(folder):
                         and _scene_cut_of(p) is not None
                         and _scene_cut_of(p) < _bug_inner_from)
         if _bug and not _bug_off_cut and p not in TITLELESS_FRAMES and not _is_cta_piece(p):
-            _bz = on[:BUG_BOTTOM + 1]
+            # 🔴 v2 배지는 두 줄(간판 + 회차)이라 창이 더 내려간다 (ADR-0623)
+            _bug_bot = V2_BUG_BOTTOM if is_v2(_meta) else BUG_BOTTOM
+            _bz = on[:_bug_bot + 1]
             _brows = np.where(_bz.any(1))[0]
             if not len(_brows):
-                fails.append(f"R11-17 코너 버그 없음: {p} — 좌상단 y0~{BUG_BOTTOM} 에 그려진 게 "
+                fails.append(f"R11-17 코너 버그 없음: {p} — 좌상단 y0~{_bug_bot} 에 그려진 게 "
                              f"하나도 없다. `meta.series` 가 있으면 프로그램명 + 채널명이 "
                              f"거기 서야 한다 (ADR-0314 §A-2 · brand/templates/reel-frame.html)")
                 continue
