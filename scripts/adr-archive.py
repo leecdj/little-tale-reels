@@ -48,9 +48,15 @@ def read_tsv(p):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-def adr_file(root, num, archived=False):
+def adr_files(root, num, archived=False):
+    """🔴 **0개와 2개를 가른다.** 옛 판은 둘 다 `None` 을 줘서, 본 폴더에 둘인 번호를
+       「이미 보관함」으로 거짓 보고하고 exit 0 으로 지나갔다(2026-10-06 리뷰 실측)."""
     d = os.path.join(root, DEC, "_archive") if archived else os.path.join(root, DEC)
-    hits = glob.glob(os.path.join(d, f"{num}-*.md"))
+    return sorted(glob.glob(os.path.join(d, f"{num}-*.md")))
+
+
+def adr_file(root, num, archived=False):
+    hits = adr_files(root, num, archived)
     return hits[0] if len(hits) == 1 else None
 
 
@@ -102,10 +108,15 @@ def main():
     root = a.root
     rows = read_tsv(a.approved)
     inv = a.inventory or os.path.join(os.path.dirname(os.path.abspath(a.approved)), "inventory.tsv")
-    keep = set()
-    if os.path.exists(inv):
-        keep = {r["id"] for r in read_tsv(inv)
-                if r.get("kind") == "adr" and r.get("provisional") == "auto-keep"}
+    # 🔴 **재고표가 없으면 멈춘다** (2026-10-06 리뷰 실측): 옛 판은 `if os.path.exists(inv)`
+    #    로 감싸서, 경로에 오타가 한 글자만 있어도 auto-keep 가드가 **말없이 꺼지고**
+    #    커널이 번호로 가리키는 ADR 이 exit 0 으로 내려갔다. 이 레포의 자기 교훈 그대로다 —
+    #    «막는 게이트»와 «헛도는 게이트»는 겉이 같다(CLAUDE.md §11).
+    if not os.path.exists(inv):
+        sys.exit(f"❌ 재고표가 없다: {inv} — auto-keep 가드가 이 표로 선다. "
+                 f"`python3 scripts/adr-inventory.py` 로 다시 뽑거나 --inventory 로 경로를 준다")
+    keep = {r["id"] for r in read_tsv(inv)
+            if r.get("kind") == "adr" and r.get("provisional") == "auto-keep"}
 
     bad = [r["id"] for r in rows if r.get("verdict") not in VERDICTS]
     if bad:
@@ -125,14 +136,19 @@ def main():
         if r["verdict"] in ("absorbed", "incident") and not (r.get("lives_in") or "").strip():
             sys.exit(f"❌ {r['id']}: {r['verdict']} 인데 lives_in 이 비었다")
 
-    moved = []
+    moved, staged, unstruck = [], [], []
     for r in todo:
-        src = adr_file(root, r["id"])
-        if not src:
-            if adr_file(root, r["id"], archived=True):
+        here = adr_files(root, r["id"])
+        if len(here) > 1:
+            sys.exit(f"❌ {r['id']}: 본 폴더에 파일이 {len(here)}개다 "
+                     f"({', '.join(os.path.basename(x) for x in here)}) — "
+                     f"어느 쪽을 옮길지 기계가 못 고른다. C7 이 잡는 사고다")
+        if not here:
+            if adr_files(root, r["id"], archived=True):
                 print(f"  · {r['id']} 이미 보관함")
                 continue
-            sys.exit(f"❌ {r['id']}: 본 폴더에 파일이 없다 (0개 또는 2개)")
+            sys.exit(f"❌ {r['id']}: 본 폴더에도 보관함에도 파일이 없다")
+        src = here[0]
         dst = os.path.join(root, DEC, "_archive", os.path.basename(src))
         with open(src, encoding="utf-8") as f:
             text = f.read()
@@ -154,6 +170,7 @@ def main():
                         os.path.relpath(src, root), os.path.relpath(dst, root)], check=True)
         with open(dst, "w", encoding="utf-8") as f:
             f.write(set_fm(text, upd))
+        staged.append(os.path.relpath(dst, root))
         if r["verdict"] == "superseded":        # 갈음한 쪽에도 적는다 — C7 이 양방향을 본다
             tp = adr_file(root, r["superseded_by"]) or adr_file(root, r["superseded_by"], True)
             with open(tp, encoding="utf-8") as f:
@@ -162,12 +179,14 @@ def main():
             if r["id"] not in _NUM.findall(cur):
                 with open(tp, "w", encoding="utf-8") as f:
                     f.write(set_fm(tt, {"supersedes": (cur + " " + r["id"]).strip()}))
+                staged.append(os.path.relpath(tp, root))
         readme = os.path.join(root, DEC, "_archive", "README.md")
         if not os.path.exists(readme):
             with open(readme, "w", encoding="utf-8") as f:
                 f.write(ARCH_README_HEAD)
         with open(readme, "a", encoding="utf-8") as f:
             f.write(line)
+        staged.append(os.path.relpath(readme, root))
         idx = os.path.join(root, DEC, "README.md")   # 산 색인은 줄을 긋는다 (경로는 relink 가 고친다)
         if os.path.exists(idx):
             with open(idx, encoding="utf-8") as f:
@@ -178,14 +197,25 @@ def main():
             if it2 != it:
                 with open(idx, "w", encoding="utf-8") as f:
                     f.write(it2)
+                staged.append(os.path.relpath(idx, root))
+            else:
+                unstruck.append(r["id"])   # I4 — 조용히 넘어가지 않는다
         moved.append(r["id"])
 
     if not a.dry_run and moved:
         rl = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "adr-relink.py"),
-                             "--root", root], capture_output=True, text=True)
+                             "--fix", "--root", root], capture_output=True, text=True)
         print(rl.stdout.strip())
         if rl.returncode != 0:
-            sys.exit("❌ 재배선이 다 안 됐다 — 위 줄을 손으로 본다")
+            print("🔺 재배선이 다 안 됐다 — 위 줄을 손으로 본다")
+        # 🔴 **쓴 것을 스테이지한다** (2026-10-06 리뷰 실측): `git mv` 는 **옛 내용**으로
+        #    rename 만 올린다. 그 뒤에 쓴 프런트매터·색인은 워킹트리에만 남아서, 다음 사람이
+        #    「rename 은 잡혔네」로 읽고 커밋하면 보관함에 `status: accepted` 가 들어간다 —
+        #    ADR-0634 Context 가 「10-02 는 이동만 했다」로 비판한 바로 그 상태다.
+        for q in sorted(set(staged)):
+            subprocess.run(["git", "-C", root, "add", "--", q], check=False)
+        if unstruck:
+            print(f"🔺 산 색인에서 못 찾았다 — 손으로 줄을 그으세요: {' '.join(unstruck)}")
     print(f"{'(dry) ' if a.dry_run else ''}보관 {len(todo) if a.dry_run else len(moved)}편")
 
 

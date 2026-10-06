@@ -5,6 +5,8 @@ date: 2026-08-26
 topic: reel
 supersedes:
 superseded-by: 0117
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0076: BGM 은 «본문 고정 잔잔 → CTA 에서 한 번 커짐» 이다 — 더킹을 걷는다

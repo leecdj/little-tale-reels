@@ -2,7 +2,7 @@
 """근거 원장의 «원문 인용»이 1차 출처에 **실제로 그 글자로** 있는지 기계가 확인한다.
 
 왜 있나 (2026-09-04 · ADR-0291):
-  [ADR-0258](../docs/decisions/0258-brief-facts-come-from-an-id-ledger.md) 이 빚을 적어 뒀다 —
+  [ADR-0258](../../docs/decisions/_archive/0258-brief-facts-come-from-an-id-ledger.md) 이 빚을 적어 뒀다 —
   「🔴 기계가 잡는 것은 «달았나»지 «맞나»가 아니다. 2026-09-04 실측에서 근거 왜곡 6건이
   나왔는데 `check-brief` 는 **0건**을 잡았다 … 그 검사는 아직 없다.」
   그 왜곡 6건은 전부 **사람이 원문을 읽고 옮겨 적는 사이**에 생겼다:

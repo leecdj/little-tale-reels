@@ -5,6 +5,8 @@ date: 2026-08-02
 topic: reel
 supersedes:
 superseded-by: 0010
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0005: 릴스의 형식은 "동화책 페이지 넘김"이다

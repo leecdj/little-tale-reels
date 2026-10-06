@@ -1,10 +1,12 @@
 ---
 adr: 0039
-status: accepted
+status: superseded
 date: 2026-08-20
 topic: reel
 supersedes:
 superseded-by: 0047 · 0379 (줄 파일로 «쪼갠다»는 조항만 — 이제 격자에서 이어 붙은 조각이다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0039: 릴스 음성은 원테이크다 — 줄단위 독립 호출 폐지

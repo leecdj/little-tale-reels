@@ -1,10 +1,12 @@
 ---
 adr: 0026
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: cardnews
 supersedes:
 superseded-by: 0074
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0026: 화면 밖 텍스트(캡션·첫 댓글)는 전 편 투표식으로 쓴다

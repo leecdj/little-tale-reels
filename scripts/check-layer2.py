@@ -182,7 +182,7 @@ def main():
     #    이 세션 되돌림의 대표 형태다: **A 를 고쳤는데 A 에서 파생된 B 가 옛것.**
     #    `ship-check.sh` 에는 「파생 신선도」 검사가 있는데 여기엔 없었다.
     #    🔴 **그런데 그 자(mtime)가 워크트리에서 거짓말을 한다** (2026-10-01 실측 ·
-    #       [ADR-0601](../../docs/decisions/0601-the-parent-line-had-no-handle.md)).
+    #       [ADR-0601](../docs/decisions/_archive/0601-the-parent-line-had-no-handle.md)).
     #       워크트리를 새로 열면 `_link-worktree.sh` 가 그림을 **복제**하므로(§8) 그림의
     #       mtime 은 전부 «복사한 시각»이다. `layer2.md` 는 git 이 깔아 주고 그림은 그 뒤에
     #       복사되니, **아무것도 다시 안 구웠는데** 네 컷이 다 「판정 뒤에 구워졌다」로 떴다.

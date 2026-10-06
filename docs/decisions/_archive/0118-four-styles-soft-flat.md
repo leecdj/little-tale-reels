@@ -1,10 +1,12 @@
 ---
 adr: 0118
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: reel
 supersedes: 0116 (부분 — 화풍 3종 사전을 4종으로), 0007 (§1 화풍=플랫 단일 조항만), 0050 («전면 3D» 단일 화풍 조항만)
 superseded-by: 0273 (§화풍 목록과 «2d 은퇴» 조항만 — 소프트 플랫 v2 의 정의 자체는 재고용으로 산다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0118: 화풍은 4종이다 — 플랫은 «소프트 플랫»으로 다시 정의하고, 옛 2d 는 은퇴한다

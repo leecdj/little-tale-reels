@@ -16,8 +16,8 @@
    그 줄은 «없는 파일을 가리켜야» 시험이 성립하는 줄이었다 — 고치면 시험이 거짓 초록이 된다.
 
 사용법:
-  python3 scripts/adr-relink.py            # 고친다 · 고친 링크·파일 수를 찍는다 · 못 고친 곳 있으면 exit 1
-  python3 scripts/adr-relink.py --check    # 고치지 않는다 · 깨진 곳을 나열 · 있으면 exit 1
+  python3 scripts/adr-relink.py            # **세기만** 한다 · 깨진 곳을 나열 · 있으면 exit 1
+  python3 scripts/adr-relink.py --fix      # 실제로 고친다 · 못 고친 곳 있으면 exit 1
   python3 scripts/adr-relink.py --root DIR # 시험용 뿌리 (레포 밖이면 os.walk 로 .md 를 모은다)
 """
 import argparse
@@ -64,14 +64,32 @@ def adr_index(root):
     return idx, by_name
 
 
-def md_files(root):
+# 🔴 **`.md` 만 보면 코드 주석의 ADR 링크가 영구히 안 보인다** (2026-10-06 실측):
+#    `band-shift.py`·`ship-check.sh`·`storyboard.json` 등 **8곳**이 깨진 채 C21 의 「전수 실존 ✓」을
+#    받고 있었고, 그중 셋은 바로 앞 보관이 깨뜨린 것이었다. 자가 보는 범위가 좁으면
+#    «막는 게이트»가 «헛도는 게이트»가 된다(CLAUDE.md §11).
+LINK_EXT = (".md", ".py", ".sh", ".bash", ".js", ".mjs", ".ts", ".json", ".html", ".css", ".txt")
+# 🔴 **짝 시험과 이 묶음의 소스는 안 본다** — 다섯 번째 자기참조다(2026-10-06).
+#    `.sh` 를 읽기 시작하자 이 스크립트가 **자기 짝 시험의 픽스처 문자열 셋**을 고쳐 놨다.
+#    그 줄들은 「없는 파일을 가리켜야」 시험이 성립하는 줄이라, 고쳐지면 **거짓 초록**이 된다.
+#    울타리 가드(```)는 `.md` 에서만 도니 코드 파일엔 다른 자가 필요하다.
+SELF_EXEMPT = ("adr-relink.py", "adr-archive.py", "adr-inventory.py")
+
+
+def is_self(p):
+    b = os.path.basename(p)
+    return b.endswith(".test.sh") or b in SELF_EXEMPT
+
+
+def link_files(root):
     if os.path.realpath(root) == os.path.realpath(ROOT):
         from _repo_files import repo_files
-        return [p for p in repo_files() if p.endswith(".md")]
+        return [p for p in repo_files() if p.endswith(LINK_EXT) and not is_self(p)]
     out = []
     for dp, dn, fn in os.walk(root):
         dn[:] = [d for d in dn if d != ".git"]
-        out += [os.path.relpath(os.path.join(dp, f), root) for f in fn if f.endswith(".md")]
+        out += [os.path.relpath(os.path.join(dp, f), root)
+                for f in fn if f.endswith(LINK_EXT) and not is_self(f)]
     return sorted(out)
 
 
@@ -79,7 +97,7 @@ def scan(root, fix):
     """(broken, fixed, touched). broken = [(src, lineno, link)] — fix=False 면 고칠 수 있는 것도 broken 이다."""
     idx, by_name = adr_index(root)
     broken, fixed, touched = [], 0, 0
-    for src in md_files(root):
+    for src in link_files(root):
         ap = os.path.join(root, src)
         try:
             with open(ap, encoding="utf-8") as f:
@@ -88,7 +106,7 @@ def scan(root, fix):
             continue
         srcdir = os.path.dirname(src)
         state = {"fixed": 0}
-        fenced = fenced_lines(text)
+        fenced = fenced_lines(text) if src.endswith(".md") else frozenset()
 
         def sub(m):
             if text.count("\n", 0, m.start()) + 1 in fenced:
@@ -128,14 +146,20 @@ def scan(root, fix):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--check", action="store_true")
+    # 🔴 **기본은 «세기»다 — 쓰려면 `--fix` 를 명시한다** (2026-10-06).
+    #    C21 의 처방이 「`adr-relink.py` 로 고친다」였는데 그 명령이 **레포 전체를 다시 쓰므로**
+    #    남의 미커밋 파일까지 고친다(CLAUDE.md §2 위반). 상태만 보려고 친 한 줄이 185파일을
+    #    고치는 자리이기도 했다. `--check` 는 옛 이름으로 남겨 둔다.
+    ap.add_argument("--fix", action="store_true", help="실제로 고친다 (기본은 세기만)")
+    ap.add_argument("--check", action="store_true", help="(기본과 같다 · 옛 이름)")
     ap.add_argument("--root", default=ROOT)
     a = ap.parse_args()
-    broken, fixed, touched = scan(a.root, fix=not a.check)
+    broken, fixed, touched = scan(a.root, fix=a.fix)
     for s, ln, p in broken:
         print(f"  ✗ {s}:{ln} → {p}")
-    if a.check:
-        print(f"ADR 경로 링크 — 깨진 곳 {len(broken)}")
+    if not a.fix:
+        print(f"ADR 경로 링크 — 깨진 곳 {len(broken)}"
+              + ("  (고치려면 --fix)" if broken else ""))
     else:
         print(f"고친 링크 {fixed} · 파일 {touched} · 못 고친 곳 {len(broken)} (번호 파일이 없거나 둘)")
     sys.exit(1 if broken else 0)

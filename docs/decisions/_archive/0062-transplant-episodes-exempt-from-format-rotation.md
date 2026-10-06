@@ -5,6 +5,8 @@ date: 2026-08-25
 topic: reel
 supersedes:
 superseded-by: 0077
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0062: 이식편은 형식 로테이션(S12)에서 빠진다

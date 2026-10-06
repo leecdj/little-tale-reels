@@ -5,6 +5,8 @@ date: 2026-08-15
 topic: funnel
 supersedes:
 superseded-by: 0031
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0014: 해시태그는 첫 댓글에 3~5개, 도달 레버가 아니라 라벨로 쓴다

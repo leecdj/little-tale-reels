@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 밀리 목소리 생성 — 자막 한 줄 = 음성 한 개 (Gemini TTS).
 #
-# 🔴 이건 [ADR-0006](../docs/decisions/0006-reel-no-narration.md) §1「나레이션 없음」의
+# 🔴 이건 [ADR-0006](../docs/decisions/_archive/0006-reel-no-narration-subtitles-only.md) §1「나레이션 없음」의
 #    **부분 번복**이다 (2026-08-17 사용자 확정). 당시 기각 사유 셋 중 둘은 무력화된다:
 #      ② "무음 시청이 기본이라 나레이션에 의존하면 정보 0"
 #         → 자막을 **그대로 두고** 음성을 얹는다. 순수 추가라 무음 시청자는 손해가 없다

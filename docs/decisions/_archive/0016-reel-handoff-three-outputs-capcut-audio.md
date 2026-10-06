@@ -1,10 +1,12 @@
 ---
 adr: 0016
-status: accepted
+status: superseded
 date: 2026-08-16
 topic: reel
 supersedes: 0006
 superseded-by: 0020
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0016: 릴스 산출물은 3종이고, 음원은 CapCut에서 굽는다

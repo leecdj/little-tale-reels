@@ -1,10 +1,12 @@
 ---
 adr: 0067
-status: proposed
+status: superseded
 date: 2026-08-25
 topic: reel
 supersedes:
 superseded-by: 0161 (D2 — promise 칸 처방 미결 종결)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0067: 팔로우는 «두 병목의 곱»이다 — 첫 실측 7편이 정한 개편 순서

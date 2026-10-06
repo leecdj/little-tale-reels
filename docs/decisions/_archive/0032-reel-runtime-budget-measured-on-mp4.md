@@ -1,10 +1,12 @@
 ---
 adr: 0032
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes:
 superseded-by: 0042 (F3 총길이 항목만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0032: 릴스 길이·정지를 «실측 mp4»로 판정한다 — 슬로모·tpad 폐지

@@ -1,10 +1,12 @@
 ---
 adr: 0051
-status: accepted
+status: superseded
 date: 2026-08-24
 topic: reel
 supersedes:
 superseded-by: 0129 (§9 연기 자막 — 위치·강조만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0051: 자막을 벤치마크에 맞춘다 — 폭 15자 · 자리 28% · 작법은 「끊어 잇기」

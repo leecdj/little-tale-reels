@@ -1,10 +1,12 @@
 ---
 adr: 0474
-status: accepted
+status: superseded
 date: 2026-09-22
 topic: reel
 supersedes:
 superseded-by: 0608
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0474: 커튼이 닫히면 그 위에 부모를 위한 한마디가 선다

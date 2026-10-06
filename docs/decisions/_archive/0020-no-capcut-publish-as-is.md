@@ -1,10 +1,12 @@
 ---
 adr: 0020
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes: 0016
 superseded-by: 0117 (부분 — BGM 을 우리가 입힌다는 조항)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0020: CapCut 을 쓰지 않는다 — 받은 mp4 를 그대로 올린다

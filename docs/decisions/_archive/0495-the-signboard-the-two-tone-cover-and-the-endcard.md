@@ -1,10 +1,12 @@
 ---
 adr: 0495
-status: accepted
+status: superseded
 date: 2026-09-22
 topic: reel
 supersedes:
 superseded-by: 0607
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0495: 간판 · 두 색 커버 · 부탁 셋을 거는 엔드카드
