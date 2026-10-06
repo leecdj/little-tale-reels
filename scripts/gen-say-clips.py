@@ -71,6 +71,12 @@ MIN_DUR = 5                  # 정수 초 · 5 이상 (실측: 4 → 거절 · 5
 TAIL = 0.35                  # 말이 끝난 뒤 입이 닫힐 여유
 AR = "9:16"
 OUT_W, OUT_H, OUT_FPS = 1080, 1920, 30   # 합성기 화면 규격
+# 🔴 **앞뒤 빈칸만 잘라낸다 — 안쪽은 손 안 댐** (2026-10-06 · ADR-0662 D3).
+#    minimax 는 5초 아래를 안 판다. 0.9초짜리 대사가 5.2초 컷에 앉으면 완성본이 6초 늘고
+#    (나사랑해시트 17.0 → 23.6초 실측) 빈 화면이 정지 검사에 걸린다. 영상과 소리를 **같은
+#    시각**에서 자르므로 입·소리 관계는 한 프레임도 안 바뀐다 — «재배치»가 아니라 «여백 제거»다.
+HEAD_KEEP = 0.12   # 첫 말 앞에 남기는 숨 (0 이면 컷이 바뀌자마자 말이 터져 급하게 읽힌다)
+TAIL_KEEP = 0.35   # 마지막 말 뒤에 남기는 숨 (= TAIL)
 SILENCE_DB, SILENCE_MIN = "-40dB", 0.08  # 돌아온 소리에서 말 구간을 가르는 자
 
 # 🔴 화자 → 그림 속 누구인가. 얼굴 묘사는 대본 `face` 가 들고, 여기는 «누가 말하나»만 적는다.
@@ -173,32 +179,22 @@ def build_audio(folder, cut, out, dur):
     return out
 
 
+_la = _load("lipsync-align.py", "_lipsync_align")
+
+
 def _speech_spans(path):
-    """돌아온 소리의 말 구간 [(a,b)…]. silencedetect 는 info 레벨로 찍는다 — `-v error` 로 누르면
-    아무것도 안 잰다(2026-10-06 에 그걸로 한 번 전부 ✓ 를 받았다)."""
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
-                        f"silencedetect=n={SILENCE_DB}:d={SILENCE_MIN}", "-f", "null", "-"],
-                       capture_output=True, text=True)
+    """돌아온 소리의 말 구간 [(a,b)…] 와 전체 길이. 자는 `lipsync-align.envelope/spans` 하나다 —
+    minimax 가 돌려준 소리는 바닥 잡음이 있어 고정 dB 의 silencedetect 로는 전체가 «말»로 잡힌다
+    (실측 2026-10-06: 0.9초 대사가 4.3초로 잡혔다). 상대 문턱이 맞다."""
     total = dur_of(path)
-    sil, start = [], None
-    for line in r.stderr.splitlines():
-        if "silence_start:" in line:
-            start = float(line.split("silence_start:")[1].split()[0])
-        elif "silence_end:" in line and start is not None:
-            sil.append((start, float(line.split("silence_end:")[1].split()[0]))); start = None
-    if start is not None:
-        sil.append((start, total))
-    spans, t = [], 0.0
-    for a, b in sil:
-        if a - t > 0.02:
-            spans.append((t, a))
-        t = b
-    if total - t > 0.02:
-        spans.append((t, total))
+    try:
+        spans = [(float(x), float(y)) for x, y in _la.spans(_la.envelope(pathlib.Path(path)), 0)]
+    except Exception:
+        spans = []
     return spans, total
 
 
-def split_lines(folder, n, k, clip):
+def split_lines(folder, n, k, clip, lines=None):
     """돌아온 클립의 소리를 **줄 수(k)만큼** 잘라 `voice/v-n-i.mp3` 에 넣고 조각 길이를 돌려준다.
 
     경계는 말 구간 사이 **가장 긴 쉼 k−1 개**의 한가운데다. 조각은 0초부터 빈틈없이 이어지므로
@@ -214,10 +210,25 @@ def split_lines(folder, n, k, clip):
         print(f"   🔺 컷{n}: 말 구간 {len(spans)}개 < 줄 {k}개 — 쉼을 못 찾아 줄을 길이 비례로 가른다")
         bounds = [total * (i + 1) / k for i in range(k - 1)]
     else:
+        # 🔴 **가장 긴 쉼이 줄 경계가 아니다** (2026-10-06 실측 · 카시트 컷1). 「엄마, 내가 …」의
+        #    쉼표 뒤 쉼이 제일 길어서 둘째 줄 자막이 0.68초에 떴다. 줄은 **글자 수 비례 자리**
+        #    근처의 쉼이다 — 쉼 길이에 «기대 자리와의 거리»를 나눠 고른다.
         gaps = [((spans[i][1] + spans[i + 1][0]) / 2, spans[i + 1][0] - spans[i][1])
                 for i in range(len(spans) - 1)]
-        chosen = sorted(sorted(gaps, key=lambda g: -g[1])[:k - 1], key=lambda g: g[0])
-        bounds = [g[0] for g in chosen]
+        chars = [max(1, len(re.sub(r"\s", "", str(t)))) for t in (lines or [""] * k)]
+        acc, cum = [], 0
+        for c_ in chars[:-1]:
+            cum += c_; acc.append(cum / sum(chars))
+        speech0, speech1 = spans[0][0], spans[-1][1]
+        bounds, used = [], set()
+        for ratio in acc:
+            want = speech0 + ratio * (speech1 - speech0)
+            best = max((g for j, g in enumerate(gaps) if j not in used),
+                       key=lambda g: g[1] / (1.0 + 4.0 * abs(g[0] - want)), default=None)
+            if best is None:
+                break
+            used.add(gaps.index(best)); bounds.append(best[0])
+        bounds.sort()
     edges = [0.0] + bounds + [total]
     pieces = []
     for i in range(k):
@@ -248,11 +259,18 @@ def _register(folder, n, pieces):
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
-def conform(raw, out):
-    """돌아온 클립을 화면 규격으로 — 확대와 프레임 변환뿐이다. 자르지 않고 소리는 그대로 복사한다."""
-    r = sh("ffmpeg", "-v", "error", "-y", "-i", str(raw),
+def conform(raw, out, n=None):
+    """돌아온 클립을 화면 규격으로 — 확대·프레임 변환, 그리고 **앞뒤 빈칸만** 잘라낸다.
+    안쪽(말과 쉼)은 샘플 하나 안 건드린다. 영상과 소리는 같은 시각에서 잘린다."""
+    spans, total = _speech_spans(raw)
+    a = max(0.0, spans[0][0] - HEAD_KEEP) if spans else 0.0
+    b = min(total, spans[-1][1] + TAIL_KEEP) if spans else total
+    if spans and (a > 0.01 or b < total - 0.01):
+        print(f"   · 컷{n}: 앞 {a:.2f}초 · 뒤 {total - b:.2f}초 빈칸을 잘라낸다 (안쪽은 그대로)")
+    r = sh("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(raw),
            "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos,fps={OUT_FPS},setsar=1",
-           "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "copy", str(out))
+           "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(out))
     if r.returncode != 0:
         raise SystemExit(f"❌ 규격 맞추기 실패\n{r.stderr}")
 
@@ -264,6 +282,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="굽지 않고 견적·프롬프트만 찍는다")
     ap.add_argument("--resolution", default=RES, choices=("480p", "768p"),
                     help=f"모델 해상도 (기본 {RES} · 어느 쪽이든 1080p 로 확대한다)")
+    ap.add_argument("--from-raw", action="store_true",
+                    help="굽지 않고 저장된 clips/cutN.raw.mp4 로 규격·자막칸만 다시 만든다 (크레딧 0)")
     a = ap.parse_args()
 
     folder = a.folder.rstrip("/")
@@ -311,6 +331,18 @@ def main():
         if a.dry_run:
             continue
 
+        raw = work / f"cut{n}.raw.mp4"
+        if a.from_raw:
+            if not raw.exists():
+                raise SystemExit(f"❌ 컷{n}: {raw} 가 없다 — --from-raw 는 구운 원본이 있을 때만")
+            out = work / f"cut{n}.mp4"
+            conform(raw, out, n)
+            pieces = split_lines(folder, n, k, out, c.get("vo"))
+            _register(folder, n, pieces)
+            c["clipVoice"], c["voSec"], c["sec"], c["push"] = True, pieces, round(dur_of(out), 3), 0
+            print(f"   ✓ {out} · {c['sec']:.2f}초 · 자막칸 {pieces} (원본에서 다시 맞춤)")
+            continue
+
         job = sh("higgsfield", "generate", "create", *argv)
         jid = (job.stdout.strip().splitlines() or [""])[-1].strip()
         if not re.fullmatch(r"[0-9a-f-]{36}", jid):
@@ -321,13 +353,12 @@ def main():
         if not url.startswith("http"):
             raise SystemExit(f"❌ 컷{n}: 실패 — {w.stdout}{w.stderr}")
 
-        raw = work / f"cut{n}.raw.mp4"
         if sh("curl", "-sL", "-o", str(raw), url).returncode != 0 or not raw.exists() or dur_of(raw) < 1:
             raise SystemExit(f"❌ 컷{n}: 내려받기 실패")
 
         out = work / f"cut{n}.mp4"
-        conform(raw, out)                                   # 자르지 않는다 · 소리 그대로
-        pieces = split_lines(folder, n, k, out)             # 자막 자리는 돌아온 소리로
+        conform(raw, out, n)                                # 앞뒤 빈칸만 · 안쪽은 그대로
+        pieces = split_lines(folder, n, k, out, c.get("vo"))  # 자막 자리는 돌아온 소리로
         _register(folder, n, pieces)
         clip_len = round(dur_of(out), 3)
         c["clipVoice"] = True       # 소리는 클립이 들고 간다 (조각 = 돌아온 소리 그대로)
