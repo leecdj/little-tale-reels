@@ -38,6 +38,8 @@
 
 ### 🔴 **입 당김 표본 다섯 — «비율»과 «절대 초»가 서로 다른 컷을 가리킨다** (2026-10-06 · [ADR-0661](decisions/0661-the-mouth-speed-ruler-is-a-ratio-and-we-do-not-know-if-that-is-right.md))
 
+🔴 **같은 날 저녁에 이 자가 틀린 자로 판명됐다** ([ADR-0662](decisions/0662-dialogue-cuts-are-one-image-one-audio-one-clip-untouched.md)) — `_sr`(구운 원본의 소리)과 `_sf`(우리 mp3 를 다시 얹은 최종의 소리)는 **서로 다른 두 소리**라 입 타이밍이 아니라 소리 검출 차이를 재고 있었다. 아래 표는 **기록으로만** 남긴다. 자는 지웠다.
+
 `lipsync-align` 의 `입 당김` 은 **구운 클립의 말 ÷ 최종 클립의 말**(`_sr/_sf`)이다.
 여섯째 점이 생기면 **여기에 더한다** — 지금 우리가 가진 전부가 이 다섯이다.
 
