@@ -299,8 +299,11 @@ elif cc.caption_is_v7(text):
     print("ERR\t옛 v7 정보형 캡션이다 (🧠 1️⃣ 2️⃣ ✨ 📌 칸 나열형) — 버퍼에 올리는 릴스 "
           "캡션은 **항상** v7 이야기형이다 (사장님 확정 2026-10-02)")
 else:
-    print("ERR\tv7 이야기형이 아니다 — 첫 줄이 «[EP.NN]» 으로 시작하고 🙋 🧠 💡 💬 💾 ❤️ 가 "
-          "순서대로 서야 한다 (docs/CAPTION-COMMENT.md §v7)")
+    # 🔴 옛 문구는 「첫 줄이 «[EP.NN]» 으로 시작하고」였다 — **ADR-0610 이 캡션에서 회차 번호를
+    #    걷은 뒤에도 그 문구만 남아** 거절 이유가 거꾸로 가르치고 있었다(2026-10-06 읽기 시험이 잡았다).
+    #    실제 자는 `caption_is_v7_story`/`check_caption_v7_story` 이고 번호를 요구하지 않는다.
+    print("ERR\tv7 이야기형이 아니다 — 🙋 🧠 💡 💬 💾 ❤️ 가 순서대로 서야 한다 "
+          "(docs/CAPTION-COMMENT.md §v7 · 회차 번호는 안 쓴다 · ADR-0610)")
 PYCAP
 )"
   CAP_ERRS="$(printf '%s\n' "$CAP_OUT" | grep -c '^ERR' || true)"
