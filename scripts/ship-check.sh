@@ -214,9 +214,18 @@ try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('met
 except Exception: m={}
 print(str(m.get('ending') or 'full'))" "$DIR" 2>/dev/null || echo full)"
 _EPDATE="$(basename "$DIR" | cut -c1-10)"
+# 🔴 **예외 하나 — `meta.tailMusicCut`** (2026-10-06 사장님 「뒤에 대사 없는 절에 효과음이나 음악을」 · ADR-0670 후속).
+#    펀치 편에서 대사가 끝난 컷부터 끝까지만 `closing.mp3` 를 깐다(compose §펀치 꼬리 음악). 그 칸이 있으면
+#    «본편 끝에 노래만» 이 아니라 **대사 없는 꼬리에 의도한 음악**이다. 칸 없이 파일만 있으면 여전히 `bad`.
+_TMC="$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(int(m.get('tailMusicCut') or 0))" "$DIR" 2>/dev/null || echo 0)"
 if [ "$_ENDING" = "punch" ]; then
-  if [ -f "$DIR/closing.mp3" ]; then
-    bad "meta.ending='punch' 인데 closing.mp3 가 있다 — 커튼도 엔드카드도 없는 본편 끝에 노래만 깔린다. 지워라: rm \"$DIR/closing.mp3\" && ./scripts/compose-reel-v2.sh \"$DIR\""
+  if [ -f "$DIR/closing.mp3" ] && [ "${_TMC:-0}" -gt 0 ]; then
+    ok "펀치 꼬리 음악 — 컷${_TMC} 부터 끝까지 closing.mp3 (meta.tailMusicCut · 사장님 2026-10-06)"
+  elif [ -f "$DIR/closing.mp3" ]; then
+    bad "meta.ending='punch' 인데 closing.mp3 가 있다 — 커튼도 엔드카드도 없는 본편 끝에 노래만 깔린다. 지워라: rm \"$DIR/closing.mp3\" && ./scripts/compose-reel-v2.sh \"$DIR\"  (대사 없는 꼬리에 일부러 까는 거면 meta.tailMusicCut: N)"
   else
     ok "펀치 엔딩 — 엔딩곡 없음이 규격이다 (커튼·엔드카드·엔딩곡 한 덩어리로 없다 · ADR-0626)"
   fi

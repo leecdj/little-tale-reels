@@ -97,3 +97,9 @@ data/log.jsonl.*batch
 # 커밋하면 워킹 트리가 늘 더러워지고, 다른 세션이 «남의 미커밋 변경»으로 읽는다(§커밋 위생 2).
 # 사람이 읽을 결과는 로그가 아니라 완료 기록(md)으로 남긴다 — 커버재적재-완료기록.md 와 같은 꼴.
 output/covers/*.log
+
+# split-caption-lines.py 가 남기는 되돌리기 백업·임시 (ADR-0670) — mp3 뿐 아니라 json 사본도 든다
+output/drafts/*/voice/.pre-split/
+output/drafts/*/clips/.split-tmp/
+output/drafts/*/voice/_newtake-backup/
+output/drafts/*/clips/_processed-backup/
