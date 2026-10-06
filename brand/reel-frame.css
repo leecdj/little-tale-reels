@@ -1859,7 +1859,7 @@
 .frame.s.v2 .hookbox{
   position:absolute;left:0;right:0;top:0;height:25.5%;z-index:4;
   background:var(--v2-ink,#121016);
-  display:flex;align-items:flex-end;justify-content:center;
+  display:flex;align-items:var(--hook-align,flex-end);justify-content:center;
   padding:0 5cqw 2.6cqw;box-sizing:border-box;pointer-events:none}
 .frame.s.v2 .hookbox .hk{
   /* 🔴 **글자만 키웠다 — 박스 높이(25.5%)는 안 건드린다** (2026-10-02 사장님).
@@ -1871,10 +1871,13 @@
      「제목 띠만 폰트 원래대로 하자」. 회차(.ep)는 간판 글꼴로 **남는다**(ADR-0623).
      🔺 다시 바꾸려면 크기도 같이 봐야 한다 — 검은고딕은 같은 cqw 에서 폭이 넓어
         한 줄 11자 한계(S126)를 넘긴다(그때 7.4cqw 로 낮춰야 했다). */
-  font-family:var(--font-hook);font-weight:700;font-size:8cqw;line-height:1.26;
+  /* 🔴 `--hook-scale`(meta.hookScale) 로 키운다 — 1 이면 8cqw 그대로. 한 줄 폭 한계는 90cqw ÷ (8×scale) 자다
+     (1.25 → 9자 · 1.5 → 7.5자) — S126 이 11자로 보니 키운 편은 글자 수를 사람이 본다 (2026-10-06). */
+  font-family:var(--font-hook);font-weight:700;font-size:calc(8cqw * var(--hook-scale,1));line-height:1.26;
   letter-spacing:-.03em;color:#fff;text-align:center;word-break:keep-all;
   text-wrap:balance}
-.frame.s.v2 .hookbox .hk em{color:var(--v2-gold,#F2C14E);font-style:normal;font-weight:inherit}
+.frame.s.v2 .hookbox .hk em{color:var(--v2-gold,#F2C14E);font-style:normal;font-weight:inherit;
+  font-size:calc(1em * var(--hook-em-scale,1))}   /* 강조줄(==…==)만 더 키우는 손잡이 — meta.hookEmScale */
 
 /* 장면 — 훅 박스 아래를 꽉 채운다. 세로 기준점 40% (얼굴이 위쪽에 서는 구도가 많다) */
 .frame.s.v2 > img{position:absolute;left:0;top:25.5%;width:100%;height:74.5%;
