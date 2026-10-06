@@ -33,11 +33,11 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 7. 팩트(조회수·수치·경쟁사)는 추측 금지. 모르면 "확인 필요"로 표시.
 8. 🔴 **«끝» = main 도착.** 로컬 커밋도, **열린 PR 도** 끝이 아니다 —
    `./scripts/branch-finish.sh` 가 push → PR → **게이트 통과하면 머지까지** 한다
-   (2026-09-02 개정 · [ADR-0170](docs/decisions/_archive/0170-finish-means-arrival-not-a-pull-request.md)).
+   (2026-09-02 개정 · [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md)).
    브랜치는 `./scripts/branch-start.sh <이름>` 으로만 딴다(항상 `origin/main` 에서).
    🔴 **편 산출물이 걸린 브랜치도 자동으로 머지된다** — 대신 `ship-check` 가 **하드**다
    ([ADR-0177](docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md)
-   이 [ADR-0170](docs/decisions/_archive/0170-finish-means-arrival-not-a-pull-request.md) 의 편승인
+   이 [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md) 의 편승인
    조항을 걷었다). 사람이 안 볼 것이면 기계가 본다. 사람이 **더 볼 게 남았으면 `--no-merge`**.
    🔴 `--merge-content` 는 **받기만 하고 아무 일도 안 한다** — 옛 문서와 기억에 남아 있어서
    죽이지 않을 뿐이다. 붙여도 안 붙여도 같다. 근거는 아래 §「세션이 여럿이다」 6·7·11.
@@ -163,7 +163,7 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 9. **병합에는 주인이 있다** — 시작하면 `merge-guard.sh claim`, 인수는 `takeover`.
    조용히 틀린 산출물이 나올 상태면 `halt.sh set <영역> "<이유>"` — 위험 스크립트가 스스로 멈춘다.
 10. 🔴 **«끝»은 머지다** — `./scripts/branch-finish.sh` 가 push → PR → 게이트 → **머지**까지 한다
-   ([ADR-0170](docs/decisions/_archive/0170-finish-means-arrival-not-a-pull-request.md)). 로컬 커밋도 열린 PR 도 끝이 아니다.
+   ([ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md)). 로컬 커밋도 열린 PR 도 끝이 아니다.
    **게이트가 유일한 심판**이고 `scripts/premerge-check.sh` 한 곳에 있다 — 🔴 **«합친 상태»에서 잰다**(각자 초록 ≠ 합집합 초록).
    편이 걸려도 자동 머지되고 대신 `ship-check` 가 하드다([ADR-0177](docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md)).
    사람이 더 볼 게 남았으면 `--no-merge`.

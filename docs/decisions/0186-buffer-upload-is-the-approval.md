@@ -36,7 +36,7 @@ CLAUDE.md §커밋 위생 5(«먼저 심은 쪽을 살린다»)대로 **0185 판
 | 2 | push + PR | `branch-finish.sh` |
 | 3 | **머지** | ~~`branch-finish.sh --merge-content`~~ → **`branch-finish.sh`** (아래 정정) |
 
-🔴 [ADR-0170](_archive/0170-finish-means-arrival-not-a-pull-request.md)이 `output/drafts/` 를
+🔴 [ADR-0170](0170-finish-means-arrival-not-a-pull-request.md)이 `output/drafts/` 를
 **기본 정지**로 둔 이유가 «사용자 승인을 기계가 볼 수 없다»였다. 이 ADR 이 그 신호를
 정의한다 — **버퍼에 올렸으면 `--merge-content` 를 붙이고, 안 올렸으면 안 붙인다.**
 
