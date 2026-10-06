@@ -117,6 +117,12 @@
 «질끈 감은 얼굴»이 완성본에서 **흰자까지 보이게 부릅뜬 얼굴**로 나왔다.
 👉 **게이트 ①-B(그림 승인)를 지나고 영상에서만 드러난다.** `S133`(하드)이 대본 단계에서 막는다.
 
+🔴 **대사 컷은 이 길 하나다** (2026-10-06 사장님 「앞으로 항상 모든 것이 이런 식으로」 ·
+[ADR-0653](decisions/0653-wan30-gets-the-whole-prompt.md)) — 음성 → `fit-to-voice` →
+`plan-clips` → `gen-say-clips.py` → 프레임 → 합성 → ship-check. **손으로 굽지 않는다.**
+그리고 `wan3_0` 에는 생성기 프롬프트를 **손질하지 않고** 준다 — 음절 지도·속도 지시를 떼면
+모델이 제 박자로 움직여 「입이 대사보다 느리다」가 된다(실측 2026-10-06).
+
 🔴 **대사 컷의 모델은 `wan3_0` 이다** (2026-10-06 사장님 확정 · [ADR-0647](decisions/0647-dialogue-clips-move-to-wan30.md)) — 「앞으로 항상 모든 대사는 wan3_0 + 표정 잠금 이걸로」. 한 컷을 두 모델로 나란히 굽고 고르셨다: 입 모양이 **갈린다**(다묾 → 벌림 → 「오」로 오므림 → 이가 보임). **표정 잠금은 프롬프트가 든다** — 손으로 쓴 프롬프트로 구우면 웃음으로 샌다(실측). 그래서 `gen-say-clips.py` 가 `clip-prompt.py` 의 출력을 쓴다 — 거기에 「웃지 않는다」가 박혀 있다.
 
 ## 3-E. 🔴 EP 번호는 **받는다** — 세지 않는다 (2026-10-06 · ADR-0639)
@@ -159,6 +165,7 @@ python3 scripts/check-storyboard.py <폴더>        # ③ 계약 (❌ 61 · 🔺
 ./scripts/approve-scenes.sh <폴더>                #    승인 기록 — 없으면 클립이 한 크레딧도 안 탄다
 ./scripts/gen-clips.sh <폴더>                     # ⑤ 속마음 컷 (Kling 3.0)
 ./scripts/gen-say-clips.py <폴더>                 #    대사 컷 (wan3_0 · 우리 소리를 먼저 주고 굽는다)
+#                                                  🔴 **손으로 higgsfield 를 치지 않는다** (ADR-0653)
 python3 scripts/gen-voice-onetake.py <폴더>       # ⑥ 음성 (TTS · 원테이크)
 ./scripts/render-reel-frames.sh <폴더>            # ⑦ 자막·띠 프레임
 ./scripts/compose-reel-v2.sh <폴더>               # ⑧ 합성
