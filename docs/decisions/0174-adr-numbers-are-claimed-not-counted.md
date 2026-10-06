@@ -13,7 +13,7 @@ superseded-by:
 
 사용자 지시 (2026-09-02): 「branch-start.sh 번호 발급도 고쳐줘」.
 
-[ADR-0170](_archive/0170-finish-means-arrival-not-a-pull-request.md) 「남는 것」이 이 항목을 남겼다.
+[ADR-0170](0170-finish-means-arrival-not-a-pull-request.md) 「남는 것」이 이 항목을 남겼다.
 그런데 **그때 적어 둔 원인은 틀렸다.** 실측으로 정정한다.
 
 ### 🔴 틀린 진단 — 「`git log --all` 이 안 밀린 브랜치를 못 본다」

@@ -20,6 +20,7 @@ OUT="$(python3 scripts/check-harness.py 2>&1)"; RC=$?
 t "전부 통과" "$OUT" "✅ 하네스 계약 통과"
 t "C21 ADR 경로 링크 전수 실존" "$OUT" "ADR 경로 링크 — 전수 실존"
 t "C22 보관함 프런트매터 완결" "$OUT" "보관함 프런트매터"
+t "C7 부분 갈음은 partially-superseded-by 로 짝이 선다" "$OUT" "갈음 사슬"
 t "exit 0" "$RC" "^0$"
 
 echo "▶ 역할 판정 — 2026-08-25 사고 재현"
