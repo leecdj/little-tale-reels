@@ -6,7 +6,7 @@ ONE SINGLE UNBROKEN IMAGE. No panels, no split screen, no strip or band across t
 picture, no border, no second scene stacked below. One continuous moment in one room.
 
 FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anything):
-· Milli's head is LARGE: head width is about 12-20% of the picture width.
+· Milli's head is LARGE: head width is about 55-65% of the picture width.
 · 🔴 THE TOP 35.0% OF THE PICTURE IS EMPTY BACKGROUND ONLY — plain wall, ceiling, sky or open
   room. NOTHING enters that strip: no hair, no head, no raised hand, no prop, no furniture.
   Anything drawn inside that strip is destroyed later — a head that reaches into it comes
@@ -35,8 +35,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 THE WORDS OF THIS BRIEF ARE INSTRUCTIONS, NOT CONTENT. Never draw, print, caption or
   letter any part of this text — especially not the Korean sentences — inside the picture.
   If you are tempted to write a label, draw the thing instead.
-· 🔴 WIDE. The whole room and the time of day are the subject — we see where this happens. People are small in the frame. Use this to show that the place or the hour has changed.
-· 🔴 SMALL DOES NOT MEAN LOOSE. Fine facial FEATURES (iris, lashes, the line of the mouth) may simplify at this size — that is expected. HAIR COLOUR, hair silhouette and garment colours may NOT. At this distance colour is the ONLY thing left that says who she is, so it is held EXACTLY as locked above: the same red-brown, the same volume of curls, never lighter, never flatter, never simplified toward blonde. Paint the hair at the locked hex even when the head is 30 pixels wide.
+· 🔴 CLOSE-UP. One face fills the frame — from just above the head to roughly mid-chest. The background is a soft blur of the room; no full furniture, no second person competing for width.
 · 🔴 FACE LOCK — the attached character sheet fixes WHO this child is. Copy from it the
   face itself: the same face shape and jawline, the same eye size and the same spacing
   between the eyes, the same eyebrow shape, the same nose, the same round cheek blush in
@@ -46,10 +45,10 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 · 🔴 COSTUME LOCK — Milli wears the SAME clothes in every cut of every episode: a YELLOW RAINCOAT, RED RAIN BOOTS, and BARE LEGS between the coat hem and the boots. This is not weather-appropriate dressing, it is her SIGNATURE — she wears it indoors, at the table, in bed, at night. Never swap it for a t-shirt, a dress, dungarees, pyjamas or a jumper, not even when the scene is inside the house. If only her upper body is in frame, the yellow raincoat is still what we see.
 · 🔴 THE ONLY PEOPLE IN THIS PICTURE ARE Milli — and NOBODY ELSE. No adult: no hand, arm, shoulder, knee or lap belonging to a grown-up, not in the foreground, not at the edge, not blurred in the back. Every hand we see is HERS.
 
-STORYLINE — this is ONE continuous film; this shot is scene 1 of 5.
+STORYLINE — this is ONE continuous film; this shot is scene 1 of 4.
 · The episode in one line: 
 · This is the OPENING shot — the event must read in under a second.
-· ABOUT TO HAPPEN (next shot): 🔴 **야외다 — 해 질 녘 아파트 단지 놀이터의 모래밭 옆이다. 실내가 아니다.** 🔴 이 화면에 사람은 3명이다 — 엄마 한 명, 그리고 뒤 벤치에 앉은 모르는 어른 두 명. 각자 정확히 한 번만 그린다. 벤치의 두 어른은 완전히 초점 밖이라 얼굴을 알아볼 수 없고 몸통과 어깨만 읽힌다. 🔴 글자·숫자·간판·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 🔴 **모래밭에 누운 아이의 눈높이에서 올려다보는 화면이다** — 엄마가 허리를 깊이 숙여 카메라 쪽을 내려다본다. 엄마는 허리 위
+· ABOUT TO HAPPEN (next shot): 같은 모래밭. 🔴 이 화면에 사람은 1명이다 — 밀리 한 명. 🔴 글자·숫자·간판·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 모래 높이의 가까운 화면이다. 밀리가 엎드려 한쪽 볼을 모래에 대고 있고 얼굴 반쪽이 그늘에 든다. 입은 닫혀 있고 눈은 뜨고 있다. 손가락이 모래에 반쯤 묻혀 있다. 앞쪽에 노란 모래삽이 흐리게 걸린다. 배경은 노을빛으로 흐리다.
 🔴 THIS IS A DRAMA, NOT FIVE PORTRAITS. The five shots of this episode are ONE scene playing out in time, in one room, in one unbroken take that we cut into.
 · WHAT CHANGES between shots: only what the SCENE line says just happened — a person moves a step, a door closes further, a light narrows, a face turns.
 · 🔴 WHAT NEVER CHANGES: the room layout and where the camera thinks it is — the bed, the door, the lamp and the window stay on the SAME side of the frame in every shot; every prop stays where the CONTINUITY line put it; each person stays where the previous shot left them unless THIS scene line says they moved; clothes, hair and time of day are identical.
@@ -57,7 +56,7 @@ STORYLINE — this is ONE continuous film; this shot is scene 1 of 5.
 🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
 
 🔴 STANDING SET (the ONE room this episode stands in — identical in every cut, never re-invented; the SCENE line only says where the camera stands in it): 해 질 녘 아파트 단지 놀이터. 화면 가운데-아래에 낮은 나무 테두리의 모래밭이 있다. 모래밭 왼쪽 뒤에 빨간 줄 그네 두 개가 달린 초록 철제 그네틀, 오른쪽 뒤에 나무 벤치 하나, 그 뒤로 낮은 화단과 창에 불이 몇 개 켜진 아파트 외벽. 모래밭 밖 바닥은 연한 고무 매트. 하늘은 주황에서 분홍으로 넘어가는 노을이다. 모든 컷이 이 놀이터에서 일어난다(컷4는 같은 놀이터의 10분 전).
-SCENE: 해 질 녘 놀이터의 모래밭. 🔴 이 화면에 사람은 1명이다 — 밀리 한 명. 정확히 한 번만 그린다. 🔴 글자·숫자·간판·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 🔴 **카메라가 모래 높이에 놓여 가까이서 본다 — 멀리서 놀이터 전경을 담지 않는다.** 밀리가 모래밭 한가운데 주저앉아 떼를 쓰는 중이다. 두 팔을 몸 옆 모래에 짚고 상체를 뒤로 젖힌 채 고개를 들어 소리치고, 빨간 장화를 신은 한쪽 발로 모래를 차 모래가 조금 튄다. 밀리의 머리부터 장화까지가 화면 세로의 3분의 2를 채운다. 🔴 밀리가 소리 내어 말하는 컷이다 — 밀리의 얼굴이 화면 가로의 28%를 차지해 벌어진 입이 또렷이 읽힌다. 모래 위 앞쪽에 노란 모래삽이 흐리게 걸린다. 뒤로 초록 철제 그네틀과 빈 그네 하나, 그 위로 주황에서 분홍으로 넘어가는 노을 하늘이 보인다.
+SCENE: 해 질 녘 놀이터의 모래밭. 🔴 이 화면에 사람은 1명이다 — 밀리 한 명. 정확히 한 번만 그린다. 🔴 글자·숫자·간판·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 🔴 **가까운 화면이다 — 놀이터 전경을 담지 않고 전신을 그리지 않는다.** 모래밭에 앉은 밀리의 **머리와 어깨**가 화면을 채우고, 얼굴이 화면 가로의 40%를 차지한다. 🔴 밀리가 소리 내어 말하는 컷이다 — 고개를 들고 외치는 벌어진 입이 또렷이 읽힌다. 뒤로 초록 철제 그네틀과 빈 그네, 주황에서 분홍으로 넘어가는 노을 하늘이 흐리게 보인다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 빨간 줄 그네(컷1·5 배경, 컷4 중심, 같은 자리) · 모래밭 위 작은 노란 모래삽(컷1·3·5 같은 자리) · 엄마 손의 밀리 작은 가방(컷2).
 LIGHT SOURCE (same in every cut — never move it): ①낮게 깔린 주황 노을이 모래밭 전체를 비춘다 → ②엄마 얼굴 옆으로 노을, 뒤 벤치 쪽은 그늘 → ③모래에 댄 밀리 얼굴 반쪽이 그늘 → ④회상: 해가 더 높던 10분 전, 밝은 금빛이지만 채도를 낮추고 가장자리를 흐리게 → ⑤해가 거의 넘어가 노을 역광, 밀리 얼굴만 남고 눈물에 노을빛 한 점.
 DEPTH — build the frame in three layers so it does not read flat:
@@ -67,9 +66,9 @@ DEPTH — build the frame in three layers so it does not read flat:
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 주저앉은 밀리가 상체를 뒤로 젖히며 소리치고, 한쪽 발로 모래를 한 번 찬다. 모래가 조금 튀고, 뒤의 빈 그네가 살짝 흔들린다.
+BODY: 앉은 밀리가 고개를 들고 외치며 어깨가 한 번 들썩인다.
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
-· Milli: 입을 크게 벌리고 눈을 질끈 감는다. 볼이 빨갛다. 웃지 않는다
+· Milli: 🔴 **입이 말한다 — 대사의 음절대로 벌어지고 닫힌다.** 눈은 **뜨고** 엄마 쪽을 올려다보며 눈썹은 평평하다 — 겁먹은 얼굴이 아니라 **버티는 얼굴**이다. 🔴 웃지 않는다. 🔴 볼을 붉히지 않고 눈을 부릅뜨지 않는다
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
