@@ -2,7 +2,7 @@
  "v": 1,
  "from": "measured",
  "voiceHash": "sha256:7657418509ef665999b6c00928b405ca",
- "scriptHash": "sha256:c7c24b630386e82d8a1685e2c8958e04",
+ "scriptHash": "sha256:24f0426e011cfa1ce14cb3137f7c304d",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
