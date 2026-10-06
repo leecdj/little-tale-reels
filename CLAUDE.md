@@ -117,6 +117,7 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
     `publish-buffer.sh` 가 **R2 업로드보다 먼저** 캡션 자를 돌리고 안 맞으면 **거절한다** —
     v7 이야기형(🙋 🧠 💡 💬 💾 ❤️)이 아니거나 · 옛 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)이거나 · 뼈대 자리표시자가 남았으면 멈춘다.
     🔴 **캡션에 회차 번호를 쓰지 않는다**([ADR-0610](docs/decisions/0610-the-caption-drops-the-episode-number.md) · `A29` 가 막는다) — 화면 배지의 회차(ADR-0623)와 **다른 자리**다.
+    🔺 `publish-buffer.sh` 의 **거절 문구**는 아직 「`[EP.NN]` 으로 시작하고」라고 말한다 — **낡은 말이다**(실제 자는 번호를 안 본다).
     이미 나간 편을 일부러 다시 올릴 때만 `--caption-era-waive "<왜>"` (카드뉴스에는 안 걸린다).
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
   · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
