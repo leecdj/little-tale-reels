@@ -237,47 +237,57 @@ def clip_prompt(folder, n):
     p = r.stdout.strip()
     if not p:
         raise SystemExit(f"❌ 컷{n} 프롬프트가 비었다")
-    p = _drop(p, "VOICE:")                                       # ①
-    p = re.sub(r"for the entire \d+(?:\.\d+)? seconds", "for the entire clip", p)   # ②
-    # ③ 입에 대한 **글 지시**를 전부 뗀다 — 입은 오디오만 따라간다
-    p = _drop(p, "Mouth shape per syllable")
-    p = _drop(p, "Briskly but softly")
-    #    🔺 `Korean line:` 은 **대사 원문을 품고 있어** 보통 문장 자르기로는 못 뗀다 —
-    #       「"엄마. 물 주고 자야지."」처럼 **따옴표 안에 마침표**가 있으면 거기서 끊겨
-    #       「자야지." — mouth those syllables…」가 남는다(실측 4편).
-    #       그래서 «mouth those syllables» 가 든 문장의 **끝**까지를 한 덩어리로 뗀다.
-    #       🔺 줄이 둘 이상인 컷은 머리가 「Korean lines in this order:」다 — 둘 다 받는다.
-    for _mk in ("Korean lines in this order:", "Korean line:"):
-        p = _drop_through(p, _mk, "mouth those syllables")
-    #       그 뒤에 「The mouth keeps moving …」 같은 입 문장이 더 붙는 컷이 있다.
-    p = _drop(p, "The mouth keeps moving")
-    p = re.sub(r"[^.]*?'s mouth opens and closes with the syllables[^.]*\.\s*", "", p)
-    # ④ POSE TRAVEL — 끝 그림을 2026-09-17 부터 안 보내므로 «마지막 프레임으로 가라»가
-    #    가리키는 것이 없다. 남겨 두면 모델이 없는 목표를 향해 몸을 끌고 간다.
-    #    한 문장이 아니라 **문단**이다 — 「POSE TRAVEL … do not hold the opening pose.」
-    #    까지가 한 덩어리다. 첫 문장만 떼면 「The hands, arms … travel between them」이 남아
-    #    여전히 없는 끝 그림을 가리킨다(실측).
-    p = re.sub(r"🔴 POSE TRAVEL.*?do not hold the opening pose\.\s*", "", p, flags=re.S)
-    #    같은 이유로 몸 설명의 «끝 프레임» 조항도 뗀다 — 문장은 살리고 그 구절만 걷는다.
-    p = p.replace(", travelling from the first frame's pose to the last frame's pose", "")
-    p = p.replace("Everything the two frames share", "Everything already in the first frame")
-    # ⑤ **한국어 지시 안의 «입» 구절도 뗀다** — 말하는 사람 쪽만. 영어로 안 쓰고 한국어로
-    #    썼다고 자가 둘인 건 똑같다. 듣는 사람의 「입이 다물린다」는 **남긴다** —
-    #    그건 오디오가 못 정하는 것이고(그 사람은 말을 안 한다) 실제로 필요한 지시다.
-    #    실측(EP.25 컷2): 「밀리가 수저를 놓고 몸을 앞으로 내밀며 입을 크게 벌린다」 →
-    #    「밀리가 수저를 놓고 몸을 앞으로 내민다」.
-    #    사이에 부사가 끼고(「살짝」·「크게」) 피동형도 쓴다(「입이 벌어져」·「입이 열리고」).
-    #    그래서 **입 + 0~2 어절 + 벌/열/떼 동사**를 한 패턴으로 본다.
-    #    🔺 음절 단위로 적으면 어미를 놓친다 — 「벌리」는 「벌린다」에 안 맞는다(벌·린·다).
-    #       그래서 **동사의 첫 음절**만 잡고 뒤는 한글 몇 자로 받는다.
-    _MOUTH_V = r"(?:벌|열|떼)[가-힣]{0,3}"
-    p = re.sub(r"(?:,\s*)?\s*입(?:을|이)\s*(?:[가-힣]{1,3}\s*){0,2}" + _MOUTH_V
-               + r"(?:\s*말하는\s*모양이\s*된다)?", "", p)
-    #    「— 아래턱이 내려가고 아랫니가 살짝 보인다」처럼 입 묘사를 잇는 줄표 구절도 뗀다
-    p = re.sub(r"\s*—\s*아래턱이[^.\n]*", "", p)
-    #    떼고 남은 어미를 다듬는다 — 「내밀」처럼 끊기면 모델이 문장을 지어낸다
-    p = re.sub(r"(내밀|숙이|들|젖히|기울이)\s*\.", r"\1다.", p)
-    p = re.sub(r"\s{2,}", " ", p)
+    # 🔴 **`wan3_0` 은 손질하지 않는다 — 생성기 프롬프트를 그대로 준다** (2026-10-06 · ADR-0653).
+    #    아래 ①~⑤ 는 **`wan2_7` 에서 잰 판단**이다(「소리가 이미 정하니 글로 또 정하면
+    #    자가 둘이 된다」). 모델을 갈자 그 전제가 안 따라왔다.
+    #    실측(2026-10-06 · 같은 그림·같은 mp3·컷1):
+    #      · 손질 **안 한** 프롬프트로 구운 판 → 사장님 「이 영상이 좋은 건데」
+    #      · 손질 **한** 파이프라인 판      → 사장님 「속도가 다르다」
+    #    갈리는 자리는 ③ 이다 — 음절 지도 · 「the line lands within N seconds」(속도) ·
+    #    「mouth opens and closes with the syllables」를 떼면 wan3_0 이 **제 박자로** 움직인다.
+    # 🔴 **지우지 않고 모델로 가른다** — wan2_7 로 되돌릴 일이 생기면 그 손질이 다시 맞다.
+    if MODEL != "wan3_0":
+        p = _drop(p, "VOICE:")                                       # ①
+        p = re.sub(r"for the entire \d+(?:\.\d+)? seconds", "for the entire clip", p)   # ②
+        # ③ 입에 대한 **글 지시**를 전부 뗀다 — 입은 오디오만 따라간다
+        p = _drop(p, "Mouth shape per syllable")
+        p = _drop(p, "Briskly but softly")
+        #    🔺 `Korean line:` 은 **대사 원문을 품고 있어** 보통 문장 자르기로는 못 뗀다 —
+        #       「"엄마. 물 주고 자야지."」처럼 **따옴표 안에 마침표**가 있으면 거기서 끊겨
+        #       「자야지." — mouth those syllables…」가 남는다(실측 4편).
+        #       그래서 «mouth those syllables» 가 든 문장의 **끝**까지를 한 덩어리로 뗀다.
+        #       🔺 줄이 둘 이상인 컷은 머리가 「Korean lines in this order:」다 — 둘 다 받는다.
+        for _mk in ("Korean lines in this order:", "Korean line:"):
+            p = _drop_through(p, _mk, "mouth those syllables")
+        #       그 뒤에 「The mouth keeps moving …」 같은 입 문장이 더 붙는 컷이 있다.
+        p = _drop(p, "The mouth keeps moving")
+        p = re.sub(r"[^.]*?'s mouth opens and closes with the syllables[^.]*\.\s*", "", p)
+        # ④ POSE TRAVEL — 끝 그림을 2026-09-17 부터 안 보내므로 «마지막 프레임으로 가라»가
+        #    가리키는 것이 없다. 남겨 두면 모델이 없는 목표를 향해 몸을 끌고 간다.
+        #    한 문장이 아니라 **문단**이다 — 「POSE TRAVEL … do not hold the opening pose.」
+        #    까지가 한 덩어리다. 첫 문장만 떼면 「The hands, arms … travel between them」이 남아
+        #    여전히 없는 끝 그림을 가리킨다(실측).
+        p = re.sub(r"🔴 POSE TRAVEL.*?do not hold the opening pose\.\s*", "", p, flags=re.S)
+        #    같은 이유로 몸 설명의 «끝 프레임» 조항도 뗀다 — 문장은 살리고 그 구절만 걷는다.
+        p = p.replace(", travelling from the first frame's pose to the last frame's pose", "")
+        p = p.replace("Everything the two frames share", "Everything already in the first frame")
+        # ⑤ **한국어 지시 안의 «입» 구절도 뗀다** — 말하는 사람 쪽만. 영어로 안 쓰고 한국어로
+        #    썼다고 자가 둘인 건 똑같다. 듣는 사람의 「입이 다물린다」는 **남긴다** —
+        #    그건 오디오가 못 정하는 것이고(그 사람은 말을 안 한다) 실제로 필요한 지시다.
+        #    실측(EP.25 컷2): 「밀리가 수저를 놓고 몸을 앞으로 내밀며 입을 크게 벌린다」 →
+        #    「밀리가 수저를 놓고 몸을 앞으로 내민다」.
+        #    사이에 부사가 끼고(「살짝」·「크게」) 피동형도 쓴다(「입이 벌어져」·「입이 열리고」).
+        #    그래서 **입 + 0~2 어절 + 벌/열/떼 동사**를 한 패턴으로 본다.
+        #    🔺 음절 단위로 적으면 어미를 놓친다 — 「벌리」는 「벌린다」에 안 맞는다(벌·린·다).
+        #       그래서 **동사의 첫 음절**만 잡고 뒤는 한글 몇 자로 받는다.
+        _MOUTH_V = r"(?:벌|열|떼)[가-힣]{0,3}"
+        p = re.sub(r"(?:,\s*)?\s*입(?:을|이)\s*(?:[가-힣]{1,3}\s*){0,2}" + _MOUTH_V
+                   + r"(?:\s*말하는\s*모양이\s*된다)?", "", p)
+        #    「— 아래턱이 내려가고 아랫니가 살짝 보인다」처럼 입 묘사를 잇는 줄표 구절도 뗀다
+        p = re.sub(r"\s*—\s*아래턱이[^.\n]*", "", p)
+        #    떼고 남은 어미를 다듬는다 — 「내밀」처럼 끊기면 모델이 문장을 지어낸다
+        p = re.sub(r"(내밀|숙이|들|젖히|기울이)\s*\.", r"\1다.", p)
+        p = re.sub(r"\s{2,}", " ", p)
     return p.strip() + _acting(folder, n) + LOCK
 
 

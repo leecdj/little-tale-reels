@@ -923,7 +923,79 @@ def check_caption_v7_story(text: str, folder: str) -> tuple[list[str], list[str]
     elif not (_V7S_WARN_LO <= len(body) <= _V7S_WARN_HI):
         warn.append(f"본문이 {len(body)}자다 — 600~750자 안팎이 목표다 "
                     f"(사장님 원고 일곱은 592~710자 · 합격선은 아니다)")
+
+    # ── A34. 캡션은 한 번에 읽힌다 ── (2026-10-06 · ADR-0655)
+    #
+    # 🔴 사장님 2026-10-06: 「바로 직관적으로 이해가 안 되게 글들이 써졌어. **뇌의 흐름
+    #    거치지 않고 바로 이해가 되어야** 하는데」. 그날 캡션을 세 번 다시 썼는데 세 번 다
+    #    «뜻이 틀려서»가 아니라 **읽는 데 품이 들어서** 반려됐다. 재는 것은 «맞나»가
+    #    아니라 **«연산 횟수»**다.
+    #
+    # 🔴 실측 — 반려된 판의 한 문장:
+    #      「이 나이 아이가 제일 힘들어하는 건 노는 시간이 끝나는 게 **아니라** 하던 것을
+    #       멈추고 다음으로 넘어가는 순간이에요」 (63자)
+    #    읽는 사람이 ①A 를 올리고 ②지우고 ③B 를 올린다. 거기에 한국어는 서술어가 **끝**에
+    #    있어서 63자를 끝까지 가야 뜻이 잡힌다. 통과한 판은 평균 47자 → **22자**였다.
+    #
+    # 🔺 **경고다 — 하드로 안 심는다.** 자는 「깨지면 영상을 못 쓰는가」인데(REEL-MASTER §6)
+    #    긴 문장이 섞인 캡션도 나간다. 그리고 이 레포는 **문장 꼴을 하드로 묶었다가 사장님
+    #    원고를 반려한 적이 세 번 있다**(이 파일 머리 주석 · v6 · A23). 세는 것까지만 한다.
+    # 🔺 **소급 없음** — 폴더 날짜가 기준일 뒤인 편만 본다
+    #    (`new-rules-apply-forward-not-backward`).
+    # 🔺 **꼬리 셋(💬 💾 ❤️)은 안 잰다** — 문구가 포맷으로 고정이라 편마다 같다.
+    warn += _a34_reads_in_one_pass(body, folder)
     return err, warn
+
+
+_A34_SINCE = "2026-10-06"          # 폴더 날짜가 이 날 이후인 편만 본다
+_A34_LONG = 35                     # 한 문장 글자 수 — 넘으면 센다
+_A34_SPLIT = re.compile(r"(?<=[.!?])\s+|\n")
+_A34_SLUG_DATE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+# 🔴 «A 가 아니라 B» — 띄어쓰기가 있든 없든 잡는다. 읽는 사람이 A 를 지웠다 B 를 올린다.
+_A34_NEGFIRST = re.compile(r"[이가은는]\s*아니라\s*\S")
+# 🔴 가리키는 말 — 앞 문장으로 되돌아가 찾게 만든다.
+_A34_PRONOUN = re.compile(r"(그게|그걸|그건|그것|이게|이걸|그렇게)")
+
+
+def _a34_reads_in_one_pass(body: str, folder: str) -> list[str]:
+    """A34 — 🙋 🧠 💡 세 칸이 «한 번에» 읽히나. 세기만 하고 막지 않는다."""
+    m = _A34_SLUG_DATE.search(os.path.basename(os.path.normpath(folder or "")))
+    if not m or m.group(1) < _A34_SINCE:
+        return []
+    lines, on = [], False
+    for ln in body.splitlines():
+        s = ln.strip()
+        if s.startswith(_V7S_HEADS[3]):        # 💬 부터는 꼬리다
+            break
+        if s.startswith(_V7S_HEADS[0]):        # 🙋 부터가 본문이다
+            on = True
+            continue
+        if on and s and not s[0] in (_V7S_HEADS[1], _V7S_HEADS[2]):
+            lines.append(s)
+    if not lines:
+        return []
+    sents = [t.strip() for t in _A34_SPLIT.split("\n".join(lines)) if t.strip()]
+    if not sents:
+        return []
+    out: list[str] = []
+    neg = [t for t in sents if _A34_NEGFIRST.search(t)]
+    if neg:
+        out.append(f"A34 «A 가 아니라 B» 가 {len(neg)}곳이다 — 읽는 사람이 A 를 올렸다 "
+                   f"지우고 B 를 올린다. B 를 먼저 쓰고 «A 가 아니고요»를 뒤에 붙여라: "
+                   f"{neg[0][:34]!r}")
+    long = sorted((t for t in sents if len(t) > _A34_LONG), key=len, reverse=True)
+    if long:
+        out.append(f"A34 {_A34_LONG}자 넘는 문장이 {len(long)}개다 — 한국어는 서술어가 끝에 "
+                   f"있어 길수록 끝까지 가야 뜻이 잡힌다. 끊어라({len(long[0])}자): "
+                   f"{long[0][:34]!r}")
+    pron = [t for t in sents if _A34_PRONOUN.search(t)]
+    if pron:
+        out.append(f"A34 가리키는 말이 {len(pron)}곳이다 — 앞 문장으로 되돌아가 찾게 만든다. "
+                   f"가리키지 말고 그 말을 다시 써라: {pron[0][:34]!r}")
+    avg = sum(len(t) for t in sents) / len(sents)
+    if avg > 30:
+        out.append(f"A34 평균 문장이 {avg:.0f}자다 — 통과한 판은 22자였다 (목표 25자 안팎)")
+    return out
 
 
 # ── A23·A24. 정보형 캡션 v7 — 🔴 **은퇴했다** (2026-10-02 · ADR-0604) ──
