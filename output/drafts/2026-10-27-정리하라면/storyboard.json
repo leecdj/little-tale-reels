@@ -76,10 +76,11 @@
       "gazeCamera": true,
       "mirror": true,
       "voSec": [
-        3.04
+        3.599
       ],
-      "sec": 3.04,
-      "v2Anchor": 0.8
+      "sec": 3.63,
+      "v2Anchor": 0.8,
+      "push": 0
     },
     {
       "n": 2,
@@ -111,9 +112,10 @@
       "gazeCamera": true,
       "prevRef": true,
       "voSec": [
-        4.04
+        3.437
       ],
-      "sec": 4.04
+      "sec": 3.47,
+      "push": 0
     },
     {
       "n": 3,
@@ -145,9 +147,10 @@
       "gazeCamera": true,
       "prevRef": true,
       "voSec": [
-        3.04
+        2.624
       ],
-      "sec": 3.04
+      "sec": 2.62,
+      "push": 0
     },
     {
       "n": 4,
