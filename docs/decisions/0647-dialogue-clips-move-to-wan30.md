@@ -4,7 +4,7 @@ status: accepted
 date: 2026-10-06
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0662
 ---
 
 # ADR-0647: 대사 컷은 `wan3_0` 으로 굽는다 — 모델만 갈고 나머지는 그대로
