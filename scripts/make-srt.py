@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """storyboard.json → reel.srt — CapCut 편집용 자막 파일.
 
-왜 필요한가 ([ADR-0016](../docs/decisions/0016-reel-handoff-three-outputs-capcut-audio.md)):
+왜 필요한가 ([ADR-0016](../docs/decisions/_archive/0016-reel-handoff-three-outputs-capcut-audio.md)):
 산출물이 3종이다 — 자막 박힌 `reel.mp4` · 자막 없는 `clips/` · 그리고 이 `reel.srt`.
 CapCut에서 다시 편집할 때 **문구를 손으로 다시 치지 않게** 한다. 손으로 옮겨 적으면
 오타가 나고, 오타가 난 자막은 우리 게이트를 통과한 적 없는 자막이다.

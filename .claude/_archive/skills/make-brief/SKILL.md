@@ -46,7 +46,7 @@ python3 scripts/rank-brief.py
    채택 게이트 넷(급·원문·쉬운 말·다리)이 그 문서에 있어요.
    원문 인용은 **`원문: "…"`** 꼴로 적어요(그래야 아래 4번이 찾아 대조해요)
 3. 🆕 **글자 대조** — 사람이 옮겨 적은 인용이 원문에 그 글자로 있는지 기계가 봐요
-   ([ADR-0291](../../../docs/decisions/0291-a-quote-is-verified-by-characters-not-by-reading.md)):
+   ([ADR-0291](../../../../docs/decisions/_archive/0291-a-quote-is-verified-by-characters-not-by-reading.md)):
 
 ```bash
 python3 scripts/verify-quote.py --url "<1차 출처>" --quote "<원문 그대로>"
@@ -78,7 +78,7 @@ python3 scripts/verify-quote.py --ledger      # 원장 전수 재확인
 이 문장이 안 만들어지면 그 근거로는 **아직 편을 못 만들어요.** 다리가 없는 거예요.
 
 🔴 **원하는 결론에 근거를 맞추지 않아요 — 근거가 겹치는 자리를 결론으로 삼아요**
-([ADR-0291](../../../docs/decisions/0291-a-quote-is-verified-by-characters-not-by-reading.md) D4).
+([ADR-0291](../../../../docs/decisions/_archive/0291-a-quote-is-verified-by-characters-not-by-reading.md) D4).
 2026-09-04 실측: 「호기심」으로 편을 쓰려다 두 근거가 실제로 겹치는 자리가
 **「스스로 정하고 밀고 나가는 힘」**이라 주제가 그리로 옮겨갔어요. 붙잡지 않아요.
 
@@ -168,7 +168,7 @@ python3 scripts/edit-brief.py --export output/drafts/{슬러그}
 ```
 🔴 **사용자가 쓴 워딩이 규격이에요.** 게이트가 사용자 원고를 반려하면 틀린 건 게이트예요.
 
-🔴 **그리고 이제 기계가 그걸 지켜요** ([ADR-0322](../../../docs/decisions/0322-the-referee-reports-it-does-not-rewrite.md)).
+🔴 **그리고 이제 기계가 그걸 지켜요** ([ADR-0322](../../../../docs/decisions/_archive/0322-the-referee-reports-it-does-not-rewrite.md)).
 `--apply` 가 끝나면 그 값들에 자물쇠가 채워지고(`locked.json`), `check-brief.py` **E26** 이
 잠긴 칸이 바뀌면 반려해요. 사람이 또 고치면 자물쇠도 따라 갱신되니 **사람 앞은 안 막아요.**
 막는 건 그 밖의 손이에요 — 특히 **심판 반려를 «고칠 것»으로 읽는 자기 자신**.
@@ -183,7 +183,7 @@ python3 scripts/edit-brief.py --export output/drafts/{슬러그}
 python3 scripts/next-slot.py --kind brief      # 일요일·수요일 20:00
 ./scripts/publish-buffer.sh output/drafts/{슬러그}
 ```
-🔴 **Buffer 적재가 곧 승인이에요**([ADR-0186](../../../docs/decisions/0186-buffer-upload-is-the-approval.md)).
+🔴 **Buffer 적재가 곧 승인이에요**([ADR-0186](../../../../docs/decisions/_archive/0186-buffer-upload-is-the-approval.md)).
 올리면 그 뒤는 한 몸 — 보관함 복사 → push → PR → 머지(`branch-finish.sh --merge-content`).
 
 ---

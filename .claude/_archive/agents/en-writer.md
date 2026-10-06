@@ -69,7 +69,7 @@ model: opus
   없어요. 그 둘을 쓰면 카드 고르기(`pick-card.py`)가 죽거나 음성이 `normal` 로 떨어져요.
   **위 아홉 밖으로 나가지 않아요.**
 - 감정 곡선은 평평하면 안 돼요 — 컷마다 한 칸씩 움직여요. 각성은 **경이·놀람·웃음**에서
-  만들어요, 불안을 키워서가 아니고요([ADR-0011](../../docs/decisions/0011-brand-tone-high-arousal.md)).
+  만들어요, 불안을 키워서가 아니고요([ADR-0011](../../../docs/decisions/0011-brand-tone-high-arousal.md)).
 
 ## 뼈대가 안 들고 있는 것 = 당신이 써요
 

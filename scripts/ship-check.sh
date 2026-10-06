@@ -104,7 +104,7 @@ sys.exit(0 if sb.get("meta", {}).get("voiced") else 1)
 PY
 then
   # 🔴 **BGM 요구를 뒤집었다** (2026-09-02 · 사용자 지적 「우리 시스템에 bgm 없잖아」).
-  #    [ADR-0117](../docs/decisions/0117-no-bgm-one-transition-sound.md)이 2026-08-27 에
+  #    [ADR-0117](../docs/decisions/_archive/0117-no-bgm-one-transition-sound.md)이 2026-08-27 에
   #    **BGM 자체를 폐지**했다(전환음 1종으로 갈음). 그런데 이 검사는 그대로 남아
   #    **폐지된 것을 하드 실패로 강제**하고 있었다 — 2026-09-01·09-02 두 편이 이 ❌ 를
   #    받고 `gen-bgm.py` 를 불렀고, 그중 한 편은 그 상태로 큐에 들어갔다.

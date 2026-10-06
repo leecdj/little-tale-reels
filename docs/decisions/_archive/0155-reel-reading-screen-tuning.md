@@ -5,6 +5,8 @@ date: 2026-08-26
 topic: reel
 supersedes: 0075
 superseded-by: 0114, 0116
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 > 🔴 **개번 (2026-09-01):** 원래 번호 0080 이

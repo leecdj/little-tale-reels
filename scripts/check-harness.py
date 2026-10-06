@@ -1746,6 +1746,57 @@ def check_adr_chain(root, fails, notes):
                      f"{n_links}건 정합")
 
 
+# ── C21. ADR 경로 링크가 실존 파일을 가리키는가 ── (2026-10-05 · ADR-0634)
+#
+#    번호 인용(`ADR-NNNN`)은 `check-adr-citations` 가 보관함까지 읽어 지키지만, 사람이
+#    클릭하는 **경로 링크**는 아무도 안 봤다 — 10-02 보관 뒤 565곳이 없는 파일을 가리킨
+#    채 사흘을 갔다. 실패가 아니라 «아무도 안 재는 자리»였다(§9 부류).
+#    판정은 `scripts/adr-relink.py --check` 와 **같은 함수**다 — 자는 한 곳에만 둔다.
+def check_adr_links(root, fails, notes):
+    import importlib.util
+    p = os.path.join(root, "scripts", "adr-relink.py")
+    if not os.path.exists(p):
+        fails.append("C21 scripts/adr-relink.py 가 없다 — ADR 경로 링크를 잴 자가 없다")
+        return
+    spec = importlib.util.spec_from_file_location("adr_relink", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    broken, _, _ = mod.scan(root, fix=False)
+    if broken:
+        head = " · ".join(f"{s}:{ln}" for s, ln, _ in broken[:5])
+        fails.append(f"C21 ADR 경로 링크 {len(broken)}곳이 없는 파일을 가리킨다 — "
+                     f"`python3 scripts/adr-relink.py` 로 고친다. 예: {head}")
+    else:
+        notes.append("  ✓ ADR 경로 링크 — 전수 실존")
+
+
+# ── C22. 보관함 프런트매터가 «왜 내려왔는지»를 말하는가 ── (2026-10-06 · ADR-0634)
+#
+#    10-02 보관 79편은 **이동만 했다** — `status` 가 `accepted` 인 채로 남아서, 그 ADR 을
+#    연 세션은 「이 결정은 길에서 내려왔다」는 신호를 하나도 못 받는다. 스펙이 이 결함을
+#    이름 불러 적었는데 **검사기를 안 심어서** 아무도 다시 안 봤다(§9 부류를 새로 만든 셈).
+#    🔺 경고다 — 영상이 못 나가는 자리가 아니고, 남은 자리는 사람 판단이 걸려 있다.
+def check_archive_frontmatter(root, fails, notes):
+    d = os.path.join(root, ADR_DIR, "_archive")
+    if not os.path.isdir(d):
+        return
+    bad = []
+    for name in sorted(os.listdir(d)):
+        if not _ADR_FILE_RE.match(name):
+            continue
+        fm = _adr_frontmatter(os.path.join(d, name)) or {}
+        st = str(fm.get("status") or "").strip()
+        why = str(fm.get("archived-why") or "").strip()
+        if st not in ("archived", "superseded") or not why:
+            bad.append(name[:4])
+    if bad:
+        notes.append(f"  🔺 보관함 프런트매터 — {len(bad)}편이 «왜 내려왔는지»를 말하지 않는다"
+                     f" ({' '.join(bad)}). `status:`·`archived-why:` 를 채운다")
+    else:
+        notes.append(f"  ✓ 보관함 프런트매터 — 전수 완결")
+
+
+
 
 # ── C9. 검사기가 **어느 게이트에도 안 걸린** 자리 ── (2026-09-03 · ADR-0241)
 #
@@ -1995,6 +2046,8 @@ def main():
     print("\n".join(notes)); notes.clear()
     print("▶ ⑦ ADR 사슬 계약 — 갈음이 양쪽에 적혔는가")
     check_adr_chain(root, fails, notes)
+    check_adr_links(root, fails, notes)
+    check_archive_frontmatter(root, fails, notes)
     print("\n".join(notes)); notes.clear()
     print("▶ ⑧ 게이트 배선 계약 — 검사기를 부르는 곳이 있는가")
     check_gate_wiring(root, fails, notes)

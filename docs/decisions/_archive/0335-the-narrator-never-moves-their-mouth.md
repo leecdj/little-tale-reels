@@ -1,10 +1,12 @@
 ---
 adr: 0335
-status: accepted
+status: superseded
 date: 2026-09-06
 topic: reel
 supersedes:
 superseded-by: 0337 (인용 상한·«나레이터는 인용을 안 든다» 두 조항만. 「내레이션 줄은 입이 안 움직인다」는 ADR-0320 으로 산다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0335: 나레이터는 입을 안 움직인다 — 인용은 «타인»의 것이고, 한 편에 두 번까지다
@@ -23,7 +25,7 @@ superseded-by: 0337 (인용 상한·«나레이터는 인용을 안 든다» 두
 
 ### 규칙 ③을 깨는 길이 이미 대본에 열려 있었다
 
-[ADR-0320](0320-inner-voice-moves-no-mouth.md) 이 «속마음 컷은 입을 안 움직인다»를 세웠고,
+[ADR-0320](../0320-inner-voice-moves-no-mouth.md) 이 «속마음 컷은 입을 안 움직인다»를 세웠고,
 [ADR-0325](0325-a-quote-beside-narration-is-a-thought.md) 가 판정을 다듬었다. 지금 파생은 이렇다:
 
 | 줄 | 판정 |
@@ -63,7 +65,7 @@ superseded-by: 0337 (인용 상한·«나레이터는 인용을 안 든다» 두
 - 인용 줄이 **셋 이상이면 반려**한다 (규칙 ②의 상한).
 - 🔴 **소급 안 한다** (S54·S59·S60·S74·S90·S93 과 같은 장치) — 2026-09-06 이전 폴더는 조용하다.
   재고는 나레이터가 자기 인용을 든 편이 많고, 그건 이 규칙 이전의 문법이다.
-- 🔴 **F4(인용편 · [ADR-0265](0265-quote-reel-external-clip-with-attribution.md))와 `quote` 컷은
+- 🔴 **F4(인용편 · [ADR-0265](../0265-quote-reel-external-clip-with-attribution.md))와 `quote` 컷은
   뺀다** — 거기 인용은 **외부 영상 속 사람**의 말이라 우리 배우 입과 무관하다.
 
 시험 7건을 같이 심었다(`check-storyboard.test.sh`) — 신설일 당일 적용·소급 면제 대조군 포함.

@@ -11,10 +11,10 @@ superseded-by:
 
 - 날짜: 2026-08-29
 - 상태: 채택
-- 관련: [ADR-0032](0032-reel-runtime-budget-measured-on-mp4.md) ③(전제만 대체) ·
-  [ADR-0129](0129-viewer-feedback-structural-fixes.md)(같은 PR 의 인접 결정 — 다줄 컷
+- 관련: [ADR-0032](_archive/0032-reel-runtime-budget-measured-on-mp4.md) ③(전제만 대체) ·
+  [ADR-0129](_archive/0129-viewer-feedback-structural-fixes.md)(같은 PR 의 인접 결정 — 다줄 컷
   수정 자체는 문서에 없음, 아래 「경계」) ·
-  [ADR-0097](0097-peek-off-research-stays.md)(**무관** — 초판의 인용 오류, 아래 「인용 정정」)
+  [ADR-0097](_archive/0097-peek-off-research-stays.md)(**무관** — 초판의 인용 오류, 아래 「인용 정정」)
 
 ## Context
 

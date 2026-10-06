@@ -29,7 +29,7 @@ superseded-by:
 인스타 캡션은 «더 보기» 위에 **두 줄**만 보여준다. v3 골격에서 질문은 **네 번째 덩어리**다.
 그러니 그 자리에 서는 건 장면 고백 첫 두 줄이고, **답할 자리는 접힌 아래**에 있었다.
 
-[ADR-0087](0087-first-comment-abolished-caption-carries-it.md) 이후 이 파일들이 걱정한 것은
+[ADR-0087](_archive/0087-first-comment-abolished-caption-carries-it.md) 이후 이 파일들이 걱정한 것은
 «7층 고백이 어디에도 없어지는 것»이었고([`check-comment.py`](../../scripts/check-comment.py) A2 주석:
 *「캡션마저 질문 한 줄이면 7층이 통째로 증발하는데 검사기는 «실패»가 아니라 헛돈다」*),
 그 걱정 자체는 **그때 옳았다** — 첫 댓글이 막 폐지돼서 고백이 갈 데가 캡션밖에 없었다.
@@ -98,14 +98,14 @@ make-caption.py   <편폴더>                        → 채택된 줄이 캡션
 
 | 갈음 대상 | 어디까지 | 무엇이 남나 |
 |---|---|---|
-| [ADR-0074](0074-caption-comment-structure-v2.md) | **§1 캡션 골격만** | §2 성역 4블록·§3 첫 댓글 규격은 **그대로 산다**(옛 편이 그 규격이다). 단 성역 1번 «정기성 약속»은 조항 3 이 문구를 바꿨다 |
-| [ADR-0087](0087-first-comment-abolished-caption-carries-it.md) | **§1 의 «고백 골격»만** | 🔴 **첫 댓글 폐지(§1 첫 문장)는 그대로다** — `comment.txt` 는 여전히 없는 게 정상이다. §3 소급 면제도 산다 |
-| [ADR-0093](0093-caption-always-carries-research.md) | **§1 «항상» · §2 자리 · §4 3문장 규격** | §3(편당 하나) · §5(소급) 는 **인용이 있는 편에** 그대로 적용된다. 절대룰 7 원장 대조(R2~R4)는 **안 건드린다** |
+| [ADR-0074](_archive/0074-caption-comment-structure-v2.md) | **§1 캡션 골격만** | §2 성역 4블록·§3 첫 댓글 규격은 **그대로 산다**(옛 편이 그 규격이다). 단 성역 1번 «정기성 약속»은 조항 3 이 문구를 바꿨다 |
+| [ADR-0087](_archive/0087-first-comment-abolished-caption-carries-it.md) | **§1 의 «고백 골격»만** | 🔴 **첫 댓글 폐지(§1 첫 문장)는 그대로다** — `comment.txt` 는 여전히 없는 게 정상이다. §3 소급 면제도 산다 |
+| [ADR-0093](_archive/0093-caption-always-carries-research.md) | **§1 «항상» · §2 자리 · §4 3문장 규격** | §3(편당 하나) · §5(소급) 는 **인용이 있는 편에** 그대로 적용된다. 절대룰 7 원장 대조(R2~R4)는 **안 건드린다** |
 
-[ADR-0113](0113-caption-reads-as-told-not-transcribed.md)(A8·A9)와
+[ADR-0113](_archive/0113-caption-reads-as-told-not-transcribed.md)(A8·A9)와
 [ADR-0144](0144-caption-question-from-mom-cafe.md)(Q1~Q3),
-[ADR-0067](0067-reel-two-bottlenecks-follow-conversion.md) D3(A6),
-[ADR-0031](0031-hashtags-in-caption.md)(B7)는 **갈음하지 않는다 — 전부 v4 에서 그대로 산다.**
+[ADR-0067](_archive/0067-reel-two-bottlenecks-follow-conversion.md) D3(A6),
+[ADR-0031](_archive/0031-hashtags-in-caption.md)(B7)는 **갈음하지 않는다 — 전부 v4 에서 그대로 산다.**
 🔴 예외 하나: ADR-0113 의 «이모지 고백부 3~4개»는 고백부가 문단 넷이던 시절 값이라
 v4 에서 성립하지 않는다. 같은 규칙(«문단 끝에 하나»)을 문단 하나에 적용하면 **상한이 1**이다.
 
@@ -141,7 +141,7 @@ A7·B7 과는 반대다. v4 는 옛 규칙을 푸는 게 아니라 **새 상한�
 ### 🔴 잃는 것 — 근거가 캡션에서 사라진다
 
 서명의 「해외 아동발달 연구를 기반으로」가 값을 치르는 자리가 이제 **연구 컷뿐**이다.
-그 컷은 항목 뒤·착지 앞이라 **완주자만 본다**(평균 시청 3~7초 · [ADR-0067](0067-reel-two-bottlenecks-follow-conversion.md) 실측).
+그 컷은 항목 뒤·착지 앞이라 **완주자만 본다**(평균 시청 3~7초 · [ADR-0067](_archive/0067-reel-two-bottlenecks-follow-conversion.md) 실측).
 **ADR-0093 이 세워진 이유가 정확히 그것이었다** — 훅에서 이탈한 사람에게 근거는 존재하지 않는다.
 
 되돌릴 때 근거가 되게 적어 둔다: 「캡션에 근거가 없다」가 아프면 되돌릴 자리는
@@ -176,7 +176,7 @@ Q1~Q3 를 전부 통과한다**는 증거다.
 **② A2 상한을 경고로만 둔다.** 안 한다 — 근거는 Consequences 의 ①~③.
 
 **③ 연구 문단을 서명 블록 아래로 옮긴다.** 안 한다 — 구분선 아래는 «편마다 안 바뀌는 고정
-꼬리»라는 게 [ADR-0031](0031-hashtags-in-caption.md) 의 정의다. 편마다 다른 연구를 거기 넣으면
+꼬리»라는 게 [ADR-0031](_archive/0031-hashtags-in-caption.md) 의 정의다. 편마다 다른 연구를 거기 넣으면
 그 정의가 깨지고, 고정 꼬리라서 읽지 않게 된 자리에 근거를 넣는 셈이라 값도 못 치른다.
 
 **④ 정기성 약속을 「자주 올려요」류로 무르게 바꾼다.** 안 한다 — 지킬 수 있는지 없는지

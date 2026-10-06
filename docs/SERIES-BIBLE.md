@@ -9,8 +9,8 @@
 > 「릴스 만들어줘」는 이제 `make-reel` 이고, 시트콤은 **사용자가 명시할 때만** 간다.
 
 > 신설 2026-09-06 · **전면 개정 2026-09-06** (사용자: 나이·관계·대사극·카메라 확정).
-> 결정은 [ADR-0336](decisions/0336-the-track-turns-into-a-family-sitcom-series.md) ·
-> [ADR-0337](decisions/0337-dialogue-driven-and-shot-wide.md).
+> 결정은 [ADR-0336](decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) ·
+> [ADR-0337](decisions/_archive/0337-dialogue-driven-and-shot-wide.md).
 > 🔴 **여기는 «누가 어떤 사람인가»의 정본이다** — 시리즈물은 인물이 **안 변해서** 웃긴다.
 > 작업 순서는 [`WRITERS-ROOM.md`](WRITERS-ROOM.md), 형식·비트·**카메라**는 [`REEL-SITCOM.md`](REEL-SITCOM.md).
 >
@@ -48,7 +48,7 @@
 **돌아갈 자리(status quo)** — 편이 끝나면 집은 원래대로다. 달라지는 건 하나:
 **그날의 미안함이 조금 덜어진다.** 🔴 아이는 **성장하지 않는다.** 화해한다.
 
-**웃음의 대상** — ✅ **아이도 선다**(2026-09-06 사용자 확정 · [ADR-0339](decisions/0339-the-child-can-be-the-joke.md)): 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」. 웃긴 건 이 아이가 **한 짓**이다 — 과잉·자신만만함·반 박자 빠른 손.
+**웃음의 대상** — ✅ **아이도 선다**(2026-09-06 사용자 확정 · [ADR-0339](decisions/_archive/0339-the-child-can-be-the-joke.md)): 「짱구에서도 웃음의 대상이 짱구일 때 있잖아」. 웃긴 건 이 아이가 **한 짓**이다 — 과잉·자신만만함·반 박자 빠른 손.
 🔴 **선은 «대상»이 아니라 «존엄»이다** — 밀리는 웃음거리가 되어도 **초라해지지 않는다.** 반전 뒤에도 기가 안 죽는다(짱구의 실제 규칙이 그것이다). §8 금지선 넷을 본다.
 
 ## 3. 캐스트 — 코믹 관점으로 짠다
@@ -74,7 +74,7 @@
 | 🔴 **말하는 방식** | 어른 어휘를 **정확하게** 쓰고 문장을 끝까지 맺는다. 어른이 한 말을 **기억했다가 그대로 돌려준다** — 🔴 정해진 유행어가 아니라 **매번 다른 말**로 같은 일을 한다 |
 | 관계별 | 엄마 앞 = **논리로 협상** · 아빠 앞 = **공범** · 토리 앞 = 사령관 · 선생님 앞 = 규칙의 허점을 찾는 학생 |
 | 절대 안 함 | 나쁜 마음으로 하는 것 · 동생을 진짜로 미워하는 것 · 어른에게 이르는 것 · 🔴 **멍하니 있는 것**(이 아이는 늘 뭔가 하는 중이다) |
-| 겉모습 | 짧은 빨간 뽀글머리 · **노란 우비 · 빨간 장화**(서명 · [ADR-0273](decisions/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)) |
+| 겉모습 | 짧은 빨간 뽀글머리 · **노란 우비 · 빨간 장화**(서명 · [ADR-0273](decisions/_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md)) |
 
 🔴 **웃음이 나오는 자리는 «틀려서»가 아니라 «맞는데 빨라서»다.** 밀리의 판단은 대체로
 옳다 — 어른이 반박을 못 한다. 문제는 여덟 살의 손과 발이 그 판단을 **먼저** 실행한다는 것이다.
@@ -157,12 +157,12 @@
 | R5 | 냉장고의 **계획표** | `setup` 에 붙고 `button` 에서 **구겨져 있다** |
 | 🆕 R6 | 토리의 **얼굴 스위치** | 어른이 들어오는 순간 표정이 바뀐다 — 그림으로만, 자막 없이 |
 
-## 6. 에피소드 공식 — 🔴 **한 편 = 한 방** (2026-09-06 개정 · [ADR-0338](decisions/0338-a-short-is-one-gag-not-a-plot.md))
+## 6. 에피소드 공식 — 🔴 **한 편 = 한 방** (2026-09-06 개정 · [ADR-0338](decisions/_archive/0338-a-short-is-one-gag-not-a-plot.md))
 
 > 사용자 확정: 「완전 숏츠처럼 **한방에 자극적으로 가는 하나** 에피소드여야 하는데」
 
 **45초 안 · 장면 5~12컷 · 자막 30줄 안(한 줄 27자) · 화풍 3d 고정 · 사고 하나.**
-🔴 길이·컷·줄·자수를 2026-09-06 에 두 번 늘렸다([ADR-0340](decisions/0340-dialogue-needs-room-and-the-series-needs-one-look.md) → [ADR-0341](decisions/0341-dialogue-length-is-the-drama-not-the-clock.md)) — 「저 대사 저게 다야?」 → 「22초 이상 되어도 되니까 상황을 더 잘 **연기하게**」. **늘어난 자리에 무엇을 쓰는지**는
+🔴 길이·컷·줄·자수를 2026-09-06 에 두 번 늘렸다([ADR-0340](decisions/_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md) → [ADR-0341](decisions/_archive/0341-dialogue-length-is-the-drama-not-the-clock.md)) — 「저 대사 저게 다야?」 → 「22초 이상 되어도 되니까 상황을 더 잘 **연기하게**」. **늘어난 자리에 무엇을 쓰는지**는
 [`REEL-SITCOM.md`](REEL-SITCOM.md) **§5-0**(리액션 줄·끼어들기·정의문 금지)이 진다. 규격의 권위는
 [`REEL-SITCOM.md`](REEL-SITCOM.md) §5(`S97`)이고, 비트는 §1(`S52`)이다.
 
@@ -195,8 +195,8 @@
 | | |
 |---|---|
 | 기본 | **인물이 서로에게 말한다.** 자막은 그 대사다 |
-| 화자 표시 | 🔴 대사 줄마다 `cuts[].voWho` — 누가 말하는지 대본이 든다([ADR-0169](decisions/0169-line-level-speaker-in-the-script.md)) |
-| 인용 상한 | 🔴 **폐지**([ADR-0337](decisions/0337-dialogue-driven-and-shot-wide.md)) — 「편당 한두 줄」은 내레이션 포맷의 규칙이었다 |
+| 화자 표시 | 🔴 대사 줄마다 `cuts[].voWho` — 누가 말하는지 대본이 든다([ADR-0169](decisions/_archive/0169-line-level-speaker-in-the-script.md)) |
+| 인용 상한 | 🔴 **폐지**([ADR-0337](decisions/_archive/0337-dialogue-driven-and-shot-wide.md)) — 「편당 한두 줄」은 내레이션 포맷의 규칙이었다 |
 | 내레이션 | 쓸 수 있지만 **예외**다. 쓰면 그 줄은 입이 안 움직인다([ADR-0320](decisions/0320-inner-voice-moves-no-mouth.md)) |
 | 한 컷 한 사람 | 🔴 **한 컷에서 입이 움직이는 사람은 하나**다 — 둘이 말하면 **컷을 나눈다** |
 | 길이 | 한 줄 14자 · 펀치 낱말은 **줄 끝** · 조크를 설명하지 않는다 |
@@ -208,7 +208,7 @@
 부모를 **애정으로** 그린다. 매 편 끝은 **화해**다.
 
 **절대 안 하는 것**
-- 🔴 **아이가 초라해지지 않는다** ([ADR-0339](decisions/0339-the-child-can-be-the-joke.md) 가 «아이를 조롱하지 않는다»를 갈았다). 넷이 금지다:
+- 🔴 **아이가 초라해지지 않는다** ([ADR-0339](decisions/_archive/0339-the-child-can-be-the-joke.md) 가 «아이를 조롱하지 않는다»를 갈았다). 넷이 금지다:
   ① **모욕·창피 주기** — 웃음거리가 되어도 **당당하다**
   ② **어른 편에 서서 아이를 비웃기** — 카메라가 아이를 내려다보지 않는다(아이 눈높이가 기본)
   ③ **아이의 «못하는 것»을 웃음거리로 삼기** — 밀리의 계산은 **맞는다.** 웃긴 건 순서지 능력이 아니다
@@ -254,6 +254,6 @@
 ## 🔴 시작 전에 사람이 정해야 하는 것
 
 1. ✅ **동생 이름 = 토리** (다섯 살 · 남자 · 유치원) · **친구 = 호두**(일곱 살) — 2026-09-06 확정.
-2. 🔴 **동생 토리의 참조 시트** — 🆕 **`3d/tori.png` 한 장이면 된다**(2026-09-06 · SC 는 3d 고정 · [ADR-0340](decisions/0340-dialogue-needs-room-and-the-series-needs-one-look.md)). **이게 첫 관문이다**: 없으면 `gen-scenes.sh` 가 멈춘다(조용히 다른 아이로 그려지는 것보다 멈추는 쪽을 골랐다). 🔴 만드는 법은 캐스트 README §「새 배우를 3D 로 만드는 법」 — 프롬프트로 화풍을 지정하면 진다(실측 4/4 실패). **`3d/milli.png` 을 참조로 붙이고 «렌더 기법만 가져와라»** 로 간다(아빠·오냐가 그 길로 1/1 성공했다).
+2. 🔴 **동생 토리의 참조 시트** — 🆕 **`3d/tori.png` 한 장이면 된다**(2026-09-06 · SC 는 3d 고정 · [ADR-0340](decisions/_archive/0340-dialogue-needs-room-and-the-series-needs-one-look.md)). **이게 첫 관문이다**: 없으면 `gen-scenes.sh` 가 멈춘다(조용히 다른 아이로 그려지는 것보다 멈추는 쪽을 골랐다). 🔴 만드는 법은 캐스트 README §「새 배우를 3D 로 만드는 법」 — 프롬프트로 화풍을 지정하면 진다(실측 4/4 실패). **`3d/milli.png` 을 참조로 붙이고 «렌더 기법만 가져와라»** 로 간다(아빠·오냐가 그 길로 1/1 성공했다).
 3. **토리 목소리** — 화자 키 `sibling` 은 배선돼 있고 값(Puck)이 **잠정**이다. 후보(Puck·Iapetus·Achird·Leda)를 같은 대사로 들어 보고 고르는 것은 사람이다.
 4. **밀리 학교 무대** — 교실·복도·운동장 배경을 언제 만들지(그림값).

@@ -15,9 +15,9 @@ superseded-by:
 > main 에 없던 동안 이 결정은 효력이 없었다** — `status: accepted` 를 그대로 믿지 마라.
 >
 > 🔺 **그 사이에 같은 자리를 건드린 결정이 둘 있다** — 읽기 전에 이것부터 본다:
-> · [ADR-0493](0493-the-profile-link-goes-live-with-a-tag.md) 이 **프로필 링크**를 열었다(2026-09-22 ·
+> · [ADR-0493](_archive/0493-the-profile-link-goes-live-with-a-tag.md) 이 **프로필 링크**를 열었다(2026-09-22 ·
 >   ADR-0156 D6 을 갈음). 아래 링크 조항과 **같은 땅**이다.
-> · [ADR-0479](0479-f3-retires-and-the-series-gets-a-name.md) 가 **시리즈 이름**을 세웠고,
+> · [ADR-0479](_archive/0479-f3-retires-and-the-series-gets-a-name.md) 가 **시리즈 이름**을 세웠고,
 >   [ADR-0531](0531-the-series-is-renamed-to-sokmaeum-donghwa.md) 이 그 이름을
 >   「속마음 동화」로 바꿨다(2026-09-30).
 >
@@ -26,7 +26,7 @@ superseded-by:
 >
 > 🔴 **frontmatter 두 칸을 고쳤다 — 본문은 한 글자도 안 건드렸다.**
 > · `status: accepted` → **`proposed`**. main 에 온 적이 없으니 «받아들여진» 적도 없다.
-> · `supersedes: 0156 (§D6 …)` → **비움.** 그 갈음은 **[ADR-0493](0493-the-profile-link-goes-live-with-a-tag.md) 이
+> · `supersedes: 0156 (§D6 …)` → **비움.** 그 갈음은 **[ADR-0493](_archive/0493-the-profile-link-goes-live-with-a-tag.md) 이
 >   먼저 했고 main 에 있다**(ADR-0156 의 `superseded-by:` 가 0493 을 가리킨다).
 >   여기 남겨 두면 한 조항을 둘이 갈음한 것처럼 읽히고, `check-harness` **C7** 이 그걸 잡는다
 >   (실제로 잡혔다 — 2026-09-30).
@@ -110,10 +110,10 @@ N 조회에 팔로우 N이었다. 팔로우가 붙은 1편만 **화자가 부모
 - 이름칸은 **한글을 유지한다** — 사용자 제안은 `Little Tale | 아이가 선택하는 동화책`
   이었는데, 인스타 검색이 핸들+이름칸 유사도를 보므로 영문이 앞에 서면 한국어 검색이
   죽는다([POSITIONING §9-1](../POSITIONING.md)). 영문 검색은 핸들이 이미 받는다.
-- 2줄의 **「알려드려요」는 지킨다** — 코치 축([ADR-0157](0157-brand-axis-coach-milly-voice.md))이다.
+- 2줄의 **「알려드려요」는 지킨다** — 코치 축([ADR-0157](_archive/0157-brand-axis-coach-milly-voice.md))이다.
   제안의 「만나보세요」는 감상 권유라 부모가 얻는 것이 안 보인다.
 - **1·3·4줄은 안 바꾼다.** 3줄(「해외 아동발달 연구 1편씩」)만 기계가 지키는 검증 가능한
-  사실이라([ADR-0046](0046-research-card-in-every-reel.md)) 신뢰 칸이다.
+  사실이라([ADR-0046](_archive/0046-research-card-in-every-reel.md)) 신뢰 칸이다.
 
 ### D3 — 링크를 연다. 단 소개글 넷째 줄은 **팔로우로 남는다** (0156 D6 부분 갈음)
 
@@ -142,13 +142,13 @@ D1 의 힘은 전부 **실제 아이의 실제 선택**에서 나온다. 지어�
 
 - 얼굴·음성은 **안 쓴다.** 선택의 «텍스트»만 가져와 밀리가 연기한다.
 - 이 편이 곧 [POSITIONING §9-5](../POSITIONING.md) 핀 2칸 **«믿게 만드는 편»**이다 —
-  엄마/아빠 화자 + 실제 선택 + 제품 화면. 재고에 없던 칸이 이걸로 찬다([ADR-0157](0157-brand-axis-coach-milly-voice.md) D6).
+  엄마/아빠 화자 + 실제 선택 + 제품 화면. 재고에 없던 칸이 이걸로 찬다([ADR-0157](_archive/0157-brand-axis-coach-milly-voice.md) D6).
 
 ### D5 — 15초 3막은 **탐색 슬롯 1편**으로만 검증한다
 
 사용자가 낸 구도(훅 0~3초 의외의 선택 한 마디 → 3~12초 AI 질문·아이의 선택·이유 →
 12~15초 완성된 동화 한 장면)는 좋지만 우리 실측 표본이 **0**이다. 편성표
-([ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) · `TOPICS.md`)의
+([ADR-0114](_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) · `TOPICS.md`)의
 **탐색 2칸** 중 1칸으로 돌리고 원장으로 판정한다. 축 교체가 아니다.
 
 착지의 「오픈 대기 신청」은 **본문에서 뺀다** — 절대룰 2(본문 100% 가치)다. 제품은

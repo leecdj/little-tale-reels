@@ -1,10 +1,12 @@
 ---
 adr: 0161
-status: accepted
+status: superseded
 date: 2026-09-01
 topic: funnel
 supersedes: 0009 (§3 정기성 약속 조항만), 0067 (D2 — promise 칸 처방 미결 종결), 0116 (D5 — 대상 소멸)
 superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0161: CTA `promise` 는 «정기성 약속»이 아니라 «정체성 선언»이다
@@ -43,14 +45,14 @@ superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
 같은 병을 [ADR-0067](0067-reel-two-bottlenecks-follow-conversion.md) D2 가 이미 짚고 있었다
 (「연재 고리를 릴스 한정 해제한다 … CTA `promise` 칸을 «정기성 일반문»에서 «다음 편 구체
 예고»로 교체」). **진단은 같았고 처방만 갈렸다.** D2 는 선행 조건인 시리즈명이
-[ADR-0115](0115-cover-scrim-mid-and-gemini-copy.md)(«시리즈명도 달지 않는다»)와
+[ADR-0115](../0115-cover-scrim-mid-and-gemini-copy.md)(«시리즈명도 달지 않는다»)와
 [ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) Open 1 사이에 떠서
 **판정 대기 상태로 남아 있었다** (`REEL-CTA-VARIANTS.md` 의 🔶 표기).
 
 ## Decision
 
 **1. `promise` 는 정기성 약속을 버리고 정체성 선언 한 문장이 된다.** 사용자 원고 그대로
-   ([ADR-0061](0061-user-rewrite-outranks-two-gates.md) — 사용자 리라이트가 규격이다):
+   ([ADR-0061](../0061-user-rewrite-outranks-two-gates.md) — 사용자 리라이트가 규격이다):
 
 > 아이 속마음을 들려주는 짧은 동화, 아이를 더 이해하고 싶은 부모를 위해
 

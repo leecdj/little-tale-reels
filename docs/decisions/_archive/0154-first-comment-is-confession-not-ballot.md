@@ -5,6 +5,8 @@ date: 2026-08-20
 topic: funnel
 supersedes:
 superseded-by: 0087
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 > 🔴 **개번 (2026-09-01):** 원래 번호 0038 이

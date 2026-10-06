@@ -1,10 +1,12 @@
 ---
 adr: 0050
-status: accepted
+status: superseded
 date: 2026-08-24
 topic: art
 supersedes:
 superseded-by: 0116 («전면 3D» 단일 화풍 조항만), 0118 («전면 3D» 단일 화풍 조항만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0050: 캐스팅을 3D로 옮긴다 — 화풍 참조 한 장이 나머지를 결정한다

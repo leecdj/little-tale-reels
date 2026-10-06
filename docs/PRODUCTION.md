@@ -148,7 +148,7 @@ failed** 를 주므로(2026-09-14 실측) `clip-prompt.py` 가 상한 사다리�
 `S98`(정지 예산)의 편 단위 면제도 같이 걷는다.
 
 🔴 **«정지 이미지»가 가리키는 것은 «본문 장면 컷»이다.** 연구 카드 뒤는 장면 사진이 아니라
-**렌더된 판**이라 이 규칙의 대상이 아니고, 거기에 클립을 사지 않는다([ADR-0043](decisions/0043-research-card-in-f3.md) 그대로).
+**렌더된 판**이라 이 규칙의 대상이 아니고, 거기에 클립을 사지 않는다([ADR-0043](decisions/_archive/0043-research-card-in-f3.md) 그대로).
 판이 움직이는 길은 클립이 아니라 **막대가 차오르는 것**(`research.bars`)이다.
 
 ## 3. 연출실의 하루 — 두 직원의 순서
@@ -161,7 +161,7 @@ failed** 를 주므로(2026-09-14 실측) `clip-prompt.py` 가 상한 사다리�
 ```
 🔴 스크립터가 「막힘」을 내면 **굽지 않는다.** 누가 고치나(작가/촬영 감독/디자이너)까지 적혀 나온다.
 
-## 4. 성과실 — 🆕 사람을 채웠다 (2026-09-06 · [ADR-0346](decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md))
+## 4. 성과실 — 🆕 사람을 채웠다 (2026-09-06 · [ADR-0346](decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md))
 
 `performance-planner`(성과 기획자 · 새 편 «전에» 원장이 말하는 주제 3안) · `performance-analyst`(퍼포먼스 분석가 · 원장 → «다음에 바꿀 변수 하나» · 캡처 요청 묶기).
 심판실에는 `follow-reason-referee`(«오늘 저녁 달라지는 것» 한 줄). 🔴 셋 다 점수화 금지(ADR-0114).

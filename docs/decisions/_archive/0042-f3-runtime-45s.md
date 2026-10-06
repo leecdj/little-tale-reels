@@ -1,10 +1,12 @@
 ---
 adr: 0042
-status: accepted
+status: superseded
 date: 2026-08-21
 topic: reel
 supersedes: 0032 (F3 총길이 항목만)
 superseded-by: 0061 (45초 상한만 — 50 으로 개방)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0042: F3 길이 예산 30 → 45초 — 상한 개방이지 목표가 아니다
@@ -23,7 +25,7 @@ ADR-0032 의 F3 30초는 비용·리텐션 «판단»이었고 완주율 실측�
 ## Decision
 
 - `TOTAL_MAX["F3"] = 45.0` (SC 와 동일). 사용자 확정 2026-08-21.
-  > 🔴 45 는 [ADR-0061](0061-user-rewrite-outranks-two-gates.md)로 **50** 이 됐다
+  > 🔴 45 는 [ADR-0061](../0061-user-rewrite-outranks-two-gates.md)로 **50** 이 됐다
   > (2026-08-25 사용자 확정 「상한 열고」 — `check-storyboard.py` `TOTAL_MAX` 주석).
   > «상한 개방이지 목표가 아니다»는 그대로다.
 - 🔴 **상한 개방이지 목표가 아니다.** 내용(항목 수·페이오프 3컷·되짚는 컷)이 요구할 때만

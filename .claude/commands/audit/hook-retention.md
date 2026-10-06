@@ -96,7 +96,7 @@ Read:  data/shorts/*.json, data/youtube/*.json              # 벤치마크 실�
 - **훅에서 연 고리가 닫혔는가** — 안 닫히면 다음 편을 안 본다
 
 ### H5. 무음 시청 테스트 (릴스)
-소리를 끄고 본다고 가정한다. 나레이션이 없으므로([ADR-0006](../../../docs/decisions/0006-reel-no-narration-subtitles-only.md)) **자막이 전부**다.
+소리를 끄고 본다고 가정한다. 나레이션이 없으므로([ADR-0006](../../../docs/decisions/_archive/0006-reel-no-narration-subtitles-only.md)) **자막이 전부**다.
 - 자막만으로 이야기가 전달되는가
 - 어두운/밝은 배경 양쪽에서 읽히는가 (외곽선 9px)
 - 한 컷에 두 문장이 들어가 있지 않은가

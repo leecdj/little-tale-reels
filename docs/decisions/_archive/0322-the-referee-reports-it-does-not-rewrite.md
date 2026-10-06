@@ -46,7 +46,7 @@ extends: 0061
 그리고 이걸 막는 규율은 **문서에만** 있었다:
 - `docs/BRIEF.md` Phase 6 — 「사용자가 쓴 워딩이 규격이에요. 게이트가 사용자 원고를
   반려하면 틀린 건 게이트예요」
-- [ADR-0061](0061-the-users-rewrite-is-the-spec.md) 과 기억 하나
+- [ADR-0061](../0061-user-rewrite-outranks-two-gates.md) 과 기억 하나
 
 **기계가 한 줄도 없었다.** CLAUDE.md §9 가 말하는 바로 그 자리다 — 규칙은 맞게 쓰여
 있는데 아무것도 그걸 강제하지 않아서, 같은 날 두 번 재발했다.

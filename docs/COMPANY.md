@@ -3,7 +3,7 @@
 > 신설 2026-09-06 · CEO(사용자) 질문: 「구조적으로 항상 회사처럼 업무 진행하도록 명확한 회사로 만들기 위해서
 > 어떤 추가적인 게 필요한가. 나는 CEO. 웹페이지로 서로 대화하는 과정도 보고 싶고 토론하면서 회사처럼
 > 운영하고 싶은데 — 설계부터 진행해서 만들 것인가? 이 회사를 어떻게 만들 것인가?」
-> [ADR-0346](decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md).
+> [ADR-0346](decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md).
 > 부서 지도는 [`PRODUCTION.md`](PRODUCTION.md), 작가실은 [`WRITERS-ROOM.md`](WRITERS-ROOM.md). 여기는 **회사 전체**만 진다.
 
 ## 0. 회사는 이미 반쯤 있다 — 없는 것은 셋이다

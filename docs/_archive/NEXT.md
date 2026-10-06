@@ -42,14 +42,14 @@
 
 1. **완성본을 텔레그램으로 보내기** — 배선은 이미 있다 (`scripts/send-telegram.sh`).
    지금은 승인본을 파일로만 내보낸다.
-2. ~~**캡션을 «강하게» + 해시태그 함께**~~ → ✅ **이미 반영됨**([ADR-0031](decisions/0031-hashtags-in-caption.md),
+2. ~~**캡션을 «강하게» + 해시태그 함께**~~ → ✅ **이미 반영됨**([ADR-0031](../decisions/_archive/0031-hashtags-in-caption.md),
    2026-08-18). 해시태그는 **캡션 맨 끝에 3~5개**고 `make-caption.py` 가 그렇게 조립한다.
-   캡션 골격 자체는 그 뒤로도 더 갔다 — [ADR-0074](decisions/0074-caption-comment-structure-v2.md)(v2 골격) ·
-   [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)(첫 댓글 폐지 · 캡션이 진다).
+   캡션 골격 자체는 그 뒤로도 더 갔다 — [ADR-0074](../decisions/_archive/0074-caption-comment-structure-v2.md)(v2 골격) ·
+   [ADR-0087](../decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)(첫 댓글 폐지 · 캡션이 진다).
    정본은 [`CAPTION-COMMENT.md`](CAPTION-COMMENT.md).
-3. **릴스 음원 5개 추천 → 텔레그램** — 음원은 CapCut 에서 얹는다([ADR-0016](decisions/0016-reel-handoff-three-outputs-capcut-audio.md)).
+3. **릴스 음원 5개 추천 → 텔레그램** — 음원은 CapCut 에서 얹는다([ADR-0016](../decisions/_archive/0016-reel-handoff-three-outputs-capcut-audio.md)).
    ⚪ **2026-09-01 재판정:** 옛 근거(「자동 크롤링 금지(ADR-0012)라 못 긁는다」)는 낡았다 —
-   [ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)가 ADR-0012 §4 를 갈음해
+   [ADR-0045](../decisions/0045-public-logged-out-fetch-allowed.md)가 ADR-0012 §4 를 갈음해
    **공개·로그아웃 자동 취득은 열려 있다**(`fetch-ref.sh` 운용 중).
    🔴 그렇다고 **음원 목록이 열린 건 아니다** — 트렌드 음원 랭킹이 로그아웃 공개 면에 있는지는
    **확인 필요**다. 확인 전에는 추천 근거를 지어내지 않는다(절대룰 7).
@@ -58,7 +58,7 @@
 
 **릴스가 나가고 있다.** `G1`(배선)에 이어 **`G2`(도달>0)도 2026-08-25에 달성**됐다 —
 릴스 7편 · 도달 합 N (`data/insights/`). 카드뉴스 트랙은
-중단([ADR-0152](decisions/0152-cardnews-track-paused.md))이라 지금 만드는 것은 릴스뿐이다.
+중단([ADR-0152](../decisions/_archive/0152-cardnews-track-paused.md))이라 지금 만드는 것은 릴스뿐이다.
 
 🔴 **다음 병목은 `G3`(판정 첫 줄)이고, 그걸 여는 건 사람 손 하나다** —
 **U17 인사이트 캡처 묶음**(유지율 곡선). 그게 없으면 `T11`(완주율)·`T18`(3초 리텐션)이
@@ -93,8 +93,8 @@
 | 게시 실측 | **릴스 7편 · 도달 합 N** (`data/insights/` · 도달이 기록된 편 기준). 도달 미기록 항목 2건이 더 있다 |
 | 재고 | `output/drafts/` **22개 폴더** · `output/approved/` **6개 폴더** (2026-09-01 실측) |
 | 발행 큐 | `output/queued.log` — 마지막 적재 **2026-08-28**. ⚪ `output/posted.log` 는 **비어 있다**(발행을 Buffer 가 해서 이 원장을 안 채우는 것으로 보인다 — **확인 필요**) |
-| 트랙 | 릴스만. 카드뉴스 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)) |
-| 게시 자동화 | Buffer 예약 경로가 현행([ADR-0025](decisions/0025-buffer-queue-via-r2.md)). Meta 공식 API 검수는 **미신청**([`USER-TASKS.md`](USER-TASKS.md) U4) |
+| 트랙 | 릴스만. 카드뉴스 중단([ADR-0152](../decisions/_archive/0152-cardnews-track-paused.md)) |
+| 게시 자동화 | Buffer 예약 경로가 현행([ADR-0025](../decisions/_archive/0025-buffer-queue-via-r2.md)). Meta 공식 API 검수는 **미신청**([`USER-TASKS.md`](USER-TASKS.md) U4) |
 | `SCORECARD` | **G1 달성** · **G2 ✅ 2026-08-25 달성**(도달>0) · **G3 = 0** (판정 첫 줄 아직 없음) |
 | 다음 | 🔴 **U17 인사이트 캡처 묶음**(👤) — `G3` 을 여는 유일한 병목 · **U18 프로필 착지면 정비**(👤) |
 
@@ -105,7 +105,7 @@
 - **ADR-0011** 브랜드 톤 — 불안 증폭 금지는 유지, 각성은 **경이·놀람·웃음**에서
 - **ADR-0012** 벤치마크 경계 — 구조는 적극 이식, 문장·이미지·클립은 그대로 안 씀
 - **ADR-0013** 성공 판정 — **도달 → 공유 → 저장**(저장이 아니라 공유가 위다)
-- ~~**ADR-0014** 해시태그 — 첫 댓글에 3~5개~~ → 🔴 **[ADR-0031](decisions/0031-hashtags-in-caption.md)이 뒤집었다**(2026-08-18):
+- ~~**ADR-0014** 해시태그 — 첫 댓글에 3~5개~~ → 🔴 **[ADR-0031](../decisions/_archive/0031-hashtags-in-caption.md)이 뒤집었다**(2026-08-18):
   해시태그는 **캡션 맨 끝에 3~5개**다. `check-slides.py` 규칙 12 와 `make-caption.py` 가 그걸 강제한다.
   **살아 있는 것은 「레버가 아니라 라벨이다 · 상한 3~5개」**이고, 자리는 0031 이 정본이다
 - **ADR-0015** 니치 — 기둥 6 → **3**(상상·정서·읽기). P4·P5는 보류(삭제 아님)
@@ -301,7 +301,7 @@
 7. 🔄 **릴스 1호 제작 중 — 게이트 ① 통과, 장면 생성에서 막힘.** (2026-08-16)
    초안 `output/drafts/2026-08-16-그림자` · 질문 `"내 그림자는 왜 나만 따라와?"` · F2 아이의 논리
    - ✅ 게이트 ⓪(구성 3안 → B안 택1) · 게이트 ①(대본 승인) 통과
-   - 🆕 **[ADR-0016](decisions/0016-reel-handoff-three-outputs-capcut-audio.md) — 역할 분담 확정.**
+   - 🆕 **[ADR-0016](../decisions/_archive/0016-reel-handoff-three-outputs-capcut-audio.md) — 역할 분담 확정.**
      산출물 **3종**(`reel.mp4` 자막 박힘 · `clips/` 자막 없음 · `reel.srt`) ·
      **자막은 AI가 굽고, 음원은 주은님이 CapCut에서 넣는다**(ADR-0006 §2 갈음).
      포기한 것: 인스타 트렌드 음원의 도달 이점 · 저작권 안전 — 주은님이 알고 고름

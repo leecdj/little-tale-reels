@@ -1,10 +1,12 @@
 ---
 adr: 0046
-status: accepted
+status: superseded
 date: 2026-08-23
 topic: reel
 supersedes: 0043
 superseded-by: 0048 (부분 — «마지막에» 조항만) · 0336 (릴스 트랙 — 연구 구간을 걷었다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0046: 연구 구간은 **모든** 릴스에 넣는다 (드라마 포함)

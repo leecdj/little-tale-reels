@@ -1,10 +1,12 @@
 ---
 adr: 0152
-status: accepted
+status: superseded
 date: 2026-09-01
 topic: cardnews
 supersedes:
 superseded-by: 0266 (§1 — 인용편 한정)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0152: 카드뉴스 제작 중단을 명문화한다 — 계열 ADR 은 폐기가 아니라 «휴면»이다
@@ -32,9 +34,9 @@ superseded-by: 0266 (§1 — 인용편 한정)
    재론 차단과 같은 방식). 중단의 근거(발행 단위 전환·매일 릴스 리듬)가 무엇이 어떻게
    달라졌는지를 먼저 적어야 재개를 논할 수 있다.
 3. **카드뉴스 계열 ADR 의 지위 = 휴면 (폐기 아님).**
-   [0002](0002-cardnews-8-slides-type-rhythm.md) · [0022](0022-cardnews-debate-format.md) ·
+   [0002](../0002-cardnews-8-slides-type-rhythm.md) · [0022](0022-cardnews-debate-format.md) ·
    [0024](0024-intro-class-pinned-trio.md) · [0027](0027-r7-out-of-recipe-rotation.md) ·
-   [0036](0036-landing-question-optional.md) · [0066](0066-scene-story-cardnews-format.md) 등은
+   [0036](0036-landing-question-optional.md) · [0066](../0066-scene-story-cardnews-format.md) 등은
    갈음된 것이 아니라 **트랙이 멈춘 것**이다 — `superseded-by` 를 달지 않고, 재개하면
    그대로 정본이다. 배선(`check-slides.py` 등)도 걷지 않는다.
 4. **토론형 R7 «우리 답» 착지 자리는 보류** (사용자 확정 2026-09-01).

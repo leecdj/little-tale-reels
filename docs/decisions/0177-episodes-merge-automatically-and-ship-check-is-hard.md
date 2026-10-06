@@ -11,7 +11,7 @@ superseded-by:
 
 ## Context
 
-같은 날 아침, [ADR-0170](0170-finish-means-arrival-not-a-pull-request.md) 이 «끝»을
+같은 날 아침, [ADR-0170](_archive/0170-finish-means-arrival-not-a-pull-request.md) 이 «끝»을
 PR 에서 **main 도착**으로 옮기며 `branch-finish.sh` 가 머지까지 하게 만들었다.
 사용자 지시는 한 줄이었다 — **「머지도 시스템이 해야해」**.
 

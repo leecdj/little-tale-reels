@@ -1,0 +1,21 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+0350	absorbed	scripts/check-storyboard.py (PROMISE_WORDS)		«머릿속»을 약속어 목록에 넣었다 — 목록과 근거가 check-storyboard.py 주석에 그대로 산다(S64 는 은퇴, S34 가 계속 쓴다)	scripts/check-storyboard.py:1114 · scripts/check-storyboard.py:1123
+0352	absorbed	scripts/check-storyboard.py (S98)		정지 컷 예산(총량 20% · 첫 정지 8초 뒤 · 연속 3초)을 게이트 ①에 심었다 — 지금 S98 경고로 산다	scripts/check-storyboard.py:5378 · scripts/check-storyboard.py:1566
+0353	incident	scripts/clip-prompt.py (is_inner_voice) · scripts/check-clip-prompts.py		속마음 판정 사본이 두 곳에서 갈려 사흘간 조용히 틀렸다 — 조립기 한 곳으로 합치고 검사기는 불러 쓴다	scripts/clip-prompt.py:465 · scripts/check-clip-prompts.py:132
+0354	incident	scripts/clip-prompt.py (어른 조각 잠금)		낱말 추측으로 «어른은 조각»을 걸다 세 번 뒤집혔다 — cuts[].face 에 어른이 있으면 잠금을 안 건다	scripts/clip-prompt.py:743 · scripts/check-clip-prompts.test.sh:201
+0355	absorbed	scripts/check-storyboard.py (S99)		meta.lineClip "tail" 이 이유 없이 복사돼 같은 영상을 두 번 틀었다 — 이유를 요구하는 S99 로 산다	scripts/check-storyboard.py:5498
+0356	keep			속마음 축을 «아이의 선택»으로 정련하고 링크를 열려던 제안 — main 에 온 적 없는 proposed 이고 사장님 확인이 아직 열려 있다	docs/decisions/0356-the-inner-voice-shows-up-in-the-childs-choice.md:1
+0358	absorbed	docs/THREADS.md (T4 · T12 · T13)		스레드 질문 착지를 되살리고 어투·길이를 실측 표본에서 다시 세웠다 — 현행 조항은 THREADS.md 가 진다(T9·T11 은 그 뒤 개정)	docs/THREADS.md:81 · docs/THREADS.md:185
+0359	absorbed	docs/THREADS.md §9-1 · scripts/check-threads-readable.py		쓴 쪽은 가독성을 못 잰다 — 다른 모델 심판을 기계로 심었고 그 검사기와 §9-1 이 그대로 산다	docs/THREADS.md:580 · scripts/check-threads-readable.py:1
+0362	superseded		0607	속마음극장 간판과 손글씨 인용 커버를 세웠다 — 훅 박스 v2 가 간판을 갈음하고 앞 커버를 없앴다(커튼·극장 필터는 compose-reel-v2.sh 에 남는다)	docs/decisions/0607-the-hook-box-replaces-the-signboard.md:10 · docs/decisions/_archive/0520-the-first-two-seconds-carry-one-line.md:174
+0379	absorbed	scripts/gen-voice-onetake.py (CONTIG) · scripts/check-harness.py (voice/.contig.json)		같은 화자 줄을 자르지 않고 격자에서 이어 붙은 조각으로 낸다 — CONTIG 와 .contig.json 계약으로 산다	scripts/gen-voice-onetake.py:276 · scripts/check-harness.py:185
+0442	absorbed	scripts/render-reel-frames.sh · scripts/wave-endcard.py		밀리가 캡션에서 이름을 얻고 엔드카드에서 손을 흔든다 — 인사 에셋은 살아 있고 캡션 간판 줄은 v7 로 넘어가며 빠졌다	scripts/render-reel-frames.sh:302 · scripts/wave-endcard.py:4
+0470	superseded		0604	v6 캡션의 「📎 출처」를 EXTERNAL-FACTS 원장과 대조하게 했다 — v7 이야기형이 v6 의 연구 줄을 은퇴시켰다	docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md:46 · docs/CAPTION-COMMENT.md:8
+0478	absorbed	scripts/compose-reel-v2.sh (punch · flashCut · beat · signDrop · coverZoom)		«참았다가 친다» 연출 손잡이 다섯과 TTS 의 == 벗기기 — 손잡이는 지금 편들이 실제로 켜서 쓴다	scripts/compose-reel-v2.sh:643 · scripts/compose-reel-v2.sh:266
+0479	absorbed	docs/TOPICS.md (형식 층) · scripts/check-storyboard.py (RETIRED_RULES)		F3 를 편성에서 접고 형식 축 F2 5 · F1 2 를 세웠다 — 배분표는 TOPICS.md, F3 전용 규칙 은퇴는 검사기가 든다	docs/TOPICS.md:146 · scripts/check-storyboard.py:78
+0481	keep			구글 시트를 원장으로 쓰는 1인 회사 운영실(Apps Script · 세 관문 신호등 · 자율성 3단) — ops/ 코드 말고 설계가 사는 곳이 없다	ops/room.py:1 · ops/apps-script/Code.gs:1
+0493	absorbed	brand/profile.json (link.why) · ops/link.py (SOURCES)		프로필 링크를 ?src=igbio 로 열었다 — 링크·꼬리표 등록부와 그 이유가 실물 profile.json 과 ops/link.py 에 산다	brand/profile.json:40 · ops/link.py:50
+0496	incident	brand/reel-frame.css (탭 물결은 걷었다) · scripts/compose-reel-v2.sh		CTA 칩이 차례로 «눌리는» 물결과 탭음을 켰다 — 같은 날 사장님이 걷었고 그 되돌림이 CSS 주석에 적혀 있다	brand/reel-frame.css:1791 · scripts/compose-reel-v2.sh:1251
+0514	absorbed	scripts/gen-stage.sh · scripts/gen-scenes.sh (SCENE_PLACE_REF)		방에도 참조 그림을 준다 — meta.stage 로 무대 판 한 장을 굽고 모든 끝 그림에 붙이는 배선이 산다	scripts/gen-stage.sh:4 · scripts/gen-scenes.sh:216
+0532	absorbed	docs/TOPICS.md (무대 축) · docs/SCORECARD.md C16·C17 · scripts/check-storyboard.py S119~S121		무대 축 집 안 5 / 집 밖 5 · 첫 1초는 움직인다 · 장소×동작 8편 테스트 — 배분·가설·경고 규칙이 각자 자리에 산다	docs/TOPICS.md:164 · docs/SCORECARD.md:197 · scripts/check-storyboard.py:5986
+0546	absorbed	scripts/clip-voice.py (SAY_K) · scripts/lipsync-align.py (MOUTH_SPEED_WARN)		대사 컷 말 구간을 당기지 않는다(SAY_K 1.2→1.0) — 값과 판정선 1.15 가 코드에 산다	scripts/clip-voice.py:55 · scripts/lipsync-align.py:99

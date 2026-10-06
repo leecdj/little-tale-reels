@@ -10,7 +10,7 @@ amends: 0145 · 0149 (유령 어른 — 같은 병의 마지막 조각) · 0018 
 
 > 🔴 **번호가 0177 → 0183 → 0184 로 두 번 바뀌었다** (2026-09-02). 이 브랜치가 61커밋 낡은 base 에서
 > 손으로 센 번호였는데, 그 사이 main 에 0177(편 자동 머지)이 들어와 겹쳤다. 이제 번호는
-> `./scripts/adr-claim.sh` 로 받는다 ([ADR-0174](0174-adr-numbers-are-claimed-not-counted.md)) —
+> `./scripts/adr-claim.sh` 로 받는다 ([ADR-0174](../0174-adr-numbers-are-claimed-not-counted.md)) —
 > 이 ADR 이 그 규칙이 생긴 뒤 처음으로 그 길을 탄 건이다.
 
 # ADR-0188: «화면에 누가 서 있나»는 편이 아니라 **컷**이 정한다 — `cuts[].who`

@@ -1,0 +1,21 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+0013	keep			성공 판정 축을 도달→공유→저장으로 · 공유 유도 CTA 금지(재론 금지). 관문 셋은 ADR-0439 가 다시 그었다 🔺 재론 후보	docs/REEL-GRAMMAR.md:41 · docs/FUNNEL.md:27
+0015	absorbed	docs/TOPICS.md:59 · docs/TOPICS.md:12		니치 기둥 6→3(상상·정서·읽기) · P4·P5 보류. TOPICS.md 가 배분표·보류 표기·되살리는 조건까지 그대로 들었다	docs/TOPICS.md:59 · docs/TOPICS.md:72
+0023	superseded		0077	F3 연속 1회 면제. 대상 규칙 S12 를 ADR-0077 이 폐기해 자체 사문화 판정이 붙었고 예외도 1회로 소진됐다	docs/decisions/0023-f3-rotation-waiver-once.md:12 · docs/decisions/0077-format-chosen-by-topic-not-rotation.md:22
+0024	superseded		0156	프로필 핀 3칸용 intro 계급(절대룰 2 예외·정원 3). ADR-0156 D5 가 「되살리지 않는다」로 걷고 핀을 게시 릴스로 채웠다	docs/decisions/_archive/0156-positioning-canon-and-profile-shopfront.md:95
+0027	incident	docs/decisions/_archive/0152-cardnews-track-paused.md · docs/decisions/0348-production-sprint-and-the-system-diet.md		토론형 R7 을 A1 레시피 로테이션 창에서 뺐다 — 카드뉴스 슬라이드 트랙 보관(ADR-0152·0348), 되살리면 같이 되살린다	scripts/_archive/check-slides.py:240 · docs/_archive/RECIPES.md:216
+0028	keep			소재 1순위 축은 책이 아니라 «육아 딜레마» · 같은 소재군 연속 상한. 축 문장은 살아있는 어느 문서에도 없다	docs/decisions/0028-content-axis-parenting-dilemma.md:41
+0029	absorbed	docs/PHONE-APPROVAL.md:3 · docs/EXTERNAL-FACTS.md:205		승인 버튼 폐기·확정은 챗·갈래 C(카드뉴스 알림/릴스 자동). PHONE-APPROVAL 이 정본이고 슬롯은 ADR-0604 가 갈음	docs/PHONE-APPROVAL.md:3 · scripts/next-slot.py:5
+0030	absorbed	scripts/check-brand.sh:2 · docs/POSITIONING.md:227		시각 워드마크는 영문 Little Tale 하나 · 해시태그만 한글. check-brand.sh 가 ship-check 에서 기계로 강제한다	scripts/check-brand.sh:2 · docs/POSITIONING.md:227
+0031	absorbed	scripts/check-comment.py:611 · docs/CAPTION-COMMENT.md:560		해시태그는 캡션 맨 끝 한 줄 3~5개·한글(ADR-0014 승계). B7 이 날짜로 시대를 갈라 기계로 본다	scripts/check-comment.py:611 · docs/CAPTION-COMMENT.md:560
+0036	incident	docs/decisions/_archive/0152-cardnews-track-paused.md · docs/decisions/0348-production-sprint-and-the-system-diet.md		착지 되묻기 기계 강제(규칙 35)를 뗐다 — 카드뉴스 슬라이드 트랙 보관(ADR-0152·0348), 되살리면 같이 되살린다	scripts/_archive/check-slides.py:1427 · scripts/_archive/make-edit-artifact.py:74
+0038	absorbed	docs/LESSONS.md:1687 · scripts/check-render.py:959		훅 레이아웃 규칙 R7 폐기·적합도 점수 강등(기계가 재는 축≠사람이 보는 축). LESSONS K17 이 교훈을 들었다	docs/LESSONS.md:1687 · scripts/check-render.py:959
+0049	absorbed	docs/REEL-MASTER.md:45 · brand/reel-frame.css:131		제목 띠를 훅 크기 두 줄(금/흰)로 키웠다. 그 자리는 이제 훅 박스 v2(띠 0~490)이고 S20 은 은퇴 목록에 있다	scripts/check-storyboard.py:77 · docs/REEL-MASTER.md:45 · brand/reel-frame.css:131
+0053	incident	docs/decisions/0348-production-sprint-and-the-system-diet.md · docs/REEL-MASTER.md:184		근거는 이야기가 시키는 행동을 지지해야 한다(연구 교체). 연구 선생님 트랙 보관(ADR-0348) — 되살리면 같이 되살린다	docs/REEL-MASTER.md:184 · docs/REEL-MASTER.md:7
+0054	absorbed	scripts/fit-to-voice.py:47 · scripts/ship-check.sh:331		줄 사이 숨 0.12초·아이 낭독 1.45배·감정 페르소나. GAP 은 네 파일이 같은 값을 쓰는 계약으로 산다	scripts/fit-to-voice.py:47 · scripts/gen-voice-onetake.py:1518 · scripts/ship-check.sh:331
+0057	absorbed	scripts/fit-to-voice.py:56 · scripts/check-harness.py:181		줄 사이 쉼은 상수가 아니라 화자가 실제로 쉰 만큼(voice/.gaps.json). 쓰는 쪽↔읽는 쪽을 check-harness 가 본다	scripts/fit-to-voice.py:56 · scripts/check-harness.py:181
+0059	absorbed	scripts/check-storyboard.py:829		F3 대비형(compare) 항목 골격과 S39 면제. 검사기가 KIND_ITEM_SHAPE 로 들고 있고 F3 자체는 보관이다	scripts/check-storyboard.py:829 · scripts/check-storyboard.py:78
+0060	absorbed	scripts/check-storyboard.py:3898 · docs/REEL-GRAMMAR.md:925		화자 로테이션 S46 폐기 — 화자는 그 편이 누구 눈의 이야기냐가 정한다. 폐기 상태가 검사기 주석으로 산다	scripts/check-storyboard.py:3898 · docs/REEL-GRAMMAR.md:925
+0061	keep			사용자 재작이 게이트를 연다 — 실측 사실이면 원고가 지고 작법 전제면 규칙이 연다. 이 가름을 뒤 ADR 14편이 인용한다	docs/CAPTION-COMMENT.md:216 · docs/decisions/0168-craft-rules-take-episode-waivers.md:15
+0063	absorbed	brand/assets/character/README.md:164 · brand/reel-frame.js:204		라벨은 「연구 선생님」 · 자격 주장 금지를 «시청자가 확인할 수 있는 말»로 다시 그었다. 캐릭터 README 가 들었다	brand/assets/character/README.md:164 · brand/reel-frame.js:204
+0064	keep			선생님 3D 흉상·입 모션은 «원본에 입만 깃털 블렌딩» 7단계. 규격과 코드가 만드는 법의 정본으로 이 ADR 을 가리킨다	brand/assets/character/README.md:115 · scripts/teacher-bust-2d.py:1

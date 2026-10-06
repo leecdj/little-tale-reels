@@ -1,10 +1,12 @@
 ---
 adr: 0520
-status: accepted
+status: superseded
 date: 2026-09-24
 topic: reel
 supersedes:
 superseded-by: 0607
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0520: 간판은 두 줄, 머리 커버는 0.1초 — EP.17~19 «첫 화면» 테스트

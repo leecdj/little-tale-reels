@@ -157,7 +157,7 @@ He asked again.
 - 저자 → 저널 → 연도. **제 줄에** 놓는다(문장 끝에 매달지 않는다).
 - 저자 3인 이상이면 `et al.`, 2인이면 `(Sénéchal & LeFevre, Child Development, 2002)`.
 - **편당 하나**다 — 둘을 넣으면 캡션이 논문 요약이 된다
-  ([ADR-0093](decisions/0093-caption-always-carries-research.md) · A7).
+  ([ADR-0093](../decisions/_archive/0093-caption-always-carries-research.md) · A7).
 - 원장([`docs/EXTERNAL-FACTS.md`](EXTERNAL-FACTS.md))에 **행이 있는 것만** 쓴다. 없으면 먼저 적는다(절대룰 7).
 
 | ❌ 반려 | ✅ 통과 |
@@ -210,6 +210,6 @@ CTA 가 오는데 확정된 영문 두 줄에는 그 문장이 없다 — 지어
 ## 맺음 — 이 문서가 반려당하면 이 문서가 틀린 것이다
 
 기계가 통과시킨 카피를 사람이 전수 재작성하면 그건 카피 문제가 아니라 **규격 문제**다
-(이 레포가 [ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md) 자리에서
+(이 레포가 [ADR-0087](../decisions/_archive/0087-first-comment-abolished-caption-carries-it.md) 자리에서
 세 번 배운 것). 반대로 사람이 쓴 원고를 기계가 반려하면 **기계 문제**다.
 영문 편이 쌓이면 이 문서의 예문도 실측으로 갈아 끼운다 — 지금 예문은 «설계»지 «실측»이 아니다.

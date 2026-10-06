@@ -1,10 +1,12 @@
 ---
 adr: 0116
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: reel
 supersedes: 0058, 0155, 0007 (§1 화풍=플랫 단일 조항만), 0050 («전면 3D» 단일 화풍 조항만)
 superseded-by: 0118 (부분 — 화풍 3종 사전을 4종으로), 0161 (D5 — 대상 소멸)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0116: 화풍은 사전에서 부르고, 안 부르면 룰렛이 정한다 — 그리고 «한 장»은 «한 편»이 됐다

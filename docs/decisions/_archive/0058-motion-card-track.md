@@ -5,6 +5,8 @@ date: 2026-08-24
 topic: cardnews
 supersedes:
 superseded-by: 0114, 0116
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0058: 카드뉴스 모션판 — 릴스가 아닌 **제3 트랙**을 연다

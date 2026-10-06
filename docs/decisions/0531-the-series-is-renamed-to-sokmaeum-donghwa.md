@@ -17,7 +17,7 @@ superseded-by:
 > The goal is to connect the Instagram content more directly to Little Tale's core product:
 > children creating their own stories.
 
-이름을 화면에 세운 것은 [ADR-0479](0479-f3-retires-and-the-series-gets-a-name.md) **D3** 이고,
+이름을 화면에 세운 것은 [ADR-0479](_archive/0479-f3-retires-and-the-series-gets-a-name.md) **D3** 이고,
 그 ADR 은 「어디에 세우는지는 이 ADR 이 정하지 않는다」고 자리를 비워 뒀다. 이 결정이 그 자리를 채우면서
 이름 자체를 바꾼다.
 
@@ -62,7 +62,7 @@ superseded-by:
 사장님 택1 (2026-09-29 · 결정 시트 C=A안).
 
 옛 문구 「속마음에 **자막**을 다는, 속마음 극장」은 **형식**을 약속했다. 「자막을 단다」는
-[ADR-0532](0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md) 의 «그림이 더 말하게 한다»와
+[ADR-0532](_archive/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md) 의 «그림이 더 말하게 한다»와
 정면으로 어긋난다. 새 문구는 캡션 정체성 줄(ADR-0206)과 **한 글자도 안 어긋난다.**
 
 ### D3 — 소급하지 않는다. 발행분은 그대로 둔다
@@ -104,7 +104,7 @@ scripts/render-reel-frames.sh  →  scripts/recompose-reel.sh --no-voice
 ### D7 — 소개글(`brand/profile.json`)에는 시리즈명을 넣지 않는다
 
 사장님 택1 (결정 시트 E=①). 소개 4줄은 각자 역할이 있다(누구 / 무엇을 얻나 / 왜 여기 / 행동 하나 ·
-[ADR-0157](0157-brand-axis-coach-milly-voice.md)). 시리즈명은 **핀 커버·하이라이트 커버**가 진다.
+[ADR-0157](_archive/0157-brand-axis-coach-milly-voice.md)). 시리즈명은 **핀 커버·하이라이트 커버**가 진다.
 
 ## Consequences
 
@@ -131,7 +131,7 @@ scripts/render-reel-frames.sh  →  scripts/recompose-reel.sh --no-voice
 
 **③ 「동화」를 형식으로 읽어 동화책 페이지 넘김 릴스로 간다** — 🔴 **이미 기각된 자리다.**
 표지→본문→뒷표지 `slideleft` 릴스는 2026-08-07 에 실제로 만들어 기각됐다
-([`LESSONS.md`](../LESSONS.md) **K13** · [ADR-0010](0010-reel-format-hybrid-storyboard.md) 이
-[ADR-0005](0005-reel-format-storybook-page-turn.md) 를 갈음). 10페이지가 일러스트 넉 장을 돌려 썼고
+([`LESSONS.md`](../LESSONS.md) **K13** · [ADR-0010](_archive/0010-reel-format-hybrid-storyboard.md) 이
+[ADR-0005](_archive/0005-reel-format-storybook-page-turn.md) 를 갈음). 10페이지가 일러스트 넉 장을 돌려 썼고
 정지 이미지에 1.06배 줌이라 **움직임의 정보량이 0** 이었다 — 「카드뉴스에서 스와이프 통제권만
 뺏은 물건」. **이 개명은 이름과 연출 밀도를 바꾸는 것이지 형식을 바꾸는 것이 아니다.**

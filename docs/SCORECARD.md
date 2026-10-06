@@ -49,7 +49,7 @@
 G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 
 > 🆕 **G2 가 열렸다 (2026-08-25).** 첫 실측 릴스 7편이 `data/insights/` 에 들어왔다
-> (진단: [REEL-DIAGNOSIS §6](REEL-DIAGNOSIS.md) · 실행: [ADR-0067](decisions/0067-reel-two-bottlenecks-follow-conversion.md)).
+> (진단: [REEL-DIAGNOSIS §6](REEL-DIAGNOSIS.md) · 실행: [ADR-0067](decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md)).
 > 층 2 로 지금 갈 수 있는 것과 없는 것:
 > - **T7** — 팔로우 +2 실측이 처음 생겼다. 단 ADR-0067 D2·D3 이 CTA·캡션 골격을 바꾸므로
 >   **바뀐 편부터는 v2 표본으로 가른다** (T11 v2 표본 리셋과 같은 규율 — 섞으면 못 가른다)
@@ -90,7 +90,7 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 > 출처는 `SWIPE-FILE.md` 「이식 판정 원장」. **ID는 거기와 같은 것을 쓴다.**
 > 층 2 지표의 `공유/좋아요 비` = `sends ÷ likes` (인스타 인사이트).
 
-> 🔴 **카드뉴스 트랙은 보관됐다** ([ADR-0152](decisions/0152-cardnews-track-paused.md) · [ADR-0348](decisions/0348-production-sprint-and-the-system-diet.md)).
+> 🔴 **카드뉴스 트랙은 보관됐다** ([ADR-0152](decisions/_archive/0152-cardnews-track-paused.md) · [ADR-0348](decisions/0348-production-sprint-and-the-system-diet.md)).
 > `check-slides.py`·`RECIPES.md`·`manuscript-referee` 를 가리키는 줄(T1~T6·T13·T17)의 배선은
 > **`_archive/` 에 살아 있다** — 2026-09-15 에 경로를 바로잡았다(그 전에는 원장이 없는 파일을
 > 가리켜 `score-rules.py` 가 «유령 배선» 10건으로 잡고 있었다).
@@ -105,11 +105,11 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 | **T4** | 성과·서열 언어를 뺀 편이 팔로우 전환이 높다 | `scripts/_archive/check-slides.py` **R21** (12낱말 · 테스트 4건) | 팔로우 전환율 | — | — | 2026-08-16 | 2027-02-16 | `✅배선됨` · 층2는 `🚫판정불가` (금지어 편을 일부러 안 만들어 대조군이 없다) |
 | **T5** | 부정형 약속이 든 CTA가 링크 CTR이 높다 | `scripts/_archive/check-slides.py` **R26** (`cta_promise` 라벨 필수) | 링크 CTR | 부정형 ≥ 일반 × 1.3 | 각 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` 🔴 **대조군 0** — 재고 11편이 전부 `regular` 다 |
 | **T6** | 밀리를 고유명으로 부른 편이 팔로우 전환이 높다 | `scripts/_archive/check-slides.py` **R23** (시리즈 B 전용 · 캡션·CTA에 "밀리") | 팔로우 전환율 | 고유명 평균 ≥ 미언급 평균 × 1.2 | 각 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` (시리즈 B 편이 아직 0) |
-| **T7** | 정기성 약속이 팔로우를 만든다 | 배선됨 — `scripts/check-storyboard.py` **S16** 이 `cta.promise` 에 `PROMISE_HISTORY` 의 편 날짜 값을 강제한다(문구 이력 장치 = [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) · 낱말은 [ADR-0116](decisions/0116-style-roulette-and-promise-word.md) D5) · 캡션 골격은 [ADR-0074](decisions/0074-caption-comment-structure-v2.md). ~~ADR-0003~~ 은 0009→0074 로 이미 갈음됐다 | 팔로우 전환율 | 게시 대비 팔로우 증가 > 0 | 3편 | 2026-08-15 | 2027-02-15 | `✅배선됨` |
+| **T7** | 정기성 약속이 팔로우를 만든다 | 배선됨 — `scripts/check-storyboard.py` **S16** 이 `cta.promise` 에 `PROMISE_HISTORY` 의 편 날짜 값을 강제한다(문구 이력 장치 = [ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md) · 낱말은 [ADR-0116](decisions/_archive/0116-style-roulette-and-promise-word.md) D5) · 캡션 골격은 [ADR-0074](decisions/_archive/0074-caption-comment-structure-v2.md). ~~ADR-0003~~ 은 0009→0074 로 이미 갈음됐다 | 팔로우 전환율 | 게시 대비 팔로우 증가 > 0 | 3편 | 2026-08-15 | 2027-02-15 | `✅배선됨` |
 | **T10** | 캐릭터 목소리로 댓글에 답하면 댓글 수가 는다 | `docs/WORKFLOW.md` 게시 체크리스트 1·2 (사람) | 게시 후 24h 댓글 수 | 응대 편 ≥ 미응대 편 × 1.5 | 각 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` |
 | **T11** | 자막 박스를 통일한 릴스가 완주율이 높다 | 규격 [`docs/REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §5 · 구현 `brand/templates/reel-frame.html`+`brand/reel-frame.css` · 소스 게이트 `scripts/make-storyboard.sh` · 픽셀 게이트 `scripts/check-render.py` (`--reel`) | **완주율** | **45~50%** (2026 가이드 "매우 우수" 구간) · 통일 전 대비 상승 | 각 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` (2026-08-16) — 🔴 **「게시 0편」은 낡았다** (2026-09-01 정정): 릴스 **게시 7편**(`data/insights/`). 층 2 는 열렸고 **완주율 곡선만 `U17` 캡처 묶음 대기**다 |
 | **T12** | 슬로건 단독 편이 프로필 방문을 만든다 | `docs/WORKFLOW.md` 게시 체크리스트 3 (월 1회 편성) | 프로필 방문율 | 슬로건 편 ≥ 계정 평균 × 1.5 | 3편 | 2026-08-16 | 2027-02-16 | `✅배선됨` |
-| **T13** | 열린 착지(묻고 만다) 편이 닫힌 착지(행동을 준다) 편보다 공유/도달이 높다 | 규격 [`docs/REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §4 · 계약 `scripts/check-storyboard.py` **S31** (테스트 13건) · 템플릿 `brand/templates/reel-frame.html` · [ADR-0017](decisions/0017-open-landing.md) — **카드뉴스**: 규격 [`docs/_archive/RECIPES.md`](_archive/RECIPES.md) 토론형 레시피 · 주제 [`docs/TOPICS.md`](TOPICS.md) 갈림 지수 · 계약 `scripts/_archive/check-slides.py` 토론형 게이트 27~31·33(테스트 21건) · 템플릿 `brand/templates/cardnews.html` `fork` · [ADR-0022](decisions/0022-cardnews-debate-format.md) | 공유/도달 | **릴스** 열린 평균 ≥ 닫힌 평균 × 1.2 · **카드뉴스** 토론형 ≥ 같은 서브토픽 정보형 | 각 3편(면당) | 2026-08-18 | 2027-02-18 | `✅배선됨` — **릴스: 게시 7편**(`data/insights/`)이라 「대조군 0」은 더 이상 참이 아니다. 다만 편별 **착지 유형(열림/닫힘) 분류가 원장에 아직 없다** → 대조는 `U17` 캡처·분류 뒤 (**[확인 필요]** — 7편의 열림/닫힘 구성). **카드뉴스: 게시 0편**(트랙 중단 · [ADR-0152](decisions/0152-cardnews-track-paused.md)) — 대조군 1쌍은 확보돼 있다: 토론형 `2026-08-18-아기가된첫째`(R7) ↔ 정보형 `2026-08-08-형제갈등`(R4), 둘 다 P2/형제 갈등이라 **소재가 같고 포맷만 다르다** |
+| **T13** | 열린 착지(묻고 만다) 편이 닫힌 착지(행동을 준다) 편보다 공유/도달이 높다 | 규격 [`docs/REEL-GRAMMAR.md`](REEL-GRAMMAR.md) §4 · 계약 `scripts/check-storyboard.py` **S31** (테스트 13건) · 템플릿 `brand/templates/reel-frame.html` · [ADR-0017](decisions/_archive/0017-open-landing.md) — **카드뉴스**: 규격 [`docs/_archive/RECIPES.md`](_archive/RECIPES.md) 토론형 레시피 · 주제 [`docs/TOPICS.md`](TOPICS.md) 갈림 지수 · 계약 `scripts/_archive/check-slides.py` 토론형 게이트 27~31·33(테스트 21건) · 템플릿 `brand/templates/cardnews.html` `fork` · [ADR-0022](decisions/_archive/0022-cardnews-debate-format.md) | 공유/도달 | **릴스** 열린 평균 ≥ 닫힌 평균 × 1.2 · **카드뉴스** 토론형 ≥ 같은 서브토픽 정보형 | 각 3편(면당) | 2026-08-18 | 2027-02-18 | `✅배선됨` — **릴스: 게시 7편**(`data/insights/`)이라 「대조군 0」은 더 이상 참이 아니다. 다만 편별 **착지 유형(열림/닫힘) 분류가 원장에 아직 없다** → 대조는 `U17` 캡처·분류 뒤 (**[확인 필요]** — 7편의 열림/닫힘 구성). **카드뉴스: 게시 0편**(트랙 중단 · [ADR-0152](decisions/_archive/0152-cardnews-track-paused.md)) — 대조군 1쌍은 확보돼 있다: 토론형 `2026-08-18-아기가된첫째`(R7) ↔ 정보형 `2026-08-08-형제갈등`(R4), 둘 다 P2/형제 갈등이라 **소재가 같고 포맷만 다르다** |
 | **T17** | ③(검색하면 안 나오는 것)이 든 편이 없는 편보다 저장·공유가 높다 | `scripts/_archive/check-slides.py` **40** + `scripts/check-storyboard.py` **S54** (라벨·본문 일치·출처 실재) · 심판 `.claude/_archive/agents/manuscript-referee.md` (③이 진짜인지) · 범위 [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) | 공유/좋아요 비 | ③ 보유 평균 ≥ 미보유 평균 × 1.2 | 각 3편 | 2026-08-19 | 2027-02-19 | `✅배선됨` 🔴 **대조군 주의** — 게이트가 전 편에 ③을 강제하면 미보유 편이 안 생겨 `T4`·`T5` 와 같은 판정불가에 빠진다. 대조군은 **재고 편**(라벨링 시점에 ③ 없던 편)이 맡는다 |
 
 **현재 13/15줄 · 배선 13/13 — `G1` 유지 (2026-08-25 · 상한 12→15).** 남은 자리 2 —
@@ -122,7 +122,7 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 > 기각도 `G3` 의 성공이다.
 >
 > 🔴 **`T13` 은 2026-08-18에 면이 둘이 됐다** — 릴스 열린 착지 + 카드뉴스 토론형(R7,
-> [ADR-0022](decisions/0022-cardnews-debate-format.md)). **새 ID 를 만들지 않은 이유**가 둘이다:
+> [ADR-0022](decisions/_archive/0022-cardnews-debate-format.md)). **새 ID 를 만들지 않은 이유**가 둘이다:
 > ①가설이 같다(`SWIPE-FILE` #6 갈림길형 하나에서 나왔고, `SWIPE-FILE` 에 채택 줄이 없는 ID 는
 > 채점기가 **고아 ID** 로 막는다 — 지속 규칙 5) ②12줄 상한을 안 먹는다.
 > 그리고 **두 면이 서로의 대조군이 아니라 각자의 대조군을 갖는다** — 릴스는 열린↔닫힌 착지,
@@ -194,7 +194,7 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 | **C14** | `HYPOTHESIS` | **끝에서 두 번째 줄이 «아이를 다시 읽어 주면» 팔로우가 난다** — 「~한 게 아니라, ~인 거예요」가 `cuts[-2]` 에 서는가 | 대본 9편 전수. 제목 stance(C12)와 **교차**하면 세 칸이 단조다: 둘 다 **0.34%** · 하나만 **0.17%** · 둘 다 없음 **0.06%**. 🔴 **C12 의 반례를 이게 메운다** — 깜깜한방은 제목이 아이 편인데 변호가 없어 0.00% 였다. 주어가 부모면 안 된다(소리친밤 「나쁜 엄마인 게 아니라」 0.15%) | 9편 | `payoff_wording`·`cuts[-2]` | 중상 | 2026-09-19 | 15편까지. 기계는 **안 심는다**(`SUBSTANCE` §0-B — grep 하면 문형 체크리스트가 된다). 규칙 번호 `S106` 만 예약 |
 | **C15** | `HYPOTHESIS` | **첫 줄의 «왜?»가 부모 행동을 향하면 도달이 안 난다** | 도달 9편에서 **겹치지 않았다** — 아이를 향한 편 최저 N > 부모를 향한 편 최고 647(소리친밤 · 왜폰만봐). 죄책감은 «궁금함»이 아니다 | 9편 | `hook` | 중간 | 2026-09-19 | 15편까지. 부모 향한 편이 2편뿐이라 표본을 더 봐야 한다 (`SUBSTANCE` §0-A) |
 
-| **C16** | `HYPOTHESIS` | **첫 컷에 큰 몸 동작이 있으면 도달이 난다** — 판정은 `cuts[0].cam.move ≠ static` **또는** `cuts[0].motion` 에 큰 동작(팔 뻗기·뒤집힘·드러눕기·매달리기·뛰기·흔들기)이 적혀 있는가 | 게시 26편 중 1만을 넘은 셋이 전부 첫 컷에 큰 동작이었다(EP.18 팔 뻗고 욺 N · EP.15 물구나무 N · 물먹고싶어 부모 흔들기 N). 나머지 23편은 대부분 정지 구도이고 조회 중앙 N. 🔴 **같은 소재 쌍이 9배 갈렸다** — 「물 먹고 싶어」(N · 부모를 흔든다) vs EP.14 「물 줘」(N · 앉아 있다). 🔴 **표본 셋이 장소·동작·게시 시점을 한꺼번에 바꿨다 — 아직 원인이 안 갈렸다** | 3편 | `hook_motion` | 낮음 | 2026-09-29 | **8편 2×2 테스트**([ADR-0532](decisions/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md) D4). 큰 동작 4편 중앙 ≥ 정지 4편 중앙 **× 1.5** 이면 CONFIRMED(기계 `S119` 를 경고→하드로 승격), 아니면 기각. 🔴 **만료 2026-11-15** — 그때까지 8편이 안 나가면 가설을 접고 다시 세운다 |
+| **C16** | `HYPOTHESIS` | **첫 컷에 큰 몸 동작이 있으면 도달이 난다** — 판정은 `cuts[0].cam.move ≠ static` **또는** `cuts[0].motion` 에 큰 동작(팔 뻗기·뒤집힘·드러눕기·매달리기·뛰기·흔들기)이 적혀 있는가 | 게시 26편 중 1만을 넘은 셋이 전부 첫 컷에 큰 동작이었다(EP.18 팔 뻗고 욺 N · EP.15 물구나무 N · 물먹고싶어 부모 흔들기 N). 나머지 23편은 대부분 정지 구도이고 조회 중앙 N. 🔴 **같은 소재 쌍이 9배 갈렸다** — 「물 먹고 싶어」(N · 부모를 흔든다) vs EP.14 「물 줘」(N · 앉아 있다). 🔴 **표본 셋이 장소·동작·게시 시점을 한꺼번에 바꿨다 — 아직 원인이 안 갈렸다** | 3편 | `hook_motion` | 낮음 | 2026-09-29 | **8편 2×2 테스트**([ADR-0532](decisions/_archive/0532-the-stage-axis-the-first-second-and-the-place-by-motion-test.md) D4). 큰 동작 4편 중앙 ≥ 정지 4편 중앙 **× 1.5** 이면 CONFIRMED(기계 `S119` 를 경고→하드로 승격), 아니면 기각. 🔴 **만료 2026-11-15** — 그때까지 8편이 안 나가면 가설을 접고 다시 세운다 |
 | **C17** | `HYPOTHESIS` | **집 밖 무대가 도달·공유를 올린다** — 판정은 `meta.place` 가 집 밖인가 | 게시 26편 중 첫 장면이 집 밖인 편은 **둘**이다. 하나가 26편 중 조회 1위·공유 1위(EP.18 · N · 공유 N)이고 하나는 N(「몰라」 · 정지 구도). 부모 쪽 수요는 따로 있다 — 초등 이하 자녀 부모 **64.3%**가 외출 때 눈치를 보고 불편 경험 장소 1위가 식당 50.5%([EXTERNAL-FACTS](EXTERNAL-FACTS.md) §공공장소). 🔴 **표본 2편이고 그중 하나가 동작까지 달라서 장소만의 몫을 못 뗀다** | 2편 | `place` | 낮음 | 2026-09-29 | **같은 8편**. 집 밖 4편 중앙 ≥ 집 안 4편 중앙 **× 1.5** 이면 CONFIRMED, 아니면 기각. 🔴 **기각돼도 집 밖을 닫지 않는다** — 편성 근거는 도달이 아니라 **수요**다(ADR-0532 D1). 기각되면 비중만 되돌린다. 🔴 **만료 2026-11-15** |
 ### 🔴 팔/도달을 견줄 때 — 분모가 커지면 비율이 희석된다 (2026-09-19)
 
@@ -236,7 +236,7 @@ G2가 열리는 순간 라벨이 없으면 그 데이터는 못 쓴다.
 | **R24** | 아이 호칭 | 서술문이 아이를 부름 (`친구들`·`어린이 여러분`·`얘들아`·`우리 친구`). **인용 대사는 제외** | `T1` — 수신자는 부모다 |
 | **R25** | 병치 누락 | `series: B`인 편에 `compare`/`before_after` 장이 없음 | `T3` |
 | **R26** | 약속 무라벨 | cta 장에 `cta_promise` 없음 또는 오값 (`negative`\|`regular`\|`none`) | `T5` |
-| **R40** | 밀도 무라벨 | `meta.json` 이 없음·`recipe` 무라벨·모르는 레시피 값 · `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 가 근거 원장(`data/trends/`·`docs/EXTERNAL-FACTS.md`·`docs/audits/`) 밖이거나 레포에 없음. **정보형 R1~R6 + 역질문형 R8 전용 — 토론형 R7 만 적용 범위 밖.** 🔴 `kind:"intro"`(프로필 고정 핀 커버 3칸, [ADR-0024](decisions/0024-intro-class-pinned-trio.md))는 규칙 전체가 면제 — `recipe` 가 설계상 없는 레이아웃 고정 세트라 그 자리에 밀도를 놓을 수 없다. 🔴 **소급 적용 안 함** (2026-08-19 사용자 판정): 편 폴더명의 `YYYY-MM-DD` 접두사가 규칙 신설일(2026-08-19) **이전**이면 규칙 40 전체가 면제된다 — 폴더명에 날짜가 없거나 못 읽으면 면제하지 않는다(fail-closed). 면제되면 `⚠️ 40 밀도(면제): …소급 적용 안 함` 이 화면에 찍힌다 — 조용히 건너뛰지 않는다. 상세: [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) 말미 | `T17` — **라벨 없으면 영영 판정 불가** |
+| **R40** | 밀도 무라벨 | `meta.json` 이 없음·`recipe` 무라벨·모르는 레시피 값 · `density` 없음 · `kind` 오값 · `claim` 이 본문에 없음 · `source` 가 근거 원장(`data/trends/`·`docs/EXTERNAL-FACTS.md`·`docs/audits/`) 밖이거나 레포에 없음. **정보형 R1~R6 + 역질문형 R8 전용 — 토론형 R7 만 적용 범위 밖.** 🔴 `kind:"intro"`(프로필 고정 핀 커버 3칸, [ADR-0024](decisions/_archive/0024-intro-class-pinned-trio.md))는 규칙 전체가 면제 — `recipe` 가 설계상 없는 레이아웃 고정 세트라 그 자리에 밀도를 놓을 수 없다. 🔴 **소급 적용 안 함** (2026-08-19 사용자 판정): 편 폴더명의 `YYYY-MM-DD` 접두사가 규칙 신설일(2026-08-19) **이전**이면 규칙 40 전체가 면제된다 — 폴더명에 날짜가 없거나 못 읽으면 면제하지 않는다(fail-closed). 면제되면 `⚠️ 40 밀도(면제): …소급 적용 안 함` 이 화면에 찍힌다 — 조용히 건너뛰지 않는다. 상세: [`docs/audits/2026-08-19-density-labeling.md`](audits/2026-08-19-density-labeling.md) 말미 | `T17` — **라벨 없으면 영영 판정 불가** |
 | **S54** | 밀도 무라벨 (릴스 F3) | `storyboard.json` `meta.density` 위와 같음(출처 원장 제한 포함). **F3 전용 — 나머지 형식(F1·F2·SC)은 전부 적용 범위 밖.** 🔴 **소급 적용 안 함** — R40 과 같은 기준일·같은 판정(폴더명 날짜 < 2026-08-19 면 면제, fail-closed). 이 스크립트엔 경고 채널이 없어 면제 안내는 stderr 로 찍힌다: `S54 밀도(면제): …소급 적용 안 한다` | `T17` |
 
 > 🔴 **R22·R26은 "금지"가 아니라 "라벨 강제"다.** 무엇을 썼는지 적게 만드는 것이
@@ -299,7 +299,7 @@ python3 scripts/score-rules.py
 
 ---
 
-## 🆕 릴스 재설계 판정 (2026-08-18 신설 · [ADR-0032](decisions/0032-reel-runtime-budget-measured-on-mp4.md)·[0033](decisions/0033-reel-speaker-axis-one-voice-per-episode.md)·[0034](decisions/0034-reel-stimulus-four-devices.md))
+## 🆕 릴스 재설계 판정 (2026-08-18 신설 · [ADR-0032](decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md)·[0033](decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md)·[0034](decisions/_archive/0034-reel-stimulus-four-devices.md))
 
 | ID | 무엇을 묻나 | 합격선 | 표본 | 언제 | 지금 |
 |---|---|---|---|---|---|

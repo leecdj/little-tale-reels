@@ -13,7 +13,7 @@ superseded-by:
 
 `check-storyboard.py` 의 `_dated()` 는 강제 문구(`SOFT`·`FOLLOW`·`PROMISE`)를
 **[(언제부터, 무엇)] 이력**으로 두고, 편의 **폴더 날짜**로 값을 고른다. 이 장치는
-[ADR-0088](0088-cta-soft-is-the-slogan-dated.md) 이 만들었고 목적이 명확하다 —
+[ADR-0088](_archive/0088-cta-soft-is-the-slogan-dated.md) 이 만들었고 목적이 명확하다 —
 문구를 바꿀 때 **재고가 한꺼번에 떨어지지 않게** 하는 것이다(그때 7편이 동시에 반려됐다).
 
 ### 실측 — 그 장치가 반대쪽으로 틀렸다
@@ -24,7 +24,7 @@ superseded-by:
 |---|---|
 | 폴더 | `output/drafts/2026-08-29-부부싸움` |
 | Buffer 예약 | **2026-09-04** 20:00 KST (post `6a971115d366edfb60c2c9de`) |
-| CTA 문구가 바뀐 날 | 2026-09-01 ([ADR-0161](0161-cta-promise-is-an-identity-declaration.md)) |
+| CTA 문구가 바뀐 날 | 2026-09-01 ([ADR-0161](_archive/0161-cta-promise-is-an-identity-declaration.md)) |
 | 그 편이 들고 있던 문구 | 「못 한 그 말을 **매일 밤 한 편**씩 올려요.」 / 「팔로우하고 받기」 |
 
 폴더 날짜(08-29)가 문구 교체일(09-01)보다 **앞이라** `_dated()` 는 옛 문구를 «맞다»고
@@ -50,9 +50,9 @@ superseded-by:
 | **게시 전** `ship-check.sh` ①-7 | **지금 값 하나만** | 오늘 나가는 것은 오늘의 문구로 말한다 |
 
 - 대상 세 칸: `cta.promise` · `cta.follow` · `cta.soft`. `R5`(연재형·SC 전용)는 정체성
-  문구가 다르므로 게시 전 검사에서 건너뛴다([ADR-0037](0037-reel-sitcom-universe-pilot.md)).
+  문구가 다르므로 게시 전 검사에서 건너뛴다([ADR-0037](_archive/0037-reel-sitcom-universe-pilot.md)).
 - `promise` 는 2026-09-01 부터 «포함»이 아니라 **토씨 일치**로 재는데
-  ([ADR-0161](0161-cta-promise-is-an-identity-declaration.md) 의 `PROMISE_EXACT_SINCE`),
+  ([ADR-0161](_archive/0161-cta-promise-is-an-identity-declaration.md) 의 `PROMISE_EXACT_SINCE`),
   «지금 값과 같으면 통과»는 그 두 시대 판정보다 **먼저** 본다. 그래야 옛 날짜 폴더가
   새 문구로 갱신될 때 옛 방식(포함)으로 재지 않는다.
 - 🔴 `ship-check.sh` 는 문구를 **자기가 적지 않는다.** `check-storyboard.py` 의

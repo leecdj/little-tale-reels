@@ -27,7 +27,7 @@
 | 견고화 깊이 | **전수 감사 → 리포트 승인 → 통폐합 실행** |
 | 커버 제목 | 2줄이든 3줄이든 **항상 같은 위치에서 시작** (상단 고정 앵커) |
 
-미리 짚은 충돌 1건: 캡션 축소는 [ADR-0093](../../decisions/0093-caption-always-carries-research.md)
+미리 짚은 충돌 1건: 캡션 축소는 [ADR-0093](../../decisions/_archive/0093-caption-always-carries-research.md)
 (캡션은 항상 연구를 진다)과 충돌한다 → **연구를 «한 문장 압축»으로 유지**하는 안으로
 가고, P3 실물 초안에서 승인받는다.
 
@@ -36,7 +36,7 @@
 - **질문 채굴** — [ADR-0144](../../decisions/0144-caption-question-from-mom-cafe.md) +
   `scripts/mine-questions.py` (PR #116 · 2026-08-31 머지). 맘카페 실측 단일 열린 질문.
   P3는 «배선»만 한다(make-reel 파이프라인 정식 편입 + 캡션 v4 규격과 정합).
-- **문구 교체 장치** — [ADR-0088](../../decisions/0088-cta-soft-is-the-slogan-dated.md)의
+- **문구 교체 장치** — [ADR-0088](../../decisions/_archive/0088-cta-soft-is-the-slogan-dated.md)의
   날짜 소급 면제. CTA 문구 교체(P3-a)가 재사용한다.
 - **감사 규격** — `.claude/audit/DOCTRINE.md` + `audit:backlog` 스킬. P1이 따른다.
 

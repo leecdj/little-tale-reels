@@ -1,10 +1,12 @@
 ---
 adr: 0056
-status: accepted
+status: superseded
 date: 2026-08-24
 topic: reel
 supersedes:
 superseded-by: 0376 (역할별 속도 배수의 «권위» 조항만 — pace 가 없는 화자·언어엔 그대로 산다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0056: 연구 구간은 **이야기 선생님 목소리**로 읽는다

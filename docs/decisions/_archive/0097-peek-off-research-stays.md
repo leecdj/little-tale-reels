@@ -1,10 +1,12 @@
 ---
 adr: 0097
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: reel
 supersedes:
 superseded-by: 0119
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0097: 연구 «예고»만 빼는 손잡이를 만든다 (`meta.noPeek`)

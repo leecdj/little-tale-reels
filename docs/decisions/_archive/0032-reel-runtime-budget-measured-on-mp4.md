@@ -1,10 +1,12 @@
 ---
 adr: 0032
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes:
 superseded-by: 0042 (F3 총길이 항목만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0032: 릴스 길이·정지를 «실측 mp4»로 판정한다 — 슬로모·tpad 폐지
@@ -152,7 +154,7 @@ Kling 클립 **자체가** 저모션 구간을 갖는다. 새 규격으로 재�
   「길이가 줄면 상한이 같이 줄어야 하는 이유」를 가져와야 한다.
 - **길이 상한을 안 걸고 정지만 잡기** — 기각. 「너무 길다」는 정지와 **별개로** 나온 판정이다.
   정지를 0으로 만들어도 48초는 48초다.
-- **컷 2초 고정** — 기각. [ADR-0018](0018-reel-acting-derived-from-emotion.md) 이 실측으로 이미
+- **컷 2초 고정** — 기각. [ADR-0018](../0018-reel-acting-derived-from-emotion.md) 이 실측으로 이미
   기각했다(자막 폭 상한이 19 → 7로 내려간다). **재론 금지.**
 - **정지 카드에 느린 줌(Ken Burns)을 걸어 «안 얼린 것»으로 만들기** — 기각. `freezedetect` 는
   속지만 **사람은 안 속는다.** `K13`(정지 이미지 + zoompan 1.06배 = 움직임의 정보량 0)이

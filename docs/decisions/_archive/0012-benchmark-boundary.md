@@ -1,10 +1,12 @@
 ---
 adr: 0012
-status: accepted
+status: superseded
 date: 2026-08-15
 topic: brand
 supersedes:
 superseded-by: 0045 (§4 취득만), 0265 (§2 클립 조항 — 인용편 한정)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0012: 벤치마크는 구조를 이식하고 산출물은 복제하지 않는다

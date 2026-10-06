@@ -13,7 +13,7 @@
 |---|---|
 | ✅ **이번에 한다** | 형식별 길이 상한 · 정지 예산 · 슬로모/tpad 폐지 · 꼬리 재설계(커버·착지·CTA) · F3 항목 2줄 융합 · 자극 4종 · 화자 축 `child`\|`parent` · 게이트 배선(계약 + 실물) |
 | ❌ **다음에 한다** | 「둘 다」 화자 · F4 이후 형식 · 착취기 전환(형식 고정) · 벤치마크 릴스 mp4 수집 |
-| ❌ **안 건드린다** | `send-telegram.sh` · `confirm.sh` · `next-slot.py` · `publish-buffer.sh` · `daily-run.sh` · `setup-cron.sh` (**[ADR-0029](../../decisions/0029-confirm-in-chat-telegram-executes.md) 소관 · 다른 세션**) · `brand/templates/storyboard.html` (**다른 세션 미커밋**) · 절대룰 1~7 본문 · `RECIPES.md` · `HOOKS.md` 3극 · F1~F3 골격 |
+| ❌ **안 건드린다** | `send-telegram.sh` · `confirm.sh` · `next-slot.py` · `publish-buffer.sh` · `daily-run.sh` · `setup-cron.sh` (**[ADR-0029](../../decisions/_archive/0029-confirm-in-chat-telegram-executes.md) 소관 · 다른 세션**) · `brand/templates/storyboard.html` (**다른 세션 미커밋**) · 절대룰 1~7 본문 · `RECIPES.md` · `HOOKS.md` 3극 · F1~F3 골격 |
 
 ---
 
@@ -130,8 +130,8 @@
 |---|---|---|---|
 | **커버** | 정지 1.5초, 영상 맨 앞 | 🔴 **첫 클립 위 1.0초 오버레이** | 제목은 이미 `.ttl` 띠로 **전 컷 100%** 에 있다([reel-frame.html:86](../../../brand/templates/reel-frame.html)) — 정지 커버는 제목을 두 번 말한다. 게다가 정지가 **훅 맨 앞**이라 「0.5초에 화면이 바뀐다」가 원천적으로 불가능했다 |
 | **착지 `resolved`** | 정지 카드 2.5~4.0초 | **마지막 컷 자막으로 흡수** (정지 0) | 흡수해도 잃는 게 없다 — 문구가 자막 1종 규격에 그대로 앉는다 |
-| **착지 `open`** | 정지 카드 2.5~4.0초 | **정지 카드 2.5초 유지** | 선택 두 칸은 자막 1종에 안 앉는다. [ADR-0017](../../decisions/0017-open-landing.md) 댓글 장치를 지킨다 |
-| **CTA** | 5.0초 | **2.5초** | [ADR-0009](../../decisions/0009-cta-v3-three-blocks-launch-teaser.md) 네 덩어리는 **그대로**. 초만 준다 |
+| **착지 `open`** | 정지 카드 2.5~4.0초 | **정지 카드 2.5초 유지** | 선택 두 칸은 자막 1종에 안 앉는다. [ADR-0017](../../decisions/_archive/0017-open-landing.md) 댓글 장치를 지킨다 |
+| **CTA** | 5.0초 | **2.5초** | [ADR-0009](../../decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md) 네 덩어리는 **그대로**. 초만 준다 |
 
 🔴 **커버 `.png` 는 계속 굽는다.** 인스타 썸네일로 나가는 파일(`cover.png`)이라 산출물에서
 빼는 게 아니다 — **영상 앞의 정지 1.5초만** 없앤다.
@@ -355,7 +355,7 @@ North Star(「동화를 만드는 아이」)가 여기 걸린다 — 부모 착�
 🔴 **끝에서 안 끝난 정지 구간을 반드시 더한다** (§1-1). 이 처리를 빠뜨리면 게이트가
 **CTA 를 통째로 못 본다** — 게이트가 있는데 못 보는 게 제일 나쁘다.
 
-🔴 **구현이 두 값을 바꿨다** (2026-08-18 · [ADR-0032](../../decisions/0032-reel-runtime-budget-measured-on-mp4.md) 에 정정 반영):
+🔴 **구현이 두 값을 바꿨다** (2026-08-18 · [ADR-0032](../../decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md) 에 정정 반영):
 ① 임계 `n=0.003` → **`n=0.001`**. `n` 은 감도가 아니라 «허용 오차»라 크게 잡을수록 정지로 센다 —
    0.003 은 Kling 클립의 저모션까지 셌고(클립 하나가 5.04초 중 1.83초), 0.001 에서 클립 6개가
    전부 0.00초로 읽힌다.
@@ -463,9 +463,9 @@ North Star(「동화를 만드는 아이」)가 여기 걸린다 — 부모 착�
 
 | ADR | 무엇 |
 |---|---|
-| [0032](../../decisions/0032-reel-runtime-budget-measured-on-mp4.md) | 길이·정지 예산을 실측 mp4로 판정한다 (슬로모·tpad 폐지 · 꼬리 재설계) |
-| [0033](../../decisions/0033-reel-speaker-axis-one-voice-per-episode.md) | 화자 축 `child`\|`parent` — 한 편 안에서는 하나 (ADR-0006 §1 정리) |
-| [0034](../../decisions/0034-reel-stimulus-four-devices.md) | 자극 4종 — 컷 전환 · 훅 강도 · 효과음 · 자막 강조(T11 부분 개방) |
+| [0032](../../decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md) | 길이·정지 예산을 실측 mp4로 판정한다 (슬로모·tpad 폐지 · 꼬리 재설계) |
+| [0033](../../decisions/_archive/0033-reel-speaker-axis-one-voice-per-episode.md) | 화자 축 `child`\|`parent` — 한 편 안에서는 하나 (ADR-0006 §1 정리) |
+| [0034](../../decisions/_archive/0034-reel-stimulus-four-devices.md) | 자극 4종 — 컷 전환 · 훅 강도 · 효과음 · 자막 강조(T11 부분 개방) |
 
 ## 12. 아직 모르는 것 (추측으로 채우지 않는다)
 

@@ -10,7 +10,7 @@ superseded-by:
 # ADR-0044 — F3 항목은 «호명 → 실물 → 해석» 세 컷이고, 판은 «구조 이름»이다
 
 - 상태: 채택 (2026-08-22)
-- 대체: [ADR-0041](0041-payoff-gets-cut-budget.md)(페이오프만 3컷) — 이제 전부 3컷이다
+- 대체: [ADR-0041](_archive/0041-payoff-gets-cut-budget.md)(페이오프만 3컷) — 이제 전부 3컷이다
 - 근거: [`data/trends/2026-08-22-ref-top5-listicle.md`](../../data/trends/2026-08-22-ref-top5-listicle.md)
 
 ## Context

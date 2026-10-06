@@ -1,10 +1,12 @@
 ---
 adr: 0017
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes:
 superseded-by: 0055
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0017: 착지를 두 종류로 나눈다 — 닫는 편과 «묻고 마는» 편
@@ -27,9 +29,9 @@ superseded-by: 0055
 **두 가지를 먼저 정직하게 적는다.**
 
 1. **댓글은 4순위 신호다** (`EXTERNAL-FACTS.md` 2026-08-16 · 만료 2027-02-16).
-   1순위는 DM 공유이고 우리 1급 목표도 공유율이다([ADR-0013](0013-share-over-save.md)).
+   1순위는 DM 공유이고 우리 1급 목표도 공유율이다([ADR-0013](../0013-share-over-save.md)).
    갈림길형이 공유율에서도 이기는지는 **우리도 남도 잰 적이 없다.**
-2. [ADR-0011](0011-brand-tone-high-arousal.md) 이 *"착지는 안도로 둔다 — 재론하지 않는다"*
+2. [ADR-0011](../0011-brand-tone-high-arousal.md) 이 *"착지는 안도로 둔다 — 재론하지 않는다"*
    고 못박았다. 이 결정은 그 조항과 **형식적으로 부딪힌다.** 다만 ADR-0011 이 기각한
    것은 **각성원을 불안·분노로 바꾸는 것**이고, 열린 착지가 쓰는 각성원은 **자기 입장**
    (내 선택을 말하고 싶은 것)이다. 불안 증폭 금지는 그대로 유효하다.

@@ -1,10 +1,12 @@
 ---
 adr: 0156
-status: accepted
+status: superseded
 date: 2026-09-01
 topic: brand
-supersedes:
+supersedes: 0024
 superseded-by: 0493 (D6 프로필 링크만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0156: 포지셔닝은 실측이 이미 골랐다 — 없는 것은 «간판»이다

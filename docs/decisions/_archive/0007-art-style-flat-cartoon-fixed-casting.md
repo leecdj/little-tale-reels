@@ -1,10 +1,12 @@
 ---
 adr: 0007
-status: accepted
+status: superseded
 date: 2026-08-02
 topic: art
 supersedes:
 superseded-by: 0116 (§1 화풍=플랫 단일 조항만), 0118 (§1 화풍=플랫 단일 조항만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0007: 화풍은 제품과 같은 플랫 카툰, 배우는 고정 캐스팅한다

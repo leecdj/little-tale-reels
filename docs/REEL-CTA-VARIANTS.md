@@ -2,10 +2,10 @@
 
 > **왜 있나:** 카드뉴스는 [`CTA-VARIANTS.md`](CTA-VARIANTS.md)로 문구를 순환시켜 성과를 비교하는데,
 > 릴스는 정본이 없어 편마다 감으로 썼다. 그래서 뭐가 이겼는지 알 방법이 없었다.
-> 구조는 [ADR-0009](decisions/0009-cta-v3-three-blocks-launch-teaser.md)의 **4덩어리를 그대로** 쓴다 —
+> 구조는 [ADR-0009](decisions/_archive/0009-cta-v3-three-blocks-launch-teaser.md)의 **4덩어리를 그대로** 쓴다 —
 > 릴스라고 다른 문법을 만들지 않는다. **바꾸는 건 문구뿐이다.**
 >
-> 🔴 **2026-09-01 개정 ([ADR-0161](decisions/0161-cta-promise-is-an-identity-declaration.md)):
+> 🔴 **2026-09-01 개정 ([ADR-0161](decisions/_archive/0161-cta-promise-is-an-identity-declaration.md)):
 > 순환하는 칸이 둘에서 하나로 줄었다.** `promise` 는 «정기성 약속»(「매일 밤 한 편」)을
 > 버리고 **전 편 고정 정체성 선언**이 됐다 — 사용자 확정 「매일밤 한편 올리는게 어려울거같아서」.
 > 그래서 **R1~R4 가 돌리는 것은 `title`(호명) 하나뿐**이고, promise 는 아래 「고정」 표로 옮겼다.
@@ -37,7 +37,7 @@
 | 시즌 진행 바 | 없음 | **없다 — 같다** (~~있다~~ → 2026-08-08 폐기 — CTA 첫 시선을 우리 사정이 가져갔다 · REEL-SCRIPT §2 `series`·`index`·`total`) |
 | 브랜드마크 | 넣지 않는다(2026-08-06) | **넣지 않는다 — 같다** |
 
-**호명의 주어가 갈리는 이유**: [ADR-0004](decisions/0004-reel-separate-topic-from-cardnews.md)가
+**호명의 주어가 갈리는 이유**: [ADR-0004](decisions/_archive/0004-reel-separate-topic-from-cardnews.md)가
 카드뉴스=부모 고민(`TOPICS.md`) / 릴스=아이 질문(`QUESTIONS.md`)으로 진입문을 나눠놨다.
 릴스를 끝까지 본 사람은 **방금 아이가 질문하는 장면을 봤다.** 그 장면을 호명이 이어받아야
 "이거 우리 집 얘긴데"가 CTA까지 끊기지 않는다. 부모 상태를 호명하면 릴스 본문과 축이 어긋난다.
@@ -77,9 +77,9 @@ CTA 프레임을 **해설 프레임 재활용**(교실 톤 + 선생님 누끼)�
 |---|---|
 | 배경 | 크림 (`--bg-cream`) — 카드뉴스 마지막 장과 동일 |
 | 상단 그림(`img`) | 4:3 장면 — **훅의 고리를 닫는 순간**. 편마다 새로 생성 |
-| 약속(`promise`) | 🔴 **전 편 고정 · 정체성 선언 한 문장** (2026-09-01~ · [ADR-0161](decisions/0161-cta-promise-is-an-identity-declaration.md)). **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `PROMISE_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) 기제). `S16` 이 **토씨까지 일치**로 본다 |
+| 약속(`promise`) | 🔴 **전 편 고정 · 정체성 선언 한 문장** (2026-09-01~ · [ADR-0161](decisions/_archive/0161-cta-promise-is-an-identity-declaration.md)). **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `PROMISE_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md) 기제). `S16` 이 **토씨까지 일치**로 본다 |
 | 버튼(`follow`) | 🔴 **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `FOLLOW_HISTORY`(2026-09-01 에 바뀌었다 · ADR-0161). `S16` 이 토씨까지 강제한다 |
-| 제품 줄(`soft`) | 🔴 **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `SOFT_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md) — `S16` 이 토씨까지 강제한다) |
+| 제품 줄(`soft`) | 🔴 **문구 사본을 여기 안 적는다** — 정본 = `check-storyboard.py` `SOFT_HISTORY`(날짜로 가른다 · [ADR-0088](decisions/_archive/0088-cta-soft-is-the-slogan-dated.md) — `S16` 이 토씨까지 강제한다) |
 
 ## 변형 (이 한 줄만 바꾼다)
 
@@ -96,14 +96,14 @@ CTA 프레임을 **해설 프레임 재활용**(교실 톤 + 선생님 누끼)�
 > 우리 편이 늘 질문에서 출발하지는 않는다 — 「친구가 나 때렸어」처럼 **아이가 던지는 말**이
 > 출발인 편이 있다. 「말」이 질문을 포함하므로 축이 넓어지기만 하고 잃는 게 없다.
 | **R4** | 동행 · 관계 | 이 질문, 나만 받은 게 아니었어요 |
-| **R5** | 🆕 연재 · 다음 편 (**SC 시트콤 전용** · ADR-0037 — SC 는 [ADR-0114](decisions/0114-reel-system-v2-mindreading-axis-and-cast.md) 로 보류 중) | 밀리네 동네는 내일도 이래요 |
+| **R5** | 🆕 연재 · 다음 편 (**SC 시트콤 전용** · ADR-0037 — SC 는 [ADR-0114](decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) 로 보류 중) | 밀리네 동네는 내일도 이래요 |
 
 > 🔴 **R5 만 promise 를 아직 쓴다** — `다음 편: [[예고 한 줄]] — 팔로우하면 이어져요.`
 > 형태고, `S16` 이 «다음 편»을 요구한다. 하지만 R5 는 SC 전용이고 SC 는 ADR-0114 로
 > 보류 중이라 **지금 어떤 편도 이 가지를 안 탄다.** SC 를 재개하는 날 «다음 편 예고»와
 > «정체성 선언»이 한 칸을 놓고 부딪친다 — 그건 ADR-0161 「남는 것」에 열려 있다.
 >
-> ✅ **닫힌 미결: [ADR-0067](decisions/0067-reel-two-bottlenecks-follow-conversion.md) D2**
+> ✅ **닫힌 미결: [ADR-0067](decisions/_archive/0067-reel-two-bottlenecks-follow-conversion.md) D2**
 > (2026-09-01 · ADR-0161). D2 는 promise 를 «정기성 일반문»에서 **«다음 편 구체 예고»**로
 > 바꾸자고 했고, 선행 조건인 시리즈명이 [ADR-0115](decisions/0115-cover-scrim-mid-and-gemini-copy.md)
 > («시리즈명도 달지 않는다»)와 ADR-0114 Open 1 사이에 떠 있어 판정 대기였다.

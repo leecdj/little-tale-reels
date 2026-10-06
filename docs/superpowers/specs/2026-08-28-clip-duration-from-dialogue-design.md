@@ -2,7 +2,7 @@
 
 > 작성 2026-08-28 · 브랜치 `feat/clip-duration-from-dialogue` · 상태: **스펙 검토 대기**
 > 결정 권위는 ADR 이다. 이 문서는 «무엇을 어떻게 지을지»이고,
-> [ADR-0032](../../decisions/0032-reel-runtime-budget-measured-on-mp4.md) ③ 의 전제를
+> [ADR-0032](../../decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md) ③ 의 전제를
 > 갈음하는 **ADR-0132** 가 같이 나간다.
 > 🔴 **정정** (Task 9 리뷰 · 2026-08-29): 초판은 여기에 ADR-0097 도 같이 적었는데,
 > 그 문서(`meta.noPeek` — 연구 «예고» 컷만 빼는 손잡이)는 이 설계와 무관하다.

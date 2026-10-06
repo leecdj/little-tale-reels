@@ -19,8 +19,8 @@ superseded-by:
 
 | 걸리는 것 | 어디 | 기계 |
 |---|---|---|
-| 외부 클립을 산출물에 싣는 것 | [ADR-0012](0012-benchmark-boundary.md) §2 · [ADR-0045](0045-public-logged-out-fetch-allowed.md) §4 | 없음 (사람) |
-| 아이 대사 없는 편 (앵커 밀리) | [ADR-0114](0114-reel-system-v2-mindreading-axis-and-cast.md) D3 | `check-storyboard.py` **S69** |
+| 외부 클립을 산출물에 싣는 것 | [ADR-0012](_archive/0012-benchmark-boundary.md) §2 · [ADR-0045](0045-public-logged-out-fetch-allowed.md) §4 | 없음 (사람) |
+| 아이 대사 없는 편 (앵커 밀리) | [ADR-0114](_archive/0114-reel-system-v2-mindreading-axis-and-cast.md) D3 | `check-storyboard.py` **S69** |
 | AI 를 앞에 세우는 것 | [POSITIONING §6](../POSITIONING.md) | `check-profile.py` P5 — **간판 전용**이라 편에는 안 걸린다 |
 
 셋 중 **첫째만 새 결정이 필요하다.** 둘째는 S69 가 이미 `meta.waive.S69` 탈출구를

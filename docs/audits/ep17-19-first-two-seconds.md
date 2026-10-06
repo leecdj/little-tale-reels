@@ -1,6 +1,6 @@
 # EP.17~19 «첫 2초» 테스트 — 기록표
 
-> 신설 2026-09-24 · 근거 [ADR-0520](../decisions/0520-the-first-two-seconds-carry-one-line.md)
+> 신설 2026-09-24 · 근거 [ADR-0520](../decisions/_archive/0520-the-first-two-seconds-carry-one-line.md)
 > 진단 정본: `littletale_kids_진단_및_EP17-19_테스트_정본_2026-09-24.md` §7
 > **이 표가 판정의 유일한 자리다.** 값이 채워지기 전에는 채택도 기각도 없다.
 
@@ -19,7 +19,7 @@
 
 🔴 **진단이 제안한 것보다 약한 테스트다.** 진단 §6-1 은 «커버를 영상에서 빼고, 첫 2초에
 큰 인용 한 줄만, 간판은 2초 뒤에»였다. 사장님이 실물을 보고 좁혔다
-([ADR-0520](../decisions/0520-the-first-two-seconds-carry-one-line.md) **D6**) —
+([ADR-0520](../decisions/_archive/0520-the-first-two-seconds-carry-one-line.md) **D6**) —
 첫 화면 글자 덩어리는 «넷 → 둘»이지 «하나»가 아니고, 정지 커버는 0.2 → 0.1초지 0 이 아니다.
 **효과가 없다고 나와도 «진단이 틀렸다»가 아니라 «이만큼 바꿔서는 안 움직였다»가 결론이다.**
 
@@ -62,7 +62,7 @@ AI 가 한다. 요청은 **여섯 편을 묶어 한 번**만 한다.
 
 🔴 **팔로우율은 판정 기준이 아니다** — 이 테스트의 축은 **도달**이다(관문 ① ·
 [ADR-0439](../decisions/0439-three-gates-and-whose-side-the-title-takes.md)).
-다만 [ADR-0520](../decisions/0520-the-first-two-seconds-carry-one-line.md) 이
+다만 [ADR-0520](../decisions/_archive/0520-the-first-two-seconds-carry-one-line.md) 이
 ADR-0495 D1(간판 셋째 줄 = 아이 편 드는 제목)을 이 편들에서 걷었으므로 **팔로우율이
 떨어지는지는 같이 본다.** 떨어지고 도달이 그대로면 ADR-0495 D1 이 이긴 것이고 되돌린다.
 
@@ -70,7 +70,7 @@ ADR-0495 D1(간판 셋째 줄 = 아이 편 드는 제목)을 이 편들에서 �
 
 - EP.15 를 **다시 올리지 않는다** — 중복으로 보이고 이미 본 사람에게 또 뜬다
 - EP.17·18·19 를 EP.14~16 과 **같은 시간대**에 올린다
-  (일요일 제외 20:00 · [ADR-0185](../decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md) ·
+  (일요일 제외 20:00 · [ADR-0185](../decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md) ·
   슬롯은 `python3 scripts/next-slot.py`)
 - **게시 후 지우거나 다시 올리지 않는다** — 추천 테스트가 매번 초기화된다
 - 소재는 평소처럼 고른다 (`python3 scripts/rank-performance.py` 부터)
@@ -80,4 +80,4 @@ ADR-0495 D1(간판 셋째 줄 = 아이 편 드는 제목)을 이 편들에서 �
 - EP.14~16 의 7일 뒤 값 — 위 표의 ❌ 칸
 - 벤치마크 계정의 팔로우 전환율 (비공개)
 - 인스타 «시험용 릴스(Trial reels)»를 이 계정에서 쓸 수 있는지
-- 링크 클릭·사이트 유입 (`?src=igbio`) 수치 — [ADR-0493](../decisions/0493-the-profile-link-goes-live-with-a-tag.md)
+- 링크 클릭·사이트 유입 (`?src=igbio`) 수치 — [ADR-0493](../decisions/_archive/0493-the-profile-link-goes-live-with-a-tag.md)

@@ -79,7 +79,7 @@ ADR-0024으로 승격한다(문서: `docs/decisions/0024-intro-class-pinned-trio
 | **성과 판정** | `SCORECARD` **표본에서 제외** | ↓ |
 
 🔴 **형식 번호를 안 주는 이유가 중요하다.** `F4`를 만들면 게시 0편 상태에서 표본이 더 흩어진다 —
-[ADR-0017](../../decisions/0017-open-landing.md)이 같은 이유로 `F4` 신설을 이미 기각했다.
+[ADR-0017](../../decisions/_archive/0017-open-landing.md)이 같은 이유로 `F4` 신설을 이미 기각했다.
 `intro`는 **F1~F3와 경쟁하는 형식이 아니라 다른 계급**이다. 3편뿐이고 교체도 거의 안 하니
 공유율·완주율 표본에 섞이면 F1~F3 판정만 오염시킨다.
 

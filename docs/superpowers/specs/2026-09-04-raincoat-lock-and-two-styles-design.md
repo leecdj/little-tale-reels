@@ -1,6 +1,6 @@
 # 우비 상시 고정 + 화풍 2종 + 턴어라운드 시트 — 설계
 
-> 결정의 권위는 [ADR-0273](../../decisions/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md) 이다.
+> 결정의 권위는 [ADR-0273](../../decisions/_archive/0273-the-raincoat-is-the-signature-and-styles-narrow-to-two.md) 이다.
 > 이 문서는 **어떻게 구현할지**만 적는다. 둘이 갈리면 ADR 이 이긴다.
 
 날짜: 2026-09-04 · 브랜치: `claude/character-sheet-creation-4423cf` ·
@@ -212,7 +212,7 @@ S70 판정:
 | `brand/assets/style-anchors/*.png` | **남긴다** |
 | `brand/assets/cta/R*-flat.png` · `-paint.png` | **남긴다** |
 
-🔴 [ADR-0209](../../decisions/0209-clay-is-retired-before-it-opened.md) 가 clay 를 **지운**
+🔴 [ADR-0209](../../decisions/_archive/0209-clay-is-retired-before-it-opened.md) 가 clay 를 **지운**
 이유는 재고가 0편이라서다. `flat` 9편 · `paint` 7편은 다르다 — 옛 `2d` 를 은퇴시킨 방식
 그대로 간다.
 
@@ -224,7 +224,7 @@ S70 판정:
 | `brand/assets/style-anchors/2d.png` 재생성 | 선 굵기를 `milli-cut.png` 수준으로 — 2026-08-27 반려 사유를 갠다 |
 
 🔴 `2d` 앵커를 다시 구워도 **재고 `2d` 편 2건은 다시 굽지 않는다**
-([ADR-0118](../../decisions/0118-four-styles-soft-flat.md) 이 앵커를 고치는 대신 은퇴시킨
+([ADR-0118](../../decisions/_archive/0118-four-styles-soft-flat.md) 이 앵커를 고치는 대신 은퇴시킨
 그 이유 — 승인된 편의 배우가 바뀐다).
 
 ### B5. 문서
@@ -253,7 +253,7 @@ S70 판정:
 
 - 재고 편의 우비 소급 재생성
 - `flat`·`paint` 편의 재예약·재발행
-- `CASTS` 를 한 곳으로 합치는 리팩터링 ([ADR-0116](../../decisions/0116-style-roulette-and-promise-word.md) 이
+- `CASTS` 를 한 곳으로 합치는 리팩터링 ([ADR-0116](../../decisions/_archive/0116-style-roulette-and-promise-word.md) 이
   「다섯 번째 화풍이 생기는 날」로 걸어 둔 약속이다 — 지금은 둘로 **줄어드는** 중이라 조건이 아니다)
 - 엄마·아빠 외 배역(토리·오냐·선생님)의 턴어라운드 시트
 

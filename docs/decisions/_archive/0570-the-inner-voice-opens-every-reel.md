@@ -1,10 +1,12 @@
 ---
 adr: 0570
-status: accepted
+status: superseded
 date: 2026-10-01
 topic: reel
 supersedes:
 superseded-by: 0611
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0570: 릴스는 속마음으로 연다 — 골격이 «훅=대사»에서 «1번=속마음»으로 뒤집혔다
@@ -60,7 +62,7 @@ superseded-by: 0611
 
 ### D2 — 마지막 칸의 «바람»은 **안 바뀐다**
 
-`S114`(「⑤는 엄마에게 바라는 것 하나로 닫는다」 · 2026-09-22 · [ADR-0474](0474-the-last-inner-line-faces-the-mother.md))는 그대로 산다.
+`S114`(「⑤는 엄마에게 바라는 것 하나로 닫는다」 · 2026-09-22 · [ADR-0474](0474-the-curtain-carries-one-line-for-the-parent.md))는 그대로 산다.
 사장님이 골격을 다시 말할 때 **「속마음 → 대사 → 속마음 → 속마음 **+바람**」**이라고
 바람을 명시했다. 바뀐 건 **앞쪽**이지 착지가 아니다.
 

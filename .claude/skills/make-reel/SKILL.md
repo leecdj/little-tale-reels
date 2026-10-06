@@ -7,7 +7,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 
 릴스는 **카드뉴스의 영상판이 아니다.** 별도 주제·별도 대본·별도 문법으로 만든다.
 카드뉴스가 `TOPICS.md`의 **부모 고민**에서 출발한다면, 릴스는 `QUESTIONS.md`의 **아이의 질문**에서
-출발한다([ADR-0004](../../../docs/decisions/0004-reel-separate-topic-from-cardnews.md)).
+출발한다([ADR-0004](../../../docs/decisions/_archive/0004-reel-separate-topic-from-cardnews.md)).
 (카드뉴스는 `make-cardnews`)
 
 ## 🔴 제0규칙 — 첫 줄에서 멈추고 끝까지 보게 · **자는 두 번 댄다** (2026-09-16 사용자 확정)
@@ -29,7 +29,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 | 굽기 전 심판 | **Phase 2-5** | `reel-referee` **판정 ⓪** |
 | 🆕 **구워진 실물을 보고** | **Phase 6-0** | 오케스트레이터 — mp4 를 보고 다시 쓴다 |
 
-## 🔴 최우선 규칙 — 나레이터는 입을 안 움직인다 (2026-09-06 · [ADR-0335](../../../docs/decisions/0335-the-narrator-never-moves-their-mouth.md))
+## 🔴 최우선 규칙 — 나레이터는 입을 안 움직인다 (2026-09-06 · [ADR-0335](../../../docs/decisions/_archive/0335-the-narrator-never-moves-their-mouth.md))
 
 사용자가 **「항상 지켜야 하는 최우선 규칙」**으로 못 박았다. 대본을 쓰기 전에 이것부터 본다:
 
@@ -73,7 +73,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 ## 먼저 읽는다
 🔴 **`docs/REEL-EMOTION.md` 가 감정 설계의 권위다** (2026-08-20 신설 — 방아쇠·몸·얼굴 3층) ·
 🔴 **`docs/REEL-GRAMMAR.md` 가 릴스 문법의 권위다** (`REEL.md` 를 갈음 · 2026-08-16) ·
-[ADR-0010](../../../docs/decisions/0010-reel-format-hybrid-storyboard.md)(형식) ·
+[ADR-0010](../../../docs/decisions/_archive/0010-reel-format-hybrid-storyboard.md)(형식) ·
 `docs/REEL-SCRIPT.md`(필드 사전) · `docs/REEL-CTA-VARIANTS.md`(CTA) · `docs/VIDEO.md`(구현 함정)
 
 ## 형식 한 줄
@@ -81,7 +81,7 @@ description: Little Tale 인스타 릴스/숏폼 영상을 만들 때 반드시 
 🔴 **자막은 1종이다** — 검은 라운드 박스·흰 글씨·한 줄·**18자 이하**([REEL-GRAMMAR](../../../docs/REEL-GRAMMAR.md) §5 · 이식 규칙 `T11`).
 말풍선·❌ 표시·선생님 말풍선을 쓰지 않는다. `make-storyboard.sh` 가 하드 실패시킨다.
 
-## 🔴 역할 분담 — 누가 어디까지 하나 ([ADR-0016](../../../docs/decisions/0016-reel-handoff-three-outputs-capcut-audio.md))
+## 🔴 역할 분담 — 누가 어디까지 하나 ([ADR-0016](../../../docs/decisions/_archive/0016-reel-handoff-three-outputs-capcut-audio.md))
 
 | | 🤖 AI | 👤 주은님 |
 |---|---|---|
@@ -201,7 +201,7 @@ Read 로 열어 **원본 대사를 받아 적는다.** 이게 «대사·글 톤�
 
 ## Phase 1: 주제 선정
 
-### 🔴 Phase 1-0 — 성과 원장부터 읽는다 (2026-08-27 · [ADR-0114](../../../docs/decisions/0114-reel-system-v2-mindreading-axis-and-cast.md))
+### 🔴 Phase 1-0 — 성과 원장부터 읽는다 (2026-08-27 · [ADR-0114](../../../docs/decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md))
 
 ```bash
 python3 scripts/rank-performance.py     # 우리 게시 실측 정렬 — 주제 축은 이게 정한다
@@ -299,7 +299,7 @@ Gemini 가 제목(앞줄/뒷줄)·훅 자막·대사 후보 N세트를 내고 �
 찍는다. **사람이 고른 세트만** 대본에 들어간다 — 자동 주입 금지. 표면 어구
 («진짜 이유»·«머릿속») 반복은 기본 회피 목록이 막는다.
 
-🔴 **화풍도 대본 전에 정한다** ([ADR-0116](../../../docs/decisions/0116-style-roulette-and-promise-word.md)):
+🔴 **화풍도 대본 전에 정한다** ([ADR-0116](../../../docs/decisions/_archive/0116-style-roulette-and-promise-word.md)):
 사용자가 «플랫/3D/그림책»으로 시켰으면 그 값, 아니면 `python3 scripts/pick-cast.py <슬러그>`.
 결과를 `meta.cast` 에 박는다 — `S70` 이 강제한다. 화풍 사전은 `DESIGN-STANDARD §6`.
 
@@ -412,7 +412,7 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.json /tmp/{slug}-des
 
 ## Phase 2-4: 🔴 연구 구간 = **릴스의 마지막 장** (전 형식 · ADR-0046 → **ADR-0055**)
 
-🔴 **투표 착지는 폐지됐다** ([ADR-0055](../../../docs/decisions/0055-research-card-is-the-landing.md) ·
+🔴 **투표 착지는 폐지됐다** ([ADR-0055](../../../docs/decisions/_archive/0055-research-card-is-the-landing.md) ·
 2026-08-24 사용자 «cta 뒤에서 두 번째 장에 토론 투표는 없애고, 그 자리에서 선생님이 상황에
 맞게 연구 가져와서 설명»). 꼬리는 하나다:
 
@@ -425,7 +425,7 @@ python3 ~/.claude/skills/copydesk/build.py /tmp/{slug}-spec.json /tmp/{slug}-des
 🔴 연구 구간이 없으면 `S60` 이 **경고가 아니라 실패**를 낸다 — 착지를 연구에 맡겼으니까.
 
 연구 카드는 **드라마(F1·F2·SC)도 예외가 아니다**
-([ADR-0046](../../../docs/decisions/0046-research-card-in-every-reel.md) 이 ADR-0043 §1 을 갈음 · 2026-08-23
+([ADR-0046](../../../docs/decisions/_archive/0046-research-card-in-every-reel.md) 이 ADR-0043 §1 을 갈음 · 2026-08-23
 사용자 «항상 매번 릴스 마지막은 선생님이 나와서»). 연구 카드는 «이 편의 볼 이유»가 아니라
 **계정의 전문성 서명**이라 형식과 무관하다.
 
@@ -648,7 +648,7 @@ python3 scripts/check-layer2.py output/drafts/{slug} --init
   🔴 `prepend-cover.sh` 는 **건너뛰는 단계가 아니다** — 1·2호가 커버 없이 나갔다
   (사용자 「훅썸네일도 생성해서 최종 영상으로」). 커버가 곧 그리드 썸네일이다.
 
-### 🔴 Phase 5-0-b: 첫 화면 규격 — `meta.bugTitle: false` 편 (2026-09-25 · [ADR-0520](../../../docs/decisions/0520-the-first-two-seconds-carry-one-line.md))
+### 🔴 Phase 5-0-b: 첫 화면 규격 — `meta.bugTitle: false` 편 (2026-09-25 · [ADR-0520](../../../docs/decisions/_archive/0520-the-first-two-seconds-carry-one-line.md))
 
 진단 실측(앱 유지 그래프 · EP.14·15·16·때린게아닌데): **2초에 41~53% 가 넘긴다.**
 포맷·길이·커튼 유무와 상관없이 네 편이 같았다. 그래서 첫 화면의 글자를 줄이고
@@ -855,7 +855,7 @@ python3 scripts/check-comment.py    output/drafts/{slug}
 | `reel.srt` | 자막 문구 + 타이밍 초안 | CapCut에 얹어 문구를 안 다시 친다 |
 | `caption.txt` | 게시 캡션 | 🔴 **v7 이야기형**이다 — 첫 줄 `[EP.NN] 행동 한 줄` + 🙋 🧠 💡 💬 💾 ❤️ (ADR-0604) |
 | ~~`caption-question.json`~~ | 🔺 **v4 시대의 파일** — 캡션이 «질문 한 줄»이던 때의 근거다 | v7 의 💬 질문은 그 편의 장면에서 나온다. **새로 만들지 않는다**. 옛 편에 있는 것은 그대로 둔다 |
-| ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. **파일이 없는 것이 정상**이고 생성기도 안 만든다 |
+| ~~`comment.txt`~~ | 🔴 **폐지** (2026-08-27 · [ADR-0087](../../../docs/decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)) | 첫 댓글을 안 단다. **파일이 없는 것이 정상**이고 생성기도 안 만든다 |
 
 ⚠️ SRT 타이밍은 **대본 계획값**이다 — 실제 클립 길이와 다를 수 있으니 CapCut에서 맞춘다.
 
@@ -881,7 +881,7 @@ v7 은 거기에 `[EP.NN] 아이가 하는 행동 한 줄`을 놓고, 바로 아
 | 계약 | 규격 위반 |
 | **자막 자리 ↔ 음성 길이 일치** | 음성을 다시 굽고 `fit-to-voice.py` 를 안 돌린 것 (mtime 으로는 못 잡는다 — 대본이 항상 더 새롭다. **내용을 본다**) |
 | **파생 신선도** | 대본을 고치고 프레임을 안 굽거나, 프레임을 굽고 합성을 안 한 것 |
-| 🆕 **실물 길이·정지** | 대본 합계로는 안 보이는 것 — 계약이 보던 19.0초가 실물로는 29.0초였다. `ffprobe` + `freezedetect n=0.001` 로 다시 잰다: 총 길이 ≤ 형식 상한(드라마 20 / 정보 30) · 꼬리 정지 ≤5초 · 컷 안 정지 ≤ 컷 합의 15% ([ADR-0032](../../../docs/decisions/0032-reel-runtime-budget-measured-on-mp4.md)) |
+| 🆕 **실물 길이·정지** | 대본 합계로는 안 보이는 것 — 계약이 보던 19.0초가 실물로는 29.0초였다. `ffprobe` + `freezedetect n=0.001` 로 다시 잰다: 총 길이 ≤ 형식 상한(드라마 20 / 정보 30) · 꼬리 정지 ≤5초 · 컷 안 정지 ≤ 컷 합의 15% ([ADR-0032](../../../docs/decisions/_archive/0032-reel-runtime-budget-measured-on-mp4.md)) |
 | board.png · faces/ | **사람이 눈으로 봐야 하는 것이 안 구워진 상태** |
 | 층 2 · 픽셀 | 검수 미완 · 규격 |
 | 인계 묶음 | 커버·캡션·첫 댓글·SRT 누락 |

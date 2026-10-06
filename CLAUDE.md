@@ -19,7 +19,7 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 이유로 **수요·근거 없는 주제를 올리지 않는다.** 문장도 같다 — North Star 를 말로 집어넣지
 않는다. 장면이 그쪽이면 그걸로 됐다. 제품 축은 티어가 아니라 **편성 비중**으로 다룬다
 (`docs/TOPICS.md` 배분표). 🔴 **주제 선정은 성과 원장부터다**
-(`python3 scripts/rank-performance.py` · [ADR-0114](docs/decisions/0114-reel-system-v2-mindreading-axis-and-cast.md)) —
+(`python3 scripts/rank-performance.py` · [ADR-0114](docs/decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md)) —
 외부 수요(`python3 scripts/rank-questions.py`)는 **실측 없는 축의 탐색용**이다.
 외부 수요는 우리 성과를 예측하지 못했다.
 🔴 **그 표는 관문을 셋으로 읽는다 — ①도달 ②체류 ③팔로우**
@@ -52,17 +52,17 @@ Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직�
 4. **먹힌 구조는 이식한다. 산출물은 복제하지 않는다.** 훅 유형·컷 순서·감정 곡선·문형 뼈대까지
    가져오되, 문장·이미지·클립을 그대로 쓰지 않는다(도달이 깎이고 법적 노출이 있다).
    **공개·로그아웃 자동 취득은 한다. 로그인 스크래핑·가짜 계정은 안 한다**
-   ([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](docs/decisions/0012-benchmark-boundary.md) §4 를 갈음).
+   ([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](docs/decisions/_archive/0012-benchmark-boundary.md) §4 를 갈음).
 5. **가격·할인 프로모 언급 금지.** (N원 단일가, 폐기된 할인 재론 금지.)
 6. **아이 개인정보·얼굴·음성 수집 없음.** 콘텐츠는 부모 대상.
 7. 팩트(조회수·수치·경쟁사)는 추측 금지. 모르면 "확인 필요"로 표시.
 8. 🔴 **«끝» = main 도착.** 로컬 커밋도, **열린 PR 도** 끝이 아니다 —
    `./scripts/branch-finish.sh` 가 push → PR → **게이트 통과하면 머지까지** 한다
-   (2026-09-02 개정 · [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md)).
+   (2026-09-02 개정 · [ADR-0170](docs/decisions/_archive/0170-finish-means-arrival-not-a-pull-request.md)).
    브랜치는 `./scripts/branch-start.sh <이름>` 으로만 딴다(항상 `origin/main` 에서).
    🔴 **편 산출물이 걸린 브랜치도 자동으로 머지된다** — 대신 `ship-check` 가 **하드**다
    ([ADR-0177](docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md)
-   이 [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md) 의 편승인
+   이 [ADR-0170](docs/decisions/_archive/0170-finish-means-arrival-not-a-pull-request.md) 의 편승인
    조항을 걷었다). 사람이 안 볼 것이면 기계가 본다. 사람이 **더 볼 게 남았으면 `--no-merge`**.
    🔴 `--merge-content` 는 **받기만 하고 아무 일도 안 한다** — 옛 문서와 기억에 남아 있어서
    죽이지 않을 뿐이다. 붙여도 안 붙여도 같다. 근거는 아래 §「세션이 여럿이다」 6·7·11.
@@ -127,7 +127,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
 그 규칙을 버린다(절대룰만 예외). 첫 줄은 **핵심을 다 말하지 않고** 구체적인 상황·대사·의외의 행동으로 연다.
 🔴 **업무 순서는 «대본 작성 → 릴스 생성 → 대본 재검수·재작성»** 이다 — 구워진 실물(클립·그림·시각 요소)을
 보고 같은 자를 **한 번 더** 댄다(`make-reel` **Phase 6-0** · 게이트 ② 전 필수 · 재작성은 **굽지 않는 범위가 기본**).
-🔴 **릴스의 기본 축은 «속마음 번역»(F1·F3)이다** — 2026-09-06 에 하루 동안 시트콤으로 갔다가 **되돌렸다**([ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) 가 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음). 근거는 성과 원장이다 — 상위 4편이 전부 속마음 축이고, **SC 한 편은 도달 N · 팔로우 N** 이었다. 사용자 판정: 「팔로우하고 싶은 욕구가 안 생긴다. 그래서 뭐 싶어. 아무런 유용함이 없어」.
+🔴 **릴스의 기본 축은 «속마음 번역»(F1·F3)이다** — 2026-09-06 에 하루 동안 시트콤으로 갔다가 **되돌렸다**([ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) 가 [ADR-0336](docs/decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) D1 을 갈음). 근거는 성과 원장이다 — 상위 4편이 전부 속마음 축이고, **SC 한 편은 도달 N · 팔로우 N** 이었다. 사용자 판정: 「팔로우하고 싶은 욕구가 안 생긴다. 그래서 뭐 싶어. 아무런 유용함이 없어」.
 🔴 **웃음은 팔로우 이유가 아니다** — 부모가 «내 아이를 더 잘 읽게 되는» 자리가 팔로우를 만든다.
 🔴 **가족 시트콤 「밀리는 못말려」는 보관됐다** (2026-09-07 · ADR-0348 · 실측 도달 N · 팔로우 N). 스킬·직원은 `.claude/_archive/skills/make-sitcom` · `.claude/_archive/agents/{sitcom-showrunner,sitcom-writer,gag-doctor,bible-keeper}` 에 있고, 세계관 [`docs/SERIES-BIBLE.md`](docs/SERIES-BIBLE.md) 는 **지우지 않는다** — 되살리는 조건은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md) **D4** 다. 「릴스 만들어줘」는 `make-reel` 이다.
 **벤치마크 URL 이 오면** `docs/QUEUE.md` 의 칸에 먼저 적고 `scripts/fetch-ref.sh` 로 받는다 —
@@ -135,7 +135,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
 트렌드 수집·분석 요청은 `collect-trends`. 단순 질문은 직접 응답.
 사용자가 "어떻게 하면 되지"류로 물으면 `docs/WORKFLOW.md`를 근거로 답한다.
 
-**구조·훅 다양성(카드뉴스)** 은 트랙과 함께 보관됐다 — 규격은 `docs/_archive/RECIPES.md` · [ADR-0022](docs/decisions/0022-cardnews-debate-format.md) · [ADR-0152](docs/decisions/0152-cardnews-track-paused.md). 릴스의 훅 다양성은 `docs/HOOKS.md` 3극 + `meta.hook_type`(check-storyboard 가 강제)이 맡는다.
+**구조·훅 다양성(카드뉴스)** 은 트랙과 함께 보관됐다 — 규격은 `docs/_archive/RECIPES.md` · [ADR-0022](docs/decisions/_archive/0022-cardnews-debate-format.md) · [ADR-0152](docs/decisions/_archive/0152-cardnews-track-paused.md). 릴스의 훅 다양성은 `docs/HOOKS.md` 3극 + `meta.hook_type`(check-storyboard 가 강제)이 맡는다.
 
 **표정 연기 (1순위 · [ADR-0035](docs/decisions/0035-every-face-on-screen-acts.md)):**
 화면에 선 사람은 **전부** 표정을 연기한다 — 엄마·아빠도 예외가 아니다. 지시가 없는 자리에
@@ -244,14 +244,14 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
   🔴 승인은 «그때 그 그림»에만 붙는다: 한 컷이라도 다시 구우면 해시가 달라져 승인이 깨진다
   (「한 장만 바꿨으니 괜찮겠지」가 제일 비싼 자리다).
 - ❌ 사람 필요: 최종 승인 · 게시 · **URL 한 줄 붙여넣기**(`docs/QUEUE.md`)
-  · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/0186-buffer-upload-is-the-approval.md)).
+  · 🔴 **버퍼 적재가 «승인»이다**([ADR-0186](docs/decisions/_archive/0186-buffer-upload-is-the-approval.md)).
     올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → **머지**(`branch-finish.sh`).
     🔴 **MCP `edit_post` 로 «갈아끼우면» 그 한 몸이 끊긴다** (2026-09-20 실측 · 여섯 편이
     조용히 빠졌다). 보관은 `publish-buffer.sh` 안에서만 불리므로, 예약의 영상만 바꿨을
     때는 **손으로 부른다**: `./scripts/archive-reel.sh output/drafts/<슬러그>`.
     🔴 **발행 시각은 종류마다 갈렸다 — 릴스 매일 19:00 · 카드뉴스 매일 21:00 · 일요일 포함**
     (2026-10-02 사장님 확정 · [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md)
-    가 [ADR-0185](docs/decisions/0185-publishing-cadence-caption-line-and-explicit-channel.md)
+    가 [ADR-0185](docs/decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md)
     **D1·D2 를 갈음**했다 — 「일요일 제외 20:00」과 릴스 간격 경고는 죽었다. **D4 채널 명시는 산다**).
     🔴 **릴스를 21:00 에 넣지 않는다** — 거기는 카드뉴스(Aside 담당) 자리고 `publish-buffer.sh` 가 거절한다.
     🔴 **버퍼에 올릴 때 캡션은 «항상» v7 이야기형이다** (2026-10-02 사장님 지시 · ADR-0604 **D6**).
@@ -259,8 +259,8 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
     `[EP.NN]` 머리가 없거나 · 옛 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)이거나 · 뼈대 자리표시자가 남았으면 멈춘다.
     이미 나간 편을 일부러 다시 올릴 때만 `--caption-era-waive "<왜>"` (카드뉴스에는 안 걸린다).
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
-  · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
-    이 [ADR-0158](docs/decisions/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
+  · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/_archive/0176-owner-voice-is-for-author-reels-only.md)
+    이 [ADR-0158](docs/decisions/_archive/0158-voice-is-the-owner-face-stays-milly.md) 범위를 좁혔다).
     사장님이 **화자로 서는** 편(작가·자기 소개)만 직접 녹음한다:
     `python3 scripts/gen-voice-onetake.py <폴더> --print-script` → 녹음 → `--takes <폴더>`.
     🔴 **그 밖의 편은 전부 TTS 가 기본이다** — `--takes` 없이 그냥 돌린다(✅ 자동 쪽이다).
@@ -383,7 +383,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
        ⓒ`frames/*.png` 는 **일부러 안** 가져온다 — 렌더 게이트의 입력이라, 깔아 두면 내
        렌더가 조용히 실패해도 옛 프레임으로 통과한다.
    🔴 **그 기계가 «나가는 쪽» 한 방향뿐이었다 — 돌아오는 길이 없었다** (2026-09-03 신설 ·
-     [ADR-0236](docs/decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)).
+     [ADR-0236](docs/decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)).
      편이 **워크트리에서 태어나면** 이진 산출물이 본 체크아웃에 한 번도 안 오고, 그
      워크트리를 지우는 순간 **같이 죽는다.** git 이 든 텍스트만 남는다.
      실측: 예약된 릴스 세 편(깜깜한방·비교당할때·미워)의 `scenes`·`clips`·`voice` 가
@@ -438,7 +438,7 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
      정지 신호는 **워크트리 전부가 공유**한다(`--git-common-dir`).
 
 11. 🔴 **머지도 시스템이 한다 — «끝»은 도착이다** (2026-09-02 신설 · 사용자 확정 ·
-    [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md)).
+    [ADR-0170](docs/decisions/_archive/0170-finish-means-arrival-not-a-pull-request.md)).
     §7 이 «로컬 커밋은 끝이 아니다»로 한 칸 올렸는데, **PR 도 끝이 아니었다.** 열린 PR 은
     다른 세션이 fetch 해도 «아직 안 들어온 것»이라 그 위에서 갈라질 수 없다 — §7 이 세운
     문제가 한 칸 뒤에서 그대로 재발했다. `branch-finish.sh` 가 머지까지 간다.
@@ -476,9 +476,9 @@ zip 으로 준다.** 우리가 만드는 것은 **캡션 하나**다. 슬라이�
 | **의사결정 자문** (포지셔닝·오퍼·타겟) | `~/dev/second-brain-knowledge/advisors/_panel.md` — 반드시 `opposes` 쌍을 같이 소환 | 방향이 갈릴 때 |
 | 🆕 **기업 방향 · 사업 3층 · 12개월 로드맵** (2026-09-22 확정) | `docs/DIRECTION.md` — **사장님이 직접 쓴 것**이고 회사 방향의 유일한 권위. 커머스는 축 전환이 아니라 생태계 **세 번째 층**이다 — 절대룰·North Star·POSITIONING 은 **안 바뀌었다**. 판정·충돌 해소는 [ADR-0475](docs/decisions/0475-commerce-is-a-third-layer-not-a-new-axis.md) | **회사가 어디로 가는지 물을 때** · 커머스·굿즈·착장·PB 얘기가 나올 때 · 「이거 절대룰 2 위반 아닌가」 싶을 때 |
 | **브랜드 정의 · 계정 간판** (본질·축·화자·메시지 3층·이름칸·소개글·핀) | `docs/POSITIONING.md` — 「우리 계정이 뭘 파는 계정인가」의 **유일한 권위**. 문안 실물은 `brand/profile.json`, 기계는 `scripts/check-profile.py` | **간판·소개·외부 소개 문구를 쓸 때** · 새 채널을 열 때 |
-| **시리즈 세계관** (「밀리는 못말려」 · 🔴 트랙 보관 중 · ADR-0348) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**(지우지 않는다). 형식은 `docs/_archive/REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/0336-the-track-turns-into-a-family-sitcom-series.md) · 🔴 **축 되돌림은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md)** | **시트콤 편을 명시적으로 시킬 때만** (기본 축이 아니다) |
+| **시리즈 세계관** (「밀리는 못말려」 · 🔴 트랙 보관 중 · ADR-0348) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**(지우지 않는다). 형식은 `docs/_archive/REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) · 🔴 **축 되돌림은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md)** | **시트콤 편을 명시적으로 시킬 때만** (기본 축이 아니다) |
 | **회의 루틴 · 웹 오피스 — 🔴 폐지** (2026-09-14 · CEO) | 루틴은 지웠고 스킬은 `.claude/_archive/skills/office-meeting` 에 보관. 지난 회의록·보고서·결정은 `office/` 에 그대로 있고 **결정 원장은 계속 권위**다(`office/README.md`). 설계는 `docs/OFFICE.md` · 결정은 [ADR-0347](docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) | **사람이 「회의 열어줘」라고 명시할 때만** — 자동으로는 안 돈다. 열린 결정은 평소 대화에서 닫는다 |
-| 🆕 **회사 설계서** (부서 7 · 운영 리듬(시계) · 회의실 · 순서 A~E) | `docs/COMPANY.md` — 회사 «전체»의 유일한 설계서. 빈자리는 `performance-planner`·`performance-analyst` (~~`follow-reason-referee`~~ 는 2026-10-02 에 보관됐다 · ADR-0614). 결정은 [ADR-0346](docs/decisions/0346-the-company-departments-rhythm-and-the-meeting-room.md) | **회사 구조·루틴·회의실을 만들거나 바꿀 때** |
+| 🆕 **회사 설계서** (부서 7 · 운영 리듬(시계) · 회의실 · 순서 A~E) | `docs/COMPANY.md` — 회사 «전체»의 유일한 설계서. 빈자리는 `performance-planner`·`performance-analyst` (~~`follow-reason-referee`~~ 는 2026-10-02 에 보관됐다 · ADR-0614). 결정은 [ADR-0346](docs/decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md) | **회사 구조·루틴·회의실을 만들거나 바꿀 때** |
 | 🆕 **장면 그림을 «드라마»로 굽는 법** (한 장면·시간 순 · 무대 가르기 · 앵글 분배 · 소품 · 옷은 서명 · 마지막은 표정 · 함정 6) | `docs/SCENE-DIRECTING.md` — **그림의 유일한 권위**. 2026-09-22 사장님 「사진이 다 연결되어야 하는데 하나의 흐름처럼 드라마처럼」에서 나왔고 근거는 전부 그날 실측이다. 기계는 `scene-prompt.py`(드라마 블록·옷 잠금·컷 단위 주인공)·`gen-scenes.sh`·`clip-prompt.py`(마지막은 얼굴) | **편의 `scene`·`props` 를 쓰기 전에** · 그림이 편마다 비슷해 보일 때 · 같은 컷을 두 번 다시 굽게 됐을 때 |
 | 🆕 **제작국 부서 지도 · 연출 문법** (대사=입 · 속마음=얼굴로 다가감 · 회상 표지) | `docs/PRODUCTION.md` — 부서·직원·Phase 의 **유일한 지도**. 카메라 어휘는 `docs/CINEMATOGRAPHY.md`. 직원은 `cinematographer`·`script-supervisor`, 기계는 `K84`·`K85`. 결정은 [ADR-0345](docs/decisions/0345-a-directing-department-inner-voice-approaches-the-face.md) | **컷을 어떻게 찍을지 정하거나 굽기 직전** |
 | 🆕 **연구 선생님 말투** (되감기 포맷 정리 컷 · 눈높이 이식 · 실존 인물 금지) | `docs/TEACHER-VOICE.md` — 하단 흉상 카드 어투의 **유일한 권위**. 사람은 `teacher-voice` 에이전트, 기계는 `S73`(ADR-0180). 결정은 [ADR-0343](docs/decisions/0343-rewind-format-and-the-teacher-voice.md) | **선생님 줄을 쓰거나 고칠 때마다** |

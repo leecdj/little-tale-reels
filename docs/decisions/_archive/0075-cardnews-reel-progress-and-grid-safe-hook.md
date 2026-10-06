@@ -1,10 +1,12 @@
 ---
 adr: 0075
-status: accepted
+status: superseded
 date: 2026-08-26
 topic: reel
 supersedes:
 superseded-by: 0155
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0075: 카드뉴스에서 구운 릴스는 «진행 바»를 달고, 1장은 그리드 크롭 안에 선다

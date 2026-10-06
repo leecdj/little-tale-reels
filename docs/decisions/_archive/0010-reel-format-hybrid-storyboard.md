@@ -5,6 +5,8 @@ date: 2026-08-07
 topic: reel
 supersedes: 0005
 superseded-by: REEL-GRAMMAR v2 (문서 — ../REEL-GRAMMAR.md)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0010: 릴스 형식은 "상황↔해설 교차 7프레임"이다 — 동화책 페이지 넘김을 갈음한다
@@ -56,7 +58,7 @@ ADR-0005가 정한 **동화책 페이지 넘김**은 실제로 만들어보고 �
    > 표시만 얹는다(P2).
 
 3. **영상 생성은 상황 3컷만.** 해설·CTA는 HTML 렌더라 생성 비용이 0이다.
-   편당 원가 $X을 유지하는 것이 이 교차 구조의 존재 이유 중 하나다([ADR-0008](0008-video-kling-subscription-over-veo.md)).
+   편당 원가 $X을 유지하는 것이 이 교차 구조의 존재 이유 중 하나다([ADR-0008](../0008-video-kling-subscription-over-veo.md)).
 
 4. **"이야기 선생님"을 고정 캐스팅의 네 번째 배역으로 승격한다.**
    참조 시트는 `brand/assets/character/teacher-cut.png`(검은 단발 · 민트 가디건 · 분필).

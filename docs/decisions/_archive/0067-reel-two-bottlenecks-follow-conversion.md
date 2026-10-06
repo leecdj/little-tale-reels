@@ -1,10 +1,12 @@
 ---
 adr: 0067
-status: proposed
+status: superseded
 date: 2026-08-25
 topic: reel
 supersedes:
 superseded-by: 0161 (D2 — promise 칸 처방 미결 종결)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0067: 팔로우는 «두 병목의 곱»이다 — 첫 실측 7편이 정한 개편 순서
@@ -57,7 +59,7 @@ superseded-by: 0161 (D2 — promise 칸 처방 미결 종결)
 
 - **길이 단축으로 시청률을 화장하지 않는다** — [K15](../LESSONS.md) + 리서치 역레버 경고
   (팔로우 전환은 초단편이 아니라 중간 길이에서 피크).
-- **«저장하세요»·«보내주세요» 구걸 없음** — K5 · [ADR-0013](0013-share-over-save.md) 그대로.
+- **«저장하세요»·«보내주세요» 구걸 없음** — K5 · [ADR-0013](../0013-share-over-save.md) 그대로.
 - **본문 자막에 팔로우 요청 없음** — 절대룰 2(본문 100% 가치).
 - **momlife 식 사회 비판·분노 코드 없음** — 공유 폭발력은 검증됐지만 우리 톤(ADR-0011
   불안 증폭 금지)과 충돌. 갈림은 R7 토론형이 맡는다.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """R2 에 올려 둔 편 산출물을 **새 컨테이너로 되받는다** (2026-09-20 신설).
 
-왜 필요한가 — [ADR-0236](../docs/decisions/0236-artifacts-born-in-a-worktree-must-come-home.md)
+왜 필요한가 — [ADR-0236](../docs/decisions/_archive/0236-artifacts-born-in-a-worktree-must-come-home.md)
 의 **원격판**이다. 그 ADR 은 「편이 워크트리에서 태어나면 이진 산출물이 본 체크아웃에 한
 번도 안 오고, 그 워크트리를 지우는 순간 같이 죽는다」를 잡았다. 원격 컨테이너도 워크트리와
 같다 — 아니, 더 나쁘다. **컨테이너는 되살릴 수 없다.**
