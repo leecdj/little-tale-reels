@@ -2376,6 +2376,35 @@ def check(folder, lang=None):
     #   ③ `faceShift` 가 차 있다 → 말하는 동안 표정이 흘러간다 → 🔺 경고(취향에 가깝다)
     # 🔺 소급 없음 — 신설일(2026-10-06) 이후 슬러그만 본다. 재고는 한 줄도 안 바뀐다.
     _S133_SINCE = date(2026, 10, 6)
+
+    # ── S134. 본문 자막은 «한 줄»이다 — 넘으면 가른다, 접지 않는다 ── (2026-10-06 신설 · ADR-0670)
+    #
+    # 🔴 사장님(2026-10-06): 「캡션이 **항상 한 줄만** 나오게 하고 **아예 바뀌도록** 하자.」
+    #    2026-08-25 의 「맥스 2줄」을 1줄로 내린 것이다. 한 묶음(`vo[i]`)이 한 줄 폭을 넘으면
+    #    렌더러(`brand/reel-frame.js:brCap`)가 두 줄로 접어 그 묶음 시간 내내 세워 뒀다 —
+    #    네 편 대사 묶음 14개 중 11개가 그랬다.
+    # 🔴 자는 렌더러의 그것 — `capW`(한글 1 · 공백 .35 · 그 외 .55)와 `CAP_ONE_LINE_SAID 9.64` ·
+    #    `CAP_ONE_LINE_DEFAULT 11.6`. **같은 저울**이어야 「계약은 통과했는데 화면에서 접힌다」가
+    #    안 난다 — 그래서 `cap_width`(로케일 표) 가 아니라 그 식을 그대로 댄다. 세 상수는
+    #    `reel-frame.js` 와 같이 움직인다. 대사 줄은 따옴표(.55 × 2)가 폭에 든다.
+    # 🔴 재고(신설 전 슬러그)는 한 줄도 안 바뀐다 — 재고를 가르는 손은
+    #    `scripts/split-caption-lines.py --apply`(쉼·받아쓰기로 소리 조각까지 같이 가른다).
+    _S134_SINCE = date(2026, 10, 7)
+    if (_episode_date(folder) or _S134_SINCE) >= _S134_SINCE:
+        def _capw_js(t):
+            t = re.sub(r"==([^=]+)==", r"\1", str(t or ""))
+            return sum(.35 if ch.isspace() else 1.0 if "\uac00" <= ch <= "\ud7a3" else .55 for ch in t)
+        for _c in cuts:
+            if _c.get("rcard"):
+                continue                                   # 연구 카드는 제 규칙(S13 두 줄)이 있다
+            _one = 9.64 if _c.get("voWho") else 11.6
+            for _i, _line in enumerate(cap_lines(_c)):
+                _t = cap_text(_line)
+                _w = _capw_js(_t)
+                if _t and _w > _one + 1e-9:
+                    err.append(f"S134 컷{_c.get('n')}.vo[{_i}] 자막이 한 줄 폭을 넘는다 — 폭 {_w:.2f} > {_one} "
+                               f"(「{_t}」). 접지 말고 **가른다** — 말이 쉬는 자리에서 두 묶음으로, 대사면 "
+                               f"조각마다 따옴표를 다시 입힌다(S76). 자막은 한 줄씩 바뀐다 (ADR-0670)")
     if (_episode_date(folder) or _S133_SINCE) >= _S133_SINCE:
         # 🔴 눈을 «감는다»고 말하는 꼴 — 초승달·질끈까지 센다(둘 다 실측에서 났다)
         _SHUT = ("눈을 감", "눈을 질끈", "질끈 감", "초승달", "눈이 감", "눈을 꼭 감")

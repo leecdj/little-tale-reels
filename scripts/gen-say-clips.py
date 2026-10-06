@@ -180,6 +180,7 @@ def build_audio(folder, cut, out, dur):
 
 
 _la = _load("lipsync-align.py", "_lipsync_align")
+_scl = _load("split-caption-lines.py", "_split_caption_lines")   # 경계 검증(받아쓰기) — 자는 하나다
 
 
 def _speech_spans(path):
@@ -230,17 +231,36 @@ def split_lines(folder, n, k, clip, lines=None):
             used.add(gaps.index(best)); bounds.append(best[0])
         bounds.sort()
     edges = [0.0] + bounds + [total]
+    # 🔴 **경계를 받아쓰기로 검증한다** (2026-10-06 · ADR-0670 D3). 쉼 비례 추정은 복제 목소리에서
+    #    구 경계와 다르게 끊긴다(「무섭단」이 「무서｜ㅂ단」). 추정 ±0.2초(2차 ±0.45) 격자에서 양쪽
+    #    조각 전사가 제 글자와 0.85 이상 닮는 첫 후보를 쓴다. 키가 없으면 추정 그대로(🔺 가 찍힌다).
+    if lines and len(lines) == k and k > 1:
+        _env = _la.envelope(pathlib.Path(wav))
+        _notes, _lo = [], 0.0
+        for _i in range(1, k):
+            _t = _scl.verified_boundary(str(wav), str(lines[_i - 1]).strip('"'),
+                                        " ".join(str(x).strip('"') for x in lines[_i:]),
+                                        edges[_i], _lo, total, _env, _notes)
+            edges[_i] = _t; _lo = _t
+        for _m in _notes:
+            print(f"      {_m}")
     pieces = []
     for i in range(k):
         a, b = edges[i], edges[i + 1]
         out = pathlib.Path(folder) / "voice" / f"v-{n}-{i}.mp3"
+        # 가장자리 6ms 페이드 — 이음매 «지직» 방지 (split-caption-lines.EDGE_FADE 와 같은 값)
+        _fi = _scl.EDGE_FADE if i == 0 else 0.0            # 묶음 가장자리에만 — 안쪽은 맨 자르기 (합성기가 한 덩어리로 잇는다)
+        _fo = _scl.EDGE_FADE if i == k - 1 else 0.0
         r = sh("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.4f}", "-to", f"{b:.4f}", "-i", str(wav),
+               "-af", f"afade=t=in:st=0:d={_fi},afade=t=out:st={max(0.0, (b - a) - _fo):.4f}:d={_fo}",
                "-ar", "44100", "-ac", "1", "-b:a", "192k", str(out))
         if r.returncode != 0:
             raise SystemExit(f"❌ 컷{n}: 줄 {i} 조각을 못 썼다\n{r.stderr}")
         pieces.append(round(b - a, 3))
     wav.unlink(missing_ok=True)
-    first = spans[0][0]
+    # 첫 말 자리는 spans 보다 −40dB 첫 소리가 믿을 만하다(「아빠,」를 spans 가 놓친 실측) — 같은 자로 본다
+    _loud0 = next((t for t, db in _la.envelope(pathlib.Path(wav)) if db > -40.0), None)
+    first = min(spans[0][0], _loud0) if _loud0 is not None else spans[0][0]
     if first >= 0.5:
         print(f"   🔺 컷{n}: 첫 말이 {first:.2f}초에 시작한다 — 자막이 그만큼 먼저 뜬다"
               f"(영상은 안 자른다 · ADR-0662)")
@@ -263,8 +283,18 @@ def conform(raw, out, n=None):
     """돌아온 클립을 화면 규격으로 — 확대·프레임 변환, 그리고 **앞뒤 빈칸만** 잘라낸다.
     안쪽(말과 쉼)은 샘플 하나 안 건드린다. 영상과 소리는 같은 시각에서 잘린다."""
     spans, total = _speech_spans(raw)
-    a = max(0.0, spans[0][0] - HEAD_KEEP) if spans else 0.0
-    b = min(total, spans[-1][1] + TAIL_KEEP) if spans else total
+    # 🔴 **첫 소리는 spans 보다 이르다** (2026-10-06 실측 · ADR-0670 후속). `spans` 는 짧은 머리
+    #    구간을 걷어내서 「아빠,」(0.16~0.5초)를 통째로 놓쳤고, 그 뒤 0.88초에서 잘라 **첫 낱말이
+    #    사라졌다**(받아쓰기 「아빠, 내가」→「내가 한」이 잡았다). 그래서 머리는 −40dB 를 처음
+    #    넘는 자리와 spans 중 **이른 쪽**, 꼬리는 **늦은 쪽**으로 잡는다 — 침묵을 조금 남기는 쪽이 싸다.
+    _env = _la.envelope(pathlib.Path(raw))
+    _loud = [t for t, db in _env if db > -40.0]
+    _cf = ([spans[0][0]] if spans else []) + ([_loud[0]] if _loud else [])
+    _cl = ([spans[-1][1]] if spans else []) + ([_loud[-1]] if _loud else [])
+    _first = min(_cf) if _cf else 0.0
+    _last = max(_cl) if _cl else total
+    a = max(0.0, _first - HEAD_KEEP)
+    b = min(total, _last + TAIL_KEEP)
     if spans and (a > 0.01 or b < total - 0.01):
         print(f"   · 컷{n}: 앞 {a:.2f}초 · 뒤 {total - b:.2f}초 빈칸을 잘라낸다 (안쪽은 그대로)")
     r = sh("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(raw),

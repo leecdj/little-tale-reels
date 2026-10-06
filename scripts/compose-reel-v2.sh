@@ -1289,15 +1289,47 @@ print('%.3f %.3f' % ((base,base+0.12) if st=='a' else (base+0.12,base+0.30)))")
 done
 
 # ── 소리 — 줄마다 목소리 + 숨, 카드는 무음 ────────────────────────────────────
+# 🔴 **한 클립 위의 자막 조각들은 소리를 «한 덩어리»로 잇는다** (2026-10-06 사장님 「같은 클립인데 대사가 다음
+#    캡션으로 넘어갈 때 끊긴다 — 한 캡션일 때는 안 그랬다」 · ADR-0670 후속). 전에는 조각마다 `apad -t SEC` 로
+#    **따로** 채우고 잘랐다 — SEC 는 1/30초 격자라 조각마다 최대 16ms 가 잘리거나 무음이 끼고, 자막이 한 줄씩
+#    바뀌면서 그 경계가 말 한가운데로 들어와 «끊김»으로 들렸다. 👉 `vframes` 묶음(같은 클립의 연속 줄)은 조각
+#    mp3 를 **그대로 이어 붙여** 묶음 길이(vsec)로 한 번만 채운다. 안쪽 경계는 사라진다. vskip 조각은 소리를 안 낸다.
 for i in $(seq 0 $((N - 1))); do
-  read -r VOICE SEC <<<"$(python3 -c "
-import json;r=json.load(open('$W/rows.json'))[$i]
-print(r['voice'] or '-', r['sec'])")"
+  # 🔴 **`clipVoice` 컷은 클립의 소리 트랙을 그대로 쓴다** (2026-10-06 실측). 조각 mp3 를 이어 붙이면 조각마다
+  #    인코더 패딩이 끼어 경계마다 밀린다 — 카시트 컷1 을 원본과 맞대니 상관 0.90 · 잔차 46% 였다. 조각은 자막
+  #    자리(voSec)·받아쓰기 검사용이고, **나가는 소리는 cutN.mp4 의 그것**이다(조각이 거기서 떠진 것이라 같은 시간축).
+  read -r VOICE SEC VSKIP NMEM <<<"$(python3 -c "
+import json,re,os;rows=json.load(open('$W/rows.json'));r=rows[$i]
+mem=0
+if r.get('vframes'):
+    j=$i+1
+    while j<len(rows) and rows[j].get('vskip'): mem+=1; j+=1
+voice=r['voice'] or '-'
+m=re.search(r'f-(\d+)-0\.png$', str(r.get('frame','')))
+if m and r.get('clip') and os.path.exists(r['clip']):
+    try:
+        sb=json.load(open(os.path.join('$DIR','storyboard.json'),encoding='utf-8'))
+        c=next((x for x in sb.get('cuts') or [] if int(x.get('n',-1))==int(m.group(1))),None)
+        if c and c.get('clipVoice'): voice=r['clip']; mem=0
+    except Exception: pass
+print(voice, r.get('vsec') if r.get('vframes') else r['sec'], 1 if r.get('vskip') else 0, mem)")"
   # 🔴 중간 산출은 **wav** 다. AAC 조각을 `-c copy` 로 이어 붙이면 프레임 경계 때문에
   #    무음 조각이 조용히 짧아진다 — 실측: 영상 27.7초인데 소리가 23.6초에서 끊겼고
   #    착지·CTA 5초가 통째로 무음이 됐다. wav 는 길이가 정확하고 마지막에 한 번만 인코딩한다.
   AOUT="$W/aud-$(printf %02d "$i").wav"
-  if [ "$VOICE" != "-" ]; then
+  if [ "$VSKIP" = "1" ]; then
+    continue
+  fi
+  if [ "$VOICE" != "-" ] && [ "${NMEM:-0}" -gt 0 ]; then
+    _AIN=(-i "$VOICE"); _NIN=1
+    for _m in $(seq 1 "$NMEM"); do
+      _MV="$(python3 -c "import json;print(json.load(open('$W/rows.json'))[$i+$_m]['voice'] or '-')")"
+      [ "$_MV" = "-" ] && continue
+      _AIN+=(-i "$_MV"); _NIN=$((_NIN + 1))
+    done
+    _ACAT="$(python3 -c "import sys;n=int(sys.argv[1]);print(''.join(f'[{k}:a]' for k in range(n))+f'concat=n={n}:v=0:a=1')" "$_NIN")"
+    ffmpeg -y "${_AIN[@]}" -filter_complex "${_ACAT},aresample=44100,apad[a]" -map "[a]" -t "$SEC" -ac 1 -c:a pcm_s16le "$AOUT" >/dev/null 2>&1
+  elif [ "$VOICE" != "-" ]; then
     ffmpeg -y -i "$VOICE" -af "aresample=44100,apad" -t "$SEC" -ac 1 -c:a pcm_s16le "$AOUT" >/dev/null 2>&1
   else
     ffmpeg -y -f lavfi -t "$SEC" -i anullsrc=r=44100:cl=mono -c:a pcm_s16le "$AOUT" >/dev/null 2>&1
@@ -1418,8 +1450,8 @@ for i in $(seq 0 $((N - 1))); do
   fi
   if [ "$(python3 -c "import json;print(1 if json.load(open('$W/rows.json'))[$i].get('vskip') else 0)")" != "1" ]; then
     echo "file '$W/seg-$(printf %02d "$i").mp4'" >> "$W/vlist.txt"
+    echo "file '$W/aud-$(printf %02d "$i").wav'" >> "$W/alist.txt"   # vskip 조각의 소리는 묶음 머리가 들고 갔다
   fi
-  echo "file '$W/aud-$(printf %02d "$i").wav'" >> "$W/alist.txt"
 done
 if [ "$CLOSE_AT" = "$N" ]; then
   echo "file '$W/seg-close.mp4'" >> "$W/vlist.txt"
@@ -1541,6 +1573,59 @@ fi
 # 🔴 음량 정규화 **앞**에 넣는다 — 뒤에 넣으면 노래만 −14 밖에 남아 천장을 친다.
 # 🔴 곡은 편 폴더의 `closing.mp3` 다. 없으면 조용히 건너뛴다(옛 편은 한 프레임도 안 바뀐다).
 #    새 곡은 `python3 scripts/gen-bgm.py <출력.mp3> --sec 6 --mood playful` 로 굽는다.
+# 🔴 **컷 안 «그 순간»의 효과음** (2026-10-06 사장님 「대사 없는 절에 효과음이나 음악을」 · ADR-0670 후속).
+#    `cuts[].sfx: [{"name":"sfx-tick","at":0.8,"vol":0.9}]` — 이름은 brand/assets/sfx/<name>.wav,
+#    `at` 은 그 컷 시작부터의 초. 전환음(컷 경계 1종)과 다른 자리다 — 이건 **화면 속 사건**의 소리다
+#    (카시트 컷4: 버클이 꽂히는 「딸깍」). 컷 시작 시각은 rows.json 에서 센다 — 자막 자리 산식(.cap-times)과
+#    같은 격자라 어긋나지 않는다. 없으면 한 줄도 안 돈다.
+_SFXMIX="$(python3 - "$DIR" "$W/rows.json" "$ROOT/brand/assets/sfx" <<'PYSFX'
+import json, re, sys, os
+d, rows_p, sfxdir = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    sb = json.load(open(os.path.join(d, "storyboard.json"), encoding="utf-8"))
+    rows = json.load(open(rows_p, encoding="utf-8"))
+except Exception:
+    sys.exit(0)
+want = {int(c["n"]): c["sfx"] for c in (sb.get("cuts") or []) if isinstance(c.get("sfx"), list) and c["sfx"]}
+if not want:
+    sys.exit(0)
+t, starts = 0.0, {}
+for r in rows:
+    if r.get("vskip"):
+        continue
+    m = re.search(r"f-(\d+)-0\.png$", str(r.get("frame", "")))
+    if m:
+        starts.setdefault(int(m.group(1)), t)
+    t += float(r.get("vsec") if r.get("vframes") else r.get("sec") or 0)
+out = []
+for n, items in want.items():
+    if n not in starts:
+        continue
+    for it in items:
+        f = os.path.join(sfxdir, f"{it.get('name','sfx-tick')}.wav")
+        if not os.path.exists(f):
+            print(f"MISSING {f}", file=sys.stderr); continue
+        out.append(f"{f}|{int((starts[n] + float(it.get('at', 0))) * 1000)}|{float(it.get('vol', 0.9))}|{n}|{it.get('name','sfx-tick')}")
+print("\n".join(out))
+PYSFX
+)"
+if [ -n "$_SFXMIX" ]; then
+  _IN=(-i "$AMIX"); _FC=""; _LBL=""; _k=1
+  while IFS='|' read -r _f _ms _vol _n _nm; do
+    [ -z "$_f" ] && continue
+    _IN+=(-i "$_f"); _FC+="[${_k}:a]volume=${_vol},adelay=${_ms}|${_ms},apad[x${_k}];"; _LBL+="[x${_k}]"
+    echo "  🔔 효과음 ${_nm} — 컷${_n} +$(python3 -c "print(f'{int(\"$_ms\")/1000:.2f}')")초"
+    _k=$((_k + 1))
+  done <<<"$_SFXMIX"
+  if [ "$_k" -gt 1 ] && ffmpeg -y -v error "${_IN[@]}" -filter_complex \
+      "${_FC}[0:a]${_LBL}amix=inputs=${_k}:duration=first:normalize=0,alimiter=limit=-1.5dB:level=disabled[a]" \
+      -map "[a]" -c:a pcm_s16le "$W/audio-sfx.wav" >/dev/null 2>&1; then
+    AMIX="$W/audio-sfx.wav"
+  else
+    echo "  🔺 효과음을 못 섞었습니다 — 없이 나갑니다" >&2
+  fi
+fi
+
 if [ -f "$DIR/closing.mp3" ]; then
   # 🔴 **한마디 카드가 있으면 노래는 CTA 구간만이다** (2026-09-22 · ADR-0474).
   #    그 카드에는 엄마 목소리가 얹히는데, 노래를 커튼부터 깔면 **말 위에 음악**이 된다 —
@@ -1553,6 +1638,26 @@ cta=(sb.get('cta') or {}).get('sec') or 0
 say=str((sb.get('meta') or {}).get('parentLine') or '').strip()
 print(f'{float(cta) + (0.0 if say else float(sys.argv[2])):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
   _TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
+  # 🔴 **펀치 엔딩은 커튼도 CTA 도 없어 닫는 창이 0 이다** (ADR-0626). 사장님(2026-10-06)이 「뒤에 대사 없는
+  #    절에 음악을」 — `meta.tailMusicCut: N` 이면 컷 N 시작부터 끝까지가 창이다. 대사 위에는 안 깔린다.
+  if [ "$_CLOSE_LEN" = "0.00" ]; then
+    _TMC="$(python3 -c "import json,sys;m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {};print(int(m.get('tailMusicCut') or 0))" "$DIR")"
+    if [ "${_TMC:-0}" -gt 0 ]; then
+      _TMS="$(python3 - "$W/rows.json" "$_TMC" <<'PYTM'
+import json, re, sys
+rows = json.load(open(sys.argv[1], encoding="utf-8")); n = int(sys.argv[2]); t = 0.0
+for r in rows:
+    if r.get("vskip"): continue
+    m = re.search(r"f-(\d+)-0\.png$", str(r.get("frame", "")))
+    if m and int(m.group(1)) == n:
+        print(f"{t:.3f}"); break
+    t += float(r.get("vsec") if r.get("vframes") else r.get("sec") or 0)
+PYTM
+)"
+      [ -n "$_TMS" ] && _CLOSE_LEN="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_TMS\")):.2f}')")" \
+        && echo "  🎵 펀치 꼬리 음악 — 컷${_TMC}(${_TMS}초)부터 끝까지 ${_CLOSE_LEN}초"
+    fi
+  fi
   _AT="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_CLOSE_LEN\")):.3f}')")"
   _MS="$(python3 -c "print(int(float(\"$_AT\")*1000))")"
   _FO="$(python3 -c "print(f'{max(0.1, float(\"$_CLOSE_LEN\") - 0.7):.2f}')")"
