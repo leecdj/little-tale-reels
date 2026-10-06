@@ -1,10 +1,12 @@
 ---
 adr: 0047
-status: accepted
+status: superseded
 date: 2026-08-23
 topic: reel
 supersedes: 0039
 superseded-by: 0054 (§4 단일 속도만), 0129 (§1 끊는 자리 조항만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0047: 원테이크는 «편당»이 아니라 «화자당»이다 — 이야기 선생님은 다른 목소리로 나간다
@@ -51,7 +53,7 @@ superseded-by: 0054 (§4 단일 속도만), 0129 (§1 끊는 자리 조항만)
 4. **속도는 화자와 무관하게 `SPEED=1.3` 하나다.** `check-storyboard.py` 의
    `VOICE_SPEED` 와 계약 관계이므로 화자별로 가르지 않는다 — 가르는 순간 예산 계산과
    발화 예측이 화자마다 갈린다.
-   > 🔴 §4 는 [ADR-0054](../0054-delivery-tightened-to-benchmark.md)·
+   > 🔴 §4 는 [ADR-0054](0054-delivery-tightened-to-benchmark.md)·
    > [ADR-0129](0129-viewer-feedback-structural-fixes.md) §5 가 갈음했다 — 아이 1.45
    > (`SPEED_CHILD`) · 선생님 1.19 등 **화자별 속도**가 생겼고, 권위는
    > `acting-map.json` `speeds` 하나다(ADR-0056).

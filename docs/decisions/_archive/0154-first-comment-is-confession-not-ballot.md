@@ -5,10 +5,12 @@ date: 2026-08-20
 topic: funnel
 supersedes:
 superseded-by: 0087
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 > 🔴 **개번 (2026-09-01):** 원래 번호 0038 이
-> [0038-hook-layout-trim-machinery.md](../0038-hook-layout-trim-machinery.md)(2026-08-19)와
+> [0038-hook-layout-trim-machinery.md](0038-hook-layout-trim-machinery.md)(2026-08-19)와
 > 겹쳐 있었다 — 늦게 난 이쪽이 **0154** 로 옮긴다. 옛 커밋·기록의 «ADR-0038 (첫 댓글)»은 이 문서다.
 
 > 🔴 **2026-08-27 · [ADR-0087](0087-first-comment-abolished-caption-carries-it.md) 이 갈음했다.**
@@ -71,7 +73,7 @@ B3(남한테 못 한 말)이 이 규격의 심장이고, B3 이 셀 때는 B4 �
 
 **6) 이미 큐에 있는 편은 갱신한다.** 2026-08-20 기준 Buffer 대기 12편 중 사용자가 안 고친
 9편(카드뉴스 7 + 릴스 첫 댓글 N)을 새 규격으로 다시 써서 `editPost` 로 반영한다.
-해시태그 자리는 **안 옮긴다** — [ADR-0031](../0031-hashtags-in-caption.md)이 재고 편의 소급을
+해시태그 자리는 **안 옮긴다** — [ADR-0031](0031-hashtags-in-caption.md)이 재고 편의 소급을
 이미 면제했고, 사용자가 고친 3편도 첫 댓글에 두었다.
 
 ## Consequences

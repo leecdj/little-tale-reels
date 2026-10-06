@@ -12,7 +12,7 @@ model: opus
 
 이 저장소엔 **원고**를 보는 심판(`brief-referee`)은 있는데 **지면**을 보는 심판이 없었어요.
 그래서 「사람이 눈으로 본다」가 유일한 관문이었고, 2026-09-04 하루에 사람이 **네 번** 놓쳤어요
-([ADR-0289](../../docs/decisions/0289-brief-cover-is-a-photo-and-the-page-has-a-referee.md) D4 가
+([ADR-0289](../../../docs/decisions/_archive/0289-brief-cover-is-a-photo-and-the-page-has-a-referee.md) D4 가
 당신을 세운 결정이에요):
 
 1. 표지에서 밀리가 **제목을 통째로 덮었어요.** (컨테이너에 높이가 없어 `img{height:100%}` 가
@@ -53,7 +53,7 @@ model: opus
 「장마다 말은 되네」에 속고, 당신은 원고를 보면 「글자는 다 있네」에 속아요.)
 
 **딱 하나 열어도 되는 문서**가 있어요: [`docs/BRIEF.md`](../../docs/BRIEF.md) 의
-**«지면 규격»** 절 ([ADR-0286](../../docs/decisions/0286-brief-page-spec-is-measured-not-taste.md)).
+**«지면 규격»** 절 ([ADR-0286](../../../docs/decisions/_archive/0286-brief-page-spec-is-measured-not-taste.md)).
 ④ 의 상한 숫자는 거기가 권위예요 — 외우지 말고 **매번 읽어서** 그 숫자를 쓰세요.
 그 표가 바뀌면 당신 판정도 같이 바뀌어야 해요.
 
@@ -189,7 +189,7 @@ ADR-0289 는 같은 절을 §9-3 으로 불러요 — 절이 하나 끼면 번�
 ## 🔴 당신도 못 보는 것 — 사람 몫이에요
 
 적어 두는 게 이 절의 일이에요. 못 보는 것을 보는 척하면
-[ADR-0286](../../docs/decisions/0286-brief-page-spec-is-measured-not-taste.md) 이 경고한
+[ADR-0286](../../../docs/decisions/_archive/0286-brief-page-spec-is-measured-not-taste.md) 이 경고한
 **«헛도는 게이트»**가 돼요 — 초록인데 아무것도 안 본 게이트요.
 
 - **예쁜가.** 균형·여백의 맛은 판정 대상이 아니에요. 당신은 「안 읽히는가」만 봐요.

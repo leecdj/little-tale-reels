@@ -1,10 +1,12 @@
 ---
 adr: 0022
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: cardnews
 supersedes:
 superseded-by: 0087 (§4 «우리 답은 첫 댓글» 조항만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0022: 카드뉴스를 「정답 배달」에서 「토론 촉발」로 — 갈림길 착지 + 우리 답은 첫 댓글

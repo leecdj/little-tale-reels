@@ -22,7 +22,7 @@ superseded-by:
 🔴 **이건 [ADR-0193](0193-rule-numbers-are-claimed-not-counted.md) 이 막으려던 사고
 그 자체이고, 그것도 ADR-0193 을 구현한 도구가 스스로 만들었다.** ADR-0193 의 근거는
 「시험이 규칙을 **번호로 grep** 하니 번호가 같으면 **남의 시험이 내 규칙의 증거**가 된다」
-였다. 같은 병이 [ADR-0323](0323-the-corner-bug-is-not-a-title-band.md) 에서 한 번 더 났었다
+였다. 같은 병이 [ADR-0323](_archive/0323-the-corner-bug-is-not-a-title-band.md) 에서 한 번 더 났었다
 — `lt_rule_nums_in` 이 `R11N` 만 보고 **`R11-N`** 을 못 읽어 `check-render.py` 에서
 한 건도 못 읽었고, 그래서 `R111`·`R112` 두 개가 이미 사는 번호 위로 나갔다. **세 번째다.**
 

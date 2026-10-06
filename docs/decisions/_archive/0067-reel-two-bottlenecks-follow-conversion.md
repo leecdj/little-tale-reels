@@ -1,10 +1,12 @@
 ---
 adr: 0067
-status: proposed
+status: superseded
 date: 2026-08-25
 topic: reel
 supersedes:
 superseded-by: 0161 (D2 — promise 칸 처방 미결 종결)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0067: 팔로우는 «두 병목의 곱»이다 — 첫 실측 7편이 정한 개편 순서
@@ -42,13 +44,13 @@ superseded-by: 0161 (D2 — promise 칸 처방 미결 종결)
 | **D2** ✅ | **② 는 닫혔다 — 채택도 기각도 아닌 제3의 길** (2026-09-01 · [ADR-0161](0161-cta-promise-is-an-identity-declaration.md): promise 는 «다음 편 예고»가 아니라 **«정체성 선언»**이 됐다. 진단은 같았고 처방만 갈렸다. ①시리즈명·③캡션 표기는 **여전히 미결**). 아래는 원문이다 — **연재 고리를 릴스 한정 해제한다** — [HOOKS §6](../HOOKS.md) 이 «발행 리듬 미확립»을 이유로 #5 를 보류했는데, 그 전제가 소멸했다(8월 게시 7편). 형태: ①시리즈명 고정(사용자 확정 필요 — 아래 Open) ②CTA `promise` 칸을 «정기성 일반문»에서 **«다음 편 구체 예고»**로 교체([ADR-0009](0009-cta-v3-three-blocks-launch-teaser.md) 부분 개정) ③캡션에 시리즈 표기. `SCORECARD` 신규 줄 없이 **`T7` 배선 확장**으로 잰다(상한 12 유지) | C-11 | REEL-GRAMMAR §4 · CAPTION-COMMENT |
 | **D3** | **캡션에 낮은 부담 팔로우 요청 한 줄을 넣는다** — 정기성 문단에 «다음 편» 프레이밍으로. 본문(자막)에는 넣지 않는다(절대룰 2 보존). CTA 는 여전히 최대 2개(팔로우 + 제품 소프트) | C-10 | [CAPTION-COMMENT §3](../CAPTION-COMMENT.md) |
 
-> 🔴 **D3 는 2026-08-27 에 기계를 받았다** ([ADR-0113](../0113-caption-reads-as-told-not-transcribed.md) 커밋).
+> 🔴 **D3 는 2026-08-27 에 기계를 받았다** ([ADR-0113](0113-caption-reads-as-told-not-transcribed.md) 커밋).
 > 규칙은 08-25 에 섰는데 **검사가 한 줄도 없어서 이틀 만에 12편에서 사라졌다** — 실측으로
 > Buffer 예약 14편 중 이 줄이 남아 있던 건 둘뿐이었다. 문구를 **전 편 고정**으로 못 박고
 > (`내일 밤 편이 궁금하면 팔로우해 두세요.`) `check-comment.py` 가 본다(표본 `fail-팔로우없음`).
 > 소급 면제일은 `A6_DATE = 2026-08-28` — 그 전 편은 이미 나갔거나 나가는 중이라 못 고친다.
 > 큐에 있던 15편은 같은 커밋에서 손으로 채웠다.
-| **D4** | **프로필 착지면을 정비한다** — 바이오를 «무엇을 주는지» 한 줄로, 핀 3칸([ADR-0024](../0024-intro-class-pinned-trio.md) intro 세트)을 실제로 고정. 사람 작업 → USER-TASKS | C-10 | [USER-TASKS](../USER-TASKS.md) |
+| **D4** | **프로필 착지면을 정비한다** — 바이오를 «무엇을 주는지» 한 줄로, 핀 3칸([ADR-0024](0024-intro-class-pinned-trio.md) intro 세트)을 실제로 고정. 사람 작업 → USER-TASKS | C-10 | [USER-TASKS](../USER-TASKS.md) |
 | **D5** | **top5-1p 는 3호(떼쓸때하는말5)를 그대로 게시해 표본 3을 완성한다** — 2편이 이미 같은 방향(도달 N·165 = 장면형의 1/10)이고, 3호는 제작 완료라 판정 비용이 0이다. 판정 전 **신규 top5-1p 제작은 동결**. 판정이 서면 [LESSONS §3](../LESSONS.md) 등재 | C-12 | LESSONS §3 (판정 후) |
 | **D6** | **측정을 정례화한다** — 게시 후 72h에 편별 «개요 + 참여(시청 유지율) + 타겟» 캡처 묶음 1회, 기록·해석은 AI(`data/insights/`). 이번 7편도 재캡처 1회 요청(유지율 곡선이 C-9 반증 실험이다) | 전부 | USER-TASKS · insights |
 | **D7** | **자는 안 바꾼다** — 조회수→팔로워 전환율을 판정 자로 쓰지 않는 [FUNNEL](../FUNNEL.md) 결정 유지. 1급 지표는 공유/좋아요 비 그대로. 팔로우 절대수는 원장에 부수 기록만 | — | FUNNEL (변경 없음) |

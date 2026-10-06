@@ -1,10 +1,12 @@
 ---
 adr: 0273
-status: accepted
+status: superseded
 date: 2026-09-04
 topic: reel
 supersedes: 0145 (§의상 조항만 — 「비가 없으면 장면에 맞는 옷」 · 나머지는 그대로), 0118 (§화풍 목록과 «2d 은퇴» 조항만), 0209 (§화풍 목록 조항만 — clay 폐기는 그대로 살아 있다)
 superseded-by: 0340 (§화풍 룰렛 — SC 트랙에 한해서만. 단편은 룰렛 그대로다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0273 — 우비가 서명이다, 그리고 화풍은 둘로 좁힌다

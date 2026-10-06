@@ -1,10 +1,12 @@
 ---
 adr: 0043
-status: accepted
+status: superseded
 date: 2026-08-22
 topic: reel
 supersedes:
 superseded-by: 0046
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0043: 정보성 릴스(F3)에는 «연구 카드»를 항상 넣는다

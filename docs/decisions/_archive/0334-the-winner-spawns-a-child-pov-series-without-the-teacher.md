@@ -1,10 +1,12 @@
 ---
 adr: 0334
-status: accepted
+status: superseded
 date: 2026-09-06
 topic: reel
 supersedes:
 superseded-by: 0336 (편성 근거만 — 세 편의 대본 규격과 C형 캐스트는 그대로 산다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0334: 1위 편은 «아이 시점 · 선생님 없는» 시리즈로 파생한다
@@ -58,10 +60,10 @@ C형은 그 조건을 가장 세게 만족한다(자막 전 줄이 아이의 속
 
 ### D2 — 연구를 빼는 길은 `meta.noResearch` 하나다. 착지는 **마지막 장면 컷**이 진다
 
-[ADR-0082](../0082-speaking-props-are-per-episode-casting.md) ② 가 이미 낸 길을 쓴다 —
+[ADR-0082](0082-speaking-props-are-per-episode-casting.md) ② 가 이미 낸 길을 쓴다 —
 `meta.noResearch` 에 «왜»를 10자 이상 적으면 `S60`·`S78` 이 그 편만 비켜 가고,
 `landing` 은 `resolved` 로 간다(`compose-reel` 이 착지 카드를 안 붙이므로 꼬리에 CTA 만 남는다).
-[ADR-0302](../0302-a-drama-may-land-without-the-teacher.md) 가 편 단위 예외로 연 자리를,
+[ADR-0302](0302-a-drama-may-land-without-the-teacher.md) 가 편 단위 예외로 연 자리를,
 **이 시리즈는 세 편 연속으로** 쓴다.
 
 🔴 **공짜가 아니다.** 프로필 약속(「해외 아동발달 연구 기반」)의 화면 증거가 이 세 편엔 없다.

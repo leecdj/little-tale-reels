@@ -1,10 +1,12 @@
 ---
 adr: 0033
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes: 0006 (§1 나레이션 없음 — 실질 폐기 상태를 여기서 정리한다)
 superseded-by: 0060 (⑦ 편성 아이 2:부모 1 만) · 0337 (SC 트랙에 한해 — 대사극이라 한 편에 목소리가 여럿이다. 한 컷에는 하나)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0033: 화자 축 `child`|`parent` 를 얹는다 — 한 편 안에서는 화자가 하나다
@@ -95,7 +97,7 @@ superseded-by: 0060 (⑦ 편성 아이 2:부모 1 만) · 0337 (SC 트랙에 한
 - 좋음: 「부모가 그때 무슨 생각을 했나」가 콘텐츠 축으로 열린다. 거울(`mirror`)이
   **시점 자체로** 성립하므로 공유(1순위 신호)에 직접 붙는다.
 - 좋음: 형식(F1~F3)을 늘리지 않는다. 축이라 조합이 폭발하지 않고
-  [ADR-0017](0017-open-landing.md)·[ADR-0024](../0024-intro-class-pinned-trio.md) 가 두 번 기각한
+  [ADR-0017](0017-open-landing.md)·[ADR-0024](0024-intro-class-pinned-trio.md) 가 두 번 기각한
   「F4 신설」을 되풀이하지 않는다.
 - 좋음: ADR-0006 의 유령이 걷힌다. 「나레이션 없음」과 `voiced: true` 가 같이 서 있던 모순이
   문서에서 사라진다.

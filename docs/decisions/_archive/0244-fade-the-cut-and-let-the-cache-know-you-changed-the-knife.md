@@ -4,6 +4,9 @@ superseded-by: 0379 (경계 페이드가 «잘린 자리»를 고친다는 전�
 날짜: 2026-09-03
 상태: 확정
 관련: ADR-0242 (희생 줄 누출) · ADR-0241 (게이트 배선) · ADR-0054 (줄 사이 숨)
+status: superseded
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0244 — 자른 자리는 페이드하고, 칼을 바꿨으면 캐시에 알린다

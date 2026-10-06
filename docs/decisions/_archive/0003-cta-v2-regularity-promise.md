@@ -5,6 +5,8 @@ date: 2026-08-01
 topic: funnel
 supersedes:
 superseded-by: 0009
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0003: CTA의 주인공은 브랜드 슬로건이 아니라 "정기성 약속"이다

@@ -5,6 +5,8 @@ date: 2026-08-25
 topic: reel
 supersedes:
 superseded-by: 0077
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0062: 이식편은 형식 로테이션(S12)에서 빠진다
@@ -25,7 +27,7 @@ superseded-by: 0077
 
 그 정렬 사고는 이 결정의 이유가 아니다 — 이유는 그 아래 있었다.
 
-[ADR-0060](../0060-speaker-rotation-retired.md) §51–65 가 `S46`(화자 로테이션)을 폐기하면서
+[ADR-0060](0060-speaker-rotation-retired.md) §51–65 가 `S46`(화자 로테이션)을 폐기하면서
 「형식은 *어떻게 만드나*라 돌려도 편이 안 죽지만, 화자는 *누구 이야기냐*라 돌리면 기획이
 바뀐다」고 적었고, `S12` 는 유지 쪽으로 남겼다. 이 세션이 그 문단에 반례를 넘겼고,
 다른 세션이 받아 **일반화까지 고쳐 줬다**:

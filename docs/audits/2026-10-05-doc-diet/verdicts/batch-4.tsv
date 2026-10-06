@@ -1,0 +1,21 @@
+id	verdict	lives_in	superseded_by	one_line	evidence
+0246	absorbed	scripts/check-storyboard.py · scripts/gen-scenes.sh		앵커는 원본 컷을 다시 구우면 따라가고 자막에 `//` 줄가름을 열었다 — 둘 다 검사기·생성기 주석에 그대로 산다	scripts/check-storyboard.py:430 · scripts/gen-scenes.sh:204
+0247	incident	scripts/fit-to-voice.py · scripts/gen-voice-onetake.py		실측 0 인 무음은 버리고 상수 0.12 로 돌아간다 · 오독 낱말은 TTS_RESPELL 로 소리만 바꾼다	scripts/fit-to-voice.py:151 · scripts/gen-voice-onetake.py:476
+0248	incident	scripts/gen-voice-onetake.py		MP3 3세대가 지지직·음절 반복을 만들었다 — 중간은 무손실 WAV, MP3 는 맨 끝 한 번(NORM_VER n2)	scripts/gen-voice-onetake.py:167 · scripts/gen-voice-onetake.py:1492
+0250	incident	scripts/stills-to-clips.sh		켄번즈가 돈 낸 Kling 클립을 덮던 사고 — cut{n}.raw.mp4 가 있으면 건너뛴다(--force 만 예외)	scripts/stills-to-clips.sh:196 · scripts/stills-to-clips.test.sh:2
+0252	incident	scripts/compose-reel-v2.sh		합이 풀스케일을 치던 자리 — amix 바로 뒤 alimiter 로 천장을 «더하는 자리»에서 지킨다	scripts/compose-reel-v2.sh:1526 · scripts/compose-reel-v2.test.sh:194
+0253	incident	scripts/check-clip-motion.py		정지 게이트가 화면에 안 나가는 머리를 재고 있었다 — 창은 합성기가 쓰는 꼬리이고 clipFrom 은 안 읽힌다	scripts/check-clip-motion.py:272 · scripts/compose-reel-v2.sh:852
+0254	incident	docs/decisions/0348-production-sprint-and-the-system-diet.md		브리프 트랙 보관(ADR-0348) — 되살리면 같이 되살린다. 착지는 «오늘 저녁 한 문장»이고 공포로 닫지 않는다	docs/decisions/0348-production-sprint-and-the-system-diet.md:52 · scripts/_archive/check-brief.py:301
+0255	incident	docs/decisions/0348-production-sprint-and-the-system-diet.md		브리프 트랙 보관(ADR-0348) — 되살리면 같이 되살린다. brief.json(사람 계약) → slides.json(렌더 입력) 분리	docs/decisions/0348-production-sprint-and-the-system-diet.md:52 · scripts/_archive/build-brief.py:4
+0258	absorbed	docs/EXTERNAL-FACTS.md §AI 시대 교육 축		화면의 수치는 id 붙은 원장 행(F-NNNN)에서만 오고 tier 3 은 금지 — 표와 규율이 EXTERNAL-FACTS 에 산다	docs/EXTERNAL-FACTS.md:29
+0260	absorbed	scripts/check-storyboard.py · brand/reel-frame.css		커버 제목 앞줄 배율 기본 1 → 1.3 — CSS 기본값과 S86(기본보다 작게 적으면 반려)에 산다	brand/reel-frame.css:1390 · scripts/check-storyboard.py:3749
+0261	absorbed	brand/reel-frame.css		전면 스크림 .38→.18 + 제목 외곽선 1.2cqw · 스크림↔제목 뒤 겹을 갈랐다 — 실측표가 CSS 주석에 그대로	brand/reel-frame.css:692 · brand/reel-frame.css:1451
+0263	incident	scripts/next-slot.py · docs/EXTERNAL-FACTS.md		Buffer posts 가 기본 10건만 줘 이미 찬 슬롯을 빈 자리로 내줬다 — first:100 + 커서로 끝까지 받는다	scripts/next-slot.py:153 · docs/EXTERNAL-FACTS.md:204
+0265	keep			인용편 — 외부 공개 영상 발췌를 출처와 함께 싣는 예외(절대룰 4·ADR-0012 §2)와 되돌릴 조건 D5 는 여기만 있다	
+0266	keep			카드뉴스를 «인용편»에 한해 재개(ADR-0152 §1 부분 예외) — 지금 카드뉴스는 다른 물건이라 이 범위는 여기만 적혀 있다	
+0277	incident	scripts/check-storyboard.py		S38 이 정지 컷의 클립 계획을 요구해 정지 컷 있는 편이 게이트를 못 지났다 — still 도 rcard 처럼 건너뛴다	scripts/check-storyboard.py:3401 · scripts/check-storyboard.test.sh:840
+0278	absorbed	scripts/scene-prompt.py		색 잠금은 캐릭터 시트에서 잰다(앵커는 조명이 섞인다) · 2d #A1543D→#DD7A50 — 값·근거가 주석에 산다	scripts/scene-prompt.py:642
+0280	absorbed	scripts/check-comment.py · docs/CAPTION-COMMENT.md		브리프 캡션은 질문 한 줄이 아니라 «요약 블록»(A12)이고 릴스 v4 는 그대로 — 기계와 문서에 산다	scripts/check-comment.py:635 · docs/CAPTION-COMMENT.md:294
+0281	absorbed	scripts/_locale_ko.py		«하는 일» 한 줄을 「근거를 찾아 정리해요」로 넓히고 날짜 갈래를 뒀다 — WHAT_WE_DO_HISTORY 가 정본	scripts/_locale_ko.py:180
+0285	absorbed	scripts/check-storyboard.py · brand/reel-defaults.json		팔로우 버튼은 행동을 앞에 — 「팔로우하고 다음 편 보기」. FOLLOW_HISTORY·reel-defaults 가 정본	scripts/check-storyboard.py:1236 · brand/reel-defaults.json:15
+0286	incident	docs/decisions/0348-production-sprint-and-the-system-diet.md		브리프 트랙 보관(ADR-0348) — 되살리면 같이 되살린다. 지면 숫자마다 근거를 같이 적는다(_archive/BRIEF.md §9-2)	docs/decisions/0348-production-sprint-and-the-system-diet.md:52 · docs/_archive/BRIEF.md:236

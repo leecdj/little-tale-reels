@@ -30,7 +30,7 @@ model: opus
 
 🔴 **읽지 않는 것**: 한국어 원본(`output/drafts/**`) · `brief.en.md` · 그림 · 컷 초.
 원본을 보면 «원본은 이랬으니까»로 판정이 물러져요. 그림을 보면 «그림이 보완해 주겠지»로
-물러져요. 자막만으로 서야 해요 — 무음 시청이 기본이니까요([ADR-0006](../../docs/decisions/0006-reel-no-narration-subtitles-only.md)).
+물러져요. 자막만으로 서야 해요 — 무음 시청이 기본이니까요([ADR-0006](../../../docs/decisions/_archive/0006-reel-no-narration-subtitles-only.md)).
 
 🔴 **역번역 대조를 쓰지 않아요.** 영어를 한국어로 되돌려 원본과 맞춰 보는 짓 말이에요.
 **직역일수록 역번역이 깨끗하게 맞아요** — 신호가 정확히 뒤집혀 있어요. 잘 다시 쓴 대본일수록

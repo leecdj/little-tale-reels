@@ -28,7 +28,7 @@ superseded-by:
 ### ② 제목 자리 — `--cover-ttl-top` **55.4% → 63%**
 
 🔴 **«1cm» 을 눈으로 찍지 않았다 — 값이 이미 실측돼 있었다.**
-[ADR-0163](0163-cover-title-sits-on-its-top-edge.md)이 앵커를 «첫 줄 윗변»으로
+[ADR-0163](_archive/0163-cover-title-sits-on-its-top-edge.md)이 앵커를 «첫 줄 윗변»으로
 옮기며 남긴 재보정 산식이 그것이다:
 
 > 옛 앵커 y1075 · 새 앵커 **63% 에서 y1221** → `63 − 146/19.2 = 55.4`

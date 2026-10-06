@@ -1,10 +1,12 @@
 ---
 adr: 0093
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: caption
 supersedes: 0087 (§2 만)
 superseded-by: 0162 (§1 · §2 · §4)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0093: 캡션은 **항상** 연구 한 문단을 진다

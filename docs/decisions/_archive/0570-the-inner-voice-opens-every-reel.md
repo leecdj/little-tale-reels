@@ -1,10 +1,12 @@
 ---
 adr: 0570
-status: accepted
+status: superseded
 date: 2026-10-01
 topic: reel
 supersedes:
 superseded-by: 0611
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0570: 릴스는 속마음으로 연다 — 골격이 «훅=대사»에서 «1번=속마음»으로 뒤집혔다

@@ -1,10 +1,12 @@
 ---
 adr: 0034
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes:
 superseded-by: 0117 (§③ 효과음 — BGM 더킹·자동 깔기), 0129 (§③ 전환음 자리만)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0034: 자극 장치 넷을 배선한다 — 컷 전환·훅 강도·효과음·자막 강조

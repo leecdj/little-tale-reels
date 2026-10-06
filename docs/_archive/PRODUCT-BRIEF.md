@@ -190,8 +190,8 @@ Wonderbly $X · 국내 실물 개인화 동화책 N원선. `PRODUCT.md` 「MVP �
 
 | | |
 |---|---|
-| **AI 콘텐츠 공장** | 에이전트·스킬의 **진실은 `.claude/agents/`·`.claude/skills/`** (여기 개수를 적지 않는다 — 적으면 썩는다). cron 배치 + 텔레그램 **집행 알림**. 확정은 챗에서 하고 텔레그램은 집행만 한다([ADR-0029](decisions/0029-confirm-in-chat-telegram-executes.md) — 「승인 버튼」은 없어졌다) |
-| 발행 리듬 | 정본은 **기계 배선** `scripts/next-slot.py` (월~금 20:00 KST). 카드뉴스 트랙은 중단([ADR-0152](decisions/0152-cardnews-track-paused.md)) — 지금 나가는 것은 릴스다 |
+| **AI 콘텐츠 공장** | 에이전트·스킬의 **진실은 `.claude/agents/`·`.claude/skills/`** (여기 개수를 적지 않는다 — 적으면 썩는다). cron 배치 + 텔레그램 **집행 알림**. 확정은 챗에서 하고 텔레그램은 집행만 한다([ADR-0029](../decisions/_archive/0029-confirm-in-chat-telegram-executes.md) — 「승인 버튼」은 없어졌다) |
+| 발행 리듬 | 정본은 **기계 배선** `scripts/next-slot.py` (월~금 20:00 KST). 카드뉴스 트랙은 중단([ADR-0152](../decisions/_archive/0152-cardnews-track-paused.md)) — 지금 나가는 것은 릴스다 |
 | 브랜드 자산 | 고정 캐스팅(밀리·엄마·아빠) + 플랫 카툰 화풍 통일 (ADR-0007) · 디자인 토큰·템플릿 |
 | 제품 | 라이브 (디지털 북 + PDF + TTS 낭독) |
 | 법적 | 사업자등록·통신판매업 신고 **완료** · 약관·개인정보 처리방침 라이브 |
@@ -202,8 +202,8 @@ Wonderbly $X · 국내 실물 개인화 동화책 N원선. `PRODUCT.md` 「MVP �
 |---|---|
 | 채널 | 인스타 **`@littletale_official` 운영 중**(2026-08-03 개설 · 2026-08-08 핸들 확정). 스레드·틱톡은 아직 `(TBD)` — 권위는 [`ACCOUNTS.md`](ACCOUNTS.md) 「계정 핸들 / 링크」 절 |
 | 🔴 결제 | Toss 실결제 미배선 (mock) |
-| 게시 자동화 | 인스타 공식 API 검수는 **아직 미신청**. 지금 경로는 **Buffer 예약 발행**(R2 직링크 경유 · [ADR-0025](decisions/0025-buffer-queue-via-r2.md)) — 상세는 [`AUTOMATION.md`](AUTOMATION.md) |
-| 수집 | **공개·로그아웃 자동 취득은 한다**([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](decisions/0012-benchmark-boundary.md) §4 를 갈음). 로그인 스크래핑·가짜 계정·댓글 「본문」 취득은 여전히 금지 |
+| 게시 자동화 | 인스타 공식 API 검수는 **아직 미신청**. 지금 경로는 **Buffer 예약 발행**(R2 직링크 경유 · [ADR-0025](../decisions/_archive/0025-buffer-queue-via-r2.md)) — 상세는 [`AUTOMATION.md`](AUTOMATION.md) |
+| 수집 | **공개·로그아웃 자동 취득은 한다**([ADR-0045](../decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](../decisions/_archive/0012-benchmark-boundary.md) §4 를 갈음). 로그인 스크래핑·가짜 계정·댓글 「본문」 취득은 여전히 금지 |
 | 인력 | **1인 + AI.** 커뮤니티 매니저·디자이너·영업 없음 |
 | 콘텐츠 예산 | 월 $X 상한. 초과 시 그 주는 영상 없이 카드뉴스만 |
 | 🔴 **광고 예산** | **[확인 필요]** — §13-A 모순 참조 |
@@ -215,7 +215,7 @@ Wonderbly $X · 국내 실물 개인화 동화책 N원선. `PRODUCT.md` 「MVP �
 1. **해요체 하나로.** 합니다체 금지 — 선언문·CTA도 예외 없다. 한 문단에 두 어투 섞기 = 최악
 2. **제품 직접 광고 금지.** 본문 100% 가치·후킹, 제품은 **맨 끝 CTA에서만**
 3. **CTA 1순위 = 팔로우.** 제품 링크는 소프트 2순위. CTA 최대 2개
-4. **먹힌 구조는 이식한다. 산출물은 복제하지 않는다.** 훅 유형·컷 순서·감정 곡선·문형 뼈대까지 가져오되 문장·이미지·클립은 그대로 안 쓴다. **공개·로그아웃 자동 취득은 한다. 로그인 스크래핑·가짜 계정은 안 한다**([ADR-0045](decisions/0045-public-logged-out-fetch-allowed.md)가 [ADR-0012](decisions/0012-benchmark-boundary.md) §4 를 갈음)
+4. **먹힌 구조는 이식한다. 산출물은 복제하지 않는다.** 훅 유형·컷 순서·감정 곡선·문형 뼈대까지 가져오되 문장·이미지·클립은 그대로 안 쓴다. **공개·로그아웃 자동 취득은 한다. 로그인 스크래핑·가짜 계정은 안 한다**([ADR-0045](../decisions/0045-public-logged-out-fetch-allowed.md)가 [ADR-0012](../decisions/_archive/0012-benchmark-boundary.md) §4 를 갈음)
 5. **가격·할인 프로모 언급 금지** (N원 단일가)
 6. **아이 개인정보·얼굴·음성 수집 없음** — 🔴 이건 법적 근거다. 만 14세 미만 법정대리인 동의 흐름을 안 만든 근거가 *"수집이 아이 이름 하나뿐"*이라는 최소성이다(`PRODUCT.md` 「v2」 절 STT 항). 깨면 개인정보 처리방침 개정까지 간다
 7. **팩트 추측 금지.** 모르면 "확인 필요"
@@ -229,13 +229,13 @@ Wonderbly $X · 국내 실물 개인화 동화책 N원선. `PRODUCT.md` 「MVP �
 | 가설 | 내용 | 출처 |
 |---|---|---|
 | 우선순위 | **전환보다 오디언스 성장이 먼저.** 성장 레버는 가격이 아니라 무료 퍼널 + 리퍼럴 | [`FUNNEL.md`](FUNNEL.md) 「퍼널 전체」 절 |
-| 계정 정체성 | 정기성(매일) + 시간대(밤) + 부담 없음. 🔴 **문구를 여기 복제하지 않는다** — 정본은 `scripts/check-storyboard.py` `PROMISE_HISTORY`(발행 단위가 「장」→「편」으로 바뀌었다 · [ADR-0116](decisions/0116-style-roulette-and-promise-word.md)) | [`ACCOUNTS.md`](ACCOUNTS.md) 「계정 정체성」 절 |
+| 계정 정체성 | 정기성(매일) + 시간대(밤) + 부담 없음. 🔴 **문구를 여기 복제하지 않는다** — 정본은 `scripts/check-storyboard.py` `PROMISE_HISTORY`(발행 단위가 「장」→「편」으로 바뀌었다 · [ADR-0116](../decisions/_archive/0116-style-roulette-and-promise-word.md)) | [`ACCOUNTS.md`](ACCOUNTS.md) 「계정 정체성」 절 |
 | 팔로우 메커니즘 | **정기성 약속**이 팔로우를 만든다. "더 보려면 팔로우"는 안 눌린다 | [`FUNNEL.md`](FUNNEL.md) 「팔로우를 부르는 것」 절 · SCORECARD `T7` |
-| CTA 대원칙 | 우리가 하고 싶은 말이 아니라 **그들이 얻는 것** — 단 **브랜드 슬로건은 예외**로 `cta.soft` 하단·캡션 착지에 산다([ADR-0088](decisions/0088-cta-soft-is-the-slogan-dated.md)·[ADR-0074](decisions/0074-caption-comment-structure-v2.md)) | [`FUNNEL.md`](FUNNEL.md) 「CTA 정책」 절 |
+| CTA 대원칙 | 우리가 하고 싶은 말이 아니라 **그들이 얻는 것** — 단 **브랜드 슬로건은 예외**로 `cta.soft` 하단·캡션 착지에 산다([ADR-0088](../decisions/_archive/0088-cta-soft-is-the-slogan-dated.md)·[ADR-0074](../decisions/_archive/0074-caption-comment-structure-v2.md)) | [`FUNNEL.md`](FUNNEL.md) 「CTA 정책」 절 |
 | 팔로우 이유 3개 | ① 안심 ② 실용 ③ 공감 — 이 중 하나는 반드시 건드린다 | [`FUNNEL.md`](FUNNEL.md) 「팔로우하는 3가지 이유」 절 |
 | 구조 다양성 | 브랜드(폰트·색)는 고정, 흐름 레시피는 매번 변경(최근 3건과 다르게) | `CLAUDE.md`·`RECIPES.md` |
 | 콘텐츠 문법 | 반전 프레이밍("~가 아니라 ~다") + 부모 죄책감 해제 + 당장 쓸 한 문장 | [`BENCHMARKS.md`](BENCHMARKS.md) |
-| 링크 | 인스타 캡션 클릭링크 제약 → **프로필 링크 + 캡션.** 첫 댓글은 폐지([ADR-0087](decisions/0087-first-comment-abolished-caption-carries-it.md)) | [`FUNNEL.md`](FUNNEL.md) 「운영 규칙」 절 |
+| 링크 | 인스타 캡션 클릭링크 제약 → **프로필 링크 + 캡션.** 첫 댓글은 폐지([ADR-0087](../decisions/_archive/0087-first-comment-abolished-caption-carries-it.md)) | [`FUNNEL.md`](FUNNEL.md) 「운영 규칙」 절 |
 | 1급 지표 | **공유/좋아요 비**가 감정 종류를 가른다 (>1.0 = 「우리 얘기네」) | [`FUNNEL.md`](FUNNEL.md) 1급 지표 절 · SCORECARD `T2` |
 
 ## 11. 목표 지표 — 🔴 **[확인 필요]**

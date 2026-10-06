@@ -4,7 +4,7 @@
 🔴 왜 생겼나 (2026-09-05 사용자 「제목 규격을 유지해야 하는데 그러다 보니 우리가 뽑은
    사진이나 영상이 상단에서 얼굴이 잘리는 경우가 많아」).
 
-   막을 규칙은 **이미 있었다** — `R11-13`([ADR-0153](../docs/decisions/0153-title-band-481-and-crown-window.md)):
+   막을 규칙은 **이미 있었다** — `R11-13`([ADR-0153](../docs/decisions/_archive/0153-title-band-481-and-crown-window.md)):
    「정수리가 띠 아랫변(y481) 위면 반려」. 내릴 손잡이도 있었다 — `cuts[].shiftY`
    (`compose-reel-v2.sh` · 클립을 다시 안 굽고 합성에서만 민다 · 0원).
 
@@ -26,7 +26,7 @@
        컷4  그림 y129  →  쓰는 창 y129   (둘 다 걸림)
 
    창은 언제나 클립의 **꼬리**다 — `compose-reel-v2.sh` 가 `SS = 클립길이 − 컷길이`
-   로 붙인다([ADR-0253](../docs/decisions/0253-the-still-gate-was-measuring-a-window-that-never-ships.md)
+   로 붙인다([ADR-0253](../docs/decisions/_archive/0253-the-still-gate-was-measuring-a-window-that-never-ships.md)
    가 `clipFrom` 을 걷어낸 그 자리다). `--all` 도 같은 산식을 쓴다.
 
 🔴 **못 잡는 것을 적어 둔다** — 검출기는 «밀리의 주황 머리»만 본다. 부모의 갈색 머리는

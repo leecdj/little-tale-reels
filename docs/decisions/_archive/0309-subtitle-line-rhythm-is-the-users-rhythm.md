@@ -1,10 +1,12 @@
 ---
 adr: 0309
-status: accepted
+status: superseded
 date: 2026-09-05
 topic: reel
 supersedes:
 superseded-by: 0340 (§자막 14자 — SC 대사에 한해서만. 나레이션 릴스는 14자 그대로다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0309: 자막의 줄 나눔은 사용자 리듬을 따른다 — 그리고 호명형 제목은 라벨이 아니다

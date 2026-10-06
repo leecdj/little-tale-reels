@@ -1,10 +1,12 @@
 ---
 adr: 0017
-status: accepted
+status: superseded
 date: 2026-08-18
 topic: reel
 supersedes:
 superseded-by: 0055
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0017: 착지를 두 종류로 나눈다 — 닫는 편과 «묻고 마는» 편
@@ -73,7 +75,7 @@ superseded-by: 0055
 
 ## Alternatives
 
-- **논쟁성을 새 기둥으로 추가한다**: [ADR-0015](../0015-narrow-to-three-pillars.md)가
+- **논쟁성을 새 기둥으로 추가한다**: [ADR-0015](0015-narrow-to-three-pillars.md)가
   3일 전에 6→3기둥으로 좁혔고 달라진 게 없다. 추천 분류 신호가 다시 흩어진다. 기각.
 - **카드뉴스 훅에 갈림길형(#6)을 4번째 극으로 넣는다**: [`HOOKS.md`](../HOOKS.md) 가
   이미 4번째 극을 보류했고 사유가 *"지금 늘리면 유형당 3편이 안 모인다"* 다 —

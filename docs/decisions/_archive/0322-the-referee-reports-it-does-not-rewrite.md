@@ -16,7 +16,7 @@ extends: 0061
 
 **①** `check-brief.py` **E19**(한 장의 강조 ≤2)가 의견 장의 강조 셋을 **세 번** 막았고,
 사용자가 세 번 다 「그대로 해」 했다. 상한을 의견 장만 3으로 올려 끝냈다
-([ADR-0298](../0298-the-editors-take-is-the-only-place-a-forecast-lives.md)).
+([ADR-0298](0298-the-editors-take-is-the-only-place-a-forecast-lives.md)).
 
 **②** 원고 심판(`brief-referee`)이 ④(근거가 주장을 지탱하나)로 **반려**하면서 근거로 든
 문장이 3장 제목이었다:

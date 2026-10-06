@@ -22,5 +22,11 @@ t "audit 행 있음" "$(awk -F'\t' '$1=="audit"' "$TMP/inv.tsv" | wc -l | tr -d 
 #    문서»로 세어져 auto-keep 이 됐다. 시험은 계약이 아니라 **예시**다 — 안 센다.
 t "PERSONA.md 는 read (인용 0)" "$(awk -F'\t' '$2=="PERSONA.md"{print $NF}' "$TMP/inv.tsv")" "^read$"
 t "PERSONA.md 를 코드가 부른다고 안 센다 (시험 파일은 층이 아니다)" "$(awk -F'\t' '$2=="PERSONA.md"{print $10}' "$TMP/inv.tsv")" "^0$"
+# I7 — 문서 이름 맞추기가 «경계 없는 부분문자열»이면 CTA-VARIANTS 가 REEL-CTA-VARIANTS 의
+#      인용을 가로챈다. 실측: by_skill 3 인데 글자까지 맞는 인용은 하나였다.
+t "I7: CTA-VARIANTS.md 가 REEL-CTA-VARIANTS 의 인용을 안 가로챈다" "$(awk -F'\t' '$2=="CTA-VARIANTS.md"{print $9+$10}' "$TMP/inv.tsv")" "^[01]$"
+# I6 — 네 번째 자기참조: 이 다이어트 묶음의 산출물이 «문서가 부른다»로 세어지면,
+#      그 자의 대표 예시인 0266 의 신호(only_archived)가 뒤집힌다.
+t "I6: 다이어트 묶음이 인용자로 안 세어진다 (0266 의 by_doc)" "$(awk -F'\t' '$2=="0266"{print $11}' "$TMP/inv.tsv")" "^0$"
 t "요약이 세 종류를 찍는다" "$OUT" "^adr .*auto-keep"
 [ "$FAIL" = 0 ] && echo "✅ adr-inventory" || { echo "❌ adr-inventory"; exit 1; }

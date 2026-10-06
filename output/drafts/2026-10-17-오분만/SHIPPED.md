@@ -88,7 +88,7 @@
 24.14 → **22.40초**.
 
 계기는 「이거 아이목소리 맞아?」였다. 음색 대조로 **아이(Zephyr) 맞다**고 확인했는데
-([ADR-0343](../../docs/decisions/0343-rewind-format-and-the-teacher-voice.md) D1 의 «이름표» 자리는
+([ADR-0343](../../../docs/decisions/0343-rewind-format-and-the-teacher-voice.md) D1 의 «이름표» 자리는
 **부모가 속으로 붙이는 판정**이다) 아이가 부모에게 해요체로 말하는 꼴이라 어긋나 있었다.
 고르는 대신 **컷을 뺐다**.
 

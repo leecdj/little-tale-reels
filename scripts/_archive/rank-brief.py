@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """브리프 주제 판 — 「무엇으로 만들 수 있나」를 센다.
 
-🔴 **점수를 매기지 않는다.** [ADR-0114](docs/decisions/0114-reel-system-v2-mindreading-axis-and-cast.md)
+🔴 **점수를 매기지 않는다.** [ADR-0114](../../docs/decisions/_archive/0114-reel-system-v2-mindreading-axis-and-cast.md)
    가 릴스에서 세운 규율 그대로다 — 「정렬만 한다. 가중치·점수화는 표본 20편까지 만들지
    않는다」. 브리프는 게시 실측이 **0편**이라 더하다. 지금 점수를 지어내면 그 점수가
    다음 편의 근거가 되고, 아무도 그게 어디서 왔는지 못 찾는다.

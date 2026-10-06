@@ -1,10 +1,12 @@
 ---
 adr: 0097
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: reel
 supersedes:
 superseded-by: 0119
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0097: 연구 «예고»만 빼는 손잡이를 만든다 (`meta.noPeek`)
@@ -24,7 +26,7 @@ superseded-by: 0119
 | `S22` | 열린 고리(「그런데 **끝까지** 보면」)가 그 컷의 자막이었다 |
 | `S61` | 연구 구간이 있는 편은 예고 컷을 둬야 한다 (2026-08-24) |
 
-기존 예외 `meta.noResearch`([ADR-0082](../0082-speaking-props-are-per-episode-casting.md) ②)로는
+기존 예외 `meta.noResearch`([ADR-0082](0082-speaking-props-are-per-episode-casting.md) ②)로는
 못 한다 — 그건 `S60` 까지 같이 꺼서 «연구 구간이 없는 편»이 되고, 이 편은
 `landing=research` 라 `S60` 이 **따로** 반려한다. 「연구는 두고 예고만 뺀다」를 적을 칸이
 아예 없었다.

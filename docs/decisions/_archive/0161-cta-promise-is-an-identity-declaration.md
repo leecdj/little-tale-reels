@@ -1,10 +1,12 @@
 ---
 adr: 0161
-status: accepted
+status: superseded
 date: 2026-09-01
 topic: funnel
 supersedes: 0009 (§3 정기성 약속 조항만), 0067 (D2 — promise 칸 처방 미결 종결), 0116 (D5 — 대상 소멸)
 superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0161: CTA `promise` 는 «정기성 약속»이 아니라 «정체성 선언»이다
@@ -82,7 +84,7 @@ superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
    행 추가 + `PROMISE_EXACT_SINCE`. 시험: `scripts/check-storyboard.test.sh`
    「CTA promise·follow 세대교체」 11건 (양방향 · 「앞뒤에 말이 붙으면 반려」 포함).
 
-**6. 소급하지 않는다.** 편 날짜로 갈린다 ([ADR-0088](../0088-cta-soft-is-the-slogan-dated.md)
+**6. 소급하지 않는다.** 편 날짜로 갈린다 ([ADR-0088](0088-cta-soft-is-the-slogan-dated.md)
    이 세운 이력 상수 기제). **재렌더는 없다** — 재고 12편의 판정은 개정 전후가 동일하다
    (실측 대조: 반려 7편 → 7편, 판정이 달라진 편 0). 이미 나간 편은 그 자리에서 일관됐다.
 

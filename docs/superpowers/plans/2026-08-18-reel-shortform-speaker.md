@@ -17,7 +17,7 @@
 ## Global Constraints
 
 - 🔴 **세션이 여럿이다. `git add -A` · `git add .` · `git commit -a` 금지** (`settings.json` deny). 고친 파일만 이름으로 add 한다
-- 🔴 **다음 파일은 다른 세션 소관이다 — 절대 건드리지 마라** (ADR-0018 담당 분담 · [ADR-0029](../../decisions/0029-confirm-in-chat-telegram-executes.md)):
+- 🔴 **다음 파일은 다른 세션 소관이다 — 절대 건드리지 마라** (ADR-0018 담당 분담 · [ADR-0029](../../decisions/_archive/0029-confirm-in-chat-telegram-executes.md)):
   `scripts/fit-to-voice.py`(untracked) · `.claude/skills/make-reel/SKILL.md`(M) · `scripts/gen-voice.sh` · `scripts/acting-direction.py` · `brand/acting-map.json` · `scripts/send-telegram.sh` · `scripts/confirm.sh` · `scripts/next-slot.py` · `scripts/publish-buffer.sh` · `scripts/daily-run.sh` · `scripts/setup-cron.sh` · `brand/templates/storyboard.html`
   → 이미 `SendMessage` 로 인계 통보했다(2026-08-18). 막히면 **고치지 말고 알린다**
 - **계약 번호의 권위는 `check-storyboard.py` 파일이다.** 문서와 어긋나면 파일이 맞다 (기존 주석 규약)

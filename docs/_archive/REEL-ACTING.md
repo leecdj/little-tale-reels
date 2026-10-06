@@ -1,7 +1,7 @@
 # REEL-ACTING — 누가 어떻게 연기하나 (목소리 + 표정)
 
 > 규격의 권위는 이 문서이고, 기계가 읽는 형태는 [`brand/acting-map.json`](../brand/acting-map.json) 이다.
-> 결정의 권위는 [ADR-0018](decisions/0018-reel-acting-derived-from-emotion.md) · 표정 3단은 [ADR-0019](decisions/0019-face-acting-three-beats.md) · **화면의 사람 전부가 연기한다**는 [ADR-0035](decisions/0035-every-face-on-screen-acts.md).
+> 결정의 권위는 [ADR-0018](../decisions/0018-reel-acting-derived-from-emotion.md) · 표정 3단은 [ADR-0019](../decisions/0019-face-acting-three-beats.md) · **화면의 사람 전부가 연기한다**는 [ADR-0035](../decisions/0035-every-face-on-screen-acts.md).
 > 파생기: [`scripts/acting-direction.py`](../scripts/acting-direction.py) (테스트 `acting-direction.test.sh`)
 
 ## 한 줄
@@ -43,7 +43,7 @@ python3 scripts/acting-direction.py output/drafts/{슬러그} --face   # 그림�
 python3 scripts/acting-direction.py output/drafts/{슬러그} --check   # 안 걸리는 줄이 있으면 실패
 ```
 
-## 목소리 — 원테이크 ([ADR-0039](decisions/0039-reel-voice-one-take.md) · [ADR-0047](decisions/0047-one-take-per-speaker.md) · [ADR-0129 §2](decisions/0129-viewer-feedback-structural-fixes.md))
+## 목소리 — 원테이크 ([ADR-0039](../decisions/_archive/0039-reel-voice-one-take.md) · [ADR-0047](../decisions/_archive/0047-one-take-per-speaker.md) · [ADR-0129 §2](../decisions/_archive/0129-viewer-feedback-structural-fixes.md))
 
 본선은 `scripts/gen-voice-onetake.py` 다. ~~줄 단위 독립 호출(`gen-voice.sh`)~~ 은
 ADR-0039(2026-08-20)로 폐지됐다 — 호출마다 낭독이 리롤돼 «같은 아이가 컷마다 다른
@@ -73,7 +73,7 @@ ADR-0039(2026-08-20)로 폐지됐다 — 호출마다 낭독이 리롤돼 «같�
 
 | 칸 | 어디로 가나 |
 |---|---|
-| `start` | `cutN-a.png` 프롬프트 — 🔴 **«아직 아닌» 얼굴**. 2026-09-02 부터 이 그림은 `cuts[].startImg` 를 켠 컷에만 나온다([ADR-0199](decisions/0199-one-image-per-cut.md)) — 안 켠 컷에서 `start` 는 **`turn`·`shift` 를 쓰는 재료**로만 남는다(그림으로 안 굽는다) |
+| `start` | `cutN-a.png` 프롬프트 — 🔴 **«아직 아닌» 얼굴**. 2026-09-02 부터 이 그림은 `cuts[].startImg` 를 켠 컷에만 나온다([ADR-0199](../decisions/0199-one-image-per-cut.md)) — 안 켠 컷에서 `start` 는 **`turn`·`shift` 를 쓰는 재료**로만 남는다(그림으로 안 굽는다) |
 | `end` | `cutN.png` 프롬프트 — 사건 후 얼굴 |
 | `turn` | 그림으로 굽지 않는다. **클립 프롬프트**에 「중간에 이 얼굴을 지난다」로 |
 | `shift` | 「A 에서 B 로 변한다」 한 문장. 클립 프롬프트에 **`motion`(몸)과 다른 줄**로 |
@@ -126,4 +126,4 @@ cut5 는 6컷 중 **최소**(7.16)였다. 이동과 표정을 못 가른다 → 
 
 `make-reel` Phase 4(장면 생성 — 표정) · 음성 단계(원테이크 — 위 절).
 음성 수정은 **편 전체 재굽기**다(`gen-voice-onetake.py` · ADR-0129 §2) — 재합성은
-`compose-reel-v2.sh` → `prepend-cover.sh` 두 줄 체인 하나다([ADR-0138](decisions/0138-one-compose-chain-for-make-and-fix.md)).
+`compose-reel-v2.sh` → `prepend-cover.sh` 두 줄 체인 하나다([ADR-0138](../decisions/0138-one-compose-chain-for-make-and-fix.md)).

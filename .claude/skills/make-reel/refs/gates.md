@@ -4,7 +4,7 @@
 > **규칙은 하나도 안 바뀌었다** — 늘 읽던 것을 «필요할 때 읽는 것»으로 옮겼을 뿐이다.
 
 <!-- 옛 SKILL.md 83~133줄 -->
-## 🔴 게이트 ①은 «듣고 본다» — 클립 전 애니매틱 (2026-09-13 · [ADR-0377](../../../docs/decisions/0377-the-animatic-gate-hear-it-before-clips.md))
+## 🔴 게이트 ①은 «듣고 본다» — 클립 전 애니매틱 (2026-09-13 · [ADR-0377](../../../../docs/decisions/0377-the-animatic-gate-hear-it-before-clips.md))
 
 사용자 확정 「대사를 영상 굽고 나서 고치면서 문제가 더 자주 생긴다 — 그 뿌리를 없애자」.
 뿌리는 **게이트 ①이 글자만 보는 자리**였다는 것이다. 사람은 mp4 를 보고서야 안 읽히는 줄을 안다.
@@ -19,8 +19,8 @@
 - 대사 수정은 `./scripts/recompose-reel.sh {slug} --preview` 로 돈다. **클립을 산 뒤의 대사 수정은
   그 화자의 모든 줄이 새 테이크**(ADR-0039)라 목소리가 통째로 바뀐다 — recompose 가 그 경우
   어느 화자가 다시 굽히는지 먼저 말한다.
-- 🔴 **TTS 엔진은 Gemini 그대로다** — Typecast 는 2026-09-13 에 시험했고 청음으로 **기각**됐다([ADR-0380](../../../docs/decisions/0380-tts-engine-is-typecast-the-app-cast-line-by-line.md) · 「꽥꽥거린다」). 배선(`VOICE_ENGINE=typecast`)만 남아 있다. 목소리는 바꾸지 말고 **발음 또렷함**만 고친다.
-- 🔴 속도는 지시로 받는다 ([ADR-0376](../../../docs/decisions/0376-voice-pace-comes-from-the-instruction.md)) —
+- 🔴 **TTS 엔진은 Gemini 그대로다** — Typecast 는 2026-09-13 에 시험했고 청음으로 **기각**됐다([ADR-0380](../../../../docs/decisions/0380-tts-engine-is-typecast-the-app-cast-line-by-line.md) · 「꽥꽥거린다」). 배선(`VOICE_ENGINE=typecast`)만 남아 있다. 목소리는 바꾸지 말고 **발음 또렷함**만 고친다.
+- 🔴 속도는 지시로 받는다 ([ADR-0376](../../../../docs/decisions/0376-voice-pace-comes-from-the-instruction.md)) —
   `brand/acting-map.json` `pace` 가 화자별 지시문·목표 글자/초의 권위다. atempo 는 ±10% 한 번뿐.
   「더 빠르게」는 `pace.say`·`target` 으로 풀고 atempo 상한은 안 푼다.
 
@@ -93,7 +93,7 @@
 - 승인 요청은 **Artifact 표준**(`docs/APPROVAL-ARTIFACT.md`)으로 낸다. ①-A 필수 내용물:
   **자막 전문**(순서대로 — 시청자가 받는 전부) · **훅 두 벌**(고른 쪽+버린 쪽 · HOOKS H2) ·
   **내용 3문 답** · `hookFormula` · **심판 소견**(규칙 밖 재미 포함)
-- 🔴 **교정 책상을 «항상» 같이 낸다** — [ADR-0078](../../../docs/decisions/0078-script-final-cut-belongs-to-user.md).
+- 🔴 **교정 책상을 «항상» 같이 낸다** — [ADR-0078](../../../../docs/decisions/0078-script-final-cut-belongs-to-user.md).
   🔴 **대본의 최종 수정권은 사용자다.** 네가 쓰는 건 **1차 초안**이고, 워딩은 사용자가 고친다.
   같은 지시를 **세 번** 받고서야 ADR 이 됐다(2026-08-19 · 08-23 · 08-26) — 산문으로만 적힌
   규칙은 안 지켜진다. 게이트 ①-A 는 **두 장**이다: 판정 페이지 + 교정 책상. 하나만 내면 게이트가 아니다.
@@ -118,10 +118,10 @@
 - 🔴 **책상을 낸 뒤엔 컷 번호를 바꾸지 않는다.** 저장 키가 `{컷번호}.{슬롯}` 이라
   컷을 늘리면 먼저 고쳐 둔 워딩이 **다른 컷에 얹힌다**(2026-08-23: 연구 구간 1→2컷,
   착지 6→7). 구조를 더 만질 것 같으면 책상을 아직 내지 마라 — 구조 확정이 먼저다.
-- 🔴 **클립 계획 표를 같이 낸다** (2026-08-28 · [ADR-0132](../../../docs/decisions/0132-clip-duration-from-dialogue.md))
+- 🔴 **클립 계획 표를 같이 낸다** (2026-08-28 · [ADR-0132](../../../../docs/decisions/0132-clip-duration-from-dialogue.md))
   — 승인자가 «이 대본이 얼마나 드는지»를 승인 전에 본다. 크레딧이 나가기 전 마지막
   0원 지점이다.
-  🔴 **그 표는 그림값까지 찍는다** ([ADR-0203](../../../docs/decisions/0203-estimates-are-image-plus-clip-and-stills-are-structural.md)) —
+  🔴 **그 표는 그림값까지 찍는다** ([ADR-0203](../../../../docs/decisions/0203-estimates-are-image-plus-clip-and-stills-are-structural.md)) —
   «그림 N장 · 재생성 1.8배 · $X» + «클립 M개 · $Y» + **합계**. 크레딧만 옮겨 적지 마라.
   컷마다 붙는 «정지로 내리면 −N크레딧» 칸도 그대로 낸다 — 정지 편성은 사람이 고르는데,
   표에 안 보이면 **논의 자체가 안 일어난다**(2026-09-02 실측).
