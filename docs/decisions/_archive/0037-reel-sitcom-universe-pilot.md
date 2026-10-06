@@ -5,6 +5,8 @@ date: 2026-08-19
 topic: reel
 supersedes:
 superseded-by: 0114, 0338 (§길이·편성 — «45초·3편» 전제만. 비트 시트·세계관은 0336 이 되살렸다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0037 — 릴스를 «짧은 시트콤»으로: 밀리네 동네 파일럿 3편

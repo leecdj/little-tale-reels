@@ -1,10 +1,12 @@
 ---
 adr: 0161
-status: accepted
+status: superseded
 date: 2026-09-01
 topic: funnel
 supersedes: 0009 (§3 정기성 약속 조항만), 0067 (D2 — promise 칸 처방 미결 종결), 0116 (D5 — 대상 소멸)
 superseded-by: 0285 (§follow 문구만 — promise·soft 는 그대로)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0161: CTA `promise` 는 «정기성 약속»이 아니라 «정체성 선언»이다

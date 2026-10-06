@@ -5,6 +5,8 @@ date: 2026-08-07
 topic: reel
 supersedes: 0005
 superseded-by: REEL-GRAMMAR v2 (문서 — ../REEL-GRAMMAR.md)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0010: 릴스 형식은 "상황↔해설 교차 7프레임"이다 — 동화책 페이지 넘김을 갈음한다

@@ -1,10 +1,12 @@
 ---
 adr: 0145
-status: accepted
+status: superseded
 date: 2026-08-31
 topic: art
 supersedes:
 superseded-by: 0273 (§의상 조항만 — 「비가 없으면 장면에 맞는 옷」 · 시작 프롬프트·명단 조항은 그대로 산다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0145: 시작 그림 프롬프트도 «무대»를 든다 · 화면 명단은 `cast_here()` 한 곳에서 나온다

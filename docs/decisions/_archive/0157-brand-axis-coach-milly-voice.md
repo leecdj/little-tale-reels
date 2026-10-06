@@ -1,10 +1,12 @@
 ---
 adr: 0157
-status: accepted
+status: superseded
 date: 2026-09-01
 topic: brand
 supersedes: 0074 (§1 둘째 줄만)
 superseded-by: 0206 (D2 캡션 둘째 줄 문구만 — 축 자체는 이 문서가 계속 권위다)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0157: 브랜드 축은 «읽는 법»이고, 화자는 밀리다

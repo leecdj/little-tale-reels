@@ -1,10 +1,12 @@
 ---
 adr: 0099
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: reel
 supersedes:
 superseded-by: 0163 (§2 «자리» 부분 — `coverTitleTop` 의 뜻과 기본값)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0099: 카드뉴스→릴스 편의 훅 썸네일도 «릴스 커버 정본»으로 굽는다

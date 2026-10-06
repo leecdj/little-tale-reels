@@ -1,10 +1,12 @@
 ---
 adr: 0185
-status: accepted
+status: superseded
 date: 2026-09-02
 topic: brand
 supersedes:
 superseded-by: 0604 (부분 — D1 발행 요일·시각, D2 릴스 간격)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0185: 일요일만 빼고 매일 20:00 · 캡션 질문은 부름표와 한 줄 · 채널은 명시한다

@@ -1,10 +1,12 @@
 ---
 adr: 0042
-status: accepted
+status: superseded
 date: 2026-08-21
 topic: reel
 supersedes: 0032 (F3 총길이 항목만)
 superseded-by: 0061 (45초 상한만 — 50 으로 개방)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0042: F3 길이 예산 30 → 45초 — 상한 개방이지 목표가 아니다

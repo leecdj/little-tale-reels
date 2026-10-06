@@ -55,12 +55,33 @@ t "보관 색인에 흡수 자리" "$RM" "docs/MASTER.md §1"
 IDX="$(cat "$TMP/docs/decisions/README.md")"
 t "산 색인: 0002 줄 긋고 보관 표시" "$IDX" "^- ~~\[ADR-0002\]\(_archive/0002-absorbed.md\)~~ — 보관 2026-10-06 \(흡수\) — 흡수$"
 t "산 색인: 🆕 붙은 0003 도" "$IDX" "^- 🆕 ~~\[ADR-0003\]\(_archive/0003-old.md\)~~ — 보관 2026-10-06 \(갈음\) — 옛$"
+t "I4: 못 그은 색인 줄을 알린다 (0005 는 색인에 없다)" "$R" "색인에서 못 찾았다.*0005"
 t "산 색인: 0001 은 그대로" "$IDX" "^- \[ADR-0001\]\(0001-alive.md\)$"
 X="$(cat "$TMP/docs/X.md")"
 t "문서 링크가 보관함으로" "$X" "\(decisions/_archive/0002-absorbed.md\)"
 t "산 링크는 그대로" "$X" "\(decisions/0001-alive.md\)"
 C="$(python3 scripts/check-adr-citations.py --paths "$TMP/scripts/a.py" --decisions "$TMP/docs/decisions" --no-commits 2>&1)"; RCC=$?
 t "코드 주석의 ADR-0002 인용이 보관 뒤에도 닿는다 (하드 실패 0)" "$RCC" "^0$"
+# ── C2: 재고표가 없으면 **가드가 조용히 꺼진다**(2026-10-06 리뷰 실측) ──
+E="$(python3 scripts/adr-archive.py "$TMP/approved.tsv" --root "$TMP" --inventory "$TMP/없는표.tsv" --date 2026-10-06 2>&1)"; RCE=$?
+t "C2: 재고표가 없으면 거부한다" "$RCE" "^[1-9]"
+t "C2: 왜 거부하는지 말한다" "$E" "재고표.*없다"
+
+# ── C3: 집행기가 **자기가 쓴 것을 스테이지한다** (안 하면 git mv 가 옛 내용만 올린다) ──
+t "C3: 보관된 파일이 새 내용으로 스테이지됐다" "$(git -C "$TMP" show :docs/decisions/_archive/0002-absorbed.md 2>/dev/null | grep '^status:')" "^status: archived$"
+t "C3: 보관 색인이 추적된다" "$(git -C "$TMP" status --porcelain -- docs/decisions/_archive/README.md)" "^A"
+t "C3: 산 색인 변경도 스테이지됐다" "$(git -C "$TMP" status --porcelain -- docs/decisions/README.md)" "^M"
+
+# ── I1: 같은 번호가 본 폴더에 **둘**이면 「이미 보관함」이라 거짓말하면 안 된다 ──
+cp "$TMP/docs/decisions/0004-new.md" "$TMP/docs/decisions/0004-dup.md"
+printf 'id	verdict	lives_in	superseded_by	one_line	evidence
+0004	incident	scripts/a.py		둘인 번호	scripts/a.py:1
+' > "$TMP/dup.tsv"
+P="$(python3 scripts/adr-archive.py "$TMP/dup.tsv" --root "$TMP" --inventory "$TMP/inventory.tsv" --date 2026-10-06 2>&1)"; RCP=$?
+t "I1: 본 폴더에 둘이면 거부 (exit≠0)" "$RCP" "^[1-9]"
+t "I1: «둘»이라고 말한다" "$P" "2개"
+rm -f "$TMP/docs/decisions/0004-dup.md"
+
 R2="$(python3 scripts/adr-archive.py "$TMP/approved.tsv" --root "$TMP" --inventory "$TMP/inventory.tsv" --date 2026-10-06 2>&1)"
 t "두 번 돌려도 이미 보관함이라 건너뛴다" "$R2" "0002 이미 보관함"
 [ "$FAIL" = 0 ] && echo "✅ adr-archive" || { echo "❌ adr-archive"; exit 1; }

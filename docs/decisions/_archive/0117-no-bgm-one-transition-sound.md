@@ -1,10 +1,12 @@
 ---
 adr: 0117
-status: accepted
+status: superseded
 date: 2026-08-27
 topic: reel
 supersedes: 0020 (부분 — BGM 을 우리가 입힌다는 조항), 0034 (§③ 효과음 — BGM 더킹·자동 깔기), 0076
 superseded-by: 0129 (§2·3 기본음 조항만 — pluck-soft → tick)
+archived-why: superseded
+archived: 2026-10-02
 ---
 
 # ADR-0117: BGM 을 없애고, 편당 전환음 «1종»으로 청각 몰입을 만든다
