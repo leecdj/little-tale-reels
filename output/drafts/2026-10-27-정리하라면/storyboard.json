@@ -44,7 +44,10 @@
     "ctaSpec": "full",
     "handle": "@littletale.kids",
     "tempo": 1.15,
-    "tailMusicCut": 4
+    "tailMusicCut": 4,
+    "ending": "punch",
+    "curtainCloseSec": 0,
+    "tailHoldSec": 0
   },
   "cuts": [
     {
@@ -203,13 +206,5 @@
       "sec": 1.5,
       "voSec": []
     }
-  ],
-  "cta": {
-    "sec": 2.5,
-    "variant": "R1",
-    "img": "cut4.png",
-    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
-    "follow": "팔로우하고 다음 편 보기",
-    "soft": "우리 아이 속마음도 동화로 들어 보고 싶다면,//[[프로필 링크]]에서 무료로 만들어 보세요"
-  }
+  ]
 }
