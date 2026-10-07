@@ -4,10 +4,10 @@
     "bugTitle": false,
     "coverLeadSec": 0,
     "coverScrim": 0,
-    "title": "정리하라면//==우는 아이==",
+    "title": "장난감 정리하라면//==우는 아이==",
     "coverTitle": "정리하라면//==우는 아이==",
     "coverQuote": "하기 싫어서가//아니라,",
-    "ep": "EP.32",
+    "ep": "EP.33",
     "coverImg": 1,
     "coverImgWhy": "컷1 이 이 편의 얼굴이다. 0초부터 얼굴이 화면을 채우며 눈물 맺힌 눈이 렌즈를 본다 (2026-10-06 벤치마크 이식 — 첫 화면을 얼굴로)",
     "format": "F2",
@@ -18,7 +18,7 @@
     "voiced": true,
     "landing": "resolved",
     "layout": "hookbox-v2",
-    "hook": "정리하라면//==우는 아이==",
+    "hook": "장난감 정리하라면//==우는 아이==",
     "thumbAt": 1000,
     "theme": "거실",
     "place": "저녁 거실",
@@ -40,9 +40,11 @@
     "ask": "정리하자고 하면 아이가 어떻게 반응하나요?",
     "note": "v2 직접 말하기 형식(2026-10-05 벤치마크 이식): 컷1~3 밀리가 카메라(엄마 시점)를 본다. 엔딩 B(해결 장면 정지 후 끝, cta 없음). test_variable format. 캡션은 v2 형식. 근거: @benchmark_u 정리 거부 편 93.3K.",
     "thumbAtWhy": "컷1 1초, 눈물이 맺히고 입이 막 열리며 카메라를 올려다보는 순간",
-    "ending": "punch",
-    "curtainCloseSec": 0,
-    "tailHoldSec": 0.5
+    "sayCard": false,
+    "ctaSpec": "full",
+    "handle": "@littletale.kids",
+    "tempo": 1.15,
+    "tailMusicCut": 4
   },
   "cuts": [
     {
@@ -201,5 +203,13 @@
       "sec": 1.5,
       "voSec": []
     }
-  ]
+  ],
+  "cta": {
+    "sec": 2.5,
+    "variant": "R1",
+    "img": "cut4.png",
+    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
+    "follow": "팔로우하고 다음 편 보기",
+    "soft": "우리 아이 속마음도 동화로 들어 보고 싶다면,//[[프로필 링크]]에서 무료로 만들어 보세요"
+  }
 }
