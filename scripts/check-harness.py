@@ -1727,7 +1727,7 @@ def check_adr_chain(root, fails, notes):
 
     n_links = 0
     for num, fm in sorted(fm_of.items()):
-        for field in ("supersedes", "superseded-by"):
+        for field in ("supersedes", "superseded-by", "partially-superseded-by"):
             for ref in _ADR_NUM_RE.findall(str(fm.get(field) or "")):
                 # ③ 가리키는 번호의 파일 실존
                 if ref not in by_num:
@@ -1736,11 +1736,18 @@ def check_adr_chain(root, fails, notes):
         # ② X.supersedes 의 Y → Y.superseded-by 에 X (부분 갈음도 번호만 뽑아 대조)
         for ref in _ADR_NUM_RE.findall(str(fm.get("supersedes") or "")):
             n_links += 1
-            back = _ADR_NUM_RE.findall(str((fm_of.get(ref) or {}).get("superseded-by") or ""))
+            # 🔴 **부분 갈음은 셋째 칸으로 선다** (2026-10-06 · ADR-0634).
+            #    `status` 는 두 값(accepted/superseded)뿐이라 「조항 하나만 갈음됐다」를 못 적는다.
+            #    그래서 0170 이 «한 조항만» 갈음됐는데 통째로 `superseded` 가 되어 보관함에 갔고,
+            #    **커널이 절대룰 8 의 권위로 그 번호를 세 번 부르는 채로** 두 주를 갔다.
+            #    👉 뒤 고리는 `superseded-by` 든 `partially-superseded-by` 든 하나면 선다.
+            tgt = fm_of.get(ref) or {}
+            back = _ADR_NUM_RE.findall(str(tgt.get("superseded-by") or "")) + \
+                   _ADR_NUM_RE.findall(str(tgt.get("partially-superseded-by") or ""))
             if ref in fm_of and num not in back:
                 fails.append(f"C7 {by_num[num][0]} 가 {ref} 를 갈음한다는데 "
-                             f"{by_num[ref][0]} 의 `superseded-by:` 에 {num} 이 없다 — "
-                             f"한쪽에만 적힌 갈음은 죽은 문서를 산 것처럼 읽게 만든다")
+                             f"{by_num[ref][0]} 의 `superseded-by:`·`partially-superseded-by:` "
+                             f"어디에도 {num} 이 없다 — 한쪽에만 적힌 갈음은 죽은 문서를 산 것처럼 읽게 만든다")
     if not any(f.startswith("C7") for f in fails):
         notes.append(f"  ✓ ADR {len(by_num)}개 문서 — frontmatter·번호·갈음 사슬 "
                      f"{n_links}건 정합")

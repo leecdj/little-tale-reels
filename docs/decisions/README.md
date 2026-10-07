@@ -113,6 +113,7 @@ ADR로 만들지 않는다"** 였다. 마케팅 하네스는 **소급을 한 번
 - [ADR-0008](0008-video-kling-subscription-over-veo.md) — 영상은 **Kling 구독**(편당 $X), Veo 종량제($X) 기각. 월 상한 $X
 
 ### pipeline
+- 🆕 [ADR-0170](0170-finish-means-arrival-not-a-pull-request.md) — **«끝»은 도착이다.** 로컬 커밋도 열린 PR 도 끝이 아니다 — `branch-finish.sh` 가 머지까지 간다. 🔺 ADR-0177 이 **편승인 조항만** 갈음했다(`partially-superseded-by`)
 - 🆕 [ADR-0236](0236-artifacts-born-in-a-worktree-must-come-home.md) — **워크트리에서 «태어난» 산출물은 집에 보낸다.** 돌아올 길이 없으면 워크트리를 지우는 순간 같이 죽는다(릴스 세 편의 scenes·clips·voice 가 그렇게 0개가 됐다). `branch-finish.sh` 가 판정보다 **먼저** `return-artifacts.sh` 를 부른다
 - 🆕 [ADR-0186](0186-buffer-upload-is-the-approval.md) — **버퍼 적재가 «승인»이다.** 올리면 그 뒤는 한 몸이다 — 보관함 복사 → push → PR → 머지. 🔴 MCP `edit_post` 로 갈아끼우면 그 한 몸이 끊기니 `archive-reel.sh` 를 손으로 부른다
 - 🆕 [ADR-0138](0138-one-compose-chain-for-make-and-fix.md) — **합성 체인은 한 벌이다 — «만들 때»와 «고칠 때»가 같은 스크립트를 부른다.** `recompose-reel.sh` ⑦ 이 v1(`compose-reel.sh`)을 부르고 커버를 안 붙이고 있었다 — v1 은 `cuts[].clipTail` 을 모르는 필드로 무시해서 또읽어줘 컷9 가 피하던 구간이 재합성 뒤에 다시 나왔고 **스크립트는 `exit 0`** 이었다. 재합성 = `compose-reel-v2.sh` → `prepend-cover.sh`(커버 없으면 실패) · v1 은 `scripts/_archive/` 로 · 무음 편은 `cuts.json` + `compose-silent-reel.sh` 로 **조기 관문**이 가른다 · 배선은 `check-harness.py` ⑤ 가 본다(합성기 하나 · 부르는 자리 같은 체인 · «합성 때만» 듣는 대본 필드 8개를 담당 스크립트가 실제로 읽는다)

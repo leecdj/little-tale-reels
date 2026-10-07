@@ -100,7 +100,7 @@ git(`output/**/*.png` 무시) · 휴지통 · macOS 로컬 스냅샷. **어디�
 
 ### D3. `branch-finish.sh` 가 부른다 — «끝 = 도착»에 **산출물의 도착**을 넣는다
 
-[ADR-0170](_archive/0170-finish-means-arrival-not-a-pull-request.md)이 «끝»을 main 도착으로
+[ADR-0170](0170-finish-means-arrival-not-a-pull-request.md)이 «끝»을 main 도착으로
 옮겼는데, 커밋만 도착하고 산출물이 워크트리에 남으면 그 편은 **다시 못 굽는 편**이 된다.
 
 🔴 **판정보다 앞(§⓪-b)에 둔다.** 게이트가 막히든 `--no-merge` 로 끝내든 산출물은 집에
