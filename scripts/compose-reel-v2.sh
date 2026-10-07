@@ -1650,12 +1650,18 @@ _m=(sb.get('meta') or {})
 say=(str(_m.get('parentLine') or '').strip() if _m.get('sayCard') else '')
 print(f'{float(cta) + (0.0 if say else float(sys.argv[2])):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
   _TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
-  # 🔴 **펀치 엔딩은 커튼도 CTA 도 없어 닫는 창이 0 이다** (ADR-0626). 사장님(2026-10-06)이 「뒤에 대사 없는
-  #    절에 음악을」 — `meta.tailMusicCut: N` 이면 컷 N 시작부터 끝까지가 창이다. 대사 위에는 안 깔린다.
-  if true; then
-    _TMC="$(python3 -c "import json,sys;m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {};print(int(m.get('tailMusicCut') or 0))" "$DIR")"
-    if [ "${_TMC:-0}" -gt 0 ]; then
-      _TMS="$(python3 - "$W/rows.json" "$_TMC" <<'PYTM'
+  # 🔺 **펀치 여운(`tailHoldSec`)에는 음악이 못 닿는다** (2026-10-07 실측).
+  #    여운은 템포·먹스 **뒤**에 붙는데 그 먹스가 `-shortest` 라, 여기서 소리를 미리 늘려도
+  #    도로 잘린다(늘려 보고 −91 dB 그대로인 것을 확인했다). 👉 음악이 있는 펀치 편은
+  #    **`meta.tailHoldSec: 0`** 으로 둔다 — 음악이 끝나는 자리에서 영상도 끝난다.
+  #    되살리려면 여운 단계(§펀치 여운)에서 음악을 섞어야 한다.
+  # 🔴 **`meta.tailMusicCut: N` — 컷 N 시작부터 끝까지가 창이다** (ADR-0680 D3).
+  #    펀치 엔딩은 커튼도 CTA 도 없어 닫는 창이 0 인데, 사장님이 「대사 없는 절에 음악을」
+  #    하셨다. 창은 **둘 중 긴 쪽**이라 꼬리 음악을 켜도 닫는 구간이 줄지 않는다.
+  #    대사 위에는 안 깔린다 — 자르는 자리는 그 컷의 시작이다.
+  _TMC="$(python3 -c "import json,sys;m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {};print(int(m.get('tailMusicCut') or 0))" "$DIR")"
+  if [ "${_TMC:-0}" -gt 0 ]; then
+    _TMS="$(python3 - "$W/rows.json" "$_TMC" <<'PYTM'
 import json, re, sys
 rows = json.load(open(sys.argv[1], encoding="utf-8")); n = int(sys.argv[2]); t = 0.0
 for r in rows:
@@ -1666,9 +1672,8 @@ for r in rows:
     t += float(r.get("vsec") if r.get("vframes") else r.get("sec") or 0)
 PYTM
 )"
-      [ -n "$_TMS" ] && _CLOSE_LEN="$(python3 -c "print(f'{max(float(\"$_CLOSE_LEN\"), float(\"$_TOTAL\") - float(\"$_TMS\")):.2f}')")" \
-        && echo "  🎵 꼬리 음악 — 컷${_TMC}(${_TMS}초)부터 끝까지 ${_CLOSE_LEN}초"
-    fi
+    [ -n "$_TMS" ] && _CLOSE_LEN="$(python3 -c "print(f'{max(float(\"$_CLOSE_LEN\"), float(\"$_TOTAL\") - float(\"$_TMS\")):.2f}')")" \
+      && echo "  🎵 꼬리 음악 — 컷${_TMC}(${_TMS}초)부터 끝까지 ${_CLOSE_LEN}초"
   fi
   _AT="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_CLOSE_LEN\")):.3f}')")"
   _MS="$(python3 -c "print(int(float(\"$_AT\")*1000))")"
@@ -1689,7 +1694,10 @@ print(f'{min(float(m.get(\"closingFadeIn\") or 0.9), float(sys.argv[2]) * 0.4):.
       -map "[a]" -c:a pcm_s16le "$W/audio-closing.wav" >/dev/null 2>&1; then
     AMIX="$W/audio-closing.wav"
     _CWHERE="CTA"
-    awk -v v="${CURTAIN_CLOSE:-0}" 'BEGIN{exit (v+0 > 0.01)?0:1}' && _CWHERE="닫는 커튼 + CTA"
+    [ "$(python3 -c "import json,sys
+try: print(1 if (json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('cta') or {}) else 0)
+except Exception: print(0)" "$DIR")" = "0" ] && _CWHERE="꼬리"
+    awk -v v="${CURTAIN_CLOSE:-0}" 'BEGIN{exit (v+0 > 0.01)?0:1}' && _CWHERE="닫는 커튼 + $_CWHERE"
     [ "${_TMC:-0}" -gt 0 ] && _CWHERE="컷${_TMC}부터 ${_CWHERE}"
     echo "  🎵 클로징 노래 ${_AT}초부터 ${_CLOSE_LEN}초 · 소리 ${_CVOL} · 페이드인 ${_CFI}초 (${_CWHERE})"
   else
@@ -1882,9 +1890,13 @@ e=str(m.get('ending') or 'full')
 print(e, '%.3f' % max(0.0, min(2.0, float(m.get('tailHoldSec', 0.5) or 0))))" "$DIR")
 EOF
 if [ "$_ENDKIND" = "punch" ] && awk -v v="${_TAILHOLD:-0}" 'BEGIN{exit (v+0 > 0.01)?0:1}'; then
+  # 🔴 **길이를 못 박는다.** `apad` 는 끝이 없어서 `-shortest` 로는 안 멈춘다 — 영상은 10.3초인데
+  #    소리만 17.4초가 된 파일이 나왔다(2026-10-07 실측). 꼬리 음악이 켜진 편은 위에서 소리를
+  #    이미 여운만큼 늘려 뒀으므로 여기서 채울 것이 **없을 수도** 있다. 둘 다 `-t` 로 닫는다.
+  _HFIN="$(python3 -c "print(f'{float(\"$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")\") + float(\"$_TAILHOLD\"):.3f}')")"
   if ffmpeg -y -v error -i "$DIR/reel.mp4" \
        -vf "tpad=stop_mode=clone:stop_duration=$_TAILHOLD" \
-       -af "apad=pad_dur=$_TAILHOLD" \
+       -af "apad" -t "$_HFIN" \
        -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
        -c:a aac -b:a 128k -movflags +faststart \
        "$W/reel-hold.mp4" && mv "$W/reel-hold.mp4" "$DIR/reel.mp4"; then
