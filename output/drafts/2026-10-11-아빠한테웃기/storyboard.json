@@ -40,11 +40,10 @@
     "noResearch": "1번 속마음 · 대사 2~3번 · 4~6줄 골격(ADR-0570)이라 연구 보드가 없다.",
     "ep": "EP.32",
     "payoff": 5,
+    "ending": "punch",
+    "curtainCloseSec": 0,
     "tailHoldSec": 0.5,
-    "innerPace": 1.0,
-    "ctaSpec": "full",
-    "sayCard": false,
-    "handle": "@littletale.kids"
+    "innerPace": 1.0
   },
   "cuts": [
     {
@@ -224,13 +223,5 @@
       ],
       "sec": 3.0
     }
-  ],
-  "cta": {
-    "sec": 2.5,
-    "variant": "R1",
-    "img": "cut5.png",
-    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
-    "follow": "팔로우하고 다음 편 보기",
-    "soft": "우리 아이 속마음도 동화로 들어 보고 싶다면,//[[프로필 링크]]에서 무료로 만들어 보세요"
-  }
+  ]
 }

@@ -13,7 +13,7 @@ superseded-by:
 
 사장님(2026-10-07 17:26): 「이럴 때 한마디가 없는 경우에는 **커튼을 없애자**.」
 
-닫는 커튼은 [ADR-0474](0474-the-curtain-carries-one-line-for-the-parent.md) 에서 **그 위에 엄마 한마디를
+닫는 커튼은 [ADR-0474](_archive/0474-the-curtain-carries-one-line-for-the-parent.md) 에서 **그 위에 엄마 한마디를
 얹으려고** 생긴 막이다. 커튼이 닫히고, 닫힌 막 위에 「이럴 땐, 이 한마디」가 뜨고, 엄마
 목소리가 그 줄을 읽는다 — 막은 **글자가 설 바닥**이었다.
 
