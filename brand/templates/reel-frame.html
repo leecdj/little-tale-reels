@@ -96,7 +96,13 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
         CSS 가 `.bugrow`·`.chan` 을 숨기므로 여기선 클래스만 얹는다. */
   const V2 = String(m.layout || "") === "hookbox-v2";
   const _hookBox = V2 && String(m.hook || "").trim()
-      ? `<div class="hookbox"><span class="hk">${brTitle(String(m.hook).trim())}</span></div>`
+      ? `<div class="hookbox" style="${
+            /* 🔴 띠 제목 크기·자리 손잡이 (2026-10-06 사장님 「제목 띠 공백이 너무 많다 — 폰트를 키우든 강조줄을 키우든」).
+               없으면 지금 그대로(8cqw · 바닥 정렬). 숫자의 정본은 reel-frame.css 의 .hk 다. */
+            (m.hookScale ? `--hook-scale:${parseFloat(m.hookScale)};` : "")
+          + (m.hookEmScale ? `--hook-em-scale:${parseFloat(m.hookEmScale)};` : "")
+          + (m.hookAlign === "center" ? `--hook-align:center;` : "")
+          }"><span class="hk">${brTitle(String(m.hook).trim())}</span></div>`
       : "";
   const _bug = (q, sub) => `<div class="bug"><span class="prog">${brTitle(series)}</span>` +
       `<span class="bugrow">` +

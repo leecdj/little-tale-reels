@@ -182,15 +182,27 @@ def plan_group_bare(text, mp3, one):
     # ⑤ 🔴 **모든 경계를 받아쓰기로 검증한다** (2026-10-06 실측). 쉼으로 잡은 경계도 어긋났다 —
     #    복제 목소리의 말 구간이 구 경계와 다르게 끊긴다(「갇힌」만 한 구간, 나머지가 한 덩어리).
     #    경계마다: 앞 조각 [이전 경계, t] ↔ 앞 글자 · 뒤 [t, 끝] ↔ 남은 글자 전부.
+    # 🔴 **말 구간 수 == 어절 수면 그게 답이다 — 받아쓰기를 안 부른다** (2026-10-06 실측 · 혼나 컷2).
+    #    「아빠 얼굴이 무서우면 아빠를 웃게 만들고 싶단 말이야」는 말 구간이 **여덟**이고 어절도 여덟이라
+    #    1:1 로 떨어진다. 그때는 경계가 **쉼 한가운데**로 확정된다 — 추정도 검증도 필요 없다.
+    #    받아쓰기는 0.6초짜리 조각을 못 듣는다(「웃게」→「하루께」 0.00) — 그 자리에서 쓰면 더 나빠진다.
+    words_all = " ".join(t for t, _ in fixed).split(" ")
+    if len(ch or []) == len(words_all) >= len(fixed):
+        mid = [(ch[i][1] + ch[i + 1][0]) / 2 for i in range(len(ch) - 1)]
+        used, acc = [], 0
+        for t, _ in fixed[:-1]:
+            acc += len(t.split(" ")); used.append(round(mid[acc - 1], 3))
+        notes.append(f"✓ 말 구간 {len(ch)}개 = 어절 {len(words_all)}개 — 쉼 한가운데로 확정(받아쓰기 생략)")
+        return [(fixed[0][0], 0.0)] + [(fixed[i + 1][0], used[i]) for i in range(len(used))], notes
     lo = 0.0
     for pi in range(1, len(fixed)):
         t_est = fixed[pi][1]
-        t = verified_boundary(mp3, fixed[pi - 1][0], " ".join(x for x, _ in fixed[pi:]), t_est, lo, span, env, notes)
+        t = verified_boundary(mp3, " ".join(x for x, _ in fixed[:pi]), " ".join(x for x, _ in fixed[pi:]), t_est, 0.0, span, env, notes, floor=lo)   # 앞쪽은 묶음 처음부터 누적 — 짧은 조각 하나만 들려주면 STT 가 못 듣는다 (2026-10-06 혼나 컷2 실측)
         fixed[pi] = (fixed[pi][0], round(t, 3)); lo = t
     return fixed, notes
 
 
-def verified_boundary(mp3, text_a, text_b, est, lo, hi, env, notes):
+def verified_boundary(mp3, text_a, text_b, est, lo, hi, env, notes, floor=None):
     """쉼이 없는 자리의 경계 — **받아쓰기로 검증한 후보**를 고른다 (2026-10-06 실측: 「가장 조용한 점」은
     마찰음(ㅅ) 안에 떨어져 「무섭단」이 「무서|ㅂ단」으로 갈렸다). 후보는 추정 ±SEARCH 안의 조용한 점들,
     가까운 순. 양쪽 조각의 받아쓰기가 제 글자와 0.85 이상 닮으면 채택한다. 키가 없으면 가장 조용한 점."""
@@ -201,7 +213,7 @@ def verified_boundary(mp3, text_a, text_b, est, lo, hi, env, notes):
     # 1차: 추정 ±SEARCH 를 0.04초 격자 · 2차(1차가 다 떨어지면): ±SEARCH×2 를 0.06초 격자 — 추정이
     #    0.2초 넘게 빗나간 자리(실측 「아빠, 내가｜혼날 때」 최고 0.57)를 위한 넓은 그물.
     def _grid(span_, step):
-        a, b = max(lo + 0.08, est - span_), min(hi - 0.08, est + span_)
+        a, b = max((floor if floor is not None else lo) + 0.08, est - span_), min(hi - 0.08, est + span_)
         n = int(span_ / step) + 1
         return sorted({round(est + k * step, 3) for k in range(-n, n + 1) if a <= est + k * step <= b},
                       key=lambda t: abs(t - est))
