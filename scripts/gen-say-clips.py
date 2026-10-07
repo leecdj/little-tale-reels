@@ -234,13 +234,21 @@ def split_lines(folder, n, k, clip, lines=None):
     # 🔴 **경계를 받아쓰기로 검증한다** (2026-10-06 · ADR-0670 D3). 쉼 비례 추정은 복제 목소리에서
     #    구 경계와 다르게 끊긴다(「무섭단」이 「무서｜ㅂ단」). 추정 ±0.2초(2차 ±0.45) 격자에서 양쪽
     #    조각 전사가 제 글자와 0.85 이상 닮는 첫 후보를 쓴다. 키가 없으면 추정 그대로(🔺 가 찍힌다).
-    if lines and len(lines) == k and k > 1:
+    # 🔴 말 구간 수 == 어절 수면 쉼 한가운데로 확정한다 (2026-10-06 · split-caption-lines 와 같은 자)
+    _wd = " ".join(str(x).strip('"') for x in (lines or [])).split(" ")
+    if lines and len(lines) == k and k > 1 and len(spans) == len(_wd) >= k:
+        _acc = 0
+        for _i, _t in enumerate(list(lines)[:-1]):
+            _acc += len(str(_t).strip('"').split(" "))
+            edges[_i + 1] = round((spans[_acc - 1][1] + spans[_acc][0]) / 2, 3)
+        print(f"      ✓ 말 구간 {len(spans)}개 = 어절 {len(_wd)}개 — 쉼 한가운데로 확정(받아쓰기 생략)")
+    elif lines and len(lines) == k and k > 1:
         _env = _la.envelope(pathlib.Path(wav))
         _notes, _lo = [], 0.0
         for _i in range(1, k):
-            _t = _scl.verified_boundary(str(wav), str(lines[_i - 1]).strip('"'),
+            _t = _scl.verified_boundary(str(wav), " ".join(str(x).strip('"') for x in lines[:_i]),   # 앞쪽은 컷 처음부터 누적
                                         " ".join(str(x).strip('"') for x in lines[_i:]),
-                                        edges[_i], _lo, total, _env, _notes)
+                                        edges[_i], 0.0, total, _env, _notes, floor=_lo)
             edges[_i] = _t; _lo = _t
         for _m in _notes:
             print(f"      {_m}")

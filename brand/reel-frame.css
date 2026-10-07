@@ -1838,8 +1838,12 @@
 .frame.c.series.cta-full .ctahandle{font-size:5.2cqw;opacity:1;margin-top:3.4cqw;
   color:#9B1C1C;letter-spacing:-.01em}
 /* 제품 줄 — 되살린다. 위에 얇은 선을 둬서 «이야기 밖»임을 표시한다 */
-.frame.c.series.cta-full .soft{margin-top:2.4cqw;padding-top:2.4cqw;font-size:3.3cqw;
+/* 🔴 **런칭 뒤 CTA 꼬리줄을 키운다** (2026-10-07 사장님 「잘 보이게 · «프로필 링크» 는 빨간색으로 폰트 더 키우고」).
+   **두 줄 전체**가 3.3 → 4.72cqw(1.18배 · 사장님 「이거 자체가 1.18배야 전부다」).
+   강조(`[[프로필 링크]]`)는 **색과 굵기만** 다르다 — 크기를 또 키우면 두 줄의 키가 어긋난다. */
+.frame.c.series.cta-full .soft{margin-top:2.4cqw;padding-top:2.4cqw;font-size:4.72cqw;
   border-top:.22cqw solid rgba(42,31,26,.16);line-height:1.5}
+.frame.c.series.cta-full .soft em{font-weight:800;color:#C0202A}   /* 색·굵기만 — 크기는 두 줄이 같다 */
 
 /* ══════════════════════════════════════════════════════════════════════════
    🔴 훅 박스 v2 — `meta.layout: "hookbox-v2"` 인 편만 (2026-10-02 · ADR-0607)

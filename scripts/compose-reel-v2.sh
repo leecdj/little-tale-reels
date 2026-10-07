@@ -622,10 +622,21 @@ print(('%.3f' % max(0.0, float(m.get('capPopSec', 0.14)))) if on else '0')" "$DI
 # 🔴 닫는 커튼 설정 — 에셋 자리와 길이. `prepend-cover.sh` 의 여는 커튼과 **같은 손잡이**
 #    (`meta.series` + `meta.curtainSec`)를 쓴다. 여닫이가 따로 놀면 한쪽만 켜진 편이 난다.
 CURTAIN_DIR="$ROOT/brand/assets/curtain"
-CURTAIN_CLOSE=$(python3 -c "import json,sys
+# 🔴 **한마디가 없으면 닫는 커튼도 없다** (2026-10-07 사장님 「한마디가 없는 경우에는 커튼을 없애자」).
+#    닫는 커튼은 ADR-0474 에서 «그 위에 엄마 한마디를 얹으려고» 생긴 막이다. 2026-10-02 에
+#    한마디 카드를 화면에서 내리면서 막만 남았고, 남은 막은 본문과 CTA 사이의 0.6초 공백이 됐다.
+#    👉 `meta.sayCard` 가 꺼져 있으면 닫는 커튼은 0 이다 — 본문이 끝나면 **바로 CTA**.
+#    🔴 **소급 없음** (2026-10-07 이후 슬러그만) · 대본이 `curtainCloseSec` 을 **적어 두면 그 값이 이긴다**
+#       (한마디 없이도 막을 쓰고 싶은 편의 문). 재고는 한 프레임도 안 바뀐다.
+CURTAIN_CLOSE=$(python3 -c "import json,os,re,sys
+from datetime import date
 try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
 except Exception: m={}
 if not str(m.get('series') or '').strip(): print(0); raise SystemExit
+if 'curtainCloseSec' not in m and not m.get('sayCard'):
+    _d = re.match(r'(\d{4})-(\d{2})-(\d{2})-', os.path.basename(os.path.normpath(sys.argv[1])))
+    if _d and date(*map(int, _d.groups())) >= date(2026, 10, 7):
+        print(0); raise SystemExit
 print(max(0.0, float(m.get('curtainCloseSec', m.get('curtainSec', 0.6)))))" "$DIR")
 [ -f "$CURTAIN_DIR/halfL.png" ] || CURTAIN_CLOSE=0
 # 🔴 **0초 커튼은 «안 그리는 것»이지 «0초짜리를 그리는 것»이 아니다** (2026-09-22 실측).
@@ -1635,12 +1646,13 @@ if [ -f "$DIR/closing.mp3" ]; then
 import json,sys
 sb=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8'))
 cta=(sb.get('cta') or {}).get('sec') or 0
-say=str((sb.get('meta') or {}).get('parentLine') or '').strip()
+_m=(sb.get('meta') or {})
+say=(str(_m.get('parentLine') or '').strip() if _m.get('sayCard') else '')
 print(f'{float(cta) + (0.0 if say else float(sys.argv[2])):.2f}')" "$DIR" "${CURTAIN_CLOSE:-0}")"
   _TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$AMIX")"
   # 🔴 **펀치 엔딩은 커튼도 CTA 도 없어 닫는 창이 0 이다** (ADR-0626). 사장님(2026-10-06)이 「뒤에 대사 없는
   #    절에 음악을」 — `meta.tailMusicCut: N` 이면 컷 N 시작부터 끝까지가 창이다. 대사 위에는 안 깔린다.
-  if [ "$_CLOSE_LEN" = "0.00" ]; then
+  if true; then
     _TMC="$(python3 -c "import json,sys;m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {};print(int(m.get('tailMusicCut') or 0))" "$DIR")"
     if [ "${_TMC:-0}" -gt 0 ]; then
       _TMS="$(python3 - "$W/rows.json" "$_TMC" <<'PYTM'
@@ -1654,18 +1666,32 @@ for r in rows:
     t += float(r.get("vsec") if r.get("vframes") else r.get("sec") or 0)
 PYTM
 )"
-      [ -n "$_TMS" ] && _CLOSE_LEN="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_TMS\")):.2f}')")" \
-        && echo "  🎵 펀치 꼬리 음악 — 컷${_TMC}(${_TMS}초)부터 끝까지 ${_CLOSE_LEN}초"
+      [ -n "$_TMS" ] && _CLOSE_LEN="$(python3 -c "print(f'{max(float(\"$_CLOSE_LEN\"), float(\"$_TOTAL\") - float(\"$_TMS\")):.2f}')")" \
+        && echo "  🎵 꼬리 음악 — 컷${_TMC}(${_TMS}초)부터 끝까지 ${_CLOSE_LEN}초"
     fi
   fi
   _AT="$(python3 -c "print(f'{max(0.0, float(\"$_TOTAL\") - float(\"$_CLOSE_LEN\")):.3f}')")"
   _MS="$(python3 -c "print(int(float(\"$_AT\")*1000))")"
   _FO="$(python3 -c "print(f'{max(0.1, float(\"$_CLOSE_LEN\") - 0.7):.2f}')")"
+  # 🔴 **끝 곡은 조용히 들어온다** (2026-10-07 사장님 「너무 크지 않게 · fade in 넣어서」).
+  #    기본 소리 0.30(옛 0.45) · 페이드인 0.9초(옛 0.35). 편마다 `meta.closingVol`·`meta.closingFadeIn` 으로 바꾼다.
+  #    창이 짧으면 페이드인이 창을 다 먹으므로 창의 40% 로 묶는다.
+  _CVOL="$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+import os; print(f\"{float(os.environ.get('LT_CLOSING_VOL') or m.get('closingVol') or 0.30):.2f}\")" "$DIR")"
+  _CFI="$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+print(f'{min(float(m.get(\"closingFadeIn\") or 0.9), float(sys.argv[2]) * 0.4):.2f}')" "$DIR" "$_CLOSE_LEN")"
   if ffmpeg -y -v error -i "$AMIX" -i "$DIR/closing.mp3" -filter_complex \
-      "[1:a]atrim=0:${_CLOSE_LEN},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.35,afade=t=out:st=${_FO}:d=0.7,volume=${LT_CLOSING_VOL:-0.45},adelay=${_MS}|${_MS},apad[s];[0:a][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=-1.5dB:level=disabled[a]" \
+      "[1:a]atrim=0:${_CLOSE_LEN},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${_CFI},afade=t=out:st=${_FO}:d=0.7,volume=${_CVOL},adelay=${_MS}|${_MS},apad[s];[0:a][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=-1.5dB:level=disabled[a]" \
       -map "[a]" -c:a pcm_s16le "$W/audio-closing.wav" >/dev/null 2>&1; then
     AMIX="$W/audio-closing.wav"
-    echo "  🎵 클로징 노래 ${_AT}초부터 ${_CLOSE_LEN}초 (닫는 커튼 + CTA)"
+    _CWHERE="CTA"
+    awk -v v="${CURTAIN_CLOSE:-0}" 'BEGIN{exit (v+0 > 0.01)?0:1}' && _CWHERE="닫는 커튼 + CTA"
+    [ "${_TMC:-0}" -gt 0 ] && _CWHERE="컷${_TMC}부터 ${_CWHERE}"
+    echo "  🎵 클로징 노래 ${_AT}초부터 ${_CLOSE_LEN}초 · 소리 ${_CVOL} · 페이드인 ${_CFI}초 (${_CWHERE})"
   else
     echo "  🔺 클로징 노래를 못 섞었습니다 — 노래 없이 나갑니다: $DIR/closing.mp3" >&2
   fi
@@ -1773,10 +1799,44 @@ fi
 #    들으신 그 소리다). 그래서 위 블록은 그대로 두고, **인코더 바로 앞**에 하나 더 세운다.
 #    `level=disabled` 라 넘는 봉우리만 눌리고 −14 LUFS 는 안 바뀐다 — 이미 눌린 편은
 #    한 샘플도 안 변한다(물줘 실측 −2.43 → −2.43).
-ffmpeg -y -i "$W/video.mp4" -i "$AMIX" \
-  -filter_complex "[1:a]apad,alimiter=limit=-2.5dB:level=disabled[a]" \
-  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -movflags +faststart \
-  -shortest "$DIR/reel.mp4" >/dev/null 2>&1
+# 🔴 **완성본 템포** (`meta.tempo` · 2026-10-07 사장님 「속도는 더 빠르게가 좋다」 — 1.15 확정).
+#    영상과 소리를 **같은 배수**로 민다: 립싱크·자막 자리는 비율이라 그대로고 목소리 높이도 안 변한다
+#    (`atempo` 는 피치 보존). 없으면 1.0 이라 재고는 한 프레임도 안 바뀐다.
+_TEMPO="$(python3 -c "import json,sys
+try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('meta') or {}
+except Exception: m={}
+t=float(m.get('tempo') or 1.0)
+print(f'{t:.3f}' if 0.5 <= t <= 2.0 else '1.000')" "$DIR")"
+if [ "$_TEMPO" = "1.000" ]; then
+  ffmpeg -y -i "$W/video.mp4" -i "$AMIX" \
+    -filter_complex "[1:a]apad,alimiter=limit=-2.5dB:level=disabled[a]" \
+    -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 128k -movflags +faststart \
+    -shortest "$DIR/reel.mp4" >/dev/null 2>&1
+else
+  echo "  ⏩ 완성본 템포 ${_TEMPO}배 — 영상·소리를 같이 민다 (meta.tempo)"
+  # 🔴 **자막 시각 영수증도 같이 민다** — `.cap-times.json` 은 템포 전 시각이라 그대로 두면
+  #    `ship-check` ③-3(한 프레임 번쩍임)이 **엉뚱한 프레임**을 보고 반려한다(2026-10-07 실측).
+  #    자는 여기 하나다: 합성이 쓰고 게이트가 읽는다(이 파일 머리 §영수증).
+  python3 -c "
+import json,sys,pathlib
+p=pathlib.Path(sys.argv[1])/'.cap-times.json'; t=float(sys.argv[2])
+if p.exists():
+    d=json.loads(p.read_text(encoding='utf-8'))
+    def _sc(v):
+        if isinstance(v,list): return [_sc(x) for x in v]
+        if isinstance(v,(int,float)): return round(v/t,3)
+        return v
+    if isinstance(d,dict):
+        d={k:(_sc(v) if k in ('lineStarts','sceneEnd','starts') else v) for k,v in d.items()}
+    else:
+        d=_sc(d)
+    p.write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8')
+" "$DIR" "$_TEMPO"
+  ffmpeg -y -i "$W/video.mp4" -i "$AMIX" \
+    -filter_complex "[0:v]setpts=PTS/${_TEMPO}[v];[1:a]apad,atempo=${_TEMPO},alimiter=limit=-2.5dB:level=disabled[a]" \
+    -map "[v]" -map "[a]" -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -r 30 \
+    -c:a aac -b:a 128k -movflags +faststart -shortest "$DIR/reel.mp4" >/dev/null 2>&1
+fi
 
 # 🔴 **먹스한 것을 다시 재서, 넘쳤으면 한 번 더 누른다** (2026-09-24 · 원인 미상).
 #    위 `alimiter` 는 **손으로 같은 명령을 돌리면 −2.44 를 낸다**(EP.17 오디오로 실측).
