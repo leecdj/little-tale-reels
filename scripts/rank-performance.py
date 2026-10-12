@@ -112,6 +112,7 @@ def main():
     print(f"── ①도달 ──────────  ── ②체류 ──  ── ③팔로우 ──")
     print(f"{'조회':>6} {'도달':>6} {'공유':>4} {'공유율':>6} {'저장':>4} "
           f"{'체류':>5} {'평균':>5} "
+          f"{'방문':>5} {'방/도달':>7} "
           f"{'팔로우':>5} {'팔/도달':>7}  "
           f"{'편':<7}{'형식':<4}{'무대':<12}{'훅문형':<13}{'길이':>6}  슬러그")
     for d in shown:
@@ -121,6 +122,15 @@ def main():
         _fo, _rc = num(m.get("follows")), num(m.get("reach"))
         _rf, _rr = m.get("_ratio", (None, None))      # 비율은 «같은 캡처의 짝»으로만 센다
         r2 = f"{_rf/_rr*100:6.2f}%" if (_rr and _rf is not None) else f"{'—':>7}"
+        # 🔴 **프로필 방문은 릴스와 제품 사이의 유일한 다리다** (2026-10-12 · 설계서
+        #    `docs/superpowers/specs/2026-10-12-reel-concept-values-through-story-design.md` §6).
+        #    릴스 1순위 행동이 **제품 유입**으로 바뀌었는데 캡션에는 링크를 못 걸어서
+        #    «릴스별 클릭»은 끝내 못 잰다 — 쇠사슬을 둘로 끊어 여기서 앞 토막(릴스 → 프로필)을
+        #    재고, 뒤 토막(프로필 → 링크)은 바이오 꼬리표가 잰다.
+        #    🔴 **칸은 처음부터 있었다** — `log-insight.py --visits` 가 쓴다. 안 보여서
+        #    아무도 안 채웠을 뿐이다(2026-10-12 실측: 63편 중 0건). 안 보이는 칸은 안 채워진다.
+        _pv = num(m.get("profile_visits"))
+        vr = f"{_pv/_rc*100:6.2f}%" if (_rc and _pv is not None) else f"{'—':>7}"
         _sd = num(m.get("sends"))
         sr = f"{_sd/_rc*100:5.2f}%" if (_rc and _sd is not None) else f"{'—':>6}"
         _aw, _du = num(m.get("avg_watch_sec")), num(m.get("duration_sec"))
@@ -128,6 +138,7 @@ def main():
         aw = f"{_aw:4.1f}s" if _aw else f"{'—':>5}"
         print(f"{cell('views', 6)} {cell('reach', 6)} {cell('sends', 4)} {sr} {cell('saves', 4)} "
               f"{st:>5} {aw:>5} "
+              f"{str(_pv) if _pv is not None else '—':>5} {vr} "
               f"{str(_fo) if _fo is not None else '—':>5} {r2}  "
               f"{ {'defend-child':'아이','correct-parent':'부모','inform':'정보'}.get(d.get('stance'),'—'):<5}"
               f"{str(d.get('format') or '—'):<4}"
