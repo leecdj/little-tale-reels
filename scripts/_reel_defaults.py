@@ -56,6 +56,17 @@ def cta_defaults() -> dict:
     return dict((load().get("cta") or {}))
 
 
+# 🔴 **날짜 이력을 가진 칸은 «값»을 여기서 안 본다** (2026-10-12 신설).
+#    `cta.soft` 는 `check-storyboard.SOFT_HISTORY` 가 **편 날짜마다** 답을 고르는 칸이고
+#    그 강제는 `S16` 이 한다. 여기(`S123`)까지 **정본 하나**와 견주면 같은 칸을 둘이 다른
+#    답으로 강제하게 되고, 정본을 옮기는 순간 **나간 편이 전부 빨개진다** —
+#    2026-10-12 에 실제로 그랬다(나사랑해시트가 자기 날짜 문구를 쓰고도 떨어졌다).
+#    이력 기제를 둔 이유가 그것이다.
+# 🔴 **빈 값 검사는 그대로 남는다** — ADR-0575 가 막으려던 것은 «빈 칸이 옛 설계가 되는 것»이고
+#    그건 날짜와 무관하다. 여기서 빼는 것은 «달라도 된다»가 아니라 «누가 보느냐»다.
+CTA_DATED_KEYS = frozenset({"soft"})
+
+
 def diff(meta: dict, cta: dict) -> list[str]:
     """정본과 어긋난 자리를 말한다. 빈 칸과 «다른 값»을 **갈라서** 돌려준다.
 
@@ -106,7 +117,7 @@ def diff(meta: dict, cta: dict) -> list[str]:
             got = (cta or {}).get(k)
             if got is None or got == "":
                 out.append(f"cta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")
-            elif got != want and not waive:
+            elif got != want and not waive and k not in CTA_DATED_KEYS:
                 out.append(f"cta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
                            f"≠ {json.dumps(want, ensure_ascii=False)}")
     for k in MUST_CHOOSE:
