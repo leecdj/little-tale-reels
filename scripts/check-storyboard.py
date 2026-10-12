@@ -2362,7 +2362,13 @@ def check(folder, lang=None):
             err.append("S123 brand/reel-defaults.json 을 읽는 모듈을 못 불렀다 — "
                        "scripts/_reel_defaults.py 가 있어야 한다")
         else:
-            for _bad in _rd.diff(meta or {}, d.get("cta") or {}):
+            # 🔴 **이력표가 있는 칸은 «언제든 정본이었던 값»까지 받는다** (2026-10-12).
+            #    여기서 넘겨 주지 않으면 `_reel_defaults` 가 이 파일을 **다시 수입해서** 같은
+            #    표를 읽는다 — 우리는 이미 들고 있으니 넘긴다(순환·중복 로드 둘 다 피한다).
+            #    날짜별로 «어느 값이냐»는 S16 이 보고, 여기는 «아예 딴 말이냐»만 본다.
+            _allowed = {k: {v for _, v in h} for k, h in
+                        (("soft", SOFT_HISTORY), ("promise", PROMISE_HISTORY), ("follow", FOLLOW_HISTORY))}
+            for _bad in _rd.diff(meta or {}, d.get("cta") or {}, allowed=_allowed):
                 err.append(f"S123 {_bad}")
 
     # ── S133. 대사 컷의 얼굴은 «입이 말하고 눈은 떠 있다» ── (2026-10-06 신설 · ADR-0639)

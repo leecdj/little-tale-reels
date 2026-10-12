@@ -55,6 +55,17 @@ def latest(d):
                       else (num(d.get("follows")), num(d.get("reach")))
                       if not hand.get("follows") and num(d.get("follows")) is not None and use_hand
                       else (None, None))
+    # 🔴 **방문도 같은 자를 쓴다** (2026-10-12). 위 `_ratio` 가 막은 그 사고가 방문 쪽에도
+    #    그대로 있다 — `profile_visits` 는 `follows` 와 마찬가지로 **Buffer 가 안 주는 손 실측**
+    #    이라 분자는 캡처 시각이고, 도달을 Buffer 값에서 가져오면 **다른 시각을 나눈다.**
+    #    2026-09-19 에 팔/도달이 6~26배 부푼 자리와 같은 부류다. 짝이 안 맞으면 «모름»이다.
+    base["_vratio"] = ((num(hand.get("profile_visits")), num(hand.get("reach")))
+                       if (num(hand.get("profile_visits")) is not None and num(hand.get("reach")))
+                       else (num(d.get("profile_visits")), num(d.get("reach")))
+                       if not hand.get("profile_visits") and num(d.get("profile_visits")) is not None and use_hand
+                       else (num(d.get("profile_visits")), num(d.get("reach")))
+                       if not hand and num(d.get("profile_visits")) is not None
+                       else (None, None))
     base["_src"] = "캡처" if use_hand else "buffer"
     base["duration_sec"] = d.get("duration_sec")
     return base
@@ -109,7 +120,9 @@ def main():
     #    기다릴 이유를 줬나. 실측 9편에서 셋의 1등이 **전부 다른 편**이었다 — 물먹고싶어
     #    (①N · ②25% · ③0.17%) · 잘그렸네(②76% · ③0.11%) · 몰라만해(③0.65% · ①N).
     #    그래서 한 축으로 줄 세우면 «무엇이 부족한 편인지»가 안 보인다. 셋을 같이 세운다.
-    print(f"── ①도달 ──────────  ── ②체류 ──  ── ③팔로우 ──")
+    # 🔴 표지는 아래 칸 폭을 따라간다 — 칸을 끼우고 표지를 안 늘리면 ③ 이 엉뚱한 칸을 가리킨다.
+    #    «방문»과 «방/도달»은 ③팔로우 관문이다(릴스 → 프로필 → 팔로우가 한 깔때기다).
+    print(f"── ①도달 ──────────  ── ②체류 ──  ── ③팔로우 ──────────────")
     print(f"{'조회':>6} {'도달':>6} {'공유':>4} {'공유율':>6} {'저장':>4} "
           f"{'체류':>5} {'평균':>5} "
           f"{'방문':>5} {'방/도달':>7} "
@@ -130,7 +143,8 @@ def main():
         #    🔴 **칸은 처음부터 있었다** — `log-insight.py --visits` 가 쓴다. 안 보여서
         #    아무도 안 채웠을 뿐이다(2026-10-12 실측: 63편 중 0건). 안 보이는 칸은 안 채워진다.
         _pv = num(m.get("profile_visits"))
-        vr = f"{_pv/_rc*100:6.2f}%" if (_rc and _pv is not None) else f"{'—':>7}"
+        _vf, _vr = m.get("_vratio", (None, None))     # 비율은 «같은 캡처의 짝»으로만 센다
+        vr = f"{_vf/_vr*100:6.2f}%" if (_vr and _vf is not None) else f"{'—':>7}"
         _sd = num(m.get("sends"))
         sr = f"{_sd/_rc*100:5.2f}%" if (_rc and _sd is not None) else f"{'—':>6}"
         _aw, _du = num(m.get("avg_watch_sec")), num(m.get("duration_sec"))

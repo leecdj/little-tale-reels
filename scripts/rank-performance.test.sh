@@ -19,7 +19,9 @@ w big  '{"slug":"big","status":"live","views":5000,"reach":4000,"sends":4,"saves
 #    옛 판은 `measured_at`(= 수집기를 돌린 시각 · 늘 최신)으로 견줘 **캡처가 언제나 졌고**,
 #    팔로우만 캡처에서 가져와 팔/도달이 10배 부풀었다.
 w handy '{"slug":"handy","status":"live","views":120,"reach":100,"sends":1,"saves":1,"speaker":"child","format":"F1","stance":"defend-child","duration_sec":20,"measured_at":"2026-09-19T20:56+09:00","attempts":[{"metrics_at":"2026-09-19T06:30+09:00"}],"hand":{"views":1200,"reach":1000,"sends":9,"saves":7,"avg_watch_sec":10,"follows":5,"measured_at":"2026-09-19T20:50+09:00"}}'
-w small '{"slug":"small","status":"live","views":300,"reach":280,"sends":0,"saves":0,"speaker":"child","format":"F3","hook_formula":"myth-deny","duration_sec":42.1}'
+# 🔴 **방문은 캡처(20:50)인데 도달은 Buffer(06:30)인 짝** — 2026-09-19 에 팔/도달이 6~26배
+#    부풀었던 그 자리다. 방문 쪽도 같은 자를 대야 한다(2026-10-12 신설).
+w small '{"slug":"small","status":"live","views":300,"reach":280,"sends":0,"saves":0,"speaker":"child","format":"F3","hook_formula":"myth-deny","duration_sec":42.1,"hand":{"profile_visits":50,"measured_at":"2026-09-19T20:50+09:00"}}'
 w dead  '{"slug":"dead","status":"gone","views":1795,"reach":1705,"sends":3,"saves":4,"speaker":"child","format":"F3"}'
 # 🔴 방문은 있는데 **도달이 없는** 자리 — 0 으로 나누면 터진다 (2026-10-12 신설)
 w plain '{"slug":"plain","views":10,"profile_visits":3}'
@@ -41,7 +43,9 @@ t "--gone 은 지워진 편만"   "$(echo "$GONE" | rows 'dead ⚰')" "1"
 t "--gone 에 공개 편 없음"  "$(echo "$GONE" | grep -cE ' (big|small|handy)$')" "0"
 # 🔴 칸 위치로 읽는다 — 관문 셋을 세우며 칸이 늘었다(ADR-0439 D1). 지금 순서:
 #    $1조회 $2도달 $3공유 $4공유율 $5저장 $6체류 $7평균 $8팔로우 $9팔/도달
-t "팔로우 없으면 «—»"       "$(echo "$OUT"  | awk '/ small$/{print $8}')" "—"
+# 🔴 2026-10-12: 방문 칸 둘이 앞에 끼면서 팔로우가 $8 → $10 으로 밀렸다. 옛 위치($8)는
+#    새 방문 칸을 가리켰고 **둘 다 «—» 라 시험이 조용히 통과**했다 — 헛도는 게이트다.
+t "팔로우 없으면 «—»"       "$(echo "$OUT"  | awk '/ small$/{print $10}')" "—"
 t "세 관문 머리글이 선다"    "$(echo "$OUT"  | grep -c '①도달.*②체류.*③팔로우')" "1"
 t "체류는 평균÷길이다"       "$(echo "$OUT"  | awk '/ big$/{print $6}')" "50%"
 t "캡처가 나중이면 캡처가 선다"  "$(echo "$OUT"  | awk '/ handy$/{print $2}')" "1000"
@@ -58,6 +62,9 @@ t "방문은 그 편 값이 선다"     "$(echo "$OUT" | awk '/ big$/{print $8}'
 t "방/도달은 방문÷도달"        "$(echo "$OUT" | awk '/ big$/{print $9}')" "5.00%"
 t "방문이 없으면 «모름»"       "$(echo "$OUT" | awk '/ handy$/{print $8}')" "—"
 t "도달이 없으면 비율은 «모름»" "$(echo "$ALL" | awk '/ plain ⚰$/{print $9}')" "—"
+# 🔴 방문은 캡처인데 도달이 Buffer 면 **나누지 않는다** — 팔/도달이 쓰는 그 자다
+t "섞인 시각의 방/도달은 «모름»"  "$(echo "$OUT" | awk '/ small$/{print $9}')" "—"
+t "그래도 방문 수는 찍는다"       "$(echo "$OUT" | awk '/ small$/{print $8}')" "50"
 
 echo "rank-performance.test.sh — 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = 0 ]
