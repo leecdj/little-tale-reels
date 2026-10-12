@@ -94,6 +94,24 @@ def check(path):
     roles = d.get("bio_roles") or []
     if len(roles) != len(bio):
         fails.append(f"N2 bio_roles 가 {len(roles)}개 — 소개글 {len(bio)}줄과 짝이 안 맞는다")
+
+    # ── N11. 소개글 마지막 줄은 «행동»이다 ── (2026-10-12 신설 · 설계서 `docs/superpowers/specs/2026-10-12-reel-concept-values-through-story-design.md` §5-2)
+    #
+    # 🔴 네 줄의 역할은 누구·무엇을 얻나·왜 여기·**행동 하나**다(ADR-0157 D3).
+    #    2026-10-12 실측에서 실물의 넷째 줄이 「👇 by Little Tale 리틀테일」이었다 —
+    #    **서명이지 행동이 아니다.** 링크는 걸려 있는데 누르라는 말이 없는 간판이
+    #    그렇게 섰다. 역할 이름(`bio_roles`)만 맞고 그 역할을 안 지키는 자리라
+    #    `N2` 가 못 본다 — 이 레포의 대표 사고인 «헛돎»이 그 모양이다(CLAUDE.md §9).
+    # 🔴 자는 **해요체 종결**이다. 절대룰 1 이 이미 해요체 하나로 못 박았으므로
+    #    새 규격을 만드는 게 아니라 그 룰을 이 칸에 대는 것이다.
+    #    꼬리의 이모지·공백은 떼고 본다 — 「…보세요 👇」가 정상 꼴이다.
+    if len(bio) == BIO_LINES:
+        _last = re.sub(r"[^\w.!?]+$", "", (bio[-1] or "").strip())
+        if not re.search(r"(세요|해요|어요|아요|예요|에요|요)[.!?]?$", _last):
+            fails.append(
+                f"N11 소개글 마지막 줄이 «행동»이 아니다: {bio[-1]!r} — 이 칸의 역할은 "
+                f"«행동 하나»다(ADR-0157 D3). 서명·해시태그·이모지만 두면 방문자가 "
+                f"누를 이유를 못 받는다. 해요체로 «무엇을 하라»고 적어라")
     if len(bio) == BIO_LINES and total <= BIO_MAX:
         notes.append(f"  ✓ 소개글 {BIO_LINES}줄 {total}/{BIO_MAX}자")
 
