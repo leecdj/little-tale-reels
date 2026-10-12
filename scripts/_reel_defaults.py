@@ -56,7 +56,49 @@ def cta_defaults() -> dict:
     return dict((load().get("cta") or {}))
 
 
-def diff(meta: dict, cta: dict) -> list[str]:
+# 🔴 **날짜 이력을 가진 칸은 «언제든 정본이었던 값»까지 받는다** (2026-10-12 신설).
+#    `cta.soft`·`promise`·`follow` 는 `check-storyboard` 의 `*_HISTORY` 표가 **편 날짜마다**
+#    답을 고르는 칸이고 그 강제는 `S16` 이 한다. 여기(`S123`)까지 **지금 정본 하나**와 견주면
+#    같은 칸을 둘이 다른 답으로 강제하게 되고, 정본을 옮기는 순간 **나간 편이 전부 빨개진다** —
+#    2026-10-12 에 실제로 그랬다(나사랑해시트가 자기 날짜 문구를 쓰고도 떨어졌다).
+# 🔴 **끄지는 않는다.** 첫 수선은 `soft` 를 통째로 뺐는데 그러면 **아무 말이나 써도 조용하고**,
+#    `render-reel-frames.sh` 의 독립 게이트(그 경로는 대본 계약을 안 거친다)에는 그 값을 보는
+#    기계가 **0 개**가 된다. 그래서 «이력에 있던 값이면 통과, 아니면 반려»로 좁힌다 —
+#    날짜별로 «어느 값이냐»는 S16, «아예 딴 말이냐»는 여기.
+# 🔴 **부류로 닫는다** — `soft` 만 빼면 다음에 `promise` 를 앞날 시행일로 바꾸는 사람이 같은
+#    사고를 겪는다. 이력표가 있는 칸 셋을 한 자리에서 본다.
+_HIST_KEYS = (("soft", "SOFT_HISTORY"), ("promise", "PROMISE_HISTORY"), ("follow", "FOLLOW_HISTORY"))
+_HIST_CACHE: dict | None = None
+
+
+def history_values() -> dict:
+    """이력표가 있는 칸의 «언제든 정본이었던 값» 집합. 없으면 빈 dict.
+
+    🔴 **늦게 부른다** — `check-storyboard` 가 이 모듈을 쓰므로 모듈 시점에 부르면 순환이다.
+       `check-storyboard` 자신은 자기 이력을 알고 있으니 `diff(..., allowed=...)` 로 넘겨
+       이 함수를 안 탄다. 여기를 타는 것은 `--check`(렌더 경로)뿐이다.
+    """
+    global _HIST_CACHE
+    if _HIST_CACHE is not None:
+        return _HIST_CACHE
+    out: dict = {}
+    try:
+        import importlib.util
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check-storyboard.py")
+        sp = importlib.util.spec_from_file_location("_cs_hist_for_defaults", p)
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        for key, name in _HIST_KEYS:
+            hist = getattr(m, name, None)
+            if hist:
+                out[key] = {v for _, v in hist}
+    except Exception:
+        out = {}
+    _HIST_CACHE = out
+    return out
+
+
+def diff(meta: dict, cta: dict, allowed: dict | None = None) -> list[str]:
     """정본과 어긋난 자리를 말한다. 빈 칸과 «다른 값»을 **갈라서** 돌려준다.
 
     🔴 빈 칸이 더 나쁘다 — 다른 값은 사람이 그렇게 쓴 것이고, 빈 칸은 **아무도 안 본 것**이다.
@@ -101,12 +143,13 @@ def diff(meta: dict, cta: dict) -> list[str]:
     #    없다**(그리드 썸네일을 고르는 칸이다). 꼬리 하나를 면제하려다 커버 칸의 바닥을
     #    열면 「비우면 무조건 첫 컷」이 펀치 편으로 되살아난다(ADR-0575 가 잡은 그 병).
     #    면제는 **면제할 것에만** 붙인다.
+    _ok = allowed if allowed is not None else history_values()
     if not _punch:
         for k, want in cta_defaults().items():
             got = (cta or {}).get(k)
             if got is None or got == "":
                 out.append(f"cta.{k} 가 비었다 — 정본은 {json.dumps(want, ensure_ascii=False)}")
-            elif got != want and not waive:
+            elif got != want and not waive and got not in (_ok.get(k) or ()):
                 out.append(f"cta.{k} 가 정본과 다르다 — {json.dumps(got, ensure_ascii=False)} "
                            f"≠ {json.dumps(want, ensure_ascii=False)}")
     for k in MUST_CHOOSE:
