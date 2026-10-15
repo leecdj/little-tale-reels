@@ -1,8 +1,8 @@
 {
  "v": 1,
- "from": "script-sec",
- "voiceHash": "sha256:e3b0c44298fc1c149afbf4c8996fb924",
- "scriptHash": "sha256:a0941f104fe524b5204e8cd19e1d7a58",
+ "from": "measured",
+ "voiceHash": "sha256:82be2cdd3804332627402a813866b652",
+ "scriptHash": "sha256:799b6bf43c29ff84a3670c5f98bfafe7",
  "clipMin": 3,
  "clipMax": 15,
  "stageMax": 6.0,
@@ -13,109 +13,102 @@
  "cuts": [
   {
    "n": 1,
-   "need": 0.9,
+   "need": 1.39,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 2.1,
+   "waste": 1.61,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.39,
      "off": 0.0
     }
    ]
   },
   {
    "n": 2,
-   "need": 1.8,
+   "need": 2.11,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.2,
+   "waste": 0.89,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.04,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 1.07,
+     "off": 1.04
     }
    ]
   },
   {
    "n": 3,
-   "need": 0.9,
+   "need": 1.7,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 2.1,
+   "waste": 1.3,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.7,
      "off": 0.0
     }
    ]
   },
   {
    "n": 4,
-   "need": 1.8,
+   "need": 2.0,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.2,
+   "waste": 1.0,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 0.83,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 1.17,
+     "off": 0.83
     }
    ]
   },
   {
    "n": 5,
-   "need": 1.8,
+   "need": 2.44,
    "dur": 3,
    "clipFrom": 0.0,
    "estCr": 5.25,
-   "waste": 1.2,
+   "waste": 0.56,
    "lines": [
     {
      "i": 0,
-     "sec": 0.9,
+     "sec": 1.17,
      "off": 0.0
     },
     {
      "i": 1,
-     "sec": 0.9,
-     "off": 0.9
+     "sec": 1.27,
+     "off": 1.17
     }
    ]
   }
  ],
  "totals": {
-  "need": 7.2,
+  "need": 9.64,
   "dur": 15,
-  "waste": 7.8,
+  "waste": 5.36,
   "clipFrom": 0,
-  "wastePct": 52.0,
+  "wastePct": 35.7,
   "estCr": 26.25,
   "actualCr": 22.5
- },
- "degraded": [
-  1,
-  2,
-  3,
-  4,
-  5
- ]
+ }
 }

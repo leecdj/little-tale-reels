@@ -1,0 +1,11 @@
+{
+  "1-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|1c20fddb6d|\"아빠 죽어!\"",
+  "3-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|1c20fddb6d|진짜 그런 마음 아니야.",
+  "4-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|1c20fddb6d|화났는데,",
+  "4-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|1c20fddb6d|다른 말을 몰라.",
+  "5-0": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|1c20fddb6d|화날 때 하는 말,",
+  "5-1": "ONETAKE|Zephyr|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|1c20fddb6d|아빠가 ==알려== 줘.",
+  "2-0": "ONETAKE|Algieba|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|51bb6aa19b|\"너 지금\"",
+  "2-1": "ONETAKE|Algieba|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|51bb6aa19b|\"뭐라고 했어?\"",
+  "say": "ONETAKE|Kore|1.12|cut2-adeclick-0.02-0.06-0.015-0.05-0.28-0.06-pace2-contig4|9d57eef624|화났으면//'화났어!' 하고 말하면 돼."
+}
