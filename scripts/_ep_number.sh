@@ -73,7 +73,13 @@ lt_ep_known_max() {
 }
 
 lt_ep_try_claim() {
-  local num="$1" owner="$2" online="$3" ref="refs/ep-claims/$(printf '%04d' "$num")"
+  # 🔴 `ref` 를 **다음 줄에서** 만든다 — 같은 `local` 안에서 `$num` 을 쓰면 안 된다.
+  #    `local` 은 빌트인이라 bash 가 인자를 먼저 전개하므로 그 시점에 `num` 이 없고,
+  #    `set -u` 가 짚어도 치명적이 아니라서 `ref` 가 **빈 채로** 이어진다 →
+  #    `refs/ep-claims/` 로 push 하다 전부 거절됐다(2026-10-15 실측: 50번 전부 실패).
+  #    오프라인 길은 조용히 성공해서 아무도 안 터뜨렸다. 짝 시험 ①이 지킨다.
+  local num="$1" owner="$2" online="$3" ref
+  ref="refs/ep-claims/$(printf '%04d' "$num")"
   if [ "$online" = "1" ]; then
     git -C "$_EPN_ROOT" push -q origin \
       "$(git -C "$_EPN_ROOT" rev-parse HEAD):$ref" 2>/dev/null || return 1
