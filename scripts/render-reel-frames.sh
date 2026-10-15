@@ -513,7 +513,16 @@ fi
 #    아래 뒀는데, 사장님이 탭을 빼라고 하셔서 끄자 **자리표까지 같이 꺼져** 엔드카드가
 #    정지 그림이 됐다. 자리표는 «모션»이 아니라 **손 흔드는 영상의 전제**다 —
 #    둘을 한 스위치에 묶은 것이 잘못이었다.
-if [ -f "$OUT/f-cta.png" ]; then
+# 🔴 **`navy` 엔드카드엔 아트 박스가 없다** (2026-10-16). 그 카드는 사진이 화면을 채우는
+#    포스터라 «손 흔드는 밀리»를 앉힐 네모가 애초에 없다 — 자리표를 찾으러 가면
+#    「아트 박스 가로를 못 찾았다」로 **렌더가 통째로 죽는다**(실측). 건너뛴다.
+#    🔺 위 주석의 「조건을 걸지 않는다」는 **탭 물결** 이야기다 — 그때는 같은 구조의
+#    카드에서 스위치만 꺼졌고, 여기는 **구조 자체가 다른 카드**다.
+_CTASPEC="$(python3 -c "import json,sys;print((json.load(open(sys.argv[1])).get('meta') or {}).get('ctaSpec') or '')" "$SRC" 2>/dev/null || echo "")"
+if [ "$_CTASPEC" = "navy" ]; then
+  rm -f "$OUT/f-ctabox.png" "$OUT"/.ctabox-*
+  echo "   ⏭  아트 박스 자리표 건너뜀 — navy 엔드카드는 사진이 화면을 채운다"
+elif [ -f "$OUT/f-cta.png" ]; then
   _CTAH="$(md5 -q "$OUT/f-cta.png" 2>/dev/null || md5sum "$OUT/f-cta.png" | cut -d' ' -f1)"
   _TSTAMP="$OUT/.ctabox-$CSSH-$_CTAH"
   if [ -f "$_TSTAMP" ] && [ -f "$OUT/f-ctabox.png" ]; then
@@ -693,7 +702,10 @@ fi
 #    (CLAUDE.md §9 · make-reel 삽질방지 ⑨·⑯ 이 같은 처방을 두 번 썼다). 렌더가
 #    `f-cta.png` 를 새로 구울 때마다 뚫린 자리가 메워지므로, **뚫는 자리는 렌더 끝**이다.
 #    클립이 없으면 조용히 건너뛴다 = 옛 동작(정지 그림).
-if [ -f "$ROOT/brand/assets/character/milli-wave.raw.mp4" ] && [ -f "$DIR/frames/f-cta.png" ]; then
+# 🔴 **`navy` 엔드카드는 손 흔드는 밀리를 안 쓴다** (2026-10-16) — 그 카드엔 밀리를
+#    앉힐 아트 박스가 없고, 사진(엄마와 책 읽는 한 장)이 화면을 채운다. 부르면
+#    「아트 박스 가로를 못 찾았다」로 **죽는다**(실측: 435px).
+if [ "$_CTASPEC" != "navy" ] && [ -f "$ROOT/brand/assets/character/milli-wave.raw.mp4" ] && [ -f "$DIR/frames/f-cta.png" ]; then
   rm -f "$DIR/frames/.cta-still.png"          # 방금 구운 판이 새 원본이다
   # 🔴 **생짜 `python3` 로 부르면 안 된다** (2026-09-20 실측). 이 맥의 기본 python3 에는
   #    numpy 가 없어서 `wave-endcard.py` 가 `ModuleNotFoundError` 로 죽었고, 아래 폴백이

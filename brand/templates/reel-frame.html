@@ -595,6 +595,29 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
          여기서 터뜨리지 않는 이유는 재고 37편의 재렌더를 깨지 않기 위해서다
          (새 규칙은 앞으로만 적용한다). 침묵은 **이 가지가 아니라 앞의 두 자리**에서 걷었다. */
       : _softBlk;
+    /* 🔴 **`navy` — 남보라 엔드카드** (2026-10-16 사장님 택1 · B 포스터형 + 1-a).
+       옛 가지들(없음·wide·chips·full)은 **한 글자도 안 건드렸다** — 재고 37편이 그대로
+       다시 그려져야 한다(새 규칙은 앞으로만 적용한다). 새 값을 하나 더 둔 것뿐이다.
+       화면에 서는 것은 **넷뿐**이다: 간판 · 제목 두 줄 · 사진 · 버튼.
+       사장님 「개지저분해 … 직관적으로 깔끔하게」에서 나왔다 — 칩 두 개와 얼굴 원을 걷었다.
+       🔴 사진은 **편의 컷이 아니라 브랜드 자산**이다(`assets/cta/bedtime.png`) —
+          엄마와 밀리가 같이 책을 읽는 한 장이라 편이 바뀌어도 같은 약속을 한다.
+       🔴 글귀는 `cta.head`·`cta.free`·`cta.btn` 으로 **편이 덮을 수 있고**, 안 적으면
+          아래 기본값이 선다 — 새 필드를 «필수»로 만들면 S123 이 재고를 반려한다. */
+    if (_spec === "navy") {
+      const _nvHead = String(cta.head || "우리 아이 속마음,//영어 동화로 들어요");
+      const _nvFree = String(cta.free || "첫 권 무료");
+      const _nvBtn  = String(cta.btn  || "프로필 링크 확인");
+      frames.push(`<div class="frame c series cta-navy">
+        <div class="nvph"><img src="../assets/cta/bedtime.png" alt=""></div>
+        <div class="nvscrim"></div>
+        ${_bug(_bugQ, _bugS)}
+        <div class="nvhead">${brTitle(_nvHead)}</div>
+        <div class="nvfree">${esc(_nvFree)}</div>
+        <div class="nvbtn">${esc(_nvBtn)}</div>
+        ${_handle}
+      </div>`);
+    } else
     frames.push(`<div class="frame c${series ? " series" : ""}${_spec ? " cta-" + _spec : ""}">
       <div class="art"><img src="./_sbscenes/${ctaArt}" alt=""></div>
       ${(cta.title && !series)?`<div class="title">${fmt(cta.title)}</div>`:""}
