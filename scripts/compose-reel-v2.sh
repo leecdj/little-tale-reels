@@ -1910,5 +1910,14 @@ fi
 
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/reel.mp4")
 S=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$DIR/reel.mp4")
+# 🔴 **낡은 `.reel.pre-cover.mp4` 를 치운다** (2026-10-16 실측).
+#    그 파일은 `prepend-cover.sh` 가 «커버를 붙이기 전 판»으로 남기는 것이고,
+#    `ship-check` 는 **reel.mp4 − pre-cover = 머리 길이**로 읽는다. 그런데 커버를
+#    안 쓰도록 바꾼 뒤(coverLeadSec 0) 옛 파일이 그대로 남아, 머리가 **0초인데 2.1초**로
+#    계산됐다 → 자막 경계 건너뛰기가 통째로 2.1초 밀려 **멀쩡한 프레임이 「오버레이가
+#    겹쳤습니다」로 반려**됐다(EP.34 6.00초). 터지지 않고 조용히 틀리던 자리다.
+#    👉 새 reel.mp4 를 쓴 순간 옛 pre-cover 는 **거짓**이다. 여기서 지운다.
+#    (`prepend-cover.sh` 가 바로 뒤에 돌면 자기가 다시 만든다.)
+rm -f "$DIR/.reel.pre-cover.mp4"
 printf "\n✅ %s/reel.mp4 · %s · %.1f초\n" "$DIR" "$S" "$D"
 echo "   👤 다음: ship-check → 게이트 ② (mp4 + 텍스트 시트)"
