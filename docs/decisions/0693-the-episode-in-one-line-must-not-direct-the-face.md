@@ -61,7 +61,7 @@ RANGE` 가 그걸 증폭한다.
 말한다.** `meta.concept` 에 얼굴을 지시하는 낱말(웃음 계열은 기존 `_SMILE_RE` ·
 그 밖에 눈물·울음·우는·울고·울며·울먹·찡그·표정·삐죽·짜증·화난·화내)이 있으면 짚어 준다.
 
-**D3. 🔺 경고다 — 금지가 아니다** ([ADR-0611](0611-three-tiers-of-rules.md) 의 자:
+**D3. 🔺 경고다 — 금지가 아니다** ([ADR-0611](0611-rules-get-three-tiers-and-the-reversal-shape-comes-from-the-ledger.md) 의 자:
 「깨져도 영상은 나간다」). 낱말을 세는 규칙은 억지 글을 만든다(`docs/SUBSTANCE.md` §0-A).
 이 규칙이 말하는 것은 하나뿐이다 — **「이 낱말이 그림에서 얼굴이 된다」**. 그대로 둘지는
 사람이 본다. 그래서 `SOFT_RULES` 에 든다.
