@@ -80,5 +80,3 @@ hair length or clothing, and never blend two people into one):
 No extra adult, no second child, and no hand, arm, shoulder, knee or lap belonging to anyone who is not on that list: not in the foreground, not sliced by the frame edge, not blurred in the background.
 🔴 BODY PROPORTIONS (stylised 3D child, NOT a bobblehead): the head INCLUDING the hair is **never wider than the torso**, and the legs are at least as long as the torso. A full-body or knee-up shot shows a child who can actually stand — not a large head on stumpy legs. Keep the same proportions as the reference sheet even when the body is far from the camera.
 · Dad with SHORT DARK BROWN side-parted hair and a warm friendly face, wearing ROUND GLASSES with thin brown rims, a LIGHT BLUE KNIT SWEATER, NAVY trousers and GREY SLIPPERS at home / BROWN LOAFERS outdoors
-
---- 참조: brand/assets/character/sheets/3d/dad.png,~/dev/little-tale-marketing/.claude/worktrees/marketing-video-captions-75c2f5/brand/assets/style-anchors/3d.png · 비율: 9:16 · 배경: scene
