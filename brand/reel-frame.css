@@ -321,20 +321,25 @@
    `"속마음 ==동화=="` 는 `속마음 <em>동화</em>` 로 조립되는데, inline-flex 로 바꾼
    첫 판에서 그 사이 공백이 사라져 「속마음동화」로 붙어 나왔다(실렌더에서 잡았다).
    em 이 없는 시리즈명은 자식이 하나라 gap 이 아무 일도 안 한다. */
+/* 🔴 **간판이 «붉은 극장»에서 «남보라 책등»으로 바뀌었다** (2026-10-16 사장님 택1 ·
+   제안 7안 중 D). 이유는 색이 아니라 **집이 하나로 읽히는가**다 — 릴스를 보고 프로필
+   링크로 들어가면 웹사이트가 남보라(#1E1B4B)에 금색(#F5C542)인데, 간판만 붉은 벨벳이라
+   그 연결이 끊겼다. 이제 배경색까지 같은 집을 쓴다.
+   🔴 **왼쪽 금색 레일이 책등이다** — 색이 아니라 «모양»으로 「동화책」을 말한다.
+      전구 띠는 걷었다(극장 장치라 책등과 같이 서면 둘 다 안 읽힌다).
+   🔴 **크기는 9.12 → 11.1cqw** (사장님 「너무 배지랑 숫자 크기가 작아진 거 아니야?」).
+      첫 D 판이 8.2cqw 라 옛 붉은 간판보다 오히려 작았다. 피드에서 손톱만 하게 보일 때
+      「속마음 동화」가 읽혀야 다음 편을 알아본다.
+   🔺 얼굴은 `--font-marquee`(검은고딕) 그대로다 — 획이 두꺼워 작게도 버틴다. */
 .bug .prog{display:inline-flex;align-items:center;gap:.26em;font-family:var(--font-marquee);
-  font-size:9.12cqw;line-height:1;font-weight:400;
-  color:#FFE9A8;letter-spacing:.01em;white-space:nowrap;position:relative;
+  font-size:11.1cqw;line-height:1;font-weight:400;
+  color:#FFFFFF;letter-spacing:.01em;white-space:nowrap;position:relative;
   max-width:82cqw;overflow:hidden;
-  padding:2.5cqw 2.88cqw;border-radius:.72cqw;
-  background:linear-gradient(180deg,#C42A2A,#9B1C1C 55%,#7B1313);
-  border:.41cqw solid var(--reel-ttl-lead);
-  text-shadow:0 .24cqw 0 rgba(0,0,0,.42)}
-/* 전구 띠 — 간판 위아래. 판이 작아도 «극장»이라고 말하는 건 이 점들이다 */
-.bug .prog::before,.bug .prog::after{content:"";position:absolute;left:1.44cqw;right:1.44cqw;
-  height:.6cqw;background-image:radial-gradient(circle,#FFE9A8 34%,transparent 38%);
-  background-size:2.04cqw .6cqw}
-.bug .prog::before{top:.54cqw} .bug .prog::after{bottom:.54cqw}
-.bug .prog em{color:var(--reel-ttl-lead);font-style:normal;
+  padding:2.6cqw 3.5cqw 2.6cqw 2.7cqw;border-radius:1.1cqw;
+  background:linear-gradient(180deg,#312D73,#211E52);
+  border-left:1.5cqw solid var(--reel-ttl-lead);
+  box-shadow:0 .9cqw 2.2cqw rgba(0,0,0,.5)}
+.bug .prog em{color:#FFD873;font-style:normal;
   font-weight:inherit;font-size:inherit}
 /* 🔴 **회차 줄** (2026-09-22 · 사장님 택1 «회차 C» — 회차가 제목 위에 선다).
    금색 + 넓은 자간 + 검은고딕. 간판(굵음) → 회차(금색 작음) → 제목(흰 글자)로
@@ -1959,3 +1964,35 @@
       거기도 **실측해서** 같이 움직인다(오늘 그걸 안 해서 ship-check 가 빨갰다). */
 .frame.s.v2 .cap{bottom:16.81%}
 .frame.s.v2 .cap.said{bottom:16.81%;font-size:7.6cqw}
+
+
+/* ══ `navy` 엔드카드 — 남보라 포스터 (2026-10-16 · 사장님 택1 B + 1-a) ═══════════════
+   🔴 **왜 새 클래스인가.** 옛 엔드카드(`.frame.c`)는 크림 바탕에 아트 4:5 · 약속 줄 ·
+      붉은 팔로우 버튼이 쌓인 구조다. 여기는 **사진이 화면을 채우고 글이 그 위에 앉는다** —
+      같은 규칙을 비틀면 재고 37편이 같이 움직인다. 그래서 통째로 따로 둔다.
+   🔴 **넷만 선다** — 간판 · 제목 두 줄 · 사진 · 버튼. 「첫 권 무료」는 버튼 **위 금색 줄**이고
+      (사장님 1-a), 알약·칩·얼굴 원은 전부 걷었다(「개지저분해」).
+   🔺 사진이 66% 를 먹고 그 아래로 어둠이 번진다 — 편의 마지막 컷이 얼굴 클로즈업이라
+      다음 화면도 사람 얼굴로 이어져야 끊기지 않는다. */
+.frame.c.cta-navy{position:relative;overflow:hidden;background:#13112C;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:7cqw 7.5cqw 7cqw}
+.frame.c.cta-navy .nvph{position:absolute;left:0;right:0;top:0;height:66%}
+.frame.c.cta-navy .nvph img{width:100%;height:100%;object-fit:cover}
+.frame.c.cta-navy .nvscrim{position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(19,17,44,0) 30%,rgba(19,17,44,.86) 56%,#13112C 70%)}
+.frame.c.cta-navy .bug{position:absolute;left:7.5cqw;top:6cqw;align-items:flex-start}
+.frame.c.cta-navy .nvhead{position:relative;font-family:var(--font-display);
+  font-size:9.6cqw;line-height:1.3;color:#fff;text-align:center;margin-bottom:5cqw;
+  text-shadow:0 .5cqw 2.4cqw rgba(0,0,0,.6)}
+.frame.c.cta-navy .nvhead em{color:#FFD873;font-style:normal}
+/* 🔴 「첫 권 무료」 — 어두운 배경 위 금색이라 대비가 제일 크다(사장님 1-a 크기 그대로) */
+.frame.c.cta-navy .nvfree{position:relative;font-family:var(--font-display);
+  font-size:5.6cqw;line-height:1;color:#FFD873;margin-bottom:3cqw;
+  text-shadow:0 .4cqw 1.8cqw rgba(0,0,0,.8)}
+.frame.c.cta-navy .nvbtn{position:relative;width:100%;font-family:var(--font-display);
+  font-size:6cqw;line-height:1;color:#241F3F;text-align:center;
+  background:linear-gradient(180deg,#FFD873,#F5B63F);border-radius:99cqw;padding:3.9cqw 0;
+  box-shadow:0 1.6cqw 4cqw rgba(245,182,63,.36)}
+.frame.c.cta-navy .ctahandle{position:relative;font-family:var(--font-display);
+  font-size:3.5cqw;color:#9D99CE;margin-top:2.6cqw}

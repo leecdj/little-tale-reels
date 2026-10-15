@@ -1,0 +1,14 @@
+🔴 MATCH THE RENDERING STYLE OF THE ATTACHED CHARACTER SHEETS EXACTLY — Pixar-quality 3D animation render: real volumetric geometry, soft subsurface-scattering skin, fabric with visible weave and thickness, individually shaded hair, cinematic soft key light with a warm rim light. NO outlines, NO cel-shading, never a flat vector illustration.
+
+SCENE: A warm bedtime moment. A mother and her six-year-old daughter sit side by side on the edge of a child's bed, leaning together over an open picture book held across the mother's lap. Both look down at the book with soft, happy faces — the girl's eyes are wide with wonder, the mother's mouth is gently curved as she reads aloud. Their shoulders touch.
+
+🔴 This frame has exactly 2 people — one girl, one mother. Draw each exactly once.
+🔴 COSTUME LOCK — the girl wears her signature YELLOW RAINCOAT with RED RAIN BOOTS. The mother wears a cream knit top and a raspberry polka-dot apron. Keep both exactly as the reference sheets show.
+🔴 The girl's curly bob is AUBURN #A27655 (muted red-brown), never blonde.
+🔴 Draw NO letters, numbers, words or symbols anywhere — the open book shows only soft colourful illustration shapes, never text.
+
+SETTING: a cosy child's bedroom at night. A warm bedside lamp on the left casts a soft golden pool over the two of them; the rest of the room falls into gentle deep blue shadow. A soft duvet, one rounded pillow, a small plush rabbit at the foot of the bed. Background is simple and uncluttered, softly out of focus.
+
+FRAMING: a square frame. Both figures seen from the chest up, centred, filling about two thirds of the width. Leave calm empty space above their heads. Soft contact shadows. The mood is quiet, warm and tender.
+
+--- 참조: brand/assets/character/3d/milli.png,brand/assets/character/3d/mom.png · 비율: 1:1 · 배경: scene
