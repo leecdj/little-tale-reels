@@ -1977,11 +1977,13 @@
 .frame.c.cta-navy{position:relative;overflow:hidden;background:#13112C;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   padding:7cqw 7.5cqw 7cqw}
-.frame.c.cta-navy .nvph{position:absolute;left:0;right:0;top:0;height:66%}
+.frame.c.cta-navy .nvph{position:absolute;left:0;right:0;top:0;height:70%}
 .frame.c.cta-navy .nvph img{width:100%;height:100%;object-fit:cover}
 .frame.c.cta-navy .nvscrim{position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(19,17,44,0) 30%,rgba(19,17,44,.86) 56%,#13112C 70%)}
-.frame.c.cta-navy .bug{position:absolute;left:7.5cqw;top:6cqw;align-items:flex-start}
+/* 🔴 간판은 이 카드에 안 선다 (2026-10-16) — 템플릿이 아예 안 그린다. 이 줄은
+   재고가 혹시 들고 와도 안 보이게 남겨 둔 안전망이다. */
+.frame.c.cta-navy .bug{display:none}
 .frame.c.cta-navy .nvhead{position:relative;font-family:var(--font-display);
   font-size:9.6cqw;line-height:1.3;color:#fff;text-align:center;margin-bottom:5cqw;
   text-shadow:0 .5cqw 2.4cqw rgba(0,0,0,.6)}
