@@ -254,6 +254,12 @@ D = sys.argv[1]
 d = json.load(open(f"{D}/storyboard.json", encoding="utf-8"))
 if not (d.get("cta") or {}).get("sec"):
     print("   ✓ CTA 없는 편 — 해당 없음"); raise SystemExit(0)
+# 🔴 **`navy` 엔드카드는 은행을 안 쓴다** (2026-10-16) — 사진이 편의 컷이 아니라
+#    브랜드 자산(`assets/cta/bedtime.png`)이라 `use-cta.sh` 로 꺼낼 그림이 없다.
+#    이 검사는 「편의 화풍과 CTA 밀리의 화풍이 갈렸나」를 보는 자리인데, 고정 자산은
+#    편마다 갈릴 수가 없다.
+if ((d.get("meta") or {}).get("ctaSpec") or "") == "navy":
+    print("   ✓ navy 엔드카드 — 사진이 브랜드 자산이라 은행 대조가 없다"); raise SystemExit(0)
 cast = (d.get("meta") or {}).get("cast") or "3d"
 stamp = os.path.join(D, "scenes", ".cta-src")
 if not os.path.exists(stamp):
@@ -955,6 +961,37 @@ skip.update(range(int(round(_t * FPS)) - 2, n))          # CTA 이음매·끝 �
 bad = [(i/FPS, min(m[i-1], m[i+1]) - m[i])
        for i in range(1, n-1)
        if i not in skip and m[i] < m[i-1] - DROP and m[i] < m[i+1] - DROP]
+
+# 🔴 **애매한 건은 장면 영역으로 가른다** — 이 파일 머리말이 처방으로 적어 두고
+#    코드로는 안 심겨 있던 자리다(2026-10-16에 심었다).
+#    스크림 두 겹은 **자막 자리만** 크게 어두워진다 — 울컥편 40.43초 실측:
+#      자막 126.1 → 104.9 (**-16.8%**) · 장면 192.7 → 182.7 (**-5.2%**) = 3.2배 차이.
+#    반대로 클립 자체가 어두워지는 순간은 **둘이 같은 비율로** 내려간다 —
+#    2026-10-16 EP.34 6.00초 실측: 자막 -1.2(-3.4%) · 장면도 같은 비율. 그건 Kling
+#    클립의 조명 변화지 겹침이 아니다(클립 원본에서 같은 딥을 확인했다: 54.2→52.1→53.1).
+#    👉 자막 쪽 낙폭이 장면 쪽의 **2배를 못 넘으면** 겹침이 아니다.
+if bad:
+    _SCN = "crop=1080:900:0:300"          # 자막 띠 위 — 그림만 있는 자리
+    _sraw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{D}/reel.mp4",
+                            "-vf", f"{_SCN},scale={W}:{H},format=gray", "-f", "rawvideo", "-"],
+                           capture_output=True).stdout
+    _sn = len(_sraw) // (W * H)
+    if _sn >= n:
+        _sm = [sum(_sraw[i*W*H:(i+1)*W*H]) / (W*H) for i in range(n)]
+        _kept = []
+        for _t, _dv in bad:
+            _i = int(round(_t * FPS))
+            if not (0 < _i < n - 1):
+                _kept.append((_t, _dv)); continue
+            _cap_pct = _dv / max(m[_i], 1e-6)
+            _scn_drop = min(_sm[_i-1], _sm[_i+1]) - _sm[_i]
+            _scn_pct = _scn_drop / max(_sm[_i], 1e-6)
+            if _cap_pct > 2.0 * max(_scn_pct, 0.0):
+                _kept.append((_t, _dv))
+            else:
+                print(f"   ✓ {_t:.2f}초 딥은 겹침이 아니다 — 자막 {_cap_pct*100:.1f}% ·"
+                      f" 장면 {_scn_pct*100:.1f}% 로 **같이** 내려간다(클립 조명)")
+        bad = _kept
 if bad:
     print(f"   ❌ 앞뒤보다 어두운 프레임 {len(bad)}개 — 오버레이가 겹쳤습니다")
     for t, dv in bad[:8]:
