@@ -2,7 +2,7 @@
   "meta": {
     "series": "속마음 ==동화==",
     "bugTitle": false,
-    "ctaSpec": "full",
+    "ctaSpec": "navy",
     "handle": "@littletale.kids",
     "coverLeadSec": 0,
     "coverScrim": 0,
@@ -42,9 +42,8 @@
     "thumbAtWhy": "컷1 한가운데, 밀리의 벌어진 입과 밀려난 엄마 손이 같이 잡히는 순간",
     "noResearch": "1번 속마음 · 대사 2~3번 · 4~6줄 골격(ADR-0570)이라 연구 보드가 없다.",
     "payoff": 5,
-    "ending": "punch",
+    "ending": "full",
     "curtainCloseSec": 0,
-    "tailHoldSec": 0.5,
     "innerPace": 1.0,
     "concept": "엄마를 밀어내는 말을 «아빠 시간이 짧다»로 되돌리고, 마지막 줄이 엄마에게 되돌아와 서운함을 풀어 준다",
     "takeaway": "아빠만 찾는 건 엄마가 싫은 게 아니라 아빠 시간이 짧아서예요. 엄마는 내일도 있는 사람이에요"
@@ -202,5 +201,13 @@
       "img": "cut4.png",
       "v2Anchor": 0.639
     }
-  ]
+  ],
+  "cta": {
+    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
+    "follow": "팔로우하고 다음 편 보기",
+    "soft": "우리 아이가 주인공인 동화,//[[프로필 링크]]에서 무료로 만들어 보세요",
+    "sec": 2.5,
+    "variant": "R1",
+    "img": "cut1.png"
+  }
 }

@@ -2,7 +2,7 @@
   "meta": {
     "series": "속마음 ==동화==",
     "bugTitle": false,
-    "ctaSpec": "full",
+    "ctaSpec": "navy",
     "handle": "@littletale.kids",
     "coverLeadSec": 0,
     "coverScrim": 0,
@@ -42,9 +42,8 @@
     "thumbAtWhy": "컷1 한가운데, 밀리의 벌어진 입과 아빠의 걸린 어깨가 같이 잡히는 순간",
     "noResearch": "1번 속마음 · 대사 2~3번 · 4~6줄 골격(ADR-0570)이라 연구 보드가 없다.",
     "payoff": 5,
-    "ending": "punch",
+    "ending": "full",
     "curtainCloseSec": 0,
-    "tailHoldSec": 0.5,
     "innerPace": 1.0,
     "concept": "아이 입에서 나온 가장 센 말을 «어휘가 없어서 꺼낸 말»로 되돌려, 마지막에 아이가 아빠에게 말을 알려 달라고 청한다",
     "takeaway": "죽어라는 말은 미움이 아니라 어휘의 빈자리예요. 화났다는 말을 가르쳐 주면 센 말이 줄어요"
@@ -233,5 +232,13 @@
       "sec": 2.43,
       "img": "cut5.png"
     }
-  ]
+  ],
+  "cta": {
+    "promise": "아이 속마음을 동화로 읽는, ==속마음 동화==",
+    "follow": "팔로우하고 다음 편 보기",
+    "soft": "우리 아이가 주인공인 동화,//[[프로필 링크]]에서 무료로 만들어 보세요",
+    "sec": 2.5,
+    "variant": "R1",
+    "img": "cut1.png"
+  }
 }
