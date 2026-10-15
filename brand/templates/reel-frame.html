@@ -608,13 +608,23 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
        🔴 글귀는 `cta.head`·`cta.free`·`cta.btn` 으로 **편이 덮을 수 있고**, 안 적으면
           아래 기본값이 선다 — 새 필드를 «필수»로 만들면 S123 이 재고를 반려한다. */
     if (_spec === "navy") {
-      const _nvHead = String(cta.head || "우리 아이 속마음,//영어 동화로 들어요");
+      /* 🔴 **머리글은 줄마다 따로 선다** (2026-10-16 사장님 「3줄 하는데 중간을 좀 더 폰트
+         작게 하고 영어 동화는 색 넣자」). `//` 로 끊고 줄마다 `<span>` 을 만들어야
+         가운데만 작게 할 수 있다 — 한 덩어리에 `<br>` 만 넣으면 줄별로 못 꾸민다.
+         🔴 **가운데가 작아지는 건 «세 줄일 때»뿐이다** — 두 줄 편(옛 기본값)은 그대로다.
+         금색은 `==영어 동화==` 처럼 대본이 찍는다(`brTitle` 이 `<em>` 으로 바꾼다). */
+      const _nvHead = String(cta.head || "우리 아이 속마음,//아이가 만드는//==영어 동화==로 들어요");
       const _nvFree = String(cta.free || "첫 권 무료");
       const _nvBtn  = String(cta.btn  || "프로필 링크 확인");
       frames.push(`<div class="frame c series cta-navy">
         <div class="nvph"><img src="../assets/cta/bedtime.png" alt=""></div>
         <div class="nvscrim"></div>
-        <div class="nvhead">${brTitle(_nvHead)}</div>
+        <div class="nvhead">${(() => {
+          const _ls = _nvHead.split("//");
+          return _ls.map((ln, i) =>
+            `<span class="hl${_ls.length === 3 && i === 1 ? " sm" : ""}">${brTitle(ln)}</span>`
+          ).join("");
+        })()}</div>
         <div class="nvfree">${esc(_nvFree)}</div>
         <div class="nvbtn">${esc(_nvBtn)}</div>
         ${_handle}
