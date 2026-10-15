@@ -1629,6 +1629,22 @@ def build(folder, only=None):
         _story = ("" if _prop_cut else (
             f"STORYLINE — this is ONE continuous film; this shot is scene "
             f"{_pos + 1} of {len(_live_cuts)}.\n"
+            # 🔴 **이 한 줄은 «요약»이 아니라 컷마다 서는 지시다 — 되돌리지 마라**
+            #    (2026-10-15 실측 · EP.35 컷5 · ADR-0693). `meta.concept` 에
+            #    「서운함을 **웃음**으로 바꾼다」가 적혀 있었고, 그 「웃음」은 편을 **보는
+            #    부모**의 반응을 가리킨 말이었다. 그런데 이 줄이 **모든 컷 프롬프트 머리**에
+            #    박히니 모델은 그걸 **그리는 인물의 얼굴** 지시로 읽었다 — 미안해서 엄마에게
+            #    돌아오는 아이가 웃는 얼굴로 나왔다(사장님 지적 「엄마는 내일도 잇으니까
+            #    표정이 웃고잇음 안돼지」). 아래 `PUSH EVERY EXPRESSION TO THE TOP OF ITS
+            #    RANGE` 가 그걸 증폭한다.
+            #    🔴 **왜 여기서 안 거르나** — 낱말을 지우면 편의 뜻이 같이 빠지고, 무엇이
+            #    빠졌는지 아무도 못 본다(조용한 변형). 그래서 거르는 손은 여기가 아니라
+            #    대본 쪽이다: `check-storyboard.py` **S135** 가 「이 낱말이 얼굴이 된다」고
+            #    사람에게 **경고**하고 사람이 고친다.
+            #    🔴 ADR-0145 가 같은 병을 적어 뒀다 — **반대편이 통째로 없는 프롬프트**에서는
+            #    모델이 무조건문을 곧이곧대로 따른다(시작 그림 7장 중 5장에 대본에 없는
+            #    어른이 섰다). 편 전체를 말하는 이 줄은 **모든 컷에 다 걸려** 컷마다
+            #    `FACES`·`emotion` 의 반대편과 싸운다.
             f"· The episode in one line: {str((d.get('meta') or {}).get('concept', ''))}\n"
             + (f"· JUST HAPPENED (previous shot): {str(_prevc.get('scene', ''))[:300]}\n"
                if _prevc is not None else
