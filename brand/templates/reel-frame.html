@@ -598,7 +598,10 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
     /* 🔴 **`navy` — 남보라 엔드카드** (2026-10-16 사장님 택1 · B 포스터형 + 1-a).
        옛 가지들(없음·wide·chips·full)은 **한 글자도 안 건드렸다** — 재고 37편이 그대로
        다시 그려져야 한다(새 규칙은 앞으로만 적용한다). 새 값을 하나 더 둔 것뿐이다.
-       화면에 서는 것은 **넷뿐**이다: 간판 · 제목 두 줄 · 사진 · 버튼.
+       화면에 서는 것은 **셋뿐**이다: 제목 두 줄 · 사진 · 버튼.
+       🔴 **간판은 안 선다** (2026-10-16 사장님 「cta에서는 상단에 배지 없어도돼」) —
+          본편 내내 왼쪽 위에 서 있었으므로 마지막 장에서 또 말할 필요가 없고,
+          자리를 비우니 사진이 위까지 올라와 장면이 더 크게 들어온다.
        사장님 「개지저분해 … 직관적으로 깔끔하게」에서 나왔다 — 칩 두 개와 얼굴 원을 걷었다.
        🔴 사진은 **편의 컷이 아니라 브랜드 자산**이다(`assets/cta/bedtime.png`) —
           엄마와 밀리가 같이 책을 읽는 한 장이라 편이 바뀌어도 같은 약속을 한다.
@@ -611,7 +614,6 @@ fetch("./_sb.json").then(r=>r.json()).then(d=>{
       frames.push(`<div class="frame c series cta-navy">
         <div class="nvph"><img src="../assets/cta/bedtime.png" alt=""></div>
         <div class="nvscrim"></div>
-        ${_bug(_bugQ, _bugS)}
         <div class="nvhead">${brTitle(_nvHead)}</div>
         <div class="nvfree">${esc(_nvFree)}</div>
         <div class="nvbtn">${esc(_nvBtn)}</div>
