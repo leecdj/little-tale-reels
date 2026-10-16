@@ -164,9 +164,49 @@ def build(root, posts, now, slug_of=None):
     return {"generated_at": now.astimezone(KST).isoformat(timespec="seconds"), "buffer_read": posts is not None, "episodes": eps}
 
 
+# ── 조종간 db 거울 (P2 Task 4) ───────────────────────────────────────────────
+# 🔴 db 경로 세그먼트는 [A-Za-z0-9_-.~:@+] 만이라 한글 슬러그를 doc_id 로 못 쓴다 → sha1(slug)[:16]. 문서 안에 slug 를 둔다.
+# 🔴 기존 문서는 update(병합)+if_version — set 으로 갈아끼우면 러너가 쓴 pictures·video·pictures_approved 가 지워진다.
+BATCH_MAX = 50
+
+
+def id16(slug):
+    import hashlib
+    return hashlib.sha1(slug.encode("utf-8")).hexdigest()[:16]
+
+
+def db_batches(episodes, existing):
+    """episodes/{id16} 쓰기 묶음(50개씩). existing = {slug: version} (이미 있는 문서)."""
+    writes = []
+    for e in episodes:
+        slug = e["slug"]
+        w = {"op": "update" if slug in existing else "set", "collection": "episodes", "doc_id": id16(slug), "data": dict(e)}
+        if slug in existing:
+            w["if_version"] = existing[slug]
+        writes.append(w)
+    return [writes[i:i + BATCH_MAX] for i in range(0, len(writes), BATCH_MAX)]
+
+
+def read_existing(listing_dir):
+    """ArtifactData `list --out_dir` 가 남긴 <dir>/episodes/<doc_id>.json 들 → {slug: version}. 두 꼴(평면 · {data,version})을 다 받는다."""
+    out = {}
+    for p in glob.glob(os.path.join(listing_dir, "episodes", "*.json")):
+        try:
+            j = json.load(open(p, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        body = j.get("data") if isinstance(j.get("data"), dict) else j
+        slug = body.get("slug"); ver = j.get("version") or j.get("_version") or j.get("__version__")
+        if slug and ver:
+            out[slug] = int(ver)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out"); ap.add_argument("--no-buffer", action="store_true"); ap.add_argument("--root", default=ROOT)
+    ap.add_argument("--db-batch", nargs=2, metavar=("LISTING_DIR", "OUT_PREFIX"),
+                    help="조종간 db 거울용 ArtifactData batch 파일들(OUT_PREFIX-1.json …)을 함께 쓴다")
     a = ap.parse_args()
     now = dt.datetime.now(KST)
     posts = None
@@ -192,6 +232,16 @@ def main():
     c = Counter(e["status"] for e in out["episodes"])
     print(f"✓ {os.path.relpath(path, a.root)} — 편 {len(out['episodes'])} · " + " · ".join(f"{k} {v}" for k, v in sorted(c.items()))
           + ("" if posts is not None else " · (Buffer 없이)"))
+    if a.db_batch:
+        listing, prefix = a.db_batch
+        existing = read_existing(listing)
+        files = []
+        for i, b in enumerate(db_batches(out["episodes"], existing), 1):
+            p = f"{prefix}-{i}.json"
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"writes": b}, f, ensure_ascii=False)
+            files.append(p)
+        print(f"✓ db 배치 {len(files)}개 — 기존 {len(existing)} update · 새 {len(out['episodes']) - len(existing)} set → {', '.join(files)}")
     return 0
 
 
