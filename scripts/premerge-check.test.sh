@@ -68,6 +68,39 @@ t "check-harness.py 를 부른다"       "$(grep -c 'python3 scripts/check-harne
 t "ship-check.sh 를 부른다"          "$(grep -c 'ship-check.sh' scripts/premerge-check.sh || true)" '^[1-9]'
 t "짝 시험 규칙이 있다(.test.sh)"    "$(grep -c '\.test\.sh' scripts/premerge-check.sh || true)" '^[1-9]'
 
+echo "▶ ⓕ 짝 시험은 scripts/ 밖도 본다 — ops/*.py · ops/*.sh · ops/*/*.html (2026-10-16)"
+# 🔴 왜: 2026-10-16 부터 ops/ 에 짝 시험이 생겼다(ops/room.test.sh · ops/install-schedule.test.sh ·
+#    ops/runner.test.sh · ops/cockpit/index.test.sh). ⓕ 는 `scripts/*` 만 봐서 그것들이 머지 때
+#    **한 번도 안 돌았다** — 실패가 아니라 «무성한 통과»다(CLAUDE.md §세션이 여럿이다 8).
+# 🔴 규칙을 grep 으로 베끼지 않고 **진짜 게이트를 임시 레포에 놓고 돌린다** — «돌았나»를 잰다.
+#    가짜 짝 시험 각각이 자기 이름을 ran.log 에 적는다. 게이트는 check-harness 가 없어 exit 1 로
+#    끝나지만 ⓕ 는 그 앞에서 돈다(구조 게이트 ⓑ·ⓒ 만 통과하면 된다).
+#    LT_IN_PREMERGE 는 **비운다** — 임시 레포엔 premerge-check.test.sh 가 없어 재귀가 없고,
+#    비우지 않으면 게이트 «안»에서 불렸을 때 사본이 재진입 가드로 바로 빠져 이 시험이 헛돈다.
+_ROOT="$PWD"
+_PT="$(mktemp -d)"
+_PT_OUT="$(
+  cd "$_PT" && git init -q -b base . && git config user.email t@t.t && git config user.name t \
+  && mkdir -p scripts/_archive ops/cockpit && cp "$_ROOT/scripts/premerge-check.sh" scripts/ \
+  && git add scripts && git commit -qm base && git switch -qc feat \
+  && for f in scripts/x.sh ops/y.sh ops/z.py ops/cockpit/index.html scripts/_archive/w.sh; do
+       printf '#\n' > "$f"
+       printf 'echo "$0" >> ran.log\n' > "${f%.*}.test.sh"
+     done \
+  && printf 'echo "$0" >> ran.log\n' > ops/v.test.sh \
+  && git add scripts ops && git commit -qm feat \
+  && LT_IN_PREMERGE= bash scripts/premerge-check.sh --base base 2>&1
+)"
+_RAN="$(cat "$_PT/ran.log" 2>/dev/null || true)"
+t "임시 게이트가 ⓕ 까지 간다 (구조 게이트 통과)"            "$_PT_OUT" '▶ scripts/x\.test\.sh'
+t "scripts/x.sh → scripts/x.test.sh (기존 규칙이 그대로 산다)"  "$_RAN" 'scripts/x\.test\.sh'
+t "ops/y.sh → ops/y.test.sh"                                   "$_RAN" 'ops/y\.test\.sh'
+t "ops/z.py → ops/z.test.sh"                                   "$_RAN" 'ops/z\.test\.sh'
+t "ops/cockpit/index.html → ops/cockpit/index.test.sh"         "$_RAN" 'ops/cockpit/index\.test\.sh'
+t "ops/v.test.sh 자신을 고치면 그것을 돈다"                     "$_RAN" 'ops/v\.test\.sh'
+t "scripts/_archive/ 는 여전히 뺀다"  "$(printf '%s' "$_RAN" | grep -c '_archive' || true)" '^0$'
+rm -rf "$_PT"
+
 echo "▶ 재진입 가드 — 자기 자신을 돌리면 안 끝나던 자리"
 t "premerge-check 에 재진입 가드가 있다" \
   "$(grep -c 'LT_IN_PREMERGE' scripts/premerge-check.sh || true)" '^[1-9]'
