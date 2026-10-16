@@ -83,10 +83,44 @@ def load():
     return rows
 
 
+BY_KEYS = ("test_variable", "ending", "place", "stance", "format")
+
+
+def by_group(rows, key, n_total):
+    """변수별 중앙값 (2026-10-16 · Content OS G5 「어느 변수가 움직였나」).
+
+    🔴 표본 5편 미만은 «모름» — 없는 기준선으로 만든 중앙값은 원시 숫자보다 나쁘다(insights README).
+    🔴 칸이 빈 편은 «(없음)» 한 묶음으로 세운다 — 라벨 없는 편이 몇인지 보여야 수집기가 안 나른 것을 안다.
+    🔴 점수·가중치는 만들지 않는다(ADR-0114) — 정렬과 중앙값까지다. 변수는 대본 meta 에서 왔고
+       `collect-ig-metrics.py` 가 원장으로 나른다(2026-10-16 전엔 0/63 이었다).
+    """
+    import statistics as st
+    groups = {}
+    for d in rows:
+        groups.setdefault(d.get(key) or "(없음)", []).append(latest(d))
+
+    def med(vals):
+        vals = [v for v in vals if v is not None]
+        return st.median(vals) if len(vals) >= 5 else None
+
+    print(f"변수별 중앙값 — {key} · 공개 편 {n_total} · 표본 5편 미만은 «모름» (insights README)")
+    print(f"  {'값':<16}{'n':>3}  {'도달 중앙':>9}  {'공유율 중앙':>9}  {'팔/도달 중앙(n)':>14}")
+    for val, ms in sorted(groups.items(), key=lambda kv: (-len(kv[1]), str(kv[0]))):
+        reach = med([num(m.get("reach")) for m in ms])
+        sr = med([num(m["sends"]) / num(m["reach"]) * 100 for m in ms
+                  if num(m.get("sends")) is not None and num(m.get("reach"))])
+        pairs = [f / r * 100 for f, r in (m.get("_ratio", (None, None)) for m in ms) if r and f is not None]
+        fr = med(pairs)
+        print(f"  {str(val)[:16]:<16}{len(ms):>3}  {(f'{int(reach):,}' if reach is not None else '모름'):>9}  "
+              f"{(f'{sr:.2f}%' if sr is not None else '모름'):>9}  {((f'{fr:.2f}%' if fr is not None else '모름') + f'({len(pairs)})'):>14}")
+    print(f"\n  변수는 대본 meta.{key} 에서 왔다 — 수집기(collect-ig-metrics.py)가 원장으로 나른다. 점수·가중치는 안 만든다(ADR-0114).")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true", help="지워진 판까지 전부 (생존 편향을 보고 싶을 때)")
     ap.add_argument("--gone", action="store_true", help="지워진 편만")
+    ap.add_argument("--by", choices=BY_KEYS, help="편별 표 대신 이 칸의 값별 중앙값 표 (표본 5 미만은 모름)")
     a = ap.parse_args()
 
     rows = load()
@@ -100,6 +134,10 @@ def main():
         shown, note = rows, "🔺 `status` 칸이 없는 옛 원장입니다 — 전부 찍습니다 (collect-ig-metrics.py 를 한 번 돌리세요)"
     else:
         note = None
+
+    if a.by:
+        by_group(shown, a.by, len(shown))
+        return
 
     shown.sort(key=lambda d: num(latest(d).get("views")) or num(latest(d).get("reach")) or -1, reverse=True)
 
