@@ -41,9 +41,13 @@ done
 if [ -z "$JOB" ]; then case "$MODE" in status|remove) JOB="all" ;; *) JOB="morning" ;; esac; fi
 case "$JOB" in morning|preflight|postflight|all) ;; *) echo "❌ 모르는 job: $JOB (morning|preflight|postflight|all)" >&2; exit 2 ;; esac
 
-# 🔴 launchd 는 로그인 셸의 PATH 를 안 물려받는다 — python3 절대경로를 박는다.
+# 🔴 launchd 는 로그인 셸의 PATH 를 안 물려받는다 — python3 절대경로를 박고, PATH 도 plist 에 적는다
+#    (리뷰 I7 · 2026-10-16: `send-telegram.sh` 가 jq 로 응답을 읽는데 launchd 기본 PATH 엔 jq 가 없어 매번
+#    「전송 실패」로 기록될 자리였다 — 진짜 끊김을 가리는 거짓 실패).
 PY="$(command -v python3 || true)"
 [ -x "$PY" ] || { echo "❌ python3 를 못 찾았습니다" >&2; exit 1; }
+JQ_DIR="$(dirname "$(command -v jq 2>/dev/null || echo /usr/bin/jq)")"
+LAUNCHD_PATH="$(dirname "$PY"):${JQ_DIR}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
 job_default_time() { case "$1" in morning) echo "7 0" ;; preflight) echo "18 30" ;; postflight) echo "19 30" ;; esac; }
 job_args() { # launchd ProgramArguments 의 <string> 들 (python3 다음)
@@ -70,6 +74,10 @@ emit_plist() { # emit_plist <job> <hour> <min>
     <string>${PY}</string>${args}
   </array>
   <key>WorkingDirectory</key><string>${REPO}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>${LAUNCHD_PATH}</string>
+  </dict>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Hour</key><integer>${hour}</integer>

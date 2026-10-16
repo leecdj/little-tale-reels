@@ -19,6 +19,9 @@ t  "preflight 명령 — 대조기" "$P" "reconcile-buffer.py"
 t  "preflight 모드" "$P" "<string>--preflight</string>"
 t  "preflight 알림" "$P" "<string>--notify</string>"
 t  "preflight 로그 파일" "$P" "opsroom-preflight.log"
+# 🔴 리뷰 I7 — launchd 는 로그인 셸 PATH 를 안 물려받는다. jq(send-telegram.sh)·python3 가 있는 자리를 plist 에 박는다
+t  "PATH 환경변수를 plist 에 박는다" "$P" "<key>EnvironmentVariables</key>"
+t  "PATH 에 기본 경로가 있다" "$P" "/usr/bin:/bin"
 
 P="$(./ops/install-schedule.sh --print-plist --job postflight 2>&1)"
 t  "postflight 라벨" "$P" "com.littletale.opsroom.postflight"
