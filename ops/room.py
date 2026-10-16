@@ -15,7 +15,7 @@
    특히 follows 는 Buffer 가 안 준다 — 손 실측(앱 캡처)만 있다.
 """
 from __future__ import annotations
-import json, os, statistics as st, sys, time, urllib.request, urllib.error
+import json, os, statistics as st, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -364,10 +364,27 @@ def main():
     elif cmd == "brief":
         cmd_brief(dry)
     elif cmd == "morning":
-        os.system(f"cd {REPO} && python3 scripts/collect-ig-metrics.py >/dev/null 2>&1")
+        # 🔴 다섯 단계 — 한 단계가 죽어도 다음으로 간다 (2026-10-16 · 설계서 §3-3 · P1 Task 7).
+        #    ① Buffer 수집 ② 인스타 API 수집(토큰 없으면 스스로 0 으로 끝난다) ③ 성과 탭 ④ 브리핑 ⑤ episodes.json.
+        #    옛 판은 ①을 os.system 으로 조용히 삼켰다(>/dev/null) — 수집이 안 돌아도 브리핑은 «어제 값»으로 나갔다.
+        def step(name, argv):
+            try:
+                r = subprocess.run(argv, cwd=REPO, capture_output=True, text=True, timeout=1800)
+            except Exception as e:  # noqa: BLE001
+                print(f"🔺 {name} 실패 — {str(e)[:160]}"); return
+            if r.returncode != 0:
+                print(f"🔺 {name} 실패 (exit {r.returncode}) — {((r.stderr or r.stdout) or '').strip()[-200:]}")
+            else:
+                tail = (r.stdout or "").strip().splitlines()
+                print(f"· {name}: {tail[-1] if tail else 'ok'}")
+        d = ["--dry-run"] if dry else []
+        step("수집(Buffer · collect-ig-metrics)", [sys.executable, "scripts/collect-ig-metrics.py"] + d)
+        step("수집(인스타 API · collect-ig-insights)", [sys.executable, "scripts/collect-ig-insights.py"] + d)
         cmd_perf(dry)
         print()
         cmd_brief(dry)
+        out = ["--out", os.path.join(tempfile.gettempdir(), f"episodes.dry.{os.getpid()}.json")] if dry else []
+        step("episodes.json (export-episodes)", [sys.executable, "scripts/export-episodes.py"] + out)
     else:
         print(__doc__)
         sys.exit(1)
