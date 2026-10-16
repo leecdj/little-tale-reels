@@ -382,6 +382,17 @@ OUT="$(./scripts/publish-buffer.sh "$D" --at 2026-10-25T12:00:00.000Z --dry-run 
 [ "$RC" -eq 0 ] && echo "  ✓ 카드뉴스에는 릴스 캡션 자를 안 댄다" \
                || { echo "  ✗ 카드뉴스가 릴스 캡션 자에 걸렸다 — $OUT"; FAIL=1; }
 
+# ⑥ 🔴 **`--replace` — 재업로드가 옛 글을 지운다** (2026-10-16 · EP.34 가 큐에 둘이던 자리)
+#    dry-run 은 createPost 앞에서 끝나므로 «삭제 호출»은 여기서 못 본다 — 그래서 삭제는
+#    `buffer-delete-post.sh` 로 떼어 그쪽 짝 시험이 재고, 여기선 «인자가 받아지고 말해지는가»만 본다.
+D="$(mkreel 2026-10-30-교체시험)"
+OUT="$(./scripts/publish-buffer.sh "$D" --at 2026-10-30T10:00:00.000Z --replace OLD123 --dry-run 2>&1)"; RC=$?
+tf "--replace dry-run 은 교체 예정을 말한다" "$OUT" "교체 예정: OLD123 (적재 확인 뒤 삭제)"
+[ "$RC" -eq 0 ] && echo "  ✓ --replace 가 dry-run 을 안 깨뜨린다" || { echo "  ✗ --replace dry-run 종료 $RC"; FAIL=1; }
+OUT="$(./scripts/publish-buffer.sh "$D" --at 2026-10-30T10:00:00.000Z --replace --dry-run 2>&1)"; RC=$?
+[ "$RC" -ne 0 ] && echo "  ✓ --replace 에 값이 없으면 멈춘다" || { echo "  ✗ --replace 빈 값(다음 옵션을 값으로 먹음)이 통과했다"; FAIL=1; }
+t  "삭제는 buffer-delete-post.sh 가 한다 (호출이 있다)" "$(grep -c 'buffer-delete-post.sh' scripts/publish-buffer.sh)" "^[1-9]"
+
 echo
 [ "$FAIL" -eq 0 ] && echo "✅ 전부 통과" || echo "❌ 실패 있음"
 exit "$FAIL"
