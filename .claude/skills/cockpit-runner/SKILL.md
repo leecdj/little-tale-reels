@@ -41,6 +41,9 @@ cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
 ## 2. 승인 집기
 
 `ArtifactData query approvals where status == "pending"` (`order_by at asc` · `limit 10`). 없으면 **5 → 6** 으로.
+🔴 **먼저 끊긴 실행을 치운다**(리뷰 #6): `query approvals where status == "running"` → `started_at` 이 **45분** 넘게 지난 것은
+`update {status:"failed", note:"시간 초과 — 러너 세션이 끊겼어요. 조종간에서 다시 누르면 이어서 해요(공정은 멱등)", finished_at:<NOW>}`
+(if_version) 하고 `today/strip` 에 red 한 줄. 안 치우면 그 편의 카드가 「처리 중」으로 영영 잠긴다.
 각 승인마다 **순서대로**: `update {status:"running", started_at:<NOW>}` with `if_version` → 거절되면 **건너뛴다**(다른 실행이 집었다).
 편 폴더 = `output/drafts/<slug>` (없으면 `output/held/<slug>`). 없으면 그 승인은 `failed · "편 폴더 없음"` 으로 **4** 로.
 🔴 `kind` 가 `script|pictures|final|redo-cut|skip` 밖이면 `failed · "모르는 kind"`.
@@ -77,6 +80,8 @@ cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
 ## 4. 승인 닫기 + 사건 원장
 
 - 승인 문서 `update {status:"done"|"failed", note:<runner note 또는 실패 이유>, finished_at:<NOW>}` (`if_version` = running 으로 바꿀 때 받은 version).
+- 🔴 `kind:"script"` 가 **failed** 면 `proposals/{id16}` 을 `update {status:"pending", note:"실패 — <note> · 다시 승인하면 이어서 해요"}` 로 되돌린다(if_version) —
+  안 그러면 제안 카드는 사라졌고 편은 script-approved 에 멈춰 사장님이 누를 자리가 없다(리뷰 #6).
 - `events/{TODAY}`: `get` → 있으면 `items` 에 `{at:<NOW>, text:"<kind> <slug> — <done|failed> · <note>", level:"good"|"bad"}` 를 **덧붙여** `update`(if_version) · 없으면 `set {items:[…]}`. 🔴 한 문서에 모은다 — 사건마다 문서를 만들지 않는다(25,000 문서 캡).
 
 ## 5. 캡처 — 사장님이 성과판에 적은 숫자
@@ -86,8 +91,13 @@ cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
 
 ## 6. 거울 + 대조 (승인이 없어도 매번)
 
-1. `T=$(mktemp -d "${TMPDIR:-/tmp}/lt-cockpit-XXXXXX")` · `ArtifactData list episodes` with `query.limit 1000` · `out_dir "$T/listing"` (문서마다 `version` 이 들어 있다).
-2. `python3 scripts/export-episodes.py --out "$T/episodes.json" --db-batch "$T/listing" "$T/batch"` → `$T/batch-1.json`, `-2.json`… (각 `{"writes":[{op, collection, doc_id, file_path, if_version?}]}` · 기존 문서는 `update`+`if_version` 이라 러너가 쓴 `pictures·video·state` 를 안 지운다).
+1. `T=$(mktemp -d "${TMPDIR:-/tmp}/lt-cockpit-XXXXXX")` · `ArtifactData list episodes` with `query.limit 1000` · `out_dir "$T/listing"`.
+   🔴 **저장된 파일엔 version 이 없다**(리뷰 #1 · 2026-10-16 실측) — version 은 **도구 결과 글**의 줄에만 뜬다:
+   `- "<doc_id>"  N bytes  version V  "<path>"`. 그 줄들에서 `{doc_id: V}` 를 긁어 `$T/versions.json` 으로 쓴다(python 으로 · `next_cursor` 가 있으면
+   다음 쪽도 받아 합친다). 이 지도가 없으면 모든 항목이 if_version 없는 set 이 되고 **배치 전체가 거절**돼 거울이 영영 안 돈다.
+2. `python3 scripts/export-episodes.py --out "$T/episodes.json" --db-batch "$T/versions.json" "$T/batch"` → `$T/batch-1.json`, `-2.json`…
+   (각 `{"writes":[{op, collection, doc_id, file_path, if_version?}]}` · 기존 문서는 `update`+`if_version` 이라 러너가 쓴 `pictures·video·pictures_approved` 를 안 지운다 ·
+   🔴 출력에 「Buffer 없이」가 있으면 export 가 기존 문서의 상태 칸(state·status·buffer·…)을 **보존**한 것이다(리뷰 #2) — 그날은 대조(4)도 건너뛰고 strip 에 「Buffer 를 못 읽었어요」 warn 한 줄).
    🔴 `data/episodes.json` 은 안 쓴다 — 그건 아침 시계(`ops/room.py morning`)의 파생물이다.
 3. 배치 파일마다 `ArtifactData batch` with 그 `writes` 배열 그대로. 거절(`if_version`)된 항목은 다음 실행이 다시 쓴다 — 재시도하지 않는다.
 4. `python3 scripts/reconcile-buffer.py --json` (종료 1 = red 가 있다는 뜻 · 오류 아님) → `findings[]` 의 `{kind, level, slug, post_id, detail}` 을 알림으로:

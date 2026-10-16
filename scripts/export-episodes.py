@@ -33,7 +33,11 @@ rb = importlib.util.module_from_spec(_rb); _rb.loader.exec_module(rb)
 
 # ── 상태 ─────────────────────────────────────────────────────────────────────
 def folder_state(d):
-    """편 폴더의 파일 증거로 11단계 중 하나. (설계서 §3-1 · .ship-check.ok 는 아직 아무도 안 쓴다)"""
+    """편 폴더의 파일 증거로 11단계 중 하나 (설계서 §3-1). `.ship-check.ok` 는 `ops/runner.sh ship` 이 쓴다(P2) ·
+    `.approved-script` 는 `approve-script.sh`. 🔴 `output/held/` 아래는 **held** — 넘긴 편이다(리뷰 #4 · 2026-10-16):
+    거울이 이걸 scripted 로 되살리면 조종간 진행판에 다시 뜬다. 접으면 계획이고 진행판은 state 로 걸러낸다."""
+    if os.path.basename(os.path.dirname(os.path.abspath(d))) == "held":
+        return "held"
     if not os.path.isfile(os.path.join(d, "storyboard.json")):
         return "planned"
     if os.path.isfile(os.path.join(d, ".ship-check.ok")):
@@ -51,7 +55,7 @@ def folder_state(d):
     return "scripted"
 
 
-FOLD = {"planned": "계획", "scripted": "계획", "script-approved": "계획",
+FOLD = {"planned": "계획", "scripted": "계획", "script-approved": "계획", "held": "계획",
         "pictured": "제작 중", "pictures-approved": "제작 중", "clipping": "제작 중", "baked": "제작 중",
         "ship-checked": "제작 중", "final-approved": "제작 중",
         "queued": "예약", "sent": "발행", "measured": "발행", "judged": "발행"}
@@ -172,6 +176,10 @@ def build(root, posts, now, slug_of=None):
 # 🔴 db 경로 세그먼트는 [A-Za-z0-9_-.~:@+] 만이라 한글 슬러그를 doc_id 로 못 쓴다 → sha1(slug)[:16]. 문서 안에 slug 를 둔다.
 # 🔴 기존 문서는 update(병합)+if_version — set 으로 갈아끼우면 러너가 쓴 pictures·video·pictures_approved 가 지워진다.
 BATCH_MAX = 50
+# 🔴 리뷰 #2 (2026-10-16): Buffer 가 말해 주는 칸이다. Buffer 를 못 읽은 거울이 이 칸을 폴더 상태로 덮으면 queued 편이
+#    ship-checked 로 되돌아가 조종간에 «적재» 버튼이 다시 서고, 그 적재는 --replace 없이 올라간다(EP.34 류 중복).
+#    → 기존 문서(update)에서는 Buffer 를 읽었을 때만 이 칸을 쓴다. 새 문서(set)는 폴더 상태가 최선이라 그대로.
+VOLATILE = ("state", "status", "buffer", "planned_at", "posted_at", "permalink")
 
 
 def id16(slug):
@@ -179,21 +187,50 @@ def id16(slug):
     return hashlib.sha1(slug.encode("utf-8")).hexdigest()[:16]
 
 
-def db_batches(episodes, existing):
-    """episodes/{id16} 쓰기 묶음(50개씩). existing = {slug: version} (이미 있는 문서)."""
+def db_batches(episodes, existing, buffer_ok=True):
+    """episodes/{id16} 쓰기 묶음(50개씩). existing = {slug 또는 doc_id(id16): version} (이미 있는 문서).
+    buffer_ok=False(Buffer 를 못 읽음)면 update 의 data 에서 VOLATILE 을 뺀다 — 지표·라벨만 간다."""
     writes = []
     for e in episodes:
-        slug = e["slug"]
-        w = {"op": "update" if slug in existing else "set", "collection": "episodes", "doc_id": id16(slug), "data": dict(e)}
-        if slug in existing:
-            w["if_version"] = existing[slug]
+        slug = e["slug"]; did = id16(slug)
+        ver = existing.get(slug) or existing.get(did)
+        if ver:
+            data = dict(e) if buffer_ok else {k: v for k, v in e.items() if k not in VOLATILE}
+            w = {"op": "update", "collection": "episodes", "doc_id": did, "data": data, "if_version": int(ver)}
+        else:
+            w = {"op": "set", "collection": "episodes", "doc_id": did, "data": dict(e)}
         writes.append(w)
     return [writes[i:i + BATCH_MAX] for i in range(0, len(writes), BATCH_MAX)]
 
 
-def read_existing(listing_dir):
-    """ArtifactData `list --out_dir` 가 남긴 <dir>/episodes/<doc_id>.json 들 → {slug: version}. 두 꼴(평면 · {data,version})을 다 받는다."""
+def read_existing(path):
+    """{slug 또는 doc_id: version}.
+    🔴 리뷰 #1 (2026-10-16 실측): ArtifactData `list --out_dir` 는 문서 **본문만** 파일로 남기고 version 은 **도구 결과 글에만** 뜬다
+    (`"<doc_id>"  N bytes  version V  "<path>"`). 그래서 러너는 결과 글에서 {doc_id: version} 을 긁어 **파일 하나**(versions.json)로
+    넘긴다 — `path` 가 파일이면 그 지도다. 이게 없으면 모든 항목이 if_version 없는 set 이 되고 **배치 전체가 거절**돼 거울이 한 번도
+    안 돈다(첫 적재 뒤 진행판·성과판이 영영 안 바뀐다). `path` 가 폴더면 옛 꼴(<dir>/episodes/<doc_id>.json 안에 version 이
+    있을 때)도 받고, <dir>/versions.json 이 있으면 합친다."""
     out = {}
+
+    def _take(m):
+        for k, v in (m or {}).items():
+            try:
+                out[str(k)] = int(v)
+            except (TypeError, ValueError):
+                pass
+    if os.path.isfile(path):
+        try:
+            _take(json.load(open(path, encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            pass
+        return out
+    listing_dir = path
+    vj = os.path.join(listing_dir, "versions.json")
+    if os.path.isfile(vj):
+        try:
+            _take(json.load(open(vj, encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            pass
     for p in glob.glob(os.path.join(listing_dir, "episodes", "*.json")):
         try:
             j = json.load(open(p, encoding="utf-8"))
@@ -209,8 +246,8 @@ def read_existing(listing_dir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out"); ap.add_argument("--no-buffer", action="store_true"); ap.add_argument("--root", default=ROOT)
-    ap.add_argument("--db-batch", nargs=2, metavar=("LISTING_DIR", "OUT_PREFIX"),
-                    help="조종간 db 거울용 ArtifactData batch 파일들(OUT_PREFIX-1.json …)을 함께 쓴다")
+    ap.add_argument("--db-batch", nargs=2, metavar=("VERSIONS_JSON_OR_LISTING_DIR", "OUT_PREFIX"),
+                    help="조종간 db 거울용 ArtifactData batch 파일들(OUT_PREFIX-1.json …)을 함께 쓴다. 첫 인자는 {doc_id: version} 지도 파일(러너가 list 결과 글에서 긁은 것) 또는 listing 폴더")
     a = ap.parse_args()
     now = dt.datetime.now(KST)
     posts = None
@@ -243,7 +280,7 @@ def main():
         # 🔴 문서는 파일 하나씩(<prefix>-docs/<doc_id>.json) · writes 는 file_path 로 가리킨다 — ArtifactData batch 호출에
         #    50편의 본문을 대화에 붙여 넣지 않기 위해(항목당 한 줄).
         docs_dir = f"{prefix}-docs"; os.makedirs(docs_dir, exist_ok=True)
-        for i, b in enumerate(db_batches(out["episodes"], existing), 1):
+        for i, b in enumerate(db_batches(out["episodes"], existing, buffer_ok=posts is not None), 1):
             entries = []
             for w in b:
                 fp = os.path.join(docs_dir, f"{w['doc_id']}.json")
@@ -255,7 +292,9 @@ def main():
             with open(p, "w", encoding="utf-8") as f:
                 json.dump({"writes": entries}, f, ensure_ascii=False)
             files.append(p)
-        print(f"✓ db 배치 {len(files)}개 — 기존 {len(existing)} update · 새 {len(out['episodes']) - len(existing)} set → {', '.join(files)}")
+        n_upd = sum(1 for f_ in files for w in json.load(open(f_, encoding="utf-8"))["writes"] if w["op"] == "update")
+        print(f"✓ db 배치 {len(files)}개 — 기존 {n_upd} update · 새 {len(out['episodes']) - n_upd} set → {', '.join(files)}"
+              + ("" if posts is not None else " · 🔺 Buffer 없이 — 기존 문서의 상태 칸(state·status·buffer·…)은 보존"))
     return 0
 
 

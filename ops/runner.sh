@@ -10,6 +10,7 @@
 #   ./ops/runner.sh capture  <슬러그> --follows N --visits N     사장님이 성과판에 적은 숫자를 원장에(log-insight)
 #   ./ops/runner.sh state    <슬러그>                 폴더 상태(11단계) 한 낱말
 #   공통: --dry-run(부를 명령만 찍는다) · --json(결과 한 줄) · LT_ROOT(편 폴더·원장 루트 · 시험용) · LT_RUNNER_ALLOW_BRANCH=1(시험·개발)
+#         LT_RUNNER_FAKE_BRANCH=<이름>(시험 전용 · 본 체크아웃 브랜치를 꾸민다 — 짝 시험이 main 체크아웃에서도 같은 답을 내게 · 리뷰 #3)
 #
 # 🔴 첫 줄에서 본 체크아웃이 main 이 아니면 **아무것도 안 하고** 9 로 끝난다 — 옛 스크립트로 굽거나 없는 스크립트를 부른다
 #    (2026-10-16 현재 본 체크아웃은 feat/profile-link-goes-live · 커밋 위생 2 라 러너가 옮기지 않는다).
@@ -57,7 +58,7 @@ run() { # run <설명> <명령...>  — dry 면 찍고, 아니면 돌린다
 }
 
 # ── 0) 안전 — main 인가 ───────────────────────────────────────────────────
-BR="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")"
+BR="${LT_RUNNER_FAKE_BRANCH:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")}"
 if [ "$BR" != "main" ] && [ -z "${LT_RUNNER_ALLOW_BRANCH:-}" ]; then
   echo "🔴 본 체크아웃이 main 이 아니에요($BR) — 러너를 멈춥니다. 옛 스크립트로 굽거나 없는 스크립트를 부르게 돼요." >&2
   NOTE="본 체크아웃 $BR · main 아님"; finish 9

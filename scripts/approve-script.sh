@@ -11,7 +11,8 @@
 # 종료코드: 0 · 1 승인 없음/대본 바뀜 · 2 storyboard.json 없음
 set -euo pipefail
 D="${1:?편 폴더}"; MODE="${2:-set}"
-SB="$D/storyboard.json"; A="$D/.approved-script"
+SB="$D/storyboard.json"
+A="$D/.approved-script"   # 🔴 한 줄에 하나 — check-harness 의 손잡이 탐지가 줄머리 대입만 본다 (CONTRACTS · 2026-10-16)
 [ -f "$SB" ] || { echo "❌ $SB 가 없다 — 대본부터" >&2; exit 2; }
 # macOS 기본엔 shasum 이 있고 sha256sum 은 없을 수 있다 — 둘 중 있는 것으로
 _hash() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$SB" | cut -d' ' -f1; else sha256sum "$SB" | cut -d' ' -f1; fi; }

@@ -16,10 +16,13 @@ te() { if [ "$2" = "$3" ]; then echo "  ✓ $1"; else echo "  ✗ $1 — 종료�
 mkdir -p "$T/output/drafts/2026-11-10-시험편" "$T/output/held" "$T/data/insights"
 printf '{"meta":{"ep":"EP.40","title":"t"},"cuts":[{"vo":["a"]}]}' > "$T/output/drafts/2026-11-10-시험편/storyboard.json"
 
-# ① 이 워크트리는 main 이 아니다 — 허용 변수 없이는 무엇이든 9
-OUT="$(LT_ROOT="$T" ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
+# ① 브랜치 판정 — 🔴 이 워크트리가 main 이든 아니든 같은 결과여야 한다(리뷰 #3 · main 체크아웃에서 돌면 옛 시험은 깨졌다)
+#    → LT_RUNNER_FAKE_BRANCH 로 «본 체크아웃의 브랜치»를 꾸민다. 시험 전용 변수다.
+OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=feat/x ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
 te "main 이 아니면 종료 9 (test_refuses_off_main)" "$RC" "9"
 t  "이유를 말한다" "$OUT" "main 이 아니에요"
+OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=main ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
+te "main 이면 허용 변수 없이도 돈다" "$RC" "0"
 export LT_RUNNER_ALLOW_BRANCH=1
 
 # ② script — dry-run 은 순서대로 두 명령

@@ -24,4 +24,6 @@ for k in script pictures final redo-cut skip; do t "승인 kind · $k" "'$k'"; d
 t  "읽기 전용 판정" 'can("data.write")'
 t  "그림·영상은 에셋 경로" "/_blob/"
 tn "스테이지에 클립 가짜 단계 없음" "clipping"
+t  "리뷰 #5 — 러너 감시 칩이 스스로 째깍인다 (db 가 조용해도)" "setInterval(setChip"
+t  "리뷰 #4 — 넘긴 편(held)은 진행판에서 걸러낸다" "e.state!=='held'"
 [ "$FAIL" -eq 0 ] && echo "PASS" || { echo "FAIL"; exit 1; }

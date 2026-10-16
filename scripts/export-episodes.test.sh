@@ -67,7 +67,7 @@ f6 = {e["slug"]: e for e in out3["episodes"]}["2026-11-06-f"]
 print("REQUEUED", f6["status"], f6["posted_at"], f6["permalink"], f6["planned_at"])
 print("FOLD2", exp.fold_status("queued", "gone"), exp.fold_status("sent", "gone"))
 # P2 Task 4 — db 거울용 배치: 기존 문서는 update+if_version(병합 · 러너 필드 보존) · 새 문서는 set · 50개씩 · doc_id 는 sha1(slug)[:16]
-eps51 = [{"slug": f"2026-12-{i:02d}-편{i}", "status": "계획", "metrics": {"views": None}} for i in range(1, 52)]
+eps51 = [{"slug": f"2026-12-{i:02d}-편{i}", "status": "계획", "state": "scripted", "buffer": None, "metrics": {"views": None}} for i in range(1, 52)]
 existing = {"2026-12-03-편3": 3, "2026-12-07-편7": 7}
 bs = exp.db_batches(eps51, existing)
 flat = [w for b in bs for w in b]
@@ -81,6 +81,20 @@ L = os.path.join(R, "listing", "episodes"); os.makedirs(L)
 json.dump({"slug": "2026-12-03-편3", "version": 3, "status": "계획"}, open(os.path.join(L, exp.id16("2026-12-03-편3") + ".json"), "w"))
 json.dump({"data": {"slug": "2026-12-07-편7"}, "version": 7}, open(os.path.join(L, exp.id16("2026-12-07-편7") + ".json"), "w"))
 print("EXISTING", exp.read_existing(os.path.join(R, "listing")) == existing)
+# 리뷰 #1 (2026-10-16) — ArtifactData list --out_dir 는 **본문만** 저장한다(version 은 결과 글에만 뜬다) → 러너가 {doc_id: version} 지도를 파일로 넘긴다
+json.dump({exp.id16("2026-12-03-편3"): 3, exp.id16("2026-12-07-편7"): 7}, open(os.path.join(R, "versions.json"), "w"))
+ex2 = exp.read_existing(os.path.join(R, "versions.json"))
+bs2 = exp.db_batches(eps51, ex2); flat2 = [w for b in bs2 for w in b]
+w3b = next(w for w in flat2 if w["data"]["slug"] == "2026-12-03-편3")
+print("VERSIONS_MAP", w3b["op"], w3b.get("if_version"), sum(1 for w in flat2 if w["op"] == "update"))
+# 리뷰 #2 — Buffer 를 못 읽은 거울은 기존 문서의 state·status·buffer·planned_at·posted_at·permalink 를 건드리지 않는다
+#    (안 그러면 queued 편이 폴더 상태 ship-checked 로 되돌아가 «적재» 버튼이 다시 서고 --replace 없이 올라간다 — EP.34 류 중복)
+bs3 = exp.db_batches(eps51, ex2, buffer_ok=False); flat3 = [w for b in bs3 for w in b]
+w3c = next(w for w in flat3 if w["data"]["slug"] == "2026-12-03-편3"); w1c = next(w for w in flat3 if w["data"]["slug"] == "2026-12-01-편1")
+print("NO_BUFFER_UPDATE", "status" in w3c["data"], "state" in w3c["data"], "buffer" in w3c["data"], "status" in w1c["data"])
+# 리뷰 #4 — output/held 의 편은 held(접으면 계획) — 거울이 넘긴 편을 scripted 로 되살리면 진행판에 다시 뜬다
+os.makedirs(os.path.join(R, "output", "held", "2026-11-09-i")); json.dump({"meta": {"ep": "EP.30", "title": "i"}, "cuts": []}, open(os.path.join(R, "output", "held", "2026-11-09-i", "storyboard.json"), "w"))
+print("HELD", exp.folder_state(os.path.join(R, "output", "held", "2026-11-09-i")), exp.fold_status("held", None), {e["slug"]: e["state"] for e in exp.build(R, [], now)["episodes"]}.get("2026-11-09-i"))
 # 조종간이 레일·변수 칸을 그리려면 11단계 state 와 라벨(tv·hyp·ending·place)도 문서에 있어야 한다 (Aside 는 모르는 칸을 무시한다)
 mk("2026-11-08-h", {"ep": "EP.29", "title": "h", "test_variable": "hook", "ending": "punch", "place": "밤 거실", "hypothesis": "hh"}, ["scenes/cut1.png"])
 h = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}["2026-11-08-h"]
@@ -114,6 +128,9 @@ t "db 배치 — 50개씩 · 전부 51" "$(g BATCH)" "[50, 1] 51"
 t "db 배치 — 기존은 update+if_version · 새것은 set · collection episodes" "$(g OPS)" "update 3 set False episodes"
 t "db 배치 — doc_id 16자 hex · 유일" "$(g DOCID)" "True True 51"
 t "listing 폴더 → {slug: version} (두 꼴 다)" "$(g EXISTING)" "True"
+t "리뷰 #1 — versions.json {doc_id: version} 지도로도 기존 문서를 찾는다" "$(g VERSIONS_MAP)" "update 3 2"
+t "리뷰 #2 — Buffer 없는 거울은 기존 문서의 상태 칸을 안 건드린다 (새 문서는 그대로)" "$(g NO_BUFFER_UPDATE)" "False False False True"
+t "리뷰 #4 — held 폴더는 held · 접으면 계획 · build 도 held" "$(g HELD)" "held 계획 held"
 t "문서에 11단계 state 와 라벨 넷" "$(g STATE_FIELD)" "pictured hook punch 밤 거실 hh"
 t "CLI --db-batch 는 file_path 로 (inline data 없음 · 파일 존재)" "$(g CLI_BATCH)" "True False True True"
 t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"

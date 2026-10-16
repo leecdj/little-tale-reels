@@ -334,7 +334,7 @@ function progressCard(x, locked){
 function renderProgress(){
   const L=lockedSlugs();
   const order={'제작 중':0,'계획':1,'예약':2};
-  const list=S.episodes.filter(e=>PROG_STATUS.has(e.status)).sort((a,b)=>(order[a.status]-order[b.status])||String(b.slug).localeCompare(String(a.slug)));
+  const list=S.episodes.filter(e=>PROG_STATUS.has(e.status)&&e.state!=='held').sort((a,b)=>(order[a.status]-order[b.status])||String(b.slug).localeCompare(String(a.slug)));
   $('#progress').innerHTML = list.map(x=>progressCard(x, L.has(x.slug))).join('') || (S.connected?`<div class="note" style="margin-top:10px">진행 중인 편이 없어요.</div>`:'');
   $('#n-progress').textContent = list.length||'';
 }
@@ -408,4 +408,6 @@ $('#perf').addEventListener('click',e=>{
   });
 });
 boot();
+/* 리뷰 #5 — db 가 조용하면 스냅샷이 안 오고 「러너 N분 전」이 멈춘다. 앱이 꺼진 바로 그 경우다. 그리기만 하는 1분 시계. */
+setInterval(setChip, 60000);
 </script>
