@@ -51,7 +51,7 @@ FRAMING BY NUMBERS (follow exactly — do not pull the camera back to "fit" anyt
 STORYLINE — this is ONE continuous film; this shot is scene 4 of 5.
 · The episode in one line: 「나만 혼낸다」를 «엄마가 못 본 장면»으로 되돌리고, 회상 한 장으로 그 사각지대를 보여 준다
 · JUST HAPPENED (previous shot): 🔴 이 화면에 사람은 1명이다 — 밀리 한 명. 각자 정확히 한 번만 그린다. 🔴 글자·숫자·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 🔴 **얼굴만 보는 가까운 화면이다 — 방도 바닥도 담지 않고 전신을 그리지 않는다.** 밀리의 머리와 어깨가 화면을 채우고 얼굴이 화면 가로의 50%를 차지한다. 화면 아래 가장자리에 가슴 앞에서 꽉 쥔 두 주먹이 조금 걸린다. 배경은 어둡게 흐리다.
-· ABOUT TO HAPPEN (next shot): 🔴 이 화면에 사람은 1명이다 — 밀리 한 명. 각자 정확히 한 번만 그린다. 🔴 글자·숫자·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 🔴 **이 화면에 손은 밀리의 두 손뿐이다.** 어른은 이 컷에 **없다** — 다른 사람의 손·팔·어깨가 화면 가장자리로 들어오면 **결함이다.** 앞쪽 조각으로도 넣지 마라. 🔴 **얼굴만 보는 가까운 화면이다.** 아래에서 올려다본 각도라 밀리가 작게 느껴지고, 얼굴이 화면 가로의 55%를 차지한다. 화면 아래 가장자리에 가슴에 얹은 한 손이 
+· ABOUT TO HAPPEN (next shot): 🔴 이 화면에 사람은 1명이다 — 밀리 한 명. 한 번만 그린다. 🔴 글자·숫자·효과선 없음. 🔴 정수리가 화면 세로 28% 아래. 🔴 손은 밀리의 두 손뿐이고 어른은 이 컷에 없다 — 남의 손·팔·어깨가 들어오면 결함이다. 🔴 **얼굴만 보는 가까운 화면이다.** 올려다본 각도라 밀리가 작게 느껴지고 얼굴이 화면 가로의 55%를 차지한다. 아래 가장자리에 가슴에 얹은 손이 걸린다. 🔴 밀리는 고개를 들어 카메라를 똑바로 본다. 배경은 어둡다.
 🔴 THIS IS A DRAMA, NOT FIVE PORTRAITS. The five shots of this episode are ONE scene playing out in time, in one room, in one unbroken take that we cut into.
 · WHAT CHANGES between shots: only what the SCENE line says just happened — a person moves a step, a door closes further, a light narrows, a face turns.
 · 🔴 WHAT NEVER CHANGES: the room layout and where the camera thinks it is — the bed, the door, the lamp and the window stay on the SAME side of the frame in every shot; every prop stays where the CONTINUITY line put it; each person stays where the previous shot left them unless THIS scene line says they moved; clothes, hair and time of day are identical.
@@ -59,7 +59,7 @@ STORYLINE — this is ONE continuous film; this shot is scene 4 of 5.
 🔴 CONTINUITY: unless the SCENE line below says the place or the time of day changed, this happens in the SAME home, at the SAME hour, with the SAME props and clothes as the previous shot. Compose so the previous shot could cut INTO this one and the next shot could cut OUT of it — one film, not separate illustrations.
 
 🔴 STANDING SET (the ONE room this episode stands in — identical in every cut, never re-invented; the SCENE line only says where the camera stands in it): 저녁 아파트 거실 한 방. 연한 나무 마루에 둥근 회색 러그, 그 위에 알록달록한 나무 블록이 흩어져 있다. 화면 오른쪽에 베이지색 소파. 거실 안쪽으로 **부엌**이 트여 있고 싱크대와 그 위 작은 등이 보인다 — 엄마가 거기 있었다는 것이 4컷에서 보여야 한다. 다섯 컷이 전부 이 한 자리다 — 4컷만 **조금 전**이고 나머지는 지금이다.
-SCENE: 🔴 이 화면에 사람은 3명이다 — 밀리 한 명, 토리 한 명, 엄마 한 명. 각자 정확히 한 번만 그린다. 🔴 글자·숫자·말풍선·효과선을 그리지 않는다. 🔴 정수리 규격 — 정수리가 화면 세로 28% 아래에 온다. 🔴 **회상 컷이다** — 색을 빼서 따뜻한 세피아 쪽으로 눕히고, 화면 네 가장자리를 부드럽게 흐려 안쪽만 또렷하게 한다. 지금 장면이 아니라 **조금 전**이다. 같은 거실이고 조금 넓은 화면이다. 화면 가운데 러그에서 밀리가 무릎을 꿇고 있고 그 앞에 블록 탑이 막 무너져 있다. 토리가 **노란 블록 한 개를 들고** 화면 오른쪽으로 걸어간다. 🔴 화면 안쪽 부엌에 **엄마가 등을 보이고 서 있다** — 이 장면을 못 봤다는 것이 그림으로 읽혀야 한다. 부엌 쪽만 환하고 러그 쪽은 어둑하다.
+SCENE: 🔴 이 화면에 사람은 3명이다 — 밀리 한 명, 토리 한 명, 엄마 한 명. 한 번만 그린다. 🔴 글자·숫자·효과선 없음. 🔴 정수리가 화면 세로 28% 아래. 🔴 **회상 컷이다** — 색을 빼고 가장자리를 흐린다. 지금이 아니라 **조금 전**이다. 넓은 화면이다. 가운데 러그에 밀리가 무릎 꿇고, 그 앞 블록 탑이 막 무너졌다. 토리가 **노란 블록을 들고** 오른쪽으로 걸어간다. 🔴 화면 안쪽 부엌에 **엄마가 등을 보이고 서 있다** — 이 장면을 못 봤다는 것이 그림으로 읽혀야 한다. 부엌만 환하고 러그 쪽은 어둑하다.
 🔴 CONTINUITY (identical in every cut of this episode — never drift): 러그 위 흩어진 나무 블록 · 토리가 들고 간 **노란 블록 한 개** · 소파. 모티프: 그 노란 블록 — 컷4 회상에서 토리가 들고 가고, 컷5 현재에서는 토리 손에 쥐여 있다.
 LIGHT SOURCE (same in every cut — never move it): ①천장등이 셋을 고르게 → ②엄마 얼굴에 위에서 빛 → ③밀리 얼굴에 그늘 → ④회상: 색이 빠지고 가장자리가 흐리다, 부엌 쪽만 환하고 러그 쪽은 어둑하다 → ⑤현재로 돌아와 얼굴만 남는다.
 COLOUR GRADE for THIS cut only (the light source above does not move — only its warmth, brightness and saturation): the coolest and dimmest point of the episode, saturation at its lowest
@@ -71,11 +71,11 @@ DEPTH — build the frame in three layers so it does not read flat:
 · BACKGROUND: the rest of the room, lighter and lower in contrast so the people separate from it.
 COLOUR CONTRAST: the brightest thing Milli wears in this cut is the anchor colour. Put its opposite (teal, deep blue-green) in the shadows or the background nearest her so she lifts off the picture. Never let a large area sit at the same colour and brightness as her coat.
 
-BODY: 회상 속 토리가 손바닥으로 블록 탑을 쳐서 무너뜨리고 노란 블록 한 개를 집어 들고 걸어간다. 밀리는 무릎을 꿇은 채 그걸 본다.
+BODY: 토리가 블록 들고 간다
 🔴 FACES — this is the point of the shot. Draw EVERY face on this list, not just the first one. Milli is the emotional subject, but nobody in this room is furniture:
-· Milli: 입이 벌어진 채 굳는다. 눈이 커지고 눈썹이 올라간다 — 방금 벌어진 일을 믿지 못하는 얼굴
-· Tori: 블록을 쥐고 아무렇지 않게 걸어가는 둥근 얼굴. 뒤를 안 본다
-· the MOTHER: 부엌에서 싱크대 쪽을 보고 서 있다. **등을 보이고 있어 얼굴이 안 보인다**
+· Milli: 입이 벌어진 채 굳고 눈이 커진다. 믿지 못하는 얼굴
+· Tori: 블록을 쥐고 걸어가는 둥근 얼굴. 뒤를 안 본다
+· the MOTHER: 부엌에서 등을 보이고 서 있어 얼굴이 안 보인다
 Each expression must read clearly at this size — eyebrows and mouth line first. 🔴 PUSH EVERY EXPRESSION TO THE TOP OF ITS RANGE. This is drama, not a documentary — a face that is merely 'a bit' anything reads as nothing on a phone. Teeth may show, brows may go all the way, eyes may go wide. If you are unsure between a restrained version and a strong one, draw the strong one. 🔴 NOBODY gets a pleasant default smile. If you are about to draw a warm smile that is not written above, you are drawing the wrong shot.
 
 CAST (fixed actors — draw them EXACTLY like this, never swap hair colour,
