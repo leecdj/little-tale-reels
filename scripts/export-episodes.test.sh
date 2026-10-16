@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# export-episodes.py 짝 시험 — 임시 레포 루트에 편 폴더 셋을 만들고 상태 계산·접기·한 파일 꼴을 본다.
+#
+# 🔴 왜 (2026-10-16): Aside 와의 계약은 data/episodes.json 하나다(설계서 §3-7). 모르는 값은 null, 상태는 레포가
+#    계산한 값 그대로. 🔴 EP 번호가 겹친 편(EP.23 이 셋)이 **합쳐지면** 분석이 두 편을 한 편으로 읽는다 — 그 자리를 못 박는다.
+# 🔴 파이썬은 임시 파일로 부른다(bash 3.2). 네트워크 없음 — Buffer 글은 목록으로 넘긴다.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/lt-exp-test-$$-XXXXXX.py")"
+ROOTT="$(mktemp -d "${TMPDIR:-/tmp}/lt-exp-root-$$-XXXXXX")"
+trap 'rm -rf "$TMP" "$ROOTT"' EXIT
+PASS=0; FAIL=0
+t() { if [ "$2" = "$3" ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); echo "❌ $1: 기대 [$3] 실제 [$2]"; fi; }
+
+cat > "$TMP" <<'PYEOF'
+import sys, os, importlib.util, datetime as dt, json
+spec = importlib.util.spec_from_file_location("exp", os.path.join(sys.argv[1], "export-episodes.py"))
+exp = importlib.util.module_from_spec(spec); spec.loader.exec_module(exp)
+R = sys.argv[2]
+KST = dt.timezone(dt.timedelta(hours=9)); now = dt.datetime(2026, 10, 16, 21, 0, tzinfo=KST)
+def mk(slug, meta, files=()):
+    d = os.path.join(R, "output", "drafts", slug); os.makedirs(d, exist_ok=True)
+    json.dump({"meta": meta, "cuts": [{}, {}]}, open(os.path.join(d, "storyboard.json"), "w", encoding="utf-8"))
+    for f in files:
+        p = os.path.join(d, f); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w").write("x")
+    return d
+mk("2026-11-01-a", {"ep": "EP.23", "title": "a 제목//==속마음=="})
+mk("2026-11-02-b", {"ep": "EP.24", "title": "b"}, ["scenes/cut1.png", "scenes/.approved", "clips/cut1.mp4"])
+mk("2026-11-03-c", {"ep": "EP.23", "title": "c"}, ["scenes/cut1.png", "scenes/.approved", "clips/cut1.mp4", "reel.mp4"])
+os.makedirs(os.path.join(R, "data", "insights"))
+json.dump({"slug": "2026-11-03-c", "status": "live?", "posted_at": "2026-09-25T20:24+09:00", "views": 43806, "reach": 38740,
+           "saves": 82, "sends": 199, "follows": None, "profile_visits": None, "shortcode": "SC3",
+           "url": "https://www.instagram.com/reel/SC3/", "measured_at": "2026-10-16T07:00+09:00"},
+          open(os.path.join(R, "data", "insights", "2026-11-03-c.json"), "w", encoding="utf-8"))
+json.dump({"slug": "2026-11-04-d", "status": "gone", "posted_at": "2026-09-01T20:00+09:00", "views": 10, "reach": 9},
+          open(os.path.join(R, "data", "insights", "2026-11-04-d.json"), "w", encoding="utf-8"))
+mk("2026-11-04-d", {"ep": "EP.25", "title": "d"}, ["reel.mp4"])
+mk("2026-11-05-e", {"ep": "EP.26", "title": "e"}, ["scenes/cut1.png", "scenes/.approved", "clips/cut1.mp4"])   # Buffer 글 없음 → 제작 중
+os.makedirs(os.path.join(R, "output"), exist_ok=True)
+open(os.path.join(R, "output", "queued.log"), "w", encoding="utf-8").write(
+    "2026-09-25\t2026-11-03-c\treel\tB3\t2026-09-25T11:00:00.000Z\n2026-10-16\t2026-11-02-b\treel\tB2\t2026-10-19T10:00:00.000Z\n")
+posts = [{"id": "B3", "status": "sent", "dueAt": "2026-09-25T11:00:00.000Z", "sentAt": "2026-09-25T11:24:00.000Z", "externalLink": "https://www.instagram.com/reel/SC3/", "assets": []},
+         {"id": "B2", "status": "scheduled", "dueAt": "2026-10-19T10:00:00.000Z", "sentAt": None, "externalLink": None, "assets": []}]
+out = exp.build(R, posts, now)
+eps = {e["slug"]: e for e in out["episodes"]}
+print("N", len(out["episodes"]), sorted(eps))
+print("STATUS", eps["2026-11-01-a"]["status"], eps["2026-11-02-b"]["status"], eps["2026-11-03-c"]["status"], eps["2026-11-04-d"]["status"], eps["2026-11-05-e"]["status"])
+print("EP", eps["2026-11-01-a"]["ep"], eps["2026-11-03-c"]["ep"], eps["2026-11-01-a"]["band"])
+c = eps["2026-11-03-c"]
+print("C", c["metrics"]["follows"], c["metrics"]["views"], c["permalink"], c["posted_at"], c["buffer"]["post_id"], c["buffer"]["status"], c["cover"])
+b = eps["2026-11-02-b"]
+print("B", b["planned_at"], b["buffer"]["status"], b["metrics"]["views"])
+print("GEN", out["generated_at"][:10], out["generated_at"].endswith("+09:00"))
+# 🔴 로그에 없는 글도 부른 쪽이 준 slug_of(수집기의 MANUAL_MAP·캡션 매핑)로 편에 붙는다 — 손 업로드 판(안아줘다시 09-30)이 그 자리
+posts2 = posts + [{"id": "B9", "status": "sent", "dueAt": "2026-09-30T11:00:00.000Z", "sentAt": "2026-09-30T11:01:00.000Z", "externalLink": "https://www.instagram.com/reel/SC9/", "assets": []}]
+out2 = exp.build(R, posts2, now, slug_of=lambda p: {"B9": "2026-11-05-e"}.get(p["id"]))
+e2 = {e["slug"]: e for e in out2["episodes"]}["2026-11-05-e"]
+print("INJECT", e2["status"], e2["buffer"]["post_id"], e2["posted_at"])
+print("FOLD", exp.fold_status("queued", None), exp.fold_status("baked", None), exp.fold_status("scripted", None), exp.fold_status("sent", "gone"), exp.fold_status("measured", "live"))
+print("STATE", exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-02-b")), exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-01-a")))
+PYEOF
+
+OUT="$(python3 "$TMP" "$HERE" "$ROOTT" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT"; exit 1; }
+g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
+t "편 다섯이 전부 나간다 (EP 겹쳐도 합치지 않는다)" "$(g N)" "5 ['2026-11-01-a', '2026-11-02-b', '2026-11-03-c', '2026-11-04-d', '2026-11-05-e']"
+t "상태 다섯 낱말로 접힌다 (Buffer scheduled 가 폴더 상태를 이긴다)" "$(g STATUS)" "계획 예약 발행 삭제 제작 중"
+t "ep 는 정수 · band 는 제목 원문" "$(g EP)" "23 23 a 제목//==속마음=="
+t "발행 편 — 모르는 값 null · 원장·Buffer 값이 실린다" "$(g C)" "None 43806 https://www.instagram.com/reel/SC3/ 2026-09-25T20:24+09:00 B3 sent output/drafts/2026-11-03-c/scenes/cut1.png"
+t "예약 편 — planned_at 은 Buffer dueAt(KST) · 지표 null" "$(g B)" "2026-10-19T19:00:00+09:00 scheduled None"
+t "generated_at 은 KST" "$(g GEN)" "2026-10-16 True"
+t "slug_of 주입 — 로그 밖 글도 편에 붙는다" "$(g INJECT)" "발행 B9 2026-09-30T20:01:00+09:00"
+t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"
+t "폴더 상태" "$(g STATE)" "clipping scripted"
+echo "PASS $PASS FAIL $FAIL"
+[ "$FAIL" -eq 0 ]
