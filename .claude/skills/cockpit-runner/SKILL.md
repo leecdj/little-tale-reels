@@ -95,6 +95,9 @@ cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
    🔴 **저장된 파일엔 version 이 없다**(리뷰 #1 · 2026-10-16 실측) — version 은 **도구 결과 글**의 줄에만 뜬다:
    `- "<doc_id>"  N bytes  version V  "<path>"`. 그 줄들에서 `{doc_id: V}` 를 긁어 `$T/versions.json` 으로 쓴다(python 으로 · `next_cursor` 가 있으면
    다음 쪽도 받아 합친다). 이 지도가 없으면 모든 항목이 if_version 없는 set 이 되고 **배치 전체가 거절**돼 거울이 영영 안 돈다.
+   🔴 **50개를 넘으면 결과 글이 뒷부분을 접는다**(2026-10-16 실측 · 83편): `[33 more saved documents … (id, version): "<doc_id>" V, "<doc_id>" V, …]`
+   꼴의 한 줄이다 — 그 쌍도 **전부** 지도에 넣는다. 안 넣으면 그 문서들이 if_version 없는 set 이 되고 그 문서가 든 **배치 전체**가 거절된다.
+   확인은 하나다: `versions.json` 의 키 수 == `$T/listing/episodes/*.json` 파일 수. 다르면 거울(2·3)을 건너뛰고 strip 에 warn 한 줄.
 2. `python3 scripts/export-episodes.py --out "$T/episodes.json" --db-batch "$T/versions.json" "$T/batch"` → `$T/batch-1.json`, `-2.json`…
    (각 `{"writes":[{op, collection, doc_id, file_path, if_version?}]}` · 기존 문서는 `update`+`if_version` 이라 러너가 쓴 `pictures·video·pictures_approved` 를 안 지운다 ·
    🔴 출력에 「Buffer 없이」가 있으면 export 가 기존 문서의 상태 칸(state·status·buffer·…)을 **보존**한 것이다(리뷰 #2) — 그날은 대조(4)도 건너뛰고 strip 에 「Buffer 를 못 읽었어요」 warn 한 줄).
