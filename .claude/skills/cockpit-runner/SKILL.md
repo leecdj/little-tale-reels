@@ -1,0 +1,107 @@
+---
+name: cockpit-runner
+description: 조종간(아티팩트 db)의 승인 하나를 공정 하나로 바꾸는 러너. 예약 작업 `cockpit-runner`(15분마다)가 이 파일을 Read 하고 번호 그대로 따른다. 「러너 돌려」「승인 처리해」「조종간 거울 갱신」「오늘 띠 갱신」도 이 스킬. 승인이 없으면 거울·대조만 하고 끝낸다. git 을 절대 쓰지 않는다. 크레딧이 드는 단계(그림·클립·음성)는 승인 문서가 있을 때만.
+---
+
+# cockpit-runner — 승인 = 시작 (설계서 §3-8 · ADR-0713 정정 · P2 Task 6)
+
+**자기완결이다.** 이 파일만 읽고 돌 수 있어야 한다 — 예약 작업 세션은 아무 기억이 없다.
+**공장은 안 고친다, 부른다.** 게이트(❌61 · 그림 승인 없이 크레딧 0 · ship-check 하드 · A29~33)는 부른 스크립트 안에서 그대로 돈다.
+🔴 **git 을 쓰지 않는다** — 폴더와 db 에만 쓴다. 편 폴더의 커밋·머지는 사람 세션의 일이다(`events` 에 「커밋 필요」로 남긴다).
+
+## 0. 고정값
+
+| 이름 | 값 |
+|---|---|
+| `URL` | `https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4` — 모든 `ArtifactData`·`Artifact` 호출의 `url` |
+| `REPO` | `~/dev/little-tale-marketing` (본 체크아웃 · 워크트리 아님) |
+| `id16(slug)` | `python3 -c 'import hashlib,sys;print(hashlib.sha1(sys.argv[1].encode("utf-8")).hexdigest()[:16])' "<slug>"` — `episodes/{id16}` · `proposals/{id16}` 의 문서 id (db 경로에 한글이 못 들어간다) |
+| `NOW` | `date '+%Y-%m-%dT%H:%M:%S+09:00'` — 모든 시각은 KST ISO |
+| `TODAY` | `date '+%Y-%m-%d'` — `events/{TODAY}` |
+| `CH` | `BUFFER_CHANNEL_IG_KR` (한국 릴스 채널 · `runner.sh final` 이 이미 단다) |
+
+db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
+- `approvals/{auto}` = `{slug, kind: script|pictures|final|redo-cut|skip, cut?, at, status: pending|running|done|failed, note?, started_at?, finished_at?, by}`
+- `episodes/{id16}` = 거울(`export-episodes.py`) + 러너가 더하는 `state`(11단계) · `pictures:[asset id…]` · `pictures_approved` · `video` · `video_too_large` · `video_path` · `last_run_at` · `note`
+- `captures/{auto}` = `{slug, follows, visits, at, status: pending|done|failed, note?}`
+- `today/strip` = `{alerts:[{level: red|warn|good|info, html, meta}], generated_at, by}` · `events/{TODAY}` = `{items:[{at, text, level}]}`
+
+🔴 **모든 쓰기는 `if_version` 을 단다**(읽은 문서의 `version`). 거절되면 다른 실행이 먼저 썼다 — 그 항목은 건너뛰고 `events` 에 적는다. 새 문서(없던 것)만 `if_version` 없이 `set`.
+
+## 1. 안전 — main 인가 (첫 줄 · 그 뒤는 아무것도 안 한다)
+
+```bash
+cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
+```
+`main` 이 아니면(또는 폴더가 없으면): `ArtifactData get today/strip` → `alerts` 맨 앞에
+`{level:"red", html:"본 체크아웃이 main 이 아니에요(<브랜치>) — 러너가 멈춰 있어요. 그 브랜치의 세션에게 「끝내고(branch-finish) 본 체크아웃을 main 으로」라고 말해 주세요.", meta:"cockpit-runner · <NOW>"}`
+를 두고(같은 문구의 red 가 이미 있으면 `meta` 만 갱신) `generated_at:<NOW>` 로 `set`(`if_version`) → **끝**. 요약 한 줄: 「🔴 main 아님(<브랜치>) · 멈춤」.
+`ops/runner.sh` 도 같은 자리에서 종료 9 로 멈춘다 — 두 겹이다.
+
+## 2. 승인 집기
+
+`ArtifactData query approvals where status == "pending"` (`order_by at asc` · `limit 10`). 없으면 **5 → 6** 으로.
+각 승인마다 **순서대로**: `update {status:"running", started_at:<NOW>}` with `if_version` → 거절되면 **건너뛴다**(다른 실행이 집었다).
+편 폴더 = `output/drafts/<slug>` (없으면 `output/held/<slug>`). 없으면 그 승인은 `failed · "편 폴더 없음"` 으로 **4** 로.
+🔴 `kind` 가 `script|pictures|final|redo-cut|skip` 밖이면 `failed · "모르는 kind"`.
+
+## 3. kind 별 공정 — 한 승인에 한 공정
+
+모든 `runner.sh` 호출은 `--json` 으로 끝 줄 `{"slug","cmd","ok","from_state","to_state","assets":[],"note","exit"}` 을 받는다. `ok:false` 면 그 승인은 `failed · note` (그래도 **4·5·6 은 계속** 돈다).
+
+### 3-a. `script` — 대본 승인 → 그림
+1. `./ops/runner.sh script <slug> --json` (대본 승인 기록 → `gen-scenes.sh` · 이미 그림이 있으면 안 굽는다 · Gemini 편당 $X)
+2. `assets` 의 `output/drafts/<slug>/scenes/cutN.png` 를 **컷 번호순**으로 `Artifact` publish `url:URL · asset:true · file_paths:[절대경로…]`(≤25 · 한 호출). 결과의 `id` 들을 같은 순서로 모은다.
+3. `episodes/{id16}`: 있으면 `update`(if_version) · 없으면 `set` — `{slug, state:"pictured", pictures:[ids], pictures_approved:false, status:"제작 중", last_run_at:<NOW>, note:"그림 N장 · 승인 대기"}`.
+
+### 3-b. `pictures` — 그림 승인 → 완성본 (가장 긴 공정 · 10~20분 · 크레딧이 든다)
+1. `./ops/runner.sh pictures <slug> --json` (그림 승인 기록만 · 해시) → `episodes` `update {state:"pictures-approved", pictures_approved:true, last_run_at}`.
+2. **`make-reel` 스킬의 Phase 5 ~ 6-9 를 그대로 따른다** — `.claude/skills/make-reel/SKILL.md` 의 `## Phase 5`(클립 + 합성) · `5-1`(자막 게이트) · `6-0`(대본 재검수 — 구운 실물을 보고) · `6`(자가 검수) · `6-9`(게시 전 점검) 을 Read 하고 그 순서대로. 명령 순서는 `docs/REEL-MASTER.md` §4 의 ⑤~⑨ 와 같다(`gen-clips.sh` · `gen-say-clips.py` · `gen-voice-onetake.py` · `render-reel-frames.sh` · `compose-reel-v2.sh`). 🔴 셸 체인으로 박지 않는다 — 6-0 재검수는 판단 단계다. 🔴 `--takes` 없이(TTS 기본 · 작가 소개 편만 녹음).
+   중간에 한 번 `episodes` `update {state:"baked", last_run_at, note:"합성 끝 · 검사 중"}`.
+3. `./ops/runner.sh ship <slug> --json` (ship-check 하드 → 통과하면 `.ship-check.ok`). 실패면 `failed · "ship-check 반려 — <첫 줄>"` · `episodes` `update {state:"baked", note}` → **4** 로.
+4. `output/drafts/<slug>/reel.mp4` 크기: **20 MiB 이하**면 `Artifact` asset 업로드 → `video:<id>` · 넘으면 `video:null, video_too_large:true, video_path:"output/drafts/<slug>/reel.mp4"`.
+5. `episodes` `update {state:"ship-checked", video, video_too_large, video_path, last_run_at, note:"완성본 · 승인 ② 대기"}`.
+
+### 3-c. `final` — 완성본 승인 → Buffer 적재 (= 승인 · ADR-0186)
+1. `episodes/{id16}` 의 `buffer` 를 본다 — `status == "scheduled"` 이고 `post_id` 가 있으면 `--replace <post_id>` 를 단다(옛 글을 지워야 EP.34 처럼 둘이 안 나간다 · ADR-0712).
+2. `./ops/runner.sh final <slug> [--replace <post_id>] --json` (캡션 v7 → A29~A33 → `next-slot.py --kind reel --from-buffer` → `publish-buffer.sh --channel CH`). 보관(`archive-reel.sh`)은 `publish-buffer.sh` 안에서 된다.
+3. `episodes` `update {state:"queued", status:"예약", last_run_at, note:"적재 <AT>"}` (`AT` 는 runner 의 `note` 에서).
+4. `events` 에 **「커밋 필요 — output/drafts/<slug> 를 사람 세션이 branch-start → branch-finish 로」** 한 줄(러너는 git 을 안 쓴다).
+
+### 3-d. `redo-cut` — 한 컷만 다시
+`./ops/runner.sh redo-cut <slug> --cut <cut> --json` (그림 승인 `.approved` 가 깨진다) → 3-a 의 2·3 과 같이 **전체 그림을 다시 업로드**하고 `pictures_approved:false` · `note:"컷 N 다시 구움 · 그림 승인 다시"`.
+
+### 3-e. `skip` — 넘기기
+`./ops/runner.sh skip <slug> --json` → `episodes` `update {state:"held", status:"계획", note:"넘김 · output/held/", last_run_at}` (문서가 없으면 아무것도 안 한다).
+
+## 4. 승인 닫기 + 사건 원장
+
+- 승인 문서 `update {status:"done"|"failed", note:<runner note 또는 실패 이유>, finished_at:<NOW>}` (`if_version` = running 으로 바꿀 때 받은 version).
+- `events/{TODAY}`: `get` → 있으면 `items` 에 `{at:<NOW>, text:"<kind> <slug> — <done|failed> · <note>", level:"good"|"bad"}` 를 **덧붙여** `update`(if_version) · 없으면 `set {items:[…]}`. 🔴 한 문서에 모은다 — 사건마다 문서를 만들지 않는다(25,000 문서 캡).
+
+## 5. 캡처 — 사장님이 성과판에 적은 숫자
+
+`query captures where status == "pending"` → 각각 `./ops/runner.sh capture <slug> [--follows N] [--visits N] --json`
+→ `ok` 면 `update {status:"done", finished_at}` · 종료 4(원장에 없는 편)·실패면 `update {status:"failed", note:"원장에 없는 편 — 수집기가 먼저 매핑해야 해요"|<note>}`. 🔴 조용히 버리지 않는다.
+
+## 6. 거울 + 대조 (승인이 없어도 매번)
+
+1. `T=$(mktemp -d "${TMPDIR:-/tmp}/lt-cockpit-XXXXXX")` · `ArtifactData list episodes` with `query.limit 1000` · `out_dir "$T/listing"` (문서마다 `version` 이 들어 있다).
+2. `python3 scripts/export-episodes.py --out "$T/episodes.json" --db-batch "$T/listing" "$T/batch"` → `$T/batch-1.json`, `-2.json`… (각 `{"writes":[{op, collection, doc_id, file_path, if_version?}]}` · 기존 문서는 `update`+`if_version` 이라 러너가 쓴 `pictures·video·state` 를 안 지운다).
+   🔴 `data/episodes.json` 은 안 쓴다 — 그건 아침 시계(`ops/room.py morning`)의 파생물이다.
+3. 배치 파일마다 `ArtifactData batch` with 그 `writes` 배열 그대로. 거절(`if_version`)된 항목은 다음 실행이 다시 쓴다 — 재시도하지 않는다.
+4. `python3 scripts/reconcile-buffer.py --json` (종료 1 = red 가 있다는 뜻 · 오류 아님) → `findings[]` 의 `{kind, level, slug, post_id, detail}` 을 알림으로:
+   `level:"red"→"red"` · 그 밖 `"warn"` · `html:"<KIND_KO> · <slug 또는 —> — <detail>"` (`KIND_KO`: duplicate 같은 편 둘 · unexpected_sent 예정 없던 발행 · slot_mismatch 자리 어긋남 · missing Buffer 에 없음 · unknown_slot 자리 모름 · today_slot 오늘 19:00 자리 · not_sent 아직 안 나감) · `meta:"Buffer 대조 · <NOW>"`.
+   발견 0 이면 `{level:"good", html:"로그와 Buffer 가 같은 말을 해요 · 글 <posts>개", meta}` 하나. 승인 처리가 있었으면 `{level:"info", html:"<kind> <slug> — done|failed", meta}` 를 앞에.
+5. `today/strip` `get` → `set {alerts, generated_at:<NOW>, by:"cockpit-runner"}` (`if_version` · 없으면 그냥 `set`). 🔴 `generated_at` 이 조종간 머리의 「러너 N분 전」이다 — **매 실행 끝에 반드시 쓴다.**
+
+## 7. 끝 — 한 줄
+
+「러너 <NOW> · 승인 처리 N(실패 M) · 캡처 N · 거울 N편(배치 K) · 대조 발견 N(red R)」. 그 밖의 말은 하지 않는다.
+
+## 함정
+- 🔴 **크레딧은 승인 문서가 있을 때만** — `gen-scenes`·`gen-clips`·`gen-say-clips`·음성은 3-a·3-b·3-d 안에서만 부른다. 거울·대조는 공짜다.
+- 🔴 **`approve-scenes.sh` 뒤에 그림이 바뀌면 해시가 깨진다** — 3-b 에서 그림을 다시 굽지 않는다. 바꾸려면 사장님이 `redo-cut` 을 누른다.
+- 🔴 **같은 승인을 둘이 집는 자리**는 `running` 선점(`if_version`)이 막는다 — 거절되면 그 승인은 남의 것이다.
+- 🔴 **원격·워크트리에서 돌리지 않는다** — `REPO` 하나다. 그림·클립·완성본은 gitignore 라 다른 체크아웃엔 없다.
+- `Artifact` asset 업로드는 20 MiB/파일 — 완성본이 넘으면 `video_too_large` 로 **그 사실을 적는다**(정지 그림으로 대신하지 않는다).

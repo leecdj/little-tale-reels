@@ -162,6 +162,10 @@ ADR 번호(ADR-0174)·규칙 번호(ADR-0193)와 **같은 장치**다. 세는 �
 
 ## 4. 공정 — 명령 순서
 
+🆕 **조종간 경로** (2026-10-16 · P2): 사장님은 아래 명령을 **치지 않는다** — 조종간(https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4)에서
+대본·그림·완성본 **승인 셋**을 누르면 러너(`.claude/skills/cockpit-runner/SKILL.md`)가 아래 순서를 **그대로** 돈다(④→⑨ 는 `ops/runner.sh` 가 양 끝을,
+가운데는 `make-reel` Phase 5 ~ 6-9 를). 손으로 돌리는 순서는 그대로 살아 있다 — 러너는 치지 않고 **부른다**.
+
 ```bash
 ./scripts/ep-claim.sh                            # ⓪ EP 번호를 **받는다** (세지 않는다 · §3-E)
 ./scripts/new-reel.sh 2026-11-01-슬러그          # ① 편을 연다 (옛 편을 베끼지 않는다)
