@@ -25,7 +25,7 @@ PREFIX="com.littletale.opsroom"
 LOGDIR="$HOME/Library/Logs/littletale"
 JOBS="morning preflight postflight"
 
-JOB="morning"; MODE="install"; HOUR=""; MIN=""
+JOB=""; MODE="install"; HOUR=""; MIN=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --job) JOB="${2:?--job 에는 morning|preflight|postflight|all 이 필요합니다}"; shift 2 ;;
@@ -37,6 +37,8 @@ while [ $# -gt 0 ]; do
     *) if [ -z "$HOUR" ]; then HOUR="$1"; elif [ -z "$MIN" ]; then MIN="$1"; else echo "❌ 인자가 많습니다: $1" >&2; exit 2; fi; shift ;;
   esac
 done
+# --job 이 없으면: 설치·print 는 morning(옛 호출 호환), 상태·제거는 셋 다
+if [ -z "$JOB" ]; then case "$MODE" in status|remove) JOB="all" ;; *) JOB="morning" ;; esac; fi
 case "$JOB" in morning|preflight|postflight|all) ;; *) echo "❌ 모르는 job: $JOB (morning|preflight|postflight|all)" >&2; exit 2 ;; esac
 
 # 🔴 launchd 는 로그인 셸의 PATH 를 안 물려받는다 — python3 절대경로를 박는다.
