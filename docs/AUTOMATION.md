@@ -51,7 +51,7 @@ cd ~/dev/little-tale-marketing && ./scripts/setup-cron.sh install
 | 무엇이 필요한가 | 왜 |
 |---|---|
 | 프로페셔널(비즈니스/크리에이터) 계정 · 페이스북 페이지 연결 | Content Publishing API 의 요건 |
-| Meta 개발자 앱 + `instagram_business_content_publish` **앱 검수** | ⏳ **가장 긴 구간**. 이게 게시를 막고 있어서 Buffer 우회로가 생겼다. 🔴 **정정(2026-10-16):** 검수(Advanced Access)는 **남의 계정**을 다룰 때다. 자기 계정 하나는 Standard Access + 개발 모드로 **검수 없이** 된다 — 읽기(인사이트)도 쓰기(게시)도. 설계서 `docs/superpowers/specs/2026-10-16-reel-ops-performance-os-design.md` §2-6 |
+| Meta 개발자 앱 + `instagram_business_content_publish` **앱 검수** | ⏳ **가장 긴 구간**. 이게 게시를 막고 있어서 Buffer 우회로가 생겼다. 🔴 **정정(2026-10-16):** 검수(Advanced Access)는 **남의 계정**을 다룰 때다. 자기 계정 하나는 Standard Access + 개발 모드로 **검수 없이** 된다 — **읽기(인사이트)는 문서로 확인했고, 쓰기(게시)는 [확인 필요]**(이 레포에서 안 해 봤다 · 절대룰 7). 설계서 `docs/superpowers/specs/2026-10-16-reel-ops-performance-os-design.md` §2-6 |
 | 장기 액세스 토큰 | 60일마다 갱신 |
 | **공개 이미지 호스팅** | 인스타 API 는 로컬 파일을 못 받고 공개 URL 만 받는다 (아래) |
 
