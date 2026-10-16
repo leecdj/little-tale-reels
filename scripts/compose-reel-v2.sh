@@ -736,6 +736,15 @@ try: m=json.load(open(sys.argv[1]+'/storyboard.json',encoding='utf-8')).get('met
 except Exception: m={}
 print(str(m.get('clipWindow') or '').strip())" "$DIR")
   CUTSTART=0; [ "$CUTLINE" = "0" ] && CUTSTART=1
+  # 🔴 **그 컷이 회상인가** — `cuts[].flashback`. 아래 FBFC 가 이 값으로 색을 뺀다.
+  CUT_FLASHBACK=$(CUTN="$CUTN" DIR="$DIR" python3 -c "
+import json,os,sys
+try: d=json.load(open(os.environ['DIR']+'/storyboard.json',encoding='utf-8'))
+except Exception: print(0); raise SystemExit
+for c in d.get('cuts') or []:
+    if str(c.get('n')) == os.environ['CUTN']:
+        print(1 if c.get('flashback') else 0); raise SystemExit
+print(0)" 2>/dev/null || echo 0)
   if [ "$KIND" = "scene" ] && [ "$CLIP" != "-" ]; then
     # 🔴 클립에서 SEC 만큼 떼어 쓴다 — **어디서 뜰지는 아래에서 «재서» 고른다.**
     #    (이 줄은 2026-09-22 까지 「움직임이 뒤에 몰려 있다」였다. 실측으로 틀린 게
@@ -1017,6 +1026,19 @@ PYMOTION
        && [ "$CUTN" = "$FLASH_CUT" ]; then
       FLASHFC=",fade=t=in:st=0:d=${FLASH_SEC}:color=white"
     fi
+    # 🔴 **회상 컷의 «생김새»는 합성이 준다** (2026-10-16 · ADR-0345 D3 이 미결로 적어 둔 빚).
+    #    `docs/PRODUCTION.md` 는 「회상은 색을 빼고 가장자리를 흐리게」라고 규격을 적어 두고
+    #    **「합성 처리는 미결 · 지금은 그림·클립의 톤만 바뀐다」**고 남겨 뒀다. 실측(EP.36 컷4):
+    #    프롬프트에 「색을 빼고 가장자리를 흐려라」를 써도 **모델이 안 따른다** — 평범한
+    #    따뜻한 실내로 나왔다. 글로 부탁하는 자리가 아니라 **필터로 주는 자리**다.
+    # 🔴 왜 합성이 맞나: ① 결정적이다(모델 운에 안 맡긴다) ② 크레딧 0 ③ 한 번 심으면
+    #    앞으로 모든 회상 컷이 같은 꼴이다 — 편마다 프롬프트로 빌면 편마다 다르게 나온다.
+    # 🔺 세기는 «알아보되 거슬리지 않게»다 — 채도 0.42 · 살짝 따뜻하게 · 약한 비네트.
+    #    더 빼면 흑백처럼 읽혀 「옛날 일」이 아니라 「다른 영상」이 된다(실측으로 조정 가능).
+    FBFC=""
+    if [ "$KIND" = "scene" ] && [ "${CUT_FLASHBACK:-0}" = "1" ]; then
+      FBFC=",eq=saturation=0.42:contrast=0.97:brightness=0.02,colorbalance=rs=0.08:gs=0.03:bs=-0.07,vignette=angle=PI/4.4"
+    fi
     # 자막 층을 갈라 «떠오르게» 한다 — 위 CAPPOP 문단. 0 이면 옛 한 층 그대로다.
     # 🔴 **한 컷은 한 영상이다** (2026-09-22 사장님). 같은 클립을 쓰는 줄들이 «조각»으로
     #    갈려 있어서, 줄이 바뀔 때마다 새로 seek·인코딩된 토막이 이어 붙었다 — 그 이음매가
@@ -1160,7 +1182,7 @@ print(490)" 2>/dev/null || echo 490)
       else
         V2SHIFT="pad=1080:$((V2_H+SHIFTY)):0:$SHIFTY,crop=1080:$V2_H:0:0,fillborders=top=$SHIFTY:mode=smear"
       fi
-      SCENEFC="[0:v]scale=1080:${V2_H}:force_original_aspect_ratio=increase,crop=1080:${V2_H}:(in_w-1080)/2:${V2OFF},setsar=1,${V2SHIFT},setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC},pad=1080:1920:0:${V2_Y}:color=0x121016,setsar=1"
+      SCENEFC="[0:v]scale=1080:${V2_H}:force_original_aspect_ratio=increase,crop=1080:${V2_H}:(in_w-1080)/2:${V2OFF},setsar=1,${V2SHIFT},setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${FBFC}${THEATERFC},pad=1080:1920:0:${V2_Y}:color=0x121016,setsar=1"
       # 🔴 **마지막 pad 앞에서 캔버스가 1430 이 아니면 비율이 깨진 것이다** (2026-10-02).
       #    연출 필터가 끝에 제 캔버스를 다시 말하면(`scale=1080:1920`·`s=1080x1920`) 1430
       #    짜리 그림이 1920 으로 늘어난다 — 합성은 **성공하고** 그림만 찌그러진다
@@ -1178,7 +1200,7 @@ print(' '.join(bad))")
         exit 1
       fi
     else
-      SCENEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${THEATERFC}"
+      SCENEFC="[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,$SHIFTFC,setsar=1${PUSHFC}${PUNCHFC}${FLASHFC}${FBFC}${THEATERFC}"
     fi
     ffmpeg -y ${LOOPIN[@]+"${LOOPIN[@]}"} -ss "$SS" -t "$SEC" -i "$CLIP" "${FRIN[@]}" ${TBIN[@]+"${TBIN[@]}"} -filter_complex \
       "${SCENEFC}[v];$OVFC$TBFC" \
