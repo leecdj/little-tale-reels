@@ -45,6 +45,23 @@ python3 scripts/upload-r2.py 2026-09-23-오분만 output/drafts/2026-09-23-오�
 
 ---
 
+## 🔴 P5 — 인스타 API 토큰 (2026-10-16 신설 · 캡처 손이 사라지는 자리)
+
+인스타 공식 API 로 **계정 일별 순증 팔로워·프로필 방문·릴스 평균 시청**이 원장에 들어와요(`collect-ig-insights.py`).
+Meta 앱 「LittleTale」엔 Aside 가 권한 넷(basic · comments · messages · **manage_insights**)을 넣고 **@littletale.kids 에
+테스터 초대**까지 보내 뒀어요(2026-10-16). 자기 계정 하나라 **앱 검수는 필요 없어요**(Standard Access).
+
+| # | 할 일 | 어디 | 시간 |
+|---|---|---|---|
+| ① | **초대 수락** — @littletale.kids 로 로그인한 인스타 앱 → 프로필 → ≡ → 설정 및 활동 → **앱 및 웹사이트 → 「테스터 초대」 탭 → 수락**. 웹이면 https://www.instagram.com/accounts/manage_access/ 같은 탭 | 인스타 앱 | 1분 |
+| ② | Aside 가 쓰는 브라우저도 **@littletale.kids 로 로그인**해 두기 (지금 개인 계정) | 브라우저 | 1분 |
+| ③ | Aside 에게 「토큰 만들어서 `.env` 에 적어」 — Meta 대시보드 → Instagram 로그인 설정 → 2단계 「계정 추가/토큰 생성」 → 동의 → `.env` 에 `IG_ACCESS_TOKEN=` · `IG_USER_ID=` **두 줄만**(채팅에 안 찍는다) | Aside | 3분 |
+| ④ | 그 뒤는 기계 — 세션이 `python3 scripts/collect-ig-insights.py --probe` 로 **릴스별 팔로우·프로필 방문이 오는지** 한 번 확인하고(`_account.json.api_capabilities`), 아침 07:00 작업이 매일 적재해요. 토큰 60일 갱신도 기계가 해요 | 🤖 | — |
+
+🔴 ④ 의 답에 따라 캡처 손이 갈려요 — API 가 릴스별 팔로우를 주면 캡처는 0, 안 주면 **그날 순증 팔로워**를 대리로 쓰고 릴스별 캡처는 월 1회 표본만.
+
+---
+
 ## 🔥 지금 할 것 — 4개
 
 이것만 하면 됩니다. 나머지는 전부 제가 합니다.

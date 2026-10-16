@@ -24,7 +24,7 @@ import importlib.util as _ilu, os as _os
 _s = _ilu.spec_from_file_location("_tr", _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "_threads_retired.py"))
 _TR = _ilu.module_from_spec(_s); _s.loader.exec_module(_TR)
-CHANNEL = "BUFFER_CHANNEL_THREADS_OLD"
+CHANNEL = "BUFFER_CHANNEL_THREADS"   # 2026-10-16 정정 — 옛 BUFFER_CHANNEL_THREADS_OLD… 은 2026-10-06 끊긴 채널 (Aside 확인) · 이 스크립트는 가드로 멈춰 있다
 
 
 def _load(name, path):

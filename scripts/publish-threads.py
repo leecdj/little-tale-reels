@@ -168,7 +168,7 @@ def main():
     if not channel:
         die("스레드 채널 ID 가 없습니다.\n"
             "   → .env 에 BUFFER_CHANNEL_ID_THREADS 를 넣거나 --channel 로 주세요.\n"
-            "   원장: docs/ACCOUNTS.md (2026-09-04 실측 BUFFER_CHANNEL_THREADS_OLD)")
+            "   원장: docs/ACCOUNTS.md (2026-10-16 현행 BUFFER_CHANNEL_THREADS · 옛 BUFFER_CHANNEL_THREADS_OLD… 은 10-06 끊김)")
 
     topic, posts = parse_post(md)
     img = os.path.join(folder, "image.png")
