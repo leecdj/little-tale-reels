@@ -85,7 +85,7 @@ CAST2D = CAST in ("2d", "paint")
 #    «토리»는 이제 **다섯 살 남동생**이다. 그림은 그대로라 파일만 이름을 따라 옮겼다
 #    (tori-cut.png → hodu-cut.png · 3d/tori.png → 3d/hodu.png · milli-tori-duo.png → milli-hodu-duo.png).
 #    ✅ **동생 토리의 시트가 2026-10-16 에 생겼다** — `3d/tori.png`([ADR-0702] · 두 살).
-#    그 전까지는 아래 NO_SHEET 가 시끄럽게 멈췄다. 조용히 None 으로 떨어지면 참조 없이
+#    그 전까지는 아래 NO_SHEET_BY_CAST 가 시끄럽게 멈췄다. 조용히 None 으로 떨어지면 참조 없이
 #    구워져 배우가 편마다 달라진다(실측: 재고 58장 중 40장이 그랬다).
 #    🔴 **2D 시트는 아직 없다** — 토리가 서는 2D·flat 편은 여전히 멈춘다. 그게 맞다.
 SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.png",
@@ -97,21 +97,26 @@ SHEET_3D = {"밀리": "3d/milli.png", "엄마": "3d/mom.png", "아빠": "3d/dad.
             "외할머니": "3d/young_grandma.png"}
 SHEET_2D = {"밀리": "milli-cut.png", "엄마": "mom-cut.png", "아빠": "dad-cut.png",
             "호두": "hodu-cut.png", "오냐": "onya-cut.png", "선생님": "teacher-cut.png"}
-NO_SHEET = {"토리": "동생 토리(다섯 살)는 참조 시트가 아직 없다. 2026-09-06 에 새로 생긴 배우다 — "
-                    "`brand/assets/character/` 에 2d·3d 두 장을 먼저 만들어라. "
-                    "🔴 옛 편의 «토리»(일곱 살 친구)는 이제 이름이 **호두**다"}
+# 🔴 **가드를 «화풍별»로 좁혔다** (2026-10-16 · ADR-0702). 토리의 **3D 시트는 생겼고**
+#    (`3d/tori.png` · 두 살) 2D 시트는 아직 없다. 전에는 화풍과 무관하게 멈춰서,
+#    3D 시트를 만들어 놓고도 3D 편이 안 구워졌다 — 가드가 자기 이유보다 넓었다.
+NO_SHEET_BY_CAST = {"토리": {"2d": "동생 토리의 **2D 시트**가 아직 없다 — 3D 시트는 "
+                             "`brand/assets/character/3d/tori.png` 에 있다(ADR-0702 · 두 살). "
+                             "2D·flat 편에 토리를 세우려면 그 화풍의 시트를 먼저 만들어라. "
+                             "🔴 옛 편의 «토리»(일곱 살 친구)는 이제 이름이 **호두**다"}}
 # 🔴 **턴어라운드 시트** (2026-09-04 · ADR-0273). 정면 1포즈 시트로는 모델이 뒷모습·
 #    측면을 그릴 근거가 없어 각도가 도는 컷마다 배우가 흔들렸다. 4뷰 + 표정 4종이다.
-#    🔴 여기 없는 배우(토리·오냐·선생님)는 아직 턴어라운드가 없어 옛 시트로 떨어진다 —
+#    🔴 여기 없는 배우(토리·오냐·선생님)는 아직 턴어라운드가 없어 **한 포즈 시트**로 떨어진다 —
 #    다 넣으면 없는 파일을 집어 그 배우가 **시트 없이** 구워진다.
 SHEET_TURN = {"밀리": "milli.png", "엄마": "mom.png", "아빠": "dad.png",
               # 🔴 엄마 편 셋도 턴어라운드(4뷰 + 표정 4종)로 구웠다
               "큰밀리": "teen_milli.png", "어린엄마": "little_mom.png",
               "외할머니": "young_grandma.png"}
 def sheet_of(w):
-    """턴어라운드 > 3D > 2D. 없는 배우는 None — 단 NO_SHEET 배역은 멈춘다."""
-    if w in NO_SHEET:
-        sys.exit("❌ %s: %s" % (w, NO_SHEET[w]))
+    """턴어라운드 > 3D > 2D. 없는 배우는 None — 단 그 화풍의 시트가 없는 배역은 멈춘다."""
+    _miss = (NO_SHEET_BY_CAST.get(w) or {}).get(CAST)
+    if _miss:
+        sys.exit("❌ %s: %s" % (w, _miss))
     # 🔴 턴어라운드는 **명시된 새 사전(2d·3d)에서만** 쓴다. `flat`·`paint` 재고와
     #    cast 미기재 재고는 옛 시트 그대로다 — 승인된 편의 참조를 갈면 재렌더에서
     #    배우가 흔들린다(ADR-0118 이 앵커를 고치는 대신 은퇴시킨 그 이유).
