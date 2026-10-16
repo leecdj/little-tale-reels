@@ -321,24 +321,6 @@
    `"속마음 ==동화=="` 는 `속마음 <em>동화</em>` 로 조립되는데, inline-flex 로 바꾼
    첫 판에서 그 사이 공백이 사라져 「속마음동화」로 붙어 나왔다(실렌더에서 잡았다).
    em 이 없는 시리즈명은 자식이 하나라 gap 이 아무 일도 안 한다. */
-/* 🔴 **간판이 «붉은 극장»에서 «남보라 책등»으로 바뀌었다** (2026-10-16 사장님 택1 ·
-   제안 7안 중 D). 이유는 색이 아니라 **집이 하나로 읽히는가**다 — 릴스를 보고 프로필
-   링크로 들어가면 웹사이트가 남보라(#1E1B4B)에 금색(#F5C542)인데, 간판만 붉은 벨벳이라
-   그 연결이 끊겼다. 이제 배경색까지 같은 집을 쓴다.
-   🔴 **왼쪽 금색 레일이 책등이다** — 색이 아니라 «모양»으로 「동화책」을 말한다.
-      전구 띠는 걷었다(극장 장치라 책등과 같이 서면 둘 다 안 읽힌다).
-   🔴 **크기는 9.12 → 11.1cqw** (사장님 「너무 배지랑 숫자 크기가 작아진 거 아니야?」).
-      첫 D 판이 8.2cqw 라 옛 붉은 간판보다 오히려 작았다. 피드에서 손톱만 하게 보일 때
-      「속마음 동화」가 읽혀야 다음 편을 알아본다.
-   🔺 얼굴은 `--font-marquee`(검은고딕) 그대로다 — 획이 두꺼워 작게도 버틴다. */
-.bug .prog{display:inline-flex;align-items:center;gap:.26em;font-family:var(--font-marquee);
-  font-size:11.1cqw;line-height:1;font-weight:400;
-  color:#FFFFFF;letter-spacing:.01em;white-space:nowrap;position:relative;
-  max-width:82cqw;overflow:hidden;
-  padding:3.04cqw 3.5cqw;border-radius:.88cqw;
-  background:linear-gradient(180deg,#312D73,#211E52);
-  border:.5cqw solid var(--reel-ttl-lead);
-  box-shadow:0 .9cqw 2.2cqw rgba(0,0,0,.5)}
 /* 🔴 **간판은 붉은 극장으로 되돌아왔다** (2026-10-16 사장님 「그냥 속마음 동화 배지
    기존 빨간색으로 다시 바꾸자」). 남보라 판은 하루를 못 갔다 —
    웹사이트와
