@@ -56,6 +56,16 @@ posts2 = posts + [{"id": "B9", "status": "sent", "dueAt": "2026-09-30T11:00:00.0
 out2 = exp.build(R, posts2, now, slug_of=lambda p: {"B9": "2026-11-05-e"}.get(p["id"]))
 e2 = {e["slug"]: e for e in out2["episodes"]}["2026-11-05-e"]
 print("INJECT", e2["status"], e2["buffer"]["post_id"], e2["posted_at"])
+# 🔴 리뷰 C1 — 올렸다 지운 편을 다시 큐에 넣으면(--replace 경로) 원장 gone 보다 Buffer scheduled 가 이긴다.
+#    안 그러면 계약 파일이 「삭제」라 말하고 사람이 또 올린다 — EP.34 재현.
+mk("2026-11-06-f", {"ep": "EP.27", "title": "f"}, ["reel.mp4"])
+json.dump({"slug": "2026-11-06-f", "status": "gone", "posted_at": "2026-09-01T20:00+09:00", "url": "https://www.instagram.com/reel/OLD/", "views": 10, "reach": 9},
+          open(os.path.join(R, "data", "insights", "2026-11-06-f.json"), "w", encoding="utf-8"))
+posts3 = posts + [{"id": "B6", "status": "scheduled", "dueAt": "2026-10-20T10:00:00.000Z", "sentAt": None, "externalLink": None, "assets": []}]
+out3 = exp.build(R, posts3, now, slug_of=lambda p: {"B6": "2026-11-06-f"}.get(p["id"]))
+f6 = {e["slug"]: e for e in out3["episodes"]}["2026-11-06-f"]
+print("REQUEUED", f6["status"], f6["posted_at"], f6["permalink"], f6["planned_at"])
+print("FOLD2", exp.fold_status("queued", "gone"), exp.fold_status("sent", "gone"))
 print("FOLD", exp.fold_status("queued", None), exp.fold_status("baked", None), exp.fold_status("scripted", None), exp.fold_status("sent", "gone"), exp.fold_status("measured", "live"))
 print("STATE", exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-02-b")), exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-01-a")))
 PYEOF
@@ -69,6 +79,8 @@ t "발행 편 — 모르는 값 null · 원장·Buffer 값이 실린다" "$(g C)
 t "예약 편 — planned_at 은 Buffer dueAt(KST) · 지표 null" "$(g B)" "2026-10-19T19:00:00+09:00 scheduled None"
 t "generated_at 은 KST" "$(g GEN)" "2026-10-16 True"
 t "slug_of 주입 — 로그 밖 글도 편에 붙는다" "$(g INJECT)" "발행 B9 2026-09-30T20:01:00+09:00"
+t "C1 — 원장 gone + Buffer scheduled → 예약 · 옛 판 링크·게시일은 비운다" "$(g REQUEUED)" "예약 None None 2026-10-20T19:00:00+09:00"
+t "C1 — queued 는 gone 을 이기고, sent 는 gone(공개 조회로 지워짐)에 진다" "$(g FOLD2)" "예약 삭제"
 t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"
 t "폴더 상태" "$(g STATE)" "clipping scripted"
 echo "PASS $PASS FAIL $FAIL"

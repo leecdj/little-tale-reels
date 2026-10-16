@@ -56,6 +56,11 @@ FOLD = {"planned": "계획", "scripted": "계획", "script-approved": "계획",
 
 
 def fold_status(state, ledger_status):
+    # 🔴 리뷰 C1 (2026-10-16): 올렸다 지운 편(원장 gone)을 다시 큐에 넣으면 — --replace 가 만든 바로 그 경로 —
+    #    Buffer 의 scheduled 가 원장의 gone 보다 새 사실이다. 거꾸로 읽으면 계약 파일이 「삭제」라 말하고 사람이
+    #    또 올린다(EP.34 재현). sent 는 반대다: Buffer 는 영원히 sent 라 하지만 공개 조회가 지워졌다고 했으면(gone) 그게 맞다.
+    if state == "queued":
+        return "예약"
     if str(ledger_status or "").lower().startswith(("gone", "deleted")):
         return "삭제"
     return FOLD.get(state, "계획")
@@ -107,15 +112,16 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         if pics:
             cover = os.path.relpath(pics[0], root)
     L = ledger or {}
+    requeued = bool(post and post.get("status") == "scheduled")   # 다시 큐에 선 편 — 옛 판의 게시일·링크는 그 편의 것이 아니다 (C1)
     return {
         "slug": slug,
         "ep": _ep_int(meta.get("ep")),
         "band": meta.get("title"),
         "status": fold_status(state, L.get("status")),
-        "planned_at": _kst(post.get("dueAt")) if post and post.get("status") == "scheduled" else None,
+        "planned_at": _kst(post.get("dueAt")) if requeued else None,
         "buffer": {"post_id": post["id"], "status": post.get("status"), "channel_id": CHANNEL_KR} if post else None,
-        "posted_at": L.get("posted_at") or (_kst(post.get("sentAt")) if post else None),
-        "permalink": L.get("url") or (post or {}).get("externalLink"),
+        "posted_at": None if requeued else (L.get("posted_at") or (_kst(post.get("sentAt")) if post else None)),
+        "permalink": None if requeued else (L.get("url") or (post or {}).get("externalLink")),
         "cover": cover,
         "metrics": {"views": L.get("views"), "reach": L.get("reach"), "saves": L.get("saves"), "shares": L.get("sends"),
                     "follows": L.get("follows"), "profile_visits": L.get("profile_visits"),
@@ -165,9 +171,9 @@ def main():
     if not a.no_buffer:
         try:
             rb.cig.load_env()
-            posts = rb.fetch_posts(CHANNEL_KR, ["scheduled", "sent"])
+            posts = rb.fetch_posts(CHANNEL_KR, ["scheduled", "sending", "sent"])
         except SystemExit:
-            print("🔺 Buffer 조회를 못 했다(키 없음) — buffer 블록은 null 로 쓴다")
+            print("🔺 Buffer 조회를 못 했다(키 없음 또는 API 오류) — buffer 블록은 null 로 쓴다")
         except Exception as e:  # noqa: BLE001
             print(f"🔺 Buffer 조회 실패 — {str(e)[:120]} · buffer 블록은 null 로 쓴다")
     # 레포에서 돌 때는 수집기의 매핑(queued.log → R2 키 → MANUAL_MAP → 캡션 첫 줄)을 그대로 쓴다 — 손 업로드 판도 편에 붙는다

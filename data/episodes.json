@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-16T21:26:07+09:00",
+ "generated_at": "2026-10-16T21:47:50+09:00",
  "buffer_read": true,
  "episodes": [
   {
@@ -1696,31 +1696,6 @@
    }
   },
   {
-   "slug": "2026-10-13-양치",
-   "ep": null,
-   "band": null,
-   "status": "발행",
-   "planned_at": null,
-   "buffer": {
-    "post_id": "6ace31eae66b409d53f97616",
-    "status": "sent",
-    "channel_id": "BUFFER_CHANNEL_IG_KR"
-   },
-   "posted_at": "2026-10-13T23:12+09:00",
-   "permalink": "https://www.instagram.com/reel/Deb_oYZkkFj/",
-   "cover": null,
-   "metrics": {
-    "views": null,
-    "reach": null,
-    "saves": null,
-    "shares": null,
-    "follows": null,
-    "profile_visits": null,
-    "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
-  },
-  {
    "slug": "2026-10-14-같이자",
    "ep": 28,
    "band": "\"엄마, 같이 자\"//그날의 ==엄마 속마음==",
@@ -1896,56 +1871,6 @@
    },
    "posted_at": "2026-10-04T17:23+09:00",
    "permalink": "https://www.instagram.com/reel/DeEMjaRDaNX/",
-   "cover": null,
-   "metrics": {
-    "views": null,
-    "reach": null,
-    "saves": null,
-    "shares": null,
-    "follows": null,
-    "profile_visits": null,
-    "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
-  },
-  {
-   "slug": "2026-10-23-엄마미워",
-   "ep": null,
-   "band": null,
-   "status": "발행",
-   "planned_at": null,
-   "buffer": {
-    "post_id": "6ac3708c50f29d60ae8ef7cd",
-    "status": "sent",
-    "channel_id": "BUFFER_CHANNEL_IG_KR"
-   },
-   "posted_at": "2026-10-05T18:49+09:00",
-   "permalink": "https://www.instagram.com/reel/DeG6rp8kf6R/",
-   "cover": null,
-   "metrics": {
-    "views": null,
-    "reach": null,
-    "saves": null,
-    "shares": null,
-    "follows": null,
-    "profile_visits": null,
-    "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
-  },
-  {
-   "slug": "2026-10-24-어린이집안갈래",
-   "ep": null,
-   "band": null,
-   "status": "발행",
-   "planned_at": null,
-   "buffer": {
-    "post_id": "6ac370f78dc084fda23b6a32",
-    "status": "sent",
-    "channel_id": "BUFFER_CHANNEL_IG_KR"
-   },
-   "posted_at": "2026-10-05T20:56+09:00",
-   "permalink": "https://www.instagram.com/reel/DeHJeLZEl6W/",
    "cover": null,
    "metrics": {
     "views": null,

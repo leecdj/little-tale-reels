@@ -74,6 +74,24 @@ rows = rec.posted_rows(posts, slug_of)
 n1 = rec.write_posted(sys.argv[2], rows); n2 = rec.write_posted(sys.argv[2], rows)
 print("POSTED", n1, n2)
 print("POSTED_LINE", open(sys.argv[2], encoding="utf-8").readline().rstrip("\n").split("\t"))
+# 🔴 리뷰 I3 — posted.log 의 종류 열은 로그 행(cardnews/reel)을 따른다 · 로그에 없으면 링크(/p/ · /reel/)로 가른다
+qk = [row("2026-10-20-카드", "K1", "2026-10-20T12:00:00.000Z")]; qk[0]["kind"] = "cardnews"; SLUG["K1"] = "2026-10-20-카드"
+pk = post("K1", "sent", due="2026-10-20T12:00:00.000Z", sent="2026-10-20T12:00:30.000Z"); pk["externalLink"] = "https://www.instagram.com/p/SCK1/"
+print("KIND", [r[2] for r in rec.posted_rows([pk, posts[0]], slug_of, qk)])
+# 🔴 리뷰 I2 — Buffer 조회 실패는 종료 2 + 「못 읽었어요」 한 통. 「점검을 못 했다」가 「이상 없다」와 같은 침묵이 되면 안 된다
+import io, contextlib
+sent_msgs = []
+rec.cig.load_env = lambda: None
+rec.fetch_posts = lambda ch, st: (_ for _ in ()).throw(SystemExit(1))
+rec.subprocess.run = lambda argv, **kw: (sent_msgs.append(argv[-1]) or type("R", (), {"returncode": 0})())
+sys.argv = ["reconcile-buffer.py", "--notify"]
+code = None
+try:
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        rec.main()
+except SystemExit as e:
+    code = e.code
+print("FETCHFAIL", code, any("못 읽었어요" in m for m in sent_msgs))
 qf = tempfile.NamedTemporaryFile("w", delete=False, suffix=".log", encoding="utf-8")
 qf.write("2026-08-20\t2026-08-16-미워\treel\tP0\n2026-10-16\t2026-10-31-엄마싫어\treel\tC\t2026-10-18T10:00:00.000Z\n"); qf.close()
 lq = rec.load_queued(qf.name); os.unlink(qf.name)
@@ -99,5 +117,7 @@ t "7일 넘은 «이르게 나감»은 안 센다" "$(g UNEXP_OLD)" "False"
 t "posted.log 멱등 (2 then 0)" "$(g POSTED)" "2 0"
 t "posted.log 4열 (게시일·슬러그·reel·shortcode)" "$(g POSTED_LINE)" "['2026-10-16', '2026-10-30-아빠죽어', 'reel', 'SCA']"
 t "load_queued: 4열 옛 줄 due_at None" "$(g LOADQ)" "2 None 2026-10-18T10:00:00.000Z"
+t "I3 — posted.log 종류 열은 로그 행 → 링크 순" "$(g KIND)" "['cardnews', 'reel']"
+t "I2 — Buffer 조회 실패 = 종료 2 + 「못 읽었어요」 알림" "$(g FETCHFAIL)" "2 True"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

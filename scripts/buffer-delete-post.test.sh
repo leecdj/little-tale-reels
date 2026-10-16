@@ -27,4 +27,9 @@ te "sending 도 거부 · 종료 3" "$RC" "3"
 OUT="$(./scripts/buffer-delete-post.sh 2>&1)"; RC=$?
 te "인자 없으면 종료 2" "$RC" "2"
 
+# 🔴 리뷰 I4 — --assume-status 는 시험용이다. --dry-run 없이 주면 거짓 상태로 실제 삭제가 되므로 거부한다
+OUT="$(LT_IGNORE_ENV_FILE=1 ./scripts/buffer-delete-post.sh X5 --assume-status scheduled 2>&1)"; RC=$?
+te "--assume-status 를 --dry-run 없이 주면 종료 2" "$RC" "2"
+t  "이유 — --dry-run 과만" "$OUT" "\-\-dry-run 과만"
+
 [ "$FAIL" -eq 0 ] && echo "PASS" || { echo "FAIL"; exit 1; }

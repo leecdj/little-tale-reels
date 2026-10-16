@@ -195,8 +195,13 @@ def reconcile(queued, posts, now, slug_of, mode="full"):
 
 
 # ── posted.log ───────────────────────────────────────────────────────────────
-def posted_rows(posts, slug_of):
-    """sent 글 → (게시일 KST, 슬러그, reel, shortcode|post_id). 슬러그를 모르는 글은 뺀다."""
+def posted_rows(posts, slug_of, queued=None):
+    """sent 글 → (게시일 KST, 슬러그, 종류, shortcode|post_id). 슬러그를 모르는 글은 뺀다.
+
+    🔴 종류(reel/cardnews)는 로그 행이 1순위, 없으면 링크(`/p/` = 카드뉴스 · `/reel/` = 릴스)다 (리뷰 I3 —
+       전부 reel 로 적으면 카드뉴스 40건이 릴스로 원장에 남는다).
+    """
+    kinds = {r["post_id"]: r["kind"] for r in (queued or []) if r.get("kind")}
     rows = []
     for p in posts:
         if p.get("status") != "sent":
@@ -205,7 +210,8 @@ def posted_rows(posts, slug_of):
         sent = parse_ts(p.get("sentAt"))
         if not s or not sent:
             continue
-        rows.append((sent.astimezone(KST).strftime("%Y-%m-%d"), s, "reel", cig.shortcode(p.get("externalLink")) or p["id"]))
+        kind = kinds.get(p["id"]) or ("cardnews" if "/p/" in (p.get("externalLink") or "") else "reel")
+        rows.append((sent.astimezone(KST).strftime("%Y-%m-%d"), s, kind, cig.shortcode(p.get("externalLink")) or p["id"]))
     return rows
 
 
@@ -236,13 +242,21 @@ def main():
     a = ap.parse_args()
     mode = "preflight" if a.preflight else ("postflight" if a.postflight else "full")
     now = parse_ts(a.now) if a.now else dt.datetime.now(KST)
-    cig.load_env()
+    # 🔴 리뷰 I2 — 조회 실패는 **종료 2 + 알림**이다. 「점검을 못 했다」가 「이상 없다」와 같은 침묵이 되면
+    #    18:30 에 Buffer 가 안 답한 날 폰에 아무것도 안 온다. cig.gql/load_env 는 실패를 SystemExit(1)로 말하므로 여기서 받는다.
     try:
-        posts = fetch_posts(a.channel, ["scheduled", "sent"])
-    except SystemExit:
-        raise
-    except Exception as e:  # noqa: BLE001 — 조회 실패는 2 로 말한다
-        print(f"❌ Buffer 조회 실패: {str(e)[:160]}", file=sys.stderr); sys.exit(2)
+        cig.load_env()
+        posts = fetch_posts(a.channel, ["scheduled", "sending", "sent"])
+    except (SystemExit, Exception) as e:  # noqa: BLE001
+        why = (str(e) if not isinstance(e, SystemExit) else "키 없음 또는 GraphQL/HTTP 오류 (위 메시지)")[:160]
+        print(f"❌ Buffer 조회 실패 — {why}", file=sys.stderr)
+        if a.notify:
+            r = subprocess.run([os.path.join(ROOT, "scripts", "send-telegram.sh"), "--text",
+                                f"🔴 Buffer 대조({mode}) — Buffer 를 못 읽었어요. 오늘 점검을 못 했어요 — {why}"],
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"  🔺 텔레그램 전송 실패 (exit {r.returncode})", file=sys.stderr)
+        sys.exit(2)
     queued = load_queued(os.path.join(ROOT, "output", "queued.log"))
     qmap, caps = cig.read_queued(), cig.folder_captions()
     slug_of = lambda n: cig.map_slug(n, qmap, caps)[1]  # noqa: E731
@@ -251,7 +265,7 @@ def main():
 
     added = None
     if a.write_posted:
-        added = write_posted(os.path.join(ROOT, "output", "posted.log"), posted_rows(posts, slug_of))
+        added = write_posted(os.path.join(ROOT, "output", "posted.log"), posted_rows(posts, slug_of, queued))
 
     if a.json:
         print(json.dumps({"mode": mode, "now": now.isoformat(timespec="minutes"), "posts": len(posts),

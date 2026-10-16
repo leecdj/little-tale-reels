@@ -28,6 +28,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$PID" ] || { sed -n '10,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+# 🔴 리뷰 I4 — --assume-status 는 시험용 주입이다. --dry-run 없이 받으면 거짓 상태로 실제 삭제가 된다(나간 글 거부가 우회된다).
+if [ -n "$ASSUME" ] && [ "$DRY" -ne 1 ]; then
+  echo "❌ --assume-status 는 --dry-run 과만 씁니다 — 실제 삭제는 Buffer 에서 상태를 읽어야 합니다" >&2; exit 2
+fi
 
 API="https://api.buffer.com"
 # .env 는 «비어 있는 값만» 채운다 — 셸 값이 이긴다 (publish-buffer.sh 와 같은 규칙). 시험은 LT_IGNORE_ENV_FILE=1.
