@@ -46,6 +46,8 @@ def folder_state(d):
         return "pictures-approved"
     if glob.glob(os.path.join(d, "scenes", "*.png")):
         return "pictured"
+    if os.path.isfile(os.path.join(d, ".approved-script")):     # 게이트 ① 기록 (approve-script.sh · P2)
+        return "script-approved"
     return "scripted"
 
 

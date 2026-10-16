@@ -68,6 +68,9 @@ print("REQUEUED", f6["status"], f6["posted_at"], f6["permalink"], f6["planned_at
 print("FOLD2", exp.fold_status("queued", "gone"), exp.fold_status("sent", "gone"))
 print("FOLD", exp.fold_status("queued", None), exp.fold_status("baked", None), exp.fold_status("scripted", None), exp.fold_status("sent", "gone"), exp.fold_status("measured", "live"))
 print("STATE", exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-02-b")), exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-01-a")))
+# P2 Task 2 — 대본 승인 기록(.approved-script)만 있고 그림이 없으면 script-approved (접힌 상태는 계획)
+mk("2026-11-07-g", {"ep": "EP.28", "title": "g"}, [".approved-script"])
+print("SCRIPT_APPROVED", exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-07-g")), exp.fold_status("script-approved", None))
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE" "$ROOTT" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT"; exit 1; }
@@ -83,5 +86,6 @@ t "C1 — 원장 gone + Buffer scheduled → 예약 · 옛 판 링크·게시일
 t "C1 — queued 는 gone 을 이기고, sent 는 gone(공개 조회로 지워짐)에 진다" "$(g FOLD2)" "예약 삭제"
 t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"
 t "폴더 상태" "$(g STATE)" "clipping scripted"
+t "대본 승인 기록만 → script-approved · 접으면 계획" "$(g SCRIPT_APPROVED)" "script-approved 계획"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]
