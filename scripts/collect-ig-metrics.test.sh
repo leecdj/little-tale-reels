@@ -74,6 +74,22 @@ print("TWOLIVE2", rec5["views"])
 # 10) 🔴 stance 는 대본에서 원장으로 넘어온다 (ADR-0439 D5)
 rec6 = cim.merge(None, "ep", [new_live], now, {"stance": "defend-child"})
 print("STANCE", rec6["stance"])
+
+# 11) 🔴 변수 라벨 넷(test_variable·role·hypothesis·ending)이 대본에서 원장으로 (2026-10-16 · Content OS G5).
+#    대본엔 있는데 원장엔 0/63 이라 「어느 변수가 움직였나」를 원리적으로 못 물었다(설계서 §2-4).
+import tempfile, json as _json
+_root = tempfile.mkdtemp(); _d = os.path.join(_root, "output", "drafts", "2026-10-30-변수편"); os.makedirs(_d)
+_json.dump({"meta": {"test_variable": "hook", "ending": "punch", "role": "save", "hypothesis": "h1", "title": "t"}, "cuts": [{}]},
+           open(os.path.join(_d, "storyboard.json"), "w", encoding="utf-8"))
+_save = cim.ROOT; cim.ROOT = _root
+lab2 = cim.storyboard_labels()["2026-10-30-변수편"]; cim.ROOT = _save
+print("LAB", lab2.get("test_variable"), lab2.get("ending"), lab2.get("role"), lab2.get("hypothesis"))
+rec7 = cim.merge(None, "ep", [new_live], now, lab2)
+print("TV", rec7.get("test_variable"), rec7.get("ending"), rec7.get("role"), rec7.get("hypothesis"))
+# 12) 🔴 ig_api 블록·출처 칸은 다음 수집에서 안 지워진다 (collect-ig-insights.py 가 쓰는 칸)
+rec8 = cim.merge({"ig_api": {"views": 1}, "follows": 7, "follows_source": "hand", "skip_rate": 61.2, "profile_visits_source": "ig-api"},
+                 "ep", [new_live], now, None)
+print("KEEP", rec8.get("ig_api"), rec8["follows"], rec8.get("follows_source"), rec8.get("skip_rate"), rec8.get("profile_visits_source"))
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE")"
@@ -91,6 +107,9 @@ t "대본이 없으면 원장 값이 산다"  "$(echo "$OUT" | grep '^NOLABEL')"
 t "산 판이 둘이면 나중 판"       "$(echo "$OUT" | grep '^TWOLIVE ')" "TWOLIVE 599 SCnew"
 t "입력 순서가 바뀌어도 같다"    "$(echo "$OUT" | grep '^TWOLIVE2')" "TWOLIVE2 599"
 t "stance 가 원장으로 넘어온다"  "$(echo "$OUT" | grep '^STANCE')" "STANCE defend-child"
+t "변수 라벨 넷을 대본에서 읽는다"   "$(echo "$OUT" | grep '^LAB ')" "LAB hook punch save h1"
+t "변수 라벨 넷이 원장으로 넘어온다" "$(echo "$OUT" | grep '^TV ')" "TV hook punch save h1"
+t "ig_api·출처 칸을 다음 수집이 안 지운다" "$(echo "$OUT" | grep '^KEEP')" "KEEP {'views': 1} 7 hand 61.2 ig-api"
 
 echo "collect-ig-metrics.test.sh — 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = 0 ]

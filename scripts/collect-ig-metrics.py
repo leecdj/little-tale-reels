@@ -56,6 +56,13 @@ MANUAL_MAP = {
     #    캡션이 편의 caption.txt 와 한 글자 달라(「엄마 물 먹고싶어」 vs 「엄마, 물 먹고 싶어」)
     #    캡션 매칭이 빗나갔다. 주제 선정이 읽는 표(rank-performance)에서 1등이 통째로 빠졌다.
     "DdRNZZcvo63": "2026-09-18-물먹고싶어",
+    # 2026-10-16 · 매핑 실패 셋을 닫는다 (설계서 P1-6). 셋 다 Buffer 화면에서 손으로 올린 판(S3/인스타 CDN 에셋)이다.
+    #   · 그거언제사줘 — 캡션 첫 줄이 폴더와 **따옴표 글리프만** 다르다(”“ ↔ "") · 물먹고싶어와 같은 병
+    #   · 엄마처럼해줘 · 안아줘다시 — 캡션 문구가 폴더보다 옛 판이지만 첫 줄의 **[EP.NN] 배지 + 제목 인용**이
+    #     편을 가른다([EP.23]「엄마가 해줘」🍼 · [EP.18]「엄마가 안 보여」). 둘 다 09-30 에 나간 판이다.
+    "Dd_Z2usvTtf": "2026-10-21-그거언제사줘",
+    "Dd6yo0gP2YZ": "2026-10-15-엄마처럼해줘",
+    "Dd6v-TMPCTH": "2026-10-18-안아줘다시",
 }
 
 # 편 폴더가 **없는** 게시물 — 파이프라인 밖에서 만들어 올렸다. 매핑 실패가 아니라 원장 밖이다.
@@ -68,6 +75,12 @@ OFF_PIPELINE = {
     #    같이 나간 것으로 오해할 자리였다. 나간 게 아니다.
     "DdgdqB_v-VL": "퀴즈 릴스 「엄마 저리 가!라고 했을 때 나는?」 (2026-09-20 · 사장님 직접 게시)",
     "DdjUo86P448": "퀴즈 릴스 「[QUIZ] 영상 속 거짓말을 줄인 한마디는?」 (2026-09-21 · 사장님 직접 게시)",
+    # 🔴 Aside 레인 — 정보 릴스(«🎁 부모님들을 위한 정보») · 밀리 판타지(«밀리네 자기 전 루틴»). 우리 편 폴더가 없고
+    #    에셋이 Buffer S3 `*_transcoded.mp4` 다(Buffer 화면에서 직접 올린 판). 2026-10-16 Aside 답변으로 확인.
+    "DeeOxp5DSbu": "Aside 정보 릴스 「미성년 자녀에게 준 돈」 (2026-10-14 · Aside 레인)",
+    "Debp-RukQnC": "Aside 정보 릴스 「밤·주말에 아이가 아플 때, 응급」 (2026-10-13 · Aside 레인)",
+    "DeZFEDvFRWa": "Aside 정보 릴스 「자녀장려금 못 받았다면」 (2026-10-12 · Aside 레인)",
+    "DeWDkfGAtt9": "Aside 밀리 판타지 「밀리네 자기 전 루틴 🌙」 (2026-10-11 · Aside 레인)",
 }
 
 
@@ -163,6 +176,11 @@ def storyboard_labels():
             #    «병원 채혈실»·«할머니 댁»에서 조용히 틀린다. 표에 `place` 를 그대로 세우고
             #    가르는 것은 사람이 한다(표본이 8편이라 손으로 세도 된다).
             "place": m.get("place"),
+            # 🔴 **편별 변수 넷** (2026-10-16 · Content OS Phase 1 의 빚). 대본엔 2026-09-15 부터 있었는데
+            #    원장엔 0/63 이었다 — 수집기가 안 날라서 「어느 변수가 움직였나」(G5)를 원리적으로 못 물었다.
+            #    `rank-performance.py --by test_variable` 이 이 칸을 읽는다.
+            "test_variable": m.get("test_variable"), "role": m.get("role"),
+            "hypothesis": m.get("hypothesis"), "ending": m.get("ending"),
             "cuts": len(cuts) or None,
             "cta_variant": (j.get("cta") or {}).get("variant"),
         }
@@ -281,6 +299,10 @@ def merge(old, slug, attempts, now, labels=None):
         "stance": lab.get("stance") or old.get("stance"),          # ADR-0439 D5
         "landing": lab.get("landing") or old.get("landing"),
         "cta_variant": lab.get("cta_variant") or old.get("cta_variant"),
+        "test_variable": lab.get("test_variable") or old.get("test_variable"),   # 2026-10-16 · 변수 넷
+        "role": lab.get("role") or old.get("role"),
+        "hypothesis": lab.get("hypothesis") or old.get("hypothesis"),
+        "ending": lab.get("ending") or old.get("ending"),
         "cuts": lab.get("cuts") or old.get("cuts"),
         "title": lab.get("title") or old.get("title"),
         "duration_sec": old.get("duration_sec") or rep.get("duration_sec"),
@@ -294,7 +316,10 @@ def merge(old, slug, attempts, now, labels=None):
         "hand": hand or None,
         "attempts": [{k: v for k, v in a.items() if k != "asset"} for a in attempts],
     }
-    for k in ("views_prev", "follows_prev", "approx", "role"):
+    # 🔴 다른 손이 쓴 칸은 지키기만 한다 — `ig_api`(인스타 공식 API 블록 · collect-ig-insights.py) ·
+    #    `follows_source`·`profile_visits_source`(«누가 적었나») · `skip_rate`. 여기서 안 지키면 아침 수집이
+    #    매일 그 칸을 지운다(ADR-0575 의 «빈 칸 = 옛 설계» 와 같은 병).
+    for k in ("views_prev", "follows_prev", "approx", "ig_api", "follows_source", "profile_visits_source", "skip_rate"):
         if k in old:
             rec[k] = old[k]
     return rec

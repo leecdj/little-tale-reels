@@ -80,7 +80,7 @@
 ```
 instagram  littletale.kids       BUFFER_CHANNEL_IG_EN_OLD   ← 옛 영어 계정 · 글 0건
 instagram  littletale_official   BUFFER_CHANNEL_IG_KR   ← 한국(현행) · 76건
-threads    littletale_official   BUFFER_CHANNEL_THREADS_OLD
+threads    littletale.kids       BUFFER_CHANNEL_THREADS   ← 2026-10-16 정정 · 옛 채널 BUFFER_CHANNEL_THREADS_OLD… 은 2026-10-06 연결 끊김 (Aside 확인)
 ```
 
 ```
@@ -126,7 +126,7 @@ channel(id:"BUFFER_CHANNEL_IG_EN_OLD…")                   → {name: littletal
 
 ✅ **스레드 채널이 인스타 자동조회를 오염시키지 않는다** — `publish-buffer.sh` 의 폴백은
 `select(.service|ascii_downcase|test("instagram"))` 로 거르므로 `threads` 는 애초에 후보에 안 든다.
-그래도 스레드에 올릴 때는 **`--channel BUFFER_CHANNEL_THREADS_OLD` 으로 명시**한다(위 🔴 와 같은 이유).
+그래도 스레드에 올릴 때는 **`--channel BUFFER_CHANNEL_THREADS` 으로 명시**한다(위 🔴 와 같은 이유). 🔴 옛 ID `BUFFER_CHANNEL_THREADS_OLD…` 는 2026-10-06 에 끊긴 채널이다 — 2026-10-16 Aside 확인으로 현행값으로 고쳤다.
 
 🔴 **자동조회는 영어 계정을 먼저 집는다** — 2026-09-02 실측에서 `channels` 응답 순서가 `littletale.kids` → `littletale_official` 이었다. `publish-buffer.sh` 는 `--channel` 도 `BUFFER_CHANNEL_ID` 도 없으면 **«첫 인스타 채널»**을 쓰므로, 그대로 올리면 한국 영상이 영어 계정 큐에 꽂히고 **에러가 안 난다.** 라우팅(PR #113 계열)이 머지되기 전에는 **반드시 `--channel <위 ID>` 로 명시**한다.
 

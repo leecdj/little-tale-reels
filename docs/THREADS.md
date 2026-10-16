@@ -428,7 +428,7 @@ scenes/cutN.png (자막 없음)  →  ./scripts/threads-image.sh <편폴더> <�
 | 경로 | **Buffer** — 무료 플랜에서 스레드 채널을 지원한다 (2026-09-04 우리 계정에서 확인) |
 | 전제 | 스레드 계정이 **공개** + **인스타 계정 연동** |
 | 핸들 | ✅ **`@littletale_official`** — 인스타와 같은 핸들이라 **교차 유입**이 붙는다 |
-| 채널 ID | **`BUFFER_CHANNEL_THREADS_OLD`** — 올릴 때 `--channel` 로 **명시**한다 (원장은 [`ACCOUNTS.md`](ACCOUNTS.md)) |
+| 채널 ID | **`BUFFER_CHANNEL_THREADS`**(표시명 littletale.kids) — 올릴 때 `--channel` 로 **명시**한다 (원장은 [`ACCOUNTS.md`](ACCOUNTS.md)). 🔴 옛 `BUFFER_CHANNEL_THREADS_OLD…` 는 2026-10-06 끊김 · 2026-10-16 정정 |
 | 🔴 채널 한도 | 무료 3채널이 **다 찼다**(인스타 둘 + 스레드). 영문 스레드를 열면 유료다 |
 | 적재 | **`./scripts/publish-threads.py <편폴더>`** — 원글+자답을 한 요청에 넣는다(Buffer 가 체인을 네이티브로 받는다). 사람이 자답을 달 필요가 없다 |
 | 🔴 예약 방식 | **`mode: addToQueue`** — `dueAt` 은 쓰지 않는다(다음 날 이후를 못 잡는다). 채널 스케줄의 **다음 빈 슬롯**을 Buffer 가 배정하므로 **넣은 순서 = 발행 순서**다 |

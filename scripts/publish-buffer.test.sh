@@ -25,7 +25,10 @@ tn() { if echo "$2" | grep -qF "$3";  then echo "  ✗ $1 — 있으면 안 됨:
 #    릴스 시험 거의 전부가 캡션 때문에 막힌다** — 페이로드 모양·이스케이프·첫 댓글을 재는
 #    표본이 **엉뚱한 이유로** 떨어진다(실측으로 아홉이 그렇게 깨졌다).
 #    한 표본은 한 규칙만 잰다 — 그래서 기본값을 규격에 맞춘다.
-V7_DEFAULT_CAPTION='[EP.01] 시험 표본이라 한 줄이에요 🙋
+#    🔴 **첫 줄에 `[EP.NN]` 을 두지 않는다** (2026-10-16 정정 · A29 · ADR-0610 이 회차 번호를 걷었다).
+#    옛 첫 줄 「[EP.01] 시험 표본이라 한 줄이에요 🙋」은 A29 에 걸려 **릴스 시험 전부가 main 에서 red 였다**
+#    (실측 48건 ✗). 첫 줄은 «아이가 하는 행동 한 줄 + 이모지 하나»다.
+V7_DEFAULT_CAPTION='불 끄고 나면 물 달라고 다시 부르는 아이 💧
 
 🙋 이런 적 있으시죠?
 시험 표본이라 장면은 짧게 적어요.
@@ -381,6 +384,20 @@ D="$(mkcard 2026-10-25-캡션카드 3)"
 OUT="$(./scripts/publish-buffer.sh "$D" --at 2026-10-25T12:00:00.000Z --dry-run 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && echo "  ✓ 카드뉴스에는 릴스 캡션 자를 안 댄다" \
                || { echo "  ✗ 카드뉴스가 릴스 캡션 자에 걸렸다 — $OUT"; FAIL=1; }
+
+# ⑥ 🔴 **`--replace` — 재업로드가 옛 글을 지운다** (2026-10-16 · EP.34 가 큐에 둘이던 자리)
+#    dry-run 은 createPost 앞에서 끝나므로 «삭제 호출»은 여기서 못 본다 — 그래서 삭제는
+#    `buffer-delete-post.sh` 로 떼어 그쪽 짝 시험이 재고, 여기선 «인자가 받아지고 말해지는가»만 본다.
+#    🔴 슬러그 날짜는 첫 댓글 폐지(2026-08-27 · ADR-0087)와 캡션 시대 자(2026-10-02 · A29) **둘 다 앞**으로
+#    둔다 — 기본 픽스처는 comment.txt 가 있고 캡션이 `[EP.01]` 로 시작해서, 그 뒤 날짜면 다른 자에 걸려
+#    «엉뚱한 이유로» 떨어진다(한 표본은 한 규칙만 잰다 · 위 payload() 케이스들이 08-16 을 쓰는 이유).
+D="$(mkreel 2026-08-20-교체시험)"
+OUT="$(./scripts/publish-buffer.sh "$D" --at 2026-08-20T10:00:00.000Z --replace OLD123 --dry-run 2>&1)"; RC=$?
+tf "--replace dry-run 은 교체 예정을 말한다" "$OUT" "교체 예정: OLD123 (적재 확인 뒤 삭제)"
+[ "$RC" -eq 0 ] && echo "  ✓ --replace 가 dry-run 을 안 깨뜨린다" || { echo "  ✗ --replace dry-run 종료 $RC — $(echo "$OUT" | grep '❌' | head -1)"; FAIL=1; }
+OUT="$(./scripts/publish-buffer.sh "$D" --at 2026-08-20T10:00:00.000Z --replace --dry-run 2>&1)"; RC=$?
+[ "$RC" -ne 0 ] && echo "  ✓ --replace 에 값이 없으면 멈춘다" || { echo "  ✗ --replace 빈 값(다음 옵션을 값으로 먹음)이 통과했다"; FAIL=1; }
+t  "삭제는 buffer-delete-post.sh 가 한다 (호출이 있다)" "$(grep -c 'buffer-delete-post.sh' scripts/publish-buffer.sh)" "^[1-9]"
 
 echo
 [ "$FAIL" -eq 0 ] && echo "✅ 전부 통과" || echo "❌ 실패 있음"

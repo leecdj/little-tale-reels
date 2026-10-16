@@ -27,6 +27,12 @@ w dead  '{"slug":"dead","status":"gone","views":1795,"reach":1705,"sends":3,"sav
 w plain '{"slug":"plain","views":10,"profile_visits":3}'
 # 🔴 `_` 로 시작하는 파일은 편이 아니다 — 계정 단위 실측(_account.json)이 섞이면 안 된다
 w _account '{"snapshots":[{"period":"30d","profile_visits":130}]}'
+# 🔴 변수별 중앙값(--by · 2026-10-16 · Content OS G5) — payoff_wording 5편(표본 참) · hook 2편(«모름») · 변수 없는 편은 (없음)
+for i in 1 2 3 4 5; do r=$((i*1000)); [ "$i" -eq 3 ] && r=3140
+  w "v$i" "{\"slug\":\"v$i\",\"status\":\"live\",\"views\":$((r+100)),\"reach\":$r,\"sends\":10,\"saves\":5,\"test_variable\":\"payoff_wording\",\"format\":\"F2\"}"
+done
+w h1 '{"slug":"h1","status":"live","views":900,"reach":800,"sends":2,"saves":1,"test_variable":"hook","format":"F1"}'
+w h2 '{"slug":"h2","status":"live","views":700,"reach":600,"sends":1,"saves":0,"test_variable":"hook","format":"F1"}'
 
 OUT="$(python3 "$WORK/scripts/rank-performance.py")"
 ALL="$(python3 "$WORK/scripts/rank-performance.py" --all)"
@@ -52,6 +58,15 @@ t "캡처가 나중이면 캡처가 선다"  "$(echo "$OUT"  | awk '/ handy$/{pr
 t "팔/도달은 같은 시각끼리"     "$(echo "$OUT"  | awk '/ handy$/{print $11}')" "0.50%"
 t "제목이 드는 편이 표에 선다"  "$(echo "$OUT"  | awk '/ handy$/{print $12}')" "아이"
 t "상태 칸 없는 옛 원장도 찍는다" "$(echo "$ALL" | rows 'plain ⚰')" "1"
+
+# --by <칸> — 변수별 중앙값 (표본 5 미만은 모름 · 칸이 비면 (없음))
+BY="$(python3 "$WORK/scripts/rank-performance.py" --by test_variable)"
+t "변수별 — payoff_wording n=5 · 도달 중앙 3,140" "$(echo "$BY" | awk '/^ *payoff_wording/{print $2, $3}')" "5 3,140"
+t "변수별 — hook n=2 는 «모름»"                  "$(echo "$BY" | awk '/^ *hook /{print $2, $3}')" "2 모름"
+t "변수별 — 변수 없는 편은 (없음) 한 묶음"        "$(echo "$BY" | grep -c '(없음)')" "1"
+t "변수별 — 편별 표는 안 찍는다"                  "$(echo "$BY" | grep -cE ' (big|small|handy)$')" "0"
+RC=0; python3 "$WORK/scripts/rank-performance.py" --by bogus >/dev/null 2>&1 || RC=$?
+t "--by 모르는 칸은 종료 2" "$RC" "2"
 t "_로 시작하는 파일은 편이 아니다" "$(echo "$ALL" | grep -c '_account')" "0"
 t "«모름»이 0 이 아니라고 적는다" "$(echo "$OUT" | grep -c '빈칸은 «0» 이 아니라 «모름»')" "1"
 # 🔴 **프로필 방문은 릴스와 제품 사이의 유일한 다리다** (2026-10-12 · 설계서 §6).
