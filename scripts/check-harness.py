@@ -41,6 +41,23 @@ from _repo_files import repo_files, repo_root      # noqa: E402
 #    표가 낡으면 검사가 조용히 줄어들기 때문이다(그게 이 파일이 막으려는 병이다).
 CONTRACTS = [
     {
+        "art": ".approved-script",
+        "writers": ["approve-script.sh"],
+        "readers": ["export-episodes.py"],
+        "why": "**게이트 ① 승인 기록**(sha256 한 줄 + 시각 · P2 · 2026-10-16). 조종간의 「대본 승인」이 이 파일이 되고 "
+               "`ops/runner.sh script` 가 그 뒤에 그림을 굽는다. 🔴 조용히 틀릴 자리라 표에 적는다: 기록이 안 남아도 그림은 "
+               "굽히고 편은 그대로 간다 — `export-episodes.folder_state` 만 script-approved 를 못 읽어 진행판 레일이 한 칸 뒤에 선다. "
+               "`ops/runner.sh` 는 approve-script.sh 를 **부르기만** 하므로 쓰는 쪽에 안 적는다.",
+    },
+    {
+        "art": ".ship-check.ok",
+        "writers": ["ops/runner.sh"],
+        "readers": ["export-episodes.py"],
+        "why": "**ship-check 통과 표식**(P2 · 2026-10-16). `ops/runner.sh ship` 이 하드 점검을 **통과했을 때만** 쓰고 "
+               "`export-episodes.folder_state` 가 ship-checked 로 읽는다 — 조종간 진행판의 «완성본 승인» 버튼이 이 파일에 달려 있다. "
+               "🔴 조용히 틀릴 자리: 안 써지면 편은 baked 에 머물고 버튼이 안 선다. 터지는 것도 비는 것도 없다.",
+    },
+    {
         "art": ".stage.png",
         "writers": ["gen-stage.sh"],
         "readers": ["gen-scenes.sh"],
@@ -334,6 +351,9 @@ def _actor_path(root, name):
        적용된다 — `brief.en.md` 를 쓰는 쪽이 사라지면 `en-writer` 가 한국어 원본을 보게
        되고, 보면 직역이 된다(설계 §4). 그런데 옛 판은 `scripts/` 아래 파일만 찾아서
        에이전트 이름을 적으면 «없어졌다»로 하드 실패했다."""
+    if "/" in name:  # 레포 상대 경로(ops/runner.sh 처럼 scripts/ 밖의 액터 · P2 · 2026-10-16)
+        p = os.path.join(root, name)
+        return p if os.path.exists(p) else None
     for p in (os.path.join(root, "scripts", name),
               os.path.join(root, ".claude", "agents", f"{name}.md")):
         if os.path.exists(p):
