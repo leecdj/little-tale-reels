@@ -81,6 +81,17 @@ L = os.path.join(R, "listing", "episodes"); os.makedirs(L)
 json.dump({"slug": "2026-12-03-편3", "version": 3, "status": "계획"}, open(os.path.join(L, exp.id16("2026-12-03-편3") + ".json"), "w"))
 json.dump({"data": {"slug": "2026-12-07-편7"}, "version": 7}, open(os.path.join(L, exp.id16("2026-12-07-편7") + ".json"), "w"))
 print("EXISTING", exp.read_existing(os.path.join(R, "listing")) == existing)
+# 조종간이 레일·변수 칸을 그리려면 11단계 state 와 라벨(tv·hyp·ending·place)도 문서에 있어야 한다 (Aside 는 모르는 칸을 무시한다)
+mk("2026-11-08-h", {"ep": "EP.29", "title": "h", "test_variable": "hook", "ending": "punch", "place": "밤 거실", "hypothesis": "hh"}, ["scenes/cut1.png"])
+h = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}["2026-11-08-h"]
+print("STATE_FIELD", h["state"], h["tv"], h["ending"], h["place"], h["hyp"])
+# CLI --db-batch: writes 는 file_path 로 가리키고 문서 파일이 따로 있다 (대화에 50편을 안 붙여 넣기 위해)
+import subprocess
+subprocess.run([sys.executable, os.path.join(sys.argv[1], "export-episodes.py"), "--root", R, "--no-buffer", "--out", os.path.join(R, "e.json"),
+                "--db-batch", os.path.join(R, "listing"), os.path.join(R, "batch")], check=True, capture_output=True)
+b1 = json.load(open(os.path.join(R, "batch-1.json")))
+w0 = b1["writes"][0]
+print("CLI_BATCH", "file_path" in w0, "data" in w0, os.path.exists(w0["file_path"]), json.load(open(w0["file_path"]))["slug"] == b1["writes"][0]["file_path"].split("/")[-1][:0] + json.load(open(w0["file_path"]))["slug"])
 print("FOLD", exp.fold_status("queued", None), exp.fold_status("baked", None), exp.fold_status("scripted", None), exp.fold_status("sent", "gone"), exp.fold_status("measured", "live"))
 print("STATE", exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-02-b")), exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-01-a")))
 # P2 Task 2 — 대본 승인 기록(.approved-script)만 있고 그림이 없으면 script-approved (접힌 상태는 계획)
@@ -103,6 +114,8 @@ t "db 배치 — 50개씩 · 전부 51" "$(g BATCH)" "[50, 1] 51"
 t "db 배치 — 기존은 update+if_version · 새것은 set · collection episodes" "$(g OPS)" "update 3 set False episodes"
 t "db 배치 — doc_id 16자 hex · 유일" "$(g DOCID)" "True True 51"
 t "listing 폴더 → {slug: version} (두 꼴 다)" "$(g EXISTING)" "True"
+t "문서에 11단계 state 와 라벨 넷" "$(g STATE_FIELD)" "pictured hook punch 밤 거실 hh"
+t "CLI --db-batch 는 file_path 로 (inline data 없음 · 파일 존재)" "$(g CLI_BATCH)" "True False True True"
 t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"
 t "폴더 상태" "$(g STATE)" "clipping scripted"
 t "대본 승인 기록만 → script-approved · 접으면 계획" "$(g SCRIPT_APPROVED)" "script-approved 계획"

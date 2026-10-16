@@ -120,6 +120,10 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         "ep": _ep_int(meta.get("ep")),
         "band": meta.get("title"),
         "status": fold_status(state, L.get("status")),
+        # 조종간이 쓰는 칸(Aside 는 모르는 칸을 무시한다 · P2): 11단계 상태 + 라벨 넷
+        "state": "gone" if str(L.get("status") or "").startswith(("gone", "deleted")) and state != "queued" else state,
+        "tv": meta.get("test_variable") or L.get("test_variable"), "hyp": meta.get("hypothesis") or L.get("hypothesis"),
+        "ending": meta.get("ending") or L.get("ending"), "place": meta.get("place") or L.get("place"),
         "planned_at": _kst(post.get("dueAt")) if requeued else None,
         "buffer": {"post_id": post["id"], "status": post.get("status"), "channel_id": CHANNEL_KR} if post else None,
         "posted_at": None if requeued else (L.get("posted_at") or (_kst(post.get("sentAt")) if post else None)),
@@ -236,10 +240,20 @@ def main():
         listing, prefix = a.db_batch
         existing = read_existing(listing)
         files = []
+        # 🔴 문서는 파일 하나씩(<prefix>-docs/<doc_id>.json) · writes 는 file_path 로 가리킨다 — ArtifactData batch 호출에
+        #    50편의 본문을 대화에 붙여 넣지 않기 위해(항목당 한 줄).
+        docs_dir = f"{prefix}-docs"; os.makedirs(docs_dir, exist_ok=True)
         for i, b in enumerate(db_batches(out["episodes"], existing), 1):
+            entries = []
+            for w in b:
+                fp = os.path.join(docs_dir, f"{w['doc_id']}.json")
+                with open(fp, "w", encoding="utf-8") as f:
+                    json.dump(w["data"], f, ensure_ascii=False)
+                e = {k: v for k, v in w.items() if k != "data"}; e["file_path"] = os.path.abspath(fp)
+                entries.append(e)
             p = f"{prefix}-{i}.json"
             with open(p, "w", encoding="utf-8") as f:
-                json.dump({"writes": b}, f, ensure_ascii=False)
+                json.dump({"writes": entries}, f, ensure_ascii=False)
             files.append(p)
         print(f"✓ db 배치 {len(files)}개 — 기존 {len(existing)} update · 새 {len(out['episodes']) - len(existing)} set → {', '.join(files)}")
     return 0
