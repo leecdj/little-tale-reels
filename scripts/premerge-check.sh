@@ -205,12 +205,17 @@ else
 fi
 
 # ── ⓕ 바뀐 검사기의 «짝 시험» ─────────────────────────────────────
-# 🔴 규칙은 하나다: `scripts/X.py`(또는 `X.sh`)를 만졌으면 `scripts/X.test.sh` 를 돌린다.
+# 🔴 규칙은 하나다: `X.py`·`X.sh`(`ops/` 는 `X.html` 도)를 만졌으면 옆의 `X.test.sh` 를 돌린다.
 #    C7 을 고칠 때 사람이 손으로 한 판정이 이것이다 — 기계로 옮긴다.
+# 🔴 2026-10-16 — `scripts/` 밖으로 넓혔다. 그날부터 `ops/` 에 짝 시험이 생겼는데
+#    (ops/room.test.sh · ops/install-schedule.test.sh · ops/runner.test.sh · ops/cockpit/index.test.sh)
+#    여기가 `scripts/*` 만 봐서 머지 때 **한 번도 안 돌았다** — 실패가 아니라 «무성한 통과»
+#    (CLAUDE.md §세션이 여럿이다 8). 시험은 premerge-check.test.sh 「ⓕ 짝 시험은 scripts/ 밖도 본다」.
+#    case 의 `*` 는 `/` 도 삼키므로 `ops/*.sh` 는 깊이를 안 가린다 — `scripts/*` 와 같은 뜻이다.
 SEEN=""; RAN=0
 for f in ${CHANGED[@]+"${CHANGED[@]}"}; do
-  case "$f" in scripts/*.py|scripts/*.sh) ;; *) continue ;; esac
-  stem="${f%.py}"; stem="${stem%.sh}"; stem="${stem%.test}"
+  case "$f" in scripts/*.py|scripts/*.sh|ops/*.py|ops/*.sh|ops/*/*.html) ;; *) continue ;; esac
+  stem="${f%.py}"; stem="${stem%.sh}"; stem="${stem%.html}"; stem="${stem%.test}"
   # 🔴 보관(`scripts/_archive/`)은 레포 검사 밖이다 — check-harness ⑧ 과 같은 기준 (2026-09-07 · ADR-0348).
   #    옮긴 파일은 «바뀐 파일»로 잡히지만 그 짝 시험은 옮겨진 원본을 부르므로 돌릴 수 없다.
   case "$f" in scripts/_archive/*) continue ;; esac
