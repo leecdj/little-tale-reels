@@ -18,11 +18,19 @@ printf '{"meta":{"ep":"EP.40","title":"t"},"cuts":[{"vo":["a"]}]}' > "$T/output/
 
 # ① 브랜치 판정 — 🔴 이 워크트리가 main 이든 아니든 같은 결과여야 한다(리뷰 #3 · main 체크아웃에서 돌면 옛 시험은 깨졌다)
 #    → LT_RUNNER_FAKE_BRANCH 로 «본 체크아웃의 브랜치»를 꾸민다. 시험 전용 변수다.
-OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=feat/x ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
-te "main 이 아니면 종료 9 (test_refuses_off_main)" "$RC" "9"
+#    🔴 HEAD·origin/main 도 꾸민다 — 막 딴 브랜치는 HEAD 가 origin/main 과 같아서(그건 «같은 코드»라 통과가 맞다) 이름만 꾸미면 0 이 나온다.
+OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=feat/x LT_RUNNER_FAKE_HEAD=aaa111 LT_RUNNER_FAKE_ORIGIN_MAIN=bbb222 ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
+te "main 도 아니고 HEAD ≠ origin/main 이면 종료 9 (test_refuses_off_main)" "$RC" "9"
 t  "이유를 말한다" "$OUT" "main 이 아니에요"
 OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=main ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
 te "main 이면 허용 변수 없이도 돈다" "$RC" "0"
+# ①-b 러너 전용 워크트리(브랜치 runner-main · 2026-10-18): 판정은 브랜치 **이름**이 아니라 **HEAD == origin/main** 이다.
+#    본 체크아웃이 이틀간 남의 브랜치에 서 있어 러너가 48번 멈췄다 — 러너는 자기 워크트리에서 돌고, 돌리는 코드가 origin/main 인지만 본다.
+OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=runner-main LT_RUNNER_FAKE_HEAD=abc123 LT_RUNNER_FAKE_ORIGIN_MAIN=abc123 ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
+te "HEAD == origin/main 이면 브랜치 이름이 달라도 돈다" "$RC" "0"
+OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=runner-main LT_RUNNER_FAKE_HEAD=abc123 LT_RUNNER_FAKE_ORIGIN_MAIN=def456 ./ops/runner.sh state 2026-11-10-시험편 2>&1)"; RC=$?
+te "HEAD ≠ origin/main 이면 9" "$RC" "9"
+t  "낡았다고 말한다" "$OUT" "origin/main"
 export LT_RUNNER_ALLOW_BRANCH=1
 
 # ② script — dry-run 은 순서대로 두 명령

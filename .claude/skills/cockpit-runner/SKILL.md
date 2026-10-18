@@ -14,7 +14,7 @@ description: 조종간(아티팩트 db)의 승인 하나를 공정 하나로 바
 | 이름 | 값 |
 |---|---|
 | `URL` | `https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4` — 모든 `ArtifactData`·`Artifact` 호출의 `url` |
-| `REPO` | `~/dev/little-tale-marketing` (본 체크아웃 · 워크트리 아님) |
+| `REPO` | `~/dev/little-tale-marketing/.claude/worktrees/cockpit-main` — **러너 전용 워크트리**(브랜치 `runner-main` · 항상 origin/main · [ADR-0718](../../../docs/decisions/0718-the-runner-runs-in-its-own-worktree.md)). 본 체크아웃이 **아니다** — 거기 브랜치는 보지 않는다 |
 | `id16(slug)` | `python3 -c 'import hashlib,sys;print(hashlib.sha1(sys.argv[1].encode("utf-8")).hexdigest()[:16])' "<slug>"` — `episodes/{id16}` · `proposals/{id16}` 의 문서 id (db 경로에 한글이 못 들어간다) |
 | `NOW` | `date '+%Y-%m-%dT%H:%M:%S+09:00'` — 모든 시각은 KST ISO |
 | `TODAY` | `date '+%Y-%m-%d'` — `events/{TODAY}` |
@@ -28,15 +28,18 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 
 🔴 **모든 쓰기는 `if_version` 을 단다**(읽은 문서의 `version`). 거절되면 다른 실행이 먼저 썼다 — 그 항목은 건너뛰고 `events` 에 적는다. 새 문서(없던 것)만 `if_version` 없이 `set`.
 
-## 1. 안전 — main 인가 (첫 줄 · 그 뒤는 아무것도 안 한다)
+## 1. 안전 — 돌리는 코드가 origin/main 인가 (첫 줄 · 아니면 아무것도 안 한다)
 
-```bash
-cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
-```
-`main` 이 아니면(또는 폴더가 없으면): `ArtifactData get today/strip` → `alerts` 맨 앞에
-`{level:"red", html:"본 체크아웃이 main 이 아니에요(<브랜치>) — 러너가 멈춰 있어요. 그 브랜치의 세션에게 「끝내고(branch-finish) 본 체크아웃을 main 으로」라고 말해 주세요.", meta:"cockpit-runner · <NOW>"}`
-를 두고(같은 문구의 red 가 이미 있으면 `meta` 만 갱신) `generated_at:<NOW>` 로 `set`(`if_version`) → **끝**. 요약 한 줄: 「🔴 main 아님(<브랜치>) · 멈춤」.
-`ops/runner.sh` 도 같은 자리에서 종료 9 로 멈춘다 — 두 겹이다.
+러너는 **자기 워크트리** `REPO` 에서 돈다([ADR-0718](../../../docs/decisions/0718-the-runner-runs-in-its-own-worktree.md)). 본 체크아웃의 브랜치는 보지 않는다 —
+2026-10-16~18 그걸 보다가 48번 첫 줄에서 멈췄고 데이터가 한 번도 안 흘렀다.
+1. **폴더가 없으면 만든다**(러너 자기 것이라 러너가 직접):
+   `git -C ~/dev/little-tale-marketing fetch -q origin; git -C ~/dev/little-tale-marketing branch runner-main origin/main 2>/dev/null; (cd ~/dev/little-tale-marketing && ./scripts/worktree-attach.sh runner-main cockpit-main)`
+   실패하면 `today/strip` 에 red 「러너 작업 폴더를 못 만들었어요 — <첫 줄>」 + `generated_at:<NOW>` → **끝**.
+2. **맞춘다**: `git -C "$REPO" fetch -q origin && git -C "$REPO" merge --ff-only origin/main` — 🔴 **러너가 쓰는 유일한 git** 이다(자기 워크트리 · 커밋·푸시·브랜치 전환 절대 없음).
+   실패(추적 파일이 손으로 바뀌었거나 갈라짐)면 red 「러너 폴더 동기화 실패 — <stderr 첫 줄> · 사람 세션이 cockpit-main 을 봐야 해요」 → **끝**.
+3. `git -C "$REPO" rev-parse HEAD` == `git -C "$REPO" rev-parse origin/main` 이 아니면 red 「러너 코드가 origin/main 과 달라요 — 멈춰 있어요」 → **끝**.
+   `ops/runner.sh` 도 같은 판정(HEAD == origin/main)으로 종료 9 — 두 겹이다.
+🔴 `data/insights/*.json` 은 **추적 파일**이다 — §5 캡처(`log-insight.py`)가 여기 쓰면 다음 실행의 2 가 실패할 수 있다. 그때 red 가 서고 사람 세션이 그 변경을 커밋한다(`events` 「커밋 필요」). 러너는 커밋하지 않는다.
 
 ## 2. 승인 집기
 
@@ -116,5 +119,6 @@ cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD
 - 🔴 **크레딧은 승인 문서가 있을 때만** — `gen-scenes`·`gen-clips`·`gen-say-clips`·음성은 3-a·3-b·3-d 안에서만 부른다. 거울·대조는 공짜다.
 - 🔴 **`approve-scenes.sh` 뒤에 그림이 바뀌면 해시가 깨진다** — 3-b 에서 그림을 다시 굽지 않는다. 바꾸려면 사장님이 `redo-cut` 을 누른다.
 - 🔴 **같은 승인을 둘이 집는 자리**는 `running` 선점(`if_version`)이 막는다 — 거절되면 그 승인은 남의 것이다.
-- 🔴 **원격·워크트리에서 돌리지 않는다** — `REPO` 하나다. 그림·클립·완성본은 gitignore 라 다른 체크아웃엔 없다.
+- 🔴 **`REPO`(cockpit-main) 하나에서만 돌린다** — 그림·클립·완성본은 gitignore 라 다른 체크아웃엔 없다. 러너가 만든 편의 산출물은 전부 여기 산다.
+  이 워크트리를 지우려면 먼저 `return-artifacts.sh`(ADR-0236) · `worktree-gc.sh` 는 유료 산출물이 있으면 안 지운다(ADR-0205).
 - `Artifact` asset 업로드는 20 MiB/파일 — 완성본이 넘으면 `video_too_large` 로 **그 사실을 적는다**(정지 그림으로 대신하지 않는다).

@@ -11,6 +11,7 @@
 #   ./ops/runner.sh state    <슬러그>                 폴더 상태(11단계) 한 낱말
 #   공통: --dry-run(부를 명령만 찍는다) · --json(결과 한 줄) · LT_ROOT(편 폴더·원장 루트 · 시험용) · LT_RUNNER_ALLOW_BRANCH=1(시험·개발)
 #         LT_RUNNER_FAKE_BRANCH=<이름>(시험 전용 · 본 체크아웃 브랜치를 꾸민다 — 짝 시험이 main 체크아웃에서도 같은 답을 내게 · 리뷰 #3)
+#         LT_RUNNER_FAKE_HEAD / LT_RUNNER_FAKE_ORIGIN_MAIN=<sha>(시험 전용 · HEAD == origin/main 판정을 꾸민다 · 2026-10-18)
 #
 # 🔴 첫 줄에서 본 체크아웃이 main 이 아니면 **아무것도 안 하고** 9 로 끝난다 — 옛 스크립트로 굽거나 없는 스크립트를 부른다
 #    (2026-10-16 현재 본 체크아웃은 feat/profile-link-goes-live · 커밋 위생 2 라 러너가 옮기지 않는다).
@@ -57,11 +58,18 @@ run() { # run <설명> <명령...>  — dry 면 찍고, 아니면 돌린다
   say "▶ $what"; "$@"
 }
 
-# ── 0) 안전 — main 인가 ───────────────────────────────────────────────────
+# ── 0) 안전 — 돌리는 코드가 origin/main 인가 ──────────────────────────────
+# 🔴 2026-10-18: 판정은 브랜치 **이름**이 아니라 **HEAD == origin/main** 이다. 러너는 자기 워크트리(.claude/worktrees/cockpit-main ·
+#    브랜치 runner-main · 매 실행 ff-only 로 맞춘다)에서 돌고, 본 체크아웃이 남의 브랜치여도 상관없다 — 이틀간 본 체크아웃이
+#    feat/… 에 서 있어 러너가 48번 첫 줄에서 멈췄다(0 데이터). `main` 이라는 이름은 그대로 통과(본 체크아웃이 main 일 때).
 BR="${LT_RUNNER_FAKE_BRANCH:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")}"
 if [ "$BR" != "main" ] && [ -z "${LT_RUNNER_ALLOW_BRANCH:-}" ]; then
-  echo "🔴 본 체크아웃이 main 이 아니에요($BR) — 러너를 멈춥니다. 옛 스크립트로 굽거나 없는 스크립트를 부르게 돼요." >&2
-  NOTE="본 체크아웃 $BR · main 아님"; finish 9
+  HEAD_SHA="${LT_RUNNER_FAKE_HEAD:-$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo "?")}"
+  MAIN_SHA="${LT_RUNNER_FAKE_ORIGIN_MAIN:-$(git -C "$REPO" rev-parse origin/main 2>/dev/null || echo "-")}"
+  if [ "$HEAD_SHA" != "$MAIN_SHA" ]; then
+    echo "🔴 돌리는 코드가 origin/main 이 아니에요($BR · HEAD ${HEAD_SHA:0:7} ≠ origin/main ${MAIN_SHA:0:7}) — 러너를 멈춥니다. 옛 스크립트로 굽거나 없는 스크립트를 부르게 돼요. 러너 워크트리를 먼저 맞추세요: git fetch origin && git merge --ff-only origin/main" >&2
+    NOTE="$BR · HEAD ≠ origin/main"; finish 9
+  fi
 fi
 case "$CMD" in script|pictures|redo-cut|ship|final|skip|capture|state) ;; *) echo "❌ 사용법: $(sed -n 4,12p "$0" | sed 's/^# *//')" >&2; exit 2 ;; esac
 [ -n "$SLUG" ] || { echo "❌ 슬러그가 필요합니다" >&2; exit 2; }
