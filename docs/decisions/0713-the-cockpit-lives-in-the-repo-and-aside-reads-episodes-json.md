@@ -5,6 +5,7 @@ date: 2026-10-16
 topic: pipeline
 supersedes:
 superseded-by:
+partially-superseded-by: 0718 (정정 절의 「본 체크아웃이 main 이 아니면 첫 줄에서 멈춘다」 한 줄 · 러너는 자기 워크트리에서 돈다)
 builds-on: 0481 (운영실 · D1 공장은 안 고친다 · D6 자율성) · 0712 (Buffer 가 증인) · 0186 (적재 = 승인)
 ---
 
@@ -88,7 +89,8 @@ A(아티팩트 + `db`)는 목업이 있고 이번 주에 선다. 종착지는 B(
 - `cockpit-propose` — `30 7 * * *` · `proposals` pending 이 3 미만이면 `performance-planner` → `reel-writer` → `check-storyboard.py`
   → `proposal-pack.py` 로 3편을 채운다.
 - 🔴 **한계 = 앱이 켜져 있을 때만 돈다.** 꺼진 시간의 승인은 켠 뒤 처리된다. 조종간 머리의 「러너 N분 전」이 그 감시다.
-- 🔴 **본 체크아웃이 `main` 이 아니면 첫 줄에서 멈추고** `today/strip` 에 🔴 를 쓴다(`ops/runner.sh` 종료 9 와 같은 자리).
+- ~~🔴 **본 체크아웃이 `main` 이 아니면 첫 줄에서 멈추고** `today/strip` 에 🔴 를 쓴다~~ → **2026-10-18 갈음**: 러너는 본 체크아웃을 보지 않는다 —
+  자기 워크트리(`cockpit-main`)를 ff-only 로 맞추고 HEAD == origin/main 인지만 본다([ADR-0718](0718-the-runner-runs-in-its-own-worktree.md) · 이틀 48번 멈춘 실측).
 - **재검토 2026-10-30** — 2주 실측에서 밤에 빠지는 날이 잦으면 원격(폰) 경로나 상시 러너로 옮긴다. 그 판단은 `events/` 원장이 한다.
 
 D5 의 「공장의 게이트는 러너 안에서 그대로 돈다 — 러너는 치지 않고 부른다」는 **그대로 산다.** 이 절이 D5 의 실행 주체만 갈음한다.

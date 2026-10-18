@@ -17,7 +17,7 @@ description: 조종간 제안함을 매일 07:30 에 대본 3편으로 채우는
 
 ## 1. 안전 — main 인가
 
-`cockpit-runner` §1 과 **같다**: `cd ~/dev/little-tale-marketing && git rev-parse --abbrev-ref HEAD` 가 `main` 이 아니면 `today/strip` 에 같은 🔴 를 쓰고(`meta:"cockpit-propose · <NOW>"`) **끝**.
+`cockpit-runner` §1 과 **같다**(전용 워크트리 `cockpit-main` 만들기 → `fetch` + `merge --ff-only origin/main` → HEAD == origin/main 확인 · ADR-0718). 어느 단계든 실패하면 `today/strip` 에 같은 🔴 를 쓰고(`meta:"cockpit-propose · <NOW>"`) **끝**. 모든 명령은 `REPO` 안에서.
 
 ## 2. 몇 편이 필요한가
 
