@@ -5,6 +5,7 @@ date: 2026-10-16
 topic: pipeline
 supersedes:
 superseded-by:
+partially-superseded-by: 0718 (정정 절의 「본 체크아웃이 main 이 아니면 첫 줄에서 멈춘다」 한 줄 · 러너는 자기 워크트리에서 돈다)
 builds-on: 0481 (운영실 · D1 공장은 안 고친다 · D6 자율성) · 0712 (Buffer 가 증인) · 0186 (적재 = 승인)
 ---
 
