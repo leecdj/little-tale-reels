@@ -19,6 +19,10 @@ R = sys.argv[2]; KST = dt.timezone(dt.timedelta(hours=9)); now = dt.datetime(202
 print("CMP", tr.compare({"buffer": 1000, "hand": 1015})["ok"], tr.compare({"buffer": 1000, "hand": 1100})["ok"], tr.compare({"buffer": 1000})["ok"],
       tr.compare({"buffer": 1000, "hand": None, "ig_api": 1010})["ok"], tr.compare({"buffer": None, "hand": None})["ok"])   # test_two_sources_only
 c = tr.compare({"buffer": 1000, "hand": 1100, "ig_api": 1010}); print("SPREAD", round(c["spread"], 3), len(c["pairs"]), c["pairs"][0]["a"] if c["pairs"] else None)
+# 측정 시각이 24h 넘게 다르면 그 짝은 안 견준다 — 캡처는 09-20 · Buffer 는 10-16 이면 수가 다른 게 당연하다(거짓 빨강 8/18 실측)
+sk = tr.compare({"buffer": 1000, "hand": 1500}, ats={"buffer": "2026-10-16T21:20+09:00", "hand": "2026-09-20T20:50+09:00"})
+ok = tr.compare({"buffer": 1000, "hand": 1015}, ats={"buffer": "2026-10-16T21:20+09:00", "hand": "2026-10-16T09:00+09:00"})
+print("SKEW", sk["ok"], len(sk["skipped"]), sk["why"] is not None, ok["ok"], ok["pairs"][0]["gap_h"])
 rec = {"views": 1000, "reach": 900, "saves": 10, "sends": 4, "hand": {"views": 1010, "reach": 950, "saves": 10}, "ig_api": {"reach": 905, "shares": 4}}
 tg = tr.triangulate(rec); print("TRI", tg["views"]["ok"], tg["reach"]["ok"], tg["saves"]["ok"], tg["shares"]["ok"], sorted(tg.keys()))
 # CLI — 원장 triangulation 블록 · 불일치 편은 stdout 과 exit 1
@@ -35,7 +39,8 @@ PYEOF
 OUT="$(python3 "$TMP" "$HERE" "$R" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT" | tail -5; exit 1; }
 g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
 t "compare — ±2% True · 10% False · 하나뿐 None · None 출처는 빼고 둘이면 비교 · 전부 None 이면 None (test_two_sources_only)" "$(g CMP)" "True False None True None"
-t "spread 는 최대 상대차 · 짝은 셋" "$(g SPREAD)" "0.1 3 buffer"
+t "spread 는 최대 상대차(큰 값 분모 · 100/1100) · 짝은 셋" "$(g SPREAD)" "0.091 3 buffer"
+t "시각 차 24h 초과 짝은 안 견준다(ok None · skipped 1 · why) · 같은 날은 견준다(gap 12.3h)" "$(g SKEW)" "None 1 True True 12.3"
 t "triangulate — views ±1% ok · reach 5.6% 불일치 · saves 같음 · shares(sends↔ig_api.shares) 같음 · 네 지표" "$(g TRI)" "True False True True ['reach', 'saves', 'shares', 'views']"
 t "CLI — 불일치가 있으면 exit 1 · 원장 블록 · 출처 하나뿐인 편은 None · 불일치 편·지표를 말한다" "$(g CLI)" "1 False True None True True"
 t "export — metrics.triangulation 통과" "$(g EXPORT)" "False None"

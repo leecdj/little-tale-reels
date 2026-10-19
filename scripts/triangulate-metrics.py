@@ -27,20 +27,41 @@ def _num(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-def compare(values, tol=TOL):
-    """values = {출처: 값|None}. 있는 출처가 둘 미만이면 ok None. 모든 짝의 상대차(큰 값 분모) 최댓값이 tol 이하면 True."""
+MAX_SKEW_H = 24   # 두 출처의 측정 시각이 이보다 멀면 «못 견준다»(ok None) — 지표는 자라므로 다른 날의 수를 같은 자로 재면 거짓 빨강이다 (실측 2026-10-19 · 18편 중 8편)
+
+
+def _hours_between(a, b):
+    try:
+        ta = dt.datetime.fromisoformat(str(a).replace("Z", "+00:00")); tb = dt.datetime.fromisoformat(str(b).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+    if ta.tzinfo is None: ta = ta.replace(tzinfo=KST)
+    if tb.tzinfo is None: tb = tb.replace(tzinfo=KST)
+    return abs((ta - tb).total_seconds()) / 3600.0
+
+
+def compare(values, tol=TOL, ats=None):
+    """values = {출처: 값|None} · ats = {출처: 측정 시각|None}. 있는 출처가 둘 미만이면 ok None.
+    짝의 측정 시각이 둘 다 있고 MAX_SKEW_H 보다 멀면 그 짝은 안 견준다(skipped). 견줄 짝이 없으면 ok None.
+    견준 짝의 상대차(큰 값 분모) 최댓값이 tol 이하면 True."""
+    ats = ats or {}
     have = [(k, _num(v)) for k, v in values.items() if _num(v) is not None]
     if len(have) < 2:
-        return {"ok": None, "spread": None, "pairs": [], "n": len(have)}
-    pairs, worst = [], 0.0
+        return {"ok": None, "spread": None, "pairs": [], "skipped": [], "n": len(have), "why": "출처가 둘 미만"}
+    pairs, skipped, worst = [], [], 0.0
     for i in range(len(have)):
         for j in range(i + 1, len(have)):
             (a, va), (b, vb) = have[i], have[j]
+            gap = _hours_between(ats.get(a), ats.get(b)) if (ats.get(a) and ats.get(b)) else None
+            if gap is not None and gap > MAX_SKEW_H:
+                skipped.append({"a": a, "b": b, "gap_h": round(gap, 1)}); continue
             big = max(abs(va), abs(vb))
             rel = (abs(va - vb) / big) if big else 0.0
             worst = max(worst, rel)
-            pairs.append({"a": a, "b": b, "va": va, "vb": vb, "rel": round(rel, 4)})
-    return {"ok": worst <= tol, "spread": round(worst, 4), "pairs": pairs, "n": len(have)}
+            pairs.append({"a": a, "b": b, "va": va, "vb": vb, "rel": round(rel, 4), "gap_h": (round(gap, 1) if gap is not None else None)})
+    if not pairs:
+        return {"ok": None, "spread": None, "pairs": [], "skipped": skipped, "n": len(have), "why": f"측정 시각이 {MAX_SKEW_H}h 넘게 달라 못 견준다"}
+    return {"ok": worst <= tol, "spread": round(worst, 4), "pairs": pairs, "skipped": skipped, "n": len(have), "why": None}
 
 
 def triangulate(rec, tol=TOL):
@@ -48,8 +69,9 @@ def triangulate(rec, tol=TOL):
     hand, api = rec.get("hand") or {}, rec.get("ig_api") or {}
     for metric, cols in METRICS.items():
         vals = {"buffer": rec.get(cols["buffer"]), "hand": hand.get(cols["hand"]), "ig_api": api.get(cols["ig_api"])}
-        c = compare(vals, tol)
-        c["at"] = {"buffer": rec.get("measured_at"), "hand": hand.get("measured_at"), "ig_api": api.get("measured_at")}
+        ats = {"buffer": rec.get("measured_at"), "hand": hand.get("measured_at"), "ig_api": api.get("measured_at")}
+        c = compare(vals, tol, ats)
+        c["at"] = ats
         out[metric] = c
     return out
 
