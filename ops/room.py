@@ -113,6 +113,7 @@ def product_daily(dry: bool):
         print("  ⓘ 제품 RPC 가 잠겨 있다 — _product_daily.json 은 그대로")
         return
     import importlib.util
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     spec = importlib.util.spec_from_file_location("ai", os.path.join(ROOT, "scripts", "attribute-inflow.py"))
     ai = importlib.util.module_from_spec(spec); spec.loader.exec_module(ai)
     days = ai.ingest_trend(rows)

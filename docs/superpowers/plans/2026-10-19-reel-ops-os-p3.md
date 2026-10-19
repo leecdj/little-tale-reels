@@ -1,122 +1,166 @@
-# P3 보드 — 표·차트 · 시계 이사 Implementation Plan
+# P3 결정 보드 Implementation Plan (v2 · 2026-10-19 15:12 다시 씀)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 조종간 성과판에 전체 편 표와 차트 셋을 붙이고, 멈춘 수집 시계를 러너 워크트리로 옮겨 매일 숫자가 다시 흐르게 한다.
+**Goal:** 조종간 성과판을 «매주 바꿀 변수 하나를 고르는 결정 보드»로 — 판정 원장(Wilson 구간 · 사전 등록 증거) · 48시간 유입 귀속 · 세 출처 삼각 대조 · 유지 곡선 칸 · 표와 차트 넷 · 빠진 날 알림 · 주간 원장 커밋.
 
-**Architecture:** 시계 셋은 `cockpit-main`(ADR-0718)에서 돌고 원장을 거기 쓴다 · 러너 거울이 그 원장을 db 로 옮긴다(`account/snapshots` 문서 추가) · 페이지는 db 만 읽어 표·차트를 그린다(Chart.js 4.4.1 UMD · cdnjs) · 원장의 main 커밋은 주간 전용 작업이 `branch-start --worktree` + `branch-finish` 로 한다.
+**Architecture:** 원본은 원장(`data/insights`)에만 쌓인다(Buffer 최상위 · `hand` · `ig_api` · `retention` · `inflow` · `triangulation`). 세 판정기(`judge-episodes.py` · `attribute-inflow.py` · `triangulate-metrics.py`)는 **순수 함수 + 얇은 CLI** 로 원장을 읽고 원장·`data/judgments/` 에 쓴다. `export-episodes.py` 가 그걸 `episodes.json` 과 db 배치(`episodes` · `account/snapshots` · `judgments/{id16}`)로 옮기고, 페이지는 db 만 읽어 표·차트·판정 뷰를 그린다. 러너 §6 이 매 실행 셋을 순서대로 부른다. 시계는 `cockpit-main`(Task 1 · 끝).
 
-**Tech Stack:** bash 3.2 · python3 · launchd(`ops/install-schedule.sh --repo`) · claude.ai 아티팩트(db·assets·user) · Chart.js 4.4.1 · Claude 예약 작업.
+**Tech Stack:** bash 3.2 · python3(표준 라이브러리만 · Wilson 은 손으로) · launchd · claude.ai 아티팩트(db·assets·user) · Chart.js 4.4.1 UMD(cdnjs) · Claude 예약 작업.
 
-**Spec:** `docs/superpowers/specs/2026-10-16-reel-ops-performance-os-design.md` §3-9 (2026-10-19 추가) · ADR-0713 · ADR-0718.
+**Spec:** `docs/superpowers/specs/2026-10-16-reel-ops-performance-os-design.md` §3-9(v2) · §3-5(자) · `docs/SCORECARD.md`(C12 교훈 · 합격선) · ADR-0713 · ADR-0718.
 
 ## Global Constraints
 
-- **빈칸은 `null`**(절대룰 7) · 차트는 null 을 **그리지 않는다**(0 으로 그리지 않는다).
-- **외부 스크립트는 cdnjs 고정 버전만**: `https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js` (HTTP 200 실측 2026-10-19).
-- **화면·알림 문장은 해요체.** 스크립트 로그는 기존 관례.
-- **러너 워크트리 밖에서 시계를 걸지 않는다** — plist 의 `WorkingDirectory`·`ProgramArguments` 가 `cockpit-main` 을 가리켜야 한다(`--repo`).
-- **러너·시계는 git 을 쓰지 않는다**(ADR-0718 의 ff-only 한 줄만 예외). 원장 커밋은 전용 주간 작업만.
-- **커밋은 자기 파일만** · bash 3.2 · 파이썬은 임시 파일로 · 고정 이름 임시 파일 금지(`$$`).
-- **ADR 번호는 받는다**(`adr-claim.sh`). 이 계획은 새 ADR 없이 ADR-0718 「Consequences」와 ADR-0713 D3 의 경로 한 줄만 고친다.
+- **빈칸은 `null`**(절대룰 7). 판정기는 원본이 없으면 `null`·`모름` 을 쓴다. 차트는 null 을 그리지 않는다.
+- **Wilson 95%**: `z=1.96` · `k` 성공 `n` 분모 · 분모 0 이면 `null`. **중앙값 배수 자**: 1.5배 이김 · 0.7배 짐(§3-5). **직전 편 5 미만이면 모름**(C12).
+- **사전 등록 증거** 순서: ① 가설이 적힌 원장 파일의 첫 커밋 시각(`git log --diff-filter=A --format=%cI -1 -- <file>`) ② `storyboard.json meta.proposal.at` ③ `.approved-script` 둘째 줄 → 없으면 `null`(「증거 없음」).
+- **삼각 대조 허용 오차 ±2%**(상대 · 분모는 큰 값) · 출처가 둘 미만이면 `ok: null`.
+- **48시간 창**: `[posted_at, posted_at+48h)` 일별 합(경계 날은 비례) · 기준선 = 직전 7일 일평균 × 2 · 일별 원본 없으면 `null`.
+- **외부 스크립트는 cdnjs 고정 버전만**: `https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js`.
+- **화면·알림 문장은 해요체** · 스크립트 로그는 기존 관례 · bash 3.2 · 파이썬은 임시 파일로 · 고정 이름 임시 파일 금지(`$$`) · 커밋은 자기 파일만.
+- **러너·시계·판정기는 git 을 쓰지 않는다**(사전 등록 증거의 `git log` **읽기**만 예외 · ADR-0718 ff-only 예외 그대로). 원장 커밋은 주간 전용 작업만.
+- 규칙·ADR 번호는 받는다. 이 계획은 새 ADR 없음(§3-9 v2 가 결정 · ADR-0718 Consequences 한 줄).
 
 ## Review Focus
 
-1. **시계가 `cockpit-main` 의 추적 파일(`data/insights`)을 고친 뒤 main 이 같은 파일을 바꾸면** 러너의 ff-only 가 막힌다 — 띠에 🔴 가 서고 사람이 `git -C cockpit-main checkout -- data/insights` 뒤 다시 수집한다. → Task 1 문서(ADR-0718 Consequences) · Task 4 주간 커밋이 그 창을 좁힌다
-2. **`account/snapshots` 문서가 이미 있는데 versions 지도에 없으면** 배치 전체가 거절된다(리뷰 #1 과 같은 병). → Task 2 `db_batches` 가 `account/snapshots` 키를 읽는 시험 · 러너 스킬 §6 이 `account` 컬렉션도 list 한다
-3. **83편 표가 폰에서 가로로 터진다** → Task 3 `overflow-x:auto` 컨테이너 + `min-width:0` · 짝 시험이 문자열로 본다
-4. **지표가 null 인 편이 차트에 0 으로 찍힌다**(절대룰 7) → Task 3 `chartData()` 가 null 을 건너뛰는 시험(node 로 함수만 돌린다)
-5. **주간 커밋 작업이 러너와 같은 워크트리를 만진다** → Task 4 는 `branch-start --worktree` 로 **새** 워크트리에 복사해 커밋한다 · cockpit-main 은 읽기만
+1. **분모가 작은 편이 «이김»으로 뜬다** — 도달 N 에 팔로우 N 같은 편. Wilson 하한이 중앙값을 넘어야만 이김 · 직전 5편 미만이면 모름. → Task 3 `test_small_n_is_unknown`
+2. **사전 등록 «증거 없음»이 «사전 등록됨»처럼 보인다** — `preregistered` 는 `true|false|null` 셋이고 페이지는 null 을 「증거 없음」으로 그린다. → Task 3 `test_evidence_null_when_no_timestamp` · Task 6 문자열
+3. **세 출처 중 둘만 있을 때 비교 짝이 틀린다**(hand 만 있고 api 없음) — 있는 짝만 비교, 하나뿐이면 `ok: null`. → Task 5 `test_two_sources_only`
+4. **48시간 창이 날짜 경계를 반올림한다** — 19:00 게시면 첫날 5시간·둘째날 24시간·셋째날 19시간 비례. → Task 4 `test_window_prorates_days`
+5. **거울 배치가 collection 셋을 섞어 한 문서가 두 번 들어간다**(같은 batch 에 같은 doc 두 번은 거절) — doc 당 한 항목. → Task 2/3 `test_batch_has_no_duplicate_docs`
 
 ---
 
-### Task 1: 시계 이사 — launchd 셋을 `cockpit-main` 에 건다
+### Task 1: 시계 이사 — ✅ 끝 (2026-10-19 15:09 · 커밋 417a10f1)
+
+plist 셋이 `cockpit-main` 을 가리키고 아침 dry-run 86편. 장부에 complete.
+
+---
+
+### Task 2: 원장 칸 — 유지 곡선 3값 + 계정 거울
 
 **Files:**
-- Modify: `ops/install-schedule.sh`(필요하면 `--repo` 검증 한 줄) · `ops/install-schedule.test.sh`
-- Modify: `docs/decisions/0718-the-runner-runs-in-its-own-worktree.md`(Consequences: 시계도 거기서) · `docs/decisions/0713-…json.md`(D3: Aside 경로 `cockpit-main/data/episodes.json`) · `docs/USER-TASKS.md`(P6 ① 삭제 · Aside 에게 경로 한 줄)
+- Modify: `scripts/log-insight.py` · `scripts/log-insight.test.sh` · `scripts/export-episodes.py` · `scripts/export-episodes.test.sh`
 
 **Interfaces:**
-- Consumes: `ops/install-schedule.sh --job all --repo <path>` (이미 있음 · plist 의 `WorkingDirectory`·`ProgramArguments` 에 `<path>` 가 박힌다)
-- Produces: `~/Library/LaunchAgents/com.littletale.opsroom.{morning,preflight,postflight}.plist` 가 `cockpit-main` 을 가리킨다 · `cockpit-main/data/episodes.json` 이 매일 07:00 다시 써진다
+- `log-insight.py <slug> --ret2 F --ret5 F --ret15 F` → `rec["retention"] = {"2s": F, "5s": F, "15s": F}`(없는 값은 null 유지 · 병합) + `rec["hand"]["retention"]` 같은 꼴 + `hand.measured_at`.
+- `export-episodes.episode_row` 의 `metrics` 에 `"retention": {...}|None` 추가.
+- `export-episodes.build()` 결과에 `"account": {snapshots, follow_attribution, ig_api_daily, updated_at}|None`.
+- `export-episodes.db_batches(episodes, existing, buffer_ok=True, account=None, judgments=None)` — `account` 가 있으면 `account/snapshots` 한 항목(기존이면 `update`+`if_version` · 키 `existing["account/snapshots"]`). `judgments` 는 Task 3 에서 채운다(지금은 None 허용).
 
-- [ ] **Step 1: 시험** — `ops/install-schedule.test.sh` 에 단언: `--print-plist --job morning --repo /tmp/x` 출력에 `<string>/tmp/x/ops/room.py</string>` 와 `<key>WorkingDirectory</key><string>/tmp/x</string>` 가 있다(이미 있으면 그대로 · 없으면 추가).
-- [ ] **Step 2: 실패 확인 / 통과 확인** — Run: `bash ops/install-schedule.test.sh` · Expected: PASS.
-- [ ] **Step 3: 설치** — `cd <cockpit-main> && ./ops/install-schedule.sh --job all --repo "$PWD"` · Expected: 셋 다 「✅ 걸려 있음」 · `grep -c cockpit-main ~/Library/LaunchAgents/com.littletale.opsroom.*.plist` → 3개 파일 모두 ≥ 2.
-- [ ] **Step 4: 한 바퀴** — `cd <cockpit-main> && python3 ops/room.py morning --dry-run` · Expected: 수집·대조·export 단계가 실패 없이 돈다(토큰 없음은 ⓘ 로 건너뜀).
-- [ ] **Step 5: 문서** — ADR-0718 Consequences 의 「아직 본 체크아웃에 기대는 것」 줄을 「2026-10-19 시계도 cockpit-main 으로 옮겼다(설계서 §3-9 D1)」로 · ADR-0713 D3 에 「Aside 경로는 `.claude/worktrees/cockpit-main/data/episodes.json`(2026-10-19)」 한 줄 · USER-TASKS P6 ① 을 「Aside 에게 episodes.json 경로를 알려 주세요」 한 줄로.
-- [ ] **Step 6: 커밋** — `git add ops/install-schedule.sh ops/install-schedule.test.sh docs/decisions/0718-the-runner-runs-in-its-own-worktree.md docs/decisions/0713-the-cockpit-lives-in-the-repo-and-aside-reads-episodes-json.md docs/USER-TASKS.md`.
+- [ ] **Step 1: 시험** — `log-insight.test.sh`: `--ret2 80 --ret5 55 --ret15 30` 뒤 `d['retention']['5s'] == 55.0` · `d['hand']['retention']['2s'] == 80.0` · 다시 `--ret15 25` 만 주면 `2s` 는 80 그대로, `15s` 는 25. `export-episodes.test.sh`: 원장에 `retention` 이 있는 편 → `metrics.retention["5s"]` · 없으면 `None`; ACCOUNT ×4 단언(이미 적음).
+- [ ] **Step 2: 실패 확인** — Run: `bash scripts/log-insight.test.sh; bash scripts/export-episodes.test.sh` · Expected: 새 단언 ❌.
+- [ ] **Step 3: 구현** — 위 시그니처 그대로.
+- [ ] **Step 4: 통과 확인** — Expected: 둘 다 PASS.
+- [ ] **Step 5: 커밋** — `git add scripts/log-insight.py scripts/log-insight.test.sh scripts/export-episodes.py scripts/export-episodes.test.sh`.
 
 ---
 
-### Task 2: 거울에 계정 문서 — `account/snapshots`
+### Task 3: 판정 원장 — `scripts/judge-episodes.py`
 
 **Files:**
-- Modify: `scripts/export-episodes.py` · `scripts/export-episodes.test.sh` · `.claude/skills/cockpit-runner/SKILL.md`(§6)
+- Create: `scripts/judge-episodes.py` · `scripts/judge-episodes.test.sh` · `data/judgments/.gitkeep`
+- Modify: `scripts/export-episodes.py`(+`judgments`) · `scripts/export-episodes.test.sh`
 
-**Interfaces:**
-- Produces: `build()` 결과에 `"account": {"snapshots": [...], "follow_attribution": {...}|null, "updated_at": ...}` 블록(`data/insights/_account.json` 그대로 · 없으면 `null`) — Aside 는 모르는 칸을 무시한다.
-- Produces: `db_batches(episodes, existing, buffer_ok, account=None)` → `account` 가 있으면 첫 묶음에 `{"op": "set"|"update", "collection": "account", "doc_id": "snapshots", "data": account, "if_version"?}` 하나 추가. 기존 여부는 `existing.get("account/snapshots")`.
-- `read_existing(path)` 는 `"account/snapshots": V` 키를 그대로 받는다(이미 str 키 전부 받는다).
+**Interfaces (순수 함수 · 시험이 import 한다):**
+- `wilson(k: int, n: int, z=1.96) -> (lo, hi)|None` (n==0 → None).
+- `baseline(prev_values: list[float]) -> float|None` (len<5 → None · 중앙값).
+- `judge_rate(k, n, prev_rates) -> {"verdict": "이김"|"짐"|"모름", "value", "ci", "baseline", "n_prev", "reason"}` — 하한>baseline 이김 · 상한<baseline 짐 · 그 밖·None 모름.
+- `judge_count(value, prev_values) -> 같은 꼴` — ≥1.5× 이김 · ≤0.7× 짐.
+- `gate_for(test_variable: str|None, meta_gate: str|None) -> "reach"|"follow"|"share"|"save"` — `meta_gate` 우선 · `hook→reach` · `ending|payoff_wording|cta→follow` · `topic→reach` · 그 밖 `follow`.
+- `evidence(folder, ledger_path, sent_at) -> {"hypothesis_at", "sent_at", "preregistered": bool|None, "source"}`.
+- `judge_episode(ep: dict, prev: list[dict], folder, ledger_path, now) -> dict|None` — `posted_at` 7일 미만이면 None(`--force` 로 무시) · 가설·변수 없으면 None.
+- CLI: `python3 scripts/judge-episodes.py [--root R] [--json] [--force] [--only <slug>]` → `data/judgments/<slug>.json` = `{slug, ep, judged_at, variable, hypothesis, gate, value, ci, baseline, n_prev, verdict, reason, evidence}` · stdout 한 줄 요약(`판정 N · 이김 a 짐 b 모름 c`).
+- `export-episodes`: `episode_row` 에 `"judgment": {verdict, gate, value, baseline, preregistered}|None` · `build()` 에 `"judgments": [...]`(전체) · `db_batches(..., judgments=[...])` → `judgments/{id16(slug)}` 문서들(`existing["judgments/<id16>"]` 로 update).
 
-- [ ] **Step 1: 시험** — `_account.json` 을 임시 루트에 두고 `build()` → `out["account"]["snapshots"][0]["followers"] == 47`; `db_batches(eps, {"account/snapshots": 4}, account=out["account"])` → 첫 묶음에 `collection == "account"` 항목이 **하나** · `op == "update"` · `if_version == 4`; `existing` 에 없으면 `set`; `_account.json` 없으면 `out["account"] is None` 이고 배치에 account 항목이 없다.
-- [ ] **Step 2: 실패 확인** — Run: `bash scripts/export-episodes.test.sh` · Expected: 새 단언 3줄 ❌.
-- [ ] **Step 3: 구현** — `build()` 끝에 `account` 블록 · `db_batches` 에 `account=None` 인자 · `main()` 이 `account=out.get("account")` 로 부른다.
-- [ ] **Step 4: 통과 확인** — Run: `bash scripts/export-episodes.test.sh` · Expected: `PASS N FAIL 0`.
-- [ ] **Step 5: 러너 스킬 §6** — 1 에 「`ArtifactData get account/snapshots` 도 한 번 — 있으면 그 `version` 을 지도에 `"account/snapshots": V` 로」 · 2 의 출력 설명에 「account 문서 1 포함」.
-- [ ] **Step 6: 커밋** — `git add scripts/export-episodes.py scripts/export-episodes.test.sh .claude/skills/cockpit-runner/SKILL.md`.
+- [ ] **Step 1: 시험** — `wilson(N)` 하한 < 0.05 이고 상한 > 0.001 · `judge_rate(2,120,[0.001]*5)` 의 verdict == "모름"(`test_small_n_is_unknown`) · `judge_rate(30,1000,[0.005]*5)` == "이김" · `judge_rate(0,1000,[0.01]*5)` == "짐" · `baseline([1,2,3,4])` is None · `judge_count(1600,[1000]*5)` == "이김" · `gate_for("hook",None)=="reach"` · `gate_for("x","save")=="save"` · `evidence` 에 타임스탬프가 하나도 없으면 `preregistered is None`(`test_evidence_null_when_no_timestamp`) · `meta.proposal.at < sent_at` 이면 True · 배치에 같은 doc_id 가 두 번 없다(`test_batch_has_no_duplicate_docs`).
+- [ ] **Step 2: 실패 확인** · **Step 3: 구현** · **Step 4: 통과 확인** — Run: `bash scripts/judge-episodes.test.sh; bash scripts/export-episodes.test.sh`.
+- [ ] **Step 5: 실물 한 번** — `python3 scripts/judge-episodes.py --root <cockpit-main> --json | tail -3` (쓴다 · 원장이 아니라 `data/judgments/`).
+- [ ] **Step 6: 커밋**.
 
 ---
 
-### Task 3: 페이지 — 성과판 «표» 뷰 + 차트 셋
+### Task 4: 48시간 귀속 — `scripts/attribute-inflow.py`
+
+**Files:**
+- Create: `scripts/attribute-inflow.py` · `scripts/attribute-inflow.test.sh`
+- Modify: `ops/room.py`(아침에 `admin_daily_trend` 를 `data/insights/_product_daily.json` 으로 · 잠기면 건너뜀) · `scripts/export-episodes.py`(`metrics.inflow` 통과) · `scripts/export-episodes.test.sh`
+
+**Interfaces:**
+- `window_sum(series: dict[str, float], start_iso: str, hours=48) -> float|None` — 날짜 경계 비례(`test_window_prorates_days`: 19:00 게시 · 일별 24 씩 → 48.0) · 창의 어느 날이든 없으면 None.
+- `baseline_daily(series, start_iso, days=7) -> float|None` — 직전 7일 일평균(하나라도 없으면 None).
+- `attribute(posted_at, series) -> {"window", "baseline2d", "lift", "source"}|None`.
+- CLI: `python3 scripts/attribute-inflow.py [--root R] [--json]` → 편마다 `rec["inflow"] = {"visits": {...}|None, "product_visits": {...}|None, "payments": {...}|None, "computed_at"}` (시계열: `_account.json["ig_api_daily"][day]["profile_views"]` · `_product_daily.json[day]["visits"|"payments"]`).
+- `room.py morning`: `soft("제품 일별", ...)` 가 `probe-wwai` 의 `admin_daily_trend`(30일)를 `_product_daily.json` 에 upsert(day → {visits, payments, books}) · 잠기면 조용히 건너뛴다(기존 관례).
+
+- [ ] **Step 1: 시험** — 위 셋 + `attribute` 가 시계열 없으면 None + CLI 가 `inflow` 블록을 쓴다(`--json`) + export 가 `metrics.inflow` 로 통과.
+- [ ] **Step 2~4** — RED → 구현 → GREEN. Run: `bash scripts/attribute-inflow.test.sh; bash scripts/export-episodes.test.sh`.
+- [ ] **Step 5: 커밋**.
+
+---
+
+### Task 5: 삼각 대조 — `scripts/triangulate-metrics.py`
+
+**Files:**
+- Create: `scripts/triangulate-metrics.py` · `scripts/triangulate-metrics.test.sh`
+- Modify: `scripts/export-episodes.py`(`metrics.triangulation` 통과) · `scripts/export-episodes.test.sh`
+
+**Interfaces:**
+- `compare(values: dict[str, float|None], tol=0.02) -> {"ok": bool|None, "spread": float|None, "pairs": [...]}` — 있는 출처 둘 미만이면 `ok: None`(`test_two_sources_only`) · 최대 상대차 ≤ tol 이면 True.
+- `triangulate(rec) -> {metric: compare(...)}` for `views reach saves shares` with sources `buffer`(최상위) · `hand` · `ig_api`.
+- CLI: `python3 scripts/triangulate-metrics.py [--root R] [--json]` → `rec["triangulation"]` 쓰기 · 불일치 편 목록 stdout · exit 1 if any mismatch.
+
+- [ ] **Step 1: 시험** — `compare({"buffer":1000,"hand":1015})["ok"] is True` · `({"buffer":1000,"hand":1100})` False · `({"buffer":1000})` None · `({"buffer":1000,"hand":None,"ig_api":1010})` True.
+- [ ] **Step 2~4** — RED → 구현 → GREEN.
+- [ ] **Step 5: 실물** — `python3 scripts/triangulate-metrics.py --root <cockpit-main>` (hand 가 있는 18편) · 결과를 장부에.
+- [ ] **Step 6: 커밋**.
+
+---
+
+### Task 6: 페이지 — 표 · 차트 넷 · 판정 뷰 · 유지 캡처 칸
 
 **Files:**
 - Modify: `ops/cockpit/index.html` · `ops/cockpit/index.test.sh`
-- Publish: `Artifact` url `https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4`(capabilities 생략 = 유지)
+- Publish: 같은 url.
 
 **Interfaces:**
-- Consumes: `episodes` 구독(이미) · `db.doc("account/snapshots").onSnapshot` (새 구독 하나).
-- Produces (페이지 안 순수 함수 · 시험이 node 로 부른다): `tableRows(pub)` → 정렬 가능한 행 배열 `{ep, slug, band, posted_at, views, reach, saves, shares, follows, follow_rate, visits, skip, tv, ending, status}` (null 은 null 그대로) · `chartReach(pub)` → `{labels:[EP…], reach:[…], median5:[…]}` (reach null 인 편은 **빠진다**) · `chartGates(pub)` → `[{x: reach, y: follow_rate, tv}]` (둘 다 숫자인 편만) · `chartAccount(snapshots)` → `{labels:[measured_at…], followers:[…], visits:[…]}`.
-- 화면: 성과판 머리에 «카드 | 표 | 차트» 세그먼트(상태는 localStorage try/catch) · 표는 `<div class="tablewrap" style="overflow-x:auto">` 안 · 머리 클릭 정렬(숫자 desc 기본 · null 은 맨 뒤) · 차트는 `<canvas>` 셋 · Chart.js 는 `<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js">` 를 인라인 스크립트 **앞**에 · 로드 실패(`window.Chart` 없음)면 차트 자리에 「차트 라이브러리를 못 불러왔어요」 한 줄.
-- 순수 함수는 `window.LT = {tableRows, chartReach, chartGates, chartAccount}` 로 노출하고 `typeof module!=='undefined'` 면 `module.exports` 도 — 시험이 추출해 node 로 돌린다.
+- 구독 둘 추가: `db.doc("account/snapshots")` · `db.collection("judgments")`.
+- 순수 함수(`window.LT` + `module.exports`): `tableRows(pub, judgments)` → `{ep, slug, band, posted_at, views, reach, saves, shares, follows, follow_rate, follow_ci:[lo,hi]|null, visits, ret5, verdict, preregistered, tv, ending, status}` · `chartReach(pub)` → `{labels, reach, median5}`(reach null 편 제외) · `chartGates(pub)` → `[{x,y,tv}]` · `chartAccount(account)` → `{labels, followers, visits}`(`ig_api_daily` 우선 · 없으면 snapshots) · `chartRetention(pub)` → `[{slug, tv, points:[r2,r5,r15]}]`(세 값 다 있는 편만).
+- 화면: 성과판 세그먼트 «카드 | 표 | 차트 | 판정» · 표는 `.tablewrap{overflow-x:auto}` 머리 클릭 정렬 · 차트 넷 `<canvas>` · 판정 뷰는 편마다 가설·판정 칩(이김 🟢 짐 🔴 모름 ⚪)·자·`preregistered` 가 null 이면 「증거 없음」 · 캡처 칸에 유지 2s/5s/15s 세 입력 → `captures` 문서에 `ret2 ret5 ret15`.
+- Chart.js 로드 실패면 차트 자리에 「차트 라이브러리를 못 불러왔어요」.
 
-- [ ] **Step 1: 시험** — `index.test.sh` 에 ① 문자열: `Chart.js/4.4.1/chart.umd.min.js` · `doc("account/snapshots")` · `class="tablewrap"` · `overflow-x:auto` ② node: 스크립트 추출 후 `LT.chartReach([{m:{reach:N},ep:1,posted_at:'2026-01-01'},{m:{reach:null},ep:2,posted_at:'2026-01-02'}])` → `labels.length == 1`(null 편 빠짐) · `LT.tableRows` 가 `follow_rate` 를 `follows/reach*N` 소수 2자리로, reach null 이면 `null` · `LT.chartGates` 가 둘 다 숫자인 편만.
-- [ ] **Step 2: 실패 확인** — Run: `bash ops/cockpit/index.test.sh` · Expected: 새 단언 ❌.
-- [ ] **Step 3: 구현** — 뷰 세그먼트 · 표 · 차트 셋 · 순수 함수 넷 · 테마 토큰으로 차트 색(`getComputedStyle(document.documentElement).getPropertyValue('--inner')` 등) · 다크 모드에서도 축 글자색 토큰.
-- [ ] **Step 4: 통과 확인** — Run: `bash ops/cockpit/index.test.sh` · Expected: PASS.
-- [ ] **Step 5: 발행** — `Artifact` publish(같은 url · label 「v2 표·차트」).
-- [ ] **Step 6: 커밋** — `git add ops/cockpit/index.html ops/cockpit/index.test.sh`.
+- [ ] **Step 1: 시험** — 문자열: `Chart.js/4.4.1/chart.umd.min.js` · `doc("account/snapshots")` · `collection("judgments")` · `class="tablewrap"` · `overflow-x:auto` · `증거 없음` · `ret15`; node: `LT.chartReach` 가 null 편을 뺀다 · `LT.tableRows` 가 `follow_rate` 소수 2자리 % 와 reach null→null · `LT.chartRetention` 이 세 값 없는 편을 뺀다 · `LT.chartGates` 둘 다 숫자만.
+- [ ] **Step 2~4** — RED → 구현 → GREEN. Run: `bash ops/cockpit/index.test.sh`.
+- [ ] **Step 5: 발행** — label 「v2 결정 보드」.
+- [ ] **Step 6: 커밋**.
 
 ---
 
-### Task 4: 빠진 날 알림 + 주간 원장 커밋
+### Task 7: 러너 §5·§6 + 주간 원장 커밋 + 독립 검증 문서
 
 **Files:**
-- Modify: `.claude/skills/cockpit-runner/SKILL.md`(§6-4 뒤에 「수집 신선도」)
+- Modify: `.claude/skills/cockpit-runner/SKILL.md`(§5 캡처에 `--ret2/5/15` · §6 에 judge → attribute → triangulate → 거울(episodes·account·judgments) → 수집 신선도) · `scripts/worktree-gc.sh`(+`cockpit-main` 이름 예외 ⑤) · `scripts/worktree-gc.test.sh` · `docs/SCORECARD.md`(「독립 검증」 4줄) · `docs/USER-TASKS.md`(P6: 월 08:00 앱 · 유지 그래프 캡처는 Aside)
 - Create: `.claude/skills/cockpit-ledger-commit/SKILL.md` · 예약 작업 `cockpit-ledger-commit`(`0 8 * * 1`)
-- Modify: `docs/USER-TASKS.md`(P6 에 「월요일 08:00 원장 커밋 — 앱 켜 두기」 한 줄)
 
-**Interfaces:**
-- 러너 §6 「수집 신선도」: `python3 - <<'PY'` 로 `data/insights/*.json` 의 `measured_at` 최댓값을 읽어 `NOW − max > 36h` 면 `today/strip` 에 `{level:"warn", html:"수집이 <N>일째 안 돌았어요 — 07:00 시계(launchd)를 봐 주세요 · 마지막 <날짜>"}` + 그날 `events` 에 「수집 경고 보냄」이 없으면 `./scripts/send-telegram.sh --text "…"` 한 번 + events 기록.
-- `cockpit-ledger-commit` 절차: `cd ~/dev/little-tale-marketing/.claude/worktrees/cockpit-main` 에서 `git status --porcelain -- data/` 가 비면 끝 → 아니면 `./scripts/branch-start.sh chore/ledger-<YYYY-MM-DD> --worktree`(새 워크트리) → `cp -p` 로 `data/insights/*.json` · `data/episodes.json` 복사 → 그 워크트리에서 `git add data/insights data/episodes.json`(디렉터리는 훅이 막으면 porcelain -z + xargs -0) → 커밋 「원장 주간 커밋 — <날짜>」 → `./scripts/branch-finish.sh` → 끝나면 `git -C cockpit-main checkout -- data/` **하지 않는다**(다음 ff-only 가 같은 내용이라 통과한다 · 다르면 그때 🔴).
-
-- [ ] **Step 1: 스킬 둘 수정·작성** (시험 없음 · 스킬 텍스트).
-- [ ] **Step 2: 예약 작업 생성** — `create_scheduled_task`(`cockpit-ledger-commit` · `0 8 * * 1` · 프롬프트 = §1 main 확인 없이 cockpit-main 경로 고정 + SKILL.md Read).
-- [ ] **Step 3: 손으로 한 번** — `run_scheduled_task cockpit-ledger-commit` → 오늘 cockpit-main 에 바뀐 원장이 있으면 PR 하나가 main 에 간다 · 없으면 「바뀐 것 없음」.
-- [ ] **Step 4: 커밋** — `git add .claude/skills/cockpit-runner/SKILL.md .claude/skills/cockpit-ledger-commit/SKILL.md docs/USER-TASKS.md`.
+- [ ] **Step 1: gc 시험** — `worktree-gc.test.sh` 에 「스크립트에 cockpit-main 예외가 있다」 문자열 단언 → RED → 한 줄 → GREEN.
+- [ ] **Step 2: 스킬·문서** — 위 그대로. 수집 신선도: 원장 `measured_at` 최댓값이 36h 넘게 낡으면 띠 🟡 + `send-telegram.sh` 하루 한 번(events 로 센다).
+- [ ] **Step 3: 예약 작업** — `create_scheduled_task cockpit-ledger-commit` · 손으로 한 번.
+- [ ] **Step 4: 커밋**.
 
 ---
 
-### Task 5: 끝 — main 도착 + 시계 확인
+### Task 8: 끝 — main 도착 · 러너 한 바퀴
 
-- [ ] **Step 1** — `./scripts/premerge-check.sh` · Expected: 통과(짝 시험 셋: install-schedule · export-episodes · index).
-- [ ] **Step 2** — `./scripts/branch-finish.sh` · Expected: PR 머지 · `cockpit-main` 이 다음 러너 실행에서 ff.
-- [ ] **Step 3** — 사장님께: 표·차트 링크(같은 주소) · 시계는 내일 07:00 부터 cockpit-main 에서 · Aside 에게 줄 경로 한 줄 · 토큰(P5)은 여전히 사장님 쪽.
+- [ ] **Step 1** — `./scripts/premerge-check.sh` · Expected: 통과(짝 시험 7).
+- [ ] **Step 2** — `./scripts/branch-finish.sh` · Expected: 머지. `cockpit-main` 이 다음 실행에서 ff.
+- [ ] **Step 3** — `run_scheduled_task cockpit-runner` → 띠에 판정 요약·삼각 대조·신선도가 선다. 사장님께: 링크 · 토큰(P5) 오면 D3·계정 차트가 찬다 · 유지 그래프 캡처는 Aside.
 
 ---
 
 ## 자기 검토
 
-- §3-9 D1 → Task 1 · D2·D3 → Task 3 · D4 → Task 2 · D5 → Task 4 · 「하지 않는 것」 → 과업 없음.
-- 이름 일치: `account/snapshots`(Task 2 배치 = Task 3 구독 = 러너 스킬 §6 지도 키) · `LT.chartReach/chartGates/chartAccount/tableRows`(Task 3 시험 = 구현) · `cockpit-main` 경로(Task 1 plist = Task 4 작업 = ADR-0718).
-- Review Focus 5건: 1 → Task 1 문서 + Task 4 · 2 → Task 2 시험 · 3 → Task 3 문자열 시험 · 4 → Task 3 node 시험 · 5 → Task 4 절차.
+- §3-9 v2: D1 → Task 1(끝) · D2 → Task 3 · D3 → Task 4 · D4 → Task 5 · D5 → Task 2·3 · D6 → Task 6 · D7 → Task 7 · 독립 검증 → Task 7 SCORECARD.
+- 이름 일치: `retention{2s,5s,15s}`(Task 2 원장 = Task 6 `chartRetention` = 캡처 `ret2/5/15`) · `judgments/{id16}`(Task 3 배치 = Task 6 구독) · `account/snapshots`(Task 2 = Task 6) · `inflow`·`triangulation`(Task 4·5 원장 = export 통과 = 표) · versions 지도 키 `collection/doc_id`(Task 2·3 = 러너 §6).
+- Review Focus 5건: 1 → Task 3 · 2 → Task 3·6 · 3 → Task 5 · 4 → Task 4 · 5 → Task 3.
+- 비율: 계획은 설계서 §3-9 의 두 배 안쪽. 코드 본문 없음.

@@ -276,23 +276,27 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 
 ---
 
-### 3-9. 🆕 P3 보드 — 표·차트 · 시계 이사 (2026-10-19 · 사장님 「리틀테일용 · 표·차트는 지금 아티팩트에」)
+### 3-9. 🆕 P3 결정 보드 — 더 깊게, 더 넓게가 아니라 (2026-10-19 · 사장님 다시 쓴 프롬프트 그대로)
 
-사장님이 보여 준 «퍼포먼스 보드 구성»(수집 → 분석 → 표·차트 화면 → 매일 수집·주간 갱신·빠진 날 알림)을 우리 조종간에 댄 결과다.
-태그(훅·CTA·포맷·변수·가설)와 편별 지표는 원장에 **이미** 있고(69편 · `hook_type · hook_formula · cta_variant · format · ending · test_variable · hypothesis`),
-Whisper 는 우리 편엔 불필요(대본이 원본), 틱톡·유튜브·페북은 발행 채널이 아니다. 빠진 것은 **표·차트 화면**과 **멈춘 수집 시계**다.
+**목적:** 매주 한 번 「다음 편에서 바꿀 변수 하나」를 고르는 보드. 채널은 인스타(+스레드)만. 틱톡·유튜브·페북·매니챗·Firebase·Whisper 는 하지 않는다.
 
-- **D1. 시계 셋(07:00·18:30·19:30)은 러너 워크트리 `cockpit-main` 에서 돈다** — ADR-0718 의 당연한 귀결. `ops/install-schedule.sh --job all --repo <cockpit-main>`.
-  원장(`data/insights`)과 `data/episodes.json` 은 거기 산다(커밋 안 된 채) · Aside 가 읽는 경로는 `cockpit-main/data/episodes.json` 으로 옮긴다(§3-7 계약의 «로컬 파일» 자리만 바뀐다).
-  러너의 ff-only 동기화는 main 이 같은 파일을 안 건드리는 한 그대로 된다 — 원장 커밋은 **주간 한 번** 전용 작업이 한다(D5).
-- **D2. 성과판에 «표» 뷰** — 전체 편 한 표(EP · 제목 · 게시일 · 조회 · 도달 · 저장 · 공유 · 팔로우 · 팔로우율 · 프로필 방문 · 건너뛰기 · 변수 · 꼬리 · 상태). 머리 클릭으로 정렬, 상태·변수 필터는 카드 뷰와 공유. 폰에서는 가로 스크롤 컨테이너.
-- **D3. 차트 셋** (Chart.js 4.4.1 · cdnjs UMD · 빈칸은 그리지 않는다, 0 으로 그리지 않는다):
-  ① 편별 도달 — 게시일 순 막대 + «직전 5편 중앙값» 선(§3-5 의 자) ② 관문 산점 — x 도달 · y 팔로우율(캡처 있는 편만) · 변수별 색
-  ③ 계정 팔로워·프로필 방문 추이 — `_account.json` 스냅샷(지금 1점 · 토큰이 오면 일별).
-- **D4. 거울에 계정 문서** — `export-episodes.py` 가 `episodes.json` 에 `account` 블록(스냅샷 배열)을 **덧붙이고**(Aside 는 모르는 칸을 무시한다 · §2-6 답 9) `--db-batch` 가 `account/snapshots` 문서를 함께 쓴다(versions 지도 키 `account/snapshots`).
-- **D5. 빠진 날 알림 + 주간 원장 커밋** — 러너 §6 이 원장의 최신 `measured_at` 이 36시간 넘게 낡았으면 띠에 🟡 「수집이 N일째 안 돌았어요」 + 텔레그램 **하루 한 번**(events 로 센다).
-  주간(월 08:00) 전용 작업 `cockpit-ledger-commit` 이 `cockpit-main` 의 `data/insights`·`data/episodes.json` 을 새 브랜치(`branch-start --worktree`)에 복사해 `branch-finish` 로 main 에 보낸다 — 다른 세션의 체크아웃도 같은 원장을 읽게.
-- 하지 않는 것: Firebase 호스팅(종착지는 제품 `/admin` · ADR-0713 D6) · 매니챗·상담 시트(우리 유입은 프로필 방문 → 링크 → 가입) · 스레드 지표 수집(토큰이 먼저 · §6 에 질문으로).
+**원재료(요약·가공본이 아니라 원본):** ① Instagram Graph API 편별 인사이트(reach·plays·saves·shares·total_interactions·평균 시청·총 시청 시간)와
+계정 일별(follower_count·profile_views·reach · `_account.json["ig_api_daily"]`) ② Meta Business Suite 인사이트 CSV(90일 · Aside 손) ③ 릴스별 **시청 유지 그래프**
+캡처의 2초·5초·15초 값(API 가 안 주는 유일한 곡선 · Aside 손 → `log-insight.py --ret2/--ret5/--ret15`) ④ Buffer GraphQL 글 원본 ⑤ wonder-words-ai 가입·결제 원본
+(지금은 Supabase 집계 RPC · 일별 수가 오면 `_product_daily.json`) ⑥ 편의 storyboard.json·reel.mp4.
+
+- **D1. 시계 셋은 `cockpit-main` 에서** (Task 1 · 끝남). 원장은 거기 살고 주간 전용 작업이 main 으로 보낸다(D7).
+- **D2. 판정 원장** `data/judgments/<slug>.json` — 게시 7일 뒤 편마다 자동 판정. 관문별 자: **비율(팔로우/도달 · 공유/도달 · 저장/도달)은 Wilson 95% 구간**,
+  하한이 «직전 5편 중앙값»을 넘으면 이김, 상한이 못 미치면 짐, 걸치면 **모름**. **수(도달)는 중앙값 배수**(1.5배 이김 · 0.7배 짐 · §3-5). 직전 편이 5 미만이거나
+  분모가 없으면 모름 — C12 의 교훈(「한쪽 표본이 몇이어야 하는가」)을 코드로. 가설의 **사전 등록 증거** = 가설이 적힌 커밋 시각(또는 `meta.proposal.at` · `.approved-script`) < Buffer `sentAt`.
+- **D3. 48시간 귀속** `inflow` — 게시 뒤 48시간 창의 프로필 방문(계정 일별)·가입(제품 일별)을 직전 7일 일평균×2 기준선과 비교해 편에 귀속. 일별 원본이 없으면 **null**(절대룰 7).
+- **D4. 삼각 대조** `triangulation` — 같은 릴스의 views·reach·saves·shares 를 Buffer(최상위) · 앱 캡처(`hand`) · API(`ig_api`)로 대조, 둘 이상 있을 때 ±2% 밖이면 **빨간 줄**(띠 + 원장 블록).
+- **D5. 거울** — `episodes.json` 에 `account`·`judgments` 를 덧붙이고(Aside 는 모르는 칸을 무시) `--db-batch` 가 `account/snapshots`·`judgments/{id16}` 문서도 쓴다. versions 지도 키는 `collection/doc_id`.
+- **D6. 화면** — 전체 편 **표**(세 관문 + 유입 + 구간 + 판정) · 차트 넷(편별 도달·팔로우율 추이 + 중앙값선 · 관문 산점 · 계정 일별 팔로워·프로필 방문 · 변수별 유지 곡선) ·
+  **판정 뷰**(가설 · 판정 · 자 · 사전 등록 여부) · 캡처 칸에 유지 3값. Chart.js 4.4.1(cdnjs). null 은 그리지 않는다.
+- **D7. 빠진 날 알림 + 주간 원장 커밋** — 러너가 원장 최신 `measured_at` 이 36시간 넘게 낡으면 띠 🟡 + 텔레그램 하루 한 번. `cockpit-ledger-commit`(월 08:00)이 `cockpit-main` 의 원장을 새 워크트리에 복사해 `branch-finish`.
+- **독립 검증(보드 밖에서 맞다고 확인되는 것 · `docs/SCORECARD.md` 에 적는다):** API 수치 = 앱 캡처 ±2% · 제품 서버의 48시간 창 가입 수 = 보드 유입 수 · 인스타 일별 순증 팔로워 합 ≥ 편별 팔로우 합(음수면 수집 오류) · 가설 커밋 시각 < sentAt.
+- **토큰 없이 되는 것부터:** D2(Buffer 지표 + 캡처 팔로우) · D4(Buffer vs 캡처) · D6 · D7 은 지금 돈다. D3 과 계정 일별 차트는 토큰(P5)이 오면 자동으로 찬다.
 
 ## 4. 갭 → 과업 (값이 싼 것부터)
 
