@@ -30,12 +30,17 @@ json.dump({"ig_api_daily": {d: {"profile_views": v, "follower_count": 1} for d, 
 json.dump({d: {"visits": v * 2, "payments": 0} for d, v in series.items()}, open(os.path.join(R, "data", "insights", "_product_daily.json"), "w"))
 json.dump({"slug": "2026-10-01-a", "status": "live", "posted_at": "2026-10-01T19:00+09:00", "reach": 1000}, open(os.path.join(R, "data", "insights", "2026-10-01-a.json"), "w"))
 json.dump({"slug": "2026-10-10-b", "status": "live", "posted_at": "2026-10-10T19:00+09:00", "reach": 900}, open(os.path.join(R, "data", "insights", "2026-10-10-b.json"), "w"))
-out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "attribute-inflow.py"), "--root", R, "--json"], capture_output=True, text=True)
+out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "attribute-inflow.py"), "--root", R, "--json", "--now", "2026-10-19T15:00+09:00"], capture_output=True, text=True)
 ra = json.load(open(os.path.join(R, "data", "insights", "2026-10-01-a.json"))); rb = json.load(open(os.path.join(R, "data", "insights", "2026-10-10-b.json")))
 print("CLI", out.returncode, ra["inflow"]["visits"]["window"], ra["inflow"]["product_visits"]["window"], ra["inflow"]["payments"]["lift"], rb["inflow"]["visits"], "computed_at" in rb["inflow"])
 rows = [{"day": "2026-10-01", "visitors": 30, "orders": 2, "books": 1}, {"date": "2026-10-02T00:00:00", "visits": 31, "payments": 0}, {"x": 1}]
 ing = ai.ingest_trend(rows); ing2 = ai.ingest_trend({"rows": rows}); ing3 = ai.ingest_trend({"2026-10-03": {"visits": 5}})
 print("INGEST", ing["2026-10-01"]["visits"], ing["2026-10-01"]["payments"], ing["2026-10-02"]["visits"], ing["2026-10-02"]["books"], len(ing), len(ing2), ing3["2026-10-03"]["visits"], ai.ingest_trend("junk"))
+# 리뷰 C1 — 같은 입력이면 원장을 다시 쓰지 않는다(computed_at 그대로 · 파일 바이트 동일)
+b1 = open(os.path.join(R, "data", "insights", "2026-10-01-a.json"), "rb").read()
+subprocess.run([sys.executable, os.path.join(sys.argv[1], "attribute-inflow.py"), "--root", R, "--now", "2026-10-19T16:30+09:00"], capture_output=True, text=True)
+b2 = open(os.path.join(R, "data", "insights", "2026-10-01-a.json"), "rb").read()
+print("IDEMPOTENT", b1 == b2)
 o = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}
 print("EXPORT", o["2026-10-01-a"]["metrics"]["inflow"]["visits"]["window"], o["2026-10-10-b"]["metrics"]["inflow"]["visits"])
 PYEOF
@@ -47,6 +52,7 @@ t "기준선 — 직전 7일 일평균 · 하루라도 없으면 None" "$(g BASE
 t "귀속 — 창 48 · 기준선×2 20 · lift 28 · 시계열 없으면 None" "$(g ATTR)" "48.0 20.0 28.0 None"
 t "CLI — 원장 inflow 블록(방문·제품 방문·결제) · 일별이 없는 편은 None · computed_at" "$(g CLI)" "0 48.0 96.0 0.0 None True"
 t "export — metrics.inflow 통과" "$(g EXPORT)" "48.0 None"
+t "리뷰 C1 — 같은 입력이면 원장을 다시 안 쓴다(computed_at 재도장 없음)" "$(g IDEMPOTENT)" "True"
 t "admin_daily_trend 관대한 읽기 — 칸 이름 셋 · 날짜 자르기 · 모르는 행 버림 · {rows} · 날짜 키 dict · 쓰레기는 빈 dict" "$(g INGEST)" "30 2 31 None 2 2 5 {}"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

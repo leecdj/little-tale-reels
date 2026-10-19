@@ -7,7 +7,9 @@
 원본(요약이 아니라): `data/insights/_account.json["ig_api_daily"][day]["profile_views"]`(인스타 API 계정 일별 · 토큰이 와야 찬다)
   · `data/insights/_product_daily.json[day]{visits, payments, books}`(wonder-words-ai `admin_daily_trend` · 아침 시계가 적는다 · 잠기면 없다).
 🔴 일별 원본이 창의 **하루라도** 없으면 그 창은 **null** 이다 — 0 이 아니다(절대룰 7). 날짜 경계는 **비례**로 자른다(19:00 게시면 첫날 5시간).
-🔴 원장의 `inflow` 블록만 쓴다. 다른 칸은 안 건드린다. git 은 안 쓴다.
+🔴 원장의 `inflow` 블록만 쓴다(내용이 바뀐 편만 · 리뷰 C1). 다른 칸은 안 건드린다. git 은 안 쓴다.
+🔺 확인 필요(리뷰 I4): 인스타 `period=day` 버킷은 태평양 자정(≈ KST 16:00)에 끝난다. 여기서는 KST 자정 날짜로 비례하므로 첫 일별 데이터가 오면
+   `collect-ig-insights.py` 가 버킷을 [start,end) 로 적는지 보고 위상을 맞춘다. 지금은 일별 원본이 없어 null 이다.
 
 사용법:
   python3 scripts/attribute-inflow.py [--root R] [--json] [--now ISO]
@@ -132,12 +134,17 @@ def run(root, now):
         rec = _load(p)
         if not rec or not rec.get("slug") or not parse_ts(rec.get("posted_at")):
             continue
-        rec["inflow"] = {"visits": attribute(rec["posted_at"], s_visits),
-                         "product_visits": attribute(rec["posted_at"], s_pvisits),
-                         "payments": attribute(rec["posted_at"], s_pay),
-                         "computed_at": now.astimezone(KST).isoformat(timespec="minutes"),
-                         "sources": {"visits": "ig_api_daily.profile_views" if s_visits else None,
-                                     "product": "_product_daily.json" if (s_pvisits or s_pay) else None}}
+        new = {"visits": attribute(rec["posted_at"], s_visits),
+               "product_visits": attribute(rec["posted_at"], s_pvisits),
+               "payments": attribute(rec["posted_at"], s_pay),
+               "sources": {"visits": "ig_api_daily.profile_views" if s_visits else None,
+                           "product": "_product_daily.json" if (s_pvisits or s_pay) else None}}
+        # 🔴 리뷰 C1 (2026-10-19): 내용이 같으면 **다시 쓰지 않는다** — computed_at 만 바꿔 매 실행 원장을 더럽히면
+        #    러너 워크트리의 ff-only 동기화가 막히고(주간 커밋 뒤) 러너가 멈춘다. 바뀐 블록만 새 computed_at 을 받는다.
+        old = dict(rec.get("inflow") or {}); old.pop("computed_at", None)
+        if old == new:
+            done.append({"slug": rec["slug"], "inflow": rec.get("inflow"), "unchanged": True}); continue
+        rec["inflow"] = dict(new, computed_at=now.astimezone(KST).isoformat(timespec="minutes"))
         with open(p, "w", encoding="utf-8") as f:
             json.dump(rec, f, ensure_ascii=False, indent=2)
         done.append({"slug": rec["slug"], "inflow": rec["inflow"]})
@@ -157,10 +164,11 @@ def main():
     a = ap.parse_args()
     now = parse_ts(a.now) or dt.datetime.now(KST)
     done = run(a.root, now)
-    n_v = sum(1 for d in done if d["inflow"]["visits"]); n_p = sum(1 for d in done if d["inflow"]["product_visits"] or d["inflow"]["payments"])
+    n_v = sum(1 for d in done if (d["inflow"] or {}).get("visits")); n_p = sum(1 for d in done if (d["inflow"] or {}).get("product_visits") or (d["inflow"] or {}).get("payments"))
+    n_w = sum(1 for d in done if not d.get("unchanged"))
     if a.json:
         print(json.dumps(done, ensure_ascii=False, indent=1))
-    print(f"✓ 귀속 {len(done)}편 — 프로필 방문 창 있음 {n_v} · 제품 창 있음 {n_p} (없으면 null · 일별 원본은 토큰·RPC 가 열려야 찬다)")
+    print(f"✓ 귀속 {len(done)}편(다시 씀 {n_w}) — 프로필 방문 창 있음 {n_v} · 제품 창 있음 {n_p} (없으면 null · 일별 원본은 토큰·RPC 가 열려야 찬다)")
     return 0
 
 

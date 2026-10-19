@@ -194,6 +194,10 @@ def run(root, now, force=False, only=None):
             d = json.load(open(p, encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             continue
+        # 🔴 리뷰 C2 (2026-10-19): 삭제된 편(gone·deleted)은 기준선에도 판정에도 넣지 않는다 — 실물 22/69 가 gone 이고 도달 중앙이 181 vs N 이라
+        #    끼면 «직전 5편 중앙값»이 내려가 이김이 쉬워진다(room.py·rank-performance.py 와 같은 기준).
+        if str(d.get("status") or "").startswith(("gone", "deleted")):
+            continue
         if d.get("slug") and parse_ts(d.get("posted_at")):
             d["_path"] = p
             eps.append(d)

@@ -16,11 +16,24 @@ description: 러너 워크트리(cockpit-main)에 쌓인 원장(data/insights ·
 1. **바뀐 게 있나**: `git -C "$CM" status --porcelain -- data/insights data/judgments data/episodes.json` 이 비면 끝 — 「바뀐 원장 없음」 한 줄.
 2. **새 워크트리**: `cd ~/dev/little-tale-marketing/.claude/worktrees/cockpit-main && ./scripts/branch-start.sh chore/ledger-$DAY --worktree` → 워크트리 `W=.claude/worktrees/ledger-$DAY`(출력의 경로를 그대로 쓴다). 🔴 `branch-start.sh` 는 origin/main 에서 딴다 — cockpit-main 의 브랜치가 아니다.
 3. **복사**(cockpit-main → W · `cp -p`): `data/insights/*.json` · `data/judgments/*.json` · `data/episodes.json`. 🔴 `data/.cache/` 는 **안** 가져간다(파생물 · gitignore).
-4. **커밋**(W 에서): 파일을 **이름으로** 추가한다 — 디렉터리 `git add` 는 훅이 막는다. 한글 경로라 셸 루프 대신:
-   `git -C "$W" status --porcelain -z -- data/insights data/judgments data/episodes.json | python3 -c 'import sys;[print(l[3:]) for l in sys.stdin.read().split("\\0") if l]' | tr '\\n' '\\0' | xargs -0 git -C "$W" add --`
+4. **커밋**(W 에서): 파일을 **이름으로** 추가한다 — 디렉터리 `git add` 는 훅이 막는다. 한글 경로라 셸 루프 대신(아래는 그대로 복사해 쓴다 · 백슬래시 하나):
+   ```bash
+   git -C "$W" status --porcelain -z -- data/insights data/judgments data/episodes.json \
+     | python3 -c 'import sys;sys.stdout.write("".join(l[3:]+"\0" for l in sys.stdin.read().split("\0") if l))' \
+     | xargs -0 git -C "$W" add --
+   ```
    메시지: 「원장 주간 커밋 — $DAY (cockpit-main → main · insights N · judgments M)」 + `Co-Authored-By: Claude …` 줄. 커밋할 게 0이면 워크트리를 `./scripts/worktree-gc.sh --apply` 가 아니라 **그대로 두고** 끝(사람이 본다).
 5. **끝**: `cd "$W" && ./scripts/branch-finish.sh` → push → PR → 게이트 → **머지**. 게이트가 막으면(원장 C12 등) PR 은 열린 채 두고 `today/strip` 에 warn 「원장 주간 커밋 PR #N 이 게이트에 막혔어요 — 사람이 봐야 해요」 (ArtifactData · url `https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4` · if_version).
-6. 머지되면 **cockpit-main 은 손대지 않는다** — 다음 러너 실행의 `merge --ff-only origin/main` 이 같은 내용을 받으므로 그대로 통과한다. 내용이 갈렸으면 러너가 🔴 를 띄우고 사람이 `git -C "$CM" checkout -- data/` 로 푼다.
+6. 🔴 **머지되면 cockpit-main 의 원장을 main 과 맞춘다** — 이 작업만 할 수 있는 git 쓰기다(리뷰 C1 · ADR-0718 D5 정정). ff-only 는 «추적 파일이 더럽거나 커밋에 들어온 미추적 파일이 있으면» 거절하므로,
+   커밋된 것과 **같은 내용**인 작업 사본을 먼저 치운다:
+   ```bash
+   git -C "$CM" fetch -q origin \
+     && git -C "$CM" checkout -- data/insights data/episodes.json \
+     && git -C "$CM" clean -fq -- data/judgments \
+     && git -C "$CM" merge --ff-only origin/main
+   ```
+   복사한 뒤 머지 전까지 러너가 원장을 또 바꿨다면(캡처·수집) 그 변경은 다음 주 커밋으로 간다 — 판정기·귀속·대조는 내용이 바뀐 블록만 쓰므로 평소엔 비어 있다.
+   ff 가 그래도 실패하면 `today/strip` 에 red 「원장 동기화 실패 — 사람이 cockpit-main 을 봐야 해요」.
 7. `events/$DAY` 에 「원장 주간 커밋 PR #N · 머지 <sha>」 한 줄 · 요약 한 줄 「원장 커밋 $DAY · insights N · judgments M · PR #N 머지」.
 
 ## 함정

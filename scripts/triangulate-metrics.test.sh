@@ -29,9 +29,13 @@ tg = tr.triangulate(rec); print("TRI", tg["views"]["ok"], tg["reach"]["ok"], tg[
 os.makedirs(os.path.join(R, "data", "insights"), exist_ok=True)
 json.dump(dict(rec, slug="2026-10-01-a", status="live", posted_at="2026-10-01T19:00+09:00"), open(os.path.join(R, "data", "insights", "2026-10-01-a.json"), "w"))
 json.dump({"slug": "2026-10-02-b", "status": "live", "posted_at": "2026-10-02T19:00+09:00", "views": 500, "reach": 400}, open(os.path.join(R, "data", "insights", "2026-10-02-b.json"), "w"))
-out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "triangulate-metrics.py"), "--root", R, "--json"], capture_output=True, text=True)
+out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "triangulate-metrics.py"), "--root", R, "--json", "--now", "2026-10-19T15:00+09:00"], capture_output=True, text=True)
 ra = json.load(open(os.path.join(R, "data", "insights", "2026-10-01-a.json"))); rb = json.load(open(os.path.join(R, "data", "insights", "2026-10-02-b.json")))
 print("CLI", out.returncode, ra["triangulation"]["reach"]["ok"], ra["triangulation"]["views"]["ok"], rb["triangulation"]["views"]["ok"], "2026-10-01-a" in out.stdout, "reach" in out.stdout)
+b1 = open(os.path.join(R, "data", "insights", "2026-10-01-a.json"), "rb").read()
+subprocess.run([sys.executable, os.path.join(sys.argv[1], "triangulate-metrics.py"), "--root", R, "--now", "2026-10-19T16:30+09:00"], capture_output=True, text=True)
+b2 = open(os.path.join(R, "data", "insights", "2026-10-01-a.json"), "rb").read()
+print("IDEMPOTENT", b1 == b2)
 o = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}
 print("EXPORT", o["2026-10-01-a"]["metrics"]["triangulation"]["reach"]["ok"], o["2026-10-02-b"]["metrics"]["triangulation"]["views"]["ok"])
 PYEOF
@@ -44,5 +48,6 @@ t "시각 차 24h 초과 짝은 안 견준다(ok None · skipped 1 · why) · �
 t "triangulate — views ±1% ok · reach 5.6% 불일치 · saves 같음 · shares(sends↔ig_api.shares) 같음 · 네 지표" "$(g TRI)" "True False True True ['reach', 'saves', 'shares', 'views']"
 t "CLI — 불일치가 있으면 exit 1 · 원장 블록 · 출처 하나뿐인 편은 None · 불일치 편·지표를 말한다" "$(g CLI)" "1 False True None True True"
 t "export — metrics.triangulation 통과" "$(g EXPORT)" "False None"
+t "리뷰 C1 — 같은 입력이면 원장을 다시 안 쓴다" "$(g IDEMPOTENT)" "True"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

@@ -89,10 +89,12 @@ def run(root, tol, now):
         if not rec.get("slug"):
             continue
         tg = triangulate(rec, tol)
-        tg["computed_at"] = now.astimezone(KST).isoformat(timespec="minutes")
-        rec["triangulation"] = tg
-        with open(p, "w", encoding="utf-8") as f:
-            json.dump(rec, f, ensure_ascii=False, indent=2)
+        # 🔴 리뷰 C1: 내용이 같으면 다시 쓰지 않는다(computed_at 재도장 금지 — 러너 워크트리의 ff-only 가 막힌다)
+        old = dict(rec.get("triangulation") or {}); old.pop("computed_at", None)
+        if old != tg:
+            rec["triangulation"] = dict(tg, computed_at=now.astimezone(KST).isoformat(timespec="minutes"))
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(rec, f, ensure_ascii=False, indent=2)
         done += 1
         bad = [m for m in METRICS if tg[m]["ok"] is False]
         if bad:

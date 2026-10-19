@@ -120,7 +120,7 @@ def fetch_posts(channel_id, statuses, cache_min=None, cache_dir=None, now=None):
             return hit
     try:
         nodes = _fetch_posts_live(channel_id, statuses)
-    except Exception as e:  # noqa: BLE001 — 429 등
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — 429 등 · 🔴 collect-ig-metrics.die() 는 sys.exit(1)=SystemExit(BaseException)라 Exception 으로는 못 잡는다(리뷰 I1)
         if cache_min is not None:
             old = cache_get(cp, CACHE_FALLBACK_H * 60, now)
             if old is not None:

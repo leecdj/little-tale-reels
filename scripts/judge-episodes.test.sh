@@ -56,6 +56,9 @@ nohyp = led("2026-10-02-n", "2026-10-02T19:00+09:00", 30, 1000, hyp=None)
 print("JE", jg.judge_episode(fresh, prev, os.path.join(R, "output", "drafts", "2026-10-17-f"), "", now), jg.judge_episode(nohyp, prev, "", "", now))
 j = jg.judge_episode(old, prev, os.path.join(R, "output", "drafts", "2026-10-01-x"), os.path.join(R, "data", "insights", "2026-10-01-x.json"), now)
 print("JE_OLD", j["verdict"], j["gate"], j["n_prev"], round(j["value"], 3), j["evidence"]["preregistered"], j["slug"])
+# 리뷰 C2 — status gone 인 편은 «직전 5편»에서 빠지고 판정도 안 받는다 (실물: 22/69 gone · 도달 중앙 181 vs N)
+gone = led("2026-09-16-gone", "2026-09-16T19:00+09:00", 5, 10); gone["status"] = "gone"; json.dump(gone, open(os.path.join(R, "data", "insights", "2026-09-16-gone.json"), "w"))
+gone2 = led("2026-09-30-gonehyp", "2026-09-30T19:00+09:00", 30, 1000); gone2["status"] = "gone"; json.dump(gone2, open(os.path.join(R, "data", "insights", "2026-09-30-gonehyp.json"), "w"))
 # CLI — data/judgments/<slug>.json 을 쓴다 · 요약 한 줄
 out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "judge-episodes.py"), "--root", R, "--now", "2026-10-19T15:00+09:00"], capture_output=True, text=True)
 files = sorted(os.listdir(os.path.join(R, "data", "judgments")))
@@ -81,7 +84,8 @@ t "proposal.at < sent → True(source proposal) · > sent → False" "$(g EVIDEN
 t "pickaxe — 가설 문장의 첫 등장(storyboard 09-30) · 원장 첫 커밋(10-05)이 아니다 · sent 10-01 보다 앞 → True" "$(g EVIDENCE_GIT)" "git 2026-09-30 True"
 t "7일 미만 · 가설 없음 → None" "$(g JE)" "None None"
 t "10일 지난 편 — 팔로우 3% vs 0.5% → 이김 · follow · n_prev 5 · value 0.03 · 사전 등록 True" "$(g JE_OLD)" "이김 follow 5 0.03 True 2026-10-01-x"
-t "CLI — 종료 0 · 요약에 «판정» · 판정 파일 하나(2026-10-01-x · 10-02 는 가설 없음 · 10-17 은 아직)" "$(g CLI)" "0 True ['2026-10-01-x.json']"
+t "CLI — 종료 0 · 요약에 «판정» · 판정 파일 하나(2026-10-01-x · 10-02 는 가설 없음 · 10-17 은 아직 · gone 편은 판정 안 함)" "$(g CLI)" "0 True ['2026-10-01-x.json']"
+t "리뷰 C2 — gone 편(팔로우 5/10)이 끼어도 10-01-x 의 기준선은 live 5편 그대로 → 이김" "$(python3 -c "import json;j=json.load(open('$R/data/judgments/2026-10-01-x.json'));print(j['verdict'], j['n_prev'], round(j['baseline'],4))")" "이김 5 0.005"
 t "export — judgments 1 · 배치에 judgments 문서 1 · 중복 없음 · episode 에 verdict (test_batch_has_no_duplicate_docs)" "$(g EXPORT_J)" "1 1 True 이김"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

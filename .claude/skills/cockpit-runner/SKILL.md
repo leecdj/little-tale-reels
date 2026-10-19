@@ -39,7 +39,8 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
    실패(추적 파일이 손으로 바뀌었거나 갈라짐)면 red 「러너 폴더 동기화 실패 — <stderr 첫 줄> · 사람 세션이 cockpit-main 을 봐야 해요」 → **끝**.
 3. `git -C "$REPO" rev-parse HEAD` == `git -C "$REPO" rev-parse origin/main` 이 아니면 red 「러너 코드가 origin/main 과 달라요 — 멈춰 있어요」 → **끝**.
    `ops/runner.sh` 도 같은 판정(HEAD == origin/main)으로 종료 9 — 두 겹이다.
-🔴 `data/insights/*.json` 은 **추적 파일**이다 — §5 캡처(`log-insight.py`)가 여기 쓰면 다음 실행의 2 가 실패할 수 있다. 그때 red 가 서고 사람 세션이 그 변경을 커밋한다(`events` 「커밋 필요」). 러너는 커밋하지 않는다.
+🔴 `data/insights/*.json` 은 **추적 파일**이고 `data/judgments/` 는 미추적이다 — 러너가 거기 쓴 뒤 main 이 같은 파일을 받으면(주간 커밋 `cockpit-ledger-commit` · 리뷰 C1) 2 가 막힌다.
+그래서 주간 커밋 작업이 머지 뒤 `checkout -- data/insights data/episodes.json` + `clean -fq data/judgments` 로 맞춘다. 그래도 2 가 막히면 사람이 같은 두 명령으로 푼다. 러너는 커밋하지 않는다.
 
 ## 2. 승인 집기
 
@@ -89,8 +90,10 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 
 ## 5. 캡처 — 사장님이 성과판에 적은 숫자
 
-`query captures where status == "pending"` → 각각 `./ops/runner.sh capture <slug> [--follows N] [--visits N] --json` · 문서에 `ret2/ret5/ret15` 가 있으면
-`python3 scripts/log-insight.py <slug> --ret2 A --ret5 B --ret15 C`(유지 곡선 · P3)를 **같은 실행에서** 더 부른다(runner.sh 는 모르는 옵션이다)
+`query captures where status == "pending"` → 각각:
+- `follows` 나 `visits` 가 있으면 `./ops/runner.sh capture <slug> [--follows N] [--visits N] --json` (둘 다 null 이면 **부르지 않는다** — runner.sh 가 종료 2 로 거절한다 · 리뷰 I2).
+- `ret2/ret5/ret15` 가 하나라도 있으면 `python3 scripts/log-insight.py <slug> --ret2 A --ret5 B --ret15 C --at <captures.at>`(유지 곡선 · P3 · 없는 값은 빼고 · `--at` 은 문서의 `at`).
+- 원장에 없는 편(둘 다 종료 4/2 + 「원장에 없는 편」)이면 `failed · "원장에 없는 편 — 수집기가 먼저 매핑해야 해요"`.
 → `ok` 면 `update {status:"done", finished_at}` · 종료 4(원장에 없는 편)·실패면 `update {status:"failed", note:"원장에 없는 편 — 수집기가 먼저 매핑해야 해요"|<note>}`. 🔴 조용히 버리지 않는다.
 
 ## 6. 판정 · 귀속 · 대조 · 거울 (승인이 없어도 매번 · P3 결정 보드)

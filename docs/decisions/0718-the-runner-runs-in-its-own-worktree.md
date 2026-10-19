@@ -47,6 +47,9 @@ builds-on: 0713 (조종간은 레포에 산다 · 정정 D5 러너 = 앱 예약 
 ### D5. 추적 파일 쓰기(`data/insights` · 캡처)는 러너가 커밋하지 않는다
 `log-insight.py` 가 원장을 고치면 다음 ff-only 가 막힐 수 있다 → 🔴 → 사람 세션이 커밋한다(`events` 「커밋 필요」 · 편 폴더의
 storyboard 와 같은 길). 이게 D2 의 값이다.
+🔺 **2026-10-19 정정(P3 리뷰 C1):** 원장을 main 으로 보내는 주간 작업(`cockpit-ledger-commit`)이 머지 **뒤에** `cockpit-main` 의
+`data/insights`·`data/episodes.json` 을 `checkout --` 로, `data/judgments` 를 `clean -fq` 로 맞춘다 — ff-only 는 같은 내용이라도 더러운
+작업 사본이 있으면 거절한다. 그리고 판정기·귀속·대조는 **내용이 바뀐 블록만** 쓴다(`computed_at` 재도장 금지) — 매 실행 원장을 더럽히면 이 길이 매주 막힌다.
 
 ## Consequences
 
