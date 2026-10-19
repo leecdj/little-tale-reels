@@ -40,6 +40,10 @@ P="$(./ops/install-schedule.sh --print-plist --job morning 8 30 2>&1)"
 t  "시각 인자 (8 30)" "$P" "<integer>8</integer>"
 P="$(./ops/install-schedule.sh --print-plist --job preflight --repo /tmp/영구자리 2>&1)"
 t  "--repo 로 경로를 바꾼다 (워크트리에서 본 체크아웃을 가리킬 때)" "$P" "/tmp/영구자리/scripts/reconcile-buffer.py"
+# P3 Task 1 (2026-10-19 · 설계서 §3-9 D1): 시계 셋을 러너 워크트리 cockpit-main 에 건다 — morning 의 실행 파일과 WorkingDirectory 둘 다 --repo 를 따라야 한다
+P="$(./ops/install-schedule.sh --print-plist --job morning --repo /tmp/cockpit-main 2>&1)"
+t  "--repo · morning 실행 파일" "$P" "<string>/tmp/cockpit-main/ops/room.py</string>"
+t  "--repo · WorkingDirectory 도 같은 자리" "$P" "<key>WorkingDirectory</key><string>/tmp/cockpit-main</string>"
 ./ops/install-schedule.sh --print-plist --job bogus >/dev/null 2>&1; RC=$?
 te "모르는 job 은 종료 2" "$RC" "2"
 
