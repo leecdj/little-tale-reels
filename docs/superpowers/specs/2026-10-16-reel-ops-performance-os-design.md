@@ -276,6 +276,24 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 
 ---
 
+### 3-9. 🆕 P3 보드 — 표·차트 · 시계 이사 (2026-10-19 · 사장님 「리틀테일용 · 표·차트는 지금 아티팩트에」)
+
+사장님이 보여 준 «퍼포먼스 보드 구성»(수집 → 분석 → 표·차트 화면 → 매일 수집·주간 갱신·빠진 날 알림)을 우리 조종간에 댄 결과다.
+태그(훅·CTA·포맷·변수·가설)와 편별 지표는 원장에 **이미** 있고(69편 · `hook_type · hook_formula · cta_variant · format · ending · test_variable · hypothesis`),
+Whisper 는 우리 편엔 불필요(대본이 원본), 틱톡·유튜브·페북은 발행 채널이 아니다. 빠진 것은 **표·차트 화면**과 **멈춘 수집 시계**다.
+
+- **D1. 시계 셋(07:00·18:30·19:30)은 러너 워크트리 `cockpit-main` 에서 돈다** — ADR-0718 의 당연한 귀결. `ops/install-schedule.sh --job all --repo <cockpit-main>`.
+  원장(`data/insights`)과 `data/episodes.json` 은 거기 산다(커밋 안 된 채) · Aside 가 읽는 경로는 `cockpit-main/data/episodes.json` 으로 옮긴다(§3-7 계약의 «로컬 파일» 자리만 바뀐다).
+  러너의 ff-only 동기화는 main 이 같은 파일을 안 건드리는 한 그대로 된다 — 원장 커밋은 **주간 한 번** 전용 작업이 한다(D5).
+- **D2. 성과판에 «표» 뷰** — 전체 편 한 표(EP · 제목 · 게시일 · 조회 · 도달 · 저장 · 공유 · 팔로우 · 팔로우율 · 프로필 방문 · 건너뛰기 · 변수 · 꼬리 · 상태). 머리 클릭으로 정렬, 상태·변수 필터는 카드 뷰와 공유. 폰에서는 가로 스크롤 컨테이너.
+- **D3. 차트 셋** (Chart.js 4.4.1 · cdnjs UMD · 빈칸은 그리지 않는다, 0 으로 그리지 않는다):
+  ① 편별 도달 — 게시일 순 막대 + «직전 5편 중앙값» 선(§3-5 의 자) ② 관문 산점 — x 도달 · y 팔로우율(캡처 있는 편만) · 변수별 색
+  ③ 계정 팔로워·프로필 방문 추이 — `_account.json` 스냅샷(지금 1점 · 토큰이 오면 일별).
+- **D4. 거울에 계정 문서** — `export-episodes.py` 가 `episodes.json` 에 `account` 블록(스냅샷 배열)을 **덧붙이고**(Aside 는 모르는 칸을 무시한다 · §2-6 답 9) `--db-batch` 가 `account/snapshots` 문서를 함께 쓴다(versions 지도 키 `account/snapshots`).
+- **D5. 빠진 날 알림 + 주간 원장 커밋** — 러너 §6 이 원장의 최신 `measured_at` 이 36시간 넘게 낡았으면 띠에 🟡 「수집이 N일째 안 돌았어요」 + 텔레그램 **하루 한 번**(events 로 센다).
+  주간(월 08:00) 전용 작업 `cockpit-ledger-commit` 이 `cockpit-main` 의 `data/insights`·`data/episodes.json` 을 새 브랜치(`branch-start --worktree`)에 복사해 `branch-finish` 로 main 에 보낸다 — 다른 세션의 체크아웃도 같은 원장을 읽게.
+- 하지 않는 것: Firebase 호스팅(종착지는 제품 `/admin` · ADR-0713 D6) · 매니챗·상담 시트(우리 유입은 프로필 방문 → 링크 → 가입) · 스레드 지표 수집(토큰이 먼저 · §6 에 질문으로).
+
 ## 4. 갭 → 과업 (값이 싼 것부터)
 
 ### P0 — 오늘·내일 · 0원
@@ -318,6 +336,8 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 | 2-7 | 캡처 묶음 자동(+72h) — **API 가 못 주는 칸만** |
 
 ### P3 — 앱 런칭 뒤
+
+🆕 2026-10-19 — **P3 보드**(§3-9)가 먼저다: 시계 이사(D1) → 표·차트(D2·D3·D4) → 빠진 날 알림·주간 원장 커밋(D5). 계획은 `docs/superpowers/plans/2026-10-19-reel-ops-os-p3.md`.
 
 - `admin_source_stats` 로 **콘텐츠 → 결제** 한 줄(ADR-0481 D8). 지금 유입 858 이 전부 other 라 **제품 쪽 꼬리표 수신을 먼저 확인**한다(`funnelClient.ts` 가 `?src=` 를 읽는다고 적혀 있는데 집계에 안 잡힌다 — 원인 미규명).
 - Q3 가 A 로 시작했으면 **B 로 옮긴다**(제품·결제와 한 화면).
