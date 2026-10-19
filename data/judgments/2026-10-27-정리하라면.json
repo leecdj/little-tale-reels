@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-27-정리하라면",
+ "ep": null,
+ "title": "장난감 정리하라면//==우는 아이==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "format",
+ "hypothesis": "같은 속마음 반전이라도 밀리가 엄마에게 직접 말하고 해결 부탁으로 끝나는 v2가 v1보다 공유·팔로우가 높다",
+ "gate": "follow",
+ "verdict": "모름",
+ "value": null,
+ "ci": null,
+ "baseline": null,
+ "n_prev": 0,
+ "reason": "분자나 분모가 없다(캡처 필요)",
+ "evidence": {
+  "hypothesis_at": "2026-10-05T20:40:22+09:00",
+  "sent_at": "2026-10-10T17:21+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-01-잠만자잖아",
+ "ep": null,
+ "title": "\"아빠는 잠만 자잖아\"//그때 아이의 ==속마음==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "topic",
+ "hypothesis": "화자를 아빠에서 아이로 바꿔 「무시하는 말」을 「본 것까지만 셌다」로 다시 이름 붙이면 팔로우가 는다",
+ "gate": "reach",
+ "verdict": "모름",
+ "value": 1985,
+ "ci": null,
+ "baseline": 2258,
+ "n_prev": 5,
+ "reason": "중앙값의 0.9배 — 사이",
+ "evidence": {
+  "hypothesis_at": "2026-09-21T10:58:37+09:00",
+  "sent_at": "2026-09-21T21:27+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}
