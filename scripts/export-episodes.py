@@ -322,7 +322,8 @@ def main():
                                          account=out.get("account"), judgments=out.get("judgments")), 1):
             entries = []
             for w in b:
-                fp = os.path.join(docs_dir, f"{w['doc_id']}.json")
+                # 🔴 러너 실측 2026-10-19: judgments 의 doc_id 가 episodes 와 같은 id16 이라 파일 이름이 충돌했다 → collection 을 앞에 붙인다
+                fp = os.path.join(docs_dir, f"{w['collection']}-{w['doc_id']}.json")
                 with open(fp, "w", encoding="utf-8") as f:
                     json.dump(w["data"], f, ensure_ascii=False)
                 e = {k: v for k, v in w.items() if k != "data"}; e["file_path"] = os.path.abspath(fp)
