@@ -170,6 +170,19 @@ def build(root, posts, now, slug_of=None):
             by_slug.setdefault(s, []).append(p)
     slugs = sorted(set(folders) | set(ledger))
     eps = [episode_row(root, s, folders.get(s), metas.get(s, {}), ledger.get(s), _pick_post(by_slug.get(s, [])), now) for s in slugs]
+    # P3 (설계서 §3-9 D2·D5): 판정 원장 data/judgments/<slug>.json → episodes.json["judgments"] 전체 + 편마다 요약 한 칸 "judgment"
+    judgments = []
+    for jp in sorted(glob.glob(os.path.join(root, "data", "judgments", "*.json"))):
+        try:
+            judgments.append(json.load(open(jp, encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            continue
+    by_slug = {j.get("slug"): j for j in judgments if j.get("slug")}
+    for e in eps:
+        j = by_slug.get(e["slug"])
+        e["judgment"] = ({"verdict": j.get("verdict"), "gate": j.get("gate"), "value": j.get("value"), "baseline": j.get("baseline"),
+                          "ci": j.get("ci"), "preregistered": (j.get("evidence") or {}).get("preregistered"), "judged_at": j.get("judged_at")}
+                         if j else None)
     # P3 (설계서 §3-9 D5): 계정 블록 — _account.json 그대로(스냅샷 · 귀속 메모 · API 일별). Aside 는 모르는 칸을 무시한다. 없으면 null.
     account = None
     acc_p = os.path.join(root, "data", "insights", "_account.json")
@@ -181,7 +194,7 @@ def build(root, posts, now, slug_of=None):
         except (json.JSONDecodeError, OSError):
             account = None
     return {"generated_at": now.astimezone(KST).isoformat(timespec="seconds"), "buffer_read": posts is not None,
-            "account": account, "episodes": eps}
+            "account": account, "judgments": judgments, "episodes": eps}
 
 
 # ── 조종간 db 거울 (P2 Task 4) ───────────────────────────────────────────────
