@@ -1,0 +1,21 @@
+{
+ "slug": "2026-09-26-왜다글자야",
+ "ep": null,
+ "title": "\"책은 왜 다 글자야?\"//아이가 ==그림만 보는 이유==",
+ "judged_at": "2026-10-19T15:22+09:00",
+ "variable": "title",
+ "hypothesis": "「글자를 안 본다」를 「그림 쪽에서 읽는 중이다」로 다시 이름 붙이면 팔로우가 는다",
+ "gate": "reach",
+ "verdict": "모름",
+ "value": 113,
+ "ci": null,
+ "baseline": null,
+ "n_prev": 4,
+ "reason": "직전 편 4 < 5",
+ "evidence": {
+  "hypothesis_at": "2026-09-22T15:11:41+09:00",
+  "sent_at": "2026-09-22T01:28+09:00",
+  "preregistered": false,
+  "source": "git"
+ }
+}

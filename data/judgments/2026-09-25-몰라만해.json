@@ -1,0 +1,21 @@
+{
+ "slug": "2026-09-25-몰라만해",
+ "ep": null,
+ "title": "\"오늘 뭐 했어?\" \"몰라\"//아이가 ==말 안 하는 이유==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "hook",
+ "hypothesis": "말이 아직 안 자란 것으로 다시 이름 붙이면 프로필 방문이 는다",
+ "gate": "reach",
+ "verdict": "이김",
+ "value": 1751,
+ "ci": null,
+ "baseline": 1033,
+ "n_prev": 5,
+ "reason": "중앙값의 1.7배 ≥ 1.5",
+ "evidence": {
+  "hypothesis_at": "2026-09-18T01:50:15+09:00",
+  "sent_at": "2026-09-18T21:07+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}

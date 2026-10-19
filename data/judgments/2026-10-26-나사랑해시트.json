@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-26-나사랑해시트",
+ "ep": null,
+ "title": "\"엄마, 나 사랑해?\"//그 저녁 소파의 ==속마음==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "ending",
+ "hypothesis": "A 홍보 엔딩 편. 엔딩 카드가 있어도 «반복 질문»을 «혼난 뒤 엄마 마음 확인»으로 다시 이름 붙이면 저장과 공유가 난다",
+ "gate": "follow",
+ "verdict": "모름",
+ "value": null,
+ "ci": null,
+ "baseline": null,
+ "n_prev": 0,
+ "reason": "분자나 분모가 없다(캡처 필요)",
+ "evidence": {
+  "hypothesis_at": "2026-10-07T19:39:40+09:00",
+  "sent_at": "2026-10-07T19:45+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-02-저리가",
+ "ep": null,
+ "title": "\"엄마, 저리 가!\"//그때 아이의 ==속마음==",
+ "judged_at": "2026-10-19T15:22+09:00",
+ "variable": "title",
+ "hypothesis": "제목이 아이를 변호하면 같은 자립 주제라도 팔로우가 난다 (C12 재시험)",
+ "gate": "reach",
+ "verdict": "모름",
+ "value": null,
+ "ci": null,
+ "baseline": 3223,
+ "n_prev": 5,
+ "reason": "값이 없다",
+ "evidence": {
+  "hypothesis_at": "2026-09-30T20:26:36+09:00",
+  "sent_at": "2026-09-28T17:58+09:00",
+  "preregistered": false,
+  "source": "git"
+ }
+}
