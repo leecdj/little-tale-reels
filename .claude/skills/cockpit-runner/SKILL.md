@@ -89,31 +89,35 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 
 ## 5. 캡처 — 사장님이 성과판에 적은 숫자
 
-`query captures where status == "pending"` → 각각 `./ops/runner.sh capture <slug> [--follows N] [--visits N] --json`
+`query captures where status == "pending"` → 각각 `./ops/runner.sh capture <slug> [--follows N] [--visits N] --json` · 문서에 `ret2/ret5/ret15` 가 있으면
+`python3 scripts/log-insight.py <slug> --ret2 A --ret5 B --ret15 C`(유지 곡선 · P3)를 **같은 실행에서** 더 부른다(runner.sh 는 모르는 옵션이다)
 → `ok` 면 `update {status:"done", finished_at}` · 종료 4(원장에 없는 편)·실패면 `update {status:"failed", note:"원장에 없는 편 — 수집기가 먼저 매핑해야 해요"|<note>}`. 🔴 조용히 버리지 않는다.
 
-## 6. 거울 + 대조 (승인이 없어도 매번)
+## 6. 판정 · 귀속 · 대조 · 거울 (승인이 없어도 매번 · P3 결정 보드)
 
-1. `T=$(mktemp -d "${TMPDIR:-/tmp}/lt-cockpit-XXXXXX")` · `ArtifactData list episodes` with `query.limit 1000` · `out_dir "$T/listing"`.
-   🔴 **저장된 파일엔 version 이 없다**(리뷰 #1 · 2026-10-16 실측) — version 은 **도구 결과 글**의 줄에만 뜬다:
-   `- "<doc_id>"  N bytes  version V  "<path>"`. 그 줄들에서 `{doc_id: V}` 를 긁어 `$T/versions.json` 으로 쓴다(python 으로 · `next_cursor` 가 있으면
-   다음 쪽도 받아 합친다). 이 지도가 없으면 모든 항목이 if_version 없는 set 이 되고 **배치 전체가 거절**돼 거울이 영영 안 돈다.
-   🔴 **50개를 넘으면 결과 글이 뒷부분을 접는다**(2026-10-16 실측 · 83편): `[33 more saved documents … (id, version): "<doc_id>" V, "<doc_id>" V, …]`
-   꼴의 한 줄이다 — 그 쌍도 **전부** 지도에 넣는다. 안 넣으면 그 문서들이 if_version 없는 set 이 되고 그 문서가 든 **배치 전체**가 거절된다.
-   확인은 하나다: `versions.json` 의 키 수 == `$T/listing/episodes/*.json` 파일 수. 다르면 거울(2·3)을 건너뛰고 strip 에 warn 한 줄.
-2. `python3 scripts/export-episodes.py --out "$T/episodes.json" --db-batch "$T/versions.json" "$T/batch"` → `$T/batch-1.json`, `-2.json`…
-   (각 `{"writes":[{op, collection, doc_id, file_path, if_version?}]}` · 기존 문서는 `update`+`if_version` 이라 러너가 쓴 `pictures·video·pictures_approved` 를 안 지운다 ·
-   🔴 출력에 「Buffer 없이」가 있으면 export 가 기존 문서의 상태 칸(state·status·buffer·…)을 **보존**한 것이다(리뷰 #2) — 그날은 대조(4)도 건너뛰고 strip 에 「Buffer 를 못 읽었어요」 warn 한 줄).
-   🔴 `data/episodes.json` 은 안 쓴다 — 그건 아침 시계(`ops/room.py morning`)의 파생물이다.
-3. 배치 파일마다 `ArtifactData batch` with 그 `writes` 배열 그대로. 거절(`if_version`)된 항목은 다음 실행이 다시 쓴다 — 재시도하지 않는다.
-4. `python3 scripts/reconcile-buffer.py --json` (종료 1 = red 가 있다는 뜻 · 오류 아님) → `findings[]` 의 `{kind, level, slug, post_id, detail}` 을 알림으로:
-   `level:"red"→"red"` · 그 밖 `"warn"` · `html:"<KIND_KO> · <slug 또는 —> — <detail>"` (`KIND_KO`: duplicate 같은 편 둘 · unexpected_sent 예정 없던 발행 · slot_mismatch 자리 어긋남 · missing Buffer 에 없음 · unknown_slot 자리 모름 · today_slot 오늘 19:00 자리 · not_sent 아직 안 나감) · `meta:"Buffer 대조 · <NOW>"`.
-   발견 0 이면 `{level:"good", html:"로그와 Buffer 가 같은 말을 해요 · 글 <posts>개", meta}` 하나. 승인 처리가 있었으면 `{level:"info", html:"<kind> <slug> — done|failed", meta}` 를 앞에.
-5. `today/strip` `get` → `set {alerts, generated_at:<NOW>, by:"cockpit-runner"}` (`if_version` · 없으면 그냥 `set`). 🔴 `generated_at` 이 조종간 머리의 「러너 N분 전」이다 — **매 실행 끝에 반드시 쓴다.**
+0. `T=$(mktemp -d "${TMPDIR:-/tmp}/lt-cockpit-XXXXXX")`. 아래 넷은 **원장만 읽고 원장·판정 파일만 쓴다**(git 없음 · 네트워크는 Buffer 한 번).
+1. **판정** `python3 scripts/judge-episodes.py` → `data/judgments/<slug>.json`(게시 7일 지난 편 · 가설·변수 있는 편). 요약 한 줄(이김 a 짐 b 모름 c)을 기억한다.
+2. **48시간 귀속** `python3 scripts/attribute-inflow.py` → 원장 `inflow`(일별 원본이 없으면 null — 토큰·RPC 가 열려야 찬다).
+3. **삼각 대조** `python3 scripts/triangulate-metrics.py --json` → 원장 `triangulation`. **exit 1 이면** stdout 의 불일치 편·지표를 띠에 red 로(`html:"수치 불일치 · <slug> — views 10.2% · reach 9.1%"`). 측정 시각이 24h 넘게 다른 짝은 알아서 안 견준다.
+4. **거울 — versions 지도** (🔴 없으면 배치 전체가 거절된다 · 리뷰 #1):
+   `ArtifactData list episodes` with `query.limit 1000` · `out_dir "$T/listing"` → 결과 글의 줄 `- "<doc_id>"  N bytes  version V  "<path>"` 과 50개 넘어 접힌 꼴
+   `[33 more … (id, version): "<doc_id>" V, …]` 에서 **전부** `{doc_id: V}` 로 긁는다(`next_cursor` 가 있으면 다음 쪽도).
+   `ArtifactData list judgments`(같은 식) → 키는 `"judgments/<doc_id>": V`. `ArtifactData get account/snapshots` → 있으면 `"account/snapshots": V`.
+   셋을 합쳐 `$T/versions.json` 으로 쓴다. 확인: episodes 키 수 == `$T/listing/episodes/*.json` 파일 수. 다르면 5·6 을 건너뛰고 strip 에 warn.
+5. `python3 scripts/export-episodes.py --out "$T/episodes.json" --db-batch "$T/versions.json" "$T/batch"` → `$T/batch-1.json`, `-2.json`… (episodes + `account/snapshots` + `judgments/{id16}` · 기존은 update+if_version ·
+   🔴 출력에 「Buffer 없이」가 있으면 기존 문서의 상태 칸은 보존된 것 — 그날은 7 을 건너뛰고 strip 에 「Buffer 를 못 읽었어요」 warn).
+   Buffer 글 목록은 20분 캐시(`data/.cache/` · `LT_BUFFER_CACHE_MIN`)라 5 와 7 이 **한 번만** 친다(2026-10-19 429 실측).
+6. 배치 파일마다 `ArtifactData batch` with 그 `writes` 배열 그대로. 거절된 항목은 다음 실행이 다시 쓴다 — 재시도하지 않는다.
+7. **Buffer 대조** `python3 scripts/reconcile-buffer.py --json` (종료 1 = red 있음) → `findings[]` 를 알림으로(`KIND_KO`: duplicate 같은 편 둘 · unexpected_sent 예정 없던 발행 · slot_mismatch 자리 어긋남 ·
+   missing Buffer 에 없음 · unknown_slot 자리 모름 · today_slot 오늘 19:00 자리 · not_sent 아직 안 나감). 발견 0 이면 good 한 줄 「로그와 Buffer 가 같은 말을 해요 · 글 N개」.
+8. **수집 신선도** — 원장(`data/insights/*.json` · `_` 제외)의 `measured_at` 최댓값이 지금보다 **36시간** 넘게 낡았으면 warn
+   「수집이 N일째 안 돌았어요 — 07:00 시계(launchd · cockpit-main)를 봐 주세요 · 마지막 <날짜>」. 그날 `events` 에 「수집 경고 보냄」이 없으면 `./scripts/send-telegram.sh --text "<같은 문장>"` 한 번 + events 기록(하루 한 번).
+9. `today/strip` `get` → `set {alerts, generated_at:<NOW>, by:"cockpit-runner"}` (if_version). alerts 순서: 삼각 red → 대조 red/warn → 신선도 warn → 판정 info(「판정 N · 이김 a 짐 b 모름 c」) → good/info.
+   🔴 `generated_at` 이 조종간 머리의 「러너 N분 전」이다 — **매 실행 끝에 반드시 쓴다.**
 
 ## 7. 끝 — 한 줄
 
-「러너 <NOW> · 승인 처리 N(실패 M) · 캡처 N · 거울 N편(배치 K) · 대조 발견 N(red R)」. 그 밖의 말은 하지 않는다.
+「러너 <NOW> · 승인 처리 N(실패 M) · 캡처 N · 판정 N(이김 a 짐 b 모름 c) · 삼각 불일치 N · 거울 N편(배치 K) · 대조 발견 N(red R)」. 그 밖의 말은 하지 않는다.
 
 ## 함정
 - 🔴 **크레딧은 승인 문서가 있을 때만** — `gen-scenes`·`gen-clips`·`gen-say-clips`·음성은 3-a·3-b·3-d 안에서만 부른다. 거울·대조는 공짜다.

@@ -73,6 +73,11 @@ while IFS=$'\t' read -r W B; do
   [ -n "$W" ] || continue
   [ "$W" = "$MAIN_WT" ] && continue
   N="$(basename "$W")"
+  # ⑤ 러너의 집 — cockpit-main 은 이름으로 남긴다 (ADR-0718 · 설계서 §3-9 D1: 러너·제안자·시계 셋·원장이 거기 산다).
+  #    막 만든 직후엔 ①~④ 어느 것도 안 걸려 «지워도 된다»로 찍힐 수 있다 — 비어 보여도 안 쓰는 게 아니다(ADR-0205 의 정신).
+  if [ "$N" = "cockpit-main" ]; then
+    KEEP=$((KEEP + 1)); printf '%-34s %-6s %s\n' "$N" "$(du -sh "$W" 2>/dev/null | cut -f1 | tr -d ' ')" "🔴 러너의 집 (ADR-0718) — 지우지 않는다"; continue
+  fi
   SZ="$(du -sh "$W" 2>/dev/null | cut -f1 | tr -d ' ')"
   WHY=""
 
