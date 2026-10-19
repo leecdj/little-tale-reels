@@ -276,6 +276,28 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 
 ---
 
+### 3-9. 🆕 P3 결정 보드 — 더 깊게, 더 넓게가 아니라 (2026-10-19 · 사장님 다시 쓴 프롬프트 그대로)
+
+**목적:** 매주 한 번 「다음 편에서 바꿀 변수 하나」를 고르는 보드. 채널은 인스타(+스레드)만. 틱톡·유튜브·페북·매니챗·Firebase·Whisper 는 하지 않는다.
+
+**원재료(요약·가공본이 아니라 원본):** ① Instagram Graph API 편별 인사이트(reach·plays·saves·shares·total_interactions·평균 시청·총 시청 시간)와
+계정 일별(follower_count·profile_views·reach · `_account.json["ig_api_daily"]`) ② Meta Business Suite 인사이트 CSV(90일 · Aside 손) ③ 릴스별 **시청 유지 그래프**
+캡처의 2초·5초·15초 값(API 가 안 주는 유일한 곡선 · Aside 손 → `log-insight.py --ret2/--ret5/--ret15`) ④ Buffer GraphQL 글 원본 ⑤ wonder-words-ai 가입·결제 원본
+(지금은 Supabase 집계 RPC · 일별 수가 오면 `_product_daily.json`) ⑥ 편의 storyboard.json·reel.mp4.
+
+- **D1. 시계 셋은 `cockpit-main` 에서** (Task 1 · 끝남). 원장은 거기 살고 주간 전용 작업이 main 으로 보낸다(D7).
+- **D2. 판정 원장** `data/judgments/<slug>.json` — 게시 7일 뒤 편마다 자동 판정. 관문별 자: **비율(팔로우/도달 · 공유/도달 · 저장/도달)은 Wilson 95% 구간**,
+  하한이 «직전 5편 중앙값»을 넘으면 이김, 상한이 못 미치면 짐, 걸치면 **모름**. **수(도달)는 중앙값 배수**(1.5배 이김 · 0.7배 짐 · §3-5). 직전 편이 5 미만이거나
+  분모가 없으면 모름 — C12 의 교훈(「한쪽 표본이 몇이어야 하는가」)을 코드로. 가설의 **사전 등록 증거** = 가설이 적힌 커밋 시각(또는 `meta.proposal.at` · `.approved-script`) < Buffer `sentAt`.
+- **D3. 48시간 귀속** `inflow` — 게시 뒤 48시간 창의 프로필 방문(계정 일별)·가입(제품 일별)을 직전 7일 일평균×2 기준선과 비교해 편에 귀속. 일별 원본이 없으면 **null**(절대룰 7).
+- **D4. 삼각 대조** `triangulation` — 같은 릴스의 views·reach·saves·shares 를 Buffer(최상위) · 앱 캡처(`hand`) · API(`ig_api`)로 대조, 둘 이상 있을 때 ±2% 밖이면 **빨간 줄**(띠 + 원장 블록).
+- **D5. 거울** — `episodes.json` 에 `account`·`judgments` 를 덧붙이고(Aside 는 모르는 칸을 무시) `--db-batch` 가 `account/snapshots`·`judgments/{id16}` 문서도 쓴다. versions 지도 키는 `collection/doc_id`.
+- **D6. 화면** — 전체 편 **표**(세 관문 + 유입 + 구간 + 판정) · 차트 넷(편별 도달·팔로우율 추이 + 중앙값선 · 관문 산점 · 계정 일별 팔로워·프로필 방문 · 변수별 유지 곡선) ·
+  **판정 뷰**(가설 · 판정 · 자 · 사전 등록 여부) · 캡처 칸에 유지 3값. Chart.js 4.4.1(cdnjs). null 은 그리지 않는다.
+- **D7. 빠진 날 알림 + 주간 원장 커밋** — 러너가 원장 최신 `measured_at` 이 36시간 넘게 낡으면 띠 🟡 + 텔레그램 하루 한 번. `cockpit-ledger-commit`(월 08:00)이 `cockpit-main` 의 원장을 새 워크트리에 복사해 `branch-finish`.
+- **독립 검증(보드 밖에서 맞다고 확인되는 것 · `docs/SCORECARD.md` 에 적는다):** API 수치 = 앱 캡처 ±2% · 제품 서버의 48시간 창 가입 수 = 보드 유입 수 · 인스타 일별 순증 팔로워 합 ≥ 편별 팔로우 합(음수면 수집 오류) · 가설 커밋 시각 < sentAt.
+- **토큰 없이 되는 것부터:** D2(Buffer 지표 + 캡처 팔로우) · D4(Buffer vs 캡처) · D6 · D7 은 지금 돈다. D3 과 계정 일별 차트는 토큰(P5)이 오면 자동으로 찬다.
+
 ## 4. 갭 → 과업 (값이 싼 것부터)
 
 ### P0 — 오늘·내일 · 0원
@@ -318,6 +340,8 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 | 2-7 | 캡처 묶음 자동(+72h) — **API 가 못 주는 칸만** |
 
 ### P3 — 앱 런칭 뒤
+
+🆕 2026-10-19 — **P3 보드**(§3-9)가 먼저다: 시계 이사(D1) → 표·차트(D2·D3·D4) → 빠진 날 알림·주간 원장 커밋(D5). 계획은 `docs/superpowers/plans/2026-10-19-reel-ops-os-p3.md`.
 
 - `admin_source_stats` 로 **콘텐츠 → 결제** 한 줄(ADR-0481 D8). 지금 유입 858 이 전부 other 라 **제품 쪽 꼬리표 수신을 먼저 확인**한다(`funnelClient.ts` 가 `?src=` 를 읽는다고 적혀 있는데 집계에 안 잡힌다 — 원인 미규명).
 - Q3 가 A 로 시작했으면 **B 로 옮긴다**(제품·결제와 한 화면).

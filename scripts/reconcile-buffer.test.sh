@@ -119,5 +119,43 @@ t "posted.log 4열 (게시일·슬러그·reel·shortcode)" "$(g POSTED_LINE)" "
 t "load_queued: 4열 옛 줄 due_at None" "$(g LOADQ)" "2 None 2026-10-18T10:00:00.000Z"
 t "I3 — posted.log 종류 열은 로그 행 → 링크 순" "$(g KIND)" "['cardnews', 'reel']"
 t "I2 — Buffer 조회 실패 = 종료 2 + 「못 읽었어요」 알림" "$(g FETCHFAIL)" "2 True"
+# ── 글 목록 캐시 (2026-10-19 · Buffer 429 실측) — 실행당 한 번 · 한도면 24h 폴백 · 기본은 캐시 없음
+CT="$(mktemp "${TMPDIR:-/tmp}/lt-rb-cache-$$-XXXXXX.py")"; CD="$(mktemp -d "${TMPDIR:-/tmp}/lt-rb-cachedir-$$-XXXXXX")"
+trap 'rm -rf "$TMP" "$POSTED" "$CT" "$CD"' EXIT
+cat > "$CT" <<'PYC'
+import sys, os, importlib.util, datetime as dt
+spec = importlib.util.spec_from_file_location("rb", os.path.join(sys.argv[1], "reconcile-buffer.py")); rb = importlib.util.module_from_spec(spec); spec.loader.exec_module(rb)
+CD = sys.argv[2]; KST = dt.timezone(dt.timedelta(hours=9)); t0 = dt.datetime(2026, 10, 19, 15, 0, tzinfo=KST)
+calls = []
+def fake(ch, st): calls.append(1); return [{"id": "p%d" % len(calls)}]
+rb._fetch_posts_live = fake
+a = rb.fetch_posts("c", ["sent"], cache_min=20, cache_dir=CD, now=t0)
+b = rb.fetch_posts("c", ["sent"], cache_min=20, cache_dir=CD, now=t0 + dt.timedelta(minutes=5))
+c = rb.fetch_posts("c", ["sent"], cache_min=20, cache_dir=CD, now=t0 + dt.timedelta(minutes=30))
+d = rb.fetch_posts("c", ["sent"], cache_dir=CD, now=t0 + dt.timedelta(minutes=31))
+print("CACHE", len(calls), a == b, c[0]["id"], d[0]["id"])
+def boom(ch, st): raise RuntimeError("HTTP 429")
+rb._fetch_posts_live = boom
+e = rb.fetch_posts("c", ["sent"], cache_min=20, cache_dir=CD, now=t0 + dt.timedelta(hours=3))
+try:
+    rb.fetch_posts("c", ["sent"], cache_min=20, cache_dir=CD, now=t0 + dt.timedelta(hours=30)); f = "no-raise"
+except RuntimeError: f = "raise"
+try:
+    rb.fetch_posts("c", ["sent"], cache_dir=CD, now=t0 + dt.timedelta(hours=3)); g = "no-raise"
+except RuntimeError: g = "raise"
+print("FALLBACK", e[0]["id"], f, g)
+def die429(ch, st): raise SystemExit(1)          # collect-ig-metrics.die() 는 sys.exit(1) — BaseException 이라 except Exception 을 지나친다 (리뷰 I1)
+rb._fetch_posts_live = die429
+h = rb.fetch_posts("c", ["sent"], cache_min=20, cache_dir=CD, now=t0 + dt.timedelta(hours=4))
+try:
+    rb.fetch_posts("c", ["sent"], cache_dir=CD, now=t0 + dt.timedelta(hours=4)); i = "no-raise"
+except SystemExit: i = "raise"
+print("SYSEXIT", h[0]["id"], i)
+PYC
+COUT="$(python3 "$CT" "$HERE" "$CD" 2>&1)" || { echo "❌ 캐시 시험 실행 실패:"; echo "$COUT" | tail -3; exit 1; }
+gc() { printf '%s\n' "$COUT" | grep "^$1 " | cut -d' ' -f2-; }
+t "캐시 — 20분 안은 다시 안 친다(두 번 중 한 번) · 30분 뒤 다시 침 · 기본(cache_min 없음)은 매번" "$(gc CACHE)" "3 True p2 p3"
+t "폴백 — 한도(예외)면 24h 안 캐시(p2)로 · 24h 밖이면 예외 · 캐시 안 켠 호출은 예외" "$(gc FALLBACK)" "p2 raise raise"
+t "리뷰 I1 — die() 의 SystemExit 도 폴백을 탄다 · 캐시 없으면 그대로 올라간다" "$(gc SYSEXIT)" "p2 raise"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

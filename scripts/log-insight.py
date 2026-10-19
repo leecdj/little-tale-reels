@@ -52,7 +52,7 @@ def find_episode(slug):
     die(f"여러 편이 걸립니다: {', '.join(os.path.basename(h) for h in hits)}")
 
 
-def write_episode(slug, skip, note, pv=None, fo=None, snap=None, at=None):
+def write_episode(slug, skip, note, pv=None, fo=None, snap=None, at=None, ret=None):
     """편 하나에 사람이 읽은 값을 적는다 — 건너뛰기 · 프로필 방문 · 팔로우.
 
     🔴 **프로필 방문·팔로우는 «편별»이 API 에 없다** (2026-09-16 신설). Buffer 는
@@ -112,8 +112,20 @@ def write_episode(slug, skip, note, pv=None, fo=None, snap=None, at=None):
         ms = str(rec.get("measure_source") or "")
         if "hand" not in ms:
             rec["measure_source"] = (ms + " + hand").strip(" +") if ms else "hand"
+    # 🔴 유지 곡선 3값(2초·5초·15초 · %) — API 가 안 주는 유일한 곡선(설계서 §3-9 D2 · 2026-10-19). 캡처에서 온다.
+    #    부분 갱신은 **병합**한다(한 값만 다시 읽어도 나머지가 안 지워진다). 최상위 `retention` 과 `hand.retention` 둘 다 — 최상위는
+    #    보드가 읽고, hand 는 «언제 읽은 값인지»를 같은 시각 짝으로 남긴다.
+    if ret:
+        cur = dict(rec.get("retention") or {}); cur.update(ret); rec["retention"] = cur
+        hand = dict(rec.get("hand") or {})
+        hr = dict(hand.get("retention") or {}); hr.update(ret); hand["retention"] = hr
+        hand.setdefault("measured_at", at or now()); rec["hand"] = hand
+        ms = str(rec.get("measure_source") or "")
+        if "hand" not in ms:
+            rec["measure_source"] = (ms + " + hand").strip(" +") if ms else "hand"
     json.dump(rec, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     bits = []
+    if ret: bits.append("유지 " + " · ".join(f"{k} {v}%" for k, v in sorted(ret.items(), key=lambda kv: int(kv[0][:-1]))))
     if skip is not None: bits.append(f"건너뛰기 {skip}%")
     if pv is not None:   bits.append(f"프로필 방문 {pv}")
     if fo is not None:   bits.append(f"팔로우 {fo}")
@@ -209,6 +221,9 @@ def main():
     ap.add_argument("--sends", type=int, metavar="N", help="공유 (캡처 · 종이비행기)")
     ap.add_argument("--saves", type=int, metavar="N", help="저장 (캡처 · 북마크)")
     ap.add_argument("--at", metavar="ISO", help="캡처를 찍은 시각 (2026-09-19T20:50+09:00) — 생략하면 지금")
+    ap.add_argument("--ret2", type=float, metavar="PCT", help="유지 곡선 2초 지점 %% (릴스 인사이트 «시청 유지» 그래프 캡처 · P3)")
+    ap.add_argument("--ret5", type=float, metavar="PCT", help="유지 곡선 5초 지점 %%")
+    ap.add_argument("--ret15", type=float, metavar="PCT", help="유지 곡선 15초 지점 %%")
     # 🔴 **이미 나간 편은 대본을 못 만진다** — `output/drafts/` 를 건드리면 굽기 게이트
     #    (ship-check)가 돌고 산출물이 없어 머지가 막힌다(LESSONS 2026-09-08 · 2026-09-19 재발).
     #    그래서 게시 뒤에 붙는 라벨은 **원장이 유일한 자리**다. 수집기는 대본에 stance 가
@@ -239,8 +254,9 @@ def main():
         _r["stance"] = a.stance
         json.dump(_r, open(_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         print(f"✅ {os.path.basename(_p)} · 드는 편 = {a.stance}")
-    if a.slug and (a.skip is not None or a.visits is not None or a.follows is not None or snap):
-        return write_episode(a.slug, a.skip, a.note, a.visits, a.follows, snap, a.at)
+    ret = {k: v for k, v in (("2s", a.ret2), ("5s", a.ret5), ("15s", a.ret15)) if v is not None}
+    if a.slug and (a.skip is not None or a.visits is not None or a.follows is not None or snap or ret):
+        return write_episode(a.slug, a.skip, a.note, a.visits, a.follows, snap, a.at, ret=ret)
     if a.slug and a.stance:
         return
     ap.print_help()

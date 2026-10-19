@@ -95,6 +95,19 @@ print("NO_BUFFER_UPDATE", "status" in w3c["data"], "state" in w3c["data"], "buff
 # 리뷰 #4 — output/held 의 편은 held(접으면 계획) — 거울이 넘긴 편을 scripted 로 되살리면 진행판에 다시 뜬다
 os.makedirs(os.path.join(R, "output", "held", "2026-11-09-i")); json.dump({"meta": {"ep": "EP.30", "title": "i"}, "cuts": []}, open(os.path.join(R, "output", "held", "2026-11-09-i", "storyboard.json"), "w"))
 print("HELD", exp.folder_state(os.path.join(R, "output", "held", "2026-11-09-i")), exp.fold_status("held", None), {e["slug"]: e["state"] for e in exp.build(R, [], now)["episodes"]}.get("2026-11-09-i"))
+# P3 Task 2 (2026-10-19 · 설계서 §3-9 D4) — 계정 문서: _account.json 이 있으면 build() 에 account 블록, 배치에 account/snapshots 문서 하나
+json.dump({"snapshots": [{"period": "30d", "followers": 47, "profile_visits": 130, "measured_at": "2026-09-15T00:32+09:00"}], "follow_attribution": {"known": "x"}},
+          open(os.path.join(R, "data", "insights", "_account.json"), "w", encoding="utf-8"))
+outA = exp.build(R, [], now)
+print("ACCOUNT", outA["account"]["snapshots"][0]["followers"], outA["account"]["follow_attribution"]["known"], "updated_at" in outA["account"])
+bsA = exp.db_batches(eps51, {"account/snapshots": 4}, account=outA["account"]); flatA = [w for b in bsA for w in b]
+acc = [w for w in flatA if w["collection"] == "account"]
+print("ACCOUNT_BATCH", len(acc), acc[0]["op"], acc[0]["doc_id"], acc[0].get("if_version"), acc[0]["data"]["snapshots"][0]["followers"], "episodes" if all(w["collection"]=="episodes" for w in flatA if w not in acc) else "?")
+bsB = exp.db_batches(eps51, {}, account=outA["account"]); accB = [w for b in bsB for w in b if w["collection"] == "account"]
+print("ACCOUNT_SET", accB[0]["op"], "if_version" in accB[0])
+os.remove(os.path.join(R, "data", "insights", "_account.json"))
+outN = exp.build(R, [], now); bsN = exp.db_batches(eps51, {}, account=outN.get("account"))
+print("ACCOUNT_NONE", outN.get("account"), sum(1 for b in bsN for w in b if w["collection"] == "account"))
 # 조종간이 레일·변수 칸을 그리려면 11단계 state 와 라벨(tv·hyp·ending·place)도 문서에 있어야 한다 (Aside 는 모르는 칸을 무시한다)
 mk("2026-11-08-h", {"ep": "EP.29", "title": "h", "test_variable": "hook", "ending": "punch", "place": "밤 거실", "hypothesis": "hh"}, ["scenes/cut1.png"])
 h = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}["2026-11-08-h"]
@@ -131,6 +144,10 @@ t "listing 폴더 → {slug: version} (두 꼴 다)" "$(g EXISTING)" "True"
 t "리뷰 #1 — versions.json {doc_id: version} 지도로도 기존 문서를 찾는다" "$(g VERSIONS_MAP)" "update 3 2"
 t "리뷰 #2 — Buffer 없는 거울은 기존 문서의 상태 칸을 안 건드린다 (새 문서는 그대로)" "$(g NO_BUFFER_UPDATE)" "False False False True"
 t "리뷰 #4 — held 폴더는 held · 접으면 계획 · build 도 held" "$(g HELD)" "held 계획 held"
+t "P3 — _account.json → build().account (스냅샷 · 귀속 · updated_at)" "$(g ACCOUNT)" "47 x True"
+t "P3 — 배치에 account/snapshots 하나 · 기존이면 update+if_version · 나머지는 episodes" "$(g ACCOUNT_BATCH)" "1 update snapshots 4 47 episodes"
+t "P3 — 없던 문서면 set · if_version 없음" "$(g ACCOUNT_SET)" "set False"
+t "P3 — _account.json 없으면 account None · 배치에 account 항목 0" "$(g ACCOUNT_NONE)" "None 0"
 t "문서에 11단계 state 와 라벨 넷" "$(g STATE_FIELD)" "pictured hook punch 밤 거실 hh"
 t "CLI --db-batch 는 file_path 로 (inline data 없음 · 파일 존재)" "$(g CLI_BATCH)" "True False True True"
 t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"

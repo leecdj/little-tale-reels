@@ -41,6 +41,8 @@ Aside 는 편별 상태를 **읽어 보여 주고**, 인스타 앱에서만 나�
                                 "posted_at","permalink","cover","metrics":{"views","reach","saves","shares","follows","profile_visits","skip_rate","measured_at"}}]}
 ```
 - **파생물이다** — 원장이 아니다. 세 시계가 매번 다시 쓴다(`scripts/export-episodes.py`). `main` 에 커밋한다(Aside 가 로컬 파일을 읽는다).
+  🔺 **2026-10-19**: 시계가 러너 워크트리로 옮겨 가서(ADR-0718 · 설계서 §3-9 D1) Aside 가 읽는 로컬 파일은
+  `~/dev/little-tale-marketing/.claude/worktrees/cockpit-main/data/episodes.json` 이다. main 커밋은 주간(월 08:00 · `cockpit-ledger-commit`).
 - **모르는 값은 `null`**(절대룰 7). **상태는 다섯 낱말**(계획 · 제작 중 · 예약 · 발행 · 삭제) — 11단계(설계서 §3-1)를 `fold_status()` 한 곳이 접는다.
 - **EP 번호는 표시용**이다(겹침 15). 조인 키는 **슬러그 ← Buffer `post_id` ← 인스타 `shortcode`**.
 - 조종간(A/B 어느 쪽이든)도 **같은 파일**을 읽는다 — 화면이 둘이어도 숫자는 한 벌이다.

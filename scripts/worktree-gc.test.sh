@@ -58,6 +58,7 @@ done
 t "지우기 직전에 한 번 더 본다 (판정↔삭제 사이의 창)" \
   "$(grep -c '방금 세션이 붙었습니다' "$ROOT/scripts/worktree-gc.sh")" "^1$"
 
+t "cockpit-main 은 러너의 집이라 이름으로 남긴다 (ADR-0718 · P3)" "$(grep -v '^[[:space:]]*#' "$ROOT/scripts/worktree-gc.sh" | grep -c 'cockpit-main')" "^[1-9]"
 echo
 echo "통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = "0" ] || { echo "❌ 실패 있음"; exit 1; }

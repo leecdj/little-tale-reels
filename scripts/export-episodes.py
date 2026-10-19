@@ -135,7 +135,10 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         "cover": cover,
         "metrics": {"views": L.get("views"), "reach": L.get("reach"), "saves": L.get("saves"), "shares": L.get("sends"),
                     "follows": L.get("follows"), "profile_visits": L.get("profile_visits"),
-                    "skip_rate": L.get("skip_rate"), "measured_at": L.get("measured_at")},
+                    "skip_rate": L.get("skip_rate"), "measured_at": L.get("measured_at"),
+                    "retention": L.get("retention"),    # {2s,5s,15s} % · 캡처(log-insight --ret*) · 없으면 null (P3)
+                    "inflow": L.get("inflow"),          # 48시간 귀속(attribute-inflow.py) · 없으면 null (P3 D3)
+                    "triangulation": L.get("triangulation")},   # 세 출처 대조(triangulate-metrics.py) · 없으면 null (P3 D4)
     }
 
 
@@ -169,7 +172,31 @@ def build(root, posts, now, slug_of=None):
             by_slug.setdefault(s, []).append(p)
     slugs = sorted(set(folders) | set(ledger))
     eps = [episode_row(root, s, folders.get(s), metas.get(s, {}), ledger.get(s), _pick_post(by_slug.get(s, [])), now) for s in slugs]
-    return {"generated_at": now.astimezone(KST).isoformat(timespec="seconds"), "buffer_read": posts is not None, "episodes": eps}
+    # P3 (설계서 §3-9 D2·D5): 판정 원장 data/judgments/<slug>.json → episodes.json["judgments"] 전체 + 편마다 요약 한 칸 "judgment"
+    judgments = []
+    for jp in sorted(glob.glob(os.path.join(root, "data", "judgments", "*.json"))):
+        try:
+            judgments.append(json.load(open(jp, encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            continue
+    by_slug = {j.get("slug"): j for j in judgments if j.get("slug")}
+    for e in eps:
+        j = by_slug.get(e["slug"])
+        e["judgment"] = ({"verdict": j.get("verdict"), "gate": j.get("gate"), "value": j.get("value"), "baseline": j.get("baseline"),
+                          "ci": j.get("ci"), "preregistered": (j.get("evidence") or {}).get("preregistered"), "judged_at": j.get("judged_at")}
+                         if j else None)
+    # P3 (설계서 §3-9 D5): 계정 블록 — _account.json 그대로(스냅샷 · 귀속 메모 · API 일별). Aside 는 모르는 칸을 무시한다. 없으면 null.
+    account = None
+    acc_p = os.path.join(root, "data", "insights", "_account.json")
+    if os.path.isfile(acc_p):
+        try:
+            a = json.load(open(acc_p, encoding="utf-8"))
+            account = {"snapshots": a.get("snapshots") or [], "follow_attribution": a.get("follow_attribution"),
+                       "ig_api_daily": a.get("ig_api_daily") or {}, "updated_at": now.astimezone(KST).isoformat(timespec="seconds")}
+        except (json.JSONDecodeError, OSError):
+            account = None
+    return {"generated_at": now.astimezone(KST).isoformat(timespec="seconds"), "buffer_read": posts is not None,
+            "account": account, "judgments": judgments, "episodes": eps}
 
 
 # ── 조종간 db 거울 (P2 Task 4) ───────────────────────────────────────────────
@@ -187,10 +214,21 @@ def id16(slug):
     return hashlib.sha1(slug.encode("utf-8")).hexdigest()[:16]
 
 
-def db_batches(episodes, existing, buffer_ok=True):
-    """episodes/{id16} 쓰기 묶음(50개씩). existing = {slug 또는 doc_id(id16): version} (이미 있는 문서).
-    buffer_ok=False(Buffer 를 못 읽음)면 update 의 data 에서 VOLATILE 을 뺀다 — 지표·라벨만 간다."""
+def db_batches(episodes, existing, buffer_ok=True, account=None, judgments=None):
+    """episodes/{id16} 쓰기 묶음(50개씩). existing = {slug 또는 doc_id(id16) 또는 "collection/doc_id": version} (이미 있는 문서).
+    buffer_ok=False(Buffer 를 못 읽음)면 update 의 data 에서 VOLATILE 을 뺀다 — 지표·라벨만 간다.
+    account 가 있으면 `account/snapshots` 문서 하나, judgments 가 있으면 `judgments/{id16}` 문서들을 같은 묶음에 더한다(P3 · 키는 "collection/doc_id")."""
     writes = []
+    def _extra(collection, doc_id, data):
+        ver = existing.get(f"{collection}/{doc_id}")
+        w = {"op": "update" if ver else "set", "collection": collection, "doc_id": doc_id, "data": dict(data)}
+        if ver:
+            w["if_version"] = int(ver)
+        return w
+    if account:
+        writes.append(_extra("account", "snapshots", account))
+    for j in (judgments or []):
+        writes.append(_extra("judgments", id16(j["slug"]), j))
     for e in episodes:
         slug = e["slug"]; did = id16(slug)
         ver = existing.get(slug) or existing.get(did)
@@ -254,7 +292,7 @@ def main():
     if not a.no_buffer:
         try:
             rb.cig.load_env()
-            posts = rb.fetch_posts(CHANNEL_KR, ["scheduled", "sending", "sent"])
+            posts = rb.fetch_posts(CHANNEL_KR, ["scheduled", "sending", "sent"], cache_min=int(os.environ.get("LT_BUFFER_CACHE_MIN", "20")))
         except SystemExit:
             print("🔺 Buffer 조회를 못 했다(키 없음 또는 API 오류) — buffer 블록은 null 로 쓴다")
         except Exception as e:  # noqa: BLE001
@@ -280,7 +318,8 @@ def main():
         # 🔴 문서는 파일 하나씩(<prefix>-docs/<doc_id>.json) · writes 는 file_path 로 가리킨다 — ArtifactData batch 호출에
         #    50편의 본문을 대화에 붙여 넣지 않기 위해(항목당 한 줄).
         docs_dir = f"{prefix}-docs"; os.makedirs(docs_dir, exist_ok=True)
-        for i, b in enumerate(db_batches(out["episodes"], existing, buffer_ok=posts is not None), 1):
+        for i, b in enumerate(db_batches(out["episodes"], existing, buffer_ok=posts is not None,
+                                         account=out.get("account"), judgments=out.get("judgments")), 1):
             entries = []
             for w in b:
                 fp = os.path.join(docs_dir, f"{w['doc_id']}.json")
