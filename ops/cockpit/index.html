@@ -147,6 +147,29 @@ video{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:10px;background
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:4px;border:2px solid var(--rule-firm);background:var(--surface)}
 .legend i.h{border-radius:2px} .legend i.d{background:var(--good);border-color:var(--good)} .legend i.c{background:var(--accent);border-color:var(--accent)}
 .foot{margin-top:28px;color:var(--ink-3);font-size:12.5px;border-top:1px solid var(--rule);padding-top:12px}
+/* P3 결정 보드 — 세그먼트 · 표 · 차트 · 판정 */
+.seg{display:flex;gap:4px;margin-top:12px;background:var(--surface-2);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink-3);padding:7px 6px;border-radius:8px;font-family:var(--font-display);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.tablewrap{overflow-x:auto;margin-top:12px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);min-width:0}
+.tablewrap table{border-collapse:collapse;min-width:980px;font-size:13px}
+.tablewrap th,.tablewrap td{padding:7px 9px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.tablewrap th:nth-child(-n+3),.tablewrap td:nth-child(-n+3){text-align:left}
+.tablewrap th{position:sticky;top:0;background:var(--surface-2);color:var(--ink-2);font-weight:400;cursor:pointer;user-select:none}
+.tablewrap th[aria-sort]{color:var(--ink)}
+.tablewrap td .n{color:var(--ink-3)}
+.vchip{font-size:12px;border-radius:6px;padding:1px 7px;white-space:nowrap;display:inline-block}
+.vchip.win{background:var(--good-bg);color:var(--good)} .vchip.lose{background:var(--bad-bg);color:var(--bad)} .vchip.unk{background:var(--surface-2);color:var(--ink-3)}
+.charts{display:grid;gap:14px;margin-top:12px}
+.chart{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 12px 8px;min-width:0}
+.chart h3{font-size:16px;margin-bottom:6px}
+.chart canvas{width:100%!important;max-width:100%;height:220px!important}
+.judge{display:grid;gap:10px;margin-top:12px}
+.jcard{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;min-width:0}
+.jmeta{font-size:12.5px;color:var(--ink-3);margin-top:6px}
+.capform{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin-top:8px;align-items:end}
+.capform label{font-size:11.5px;color:var(--ink-3);display:grid;gap:2px}
+.capform input{width:100%;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--rule-firm);border-radius:6px;background:var(--surface);color:var(--ink)}
 </style>
 
 <header class="top"><div class="wrap">
@@ -179,18 +202,65 @@ video{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:10px;background
   </section>
 
   <section class="panel" id="panel-perf" role="tabpanel" hidden>
-    <p class="lede">관문은 셋이고 따로 봐요. 숫자는 <b>직전 5편 중앙값 대비 배수</b>로 읽어요 (🟢 1.5배 이상 · 🔴 0.7배 이하). 팔로우·프로필 방문은 인스타 앱만 주니 여기서 적으면 러너가 원장에 옮겨요.</p>
+    <p class="lede">관문은 셋이고 따로 봐요. 숫자는 <b>직전 5편 중앙값 대비</b>로 읽고, 비율엔 구간을 달아요(표본이 작으면 「모름」). 팔로우·프로필 방문·유지 곡선은 인스타 앱만 주니 여기서 적으면 러너가 원장에 옮겨요.</p>
     <div class="tiles" id="tiles"></div>
-    <div class="vars" id="vars"></div>
-    <div class="filters" id="filters" role="group" aria-label="필터"></div>
-    <div class="cards" id="perf"></div>
-    <div class="more"><button class="btn" id="more" hidden>더 보기</button></div>
+    <div class="seg" id="perfseg" role="group" aria-label="보기">
+      <button aria-pressed="true" data-view="cards">카드</button><button aria-pressed="false" data-view="table">표</button><button aria-pressed="false" data-view="charts">차트</button><button aria-pressed="false" data-view="judge">판정</button>
+    </div>
+    <div id="view-cards">
+      <div class="vars" id="vars"></div>
+      <div class="filters" id="filters" role="group" aria-label="필터"></div>
+      <div class="cards" id="perf"></div>
+      <div class="more"><button class="btn" id="more" hidden>더 보기</button></div>
+    </div>
+    <div id="view-table" hidden><div class="tablewrap" id="perf-table"></div><p class="lede" style="font-size:12.5px;margin-top:8px">머리를 누르면 정렬돼요. 빈칸(—)은 0 이 아니라 «모름»이에요. 구간은 Wilson 95% 예요.</p></div>
+    <div id="view-charts" hidden class="charts">
+      <div class="chart"><h3>편별 도달 · 직전 5편 중앙값</h3><canvas id="c-reach"></canvas></div>
+      <div class="chart"><h3>관문 산점 — 도달 × 팔로우율 (캡처 있는 편)</h3><canvas id="c-gates"></canvas></div>
+      <div class="chart"><h3>계정 — 팔로워 · 프로필 방문</h3><canvas id="c-account"></canvas><p class="lede" id="acc-note" style="font-size:12.5px"></p></div>
+      <div class="chart"><h3>변수별 유지 곡선 — 2초 · 5초 · 15초</h3><canvas id="c-ret"></canvas></div>
+      <p class="lede" id="chart-note" style="font-size:12.5px"></p>
+    </div>
+    <div id="view-judge" hidden><div class="judge" id="perf-judge"></div></div>
   </section>
 
   <p class="foot">숫자 출처 — 조회·도달·공유·저장: Buffer 가 되파는 인스타 공식 지표(아침 07:00 수집) · 팔로우·방문: 사람 캡처 또는 인스타 API · 대본·변수·가설: 각 편 storyboard.json · 발행 상태: Buffer 글 상태. 빈칸은 0 이 아니라 «모름»이에요. 러너는 앱이 켜져 있을 때 15분마다 돌아요.</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script id="lt-pure">
+/* 순수 함수 — DOM 을 안 만진다. 짝 시험(ops/cockpit/index.test.sh)이 이 블록만 떼어 node 로 돌린다. 입력은 db 의 episodes 문서(+ m = metrics). */
+(function(){
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+function wilson(k, n, z){ z = z || 1.96; if(num(k)==null || !num(n) || n<=0) return null; const p=k/n, d=1+z*z/n, c=p+z*z/(2*n), hh=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)); return [(c-hh)/d,(c+hh)/d]; }
+function rate(k, n){ return (num(k)!=null && num(n)) ? Number((k/n*100).toFixed(2)) : null; }
+function median(a){ const v=a.filter(x=>num(x)!=null).sort((x,y)=>x-y); if(!v.length) return null; const m=Math.floor(v.length/2); return v.length%2?v[m]:(v[m-1]+v[m])/2; }
+function M(x){ return x.m || x.metrics || {}; }
+function byPosted(pub){ return pub.slice().sort((a,b)=>String(a.posted_at||'').localeCompare(String(b.posted_at||''))); }
+function tableRows(pub, judgments){
+  judgments = judgments || {};
+  return pub.map(x=>{ const m=M(x); const j=judgments[x.slug]||x.judgment||null; const ret=m.retention||{}; const inflow=m.inflow||{};
+    const ci=(num(m.follows)!=null && num(m.reach)) ? wilson(m.follows, m.reach).map(v=>Number((v*100).toFixed(2))) : null;
+    const pre = j ? ((j.evidence && j.evidence.preregistered !== undefined) ? j.evidence.preregistered : (j.preregistered !== undefined ? j.preregistered : null)) : null;
+    return { ep: x.ep==null?null:x.ep, slug:x.slug, band:x.band||x.slug, posted_at:x.posted_at||null, views:num(m.views), reach:num(m.reach), saves:num(m.saves), shares:num(m.shares),
+      follows:num(m.follows), follow_rate:rate(m.follows,m.reach), follow_ci:ci, share_rate:rate(m.shares,m.reach), save_rate:rate(m.saves,m.reach), visits:num(m.profile_visits),
+      inflow_lift: num(inflow.visits ? inflow.visits.lift : null), ret2:num(ret['2s']), ret5:num(ret['5s']), ret15:num(ret['15s']), skip:num(m.skip_rate),
+      verdict: j ? (j.verdict||null) : null, preregistered: (pre===undefined?null:pre), gate: j ? (j.gate||null) : null, tv:x.tv||null, ending:x.ending||null, status:x.status||null, tri:m.triangulation||null }; });
+}
+function chartReach(pub){ const xs=byPosted(pub).filter(x=>num(M(x).reach)!=null); const reach=xs.map(x=>M(x).reach); const median5=reach.map((_,i)=> i>=5 ? median(reach.slice(i-5,i)) : null); return { labels: xs.map(x=> x.ep!=null ? 'EP.'+x.ep : String(x.slug||'').slice(11)), reach, median5, slugs: xs.map(x=>x.slug) }; }
+function chartGates(pub){ return pub.filter(x=>num(M(x).reach)!=null && num(M(x).follows)!=null).map(x=>({x:M(x).reach, y:rate(M(x).follows,M(x).reach), tv:x.tv||null, slug:x.slug})); }
+function chartAccount(account){ account=account||{}; const daily=account.ig_api_daily||{};
+  const days=Object.keys(daily).filter(d=> daily[d] && (num(daily[d].follower_count)!=null || num(daily[d].profile_views)!=null)).sort();
+  if(days.length) return { labels:days, followers:days.map(d=>num(daily[d].follower_count)), visits:days.map(d=>num(daily[d].profile_views)), source:'api' };
+  const sn=(account.snapshots||[]).filter(s=> s && (num(s.followers)!=null || num(s.profile_visits)!=null)).sort((a,b)=>String(a.measured_at||'').localeCompare(String(b.measured_at||'')));
+  return { labels: sn.map(s=>String(s.measured_at||'').slice(0,10)), followers: sn.map(s=>num(s.followers)), visits: sn.map(s=>num(s.profile_visits)), source: sn.length?'snapshot':'none' }; }
+function chartRetention(pub){ return pub.filter(x=>{ const r=M(x).retention||{}; return num(r['2s'])!=null && num(r['5s'])!=null && num(r['15s'])!=null; }).map(x=>{ const r=M(x).retention; return { slug:x.slug, tv:x.tv||null, points:[r['2s'],r['5s'],r['15s']] }; }); }
+const LT = { wilson, rate, median, tableRows, chartReach, chartGates, chartAccount, chartRetention };
+if (typeof module !== 'undefined' && module.exports) module.exports = LT;
+if (typeof window !== 'undefined') window.LT = LT;
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const $ = (s,el=document)=>el.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -217,7 +287,7 @@ $('#today').textContent = new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/
 
 /* 상태 */
 let db=null, user=null, canWrite=true;
-const S={proposals:[],episodes:[],approvals:[],strip:null,connected:false};
+const S={proposals:[],episodes:[],approvals:[],strip:null,connected:false,account:null,judgments:{}};
 const lockedSlugs = ()=> new Set(S.approvals.map(a=>a.slug));
 
 /* 연결 */
@@ -236,6 +306,8 @@ async function boot(){
   db.collection("episodes").onSnapshot(s=>{S.episodes=s.docs.map(d=>({id:d.id,...d.data()}));renderProgress();renderPerf();setChip()}, onErr('편'));
   db.collection("approvals").where("status","in",["pending","running"]).onSnapshot(s=>{S.approvals=s.docs.map(d=>({id:d.id,...d.data()}));renderProposals();renderProgress()}, onErr('승인'));
   db.doc("today/strip").onSnapshot(d=>{S.strip=d.exists?d.data():null;renderStrip();setChip()}, onErr('오늘'));
+  db.doc("account/snapshots").onSnapshot(d=>{S.account=d.exists?d.data():null;renderPerf()}, onErr('계정'));
+  db.collection("judgments").onSnapshot(s=>{const j={}; s.docs.forEach(d=>{const v=d.data(); if(v&&v.slug) j[v.slug]=v;}); S.judgments=j; renderPerf()}, onErr('판정'));
   setChip();
 }
 function setChip(){
@@ -374,36 +446,89 @@ function perfCard(x){
         <h3 style="font-size:17px">${esc((x.band||x.slug).replace(/==|\/\//g,' '))}</h3>
         <div class="gates">
           <div class="gate"><span class="g">①도달</span><span class="val num">조회 <b>${fmt(m.views)}</b> · 도달 ${fmt(m.reach)} · 공유 ${fmt(m.shares)} <small>(${pct(m.shares,m.reach)||'—'})</small> · 저장 ${fmt(m.saves)}</span><span class="mult ${multCls(x.mult)}">${multTxt(x.mult)}</span></div>
-          <div class="gate"><span class="g">③팔로우</span><span class="val num">${fol?`<b>${fol}</b>`:canWrite?`<span class="cap">캡처 필요 <button class="btn sm" data-act="cap">숫자 넣기</button></span>`:'<small>캡처 필요</small>'}</span><span></span></div>
+          <div class="gate"><span class="g">③팔로우</span><span class="val num">${fol?`<b>${fol}</b>`:'<small>캡처 필요</small>'}${canWrite?` <span class="cap"><button class="btn sm" data-act="cap">캡처</button></span>`:''}</span><span>${vchip(((S.judgments||{})[x.slug]||{}).verdict)}</span></div>
           <div class="gate"><span class="g">④유입</span><span class="val num">${vis?`<b>${vis}</b> 프로필 방문`:'<small>캡처 필요 — 「참여」탭 프로필 방문</small>'}</span><span></span></div>
         </div>
-        <div class="tags">${x.tv?`<span class="tag var">변수 · ${esc(x.tv)}</span>`:'<span class="tag">변수 없음</span>'}${x.ending?`<span class="tag end">꼬리 · ${esc(x.ending)}</span>`:''}${m.skip_rate!=null?`<span class="tag">건너뛰기 ${esc(m.skip_rate)}%</span>`:''}</div>
+        <div class="tags">${x.tv?`<span class="tag var">변수 · ${esc(x.tv)}</span>`:'<span class="tag">변수 없음</span>'}${x.ending?`<span class="tag end">꼬리 · ${esc(x.ending)}</span>`:''}${m.skip_rate!=null?`<span class="tag">건너뛰기 ${esc(m.skip_rate)}%</span>`:''}${m.retention&&m.retention['5s']!=null?`<span class="tag">유지 5초 ${esc(m.retention['5s'])}%</span>`:''}</div>
         ${x.hyp?`<div class="hyp" style="margin-top:8px">가설 — ${esc(x.hyp)}</div>`:''}
         ${x.permalink?`<a class="ig" href="${esc(x.permalink)}" target="_blank" rel="noopener">인스타에서 보기 ↗</a>`:''}
       </div>
     </div>
   </article>`}
+let perfView='cards'; try{ perfView=localStorage.getItem('lt-perfview')||'cards' }catch(e){}
+function applyPerfView(){ document.querySelectorAll('#perfseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===perfView)); ['cards','table','charts','judge'].forEach(k=>{ const el=$('#view-'+k); if(el) el.hidden = k!==perfView; }); }
+$('#perfseg').addEventListener('click',e=>{ const b=e.target.closest('button[data-view]'); if(!b) return; perfView=b.dataset.view; try{ localStorage.setItem('lt-perfview',perfView) }catch(err){} applyPerfView(); renderPerf(); });
+function vchip(v){ return v==='이김'?'<span class="vchip win">이김</span>':v==='짐'?'<span class="vchip lose">짐</span>':v==='모름'?'<span class="vchip unk">모름</span>':'' }
+function preTxt(p){ return p===true?'게시 전에 적음 ✓':p===false?'게시 뒤에 적음':'증거 없음' }
+let sortKey='posted_at', sortDir=-1;
+const COLS=[['ep','EP'],['band','제목'],['posted_at','게시'],['views','조회'],['reach','도달'],['saves','저장'],['shares','공유'],['follows','팔로우'],['follow_rate','팔/도달 %'],['follow_ci','구간 %'],['visits','방문'],['inflow_lift','48h 방문 +'],['ret5','유지 5초 %'],['skip','건너뛰기 %'],['verdict','판정'],['preregistered','사전 등록'],['tv','변수'],['ending','꼬리']];
+function renderTable(pub){
+  const rows=LT.tableRows(pub,S.judgments);
+  rows.sort((a,b)=>{ const x=a[sortKey], y=b[sortKey]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return ((typeof x==='number'&&typeof y==='number') ? x-y : String(x).localeCompare(String(y)))*sortDir; });
+  const cell=(k,v)=>{ if(k==='follow_ci') return v?`${v[0]}–${v[1]}`:'<span class="n">—</span>'; if(k==='verdict') return vchip(v)||'<span class="n">—</span>'; if(k==='preregistered') return v==null?'<small>증거 없음</small>':(v?'✓ 전':'✗ 후');
+    if(k==='posted_at') return v?esc(kst(v)):'<span class="n">—</span>'; if(k==='band') return `<span title="${esc(v)}">${esc(String(v).replace(/==|\/\//g,' ').slice(0,16))}</span>`; if(v==null) return '<span class="n">—</span>'; return typeof v==='number'? v.toLocaleString('ko-KR') : esc(v); };
+  $('#perf-table').innerHTML = `<table><thead><tr>${COLS.map(([k,l])=>`<th data-k="${k}"${k===sortKey?` aria-sort="${sortDir>0?'ascending':'descending'}"`:''}>${l}${k===sortKey?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${COLS.map(([k])=>`<td class="num">${cell(k,r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+$('#perf-table').addEventListener('click',e=>{ const th=e.target.closest('th[data-k]'); if(!th) return; const k=th.dataset.k; if(sortKey===k) sortDir=-sortDir; else { sortKey=k; sortDir=['ep','band','tv','ending','posted_at'].includes(k)?1:-1; } renderPerf(); });
+const charts={};
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888' }
+function mkChart(id,cfg){ if(!window.Chart) return; const el=document.getElementById(id); if(!el) return; if(charts[id]) charts[id].destroy(); charts[id]=new Chart(el,cfg); }
+function renderCharts(pub){
+  if(!window.Chart){ $('#chart-note').textContent='차트 라이브러리를 못 불러왔어요 — 표 보기로 봐 주세요.'; return; }
+  let note='빈칸은 그리지 않아요. 선은 «직전 5편 중앙값»이에요.';
+  const ink=cssVar('--ink-2'), grid=cssVar('--rule'), acc=cssVar('--accent'), inner=cssVar('--inner'), parent=cssVar('--parent'), good=cssVar('--good'), warn=cssVar('--warn');
+  Chart.defaults.color=ink; Chart.defaults.borderColor=grid; Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;
+  const r=LT.chartReach(pub);
+  mkChart('c-reach',{type:'bar',data:{labels:r.labels,datasets:[{type:'line',label:'직전 5편 중앙값',data:r.median5,borderColor:parent,pointRadius:0,spanGaps:false,tension:.2},{label:'도달',data:r.reach,backgroundColor:acc}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
+  const g=LT.chartGates(pub); const pal=[acc,inner,parent,good,warn]; const tvs=[...new Set(g.map(p=>p.tv||'없음'))];
+  mkChart('c-gates',{type:'scatter',data:{datasets:tvs.map((tv,i)=>({label:tv,data:g.filter(p=>(p.tv||'없음')===tv).map(p=>({x:p.x,y:p.y})),backgroundColor:pal[i%pal.length]}))},options:{responsive:true,maintainAspectRatio:false,scales:{x:{title:{display:true,text:'도달'}},y:{title:{display:true,text:'팔로우/도달 %'},beginAtZero:true}}}});
+  const a=LT.chartAccount(S.account);
+  $('#acc-note').textContent = a.source==='api' ? `인스타 API 일별 · ${a.labels.length}일` : (a.labels.length ? `앱 캡처 스냅샷 ${a.labels.length}개 — 토큰(P5)이 오면 일별로 차요` : '계정 수치가 아직 없어요 — 토큰(P5)이 오면 일별로 차요');
+  mkChart('c-account',{type:'line',data:{labels:a.labels,datasets:[{label:'팔로워',data:a.followers,borderColor:acc,yAxisID:'y',spanGaps:true,tension:.2},{label:'프로필 방문',data:a.visits,borderColor:parent,yAxisID:'y1',spanGaps:true,tension:.2}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:'left',beginAtZero:true},y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false}}}}});
+  const rt=LT.chartRetention(pub); const tvs2=[...new Set(rt.map(p=>p.tv||'없음'))];
+  mkChart('c-ret',{type:'line',data:{labels:['2초','5초','15초'],datasets:rt.map(p=>({label:`${String(p.slug).slice(11)} · ${p.tv||'—'}`,data:p.points,borderColor:pal[tvs2.indexOf(p.tv||'없음')%pal.length],tension:.2,pointRadius:3}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:rt.length<=8}},scales:{y:{min:0,max:100,title:{display:true,text:'남은 시청자 %'}}}}});
+  if(!rt.length) note += ' 유지 곡선은 캡처(2·5·15초 값)가 있는 편만 그려요 — 아직 없어요.';
+  $('#chart-note').textContent = note;
+}
+function fmtJ(j,k){ const v=j[k]; if(v==null) return '—'; return j.gate==='reach' ? Math.round(v).toLocaleString('ko-KR') : (v*100).toFixed(2)+'%'; }
+function renderJudge(){
+  const js=Object.values(S.judgments||{}).sort((a,b)=>String(b.judged_at||'').localeCompare(String(a.judged_at||'')));
+  const c={이김:0,짐:0,모름:0}; js.forEach(j=>{ c[j.verdict]=(c[j.verdict]||0)+1; });
+  $('#perf-judge').innerHTML = (js.length ? `<div class="note">판정 ${js.length}편 — 이김 ${c.이김} · 짐 ${c.짐} · 모름 ${c.모름}. 「모름」은 실패가 아니라 «이 표본으로는 못 잰다»예요. 매주 하나만 고르면 돼요: 이김이 반복되는 변수.</div>` : `<div class="note">아직 판정된 편이 없어요. 게시 7일 뒤부터 러너가 채점해요(가설·변수가 적힌 편만).</div>`)
+    + js.map(j=>{ const ev=j.evidence||{}; return `<div class="jcard"><div class="row"><span class="eyebrow">${j.ep?'EP.'+esc(j.ep):esc(String(j.slug).slice(11))} · ${esc(j.variable||'')} → ${esc(j.gate||'')}</span>${vchip(j.verdict)}</div>
+      <div class="hyp">${esc(j.hypothesis||'')}</div>
+      <div class="jmeta">값 ${esc(fmtJ(j,'value'))}${j.ci?` · 구간 ${(j.ci[0]*100).toFixed(2)}–${(j.ci[1]*100).toFixed(2)}%`:''} · 기준 ${esc(fmtJ(j,'baseline'))} · 직전 ${esc(j.n_prev)}편 · ${esc(j.reason||'')}</div>
+      <div class="jmeta">사전 등록: <b>${preTxt(ev.preregistered)}</b>${ev.hypothesis_at?` (적음 ${esc(kst(ev.hypothesis_at))} · 게시 ${esc(kst(ev.sent_at))} · ${esc(ev.source||'')})`:''}</div></div>`; }).join('');
+}
 function renderPerf(){
   const pub=enrich();
   const folBlank=pub.filter(x=>x.m.follows==null).length, visBlank=pub.filter(x=>x.m.profile_visits==null).length;
   const last=pub.map(x=>x.m.measured_at).filter(Boolean).sort().pop();
-  $('#tiles').innerHTML = [[String(pub.length),'공개 중인 편'],[`${folBlank}/${pub.length}`,'팔로우 빈칸'],[`${visBlank}/${pub.length}`,'프로필 방문 빈칸'],[last?kst(last):'—','마지막 측정']].map(([v,l])=>`<div class="tile"><div class="v num">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
-  const groups={}; pub.forEach(x=>{if(x.tv&&typeof x.m.reach==='number')(groups[x.tv]=groups[x.tv]||[]).push(x.m.reach)});
-  const vs=Object.entries(groups).map(([k,a])=>({k,n:a.length,med:med(a)})).sort((a,b)=>b.n-a.n); const max=Math.max(...vs.map(v=>v.med||0),1);
-  $('#vars').innerHTML = `<h3>변수별 도달 중앙값 <small style="font-family:var(--font-body);font-size:12px;color:var(--ink-3)">표본 5편 미만은 «모름»</small></h3>`+(vs.length?vs.map(v=>`<div class="vbar ${v.med==null?'na':''}"><span class="k">${esc(v.k)} <small class="num">n=${v.n}</small></span><div class="track"><div class="fill" style="width:${v.med?Math.max(N*v.med/max):3}%"></div></div><span class="num" style="text-align:right">${v.med?fmt(Math.round(v.med)):'모름'}</span></div>`).join(''):`<div class="lede" style="font-size:12.5px;margin-top:6px">변수 라벨이 있는 공개 편이 아직 없어요.</div>`);
-  const list=pub.filter(match);
-  $('#perf').innerHTML = list.slice(0,shown).map(perfCard).join('') || (S.connected?'<div class="note" style="margin-top:10px">해당 편이 없어요.</div>':'');
-  $('#more').hidden = list.length<=shown; $('#n-perf').textContent = pub.length||'';
+  const nJ=Object.keys(S.judgments||{}).length;
+  $('#tiles').innerHTML = [[String(pub.length),'공개 중인 편'],[`${folBlank}/${pub.length}`,'팔로우 빈칸'],[`${visBlank}/${pub.length}`,'프로필 방문 빈칸'],[String(nJ),'판정된 편'],[last?kst(last):'—','마지막 측정']].map(([v,l])=>`<div class="tile"><div class="v num">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
+  applyPerfView();
+  if(perfView==='cards'){
+    const groups={}; pub.forEach(x=>{if(x.tv&&typeof x.m.reach==='number')(groups[x.tv]=groups[x.tv]||[]).push(x.m.reach)});
+    const vs=Object.entries(groups).map(([k,a])=>({k,n:a.length,med:med(a)})).sort((a,b)=>b.n-a.n); const max=Math.max(...vs.map(v=>v.med||0),1);
+    $('#vars').innerHTML = `<h3>변수별 도달 중앙값 <small style="font-family:var(--font-body);font-size:12px;color:var(--ink-3)">표본 5편 미만은 «모름»</small></h3>`+(vs.length?vs.map(v=>`<div class="vbar ${v.med==null?'na':''}"><span class="k">${esc(v.k)} <small class="num">n=${v.n}</small></span><div class="track"><div class="fill" style="width:${v.med?Math.max(N*v.med/max):3}%"></div></div><span class="num" style="text-align:right">${v.med?fmt(Math.round(v.med)):'모름'}</span></div>`).join(''):`<div class="lede" style="font-size:12.5px;margin-top:6px">변수 라벨이 있는 공개 편이 아직 없어요.</div>`);
+    const list=pub.filter(match);
+    $('#perf').innerHTML = list.slice(0,shown).map(perfCard).join('') || (S.connected?'<div class="note" style="margin-top:10px">해당 편이 없어요.</div>':'');
+    $('#more').hidden = list.length<=shown;
+  } else if(perfView==='table') renderTable(pub);
+  else if(perfView==='charts') renderCharts(pub);
+  else renderJudge();
+  $('#n-perf').textContent = pub.length||'';
 }
 $('#more').addEventListener('click',()=>{shown+=12;renderPerf()});
 $('#perf').addEventListener('click',e=>{
   const b=e.target.closest('button[data-act="cap"]'); if(!b) return;
   const wrap=b.parentElement; const slug=b.closest('.card').dataset.slug;
-  wrap.innerHTML=`팔로우 <input type="number" min="0" id="f-${esc(slug)}" placeholder="명"> 방문 <input type="number" min="0" id="v-${esc(slug)}" placeholder="명"> <button class="btn sm primary" data-save="1">저장</button>`;
+  wrap.innerHTML=`<div class="capform"><label>팔로우<input type="number" min="0" data-f="follows" placeholder="명"></label><label>프로필 방문<input type="number" min="0" data-f="visits" placeholder="명"></label><label>유지 2초 %<input type="number" min="0" max="100" step="0.1" data-f="ret2"></label><label>유지 5초 %<input type="number" min="0" max="100" step="0.1" data-f="ret5"></label><label>유지 15초 %<input type="number" min="0" max="100" step="0.1" data-f="ret15"></label><button class="btn sm primary" data-save="1">저장</button></div>`;
   wrap.querySelector('[data-save]').addEventListener('click',async ev=>{
-    const [f,v]=wrap.querySelectorAll('input'); if(f.value===''&&v.value==='') return toast('숫자를 하나는 넣어 주세요');
+    const vals={}; wrap.querySelectorAll('input[data-f]').forEach(i=>{ vals[i.dataset.f] = i.value===''?null:Number(i.value); });
+    if(Object.values(vals).every(v=>v==null)) return toast('숫자를 하나는 넣어 주세요');
     ev.target.disabled=true;
-    try{ await db.collection("captures").add({slug, follows:f.value===''?null:Number(f.value), visits:v.value===''?null:Number(v.value), at:new Date().toISOString(), status:"pending", by:"cockpit"}); toast('적었어요. 러너가 다음 실행 때 같은 시각의 도달과 함께 원장에 옮겨요(log-insight).'); wrap.innerHTML='<small>저장됨 · 러너 대기</small>'; }
+    try{ await db.collection("captures").add({slug, ...vals, at:new Date().toISOString(), status:"pending", by:"cockpit"}); toast('적었어요. 러너가 다음 실행 때 원장에 옮겨요(같은 시각 짝 · 유지 곡선 포함).'); wrap.innerHTML='<small>저장됨 · 러너 대기</small>'; }
     catch(err){ toast('못 적었어요 · '+(err.code||err.message)); ev.target.disabled=false; }
   });
 });
