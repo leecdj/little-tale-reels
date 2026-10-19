@@ -114,11 +114,17 @@ h = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}["2026-11-08-h"]
 print("STATE_FIELD", h["state"], h["tv"], h["ending"], h["place"], h["hyp"])
 # CLI --db-batch: writes 는 file_path 로 가리키고 문서 파일이 따로 있다 (대화에 50편을 안 붙여 넣기 위해)
 import subprocess
+# 러너 실측 2026-10-19 15:58 — judgments 문서의 doc_id 가 episodes 와 같은 id16 이라 <prefix>-docs/<id>.json 이 **충돌**했다(판정 문서가 편 본문을 가리킴)
+os.makedirs(os.path.join(R, "data", "judgments"), exist_ok=True)
+json.dump({"slug": "2026-11-08-h", "verdict": "모름", "gate": "follow"}, open(os.path.join(R, "data", "judgments", "2026-11-08-h.json"), "w"))
 subprocess.run([sys.executable, os.path.join(sys.argv[1], "export-episodes.py"), "--root", R, "--no-buffer", "--out", os.path.join(R, "e.json"),
                 "--db-batch", os.path.join(R, "listing"), os.path.join(R, "batch")], check=True, capture_output=True)
 b1 = json.load(open(os.path.join(R, "batch-1.json")))
 w0 = b1["writes"][0]
 print("CLI_BATCH", "file_path" in w0, "data" in w0, os.path.exists(w0["file_path"]), json.load(open(w0["file_path"]))["slug"] == b1["writes"][0]["file_path"].split("/")[-1][:0] + json.load(open(w0["file_path"]))["slug"])
+allw = [w for f_ in sorted(os.listdir(R)) if f_.startswith("batch-") and f_.endswith(".json") for w in json.load(open(os.path.join(R, f_)))["writes"]]
+we = next(w for w in allw if w["collection"] == "episodes" and w["doc_id"] == exp.id16("2026-11-08-h")); wj = next(w for w in allw if w["collection"] == "judgments" and w["doc_id"] == exp.id16("2026-11-08-h"))
+print("DOCS_COLLIDE", we["file_path"] != wj["file_path"], json.load(open(we["file_path"])).get("status") is not None, json.load(open(wj["file_path"])).get("verdict"))
 print("FOLD", exp.fold_status("queued", None), exp.fold_status("baked", None), exp.fold_status("scripted", None), exp.fold_status("sent", "gone"), exp.fold_status("measured", "live"))
 print("STATE", exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-02-b")), exp.folder_state(os.path.join(R, "output", "drafts", "2026-11-01-a")))
 # P2 Task 2 — 대본 승인 기록(.approved-script)만 있고 그림이 없으면 script-approved (접힌 상태는 계획)
@@ -150,6 +156,7 @@ t "P3 — 없던 문서면 set · if_version 없음" "$(g ACCOUNT_SET)" "set Fal
 t "P3 — _account.json 없으면 account None · 배치에 account 항목 0" "$(g ACCOUNT_NONE)" "None 0"
 t "문서에 11단계 state 와 라벨 넷" "$(g STATE_FIELD)" "pictured hook punch 밤 거실 hh"
 t "CLI --db-batch 는 file_path 로 (inline data 없음 · 파일 존재)" "$(g CLI_BATCH)" "True False True True"
+t "러너 실측 — 같은 id16 의 episodes·judgments 문서 파일이 갈린다(편 본문 ≠ 판정)" "$(g DOCS_COLLIDE)" "True True 모름"
 t "접기 규칙" "$(g FOLD)" "예약 제작 중 계획 삭제 발행"
 t "폴더 상태" "$(g STATE)" "clipping scripted"
 t "대본 승인 기록만 → script-approved · 접으면 계획" "$(g SCRIPT_APPROVED)" "script-approved 계획"
