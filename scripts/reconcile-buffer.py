@@ -79,8 +79,60 @@ def load_queued(path):
     return out
 
 
-def fetch_posts(channel_id, statuses):
-    """Buffer 글 전부(상태 목록) — 쪽수 끝까지. 읽기만 한다."""
+# 🔴 2026-10-19 실측: Buffer GraphQL 이 HTTP 429(RATE_LIMIT_EXCEEDED · window 24h). 러너가 실행마다 export + reconcile 로 **두 번**
+#    치고, 5분 주기로 돌던 동안 한도를 소진했다. → 글 목록을 `data/.cache/` 에 적고 `cache_min` 안이면 다시 안 친다(실행당 한 번).
+#    한도에 걸리면(예외) 24시간 안의 캐시가 있으면 그걸로 간다(🔺 표시) — 거울이 멈추는 것보다 20분 낡은 것이 낫다.
+#    🔴 기본은 **캐시 없음**(cache_min=None) — 적재·슬롯 같은 «지금» 판정은 그대로 신선하다. 거울·대조만 켠다.
+CACHE_DIR = os.path.join(ROOT, "data", ".cache")
+CACHE_FALLBACK_H = 24
+
+
+def _cache_path(channel_id, statuses, root=None):
+    key = f"buffer-posts-{channel_id}-{'-'.join(sorted(statuses))}.json"
+    return os.path.join(root or CACHE_DIR, key)
+
+
+def cache_get(path, max_min, now=None):
+    """max_min 분 안의 캐시면 nodes, 아니면 None."""
+    try:
+        c = json.load(open(path, encoding="utf-8"))
+        at = parse_ts(c.get("fetched_at"))
+    except (OSError, json.JSONDecodeError, ValueError):
+        return None
+    if not at or max_min is None:
+        return None
+    age = ((now or dt.datetime.now(KST)) - at).total_seconds() / 60.0
+    return c.get("nodes") if 0 <= age <= max_min else None
+
+
+def cache_put(path, nodes, now=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"fetched_at": (now or dt.datetime.now(KST)).isoformat(timespec="seconds"), "nodes": nodes}, f, ensure_ascii=False)
+
+
+def fetch_posts(channel_id, statuses, cache_min=None, cache_dir=None, now=None):
+    """Buffer 글 전부(상태 목록) — 쪽수 끝까지. 읽기만 한다. cache_min 이 있으면 그 안의 캐시를 쓰고, 한도(예외)면 24h 캐시로 폴백."""
+    cp = _cache_path(channel_id, statuses, cache_dir)
+    if cache_min is not None:
+        hit = cache_get(cp, cache_min, now)
+        if hit is not None:
+            return hit
+    try:
+        nodes = _fetch_posts_live(channel_id, statuses)
+    except Exception as e:  # noqa: BLE001 — 429 등
+        if cache_min is not None:
+            old = cache_get(cp, CACHE_FALLBACK_H * 60, now)
+            if old is not None:
+                print(f"🔺 Buffer 를 못 읽어({str(e)[:60]}) {CACHE_FALLBACK_H}h 안의 캐시로 간다 — 상태가 최대 그만큼 낡을 수 있다")
+                return old
+        raise
+    if cache_min is not None:
+        cache_put(cp, nodes, now)
+    return nodes
+
+
+def _fetch_posts_live(channel_id, statuses):
     nodes, after = [], None
     for _ in range(cig.MAX_PAGES):
         a = f', after: "{after}"' if after else ""
@@ -246,7 +298,7 @@ def main():
     #    18:30 에 Buffer 가 안 답한 날 폰에 아무것도 안 온다. cig.gql/load_env 는 실패를 SystemExit(1)로 말하므로 여기서 받는다.
     try:
         cig.load_env()
-        posts = fetch_posts(a.channel, ["scheduled", "sending", "sent"])
+        posts = fetch_posts(a.channel, ["scheduled", "sending", "sent"], cache_min=int(os.environ.get("LT_BUFFER_CACHE_MIN", "20")))
     except (SystemExit, Exception) as e:  # noqa: BLE001
         why = (str(e) if not isinstance(e, SystemExit) else "키 없음 또는 GraphQL/HTTP 오류 (위 메시지)")[:160]
         print(f"❌ Buffer 조회 실패 — {why}", file=sys.stderr)

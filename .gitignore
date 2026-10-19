@@ -103,3 +103,6 @@ output/drafts/*/voice/.pre-split/
 output/drafts/*/clips/.split-tmp/
 output/drafts/*/voice/_newtake-backup/
 output/drafts/*/clips/_processed-backup/
+
+# Buffer 글 목록 캐시(실행당 한 번 · 2026-10-19 429 실측) — 파생물
+data/.cache/

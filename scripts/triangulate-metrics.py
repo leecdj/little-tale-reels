@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""삼각 대조 — 같은 릴스의 같은 지표를 세 출처(Buffer · 앱 캡처 · 인스타 API)로 견준다 (설계서 §3-9 D4 · P3 Task 5 · 2026-10-19).
+
+왜: 보드의 숫자가 «누구 말»인지 모르면 믿을 수 없다. 지금은 Buffer 글 **상태**만 대조하지 **수치**는 안 한다. 같은 편의 views·reach·
+  saves·shares 를 최상위(Buffer 가 되파는 인스타 지표) · `hand`(앱 캡처) · `ig_api`(공식 API)로 놓고 ±2% 밖이면 빨간 줄이다.
+  🔴 출처가 둘 미만이면 `ok: null` — «모른다»지 «맞다»가 아니다. 출처마다 측정 시각이 달라 수치가 자라는 건 당연하니, 2% 는 «같은 날» 기준이고
+  오래된 캡처와 오늘 Buffer 가 어긋나는 건 **캡처 시각**을 보고 사람이 판단한다(pairs 에 시각을 같이 적는다).
+🔴 원장의 `triangulation` 블록만 쓴다. git 안 씀. 네트워크 안 씀(원장에 이미 적힌 것만 본다).
+
+사용법:
+  python3 scripts/triangulate-metrics.py [--root R] [--json] [--tol 0.02]     불일치가 하나라도 있으면 exit 1 (러너가 띠에 빨간 줄)
+"""
+import argparse, datetime as dt, glob, json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+KST = dt.timezone(dt.timedelta(hours=9))
+TOL = 0.02
+# 지표 → 출처별 칸 이름 (Buffer 최상위는 공유를 `sends` 로 적는다 · API 는 `shares`)
+METRICS = {"views": {"buffer": "views", "hand": "views", "ig_api": "views"},
+           "reach": {"buffer": "reach", "hand": "reach", "ig_api": "reach"},
+           "saves": {"buffer": "saves", "hand": "saves", "ig_api": "saves"},
+           "shares": {"buffer": "sends", "hand": "sends", "ig_api": "shares"}}
+
+
+def _num(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def compare(values, tol=TOL):
+    """values = {출처: 값|None}. 있는 출처가 둘 미만이면 ok None. 모든 짝의 상대차(큰 값 분모) 최댓값이 tol 이하면 True."""
+    have = [(k, _num(v)) for k, v in values.items() if _num(v) is not None]
+    if len(have) < 2:
+        return {"ok": None, "spread": None, "pairs": [], "n": len(have)}
+    pairs, worst = [], 0.0
+    for i in range(len(have)):
+        for j in range(i + 1, len(have)):
+            (a, va), (b, vb) = have[i], have[j]
+            big = max(abs(va), abs(vb))
+            rel = (abs(va - vb) / big) if big else 0.0
+            worst = max(worst, rel)
+            pairs.append({"a": a, "b": b, "va": va, "vb": vb, "rel": round(rel, 4)})
+    return {"ok": worst <= tol, "spread": round(worst, 4), "pairs": pairs, "n": len(have)}
+
+
+def triangulate(rec, tol=TOL):
+    out = {}
+    hand, api = rec.get("hand") or {}, rec.get("ig_api") or {}
+    for metric, cols in METRICS.items():
+        vals = {"buffer": rec.get(cols["buffer"]), "hand": hand.get(cols["hand"]), "ig_api": api.get(cols["ig_api"])}
+        c = compare(vals, tol)
+        c["at"] = {"buffer": rec.get("measured_at"), "hand": hand.get("measured_at"), "ig_api": api.get("measured_at")}
+        out[metric] = c
+    return out
+
+
+def run(root, tol, now):
+    led = os.path.join(root, "data", "insights")
+    mism, done = [], 0
+    for p in sorted(glob.glob(os.path.join(led, "*.json"))):
+        if os.path.basename(p).startswith("_"):
+            continue
+        try:
+            rec = json.load(open(p, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not rec.get("slug"):
+            continue
+        tg = triangulate(rec, tol)
+        tg["computed_at"] = now.astimezone(KST).isoformat(timespec="minutes")
+        rec["triangulation"] = tg
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(rec, f, ensure_ascii=False, indent=2)
+        done += 1
+        bad = [m for m in METRICS if tg[m]["ok"] is False]
+        if bad:
+            mism.append({"slug": rec["slug"], "metrics": bad, "spread": {m: tg[m]["spread"] for m in bad}})
+    return done, mism
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=ROOT); ap.add_argument("--json", action="store_true"); ap.add_argument("--tol", type=float, default=TOL)
+    ap.add_argument("--now")
+    a = ap.parse_args()
+    now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(KST)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=KST)
+    done, mism = run(a.root, a.tol, now)
+    if a.json:
+        print(json.dumps(mism, ensure_ascii=False, indent=1))
+    print(f"{'🔴' if mism else '✓'} 삼각 대조 {done}편 · 불일치 {len(mism)}편 (허용 ±{a.tol:.0%})")
+    for m in mism:
+        print(f"  🔴 {m['slug']} — " + " · ".join(f"{k} {v:.1%}" for k, v in m["spread"].items()))
+    return 1 if mism else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

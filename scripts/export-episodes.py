@@ -137,7 +137,8 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
                     "follows": L.get("follows"), "profile_visits": L.get("profile_visits"),
                     "skip_rate": L.get("skip_rate"), "measured_at": L.get("measured_at"),
                     "retention": L.get("retention"),    # {2s,5s,15s} % · 캡처(log-insight --ret*) · 없으면 null (P3)
-                    "inflow": L.get("inflow")},         # 48시간 귀속(attribute-inflow.py) · 없으면 null (P3 D3)
+                    "inflow": L.get("inflow"),          # 48시간 귀속(attribute-inflow.py) · 없으면 null (P3 D3)
+                    "triangulation": L.get("triangulation")},   # 세 출처 대조(triangulate-metrics.py) · 없으면 null (P3 D4)
     }
 
 
@@ -291,7 +292,7 @@ def main():
     if not a.no_buffer:
         try:
             rb.cig.load_env()
-            posts = rb.fetch_posts(CHANNEL_KR, ["scheduled", "sending", "sent"])
+            posts = rb.fetch_posts(CHANNEL_KR, ["scheduled", "sending", "sent"], cache_min=int(os.environ.get("LT_BUFFER_CACHE_MIN", "20")))
         except SystemExit:
             print("🔺 Buffer 조회를 못 했다(키 없음 또는 API 오류) — buffer 블록은 null 로 쓴다")
         except Exception as e:  # noqa: BLE001
