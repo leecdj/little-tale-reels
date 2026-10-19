@@ -136,7 +136,8 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         "metrics": {"views": L.get("views"), "reach": L.get("reach"), "saves": L.get("saves"), "shares": L.get("sends"),
                     "follows": L.get("follows"), "profile_visits": L.get("profile_visits"),
                     "skip_rate": L.get("skip_rate"), "measured_at": L.get("measured_at"),
-                    "retention": L.get("retention")},   # {2s,5s,15s} % · 캡처(log-insight --ret*) · 없으면 null (P3)
+                    "retention": L.get("retention"),    # {2s,5s,15s} % · 캡처(log-insight --ret*) · 없으면 null (P3)
+                    "inflow": L.get("inflow")},         # 48시간 귀속(attribute-inflow.py) · 없으면 null (P3 D3)
     }
 
 

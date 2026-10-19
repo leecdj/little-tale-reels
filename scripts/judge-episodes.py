@@ -10,8 +10,10 @@
     걸치면 **모름**. 분모가 작은 편은 구간이 넓어 저절로 모름이 된다(도달 N 에 팔로우 N 같은 편).
   · 수 관문(도달)은 **중앙값 배수** — 1.5배 이김 · 0.7배 짐 · 사이 모름.
   · 직전 편이 5 미만이거나 분자·분모가 없으면 모름. **모름은 실패가 아니라 «이 표본으로는 못 잰다»다.**
-  · 사전 등록 증거: 가설이 적힌 시각 < Buffer sentAt(= posted_at). 시각은 ① 원장 파일의 첫 커밋(`git log --diff-filter=A`)
-    ② storyboard.json `meta.proposal.at` ③ `.approved-script` 둘째 줄 — 하나도 없으면 `preregistered: null`(「증거 없음」 · false 가 아니다).
+  · 사전 등록 증거: 가설이 적힌 시각 < Buffer sentAt(= posted_at). 시각은 ① 가설 **문장**이 git 에 처음 등장한 커밋(`git log -S<가설> --reverse`
+    · storyboard.json 과 원장 둘 다 본다) ② storyboard.json `meta.proposal.at` ③ `.approved-script` 둘째 줄 — 하나도 없으면
+    `preregistered: null`(「증거 없음」 · false 가 아니다). 🔴 원장 파일의 **첫 커밋**은 증거가 아니다 — 수집기가 게시 뒤에 만드는 파일이라
+    그걸 보면 전부 False 가 된다(2026-10-19 실측 24/25). 문장이 들어온 시각만 센다.
 
 쓰는 것: data/insights/<slug>.json(원장) · output/*/<slug>/storyboard.json · .approved-script.  쓰는 곳: data/judgments/<slug>.json
 🔴 git 은 **읽기만**(커밋 시각). 원장은 안 고친다.  🔴 빈칸은 null(절대룰 7).
@@ -108,25 +110,30 @@ def parse_ts(s):
     return t if t.tzinfo else t.replace(tzinfo=KST)
 
 
-def _git_added_at(path):
-    """파일이 처음 커밋된 시각 — git 읽기만. 레포 밖이거나 추적 안 되면 None."""
-    if not path or not os.path.isfile(path):
+def _git_first_seen(text, paths, root):
+    """`text` 가 git 이력에 처음 들어온 커밋 시각(pickaxe) — git **읽기만**. 레포 밖·추적 안 됨·없으면 None."""
+    if not text or not root or not os.path.isdir(os.path.join(root, ".git")) and not os.path.isfile(os.path.join(root, ".git")):
+        return None
+    rel = [os.path.relpath(p, root) for p in paths if p and os.path.isfile(p)]
+    if not rel:
         return None
     try:
-        r = subprocess.run(["git", "log", "--diff-filter=A", "--format=%cI", "-1", "--", os.path.basename(path)],
-                           cwd=os.path.dirname(os.path.abspath(path)), capture_output=True, text=True, timeout=10)
-        return r.stdout.strip() or None
+        r = subprocess.run(["git", "log", "--format=%cI", "--reverse", "-S", str(text)[:80], "--"] + rel,
+                           cwd=root, capture_output=True, text=True, timeout=20)
+        first = r.stdout.strip().splitlines()
+        return first[0].strip() if first else None
     except (OSError, subprocess.SubprocessError):
         return None
 
 
-def evidence(folder, ledger_path, sent_at):
+def evidence(folder, ledger_path, sent_at, hypothesis=None, root=None):
     """가설이 적힌 시각을 찾아 sent_at 과 비교. 못 찾으면 preregistered None(증거 없음)."""
     hyp_at, src = None, None
-    t = _git_added_at(ledger_path)
-    if t:
-        hyp_at, src = t, "git"
     sb = os.path.join(folder, "storyboard.json") if folder else None
+    if hypothesis and root:
+        t = _git_first_seen(hypothesis, [sb, ledger_path], root)
+        if t:
+            hyp_at, src = t, "git"
     if not hyp_at and sb and os.path.isfile(sb):
         try:
             meta = (json.load(open(sb, encoding="utf-8")).get("meta") or {})
@@ -135,10 +142,6 @@ def evidence(folder, ledger_path, sent_at):
                 hyp_at, src = pa, "proposal"
         except (json.JSONDecodeError, OSError):
             pass
-        if not hyp_at:
-            t = _git_added_at(sb)
-            if t:
-                hyp_at, src = t, "git"
     ap = os.path.join(folder, ".approved-script") if folder else None
     if not hyp_at and ap and os.path.isfile(ap):
         try:
@@ -153,7 +156,7 @@ def evidence(folder, ledger_path, sent_at):
 
 
 # ── 편 하나 ──────────────────────────────────────────────────────────────────
-def judge_episode(ep, prev, folder, ledger_path, now, force=False):
+def judge_episode(ep, prev, folder, ledger_path, now, force=False, root=None):
     if not ep.get("hypothesis") or not ep.get("test_variable"):
         return None
     posted = parse_ts(ep.get("posted_at"))
@@ -170,7 +173,7 @@ def judge_episode(ep, prev, folder, ledger_path, now, force=False):
         res = judge_count(ep.get(num), [p.get(num) for p in prev if isinstance(p.get(num), (int, float))])
     return {"slug": ep["slug"], "ep": ep.get("ep"), "title": ep.get("title"), "judged_at": now.astimezone(KST).isoformat(timespec="minutes"),
             "variable": ep.get("test_variable"), "hypothesis": ep.get("hypothesis"), "gate": gate, **res,
-            "evidence": evidence(folder, ledger_path, ep.get("posted_at"))}
+            "evidence": evidence(folder, ledger_path, ep.get("posted_at"), hypothesis=ep.get("hypothesis"), root=root)}
 
 
 def _folder_of(root, slug):
@@ -202,7 +205,7 @@ def run(root, now, force=False, only=None):
         if only and ep["slug"] != only:
             continue
         prev = eps[max(0, i - MIN_PREV):i][::-1]          # 직전 5편 (최근 것부터)
-        j = judge_episode(ep, prev, _folder_of(root, ep["slug"]), ep["_path"], now, force=force)
+        j = judge_episode(ep, prev, _folder_of(root, ep["slug"]), ep["_path"], now, force=force, root=root)
         if not j:
             continue
         with open(os.path.join(out_dir, f"{ep['slug']}.json"), "w", encoding="utf-8") as f:

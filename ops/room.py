@@ -105,6 +105,34 @@ def admin(fn: str, **args):
         return None
 
 
+def product_daily(dry: bool):
+    """wonder-words-ai `admin_daily_trend`(30일) → data/insights/_product_daily.json (P3 D3 · 48시간 귀속의 제품 쪽 원본).
+    잠겨 있으면(None) 조용히 건너뛴다. 꼴은 attribute-inflow.ingest_trend 가 관대하게 읽는다 — 🔺 실제 꼴은 RPC 가 열리면 확인."""
+    rows = admin("admin_daily_trend", p_days=30, p_from=None, p_to=None, p_market=None)
+    if rows is None:
+        print("  ⓘ 제품 RPC 가 잠겨 있다 — _product_daily.json 은 그대로")
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ai", os.path.join(ROOT, "scripts", "attribute-inflow.py"))
+    ai = importlib.util.module_from_spec(spec); spec.loader.exec_module(ai)
+    days = ai.ingest_trend(rows)
+    if not days:
+        print(f"  🔺 admin_daily_trend 꼴을 못 읽었다 — 확인 필요 (받은 것: {str(rows)[:120]})")
+        return
+    p = os.path.join(ROOT, "data", "insights", "_product_daily.json")
+    cur = {}
+    if os.path.isfile(p):
+        try:
+            cur = json.load(open(p, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            cur = {}
+    cur.update(days)
+    if dry:
+        print(f"  (dry) 제품 일별 {len(days)}일 — 안 씀"); return
+    json.dump(cur, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"  ✓ 제품 일별 {len(days)}일 → _product_daily.json (전체 {len(cur)}일)")
+
+
 # ── 원장 ──────────────────────────────────────────────────────────
 def ledger() -> list[dict]:
     """공개 중인 편만. 지워진 판·계정 메타는 뺀다."""
@@ -381,6 +409,12 @@ def run_morning(dry: bool):
     # 대조기는 발견이 있으면 1 로 끝난다 — 그건 실패가 아니라 «말할 것이 있다»다. dry 땐 폰에 안 보낸다.
     step("대조(reconcile-buffer)", [sys.executable, "scripts/reconcile-buffer.py"] + ([] if dry else ["--notify"]), ok=(0, 1))
     step("수집(인스타 API · collect-ig-insights)", [sys.executable, "scripts/collect-ig-insights.py"] + d)
+    soft("제품 일별(_product_daily.json)", lambda *_: product_daily(dry))   # soft 는 fn 에 인자 하나를 넘긴다
+    if dry:
+        print("  (dry) attribute-inflow · judge-episodes 건너뜀 — 둘 다 원장·판정 파일을 쓴다")
+    else:
+        step("48시간 귀속(attribute-inflow)", [sys.executable, "scripts/attribute-inflow.py"])
+        step("판정 원장(judge-episodes)", [sys.executable, "scripts/judge-episodes.py"])
     soft("성과 탭", cmd_perf)
     print()
     soft("브리핑", cmd_brief)

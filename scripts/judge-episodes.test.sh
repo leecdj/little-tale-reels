@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# judge-episodes.py 짝 시험 — 판정 원장(설계서 §3-9 D2 · P3 Task 3). 네트워크·git 쓰기 0 · 임시 루트.
+# judge-episodes.py 짝 시험 — 판정 원장(설계서 §3-9 D2 · P3 Task 3). 네트워크 0 · 임시 루트(사전 등록 증거 시험만 임시 git 레포를 만든다).
 #
 # 🔴 왜: C12 의 교훈 — 합격선만 적고 «한쪽 표본이 몇이어야 하는가»를 안 적으면 그 합격선은 못 잰다. 그래서
 #    ① 분모가 작은 편은 Wilson 구간이 중앙값을 «걸쳐» 모름이 된다 ② 직전 편 5 미만이면 모름 ③ 사전 등록 증거가
@@ -31,6 +31,19 @@ json.dump({"meta": {"proposal": {"at": "2026-09-30T07:40:00+09:00"}}, "cuts": []
 e1 = jg.evidence(os.path.join(R, "output", "drafts", "2026-10-01-x"), os.path.join(R, "data", "insights", "nope.json"), "2026-10-01T19:00+09:00")
 e2 = jg.evidence(os.path.join(R, "output", "drafts", "2026-10-01-x"), os.path.join(R, "data", "insights", "nope.json"), "2026-09-29T19:00+09:00")
 print("EVIDENCE", e1["preregistered"], e1["source"], e2["preregistered"])
+# 사전 등록 증거 — pickaxe: 임시 git 레포에 storyboard(가설 포함)를 09-30 에 커밋, 원장은 10-05 에 커밋 → 첫 등장은 storyboard 시각 (원장 첫 커밋이 아니다)
+G = os.path.join(R, "g"); os.makedirs(os.path.join(G, "output", "drafts", "s"), exist_ok=True); os.makedirs(os.path.join(G, "data", "insights"), exist_ok=True)
+def git(*a, date=None):
+    env = dict(os.environ, GIT_AUTHOR_DATE=date or "2026-10-05T10:00:00+09:00", GIT_COMMITTER_DATE=date or "2026-10-05T10:00:00+09:00",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    return subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=G, capture_output=True, text=True, env=env)
+git("init", "-q"); 
+json.dump({"meta": {"hypothesis": "가장 센 말로 여는 편"}, "cuts": []}, open(os.path.join(G, "output", "drafts", "s", "storyboard.json"), "w"), ensure_ascii=False)
+git("add", "output/drafts/s/storyboard.json"); git("commit", "-q", "-m", "sb", date="2026-09-30T10:00:00+09:00")
+json.dump({"slug": "s", "hypothesis": "가장 센 말로 여는 편"}, open(os.path.join(G, "data", "insights", "s.json"), "w"), ensure_ascii=False)
+git("add", "data/insights/s.json"); git("commit", "-q", "-m", "ledger", date="2026-10-05T10:00:00+09:00")
+eg = jg.evidence(os.path.join(G, "output", "drafts", "s"), os.path.join(G, "data", "insights", "s.json"), "2026-10-01T19:00+09:00", hypothesis="가장 센 말로 여는 편", root=G)
+print("EVIDENCE_GIT", eg["source"], eg["hypothesis_at"][:10], eg["preregistered"])
 # judge_episode — 7일 미만은 None · 가설 없으면 None · 10일 지난 편은 판정
 def led(slug, posted, follows, reach, hyp="h", tv="ending"):
     d = {"slug": slug, "status": "live", "posted_at": posted, "follows": follows, "reach": reach, "views": reach + 100, "sends": 3, "saves": 4}
@@ -65,6 +78,7 @@ t "수(도달)는 중앙값 배수 — 1.6배 이김 · 0.6배 짐 · 1.2배 모
 t "관문 고르기 — hook→reach · meta 우선 · ending→follow · 없음→follow" "$(g GATE)" "reach save follow follow"
 t "증거가 하나도 없으면 preregistered None (test_evidence_null_when_no_timestamp)" "$(g EVIDENCE_NONE)" "None None"
 t "proposal.at < sent → True(source proposal) · > sent → False" "$(g EVIDENCE)" "True proposal False"
+t "pickaxe — 가설 문장의 첫 등장(storyboard 09-30) · 원장 첫 커밋(10-05)이 아니다 · sent 10-01 보다 앞 → True" "$(g EVIDENCE_GIT)" "git 2026-09-30 True"
 t "7일 미만 · 가설 없음 → None" "$(g JE)" "None None"
 t "10일 지난 편 — 팔로우 3% vs 0.5% → 이김 · follow · n_prev 5 · value 0.03 · 사전 등록 True" "$(g JE_OLD)" "이김 follow 5 0.03 True 2026-10-01-x"
 t "CLI — 종료 0 · 요약에 «판정» · 판정 파일 하나(2026-10-01-x · 10-02 는 가설 없음 · 10-17 은 아직)" "$(g CLI)" "0 True ['2026-10-01-x.json']"
