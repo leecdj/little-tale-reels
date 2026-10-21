@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-10-집에안가",
+ "ep": null,
+ "title": "\"집에 안 갈 거야!\"//그 놀이터의 ==속마음==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "ending",
+ "hypothesis": "B 펀치 엔딩 편. «더 놀고 싶다»를 «집에 가면 엄마를 뺏긴다»로 다시 이름 붙이면 저장이 난다",
+ "gate": "follow",
+ "verdict": "모름",
+ "value": null,
+ "ci": null,
+ "baseline": null,
+ "n_prev": 0,
+ "reason": "분자나 분모가 없다(캡처 필요)",
+ "evidence": {
+  "hypothesis_at": "2026-10-05T20:22:18+09:00",
+  "sent_at": "2026-10-06T18:15+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}

@@ -15,7 +15,7 @@
    특히 follows 는 Buffer 가 안 준다 — 손 실측(앱 캡처)만 있다.
 """
 from __future__ import annotations
-import json, os, statistics as st, sys, time, urllib.request, urllib.error
+import json, os, statistics as st, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -103,6 +103,35 @@ def admin(fn: str, **args):
         return None          # 42501 등 — PR #1495 머지 전에는 여기로 온다
     except Exception:
         return None
+
+
+def product_daily(dry: bool):
+    """wonder-words-ai `admin_daily_trend`(30일) → data/insights/_product_daily.json (P3 D3 · 48시간 귀속의 제품 쪽 원본).
+    잠겨 있으면(None) 조용히 건너뛴다. 꼴은 attribute-inflow.ingest_trend 가 관대하게 읽는다 — 🔺 실제 꼴은 RPC 가 열리면 확인."""
+    rows = admin("admin_daily_trend", p_days=30, p_from=None, p_to=None, p_market=None)
+    if rows is None:
+        print("  ⓘ 제품 RPC 가 잠겨 있다 — _product_daily.json 은 그대로")
+        return
+    import importlib.util
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("ai", os.path.join(ROOT, "scripts", "attribute-inflow.py"))
+    ai = importlib.util.module_from_spec(spec); spec.loader.exec_module(ai)
+    days = ai.ingest_trend(rows)
+    if not days:
+        print(f"  🔺 admin_daily_trend 꼴을 못 읽었다 — 확인 필요 (받은 것: {str(rows)[:120]})")
+        return
+    p = os.path.join(ROOT, "data", "insights", "_product_daily.json")
+    cur = {}
+    if os.path.isfile(p):
+        try:
+            cur = json.load(open(p, encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            cur = {}
+    cur.update(days)
+    if dry:
+        print(f"  (dry) 제품 일별 {len(days)}일 — 안 씀"); return
+    json.dump(cur, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"  ✓ 제품 일별 {len(days)}일 → _product_daily.json (전체 {len(cur)}일)")
 
 
 # ── 원장 ──────────────────────────────────────────────────────────
@@ -351,6 +380,49 @@ def cmd_brief(dry: bool):
     print("\n✅ «오늘» 탭 기록")
 
 
+def run_morning(dry: bool):
+    """아침 작업 — 여섯 단계, **한 단계가 죽어도 다음으로** (2026-10-16 · 설계서 §3-3 · P1 Task 7 · 리뷰 I1·I5).
+
+    ① Buffer 수집 ② 대조(ADR-0712 D2 「하루 세 번 — 07:00 포함」 · 밤새 손 발행을 아침에 말한다)
+    ③ 인스타 API 수집(토큰 없으면 스스로 0) ④ 성과 탭 ⑤ 브리핑 ⑥ episodes.json.
+    옛 판은 ①을 os.system 으로 조용히 삼켰고(>/dev/null) ④⑤ 는 맨 호출이라 Apps Script 다리가 하루 흔들리면
+    트레이스백으로 끝나 ⑥ 이 안 나갔다.
+    """
+    def step(name, argv, ok=(0,)):
+        try:
+            r = subprocess.run(argv, cwd=REPO, capture_output=True, text=True, timeout=1800)
+        except Exception as e:  # noqa: BLE001
+            print(f"🔺 {name} 실패 — {str(e)[:160]}"); return
+        if r.returncode not in ok:
+            print(f"🔺 {name} 실패 (exit {r.returncode}) — {((r.stderr or r.stdout) or '').strip()[-200:]}")
+        else:
+            tail = (r.stdout or "").strip().splitlines()
+            print(f"· {name}: {tail[-1] if tail else 'ok'}")
+
+    def soft(name, fn):
+        try:
+            fn(dry)
+        except Exception as e:  # noqa: BLE001 — 다리(Apps Script)·admin 오류는 다음 단계로
+            print(f"🔺 {name} 실패 — {str(e)[:160]}")
+
+    d = ["--dry-run"] if dry else []
+    step("수집(Buffer · collect-ig-metrics)", [sys.executable, "scripts/collect-ig-metrics.py"] + d)
+    # 대조기는 발견이 있으면 1 로 끝난다 — 그건 실패가 아니라 «말할 것이 있다»다. dry 땐 폰에 안 보낸다.
+    step("대조(reconcile-buffer)", [sys.executable, "scripts/reconcile-buffer.py"] + ([] if dry else ["--notify"]), ok=(0, 1))
+    step("수집(인스타 API · collect-ig-insights)", [sys.executable, "scripts/collect-ig-insights.py"] + d)
+    soft("제품 일별(_product_daily.json)", lambda *_: product_daily(dry))   # soft 는 fn 에 인자 하나를 넘긴다
+    if dry:
+        print("  (dry) attribute-inflow · judge-episodes 건너뜀 — 둘 다 원장·판정 파일을 쓴다")
+    else:
+        step("48시간 귀속(attribute-inflow)", [sys.executable, "scripts/attribute-inflow.py"])
+        step("판정 원장(judge-episodes)", [sys.executable, "scripts/judge-episodes.py"])
+    soft("성과 탭", cmd_perf)
+    print()
+    soft("브리핑", cmd_brief)
+    out = ["--out", os.path.join(tempfile.gettempdir(), f"episodes.dry.{os.getpid()}.json")] if dry else []
+    step("episodes.json (export-episodes)", [sys.executable, "scripts/export-episodes.py"] + out)
+
+
 def main():
     args = sys.argv[1:]
     dry = "--dry-run" in args
@@ -364,10 +436,7 @@ def main():
     elif cmd == "brief":
         cmd_brief(dry)
     elif cmd == "morning":
-        os.system(f"cd {REPO} && python3 scripts/collect-ig-metrics.py >/dev/null 2>&1")
-        cmd_perf(dry)
-        print()
-        cmd_brief(dry)
+        run_morning(dry)
     else:
         print(__doc__)
         sys.exit(1)

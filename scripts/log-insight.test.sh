@@ -50,5 +50,14 @@ fresh
 python3 "$LI" ep --follows 1 --reach 10 >/dev/null 2>"$WORK/err" || true
 t "traceback 이 없다"        "$(grep -c Traceback "$WORK/err" || true)" "0"
 
+echo "▶ P3 (2026-10-19 · 설계서 §3-9) — 유지 곡선 3값(2s·5s·15s)은 retention 과 hand.retention 에 · 부분 갱신은 병합"
+fresh
+python3 "$LI" ep --ret2 80 --ret5 55 --ret15 30 --at "2026-10-19T15:00+09:00" >/dev/null 2>&1
+t "retention.5s"          "$(get "d['retention']['5s']")"         "55.0"
+t "hand.retention.2s"     "$(get "d['hand']['retention']['2s']")" "80.0"
+python3 "$LI" ep --ret15 25 >/dev/null 2>&1
+t "부분 갱신 — 2s 는 그대로" "$(get "d['retention']['2s']")"        "80.0"
+t "부분 갱신 — 15s 는 새 값" "$(get "d['retention']['15s']")"       "25.0"
+
 echo "log-insight.test.sh — 통과 $PASS · 실패 $FAIL"
 [ "$FAIL" = 0 ]

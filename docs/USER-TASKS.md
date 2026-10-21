@@ -45,6 +45,43 @@ python3 scripts/upload-r2.py 2026-09-23-오분만 output/drafts/2026-09-23-오�
 
 ---
 
+## 🔴 P5 — 인스타 API 토큰 (2026-10-16 신설 · 캡처 손이 사라지는 자리)
+
+인스타 공식 API 로 **계정 일별 순증 팔로워·프로필 방문·릴스 평균 시청**이 원장에 들어와요(`collect-ig-insights.py`).
+Meta 앱 「LittleTale」엔 Aside 가 권한 넷(basic · comments · messages · **manage_insights**)을 넣고 **@littletale.kids 에
+테스터 초대**까지 보내 뒀어요(2026-10-16). 자기 계정 하나라 **앱 검수는 필요 없어요**(Standard Access).
+
+| # | 할 일 | 어디 | 시간 |
+|---|---|---|---|
+| ① | **초대 수락** — @littletale.kids 로 로그인한 인스타 앱 → 프로필 → ≡ → 설정 및 활동 → **앱 및 웹사이트 → 「테스터 초대」 탭 → 수락**. 웹이면 https://www.instagram.com/accounts/manage_access/ 같은 탭 | 인스타 앱 | 1분 |
+| ② | Aside 가 쓰는 브라우저도 **@littletale.kids 로 로그인**해 두기 (지금 개인 계정) | 브라우저 | 1분 |
+| ③ | Aside 에게 「토큰 만들어서 `.env` 에 적어」 — Meta 대시보드 → Instagram 로그인 설정 → 2단계 「계정 추가/토큰 생성」 → 동의 → `.env` 에 `IG_ACCESS_TOKEN=` · `IG_USER_ID=` **두 줄만**(채팅에 안 찍는다) | Aside | 3분 |
+| ④ | 그 뒤는 기계 — 세션이 `python3 scripts/collect-ig-insights.py --probe` 로 **릴스별 팔로우·프로필 방문이 오는지** 한 번 확인하고(`_account.json.api_capabilities`), 아침 07:00 작업이 매일 적재해요. 토큰 60일 갱신도 기계가 해요 | 🤖 | — |
+
+🔴 ④ 의 답에 따라 캡처 손이 갈려요 — API 가 릴스별 팔로우를 주면 캡처는 0, 안 주면 **그날 순증 팔로워**를 대리로 쓰고 릴스별 캡처는 월 1회 표본만.
+
+---
+
+## 🔴 P6 — 조종간: 앱을 켜 두세요 (2026-10-16 신설 · 승인이 곧 시작인 자리)
+
+조종간 링크 — **https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4** (사장님 계정만 열려요 · 폰에서도 돼요).
+제안함에서 대본을 **승인**하면 러너가 그림을 굽고, 그림을 **승인**하면 클립·음성·합성·검사까지 돌아 완성본이 진행판에 와요.
+완성본을 **승인**하면 Buffer 에 적재돼요(적재 = 승인 · ADR-0186). 러너는 Claude 앱의 예약 작업(`cockpit-runner` · 15분마다)이라
+**앱이 켜져 있을 때만** 돌아요 — launchd 는 조종간 저장소를 못 읽어요([ADR-0713](decisions/0713-the-cockpit-lives-in-the-repo-and-aside-reads-episodes-json.md) 정정).
+
+| # | 할 일 | 어디 | 시간 |
+|---|---|---|---|
+| ① | **Aside 에게 한 줄** — 「episodes.json 은 이제 `~/dev/little-tale-marketing/.claude/worktrees/cockpit-main/data/episodes.json` 을 읽어」. 2026-10-19 에 수집 시계 셋도 러너 워크트리로 옮겨서([ADR-0718](decisions/0718-the-runner-runs-in-its-own-worktree.md) · 설계서 §3-9) 본 체크아웃 브랜치 전환은 **이제 어디에도 필요 없어요** | Aside | 1분 |
+| ② | **맥에서 Claude 앱을 켜 두기** — 꺼져 있던 시간은 러너가 안 돌고, 켜면 밀린 승인부터 처리해요. 조종간 머리의 「러너 N분 전」이 20분을 넘으면 🟡 로 알려요 | 맥 | — |
+| ③ | **아침 07:30 뒤 제안함 보기** — 매일 대본 3편이 올라와요(`cockpit-propose`). 승인·넘기기만 누르면 돼요. 고치고 싶으면 채팅에서 「cut2 를 ○○로」(교정 책상) | 조종간 | 3분 |
+| ④ | 🔴 **그림 승인은 그대로 사장님 자리예요**(2026-09-20 지시) — 진행판에 그림 격자가 뜨면 보고 승인해요. 한 컷만 다시 구우면 승인은 다시 받아요(해시) | 조종간 | 1분/편 |
+| ⑤ | **월요일 08:00 앱 켜 두기** — 원장 주간 커밋(`cockpit-ledger-commit`)이 그때 돌아요. 꺼져 있으면 켤 때 돌아요 | 맥 | — |
+| ⑥ | **유지 곡선 캡처** — 릴스 인사이트 → «시청 유지» 그래프에서 2초·5초·15초 값을 읽어 성과판 카드의 「캡처」 칸에 적어요(또는 Aside 가 `log-insight.py --ret2/5/15`). API 가 안 주는 유일한 곡선이에요 | 조종간 · Aside | 1분/편 |
+
+🔴 띠에 「러너 폴더 동기화 실패」 🔴 가 서면 그때만 사람이 봐요 — 그 밖엔 승인 버튼이 곧 시작이에요.
+
+---
+
 ## 🔥 지금 할 것 — 4개
 
 이것만 하면 됩니다. 나머지는 전부 제가 합니다.

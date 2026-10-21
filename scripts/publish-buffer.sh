@@ -5,6 +5,7 @@
 #   ./scripts/publish-buffer.sh output/drafts/2026-08-16-미워              # 큐 다음 자리
 #   ./scripts/publish-buffer.sh <폴더> --at 2026-08-19T10:00:00.000Z       # 시각 지정(UTC)
 #   ./scripts/publish-buffer.sh <폴더> --dry-run                           # 안 올리고 페이로드만
+#   ./scripts/publish-buffer.sh <폴더> --at <ISO> --replace <옛 post_id>   # 재업로드 — 새 글 확인 뒤 옛 글 삭제 (2026-10-16)
 #
 # 왜 두 단계인가: Buffer API 에는 파일 업로드가 없다. 미디어는 «공개 HTTPS 직링크»여야 하고
 # Buffer 는 예약 시점이 아니라 **발행 시점**에 그 URL 을 가지러 온다
@@ -27,7 +28,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="https://api.buffer.com"
 
-DIR=""; AT=""; DRY=0; THUMB=""
+DIR=""; AT=""; DRY=0; THUMB=""; REPLACE=""
 # 🔴 F1 (심판 재현, 2026-08-29): 채널 값을 언어 판정 전에 미리 안 채운다. 예전엔 여기서
 #    바로 `CHANNEL_ID="${BUFFER_CHANNEL_ID:-}"` 로 채웠는데, 그러면 아래 en 가드의
 #    `${CHANNEL_ID:-${BUFFER_CHANNEL_ID_EN:-}}` 폴백이 «이미 안 비어 있어» 절대 안 뜬다
@@ -39,6 +40,12 @@ CHANNEL_FLAG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --at) AT="${2:?--at 에는 ISO8601 UTC 가 필요합니다 (예: 2026-08-19T10:00:00.000Z)}"; shift 2 ;;
+    # 🔴 --replace <옛 post_id> — 재업로드가 옛 글을 지운다 (2026-10-16 · EP.34 가 큐에 둘이던 자리).
+    #    새 글이 «scheduled» 로 굳은 뒤에만 지우고(§4-a), 삭제는 buffer-delete-post.sh 가 한다.
+    #    `${2:?}` 는 빈 값만 잡는다 — 다음 옵션(`--dry-run`)을 값으로 먹는 걸 막으려 `-` 로 시작하면 거절한다.
+    --replace)
+      if [ -z "${2:-}" ] || [ "${2#-}" != "$2" ]; then echo "❌ --replace 에는 옛 post_id 가 필요합니다" >&2; exit 2; fi
+      REPLACE="$2"; shift 2 ;;
     --channel) CHANNEL_FLAG="${2:?--channel 에는 채널 ID 가 필요합니다}"; shift 2 ;;
     # 🔴 --thumb 는 **막혔다** (2026-08-26 00:1x 실측). 스키마에 VideoAssetInput.thumbnailUrl
     #    이 «있지만» createPost 가 거절한다: 「social networks do not accept custom video
@@ -508,6 +515,7 @@ MUTATION="mutation CreatePost {
 }"
 
 if [ "$DRY" -eq 1 ]; then
+  [ -z "$REPLACE" ] || echo "  · 교체 예정: $REPLACE (적재 확인 뒤 삭제)"
   echo "── dry-run · 보낼 페이로드 ──"
   jq -n --arg q "$MUTATION" '{query:$q}'
   exit 0
@@ -611,6 +619,23 @@ case "$CSTAT" in
     echo "     post_id: $POST_ID  ·  dueAt: ${CDUE:-?}"
     exit 4 ;;
 esac
+# ── 4-a) --replace: 새 글이 «예약됨»으로 굳은 뒤에만 옛 글을 지운다 (2026-10-16 · EP.34) ────────
+# 🔴 왜 여기인가: 앞 블록이 새 글의 상태를 확정한 **직후**이고 원장 기록 **직전**이다. 새 글이
+#    scheduled 가 아니면(draft 로 떨어졌거나 이미 나갔으면) 옛 글을 건드리지 않는다 — draft 면 아직
+#    «갈아끼운 것»이 아니고, 나갔으면(SENT_EARLY) 사고의 증거 옆에서 지우는 꼴이 된다.
+# 🔴 삭제가 거부되거나 실패해도 **예약은 되돌리지 않는다** — 큐엔 이미 들어갔고 그건 못 무른다.
+#    대신 stdout 으로 「같은 편이 둘」이라고 말한다(조용히 넘어가면 또 둘 다 눌린다).
+if [ -n "$REPLACE" ]; then
+  if [ "$REPLACE" = "$POST_ID" ]; then
+    echo "⚠️  --replace 가 방금 만든 글($POST_ID)을 가리킵니다 — 지우지 않습니다"
+  elif [ "$CSTAT" = "scheduled" ]; then
+    "$ROOT/scripts/buffer-delete-post.sh" "$REPLACE" \
+      || echo "⚠️  옛 글이 남아 있어요 — 같은 편이 둘입니다: $REPLACE (위 메시지대로 손으로 정리하세요)"
+  else
+    echo "⚠️  새 글 상태가 «${CSTAT:-?}» 라 옛 글($REPLACE)을 지우지 않았어요 — 같은 편이 둘입니다"
+  fi
+fi
+
 if [ -n "$CDUE" ] && [ "$CDUE" != "$DUE" ]; then
   echo "   🔺 Buffer 가 적재 «뒤에» 슬롯을 옮겼습니다: $DUE → $CDUE (원장에는 확인한 값을 적습니다)"
   DUE="$CDUE"

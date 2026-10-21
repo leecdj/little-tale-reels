@@ -287,9 +287,46 @@ def _register(folder, n, pieces):
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
-def conform(raw, out, n=None):
+def _keep_spans(spans, a, b, trim_pause):
+    """`[a,b]` 안에서 **남길** 구간들. `trim_pause` 가 없으면 통짜 하나다.
+
+    말과 말 사이의 쉼이 `trim_pause` 보다 길면 그 **한가운데**를 들어낸다 — 양쪽에
+    `trim_pause/2` 씩 남겨서 숨이 둘 다 조금씩 산다(한쪽에 몰면 이음새가 더 튄다)."""
+    if trim_pause is None or not spans:
+        return [(a, b)]
+    tp = float(trim_pause)
+    keep, cur = [], a
+    for i in range(len(spans) - 1):
+        g0, g1 = float(spans[i][1]), float(spans[i + 1][0])
+        if g0 < cur or g1 > b or (g1 - g0) <= tp:
+            continue
+        d0, d1 = g0 + tp / 2, g1 - tp / 2
+        if d1 <= d0 or d0 <= cur:
+            continue
+        keep.append((cur, d0))
+        cur = d1
+    keep.append((cur, b))
+    keep = [(x, y) for x, y in keep if y - x > 0.02]
+    return keep or [(a, b)]
+
+
+def conform(raw, out, n=None, trim_tail=None, trim_pause=None):
     """돌아온 클립을 화면 규격으로 — 확대·프레임 변환, 그리고 **앞뒤 빈칸만** 잘라낸다.
-    안쪽(말과 쉼)은 샘플 하나 안 건드린다. 영상과 소리는 같은 시각에서 잘린다."""
+    안쪽(말과 쉼)은 샘플 하나 안 건드린다. 영상과 소리는 같은 시각에서 잘린다.
+
+    🔴 **옵트인 두 칸으로 «그냥 자른다»** (2026-10-21 · [ADR-0725]). 사장님이 완성본을 보고
+       「그냥 자르면 되잖아」라고 하셨다 — ADR-0662 D3 의 「안쪽은 손 안 댐」을 **그 두 칸에
+       한해** 갈음한다. 칸이 없으면 지금 그대로다(재고 한 줄도 안 바뀐다).
+
+         `cuts[].trimTail`  — 마지막 말 뒤를 이 초만 남기고 자른다. `-40dB` 연장을 **안 쓴다**.
+                              (실측 EP.37 컷1: 말이 1.54초에 끝나는데 꼬리가 0.96초 더 붙어
+                               4.20초가 됐다 — 그 2.7초가 훅에서 얼굴이 멎는 구간이었다.)
+         `cuts[].trimPause` — 말과 말 **사이**의 쉼을 이 초로 줄인다. 영상·소리를 같은 자리에서
+                              같이 자르고 이어 붙인다(샘플 어긋남 없음).
+
+    🔺 **값이 싸지 않다** — 안쪽을 자르면 그 자리에 점프컷이 생긴다. 입모양은 쉼 구간이라
+       안 깨지지만 몸·머리가 튈 수 있다. 그래서 기본값이 아니라 **편이 적는 칸**이고,
+       자른 뒤에는 사람이 완성본을 본다. 들어낸 길이는 아래 한 줄로 찍는다."""
     spans, total = _speech_spans(raw)
     # 🔴 **첫 소리는 spans 보다 이르다** (2026-10-06 실측 · ADR-0670 후속). `spans` 는 짧은 머리
     #    구간을 걷어내서 「아빠,」(0.16~0.5초)를 통째로 놓쳤고, 그 뒤 0.88초에서 잘라 **첫 낱말이
@@ -302,13 +339,36 @@ def conform(raw, out, n=None):
     _first = min(_cf) if _cf else 0.0
     _last = max(_cl) if _cl else total
     a = max(0.0, _first - HEAD_KEEP)
-    b = min(total, _last + TAIL_KEEP)
+    # 🔴 `trimTail` 은 **말이 끝난 자리**에서 잰다 — `-40dB` 연장(`_last`)을 쓰지 않는다.
+    #    그 연장이 바로 숨·흐느낌을 «소리»로 세어 꼬리를 남기던 자리다(ADR-0725).
+    if trim_tail is not None and spans:
+        b = min(total, float(spans[-1][1]) + float(trim_tail))
+    else:
+        b = min(total, _last + TAIL_KEEP)
     if spans and (a > 0.01 or b < total - 0.01):
-        print(f"   · 컷{n}: 앞 {a:.2f}초 · 뒤 {total - b:.2f}초 빈칸을 잘라낸다 (안쪽은 그대로)")
-    r = sh("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(raw),
-           "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos,fps={OUT_FPS},setsar=1",
-           "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(out))
+        print(f"   · 컷{n}: 앞 {a:.2f}초 · 뒤 {total - b:.2f}초 빈칸을 잘라낸다"
+              + ("" if trim_pause is not None else " (안쪽은 그대로)"))
+    keep = _keep_spans(spans, a, b, trim_pause)
+    if len(keep) == 1:
+        r = sh("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(raw),
+               "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos,fps={OUT_FPS},setsar=1",
+               "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(out))
+    else:
+        cut = (b - a) - sum(y - x for x, y in keep)
+        print(f"   · 컷{n}: 말 사이 쉼 {len(keep) - 1}곳에서 {cut:.2f}초를 들어낸다 "
+              f"(쉼은 {float(trim_pause):.2f}초로 남는다 · ADR-0725)")
+        parts, fc = [], []
+        for i, (x, y) in enumerate(keep):
+            fc.append(f"[0:v]trim=start={x:.3f}:end={y:.3f},setpts=PTS-STARTPTS[v{i}];"
+                      f"[0:a]atrim=start={x:.3f}:end={y:.3f},asetpts=PTS-STARTPTS[a{i}]")
+            parts.append(f"[v{i}][a{i}]")
+        fc.append("".join(parts) + f"concat=n={len(keep)}:v=1:a=1[vc][ac]")
+        fc.append(f"[vc]scale={OUT_W}:{OUT_H}:flags=lanczos,fps={OUT_FPS},setsar=1[vo]")
+        r = sh("ffmpeg", "-v", "error", "-y", "-i", str(raw),
+               "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "[ac]",
+               "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(out))
     if r.returncode != 0:
         raise SystemExit(f"❌ 규격 맞추기 실패\n{r.stderr}")
 
@@ -374,7 +434,7 @@ def main():
             if not raw.exists():
                 raise SystemExit(f"❌ 컷{n}: {raw} 가 없다 — --from-raw 는 구운 원본이 있을 때만")
             out = work / f"cut{n}.mp4"
-            conform(raw, out, n)
+            conform(raw, out, n, c.get("trimTail"), c.get("trimPause"))
             pieces = split_lines(folder, n, k, out, c.get("vo"))
             _register(folder, n, pieces)
             c["clipVoice"], c["voSec"], c["sec"], c["push"] = True, pieces, round(dur_of(out), 3), 0
@@ -395,7 +455,8 @@ def main():
             raise SystemExit(f"❌ 컷{n}: 내려받기 실패")
 
         out = work / f"cut{n}.mp4"
-        conform(raw, out, n)                                # 앞뒤 빈칸만 · 안쪽은 그대로
+        # 앞뒤 빈칸만 · 안쪽은 그대로 — `trimTail`·`trimPause` 를 적은 컷만 더 자른다 (ADR-0725)
+        conform(raw, out, n, c.get("trimTail"), c.get("trimPause"))
         pieces = split_lines(folder, n, k, out, c.get("vo"))  # 자막 자리는 돌아온 소리로
         _register(folder, n, pieces)
         clip_len = round(dur_of(out), 3)

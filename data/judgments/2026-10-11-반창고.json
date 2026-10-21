@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-11-반창고",
+ "ep": null,
+ "title": "\"여기 아파, 반창고!\"//그때의 ==속마음==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "payoff_wording",
+ "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+ "gate": "follow",
+ "verdict": "모름",
+ "value": null,
+ "ci": null,
+ "baseline": null,
+ "n_prev": 0,
+ "reason": "분자나 분모가 없다(캡처 필요)",
+ "evidence": {
+  "hypothesis_at": "2026-09-22T01:56:01+09:00",
+  "sent_at": "2026-09-27T18:49+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}

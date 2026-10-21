@@ -314,3 +314,17 @@ python3 scripts/score-rules.py
 🔴 **20/30초 · 정지 5초 · 컷 3초 · 15% 는 전부 «우리가 정한 값»이다.** 벤치마크 릴스 mp4가
 없어 외부 근거가 없다 — [`EXTERNAL-FACTS.md`](EXTERNAL-FACTS.md) 에 **넣지 않았다.**
 `T15` 는 층 1(사람 눈)이라 다음 편에서 바로 판정이 돈다.
+
+
+## 독립 검증 — 결정 보드 밖에서 맞다고 확인되는 것 (2026-10-19 · 설계서 §3-9)
+
+보드(조종간 성과판)가 스스로 「맞다」고 말하는 건 증거가 아니다. 아래 넷은 **우리 보드가 아닌 쪽**의 숫자·기록과 맞아야 한다. 하나라도 어긋나면 보드가 아니라 **수집**을 의심한다.
+
+| # | 증거 | 어디서 나오나 | 자 | 기계 |
+|---|---|---|---|---|
+| E1 | 같은 릴스·같은 날의 API 수치 = 앱 캡처 | 인스타 공식 API(`ig_api`) vs 사장님·Aside 캡처(`hand`) | ±2% (측정 시각 24h 안) | `scripts/triangulate-metrics.py` → 원장 `triangulation` · 띠 red |
+| E2 | 제품 서버의 48시간 창 가입·방문 = 보드의 유입 | wonder-words-ai `admin_daily_trend`(우리 보드가 아닌 쪽) | 창 합이 같다 | `scripts/attribute-inflow.py` → 원장 `inflow` (RPC 가 열려야) |
+| E3 | 인스타 일별 순증 팔로워 합 ≥ 편별 팔로우 합 | `_account.json["ig_api_daily"].follower_count` vs 편별 `follows` 캡처 | 차이 = 비릴스 경로 · **음수면 수집 오류** | 🔺 아직 기계 없음 — 토큰(P5)이 오면 러너 §6 에 한 줄 |
+| E4 | 가설이 게시보다 먼저 적혔다 | git 이력(`git log -S<가설>`) vs Buffer `sentAt` | 커밋 시각 < sentAt | `scripts/judge-episodes.py` `evidence.preregistered` (증거 없으면 null) |
+
+🔴 「모름」·null 은 실패가 아니다 — «이 표본·이 원본으로는 못 잰다»다(C12 의 교훈). 0 으로 적는 순간 거짓이 된다(절대룰 7).

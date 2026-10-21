@@ -140,7 +140,8 @@ def main():
     a = ap.parse_args()
 
     load_env()
-    ch = a.channel or os.environ.get("BUFFER_CHANNEL_ID_THREADS") or "BUFFER_CHANNEL_THREADS_OLD"
+    # 2026-10-16 정정 — 옛 BUFFER_CHANNEL_THREADS_OLD… 은 2026-10-06 에 끊긴 채널 (현행 littletale.kids · Aside 확인). 이 스크립트는 가드로 멈춰 있다.
+    ch = a.channel or os.environ.get("BUFFER_CHANNEL_ID_THREADS") or "BUFFER_CHANNEL_THREADS"
 
     nodes = fetch_posts(ch, "id status")
     live_ids = {n["id"] for n in nodes}

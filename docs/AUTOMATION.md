@@ -51,7 +51,7 @@ cd ~/dev/little-tale-marketing && ./scripts/setup-cron.sh install
 | 무엇이 필요한가 | 왜 |
 |---|---|
 | 프로페셔널(비즈니스/크리에이터) 계정 · 페이스북 페이지 연결 | Content Publishing API 의 요건 |
-| Meta 개발자 앱 + `instagram_business_content_publish` **앱 검수** | ⏳ **가장 긴 구간**. 이게 게시를 막고 있어서 Buffer 우회로가 생겼다 |
+| Meta 개발자 앱 + `instagram_business_content_publish` **앱 검수** | ⏳ **가장 긴 구간**. 이게 게시를 막고 있어서 Buffer 우회로가 생겼다. 🔴 **정정(2026-10-16):** 검수(Advanced Access)는 **남의 계정**을 다룰 때다. 자기 계정 하나는 Standard Access + 개발 모드로 **검수 없이** 된다 — **읽기(인사이트)는 문서로 확인했고, 쓰기(게시)는 [확인 필요]**(이 레포에서 안 해 봤다 · 절대룰 7). 설계서 `docs/superpowers/specs/2026-10-16-reel-ops-performance-os-design.md` §2-6 |
 | 장기 액세스 토큰 | 60일마다 갱신 |
 | **공개 이미지 호스팅** | 인스타 API 는 로컬 파일을 못 받고 공개 URL 만 받는다 (아래) |
 
@@ -74,7 +74,7 @@ PUBLIC_IMAGE_BASE=https://your-host.example.com/cardnews
 
 ## Buffer 큐 적재 (검수를 안 기다리는 길) — 2026-08-18 신설
 
-위 6단계 중 **4번(앱 검수 2~4주)이 게시를 막고 있다.** Buffer 를 거치면 그 구간을 안 기다린다 —
+위 6단계 중 **4번(앱 검수 2~4주)이 게시를 막고 있다.** 🔴 **정정(2026-10-16):** 그 검수는 남의 계정용(Advanced Access)이고 자기 계정은 검수 없이 된다 — 이 절이 없는 제약을 만든 자리다(설계서 2026-10-16 §2-6). Buffer 를 거치면 그 구간을 안 기다린다 —
 Buffer 가 이미 승인받은 앱이고, 우리는 채널 연결과 API 키 발급만 하면 된다 ([ADR-0025](decisions/_archive/0025-buffer-queue-via-r2.md)).
 
 ```bash
@@ -143,7 +143,7 @@ BUFFER_CHANNEL_ID=          # 비워두면 인스타 채널을 자동으로 찾�
 | 매일 스케줄 실행 + 알림 | ✅ 지금 자동 (cron 설치하면) |
 | 캡션·해시태그 생성 | ✅ 지금 자동 |
 | **Buffer 큐 적재** | ✅ 지금 자동 (R2 + Buffer 키만 넣으면) — 발행 버튼은 사람이 |
-| **인스타 직접 게시** | ⏳ **API 검수 통과 후 자동.** 그 전엔 Buffer 경로로 간다 |
+| **인스타 직접 게시** | ⏳ ~~API 검수 통과 후 자동~~ → 🔴 **정정(2026-10-16):** 자기 계정은 검수가 필요 없다(Standard Access). 지금 Buffer 로 가는 이유는 검수가 아니라 **큐·예약 화면**이다. 공식 API 는 먼저 **읽기**(인사이트 · `collect-ig-insights.py`)부터 붙인다 |
 | 스레드 게시 | 🔜 Threads API 있음 — 인스타 안정화 후 추가 |
 | 틱톡 게시 | 🔜 영상 파이프라인 이후 |
 

@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-15-엄마처럼해줘",
+ "ep": null,
+ "title": "\"아빠도 엄마처럼 해줘\"//그때 아이의 ==속마음==",
+ "judged_at": "2026-10-19T15:53+09:00",
+ "variable": "topic",
+ "hypothesis": "「아빠가 싫은 거다」를 「순서가 낯선 거다」로 다시 이름 붙이면 팔로우가 는다",
+ "gate": "reach",
+ "verdict": "짐",
+ "value": 1767,
+ "ci": null,
+ "baseline": 3058,
+ "n_prev": 5,
+ "reason": "중앙값의 0.6배 ≤ 0.7",
+ "evidence": {
+  "hypothesis_at": "2026-09-30T19:30:50+09:00",
+  "sent_at": "2026-10-01T01:43+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}
