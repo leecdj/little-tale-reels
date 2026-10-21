@@ -4,7 +4,7 @@ status: accepted
 date: 2026-10-05
 topic: reel
 supersedes:
-superseded-by:
+superseded-by: 0726
 ---
 
 # ADR-0623: 회차 번호가 배지 아래로 돌아온다
