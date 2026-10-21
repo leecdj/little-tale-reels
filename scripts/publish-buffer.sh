@@ -287,7 +287,7 @@ echo "▶ $SLUG · $KIND · ${#FILES[@]}개 파일$_VN"
 #    (`gen-clips.sh` 의 승인 가드가 `generate cost` 바로 앞에 선 것과 같은 이유다).
 # 🔴 **릴스만 본다.** 카드뉴스는 다른 트랙이고 캡션 꼴도 시리즈마다 다르다
 #    (`.claude/skills/make-cardnews/SKILL.md` §3 — 릴스 자를 대면 전부 반려된다).
-# 🔴 소급 0: 옛 정보형 캡션(🧠 1️⃣ 2️⃣ ✨ 📌)을 **일부러** 다시 올릴 일이 있으면
+# 🔴 소급 0: 옛 정보형 캡션(✨ 왜 효과 · 📌 실천 · 🙋 없음)을 **일부러** 다시 올릴 일이 있으면
 #    `--caption-era-waive "<왜>"` 로 «왜»를 남긴다. 이유 없는 문은 기본값이 된다.
 if [ "$KIND" = "reel" ]; then
   CAP_OUT="$(python3 - "$ROOT/scripts/check-comment.py" "$CAPTION_FILE" "$DIR" <<'PYCAP'
@@ -303,11 +303,11 @@ if cc.caption_is_v7_story(text):
     for w in warn:
         print("WARN\t" + w)
 elif cc.caption_is_v7(text):
-    print("ERR\t옛 v7 정보형 캡션이다 (🧠 1️⃣ 2️⃣ ✨ 📌 칸 나열형) — 버퍼에 올리는 릴스 "
-          "캡션은 **항상** v7 이야기형이다 (사장님 확정 2026-10-02)")
+    print("ERR\t옛 정보형 캡션이다 (✨ 왜 효과 · 📌 실천 · ─── 칸 나열형 · 🙋 가 없다) — "
+          "버퍼에 올리는 릴스 캡션은 **항상** 이야기형이다 (사장님 확정 2026-10-02)")
 else:
-    print("ERR\tv7 이야기형이 아니다 — 첫 줄이 «[EP.NN]» 으로 시작하고 🙋 🧠 💡 💬 💾 ❤️ 가 "
-          "순서대로 서야 한다 (docs/CAPTION-COMMENT.md §v7)")
+    print("ERR\t이야기형이 아니다 — 🙋 로 열고 🧠 💡 🌱 💬 가 순서대로 서야 한다 "
+          "(docs/CAPTION-COMMENT.md §v7-1 · ADR-0730). 🙋 가 판별자다")
 PYCAP
 )"
   CAP_ERRS="$(printf '%s\n' "$CAP_OUT" | grep -c '^ERR' || true)"

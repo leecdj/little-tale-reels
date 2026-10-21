@@ -114,13 +114,15 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
     가 [ADR-0185](docs/decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md)
     **D1·D2 를 갈음**했다 — 「일요일 제외 20:00」과 릴스 간격 경고는 죽었다. **D4 채널 명시는 산다**).
     🔴 **릴스를 21:00 에 넣지 않는다** — 거기는 카드뉴스(Aside 담당) 자리고 `publish-buffer.sh` 가 거절한다.
-    🔴 **버퍼에 올릴 때 캡션은 «항상» v7 이야기형이다** (2026-10-02 사장님 지시 · ADR-0604 **D6**).
-    `publish-buffer.sh` 가 **R2 업로드보다 먼저** 캡션 자를 돌리고 안 맞으면 **거절한다** —
-    v7 이야기형(🙋 🧠 💡 💬 💾 ❤️)이 아니거나 · 옛 정보형(🧠 1️⃣ 2️⃣ ✨ 📌)이거나 · 뼈대 자리표시자가 남았으면 멈춘다.
-    🔴 **캡션에 회차 번호를 쓰지 않는다**([ADR-0610](docs/decisions/0610-the-caption-drops-the-episode-number.md) · `A29` 가 막는다) — 화면 배지의 회차(ADR-0623)와 **다른 자리**다.
-    🔴 **그 거절 문구를 믿지 마라** — `publish-buffer.sh` 는 「첫 줄이 `[EP.NN]` 으로 시작하고」라고
-    말하는데 **그대로 따르면 `A29` 가 반려한다**(실측 2026-10-06). 판별자는 **🙋** 다(ADR-0610).
-    고치는 법은 [`docs/CAPTION-COMMENT.md`](docs/CAPTION-COMMENT.md) §v7 에서 본다.
+    🔴 **버퍼에 올릴 때 캡션은 «항상» 이야기형이다.** 머리는 **🙋 🧠 💡 🌱 💬** 이고
+    💡 아래에 **1️⃣2️⃣3️⃣ 단계**가 선다 — 💾·❤️ 는 선택이다
+    ([ADR-0730](docs/decisions/0730-the-caption-ruler-follows-the-owners-published-form.md) 이 [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md) **D6 을 갈음** · 사장님 발행본 EP.34·35 에서 뜬 것).
+    🔺 **1️⃣2️⃣ 는 «옛 정보형»이 아니다** — 그게 사장님 원고를 거절하던 자리였다.
+    옛 정보형의 지문은 **✨ 왜 효과 · 📌 실천 · ─── 이고 🙋 가 없다.**
+    `publish-buffer.sh` 가 **R2 업로드보다 먼저** 캡션 자를 돌리고 안 맞으면 **거절한다**(뼈대 자리표시자 포함).
+    🔴 **캡션에 회차 번호를 쓰지 않는다**([ADR-0610](docs/decisions/0610-the-caption-drops-the-episode-number.md) · `A29` 가 막는다) — 화면 배지의 회차도 2026-10-21 에 뗐다([ADR-0726](docs/decisions/0726-the-badge-drops-the-episode-number.md)).
+    고치는 법은 [`docs/CAPTION-COMMENT.md`](docs/CAPTION-COMMENT.md) §v7-1 에서 본다 —
+    자를 고칠 일이 있으면 **`scripts/check-comment.owner.test.sh` 부터** 본다(사장님 원문이 픽스처다).
     이미 나간 편을 일부러 다시 올릴 때만 `--caption-era-waive "<왜>"` (카드뉴스에는 안 걸린다).
     슬롯은 **손으로 세지 말고 `scripts/next-slot.py --kind reel`** 로 고른다(손으로 세다 슬롯이 겹쳤다).
   · 🆕 **음성 녹음 — «작가 소개» 편에서만**([ADR-0176](docs/decisions/0176-owner-voice-is-for-author-reels-only.md)
@@ -188,7 +190,7 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 | **F3 골든 스펙** (사용자 확정 최종 형식) | `docs/F3-GOLDEN.md` — 「아이가 거짓말하는 순간 Top 3」를 해부한 것. **F3 를 쓰기 전에 먼저 읽는다** | F3 기획·대본을 시작할 때 |
 | 🔴 **대본 제0규칙** (첫 줄 정지력 · 끝까지 · 내 이야기 · 몰입) | `docs/SUBSTANCE.md` **§0-A** — 2026-09-16 사용자 확정. **다른 모든 대본 규칙보다 위**다 | **대본을 쓸 때 · 굽기 전 심판 · 구운 뒤 재검수** — 자를 세 자리에서 댄다 |
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
-| **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다. 🔴 **릴스 캡션은 v7 이야기형(🙋 🧠 💡 💬 💾 ❤️)** 이다 — 쓸 때마다 **§v7 을 먼저 읽는다**(2026-10-02 사장님 확정 · [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md)). v6(다섯 덩어리)과 v7-정보형(🧠 1️⃣ 2️⃣ ✨ 📌 칸 나열형)은 **은퇴**했고 나간 편을 읽을 때만 본다. 기계는 **A29~A33**(= 사장님 문서의 C1~C5) | **캡션이나 첫 댓글을 쓸 때마다** |
+| **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다. 🔴 **릴스 캡션은 이야기형(🙋 🧠 💡 🌱 💬 · 💡 아래 1️⃣2️⃣3️⃣)** 이다 — 쓸 때마다 **§v7-1 을 먼저 읽는다**([ADR-0730](docs/decisions/0730-the-caption-ruler-follows-the-owners-published-form.md) 이 [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md) D6 을 갈음 · 사장님 발행본에서 뜬 꼴). 🔺 자를 가르는 건 **🌱** 이고(있으면 새 자), v6(다섯 덩어리)과 옛 정보형(✨ 📌 ─── · 🙋 없음)은 나간 편을 읽을 때만 본다. 기계는 **A29~A33**(= 사장님 문서의 C1~C5) | **캡션이나 첫 댓글을 쓸 때마다** |
 | **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) · 🔴 **2026-09-29 Buffer 자동 발행 폐지 — Aside 가 직접 발행. 되살리지 않는다**(문서 머리말) | **스레드 글을 쓸 때마다** — 올리는 건 사람(Aside)이다 |
 | ~~영문 어투 규격~~ **보관** (2026-09-07 · ADR-0348 · 산출 0편) | `docs/_archive/EN-VOICE.md` · 직원·스크립트는 `.claude/_archive/agents/en-*` · `scripts/_archive/*-en*`. 되살리면 하네스 계약 셋(source.json · brief.skeleton.json · brief.en.md)도 되살린다 | 영문 트랙을 다시 열 때 |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |

@@ -4,7 +4,7 @@ status: accepted
 date: 2026-10-02
 topic: brand
 supersedes: 0185 0470
-superseded-by:
+superseded-by: 0730 (D6 만)
 ---
 
 # ADR-0604: 릴스 캡션은 «이야기»다 (v7 이야기형) · 릴스는 매일 19:00 에 나간다

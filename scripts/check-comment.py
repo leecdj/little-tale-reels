@@ -763,14 +763,47 @@ _V6_TAGS_N = 5                      # 🔴 2026-09-21 사장님 지시 「해시
 #    「§4 C1~C5만 검사로 넣는다. 문장 표현은 검사로 묶지 않는다(창의성을 막지 않기 위해)」.
 #    §2 의 화자·문체(부모인 척 금지 · 은유 금지 · 처방 말투 금지)는 사람이 보는 칸이고,
 #    그중 **기계로 이진 판정이 되는 것만**(부모인 척 · 부모 탓) A32 가 든다.
-_V7S_HEADS = ("🙋", "🧠", "💡", "💬", "💾", "❤️")
+# 🔴 **머리는 사장님 발행본에서 뜬 것이다** (2026-10-21 · ADR-0730 이 ADR-0604 D6 을 갈음).
+#    버퍼에서 EP.34(567자)·EP.35(622자) 원문을 내려받아 전수로 맞춰 봤다. 둘 다 이 다섯을
+#    이 순서로 들고 있고, 옛 자(🙋 🧠 💡 💬 💾 ❤️)로 재면 **사장님 원고가 반려된다.**
+#    👉 자가 틀렸지 원고가 틀린 게 아니다 — 「사용자 리라이트가 규격이다」.
+#    🔺 n=2 다. 더 쌓이면 다시 잰다(지금은 그 둘이 가진 전부가 이것이다).
+_V7S_HEAD_HOOK = "🙋"   # 상황 — 캡션의 **첫 줄**이다 (옛 자는 그 앞에 훅 한 줄을 더 요구했다)
+_V7S_HEAD_MIND = "🧠"   # 아이 마음
+_V7S_HEAD_SAY  = "💡"   # 이럴 때는 이렇게 말해 보세요 → 1️⃣2️⃣3️⃣ 단계가 뒤따른다
+_V7S_HEAD_WRAP = "🌱"   # 한 줄 정리 — 여기부터 꼬리다
+_V7S_HEAD_ASK  = "💬"   # 질문
+# 🔴 **자가 둘이고, 가르는 것은 «원고 자신»이다 — 날짜가 아니다.**
+#    이 파일의 오랜 원칙 그대로다(위 `_V7S_INFO_MARK` 주석): «무엇을 깔까»는 날짜가 답하고
+#    «무엇으로 잴까»는 원고가 답한다. 폴더 날짜는 버퍼 슬롯이 아니라서 «나갔는지»를 못 말한다.
+#    👉 **🌱 가 있으면 새 자(V2), 없으면 옛 자(V1)** 다. 🌱 은 사장님 현행판에만 있고
+#       이야기형 재고 열한 편에는 **한 편도 없다**(2026-10-21 전수 확인).
+#    🔺 그래서 재고는 한 글자도 안 바뀐다 — 소급 0(「새 규칙은 앞으로만 적용한다」).
+_V7S_HEADS_V1 = (_V7S_HEAD_HOOK, _V7S_HEAD_MIND, _V7S_HEAD_SAY, _V7S_HEAD_ASK, "💾", "❤️")
+_V7S_HEADS_V2 = (_V7S_HEAD_HOOK, _V7S_HEAD_MIND, _V7S_HEAD_SAY, _V7S_HEAD_WRAP, _V7S_HEAD_ASK)
+# 🔴 **V2 에서 있어도 되고 없어도 된다** — EP.34 는 💾 가 있고 EP.35 는 없다. 둘 다 사장님이
+#    발행한 판이라 «없으면 실패»로 두면 그중 하나가 반려된다. ❤️(공유)는 두 편 다 안 쓴다.
+_V7S_HEADS_OPT = ("💾", "❤️")
+_V7S_HEADS = _V7S_HEADS_V1        # 바깥에서 읽던 이름 — 옛 뜻 그대로 둔다
+_V7S_TAIL_FROM = _V7S_HEAD_WRAP   # 🌱 부터는 고정 꼬리 — A34 가 본문만 재게 한다
+
+
+def _v7s_is_v2(text: str) -> bool:
+    """사장님 현행판(ADR-0730)의 자로 재는가 — 🌱 한 줄 정리가 있으면 그렇다."""
+    return _V7S_HEAD_WRAP in (text or "")
 # 옛 «칸 나열형»(정보형 v7)의 지문 — 이게 있으면 그 시대의 자로 잰다.
 # 🔴 **가르는 자를 «날짜»로 두지 않았다.** 폴더 날짜는 Buffer 슬롯이 아니라서 «나갔는지»를
 #    말해 주지 않는다(v6 이 같은 자리에서 앓았다 · CAPTION_V6_SINCE 주석). 그리고
 #    **«빈 칸»이 옛 설계가 되면 안 된다**(ADR-0575) — 머리를 하나 빠뜨린 새 캡션이 조용히
 #    정보형으로 떨어지면 A29 가 한 번도 안 걸린다. 그래서 **[EP.NN] 캡션의 기본은
 #    이야기형**이고, 정보형은 **자기 지문을 들고 있을 때만** 예외다.
-_V7S_INFO_MARK = re.compile(r"1️⃣|2️⃣|✨\s*왜\s*효과|📌\s*실천|───")
+# 🔴 **1️⃣ 2️⃣ 를 지문에서 뺐다** (2026-10-21 · ADR-0730). 사장님 현행판이 💡 아래에
+#    1️⃣2️⃣3️⃣ 단계를 **쓴다** — 그래서 이 지문이 사장님 원고를 「옛 정보형」으로 떨어뜨리고
+#    `publish-buffer.sh` 가 **R2 업로드 전에 거절**했다.
+#    🔺 지문을 빼도 옛 정보형은 안 새어 든다 — 저 시대 캡션에는 **🙋 가 없고**,
+#    `caption_is_v7_story` 가 🙋 를 먼저 요구한다. 전수 확인: 레포의 1️⃣ 캡션 중
+#    🙋 를 든 것은 **0건**이었다(2026-10-21). 지문은 처음부터 겹쳐 있던 자였다.
+_V7S_INFO_MARK = re.compile(r"✨\s*왜\s*효과|📌\s*실천|───")
 # 🔴 이 날짜는 **생성기(`make-caption.build`)만** 쓴다 — 어느 뼈대를 깔지 고르는 자리다.
 #    검사기는 날짜를 안 본다(바로 위 주석). 자를 두 곳에 두는 게 아니라, 두 질문이 다르다:
 #    «무엇을 깔까»는 날짜가 답하고 «무엇으로 잴까»는 원고 자신이 답한다.
@@ -819,11 +852,11 @@ def caption_is_v7_story(text: str) -> bool:
     return not _V7S_INFO_MARK.search(text or "")
 
 
-def _v7s_head_lines(body: str) -> list[int]:
-    """여섯 머리가 **줄 맨 앞에** 선 줄 번호 — 없으면 -1 (순서 판정용)."""
+def _v7s_head_lines(body: str, heads: tuple[str, ...] = _V7S_HEADS) -> list[int]:
+    """머리가 **줄 맨 앞에** 선 줄 번호 — 없으면 -1 (순서 판정용)."""
     lines = body.splitlines()
     out = []
-    for h in _V7S_HEADS:
+    for h in heads:
         idx = -1
         for i, ln in enumerate(lines):
             if ln.lstrip().startswith(h):
@@ -855,22 +888,34 @@ def check_caption_v7_story(text: str, folder: str) -> tuple[list[str], list[str]
     #    「속마음 동화」 하나이고 회차는 어디에도 안 선다.
     #    🔴 **막는 쪽으로 심는다.** 생성기만 고치면 낡은 문서를 읽은 다음 세션이 한 줄로
     #       되살린다(CLAUDE.md §스레드 폐지 자리의 그 교훈).
+    # 🔴 **V2 는 첫 줄이 곧 🙋 다** (2026-10-21 · ADR-0730). 옛 자(V1)는 머리 앞에 «아이가
+    #    하는 행동 한 줄 + 이모지»를 하나 더 요구했는데, 사장님 발행본 두 편은 **🙋 로
+    #    시작한다.** 그 줄을 강제하면 규격을 준 사람의 원고가 반려된다.
+    #    🔺 V1 재고는 그 훅 줄을 들고 있으므로 옛 자 그대로 둔다(소급 0).
+    _v2 = _v7s_is_v2(body)
+    _heads = _V7S_HEADS_V2 if _v2 else _V7S_HEADS_V1
     _first = (body.splitlines() or [""])[0].strip()
     if _V7_HEAD.match(body):
         err.append("A29 캡션 머리의 «[EP.NN]» 은 걷었다 (2026-10-02 · ADR-0610) — "
-                   "첫 줄은 아이가 하는 행동 한 줄 + 이모지 하나다")
-    elif not _first or any(_first.startswith(h) for h in _V7S_HEADS):
+                   "첫 줄은 🙋 로 시작한다")
+    elif _v2:
+        if not _first.startswith(_V7S_HEAD_HOOK):
+            err.append(f"A29 첫 줄이 {_V7S_HEAD_HOOK} 로 시작하지 않는다 — "
+                       f"캡션은 {_V7S_HEAD_HOOK} 상황 한 줄로 연다 (ADR-0730)")
+    elif not _first or any(_first.startswith(h) for h in _V7S_HEADS_V1):
         err.append("A29 첫 줄이 없다 — 여섯 머리 앞에 «아이가 하는 행동 한 줄 + 이모지 하나»가 선다")
-    idxs = _v7s_head_lines(body)
-    missing = [h for h, i in zip(_V7S_HEADS, idxs) if i < 0]
+    idxs = _v7s_head_lines(body, _heads)
+    missing = [h for h, i in zip(_heads, idxs) if i < 0]
     if missing:
         err.append(f"A29 칸 머리가 없다: {' '.join(missing)} — "
-                   f"여섯은 «{' '.join(_V7S_HEADS)}» 이고 줄 맨 앞에 선다")
+                   f"머리는 «{' '.join(_heads)}» 이고 줄 맨 앞에 선다"
+                   + (f" ({' '.join(_V7S_HEADS_OPT)} 는 있어도 되고 없어도 된다 · ADR-0730)"
+                      if _v2 else ""))
     else:
         seq = [i for i in idxs]
         if seq != sorted(seq):
-            order = " ".join(h for h, _ in sorted(zip(_V7S_HEADS, seq), key=lambda x: x[1]))
-            err.append(f"A29 칸 순서가 «{order}» 다 — «{' '.join(_V7S_HEADS)}» 순서로 둔다")
+            order = " ".join(h for h, _ in sorted(zip(_heads, seq), key=lambda x: x[1]))
+            err.append(f"A29 칸 순서가 «{order}» 다 — «{' '.join(_heads)}» 순서로 둔다")
 
     # 🔴 생성기(`make-caption.build_v7_story`)가 깐 **자리표시자가 남으면 실패다.**
     #    사장님 지시 그대로: 「🙋·🧠·💡 칸은 자리표시자로 두고 사람이 채운다. 자리표시자가
@@ -882,13 +927,29 @@ def check_caption_v7_story(text: str, folder: str) -> tuple[list[str], list[str]
     if ph:
         err.append(f"A29 뼈대의 자리표시자가 남아 있다 — {ph[0]} · 사람이 채우는 칸이다")
 
+    # 🔺 **1️⃣2️⃣3️⃣ 단계는 «경고»다** (2026-10-21 · ADR-0730). 사장님 발행본 두 편이 다
+    #    💡 아래에 번호 단계를 두지만 표본이 **둘뿐**이라 하드로 세우지 않는다. 단계가
+    #    없다고 못 쓸 캡션이 아니다(REEL-MASTER §6 의 자 — 「깨지면 못 쓰는가」).
+    if _v2 and _V7S_HEAD_SAY in body and "1️⃣" not in body:
+        warn.append("💡 아래에 1️⃣2️⃣3️⃣ 단계가 없다 — 사장님 판(EP.34·35)은 단계마다 "
+                    "«그대로 할 말» 한 줄을 단다 (ADR-0730 · 합격선은 아니다)")
+
     # ── A30. 꺾쇠·강조 부호는 쓰지 않는다 ── (꺾쇠 · 작은따옴표 · 굵게)
     if _V7S_ANGLE.search(body):
         err.append(f"A30 꺾쇠 괄호가 있다: {''.join(sorted(set(_V7S_ANGLE.findall(body))))} "
                    f"— 말과 생각은 큰따옴표만 쓴다")
-    m = _V7S_EMPH_SQ.search(body)
+    # 🔴 **큰따옴표 «안»의 작은따옴표는 강조가 아니다** (2026-10-21 · ADR-0730).
+    #    부모가 할 말 안에서 아이 말을 다시 인용하는 자리가 있다 — 사장님 발행본 둘 다 쓴다:
+    #      "화나는 건 괜찮아. 하지만 '죽어'라고 말하는 건 안 돼."   (EP.34)
+    #      "'엄마 싫어' 대신 '아빠랑 하고 싶어'라고 말해도 돼."      (EP.35)
+    #    한글 표기에서 인용 안의 인용은 작은따옴표가 맞고, 큰따옴표를 겹치면 어디서 끊기는지
+    #    안 읽힌다. A30 이 막으려던 것은 **장식용** 작은따옴표였지 이것이 아니다.
+    #    👉 큰따옴표 구간을 **들어낸 뒤** 남은 자리에서만 본다.
+    _outside = re.sub(r'"[^"\n]*"', " ", body)
+    m = _V7S_EMPH_SQ.search(_outside)
     if m:
-        err.append(f"A30 강조용 작은따옴표가 있다: {m.group(0)[:24]!r} — 큰따옴표만 쓴다")
+        err.append(f"A30 강조용 작은따옴표가 있다: {m.group(0)[:24]!r} — 큰따옴표만 쓴다 "
+                   f"(큰따옴표 «안»의 작은따옴표는 인용이라 괜찮다)")
     if _V7S_BOLD.search(body):
         err.append("A30 마크다운 굵게(**)가 있다 — 인스타에는 굵게가 없다, 글자로 나간다")
 
@@ -903,7 +964,7 @@ def check_caption_v7_story(text: str, folder: str) -> tuple[list[str], list[str]
     # 🔴 🙋 머리 줄은 **뺀다** (위 `_V7S_INVITE_OK` 주석 — 원고 일곱이 여기 걸렸다)
     for ln in body.splitlines():
         s = ln.strip()
-        if not s or s.startswith(_V7S_HEADS[0]) or _V7S_INVITE_OK.search(s):
+        if not s or s.startswith(_V7S_HEAD_HOOK) or _V7S_INVITE_OK.search(s):
             continue
         for rx, why in _V6_BLAME:
             if rx.search(s):
@@ -965,12 +1026,16 @@ def _a34_reads_in_one_pass(body: str, folder: str) -> list[str]:
     lines, on = [], False
     for ln in body.splitlines():
         s = ln.strip()
-        if s.startswith(_V7S_HEADS[3]):        # 💬 부터는 꼬리다
+        # 🔴 **꼬리의 시작은 자마다 다르다** — V2 는 🌱, V1 은 💬 다(ADR-0730).
+        #    먼저 오는 쪽에서 멈춘다. 둘 다 본문에는 안 서므로 한 줄로 둘을 다 받는다.
+        #    🔺 여기서 🌱 만 보면 V1 재고의 💬 꼬리까지 본문으로 세어 **없던 A34 가 는다**
+        #       (실측 2026-10-21: 픽스처 「한번에읽힌다」가 1건 늘었다).
+        if s.startswith((_V7S_TAIL_FROM, _V7S_HEAD_ASK)):
             break
-        if s.startswith(_V7S_HEADS[0]):        # 🙋 부터가 본문이다
+        if s.startswith(_V7S_HEAD_HOOK):       # 🙋 부터가 본문이다
             on = True
             continue
-        if on and s and not s[0] in (_V7S_HEADS[1], _V7S_HEADS[2]):
+        if on and s and not s[0] in (_V7S_HEAD_MIND, _V7S_HEAD_SAY):
             lines.append(s)
     if not lines:
         return []
@@ -2028,7 +2093,7 @@ def main() -> int:
             if caption_is_v7_story(_cap):
                 _hook = "\n".join(
                     ln for ln in _cap.splitlines()
-                    if not ln.lstrip().startswith(_V7S_HEADS)).strip()
+                    if not ln.lstrip().startswith(_V7S_HEADS + _V7S_HEADS_OPT)).strip()
             if _hook:
                 corpus.append((name, "caption", _hook))
 
