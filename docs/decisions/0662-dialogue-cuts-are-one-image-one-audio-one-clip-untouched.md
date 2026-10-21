@@ -4,7 +4,7 @@ status: accepted
 date: 2026-10-06
 topic: reel
 supersedes: 0647, 0653
-superseded-by:
+superseded-by: 0725
 ---
 
 # ADR-0662: 대사 컷은 «그림 1장 + 소리 1개 → 클립 1개, 손 안 댐»이다 — minimax 로 간다
