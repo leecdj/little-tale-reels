@@ -2799,10 +2799,16 @@ t "경고가 하나도 없으면 낡은 notes.md 를 지운다" \
 #    ③`TODO` 를 «채워졌다»로 읽지 않는다(뼈대가 그대로 발행되는 길).
 echo "▶ S123 — 정본 칸 (ADR-0575)"
 
+# 🔴 **정본 값을 베껴 적지 않고 `brand/reel-defaults.json` 에서 읽는다** (2026-10-21).
+#    아래 `soft` 가 이미 그렇게 하고 있었는데 `ctaSpec` 만 글자로 박혀 있었다 —
+#    2026-10-16 에 정본이 `full` → `navy` 로 옮겨 가자 **이 시험이 빨개졌다**
+#    (실측: S123 두 줄이 「"full" ≠ "navy"」로 떨어졌다). 같은 병을 두 칸에서 두 번 앓았다.
+_RD_CTASPEC="$(python3 -c "
+import json
+print(json.load(open('brand/reel-defaults.json'))['meta']['ctaSpec'])")"
 S123_FULL='
 meta["series"] = "속마음 ==동화=="
 meta["bugTitle"] = False
-meta["ctaSpec"] = "full"
 meta["handle"] = "@littletale.kids"
 meta["coverLeadSec"] = 0.1
 meta["coverScrim"] = 0
@@ -2814,6 +2820,7 @@ cta["sec"] = 2.5'
 #    2026-10-07 런칭 문구(`SOFT_HISTORY` 새 행)를 심자 여기만 옛 문구로 남아 이 시험이 깨졌다.
 #    `NOWSOFT` 는 `SOFT_HISTORY` 의 가장 최근 행이라 문구가 또 바뀌어도 따라온다.
 S123_FULL="$S123_FULL
+meta[\"ctaSpec\"] = \"$_RD_CTASPEC\"
 cta[\"soft\"] = \"$NOWSOFT\""
 
 tn "정본을 다 채운 새 편은 S123 이 조용하다" \
