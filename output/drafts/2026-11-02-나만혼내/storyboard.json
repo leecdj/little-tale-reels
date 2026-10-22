@@ -134,7 +134,7 @@
       "shot": "close",
       "img": "cut3.png",
       "vo": [
-        "혼나서 화난 거 아니야."
+        "혼나서 우는 거 아니야."
       ],
       "emotion": "불안",
       "reveal": true,
@@ -157,9 +157,9 @@
       ],
       "prevRef": true,
       "voSec": [
-        1.6
+        1.5
       ],
-      "sec": 1.6
+      "sec": 1.5
     },
     {
       "n": 4,
@@ -195,9 +195,9 @@
       "prevRef": true,
       "voSec": [
         1.2,
-        1.366
+        1.266
       ],
-      "sec": 2.57
+      "sec": 2.47
     },
     {
       "n": 5,
@@ -230,10 +230,10 @@
       "prevRef": true,
       "gazeCamera": true,
       "voSec": [
-        1.434,
-        0.966
+        1.634,
+        0.933
       ],
-      "sec": 2.4
+      "sec": 2.57
     }
   ]
 }
