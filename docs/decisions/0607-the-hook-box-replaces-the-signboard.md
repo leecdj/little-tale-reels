@@ -4,7 +4,7 @@ status: accepted
 date: 2026-10-02
 topic: reel
 supersedes: 0520 0495 0362
-superseded-by: 0732 (따옴표 금지만)
+superseded-by: 0732 (따옴표 금지만), 0736 (간판 모양만)
 ---
 
 # ADR-0607: 훅 박스가 간판을 갈음한다 — 0.0초에 «무슨 이야기인지»가 서 있다
