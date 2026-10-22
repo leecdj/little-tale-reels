@@ -207,6 +207,16 @@ CONTRACTS = [
                "무음이 끼고, 읽는 쪽이 사라지면 조각이 잘려 「나 나나를」이 돌아온다.",
     },
     {
+        "art": "voice/_tts/",
+        "writers": ["gen-say-clips.py", "gen-voice.sh"],
+        "readers": ["gen-say-clips.py", "ship-check.sh"],
+        "why": "ADR-0662 대사 컷의 **참조 TTS** 원본. 돌아온 소리를 다시 먹이면 복제의 복제가 되므로 "
+               "다시 구울 때 참조는 여기서 온다. ADR-0738 이 `gen-voice.sh` 를 두 번째 쓰는 쪽으로 "
+               "넣었다 — 대사 컷의 TTS 가 `voice/v-*.mp3`(클립에서 뜬 조각)를 덮던 것을 여기로 돌렸다. "
+               "쓰는 쪽이 사라지면 대사를 고쳐도 참조가 옛 글인 채 굳고, 이 폴더가 «있나»로 ship-check ② "
+               "가 옛 wan 갈래 편과 가르므로 읽는 쪽이 사라지면 재고 편이 거짓 반려된다.",
+    },
+    {
         "art": "voice/.lines.json",
         "writers": ["gen-voice-onetake.py", "gen-voice.sh"],
         "readers": ["ship-check.sh", "check-voice-align.py", "recompose-reel.sh"],

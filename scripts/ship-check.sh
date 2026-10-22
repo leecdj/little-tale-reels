@@ -382,6 +382,32 @@ for c in d.get("cuts", []):
     #       (선택자가 `lipsync` 만 봐서 아예 헛돌았다) · 여기. 「우리 TTS = 들리는 소리」라는
     #       전제가 2026-09-24 wan2_7 갈래가 생기면서 깨졌는데 **아무도 안 고쳤다.**
     if c.get("clipVoice"):
+        # 🔴 **그 대신 «원장 = 산출물»을 본다** (2026-10-22 신설 · ADR-0738).
+        #    위 자(«자리 vs 음성»)는 못 댄다 — 들리는 소리가 그 mp3 가 아니니까. 그런데
+        #    **그 mp3 가 무엇이어야 하는지는 정해져 있다**: `gen-say-clips` 가 돌아온 클립의
+        #    소리를 줄 수만큼 떠서 그 파일에 넣고, 같은 숨에 그 길이를 `voSec` 에 적는다
+        #    (ADR-0662). 둘은 **같은 한 번의 자르기에서 나오므로 밀리초까지 같다** —
+        #    워크트리 전수 실측(2026-10-22 · `_tts/` 가 있는 줄 46개)에서 차이가 0.004초
+        #    이내였다. 그래서 여기서 갈리면 **누가 그 파일을 덮은 것**이다.
+        #    실측으로 그 «누가»가 둘 있었다: `gen-voice.sh`(이제 참조 자리로 간다) ·
+        #    `gen-voice-onetake.py`(원테이크 편은 대사 컷이 없어 안 고쳤다 — 여기가 받는다).
+        #    🔴 **`_tts/` 가 있을 때만 잰다 = 앞으로만 적용된다.** 그 폴더는 ADR-0662 길이
+        #    생기면서 났다. 그 전 wan 갈래(ADR-0534) 편은 `voice/v-*.mp3` 가 우리 TTS 라
+        #    `voSec` 과 다른 게 **정상**이고, 실측 재고 6줄이 전부 그쪽이다 —
+        #    자를 그 편들에 대면 멀쩡한 편을 반려한다(ADR-0186 머리말의 그 병).
+        #    🔺 터지면 크레딧 0으로 되살린다: `gen-say-clips.py <폴더> --cut N --from-raw`.
+        for i, w in enumerate(vs):
+            p_ = f"{D}/voice/v-{c['n']}-{i}.mp3"
+            ref = f"{D}/voice/_tts/v-{c['n']}-{i}.mp3"
+            if not (os.path.exists(p_) and os.path.exists(ref)):
+                continue
+            got = round(dur(p_), 3)
+            if abs(got - float(w)) > 0.05:
+                bad.append(
+                    f"컷{c['n']}-{i}: 소리가 클립 것인 대사 컷인데 voice/v-{c['n']}-{i}.mp3 가 "
+                    f"{got:.2f}초다 — 대본 voSec {float(w):.2f}초와 다르다. **TTS 가 클립 "
+                    f"소리를 덮었다**(원장과 산출물이 갈렸다 · ADR-0738). 크레딧 0으로 "
+                    f"되살리기: python3 scripts/gen-say-clips.py {D} --cut {c['n']} --from-raw")
         continue
     for i, w in enumerate(vs):
         p = f"{D}/voice/v-{c['n']}-{i}.mp3"
