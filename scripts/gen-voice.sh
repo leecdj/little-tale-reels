@@ -203,6 +203,23 @@ import json,sys
 d=json.load(open(sys.argv[1],encoding='utf-8'))
 print(1 if any(c.get('voSec') for c in d.get('cuts',[])) else 0)" "$SRC")"
 [ "$LONGEST" = "1" ] && echo "· 자리가 음성을 따라가는 편 — **가장 긴 테이크**를 고릅니다(또박또박한 쪽)"
+# 🔴 **대사 컷(`clipVoice`)의 `voice/v-*.mp3` 는 우리 것이 아니다** (2026-10-22 신설 · ADR-0738).
+#    대사 컷은 그림 1장 + 우리 TTS 1개로 minimax 클립을 굽고(ADR-0662), 돌아온 클립에서
+#    `gen-say-clips.split_lines()` 가 **클립의 소리를 떠서** `voice/v-{컷}-{줄}.mp3` 에 넣는다.
+#    `voSec`·`.contig.json` 이 전부 그 조각 길이고, 화면에 나가는 소리가 그 파일이다.
+#    그런데 이 스크립트엔 `clipVoice` 가 **한 글자도 없어서** 그 자리에 TTS 를 덮었다 —
+#    2026-10-21·10-22 두 번, `recompose-reel.sh --keep`(voice 포함) 길에서 `v-1-0.mp3` 가
+#    2.276초(클립) → 1.267초(TTS)로 바뀌고 `voSec` 은 2.276 그대로 남았다.
+#    **원장과 산출물이 갈린다** — 터지는 건 `plan-clips.py` 를 따로 돌릴 때뿐이고,
+#    그대로 두면 입과 소리가 어긋난 영상이 나간다. 두 번 다 사람이 손으로 되돌렸다.
+#    👉 대사 컷의 TTS 는 **참조 자리(`voice/_tts/`)에만** 굽는다. 거기가 `gen-say-clips`
+#       가 다시 구울 때 참조 소리를 꺼내는 곳이라(`_tts_line`), 대사를 고치고 클립을 다시
+#       굽는 길은 **그대로 산다** — 끊는 것은 「클립이 들고 있는 소리를 덮는」 한 자리뿐이다.
+#       (대사를 고쳤는데 클립을 안 다시 구우면 `check-voice-align` ②-3 이 막는다.)
+SAYCUTS=" $(python3 -c "
+import json,sys
+d=json.load(open(sys.argv[1],encoding='utf-8'))
+print(' '.join(str(c['n']) for c in d.get('cuts',[]) if c.get('clipVoice')))" "$SRC") "
 OVER=0; SKIP=0; ODD=0; FAILED=""
 
 # 🔴 대장은 **줄마다 즉시** 쓴다 — 끝에서 한 번에 쓰면 중간에 한 줄이 실패해 exit 할 때
@@ -221,6 +238,13 @@ json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)'
 while IFS=$'\t' read -r id share maxsec short speed vname tone style text; do
   [ -n "$ONLY" ] && [ "$id" != "$ONLY" ] && continue
   OUT="$DIR/voice/v-$id.mp3"
+  # 🔴 대사 컷은 참조 자리로 — 클립이 들고 있는 소리를 덮지 않는다 (위 SAYCUTS 주석)
+  case "$SAYCUTS" in *" ${id%%-*} "*)
+    mkdir -p "$DIR/voice/_tts"
+    OUT="$DIR/voice/_tts/v-$id.mp3"
+    printf '  · %-6s 대사 컷 — 소리는 클립 것이다(ADR-0662). TTS 는 참조 자리 voice/_tts/ 에만 굽는다\n' "$id"
+    ;;
+  esac
   # 🔴 대장에 «톤·속도·문장»을 함께 적는다 — 문장이 그대로여도 **연기 지시가 바뀌면 다시 굽는다.**
   #    문장만 비교하면 voice-map 을 고쳐도 옛 낭독이 그대로 남는다.
   # 🔴 **지시문 «전문»을 서명에 넣는다** (2026-08-19). 옛 서명은 `tone` 이름만 봤는데,

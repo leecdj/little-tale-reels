@@ -72,5 +72,44 @@ rm -f "$DP/closing.mp3"
 # 🔴 바닥이 펀치에만 열렸나 — `full` 편(맨 위 $OUT)은 그대로 엔딩곡을 조른다
 t  "🔴 full 편은 여전히 엔딩곡을 조른다 (면제가 새지 않는다)" "$OUT" "gen-bgm\.py"
 
+
+# ══ 🔴 ② × 대사 컷 — «원장 = 산출물» (2026-10-22 · ADR-0738) ═════════════════
+# 🔴 왜 묶나 — ② 는 「자리(voSec) vs 음성(mp3)」을 재는데, 대사 컷(`clipVoice`)에서는
+#    그 자를 못 댄다(들리는 소리가 그 mp3 가 아니다 · ADR-0534). 그래서 2026-10-02 에
+#    `continue` 로 **통째로 건너뛰게** 했고, 그 뒤로 이 컷들은 **아무 자도 안 받았다.**
+#    그 사이로 사고가 두 번 지났다: `gen-voice.sh` 가 `voice/v-1-0.mp3`(클립에서 뜬 조각)
+#    를 TTS 로 덮었는데 `voSec` 은 그대로라, `plan-clips.py` 를 **따로** 돌릴 때만 터졌다.
+# 🔴 그 mp3 가 무엇이어야 하는지는 정해져 있다 — `gen-say-clips` 가 한 번의 자르기로
+#    조각과 `voSec` 을 **같이** 쓴다(ADR-0662). 그래서 갈리면 누가 덮은 것이다.
+SAY="$TMP/2026-10-26-대사"; mkdir -p "$SAY/voice/_tts"
+cp output/drafts/2026-10-17-오분만/storyboard.json "$SAY/"      # 컷1 이 clipVoice 인 편
+# `_tts/` 가 있어야 «ADR-0662 길로 구운 편»이다 — 그 전 wan 갈래 편엔 자를 안 댄다
+ffmpeg -v error -y -f lavfi -i "sine=f=440:d=0.777" -ar 44100 -ac 1 "$SAY/voice/_tts/v-1-0.mp3"
+cp "$SAY/voice/_tts/v-1-0.mp3" "$SAY/voice/_tts/v-1-1.mp3"
+cp "$SAY/voice/_tts/v-1-0.mp3" "$SAY/voice/v-1-1.mp3"           # 컷1 둘째 줄은 멀쩡하다(0.777)
+# 🔴 첫 줄만 **덮인 꼴**로 둔다 — voSec 1.22초 자리에 0.60초짜리 mp3
+ffmpeg -v error -y -f lavfi -i "sine=f=440:d=0.60" -ar 44100 -ac 1 "$SAY/voice/v-1-0.mp3"
+OUTS="$(./scripts/ship-check.sh "$SAY" 2>&1 || true)"
+
+echo "▶ ② × 대사 컷 — TTS 가 클립 소리를 덮은 편을 잡는가"
+t  "🔴 덮였다고 말한다"                 "$OUTS" "TTS 가 클립 소리를 덮었다"
+t  "어느 줄인지 지목한다"               "$OUTS" "컷1-0"
+t  "두 길이를 같이 보여 준다"           "$OUTS" "0\.60초다 — 대본 voSec 1\.22초"
+t  "크레딧 0 으로 되살리는 법을 준다"   "$OUTS" "gen-say-clips\.py .* --cut 1 --from-raw"
+tn "«할 일»이 아니라 결함이다"          "$OUTS" "🔧 .*클립 소리를 덮었다"
+tn "멀쩡한 둘째 줄은 안 건다"           "$OUTS" "컷1-1: 소리가 클립 것인"
+
+# 🔴 거꾸로 — 길이가 맞으면 **아무 말도 안 해야 한다**. 자가 헛돌면 멀쩡한 편이 반려된다
+#    (ship-check ② 의 주석이 적어 둔 그 병: 「그걸 자로 대면 멀쩡한 편을 반려한다」).
+ffmpeg -v error -y -f lavfi -i "sine=f=440:d=1.22" -ar 44100 -ac 1 "$SAY/voice/v-1-0.mp3"
+OUTS2="$(./scripts/ship-check.sh "$SAY" 2>&1 || true)"
+tn "🔴 길이가 맞는 편은 통과시킨다"     "$OUTS2" "클립 소리를 덮었다"
+
+# 🔴 `_tts/` 가 없는 편(그 전 wan 갈래 · ADR-0534)에는 자를 안 댄다 — **앞으로만** 적용
+rm -rf "$SAY/voice/_tts"
+ffmpeg -v error -y -f lavfi -i "sine=f=440:d=0.60" -ar 44100 -ac 1 "$SAY/voice/v-1-0.mp3"
+OUTS3="$(./scripts/ship-check.sh "$SAY" 2>&1 || true)"
+tn "🔴 참조 TTS 가 없는 옛 편은 안 건다 (재고를 소급해 막지 않는다)" "$OUTS3" "클립 소리를 덮었다"
+
 echo "── $PASS 통과 · $FAIL 실패"
 [ "$FAIL" = 0 ]

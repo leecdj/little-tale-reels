@@ -160,6 +160,21 @@ git commit -F /tmp/msg.txt
 👉 고치려면 `gen-clips.sh` 의 건너뛰기 조건에 「`cutN.mp4` 가 있고 그 컷이 `clipVoice` 면 건너뛴다」를
    더하고, `trim-clips.py` 에 `clipVoice` 가드를 세운다. (스프린트 중이라 지금은 안 고치고 적어 둔다.)
 
+### 🔴 **`gen-voice.sh` 가 대사 컷의 소리를 TTS 로 덮는다 — 두 번 났다** (2026-10-22 · ADR-0738 이 고쳤다)
+
+`recompose-reel.sh --keep`(음성 재생성을 켠 길)이 `voice/v-1-0.mp3` 를 2.276초(클립에서 뜬 조각)
+→ 1.267초(TTS)로 덮고 `voSec` 은 2.276 그대로 남겼다. **원장과 산출물이 갈린다.**
+
+- 🔴 **아무도 안 터진다.** 합성은 클립의 소리 트랙을 쓰고(ADR-0662), `fit-to-voice` 는 대사 컷의
+  `voSec` 을 안 건드리고, `ship-check` ② 는 `continue` 하고, `check-voice-align` 은 내용만 본다.
+  `plan-clips.py` 를 **따로** 돌릴 때만 「voSec=2.28초인데 음성은 1.37초다」로 드러났다.
+- 되돌리기(크레딧 0): `python3 scripts/gen-say-clips.py <폴더> --cut N --from-raw`.
+- 지금은 막혀 있다 — TTS 는 `voice/_tts/`(참조 자리)에만 굽고, 갈리면 `ship-check` ② 가 잡는다.
+
+🔺 **이게 한 건이 아니라 «족속»이다** — 바로 위 `gen-clips.sh`·`trim-clips.py` 와 같은 병이고,
+   `gen-voice-onetake.py` 도 아직 `clipVoice` 를 모른다(ADR-0738 「남은 구멍」).
+   자는 하나다: **`clipVoice` 컷의 `voice/v-*.mp3` 는 내 것이 아니다.**
+
 ### 🔴 **컷을 «빼면» 구간(`seg`)에 구멍이 난다 — S5 가 잡는다** (2026-10-05 · 집에안가)
 
 엄마 대사 컷을 뺐더니 그 컷이 들고 있던 **`P`(약속) 구간이 같이 사라져** `HBBB` 가 됐다.
