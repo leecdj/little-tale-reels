@@ -1,10 +1,10 @@
 ---
 adr: 0736
-status: accepted
+status: superseded
 date: 2026-10-22
 topic: brand
 supersedes: 0607
-superseded-by:
+superseded-by: 0740
 ---
 
 # ADR-0736: 간판이 극장 배지를 벗는다 — 가는 테두리 한 겹
