@@ -318,9 +318,15 @@ PYCAP
   if [ "$CAP_ERRS" -gt 0 ]; then
     if [ -n "${CAP_WAIVE:-}" ]; then
       echo "  🔺 캡션 자를 면제합니다 — «$CAP_WAIVE» (--caption-era-waive)"
+      # 🔴 **`|| true` 가 없으면 면제가 적재를 죽인다** (2026-10-26 실측).
+      #    `while` 의 마지막 반복이 `[ "$lvl" = "ERR" ]` 에서 거짓이면 **루프 자체가 1 로 끝나고**
+      #    `set -e` 가 스크립트를 **아무 말 없이** 죽인다. CAP_OUT 은 ERR 먼저 WARN 나중이라,
+      #    경고가 하나라도 붙은 편은 마지막 줄이 WARN → 항상 죽는다.
+      #    🔺 그래서 **경고가 없는 편은 우연히 통과했다** — EP.36 은 올라가고 EP.37 은 안 올라갔다.
+      #       같은 플래그, 같은 명령인데 결과가 갈려서 원인을 찾는 데 두 번 시도가 들었다.
       printf '%s\n' "$CAP_OUT" | while IFS=$'\t' read -r lvl msg; do
         [ "$lvl" = "ERR" ] && echo "     · $msg"
-      done
+      done || true
     else
       echo "❌ 캡션이 v7 이야기형 규격에 안 맞습니다 — **버퍼에 올리기 전에** 고칩니다:" >&2
       printf '%s\n' "$CAP_OUT" | while IFS=$'\t' read -r lvl msg; do
