@@ -29,6 +29,11 @@ pr = sm.rows_from_proposal({"slug": "2026-11-03-x", "status": "pending", "title"
 print("STRIP", sm.rows_from_strip({"alerts": [{"level": "red"}], "generated_at": "t"}, now="n")[0]["id"], sm.rows_from_events("2026-10-28", [{"at": "t", "text": "x"}], now="n")[0]["day"])
 # 선택 upsert 의 on_conflict 는 표마다 PK — account 는 id · events 는 day
 calls.clear(); c.upsert("mkt_account", rows["mkt_account"], on_conflict="id"); c.upsert("mkt_events", sm.rows_from_events("2026-10-28", [], now="n"), on_conflict="day"); print("PK", "on_conflict=id" in calls[0][1], "on_conflict=day" in calls[1][1])
+# 리뷰 I1 — 401/5xx 는 «표 없음»이 아니다: 보낸 것 0 + 오류 → 종료 1 · ✓ 를 찍지 않는다
+def fake401(m, p, b, h): return (401, '{"message":"Invalid API key"}')
+c3 = sm.Supa("https://x.supabase.co", "k", transport=fake401); r = c3.upsert("mkt_episodes", [{"slug": "a", "doc": {}}]); print("ERR401", r["sent"], len(r["errors"]), r["missing_table"])
+# 리뷰 I4 — 연결 실패(URLError)는 traceback 이 아니라 (0, 이유) 로 돌아와 오류로 센다 (localhost 9번 포트 · 네트워크 밖으로 안 나간다)
+st, tx = sm._urllib_transport("GET", "http://127.0.0.1:9/rest/v1/x", None, {}); print("URLERR", st, bool(tx))
 # CLI — 키 없음 → 종료 0 + ⓘ · --dry-run 은 전송 0 · 표 없음(404)은 종료 0
 ep = os.path.join(R, "episodes.json"); json.dump(doc, open(ep, "w"), ensure_ascii=False)
 env = {k: v for k, v in os.environ.items() if k not in ("WWAI_SUPABASE_URL", "WWAI_SUPABASE_SERVICE_KEY")}; env["LT_ENV_FILE"] = "/nonexistent"
@@ -36,6 +41,8 @@ script = os.path.join(sys.argv[1], "supabase-mirror.py")
 out = subprocess.run([sys.executable, script, "--from-episodes", ep], capture_output=True, text=True, env=env); print("CLI_NOKEY", out.returncode, "ⓘ" in out.stdout)
 env2 = dict(env, WWAI_SUPABASE_URL="https://x.supabase.co", WWAI_SUPABASE_SERVICE_KEY="k")
 out = subprocess.run([sys.executable, script, "--from-episodes", ep, "--dry-run"], capture_output=True, text=True, env=env2); print("CLI_DRY", out.returncode, "mkt_episodes 86" in out.stdout, "mkt_judgments 1" in out.stdout)
+# CLI 401 → 종료 1 · 🔺 · ✓ 없음 (LT_SUPA_FAKE_STATUS 로 전송을 꾸민다 · 시험 전용)
+out = subprocess.run([sys.executable, script, "--from-episodes", ep], capture_output=True, text=True, env=dict(env2, LT_SUPA_FAKE_STATUS="401")); print("CLI_401", out.returncode, "🔺" in out.stdout, "✓" not in out.stdout)
 pp = os.path.join(R, "p.json"); json.dump({"slug": "2026-11-03-x", "status": "pending"}, open(pp, "w"))
 out = subprocess.run([sys.executable, script, "--proposal", pp, "--dry-run"], capture_output=True, text=True, env=env2); print("CLI_PROPOSAL", out.returncode, "mkt_proposals 1" in out.stdout)
 PYEOF
@@ -53,5 +60,8 @@ t "표마다 PK 로 on_conflict" "$(g PK)" "True True"
 t "CLI 키 없음 → 종료 0 + ⓘ" "$(g CLI_NOKEY)" "0 True"
 t "CLI --dry-run → 전송 없이 표별 행 수" "$(g CLI_DRY)" "0 True True"
 t "CLI --proposal → mkt_proposals 1" "$(g CLI_PROPOSAL)" "0 True"
+t "리뷰 I1 — 401 은 표 없음이 아니다 · 보낸 것 0 · 오류 1" "$(g ERR401)" "0 1 False"
+t "리뷰 I4 — 연결 실패는 (0, 이유)" "$(g URLERR)" "0 True"
+t "리뷰 I1 — CLI 401 → 종료 1 · 🔺 · ✓ 없음" "$(g CLI_401)" "1 True True"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

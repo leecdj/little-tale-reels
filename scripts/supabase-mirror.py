@@ -64,12 +64,22 @@ def _urllib_transport(method, url, body, headers):
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, OSError) as e:   # DNS·거부·타임아웃 — traceback 이 아니라 (0, 이유) 로 돌려 오류로 센다 (리뷰 I4)
+        return 0, f"연결 실패: {getattr(e, 'reason', e)}"
+
+
+def _fake_status_transport(status):
+    """LT_SUPA_FAKE_STATUS=<n> — 시험 전용. 전송 없이 그 상태를 돌려준다(CLI 의 오류 경로를 네트워크 없이 밟기 위해)."""
+    def t(method, url, body, headers):
+        return int(status), '{"message":"fake"}'
+    return t
 
 
 class Supa:
     def __init__(self, url, key, transport=None):
         self.url, self.key = url, key
-        self.transport = transport or _urllib_transport
+        fake = os.environ.get("LT_SUPA_FAKE_STATUS")
+        self.transport = transport or (_fake_status_transport(fake) if fake else _urllib_transport)
 
     def _headers(self, prefer=None):
         h = {"apikey": self.key, "Authorization": f"Bearer {self.key}", "Content-Type": "application/json"}
@@ -158,19 +168,25 @@ def main():
         print("(dry) " + " · ".join(f"{t} {len(r)}" for t, r in batches.items()))
         return 0
     c = Supa(url, key)
-    summary, missing = [], False
+    summary, missing, n_err = [], False, 0
     for table, rows in batches.items():
         if not rows:
             continue
         r = c.upsert(table, rows)
         if r["missing_table"]:
             missing = True; break
+        n_err += len(r["errors"])
         summary.append(f"{table} {r['sent']}" + (f"(NaN {r['skipped']} 건너뜀)" if r["skipped"] else "") + (f" 🔺오류 {len(r['errors'])}" if r["errors"] else ""))
         for e in r["errors"][:3]:
             print(f"  🔺 {table}: {e}")
     if missing:
         print("ⓘ Supabase 에 mkt_* 표가 아직 없어요 — wonder-words-ai 가 ops/supabase/marketing-ops.sql 을 마이그레이션으로 적용해야 해요. 거울을 건너뛰어요")
         return 0
+    # 🔴 리뷰 I1 (2026-10-28): 401/5xx/연결 실패에 ✓ 를 찍고 0 으로 끝나면 아침 로그는 성공처럼 보이고 표는 영영 안 찬다 — «안 터지고 조용히 틀리는» 자리.
+    #    오류가 하나라도 있으면 🔺 로 말하고 1 로 끝낸다(room.py step 이 🔺 로 보여 준다 · 러너는 띠에 warn).
+    if n_err:
+        print("🔺 Supabase 거울 일부 실패 — " + " · ".join(summary) + " · 키(401)·주소·연결을 봐 주세요")
+        return 1
     print("✓ Supabase 거울 — " + " · ".join(summary))
     return 0
 
