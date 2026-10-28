@@ -1,12 +1,607 @@
 {
- "generated_at": "2026-10-16T21:47:50+09:00",
+ "generated_at": "2026-10-28T07:47:40+09:00",
  "buffer_read": true,
+ "account": {
+  "snapshots": [
+   {
+    "period": "30d",
+    "views": null,
+    "viewers": null,
+    "reactions": null,
+    "profile_visits": null,
+    "followers": null,
+    "nonfollower_pct": null,
+    "measured_at": "2026-09-15T00:32+09:00",
+    "source": "인스타 인사이트 개요 (앱 캡처)"
+   }
+  ],
+  "follow_attribution": {
+   "known": "팔로워 N (누적) · 프로필 방문 N (30일)",
+   "note": "🔴 **47 ÷ 130 = 36% 를 «프로필 전환율»로 읽지 않는다.** 팔로우 경로가 둘이다 — ①프로필에 들어가서 누르기 ②릴스 화면에서 바로 누르기. 인스타는 경로별 귀속을 안 준다. 그래서 36% 는 **상한**이고(팔로워 전원이 프로필을 거쳤을 때만 성립), 실제 값은 0~36% 어디든이다. 「프로필이 잘 잡는다」도 「프로필이 못 잡는다」도 이 데이터로는 말할 수 없다 — **판정 불가**다."
+  },
+  "ig_api_daily": {},
+  "updated_at": "2026-10-28T07:47:40+09:00"
+ },
+ "judgments": [
+  {
+   "slug": "2026-09-22-밥먹다일어나",
+   "ep": null,
+   "title": "\"싫다고 했잖아\"//안 먹는 ==진짜 이유==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "hook",
+   "hypothesis": "「설명 = 겨루기」로 뒤집으면 부모가 오늘 저녁에 바꿀 행동이 한 줄로 남는다",
+   "gate": "reach",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 0.8배 — 사이",
+   "evidence": {
+    "hypothesis_at": "2026-09-20T05:19:39Z",
+    "sent_at": "2026-09-21T17:32+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-09-23-한번만더",
+   "ep": null,
+   "title": "\"그만 보자\" \"한 편만 더\"//아이가 ==눈을 못 떼는 이유==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "끄는 순간을 «아직 눈이 안 떨어진 것»으로 다시 이름 붙이면 팔로우가 난다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-19T14:14:27Z",
+    "sent_at": "2026-09-22T15:32+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-09-24-잘그렸네",
+   "ep": null,
+   "title": "\"잘한다\" 했더니//아이가 ==멈추는 이유==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "hook",
+   "hypothesis": "칭찬의 효과가 그날이 아니라 다음 실패에서 갈린다로 뒤집으면 공유가 는다",
+   "gate": "reach",
+   "verdict": "이김",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 3.5배 ≥ 1.5",
+   "evidence": {
+    "hypothesis_at": "2026-09-18T01:50:15+09:00",
+    "sent_at": "2026-09-18T20:10+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-09-25-몰라만해",
+   "ep": null,
+   "title": "\"오늘 뭐 했어?\" \"몰라\"//아이가 ==말 안 하는 이유==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "hook",
+   "hypothesis": "말이 아직 안 자란 것으로 다시 이름 붙이면 프로필 방문이 는다",
+   "gate": "reach",
+   "verdict": "이김",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 1.7배 ≥ 1.5",
+   "evidence": {
+    "hypothesis_at": "2026-09-18T01:50:15+09:00",
+    "sent_at": "2026-09-18T21:07+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-09-26-왜다글자야",
+   "ep": null,
+   "title": "\"책은 왜 다 글자야?\"//아이가 ==그림만 보는 이유==",
+   "judged_at": "2026-10-19T15:22+09:00",
+   "variable": "title",
+   "hypothesis": "「글자를 안 본다」를 「그림 쪽에서 읽는 중이다」로 다시 이름 붙이면 팔로우가 는다",
+   "gate": "reach",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "직전 편 4 < 5",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T15:11:41+09:00",
+    "sent_at": "2026-09-22T01:28+09:00",
+    "preregistered": false,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-01-잠만자잖아",
+   "ep": null,
+   "title": "\"아빠는 잠만 자잖아\"//그때 아이의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "topic",
+   "hypothesis": "화자를 아빠에서 아이로 바꿔 「무시하는 말」을 「본 것까지만 셌다」로 다시 이름 붙이면 팔로우가 는다",
+   "gate": "reach",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 0.9배 — 사이",
+   "evidence": {
+    "hypothesis_at": "2026-09-21T10:58:37+09:00",
+    "sent_at": "2026-09-21T21:27+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-02-저리가",
+   "ep": null,
+   "title": "\"엄마, 저리 가!\"//그때 아이의 ==속마음==",
+   "judged_at": "2026-10-19T15:22+09:00",
+   "variable": "title",
+   "hypothesis": "제목이 아이를 변호하면 같은 자립 주제라도 팔로우가 난다 (C12 재시험)",
+   "gate": "reach",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "값이 없다",
+   "evidence": {
+    "hypothesis_at": "2026-09-30T20:26:36+09:00",
+    "sent_at": "2026-09-28T17:58+09:00",
+    "preregistered": false,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-03-안졸려",
+   "ep": null,
+   "title": "\"엄마, 나 아직 안 졸려\"//그날 밤의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "none",
+   "hypothesis": "부모가 밤마다 «보는 행동»(자꾸 눈을 뜨는 것)에 이름을 붙이면 팔로우가 난다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-21T20:07:13+09:00",
+    "sent_at": "2026-09-21T23:47+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-04-물줘",
+   "ep": null,
+   "title": "\"엄마, 물 줘!\"//그 밤의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-24T13:01+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-05-봐봐",
+   "ep": null,
+   "title": "\"엄마, 나 봐! 봐봐!\"//그 저녁의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-24T13:03+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-06-우유병",
+   "ep": null,
+   "title": "\"나도 우유병 줘!\"//그 낮의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-24T20:06+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-07-먹여줘",
+   "ep": null,
+   "title": "\"먹여 줘.\"//그 아침의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-25T12:20+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-08-안아줘",
+   "ep": null,
+   "title": "\"안아 줘!\"//그 길에서의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-25T20:24+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-09-내가안했어",
+   "ep": null,
+   "title": "\"내가 안 했어!\"//그때의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-26T13:22+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-10-집에안가",
+   "ep": null,
+   "title": "\"집에 안 갈 거야!\"//그 놀이터의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "ending",
+   "hypothesis": "B 펀치 엔딩 편. «더 놀고 싶다»를 «집에 가면 엄마를 뺏긴다»로 다시 이름 붙이면 저장이 난다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-05T20:22:18+09:00",
+    "sent_at": "2026-10-06T18:15+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-11-반창고",
+   "ep": null,
+   "title": "\"여기 아파, 반창고!\"//그때의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-09-22T01:56:01+09:00",
+    "sent_at": "2026-09-27T18:49+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-11-아빠한테웃기",
+   "ep": null,
+   "title": "\"아빠 화났다~\"//그 저녁 거실의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "ending",
+   "hypothesis": "B 펀치 엔딩 편. 엔딩 카드 없이 펀치에서 끝내면 «웃음»을 «아빠를 되찾으려는 시도»로 뒤집는 여운이 커져 팔로우율이 오른다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-05T19:20:21+09:00",
+    "sent_at": "2026-10-08T17:21+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-13-다해야돼",
+   "ep": null,
+   "title": "\"이거 다 해야 돼?\"//아이가 ==그만두는 이유==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "title",
+   "hypothesis": "「끝까지 못 한다」를 「나아지는 게 안 보인다」로 다시 이름 붙이면 팔로우가 는다",
+   "gate": "reach",
+   "verdict": "짐",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 0.4배 ≤ 0.7",
+   "evidence": {
+    "hypothesis_at": "2026-09-30T19:30:50+09:00",
+    "sent_at": "2026-09-30T19:54+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-15-엄마처럼해줘",
+   "ep": null,
+   "title": "\"아빠도 엄마처럼 해줘\"//그때 아이의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "topic",
+   "hypothesis": "「아빠가 싫은 거다」를 「순서가 낯선 거다」로 다시 이름 붙이면 팔로우가 는다",
+   "gate": "reach",
+   "verdict": "짐",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 0.6배 ≤ 0.7",
+   "evidence": {
+    "hypothesis_at": "2026-09-30T19:30:50+09:00",
+    "sent_at": "2026-10-01T01:43+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-18-안아줘다시",
+   "ep": null,
+   "title": "\"엄마가 안 보여\"//사람 많은 길에서의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-01T00:20:36+09:00",
+    "sent_at": "2026-10-01T01:21+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-20-엄마어디가",
+   "ep": null,
+   "title": "\"엄마 어디 가!\"//그 저녁 식당의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "body_structure",
+   "hypothesis": "「낯가림」을 「내 세상에 아는 사람이 엄마뿐」으로 다시 이름 붙이면 저장이 는다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-01T21:26:40+09:00",
+    "sent_at": "2026-10-02T20:59+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-21-그거언제사줘",
+   "ep": null,
+   "title": "\"인형 언제 사줘?\"//마트 계산대 줄에서의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "body_structure",
+   "hypothesis": "「조르는 아이」를 「약속을 아직 세고 있는 아이」로 다시 이름 붙이면 저장이 는다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-01T13:55:32+09:00",
+    "sent_at": "2026-10-02T20:43+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-22-나못해",
+   "ep": null,
+   "title": "\"나 혼자서 못 해\"//미끄럼틀 앞에서의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "body_structure",
+   "hypothesis": "「퇴행」을 「엄마가 보고 있는지 확인하는 중」으로 다시 이름 붙이면 저장이 는다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-01T13:55:32+09:00",
+    "sent_at": "2026-10-04T17:23+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-26-나사랑해시트",
+   "ep": null,
+   "title": "\"엄마, 나 사랑해?\"//그 저녁 소파의 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "ending",
+   "hypothesis": "A 홍보 엔딩 편. 엔딩 카드가 있어도 «반복 질문»을 «혼난 뒤 엄마 마음 확인»으로 다시 이름 붙이면 저장과 공유가 난다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-07T19:39:40+09:00",
+    "sent_at": "2026-10-07T19:45+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-27-정리하라면",
+   "ep": null,
+   "title": "장난감 정리하라면//==우는 아이==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "format",
+   "hypothesis": "같은 속마음 반전이라도 밀리가 엄마에게 직접 말하고 해결 부탁으로 끝나는 v2가 v1보다 공유·팔로우가 높다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-05T20:40:22+09:00",
+    "sent_at": "2026-10-10T17:21+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-30-아빠죽어",
+   "ep": null,
+   "title": "아빠한테 소리친//아이의 진짜 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "hook",
+   "hypothesis": "가장 센 말(「죽어」)로 여는 편. 훅의 충격이 커도 ③·④가 그 말을 «어휘가 없는 것»으로 되돌려 주면 반감 대신 저장이 오른다",
+   "gate": "reach",
+   "verdict": "짐",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "중앙값의 0.3배 ≤ 0.7",
+   "evidence": {
+    "hypothesis_at": "2026-10-15T22:03:08+09:00",
+    "sent_at": "2026-10-16T14:45+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  },
+  {
+   "slug": "2026-10-31-엄마싫어",
+   "ep": null,
+   "title": "엄마를 밀어낸//아이의 진짜 ==속마음==",
+   "judged_at": "2026-10-28T07:33+09:00",
+   "variable": "payoff_wording",
+   "hypothesis": "부모가 서운해지는 말로 여는 편. 마지막 줄이 밀어낸 엄마에게 되돌아오면 서운함이 웃음으로 바뀌어 팔로우가 붙는다",
+   "gate": "follow",
+   "verdict": "모름",
+   "value": null,
+   "ci": null,
+   "baseline": null,
+   "n_prev": null,
+   "reason": "분자나 분모가 없다(캡처 필요)",
+   "evidence": {
+    "hypothesis_at": "2026-10-15T22:03:08+09:00",
+    "sent_at": "2026-10-18T19:03+09:00",
+    "preregistered": true,
+    "source": "git"
+   }
+  }
+ ],
  "episodes": [
   {
    "slug": "2026-08-16-미워",
    "ep": null,
    "band": "혼난 뒤 아이 머릿속",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a86f63803a21f04366fdb5e",
@@ -15,7 +610,7 @@
    },
    "posted_at": "2026-08-21T17:50+09:00",
    "permalink": "https://www.instagram.com/reel/DcS8mHsD-3O/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-16-미워/scenes/cut1-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -24,14 +619,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-17-거짓말",
    "ep": null,
    "band": "아이가 거짓말을 하는//순간 ==3가지==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8c60e7c29f48b1802d64d8",
@@ -40,7 +653,7 @@
    },
    "posted_at": "2026-08-26T18:14+09:00",
    "permalink": "https://www.instagram.com/reel/Dcf3GxiFJ0m/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-17-거짓말/scenes/cut10-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -49,14 +662,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-18-깜깜한방",
    "ep": null,
    "band": "밤에 무섭다는 아이의 진짜 이유",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a85e0a055f83a8e6092c3ad",
@@ -74,14 +705,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-18-말안듣는게아니에요",
    "ep": null,
    "band": "아이가 말을 안 듣는 3가지 이유",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a89d6ab3869cf6658a8d311",
@@ -90,7 +739,7 @@
    },
    "posted_at": "2026-08-23T11:46+09:00",
    "permalink": "https://www.instagram.com/reel/DcXcfGnCNP_/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-18-말안듣는게아니에요/scenes/cut1-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -99,14 +748,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-19-마트드러눕기",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8c5d8d7a2a52b08a939b52",
@@ -124,14 +791,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-23-떼쓸때하는말5",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8d318bb590e9e87492bbe1",
@@ -149,14 +834,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-23-울때하는말5",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8c5ac6bd8e0dbe1453e85d",
@@ -174,14 +877,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-23-화났을때하는말5",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8c5acbe77dff01475eb1ea",
@@ -199,14 +920,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-24-친구가안놀아준대",
    "ep": null,
    "band": "친구가 안 놀아준대//진짜 이유",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 현관과 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6a8e703f112e93e98e1c1ab8",
@@ -224,14 +963,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-25-내일이면",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8e6da74e0795339600e516",
@@ -249,14 +1006,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-25-못하면어떡해",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8e88972cc3de9562966eeb",
@@ -274,14 +1049,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-25-울컥하는순간",
    "ep": null,
    "band": "아이가 크기 전엔//몰랐던 ==4가지==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8e9618d46cbf42aee3b85f",
@@ -290,7 +1083,7 @@
    },
    "posted_at": "2026-08-26T19:01+09:00",
    "permalink": "https://www.instagram.com/reel/Dcf8lzAEuWW/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-25-울컥하는순간/scenes/cut10.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -299,14 +1092,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-25-잘크는신호",
    "ep": null,
    "band": "\"엄마, 일부러 한 게 아니에요\"//말썽인 줄 알았던 아이 행동 ==4가지==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a9164b2c7443b6adea845ba",
@@ -315,7 +1126,7 @@
    },
    "posted_at": "2026-08-28T19:38+09:00",
    "permalink": "https://www.instagram.com/reel/DclKeafgbYw/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-25-잘크는신호/scenes/cut11.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -324,14 +1135,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-26-나는바보야",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8e6db149c110258ff4e5e0",
@@ -349,14 +1178,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-26-아직글을못읽어요",
    "ep": null,
    "band": "아직 글자 못 읽는 아이//그냥 둬도 될까요?",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 식탁과 아이 방",
    "planned_at": null,
    "buffer": {
     "post_id": "6a8fd3c16cbb0e0c06012e35",
@@ -374,14 +1221,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-26-위험한물건",
    "ep": null,
    "band": "아이 손에 닿으면//==위험한 4가지==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8fc55f5e1d5ac730c7cce6",
@@ -390,7 +1255,7 @@
    },
    "posted_at": "2026-08-27T19:44+09:00",
    "permalink": "https://www.instagram.com/reel/DcimZ5pEpV2/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-26-위험한물건/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -399,14 +1264,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-26-이미읽고있어요4",
    "ep": null,
    "band": "글자 모르는 우리 아이의//숨겨둔 비밀 4가지",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "거실 소파와 아이 방",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9569867576f65b14099cb6",
@@ -424,14 +1307,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-27-엄마앞에서",
    "ep": null,
    "band": "\"문득 우리 엄마가 생각났어요\"//그날 밤의 ==속마음==",
    "status": "삭제",
+   "state": "gone",
+   "tv": "topic",
+   "hyp": "부모가 주인공인 주제도, 자백 훅 + 대체 문장 착지면 선다",
+   "ending": null,
+   "place": "밤 집 거실과 복도",
    "planned_at": null,
    "buffer": {
     "post_id": "6aaa9c7f42f9bb7e449edc92",
@@ -449,14 +1350,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-27-여권사진",
    "ep": null,
    "band": "\"심사관이 저를 두 번 봤어요\"//엄마가 된 후의 ==속마음==",
    "status": "계획",
+   "state": "held",
+   "tv": "topic",
+   "hyp": "부모가 주인공인 주제도, 자백 훅 + 대체 문장 착지면 선다",
+   "ending": null,
+   "place": "공항 출입국 심사대",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -470,14 +1389,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-27-충전완료",
    "ep": null,
    "band": null,
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a8f307e3580568a80b7a9d3",
@@ -495,14 +1423,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-28-또읽어줘",
    "ep": null,
    "band": "\"엄마, 이 책 또 읽어줘!\"//똑같은 책만 찾는 이유",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 아이 방·거실과 동네 산책길",
    "planned_at": null,
    "buffer": {
     "post_id": "6a93bb8ff156fc09a075a645",
@@ -520,14 +1466,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-28-안가면안돼",
    "ep": null,
    "band": "\"유치원 가기 싫어!\"//떼쓰는 아이의 속마음",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 현관 · 유치원 놀이방 · 밤 아이 방",
    "planned_at": null,
    "buffer": {
     "post_id": "6a91865cea54576fbefec6ea",
@@ -545,14 +1509,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-08-29-부부싸움",
    "ep": null,
    "band": "\"엄마 아빠가//싸우면 나는...\"",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "밤 아이 방 · 닫힌 방문 앞",
    "planned_at": null,
    "buffer": {
     "post_id": "6a971115d366edfb60c2c9de",
@@ -561,7 +1543,7 @@
    },
    "posted_at": "2026-09-01T19:00+09:00",
    "permalink": "https://www.instagram.com/reel/DcvZbl9katT/",
-   "cover": null,
+   "cover": "output/drafts/2026-08-29-부부싸움/scenes/cut1-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -570,14 +1552,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-01-깜깜한방",
    "ep": null,
    "band": "\"엄마 저기 뭐 있어\"//밤이 ==무서운 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "밤 아이 방",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9aa23a4e6f4fd9bf02d61b",
@@ -586,7 +1586,7 @@
    },
    "posted_at": "2026-09-04T17:11+09:00",
    "permalink": "https://www.instagram.com/reel/Dc27O3nIIiy/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-01-깜깜한방/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -595,14 +1595,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-내가하려고했는데",
    "ep": null,
    "band": "아이를 도와주면//==안 되는 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "오후 부엌 식탁",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9a51ddb02d79647fd7d70d",
@@ -611,7 +1629,7 @@
    },
    "posted_at": "2026-09-05T14:05+09:00",
    "permalink": "https://www.instagram.com/reel/Dc5KkHglege/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-내가하려고했는데/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -620,14 +1638,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-내거만지지마",
    "ep": null,
    "band": "\"내 거 만지지 마!\"//아이는 ==왜 화낼까요?==",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "아침 현관과 거실 문간",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9910ad37ff2c673e6a7d7f",
@@ -636,7 +1672,7 @@
    },
    "posted_at": "2026-09-06T21:27+09:00",
    "permalink": "https://www.instagram.com/reel/Dc8iGiSFRSa/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-내거만지지마/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -645,14 +1681,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-동생한테양보해",
    "ep": null,
    "band": "\"양보해\" 대신//이렇게 해보세요",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6a990bf93bb8967b737a0f63",
@@ -661,7 +1715,7 @@
    },
    "posted_at": "2026-09-03T19:08+09:00",
    "permalink": "https://www.instagram.com/reel/Dc0j2cZCKgs/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-동생한테양보해/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -670,14 +1724,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-말안듣는3가지이유",
    "ep": null,
    "band": "아이가 말을 안 듣는//==3가지 이유==",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
    "planned_at": null,
    "buffer": {
     "post_id": "6a97d68a3a15d22a0a084aa3",
@@ -686,7 +1758,7 @@
    },
    "posted_at": "2026-09-06T15:39+09:00",
    "permalink": "https://www.instagram.com/reel/Dc76VnwF_k-/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-말안듣는3가지이유/scenes/cut10-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -695,14 +1767,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-미워",
    "ep": null,
    "band": "\"엄마 나 미워해?\"//혼난 뒤 ==속마음==",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "저녁 집 거실·부엌",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9aaba50da9ff09b01faa2a",
@@ -711,7 +1801,7 @@
    },
    "posted_at": "2026-09-06T17:20+09:00",
    "permalink": "https://www.instagram.com/reel/Dc8F40ZlG6U/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-미워/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -720,14 +1810,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-비교당할때",
    "ep": null,
    "band": "\"옆집 애는 벌써 한다던데?\"//비교할 때 아이 ==속마음==",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 복도와 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9b6bc456e3547ffe26c3ea",
@@ -736,7 +1844,7 @@
    },
    "posted_at": "2026-09-09T19:56+09:00",
    "permalink": "https://www.instagram.com/reel/DdEGFilFdCi/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-비교당할때/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -745,14 +1853,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-아무렇지않은척",
    "ep": null,
    "band": "아이가 집에서만//사소한 일에 ==오열하는 이유==",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "유치원 마당 · 하원길 · 집 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6a993103bb08c2ed1189b234",
@@ -761,7 +1887,7 @@
    },
    "posted_at": "2026-09-06T12:55+09:00",
    "permalink": "https://www.instagram.com/reel/Dc7njJMieFB/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-아무렇지않은척/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -770,14 +1896,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-옆에서지켜볼때",
    "ep": null,
    "band": "\"엄마, 보지 마!\"//혼자 놀고 싶은 이유",
    "status": "삭제",
+   "state": "gone",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 부엌",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9aac923a1d911000ac2e3f",
@@ -786,7 +1930,7 @@
    },
    "posted_at": "2026-09-09T20:02+09:00",
    "permalink": "https://www.instagram.com/reel/DdEG4DrCDKv/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-옆에서지켜볼때/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -795,14 +1939,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-자라고하면",
    "ep": null,
    "band": "\"엄마도 지금 잘 거야?\"//아이가 ==안 자는 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 아이 방",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9930efbb08c2ed1189b115",
@@ -811,7 +1973,7 @@
    },
    "posted_at": "2026-09-08T21:13+09:00",
    "permalink": "https://www.instagram.com/reel/DdBqMTkDi_1/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-02-자라고하면/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -820,14 +1982,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-02-친구랑싸웠대",
    "ep": null,
    "band": "\"친구가 나 때렸어\"//엄마만 모르는 ==아이의 3분==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 현관 · 집 부엌 · 어린이집 블록 코너",
    "planned_at": null,
    "buffer": {
     "post_id": "6a97d7af4ef402cb9b15182e",
@@ -845,14 +2025,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-04-번아웃",
    "ep": null,
    "band": "아이가 그린 엄마 얼굴에//웃음이 ==없던 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 부엌 식탁",
    "planned_at": null,
    "buffer": {
     "post_id": "6a9adf0455a081636e45cfda",
@@ -861,7 +2059,7 @@
    },
    "posted_at": "2026-09-06T00:59+09:00",
    "permalink": "https://www.instagram.com/reel/Dc6Vml6jNCd/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-04-번아웃/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -870,14 +2068,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-05-남의집아이",
    "ep": null,
    "band": "우리 애만//==늦은 걸까요?==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "놀이터 벤치",
    "planned_at": null,
    "buffer": {
     "post_id": "6aa69c9fbcabda92e1aebb76",
@@ -886,7 +2102,7 @@
    },
    "posted_at": "2026-09-14T19:27+09:00",
    "permalink": "https://www.instagram.com/reel/DdQ6yeQD3ki/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-05-남의집아이/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -895,14 +2111,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-05-소리친밤",
    "ep": null,
    "band": "\"엄마 미워!\"//소리친 밤의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "불 하나만 켠 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6aac3084044720d6ed02a4de",
@@ -911,7 +2145,7 @@
    },
    "posted_at": "2026-09-18T03:33+09:00",
    "permalink": "https://www.instagram.com/reel/DdZgxL3gBwL/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-05-소리친밤/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -920,14 +2154,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-15-그말이안나와",
    "ep": null,
    "band": "\"그냥 혼자 놀았어\"//그날의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 저녁 식탁과 유치원 놀이터 모래밭",
    "planned_at": null,
    "buffer": {
     "post_id": "6aac30a6845053aaaf24b044",
@@ -936,7 +2188,7 @@
    },
    "posted_at": "2026-09-19T00:13+09:00",
    "permalink": "https://www.instagram.com/reel/DdbutOTDoSa/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-15-그말이안나와/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -945,14 +2197,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-16-동생만좋아하잖아",
    "ep": null,
    "band": "\"엄마는 동생만 좋아하잖아\"//그날의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 저녁 식탁",
    "planned_at": null,
    "buffer": {
     "post_id": "6aac3096f277a0ad6efeb42a",
@@ -961,7 +2231,7 @@
    },
    "posted_at": "2026-09-18T03:34+09:00",
    "permalink": "https://www.instagram.com/reel/DdZg3lHgCSD/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-16-동생만좋아하잖아/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -970,14 +2240,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-16-안된다고했어",
    "ep": null,
    "band": "\"안 된대\"//그날 ==진짜== 들은 말",
    "status": "계획",
+   "state": "held",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집 거실 소파와 유치원 교실 역할놀이 코너",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -991,14 +2279,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-17-먼저미안하다고",
    "ep": null,
    "band": "\"걔랑 다시는 안 놀아\"//그렇게 말한 ==이유==",
    "status": "계획",
+   "state": "held",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "유치원 마당과 집 저녁 식탁",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1012,14 +2309,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-18-물먹고싶어",
    "ep": null,
    "band": "\"엄마, 물 먹고 싶어\"//그날 밤의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "밤 안방 침대",
    "planned_at": null,
    "buffer": {
     "post_id": "6aa89f316ea0b399d0a720be",
@@ -1028,7 +2334,7 @@
    },
    "posted_at": "2026-09-14T22:09+09:00",
    "permalink": "https://www.instagram.com/reel/DdRNZZcvo63/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-18-물먹고싶어/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1037,14 +2343,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-18-밀리네집1화",
    "ep": null,
    "band": "부엌을 뒤집은 건 동생인데//엄마만 ==모르는 얼굴==",
    "status": "계획",
+   "state": "held",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "집",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1058,14 +2382,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-19-밀리네집2화",
    "ep": null,
    "band": "책상 스물네 개를//==여덟 살이 옮겼어요==",
    "status": "계획",
+   "state": "held",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": "학교 교실",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1079,14 +2412,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-20-왜폰만봐",
    "ep": null,
    "band": "\"엄마, 왜 폰만 봐?\"//그때 아이의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "length",
+   "hyp": "「무표정을 화난 얼굴로 읽는다」는 한 줄이 부모가 오늘 저녁에 얼굴을 드는 행동으로 이어진다 — 웃음이 아니라 「내 아이를 읽게 되는 자리」가 팔로우를 만든다(ADR-0342)",
+   "ending": null,
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6aaa4edc41832705cdadf744",
@@ -1104,14 +2446,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-22-밥먹다일어나",
    "ep": null,
    "band": "\"싫다고 했잖아\"//안 먹는 ==진짜 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": "hook",
+   "hyp": "「설명 = 겨루기」로 뒤집으면 부모가 오늘 저녁에 바꿀 행동이 한 줄로 남는다",
+   "ending": null,
+   "place": "집 저녁 식탁",
    "planned_at": null,
    "buffer": {
     "post_id": "6aad1ad662784c860c8bc34e",
@@ -1120,7 +2480,7 @@
    },
    "posted_at": "2026-09-21T17:32+09:00",
    "permalink": "https://www.instagram.com/reel/DdivEQWAm8_/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-22-밥먹다일어나/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1129,7 +2489,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1137,6 +2530,11 @@
    "ep": 25,
    "band": "\"엄마, 언제까지 기다려?\"//그날 낮의 ==속마음==",
    "status": "삭제",
+   "state": "gone",
+   "tv": "hook",
+   "hyp": "시간어에 아직 길이가 안 붙었다로 다시 이름 붙이면 저장이 는다",
+   "ending": null,
+   "place": "집 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6aac19dfb6e4f6f2e079f456",
@@ -1154,14 +2552,44 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-23-한번만더",
    "ep": null,
    "band": "\"그만 보자\" \"한 편만 더\"//아이가 ==눈을 못 떼는 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "끄는 순간을 «아직 눈이 안 떨어진 것»으로 다시 이름 붙이면 팔로우가 난다",
+   "ending": null,
+   "place": "집 거실 — 티브이 앞",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab0e205188c51540460f37a",
@@ -1170,7 +2598,7 @@
    },
    "posted_at": "2026-09-22T15:32+09:00",
    "permalink": "https://www.instagram.com/reel/DdlGQRXDgok/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-23-한번만더/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1179,7 +2607,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1187,6 +2648,11 @@
    "ep": null,
    "band": "\"잘한다\" 했더니//아이가 ==멈추는 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": "hook",
+   "hyp": "칭찬의 효과가 그날이 아니라 다음 실패에서 갈린다로 뒤집으면 공유가 는다",
+   "ending": null,
+   "place": "집 거실 낮은 탁자",
    "planned_at": null,
    "buffer": {
     "post_id": "6aac19ebd09e8ca1c30162c9",
@@ -1195,7 +2661,7 @@
    },
    "posted_at": "2026-09-18T20:10+09:00",
    "permalink": "https://www.instagram.com/reel/DdbS37yDxnA/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-24-잘그렸네/scenes/cut1-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1204,7 +2670,28 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "이김",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1212,6 +2699,11 @@
    "ep": 22,
    "band": "\"이거 다 해야 돼?\"//아이가 ==그만두는 이유==",
    "status": "삭제",
+   "state": "gone",
+   "tv": "title",
+   "hyp": "「끝까지 못 한다」를 「나아지는 게 안 보인다」로 다시 이름 붙이면 팔로우가 는다",
+   "ending": null,
+   "place": "집 거실 블록 놀이 자리",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab0e21b0f1a9aab9a333f25",
@@ -1229,14 +2721,44 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-25-몰라만해",
    "ep": null,
    "band": "\"오늘 뭐 했어?\" \"몰라\"//아이가 ==말 안 하는 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": "hook",
+   "hyp": "말이 아직 안 자란 것으로 다시 이름 붙이면 프로필 방문이 는다",
+   "ending": null,
+   "place": "유치원 앞 하원길과 유치원 안",
    "planned_at": null,
    "buffer": {
     "post_id": "6aac19f7d09e8ca1c30163b8",
@@ -1245,7 +2767,7 @@
    },
    "posted_at": "2026-09-18T21:07+09:00",
    "permalink": "https://www.instagram.com/reel/DdbZZw6DxqL/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-25-몰라만해/scenes/cut1-a.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1254,7 +2776,28 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "이김",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1262,6 +2805,11 @@
    "ep": 24,
    "band": "\"안 아팠는데 계속 무서웠어\"//그날 병원에서의 ==속마음==",
    "status": "계획",
+   "state": "scripted",
+   "tv": "hook",
+   "hyp": "\"괜찮아\"가 아이 귀에는 «엄마가 무서워한다»로 닿는다로 뒤집으면 저장과 프로필 방문이 는다",
+   "ending": null,
+   "place": "병원 채혈실",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1275,14 +2823,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-26-왜다글자야",
    "ep": null,
    "band": "\"책은 왜 다 글자야?\"//아이가 ==그림만 보는 이유==",
    "status": "삭제",
+   "state": "gone",
+   "tv": "title",
+   "hyp": "「글자를 안 본다」를 「그림 쪽에서 읽는 중이다」로 다시 이름 붙이면 팔로우가 는다",
+   "ending": null,
+   "place": "집 거실 소파",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab0e49143ee1de9c14d282d",
@@ -1291,7 +2848,7 @@
    },
    "posted_at": "2026-09-22T01:28+09:00",
    "permalink": "https://www.instagram.com/reel/DdjlpizCdve/",
-   "cover": null,
+   "cover": "output/drafts/2026-09-26-왜다글자야/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1300,7 +2857,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": false,
+    "judged_at": "2026-10-19T15:22+09:00"
    }
   },
   {
@@ -1308,6 +2898,11 @@
    "ep": null,
    "band": "\"엄마 미워서 때린게 아닌데\"//실제 아이의 속마음",
    "status": "발행",
+   "state": "measured",
+   "tv": "topic",
+   "hyp": "«나쁜 아이»로 보이던 행동에 이름을 붙여 주면 부모가 팔로우한다",
+   "ending": null,
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6aae11c065e5b8cd5b28c638",
@@ -1325,14 +2920,32 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
-   }
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-09-30-안불렀어",
    "ep": null,
    "band": "우리 애만 안 불린 날//아이 ==속마음==",
    "status": "계획",
+   "state": "held",
+   "tv": "topic",
+   "hyp": "안 불린 밤에 아팠던 사람이 부모였다는 자백으로 열면, 부모가 «이 계정은 나를 읽는다»로 팔로우한다",
+   "ending": null,
+   "place": "밤 거실 · 다음 날 아침 식탁",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1346,14 +2959,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-01-잠만자잖아",
    "ep": null,
    "band": "\"아빠는 잠만 자잖아\"//그때 아이의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "topic",
+   "hyp": "화자를 아빠에서 아이로 바꿔 「무시하는 말」을 「본 것까지만 셌다」로 다시 이름 붙이면 팔로우가 는다",
+   "ending": null,
+   "place": "집 거실 소파 — 그리고 아이가 못 본 하루",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab11f7d250035d8f9268e16",
@@ -1362,7 +2984,7 @@
    },
    "posted_at": "2026-09-21T21:27+09:00",
    "permalink": "https://www.instagram.com/reel/DdjKKMtEjeR/",
-   "cover": null,
+   "cover": "output/drafts/2026-10-01-잠만자잖아/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1371,7 +2993,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1379,6 +3034,11 @@
    "ep": 26,
    "band": "\"엄마, 저리 가!\"//그때 아이의 ==속마음==",
    "status": "삭제",
+   "state": "gone",
+   "tv": "title",
+   "hyp": "제목이 아이를 변호하면 같은 자립 주제라도 팔로우가 난다 (C12 재시험)",
+   "ending": null,
+   "place": "집 현관 앞",
    "planned_at": null,
    "buffer": {
     "post_id": "6aba16e782dee5c85bdb6b48",
@@ -1396,7 +3056,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": false,
+    "judged_at": "2026-10-19T15:22+09:00"
    }
   },
   {
@@ -1404,6 +3097,11 @@
    "ep": null,
    "band": "\"엄마, 나 아직 안 졸려\"//그날 밤의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "none",
+   "hyp": "부모가 밤마다 «보는 행동»(자꾸 눈을 뜨는 것)에 이름을 붙이면 팔로우가 난다",
+   "ending": null,
+   "place": "밤 아이 방 침대",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab1434b356b74831eb03dc4",
@@ -1412,7 +3110,7 @@
    },
    "posted_at": "2026-09-21T23:47+09:00",
    "permalink": "https://www.instagram.com/reel/DdjaHIFFFVn/",
-   "cover": null,
+   "cover": "output/drafts/2026-10-03-안졸려/scenes/cut1.png",
    "metrics": {
     "views": null,
     "reach": null,
@@ -1421,7 +3119,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1429,6 +3160,11 @@
    "ep": 14,
    "band": "\"엄마, 물 줘!\"//그 밤의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "밤 아이 방",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab49fc2ccbef1e0a54465c1",
@@ -1446,7 +3182,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1454,6 +3223,11 @@
    "ep": 15,
    "band": "\"엄마, 나 봐! 봐봐!\"//그 저녁의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab49fd91a0af4842621845e",
@@ -1471,7 +3245,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1479,6 +3286,11 @@
    "ep": 16,
    "band": "\"나도 우유병 줘!\"//그 낮의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "낮 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab36e662aa0e20bb4756ced",
@@ -1496,7 +3308,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1504,6 +3349,11 @@
    "ep": 17,
    "band": "\"먹여 줘.\"//그 아침의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "아침 주방 식탁",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab36e7578330b3657e81cc7",
@@ -1521,7 +3371,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1529,6 +3412,11 @@
    "ep": 18,
    "band": "\"안아 줘!\"//그 길에서의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "낮 번화한 길",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab64c5987fbbf8010f85865",
@@ -1546,7 +3434,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1554,6 +3475,11 @@
    "ep": 19,
    "band": "\"내가 안 했어!\"//그때의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "낮 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab36e9e340f92dcbe22e7b0",
@@ -1571,7 +3497,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1579,6 +3538,11 @@
    "ep": 30,
    "band": "\"집에 안 갈 거야!\"//그 놀이터의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "ending",
+   "hyp": "B 펀치 엔딩 편. «더 놀고 싶다»를 «집에 가면 엄마를 뺏긴다»로 다시 이름 붙이면 저장이 난다",
+   "ending": "punch",
+   "place": "해 질 녘 아파트 놀이터",
    "planned_at": null,
    "buffer": {
     "post_id": "6ac488f559057dd2e0d51fad",
@@ -1596,7 +3560,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1604,6 +3601,11 @@
    "ep": 21,
    "band": "\"여기 아파, 반창고!\"//그때의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "낮 거실 소파",
    "planned_at": null,
    "buffer": {
     "post_id": "6ab36ec178330b3657e82712",
@@ -1621,7 +3623,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1629,6 +3664,11 @@
    "ep": 32,
    "band": "\"아빠 화났다~\"//그 저녁 거실의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "ending",
+   "hyp": "B 펀치 엔딩 편. 엔딩 카드 없이 펀치에서 끝내면 «웃음»을 «아빠를 되찾으려는 시도»로 뒤집는 여운이 커져 팔로우율이 오른다",
+   "ending": "punch",
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6ac4896498d02b181e22eb43",
@@ -1646,7 +3686,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1654,6 +3727,11 @@
    "ep": 27,
    "band": "\"엄마, 업어 줘\"//그날의 ==엄마 속마음==",
    "status": "계획",
+   "state": "held",
+   "tv": "body_structure",
+   "hyp": "엄마를 화자로 두고 본문에 시간 점프를 넣으면 «오늘 저녁 달라지는 것»이 서서 저장이 난다 (엄마 편 축의 첫 회차)",
+   "ending": null,
+   "place": "해질녘 아파트 골목",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1667,14 +3745,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-13-다해야돼",
    "ep": 22,
    "band": "\"이거 다 해야 돼?\"//아이가 ==그만두는 이유==",
    "status": "발행",
+   "state": "measured",
+   "tv": "title",
+   "hyp": "「끝까지 못 한다」를 「나아지는 게 안 보인다」로 다시 이름 붙이면 팔로우가 는다",
+   "ending": null,
+   "place": "집 거실 블록 놀이 자리",
    "planned_at": null,
    "buffer": {
     "post_id": "6abce97c27be47e5d77eb057",
@@ -1692,14 +3779,107 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "짐",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
+  },
+  {
+   "slug": "2026-10-13-양치",
+   "ep": null,
+   "band": null,
+   "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
+   "planned_at": null,
+   "buffer": {
+    "post_id": "6ace31eae66b409d53f97616",
+    "status": "sent",
+    "channel_id": "BUFFER_CHANNEL_IG_KR"
+   },
+   "posted_at": "2026-10-13T23:12+09:00",
+   "permalink": "https://www.instagram.com/reel/Deb_oYZkkFj/",
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 97.2,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 1.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-14-같이자",
    "ep": 28,
    "band": "\"엄마, 같이 자\"//그날의 ==엄마 속마음==",
    "status": "계획",
+   "state": "held",
+   "tv": "body_structure",
+   "hyp": "엄마를 화자로 두고 본문에 시간 점프를 넣으면 «오늘 저녁 달라지는 것»이 서서 저장이 난다 (엄마 편 첫 회차 — 이 축의 기준선을 만든다)",
+   "ending": null,
+   "place": "집 복도와 아이 방",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1713,14 +3893,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-15-엄마처럼해줘",
    "ep": 23,
    "band": "\"아빠도 엄마처럼 해줘\"//그때 아이의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "topic",
+   "hyp": "「아빠가 싫은 거다」를 「순서가 낯선 거다」로 다시 이름 붙이면 팔로우가 는다",
+   "ending": null,
+   "place": "집 부엌 식탁 — 아침",
    "planned_at": null,
    "buffer": {
     "post_id": "6abe215cdffe02e6093d3f2b",
@@ -1738,7 +3927,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "짐",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1746,6 +3968,11 @@
    "ep": 29,
    "band": "\"엄마도 어릴 때 있었어?\"//그날의 ==엄마 속마음==",
    "status": "계획",
+   "state": "held",
+   "tv": "body_structure",
+   "hyp": "과거로 가는 시간 점프(⏪)가 미래로 가는 두 편(⏩)보다 공유가 난다 — 부모가 자기 엄마를 떠올리는 자리라서다",
+   "ending": null,
+   "place": "집 거실과 방",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1759,14 +3986,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-17-오분만",
    "ep": 24,
    "band": "\"엄마, 언제까지 기다려?\"//그날 낮의 ==속마음==",
    "status": "계획",
+   "state": "scripted",
+   "tv": "hook",
+   "hyp": "시간어에 아직 길이가 안 붙었다로 다시 이름 붙이면 저장이 는다",
+   "ending": null,
+   "place": "집 거실",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1780,14 +4016,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-18-안아줘다시",
    "ep": 18,
    "band": "\"엄마가 안 보여\"//사람 많은 길에서의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "커튼 위 「이럴 땐, 이 한마디」가 저장을 만든다 — 부모가 오늘 저녁에 그대로 쓸 한 줄을 주면 저장률이 지금(0.21%) 위로 간다",
+   "ending": null,
+   "place": "낮 번화한 길",
    "planned_at": null,
    "buffer": {
     "post_id": "6abe215cdffe02e6093d3f1f",
@@ -1805,7 +4050,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1813,6 +4091,11 @@
    "ep": 25,
    "band": "\"엄마 어디 가!\"//그 저녁 식당의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "body_structure",
+   "hyp": "「낯가림」을 「내 세상에 아는 사람이 엄마뿐」으로 다시 이름 붙이면 저장이 는다",
+   "ending": null,
+   "place": "저녁 식당",
    "planned_at": null,
    "buffer": {
     "post_id": "6ac0a8ecc55b5752a5c479bb",
@@ -1830,7 +4113,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1838,6 +4154,11 @@
    "ep": 26,
    "band": "\"인형 언제 사줘?\"//마트 계산대 줄에서의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "body_structure",
+   "hyp": "「조르는 아이」를 「약속을 아직 세고 있는 아이」로 다시 이름 붙이면 저장이 는다",
+   "ending": null,
+   "place": "마트 계산대 줄",
    "planned_at": null,
    "buffer": {
     "post_id": "6ac0a8ecc55b5752a5c479b7",
@@ -1855,7 +4176,40 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
@@ -1863,6 +4217,11 @@
    "ep": 27,
    "band": "\"나 혼자서 못 해\"//미끄럼틀 앞에서의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "body_structure",
+   "hyp": "「퇴행」을 「엄마가 보고 있는지 확인하는 중」으로 다시 이름 붙이면 저장이 는다",
+   "ending": null,
+   "place": "늦은 오후 놀이터",
    "planned_at": null,
    "buffer": {
     "post_id": "6abf873a1b2a6a8e1559befc",
@@ -1880,14 +4239,162 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
+  },
+  {
+   "slug": "2026-10-23-엄마미워",
+   "ep": null,
+   "band": null,
+   "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
+   "planned_at": null,
+   "buffer": {
+    "post_id": "6ac3708c50f29d60ae8ef7cd",
+    "status": "sent",
+    "channel_id": "BUFFER_CHANNEL_IG_KR"
+   },
+   "posted_at": "2026-10-05T18:49+09:00",
+   "permalink": "https://www.instagram.com/reel/DeG6rp8kf6R/",
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
+  },
+  {
+   "slug": "2026-10-24-어린이집안갈래",
+   "ep": null,
+   "band": null,
+   "status": "발행",
+   "state": "measured",
+   "tv": null,
+   "hyp": null,
+   "ending": null,
+   "place": null,
+   "planned_at": null,
+   "buffer": {
+    "post_id": "6ac370f78dc084fda23b6a32",
+    "status": "sent",
+    "channel_id": "BUFFER_CHANNEL_IG_KR"
+   },
+   "posted_at": "2026-10-05T20:56+09:00",
+   "permalink": "https://www.instagram.com/reel/DeHJeLZEl6W/",
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-26-나사랑해시트",
    "ep": 31,
    "band": "\"엄마, 나 사랑해?\"//그 저녁 소파의 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "ending",
+   "hyp": "A 홍보 엔딩 편. 엔딩 카드가 있어도 «반복 질문»을 «혼난 뒤 엄마 마음 확인»으로 다시 이름 붙이면 저장과 공유가 난다",
+   "ending": null,
+   "place": "저녁 거실 소파",
    "planned_at": null,
    "buffer": {
     "post_id": "6ac3715b5fbb866c57e1b101",
@@ -1905,14 +4412,112 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
+  },
+  {
+   "slug": "2026-10-26-머리안감을래",
+   "ep": 40,
+   "band": "\"머리 안 감을래!\"//그 욕실의 ==속마음==",
+   "status": "계획",
+   "state": "scripted",
+   "tv": "topic",
+   "hyp": "물먹고싶어(도달 N · 팔로우 N)처럼 밤 루틴에서 버티는 장면 — 손 실측 팔로우 최다 계열 — 에 「떼」를 「눈앞이 깜깜해지는 공포」로 다시 이름 붙이면 팔로우가 는다",
+   "ending": "full",
+   "place": "밤 욕실 세면대 앞",
+   "planned_at": null,
+   "buffer": null,
+   "posted_at": null,
+   "permalink": null,
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
+  },
+  {
+   "slug": "2026-10-27-인사안해",
+   "ep": 41,
+   "band": "\"안녕하세요 해야지\"//숨는 아이의 ==속마음==",
+   "status": "계획",
+   "state": "script-approved",
+   "tv": "topic",
+   "hyp": "몰라만해(팔/도달 0.65% · 손 실측 1위)·그말이안나와(0.30%)처럼 「아이가 말을 안 하는 이유」 계열이 팔로우를 가장 잘 만들었다 — 「인사 안 함」을 버릇이 아니라 «낯선 얼굴을 볼 시간»으로 다시 이름 붙이면 같은 팔로우율(0.3%+)이 나온다",
+   "ending": "full",
+   "place": "아파트 엘리베이터 안",
+   "planned_at": null,
+   "buffer": null,
+   "posted_at": null,
+   "permalink": null,
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-27-정리하라면",
    "ep": 33,
    "band": "장난감 정리하라면//==우는 아이==",
    "status": "발행",
+   "state": "measured",
+   "tv": "format",
+   "hyp": "같은 속마음 반전이라도 밀리가 엄마에게 직접 말하고 해결 부탁으로 끝나는 v2가 v1보다 공유·팔로우가 높다",
+   "ending": "punch",
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6ac605db31ca0cc1c27a8d21",
@@ -1930,14 +4535,82 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
+  },
+  {
+   "slug": "2026-10-28-이거싫어",
+   "ep": 42,
+   "band": "\"이거 싫어!\"//그 순간의 ==속마음==",
+   "status": "계획",
+   "state": "scripted",
+   "tv": "topic",
+   "hyp": "아빠한테웃기(도달 N · 공유 N)처럼 부모가 당황하는 행동(어른 앞 «이거 싫어!»)을 «실망»으로 다르게 읽어 주면 공유가 따라 붙는다",
+   "ending": "punch",
+   "place": "오후 거실",
+   "planned_at": null,
+   "buffer": null,
+   "posted_at": null,
+   "permalink": null,
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-28-카시트",
    "ep": 34,
    "band": "카시트//==거부하는 아이==",
    "status": "계획",
+   "state": "held",
+   "tv": "format",
+   "hyp": "밀리가 엄마(카메라)를 보고 직접 말하고 부탁으로 끝나는 v2가 v1 드라마형보다 조회·공유가 높다",
+   "ending": null,
+   "place": "마트 주차장",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1951,14 +4624,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-29-혼나면서웃는아이v2",
    "ep": 35,
    "band": "\"아빠, 내가 웃는 건\"//혼나던 저녁의 ==속마음==",
    "status": "계획",
+   "state": "held",
+   "tv": "format",
+   "hyp": "v1 5편과 같은 주제·같은 무대에서 아이가 아빠를 보고 직접 말하는 v2 형식이 본 사람·공유율·팔로우율이 더 높다",
+   "ending": null,
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": null,
    "posted_at": null,
@@ -1972,14 +4654,23 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
-   }
+    "measured_at": null,
+    "retention": null,
+    "inflow": null,
+    "triangulation": null
+   },
+   "judgment": null
   },
   {
    "slug": "2026-10-30-아빠죽어",
    "ep": 34,
-   "band": "아빠한테 소리친 아이의//진짜 ==속마음==",
+   "band": "아빠한테 소리친//아이의 진짜 ==속마음==",
    "status": "발행",
+   "state": "measured",
+   "tv": "hook",
+   "hyp": "가장 센 말(「죽어」)로 여는 편. 훅의 충격이 커도 ③·④가 그 말을 «어휘가 없는 것»으로 되돌려 주면 반감 대신 저장이 오른다",
+   "ending": "full",
+   "place": "저녁 거실",
    "planned_at": null,
    "buffer": {
     "post_id": "6ad1b856ee2c696029bf0fa5",
@@ -1997,22 +4688,60 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": "2026-10-16T21:20+09:00"
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 216.354,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "짐",
+    "gate": "reach",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
   },
   {
    "slug": "2026-10-31-엄마싫어",
    "ep": 35,
-   "band": "엄마를 밀어낸 아이의//진짜 ==속마음==",
-   "status": "예약",
-   "planned_at": "2026-10-18T19:00:00+09:00",
+   "band": "엄마를 밀어낸//아이의 진짜 ==속마음==",
+   "status": "발행",
+   "state": "measured",
+   "tv": "payoff_wording",
+   "hyp": "부모가 서운해지는 말로 여는 편. 마지막 줄이 밀어낸 엄마에게 되돌아오면 서운함이 웃음으로 바뀌어 팔로우가 붙는다",
+   "ending": "full",
+   "place": "밤 거실",
+   "planned_at": null,
    "buffer": {
     "post_id": "6ad0ff1a00e152e7cd1c5baf",
-    "status": "scheduled",
+    "status": "sent",
     "channel_id": "BUFFER_CHANNEL_IG_KR"
    },
-   "posted_at": null,
-   "permalink": null,
+   "posted_at": "2026-10-18T19:03+09:00",
+   "permalink": "https://www.instagram.com/reel/Deoa9aAkpgb/",
    "cover": null,
    "metrics": {
     "views": null,
@@ -2022,8 +4751,139 @@
     "follows": null,
     "profile_visits": null,
     "skip_rate": null,
-    "measured_at": null
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 35.106,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": {
+    "verdict": "모름",
+    "gate": "follow",
+    "value": null,
+    "baseline": null,
+    "ci": null,
+    "preregistered": true,
+    "judged_at": "2026-10-28T07:33+09:00"
    }
+  },
+  {
+   "slug": "2026-11-01-동생갖다버려",
+   "ep": 36,
+   "band": "\"동생 갖다 버려!\"//동생이 ==미운 이유==",
+   "status": "발행",
+   "state": "measured",
+   "tv": "body_structure",
+   "hyp": "회상 컷을 처음 쓰는 편. 4컷에서 «조금 전»을 보여 주면 5컷의 바람이 설명 없이 이해돼 저장이 오른다",
+   "ending": "punch",
+   "place": "저녁 거실",
+   "planned_at": null,
+   "buffer": {
+    "post_id": "6adc8a6c73a6eff0daf82942",
+    "status": "sent",
+    "channel_id": "BUFFER_CHANNEL_IG_KR"
+   },
+   "posted_at": "2026-10-24T19:38+09:00",
+   "permalink": "https://www.instagram.com/reel/De371gODEqg/",
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": {
+      "window": 5.454,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "payments": {
+      "window": 0.0,
+      "baseline2d": null,
+      "lift": null,
+      "hours": 48,
+      "base_days": 7
+     },
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
+  },
+  {
+   "slug": "2026-11-02-나만혼내",
+   "ep": 37,
+   "band": "\"왜 나만 혼내!\"//첫째의 ==오열==",
+   "status": "발행",
+   "state": "sent",
+   "tv": "body_structure",
+   "hyp": "회상이 «엄마가 못 본 장면»을 보여 주는 편. 부모가 자기 사각지대를 보면 저장·공유가 같이 오른다",
+   "ending": "punch",
+   "place": "저녁 거실",
+   "planned_at": null,
+   "buffer": {
+    "post_id": "6adf008a1f120735cf979b9d",
+    "status": "sent",
+    "channel_id": "BUFFER_CHANNEL_IG_KR"
+   },
+   "posted_at": "2026-10-27T20:46+09:00",
+   "permalink": "https://www.instagram.com/reel/De_x0_HjsS5/",
+   "cover": null,
+   "metrics": {
+    "views": null,
+    "reach": null,
+    "saves": null,
+    "shares": null,
+    "follows": null,
+    "profile_visits": null,
+    "skip_rate": null,
+    "measured_at": "2026-10-28T07:15+09:00",
+    "retention": null,
+    "inflow": {
+     "visits": null,
+     "product_visits": null,
+     "payments": null,
+     "sources": {
+      "visits": null,
+      "product": "_product_daily.json"
+     },
+     "computed_at": "2026-10-28T07:33+09:00"
+    },
+    "triangulation": null
+   },
+   "judgment": null
   }
  ]
 }
