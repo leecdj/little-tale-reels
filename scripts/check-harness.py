@@ -50,6 +50,28 @@ CONTRACTS = [
                "`ops/runner.sh` 는 approve-script.sh 를 **부르기만** 하므로 쓰는 쪽에 안 적는다.",
     },
     {
+        "art": ".r2-urls.json",
+        "writers": ["ops/runner.sh"],
+        "readers": ["export-episodes.py"],
+        "why": "**그림의 R2 공개 URL 목록**(ADR-0753 D2 · 2026-10-28). `ops/runner.sh script|redo-cut` 가 upload-r2.py 로 올린 뒤 scenes/ 에 쓰고 "
+               "`export-episodes.py` 가 doc.pictures 로 싣는다 — /admin 마케팅 조종간은 https 만 그린다. 🔴 조용히 틀릴 자리: 안 써지면 그림은 "
+               "구워져 있는데 화면엔 자리 표시만 나온다. 러너는 db 에 직접 쓰지 않으므로 이 파일이 유일한 길이다.",
+    },
+    {
+        "art": ".r2-video.json",
+        "writers": ["ops/runner.sh"],
+        "readers": ["export-episodes.py"],
+        "why": "**완성본의 R2 공개 URL**(ADR-0753 D2). `ops/runner.sh ship` 이 ship-check 통과 뒤 올리고 쓴다 · doc.video 로 실린다. "
+               "안 써지면 «완성본 승인» 카드에 영상이 없다.",
+    },
+    {
+        "art": ".runner-note",
+        "writers": ["ops/runner.sh"],
+        "readers": ["export-episodes.py"],
+        "why": "**러너의 편 메모**(ADR-0753 D2) — finish() 가 NOTE 를 적고 doc.note 로 실린다(「그림 N장 · 승인 대기」 · 「R2 키 없음」). "
+               "없어도 터지지 않고 카드의 설명 줄만 빈다.",
+    },
+    {
         "art": ".ship-check.ok",
         "writers": ["ops/runner.sh"],
         "readers": ["export-episodes.py"],

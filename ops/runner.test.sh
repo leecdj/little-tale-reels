@@ -32,12 +32,14 @@ OUT="$(LT_ROOT="$T" LT_RUNNER_FAKE_BRANCH=runner-main LT_RUNNER_FAKE_HEAD=abc123
 te "HEAD ≠ origin/main 이면 9" "$RC" "9"
 t  "낡았다고 말한다" "$OUT" "origin/main"
 export LT_RUNNER_ALLOW_BRANCH=1
+export LT_RUNNER_DRY_R2=1 R2_PUBLIC_BASE=https://r2.test   # 시험: R2 에 안 올리고 URL 만 계산한다 (upload-r2.py --dry-run)
 
 # ② script — dry-run 은 순서대로 두 명령
 OUT="$(LT_ROOT="$T" ./ops/runner.sh script 2026-11-10-시험편 --dry-run 2>&1)"; RC=$?
 te "script dry-run 종료 0" "$RC" "0"
 t  "approve-script.sh 를 부른다" "$OUT" "approve-script.sh"
 t  "gen-scenes.sh 를 부른다" "$OUT" "gen-scenes.sh"
+t  "ADR-0753 — 그림을 R2 로 올린다(upload-r2.py · --json)" "$OUT" "upload-r2.py"
 A="$(echo "$OUT" | grep -n approve-script.sh | head -1 | cut -d: -f1)"; G="$(echo "$OUT" | grep -n gen-scenes.sh | head -1 | cut -d: -f1)"
 [ -n "$A" ] && [ -n "$G" ] && [ "$A" -lt "$G" ] && echo "  ✓ 승인 기록이 굽기보다 먼저" || { echo "  ✗ 순서 — approve($A) gen($G)"; FAIL=1; }
 
@@ -49,6 +51,9 @@ t  "note 에 «이미»" "$OUT" "이미"
 tn "gen-scenes 를 안 부른다 (test_script_step_is_idempotent)" "$OUT" "gen-scenes.sh output"
 t  "to_state pictured" "$OUT" '"to_state": "pictured"'
 t  "assets 에 그림" "$OUT" "scenes/cut1.png"
+# R2 업로드는 시험에서 --dry-run(LT_RUNNER_DRY_R2=1 · 네트워크 0 · R2_PUBLIC_BASE 만 있으면 URL 을 계산한다) → scenes/.r2-urls.json 에 공개 URL 목록
+[ -f "$T/output/drafts/2026-11-10-시험편/scenes/.r2-urls.json" ] && echo "  ✓ scenes/.r2-urls.json 을 쓴다 (ADR-0753 D2)" || { echo "  ✗ scenes/.r2-urls.json 없음"; FAIL=1; }
+t  "URL 목록은 https 다" "$(cat "$T/output/drafts/2026-11-10-시험편/scenes/.r2-urls.json" 2>/dev/null)" "https://r2.test/"
 [ -f "$T/output/drafts/2026-11-10-시험편/.approved-script" ] && echo "  ✓ 대본 승인 기록이 남는다" || { echo "  ✗ .approved-script 없음"; FAIL=1; }
 
 # ④ redo-cut — --cut 필수 · dry-run 은 어느 컷을 다시 굽고 승인을 깨뜨릴지 말한다
@@ -62,6 +67,7 @@ t  "그림 승인(.approved)을 깨뜨린다고 말한다" "$OUT" "scenes/.appro
 OUT="$(LT_ROOT="$T" ./ops/runner.sh ship 2026-11-10-시험편 --dry-run 2>&1)"
 t  "ship-check.sh 를 부른다" "$OUT" "ship-check.sh"
 t  "통과하면 표식을 쓴다고 말한다" "$OUT" ".ship-check.ok"
+t  "ADR-0753 — 완성본도 R2 로(upload-r2.py reel.mp4 → .r2-video.json)" "$OUT" ".r2-video.json"
 OUT="$(LT_ROOT="$T" ./ops/runner.sh final 2026-11-10-시험편 --dry-run --replace OLD123 2>&1)"; RC=$?
 te "final dry-run 종료 0" "$RC" "0"
 t  "캡션" "$OUT" "make-caption.py"

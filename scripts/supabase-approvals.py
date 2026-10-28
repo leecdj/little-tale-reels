@@ -86,10 +86,10 @@ class Approvals:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=("pending", "claim", "finish", "sweep")); ap.add_argument("id", nargs="?")
-    ap.add_argument("--captures", action="store_true"); ap.add_argument("--status", choices=("done", "failed")); ap.add_argument("--note")
+    ap.add_argument("--captures", action="store_true"); ap.add_argument("--table", help="mkt_approvals(기본) · mkt_captures · mkt_proposals …"); ap.add_argument("--status", choices=("done", "failed")); ap.add_argument("--note")
     ap.add_argument("--minutes", type=int, default=45)
     a = ap.parse_args()
-    table = "mkt_captures" if a.captures else "mkt_approvals"
+    table = a.table or ("mkt_captures" if a.captures else "mkt_approvals")
     url, key = sm.load_env()
     if not url:
         print("[]" if a.cmd == "pending" else ""); return 0

@@ -12,6 +12,10 @@
 #   공통: --dry-run(부를 명령만 찍는다) · --json(결과 한 줄) · LT_ROOT(편 폴더·원장 루트 · 시험용) · LT_RUNNER_ALLOW_BRANCH=1(시험·개발)
 #         LT_RUNNER_FAKE_BRANCH=<이름>(시험 전용 · 본 체크아웃 브랜치를 꾸민다 — 짝 시험이 main 체크아웃에서도 같은 답을 내게 · 리뷰 #3)
 #         LT_RUNNER_FAKE_HEAD / LT_RUNNER_FAKE_ORIGIN_MAIN=<sha>(시험 전용 · HEAD == origin/main 판정을 꾸민다 · 2026-10-18)
+#         LT_RUNNER_DRY_R2=1(시험 전용 · R2 업로드를 upload-r2.py --dry-run 으로 — URL 만 계산 · R2_PUBLIC_BASE 만 있으면 된다 · ADR-0753)
+# 🔴 ADR-0753 D2: 그림(scenes/cut*.png)과 완성본(reel.mp4)은 R2 공개 URL 로 올리고 폴더에 적는다 — scenes/.r2-urls.json · .r2-video.json.
+#    db 에는 직접 쓰지 않는다. export-episodes.py 가 그 파일을 읽어 doc.pictures·doc.video 로 내보내고 거울이 옮긴다(러너가 쓴 것과 거울이 쓴 것이 갈릴 자리가 없다).
+#    R2 키가 없으면(upload-r2.py 가 거절) 올리지 않고 .runner-note 에 「R2 키 없음」을 적는다 — 조용히 넘어가지 않는다.
 #
 # 🔴 첫 줄에서 본 체크아웃이 main 이 아니면 **아무것도 안 하고** 9 로 끝난다 — 옛 스크립트로 굽거나 없는 스크립트를 부른다
 #    (2026-10-16 현재 본 체크아웃은 feat/profile-link-goes-live · 커밋 위생 2 라 러너가 옮기지 않는다).
@@ -41,6 +45,8 @@ FROM=""; TO=""; NOTE=""; ASSETS=""; OK=true
 finish() { # finish <exit>
   local rc="$1"
   [ "$rc" -eq 0 ] || OK=false
+  # 편 메모는 폴더 파일로(.runner-note) — 거울이 doc.note 로 읽는다 (ADR-0753 D2). 폴더가 없으면 안 쓴다.
+  if [ -n "${D:-}" ] && [ -d "${D:-/nonexistent}" ] && [ -n "$NOTE" ] && [ "$DRY" -eq 0 ]; then printf '%s\n' "$NOTE" > "$D/.runner-note"; fi
   if [ "$JSON" -eq 1 ]; then
     python3 - "$SLUG" "$CMD" "$OK" "$FROM" "$TO" "$NOTE" "$rc" "$ASSETS" <<'PY'
 import json, sys
@@ -86,6 +92,13 @@ PY
 }
 FROM="$(state_of "$D")"
 pngs() { ls "$D"/scenes/cut*.png 2>/dev/null | sed "s#^$ROOT/##" || true; }
+R2DRY=""; [ -n "${LT_RUNNER_DRY_R2:-}" ] && R2DRY="--dry-run"
+r2_json() { # r2_json <파일...>  — upload-r2.py --json 의 {"이름": "URL"} 을 stdout 으로. 실패(키 없음 등)면 NOTE 에 적고 1 (공정은 이어진다 · 호출한 쪽이 파일을 안 쓴다).
+  [ $# -gt 0 ] || return 1
+  local err; err="$(mktemp "${TMPDIR:-/tmp}/lt-r2-$$-XXXXXX")"
+  if python3 "$REPO/scripts/upload-r2.py" "$SLUG" "$@" --json ${R2DRY:+"$R2DRY"} 2>"$err"; then rm -f "$err"; return 0; fi
+  NOTE="${NOTE:+$NOTE · }R2 업로드 실패($(head -c 80 "$err" | tr '\n' ' ')) — R2 키 다섯(check-keys.sh)"; rm -f "$err"; return 1
+}
 
 case "$CMD" in
   state)
@@ -98,6 +111,9 @@ case "$CMD" in
     else
       run "컷 그림 굽기 (Gemini · 편당 약 \$X · 재생성률 포함 더 들 수 있다)" "$REPO/scripts/gen-scenes.sh" "$D" || { NOTE="gen-scenes 실패"; finish 1; }
     fi
+    R2J="$D/scenes/.r2-urls.json"
+    if [ "$DRY" -eq 1 ]; then say "$ python3 $REPO/scripts/upload-r2.py $SLUG $D/scenes/cut*.png --json ${R2DRY} > $R2J   # R2 공개 URL (ADR-0753)"
+    elif r2_json "$D"/scenes/cut*.png > "$R2J.tmp"; then mv -f "$R2J.tmp" "$R2J"; else rm -f "$R2J.tmp"; fi
     ASSETS="$(pngs)"; TO="pictured"; finish 0 ;;
 
   pictures)
@@ -110,13 +126,19 @@ case "$CMD" in
     say "· 그림 승인(scenes/.approved)이 깨진다 — 한 장이 바뀌면 해시가 달라진다(CLAUDE.md)"
     if [ "$DRY" -eq 1 ]; then say "$ rm -f -- $D/scenes/.approved"; else rm -f -- "$D/scenes/.approved"; fi
     run "컷 $CUT 만 다시 굽기" "$REPO/scripts/gen-scenes.sh" "$D" --cut "$CUT" || { NOTE="gen-scenes --cut $CUT 실패"; finish 1; }
-    ASSETS="$(pngs)"; TO="pictured"; NOTE="컷 $CUT 다시 구움 · 그림 승인 다시 필요"; finish 0 ;;
+    R2J="$D/scenes/.r2-urls.json"
+    if [ "$DRY" -eq 1 ]; then say "$ python3 $REPO/scripts/upload-r2.py $SLUG $D/scenes/cut*.png --json ${R2DRY} > $R2J   # R2 공개 URL"
+    elif r2_json "$D"/scenes/cut*.png > "$R2J.tmp"; then mv -f "$R2J.tmp" "$R2J"; else rm -f "$R2J.tmp"; fi
+    ASSETS="$(pngs)"; TO="pictured"; NOTE="컷 $CUT 다시 구움 · 그림 승인 다시 필요${NOTE:+ · $NOTE}"; finish 0 ;;
 
   ship)
     say "· 통과하면 $D/.ship-check.ok 표식을 쓴다 (export-episodes 가 ship-checked 로 읽는다)"
     if run "게시 전 점검 (하드)" "$REPO/scripts/ship-check.sh" "$D"; then
       [ "$DRY" -eq 1 ] || date '+%Y-%m-%dT%H:%M%z' > "$D/.ship-check.ok"
       [ -f "$D/reel.mp4" ] && ASSETS="output/${D#$ROOT/output/}/reel.mp4"
+      R2V="$D/.r2-video.json"
+      if [ "$DRY" -eq 1 ]; then say "$ python3 $REPO/scripts/upload-r2.py $SLUG $D/reel.mp4 --json ${R2DRY} > $R2V   # 완성본 공개 URL (ADR-0753)"
+      elif [ -f "$D/reel.mp4" ]; then if r2_json "$D/reel.mp4" > "$R2V.tmp"; then mv -f "$R2V.tmp" "$R2V"; else rm -f "$R2V.tmp"; fi; fi
       TO="ship-checked"; finish 0
     else NOTE="ship-check 실패 — 완성본을 못 올린다"; finish 1; fi ;;
 

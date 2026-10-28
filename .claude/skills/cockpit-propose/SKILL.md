@@ -13,15 +13,15 @@ description: 조종간 제안함을 매일 07:30 에 대본 3편으로 채우는
 ## 0. 고정값
 
 `URL` · `REPO` · `id16(slug)` · `NOW` · `TODAY` 는 `.claude/skills/cockpit-runner/SKILL.md` §0 과 같다 — 거기서 복사해 쓴다.
-`proposals/{id16}` 문서 꼴 = `scripts/proposal-pack.py` 의 `pack()` 출력(`slug ep title topic hyp tv ending place parentLine cuts[] flow flowLow status created_at`) + `status: pending|approved|skipped`.
+`mkt_proposals` 의 `doc` = `scripts/proposal-pack.py` 의 `pack()` 출력(`slug ep title topic hyp tv ending place parentLine cuts[] flow flowLow status created_at`) · 열 `status: pending|approved|skipped` 는 `/admin` 화면이 바꾼다.
 
 ## 1. 안전 — main 인가
 
-`cockpit-runner` §1 과 **같다**(전용 워크트리 `cockpit-main` 만들기 → `fetch` + `merge --ff-only origin/main` → HEAD == origin/main 확인 · ADR-0718). 어느 단계든 실패하면 `today/strip` 에 같은 🔴 를 쓰고(`meta:"cockpit-propose · <NOW>"`) **끝**. 모든 명령은 `REPO` 안에서.
+`cockpit-runner` §1 과 **같다**(전용 워크트리 `cockpit-main` 만들기 → `fetch` + `merge --ff-only origin/main` → HEAD == origin/main 확인 · ADR-0718). 어느 단계든 실패하면 띠에 같은 🔴 를 쓰고(`meta:"cockpit-propose · <NOW>"` · 띠 쓰는 법은 러너 §0 — `supabase-mirror.py --strip`) **끝**. 모든 명령은 `REPO` 안에서. 🔴 ArtifactData 는 부르지 않는다(ADR-0753).
 
 ## 2. 몇 편이 필요한가
 
-`ArtifactData query proposals where status == "pending"` → 개수 `P`. `P ≥ 3` 이면 **끝**(「제안함 P편 · 채울 것 없음」). 아니면 `N = 3 − P`.
+`python3 scripts/supabase-approvals.py pending --table mkt_proposals` → 배열 길이 `P`(종료 1 이면 못 읽은 것 — 띠에 warn 하고 **끝**). `P ≥ 3` 이면 **끝**(「제안함 P편 · 채울 것 없음」). 아니면 `N = 3 − P`.
 
 ## 3. 주제 N안 — 원장에서
 
@@ -38,13 +38,12 @@ description: 조종간 제안함을 매일 07:30 에 대본 3편으로 채우는
 5. `python3 scripts/check-flow.py output/drafts/<slug>` (안 막는다 · 숫자만 본다) → `python3 scripts/check-storyboard.py output/drafts/<slug>`.
    ❌ 가 있으면 reel-writer 에게 **그 줄을 그대로** 주고 고치게 한다 — **최대 2회**. 그래도 ❌ 면 그 안은 **버린다**: `mv output/drafts/<slug> output/held/` · `events/{TODAY}` 에 「제안 실패 <slug> — <첫 ❌>」 · 다음 안으로(채우지 못한 수는 요약에 적는다).
 6. `python3 scripts/proposal-pack.py output/drafts/<slug> --out "$T/<id16>.json"` (`T=$(mktemp -d …)` · `check-flow` 를 돌려 `flow` 를 채운다).
-7. `ArtifactData set proposals/{id16}` with `file_path "$T/<id16>.json"` (새 문서 · `if_version` 없이. 같은 id 가 이미 있으면 `get` 해서 `version` 을 달고 `set`).
-   🔴 **Supabase 에도 같은 파일로**(ADR-0746 D3 · 2026-10-28): `python3 scripts/supabase-mirror.py --proposal "$T/<id16>.json"` — 페이지가 /admin 으로 갈 때까지 둘 다 쓴다. 키·표 없으면 ⓘ.
+7. `python3 scripts/supabase-mirror.py --proposal "$T/<id16>.json"` → `mkt_proposals` 에 upsert(slug 충돌 병합 · status pending). 종료 1 이면(키·401·연결) 그 안은 올라가지 않은 것 — 띠에 warn 하고 요약에 센다. 🔴 아티팩트에는 쓰지 않는다(ADR-0753).
 8. `storyboard.json` 의 `meta.proposal = {"by":"cockpit-propose","at":"<NOW>"}` 를 적는다(`python3` 로 읽고 쓰기 · 다른 칸은 손대지 않는다).
 
 ## 5. 끝
 
-`events/{TODAY}` 에 「제안 N편 — <slug>, <slug>, …」(`cockpit-runner` §4 와 같은 꼴 · 한 문서에 덧붙인다).
+사건 한 줄 「제안 N편 — <slug>, <slug>, …」 을 `$T/events.json` 에 두고 `python3 scripts/supabase-mirror.py --events-day <TODAY> --events "$T/events.json"`(러너 §0 과 같은 꼴).
 요약 한 줄: 「제안 <NOW> · 올림 N(요청 N) · 버림 M · 제안함 지금 P편」. 그 밖의 말은 하지 않는다.
 
 ## 함정
