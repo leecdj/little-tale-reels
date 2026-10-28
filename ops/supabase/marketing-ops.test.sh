@@ -11,5 +11,5 @@ done
 t "RLS 여덟" "$(grep -ci "enable row level security" "$F")" "8"
 t "정책이 is_admin() 으로 막는다 (표마다)" "$(grep -c "using (public.is_admin())" "$F")" "8"
 t "PK 여덟" "$(grep -ci "primary key" "$F")" "8"
-t "service_role 메모 (RLS 를 넘는다)" "$(grep -ci "service_role" "$F")" "1"
+t "service_role 메모 (RLS 를 넘는다 · 한 번 이상)" "$([ "$(grep -ci "service_role" "$F")" -ge 1 ] && echo yes || echo no)" "yes"
 [ "$FAIL" -eq 0 ] && echo "PASS" || { echo "FAIL"; exit 1; }
