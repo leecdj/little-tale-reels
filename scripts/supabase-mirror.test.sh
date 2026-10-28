@@ -25,6 +25,7 @@ calls.clear(); big = [{"slug": f"s{i}", "doc": {}} for i in range(450)]; r = c.u
 calls.clear(); r = c.upsert("mkt_episodes", [{"slug": "ok", "doc": {"x": 1}}, {"slug": "bad", "doc": {"x": float("nan")}}]); print("NAN", r["sent"], r["skipped"], len(calls))
 def fake404(m, p, b, h): return (404, '{"code":"PGRST205","message":"Could not find the table public.mkt_episodes"}')
 c2 = sm.Supa("https://x.supabase.co", "k", transport=fake404); r = c2.upsert("mkt_episodes", [{"slug": "a", "doc": {}}]); print("MISSING", r["missing_table"], r["sent"], sm.missing_table(404, "x"), sm.missing_table(400, "PGRST205"), sm.missing_table(500, "boom"))
+pr = sm.rows_from_proposal({"slug": "2026-11-03-x", "status": "pending", "title": "t", "cuts": []}, now="n"); print("PROPOSAL", pr[0]["slug"], pr[0]["status"], pr[0]["doc"]["title"], pr[0]["updated_at"])
 print("STRIP", sm.rows_from_strip({"alerts": [{"level": "red"}], "generated_at": "t"}, now="n")[0]["id"], sm.rows_from_events("2026-10-28", [{"at": "t", "text": "x"}], now="n")[0]["day"])
 # 선택 upsert 의 on_conflict 는 표마다 PK — account 는 id · events 는 day
 calls.clear(); c.upsert("mkt_account", rows["mkt_account"], on_conflict="id"); c.upsert("mkt_events", sm.rows_from_events("2026-10-28", [], now="n"), on_conflict="day"); print("PK", "on_conflict=id" in calls[0][1], "on_conflict=day" in calls[1][1])
@@ -35,6 +36,8 @@ script = os.path.join(sys.argv[1], "supabase-mirror.py")
 out = subprocess.run([sys.executable, script, "--from-episodes", ep], capture_output=True, text=True, env=env); print("CLI_NOKEY", out.returncode, "ⓘ" in out.stdout)
 env2 = dict(env, WWAI_SUPABASE_URL="https://x.supabase.co", WWAI_SUPABASE_SERVICE_KEY="k")
 out = subprocess.run([sys.executable, script, "--from-episodes", ep, "--dry-run"], capture_output=True, text=True, env=env2); print("CLI_DRY", out.returncode, "mkt_episodes 86" in out.stdout, "mkt_judgments 1" in out.stdout)
+pp = os.path.join(R, "p.json"); json.dump({"slug": "2026-11-03-x", "status": "pending"}, open(pp, "w"))
+out = subprocess.run([sys.executable, script, "--proposal", pp, "--dry-run"], capture_output=True, text=True, env=env2); print("CLI_PROPOSAL", out.returncode, "mkt_proposals 1" in out.stdout)
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE" "$R" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT" | tail -5; exit 1; }
@@ -45,8 +48,10 @@ t "450행 → 200씩 3요청" "$(g CHUNK)" "3 450"
 t "NaN 행은 건너뛰고 센다 (allow_nan=False)" "$(g NAN)" "1 1 1"
 t "404/PGRST205 = 표 없음 → missing_table · 보낸 것 0 · 500 은 표 없음이 아니다" "$(g MISSING)" "True 0 True True False"
 t "띠·사건 행" "$(g STRIP)" "today 2026-10-28"
+t "제안 행 — 제안자 이중 쓰기용 (slug · status · doc)" "$(g PROPOSAL)" "2026-11-03-x pending t n"
 t "표마다 PK 로 on_conflict" "$(g PK)" "True True"
 t "CLI 키 없음 → 종료 0 + ⓘ" "$(g CLI_NOKEY)" "0 True"
 t "CLI --dry-run → 전송 없이 표별 행 수" "$(g CLI_DRY)" "0 True True"
+t "CLI --proposal → mkt_proposals 1" "$(g CLI_PROPOSAL)" "0 True"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

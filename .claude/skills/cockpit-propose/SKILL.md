@@ -39,6 +39,7 @@ description: 조종간 제안함을 매일 07:30 에 대본 3편으로 채우는
    ❌ 가 있으면 reel-writer 에게 **그 줄을 그대로** 주고 고치게 한다 — **최대 2회**. 그래도 ❌ 면 그 안은 **버린다**: `mv output/drafts/<slug> output/held/` · `events/{TODAY}` 에 「제안 실패 <slug> — <첫 ❌>」 · 다음 안으로(채우지 못한 수는 요약에 적는다).
 6. `python3 scripts/proposal-pack.py output/drafts/<slug> --out "$T/<id16>.json"` (`T=$(mktemp -d …)` · `check-flow` 를 돌려 `flow` 를 채운다).
 7. `ArtifactData set proposals/{id16}` with `file_path "$T/<id16>.json"` (새 문서 · `if_version` 없이. 같은 id 가 이미 있으면 `get` 해서 `version` 을 달고 `set`).
+   🔴 **Supabase 에도 같은 파일로**(ADR-0746 D3 · 2026-10-28): `python3 scripts/supabase-mirror.py --proposal "$T/<id16>.json"` — 페이지가 /admin 으로 갈 때까지 둘 다 쓴다. 키·표 없으면 ⓘ.
 8. `storyboard.json` 의 `meta.proposal = {"by":"cockpit-propose","at":"<NOW>"}` 를 적는다(`python3` 로 읽고 쓰기 · 다른 칸은 손대지 않는다).
 
 ## 5. 끝

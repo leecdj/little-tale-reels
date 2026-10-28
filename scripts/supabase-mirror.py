@@ -12,7 +12,7 @@
   · upsert 는 PK 충돌 병합(`Prefer: resolution=merge-duplicates` · `on_conflict=<pk>`) · 200행씩 자른다.
 
 사용법:
-  python3 scripts/supabase-mirror.py --from-episodes data/episodes.json [--strip strip.json] [--events-day 2026-10-28 --events items.json] [--dry-run]
+  python3 scripts/supabase-mirror.py --from-episodes data/episodes.json [--strip strip.json] [--events-day 2026-10-28 --events items.json] [--proposal p.json] [--dry-run]
 """
 import argparse, datetime as dt, json, os, sys, urllib.error, urllib.request
 
@@ -115,6 +115,12 @@ def rows_from_episodes(doc, now=None):
     return {"mkt_episodes": eps, "mkt_judgments": js, "mkt_account": acc}
 
 
+def rows_from_proposal(doc, now=None):
+    """proposal-pack.py 의 제안 문서 하나 → mkt_proposals 행 (제안자 이중 쓰기 · ADR-0746 D3 · 페이지가 /admin 으로 갈 때까지 아티팩트와 둘 다)."""
+    now = now or _now()
+    return [{"slug": doc["slug"], "status": doc.get("status") or "pending", "doc": doc, "updated_at": now}] if doc.get("slug") else []
+
+
 def rows_from_strip(strip, now=None):
     now = now or _now()
     return [{"id": "today", "alerts": strip.get("alerts") or [], "generated_at": strip.get("generated_at"), "by": strip.get("by"), "updated_at": now}]
@@ -129,7 +135,7 @@ def rows_from_events(day, items, now=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--from-episodes", metavar="JSON"); ap.add_argument("--strip", metavar="JSON")
-    ap.add_argument("--events-day"); ap.add_argument("--events", metavar="JSON")
+    ap.add_argument("--events-day"); ap.add_argument("--events", metavar="JSON"); ap.add_argument("--proposal", metavar="JSON")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     url, key = load_env()
@@ -144,6 +150,8 @@ def main():
         batches["mkt_strip"] = rows_from_strip(json.load(open(a.strip, encoding="utf-8")))
     if a.events and a.events_day:
         batches["mkt_events"] = rows_from_events(a.events_day, json.load(open(a.events, encoding="utf-8")))
+    if a.proposal:
+        batches["mkt_proposals"] = rows_from_proposal(json.load(open(a.proposal, encoding="utf-8")))
     if not batches:
         ap.print_help(); return 2
     if a.dry_run:
