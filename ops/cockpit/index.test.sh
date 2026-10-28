@@ -36,6 +36,8 @@ t  "overflow-x:auto" "overflow-x:auto"
 t  "사전 등록 null 은 「증거 없음」" "증거 없음"
 t  "캡처 칸에 유지 15초" "ret15"
 t  "차트 라이브러리 실패 문장" "차트 라이브러리를 못 불러왔어요"
+t  "팔로우 숫자는 esc 로 (jsonb 에 문자열이 오면 스크립트가 돈다 · wonder-words-ai 리뷰 2026-10-28)" "<b>${esc(fol)}</b>"
+t  "프로필 방문 숫자도 esc 로" "<b>${esc(vis)}</b>"
 # 순수 함수는 <script id="lt-pure"> 블록에 있고 DOM 을 안 만진다 — node 로 그대로 돌린다
 python3 - "$F" "$T/pure.js" <<'PY'
 import re, sys
