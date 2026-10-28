@@ -48,7 +48,10 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 🔴 **먼저 끊긴 실행을 치운다**(리뷰 #6): `query approvals where status == "running"` → `started_at` 이 **45분** 넘게 지난 것은
 `update {status:"failed", note:"시간 초과 — 러너 세션이 끊겼어요. 조종간에서 다시 누르면 이어서 해요(공정은 멱등)", finished_at:<NOW>}`
 (if_version) 하고 `today/strip` 에 red 한 줄. 안 치우면 그 편의 카드가 「처리 중」으로 영영 잠긴다.
-각 승인마다 **순서대로**: `update {status:"running", started_at:<NOW>}` with `if_version` → 거절되면 **건너뛴다**(다른 실행이 집었다).
+🔴 **Supabase 먼저**(ADR-0746 D3 · 2026-10-28): `python3 scripts/supabase-approvals.py pending` → JSON 배열(키·표 없으면 `[]`). 항목마다
+`python3 scripts/supabase-approvals.py claim <id>`(종료 3 = 남이 집었다 → 건너뜀 · 출력 JSON 이 승인 문서다 · `source: supabase` 로 기억).
+그 다음 아티팩트 `query approvals where status == "pending"` 도 본다(페이지가 /admin 으로 가기 전까지 거기 쓴다 · `source: artifact`).
+각 승인마다 **순서대로**: 아티팩트 것은 `update {status:"running", started_at:<NOW>}` with `if_version` → 거절되면 **건너뛴다**(다른 실행이 집었다).
 편 폴더 = `output/drafts/<slug>` (없으면 `output/held/<slug>`). 없으면 그 승인은 `failed · "편 폴더 없음"` 으로 **4** 로.
 🔴 `kind` 가 `script|pictures|final|redo-cut|skip` 밖이면 `failed · "모르는 kind"`.
 
@@ -83,13 +86,15 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 
 ## 4. 승인 닫기 + 사건 원장
 
-- 승인 문서 `update {status:"done"|"failed", note:<runner note 또는 실패 이유>, finished_at:<NOW>}` (`if_version` = running 으로 바꿀 때 받은 version).
+- 승인 문서는 **집은 저장소에** 닫는다: Supabase 면 `python3 scripts/supabase-approvals.py finish <id> --status done|failed --note "<note>"` · 아티팩트면
+  `update {status:"done"|"failed", note:<runner note 또는 실패 이유>, finished_at:<NOW>}` (`if_version` = running 으로 바꿀 때 받은 version).
 - 🔴 `kind:"script"` 가 **failed** 면 `proposals/{id16}` 을 `update {status:"pending", note:"실패 — <note> · 다시 승인하면 이어서 해요"}` 로 되돌린다(if_version) —
   안 그러면 제안 카드는 사라졌고 편은 script-approved 에 멈춰 사장님이 누를 자리가 없다(리뷰 #6).
 - `events/{TODAY}`: `get` → 있으면 `items` 에 `{at:<NOW>, text:"<kind> <slug> — <done|failed> · <note>", level:"good"|"bad"}` 를 **덧붙여** `update`(if_version) · 없으면 `set {items:[…]}`. 🔴 한 문서에 모은다 — 사건마다 문서를 만들지 않는다(25,000 문서 캡).
 
 ## 5. 캡처 — 사장님이 성과판에 적은 숫자
 
+`python3 scripts/supabase-approvals.py pending --captures`(행의 `follows·visits·ret2·ret5·ret15·at` · 끝나면 `finish <id> --captures --status done|failed`)를 **먼저**, 그 다음 아티팩트
 `query captures where status == "pending"` → 각각:
 - `follows` 나 `visits` 가 있으면 `./ops/runner.sh capture <slug> [--follows N] [--visits N] --json` (둘 다 null 이면 **부르지 않는다** — runner.sh 가 종료 2 로 거절한다 · 리뷰 I2).
 - `ret2/ret5/ret15` 가 하나라도 있으면 `python3 scripts/log-insight.py <slug> --ret2 A --ret5 B --ret15 C --at <captures.at>`(유지 곡선 · P3 · 없는 값은 빼고 · `--at` 은 문서의 `at`).
@@ -111,12 +116,16 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
    🔴 출력에 「Buffer 없이」가 있으면 기존 문서의 상태 칸은 보존된 것 — 그날은 7 을 건너뛰고 strip 에 「Buffer 를 못 읽었어요」 warn).
    Buffer 글 목록은 20분 캐시(`data/.cache/` · `LT_BUFFER_CACHE_MIN`)라 5 와 7 이 **한 번만** 친다(2026-10-19 429 실측).
 6. 배치 파일마다 `ArtifactData batch` with 그 `writes` 배열 그대로. 거절된 항목은 다음 실행이 다시 쓴다 — 재시도하지 않는다.
+   🔴 **Supabase 에도**(ADR-0746 D2): `python3 scripts/supabase-mirror.py --from-episodes "$T/episodes.json"` — 같은 파일에서 편·판정·계정을 upsert 한다.
+   표가 아직 없으면(ⓘ 「표 없음」) 건너뛴다. 이게 데이터 길의 본줄이고 아티팩트 배치는 페이지가 옮겨 갈 때까지의 이중 쓰기다.
 7. **Buffer 대조** `python3 scripts/reconcile-buffer.py --json` (종료 1 = red 있음) → `findings[]` 를 알림으로(`KIND_KO`: duplicate 같은 편 둘 · unexpected_sent 예정 없던 발행 · slot_mismatch 자리 어긋남 ·
    missing Buffer 에 없음 · unknown_slot 자리 모름 · today_slot 오늘 19:00 자리 · not_sent 아직 안 나감). 발견 0 이면 good 한 줄 「로그와 Buffer 가 같은 말을 해요 · 글 N개」.
 8. **수집 신선도** — 원장(`data/insights/*.json` · `_` 제외)의 `measured_at` 최댓값이 지금보다 **36시간** 넘게 낡았으면 warn
    「수집이 N일째 안 돌았어요 — 07:00 시계(launchd · cockpit-main)를 봐 주세요 · 마지막 <날짜>」. 그날 `events` 에 「수집 경고 보냄」이 없으면 `./scripts/send-telegram.sh --text "<같은 문장>"` 한 번 + events 기록(하루 한 번).
 9. `today/strip` `get` → `set {alerts, generated_at:<NOW>, by:"cockpit-runner"}` (if_version). alerts 순서: 삼각 red → 대조 red/warn → 신선도 warn → 판정 info(「판정 N · 이김 a 짐 b 모름 c」) → good/info.
    🔴 `generated_at` 이 조종간 머리의 「러너 N분 전」이다 — **매 실행 끝에 반드시 쓴다.**
+   같은 `{alerts, generated_at, by}` 를 `$T/strip.json` 에 쓰고 `python3 scripts/supabase-mirror.py --strip "$T/strip.json"` — Supabase 띠도 같이(ADR-0746 D3).
+   `events/<TODAY>` 를 덧붙였으면 그 `items` 를 `$T/events.json` 에 쓰고 `python3 scripts/supabase-mirror.py --events-day <TODAY> --events "$T/events.json"`.
 
 ## 7. 끝 — 한 줄
 
@@ -129,3 +138,4 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 - 🔴 **`REPO`(cockpit-main) 하나에서만 돌린다** — 그림·클립·완성본은 gitignore 라 다른 체크아웃엔 없다. 러너가 만든 편의 산출물은 전부 여기 산다.
   이 워크트리를 지우려면 먼저 `return-artifacts.sh`(ADR-0236) · `worktree-gc.sh` 는 유료 산출물이 있으면 안 지운다(ADR-0205).
 - `Artifact` asset 업로드는 20 MiB/파일 — 완성본이 넘으면 `video_too_large` 로 **그 사실을 적는다**(정지 그림으로 대신하지 않는다).
+- 🔴 **두 저장소(Supabase · 아티팩트)가 잠깐 갈릴 수 있다** — 둘 다 같은 `$T/episodes.json` 에서 나오므로 순서만 지키면 같아진다. 페이지가 `/admin` 으로 가면(ADR-0746 D4) 아티팩트 쓰기를 걷는다.

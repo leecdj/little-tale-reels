@@ -298,6 +298,13 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 - **독립 검증(보드 밖에서 맞다고 확인되는 것 · `docs/SCORECARD.md` 에 적는다):** API 수치 = 앱 캡처 ±2% · 제품 서버의 48시간 창 가입 수 = 보드 유입 수 · 인스타 일별 순증 팔로워 합 ≥ 편별 팔로우 합(음수면 수집 오류) · 가설 커밋 시각 < sentAt.
 - **토큰 없이 되는 것부터:** D2(Buffer 지표 + 캡처 팔로우) · D4(Buffer vs 캡처) · D6 · D7 은 지금 돈다. D3 과 계정 일별 차트는 토큰(P5)이 오면 자동으로 찬다.
 
+### 3-10. 🆕 저장소 이사 — 아티팩트 db → 제품 Supabase (2026-10-28 · 사장님 「가자」 · [ADR-0746](../../decisions/0746-the-mirror-and-the-approvals-move-to-supabase.md))
+
+왜: 아티팩트 db 는 Claude 도구로만 쓸 수 있어 시계가 못 쓰고, 예약 세션에 그 도구가 없던 날 거울이 멈췄다(10-24~26 실측). Firebase 는 백엔드가 둘이 되는 길이라 안 간다.
+- **1단계(이 레포 · P4):** 제품 Supabase 에 `mkt_*` 표 여덟(제안 SQL `ops/supabase/marketing-ops.sql`) · `supabase-mirror.py` 가 거울·판정·계정·띠·사건을 직접 upsert · `supabase-approvals.py` 가 승인·캡처를 선점 PATCH 로 집는다 · 러너는 Supabase 먼저, 아티팩트 뒤에.
+- **2단계(wonder-words-ai 세션):** `/admin` 「마케팅」 탭에 조종간 페이지 이식(순수 함수·렌더 그대로 · db 어댑터만 교체).
+- **3단계:** 아티팩트 쓰기를 러너에서 걷는다(ADR 한 줄).
+
 ## 4. 갭 → 과업 (값이 싼 것부터)
 
 ### P0 — 오늘·내일 · 0원
