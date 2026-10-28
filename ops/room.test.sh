@@ -40,7 +40,7 @@ OUT="$(python3 "$TMP" "$HERE" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT"
 g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
 t "I1 — 성과 탭이 죽어도 브리핑으로 간다" "$(g PERF_FAIL_SOFT)" "True True"
 t "P4 — 아침 끝에 Supabase 거울 단계가 돈다 (dry)" "$(g SUPA_STEP)" "True"
-t "I5 — 다섯 단계 + 대조 (순서: 수집 · 대조 · API 수집 · … · 내보내기)" "$(g STEPS)" "['collect-ig-metrics.py', 'reconcile-buffer.py', 'collect-ig-insights.py', 'export-episodes.py']"
+t "I5 — 단계 순서 (수집 · 대조 · API 수집 · … · 내보내기 · Supabase 거울 · P4)" "$(g STEPS)" "['collect-ig-metrics.py', 'reconcile-buffer.py', 'collect-ig-insights.py', 'export-episodes.py', 'supabase-mirror.py']"
 t "대조기의 종료 1(발견 있음)은 실패로 적지 않는다" "$(g RECON_NOT_FAILURE)" "True"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]
