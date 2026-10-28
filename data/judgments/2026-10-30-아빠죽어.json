@@ -1,0 +1,21 @@
+{
+ "slug": "2026-10-30-아빠죽어",
+ "ep": null,
+ "title": "아빠한테 소리친//아이의 진짜 ==속마음==",
+ "judged_at": "2026-10-28T13:49+09:00",
+ "variable": "hook",
+ "hypothesis": "가장 센 말(「죽어」)로 여는 편. 훅의 충격이 커도 ③·④가 그 말을 «어휘가 없는 것»으로 되돌려 주면 반감 대신 저장이 오른다",
+ "gate": "reach",
+ "verdict": "짐",
+ "value": 2184,
+ "ci": null,
+ "baseline": 7017,
+ "n_prev": 5,
+ "reason": "중앙값의 0.3배 ≤ 0.7",
+ "evidence": {
+  "hypothesis_at": "2026-10-15T22:03:08+09:00",
+  "sent_at": "2026-10-16T14:45+09:00",
+  "preregistered": true,
+  "source": "git"
+ }
+}
