@@ -421,6 +421,9 @@ def run_morning(dry: bool):
     soft("브리핑", cmd_brief)
     out = ["--out", os.path.join(tempfile.gettempdir(), f"episodes.dry.{os.getpid()}.json")] if dry else []
     step("episodes.json (export-episodes)", [sys.executable, "scripts/export-episodes.py"] + out)
+    # P4 (ADR-0746 D2): 같은 episodes.json 을 제품 Supabase(mkt_*)에 직접 upsert — Claude 없이. 키·표 없음은 스크립트가 ⓘ 로 건너뛴다(종료 0).
+    ep_path = out[1] if dry else os.path.join("data", "episodes.json")
+    step("Supabase 거울(supabase-mirror)", [sys.executable, "scripts/supabase-mirror.py", "--from-episodes", ep_path] + (["--dry-run"] if dry else []))
 
 
 def main():

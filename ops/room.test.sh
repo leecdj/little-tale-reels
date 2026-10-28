@@ -33,11 +33,13 @@ print("PERF_FAIL_SOFT", "성과 탭 실패" in out, "brief ok" in out)
 names = [" ".join(os.path.basename(a) for a in argv) for argv in calls]
 print("STEPS", [n.split()[1] if len(n.split()) > 1 else n for n in names])
 print("RECON_NOT_FAILURE", not any("대조" in l and "실패" in l for l in out.splitlines()))
+print("SUPA_STEP", "Supabase 거울" in out)   # P4 (ADR-0746 D2) — 아침 끝에 거울 단계가 돈다(dry 면 전송 없이 표별 행 수만)
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT"; exit 1; }
 g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
 t "I1 — 성과 탭이 죽어도 브리핑으로 간다" "$(g PERF_FAIL_SOFT)" "True True"
+t "P4 — 아침 끝에 Supabase 거울 단계가 돈다 (dry)" "$(g SUPA_STEP)" "True"
 t "I5 — 다섯 단계 + 대조 (순서: 수집 · 대조 · API 수집 · … · 내보내기)" "$(g STEPS)" "['collect-ig-metrics.py', 'reconcile-buffer.py', 'collect-ig-insights.py', 'export-episodes.py']"
 t "대조기의 종료 1(발견 있음)은 실패로 적지 않는다" "$(g RECON_NOT_FAILURE)" "True"
 echo "PASS $PASS FAIL $FAIL"
