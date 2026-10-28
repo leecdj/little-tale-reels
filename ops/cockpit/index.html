@@ -446,8 +446,8 @@ function perfCard(x){
         <h3 style="font-size:17px">${esc((x.band||x.slug).replace(/==|\/\//g,' '))}</h3>
         <div class="gates">
           <div class="gate"><span class="g">①도달</span><span class="val num">조회 <b>${fmt(m.views)}</b> · 도달 ${fmt(m.reach)} · 공유 ${fmt(m.shares)} <small>(${pct(m.shares,m.reach)||'—'})</small> · 저장 ${fmt(m.saves)}</span><span class="mult ${multCls(x.mult)}">${multTxt(x.mult)}</span></div>
-          <div class="gate"><span class="g">③팔로우</span><span class="val num">${fol?`<b>${fol}</b>`:'<small>캡처 필요</small>'}${canWrite?` <span class="cap"><button class="btn sm" data-act="cap">캡처</button></span>`:''}</span><span>${vchip(((S.judgments||{})[x.slug]||{}).verdict)}</span></div>
-          <div class="gate"><span class="g">④유입</span><span class="val num">${vis?`<b>${vis}</b> 프로필 방문`:'<small>캡처 필요 — 「참여」탭 프로필 방문</small>'}</span><span></span></div>
+          <div class="gate"><span class="g">③팔로우</span><span class="val num">${fol?`<b>${esc(fol)}</b>`:'<small>캡처 필요</small>'}${canWrite?` <span class="cap"><button class="btn sm" data-act="cap">캡처</button></span>`:''}</span><span>${vchip(((S.judgments||{})[x.slug]||{}).verdict)}</span></div>
+          <div class="gate"><span class="g">④유입</span><span class="val num">${vis?`<b>${esc(vis)}</b> 프로필 방문`:'<small>캡처 필요 — 「참여」탭 프로필 방문</small>'}</span><span></span></div>
         </div>
         <div class="tags">${x.tv?`<span class="tag var">변수 · ${esc(x.tv)}</span>`:'<span class="tag">변수 없음</span>'}${x.ending?`<span class="tag end">꼬리 · ${esc(x.ending)}</span>`:''}${m.skip_rate!=null?`<span class="tag">건너뛰기 ${esc(m.skip_rate)}%</span>`:''}${m.retention&&m.retention['5s']!=null?`<span class="tag">유지 5초 ${esc(m.retention['5s'])}%</span>`:''}</div>
         ${x.hyp?`<div class="hyp" style="margin-top:8px">가설 — ${esc(x.hyp)}</div>`:''}
