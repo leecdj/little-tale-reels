@@ -24,16 +24,17 @@ description: 러너 워크트리(cockpit-main)에 쌓인 원장(data/insights ·
    ```
    메시지: 「원장 주간 커밋 — $DAY (cockpit-main → main · insights N · judgments M)」 + `Co-Authored-By: Claude …` 줄. 커밋할 게 0이면 워크트리를 `./scripts/worktree-gc.sh --apply` 가 아니라 **그대로 두고** 끝(사람이 본다).
 5. **끝**: `cd "$W" && ./scripts/branch-finish.sh` → push → PR → 게이트 → **머지**. 게이트가 막으면(원장 C12 등) PR 은 열린 채 두고 `today/strip` 에 warn 「원장 주간 커밋 PR #N 이 게이트에 막혔어요 — 사람이 봐야 해요」 (ArtifactData · url `https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4` · if_version).
-6. 🔴 **머지되면 cockpit-main 의 원장을 main 과 맞춘다** — 이 작업만 할 수 있는 git 쓰기다(리뷰 C1 · ADR-0718 D5 정정). ff-only 는 «추적 파일이 더럽거나 커밋에 들어온 미추적 파일이 있으면» 거절하므로,
-   커밋된 것과 **같은 내용**인 작업 사본을 먼저 치운다:
+6. 🔴 **머지되면 cockpit-main 의 브랜치 포인터를 main 으로 옮긴다 — 파일은 손대지 않는다** (리뷰 C1 · ADR-0718 D5 정정 · 2026-10-28 실측으로 고침).
+   `checkout --`·`clean` 은 «지우는 명령»이라 예약 세션의 권한 분류기가 막는다(실측 · 그래서 10-28 첫 실행이 포인터를 못 옮겼다). 같은 내용을
+   방금 커밋했으니 **지울 것이 없다** — origin/main 이 HEAD 의 후손이면 `reset`(mixed)으로 포인터와 인덱스만 옮긴다. 작업 사본은 그대로 남고,
+   커밋과 같은 파일은 저절로 깨끗해지며, 복사 뒤에 러너가 더 바꾼 파일은 **그대로 더러운 채 보존**돼 다음 주 커밋으로 간다.
    ```bash
    git -C "$CM" fetch -q origin \
-     && git -C "$CM" checkout -- data/insights data/episodes.json \
-     && git -C "$CM" clean -fq -- data/judgments \
-     && git -C "$CM" merge --ff-only origin/main
+     && git -C "$CM" merge-base --is-ancestor HEAD origin/main \
+     && git -C "$CM" reset -q origin/main
    ```
-   복사한 뒤 머지 전까지 러너가 원장을 또 바꿨다면(캡처·수집) 그 변경은 다음 주 커밋으로 간다 — 판정기·귀속·대조는 내용이 바뀐 블록만 쓰므로 평소엔 비어 있다.
-   ff 가 그래도 실패하면 `today/strip` 에 red 「원장 동기화 실패 — 사람이 cockpit-main 을 봐야 해요」.
+   `is-ancestor` 가 거짓이면(cockpit-main 이 main 에 없는 커밋을 가졌다 — 있어선 안 되는 상태) 아무것도 하지 말고 `today/strip` 에 red
+   「원장 동기화 실패 — cockpit-main 이 main 과 갈렸어요 · 사람이 봐야 해요」. 🔴 `checkout --`·`clean`·`reset --hard` 는 쓰지 않는다.
 7. `events/$DAY` 에 「원장 주간 커밋 PR #N · 머지 <sha>」 한 줄 · 요약 한 줄 「원장 커밋 $DAY · insights N · judgments M · PR #N 머지」.
 
 ## 함정

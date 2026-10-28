@@ -40,7 +40,8 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 3. `git -C "$REPO" rev-parse HEAD` == `git -C "$REPO" rev-parse origin/main` 이 아니면 red 「러너 코드가 origin/main 과 달라요 — 멈춰 있어요」 → **끝**.
    `ops/runner.sh` 도 같은 판정(HEAD == origin/main)으로 종료 9 — 두 겹이다.
 🔴 `data/insights/*.json` 은 **추적 파일**이고 `data/judgments/` 는 미추적이다 — 러너가 거기 쓴 뒤 main 이 같은 파일을 받으면(주간 커밋 `cockpit-ledger-commit` · 리뷰 C1) 2 가 막힌다.
-그래서 주간 커밋 작업이 머지 뒤 `checkout -- data/insights data/episodes.json` + `clean -fq data/judgments` 로 맞춘다. 그래도 2 가 막히면 사람이 같은 두 명령으로 푼다. 러너는 커밋하지 않는다.
+그래서 주간 커밋 작업이 머지 뒤 **파일은 손대지 않고** 브랜치 포인터만 옮긴다(`merge-base --is-ancestor HEAD origin/main && reset -q origin/main` · 지우는 명령은 권한 분류기가 막는다 · 2026-10-28 실측).
+그래도 2 가 막히면 사람이 같은 명령으로 푼다. 러너는 커밋하지 않는다.
 
 ## 2. 승인 집기
 
