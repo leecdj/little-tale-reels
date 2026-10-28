@@ -77,7 +77,7 @@ Meta 앱 「LittleTale」엔 Aside 가 권한 넷(basic · comments · messages 
 | ④ | 🔴 **그림 승인은 그대로 사장님 자리예요**(2026-09-20 지시) — 진행판에 그림 격자가 뜨면 보고 승인해요. 한 컷만 다시 구우면 승인은 다시 받아요(해시) | 조종간 | 1분/편 |
 | ⑤ | **월요일 08:00 앱 켜 두기** — 원장 주간 커밋(`cockpit-ledger-commit`)이 그때 돌아요. 꺼져 있으면 켤 때 돌아요 | 맥 | — |
 | ⑥ | **유지 곡선 캡처** — 릴스 인사이트 → «시청 유지» 그래프에서 2초·5초·15초 값을 읽어 성과판 카드의 「캡처」 칸에 적어요(또는 Aside 가 `log-insight.py --ret2/5/15`). API 가 안 주는 유일한 곡선이에요 | 조종간 · Aside | 1분/편 |
-| ⑦ | **제품 쪽 마이그레이션**(2026-10-28 · [ADR-0746](decisions/0746-the-mirror-and-the-approvals-move-to-supabase.md)) — wonder-words-ai 세션이 `ops/supabase/marketing-ops.sql` 을 자기 마이그레이션으로 적용해야 Supabase 거울이 돌아요. 그 전엔 ⓘ 로 건너뛰고 아티팩트만 갱신돼요. 제가 그쪽 세션에 넘겼어요 — 「마케팅 표 적용했어?」 한 번 물어봐 주세요 | wonder-words-ai 세션 | — |
+| ⑦ | ~~제품 쪽 마이그레이션~~ **됐어요**(2026-10-28 13:50 · [ADR-0746](decisions/0746-the-mirror-and-the-approvals-move-to-supabase.md) · wonder-words-ai PR #1951). 표 여덟이 생겼고 첫 거울(편 91 · 판정 27)이 들어갔어요. 앞으로 표를 바꿀 땐 그쪽에서 `db push` 가 아니라 파일 하나만 `db query -f` + `migration repair` 로(옛 마이그레이션 11개가 되돌아가는 함정). 2단계(`/admin` 마케팅 탭)는 그 세션에 넘겨 뒀어요 | — | — |
 
 🔴 띠에 「러너 폴더 동기화 실패」 🔴 가 서면 그때만 사람이 봐요 — 그 밖엔 승인 버튼이 곧 시작이에요.
 

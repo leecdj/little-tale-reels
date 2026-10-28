@@ -48,9 +48,11 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
 🔴 **먼저 끊긴 실행을 치운다**(리뷰 #6): `query approvals where status == "running"` → `started_at` 이 **45분** 넘게 지난 것은
 `update {status:"failed", note:"시간 초과 — 러너 세션이 끊겼어요. 조종간에서 다시 누르면 이어서 해요(공정은 멱등)", finished_at:<NOW>}`
 (if_version) 하고 `today/strip` 에 red 한 줄. 안 치우면 그 편의 카드가 「처리 중」으로 영영 잠긴다.
-🔴 **Supabase 먼저**(ADR-0746 D3 · 2026-10-28): `python3 scripts/supabase-approvals.py pending` → JSON 배열(키·표 없으면 `[]`). 항목마다
+🔴 **Supabase 먼저**(ADR-0746 D3 · 2026-10-28): `python3 scripts/supabase-approvals.py sweep --minutes 45`(끊긴 running → failed · 리뷰 I3) 다음
+`python3 scripts/supabase-approvals.py pending` → JSON 배열(키·표 없으면 `[]` · **종료 1 이면 못 읽은 것** — 띠에 warn 「승인함(Supabase)을 못 읽었어요」 · 리뷰 I2). 항목마다
 `python3 scripts/supabase-approvals.py claim <id>`(종료 3 = 남이 집었다 → 건너뜀 · 출력 JSON 이 승인 문서다 · `source: supabase` 로 기억).
 그 다음 아티팩트 `query approvals where status == "pending"` 도 본다(페이지가 /admin 으로 가기 전까지 거기 쓴다 · `source: artifact`).
+(계획은 「Supabase 가 비면 아티팩트」였지만 이중 쓰기 구간엔 **둘 다 매번** 본다 — 어느 쪽에 적혔든 집는다.)
 각 승인마다 **순서대로**: 아티팩트 것은 `update {status:"running", started_at:<NOW>}` with `if_version` → 거절되면 **건너뛴다**(다른 실행이 집었다).
 편 폴더 = `output/drafts/<slug>` (없으면 `output/held/<slug>`). 없으면 그 승인은 `failed · "편 폴더 없음"` 으로 **4** 로.
 🔴 `kind` 가 `script|pictures|final|redo-cut|skip` 밖이면 `failed · "모르는 kind"`.
@@ -117,7 +119,7 @@ db 문서 꼴(페이지와 공유 · P2 계획 Task 5 Interfaces):
    Buffer 글 목록은 20분 캐시(`data/.cache/` · `LT_BUFFER_CACHE_MIN`)라 5 와 7 이 **한 번만** 친다(2026-10-19 429 실측).
 6. 배치 파일마다 `ArtifactData batch` with 그 `writes` 배열 그대로. 거절된 항목은 다음 실행이 다시 쓴다 — 재시도하지 않는다.
    🔴 **Supabase 에도**(ADR-0746 D2): `python3 scripts/supabase-mirror.py --from-episodes "$T/episodes.json"` — 같은 파일에서 편·판정·계정을 upsert 한다.
-   표가 아직 없으면(ⓘ 「표 없음」) 건너뛴다. 이게 데이터 길의 본줄이고 아티팩트 배치는 페이지가 옮겨 갈 때까지의 이중 쓰기다.
+   표가 아직 없으면(ⓘ 「표 없음」) 건너뛴다. **종료 1 이면**(401·5xx·연결 · 리뷰 I1) 띠에 warn 「Supabase 거울 실패 — 키·주소」 한 줄. 이게 데이터 길의 본줄이고 아티팩트 배치는 페이지가 옮겨 갈 때까지의 이중 쓰기다.
 7. **Buffer 대조** `python3 scripts/reconcile-buffer.py --json` (종료 1 = red 있음) → `findings[]` 를 알림으로(`KIND_KO`: duplicate 같은 편 둘 · unexpected_sent 예정 없던 발행 · slot_mismatch 자리 어긋남 ·
    missing Buffer 에 없음 · unknown_slot 자리 모름 · today_slot 오늘 19:00 자리 · not_sent 아직 안 나감). 발견 0 이면 good 한 줄 「로그와 Buffer 가 같은 말을 해요 · 글 N개」.
 8. **수집 신선도** — 원장(`data/insights/*.json` · `_` 제외)의 `measured_at` 최댓값이 지금보다 **36시간** 넘게 낡았으면 warn

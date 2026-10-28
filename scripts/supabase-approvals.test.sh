@@ -26,6 +26,16 @@ ok = c.finish("u1", "done", note="그림 4장", now="n2"); b = json.loads(calls[
 cp = c.pending(table="mkt_captures"); print("CAPTURES", "mkt_captures" in calls[-1][1])
 def fake404(m, u, b, h): return (404, '{"code":"PGRST205"}')
 c2 = sa.Approvals("https://x.supabase.co", "k", transport=fake404); print("MISSING", c2.pending(), c2.claim("u1", now="n"), c2.finish("u1", "done", now="n"))
+# 리뷰 I2 — 401/5xx 는 «없음»도 «남이 집음»도 아니다: pending → None · claim → "error" · finish → False (CLI 는 종료 1 + stderr)
+def fake401(m, u, b, h): return (401, '{"message":"Invalid API key"}')
+c3 = sa.Approvals("https://x.supabase.co", "k", transport=fake401); print("ERR401", c3.pending(), c3.claim("u1", now="n"), c3.finish("u1", "done", now="n"))
+# 리뷰 I3 — 끊긴 running 쓸기: PATCH ?status=eq.running&started_at=lt.<ts> → failed + note · 반환 행 수
+calls.clear()
+def fakesweep(m, u, b, h): calls.append((m, u, b, h)); return (200, json.dumps([{"id": "u9"}, {"id": "u8"}]))
+c4 = sa.Approvals("https://x.supabase.co", "k", transport=fakesweep); n = c4.sweep(minutes=45, now="2026-10-28T14:00+09:00"); u = calls[-1][1]; b = json.loads(calls[-1][2])
+print("SWEEP", n, "status=eq.running" in u, "started_at=lt." in u, b["status"], "시간 초과" in (b.get("note") or ""), calls[-1][0])
+# finish 는 --note 가 없으면 note 를 안 보낸다 (있는 메모를 null 로 덮지 않게)
+calls.clear(); c4.finish("u1", "done", now="n"); print("FINISH_NONOTE", "note" in json.loads(calls[-1][2]))
 env = {k: v for k, v in os.environ.items() if k not in ("WWAI_SUPABASE_URL", "WWAI_SUPABASE_SERVICE_KEY")}; env["LT_ENV_FILE"] = "/nonexistent"
 out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "supabase-approvals.py"), "pending"], capture_output=True, text=True, env=env)
 print("CLI_NOKEY", out.returncode, out.stdout.strip())
@@ -39,5 +49,8 @@ t "finish — status·note·finished_at · id 조건" "$(g FINISH)" "True done �
 t "captures 표도 같은 함수로" "$(g CAPTURES)" "True"
 t "표 없음(404) → 빈 목록 · None · False (조용히)" "$(g MISSING)" "[] None False"
 t "CLI 키 없음 → 종료 0 · 빈 배열" "$(g CLI_NOKEY)" "0 []"
+t "리뷰 I2 — 401 은 None · error · False" "$(g ERR401)" "None error False"
+t "리뷰 I3 — sweep: running 이고 started_at 이 45분 전보다 이르면 failed(시간 초과) · 2행" "$(g SWEEP)" "2 True True failed True PATCH"
+t "finish 는 note 없으면 note 를 안 보낸다" "$(g FINISH_NONOTE)" "False"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]
