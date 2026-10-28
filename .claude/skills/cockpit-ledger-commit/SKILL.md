@@ -23,7 +23,7 @@ description: 러너 워크트리(cockpit-main)에 쌓인 원장(data/insights ·
      | xargs -0 git -C "$W" add --
    ```
    메시지: 「원장 주간 커밋 — $DAY (cockpit-main → main · insights N · judgments M)」 + `Co-Authored-By: Claude …` 줄. 커밋할 게 0이면 워크트리를 `./scripts/worktree-gc.sh --apply` 가 아니라 **그대로 두고** 끝(사람이 본다).
-5. **끝**: `cd "$W" && ./scripts/branch-finish.sh` → push → PR → 게이트 → **머지**. 게이트가 막으면(원장 C12 등) PR 은 열린 채 두고 `today/strip` 에 warn 「원장 주간 커밋 PR #N 이 게이트에 막혔어요 — 사람이 봐야 해요」 (ArtifactData · url `https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4` · if_version).
+5. **끝**: `cd "$W" && ./scripts/branch-finish.sh` → push → PR → 게이트 → **머지**. 게이트가 막으면(원장 C12 등) PR 은 열린 채 두고 띠에 warn 「원장 주간 커밋 PR #N 이 게이트에 막혔어요 — 사람이 봐야 해요」 — `$CM/$T/strip.json` 을 써서 `python3 "$CM/scripts/supabase-mirror.py" --strip …`(러너 §0 의 꼴 · ADR-0753 · ArtifactData 는 안 쓴다).
 6. 🔴 **머지되면 cockpit-main 의 브랜치 포인터를 main 으로 옮긴다 — 파일은 손대지 않는다** (리뷰 C1 · ADR-0718 D5 정정 · 2026-10-28 실측으로 고침).
    `checkout --`·`clean` 은 «지우는 명령»이라 예약 세션의 권한 분류기가 막는다(실측 · 그래서 10-28 첫 실행이 포인터를 못 옮겼다). 같은 내용을
    방금 커밋했으니 **지울 것이 없다** — origin/main 이 HEAD 의 후손이면 `reset`(mixed)으로 포인터와 인덱스만 옮긴다. 작업 사본은 그대로 남고,
@@ -33,9 +33,9 @@ description: 러너 워크트리(cockpit-main)에 쌓인 원장(data/insights ·
      && git -C "$CM" merge-base --is-ancestor HEAD origin/main \
      && git -C "$CM" reset -q origin/main
    ```
-   `is-ancestor` 가 거짓이면(cockpit-main 이 main 에 없는 커밋을 가졌다 — 있어선 안 되는 상태) 아무것도 하지 말고 `today/strip` 에 red
+   `is-ancestor` 가 거짓이면(cockpit-main 이 main 에 없는 커밋을 가졌다 — 있어선 안 되는 상태) 아무것도 하지 말고 띠(같은 길)에 red
    「원장 동기화 실패 — cockpit-main 이 main 과 갈렸어요 · 사람이 봐야 해요」. 🔴 `checkout --`·`clean`·`reset --hard` 는 쓰지 않는다.
-7. `events/$DAY` 에 「원장 주간 커밋 PR #N · 머지 <sha>」 한 줄 · 요약 한 줄 「원장 커밋 $DAY · insights N · judgments M · PR #N 머지」.
+7. 사건 「원장 주간 커밋 PR #N · 머지 <sha>」 한 줄을 `supabase-mirror.py --events-day $DAY --events <json>` 으로 · 요약 한 줄 「원장 커밋 $DAY · insights N · judgments M · PR #N 머지」.
 
 ## 함정
 - 🔴 **cockpit-main 에서 git 쓰기 금지** — 복사본에서만. 러너와 같은 폴더를 만지면 둘 다 멈춘다.

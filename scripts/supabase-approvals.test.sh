@@ -24,6 +24,9 @@ print("CLAIM", r["status"], "id=eq.u1" in u, "status=eq.pending" in u, "return=r
 print("CLAIM_LOST", c.claim("u2", now="n"))
 ok = c.finish("u1", "done", note="그림 4장", now="n2"); b = json.loads(calls[-1][2]); print("FINISH", ok, b["status"], b["note"], b["finished_at"], "id=eq.u1" in calls[-1][1])
 cp = c.pending(table="mkt_captures"); print("CAPTURES", "mkt_captures" in calls[-1][1])
+out3 = subprocess.run([sys.executable, os.path.join(sys.argv[1], "supabase-approvals.py"), "pending", "--table", "mkt_proposals"], capture_output=True, text=True,
+                      env=dict(os.environ, LT_ENV_FILE="/nonexistent", WWAI_SUPABASE_URL="https://x.supabase.co", WWAI_SUPABASE_SERVICE_KEY="k", LT_SUPA_FAKE_STATUS="200"))
+print("CLI_TABLE", out3.returncode, out3.stdout.strip() == "[]")
 def fake404(m, u, b, h): return (404, '{"code":"PGRST205"}')
 c2 = sa.Approvals("https://x.supabase.co", "k", transport=fake404); print("MISSING", c2.pending(), c2.claim("u1", now="n"), c2.finish("u1", "done", now="n"))
 # 리뷰 I2 — 401/5xx 는 «없음»도 «남이 집음»도 아니다: pending → None · claim → "error" · finish → False (CLI 는 종료 1 + stderr)
@@ -47,6 +50,7 @@ t "claim — PATCH id=eq.<id>&status=eq.pending · return=representation · runn
 t "claim 0행 → None (남이 집었다)" "$(g CLAIM_LOST)" "None"
 t "finish — status·note·finished_at · id 조건" "$(g FINISH)" "True done 그림 4장 n2 True"
 t "captures 표도 같은 함수로" "$(g CAPTURES)" "True"
+t "CLI --table mkt_proposals (3단계 · 제안자가 pending 을 센다 · 가짜 200 은 빈 본문이라 [])" "$(g CLI_TABLE)" "0 True"
 t "표 없음(404) → 빈 목록 · None · False (조용히)" "$(g MISSING)" "[] None False"
 t "CLI 키 없음 → 종료 0 · 빈 배열" "$(g CLI_NOKEY)" "0 []"
 t "리뷰 I2 — 401 은 None · error · False" "$(g ERR401)" "None error False"

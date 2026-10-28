@@ -64,7 +64,7 @@ Meta 앱 「LittleTale」엔 Aside 가 권한 넷(basic · comments · messages 
 
 ## 🔴 P6 — 조종간: 앱을 켜 두세요 (2026-10-16 신설 · 승인이 곧 시작인 자리)
 
-조종간 링크 — **https://claude.ai/artifact/UarPsBvP2as3DbH6FugYY4** (사장님 계정만 열려요 · 폰에서도 돼요).
+조종간 — **https://littletale.co.kr/admin › 운영 › 마케팅 조종간** (2026-10-28 부터 · [ADR-0753](decisions/0753-the-cockpit-is-admin-and-the-artifact-retires.md)). 아티팩트 판은 은퇴했어요.
 제안함에서 대본을 **승인**하면 러너가 그림을 굽고, 그림을 **승인**하면 클립·음성·합성·검사까지 돌아 완성본이 진행판에 와요.
 완성본을 **승인**하면 Buffer 에 적재돼요(적재 = 승인 · ADR-0186). 러너는 Claude 앱의 예약 작업(`cockpit-runner` · 15분마다)이라
 **앱이 켜져 있을 때만** 돌아요 — launchd 는 조종간 저장소를 못 읽어요([ADR-0713](decisions/0713-the-cockpit-lives-in-the-repo-and-aside-reads-episodes-json.md) 정정).
@@ -73,7 +73,7 @@ Meta 앱 「LittleTale」엔 Aside 가 권한 넷(basic · comments · messages 
 |---|---|---|---|
 | ① | **Aside 에게 한 줄** — 「episodes.json 은 이제 `~/dev/little-tale-marketing/.claude/worktrees/cockpit-main/data/episodes.json` 을 읽어」. 2026-10-19 에 수집 시계 셋도 러너 워크트리로 옮겨서([ADR-0718](decisions/0718-the-runner-runs-in-its-own-worktree.md) · 설계서 §3-9) 본 체크아웃 브랜치 전환은 **이제 어디에도 필요 없어요** | Aside | 1분 |
 | ② | **맥에서 Claude 앱을 켜 두기** — 꺼져 있던 시간은 러너가 안 돌고, 켜면 밀린 승인부터 처리해요. 조종간 머리의 「러너 N분 전」이 20분을 넘으면 🟡 로 알려요 | 맥 | — |
-| ③ | **아침 07:30 뒤 제안함 보기** — 매일 대본 3편이 올라와요(`cockpit-propose`). 승인·넘기기만 누르면 돼요. 고치고 싶으면 채팅에서 「cut2 를 ○○로」(교정 책상) | 조종간 | 3분 |
+| ③ | **아침 07:30 뒤 제안함 보기** — 매일 대본 3편이 올라와요(`cockpit-propose`). `/admin` 에서 승인·넘기기만 누르면 돼요. 고치고 싶으면 채팅에서 「cut2 를 ○○로」(교정 책상) | /admin | 3분 |
 | ④ | 🔴 **그림 승인은 그대로 사장님 자리예요**(2026-09-20 지시) — 진행판에 그림 격자가 뜨면 보고 승인해요. 한 컷만 다시 구우면 승인은 다시 받아요(해시) | 조종간 | 1분/편 |
 | ⑤ | **월요일 08:00 앱 켜 두기** — 원장 주간 커밋(`cockpit-ledger-commit`)이 그때 돌아요. 꺼져 있으면 켤 때 돌아요 | 맥 | — |
 | ⑥ | **유지 곡선 캡처** — 릴스 인사이트 → «시청 유지» 그래프에서 2초·5초·15초 값을 읽어 성과판 카드의 「캡처」 칸에 적어요(또는 Aside 가 `log-insight.py --ret2/5/15`). API 가 안 주는 유일한 곡선이에요 | 조종간 · Aside | 1분/편 |

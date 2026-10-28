@@ -78,6 +78,20 @@ def _kst(s):
     return t.astimezone(KST).isoformat(timespec="seconds") if t else None
 
 
+def _r2_urls(path):
+    """{"이름": "https://…"} 를 이름순(cut1, cut2 …)으로 — 파일이 없거나 깨졌으면 []. https 가 아닌 값은 버린다."""
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(d, dict):
+        return []
+    def _k(name):
+        m = re.search(r"(\d+)", name)
+        return (int(m.group(1)) if m else 10**6, name)
+    return [v for k, v in sorted(d.items(), key=lambda kv: _k(kv[0])) if isinstance(v, str) and v.startswith("https://")]
+
+
 def _ep_int(s):
     m = re.search(r"(\d+)", str(s or ""))
     return int(m.group(1)) if m else None
@@ -112,11 +126,23 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         posted = rb.parse_ts((ledger or {}).get("posted_at") or (post or {}).get("sentAt"))
         if ledger and ledger.get("measured_at") and posted and now - posted >= dt.timedelta(days=MEASURED_AFTER_DAYS):
             state = "measured"
-    cover = None
+    cover, pictures, video, note = None, [], None, None
     if folder:
         pics = sorted(glob.glob(os.path.join(folder, "scenes", "cut1*.png")))
         if pics:
             cover = os.path.relpath(pics[0], root)
+        # ADR-0753 D2 — 러너가 폴더에 적은 R2 공개 URL. 거울이 이걸 doc 에 싣고 /admin 이 https 만 그린다. 러너는 db 에 직접 안 쓴다.
+        pictures = _r2_urls(os.path.join(folder, "scenes", ".r2-urls.json"))
+        if pictures:
+            cover = pictures[0]
+        vids = _r2_urls(os.path.join(folder, ".r2-video.json"))
+        video = vids[0] if vids else None
+        np_ = os.path.join(folder, ".runner-note")
+        if os.path.isfile(np_):
+            try:
+                note = open(np_, encoding="utf-8").read().strip() or None
+            except OSError:
+                note = None
     L = ledger or {}
     requeued = bool(post and post.get("status") == "scheduled")   # 다시 큐에 선 편 — 옛 판의 게시일·링크는 그 편의 것이 아니다 (C1)
     return {
@@ -128,6 +154,8 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         "state": "gone" if str(L.get("status") or "").startswith(("gone", "deleted")) and state != "queued" else state,
         "tv": meta.get("test_variable") or L.get("test_variable"), "hyp": meta.get("hypothesis") or L.get("hypothesis"),
         "ending": meta.get("ending") or L.get("ending"), "place": meta.get("place") or L.get("place"),
+        "pictures": pictures, "video": video, "note": note,
+        "pictures_approved": bool(folder and os.path.isfile(os.path.join(folder, "scenes", ".approved"))),
         "planned_at": _kst(post.get("dueAt")) if requeued else None,
         "buffer": {"post_id": post["id"], "status": post.get("status"), "channel_id": CHANNEL_KR} if post else None,
         "posted_at": None if requeued else (L.get("posted_at") or (_kst(post.get("sentAt")) if post else None)),
