@@ -11,18 +11,22 @@
   python3 scripts/supabase-approvals.py pending [--captures] [--table T] [--status S] [--where k=op.v …]   → JSON 배열(없으면 [])
   python3 scripts/supabase-approvals.py claim <id> [--table T] [--from S] [--where …] [--set k=v …]      → 선점한 행 JSON · 못 집었으면 빈 출력 + 종료 3
   python3 scripts/supabase-approvals.py finish <id> --status done|failed [--note ...] [--reply ...] [--table T]
-  python3 scripts/supabase-approvals.py sweep [--minutes 45]                         → 끊긴 running 을 failed 로(시간 초과)
+  python3 scripts/supabase-approvals.py sweep [--minutes 45] [--table T] [--field note|reply]   → 끊긴 running 을 failed 로(시간 초과)
   종료코드: 0 · 1 못 읽음/못 씀(401·5xx·연결 — «없음»이 아니다) · 2 사용법 · 3 선점 실패(남이 집었다)
 
 P5 (ADR-0755 · 2026-10-29) — 표·조건 일반화. `mkt_hooks` 의 picked 선점은 **slug 를 채우는 PATCH 하나**다:
   claim <id> --table mkt_hooks --from picked --where slug=is.null --set slug=<slug>   (0행 = 남이 집었다 · 종료 3)
-  `mkt_requests` 의 답은 `--reply`(reply 열) — `--note` 와 별도 열이고 없으면 안 보낸다.
+  `mkt_requests` 의 답은 `--reply`(reply 열) — `--note` 와 별도 열이고 없으면 안 보낸다. 쓸기는 `sweep --table mkt_requests --field reply`.
+  🔴 `mkt_hooks` 엔 started_at·finished_at·note 가 없다(STAMPLESS) — claim·finish 가 시각을 안 보내고, 실패 메모는 `finish --doc-note "<첫 ❌>"` 가 doc.note 에 얹는다.
   `--where` 는 PostgREST 필터를 그대로 경로에 싣는다(`k=op.v`) · `--status` 는 pending 의 기본값 pending · `--from` 은 claim 의 기본값 pending.
 """
 import argparse, datetime as dt, importlib.util, json, os, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KST = dt.timezone(dt.timedelta(hours=9))
+# 🔴 시각 열이 없는 표 (2026-10-29 실측 · PostgREST 스키마): mkt_hooks 는 started_at·finished_at·note 가 없다 — 보내면 400 으로 선점·닫기가 통째로 죽는다.
+#    실패 메모는 doc.note 로(ADR-0755 D2 · finish --doc-note). mkt_requests 는 started_at·finished_at 이 있고 note 대신 reply.
+STAMPLESS = {"mkt_hooks"}
 
 _spec = importlib.util.spec_from_file_location("sm", os.path.join(HERE, "supabase-mirror.py"))
 sm = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(sm)
@@ -53,7 +57,9 @@ class Approvals:
     def claim(self, id_, table="mkt_approvals", now=None, from_status="pending", where=None, set_=None):
         """status=from_status(기본 pending) 인 동안만 running 으로 — 0행이면 None(남이 집었다).
         where 는 조건에 더 붙고(`slug=is.null`) set_ 은 본문에 더 실린다(`{"slug": …}`) — P5 의 picked 선점이 이 한 PATCH 다."""
-        data = {"status": "running", "started_at": now or _now()}
+        data = {"status": "running"}
+        if table not in STAMPLESS:
+            data["started_at"] = now or _now()
         data.update(set_ or {})
         body = json.dumps(data, ensure_ascii=False)
         path = f"{table}?id=eq.{id_}&status=eq.{from_status}" + "".join(f"&{w}" for w in (where or []))
@@ -68,24 +74,37 @@ class Approvals:
             return None
         return rows[0] if isinstance(rows, list) and rows else None
 
-    def finish(self, id_, status_, table="mkt_approvals", note=None, now=None, reply=None):
-        data = {"status": status_, "finished_at": now or _now()}
+    def finish(self, id_, status_, table="mkt_approvals", note=None, now=None, reply=None, doc_note=None):
+        data = {"status": status_}
+        if table not in STAMPLESS:
+            data["finished_at"] = now or _now()
         if note is not None:                                  # 없으면 안 보낸다 — 있는 메모를 null 로 덮지 않게
             data["note"] = note
         if reply is not None:                                 # P5 — mkt_requests 의 답 열. note 와 별도
             data["reply"] = reply
+        if doc_note is not None:                              # P5 — mkt_hooks 의 실패 메모는 doc.note (열이 없다). 있는 doc 을 읽어 note 만 얹는다
+            st, tx = self.c._call("GET", f"{table}?id=eq.{id_}&select=doc&limit=1")
+            try:
+                cur = json.loads(tx or "[]")
+                doc = (cur[0].get("doc") if isinstance(cur, list) and cur and isinstance(cur[0], dict) else None) or {}
+            except json.JSONDecodeError:
+                doc = {}
+            if not isinstance(doc, dict):
+                doc = {}
+            doc["note"] = doc_note
+            data["doc"] = doc
         status, text = self.c._call("PATCH", f"{table}?id=eq.{id_}", json.dumps(data, ensure_ascii=False), prefer="return=minimal")
         return not (status >= 300 or status == 0 or sm.missing_table(status, text))
 
-    def sweep(self, table="mkt_approvals", minutes=45, now=None):
-        """끊긴 running 쓸기(리뷰 I3): started_at 이 minutes 전보다 이르면 failed + 시간 초과 메모. 반환 = 바꾼 행 수 · 오류면 None."""
+    def sweep(self, table="mkt_approvals", minutes=45, now=None, field="note"):
+        """끊긴 running 쓸기(리뷰 I3): started_at 이 minutes 전보다 이르면 failed + 시간 초과 메모(field 열 · mkt_requests 는 reply). 반환 = 바꾼 행 수 · 오류면 None."""
         now_dt = sm.parse_ts(now) if hasattr(sm, "parse_ts") else None
         now_dt = now_dt or (dt.datetime.fromisoformat(now) if now else dt.datetime.now(KST))
         if now_dt.tzinfo is None:
             now_dt = now_dt.replace(tzinfo=KST)
         cutoff = (now_dt - dt.timedelta(minutes=minutes)).isoformat(timespec="minutes")
         body = json.dumps({"status": "failed", "finished_at": now_dt.isoformat(timespec="minutes"),
-                           "note": "시간 초과 — 러너 세션이 끊겼어요. 조종간에서 다시 누르면 이어서 해요(공정은 멱등)"}, ensure_ascii=False)
+                           field: "시간 초과 — 러너 세션이 끊겼어요. 조종간에서 다시 누르면 이어서 해요(공정은 멱등)"}, ensure_ascii=False)
         status, text = self.c._call("PATCH", f"{table}?status=eq.running&started_at=lt.{urllib.parse.quote(cutoff, safe='')}", body, prefer="return=representation")
         if status >= 300 or status == 0 or sm.missing_table(status, text):
             return None
@@ -100,6 +119,8 @@ def main():
     ap.add_argument("cmd", choices=("pending", "claim", "finish", "sweep")); ap.add_argument("id", nargs="?")
     ap.add_argument("--captures", action="store_true"); ap.add_argument("--table", help="mkt_approvals(기본) · mkt_captures · mkt_proposals · mkt_hooks · mkt_requests")
     ap.add_argument("--status", help="finish: done|failed · pending: 집을 상태(기본 pending · 예 picked·requested)"); ap.add_argument("--note"); ap.add_argument("--reply", help="finish: mkt_requests 의 답(reply 열)")
+    ap.add_argument("--doc-note", help="finish: mkt_hooks 의 메모 — doc.note 에 얹는다(그 표엔 note·finished_at 열이 없다)")
+    ap.add_argument("--field", default="note", choices=("note", "reply"), help="sweep: 시간 초과 메모를 적을 열(mkt_requests 는 reply)")
     ap.add_argument("--from", dest="from_status", default="pending", help="claim: 이 상태인 동안만 선점(기본 pending · 예 picked·requested)")
     ap.add_argument("--where", action="append", default=[], metavar="k=op.v", help="pending·claim: PostgREST 필터를 그대로(예 slug=is.null) · 여러 번")
     ap.add_argument("--set", action="append", default=[], metavar="k=v", help="claim: 선점 본문에 더 실을 칸(예 slug=2026-11-03-엄마미워) · 여러 번")
@@ -121,7 +142,7 @@ def main():
             print(f"🔺 {table} 을 못 읽었어요(401/5xx/연결) — 키·주소를 봐 주세요", file=sys.stderr); return 1
         print(json.dumps(rows, ensure_ascii=False)); return 0
     if a.cmd == "sweep":
-        n = ap_.sweep(table=table, minutes=a.minutes)
+        n = ap_.sweep(table=table, minutes=a.minutes, field=a.field)
         if n is None:
             print(f"🔺 {table} 쓸기를 못 했어요(401/5xx/연결)", file=sys.stderr); return 1
         print(f"✓ 끊긴 running {n}건 → failed (>{a.minutes}분)"); return 0
@@ -136,7 +157,7 @@ def main():
         print(json.dumps(row, ensure_ascii=False)); return 0
     if a.status not in ("done", "failed"):
         print("❌ finish 에는 --status done|failed 가 필요합니다", file=sys.stderr); return 2
-    return 0 if ap_.finish(a.id, a.status, table=table, note=a.note, reply=a.reply) else 1
+    return 0 if ap_.finish(a.id, a.status, table=table, note=a.note, reply=a.reply, doc_note=a.doc_note) else 1
 
 
 if __name__ == "__main__":

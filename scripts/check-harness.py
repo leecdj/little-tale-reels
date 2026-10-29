@@ -81,6 +81,14 @@ CONTRACTS = [
                "🔴 조용히 틀릴 자리: 쓰는 쪽이 사라지면 사장님이 고친 말이 다음 대본에 안 돌아오고, 그 사실을 아무도 못 본다 — 대본은 그대로 나온다.",
     },
     {
+        "art": "data/hook-material",
+        "writers": ["collect-hook-material.sh"],
+        "readers": [".claude/skills/cockpit-propose/SKILL.md"],
+        "why": "**월요 첫마디 재료**(ADR-0755 D5 · 2026-10-29) — `collect-hook-material.sh <week>` 가 네이버 지식iN·카페 스니펫 · YouTube 댓글 · Reddit(--merge) 을 "
+               "`data/hook-material/<week>.json` 으로 모으고, `cockpit-propose` 3-1 이 reel-writer 의 첫마디 표에 재료로 준다. 인스타 댓글 원천은 **없다**(ADR-0045 §3). "
+               "🔴 조용히 틀릴 자리: 쓰는 쪽이 사라져도 후보 6개는 나온다 — 재료 없이 지어낸 첫마디(스킬 4번 「지어낸 겉말」)가 올라가고 아무것도 안 터진다.",
+    },
+    {
         "art": ".ship-check.ok",
         "writers": ["ops/runner.sh"],
         "readers": ["export-episodes.py"],
@@ -2084,6 +2092,49 @@ def check_p5_skill_pointer(root, fails, notes):
         notes.append(f"  ✓ C23 littletale-script 스킬 4·6번이 `{P5_FEEDBACK}` 원장을 가리킨다")
 
 
+# ── C24. 조종간 스킬 셋의 P5 배선 ── (2026-10-29 · ADR-0755)
+#
+#    러너·제안자·주간 커밋은 예약 세션이 «이 파일만 읽고» 돈다 — 명령줄이 스킬에 그대로 없으면 러너가 추론하고, 추론은 세션마다 다르다.
+#    🔴 가장 비싼 자리는 «스킬 파일 검사가 선점 뒤에 오는 것»이다 — slug 를 채운 PATCH 는 되돌릴 길이 없다(Review Focus 5).
+P5_SKILLS = (".claude/skills/cockpit-runner/SKILL.md", ".claude/skills/cockpit-propose/SKILL.md", ".claude/skills/cockpit-ledger-commit/SKILL.md")
+_P5_ARTIFACT_NEG = ("않", "안 ", "은퇴", "안쓴", "더 쓰지", "없다")
+
+
+def check_p5_skill_wiring(root, fails, notes):
+    txt = {}
+    for rel in P5_SKILLS:
+        p = os.path.join(root, rel)
+        try:
+            txt[rel] = open(p, encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            fails.append(f"C24 `{rel}` 을 못 읽었다 — 조종간 스킬 셋이 한 벌이어야 한다(ADR-0755)"); return
+    runner, propose, ledger = (txt[r] for r in P5_SKILLS)
+    bad = []
+    need = [(runner, "request-apply.py", "러너 §3 에 `request-apply.py` 가 없다 — 지시(mkt_requests)를 «그 컷만» 고치는 손이 빠졌다"),
+            (runner, "--snapshot", "러너에 `request-apply.py --snapshot`(바꾸기 전 컷 찍기)이 없다"),
+            (runner, "--settle", "러너에 `request-apply.py --settle`(파급 계산 · 지시 밖 컷 되돌리기)이 없다"),
+            (runner, "--from picked", "러너에 picked 선점(`claim … --from picked --where slug=is.null --set slug=…`)이 없다"),
+            (propose, "hooks-pack.py", "제안자에 `hooks-pack.py`(첫마디 후보 → 행)가 없다"),
+            (propose, "--hooks", "제안자에 `supabase-mirror.py --hooks`(mkt_hooks 올리기)가 없다"),
+            (ledger, "script-feedback", "주간 커밋 원장 목록에 `data/script-feedback` 이 없다 — 사장님이 고친 대사가 main 에 안 간다"),
+            (ledger, "hook-material", "주간 커밋 원장 목록에 `data/hook-material` 이 없다")]
+    for body, token, why in need:
+        if token not in body:
+            bad.append(why)
+    i_skill, i_claim = runner.find("littletale-script/SKILL.md"), runner.find("--from picked")
+    if i_claim >= 0 and (i_skill < 0 or i_skill > i_claim):
+        bad.append("러너의 `littletale-script/SKILL.md` 존재 검사가 picked **선점**(`--from picked`)보다 **먼저** 서 있지 않다 — "
+                   "slug 를 채운 뒤 스킬이 없으면 되돌릴 길이 없다(ADR-0755 D2 · Review Focus 5)")
+    for rel, body in txt.items():
+        for i, ln in enumerate(body.splitlines(), 1):
+            if "ArtifactData" in ln and not any(k in ln for k in _P5_ARTIFACT_NEG):
+                bad.append(f"`{rel}:{i}` 이 ArtifactData 를 부른다 — 아티팩트 조종간은 은퇴했다(ADR-0753)")
+    if bad:
+        fails.append("C24 조종간 스킬 셋의 P5 배선이 빠졌다(ADR-0755): " + " · ".join(bad))
+    else:
+        notes.append("  ✓ C24 조종간 스킬 셋 — 지시(snapshot·settle) · 첫마디(스킬 검사 → 선점) · 후보(hooks-pack·--hooks) · 원장 둘 · ArtifactData 호출 0")
+
+
 def check_published_episodes(root, fails, notes):
     """성과 기록이 있는 편의 폴더가 레포에 있는가 (C12)."""
     ins = pathlib.Path(root) / "data" / "insights"
@@ -2163,6 +2214,7 @@ def main():
     check_undocumented_decisions(root, fails, notes)
     check_published_episodes(root, fails, notes)
     check_p5_skill_pointer(root, fails, notes)
+    check_p5_skill_wiring(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")

@@ -62,7 +62,7 @@ fi
 mkdir -p "$(dirname "$OUT")"
 MISS_CSV="$(IFS=,; echo "${MISSING[*]+"${MISSING[*]}"}")"
 KW_CSV="$(IFS='|'; echo "${KWS[*]}")"
-python3 - "$T" "$WEEK" "$OUT" "$MISS_CSV" "$KW_CSV" "$MERGE" <<'PY'
+python3 - "$T" "$WEEK" "$T/material.json" "$MISS_CSV" "$KW_CSV" "$MERGE" <<'PY'
 import datetime as dt, glob, json, os, sys
 T, week, out, miss, kws, merge = sys.argv[1:7]
 KST = dt.timezone(dt.timedelta(hours=9)); MAXC = 200
@@ -99,6 +99,8 @@ doc = {"week": week, "collected_at": dt.datetime.now(KST).isoformat(timespec="mi
 with open(out, "w", encoding="utf-8") as f:
     f.write(json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
 n = {k: len(v) for k, v in doc["sources"].items()}
-print(f"✓ {out} — " + " · ".join(f"{k} {v}" for k, v in n.items()) + (f" · 🔺 missing {', '.join(doc['missing'])}" if doc["missing"] else ""))
+print("✓ 재료 — " + " · ".join(f"{k} {v}" for k, v in n.items()) + (f" · 🔺 missing {', '.join(doc['missing'])}" if doc["missing"] else ""))
 PY
+mv "$T/material.json" "$OUT"      # 다 쓴 뒤 한 번에 자리에 — 반쯤 쓴 파일을 제안자가 읽지 않게
+echo "  → $OUT"
 exit 0
