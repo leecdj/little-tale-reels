@@ -42,6 +42,27 @@ calls.clear(); c4.finish("u1", "done", now="n"); print("FINISH_NONOTE", "note" i
 env = {k: v for k, v in os.environ.items() if k not in ("WWAI_SUPABASE_URL", "WWAI_SUPABASE_SERVICE_KEY")}; env["LT_ENV_FILE"] = "/nonexistent"
 out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "supabase-approvals.py"), "pending"], capture_output=True, text=True, env=env)
 print("CLI_NOKEY", out.returncode, out.stdout.strip())
+# ── P5 (ADR-0755 · 2026-10-29) — 표·조건 일반화: hooks 의 picked 선점은 «slug 를 채우는 PATCH» 하나 · requests 의 답은 reply 열
+calls.clear()
+def fakep5(m, u, b, h):
+    calls.append((m, u, b, h))
+    if m == "GET": return (200, "[]")
+    if m == "PATCH" and "id=eq.h1" in u: return (200, json.dumps([{"id": "h1", "status": "running", "slug": "x"}]))
+    if m == "PATCH": return (200, "[]")
+    return (500, "boom")
+c5 = sa.Approvals("https://x.supabase.co", "k", transport=fakep5)
+c5.pending(table="mkt_hooks", status="picked", where=["slug=is.null"]); print("PATH_PICKED", calls[-1][1].split("/rest/v1/", 1)[1])
+r5 = c5.claim("h1", table="mkt_hooks", from_status="picked", where=["slug=is.null"], set_={"slug": "x"}, now="n"); b5 = json.loads(calls[-1][2])
+print("CLAIM_PICKED", calls[-1][0], calls[-1][1].split("/rest/v1/", 1)[1], f"slug={b5.get('slug')}", f"status={b5.get('status')}", "started_at" in b5, r5["slug"])
+print("CLAIM_RACE", c5.claim("h2", table="mkt_hooks", from_status="picked", where=["slug=is.null"], set_={"slug": "y"}, now="n"), c3.claim("h1", table="mkt_hooks", from_status="picked", now="n"))
+c5.finish("h1", "done", table="mkt_requests", reply="컷 2 고침", now="n"); b6 = json.loads(calls[-1][2]); print("FINISH_REPLY", f"reply={b6.get('reply')}", f"note_absent={'note' not in b6}", "id=eq.h1" in calls[-1][1])
+envp5 = dict(os.environ, LT_ENV_FILE="/nonexistent", WWAI_SUPABASE_URL="https://x.supabase.co", WWAI_SUPABASE_SERVICE_KEY="k", LT_SUPA_FAKE_STATUS="200")
+S = os.path.join(sys.argv[1], "supabase-approvals.py")
+o1 = subprocess.run([sys.executable, S, "pending", "--table", "mkt_hooks", "--status", "picked", "--where", "slug=is.null"], capture_output=True, text=True, env=envp5)
+o2 = subprocess.run([sys.executable, S, "claim", "h1", "--table", "mkt_hooks", "--from", "picked", "--where", "slug=is.null", "--set", "slug=x"], capture_output=True, text=True, env=envp5)
+o3 = subprocess.run([sys.executable, S, "finish", "h1", "--table", "mkt_requests", "--status", "done", "--reply", "컷 2 고침"], capture_output=True, text=True, env=envp5)
+o4 = subprocess.run([sys.executable, S, "finish", "h1", "--table", "mkt_requests", "--status", "picked"], capture_output=True, text=True, env=envp5)
+print("CLI_P5", o1.returncode, o1.stdout.strip(), o2.returncode, o3.returncode, o4.returncode)
 PYEOF
 OUT="$(python3 "$TMP" "$HERE" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT" | tail -5; exit 1; }
 g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
@@ -56,5 +77,10 @@ t "CLI 키 없음 → 종료 0 · 빈 배열" "$(g CLI_NOKEY)" "0 []"
 t "리뷰 I2 — 401 은 None · error · False" "$(g ERR401)" "None error False"
 t "리뷰 I3 — sweep: running 이고 started_at 이 45분 전보다 이르면 failed(시간 초과) · 2행" "$(g SWEEP)" "2 True True failed True PATCH"
 t "finish 는 note 없으면 note 를 안 보낸다" "$(g FINISH_NONOTE)" "False"
+t "P5 — pending --status picked --where slug=is.null 이 그 조건을 경로에 그대로 싣는다" "$(g PATH_PICKED)" "mkt_hooks?status=eq.picked&slug=is.null&order=at.asc&limit=10"
+t "P5 — claim --from picked --where slug=is.null --set slug=x 가 한 PATCH · 본문에 slug·status running·started_at" "$(g CLAIM_PICKED)" "PATCH mkt_hooks?id=eq.h1&status=eq.picked&slug=is.null slug=x status=running True x"
+t "P5 — claim 반환 0행은 None(남이 집었다) · 401 은 error" "$(g CLAIM_RACE)" "None error"
+t "P5 — finish --reply 는 reply 열에 · --note 없으면 note 를 안 보낸다" "$(g FINISH_REPLY)" "reply=컷 2 고침 note_absent=True True"
+t "P5 — CLI 가 --status·--from·--where·--set·--reply 를 받는다 (가짜 200 · 빈 본문 → pending [] · claim 3 · finish 0 · finish 의 status 는 done|failed 만 → 2)" "$(g CLI_P5)" "0 [] 3 0 2"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]
