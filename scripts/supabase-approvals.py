@@ -61,9 +61,10 @@ class Approvals:
     def claim(self, id_, table="mkt_approvals", now=None, from_status="pending", where=None, set_=None):
         """status=from_status(기본 pending) 인 동안만 running 으로 — 0행이면 None(남이 집었다).
         where 는 조건에 더 붙고(`slug=is.null`) set_ 은 본문에 더 실린다(`{"slug": …}`) — P5 의 picked 선점이 이 한 PATCH 다."""
-        data = {"status": "running"}
+        now = now or _now()
+        data = {"status": "running", "updated_at": now}        # updated_at — /admin 의 「1시간 넘게 running = 멈춤 ⚠️」 표시가 이 열을 본다(2026-10-29 화면 계약)
         if table not in STAMPLESS:
-            data["started_at"] = now or _now()
+            data["started_at"] = now
         data.update(set_ or {})
         body = json.dumps(data, ensure_ascii=False)
         path = f"{table}?id=eq.{id_}&status=eq.{from_status}" + "".join(f"&{w}" for w in (where or []))
@@ -79,9 +80,10 @@ class Approvals:
         return rows[0] if isinstance(rows, list) and rows else None
 
     def finish(self, id_, status_, table="mkt_approvals", note=None, now=None, reply=None, doc_note=None):
-        data = {"status": status_}
+        now = now or _now()
+        data = {"status": status_, "updated_at": now}
         if table not in STAMPLESS:
-            data["finished_at"] = now or _now()
+            data["finished_at"] = now
         if note is not None:                                  # 없으면 안 보낸다 — 있는 메모를 null 로 덮지 않게
             data["note"] = note
         if reply is not None:                                 # P5 — mkt_requests 의 답 열. note 와 별도
@@ -111,7 +113,7 @@ class Approvals:
         if now_dt.tzinfo is None:
             now_dt = now_dt.replace(tzinfo=KST)
         cutoff = (now_dt - dt.timedelta(minutes=minutes)).isoformat(timespec="minutes")
-        body = json.dumps({"status": "failed", "finished_at": now_dt.isoformat(timespec="minutes"),
+        body = json.dumps({"status": "failed", "finished_at": now_dt.isoformat(timespec="minutes"), "updated_at": now_dt.isoformat(timespec="minutes"),
                            field: "시간 초과 — 러너 세션이 끊겼어요. 조종간에서 다시 누르면 이어서 해요(공정은 멱등)"}, ensure_ascii=False)
         status, text = self.c._call("PATCH", f"{table}?status=eq.running&started_at=lt.{urllib.parse.quote(cutoff, safe='')}", body, prefer="return=representation")
         if status >= 300 or status == 0 or sm.missing_table(status, text):

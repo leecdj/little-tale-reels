@@ -20,9 +20,9 @@ def fake(method, url, body, headers):
 c = sa.Approvals("https://x.supabase.co", "k", transport=fake)
 p = c.pending(); print("PENDING", len(p), p[0]["kind"], "status=eq.pending" in calls[-1][1], "order=at.asc" in calls[-1][1], "mkt_approvals" in calls[-1][1])
 r = c.claim("u1", now="2026-10-28T14:00+09:00"); u = calls[-1][1]; h = calls[-1][3]; b = json.loads(calls[-1][2])
-print("CLAIM", r["status"], "id=eq.u1" in u, "status=eq.pending" in u, "return=representation" in h.get("Prefer", ""), b["status"], b["started_at"])
+print("CLAIM", r["status"], "id=eq.u1" in u, "status=eq.pending" in u, "return=representation" in h.get("Prefer", ""), b["status"], b["started_at"], b.get("updated_at"))
 print("CLAIM_LOST", c.claim("u2", now="n"))
-ok = c.finish("u1", "done", note="그림 4장", now="n2"); b = json.loads(calls[-1][2]); print("FINISH", ok, b["status"], b["note"], b["finished_at"], "id=eq.u1" in calls[-1][1])
+ok = c.finish("u1", "done", note="그림 4장", now="n2"); b = json.loads(calls[-1][2]); print("FINISH", ok, b["status"], b["note"], b["finished_at"], "id=eq.u1" in calls[-1][1], b.get("updated_at"))
 cp = c.pending(table="mkt_captures"); print("CAPTURES", "mkt_captures" in calls[-1][1])
 out3 = subprocess.run([sys.executable, os.path.join(sys.argv[1], "supabase-approvals.py"), "pending", "--table", "mkt_proposals"], capture_output=True, text=True,
                       env=dict(os.environ, LT_ENV_FILE="/nonexistent", WWAI_SUPABASE_URL="https://x.supabase.co", WWAI_SUPABASE_SERVICE_KEY="k", LT_SUPA_FAKE_STATUS="200"))
@@ -36,7 +36,7 @@ c3 = sa.Approvals("https://x.supabase.co", "k", transport=fake401); print("ERR40
 calls.clear()
 def fakesweep(m, u, b, h): calls.append((m, u, b, h)); return (200, json.dumps([{"id": "u9"}, {"id": "u8"}]))
 c4 = sa.Approvals("https://x.supabase.co", "k", transport=fakesweep); n = c4.sweep(minutes=45, now="2026-10-28T14:00+09:00"); u = calls[-1][1]; b = json.loads(calls[-1][2])
-print("SWEEP", n, "status=eq.running" in u, "started_at=lt." in u, b["status"], "시간 초과" in (b.get("note") or ""), calls[-1][0])
+print("SWEEP", n, "status=eq.running" in u, "started_at=lt." in u, b["status"], "시간 초과" in (b.get("note") or ""), calls[-1][0], "updated_at" in b)
 # finish 는 --note 가 없으면 note 를 안 보낸다 (있는 메모를 null 로 덮지 않게)
 calls.clear(); c4.finish("u1", "done", now="n"); print("FINISH_NONOTE", "note" in json.loads(calls[-1][2]))
 env = {k: v for k, v in os.environ.items() if k not in ("WWAI_SUPABASE_URL", "WWAI_SUPABASE_SERVICE_KEY")}; env["LT_ENV_FILE"] = "/nonexistent"
@@ -92,19 +92,19 @@ PYEOF
 OUT="$(python3 "$TMP" "$HERE" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT" | tail -5; exit 1; }
 g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
 t "pending — GET mkt_approvals?status=eq.pending&order=at.asc" "$(g PENDING)" "1 script True True True"
-t "claim — PATCH id=eq.<id>&status=eq.pending · return=representation · running + started_at" "$(g CLAIM)" "running True True True running 2026-10-28T14:00+09:00"
+t "claim — PATCH id=eq.<id>&status=eq.pending · return=representation · running + started_at + updated_at(화면의 «1시간 멈춤» 표시가 이걸 본다)" "$(g CLAIM)" "running True True True running 2026-10-28T14:00+09:00 2026-10-28T14:00+09:00"
 t "claim 0행 → None (남이 집었다)" "$(g CLAIM_LOST)" "None"
-t "finish — status·note·finished_at · id 조건" "$(g FINISH)" "True done 그림 4장 n2 True"
+t "finish — status·note·finished_at·updated_at · id 조건" "$(g FINISH)" "True done 그림 4장 n2 True n2"
 t "captures 표도 같은 함수로" "$(g CAPTURES)" "True"
 t "CLI --table mkt_proposals (3단계 · 제안자가 pending 을 센다 · 가짜 200 은 빈 본문이라 [])" "$(g CLI_TABLE)" "0 True"
 t "표 없음(404) → 빈 목록 · None · False (조용히)" "$(g MISSING)" "[] None False"
 t "CLI 키 없음 → 종료 0 · 빈 배열" "$(g CLI_NOKEY)" "0 []"
 t "리뷰 I2 — 401 은 None · error · False" "$(g ERR401)" "None error False"
-t "리뷰 I3 — sweep: running 이고 started_at 이 45분 전보다 이르면 failed(시간 초과) · 2행" "$(g SWEEP)" "2 True True failed True PATCH"
+t "리뷰 I3 — sweep: running 이고 started_at 이 45분 전보다 이르면 failed(시간 초과) · 2행 · updated_at 도" "$(g SWEEP)" "2 True True failed True PATCH True"
 t "finish 는 note 없으면 note 를 안 보낸다" "$(g FINISH_NONOTE)" "False"
 t "P5 — pending --status picked --where slug=is.null 이 그 조건을 경로에 그대로 싣는다" "$(g PATH_PICKED)" "mkt_hooks?status=eq.picked&slug=is.null&order=at.asc&limit=10"
 t "P5 — claim --from picked --where slug=is.null --set slug=x 가 한 PATCH · 본문에 slug·status running · mkt_hooks 엔 started_at 없음(열이 없다)" "$(g CLAIM_PICKED)" "PATCH mkt_hooks?id=eq.h1&status=eq.picked&slug=is.null slug=x status=running False x"
-t "P5 — finish mkt_hooks: finished_at 안 보냄 · --doc-note 는 GET select=doc 뒤 note 만 얹음(topic 보존) · done 은 status 만" "$(g FINISH_HOOK) $(g FINISH_HOOK_DONE)" "True GET True PATCH False failed S47 길이 센 말 2 ['status'] 3"
+t "P5 — finish mkt_hooks: finished_at 안 보냄 · --doc-note 는 GET select=doc 뒤 note 만 얹음(topic 보존) · done 은 status·updated_at 만" "$(g FINISH_HOOK) $(g FINISH_HOOK_DONE)" "True GET True PATCH False failed S47 길이 센 말 2 ['status', 'updated_at'] 3"
 t "P5 — claim 반환 0행은 None(남이 집었다) · 401 은 error" "$(g CLAIM_RACE)" "None error"
 t "P5 — finish --reply 는 reply 열에 · --note 없으면 note 를 안 보낸다" "$(g FINISH_REPLY)" "reply=컷 2 고침 note_absent=True True"
 t "P5 — sweep --field reply 는 시간 초과 메모를 reply 열에 (note 는 안 보낸다) · CLI 도 받는다" "$(g SWEEP_FIELD) $(g CLI_SWEEP_FIELD)" "True True False failed 0"
