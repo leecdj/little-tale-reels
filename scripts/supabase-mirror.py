@@ -12,7 +12,8 @@
   · upsert 는 PK 충돌 병합(`Prefer: resolution=merge-duplicates` · `on_conflict=<pk>`) · 200행씩 자른다.
 
 사용법:
-  python3 scripts/supabase-mirror.py --from-episodes data/episodes.json [--strip strip.json] [--events-day 2026-10-28 --events items.json] [--proposal p.json] [--dry-run]
+  python3 scripts/supabase-mirror.py --from-episodes data/episodes.json [--strip strip.json] [--events-day 2026-10-28 --events items.json] [--proposal p.json] [--hooks rows.json] [--dry-run]
+  `--hooks` 는 hooks-pack.py 의 행 배열을 `mkt_hooks` 에 id 로 병합한다(ADR-0755 D1 · 월요 제안자).
 """
 import argparse, datetime as dt, json, os, sys, urllib.error, urllib.request
 
@@ -20,7 +21,8 @@ KST = dt.timezone(dt.timedelta(hours=9))
 CHUNK = 200
 ENV_KEYS = ("WWAI_SUPABASE_URL", "WWAI_SUPABASE_SERVICE_KEY")
 PK = {"mkt_episodes": "slug", "mkt_judgments": "slug", "mkt_account": "id", "mkt_proposals": "slug",
-      "mkt_approvals": "id", "mkt_captures": "id", "mkt_strip": "id", "mkt_events": "day"}
+      "mkt_approvals": "id", "mkt_captures": "id", "mkt_strip": "id", "mkt_events": "day",
+      "mkt_hooks": "id", "mkt_requests": "id"}      # P5 (ADR-0755) — 첫마디 후보 · 지시함
 
 
 def _now():
@@ -141,11 +143,18 @@ def rows_from_events(day, items, now=None):
     return [{"day": day, "items": items or [], "updated_at": now}]
 
 
+def rows_from_hooks(rows, now=None):
+    """hooks-pack.py 의 행을 그대로 — updated_at 만 지금으로(id 가 있는 행만 · ADR-0755 D1)."""
+    now = now or _now()
+    return [dict(r, updated_at=now) for r in (rows or []) if isinstance(r, dict) and r.get("id")]
+
+
 # ── CLI ──────────────────────────────────────────────────────────────────────
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--from-episodes", metavar="JSON"); ap.add_argument("--strip", metavar="JSON")
     ap.add_argument("--events-day"); ap.add_argument("--events", metavar="JSON"); ap.add_argument("--proposal", metavar="JSON")
+    ap.add_argument("--hooks", metavar="JSON", help="hooks-pack.py 의 행 배열 → mkt_hooks (id 병합)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     url, key = load_env()
@@ -162,6 +171,8 @@ def main():
         batches["mkt_events"] = rows_from_events(a.events_day, json.load(open(a.events, encoding="utf-8")))
     if a.proposal:
         batches["mkt_proposals"] = rows_from_proposal(json.load(open(a.proposal, encoding="utf-8")))
+    if a.hooks:
+        batches["mkt_hooks"] = rows_from_hooks(json.load(open(a.hooks, encoding="utf-8")))
     if not batches:
         ap.print_help(); return 2
     if a.dry_run:

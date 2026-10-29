@@ -45,6 +45,11 @@ out = subprocess.run([sys.executable, script, "--from-episodes", ep, "--dry-run"
 out = subprocess.run([sys.executable, script, "--from-episodes", ep], capture_output=True, text=True, env=dict(env2, LT_SUPA_FAKE_STATUS="401")); print("CLI_401", out.returncode, "🔺" in out.stdout, "✓" not in out.stdout)
 pp = os.path.join(R, "p.json"); json.dump({"slug": "2026-11-03-x", "status": "pending"}, open(pp, "w"))
 out = subprocess.run([sys.executable, script, "--proposal", pp, "--dry-run"], capture_output=True, text=True, env=env2); print("CLI_PROPOSAL", out.returncode, "mkt_proposals 1" in out.stdout)
+# P5 (ADR-0755 D1) — 첫마디 후보 행: hooks-pack.py 가 만든 행을 그대로, updated_at 만 지금으로 · mkt_hooks 는 id 로 병합
+hk = [{"id": "11111111-1111-4111-8111-111111111111", "week": "2026-11-02", "line": "아빠 죽어!", "status": "pending", "by": "cockpit-propose", "doc": {"topic": "t"}, "at": "a", "updated_at": "old"}]
+hr = sm.rows_from_hooks(hk, now="n"); calls.clear(); c.upsert("mkt_hooks", hr); print("HOOKS", len(hr), hr[0]["updated_at"], hr[0]["line"], hr[0]["at"], "on_conflict=id" in calls[0][1], sm.PK.get("mkt_requests"))
+hp = os.path.join(R, "h.json"); json.dump(hk, open(hp, "w"))
+out = subprocess.run([sys.executable, script, "--hooks", hp, "--dry-run"], capture_output=True, text=True, env=env2); print("CLI_HOOKS", out.returncode, "mkt_hooks 1" in out.stdout)
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE" "$R" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT" | tail -5; exit 1; }
@@ -63,5 +68,7 @@ t "CLI --proposal → mkt_proposals 1" "$(g CLI_PROPOSAL)" "0 True"
 t "리뷰 I1 — 401 은 표 없음이 아니다 · 보낸 것 0 · 오류 1" "$(g ERR401)" "0 1 False"
 t "리뷰 I4 — 연결 실패는 (0, 이유)" "$(g URLERR)" "0 True"
 t "리뷰 I1 — CLI 401 → 종료 1 · 🔺 · ✓ 없음" "$(g CLI_401)" "1 True True"
+t "P5 — rows_from_hooks 는 updated_at 만 지금으로 · mkt_hooks·mkt_requests 의 PK 는 id" "$(g HOOKS)" "1 n 아빠 죽어! a True id"
+t "P5 — CLI --hooks → mkt_hooks 1" "$(g CLI_HOOKS)" "0 True"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]
