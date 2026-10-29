@@ -79,14 +79,14 @@ import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8")); d["meta"]["note"] = "그대로"; json.dump(d, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
 PY
 EC=0; python3 "$RA" "$D" --revert "$R/b4.json" >/dev/null 2>&1 || EC=$?
-t "⑤ revert — 컷 1·3 이 스냅샷으로 · meta.note 는 남는다 · 종료 0" "$(vo_of 1) $(vo_of 3) $(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['meta']['note'],d['cta']['x'])" "$SB") $EC" "\"아빠 죽어!\" 진짜 그런 마음 아니야 그대로 1 0"
+t "⑤ revert — 컷 1·3 과 meta 가 스냅샷으로(스냅샷 뒤 넣은 meta.note 는 사라진다 · 리뷰 I1) · cta 는 그대로 · 종료 0" "$(vo_of 1) $(vo_of 3) $(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['meta'].get('note'),d['cta']['x'])" "$SB") $EC" "\"아빠 죽어!\" 진짜 그런 마음 아니야 None 1 0"
 # ⑥ 바뀐 게 없으면 changed [] · reply 「바뀐 것 없음」 · 종료 0 / 스냅샷 파일 없음 → 종료 2 / 폴더 없음 → 종료 1
 python3 "$RA" "$D" --cut 2 --text "x" --snapshot "$R/b5.json" >/dev/null 2>&1
 EC=0; OUT="$(python3 "$RA" "$D" --settle "$R/b5.json" --text "x" --by cockpit --json 2>&1)" || EC=$?
 EC6=0; python3 "$RA" "$D" --settle "$R/nope.json" --text "x" --json >/dev/null 2>&1 || EC6=$?
 EC7=0; python3 "$RA" "$R/output/drafts/없는편" --cut 1 --text "x" --snapshot "$R/b6.json" >/dev/null 2>&1 || EC7=$?
-t "⑥ 변화 없음 → [] · 「바뀐 것 없음」 · 0 / 스냅샷 없음 2 / 폴더 없음 1" "$(printf '%s' "$OUT" | python3 -c "
-import json,sys;r=json.loads(sys.stdin.read().splitlines()[-1]);print(r['changed_cuts'],'바뀐 것 없음' in r['reply'])") $EC $EC6 $EC7" "[] True 0 2 1"
+t "⑥ 변화 없음 → [] · 「바뀐 것 없음」 · 종료 5(done 이 아니다 · 리뷰 M1) / 스냅샷 없음 2 / 폴더 없음 1" "$(printf '%s' "$OUT" | python3 -c "
+import json,sys;r=json.loads(sys.stdin.read().splitlines()[-1]);print(r['changed_cuts'],'바뀐 것 없음' in r['reply'])") $EC $EC6 $EC7" "[] True 5 2 1"
 # ⑦ 컷 번호가 없는 옛 꼴(n 없음)은 자리(1부터)로 센다
 python3 - "$SB" <<'PY'
 import json, sys
@@ -102,5 +102,26 @@ PY
 EC=0; OUT="$(python3 "$RA" "$D" --settle "$R/b7.json" --text "x" --by cockpit --json 2>&1)" || EC=$?
 t "⑦ n 없는 컷은 자리로 — changed [3] · 종료 0" "$(printf '%s' "$OUT" | python3 -c "
 import json,sys;r=json.loads(sys.stdin.read().splitlines()[-1]);print(r['changed_cuts'],r['out_of_scope'])") $EC" "[3] [] 0"
+# ⑧ 리뷰 I1 — 컷 2 지시인데 meta(띠·parentLine)도 바뀜 → 종료 4 · meta 가 스냅샷으로 돌아옴 · reply 에 「meta」
+reset_sb; python3 "$RA" "$D" --cut 2 --text "x" --snapshot "$R/b8.json" >/dev/null 2>&1
+python3 - "$SB" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8")); d["meta"]["title"] = "모델이 바꾼 띠"; d["meta"]["parentLine"] = "새 줄"
+for c in d["cuts"]:
+    if c["n"] == 2: c["vo"] = ['"어?"']
+json.dump(d, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+PY
+EC=0; OUT="$(python3 "$RA" "$D" --settle "$R/b8.json" --text "x" --by cockpit --json 2>&1)" || EC=$?
+t "⑧ I1 — 컷 지시가 meta 를 바꾸면 종료 4 · meta_changed · meta 복원 · 컷 2 도 복원" "$(printf '%s' "$OUT" | python3 -c "
+import json,sys;r=json.loads(sys.stdin.read().splitlines()[-1]);print(r['meta_changed'],'meta' in r['reply'])") $EC $(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['meta']['title'],d['meta'].get('parentLine'))" "$SB") $(vo_of 2)" "True True 4 t None \"너 지금 뭐라고 했어?\""
+# ⑨ --cut all 이면 meta 변경은 범위 안 — 종료 0 · meta_changed True · reply 에 적힌다 · 스냅샷에 meta 가 있다
+python3 "$RA" "$D" --cut all --text "띠 고쳐" --snapshot "$R/b9.json" >/dev/null 2>&1
+python3 - "$SB" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8")); d["meta"]["title"] = "새 띠"; json.dump(d, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+PY
+EC=0; OUT="$(python3 "$RA" "$D" --settle "$R/b9.json" --text "띠 고쳐" --by cockpit --json 2>&1)" || EC=$?
+t "⑨ all — meta 변경은 범위 안 · 종료 0 · 스냅샷 meta 보존" "$(printf '%s' "$OUT" | python3 -c "
+import json,sys;r=json.loads(sys.stdin.read().splitlines()[-1]);print(r['meta_changed'],r['changed_cuts'],'meta' in r['reply'])") $EC $(python3 -c "import json,sys;b=json.load(open(sys.argv[1]));print(b['meta']['title'])" "$R/b9.json")" "True [] True 0 t"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

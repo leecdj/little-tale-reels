@@ -11,9 +11,11 @@
   python3 scripts/request-apply.py <폴더> --cut <n|all> --text "<지시>" --snapshot before.json
   python3 scripts/request-apply.py <폴더> --revert before.json
   python3 scripts/request-apply.py <폴더> --settle before.json --text "<지시>" [--by cockpit] [--json]
-before.json = {slug, cut, cuts:{"<n>": {cut 전체, has_png, has_clip}}, approved}
---settle 출력 = {changed_cuts[], out_of_scope[], approval_dropped, clip_redo[], feedback_lines, reply}
-종료: 0 · 1 폴더·storyboard 못 읽음 · 2 사용법(스냅샷 없음 포함) · 4 지시 밖 컷이 바뀌어 되돌렸다
+before.json = {slug, cut, meta, cuts:{"<n>": {cut 전체, has_png, has_clip}}, approved}
+--settle 출력 = {changed_cuts[], out_of_scope[], meta_changed, approval_dropped, clip_redo[], feedback_lines, reply}
+  🔴 meta(띠·parentLine·insight·coverQuote…)도 비교한다(리뷰 I1 · 2026-10-29) — 띠는 0초 화면이고 parentLine 은 캡션 💡 첫 줄이라
+  컷 지시가 meta 를 건드리면 «사장님이 모르는 채 바뀐 것»이 발행된다. `--cut n` 이면 meta 변경은 지시 밖(종료 4) · `--cut all` 이면 범위 안.
+종료: 0 · 1 폴더·storyboard 못 읽음 · 2 사용법(스냅샷 없음 포함) · 4 지시 밖(컷·meta)이 바뀌어 전부 되돌렸다 · 5 바뀐 것이 없다(지시가 반영되지 않았다 — done 이 아니다)
 """
 import argparse, copy, datetime as dt, json, os, sys
 
@@ -68,6 +70,7 @@ def snapshot(folder, cut):
         d["has_clip"] = clip_path(folder, n) is not None
         cuts[str(n)] = d
     return {"slug": os.path.basename(os.path.normpath(folder)), "cut": cut, "at": _now(),
+            "meta": copy.deepcopy(sb.get("meta") or {}),
             "cuts": cuts, "approved": os.path.isfile(os.path.join(folder, "scenes", ".approved"))}
 
 
@@ -76,11 +79,13 @@ def _strip(d):
 
 
 def revert(folder, before):
-    """스냅샷의 컷으로 되돌린다 — meta·cta 등 다른 칸은 손대지 않는다. 스냅샷에 없는 컷(모델이 새로 넣은 것)은 버린다."""
+    """스냅샷의 컷(과 meta · 스냅샷에 있으면)으로 되돌린다 — cta 등 다른 칸은 손대지 않는다. 스냅샷에 없는 컷(모델이 새로 넣은 것)은 버린다."""
     sb = _load_sb(folder)
     cur = {str(_n(c, i)): c for i, c in enumerate(sb.get("cuts") or [])}
     order = [k for k in cur if k in before["cuts"]] + [k for k in before["cuts"] if k not in cur]
     sb["cuts"] = [_strip(copy.deepcopy(before["cuts"][k])) for k in sorted(order, key=lambda s: int(s))]
+    if "meta" in before:                       # 리뷰 I1 — 옛 스냅샷(meta 없음)은 meta 를 그대로 둔다
+        sb["meta"] = copy.deepcopy(before["meta"])
     _save_sb(folder, sb)
     return sb
 
@@ -91,16 +96,21 @@ def settle(folder, before, text, by="cockpit", now=None):
     cur = {str(_n(c, i)): c for i, c in enumerate(sb.get("cuts") or [])}
     bef = {k: _strip(v) for k, v in before["cuts"].items()}
     changed = sorted({int(k) for k in set(cur) | set(bef) if cur.get(k) != bef.get(k)})
+    meta_changed = ("meta" in before) and ((sb.get("meta") or {}) != (before.get("meta") or {}))
     scope = before.get("cut")
-    out_of_scope = [] if scope in (None, "all") else [n for n in changed if n != int(scope)]
-    r = {"changed_cuts": changed, "out_of_scope": out_of_scope, "approval_dropped": False, "clip_redo": [], "feedback_lines": 0, "reply": ""}
-    if out_of_scope:
+    whole = scope in (None, "all")
+    out_of_scope = [] if whole else [n for n in changed if n != int(scope)]
+    r = {"changed_cuts": changed, "out_of_scope": out_of_scope, "meta_changed": meta_changed, "approval_dropped": False, "clip_redo": [], "feedback_lines": 0, "reply": ""}
+    if out_of_scope or (meta_changed and not whole):
         revert(folder, before)
-        r["reply"] = (f"지시 밖 컷 {', '.join(map(str, out_of_scope))} 이 바뀌어 전부 되돌렸어요 — 컷 {scope} 만 다시 시켜 주세요")
+        what = [f"컷 {', '.join(map(str, out_of_scope))}"] if out_of_scope else []
+        if meta_changed and not whole:
+            what.append("meta(띠·parentLine 등)")
+        r["reply"] = f"지시 밖 {' · '.join(what)} 이 바뀌어 전부 되돌렸어요 — 컷 {scope} 만 다시 시켜 주세요"
         return r, 4
-    if not changed:
+    if not changed and not meta_changed:
         r["reply"] = "바뀐 것 없음 — 지시가 대본에 반영되지 않았어요"
-        return r, 0
+        return r, 5
     parts, pic_redo = [], []
     slug = before.get("slug") or os.path.basename(os.path.normpath(folder))
     fb_path = os.path.join(_root_of(folder), "data", "script-feedback", f"{slug}.jsonl")
@@ -129,6 +139,9 @@ def settle(folder, before, text, by="cockpit", now=None):
     if os.path.isfile(ap) and any((before["cuts"].get(str(n)) or {}).get("has_png") or os.path.isfile(os.path.join(folder, "scenes", f"cut{n}.png")) for n in changed):
         os.remove(ap); r["approval_dropped"] = True
     tail = []
+    if meta_changed:
+        diff = [k for k in set(sb.get("meta") or {}) | set(before.get("meta") or {}) if (sb.get("meta") or {}).get(k) != (before.get("meta") or {}).get(k)]
+        parts.append(f"meta {', '.join(sorted(diff))} 바뀜")
     if r["approval_dropped"]:
         tail.append("그림 승인 다시 필요(바뀐 컷에 그림이 있어요)")
     if pic_redo:

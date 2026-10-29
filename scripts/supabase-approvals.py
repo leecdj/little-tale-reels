@@ -27,6 +27,8 @@ KST = dt.timezone(dt.timedelta(hours=9))
 # 🔴 시각 열이 없는 표 (2026-10-29 실측 · PostgREST 스키마): mkt_hooks 는 started_at·finished_at·note 가 없다 — 보내면 400 으로 선점·닫기가 통째로 죽는다.
 #    실패 메모는 doc.note 로(ADR-0755 D2 · finish --doc-note). mkt_requests 는 started_at·finished_at 이 있고 note 대신 reply.
 STAMPLESS = {"mkt_hooks"}
+# 🔴 정렬 열 — mkt_proposals 엔 at 이 없다(slug·status·doc·updated_at) → order=at 이면 400 으로 «못 읽음»이 된다(리뷰 I2).
+ORDER_COL = {"mkt_proposals": "updated_at"}
 
 _spec = importlib.util.spec_from_file_location("sm", os.path.join(HERE, "supabase-mirror.py"))
 sm = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(sm)
@@ -41,8 +43,10 @@ class Approvals:
         self.c = sm.Supa(url, key, transport=transport)
 
     def pending(self, table="mkt_approvals", limit=10, status="pending", where=None):
-        """status 행 목록(기본 pending). where = PostgREST 필터 문자열들(`slug=is.null`) 그대로. 표 없음 → [] · 🔴 401/5xx/연결 실패 → None (리뷰 I2: «없음»과 «못 읽음»을 가른다)."""
-        path = f"{table}?status=eq.{status}" + "".join(f"&{w}" for w in (where or [])) + f"&order=at.asc&limit={limit}"
+        """status 행 목록(기본 pending · `any` 면 상태 필터 없음 — 리뷰 I3). where = PostgREST 필터 문자열들(`slug=is.null`) 그대로.
+        표 없음 → [] · 🔴 401/5xx/연결 실패 → None (리뷰 I2: «없음»과 «못 읽음»을 가른다)."""
+        conds = ([] if status == "any" else [f"status=eq.{status}"]) + list(where or [])
+        path = f"{table}?" + "&".join(conds + [f"order={ORDER_COL.get(table, 'at')}.asc", f"limit={limit}"])
         status, text = self.c._call("GET", path)
         if sm.missing_table(status, text):
             return []
@@ -84,15 +88,19 @@ class Approvals:
             data["reply"] = reply
         if doc_note is not None:                              # P5 — mkt_hooks 의 실패 메모는 doc.note (열이 없다). 있는 doc 을 읽어 note 만 얹는다
             st, tx = self.c._call("GET", f"{table}?id=eq.{id_}&select=doc&limit=1")
-            try:
-                cur = json.loads(tx or "[]")
-                doc = (cur[0].get("doc") if isinstance(cur, list) and cur and isinstance(cur[0], dict) else None) or {}
-            except json.JSONDecodeError:
-                doc = {}
-            if not isinstance(doc, dict):
-                doc = {}
-            doc["note"] = doc_note
-            data["doc"] = doc
+            cur = None
+            if st == 200:
+                try:
+                    cur = json.loads(tx or "[]")
+                except json.JSONDecodeError:
+                    cur = None
+            if isinstance(cur, list) and cur and isinstance(cur[0], dict):   # 🔴 리뷰 I4 — GET 이 실패했으면 doc 를 보내지 않는다(통째로 지우는 것보다 메모를 포기한다)
+                doc = cur[0].get("doc")
+                doc = dict(doc) if isinstance(doc, dict) else {}
+                doc["note"] = doc_note
+                data["doc"] = doc
+            else:
+                print(f"🔺 {table} {id_} 의 doc 을 못 읽어({st}) 메모를 못 얹었어요 — status 만 닫아요", file=sys.stderr)
         status, text = self.c._call("PATCH", f"{table}?id=eq.{id_}", json.dumps(data, ensure_ascii=False), prefer="return=minimal")
         return not (status >= 300 or status == 0 or sm.missing_table(status, text))
 
@@ -118,7 +126,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=("pending", "claim", "finish", "sweep")); ap.add_argument("id", nargs="?")
     ap.add_argument("--captures", action="store_true"); ap.add_argument("--table", help="mkt_approvals(기본) · mkt_captures · mkt_proposals · mkt_hooks · mkt_requests")
-    ap.add_argument("--status", help="finish: done|failed · pending: 집을 상태(기본 pending · 예 picked·requested)"); ap.add_argument("--note"); ap.add_argument("--reply", help="finish: mkt_requests 의 답(reply 열)")
+    ap.add_argument("--status", help="finish: done|failed · pending: 집을 상태(기본 pending · 예 picked·requested · any=상태 무관)"); ap.add_argument("--note"); ap.add_argument("--reply", help="finish: mkt_requests 의 답(reply 열)")
     ap.add_argument("--doc-note", help="finish: mkt_hooks 의 메모 — doc.note 에 얹는다(그 표엔 note·finished_at 열이 없다)")
     ap.add_argument("--field", default="note", choices=("note", "reply"), help="sweep: 시간 초과 메모를 적을 열(mkt_requests 는 reply)")
     ap.add_argument("--from", dest="from_status", default="pending", help="claim: 이 상태인 동안만 선점(기본 pending · 예 picked·requested)")

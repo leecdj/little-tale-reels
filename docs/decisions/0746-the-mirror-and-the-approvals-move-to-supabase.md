@@ -6,6 +6,7 @@ topic: pipeline
 supersedes:
 superseded-by:
 partially-supersedes: 0713 (D6 의 「A 아티팩트 + db 로 시작」 구간을 끝낼 길 — D6 의 종착지(제품 /admin + Supabase)는 그대로)
+partially-superseded-by: 0755 (D4 의 「제안함 = 매일 대본 3편」 구간 — 제안은 사장님이 고른 첫마디에서만 나온다)
 builds-on: 0713 (조종간은 레포에 산다 · D6 종착지) · 0718 (러너는 자기 워크트리에서) · 0481 (운영실 · 공장은 안 고친다)
 ---
 
