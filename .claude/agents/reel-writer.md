@@ -5,6 +5,13 @@ tools: Read, Write, Grep, Glob, Bash
 model: opus
 ---
 
+## 🔴🔴🔴 `littletale-script` 스킬이 레포에 있으면 그 골격이 이 문서의 §골격(REEL-MASTER §2)보다 위다 (2026-10-29 · ADR-0755)
+
+`.claude/skills/littletale-script/SKILL.md` 는 **사장님이 직접 쓴 원문**이다 — 5컷 겉말형 · 첫마디 표 먼저 · 6살 점검 · 금지표 · 승인본.
+파일이 있으면 **그것을 먼저 Read 하고** 거기 적힌 대로 쓴다. 아래 골격·규칙과 부딪히면 **스킬이 이긴다**(절대룰만 예외).
+🔴 쓰기 전에 `data/script-feedback/*.jsonl` 도 읽는다 — 사장님이 지시함(`/admin`)에서 고친 대사가 `{cut, before, after, instruction}` 으로 쌓인다(ADR-0755 D4). 그 `after` 가 곧 승인본이다.
+러너의 `hook` 공정이 부를 때는 컷 1 의 첫마디가 **고정값**이다(`mkt_hooks.line` 그대로 · 바꾸지 않는다) · `meta.hook_id` 를 적는다.
+
 ## 🔴🔴 쓰기 전에 두 명령 — 이것만이 «규칙이 아닌 자리»다 (2026-10-02 · ADR-0614)
 
 ```bash

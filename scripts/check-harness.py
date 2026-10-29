@@ -72,6 +72,15 @@ CONTRACTS = [
                "없어도 터지지 않고 카드의 설명 줄만 빈다.",
     },
     {
+        "art": "data/script-feedback",
+        "writers": ["request-apply.py"],
+        "readers": [".claude/skills/littletale-script/SKILL.md", "reel-writer"],
+        "why": "**사장님이 지시함에서 고친 대사의 원장**(ADR-0755 D4 · 2026-10-29) — `request-apply.py --settle` 이 대사가 바뀐 컷마다 "
+               "`{at, slug, cut, before, after, instruction, by}` 한 줄을 `data/script-feedback/<slug>.jsonl` 에 덧붙이고, `littletale-script` 스킬 4·6번과 "
+               "`reel-writer` 가 대본을 쓰기 전에 읽는다(스킬 7-5 「고친 방식은 4·6번에 추가한다」를 파일로 푼 것 — 러너는 git 을 안 써서 스킬 본문을 못 고친다 · ADR-0718). "
+               "🔴 조용히 틀릴 자리: 쓰는 쪽이 사라지면 사장님이 고친 말이 다음 대본에 안 돌아오고, 그 사실을 아무도 못 본다 — 대본은 그대로 나온다.",
+    },
+    {
         "art": ".ship-check.ok",
         "writers": ["ops/runner.sh"],
         "readers": ["export-episodes.py"],
@@ -307,7 +316,7 @@ CONTRACTS = [
 #    `subprocess` 로 ffmpeg 에 시켜 만드는데, 위 토큰은 전부 «파이썬이 직접 연다» 꼴이라
 #    하나도 안 걸렸다 — 계약이 «더 이상 쓰지 않는다»로 하드 실패했다. 쓰는 방법이
 #    늘어난 것이지 계약이 깨진 게 아니다.
-WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r"^\s*mv\s",
+WRITE_TOKENS = (r"\.write_text\(", r"json\.dump\(", r'open\([^)]*["\']w', r'open\([^)]*["\']a', r"^\s*mv\s",
                 r">\s*\"?\$", r"\.write\(", r"ffmpeg", r"str\(\s*\w+\s*\)\s*\]")
 # 🔴 쓰는/읽는 쪽이 **에이전트**인 계약이 있다 (`brief.skeleton.json` · `brief.en.md`).
 #    에이전트 파일은 산문이라 위의 «코드 모양» 토큰이 하나도 안 걸린다 — 그대로 두면
@@ -2037,6 +2046,44 @@ def check_undocumented_decisions(root, fails, notes):
 EPISODE_FOLDER_SINCE = "2026-09-01"
 
 
+# ── C23. littletale-script 스킬이 있으면 4·6번 끝에 피드백 원장 포인터가 서는가 ── (2026-10-29 · ADR-0755)
+#
+#    사장님 원문 스킬은 «고친 대사를 4·6번에 추가한다»(7-5)고 적었는데 러너는 git 을 안 쓴다(ADR-0718).
+#    그래서 D4 가 추가를 `data/script-feedback/*.jsonl` 로 풀었고, 스킬 4·6번 끝에 「그 파일을 읽어라」 한 줄이 서야
+#    다음 대본이 사장님 교정을 받는다. 🔴 조용히 틀릴 자리: 줄이 빠져도 대본은 나온다 — 교정만 안 돌아온다.
+#    파일이 없으면 ⓘ 만(막지 않는다 · 사장님 원문이 오기 전엔 러너가 picked 를 집지 않는다 · D2).
+P5_SKILL = ".claude/skills/littletale-script/SKILL.md"
+P5_FEEDBACK = "data/script-feedback"
+
+
+def check_p5_skill_pointer(root, fails, notes):
+    p = os.path.join(root, P5_SKILL)
+    if not os.path.isfile(p):
+        notes.append(f"  ⓘ C23 `{P5_SKILL}` 이 아직 없다 — 사장님 원문이 오기 전엔 러너가 picked 첫마디를 집지 않는다(ADR-0755 D2)")
+        return
+    try:
+        txt = open(p, encoding="utf-8").read()
+    except (OSError, UnicodeDecodeError):
+        fails.append(f"C23 `{P5_SKILL}` 을 못 읽었다"); return
+    secs = {}
+    cur = None
+    for ln in txt.splitlines():
+        m = re.match(r"^##\s+(\d+)\.", ln)
+        if m:
+            cur = m.group(1); secs.setdefault(cur, [])
+            continue
+        if cur is not None:
+            secs[cur].append(ln)
+    missing = [n for n in ("4", "6") if not any(P5_FEEDBACK in l for l in secs.get(n, []))]
+    if missing:
+        fails.append(
+            f"C23 `{P5_SKILL}` 의 {'·'.join(missing)}번 끝에 `{P5_FEEDBACK}/*.jsonl` 을 읽으라는 줄이 없다 — "
+            f"사장님이 지시함에서 고친 대사가 다음 대본에 안 돌아온다(ADR-0755 D4). 원문은 한 글자도 고치지 말고 "
+            f"그 절 끝에 포인터 한 줄만 덧붙여라")
+    else:
+        notes.append(f"  ✓ C23 littletale-script 스킬 4·6번이 `{P5_FEEDBACK}` 원장을 가리킨다")
+
+
 def check_published_episodes(root, fails, notes):
     """성과 기록이 있는 편의 폴더가 레포에 있는가 (C12)."""
     ins = pathlib.Path(root) / "data" / "insights"
@@ -2115,6 +2162,7 @@ def main():
     check_doc_commands(root, fails, notes)
     check_undocumented_decisions(root, fails, notes)
     check_published_episodes(root, fails, notes)
+    check_p5_skill_pointer(root, fails, notes)
     print("\n".join(notes))
     if fails:
         print("\n❌ 하네스 계약 실패:")
