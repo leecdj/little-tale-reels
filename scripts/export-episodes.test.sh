@@ -109,7 +109,7 @@ os.remove(os.path.join(R, "data", "insights", "_account.json"))
 outN = exp.build(R, [], now); bsN = exp.db_batches(eps51, {}, account=outN.get("account"))
 print("ACCOUNT_NONE", outN.get("account"), sum(1 for b in bsN for w in b if w["collection"] == "account"))
 # 조종간이 레일·변수 칸을 그리려면 11단계 state 와 라벨(tv·hyp·ending·place)도 문서에 있어야 한다 (Aside 는 모르는 칸을 무시한다)
-mk("2026-11-08-h", {"ep": "EP.29", "title": "h", "test_variable": "hook", "ending": "punch", "place": "밤 거실", "hypothesis": "hh"}, ["scenes/cut1.png"])
+mk("2026-11-08-h", {"ep": "EP.29", "title": "h", "test_variable": "hook", "ending": "punch", "place": "밤 거실", "hypothesis": "hh", "hook_id": "11111111-1111-4111-8111-111111111111"}, ["scenes/cut1.png"])
 h = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}["2026-11-08-h"]
 # ADR-0753 D2 — 러너가 폴더에 적는 공개 URL 셋을 문서로: scenes/.r2-urls.json → pictures(https 목록) · .r2-video.json → video · .runner-note → note · cover 는 pictures[0]
 os.makedirs(os.path.join(R, "output", "drafts", "2026-11-08-h", "scenes"), exist_ok=True)
@@ -117,6 +117,7 @@ json.dump({"cut1.png": "https://r2.test/x/cut1-aaa.png", "cut2.png": "https://r2
 json.dump({"reel.mp4": "https://r2.test/x/reel-ccc.mp4"}, open(os.path.join(R, "output", "drafts", "2026-11-08-h", ".r2-video.json"), "w"))
 open(os.path.join(R, "output", "drafts", "2026-11-08-h", ".runner-note"), "w").write("그림 2장 · 승인 대기\n")
 hh = {e["slug"]: e for e in exp.build(R, [], now)["episodes"]}
+print("HOOK_ID", hh["2026-11-08-h"]["hook_id"], hh["2026-11-01-a"]["hook_id"])
 print("R2", hh["2026-11-08-h"].get("pictures"), hh["2026-11-08-h"].get("video"), hh["2026-11-08-h"].get("note"), hh["2026-11-08-h"]["cover"], hh["2026-11-01-a"].get("pictures"), hh["2026-11-01-a"].get("video"))
 print("STATE_FIELD", h["state"], h["tv"], h["ending"], h["place"], h["hyp"])
 # CLI --db-batch: writes 는 file_path 로 가리키고 문서 파일이 따로 있다 (대화에 50편을 안 붙여 넣기 위해)
@@ -162,6 +163,7 @@ t "P3 — 배치에 account/snapshots 하나 · 기존이면 update+if_version �
 t "P3 — 없던 문서면 set · if_version 없음" "$(g ACCOUNT_SET)" "set False"
 t "P3 — _account.json 없으면 account None · 배치에 account 항목 0" "$(g ACCOUNT_NONE)" "None 0"
 t "ADR-0753 — pictures·video·note 는 폴더 파일에서 · cover 는 첫 그림 https · 없으면 [] 과 None" "$(g R2)" "['https://r2.test/x/cut1-aaa.png', 'https://r2.test/x/cut2-bbb.png'] https://r2.test/x/reel-ccc.mp4 그림 2장 · 승인 대기 https://r2.test/x/cut1-aaa.png [] None"
+t "P5 (ADR-0755) — doc.hook_id 는 storyboard meta.hook_id · 없으면 None" "$(g HOOK_ID)" "11111111-1111-4111-8111-111111111111 None"
 t "문서에 11단계 state 와 라벨 넷" "$(g STATE_FIELD)" "pictured hook punch 밤 거실 hh"
 t "CLI --db-batch 는 file_path 로 (inline data 없음 · 파일 존재)" "$(g CLI_BATCH)" "True False True True"
 t "러너 실측 — 같은 id16 의 episodes·judgments 문서 파일이 갈린다(편 본문 ≠ 판정)" "$(g DOCS_COLLIDE)" "True True 모름"

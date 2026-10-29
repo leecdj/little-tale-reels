@@ -155,6 +155,7 @@ def episode_row(root, slug, folder, meta, ledger, post, now):
         "tv": meta.get("test_variable") or L.get("test_variable"), "hyp": meta.get("hypothesis") or L.get("hypothesis"),
         "ending": meta.get("ending") or L.get("ending"), "place": meta.get("place") or L.get("place"),
         "pictures": pictures, "video": video, "note": note,
+        "hook_id": meta.get("hook_id"),      # P5 (ADR-0755 D2) — 첫마디 행(mkt_hooks.id) · 없으면 null
         "pictures_approved": bool(folder and os.path.isfile(os.path.join(folder, "scenes", ".approved"))),
         "planned_at": _kst(post.get("dueAt")) if requeued else None,
         "buffer": {"post_id": post["id"], "status": post.get("status"), "channel_id": CHANNEL_KR} if post else None,
