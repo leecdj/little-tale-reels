@@ -305,6 +305,11 @@ planned → scripted → script-approved(①) → pictured → pictures-approved
 - **2단계(wonder-words-ai 세션):** `/admin` 「마케팅」 탭에 조종간 페이지 이식(순수 함수·렌더 그대로 · db 어댑터만 교체).
 - **3단계(끝 · 2026-10-28 · [ADR-0753](../../decisions/0753-the-cockpit-is-admin-and-the-artifact-retires.md)):** 러너·제안자·주간 커밋이 아티팩트를 더 안 읽고 안 쓴다. 그림·완성본은 R2 공개 URL 로 폴더 파일(`scenes/.r2-urls.json` · `.r2-video.json`)에 적고 거울이 싣는다.
 
+### 3-11. 🆕 첫마디 먼저 — 고르기·지시가 `/admin` 에 들어온다 (2026-10-29 · 사장님 결정 · [ADR-0755](../../decisions/0755-the-owner-picks-the-first-line-and-the-request-box.md))
+
+설계 본문은 [`2026-10-29-hooks-first-script-flow-design.md`](2026-10-29-hooks-first-script-flow-design.md). 한 줄: 월요일 첫마디 6개 → 사장님이 3~4개 고름 → 러너가 15분 안에 5컷 대본(`littletale-script` 스킬) → 제안함.
+지시함(`mkt_requests`)이 「cut2 를 ○○로」를 받고 러너가 그 컷만 고쳐 답을 남긴다. 매일 대본 3편(§3-10 · ADR-0746 D4)은 끝난다.
+
 ## 4. 갭 → 과업 (값이 싼 것부터)
 
 ### P0 — 오늘·내일 · 0원
