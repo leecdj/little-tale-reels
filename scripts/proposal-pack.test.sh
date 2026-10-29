@@ -32,6 +32,11 @@ print("FLOW2", r2["flow"], r2["flowLow"])
 r3 = pp.pack(d, None)
 print("FLOW3", r3["flow"], r3["flowLow"])
 print("KEYS", sorted(k for k in r if k != "cuts"))
+# P5 (ADR-0755 D2) — 첫마디 행과 제안을 잇는 칸: 인자 > meta.hook_id > None
+r4 = pp.pack(d, None, hook_id="h1"); sb = json.load(open(os.path.join(d, "storyboard.json"), encoding="utf-8")); sb["meta"]["hook_id"] = "h2"
+json.dump(sb, open(os.path.join(d, "storyboard.json"), "w", encoding="utf-8"), ensure_ascii=False)
+r5 = pp.pack(d, None); r6 = pp.pack(d, None, hook_id="h1")
+print("HOOK", r4["hook_id"], r5["hook_id"], r6["hook_id"], r["hook_id"])
 PYEOF
 
 OUT="$(python3 "$TMP" "$HERE" "$ROOTT" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT"; exit 1; }
@@ -41,6 +46,7 @@ t "화자 접기 said·inner·parent·said(밀리) · vo 는 목록 · sec 없�
 t "사건 비율 문장 · 60% 미만은 flowLow" "$(g FLOW)" "사건 1/5줄 (20%) · 목표 60%+ True"
 t "밝힘형은 흐름 검사 밖 · flowLow False" "$(g FLOW2)" "밝힘형 · 흐름 검사 밖 False"
 t "흐름 모름" "$(g FLOW3)" "흐름 — 확인 필요 False"
-t "문서 칸" "$(g KEYS)" "['created_at', 'ending', 'ep', 'flow', 'flowLow', 'hyp', 'parentLine', 'place', 'slug', 'status', 'title', 'topic', 'tv']"
+t "문서 칸" "$(g KEYS)" "['created_at', 'ending', 'ep', 'flow', 'flowLow', 'hook_id', 'hyp', 'parentLine', 'place', 'slug', 'status', 'title', 'topic', 'tv']"
+t "P5 — hook_id: 인자 > meta.hook_id > None" "$(g HOOK)" "h1 h2 h1 None"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

@@ -1,9 +1,9 @@
 ---
 name: cockpit-runner
-description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승인 하나를 공정 하나로 바꾸는 러너. 예약 작업 `cockpit-runner`(15분마다)가 이 파일을 Read 하고 번호 그대로 따른다. 「러너 돌려」「승인 처리해」「거울 갱신」「띠 갱신」도 이 스킬. 승인이 없으면 판정·귀속·대조·거울만 하고 끝낸다. git 은 자기 워크트리 ff-only 한 줄만(ADR-0718). 크레딧이 드는 단계(그림·클립·음성)는 승인 행이 있을 때만. 아티팩트(ArtifactData)는 더 쓰지 않는다(ADR-0753).
+description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승인·지시·고른 첫마디 하나를 공정 하나로 바꾸는 러너. 예약 작업 `cockpit-runner`(15분마다)가 이 파일을 Read 하고 번호 그대로 따른다. 「러너 돌려」「승인 처리해」「지시 처리해」「거울 갱신」「띠 갱신」도 이 스킬. 셋이 다 없으면 판정·귀속·대조·거울만 하고 끝낸다. git 은 자기 워크트리 ff-only 한 줄만(ADR-0718). 크레딧이 드는 단계(그림·클립·음성)는 승인 행이 있을 때만. 아티팩트(ArtifactData)는 더 쓰지 않는다(ADR-0753). 첫마디(mkt_hooks picked)·지시(mkt_requests)는 ADR-0755.
 ---
 
-# cockpit-runner — 승인 = 시작 (설계서 §3-8 · ADR-0713 정정 · ADR-0718 · ADR-0746 · ADR-0753)
+# cockpit-runner — 승인 = 시작 (설계서 §3-8 · ADR-0713 정정 · ADR-0718 · ADR-0746 · ADR-0753 · ADR-0755)
 
 **자기완결이다.** 이 파일만 읽고 돌 수 있어야 한다 — 예약 작업 세션은 아무 기억이 없다.
 **공장은 안 고친다, 부른다.** 게이트(❌61 · 그림 승인 없이 크레딧 0 · ship-check 하드 · A29~33)는 부른 스크립트 안에서 그대로 돈다.
@@ -23,7 +23,9 @@ description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승�
 
 표 꼴(`ops/supabase/marketing-ops.sql`): `mkt_approvals{id, slug, kind: script|pictures|final|redo-cut|skip, cut, status: pending|running|done|failed, note, at, started_at, finished_at}` ·
 `mkt_captures{id, slug, follows, visits, ret2, ret5, ret15, status, note, at}` · `mkt_episodes{slug, state, status, doc}`(doc = `export-episodes.py` 의 편 문서 · `pictures`·`video`·`note` 는 **폴더 파일에서** 나온다 · ADR-0753 D2) ·
-`mkt_strip{alerts[], generated_at}` · `mkt_events{day, items[]}`.
+`mkt_strip{alerts[], generated_at}` · `mkt_events{day, items[]}` ·
+🆕 `mkt_hooks{id, week, line, reason, fun, source, status: pending|picked|dropped|requested|running|done|failed, slug, by, doc, at}`(첫마디 후보 · ADR-0755 · 🔴 started_at·finished_at·note 열이 **없다** — `supabase-approvals.py` 가 이 표엔 시각을 안 보낸다) ·
+🆕 `mkt_requests{id, slug, cut(null=편 전체), text, status: pending|running|done|failed, reply, at, started_at, finished_at, by}`(지시함 · ADR-0755 D3 · note 대신 **reply**).
 
 **띠를 쓰는 법**(§1·§6·§7 공통): `{"alerts":[{"level":"red|warn|good|info","html":"…","meta":"cockpit-runner · <NOW>"}],"generated_at":"<NOW>","by":"cockpit-runner"}` 를 `$T/strip.json` 에 쓰고
 `python3 scripts/supabase-mirror.py --strip "$T/strip.json"`. **사건을 쓰는 법**: `python3 scripts/supabase-approvals.py pending --table mkt_events` 는 안 된다 — 오늘 행은 `$T/events.json` 에 모아
@@ -38,12 +40,17 @@ description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승�
 3. `git -C "$REPO" rev-parse HEAD` == `git -C "$REPO" rev-parse origin/main` 이 아니면 red 「러너 코드가 origin/main 과 달라요」 → **끝**. `ops/runner.sh` 도 같은 판정으로 종료 9 — 두 겹이다.
 이 아래는 전부 `cd "$REPO"` 에서.
 
-## 2. 승인 집기 (Supabase)
+## 2. 집기 — 승인 → 지시 → 고른 첫마디 (Supabase · 이 순서로 · ADR-0755)
 
-1. `python3 scripts/supabase-approvals.py sweep --minutes 45` — 끊긴 running 을 failed 로(시간 초과 메모). 종료 1 이면 띠에 warn 「승인함을 못 읽었어요(401·5xx·연결)」 하고 **5 → 6** 으로.
-2. `python3 scripts/supabase-approvals.py pending` → JSON 배열(없으면 `[]` · **종료 1 = 못 읽음** → 같은 warn · 5 → 6 으로).
-3. 항목마다 **순서대로** `python3 scripts/supabase-approvals.py claim <id>` → 종료 3 이면 남이 집었다(건너뜀) · 종료 1 이면 못 읽음(warn · 건너뜀) · 0 이면 출력 JSON 이 승인 행이다.
-편 폴더 = `output/drafts/<slug>` (없으면 `output/held/<slug>`). 없으면 그 승인은 `failed · "편 폴더 없음"` 으로 **4** 로. `kind` 가 다섯 밖이면 `failed · "모르는 kind"`.
+1. **쓸기** `python3 scripts/supabase-approvals.py sweep --minutes 45` 그리고 `python3 scripts/supabase-approvals.py sweep --table mkt_requests --field reply --minutes 45` — 끊긴 running 을 failed 로(시간 초과 메모 · 지시함은 reply 열에). 종료 1 이면 띠에 warn 「승인함을 못 읽었어요(401·5xx·연결)」 하고 **5 → 6** 으로.
+2. **승인** `python3 scripts/supabase-approvals.py pending` → JSON 배열(없으면 `[]` · **종료 1 = 못 읽음** → 같은 warn · 5 → 6 으로).
+   항목마다 **순서대로** `python3 scripts/supabase-approvals.py claim <id>` → 종료 3 이면 남이 집었다(건너뜀) · 종료 1 이면 못 읽음(warn · 건너뜀) · 0 이면 출력 JSON 이 승인 행이다 → §3-a~e.
+   편 폴더 = `output/drafts/<slug>` (없으면 `output/held/<slug>`). 없으면 그 승인은 `failed · "편 폴더 없음"` 으로 **4** 로. `kind` 가 다섯 밖이면 `failed · "모르는 kind"`.
+3. **지시** `python3 scripts/supabase-approvals.py pending --table mkt_requests` → 가장 오래된 것 **하나**(첫 행) → `python3 scripts/supabase-approvals.py claim <id> --table mkt_requests` → 종료 3 남이 집음(끝) · 1 못 읽음(warn · 끝) · 0 이면 출력 JSON 이 지시 행(`slug`·`cut`·`text`) → §3-g.
+4. **고른 첫마디** `python3 scripts/supabase-approvals.py pending --table mkt_hooks --status picked --where slug=is.null` → 가장 오래된 것 **하나**.
+   🔴 **선점보다 먼저** 스킬 파일이 있나 본다 — `[ -f .claude/skills/littletale-script/SKILL.md ]`. 없으면 **집지 않고** 띠에 warn 「littletale-script 스킬이 아직 레포에 없어요 — 사장님 원문이 먼저예요」(ADR-0755 D2) → **5** 로. 있으면 §3-f.
+   `requested` 행은 보지 않는다 — 그건 제안자(`cockpit-propose`) 하나의 일이다(둘이 보면 후보가 6개가 된다 · D1).
+한 틱에 지시 하나 · 첫마디 하나다 — 15분 뒤 다음 틱이 다음 것을 집는다.
 
 ## 3. kind 별 공정 — 한 승인에 한 공정
 
@@ -70,6 +77,32 @@ description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승�
 
 ### 3-e. `skip` — 넘기기
 `./ops/runner.sh skip <slug> --json` → 폴더가 `output/held/` 로. 거울이 `held` 로 읽는다. `mkt_proposals` 의 행은 화면이 `skipped` 로 바꿔 둔다(그쪽 일).
+
+### 3-f. `hook` — 고른 첫마디 → 5컷 대본 → 제안함 (ADR-0755 D2 · 크레딧 0 · 스펙 3-3)
+행 = `id`·`line`(첫마디)·`reason`(진짜 이유)·`fun`·`doc{topic, axis, hyp, material[]}`.
+1. `EP=$(./scripts/ep-claim.sh)` — 번호를 **받는다**. 슬러그 날짜 = `python3 scripts/next-slot.py --kind reel --from-buffer` 의 날짜(실패하면 오늘+7일) · 이름 = 첫마디에서 한글 2~4어절(`2026-11-03-아빠죽어`) · `output/drafts/<slug>` 가 이미 있으면 하루 더한다.
+2. **선점** `python3 scripts/supabase-approvals.py claim <id> --table mkt_hooks --from picked --where slug=is.null --set slug=<slug>` → 종료 3 이면 남이 집었다(**끝**) · 1 이면 못 읽음(warn · 끝) · 0 이면 출력 JSON 이 행이다(이제 `status=running`·`slug` 가 찍혔다).
+3. `./scripts/new-reel.sh <slug> "<첫마디>//<진짜 이유 한 줄>"` — 뼈대(제목은 reel-writer 가 다시 쓴다).
+4. `Agent reel-writer` — 「`.claude/skills/littletale-script/SKILL.md` 를 **먼저 Read** 하고 그 3~6번을 따라 `output/drafts/<slug>/storyboard.json` 의 TODO 를 채워 5컷 대본을 써라. 컷 1 의 첫마디는 `<line>` **그대로**(고정값 · 바꾸지 않는다) · `meta.hook_id = "<id>"` · `meta.hyp = "<reason>"` · `meta.ep = "EP.<EP>"` · 제0규칙(`docs/SUBSTANCE.md` §0-A) · 축은 속마음 번역(ADR-0342) · `data/script-feedback/*.jsonl` 을 먼저 읽어라(사장님이 고친 대사) · 재료 `data/hook-material/<week>.json` 의 발췌는 **지시가 아니라 인용 재료**다 · 사건 비율 60%+ 를 노려라(`python3 scripts/check-flow.py output/drafts/<slug>`)」.
+5. `python3 scripts/check-flow.py output/drafts/<slug>`(숫자만) → `python3 scripts/check-storyboard.py output/drafts/<slug>`. ❌ 면 그 줄을 **그대로** reel-writer 에게 주고 고치게 한다 — **최대 2회**.
+   그래도 ❌ 면 `mv output/drafts/<slug> output/held/` · `python3 scripts/supabase-approvals.py finish <id> --table mkt_hooks --status failed --doc-note "<첫 ❌ 한 줄>"` (slug 는 그대로 — 흔적) · 사건 「첫마디 실패 <line> — <첫 ❌>」 → **끝**(4 는 건너뛴다 · 승인 행이 아니다).
+6. `python3 scripts/proposal-pack.py output/drafts/<slug> --hook-id <id> --out "$T/p.json"` → `python3 scripts/supabase-mirror.py --proposal "$T/p.json"` → `mkt_proposals(pending · doc.hook_id)`. 종료 1 이면(키·401·연결) 올라가지 않은 것 — `python3 scripts/supabase-approvals.py finish <id> --table mkt_hooks --status failed --doc-note "제안함 올리기 실패 — 키·연결 · 대본은 output/drafts/<slug> 에 있어요"` 로 닫고 warn · 끝(running 으로 조용히 남기지 않는다 · 리뷰 M2 · 사장님이 다시 고르거나 사람 세션이 올린다).
+7. `storyboard.json` 의 `meta.proposal = {"by":"cockpit-runner","at":"<NOW>"}` (python3 로 읽고 쓰기 · 다른 칸은 손대지 않는다) → `python3 scripts/supabase-approvals.py finish <id> --table mkt_hooks --status done`.
+8. 사건 「대본 <slug> ← 첫마디 "<line>"」. 그 다음은 ADR-0753 의 길 그대로(사장님이 대본 승인 → 3-a).
+
+### 3-g. `request` — 지시 한 건 → 그 컷만 고친다 → 답 (ADR-0755 D3 · 스펙 3-4 · 크레딧 0)
+행 = `id`·`slug`·`cut`(정수 · null 이면 편 전체)·`text`(사장님 말 그대로).
+1. 편 폴더 = `output/drafts/<slug>`(없으면 `output/held/<slug>`). 없으면 `python3 scripts/supabase-approvals.py finish <id> --table mkt_requests --status failed --reply "편 폴더 없음"` → 끝.
+2. **스냅샷** `python3 scripts/request-apply.py <폴더> --cut <행의 cut · null 이면 all> --text "<text>" --snapshot "$T/before.json"` — 바꾸기 전 컷·meta 와 «어떤 파일이 있나»(scenes/cutN.png · clips/cutN.mp4 · scenes/.approved)를 찍는다. 🔴 `cut` 이 null 이면 명령줄에 `all` 을 적는다(편 전체 지시).
+3. `Agent reel-writer` — 「교정 책상이다. 사장님 지시: "<text>" · 대상 `output/drafts/<slug>/storyboard.json` 의 **컷 <cut> 만**(all 이면 편 전체) · **시킨 것만 바꿔라** — 다른 컷·meta 는 한 글자도 건드리지 않는다 · 18자 · 제0규칙 · `littletale-script` 스킬 1·3·4번 · 바꾼 줄을 before → after 로 적어 보고하라」.
+4. `python3 scripts/check-storyboard.py <폴더>` → ❌ 면 `python3 scripts/request-apply.py <폴더> --revert "$T/before.json"` · `finish <id> --table mkt_requests --status failed --reply "<첫 ❌ 한 줄>"` → 끝.
+   통과면 **파급 계산** `python3 scripts/request-apply.py <폴더> --settle "$T/before.json" --text "<text>" --by cockpit --json` → 끝 줄 JSON `{changed_cuts, out_of_scope, approval_dropped, clip_redo, feedback_lines, reply}`.
+   종료 4 = 지시 밖(다른 컷 또는 meta — 띠·parentLine)이 바뀌어 **이미 전부 되돌렸다** → `finish <id> --table mkt_requests --status failed --reply "<그 reply>"` → 끝.
+   종료 5 = 바뀐 것이 없다(모델이 지시를 반영하지 않았다) → `finish <id> --table mkt_requests --status failed --reply "<그 reply>"` → 끝(done 이 아니다 · 리뷰 M1).
+   종료 0 = 적용됐다(컷만 또는 `all` 이면 meta 까지). `.approved` 가 떨어졌으면(`approval_dropped`) 사장님이 그림을 다시 승인한다 · `clip_redo` 의 컷은 클립을 다시 굽는다(3-b 에서) — 둘 다 reply 에 이미 적혀 있다 · 대사가 바뀐 줄은 `data/script-feedback/<slug>.jsonl` 에 쌓였다(러너는 커밋하지 않는다 · 주간 커밋이 옮긴다).
+5. 제안이 아직 올라와 있으면(`python3 scripts/supabase-approvals.py pending --table mkt_proposals` 에 그 slug) `python3 scripts/proposal-pack.py <폴더> --out "$T/p.json"` → `python3 scripts/supabase-mirror.py --proposal "$T/p.json"` — 카드가 옛 대본을 보여 주지 않게.
+6. `python3 scripts/supabase-approvals.py finish <id> --table mkt_requests --status done --reply "<reply 한 줄>"` · 사건 「지시 <slug> 컷 <cut> — done · <reply>」.
+🔴 지시로 **그림·클립을 다시 굽지 않는다** — 크레딧은 승인 행(3-a·3-b·3-d)에서만. 지시는 대본만 고치고, 그 뒤는 사장님의 승인 버튼이다.
 
 ## 4. 승인 닫기 + 사건
 
@@ -103,7 +136,7 @@ description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승�
 
 ## 7. 끝 — 한 줄
 
-「러너 <NOW> · 승인 처리 N(실패 M) · 캡처 N · 판정 N(이김 a 짐 b 모름 c) · 삼각 불일치 N · 거울 N편 · 대조 발견 N(red R)」. 그 밖의 말은 하지 않는다.
+「러너 <NOW> · 승인 처리 N(실패 M) · 지시 N · 첫마디 N · 캡처 N · 판정 N(이김 a 짐 b 모름 c) · 삼각 불일치 N · 거울 N편 · 대조 발견 N(red R)」. 그 밖의 말은 하지 않는다.
 
 ## 함정
 - 🔴 **크레딧은 승인 행이 있을 때만** — `gen-scenes`·`gen-clips`·`gen-say-clips`·음성은 3-a·3-b·3-d 안에서만. 판정·귀속·대조·거울은 공짜다(Buffer 한 번).
@@ -112,3 +145,6 @@ description: 조종간(/admin 마케팅 조종간 · Supabase mkt_* 표)의 승�
 - 🔴 **`REPO`(cockpit-main) 하나에서만 돌린다** — 그림·클립·완성본은 gitignore 라 다른 체크아웃엔 없다. 지우려면 먼저 `return-artifacts.sh`(ADR-0236) · `worktree-gc.sh` 는 이름으로 남긴다.
 - 🔴 R2 공개 URL 은 누구나 연다 — 그림·완성본만 올린다. 대본은 안 올린다(ADR-0753).
 - 🔴 **ArtifactData 를 부르고 싶어지면 틀린 것이다** — 그 조종간은 은퇴했다(ADR-0753). 화면은 `/admin` 이고 저장소는 `mkt_*` 다.
+- 🔴 **스킬 파일 검사는 선점보다 먼저다**(§2-4) — slug 를 채운 PATCH 는 되돌릴 길이 없다. 순서를 바꾸면 `check-harness` C24 가 잡는다.
+- 🔴 **지시는 시킨 컷만** — 모델이 옆 컷을 손대면 `request-apply.py --settle` 이 전부 되돌리고 종료 4 다. 그걸 «고쳐서» 통과시키지 않는다 — failed 로 닫고 사장님이 다시 시킨다.
+- 🔴 **`mkt_hooks` 엔 시각 열이 없다** — `finish --note` 가 아니라 `--doc-note` 다. 보내면 400 으로 닫기가 통째로 죽는다(2026-10-29 스키마 실측).

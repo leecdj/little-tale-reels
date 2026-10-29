@@ -42,6 +42,52 @@ calls.clear(); c4.finish("u1", "done", now="n"); print("FINISH_NONOTE", "note" i
 env = {k: v for k, v in os.environ.items() if k not in ("WWAI_SUPABASE_URL", "WWAI_SUPABASE_SERVICE_KEY")}; env["LT_ENV_FILE"] = "/nonexistent"
 out = subprocess.run([sys.executable, os.path.join(sys.argv[1], "supabase-approvals.py"), "pending"], capture_output=True, text=True, env=env)
 print("CLI_NOKEY", out.returncode, out.stdout.strip())
+# ── P5 (ADR-0755 · 2026-10-29) — 표·조건 일반화: hooks 의 picked 선점은 «slug 를 채우는 PATCH» 하나 · requests 의 답은 reply 열
+calls.clear()
+def fakep5(m, u, b, h):
+    calls.append((m, u, b, h))
+    if m == "GET": return (200, "[]")
+    if m == "PATCH" and "id=eq.h1" in u: return (200, json.dumps([{"id": "h1", "status": "running", "slug": "x"}]))
+    if m == "PATCH": return (200, "[]")
+    return (500, "boom")
+c5 = sa.Approvals("https://x.supabase.co", "k", transport=fakep5)
+c5.pending(table="mkt_hooks", status="picked", where=["slug=is.null"]); print("PATH_PICKED", calls[-1][1].split("/rest/v1/", 1)[1])
+r5 = c5.claim("h1", table="mkt_hooks", from_status="picked", where=["slug=is.null"], set_={"slug": "x"}, now="n"); b5 = json.loads(calls[-1][2])
+print("CLAIM_PICKED", calls[-1][0], calls[-1][1].split("/rest/v1/", 1)[1], f"slug={b5.get('slug')}", f"status={b5.get('status')}", "started_at" in b5, r5["slug"])
+# mkt_hooks 엔 시각 열이 없다(2026-10-29 PostgREST 스키마 실측) — finish 는 finished_at 을 안 보내고 --doc-note 는 있는 doc 을 읽어 note 만 얹는다
+def fakehook(m, u, b, h):
+    calls.append((m, u, b, h))
+    if m == "GET": return (200, json.dumps([{"doc": {"topic": "센 말", "axis": "a"}}]))
+    return (204, "")
+c6 = sa.Approvals("https://x.supabase.co", "k", transport=fakehook); calls.clear()
+ok6 = c6.finish("h1", "failed", table="mkt_hooks", doc_note="S47 길이", now="n"); b8 = json.loads(calls[-1][2])
+print("FINISH_HOOK", ok6, calls[0][0], "select=doc" in calls[0][1], calls[-1][0], "finished_at" in b8, b8["status"], b8["doc"]["note"], b8["doc"]["topic"], len(calls))
+c6.finish("h1", "done", table="mkt_hooks", now="n"); b9 = json.loads(calls[-1][2]); print("FINISH_HOOK_DONE", sorted(b9), len(calls))
+# 리뷰 I4 — doc 를 읽는 GET 이 실패하면(503·연결) doc 를 보내지 않는다 — 통째로 지우는 것보다 메모를 포기한다
+def fake503(m, u, b, h):
+    calls.append((m, u, b, h))
+    if m == "GET": return (503, "<html>unavailable</html>")
+    return (204, "")
+c7 = sa.Approvals("https://x.supabase.co", "k", transport=fake503); calls.clear()
+ok7 = c7.finish("h1", "failed", table="mkt_hooks", doc_note="S47", now="n"); b10 = json.loads(calls[-1][2]); print("DOCNOTE_503", ok7, "doc" in b10, b10["status"])
+# 리뷰 I2 — mkt_proposals 엔 at 열이 없다(slug·status·doc·updated_at) → order 는 updated_at · 리뷰 I3 — --status any 는 상태 필터를 뺀다
+calls.clear(); c5.pending(table="mkt_proposals"); print("ORDER_PROPOSALS", calls[-1][1].split("/rest/v1/", 1)[1])
+calls.clear(); c5.pending(table="mkt_hooks", status="any", where=["week=eq.2026-11-02"]); print("STATUS_ANY", calls[-1][1].split("/rest/v1/", 1)[1])
+print("CLAIM_RACE", c5.claim("h2", table="mkt_hooks", from_status="picked", where=["slug=is.null"], set_={"slug": "y"}, now="n"), c3.claim("h1", table="mkt_hooks", from_status="picked", now="n"))
+c5.finish("h1", "done", table="mkt_requests", reply="컷 2 고침", now="n"); b6 = json.loads(calls[-1][2]); print("FINISH_REPLY", f"reply={b6.get('reply')}", f"note_absent={'note' not in b6}", "id=eq.h1" in calls[-1][1])
+envp5 = dict(os.environ, LT_ENV_FILE="/nonexistent", WWAI_SUPABASE_URL="https://x.supabase.co", WWAI_SUPABASE_SERVICE_KEY="k", LT_SUPA_FAKE_STATUS="200")
+S = os.path.join(sys.argv[1], "supabase-approvals.py")
+o1 = subprocess.run([sys.executable, S, "pending", "--table", "mkt_hooks", "--status", "picked", "--where", "slug=is.null"], capture_output=True, text=True, env=envp5)
+o2 = subprocess.run([sys.executable, S, "claim", "h1", "--table", "mkt_hooks", "--from", "picked", "--where", "slug=is.null", "--set", "slug=x"], capture_output=True, text=True, env=envp5)
+o3 = subprocess.run([sys.executable, S, "finish", "h1", "--table", "mkt_requests", "--status", "done", "--reply", "컷 2 고침"], capture_output=True, text=True, env=envp5)
+o4 = subprocess.run([sys.executable, S, "finish", "h1", "--table", "mkt_requests", "--status", "picked"], capture_output=True, text=True, env=envp5)
+print("CLI_P5", o1.returncode, o1.stdout.strip(), o2.returncode, o3.returncode, o4.returncode)
+# P5 — 끊긴 running 쓸기를 mkt_requests 에도: 그 표엔 note 열이 없어 reply 에 적는다(안 그러면 400 으로 쓸기 전체가 죽는다)
+calls.clear(); c4.sweep(table="mkt_requests", minutes=45, now="2026-10-28T14:00+09:00", field="reply"); b7 = json.loads(calls[-1][2])
+print("SWEEP_FIELD", "mkt_requests" in calls[-1][1], "reply" in b7, "note" in b7, b7["status"])
+o5 = subprocess.run([sys.executable, S, "sweep", "--table", "mkt_requests", "--field", "reply"], capture_output=True, text=True, env=envp5)
+print("CLI_SWEEP_FIELD", o5.returncode)
+o6 = subprocess.run([sys.executable, S, "pending", "--table", "mkt_hooks", "--status", "any", "--where", "week=eq.2026-11-02"], capture_output=True, text=True, env=envp5); print("CLI_ANY", o6.returncode, o6.stdout.strip())
 PYEOF
 OUT="$(python3 "$TMP" "$HERE" 2>&1)" || { echo "❌ 실행 실패:"; echo "$OUT" | tail -5; exit 1; }
 g() { printf '%s\n' "$OUT" | grep "^$1 " | cut -d' ' -f2-; }
@@ -56,5 +102,15 @@ t "CLI 키 없음 → 종료 0 · 빈 배열" "$(g CLI_NOKEY)" "0 []"
 t "리뷰 I2 — 401 은 None · error · False" "$(g ERR401)" "None error False"
 t "리뷰 I3 — sweep: running 이고 started_at 이 45분 전보다 이르면 failed(시간 초과) · 2행" "$(g SWEEP)" "2 True True failed True PATCH"
 t "finish 는 note 없으면 note 를 안 보낸다" "$(g FINISH_NONOTE)" "False"
+t "P5 — pending --status picked --where slug=is.null 이 그 조건을 경로에 그대로 싣는다" "$(g PATH_PICKED)" "mkt_hooks?status=eq.picked&slug=is.null&order=at.asc&limit=10"
+t "P5 — claim --from picked --where slug=is.null --set slug=x 가 한 PATCH · 본문에 slug·status running · mkt_hooks 엔 started_at 없음(열이 없다)" "$(g CLAIM_PICKED)" "PATCH mkt_hooks?id=eq.h1&status=eq.picked&slug=is.null slug=x status=running False x"
+t "P5 — finish mkt_hooks: finished_at 안 보냄 · --doc-note 는 GET select=doc 뒤 note 만 얹음(topic 보존) · done 은 status 만" "$(g FINISH_HOOK) $(g FINISH_HOOK_DONE)" "True GET True PATCH False failed S47 길이 센 말 2 ['status'] 3"
+t "P5 — claim 반환 0행은 None(남이 집었다) · 401 은 error" "$(g CLAIM_RACE)" "None error"
+t "P5 — finish --reply 는 reply 열에 · --note 없으면 note 를 안 보낸다" "$(g FINISH_REPLY)" "reply=컷 2 고침 note_absent=True True"
+t "P5 — sweep --field reply 는 시간 초과 메모를 reply 열에 (note 는 안 보낸다) · CLI 도 받는다" "$(g SWEEP_FIELD) $(g CLI_SWEEP_FIELD)" "True True False failed 0"
+t "리뷰 I4 — --doc-note 의 GET 이 503 이면 doc 를 안 보내고 status 만(True · doc 없음)" "$(g DOCNOTE_503)" "True False failed"
+t "리뷰 I2 — mkt_proposals 는 at 열이 없어 order=updated_at.asc" "$(g ORDER_PROPOSALS)" "mkt_proposals?status=eq.pending&order=updated_at.asc&limit=10"
+t "리뷰 I3 — --status any 는 상태 필터를 빼고 where 만 · CLI 도 받는다" "$(g STATUS_ANY) $(g CLI_ANY)" "mkt_hooks?week=eq.2026-11-02&order=at.asc&limit=10 0 []"
+t "P5 — CLI 가 --status·--from·--where·--set·--reply 를 받는다 (가짜 200 · 빈 본문 → pending [] · claim 3 · finish 0 · finish 의 status 는 done|failed 만 → 2)" "$(g CLI_P5)" "0 [] 3 0 2"
 echo "PASS $PASS FAIL $FAIL"
 [ "$FAIL" -eq 0 ]

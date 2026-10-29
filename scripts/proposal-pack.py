@@ -12,7 +12,7 @@ flow: check-flow.py 출력에서 「드라마 N줄 · 사건 M (P%)」 → 「�
       「밝힘형」 → 「밝힘형 · 흐름 검사 밖」 · 못 읽으면 「흐름 — 확인 필요」.
 
 사용법:
-  python3 scripts/proposal-pack.py <폴더> [--out <json>]     # check-flow 를 돌려 flow 를 채운다
+  python3 scripts/proposal-pack.py <폴더> [--out <json>] [--hook-id <uuid>]     # check-flow 를 돌려 flow 를 채운다 · hook_id 는 인자 > meta.hook_id (P5)
 """
 import argparse, datetime as dt, json, os, re, subprocess, sys
 
@@ -47,7 +47,8 @@ def flow_text(out):
     return "흐름 — 확인 필요", False
 
 
-def pack(folder, flow_out):
+def pack(folder, flow_out, hook_id=None):
+    """hook_id (P5 · ADR-0755 D2): 인자 > storyboard meta.hook_id > None — 첫마디 행(mkt_hooks.id)과 제안을 잇는 칸."""
     sb = json.load(open(os.path.join(folder, "storyboard.json"), encoding="utf-8"))
     m = sb.get("meta") or {}
     cuts = []
@@ -64,16 +65,17 @@ def pack(folder, flow_out):
         "tv": m.get("test_variable"), "ending": m.get("ending"), "place": m.get("place"),
         "parentLine": _clean(m.get("parentLine")),
         "cuts": cuts, "flow": flow, "flowLow": low,
+        "hook_id": hook_id or m.get("hook_id") or None,
         "status": "pending", "created_at": dt.datetime.now(KST).isoformat(timespec="minutes"),
     }
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("folder"); ap.add_argument("--out")
+    ap.add_argument("folder"); ap.add_argument("--out"); ap.add_argument("--hook-id", help="mkt_hooks.id (P5 · 러너 hook 공정) · 없으면 meta.hook_id")
     a = ap.parse_args()
     r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "check-flow.py"), a.folder], capture_output=True, text=True)
-    doc = pack(a.folder, (r.stdout or "") + (r.stderr or ""))
+    doc = pack(a.folder, (r.stdout or "") + (r.stderr or ""), hook_id=a.hook_id)
     text = json.dumps(doc, ensure_ascii=False, indent=1)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:

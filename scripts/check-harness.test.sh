@@ -711,6 +711,63 @@ t "C20: 줄번호를 맞게 집는다"                         "$OUT" "LINE \[3\
 t "C20: 아픈 파일을 반려하고 «» 처방을 말한다"        "$OUT" "SICK 1 True"
 t "C20: 멀쩡한 파일은 «0건» 긍정 증거를 남긴다"       "$OUT" "WELL 0 True"
 
+echo "▶ C23 — littletale-script 스킬이 있으면 4·6번 끝에 피드백 원장 포인터가 서야 한다 (ADR-0755 D4 · P5 Task 6)"
+OUT="$(python3 - "$TMPD" <<'PY'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+root = os.path.join(sys.argv[1], "c23"); sk = os.path.join(root, ".claude", "skills", "littletale-script"); os.makedirs(sk)
+def run():
+    f, n = [], []; ch.check_p5_skill_pointer(root, f, n); return f, n
+f, n = run(); print("ABSENT", len(f), any("ⓘ" in x and "littletale-script" in x for x in n))
+body = "---\nname: littletale-script\n---\n# 속마음 동화\n## 1. 형식\n표\n## 4. 금지\n| 금지 |\n## 5. 배우\nx\n## 6. 승인본\n**아빠 죽어**\n## 7. 작업 순서\n1. x\n"
+open(os.path.join(sk, "SKILL.md"), "w", encoding="utf-8").write(body)
+f, n = run(); print("NOPOINTER", len(f), all("C23" in x for x in f), "4" in (f[0] if f else ""), "6" in (f[0] if f else ""))
+body2 = body.replace("| 금지 |\n", "| 금지 |\n> `data/script-feedback/*.jsonl` 을 먼저 읽어라\n").replace("**아빠 죽어**\n", "**아빠 죽어**\n> `data/script-feedback/*.jsonl` 도 읽어라\n")
+open(os.path.join(sk, "SKILL.md"), "w", encoding="utf-8").write(body2)
+f, n = run(); print("POINTED", len(f), any("C23" in x for x in n))
+body3 = body.replace("## 7. 작업 순서\n", "## 7. 작업 순서\n`data/script-feedback/*.jsonl`\n")
+open(os.path.join(sk, "SKILL.md"), "w", encoding="utf-8").write(body3)
+f, n = run(); print("WRONGPLACE", len(f))
+PY
+)"
+t "C23: 스킬 파일이 없으면 ⓘ 만 (막지 않는다)"              "$OUT" "ABSENT 0 True"
+t "C23: 포인터 없는 4·6번은 ❌ 하나로 둘을 말한다"           "$OUT" "NOPOINTER 1 True True True"
+t "C23: 4·6번 끝에 포인터가 서면 ✓"                         "$OUT" "POINTED 0 True"
+t "C23: 다른 절(7번)에만 있으면 4·6번은 여전히 ❌"           "$OUT" "WRONGPLACE 1"
+
+echo "▶ C24 — 조종간 스킬 셋의 P5 배선 (ADR-0755 · P5 Task 7): 러너 request-apply 스냅샷·settle · 스킬 검사가 선점보다 먼저 · 제안자 hooks-pack·--hooks · 주간 커밋 원장 둘 · ArtifactData 호출 0"
+OUT="$(python3 - "$TMPD" <<'PY'
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("ch", "scripts/check-harness.py")
+ch = importlib.util.module_from_spec(spec); spec.loader.exec_module(ch)
+root = os.path.join(sys.argv[1], "c24")
+def put(name, body):
+    d = os.path.join(root, ".claude", "skills", name); os.makedirs(d, exist_ok=True); open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8").write(body)
+def run():
+    f, n = [], []; ch.check_p5_skill_wiring(root, f, n); return f, n
+put("cockpit-runner", "# runner\n## 2\nclaim <id> --table mkt_hooks --from picked --where slug=is.null --set slug=x\n## 3\n")
+put("cockpit-propose", "# propose\n매일 3편\n")
+put("cockpit-ledger-commit", "# ledger\ndata/insights data/judgments data/episodes.json\n")
+f, n = run(); print("BARE", len(f), all("C24" in x for x in f), any("--snapshot" in x for x in f), any("--settle" in x for x in f), any("hooks-pack" in x for x in f), any("--hooks" in x for x in f), any("script-feedback" in x for x in f), any("hook-material" in x for x in f), any("선점" in x for x in f))
+put("cockpit-runner", "# runner\n## 2\n.claude/skills/littletale-script/SKILL.md 가 없으면 집지 않는다\nclaim <id> --table mkt_hooks --from picked --where slug=is.null --set slug=x\n## 3\nrequest-apply.py <폴더> --cut n --snapshot before.json\nrequest-apply.py <폴더> --settle before.json\n")
+put("cockpit-propose", "# propose\nhooks-pack.py --week\nsupabase-mirror.py --hooks rows.json\n")
+put("cockpit-ledger-commit", "# ledger\ndata/insights data/judgments data/episodes.json data/hook-material data/script-feedback\n")
+f, n = run(); print("WIRED", len(f), any("C24" in x for x in n))
+put("cockpit-propose", "# propose\nhooks-pack.py --week\nsupabase-mirror.py --hooks rows.json\nArtifactData 로 proposals/x 를 set 한다\n")
+f, n = run(); print("ARTIFACT", len(f), any("ArtifactData" in x for x in f))
+put("cockpit-propose", "# propose\nhooks-pack.py --week\nsupabase-mirror.py --hooks rows.json\n🔴 ArtifactData 는 부르지 않는다(ADR-0753)\n")
+f, n = run(); print("NEGATION", len(f))
+put("cockpit-runner", "# runner\n## 2\nclaim <id> --table mkt_hooks --from picked --where slug=is.null --set slug=x\n.claude/skills/littletale-script/SKILL.md 가 없으면 집지 않는다\n## 3\nrequest-apply.py <폴더> --cut n --snapshot before.json\nrequest-apply.py <폴더> --settle before.json\n")
+f, n = run(); print("ORDER", len(f), any("선점" in x and "먼저" in x for x in f))
+PY
+)"
+t "C24: 맨 스킬 셋 → 여덟 가지 빠짐을 전부 말한다"             "$OUT" "BARE [1-9] True True True True True True True True"
+t "C24: 다 배선되면 ✓"                                        "$OUT" "WIRED 0 True"
+t "C24: ArtifactData 를 «부르는» 줄은 ❌"                     "$OUT" "ARTIFACT 1 True"
+t "C24: 「부르지 않는다」 같은 부정문은 통과"                  "$OUT" "NEGATION 0"
+t "C24: 스킬 파일 검사가 선점 뒤에 오면 ❌ (되돌릴 길이 없다)" "$OUT" "ORDER 1 True"
+
 # 🔴 판정은 **맨 끝**이다. 2026-10-01 까지 이 줄이 487행에 박혀 있어서, 그 뒤에 붙은
 #    C10·C11·C12 시험은 `✗` 를 찍고도 **exit 0** 이었다 — 「막는 게이트」와 「헛도는
 #    게이트」는 겉이 같다(CLAUDE.md §11). 새 시험은 이 줄 **위에** 붙인다.

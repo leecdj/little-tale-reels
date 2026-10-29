@@ -166,6 +166,8 @@ ADR 번호(ADR-0174)·규칙 번호(ADR-0193)와 **같은 장치**다. 세는 �
 🆕 **조종간 경로** (2026-10-16 · P2 · 화면은 2026-10-28 부터 https://littletale.co.kr/admin › 마케팅 조종간 · ADR-0753): 사장님은 아래 명령을 **치지 않는다** — 조종간에서
 대본·그림·완성본 **승인 셋**을 누르면 러너(`.claude/skills/cockpit-runner/SKILL.md`)가 아래 순서를 **그대로** 돈다(④→⑨ 는 `ops/runner.sh` 가 양 끝을,
 가운데는 `make-reel` Phase 5 ~ 6-9 를). 손으로 돌리는 순서는 그대로 살아 있다 — 러너는 치지 않고 **부른다**.
+🆕 **첫마디·지시** (2026-10-29 · [ADR-0755](decisions/0755-the-owner-picks-the-first-line-and-the-request-box.md)): ⓪~③ 은 이제 **사장님이 고른 첫마디**에서 시작한다 — 월요일 후보 6개(`cockpit-propose` · `hooks-pack.py`) → 고르면 러너 §3-f 가 `littletale-script` 스킬(사장님 원문 · `.claude/skills/littletale-script/SKILL.md`)로 5컷을 쓰고 `proposal-pack.py --hook-id` 로 제안함에 올린다.
+   대본·그림 단계의 「cut2 를 ○○로」는 `/admin` 지시 칸 → 러너 §3-g(`request-apply.py` 스냅샷·settle · **그 컷만**). 고친 대사는 `data/script-feedback/<slug>.jsonl` 에 쌓인다.
 
 ```bash
 ./scripts/ep-claim.sh                            # ⓪ EP 번호를 **받는다** (세지 않는다 · §3-E)
