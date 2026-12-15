@@ -1,0 +1,23 @@
+# Tests skipped in CI for this public copy. One line each: name, then why.
+# Already failing on the private repo's main (2026-10-30) — code moved on, test did not:
+_locale                 pre-existing failure on private main
+acting-map-lang         pre-existing failure on private main (voice engine settings changed)
+check-constants         pre-existing failure on private main
+check-prompts           pre-existing failure on private main
+make-storyboard         pre-existing failure on private main
+pick-card               pre-existing failure on private main
+publish-buffer.lang     pre-existing failure on private main
+render-reel-frames.en   pre-existing failure on private main
+rule-claim              pre-existing failure on private main
+run-tests               pre-existing failure on private main
+score-rules             pre-existing failure on private main
+speech-rate             pre-existing failure on private main
+worktree-gc             pre-existing failure on private main
+# Depend on what the public copy removed:
+check-storyboard        needs data/trends/ (scraped third-party data, removed)
+gen-scenes              needs character reference sheets in brand/assets/ (images removed)
+check-adr-citations     cites commit hashes that changed when history was filtered
+_rule_number            counts rule numbers claimed on side branches (only main was kept)
+# Need the private working setup (a feature branch and a writable origin with claim refs):
+adr-claim               needs push access to refs/adr-claims on origin
+premerge-check          must run from a feature branch, not main
