@@ -90,6 +90,8 @@ claude            # open Claude Code in this folder, then say: "릴스 만들어
 ./scripts/new-reel.sh 2026-12-01-my-topic "Title line one//line two"   # scaffold one episode
 ```
 
+CI (`.github/workflows/ci.yml`) runs `check-harness.py` and 92 of the 111 shell tests. The other 19 are listed with reasons in [`.github/ci/known-failing.txt`](.github/ci/known-failing.txt): 13 already failed on the private repo, 6 need data or a branch setup this public copy does not have.
+
 Keys read from `.env` (never committed): `GEMINI_API_KEY` (scene images), `BUFFER_API_KEY` (scheduling), `TYPECAST_API_KEY` / `ELEVENLABS_API_KEY` (TTS), `YOUTUBE_API_KEY` (trend data), plus a Higgsfield login for video clips. The character reference sheets and brand art were removed from this copy, so image generation will not match the real show without your own reference images in `brand/assets/`.
 
 ## What was removed from this public copy
