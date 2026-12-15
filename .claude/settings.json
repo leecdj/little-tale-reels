@@ -12,10 +12,10 @@
   ],
   "permissions": {
     "allow": [
-      "Read(/~/dev/little-tale-marketing/**)",
-      "Write(/~/dev/little-tale-marketing/**)",
-      "Edit(/~/dev/little-tale-marketing/**)",
-      "Read(/~/dev/wonder-words-ai/docs/**)",
+      "Read(./**)",
+      "Write(./**)",
+      "Edit(./**)",
+      "Read(../wonder-words-ai/docs/**)",
       "Bash(./scripts/collect-youtube.sh:*)",
       "Bash(python3 -m http.server:*)",
       "Bash(/Applications/Google Chrome.app/Contents/MacOS/Google Chrome:*)",
@@ -58,7 +58,7 @@
       "Bash(git commit -a:*)",
       "Bash(git commit --all:*)",
       "Bash(git commit -am:*)",
-      "Read(/~/dev/little-tale-marketing/.env)"
+      "Read(./.env)"
     ]
   },
   "hooks": {

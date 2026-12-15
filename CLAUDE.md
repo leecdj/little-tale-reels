@@ -1,7 +1,27 @@
+# Little Tale Reels — working contract for Claude Code
+
+> **For outside readers (English summary).** Claude Code loads this file at the start of every session.
+> It is the contract the agents work under. The rules below are in Korean because the content is Korean.
+> In short:
+> - **What this repo does:** benchmark the *structure* of popular parenting content, then produce original
+>   reels and card news for the Little Tale brand. Goal: follower growth, not product ads.
+> - **Absolute rules:** one polite register (해요체) only · no product ads in the body, product only in the
+>   final CTA · first CTA is "follow" · copy structure, never copy output · no price promotions · no data,
+>   face or voice from children · never guess a fact, mark it "needs checking" · **"done" means merged to
+>   `main`**, via `branch-start.sh` / `branch-finish.sh`.
+> - **Spine:** ledger → topic → script → lint → **human approval ①** → images → **image approval** →
+>   clips, composition, gates → re-check → **human approval ② (upload to Buffer)** → publish → ledger.
+> - **Many sessions at once:** stage only your own files, never edit another session's uncommitted
+>   change, claim numbers instead of counting, worktrees only inside the repo, the merge gate runs on the
+>   merged state.
+> - Detail lives in `docs/`; decisions live in `docs/decisions/`. If this file and those disagree, they win.
+
+---
+
 # Little Tale 마케팅 — 작업 계약 (always-on kernel)
 
 > 성격: 매 세션 로딩되는 브랜드 커널 + 하네스 포인터. 상세는 `docs/`가 진실.
-> 제품 정의 원본: `../wonder-words-ai/docs/PRODUCT.md` (상충 시 제품 원본이 우선).
+> 제품 정의 원본은 앱 저장소(비공개)의 `docs/PRODUCT.md` 다 (상충 시 제품 원본이 우선).
 
 ## 무엇을 하는 곳인가
 인기 육아·아동 콘텐츠의 **후킹 포맷만 벤치마킹**해, Little Tale 브랜드의 **오리지널
@@ -9,7 +29,6 @@
 
 ## 제품 한 줄
 Little Tale = 4~8세 아이가 AI와 대화하며 자기만의 동화책을 직접 만드는 서비스. 구매자=부모, 사용자=아이.
-
 
 ## North Star (판정 기준)
 > **"동화를 읽는 아이에서, 동화를 만드는 아이로."**
@@ -39,9 +58,6 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
    ([ADR-0177](docs/decisions/0177-episodes-merge-automatically-and-ship-check-is-hard.md)
    이 [ADR-0170](docs/decisions/0170-finish-means-arrival-not-a-pull-request.md) 의 편승인
    조항을 걷었다). 사람이 안 볼 것이면 기계가 본다. 사람이 **더 볼 게 남았으면 `--no-merge`**.
-   🔴 `--merge-content` 는 **받기만 하고 아무 일도 안 한다** — 옛 문서와 기억에 남아 있어서
-   죽이지 않을 뿐이다. 붙여도 안 붙여도 같다. 근거는 아래 §「세션이 여럿이다」 6·7·11.
-
 
 ## 🔴 관리자 채팅 — 사장님은 관리자하고만 일한다 ([ADR-0758](docs/decisions/0758-the-owner-talks-only-to-the-manager-chat.md) · 2026-10-30)
 - **사장님이 말을 거는 채팅 하나가 관리자다.** 관리자가 띄운 서브에이전트·세션은 일꾼(칸)이다.
@@ -92,17 +108,10 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 - ✅ 완전 자동: YouTube 실지표 수집(`scripts/collect-youtube.sh`) · **Reddit·X·Google 니치 리서치**(트랙 C)
   · 트렌드 분석 · 주제 선정(`docs/TOPICS.md`) · 카피 · **카피 검수**(`humanizer` + 자가채점, Phase 3-5)
   · 장면 이미지 생성(`scripts/gen-scene.sh`, 캐릭터 참조 고정) · 프레임 렌더·합성
-- 🔴 **스레드 Buffer 자동 발행은 폐지됐다 (2026-09-29 · 사용자 지시).**
-  **스레드는 이제 Aside 가 스레드에 직접 예약·발행한다. 되살리지 않는다.**
-  그날 Buffer 스레드 채널(`BUFFER_CHANNEL_THREADS_OLD`)의 예약 **10건을 지웠고**, 매일 20:23
-  루틴(`threads-queue-refill`)을 **해제**했다. 기존 글은 사장님이 전부 보관(Archive)했다.
-  🔴 **기계가 막는다** — `threads-write.py` · `threads-refill.py` · `publish-threads.py` ·
-  `threads-resync.py` 는 `scripts/_threads_retired.py` 가드가 **거부한다.** 문서에만 적으면
-  낡은 문서를 읽은 다른 세션이 한 줄로 되살린다(§세션이 여럿이다).
-  🔴 **글 «문법»은 안 죽었다** — `docs/THREADS.md` 는 그대로 유효하고 **올리는 손만 옮겼다.**
-  읽기 전용 심판(`check-threads-readable.py` · `check-threads-overlap.py` ·
-  `make-threads-copydesk.py`)은 계속 쓴다. 되살리려면 **ADR 로 갈음을 적는 게 먼저다**(P3).
-  ~~🆕 ✅ 스레드는 생성·적재·발행이 전부 자동이다~~ (2026-09-04 결정 · 위가 갈음했다)
+- 🔴 **스레드 Buffer 자동 발행은 폐지됐다 (2026-09-29 · 사용자 지시).** 스레드는 사람이 직접 예약·발행한다.
+  되살리지 않는다 — `threads-write.py` · `threads-refill.py` · `publish-threads.py` · `threads-resync.py` 는
+  `scripts/_threads_retired.py` 가드가 **거부한다**(문서에만 적으면 낡은 문서를 읽은 다른 세션이 한 줄로 되살린다).
+  글 «문법»(`docs/THREADS.md`)과 읽기 전용 심판은 계속 쓴다. 되살리려면 **ADR 로 갈음을 적는 게 먼저다**.
 - ❌ 사람 필요: 🆕 **클립 굽기 전 그림 승인** (2026-09-20 사장님 지시 「매번 앞으로 클립
   굽기 전에 나한테 이미지 보여주고 허락 받고 진행해 **앞으로 항상**」). 사람에게 컷 그림을
   **보여준 뒤** `./scripts/approve-scenes.sh <편 폴더>` 를 남긴다 — `gen-clips.sh` 가 그
@@ -143,7 +152,6 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 - 사용자에게 **분석을 시키지 않는다.** 캡처만 받고 분석·기록은 AI가 전부 한다.
   URL만 오면 `docs/QUEUE.md`에 쌓고 캡처 요청은 **묶어서 1회**.
 
-
 ## 🔴 세션이 여럿이다 — 커밋 위생
 
 이 레포는 **여러 세션이 동시에** 작업한다.
@@ -182,14 +190,8 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 
 | 무엇 | 어디 | 언제 읽나 |
 |------|------|----------|
-| 문서·지식을 다루는 원칙 (P0~P8) | **원칙 본문은 second brain canon** · 이 레포의 적용 사례는 `docs/PRINCIPLES.md` | 구조를 바꾸려 할 때 |
-| **콘텐츠 원칙** (훅·전환·대비·CTA·서사) | `~/dev/second-brain-knowledge/canon/content/` — **이 레포가 준 지식이 여기 모여 있다.** 원칙 자체를 고칠 일이 있으면 거기서 고친다 | 구성이 안 먹힐 때 |
-| **개발 교훈·하네스 패턴** (프로젝트 무관) | `~/dev/second-brain-knowledge/canon/ai-native-dev/` — frontmatter `description`으로 먼저 걸러라 | 도구·환경 문제를 만났을 때 |
-| **의사결정 자문** (포지셔닝·오퍼·타겟) | `~/dev/second-brain-knowledge/advisors/_panel.md` — 반드시 `opposes` 쌍을 같이 소환 | 방향이 갈릴 때 |
 | 🆕 **기업 방향 · 사업 3층 · 12개월 로드맵** (2026-09-22 확정) | `docs/DIRECTION.md` — **사장님이 직접 쓴 것**이고 회사 방향의 유일한 권위. 커머스는 축 전환이 아니라 생태계 **세 번째 층**이다 — 절대룰·North Star·POSITIONING 은 **안 바뀌었다**. 판정·충돌 해소는 [ADR-0475](docs/decisions/0475-commerce-is-a-third-layer-not-a-new-axis.md) | **회사가 어디로 가는지 물을 때** · 커머스·굿즈·착장·PB 얘기가 나올 때 · 「이거 절대룰 2 위반 아닌가」 싶을 때 |
 | **브랜드 정의 · 계정 간판** (본질·축·화자·메시지 3층·이름칸·소개글·핀) | `docs/POSITIONING.md` — 「우리 계정이 뭘 파는 계정인가」의 **유일한 권위**. 문안 실물은 `brand/profile.json`, 기계는 `scripts/check-profile.py` | **간판·소개·외부 소개 문구를 쓸 때** · 새 채널을 열 때 |
-| **시리즈 세계관** (「밀리는 못말려」 · 🔴 트랙 보관 중 · ADR-0348) | `docs/SERIES-BIBLE.md` — 시트콤 트랙 **인물의 유일한 권위**(지우지 않는다). 형식은 `docs/_archive/REEL-SITCOM.md`, 결정은 [ADR-0336](docs/decisions/_archive/0336-the-track-turns-into-a-family-sitcom-series.md) · 🔴 **축 되돌림은 [ADR-0342](docs/decisions/0342-the-axis-returns-to-mind-reading.md)** | **시트콤 편을 명시적으로 시킬 때만** (기본 축이 아니다) |
-| **회의 루틴 · 웹 오피스 — 🔴 폐지** (2026-09-14 · CEO) | 루틴은 지웠고 스킬은 `.claude/_archive/skills/office-meeting` 에 보관. 지난 회의록·보고서·결정은 `office/` 에 그대로 있고 **결정 원장은 계속 권위**다(`office/README.md`). 설계는 `docs/OFFICE.md` · 결정은 [ADR-0347](docs/decisions/0347-company-v2-web-office-characters-and-autonomous-meetings.md) | **사람이 「회의 열어줘」라고 명시할 때만** — 자동으로는 안 돈다. 열린 결정은 평소 대화에서 닫는다 |
 | 🆕 **회사 설계서** (부서 7 · 운영 리듬(시계) · 회의실 · 순서 A~E) | `docs/COMPANY.md` — 회사 «전체»의 유일한 설계서. 빈자리는 `performance-planner`·`performance-analyst` (~~`follow-reason-referee`~~ 는 2026-10-02 에 보관됐다 · ADR-0614). 결정은 [ADR-0346](docs/decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md) | **회사 구조·루틴·회의실을 만들거나 바꿀 때** |
 | 🆕 **장면 그림을 «드라마»로 굽는 법** (한 장면·시간 순 · 무대 가르기 · 앵글 분배 · 소품 · 옷은 서명 · 마지막은 표정 · 함정 6) | `docs/SCENE-DIRECTING.md` — **그림의 유일한 권위**. 2026-09-22 사장님 「사진이 다 연결되어야 하는데 하나의 흐름처럼 드라마처럼」에서 나왔고 근거는 전부 그날 실측이다. 기계는 `scene-prompt.py`(드라마 블록·옷 잠금·컷 단위 주인공)·`gen-scenes.sh`·`clip-prompt.py`(마지막은 얼굴) | **편의 `scene`·`props` 를 쓰기 전에** · 그림이 편마다 비슷해 보일 때 · 같은 컷을 두 번 다시 굽게 됐을 때 |
 | 🆕 **제작국 부서 지도 · 연출 문법** (대사=입 · 속마음=얼굴로 다가감 · 회상 표지) | `docs/PRODUCTION.md` — 부서·직원·Phase 의 **유일한 지도**. 카메라 어휘는 `docs/CINEMATOGRAPHY.md`. 직원은 `cinematographer`·`script-supervisor`, 기계는 `K84`·`K85`. 결정은 [ADR-0345](docs/decisions/0345-a-directing-department-inner-voice-approaches-the-face.md) | **컷을 어떻게 찍을지 정하거나 굽기 직전** |
@@ -199,7 +201,6 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 | **대본 «내용» 관문** (통념 꺾기·페이오프 배치·구체 보존·클리셰) | `docs/SUBSTANCE.md` — 형식은 REEL-GRAMMAR·REEL-SITCOM 이 보고 **«볼 이유»는 여기가 본다** (ADR-0040) | **대본·자막을 쓸 때마다** — 게이트 ① 승인 요청에 내용 3문 표 첨부 |
 | **캡션 · 첫 댓글 문법** (후킹·감정 유도·부모 심리) | `docs/CAPTION-COMMENT.md` — 카드뉴스·릴스 **공통 권위**. `scripts/check-comment.py` 가 기계로 본다. 🔴 **릴스 캡션은 이야기형(🙋 🧠 💡 🌱 💬 · 💡 아래 1️⃣2️⃣3️⃣)** 이다 — 쓸 때마다 **§v7-1 을 먼저 읽는다**([ADR-0730](docs/decisions/0730-the-caption-ruler-follows-the-owners-published-form.md) 이 [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md) D6 을 갈음 · 사장님 발행본에서 뜬 꼴). 🔺 자를 가르는 건 **🌱** 이고(있으면 새 자), v6(다섯 덩어리)과 옛 정보형(✨ 📌 ─── · 🙋 없음)은 나간 편을 읽을 때만 본다. 기계는 **A29~A33**(= 사장님 문서의 C1~C5) | **캡션이나 첫 댓글을 쓸 때마다** |
 | **스레드 문법** (원글 + 자답 체인 · 사진 4:5) | `docs/THREADS.md` — 스레드 **실행 규격의 유일한 권위**(채널 정의는 `POSITIONING.md` §10). 결정은 [ADR-0262](docs/decisions/0262-threads-is-a-question-that-opens-a-chain.md) · 🔴 **2026-09-29 Buffer 자동 발행 폐지 — Aside 가 직접 발행. 되살리지 않는다**(문서 머리말) | **스레드 글을 쓸 때마다** — 올리는 건 사람(Aside)이다 |
-| ~~영문 어투 규격~~ **보관** (2026-09-07 · ADR-0348 · 산출 0편) | `docs/_archive/EN-VOICE.md` · 직원·스크립트는 `.claude/_archive/agents/en-*` · `scripts/_archive/*-en*`. 되살리면 하네스 계약 셋(source.json · brief.skeleton.json · brief.en.md)도 되살린다 | 영문 트랙을 다시 열 때 |
 | **되돌리기 어려운 결정** | `docs/decisions/` | 결정을 뒤집으려 할 때 — **결정의 유일한 권위** |
 | **성공 기준 · 규칙 판정 일정** | `docs/SCORECARD.md` | **이식 규칙을 채택·승격·기각하려 할 때** — 합격선·표본·만료의 **유일한 권위**. `python3 scripts/score-rules.py`가 기계로 본다 |
 | **재론 금지 · 제작 함정 · 안 먹힌 패턴** | `docs/LESSONS.md` | **새 아이디어를 제안하기 전에** — `EXTERNAL-FACTS.md`와 함께 읽는다 |
@@ -209,15 +210,4 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 
 > **감사는 파일을 고치지 않는다.** 리포트 + `docs/audits/patches/` 제안만 낸다 (PRINCIPLES **P8** — 대외 노출물은 되돌리기 비용이 다르다).
 
-**변경 이력 — 2026-08-04 동결:**
-전체 23건은 `docs/history/CHANGELOG-2026-08.md`. **여기에 새 줄을 추가하지 않는다** —
-앞으로 결정은 `docs/decisions/`에 ADR로, 실패·함정은 `docs/LESSONS.md`에 쓴다(P3·P5).
-아래는 최근 5건만 참고용 — **여기 적힌 결정을 근거로 판단하지 마라.** 살아있는 결정은 전부 `docs/decisions/`로 승격됐다.
-
-| 날짜 | 변경 내용 | 대상 | 사유 |
-|------|----------|------|------|
-| 2026-08-02 | **릴스 스펙 신설** — REEL.md(구조·레시피 5종) + REEL-PSYCHOLOGY.md(열린고리·자기참조·22초 인터럽트) · 쇼츠 수집 스크립트 · 훅 컷 브랜드마크 제거 | docs/REEL·REEL-PSYCHOLOGY, scripts/collect-shorts.sh, brand/templates/reel.html, data/trends | 릴스를 스펙 없이 만들어 품질이 안 잡혔음. 쇼츠 95편 실측 + 리텐션 리서치로 근거 확보 |
-| 2026-08-02 | **릴스 스크립트 스펙 + 전용 에이전트/스킬** — REEL-SCRIPT.md(초 단위 포맷·화풍·피드조화) · reel-writer/reel-designer 에이전트 · make-reel 스킬 · 글자 크기 3단 고정 | docs/REEL-SCRIPT, agents/reel-*, skills/make-reel, brand/templates/reel.html | 릴스를 즉흥 제작해 품질이 안 잡혔음. "폰트가 다 다르다"의 원인은 컷별 글자 크기 제각각 |
-| 2026-08-02 | **릴스 1호 제작(스펙 적용)** — Veo 하이브리드(핵심 3컷) + 투명 오버레이 자막 합성 · gen-veo.sh 신설 · 신규 스키마 대응 | scripts/gen-veo·_compose_reel·make-reel·gen-narration, brand/templates/reel.html | Veo 영상 위에도 같은 디자인 시스템 자막을 얹어야 브랜드가 유지됨 |
-| 2026-08-02 | **릴스 형식 전면 전환** — 동화책 페이지 넘김(표지→본문→뒷표지) · **나레이션 제거, 자막만** · 전환=slideleft · 컷 길이=글자수 기반 | brand/templates/reel.html, scripts/make-reel·_compose_reel, docs/REEL | 일러스트로 실사 릴스를 흉내내니 엉성했음. 제품이 동화책이므로 형식 자체를 동화책으로 = 차별화 + TTS 어색함 회피 |
-| 2026-08-02 | **화풍 전환 + 고정 캐스팅** — 크레용 파스텔 → 제품 마스코트와 같은 플랫 카툰. 밀리·엄마·아빠 참조 시트를 만들어 카드뉴스·릴스가 **같은 배우**를 쓴다. `gen-scene.sh`(참조 이미지 지원) 신설, `gen-illustration.sh` 보관 | brand/assets/character, scripts/gen-scene.sh, agents/cardnews-designer, docs/DESIGN-STANDARD §6 | 카드뉴스와 릴스가 화풍이 갈리면 한 계정으로 안 읽힌다. 배우가 고정되면 그 자체가 팔로우 이유가 된다 |
+**변경 이력:** 2026-08-04 에 동결했다(`docs/history/CHANGELOG-2026-08.md`). 결정은 `docs/decisions/` 에 ADR 로, 실패·함정은 `docs/LESSONS.md` 에 쓴다.
