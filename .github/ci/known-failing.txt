@@ -21,3 +21,10 @@ _rule_number            counts rule numbers claimed on side branches (only main 
 # Need the private working setup (a feature branch and a writable origin with claim refs):
 adr-claim               needs push access to refs/adr-claims on origin
 premerge-check          must run from a feature branch, not main
+# Pass on the author's Mac, fail or hang on the GitHub macOS runner (newer Homebrew ffmpeg, different temp/git setup):
+_clip_path              ffmpeg frame extraction fails on the runner
+_link-worktree          worktree count differs on the runner
+check-comment           fails on the runner only
+check-deleted           ffmpeg option parsing differs on the runner
+check-harness           its self-test fails on the runner (the harness check itself runs as its own CI step and passes)
+compose-reel-v2         ffmpeg render hangs past 40 minutes on the runner

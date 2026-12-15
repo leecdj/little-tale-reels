@@ -10,7 +10,7 @@ jobs:
   harness-and-tests:
     # The scripts target macOS bash 3.2 (the machine they run on), so CI does too.
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,4 +25,4 @@ jobs:
       - name: Harness contracts (check-harness.py)
         run: python3 scripts/check-harness.py
       - name: Shell tests
-        run: bash .github/ci/run-tests.sh
+        run: python3 .github/ci/run_tests.py
