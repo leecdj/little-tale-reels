@@ -15,6 +15,10 @@
 >   change, claim numbers instead of counting, worktrees only inside the repo, the merge gate runs on the
 >   merged state.
 > - Detail lives in `docs/`; decisions live in `docs/decisions/`. If this file and those disagree, they win.
+> - **Aside** in these files is the name of another AI development environment the owner uses (a tool,
+>   not a person). It posts card news and Threads; this repo makes reels.
+> - Not in this public copy: the performance ledger (`data/insights/`), cost and business-direction docs
+>   (`docs/COST.md`, `docs/DIRECTION.md`). View, follower and cost figures elsewhere are replaced with `N` / `$X`.
 
 ---
 
@@ -47,7 +51,7 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
    가져오되, 문장·이미지·클립을 그대로 쓰지 않는다(도달이 깎이고 법적 노출이 있다).
    **공개·로그아웃 자동 취득은 한다. 로그인 스크래핑·가짜 계정은 안 한다**
    ([ADR-0045](docs/decisions/0045-public-logged-out-fetch-allowed.md) 가 [ADR-0012](docs/decisions/_archive/0012-benchmark-boundary.md) §4 를 갈음).
-5. **가격·할인 프로모 언급 금지.** (N원 단일가, 폐기된 할인 재론 금지.)
+5. **가격·할인 프로모 언급 금지.** (정가 한 가지, 폐기된 할인 재론 금지.)
 6. **아이 개인정보·얼굴·음성 수집 없음.** 콘텐츠는 부모 대상.
 7. 팩트(조회수·수치·경쟁사)는 추측 금지. 모르면 "확인 필요"로 표시.
 8. 🔴 **«끝» = main 도착.** 로컬 커밋도, **열린 PR 도** 끝이 아니다 —
@@ -129,7 +133,7 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
     (2026-10-02 사장님 확정 · [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md)
     가 [ADR-0185](docs/decisions/_archive/0185-publishing-cadence-caption-line-and-explicit-channel.md)
     **D1·D2 를 갈음**했다 — 「일요일 제외 20:00」과 릴스 간격 경고는 죽었다. **D4 채널 명시는 산다**).
-    🔴 **릴스를 21:00 에 넣지 않는다** — 거기는 카드뉴스(Aside 담당) 자리고 `publish-buffer.sh` 가 거절한다.
+    🔴 **릴스를 21:00 에 넣지 않는다** — 거기는 카드뉴스(Aside — 사용자가 쓰는 다른 AI 개발 환경, 사람이 아님 — 에서 올림) 자리고 `publish-buffer.sh` 가 거절한다.
     🔴 **버퍼에 올릴 때 캡션은 «항상» 이야기형이다.** 머리는 **🙋 🧠 💡 🌱 💬** 이고
     💡 아래에 **1️⃣2️⃣3️⃣ 단계**가 선다 — 💾·❤️ 는 선택이다
     ([ADR-0730](docs/decisions/0730-the-caption-ruler-follows-the-owners-published-form.md) 이 [ADR-0604](docs/decisions/0604-reel-captions-are-stories-and-reels-go-out-at-nineteen.md) **D6 을 갈음** · 사장님 발행본 EP.34·35 에서 뜬 것).
@@ -190,7 +194,6 @@ North Star 에 가깝다는 이유로 **근거 없는 주제를 올리지 않는
 
 | 무엇 | 어디 | 언제 읽나 |
 |------|------|----------|
-| 🆕 **기업 방향 · 사업 3층 · 12개월 로드맵** (2026-09-22 확정) | `docs/DIRECTION.md` — **사장님이 직접 쓴 것**이고 회사 방향의 유일한 권위. 커머스는 축 전환이 아니라 생태계 **세 번째 층**이다 — 절대룰·North Star·POSITIONING 은 **안 바뀌었다**. 판정·충돌 해소는 [ADR-0475](docs/decisions/0475-commerce-is-a-third-layer-not-a-new-axis.md) | **회사가 어디로 가는지 물을 때** · 커머스·굿즈·착장·PB 얘기가 나올 때 · 「이거 절대룰 2 위반 아닌가」 싶을 때 |
 | **브랜드 정의 · 계정 간판** (본질·축·화자·메시지 3층·이름칸·소개글·핀) | `docs/POSITIONING.md` — 「우리 계정이 뭘 파는 계정인가」의 **유일한 권위**. 문안 실물은 `brand/profile.json`, 기계는 `scripts/check-profile.py` | **간판·소개·외부 소개 문구를 쓸 때** · 새 채널을 열 때 |
 | 🆕 **회사 설계서** (부서 7 · 운영 리듬(시계) · 회의실 · 순서 A~E) | `docs/COMPANY.md` — 회사 «전체»의 유일한 설계서. 빈자리는 `performance-planner`·`performance-analyst` (~~`follow-reason-referee`~~ 는 2026-10-02 에 보관됐다 · ADR-0614). 결정은 [ADR-0346](docs/decisions/_archive/0346-the-company-departments-rhythm-and-the-meeting-room.md) | **회사 구조·루틴·회의실을 만들거나 바꿀 때** |
 | 🆕 **장면 그림을 «드라마»로 굽는 법** (한 장면·시간 순 · 무대 가르기 · 앵글 분배 · 소품 · 옷은 서명 · 마지막은 표정 · 함정 6) | `docs/SCENE-DIRECTING.md` — **그림의 유일한 권위**. 2026-09-22 사장님 「사진이 다 연결되어야 하는데 하나의 흐름처럼 드라마처럼」에서 나왔고 근거는 전부 그날 실측이다. 기계는 `scene-prompt.py`(드라마 블록·옷 잠금·컷 단위 주인공)·`gen-scenes.sh`·`clip-prompt.py`(마지막은 얼굴) | **편의 `scene`·`props` 를 쓰기 전에** · 그림이 편마다 비슷해 보일 때 · 같은 컷을 두 번 다시 굽게 됐을 때 |

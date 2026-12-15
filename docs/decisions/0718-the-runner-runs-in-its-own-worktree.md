@@ -56,7 +56,7 @@ storyboard 와 같은 길). 이게 D2 의 값이다.
 - 본 체크아웃이 어느 브랜치에 있든 러너·제안자는 돈다. 「본 체크아웃을 main 으로」는 더 이상 조종간의 선행 조건이 아니다.
 - ~~🔴 **아직 본 체크아웃에 기대는 것**: P1 의 launchd 시계 셋~~ → **2026-10-19 시계도 `cockpit-main` 으로 옮겼다**(설계서 §3-9 D1 ·
   `ops/install-schedule.sh --job all --repo <cockpit-main>`). 원장(`data/insights`)과 `data/episodes.json` 은 거기 산다(커밋 안 된 채) —
-  Aside 가 읽는 경로도 거기다. main 커밋은 주간 전용 작업 `cockpit-ledger-commit`(월 08:00)이 새 워크트리에 복사해 보낸다(§3-9 D5).
+  Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 가 읽는 경로도 거기다. main 커밋은 주간 전용 작업 `cockpit-ledger-commit`(월 08:00)이 새 워크트리에 복사해 보낸다(§3-9 D5).
   이제 **본 체크아웃의 브랜치에 기대는 것은 없다.**
 - 워크트리가 둘(본 체크아웃 · cockpit-main)에서 같은 편 폴더를 가질 수 있다 — 러너가 만든 편은 cockpit-main 에만 있다. 사람 세션이
   그 편을 이어받을 때는 `cockpit-main` 에서 보거나 `return-artifacts.sh` 로 가져온다.

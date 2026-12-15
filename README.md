@@ -2,7 +2,7 @@
 
 **What it is.** A Claude Code project that plans, writes, illustrates, animates and schedules short Instagram reels for *Little Tale*, a picture-book app for 4–8 year olds. Claude Code agents do the production. One person approves the draft and approves publishing. That is the whole human job.
 
-**Why it is here.** It is a working example of how I use Claude Code on a real, running workload: a written contract (`CLAUDE.md`), specialist agents, skills, hooks that block unsafe git moves, 29 `check-*` lint gates, 133 shell tests, and 300+ decision records written as the system changed. The history below is the real one (2,883 commits, 2026-08-02 → 2026-10-30); it was filtered only to remove third-party material and large media (see [What was removed](#what-was-removed-from-this-public-copy)).
+**Why it is here.** It is a working example of how I use Claude Code on a real, running workload: a written contract (`CLAUDE.md`), specialist agents, skills, hooks that block unsafe git moves, 29 `check-*` lint gates, 133 shell tests, and 300+ decision records written as the system changed. The history below is the real one (2,875 commits, 2026-08-02 → 2026-10-30); it was filtered only to remove third-party material and large media (see [What was removed](#what-was-removed-from-this-public-copy)).
 
 > Content is in Korean (the audience is Korean parents). Code, file names and this README are readable without Korean.
 
@@ -12,7 +12,7 @@
 
 ```mermaid
 flowchart LR
-    L[(Performance ledger<br/>data/insights)] --> PP[performance-planner<br/>next 3 topics from real results]
+    L[(Performance ledger<br/>data/insights · not in this copy)] --> PP[performance-planner<br/>next 3 topics from real results]
     TS[trend-scout<br/>public trends, YouTube API] --> PP
     PP --> RW[reel-writer<br/>storyboard.json script]
     RW --> TV[teacher-voice<br/>rewrites the 'teacher' lines]
@@ -90,7 +90,7 @@ claude            # open Claude Code in this folder, then say: "릴스 만들어
 ./scripts/new-reel.sh 2026-12-01-my-topic "Title line one//line two"   # scaffold one episode
 ```
 
-**Tests.** Local full run (`./scripts/run-tests.sh --jobs 6`, about 12 minutes): 92 of 111 test files pass. The 19 that fail are listed with reasons in [`.github/ci/known-failing.txt`](.github/ci/known-failing.txt): 13 already failed on the private repo, 6 need data or a branch setup this public copy does not have. The slow pipeline tests (rendering, ffmpeg composition, voice, publishing) are local-only. CI (`.github/workflows/ci.yml`) runs `check-harness.py` and the 71 fast tests in [`.github/ci/fast-tests.txt`](.github/ci/fast-tests.txt) on a macOS runner.
+**Tests.** Local full run (`./scripts/run-tests.sh --jobs 6`, about 12 minutes): 93 of 111 test files pass. The 18 that fail are listed with reasons in [`.github/ci/known-failing.txt`](.github/ci/known-failing.txt): 13 already failed on the private repo, 5 need data or a branch setup this public copy does not have. The slow pipeline tests (rendering, ffmpeg composition, voice, publishing) are local-only. CI (`.github/workflows/ci.yml`) runs `check-harness.py` and the 70 fast tests in [`.github/ci/fast-tests.txt`](.github/ci/fast-tests.txt) on a macOS runner.
 
 Keys read from `.env` (never committed): `GEMINI_API_KEY` (scene images), `BUFFER_API_KEY` (scheduling), `TYPECAST_API_KEY` / `ELEVENLABS_API_KEY` (TTS), `YOUTUBE_API_KEY` (trend data), plus a Higgsfield login for video clips. The character reference sheets and brand art were removed from this copy, so image generation will not match the real show without your own reference images in `brand/assets/`.
 
@@ -103,8 +103,13 @@ The history was rewritten with `git filter-repo` from the private working repo:
 - All generated images, video and audio (episode renders, brand art, music, sound effects), outside a few small test fixtures.
 - A startup-program application (`docs/pitch/`), session memory files, hand-over notes.
 - Personal email replaced with a GitHub noreply address in commits and files; local paths replaced with `~/`.
+- Business figures: the performance ledger (`data/insights/`), the cost sheet (`docs/COST.md`) and the business-direction doc (`docs/DIRECTION.md`) are gone from every commit. Elsewhere, our own view, reach, follower, like and save counts read `N`, dollar costs read `$X`, won amounts read `N원`, and the matching numeric fields in `data/episodes.json` are `null`. Ratios and test fixtures were kept.
+- Other creators' accounts: every third-party handle reads `@benchmark_a`, `@benchmark_b`, … (one name per account, the same everywhere), links to their posts use placeholder post IDs (`RefPost0001` …), and named channels read "유튜브 채널 A" and so on.
+- Buffer channel and organization IDs read `BUFFER_CHANNEL_IG_KR`, `BUFFER_CHANNEL_THREADS`, `BUFFER_ORG_ID` and similar; set your own to publish.
 
-Commits that only touched removed files disappeared (2,943 → 2,883). Nothing was added to the old history.
+**Aside** appears in many files. It is the name of another AI development environment the owner uses (a tool, not a person); it handled card news and Threads while this repo made reels.
+
+Commits that only touched removed files disappeared (2,943 → 2,875). Nothing was added to the old history.
 
 ---
 
@@ -112,4 +117,4 @@ Commits that only touched removed files disappeared (2,943 → 2,883). Nothing w
 
 **Little Tale Reels**는 어린이 동화책 앱 *Little Tale*의 인스타그램 릴스를 만드는 Claude Code 프로젝트입니다. 주제 선정, 대본, 그림, 영상, 자막, 캡션, 예약 발행까지 에이전트가 하고, 사람은 **초안 승인**과 **발행 승인** 두 곳에서만 판단합니다. 돈이 드는 영상 생성은 그림 승인 기록(해시)이 없으면 시작되지 않습니다.
 
-이 저장소에서 볼 것은 Claude Code로 실제 운영 시스템을 만든 방식입니다: 작업 계약(`CLAUDE.md`), 에이전트 11개(제작 8 + 관리자·일꾼·교차 모델 검수 3), 스킬 9개, 훅 7개, `check-*` 검사기 29개, 테스트 133개, 머지 게이트(`premerge-check.sh`), 결정 기록(ADR) 300여 건. 커밋 이력 2,883개는 실제 이력이고, 다른 사람의 콘텐츠·스크랩 자료·대용량 미디어만 `git filter-repo`로 걷어 냈습니다.
+이 저장소에서 볼 것은 Claude Code로 실제 운영 시스템을 만든 방식입니다: 작업 계약(`CLAUDE.md`), 에이전트 11개(제작 8 + 관리자·일꾼·교차 모델 검수 3), 스킬 9개, 훅 7개, `check-*` 검사기 29개, 테스트 133개, 머지 게이트(`premerge-check.sh`), 결정 기록(ADR) 300여 건. 커밋 이력 2,875개는 실제 이력이고, 다른 사람의 콘텐츠·스크랩 자료·대용량 미디어, 사업 숫자(성과 원장·비용·사업 방향 문서), 다른 크리에이터 계정 이름, Buffer 채널 ID를 `git filter-repo`로 걷어 냈습니다. 문서에 나오는 「Aside」는 사람이 아니라 다른 AI 개발 환경(도구)의 이름입니다.

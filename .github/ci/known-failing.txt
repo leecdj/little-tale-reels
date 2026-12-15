@@ -1,4 +1,4 @@
-# The 19 of 111 scripts/*.test.sh that fail in a local full run of this public copy
+# The 18 of 111 scripts/*.test.sh that fail in a local full run of this public copy
 # (./scripts/run-tests.sh). One line each: name, then why. CI runs only .github/ci/fast-tests.txt.
 # Already failing on the private repo's main (2026-10-30) — code moved on, test did not:
 _locale                 pre-existing failure on private main
@@ -18,7 +18,6 @@ worktree-gc             pre-existing failure on private main
 check-storyboard        needs data/trends/ (scraped third-party data, removed)
 gen-scenes              needs character reference sheets in brand/assets/ (images removed)
 check-adr-citations     cites commit hashes that changed when history was filtered
-_rule_number            counts rule numbers claimed on side branches (only main was kept)
-# Need the private working setup (a feature branch and a writable origin with claim refs):
-adr-claim               needs push access to refs/adr-claims on origin
+check-profile           needs the performance ledger data/insights/ (business figures, removed)
+# Needs the private working setup:
 premerge-check          must run from a feature branch, not main

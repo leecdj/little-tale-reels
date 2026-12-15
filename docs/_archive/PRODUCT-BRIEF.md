@@ -135,7 +135,7 @@ Wonderbly $X · 국내 실물 개인화 동화책 N원선. `PRODUCT.md` 「MVP �
 | Freemium | Model C — 질문 전부 무료 → Q4 티저 → 표지+앞 N페이지 무료 → 인라인 결제 | `PRODUCT.md` 「MVP 범위」 절. 게이트 상수는 `src/lib/storyConstants.ts` 가 진실 |
 | **손익분기 전환율** | 🔴 **숫자를 여기 적지 않는다.** 공식만: `무료 1인당 원가 / (0.97 × 가격 − 유료 건당 추가원가)` | `PRODUCT.md` 「MVP 범위」 절 손익분기 항 → 입력값 셋은 전부 코드·계기판이 진실(`_shared/imageModels.ts` + 제품 `DASHBOARD.md` ②-0 · `src/lib/storyConstants.ts` · 제품 ADR-0043) |
 | 가격 민감도 | 🔴 **삭제됨** — 원본이 2026-08-30 에 값을 지웠다 (아래 경고) | 같은 곳 |
-| 콘텐츠 제작 원가 | 월 상한 $X · 편별 실측은 [`COST.md`](COST.md) 편별 로그가 진실 | `docs/COST.md` |
+| 콘텐츠 제작 원가 | 월 상한 $X · 편별 실측은 `COST.md`(비공개 문서 · 공개본에 없음) 편별 로그가 진실 | `docs/COST.md` |
 | 확산 레버 | 리퍼럴 = 친구 **결제 완주** 시 무료 1권 → 그 쌍의 실효가 N원 | `PRODUCT.md` 「MVP 범위」 절 리퍼럴 항 |
 | 결제 배선 | 🔴 **현재 mock.** Toss Payments 실결제 미배선 | `PRODUCT.md` 「사업자」 절 |
 

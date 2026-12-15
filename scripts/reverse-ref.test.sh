@@ -97,7 +97,7 @@ json.dump({"shortcode":"PIPE","url":"https://www.instagram.com/p/PIPE/","platfor
  "media_count":8,"fetched":"2026-08-23"}, open(sys.argv[1],"w"), ensure_ascii=False)
 PY
 OUT="$(r "$TMP/pipe" cardnews)"
-t "표시명의 | 가 이스케이프됐다" "$OUT" '요즘엄마 \\\| 우리아이'
+t "표시명의 | 가 이스케이프됐다" "$OUT" '벤치마크 계정 표시명 \\\| 육아 정보'
 # 표 구분자로 «살아있는» | 만 센다 — 마크다운 렌더러가 칸을 가르는 것과 같은 기준이다.
 # 계정 줄은 `| 계정 | @acc (…) |` 이므로 살아있는 | 가 정확히 3개여야 한다.
 t "계정 줄의 살아있는 | 는 3개" \

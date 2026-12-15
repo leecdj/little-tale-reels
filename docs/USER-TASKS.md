@@ -48,7 +48,7 @@ python3 scripts/upload-r2.py 2026-09-23-오분만 output/drafts/2026-09-23-오�
 ## 🔴 P5 — 인스타 API 토큰 (2026-10-16 신설 · 캡처 손이 사라지는 자리)
 
 인스타 공식 API 로 **계정 일별 순증 팔로워·프로필 방문·릴스 평균 시청**이 원장에 들어와요(`collect-ig-insights.py`).
-Meta 앱 「LittleTale」엔 Aside 가 권한 넷(basic · comments · messages · **manage_insights**)을 넣고 **@littletale.kids 에
+Meta 앱 「LittleTale」엔 Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 가 권한 넷(basic · comments · messages · **manage_insights**)을 넣고 **@littletale.kids 에
 테스터 초대**까지 보내 뒀어요(2026-10-16). 자기 계정 하나라 **앱 검수는 필요 없어요**(Standard Access).
 
 | # | 할 일 | 어디 | 시간 |

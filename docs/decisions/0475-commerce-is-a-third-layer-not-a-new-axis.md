@@ -36,7 +36,7 @@ superseded-by:
 
 ### D1 — B 를 채택한다. 축·North Star·절대룰은 **안 바꾼다**
 
-권위는 [`docs/DIRECTION.md`](../DIRECTION.md)(사장님 원본)다. 이 ADR 은 그것을 가리키고,
+권위는 `docs/DIRECTION.md`(비공개 문서 · 공개본에 없음)(사장님 원본)다. 이 ADR 은 그것을 가리키고,
 **기존 규칙과 부딪히는 자리만** 판정한다.
 
 판정 근거 넷:

@@ -248,7 +248,7 @@ python3 scripts/check-comment.py <폴더>           #    A29~A33
 | 무엇 | 어디 | 살아 있나 |
 |---|---|---|
 | 카드뉴스 (캡션만 쓴다) | `.claude/skills/make-cardnews` | ✅ 살아 있다 |
-| 스레드 글 문법 | `docs/THREADS.md` | ✅ 문법은 산다 (올리는 손은 Aside) |
+| 스레드 글 문법 | `docs/THREADS.md` | ✅ 문법은 산다 (올리는 손은 Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님)) |
 | 시트콤 「밀리는 못말려」 | `docs/SERIES-BIBLE.md` · `_archive/skills/make-sitcom` | 보관 (ADR-0342 D4 가 되살리는 조건) |
 | 리스트형 F3 | `docs/F3-GOLDEN.md` | 보관 |
 | 연구 선생님 | `docs/TEACHER-VOICE.md` | 보관 |

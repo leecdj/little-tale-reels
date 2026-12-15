@@ -9,7 +9,7 @@ partially-superseded-by: 0718 (정정 절의 「본 체크아웃이 main 이 아
 builds-on: 0481 (운영실 · D1 공장은 안 고친다 · D6 자율성) · 0712 (Buffer 가 증인) · 0186 (적재 = 승인)
 ---
 
-# ADR-0713: 조종간은 레포에 산다 — Aside 는 `data/episodes.json` 을 읽는다
+# ADR-0713: 조종간은 레포에 산다 — Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 는 `data/episodes.json` 을 읽는다
 
 ## Context
 

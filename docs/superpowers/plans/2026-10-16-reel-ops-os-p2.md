@@ -14,7 +14,7 @@
 
 - **공장은 안 고친다** — 러너는 `gen-scenes.sh` · `approve-scenes.sh` · `gen-clips.sh` · `gen-say-clips.py` · `gen-voice-onetake.py` · `render-reel-frames.sh` · `compose-reel-v2.sh` · `ship-check.sh` · `make-caption.py` · `check-comment.py` · `next-slot.py` · `publish-buffer.sh` 를 **부른다.** 그 안의 게이트(❌61 · ship-check 하드 · A29~33 · 그림 승인 없이는 크레딧 0)는 그대로 돈다.
 - **사람 자리 넷은 전부 조종간 안이다** — 대본(①) · 그림(①-B) · 완성본(②) 승인 · 적재(= ② 의 버튼). **그림 승인 게이트는 남긴다**(사장님 2026-09-20 · 추천값 수락 2026-10-16).
-- **페이지는 `approvals/` 와 `captures/` 에만 쓴다.** `proposals/`·`episodes/`·`today/` 는 기계(러너)가 쓴다. 상태는 러너가 계산한 값 그대로(Aside 답 9 와 같은 규칙).
+- **페이지는 `approvals/` 와 `captures/` 에만 쓴다.** `proposals/`·`episodes/`·`today/` 는 기계(러너)가 쓴다. 상태는 러너가 계산한 값 그대로(Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 답 9 와 같은 규칙).
 - **db 문서는 256 KiB · 아티팩트당 25,000 개.** 이벤트는 **하루 한 문서**(`events/YYYY-MM-DD`)에 배열로 모은다 — 항목마다 문서를 만들지 않는다.
 - **assets 는 20 MiB/파일.** 그림(png)·완성본(mp4 · 10~20 MB)은 그 안이다. 넘으면 올리지 않고 문서에 `too_large: true` 를 적고 Buffer 공개 URL 로 대신 가리킨다.
 - **기존 문서에 쓸 때는 `if_version` 을 댄다**(ArtifactData 규칙 — 없으면 거절). 러너는 먼저 `list --out_dir` 로 받아 version 을 들고 쓴다.

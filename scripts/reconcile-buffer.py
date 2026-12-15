@@ -21,7 +21,7 @@
   unknown_slot     scheduled 인데 dueAt 이 비어 있다                         🔺 yellow
   today_slot       (--preflight) 오늘 19:00 KST 에 scheduled 가 정확히 1편이 아니다  🔴 red
   not_sent         (--postflight) 오늘 19:00 글이 아직 sent 가 아니다        🔴 red
-draft 는 세지 않는다 — Aside 레인의 초안이다.
+draft 는 세지 않는다 — Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 레인의 초안이다.
 
 사용법:
   python3 scripts/reconcile-buffer.py                    # 전체 대조 표

@@ -1,6 +1,6 @@
 ---
 name: littletale-script
-description: Little Tale(@littletale.kids) 인스타 «속마음 동화» 릴스 대본(대사) 쓰기. 새 편 주제·띠·표지·insight·parentLine·컷별 대사를 쓰거나 고칠 때 반드시 읽는다. Aside와 Claude가 같은 규칙으로 쓰기 위한 공용 스킬이다.
+description: Little Tale(@littletale.kids) 인스타 «속마음 동화» 릴스 대본(대사) 쓰기. 새 편 주제·띠·표지·insight·parentLine·컷별 대사를 쓰거나 고칠 때 반드시 읽는다. Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님)와 Claude가 같은 규칙으로 쓰기 위한 공용 스킬이다.
 ---
 
 # 속마음 동화 대본 쓰기

@@ -322,7 +322,7 @@ python3 scripts/score-rules.py
 
 | # | 증거 | 어디서 나오나 | 자 | 기계 |
 |---|---|---|---|---|
-| E1 | 같은 릴스·같은 날의 API 수치 = 앱 캡처 | 인스타 공식 API(`ig_api`) vs 사장님·Aside 캡처(`hand`) | ±2% (측정 시각 24h 안) | `scripts/triangulate-metrics.py` → 원장 `triangulation` · 띠 red |
+| E1 | 같은 릴스·같은 날의 API 수치 = 앱 캡처 | 인스타 공식 API(`ig_api`) vs 사장님·Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 캡처(`hand`) | ±2% (측정 시각 24h 안) | `scripts/triangulate-metrics.py` → 원장 `triangulation` · 띠 red |
 | E2 | 제품 서버의 48시간 창 가입·방문 = 보드의 유입 | wonder-words-ai `admin_daily_trend`(우리 보드가 아닌 쪽) | 창 합이 같다 | `scripts/attribute-inflow.py` → 원장 `inflow` (RPC 가 열려야) |
 | E3 | 인스타 일별 순증 팔로워 합 ≥ 편별 팔로우 합 | `_account.json["ig_api_daily"].follower_count` vs 편별 `follows` 캡처 | 차이 = 비릴스 경로 · **음수면 수집 오류** | 🔺 아직 기계 없음 — 토큰(P5)이 오면 러너 §6 에 한 줄 |
 | E4 | 가설이 게시보다 먼저 적혔다 | git 이력(`git log -S<가설>`) vs Buffer `sentAt` | 커밋 시각 < sentAt | `scripts/judge-episodes.py` `evidence.preregistered` (증거 없으면 null) |

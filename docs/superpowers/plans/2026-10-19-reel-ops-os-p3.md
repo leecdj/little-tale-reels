@@ -140,7 +140,7 @@ plist 셋이 `cockpit-main` 을 가리키고 아침 dry-run 86편. 장부에 com
 ### Task 7: 러너 §5·§6 + 주간 원장 커밋 + 독립 검증 문서
 
 **Files:**
-- Modify: `.claude/skills/cockpit-runner/SKILL.md`(§5 캡처에 `--ret2/5/15` · §6 에 judge → attribute → triangulate → 거울(episodes·account·judgments) → 수집 신선도) · `scripts/worktree-gc.sh`(+`cockpit-main` 이름 예외 ⑤) · `scripts/worktree-gc.test.sh` · `docs/SCORECARD.md`(「독립 검증」 4줄) · `docs/USER-TASKS.md`(P6: 월 08:00 앱 · 유지 그래프 캡처는 Aside)
+- Modify: `.claude/skills/cockpit-runner/SKILL.md`(§5 캡처에 `--ret2/5/15` · §6 에 judge → attribute → triangulate → 거울(episodes·account·judgments) → 수집 신선도) · `scripts/worktree-gc.sh`(+`cockpit-main` 이름 예외 ⑤) · `scripts/worktree-gc.test.sh` · `docs/SCORECARD.md`(「독립 검증」 4줄) · `docs/USER-TASKS.md`(P6: 월 08:00 앱 · 유지 그래프 캡처는 Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님))
 - Create: `.claude/skills/cockpit-ledger-commit/SKILL.md` · 예약 작업 `cockpit-ledger-commit`(`0 8 * * 1`)
 
 - [ ] **Step 1: gc 시험** — `worktree-gc.test.sh` 에 「스크립트에 cockpit-main 예외가 있다」 문자열 단언 → RED → 한 줄 → GREEN.

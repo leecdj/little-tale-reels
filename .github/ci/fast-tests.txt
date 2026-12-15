@@ -14,7 +14,6 @@ buffer-delete-post
 check-clip-prompts
 check-comment.owner
 check-derived-fresh
-check-profile
 check-repeat
 check-scene-subtitle
 check-scene-sync

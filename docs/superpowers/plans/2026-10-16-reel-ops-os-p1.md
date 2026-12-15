@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 「뭐가 나갔고 뭐가 남았는지」를 Buffer 를 증인으로 삼아 기계가 매일 세 번 대조하고, 성과 원장이 인스타 공식 API 로 매일 자라며, 그 둘을 `data/episodes.json` 하나로 내보내 Aside 와 다음 단계(조종간)가 같은 숫자를 읽게 한다.
+**Goal:** 「뭐가 나갔고 뭐가 남았는지」를 Buffer 를 증인으로 삼아 기계가 매일 세 번 대조하고, 성과 원장이 인스타 공식 API 로 매일 자라며, 그 둘을 `data/episodes.json` 하나로 내보내 Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 와 다음 단계(조종간)가 같은 숫자를 읽게 한다.
 
 **Architecture:** 제작 공장은 건드리지 않는다. 신설 스크립트 넷(`reconcile-buffer.py` · `buffer-delete-post.sh` · `collect-ig-insights.py` · `export-episodes.py`)이 기존 원장(`output/queued.log` · `data/insights/*.json`)과 Buffer·인스타 API 를 **읽어** 파생물(`output/posted.log` · `data/episodes.json`)을 쓴다. Buffer 를 **바꾸는** 자리는 `publish-buffer.sh --replace` 안의 옛 글 삭제 하나뿐이다. 시계는 기존 launchd 설치기(`ops/install-schedule.sh`)를 세 작업으로 넓힌다.
 

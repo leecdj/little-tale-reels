@@ -80,7 +80,7 @@
 ```
 instagram  littletale.kids       BUFFER_CHANNEL_IG_EN_OLD   ← 옛 영어 계정 · 글 0건
 instagram  littletale_official   BUFFER_CHANNEL_IG_KR   ← 한국(현행) · 76건
-threads    littletale.kids       BUFFER_CHANNEL_THREADS   ← 2026-10-16 정정 · 옛 채널 BUFFER_CHANNEL_THREADS_OLD… 은 2026-10-06 연결 끊김 (Aside 확인)
+threads    littletale.kids       BUFFER_CHANNEL_THREADS   ← 2026-10-16 정정 · 옛 채널 BUFFER_CHANNEL_THREADS_OLD… 은 2026-10-06 연결 끊김 (Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 확인)
 ```
 
 ```

@@ -40,7 +40,7 @@ q = [row("2026-10-30-아빠죽어", "A", "2026-10-17T10:00:00.000Z"),
 posts = [post("A", "sent", due="2026-10-16T05:14:20.699Z", sent="2026-10-16T05:15:18.903Z", shared_now=True),
          post("B", "sent", due="2026-10-16T05:44:46.021Z", sent="2026-10-16T05:45:42.998Z", shared_now=True),
          post("C", "scheduled", due="2026-10-18T10:00:00.000Z"),
-         post("D", "draft", due="2026-09-29T11:00:00.000Z")]           # Aside 초안 — 센 안 된다
+         post("D", "draft", due="2026-09-29T11:00:00.000Z")]           # Aside(사용자가 쓰는 다른 AI 개발 환경 · 사람이 아님) 초안 — 센 안 된다
 f = rec.reconcile(q, posts, now, slug_of)
 print("DUP", sum(1 for x in f if x["kind"] == "duplicate"))
 print("UNEXP", sorted(x["post_id"] for x in f if x["kind"] == "unexpected_sent"))
