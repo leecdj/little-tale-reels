@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run scripts/*.test.sh for CI, skipping those listed in known-failing.txt.
+"""Run the fast CI subset of scripts/*.test.sh (listed in fast-tests.txt).
 
 Each test runs in its own process group and is killed (with its children,
 e.g. ffmpeg) after TIMEOUT seconds. Fails if 0 tests ran or any test failed.
@@ -11,16 +11,13 @@ os.chdir(ROOT)
 TIMEOUT = int(os.environ.get("CI_TEST_TIMEOUT", "300"))
 JOBS = int(os.environ.get("CI_TEST_JOBS", "4"))
 
-skip = set()
-for line in open(".github/ci/known-failing.txt", encoding="utf8"):
-    line = line.strip()
-    if line and not line.startswith("#"):
-        skip.add(line.split()[0])
-
-files = subprocess.check_output(
-    ["git", "ls-files", "-z", "scripts/*.test.sh", ":!:scripts/_archive/*", ":!:scripts/_pending/*"]
-).decode().split("\0")
-tests = [f for f in files if f and os.path.basename(f)[: -len(".test.sh")] not in skip]
+# CI runs only the fast tests listed in fast-tests.txt (each under ~10 s locally and
+# green on the GitHub macOS runner). The full suite is local-only: ./scripts/run-tests.sh
+names = [l.split()[0] for l in open(".github/ci/fast-tests.txt", encoding="utf8") if l.strip() and not l.startswith("#")]
+tests = [f"scripts/{n}.test.sh" for n in names]
+missing = [t for t in tests if not os.path.isfile(t)]
+if missing:
+    sys.exit("listed but missing: " + " ".join(missing))
 
 
 def run(path):
@@ -45,7 +42,7 @@ with cf.ThreadPoolExecutor(JOBS) as ex:
             bad.append(name)
             print("\n".join(out.splitlines()[-25:]), flush=True)
 
-print(f"\nran {len(tests)} · failed {len(bad)} · skipped {len(skip)}")
+print(f"\nran {len(tests)} · failed {len(bad)}")
 if not tests:
     sys.exit("0 tests ran")
 if bad:

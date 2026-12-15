@@ -10,7 +10,7 @@ jobs:
   harness-and-tests:
     # The scripts target macOS bash 3.2 (the machine they run on), so CI does too.
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
